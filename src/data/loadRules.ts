@@ -1,0 +1,65 @@
+/**
+ * /data/rules.json을 앱 시작 시 한 번만 불러와 캐시한다. (같은 출처의 정적 파일, 외부 요청 아님)
+ */
+import { useEffect, useState } from 'react';
+import { RulesFileSchema, type RulesFile } from './types';
+
+export const RULES_URL = '/data/rules.json';
+
+export type RulesState =
+  | { status: 'loading'; data: null; error: null }
+  | { status: 'ready'; data: RulesFile; error: null }
+  | { status: 'error'; data: null; error: string };
+
+let cache: Promise<RulesFile> | null = null;
+let settled: RulesState = { status: 'loading', data: null, error: null };
+
+async function fetchRules(): Promise<RulesFile> {
+  const res = await fetch(RULES_URL);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json: unknown = await res.json();
+  const parsed = RulesFileSchema.safeParse(json);
+  if (!parsed.success) throw new Error('rules.json 형식이 올바르지 않습니다');
+  return parsed.data as RulesFile;
+}
+
+export function loadRules(): Promise<RulesFile> {
+  if (!cache) {
+    cache = fetchRules().then(
+      (data) => {
+        settled = { status: 'ready', data, error: null };
+        return data;
+      },
+      (e: unknown) => {
+        settled = {
+          status: 'error',
+          data: null,
+          error: e instanceof Error ? e.message : String(e),
+        };
+        throw e;
+      },
+    );
+  }
+  return cache;
+}
+
+/** 테스트용: 캐시를 비운다. */
+export function resetRulesCache(): void {
+  cache = null;
+  settled = { status: 'loading', data: null, error: null };
+}
+
+export function useRules(): RulesState {
+  const [state, setState] = useState<RulesState>(settled);
+  useEffect(() => {
+    let alive = true;
+    loadRules().then(
+      () => alive && setState(settled),
+      () => alive && setState(settled),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return state;
+}

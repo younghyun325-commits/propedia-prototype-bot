@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+  }
+  body {
+    @apply bg-white font-sans text-ink;
+  }
+}

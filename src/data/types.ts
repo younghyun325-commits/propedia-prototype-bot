@@ -1,0 +1,276 @@
+/**
+ * 규제·비율·가정 룰의 공용 타입과 zod 스키마.
+ * scripts/build-rules.ts(검증)와 앱(engine, 화면)이 같이 쓴다.
+ * React·브라우저 API에 의존하지 않는다.
+ */
+import { z } from 'zod';
+
+// ── value 형식 ────────────────────────────────────────────────
+
+export interface RatioValue {
+  ratio: number;
+}
+export interface PpValue {
+  pp: number;
+}
+export interface PriceBand {
+  /** 이 가격 "이하"까지 적용 (만 원). 마지막 구간만 null(상한 없음). */
+  max_price_man: number | null;
+  /** 최대 대출 한도 (만 원) */
+  cap_man: number;
+}
+export interface BandsValue {
+  bands: PriceBand[];
+}
+export interface BlockedValue {
+  blocked: true;
+  message: string;
+}
+export interface AssumptionValue {
+  term_months: number;
+  rate: number;
+  repay: 'annuity';
+}
+export interface RegionValue {
+  /** 시도 코드(행정표준코드 앞 2자리) */
+  sido: string[];
+  /** 시도 전체가 아닌 개별 시군구 코드(5자리) */
+  sgg_extra: string[];
+}
+
+/** unit과 value 형식의 짝. unit이 value의 판별자 역할을 한다. */
+export interface UnitValueMap {
+  ratio: RatioValue;
+  pp: PpValue;
+  man_won: BandsValue;
+  blocked: BlockedValue;
+  assumption: AssumptionValue;
+  region_codes: RegionValue;
+}
+export type RuleUnit = keyof UnitValueMap;
+export const RULE_UNITS = [
+  'ratio',
+  'pp',
+  'man_won',
+  'blocked',
+  'assumption',
+  'region_codes',
+] as const satisfies readonly RuleUnit[];
+
+export const RULE_CATEGORIES = [
+  'ltv',
+  'cap',
+  'dsr',
+  'credit',
+  'region',
+  'realization',
+  'assumption',
+] as const;
+export type RuleCategory = (typeof RULE_CATEGORIES)[number];
+
+export interface RuleBase {
+  rule_key: string;
+  version: number;
+  category: RuleCategory;
+  label: string;
+  condition: Record<string, unknown>;
+  /** YYYY-MM-DD */
+  effective_from: string;
+  /** YYYY-MM-DD 또는 null(현재까지 유효) */
+  effective_to: string | null;
+  source_title: string | null;
+  source_url: string | null;
+  /** YYYY-MM-DD, 사람이 원문과 마지막으로 대조한 날 */
+  checked_on: string;
+  verified: boolean;
+  note: string;
+}
+
+/** unit으로 판별 가능한 Rule. value가 null이면 "원문 확인 필요" 상태다. */
+export type Rule = {
+  [U in RuleUnit]: RuleBase & { unit: U; value: UnitValueMap[U] | null };
+}[RuleUnit];
+
+export type RuleOf<U extends RuleUnit> = Extract<Rule, { unit: U }>;
+
+export interface RulesFile {
+  generated_at: string;
+  rule_count: number;
+  unverified_count: number;
+  rules: Rule[];
+}
+
+// ── zod 스키마 ───────────────────────────────────────────────
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRealDate(s: string): boolean {
+  if (!DATE_RE.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export const DateStringSchema = z
+  .string({ error: '문자열 날짜(YYYY-MM-DD)여야 합니다' })
+  .refine(isRealDate, { message: '날짜 형식이 YYYY-MM-DD가 아니거나 없는 날짜입니다' });
+
+const nonNegNumber = z
+  .number({ error: '숫자여야 합니다' })
+  .nonnegative({ error: '0 이상이어야 합니다' });
+
+export const RatioValueSchema = z.strictObject({ ratio: nonNegNumber });
+export const PpValueSchema = z.strictObject({ pp: z.number({ error: '숫자여야 합니다' }) });
+
+export const PriceBandSchema = z.strictObject({
+  max_price_man: nonNegNumber.nullable(),
+  cap_man: nonNegNumber,
+});
+
+export const BandsValueSchema = z
+  .strictObject({
+    bands: z.array(PriceBandSchema).min(1, { error: '구간이 1개 이상 있어야 합니다' }),
+  })
+  .superRefine((v, ctx) => {
+    const { bands } = v;
+    bands.forEach((b, i) => {
+      const isLast = i === bands.length - 1;
+      if (isLast && b.max_price_man !== null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bands', i, 'max_price_man'],
+          message: '마지막 구간의 max_price_man은 null(상한 없음)이어야 합니다',
+        });
+      }
+      if (!isLast && b.max_price_man === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bands', i, 'max_price_man'],
+          message: '마지막 구간이 아닌데 max_price_man이 null입니다',
+        });
+      }
+      const prev = i > 0 ? bands[i - 1] : undefined;
+      if (
+        prev &&
+        prev.max_price_man !== null &&
+        b.max_price_man !== null &&
+        b.max_price_man <= prev.max_price_man
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bands', i, 'max_price_man'],
+          message: `max_price_man이 오름차순이 아닙니다 (${prev.max_price_man} 다음에 ${b.max_price_man})`,
+        });
+      }
+    });
+  });
+
+export const BlockedValueSchema = z.strictObject({
+  blocked: z.literal(true, { error: 'blocked는 true여야 합니다' }),
+  message: z.string().min(1, { error: '안내 문구가 비어 있습니다' }),
+});
+
+export const AssumptionValueSchema = z.strictObject({
+  term_months: z
+    .number()
+    .int({ error: '정수(개월)여야 합니다' })
+    .positive({ error: '0보다 커야 합니다' }),
+  rate: nonNegNumber,
+  repay: z.literal('annuity', { error: "repay는 'annuity'(원리금균등)만 지원합니다" }),
+});
+
+export const RegionValueSchema = z.strictObject({
+  sido: z.array(z.string().regex(/^\d{2}$/, { error: '시도 코드는 2자리 숫자 문자열입니다' })),
+  sgg_extra: z.array(
+    z.string().regex(/^\d{5}$/, { error: '시군구 코드는 5자리 숫자 문자열입니다' }),
+  ),
+});
+
+export const VALUE_SCHEMAS: { [U in RuleUnit]: z.ZodType<UnitValueMap[U]> } = {
+  ratio: RatioValueSchema,
+  pp: PpValueSchema,
+  man_won: BandsValueSchema as z.ZodType<BandsValue>,
+  blocked: BlockedValueSchema,
+  assumption: AssumptionValueSchema,
+  region_codes: RegionValueSchema,
+};
+
+/** unit별로 기대하는 value 모양 (오류 안내용) */
+export const VALUE_SHAPE_HINT: Record<RuleUnit, string> = {
+  ratio: '{ ratio: 숫자 }',
+  pp: '{ pp: 숫자 }',
+  man_won: '{ bands: [{ max_price_man, cap_man }, ...] }',
+  blocked: '{ blocked: true, message: 문자열 }',
+  assumption: "{ term_months: 정수, rate: 숫자, repay: 'annuity' }",
+  region_codes: '{ sido: [..], sgg_extra: [..] }',
+};
+
+/** 한 행의 스키마. 행 안에서 확인할 수 있는 규칙(형식·날짜 순서·verified)까지 검사한다. */
+export const RuleRowSchema = z
+  .strictObject({
+    rule_key: z.string().regex(/^[a-z0-9_]+(\.[a-z0-9_]+)*$/, {
+      error: 'rule_key는 소문자·숫자·밑줄을 점(.)으로 이은 형태여야 합니다',
+    }),
+    version: z
+      .number()
+      .int({ error: 'version은 정수여야 합니다' })
+      .positive({ error: 'version은 1 이상이어야 합니다' }),
+    category: z.enum(RULE_CATEGORIES, {
+      error: `category는 ${RULE_CATEGORIES.join(', ')} 중 하나여야 합니다`,
+    }),
+    label: z.string().min(1, { error: 'label이 비어 있습니다' }),
+    condition: z.record(z.string(), z.unknown(), {
+      error: 'condition은 객체여야 합니다 (조건이 없으면 {})',
+    }),
+    value: z.unknown(),
+    unit: z.enum(RULE_UNITS, { error: `unit은 ${RULE_UNITS.join(', ')} 중 하나여야 합니다` }),
+    effective_from: DateStringSchema,
+    effective_to: DateStringSchema.nullable(),
+    source_title: z.string().min(1).nullable(),
+    source_url: z.url({ error: 'source_url은 URL 또는 null이어야 합니다' }).nullable(),
+    checked_on: DateStringSchema,
+    verified: z.boolean({ error: 'verified는 true/false여야 합니다' }),
+    note: z.string({ error: 'note는 문자열이어야 합니다 (없으면 빈 문자열)' }),
+  })
+  .superRefine((row, ctx) => {
+    // value 형식과 unit 일치
+    if (row.value !== null) {
+      const parsed = VALUE_SCHEMAS[row.unit].safeParse(row.value);
+      if (!parsed.success) {
+        const first = parsed.error.issues[0];
+        const detail = first ? ` (${first.path.join('.') || 'value'}: ${first.message})` : '';
+        ctx.addIssue({
+          code: 'custom',
+          path: ['value', ...(first?.path ?? [])].map((p) =>
+            typeof p === 'symbol' ? String(p) : p,
+          ),
+          message: `value 형식이 unit '${row.unit}'와 맞지 않습니다. 기대 형식: ${VALUE_SHAPE_HINT[row.unit]}${detail}`,
+        });
+      }
+    }
+    // effective_from <= effective_to
+    if (row.effective_to !== null && row.effective_from > row.effective_to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['effective_to'],
+        message: `effective_from(${row.effective_from})이 effective_to(${row.effective_to})보다 늦습니다`,
+      });
+    }
+    // verified true인데 값이 없음
+    if (row.verified && row.value === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message:
+          'verified가 true인데 value가 null입니다. 원문을 확인했다면 값을 넣고, 아니면 verified: false로 두세요',
+      });
+    }
+  })
+  .transform((row) => row as unknown as Rule);
+
+export const RulesFileSchema = z.strictObject({
+  generated_at: z.string(),
+  rule_count: z.number().int(),
+  unverified_count: z.number().int(),
+  rules: z.array(RuleRowSchema),
+});

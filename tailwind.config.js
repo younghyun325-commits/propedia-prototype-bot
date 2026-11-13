@@ -1,0 +1,71 @@
+/** @type {import('tailwindcss').Config} */
+// 색·크기 값은 docs/mockups/S01·S02.png 픽셀을 직접 샘플링해 정했다. (목업에서 추출)
+// 목업 PNG는 5760×3240(= 1920×1080 화면의 3배)이라 px 값은 1920 폭 기준으로 환산했다.
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        primary: {
+          DEFAULT: '#5B3CAD', // 버튼 그라데이션 중간·토글 켜짐 (목업에서 추출)
+          from: '#4BABE2', // 그라데이션 시작(하늘색) (목업에서 추출)
+          to: '#782692', // 그라데이션 끝(보라) (목업에서 추출)
+          ink: '#45267E', // STEP 배지 글자·선택 칩 글자·강조 금액 (목업에서 추출)
+          border: '#723CA9', // 선택 상태 테두리 (목업에서 추출)
+          soft: '#F4EFF8', // 선택 칩·배지 배경 (목업에서 추출)
+          softer: '#EFEAF4', // 사이드바 하위 항목 활성 배경 (목업에서 추출)
+          'soft-blue': '#EFF9FF', // 연한 그라데이션 시작 (목업에서 추출)
+        },
+        surface: {
+          DEFAULT: '#FAFAFB', // 사이드바·안내 상자 배경 (목업에서 추출)
+          card: '#FFFFFF',
+        },
+        border: '#E7E7EB', // 카드 테두리·구분선 (목업에서 추출)
+        ink: {
+          DEFAULT: '#1F2328', // 제목·본문 (목업에서 추출)
+          sub: '#5B6270', // 제목 아래 설명 (목업에서 추출)
+          muted: '#6B7280', // 보조 문구·섹션 라벨 (목업에서 추출)
+        },
+        warn: {
+          bg: '#FFF6E5', // "예시 값" 배지 배경 (목업에서 추출)
+          text: '#9A6200', // "예시 값" 배지 글자 (목업에서 추출)
+        },
+      },
+      backgroundImage: {
+        // 주 버튼·진행 바 (목업에서 추출)
+        'primary-gradient': 'linear-gradient(90deg, #4BABE2 0%, #5B3CAD 55%, #782692 100%)',
+        // 자기자본 합계 상자 배경 (목업에서 추출)
+        'primary-soft-gradient': 'linear-gradient(90deg, #EFF9FF 0%, #F5ECF6 100%)',
+      },
+      fontFamily: {
+        sans: [
+          'Pretendard Variable',
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'system-ui',
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          'sans-serif',
+        ],
+      },
+      fontSize: {
+        title: ['30px', { lineHeight: '40px', fontWeight: '700' }], // 화면 제목 (목업에서 추출, 추정)
+        lead: ['17px', { lineHeight: '26px' }], // 제목 아래 설명 (목업에서 추출, 추정)
+        badge: ['13px', { lineHeight: '18px' }], // STEP 배지 (목업에서 추출, 추정)
+      },
+      borderRadius: {
+        card: '8px', // 카드 모서리 (목업에서 추출, 추정)
+        control: '6px', // 입력·칩·버튼 모서리 (목업에서 추출, 추정)
+      },
+      width: {
+        sidebar: '272px', // 좌측 사이드바 (목업에서 추출)
+        summary: '380px', // 우측 요약 패널 (목업에서 추출)
+      },
+      height: {
+        topbar: '64px', // 상단 바 (목업에서 추출)
+      },
+    },
+  },
+  plugins: [],
+};

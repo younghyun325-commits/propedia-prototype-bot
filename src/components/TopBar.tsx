@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import { SCREENS, STEPS, screenIndex, type ScreenDef } from '../screens';
+import { useAnalysisStore } from '../store/analysis';
+import { formatSavedAgo } from '../data/format';
+import { IconCheck, IconChevronRight, IconHistory, IconMore, IconShare } from './Icons';
+
+function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+export default function TopBar({ current }: { current: ScreenDef | undefined }) {
+  const updatedAt = useAnalysisStore((s) => s.updatedAt);
+  const now = useNow(30_000);
+  const saved = formatSavedAgo(updatedAt, now);
+
+  const idx = current ? screenIndex(current.id) : -1;
+  const progress = idx >= 0 ? ((idx + 1) / SCREENS.length) * 100 : 0;
+  const stepCrumb = current ? STEPS[current.step - 1]?.crumb : undefined;
+
+  return (
+    <header className="relative flex h-topbar shrink-0 items-center border-b border-border bg-white px-8">
+      <nav aria-label="현재 위치" className="flex items-center gap-2 text-sm">
+        {current ? (
+          <>
+            <span className="text-ink-muted">{stepCrumb}</span>
+            <IconChevronRight width={14} height={14} className="text-ink-muted" />
+            <span className="font-medium text-ink">
+              {idx + 1}. {current.crumb}
+            </span>
+          </>
+        ) : (
+          <span className="text-ink-muted">새 분석</span>
+        )}
+      </nav>
+
+      <div className="ml-auto flex items-center gap-1 text-sm text-ink-muted">
+        <span
+          className="mr-3 flex items-center gap-1.5 border-r border-border pr-4"
+          aria-live="polite"
+        >
+          {saved ? (
+            <>
+              <IconCheck width={14} height={14} className="text-emerald-600" />
+              자동 저장됨 · {saved}
+            </>
+          ) : (
+            '이 브라우저에만 자동 저장돼요'
+          )}
+        </span>
+        <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="기록">
+          <IconHistory />
+        </button>
+        <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="공유">
+          <IconShare />
+        </button>
+        <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="더 보기">
+          <IconMore />
+        </button>
+      </div>
+
+      <div
+        className="absolute bottom-[-1px] left-0 h-0.5 bg-primary-gradient transition-[width] duration-300"
+        style={{ width: `${progress}%` }}
+        role="progressbar"
+        aria-label="분석 진행"
+        aria-valuemin={0}
+        aria-valuemax={SCREENS.length}
+        aria-valuenow={idx + 1}
+      />
+    </header>
+  );
+}

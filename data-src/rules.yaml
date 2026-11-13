@@ -1,0 +1,326 @@
+# Propedia 규제·비율·계산 가정 원본
+# - 사람은 이 파일만 고친다. 앱은 `npm run build:rules`가 만든 public/data/rules.json을 읽는다.
+# - 원문에서 확인하지 않은 숫자는 넣지 않는다. 모르면 value: null, note: 원문 확인 필요.
+# - 금액 단위는 만 원. 가격 구간 경계는 "이하" 포함.
+# - 값이 바뀌면 기존 행을 고치지 말고 같은 rule_key로 version을 올린 새 행을 추가하고,
+#   이전 행의 effective_to를 채운다.
+# - unit 값: ratio | pp | man_won(bands) | blocked | assumption | region_codes
+
+- rule_key: ltv.regulated.no_home
+  version: 1
+  category: ltv
+  label: 규제지역 무주택·처분조건부 LTV
+  condition: { region: regulated, homes: none_or_disposal }
+  value: { ratio: 0.40 }
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: ltv.regulated.first_buyer
+  version: 1
+  category: ltv
+  label: 규제지역 생애최초 LTV
+  condition: { region: regulated, homes: first_buyer }
+  value: { ratio: 0.70 }
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: ltv.regulated.multi_home
+  version: 1
+  category: ltv
+  label: 규제지역 1주택 이상 유지
+  condition: { region: regulated, homes: keep_one_or_more }
+  value: { blocked: true, message: 구입 목적 주택담보대출 제한 }
+  unit: blocked
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: ltv.capital_nonregulated
+  version: 1
+  category: ltv
+  label: 수도권 비규제지역 LTV
+  condition: { region: capital_nonregulated }
+  value: null
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
+- rule_key: ltv.non_capital
+  version: 1
+  category: ltv
+  label: 비수도권 LTV
+  condition: { region: non_capital }
+  value: null
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
+- rule_key: cap.price_band
+  version: 1
+  category: cap
+  label: 수도권·규제지역 주택 가격 구간별 최대 한도
+  condition: { region: [regulated, capital], purpose: purchase }
+  value:
+    bands:
+      - { max_price_man: 150000, cap_man: 60000 }
+      - { max_price_man: 250000, cap_man: 40000 }
+      - { max_price_man: null, cap_man: 20000 }
+  unit: man_won
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: dsr.cap.tier1
+  version: 1
+  category: dsr
+  label: 1금융권 DSR 한도
+  condition: { tier: 1 }
+  value: { ratio: 0.40 }
+  unit: ratio
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: 금융위원회 DSR 규제
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: dsr.cap.tier2
+  version: 1
+  category: dsr
+  label: 2금융권 DSR 한도
+  condition: { tier: 2 }
+  value: { ratio: 0.50 }
+  unit: ratio
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: 금융위원회 DSR 규제
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: dsr.stress.capital_variable
+  version: 1
+  category: dsr
+  label: 스트레스 DSR 가산금리(수도권·규제지역, 변동금리)
+  condition: { region: [capital, regulated], rate_type: variable }
+  value: { pp: 3.0 }
+  unit: pp
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: 스트레스 DSR
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: dsr.stress.factor.mixed
+  version: 1
+  category: dsr
+  label: 혼합형 스트레스 금리 적용 비율
+  condition: { rate_type: mixed }
+  value: null
+  unit: ratio
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
+- rule_key: dsr.stress.factor.periodic
+  version: 1
+  category: dsr
+  label: 주기형 스트레스 금리 적용 비율
+  condition: { rate_type: periodic }
+  value: null
+  unit: ratio
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
+- rule_key: credit.over_100m
+  version: 1
+  category: credit
+  label: 신용대출 합계 1억 원 초과
+  condition: { credit_total_over_man: 10000 }
+  value: { blocked: true, message: 대출 후 1년간 규제지역 주택 구입 제한 }
+  unit: blocked
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: Figma R5 목업 값. 원문 대조 필요
+
+- rule_key: credit.income_multiple
+  version: 1
+  category: credit
+  label: 신용대출 연소득 대비 한도
+  condition: { tier: 1 }
+  value: null
+  unit: ratio
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
+- rule_key: region.regulated
+  version: 1
+  category: region
+  label: 규제지역 범위
+  condition: {}
+  value: { sido: ['11'], sgg_extra: [] }
+  unit: region_codes
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 10·15 주택시장 안정화 대책
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 서울 25개 구 전체 + 경기 일부(2025.10.16부터). 경기 목록 원문 확인 필요
+
+- rule_key: realization.apt.2026
+  version: 1
+  category: realization
+  label: 2026 공동주택 공시가격 현실화율
+  condition: { kind: apt, year: 2026 }
+  value: { ratio: 0.69 }
+  unit: ratio
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: 2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)
+  source_url: https://www.kukinews.com/article/view/kuk202511140165
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: realization.house.2026
+  version: 1
+  category: realization
+  label: 2026 단독주택 현실화율
+  condition: { kind: house, year: 2026 }
+  value: { ratio: 0.536 }
+  unit: ratio
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: 2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)
+  source_url: https://www.kukinews.com/article/view/kuk202511140165
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: realization.land.2026
+  version: 1
+  category: realization
+  label: 2026 토지 현실화율
+  condition: { kind: land, year: 2026 }
+  value: { ratio: 0.655 }
+  unit: ratio
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: 2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)
+  source_url: https://www.kukinews.com/article/view/kuk202511140165
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: assumption.existing.credit
+  version: 1
+  category: assumption
+  label: 기존 신용대출 원리금 추정 가정
+  condition: {}
+  value: { term_months: 60, rate: 0.06, repay: annuity }
+  unit: assumption
+  effective_from: 2026-11-14
+  effective_to: null
+  source_title: Propedia 계산 가정
+  source_url: null
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: assumption.existing.other
+  version: 1
+  category: assumption
+  label: 기존 기타 대출 원리금 추정 가정
+  condition: {}
+  value: { term_months: 36, rate: 0.08, repay: annuity }
+  unit: assumption
+  effective_from: 2026-11-14
+  effective_to: null
+  source_title: Propedia 계산 가정
+  source_url: null
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: assumption.mortgage.default
+  version: 1
+  category: assumption
+  label: 신규 주택담보대출 기본 가정
+  condition: {}
+  value: { term_months: 360, rate: 0.045, repay: annuity }
+  unit: assumption
+  effective_from: 2026-11-14
+  effective_to: null
+  source_title: Propedia 계산 가정
+  source_url: null
+  checked_on: 2026-11-14
+  verified: true
+  note: ''
+
+- rule_key: assumption.credit.dsr_calc
+  version: 1
+  category: assumption
+  label: 신규 신용대출 DSR 계산 가정
+  condition: {}
+  value: { term_months: 60, rate: 0.05, repay: annuity }
+  unit: assumption
+  effective_from: 2026-11-14
+  effective_to: null
+  source_title: Propedia 계산 가정
+  source_url: null
+  checked_on: 2026-11-14
+  verified: true
+  note: ''

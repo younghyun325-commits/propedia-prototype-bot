@@ -1,0 +1,120 @@
+# CLAUDE.md — Propedia Front 작업 지침
+
+Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타깃: 수도권 투자를 원하는 지방 자산가)가
+매물 조건·보유 재산·소득과 기존 대출을 입력하면 대출 한도와 상품 비교, 마련 가능 금액과 최대 시세,
+기회비용 대비 필요 수익률, 조건에 맞는 지역 목록을 보여 준다. 지도 대시보드(S13)는 기존 사이트
+https://propedia-prototype.vercel.app 으로 링크한다.
+
+작업을 시작할 때마다 이 파일을 먼저 읽는다.
+
+## 1. 꼭 지킬 원칙
+
+1. 서버가 없다. 정적 사이트(Vite 빌드 결과)만 Vercel에 올린다. 사용자의 재산·소득·대출 입력은
+   브라우저(localStorage) 밖으로 보내지 않는다. 외부 분석 도구, 폰트 CDN, 외부 API 호출을 앱
+   런타임에 넣지 않는다. 폰트는 로컬 파일로 번들한다.
+2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
+   data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
+3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
+   필드를 빠뜨리지 않는다.
+4. 지역에 점수를 매기거나 "추천 순위"를 만들지 않는다. 조건 필터링과 사실 지표 정렬만 한다.
+   "추천", "유망", "사세요" 같은 문구를 UI에 쓰지 않는다.
+5. 대출 상품은 비교 정보만 보여 준다. 가입·신청 버튼, 제휴 링크, 은행 로고 이미지를 넣지 않는다.
+   은행명은 텍스트로만 쓴다.
+6. 규제 숫자를 지어내지 않는다. 지시에 없는 값은 null로 두고 "원문 확인 필요"로 표시한다. 웹
+   검색으로 값을 채우지 않는다.
+7. 개발 환경은 Windows다. npm 스크립트는 OS에 상관없이 동작해야 한다(bash 전용 문법 금지, 경로는
+   path 모듈 사용).
+
+## 2. 기술 스택
+
+- Node 20 LTS 이상, npm (버전은 package.json에 고정)
+- Vite + React 18 + TypeScript (strict, noUncheckedIndexedAccess)
+- React Router (createBrowserRouter) — 라우트 정의는 `src/router.tsx`의 `routes`
+- Zustand + persist(localStorage, key `propedia-analysis-v1`)
+- Tailwind CSS 3 — 디자인 토큰은 `tailwind.config.js` theme.extend (목업에서 추출)
+- Pretendard: npm `pretendard` 패키지의 woff2 dynamic subset을 Vite가 번들
+- Vitest + @testing-library/react(레이아웃 스모크 테스트만)
+- 데이터 스크립트: tsx로 실행하는 TypeScript, `yaml` 파서, zod(v4) 검증
+- ESLint(flat config) + Prettier
+
+## 3. 폴더 구조
+
+```
+data-src/rules.yaml        사람이 관리하는 규제·비율·가정 원본 (유일한 원본)
+scripts/build-rules.ts     rules.yaml 검증 → public/data/rules.json (생성물, git 포함)
+public/data/rules.json     앱이 fetch('/data/rules.json')로 읽는다
+src/screens.ts             화면 12개 정의(경로·제목·STEP·이전/다음 순서)
+src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules, 404)
+src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
+  rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
+src/data/
+  types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
+  loadRules.ts             rules.json 1회 로드·캐시, useRules()
+  format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
+src/store/analysis.ts      Zustand + persist 뼈대
+src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, SourceChip, Disclaimer, Icons
+src/pages/analyze/         S01~S12 화면 (지금은 ScreenPlaceholder)
+src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
+tests/                     build-rules 검증 테스트, 레이아웃 스모크 테스트
+docs/mockups/              목업 PNG (S01~S12, S11 없음)
+```
+
+## 4. npm 스크립트
+
+| 명령                  | 내용                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`         | (predev: build:rules) Vite 개발 서버                                   |
+| `npm run build`       | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/             |
+| `npm run preview`     | dist 미리보기                                                          |
+| `npm run build:rules` | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1 |
+| `npm test`            | Vitest 1회 실행                                                        |
+| `npm run lint`        | ESLint                                                                 |
+| `npm run typecheck`   | tsc만                                                                  |
+| `npm run format`      | Prettier 쓰기                                                          |
+
+## 5. 룰 사용 규칙
+
+- 계산 코드는 `getRule(rules, key, asOf)`로 규칙을 찾고 `requireRatio` 등으로 값을 꺼낸다. 값이
+  null이면 `RuleNotReadyError`가 난다. 화면은 이 오류를 잡아 "아직 확인되지 않은 규칙" 안내를 띄운다.
+- 날짜는 'YYYY-MM-DD' 문자열 비교. Date 객체로 비교하지 않는다.
+- 금액 단위는 만 원. 가격 구간 경계는 "이하" 포함.
+- 값이 바뀌면 행을 고치지 말고 version을 올린 새 행을 추가하고 이전 행의 effective_to를 채운다.
+
+## 6. 작업 단위와 완료 조건
+
+- **P0 프로젝트 뼈대 / P1 룰 테이블** ← 완료(2026-11-14)
+- **P2 대출 엔진**: src/engine/loan.ts(연 원리금, DSR 여유, 주담대·신용 한도), maxPrice.ts(이분탐색).
+  목업 숫자 재현 테스트
+  - 연소득 5,500만, 기존 신용 한도 3,000만·기타 500만 → DSR 여유 연 1,316만
+  - 시세 4억 → 주담대 한도 1억 5,600만
+  - 신용 DSR 한도 5,800만
+  - 자기자본 1억 2,000만 → 최대 시세 2억
+- **P3 금리·상품 수집**: scripts/fetch-rates.ts → rates.json, products.json (한국은행 ECOS, 금감원 finlife)
+- **P4 화면 S01~S09**
+- **P5 실거래·공시가격 수집과 단지 매칭**
+- **P6 가격 추정과 백테스트**
+- **P7 S10·S11 기회비용**
+  - 연 비용 = 자기자본×비교금리 + 대출×대출금리
+  - 목업 예시 788만
+- **P8 POI·조건 판정**
+- **P9 S12 지역 목록과 고시 스냅샷**
+- **P10 S13 연결**
+
+각 단위는 `npm run lint`, `npm test`, `npm run build`가 모두 통과해야 완료다.
+
+## 7. 멈추고 사람에게 물어야 하는 경우
+
+- 규제 값이 필요한데 rules.yaml에 없을 때
+- API 키가 필요할 때
+- 원칙과 목업이 충돌할 때
+- 외부 서비스 가입이 필요할 때
+
+## 8. 작업 기록
+
+작업이 끝날 때마다 이 아래에 날짜·단위·결과를 한 단락 추가한다.
+
+**2026-11-14 · P0+P1** — Vite+React18+TS 프로젝트 뼈대, AppShell(사이드바·상단 바·요약 패널·고지),
+화면 12개 placeholder와 라우팅(S04 다음 → S09, 404, /dev/rules)을 만들었다. data-src/rules.yaml에
+21개 규칙(확인 전 14개)을 넣고 build-rules 검증 스크립트, engine/rules.ts 조회 함수, /dev/rules
+확인 화면을 만들었다. 테스트 43개 통과, lint·build 통과. 디자인 토큰은 S01·S02 목업 픽셀에서 추출했다.
+남은 일: HUMAN_TODO.md의 원문 대조, 화면 이전·다음 순서 확정(S03 다음이 표 순서상 S04).
