@@ -40,8 +40,15 @@ https://propedia-prototype.vercel.app 으로 링크한다.
   null이면 변동금리와 같은 1.0으로 계산하고 warning `stress_factor_unverified`를 단다(한도를 줄이는
   쪽이라 허용). 다른 null 규칙에는 대체값을 만들지 않는다. `credit.income_multiple`이 null이면
   소득 기준 한도를 빼고 warning `income_multiple_unverified`를 단다.
+- DSR 한도는 대출을 내주는 금융회사의 권역 기준을 따른다. 주담대와 신용대출의 권역을 따로 받는다
+  (`tier`=주담대 권역, `creditTier`=신용대출 권역).
+- 최대 시세는 사용자가 선택한 대출 종류를 모두 포함한다(`withSelectedLoans`, 주 표시). 주담대만
+  기준값(`mortgageOnly`)은 비교용으로 함께 낸다.
+- 비수도권 주담대는 스트레스 가산금리 `dsr.stress.non_capital`을 쓴다. 값이 null이면 Pending이고,
+  LTV도 확인 전이면 Pending.also에 함께 적는다. 수도권 가산금리로 대신하지 않는다.
 - 화면 이전·다음·건너뜀·진행률은 src/engine/flow.ts가 store의 `funding.loanChoice`·`loanTypes`로
-  정한다. 대출 선택 전은 '대출 없음' 경로로 본다.
+  정한다. 대출 여부 선택 전(`loanChoice` 없음)은 경로를 S01·S02까지만 확정하고(`pendingAfter: 'S02'`)
+  S02의 "다음"을 막는다. 사이드바 2단계 하위 항목은 "선택 전", 진행 바는 '대출 없음' 경로 길이로 계산한다.
 
 ## 2. 기술 스택
 
@@ -61,6 +68,12 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 data-src/rules.yaml        사람이 관리하는 규제·비율·가정 원본 (유일한 원본)
 scripts/build-rules.ts     rules.yaml 검증 → public/data/rules.json (생성물, git 포함)
 public/data/rules.json     앱이 fetch('/data/rules.json')로 읽는다
+data-src/ecos-series.yaml  ECOS 시계열 코드(사람이 확인해 채움. 추측 금지)
+data-src/raw/              수집 원본 응답(gitignore)
+scripts/fetch-rates.ts     ECOS → public/data/rates.json (--discover: 코드 후보 찾기). 변환·검증은 scripts/ecos.ts
+scripts/fetch-products.ts  finlife → public/data/products.json. 필드 매핑은 scripts/finlife-map.ts 한 곳
+scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
+scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
 src/screens.ts             화면 12개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
 src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules, 404)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
@@ -68,34 +81,83 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
   finance.ts               원리금균등 연 상환액·역함수, 반올림 규칙
   loan.ts                  기존 연 원리금, DSR 여유, 주담대·신용 한도, fundingPlan(S09)
-  maxPrice.ts              최대 시세 이분탐색
+  maxPrice.ts              최대 시세 이분탐색(선택한 대출 기준 + 주담대만)
+  products.ts              listProducts(금리 낮은 순), creditRateForScore, latestRate
   flow.ts                  화면 경로 분기(buildPath, next/prev, skipped, progress)
   example.ts               목업 예시 입력(테스트·/dev/calc 기본값)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
+  loadJson.ts / loadRates.ts / loadProducts.ts  rates.json·products.json 1회 로드·캐시
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
 src/store/analysis.ts      Zustand + persist 뼈대
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, SourceChip, Disclaimer, Icons
 src/pages/analyze/         S01~S12 화면 (지금은 ScreenPlaceholder)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
+src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
 tests/                     build-rules 검증 테스트, 레이아웃 스모크 테스트
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ```
 
 ## 4. npm 스크립트
 
-| 명령                  | 내용                                                                   |
-| --------------------- | ---------------------------------------------------------------------- |
-| `npm run dev`         | (predev: build:rules) Vite 개발 서버                                   |
-| `npm run build`       | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/             |
-| `npm run preview`     | dist 미리보기                                                          |
-| `npm run build:rules` | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1 |
-| `npm test`            | Vitest 1회 실행                                                        |
-| `npm run lint`        | ESLint                                                                 |
-| `npm run typecheck`   | tsc만                                                                  |
-| `npm run format`      | Prettier 쓰기                                                          |
+| 명령                     | 내용                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `npm run dev`            | (predev: build:rules) Vite 개발 서버                                          |
+| `npm run build`          | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                    |
+| `npm run preview`        | dist 미리보기                                                                 |
+| `npm run build:rules`    | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1        |
+| `npm run fetch:rates`    | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보 |
+| `npm run fetch:products` | finlife → products.json(필드 확인·검증 실패 시 쓰지 않음)                     |
+| `npm run fetch:all`      | fetch:rates + fetch:products + build:rules                                    |
+| `npm run check:secrets`  | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행             |
+| `npm test`               | Vitest 1회 실행                                                               |
+| `npm run lint`           | ESLint                                                                        |
+| `npm run typecheck`      | tsc만                                                                         |
+| `npm run format`         | Prettier 쓰기                                                                 |
+
+## 4-1. 수집 데이터와 키
+
+- 키는 `.env.local`(gitignore)의 `ECOS_API_KEY`, `FINLIFE_API_KEY`. `scripts/`에서만 읽는다. `VITE_`
+  접두사 금지, `src/`에서 import 금지(테스트가 검사). 키 값을 출력·커밋하지 않는다.
+- `npm run build`는 네트워크를 쓰지 않는다. 커밋된 public/data만 쓴다.
+- 수집이 하나라도 실패하거나 검증이 실패하면 기존 public/data 파일을 덮어쓰지 않는다.
+- rates.json·products.json의 zod 스키마는 src/data/types.ts(스크립트와 앱이 같이 씀).
+
+### finlife 매핑 (scripts/finlife-map.ts)
+
+오픈API 가이드(2026-11-14 확인) 기준. 엔드포인트 `depositProductsSearch.json`, `savingProductsSearch.json`,
+`mortgageLoanProductsSearch.json`, `creditLoanProductsSearch.json`. 권역 `topFinGrpNo` 020000 은행 → tier 1,
+030300 저축은행 → tier 2. 응답 `result.baseList`(상품) + `result.optionList`(옵션), `max_page_no`까지 받는다.
+2026-11-14 실제 응답으로 확인했다(가이드와 같음). 응답에 아래 원래 필드가 없으면 수집이 실패한다.
+신용대출은 같은 상품코드에 유형이 다른 행이 따로 오므로 `fin_co_no`|`fin_prdt_cd`|`crdt_prdt_type`으로
+묶는다. 대출금리(A) 행이 없는 신용대출 상품은 넣지 않는다.
+
+### ECOS 시계열 (data-src/ecos-series.yaml)
+
+모두 예금은행·신규취급액·월별. 121Y002(수신): `deposit.term` BEABAA2113 "정기예금(1~2년 미만) 2)",
+`savings.total` BEABAA2 "저축성수신". 121Y006(대출): `loan.total` BECBLA01 "대출평균 1)", `loan.mortgage`
+BECBLA0302, `loan.mortgage.fixed` BECBLA030201, `loan.mortgage.variable` BECBLA030202, `loan.credit`
+BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 상위 분류 이름으로 찾는다.
+
+| 우리 필드                                   | 원래 필드                                                                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| product_id                                  | `fin_co_no`-`fin_prdt_cd`-(주담대 `mrtg_type`-`rpay_type`-`lend_rate_type` / 신용 `crdt_prdt_type` / 예금 `intr_rate_type`-`save_trm` / 적금 `intr_rate_type`-`rsrv_type`-`save_trm`) |
+| bank / name / join_way                      | `kor_co_nm` / `fin_prdt_nm` / `join_way`                                                                                                                                              |
+| disclosed_month                             | `dcls_month`(YYYYMM → YYYY-MM)                                                                                                                                                        |
+| note                                        | 주담대 `loan_lmt`(설명 원문) / 신용 `crdt_prdt_type_nm` / 예적금 `etc_note`. URL은 지운다                                                                                             |
+| max_amount_man                              | 예적금 `max_limit`(원, 숫자일 때만 ÷10000). 주담대·신용은 `loan_lmt`가 문장이라 null                                                                                                  |
+| collateral / repay_type                     | `mrtg_type_nm` / `rpay_type_nm`                                                                                                                                                       |
+| rate_type                                   | `lend_rate_type` F → fixed, C → variable, 그 밖은 `lend_rate_type_nm` 원문                                                                                                            |
+| rate_min / rate_max / rate_avg (주담대)     | `lend_rate_min` / `lend_rate_max` / `lend_rate_avg`                                                                                                                                   |
+| rate_by_score / rate_avg (신용)             | `crdt_lend_rate_type` = A(대출금리) 행의 `crdt_grad_*` / `crdt_grad_avg`                                                                                                              |
+| term_months / rate_base / rate_max (예적금) | `save_trm` / `intr_rate` / `intr_rate2`                                                                                                                                               |
+
+신용점수 구간 묶기(가장 가까운 구간 하나): `900+` ← `crdt_grad_1`(900점 초과), `800-899` ← `crdt_grad_4`
+(801~900점), `700-799` ← `crdt_grad_5`(701~800점), `<700` ← `crdt_grad_6`(601~700점). 600점 이하
+(`crdt_grad_10~13`)는 쓰지 않는다. 경계 1점 차이(초과·이하 ↔ 이상·미만)는 무시한다.
+가입·상담 링크는 저장하지 않는다(문자열 속 URL도 지우고, 스키마가 URL 값을 막는다).
 
 ## 5. 룰 사용 규칙
 
@@ -151,3 +213,12 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 추가(22개 규칙). 목업 숫자(884, 1,316, 15,600, 79, 5,800, 27,600/12,400, 최대 시세 20,000, 2금융권
 16,000/28,000) 재현. 테스트 100개 통과, lint·build 통과. 해석한 부분: 최대 시세 20,000은 주담대만
 기준(신용 포함 시 23,700), 2금융권 합계 28,000은 신용대출을 1금융권 DSR로 본 값(creditTier).
+
+**2026-11-14 · P3** — P2 결정 반영: 최대 시세를 선택한 대출 기준(`withSelectedLoans`)과 주담대만 기준으로 함께 내고,
+주담대·신용 금융권을 나눴다(`tier`·`creditTier`). 대출 여부 선택 전에는 경로를 S02까지만 확정하고, 비수도권
+스트레스 DSR 규칙 행을 추가했다(23개 규칙, 확인 전 15개). 수집: ECOS 코드를 discover로 확정했고(121Y002·121Y006,
+발표치 5개 일치), rates.json은 7개 시계열 36개월(2023-10~2026-09)이다. finlife products.json은 4,693개(주담대
+111/157, 신용 42/36, 예금 164/2,644, 적금 181/1,358 = 1금융권/2금융권)이고 URL 값 0건, 대출 최대 한도는 모두
+null이다. 실제 응답에서 신용대출 유형 덮어쓰기 버그를 찾아 고쳤고, 픽스처를 실제 응답에서 잘라 넣었다.
+check:secrets는 postbuild에서 실행한다. /dev/calc 기본 금리는 latestRate('loan.mortgage') = 4.88%(2026년 9월)다.
+예시 주담대 한도는 4.5%일 때 15,600, 4.88%일 때 15,100이다. /dev/data를 추가했다. 테스트 153개 통과, lint·build 통과.

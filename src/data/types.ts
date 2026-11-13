@@ -295,3 +295,159 @@ export const RulesFileSchema = z.strictObject({
   unverified_count: z.number().int(),
   rules: z.array(RuleRowSchema),
 });
+
+// ── 금리(ECOS)·금융상품(finlife) ─────────────────────────────
+// scripts/fetch-rates.ts·fetch-products.ts(생성·검증)와 앱(loadRates·loadProducts)이 같이 쓴다.
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const MonthStringSchema = z
+  .string()
+  .regex(MONTH_RE, { error: '월 형식이 YYYY-MM이 아닙니다' });
+
+export const DataSourceSchema = z.strictObject({
+  title: z.string().min(1),
+  url: z.url(),
+});
+export type DataSource = z.infer<typeof DataSourceSchema>;
+
+export const RatePointSchema = z.strictObject({
+  month: MonthStringSchema,
+  value: z.number({ error: '금리는 숫자여야 합니다' }),
+});
+export type RatePoint = z.infer<typeof RatePointSchema>;
+
+export const RateSeriesSchema = z
+  .strictObject({
+    key: z.string().min(1),
+    label: z.string().min(1),
+    stat_code: z.string().min(1),
+    item_code: z.string().min(1),
+    unit: z.literal('%'),
+    latest: RatePointSchema,
+    history: z.array(RatePointSchema).min(1, { error: '시계열이 비어 있습니다' }),
+  })
+  .superRefine((s, ctx) => {
+    for (let i = 1; i < s.history.length; i++) {
+      if (s.history[i]!.month <= s.history[i - 1]!.month) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['history', i],
+          message: `월이 오름차순이 아닙니다 (${s.history[i - 1]!.month} 다음에 ${s.history[i]!.month})`,
+        });
+      }
+    }
+    const last = s.history[s.history.length - 1];
+    if (last && (last.month !== s.latest.month || last.value !== s.latest.value)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['latest'],
+        message: 'latest가 history의 마지막 값과 다릅니다',
+      });
+    }
+  });
+export type RateSeries = z.infer<typeof RateSeriesSchema>;
+
+export const RatesFileSchema = z
+  .strictObject({
+    generated_at: z.string(),
+    source: DataSourceSchema,
+    series: z.array(RateSeriesSchema),
+  })
+  .superRefine((f, ctx) => {
+    const seen = new Set<string>();
+    f.series.forEach((s, i) => {
+      if (seen.has(s.key)) {
+        ctx.addIssue({ code: 'custom', path: ['series', i, 'key'], message: `key 중복: ${s.key}` });
+      }
+      seen.add(s.key);
+    });
+  });
+export type RatesFile = z.infer<typeof RatesFileSchema>;
+
+export const PRODUCT_KINDS = ['mortgage', 'credit', 'deposit', 'savings'] as const;
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+
+/** 신용점수 구간(우리 기준). finlife 구간을 묶는 규칙은 scripts/finlife-map.ts·CLAUDE.md */
+export const SCORE_BANDS = ['900+', '800-899', '700-799', '<700'] as const;
+export type ScoreBand = (typeof SCORE_BANDS)[number];
+
+const rate = z.number({ error: '금리는 숫자여야 합니다' }).nonnegative();
+/** 원칙 5: 가입·상담 링크를 저장하지 않는다. 문자열 값에 URL이 있으면 실패한다. */
+const noUrlText = z
+  .string()
+  .refine((v) => !/https?:\/\/|www\./i.test(v), { error: '링크(URL)를 저장하지 않습니다(원칙 5)' });
+
+const ProductBase = {
+  product_id: z.string().min(1),
+  bank: noUrlText.min(1),
+  tier: z.union([z.literal(1), z.literal(2)]),
+  name: noUrlText.min(1),
+  disclosed_month: MonthStringSchema,
+  join_way: noUrlText,
+  note: noUrlText,
+  /** 숫자 필드가 응답에 있을 때만. 설명 문장에서 뽑지 않는다. 없으면 null("상품 설명 참고") */
+  max_amount_man: z.number().nonnegative().nullable(),
+};
+
+export const MortgageProductSchema = z.strictObject({
+  ...ProductBase,
+  kind: z.literal('mortgage'),
+  collateral: noUrlText,
+  /** 'fixed'|'variable'|'mixed'|'periodic' 또는 응답 원문 */
+  rate_type: noUrlText.min(1),
+  repay_type: noUrlText,
+  rate_min: rate.nullable(),
+  rate_max: rate.nullable(),
+  rate_avg: rate.nullable(),
+});
+
+export const CreditProductSchema = z.strictObject({
+  ...ProductBase,
+  kind: z.literal('credit'),
+  rate_by_score: z.strictObject({
+    '900+': rate.nullable(),
+    '800-899': rate.nullable(),
+    '700-799': rate.nullable(),
+    '<700': rate.nullable(),
+  }),
+  rate_avg: rate.nullable(),
+});
+
+export const DepositProductSchema = z.strictObject({
+  ...ProductBase,
+  kind: z.union([z.literal('deposit'), z.literal('savings')]),
+  term_months: z.number().int().positive(),
+  rate_base: rate.nullable(),
+  rate_max: rate.nullable(),
+});
+
+export const ProductSchema = z.discriminatedUnion('kind', [
+  MortgageProductSchema,
+  CreditProductSchema,
+  DepositProductSchema,
+]);
+export type MortgageProduct = z.infer<typeof MortgageProductSchema>;
+export type CreditProduct = z.infer<typeof CreditProductSchema>;
+export type DepositProduct = z.infer<typeof DepositProductSchema>;
+export type Product = z.infer<typeof ProductSchema>;
+
+export const ProductsFileSchema = z
+  .strictObject({
+    generated_at: z.string(),
+    source: DataSourceSchema,
+    products: z.array(ProductSchema),
+  })
+  .superRefine((f, ctx) => {
+    const seen = new Set<string>();
+    f.products.forEach((p, i) => {
+      if (seen.has(p.product_id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['products', i, 'product_id'],
+          message: `product_id 중복: ${p.product_id}`,
+        });
+      }
+      seen.add(p.product_id);
+    });
+  });
+export type ProductsFile = z.infer<typeof ProductsFileSchema>;

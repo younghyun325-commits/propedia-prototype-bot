@@ -104,6 +104,46 @@ describe('목업 재현 (기본 예시 값)', () => {
   });
 });
 
+describe('금융권 분리(mortgageTier·creditTier)', () => {
+  it('주담대 2금융권 + 신용 1금융권이면 합계 28,000', () => {
+    const r = ok(fundingPlan({ ...EX, tier: 2, creditTier: 1 }, rules, ASOF));
+    expect(r.value.headroom.value.capRatio).toBe(0.5);
+    expect(r.value.creditHeadroom?.value.capRatio).toBe(0.4);
+    expect(r.value.totalMan).toBe(28000);
+  });
+
+  it('신용대출도 2금융권이면 신용 여유를 2금융권 DSR로 다시 계산한다', () => {
+    const r = ok(fundingPlan({ ...EX, tier: 2, creditTier: 2 }, rules, ASOF));
+    expect(r.value.creditHeadroom?.value.capRatio).toBe(0.5);
+    expect(r.value.creditMan).toBeGreaterThan(0);
+    expect(r.value.totalMan).toBeGreaterThan(28000);
+  });
+});
+
+describe('비수도권 스트레스 DSR(dsr.stress.non_capital)', () => {
+  it('비수도권 LTV가 확인되어도 스트레스 가산금리가 null이면 그 규칙으로 Pending', () => {
+    const patched = rules.map((r) =>
+      r.rule_key === 'ltv.non_capital' && r.unit === 'ratio' ? { ...r, value: { ratio: 0.5 } } : r,
+    );
+    const m = mortgageLimit(mortgageInput({ region: 'non_capital' }), patched, ASOF);
+    expect(isPending(m) && m.rule_key).toBe('dsr.stress.non_capital');
+    expect(isPending(m) && m.also).toBeUndefined();
+    expect(isPending(m) && m.message).toContain('스트레스 DSR 가산금리(비수도권)');
+  });
+
+  it('비수도권이라도 수도권 가산금리 규칙으로 대신 계산하지 않는다', () => {
+    const patched = rules.map((r) =>
+      r.rule_key === 'ltv.non_capital' && r.unit === 'ratio' ? { ...r, value: { ratio: 0.5 } } : r,
+    );
+    const p = fundingPlan(
+      { ...EX, mortgage: { ...EX.mortgage, region: 'non_capital' } },
+      patched,
+      ASOF,
+    );
+    expect(isPending(p)).toBe(true);
+  });
+});
+
 describe('경계·예외', () => {
   it.each([
     [150000, 60000],
@@ -161,6 +201,8 @@ describe('경계·예외', () => {
   it('non_capital도 Pending(ltv.non_capital), fundingPlan도 Pending', () => {
     const r = mortgageLimit(mortgageInput({ region: 'non_capital' }), rules, ASOF);
     expect(isPending(r) && r.rule_key).toBe('ltv.non_capital');
+    // 비수도권 스트레스 가산금리(dsr.stress.non_capital)도 확인 전이라 함께 알린다
+    expect(isPending(r) && r.also).toEqual(['dsr.stress.non_capital']);
     const p = fundingPlan(
       { ...EX, mortgage: { ...EX.mortgage, region: 'non_capital' } },
       rules,

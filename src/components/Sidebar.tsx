@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FUNDING_SUBSTEPS, MAP_DASHBOARD_URL, SCREENS, STEPS, type ScreenDef } from '../screens';
 import { useRules } from '../data/loadRules';
-import { skippedScreens } from '../engine/flow';
+import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useFlowState } from '../store/analysis';
 import { formatIsoDateKst } from '../data/format';
 import {
@@ -46,9 +46,13 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
   const rules = useRules();
   const flow = useFlowState();
   const skipped = new Set(skippedScreens(flow));
+  const undecided = new Set(undecidedScreens(flow));
   /** 하위 항목의 화면이 모두 경로에서 빠졌으면 "건너뜀" */
   const isSubSkipped = (key: string) =>
     SCREENS.filter((s) => s.substep === key).every((s) => skipped.has(s.id));
+  /** 대출 여부 선택 전이라 하위 항목의 화면이 모두 미정이면 "선택 전" */
+  const isSubUndecided = (key: string) =>
+    SCREENS.filter((s) => s.substep === key).every((s) => undecided.has(s.id));
   const currentStep = current?.step ?? 0;
   const currentSubIdx = current?.substep
     ? FUNDING_SUBSTEPS.findIndex((x) => x.key === current.substep)
@@ -167,18 +171,20 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                         const subState =
                           i === currentSubIdx
                             ? 'active'
-                            : isSubSkipped(sub.key)
-                              ? 'skipped'
-                              : i < currentSubIdx
-                                ? 'done'
-                                : 'todo';
+                            : isSubUndecided(sub.key)
+                              ? 'undecided'
+                              : isSubSkipped(sub.key)
+                                ? 'skipped'
+                                : i < currentSubIdx
+                                  ? 'done'
+                                  : 'todo';
                         return (
                           <li
                             key={sub.key}
                             className={`flex items-center gap-2.5 rounded-control py-2 pl-10 pr-2 text-sm ${
                               subState === 'active'
                                 ? 'bg-primary-softer font-medium text-ink'
-                                : subState === 'skipped'
+                                : subState === 'skipped' || subState === 'undecided'
                                   ? 'text-ink-muted'
                                   : 'text-ink-sub'
                             }`}
@@ -200,6 +206,11 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                             {subState === 'skipped' && (
                               <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border">
                                 건너뜀
+                              </span>
+                            )}
+                            {subState === 'undecided' && (
+                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted">
+                                선택 전
                               </span>
                             )}
                           </li>

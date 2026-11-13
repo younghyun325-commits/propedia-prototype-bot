@@ -1,0 +1,61 @@
+{
+  "_note": "data-src/ecos-series.yaml에 확정한 코드와 같다(2026-11-14 discover로 확인).",
+  "series": [
+    {
+      "key": "deposit.term",
+      "label": "정기예금",
+      "stat_code": "121Y002",
+      "item_code": "BEABAA2113",
+      "ecos_item_name": "정기예금(1~2년 미만) 2)",
+      "cycle": "M"
+    },
+    {
+      "key": "savings.total",
+      "label": "저축성수신",
+      "stat_code": "121Y002",
+      "item_code": "BEABAA2",
+      "ecos_item_name": "저축성수신",
+      "cycle": "M"
+    },
+    {
+      "key": "loan.total",
+      "label": "대출 전체",
+      "stat_code": "121Y006",
+      "item_code": "BECBLA01",
+      "ecos_item_name": "대출평균 1)",
+      "cycle": "M"
+    },
+    {
+      "key": "loan.mortgage",
+      "label": "주택담보대출",
+      "stat_code": "121Y006",
+      "item_code": "BECBLA0302",
+      "ecos_item_name": "주택담보대출",
+      "cycle": "M"
+    },
+    {
+      "key": "loan.mortgage.fixed",
+      "label": "주택담보대출(고정형)",
+      "stat_code": "121Y006",
+      "item_code": "BECBLA030201",
+      "ecos_item_name": "고정형 주택담보대출 3)",
+      "cycle": "M"
+    },
+    {
+      "key": "loan.mortgage.variable",
+      "label": "주택담보대출(변동형)",
+      "stat_code": "121Y006",
+      "item_code": "BECBLA030202",
+      "ecos_item_name": "변동형 주택담보대출 3)",
+      "cycle": "M"
+    },
+    {
+      "key": "loan.credit",
+      "label": "일반신용대출",
+      "stat_code": "121Y006",
+      "item_code": "BECBLA03051",
+      "ecos_item_name": "일반신용대출 2)",
+      "cycle": "M"
+    }
+  ]
+}

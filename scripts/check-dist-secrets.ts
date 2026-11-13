@@ -1,0 +1,77 @@
+/**
+ * dist/ 전체에서 .env.local(또는 환경 변수)의 키 값 문자열을 찾는다. 있으면 exit 1.
+ * 실행: npm run check:secrets (postbuild에서 자동 실행). 키가 하나도 없으면 통과.
+ * 키 값은 출력하지 않는다(키 이름과 파일 경로만).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ROOT, SECRET_KEYS, readEnvFile } from './lib/env';
+
+export interface SecretHit {
+  file: string;
+  key: string;
+}
+
+function walk(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walk(p));
+    else if (e.isFile()) out.push(p);
+  }
+  return out;
+}
+
+/** secrets: 키 이름 → 값. 값이 빈 것은 건너뛴다. */
+export function findSecretsInDir(dir: string, secrets: Record<string, string>): SecretHit[] {
+  const needles = Object.entries(secrets)
+    .filter(([, v]) => v.trim() !== '')
+    .map(([k, v]) => [k, Buffer.from(v.trim(), 'utf8')] as const);
+  if (needles.length === 0) return [];
+  const hits: SecretHit[] = [];
+  for (const file of walk(dir)) {
+    const buf = fs.readFileSync(file);
+    for (const [key, needle] of needles) {
+      if (buf.indexOf(needle) >= 0) hits.push({ file: path.relative(dir, file), key });
+    }
+  }
+  return hits;
+}
+
+export function collectSecrets(envFile?: string): Record<string, string> {
+  const fromFile = readEnvFile(envFile);
+  const out: Record<string, string> = {};
+  for (const k of SECRET_KEYS) {
+    const v = (process.env[k] ?? fromFile[k] ?? '').trim();
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
+function main(): void {
+  const dist = path.join(ROOT, 'dist');
+  const secrets = collectSecrets();
+  if (Object.keys(secrets).length === 0) {
+    console.log('check:secrets 통과: 확인할 키가 없어요(.env.local에 값 없음)');
+    return;
+  }
+  if (!fs.existsSync(dist)) {
+    console.log('check:secrets 통과: dist/가 없어요');
+    return;
+  }
+  const hits = findSecretsInDir(dist, secrets);
+  if (hits.length) {
+    console.error(`check:secrets 실패: dist/에 인증키가 들어 있어요 (${hits.length}건)`);
+    for (const h of hits) console.error(`  - ${h.key} → dist/${h.file.split(path.sep).join('/')}`);
+    console.error('  키를 src/에서 읽지 않았는지, VITE_ 접두사를 쓰지 않았는지 확인하세요.');
+    process.exit(1);
+  }
+  console.log(`check:secrets 통과: 키 ${Object.keys(secrets).length}개, dist/에서 발견 안 됨`);
+}
+
+const invokedDirectly =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (invokedDirectly) main();

@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom';
 import { MAP_DASHBOARD_URL, getScreen, type ScreenDef } from '../screens';
-import { nextScreen, prevScreen } from '../engine/flow';
+import { isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
 import { useFlowState } from '../store/analysis';
 import Disclaimer from './Disclaimer';
 import { IconArrowRight, IconCalc } from './Icons';
 
 const primaryBtn =
   'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-[15px] font-medium text-white shadow-sm hover:opacity-95';
+/** 대출 여부 선택 전 S02의 "다음" 툴팁 */
+export const NEXT_BLOCKED_HINT = '대출을 함께 볼지 먼저 골라 주세요';
+
 const secondaryBtn =
   'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-[15px] text-ink hover:bg-surface';
 
@@ -16,6 +19,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const nextId = nextScreen(flow, screen.id);
   const prev = prevId ? getScreen(prevId) : undefined;
   const next = nextId ? getScreen(nextId) : undefined;
+  const blocked = isNextBlocked(flow, screen.id);
 
   return (
     <aside
@@ -45,7 +49,20 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               이전
             </Link>
           )}
-          {next ? (
+          {blocked ? (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title={NEXT_BLOCKED_HINT}
+              aria-label={`다음 · ${NEXT_BLOCKED_HINT}`}
+              className={`${primaryBtn} cursor-not-allowed opacity-40 hover:opacity-40`}
+              data-testid="next-link"
+            >
+              다음
+              <IconArrowRight width={16} height={16} />
+            </button>
+          ) : next ? (
             <Link to={next.path} className={primaryBtn} data-testid="next-link">
               다음 · {next.crumb}
               <IconArrowRight width={16} height={16} />

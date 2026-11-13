@@ -1,0 +1,64 @@
+# 한국은행 ECOS 금융기관 가중평균금리 시계열 코드(사람이 관리).
+# 모두 예금은행, 신규취급액 기준, 월별(M), 단위 %.
+#
+# 코드를 추측해서 채우지 않는다. 다음 순서로 확정한다.
+#   1) .env.local에 ECOS_API_KEY를 넣는다.
+#   2) npm run fetch:rates -- --discover
+#      → StatisticTableList·StatisticItemList에서 "가중평균금리" 표와 항목을 찾아
+#        data-src/raw/ecos/discover-YYYYMMDD.json에 저장하고 후보를 출력한다.
+#   3) 아래 stat_code·item_code·ecos_item_name(ECOS 원래 항목명 그대로)을 채운다.
+#      항목명이 애매하면 채우지 않고 사람에게 묻는다.
+#   4) npm run fetch:rates → tests/fixtures/ecos-anchors.json 발표치와 대조해 모두 같아야 rates.json을 쓴다.
+#
+# key는 앱 코드가 쓰는 이름이라 바꾸지 않는다. stat_code가 null인 행이 있으면 fetch:rates는 실패한다.
+
+- key: deposit.term
+  label: 정기예금
+  # 만기 1년 이상 2년 미만 항목이 따로 있으면 그것, 없으면 정기예금 전체
+  stat_code: '121Y002'
+  item_code: BEABAA2113
+  ecos_item_name: '정기예금(1~2년 미만) 2)'
+  cycle: M
+
+- key: savings.total
+  label: 저축성수신
+  stat_code: '121Y002'
+  item_code: BEABAA2
+  ecos_item_name: '저축성수신'
+  cycle: M
+
+- key: loan.total
+  label: 대출 전체
+  # 발표치 대조(anchors)용. 참고로 rates.json에도 넣는다.
+  stat_code: '121Y006'
+  item_code: BECBLA01
+  ecos_item_name: '대출평균 1)'
+  cycle: M
+
+- key: loan.mortgage
+  label: 주택담보대출
+  stat_code: '121Y006'
+  item_code: BECBLA0302
+  ecos_item_name: '주택담보대출'
+  cycle: M
+
+- key: loan.mortgage.fixed
+  label: 주택담보대출(고정형)
+  stat_code: '121Y006'
+  item_code: BECBLA030201
+  ecos_item_name: '고정형 주택담보대출 3)'
+  cycle: M
+
+- key: loan.mortgage.variable
+  label: 주택담보대출(변동형)
+  stat_code: '121Y006'
+  item_code: BECBLA030202
+  ecos_item_name: '변동형 주택담보대출 3)'
+  cycle: M
+
+- key: loan.credit
+  label: 일반신용대출
+  stat_code: '121Y006'
+  item_code: BECBLA03051
+  ecos_item_name: '일반신용대출 2)'
+  cycle: M

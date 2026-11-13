@@ -1,0 +1,7 @@
+[
+  { "month": "2026-08", "key": "loan.total", "label": "대출 전체", "value": 4.4 },
+  { "month": "2026-08", "key": "loan.mortgage", "label": "주택담보대출", "value": 4.66 },
+  { "month": "2026-08", "key": "loan.credit", "label": "일반신용대출", "value": 6.33 },
+  { "month": "2026-08", "key": "savings.total", "label": "저축성수신", "value": 3.21 },
+  { "month": "2026-09", "key": "loan.mortgage", "label": "주택담보대출", "value": 4.88 }
+]

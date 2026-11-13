@@ -175,6 +175,21 @@
   verified: false
   note: 원문 확인 필요
 
+- rule_key: dsr.stress.non_capital
+  version: 1
+  category: dsr
+  label: 스트레스 DSR 가산금리(비수도권)
+  condition: { region: non_capital }
+  value: null
+  unit: pp
+  effective_from: 2025-10-16 # 원문 확인 전 임시
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: 원문 확인 필요
+
 - rule_key: credit.over_100m
   version: 1
   category: credit

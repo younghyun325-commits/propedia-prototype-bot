@@ -1,6 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRules } from '../../data/loadRules';
+import { useRates } from '../../data/loadRates';
+import { useProducts } from '../../data/loadProducts';
+import { formatMonthKo, latestRate, listProducts } from '../../engine/products';
 import { formatManWon } from '../../data/format';
 import type { Rule } from '../../data/types';
 import SourceChip from '../../components/SourceChip';
@@ -13,8 +16,8 @@ import {
   type Binding,
   type Homes,
   type RateType,
+  type Calc,
   type Region,
-  type Result,
   type Tier,
   type Trace,
 } from '../../engine/types';
@@ -264,18 +267,17 @@ function PlanResult({ plan, rules }: { plan: FundingPlanValue; rules: readonly R
   );
 }
 
-function MaxPriceRows({
+function MaxPriceRow({
   label,
   r,
   rules,
   testId,
 }: {
   label: string;
-  r: Result<MaxPriceValue>;
+  r: Calc<MaxPriceValue>;
   rules: readonly Rule[];
   testId: string;
 }) {
-  if (isPending(r)) return <PendingBox r={r} />;
   const v = r.value;
   return (
     <Row
@@ -365,10 +367,11 @@ function UsedRules({ trace, rules }: { trace: Trace; rules: readonly Rule[] }) {
 // ── flow 확인 ─────────────────────────────────────────────────
 
 function FlowCheck() {
-  const [choice, setChoice] = useState<'use' | 'none'>('use');
+  const [choice, setChoice] = useState<'use' | 'none' | 'undecided'>('use');
   const [types, setTypes] = useState<LoanType[]>(['mortgage', 'credit']);
-  const state: FlowState = { loanChoice: choice, loanTypes: types };
-  const path = buildPath(state);
+  const state: FlowState =
+    choice === 'undecided' ? { loanTypes: types } : { loanChoice: choice, loanTypes: types };
+  const { screens: path, pendingAfter } = buildPath(state);
   const skipped = skippedScreens(state);
   const toggle = (t: LoanType) =>
     setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
@@ -376,7 +379,7 @@ function FlowCheck() {
   return (
     <Card title="화면 흐름(flow) 확인">
       <div className="flex flex-wrap items-center gap-4 py-2 text-sm">
-        {(['none', 'use'] as const).map((c) => (
+        {(['undecided', 'none', 'use'] as const).map((c) => (
           <label key={c} className="flex items-center gap-1.5">
             <input
               type="radio"
@@ -384,7 +387,7 @@ function FlowCheck() {
               checked={choice === c}
               onChange={() => setChoice(c)}
             />
-            {c === 'none' ? '대출 없음' : '대출 함께 보기'}
+            {c === 'undecided' ? '선택 전' : c === 'none' ? '대출 없음' : '대출 함께 보기'}
           </label>
         ))}
         <span className="text-border">|</span>
@@ -399,7 +402,7 @@ function FlowCheck() {
             <input
               type="checkbox"
               checked={types.includes(t)}
-              disabled={choice === 'none'}
+              disabled={choice !== 'use'}
               onChange={() => toggle(t)}
             />
             {l}
@@ -408,6 +411,7 @@ function FlowCheck() {
       </div>
       <p className="text-[15px] font-semibold tracking-wide text-ink" data-testid="flow-path">
         {path.join(' → ')}
+        {pendingAfter && ' → (선택 전)'}
       </p>
       <p className="mt-1 text-xs text-ink-muted">건너뜀: {skipped.join(', ') || '없음'}</p>
     </Card>
@@ -421,6 +425,35 @@ export default function CalcPage() {
   const [asOf, setAsOf] = useState(EXAMPLE_AS_OF);
   const [inp, setInp] = useState<FundingPlanInput>(EXAMPLE_INPUT);
   const [overrideText, setOverrideText] = useState('');
+  /** 사용자가 기본 금리를 바꾸면 그 값(연 비율). null이면 한국은행 최신 평균(없으면 예시 값) */
+  const [rateOverride, setRateOverride] = useState<number | null>(null);
+  /** 신용대출 상품 선택(product_id). ''이면 직접 입력 */
+  const [creditProductId, setCreditProductId] = useState('');
+  const ratesState = useRates();
+  const productsState = useProducts();
+  const mortgageLatest = useMemo(
+    () => (ratesState.status === 'ready' ? latestRate(ratesState.data, 'loan.mortgage') : null),
+    [ratesState],
+  );
+  const baseRate =
+    rateOverride ?? (mortgageLatest ? mortgageLatest.value / 100 : EXAMPLE_INPUT.mortgage.baseRate);
+  const rateChip =
+    rateOverride !== null
+      ? { text: '직접 입력', tone: 'manual' as const }
+      : mortgageLatest
+        ? {
+            text: `한국은행 · ${formatMonthKo(mortgageLatest.month)} 신규취급 평균`,
+            tone: 'source' as const,
+          }
+        : { text: '예시 값 · 금리 수집 전', tone: 'warn' as const };
+  const creditProducts = useMemo(
+    () =>
+      productsState.status === 'ready'
+        ? listProducts(productsState.data.products, { kind: 'credit', tier: inp.creditTier })
+        : [],
+    [productsState, inp.creditTier],
+  );
+  const selectedCredit = creditProducts.find((p) => p.product_id === creditProductId) ?? null;
 
   const set = (patch: Partial<FundingPlanInput>) => setInp((c) => ({ ...c, ...patch }));
   const setEx = (patch: Partial<FundingPlanInput['existing']>) =>
@@ -437,6 +470,10 @@ export default function CalcPage() {
     if (!rules || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return null;
     const input: FundingPlanInput = {
       ...inp,
+      mortgage: { ...inp.mortgage, baseRate },
+      credit: {
+        productMaxMan: selectedCredit?.max_amount_man ?? inp.credit.productMaxMan,
+      },
       existing: {
         ...inp.existing,
         monthlyPaymentOverrideMan: overrideText.trim() === '' ? null : Number(overrideText),
@@ -449,13 +486,13 @@ export default function CalcPage() {
       plan: fundingPlan(input, rules, asOf),
       tier2: fundingPlan({ ...input, tier: 2 }, rules, asOf),
       max: maxAffordablePrice(base, rules, asOf),
-      maxMortgageOnly: maxAffordablePrice(
-        { ...base, include: { mortgage: input.include.mortgage, credit: false } },
+      atExampleRate: fundingPlan(
+        { ...input, mortgage: { ...input.mortgage, baseRate: EXAMPLE_INPUT.mortgage.baseRate } },
         rules,
         asOf,
       ),
     };
-  }, [rules, asOf, inp, overrideText]);
+  }, [rules, asOf, inp, overrideText, baseRate, selectedCredit]);
 
   return (
     <div className="min-h-screen bg-surface px-10 py-8 font-sans text-ink">
@@ -591,18 +628,69 @@ export default function CalcPage() {
               />
               <NumInput
                 label="기본 금리(%)"
-                value={Math.round(inp.mortgage.baseRate * 10000) / 100}
-                step={0.1}
-                onChange={(v) => setM({ baseRate: v / 100 })}
+                value={Math.round(baseRate * 10000) / 100}
+                step={0.01}
+                onChange={(v) => setRateOverride(v / 100)}
               />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                data-testid="rate-chip"
+                className={`rounded border px-2 py-0.5 text-xs ${
+                  rateChip.tone === 'source'
+                    ? 'border-border bg-surface text-ink-sub'
+                    : rateChip.tone === 'manual'
+                      ? 'border-primary-border bg-primary-softer text-primary-ink'
+                      : 'border-amber-200 bg-warn-bg text-warn-text'
+                }`}
+                title={
+                  mortgageLatest
+                    ? `${mortgageLatest.source.title} (${mortgageLatest.source.url})`
+                    : undefined
+                }
+              >
+                {rateChip.text}
+              </span>
+              {rateOverride !== null && mortgageLatest && (
+                <button
+                  type="button"
+                  className="text-xs text-primary-ink underline"
+                  onClick={() => setRateOverride(null)}
+                >
+                  한국은행 평균으로
+                </button>
+              )}
             </div>
 
             <p className="pt-1 text-xs font-semibold text-ink">신용대출</p>
-            <NumInput
-              label="상품 최대 한도"
-              value={inp.credit.productMaxMan}
-              onChange={(v) => set({ credit: { productMaxMan: v } })}
+            <Select<string>
+              label={`신용대출 상품(${inp.creditTier}금융권 · 금리 낮은 순)`}
+              value={selectedCredit ? selectedCredit.product_id : ''}
+              options={[
+                ['', productsState.status === 'ready' ? '직접 입력' : '직접 입력 · 상품 수집 전'],
+                ...creditProducts.map((p): [string, string] => [
+                  p.product_id,
+                  `${p.bank} · ${p.name} · 최대 ${p.max_amount_man === null ? '상품 설명 참고' : formatManWon(p.max_amount_man)}`,
+                ]),
+              ]}
+              onChange={setCreditProductId}
             />
+            {selectedCredit && selectedCredit.max_amount_man !== null ? (
+              <p className="text-xs text-ink-sub" data-testid="credit-max-source">
+                상품 최대 한도 {formatManWon(selectedCredit.max_amount_man)} · 금융감독원
+                금융상품통합비교공시
+              </p>
+            ) : (
+              <NumInput
+                label={
+                  selectedCredit
+                    ? '상품 최대 한도(공시에 숫자 없음 · 상품 설명 참고, 직접 입력)'
+                    : '상품 최대 한도(직접 입력)'
+                }
+                value={inp.credit.productMaxMan}
+                onChange={(v) => set({ credit: { productMaxMan: v } })}
+              />
+            )}
             <div className="flex gap-4 text-sm">
               {(['mortgage', 'credit'] as const).map((k) => (
                 <label key={k} className="flex items-center gap-1.5">
@@ -620,6 +708,8 @@ export default function CalcPage() {
               className="w-full rounded-control border border-border py-1.5 text-sm text-ink-sub hover:bg-surface"
               onClick={() => {
                 setInp(EXAMPLE_INPUT);
+                setRateOverride(null);
+                setCreditProductId('');
                 setOverrideText('');
                 setAsOf(EXAMPLE_AS_OF);
               }}
@@ -661,7 +751,7 @@ export default function CalcPage() {
                       />
                       {!isPending(results.tier2) && (
                         <Row
-                          label="참고: 주담대 2금융권"
+                          label={`참고: 주담대 2금융권 + 신용 ${inp.creditTier}금융권`}
                           value={`주담대 ${results.tier2.value.mortgageMan.toLocaleString('ko-KR')}${
                             results.tier2.value.mortgage
                               ? ` (binding ${BINDING_LABEL[results.tier2.value.mortgage.value.binding]})`
@@ -671,25 +761,53 @@ export default function CalcPage() {
                           testId="tier2"
                         />
                       )}
+                      {!isPending(results.atExampleRate) && (
+                        <Row
+                          label={`참고: 예시 금리 ${Math.round(EXAMPLE_INPUT.mortgage.baseRate * 10000) / 100}% 가정`}
+                          value={`주담대 ${results.atExampleRate.value.mortgageMan.toLocaleString('ko-KR')} → 지금 금리 ${(Math.round(baseRate * 10000) / 100).toString()}%에서 ${results.plan.value.mortgageMan.toLocaleString('ko-KR')}`}
+                          rules={rules}
+                          testId="mortgage-at-example"
+                        />
+                      )}
                     </Card>
                     <PlanResult plan={results.plan.value} rules={rules} />
                   </>
                 )}
 
                 <Card title="최대 시세">
-                  <MaxPriceRows
-                    label="주담대만"
-                    r={results.maxMortgageOnly}
-                    rules={rules}
-                    testId="max-mortgage-only"
-                  />
-                  {inp.include.credit && (
-                    <MaxPriceRows
-                      label="주담대 + 신용대출"
-                      r={results.max}
-                      rules={rules}
-                      testId="max-with-credit"
-                    />
+                  {isPending(results.max) ? (
+                    <PendingBox r={results.max} />
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="pt-2 text-xs font-medium text-primary-ink">
+                          주 표시 · 선택한 대출 모두(
+                          {[inp.include.mortgage && '주담대', inp.include.credit && '신용대출']
+                            .filter(Boolean)
+                            .join(' + ') || '대출 없음'}
+                          )
+                        </p>
+                        <MaxPriceRow
+                          label="선택한 대출 기준"
+                          r={results.max.value.withSelectedLoans}
+                          rules={rules}
+                          testId="max-selected"
+                        />
+                      </div>
+                      <div>
+                        <p className="pt-2 text-xs font-medium text-ink-muted">비교용</p>
+                        {results.max.value.mortgageOnly ? (
+                          <MaxPriceRow
+                            label="주담대만"
+                            r={results.max.value.mortgageOnly}
+                            rules={rules}
+                            testId="max-mortgage-only"
+                          />
+                        ) : (
+                          <Row label="주담대만" value="주담대를 고르지 않음" rules={rules} />
+                        )}
+                      </div>
+                    </div>
                   )}
                 </Card>
 

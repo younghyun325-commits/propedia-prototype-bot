@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STEPS, type ScreenDef } from '../screens';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
-import { buildPath, pathPosition, progress as flowProgress } from '../engine/flow';
+import { pathPosition, progressLength, progress as flowProgress } from '../engine/flow';
 import { formatSavedAgo } from '../data/format';
 import { IconCheck, IconChevronRight, IconHistory, IconMore, IconShare } from './Icons';
 
@@ -20,7 +20,7 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
   const saved = formatSavedAgo(updatedAt, now);
 
   const flow = useFlowState();
-  const pathLength = buildPath(flow).length;
+  const pathLength = progressLength(flow);
   const idx = current ? pathPosition(flow, current.id) : -1;
   const progress = current ? flowProgress(flow, current.id) * 100 : 0;
   const stepCrumb = current ? STEPS[current.step - 1]?.crumb : undefined;

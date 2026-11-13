@@ -1,0 +1,148 @@
+{
+  "result": {
+    "prdt_div": "D",
+    "total_count": 2,
+    "max_page_no": 1,
+    "now_page_no": 1,
+    "err_cd": "000",
+    "err_msg": "정상",
+    "baseList": [
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "kor_co_nm": "우리은행",
+        "fin_prdt_nm": "WON플러스예금",
+        "join_way": "인터넷,스마트폰,전화(텔레뱅킹)",
+        "mtrt_int": "만기 후\n- 1개월이내 : 만기시점약정이율×50%\n- 1개월초과 6개월이내: 만기시점약정이율×30%\n- 6개월초과 : 만기시점약정이율×20%\n\n※ 만기시점 약정이율 : 일반정기예금 금리",
+        "spcl_cnd": "해당사항 없음",
+        "join_deny": "1",
+        "join_member": "실명의 개인",
+        "etc_note": "- 가입기간: 1~36개월\n- 최소가입금액: 1만원 이상\n- 만기일을 일,월 단위로 자유롭게 선택 가능\n- 만기해지 시 신규일 당시 영업점과 인터넷 홈페이지에 고시된 계약기간별 금리 적용",
+        "max_limit": null,
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610201420"
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "00320342",
+        "kor_co_nm": "한국스탠다드차타드은행",
+        "fin_prdt_nm": "e-그린세이브예금",
+        "join_way": "인터넷,스마트폰",
+        "mtrt_int": "만기 후 1개월: 약정이율의 50%\n만기 후 1개월 초과 1년 이내: 약정이율의 30%\n만기 후 1년 초과: 약정이율의 10%",
+        "spcl_cnd": "1.SC제일은행 최초 거래 신규고객에 대하여 우대 이율을 제공함 (보너스이율0.2%)                     \n2.만기일에 아래의 조건을 모두 충족하는 경우에 보너스이율을 제공함\n-6~12개월제(만기일시지급식) 5천만원 이상 가입\n-만기일 기준 전전월 마지막 영업일에 수익증권(펀드)*을 3천만원 이상 보유 시\n(가입기간: 6개월~1년제/ 보너스이율:0.1% / 만기해약하는 경우에 한해 보너스이율을 적용함)",
+        "join_deny": "1",
+        "join_member": "개인(개인사업자 포함)",
+        "etc_note": "디지털채널 전용상품 (인터넷, 모바일뱅킹)",
+        "max_limit": 1000000000,
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "99991231",
+        "fin_co_subm_day": "202610201650"
+      }
+    ],
+    "optionList": [
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "1",
+        "intr_rate": 2.7,
+        "intr_rate2": 2.7
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "3",
+        "intr_rate": 3.1,
+        "intr_rate2": 3.1
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "6",
+        "intr_rate": 3.4,
+        "intr_rate2": 3.4
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "12",
+        "intr_rate": 3.6,
+        "intr_rate2": 3.6
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "24",
+        "intr_rate": 3,
+        "intr_rate2": 3
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "WR0001B",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "36",
+        "intr_rate": 2.7,
+        "intr_rate2": 2.7
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "00320342",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "1",
+        "intr_rate": 2.2,
+        "intr_rate2": 2.3
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "00320342",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "3",
+        "intr_rate": 3.1,
+        "intr_rate2": 3.2
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "00320342",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "6",
+        "intr_rate": 3.4,
+        "intr_rate2": 3.6
+      },
+      {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "00320342",
+        "intr_rate_type": "S",
+        "intr_rate_type_nm": "단리",
+        "save_trm": "12",
+        "intr_rate": 3.85,
+        "intr_rate2": 4.05
+      }
+    ]
+  }
+}

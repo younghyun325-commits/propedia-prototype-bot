@@ -42,6 +42,8 @@ export interface Pending {
   status: 'rule_not_ready';
   rule_key: string;
   message: string;
+  /** 같은 계산에서 함께 확인 전인 다른 규칙(예: 비수도권 LTV와 스트레스 가산금리) */
+  also?: string[];
 }
 
 export type Result<T> = Calc<T> | Pending;

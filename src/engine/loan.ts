@@ -12,7 +12,7 @@ import {
   roundMonthly,
 } from './finance';
 import { man, pct, run, term, unwrap, type TraceBuilder } from './trace';
-import type { Binding, Calc, Homes, RateType, Region, Result, Tier } from './types';
+import type { Binding, Calc, Homes, Pending, RateType, Region, Result, Tier } from './types';
 
 // ── 기존 대출 연 원리금 ───────────────────────────────────────
 
@@ -185,11 +185,10 @@ function stressRateOf(
   rateType: RateType,
   baseRate: number,
 ): { rate: number; formula: string } {
-  if (region === 'non_capital') {
-    // 비수도권 스트레스 가산금리 규칙은 아직 rules.yaml에 없다.
-    t.rule('dsr.stress.non_capital');
-  }
-  const pp = t.pp('dsr.stress.capital_variable');
+  // 비수도권은 별도 가산금리 규칙(dsr.stress.non_capital). 값이 null이면 Pending.
+  const pp = t.pp(
+    region === 'non_capital' ? 'dsr.stress.non_capital' : 'dsr.stress.capital_variable',
+  );
   let factor = 1; // 변동금리: 가산금리 그대로
   if (rateType !== 'variable') {
     const f = t.ratioOrNull(`dsr.stress.factor.${rateType}`);
@@ -232,8 +231,15 @@ function mortgageBody(t: TraceBuilder, input: MortgageInput) {
     };
   }
 
-  const ltvRatio = t.ratio(ltvRule.rule_key);
-  const stress = stressRateOf(t, input.region, input.rateType, input.baseRate);
+  // LTV와 스트레스 가산금리가 모두 확인 전이면 둘 다 알린다(대표는 LTV).
+  const pending: Pending[] = [];
+  const ltvRatioOrU = t.attempt(pending, () => t.ratio(ltvRule.rule_key));
+  const stressOrU = t.attempt(pending, () =>
+    stressRateOf(t, input.region, input.rateType, input.baseRate),
+  );
+  t.throwCollected(pending);
+  const ltvRatio = ltvRatioOrU as number;
+  const stress = stressOrU as { rate: number; formula: string };
   const ltvCand = price * ltvRatio;
 
   const bandApplies = input.region === 'regulated' || input.region === 'capital_nonregulated';

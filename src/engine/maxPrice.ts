@@ -39,7 +39,8 @@ export interface MaxPriceValue {
   plan: Calc<FundingPlanValue>;
 }
 
-export function maxAffordablePrice(
+/** 한 가지 대출 조합(input.include)으로 최대 시세를 찾는다. */
+export function searchMaxPrice(
   input: MaxPriceInput,
   rules: readonly Rule[],
   asOf: string,
@@ -92,6 +93,44 @@ export function maxAffordablePrice(
       formula:
         `V + 부대비용 ≤ 자기자본 + 주담대(V) + 신용대출(V)를 만족하는 가장 큰 V: ` +
         `${man(price)}${costsMan ? ` + ${man(costsMan)}` : ''} ≤ ${man(equity)} + ${man(p.mortgageMan)} + ${man(p.creditMan)} = ${man(p.totalMan)}`,
+    };
+  });
+}
+
+export interface MaxPriceBoth {
+  /** 주 표시값: 사용자가 고른 대출 종류만 포함(신용 미선택이면 신용 0, 주담대 미선택이면 주담대 0) */
+  withSelectedLoans: Calc<MaxPriceValue>;
+  /** 비교용: 주담대만 기준. 주담대를 고르지 않았으면 null */
+  mortgageOnly: Calc<MaxPriceValue> | null;
+}
+
+/**
+ * 최대 시세. 사용자가 고른 대출 종류를 모두 포함한 값(withSelectedLoans)을 주 값으로 하고,
+ * 주담대만 기준값(mortgageOnly)을 비교용으로 함께 낸다. 하나라도 Pending이면 Pending.
+ * trace는 withSelectedLoans의 것을 쓴다.
+ */
+export function maxAffordablePrice(
+  input: MaxPriceInput,
+  rules: readonly Rule[],
+  asOf: string,
+  costs: CostsFn = zeroCosts,
+): Result<MaxPriceBoth> {
+  return run(rules, asOf, (t) => {
+    const selected = unwrap(searchMaxPrice(input, rules, asOf, costs));
+    t.merge(selected.trace);
+    const mortgageOnly = input.include.mortgage
+      ? unwrap(
+          searchMaxPrice(
+            { ...input, include: { mortgage: true, credit: false } },
+            rules,
+            asOf,
+            costs,
+          ),
+        )
+      : null;
+    return {
+      value: { withSelectedLoans: selected, mortgageOnly },
+      formula: selected.trace.formula,
     };
   });
 }

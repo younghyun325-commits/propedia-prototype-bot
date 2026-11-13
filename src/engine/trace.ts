@@ -112,6 +112,34 @@ export class TraceBuilder {
     }
   }
 
+  /**
+   * fn이 PendingSignal을 던지면 sink에 모으고 undefined를 돌려준다.
+   * 확인 전 규칙 여러 개를 한 번에 알리고 싶을 때 쓴다. 끝에 throwCollected(sink)를 부른다.
+   */
+  attempt<T>(sink: Pending[], fn: () => T): T | undefined {
+    try {
+      return fn();
+    } catch (e) {
+      if (e instanceof PendingSignal) {
+        sink.push(e.pending);
+        return undefined;
+      }
+      throw e;
+    }
+  }
+
+  /** 모은 Pending이 있으면 첫 번째를 대표로, 나머지는 also에 넣어 던진다. */
+  throwCollected(sink: Pending[]): void {
+    const [first, ...rest] = sink;
+    if (!first) return;
+    if (rest.length === 0) throw new PendingSignal(first);
+    throw new PendingSignal({
+      ...first,
+      message: [first.message, ...rest.map((p) => p.message)].join(' / '),
+      also: rest.map((p) => p.rule_key),
+    });
+  }
+
   /** 하위 계산의 규칙·가정·경고를 합친다(식은 합치지 않는다). */
   merge(t: Trace): void {
     for (const r of t.rules) {

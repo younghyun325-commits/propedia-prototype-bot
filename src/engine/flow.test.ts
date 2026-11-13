@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { buildPath, nextScreen, prevScreen, progress, skippedScreens } from './flow';
+import {
+  buildPath as buildFlowPath,
+  isNextBlocked,
+  nextScreen,
+  prevScreen,
+  progress,
+  skippedScreens,
+  undecidedScreens,
+  type FlowState,
+} from './flow';
+
+const buildPath = (s: FlowState) => buildFlowPath(s).screens;
 
 const TAIL = ['S09', 'S10', 'S11', 'S12'];
 
@@ -7,8 +18,10 @@ describe('flow 경로', () => {
   it('대출 없음', () => {
     expect(buildPath({ loanChoice: 'none' })).toEqual(['S01', 'S02', 'S04', ...TAIL]);
   });
-  it('선택 전은 대출 없음과 같다', () => {
-    expect(buildPath({})).toEqual(buildPath({ loanChoice: 'none' }));
+  it('선택 전은 S01·S02까지만 확정하고 pendingAfter S02', () => {
+    expect(buildFlowPath({})).toEqual({ screens: ['S01', 'S02'], pendingAfter: 'S02' });
+    expect(buildFlowPath({ loanChoice: 'none' }).pendingAfter).toBeNull();
+    expect(buildFlowPath({ loanChoice: 'use' }).pendingAfter).toBeNull();
   });
   it('주담대만', () => {
     expect(buildPath({ loanChoice: 'use', loanTypes: ['mortgage'] })).toEqual([
@@ -50,7 +63,6 @@ describe('flow 이동', () => {
   });
   it('S04에서 다음은 S09', () => {
     expect(nextScreen({ loanChoice: 'none' }, 'S04')).toBe('S09');
-    expect(nextScreen({}, 'S04')).toBe('S09');
   });
   it('경로에 없는 화면: 다음은 표 순서상 뒤의 첫 경로 화면, 이전은 앞의 마지막 경로 화면', () => {
     const s = { loanChoice: 'use', loanTypes: ['mortgage'] } as const;
@@ -65,7 +77,32 @@ describe('flow 이동', () => {
     expect(prevScreen({}, 'S01')).toBeUndefined();
   });
   it('마지막 화면 다음은 없다', () => {
-    expect(nextScreen({}, 'S12')).toBeUndefined();
+    expect(nextScreen({ loanChoice: 'none' }, 'S12')).toBeUndefined();
+  });
+  it('선택 전: S01 다음은 S02, S02와 그 뒤 화면은 다음이 막힌다', () => {
+    expect(nextScreen({}, 'S01')).toBe('S02');
+    expect(isNextBlocked({}, 'S01')).toBe(false);
+    expect(isNextBlocked({}, 'S02')).toBe(true);
+    expect(nextScreen({}, 'S02')).toBeUndefined();
+    expect(isNextBlocked({}, 'S04')).toBe(true);
+    expect(prevScreen({}, 'S04')).toBe('S02');
+    expect(isNextBlocked({ loanChoice: 'none' }, 'S02')).toBe(false);
+  });
+  it('선택 전: 건너뜀 없이 S03~S12는 선택 전', () => {
+    expect(skippedScreens({})).toEqual([]);
+    expect(undecidedScreens({})).toEqual([
+      'S03',
+      'S04',
+      'S05',
+      'S06',
+      'S07',
+      'S08',
+      'S09',
+      'S10',
+      'S11',
+      'S12',
+    ]);
+    expect(undecidedScreens({ loanChoice: 'none' })).toEqual([]);
   });
   it('대출 없음이면 S03, S05~S08을 건너뛴다', () => {
     expect(skippedScreens({ loanChoice: 'none' })).toEqual(['S03', 'S05', 'S06', 'S07', 'S08']);
@@ -81,5 +118,9 @@ describe('flow 이동', () => {
     expect(progress({ loanChoice: 'none' }, 'S04')).toBeCloseTo(3 / 7);
     expect(progress({ loanChoice: 'none' }, 'S12')).toBe(1);
     expect(progress({ loanChoice: 'use' }, 'S01')).toBeCloseTo(1 / 11);
+  });
+  it('선택 전 진행률은 S01·S02 구간에서 기존 계산(대출 없음 경로 7칸)을 유지한다', () => {
+    expect(progress({}, 'S01')).toBeCloseTo(1 / 7);
+    expect(progress({}, 'S02')).toBeCloseTo(2 / 7);
   });
 });
