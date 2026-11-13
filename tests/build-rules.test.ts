@@ -38,9 +38,9 @@ describe('build-rules 검증', () => {
   it('실제 rules.yaml이 통과한다', () => {
     const r = parseRulesYaml(fs.readFileSync(RULES_YAML_PATH, 'utf8'));
     if (!r.ok) throw new Error(r.errors.join('\n'));
-    expect(r.rules.length).toBe(21);
+    expect(r.rules.length).toBe(22);
     const file = toRulesFile(r.rules, '2026-11-14T00:00:00.000Z');
-    expect(file.rule_count).toBe(21);
+    expect(file.rule_count).toBe(22);
     expect(file.unverified_count).toBe(14);
   });
 
@@ -158,5 +158,86 @@ describe('build-rules 오류 문구', () => {
       expect(r.errors[0]).toContain("'verified' 필드: verified는 true/false여야 합니다");
       expect(r.errors[0]).toContain('"maybe"');
     }
+  });
+});
+
+describe('build-rules 오류 모아 출력', () => {
+  it('타입 오류가 있는 행이 있어도 나머지 검사를 끝까지 돌려 3개를 모두 출력한다', () => {
+    const yamlText = `
+- rule_key: bad.type
+  version: 1
+  category: cap
+  label: 타입 오류와 정렬 오류가 같이 있는 행
+  condition: {}
+  value:
+    bands:
+      - { max_price_man: 250000, cap_man: 40000 }
+      - { max_price_man: 150000, cap_man: 60000 }
+      - { max_price_man: null, cap_man: 20000 }
+  unit: man_won
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 테스트
+  source_url: null
+  checked_on: 2026-11-14
+  verified: maybe
+  note: ''
+- rule_key: dup.key
+  version: 1
+  category: ltv
+  label: 정상
+  condition: {}
+  value: { ratio: 0.4 }
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 테스트
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: ''
+- rule_key: dup.key
+  version: 1
+  category: ltv
+  label: 중복
+  condition: {}
+  value: { ratio: 0.4 }
+  unit: ratio
+  effective_from: 2025-10-16
+  effective_to: null
+  source_title: 테스트
+  source_url: null
+  checked_on: 2026-11-14
+  verified: false
+  note: ''
+`;
+    const r = parseRulesYaml(yamlText);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors).toHaveLength(3);
+    const all = r.errors.join('\n');
+    expect(all).toMatch(/1번째 행 \(bad\.type\)의 'verified' 필드: verified는 true\/false/);
+    expect(all).toMatch(
+      /1번째 행 \(bad\.type\)의 'value\.bands\.1\.max_price_man' 필드: .*오름차순이 아닙니다/,
+    );
+    expect(all).toMatch(/3번째 행 \(dup\.key\).*중복/);
+  });
+
+  it('타입 오류 행에서도 날짜 순서·verified+null을 검사한다', () => {
+    const r = validateRules([
+      validRow({
+        version: 'x',
+        verified: true,
+        value: null,
+        effective_from: '2026-01-01',
+        effective_to: '2025-01-01',
+      }),
+    ]);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors).toHaveLength(3);
+    expect(r.errors.join('\n')).toMatch(/'version' 필드/);
+    expect(r.errors.join('\n')).toMatch(/늦습니다/);
+    expect(r.errors.join('\n')).toMatch(/verified가 true인데/);
   });
 });

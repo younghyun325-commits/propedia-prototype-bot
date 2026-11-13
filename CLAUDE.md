@@ -25,6 +25,24 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 7. 개발 환경은 Windows다. npm 스크립트는 OS에 상관없이 동작해야 한다(bash 전용 문법 금지, 경로는
    path 모듈 사용).
 
+## 1-1. 계산 규칙
+
+- 엔진 함수는 숫자만 돌려주지 않는다. `Calc<T> = { value, trace }`(trace: formula·rules·assumptions·
+  warnings)를 돌려주고, 규칙 값이 null이거나 기준일에 규칙이 없으면 숫자를 지어내지 않고
+  `Pending { status: 'rule_not_ready', rule_key, message }`를 돌려준다(src/engine/types.ts).
+- 반올림은 src/engine/finance.ts 한 곳에만 둔다. 연 원리금·여유액은 만 원 단위 반올림, 대출 한도는
+  100만 원 단위 내림(`floorTo100`), 월 상환액은 만 원 단위 반올림. 계산 중간에는 반올림하지 않고
+  마지막 표시값에만 적용한다. (한도는 내림한 값이 실제 대출액이므로 다음 계산에 내림한 값을 쓴다.)
+- 원리금균등, 월 금리 = 연 금리 ÷ 12. 기존 신용대출·마이너스통장은 약정 한도 전액을 잔액으로 본다.
+- 조달 순서 고정: 주담대 먼저 배정 → 그 연 원리금(스트레스 금리 포함)을 여유에서 뺌 → 남은 여유로
+  신용대출. 신용대출 여유는 신용대출 금융권(creditTier)의 DSR 한도로 다시 계산한다.
+- 보수적 대체는 하나만 허용한다: 혼합형·주기형 스트레스 금리 적용 비율(`dsr.stress.factor.*`)이
+  null이면 변동금리와 같은 1.0으로 계산하고 warning `stress_factor_unverified`를 단다(한도를 줄이는
+  쪽이라 허용). 다른 null 규칙에는 대체값을 만들지 않는다. `credit.income_multiple`이 null이면
+  소득 기준 한도를 빼고 warning `income_multiple_unverified`를 단다.
+- 화면 이전·다음·건너뜀·진행률은 src/engine/flow.ts가 store의 `funding.loanChoice`·`loanTypes`로
+  정한다. 대출 선택 전은 '대출 없음' 경로로 본다.
+
 ## 2. 기술 스택
 
 - Node 20 LTS 이상, npm (버전은 package.json에 고정)
@@ -43,10 +61,16 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 data-src/rules.yaml        사람이 관리하는 규제·비율·가정 원본 (유일한 원본)
 scripts/build-rules.ts     rules.yaml 검증 → public/data/rules.json (생성물, git 포함)
 public/data/rules.json     앱이 fetch('/data/rules.json')로 읽는다
-src/screens.ts             화면 12개 정의(경로·제목·STEP·이전/다음 순서)
+src/screens.ts             화면 12개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
 src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules, 404)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
+  types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
+  finance.ts               원리금균등 연 상환액·역함수, 반올림 규칙
+  loan.ts                  기존 연 원리금, DSR 여유, 주담대·신용 한도, fundingPlan(S09)
+  maxPrice.ts              최대 시세 이분탐색
+  flow.ts                  화면 경로 분기(buildPath, next/prev, skipped, progress)
+  example.ts               목업 예시 입력(테스트·/dev/calc 기본값)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -55,6 +79,7 @@ src/store/analysis.ts      Zustand + persist 뼈대
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, SourceChip, Disclaimer, Icons
 src/pages/analyze/         S01~S12 화면 (지금은 ScreenPlaceholder)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
+src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 tests/                     build-rules 검증 테스트, 레이아웃 스모크 테스트
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ```
@@ -83,7 +108,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ## 6. 작업 단위와 완료 조건
 
 - **P0 프로젝트 뼈대 / P1 룰 테이블** ← 완료(2026-11-14)
-- **P2 대출 엔진**: src/engine/loan.ts(연 원리금, DSR 여유, 주담대·신용 한도), maxPrice.ts(이분탐색).
+- **P2 대출 엔진** ← 완료(2026-11-14): src/engine/loan.ts(연 원리금, DSR 여유, 주담대·신용 한도), maxPrice.ts(이분탐색).
   목업 숫자 재현 테스트
   - 연소득 5,500만, 기존 신용 한도 3,000만·기타 500만 → DSR 여유 연 1,316만
   - 시세 4억 → 주담대 한도 1억 5,600만
@@ -118,3 +143,11 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 21개 규칙(확인 전 14개)을 넣고 build-rules 검증 스크립트, engine/rules.ts 조회 함수, /dev/rules
 확인 화면을 만들었다. 테스트 43개 통과, lint·build 통과. 디자인 토큰은 S01·S02 목업 픽셀에서 추출했다.
 남은 일: HUMAN_TODO.md의 원문 대조, 화면 이전·다음 순서 확정(S03 다음이 표 순서상 S04).
+
+**2026-11-14 · P2** — 대출 한도 엔진(src/engine/finance·loan·maxPrice), 계산 결과 공통 형식
+(Calc/Trace/Pending), 화면 흐름 분기(flow.ts)를 만들고 SummaryPanel 이전·다음, 사이드바 "건너뜀",
+상단 진행 바를 flow 기준으로 바꿨다. /dev/calc 확인 화면 추가. 정리: .gitattributes(LF), build-rules가
+타입 오류 행이 있어도 모든 검사를 돌려 오류를 한 번에 출력, rules.yaml에 assumption.existing.mortgage
+추가(22개 규칙). 목업 숫자(884, 1,316, 15,600, 79, 5,800, 27,600/12,400, 최대 시세 20,000, 2금융권
+16,000/28,000) 재현. 테스트 100개 통과, lint·build 통과. 해석한 부분: 최대 시세 20,000은 주담대만
+기준(신용 포함 시 23,700), 2금융권 합계 28,000은 신용대출을 1금융권 DSR로 본 값(creditTier).

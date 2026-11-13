@@ -1,4 +1,7 @@
-/** 투자 분석 플로우 화면 정의. 순서 = 이전·다음 버튼 순서. */
+/**
+ * 투자 분석 플로우 화면 정의(표 순서).
+ * 실제 이전·다음 순서는 사용자 선택에 따라 engine/flow.ts가 정한다.
+ */
 
 export type ScreenId =
   'S01' | 'S02' | 'S03' | 'S04' | 'S05' | 'S06' | 'S07' | 'S08' | 'S09' | 'S10' | 'S11' | 'S12';
@@ -19,8 +22,6 @@ export interface ScreenDef {
   summaryTitle: string;
   /** 2단계 하위 항목 */
   substep?: FundingSubstep;
-  /** 표 순서가 아닌 다음 화면이 필요할 때 */
-  nextOverride?: ScreenId;
 }
 
 export const MAP_DASHBOARD_URL = 'https://propedia-prototype.vercel.app';
@@ -86,7 +87,6 @@ export const SCREENS: ScreenDef[] = [
     crumb: '대출 없이 진행',
     summaryTitle: '자금 요약',
     substep: 'result',
-    nextOverride: 'S09',
   },
   {
     id: 'S05',
@@ -176,23 +176,8 @@ export const SCREENS: ScreenDef[] = [
   },
 ];
 
-export function screenIndex(id: ScreenId): number {
-  return SCREENS.findIndex((s) => s.id === id);
-}
-
 export function getScreen(id: ScreenId): ScreenDef {
   const s = SCREENS.find((x) => x.id === id);
   if (!s) throw new Error(`알 수 없는 화면: ${id}`);
   return s;
-}
-
-export function prevScreen(id: ScreenId): ScreenDef | undefined {
-  const i = screenIndex(id);
-  return i > 0 ? SCREENS[i - 1] : undefined;
-}
-
-export function nextScreen(id: ScreenId): ScreenDef | undefined {
-  const cur = getScreen(id);
-  if (cur.nextOverride) return getScreen(cur.nextOverride);
-  return SCREENS[screenIndex(id) + 1];
 }

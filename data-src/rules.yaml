@@ -324,3 +324,18 @@
   checked_on: 2026-11-14
   verified: true
   note: ''
+
+- rule_key: assumption.existing.mortgage
+  version: 1
+  category: assumption
+  label: 기존 주택담보대출 원리금 추정 가정
+  condition: {}
+  value: { term_months: 360, rate: 0.045, repay: annuity }
+  unit: assumption
+  effective_from: 2026-11-14
+  effective_to: null
+  source_title: Propedia 계산 가정
+  source_url: null
+  checked_on: 2026-11-14
+  verified: true
+  note: ''

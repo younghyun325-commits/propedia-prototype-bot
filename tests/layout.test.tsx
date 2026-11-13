@@ -8,6 +8,7 @@ import { routes } from '../src/router';
 import { SCREENS } from '../src/screens';
 import { resetRulesCache } from '../src/data/loadRules';
 import { DISCLAIMER_TEXT } from '../src/components/Disclaimer';
+import { useAnalysisStore } from '../src/store/analysis';
 
 const rulesJson = fs.readFileSync(path.resolve(__dirname, '../public/data/rules.json'), 'utf8');
 
@@ -19,6 +20,7 @@ function renderAt(url: string) {
 
 beforeEach(() => {
   resetRulesCache();
+  useAnalysisStore.getState().reset();
   vi.stubGlobal(
     'fetch',
     vi.fn(
@@ -43,7 +45,8 @@ describe('레이아웃 스모크', () => {
     },
   );
 
-  it('S04의 다음은 S09로 간다', async () => {
+  it('S04의 다음은 S09로 간다 (flow 기준, 대출 없음)', async () => {
+    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none' });
     const router = renderAt('/analyze/funding/no-loan');
     const next = await screen.findByTestId('next-link');
     await userEvent.click(next);
@@ -51,6 +54,54 @@ describe('레이아웃 스모크', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '최종 조달 가능 금액' }),
     ).toBeInTheDocument();
+  });
+
+  it('주담대만 고르면 S03 다음은 S06, 이전은 S02', async () => {
+    useAnalysisStore
+      .getState()
+      .setSection('funding', { loanChoice: 'use', loanTypes: ['mortgage'] });
+    const router = renderAt('/analyze/funding/common');
+    const next = await screen.findByTestId('next-link');
+    expect(next).toHaveTextContent('주택담보대출 정보');
+    expect(screen.getByRole('link', { name: '이전' })).toHaveAttribute('href', '/analyze/funding');
+    await userEvent.click(next);
+    expect(router.state.location.pathname).toBe('/analyze/funding/mortgage');
+  });
+
+  it('대출 없음이면 사이드바 하위 항목에 건너뜀을 표시한다', async () => {
+    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none' });
+    renderAt('/analyze/funding/no-loan');
+    await screen.findByRole('heading', { level: 1, name: '대출 없이 자기자본으로 계산할게요' });
+    expect(screen.getAllByText('건너뜀')).toHaveLength(3);
+    expect(document.querySelector('[data-substep="result"]')).toHaveAttribute(
+      'data-state',
+      'active',
+    );
+    expect(document.querySelector('[data-substep="common"]')).toHaveAttribute(
+      'data-state',
+      'skipped',
+    );
+  });
+
+  it('/dev/calc가 기본값에서 목업 숫자를 보여 준다', async () => {
+    renderAt('/dev/calc');
+    expect(await screen.findByTestId('total')).toHaveTextContent('2억 7,600만 (27,600)');
+    expect(screen.getByTestId('existing')).toHaveTextContent('884만 (884)');
+    expect(screen.getByTestId('headroom')).toHaveTextContent('1,316만 (1,316)');
+    expect(screen.getByTestId('mortgage')).toHaveTextContent('1억 5,600만 (15,600)');
+    expect(screen.getByTestId('mortgage')).toHaveTextContent('binding DSR');
+    expect(screen.getByTestId('cand-dsr')).toHaveTextContent('15684.28');
+    expect(screen.getByTestId('credit')).toHaveTextContent('0원');
+    expect(screen.getByTestId('shortfall')).toHaveTextContent('1억 2,400만 (12,400)');
+    expect(screen.getByTestId('monthly')).toHaveTextContent('월 79만');
+    expect(screen.getByTestId('max-mortgage-only')).toHaveTextContent('2억 (20,000)');
+    expect(screen.getByTestId('tier2')).toHaveTextContent(
+      '주담대 16,000 (binding LTV) · 합계 28,000',
+    );
+    expect(screen.getByTestId('flow-path')).toHaveTextContent(
+      'S01 → S02 → S03 → S05 → S06 → S07 → S08 → S09 → S10 → S11 → S12',
+    );
+    expect(screen.getAllByText('확인 전').length).toBeGreaterThan(0);
   });
 
   it('/는 /analyze/conditions로 보낸다', async () => {

@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import AppShell from './components/AppShell';
 import NotFoundPage from './pages/NotFoundPage';
 import RulesPage from './pages/dev/RulesPage';
+import CalcPage from './pages/dev/CalcPage';
 import * as P from './pages/analyze';
 import { SCREENS, type ScreenId } from './screens';
 
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
     }),
   },
   { path: '/dev/rules', element: <RulesPage /> },
+  { path: '/dev/calc', element: <CalcPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 

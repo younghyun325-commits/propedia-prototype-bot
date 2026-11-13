@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { MAP_DASHBOARD_URL, nextScreen, prevScreen, type ScreenDef } from '../screens';
+import { MAP_DASHBOARD_URL, getScreen, type ScreenDef } from '../screens';
+import { nextScreen, prevScreen } from '../engine/flow';
+import { useFlowState } from '../store/analysis';
 import Disclaimer from './Disclaimer';
 import { IconArrowRight, IconCalc } from './Icons';
 
@@ -9,8 +11,11 @@ const secondaryBtn =
   'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-[15px] text-ink hover:bg-surface';
 
 export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
-  const prev = prevScreen(screen.id);
-  const next = nextScreen(screen.id);
+  const flow = useFlowState();
+  const prevId = prevScreen(flow, screen.id);
+  const nextId = nextScreen(flow, screen.id);
+  const prev = prevId ? getScreen(prevId) : undefined;
+  const next = nextId ? getScreen(nextId) : undefined;
 
   return (
     <aside

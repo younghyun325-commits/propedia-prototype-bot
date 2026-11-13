@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { SCREENS, STEPS, screenIndex, type ScreenDef } from '../screens';
-import { useAnalysisStore } from '../store/analysis';
+import { STEPS, type ScreenDef } from '../screens';
+import { useAnalysisStore, useFlowState } from '../store/analysis';
+import { buildPath, pathPosition, progress as flowProgress } from '../engine/flow';
 import { formatSavedAgo } from '../data/format';
 import { IconCheck, IconChevronRight, IconHistory, IconMore, IconShare } from './Icons';
 
@@ -18,8 +19,10 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
   const now = useNow(30_000);
   const saved = formatSavedAgo(updatedAt, now);
 
-  const idx = current ? screenIndex(current.id) : -1;
-  const progress = idx >= 0 ? ((idx + 1) / SCREENS.length) * 100 : 0;
+  const flow = useFlowState();
+  const pathLength = buildPath(flow).length;
+  const idx = current ? pathPosition(flow, current.id) : -1;
+  const progress = current ? flowProgress(flow, current.id) * 100 : 0;
   const stepCrumb = current ? STEPS[current.step - 1]?.crumb : undefined;
 
   return (
@@ -69,7 +72,7 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
         role="progressbar"
         aria-label="분석 진행"
         aria-valuemin={0}
-        aria-valuemax={SCREENS.length}
+        aria-valuemax={pathLength}
         aria-valuenow={idx + 1}
       />
     </header>

@@ -205,68 +205,89 @@ export const VALUE_SHAPE_HINT: Record<RuleUnit, string> = {
   region_codes: '{ sido: [..], sgg_extra: [..] }',
 };
 
-/** 한 행의 스키마. 행 안에서 확인할 수 있는 규칙(형식·날짜 순서·verified)까지 검사한다. */
-export const RuleRowSchema = z
-  .strictObject({
-    rule_key: z.string().regex(/^[a-z0-9_]+(\.[a-z0-9_]+)*$/, {
-      error: 'rule_key는 소문자·숫자·밑줄을 점(.)으로 이은 형태여야 합니다',
-    }),
-    version: z
-      .number()
-      .int({ error: 'version은 정수여야 합니다' })
-      .positive({ error: 'version은 1 이상이어야 합니다' }),
-    category: z.enum(RULE_CATEGORIES, {
-      error: `category는 ${RULE_CATEGORIES.join(', ')} 중 하나여야 합니다`,
-    }),
-    label: z.string().min(1, { error: 'label이 비어 있습니다' }),
-    condition: z.record(z.string(), z.unknown(), {
-      error: 'condition은 객체여야 합니다 (조건이 없으면 {})',
-    }),
-    value: z.unknown(),
-    unit: z.enum(RULE_UNITS, { error: `unit은 ${RULE_UNITS.join(', ')} 중 하나여야 합니다` }),
-    effective_from: DateStringSchema,
-    effective_to: DateStringSchema.nullable(),
-    source_title: z.string().min(1).nullable(),
-    source_url: z.url({ error: 'source_url은 URL 또는 null이어야 합니다' }).nullable(),
-    checked_on: DateStringSchema,
-    verified: z.boolean({ error: 'verified는 true/false여야 합니다' }),
-    note: z.string({ error: 'note는 문자열이어야 합니다 (없으면 빈 문자열)' }),
-  })
-  .superRefine((row, ctx) => {
-    // value 형식과 unit 일치
-    if (row.value !== null) {
-      const parsed = VALUE_SCHEMAS[row.unit].safeParse(row.value);
-      if (!parsed.success) {
-        const first = parsed.error.issues[0];
-        const detail = first ? ` (${first.path.join('.') || 'value'}: ${first.message})` : '';
-        ctx.addIssue({
-          code: 'custom',
-          path: ['value', ...(first?.path ?? [])].map((p) =>
-            typeof p === 'symbol' ? String(p) : p,
-          ),
-          message: `value 형식이 unit '${row.unit}'와 맞지 않습니다. 기대 형식: ${VALUE_SHAPE_HINT[row.unit]}${detail}`,
-        });
-      }
-    }
-    // effective_from <= effective_to
-    if (row.effective_to !== null && row.effective_from > row.effective_to) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['effective_to'],
-        message: `effective_from(${row.effective_from})이 effective_to(${row.effective_to})보다 늦습니다`,
+/** 한 행의 필드 형식만 검사하는 스키마(교차 검사 없음). */
+export const RuleRowBaseSchema = z.strictObject({
+  rule_key: z.string().regex(/^[a-z0-9_]+(\.[a-z0-9_]+)*$/, {
+    error: 'rule_key는 소문자·숫자·밑줄을 점(.)으로 이은 형태여야 합니다',
+  }),
+  version: z
+    .number()
+    .int({ error: 'version은 정수여야 합니다' })
+    .positive({ error: 'version은 1 이상이어야 합니다' }),
+  category: z.enum(RULE_CATEGORIES, {
+    error: `category는 ${RULE_CATEGORIES.join(', ')} 중 하나여야 합니다`,
+  }),
+  label: z.string().min(1, { error: 'label이 비어 있습니다' }),
+  condition: z.record(z.string(), z.unknown(), {
+    error: 'condition은 객체여야 합니다 (조건이 없으면 {})',
+  }),
+  value: z.unknown(),
+  unit: z.enum(RULE_UNITS, { error: `unit은 ${RULE_UNITS.join(', ')} 중 하나여야 합니다` }),
+  effective_from: DateStringSchema,
+  effective_to: DateStringSchema.nullable(),
+  source_title: z.string().min(1).nullable(),
+  source_url: z.url({ error: 'source_url은 URL 또는 null이어야 합니다' }).nullable(),
+  checked_on: DateStringSchema,
+  verified: z.boolean({ error: 'verified는 true/false여야 합니다' }),
+  note: z.string({ error: 'note는 문자열이어야 합니다 (없으면 빈 문자열)' }),
+});
+
+export interface RowIssue {
+  path: (string | number)[];
+  message: string;
+}
+
+/**
+ * 한 행의 교차 검사(value↔unit 형식·bands 정렬, 날짜 순서, verified+null).
+ * 다른 필드에 타입 오류가 있어도 돌 수 있도록 원시 행을 받고, 검사에 필요한 필드가
+ * 올바른 형식일 때만 그 검사를 한다. 형식 오류로 검사할 수 없는 항목만 건너뛴다.
+ */
+export function crossCheckRow(raw: unknown): RowIssue[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const row = raw as Record<string, unknown>;
+  const issues: RowIssue[] = [];
+
+  // value 형식과 unit 일치
+  const unit = z.enum(RULE_UNITS).safeParse(row.unit);
+  if (unit.success && row.value !== null && row.value !== undefined) {
+    const parsed = VALUE_SCHEMAS[unit.data].safeParse(row.value);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      const detail = first ? ` (${first.path.join('.') || 'value'}: ${first.message})` : '';
+      issues.push({
+        path: ['value', ...(first?.path ?? [])].map((p) => (typeof p === 'symbol' ? String(p) : p)),
+        message: `value 형식이 unit '${unit.data}'와 맞지 않습니다. 기대 형식: ${VALUE_SHAPE_HINT[unit.data]}${detail}`,
       });
     }
-    // verified true인데 값이 없음
-    if (row.verified && row.value === null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['value'],
-        message:
-          'verified가 true인데 value가 null입니다. 원문을 확인했다면 값을 넣고, 아니면 verified: false로 두세요',
-      });
-    }
-  })
-  .transform((row) => row as unknown as Rule);
+  }
+
+  // effective_from <= effective_to
+  const from = DateStringSchema.safeParse(row.effective_from);
+  const to = DateStringSchema.safeParse(row.effective_to);
+  if (from.success && to.success && from.data > to.data) {
+    issues.push({
+      path: ['effective_to'],
+      message: `effective_from(${from.data})이 effective_to(${to.data})보다 늦습니다`,
+    });
+  }
+
+  // verified true인데 값이 없음
+  if (row.verified === true && row.value === null) {
+    issues.push({
+      path: ['value'],
+      message:
+        'verified가 true인데 value가 null입니다. 원문을 확인했다면 값을 넣고, 아니면 verified: false로 두세요',
+    });
+  }
+  return issues;
+}
+
+/** 앱에서 rules.json을 읽을 때 쓰는 행 스키마: 형식 + 교차 검사. */
+export const RuleRowSchema = RuleRowBaseSchema.superRefine((row, ctx) => {
+  for (const issue of crossCheckRow(row)) {
+    ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+  }
+}).transform((row) => row as unknown as Rule);
 
 export const RulesFileSchema = z.strictObject({
   generated_at: z.string(),

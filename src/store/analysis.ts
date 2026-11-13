@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { FlowState, LoanChoice, LoanType } from '../engine/flow';
 
 export const ANALYSIS_STORAGE_KEY = 'propedia-analysis-v1';
 
@@ -21,8 +22,10 @@ export interface FundingInput {
   cashMan: number;
   disposableAssetsMan: number;
   returningDepositMan: number;
-  useLoan: boolean;
-  loanKinds: ('mortgage' | 'credit')[];
+  /** 대출을 함께 볼지: 'use' 함께 보기, 'none' 대출 없이. 화면 경로(engine/flow.ts)를 정한다. */
+  loanChoice: LoanChoice;
+  /** 함께 볼 대출 종류. 비어 있거나 'unknown'(아직 모르겠어요)이면 둘 다로 본다. */
+  loanTypes: LoanType[];
 }
 
 export interface LoanCommonInput {
@@ -102,3 +105,9 @@ export const useAnalysisStore = create<AnalysisState>()(
     },
   ),
 );
+
+/** 화면 흐름(engine/flow.ts)에 넘길 상태. funding 객체 참조가 같으면 다시 그리지 않는다. */
+export function useFlowState(): FlowState {
+  const funding = useAnalysisStore((st) => st.funding);
+  return { loanChoice: funding.loanChoice, loanTypes: funding.loanTypes };
+}

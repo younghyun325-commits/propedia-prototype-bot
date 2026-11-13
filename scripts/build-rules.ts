@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import type { z } from 'zod';
-import { RuleRowSchema, type Rule, type RulesFile } from '../src/data/types';
+import { RuleRowBaseSchema, crossCheckRow, type Rule, type RulesFile } from '../src/data/types';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RULES_YAML_PATH = path.join(ROOT, 'data-src', 'rules.yaml');
@@ -46,17 +46,26 @@ export function validateRules(raw: unknown): ValidationResult {
   const errors: string[] = [];
   const rules: Rule[] = [];
 
+  const fieldName = (p: readonly PropertyKey[]) =>
+    p.length ? p.map(String).join('.') : '(행 전체)';
+
+  // 한 행에 타입 오류가 있어도 교차 검사(날짜 순서, verified+null, value↔unit·bands 정렬)와
+  // 중복 검사는 끝까지 돌린다. 형식이 틀려 검사할 수 없는 필드만 건너뛴다.
   raw.forEach((row, i) => {
     // reportInput: 틀린 값을 오류 안내에 보여 주고, "없음"과 "형식 틀림"을 구분하기 위해
-    const parsed = RuleRowSchema.safeParse(row, { reportInput: true });
-    if (parsed.success) {
-      rules.push(parsed.data);
-      return;
+    const parsed = RuleRowBaseSchema.safeParse(row, { reportInput: true });
+    const cross = crossCheckRow(row);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        errors.push(
+          `${rowName(row, i)}의 '${fieldName(issue.path)}' 필드: ${describeIssue(issue)}`,
+        );
+      }
     }
-    for (const issue of parsed.error.issues) {
-      const field = issue.path.length ? issue.path.map(String).join('.') : '(행 전체)';
-      errors.push(`${rowName(row, i)}의 '${field}' 필드: ${describeIssue(issue)}`);
+    for (const issue of cross) {
+      errors.push(`${rowName(row, i)}의 '${fieldName(issue.path)}' 필드: ${issue.message}`);
     }
+    if (parsed.success && cross.length === 0) rules.push(parsed.data as unknown as Rule);
   });
 
   // (rule_key, version) 중복

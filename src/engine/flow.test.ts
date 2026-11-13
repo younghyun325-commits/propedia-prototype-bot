@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { buildPath, nextScreen, prevScreen, progress, skippedScreens } from './flow';
+
+const TAIL = ['S09', 'S10', 'S11', 'S12'];
+
+describe('flow 경로', () => {
+  it('대출 없음', () => {
+    expect(buildPath({ loanChoice: 'none' })).toEqual(['S01', 'S02', 'S04', ...TAIL]);
+  });
+  it('선택 전은 대출 없음과 같다', () => {
+    expect(buildPath({})).toEqual(buildPath({ loanChoice: 'none' }));
+  });
+  it('주담대만', () => {
+    expect(buildPath({ loanChoice: 'use', loanTypes: ['mortgage'] })).toEqual([
+      'S01',
+      'S02',
+      'S03',
+      'S06',
+      'S08',
+      ...TAIL,
+    ]);
+  });
+  it('신용만', () => {
+    expect(buildPath({ loanChoice: 'use', loanTypes: ['credit'] })).toEqual([
+      'S01',
+      'S02',
+      'S03',
+      'S05',
+      'S07',
+      ...TAIL,
+    ]);
+  });
+  const both = ['S01', 'S02', 'S03', 'S05', 'S06', 'S07', 'S08', ...TAIL];
+  it('둘 다', () => {
+    expect(buildPath({ loanChoice: 'use', loanTypes: ['mortgage', 'credit'] })).toEqual(both);
+  });
+  it("'아직 모르겠어요'와 미선택은 둘 다", () => {
+    expect(buildPath({ loanChoice: 'use', loanTypes: ['unknown'] })).toEqual(both);
+    expect(buildPath({ loanChoice: 'use', loanTypes: [] })).toEqual(both);
+    expect(buildPath({ loanChoice: 'use' })).toEqual(both);
+  });
+});
+
+describe('flow 이동', () => {
+  it('주담대만: S03 다음은 S06', () => {
+    expect(nextScreen({ loanChoice: 'use', loanTypes: ['mortgage'] }, 'S03')).toBe('S06');
+  });
+  it('신용만: S05 다음은 S07', () => {
+    expect(nextScreen({ loanChoice: 'use', loanTypes: ['credit'] }, 'S05')).toBe('S07');
+  });
+  it('S04에서 다음은 S09', () => {
+    expect(nextScreen({ loanChoice: 'none' }, 'S04')).toBe('S09');
+    expect(nextScreen({}, 'S04')).toBe('S09');
+  });
+  it('경로에 없는 화면: 다음은 표 순서상 뒤의 첫 경로 화면, 이전은 앞의 마지막 경로 화면', () => {
+    const s = { loanChoice: 'use', loanTypes: ['mortgage'] } as const;
+    expect(nextScreen(s, 'S05')).toBe('S06');
+    expect(prevScreen(s, 'S05')).toBe('S03');
+    expect(nextScreen(s, 'S04')).toBe('S06');
+    expect(nextScreen({ loanChoice: 'none' }, 'S06')).toBe('S09');
+  });
+  it('이전', () => {
+    expect(prevScreen({ loanChoice: 'none' }, 'S09')).toBe('S04');
+    expect(prevScreen({ loanChoice: 'use', loanTypes: ['credit'] }, 'S09')).toBe('S07');
+    expect(prevScreen({}, 'S01')).toBeUndefined();
+  });
+  it('마지막 화면 다음은 없다', () => {
+    expect(nextScreen({}, 'S12')).toBeUndefined();
+  });
+  it('대출 없음이면 S03, S05~S08을 건너뛴다', () => {
+    expect(skippedScreens({ loanChoice: 'none' })).toEqual(['S03', 'S05', 'S06', 'S07', 'S08']);
+  });
+  it('대출을 쓰면 S04를 건너뛴다', () => {
+    expect(skippedScreens({ loanChoice: 'use', loanTypes: ['credit'] })).toEqual([
+      'S04',
+      'S06',
+      'S08',
+    ]);
+  });
+  it('진행률 = (경로상 위치 + 1) ÷ 경로 길이', () => {
+    expect(progress({ loanChoice: 'none' }, 'S04')).toBeCloseTo(3 / 7);
+    expect(progress({ loanChoice: 'none' }, 'S12')).toBe(1);
+    expect(progress({ loanChoice: 'use' }, 'S01')).toBeCloseTo(1 / 11);
+  });
+});

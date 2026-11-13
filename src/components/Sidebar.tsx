@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { FUNDING_SUBSTEPS, MAP_DASHBOARD_URL, SCREENS, STEPS, type ScreenDef } from '../screens';
 import { useRules } from '../data/loadRules';
+import { skippedScreens } from '../engine/flow';
+import { useFlowState } from '../store/analysis';
 import { formatIsoDateKst } from '../data/format';
 import {
   IconCheck,
@@ -42,6 +44,11 @@ function firstScreenOfStep(step: number): ScreenDef | undefined {
 
 export default function Sidebar({ current, collapsed, onToggle }: Props) {
   const rules = useRules();
+  const flow = useFlowState();
+  const skipped = new Set(skippedScreens(flow));
+  /** 하위 항목의 화면이 모두 경로에서 빠졌으면 "건너뜀" */
+  const isSubSkipped = (key: string) =>
+    SCREENS.filter((s) => s.substep === key).every((s) => skipped.has(s.id));
   const currentStep = current?.step ?? 0;
   const currentSubIdx = current?.substep
     ? FUNDING_SUBSTEPS.findIndex((x) => x.key === current.substep)
@@ -158,15 +165,25 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                     <ul className="mt-1 space-y-0.5">
                       {FUNDING_SUBSTEPS.map((sub, i) => {
                         const subState =
-                          i < currentSubIdx ? 'done' : i === currentSubIdx ? 'active' : 'todo';
+                          i === currentSubIdx
+                            ? 'active'
+                            : isSubSkipped(sub.key)
+                              ? 'skipped'
+                              : i < currentSubIdx
+                                ? 'done'
+                                : 'todo';
                         return (
                           <li
                             key={sub.key}
                             className={`flex items-center gap-2.5 rounded-control py-2 pl-10 pr-2 text-sm ${
                               subState === 'active'
                                 ? 'bg-primary-softer font-medium text-ink'
-                                : 'text-ink-sub'
+                                : subState === 'skipped'
+                                  ? 'text-ink-muted'
+                                  : 'text-ink-sub'
                             }`}
+                            data-substep={sub.key}
+                            data-state={subState}
                           >
                             {subState === 'done' ? (
                               <IconCheck width={14} height={14} className="-ml-1 text-primary" />
@@ -177,7 +194,14 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                                 }`}
                               />
                             )}
-                            {sub.label}
+                            <span className={subState === 'skipped' ? 'line-through' : ''}>
+                              {sub.label}
+                            </span>
+                            {subState === 'skipped' && (
+                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border">
+                                건너뜀
+                              </span>
+                            )}
                           </li>
                         );
                       })}
