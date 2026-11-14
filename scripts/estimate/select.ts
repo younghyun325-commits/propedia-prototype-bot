@@ -10,7 +10,10 @@
  */
 import {
   CONFIG_CANDIDATES,
+  FLOOR_BANDS,
+  PARAMS,
   addMonths,
+  configLabel,
   backtestPeriods,
   calibrateRanges,
   chooseConfig,
@@ -22,7 +25,7 @@ import {
   median,
   type EstimateConfig,
 } from '../../src/engine/estimate';
-import type { EstimatesFile, RangeCalibration } from '../../src/data/estimates';
+import type { EstimatesFile, FloorBand, RangeCalibration } from '../../src/data/estimates';
 import { buildEstimates, type BuildInput, type BuildResult } from './build';
 import { baseExclusion } from './comps';
 
@@ -158,6 +161,77 @@ export interface Selection {
   chosen_index: number;
   chosen: EstimateConfig;
   calibration: RangeCalibration;
+  /** P8 A-2: 고른 설정의 검증 구간 rolling 층 구간별 중앙 절대오차율(최종 평가 구간은 쓰지 않는다) */
+  floor_caution: FloorCaution;
+}
+
+/** 층 구간별 검증 오차. 그 구간 건수가 0이면 null */
+export type FloorCaution = Record<FloorBand, { mape: number; n: number } | null>;
+
+/** 검증 구간 오차(errs)를 층 구간별로 묶은 중앙 절대오차율. 층 구간을 모르는 거래('unknown')는 뺀다 */
+export function floorCautionFrom(errs: readonly Pick<EvalErr, 'e' | 'floorBand'>[]): FloorCaution {
+  const out = {} as FloorCaution;
+  for (const b of FLOOR_BANDS) {
+    const xs = errs.filter((x) => x.floorBand === b).map((x) => Math.abs(x.e));
+    out[b] = xs.length ? { mape: r4(median(xs)), n: xs.length } : null;
+  }
+  return out;
+}
+
+// ── P8 A-1 선택 기록(evals/estimate_selection_log.json) ─────────
+
+export interface SelectionLogEntry {
+  run_at: string;
+  base_month: string;
+  windows: { train_end: string; validation: string[]; evaluation: string[] };
+  /** 6가지 설정의 검증 구간 rolling 중앙 절대오차율(키 = configLabel) */
+  scores: Record<string, number | null>;
+  chosen: string;
+  reason: string;
+}
+
+/** 고른 이유 문장: 가장 낮은 설정과 고른 설정이 다르면 0.2%p 규칙 */
+export function selectionReason(validation: readonly ValidationRow[], chosenIndex: number): string {
+  const scored = validation
+    .map((v, i) => ({ i, s: v.median_abs_error }))
+    .filter((x): x is { i: number; s: number } => x.s !== null);
+  if (!scored.length) return '검증 구간에 평가할 거래가 없어 가장 단순한 설정을 썼어요';
+  const best = scored.reduce((a, b) => (b.s < a.s ? b : a));
+  const chosen = validation[chosenIndex]!;
+  const pctS = (x: number) => `${(x * 100).toFixed(2)}%`;
+  if (best.i === chosenIndex)
+    return `검증 구간 rolling 중앙 절대오차율이 가장 낮음(${pctS(best.s)})`;
+  return (
+    `가장 낮은 ${configLabel(validation[best.i]!.config)}(${pctS(best.s)})와 ` +
+    `${pctS(chosen.median_abs_error!)}로 ${(PARAMS.SELECT_TIE * 100).toFixed(1)}%p 안이라 더 단순한 설정`
+  );
+}
+
+export function selectionLogEntry(sel: Selection, runAt: string): SelectionLogEntry {
+  return {
+    run_at: runAt,
+    base_month: sel.last_confirmed_month,
+    windows: {
+      train_end: sel.periods.trainEnd,
+      validation: sel.periods.validation,
+      evaluation: sel.periods.evaluation,
+    },
+    scores: Object.fromEntries(
+      sel.validation.map((v) => [configLabel(v.config), v.median_abs_error]),
+    ),
+    chosen: configLabel(sel.chosen),
+    reason: selectionReason(sel.validation, sel.chosen_index),
+  };
+}
+
+/** 기록에 덧붙인다. 마지막 항목과 base_month가 같으면 덧붙이지 않고 마지막 항목을 바꾼다 */
+export function appendSelectionLog(
+  log: readonly SelectionLogEntry[],
+  entry: SelectionLogEntry,
+): SelectionLogEntry[] {
+  const last = log.at(-1);
+  if (last && last.base_month === entry.base_month) return [...log.slice(0, -1), entry];
+  return [...log, entry];
 }
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
@@ -195,5 +269,6 @@ export function selectAndCalibrate(input: BaseInput, last = lastConfirmedMonth(i
     chosen_index: i,
     chosen: CONFIG_CANDIDATES[i]!,
     calibration,
+    floor_caution: floorCautionFrom(chosenRun.errs),
   };
 }

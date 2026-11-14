@@ -402,6 +402,8 @@ export const ESTIMATE_FILES = {
   officialSummary: path.join(PUB, 'official-summary.json'),
 };
 export const GZIP_TARGET = 300 * 1024;
+/** P8 A-1 설정 선택 기록 */
+export const SELECTION_LOG = path.join(process.cwd(), 'evals', 'estimate_selection_log.json');
 /** 쓰면 안 되는 말 목록은 src/lib/wording.ts 한 곳(설명 필드만 검사, 고유명사 필드는 허용) */
 export { FORBIDDEN_WORDS } from '../../src/lib/wording';
 
@@ -521,6 +523,7 @@ export function toFiles(
   loaded: LoadedInputs,
   now: string,
   selectedOn: { from: string; to: string } | null = null,
+  floorCaution: EstimatesFile['floor_caution'] = null,
 ): { index: IndexFile; estimates: EstimatesFile; officialSummary: OfficialSummaryPublic | null } {
   const sources = uniqSources(loaded.sources);
   const index: IndexFile = {
@@ -585,6 +588,7 @@ export function toFiles(
       F5: round4(r.index.floor_effects.F5),
     },
     range_calibration: r.calibration,
+    floor_caution: floorCaution,
     rows: r.rows,
   };
   const off = loaded.input.official;
@@ -642,7 +646,7 @@ async function main() {
   const loaded = loadInputs();
   const now = new Date().toISOString();
   // P6.1: 검증 구간 rolling 성적으로 설정을 고르고, 그 오차로 범위를 보정한다(최종 평가 구간은 보지 않는다)
-  const { selectAndCalibrate } = await import('./select');
+  const { selectAndCalibrate, selectionLogEntry, appendSelectionLog } = await import('./select');
   const sel = selectAndCalibrate(loaded.input);
   const selectedOn = { from: sel.periods.validation[0]!, to: sel.periods.validation.at(-1)! };
   let limit = 10;
@@ -656,7 +660,7 @@ async function main() {
       calibration: sel.calibration,
     });
     if (!r) throw new Error('추정할 거래가 없어요(trades-matched.json 확인)');
-    files = toFiles(r, loaded, now, selectedOn);
+    files = toFiles(r, loaded, now, selectedOn, sel.floor_caution);
     const errs = checkOutputs(files);
     if (errs.length) {
       console.error('검사 실패 — 기존 파일을 바꾸지 않았어요:\n  ' + errs.join('\n  '));
@@ -682,7 +686,14 @@ async function main() {
     }
     break;
   }
-  writeAtomic(contents);
+  // P8 A-1: 선택 기록. 같은 base_month면 마지막 항목을 바꾼다
+  const prevLog = fs.existsSync(SELECTION_LOG)
+    ? (JSON.parse(fs.readFileSync(SELECTION_LOG, 'utf8')) as Parameters<
+        typeof appendSelectionLog
+      >[0])
+    : [];
+  const log = appendSelectionLog(prevLog, selectionLogEntry(sel, now));
+  writeAtomic([...contents, { file: SELECTION_LOG, content: JSON.stringify(log, null, 2) + '\n' }]);
   // 공시가격 확정 전이면 화면용 공시가격 요약을 남겨 두지 않는다
   if (!files.officialSummary && fs.existsSync(ESTIMATE_FILES.officialSummary))
     fs.rmSync(ESTIMATE_FILES.officialSummary);
@@ -699,6 +710,14 @@ async function main() {
             `${configLabel(v.config)} ${v.median_abs_error === null ? '—' : (v.median_abs_error * 100).toFixed(2) + '%'}`,
         )
         .join(' / '),
+  );
+  console.log(
+    `  선택 이유: ${log.at(-1)!.reason} (기록 ${log.length}개 → evals/estimate_selection_log.json)`,
+  );
+  console.log(
+    `  층 구간 검증 오차: ${Object.entries(sel.floor_caution)
+      .map(([b, c]) => `${b} ${c ? `${(c.mape * 100).toFixed(1)}%(${c.n})` : '—'}`)
+      .join(' · ')}`,
   );
   for (const g of ['A', 'B', 'C'] as const) {
     const c = sel.calibration.by_grade[g];

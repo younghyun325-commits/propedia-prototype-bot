@@ -6,6 +6,7 @@ import {
   CALIBRATED_RANGE_NOTE,
   GRADE_C_NOTE,
   NO_ESTIMATE_NOTE,
+  floorCautionNote,
   floorPatch,
   formatRange,
   priceSourceChip,
@@ -38,6 +39,10 @@ export default function ComplexPricePanel() {
     trades.data?.groups.find((g) => g.id === sel.complexId && g.band === sel.band)?.trades ?? []
   ).slice(0, 5);
   const noEstimate = src?.kind === 'no_estimate' || (row !== null && row.mid_man === null);
+  const floorCaution =
+    src?.kind === 'estimate'
+      ? floorCautionNote(mi.unitFloor, row?.top_floor ?? null, estData)
+      : null;
 
   return (
     <div className="rounded-card bg-surface px-4 py-3 text-sm" data-testid="complex-price-panel">
@@ -54,6 +59,11 @@ export default function ComplexPricePanel() {
           </span>
           {src.kind === 'estimate' && src.grade === 'C' && (
             <span className="text-xs text-warn-text">{GRADE_C_NOTE}</span>
+          )}
+          {floorCaution && (
+            <span className="text-xs text-warn-text" data-testid="floor-caution">
+              {floorCaution}
+            </span>
           )}
         </p>
       )}

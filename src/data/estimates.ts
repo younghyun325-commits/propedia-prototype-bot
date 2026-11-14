@@ -189,6 +189,18 @@ export const RealizationRefSchema = z.strictObject({
   ratio: z.number().positive().nullable(),
 });
 
+const FloorCautionCell = z
+  .strictObject({ mape: z.number().nonnegative(), n: z.number().int().positive() })
+  .nullable();
+export const FloorCautionSchema = z.strictObject({
+  F1: FloorCautionCell,
+  F2: FloorCautionCell,
+  F3: FloorCautionCell,
+  F4: FloorCautionCell,
+  F5: FloorCautionCell,
+});
+export type FloorCautionFile = z.infer<typeof FloorCautionSchema>;
+
 export const EstimatesFileSchema = z.strictObject({
   ...Header,
   base_month: MonthStr,
@@ -218,6 +230,11 @@ export const EstimatesFileSchema = z.strictObject({
     .optional(),
   /** 범위 보정(검증 구간 오차). 없으면 사례 25~75% 분위 */
   range_calibration: RangeCalibrationSchema.nullable().optional(),
+  /**
+   * P8 A-2: 고른 설정의 검증 구간(최종 평가 구간이 아님) rolling 층 구간별 중앙 절대오차율.
+   * 층 구간을 모르는 거래는 빼고, 건수가 0인 구간은 null
+   */
+  floor_caution: FloorCautionSchema.nullable().optional(),
   rows: z.array(EstimateRowSchema),
 });
 export type EstimatesFile = z.infer<typeof EstimatesFileSchema>;

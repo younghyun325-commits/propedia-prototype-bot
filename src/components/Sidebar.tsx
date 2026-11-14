@@ -295,7 +295,9 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                 ? '불러오는 중'
                 : '확인 불가'}
           </p>
-          <p className="mt-1 text-xs text-ink-muted">강남구 공고·고시 데이터 준비 중</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            강남구 실거래·계획·사업 고시(조건에 맞는 지역)
+          </p>
         </div>
       </div>
 

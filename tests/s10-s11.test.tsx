@@ -146,9 +146,10 @@ describe('S11 결과', () => {
     expect(excluded).toMatch(/양도소득세/);
     expect(excluded).toMatch(/매도 중개보수/);
     expect(excluded).toMatch(/보유세/);
-    expect(screen.getByTestId('regions-button')).toBeDisabled();
-    expect(screen.getByTestId('regions-button').textContent).toMatch(/준비 중/);
-    expect(screen.getByTestId('next-hint').textContent).toBe(NOT_READY_HINT);
+    // P8: S12가 열려 지역 보기 버튼은 링크, 다음 버튼은 막히지 않는다
+    expect(screen.getByTestId('regions-button').getAttribute('href')).toBe('/analyze/regions');
+    expect(screen.getByTestId('regions-button').textContent).not.toMatch(/준비 중/);
+    expect(screen.queryByTestId('next-hint')?.textContent ?? '').not.toBe(NOT_READY_HINT);
   });
 
   it('월세 + 단지 미선택: 손익분기 월세는 있고 단지 비교 목록은 없다', async () => {
@@ -188,5 +189,30 @@ describe('S11 결과', () => {
     );
     // 입력은 밖으로 나가지 않는다: 같은 출처의 /data/ 파일만
     expect(requested.every((u) => u.startsWith('/data/'))).toBe(true);
+  });
+});
+
+describe('P8 A-4 S11 부족액 가정 문구', () => {
+  it('S06 시세 기준(부족액 있음)이면 금액과 S09 링크, S09 최대 시세 기준(부족액 0)이면 문구 없음', async () => {
+    setAll({
+      ...EXAMPLE_SECTIONS,
+      assumptions: { mortgageRatePct: 4.5 },
+      opportunity: { use: 'live', priceBasis: 'entered' },
+    });
+    renderAt('/analyze/required-return');
+    const note = await screen.findByTestId('shortfall-note', {}, { timeout: 4000 });
+    expect(note.textContent).toMatch(
+      /부족한 1억 2,400만 원은 따로 마련한다고 가정했어요\(자기자본에 포함\)/,
+    );
+    expect(note.querySelector('a')!.getAttribute('href')).toBe('/analyze/funding/result');
+    cleanup();
+    setAll({
+      ...EXAMPLE_SECTIONS,
+      assumptions: { mortgageRatePct: 4.5 },
+      opportunity: { use: 'live', priceBasis: 'max' },
+    });
+    renderAt('/analyze/required-return');
+    await screen.findByTestId('core-sentence', {}, { timeout: 4000 });
+    expect(screen.queryByTestId('shortfall-note')).toBeNull();
   });
 });

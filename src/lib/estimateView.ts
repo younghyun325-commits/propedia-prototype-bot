@@ -4,7 +4,7 @@
  */
 import type { EstimateRow, EstimatesFile } from '../data/estimates';
 import type { Complex } from '../data/gangnam';
-import { estimateUnit, isNoEstimate, monthLabel } from '../engine/estimate';
+import { estimateUnit, floorBand, isNoEstimate, monthLabel } from '../engine/estimate';
 import type { MortgageInfoInput, PriceSource } from '../store/analysis';
 import { formatManShort } from './money';
 
@@ -105,4 +105,25 @@ export function floorPatch(
     priceMan: u.value.mid,
     priceSource: { ...src, lowMan: u.value.low, highMan: u.value.high, floor },
   };
+}
+
+/** P8 A-2: 층 구간 검증 오차가 이 값을 넘고 건수가 FLOOR_CAUTION_MIN_N 이상이면 주의 문구(방법 설정, 규제 값 아님) */
+export const FLOOR_CAUTION_MAPE = 0.1;
+export const FLOOR_CAUTION_MIN_N = 10;
+
+/**
+ * 입력한 층의 구간이 검증 구간에서 오차가 컸으면 문구, 아니면 null.
+ * 기준: estimates.json floor_caution(검증 구간 rolling, 최종 평가 아님). 오차 > 10% 그리고 n ≥ 10.
+ */
+export function floorCautionNote(
+  floor: number | null | undefined,
+  topFloor: number | null,
+  est: Pick<EstimatesFile, 'floor_caution'> | null,
+): string | null {
+  if (floor === null || floor === undefined || !est?.floor_caution) return null;
+  const band = floorBand(floor, topFloor);
+  if (!band) return null;
+  const c = est.floor_caution[band];
+  if (!c || !(c.mape > FLOOR_CAUTION_MAPE) || c.n < FLOOR_CAUTION_MIN_N) return null;
+  return `이 층 구간은 검증 기간 오차가 ${(c.mape * 100).toFixed(1)}%로 컸어요`;
 }

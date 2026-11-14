@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { gangnamLoaders } from '../data/loadGangnam';
+import type { GosiFile } from '../data/gosi';
+import { complexGosiLines } from '../lib/gosiView';
+import { getScreen } from '../screens';
 import type { Complex } from '../data/gangnam';
 import type { EstimateRow } from '../data/estimates';
 import { AREA_BAND_LABEL, type AreaBand } from '../engine/areaBand';
@@ -11,12 +15,12 @@ import {
   searchComplexes,
 } from '../lib/estimateView';
 import { useAnalysisStore } from '../store/analysis';
-import { useSearchDialog } from '../store/searchDialog';
+import { useSearchDialog, type SearchMode } from '../store/searchDialog';
 import { IconSearch } from './Icons';
 
 /** Ctrl K(⌘K)로 여는 지역·단지 검색. AppShell이 한 번 둔다 */
 export default function ComplexSearchDialog() {
-  const { open, mode, openDialog, close } = useSearchDialog();
+  const { open, mode, complexId, band, openDialog, close } = useSearchDialog();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -28,15 +32,33 @@ export default function ComplexSearchDialog() {
     return () => window.removeEventListener('keydown', onKey);
   }, [openDialog]);
   if (!open) return null;
-  return <DialogBody mode={mode} onClose={close} />;
+  return <DialogBody mode={mode} onClose={close} initialId={complexId} initialBand={band} />;
 }
 
-function DialogBody({ mode, onClose }: { mode: 'browse' | 's06'; onClose: () => void }) {
+function DialogBody({
+  mode,
+  onClose,
+  initialId,
+  initialBand,
+}: {
+  mode: SearchMode;
+  onClose: () => void;
+  initialId: string | null;
+  initialBand: AreaBand | null;
+}) {
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();
+  const gosi = gangnamLoaders.gosi.useData();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const [picked, setPicked] = useState<Complex | null>(null);
+  // undefined = 아직 고르지 않음(s12면 넘겨받은 단지를 연다), null = 검색 화면
+  const [pickedState, setPicked] = useState<Complex | null | undefined>(undefined);
+  const picked =
+    pickedState !== undefined
+      ? pickedState
+      : initialId
+        ? (complexes.data?.complexes.find((c) => c.complex_id === initialId) ?? null)
+        : null;
   const inputRef = useRef<HTMLInputElement>(null);
   const results = useMemo(
     () => (complexes.data ? searchComplexes(complexes.data.complexes, query) : []),
@@ -85,7 +107,9 @@ function DialogBody({ mode, onClose }: { mode: 'browse' | 's06'; onClose: () => 
             complex={picked}
             rows={(estimates.data?.rows ?? []).filter((r) => r.complex_id === picked.complex_id)}
             baseMonth={estimates.data?.base_month ?? null}
+            gosi={gosi.data ?? null}
             mode={mode}
+            initialBand={initialBand}
             onBack={() => setPicked(null)}
             onDone={onClose}
           />
@@ -163,21 +187,31 @@ function ComplexSummary({
   complex: c,
   rows,
   baseMonth,
+  gosi,
   mode,
+  initialBand,
   onBack,
   onDone,
 }: {
   complex: Complex;
   rows: EstimateRow[];
   baseMonth: string | null;
-  mode: 'browse' | 's06';
+  gosi: GosiFile | null;
+  mode: SearchMode;
+  initialBand: AreaBand | null;
   onBack: () => void;
   onDone: () => void;
 }) {
   const setSection = useAnalysisStore((s) => s.setSection);
+  const navigate = useNavigate();
   const firstEstimated =
-    rows.find((r) => r.mid_man !== null)?.area_band ?? rows[0]?.area_band ?? null;
+    (initialBand && rows.some((r) => r.area_band === initialBand) ? initialBand : null) ??
+    rows.find((r) => r.mid_man !== null)?.area_band ??
+    rows[0]?.area_band ??
+    null;
   const [band, setBand] = useState<AreaBand | null>(firstEstimated);
+  const gosiLines = complexGosiLines(gosi, c.complex_id);
+  const choosable = mode === 's06' || mode === 's12';
   const backRef = useRef<HTMLButtonElement>(null);
   useEffect(() => backRef.current?.focus(), []);
   const row = rows.find((r) => r.area_band === band) ?? null;
@@ -192,6 +226,7 @@ function ComplexSummary({
       ...(src.kind === 'estimate' && row?.mid_man ? { priceMan: row.mid_man } : {}),
     });
     onDone();
+    if (mode === 's12') navigate(getScreen('S06').path);
   };
 
   return (
@@ -217,6 +252,21 @@ function ComplexSummary({
           {c.approved_on ?? '사용승인일 정보 없음'} ·{' '}
           {c.build_year === null ? '건축연도 정보 없음' : `${c.build_year}년`}
         </dd>
+        {gosiLines.length > 0 && (
+          <>
+            <dt className="text-ink-muted">관련 계획·사업 고시</dt>
+            <dd data-testid="complex-gosi">
+              <ul className="space-y-1">
+                {gosiLines.map((g) => (
+                  <li key={g.key}>
+                    {g.name} · {g.stage} · {g.asOf} 기준
+                    <span className="block text-xs text-ink-muted">{g.basis}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
       </dl>
       <h3 className="mt-5 text-sm font-semibold text-ink">
         평형대별 추정 시세 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
@@ -225,7 +275,7 @@ function ComplexSummary({
         <p className="mt-2 text-sm text-ink-muted">{NO_ESTIMATE_NOTE}</p>
       ) : (
         <div
-          role={mode === 's06' ? 'radiogroup' : undefined}
+          role={choosable ? 'radiogroup' : undefined}
           aria-label="평형대"
           className="mt-2 space-y-1.5"
         >
@@ -248,7 +298,7 @@ function ComplexSummary({
                 )}
               </>
             );
-            return mode === 's06' ? (
+            return choosable ? (
               <button
                 key={r.area_band}
                 type="button"
@@ -273,7 +323,7 @@ function ComplexSummary({
       <p className="mt-3 text-xs text-ink-muted">
         추정 시세는 실거래를 시점 보정해 만든 범위예요. 평형대는 전용면적 기준이에요.
       </p>
-      {mode === 's06' && (
+      {choosable && (
         <div className="mt-5 flex justify-end">
           <button
             type="button"
@@ -281,7 +331,7 @@ function ComplexSummary({
             disabled={!band}
             className="rounded-control bg-primary-gradient px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            이 단지로 시세 입력
+            {mode === 's12' ? '이 단지로 자금 계획 다시 보기' : '이 단지로 시세 입력'}
           </button>
         </div>
       )}

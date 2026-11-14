@@ -7,7 +7,7 @@
  *   S02의 "다음"은 막고, 이후 화면은 "선택 전"으로 표시한다.
  *   진행률만은 '대출 없음' 경로 길이로 계산한다(S01·S02 구간의 기존 표시 유지).
  * - P7: S10·S11(기회비용)은 S09 계산(매입가와 고른 대출)이 끝나야 들어간다(fundingReady).
- *   S12는 아직 없어 "준비 중"으로 막는다. 경로 자체는 바꾸지 않는다.
+ * - P8: S12(지역 목록)는 S09 미완료여도 들어간다(화면 위에 "자금 계획을 먼저 해 주세요" 안내, 표는 조건 필터 없이).
  */
 import { SCREENS, type ScreenId } from '../screens';
 
@@ -21,8 +21,8 @@ export interface FlowState {
   fundingReady?: boolean;
 }
 
-/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다) */
-export const NOT_READY_SCREENS: readonly ScreenId[] = ['S12'];
+/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P8에서 S12를 열어 지금은 없다 */
+export const NOT_READY_SCREENS: readonly ScreenId[] = [];
 /** S09 계산이 끝나야 들어가는 화면 */
 export const NEEDS_FUNDING: readonly ScreenId[] = ['S10', 'S11'];
 

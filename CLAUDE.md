@@ -95,6 +95,19 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - (P7) S10·S11은 S09 계산(매입가·대출)이 끝나야 들어간다(flow.ts `entryBlock`, `fundingReady`). S12는 '준비 중'. 기준 가격은 S06 시세(부족분은
   따로 마련) 또는 S09 최대 시세. 신용대출 금리는 고른 상품의 내 신용점수 공시 금리 → 한국은행 일반신용대출 평균 → 규칙 가정.
 - (P7) 금액은 만 원으로 계산하고 표시할 때만 반올림, 비율은 소수 둘째 자리.
+- (P8) build:estimates는 돌 때마다 확정월 기준으로 구간을 다시 잡고 검증 구간에서 설정을 다시 고른다(0.2%p 규칙 유지). 기록은
+  evals/estimate_selection_log.json(같은 기준월이면 마지막 항목 교체). estimates.json `floor_caution`은 고른 설정의 **검증 구간** 층 구간별
+  중앙 절대오차율(최종 평가 구간 값은 쓰지 않음). S06은 층 입력 시 그 구간 오차 > 10%이고 n ≥ 10이면 주의 문구.
+- (P8) finlife 예금 비교는 은행권(020000)만(`deposit.finlife_12m_bank`). S10 선택 키 `finlife_median_bank`·`finlife_top5_bank`(옛 키는 읽을 때 바꿈).
+- (P8) 계획·사업 고시(gosi.json)는 프로토타입 추출·검증 결과를 옮기기만 한다(scripts/gosi/transform.ts 순수 함수, import-gosi.ts 읽기).
+  evidence_ok 거짓·needs_review 참·reference_rank 없는 background는 건수만. 좌표·쪽 이미지·review_queue는 가져오지 않는다(테스트로 고정).
+  범위 펼치기 SGG → 강남구 전체 동, SAENGHWAL → 같은 생활권, BJD 그대로, PARCEL → PNU 앞 10자리, SIDO → city_wide(`scope_basis`).
+  단지 연결은 필지 목록(project_parcels)이 있으면 그 PNU, 없으면 대표 지번 PNU(`link_basis` parcel_table > map_reading > representative_only).
+  고시는 근거로만 보여 주고 가격·정렬 값에 섞지 않는다. 화면 용어는 '계획·사업 고시'.
+- (P8) S12(engine/regions.ts)는 법정동별 사실 지표만 낸다: 조건 맞는 단지×평형대 수(중심·하한 기준, 등급별, 추정 없음 따로), 추정 중심 중앙값,
+  전세가율 중앙값(전세 중앙값 ÷ 추정 중심, 둘 다 있는 행), 전환율 중앙값(단지 기준 행), 3년 변동률(과거 기록), 동 중앙값으로 다시 계산한
+  필요 연 상승률(최대 매입가를 넘으면 over_max), 이 동에만 붙은 고시 항목·사업 수. 점수·순위·합친 지표를 만들지 않는다(결과에 score·rank 키
+  없음, 테스트). 정렬은 사용자가 고른 기준 하나, 값 없음은 맨 뒤. 최대 매입가는 S09 '고른 대출 포함'(대출 없음이면 자기자본), 없으면 조건 필터 없이.
 
 ## 2. 기술 스택
 
@@ -128,6 +141,8 @@ scripts/confirm-official.ts 공시가격 열 배치 직접 대조(--make 양식 
 scripts/estimate/          P6 index.ts(시점 지수·층 효과)·comps.ts(비교 사례)·build.ts(build:estimates)·backtest.ts(backtest:estimates)·select.ts(rolling·설정 선택·범위 보정)
 scripts/deposit-rates.ts   rates.json deposit(ECOS 저축성수신 + finlife 정기예금 12개월 중앙값·상위 5개, build:deposit)
 scripts/build-rents.ts     전월세 비교 → public/data/gangnam/rent-compare.json(build:rents). 순수 함수는 scripts/rents/compare.ts
+scripts/import-gosi.ts     프로토타입(PRETOTYPE_DIR) 추출 결과 → public/data/gangnam/gosi.json(import:gosi). 순수 함수는 scripts/gosi/transform.ts
+evals/estimate_selection_log.json  build:estimates 설정 선택 기록(/dev/estimates 표, 개발·미리보기 서버만 /data/dev/estimate-selection-log.json)
 evals/price_backtest.md·json 백테스트 결과(/dev/estimates는 개발·미리보기 서버에서만 /data/dev/price-backtest.json으로 받음)
 scripts/build-gangnam.ts   derived → public/data/gangnam/*.json(zod + 상식 검사)
 scripts/gangnam/           순수 함수: xml·molit(실거래 매핑)·kapt·pnu·names·match·coords·official·goldset·build·common
@@ -155,6 +170,7 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   estimate.ts              P6 추정 공용: PARAMS, 구간·후보 설정, 층 구간, B_j 조회, 방법 선택·등급·범위 보정, estimateUnit(Calc)
   stats.ts                 분위수·가중 분위수·반감기 가중치
   opportunity.ts           P7 기회비용(예금 경로 W, 손익분기 매도가·월세, 민감도, 환산 월세)
+  regions.ts               P8 S12 법정동별 사실 지표·정렬·필터·빈 상태(점수·순위 없음)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -162,21 +178,24 @@ src/data/
   gangnam.ts / loadGangnam.ts  public/data/gangnam/*.json zod 스키마와 로더
   estimates.ts             P6 index.json·estimates.json·official-summary.json 스키마
   rentCompare.ts           P7 rent-compare.json 스키마
+  gosi.ts                  P8 gosi.json 스키마(문서·항목·사업·by_bjd·city_wide·complex_links·excluded), 연결 근거 문구
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
 src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
-                           opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts
+                           opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
+                           regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
-src/pages/analyze/         S01~S11 화면(실제), S12는 ScreenPlaceholder
+src/pages/analyze/         S01~S12 화면(실제)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/ComplexesPage.tsx /dev/complexes 강남구 단지·실거래 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/EstimatesPage.tsx /dev/estimates 추정 시세·지수 그래프(SVG)·백테스트 확인 (사이드바에 넣지 않음)
 src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보기 서버만 /data/dev/goldset.json 제공, 운영 빌드에 없음)
+src/pages/dev/GosiPage.tsx      /dev/gosi 계획·사업 고시 근거 확인(문서·항목·사업·단지 연결·제외 건수, 사이드바에 넣지 않음)
 src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
@@ -204,6 +223,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:deposit`      | rates.json에 예금 기준 금리(deposit) 붙이기(네트워크 없음)                                     |
 | `npm run build:rents`        | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                 |
 | `npm run confirm:official`   | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                              |
+| `npm run import:gosi`        | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀)           |
 | `npm run fetch:gangnam`      | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:rents    |
 | `npm run fetch:all`          | fetch:rates + fetch:products + build:deposit + build:rules                                     |
 | `npm run check:secrets`      | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                              |
@@ -384,8 +404,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P6 가격 추정과 백테스트** ← 완료(2026-11-14). 백테스트 목표(7%/A 5%) 미달, 원인 후보 보고
 - **P6.1 추정 보정(층·최근 가중·범위)** ← 완료(2026-11-14)
 - **P7 S10·S11 기회비용** ← 완료(2026-11-14). 연 비용(788만) 방식 대신 세후 예금 보유기간 말 금액 비교(1-1 P7)
-- **P8 POI·조건 판정**
-- **P9 S12 지역 목록과 고시 스냅샷**
+- **P8 P7 마무리·고시·사업 근거 가져오기·S12 지역 목록** ← 완료(2026-11-15)
+- **P9 POI·조건 판정**
 - **P10 S13 연결**
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`가 모두 통과해야 완료다.
@@ -490,3 +510,19 @@ rates.json `deposit`에 붙였다. 전월세 비교는 기존 rents.json(build:g
 흐름 엔진 entryBlock(S09 미완료 → S10·S11 막힘, S12 준비 중). 해석: S10 화면 이름을 "이 돈을 예금에 두면 어떻게 될까요?", S11 navLabel을 '필요 상승률'로
 바꿨다(판단 문구 피함). 기준 가격 선택(S06 시세·S09 최대 시세)은 목업을 따랐다. 받는 보증금이 매입가보다 아주 커 손익분기 매도가가 0 이하면 g를 null로 둔다.
 테스트 409개, lint·build 통과.
+
+**2026-11-15 · P8** — A: 0.2%p 선택 규칙은 유지하고 build:estimates가 돌 때마다 다시 고르도록 했다. 선택 기록은 `evals/estimate_selection_log.json`
+(같은 기준월이면 교체)에 남기고 /dev/estimates에 표로 보인다. 이번 실행(기준월 2026-10, 검증 05~07, 평가 08~10)의 결과는 층 보정 끔·반감기 6개월(5.62%)로
+P6.1과 같다. 가장 낮은 값은 켬·6개월 5.45%였지만 0.2%p 안이라 단순한 쪽을 골랐다. estimates.json `floor_caution`(검증 구간)은
+F1 7.2%(40)·F2 5.3%(92)·F3 5.5%(156)·F4 5.5%(308)·F5 5.3%(125)라 S06 주의 문구(>10%·n≥10)에 걸리는 구간이 지금은 없다.
+finlife 정기예금은 은행권만으로 다시 계산했다(`finlife_12m_bank`, 33개 상품, 중앙값 3.17%·상위 5개 3.85%). S11에는 부족액 가정 문구와
+"자금 계획 다시 보기" 링크를 넣고, 자기자본 구성(보유 자산·부족액·받은 보증금 차감)을 근거에 한 줄씩 나눠 적었다. /dev/estimates에 등급별
+rolling 치우침을 추가했다(보정 안 함). B: import:gosi로 프로토타입(../propedia-pretotype-main, 8ae7582) extractions 10개 + DB(propedia.db 읽기 전용,
+node:sqlite)에서 문서 10개·applies 항목 16개(a 9·b 5·c 2, bjd 7·sgg_all 2·city_wide 7)·사업 2개(RB02 정비계획 입안·주민공람, MT01 관리계획 고시)를
+옮겼다. 제외: 근거 실패 0·검수 필요 13·순위 없는 배경 12. 단계 이름표는 seed/stage_templates.yaml에서 가져왔다. 단지 연결은 1개(한양7, map_reading)이고,
+summary를 null로 바꾼 건수는 0이다. gosi.json은 24.0KB(gzip 6.1KB)다. Ctrl K 단지 요약에 "관련 계획·사업 고시" 줄을 두고 /dev/gosi를 만들었다.
+C: S12 지역 목록(engine/regions.ts, lib/regionsModel.ts)을 만들고 흐름 엔진에서 S12를 열었다(S09 미완료여도 들어가며 안내를 띄운다). 금지어에
+호재·수혜·살 만한을 추가했다. 테스트는 462개(+53)이고 lint·build를 통과했다. 해석: 프로토타입 필지 근거 `map_reading`(도면 읽기, 검수 전)은 명세의
+두 값(parcel_table·representative_only)에 맞지 않아 link_basis 세 번째 값으로 남겼다. 강남구 전체(SGG) 항목은 동별 고시 수에서 빼고 표 위 한 줄에
+시 전체 항목과 함께 보이며, 행을 펼치면 "강남구 전체에 적용되는 항목"으로 함께 보인다. 정렬 기준 '계획·사업 고시 수'는 동에 붙은 항목 수 + 사업 수다.
+동별 필요 상승률은 S09 대출 조건으로 그 매입가에 다시 맞춘 한도를 쓰고, 대출 합계가 매입가를 넘지 않게 신용대출을 줄였다.

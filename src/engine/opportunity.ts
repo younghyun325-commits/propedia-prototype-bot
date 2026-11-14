@@ -47,6 +47,11 @@ export interface OpportunityInput {
   depositReceivedMan: number;
   /** 받는 월세 R(월세만, null이면 0으로 계산하고 손익분기 월세만 본다) */
   rentMonthlyMan: number | null;
+  /**
+   * P8 A-4: S09 부족액(따로 마련한다고 가정해 자기자본에 포함된 금액). 근거에 자기자본 구성을 나눠 적는 데만 쓴다.
+   * 없으면 0
+   */
+  shortfallMan?: number;
 }
 
 export interface Excluded {
@@ -279,7 +284,18 @@ export function opportunityCost(
       '자기자본',
       `${man(price)} + 취득 부대비용 ${man(acq)} − 대출 ${man(loanTotal)} = ${man(equity)}`,
     );
-    if (D > 0) t.assume('deposit_received', '받는 보증금', man(D));
+    // P8 A-4: 자기자본 구성(보유 자산 · 따로 마련하는 부족액 · 받은 보증금 차감)을 한 줄씩
+    const short = Math.min(Math.max(0, x.shortfallMan ?? 0), Math.max(0, equity));
+    t.assume('equity_own', '자기자본 중 보유 자산', man(equity - short));
+    if (short > 0) t.assume('equity_shortfall', '자기자본 중 따로 마련(S09 부족액)', man(short));
+    if (D > 0) {
+      t.assume('deposit_received', '받는 보증금', man(D));
+      t.assume(
+        'equity_net_of_deposit',
+        '받은 보증금 차감 → 예금 경로 시작 금액',
+        `${man(equity)} − ${man(D)} = ${man(equity - D)}`,
+      );
+    }
     t.assume('timing', '현금 흐름 시점', '대출 상환·보유세·임대수입은 연말에 생긴다고 봄');
 
     return {

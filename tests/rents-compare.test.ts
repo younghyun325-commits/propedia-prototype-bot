@@ -156,7 +156,7 @@ describe('예금 기준 금리(B-2)', () => {
       fs.readFileSync(path.resolve(__dirname, '../public/data/rates.json'), 'utf8'),
     ) as RatesFile;
     const b = depositBlock(rates, { generated_at: '2026-11-14T00:00:00Z', products });
-    expect(b.finlife_12m).toMatchObject({ median: 3.65, top5_median: 3.7, n: 6 });
+    expect(b.finlife_12m_bank).toMatchObject({ median: 3.65, top5_median: 3.7, n: 6 });
   });
 
   it('rates.json deposit: ECOS 저축성수신(121Y002·BEABAA2) 최신 월, 발표치 하나와 시계열이 일치', () => {
@@ -172,6 +172,6 @@ describe('예금 기준 금리(B-2)', () => {
     });
     const anchor = loadAnchors().find((a) => a.key === 'savings.total')!;
     expect(s.history.find((h) => h.month === anchor.month)!.value).toBe(anchor.value);
-    expect(rates.deposit!.finlife_12m!.n).toBeGreaterThan(0);
+    expect(rates.deposit!.finlife_12m_bank!.n).toBeGreaterThan(0);
   });
 });

@@ -21,7 +21,8 @@ import {
 import { isPending, type Trace } from '../../engine/types';
 import { pendingLabels } from '../../lib/fundingModel';
 import { formatMan } from '../../lib/money';
-import type { OpportunityModel } from '../../lib/opportunityModel';
+import { shortfallAssumptionNote, type OpportunityModel } from '../../lib/opportunityModel';
+import { Link } from 'react-router-dom';
 import { useOpportunity } from '../../lib/useOpportunity';
 import { getScreen } from '../../screens';
 import { useAnalysisStore } from '../../store/analysis';
@@ -281,6 +282,23 @@ function HistoryCard({ bjd }: { bjd: string | null }) {
   );
 }
 
+/** P8 A-4: S09 부족액을 따로 마련한다고 본 가정 + 자금 계획(S09)으로 돌아가는 링크 */
+export function ShortfallNote({ shortfallMan }: { shortfallMan: number }) {
+  const text = shortfallAssumptionNote(shortfallMan);
+  if (!text) return null;
+  return (
+    <p
+      className="-mt-3 rounded-control bg-warn-bg px-4 py-3 text-sm text-warn-text"
+      data-testid="shortfall-note"
+    >
+      {text}{' '}
+      <Link to={getScreen('S09').path} className="ml-1 font-medium underline">
+        자금 계획 다시 보기
+      </Link>
+    </p>
+  );
+}
+
 export default function S11RequiredReturnPage() {
   const { view, opp } = useOpportunity();
   const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
@@ -337,6 +355,7 @@ export default function S11RequiredReturnPage() {
       left={
         <>
           <CoreCard v={v} opp={opp} trace={r.trace} />
+          <ShortfallNote shortfallMan={opp.price.shortfallMan} />
           {cards.rent && (
             <RentCard v={v} opp={opp} trace={r.trace} row={row} complexLabel={complexLabel} />
           )}
@@ -358,15 +377,13 @@ export default function S11RequiredReturnPage() {
             <WarningsList warnings={r.trace.warnings} testId="opp-warnings" />
           </Card>
           <div>
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-border bg-surface text-[15px] text-ink-muted"
+            <Link
+              to={getScreen('S12').path}
+              className="flex h-12 w-full items-center justify-center rounded-control bg-primary-gradient text-[15px] font-medium text-white"
               data-testid="regions-button"
             >
-              조건에 맞는 지역 보기 · 준비 중
-            </button>
+              조건에 맞는 지역 보기
+            </Link>
           </div>
         </>
       }

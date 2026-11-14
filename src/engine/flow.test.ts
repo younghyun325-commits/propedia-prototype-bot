@@ -127,7 +127,7 @@ describe('flow 이동', () => {
   });
 });
 
-describe('P7 기회비용 진입(S10·S11)과 S12 준비 중', () => {
+describe('P7 기회비용 진입(S10·S11)과 P8 S12 진입', () => {
   it('경로는 그대로 S09 → S10 → S11 → S12', () => {
     expect(buildPath({ loanChoice: 'none' }).slice(-4)).toEqual(['S09', 'S10', 'S11', 'S12']);
     expect(nextScreen({ loanChoice: 'use', loanTypes: ['mortgage'] }, 'S09')).toBe('S10');
@@ -144,8 +144,22 @@ describe('P7 기회비용 진입(S10·S11)과 S12 준비 중', () => {
     expect(entryBlock({ loanChoice: 'none' }, 'S10')).toBeNull();
     expect(entryBlock({ loanChoice: 'none', fundingReady: false }, 'S09')).toBeNull();
   });
-  it('S12는 준비 중', () => {
-    expect(entryBlock({ loanChoice: 'none', fundingReady: true }, 'S12')).toBe('not_ready');
+  it('S12는 열려 있고, S09 미완료여도 들어간다(화면에서 안내)', () => {
+    expect(entryBlock({ loanChoice: 'none', fundingReady: true }, 'S12')).toBeNull();
+    expect(entryBlock({ loanChoice: 'none', fundingReady: false }, 'S12')).toBeNull();
+    expect(nextScreen({ loanChoice: 'none' }, 'S11')).toBe('S12');
+    expect(nextScreen({ loanChoice: 'use', loanTypes: ['credit'] }, 'S11')).toBe('S12');
+  });
+  it('S12 progress는 끝(1), 어느 경로든 S12는 건너뜀이 아니다', () => {
+    expect(progress({ loanChoice: 'none' }, 'S12')).toBe(1);
+    expect(progress({ loanChoice: 'use', loanTypes: ['mortgage'] }, 'S12')).toBe(1);
+    expect(skippedScreens({ loanChoice: 'none' })).not.toContain('S12');
+    expect(skippedScreens({ loanChoice: 'use', loanTypes: ['credit'] })).not.toContain('S12');
+    expect(skippedScreens({ loanChoice: 'use', loanTypes: ['credit'] })).toEqual([
+      'S04',
+      'S06',
+      'S08',
+    ]);
   });
   it('실거주면 월세 카드를 숨긴다', () => {
     expect(s11Cards('live').rent).toBe(false);

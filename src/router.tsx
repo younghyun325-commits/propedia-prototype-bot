@@ -8,6 +8,7 @@ import DataPage from './pages/dev/DataPage';
 import ComplexesPage from './pages/dev/ComplexesPage';
 import GoldsetPage from './pages/dev/GoldsetPage';
 import EstimatesPage from './pages/dev/EstimatesPage';
+import GosiPage from './pages/dev/GosiPage';
 import * as P from './pages/analyze';
 import { SCREENS, type ScreenId } from './screens';
 
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
   { path: '/dev/complexes', element: <ComplexesPage /> },
   { path: '/dev/goldset', element: <GoldsetPage /> },
   { path: '/dev/estimates', element: <EstimatesPage /> },
+  { path: '/dev/gosi', element: <GosiPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 

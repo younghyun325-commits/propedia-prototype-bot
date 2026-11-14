@@ -365,7 +365,8 @@ export type RateSeries = z.infer<typeof RateSeriesSchema>;
 /**
  * P7 예금 기준 금리(S10 비교 기준). build:deposit(또는 fetch:rates 끝)이 만든다.
  * - ecos_savings_new: 한국은행 예금은행 가중평균금리 수신금리(신규취급액) 저축성수신 최신 월(series savings.total)
- * - finlife_12m: 금감원 공시 정기예금 12개월 상품 기본금리(우대 전) 중앙값·상위 5개 중앙값
+ * - finlife_12m_bank: 금감원 공시 은행(권역 020000) 정기예금 12개월 상품 기본금리(우대 전) 중앙값·상위 5개 중앙값.
+ *   P8 A-3에서 은행권만으로 바꿨다(저축은행 값은 계산하지 않음)
  */
 export const DepositRatesSchema = z.strictObject({
   ecos_savings_new: z
@@ -379,7 +380,7 @@ export const DepositRatesSchema = z.strictObject({
       rate: z.number().nonnegative(),
     })
     .nullable(),
-  finlife_12m: z
+  finlife_12m_bank: z
     .strictObject({
       /** 연 %, 기본금리(우대 전) */
       median: z.number().nonnegative(),

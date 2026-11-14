@@ -10,6 +10,7 @@ import type { ScoreBand } from '../data/types';
 import type { Homes, Region, Tier } from '../engine/types';
 import type { AreaBand } from '../engine/areaBand';
 import type { Grade } from '../data/estimates';
+import type { RegionSortKey, SortDir } from '../engine/regions';
 import {
   REGIONS,
   ROOMS,
@@ -121,8 +122,13 @@ export interface SelectedProductsInput {
   includeOverdraft?: boolean;
 }
 
-/** S10 예금 금리 선택: ECOS 저축성수신 / finlife 12개월 중앙값 / finlife 상위 5개 / 직접 입력 */
-export type DepositRateSource = 'ecos' | 'finlife_median' | 'finlife_top5' | 'manual';
+/** S10 예금 금리 선택: ECOS 저축성수신 / 은행 정기예금 12개월 중앙값 / 상위 5개 / 직접 입력(P8 A-3 은행권만) */
+export type DepositRateSource = 'ecos' | 'finlife_median_bank' | 'finlife_top5_bank' | 'manual';
+/** P7 때 저장된 선택 값(1·2금융권) → 은행권 값으로 읽는다 */
+export const LEGACY_RATE_SOURCE: Record<string, DepositRateSource> = {
+  finlife_median: 'finlife_median_bank',
+  finlife_top5: 'finlife_top5_bank',
+};
 /** 활용 방식 */
 export type UseKind = 'live' | 'jeonse' | 'wolse';
 /** 기준 가격: S06에서 입력한 시세 / S09 최대 시세 */
@@ -158,6 +164,20 @@ export interface AssumptionsInput {
   mortgageTermMonths?: number | null;
 }
 
+/** P8 S12 지역 목록 화면 선택(평형대·정렬·필터). 저장은 이 브라우저(localStorage)에만 */
+export interface RegionsViewInput {
+  /** 평형대 칩. 비우면 S06 고른 단지 평형대 → 30평대 */
+  band?: AreaBand;
+  sortKey?: RegionSortKey;
+  sortDir?: SortDir;
+  /** 계획·사업 고시가 있는 동만 */
+  gosiOnly?: boolean;
+  /** 조건 맞는 단지가 있는 동만(기본 켬) */
+  matchesOnly?: boolean;
+  /** 등급 A·B만 셈 */
+  gradeABOnly?: boolean;
+}
+
 export interface AnalysisSections {
   conditions: ConditionsInput;
   funding: FundingInput;
@@ -167,6 +187,7 @@ export interface AnalysisSections {
   selectedProducts: SelectedProductsInput;
   opportunity: OpportunityInput;
   assumptions: AssumptionsInput;
+  regions: RegionsViewInput;
 }
 
 export type SectionKey = keyof AnalysisSections;
@@ -203,6 +224,7 @@ export const emptySections = (): AnalysisSections => ({
   selectedProducts: {},
   opportunity: {},
   assumptions: {},
+  regions: {},
 });
 
 const SECTION_KEYS = Object.keys(emptySections()) as SectionKey[];
@@ -215,14 +237,14 @@ export function newAnalysisId(): string {
 export function pickSections(s: AnalysisSections): AnalysisSections {
   const out = emptySections();
   for (const k of SECTION_KEYS)
-    (out as unknown as Record<string, unknown>)[k] = structuredClone(s[k]);
+    (out as unknown as Record<string, unknown>)[k] = structuredClone(s[k] ?? {});
   return out;
 }
 
 /** 입력이 하나도 없는지(모든 섹션이 빈 값) */
 export function hasAnyInput(s: AnalysisSections): boolean {
   return SECTION_KEYS.some((k) =>
-    Object.values(s[k] as Record<string, unknown>).some(
+    Object.values((s[k] ?? {}) as Record<string, unknown>).some(
       (v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0),
     ),
   );
@@ -307,8 +329,10 @@ export function useSections(): AnalysisSections {
   const selectedProducts = useAnalysisStore((s) => s.selectedProducts);
   const opportunity = useAnalysisStore((s) => s.opportunity);
   const assumptions = useAnalysisStore((s) => s.assumptions);
+  const regions = useAnalysisStore((s) => s.regions);
   return useMemo(
     () => ({
+      regions,
       conditions,
       funding,
       loanCommon,
@@ -318,6 +342,16 @@ export function useSections(): AnalysisSections {
       opportunity,
       assumptions,
     }),
-    [conditions, funding, loanCommon, credit, mortgage, selectedProducts, opportunity, assumptions],
+    [
+      conditions,
+      funding,
+      loanCommon,
+      credit,
+      mortgage,
+      selectedProducts,
+      opportunity,
+      assumptions,
+      regions,
+    ],
   );
 }

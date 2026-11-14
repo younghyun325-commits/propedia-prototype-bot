@@ -13,6 +13,48 @@ import { formatManShort } from '../../lib/money';
  */
 
 const BACKTEST_URL = '/data/dev/price-backtest.json';
+const SELECTION_LOG_URL = '/data/dev/estimate-selection-log.json';
+
+/** P8 A-1 evals/estimate_selection_log.json 한 항목 */
+interface SelectionLogEntry {
+  run_at: string;
+  base_month: string;
+  windows: { train_end: string; validation: string[]; evaluation: string[] };
+  scores: Record<string, number | null>;
+  chosen: string;
+  reason: string;
+}
+
+/** P8 A-5: rolling 등급별 평균 오차(치우침). 보정은 하지 않고 보기만 한다 */
+function BiasTable({ r }: { r: ModeResult }) {
+  return (
+    <table className="mt-1 text-sm" data-testid="bias-table">
+      <thead className="text-ink-muted">
+        <tr>
+          <th className="pr-3 text-left font-normal">구분</th>
+          <th className="pr-3 text-left font-normal">건수</th>
+          <th className="pr-3 text-left font-normal">평균 오차(추정 ÷ 실제 − 1)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[
+          ['전체', r.overall] as const,
+          ...Object.entries(r.by_grade).map(([k, m]) => [`등급 ${k}`, m] as const),
+        ].map(([k, m]) => (
+          <tr key={k}>
+            <td className="pr-3">{k}</td>
+            <td className="pr-3">{m.n}</td>
+            <td className="pr-3">
+              {m.mean_error === null
+                ? '—'
+                : `${m.mean_error >= 0 ? '+' : ''}${(m.mean_error * 100).toFixed(1)}%`}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 interface Metrics {
   n: number;
@@ -163,11 +205,22 @@ export default function EstimatesPage() {
   const idx = gangnamLoaders.index.useData();
   const cx = gangnamLoaders.complexes.useData();
   const [bt, setBt] = useState<BacktestJson | null | 'missing'>(null);
+  const [selLog, setSelLog] = useState<SelectionLogEntry[] | null | 'missing'>(null);
   const [grade, setGrade] = useState('');
   const [method, setMethod] = useState('');
   const [dong, setDong] = useState('');
   const [sort, setSort] = useState<'name' | 'mid' | 'n'>('n');
   const [openKey, setOpenKey] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(SELECTION_LOG_URL)
+      .then(async (r): Promise<SelectionLogEntry[] | 'missing'> =>
+        r.ok ? ((await r.json()) as SelectionLogEntry[]) : 'missing',
+      )
+      .then(
+        (v) => setSelLog(Array.isArray(v) ? v : 'missing'),
+        () => setSelLog('missing'),
+      );
+  }, []);
   useEffect(() => {
     fetch(BACKTEST_URL)
       .then(async (r): Promise<BacktestJson | 'missing'> =>
@@ -336,6 +389,63 @@ export default function EstimatesPage() {
       </section>
 
       <section>
+        <h2 className="text-lg font-semibold">설정 선택 기록</h2>
+        <p className="text-xs text-ink-muted">
+          build:estimates가 돌 때마다 확정월 기준으로 구간을 다시 잡고 검증 구간에서 6가지 설정을
+          다시 골라요(같은 기준월이면 마지막 항목을 바꿔요).
+        </p>
+        {selLog === null ? (
+          <p className="text-sm">불러오는 중…</p>
+        ) : selLog === 'missing' ? (
+          <p className="text-sm text-ink-muted">
+            개발 서버에서 npm run build:estimates 뒤에 보여요
+          </p>
+        ) : (
+          <table className="mt-2 w-full text-left text-sm" data-testid="selection-log">
+            <thead className="text-ink-muted">
+              <tr>
+                <th className="pr-3 font-normal">실행</th>
+                <th className="pr-3 font-normal">기준월</th>
+                <th className="pr-3 font-normal">검증 · 평가</th>
+                <th className="pr-3 font-normal">6가지 설정(검증 rolling 중앙 절대오차율)</th>
+                <th className="pr-3 font-normal">고른 설정</th>
+                <th className="pr-3 font-normal">이유</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selLog.map((x) => (
+                <tr key={x.base_month} className="border-t border-border align-top">
+                  <td className="pr-3">{x.run_at.slice(0, 16).replace('T', ' ')}</td>
+                  <td className="pr-3">{x.base_month}</td>
+                  <td className="pr-3 text-xs">
+                    {x.windows.validation.join('·')} · {x.windows.evaluation.join('·')}
+                  </td>
+                  <td className="pr-3 text-xs">
+                    {Object.entries(x.scores)
+                      .map(([k, v]) => `${k} ${pct(v)}`)
+                      .join(' / ')}
+                  </td>
+                  <td className="pr-3">{x.chosen}</td>
+                  <td className="pr-3 text-xs">{x.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {e.floor_caution && (
+          <p className="mt-2 text-xs text-ink-sub" data-testid="floor-caution-diag">
+            층 구간 검증 오차(화면 주의 표시: 10% 초과·10건 이상):{' '}
+            {(['F1', 'F2', 'F3', 'F4', 'F5'] as const)
+              .map((b) => {
+                const c = e.floor_caution![b];
+                return `${b} ${c ? `${(c.mape * 100).toFixed(1)}%(${c.n})` : '—'}`;
+              })
+              .join(' · ')}
+          </p>
+        )}
+      </section>
+
+      <section>
         <h2 className="text-lg font-semibold">백테스트</h2>
         {bt === null ? (
           <p className="text-sm">불러오는 중…</p>
@@ -357,6 +467,14 @@ export default function EstimatesPage() {
                   .map((v) => `${configLabel(v.config)} ${pct(v.median_abs_error)}`)
                   .join(' / ')}
               </p>
+              {b.rolling && (
+                <div className="mt-2 rounded-card border border-border p-3">
+                  <p className="text-sm font-medium">
+                    치우침 감시(rolling 평균 오차, 등급별) — 보정은 검증 구간 근거로만
+                  </p>
+                  <BiasTable r={b.rolling} />
+                </div>
+              )}
               <div className="mt-2 grid gap-4 lg:grid-cols-2" data-testid="backtest-modes">
                 {b.rolling ? (
                   <ModeTable r={b.rolling} />

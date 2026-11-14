@@ -11,6 +11,7 @@ import { goldsetPageData } from './scripts/gangnam/goldset';
  */
 const GOLDSET_URL = '/data/dev/goldset.json';
 const BACKTEST_URL = '/data/dev/price-backtest.json';
+const SELECTION_LOG_URL = '/data/dev/estimate-selection-log.json';
 function devGoldset(): Plugin {
   const root = process.cwd();
   const attach = (server: ViteDevServer | PreviewServer) => {
@@ -32,18 +33,23 @@ function devGoldset(): Plugin {
         res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
       }
     });
-    // P6 백테스트 요약(evals/price_backtest.json): /dev/estimates용, 운영 빌드에 없음
-    server.middlewares.use(BACKTEST_URL, (_req, res) => {
-      const f = path.join(root, 'evals', 'price_backtest.json');
-      if (!fs.existsSync(f)) {
-        res.statusCode = 404;
-        res.end('{}');
-        return;
-      }
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-store');
-      res.end(fs.readFileSync(f, 'utf8'));
-    });
+    // P6 백테스트 요약(evals/price_backtest.json)·P8 설정 선택 기록: /dev/estimates용, 운영 빌드에 없음
+    for (const [url, file] of [
+      [BACKTEST_URL, 'price_backtest.json'],
+      [SELECTION_LOG_URL, 'estimate_selection_log.json'],
+    ] as const) {
+      server.middlewares.use(url, (_req, res) => {
+        const f = path.join(root, 'evals', file);
+        if (!fs.existsSync(f)) {
+          res.statusCode = 404;
+          res.end('{}');
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(fs.readFileSync(f, 'utf8'));
+      });
+    }
   };
   return {
     name: 'propedia-dev-goldset',

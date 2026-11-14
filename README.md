@@ -55,6 +55,8 @@ npm run backtest:estimates -- --mode=ahead    # ahead 백테스트(참고 지표
 - P6.1 구간(확정월 L 기준, 데이터가 늘면 자동으로 밀림): 학습 ~L−6, 검증 L−5~L−3, 최종 평가 L−2~L.
   후보 설정 6가지(층 보정 끔·켬 × 최근 가중 없음·12개월·6개월)는 검증 구간 rolling 성적으로만 고르고,
   최종 평가 구간은 고른 설정으로 한 번만 돈다. 범위는 검증 구간 실제 오차의 10%·90% 분위(약 80% 구간).
+- P8: build:estimates가 돌 때마다 설정을 다시 고르고 `evals/estimate_selection_log.json`에 기록한다(같은 기준월이면 마지막 항목을 바꿈).
+  검증 구간 층 구간별 오차는 estimates.json `floor_caution`(S06 층 입력 시 10% 초과·10건 이상이면 주의 문구).
 
 - 결과는 "추정 시세 범위(하한·중심·상한)"와 "신뢰도 A/B/C"다. 확인 화면: http://localhost:5173/dev/estimates
 - `npm run fetch:gangnam` 끝에 build:estimates가 붙어 있다.
@@ -77,6 +79,22 @@ npm run build:rents     # 아파트 전월세 실거래 → public/data/gangnam/
   취득세·매수 중개보수)은 계산에서 빼고 화면의 "반영 안 된 항목"에 보인다. 보유세는 사용자가 넣을 때만 반영한다.
 - `fetch:rates`도 끝에 같은 함수로 deposit을 붙이고, `fetch:gangnam` 끝에 build:rents가 붙어 있다.
 - 기존 `rents.json`(build:gangnam, /dev/complexes 요약)과 `rent-compare.json`(S10·S11)은 다른 파일이다.
+
+## 계획·사업 고시 근거(P8, S12)
+
+```bash
+npm run import:gosi     # 프로토타입 추출 결과 → public/data/gangnam/gosi.json(단독 실행, fetch:gangnam에 없음)
+```
+
+- 프로토타입 저장소(propedia-pretotype)를 이 순서로 찾는다: 환경변수 `PRETOTYPE_DIR` → `../propedia-pretotype-main` → `../propedia-pretotype`.
+  다른 곳에 있으면 `PRETOTYPE_DIR`를 지정한다(Windows PowerShell: `$env:PRETOTYPE_DIR='D:\work\propedia-pretotype'; npm run import:gosi`).
+  못 찾으면 아무것도 바꾸지 않고 건너뛴다.
+- 읽는 것: `extractions/D*.json`, `seed/bjd_codes.csv`, `seed/stage_templates.yaml`(단계 이름표), `db/propedia.db`(읽기 전용: 근거 확인 결과
+  evidence_ok, 사업 단계·필지 목록·근거 확인된 수치, 문서 출처 URL). DB를 읽으려고 Node 22.5 이상의 내장 `node:sqlite`를 쓴다(이 스크립트만).
+- 옮기기만 한다(문서를 다시 읽거나 추출하지 않음). 좌표(lat·lon·coord_source)·쪽 이미지·검수 대기 목록은 가져오지 않는다.
+  근거 확인 실패·검수 필요·참고 순위 없는 배경 항목은 건수만 남긴다. summary에 쓰면 안 되는 말이 있으면 그 summary만 null로 바꾼다.
+- 기한의 진행 중/끝남은 이 명령을 실행한 날짜 기준이다. 프로토타입에서 새 문서를 추출하면 이 명령을 다시 실행한다.
+- 확인 화면: http://localhost:5173/dev/gosi
 
 ## 문서
 
