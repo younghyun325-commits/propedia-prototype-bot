@@ -6,6 +6,7 @@ import { useRules } from '../data/loadRules';
 import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { formatIsoDateKst } from '../data/format';
+import { useSearchDialog } from '../store/searchDialog';
 import {
   IconCheck,
   IconEdit,
@@ -60,6 +61,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
   const reset = useAnalysisStore((s) => s.reset);
   const restoreRecent = useAnalysisStore((s) => s.restoreRecent);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const openSearch = useSearchDialog((s) => s.openDialog);
   // 최근 분석 날짜 표시 기준 시각(화면을 연 시각)
   const [now] = useState(() => Date.now());
   const closeConfirm = useCallback(() => setConfirmOpen(false), []);
@@ -142,9 +144,9 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         />
         <button
           type="button"
-          disabled
-          className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink-muted"
-          title="준비 중"
+          onClick={() => openSearch('browse')}
+          aria-keyshortcuts="Control+K"
+          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink-sub hover:bg-surface"
         >
           <IconSearch /> 지역·단지 검색
           <kbd className="ml-auto rounded border border-border bg-white px-1.5 py-0.5 font-sans text-xs text-ink-muted">

@@ -10,6 +10,7 @@ import { goldsetPageData } from './scripts/gangnam/goldset';
  * public/에 파일을 두지 않으므로 운영 빌드(dist)에는 들어가지 않는다.
  */
 const GOLDSET_URL = '/data/dev/goldset.json';
+const BACKTEST_URL = '/data/dev/price-backtest.json';
 function devGoldset(): Plugin {
   const root = process.cwd();
   const attach = (server: ViteDevServer | PreviewServer) => {
@@ -30,6 +31,18 @@ function devGoldset(): Plugin {
         res.statusCode = 500;
         res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
       }
+    });
+    // P6 백테스트 요약(evals/price_backtest.json): /dev/estimates용, 운영 빌드에 없음
+    server.middlewares.use(BACKTEST_URL, (_req, res) => {
+      const f = path.join(root, 'evals', 'price_backtest.json');
+      if (!fs.existsSync(f)) {
+        res.statusCode = 404;
+        res.end('{}');
+        return;
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(fs.readFileSync(f, 'utf8'));
     });
   };
   return {

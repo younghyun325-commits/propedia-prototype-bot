@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-14T09:33:44.247Z",
+ "generated_at": "2026-11-14T13:23:21.122Z",
  "sources": [
   {
    "title": "국토교통부_공동주택 단지 목록제공 서비스",
@@ -24,38 +24,38 @@
  ],
  "stats": {
   "apt_seq_total": 720,
-  "apt_seq_matched": 235,
+  "apt_seq_matched": 234,
   "trades_total": 9728,
-  "trades_matched": 7946,
-  "trade_weighted_rate": 0.8168174342105263,
-  "complex_rate": 0.3263888888888889,
+  "trades_matched": 7847,
+  "trade_weighted_rate": 0.806640625,
+  "complex_rate": 0.325,
   "by_method": {
-   "pnu_name": 152,
-   "pnu_only": 57,
+   "pnu_name": 118,
+   "pnu_only": 90,
    "pnu_buildyear": 0,
    "bjd_name": 26,
-   "unmatched": 485
+   "unmatched": 486
   },
   "kapt_total": 236,
-  "kapt_with_trades": 227,
-  "kapt_rate": 0.961864406779661,
-  "rtms_only": 485
+  "kapt_with_trades": 226,
+  "kapt_rate": 0.9576271186440678,
+  "rtms_only": 486
  },
  "baseline": {
   "apt_seq_total": 720,
-  "apt_seq_matched": 232,
+  "apt_seq_matched": 231,
   "trades_total": 9728,
-  "trades_matched": 7882,
-  "trade_weighted_rate": 0.8102384868421053,
-  "complex_rate": 0.32222222222222224,
+  "trades_matched": 7783,
+  "trade_weighted_rate": 0.800061677631579,
+  "complex_rate": 0.32083333333333336,
   "by_method": {
-   "pnu_name": 151,
-   "pnu_only": 58,
+   "pnu_name": 117,
+   "pnu_only": 91,
    "pnu_buildyear": 0,
    "bjd_name": 23,
-   "unmatched": 488
+   "unmatched": 489
   },
-  "kapt_rate": 0.9576271186440678
+  "kapt_rate": 0.9533898305084746
  },
  "newly_linked": [
   {
@@ -203,7 +203,7 @@
      "names": [
       "알파임하우스1"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 3,
      "rent_count": 0
     }
@@ -419,7 +419,7 @@
      "names": [
       "럭키(462)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 1,
      "rent_count": 24
     }
@@ -581,7 +581,7 @@
      "names": [
       "우민"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 6,
      "rent_count": 36
     }
@@ -930,7 +930,7 @@
      "names": [
       "개포6차우성아파트1동~8동"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 10,
      "rent_count": 129
     }
@@ -1549,7 +1549,7 @@
      "names": [
       "한일"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 16,
      "rent_count": 67
     }
@@ -2346,7 +2346,7 @@
      "names": [
       "쌍용"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 15,
      "rent_count": 50
     }
@@ -2373,7 +2373,7 @@
      "names": [
       "거평프리젠"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 10,
      "rent_count": 72
     }
@@ -2725,7 +2725,7 @@
      "names": [
       "풍림(1차)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 24,
      "rent_count": 125
     }
@@ -2806,7 +2806,7 @@
      "names": [
       "서광아파트"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 31,
      "rent_count": 145
     }
@@ -2978,7 +2978,7 @@
      "names": [
       "래미안삼성1차(103-22)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 7,
      "rent_count": 63
     }
@@ -3032,7 +3032,7 @@
      "names": [
       "청구아파트"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 12,
      "rent_count": 71
     }
@@ -3140,7 +3140,7 @@
      "names": [
       "진흥아파트"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 17,
      "rent_count": 99
     }
@@ -3302,7 +3302,7 @@
      "names": [
       "삼환(101동)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 21,
      "rent_count": 82
     }
@@ -3329,7 +3329,7 @@
      "names": [
       "현대아파트"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 29,
      "rent_count": 87
     }
@@ -3599,7 +3599,7 @@
      "names": [
       "세곡리엔파크(4단지)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 0,
      "rent_count": 182
     }
@@ -3845,7 +3845,7 @@
      "names": [
       "삼익"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 64,
      "rent_count": 482
     }
@@ -3872,7 +3872,7 @@
      "names": [
       "삼성"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 56,
      "rent_count": 289
     }
@@ -3997,7 +3997,7 @@
      "names": [
       "가람"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 16,
      "rent_count": 252
     }
@@ -4267,7 +4267,7 @@
      "names": [
       "삼성"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 17,
      "rent_count": 159
     }
@@ -4321,7 +4321,7 @@
      "names": [
       "삼익"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 20,
      "rent_count": 97
     }
@@ -4375,7 +4375,7 @@
      "names": [
       "경남"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 47,
      "rent_count": 181
     }
@@ -4429,7 +4429,7 @@
      "names": [
       "아카데미스위트1"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 37,
      "rent_count": 264
     }
@@ -4510,7 +4510,7 @@
      "names": [
       "한신(개포)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 40,
      "rent_count": 380
     }
@@ -4537,7 +4537,7 @@
      "names": [
       "타워팰리스1"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 63,
      "rent_count": 246
     }
@@ -5033,7 +5033,7 @@
      "names": [
       "수서6"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 0,
      "rent_count": 4
     }
@@ -5240,7 +5240,7 @@
      "names": [
       "래미안그레이튼"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 40,
      "rent_count": 222
     }
@@ -5294,7 +5294,7 @@
      "names": [
       "현대아파트3"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 11,
      "rent_count": 65
     }
@@ -5321,7 +5321,7 @@
      "names": [
       "우성8"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 25,
      "rent_count": 112
     }
@@ -5663,7 +5663,7 @@
      "names": [
       "타워팰리스2"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 58,
      "rent_count": 223
     }
@@ -5745,7 +5745,7 @@
      "names": [
       "럭키(963)"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 77,
      "rent_count": 428
     }
@@ -5772,7 +5772,7 @@
      "names": [
       "대림"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 12,
      "rent_count": 75
     }
@@ -5880,7 +5880,7 @@
      "names": [
       "동익"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 30,
      "rent_count": 132
     }
@@ -6234,24 +6234,14 @@
    "kapt_type": "아파트",
    "bjd_code": "1168010300",
    "jibun": null,
-   "build_year": 1992,
+   "build_year": null,
    "coord_pnus": [
     "1168010300100120000"
    ],
    "pnus": [
     "1168010300100120000"
    ],
-   "apt_seqs": [
-    {
-     "apt_seq": "11680-279",
-     "names": [
-      "삼익대청아파트"
-     ],
-     "match_method": "pnu_name",
-     "trade_count": 99,
-     "rent_count": 719
-    }
-   ]
+   "apt_seqs": []
   },
   {
    "complex_id": "kapt:A13594203",
@@ -6274,7 +6264,7 @@
      "names": [
       "푸른마을아파트101동~111동"
      ],
-     "match_method": "pnu_name",
+     "match_method": "pnu_only",
      "trade_count": 108,
      "rent_count": 464
     }
@@ -8342,6 +8332,33 @@
      "match_method": "rtms_only",
      "trade_count": 5,
      "rent_count": 27
+    }
+   ]
+  },
+  {
+   "complex_id": "aptseq:11680-279",
+   "source": "rtms_only",
+   "kapt_code": null,
+   "name": "삼익대청아파트",
+   "kapt_type": null,
+   "bjd_code": "1168010300",
+   "jibun": "12",
+   "build_year": 1992,
+   "coord_pnus": [
+    "1168010300100120000"
+   ],
+   "pnus": [
+    "1168010300100120000"
+   ],
+   "apt_seqs": [
+    {
+     "apt_seq": "11680-279",
+     "names": [
+      "삼익대청아파트"
+     ],
+     "match_method": "rtms_only",
+     "trade_count": 99,
+     "rent_count": 719
     }
    ]
   },
@@ -19572,6 +19589,25 @@
    "reason": "같은 PNU에 K-apt 단지가 둘 이상(이름 불일치); 건축연도 1년 이내 단지도 3개"
   },
   {
+   "apt_seq": "11680-279",
+   "names": [
+    "삼익대청아파트"
+   ],
+   "bjd_code": "1168010300",
+   "jibun": "12",
+   "pnu": "1168010300100120000",
+   "build_year": 1992,
+   "trade_count": 99,
+   "rent_count": 719,
+   "complex_id": "aptseq:11680-279",
+   "candidates": [
+    "A13524009",
+    "A13593908",
+    "A13594007"
+   ],
+   "reason": "같은 PNU에 K-apt 단지가 둘 이상(이름 불일치); 건축연도 1년 이내 단지도 3개"
+  },
+  {
    "apt_seq": "11680-305",
    "names": [
     "수서"
@@ -19587,7 +19623,7 @@
     "A13593801",
     "A13593802"
    ],
-   "reason": "같은 PNU·이름에 K-apt 단지가 둘 이상; 건축연도 1년 이내 단지도 2개"
+   "reason": "같은 PNU에 K-apt 단지가 둘 이상(이름 불일치); 건축연도 1년 이내 단지도 2개"
   },
   {
    "apt_seq": "11680-426",

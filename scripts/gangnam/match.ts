@@ -3,6 +3,7 @@
  *
  * aptSeq 규칙(순서대로, 처음 맞는 것 채택):
  *   1 pnu_name       같은 PNU(K-apt 대표 또는 pnu_alt) + 이름 정규화가 같거나 한쪽이 다른 쪽을 포함
+ *                    (P5.3: 짧은 쪽 3글자 이상, 나머지에 숫자·차·단지·로마자 차수가 없을 때만. names.ts)
  *   2 pnu_only       같은 PNU에 K-apt 단지가 하나뿐
  *   2b pnu_buildyear 1·2에서 같은 PNU 후보가 둘 이상이라 막힌 경우에만: 실거래 건축연도와 K-apt 사용승인
  *                    연도 차이가 1년 이내인 후보가 정확히 하나면 연결. 차수(“11차”)가 다르면 후보에서 뺀다.
@@ -11,7 +12,13 @@
  * 어느 단계에서든 후보가 둘 이상이면(재건축 등) 둘 다 후보로 남기고 미매칭으로 보낸다.
  */
 import type { MatchMethod } from '../../src/data/gangnam';
-import { namesCompatible, normalizeName, phaseOf, type NameAlias } from './names';
+import {
+  namesCompatible,
+  namesLooselyRelated,
+  normalizeName,
+  phaseOf,
+  type NameAlias,
+} from './names';
 
 export interface SeqInfo {
   apt_seq: string;
@@ -127,7 +134,7 @@ export function matchAptSeq(
   if (bjdHits.length > 1) return unmatched('같은 법정동·같은 이름의 K-apt 단지가 둘 이상', bjdHits);
   // 4) 미매칭. 검토용 후보: 같은 법정동에서 이름이 포함 관계인 단지
   const loose = kapts.filter(
-    (k) => k.bjd_code === seq.bjd_code && norms.some((n) => namesCompatible(n, kNorm(k))),
+    (k) => k.bjd_code === seq.bjd_code && norms.some((n) => namesLooselyRelated(n, kNorm(k))),
   );
   return unmatched(seq.pnu ? '규칙에 맞는 K-apt 단지 없음' : '지번을 읽지 못함(PNU 없음)', loose);
 }

@@ -8,6 +8,7 @@ import {
   RentsFileSchema,
   SalesFileSchema,
 } from './gangnam';
+import { EstimatesFileSchema, IndexFileSchema, OfficialSummaryPublicSchema } from './estimates';
 
 const L = <T>(file: string, schema: Parameters<typeof createJsonLoader<T>>[1]) =>
   createJsonLoader<T>(`/data/gangnam/${file}`, schema, `gangnam/${file}`);
@@ -21,6 +22,10 @@ export const gangnamLoaders = {
   officetelRents: L('officetel-rents.json', RentsFileSchema),
   presale: L('presale-trades.json', PresaleFileSchema),
   stats: L('stats.json', GangnamStatsSchema),
+  /** P6 추정 시세·시점 지수·공시가격 요약(공시가격 확정 시에만 파일이 있다) */
+  estimates: L('estimates.json', EstimatesFileSchema),
+  index: L('index.json', IndexFileSchema),
+  officialSummary: L('official-summary.json', OfficialSummaryPublicSchema),
 };
 
 export function resetGangnamCache(): void {

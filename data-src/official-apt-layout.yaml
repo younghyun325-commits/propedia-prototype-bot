@@ -13,6 +13,7 @@ delimiter: '|'
 header: false
 column_count: 25
 confirmed: false
+confirmed_by: null # header_csv | manual_check (npm run confirm:official가 채운다)
 checked_source: null # 확인한 레이아웃 자료 이름·URL
 checked_on: null
 

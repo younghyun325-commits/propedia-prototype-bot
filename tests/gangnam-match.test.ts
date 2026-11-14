@@ -1,6 +1,6 @@
 /** P5 이름 정규화, 매칭 규칙 1~4·충돌, 오피스텔 건물 id, 분양권 연결, 골드셋, 평형대 */
 import { describe, expect, it } from 'vitest';
-import { namesCompatible, normalizeName } from '../scripts/gangnam/names';
+import { namesCompatible, namesLooselyRelated, normalizeName } from '../scripts/gangnam/names';
 import {
   indexOfficetels,
   linkPresale,
@@ -40,6 +40,7 @@ describe('이름 정규화', () => {
     expect(namesCompatible('역삼동월드메르디앙', '월드메르디앙')).toBe(true);
     expect(namesCompatible('선경1차', '선경2차')).toBe(false);
     expect(namesCompatible('a', 'ab')).toBe(false);
+    expect(namesLooselyRelated('현대', '신현대11차')).toBe(true); // 검토 후보용(연결에는 안 씀)
   });
 });
 
@@ -260,5 +261,58 @@ describe('평형대(전용면적 기준)', () => {
     expect(areaBand(115.49)).toBe('30');
     expect(areaBand(115.5)).toBe('40+');
     expect(AREA_BAND_BASIS).toBe('exclusive_area');
+  });
+});
+
+describe('P5.3 A-3 포함 관계 허점 막기', () => {
+  const n = (s: string) => normalizeName(s);
+  it("'신현대11차' vs '현대'는 연결 안 됨(짧은 쪽 2글자, 나머지에 숫자·차)", () => {
+    expect(namesCompatible(n('신현대11차'), n('현대'))).toBe(false);
+  });
+  it("'래미안대치팰리스' vs '래미안대치팰리스1단지'는 연결 안 됨(나머지 '1단지')", () => {
+    expect(namesCompatible(n('래미안대치팰리스'), n('래미안대치팰리스1단지'))).toBe(false);
+  });
+  it("'테헤란아이파크' vs '테헤란아이파크아파트'는 연결됨(정규화 후 같음)", () => {
+    expect(namesCompatible(n('테헤란아이파크'), n('테헤란아이파크아파트'))).toBe(true);
+  });
+  it('나머지에 차·단지·로마자 차수·숫자 동이 있으면 연결 안 됨, 지명 접두는 연결', () => {
+    expect(namesCompatible(n('개포자이'), n('개포자이2차'))).toBe(false);
+    expect(namesCompatible(n('대치우성'), n('대치우성 101동'))).toBe(false);
+    expect(namesCompatible(n('청담아이파크'), n('청담아이파크 II'))).toBe(false);
+    expect(namesCompatible(n('까치마을'), n('수서까치마을'))).toBe(true);
+    expect(namesCompatible(n('대청'), n('삼익대청아파트'))).toBe(false);
+  });
+  it('매칭 규칙 1에서 끊긴 단지는 rtms_only로 남는다', () => {
+    const seq: SeqInfo = {
+      apt_seq: '11680-9',
+      names: ['신현대11차'],
+      bjd_code: '1168011000',
+      jibun: '433',
+      pnu: '1168011000104330000',
+      build_year: 1982,
+      trade_count: 5,
+      rent_count: 0,
+    };
+    const kapts: KaptLite[] = [
+      {
+        kapt_code: 'K1',
+        name: '현대',
+        bjd_code: '1168011000',
+        pnu: '1168011000104330000',
+        pnu_alt: [],
+        approved_year: 1982,
+      },
+      {
+        kapt_code: 'K2',
+        name: '신현대12차',
+        bjd_code: '1168011000',
+        pnu: '1168011000104330000',
+        pnu_alt: [],
+        approved_year: 1983,
+      },
+    ];
+    const r = matchAptSeq(seq, kapts);
+    expect(r.kapt_code).toBeNull();
+    expect(r.complex_id).toBe('aptseq:11680-9');
   });
 });

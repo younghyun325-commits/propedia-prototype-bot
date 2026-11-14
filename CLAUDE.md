@@ -60,6 +60,19 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - 분양권·입주권 거래는 아파트 매매 비교 사례에 넣지 않는다. P6에서 '인근 신축 가격' 참고값으로만 쓴다.
 - 오피스텔 가격 추정은 공동주택 공시가격을 쓰지 않는다(국세청 기준시가 대상). P6에서는 실거래 비교만 쓰고,
   기준시가 데이터는 추후 검토한다.
+- (P6) 아파트 가격 추정 결과는 "추정 시세 범위(하한·중심·상한)"와 "신뢰도 A/B/C"로 낸다. '적정가', '감정가', '평가액'이라는
+  말을 쓰지 않는다(build:estimates가 결과물에서 이 말과 '추천'·'저평가'·'고평가'를 검사).
+- (P6) 쓴 방법, 비교 사례, 기준가격, 보정 계수를 모두 결과(estimates.json 행의 primary_method·comps·B_target_man·r·per_m2·reasons)에
+  남겨 화면에서 열어 볼 수 있게 한다.
+- (P6) 분양권·입주권, 직거래, 해제 거래는 비교 사례에 넣지 않는다. 직거래는 건수만 기록한다(excluded.direct_deal).
+- (P6) 반올림은 마지막 표시값에만 적용한다. 금액은 100만 원 단위 반올림(`roundTo100`, finance.ts). ㎡당 값은 소수 한 자리, 배수는 넷째 자리로 저장.
+- (P6) 모든 계산은 scripts/estimate/(빌드 시)와 src/engine/estimate.ts(화면 조회·단위 계산)에 순수 함수로 둔다. 방법 선택·범위·
+  신뢰도·estimateUnit은 engine 쪽 한 곳이고 빌드·백테스트·화면이 같이 쓴다. 방법 매개변수(±35% 이상치, 30건 provisional, 12/36개월,
+  3/5건, ±15%, 등급 경계, 교차검증 30%)는 규제 값이 아니라 `PARAMS` 상수이고 estimates.json `params`에 그대로 남긴다.
+- (P6) 공시가격 열 배치가 확정되지 않으면(official-apt-layout.yaml confirmed: false) 배수법(M1b)·현실화율 역산(M2)을 쓰지 않고
+  `official_status: 'unconfirmed'`. 동·호 단위 공시가격 원자료는 public에 내보내지 않는다(단지×면적 묶음×층 중앙값 요약
+  official-summary.json만, 확정 시에만). 현실화율은 rules.yaml `realization.apt.{기준연도}`에서 읽는다.
+- (P6) 좌표 누락 단지가 있어 반경 비교 대신 같은 법정동을 쓴다(M1b-dong, 인근 분양권 참고값).
 
 ## 2. 기술 스택
 
@@ -89,6 +102,9 @@ scripts/match-complexes.ts aptSeq ↔ K-apt ↔ PNU 묶기, 오피스텔 건물 
 scripts/build-coords.ts    GIS건물통합정보(서울 SHP) → derived/pnu-centroids.json(PNU별 건물 면적 가중 중심점)
 scripts/fetch-official-prices.ts 공시가격 파일 적재(load:official, 스트리밍, 레이아웃 확인 전엔 쓰지 않음)
 scripts/eval-matching.ts   골드셋으로 매칭 정확도 → evals/report.md
+scripts/confirm-official.ts 공시가격 열 배치 직접 대조(--make 양식 생성 / 대조 후 confirmed). 대조 함수는 scripts/gangnam/officialCheck.ts
+scripts/estimate/          P6 index.ts(시점 지수)·comps.ts(비교 사례)·build.ts(build:estimates)·backtest.ts(backtest:estimates)
+evals/price_backtest.md·json 백테스트 결과(/dev/estimates는 개발·미리보기 서버에서만 /data/dev/price-backtest.json으로 받음)
 scripts/build-gangnam.ts   derived → public/data/gangnam/*.json(zod + 상식 검사)
 scripts/gangnam/           순수 함수: xml·molit(실거래 매핑)·kapt·pnu·names·match·coords·official·goldset·build·common
 data-src/gangnam-bjd.yaml  강남구 법정동 코드 14개(사람이 확인해 고정). name-aliases.yaml(단지 이름 별칭)
@@ -112,22 +128,26 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   flow.ts                  화면 경로 분기(buildPath, next/prev, skipped, progress)
   example.ts               목업 예시 입력(테스트·/dev/calc 기본값)
   areaBand.ts              평형대(전용면적 기준) 공용 함수
+  estimate.ts              P6 추정 공용: PARAMS, 분위수, B_j 조회, 방법 선택·등급·교차검증, estimateUnit(Calc)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
   loadJson.ts / loadRates.ts / loadProducts.ts  rates.json·products/{kind}.json 1회 로드·캐시(종류별)
   gangnam.ts / loadGangnam.ts  public/data/gangnam/*.json zod 스키마와 로더
+  estimates.ts             P6 index.json·estimates.json·official-summary.json 스키마
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
 src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
-src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons
+src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
+                           ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
 src/pages/analyze/         S01~S09 입력 화면(실제), S10~S12는 ScreenPlaceholder
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/ComplexesPage.tsx /dev/complexes 강남구 단지·실거래 확인 화면 (사이드바에 넣지 않음)
+src/pages/dev/EstimatesPage.tsx /dev/estimates 추정 시세·지수 그래프(SVG)·백테스트 확인 (사이드바에 넣지 않음)
 src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보기 서버만 /data/dev/goldset.json 제공, 운영 빌드에 없음)
 src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
@@ -136,28 +156,31 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 
 ## 4. npm 스크립트
 
-| 명령                      | 내용                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `npm run dev`             | (predev: build:rules) Vite 개발 서버                                           |
-| `npm run build`           | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                     |
-| `npm run preview`         | dist 미리보기                                                                  |
-| `npm run build:rules`     | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1         |
-| `npm run fetch:rates`     | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보  |
-| `npm run fetch:products`  | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)            |
-| `npm run fetch:complexes` | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                  |
-| `npm run fetch:trades`    | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                 |
-| `npm run match:complexes` | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                |
-| `npm run build:coords`    | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                     |
-| `npm run load:official`   | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험) |
-| `npm run eval:matching`   | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                |
-| `npm run build:gangnam`   | derived → public/data/gangnam/(zod + 상식 검사)                                |
-| `npm run fetch:gangnam`   | 수집 → build:coords → match → load:official → build:gangnam                    |
-| `npm run fetch:all`       | fetch:rates + fetch:products + build:rules                                     |
-| `npm run check:secrets`   | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행              |
-| `npm test`                | Vitest 1회 실행                                                                |
-| `npm run lint`            | ESLint                                                                         |
-| `npm run typecheck`       | tsc만                                                                          |
-| `npm run format`          | Prettier 쓰기                                                                  |
+| 명령                         | 내용                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run dev`                | (predev: build:rules) Vite 개발 서버                                                        |
+| `npm run build`              | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                                  |
+| `npm run preview`            | dist 미리보기                                                                               |
+| `npm run build:rules`        | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1                      |
+| `npm run fetch:rates`        | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보               |
+| `npm run fetch:products`     | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)                         |
+| `npm run fetch:complexes`    | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                               |
+| `npm run fetch:trades`       | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                              |
+| `npm run match:complexes`    | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                             |
+| `npm run build:coords`       | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                                  |
+| `npm run load:official`      | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험)              |
+| `npm run eval:matching`      | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                             |
+| `npm run build:gangnam`      | derived → public/data/gangnam/(zod + 상식 검사)                                             |
+| `npm run build:estimates`    | 시점 지수 + 단지×평형대 추정 → gangnam/index.json·estimates.json(+확정 시 official-summary) |
+| `npm run backtest:estimates` | 최근 3개월 백테스트(`-- --official=on`은 공시가격 확정 후) → evals/price_backtest.*         |
+| `npm run confirm:official`   | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                           |
+| `npm run fetch:gangnam`      | 수집 → build:coords → match → load:official → build:gangnam → build:estimates               |
+| `npm run fetch:all`          | fetch:rates + fetch:products + build:rules                                                  |
+| `npm run check:secrets`      | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                           |
+| `npm test`                   | Vitest 1회 실행                                                                             |
+| `npm run lint`               | ESLint                                                                                      |
+| `npm run typecheck`          | tsc만                                                                                       |
+| `npm run format`             | Prettier 쓰기                                                                               |
 
 ## 4-1. 수집 데이터와 키
 
@@ -327,7 +350,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P4 화면 S01~S09** ← 완료(2026-11-14)
 - **P5 실거래·공시가격 수집과 단지 매칭** ← 완료(2026-11-14). P5.2 좌표 출처 교체·단지 범위·골드셋 화면 완료,
   공시가격은 파일 열 배치 확인 대기
-- **P6 가격 추정과 백테스트**
+- **P5.3 기록 정리 마무리·매칭 규칙 보완** ← 완료(2026-11-14). 공시가격 열 배치는 직접 대조 양식 대기
+- **P6 가격 추정과 백테스트** ← 완료(2026-11-14). 백테스트 목표(7%/A 5%) 미달, 원인 후보 보고
 - **P7 S10·S11 기회비용**
   - 연 비용 = 자기자본×비교금리 + 대출×대출금리
   - 목업 예시 788만
@@ -410,3 +434,16 @@ public/data/gangnam/ 8개 파일 gzip 최대 15.5KB. 오피스텔 비주택 LTV�
 human_checked를 true/false/null로 정리(확인 전 false 50개 → null) + 새 연결 3개 = 53개, /dev/goldset(개발·미리보기 서버만
 데이터 제공)과 eval:matching(evals/report.md, 검수 전). 해석: fetch:gangnam 순서는 단지 연결에 complex-index가 필요해
 match를 load:official 앞에 뒀다. 테스트 311개, lint·build 통과.
+
+**2026-11-14 · P5.3+P6** — A-1: 기록 정리 1번 방식. 781ea2d → b847825(브이월드 좌표 파일 3개 삭제, complexes·officetels.json lat·lon
+필드 삭제), caff7ad → ac8840c(P5.2 트리와 같음, `git diff` 0). main 기록에서 브이월드 좌표 샘플 4개 0건, 백업 브랜치는 남김(push 전 삭제).
+A-2: 헤더 있는 CSV가 없어 경로 2. `confirm:official -- --make`로 대조 양식(은마 1동 209호·강남더샵포레스트 210동 1201호·역삼2차아이파크
+102동 902호)을 만들었고 사람이 채우기 전이라 미확정. A-3: 포함 관계는 짧은 쪽 3글자 이상 + 나머지에 숫자·차·단지·로마자 차수 없음.
+끊긴 단지 1개(삼익대청아파트 ↔ 대청), 골드셋 null+메모. 매칭률 거래 가중 81.7→80.7%, 실거래 단지 32.6→32.5%, K-apt 96.2→95.8%
+(pnu_name 152 → 118, 33개는 pnu_only로 같은 단지). P6: 시점 지수(셀 758개·거래 8,917건, 반복 12번 수렴, 기준월 2026-10, 2026-11
+provisional), 법정동 3년 변동률 12개 동. 추정 742행(단지 502): A 106·B 132·C 222·추정 없음 282, 주 방법 M1a-same 244·M1a-ext 216.
+estimates.json 776KB(gzip 68KB), index.json 4.7KB(gzip 1.4KB), official-summary.json 없음(미확정). 백테스트(공시가격 미사용, 학습 ~2026-07,
+평가 2026-08~10, 313건): 중앙 절대오차율 7.6%, A등급 7.0%로 목표 미달 — 원인 후보 지수 지연(−2.1%)·층 효과·범위 폭. 규칙은 바꾸지 않음.
+화면: Ctrl K 단지 검색, S06 불러오기(추정 칩·범위·근거·최근 실거래 5건·직접 입력), /dev/estimates. 테스트 357개, lint·build 통과.
+해석: M1b-same의 r_j는 같은 단지 모든 평형대(최근 12개월), M1b-dong은 평형대 구분 없이 같은 법정동·건축연도 ±5년.
+smoothed 창에서 앞뒤 provisional 달은 뺐다. 같은 단지 12개월 창은 기준월 11개월 전부터 데이터 끝(provisional 달 포함)까지.

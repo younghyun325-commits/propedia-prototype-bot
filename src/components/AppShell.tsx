@@ -6,6 +6,7 @@ import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import SummaryPanel from './SummaryPanel';
 import { IconInfo } from './Icons';
+import ComplexSearchDialog from './ComplexSearchDialog';
 
 /** 좌측 사이드바 + 상단 바 + 본문 + 우측 요약 패널(하단 고지 포함) */
 export default function AppShell() {
@@ -37,6 +38,7 @@ export default function AppShell() {
           {current && <SummaryPanel screen={current} />}
         </div>
       </div>
+      <ComplexSearchDialog />
     </div>
   );
 }

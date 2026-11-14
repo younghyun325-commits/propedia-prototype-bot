@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { areaBand, type AreaBand } from '../../src/engine/areaBand';
+import { areaBucket } from '../../src/engine/estimate';
 import { namesCompatible, normalizeName, type NameAlias } from './names';
 
 // ── 레이아웃 ─────────────────────────────────────────────────
@@ -57,6 +58,8 @@ export const OfficialLayoutSchema = z.object({
   header: z.boolean(),
   column_count: z.number().int().positive().nullable(),
   confirmed: z.boolean(),
+  /** 확정 방법: header_csv(헤더 있는 CSV) | manual_check(부동산공시가격알리미 직접 대조) */
+  confirmed_by: z.enum(['header_csv', 'manual_check']).nullable().optional(),
   checked_source: z.string().nullable(),
   checked_on: z.string().nullable(),
   fields: z.partialRecord(z.enum(OFFICIAL_FIELDS), ColumnRef),
@@ -237,10 +240,8 @@ export function makeLinker(
 
 // ── 요약 ────────────────────────────────────────────────────
 
-/** 전용면적 ±1.5㎡ 묶음: 3㎡ 폭 구간의 가운데 값(예: 84.9 → 84) */
-export function areaBucket(area: number): number {
-  return Math.round(area / 3) * 3;
-}
+/** 전용면적 ±1.5㎡ 묶음: 3㎡ 폭 구간의 가운데 값(예: 84.9 → 84). P6 지수·사례와 같은 함수 */
+export { areaBucket };
 
 export function median(xs: readonly number[]): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -263,6 +264,8 @@ export interface OfficialBandRow {
   area_band: AreaBand;
   units: number;
   median_price_man: number;
+  /** 호들의 전용면적 중앙값(P6 대상 면적) */
+  median_area_m2: number;
 }
 
 type Linked = Pick<OfficialUnit, 'area_m2' | 'floor' | 'price_man'> & { complex_id: string | null };
@@ -300,22 +303,24 @@ export function summarizeByBucket(units: readonly Linked[]): OfficialBucketRow[]
 
 /** 단지 × 평형대(전용면적 기준 areaBand) 중앙값 */
 export function summarizeByBand(units: readonly Linked[]): OfficialBandRow[] {
-  const g = new Map<string, number[]>();
+  const g = new Map<string, { prices: number[]; areas: number[] }>();
   for (const u of units) {
     if (!u.complex_id) continue;
     const k = `${u.complex_id}|${areaBand(u.area_m2)}`;
-    const arr = g.get(k) ?? [];
-    arr.push(u.price_man);
-    g.set(k, arr);
+    const e = g.get(k) ?? { prices: [], areas: [] };
+    e.prices.push(u.price_man);
+    e.areas.push(u.area_m2);
+    g.set(k, e);
   }
   return [...g]
-    .map(([k, prices]) => {
+    .map(([k, { prices, areas }]) => {
       const [cid, band] = k.split('|') as [string, AreaBand];
       return {
         complex_id: cid,
         area_band: band,
         units: prices.length,
         median_price_man: Math.round(median(prices)),
+        median_area_m2: Math.round(median(areas) * 100) / 100,
       };
     })
     .sort((a, b) =>

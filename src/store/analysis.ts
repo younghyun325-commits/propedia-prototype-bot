@@ -8,6 +8,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { FlowState, LoanChoice, LoanType } from '../engine/flow';
 import type { ScoreBand } from '../data/types';
 import type { Homes, Region, Tier } from '../engine/types';
+import type { AreaBand } from '../engine/areaBand';
+import type { Grade } from '../data/estimates';
 import {
   REGIONS,
   ROOMS,
@@ -75,12 +77,28 @@ export interface CreditInfoInput {
 }
 
 /** S06 주택담보대출 정보 */
+/** S06에서 고른 관심 단지(S13 지도 연결에서 쓴다) */
+export interface SelectedComplex {
+  complexId: string;
+  name: string;
+  band: AreaBand;
+}
+
+/** 주택 시세 칸 값의 출처(칩 문구) */
+export type PriceSource =
+  | { kind: 'estimate'; grade: Grade; baseMonth: string; lowMan: number; highMan: number }
+  | { kind: 'trade'; contractDate: string }
+  | { kind: 'manual' }
+  | { kind: 'no_estimate' };
+
 export interface MortgageInfoInput {
   priceMan?: number | null;
   region?: Region;
   homes?: Homes;
   /** 만 34세 이하(저장만) */
   youthUnder34?: boolean;
+  selectedComplex?: SelectedComplex | null;
+  priceSource?: PriceSource | null;
 }
 
 /** S07·S08 상품 선택과 금융권 탭 */

@@ -140,7 +140,7 @@ items:
     match_method: "pnu_name"
     trade_count: 99
     human_checked: null
-    note: ""
+    note: "A-3 규칙 변경으로 연결 해제"
   - apt_seq: "11680-4780"
     trade_name: "래미안 개포 루체하임"
     kapt_name: "래미안개포루체하임"

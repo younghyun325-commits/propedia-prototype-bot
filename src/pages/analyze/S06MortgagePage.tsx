@@ -32,6 +32,8 @@ import { formatMan } from '../../lib/money';
 import { useFundingView } from '../../lib/useFundingModel';
 import { useAnalysisStore, type MortgageInfoInput } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import ComplexPricePanel from './ComplexPricePanel';
+import { useSearchDialog } from '../../store/searchDialog';
 
 const LTV_ROWS: { homes: Homes; key: string; label: string }[] = [
   { homes: 'first_buyer', key: 'ltv.regulated.first_buyer', label: '생애 최초 무주택' },
@@ -43,6 +45,7 @@ export default function S06MortgagePage() {
   const mi = useAnalysisStore((s) => s.mortgage);
   const set = useAnalysisStore((s) => s.setSection);
   const setM = (patch: Partial<MortgageInfoInput>) => set('mortgage', patch);
+  const openSearch = useSearchDialog((s) => s.openDialog);
   const view = useFundingView();
   const m = view.model;
   const rules = view.rules ?? [];
@@ -59,17 +62,23 @@ export default function S06MortgagePage() {
           id="price"
           label="주택 시세 (매매가)"
           value={mi.priceMan}
-          onChange={(v) => setM({ priceMan: v })}
+          onChange={(v) =>
+            setM({
+              priceMan: v,
+              ...(mi.priceSource ? { priceSource: { kind: 'manual' as const } } : {}),
+            })
+          }
           hint={
-            <span
-              className="cursor-not-allowed text-ink-muted/70 underline decoration-dotted"
-              title="P6 이후"
-              aria-disabled="true"
+            <button
+              type="button"
+              onClick={() => openSearch('s06')}
+              className="text-primary-ink underline decoration-dotted hover:decoration-solid"
             >
-              관심 단지의 최근 실거래가를 불러올 수 있어요
-            </span>
+              관심 단지의 최근 실거래가 불러오기
+            </button>
           }
         />
+        <ComplexPricePanel />
         <div>
           <FieldLabel id="region-label">집이 있는 곳</FieldLabel>
           <OptionCardGroup

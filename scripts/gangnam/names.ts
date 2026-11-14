@@ -59,8 +59,40 @@ export function normalizeName(name: string, aliases: readonly NameAlias[] = []):
   return s;
 }
 
-/** 같거나 한쪽이 다른 쪽을 포함(둘 다 2글자 이상일 때만) */
+/** 포함 관계를 쓰는 짧은 쪽 최소 글자 수(P5.3: 2글자 이하면 포함 관계를 쓰지 않는다) */
+export const CONTAIN_MIN_LENGTH = 3;
+
+/**
+ * 긴 이름에서 짧은 이름을 뺀 나머지가 "다른 단지"를 뜻하는지(P5.3 A-3).
+ * 숫자(11차·1단지·101동), '차', '단지', 로마자 차수(ii·iii·iv…)가 있으면 다른 단지로 본다.
+ */
+export function remainderBlocksContain(rest: string): boolean {
+  if (/\d/.test(rest)) return true;
+  if (/차|단지/.test(rest)) return true;
+  if (/(^|[^a-z])(i{1,3}|iv|vi{0,3}|ix|x)(?![a-z])/.test(rest)) return true;
+  if (/[ⅰ-ⅿⅠ-Ⅿ]/.test(rest)) return true;
+  return false;
+}
+
+/**
+ * 같거나 한쪽이 다른 쪽을 포함. 포함 관계는
+ *   - 짧은 쪽이 CONTAIN_MIN_LENGTH(3)글자 이상이고
+ *   - 긴 쪽에서 짧은 쪽을 뺀 나머지에 숫자·'차'·'단지'·로마자 차수가 없을 때만 인정한다.
+ * 예: '신현대11차' vs '현대' ✗(짧은 쪽 2글자, 나머지 '신11차'), '래미안대치팰리스1단지' vs '래미안대치팰리스' ✗.
+ */
 export function namesCompatible(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length < CONTAIN_MIN_LENGTH) return false;
+  const i = long.indexOf(short);
+  if (i < 0) return false;
+  const rest = long.slice(0, i) + long.slice(i + short.length);
+  return !remainderBlocksContain(rest);
+}
+
+/** 검토 목록용 느슨한 포함 관계(P5.2까지의 규칙). 연결에는 쓰지 않는다 */
+export function namesLooselyRelated(a: string, b: string): boolean {
   if (!a || !b) return false;
   if (a === b) return true;
   if (a.length < 2 || b.length < 2) return false;

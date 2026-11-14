@@ -44,6 +44,22 @@ npm run lint
    통과하면 `public/data/rules.json`이 다시 만들어진다. 이 파일도 함께 커밋한다.
 7. `npm run dev` 후 `/dev/rules`에서 기준일을 바꿔 가며 결과를 확인한다.
 
+## 아파트 추정 시세(P6)
+
+```bash
+npm run build:estimates        # 시점 지수 + 단지×평형대 추정 → public/data/gangnam/index.json·estimates.json
+npm run backtest:estimates     # 최근 3개월 백테스트(공시가격 미사용) → evals/price_backtest.md·json
+```
+
+- 결과는 "추정 시세 범위(하한·중심·상한)"와 "신뢰도 A/B/C"다. 확인 화면: http://localhost:5173/dev/estimates
+- `npm run fetch:gangnam` 끝에 build:estimates가 붙어 있다.
+- 공시가격 열 배치 확정(직접 대조): `npm run confirm:official -- --make`로 `data-src/manual/official-apt-check.yaml` 양식을 만들고,
+  부동산공시가격알리미 값을 채운 뒤 아래를 한 번에 실행한다.
+
+```bash
+npm run confirm:official && npm run load:official && npm run build:estimates && npm run backtest:estimates -- --official=on
+```
+
 ## 문서
 
 - `CLAUDE.md` — 원칙, 구조, 작업 단위와 작업 기록

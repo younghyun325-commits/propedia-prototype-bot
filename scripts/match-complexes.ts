@@ -25,7 +25,7 @@ import {
   type GoldsetContext,
   type GoldsetItem,
 } from '../src/data/goldset';
-import { updateGoldset, type GoldsetPick } from './gangnam/goldset';
+import { markUnlinked, updateGoldset, type GoldsetPick } from './gangnam/goldset';
 import type { AptSale, OfficetelSale, PresaleTrade, Rent } from './gangnam/molit';
 import type { KaptComplex } from './gangnam/kapt';
 import {
@@ -564,7 +564,10 @@ async function main() {
   } else {
     const text = fs.readFileSync(P.goldset, 'utf8');
     const up = updateGoldset(text, additions);
-    goldItems = up.items;
+    const un = markUnlinked(up.items, (seq) => bySeq.get(seq)?.kapt_code ?? null);
+    goldItems = un.items;
+    if (un.changed.length)
+      console.log(`골드셋 연결 해제 표시 ${un.changed.length}개: ${un.changed.join(', ')}`);
     const nextText = goldsetToYaml(goldItems);
     if (nextText !== text) writeTextAtomic(P.goldset, nextText);
     const acc = goldsetAccuracy(goldItems);

@@ -12,7 +12,7 @@
     "fetch:trades": "tsx scripts/fetch-trades.ts",
     "match:complexes": "tsx scripts/match-complexes.ts",
     "build:gangnam": "tsx scripts/build-gangnam.ts",
-    "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam",
+    "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates",
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
     "predev": "npm run build:rules",
     "dev": "vite",
@@ -27,7 +27,10 @@
     "format": "prettier --write .",
     "build:coords": "tsx scripts/build-coords.ts",
     "load:official": "tsx scripts/fetch-official-prices.ts",
-    "eval:matching": "tsx scripts/eval-matching.ts"
+    "eval:matching": "tsx scripts/eval-matching.ts",
+    "build:estimates": "tsx scripts/estimate/build.ts",
+    "backtest:estimates": "tsx scripts/estimate/backtest.ts",
+    "confirm:official": "tsx scripts/confirm-official.ts"
   },
   "dependencies": {
     "pretendard": "1.3.9",

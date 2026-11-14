@@ -68,3 +68,8 @@ export function percentOf(part: number, whole: number): number | null {
 export function roundRatePct(rate: number): number {
   return Math.round(rate * 10000) / 100;
 }
+
+/** 추정 시세 표시값(P6): 100만 원 단위 반올림. 계산 중간에는 쓰지 않는다. */
+export function roundTo100(x: number): number {
+  return Math.round(x / 100) * 100;
+}

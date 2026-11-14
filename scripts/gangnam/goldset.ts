@@ -80,3 +80,24 @@ export function goldsetPageData(
     items: items.map((item) => ({ item, context: ctx.get(item.apt_seq) ?? null })),
   };
 }
+
+export const UNLINK_NOTE_A3 = 'A-3 규칙 변경으로 연결 해제';
+
+/**
+ * 지금 매칭 결과에서 골드셋 항목의 K-apt 연결이 사라졌거나 바뀌었으면 human_checked를 null로 되돌리고 메모를 단다.
+ * 이미 같은 메모가 있으면 그대로 둔다(다시 실행해도 같은 결과).
+ */
+export function markUnlinked(
+  items: readonly GoldsetItem[],
+  currentKapt: (aptSeq: string) => string | null,
+  note = UNLINK_NOTE_A3,
+): { items: GoldsetItem[]; changed: string[] } {
+  const changed: string[] = [];
+  const out = items.map((it) => {
+    if (currentKapt(it.apt_seq) === it.kapt_code) return it;
+    if (it.note === note && it.human_checked === null) return it;
+    changed.push(it.apt_seq);
+    return { ...it, human_checked: null, note };
+  });
+  return { items: out, changed };
+}
