@@ -4,13 +4,17 @@
  * 프로토타입이 이미 추출·검증한 결과를 옮기기만 한다:
  *   - 항목(items): extractions/D*.json + 검증 결과(evidence_ok, 프로토타입 DB applicability_rules)
  *   - 사업(projects): extractions/D*.json(이름·기한·이력) + 프로토타입 DB projects(단계·트랙·법정동)·project_facts·project_parcels
- * 가져오지 않는 것: 좌표(lat·lon·coord_source, 브이월드 지오코더 결과), 쪽 이미지, review_queue.
- * evidence_ok가 거짓이거나 needs_review가 참인 항목, reference_rank가 없는 background 항목은 건수만 센다.
+ * 가져오지 않는 것: 좌표(lat·lon·coord_source, 브이월드 지오코더 결과), 쪽 이미지(경로 문자열만 남긴다).
+ * evidence_ok가 거짓인 항목, reference_rank가 없는 background 항목은 건수만 센다.
+ * P9 A-3: needs_review가 참인 항목은 pending_review[]로 둔다(review_queue의 사유·제안 값을 붙임). 사람이 검수 양식
+ * (data-src/manual/gosi-review.yaml)에 accept하면 items[]로 올리고(review.state manual_accepted, fix가 있으면 범위를 바꿈),
+ * reject하면 excluded.manual_rejected로 센다. skip이거나 양식에 없으면 pending_review에 남긴다.
  */
 import { forbiddenIn } from '../../src/lib/wording';
 import type {
   ComplexLink,
   GosiDeadline,
+  PendingReview,
   GosiDocument,
   GosiFile,
   GosiItem,
@@ -116,7 +120,85 @@ export interface PrototypeDb {
     evidence_ok: boolean;
     pdf_page: number | null;
   }[];
-  parcels: { project_key: string; pnu: string; basis: string }[];
+  parcels: { project_key: string; pnu: string; basis: string; verified: boolean }[];
+  /** P9 A-3 review_queue 중 applicability_rules 행(쪽 이미지·좌표 없음) */
+  review_queue: {
+    ref_key: string;
+    item_type: string;
+    title: string;
+    reason: string;
+    /** JSON 문자열 */
+    proposed: string | null;
+  }[];
+  /** '{doc_id}:{pdf_page}' → 프로토타입 쪽 이미지 경로 문자열(pages.image_url). 이미지는 읽지 않는다 */
+  page_paths: Record<string, string>;
+}
+
+// ── 검수 양식(gosi-review.yaml) ──────────────────────────────
+
+export type ReviewDecision = 'accept' | 'reject' | 'skip';
+export interface ReviewEntry {
+  key: string;
+  decision: ReviewDecision;
+  checked_on: string;
+  note: string;
+  fix: { scope_type?: ScopeType; scope_ref?: string[]; tier?: 'applies' | 'background' } | null;
+}
+
+const SCOPE_TYPES: readonly ScopeType[] = ['SIDO', 'SGG', 'SAENGHWAL', 'BJD', 'PARCEL'];
+
+/**
+ * 양식(YAML을 읽은 값)을 key별 항목으로. 같은 key가 여러 번이면 마지막 항목을 쓴다(경고).
+ * 형식이 틀린 항목은 경고하고 건너뛴다.
+ */
+export function normalizeReview(raw: unknown): {
+  entries: Map<string, ReviewEntry>;
+  warnings: string[];
+} {
+  const entries = new Map<string, ReviewEntry>();
+  const warnings: string[] = [];
+  if (raw === null || raw === undefined) return { entries, warnings };
+  if (!Array.isArray(raw))
+    return { entries, warnings: ['검수 양식이 목록(- key: …) 형식이 아니에요'] };
+  raw.forEach((v: unknown, i) => {
+    const o = (v ?? {}) as Record<string, unknown>;
+    const key = typeof o.key === 'string' ? o.key.trim() : '';
+    const decision = o.decision;
+    if (!key || (decision !== 'accept' && decision !== 'reject' && decision !== 'skip')) {
+      warnings.push(`검수 양식 ${i + 1}번째 항목: key와 decision(accept·reject·skip)이 필요해요`);
+      return;
+    }
+    const checked =
+      o.checked_on instanceof Date
+        ? o.checked_on.toISOString().slice(0, 10)
+        : String(o.checked_on ?? '');
+    if (decision !== 'skip' && !/^\d{4}-\d{2}-\d{2}$/.test(checked)) {
+      warnings.push(`${key}: checked_on(YYYY-MM-DD)이 없어 건너뛰어요`);
+      return;
+    }
+    let fix: ReviewEntry['fix'] = null;
+    if (o.fix && typeof o.fix === 'object') {
+      const fx = o.fix as Record<string, unknown>;
+      const out: NonNullable<ReviewEntry['fix']> = {};
+      if (typeof fx.scope_type === 'string') {
+        if ((SCOPE_TYPES as readonly string[]).includes(fx.scope_type))
+          out.scope_type = fx.scope_type as ScopeType;
+        else warnings.push(`${key}: fix.scope_type ${fx.scope_type}은 쓸 수 없어 무시해요`);
+      }
+      if (Array.isArray(fx.scope_ref)) out.scope_ref = fx.scope_ref.map(String);
+      if (fx.tier === 'applies' || fx.tier === 'background') out.tier = fx.tier;
+      fix = Object.keys(out).length ? out : null;
+    }
+    if (entries.has(key)) warnings.push(`${key}: 양식에 여러 번 있어 마지막 항목을 써요`);
+    entries.set(key, {
+      key,
+      decision,
+      checked_on: checked,
+      note: typeof o.note === 'string' ? o.note : '',
+      fix,
+    });
+  });
+  return { entries, warnings };
 }
 
 export interface BjdRow {
@@ -138,8 +220,10 @@ export interface TransformInput {
   stageLabels: StageLabel[] | null;
   stageLabelsFrom: string | null;
   complexes: { complex_id: string; pnu: string | null }[];
-  /** 기한 상태를 정하는 날짜 YYYY-MM-DD */
+  /** 가져온 날짜 YYYY-MM-DD(기한 상태는 화면에서 계산) */
   builtOn: string;
+  /** P9 A-3 검수 양식(없으면 null) */
+  review?: { file: string; raw: unknown } | null;
   generatedAt: string;
   repo: string;
   commit: string | null;
@@ -188,11 +272,6 @@ export function expandScope(
   }
 }
 
-/** 기한 상태: 빌드 날짜가 마감일 이하(당일 포함)면 open */
-export function deadlineStatus(dueOn: string, builtOn: string): 'open' | 'ended' {
-  return builtOn <= dueOn ? 'open' : 'ended';
-}
-
 /** 지번 → PNU(법정동 10 + 산(일반 1·산 2) + 본번 4 + 부번 4). 법정동은 bjd 코드표 이름으로 찾는다 */
 export function jibunToPnu(
   j: { dong: string; main: number; sub: number; san: boolean },
@@ -220,7 +299,7 @@ const LINK_ORDER: LinkBasis[] = ['parcel_table', 'map_reading', 'representative_
  */
 export function linkComplexes(
   projects: readonly { project_key: string; representative_pnu: string | null }[],
-  parcels: readonly { project_key: string; pnu: string; basis: string }[],
+  parcels: readonly { project_key: string; pnu: string; basis: string; verified?: boolean }[],
   complexes: readonly { complex_id: string; pnu: string | null }[],
 ): ComplexLink[] {
   const byPnu = new Map<string, string[]>();
@@ -235,17 +314,17 @@ export function linkComplexes(
   };
   for (const p of projects) {
     const own = parcels.filter((x) => x.project_key === p.project_key);
-    const list: { pnu: string; basis: LinkBasis }[] = own.length
+    const list: { pnu: string; basis: LinkBasis; verified: boolean }[] = own.length
       ? own.flatMap((x) => {
           const b = linkBasisOf(x.basis);
-          return b ? [{ pnu: x.pnu, basis: b }] : [];
+          return b ? [{ pnu: x.pnu, basis: b, verified: x.verified === true }] : [];
         })
       : p.representative_pnu
-        ? [{ pnu: p.representative_pnu, basis: 'representative_only' as const }]
+        ? [{ pnu: p.representative_pnu, basis: 'representative_only' as const, verified: false }]
         : [];
-    for (const { pnu, basis } of list)
+    for (const { pnu, basis, verified } of list)
       for (const cid of byPnu.get(pnu) ?? [])
-        put({ complex_id: cid, project_key: p.project_key, link_basis: basis, pnu });
+        put({ complex_id: cid, project_key: p.project_key, link_basis: basis, pnu, verified });
   }
   return [...best.values()].sort(
     (a, b) =>
@@ -275,14 +354,36 @@ const parseFactValue = (v: string | null): string | number | null => {
   }
 };
 
+/** review_queue.proposed(JSON 문자열) → 객체. 읽을 수 없으면 null */
+function parseProposed(text: string | null): Record<string, unknown> | null {
+  if (!text) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 const dateOrNull = (s: string | null | undefined) =>
   s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 
 export function transformGosi(input: TransformInput): TransformResult {
-  const { db, bjd, builtOn } = input;
+  const { db, bjd } = input;
   const warnings: string[] = [];
   const summaryNulled: TransformResult['summaryNulled'] = [];
-  const excluded = { evidence_fail: 0, needs_review: 0, background_unranked: 0 };
+  const excluded = {
+    evidence_fail: 0,
+    needs_review: 0,
+    background_unranked: 0,
+    manual_rejected: 0,
+  };
+  const rv = normalizeReview(input.review?.raw ?? null);
+  warnings.push(...rv.warnings);
+  const used = new Set<string>();
+  const reviewCount = { accepted: 0, rejected: 0, skipped: 0 };
+  const pending_review: PendingReview[] = [];
+  const queue = new Map((db.review_queue ?? []).map((q) => [q.ref_key, q]));
   const extractions = [...input.extractions].sort(
     (a, b) => Number(a.doc_id.slice(1)) - Number(b.doc_id.slice(1)),
   );
@@ -313,21 +414,66 @@ export function transformGosi(input: TransformInput): TransformResult {
         excluded.evidence_fail++;
         continue;
       }
+      let review: GosiItem['review'] = null;
+      let scopeType = it.scope_type;
+      let scopeRef = [...it.scope_ref];
+      let tier = it.tier;
       if (it.needs_review) {
-        excluded.needs_review++;
-        continue;
+        const d = rv.entries.get(it.item_key);
+        if (d) used.add(it.item_key);
+        if (d?.decision === 'reject') {
+          excluded.manual_rejected++;
+          reviewCount.rejected++;
+          continue;
+        }
+        if (!d || d.decision === 'skip') {
+          if (d) reviewCount.skipped++;
+          excluded.needs_review++;
+          const q = queue.get(it.item_key);
+          const proposed = parseProposed(q?.proposed ?? null);
+          pending_review.push({
+            key: it.item_key,
+            item_type: it.item_type,
+            review_kind: q?.item_type ?? null,
+            title: it.title,
+            reason: q?.reason ?? '검수 필요로 표시된 항목',
+            evidence: it.evidence,
+            doc_id: x.doc_id,
+            doc_title: x.document.title ?? null,
+            gosi_no: x.document.gosi_no ?? null,
+            published_at: dateOrNull(x.document.published_at),
+            pdf_page: it.pdf_page,
+            page_path: db.page_paths?.[`${x.doc_id}:${it.pdf_page}`] ?? null,
+            proposed,
+            tier: it.tier,
+            scope_type: it.scope_type,
+            scope_ref: [...it.scope_ref],
+          });
+          continue;
+        }
+        reviewCount.accepted++;
+        if (d.fix?.scope_type) scopeType = d.fix.scope_type;
+        if (d.fix?.scope_ref) scopeRef = d.fix.scope_ref;
+        if (d.fix?.tier) tier = d.fix.tier;
+        review = {
+          state: 'manual_accepted',
+          checked_on: d.checked_on,
+          note: d.note,
+          fixed: d.fix !== null,
+        };
       }
       if (
+        !review &&
         it.tier === 'background' &&
         (it.reference_rank === null || it.reference_rank === undefined)
       ) {
         excluded.background_unranked++;
         continue;
       }
-      const sc = expandScope(it.scope_type, it.scope_ref, bjd);
+      const sc = expandScope(scopeType, scopeRef, bjd);
       if (sc.basis !== 'city_wide' && sc.bjd_codes.length === 0)
         warnings.push(
-          `${it.item_key}: 범위(${it.scope_type} ${it.scope_ref.join(',')})를 강남구 법정동에 붙이지 못했어요`,
+          `${it.item_key}: 범위(${scopeType} ${scopeRef.join(',')})를 강남구 법정동에 붙이지 못했어요`,
         );
       let summary = it.summary ?? null;
       if (summary) {
@@ -346,18 +492,19 @@ export function transformGosi(input: TransformInput): TransformResult {
         item_type: it.item_type,
         title: it.title,
         summary,
-        tier: it.tier,
-        tier_class: it.tier === 'applies' ? it.tier_class : null,
+        tier,
+        tier_class: tier === 'applies' ? it.tier_class : null,
         effective_from: dateOrNull(it.effective_from),
         effective_to: dateOrNull(it.effective_to),
         target_note: it.target_note ?? null,
         pdf_page: it.pdf_page,
         evidence: it.evidence,
-        scope_type: it.scope_type,
-        scope_ref: [...it.scope_ref],
+        scope_type: scopeType,
+        scope_ref: scopeRef,
         scope_note: it.scope_note ?? null,
         scope_basis: sc.basis,
         bjd_codes: sc.bjd_codes,
+        review,
       });
     }
 
@@ -397,7 +544,6 @@ export function transformGosi(input: TransformInput): TransformResult {
         places: dl.places ?? [],
         evidence: dl.evidence ?? null,
         pdf_page: dl.pdf_page ?? null,
-        status: deadlineStatus(dl.due_on, builtOn),
       }));
       projects.push({
         project_key: p.project_key,
@@ -440,11 +586,14 @@ export function transformGosi(input: TransformInput): TransformResult {
     input.complexes,
   );
 
+  for (const k of rv.entries.keys())
+    if (!used.has(k)) warnings.push(`검수 양식의 ${k}는 검수 대기 목록에 없어 무시했어요`);
+
   const ex = extractions.map((x) => x.extracted_at).sort();
   return {
     file: {
       generated_at: input.generatedAt,
-      built_on: builtOn,
+      built_on: input.builtOn,
       source: {
         repo: input.repo,
         commit: input.commit,
@@ -458,7 +607,9 @@ export function transformGosi(input: TransformInput): TransformResult {
       by_bjd,
       city_wide,
       complex_links,
+      pending_review,
       excluded,
+      review: { file: input.review?.file ?? null, ...reviewCount },
     },
     warnings,
     summaryNulled,

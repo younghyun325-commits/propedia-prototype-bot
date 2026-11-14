@@ -74,6 +74,7 @@ export const RULE_CATEGORIES = [
   'assumption',
   'tax',
   'cost',
+  'loan',
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 

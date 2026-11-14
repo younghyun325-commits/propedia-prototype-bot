@@ -8,7 +8,8 @@
  */
 import { areaBand, type AreaBand } from '../../src/engine/areaBand';
 import { addMonths } from '../../src/engine/estimate';
-import { median } from '../../src/engine/stats';
+import { median, quantile } from '../../src/engine/stats';
+import { FLAG_PARAMS, isAreaMismatch, type RegionFlag } from '../../src/engine/regionFlags';
 import type { RentCompareRow, WolseTrade } from '../../src/data/rentCompare';
 
 export const RENT_PARAMS = {
@@ -16,7 +17,16 @@ export const RENT_PARAMS = {
   min_wolse: 3,
   max_deposit_ratio: 0.9,
   recent_months: 12,
+  /** wolse_recent 최대 건수(파일이 gzip 250KB를 넘으면 3으로 줄인다) */
+  wolse_recent_max: 5,
 } as const;
+
+/** 같은 키 매매 거래(해제 제외). 전용면적 중앙값(area_mismatch 판정)에만 쓴다 */
+export interface SaleAreaRecord {
+  complex_id: string | null;
+  area_m2: number;
+  cancelled?: boolean;
+}
 
 export interface RentRecord {
   complex_id: string | null;
@@ -34,10 +44,11 @@ export interface RentBuild {
   period: { from: string; to: string };
   renewal_split: boolean;
   rows: RentCompareRow[];
-  counts: { used_new: number; renewal: number; kind_unknown: number };
+  counts: { used_new: number; renewal: number; kind_unknown: number; concentrated_rows: number };
 }
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
+const r1 = (x: number) => Math.round(x * 10) / 10;
 
 /** 전환율: 전세 중앙값 J, 월세 거래 → 조건 맞는 건의 (월세×12)/(J − 보증금) 목록 */
 export function conversionRates(J: number, wolse: readonly WolseTrade[]): number[] {
@@ -60,6 +71,8 @@ function convOf(
 export function buildRentRows(
   records: readonly RentRecord[],
   complexes: ReadonlyMap<string, { bjd_code: string }>,
+  sales: readonly SaleAreaRecord[] = [],
+  wolseRecentMax: number = RENT_PARAMS.wolse_recent_max,
 ): RentBuild {
   const months = records.map((r) => r.contract_date.slice(0, 7)).sort();
   const to = months.at(-1) ?? '1970-01';
@@ -78,18 +91,27 @@ export function buildRentRows(
     return false;
   });
   const renewalByKey = new Map<string, number>();
+  const jeonseRenewalByKey = new Map<string, number>();
   if (split)
     for (const r of recent)
       if (r.contract_kind === '갱신') {
         const k = `${r.complex_id}|${areaBand(r.area_m2)}`;
         renewalByKey.set(k, (renewalByKey.get(k) ?? 0) + 1);
+        if (r.monthly_man === 0 && r.deposit_man > 0)
+          jeonseRenewalByKey.set(k, (jeonseRenewalByKey.get(k) ?? 0) + 1);
       }
+  const saleAreas = new Map<string, number[]>();
+  for (const t of sales)
+    if (t.complex_id && !t.cancelled && complexes.has(t.complex_id)) {
+      const k = `${t.complex_id}|${areaBand(t.area_m2)}`;
+      saleAreas.set(k, [...(saleAreas.get(k) ?? []), t.area_m2]);
+    }
 
-  type G = { jeonse: number[]; wolse: WolseTrade[] };
+  type G = { jeonse: number[]; jeonseArea: number[]; wolse: WolseTrade[] };
   const byKey = new Map<string, G>();
   const byDong = new Map<string, G>();
   const push = (m: Map<string, G>, k: string, r: RentRecord) => {
-    const g = m.get(k) ?? { jeonse: [], wolse: [] };
+    const g = m.get(k) ?? { jeonse: [], jeonseArea: [], wolse: [] };
     if (r.monthly_man > 0)
       g.wolse.push({
         contract_date: r.contract_date,
@@ -98,7 +120,10 @@ export function buildRentRows(
         floor: r.floor,
         area_m2: r.area_m2,
       });
-    else if (r.deposit_man > 0) g.jeonse.push(r.deposit_man);
+    else if (r.deposit_man > 0) {
+      g.jeonse.push(r.deposit_man);
+      g.jeonseArea.push(r.area_m2);
+    }
     m.set(k, g);
   };
   for (const r of used) {
@@ -108,6 +133,17 @@ export function buildRentRows(
     push(byDong, `${bjd}|${band}`, r);
   }
 
+  // 같은 동·평형대 전세 거래가 상위 1개 단지에 몰린 비중
+  const dongTop = new Map<string, { top: number; total: number; complexes: number }>();
+  for (const [k, g] of byKey) {
+    const [cid, band] = k.split('|') as [string, AreaBand];
+    const dk = `${complexes.get(cid)!.bjd_code}|${band}`;
+    const v = dongTop.get(dk) ?? { top: 0, total: 0, complexes: 0 };
+    v.top = Math.max(v.top, g.jeonse.length);
+    v.total += g.jeonse.length;
+    if (g.jeonse.length) v.complexes++;
+    dongTop.set(dk, v);
+  }
   const rows: RentCompareRow[] = [];
   for (const [k, g] of [...byKey].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const [cid, band] = k.split('|') as [string, AreaBand];
@@ -126,24 +162,50 @@ export function buildRentRows(
           ? 1
           : -1,
     );
+    const jArea = g.jeonseArea.length ? r1(median(g.jeonseArea)) : null;
+    const sa = saleAreas.get(k);
+    const sArea = sa?.length ? r1(median(sa)) : null;
+    const flags: RegionFlag[] = [];
+    if (g.jeonse.length < FLAG_PARAMS.min_n) flags.push('thin_data');
+    if (isAreaMismatch(jArea, sArea)) flags.push('area_mismatch');
+    if (conv && (conv.rate < FLAG_PARAMS.conv_low || conv.rate > FLAG_PARAMS.conv_high))
+      flags.push('conv_rate_odd');
+    const dt = dongTop.get(`${bjd}|${band}`);
+    if (dt && dt.complexes >= 2 && dt.top / dt.total > FLAG_PARAMS.concentrated_share)
+      flags.push('concentrated');
+    const enough = g.jeonse.length >= RENT_PARAMS.min_jeonse;
+    const wDep = g.wolse.map((w) => w.deposit_man);
     rows.push({
       complex_id: cid,
       area_band: band,
       bjd_code: bjd,
       jeonse_median_man: g.jeonse.length ? Math.round(median(g.jeonse)) : null,
       jeonse_n: g.jeonse.length,
-      wolse_recent: sorted.slice(0, 5),
+      jeonse_p25_man: enough ? Math.round(quantile(g.jeonse, 0.25)) : null,
+      jeonse_p75_man: enough ? Math.round(quantile(g.jeonse, 0.75)) : null,
+      wolse_deposit_median_man:
+        wDep.length >= RENT_PARAMS.min_wolse ? Math.round(median(wDep)) : null,
+      jeonse_area_median_m2: jArea,
+      sale_area_median_m2: sArea,
+      jeonse_renewal_n: jeonseRenewalByKey.get(k) ?? 0,
+      wolse_recent: sorted.slice(0, wolseRecentMax),
       wolse_n: g.wolse.length,
       renewal_n: renewalByKey.get(k) ?? 0,
       conv_rate: conv ? r4(conv.rate) : null,
       conv_scope: scope,
       conv_n: conv?.n ?? 0,
+      flags,
     });
   }
   return {
     period: { from, to },
     renewal_split: split,
     rows,
-    counts: { used_new: used.length, renewal, kind_unknown: unknown },
+    counts: {
+      used_new: used.length,
+      renewal,
+      kind_unknown: unknown,
+      concentrated_rows: rows.filter((r) => r.flags.includes('concentrated')).length,
+    },
   };
 }

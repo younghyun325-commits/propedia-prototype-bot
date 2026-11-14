@@ -151,6 +151,42 @@ describe('S12 지역 목록', () => {
     ).toBeInTheDocument();
   });
 
+  it('P9 전세 모드(보유 자산 10억): 필요한 내 돈 열·문구 묶음·정렬 필요한 내 돈 적은 순, 칩으로 실거주 전환', async () => {
+    setAll({
+      ...emptySections(),
+      funding: { cashMan: 100000, disposableAssetsMan: 0, loanChoice: 'none' },
+      opportunity: { use: 'jeonse', jeonseDepositMan: 50000 },
+    });
+    renderAt('/analyze/regions');
+    await waitFor(() => expect(screen.getByTestId('s12-max-price')).toHaveTextContent('10억 원'));
+    expect(screen.getByTestId('s12-mode')).toHaveTextContent('전세');
+    expect(screen.getByTestId('funds-head')).toBeInTheDocument();
+    expect(screen.getByTestId('deposit-notes')).toHaveTextContent(
+      '보증금은 돌려줘야 하는 돈이에요',
+    );
+    expect(screen.getByTestId('sort-label')).toHaveTextContent(
+      '필요한 내 돈 순으로 정렬 · 적은 순',
+    );
+    expect(screen.getByTestId('coverage-line')).toHaveTextContent('공시가격이 확정되면 늘어나요');
+    expect(screen.getByTestId('s12-no-open-deadline')).toHaveTextContent(
+      '지금 의견을 낼 수 있는 공람·공고는 없어요',
+    );
+    fireEvent.click(
+      within(screen.getByTestId('mode-chips')).getByRole('radio', { name: '실거주' }),
+    );
+    await waitFor(() => expect(screen.queryByTestId('funds-head')).toBeNull());
+    expect(useAnalysisStore.getState().opportunity.use).toBe('live');
+  });
+
+  it('P9 A-4 대출 없음·실거주(35억): 동마다 필요 상승률이 같아 안내 줄, 열 머리 설명', async () => {
+    setAll({ ...CASH_35(), opportunity: { use: 'live' } });
+    renderAt('/analyze/regions');
+    expect(await screen.findByTestId('required-g-flat', {}, { timeout: 5000 })).toHaveTextContent(
+      '지금 조건(대출 없음·실거주)에서는',
+    );
+    expect(screen.getByTestId('required-g-head')).toHaveTextContent('활용 방식과 대출에 따라');
+  });
+
   it('예시 입력(4.5%): 최대 매입가 2억 3,700만', async () => {
     setAll({ ...EXAMPLE_SECTIONS, assumptions: { mortgageRatePct: 4.5 } });
     renderAt('/analyze/regions');

@@ -33,7 +33,8 @@
     "confirm:official": "tsx scripts/confirm-official.ts",
     "build:deposit": "tsx scripts/deposit-rates.ts",
     "build:rents": "tsx scripts/build-rents.ts",
-    "import:gosi": "tsx scripts/import-gosi.ts"
+    "import:gosi": "tsx scripts/import-gosi.ts",
+    "diag:jeonse": "tsx scripts/diag/jeonse-ratio.ts"
   },
   "dependencies": {
     "pretendard": "1.3.9",

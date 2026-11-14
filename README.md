@@ -86,15 +86,46 @@ npm run build:rents     # 아파트 전월세 실거래 → public/data/gangnam/
 npm run import:gosi     # 프로토타입 추출 결과 → public/data/gangnam/gosi.json(단독 실행, fetch:gangnam에 없음)
 ```
 
+- **Node 22.5 이상 필요(이 스크립트만 해당, 앱 빌드·실행과 무관).** 시작할 때 버전을 확인하고, 낮으면 사유와 필요한 버전을 적고 바로 멈춘다.
+  `package.json`의 engines(앱 요건 Node 20 이상)는 바꾸지 않았다. `npm run build`·Vercel 빌드에는 이 명령이 들어 있지 않다.
+
 - 프로토타입 저장소(propedia-pretotype)를 이 순서로 찾는다: 환경변수 `PRETOTYPE_DIR` → `../propedia-pretotype-main` → `../propedia-pretotype`.
   다른 곳에 있으면 `PRETOTYPE_DIR`를 지정한다(Windows PowerShell: `$env:PRETOTYPE_DIR='D:\work\propedia-pretotype'; npm run import:gosi`).
   못 찾으면 아무것도 바꾸지 않고 건너뛴다.
 - 읽는 것: `extractions/D*.json`, `seed/bjd_codes.csv`, `seed/stage_templates.yaml`(단계 이름표), `db/propedia.db`(읽기 전용: 근거 확인 결과
   evidence_ok, 사업 단계·필지 목록·근거 확인된 수치, 문서 출처 URL). DB를 읽으려고 Node 22.5 이상의 내장 `node:sqlite`를 쓴다(이 스크립트만).
-- 옮기기만 한다(문서를 다시 읽거나 추출하지 않음). 좌표(lat·lon·coord_source)·쪽 이미지·검수 대기 목록은 가져오지 않는다.
-  근거 확인 실패·검수 필요·참고 순위 없는 배경 항목은 건수만 남긴다. summary에 쓰면 안 되는 말이 있으면 그 summary만 null로 바꾼다.
-- 기한의 진행 중/끝남은 이 명령을 실행한 날짜 기준이다. 프로토타입에서 새 문서를 추출하면 이 명령을 다시 실행한다.
+- 옮기기만 한다(문서를 다시 읽거나 추출하지 않음). 좌표(lat·lon·coord_source)·쪽 이미지는 가져오지 않는다.
+  근거 확인 실패·참고 순위 없는 배경 항목은 건수만 남긴다. summary에 쓰면 안 되는 말이 있으면 그 summary만 null로 바꾼다.
+- 검수 필요 항목(프로토타입 `needs_review`)은 `pending_review[]`에 따로 둔다(사유·근거 문장·문서·쪽·프로토타입 쪽 경로 문자열). 화면 지표에는 쓰지 않는다.
+- 기한 상태(시작 전·진행 중·끝남)는 화면을 보는 날짜로 계산한다(gosi.json에는 날짜만). 프로토타입에서 새 문서를 추출하면 이 명령을 다시 실행한다.
 - 확인 화면: http://localhost:5173/dev/gosi
+
+### 고시 검수(data-src/manual/gosi-review.yaml)
+
+1. `npm run dev` → http://localhost:5173/dev/gosi 의 "검수 대기" 표에서 근거 문장·문서·쪽을 본다.
+   근거 문장만으로 판단이 어려우면 프로토타입을 띄워 적힌 쪽(`/pages/D2/p012.jpg` 같은 경로)을 본다. 어려운 항목은 skip으로 둔다.
+2. 행의 accept·reject·skip 버튼을 누르면 YAML 조각이 클립보드에 복사된다(화면은 파일을 쓰지 않는다).
+3. `data-src/manual/gosi-review.yaml` 맨 아래(`[]` 줄은 지운다)에 붙여 넣고 `npm run import:gosi`를 실행한다.
+
+```yaml
+- key: D2-04 # pending_review의 key
+  decision: accept # accept | reject | skip
+  checked_on: 2026-11-15
+  note: '' # 선택
+  fix: # 선택. accept하면서 범위를 고칠 때만(scope_type·scope_ref·tier)
+    scope_type: BJD
+    scope_ref: ['1168011000']
+```
+
+- accept → `items[]`로 올리고 `review: {state: manual_accepted, checked_on, note, fixed}`. reject → `excluded.manual_rejected`.
+  skip·양식에 없음 → 검수 대기에 남음. 같은 key가 여러 번이면 마지막 항목, 검수 대기에 없는 key는 경고 후 무시.
+- 원문 제목·근거 문장은 고치지 않는다. 이 파일은 git에 올린다(.gitignore 예외).
+
+## 전세가율 진단(P9)
+
+```bash
+npm run diag:jeonse     # 압구정동·도곡동·세곡동 30평대 단지별 표·전세 샘플·판정 1~5(읽기 전용, -- --band=30 --dong=압구정동,…)
+```
 
 ## 문서
 

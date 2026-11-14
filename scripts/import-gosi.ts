@@ -10,7 +10,9 @@
  *     좌표 열(lat·lon·coord_source), pages(쪽 이미지), review_queue는 읽지 않는다.
  * 문서를 다시 읽거나 새로 추출하지 않는다. 외부 API를 부르지 않는다. fetch:gangnam 체인에 넣지 않는다(외부 저장소 의존).
  * 프로토타입 저장소를 못 찾으면 아무것도 바꾸지 않고 건너뛴다(exit 0).
- * DB를 읽는 데 Node 22.5 이상의 내장 node:sqlite를 쓴다(이 스크립트만, 앱 런타임과 무관).
+ * DB를 읽는 데 Node 22.5 이상의 내장 node:sqlite를 쓴다(이 스크립트만, 앱 런타임과 무관). 시작할 때 버전을 확인한다.
+ * P9 A-3: data-src/manual/gosi-review.yaml(사람 검수 양식)이 있으면 읽어 accept 항목을 items[]로 올린다.
+ *         review_queue는 applicability_rules 행의 사유·제안 값만, pages는 image_url(경로 문자열)만 읽는다.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,7 +20,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import YAML from 'yaml';
-import { GosiFileSchema } from '../src/data/gosi';
+import { GosiFileSchema, deadlineState } from '../src/data/gosi';
 import { ComplexesFileSchema } from '../src/data/gangnam';
 import { commitOutputs } from './lib/atomic';
 import {
@@ -144,13 +146,32 @@ async function readDb(file: string): Promise<PrototypeDb> {
         pdf_page: r.pdf_page === null ? null : Number(r.pdf_page),
       })),
       parcels: q(
-        `SELECT p.project_key, pp.pnu, pp.basis
+        `SELECT p.project_key, pp.pnu, pp.basis, pp.verified
            FROM project_parcels pp JOIN projects p ON p.id = pp.project_id`,
       ).map((r) => ({
         project_key: String(r.project_key),
         pnu: String(r.pnu),
         basis: String(r.basis),
+        verified: Number(r.verified) === 1,
       })),
+      // P9 A-3 검수 목록(항목 쪽만). 좌표·이미지 없음
+      review_queue: q(
+        `SELECT ref_key, item_type, title, reason, proposed FROM review_queue
+          WHERE ref_table = 'applicability_rules'`,
+      ).map((r) => ({
+        ref_key: String(r.ref_key),
+        item_type: String(r.item_type),
+        title: String(r.title),
+        reason: String(r.reason),
+        proposed: str(r.proposed),
+      })),
+      // 쪽 이미지 경로 문자열만(이미지·본문 text 열은 읽지 않는다)
+      page_paths: Object.fromEntries(
+        q(
+          `SELECT d.doc_id, pg.pdf_page, pg.image_url
+             FROM pages pg JOIN documents d ON d.id = pg.document_id`,
+        ).map((r) => [`${String(r.doc_id)}:${Number(r.pdf_page)}`, String(r.image_url)]),
+      ),
     };
   } finally {
     db.close();
@@ -172,7 +193,22 @@ function todaySeoul(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
 }
 
+/** P9 A-7 이 스크립트만 node:sqlite(Node 22.5+)가 필요하다. 앱 빌드·실행과 무관. 미달이면 사유 문자열 */
+export const NODE_MIN_FOR_GOSI = '22.5.0';
+export function nodeVersionProblem(version: string): string | null {
+  const [a = 0, b = 0] = version.replace(/^v/, '').split('.').map(Number);
+  if (a > 22 || (a === 22 && b >= 5)) return null;
+  return `import:gosi는 프로토타입 DB를 읽는 데 Node 내장 node:sqlite를 써서 Node ${NODE_MIN_FOR_GOSI} 이상이 필요해요(지금 ${version}). 앱 빌드·실행(npm run build)은 이 스크립트와 무관해요.`;
+}
+
+export const GOSI_REVIEW_FILE = path.join(ROOT, 'data-src', 'manual', 'gosi-review.yaml');
+
 async function main() {
+  const nodeProblem = nodeVersionProblem(process.versions.node);
+  if (nodeProblem) {
+    console.error(nodeProblem);
+    process.exit(1);
+  }
   const dir = findPretotypeDir(process.env, ROOT);
   if (!dir) {
     console.warn(
@@ -219,6 +255,12 @@ async function main() {
     stageLabelsFrom: 'seed/stage_templates.yaml',
     complexes,
     builtOn: todaySeoul(),
+    review: fs.existsSync(GOSI_REVIEW_FILE)
+      ? {
+          file: path.relative(ROOT, GOSI_REVIEW_FILE).split(path.sep).join('/'),
+          raw: YAML.parse(fs.readFileSync(GOSI_REVIEW_FILE, 'utf8')) as unknown,
+        }
+      : null,
     generatedAt: new Date().toISOString(),
     repo: path.basename(dir),
     commit: gitCommit(dir),
@@ -262,11 +304,14 @@ async function main() {
     `  기한: ${JSON.stringify(
       count(
         f.projects.flatMap((p) => p.deadlines),
-        (d) => d.status,
+        (d) => deadlineState(d, f.built_on),
       ),
-    )} (빌드 날짜 ${f.built_on})`,
+    )} (오늘 ${f.built_on} 기준 참고값, 화면은 보는 날짜로 다시 계산)`,
   );
   console.log(`  제외: ${JSON.stringify(f.excluded)}`);
+  console.log(
+    `  검수: 양식 ${f.review.file ?? '없음'} · accept ${f.review.accepted} · reject ${f.review.rejected} · skip ${f.review.skipped} · 대기 ${f.pending_review.length}건`,
+  );
   console.log(`  단계 이름표: ${f.source.stage_labels_from ?? '없음(코드만)'}`);
   const names = new Map(
     ComplexesFileSchema.parse(

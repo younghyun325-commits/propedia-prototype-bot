@@ -5,6 +5,7 @@ import {
   HeaderChip,
   InfoNote,
   LimitTable,
+  MoneyInput,
   PendingNote,
   RuleChips,
   type LimitRow,
@@ -21,7 +22,11 @@ import { isPending, type Calc, type TraceWarning } from '../../engine/types';
 import { pendingLabels, type FundingModel } from '../../lib/fundingModel';
 import { formatMan } from '../../lib/money';
 import { useFundingView } from '../../lib/useFundingModel';
-import { useAnalysisStore } from '../../store/analysis';
+import { useAnalysisStore, type AnalysisSections } from '../../store/analysis';
+import { gangnamLoaders } from '../../data/loadGangnam';
+import type { Rule } from '../../data/types';
+import { AUX_SOURCE_TEXT, s09DepositAux } from '../../lib/depositAux';
+import { S09_DEPOSIT_NO_LOAN, S09_DEPOSIT_RETURN, S09_DEPOSIT_TITLE } from '../../lib/depositNotes';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { KV, KVBox, RateSourceChip, WarningsList } from './parts';
 
@@ -142,6 +147,70 @@ function RateEditor({ m }: { m: FundingModel }) {
 }
 
 const TERM_CHOICES = [120, 180, 240, 300, 360, 420, 480];
+
+/**
+ * P9 B-4 최대 시세 카드 아래 접힌 줄 "전세나 월세를 놓는 경우". 기존 최대 시세(실거주)는 바꾸지 않고 보조로만 보인다.
+ * 보증금: 이 자리 입력 → S10 입력값 → S06에서 고른 단지의 전세 중앙값 → 0. 대출은 0(전세를 놓은 상태의 대출 조건 미확인).
+ */
+function DepositAux({
+  m,
+  rules,
+  asOf,
+  sections,
+}: {
+  m: FundingModel;
+  rules: readonly Rule[];
+  asOf: string;
+  sections: AnalysisSections;
+}) {
+  const rents = gangnamLoaders.rentCompare.useData();
+  const [inputMan, setInputMan] = useState<number | null>(null);
+  const sel = sections.mortgage.selectedComplex ?? null;
+  const row =
+    sel && rents.data
+      ? (rents.data.rows.find((r) => r.complex_id === sel.complexId && r.area_band === sel.band) ??
+        null)
+      : null;
+  const aux = s09DepositAux({
+    sections,
+    equityMan: m.equityMan,
+    complexRow: row,
+    inputMan,
+    rules,
+    asOf,
+  });
+  return (
+    <details
+      className="mt-4 rounded-control border border-border px-4 py-3"
+      data-testid="deposit-aux"
+    >
+      <summary className="cursor-pointer text-sm font-medium text-ink">{S09_DEPOSIT_TITLE}</summary>
+      <div className="mt-3 space-y-2 text-sm">
+        <p className="font-semibold text-ink" data-testid="deposit-aux-text">
+          {aux.text}
+        </p>
+        <p className="text-xs text-ink-muted" data-testid="deposit-aux-source">
+          보증금: {AUX_SOURCE_TEXT[aux.source]}
+          {aux.source === 'complex' && sel ? ` (${sel.name})` : ''} · {aux.calc.trace.formula}
+        </p>
+        <p className="text-ink-sub">{S09_DEPOSIT_RETURN}</p>
+        <p className="text-ink-sub">{S09_DEPOSIT_NO_LOAN}</p>
+        {aux.calc.value.excluded.map((e) => (
+          <p key={e.key} className="text-xs text-ink-muted">
+            반영 안 됨: {e.label}
+          </p>
+        ))}
+        <MoneyInput
+          id="aux-deposit"
+          label="받을 보증금 직접 넣기"
+          value={inputMan}
+          onChange={setInputMan}
+          optional
+        />
+      </div>
+    </details>
+  );
+}
 
 export default function S09FundingResultPage() {
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
@@ -399,6 +468,7 @@ export default function S09FundingResultPage() {
       testId="max-card"
     >
       {maxBody}
+      <DepositAux m={m} rules={rules} asOf={view.asOf} sections={view.sections} />
     </Card>
   );
 

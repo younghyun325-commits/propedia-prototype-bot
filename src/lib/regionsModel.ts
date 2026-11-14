@@ -8,7 +8,8 @@ import type { GosiFile } from '../data/gosi';
 import type { RentCompareFile } from '../data/rentCompare';
 import type { RatesFile, Rule } from '../data/types';
 import type { AreaBand } from '../engine/areaBand';
-import type { RegionsInput, RequiredGrowthResult } from '../engine/regions';
+import { acqCostRateFromRules } from '../engine/funding';
+import { isDepositMode, type RegionsInput, type RequiredGrowthResult } from '../engine/regions';
 import { isPending } from '../engine/types';
 import type { AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
@@ -50,6 +51,8 @@ export function buildRegionsInput(args: {
   rents: RentCompareFile | null;
   index: IndexFile | null;
   gosi: GosiFile | null;
+  /** 화면을 보는 날짜(YYYY-MM-DD, 기한 상태) */
+  today: string;
 }): RegionsInput {
   const { sections: s, model: m, ctx } = args;
   const dongs = [
@@ -59,10 +62,23 @@ export function buildRegionsInput(args: {
     .sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
   const maxPriceMan = maxPurchasePrice(s, m);
   const months = args.index?.months ?? [];
+  const mode = s.opportunity.use ?? 'live';
+  const dep = isDepositMode(mode);
+  const equityMan = m && m.equityMan > 0 ? m.equityMan : null;
   const requiredGrowth =
-    m && ctx && maxPriceMan !== null
-      ? (price: number): RequiredGrowthResult => {
-          const r = requiredGrowthAt(s, m, ctx, price);
+    m && ctx && (dep ? equityMan !== null : maxPriceMan !== null)
+      ? (a: {
+          priceMan: number;
+          depositMan?: number;
+          rentMonthlyMan?: number | null;
+        }): RequiredGrowthResult => {
+          const r = requiredGrowthAt(
+            s,
+            m,
+            ctx,
+            a.priceMan,
+            dep ? { depositMan: a.depositMan, rentMonthlyMan: a.rentMonthlyMan } : undefined,
+          );
           return r.status === 'ok' ? { status: 'ok', g: r.g, trace: r.trace } : r;
         }
       : null;
@@ -82,5 +98,12 @@ export function buildRegionsInput(args: {
     maxPriceMan,
     gradeABOnly: s.regions.gradeABOnly ?? false,
     requiredGrowth,
+    today: args.today,
+    mode,
+    equityMan,
+    acqCostRate: ctx ? acqCostRateFromRules(ctx.rules, ctx.asOf) : null,
+    wolseUserDepositMan: s.opportunity.wolseDepositMan ?? null,
+    wolseUserRentMan: s.opportunity.wolseRentMan ?? null,
+    officialConfirmed: args.estimates.official_status === 'confirmed',
   };
 }

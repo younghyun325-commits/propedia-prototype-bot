@@ -3,7 +3,9 @@
  * scripts/import-gosi.ts(생성·검증)와 화면(S12, Ctrl K 단지 요약, /dev/gosi)이 같이 쓴다.
  *
  * 프로토타입(propedia-pretotype)이 이미 추출·검증한 결과를 옮기기만 한다. 문서를 다시 읽거나 고쳐 쓰지 않는다
- * (summary에 쓰면 안 되는 말이 있으면 null로 바꾸는 것만 한다). 좌표·쪽 이미지·검수 대기 목록은 가져오지 않는다.
+ * (summary에 쓰면 안 되는 말이 있으면 null로 바꾸는 것만 한다). 좌표·쪽 이미지는 가져오지 않는다.
+ * P9: 검수 필요 항목은 pending_review[]로 따로 두고(쪽 이미지는 경로 문자열만), 사람이 data-src/manual/gosi-review.yaml에
+ * accept한 항목만 items[]로 올린다(review.state manual_accepted). 기한 상태(upcoming·open·ended)는 화면을 보는 날짜로 계산한다.
  * 고시 내용은 근거로 보여 줄 뿐, 가격·정렬에 점수로 섞지 않는다.
  */
 import { z } from 'zod';
@@ -74,6 +76,15 @@ export const GosiItemSchema = z.strictObject({
   scope_basis: ScopeBasisSchema,
   /** 펼친 법정동(city_wide면 빈 배열) */
   bjd_codes: z.array(BjdCodeSchema),
+  /** P9 A-3 사람 검수로 올린 항목이면 그 기록. 프로토타입 검증만 거친 항목은 null */
+  review: z
+    .strictObject({
+      state: z.literal('manual_accepted'),
+      checked_on: DateStr,
+      note: z.string(),
+      fixed: z.boolean(),
+    })
+    .nullable(),
 });
 export type GosiItem = z.infer<typeof GosiItemSchema>;
 
@@ -86,8 +97,6 @@ export const GosiDeadlineSchema = z.strictObject({
   places: z.array(z.string()),
   evidence: z.string().nullable(),
   pdf_page: z.number().int().nullable(),
-  /** 빌드 날짜(built_on) 기준. 마감일 당일까지 open */
-  status: z.enum(['open', 'ended']),
 });
 export type GosiDeadline = z.infer<typeof GosiDeadlineSchema>;
 
@@ -133,17 +142,48 @@ export const GosiProjectSchema = z.strictObject({
 });
 export type GosiProject = z.infer<typeof GosiProjectSchema>;
 
+/** P9 A-3 검수 대기 항목(프로토타입 applicability_rules.needs_review + review_queue) */
+export const PendingReviewSchema = z.strictObject({
+  /** item_key(applicability_rules) */
+  key: z.string().min(1),
+  /** 프로토타입 항목 유형(policy·plan·notice·stat) */
+  item_type: z.string(),
+  /** 검수 목록 유형(review_queue.item_type: vision_item·scope_uncertain 등). 없으면 null */
+  review_kind: z.string().nullable(),
+  /** 원문 제목(그대로) */
+  title: z.string().min(1),
+  /** 검수가 필요한 사유(프로토타입 review_queue.reason) */
+  reason: z.string(),
+  /** 원문 근거 문장(그대로) */
+  evidence: z.string().min(1),
+  doc_id: z.string(),
+  doc_title: z.string().nullable(),
+  gosi_no: z.string().nullable(),
+  published_at: DateStr.nullable(),
+  pdf_page: z.number().int().positive(),
+  /** 프로토타입 쪽 이미지 경로 문자열(예: /pages/D2/p012.jpg). 이미지는 가져오지 않는다 */
+  page_path: z.string().nullable(),
+  /** 프로토타입 review_queue.proposed(현재 값·고칠 수 있는 칸). 없으면 null */
+  proposed: z.record(z.string(), z.unknown()).nullable(),
+  tier: z.enum(['applies', 'background']),
+  scope_type: ScopeTypeSchema,
+  scope_ref: z.array(z.string()),
+});
+export type PendingReview = z.infer<typeof PendingReviewSchema>;
+
 export const ComplexLinkSchema = z.strictObject({
   complex_id: z.string().min(1),
   project_key: z.string().min(1),
   link_basis: LinkBasisSchema,
   pnu: PnuSchema,
+  /** P9 A-8 프로토타입 필지 검수(project_parcels.verified). 대표 지번만이면 false */
+  verified: z.boolean(),
 });
 export type ComplexLink = z.infer<typeof ComplexLinkSchema>;
 
 export const GosiFileSchema = z.strictObject({
   generated_at: z.string().min(1),
-  /** 기한 상태(open·ended)를 정한 날짜 */
+  /** 가져온 날짜(서울). 기한 상태는 이 날짜가 아니라 화면을 보는 날짜로 계산한다(deadlineState) */
   built_on: DateStr,
   source: z.strictObject({
     repo: z.string(),
@@ -162,20 +202,49 @@ export const GosiFileSchema = z.strictObject({
   ),
   city_wide: z.array(z.string()),
   complex_links: z.array(ComplexLinkSchema),
+  /** P9 A-3 검수 대기(items[]에 넣지 않음) */
+  pending_review: z.array(PendingReviewSchema),
   excluded: z.strictObject({
     evidence_fail: z.number().int().nonnegative(),
+    /** 검수 대기로 남은 항목 수(= pending_review 길이) */
     needs_review: z.number().int().nonnegative(),
     background_unranked: z.number().int().nonnegative(),
+    /** gosi-review.yaml에서 reject한 항목 */
+    manual_rejected: z.number().int().nonnegative(),
+  }),
+  /** 검수 양식 반영 결과 */
+  review: z.strictObject({
+    /** 양식 파일 경로(없으면 null) */
+    file: z.string().nullable(),
+    accepted: z.number().int().nonnegative(),
+    rejected: z.number().int().nonnegative(),
+    skipped: z.number().int().nonnegative(),
   }),
 });
 export type GosiFile = z.infer<typeof GosiFileSchema>;
 
-/** 화면 문구: 단지 ↔ 사업 연결 근거 */
+/** 화면 문구: 단지 ↔ 사업 연결 근거(P9 A-8 map_reading 정식 값, verified 분기는 linkBasisText) */
 export const LINK_BASIS_TEXT: Record<LinkBasis, string> = {
-  parcel_table: '고시의 필지 목록에 있는 필지',
-  map_reading: '고시 도면을 보고 읽은 필지(검수 전, 구역 경계는 확인 안 됨)',
-  representative_only: '고시의 대표 지번과 같은 필지(구역 전체 경계는 확인 안 됨)',
+  parcel_table: '고시의 필지 목록에 있는 필지예요',
+  map_reading: '고시 도면을 보고 읽은 필지예요(검수 전)',
+  representative_only: '고시의 대표 지번과 같은 필지예요(구역 전체 경계는 확인 안 됨)',
 };
+/** 검수가 끝난 필지(verified)면 근거와 상관없이 필지 목록과 같은 필지 */
+export const LINK_VERIFIED_TEXT = '고시의 필지 목록과 같은 필지예요';
+
+export function linkBasisText(l: { link_basis: LinkBasis; verified: boolean }): string {
+  return l.verified ? LINK_VERIFIED_TEXT : LINK_BASIS_TEXT[l.link_basis];
+}
+
+/** P9 A-5 기한 상태: 화면을 보는 날짜(today, YYYY-MM-DD) 기준. 시작 전 upcoming, 마감일 당일까지 open, 다음 날부터 ended */
+export type DeadlineState = 'upcoming' | 'open' | 'ended';
+export function deadlineState(
+  d: { starts_on: string | null; due_on: string },
+  today: string,
+): DeadlineState {
+  if (d.starts_on && today < d.starts_on) return 'upcoming';
+  return today <= d.due_on ? 'open' : 'ended';
+}
 
 export const TIER_CLASS_LABEL: Record<'a' | 'b' | 'c', string> = {
   a: '효력 고시',

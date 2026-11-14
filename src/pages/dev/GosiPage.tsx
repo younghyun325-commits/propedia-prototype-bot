@@ -1,7 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { gangnamLoaders } from '../../data/loadGangnam';
-import { LINK_BASIS_TEXT, TIER_CLASS_LABEL, type ScopeBasis } from '../../data/gosi';
+import {
+  TIER_CLASS_LABEL,
+  deadlineState,
+  linkBasisText,
+  type PendingReview,
+  type ScopeBasis,
+} from '../../data/gosi';
+import { todaySeoul } from '../../lib/depositNotes';
+import { reviewYamlSnippet, type ReviewChoice } from '../../lib/gosiView';
 
 /**
  * 개발용: 계획·사업 고시 근거 확인 화면(/dev/gosi). 사이드바에 넣지 않는다.
@@ -15,6 +23,88 @@ const SCOPE_BASIS_TEXT: Record<ScopeBasis, string> = {
   parcel_prefix: '필지 PNU 앞 10자리(PARCEL)',
   city_wide: '법정동에 붙이지 않음(SIDO, 시 전체)',
 };
+
+/** P9 A-3 검수 대기 표. 버튼은 YAML 조각을 클립보드에 복사만 한다(파일을 쓰지 않는다) */
+function ReviewSection({ list, total }: { list: PendingReview[]; total: number }) {
+  const [copied, setCopied] = useState<Record<string, ReviewChoice>>({});
+  const today = todaySeoul();
+  const decided = total - list.length + Object.keys(copied).length;
+  const copy = async (p: PendingReview, c: ReviewChoice) => {
+    const text = reviewYamlSnippet(p, c, today);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      window.prompt('복사해서 gosi-review.yaml 맨 아래에 붙여 넣으세요', text);
+    }
+    setCopied((x) => ({ ...x, [p.key]: c }));
+  };
+  return (
+    <section data-testid="gosi-review">
+      <h2 className="text-lg font-semibold">검수 대기 {list.length}건</h2>
+      <p className="text-sm" data-testid="review-progress">
+        {total}건 중 {decided}건 판단함 · 버튼을 누르면 YAML 조각이 복사돼요.
+        data-src/manual/gosi-review.yaml 맨 아래에 붙여 넣고 <code>npm run import:gosi</code>를
+        실행하세요.
+      </p>
+      <p className="text-xs text-ink-muted">
+        근거 문장만으로 판단이 어려우면 프로토타입을 띄워 적힌 쪽을 보세요. 판단이 어려운 항목은
+        skip으로 두면 됩니다.
+      </p>
+      <table className="mt-2 w-full text-left text-sm" data-testid="review-table">
+        <thead className="text-ink-muted">
+          <tr>
+            <th className="font-normal">제목</th>
+            <th className="font-normal">사유</th>
+            <th className="font-normal">근거 문장</th>
+            <th className="font-normal">문서·쪽</th>
+            <th className="font-normal">프로토타입 쪽 경로</th>
+            <th className="font-normal">적용 범위</th>
+            <th className="font-normal">판단</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((p) => (
+            <tr key={p.key} className="border-t border-border align-top" data-testid="review-row">
+              <td>
+                {p.title}
+                <p className="text-xs text-ink-muted">
+                  {p.key} · {p.item_type}
+                  {p.review_kind ? ` · ${p.review_kind}` : ''} · {p.tier}
+                </p>
+              </td>
+              <td className="text-xs">{p.reason}</td>
+              <td className="text-xs text-ink-sub">“{p.evidence}”</td>
+              <td className="text-xs">
+                {p.doc_title ?? p.doc_id}
+                {p.gosi_no ? ` · ${p.gosi_no}` : ''}
+                {p.published_at ? ` · ${p.published_at}` : ''} · {p.pdf_page}쪽
+              </td>
+              <td className="text-xs">
+                <code>{p.page_path ?? '—'}</code>
+              </td>
+              <td className="text-xs">
+                {p.scope_type} {p.scope_ref.join(', ')}
+              </td>
+              <td className="whitespace-nowrap">
+                {(['accept', 'reject', 'skip'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => void copy(p, c)}
+                    className={`mr-1 rounded border px-2 py-0.5 text-xs ${copied[p.key] === c ? 'border-primary-ink bg-primary-soft' : 'border-border'}`}
+                    data-testid={`review-${c}`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
 export default function GosiPage() {
   const g = gangnamLoaders.gosi.useData();
@@ -60,14 +150,21 @@ export default function GosiPage() {
         <p className="mt-1 text-sm text-ink-sub">
           {f.source.repo} {f.source.commit?.slice(0, 7) ?? '(커밋 모름)'} · 추출{' '}
           {f.source.extracted_at.from} ~ {f.source.extracted_at.to} · 프로토타입 DB{' '}
-          {f.source.db_build_at ?? '—'} · 빌드 날짜 {f.built_on}(기한 상태 기준)
+          {f.source.db_build_at ?? '—'} · 가져온 날짜 {f.built_on} · 기한 상태는 오늘(
+          {todaySeoul()}) 기준
         </p>
         <p className="text-sm" data-testid="gosi-excluded">
-          제외: 근거 문장 확인 실패 {f.excluded.evidence_fail} · 검수 필요 {f.excluded.needs_review}{' '}
-          · 참고 순위 없는 배경 {f.excluded.background_unranked} · 단계 이름표{' '}
+          제외: 근거 문장 확인 실패 {f.excluded.evidence_fail} · 검수 대기 {f.excluded.needs_review}{' '}
+          · 사람이 reject {f.excluded.manual_rejected} · 검수로 올림 {f.review.accepted} · 참고 순위
+          없는 배경 {f.excluded.background_unranked} · 단계 이름표{' '}
           {f.source.stage_labels_from ?? '없음(코드만)'}
         </p>
       </header>
+
+      <ReviewSection
+        list={f.pending_review}
+        total={f.pending_review.length + f.review.accepted + f.review.rejected}
+      />
 
       <section>
         <h2 className="text-lg font-semibold">문서 {f.documents.length}개</h2>
@@ -220,7 +317,10 @@ export default function GosiPage() {
                 <td>{p.stage_as_of}</td>
                 <td className="text-xs">
                   {p.deadlines
-                    .map((d) => `${d.title} ${d.starts_on ?? ''}~${d.due_on} (${d.status})`)
+                    .map(
+                      (d) =>
+                        `${d.title} ${d.starts_on ?? ''}~${d.due_on} (${deadlineState(d, todaySeoul())})`,
+                    )
                     .join(' / ') || '—'}
                 </td>
                 <td className="text-xs">{p.facts.length}개</td>
@@ -248,7 +348,8 @@ export default function GosiPage() {
                 <td>{l.project_key}</td>
                 <td>{l.pnu}</td>
                 <td>
-                  {l.link_basis} — {LINK_BASIS_TEXT[l.link_basis]}
+                  {l.link_basis} — {linkBasisText(l)}
+                  {l.verified ? ' (검수 끝)' : ''}
                 </td>
               </tr>
             ))}

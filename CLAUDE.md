@@ -108,6 +108,22 @@ https://propedia-prototype.vercel.app 으로 링크한다.
   전세가율 중앙값(전세 중앙값 ÷ 추정 중심, 둘 다 있는 행), 전환율 중앙값(단지 기준 행), 3년 변동률(과거 기록), 동 중앙값으로 다시 계산한
   필요 연 상승률(최대 매입가를 넘으면 over_max), 이 동에만 붙은 고시 항목·사업 수. 점수·순위·합친 지표를 만들지 않는다(결과에 score·rank 키
   없음, 테스트). 정렬은 사용자가 고른 기준 하나, 값 없음은 맨 뒤. 최대 매입가는 S09 '고른 대출 포함'(대출 없음이면 자기자본), 없으면 조건 필터 없이.
+- (P9) 받는 보증금(전세·월세를 놓고 사는 경우)은 매입에 쓸 수 있는 돈이지만 돌려줘야 하는 돈이다. 화면에서 둘을 함께 말한다(문구는
+  src/lib/depositNotes.ts 한 곳, S09·S11·S12 공유). 계산은 src/engine/funding.ts(maxPriceWithDeposit·fundsNeeded·depositForRow, Calc 형식).
+  전세를 놓은 상태의 담보대출 조건(`loan.with_tenant_deposit`)은 확인 전이라 **기본 대출 0**, 사용자가 넣은 추가 대출만 더하고
+  warning `loan_rule_unverified`. 취득 부대비용(`tax.acquisition.rate` + `cost.purchase_brokerage.rate`)이 null이면 0 + excluded.
+  임대 관련 세금·규제(`tax.rental_income`, `cost.jeonse_guarantee`, 임대사업자·종부세 합산)는 계산하지 않고 "반영 안 됨".
+  필요한 내 돈이 음수면 0 + `deposit_exceeds_price`. 기존 S09 최대 매입가(실거주, fundingModel)는 바꾸지 않고 보조로만 보인다.
+- (P9) 전세 기준 판정은 **단지×평형대 행 단위**(D = depositForRow: 전세 → 행 신규 전세 중앙값, 월세 → 직접 입력 → 행 월세 보증금 중앙값).
+  S12 전세·월세 모드 조건: fundsNeeded(추정 중심, D) ≤ 보유 자산, 하한도 같은 방식, D 없는 행은 `no_deposit_data`. 동 단위 값(필요한 내 돈,
+  동별 필요 상승률의 D·환산 월세)은 그 동 중앙값으로만. 활용 방식은 store `opportunity.use` 하나(S10·S12 칩 공유). 정렬 7종(+필요한 내 돈).
+- (P9) 이상치는 값을 고치지 않고 flags로만(src/engine/regionFlags.ts `FLAG_PARAMS`, 표시 규칙 상수): 전세가율 < 25% `jeonse_ratio_low`,
+  > 75% `jeonse_ratio_high`, 전환율 < 3%·> 8% `conv_rate_odd`, 행 수 < 3 `thin_data`, 전세·매매 전용면적 중앙값 차이 > 3㎡ `area_mismatch`,
+  > 같은 동·평형대 전세 거래가 한 단지에 70% 초과(전세 있는 단지 2곳 이상) `concentrated`. jeonse_ratio_low이고 그 동에 재건축·정비 관련 사업·항목이
+  > 있을 때만 사유에 한 줄을 더한다. 판단 문구 없이 숫자와 사유만. '갭투자' 대신 "전세를 놓고 사는 경우".
+- (P9) 계획·사업 고시 기한 상태(upcoming·open·ended)는 **화면을 보는 날짜**로 계산한다(`deadlineState`, gosi.json에는 날짜만).
+  검수 필요 항목은 `pending_review[]`(items에 넣지 않음), 사람이 data-src/manual/gosi-review.yaml에 accept한 것만 items로 올린다(review 기록).
+  단지 연결 문구는 `linkBasisText`(verified면 "고시의 필지 목록과 같은 필지예요", map_reading은 "(검수 전)").
 
 ## 2. 기술 스택
 
@@ -142,6 +158,8 @@ scripts/estimate/          P6 index.ts(시점 지수·층 효과)·comps.ts(비�
 scripts/deposit-rates.ts   rates.json deposit(ECOS 저축성수신 + finlife 정기예금 12개월 중앙값·상위 5개, build:deposit)
 scripts/build-rents.ts     전월세 비교 → public/data/gangnam/rent-compare.json(build:rents). 순수 함수는 scripts/rents/compare.ts
 scripts/import-gosi.ts     프로토타입(PRETOTYPE_DIR) 추출 결과 → public/data/gangnam/gosi.json(import:gosi). 순수 함수는 scripts/gosi/transform.ts
+                           (Node 22.5+ 확인, data-src/manual/gosi-review.yaml 검수 양식 반영)
+scripts/diag/jeonse-ratio.ts 전세가율 진단(diag:jeonse, 읽기 전용). 판정은 diagnoseDong 순수 함수
 evals/estimate_selection_log.json  build:estimates 설정 선택 기록(/dev/estimates 표, 개발·미리보기 서버만 /data/dev/estimate-selection-log.json)
 evals/price_backtest.md·json 백테스트 결과(/dev/estimates는 개발·미리보기 서버에서만 /data/dev/price-backtest.json으로 받음)
 scripts/build-gangnam.ts   derived → public/data/gangnam/*.json(zod + 상식 검사)
@@ -170,7 +188,9 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   estimate.ts              P6 추정 공용: PARAMS, 구간·후보 설정, 층 구간, B_j 조회, 방법 선택·등급·범위 보정, estimateUnit(Calc)
   stats.ts                 분위수·가중 분위수·반감기 가중치
   opportunity.ts           P7 기회비용(예금 경로 W, 손익분기 매도가·월세, 민감도, 환산 월세)
-  regions.ts               P8 S12 법정동별 사실 지표·정렬·필터·빈 상태(점수·순위 없음)
+  regions.ts               P8 S12 법정동별 사실 지표·정렬·필터·빈 상태(점수·순위 없음). P9 flags·커버리지·전세/월세 모드
+  funding.ts               P9 받는 보증금 반영 최대 매입가·필요한 내 돈·행 보증금(depositForRow)
+  regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -203,34 +223,35 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 
 ## 4. npm 스크립트
 
-| 명령                         | 내용                                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| `npm run dev`                | (predev: build:rules) Vite 개발 서버                                                           |
-| `npm run build`              | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                                     |
-| `npm run preview`            | dist 미리보기                                                                                  |
-| `npm run build:rules`        | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1                         |
-| `npm run fetch:rates`        | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보                  |
-| `npm run fetch:products`     | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)                            |
-| `npm run fetch:complexes`    | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                                  |
-| `npm run fetch:trades`       | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                                 |
-| `npm run match:complexes`    | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                                |
-| `npm run build:coords`       | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                                     |
-| `npm run load:official`      | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험)                 |
-| `npm run eval:matching`      | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                                |
-| `npm run build:gangnam`      | derived → public/data/gangnam/(zod + 상식 검사)                                                |
-| `npm run build:estimates`    | 시점 지수 + 단지×평형대 추정 → gangnam/index.json·estimates.json(+확정 시 official-summary)    |
-| `npm run backtest:estimates` | 백테스트 `-- --mode=rolling`(기본)·`ahead`, `--official=on`은 확정 후 → evals/price_backtest.* |
-| `npm run build:deposit`      | rates.json에 예금 기준 금리(deposit) 붙이기(네트워크 없음)                                     |
-| `npm run build:rents`        | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                 |
-| `npm run confirm:official`   | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                              |
-| `npm run import:gosi`        | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀)           |
-| `npm run fetch:gangnam`      | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:rents    |
-| `npm run fetch:all`          | fetch:rates + fetch:products + build:deposit + build:rules                                     |
-| `npm run check:secrets`      | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                              |
-| `npm test`                   | Vitest 1회 실행                                                                                |
-| `npm run lint`               | ESLint                                                                                         |
-| `npm run typecheck`          | tsc만                                                                                          |
-| `npm run format`             | Prettier 쓰기                                                                                  |
+| 명령                         | 내용                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run dev`                | (predev: build:rules) Vite 개발 서버                                                             |
+| `npm run build`              | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                                       |
+| `npm run preview`            | dist 미리보기                                                                                    |
+| `npm run build:rules`        | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1                           |
+| `npm run fetch:rates`        | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보                    |
+| `npm run fetch:products`     | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)                              |
+| `npm run fetch:complexes`    | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                                    |
+| `npm run fetch:trades`       | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                                   |
+| `npm run match:complexes`    | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                                  |
+| `npm run build:coords`       | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                                       |
+| `npm run load:official`      | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험)                   |
+| `npm run eval:matching`      | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                                  |
+| `npm run build:gangnam`      | derived → public/data/gangnam/(zod + 상식 검사)                                                  |
+| `npm run build:estimates`    | 시점 지수 + 단지×평형대 추정 → gangnam/index.json·estimates.json(+확정 시 official-summary)      |
+| `npm run backtest:estimates` | 백테스트 `-- --mode=rolling`(기본)·`ahead`, `--official=on`은 확정 후 → evals/price_backtest.*   |
+| `npm run build:deposit`      | rates.json에 예금 기준 금리(deposit) 붙이기(네트워크 없음)                                       |
+| `npm run build:rents`        | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                   |
+| `npm run confirm:official`   | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                                |
+| `npm run import:gosi`        | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+) |
+| `npm run diag:jeonse`        | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용)                                             |
+| `npm run fetch:gangnam`      | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:rents      |
+| `npm run fetch:all`          | fetch:rates + fetch:products + build:deposit + build:rules                                       |
+| `npm run check:secrets`      | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                |
+| `npm test`                   | Vitest 1회 실행                                                                                  |
+| `npm run lint`               | ESLint                                                                                           |
+| `npm run typecheck`          | tsc만                                                                                            |
+| `npm run format`             | Prettier 쓰기                                                                                    |
 
 ## 4-1. 수집 데이터와 키
 
@@ -405,8 +426,9 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P6.1 추정 보정(층·최근 가중·범위)** ← 완료(2026-11-14)
 - **P7 S10·S11 기회비용** ← 완료(2026-11-14). 연 비용(788만) 방식 대신 세후 예금 보유기간 말 금액 비교(1-1 P7)
 - **P8 P7 마무리·고시·사업 근거 가져오기·S12 지역 목록** ← 완료(2026-11-15)
-- **P9 POI·조건 판정**
-- **P10 S13 연결**
+- **P9 P8 마무리·데이터 검증·받는 보증금 자금 계획** ← 완료(2026-11-15)
+- **P10 POI·조건 판정**
+- **P11 S13 연결**
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`가 모두 통과해야 완료다.
 
@@ -526,3 +548,19 @@ C: S12 지역 목록(engine/regions.ts, lib/regionsModel.ts)을 만들고 흐름
 두 값(parcel_table·representative_only)에 맞지 않아 link_basis 세 번째 값으로 남겼다. 강남구 전체(SGG) 항목은 동별 고시 수에서 빼고 표 위 한 줄에
 시 전체 항목과 함께 보이며, 행을 펼치면 "강남구 전체에 적용되는 항목"으로 함께 보인다. 정렬 기준 '계획·사업 고시 수'는 동에 붙은 항목 수 + 사업 수다.
 동별 필요 상승률은 S09 대출 조건으로 그 매입가에 다시 맞춘 한도를 쓰고, 대출 합계가 매입가를 넘지 않게 신용대출을 줄였다.
+
+**2026-11-15 · P9** — A-1: `diag:jeonse`로 압구정동 30평대 전세가율 16.56%를 단지별로 대조했다. 판정 1(같은 complex_id×area_band 키) 참,
+2(전세·매매 면적 중앙값 ±3㎡) 거짓(현대13차 108.5 vs 105.5㎡ 한 곳), 3(갱신 섞임) 거짓(갱신·구분 없음 129건 제외), 4(한두 단지 집중) 거짓
+(상위 현대3차 15.1%), 5(중앙값이 최근 범위 안) 참. 14개 단지 모두 1976~1987년 건축이고 단지별 전세가율 14.6~22.2%로 고르게 낮아
+계산 오류가 아니라 실제 값으로 보고 고치지 않았다(비교군 도곡동 44.7%·세곡동 47.8%). A-2: flags(regionFlags.ts)를 rent-compare 행과 S12 동별
+값에 붙였다(30평대: area_mismatch 7개 동, thin_data 신사·율현, jeonse_ratio_low 압구정 + 재건축 한 줄). concentrated는 전세 있는 단지 2곳
+이상일 때만(1곳은 thin_data가 다룸, 전체 2행). A-3: 검수 필요 13건(D2-01~13, 2030 생활권계획 배경 항목)을 pending_review로 옮기고 검수 양식·
+/dev/gosi 버튼(YAML 복사)을 만들었다(양식은 빈 상태, .gitignore 예외). A-4·A-5·A-6·A-8: 필요 상승률 같음 안내, 기한 3상태(화면 날짜),
+커버리지(30평대 262곳 중 183곳 70%), link_basis 문구·verified. A-7: import:gosi Node 22.5 확인, build·vercel.json에 import:gosi 없음(CI 설정 없음).
+B: rules.yaml 3행(loan.with_tenant_deposit·cost.jeonse_guarantee·tax.rental_income, null, category loan 추가) → 36개(확인 전 28).
+rent-compare에 전세 분위·월세 보증금 중앙값·면적 중앙값(매매는 trades-matched 36개월)·갱신 전세 건수·flags(505.7KB, gzip 43.7KB).
+engine/funding.ts, S09 접힌 보조 표시, S12 전세·월세 모드(필요한 내 돈 열·정렬 7종·빈 상태), S11 자금 구성 한 줄·모드 표시·규칙 3종.
+보유 자산 10억·30평대: 조건 맞는 단지×평형대 전세 26 / 실거주 1. 금지어에 갭투자·효율적 추가. 테스트 507개(+45), lint·build 통과.
+해석: 전세 모드 동별 '필요한 내 돈'과 필요 상승률은 동 추정 중심 중앙값 − 동 보증금 중앙값(행별 값의 중앙값이 아님)이고, 그 값이 보유 자산을
+넘으면 필요 상승률은 over_max로 계산하지 않는다. 월세 모드 동 월세는 동 전세 중앙값·전환율로 환산했다. 전세·월세 모드 필요 상승률은 대출 0으로 다시 계산한다.
+S09 보조 표시의 보증금은 이 자리 입력 → S10 입력 → S06 고른 단지 전세 중앙값 → 0 순서. 검수 대기 13건은 모두 background라 accept해도 S12 동별 항목 수에는 들어가지 않는다.

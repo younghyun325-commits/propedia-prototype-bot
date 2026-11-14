@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-14T13:57:17.543Z",
-  "rule_count": 33,
-  "unverified_count": 25,
+  "generated_at": "2026-11-14T18:12:41.948Z",
+  "rule_count": 36,
+  "unverified_count": 28,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -139,6 +139,25 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "Figma R5 목업 값. 원문 대조 필요"
+    },
+    {
+      "rule_key": "cost.jeonse_guarantee",
+      "version": 1,
+      "category": "cost",
+      "label": "전세보증금 반환보증 비용",
+      "condition": {
+        "property": "housing",
+        "tenant": "jeonse"
+      },
+      "value": null,
+      "unit": "ratio",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "전세보증금 반환보증 비용은 보증기관·보증금에 따라 달라 확인하지 못함"
     },
     {
       "rule_key": "cost.purchase_brokerage.rate",
@@ -352,6 +371,25 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "원문 확인 필요"
+    },
+    {
+      "rule_key": "loan.with_tenant_deposit",
+      "version": 1,
+      "category": "loan",
+      "label": "전세·월세 보증금이 있는 주택의 담보대출 조건",
+      "condition": {
+        "property": "housing",
+        "tenant": "deposit"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "전세·월세 보증금이 있는 주택의 담보대출 조건(선순위·임대 목적)을 확인하지 못함"
     },
     {
       "rule_key": "ltv.capital_nonregulated",
@@ -668,6 +706,24 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "14% + 1.4%. 원문 대조 필요. 비과세·세금우대·분리과세 특례는 반영하지 않음"
+    },
+    {
+      "rule_key": "tax.rental_income",
+      "version": 1,
+      "category": "tax",
+      "label": "임대소득 과세",
+      "condition": {
+        "income": "rental"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "임대소득 과세는 소득·주택 수에 따라 달라 별도 단계에서 다룸"
     }
   ]
 }

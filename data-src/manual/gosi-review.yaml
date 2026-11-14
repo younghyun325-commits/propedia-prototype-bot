@@ -1,0 +1,23 @@
+# 계획·사업 고시 검수 양식 (P9 A-3) — 사람이 채운다. npm run import:gosi가 읽는다.
+#
+# 검수 대기 항목은 /dev/gosi(개발 서버) "검수 대기" 표에 있다. 각 행의 accept·reject·skip 버튼을 누르면
+# 아래 형식의 YAML 조각이 클립보드에 복사되니, 이 파일 맨 아래에 붙여 넣고 저장한 뒤 npm run import:gosi를 실행한다.
+#
+#   decision: accept → 항목을 items[]로 올린다(review.state manual_accepted). fix를 쓰면 그 값으로 바꾼다(review.fixed true)
+#             reject → 올리지 않고 excluded.manual_rejected로 센다
+#             skip   → 검수 대기(pending_review)에 그대로 둔다. 양식에 없는 항목도 같다
+#   같은 key가 여러 번 있으면 마지막 항목을 쓴다. 검수 대기 목록에 없는 key는 경고하고 무시한다.
+#   원문 제목·근거 문장은 고쳐 쓰지 않는다. fix로 바꿀 수 있는 것은 scope_type·scope_ref·tier뿐이다.
+#
+# 근거 문장만으로 판단이 어려우면 프로토타입을 띄워 적힌 쪽을 보세요. 판단이 어려운 항목은 skip으로 두면 됩니다.
+#
+# 예:
+# - key: D2-04            # pending_review의 key
+#   decision: accept      # accept | reject | skip
+#   checked_on: 2026-11-15
+#   note: ''              # 선택
+#   fix:                  # 선택. accept하면서 값을 고칠 때만
+#     scope_type: BJD
+#     scope_ref: ['1168010600']
+
+[]

@@ -292,6 +292,11 @@ export function requiredGrowthAt(
   m: FundingModel,
   ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null },
   priceMan: number,
+  /**
+   * P9 B-5 전세·월세 모드: 동 보증금 중앙값·환산 월세로 바꿔 계산. 받는 보증금이 있으면 대출은 0
+   * (전세·월세를 놓은 상태의 대출 조건 loan.with_tenant_deposit 미확인)
+   */
+  override?: { depositMan?: number; rentMonthlyMan?: number | null },
 ): RequiredGrowthAt {
   const o = s.opportunity;
   const rateOptions = depositRateOptions(ctx.rates, o.manualRatePct);
@@ -302,13 +307,23 @@ export function requiredGrowthAt(
   const missing: string[] = [];
   if (rate.ratePct === null) missing.push('비교할 예금 금리(S10)');
   if (!(Number.isInteger(years) && years >= 1 && years <= 30)) missing.push('보유기간(S10)');
-  const D = use === 'jeonse' ? o.jeonseDepositMan : use === 'wolse' ? o.wolseDepositMan : 0;
+  const D =
+    override?.depositMan ??
+    (use === 'jeonse' ? o.jeonseDepositMan : use === 'wolse' ? o.wolseDepositMan : 0);
   if (use !== 'live' && (D === undefined || D === null))
     missing.push(use === 'jeonse' ? '받을 전세 보증금(S10)' : '월세 보증금(S10)');
+  const rent =
+    use === 'wolse'
+      ? override?.rentMonthlyMan !== undefined && override.rentMonthlyMan !== null
+        ? override.rentMonthlyMan
+        : (o.wolseRentMan ?? null)
+      : null;
 
   let loans: OppLoan[] = [];
   let shortfall: number;
-  if (m.include.mortgage || m.include.credit) {
+  if (override?.depositMan !== undefined && use !== 'live') {
+    shortfall = Math.max(0, priceMan - override.depositMan - m.equityMan);
+  } else if (m.include.mortgage || m.include.credit) {
     if (!m.planInput) return { status: 'missing', missing: [...m.planMissing, ...missing] };
     const plan = fundingPlan(
       { ...m.planInput, mortgage: { ...m.planInput.mortgage, priceMan } },
@@ -335,7 +350,7 @@ export function requiredGrowthAt(
       otherCostAnnualMan: o.otherCostMan ?? null,
       use,
       depositReceivedMan: D ?? 0,
-      rentMonthlyMan: use === 'wolse' ? (o.wolseRentMan ?? null) : null,
+      rentMonthlyMan: rent,
       shortfallMan: shortfall,
     },
     ctx.rules,

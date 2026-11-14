@@ -7,7 +7,6 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
-  deadlineStatus,
   expandScope,
   findCoordKeys,
   jibunToPnu,
@@ -24,7 +23,7 @@ import {
   parseBjdCsv,
   parseStageTemplates,
 } from '../scripts/import-gosi';
-import { GosiFileSchema } from '../src/data/gosi';
+import { GosiFileSchema, deadlineState } from '../src/data/gosi';
 import { forbiddenIn } from '../src/lib/wording';
 
 const BJD: BjdRow[] = [
@@ -63,11 +62,12 @@ describe('범위 펼치기', () => {
   });
 });
 
-describe('기한 상태(빌드 날짜 기준)', () => {
+describe('기한 상태(P9: 화면을 보는 날짜 기준, deadlineState)', () => {
   it('마감일 당일은 open, 다음 날 ended', () => {
-    expect(deadlineStatus('2026-11-06', '2026-11-05')).toBe('open');
-    expect(deadlineStatus('2026-11-06', '2026-11-06')).toBe('open');
-    expect(deadlineStatus('2026-11-06', '2026-11-07')).toBe('ended');
+    const d = { starts_on: null, due_on: '2026-11-06' };
+    expect(deadlineState(d, '2026-11-05')).toBe('open');
+    expect(deadlineState(d, '2026-11-06')).toBe('open');
+    expect(deadlineState(d, '2026-11-07')).toBe('ended');
   });
 });
 
@@ -153,6 +153,8 @@ function fixture(items: ExtractionItem[], extra: Partial<PrototypeDb> = {}) {
       },
     ],
     parcels: [],
+    review_queue: [],
+    page_paths: {},
     ...extra,
   };
   return { ex, db };
@@ -186,7 +188,12 @@ describe('항목 제외와 건수', () => {
       item({ item_key: 'D1-03', tier: 'background', tier_class: null, reference_rank: null }),
       item({ item_key: 'D1-04', tier: 'background', tier_class: null, reference_rank: 1 }),
     ]);
-    expect(r.file.excluded).toEqual({ evidence_fail: 1, needs_review: 1, background_unranked: 1 });
+    expect(r.file.excluded).toEqual({
+      evidence_fail: 1,
+      needs_review: 1,
+      background_unranked: 1,
+      manual_rejected: 0,
+    });
     expect(r.file.items.map((i) => i.item_key)).toEqual(['D1-01', 'D1-04']);
     expect(GosiFileSchema.safeParse(r.file).success).toBe(true);
   });
@@ -231,8 +238,10 @@ describe('사업·좌표·단지 연결', () => {
     expect(p.stage_label).toBe('정비계획 입안·주민공람');
     expect(p.facts.map((f) => f.label)).toEqual(['면적']);
     expect(p.facts[0]!.value).toBe(22123.6);
-    expect(p.deadlines[0]!.status).toBe('open');
-    expect(run([], {}, '2026-11-07').file.projects[0]!.deadlines[0]!.status).toBe('ended');
+    // P9: 파일에는 날짜만 담고 상태는 화면에서 계산한다
+    expect(p.deadlines[0]).not.toHaveProperty('status');
+    expect(deadlineState(p.deadlines[0]!, '2026-11-06')).toBe('open');
+    expect(deadlineState(p.deadlines[0]!, '2026-11-07')).toBe('ended');
   });
 
   it('필지 목록이 없으면 대표 지번 → PNU로 연결(representative_only)', () => {
@@ -247,6 +256,7 @@ describe('사업·좌표·단지 연결', () => {
         project_key: 'p1',
         link_basis: 'representative_only',
         pnu: '1168011000105270000',
+        verified: false,
       },
     ]);
   });
@@ -254,8 +264,13 @@ describe('사업·좌표·단지 연결', () => {
   it('필지 목록이 있으면 그 PNU로(필지 표 > 도면 읽기 > 대표 지번, 한 쌍에 하나)', () => {
     const r = run([], {
       parcels: [
-        { project_key: 'p1', pnu: '1168011000105270000', basis: 'representative_only' },
-        { project_key: 'p1', pnu: '1168011000105280000', basis: 'map_reading' },
+        {
+          project_key: 'p1',
+          pnu: '1168011000105270000',
+          basis: 'representative_only',
+          verified: false,
+        },
+        { project_key: 'p1', pnu: '1168011000105280000', basis: 'map_reading', verified: false },
       ],
     });
     expect(r.file.complex_links.map((l) => [l.complex_id, l.link_basis])).toEqual([
@@ -314,8 +329,13 @@ describe('public/data/gangnam/gosi.json', () => {
     expect(findCoordKeys(JSON.parse(text))).toEqual([]);
     expect(gzipSync(text).length).toBeLessThanOrEqual(GOSI_GZIP_MAX);
     for (const i of g.items) expect(forbiddenIn(i.summary ?? '')).toEqual([]);
-    // 쪽 이미지·검수 대기 목록을 옮기지 않았다
-    expect(text).not.toMatch(/"image_url"|review_queue|\/pages\//);
+    // 쪽 이미지를 옮기지 않았다(P9: 검수 대기 항목의 쪽 경로 문자열 page_path만 허용)
+    expect(text).not.toMatch(/"image_url"|"review_queue"/);
+    const withoutPaths = JSON.stringify({
+      ...g,
+      pending_review: g.pending_review.map((p) => ({ ...p, page_path: null })),
+    });
+    expect(withoutPaths).not.toMatch(/\/pages\//);
     for (const i of g.items)
       expect(i.tier === 'background' ? true : i.tier_class !== null).toBe(true);
   });

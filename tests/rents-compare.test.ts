@@ -76,7 +76,7 @@ describe('전월세 전환율', () => {
     expect(b.renewal_split).toBe(true);
     expect(b.rows[0]!.jeonse_n).toBe(1);
     expect(b.rows[0]!.renewal_n).toBe(1);
-    expect(b.counts).toEqual({ used_new: 1, renewal: 1, kind_unknown: 1 });
+    expect(b.counts).toEqual({ used_new: 1, renewal: 1, kind_unknown: 1, concentrated_rows: 0 });
     const noField = [rec(), rec()].map((r) => {
       const copy: RentRecord = { ...r };
       delete copy.contract_kind;

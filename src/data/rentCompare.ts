@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { AreaBandSchema, BjdCodeSchema, GangnamSourceSchema } from './gangnam';
+import { REGION_FLAGS } from '../engine/regionFlags';
 
 const MonthStr = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -29,7 +30,17 @@ export const RentCompareRowSchema = z.strictObject({
   /** 신규 전세 보증금 중앙값(만 원). 전세 거래가 없으면 null */
   jeonse_median_man: z.number().positive().nullable(),
   jeonse_n: z.number().int().nonnegative(),
-  /** 최근 신규 월세 5건(최근순) */
+  /** P9 B-2 신규 전세 보증금 25·75% 분위(3건 이상일 때만) */
+  jeonse_p25_man: z.number().positive().nullable(),
+  jeonse_p75_man: z.number().positive().nullable(),
+  /** P9 B-2 신규 월세 거래 보증금 중앙값(3건 이상일 때만) */
+  wolse_deposit_median_man: z.number().nonnegative().nullable(),
+  /** P9 A-2 신규 전세 거래 전용면적 중앙값 / 같은 키 매매 거래(36개월, 해제 제외) 전용면적 중앙값 */
+  jeonse_area_median_m2: z.number().positive().nullable(),
+  sale_area_median_m2: z.number().positive().nullable(),
+  /** P9 B-2 같은 키 갱신 전세 건수(참고용, 계산에 안 씀) */
+  jeonse_renewal_n: z.number().int().nonnegative(),
+  /** 최근 신규 월세 5건(최근순, 파일이 크면 3건) */
   wolse_recent: z.array(WolseTradeSchema).max(5),
   wolse_n: z.number().int().nonnegative(),
   /** 같은 키 갱신 계약 수(비교에 쓰지 않고 세기만) */
@@ -39,6 +50,8 @@ export const RentCompareRowSchema = z.strictObject({
   /** complex = 이 단지·평형대, dong = 같은 법정동·평형대로 넓힘, null = 계산 안 함 */
   conv_scope: ConvScopeSchema.nullable(),
   conv_n: z.number().int().nonnegative(),
+  /** P9 A-2·B-2 표시용 사유(thin_data·area_mismatch·conv_rate_odd·concentrated). 값은 고치지 않는다 */
+  flags: z.array(z.enum(REGION_FLAGS)),
 });
 export type RentCompareRow = z.infer<typeof RentCompareRowSchema>;
 
@@ -54,6 +67,7 @@ export const RentCompareFileSchema = z.strictObject({
     min_wolse: z.number().int(),
     max_deposit_ratio: z.number(),
     recent_months: z.number().int(),
+    wolse_recent_max: z.number().int(),
   }),
   counts: z.strictObject({
     rows: z.number().int(),
@@ -63,6 +77,7 @@ export const RentCompareFileSchema = z.strictObject({
     used_new: z.number().int(),
     renewal: z.number().int(),
     kind_unknown: z.number().int(),
+    concentrated_rows: z.number().int(),
   }),
   rows: z.array(RentCompareRowSchema),
 });

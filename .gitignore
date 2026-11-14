@@ -10,5 +10,6 @@ data-src/derived/rents-matched.json
 # 사람이 내려받은 원본(GIS건물통합정보 SHP, 공시가격 zip)은 넣지 않는다
 data-src/manual/*
 !data-src/manual/README.md
+!data-src/manual/gosi-review.yaml
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋
 data-src/derived/official-apt-2*.json

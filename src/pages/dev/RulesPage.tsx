@@ -21,6 +21,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   assumption: '계산 가정',
   tax: '세금',
   cost: '거래 비용',
+  loan: '대출 조건',
 };
 
 /** 개발용: rules.json 확인 화면. 사이드바에 넣지 않는다. */

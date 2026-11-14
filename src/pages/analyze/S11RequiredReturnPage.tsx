@@ -7,7 +7,12 @@ import {
   IconMap,
   IconTrendUp,
 } from '../../components/Icons';
+import DepositNotes from '../../components/DepositNotes';
 import TraceButton from '../../components/TraceButton';
+import { DEPOSIT_UNREFLECTED_RULES } from '../../engine/funding';
+import { getRule } from '../../engine/rules';
+import { fundingCompositionLine } from '../../lib/depositAux';
+import { USE_MODE_LABEL } from '../../lib/depositNotes';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import type { RentCompareRow } from '../../data/rentCompare';
 import { AREA_BAND_LABEL } from '../../engine/areaBand';
@@ -44,6 +49,12 @@ const CONV_SCOPE_LABEL = { complex: '이 단지·평형대', dong: '같은 법�
 function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: Trace }) {
   return (
     <Card icon={<IconTrendUp />} title="예금과 같아지는 연 상승률" testId="core-card">
+      <p className="mb-2 text-xs text-ink-sub" data-testid="core-mode">
+        <span className="rounded border border-border px-1.5 py-0.5 font-medium text-ink">
+          활용 방식 {USE_MODE_LABEL[opp.use]}
+        </span>{' '}
+        활용 방식(실거주·전세·월세)을 바꾸면 이 값이 달라져요.
+      </p>
       {v.g === null ? (
         <p className="text-[20px] font-semibold leading-snug text-ink" data-testid="core-sentence">
           보유 {opp.years}년 기준, 손익분기 매도가가 0원 이하라 필요 상승률을 계산하지 않았어요
@@ -348,6 +359,24 @@ export default function S11RequiredReturnPage() {
         null)
       : null;
   const complexLabel = sel ? `${sel.name} ${AREA_BAND_LABEL[sel.band]}` : null;
+  // P9 B-6 전세·월세를 골랐고 단지를 골랐으면 자금 구성 한 줄
+  const rules = view.rules ?? [];
+  const o = view.sections.opportunity;
+  const D =
+    opp.use === 'jeonse' ? o.jeonseDepositMan : opp.use === 'wolse' ? o.wolseDepositMan : null;
+  const composition =
+    opp.use !== 'live' && sel && D !== undefined && D !== null
+      ? fundingCompositionLine(opp.price.priceMan, D, rules, view.asOf)
+      : null;
+  const depositRules =
+    opp.use === 'live'
+      ? []
+      : DEPOSIT_UNREFLECTED_RULES.flatMap((k) => {
+          const rule = getRule(rules, k, view.asOf);
+          return rule
+            ? [{ key: k, label: rule.label, reason: `${rule.note || '확인 전'}(반영 안 됨)` }]
+            : [];
+        });
 
   return (
     <ScreenLayout
@@ -356,6 +385,15 @@ export default function S11RequiredReturnPage() {
         <>
           <CoreCard v={v} opp={opp} trace={r.trace} />
           <ShortfallNote shortfallMan={opp.price.shortfallMan} />
+          {composition && (
+            <p
+              className="rounded-control bg-surface px-4 py-3 text-sm text-ink"
+              data-testid="funding-composition"
+            >
+              {composition.text} <TraceButton trace={composition.calc.trace} />
+            </p>
+          )}
+          {opp.use !== 'live' && <DepositNotes testId="s11-deposit-notes" />}
           {cards.rent && (
             <RentCard v={v} opp={opp} trace={r.trace} row={row} complexLabel={complexLabel} />
           )}
@@ -369,6 +407,11 @@ export default function S11RequiredReturnPage() {
           <Card icon={<IconInfo />} title="반영 안 된 항목" testId="excluded-card">
             <ul className="space-y-1 text-sm text-ink-sub" data-testid="excluded-list">
               {v.excluded.map((e) => (
+                <li key={e.key} data-key={e.key}>
+                  {e.label} — {e.reason}
+                </li>
+              ))}
+              {depositRules.map((e) => (
                 <li key={e.key} data-key={e.key}>
                   {e.label} — {e.reason}
                 </li>

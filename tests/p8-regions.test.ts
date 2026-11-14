@@ -68,12 +68,19 @@ const rent = (
   bjd_code: bjd,
   jeonse_median_man: jeonse,
   jeonse_n: 3,
+  jeonse_p25_man: null,
+  jeonse_p75_man: null,
+  wolse_deposit_median_man: null,
+  jeonse_area_median_m2: null,
+  sale_area_median_m2: null,
+  jeonse_renewal_n: 0,
   wolse_recent: [],
   wolse_n: 0,
   renewal_n: 0,
   conv_rate: conv,
   conv_scope: scope,
   conv_n: 3,
+  flags: [],
 });
 
 const gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> = {
@@ -96,6 +103,7 @@ const gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> = {
       scope_note: null,
       scope_basis: 'bjd',
       bjd_codes: [C],
+      review: null,
     },
     {
       item_key: 'D3-01',
@@ -115,6 +123,7 @@ const gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> = {
       scope_note: null,
       scope_basis: 'sgg_all',
       bjd_codes: [A, B, C],
+      review: null,
     },
     {
       item_key: 'D6-01',
@@ -134,6 +143,7 @@ const gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> = {
       scope_note: null,
       scope_basis: 'city_wide',
       bjd_codes: [],
+      review: null,
     },
   ],
   projects: [
@@ -162,7 +172,6 @@ const gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> = {
           places: [],
           evidence: null,
           pdf_page: null,
-          status: 'open',
         },
       ],
       related_history: [],
@@ -215,9 +224,10 @@ function input(p: Partial<RegionsInput> = {}): RegionsInput {
     band: '30',
     maxPriceMan: 23000,
     gradeABOnly: false,
-    requiredGrowth: (price) => ({
+    today: '2026-11-15',
+    requiredGrowth: (a) => ({
       status: 'ok',
-      g: price / 1e6,
+      g: a.priceMan / 1e6,
       trace: { formula: 'f', rules: [], assumptions: [], warnings: [] },
     }),
     ...p,
@@ -284,7 +294,7 @@ describe('필요 연 상승률', () => {
             calls++;
             return {
               status: 'ok',
-              g: p,
+              g: p.priceMan,
               trace: { formula: '', rules: [], assumptions: [], warnings: [] },
             };
           },
@@ -331,7 +341,7 @@ describe('계획·사업 고시', () => {
 describe('정렬·필터', () => {
   const rows = computeRegions(input());
   const names = (xs: { dong_name: string }[]) => xs.map((x) => x.dong_name);
-  it('정렬 6종과 오름·내림, 값 없음은 방향과 상관없이 뒤', () => {
+  it('정렬 7종(P9 필요한 내 돈 포함)과 오름·내림, 값 없음은 방향과 상관없이 뒤', () => {
     expect(REGION_SORT_KEYS).toEqual([
       'matches',
       'median_price',
@@ -339,6 +349,7 @@ describe('정렬·필터', () => {
       'change_3y',
       'gosi',
       'name',
+      'funds_needed',
     ]);
     expect(names(sortRegions(rows, 'matches', 'desc'))).toEqual(['역삼동', '대치동', '압구정동']);
     expect(names(sortRegions(rows, 'matches', 'asc'))).toEqual(['대치동', '압구정동', '역삼동']);
