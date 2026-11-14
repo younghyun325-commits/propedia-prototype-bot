@@ -20,6 +20,7 @@ import type { AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { formatMan } from './money';
 import { engineRateType } from './fundingModel';
+import type { OpportunityModel } from './opportunityModel';
 
 export type SummaryIcon =
   | 'key'
@@ -72,6 +73,7 @@ export function summaryItems(
   id: ScreenId,
   s: AnalysisSections,
   m: FundingModel | null,
+  opp: OpportunityModel | null = null,
 ): SummaryItem[] {
   const equity: SummaryItem = {
     key: 'equity',
@@ -282,6 +284,38 @@ export function summaryItems(
         { key: 'short', icon: 'info', label: '부족한 금액', value: short },
         { key: 'max', icon: 'trend', label: '최대 시세', value: max, tone: 'primary' },
       ];
+    }
+    case 'S10':
+    case 'S11': {
+      if (!opp || !opp.ready)
+        return [equity, { key: 'need', icon: 'info', label: '기회비용', value: 'S09 계산 후' }];
+      const loan = opp.price.loans.reduce((a, l) => a + l.principalMan, 0);
+      const r = opp.result;
+      const items: SummaryItem[] = [
+        { key: 'price', icon: 'home', label: '기준 시세', value: formatMan(opp.price.priceMan) },
+        {
+          key: 'equity',
+          icon: 'wallet',
+          label: '자기자본',
+          value: formatMan(opp.price.priceMan - loan),
+        },
+        { key: 'loan', icon: 'bank', label: '대출', value: formatMan(loan) },
+        { key: 'years', icon: 'calendar', label: '보유기간', value: `${opp.years}년` },
+        {
+          key: 'rate',
+          icon: 'percent',
+          label: '예금 금리(세전)',
+          value: opp.rate.ratePct === null ? EMPTY : `연 ${opp.rate.ratePct.toFixed(2)}%`,
+        },
+      ];
+      items.push({
+        key: 'g',
+        icon: 'trend',
+        label: '필요 연 상승률',
+        value: resultText(r, (v) => (v.g === null ? '계산 안 함' : `${(v.g * 100).toFixed(2)}%`)),
+        tone: 'primary',
+      });
+      return items;
     }
     default:
       return [equity];

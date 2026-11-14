@@ -1,0 +1,319 @@
+/**
+ * P7 기회비용(S10·S11). 순수 함수(React·fetch·Date 없음). 금액은 만 원, 금리는 연 비율(0.03 = 3%).
+ *
+ * 같은 돈을 세후 예금에 넣었을 때의 보유기간 말 금액(W)과 집을 사서 N년 뒤 팔았을 때의 순자산을 비교한다.
+ *   1. 세후 예금 금리 i = i_pre × (1 − tax.interest_income.rate)
+ *   2. 대출: 원리금균등 월별 상환 스케줄 → 연도별 상환액 합계 pay_t, N년 말 잔액 Bal_N
+ *   3. 연간 순유출 c_t = pay_t + 보유세 + 기타 비용 − 12R (연말에 생긴다고 본다)
+ *   4. 예금 경로 W = (자기자본 − D)(1+i)^N + Σ_{t=1..N} c_t (1+i)^(N−t)
+ *   5. 매입 경로 순자산 = P_N × (1 − s) − Bal_N − D   (s 매도 비용률, 규칙이 null이면 0으로 두고 excluded)
+ *   6. 손익분기 매도가 P_N* = (W + Bal_N + D) ÷ (1 − s)
+ *   7. 필요 연 상승률 g = (P_N* ÷ 매입가)^(1/N) − 1, 보유기간 총 필요 상승률 = P_N* ÷ 매입가 − 1
+ *   8. 손익분기 월세 R*(월세): 집값이 그대로(P_N = 매입가)일 때 4와 5가 같아지는 R. W가 R에 대해 선형이라 닫힌 식.
+ *   9. 민감도: 예금 금리 −1%p·그대로·+1%p × 보유 3·5·10년의 g(9칸)
+ * 자기자본 = 매입가 + 취득 부대비용 − 대출 합계. 취득세·매수 중개보수 규칙이 null이면 0으로 두고 excluded에 남긴다.
+ * 근거가 확인되지 않은 세금·비용은 지어내지 않는다. 판단 문구를 만들지 않는다(숫자만).
+ */
+import type { Rule } from '../data/types';
+import { amortizationSchedule } from './finance';
+import { man, pct, run, type TraceBuilder } from './trace';
+import type { Result } from './types';
+
+export type UseKind = 'live' | 'jeonse' | 'wolse';
+
+export interface OppLoan {
+  kind: 'mortgage' | 'credit';
+  label: string;
+  principalMan: number;
+  annualRate: number;
+  termMonths: number;
+  /** 지금은 원리금균등만(loan 엔진과 같은 형식) */
+  repay: 'annuity';
+}
+
+export interface OpportunityInput {
+  priceMan: number;
+  loans: readonly OppLoan[];
+  /** 보유기간(년, 1~30) */
+  years: number;
+  /** 예금 금리(세전, 연 비율) */
+  depositRatePre: number;
+  /** 연 보유세(재산세+종부세). null이면 반영하지 않음 */
+  holdingTaxAnnualMan: number | null;
+  /** 기타 연 비용. null이면 반영하지 않음 */
+  otherCostAnnualMan: number | null;
+  use: UseKind;
+  /** 받는 보증금 D(실거주면 0으로 본다) */
+  depositReceivedMan: number;
+  /** 받는 월세 R(월세만, null이면 0으로 계산하고 손익분기 월세만 본다) */
+  rentMonthlyMan: number | null;
+}
+
+export interface Excluded {
+  key: string;
+  label: string;
+  reason: string;
+}
+
+export interface YearRow {
+  t: number;
+  pay: number;
+  tax: number;
+  other: number;
+  rent: number;
+  c_t: number;
+  /** 예금 경로 연말 잔액 B_t = B_{t−1}(1+i) + c_t, B_0 = 자기자본 − D */
+  deposit_path_balance: number;
+}
+
+export interface SensitivityCell {
+  ratePre: number;
+  years: number;
+  /** 손익분기 매도가가 0 이하면 null */
+  g: number | null;
+}
+
+export interface OpportunityValue {
+  i_pre: number;
+  i_after: number;
+  equity: number;
+  acq_cost: number;
+  loan_total: number;
+  sell_cost_rate: number;
+  W: number;
+  bal_N: number;
+  P_N_star: number;
+  /** 손익분기 매도가가 0 이하(받는 보증금이 아주 큰 경우 등)면 null — 상승률을 만들지 않는다 */
+  g: number | null;
+  g_total: number | null;
+  /** 월세일 때만. 0 미만이면 0으로 자르고 r_star_clamped */
+  R_star: number | null;
+  r_star_clamped: boolean;
+  yearly: YearRow[];
+  sensitivity: SensitivityCell[];
+  excluded: Excluded[];
+}
+
+/**
+ * 손익분기 월세 R*: W(R) = W0 − 12R·A(A = Σ(1+i)^(N−t))와 집값이 그대로일 때 매입 경로
+ * price(1−s) − Bal − D가 같아지는 R. 음수면 0으로 자르고 clamped(상승 없이도 같아짐).
+ */
+export function breakEvenRent(x: {
+  W0: number;
+  annuity: number;
+  price: number;
+  s: number;
+  bal: number;
+  D: number;
+}): { value: number; raw: number; clamped: boolean } {
+  const raw = (x.W0 - x.price * (1 - x.s) + x.bal + x.D) / (12 * x.annuity);
+  return { value: Math.max(0, raw), raw, clamped: raw < 0 };
+}
+
+/** 필요 연 상승률 (P* ÷ 매입가)^(1/N) − 1. P*나 매입가가 0 이하면 null */
+export function requiredGrowth(Pstar: number, price: number, years: number): number | null {
+  if (!(Pstar > 0) || !(price > 0)) return null;
+  return Math.pow(Pstar / price, 1 / years) - 1;
+}
+
+export const SENSITIVITY_YEARS = [3, 5, 10] as const;
+export const SENSITIVITY_DELTAS = [-0.01, 0, 0.01] as const;
+
+interface Core {
+  W: number;
+  W0: number;
+  annuity: number;
+  bal: number;
+  yearly: YearRow[];
+}
+
+/** 대출 연도별 상환액 합계와 N년 말 잔액 */
+export function loanCashflows(
+  loans: readonly OppLoan[],
+  years: number,
+): { pay: number[]; balance: number } {
+  const months = years * 12;
+  const pay = Array.from({ length: years }, () => 0);
+  let balance = 0;
+  for (const l of loans) {
+    if (!(l.principalMan > 0)) continue;
+    const s = amortizationSchedule(l.principalMan, l.annualRate, l.termMonths, months);
+    s.forEach((m, k) => (pay[Math.floor(k / 12)]! += m.payment));
+    balance += s[months - 1]?.balance ?? 0;
+  }
+  return { pay, balance };
+}
+
+function core(
+  x: OpportunityInput,
+  equity: number,
+  i: number,
+  years: number,
+  rentMonthly: number,
+): Core {
+  const { pay, balance } = loanCashflows(x.loans, years);
+  const tax = x.holdingTaxAnnualMan ?? 0;
+  const other = x.otherCostAnnualMan ?? 0;
+  const D = x.use === 'live' ? 0 : x.depositReceivedMan;
+  let B = equity - D;
+  let W0 = equity - D;
+  let annuity = 0;
+  const yearly: YearRow[] = [];
+  for (let t = 1; t <= years; t++) {
+    const rent = 12 * rentMonthly;
+    const c = pay[t - 1]! + tax + other - rent;
+    B = B * (1 + i) + c;
+    W0 = W0 * (1 + i) + pay[t - 1]! + tax + other;
+    annuity = annuity * (1 + i) + 1;
+    yearly.push({ t, pay: pay[t - 1]!, tax, other, rent, c_t: c, deposit_path_balance: B });
+  }
+  return { W: B, W0, annuity, bal: balance, yearly };
+}
+
+const pp = (r: number) => `${(Math.round(r * 10000) / 100).toFixed(2)}%`;
+
+function readRatioOrExclude(
+  t: TraceBuilder,
+  key: string,
+  excluded: Excluded[],
+  reason: string,
+): number {
+  const { rule, value } = t.ratioOrNull(key);
+  if (value === null) {
+    excluded.push({ key, label: rule.label, reason });
+    return 0;
+  }
+  return value;
+}
+
+export function opportunityCost(
+  x: OpportunityInput,
+  rules: readonly Rule[],
+  asOf: string,
+): Result<OpportunityValue> {
+  return run(rules, asOf, (t) => {
+    const taxRate = t.ratio('tax.interest_income.rate');
+    const excluded: Excluded[] = [];
+    // 취득 부대비용: 확인된 규칙만(지금은 모두 null → 0)
+    const acqRate =
+      readRatioOrExclude(t, 'tax.acquisition.rate', excluded, '규칙 미확인이라 0으로 계산') +
+      readRatioOrExclude(t, 'cost.purchase_brokerage.rate', excluded, '규칙 미확인이라 0으로 계산');
+    const s = readRatioOrExclude(
+      t,
+      'cost.sale_brokerage.rate',
+      excluded,
+      '규칙 미확인이라 매도 비용 0으로 계산',
+    );
+    const cg = t.rule('tax.capital_gains');
+    excluded.push({
+      key: cg.rule_key,
+      label: cg.label,
+      reason: cg.note || '이번 범위에서 계산하지 않음',
+    });
+    if (x.holdingTaxAnnualMan === null) {
+      const h = t.rule('tax.holding');
+      excluded.push({ key: h.rule_key, label: h.label, reason: '입력하지 않아 반영 안 함' });
+    }
+    if (x.otherCostAnnualMan === null)
+      excluded.push({
+        key: 'input.other_cost',
+        label: '기타 연 비용',
+        reason: '입력하지 않아 반영 안 함',
+      });
+
+    const price = Math.max(0, x.priceMan);
+    const acq = price * acqRate;
+    const loanTotal = x.loans.reduce((a, l) => a + Math.max(0, l.principalMan), 0);
+    const equity = price + acq - loanTotal;
+    const years = Math.max(1, Math.round(x.years));
+    const i = Math.max(0, x.depositRatePre) * (1 - taxRate);
+    const D = x.use === 'live' ? 0 : Math.max(0, x.depositReceivedMan);
+    const Ruser = x.use === 'wolse' ? Math.max(0, x.rentMonthlyMan ?? 0) : 0;
+
+    if (D > equity)
+      t.warn(
+        'equity_negative',
+        `받는 보증금(${man(D)})이 자기자본(${man(equity)})보다 커서 예금 경로 시작 금액이 음수예요`,
+      );
+    for (const l of x.loans)
+      if (l.principalMan > 0 && l.termMonths < years * 12)
+        t.warn(
+          'loan_term_shorter_than_N',
+          `${l.label} 만기(${l.termMonths}개월)가 보유기간보다 짧아 중간에 다 갚는 것으로 계산했어요`,
+        );
+    if (x.use === 'wolse' && x.rentMonthlyMan === null)
+      t.assume('rent', '월세', '입력하지 않아 0원으로 계산(손익분기 월세만 봄)');
+
+    const c = core({ ...x, depositReceivedMan: D }, equity, i, years, Ruser);
+    const W = c.W;
+    const Pstar = (W + c.bal + D) / (1 - s);
+    const g = requiredGrowth(Pstar, price, years);
+    if (g === null)
+      t.warn(
+        'break_even_nonpositive',
+        '손익분기 매도가가 0원 이하라 필요 상승률을 계산하지 않았어요(받는 보증금이 매입가에 비해 커요)',
+      );
+
+    let Rstar: number | null = null;
+    let clamped = false;
+    if (x.use === 'wolse') {
+      const be = breakEvenRent({ W0: c.W0, annuity: c.annuity, price, s, bal: c.bal, D });
+      Rstar = be.value;
+      clamped = be.clamped;
+    }
+
+    const sensitivity: SensitivityCell[] = [];
+    for (const d of SENSITIVITY_DELTAS) {
+      const ratePre = Math.max(0, x.depositRatePre + d);
+      for (const N of SENSITIVITY_YEARS) {
+        const cc = core({ ...x, depositReceivedMan: D }, equity, ratePre * (1 - taxRate), N, Ruser);
+        const P = (cc.W + cc.bal + D) / (1 - s);
+        sensitivity.push({ ratePre, years: N, g: requiredGrowth(P, price, N) });
+      }
+    }
+
+    t.assume('years', '보유기간', `${years}년`);
+    t.assume('deposit_rate', '예금 금리(세전 → 세후)', `${pp(x.depositRatePre)} → ${pp(i)}`);
+    t.assume(
+      'equity',
+      '자기자본',
+      `${man(price)} + 취득 부대비용 ${man(acq)} − 대출 ${man(loanTotal)} = ${man(equity)}`,
+    );
+    if (D > 0) t.assume('deposit_received', '받는 보증금', man(D));
+    t.assume('timing', '현금 흐름 시점', '대출 상환·보유세·임대수입은 연말에 생긴다고 봄');
+
+    return {
+      value: {
+        i_pre: x.depositRatePre,
+        i_after: i,
+        equity,
+        acq_cost: acq,
+        loan_total: loanTotal,
+        sell_cost_rate: s,
+        W,
+        bal_N: c.bal,
+        P_N_star: Pstar,
+        g,
+        g_total: g === null ? null : Pstar / price - 1,
+        R_star: Rstar,
+        r_star_clamped: clamped,
+        yearly: c.yearly,
+        sensitivity,
+        excluded,
+      },
+      formula: `(예금 경로 ${man(W)} + ${years}년 뒤 대출 잔액 ${man(c.bal)}${D > 0 ? ` + 보증금 ${man(D)}` : ''}) ÷ (1 − ${pct(s)}) = ${man(Pstar)} → ${g === null ? '0 이하라 상승률 계산 안 함' : `(${man(Pstar)} ÷ ${man(price)})^(1/${years}) − 1 = ${pp(g)}`}`,
+    };
+  });
+}
+
+/**
+ * 같은 보증금 기준 환산 월세 = (전세 중앙값 − 보증금) × 전환율 ÷ 12(만 원, 반올림 전).
+ * 보증금이 전세 중앙값 이상이면 0.
+ */
+export function convertedRent(
+  jeonseMedianMan: number,
+  depositMan: number,
+  convRate: number,
+): number {
+  return (Math.max(0, jeonseMedianMan - depositMan) * convRate) / 12;
+}

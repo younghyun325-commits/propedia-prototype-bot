@@ -1,7 +1,10 @@
 /** 화면끼리 같이 쓰는 작은 조각 */
 import type { ReactNode } from 'react';
 import type { TraceAssumption, TraceWarning } from '../../engine/types';
+import { Link } from 'react-router-dom';
 import { IconAlert } from '../../components/Icons';
+import { InfoNote } from '../../components/form';
+import { getScreen } from '../../screens';
 
 /** 계산에 쓴 가정 칩: "기존 신용대출(한도 전액) · 5년·6% 원리금균등" */
 export function AssumptionChips({ assumptions }: { assumptions: readonly TraceAssumption[] }) {
@@ -127,5 +130,18 @@ export function RateSourceChip({
     >
       {text}
     </span>
+  );
+}
+
+/** S09 계산이 끝나지 않았을 때 */
+export function FundingFirstNote({ missing }: { missing: string[] }) {
+  const s09 = getScreen('S09');
+  return (
+    <InfoNote testId="funding-first">
+      기회비용은 S09에서 정한 매입가와 대출로 계산해요. 먼저 {missing.join(', ')}을(를) 채워 주세요.{' '}
+      <Link to={s09.path} className="text-primary-ink underline">
+        {s09.navLabel}로 가기
+      </Link>
+    </InfoNote>
   );
 }

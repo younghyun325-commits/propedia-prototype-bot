@@ -1,15 +1,15 @@
 {
- "generated_at": "2026-11-14T08:41:30.006Z",
+ "generated_at": "2026-11-14T13:51:36.049Z",
  "sources": [
   {
    "title": "국토교통부_공동주택 단지 목록제공 서비스",
    "url": "https://www.data.go.kr/data/15057332/openapi.do",
-   "fetched_at": "2026-11-14T08:41:30.006Z"
+   "fetched_at": "2026-11-14T13:51:36.049Z"
   },
   {
    "title": "국토교통부_공동주택 기본 정보제공 서비스",
    "url": "https://www.data.go.kr/data/15058453/openapi.do",
-   "fetched_at": "2026-11-14T08:41:30.006Z"
+   "fetched_at": "2026-11-14T13:51:36.049Z"
   }
  ],
  "sigungu": "11680",
@@ -31,7 +31,8 @@
    "buildings": 4,
    "approved_on": "2026-10-26",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A10019883",
@@ -48,7 +49,8 @@
    "buildings": 1,
    "approved_on": "2005-11-08",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A10019893",
@@ -65,7 +67,8 @@
    "buildings": null,
    "approved_on": "2021-09-24",
    "heating": "개별난방",
-   "hallway": null
+   "hallway": null,
+   "top_floor": null
   },
   {
    "kapt_code": "A10020032",
@@ -82,7 +85,8 @@
    "buildings": 2,
    "approved_on": "2007-01-02",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A10020117",
@@ -99,7 +103,8 @@
    "buildings": 1,
    "approved_on": "2002-03-28",
    "heating": "개별난방",
-   "hallway": null
+   "hallway": null,
+   "top_floor": 1
   },
   {
    "kapt_code": "A10020216",
@@ -116,7 +121,8 @@
    "buildings": 1,
    "approved_on": "2004-08-06",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": null
   },
   {
    "kapt_code": "A10020220",
@@ -133,7 +139,8 @@
    "buildings": 1,
    "approved_on": "2023-02-28",
    "heating": "중앙난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A10020281",
@@ -150,7 +157,8 @@
    "buildings": 1,
    "approved_on": "2016-10-20",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 8
   },
   {
    "kapt_code": "A10020363",
@@ -167,7 +175,8 @@
    "buildings": 9,
    "approved_on": "2025-10-31",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10020486",
@@ -184,7 +193,8 @@
    "buildings": 8,
    "approved_on": "2025-08-08",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A10020611",
@@ -201,7 +211,8 @@
    "buildings": 1,
    "approved_on": "2013-09-17",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 1
   },
   {
    "kapt_code": "A10020826",
@@ -218,7 +229,8 @@
    "buildings": 4,
    "approved_on": "2025-02-14",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A10020848",
@@ -235,7 +247,8 @@
    "buildings": 2,
    "approved_on": "1986-10-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 8
   },
   {
    "kapt_code": "A10021034",
@@ -252,7 +265,8 @@
    "buildings": 1,
    "approved_on": "2022-06-10",
    "heating": "개별난방+기타",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 1
   },
   {
    "kapt_code": "A10021281",
@@ -269,7 +283,8 @@
    "buildings": 1,
    "approved_on": "1997-10-01",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 1
   },
   {
    "kapt_code": "A10021563",
@@ -286,7 +301,8 @@
    "buildings": 5,
    "approved_on": "2017-08-29",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 7
   },
   {
    "kapt_code": "A10021856",
@@ -303,7 +319,8 @@
    "buildings": 1,
    "approved_on": "2001-12-17",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A10022130",
@@ -320,7 +337,8 @@
    "buildings": 1,
    "approved_on": "1998-12-24",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A10022330",
@@ -337,7 +355,8 @@
    "buildings": 1,
    "approved_on": "2002-08-12",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": null
   },
   {
    "kapt_code": "A10022476",
@@ -354,7 +373,8 @@
    "buildings": 1,
    "approved_on": "2005-07-20",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 11
   },
   {
    "kapt_code": "A10022652",
@@ -371,7 +391,8 @@
    "buildings": 10,
    "approved_on": "2024-04-17",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10022749",
@@ -388,7 +409,8 @@
    "buildings": 2,
    "approved_on": "2024-02-06",
    "heating": "지역난방",
-   "hallway": "기타"
+   "hallway": "기타",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10022859",
@@ -405,7 +427,8 @@
    "buildings": 74,
    "approved_on": "2023-11-29",
    "heating": "지역난방",
-   "hallway": "기타"
+   "hallway": "기타",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10023020",
@@ -422,7 +445,8 @@
    "buildings": 1,
    "approved_on": "2023-07-31",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A10023129",
@@ -439,7 +463,8 @@
    "buildings": 1,
    "approved_on": "2022-04-06",
    "heating": "중앙난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10023132",
@@ -456,7 +481,8 @@
    "buildings": 8,
    "approved_on": "2023-06-13",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10023162",
@@ -473,7 +499,8 @@
    "buildings": 9,
    "approved_on": "2023-06-05",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A10023245",
@@ -490,7 +517,8 @@
    "buildings": 1,
    "approved_on": "2023-01-13",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10023314",
@@ -507,7 +535,8 @@
    "buildings": 6,
    "approved_on": "2023-02-17",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10023348",
@@ -524,7 +553,8 @@
    "buildings": 35,
    "approved_on": "2023-02-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10023547",
@@ -541,7 +571,8 @@
    "buildings": 12,
    "approved_on": "2022-10-31",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A10023565",
@@ -558,7 +589,8 @@
    "buildings": 8,
    "approved_on": "1987-11-21",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 5
   },
   {
    "kapt_code": "A10023825",
@@ -575,7 +607,8 @@
    "buildings": 5,
    "approved_on": "2022-04-28",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10023939",
@@ -592,7 +625,8 @@
    "buildings": 1,
    "approved_on": "1996-04-08",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A10023996",
@@ -609,7 +643,8 @@
    "buildings": 2,
    "approved_on": "2021-12-01",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A10024029",
@@ -626,7 +661,8 @@
    "buildings": 1,
    "approved_on": "2008-10-06",
    "heating": null,
-   "hallway": null
+   "hallway": null,
+   "top_floor": 1
   },
   {
    "kapt_code": "A10024035",
@@ -643,7 +679,8 @@
    "buildings": 1,
    "approved_on": "2007-01-30",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A10024102",
@@ -660,7 +697,8 @@
    "buildings": 6,
    "approved_on": "2021-09-17",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024131",
@@ -677,7 +715,8 @@
    "buildings": 7,
    "approved_on": "2021-09-17",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10024186",
@@ -694,7 +733,8 @@
    "buildings": 1,
    "approved_on": "1999-10-29",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 1
   },
   {
    "kapt_code": "A10024216",
@@ -711,7 +751,8 @@
    "buildings": 15,
    "approved_on": "2021-07-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10024258",
@@ -728,7 +769,8 @@
    "buildings": 4,
    "approved_on": "2021-01-22",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A10024435",
@@ -745,7 +787,8 @@
    "buildings": 1,
    "approved_on": "2004-07-01",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A10024457",
@@ -762,7 +805,8 @@
    "buildings": 2,
    "approved_on": "2004-06-30",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A10024501",
@@ -779,7 +823,8 @@
    "buildings": 1,
    "approved_on": "2020-10-30",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024564",
@@ -796,7 +841,8 @@
    "buildings": 31,
    "approved_on": "2020-09-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10024640",
@@ -813,7 +859,8 @@
    "buildings": 3,
    "approved_on": "2006-04-27",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024793",
@@ -830,7 +877,8 @@
    "buildings": 1,
    "approved_on": "1999-01-06",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A10024799",
@@ -847,7 +895,8 @@
    "buildings": 1,
    "approved_on": "1990-04-19",
    "heating": "중앙난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024805",
@@ -864,7 +913,8 @@
    "buildings": 2,
    "approved_on": "2001-07-20",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A10024813",
@@ -881,7 +931,8 @@
    "buildings": 2,
    "approved_on": "2007-02-26",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024814",
@@ -898,7 +949,8 @@
    "buildings": 1,
    "approved_on": "1998-11-16",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A10024815",
@@ -915,7 +967,8 @@
    "buildings": 2,
    "approved_on": "2008-02-22",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A10024819",
@@ -932,7 +985,8 @@
    "buildings": 1,
    "approved_on": "2001-12-27",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10024820",
@@ -949,7 +1003,8 @@
    "buildings": 3,
    "approved_on": "2001-11-09",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A10024821",
@@ -966,7 +1021,8 @@
    "buildings": 3,
    "approved_on": "2002-08-29",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": null
   },
   {
    "kapt_code": "A10025203",
@@ -983,7 +1039,8 @@
    "buildings": 23,
    "approved_on": "2019-08-29",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 33
   },
   {
    "kapt_code": "A10025204",
@@ -1000,7 +1057,8 @@
    "buildings": 1,
    "approved_on": "2016-01-15",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A10025280",
@@ -1017,7 +1075,8 @@
    "buildings": 1,
    "approved_on": "1992-10-28",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 19
   },
   {
    "kapt_code": "A10025646",
@@ -1034,7 +1093,8 @@
    "buildings": 5,
    "approved_on": "2003-08-28",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 7
   },
   {
    "kapt_code": "A10025675",
@@ -1051,7 +1111,8 @@
    "buildings": 23,
    "approved_on": "2019-02-26",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10025755",
@@ -1068,7 +1129,8 @@
    "buildings": 1,
    "approved_on": "1997-02-20",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A10025823",
@@ -1085,7 +1147,8 @@
    "buildings": 12,
    "approved_on": "2018-11-21",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A10026350",
@@ -1102,7 +1165,8 @@
    "buildings": 4,
    "approved_on": "2018-03-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 31
   },
   {
    "kapt_code": "A10026526",
@@ -1119,7 +1183,8 @@
    "buildings": 2,
    "approved_on": "2004-06-30",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A10026924",
@@ -1136,7 +1201,8 @@
    "buildings": 4,
    "approved_on": "2017-06-20",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A10026934",
@@ -1153,7 +1219,8 @@
    "buildings": 3,
    "approved_on": "2005-11-29",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A10027319",
@@ -1170,7 +1237,8 @@
    "buildings": 1,
    "approved_on": "2016-04-22",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A10027446",
@@ -1187,7 +1255,8 @@
    "buildings": 10,
    "approved_on": "2016-07-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A10027474",
@@ -1204,7 +1273,8 @@
    "buildings": 3,
    "approved_on": "2016-06-22",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 31
   },
   {
    "kapt_code": "A10027558",
@@ -1221,7 +1291,8 @@
    "buildings": 11,
    "approved_on": "2016-04-28",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 4
   },
   {
    "kapt_code": "A10027571",
@@ -1238,7 +1309,8 @@
    "buildings": 1,
    "approved_on": "1987-02-03",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A10027800",
@@ -1255,7 +1327,8 @@
    "buildings": 17,
    "approved_on": "2015-09-22",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A10027909",
@@ -1272,7 +1345,8 @@
    "buildings": 11,
    "approved_on": "2015-09-23",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 6
   },
   {
    "kapt_code": "A10027912",
@@ -1289,7 +1363,8 @@
    "buildings": 12,
    "approved_on": "2015-09-23",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 10
   },
   {
    "kapt_code": "A10027985",
@@ -1306,7 +1381,8 @@
    "buildings": 5,
    "approved_on": "2015-06-02",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A10028094",
@@ -1323,7 +1399,8 @@
    "buildings": 2,
    "approved_on": "2004-04-20",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A10028172",
@@ -1340,7 +1417,8 @@
    "buildings": 10,
    "approved_on": "2014-10-02",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13501001",
@@ -1357,7 +1435,8 @@
    "buildings": 4,
    "approved_on": "2004-06-02",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A13501002",
@@ -1374,7 +1453,8 @@
    "buildings": 1,
    "approved_on": "2004-11-26",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13501004",
@@ -1391,7 +1471,8 @@
    "buildings": 6,
    "approved_on": "1997-07-04",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13501005",
@@ -1408,7 +1489,8 @@
    "buildings": 2,
    "approved_on": "2004-06-30",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13501006",
@@ -1425,7 +1507,8 @@
    "buildings": 4,
    "approved_on": "2014-12-08",
    "heating": "지역난방",
-   "hallway": "기타"
+   "hallway": "기타",
+   "top_floor": 30
   },
   {
    "kapt_code": "A13501007",
@@ -1442,7 +1525,8 @@
    "buildings": 1,
    "approved_on": "1996-07-24",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13501008",
@@ -1459,7 +1543,8 @@
    "buildings": 1,
    "approved_on": "1996-09-03",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 1
   },
   {
    "kapt_code": "A13508001",
@@ -1476,7 +1561,8 @@
    "buildings": 1,
    "approved_on": "1999-06-19",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A13508002",
@@ -1493,7 +1579,8 @@
    "buildings": 1,
    "approved_on": "2002-05-01",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A13508003",
@@ -1510,7 +1597,8 @@
    "buildings": 1,
    "approved_on": "2004-05-25",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13508004",
@@ -1527,7 +1615,8 @@
    "buildings": 1,
    "approved_on": "1998-04-21",
    "heating": "중앙난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 21
   },
   {
    "kapt_code": "A13508005",
@@ -1544,7 +1633,8 @@
    "buildings": 1,
    "approved_on": "1996-11-26",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13508006",
@@ -1561,7 +1651,8 @@
    "buildings": 5,
    "approved_on": "2007-11-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13508009",
@@ -1578,7 +1669,8 @@
    "buildings": 7,
    "approved_on": "2006-09-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 21
   },
   {
    "kapt_code": "A13508010",
@@ -1595,7 +1687,8 @@
    "buildings": 3,
    "approved_on": "2007-01-19",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13508011",
@@ -1612,7 +1705,8 @@
    "buildings": 5,
    "approved_on": "2010-06-04",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 34
   },
   {
    "kapt_code": "A13508012",
@@ -1629,7 +1723,8 @@
    "buildings": 6,
    "approved_on": "2014-01-24",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13508013",
@@ -1646,7 +1741,8 @@
    "buildings": 1,
    "approved_on": null,
    "heating": null,
-   "hallway": null
+   "hallway": null,
+   "top_floor": 1
   },
   {
    "kapt_code": "A13509001",
@@ -1663,7 +1759,8 @@
    "buildings": 1,
    "approved_on": "1999-04-16",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 19
   },
   {
    "kapt_code": "A13509003",
@@ -1680,7 +1777,8 @@
    "buildings": 1,
    "approved_on": "1998-07-27",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 19
   },
   {
    "kapt_code": "A13509004",
@@ -1697,7 +1795,8 @@
    "buildings": 2,
    "approved_on": "1998-11-16",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 19
   },
   {
    "kapt_code": "A13509005",
@@ -1714,7 +1813,8 @@
    "buildings": 8,
    "approved_on": "2007-05-25",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13509006",
@@ -1731,7 +1831,8 @@
    "buildings": 2,
    "approved_on": "1998-11-06",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A13509007",
@@ -1748,7 +1849,8 @@
    "buildings": 3,
    "approved_on": "2000-04-15",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A13509009",
@@ -1765,7 +1867,8 @@
    "buildings": 3,
    "approved_on": "2004-03-18",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 46
   },
   {
    "kapt_code": "A13509010",
@@ -1782,7 +1885,8 @@
    "buildings": 11,
    "approved_on": "2007-03-26",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13509012",
@@ -1799,7 +1903,8 @@
    "buildings": 17,
    "approved_on": "2008-12-10",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 23
   },
   {
    "kapt_code": "A13509013",
@@ -1816,7 +1921,8 @@
    "buildings": 4,
    "approved_on": "2005-12-19",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13509014",
@@ -1833,7 +1939,8 @@
    "buildings": 3,
    "approved_on": "2006-04-27",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13509015",
@@ -1850,7 +1957,8 @@
    "buildings": 1,
    "approved_on": null,
    "heating": null,
-   "hallway": null
+   "hallway": null,
+   "top_floor": 1
   },
   {
    "kapt_code": "A13509101",
@@ -1867,7 +1975,8 @@
    "buildings": 3,
    "approved_on": "1992-05-15",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13510001",
@@ -1884,7 +1993,8 @@
    "buildings": 1,
    "approved_on": "1997-12-19",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 19
   },
   {
    "kapt_code": "A13510002",
@@ -1901,7 +2011,8 @@
    "buildings": 1,
    "approved_on": "2005-10-21",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 27
   },
   {
    "kapt_code": "A13510003",
@@ -1918,7 +2029,8 @@
    "buildings": 4,
    "approved_on": "2004-04-22",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A13510005",
@@ -1935,7 +2047,8 @@
    "buildings": 7,
    "approved_on": "1984-07-18",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13510006",
@@ -1952,7 +2065,8 @@
    "buildings": 4,
    "approved_on": "2002-12-30",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A13510007",
@@ -1969,7 +2083,8 @@
    "buildings": 5,
    "approved_on": "2011-10-21",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 35
   },
   {
    "kapt_code": "A13510009",
@@ -1986,7 +2101,8 @@
    "buildings": 1,
    "approved_on": "1992-01-31",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A13510102",
@@ -2003,7 +2119,8 @@
    "buildings": 4,
    "approved_on": "1999-06-19",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13510103",
@@ -2020,7 +2137,8 @@
    "buildings": 8,
    "approved_on": "1999-08-30",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13510201",
@@ -2037,7 +2155,8 @@
    "buildings": 1,
    "approved_on": "1999-11-30",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A13510202",
@@ -2054,7 +2173,8 @@
    "buildings": 2,
    "approved_on": "1988-05-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13510203",
@@ -2071,7 +2191,8 @@
    "buildings": 2,
    "approved_on": "1999-10-29",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A13511001",
@@ -2088,7 +2209,8 @@
    "buildings": 3,
    "approved_on": "1982-11-18",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13511003",
@@ -2105,7 +2227,8 @@
    "buildings": 9,
    "approved_on": "1987-12-05",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A13511004",
@@ -2122,7 +2245,8 @@
    "buildings": 27,
    "approved_on": "1982-05-25",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13511101",
@@ -2139,7 +2263,8 @@
    "buildings": 10,
    "approved_on": "1982-06-14",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13511201",
@@ -2156,7 +2281,8 @@
    "buildings": 5,
    "approved_on": "1980-09-15",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13519001",
@@ -2173,7 +2299,8 @@
    "buildings": 6,
    "approved_on": "2011-02-23",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13519002",
@@ -2190,7 +2317,8 @@
    "buildings": 7,
    "approved_on": "2011-02-23",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13519003",
@@ -2207,7 +2335,8 @@
    "buildings": 7,
    "approved_on": "2011-02-23",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13519004",
@@ -2224,7 +2353,8 @@
    "buildings": 8,
    "approved_on": "2011-06-16",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13519005",
@@ -2241,7 +2371,8 @@
    "buildings": 15,
    "approved_on": "2011-11-01",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13519006",
@@ -2258,7 +2389,8 @@
    "buildings": 16,
    "approved_on": "2012-08-31",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13519007",
@@ -2275,7 +2407,8 @@
    "buildings": 12,
    "approved_on": "2013-06-12",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13519008",
@@ -2292,7 +2425,8 @@
    "buildings": 15,
    "approved_on": "2013-11-13",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13520001",
@@ -2309,7 +2443,8 @@
    "buildings": 15,
    "approved_on": "2014-03-13",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13520002",
@@ -2326,7 +2461,8 @@
    "buildings": 26,
    "approved_on": "2014-03-14",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 10
   },
   {
    "kapt_code": "A13520003",
@@ -2343,7 +2479,8 @@
    "buildings": 20,
    "approved_on": "2014-06-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13520004",
@@ -2360,7 +2497,8 @@
    "buildings": 13,
    "approved_on": "2014-10-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13522003",
@@ -2377,7 +2515,8 @@
    "buildings": 5,
    "approved_on": "1992-10-28",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13522004",
@@ -2394,7 +2533,8 @@
    "buildings": 12,
    "approved_on": "1997-11-01",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13522006",
@@ -2411,7 +2551,8 @@
    "buildings": 8,
    "approved_on": "1992-10-28",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13522007",
@@ -2428,7 +2569,8 @@
    "buildings": 7,
    "approved_on": "1993-09-08",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13522008",
@@ -2445,7 +2587,8 @@
    "buildings": 14,
    "approved_on": "1992-10-17",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13523001",
@@ -2462,7 +2605,8 @@
    "buildings": 13,
    "approved_on": "1993-12-13",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 3
   },
   {
    "kapt_code": "A13523003",
@@ -2479,7 +2623,8 @@
    "buildings": 13,
    "approved_on": "1993-03-09",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 5
   },
   {
    "kapt_code": "A13523004",
@@ -2496,7 +2641,8 @@
    "buildings": 9,
    "approved_on": "1994-02-14",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13523005",
@@ -2513,7 +2659,8 @@
    "buildings": 8,
    "approved_on": "1993-09-25",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13524004",
@@ -2530,7 +2677,8 @@
    "buildings": 5,
    "approved_on": "1984-12-31",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13524005",
@@ -2547,7 +2695,8 @@
    "buildings": 6,
    "approved_on": "1984-04-20",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13524006",
@@ -2564,7 +2713,8 @@
    "buildings": 13,
    "approved_on": "1986-01-31",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13524009",
@@ -2581,7 +2731,8 @@
    "buildings": 11,
    "approved_on": "1992-10-14",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13527001",
@@ -2598,7 +2749,8 @@
    "buildings": 1,
    "approved_on": "2004-04-23",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13527002",
@@ -2615,7 +2767,8 @@
    "buildings": 1,
    "approved_on": "2006-10-19",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 18
   },
   {
    "kapt_code": "A13527003",
@@ -2632,7 +2785,8 @@
    "buildings": 2,
    "approved_on": "1998-11-07",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 31
   },
   {
    "kapt_code": "A13527004",
@@ -2649,7 +2803,8 @@
    "buildings": 4,
    "approved_on": "1994-12-30",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 12
   },
   {
    "kapt_code": "A13527005",
@@ -2666,7 +2821,8 @@
    "buildings": 1,
    "approved_on": "1999-11-30",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 27
   },
   {
    "kapt_code": "A13527006",
@@ -2683,7 +2839,8 @@
    "buildings": 2,
    "approved_on": "1983-06-11",
    "heating": "중앙난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13527007",
@@ -2700,7 +2857,8 @@
    "buildings": 5,
    "approved_on": "2007-03-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 27
   },
   {
    "kapt_code": "A13527008",
@@ -2717,7 +2875,8 @@
    "buildings": 4,
    "approved_on": "2005-06-02",
    "heating": "개별난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13527010",
@@ -2734,7 +2893,8 @@
    "buildings": 2,
    "approved_on": "1986-10-31",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13527011",
@@ -2751,7 +2911,8 @@
    "buildings": 1,
    "approved_on": "2004-11-15",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 51
   },
   {
    "kapt_code": "A13527013",
@@ -2768,7 +2929,8 @@
    "buildings": 8,
    "approved_on": "1985-12-26",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13527014",
@@ -2785,7 +2947,8 @@
    "buildings": 2,
    "approved_on": "1999-11-26",
    "heating": "중앙난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 46
   },
   {
    "kapt_code": "A13527016",
@@ -2802,7 +2965,8 @@
    "buildings": 8,
    "approved_on": "1985-12-14",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13527017",
@@ -2819,7 +2983,8 @@
    "buildings": 4,
    "approved_on": "2002-10-23",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 66
   },
   {
    "kapt_code": "A13527018",
@@ -2836,7 +3001,8 @@
    "buildings": 1,
    "approved_on": "2006-01-18",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 20
   },
   {
    "kapt_code": "A13527019",
@@ -2853,7 +3019,8 @@
    "buildings": 5,
    "approved_on": "1978-12-26",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13527203",
@@ -2870,7 +3037,8 @@
    "buildings": 34,
    "approved_on": "2006-01-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13528001",
@@ -2887,7 +3055,8 @@
    "buildings": 1,
    "approved_on": "2004-02-23",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 11
   },
   {
    "kapt_code": "A13528003",
@@ -2904,7 +3073,8 @@
    "buildings": 14,
    "approved_on": "2000-07-31",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13528004",
@@ -2921,7 +3091,8 @@
    "buildings": 21,
    "approved_on": "1983-11-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13528005",
@@ -2938,7 +3109,8 @@
    "buildings": 1,
    "approved_on": "2004-04-29",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 26
   },
   {
    "kapt_code": "A13528007",
@@ -2955,7 +3127,8 @@
    "buildings": 5,
    "approved_on": "1989-12-06",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 16
   },
   {
    "kapt_code": "A13528008",
@@ -2972,7 +3145,8 @@
    "buildings": 1,
    "approved_on": null,
    "heating": null,
-   "hallway": null
+   "hallway": null,
+   "top_floor": 1
   },
   {
    "kapt_code": "A13528102",
@@ -2989,7 +3163,8 @@
    "buildings": 11,
    "approved_on": "2008-06-03",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13528103",
@@ -3006,7 +3181,8 @@
    "buildings": 7,
    "approved_on": "2005-01-28",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 29
   },
   {
    "kapt_code": "A13528105",
@@ -3023,7 +3199,8 @@
    "buildings": 14,
    "approved_on": "1983-12-17",
    "heating": "중앙난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13550403",
@@ -3040,7 +3217,8 @@
    "buildings": 5,
    "approved_on": "1988-07-16",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13550404",
@@ -3057,7 +3235,8 @@
    "buildings": 1,
    "approved_on": "2002-01-31",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 17
   },
   {
    "kapt_code": "A13550502",
@@ -3074,7 +3253,8 @@
    "buildings": 10,
    "approved_on": "2001-12-01",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13550701",
@@ -3091,7 +3271,8 @@
    "buildings": 5,
    "approved_on": "2004-12-29",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13551103",
@@ -3108,7 +3289,8 @@
    "buildings": 15,
    "approved_on": "1977-12-26",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13552001",
@@ -3125,7 +3307,8 @@
    "buildings": 7,
    "approved_on": "1992-12-14",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13552002",
@@ -3142,7 +3325,8 @@
    "buildings": 14,
    "approved_on": "2014-08-05",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13570501",
@@ -3159,7 +3343,8 @@
    "buildings": 12,
    "approved_on": "2008-12-10",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 23
   },
   {
    "kapt_code": "A13570502",
@@ -3176,7 +3361,8 @@
    "buildings": 1,
    "approved_on": "2005-12-29",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13572601",
@@ -3193,7 +3379,8 @@
    "buildings": 1,
    "approved_on": "2012-08-17",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 11
   },
   {
    "kapt_code": "A13579501",
@@ -3210,7 +3397,8 @@
    "buildings": 5,
    "approved_on": "2006-08-14",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13579503",
@@ -3227,7 +3415,8 @@
    "buildings": 3,
    "approved_on": "2008-12-02",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 26
   },
   {
    "kapt_code": "A13579504",
@@ -3244,7 +3433,8 @@
    "buildings": 1,
    "approved_on": "2001-01-30",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 26
   },
   {
    "kapt_code": "A13579505",
@@ -3261,7 +3451,8 @@
    "buildings": 8,
    "approved_on": "2009-12-28",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 21
   },
   {
    "kapt_code": "A13579506",
@@ -3278,7 +3469,8 @@
    "buildings": 3,
    "approved_on": "2012-08-17",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13580001",
@@ -3295,7 +3487,8 @@
    "buildings": 5,
    "approved_on": "1986-03-31",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13580002",
@@ -3312,7 +3505,8 @@
    "buildings": 3,
    "approved_on": "1987-09-21",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13580602",
@@ -3329,7 +3523,8 @@
    "buildings": 9,
    "approved_on": "1984-03-08",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13582002",
@@ -3346,7 +3541,8 @@
    "buildings": 6,
    "approved_on": "1985-08-03",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13583301",
@@ -3363,7 +3559,8 @@
    "buildings": 4,
    "approved_on": "2003-12-24",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 23
   },
   {
    "kapt_code": "A13583402",
@@ -3380,7 +3577,8 @@
    "buildings": 4,
    "approved_on": "1983-11-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13583403",
@@ -3397,7 +3595,8 @@
    "buildings": 6,
    "approved_on": "1984-01-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13583404",
@@ -3414,7 +3613,8 @@
    "buildings": 5,
    "approved_on": "1983-03-07",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13583507",
@@ -3431,7 +3631,8 @@
    "buildings": 28,
    "approved_on": "1979-08-30",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13583604",
@@ -3448,7 +3649,8 @@
    "buildings": 12,
    "approved_on": "1983-12-12",
    "heating": "중앙난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13583701",
@@ -3465,7 +3667,8 @@
    "buildings": 8,
    "approved_on": "1999-06-14",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13584101",
@@ -3482,7 +3685,8 @@
    "buildings": 4,
    "approved_on": "2004-09-30",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13585401",
@@ -3499,7 +3703,8 @@
    "buildings": 4,
    "approved_on": "1986-10-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 9
   },
   {
    "kapt_code": "A13585402",
@@ -3516,7 +3721,8 @@
    "buildings": 2,
    "approved_on": "2003-02-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 55
   },
   {
    "kapt_code": "A13585403",
@@ -3533,7 +3739,8 @@
    "buildings": 1,
    "approved_on": "2004-04-19",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 69
   },
   {
    "kapt_code": "A13585404",
@@ -3550,7 +3757,8 @@
    "buildings": 8,
    "approved_on": "2016-09-02",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 21
   },
   {
    "kapt_code": "A13585804",
@@ -3567,7 +3775,8 @@
    "buildings": 10,
    "approved_on": "1995-12-28",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13586101",
@@ -3584,7 +3793,8 @@
    "buildings": 2,
    "approved_on": "1992-11-19",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13586102",
@@ -3601,7 +3811,8 @@
    "buildings": 3,
    "approved_on": "1994-12-30",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13587603",
@@ -3618,7 +3829,8 @@
    "buildings": 1,
    "approved_on": "2004-06-22",
    "heating": "개별난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13588402",
@@ -3635,7 +3847,8 @@
    "buildings": 7,
    "approved_on": "1993-11-01",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13588601",
@@ -3652,7 +3865,8 @@
    "buildings": 4,
    "approved_on": "1993-11-26",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13589802",
@@ -3669,7 +3883,8 @@
    "buildings": 41,
    "approved_on": "1976-06-07",
    "heating": "중앙난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13590204",
@@ -3686,7 +3901,8 @@
    "buildings": 11,
    "approved_on": "1978-11-30",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13590602",
@@ -3703,7 +3919,8 @@
    "buildings": 6,
    "approved_on": "1979-11-13",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 13
   },
   {
    "kapt_code": "A13591402",
@@ -3720,7 +3937,8 @@
    "buildings": 3,
    "approved_on": "2003-12-02",
    "heating": "개별난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13592002",
@@ -3737,7 +3955,8 @@
    "buildings": 1,
    "approved_on": "2002-06-25",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 26
   },
   {
    "kapt_code": "A13592601",
@@ -3754,7 +3973,8 @@
    "buildings": 7,
    "approved_on": "2006-08-31",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13592604",
@@ -3771,7 +3991,8 @@
    "buildings": 11,
    "approved_on": "2006-01-02",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 24
   },
   {
    "kapt_code": "A13592605",
@@ -3788,7 +4009,8 @@
    "buildings": 12,
    "approved_on": "2005-12-16",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 25
   },
   {
    "kapt_code": "A13592706",
@@ -3805,7 +4027,8 @@
    "buildings": 12,
    "approved_on": "2005-10-26",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13593801",
@@ -3822,7 +4045,8 @@
    "buildings": 7,
    "approved_on": "1992-11-26",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13593802",
@@ -3839,7 +4063,8 @@
    "buildings": 14,
    "approved_on": "1992-11-26",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13593901",
@@ -3856,7 +4081,8 @@
    "buildings": 4,
    "approved_on": "2004-06-17",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 22
   },
   {
    "kapt_code": "A13593908",
@@ -3873,7 +4099,8 @@
    "buildings": 8,
    "approved_on": "1991-11-20",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13594007",
@@ -3890,7 +4117,8 @@
    "buildings": 6,
    "approved_on": "1992-10-14",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13594203",
@@ -3907,7 +4135,8 @@
    "buildings": 11,
    "approved_on": "1994-01-27",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13594403",
@@ -3924,7 +4153,8 @@
    "buildings": 15,
    "approved_on": "1987-12-11",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A13594701",
@@ -3941,7 +4171,8 @@
    "buildings": 19,
    "approved_on": "1994-06-03",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 5
   },
   {
    "kapt_code": "A13594702",
@@ -3958,7 +4189,8 @@
    "buildings": 22,
    "approved_on": "1993-03-27",
    "heating": "지역난방",
-   "hallway": "계단식"
+   "hallway": "계단식",
+   "top_floor": 5
   },
   {
    "kapt_code": "A13599301",
@@ -3975,7 +4207,8 @@
    "buildings": 8,
    "approved_on": "1983-10-26",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13599303",
@@ -3992,7 +4225,8 @@
    "buildings": 9,
    "approved_on": "1983-10-26",
    "heating": "지역난방",
-   "hallway": "혼합식"
+   "hallway": "혼합식",
+   "top_floor": 15
   },
   {
    "kapt_code": "A13599402",
@@ -4009,7 +4243,8 @@
    "buildings": 6,
    "approved_on": "1983-10-26",
    "heating": "지역난방",
-   "hallway": "복도식"
+   "hallway": "복도식",
+   "top_floor": 14
   },
   {
    "kapt_code": "A40010008",
@@ -4026,7 +4261,8 @@
    "buildings": null,
    "approved_on": null,
    "heating": null,
-   "hallway": null
+   "hallway": null,
+   "top_floor": null
   }
  ]
 }

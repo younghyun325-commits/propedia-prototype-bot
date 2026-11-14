@@ -1,0 +1,87 @@
+/**
+ * 쓰면 안 되는 말 검사(CLAUDE.md 원칙 4, P6 C, P6.1 A-6, P7 C). 순수 함수.
+ *
+ * 범위: 화면 문구(컴포넌트 문자열·문구 상수)와 결과 파일의 설명 필드(reasons·notes·warnings 등)에만 적용한다.
+ * 고유명사 필드(단지명·법정동명·도로명·지번 주소·상품명·은행명·출처 제목)는 허용 목록이라 검사하지 않는다.
+ * 예: 단지 이름에 '추천'이 들어 있어도 빌드는 통과하고, reasons에 '추천'이 있으면 실패한다.
+ */
+
+/** 화면·설명에 쓰면 안 되는 말 */
+export const FORBIDDEN_WORDS = [
+  '적정가',
+  '감정가',
+  '평가액',
+  '추천',
+  '저평가',
+  '고평가',
+  '유망',
+  '유리',
+  '불리',
+  '사세요',
+  '사야',
+  '보장',
+  '확실',
+] as const;
+
+/** 고유명사라 검사하지 않는 필드(허용 목록). 테스트가 이 목록을 고정한다 */
+export const PROPER_NOUN_FIELDS = [
+  'name',
+  'name_variants',
+  'apt_name',
+  'building_name',
+  'dong_name',
+  'road_address',
+  'jibun_address',
+  'kapt_addr_raw',
+  'bank',
+  'title',
+  'label',
+] as const;
+
+/** 결과 파일에서 검사하는 설명 필드 */
+export const DESCRIPTION_FIELDS = [
+  'reasons',
+  'notes',
+  'note',
+  'warnings',
+  'message',
+  'causes',
+  'detail',
+  'model',
+  'smoothing',
+] as const;
+
+/** 문자열에 든 쓰면 안 되는 말(없으면 빈 배열) */
+export function forbiddenIn(text: string): string[] {
+  return FORBIDDEN_WORDS.filter((w) => text.includes(w));
+}
+
+/**
+ * 객체를 돌며 설명 필드(DESCRIPTION_FIELDS)의 문자열만 검사한다. 고유명사 필드는 건너뛴다.
+ * 반환: "경로: 말" 목록
+ */
+export function scanDescriptionFields(value: unknown, path = ''): string[] {
+  const out: string[] = [];
+  const visit = (v: unknown, p: string, inDesc: boolean) => {
+    if (typeof v === 'string') {
+      if (inDesc) for (const w of forbiddenIn(v)) out.push(`${p}: "${w}"`);
+      return;
+    }
+    if (Array.isArray(v)) {
+      v.forEach((x, i) => visit(x, `${p}[${i}]`, inDesc));
+      return;
+    }
+    if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) {
+        if ((PROPER_NOUN_FIELDS as readonly string[]).includes(k)) continue;
+        visit(
+          x,
+          p ? `${p}.${k}` : k,
+          inDesc || (DESCRIPTION_FIELDS as readonly string[]).includes(k),
+        );
+      }
+    }
+  };
+  visit(value, path, false);
+  return out;
+}

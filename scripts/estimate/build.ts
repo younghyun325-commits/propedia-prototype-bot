@@ -16,18 +16,25 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
 import {
+  DEFAULT_CONFIG,
   PARAMS,
   addMonths,
   applyCrossCheck,
   baseGrade,
+  calibratedRange,
+  capGrade,
+  floorBand,
   m2Value,
+  topFloorOf,
   makeOfficialLookup,
   median,
   noEstimateReason,
   selectMethod,
-  spreadOf,
   toDisplayComps,
+  configLabel,
   METHOD_LABEL,
+  type EstimateConfig,
+  type FloorBasis,
   type MethodInput,
 } from '../../src/engine/estimate';
 import { roundTo100 } from '../../src/engine/finance';
@@ -44,8 +51,10 @@ import {
   type IndexFile,
   type OfficialSummaryPublic,
   type OfficialSummaryRow,
+  type RangeCalibration,
 } from '../../src/data/estimates';
 import { computeIndex, dongChanges, makeTau, periodEndingAt, type IndexResult } from './index';
+import { scanDescriptionFields } from '../../src/lib/wording';
 import { prepareComps, type PreparedCompX, type SaleTrade } from './comps';
 
 // ── 입력 ─────────────────────────────────────────────────────
@@ -71,10 +80,10 @@ export interface OfficialInput {
 }
 
 export interface BuildInput {
-  complexes: readonly Pick<
+  complexes: readonly (Pick<
     Complex,
     'complex_id' | 'bjd_code' | 'dong_name' | 'build_year' | 'approved_on'
-  >[];
+  > & { top_floor?: number | null })[];
   trades: readonly SaleTrade[];
   presale: readonly PresaleInput[];
   /** 공시가격(확정 시에만 넘긴다. null이면 official_status 'unconfirmed') */
@@ -85,14 +94,22 @@ export interface BuildInput {
   cutoffMonth?: string;
   /** comps 표시 건수(기본 10) */
   compsLimit?: number;
+  /** P6.1 설정(층 보정·최근 가중). 기본은 둘 다 끔 */
+  config?: EstimateConfig;
+  /** P6.1 범위 보정(검증 구간 오차). 없으면 사례 25~75% 분위 */
+  calibration?: RangeCalibration | null;
 }
 
 export interface BuildResult {
   index: IndexResult;
+  /** 층 효과 진단: 층 구간을 넣어 푼 계수(층 보정을 끈 설정이어도 보고용으로 구한다, 적용은 하지 않음) */
+  floorDiag: Pick<IndexResult, 'floor_effects' | 'floor_n' | 'floor_unknown_n'>;
   period: { from: string; to: string };
   dong_change_3y: IndexFile['dong_change_3y'];
   rows: EstimateRow[];
   official_status: 'confirmed' | 'unconfirmed';
+  config: EstimateConfig;
+  calibration: RangeCalibration | null;
 }
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -109,6 +126,8 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
   const trades = input.trades.filter((t) => inWindow(t.contract_date));
   const presale = input.presale.filter((t) => inWindow(t.contract_date));
   if (!trades.length) return null;
+  const config = input.config ?? DEFAULT_CONFIG;
+  const calibration = input.calibration ?? null;
 
   // B-1 지수: 아파트 매매(직거래·해제 제외)
   const indexTrades = trades
@@ -124,6 +143,7 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
       bjd_code: t.bjd_code,
       area_m2: t.area_m2,
       price_man: t.price_man,
+      floor: t.floor,
       month: t.contract_date.slice(0, 7),
     }));
   const lastMonth = indexTrades
@@ -132,8 +152,30 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
     .at(-1);
   if (!lastMonth) return null;
   const period = periodEndingAt(lastMonth);
-  const windowed = indexTrades.filter((t) => t.month >= period.from);
+  // P6.1 단지 최고층: K-apt 최고층, 없으면 36개월 거래(해제 제외, 학습 구간 안) 최대 층(5건 이상)
+  const floorsByComplex = new Map<string, number[]>();
+  for (const t of trades) {
+    if (t.cancelled || !t.complex_id || t.contract_date.slice(0, 7) < period.from) continue;
+    if ((t.trade_kind ?? 'sale') !== 'sale') continue;
+    floorsByComplex.set(t.complex_id, [...(floorsByComplex.get(t.complex_id) ?? []), t.floor]);
+  }
+  const topOf = new Map<string, { top: number | null; basis: FloorBasis }>(
+    input.complexes.map((c) => [
+      c.complex_id,
+      topFloorOf(c.top_floor ?? null, floorsByComplex.get(c.complex_id) ?? []),
+    ]),
+  );
+  const bandOf = (cid: string, floor: number) => floorBand(floor, topOf.get(cid)?.top ?? null);
+  const inPeriod = indexTrades.filter((t) => t.month >= period.from);
+  const withBands = inPeriod.map(({ floor, ...t }) => ({
+    ...t,
+    floor_band: bandOf(t.complex_id, floor),
+  }));
+  const windowed = config.floor ? withBands : inPeriod.map(({ floor: _f, ...t }) => (void _f, t));
   const index = computeIndex(windowed, { period });
+  const floorDiag = config.floor
+    ? index
+    : computeIndex(withBands, { period, baseMonth: index?.base_month });
   if (!index) return null;
   const base = index.base_month;
   const dongNames = new Map(input.complexes.map((c) => [c.bjd_code, c.dong_name]));
@@ -144,7 +186,12 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
   const off = input.official;
   const lookup = off ? makeOfficialLookup(off.by_bucket) : null;
   const tradesIn36 = trades.filter((t) => t.contract_date.slice(0, 7) >= period.from);
-  const { comps, excluded } = prepareComps(tradesIn36, tau, lookup);
+  const { comps, excluded } = prepareComps(
+    tradesIn36,
+    tau,
+    lookup,
+    config.floor ? { effects: index.floor_effects, bandOf } : null,
+  );
 
   const from12 = addMonths(base, -(PARAMS.RECENT_MONTHS - 1));
   const byComplex = new Map<string, PreparedCompX[]>();
@@ -212,6 +259,9 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
         officialConfirmed: !!off,
         bTarget,
         targetArea,
+        targetBand: band,
+        baseMonth: base,
+        halfLife: config.halfLife,
         realization: input.realization,
         same12,
         sameComplexR12: mine.filter((x) => x.r !== null && x.month >= from12),
@@ -219,6 +269,7 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
         same36,
       };
       const res = selectMethod(mi);
+      const tf = topOf.get(c.complex_id) ?? { top: null, basis: 'none' as const };
       const excl = exclByKey.get(k) ?? { direct_deal: 0, outlier: 0 };
       const reasons: string[] = [];
       const presaleList = presaleByDong.get(c.bjd_code);
@@ -237,6 +288,10 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
           grade: null,
           primary_method: null,
           range_basis: null,
+          dispersion: null,
+          r_scope: null,
+          top_floor: tf.top,
+          floor_basis: tf.basis,
           per_m2: null,
           r: null,
           cross_check: null,
@@ -249,7 +304,15 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
         continue;
       }
       const n = res.comps.length;
-      let grade = baseGrade(res.method, n, res.low, res.mid, res.high);
+      let grade = capGrade(baseGrade(res.method, n, res.dispersion), res.rScope);
+      if (res.rScope === 'complex')
+        reasons.push(
+          '같은 평형대 배수 사례가 3건 미만이라 같은 단지 전체 평형대로 넓힘(신뢰도 최대 B)',
+        );
+      if (res.rScope === 'dong_all_bands')
+        reasons.push(
+          '같은 평형대 배수 사례가 5건 미만이라 같은 동 전체 평형대로 넓힘(신뢰도 최대 C)',
+        );
       let cross: EstimateRow['cross_check'] = null;
       if (res.method !== 'M2' && off && bTarget !== null && input.realization !== null) {
         const m2 = m2Value(bTarget, input.realization);
@@ -263,11 +326,17 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
         }
         grade = cc.grade;
       }
+      // P6.1 범위: 검증 구간 오차로 정한 약 80% 구간(등급별). 보정값이 없으면 사례 25~75% 분위
+      const cal = res.method === 'M2' ? null : calibratedRange(res.mid, grade, calibration);
+      const range = cal ?? { low: res.low, high: res.high };
+      const rangeBasis = res.method === 'M2' ? 'fixed_pm15' : cal ? 'calibrated' : 'quartile';
       reasons.unshift(
         res.method === 'M2'
           ? `주 방법: ${METHOD_LABEL.M2}(공시가격 ÷ 현실화율), 범위 ±${PARAMS.M2_RANGE * 100}%`
-          : `주 방법: ${METHOD_LABEL[res.method]}(사례 ${n}건, 범위 폭 ${(spreadOf(res) * 100).toFixed(1)}%)`,
+          : `주 방법: ${METHOD_LABEL[res.method]}(사례 ${n}건, 사례 분산 ${(res.dispersion! * 100).toFixed(1)}%)`,
       );
+      if (config.floor) reasons.push('중간층(상대층 0.4~0.8) 기준으로 층 보정한 값');
+      if (config.halfLife !== null) reasons.push(`최근 거래 가중(반감기 ${config.halfLife}개월)`);
       if (excl.direct_deal) reasons.push(`직거래 ${excl.direct_deal}건은 사례에서 뺌(건수만 기록)`);
       if (excl.outlier)
         reasons.push(
@@ -279,16 +348,20 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
         area_band: band,
         target_area_m2: Math.round(area * 100) / 100,
         B_target_man: bTarget,
-        low_man: roundTo100(res.low),
+        low_man: roundTo100(range.low),
         mid_man: roundTo100(res.mid),
-        high_man: roundTo100(res.high),
+        high_man: roundTo100(range.high),
         grade,
         primary_method: res.method,
-        range_basis: res.rangeBasis,
+        range_basis: rangeBasis,
+        dispersion: res.dispersion === null ? null : round4(res.dispersion),
+        r_scope: res.rScope,
+        top_floor: tf.top,
+        floor_basis: tf.basis,
         per_m2: {
-          low: round1(res.low / area),
+          low: round1(range.low / area),
           mid: round1(res.mid / area),
-          high: round1(res.high / area),
+          high: round1(range.high / area),
         },
         r: res.r
           ? { low: round4(res.r.low), mid: round4(res.r.mid), high: round4(res.r.high) }
@@ -304,10 +377,17 @@ export function buildEstimates(input: BuildInput): BuildResult | null {
   }
   return {
     index,
+    floorDiag: {
+      floor_effects: floorDiag?.floor_effects ?? index.floor_effects,
+      floor_n: floorDiag?.floor_n ?? index.floor_n,
+      floor_unknown_n: floorDiag?.floor_unknown_n ?? index.floor_unknown_n,
+    },
     period,
     dong_change_3y,
     rows,
     official_status: off ? 'confirmed' : 'unconfirmed',
+    config,
+    calibration,
   };
 }
 
@@ -322,8 +402,8 @@ export const ESTIMATE_FILES = {
   officialSummary: path.join(PUB, 'official-summary.json'),
 };
 export const GZIP_TARGET = 300 * 1024;
-/** 화면·데이터에 쓰면 안 되는 말(CLAUDE.md 원칙 4, P6 C) */
-export const FORBIDDEN_WORDS = ['적정가', '감정가', '평가액', '추천', '저평가', '고평가', '유망'];
+/** 쓰면 안 되는 말 목록은 src/lib/wording.ts 한 곳(설명 필드만 검사, 고유명사 필드는 허용) */
+export { FORBIDDEN_WORDS } from '../../src/lib/wording';
 
 const readJson = <T>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T;
 const readIf = <T>(f: string): T | null => (fs.existsSync(f) ? readJson<T>(f) : null);
@@ -440,6 +520,7 @@ export function toFiles(
   r: BuildResult,
   loaded: LoadedInputs,
   now: string,
+  selectedOn: { from: string; to: string } | null = null,
 ): { index: IndexFile; estimates: EstimatesFile; officialSummary: OfficialSummaryPublic | null } {
   const sources = uniqSources(loaded.sources);
   const index: IndexFile = {
@@ -447,7 +528,9 @@ export function toFiles(
     sources,
     base_month: r.index.base_month,
     method: {
-      model: 'log(㎡당 가격) = 셀 고정효과 + 월 효과 (두 방향 고정효과 번갈아 평균 제거)',
+      model: r.config.floor
+        ? 'log(㎡당 가격) = 셀 고정효과 + 월 효과 + 층 구간 효과(F4 = 0) (고정효과 번갈아 평균 제거)'
+        : 'log(㎡당 가격) = 셀 고정효과 + 월 효과 (두 방향 고정효과 번갈아 평균 제거)',
       cell: 'complex_id × 전용면적 ±1.5㎡ 묶음',
       min_cell_trades: PARAMS.MIN_CELL_TRADES,
       provisional_min_n: PARAMS.PROVISIONAL_MIN_N,
@@ -462,6 +545,16 @@ export function toFiles(
       raw: m.raw === null ? null : Math.round(m.raw * 100) / 100,
       smoothed: m.smoothed === null ? null : Math.round(m.smoothed * 100) / 100,
     })),
+    floor_effects: {
+      used: r.config.floor,
+      bands: (['F1', 'F2', 'F3', 'F4', 'F5'] as const).map((band) => ({
+        band,
+        effect: round4(r.floorDiag.floor_effects[band]),
+        applied: round4(r.index.floor_effects[band]),
+        n: r.floorDiag.floor_n[band],
+      })),
+      unknown_n: r.floorDiag.floor_unknown_n,
+    },
     dong_change_3y: r.dong_change_3y,
   };
   const rr = loaded.realizationRule;
@@ -483,6 +576,15 @@ export function toFiles(
         }
       : null,
     params: Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, v])),
+    config: { floor: r.config.floor, half_life: r.config.halfLife, selected_on: selectedOn },
+    floor_effects: {
+      F1: round4(r.index.floor_effects.F1),
+      F2: round4(r.index.floor_effects.F2),
+      F3: round4(r.index.floor_effects.F3),
+      F4: round4(r.index.floor_effects.F4),
+      F5: round4(r.index.floor_effects.F5),
+    },
+    range_calibration: r.calibration,
     rows: r.rows,
   };
   const off = loaded.input.official;
@@ -518,8 +620,7 @@ export function checkOutputs(files: ReturnType<typeof toFiles>): string[] {
   if (files.officialSummary)
     zerr('official-summary.json', OfficialSummaryPublicSchema, files.officialSummary);
   const text = JSON.stringify(files);
-  for (const w of FORBIDDEN_WORDS)
-    if (text.includes(w)) errs.push(`결과물에 쓰면 안 되는 말 "${w}"`);
+  for (const hit of scanDescriptionFields(files)) errs.push(`결과물에 쓰면 안 되는 말 ${hit}`);
   if (/"(ho|dong)"\s*:/.test(text)) errs.push('결과물에 동·호 필드가 있어요');
   return errs;
 }
@@ -537,16 +638,25 @@ function writeAtomic(outputs: { file: string; content: string }[]): void {
 
 const kb = (n: number) => `${(n / 1024).toFixed(1)}KB`;
 
-function main() {
+async function main() {
   const loaded = loadInputs();
   const now = new Date().toISOString();
+  // P6.1: 검증 구간 rolling 성적으로 설정을 고르고, 그 오차로 범위를 보정한다(최종 평가 구간은 보지 않는다)
+  const { selectAndCalibrate } = await import('./select');
+  const sel = selectAndCalibrate(loaded.input);
+  const selectedOn = { from: sel.periods.validation[0]!, to: sel.periods.validation.at(-1)! };
   let limit = 10;
   let files: ReturnType<typeof toFiles>;
   let contents: { file: string; content: string }[];
   for (;;) {
-    const r = buildEstimates({ ...loaded.input, compsLimit: limit });
+    const r = buildEstimates({
+      ...loaded.input,
+      compsLimit: limit,
+      config: sel.chosen,
+      calibration: sel.calibration,
+    });
     if (!r) throw new Error('추정할 거래가 없어요(trades-matched.json 확인)');
-    files = toFiles(r, loaded, now);
+    files = toFiles(r, loaded, now, selectedOn);
     const errs = checkOutputs(files);
     if (errs.length) {
       console.error('검사 실패 — 기존 파일을 바꾸지 않았어요:\n  ' + errs.join('\n  '));
@@ -582,6 +692,22 @@ function main() {
     e.rows.reduce<Record<string, number>>((a, r) => ((a[f(r)] = (a[f(r)] ?? 0) + 1), a), {});
   console.log(`기준월 ${e.base_month}, 공시가격 ${e.official_status}(${loaded.officialReason})`);
   console.log(
+    `설정(검증 ${selectedOn.from}~${selectedOn.to} rolling): ${configLabel(sel.chosen)} — ` +
+      sel.validation
+        .map(
+          (v) =>
+            `${configLabel(v.config)} ${v.median_abs_error === null ? '—' : (v.median_abs_error * 100).toFixed(2) + '%'}`,
+        )
+        .join(' / '),
+  );
+  for (const g of ['A', 'B', 'C'] as const) {
+    const c = sel.calibration.by_grade[g];
+    if (c)
+      console.log(
+        `  범위 보정 ${g}: q10 ${c.q10}, q90 ${c.q90}, n ${c.n}${c.merged_with ? `(+${c.merged_with})` : ''}`,
+      );
+  }
+  console.log(
     `단지×평형대 ${e.rows.length}행: 등급 ${JSON.stringify(count((r) => r.grade ?? '추정 없음'))}`,
   );
   console.log(`주 방법 ${JSON.stringify(count((r) => r.primary_method ?? '추정 없음'))}`);
@@ -597,10 +723,8 @@ const invokedDirectly =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (invokedDirectly) {
-  try {
-    main();
-  } catch (err) {
+  main().catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
-  }
+  });
 }

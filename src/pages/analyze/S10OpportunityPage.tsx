@@ -1,6 +1,363 @@
-import ScreenPlaceholder from './ScreenPlaceholder';
+import { useState } from 'react';
+import {
+  Card,
+  ChipGroup,
+  FieldLabel,
+  InfoNote,
+  MoneyInput,
+  OptionCardGroup,
+} from '../../components/form';
+import { focusRing } from '../../components/form/styles';
+import { IconCalendar, IconHome, IconKey, IconPercent, IconWallet } from '../../components/Icons';
+import { gangnamLoaders } from '../../data/loadGangnam';
+import { AREA_BAND_LABEL } from '../../engine/areaBand';
+import { formatMan } from '../../lib/money';
+import {
+  DEFAULT_HOLD_YEARS,
+  HOLD_YEAR_CHIPS,
+  afterTaxPct,
+  type OpportunityModel,
+} from '../../lib/opportunityModel';
+import { useOpportunity } from '../../lib/useOpportunity';
+import type { Rule } from '../../data/types';
+import { pct } from '../../engine/trace';
+import {
+  useAnalysisStore,
+  type DepositRateSource,
+  type OpportunityInput,
+  type UseKind,
+} from '../../store/analysis';
+import ScreenLayout, { LoadingNote } from './ScreenLayout';
+import { FundingFirstNote } from './parts';
 
-/** S10 — 입력·계산 UI는 P4 이후에 만든다. */
+const fmtPct = (x: number) => x.toFixed(2);
+
+function PctInput({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number | null | undefined;
+  onChange: (v: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? (value === null || value === undefined ? '' : String(value));
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        value={text}
+        placeholder="0.00"
+        onChange={(e) => {
+          const t = e.target.value.replace(/[^\d.]/g, '');
+          setDraft(t);
+          if (t === '') onChange(null);
+          else if (/^\d{1,2}(\.\d{1,2})?$/.test(t) && Number(t) <= 30) onChange(Number(t));
+        }}
+        onBlur={() => setDraft(null)}
+        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-[15px] ${focusRing}`}
+      />
+      <span className="text-[15px]">%</span>
+    </span>
+  );
+}
+
+function RateCard({
+  opp,
+  rules,
+  asOf,
+}: {
+  opp: Extract<OpportunityModel, { ready: true }>;
+  rules: readonly Rule[];
+  asOf: string;
+}) {
+  const set = useAnalysisStore((s) => s.setSection);
+  const o = useAnalysisStore((s) => s.opportunity);
+  const after = opp.rate.ratePct !== null ? afterTaxPct(opp.rate.ratePct, rules, asOf) : null;
+  return (
+    <Card
+      icon={<IconPercent />}
+      title="비교할 예금 금리"
+      subtitle="공식 통계는 출처를, 직접 입력값은 표시를 붙여요"
+      testId="rate-card"
+    >
+      <OptionCardGroup<DepositRateSource>
+        label="비교할 예금 금리"
+        columns={1}
+        value={opp.rate.key}
+        onChange={(v) => set('opportunity', { rateSource: v })}
+        options={opp.rateOptions.map((r) => ({
+          value: r.key,
+          label: r.label,
+          disabled: r.key !== 'manual' && r.ratePct === null,
+          badge: r.key === 'manual' ? '직접 입력' : '공식 통계',
+          description: (
+            <>
+              {r.key === 'manual'
+                ? '가입하려는 상품 금리를 직접 넣어요'
+                : `${r.basis} 연 ${r.ratePct === null ? '—' : fmtPct(r.ratePct)}%`}
+              <span className="block text-xs text-ink-muted">{r.source}</span>
+            </>
+          ),
+        }))}
+      />
+      {opp.rate.key === 'manual' && (
+        <div className="mt-3 flex items-center gap-3">
+          <span className="text-sm text-ink-sub">연 금리(세전)</span>
+          <PctInput
+            id="manual-rate"
+            label="직접 입력 예금 금리(연 %)"
+            value={o.manualRatePct}
+            onChange={(v) => set('opportunity', { manualRatePct: v })}
+          />
+        </div>
+      )}
+      <p className="mt-3 text-sm text-ink-sub" data-testid="after-tax">
+        {opp.rate.ratePct === null
+          ? '금리를 고르거나 넣으면 세후 금리를 보여 줘요'
+          : after === null
+            ? '이자소득세율 규칙이 확인 전이라 세후 금리를 계산하지 않았어요'
+            : `세후 연 ${fmtPct(after.afterPct)}% (세전 ${fmtPct(opp.rate.ratePct)}% × (1 − ${after.label} ${pct(after.taxRate)}))`}
+      </p>
+    </Card>
+  );
+}
+
+function YearsCard({ years }: { years: number }) {
+  const set = useAnalysisStore((s) => s.setSection);
+  const isChip = (HOLD_YEAR_CHIPS as readonly number[]).includes(years);
+  const [custom, setCustom] = useState<string | null>(null);
+  const value = isChip ? String(years) : 'custom';
+  return (
+    <Card
+      icon={<IconCalendar />}
+      title="보유기간"
+      subtitle={`비우면 ${DEFAULT_HOLD_YEARS}년`}
+      testId="years-card"
+    >
+      <ChipGroup
+        mode="single"
+        label="보유기간"
+        columns={4}
+        value={custom !== null ? 'custom' : value}
+        onChange={(v) => {
+          if (v === 'custom') setCustom(String(years));
+          else {
+            setCustom(null);
+            set('opportunity', { holdYears: Number(v) });
+          }
+        }}
+        options={[
+          ...HOLD_YEAR_CHIPS.map((y) => ({ value: String(y), label: `${y}년` })),
+          { value: 'custom', label: '직접 입력' },
+        ]}
+      />
+      {(custom !== null || !isChip) && (
+        <div className="mt-3 flex items-center gap-2">
+          <label htmlFor="hold-years" className="text-sm text-ink-sub">
+            보유기간(1~30년)
+          </label>
+          <input
+            id="hold-years"
+            type="text"
+            inputMode="numeric"
+            value={custom ?? String(years)}
+            onChange={(e) => {
+              const t = e.target.value.replace(/[^\d]/g, '').slice(0, 2);
+              setCustom(t);
+              if (t !== '') set('opportunity', { holdYears: Number(t) });
+            }}
+            className={`h-9 w-16 rounded-control border border-border px-2 text-right ${focusRing}`}
+          />
+          <span className="text-sm">년</span>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const USE_OPTIONS: { value: UseKind; label: string; description: string }[] = [
+  { value: 'live', label: '실거주', description: '직접 살아요(임대 수입 없음)' },
+  { value: 'jeonse', label: '전세', description: '보증금을 받고 빌려줘요' },
+  { value: 'wolse', label: '월세', description: '보증금과 월세를 받아요' },
+];
+
+function UseCard({ use }: { use: UseKind }) {
+  const set = useAnalysisStore((s) => s.setSection);
+  const o = useAnalysisStore((s) => s.opportunity);
+  const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
+  const rc = gangnamLoaders.rentCompare.useData(!!sel && use !== 'live');
+  const row =
+    sel && rc.status === 'ready'
+      ? (rc.data.rows.find((r) => r.complex_id === sel.complexId && r.area_band === sel.band) ??
+        null)
+      : null;
+  const patch = (p: Partial<OpportunityInput>) => set('opportunity', p);
+  return (
+    <Card icon={<IconKey />} title="활용 방식" subtitle="사서 어떻게 쓸지 골라요" testId="use-card">
+      <OptionCardGroup<UseKind>
+        label="활용 방식"
+        columns={1}
+        value={use}
+        onChange={(v) => patch({ use: v })}
+        options={USE_OPTIONS}
+      />
+      {use === 'jeonse' && (
+        <div className="mt-4 space-y-2">
+          <MoneyInput
+            id="jeonse-deposit"
+            label="받을 전세 보증금"
+            value={o.jeonseDepositMan}
+            onChange={(v) => patch({ jeonseDepositMan: v })}
+          />
+          {row?.jeonse_median_man ? (
+            <button
+              type="button"
+              onClick={() => patch({ jeonseDepositMan: row.jeonse_median_man })}
+              className="text-sm text-primary-ink underline"
+              data-testid="fill-jeonse"
+            >
+              이 단지 최근 전세 중앙값으로 채우기 ({sel!.name} {AREA_BAND_LABEL[sel!.band]} ·{' '}
+              {formatMan(row.jeonse_median_man)} · 신규 {row.jeonse_n}건)
+            </button>
+          ) : sel ? (
+            <p className="text-xs text-ink-muted">
+              이 단지·평형대 최근 12개월 신규 전세 거래가 없어요
+            </p>
+          ) : null}
+        </div>
+      )}
+      {use === 'wolse' && (
+        <div className="mt-4 space-y-4">
+          <MoneyInput
+            id="wolse-deposit"
+            label="월세 보증금"
+            value={o.wolseDepositMan}
+            onChange={(v) => patch({ wolseDepositMan: v })}
+          />
+          <MoneyInput
+            id="wolse-rent"
+            label="월세"
+            optional
+            value={o.wolseRentMan}
+            onChange={(v) => patch({ wolseRentMan: v })}
+            hint="비우면 다음 화면에서 손익분기 월세만 계산해요"
+          />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CostCard() {
+  const set = useAnalysisStore((s) => s.setSection);
+  const o = useAnalysisStore((s) => s.opportunity);
+  return (
+    <Card
+      icon={<IconWallet />}
+      title="보유 비용"
+      subtitle="넣은 값만 계산에 넣어요"
+      testId="cost-card"
+    >
+      <div className="space-y-4">
+        <MoneyInput
+          id="holding-tax"
+          label="연 보유세(재산세+종부세)"
+          optional
+          value={o.holdingTaxMan}
+          onChange={(v) => set('opportunity', { holdingTaxMan: v })}
+          hint="위택스 등에서 확인한 금액을 넣으면 반영돼요. 비우면 반영하지 않아요."
+        />
+        <MoneyInput
+          id="other-cost"
+          label="기타 연 비용"
+          optional
+          value={o.otherCostMan}
+          onChange={(v) => set('opportunity', { otherCostMan: v })}
+          hint="예: 수선비. 비우면 반영하지 않아요."
+        />
+      </div>
+    </Card>
+  );
+}
+
+function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> }) {
+  const set = useAnalysisStore((s) => s.setSection);
+  return (
+    <Card
+      icon={<IconHome />}
+      title="어느 가격을 기준으로 볼까요?"
+      subtitle="S09 결과에서 골라요"
+      testId="price-card"
+    >
+      <OptionCardGroup
+        label="기준 가격"
+        columns={1}
+        value={opp.priceBasis}
+        onChange={(v) => set('opportunity', { priceBasis: v })}
+        options={opp.priceOptions.map((p) => {
+          const loan = p.loans.reduce((a, l) => a + l.principalMan, 0);
+          return {
+            value: p.key,
+            label: `${formatMan(p.priceMan)} · ${p.key === 'max' ? '지금 조건 최대 시세' : '처음 입력한 시세'}`,
+            description:
+              p.shortfallMan > 0
+                ? `부족한 ${formatMan(p.shortfallMan)}을 따로 마련할 때 · 대출 ${formatMan(loan)}`
+                : `자기자본 ${formatMan(p.priceMan - loan)} + 대출 ${formatMan(loan)}`,
+          };
+        })}
+      />
+    </Card>
+  );
+}
+
 export default function S10OpportunityPage() {
-  return <ScreenPlaceholder id="S10" />;
+  const { view, opp } = useOpportunity();
+  if (!opp) {
+    return (
+      <ScreenLayout id="S10">
+        <LoadingNote error={view.error} />
+      </ScreenLayout>
+    );
+  }
+  if (!opp.ready) {
+    return (
+      <ScreenLayout id="S10">
+        <FundingFirstNote missing={opp.missing} />
+      </ScreenLayout>
+    );
+  }
+  return (
+    <ScreenLayout
+      id="S10"
+      left={
+        <>
+          <RateCard opp={opp} rules={view.rules ?? []} asOf={view.asOf} />
+          <YearsCard years={opp.years} />
+        </>
+      }
+      right={
+        <>
+          <PriceCard opp={opp} />
+          <UseCard use={opp.use} />
+          <CostCard />
+          <div>
+            <FieldLabel>참고</FieldLabel>
+            <InfoNote>
+              양도소득세·매도 중개보수·취득세는 규칙 확인 전이라 계산에 넣지 않아요. 다음 화면에서
+              &quot;반영 안 된 항목&quot;으로 보여 줘요.
+            </InfoNote>
+          </div>
+        </>
+      }
+    />
+  );
 }

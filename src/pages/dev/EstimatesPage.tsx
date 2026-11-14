@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import type { EstimateRow, IndexMonth } from '../../data/estimates';
 import { AREA_BAND_LABEL } from '../../engine/areaBand';
-import { METHOD_LABEL } from '../../engine/estimate';
+import { FLOOR_BAND_LABEL, METHOD_LABEL, configLabel } from '../../engine/estimate';
 import { formatRange } from '../../lib/estimateView';
 import { formatManShort } from '../../lib/money';
 
@@ -17,24 +17,87 @@ const BACKTEST_URL = '/data/dev/price-backtest.json';
 interface Metrics {
   n: number;
   median_abs_error: number | null;
+  mean_error: number | null;
   within_5: number | null;
   within_10: number | null;
   in_range: number | null;
-  median_signed_error: number | null;
+}
+interface ModeResult {
+  mode: 'rolling' | 'ahead';
+  eval_trades: number;
+  no_estimate: number;
+  overall: Metrics;
+  by_grade: Record<string, Metrics>;
+  by_method: Record<string, Metrics>;
+  by_floor: Record<string, Metrics>;
+  causes: string[];
+}
+interface ConfigJson {
+  floor: boolean;
+  halfLife: number | null;
 }
 interface BacktestJson {
-  results: {
-    mode: string;
-    last_confirmed_month: string;
-    train: { from: string; to: string; base_month: string };
-    eval_months: string[];
-    eval_trades: number;
-    no_estimate: number;
-    overall: Metrics;
-    by_grade: Record<string, Metrics>;
-    by_method: Record<string, Metrics>;
-    causes: string[];
-  }[];
+  by_official?: Record<
+    string,
+    {
+      official: string;
+      last_confirmed_month: string;
+      periods: { trainEnd: string; validation: string[]; evaluation: string[] };
+      validation: { config: ConfigJson; n: number; median_abs_error: number | null }[];
+      chosen: ConfigJson;
+      rolling: ModeResult | null;
+      ahead: ModeResult | null;
+    }
+  >;
+}
+
+const MODE_COLS = ['구분', '건수', '중앙 절대오차율', '평균 오차', '±5%', '±10%', '범위 안'];
+
+function ModeTable({ r }: { r: ModeResult }) {
+  return (
+    <div className="rounded-card border border-border p-3">
+      <p className="text-sm font-medium">
+        {r.mode === 'rolling' ? 'rolling(주 지표)' : 'ahead(참고)'} · 평가 {r.eval_trades}건(추정
+        없음 {r.no_estimate})
+      </p>
+      <table className="mt-1 text-sm">
+        <thead className="text-ink-muted">
+          <tr>
+            {MODE_COLS.map((h) => (
+              <th key={h} className="pr-3 text-left font-normal">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ['전체', r.overall] as const,
+            ...Object.entries(r.by_grade).map(([k, m]) => [`등급 ${k}`, m] as const),
+            ...Object.entries(r.by_method).map(([k, m]) => [k, m] as const),
+            ...Object.entries(r.by_floor).map(([k, m]) => [`층 ${k}`, m] as const),
+          ].map(([k, m]) => (
+            <tr key={k}>
+              <td className="pr-3">{k}</td>
+              <td className="pr-3">{m.n}</td>
+              <td className="pr-3">{pct(m.median_abs_error)}</td>
+              <td className="pr-3">{pct(m.mean_error)}</td>
+              <td className="pr-3">{pct(m.within_5)}</td>
+              <td className="pr-3">{pct(m.within_10)}</td>
+              <td className="pr-3">{pct(m.in_range)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {r.causes.length > 0 && (
+        <ol className="mt-1 list-decimal pl-5 text-xs text-ink-sub">
+          {r.causes.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 const pct = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
@@ -142,6 +205,7 @@ export default function EstimatesPage() {
     return <p className="p-8 text-sm">{est.error ?? idx.error ?? '불러오는 중…'}</p>;
   }
   const e = est.data;
+  const cal = e.range_calibration ?? null;
   const count = (f: (r: EstimateRow) => string) =>
     e.rows.reduce<Record<string, number>>((a, r) => ((a[f(r)] = (a[f(r)] ?? 0) + 1), a), {});
   const dongs = [...new Set([...info.values()].map((c) => c.dong_name))].sort();
@@ -193,55 +257,118 @@ export default function EstimatesPage() {
         </p>
       </section>
 
+      <section data-testid="floor-effects-section">
+        <h2 className="text-lg font-semibold">층 효과 (중간층 F4 = 0)</h2>
+        <p className="text-xs text-ink-muted">
+          {idx.data.floor_effects.used
+            ? '층 보정 씀'
+            : '층 보정 안 씀(검증에서 고른 설정, 적용 계수 0 · 추정 계수는 진단용)'}{' '}
+          · 최고층을 몰라 구간을 못 정한 거래 {idx.data.floor_effects.unknown_n}건
+        </p>
+        <table className="mt-1 text-sm">
+          <thead className="text-ink-muted">
+            <tr>
+              {['구간', '추정 계수(로그)', '중간층 대비', '적용 계수', '거래 수'].map((h) => (
+                <th key={h} className="pr-4 text-left font-normal">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {idx.data.floor_effects.bands.map((f) => (
+              <tr key={f.band}>
+                <td className="pr-4">
+                  {f.band} {FLOOR_BAND_LABEL[f.band]}
+                </td>
+                <td className="pr-4">{f.effect}</td>
+                <td className="pr-4">{pct(Math.exp(f.effect) - 1)}</td>
+                <td className="pr-4">{f.applied}</td>
+                <td className="pr-4">{f.n}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section data-testid="range-calibration-section">
+        <h2 className="text-lg font-semibold">범위 보정</h2>
+        {cal ? (
+          <>
+            <p className="text-xs text-ink-muted">
+              검증 {cal.window.from}~{cal.window.to} 오차 e = log(실제 ÷ 추정 중심)의 10%·90% 분위 ·
+              설정{' '}
+              {est.data.config
+                ? configLabel({ floor: est.data.config.floor, halfLife: est.data.config.half_life })
+                : '—'}
+            </p>
+            <table className="mt-1 text-sm">
+              <thead className="text-ink-muted">
+                <tr>
+                  {['등급', 'q10', 'q90', '하한', '상한', 'n', '합친 등급'].map((h) => (
+                    <th key={h} className="pr-4 text-left font-normal">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(['A', 'B', 'C'] as const).map((g) => {
+                  const c = cal.by_grade[g];
+                  return (
+                    <tr key={g}>
+                      <td className="pr-4">{g}</td>
+                      <td className="pr-4">{c?.q10 ?? '—'}</td>
+                      <td className="pr-4">{c?.q90 ?? '—'}</td>
+                      <td className="pr-4">{c ? pct(Math.exp(Math.min(0, c.q10)) - 1) : '—'}</td>
+                      <td className="pr-4">{c ? pct(Math.exp(Math.max(0, c.q90)) - 1) : '—'}</td>
+                      <td className="pr-4">{c?.n ?? 0}</td>
+                      <td className="pr-4">{c?.merged_with ?? '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">범위 보정값 없음(사례 25~75% 분위)</p>
+        )}
+      </section>
+
       <section>
         <h2 className="text-lg font-semibold">백테스트</h2>
         {bt === null ? (
           <p className="text-sm">불러오는 중…</p>
-        ) : bt === 'missing' ? (
+        ) : bt === 'missing' || !bt.by_official ? (
           <p className="text-sm text-ink-muted">
-            개발 서버에서 npm run backtest:estimates 뒤에 보여요
+            개발 서버에서 npm run backtest:estimates(-- --mode=ahead) 뒤에 보여요
           </p>
         ) : (
-          bt.results.map((r) => (
-            <div key={r.mode} className="mt-2">
+          Object.values(bt.by_official).map((b) => (
+            <div key={b.official} className="mt-2">
               <p className="text-sm">
-                공시가격 {r.mode} · 학습 ~{r.train.to}(기준월 {r.train.base_month}) · 평가{' '}
-                {r.eval_months.join('·')} · {r.eval_trades}건(추정 없음 {r.no_estimate})
+                공시가격 {b.official} · 확정월 {b.last_confirmed_month} · 검증{' '}
+                {b.periods.validation.join('·')} · 평가 {b.periods.evaluation.join('·')} · 고른 설정{' '}
+                <strong>{configLabel(b.chosen)}</strong>
               </p>
-              <table className="mt-1 text-sm">
-                <thead className="text-ink-muted">
-                  <tr>
-                    {['구분', '건수', '중앙 절대오차율', '±5%', '±10%', '범위 안'].map((h) => (
-                      <th key={h} className="pr-4 text-left font-normal">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ['전체', r.overall] as const,
-                    ...Object.entries(r.by_grade).map(([k, m]) => [`등급 ${k}`, m] as const),
-                    ...Object.entries(r.by_method).map(([k, m]) => [k, m] as const),
-                  ].map(([k, m]) => (
-                    <tr key={k}>
-                      <td className="pr-4">{k}</td>
-                      <td className="pr-4">{m.n}</td>
-                      <td className="pr-4">{pct(m.median_abs_error)}</td>
-                      <td className="pr-4">{pct(m.within_5)}</td>
-                      <td className="pr-4">{pct(m.within_10)}</td>
-                      <td className="pr-4">{pct(m.in_range)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {r.causes.length > 0 && (
-                <ol className="mt-1 list-decimal pl-5 text-xs text-ink-sub">
-                  {r.causes.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ol>
-              )}
+              <p className="text-xs text-ink-muted">
+                검증(rolling):{' '}
+                {b.validation
+                  .map((v) => `${configLabel(v.config)} ${pct(v.median_abs_error)}`)
+                  .join(' / ')}
+              </p>
+              <div className="mt-2 grid gap-4 lg:grid-cols-2" data-testid="backtest-modes">
+                {b.rolling ? (
+                  <ModeTable r={b.rolling} />
+                ) : (
+                  <p className="text-sm text-ink-muted">rolling 결과 없음</p>
+                )}
+                {b.ahead ? (
+                  <ModeTable r={b.ahead} />
+                ) : (
+                  <p className="text-sm text-ink-muted">ahead 결과 없음</p>
+                )}
+              </div>
             </div>
           ))
         )}

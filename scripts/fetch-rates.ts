@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { ROOT, getSecret } from './lib/env';
 import { fetchJson } from './lib/http';
 import { commitOutputs } from './lib/atomic';
+import { depositBlock, readDepositProducts } from './deposit-rates';
 import {
   AnchorSchema,
   HISTORY_MONTHS,
@@ -172,7 +173,9 @@ async function fetchRates(key: string): Promise<void> {
     process.exit(1);
   }
 
-  const file = buildRatesFile(cfg.series, rowsByKey, new Date().toISOString());
+  const built = buildRatesFile(cfg.series, rowsByKey, new Date().toISOString());
+  // P7: 예금 기준 금리(S10)를 같은 파일에 붙인다(finlife 정기예금은 이미 받은 products/deposit.json)
+  const file = { ...built, deposit: depositBlock(built, readDepositProducts()) };
   console.log('발표치 대조');
   for (const c of compareAnchors(file, anchors)) {
     console.log(

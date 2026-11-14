@@ -1,6 +1,375 @@
-import ScreenPlaceholder from './ScreenPlaceholder';
+import { Accordion, Card, InfoNote, PendingNote } from '../../components/form';
+import {
+  IconCalc,
+  IconInfo,
+  IconKey,
+  IconListCheck,
+  IconMap,
+  IconTrendUp,
+} from '../../components/Icons';
+import TraceButton from '../../components/TraceButton';
+import { gangnamLoaders } from '../../data/loadGangnam';
+import type { RentCompareRow } from '../../data/rentCompare';
+import { AREA_BAND_LABEL } from '../../engine/areaBand';
+import { s11Cards } from '../../engine/flow';
+import {
+  SENSITIVITY_DELTAS,
+  SENSITIVITY_YEARS,
+  convertedRent,
+  type OpportunityValue,
+} from '../../engine/opportunity';
+import { isPending, type Trace } from '../../engine/types';
+import { pendingLabels } from '../../lib/fundingModel';
+import { formatMan } from '../../lib/money';
+import type { OpportunityModel } from '../../lib/opportunityModel';
+import { useOpportunity } from '../../lib/useOpportunity';
+import { getScreen } from '../../screens';
+import { useAnalysisStore } from '../../store/analysis';
+import ScreenLayout, { LoadingNote } from './ScreenLayout';
+import { FundingFirstNote, WarningsList } from './parts';
 
-/** S11 — 입력·계산 UI는 P4 이후에 만든다. */
+type Ready = Extract<OpportunityModel, { ready: true }>;
+
+/** 비율 → "3.40%" (소수 둘째 자리) */
+const pct2 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)}%`);
+/** 부호 있는 금액(연도별 순유출·예금 경로가 음수일 수 있다) */
+const man = (n: number) => {
+  const v = Math.round(n);
+  return v < 0 ? `−${formatMan(-v)}` : formatMan(v);
+};
+
+const CONV_SCOPE_LABEL = { complex: '이 단지·평형대', dong: '같은 법정동·평형대로 넓힘' } as const;
+
+function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: Trace }) {
+  return (
+    <Card icon={<IconTrendUp />} title="예금과 같아지는 연 상승률" testId="core-card">
+      {v.g === null ? (
+        <p className="text-[20px] font-semibold leading-snug text-ink" data-testid="core-sentence">
+          보유 {opp.years}년 기준, 손익분기 매도가가 0원 이하라 필요 상승률을 계산하지 않았어요
+        </p>
+      ) : (
+        <p className="text-[26px] font-bold leading-snug text-ink" data-testid="core-sentence">
+          보유 {opp.years}년 기준, 집값이 연 <span className="text-primary-ink">{pct2(v.g)}</span>{' '}
+          오르면 예금에 넣은 경우와 같아져요
+        </p>
+      )}
+      <div className="mt-2">
+        <TraceButton trace={trace} testId="core-trace" />
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div className="rounded-control bg-surface px-3 py-2">
+          <dt className="text-ink-muted">보유기간 총 필요 상승률</dt>
+          <dd className="text-[17px] font-semibold text-ink" data-testid="g-total">
+            {pct2(v.g_total)}
+          </dd>
+        </div>
+        <div className="rounded-control bg-surface px-3 py-2">
+          <dt className="text-ink-muted">손익분기 매도가</dt>
+          <dd className="text-[17px] font-semibold text-ink" data-testid="p-star">
+            {man(v.P_N_star)}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-ink-muted" data-testid="compare-basis">
+        비교 기준: {opp.rate.label} · {opp.rate.basis} · 세전 {pct2(v.i_pre)} → 세후{' '}
+        {pct2(v.i_after)} · 기준 가격 {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출{' '}
+        {man(v.loan_total)}
+      </p>
+    </Card>
+  );
+}
+
+function RentCard({
+  v,
+  opp,
+  trace,
+  row,
+  complexLabel,
+}: {
+  v: OpportunityValue;
+  opp: Ready;
+  trace: Trace;
+  row: RentCompareRow | null;
+  complexLabel: string | null;
+}) {
+  const o = useAnalysisStore((s) => s.opportunity);
+  const D = opp.use === 'jeonse' ? (o.jeonseDepositMan ?? 0) : (o.wolseDepositMan ?? 0);
+  const conv =
+    row && row.conv_rate !== null && row.jeonse_median_man !== null
+      ? convertedRent(row.jeonse_median_man, D, row.conv_rate)
+      : null;
+  return (
+    <Card
+      icon={<IconKey />}
+      title={opp.use === 'wolse' ? '월세로 줄 때' : '전세로 줄 때'}
+      subtitle="숫자만 나란히 보여 줘요"
+      testId="rent-card"
+    >
+      {opp.use === 'wolse' && v.R_star !== null && (
+        <>
+          <p className="text-[17px] font-semibold text-ink" data-testid="r-star">
+            {v.r_star_clamped
+              ? `보증금 ${man(D)} 기준, 월세 0원 — 상승 없이도 예금 경로와 같아요`
+              : `보증금 ${man(D)} 기준, 월 ${man(v.R_star)} 이상이면 집값이 그대로여도 예금 경로와 같아요`}
+          </p>
+          <TraceButton trace={trace} />
+          {o.wolseRentMan !== null && o.wolseRentMan !== undefined && (
+            <p className="mt-2 text-sm text-ink-sub" data-testid="g-at-rent">
+              입력한 월세 {man(o.wolseRentMan)}에서는 집값이 연 {pct2(v.g)} 오르면 예금 경로와
+              같아져요
+            </p>
+          )}
+        </>
+      )}
+      {opp.use === 'jeonse' && (
+        <p className="text-sm text-ink-sub" data-testid="jeonse-basis">
+          받는 보증금 {man(D)}을 빼고 계산했어요(보유기간 끝에 돌려준다고 봐요).
+          {row?.jeonse_median_man
+            ? ` 이 단지 최근 12개월 신규 전세 중앙값은 ${man(row.jeonse_median_man)}(${row.jeonse_n}건)이에요.`
+            : ''}
+        </p>
+      )}
+      {row && complexLabel ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2" data-testid="rent-compare">
+          <div>
+            <p className="text-xs text-ink-muted">
+              {complexLabel} 최근 신규 월세(최근 12개월 {row.wolse_n}건 중 최근{' '}
+              {row.wolse_recent.length}건)
+            </p>
+            {row.wolse_recent.length ? (
+              <ul className="mt-1 space-y-1 text-sm" data-testid="recent-wolse">
+                {row.wolse_recent.map((w) => (
+                  <li key={`${w.contract_date}-${w.deposit_man}-${w.monthly_man}-${w.floor}`}>
+                    {w.contract_date} · 보증금 {man(w.deposit_man)} · 월 {man(w.monthly_man)} ·{' '}
+                    {w.floor}층
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-ink-muted">최근 신규 월세 거래가 없어요</p>
+            )}
+          </div>
+          <div>
+            <p className="text-xs text-ink-muted">같은 보증금 기준 환산 월세</p>
+            {conv !== null ? (
+              <>
+                <p className="mt-1 text-[17px] font-semibold text-ink" data-testid="converted-rent">
+                  월 {man(conv)}
+                </p>
+                <p className="text-xs text-ink-muted" data-testid="conv-scope">
+                  전환율 연 {pct2(row.conv_rate!)}({CONV_SCOPE_LABEL[row.conv_scope!]}, 월세{' '}
+                  {row.conv_n}건) · (전세 중앙값 {man(row.jeonse_median_man!)} − 보증금 {man(D)}) ×
+                  전환율 ÷ 12
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-ink-muted">
+                전세·월세 거래가 적어 전환율을 계산하지 않았어요
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function YearlyTable({ v }: { v: OpportunityValue }) {
+  return (
+    <Accordion title="연도별 흐름" icon={<IconListCheck />} summary={`${v.yearly.length}년`}>
+      <div className="overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-right text-sm" data-testid="yearly-table">
+          <caption className="sr-only">연도별 현금 흐름(만 원)</caption>
+          <thead className="text-ink-muted">
+            <tr>
+              {['연차', '대출 상환', '보유세', '기타', '임대수입', '순유출', '예금 경로 누적'].map(
+                (h) => (
+                  <th key={h} className="px-2 py-1 font-normal first:text-left">
+                    {h}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {v.yearly.map((y) => (
+              <tr key={y.t} className="border-t border-border">
+                <td className="px-2 py-1 text-left">{y.t}년</td>
+                <td className="px-2 py-1">{man(y.pay)}</td>
+                <td className="px-2 py-1">{man(y.tax)}</td>
+                <td className="px-2 py-1">{man(y.other)}</td>
+                <td className="px-2 py-1">{man(y.rent)}</td>
+                <td className="px-2 py-1">{man(y.c_t)}</td>
+                <td className="px-2 py-1">{man(y.deposit_path_balance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Accordion>
+  );
+}
+
+function SensitivityCard({ v, years }: { v: OpportunityValue; years: number }) {
+  return (
+    <Card
+      icon={<IconCalc />}
+      title="예금 금리·보유기간에 따라"
+      subtitle="필요 연 상승률"
+      testId="sensitivity-card"
+    >
+      <table className="w-full text-right text-sm" data-testid="sensitivity-table">
+        <caption className="sr-only">예금 금리(세전)별 보유기간별 필요 연 상승률</caption>
+        <thead className="text-ink-muted">
+          <tr>
+            <th className="px-2 py-1 text-left font-normal">예금 금리(세전)</th>
+            {SENSITIVITY_YEARS.map((n) => (
+              <th key={n} className="px-2 py-1 font-normal">
+                {n}년
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {SENSITIVITY_DELTAS.map((d, di) => (
+            <tr key={d} className="border-t border-border">
+              <th className="px-2 py-1 text-left font-normal text-ink-sub">
+                {pct2(v.sensitivity[di * SENSITIVITY_YEARS.length]!.ratePre)}
+                {d === 0 ? ' (지금)' : d < 0 ? ' (−1%p)' : ' (+1%p)'}
+              </th>
+              {SENSITIVITY_YEARS.map((n, ni) => {
+                const c = v.sensitivity[di * SENSITIVITY_YEARS.length + ni]!;
+                const current = d === 0 && n === years;
+                return (
+                  <td
+                    key={n}
+                    className={`px-2 py-1 ${current ? 'rounded bg-primary-soft font-semibold text-primary-ink' : ''}`}
+                    data-current={current || undefined}
+                  >
+                    {pct2(c.g)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function HistoryCard({ bjd }: { bjd: string | null }) {
+  const idx = gangnamLoaders.index.useData(!!bjd);
+  if (!bjd) return null;
+  const d = idx.status === 'ready' ? idx.data.dong_change_3y.find((x) => x.bjd_code === bjd) : null;
+  return (
+    <Card icon={<IconMap />} title="참고: 과거 기록" testId="history-card">
+      {idx.status !== 'ready' ? (
+        <p className="text-sm text-ink-muted">불러오는 중…</p>
+      ) : !d || d.change_pct === null ? (
+        <p className="text-sm text-ink-sub" data-testid="dong-change">
+          {d?.dong_name ?? '이 법정동'}: 거래가 적어 계산하지 않았어요
+        </p>
+      ) : (
+        <p className="text-sm text-ink-sub" data-testid="dong-change">
+          {d.dong_name} 아파트 시점 지수 최근 3년 변동률 {d.change_pct > 0 ? '+' : ''}
+          {d.change_pct}%(거래 {d.n}건, 기준월 {idx.data.base_month})
+        </p>
+      )}
+      <p className="mt-1 text-xs text-ink-muted">과거 3년 기록이며 앞으로의 변동을 뜻하지 않아요</p>
+    </Card>
+  );
+}
+
 export default function S11RequiredReturnPage() {
-  return <ScreenPlaceholder id="S11" />;
+  const { view, opp } = useOpportunity();
+  const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
+  const cx = gangnamLoaders.complexes.useData(!!sel);
+  const rc = gangnamLoaders.rentCompare.useData(!!sel && !!opp?.ready && opp.use !== 'live');
+  if (!opp) {
+    return (
+      <ScreenLayout id="S11">
+        <LoadingNote error={view.error} />
+      </ScreenLayout>
+    );
+  }
+  if (!opp.ready) {
+    return (
+      <ScreenLayout id="S11">
+        <FundingFirstNote missing={opp.missing} />
+      </ScreenLayout>
+    );
+  }
+  const r = opp.result;
+  if (!r) {
+    const s10 = getScreen('S10');
+    return (
+      <ScreenLayout id="S11">
+        <InfoNote testId="opp-missing">
+          {s10.navLabel}에서 {opp.resultMissing.join(', ')}을(를) 정하면 계산해요.
+        </InfoNote>
+      </ScreenLayout>
+    );
+  }
+  if (isPending(r)) {
+    return (
+      <ScreenLayout id="S11">
+        <PendingNote labels={pendingLabels(r, view.rules ?? [])} testId="opp-pending" />
+      </ScreenLayout>
+    );
+  }
+  const v = r.value;
+  const cards = s11Cards(opp.use);
+  const complex =
+    sel && cx.status === 'ready'
+      ? (cx.data.complexes.find((c) => c.complex_id === sel.complexId) ?? null)
+      : null;
+  const row =
+    sel && rc.status === 'ready'
+      ? (rc.data.rows.find((x) => x.complex_id === sel.complexId && x.area_band === sel.band) ??
+        null)
+      : null;
+  const complexLabel = sel ? `${sel.name} ${AREA_BAND_LABEL[sel.band]}` : null;
+
+  return (
+    <ScreenLayout
+      id="S11"
+      left={
+        <>
+          <CoreCard v={v} opp={opp} trace={r.trace} />
+          {cards.rent && (
+            <RentCard v={v} opp={opp} trace={r.trace} row={row} complexLabel={complexLabel} />
+          )}
+          <YearlyTable v={v} />
+        </>
+      }
+      right={
+        <>
+          <SensitivityCard v={v} years={opp.years} />
+          <HistoryCard bjd={complex?.bjd_code ?? null} />
+          <Card icon={<IconInfo />} title="반영 안 된 항목" testId="excluded-card">
+            <ul className="space-y-1 text-sm text-ink-sub" data-testid="excluded-list">
+              {v.excluded.map((e) => (
+                <li key={e.key} data-key={e.key}>
+                  {e.label} — {e.reason}
+                </li>
+              ))}
+            </ul>
+            <WarningsList warnings={r.trace.warnings} testId="opp-warnings" />
+          </Card>
+          <div>
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-border bg-surface text-[15px] text-ink-muted"
+              data-testid="regions-button"
+            >
+              조건에 맞는 지역 보기 · 준비 중
+            </button>
+          </div>
+        </>
+      }
+    />
+  );
 }

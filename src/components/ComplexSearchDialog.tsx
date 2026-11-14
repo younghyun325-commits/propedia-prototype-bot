@@ -188,6 +188,7 @@ function ComplexSummary({
     setSection('mortgage', {
       selectedComplex: { complexId: c.complex_id, name: c.name, band },
       priceSource: src,
+      unitFloor: null,
       ...(src.kind === 'estimate' && row?.mid_man ? { priceMan: row.mid_man } : {}),
     });
     onDone();

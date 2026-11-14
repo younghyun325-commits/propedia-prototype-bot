@@ -72,6 +72,8 @@ export const RULE_CATEGORIES = [
   'region',
   'realization',
   'assumption',
+  'tax',
+  'cost',
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
@@ -360,11 +362,45 @@ export const RateSeriesSchema = z
   });
 export type RateSeries = z.infer<typeof RateSeriesSchema>;
 
+/**
+ * P7 예금 기준 금리(S10 비교 기준). build:deposit(또는 fetch:rates 끝)이 만든다.
+ * - ecos_savings_new: 한국은행 예금은행 가중평균금리 수신금리(신규취급액) 저축성수신 최신 월(series savings.total)
+ * - finlife_12m: 금감원 공시 정기예금 12개월 상품 기본금리(우대 전) 중앙값·상위 5개 중앙값
+ */
+export const DepositRatesSchema = z.strictObject({
+  ecos_savings_new: z
+    .strictObject({
+      series_key: z.literal('savings.total'),
+      stat_code: z.string(),
+      item_code: z.string(),
+      label: z.string(),
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+      /** 연 % */
+      rate: z.number().nonnegative(),
+    })
+    .nullable(),
+  finlife_12m: z
+    .strictObject({
+      /** 연 %, 기본금리(우대 전) */
+      median: z.number().nonnegative(),
+      top5_median: z.number().nonnegative(),
+      n: z.number().int().positive(),
+      /** 공시월(가장 많은 값) */
+      disclosed_month: z.string(),
+      /** products/deposit.json 수집일 YYYY-MM-DD */
+      fetched_on: z.string(),
+      basis: z.string(),
+    })
+    .nullable(),
+});
+export type DepositRates = z.infer<typeof DepositRatesSchema>;
+
 export const RatesFileSchema = z
   .strictObject({
     generated_at: z.string(),
     source: DataSourceSchema,
     series: z.array(RateSeriesSchema),
+    deposit: DepositRatesSchema.optional(),
   })
   .superRefine((f, ctx) => {
     const seen = new Set<string>();

@@ -188,15 +188,16 @@ describe('B-3 방법 선택(조건 경계)', () => {
 
 describe('B-3 범위·신뢰도', () => {
   it('A/B/C 경계', () => {
-    expect(baseGrade('M1a-same', 5, 95, 100, 105)).toBe('A'); // 폭 10%
-    expect(baseGrade('M1a-same', 4, 95, 100, 105)).toBe('B'); // 5건 미만
-    expect(baseGrade('M1a-same', 5, 94, 100, 105)).toBe('B'); // 폭 11%
-    expect(baseGrade('M1b-dong', 9, 99, 100, 101)).toBe('B'); // A는 같은 단지만
-    expect(baseGrade('M1a-same', 3, 90, 100, 110)).toBe('B'); // 폭 20%
-    expect(baseGrade('M1a-same', 3, 89, 100, 110)).toBe('C');
-    expect(baseGrade('M1a-same', 2, 99, 100, 101)).toBe('C');
-    expect(baseGrade('M1a-ext', 9, 99, 100, 101)).toBe('C');
-    expect(baseGrade('M2', 0, 85, 100, 115)).toBe('C');
+    // P6.1: 범위 폭이 아니라 사례 분산(dispersion)으로 매긴다
+    expect(baseGrade('M1a-same', 5, 0.1)).toBe('A'); // 분산 10%
+    expect(baseGrade('M1a-same', 4, 0.1)).toBe('B'); // 5건 미만
+    expect(baseGrade('M1a-same', 5, 0.11)).toBe('B'); // 분산 11%
+    expect(baseGrade('M1b-dong', 9, 0.02)).toBe('B'); // A는 같은 단지만
+    expect(baseGrade('M1a-same', 3, 0.2)).toBe('B'); // 분산 20%
+    expect(baseGrade('M1a-same', 3, 0.21)).toBe('C');
+    expect(baseGrade('M1a-same', 2, 0.02)).toBe('C');
+    expect(baseGrade('M1a-ext', 9, 0.02)).toBe('C');
+    expect(baseGrade('M2', 0, null)).toBe('C');
   });
   it('교차검증 30% 초과면 한 등급 내림, C는 그대로', () => {
     expect(applyCrossCheck('A', 0.31)).toEqual({ grade: 'B', downgraded: true });
@@ -417,13 +418,15 @@ describe('B-4 백테스트 누수', () => {
     expect(a.index.months.every((m) => m.month <= cutoff)).toBe(true);
   });
 
-  it('runBacktest: 학습 기준월은 마지막 확정월 3개월 전 이하', () => {
-    const r = runBacktest(input(), 'off');
+  it('runBacktest: 구간은 확정월 기준(검증 3개월 → 평가 3개월), 고른 설정으로 rolling 한 번', () => {
+    const r = runBacktest(input(), { official: 'off', modes: ['rolling', 'ahead'] });
     expect(r.last_confirmed_month).toBe('2026-06');
-    expect(r.train.to).toBe('2026-03');
-    expect(r.eval_months).toEqual(['2026-04', '2026-05', '2026-06']);
-    expect(r.overall.n).toBeGreaterThan(0);
-    expect(r.mode).toBe('off');
+    expect(r.periods.evaluation).toEqual(['2026-04', '2026-05', '2026-06']);
+    expect(r.periods.validation).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(r.validation).toHaveLength(6);
+    expect(r.rolling!.overall.n).toBeGreaterThan(0);
+    expect(r.rolling!.cutoffs.map((c) => c.cutoff)).toEqual(['2026-03', '2026-04', '2026-05']);
+    expect(r.ahead!.cutoffs.every((c) => c.cutoff === '2026-03')).toBe(true);
   });
 });
 

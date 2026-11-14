@@ -1,47 +1,55 @@
 /**
- * P6 B-4 백테스트
- *   npm run backtest:estimates                     (= --official=off)
- *   npm run backtest:estimates -- --official=on    공시가격 확정 후
+ * P6.1 백테스트
+ *   npm run backtest:estimates                         (= --mode=rolling --official=off)
+ *   npm run backtest:estimates -- --mode=ahead
+ *   npm run backtest:estimates -- --official=on --mode=rolling    공시가격 확정 후
  *
- * 기준: 마지막 확정월(전체 데이터 지수의 기준월)에서 3개월 전까지 학습, 그 뒤 3개월 평가.
- * 학습 구간 데이터만으로 지수와 추정을 다시 만든다(buildEstimates의 cutoffMonth, 누수 금지).
- * 평가 거래(중개거래, 해제 아님)마다 같은 면적·층으로 단위 추정(estimateUnit) → 오차율 = 추정 ÷ 실제 − 1.
- * 목표(전체 중앙 절대오차율 7% 이하, A등급 5% 이하)를 맞추려고 규칙을 바꾸지 않는다. 보고만 한다.
+ * 구간(확정월 L 기준, 데이터가 늘면 자동으로 밀림): 학습 ~L−6, 검증 L−5~L−3, 최종 평가 L−2~L.
+ *   1) 검증 구간: 후보 설정 6가지(층 보정 × 최근 가중)를 rolling으로 돌려 중앙 절대오차율로 하나를 고른다
+ *      (0.2%p 안이면 더 단순한 쪽). 고른 설정의 검증 오차로 등급별 범위(10%·90% 분위)를 정한다.
+ *   2) 최종 평가 구간: 고른 설정 하나로 한 번만 돈다. 범위 보정값은 검증 구간 것만 쓴다.
+ *      rolling(주 지표) = 달 m마다 계약월 < m 거래로 다시 추정. ahead(참고) = L−3까지로 만든 추정으로 3개월.
+ * 목표(rolling 전체 중앙 절대오차율 ≤ 7%, A등급 ≤ 5%, 범위 안 비율 75~85%)를 맞추려고 설정·구간을 바꾸지 않는다.
  * 결과: evals/price_backtest.md(사람용), evals/price_backtest.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { configLabel, median, type EstimateConfig } from '../../src/engine/estimate';
+import type { RangeCalibration } from '../../src/data/estimates';
+import { loadInputs } from './build';
 import {
-  addMonths,
-  estimateUnit,
-  indexRows,
-  isNoEstimate,
-  makeOfficialLookup,
-  median,
-  monthRange,
-} from '../../src/engine/estimate';
-import type { EstimatesFile } from '../../src/data/estimates';
-import { buildEstimates, loadInputs, type BuildInput } from './build';
-import { baseExclusion } from './comps';
+  aheadEval,
+  rollingEval,
+  selectAndCalibrate,
+  type BaseInput,
+  type EvalErr,
+  type EvalRun,
+  type Selection,
+} from './select';
 
-export const TARGET = { overall: 0.07, gradeA: 0.05 } as const;
-export const TRAIN_GAP_MONTHS = 3;
+export const TARGET = { overall: 0.07, gradeA: 0.05, inRange: [0.75, 0.85] as const } as const;
+
+export type Mode = 'rolling' | 'ahead';
+export type Official = 'off' | 'on';
 
 export interface Metrics {
   n: number;
   median_abs_error: number | null;
+  /** 평균 오차(치우침) = 평균(추정 ÷ 실제 − 1) */
+  mean_error: number | null;
+  median_signed_error: number | null;
   within_5: number | null;
   within_10: number | null;
   in_range: number | null;
-  median_signed_error: number | null;
 }
 
-export interface BacktestResult {
-  mode: 'off' | 'on';
-  last_confirmed_month: string;
-  train: { from: string; to: string; base_month: string };
+export interface ModeResult {
+  mode: Mode;
+  config: EstimateConfig;
   eval_months: string[];
+  /** 각 평가 달의 학습 끝 달(rolling은 m−1, ahead는 L−3) */
+  cutoffs: EvalRun['cutoffs'];
   eval_trades: number;
   no_estimate: number;
   overall: Metrics;
@@ -49,220 +57,282 @@ export interface BacktestResult {
   by_method: Record<string, Metrics>;
   by_floor: Record<string, Metrics>;
   target: {
-    overall: number;
-    gradeA: number;
     overall_met: boolean | null;
     gradeA_met: boolean | null;
+    in_range_met: boolean | null;
   };
-  /** 전체 데이터 지수로 본 학습 기준월 → 평가 달 평균 변화(비율) */
-  index_change_train_to_eval: number | null;
-  /** 목표 미달 시 원인 후보(최대 3개, 진단 숫자로 고름) */
   causes: string[];
 }
 
-/** 진단 숫자로 원인 후보를 고른다(최대 3개). 목표를 맞추려고 규칙을 바꾸지 않는다 */
-export function causeCandidates(r: Omit<BacktestResult, 'causes'>): string[] {
-  if (r.target.overall_met && r.target.gradeA_met !== false) return [];
-  const out: string[] = [];
-  const ch = r.index_change_train_to_eval;
-  if (ch !== null && Math.abs(ch) >= 0.01) {
-    out.push(
-      `지수 지연(시점 차이): 학습 기준월 ${r.train.base_month} 뒤 평가 달 평균까지 지수가 ${p(ch)} 변했는데 추정은 기준월 값이라 보정하지 않았다(부호 있는 중앙 오차 ${p(r.overall.median_signed_error)}).`,
-    );
-  }
-  const low = r.by_floor['1~3층'];
-  if (
-    low?.median_abs_error != null &&
-    r.overall.median_abs_error !== null &&
-    low.median_abs_error - r.overall.median_abs_error >= 0.01
-  ) {
-    out.push(
-      `층 효과 미반영: 1~3층 중앙 절대오차 ${p(low.median_abs_error)}(부호 ${p(low.median_signed_error)})로 전체보다 크다. ㎡당 중앙값에 층 보정이 없다.`,
-    );
-  }
-  const weak = Object.entries(r.by_grade)
-    .filter(([g]) => g !== 'A')
-    .map(([, m]) => m)
-    .filter(
-      (m) =>
-        m.median_abs_error !== null &&
-        r.overall.median_abs_error !== null &&
-        m.median_abs_error > r.overall.median_abs_error,
-    );
-  if (weak.length || (r.overall.in_range ?? 1) < 0.5) {
-    out.push(
-      `사례 부족·범위 폭: 범위(사례 25~75% 분위) 안에 실제가가 든 비율 ${p(r.overall.in_range)}, B·C등급 오차가 전체보다 크다. 셀별 사례가 적어 중앙값이 흔들린다.`,
-    );
-  }
-  return out.slice(0, 3);
+export interface OfficialBlock {
+  official: Official;
+  last_confirmed_month: string;
+  periods: Selection['periods'];
+  validation: Selection['validation'];
+  chosen: EstimateConfig;
+  calibration: RangeCalibration;
+  rolling: ModeResult | null;
+  ahead: ModeResult | null;
 }
 
-interface Err {
-  e: number;
-  inRange: boolean;
-  grade: string;
-  method: string;
-  floor: number;
+export interface BacktestFile {
+  generated_at: string;
+  by_official: Partial<Record<Official, OfficialBlock>>;
+  /** P6(f5845e7) 결과: 공시가격 미사용, ahead, 사례 25~75% 범위 */
+  p6_reference: {
+    median_abs_error: number | null;
+    gradeA: number | null;
+    in_range: number | null;
+    n: number;
+    by_grade: Record<string, { n: number; median_abs_error: number | null }>;
+  } | null;
 }
 
-export function metrics(errs: readonly Pick<Err, 'e' | 'inRange'>[]): Metrics {
+const r4 = (x: number) => Math.round(x * 10000) / 10000;
+
+export function metrics(errs: readonly Pick<EvalErr, 'e' | 'inRange'>[]): Metrics {
   const n = errs.length;
   if (!n)
     return {
       n,
       median_abs_error: null,
+      mean_error: null,
+      median_signed_error: null,
       within_5: null,
       within_10: null,
       in_range: null,
-      median_signed_error: null,
     };
   const abs = errs.map((x) => Math.abs(x.e));
-  const r = (x: number) => Math.round(x * 10000) / 10000;
   return {
     n,
-    median_abs_error: r(median(abs)),
-    within_5: r(abs.filter((a) => a <= 0.05).length / n),
-    within_10: r(abs.filter((a) => a <= 0.1).length / n),
-    in_range: r(errs.filter((x) => x.inRange).length / n),
-    median_signed_error: r(median(errs.map((x) => x.e))),
+    median_abs_error: r4(median(abs)),
+    mean_error: r4(errs.reduce((a, x) => a + x.e, 0) / n),
+    median_signed_error: r4(median(errs.map((x) => x.e))),
+    within_5: r4(abs.filter((a) => a <= 0.05).length / n),
+    within_10: r4(abs.filter((a) => a <= 0.1).length / n),
+    in_range: r4(errs.filter((x) => x.inRange).length / n),
   };
 }
 
-const groupBy = (errs: readonly Err[], key: (e: Err) => string) => {
-  const g = new Map<string, Err[]>();
+const groupBy = (errs: readonly EvalErr[], key: (e: EvalErr) => string) => {
+  const g = new Map<string, EvalErr[]>();
   for (const e of errs) g.set(key(e), [...(g.get(key(e)) ?? []), e]);
   return Object.fromEntries(
     [...g].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, metrics(v)]),
   );
 };
 
-/** 순수 함수: 입력 → 백테스트 결과. official=false면 공시가격을 넘기지 않는다 */
-export function runBacktest(
-  input: Omit<BuildInput, 'cutoffMonth'>,
-  mode: 'off' | 'on',
-): BacktestResult {
-  const inp: Omit<BuildInput, 'cutoffMonth'> =
-    mode === 'off' ? { ...input, official: null, realization: null } : input;
-  const full = buildEstimates(inp);
-  if (!full) throw new Error('거래가 없어요');
-  const last = full.index.base_month;
-  const trainEnd = addMonths(last, -TRAIN_GAP_MONTHS);
-  const evalMonths = monthRange(addMonths(trainEnd, 1), last);
-  const train = buildEstimates({ ...inp, cutoffMonth: trainEnd });
-  if (!train) throw new Error('학습 구간에 거래가 없어요');
-  const est: EstimatesFile = {
-    generated_at: '',
-    sources: [],
-    base_month: train.index.base_month,
-    official_status: train.official_status,
-    official_base_year: inp.official?.base_year ?? null,
-    realization: null,
-    params: {},
-    rows: train.rows,
-  };
-  const data = {
-    estimates: est,
-    official: inp.official?.by_bucket ?? null,
-    lookup: inp.official ? makeOfficialLookup(inp.official.by_bucket) : null,
-    rowIndex: indexRows(train.rows),
-  };
-  const evalTrades = inp.trades.filter(
-    (t) => evalMonths.includes(t.contract_date.slice(0, 7)) && baseExclusion(t) === null,
-  );
-  const errs: Err[] = [];
-  let none = 0;
-  for (const t of evalTrades) {
-    const u = estimateUnit({ complexId: t.complex_id!, areaM2: t.area_m2, floor: t.floor }, data);
-    if (isNoEstimate(u)) {
-      none++;
-      continue;
-    }
-    errs.push({
-      e: u.value.mid / t.price_man - 1,
-      inRange: u.value.low <= t.price_man && t.price_man <= u.value.high,
-      grade: u.value.grade,
-      method: u.value.method,
-      floor: t.floor,
-    });
+const p = (x: number | null | undefined) =>
+  x === null || x === undefined ? '—' : `${(x * 100).toFixed(1)}%`;
+
+/** 진단 숫자로 원인 후보를 고른다(최대 3개). 목표를 맞추려고 설정을 바꾸지 않는다 */
+export function causeCandidates(r: Omit<ModeResult, 'causes'>): string[] {
+  const t = r.target;
+  if (t.overall_met !== false && t.gradeA_met !== false && t.in_range_met !== false) return [];
+  const out: string[] = [];
+  const o = r.overall;
+  if (o.mean_error !== null && Math.abs(o.mean_error) >= 0.015) {
+    out.push(
+      `치우침: 평균 오차 ${p(o.mean_error)}(중앙 ${p(o.median_signed_error)}). 추정이 학습 기준월 값이라 평가 달까지의 가격 변화와 신고 지연 달의 지수가 반영되지 않는다.`,
+    );
   }
-  const overall = metrics(errs);
-  const sm = new Map(full.index.months.map((m) => [m.month, m.smoothed]));
-  const trainBase = sm.get(train.index.base_month) ?? null;
-  const evalSm = evalMonths.map((m) => sm.get(m) ?? null).filter((x): x is number => x !== null);
-  const indexChange =
-    trainBase !== null && evalSm.length
-      ? evalSm.reduce((a, b) => a + b, 0) / evalSm.length / trainBase - 1
-      : null;
-  const a = groupBy(errs, (e) => e.grade).A;
-  const firstMonth = train.period.from;
-  const result: Omit<BacktestResult, 'causes'> = {
+  const floors = Object.entries(r.by_floor).filter(
+    ([, m]) =>
+      m.median_abs_error !== null &&
+      o.median_abs_error !== null &&
+      m.n >= 20 &&
+      m.median_abs_error - o.median_abs_error >= 0.01,
+  );
+  if (floors.length) {
+    out.push(
+      `층 구간 차이: ${floors.map(([k, m]) => `${k} ${p(m.median_abs_error)}(부호 ${p(m.median_signed_error)}, ${m.n}건)`).join(', ')}가 전체보다 크다. 강남구 공통 층 효과로는 단지마다 다른 층 프리미엄을 다 담지 못한다.`,
+    );
+  }
+  const a = r.by_grade.A;
+  if (t.gradeA_met === false && a) {
+    out.push(
+      `A등급 오차 ${p(a.median_abs_error)}: 사례 분산이 작아도(10% 이하) 같은 평형대 안 면적·동·향 차이와 개별 거래 잡음이 남는다. 단지×평형대 ㎡당 중앙값 하나로는 호별 차이를 줄이지 못한다.`,
+    );
+  }
+  if (t.in_range_met === false && out.length < 3) {
+    out.push(
+      `범위 안 비율 ${p(o.in_range)}: 범위는 검증 구간(${r.mode === 'rolling' ? '같은 rolling 방식' : 'rolling'}) 오차로 정했는데 평가 구간의 오차 분포가 달라졌다(시장 흐름 변화·표본 수).`,
+    );
+  }
+  return out.slice(0, 3);
+}
+
+function modeResult(
+  mode: Mode,
+  config: EstimateConfig,
+  months: readonly string[],
+  run: EvalRun,
+): ModeResult {
+  const overall = metrics(run.errs);
+  const byGrade = groupBy(run.errs, (e) => e.grade);
+  const a = byGrade.A;
+  const res: Omit<ModeResult, 'causes'> = {
     mode,
-    last_confirmed_month: last,
-    train: { from: firstMonth, to: trainEnd, base_month: train.index.base_month },
-    eval_months: evalMonths,
-    eval_trades: evalTrades.length,
-    no_estimate: none,
+    config,
+    eval_months: [...months],
+    cutoffs: run.cutoffs,
+    eval_trades: run.evalTrades,
+    no_estimate: run.noEstimate,
     overall,
-    by_grade: groupBy(errs, (e) => e.grade),
-    by_method: groupBy(errs, (e) => e.method),
-    by_floor: groupBy(errs, (e) =>
-      e.floor <= 3 ? '1~3층' : e.floor <= 10 ? '4~10층' : '11층 이상',
-    ),
+    by_grade: byGrade,
+    by_method: groupBy(run.errs, (e) => e.method),
+    by_floor: groupBy(run.errs, (e) => e.floorBand),
     target: {
-      overall: TARGET.overall,
-      gradeA: TARGET.gradeA,
       overall_met:
         overall.median_abs_error === null ? null : overall.median_abs_error <= TARGET.overall,
       gradeA_met: a?.median_abs_error == null ? null : a.median_abs_error <= TARGET.gradeA,
+      in_range_met:
+        overall.in_range === null
+          ? null
+          : overall.in_range >= TARGET.inRange[0] && overall.in_range <= TARGET.inRange[1],
     },
-    index_change_train_to_eval:
-      indexChange === null ? null : Math.round(indexChange * 10000) / 10000,
   };
-  return { ...result, causes: causeCandidates(result) };
+  return { ...res, causes: causeCandidates(res) };
 }
 
-const p = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
+/** 순수 함수: 입력 → 백테스트(선택 + 고른 설정으로 최종 평가 한 번) */
+export function runBacktest(
+  input: BaseInput,
+  opts: { official: Official; modes: readonly Mode[] },
+): OfficialBlock {
+  const inp: BaseInput =
+    opts.official === 'off' ? { ...input, official: null, realization: null } : input;
+  const sel = selectAndCalibrate(inp);
+  const ev = sel.periods.evaluation;
+  const rolling = opts.modes.includes('rolling')
+    ? modeResult('rolling', sel.chosen, ev, rollingEval(inp, sel.chosen, ev, sel.calibration))
+    : null;
+  const aheadTrain = sel.periods.evaluation[0]!;
+  const ahead = opts.modes.includes('ahead')
+    ? modeResult(
+        'ahead',
+        sel.chosen,
+        ev,
+        aheadEval(inp, sel.chosen, prevMonth(aheadTrain), ev, sel.calibration),
+      )
+    : null;
+  return {
+    official: opts.official,
+    last_confirmed_month: sel.last_confirmed_month,
+    periods: sel.periods,
+    validation: sel.validation,
+    chosen: sel.chosen,
+    calibration: sel.calibration,
+    rolling,
+    ahead,
+  };
+}
 
-export function toMarkdown(results: readonly BacktestResult[], now: string): string {
+function prevMonth(m: string): string {
+  const y = Number(m.slice(0, 4));
+  const mo = Number(m.slice(5, 7)) - 1;
+  return mo === 0 ? `${y - 1}-12` : `${y}-${String(mo).padStart(2, '0')}`;
+}
+
+// ── 보고 ─────────────────────────────────────────────────────
+
+const metricHeader = [
+  '| 구분 | 건수 | 중앙 절대오차율 | 평균 오차(치우침) | ±5% 이내 | ±10% 이내 | 범위 안 |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+];
+const metricRow = (label: string, m: Metrics) =>
+  `| ${label} | ${m.n} | ${p(m.median_abs_error)} | ${p(m.mean_error)} | ${p(m.within_5)} | ${p(m.within_10)} | ${p(m.in_range)} |`;
+
+const met = (b: boolean | null) => (b === null ? '판정 불가' : b ? '달성' : '미달');
+
+function modeSection(title: string, r: ModeResult): string[] {
   const lines = [
-    '# 아파트 추정 시세 백테스트',
+    `### ${title}`,
     '',
-    `만든 때: ${now} (npm run backtest:estimates)`,
+    `- 평가 ${r.eval_months.join('·')}, 학습 끝 달 ${[...new Set(r.cutoffs.map((c) => c.cutoff))].join('·')}`,
+    `- 평가 거래 ${r.eval_trades}건(중개거래·해제 아님·complexes.json 단지), 추정 없음 ${r.no_estimate}건`,
+    `- 목표: 전체 ≤ ${p(TARGET.overall)} → ${met(r.target.overall_met)}, A등급 ≤ ${p(TARGET.gradeA)} → ${met(r.target.gradeA_met)}, 범위 안 ${p(TARGET.inRange[0])}~${p(TARGET.inRange[1])} → ${met(r.target.in_range_met)}`,
+    '',
+    ...metricHeader,
+    metricRow('전체', r.overall),
+  ];
+  for (const [k, m] of Object.entries(r.by_grade)) lines.push(metricRow(`등급 ${k}`, m));
+  for (const [k, m] of Object.entries(r.by_method)) lines.push(metricRow(`방법 ${k}`, m));
+  for (const [k, m] of Object.entries(r.by_floor)) lines.push(metricRow(`층 ${k}`, m));
+  lines.push('');
+  if (r.causes.length)
+    lines.push(
+      '원인 후보(진단 숫자로 고름, 설정·구간은 바꾸지 않음):',
+      '',
+      ...r.causes.map((c, i) => `${i + 1}. ${c}`),
+      '',
+    );
+  return lines;
+}
+
+export function toMarkdown(file: BacktestFile): string {
+  const lines = [
+    '# 아파트 추정 시세 백테스트(P6.1)',
+    '',
+    `만든 때: ${file.generated_at} (npm run backtest:estimates)`,
+    '',
+    '오차율 = 추정 중심 ÷ 실제 거래가 − 1. 범위 안 = 실제 거래가가 추정 하한~상한 안.',
     '',
   ];
-  for (const r of results) {
+  for (const b of Object.values(file.by_official)) {
+    if (!b) continue;
     lines.push(
-      `## 공시가격 ${r.mode === 'on' ? '사용(--official=on)' : '미사용(--official=off)'}`,
+      `## 공시가격 ${b.official === 'on' ? '사용(--official=on)' : '미사용(--official=off)'}`,
       '',
-      `- 마지막 확정월 ${r.last_confirmed_month}, 학습 ${r.train.from}~${r.train.to}(학습 지수 기준월 ${r.train.base_month}), 평가 ${r.eval_months.join('·')}`,
-      `- 평가 거래 ${r.eval_trades}건(중개거래·해제 아님·complexes.json 단지), 추정 없음 ${r.no_estimate}건`,
-      `- 목표: 전체 중앙 절대오차율 ≤ ${p(r.target.overall)} → ${r.target.overall_met === null ? '판정 불가' : r.target.overall_met ? '달성' : '미달'}, A등급 ≤ ${p(r.target.gradeA)} → ${r.target.gradeA_met === null ? '판정 불가' : r.target.gradeA_met ? '달성' : '미달'}`,
+      `확정월 ${b.last_confirmed_month} · 학습 ~${b.periods.trainEnd} · 검증 ${b.periods.validation.join('·')} · 최종 평가 ${b.periods.evaluation.join('·')}`,
       '',
-      '| 구분 | 건수 | 중앙 절대오차율 | ±5% 이내 | ±10% 이내 | 범위 안 | 중앙 오차율(부호) |',
-      '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+      '### 1. 검증 구간 6가지 설정(rolling)',
+      '',
+      '| 설정 | 추정 건수 | 추정 없음 | 중앙 절대오차율 |',
+      '| --- | ---: | ---: | ---: |',
+      ...b.validation.map(
+        (v) =>
+          `| ${configLabel(v.config)}${configLabel(v.config) === configLabel(b.chosen) ? ' **(고름)**' : ''} | ${v.n} | ${v.no_estimate} | ${p(v.median_abs_error)} |`,
+      ),
+      '',
+      '### 2. 고른 설정과 범위 보정',
+      '',
+      `- 고른 설정: **${configLabel(b.chosen)}** (가장 낮은 값에서 0.2%p 안이면 더 단순한 쪽: 층 보정 끔 > 켬, 가중 없음 > 12개월 > 6개월)`,
+      `- 범위 보정(검증 ${b.calibration.window.from}~${b.calibration.window.to} 오차 e = log(실제 ÷ 추정 중심)의 10%·90% 분위, 40건 미만 등급은 아래 등급과 합침)`,
+      '',
+      '| 등급 | q10 | q90 | 쓴 건수 | 자기 건수 | 합친 등급 |',
+      '| --- | ---: | ---: | ---: | ---: | --- |',
+      ...(['A', 'B', 'C'] as const).map((g) => {
+        const c = b.calibration.by_grade[g];
+        return c
+          ? `| ${g} | ${c.q10} | ${c.q90} | ${c.n} | ${c.n_own} | ${c.merged_with ?? '—'} |`
+          : `| ${g} | — | — | 0 | 0 | — |`;
+      }),
+      '',
     );
-    const row = (label: string, m: Metrics) =>
-      lines.push(
-        `| ${label} | ${m.n} | ${p(m.median_abs_error)} | ${p(m.within_5)} | ${p(m.within_10)} | ${p(m.in_range)} | ${p(m.median_signed_error)} |`,
-      );
-    row('전체', r.overall);
-    for (const [k, m] of Object.entries(r.by_grade)) row(`등급 ${k}`, m);
-    for (const [k, m] of Object.entries(r.by_method)) row(`방법 ${k}`, m);
-    for (const [k, m] of Object.entries(r.by_floor)) row(`층 ${k}`, m);
-    lines.push('');
-    if (r.causes.length) {
-      lines.push(
-        '원인 후보(진단 숫자로 고름, 규칙은 바꾸지 않음):',
-        '',
-        ...r.causes.map((c, i) => `${i + 1}. ${c}`),
-        '',
-      );
-    }
+    if (b.rolling) lines.push(...modeSection('3. rolling(주 지표)', b.rolling));
+    if (b.ahead) lines.push(...modeSection('4. ahead(참고 지표)', b.ahead));
   }
-  lines.push(
-    '오차율 = 추정 중심 ÷ 실제 거래가 − 1. 추정은 학습 구간 기준월 시점 값이라 평가 달까지의 가격 변화는 보정하지 않는다.',
-    '',
-  );
+  const ref = file.p6_reference;
+  const off = file.by_official.off;
+  if (ref && off) {
+    const row = (label: string, r: ModeResult | null) =>
+      r
+        ? `| ${label} | ${r.overall.n} | ${p(r.overall.median_abs_error)} | ${p(r.by_grade.A?.median_abs_error ?? null)} | ${p(r.overall.in_range)} |`
+        : `| ${label} | — | — | — | — |`;
+    lines.push(
+      '## 5. P6 결과와 비교(공시가격 미사용)',
+      '',
+      '| 구분 | 건수 | 전체 중앙 절대오차율 | A등급 | 범위 안 |',
+      '| --- | ---: | ---: | ---: | ---: |',
+      `| P6(ahead, 사례 25~75% 범위) | ${ref.n} | ${p(ref.median_abs_error)} | ${p(ref.gradeA)} | ${p(ref.in_range)} |`,
+      row('P6.1 rolling', off.rolling),
+      row('P6.1 ahead', off.ahead),
+      '',
+      'P6의 등급은 범위 폭 기준, P6.1은 사례 분산 기준이라 등급별 숫자는 그대로 비교되지 않는다.',
+      '',
+    );
+  }
   return lines.join('\n');
 }
 
@@ -272,37 +342,85 @@ export const BACKTEST_FILES = {
   md: path.join(ROOT, 'evals', 'price_backtest.md'),
 };
 
+/** 이전 파일에서 P6 기준 결과를 꺼낸다(P6 형식이면 results의 off, P6.1 형식이면 p6_reference) */
+export function readP6Reference(prev: unknown): BacktestFile['p6_reference'] {
+  if (!prev || typeof prev !== 'object') return null;
+  const o = prev as {
+    p6_reference?: BacktestFile['p6_reference'];
+    results?: {
+      mode: string;
+      overall: { n: number; median_abs_error: number | null; in_range: number | null };
+      by_grade: Record<string, { n: number; median_abs_error: number | null }>;
+    }[];
+  };
+  if (o.p6_reference !== undefined) return o.p6_reference;
+  const r = o.results?.find((x) => x.mode === 'off');
+  if (!r) return null;
+  return {
+    n: r.overall.n,
+    median_abs_error: r.overall.median_abs_error,
+    gradeA: r.by_grade.A?.median_abs_error ?? null,
+    in_range: r.overall.in_range,
+    by_grade: Object.fromEntries(
+      Object.entries(r.by_grade).map(([k, v]) => [
+        k,
+        { n: v.n, median_abs_error: v.median_abs_error },
+      ]),
+    ),
+  };
+}
+
 function main() {
-  const arg = process.argv.find((a) => a.startsWith('--official='));
-  const mode = (arg?.split('=')[1] ?? 'off') as 'off' | 'on';
-  if (mode !== 'off' && mode !== 'on') throw new Error('--official=off|on');
+  const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
+  const official = (arg('official') ?? 'off') as Official;
+  const mode = (arg('mode') ?? 'rolling') as Mode;
+  if (official !== 'off' && official !== 'on') throw new Error('--official=off|on');
+  if (mode !== 'rolling' && mode !== 'ahead') throw new Error('--mode=rolling|ahead');
   const loaded = loadInputs();
-  if (mode === 'on' && !loaded.input.official) {
+  if (official === 'on' && !loaded.input.official) {
     console.error(
       `공시가격을 쓸 수 없어 --official=on을 돌리지 않았어요: ${loaded.officialReason}`,
     );
     process.exit(1);
   }
-  const r = runBacktest(loaded.input, mode);
+  const prev: unknown = fs.existsSync(BACKTEST_FILES.json)
+    ? JSON.parse(fs.readFileSync(BACKTEST_FILES.json, 'utf8'))
+    : null;
+  const prevBlocks = ((prev as BacktestFile | null)?.by_official ??
+    {}) as BacktestFile['by_official'];
+  const block = runBacktest(loaded.input, { official, modes: [mode] });
+  // 같은 설정·확정월이면 다른 방식 결과는 남긴다
+  const old = prevBlocks[official];
+  const keepOther =
+    old &&
+    old.last_confirmed_month === block.last_confirmed_month &&
+    configLabel(old.chosen) === configLabel(block.chosen);
+  const merged: OfficialBlock = {
+    ...block,
+    rolling: block.rolling ?? (keepOther ? old.rolling : null),
+    ahead: block.ahead ?? (keepOther ? old.ahead : null),
+  };
   const now = new Date().toISOString();
-  const prev = fs.existsSync(BACKTEST_FILES.json)
-    ? (JSON.parse(fs.readFileSync(BACKTEST_FILES.json, 'utf8')) as { results: BacktestResult[] })
-        .results
-    : [];
-  const results = [...prev.filter((x) => x.mode !== mode), r].sort((a, b) =>
-    a.mode < b.mode ? 1 : -1,
-  );
+  const file: BacktestFile = {
+    generated_at: now,
+    by_official: { ...prevBlocks, [official]: merged },
+    p6_reference: readP6Reference(prev),
+  };
   fs.mkdirSync(path.dirname(BACKTEST_FILES.json), { recursive: true });
-  fs.writeFileSync(
-    BACKTEST_FILES.json,
-    JSON.stringify({ generated_at: now, results }, null, 1) + '\n',
-  );
-  fs.writeFileSync(BACKTEST_FILES.md, toMarkdown(results, now));
+  fs.writeFileSync(BACKTEST_FILES.json, JSON.stringify(file, null, 1) + '\n');
+  fs.writeFileSync(BACKTEST_FILES.md, toMarkdown(file));
   console.log(
-    `[${mode}] 평가 ${r.eval_trades}건, 추정 ${r.overall.n}건: 중앙 절대오차율 ${p(r.overall.median_abs_error)}, ±5% ${p(r.overall.within_5)}, ±10% ${p(r.overall.within_10)}, 범위 안 ${p(r.overall.in_range)}`,
+    `[${official}] 검증: ${block.validation.map((v) => `${configLabel(v.config)} ${p(v.median_abs_error)}`).join(' / ')}`,
+  );
+  console.log(`  고른 설정: ${configLabel(block.chosen)}`);
+  const r = (block.rolling ?? block.ahead)!;
+  console.log(
+    `[${mode}] 평가 ${r.eval_trades}건, 추정 ${r.overall.n}건: 중앙 절대오차율 ${p(r.overall.median_abs_error)}, 평균 오차 ${p(r.overall.mean_error)}, ±5% ${p(r.overall.within_5)}, ±10% ${p(r.overall.within_10)}, 범위 안 ${p(r.overall.in_range)}`,
   );
   for (const [k, m] of Object.entries(r.by_grade))
-    console.log(`  등급 ${k}: ${m.n}건 ${p(m.median_abs_error)}`);
+    console.log(`  등급 ${k}: ${m.n}건 ${p(m.median_abs_error)}, 범위 안 ${p(m.in_range)}`);
+  for (const [k, m] of Object.entries(r.by_floor))
+    console.log(`  층 ${k}: ${m.n}건 ${p(m.median_abs_error)}`);
   console.log(`→ ${path.relative(ROOT, BACKTEST_FILES.md)}`);
 }
 

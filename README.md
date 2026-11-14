@@ -47,9 +47,14 @@ npm run lint
 ## 아파트 추정 시세(P6)
 
 ```bash
-npm run build:estimates        # 시점 지수 + 단지×평형대 추정 → public/data/gangnam/index.json·estimates.json
-npm run backtest:estimates     # 최근 3개월 백테스트(공시가격 미사용) → evals/price_backtest.md·json
+npm run build:estimates                       # 검증 구간으로 설정 선택·범위 보정 → index.json·estimates.json
+npm run backtest:estimates                    # rolling 백테스트(주 지표, 공시가격 미사용) → evals/price_backtest.md·json
+npm run backtest:estimates -- --mode=ahead    # ahead 백테스트(참고 지표)
 ```
+
+- P6.1 구간(확정월 L 기준, 데이터가 늘면 자동으로 밀림): 학습 ~L−6, 검증 L−5~L−3, 최종 평가 L−2~L.
+  후보 설정 6가지(층 보정 끔·켬 × 최근 가중 없음·12개월·6개월)는 검증 구간 rolling 성적으로만 고르고,
+  최종 평가 구간은 고른 설정으로 한 번만 돈다. 범위는 검증 구간 실제 오차의 10%·90% 분위(약 80% 구간).
 
 - 결과는 "추정 시세 범위(하한·중심·상한)"와 "신뢰도 A/B/C"다. 확인 화면: http://localhost:5173/dev/estimates
 - `npm run fetch:gangnam` 끝에 build:estimates가 붙어 있다.
@@ -57,8 +62,21 @@ npm run backtest:estimates     # 최근 3개월 백테스트(공시가격 미사
   부동산공시가격알리미 값을 채운 뒤 아래를 한 번에 실행한다.
 
 ```bash
-npm run confirm:official && npm run load:official && npm run build:estimates && npm run backtest:estimates -- --official=on
+npm run confirm:official && npm run load:official && npm run build:estimates && npm run backtest:estimates -- --official=on --mode=rolling
 ```
+
+## 기회비용(P7, S10·S11)
+
+```bash
+npm run build:deposit   # rates.json에 예금 기준 금리(ECOS 저축성수신 + finlife 정기예금 12개월) 붙이기(네트워크 없음)
+npm run build:rents     # 아파트 전월세 실거래 → public/data/gangnam/rent-compare.json(단지×평형대 전세 중앙값·최근 월세·전환율)
+```
+
+- 같은 돈을 세후 예금에 넣었을 때의 보유기간 말 금액과 비교해 "예금과 같아지는 연 상승률"과 "손익분기 월세"를 낸다.
+- 계산식은 `src/engine/opportunity.ts` 머리 주석. 세율은 rules.yaml `tax.interest_income.rate`, 확인 전 규칙(매도 중개보수·양도소득세·
+  취득세·매수 중개보수)은 계산에서 빼고 화면의 "반영 안 된 항목"에 보인다. 보유세는 사용자가 넣을 때만 반영한다.
+- `fetch:rates`도 끝에 같은 함수로 deposit을 붙이고, `fetch:gangnam` 끝에 build:rents가 붙어 있다.
+- 기존 `rents.json`(build:gangnam, /dev/complexes 요약)과 `rent-compare.json`(S10·S11)은 다른 파일이다.
 
 ## 문서
 

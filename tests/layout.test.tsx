@@ -55,7 +55,7 @@ const RATES_SAMPLE: RatesFile = {
 };
 
 /** P4 이후에도 빈 화면(placeholder)인 화면 */
-const PLACEHOLDER = new Set(['S10', 'S11', 'S12']);
+const PLACEHOLDER = new Set(['S12']);
 /** 빈 상태에서의 제목(S09는 계산 결과로 바뀐다) */
 const titleOf = (s: (typeof SCREENS)[number]) =>
   s.id === 'S09' ? '자기자본 0원으로 계산할게요' : s.title;

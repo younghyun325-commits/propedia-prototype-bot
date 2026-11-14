@@ -240,6 +240,8 @@ export interface ComplexIn {
   pnu: string | null;
   households: number | null;
   buildings: number | null;
+  /** K-apt 최고층(P6.1). 없으면 null */
+  top_floor?: number | null;
   approved_on: string | null;
   match_methods: MatchMethod[];
   apt_seqs: string[];
@@ -355,6 +357,7 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
       pnu: k.pnu,
       households: k.households,
       buildings: k.buildings,
+      top_floor: k.top_floor ?? null,
       approved_on: k.approved_on,
       build_year: k.build_year ?? (k.approved_on ? Number(k.approved_on.slice(0, 4)) : null),
       ...coordOf(id, k.name, k.road_address || k.jibun_address, k.coord_pnus),

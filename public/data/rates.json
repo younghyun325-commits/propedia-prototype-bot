@@ -1104,5 +1104,23 @@
         }
       ]
     }
-  ]
+  ],
+  "deposit": {
+    "ecos_savings_new": {
+      "series_key": "savings.total",
+      "stat_code": "121Y002",
+      "item_code": "BEABAA2",
+      "label": "예금은행 가중평균금리 수신금리(신규취급액) 저축성수신",
+      "month": "2026-09",
+      "rate": 3.45
+    },
+    "finlife_12m": {
+      "median": 3.91,
+      "top5_median": 4.15,
+      "n": 334,
+      "disclosed_month": "2026-10",
+      "fetched_on": "2026-11-14",
+      "basis": "정기예금 12개월 기본금리(우대 전), 상품별 단리 우선, 1·2금융권"
+    }
+  }
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPath as buildFlowPath,
+  entryBlock,
+  s11Cards,
   isNextBlocked,
   nextScreen,
   prevScreen,
@@ -122,5 +124,37 @@ describe('flow 이동', () => {
   it('선택 전 진행률은 S01·S02 구간에서 기존 계산(대출 없음 경로 7칸)을 유지한다', () => {
     expect(progress({}, 'S01')).toBeCloseTo(1 / 7);
     expect(progress({}, 'S02')).toBeCloseTo(2 / 7);
+  });
+});
+
+describe('P7 기회비용 진입(S10·S11)과 S12 준비 중', () => {
+  it('경로는 그대로 S09 → S10 → S11 → S12', () => {
+    expect(buildPath({ loanChoice: 'none' }).slice(-4)).toEqual(['S09', 'S10', 'S11', 'S12']);
+    expect(nextScreen({ loanChoice: 'use', loanTypes: ['mortgage'] }, 'S09')).toBe('S10');
+    expect(nextScreen({ loanChoice: 'none' }, 'S10')).toBe('S11');
+  });
+  it('S09 미완료(fundingReady false)면 S10·S11 진입을 막고, 판단 전(undefined)은 막지 않는다', () => {
+    expect(entryBlock({ loanChoice: 'none', fundingReady: false }, 'S10')).toBe(
+      'funding_incomplete',
+    );
+    expect(entryBlock({ loanChoice: 'none', fundingReady: false }, 'S11')).toBe(
+      'funding_incomplete',
+    );
+    expect(entryBlock({ loanChoice: 'none', fundingReady: true }, 'S10')).toBeNull();
+    expect(entryBlock({ loanChoice: 'none' }, 'S10')).toBeNull();
+    expect(entryBlock({ loanChoice: 'none', fundingReady: false }, 'S09')).toBeNull();
+  });
+  it('S12는 준비 중', () => {
+    expect(entryBlock({ loanChoice: 'none', fundingReady: true }, 'S12')).toBe('not_ready');
+  });
+  it('실거주면 월세 카드를 숨긴다', () => {
+    expect(s11Cards('live').rent).toBe(false);
+    expect(s11Cards('jeonse').rent).toBe(true);
+    expect(s11Cards('wolse').rent).toBe(true);
+  });
+  it('기존 skipped·progress는 fundingReady와 상관없다', () => {
+    const a = { loanChoice: 'use' as const, loanTypes: ['credit' as const] };
+    expect(skippedScreens({ ...a, fundingReady: false })).toEqual(skippedScreens(a));
+    expect(progress({ ...a, fundingReady: false }, 'S10')).toBe(progress(a, 'S10'));
   });
 });

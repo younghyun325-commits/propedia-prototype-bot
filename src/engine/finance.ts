@@ -73,3 +73,53 @@ export function roundRatePct(rate: number): number {
 export function roundTo100(x: number): number {
   return Math.round(x / 100) * 100;
 }
+
+/** 원리금균등 월 상환액(만 원, 반올림 전). 월 금리 = 연 금리 ÷ 12. */
+export function monthlyPayment(principalMan: number, annualRate: number, months: number): number {
+  return annualPayment(principalMan, annualRate, months) / 12;
+}
+
+/** 원리금균등 k개월 상환 뒤 남은 원금(만 원, 반올림 전). k ≥ 만기면 0. 닫힌 식 */
+export function remainingBalance(
+  principalMan: number,
+  annualRate: number,
+  months: number,
+  k: number,
+): number {
+  checkMonths(months);
+  if (principalMan <= 0 || k >= months) return 0;
+  if (k <= 0) return principalMan;
+  const r = annualRate / 12;
+  if (r === 0) return principalMan * (1 - k / months);
+  const pay = monthlyPayment(principalMan, annualRate, months);
+  const g = Math.pow(1 + r, k);
+  return principalMan * g - (pay * (g - 1)) / r;
+}
+
+/**
+ * 원리금균등 월별 상환 스케줄(P7 기회비용). 1번째 달부터 horizon개월까지.
+ * 만기 뒤 달은 상환액 0·잔액 0. 잔액은 매달 이자를 붙이고 상환액을 빼서 이어 간다(반올림 없음).
+ */
+export function amortizationSchedule(
+  principalMan: number,
+  annualRate: number,
+  months: number,
+  horizon: number,
+): { payment: number; interest: number; balance: number }[] {
+  checkMonths(months);
+  const r = annualRate / 12;
+  const pay = principalMan > 0 ? monthlyPayment(principalMan, annualRate, months) : 0;
+  const out: { payment: number; interest: number; balance: number }[] = [];
+  let bal = Math.max(0, principalMan);
+  for (let m = 1; m <= horizon; m++) {
+    if (m > months || bal <= 0) {
+      out.push({ payment: 0, interest: 0, balance: 0 });
+      continue;
+    }
+    const interest = bal * r;
+    const p = m === months ? bal + interest : pay;
+    bal = m === months ? 0 : bal + interest - p;
+    out.push({ payment: p, interest, balance: bal });
+  }
+  return out;
+}

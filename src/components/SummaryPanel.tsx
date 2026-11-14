@@ -7,7 +7,8 @@ import {
   type ScreenDef,
   type ScreenId,
 } from '../screens';
-import { isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
+import { entryBlock, isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
+import { computeOpportunity, fundingReady } from '../lib/opportunityModel';
 import { hasAnyInput, useFlowState, useSections } from '../store/analysis';
 import { EXAMPLE_SECTIONS } from '../store/example';
 import { missingForScreen } from '../store/validation';
@@ -41,6 +42,10 @@ const primaryBtn =
   'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-[15px] font-medium text-white shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-border focus-visible:ring-offset-2';
 /** 대출 여부 선택 전 S02의 "다음" 툴팁 */
 export const NEXT_BLOCKED_HINT = '대출을 함께 볼지 먼저 골라 주세요';
+/** S09 계산 전 S10으로 가는 "다음" 툴팁 */
+export const FUNDING_FIRST_HINT = '매입가와 대출이 정해져야 기회비용을 계산해요';
+/** 아직 없는 화면(S12) */
+export const NOT_READY_HINT = '준비 중이에요';
 
 const secondaryBtn =
   'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-[15px] text-ink hover:bg-surface';
@@ -72,6 +77,8 @@ const NOTES: Partial<Record<ScreenId, string>> = {
   S07: '상품 정보는 금융감독원 금융상품통합비교공시 값이에요. 공시월과 출처를 함께 보여 줘요.',
   S08: '상품 정보는 금융감독원 금융상품통합비교공시 값이에요. 규제 비율은 확인일 기준이며 바뀌면 다시 계산해요.',
   S09: '부족한 금액은 숨기지 않고 보여 줘요. 계산식과 가정은 화면에 그대로 보여 줘요.',
+  S10: '세후 예금 금리와 S09의 매입가·대출로 비교해요. 확인되지 않은 세금·비용은 넣지 않아요.',
+  S11: '예금 경로 = 자기자본(받는 보증금 제외)과 해마다 나가는 돈을 세후 금리로 굴린 보유기간 말 금액이에요.',
 };
 
 /** 화면별로 받을 상품 파일 */
@@ -79,6 +86,8 @@ const PRODUCT_KINDS_BY_SCREEN: Partial<Record<ScreenId, LoanProductKind[]>> = {
   S07: ['credit'],
   S08: ['mortgage'],
   S09: ['mortgage', 'credit'],
+  S10: ['mortgage', 'credit'],
+  S11: ['mortgage', 'credit'],
 };
 
 function Chips({ title, items }: { title: string; items: string[] }) {
@@ -103,7 +112,7 @@ function Chips({ title, items }: { title: string; items: string[] }) {
 }
 
 export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
-  const flow = useFlowState();
+  const baseFlow = useFlowState();
   const live = useSections();
   const showExample = !hasAnyInput(live);
   const shown = showExample ? EXAMPLE_SECTIONS : live;
@@ -111,7 +120,20 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
     sections: shown,
     productKinds: PRODUCT_KINDS_BY_SCREEN[screen.id] ?? [],
   });
-  const items = summaryItems(screen.id, shown, view.model);
+  // S10·S11은 S09 계산(매입가·대출)이 끝나야 들어간다. 예시 값은 판단에 쓰지 않는다
+  const flow = {
+    ...baseFlow,
+    fundingReady: !showExample && fundingReady(live, view.model, view.rates),
+  };
+  const opp =
+    (screen.id === 'S10' || screen.id === 'S11') && view.model && view.rules
+      ? computeOpportunity(shown, view.model, {
+          rules: view.rules,
+          asOf: view.asOf,
+          rates: view.rates,
+        })
+      : null;
+  const items = summaryItems(screen.id, shown, view.model, opp);
 
   const prevId = prevScreen(flow, screen.id);
   const nextId = nextScreen(flow, screen.id);
@@ -119,11 +141,16 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const next = nextId ? getScreen(nextId) : undefined;
   const flowBlocked = isNextBlocked(flow, screen.id);
   const missing = missingForScreen(screen.id, live);
+  const entry = next ? entryBlock(flow, next.id) : null;
   const blockedHint = flowBlocked
     ? NEXT_BLOCKED_HINT
     : missing.length
       ? `빠진 항목: ${missing.join(', ')}`
-      : null;
+      : entry === 'funding_incomplete'
+        ? FUNDING_FIRST_HINT
+        : entry === 'not_ready'
+          ? NOT_READY_HINT
+          : null;
 
   const note =
     screen.id === 'S04'

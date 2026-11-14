@@ -86,7 +86,15 @@ export interface SelectedComplex {
 
 /** 주택 시세 칸 값의 출처(칩 문구) */
 export type PriceSource =
-  | { kind: 'estimate'; grade: Grade; baseMonth: string; lowMan: number; highMan: number }
+  | {
+      kind: 'estimate';
+      grade: Grade;
+      baseMonth: string;
+      lowMan: number;
+      highMan: number;
+      /** 층을 반영했으면 그 층(P6.1). 없으면 중간층 기준 */
+      floor?: number | null;
+    }
   | { kind: 'trade'; contractDate: string }
   | { kind: 'manual' }
   | { kind: 'no_estimate' };
@@ -99,6 +107,8 @@ export interface MortgageInfoInput {
   youthUnder34?: boolean;
   selectedComplex?: SelectedComplex | null;
   priceSource?: PriceSource | null;
+  /** 고른 단지에서 살 층(선택). 비우면 중간층 기준 추정 */
+  unitFloor?: number | null;
 }
 
 /** S07·S08 상품 선택과 금융권 탭 */
@@ -111,9 +121,34 @@ export interface SelectedProductsInput {
   includeOverdraft?: boolean;
 }
 
-/** S04 비교 기준(S10에서 쓴다) */
+/** S10 예금 금리 선택: ECOS 저축성수신 / finlife 12개월 중앙값 / finlife 상위 5개 / 직접 입력 */
+export type DepositRateSource = 'ecos' | 'finlife_median' | 'finlife_top5' | 'manual';
+/** 활용 방식 */
+export type UseKind = 'live' | 'jeonse' | 'wolse';
+/** 기준 가격: S06에서 입력한 시세 / S09 최대 시세 */
+export type PriceBasis = 'entered' | 'max';
+
+/** S04 비교 기준(compareWith), S10 기회비용 조건 */
 export interface OpportunityInput {
   compareWith?: CompareWith[];
+  /** 보유기간(년, 1~30). 비우면 5년 */
+  holdYears?: number | null;
+  rateSource?: DepositRateSource;
+  /** 직접 입력 예금 금리(연 %, 3.5 = 3.5%) */
+  manualRatePct?: number | null;
+  /** 활용 방식. 비우면 실거주 */
+  use?: UseKind;
+  /** 전세: 받을 보증금 */
+  jeonseDepositMan?: number | null;
+  /** 월세: 보증금(필수)·월세(선택) */
+  wolseDepositMan?: number | null;
+  wolseRentMan?: number | null;
+  /** 연 보유세(재산세+종부세, 선택) */
+  holdingTaxMan?: number | null;
+  /** 기타 연 비용(선택) */
+  otherCostMan?: number | null;
+  /** 어느 가격으로 계산할지(목업 S10 "어느 가격을 기준으로 볼까요?") */
+  priceBasis?: PriceBasis;
 }
 
 /** S09 계산에 쓴 가정(사용자가 바꾼 값만). 없으면 기본값(최신 금리·규칙 가정)을 쓴다. */

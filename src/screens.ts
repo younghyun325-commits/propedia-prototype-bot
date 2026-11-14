@@ -153,8 +153,9 @@ export const SCREENS: ScreenDef[] = [
     path: '/analyze/opportunity',
     step: 3,
     badge: '기회비용 비교',
-    title: '이 돈을 다른 곳에 두면 1년에 얼마가 생기나요?',
-    description: '예금·적금·우량주 같은 다른 선택지와 비교할 기준을 정해요.',
+    title: '이 돈을 예금에 두면 어떻게 될까요?',
+    description:
+      '집에 묶이는 자기자본과 대출 상환액을 세후 예금에 넣었을 때와 비교할 기준을 정해요.',
     navLabel: '기회비용 기준',
     summaryTitle: '자금 요약',
   },
@@ -162,10 +163,11 @@ export const SCREENS: ScreenDef[] = [
     id: 'S11',
     path: '/analyze/required-return',
     step: 3,
-    badge: '기회비용 비교 · 필요 수익률',
-    title: '최소 얼마나 올라야 예금보다 나을까요?',
-    description: '연 비용을 메우려면 집값이 1년에 얼마나 올라야 하는지 계산해요.',
-    navLabel: '필요 수익률',
+    badge: '기회비용 비교 · 필요 상승률',
+    title: '집값이 얼마나 오르면 예금과 같아질까요?',
+    description:
+      '같은 돈을 세후 예금에 넣은 경우의 보유기간 말 금액과 같아지는 연 상승률을 계산해요.',
+    navLabel: '필요 상승률',
     summaryTitle: '자금 요약',
   },
   {

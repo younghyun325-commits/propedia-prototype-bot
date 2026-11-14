@@ -9,6 +9,7 @@ import {
   SalesFileSchema,
 } from './gangnam';
 import { EstimatesFileSchema, IndexFileSchema, OfficialSummaryPublicSchema } from './estimates';
+import { RentCompareFileSchema } from './rentCompare';
 
 const L = <T>(file: string, schema: Parameters<typeof createJsonLoader<T>>[1]) =>
   createJsonLoader<T>(`/data/gangnam/${file}`, schema, `gangnam/${file}`);
@@ -26,6 +27,8 @@ export const gangnamLoaders = {
   estimates: L('estimates.json', EstimatesFileSchema),
   index: L('index.json', IndexFileSchema),
   officialSummary: L('official-summary.json', OfficialSummaryPublicSchema),
+  /** P7 전월세 비교(단지 × 평형대 전세 중앙값·최근 월세·전환율) */
+  rentCompare: L('rent-compare.json', RentCompareFileSchema),
 };
 
 export function resetGangnamCache(): void {

@@ -61,6 +61,8 @@ export interface KaptComplex {
   approved_on: string | null;
   heating: string | null;
   hallway: string | null;
+  /** 최고층(kaptTopFloor). 0·빈 값은 null (P6.1 층 보정) */
+  top_floor?: number | null;
 }
 
 /** data.go.kr 게이트웨이 오류 응답(OpenAPI_ServiceResponse)이면 throw. 재시도 판단용 */
@@ -148,5 +150,9 @@ export function mapBasis(item: Rec, list: KaptListItem): KaptComplex {
     approved_on: kaptDate(item.kaptUsedate),
     heating: s(item.codeHeatNm) || null,
     hallway: s(item.codeHallNm) || null,
+    top_floor: (() => {
+      const v = numOrNull(item.kaptTopFloor);
+      return v !== null && v > 0 ? v : null;
+    })(),
   };
 }

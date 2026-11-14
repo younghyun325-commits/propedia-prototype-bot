@@ -2,10 +2,10 @@
  * 추정 시세 화면 표기(S06 칩·범위, 검색 대화상자). 순수 함수.
  * "추정 시세 범위"와 "신뢰도"만 쓴다. 감정·평가 결과처럼 보이는 말은 쓰지 않는다.
  */
-import type { EstimateRow } from '../data/estimates';
+import type { EstimateRow, EstimatesFile } from '../data/estimates';
 import type { Complex } from '../data/gangnam';
-import { monthLabel } from '../engine/estimate';
-import type { PriceSource } from '../store/analysis';
+import { estimateUnit, isNoEstimate, monthLabel } from '../engine/estimate';
+import type { MortgageInfoInput, PriceSource } from '../store/analysis';
 import { formatManShort } from './money';
 
 const noWon = (s: string) => s.replace(/ 원$/, '');
@@ -19,7 +19,9 @@ export function formatRange(lowMan: number, highMan: number): string {
 export function priceSourceChip(src: PriceSource): string {
   switch (src.kind) {
     case 'estimate':
-      return `추정 시세 · 신뢰도 ${src.grade} · ${monthLabel(src.baseMonth)} 기준`;
+      return `추정 시세 · 신뢰도 ${src.grade} · ${monthLabel(src.baseMonth)} 기준 · ${
+        src.floor !== undefined && src.floor !== null ? `${src.floor}층 반영` : '중간층 기준'
+      }`;
     case 'trade':
       return `실거래가 · ${src.contractDate}`;
     case 'manual':
@@ -30,6 +32,9 @@ export function priceSourceChip(src: PriceSource): string {
 }
 
 export const GRADE_C_NOTE = '비교 사례가 적어 범위가 넓어요';
+/** 범위가 검증 구간 오차로 정해졌을 때 범위 아래 작은 글씨(P6.1 A-4) */
+export const CALIBRATED_RANGE_NOTE =
+  '검증 기간에 비슷한 등급의 실제 거래 약 80%가 이 범위 안이었어요';
 export const NO_ESTIMATE_NOTE = '이 단지는 추정할 거래가 부족해요';
 
 /** 검색용 정규화: 공백·특수문자 제거, 소문자 */
@@ -62,5 +67,42 @@ export function estimateSource(row: EstimateRow, baseMonth: string): PriceSource
     baseMonth,
     lowMan: row.low_man!,
     highMan: row.high_man!,
+  };
+}
+
+/**
+ * 층(선택)을 반영한 추정 시세로 시세 칸을 다시 채운다. 층이 비면 중간층 기준(행 값).
+ * 시세 칸이 추정 값일 때만 바꾼다(실거래·직접 입력은 그대로 둔다).
+ */
+export function floorPatch(
+  mi: MortgageInfoInput,
+  floor: number | null,
+  est: EstimatesFile | null,
+): Partial<MortgageInfoInput> {
+  const sel = mi.selectedComplex;
+  const src = mi.priceSource;
+  if (!sel || !est || src?.kind !== 'estimate') return { unitFloor: floor };
+  const row = est.rows.find((r) => r.complex_id === sel.complexId && r.area_band === sel.band);
+  if (!row || row.mid_man === null || row.grade === null) return { unitFloor: floor };
+  if (floor === null)
+    return {
+      unitFloor: null,
+      priceMan: row.mid_man,
+      priceSource: { ...src, lowMan: row.low_man!, highMan: row.high_man!, floor: null },
+    };
+  const u = estimateUnit(
+    { complexId: sel.complexId, areaM2: row.target_area_m2, floor },
+    { estimates: est, official: null },
+  );
+  if (isNoEstimate(u) || u.value.floorApplied !== 'floor')
+    return {
+      unitFloor: floor,
+      priceMan: row.mid_man,
+      priceSource: { ...src, lowMan: row.low_man!, highMan: row.high_man!, floor: null },
+    };
+  return {
+    unitFloor: floor,
+    priceMan: u.value.mid,
+    priceSource: { ...src, lowMan: u.value.low, highMan: u.value.high, floor },
   };
 }

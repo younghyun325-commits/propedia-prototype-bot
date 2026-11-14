@@ -3,14 +3,22 @@
  *
  * 모형: log(㎡당 가격) = 셀 고정효과 + 월 효과 + 오차.
  *   셀 = complex_id × 전용면적 묶음(±1.5㎡). 셀 안 거래가 MIN_CELL_TRADES(2)건 이상인 셀만 쓴다.
- *   두 방향 고정효과를 번갈아 평균 제거하는 반복법(alternating projections)으로 푼다.
- *   층 효과는 넣지 않는다(셀 안에서 상쇄된다고 본다).
+ *   고정효과를 번갈아 평균 제거하는 반복법(alternating projections)으로 푼다.
+ *   P6.1: 층 보정을 켜면 층 구간 고정효과(강남구 전체 공통, F4 = 0)를 하나 더 넣는다.
+ *   log(㎡당 가격) = 셀 효과 + 월 효과 + 층 효과. 끄면 층 효과는 모두 0(같은 함수).
  * 지수: 기준월(거래 PROVISIONAL_MIN_N건 이상인 가장 최근 달) = 100. 그보다 적은 달은 provisional.
  * smoothed: 3개월 중앙 이동평균. 창에는 그 달 자신과, 앞뒤 달 중 provisional이 아닌 달만 넣는다
  *   (덜 모인 달이 확정월 값을 흔들지 않도록). 보정 계수 τ(t) = smoothed(기준월) ÷ smoothed(t).
  */
-import { PARAMS, addMonths, areaBucket, monthRange } from '../../src/engine/estimate';
-import type { IndexMonth } from '../../src/data/estimates';
+import {
+  FLOOR_BANDS,
+  PARAMS,
+  ZERO_FLOOR_EFFECTS,
+  addMonths,
+  areaBucket,
+  monthRange,
+} from '../../src/engine/estimate';
+import type { FloorBand, FloorEffects, IndexMonth } from '../../src/data/estimates';
 
 export interface IndexTrade {
   complex_id: string;
@@ -18,6 +26,8 @@ export interface IndexTrade {
   price_man: number;
   /** YYYY-MM */
   month: string;
+  /** P6.1 층 구간(층 보정 켬일 때만). undefined면 F4, null이면 최고층을 몰라 'X' */
+  floor_band?: FloorBand | null;
 }
 
 export interface IndexResult {
@@ -27,54 +37,88 @@ export interface IndexResult {
   converged: boolean;
   trades_used: number;
   cells_used: number;
+  /** 층 효과(로그, F4 = 0). 층 보정을 끈 설정이면 모두 0 */
+  floor_effects: FloorEffects;
+  floor_n: Record<FloorBand, number>;
+  floor_unknown_n: number;
 }
 
 export const cellOf = (t: Pick<IndexTrade, 'complex_id' | 'area_m2'>) =>
   `${t.complex_id}|${areaBucket(t.area_m2)}`;
 
+/** 층 효과 추정에 쓰는 구간: F1~F5, 최고층을 몰라 못 정한 거래는 'X'(따로 추정, 보고하지 않음) */
+export type FloorLevel = FloorBand | 'X';
+
+export interface FitObs {
+  cell: string;
+  month: string;
+  y: number;
+  /** 없으면 F4(기준, 효과 0)로 본다 — 층 보정을 끈 설정 */
+  floor?: FloorLevel;
+}
+
 /**
- * 두 방향 고정효과(셀·월)를 번갈아 평균 제거. 월 효과는 첫 달 = 0으로 맞춘다.
- * 반환: 월 → 로그 효과(관측이 없는 달은 없음)
+ * 고정효과(셀·월·층 구간)를 번갈아 평균 제거. 월 효과는 첫 달 = 0, 층 효과는 F4 = 0으로 맞춘다.
+ * 층 보정을 끄면 모든 관측이 F4라 층 효과는 0이고 셀·월 두 방향과 같다(코드 경로는 하나).
  */
-export function fitTwoWay(
-  obs: readonly { cell: string; month: string; y: number }[],
+export function fitFixedEffects(
+  obs: readonly FitObs[],
   opts: { tol?: number; maxIter?: number } = {},
-): { effects: Map<string, number>; iterations: number; converged: boolean } {
+): {
+  effects: Map<string, number>;
+  floor: Map<FloorLevel, number>;
+  iterations: number;
+  converged: boolean;
+} {
   const tol = opts.tol ?? PARAMS.INDEX_TOL;
   const maxIter = opts.maxIter ?? PARAMS.INDEX_MAX_ITER;
   const cells = [...new Set(obs.map((o) => o.cell))];
   const months = [...new Set(obs.map((o) => o.month))].sort();
+  const levels = [...new Set(obs.map((o) => o.floor ?? 'F4'))].sort() as FloorLevel[];
   const ci = new Map(cells.map((c, i) => [c, i]));
   const mi = new Map(months.map((m, i) => [m, i]));
+  const li = new Map(levels.map((l, i) => [l, i]));
   const oc = obs.map((o) => ci.get(o.cell)!);
   const om = obs.map((o) => mi.get(o.month)!);
+  const ol = obs.map((o) => li.get(o.floor ?? 'F4')!);
   const a = new Float64Array(cells.length);
   const b = new Float64Array(months.length);
-  const sum = (n: number) => new Float64Array(n);
-  const cnt = (n: number) => new Float64Array(n);
-  const cellN = cnt(cells.length);
-  const monthN = cnt(months.length);
+  const f = new Float64Array(levels.length);
+  const cellN = new Float64Array(cells.length);
+  const monthN = new Float64Array(months.length);
+  const levelN = new Float64Array(levels.length);
   for (let i = 0; i < obs.length; i++) {
     cellN[oc[i]!]!++;
     monthN[om[i]!]!++;
+    levelN[ol[i]!]!++;
   }
+  const f4 = li.get('F4');
   let iterations = 0;
   let converged = false;
   while (iterations < maxIter) {
     iterations++;
-    // 셀 효과 = mean(y − 월 효과)
-    const sa = sum(cells.length);
-    for (let i = 0; i < obs.length; i++) sa[oc[i]!]! += obs[i]!.y - b[om[i]!]!;
+    // 셀 효과 = mean(y − 월 효과 − 층 효과)
+    const sa = new Float64Array(cells.length);
+    for (let i = 0; i < obs.length; i++) sa[oc[i]!]! += obs[i]!.y - b[om[i]!]! - f[ol[i]!]!;
     for (let c = 0; c < cells.length; c++) a[c] = sa[c]! / cellN[c]!;
-    // 월 효과 = mean(y − 셀 효과)
-    const sb = sum(months.length);
-    for (let i = 0; i < obs.length; i++) sb[om[i]!]! += obs[i]!.y - a[oc[i]!]!;
+    // 월 효과 = mean(y − 셀 효과 − 층 효과), 첫 달 = 0
+    const sb = new Float64Array(months.length);
+    for (let i = 0; i < obs.length; i++) sb[om[i]!]! += obs[i]!.y - a[oc[i]!]! - f[ol[i]!]!;
     let delta = 0;
     const shift = months.length ? sb[0]! / monthN[0]! : 0;
     for (let m = 0; m < months.length; m++) {
       const v = sb[m]! / monthN[m]! - shift;
       delta = Math.max(delta, Math.abs(v - b[m]!));
       b[m] = v;
+    }
+    // 층 효과 = mean(y − 셀 효과 − 월 효과), F4 = 0
+    const sf = new Float64Array(levels.length);
+    for (let i = 0; i < obs.length; i++) sf[ol[i]!]! += obs[i]!.y - a[oc[i]!]! - b[om[i]!]!;
+    const fshift = f4 !== undefined ? sf[f4]! / levelN[f4]! : 0;
+    for (let l = 0; l < levels.length; l++) {
+      const v = sf[l]! / levelN[l]! - fshift;
+      delta = Math.max(delta, Math.abs(v - f[l]!));
+      f[l] = v;
     }
     if (delta < tol) {
       converged = true;
@@ -83,9 +127,19 @@ export function fitTwoWay(
   }
   return {
     effects: new Map(months.map((m, i) => [m, b[i]!])),
+    floor: new Map(levels.map((l, i) => [l, f[i]!])),
     iterations,
     converged,
   };
+}
+
+/** 두 방향 고정효과(셀·월). fitFixedEffects에 층 구간 없이 넘긴 것과 같다 */
+export function fitTwoWay(
+  obs: readonly { cell: string; month: string; y: number }[],
+  opts: { tol?: number; maxIter?: number } = {},
+): { effects: Map<string, number>; iterations: number; converged: boolean } {
+  const r = fitFixedEffects(obs, opts);
+  return { effects: r.effects, iterations: r.iterations, converged: r.converged };
 }
 
 /** 3개월 중앙 이동평균. 창: 자신 + 앞뒤 달 중 provisional이 아니고 값이 있는 달 */
@@ -115,15 +169,30 @@ export function computeIndex(
     const k = cellOf(t);
     byCell.set(k, [...(byCell.get(k) ?? []), t]);
   }
-  const obs: { cell: string; month: string; y: number }[] = [];
+  const obs: FitObs[] = [];
   let cellsUsed = 0;
   for (const [cell, list] of byCell) {
     if (list.length < PARAMS.MIN_CELL_TRADES) continue;
     cellsUsed++;
-    for (const t of list) obs.push({ cell, month: t.month, y: Math.log(t.price_man / t.area_m2) });
+    for (const t of list)
+      obs.push({
+        cell,
+        month: t.month,
+        y: Math.log(t.price_man / t.area_m2),
+        ...(t.floor_band !== undefined ? { floor: t.floor_band ?? 'X' } : {}),
+      });
   }
   if (!obs.length) return null;
-  const fit = fitTwoWay(obs);
+  const fit = fitFixedEffects(obs);
+  const floor_effects: FloorEffects = { ...ZERO_FLOOR_EFFECTS };
+  const floor_n = { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 } as Record<FloorBand, number>;
+  let floor_unknown_n = 0;
+  for (const o of obs) {
+    const l = o.floor ?? 'F4';
+    if (l === 'X') floor_unknown_n++;
+    else floor_n[l]++;
+  }
+  for (const band of FLOOR_BANDS) floor_effects[band] = fit.floor.get(band) ?? 0;
   const allMonths = obs.map((o) => o.month).sort();
   const from = opts.period?.from ?? allMonths[0]!;
   const to = opts.period?.to ?? allMonths[allMonths.length - 1]!;
@@ -153,6 +222,9 @@ export function computeIndex(
     converged: fit.converged,
     trades_used: obs.length,
     cells_used: cellsUsed,
+    floor_effects,
+    floor_n,
+    floor_unknown_n,
   };
 }
 

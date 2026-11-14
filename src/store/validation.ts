@@ -38,7 +38,18 @@ export function missingFields(section: SectionKey, s: AnalysisSections): string[
       if (!m.homes) out.push('지금 가진 집');
       break;
     }
-    // 신용대출 정보(S05), 상품 선택(S07·S08), 비교 기준(S04), 가정(S09)은 필수값이 없다
+    case 'opportunity': {
+      // S10 기회비용 조건(S04 비교 기준은 필수값 없음)
+      const o = s.opportunity;
+      const y = o.holdYears;
+      if (y !== undefined && y !== null && !(Number.isInteger(y) && y >= 1 && y <= 30))
+        out.push('보유기간(1~30년)');
+      if (o.rateSource === 'manual' && isBlank(o.manualRatePct)) out.push('비교할 예금 금리');
+      if (o.use === 'jeonse' && isBlank(o.jeonseDepositMan)) out.push('받을 전세 보증금');
+      if (o.use === 'wolse' && isBlank(o.wolseDepositMan)) out.push('월세 보증금');
+      break;
+    }
+    // 신용대출 정보(S05), 상품 선택(S07·S08), 가정(S09)은 필수값이 없다
     default:
       break;
   }
@@ -54,12 +65,12 @@ export const SCREEN_SECTION: Partial<Record<ScreenId, SectionKey>> = {
   S01: 'conditions',
   S02: 'funding',
   S03: 'loanCommon',
-  S04: 'opportunity',
   S05: 'credit',
   S06: 'mortgage',
   S07: 'selectedProducts',
   S08: 'selectedProducts',
   S09: 'assumptions',
+  S10: 'opportunity',
 };
 
 export function missingForScreen(id: ScreenId, s: AnalysisSections): string[] {

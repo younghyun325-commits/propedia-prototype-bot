@@ -90,7 +90,7 @@ describe('S06 관심 단지 불러오기', () => {
     );
     const chip = await screen.findByTestId('price-source-chip');
     expect(chip.textContent).toBe(
-      `추정 시세 · 신뢰도 ${lexle30.grade} · ${monthLabel(EST.base_month)} 기준`,
+      `추정 시세 · 신뢰도 ${lexle30.grade} · ${monthLabel(EST.base_month)} 기준 · 중간층 기준`,
     );
     expect(screen.getByTestId('estimate-range').textContent).toMatch(/^범위 \d+억.*~\d+억.* 원$/);
     await user.click(screen.getByRole('button', { name: '근거 보기' }));

@@ -1,111 +1,437 @@
 {
- "generated_at": "2026-11-14T13:23:26.727Z",
- "results": [
-  {
-   "mode": "off",
+ "generated_at": "2026-11-14T14:14:57.229Z",
+ "by_official": {
+  "off": {
+   "official": "off",
    "last_confirmed_month": "2026-10",
-   "train": {
-    "from": "2023-08",
-    "to": "2026-07",
-    "base_month": "2026-07"
+   "periods": {
+    "trainEnd": "2026-04",
+    "validation": [
+     "2026-05",
+     "2026-06",
+     "2026-07"
+    ],
+    "evaluation": [
+     "2026-08",
+     "2026-09",
+     "2026-10"
+    ]
    },
-   "eval_months": [
-    "2026-08",
-    "2026-09",
-    "2026-10"
+   "validation": [
+    {
+     "config": {
+      "floor": false,
+      "halfLife": null
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0622
+    },
+    {
+     "config": {
+      "floor": false,
+      "halfLife": 12
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0598
+    },
+    {
+     "config": {
+      "floor": false,
+      "halfLife": 6
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0562
+    },
+    {
+     "config": {
+      "floor": true,
+      "halfLife": null
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0615
+    },
+    {
+     "config": {
+      "floor": true,
+      "halfLife": 12
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0583
+    },
+    {
+     "config": {
+      "floor": true,
+      "halfLife": 6
+     },
+     "n": 725,
+     "no_estimate": 67,
+     "median_abs_error": 0.0545
+    }
    ],
-   "eval_trades": 336,
-   "no_estimate": 23,
-   "overall": {
-    "n": 313,
-    "median_abs_error": 0.0756,
-    "within_5": 0.3642,
-    "within_10": 0.6422,
-    "in_range": 0.2748,
-    "median_signed_error": 0.039
+   "chosen": {
+    "floor": false,
+    "halfLife": 6
    },
-   "by_grade": {
-    "A": {
-     "n": 168,
-     "median_abs_error": 0.0701,
-     "within_5": 0.4167,
-     "within_10": 0.631,
-     "in_range": 0.2619,
-     "median_signed_error": 0.046
+   "calibration": {
+    "window": {
+     "from": "2026-05",
+     "to": "2026-07"
     },
-    "B": {
-     "n": 105,
-     "median_abs_error": 0.0759,
-     "within_5": 0.3524,
-     "within_10": 0.6952,
-     "in_range": 0.3238,
-     "median_signed_error": 0.0294
-    },
-    "C": {
-     "n": 40,
-     "median_abs_error": 0.0818,
-     "within_5": 0.175,
-     "within_10": 0.55,
-     "in_range": 0.2,
-     "median_signed_error": 0.0445
+    "by_grade": {
+     "A": {
+      "q10": -0.1008,
+      "q90": 0.0891,
+      "n": 393,
+      "n_own": 393,
+      "merged_with": null
+     },
+     "B": {
+      "q10": -0.142,
+      "q90": 0.14,
+      "n": 250,
+      "n_own": 250,
+      "merged_with": null
+     },
+     "C": {
+      "q10": -0.1404,
+      "q90": 0.1546,
+      "n": 82,
+      "n_own": 82,
+      "merged_with": null
+     }
     }
    },
-   "by_method": {
-    "M1a-ext": {
-     "n": 33,
-     "median_abs_error": 0.0795,
-     "within_5": 0.2121,
-     "within_10": 0.6364,
-     "in_range": 0.2121,
-     "median_signed_error": 0.0588
+   "rolling": {
+    "mode": "rolling",
+    "config": {
+     "floor": false,
+     "halfLife": 6
     },
-    "M1a-same": {
-     "n": 280,
-     "median_abs_error": 0.0736,
-     "within_5": 0.3821,
-     "within_10": 0.6429,
-     "in_range": 0.2821,
-     "median_signed_error": 0.0385
-    }
-   },
-   "by_floor": {
-    "11층 이상": {
-     "n": 105,
-     "median_abs_error": 0.0674,
-     "within_5": 0.4095,
-     "within_10": 0.7238,
-     "in_range": 0.3238,
-     "median_signed_error": 0.0364
+    "eval_months": [
+     "2026-08",
+     "2026-09",
+     "2026-10"
+    ],
+    "cutoffs": [
+     {
+      "month": "2026-08",
+      "cutoff": "2026-07",
+      "base_month": "2026-07"
+     },
+     {
+      "month": "2026-09",
+      "cutoff": "2026-08",
+      "base_month": "2026-08"
+     },
+     {
+      "month": "2026-10",
+      "cutoff": "2026-09",
+      "base_month": "2026-09"
+     }
+    ],
+    "eval_trades": 336,
+    "no_estimate": 22,
+    "overall": {
+     "n": 314,
+     "median_abs_error": 0.0598,
+     "mean_error": 0.0415,
+     "median_signed_error": 0.0336,
+     "within_5": 0.4299,
+     "within_10": 0.7197,
+     "in_range": 0.7771
     },
-    "1~3층": {
-     "n": 59,
-     "median_abs_error": 0.0901,
-     "within_5": 0.3559,
-     "within_10": 0.5254,
-     "in_range": 0.2203,
-     "median_signed_error": 0.0727
+    "by_grade": {
+     "A": {
+      "n": 184,
+      "median_abs_error": 0.0495,
+      "mean_error": 0.0386,
+      "median_signed_error": 0.0343,
+      "within_5": 0.5,
+      "within_10": 0.7935,
+      "in_range": 0.7717
+     },
+     "B": {
+      "n": 88,
+      "median_abs_error": 0.0747,
+      "mean_error": 0.0505,
+      "median_signed_error": 0.0312,
+      "within_5": 0.3977,
+      "within_10": 0.6364,
+      "in_range": 0.7841
+     },
+     "C": {
+      "n": 42,
+      "median_abs_error": 0.0837,
+      "mean_error": 0.0351,
+      "median_signed_error": 0.0456,
+      "within_5": 0.1905,
+      "within_10": 0.5714,
+      "in_range": 0.7857
+     }
     },
-    "4~10층": {
-     "n": 149,
-     "median_abs_error": 0.0781,
-     "within_5": 0.3356,
-     "within_10": 0.6309,
-     "in_range": 0.2617,
-     "median_signed_error": 0.044
-    }
+    "by_method": {
+     "M1a-ext": {
+      "n": 37,
+      "median_abs_error": 0.0798,
+      "mean_error": 0.0549,
+      "median_signed_error": 0.0528,
+      "within_5": 0.2162,
+      "within_10": 0.5946,
+      "in_range": 0.7838
+     },
+     "M1a-same": {
+      "n": 277,
+      "median_abs_error": 0.0577,
+      "mean_error": 0.0397,
+      "median_signed_error": 0.03,
+      "within_5": 0.4585,
+      "within_10": 0.7365,
+      "in_range": 0.7762
+     }
+    },
+    "by_floor": {
+     "F1": {
+      "n": 16,
+      "median_abs_error": 0.159,
+      "mean_error": 0.1274,
+      "median_signed_error": 0.159,
+      "within_5": 0.1875,
+      "within_10": 0.375,
+      "in_range": 0.3125
+     },
+     "F2": {
+      "n": 43,
+      "median_abs_error": 0.0594,
+      "mean_error": 0.0534,
+      "median_signed_error": 0.0461,
+      "within_5": 0.3953,
+      "within_10": 0.6977,
+      "in_range": 0.7442
+     },
+     "F3": {
+      "n": 67,
+      "median_abs_error": 0.0545,
+      "mean_error": 0.0287,
+      "median_signed_error": 0.0355,
+      "within_5": 0.4478,
+      "within_10": 0.7612,
+      "in_range": 0.8806
+     },
+     "F4": {
+      "n": 119,
+      "median_abs_error": 0.0586,
+      "mean_error": 0.0384,
+      "median_signed_error": 0.0243,
+      "within_5": 0.4622,
+      "within_10": 0.7227,
+      "in_range": 0.7731
+     },
+     "F5": {
+      "n": 66,
+      "median_abs_error": 0.0577,
+      "mean_error": 0.0294,
+      "median_signed_error": 0.0309,
+      "within_5": 0.4394,
+      "within_10": 0.7727,
+      "in_range": 0.803
+     },
+     "unknown": {
+      "n": 3,
+      "median_abs_error": 0.0798,
+      "mean_error": 0.0865,
+      "median_signed_error": 0.0798,
+      "within_5": 0.3333,
+      "within_10": 0.6667,
+      "in_range": 1
+     }
+    },
+    "target": {
+     "overall_met": true,
+     "gradeA_met": true,
+     "in_range_met": true
+    },
+    "causes": []
    },
-   "target": {
-    "overall": 0.07,
-    "gradeA": 0.05,
-    "overall_met": false,
-    "gradeA_met": false
-   },
-   "index_change_train_to_eval": -0.0213,
-   "causes": [
-    "지수 지연(시점 차이): 학습 기준월 2026-07 뒤 평가 달 평균까지 지수가 -2.1% 변했는데 추정은 기준월 값이라 보정하지 않았다(부호 있는 중앙 오차 3.9%).",
-    "층 효과 미반영: 1~3층 중앙 절대오차 9.0%(부호 7.3%)로 전체보다 크다. ㎡당 중앙값에 층 보정이 없다.",
-    "사례 부족·범위 폭: 범위(사례 25~75% 분위) 안에 실제가가 든 비율 27.5%, B·C등급 오차가 전체보다 크다. 셀별 사례가 적어 중앙값이 흔들린다."
-   ]
+   "ahead": {
+    "mode": "ahead",
+    "config": {
+     "floor": false,
+     "halfLife": 6
+    },
+    "eval_months": [
+     "2026-08",
+     "2026-09",
+     "2026-10"
+    ],
+    "cutoffs": [
+     {
+      "month": "2026-08",
+      "cutoff": "2026-07",
+      "base_month": "2026-07"
+     },
+     {
+      "month": "2026-09",
+      "cutoff": "2026-07",
+      "base_month": "2026-07"
+     },
+     {
+      "month": "2026-10",
+      "cutoff": "2026-07",
+      "base_month": "2026-07"
+     }
+    ],
+    "eval_trades": 336,
+    "no_estimate": 23,
+    "overall": {
+     "n": 313,
+     "median_abs_error": 0.0695,
+     "mean_error": 0.0502,
+     "median_signed_error": 0.0382,
+     "within_5": 0.393,
+     "within_10": 0.6645,
+     "in_range": 0.7125
+    },
+    "by_grade": {
+     "A": {
+      "n": 185,
+      "median_abs_error": 0.0599,
+      "mean_error": 0.058,
+      "median_signed_error": 0.0426,
+      "within_5": 0.4378,
+      "within_10": 0.6919,
+      "in_range": 0.6811
+     },
+     "B": {
+      "n": 88,
+      "median_abs_error": 0.0755,
+      "mean_error": 0.0376,
+      "median_signed_error": 0.0248,
+      "within_5": 0.375,
+      "within_10": 0.6364,
+      "in_range": 0.7273
+     },
+     "C": {
+      "n": 40,
+      "median_abs_error": 0.0783,
+      "mean_error": 0.0417,
+      "median_signed_error": 0.0443,
+      "within_5": 0.225,
+      "within_10": 0.6,
+      "in_range": 0.825
+     }
+    },
+    "by_method": {
+     "M1a-ext": {
+      "n": 33,
+      "median_abs_error": 0.0717,
+      "mean_error": 0.0701,
+      "median_signed_error": 0.0594,
+      "within_5": 0.2424,
+      "within_10": 0.6364,
+      "in_range": 0.7879
+     },
+     "M1a-same": {
+      "n": 280,
+      "median_abs_error": 0.0666,
+      "mean_error": 0.0478,
+      "median_signed_error": 0.0362,
+      "within_5": 0.4107,
+      "within_10": 0.6679,
+      "in_range": 0.7036
+     }
+    },
+    "by_floor": {
+     "F1": {
+      "n": 16,
+      "median_abs_error": 0.1721,
+      "mean_error": 0.1498,
+      "median_signed_error": 0.1721,
+      "within_5": 0.1875,
+      "within_10": 0.25,
+      "in_range": 0.1875
+     },
+     "F2": {
+      "n": 43,
+      "median_abs_error": 0.0618,
+      "mean_error": 0.0605,
+      "median_signed_error": 0.0519,
+      "within_5": 0.3953,
+      "within_10": 0.6279,
+      "in_range": 0.7209
+     },
+     "F3": {
+      "n": 67,
+      "median_abs_error": 0.057,
+      "mean_error": 0.0362,
+      "median_signed_error": 0.0382,
+      "within_5": 0.403,
+      "within_10": 0.7164,
+      "in_range": 0.8507
+     },
+     "F4": {
+      "n": 119,
+      "median_abs_error": 0.0673,
+      "mean_error": 0.0479,
+      "median_signed_error": 0.0322,
+      "within_5": 0.4118,
+      "within_10": 0.6723,
+      "in_range": 0.6975
+     },
+     "F5": {
+      "n": 66,
+      "median_abs_error": 0.0658,
+      "mean_error": 0.0375,
+      "median_signed_error": 0.0344,
+      "within_5": 0.3939,
+      "within_10": 0.7121,
+      "in_range": 0.7121
+     },
+     "unknown": {
+      "n": 2,
+      "median_abs_error": 0.0551,
+      "mean_error": 0.0551,
+      "median_signed_error": 0.0551,
+      "within_5": 0.5,
+      "within_10": 1,
+      "in_range": 1
+     }
+    },
+    "target": {
+     "overall_met": true,
+     "gradeA_met": false,
+     "in_range_met": false
+    },
+    "causes": [
+     "치우침: 평균 오차 5.0%(중앙 3.8%). 추정이 학습 기준월 값이라 평가 달까지의 가격 변화와 신고 지연 달의 지수가 반영되지 않는다.",
+     "A등급 오차 6.0%: 사례 분산이 작아도(10% 이하) 같은 평형대 안 면적·동·향 차이와 개별 거래 잡음이 남는다. 단지×평형대 ㎡당 중앙값 하나로는 호별 차이를 줄이지 못한다.",
+     "범위 안 비율 71.3%: 범위는 검증 구간(rolling) 오차로 정했는데 평가 구간의 오차 분포가 달라졌다(시장 흐름 변화·표본 수)."
+    ]
+   }
   }
- ]
+ },
+ "p6_reference": {
+  "n": 313,
+  "median_abs_error": 0.0756,
+  "gradeA": 0.0701,
+  "in_range": 0.2748,
+  "by_grade": {
+   "A": {
+    "n": 168,
+    "median_abs_error": 0.0701
+   },
+   "B": {
+    "n": 105,
+    "median_abs_error": 0.0759
+   },
+   "C": {
+    "n": 40,
+    "median_abs_error": 0.0818
+   }
+  }
+ }
 }

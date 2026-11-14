@@ -143,6 +143,7 @@ async function main() {
         pnu: k ? k.pnu : (c.pnus[0] ?? null),
         households: k?.households ?? null,
         buildings: k?.buildings ?? null,
+        top_floor: k?.top_floor ?? null,
         approved_on: k?.approved_on ?? null,
         match_methods:
           c.source === 'kapt'

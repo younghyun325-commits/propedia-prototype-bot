@@ -49,6 +49,22 @@ export const IndexFileSchema = z.strictObject({
     cells_used: z.number().int(),
   }),
   months: z.array(IndexMonthSchema).min(1),
+  /** P6.1 층 구간 고정효과(로그, F4 = 0). 층 보정을 끈 설정이면 used false·모두 0 */
+  floor_effects: z.strictObject({
+    used: z.boolean(),
+    bands: z.array(
+      z.strictObject({
+        band: z.enum(['F1', 'F2', 'F3', 'F4', 'F5']),
+        /** 층 구간을 넣어 푼 계수(진단). 층 보정을 끈 설정이어도 남긴다 */
+        effect: z.number(),
+        /** 실제 적용한 계수(층 보정을 끄면 0) */
+        applied: z.number(),
+        n: z.number().int().nonnegative(),
+      }),
+    ),
+    /** 최고층을 몰라 층 구간을 못 정한 거래 수(층 효과 추정에는 별도 구간으로 넣음) */
+    unknown_n: z.number().int().nonnegative(),
+  }),
   dong_change_3y: z.array(
     z.strictObject({
       bjd_code: BjdCodeSchema,
@@ -77,6 +93,32 @@ const Triple = z.strictObject({
 });
 export type Triple = z.infer<typeof Triple>;
 
+export const FloorBandSchema = z.enum(['F1', 'F2', 'F3', 'F4', 'F5']);
+export type FloorBand = z.infer<typeof FloorBandSchema>;
+export type FloorEffects = Record<FloorBand, number>;
+/** 배수법 사례 범위: band 같은 평형대 / complex 같은 단지 전체 평형대(등급 최대 B) / dong_all_bands 같은 동 전체 평형대(최대 C) */
+export const RScopeSchema = z.enum(['band', 'complex', 'dong_all_bands']);
+export type RScope = z.infer<typeof RScopeSchema>;
+
+const CalGrade = z
+  .strictObject({
+    /** 오차 e = log(실제 ÷ 추정 중심)의 10%·90% 분위 */
+    q10: z.number(),
+    q90: z.number(),
+    /** 쓴 오차 건수(합친 경우 합친 건수) */
+    n: z.number().int().nonnegative(),
+    /** 이 등급 자신의 건수 */
+    n_own: z.number().int().nonnegative(),
+    /** 40건 미만이라 합친 등급 */
+    merged_with: z.enum(['A', 'B', 'C']).nullable(),
+  })
+  .nullable();
+export const RangeCalibrationSchema = z.strictObject({
+  window: z.strictObject({ from: MonthStr, to: MonthStr }),
+  by_grade: z.strictObject({ A: CalGrade, B: CalGrade, C: CalGrade }),
+});
+export type RangeCalibration = z.infer<typeof RangeCalibrationSchema>;
+
 export const CompSchema = z.strictObject({
   contract_date: DateStr,
   area_m2: z.number().positive(),
@@ -103,8 +145,18 @@ export const EstimateRowSchema = z
     high_man: z.number().positive().nullable(),
     grade: GradeSchema.nullable(),
     primary_method: MethodSchema.nullable(),
-    /** quartile = 사례 25%·75% 분위, fixed_pm15 = M2만 있어 ±15% */
-    range_basis: z.enum(['quartile', 'fixed_pm15']).nullable(),
+    /**
+     * calibrated = 검증 구간 실제 오차의 10%·90% 분위(약 80% 구간, P6.1),
+     * quartile = 사례 25%·75% 분위(보정값이 없을 때), fixed_pm15 = M2만 있어 ±15%
+     */
+    range_basis: z.enum(['calibrated', 'quartile', 'fixed_pm15']).nullable(),
+    /** 사례 분산 = (사례 75% 분위 − 25% 분위) ÷ 중심(신뢰도 기준). M2·추정 없음은 null */
+    dispersion: z.number().nonnegative().nullable(),
+    /** 배수법 사례 범위(배수법일 때만) */
+    r_scope: RScopeSchema.nullable(),
+    /** 층 보정용 단지 최고층과 출처(kapt = K-apt 최고층, trades = 36개월 거래 최대 층, none = 모름) */
+    top_floor: z.number().int().positive().nullable(),
+    floor_basis: z.enum(['kapt', 'trades', 'none']),
     /** ㎡당 추정 시세(만 원, 소수 한 자리). 단위 추정(estimateUnit)에 쓴다 */
     per_m2: Triple.nullable(),
     /** 공시가격 배수(배수법·M2일 때) */
@@ -145,6 +197,27 @@ export const EstimatesFileSchema = z.strictObject({
   /** M2에 쓴 현실화율 규칙(공시가격 확정 시) */
   realization: RealizationRefSchema.nullable(),
   params: z.record(z.string(), z.number()),
+  /** P6.1 검증 구간에서 고른 설정(층 보정·최근 가중 반감기) */
+  config: z
+    .strictObject({
+      floor: z.boolean(),
+      half_life: z.number().int().positive().nullable(),
+      selected_on: z.strictObject({ from: MonthStr, to: MonthStr }).nullable(),
+    })
+    .optional(),
+  /** 단위 추정 층 보정 계수(로그, F4 = 0). 층 보정을 끈 설정이면 모두 0 */
+  floor_effects: z
+    .strictObject({
+      F1: z.number(),
+      F2: z.number(),
+      F3: z.number(),
+      F4: z.number(),
+      F5: z.number(),
+    })
+    .nullable()
+    .optional(),
+  /** 범위 보정(검증 구간 오차). 없으면 사례 25~75% 분위 */
+  range_calibration: RangeCalibrationSchema.nullable().optional(),
   rows: z.array(EstimateRowSchema),
 });
 export type EstimatesFile = z.infer<typeof EstimatesFileSchema>;

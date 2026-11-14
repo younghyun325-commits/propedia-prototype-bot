@@ -6,6 +6,8 @@
  * - 대출 여부 선택 전(loanChoice 없음): S01 → S02까지만 확정하고 pendingAfter = 'S02'.
  *   S02의 "다음"은 막고, 이후 화면은 "선택 전"으로 표시한다.
  *   진행률만은 '대출 없음' 경로 길이로 계산한다(S01·S02 구간의 기존 표시 유지).
+ * - P7: S10·S11(기회비용)은 S09 계산(매입가와 고른 대출)이 끝나야 들어간다(fundingReady).
+ *   S12는 아직 없어 "준비 중"으로 막는다. 경로 자체는 바꾸지 않는다.
  */
 import { SCREENS, type ScreenId } from '../screens';
 
@@ -15,6 +17,27 @@ export type LoanType = 'mortgage' | 'credit' | 'unknown';
 export interface FlowState {
   loanChoice?: LoanChoice;
   loanTypes?: readonly LoanType[];
+  /** S09 계산(매입가·대출)이 끝났는지. undefined면 판단하지 않는다(막지 않음) */
+  fundingReady?: boolean;
+}
+
+/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다) */
+export const NOT_READY_SCREENS: readonly ScreenId[] = ['S12'];
+/** S09 계산이 끝나야 들어가는 화면 */
+export const NEEDS_FUNDING: readonly ScreenId[] = ['S10', 'S11'];
+
+export type EntryBlock = 'funding_incomplete' | 'not_ready';
+
+/** target 화면에 들어갈 수 없는 이유(없으면 null) */
+export function entryBlock(state: FlowState, target: ScreenId): EntryBlock | null {
+  if (NOT_READY_SCREENS.includes(target)) return 'not_ready';
+  if (NEEDS_FUNDING.includes(target) && state.fundingReady === false) return 'funding_incomplete';
+  return null;
+}
+
+/** S11 카드: 실거주면 월세 카드를 숨긴다 */
+export function s11Cards(use: 'live' | 'jeonse' | 'wolse'): { rent: boolean } {
+  return { rent: use !== 'live' };
 }
 
 export interface FlowPath {

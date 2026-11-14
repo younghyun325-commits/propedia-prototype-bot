@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import { AREA_BAND_LABEL } from '../../engine/areaBand';
-import { METHOD_LABEL, monthLabel } from '../../engine/estimate';
+import { FLOOR_BANDS, FLOOR_BAND_LABEL, METHOD_LABEL, monthLabel } from '../../engine/estimate';
 import {
+  CALIBRATED_RANGE_NOTE,
   GRADE_C_NOTE,
   NO_ESTIMATE_NOTE,
+  floorPatch,
   formatRange,
   priceSourceChip,
 } from '../../lib/estimateView';
 import { formatManShort } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
+import { focusRing } from '../../components/form/styles';
 
-/** S06 주택 시세 칸 아래: 고른 단지의 추정 시세 칩·범위·근거, 최근 실거래 5건 */
+const pctOfLog = (e: number) =>
+  `${e >= 0 ? '+' : '−'}${Math.abs((Math.exp(e) - 1) * 100).toFixed(1)}%`;
+
+/** S06 주택 시세 칸 아래: 고른 단지의 추정 시세 칩·범위·근거, 층(선택), 최근 실거래 5건 */
 export default function ComplexPricePanel() {
   const mi = useAnalysisStore((s) => s.mortgage);
   const set = useAnalysisStore((s) => s.setSection);
@@ -19,7 +25,12 @@ export default function ComplexPricePanel() {
   const est = gangnamLoaders.estimates.useData(!!sel);
   const trades = gangnamLoaders.trades.useData(!!sel);
   const [open, setOpen] = useState(false);
+  const [floorText, setFloorText] = useState<string | null>(null);
   if (!sel) return null;
+  const estData = est.status === 'ready' ? est.data : null;
+  const cfg = estData?.config ?? null;
+  const fx = estData?.floor_effects ?? null;
+  const floorShown = floorText ?? (mi.unitFloor != null ? String(mi.unitFloor) : '');
   const src = mi.priceSource ?? null;
   const row =
     est.data?.rows.find((r) => r.complex_id === sel.complexId && r.area_band === sel.band) ?? null;
@@ -48,10 +59,42 @@ export default function ComplexPricePanel() {
       )}
       {noEstimate && <p className="mt-2 text-warn-text">{NO_ESTIMATE_NOTE}</p>}
       {src?.kind === 'estimate' && (
-        <p className="mt-1 text-ink-sub" data-testid="estimate-range">
-          범위 {formatRange(src.lowMan, src.highMan)}
-        </p>
+        <>
+          <p className="mt-1 text-ink-sub" data-testid="estimate-range">
+            범위 {formatRange(src.lowMan, src.highMan)}
+          </p>
+          {row?.range_basis === 'calibrated' && (
+            <p className="text-xs text-ink-muted" data-testid="range-note">
+              {CALIBRATED_RANGE_NOTE}
+            </p>
+          )}
+        </>
       )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label htmlFor="unit-floor" className="text-xs text-ink-sub">
+          층(선택)
+        </label>
+        <input
+          id="unit-floor"
+          type="text"
+          inputMode="numeric"
+          value={floorShown}
+          placeholder="비우면 중간층 기준"
+          onChange={(e) => {
+            const t = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
+            setFloorText(t);
+            const n = t === '' ? null : Number(t);
+            if (n === null || n >= 1) set('mortgage', floorPatch(mi, n, estData));
+          }}
+          onBlur={() => setFloorText(null)}
+          className={`h-8 w-36 rounded-control border border-border bg-white px-2 text-sm ${focusRing}`}
+        />
+        {cfg && !cfg.floor && (
+          <span className="text-xs text-ink-muted">
+            층 보정을 쓰지 않는 설정이라 중간층과 같아요
+          </span>
+        )}
+      </div>
       {row && row.mid_man !== null && (
         <>
           <button
@@ -77,6 +120,37 @@ export default function ComplexPricePanel() {
                   <li key={r}>{r}</li>
                 ))}
               </ul>
+              {cfg && (
+                <div data-testid="estimate-config">
+                  <p>
+                    최근 거래 가중:{' '}
+                    {cfg.half_life === null ? '가중 없음' : `반감기 ${cfg.half_life}개월`} · 층 보정{' '}
+                    {cfg.floor ? '씀' : '안 씀'}
+                    {row.top_floor
+                      ? ` · 최고층 ${row.top_floor}층(${row.floor_basis === 'kapt' ? 'K-apt' : '거래 최대 층'})`
+                      : ' · 최고층 모름'}
+                  </p>
+                  {cfg.floor && fx && (
+                    <table className="mt-1 w-full text-left" data-testid="floor-effects">
+                      <caption className="sr-only">층 보정 계수</caption>
+                      <thead className="text-ink-muted">
+                        <tr>
+                          <th className="font-normal">층 구간</th>
+                          <th className="font-normal">중간층 대비</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {FLOOR_BANDS.map((b) => (
+                          <tr key={b}>
+                            <td>{FLOOR_BAND_LABEL[b]}</td>
+                            <td>{pctOfLog(fx[b])}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
               {row.comps.length > 0 && (
                 <table className="w-full text-left">
                   <caption className="sr-only">비교 사례</caption>

@@ -93,6 +93,8 @@ export const ComplexSchema = z
     pnu: PnuSchema.nullable(),
     households: z.number().int().nonnegative().nullable(),
     buildings: z.number().int().nonnegative().nullable(),
+    /** K-apt 최고층(kaptTopFloor, P6.1 층 보정). rtms_only·값 없음은 null */
+    top_floor: z.number().int().positive().nullable().optional(),
     approved_on: DateStr.nullable(),
     build_year: z.number().int().nullable(),
     lat: Lat,
