@@ -22,6 +22,8 @@ export interface ScreenDef {
   summaryTitle: string;
   /** 2단계 하위 항목 */
   substep?: FundingSubstep;
+  /** 앞 화면 "다음 · …" 버튼 문구(없으면 crumb) */
+  nextLabel?: string;
 }
 
 export const MAP_DASHBOARD_URL = 'https://propedia-prototype.vercel.app';
@@ -62,6 +64,7 @@ export const SCREENS: ScreenDef[] = [
     description:
       '바로 쓸 수 있는 현금과 처분할 자산을 더해 자기자본을 정하고, 대출을 함께 쓸지 골라요.',
     crumb: '투자 가능 재산 입력',
+    nextLabel: '투자 가능 금액 입력',
     summaryTitle: '자금 요약',
     substep: 'assets',
   },
@@ -71,7 +74,7 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 대출 공통 정보',
     title: '소득과 지금 있는 대출을 알려 주세요',
-    description: '대출 한도는 연 소득과 기존 대출의 원리금으로 계산해요.',
+    description: '대출 종류와 상관없이 한도 계산에 공통으로 쓰는 정보예요. 잔액만 알아도 괜찮아요.',
     crumb: '대출 공통 정보',
     summaryTitle: '자금 요약',
     substep: 'common',
@@ -94,7 +97,7 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 신용대출',
     title: '직업과 재직 기간을 알려 주세요',
-    description: '신용대출 한도 계산에 쓰는 정보예요.',
+    description: '신용대출은 소득과 직업, 재직 기간을 보고 금융회사가 한도와 금리를 정해요.',
     crumb: '신용대출 정보',
     summaryTitle: '자금 요약',
     substep: 'detail',
@@ -105,7 +108,8 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 주택담보대출',
     title: '살 집과 지금 가진 집을 알려 주세요',
-    description: '주택담보대출 한도는 시세, 소재지, 주택 수에 따라 달라져요.',
+    description:
+      '주택 가격 대비 대출 비율(LTV)과 가격 구간 한도는 집이 있는 곳과 내 주택 수에 따라 달라져요.',
     crumb: '주택담보대출 정보',
     summaryTitle: '자금 요약',
     substep: 'detail',
@@ -116,7 +120,8 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 상품 비교',
     title: '신용대출 상품을 비교해 보세요',
-    description: '금리 범위와 최대 한도를 나란히 보여 줘요. 가입·신청은 각 금융회사에서 해요.',
+    description:
+      '금리 범위와 최대 한도를 나란히 보여 줘요. 실제 금리·한도는 금융회사 조회 결과로 정해져요.',
     crumb: '신용대출 상품 비교',
     summaryTitle: '자금 요약',
     substep: 'products',
@@ -127,7 +132,8 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 상품 비교',
     title: '주택담보대출 상품을 비교해 보세요',
-    description: '금리 범위와 최대 한도를 나란히 보여 줘요. 가입·신청은 각 금융회사에서 해요.',
+    description:
+      '한도는 LTV·가격 구간·DSR 중 가장 작은 금액으로 정해져서, 같은 금융권 상품은 한도가 같을 수 있어요',
     crumb: '주담대 상품 비교',
     summaryTitle: '자금 요약',
     substep: 'products',
@@ -138,7 +144,8 @@ export const SCREENS: ScreenDef[] = [
     step: 2,
     badge: '자금 조달 · 조달 가능 금액',
     title: '최종 조달 가능 금액',
-    description: '자기자본과 대출 한도를 더한 금액이에요. 계산식과 가정을 함께 보여 줘요.',
+    description:
+      '지금 조건으로 마련할 수 있는 돈과, 이 돈으로 살 수 있는 최대 시세를 함께 보여 줘요.',
     crumb: '최종 조달 가능 금액',
     summaryTitle: '자금 요약',
     substep: 'result',

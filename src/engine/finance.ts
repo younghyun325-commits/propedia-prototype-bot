@@ -57,3 +57,14 @@ export function floorTo100(x: number): number {
 export function roundMonthly(x: number): number {
   return Math.round(x);
 }
+
+/** 화면 표시용 비율(%): part ÷ whole × 100을 정수로 내림. whole이 0 이하면 null. 예: 27,600 ÷ 40,000 → 69 */
+export function percentOf(part: number, whole: number): number | null {
+  if (!(whole > 0)) return null;
+  return Math.floor((Math.max(0, part) / whole) * 100 + EPS);
+}
+
+/** 금리 표시값: 연 % 소수 둘째 자리 반올림(0.0488 → 4.88). 입력 금리를 화면에 다시 보여 줄 때 쓴다. */
+export function roundRatePct(rate: number): number {
+  return Math.round(rate * 10000) / 100;
+}

@@ -193,10 +193,10 @@ function stressRateOf(
   if (rateType !== 'variable') {
     const f = t.ratioOrNull(`dsr.stress.factor.${rateType}`);
     if (f.value === null) {
-      // §3-4: 혼합형·주기형 적용 비율이 확인 전이면 변동금리와 같은 1.0으로 계산(한도가 줄어드는 쪽)
+      // §3-4: 고정형·혼합형·주기형 적용 비율이 확인 전이면 변동금리와 같은 1.0으로 계산(한도가 줄어드는 쪽)
       t.warn(
         'stress_factor_unverified',
-        '혼합형·주기형 스트레스 금리 적용 비율을 아직 확인하지 못해 변동금리 기준으로 보수적으로 계산했어요',
+        `${f.rule.label}을 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
         f.rule.rule_key,
       );
     } else {
@@ -284,11 +284,60 @@ export function mortgageLimit(
   return run(rules, asOf, (t) => mortgageBody(t, input));
 }
 
+// ── LTV 미리보기(S06) ─────────────────────────────────────────
+
+export interface LtvPreviewValue {
+  /** LTV 비율(제한이면 0) */
+  ratio: number;
+  /** 시세 × LTV(반올림 전) */
+  amountRaw: number;
+  blocked: boolean;
+  /** 제한 규칙의 문구(제한이 아니면 null) */
+  blockedMessage: string | null;
+  ruleKey: string;
+}
+
+/** 시세 × LTV. 규칙 값이 확인 전이면 Pending(숫자를 만들지 않는다). */
+export function ltvPreview(
+  input: { priceMan: number; region: Region; homes: Homes },
+  rules: readonly Rule[],
+  asOf: string,
+): Result<LtvPreviewValue> {
+  return run<LtvPreviewValue>(rules, asOf, (t) => {
+    const price = Math.max(0, input.priceMan);
+    const r = t.rule(ltvRuleKey(input.region, input.homes));
+    if (isBlocked(r)) {
+      return {
+        value: {
+          ratio: 0,
+          amountRaw: 0,
+          blocked: true,
+          blockedMessage: r.value.message,
+          ruleKey: r.rule_key,
+        },
+        formula: `${r.label}: ${r.value.message}`,
+      };
+    }
+    const ratio = t.ratio(r.rule_key);
+    const amount = price * ratio;
+    return {
+      value: {
+        ratio,
+        amountRaw: amount,
+        blocked: false,
+        blockedMessage: null,
+        ruleKey: r.rule_key,
+      },
+      formula: `${man(price)} × ${pct(ratio)} = ${man(amount)}`,
+    };
+  });
+}
+
 // ── 신용대출 한도 ─────────────────────────────────────────────
 
 export interface CreditInput {
-  /** 상품 최대 한도 */
-  productMaxMan: number;
+  /** 상품 최대 한도. 공시에 숫자가 없으면 null(상품 한도는 계산에 넣지 않고 경고를 단다) */
+  productMaxMan: number | null;
   /** 주담대 배정 후 남은 DSR 여유(반올림 전) */
   headroomAfterMortgageMan: number;
   /** 기존 신용대출·마이너스통장 약정 한도 합계 */
@@ -301,7 +350,7 @@ export interface CreditValue {
   limitMan: number;
   /** 남은 여유로 갚을 수 있는 원금(반올림 전) */
   dsrCand: number;
-  productMaxMan: number;
+  productMaxMan: number | null;
   incomeCand: number | null;
 }
 
@@ -328,8 +377,14 @@ function creditBody(t: TraceBuilder, input: CreditInput) {
     incomeCand = Math.max(0, input.incomeMan) * mult.value;
   }
 
-  const productMax = Math.max(0, input.productMaxMan);
-  const min = Math.min(productMax, dsrCand, incomeCand ?? Infinity);
+  const productMax = input.productMaxMan === null ? null : Math.max(0, input.productMaxMan);
+  if (productMax === null) {
+    t.warn(
+      'product_max_unknown',
+      '상품 최대 한도는 공시에 숫자가 없어(상품 설명 참고) 계산에 넣지 않았어요',
+    );
+  }
+  const min = Math.min(productMax ?? Infinity, dsrCand, incomeCand ?? Infinity);
   const limit = floorTo100(min);
 
   const over = t.rule('credit.over_100m');
@@ -347,7 +402,7 @@ function creditBody(t: TraceBuilder, input: CreditInput) {
   }
 
   const parts = [
-    `상품 최대 ${man(productMax)}`,
+    ...(productMax !== null ? [`상품 최대 ${man(productMax)}`] : []),
     `남은 여유 ${man(input.headroomAfterMortgageMan)}·${term(a.term_months)}·${pct(a.rate)} = ${man(dsrCand)}`,
     ...(incomeCand !== null ? [`연소득 기준 ${man(incomeCand)}`] : []),
   ];
@@ -378,7 +433,7 @@ export interface FundingPlanInput {
   /** 신용대출 금융권. 신용대출을 내주는 금융권의 DSR 한도로 남은 여유를 다시 계산한다. */
   creditTier: Tier;
   mortgage: Omit<MortgageInput, 'headroomMan' | 'tier'>;
-  credit: { productMaxMan: number };
+  credit: { productMaxMan: number | null };
 }
 
 export interface FundingPlanValue {

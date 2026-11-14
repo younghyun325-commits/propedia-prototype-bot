@@ -5,6 +5,8 @@ import {
   principalFromAnnualPayment,
   roundMan,
   roundMonthly,
+  percentOf,
+  roundRatePct,
 } from './finance';
 
 describe('finance 원리금균등', () => {
@@ -44,5 +46,17 @@ describe('finance 원리금균등', () => {
     expect(floorTo100(15599.9999999)).toBe(15600);
     expect(floorTo100(-3)).toBe(0);
     expect(roundMonthly(79.04)).toBe(79);
+  });
+});
+
+describe('percentOf · roundRatePct', () => {
+  it('정수 % 내림, 분모 0이면 null', () => {
+    expect(percentOf(27600, 40000)).toBe(69);
+    expect(percentOf(40000, 40000)).toBe(100);
+    expect(percentOf(1, 0)).toBeNull();
+  });
+  it('금리 표시값', () => {
+    expect(roundRatePct(0.0488)).toBe(4.88);
+    expect(roundRatePct(0.045)).toBe(4.5);
   });
 });

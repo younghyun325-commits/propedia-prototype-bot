@@ -6,6 +6,7 @@ import {
   fundingPlan,
   mortgageLimit,
   type MortgageInput,
+  ltvPreview,
 } from './loan';
 import { annualPayment, roundMonthly } from './finance';
 import { EXAMPLE_AS_OF as ASOF, EXAMPLE_INPUT as EX } from './example';
@@ -211,22 +212,66 @@ describe('경계·예외', () => {
     expect(isPending(p) && p.rule_key).toBe('ltv.non_capital');
   });
 
-  it.each(['mixed', 'periodic'] as const)(
-    'rateType %s면 변동금리 기준으로 계산하고 stress_factor_unverified',
+  it.each(['mixed', 'periodic', 'fixed'] as const)(
+    'rateType %s면 적용 비율이 확인 전이라 변동금리 기준(1.0)으로 계산하고 stress_factor_unverified',
     (rateType) => {
       const r = ok(mortgageLimit(mortgageInput({ rateType }), rules, ASOF));
       expect(r.value.limitMan).toBe(15600);
       expect(r.value.stressRate).toBeCloseTo(0.075, 10);
-      expect(r.trace.warnings).toEqual([
-        {
-          code: 'stress_factor_unverified',
-          message:
-            '혼합형·주기형 스트레스 금리 적용 비율을 아직 확인하지 못해 변동금리 기준으로 보수적으로 계산했어요',
-          source: `dsr.stress.factor.${rateType}`,
-        },
-      ]);
+      expect(r.trace.warnings).toHaveLength(1);
+      expect(r.trace.warnings[0]).toMatchObject({
+        code: 'stress_factor_unverified',
+        source: `dsr.stress.factor.${rateType}`,
+      });
+      expect(r.trace.warnings[0]?.message).toContain(
+        '스트레스 금리 적용 비율을 아직 확인하지 못해',
+      );
     },
   );
+
+  it('rateType fixed(전 기간 고정): dsr.stress.factor.fixed 행을 쓰고 null이면 1.0으로 대체', () => {
+    const r = ok(mortgageLimit(mortgageInput({ rateType: 'fixed' }), rules, ASOF));
+    expect(r.trace.rules.map((x) => x.rule_key)).toContain('dsr.stress.factor.fixed');
+    expect(r.trace.warnings[0]?.message).toContain('고정형(전 기간 고정)');
+    // 변동금리와 같은 한도(보수적 대체)
+    const v = ok(mortgageLimit(mortgageInput({ rateType: 'variable' }), rules, ASOF));
+    expect(r.value.limitMan).toBe(v.value.limitMan);
+  });
+
+  it('상품 최대 한도가 null이면 상품 한도를 빼고 계산하고 product_max_unknown 경고', () => {
+    const r = ok(
+      creditLimit(
+        { productMaxMan: null, headroomAfterMortgageMan: 1316, existingCreditLimitMan: 3000 },
+        rules,
+        ASOF,
+      ),
+    );
+    // 남은 여유 1,316만·5년·5% → 약 5,812만 → 100만 원 내림 5,800
+    expect(r.value.limitMan).toBe(5800);
+    expect(r.value.productMaxMan).toBeNull();
+    expect(r.trace.formula).not.toContain('상품 최대');
+    expect(r.trace.warnings.map((w) => w.code)).toContain('product_max_unknown');
+  });
+
+  it('ltvPreview: 규제지역 무주택 4억 × 40% = 1억 6,000만, 비규제는 Pending, 1주택 이상은 제한', () => {
+    const a = ok(
+      ltvPreview({ priceMan: 40000, region: 'regulated', homes: 'none_or_disposal' }, rules, ASOF),
+    );
+    expect(a.value.ratio).toBe(0.4);
+    expect(a.value.amountRaw).toBe(16000);
+    expect(a.trace.rules.map((x) => x.rule_key)).toEqual(['ltv.regulated.no_home']);
+    const b = ltvPreview(
+      { priceMan: 40000, region: 'capital_nonregulated', homes: 'none_or_disposal' },
+      rules,
+      ASOF,
+    );
+    expect(isPending(b) && b.rule_key).toBe('ltv.capital_nonregulated');
+    const c = ok(
+      ltvPreview({ priceMan: 40000, region: 'regulated', homes: 'keep_one_or_more' }, rules, ASOF),
+    );
+    expect(c.value.blocked).toBe(true);
+    expect(c.value.blockedMessage).toBe('구입 목적 주택담보대출 제한');
+  });
 
   it('신용 한도 3,000 + 새 신용 8,000이면 credit.over_100m 경고', () => {
     const r = ok(

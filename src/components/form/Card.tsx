@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react';
+
+interface Props {
+  icon?: ReactNode;
+  title: string;
+  subtitle?: ReactNode;
+  /** 헤더 오른쪽(배지·출처 칩 하나) */
+  right?: ReactNode;
+  /** 출처 칩이 여러 개일 때: 헤더 아래 한 줄 */
+  chips?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  testId?: string;
+}
+
+/** 입력 화면 카드: 아이콘 + 제목·부제 + 오른쪽 배지 */
+export default function Card({
+  icon,
+  title,
+  subtitle,
+  right,
+  chips,
+  children,
+  className = '',
+  testId,
+}: Props) {
+  const titleId = `card-${title.replace(/\s+/g, '-')}`;
+  return (
+    <section
+      className={`rounded-card border border-border bg-white px-6 py-6 ${className}`}
+      aria-labelledby={titleId}
+      data-testid={testId}
+    >
+      <header className="mb-5 flex items-start gap-3">
+        {icon && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary-ink">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 id={titleId} className="text-[17px] font-semibold text-ink">
+            {title}
+          </h2>
+          {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+        </div>
+        {right && <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{right}</div>}
+      </header>
+      {chips && <div className="-mt-2 mb-4 flex flex-wrap gap-1.5">{chips}</div>}
+      {children}
+    </section>
+  );
+}
+
+/** 카드 오른쪽 위 작은 칩(합계·n개 선택 등) */
+export function HeaderChip({ children, testId }: { children: ReactNode; testId?: string }) {
+  return (
+    <span
+      className="rounded bg-surface px-2 py-1 text-xs text-ink-sub ring-1 ring-border"
+      data-testid={testId}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** 입력 항목 라벨(그룹 라벨) */
+export function FieldLabel({
+  id,
+  children,
+  optional,
+}: {
+  id?: string;
+  children: ReactNode;
+  optional?: boolean;
+}) {
+  return (
+    <p id={id} className="mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
+      {children}
+      {optional && (
+        <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-normal text-ink-muted ring-1 ring-border">
+          선택
+        </span>
+      )}
+    </p>
+  );
+}

@@ -56,7 +56,8 @@ export function isPending<T>(r: Result<T>): r is Pending {
 
 export type Region = 'regulated' | 'capital_nonregulated' | 'non_capital';
 export type Homes = 'none_or_disposal' | 'first_buyer' | 'keep_one_or_more';
-export type RateType = 'variable' | 'mixed' | 'periodic';
+/** 변동 | 혼합형 | 주기형 | 고정형(전 기간 고정). 공시 상품은 고정(F)·변동(C)만 구분된다. */
+export type RateType = 'variable' | 'mixed' | 'periodic' | 'fixed';
 /** 1금융권 | 2금융권 */
 export type Tier = 1 | 2;
 

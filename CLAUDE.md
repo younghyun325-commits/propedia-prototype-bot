@@ -36,10 +36,11 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - 원리금균등, 월 금리 = 연 금리 ÷ 12. 기존 신용대출·마이너스통장은 약정 한도 전액을 잔액으로 본다.
 - 조달 순서 고정: 주담대 먼저 배정 → 그 연 원리금(스트레스 금리 포함)을 여유에서 뺌 → 남은 여유로
   신용대출. 신용대출 여유는 신용대출 금융권(creditTier)의 DSR 한도로 다시 계산한다.
-- 보수적 대체는 하나만 허용한다: 혼합형·주기형 스트레스 금리 적용 비율(`dsr.stress.factor.*`)이
-  null이면 변동금리와 같은 1.0으로 계산하고 warning `stress_factor_unverified`를 단다(한도를 줄이는
-  쪽이라 허용). 다른 null 규칙에는 대체값을 만들지 않는다. `credit.income_multiple`이 null이면
-  소득 기준 한도를 빼고 warning `income_multiple_unverified`를 단다.
+- 보수적 대체는 하나만 허용한다: 고정형(전 기간 고정)·혼합형·주기형 스트레스 금리 적용 비율
+  (`dsr.stress.factor.fixed|mixed|periodic`)이 null이면 변동금리와 같은 1.0으로 계산하고 warning
+  `stress_factor_unverified`를 단다(한도를 줄이는 쪽이라 허용). 공시 상품의 rate_type 'fixed'는 이 규칙을 쓴다. 다른 null 규칙에는 대체값을 만들지 않는다. `credit.income_multiple`이 null이면
+  소득 기준 한도를 빼고 warning `income_multiple_unverified`를 단다. 상품 최대 한도(`max_amount_man`)가
+  null이면 상품 한도를 빼고 warning `product_max_unknown`을 단다(설명 문장에서 숫자를 뽑지 않는다).
 - DSR 한도는 대출을 내주는 금융회사의 권역 기준을 따른다. 주담대와 신용대출의 권역을 따로 받는다
   (`tier`=주담대 권역, `creditTier`=신용대출 권역).
 - 최대 시세는 사용자가 선택한 대출 종류를 모두 포함한다(`withSelectedLoans`, 주 표시). 주담대만
@@ -90,13 +91,16 @@ src/data/
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
   loadJson.ts / loadRates.ts / loadProducts.ts  rates.json·products.json 1회 로드·캐시
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
-src/store/analysis.ts      Zustand + persist 뼈대
-src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, SourceChip, Disclaimer, Icons
-src/pages/analyze/         S01~S12 화면 (지금은 ScreenPlaceholder)
+src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
+src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts
+src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
+src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons
+src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
+src/pages/analyze/         S01~S09 입력 화면(실제), S10~S12는 ScreenPlaceholder
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
-tests/                     build-rules 검증 테스트, 레이아웃 스모크 테스트
+tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ```
 
@@ -177,7 +181,7 @@ BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 
   - 신용 DSR 한도 5,800만
   - 자기자본 1억 2,000만 → 최대 시세 2억
 - **P3 금리·상품 수집**: scripts/fetch-rates.ts → rates.json, products.json (한국은행 ECOS, 금감원 finlife)
-- **P4 화면 S01~S09**
+- **P4 화면 S01~S09** ← 완료(2026-11-14)
 - **P5 실거래·공시가격 수집과 단지 매칭**
 - **P6 가격 추정과 백테스트**
 - **P7 S10·S11 기회비용**
@@ -222,3 +226,11 @@ BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 
 null이다. 실제 응답에서 신용대출 유형 덮어쓰기 버그를 찾아 고쳤고, 픽스처를 실제 응답에서 잘라 넣었다.
 check:secrets는 postbuild에서 실행한다. /dev/calc 기본 금리는 latestRate('loan.mortgage') = 4.88%(2026년 9월)다.
 예시 주담대 한도는 4.5%일 때 15,600, 4.88%일 때 15,100이다. /dev/data를 추가했다. 테스트 153개 통과, lint·build 통과.
+
+**2026-11-14 · P4** — 입력 화면 S01~S09를 만들고 엔진·금리·상품을 연결했다. 공통 폼 컴포넌트(src/components/form,
+radiogroup·switch·키보드), 금액 표기(src/lib/money.ts), store 확장(섹션 타입·필수값·최근 분석 5개·새 분석 확인),
+store→엔진 계산 묶음(src/lib/fundingModel.ts), 요약 패널(화면별 항목·예시 값 배지·진행 상황 체크리스트·빠진 항목
+툴팁), 1024px 미만 세로 배치. 엔진: RateType 'fixed' + rules.yaml `dsr.stress.factor.fixed`(null, 보수적 대체 1.0),
+creditLimit 상품 한도 null 허용(`product_max_unknown`), ltvPreview, percentOf. 24개 규칙(확인 전 16개). 통합 테스트
+(실제 rules·rates·products): 금리 4.5%면 합계 27,600·부족 12,400·최대 시세 23,700/주담대만 20,000, 대출 없음 12,000,
+비규제 Pending, /data/ 밖 fetch 0건. 최신 금리 4.88%면 27,100·12,900·23,500/20,000. 테스트 187개, lint·build 통과.

@@ -15,7 +15,7 @@ export default function AppShell() {
   const rules = useRules();
 
   return (
-    <div className="flex h-screen min-w-[1200px] bg-white font-sans text-ink">
+    <div className="flex h-screen min-w-[900px] bg-white font-sans text-ink">
       <Sidebar current={current} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar current={current} />
@@ -29,8 +29,9 @@ export default function AppShell() {
             알려 주세요. ({rules.error})
           </div>
         )}
-        <div className="flex min-h-0 flex-1">
-          <main className="min-w-0 flex-1 overflow-y-auto px-12 py-10">
+        {/* 1024px 미만: 요약 패널을 본문 아래로 내리고 한 번에 스크롤 */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          <main className="min-w-0 flex-1 px-8 py-10 lg:overflow-y-auto xl:px-12">
             <Outlet />
           </main>
           {current && <SummaryPanel screen={current} />}

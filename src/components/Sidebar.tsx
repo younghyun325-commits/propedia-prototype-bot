@@ -1,13 +1,16 @@
-import { Link } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import ConfirmDialog from './ConfirmDialog';
 import { FUNDING_SUBSTEPS, MAP_DASHBOARD_URL, SCREENS, STEPS, type ScreenDef } from '../screens';
 import { useRules } from '../data/loadRules';
 import { skippedScreens, undecidedScreens } from '../engine/flow';
-import { useFlowState } from '../store/analysis';
+import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { formatIsoDateKst } from '../data/format';
 import {
   IconCheck,
   IconEdit,
   IconExternal,
+  IconHistory,
   IconPanel,
   IconSearch,
   IconSettings,
@@ -42,8 +45,24 @@ function firstScreenOfStep(step: number): ScreenDef | undefined {
   return SCREENS.find((s) => s.step === step);
 }
 
+/** 최근 분석 날짜: 오늘이면 "오늘", 아니면 "MM.DD" */
+function recentDate(savedAt: number, now: number): string {
+  const d = new Date(savedAt);
+  const n = new Date(now);
+  if (d.toDateString() === n.toDateString()) return '오늘';
+  return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export default function Sidebar({ current, collapsed, onToggle }: Props) {
   const rules = useRules();
+  const navigate = useNavigate();
+  const recent = useAnalysisStore((s) => s.recent);
+  const reset = useAnalysisStore((s) => s.reset);
+  const restoreRecent = useAnalysisStore((s) => s.restoreRecent);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  // 최근 분석 날짜 표시 기준 시각(화면을 연 시각)
+  const [now] = useState(() => Date.now());
+  const closeConfirm = useCallback(() => setConfirmOpen(false), []);
   const flow = useFlowState();
   const skipped = new Set(skippedScreens(flow));
   const undecided = new Set(undecidedScreens(flow));
@@ -102,13 +121,25 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-4">
-        {/* 입력 초기화(reset)는 확인 대화상자와 함께 P4에서 연결한다. */}
-        <Link
-          to="/analyze/conditions"
-          className="flex items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink hover:bg-white"
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink hover:bg-white"
         >
           <IconEdit className="text-ink-sub" /> 새 분석 시작
-        </Link>
+        </button>
+        <ConfirmDialog
+          open={confirmOpen}
+          title="새 분석 시작"
+          body="입력한 값을 모두 지우고 새로 시작할까요? 최근 분석은 남아요"
+          confirmLabel="새로 시작"
+          onCancel={closeConfirm}
+          onConfirm={() => {
+            reset();
+            setConfirmOpen(false);
+            navigate('/analyze/conditions');
+          }}
+        />
         <button
           type="button"
           disabled
@@ -225,7 +256,30 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         </nav>
 
         <p className="mb-2 mt-6 px-2 text-xs text-ink-muted">최근 분석</p>
-        <p className="px-2 text-sm text-ink-muted">아직 저장된 분석이 없어요.</p>
+        {recent.length === 0 ? (
+          <p className="px-2 text-sm text-ink-muted">아직 저장된 분석이 없어요.</p>
+        ) : (
+          <ul className="space-y-0.5" aria-label="최근 분석" data-testid="recent-list">
+            {recent.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (restoreRecent(r.id)) navigate('/analyze/funding/result');
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-left text-sm text-ink-sub hover:bg-white"
+                  title={`${r.label} 분석으로 돌아가기`}
+                >
+                  <IconHistory width={16} height={16} className="shrink-0 text-ink-muted" />
+                  <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                  <span className="shrink-0 text-xs text-ink-muted">
+                    {recentDate(r.savedAt, now)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="px-4 pb-3">

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-13T17:19:46.310Z",
-  "rule_count": 23,
-  "unverified_count": 15,
+  "generated_at": "2026-11-13T17:50:16.832Z",
+  "rule_count": 24,
+  "unverified_count": 16,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -242,6 +242,24 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "Figma R5 목업 값. 원문 대조 필요"
+    },
+    {
+      "rule_key": "dsr.stress.factor.fixed",
+      "version": 1,
+      "category": "dsr",
+      "label": "고정형(전 기간 고정) 스트레스 금리 적용 비율",
+      "condition": {
+        "rate_type": "fixed"
+      },
+      "value": null,
+      "unit": "ratio",
+      "effective_from": "2025-10-16",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-14",
+      "verified": false,
+      "note": "원문 확인 필요"
     },
     {
       "rule_key": "dsr.stress.factor.mixed",

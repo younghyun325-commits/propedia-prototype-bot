@@ -1,46 +1,188 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MAP_DASHBOARD_URL, getScreen, type ScreenDef } from '../screens';
+import { MAP_DASHBOARD_URL, getScreen, type ScreenDef, type ScreenId } from '../screens';
 import { isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
-import { useFlowState } from '../store/analysis';
+import { hasAnyInput, useFlowState, useSections } from '../store/analysis';
+import { EXAMPLE_SECTIONS } from '../store/example';
+import { missingForScreen } from '../store/validation';
+import { useFundingView } from '../lib/useFundingModel';
+import { summaryItems, type SummaryIcon } from '../lib/summary';
+import { exclusionLabel, preferenceLabel } from '../config/preferences';
+import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
-import { IconArrowRight, IconCalc } from './Icons';
+import ProgressChecklist from './ProgressChecklist';
+import {
+  IconApartment,
+  IconArrowRight,
+  IconBank,
+  IconBriefcase,
+  IconCalc,
+  IconCalendar,
+  IconCash,
+  IconHome,
+  IconInfo,
+  IconKey,
+  IconLayers,
+  IconMapPin,
+  IconPercent,
+  IconShield,
+  IconSliders,
+  IconTrendUp,
+  IconWallet,
+} from './Icons';
 
 const primaryBtn =
-  'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-[15px] font-medium text-white shadow-sm hover:opacity-95';
+  'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-[15px] font-medium text-white shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-border focus-visible:ring-offset-2';
 /** 대출 여부 선택 전 S02의 "다음" 툴팁 */
 export const NEXT_BLOCKED_HINT = '대출을 함께 볼지 먼저 골라 주세요';
 
 const secondaryBtn =
   'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-[15px] text-ink hover:bg-surface';
 
+const ICONS: Record<SummaryIcon, ReactNode> = {
+  key: <IconKey width={17} height={17} />,
+  building: <IconApartment width={17} height={17} />,
+  size: <IconSliders width={17} height={17} />,
+  pin: <IconMapPin width={17} height={17} />,
+  wallet: <IconWallet width={17} height={17} />,
+  bank: <IconBank width={17} height={17} />,
+  layers: <IconLayers width={17} height={17} />,
+  cash: <IconCash width={17} height={17} />,
+  shield: <IconShield width={17} height={17} />,
+  percent: <IconPercent width={17} height={17} />,
+  home: <IconHome width={17} height={17} />,
+  info: <IconInfo width={17} height={17} />,
+  trend: <IconTrendUp width={17} height={17} />,
+  briefcase: <IconBriefcase width={17} height={17} />,
+  calendar: <IconCalendar width={17} height={17} />,
+};
+
+const NOTES: Partial<Record<ScreenId, string>> = {
+  S01: '다음 단계부터 금액과 대출 조건으로 계산해요. 계산식과 가정은 화면에 그대로 보여 줘요.',
+  S02: '대출 한도는 입력한 소득과 기존 대출로 계산해요. 실제 한도는 금융회사 심사에 따라 달라요.',
+  S03: '규제 비율은 확인일 기준이에요. 규제가 바뀌면 출처와 함께 다시 계산해요.',
+  S05: '신용대출 한도는 금융회사 심사로 정해져요. 다음 화면의 금리는 공시 범위예요.',
+  S06: '규제 비율과 한도는 확인일 기준이에요. 규제지역 목록이 바뀌면 고시와 함께 다시 계산해요.',
+  S07: '상품 정보는 금융감독원 금융상품통합비교공시 값이에요. 공시월과 출처를 함께 보여 줘요.',
+  S08: '상품 정보는 금융감독원 금융상품통합비교공시 값이에요. 규제 비율은 확인일 기준이며 바뀌면 다시 계산해요.',
+  S09: '부족한 금액은 숨기지 않고 보여 줘요. 계산식과 가정은 화면에 그대로 보여 줘요.',
+};
+
+const PRODUCT_SCREENS: ScreenId[] = ['S07', 'S08', 'S09'];
+
+function Chips({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-xs text-ink-muted">
+        {title} {items.length}
+      </p>
+      {items.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((x) => (
+            <span key={x} className="rounded bg-primary-soft px-2 py-1 text-xs text-primary-ink">
+              {x}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-ink-muted">없음</p>
+      )}
+    </div>
+  );
+}
+
 export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const flow = useFlowState();
+  const live = useSections();
+  const showExample = !hasAnyInput(live);
+  const shown = showExample ? EXAMPLE_SECTIONS : live;
+  const view = useFundingView({ sections: shown, products: PRODUCT_SCREENS.includes(screen.id) });
+  const items = summaryItems(screen.id, shown, view.model);
+
   const prevId = prevScreen(flow, screen.id);
   const nextId = nextScreen(flow, screen.id);
   const prev = prevId ? getScreen(prevId) : undefined;
   const next = nextId ? getScreen(nextId) : undefined;
-  const blocked = isNextBlocked(flow, screen.id);
+  const flowBlocked = isNextBlocked(flow, screen.id);
+  const missing = missingForScreen(screen.id, live);
+  const blockedHint = flowBlocked
+    ? NEXT_BLOCKED_HINT
+    : missing.length
+      ? `빠진 항목: ${missing.join(', ')}`
+      : null;
+
+  const note =
+    screen.id === 'S04'
+      ? `조달 가능 금액 = 자기자본 ${formatMan(view.model?.equityMan ?? 0)} + 대출 0원`
+      : (NOTES[screen.id] ?? '계산식과 가정, 출처는 화면에 그대로 보여 줘요.');
 
   return (
     <aside
-      className="flex w-summary shrink-0 flex-col overflow-y-auto border-l border-border bg-white px-6 py-8"
+      className="flex w-full shrink-0 flex-col border-t border-border bg-white px-6 py-8 lg:w-summary lg:overflow-y-auto lg:border-l lg:border-t-0"
       aria-label={screen.summaryTitle}
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink">{screen.summaryTitle}</h2>
-        <span className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text">
-          예시 값
-        </span>
+        {showExample && (
+          <span
+            className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text"
+            data-testid="example-badge"
+          >
+            예시 값
+          </span>
+        )}
       </div>
 
-      <ul className="mt-5 border-b border-border pb-6" aria-label="요약 항목">
-        <li className="text-sm text-ink-muted">아직 입력한 값이 없어요.</li>
-      </ul>
+      <dl
+        className="mt-5 space-y-3 border-b border-border pb-6"
+        aria-label="요약 항목"
+        data-testid="summary-items"
+      >
+        {items.map((it) => (
+          <div key={it.key} className="flex items-center gap-3 text-[15px]" data-key={it.key}>
+            <dt className="flex w-32 shrink-0 items-center gap-2 text-ink-muted">
+              {ICONS[it.icon]}
+              {it.label}
+            </dt>
+            <dd
+              className={`min-w-0 truncate font-medium ${
+                it.value === '입력 전'
+                  ? 'text-ink-muted'
+                  : it.tone === 'primary'
+                    ? 'text-primary-ink'
+                    : 'text-ink'
+              }`}
+              title={it.value}
+            >
+              {it.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {screen.id === 'S01' && (
+        <div className="border-b border-border pb-6">
+          <Chips
+            title="선호 조건"
+            items={(shown.conditions.preferences ?? []).map(preferenceLabel)}
+          />
+          <Chips
+            title="빼고 볼 매물"
+            items={(shown.conditions.exclusions ?? []).map(exclusionLabel)}
+          />
+        </div>
+      )}
+
+      <ProgressChecklist
+        current={screen.id}
+        sections={live}
+        title={screen.id === 'S01' ? '앞으로 할 일' : '진행 상황'}
+      />
 
       <div className="mt-auto pt-8">
         <div className="flex gap-2 rounded-card border border-border bg-surface px-4 py-3 text-xs leading-5 text-ink-sub">
           <IconCalc width={16} height={16} className="mt-0.5 shrink-0 text-primary" />
-          <p>계산식과 가정, 출처는 화면에 그대로 보여 줘요.</p>
+          <p>{note}</p>
         </div>
 
         <div className="mt-6 flex gap-2">
@@ -49,13 +191,13 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               이전
             </Link>
           )}
-          {blocked ? (
+          {blockedHint ? (
             <button
               type="button"
               disabled
               aria-disabled="true"
-              title={NEXT_BLOCKED_HINT}
-              aria-label={`다음 · ${NEXT_BLOCKED_HINT}`}
+              title={blockedHint}
+              aria-label={`다음 · ${blockedHint}`}
               className={`${primaryBtn} cursor-not-allowed opacity-40 hover:opacity-40`}
               data-testid="next-link"
             >
@@ -64,7 +206,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
             </button>
           ) : next ? (
             <Link to={next.path} className={primaryBtn} data-testid="next-link">
-              다음 · {next.crumb}
+              다음 · {next.nextLabel ?? next.crumb}
               <IconArrowRight width={16} height={16} />
             </Link>
           ) : (
@@ -80,6 +222,11 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
             </a>
           )}
         </div>
+        {blockedHint && (
+          <p className="mt-2 text-xs text-ink-muted" data-testid="next-hint">
+            {blockedHint}
+          </p>
+        )}
 
         <Disclaimer className="mt-4" />
       </div>

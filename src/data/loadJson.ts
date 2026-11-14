@@ -13,7 +13,8 @@ export type LoadState<T> =
 export interface JsonLoader<T> {
   load: () => Promise<T>;
   reset: () => void;
-  useData: () => LoadState<T>;
+  /** enabled가 false면 불러오지 않고 지금 상태(캐시)만 돌려준다 */
+  useData: (enabled?: boolean) => LoadState<T>;
 }
 
 export function createJsonLoader<T>(
@@ -63,9 +64,10 @@ export function createJsonLoader<T>(
     settled = { status: 'loading', data: null, error: null };
   }
 
-  function useData(): LoadState<T> {
+  function useData(enabled = true): LoadState<T> {
     const [state, setState] = useState<LoadState<T>>(settled);
     useEffect(() => {
+      if (!enabled) return;
       let alive = true;
       load().then(
         () => alive && setState(settled),
@@ -74,7 +76,7 @@ export function createJsonLoader<T>(
       return () => {
         alive = false;
       };
-    }, []);
+    }, [enabled]);
     return state;
   }
 

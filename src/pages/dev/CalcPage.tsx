@@ -618,6 +618,7 @@ export default function CalcPage() {
                   ['variable', '변동금리'],
                   ['mixed', '혼합형'],
                   ['periodic', '주기형'],
+                  ['fixed', '고정형'],
                 ]}
                 onChange={(v) => setM({ rateType: v })}
               />
@@ -687,7 +688,7 @@ export default function CalcPage() {
                     ? '상품 최대 한도(공시에 숫자 없음 · 상품 설명 참고, 직접 입력)'
                     : '상품 최대 한도(직접 입력)'
                 }
-                value={inp.credit.productMaxMan}
+                value={inp.credit.productMaxMan ?? 0}
                 onChange={(v) => set({ credit: { productMaxMan: v } })}
               />
             )}

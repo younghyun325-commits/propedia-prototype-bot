@@ -29,7 +29,16 @@ export default {
         warn: {
           bg: '#FFF6E5', // "예시 값" 배지 배경 (목업에서 추출)
           text: '#9A6200', // "예시 값" 배지 글자 (목업에서 추출)
+          border: '#F2DDB0', // 경고 상자 테두리 (P4 추가, S05·S07 목업 경고 상자에서 추정)
+          dot: '#B8860B', // 부족한 금액 점·글자 (P4 추가, S09 목업에서 추정)
         },
+        // S09 조달 막대(P4 추가, S09 목업에서 추정)
+        chart: {
+          equity: '#5B3CAD', // 자기자본 = primary
+          mortgage: '#4BABE2', // 주담대 = primary.from
+          credit: '#B9A3E0', // 신용대출(연보라)
+        },
+        ok: '#059669', // 완료·저장 체크 (P4 추가, 기존 emerald-600 대신 이름 붙임)
       },
       backgroundImage: {
         // 주 버튼·진행 바 (목업에서 추출)

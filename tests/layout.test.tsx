@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { routes } from '../src/router';
@@ -51,6 +51,13 @@ const RATES_SAMPLE: RatesFile = {
   ],
 };
 
+/** P4 이후에도 빈 화면(placeholder)인 화면 */
+const PLACEHOLDER = new Set(['S10', 'S11', 'S12']);
+/** 빈 상태에서의 제목(S09는 계산 결과로 바뀐다) */
+const titleOf = (s: (typeof SCREENS)[number]) =>
+  s.id === 'S09' ? '자기자본 0원으로 계산할게요' : s.title;
+const sidebar = () => within(screen.getByRole('complementary', { name: '사이드바' }));
+
 function renderAt(url: string) {
   const router = createMemoryRouter(routes, { initialEntries: [url] });
   render(<RouterProvider router={router} />);
@@ -71,24 +78,31 @@ afterEach(() => {
 });
 
 describe('레이아웃 스모크', () => {
-  it.each(SCREENS.map((s) => [s.id, s.path, s.title] as const))(
+  it.each(SCREENS.map((s) => [s.id, s.path, titleOf(s)] as const))(
     '%s %s 가 제목을 렌더한다',
-    async (_id, p, title) => {
+    async (id, p, title) => {
       renderAt(p);
       expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-      expect(screen.getByText('이 화면은 P4에서 만듭니다')).toBeInTheDocument();
+      if (PLACEHOLDER.has(id)) {
+        expect(screen.getByText('이 화면은 P4에서 만듭니다')).toBeInTheDocument();
+      } else {
+        expect(screen.queryByText('이 화면은 P4에서 만듭니다')).toBeNull();
+      }
       expect(screen.getByText(DISCLAIMER_TEXT)).toBeInTheDocument();
     },
   );
 
   it('S04의 다음은 S09로 간다 (flow 기준, 대출 없음)', async () => {
-    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none' });
+    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none', cashMan: 12000 });
     const router = renderAt('/analyze/funding/no-loan');
     const next = await screen.findByTestId('next-link');
     await userEvent.click(next);
     expect(router.state.location.pathname).toBe('/analyze/funding/result');
     expect(
-      await screen.findByRole('heading', { level: 1, name: '최종 조달 가능 금액' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: '자기자본 1억 2,000만 원으로 계산할게요',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -96,6 +110,9 @@ describe('레이아웃 스모크', () => {
     useAnalysisStore
       .getState()
       .setSection('funding', { loanChoice: 'use', loanTypes: ['mortgage'] });
+    useAnalysisStore
+      .getState()
+      .setSection('loanCommon', { annualIncomeMan: 5500, creditScoreBand: '800-899' });
     const router = renderAt('/analyze/funding/common');
     const next = await screen.findByTestId('next-link');
     expect(next).toHaveTextContent('주택담보대출 정보');
@@ -108,7 +125,7 @@ describe('레이아웃 스모크', () => {
     useAnalysisStore.getState().setSection('funding', { loanChoice: 'none' });
     renderAt('/analyze/funding/no-loan');
     await screen.findByRole('heading', { level: 1, name: '대출 없이 자기자본으로 계산할게요' });
-    expect(screen.getAllByText('건너뜀')).toHaveLength(3);
+    expect(sidebar().getAllByText('건너뜀')).toHaveLength(3);
     expect(document.querySelector('[data-substep="result"]')).toHaveAttribute(
       'data-state',
       'active',
@@ -141,8 +158,8 @@ describe('레이아웃 스모크', () => {
       level: 1,
       name: '지금 투자에 쓸 수 있는 돈은 얼마인가요?',
     });
-    expect(screen.queryByText('건너뜀')).toBeNull();
-    expect(screen.getAllByText('선택 전')).toHaveLength(4);
+    expect(sidebar().queryByText('건너뜀')).toBeNull();
+    expect(sidebar().getAllByText('선택 전')).toHaveLength(4);
     expect(document.querySelector('[data-substep="assets"]')).toHaveAttribute(
       'data-state',
       'active',
@@ -159,7 +176,7 @@ describe('레이아웃 스모크', () => {
   });
 
   it('대출 여부를 고르면 S02의 다음이 링크가 된다', async () => {
-    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none' });
+    useAnalysisStore.getState().setSection('funding', { loanChoice: 'none', cashMan: 0 });
     renderAt('/analyze/funding');
     const next = await screen.findByTestId('next-link');
     expect(next.tagName).toBe('A');
@@ -279,7 +296,7 @@ describe('레이아웃 스모크', () => {
   it('UI에 추천·유망 문구가 없다', async () => {
     for (const s of SCREENS) {
       renderAt(s.path);
-      await screen.findByRole('heading', { level: 1, name: s.title });
+      await screen.findByRole('heading', { level: 1, name: titleOf(s) });
       expect(document.body.textContent).not.toMatch(/추천|유망|사세요/);
       cleanup();
     }

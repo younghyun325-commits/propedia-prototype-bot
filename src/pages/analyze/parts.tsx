@@ -1,0 +1,131 @@
+/** 화면끼리 같이 쓰는 작은 조각 */
+import type { ReactNode } from 'react';
+import type { TraceAssumption, TraceWarning } from '../../engine/types';
+import { IconAlert } from '../../components/Icons';
+
+/** 계산에 쓴 가정 칩: "기존 신용대출(한도 전액) · 5년·6% 원리금균등" */
+export function AssumptionChips({ assumptions }: { assumptions: readonly TraceAssumption[] }) {
+  if (assumptions.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1.5" data-testid="assumption-chips">
+      {assumptions.map((a) => (
+        <span
+          key={a.key}
+          className="rounded border border-border bg-surface px-2 py-0.5 text-xs text-ink-sub"
+          title={a.key}
+        >
+          가정 · {a.label} {a.value}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** 카드 하단 경고 모음 */
+export function WarningsList({
+  warnings,
+  testId = 'warnings',
+}: {
+  warnings: readonly TraceWarning[];
+  testId?: string;
+}) {
+  if (warnings.length === 0) return null;
+  return (
+    <ul className="mt-4 space-y-1.5 border-t border-border pt-3" data-testid={testId}>
+      {warnings.map((w) => (
+        <li key={w.code} className="flex gap-2 text-sm leading-6 text-warn-text" data-code={w.code}>
+          <IconAlert width={16} height={16} className="mt-1 shrink-0" />
+          <span>{w.message}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 은행 로고 대신 은행명 첫 글자 원형 아이콘(원칙 5: 로고 이미지 없음) */
+export function BankAvatar({ bank }: { bank: string }) {
+  const first =
+    bank
+      .replace(/^\(주\)|^주식회사\s*/, '')
+      .trim()
+      .charAt(0) || '?';
+  return (
+    <span
+      aria-hidden
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[15px] font-semibold text-primary-ink"
+    >
+      {first}
+    </span>
+  );
+}
+
+/** 라벨·값 한 줄(표 모양 카드) */
+export function KV({
+  label,
+  value,
+  sub,
+  testId,
+  tone,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  testId?: string;
+  tone?: 'warn' | 'primary';
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5 last:border-b-0">
+      <div className="min-w-0">
+        <p className={`text-[15px] ${tone === 'warn' ? 'text-warn-dot' : 'text-ink-sub'}`}>
+          {label}
+        </p>
+        {sub && <p className="mt-0.5 text-sm text-ink-muted">{sub}</p>}
+      </div>
+      <p
+        className={`shrink-0 text-right text-[15px] font-medium ${
+          tone === 'warn' ? 'text-warn-dot' : tone === 'primary' ? 'text-primary-ink' : 'text-ink'
+        }`}
+        data-testid={testId}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+export function KVBox({ children, testId }: { children: ReactNode; testId?: string }) {
+  return (
+    <div className="overflow-hidden rounded-card ring-1 ring-border" data-testid={testId}>
+      {children}
+    </div>
+  );
+}
+
+/** 기본 금리 출처 칩: 한국은행 최신 평균 / 직접 입력 / 금리 수집 전 예시 */
+export function RateSourceChip({
+  source,
+  month,
+}: {
+  source: 'override' | 'latest' | 'assumption';
+  /** YYYY-MM */
+  month?: string | null;
+}) {
+  const text =
+    source === 'override'
+      ? '직접 입력'
+      : source === 'latest' && month
+        ? `한국은행 · ${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월 신규취급 평균`
+        : '예시 값 · 금리 수집 전';
+  return (
+    <span
+      className={`rounded border px-2 py-0.5 text-xs ${
+        source === 'latest'
+          ? 'border-border bg-surface text-ink-sub'
+          : 'border-warn-border bg-warn-bg text-warn-text'
+      }`}
+      data-testid="rate-source"
+    >
+      {text}
+    </span>
+  );
+}
