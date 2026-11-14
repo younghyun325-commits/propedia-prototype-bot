@@ -2,14 +2,16 @@
  * 실거래 aptSeq ↔ K-apt 단지 ↔ PNU 묶기, 오피스텔 건물 id, 분양권 단지 연결. 순수 함수.
  *
  * aptSeq 규칙(순서대로, 처음 맞는 것 채택):
- *   1 pnu_name  같은 PNU(K-apt 대표 또는 pnu_alt) + 이름 정규화가 같거나 한쪽이 다른 쪽을 포함
- *   2 pnu_only  같은 PNU에 K-apt 단지가 하나뿐
- *   3 bjd_name  같은 법정동에서 이름 정규화 결과가 같음
- *   4 미매칭     (리뷰 목록으로. 이름 유사도로 억지로 붙이지 않는다)
+ *   1 pnu_name       같은 PNU(K-apt 대표 또는 pnu_alt) + 이름 정규화가 같거나 한쪽이 다른 쪽을 포함
+ *   2 pnu_only       같은 PNU에 K-apt 단지가 하나뿐
+ *   2b pnu_buildyear 1·2에서 같은 PNU 후보가 둘 이상이라 막힌 경우에만: 실거래 건축연도와 K-apt 사용승인
+ *                    연도 차이가 1년 이내인 후보가 정확히 하나면 연결. 차수(“11차”)가 다르면 후보에서 뺀다.
+ *   3 bjd_name       같은 법정동에서 이름 정규화 결과가 같음
+ *   4 미매칭          (리뷰 목록으로. 이름 유사도로 억지로 붙이지 않는다)
  * 어느 단계에서든 후보가 둘 이상이면(재건축 등) 둘 다 후보로 남기고 미매칭으로 보낸다.
  */
 import type { MatchMethod } from '../../src/data/gangnam';
-import { namesCompatible, normalizeName, type NameAlias } from './names';
+import { namesCompatible, normalizeName, phaseOf, type NameAlias } from './names';
 
 export interface SeqInfo {
   apt_seq: string;
@@ -18,6 +20,8 @@ export interface SeqInfo {
   bjd_code: string;
   jibun: string;
   pnu: string | null;
+  /** 실거래 건축연도(가장 많이 나온 값). 없으면 null */
+  build_year: number | null;
   trade_count: number;
   rent_count: number;
 }
@@ -28,6 +32,29 @@ export interface KaptLite {
   bjd_code: string;
   pnu: string | null;
   pnu_alt: string[];
+  /** 사용승인일의 연도. 없으면 null */
+  approved_year: number | null;
+}
+
+/** 건축연도 차이 허용 폭(년) */
+export const BUILD_YEAR_TOLERANCE = 1;
+
+/** 같은 PNU 후보 여럿 → 건축연도·차수로 하나만 남는지 본다(pnu_buildyear) */
+export function pickByBuildYear(
+  seqBuildYear: number | null,
+  seqNorms: readonly string[],
+  cands: readonly KaptLite[],
+  aliases: readonly NameAlias[] = [],
+): { hit: KaptLite | null; hits: KaptLite[] } {
+  if (seqBuildYear === null) return { hit: null, hits: [] };
+  const seqPhase = seqNorms.map(phaseOf).find((x) => x !== null) ?? null;
+  const hits = cands.filter(
+    (k) =>
+      k.approved_year !== null &&
+      Math.abs(k.approved_year - seqBuildYear) <= BUILD_YEAR_TOLERANCE &&
+      phaseOf(normalizeName(k.name, aliases)) === seqPhase,
+  );
+  return { hit: hits.length === 1 ? hits[0]! : null, hits };
 }
 
 export interface SeqMatch {
@@ -48,7 +75,10 @@ export function matchAptSeq(
   seq: SeqInfo,
   kapts: readonly KaptLite[],
   aliases: readonly NameAlias[] = [],
+  /** buildYear: false면 P5.1 규칙(2b 없음). 전후 비교용 */
+  opts: { buildYear?: boolean } = {},
 ): SeqMatch {
+  const useBuildYear = opts.buildYear !== false;
   const norms = [...new Set(seq.names.map((n) => normalizeName(n, aliases)).filter(Boolean))];
   const kNorm = (k: KaptLite) => normalizeName(k.name, aliases);
   const unmatched = (reason: string, cands: readonly KaptLite[]): SeqMatch => ({
@@ -73,12 +103,24 @@ export function matchAptSeq(
     : [];
   // 1) 같은 PNU + 이름
   const nameHits = pnuCands.filter((k) => norms.some((n) => namesCompatible(n, kNorm(k))));
+  // 2b) 같은 PNU 후보가 여럿일 때만 건축연도로 한 번 더
+  const byYear = (cands: readonly KaptLite[], reason: string): SeqMatch => {
+    if (!useBuildYear) return unmatched(reason, cands);
+    const { hit, hits } = pickByBuildYear(seq.build_year, norms, cands, aliases);
+    if (hit) return matched(hit, 'pnu_buildyear');
+    const why =
+      seq.build_year === null
+        ? '실거래 건축연도 없음'
+        : hits.length > 1
+          ? `건축연도 ${BUILD_YEAR_TOLERANCE}년 이내 단지도 ${hits.length}개`
+          : `건축연도 ${BUILD_YEAR_TOLERANCE}년 이내·같은 차수 단지 없음`;
+    return unmatched(`${reason}; ${why}`, cands);
+  };
   if (nameHits.length === 1) return matched(nameHits[0]!, 'pnu_name');
-  if (nameHits.length > 1) return unmatched('같은 PNU·이름에 K-apt 단지가 둘 이상', nameHits);
+  if (nameHits.length > 1) return byYear(nameHits, '같은 PNU·이름에 K-apt 단지가 둘 이상');
   // 2) 같은 PNU에 단지가 하나뿐
   if (pnuCands.length === 1) return matched(pnuCands[0]!, 'pnu_only');
-  if (pnuCands.length > 1)
-    return unmatched('같은 PNU에 K-apt 단지가 둘 이상(이름 불일치)', pnuCands);
+  if (pnuCands.length > 1) return byYear(pnuCands, '같은 PNU에 K-apt 단지가 둘 이상(이름 불일치)');
   // 3) 같은 법정동 + 이름 정규화 같음
   const bjdHits = kapts.filter((k) => k.bjd_code === seq.bjd_code && norms.includes(kNorm(k)));
   if (bjdHits.length === 1) return matched(bjdHits[0]!, 'bjd_name');
@@ -105,7 +147,13 @@ export function matchStats(seqs: readonly SeqInfo[], results: readonly SeqMatch[
   let matched = 0;
   let tradesTotal = 0;
   let tradesMatched = 0;
-  const byMethod: Record<string, number> = { pnu_name: 0, pnu_only: 0, bjd_name: 0, unmatched: 0 };
+  const byMethod: Record<string, number> = {
+    pnu_name: 0,
+    pnu_only: 0,
+    pnu_buildyear: 0,
+    bjd_name: 0,
+    unmatched: 0,
+  };
   for (const s of seqs) {
     const r = bySeq.get(s.apt_seq);
     tradesTotal += s.trade_count;

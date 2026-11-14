@@ -1,7 +1,10 @@
 /**
  * derived → public/data/gangnam/*.json 화면용 결과물 만들기. 순수 함수(파일·네트워크 없음).
  *
- * - complexes.json: K-apt 단지 중 분류가 '아파트'인 것(MVP 필터). 거래가 0건이어도 넣는다.
+ * - complexes.json: K-apt 단지 중 분류가 '아파트'·'주상복합'인 것(source 'kapt', 거래가 0건이어도 넣는다)
+ *   + K-apt와 묶이지 않은 실거래 단지(source 'rtms_only'). 그 밖의 분류(도시형 생활주택·연립·빈 값)는 뺀다.
+ * - 좌표: GIS건물통합정보 PNU 중심점(pnu-centroids.json)에서만. K-apt는 pnu + pnu_alt를 면적 가중으로 합치고,
+ *   rtms_only·오피스텔은 실거래 PNU. 중심점이 없거나 강남구 경계 박스 밖이면 좌표를 비우고 의심 목록에 넣는다.
  * - trades.json / officetel-trades.json: 단지(건물) × 평형대별 최근 12개월 매매, 최대 30건, 최신순.
  *   해제 거래는 이미 빠져 있고(건수만 남김), 직거래는 deal_type으로 구분해 넣는다. 동(棟)은 넣지 않는다.
  * - rents.json / officetel-rents.json: 단지(건물) × 평형대별 최근 12개월 전세·월세 요약.
@@ -17,7 +20,9 @@ import {
   RentsFileSchema,
   SalesFileSchema,
   type Complex,
+  type ComplexSource,
   type ComplexesFile,
+  type CoordMeta,
   type GangnamSource,
   type GangnamStats,
   type MatchMethod,
@@ -29,7 +34,7 @@ import {
   type SaleGroup,
   type SalesFile,
 } from '../../src/data/gangnam';
-import { outsideGangnam } from './vworld';
+import { mergePnuCentroids, outsideGangnam, type PnuCentroid } from './coords';
 import { median } from './official';
 
 export const RECENT_MONTHS = 12;
@@ -219,10 +224,15 @@ export function bandsOf(
 
 // ── 전체 조립 ────────────────────────────────────────────────
 
-export interface KaptIn {
-  kapt_code: string;
+/** complexes.json에 넣는 K-apt 분류(원문). 그 밖('기타')은 뺀다 */
+export const INCLUDED_KAPT_TYPES = ['아파트', '주상복합'] as const;
+
+export interface ComplexIn {
+  complex_id: string;
+  source: ComplexSource;
+  kapt_code: string | null;
   name: string;
-  kapt_type: string;
+  kapt_type: string | null;
   bjd_code: string;
   dong_name: string;
   road_address: string;
@@ -234,6 +244,8 @@ export interface KaptIn {
   match_methods: MatchMethod[];
   apt_seqs: string[];
   build_year: number | null;
+  /** 좌표에 쓰는 PNU(K-apt: pnu + pnu_alt, rtms_only: 실거래 PNU) */
+  coord_pnus: string[];
 }
 
 export interface OfficetelIn {
@@ -254,21 +266,14 @@ export interface PresaleIn {
   dong_name: string;
 }
 
-export interface GeoIn {
-  id: string;
-  lat: number | null;
-  lon: number | null;
-  status: string;
-}
-
 export interface BuildInput {
   now: string;
   period36: Period;
   sources: Record<
-    'kapt' | 'apt' | 'aptRent' | 'offi' | 'offiRent' | 'presale' | 'geo',
+    'kapt' | 'apt' | 'aptRent' | 'offi' | 'offiRent' | 'presale' | 'coord',
     GangnamSource[]
   >;
-  kapt: KaptIn[];
+  complexes: ComplexIn[];
   sales: SaleRec[];
   rents: RentRec[];
   officetels: OfficetelIn[];
@@ -276,14 +281,16 @@ export interface BuildInput {
   offiRents: RentRec[];
   presale: PresaleIn[];
   presaleRows: PresaleRec[];
-  geocode: GeoIn[];
+  /** PNU → GIS건물통합정보 중심점 */
+  centroids: ReadonlyMap<string, PnuCentroid>;
+  coordMeta: CoordMeta | null;
   bjdName: ReadonlyMap<string, string>;
   /** 12개월 해제 제외 건수(매매) */
   cancelled12: { apt: number; offi: number; presale: number };
   /** 통계에만 쓰는 값 */
   statsExtra: Omit<
     GangnamStats,
-    'generated_at' | 'sources' | 'period_36m' | 'geocode' | 'sanity_warnings'
+    'generated_at' | 'sources' | 'period_36m' | 'coords' | 'sanity_warnings'
   >;
 }
 
@@ -303,10 +310,26 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
   const warnings: string[] = [];
   const warn = (m: string) => warnings.push(m);
   const p12: Period = { from: monthsBack(inp.period36.to, RECENT_MONTHS), to: inp.period36.to };
-  const geo = new Map(inp.geocode.map((g) => [g.id, g]));
-  const coord = (id: string) => {
-    const g = geo.get(id);
-    return g && g.status === 'ok' ? { lat: g.lat, lon: g.lon } : { lat: null, lon: null };
+  // 좌표: PNU 중심점만. 없거나 경계 박스 밖이면 비우고 의심 목록으로
+  const suspects: GangnamStats['coords']['suspects'] = [];
+  const coordOf = (id: string, name: string, address: string, pnus: readonly string[]) => {
+    const m = pnus.length ? mergePnuCentroids(pnus, inp.centroids) : null;
+    if (!m) {
+      suspects.push({
+        id,
+        name,
+        address,
+        lat: null,
+        lon: null,
+        reason: pnus.length ? 'GIS건물통합정보에 이 PNU의 건물이 없음' : 'PNU 없음',
+      });
+      return { lat: null, lon: null, coord_source: null };
+    }
+    if (outsideGangnam(m.lat, m.lon)) {
+      suspects.push({ id, name, address, lat: m.lat, lon: m.lon, reason: '강남구 경계 박스 밖' });
+      return { lat: null, lon: null, coord_source: null };
+    }
+    return { lat: m.lat, lon: m.lon, coord_source: 'gis_building' as const };
   };
   const all = (k: keyof BuildInput['sources']) => inp.sources[k];
   const uniq = (xs: GangnamSource[]) => [...new Map(xs.map((s) => [s.title, s])).values()];
@@ -314,31 +337,33 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
   // 아파트 단지
   const count36 = (rows: readonly { id: string | null; contract_date: string }[], id: string) =>
     rows.filter((r) => r.id === id && inMonths(r.contract_date, inp.period36)).length;
-  const complexes: Complex[] = inp.kapt
-    .filter((k) => k.kapt_type === '아파트')
-    .map((k) => {
-      const id = `kapt:${k.kapt_code}`;
-      return {
-        complex_id: id,
-        name: k.name,
-        kapt_code: k.kapt_code,
-        kapt_type: k.kapt_type,
-        bjd_code: k.bjd_code,
-        dong_name: k.dong_name,
-        road_address: k.road_address,
-        jibun_address: k.jibun_address,
-        pnu: k.pnu,
-        households: k.households,
-        buildings: k.buildings,
-        approved_on: k.approved_on,
-        build_year: k.build_year ?? (k.approved_on ? Number(k.approved_on.slice(0, 4)) : null),
-        ...coord(id),
-        trade_count_36m: count36(inp.sales, id),
-        area_bands: bandsOf(inp.sales, id),
-        match_methods: k.match_methods,
-        apt_seqs: k.apt_seqs,
-      };
-    });
+  const included = (c: ComplexIn) =>
+    c.source === 'rtms_only' ||
+    (INCLUDED_KAPT_TYPES as readonly string[]).includes(c.kapt_type ?? '');
+  const complexes: Complex[] = inp.complexes.filter(included).map((k) => {
+    const id = k.complex_id;
+    return {
+      complex_id: id,
+      source: k.source,
+      name: k.name,
+      kapt_code: k.kapt_code,
+      kapt_type: k.kapt_type,
+      bjd_code: k.bjd_code,
+      dong_name: k.dong_name,
+      road_address: k.road_address,
+      jibun_address: k.jibun_address,
+      pnu: k.pnu,
+      households: k.households,
+      buildings: k.buildings,
+      approved_on: k.approved_on,
+      build_year: k.build_year ?? (k.approved_on ? Number(k.approved_on.slice(0, 4)) : null),
+      ...coordOf(id, k.name, k.road_address || k.jibun_address, k.coord_pnus),
+      trade_count_36m: count36(inp.sales, id),
+      area_bands: bandsOf(inp.sales, id),
+      match_methods: k.match_methods,
+      apt_seqs: k.apt_seqs,
+    };
+  });
   const complexIds = new Set(complexes.map((c) => c.complex_id));
   const sales = buildSaleGroups(
     inp.sales.filter((r) => r.id && complexIds.has(r.id)),
@@ -354,19 +379,22 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
   );
 
   // 오피스텔
-  const officetels: Officetel[] = inp.officetels.map((b) => ({
-    building_id: b.building_id,
-    name: b.name,
-    name_variants: b.name_variants,
-    bjd_code: b.bjd_code,
-    dong_name: inp.bjdName.get(b.bjd_code) ?? '',
-    jibun_address: `서울특별시 강남구 ${inp.bjdName.get(b.bjd_code) ?? ''} ${b.jibun}`,
-    pnu: b.pnu,
-    build_year: b.build_year,
-    ...coord(b.building_id),
-    trade_count_36m: count36(inp.offiSales, b.building_id),
-    area_bands: bandsOf([...inp.offiSales, ...inp.offiRents], b.building_id),
-  }));
+  const officetels: Officetel[] = inp.officetels.map((b) => {
+    const address = `서울특별시 강남구 ${inp.bjdName.get(b.bjd_code) ?? ''} ${b.jibun}`;
+    return {
+      building_id: b.building_id,
+      name: b.name,
+      name_variants: b.name_variants,
+      bjd_code: b.bjd_code,
+      dong_name: inp.bjdName.get(b.bjd_code) ?? '',
+      jibun_address: address,
+      pnu: b.pnu,
+      build_year: b.build_year,
+      ...coordOf(b.building_id, b.name, address, [b.pnu]),
+      trade_count_36m: count36(inp.offiSales, b.building_id),
+      area_bands: bandsOf([...inp.offiSales, ...inp.offiRents], b.building_id),
+    };
+  });
   const offiSales = buildSaleGroups(inp.offiSales, p12, warn, '오피스텔 매매');
   const offiRentGroups = buildRentGroups(inp.offiRents, p12, warn, '오피스텔 전월세');
 
@@ -416,44 +444,14 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
     );
   void presaleExcluded;
 
-  // 좌표 의심
-  const suspects: GangnamStats['geocode']['suspects'] = [];
-  const nameOf = new Map<string, { name: string; address: string }>([
-    ...complexes.map(
-      (c) => [c.complex_id, { name: c.name, address: c.road_address || c.jibun_address }] as const,
-    ),
-    ...officetels.map((o) => [o.building_id, { name: o.name, address: o.jibun_address }] as const),
-  ]);
-  for (const [id, info] of nameOf) {
-    const g = geo.get(id);
-    if (!g || g.status !== 'ok') {
-      suspects.push({
-        id,
-        name: info.name,
-        address: info.address,
-        lat: null,
-        lon: null,
-        reason: g ? '좌표를 찾지 못함' : '좌표 수집 전',
-      });
-    } else if (outsideGangnam(g.lat, g.lon)) {
-      suspects.push({
-        id,
-        name: info.name,
-        address: info.address,
-        lat: g.lat,
-        lon: g.lon,
-        reason: '강남구 경계 박스 밖',
-      });
-    }
-  }
-
   const base = { generated_at: inp.now, basis: 'exclusive_area' as const, period: p12 };
   const out: BuildOutput = {
     complexes: {
       generated_at: inp.now,
-      sources: uniq([...all('kapt'), ...all('apt'), ...all('geo')]),
+      sources: uniq([...all('kapt'), ...all('apt'), ...all('coord')]),
       basis: 'exclusive_area',
       period: inp.period36,
+      coord: inp.coordMeta,
       complexes,
     },
     trades: {
@@ -467,9 +465,10 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
     rents: { ...base, sources: uniq(all('aptRent')), property_type: 'apt', groups: rentGroups },
     officetels: {
       generated_at: inp.now,
-      sources: uniq([...all('offi'), ...all('offiRent'), ...all('geo')]),
+      sources: uniq([...all('offi'), ...all('offiRent'), ...all('coord')]),
       basis: 'exclusive_area',
       period: inp.period36,
+      coord: inp.coordMeta,
       buildings: officetels,
     },
     officetelTrades: {
@@ -507,7 +506,9 @@ export function buildGangnam(inp: BuildInput): BuildOutput {
       sources: uniq(Object.values(inp.sources).flat()),
       period_36m: inp.period36,
       ...inp.statsExtra,
-      geocode: {
+      coords: {
+        source: 'gis_building',
+        base_date: inp.coordMeta?.base_date ?? null,
         complexes_ok: complexes.filter((c) => c.lat !== null).length,
         complexes_total: complexes.length,
         officetels_ok: officetels.filter((o) => o.lat !== null).length,
@@ -553,7 +554,8 @@ export function zodErrors(out: Record<OutputKey, unknown>): string[] {
 
 /**
  * 결과물 상식 검사(zod와 별개). 위반 목록을 돌려준다.
- * 금액 > 0, 면적 10~400㎡, 층 -5~80, 날짜가 기간 안, 단지 좌표가 강남구 경계 박스 안.
+ * 금액 > 0, 면적 10~400㎡, 층 -5~80, 날짜가 기간 안, 단지 좌표가 강남구 경계 박스 안,
+ * 좌표가 있으면 출처가 GIS건물통합정보.
  */
 export function sanityCheck(
   out: Pick<
@@ -593,6 +595,11 @@ export function sanityCheck(
     }
   }
   for (const c of [...out.complexes.complexes, ...out.officetels.buildings]) {
+    if (c.lat !== null && c.coord_source !== 'gis_building') {
+      v.push(
+        `${'complex_id' in c ? c.complex_id : c.building_id}: 좌표 출처가 gis_building이 아님`,
+      );
+    }
     if (outsideGangnam(c.lat, c.lon)) {
       v.push(
         `${'complex_id' in c ? c.complex_id : c.building_id} ${c.name}: 좌표 ${c.lat},${c.lon}가 강남구 경계 박스 밖`,

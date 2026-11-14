@@ -1,0 +1,27 @@
+# 아파트 브랜드 표기 통일(사람이 관리). match:complexes의 이름 정규화 첫 단계에서 적용한다.
+# - 대소문자는 무시한다. 영문 표기는 앞뒤에 다른 영문이 붙어 있지 않을 때만 바꾼다(단어 경계).
+# - 긴 표기부터 바꾼다. 정규 표기 자체(canonical)는 바꾸지 않는다.
+# - 단지마다 다른 이름 차이(예: 단지 고유 이름)는 name-aliases.yaml에 넣는다.
+brands:
+  - canonical: 아이파크
+    variants: [IPARK, I-PARK, 아이-파크]
+  - canonical: 푸르지오
+    variants: [PRUGIO]
+  - canonical: 래미안
+    variants: [RAEMIAN]
+  - canonical: 자이
+    variants: [XI]
+  - canonical: 힐스테이트
+    variants: [HILLSTATE]
+  - canonical: 이편한세상
+    variants: [e편한세상, e-편한세상, E편한세상]
+  - canonical: 더샵
+    variants: [THE SHARP, THESHARP, 더#, 더 샵]
+  - canonical: 롯데캐슬
+    variants: [LOTTE CASTLE, LOTTECASTLE]
+  - canonical: 아크로
+    variants: [ACRO]
+  - canonical: 디에이치
+    variants: [THE H, THEH]
+  - canonical: 센트레빌
+    variants: [CENTREVILLE]

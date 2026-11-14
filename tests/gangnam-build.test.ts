@@ -1,4 +1,4 @@
-/** P5 build-gangnam: zod 통과, 상식 검사, 12개월·30건·평형대 묶기, 실패 시 기존 파일 보존 */
+/** P5·P5.2 build-gangnam: zod 통과, 상식 검사, 12개월·30건·평형대 묶기, 단지 범위, GIS 좌표, 실패 시 기존 파일 보존 */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,17 @@ import {
   type OutputKey,
 } from '../scripts/gangnam/build';
 import { writeJsonAtomic } from '../scripts/gangnam/common';
+import type { PnuCentroid } from '../scripts/gangnam/coords';
 import { OutputValidationError } from '../scripts/lib/atomic';
+
+const C = (pnu: string, lat: number, lon: number, area: number): PnuCentroid => ({
+  pnu,
+  lat,
+  lon,
+  area_m2: area,
+  building_count: 1,
+  source: 'gis_building',
+});
 
 const SRC = [
   { title: '테스트 출처', url: 'https://www.data.go.kr', fetched_at: '2026-11-14T00:00:00Z' },
@@ -38,10 +48,12 @@ function input(): BuildInput {
       offi: SRC,
       offiRent: SRC,
       presale: SRC,
-      geo: SRC,
+      coord: SRC,
     },
-    kapt: [
+    complexes: [
       {
+        complex_id: 'kapt:A1',
+        source: 'kapt',
         kapt_code: 'A1',
         name: '대치삼성',
         kapt_type: '아파트',
@@ -56,15 +68,18 @@ function input(): BuildInput {
         match_methods: ['pnu_name'],
         apt_seqs: ['11680-205'],
         build_year: 2000,
+        coord_pnus: ['1168010600110140003', '1168010600110140004'],
       },
       {
+        complex_id: 'kapt:B1',
+        source: 'kapt',
         kapt_code: 'B1',
-        name: '주상복합',
+        name: '주상복합단지',
         kapt_type: '주상복합',
         bjd_code: '1168010600',
         dong_name: '대치동',
         road_address: '',
-        jibun_address: '',
+        jibun_address: '서울특별시 강남구 대치동 1',
         pnu: null,
         households: null,
         buildings: null,
@@ -72,8 +87,11 @@ function input(): BuildInput {
         match_methods: [],
         apt_seqs: [],
         build_year: null,
+        coord_pnus: [],
       },
       {
+        complex_id: 'kapt:C1',
+        source: 'kapt',
         kapt_code: 'C1',
         name: '거래없는단지',
         kapt_type: '아파트',
@@ -82,12 +100,51 @@ function input(): BuildInput {
         road_address: '',
         jibun_address: '서울특별시 강남구 역삼동 1',
         pnu: null,
-        households: 10,
-        buildings: 1,
+        households: null,
+        buildings: null,
         approved_on: null,
         match_methods: [],
         apt_seqs: [],
         build_year: null,
+        coord_pnus: [],
+      },
+      {
+        complex_id: 'kapt:D1',
+        source: 'kapt',
+        kapt_code: 'D1',
+        name: '연립단지',
+        kapt_type: '연립주택',
+        bjd_code: '1168010100',
+        dong_name: '역삼동',
+        road_address: '',
+        jibun_address: '서울특별시 강남구 역삼동 1',
+        pnu: null,
+        households: null,
+        buildings: null,
+        approved_on: null,
+        match_methods: [],
+        apt_seqs: [],
+        build_year: null,
+        coord_pnus: [],
+      },
+      {
+        complex_id: 'aptseq:11680-999',
+        source: 'rtms_only',
+        kapt_code: null,
+        name: '작은아파트',
+        kapt_type: null,
+        bjd_code: '1168010100',
+        dong_name: '역삼동',
+        road_address: '',
+        jibun_address: '서울특별시 강남구 역삼동 1',
+        pnu: '1168010100100010000',
+        households: null,
+        buildings: null,
+        approved_on: null,
+        match_methods: [],
+        apt_seqs: [],
+        build_year: null,
+        coord_pnus: ['1168010100100010000'],
       },
     ],
     sales: [
@@ -193,10 +250,21 @@ function input(): BuildInput {
         trade_kind: 'occupancy_right',
       },
     ],
-    geocode: [
-      { id: 'kapt:A1', lat: 37.5, lon: 127.06, status: 'ok' },
-      { id: 'offi:1168010100108320003', lat: 37.49, lon: 127.03, status: 'ok' },
-    ],
+    centroids: new Map(
+      [
+        C('1168010600110140003', 37.5, 127.06, 300),
+        C('1168010600110140004', 37.502, 127.062, 100),
+        C('1168010100108320003', 37.49, 127.03, 50),
+        C('1168010100100010000', 37.501, 127.031, 80),
+      ].map((c) => [c.pnu, c]),
+    ),
+    coordMeta: {
+      source: 'gis_building',
+      title: 'GIS건물통합정보',
+      url: 'https://www.data.go.kr/data/15052097/fileData.do',
+      base_date: '2026-11-09',
+      method: '면적 가중 중심점',
+    },
     bjdName: new Map([
       ['1168010100', '역삼동'],
       ['1168010600', '대치동'],
@@ -206,14 +274,25 @@ function input(): BuildInput {
     statsExtra: {
       monthly: { 'apt-trade': [{ month: '2026-09', count: 10, cancelled: 1 }] },
       complexes: {
-        kapt_total: 3,
-        kapt_apartment: 2,
+        kapt_total: 4,
+        kapt_by_type: { 아파트: 2, 주상복합: 1, 연립주택: 1 },
+        included_kapt_types: ['아파트', '주상복합'],
+        excluded: [{ kapt_code: 'D1', name: '연립단지', kapt_type: '연립주택' }],
         apt_seq_total: 2,
         apt_seq_matched: 1,
-        published: 2,
+        published: 4,
+        published_by_source: { kapt: 3, rtms_only: 1 },
         trade_weighted_rate: 0.9,
         complex_rate: 0.5,
+        kapt_rate: 0.25,
         by_method: { pnu_name: 1, unmatched: 1 },
+        baseline: {
+          trade_weighted_rate: 0.9,
+          complex_rate: 0.5,
+          kapt_rate: 0.25,
+          by_method: { pnu_name: 1, unmatched: 1 },
+        },
+        newly_linked: [],
         unmatched_top: [],
       },
       officetels: { buildings: 1 },
@@ -236,13 +315,28 @@ describe('build-gangnam', () => {
     expect(sanityCheck(out)).toEqual([]);
   });
 
-  it('아파트만 넣고(주상복합 제외), 거래 0건 단지도 넣는다', () => {
+  it('아파트·주상복합·실거래만 단지를 넣고(그 밖의 분류 제외), 거래 0건 단지도 넣는다', () => {
     const out = buildGangnam(input());
-    expect(out.complexes.complexes.map((c) => c.complex_id)).toEqual(['kapt:A1', 'kapt:C1']);
+    expect(out.complexes.complexes.map((c) => c.complex_id)).toEqual([
+      'kapt:A1',
+      'kapt:B1',
+      'kapt:C1',
+      'aptseq:11680-999',
+    ]);
+    expect(out.complexes.complexes.find((c) => c.complex_id === 'kapt:B1')?.kapt_type).toBe(
+      '주상복합',
+    );
+    const r = out.complexes.complexes.find((c) => c.source === 'rtms_only')!;
+    expect(r).toMatchObject({
+      kapt_code: null,
+      kapt_type: null,
+      households: null,
+      approved_on: null,
+    });
     const a = out.complexes.complexes[0]!;
     expect(a.trade_count_36m).toBe(36);
     expect(a.area_bands).toEqual(['20', '30']);
-    expect(out.complexes.complexes[1]!.trade_count_36m).toBe(0);
+    expect(out.complexes.complexes[2]!.trade_count_36m).toBe(0);
     expect(out.complexes.basis).toBe('exclusive_area');
   });
 
@@ -254,13 +348,13 @@ describe('build-gangnam', () => {
     expect(g.trades).toHaveLength(30);
     const dates = g.trades.map((t) => t.contract_date);
     expect(dates).toEqual([...dates].sort().reverse());
-    expect(out.trades.groups.some((x) => x.band === '20')).toBe(false); // 2024년 거래는 12개월 밖
+    expect(out.trades.groups.some((x) => x.id === 'kapt:A1' && x.band === '20')).toBe(false); // 2024년 거래는 12개월 밖
     expect(JSON.stringify(out.trades)).not.toMatch(/"dong"|aptDong/);
     expect(out.trades.groups.flatMap((x) => x.trades).some((t) => t.deal_type === '직거래')).toBe(
       true,
     );
-    // 미매칭 단지(aptseq:)의 거래는 넣지 않는다
-    expect(out.trades.groups.some((x) => x.id.startsWith('aptseq:'))).toBe(false);
+    // K-apt와 묶이지 않은 실거래 단지(aptseq:, rtms_only)의 거래도 넣는다
+    expect(out.trades.groups.some((x) => x.id === 'aptseq:11680-999')).toBe(true);
   });
 
   it('전월세 요약: 전세 중앙값·25%·75%, 월세 보증금·월세 중앙값', () => {
@@ -300,14 +394,42 @@ describe('build-gangnam', () => {
     expect(sanityCheck(out)).toEqual([]);
   });
 
-  it('좌표가 강남구 박스 밖이면 상식 검사와 의심 목록에 잡힌다', () => {
+  it('좌표: GIS 중심점만, 여러 필지 단지는 면적 가중, 없으면 비우고 누락 목록', () => {
+    const out = buildGangnam(input());
+    const a = out.complexes.complexes.find((c) => c.complex_id === 'kapt:A1')!;
+    // (37.5×300 + 37.502×100) / 400
+    expect(a.lat).toBeCloseTo(37.5005, 6);
+    expect(a.lon).toBeCloseTo(127.0605, 6);
+    expect(a.coord_source).toBe('gis_building');
+    const c = out.complexes.complexes.find((x) => x.complex_id === 'kapt:C1')!;
+    expect(c).toMatchObject({ lat: null, lon: null, coord_source: null });
+    expect(out.stats.coords.suspects.find((x) => x.id === 'kapt:C1')?.reason).toBe('PNU 없음');
+    expect(out.officetels.buildings[0]).toMatchObject({ lat: 37.49, coord_source: 'gis_building' });
+    expect(out.complexes.coord?.base_date).toBe('2026-11-09');
+    expect(out.stats.coords).toMatchObject({
+      complexes_ok: 2,
+      complexes_total: 4,
+      officetels_ok: 1,
+    });
+  });
+
+  it('중심점이 강남구 박스 밖이면 좌표를 비우고 의심 목록에 넣는다', () => {
     const inp = input();
-    inp.geocode[0] = { id: 'kapt:A1', lat: 37.6, lon: 126.9, status: 'ok' };
+    inp.centroids = new Map([['1168010600110140003', C('1168010600110140003', 37.6, 126.9, 10)]]);
     const out = buildGangnam(inp);
-    expect(sanityCheck(out)).toHaveLength(1);
-    expect(out.stats.geocode.suspects.find((s) => s.id === 'kapt:A1')?.reason).toBe(
+    expect(out.complexes.complexes[0]).toMatchObject({ lat: null, coord_source: null });
+    expect(out.stats.coords.suspects.find((s) => s.id === 'kapt:A1')?.reason).toBe(
       '강남구 경계 박스 밖',
     );
+    expect(sanityCheck(out)).toEqual([]);
+  });
+
+  it('좌표 출처가 gis_building이 아니면 zod와 상식 검사가 막는다', () => {
+    const out = buildGangnam(input());
+    const a = out.complexes.complexes[0]! as { coord_source: string | null };
+    a.coord_source = null; // 좌표는 있는데 출처 없음
+    expect(zodErrors(out as unknown as Record<OutputKey, unknown>).join()).toMatch(/coord_source/);
+    expect(sanityCheck(out).join()).toMatch(/gis_building이 아님/);
   });
 
   it('분양권: trade_kind 유지, linked 표시', () => {

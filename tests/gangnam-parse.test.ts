@@ -21,14 +21,6 @@ import {
 } from '../scripts/gangnam/molit';
 import { formatJibun, jibunsFromAddress, makePnu, parseJibun, pnuOf } from '../scripts/gangnam/pnu';
 import { checkGateway, kaptBody, mapBasis, mapListItem } from '../scripts/gangnam/kapt';
-import { VworldKeyError, outsideGangnam, parseGeocode } from '../scripts/gangnam/vworld';
-import {
-  areaBucket,
-  findColumns,
-  floorFromHo,
-  parseOfficialCsv,
-  summarizeOfficial,
-} from '../scripts/gangnam/official';
 
 const FIX = path.resolve(__dirname, 'fixtures');
 const xml = (f: string) => parseRtmsXml(fs.readFileSync(path.join(FIX, 'molit', f), 'utf8'), f);
@@ -278,74 +270,11 @@ describe('K-apt', () => {
   });
 });
 
-describe('브이월드', () => {
-  it('지오코더 OK 응답 → 위도·경도, 강남구 박스 안', () => {
-    const r = parseGeocode(json('vworld/geocode-road-ok.json'));
-    expect(r.status).toBe('ok');
-    expect(r.lat).toBeCloseTo(37.4927, 3);
-    expect(r.lon).toBeCloseTo(127.0387, 3);
-    expect(outsideGangnam(r.lat, r.lon)).toBe(false);
-    expect(outsideGangnam(37.6, 127.0)).toBe(true);
-  });
-
-  it('NOT_FOUND와 키 거절(문서 형식)', () => {
-    expect(parseGeocode({ response: { status: 'NOT_FOUND' } }).status).toBe('not_found');
-    expect(() =>
-      parseGeocode({
-        response: {
-          status: 'ERROR',
-          error: { code: 'INCORRECT_KEY', text: '인증키 정보가 올바르지 않습니다.' },
-        },
-      }),
-    ).toThrow(VworldKeyError);
-  });
-
+describe('브이월드 공동주택가격속성조회(시험만, 지오코더는 쓰지 않음)', () => {
   it('공동주택가격속성조회 시험 응답(실제): INCORRECT_KEY', () => {
     const r = json('vworld/price-incorrect-key.json') as {
       apartHousingPrices: { resultCode: string };
     };
     expect(r.apartHousingPrices.resultCode).toBe('INCORRECT_KEY');
-  });
-});
-
-describe('공시가격 파일(수동)', () => {
-  const csv = [
-    '고유번호,기준연도,동명,호명,전용면적,공시가격',
-    '1168010100107950041,2026,101,1203,84.9,"1,250,000,000"',
-    '1168010100107950041,2026,101,1103,84.5,1200000000',
-    '1168010100107950041,2026,101,B101,84.5,900000000',
-    '1111010100100010000,2026,1,101,59,500000000',
-    '1168010100107950041,2026,101,1204,0,1',
-  ].join('\n');
-
-  it('강남구만 걸러 읽고, 호에서 층을 꺼내고, 만 원으로 반올림', () => {
-    const r = parseOfficialCsv(csv, new Map([['1168010100107950041', 'kapt:A10019883']]));
-    expect(r.missingColumns).toEqual([]);
-    expect(r.units).toHaveLength(3);
-    expect(r.skipped).toBe(1);
-    expect(r.units[0]).toMatchObject({
-      floor: 12,
-      price_man: 125000,
-      complex_id: 'kapt:A10019883',
-    });
-    expect(r.units[2]!.floor).toBe(-1);
-    expect(floorFromHo('101')).toBe(1);
-    expect(floorFromHo('관리실')).toBeNull();
-  });
-
-  it('±1.5㎡ 묶음별·층별 중앙값', () => {
-    const r = parseOfficialCsv(csv, new Map([['1168010100107950041', 'kapt:A10019883']]));
-    expect(areaBucket(84.9)).toBe(84);
-    expect(areaBucket(83.4)).toBe(84);
-    const s = summarizeOfficial(r.units);
-    expect(s.map((x) => [x.area_bucket_m2, x.floor, x.units])).toEqual([
-      [84, -1, 1],
-      [84, 11, 1],
-      [84, 12, 1],
-    ]);
-  });
-
-  it('열을 못 찾으면 빠진 열을 알려 준다', () => {
-    expect(findColumns(['PNU', '연도']).missing).toEqual(['year', 'ho', 'area', 'price_won']);
   });
 });

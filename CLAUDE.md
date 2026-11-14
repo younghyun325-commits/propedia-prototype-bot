@@ -86,19 +86,22 @@ scripts/fetch-products.ts  finlife → public/data/products/{mortgage,credit,dep
 scripts/fetch-complexes.ts K-apt 단지 목록·기본 정보 → data-src/derived/complexes-kapt.json
 scripts/fetch-trades.ts    실거래 5종(--source=apt-trade,apt-rent,offi-trade,offi-rent,presale) → data-src/derived/
 scripts/match-complexes.ts aptSeq ↔ K-apt ↔ PNU 묶기, 오피스텔 건물 id, 분양권 연결, 리뷰 CSV, 골드셋
-scripts/geocode-complexes.ts 브이월드 지오코더(국내 IP만) → derived/geocode-cache.json·geocode.json
-scripts/fetch-official-prices.ts 공시가격(data-src/manual/*.csv 읽기, --probe: 브이월드 API 시험)
+scripts/build-coords.ts    GIS건물통합정보(서울 SHP) → derived/pnu-centroids.json(PNU별 건물 면적 가중 중심점)
+scripts/fetch-official-prices.ts 공시가격 파일 적재(load:official, 스트리밍, 레이아웃 확인 전엔 쓰지 않음)
+scripts/eval-matching.ts   골드셋으로 매칭 정확도 → evals/report.md
 scripts/build-gangnam.ts   derived → public/data/gangnam/*.json(zod + 상식 검사)
-scripts/gangnam/           순수 함수: xml·molit(실거래 매핑)·kapt·pnu·names·match·vworld·official·build·common
+scripts/gangnam/           순수 함수: xml·molit(실거래 매핑)·kapt·pnu·names·match·coords·official·goldset·build·common
 data-src/gangnam-bjd.yaml  강남구 법정동 코드 14개(사람이 확인해 고정). name-aliases.yaml(단지 이름 별칭)
+data-src/brand-map.yaml    브랜드 표기 통일(IPARK→아이파크 등, 사람이 관리). 이름 정규화 첫 단계
+data-src/official-apt-layout.yaml 공시가격 파일 열 배치(사람이 레이아웃 자료로 확인, confirmed)
 data-src/derived/          화면이 쓰지 않는 중간 결과(5MB 넘는 rents*.json은 gitignore). data-src/review/ 미매칭 CSV
-data-src/manual/           사람이 내려받은 파일(공시가격 CSV, gitignore)
-evals/goldset/complexes.yaml  매칭 검수 50개(human_checked를 사람이 채운다)
+data-src/manual/           사람이 내려받은 파일(gitignore): gis-building/AL_D010_11_*, official-apt/*.zip(+extracted/)
+evals/goldset/complexes.yaml  매칭 검수(human_checked true/false/null). /dev/goldset에서 확인. evals/report.md(eval:matching)
 public/data/gangnam/       화면용 결과물(complexes, trades, rents, officetels, officetel-trades/rents, presale-trades, stats)
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
 src/screens.ts             화면 12개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
-src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules·calc·data·complexes, 404)
+src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules·calc·data·complexes·goldset, 404)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
@@ -125,33 +128,36 @@ src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드�
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/ComplexesPage.tsx /dev/complexes 강남구 단지·실거래 확인 화면 (사이드바에 넣지 않음)
+src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보기 서버만 /data/dev/goldset.json 제공, 운영 빌드에 없음)
+src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ```
 
 ## 4. npm 스크립트
 
-| 명령                        | 내용                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`               | (predev: build:rules) Vite 개발 서버                                          |
-| `npm run build`             | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                    |
-| `npm run preview`           | dist 미리보기                                                                 |
-| `npm run build:rules`       | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1        |
-| `npm run fetch:rates`       | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보 |
-| `npm run fetch:products`    | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)           |
-| `npm run fetch:complexes`   | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                 |
-| `npm run fetch:trades`      | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                |
-| `npm run match:complexes`   | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                               |
-| `npm run geocode:complexes` | 브이월드 좌표(성공하지 못한 것만 다시)                                        |
-| `npm run fetch:official`    | 공시가격 파일 읽기(`-- --probe`로 API 시험)                                   |
-| `npm run build:gangnam`     | derived → public/data/gangnam/(zod + 상식 검사)                               |
-| `npm run fetch:gangnam`     | 위 6단계를 순서대로                                                           |
-| `npm run fetch:all`         | fetch:rates + fetch:products + build:rules                                    |
-| `npm run check:secrets`     | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행             |
-| `npm test`                  | Vitest 1회 실행                                                               |
-| `npm run lint`              | ESLint                                                                        |
-| `npm run typecheck`         | tsc만                                                                         |
-| `npm run format`            | Prettier 쓰기                                                                 |
+| 명령                      | 내용                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `npm run dev`             | (predev: build:rules) Vite 개발 서버                                           |
+| `npm run build`           | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                     |
+| `npm run preview`         | dist 미리보기                                                                  |
+| `npm run build:rules`     | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1         |
+| `npm run fetch:rates`     | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보  |
+| `npm run fetch:products`  | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)            |
+| `npm run fetch:complexes` | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                  |
+| `npm run fetch:trades`    | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                 |
+| `npm run match:complexes` | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                |
+| `npm run build:coords`    | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                     |
+| `npm run load:official`   | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험) |
+| `npm run eval:matching`   | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                |
+| `npm run build:gangnam`   | derived → public/data/gangnam/(zod + 상식 검사)                                |
+| `npm run fetch:gangnam`   | 수집 → build:coords → match → load:official → build:gangnam                    |
+| `npm run fetch:all`       | fetch:rates + fetch:products + build:rules                                     |
+| `npm run check:secrets`   | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행              |
+| `npm test`                | Vitest 1회 실행                                                                |
+| `npm run lint`            | ESLint                                                                         |
+| `npm run typecheck`       | tsc만                                                                          |
+| `npm run format`          | Prettier 쓰기                                                                  |
 
 ## 4-1. 수집 데이터와 키
 
@@ -245,23 +251,60 @@ BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 
 - 2026-11-14 이 두 서비스가 자주 게이트웨이 오류(HTTP_ERROR 04)를 냈다. 기본 정보 원본은 단지별로 캐시하고
   다시 실행하면 빠진 단지만 받는다. 목록 요청이 실패하면 24시간 안에 받은 목록 원본을 재사용한다.
 
-### 브이월드
+### 좌표: 국토교통부 GIS건물통합정보 (P5.2)
 
-- 지오코더 2.0: `https://api.vworld.kr/req/address?service=address&request=getCoord&version=2.0&crs=epsg:4326&type=ROAD|PARCEL&address=…&format=json&key=…`
-  (vworld.kr/dev/v4dv_geocoderguide2_s001.do). 응답 `response.status` OK·NOT_FOUND·ERROR, `result.point.x`(경도)·`y`(위도).
-  일일 40,000건. 국내 IP에서만 응답. 문서에 "결과를 별도 저장장치·DB에 저장할 수 없다"는 문구가 있다(HUMAN_TODO 확인).
+- 파일: `data-src/manual/gis-building/AL_D010_11_20261109/`(서울 전체, SHP·DBF·SHX·PRJ·CPG). data.go.kr 15052097
+  "국토교통부_일별GIS건물통합정보"(파일데이터, SHP). **이용허락범위: 제한 없음**(2026-11-14 페이지 확인, 저장·가공 제한 문구 없음,
+  공공누리 유형 표기 없음). 같은 폴더의 `CH_D010_00_*`는 전국 "변동분"(A29 = U 등 16,126건)이라 쓰지 않는다.
+- 좌표계는 .prj로 정한다: EPSG:5186(Korea 2000 중부원점 2010). proj4에 .prj WKT를 그대로 넘긴다. DBF는 EUC-KR(.cpg).
+- DBF 열 이름은 A0~A28뿐이고 설명 자료가 없다. 쓰는 열은 A2(PNU 19자리)·A3(법정동 10자리)·A5(지번)이고, A2가 같은
+  레코드의 A3+A5와 맞는 비율을 매번 검사한다(2026-11-09 파일 강남구 28,228건 100.00%, 99% 미만이면 결과를 쓰지 않음).
+- 강남구(A2 앞 5자리 11680)만, PNU별 건물 도형 면적 가중 중심점(도형에서 직접 구한 면적) → WGS84. 단지는 K-apt pnu + pnu_alt를
+  필지 면적으로 다시 가중, rtms_only·오피스텔은 실거래 PNU. 결과 `data-src/derived/pnu-centroids.json`(커밋, 2.7MB).
+- 화면용 결과물의 좌표는 이 파일에서만 온다(`coord_source: 'gis_building'`, 파일 머리 `coord.base_date`). 중심점이 없거나
+  강남구 경계 박스(위도 37.45~37.54, 경도 127.01~127.13) 밖이면 좌표를 비우고 `stats.coords.suspects`에 넣는다.
+- 한계(2026-11-09 파일): 개포·대치·세곡 등 신축 대단지 일부는 GIS 파일에 그 PNU 건물이 없다(이름으로도 없음). 같은 본번
+  다른 필지로 대신하지 않는다.
+
+### 브이월드 (쓰지 않음)
+
+- **브이월드 지오코더 결과는 "별도 저장장치·DB에 저장할 수 없다"는 조건이 있어 쓰지 않는다.** P5에서 만든 지오코딩 결과·캐시·
+  스크립트(geocode-complexes.ts)는 P5.2에서 지웠다. 다시 부르지 않는다.
 - 공동주택가격속성조회 `https://api.vworld.kr/ned/data/getApartHousingPriceAttr`: 2026-11-14 시험에서 `INCORRECT_KEY`.
-  파라미터·응답 필드는 확인하지 못했다(문서 페이지를 찾지 못함). 도메인 값을 추측해 보내지 않는다.
+  파라미터·응답 필드는 확인하지 못했다. 도메인 값을 추측해 보내지 않는다(`load:official -- --probe`).
+
+### 공동주택 공시가격 파일 (P5.2, 열 배치 확인 대기)
+
+- 받은 파일: `data-src/manual/official-apt/CO_AP_PRC_서울_{구}.zip`(25개 구) → `CO_AP_PRC_20260430_11680.TXT`. CP949, 구분자 `|`,
+  헤더 없음, 열 25개, 강남구 177,198행, 1열 2026·2열 01(2026.1.1 기준으로 보임). 압축 안에 레이아웃 자료가 없다.
+- data.go.kr 3073746 "국토교통부_주택 공시가격 정보"(2026.1.1 기준, 수정 2026-10-07, 이용허락범위 제한 없음)는 UTF-8·쉼표·헤더 있음·
+  레이아웃 xlsx·png 포함·15,851,336건이라 **다른 판본**이다. 관리건축물대장PK를 2024년부터 제공한다고 적혀 있다.
+- 열 배치는 `data-src/official-apt-layout.yaml`(값 분포로 붙인 추정 + `confirmed: false`). 확인 전에는 `load:official`이 결과를
+  쓰지 않고 `derived/official-apt-state.json`에 `layout_unconfirmed`만 남긴다. `-- --preview`는 추정 배치로 계산·출력만 한다.
+  12열(1·3·5) 중 1만 PNU 일반(1)으로 본다(3·5는 블록·특수지로 보임, PNU 안 만듦). 확인 뒤 confirmed·checked_source를 채운다.
+- 결과(확인 뒤): `derived/official-apt-{base_year}.json`(호별, gitignore), `official-apt-summary.json`(단지×±1.5㎡ 묶음×층,
+  단지×평형대 중앙값), `data-src/review/official-unlinked.csv`. 단지 연결은 PNU, 한 PNU에 단지가 여럿이면 이름 정규화.
 
 ### 호출 한도
 
 data.go.kr 개발계정 일일 트래픽은 상세 페이지 본문에서 확인하지 못했다(마이페이지 활용신청 내역에서 확인).
-P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 월 2쪽), K-apt 목록 1회 + 기본 정보 236회, 브이월드 지오코딩 단지·건물 수만큼.
+P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 월 2쪽), K-apt 목록 1회 + 기본 정보 236회. 좌표·공시가격은 파일이라 호출 없음.
 
 ### 출처 표시 문구(화면 하단에 쓸 것)
 
 > 이 서비스는 공공데이터포털(data.go.kr)에서 제공하는 국토교통부 아파트·오피스텔 매매/전월세·분양권전매 실거래가 자료와
-> 공동주택 단지 목록·기본 정보, 브이월드(vworld.kr) 지오코더 API를 이용했습니다. 실거래가는 신고 기준이며 해제·정정될 수 있습니다.
+> 공동주택 단지 목록·기본 정보, 국토교통부 GIS건물통합정보(건물 위치)를 이용했습니다. 실거래가는 신고 기준이며 해제·정정될 수 있습니다.
+
+### 단지 범위·매칭 결정(P5.2 확정)
+
+- bjd_code는 sggCd 5자리 + umdCd 5자리(10자리)로 만든다. 해제 거래는 화면용 파일에서 빼고 건수만 남긴다.
+  분양권 구분(`ownershipGbn`)이 빈 값이면 분양권으로 본다. 5MB 넘는 파생 파일은 gitignore한다. K-apt 장애 시 저장된 응답을 재사용한다.
+- 단지 = K-apt(`source: 'kapt'`, 분류 '아파트'·'주상복합'만, `kapt_type`에 원문) + K-apt와 묶이지 않은 실거래 aptSeq
+  (`aptseq:{aptSeq}`, `source: 'rtms_only'`, 이름은 가장 많이 쓰인 표기, 세대수·사용승인일 null). '기타' 9개(도시형 생활주택 3·
+  연립주택 2·분류 빈 값 4)는 지금 제외(stats.complexes.excluded).
+- 이름 정규화 첫 단계에 brand-map.yaml(대소문자 무시, 영문은 단어 경계). 매칭 규칙 2b `pnu_buildyear`: 1·2에서 같은 PNU 후보가
+  여럿일 때만, 건축연도 ±1년·같은 차수인 후보가 정확히 하나면 연결. 매칭률은 P5.1 규칙으로도 함께 계산(`baseline`).
+- 골드셋 human_checked: true 맞음 / false 틀림 / null 확인 전·모르겠음. P5.1 파일의 메모 없는 false 50개는 null로 옮겼다.
 
 ## 5. 룰 사용 규칙
 
@@ -282,7 +325,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
   - 자기자본 1억 2,000만 → 최대 시세 2억
 - **P3 금리·상품 수집**: scripts/fetch-rates.ts → rates.json, products.json (한국은행 ECOS, 금감원 finlife)
 - **P4 화면 S01~S09** ← 완료(2026-11-14)
-- **P5 실거래·공시가격 수집과 단지 매칭** ← 완료(2026-11-14, 공시가격은 수집 방식 결정 대기)
+- **P5 실거래·공시가격 수집과 단지 매칭** ← 완료(2026-11-14). P5.2 좌표 출처 교체·단지 범위·골드셋 화면 완료,
+  공시가격은 파일 열 배치 확인 대기
 - **P6 가격 추정과 백테스트**
 - **P7 S10·S11 기회비용**
   - 연 비용 = 자기자본×비교금리 + 대출×대출금리
@@ -353,3 +397,16 @@ public/data/gangnam/ 8개 파일 gzip 최대 15.5KB. 오피스텔 비주택 LTV�
 /dev/complexes 확인 화면. 테스트 267개, lint·build 통과. 해석: bjd_code는 sggCd 5자리 + umdCd 5자리(=10자리, 명세의 '+00'은
 붙이지 않음), PNU 산 여부는 지번 문자열의 '산'으로 판단(매매 응답 landCd는 모두 1), 화면용 trades.json은 해제 거래를 빼고
 건수만 남김, complexes.json은 K-apt 분류 '아파트'만(주상복합 28개 제외).
+
+**2026-11-14 · P5.2** — 좌표 출처를 브이월드 지오코더(저장 금지 조건)에서 GIS건물통합정보로 바꿨다. 지오코딩 결과·캐시·스크립트·
+픽스처를 지우고, build:coords가 서울 AL_D010_11_20261109(EPSG:5186, .prj WKT → proj4)에서 강남구 건물 28,228개·PNU 21,753개의
+면적 가중 중심점을 만든다(A2 PNU 열 일치 100%, 박스 밖 0). 좌표: 단지 652/712(K-apt 193/227, 실거래만 459/485), 오피스텔
+173/223, 누락 110개(신축 대단지 PNU가 GIS 파일에 없음, 강남블루지움도 다시 실패). 브이월드 좌표가 든 커밋은 781ea2d 하나(5개 경로),
+백업 브랜치 backup/before-coord-purge를 만들고 기록 정리는 사람이 고른 뒤 실행. 공시가격: 받은 파일은 CP949·`|`·헤더 없는 TXT
+(2026.1.1 기준, 강남 177,198행)이고 레이아웃 자료가 없어 열 배치를 official-apt-layout.yaml(confirmed: false)에 두고 스트리밍 적재기만
+완성했다(미리보기 가안: 연결 75.7%호, 단지 700/721). realization.apt.2026이 있어 2025 행은 추가하지 않았다. 단지 범위: K-apt
+아파트 199 + 주상복합 28 + rtms_only 485 = 712, '기타' 9개 제외. brand-map.yaml과 pnu_buildyear로 매칭률 거래 가중 81.0→81.7%,
+실거래 단지 32.2→32.6%, K-apt 95.8→96.2%(새로 연결 3개, 모두 브랜드 표기; pnu_buildyear는 후보가 둘 이상이라 0건). 골드셋
+human_checked를 true/false/null로 정리(확인 전 false 50개 → null) + 새 연결 3개 = 53개, /dev/goldset(개발·미리보기 서버만
+데이터 제공)과 eval:matching(evals/report.md, 검수 전). 해석: fetch:gangnam 순서는 단지 연결에 complex-index가 필요해
+match를 load:official 앞에 뒀다. 테스트 311개, lint·build 통과.

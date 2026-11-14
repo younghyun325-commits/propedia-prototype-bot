@@ -11,6 +11,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   buildGangnam,
+  INCLUDED_KAPT_TYPES,
   monthsBack,
   RECENT_MONTHS,
   sanityCheck,
@@ -31,7 +32,12 @@ import {
 import type { ComplexesKaptFile } from './fetch-complexes';
 import type { DerivedTradesFile, MonthStat } from './fetch-trades';
 import type { ComplexIndexFile, OfficetelIndexFile, PresaleIndexFile } from './match-complexes';
-import type { GeocodeResultFile } from './geocode-complexes';
+import { GIS_BUILDING_SOURCE, PNU_CENTROIDS, type PnuCentroidsFile } from './build-coords';
+import {
+  OFFICIAL_LAYOUT_STATE,
+  OFFICIAL_SUMMARY,
+  type OfficialSummaryFile,
+} from './fetch-official-prices';
 import type { AptSale, OfficetelSale, PresaleTrade, Rent } from './gangnam/molit';
 import type { MatchMethod } from '../src/data/gangnam';
 
@@ -75,13 +81,13 @@ async function main() {
   const presale = need<Matched<PresaleTrade, 'complex_id'> & { trade_kind_field?: boolean }>(
     derivedFile('presale-matched.json'),
   );
-  const geo = readJsonIfExists<GeocodeResultFile>(derivedFile('geocode.json'));
-  const official = readJsonIfExists<{ rows: { complex_id: string }[]; std_year: number }>(
-    derivedFile('official-apt-summary.json'),
-  );
-  const officialUnits = readJsonIfExists<{ units: unknown[] }>(
-    derivedFile('official-apt-prices-2026.json'),
-  );
+  const centroidsFile = readJsonIfExists<PnuCentroidsFile>(PNU_CENTROIDS);
+  if (!centroidsFile) {
+    console.warn(`${relPath(PNU_CENTROIDS)}가 없어 좌표 없이 만듭니다(npm run build:coords)`);
+  }
+  const centroids = new Map((centroidsFile?.centroids ?? []).map((c) => [c.pnu, c]));
+  const official = readJsonIfExists<OfficialSummaryFile>(OFFICIAL_SUMMARY);
+  const officialState = readJsonIfExists<{ status: string; note: string }>(OFFICIAL_LAYOUT_STATE);
   // 월별 건수(원래 derived 파일의 months)
   const rawStats = (f: string) => readJsonIfExists<DerivedTradesFile<unknown>>(derivedFile(f));
   const monthStats: Record<string, MonthStat[]> = {};
@@ -103,7 +109,7 @@ async function main() {
   const cancelled12 = (k: string) =>
     (monthStats[k] ?? []).filter((m) => m.month >= from12).reduce((s, m) => s + m.cancelled, 0);
   const bjdName = new Map(readBjdYaml().map((b) => [b.code, b.name]));
-  const idx = new Map(index.complexes.map((c) => [c.kapt_code, c]));
+  const kaptOf = new Map(kapt.complexes.map((k) => [k.kapt_code, k]));
   const now = new Date().toISOString();
 
   const out: BuildOutput = buildGangnam({
@@ -116,21 +122,47 @@ async function main() {
       offi: offiT.sources,
       offiRent: offiR.sources,
       presale: presale.sources,
-      geo: geo?.sources ?? [],
+      coord: centroidsFile?.sources ?? [],
     },
-    kapt: kapt.complexes.map((k) => {
-      const c = idx.get(k.kapt_code);
-      const seqs = c?.apt_seqs ?? [];
+    complexes: index.complexes.map((c) => {
+      const k = c.kapt_code ? kaptOf.get(c.kapt_code) : undefined;
+      const dong = bjdName.get(c.bjd_code) ?? k?.dong_name ?? '';
       const years = trades.records
-        .filter((t) => t.complex_id === `kapt:${k.kapt_code}` && t.build_year)
+        .filter((t) => t.complex_id === c.complex_id && t.build_year)
         .map((t) => t.build_year!);
       return {
-        ...k,
-        match_methods: [...new Set(seqs.map((s) => s.match_method as MatchMethod))],
-        apt_seqs: seqs.map((s) => s.apt_seq),
-        build_year: years.length ? Math.min(...years) : null,
+        complex_id: c.complex_id,
+        source: c.source,
+        kapt_code: c.kapt_code,
+        name: c.name,
+        kapt_type: c.kapt_type,
+        bjd_code: c.bjd_code,
+        dong_name: dong,
+        road_address: k?.road_address ?? '',
+        jibun_address: k?.jibun_address ?? `서울특별시 강남구 ${dong} ${c.jibun ?? ''}`.trim(),
+        pnu: k ? k.pnu : (c.pnus[0] ?? null),
+        households: k?.households ?? null,
+        buildings: k?.buildings ?? null,
+        approved_on: k?.approved_on ?? null,
+        match_methods:
+          c.source === 'kapt'
+            ? [...new Set(c.apt_seqs.map((s) => s.match_method as MatchMethod))]
+            : [],
+        apt_seqs: c.apt_seqs.map((s) => s.apt_seq),
+        build_year: years.length ? Math.min(...years) : c.build_year,
+        coord_pnus: c.coord_pnus,
       };
     }),
+    centroids,
+    coordMeta: centroidsFile
+      ? {
+          source: 'gis_building',
+          title: GIS_BUILDING_SOURCE.title,
+          url: GIS_BUILDING_SOURCE.url,
+          base_date: centroidsFile.file.base_date,
+          method: 'PNU별 건물 도형 면적 가중 중심점(여러 필지 단지는 필지 면적으로 다시 가중)',
+        }
+      : null,
     sales: trades.records.map((r) => ({ ...r, id: r.complex_id })),
     rents: rents.records.map((r) => ({ ...r, id: r.complex_id })),
     officetels: offiIndex.buildings,
@@ -138,7 +170,6 @@ async function main() {
     offiRents: offiR.records.map((r) => ({ ...r, id: r.building_id })),
     presale: presaleIndex.entries,
     presaleRows: presale.records.map((r) => ({ ...r, id: r.complex_id! })),
-    geocode: geo?.results ?? [],
     bjdName,
     cancelled12: {
       apt: cancelled12('apt-trade'),
@@ -152,24 +183,47 @@ async function main() {
           ms.map((m) => ({ month: m.month, count: m.kept, cancelled: m.cancelled })),
         ]),
       ),
-      complexes: {
-        kapt_total: kapt.complexes.length,
-        kapt_apartment: kapt.complexes.filter((k) => k.kapt_type === '아파트').length,
-        apt_seq_total: index.stats.apt_seq_total,
-        apt_seq_matched: index.stats.apt_seq_matched,
-        published: kapt.complexes.filter((k) => k.kapt_type === '아파트').length,
-        trade_weighted_rate: index.stats.trade_weighted_rate,
-        complex_rate: index.stats.complex_rate,
-        by_method: index.stats.by_method,
-        unmatched_top: index.unmatched.slice(0, 10).map((u) => ({
-          apt_seq: u.apt_seq,
-          apt_name: u.names[0] ?? '',
-          bjd_code: u.bjd_code,
-          jibun: u.jibun,
-          trade_count: u.trade_count,
-          candidates: u.candidates,
-        })),
-      },
+      complexes: (() => {
+        const byType: Record<string, number> = {};
+        for (const k of kapt.complexes)
+          byType[k.kapt_type || '(빈 값)'] = (byType[k.kapt_type || '(빈 값)'] ?? 0) + 1;
+        const inc: readonly string[] = INCLUDED_KAPT_TYPES;
+        const bySource = { kapt: 0, rtms_only: 0 };
+        for (const c of index.complexes) {
+          if (c.source === 'rtms_only' || inc.includes(c.kapt_type ?? '')) bySource[c.source]++;
+        }
+        return {
+          kapt_total: kapt.complexes.length,
+          kapt_by_type: byType,
+          included_kapt_types: [...INCLUDED_KAPT_TYPES],
+          excluded: kapt.complexes
+            .filter((k) => !inc.includes(k.kapt_type))
+            .map((k) => ({ kapt_code: k.kapt_code, name: k.name, kapt_type: k.kapt_type })),
+          apt_seq_total: index.stats.apt_seq_total,
+          apt_seq_matched: index.stats.apt_seq_matched,
+          published: bySource.kapt + bySource.rtms_only,
+          published_by_source: bySource,
+          trade_weighted_rate: index.stats.trade_weighted_rate,
+          complex_rate: index.stats.complex_rate,
+          kapt_rate: index.stats.kapt_rate,
+          by_method: index.stats.by_method,
+          baseline: {
+            trade_weighted_rate: index.baseline.trade_weighted_rate,
+            complex_rate: index.baseline.complex_rate,
+            kapt_rate: index.baseline.kapt_rate,
+            by_method: index.baseline.by_method,
+          },
+          newly_linked: index.newly_linked,
+          unmatched_top: index.unmatched.slice(0, 10).map((u) => ({
+            apt_seq: u.apt_seq,
+            apt_name: u.names[0] ?? '',
+            bjd_code: u.bjd_code,
+            jibun: u.jibun,
+            trade_count: u.trade_count,
+            candidates: u.candidates,
+          })),
+        };
+      })(),
       officetels: { buildings: offiIndex.buildings.length },
       presale: {
         complexes: presaleIndex.entries.length,
@@ -180,18 +234,26 @@ async function main() {
       official_prices: official
         ? {
             status: 'collected',
-            method: '공동주택가격 파일(data-src/manual)',
-            units: officialUnits?.units.length ?? 0,
-            complexes_with_price: new Set(official.rows.map((r) => r.complex_id)).size,
-            note: `${official.std_year}년 기준`,
+            method: '공동주택가격 파일(data-src/manual/official-apt)',
+            units: official.stats.units_total,
+            complexes_with_price: official.stats.complexes_linked,
+            note: `${official.base_year}.1.1 기준`,
           }
-        : {
-            status: 'not_collected',
-            method: '결정 전',
-            units: 0,
-            complexes_with_price: 0,
-            note: '브이월드 공동주택가격속성조회가 키를 거절(INCORRECT_KEY). 파일 방식 결정 대기',
-          },
+        : officialState?.status === 'layout_unconfirmed'
+          ? {
+              status: 'layout_unconfirmed',
+              method: '공동주택가격 파일(data-src/manual/official-apt)',
+              units: 0,
+              complexes_with_price: 0,
+              note: officialState.note,
+            }
+          : {
+              status: 'not_collected',
+              method: '결정 전',
+              units: 0,
+              complexes_with_price: 0,
+              note: '공동주택가격 파일이 없음(npm run load:official)',
+            },
     },
   });
 
@@ -227,7 +289,7 @@ async function main() {
     `오피스텔 건물 ${out.officetels.buildings.length}개, 분양권 단지 ${out.presale.complexes.length}개`,
   );
   console.log(
-    `상식 범위 밖이라 뺀 거래 ${out.warnings.length}건, 좌표 의심 ${out.stats.geocode.suspects.length}개`,
+    `상식 범위 밖이라 뺀 거래 ${out.warnings.length}건, 좌표 ${out.stats.coords.complexes_ok}/${out.stats.coords.complexes_total}(단지)·${out.stats.coords.officetels_ok}/${out.stats.coords.officetels_total}(오피스텔), 의심 ${out.stats.coords.suspects.length}개`,
   );
 }
 

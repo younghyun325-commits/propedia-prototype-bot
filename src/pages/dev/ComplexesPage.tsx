@@ -22,6 +22,7 @@ const TAB_LABEL: Record<Tab, string> = { apt: '아파트', officetel: '오피스
 const METHOD_LABEL: Record<string, string> = {
   pnu_name: 'PNU+이름',
   pnu_only: 'PNU 단독',
+  pnu_buildyear: 'PNU+건축연도',
   bjd_name: '법정동+이름',
   unmatched: '미매칭',
 };
@@ -52,8 +53,14 @@ function Card({
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-const coord = (lat: number | null, lon: number | null) =>
-  lat === null || lon === null ? '좌표 없음' : `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+const coord = (lat: number | null, lon: number | null, src: string | null) =>
+  lat === null || lon === null
+    ? '좌표 없음'
+    : `${lat.toFixed(5)}, ${lon.toFixed(5)} (${src === 'gis_building' ? 'GIS건물통합정보 중심점' : src})`;
+const COMPLEX_SOURCE_LABEL: Record<string, string> = {
+  kapt: 'K-apt',
+  rtms_only: '실거래에만 있음',
+};
 
 function Sources({ sources, generatedAt }: { sources: GangnamSource[]; generatedAt: string }) {
   return (
@@ -153,16 +160,25 @@ function StatsCard({ s }: { s: GangnamStats }) {
     <Card title="요약" testId="gangnam-stats">
       <div className="grid gap-4 text-sm md:grid-cols-4">
         <div>
-          <p className="text-xs text-ink-muted">아파트 단지(K-apt '아파트')</p>
-          <p data-testid="stat-complexes">
-            {c.published}개 / K-apt 전체 {c.kapt_total}개
+          <p className="text-xs text-ink-muted">
+            아파트 단지({c.included_kapt_types.join('·')} + 실거래만)
           </p>
+          <p data-testid="stat-complexes">
+            {c.published}개 (K-apt {c.published_by_source.kapt ?? 0} · 실거래만{' '}
+            {c.published_by_source.rtms_only ?? 0}) / K-apt 전체 {c.kapt_total}개
+          </p>
+          <p className="text-xs text-ink-muted">제외 {c.excluded.length}개(그 밖의 분류)</p>
         </div>
         <div>
           <p className="text-xs text-ink-muted">매칭률</p>
           <p data-testid="stat-match">
-            거래 가중 {pct(c.trade_weighted_rate)} · 단지(aptSeq) {pct(c.complex_rate)} (
-            {c.apt_seq_matched}/{c.apt_seq_total})
+            거래 가중 {pct(c.trade_weighted_rate)} · 실거래 단지 {pct(c.complex_rate)} (
+            {c.apt_seq_matched}/{c.apt_seq_total}) · K-apt {pct(c.kapt_rate)}
+          </p>
+          <p className="text-xs text-ink-muted">
+            P5.1 규칙: 거래 가중 {pct(c.baseline.trade_weighted_rate)} · 실거래 단지{' '}
+            {pct(c.baseline.complex_rate)} · K-apt {pct(c.baseline.kapt_rate)} · 새로 연결{' '}
+            {c.newly_linked.length}개
           </p>
           <p className="text-xs text-ink-muted">
             {Object.entries(c.by_method)
@@ -171,17 +187,23 @@ function StatsCard({ s }: { s: GangnamStats }) {
           </p>
         </div>
         <div>
-          <p className="text-xs text-ink-muted">좌표</p>
-          <p>
-            아파트 {s.geocode.complexes_ok}/{s.geocode.complexes_total} · 오피스텔{' '}
-            {s.geocode.officetels_ok}/{s.geocode.officetels_total}
+          <p className="text-xs text-ink-muted">
+            좌표(GIS건물통합정보 {s.coords.base_date ?? '—'})
+          </p>
+          <p data-testid="stat-coords">
+            아파트 {s.coords.complexes_ok}/{s.coords.complexes_total} · 오피스텔{' '}
+            {s.coords.officetels_ok}/{s.coords.officetels_total}
           </p>
         </div>
         <div>
           <p className="text-xs text-ink-muted">분양권 단지 / 공시가격</p>
           <p>
             {s.presale.complexes}개(K-apt 연결 {s.presale.linked}, 신축 예정 {s.presale.unlinked}) ·{' '}
-            {s.official_prices.status === 'collected' ? `${s.official_prices.units}호` : '수집 전'}
+            {s.official_prices.status === 'collected'
+              ? `${s.official_prices.units}호`
+              : s.official_prices.status === 'layout_unconfirmed'
+                ? '레이아웃 확인 대기'
+                : '수집 전'}
           </p>
         </div>
       </div>
@@ -217,7 +239,7 @@ function StatsCard({ s }: { s: GangnamStats }) {
       </details>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-ink-sub">
-          미매칭 상위 10개 · 좌표 의심 {s.geocode.suspects.length}개
+          미매칭 상위 10개 · 좌표 의심·누락 {s.coords.suspects.length}개
         </summary>
         <ul className="mt-2 space-y-0.5 text-xs" data-testid="unmatched-top">
           {c.unmatched_top.map((u) => (
@@ -228,7 +250,7 @@ function StatsCard({ s }: { s: GangnamStats }) {
           ))}
         </ul>
         <ul className="mt-2 space-y-0.5 text-xs" data-testid="geo-suspects">
-          {s.geocode.suspects.slice(0, 30).map((g) => (
+          {s.coords.suspects.slice(0, 30).map((g) => (
             <li key={g.id}>
               {g.id} {g.name}: {g.reason} {g.address}
             </li>
@@ -302,9 +324,10 @@ export default function ComplexesPage() {
       return (
         <div className="space-y-4" data-testid="complex-detail">
           <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-            <dt className="text-ink-muted">단지 코드</dt>
+            <dt className="text-ink-muted">출처·단지 코드</dt>
             <dd>
-              {c.kapt_code} ({c.kapt_type})
+              {COMPLEX_SOURCE_LABEL[c.source]} · {c.kapt_code ?? '—'}
+              {c.kapt_type ? ` (${c.kapt_type})` : ''}
             </dd>
             <dt className="text-ink-muted">주소</dt>
             <dd>
@@ -316,14 +339,16 @@ export default function ComplexesPage() {
             </dd>
             <dt className="text-ink-muted">매칭</dt>
             <dd>
-              {c.match_methods.length
-                ? c.match_methods.map((m) => METHOD_LABEL[m]).join(', ')
-                : '실거래 없음'}{' '}
+              {c.source === 'rtms_only'
+                ? 'K-apt에 없음'
+                : c.match_methods.length
+                  ? c.match_methods.map((m) => METHOD_LABEL[m]).join(', ')
+                  : '실거래 없음'}{' '}
               · aptSeq {c.apt_seqs.join(', ') || '—'}
             </dd>
             <dt className="text-ink-muted">PNU · 좌표</dt>
             <dd>
-              {c.pnu ?? '—'} · {coord(c.lat, c.lon)}
+              {c.pnu ?? '—'} · {coord(c.lat, c.lon, c.coord_source)}
             </dd>
             <dt className="text-ink-muted">평형대</dt>
             <dd>{c.area_bands.map((b) => AREA_BAND_LABEL[b]).join(', ') || '—'} (전용면적 기준)</dd>
@@ -360,7 +385,7 @@ export default function ComplexesPage() {
             </dd>
             <dt className="text-ink-muted">PNU · 좌표</dt>
             <dd>
-              {b.pnu} · {coord(b.lat, b.lon)}
+              {b.pnu} · {coord(b.lat, b.lon, b.coord_source)}
             </dd>
           </dl>
           <h3 className="text-sm font-semibold">평형대별 최근 12개월 매매</h3>
@@ -427,8 +452,8 @@ export default function ComplexesPage() {
           </Link>
         </div>
         <p className="text-sm text-ink-sub">
-          국토교통부 실거래가·공동주택 단지 정보와 브이월드 좌표를 그대로 보여 줘요. 평형대는
-          전용면적 기준이고, 해제된 거래는 빼고 건수만 남겼어요.
+          국토교통부 실거래가·공동주택 단지 정보와 GIS건물통합정보 건물 중심점 좌표를 그대로 보여
+          줘요. 평형대는 전용면적 기준이고, 해제된 거래는 빼고 건수만 남겼어요.
         </p>
         {stats.status === 'ready' ? (
           <>

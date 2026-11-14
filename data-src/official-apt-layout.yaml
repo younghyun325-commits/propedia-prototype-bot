@@ -1,0 +1,41 @@
+# 공동주택가격(공시가격) 파일의 열 배치. 사람이 레이아웃 자료(xlsx·png)로 확인한 뒤 confirmed: true로 바꾼다.
+# confirmed가 false면 npm run load:official은 결과를 쓰지 않는다(-- --preview는 계산·출력만 하고 파일을 쓰지 않는다).
+#
+# 지금 받은 파일: data-src/manual/official-apt/CO_AP_PRC_서울_강남구.zip → CO_AP_PRC_20260430_11680.TXT
+#   CP949, 구분자 '|', 헤더 없음, 열 25개, 177,198행(2026-11-14 확인). 압축 안에 레이아웃 자료가 없었다.
+#   data.go.kr 3073746(국토교통부_주택 공시가격 정보)의 전국 CSV는 UTF-8·쉼표·헤더 있음·레이아웃 xlsx 포함이라
+#   다른 판본이다. 그 파일을 받으면 header: true로 바꾸고 각 열에 no 대신 name(헤더 이름)을 적는다.
+#
+# 아래 label은 값 분포만 보고 붙인 추정이다(확정 아님). observed는 2026-11-14 강남구 파일에서 본 값.
+file_pattern: '^CO_AP_PRC_(\d{8})_(\d{5})\.TXT$'
+encoding: cp949
+delimiter: '|'
+header: false
+column_count: 25
+confirmed: false
+checked_source: null # 확인한 레이아웃 자료 이름·URL
+checked_on: null
+
+# 우리 필드 → 열(no: 1부터 / name: 헤더 이름)
+fields:
+  base_year: { no: 1, label: 기준연도(추정), observed: '2026 하나' }
+  base_month: { no: 2, label: 기준월(추정), observed: '01 하나' }
+  bjd_code: { no: 6, label: 법정동코드 10자리(추정), observed: '1168010100 등 14개' }
+  land_type:
+    { no: 12, label: 대지(특수지) 구분 코드(추정), observed: '1 139,014 · 5 32,842 · 3 5,342' }
+  main_no: { no: 14, label: 본번(추정) }
+  sub_no: { no: 15, label: 부번(추정) }
+  complex_name: { no: 17, label: 단지명(추정) }
+  dong: { no: 18, label: 동명(추정), observed: '빈 값 38,229행' }
+  floor: { no: 19, label: 층(추정) }
+  ho: { no: 21, label: 호명(추정) }
+  area_m2: { no: 22, label: 전용면적 ㎡(추정) }
+  price_won: { no: 23, label: 공시가격 원(추정) }
+  building_pk: { no: 25, label: 관리건축물대장PK(추정), observed: '10자리 숫자, 빈 값 38,193행' }
+
+# land_type 값 → PNU 11번째 자리(일반 1·산 2). 여기 없는 값(3·5 등 블록·특수지로 보임)은 PNU를 만들지 않는다.
+pnu_land_digit:
+  '1': '1'
+
+# 의미를 모르는 열(참고): 3(단지 코드로 보임, 은마 1381), 4(1~36), 5(1~480), 7(도로명주소), 8(시도), 9(시군구),
+# 10(읍면동), 11(리, 빈 값), 13(0·6·9), 16(특수지명: 세곡2보금자리주택지구 등), 20(1~51), 24(Y·N)

@@ -1,0 +1,1499 @@
+{
+ "generated_at": "2026-11-14T09:33:44.247Z",
+ "sources": [
+  {
+   "title": "국토교통부_아파트 매매 실거래가 상세 자료",
+   "url": "https://www.data.go.kr/data/15126468/openapi.do",
+   "fetched_at": "2026-11-14T08:03:25.920Z"
+  }
+ ],
+ "context": [
+  {
+   "apt_seq": "11680-3623",
+   "bjd_code": "1168011800",
+   "dong_name": "도곡동",
+   "jibun": "527",
+   "trade_build_year": 2006,
+   "kapt_approved_on": "2006-01-27",
+   "kapt_households": 3002,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-24",
+     "area_m2": 59.9772,
+     "floor": 17,
+     "price_man": 263000
+    },
+    {
+     "contract_date": "2026-10-13",
+     "area_m2": 84.9231,
+     "floor": 2,
+     "price_man": 356000
+    },
+    {
+     "contract_date": "2026-10-10",
+     "area_m2": 59.9772,
+     "floor": 2,
+     "price_man": 245000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-314",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "746",
+   "trade_build_year": 1993,
+   "kapt_approved_on": "1993-09-08",
+   "kapt_households": 1403,
+   "recent_trades": [
+    {
+     "contract_date": "2026-11-07",
+     "area_m2": 49.5,
+     "floor": 10,
+     "price_man": 199500
+    },
+    {
+     "contract_date": "2026-10-26",
+     "area_m2": 39.6,
+     "floor": 3,
+     "price_man": 156000
+    },
+    {
+     "contract_date": "2026-10-07",
+     "area_m2": 39.6,
+     "floor": 15,
+     "price_man": 160000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4929",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "1282",
+   "trade_build_year": 2020,
+   "kapt_approved_on": "2020-09-28",
+   "kapt_households": 2296,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-23",
+     "area_m2": 84.83,
+     "floor": 34,
+     "price_man": 330000
+    },
+    {
+     "contract_date": "2026-10-09",
+     "area_m2": 59.92,
+     "floor": 12,
+     "price_man": 278000
+    },
+    {
+     "contract_date": "2026-10-02",
+     "area_m2": 59.92,
+     "floor": 7,
+     "price_man": 264500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-218",
+   "bjd_code": "1168010600",
+   "dong_name": "대치동",
+   "jibun": "316",
+   "trade_build_year": 1979,
+   "kapt_approved_on": "1979-08-30",
+   "kapt_households": 4424,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-31",
+     "area_m2": 84.43,
+     "floor": 1,
+     "price_man": 330000
+    },
+    {
+     "contract_date": "2026-10-31",
+     "area_m2": 76.79,
+     "floor": 5,
+     "price_man": 310000
+    },
+    {
+     "contract_date": "2026-10-31",
+     "area_m2": 84.43,
+     "floor": 14,
+     "price_man": 350000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4800",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "1280",
+   "trade_build_year": 2019,
+   "kapt_approved_on": "2019-02-26",
+   "kapt_households": 1957,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-28",
+     "area_m2": 84.94,
+     "floor": 29,
+     "price_man": 320000
+    },
+    {
+     "contract_date": "2026-10-26",
+     "area_m2": 59.967,
+     "floor": 16,
+     "price_man": 268000
+    },
+    {
+     "contract_date": "2026-10-10",
+     "area_m2": 49.909,
+     "floor": 10,
+     "price_man": 245000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-319",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "736",
+   "trade_build_year": 1992,
+   "kapt_approved_on": "1992-10-28",
+   "kapt_households": 1163,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-09",
+     "area_m2": 39.51,
+     "floor": 4,
+     "price_man": 167000
+    },
+    {
+     "contract_date": "2026-10-02",
+     "area_m2": 33.18,
+     "floor": 5,
+     "price_man": 149000
+    },
+    {
+     "contract_date": "2026-07-22",
+     "area_m2": 49.96,
+     "floor": 9,
+     "price_man": 205000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-5235",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "1284",
+   "trade_build_year": 2023,
+   "kapt_approved_on": "2023-02-28",
+   "kapt_households": 3375,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-23",
+     "area_m2": 84.5978,
+     "floor": 32,
+     "price_man": 355000
+    },
+    {
+     "contract_date": "2026-10-19",
+     "area_m2": 59.9751,
+     "floor": 23,
+     "price_man": 296000
+    },
+    {
+     "contract_date": "2026-10-17",
+     "area_m2": 59.9751,
+     "floor": 14,
+     "price_man": 290000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4375",
+   "bjd_code": "1168011200",
+   "dong_name": "자곡동",
+   "jibun": "619",
+   "trade_build_year": 2015,
+   "kapt_approved_on": "2015-06-02",
+   "kapt_households": 1339,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-26",
+     "area_m2": 74.8,
+     "floor": 3,
+     "price_man": 168800
+    },
+    {
+     "contract_date": "2026-10-15",
+     "area_m2": 51.99,
+     "floor": 7,
+     "price_man": 138500
+    },
+    {
+     "contract_date": "2026-09-12",
+     "area_m2": 59.93,
+     "floor": 3,
+     "price_man": 155500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3834",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "16-2",
+   "trade_build_year": 2008,
+   "kapt_approved_on": "2008-12-10",
+   "kapt_households": 1144,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-02",
+     "area_m2": 84.236,
+     "floor": 14,
+     "price_man": 340000
+    },
+    {
+     "contract_date": "2026-09-23",
+     "area_m2": 31.402,
+     "floor": 7,
+     "price_man": 150000
+    },
+    {
+     "contract_date": "2026-09-03",
+     "area_m2": 84.236,
+     "floor": 18,
+     "price_man": 358000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4090",
+   "bjd_code": "1168011100",
+   "dong_name": "세곡동",
+   "jibun": "533",
+   "trade_build_year": 2012,
+   "kapt_approved_on": "2012-08-31",
+   "kapt_households": 912,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-19",
+     "area_m2": 84.83,
+     "floor": 5,
+     "price_man": 200000
+    },
+    {
+     "contract_date": "2026-09-16",
+     "area_m2": 74.74,
+     "floor": 8,
+     "price_man": 186000
+    },
+    {
+     "contract_date": "2026-09-12",
+     "area_m2": 59.89,
+     "floor": 2,
+     "price_man": 169000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4394",
+   "bjd_code": "1168010600",
+   "dong_name": "대치동",
+   "jibun": "1027",
+   "trade_build_year": 2015,
+   "kapt_approved_on": "2015-09-22",
+   "kapt_households": 1608,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-14",
+     "area_m2": 94.49,
+     "floor": 16,
+     "price_man": 467500
+    },
+    {
+     "contract_date": "2026-09-07",
+     "area_m2": 94.5,
+     "floor": 6,
+     "price_man": 465000
+    },
+    {
+     "contract_date": "2026-07-22",
+     "area_m2": 114.15,
+     "floor": 15,
+     "price_man": 638000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-308",
+   "bjd_code": "1168011400",
+   "dong_name": "일원동",
+   "jibun": "719",
+   "trade_build_year": 1994,
+   "kapt_approved_on": "1994-01-27",
+   "kapt_households": 930,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-29",
+     "area_m2": 84.93,
+     "floor": 2,
+     "price_man": 246500
+    },
+    {
+     "contract_date": "2026-09-23",
+     "area_m2": 59.76,
+     "floor": 1,
+     "price_man": 220000
+    },
+    {
+     "contract_date": "2026-09-22",
+     "area_m2": 59.76,
+     "floor": 3,
+     "price_man": 227500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3621",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "757",
+   "trade_build_year": 2005,
+   "kapt_approved_on": "2005-10-26",
+   "kapt_households": 1050,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-02",
+     "area_m2": 59.4,
+     "floor": 4,
+     "price_man": 276500
+    },
+    {
+     "contract_date": "2026-07-08",
+     "area_m2": 80.87,
+     "floor": 1,
+     "price_man": 300000
+    },
+    {
+     "contract_date": "2026-05-30",
+     "area_m2": 80.87,
+     "floor": 3,
+     "price_man": 310000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4332",
+   "bjd_code": "1168011200",
+   "dong_name": "자곡동",
+   "jibun": "602",
+   "trade_build_year": 2014,
+   "kapt_approved_on": "2014-10-02",
+   "kapt_households": 716,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-07",
+     "area_m2": 74.97,
+     "floor": 8,
+     "price_man": 219500
+    },
+    {
+     "contract_date": "2026-10-07",
+     "area_m2": 84.83,
+     "floor": 14,
+     "price_man": 229500
+    },
+    {
+     "contract_date": "2026-10-05",
+     "area_m2": 59.96,
+     "floor": 5,
+     "price_man": 196000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-279",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "12",
+   "trade_build_year": 1992,
+   "kapt_approved_on": "1992-10-14",
+   "kapt_households": 822,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-06",
+     "area_m2": 51.12,
+     "floor": 9,
+     "price_man": 210000
+    },
+    {
+     "contract_date": "2026-09-01",
+     "area_m2": 60,
+     "floor": 12,
+     "price_man": 237000
+    },
+    {
+     "contract_date": "2026-08-22",
+     "area_m2": 51.12,
+     "floor": 6,
+     "price_man": 205000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4780",
+   "bjd_code": "1168011400",
+   "dong_name": "일원동",
+   "jibun": "741",
+   "trade_build_year": 2018,
+   "kapt_approved_on": "2018-11-21",
+   "kapt_households": 850,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-30",
+     "area_m2": 121.71,
+     "floor": 19,
+     "price_man": 380000
+    },
+    {
+     "contract_date": "2026-07-22",
+     "area_m2": 101.99,
+     "floor": 18,
+     "price_man": 340000
+    },
+    {
+     "contract_date": "2026-07-15",
+     "area_m2": 84.99,
+     "floor": 12,
+     "price_man": 325000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4850",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "1281",
+   "trade_build_year": 2019,
+   "kapt_approved_on": "2019-08-29",
+   "kapt_households": 1320,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-13",
+     "area_m2": 84.3558,
+     "floor": 5,
+     "price_man": 348000
+    },
+    {
+     "contract_date": "2026-08-17",
+     "area_m2": 59.7479,
+     "floor": 8,
+     "price_man": 300000
+    },
+    {
+     "contract_date": "2026-08-15",
+     "area_m2": 76.1709,
+     "floor": 6,
+     "price_man": 350000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-290",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "185",
+   "trade_build_year": 1983,
+   "kapt_approved_on": "1983-10-26",
+   "kapt_households": 1060,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-01",
+     "area_m2": 60.13,
+     "floor": 3,
+     "price_man": 302000
+    },
+    {
+     "contract_date": "2026-09-28",
+     "area_m2": 53.06,
+     "floor": 6,
+     "price_man": 268000
+    },
+    {
+     "contract_date": "2026-09-22",
+     "area_m2": 73.02,
+     "floor": 8,
+     "price_man": 325000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4319",
+   "bjd_code": "1168011200",
+   "dong_name": "자곡동",
+   "jibun": "611",
+   "trade_build_year": 2014,
+   "kapt_approved_on": "2014-06-27",
+   "kapt_households": 1020,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-28",
+     "area_m2": 101.95,
+     "floor": 11,
+     "price_man": 211000
+    },
+    {
+     "contract_date": "2026-08-29",
+     "area_m2": 91.96,
+     "floor": 14,
+     "price_man": 231000
+    },
+    {
+     "contract_date": "2026-06-24",
+     "area_m2": 101.94,
+     "floor": 11,
+     "price_man": 230000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4324",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "795",
+   "trade_build_year": 2014,
+   "kapt_approved_on": "2014-08-05",
+   "kapt_households": 787,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-03",
+     "area_m2": 59.97,
+     "floor": 3,
+     "price_man": 228700
+    },
+    {
+     "contract_date": "2026-10-02",
+     "area_m2": 84.86,
+     "floor": 4,
+     "price_man": 247000
+    },
+    {
+     "contract_date": "2026-09-04",
+     "area_m2": 84.86,
+     "floor": 5,
+     "price_man": 255000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-18",
+   "bjd_code": "1168010700",
+   "dong_name": "신사동",
+   "jibun": "649-5",
+   "trade_build_year": 2002,
+   "kapt_approved_on": "2002-03-28",
+   "kapt_households": 0,
+   "recent_trades": [
+    {
+     "contract_date": "2026-01-14",
+     "area_m2": 242.16,
+     "floor": 6,
+     "price_man": 640000
+    },
+    {
+     "contract_date": "2025-12-10",
+     "area_m2": 212.7,
+     "floor": 10,
+     "price_man": 700000
+    },
+    {
+     "contract_date": "2025-11-28",
+     "area_m2": 242.16,
+     "floor": 3,
+     "price_man": 485000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3830",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "50",
+   "trade_build_year": 2008,
+   "kapt_approved_on": "2008-12-10",
+   "kapt_households": 926,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-11",
+     "area_m2": 84.435,
+     "floor": 9,
+     "price_man": 317000
+    },
+    {
+     "contract_date": "2026-08-01",
+     "area_m2": 40.586,
+     "floor": 15,
+     "price_man": 195000
+    },
+    {
+     "contract_date": "2026-07-20",
+     "area_m2": 84.236,
+     "floor": 10,
+     "price_man": 350000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-192",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "104",
+   "trade_build_year": 1998,
+   "kapt_approved_on": "1998-12-24",
+   "kapt_households": 112,
+   "recent_trades": [
+    {
+     "contract_date": "2026-04-02",
+     "area_m2": 59.94,
+     "floor": 12,
+     "price_man": 148200
+    },
+    {
+     "contract_date": "2025-01-31",
+     "area_m2": 59.94,
+     "floor": 1,
+     "price_man": 165000
+    },
+    {
+     "contract_date": "2024-07-05",
+     "area_m2": 59.94,
+     "floor": 8,
+     "price_man": 159700
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-5056",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "902",
+   "trade_build_year": 2022,
+   "kapt_approved_on": "2022-04-28",
+   "kapt_households": 499,
+   "recent_trades": [
+    {
+     "contract_date": "2026-08-01",
+     "area_m2": 84.99,
+     "floor": 6,
+     "price_man": 378000
+    },
+    {
+     "contract_date": "2026-06-11",
+     "area_m2": 59.945,
+     "floor": 29,
+     "price_man": 292000
+    },
+    {
+     "contract_date": "2026-06-04",
+     "area_m2": 115.216,
+     "floor": 19,
+     "price_man": 430000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-316",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "747",
+   "trade_build_year": 1997,
+   "kapt_approved_on": "1997-11-01",
+   "kapt_households": 680,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-29",
+     "area_m2": 84.97,
+     "floor": 5,
+     "price_man": 250000
+    },
+    {
+     "contract_date": "2026-09-19",
+     "area_m2": 84.97,
+     "floor": 14,
+     "price_man": 250000
+    },
+    {
+     "contract_date": "2026-09-15",
+     "area_m2": 84.97,
+     "floor": 2,
+     "price_man": 250000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-177",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "2",
+   "trade_build_year": 1998,
+   "kapt_approved_on": "1998-11-06",
+   "kapt_households": 304,
+   "recent_trades": [
+    {
+     "contract_date": "2026-05-27",
+     "area_m2": 84.93,
+     "floor": 8,
+     "price_man": 228000
+    },
+    {
+     "contract_date": "2026-05-22",
+     "area_m2": 84.93,
+     "floor": 13,
+     "price_man": 265500
+    },
+    {
+     "contract_date": "2026-05-20",
+     "area_m2": 59.67,
+     "floor": 5,
+     "price_man": 236000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-2",
+   "bjd_code": "1168010700",
+   "dong_name": "신사동",
+   "jibun": "659",
+   "trade_build_year": 2001,
+   "kapt_approved_on": "2001-07-20",
+   "kapt_households": 130,
+   "recent_trades": [
+    {
+     "contract_date": "2026-07-30",
+     "area_m2": 59.73,
+     "floor": 8,
+     "price_man": 169000
+    },
+    {
+     "contract_date": "2026-06-22",
+     "area_m2": 59.73,
+     "floor": 8,
+     "price_man": 165000
+    },
+    {
+     "contract_date": "2026-05-20",
+     "area_m2": 59.73,
+     "floor": 13,
+     "price_man": 166000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-332",
+   "bjd_code": "1168011800",
+   "dong_name": "도곡동",
+   "jibun": "869",
+   "trade_build_year": 1983,
+   "kapt_approved_on": "1983-06-11",
+   "kapt_households": 247,
+   "recent_trades": [
+    {
+     "contract_date": "2026-06-01",
+     "area_m2": 153.71,
+     "floor": 6,
+     "price_man": 280000
+    },
+    {
+     "contract_date": "2025-11-08",
+     "area_m2": 104.01,
+     "floor": 7,
+     "price_man": 263000
+    },
+    {
+     "contract_date": "2025-10-24",
+     "area_m2": 104.01,
+     "floor": 7,
+     "price_man": 259000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3728",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "835-68",
+   "trade_build_year": 2007,
+   "kapt_approved_on": "2007-02-26",
+   "kapt_households": 117,
+   "recent_trades": [
+    {
+     "contract_date": "2026-07-07",
+     "area_m2": 176.03,
+     "floor": 9,
+     "price_man": 227000
+    },
+    {
+     "contract_date": "2026-05-26",
+     "area_m2": 176.03,
+     "floor": 12,
+     "price_man": 273000
+    },
+    {
+     "contract_date": "2026-05-23",
+     "area_m2": 176.03,
+     "floor": 10,
+     "price_man": 287500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-519",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "129",
+   "trade_build_year": 2004,
+   "kapt_approved_on": "2004-07-01",
+   "kapt_households": 59,
+   "recent_trades": [
+    {
+     "contract_date": "2026-06-11",
+     "area_m2": 83.93,
+     "floor": 5,
+     "price_man": 168000
+    },
+    {
+     "contract_date": "2025-06-30",
+     "area_m2": 83.93,
+     "floor": 2,
+     "price_man": 165000
+    },
+    {
+     "contract_date": "2025-03-20",
+     "area_m2": 83.93,
+     "floor": 7,
+     "price_man": 130000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-5272",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "653-4",
+   "trade_build_year": 2024,
+   "kapt_approved_on": "2024-02-06",
+   "kapt_households": 229,
+   "recent_trades": []
+  },
+  {
+   "apt_seq": "11680-493",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "707-18",
+   "trade_build_year": 2004,
+   "kapt_approved_on": "2004-08-06",
+   "kapt_households": 0,
+   "recent_trades": [
+    {
+     "contract_date": "2026-04-20",
+     "area_m2": 43.17,
+     "floor": 3,
+     "price_man": 62500
+    },
+    {
+     "contract_date": "2026-04-18",
+     "area_m2": 47.83,
+     "floor": 5,
+     "price_man": 71000
+    },
+    {
+     "contract_date": "2026-03-30",
+     "area_m2": 50.72,
+     "floor": 6,
+     "price_man": 89000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-349",
+   "bjd_code": "1168011800",
+   "dong_name": "도곡동",
+   "jibun": "464",
+   "trade_build_year": 1985,
+   "kapt_approved_on": "1985-12-14",
+   "kapt_households": 620,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-04",
+     "area_m2": 83.86,
+     "floor": 5,
+     "price_man": 370000
+    },
+    {
+     "contract_date": "2026-08-27",
+     "area_m2": 52.73,
+     "floor": 4,
+     "price_man": 300000
+    },
+    {
+     "contract_date": "2026-08-08",
+     "area_m2": 52.72,
+     "floor": 2,
+     "price_man": 315000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-558",
+   "bjd_code": "1168010800",
+   "dong_name": "논현동",
+   "jibun": "252-1",
+   "trade_build_year": 2004,
+   "kapt_approved_on": "2004-06-30",
+   "kapt_households": 130,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-11",
+     "area_m2": 111.382,
+     "floor": 7,
+     "price_man": 245000
+    },
+    {
+     "contract_date": "2026-06-29",
+     "area_m2": 84.993,
+     "floor": 8,
+     "price_man": 212000
+    },
+    {
+     "contract_date": "2025-12-15",
+     "area_m2": 84.914,
+     "floor": 6,
+     "price_man": 225000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3760",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "765-32",
+   "trade_build_year": 2008,
+   "kapt_approved_on": "2008-12-02",
+   "kapt_households": 150,
+   "recent_trades": [
+    {
+     "contract_date": "2026-11-03",
+     "area_m2": 84.587,
+     "floor": 10,
+     "price_man": 360000
+    },
+    {
+     "contract_date": "2026-05-06",
+     "area_m2": 84.891,
+     "floor": 25,
+     "price_man": 255100
+    },
+    {
+     "contract_date": "2026-04-16",
+     "area_m2": 59.946,
+     "floor": 7,
+     "price_man": 237000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-318",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "712",
+   "trade_build_year": 1993,
+   "kapt_approved_on": "1993-11-01",
+   "kapt_households": 498,
+   "recent_trades": [
+    {
+     "contract_date": "2026-05-08",
+     "area_m2": 129.45,
+     "floor": 2,
+     "price_man": 231000
+    },
+    {
+     "contract_date": "2026-05-06",
+     "area_m2": 97.63,
+     "floor": 7,
+     "price_man": 240000
+    },
+    {
+     "contract_date": "2026-01-14",
+     "area_m2": 97.63,
+     "floor": 7,
+     "price_man": 270000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-283",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "652",
+   "trade_build_year": 1984,
+   "kapt_approved_on": "1984-12-31",
+   "kapt_households": 405,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-22",
+     "area_m2": 104.43,
+     "floor": 7,
+     "price_man": 295000
+    },
+    {
+     "contract_date": "2026-09-11",
+     "area_m2": 133.46,
+     "floor": 2,
+     "price_man": 330000
+    },
+    {
+     "contract_date": "2026-06-01",
+     "area_m2": 104.43,
+     "floor": 1,
+     "price_man": 295000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4510",
+   "bjd_code": "1168011500",
+   "dong_name": "수서동",
+   "jibun": "799",
+   "trade_build_year": 2016,
+   "kapt_approved_on": "2016-07-27",
+   "kapt_households": 400,
+   "recent_trades": [
+    {
+     "contract_date": "2026-10-15",
+     "area_m2": 124.5792,
+     "floor": 8,
+     "price_man": 340000
+    },
+    {
+     "contract_date": "2026-06-05",
+     "area_m2": 124.5792,
+     "floor": 10,
+     "price_man": 320000
+    },
+    {
+     "contract_date": "2026-05-22",
+     "area_m2": 124.5802,
+     "floor": 2,
+     "price_man": 288000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-5242",
+   "bjd_code": "1168011200",
+   "dong_name": "자곡동",
+   "jibun": "BL-",
+   "trade_build_year": 2023,
+   "kapt_approved_on": "2023-06-13",
+   "kapt_households": 597,
+   "recent_trades": []
+  },
+  {
+   "apt_seq": "11680-5114",
+   "bjd_code": "1168010800",
+   "dong_name": "논현동",
+   "jibun": "106",
+   "trade_build_year": 2023,
+   "kapt_approved_on": "2023-02-28",
+   "kapt_households": 0,
+   "recent_trades": [
+    {
+     "contract_date": "2025-12-19",
+     "area_m2": 43.01,
+     "floor": 7,
+     "price_man": 81000
+    },
+    {
+     "contract_date": "2025-12-08",
+     "area_m2": 43.01,
+     "floor": 10,
+     "price_man": 85000
+    },
+    {
+     "contract_date": "2025-06-25",
+     "area_m2": 43.01,
+     "floor": 15,
+     "price_man": 89000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-178",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "3-3",
+   "trade_build_year": 1996,
+   "kapt_approved_on": "1996-04-08",
+   "kapt_households": 139,
+   "recent_trades": [
+    {
+     "contract_date": "2026-01-27",
+     "area_m2": 84.6,
+     "floor": 1,
+     "price_man": 249000
+    },
+    {
+     "contract_date": "2025-11-01",
+     "area_m2": 59.43,
+     "floor": 16,
+     "price_man": 193000
+    },
+    {
+     "contract_date": "2025-06-21",
+     "area_m2": 84.6,
+     "floor": 14,
+     "price_man": 225000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3766",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "713-7",
+   "trade_build_year": 2007,
+   "kapt_approved_on": "2007-11-30",
+   "kapt_households": 288,
+   "recent_trades": [
+    {
+     "contract_date": "2026-05-25",
+     "area_m2": 138.16,
+     "floor": 23,
+     "price_man": 367500
+    },
+    {
+     "contract_date": "2026-04-23",
+     "area_m2": 158.58,
+     "floor": 7,
+     "price_man": 368000
+    },
+    {
+     "contract_date": "2026-04-10",
+     "area_m2": 157.37,
+     "floor": 14,
+     "price_man": 363000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3632",
+   "bjd_code": "1168010500",
+   "dong_name": "삼성동",
+   "jibun": "104-10",
+   "trade_build_year": 2005,
+   "kapt_approved_on": "2005-12-29",
+   "kapt_households": 77,
+   "recent_trades": [
+    {
+     "contract_date": "2024-10-22",
+     "area_m2": 84.98,
+     "floor": 5,
+     "price_man": 225000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-73",
+   "bjd_code": "1168010400",
+   "dong_name": "청담동",
+   "jibun": "43",
+   "trade_build_year": 1999,
+   "kapt_approved_on": "1999-10-29",
+   "kapt_households": 100,
+   "recent_trades": [
+    {
+     "contract_date": "2026-03-14",
+     "area_m2": 59.97,
+     "floor": 3,
+     "price_man": 209000
+    },
+    {
+     "contract_date": "2026-03-03",
+     "area_m2": 118.53,
+     "floor": 11,
+     "price_man": 268000
+    },
+    {
+     "contract_date": "2026-02-28",
+     "area_m2": 84.91,
+     "floor": 14,
+     "price_man": 255000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-351",
+   "bjd_code": "1168011800",
+   "dong_name": "도곡동",
+   "jibun": "961",
+   "trade_build_year": 1994,
+   "kapt_approved_on": "1994-12-30",
+   "kapt_households": 211,
+   "recent_trades": [
+    {
+     "contract_date": "2026-07-13",
+     "area_m2": 84.96,
+     "floor": 6,
+     "price_man": 235000
+    },
+    {
+     "contract_date": "2026-05-08",
+     "area_m2": 84.96,
+     "floor": 13,
+     "price_man": 235000
+    },
+    {
+     "contract_date": "2025-06-27",
+     "area_m2": 84.96,
+     "floor": 5,
+     "price_man": 220000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-505",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "12-2",
+   "trade_build_year": 2004,
+   "kapt_approved_on": "2004-06-17",
+   "kapt_households": 212,
+   "recent_trades": [
+    {
+     "contract_date": "2026-05-15",
+     "area_m2": 153.8,
+     "floor": 19,
+     "price_man": 320000
+    },
+    {
+     "contract_date": "2026-03-11",
+     "area_m2": 134.3,
+     "floor": 17,
+     "price_man": 186000
+    },
+    {
+     "contract_date": "2025-11-23",
+     "area_m2": 168.42,
+     "floor": 20,
+     "price_man": 300000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-284",
+   "bjd_code": "1168010300",
+   "dong_name": "개포동",
+   "jibun": "658-1",
+   "trade_build_year": 1987,
+   "kapt_approved_on": "1987-11-21",
+   "kapt_households": 270,
+   "recent_trades": [
+    {
+     "contract_date": "2025-07-22",
+     "area_m2": 54.98,
+     "floor": 5,
+     "price_man": 218000
+    },
+    {
+     "contract_date": "2025-05-14",
+     "area_m2": 54.98,
+     "floor": 5,
+     "price_man": 194000
+    },
+    {
+     "contract_date": "2025-03-23",
+     "area_m2": 67.28,
+     "floor": 4,
+     "price_man": 210000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3821",
+   "bjd_code": "1168010700",
+   "dong_name": "신사동",
+   "jibun": "506-9",
+   "trade_build_year": 2008,
+   "kapt_approved_on": "2008-10-06",
+   "kapt_households": 0,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-16",
+     "area_m2": 84.89,
+     "floor": 3,
+     "price_man": 147000
+    },
+    {
+     "contract_date": "2024-11-29",
+     "area_m2": 84.89,
+     "floor": 9,
+     "price_man": 218000
+    },
+    {
+     "contract_date": "2024-06-08",
+     "area_m2": 84.89,
+     "floor": 9,
+     "price_man": 230000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-396",
+   "bjd_code": "1168010600",
+   "dong_name": "대치동",
+   "jibun": "910-6",
+   "trade_build_year": 2003,
+   "kapt_approved_on": "2003-08-28",
+   "kapt_households": 19,
+   "recent_trades": [
+    {
+     "contract_date": "2026-06-23",
+     "area_m2": 156.21,
+     "floor": 7,
+     "price_man": 255000
+    },
+    {
+     "contract_date": "2025-02-26",
+     "area_m2": 137.4,
+     "floor": 6,
+     "price_man": 230000
+    },
+    {
+     "contract_date": "2025-02-26",
+     "area_m2": 137.4,
+     "floor": 6,
+     "price_man": 230000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-78",
+   "bjd_code": "1168010400",
+   "dong_name": "청담동",
+   "jibun": "127-31",
+   "trade_build_year": 1999,
+   "kapt_approved_on": "1999-06-19",
+   "kapt_households": 317,
+   "recent_trades": [
+    {
+     "contract_date": "2026-06-20",
+     "area_m2": 59.95,
+     "floor": 9,
+     "price_man": 240000
+    },
+    {
+     "contract_date": "2026-05-19",
+     "area_m2": 85,
+     "floor": 3,
+     "price_man": 190000
+    },
+    {
+     "contract_date": "2026-05-13",
+     "area_m2": 59.95,
+     "floor": 9,
+     "price_man": 242500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-4296",
+   "bjd_code": "1168010100",
+   "dong_name": "역삼동",
+   "jibun": "709-5",
+   "trade_build_year": 2014,
+   "kapt_approved_on": "2014-01-24",
+   "kapt_households": 411,
+   "recent_trades": [
+    {
+     "contract_date": "2026-09-15",
+     "area_m2": 92.6232,
+     "floor": 16,
+     "price_man": 330000
+    },
+    {
+     "contract_date": "2026-05-21",
+     "area_m2": 92.6232,
+     "floor": 8,
+     "price_man": 270000
+    },
+    {
+     "contract_date": "2026-05-09",
+     "area_m2": 70.8333,
+     "floor": 3,
+     "price_man": 286000
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3633",
+   "bjd_code": "1168010400",
+   "dong_name": "청담동",
+   "jibun": "15",
+   "trade_build_year": 2005,
+   "kapt_approved_on": "2006-04-27",
+   "kapt_households": 142,
+   "recent_trades": [
+    {
+     "contract_date": "2026-07-15",
+     "area_m2": 98.05,
+     "floor": 9,
+     "price_man": 203750
+    },
+    {
+     "contract_date": "2026-05-14",
+     "area_m2": 107.71,
+     "floor": 6,
+     "price_man": 242000
+    },
+    {
+     "contract_date": "2026-02-11",
+     "area_m2": 98.05,
+     "floor": 6,
+     "price_man": 261500
+    }
+   ]
+  },
+  {
+   "apt_seq": "11680-3704",
+   "bjd_code": "1168010400",
+   "dong_name": "청담동",
+   "jibun": "15-21",
+   "trade_build_year": 2006,
+   "kapt_approved_on": "2006-04-27",
+   "kapt_households": 142,
+   "recent_trades": [
+    {
+     "contract_date": "2026-04-14",
+     "area_m2": 84.79,
+     "floor": 4,
+     "price_man": 220000
+    },
+    {
+     "contract_date": "2025-07-16",
+     "area_m2": 119.55,
+     "floor": 2,
+     "price_man": 265000
+    },
+    {
+     "contract_date": "2025-03-09",
+     "area_m2": 84.77,
+     "floor": 2,
+     "price_man": 210000
+    }
+   ]
+  }
+ ]
+}

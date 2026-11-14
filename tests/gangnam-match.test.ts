@@ -49,12 +49,14 @@ const K = (
   pnu: string | null,
   bjd = '1168010600',
   alt: string[] = [],
+  approvedYear: number | null = null,
 ): KaptLite => ({
   kapt_code: code,
   name,
   bjd_code: bjd,
   pnu,
   pnu_alt: alt,
+  approved_year: approvedYear,
 });
 const S = (
   seq: string,
@@ -62,12 +64,14 @@ const S = (
   pnu: string | null,
   bjd = '1168010600',
   trades = 10,
+  buildYear: number | null = null,
 ): SeqInfo => ({
   apt_seq: seq,
   names: [name],
   bjd_code: bjd,
   jibun: '1',
   pnu,
+  build_year: buildYear,
   trade_count: trades,
   rent_count: 0,
 });
@@ -125,6 +129,43 @@ describe('매칭 규칙', () => {
     ]);
     expect(r2.kapt_code).toBeNull();
     expect(r2.candidates).toHaveLength(2);
+  });
+
+  it('2b pnu_buildyear: 같은 PNU 후보 중 건축연도 1년 이내가 하나면 연결', () => {
+    const r = matchAptSeq(S('11680-7', '무엇', PNU_A, undefined, 10, 1998), [
+      K('A1', '가', PNU_A, undefined, [], 1997),
+      K('A2', '나', PNU_A, undefined, [], 2005),
+    ]);
+    expect(r).toMatchObject({ kapt_code: 'A1', match_method: 'pnu_buildyear' });
+  });
+
+  it('2b pnu_buildyear: 1년 이내가 둘이면 리뷰(미매칭), 건축연도가 없어도 미매칭', () => {
+    const kapts = [
+      K('A1', '가', PNU_A, undefined, [], 1997),
+      K('A2', '나', PNU_A, undefined, [], 1999),
+    ];
+    const r = matchAptSeq(S('11680-8', '무엇', PNU_A, undefined, 10, 1998), kapts);
+    expect(r.kapt_code).toBeNull();
+    expect(r.candidates.sort()).toEqual(['A1', 'A2']);
+    expect(r.reason).toContain('1년 이내 단지도 2개');
+    expect(matchAptSeq(S('11680-9', '무엇', PNU_A), kapts).kapt_code).toBeNull();
+  });
+
+  it('2b pnu_buildyear: 차수가 다르면 연결하지 않는다(신현대 11차 ↔ 12차)', () => {
+    const r = matchAptSeq(S('11680-10', '신현대11차', PNU_A, undefined, 10, 1983), [
+      K('A1', '신현대12차', PNU_A, undefined, [], 1983),
+      K('A2', '가', PNU_A, undefined, [], 1983),
+    ]);
+    expect(r.kapt_code).toBeNull();
+  });
+
+  it('2b는 P5.1 기준 비교(buildYear: false)에서는 쓰지 않는다', () => {
+    const kapts = [
+      K('A1', '가', PNU_A, undefined, [], 1997),
+      K('A2', '나', PNU_A, undefined, [], 2005),
+    ];
+    const seq = S('11680-11', '무엇', PNU_A, undefined, 10, 1998);
+    expect(matchAptSeq(seq, kapts, [], { buildYear: false }).kapt_code).toBeNull();
   });
 
   it('통계: 거래 가중·단지 기준 매칭률, 방법별 건수', () => {

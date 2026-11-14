@@ -8,18 +8,22 @@ import YAML from 'yaml';
 import { ROOT } from '../lib/env';
 import { commitOutputs } from '../lib/atomic';
 import type { GangnamSource } from '../../src/data/gangnam';
+import type { NameAlias } from './names';
 
 export const LAWD_CD = '11680'; // 서울특별시 강남구
 
 export const P = {
   rawMolit: path.join(ROOT, 'data-src', 'raw', 'molit'),
   rawKapt: path.join(ROOT, 'data-src', 'raw', 'kapt'),
-  rawVworld: path.join(ROOT, 'data-src', 'raw', 'vworld'),
   derived: path.join(ROOT, 'data-src', 'derived'),
   review: path.join(ROOT, 'data-src', 'review'),
   manual: path.join(ROOT, 'data-src', 'manual'),
   bjdYaml: path.join(ROOT, 'data-src', 'gangnam-bjd.yaml'),
   aliasesYaml: path.join(ROOT, 'data-src', 'name-aliases.yaml'),
+  brandYaml: path.join(ROOT, 'data-src', 'brand-map.yaml'),
+  gisBuilding: path.join(ROOT, 'data-src', 'manual', 'gis-building'),
+  officialApt: path.join(ROOT, 'data-src', 'manual', 'official-apt'),
+  officialLayout: path.join(ROOT, 'data-src', 'official-apt-layout.yaml'),
   goldset: path.join(ROOT, 'evals', 'goldset', 'complexes.yaml'),
   public: path.join(ROOT, 'public', 'data', 'gangnam'),
 };
@@ -104,6 +108,29 @@ export function readAliases(file = P.aliasesYaml): { from: string; to: string }[
     aliases?: { from: string; to: string }[] | null;
   } | null;
   return (doc?.aliases ?? []).map((a) => ({ from: String(a.from), to: String(a.to) }));
+}
+
+// ── 브랜드 표기(data-src/brand-map.yaml) ─────────────────────
+
+/** brand-map.yaml → 정규화용 별칭(brand: true). 정규 표기 자체는 넣지 않는다 */
+export function readBrandMap(file = P.brandYaml): NameAlias[] {
+  if (!fs.existsSync(file)) return [];
+  const doc = YAML.parse(fs.readFileSync(file, 'utf8')) as {
+    brands?: { canonical: string; variants: string[] }[] | null;
+  } | null;
+  const out: NameAlias[] = [];
+  for (const b of doc?.brands ?? []) {
+    if (!b.canonical || !Array.isArray(b.variants)) {
+      throw new Error(`brand-map.yaml 형식 오류: ${JSON.stringify(b)}`);
+    }
+    for (const v of b.variants) out.push({ from: String(v), to: String(b.canonical), brand: true });
+  }
+  return out;
+}
+
+/** 이름 정규화 규칙 전체: 브랜드 표기 + 단지 별칭 */
+export function readNameRules(): NameAlias[] {
+  return [...readBrandMap(), ...readAliases()];
 }
 
 /** "2026-11-14" (KST 기준 오늘) */

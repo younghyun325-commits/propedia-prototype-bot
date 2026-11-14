@@ -1,455 +1,485 @@
 # 단지 매칭 골드셋(검수용). match:complexes가 처음 한 번 만든다(시드 20261114, 거래 수 상위 20개 포함).
+# P5.2에서 새로 연결된 단지를 최대 10개 더한다(이미 있는 항목은 바꾸지 않는다).
 # 사람이 실거래 이름과 K-apt 이름이 같은 단지인지 확인해 human_checked를 바꾼다:
-#   true  = 맞게 묶임, false = 틀림(이 경우 note에 이유). 확인 전 항목은 정확도 계산에서 뺀다.
+#   true = 맞게 묶임, false = 틀림(note에 이유), null = 확인 전·모르겠음(정확도 계산에서 뺀다).
+# /dev/goldset 화면(npm run dev)에서 확인하고 [YAML 내보내기]로 이 파일을 덮어써도 된다.
 # 확인한 값은 다시 실행해도 지워지지 않는다(--reset-goldset을 주면 새로 뽑는다).
+
 items:
-  - apt_seq: 11680-3623
-    trade_name: 도곡렉슬
-    kapt_name: 도곡렉슬
-    kapt_code: A13527203
+  - apt_seq: "11680-3623"
+    trade_name: "도곡렉슬"
+    kapt_name: "도곡렉슬"
+    kapt_code: "A13527203"
     pnu: "1168011800105270000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 275
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-314
-    trade_name: 까치마을
-    kapt_name: 수서까치마을
-    kapt_code: A13522007
+  - apt_seq: "11680-314"
+    trade_name: "까치마을"
+    kapt_name: "수서까치마을"
+    kapt_code: "A13522007"
     pnu: "1168011500107460000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 238
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4929
-    trade_name: 개포래미안포레스트
-    kapt_name: 개포래미안포레스트
-    kapt_code: A10024564
+  - apt_seq: "11680-4929"
+    trade_name: "개포래미안포레스트"
+    kapt_name: "개포래미안포레스트"
+    kapt_code: "A10024564"
     pnu: "1168010300112820000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 226
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-218
-    trade_name: 은마
-    kapt_name: 은마
-    kapt_code: A13583507
+  - apt_seq: "11680-218"
+    trade_name: "은마"
+    kapt_name: "은마"
+    kapt_code: "A13583507"
     pnu: "1168010600103160000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 182
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4800
-    trade_name: 래미안블레스티지
-    kapt_name: 래미안블레스티지
-    kapt_code: A10025675
+  - apt_seq: "11680-4800"
+    trade_name: "래미안블레스티지"
+    kapt_name: "래미안블레스티지"
+    kapt_code: "A10025675"
     pnu: "1168010300112800000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 174
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-319
-    trade_name: 신동아
-    kapt_name: 수서신동아
-    kapt_code: A13522006
+  - apt_seq: "11680-319"
+    trade_name: "신동아"
+    kapt_name: "수서신동아"
+    kapt_code: "A13522006"
     pnu: "1168011500107360000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 153
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-5235
-    trade_name: 개포자이프레지던스
-    kapt_name: 개포자이프레지던스
-    kapt_code: A10023348
+  - apt_seq: "11680-5235"
+    trade_name: "개포자이프레지던스"
+    kapt_name: "개포자이프레지던스"
+    kapt_code: "A10023348"
     pnu: "1168010300112840000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 135
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4375
-    trade_name: 강남자곡 힐스테이트
-    kapt_name: 강남자곡힐스테이트아파트
-    kapt_code: A10027985
+  - apt_seq: "11680-4375"
+    trade_name: "강남자곡 힐스테이트"
+    kapt_name: "강남자곡힐스테이트아파트"
+    kapt_code: "A10027985"
     pnu: "1168011200106190000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 126
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3834
-    trade_name: 삼성동힐스테이트 1단지
-    kapt_name: 삼성힐스테이트1단지
-    kapt_code: A13509012
+  - apt_seq: "11680-3834"
+    trade_name: "삼성동힐스테이트 1단지"
+    kapt_name: "삼성힐스테이트1단지"
+    kapt_code: "A13509012"
     pnu: "1168010500100160002"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 113
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4090
-    trade_name: 세곡푸르지오
-    kapt_name: 세곡푸르지오
-    kapt_code: A13519006
+  - apt_seq: "11680-4090"
+    trade_name: "세곡푸르지오"
+    kapt_name: "세곡푸르지오"
+    kapt_code: "A13519006"
     pnu: "1168011100105330000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 113
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4394
-    trade_name: 래미안대치팰리스
-    kapt_name: 래미안 대치 팰리스
-    kapt_code: A10027800
+  - apt_seq: "11680-4394"
+    trade_name: "래미안대치팰리스"
+    kapt_name: "래미안 대치 팰리스"
+    kapt_code: "A10027800"
     pnu: "1168010600110270000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 113
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-308
-    trade_name: 푸른마을아파트101동~111동
-    kapt_name: 푸른마을아파트
-    kapt_code: A13594203
+  - apt_seq: "11680-308"
+    trade_name: "푸른마을아파트101동~111동"
+    kapt_name: "푸른마을아파트"
+    kapt_code: "A13594203"
     pnu: "1168011400107190000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 108
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3621
-    trade_name: 역삼래미안
-    kapt_name: 역삼래미안
-    kapt_code: A13592706
+  - apt_seq: "11680-3621"
+    trade_name: "역삼래미안"
+    kapt_name: "역삼래미안"
+    kapt_code: "A13592706"
     pnu: "1168010100107570000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 108
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4332
-    trade_name: 강남자곡아이파크
-    kapt_name: 강남자곡아이파크
-    kapt_code: A10028172
+  - apt_seq: "11680-4332"
+    trade_name: "강남자곡아이파크"
+    kapt_name: "강남자곡아이파크"
+    kapt_code: "A10028172"
     pnu: "1168011200106020000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 103
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-279
-    trade_name: 삼익대청아파트
-    kapt_name: 대청
-    kapt_code: A13594007
+  - apt_seq: "11680-279"
+    trade_name: "삼익대청아파트"
+    kapt_name: "대청"
+    kapt_code: "A13594007"
     pnu: "1168010300100120000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 99
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4780
-    trade_name: 래미안 개포 루체하임
-    kapt_name: 래미안개포루체하임
-    kapt_code: A10025823
+  - apt_seq: "11680-4780"
+    trade_name: "래미안 개포 루체하임"
+    kapt_name: "래미안개포루체하임"
+    kapt_code: "A10025823"
     pnu: "1168011400107410000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 98
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4850
-    trade_name: 디에이치아너힐즈
-    kapt_name: 디에이치 아너힐즈
-    kapt_code: A10025203
+  - apt_seq: "11680-4850"
+    trade_name: "디에이치아너힐즈"
+    kapt_name: "디에이치 아너힐즈"
+    kapt_code: "A10025203"
     pnu: "1168010300112810000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 97
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-290
-    trade_name: 개포주공6단지
-    kapt_name: 개포주공6단지
-    kapt_code: A13599303
+  - apt_seq: "11680-290"
+    trade_name: "개포주공6단지"
+    kapt_name: "개포주공6단지"
+    kapt_code: "A13599303"
     pnu: "1168010300101850000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 94
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4319
-    trade_name: 래미안강남힐즈
-    kapt_name: 래미안강남힐즈
-    kapt_code: A13520003
+  - apt_seq: "11680-4319"
+    trade_name: "래미안강남힐즈"
+    kapt_name: "래미안강남힐즈"
+    kapt_code: "A13520003"
     pnu: "1168011200106110000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 94
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4324
-    trade_name: 강남데시앙포레
-    kapt_name: 강남데시앙포레
-    kapt_code: A13552002
+  - apt_seq: "11680-4324"
+    trade_name: "강남데시앙포레"
+    kapt_name: "강남데시앙포레"
+    kapt_code: "A13552002"
     pnu: "1168011500107950000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 90
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-18
-    trade_name: 알파임하우스1
-    kapt_name: 알파임하우스아파트
-    kapt_code: A10020117
+  - apt_seq: "11680-18"
+    trade_name: "알파임하우스1"
+    kapt_name: "알파임하우스아파트"
+    kapt_code: "A10020117"
     pnu: "1168010700106490005"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 3
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3830
-    trade_name: 현대힐스테이트2단지
-    kapt_name: 삼성동힐스테이트2단지
-    kapt_code: A13570501
+  - apt_seq: "11680-3830"
+    trade_name: "현대힐스테이트2단지"
+    kapt_name: "삼성동힐스테이트2단지"
+    kapt_code: "A13570501"
     pnu: "1168010500100500000"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 70
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-192
-    trade_name: 삼성풍림2차아파트
-    kapt_name: 삼성풍림2차아파트
-    kapt_code: A10022130
+  - apt_seq: "11680-192"
+    trade_name: "삼성풍림2차아파트"
+    kapt_name: "삼성풍림2차아파트"
+    kapt_code: "A10022130"
     pnu: "1168010500101040000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 3
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-5056
-    trade_name: 강남센트럴아이파크
-    kapt_name: 강남센트럴아이파크
-    kapt_code: A10023825
+  - apt_seq: "11680-5056"
+    trade_name: "강남센트럴아이파크"
+    kapt_name: "강남센트럴아이파크"
+    kapt_code: "A10023825"
     pnu: "1168010100109020000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 34
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-316
-    trade_name: 삼성
-    kapt_name: 수서삼성
-    kapt_code: A13522004
+  - apt_seq: "11680-316"
+    trade_name: "삼성"
+    kapt_name: "수서삼성"
+    kapt_code: "A13522004"
     pnu: "1168011500107470000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 56
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-177
-    trade_name: 서광아파트
-    kapt_name: 삼성서광
-    kapt_code: A13509006
+  - apt_seq: "11680-177"
+    trade_name: "서광아파트"
+    kapt_name: "삼성서광"
+    kapt_code: "A13509006"
     pnu: "1168010500100020000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 31
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-2
-    trade_name: 압구정대원칸타빌아파트
-    kapt_name: 압구정대원칸타빌아파트
-    kapt_code: A10024805
+  - apt_seq: "11680-2"
+    trade_name: "압구정대원칸타빌아파트"
+    kapt_name: "압구정대원칸타빌아파트"
+    kapt_code: "A10024805"
     pnu: "1168010700106590000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 13
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-332
-    trade_name: 삼익
-    kapt_name: 역삼삼익
-    kapt_code: A13527006
+  - apt_seq: "11680-332"
+    trade_name: "삼익"
+    kapt_name: "역삼삼익"
+    kapt_code: "A13527006"
     pnu: "1168011800108690000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 20
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3728
-    trade_name: 롯데캐슬노블
-    kapt_name: 롯데캐슬노블
-    kapt_code: A10024813
+  - apt_seq: "11680-3728"
+    trade_name: "롯데캐슬노블"
+    kapt_name: "롯데캐슬노블"
+    kapt_code: "A10024813"
     pnu: "1168010100108350068"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 15
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-519
-    trade_name: 삼성동대성유니드
-    kapt_name: 삼성동대성유니드
-    kapt_code: A10024435
+  - apt_seq: "11680-519"
+    trade_name: "삼성동대성유니드"
+    kapt_name: "삼성동대성유니드"
+    kapt_code: "A10024435"
     pnu: "1168010500101290000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 4
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-5272
-    trade_name: 원에디션강남
-    kapt_name: 원에디션강남
-    kapt_code: A10022749
+  - apt_seq: "11680-5272"
+    trade_name: "원에디션강남"
+    kapt_name: "원에디션강남"
+    kapt_code: "A10022749"
     pnu: "1168010100106530004"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 0
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-493
-    trade_name: 역삼우정에쉐르2
-    kapt_name: 역삼우정에쉐르2
-    kapt_code: A10020216
+  - apt_seq: "11680-493"
+    trade_name: "역삼우정에쉐르2"
+    kapt_name: "역삼우정에쉐르2"
+    kapt_code: "A10020216"
     pnu: "1168010100107070018"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 5
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-349
-    trade_name: 한신(개포)
-    kapt_name: 도곡개포한신아파트
-    kapt_code: A13527016
+  - apt_seq: "11680-349"
+    trade_name: "한신(개포)"
+    kapt_name: "도곡개포한신아파트"
+    kapt_code: "A13527016"
     pnu: "1168011800104640000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 40
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-558
-    trade_name: 두산위브1단지
-    kapt_name: 논현두산위브1단지
-    kapt_code: A13501005
+  - apt_seq: "11680-558"
+    trade_name: "두산위브1단지"
+    kapt_name: "논현두산위브1단지"
+    kapt_code: "A13501005"
     pnu: "1168010800102520001"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 9
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3760
-    trade_name: 역삼2차아이파크
-    kapt_name: 역삼2차아이파크
-    kapt_code: A13579503
+  - apt_seq: "11680-3760"
+    trade_name: "역삼2차아이파크"
+    kapt_name: "역삼2차아이파크"
+    kapt_code: "A13579503"
     pnu: "1168010100107650032"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 12
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-318
-    trade_name: 수서한아름
-    kapt_name: 수서한아름
-    kapt_code: A13588402
+  - apt_seq: "11680-318"
+    trade_name: "수서한아름"
+    kapt_name: "수서한아름"
+    kapt_code: "A13588402"
     pnu: "1168011500107120000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 40
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-283
-    trade_name: 개포우성3차
-    kapt_name: 개포우성3차
-    kapt_code: A13524004
+  - apt_seq: "11680-283"
+    trade_name: "개포우성3차"
+    kapt_name: "개포우성3차"
+    kapt_code: "A13524004"
     pnu: "1168010300106520000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 28
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-4510
-    trade_name: 강남 더샵 포레스트
-    kapt_name: 강남더샵포레스트
-    kapt_code: A10027446
+  - apt_seq: "11680-4510"
+    trade_name: "강남 더샵 포레스트"
+    kapt_name: "강남더샵포레스트"
+    kapt_code: "A10027446"
     pnu: "1168011500107990000"
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 25
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-5242
-    trade_name: 디아크리온강남
-    kapt_name: 디아크리온강남 아파트
-    kapt_code: A10023132
+  - apt_seq: "11680-5242"
+    trade_name: "디아크리온강남"
+    kapt_name: "디아크리온강남 아파트"
+    kapt_code: "A10023132"
     pnu: null
-    match_method: bjd_name
+    match_method: "bjd_name"
     trade_count: 0
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-5114
-    trade_name: 펜트힐캐스케이드
-    kapt_name: 펜트힐 캐스케이드
-    kapt_code: A10020220
+  - apt_seq: "11680-5114"
+    trade_name: "펜트힐캐스케이드"
+    kapt_name: "펜트힐 캐스케이드"
+    kapt_code: "A10020220"
     pnu: "1168010800101060000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 6
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-178
-    trade_name: 석탑아파트101동
-    kapt_name: 삼성석탑아파트
-    kapt_code: A10023939
+  - apt_seq: "11680-178"
+    trade_name: "석탑아파트101동"
+    kapt_name: "삼성석탑아파트"
+    kapt_code: "A10023939"
     pnu: "1168010500100030003"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 11
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3766
-    trade_name: 래미안펜타빌
-    kapt_name: 역삼래미안펜타빌
-    kapt_code: A13508006
+  - apt_seq: "11680-3766"
+    trade_name: "래미안펜타빌"
+    kapt_name: "역삼래미안펜타빌"
+    kapt_code: "A13508006"
     pnu: "1168010100107130007"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 17
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3632
-    trade_name: 레미안삼성1차(101동)
-    kapt_name: 래미안삼성1차104단지
-    kapt_code: A13570502
+  - apt_seq: "11680-3632"
+    trade_name: "레미안삼성1차(101동)"
+    kapt_name: "래미안삼성1차104단지"
+    kapt_code: "A13570502"
     pnu: "1168010500101040010"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 1
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-73
-    trade_name: 청담우방아파트
-    kapt_name: 청담우방아파트
-    kapt_code: A10024186
+  - apt_seq: "11680-73"
+    trade_name: "청담우방아파트"
+    kapt_name: "청담우방아파트"
+    kapt_code: "A10024186"
     pnu: "1168010400100430000"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 13
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-351
-    trade_name: 현대아파트1동~3동
-    kapt_name: 도곡현대
-    kapt_code: A13586102
+  - apt_seq: "11680-351"
+    trade_name: "현대아파트1동~3동"
+    kapt_name: "도곡현대"
+    kapt_code: "A13586102"
     pnu: "1168011800109610000"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 24
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-505
-    trade_name: 개포자이
-    kapt_name: 개포자이아파트
-    kapt_code: A13593901
+  - apt_seq: "11680-505"
+    trade_name: "개포자이"
+    kapt_name: "개포자이아파트"
+    kapt_code: "A13593901"
     pnu: "1168010300100120002"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 8
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-284
-    trade_name: 개포6차우성아파트1동~8동
-    kapt_name: 개포6차우성아파트
-    kapt_code: A10023565
+  - apt_seq: "11680-284"
+    trade_name: "개포6차우성아파트1동~8동"
+    kapt_name: "개포6차우성아파트"
+    kapt_code: "A10023565"
     pnu: "1168010300106580001"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 10
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-3821
-    trade_name: 래미안신사
-    kapt_name: 신사삼성래미안아파트
-    kapt_code: A10024029
+  - apt_seq: "11680-3821"
+    trade_name: "래미안신사"
+    kapt_name: "신사삼성래미안아파트"
+    kapt_code: "A10024029"
     pnu: "1168010700105060009"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 3
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-396
-    trade_name: 풍림아이원2차202동
-    kapt_name: 대치풍림아이원아파트 1.2단지
-    kapt_code: A10025646
+  - apt_seq: "11680-396"
+    trade_name: "풍림아이원2차202동"
+    kapt_name: "대치풍림아이원아파트 1.2단지"
+    kapt_code: "A10025646"
     pnu: "1168010600109100006"
-    match_method: pnu_only
+    match_method: "pnu_only"
     trade_count: 3
-    human_checked: false
+    human_checked: null
     note: ""
-  - apt_seq: 11680-78
-    trade_name: 청담현대3차아파트
-    kapt_name: 청담현대3차
-    kapt_code: A13510102
+  - apt_seq: "11680-78"
+    trade_name: "청담현대3차아파트"
+    kapt_name: "청담현대3차"
+    kapt_code: "A13510102"
     pnu: "1168010400101270031"
-    match_method: pnu_name
+    match_method: "pnu_name"
     trade_count: 29
-    human_checked: false
+    human_checked: null
+    note: ""
+  - apt_seq: "11680-4296"
+    trade_name: "테헤란아이파크"
+    kapt_name: "테헤란 IPARK"
+    kapt_code: "A13508012"
+    pnu: "1168010100107090005"
+    match_method: "bjd_name"
+    trade_count: 55
+    human_checked: null
+    note: ""
+  - apt_seq: "11680-3633"
+    trade_name: "청담2차이-편한세상(204동)"
+    kapt_name: "청담2차e편한세상아파트"
+    kapt_code: "A10024640"
+    pnu: "1168010400100150000"
+    match_method: "bjd_name"
+    trade_count: 5
+    human_checked: null
+    note: ""
+  - apt_seq: "11680-3704"
+    trade_name: "청담2차이-편한세상(205동)"
+    kapt_name: "청담2차e편한세상아파트"
+    kapt_code: "A10024640"
+    pnu: "1168010400100150021"
+    match_method: "bjd_name"
+    trade_count: 4
+    human_checked: null
     note: ""

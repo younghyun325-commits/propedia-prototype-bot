@@ -4,7 +4,13 @@
  *   npm run match:complexes -- --reset-goldset   (골드셋을 새로 뽑는다. 사람이 검수한 값이 지워진다)
  *
  * 입력: data-src/derived/complexes-kapt.json, trades.json, rents.json,
- *       officetel-trades.json, officetel-rents.json, presale-trades.json, data-src/name-aliases.yaml
+ *       officetel-trades.json, officetel-rents.json, presale-trades.json,
+ *       data-src/brand-map.yaml(브랜드 표기), data-src/name-aliases.yaml(단지 별칭)
+ *
+ * 단지 범위(P5.2):
+ *   - K-apt 단지는 source 'kapt'. K-apt와 묶이지 않은 실거래 aptSeq는 단지 aptseq:{aptSeq}(source 'rtms_only')로
+ *     만든다(K-apt는 의무관리 대상 위주라 소규모 단지가 빠진다). 이름은 실거래에서 가장 많이 쓰인 표기.
+ *   - 매칭률은 전후 비교를 위해 P5.1 규칙(브랜드 표기 없음, pnu_buildyear 없음)으로도 한 번 더 계산한다.
  * 결과: data-src/derived/complex-index.json, trades-matched.json, rents-matched.json,
  *       officetel-index.json, officetel-trades-matched.json, officetel-rents-matched.json,
  *       presale-index.json, presale-matched.json,
@@ -13,7 +19,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import YAML from 'yaml';
+import {
+  goldsetAccuracy,
+  goldsetToYaml,
+  type GoldsetContext,
+  type GoldsetItem,
+} from '../src/data/goldset';
+import { updateGoldset, type GoldsetPick } from './gangnam/goldset';
 import type { AptSale, OfficetelSale, PresaleTrade, Rent } from './gangnam/molit';
 import type { KaptComplex } from './gangnam/kapt';
 import {
@@ -33,6 +45,8 @@ import {
   P,
   derivedFile,
   readAliases,
+  readBjdYaml,
+  readNameRules,
   readJsonIfExists,
   relPath,
   writeJsonAtomic,
@@ -59,14 +73,24 @@ export const F = {
   presaleMatched: derivedFile('presale-matched.json'),
   unmatchedCsv: path.join(P.review, 'complex-unmatched.csv'),
   presaleCsv: path.join(P.review, 'presale-unlinked.csv'),
+  goldsetContext: derivedFile('goldset-context.json'),
 };
+
+export type ComplexSource = 'kapt' | 'rtms_only';
 
 export interface IndexedComplex {
   complex_id: string;
-  kapt_code: string;
+  source: ComplexSource;
+  kapt_code: string | null;
   name: string;
-  kapt_type: string;
+  /** K-apt 분류 원문. rtms_only는 null */
+  kapt_type: string | null;
   bjd_code: string;
+  /** 지번(rtms_only만. K-apt는 주소에서) */
+  jibun: string | null;
+  build_year: number | null;
+  /** 좌표에 쓰는 PNU: K-apt는 pnu + pnu_alt, rtms_only는 실거래 PNU */
+  coord_pnus: string[];
   pnus: string[];
   apt_seqs: {
     apt_seq: string;
@@ -77,8 +101,26 @@ export interface IndexedComplex {
   }[];
 }
 
+export interface NewlyLinked {
+  apt_seq: string;
+  trade_name: string;
+  kapt_code: string;
+  kapt_name: string;
+  match_method: string;
+  trade_count: number;
+}
+
 export interface ComplexIndexFile extends DerivedHeader {
-  stats: MatchStats & { kapt_total: number; kapt_with_trades: number };
+  stats: MatchStats & {
+    kapt_total: number;
+    kapt_with_trades: number;
+    /** K-apt 단지 중 실거래와 연결된 비율 */
+    kapt_rate: number;
+    rtms_only: number;
+  };
+  /** P5.1 규칙(브랜드 표기·pnu_buildyear 없음)으로 계산한 값 */
+  baseline: MatchStats & { kapt_rate: number };
+  newly_linked: NewlyLinked[];
   complexes: IndexedComplex[];
   unmatched: (SeqInfo & { complex_id: string; candidates: string[]; reason: string })[];
 }
@@ -121,6 +163,7 @@ export function seqInfos(trades: readonly AptSale[], rents: readonly Rent[]): Se
     {
       names: string[];
       rows: { bjd: string; jibun: string; pnu: string | null }[];
+      years: number[];
       t: number;
       r: number;
     }
@@ -132,16 +175,20 @@ export function seqInfos(trades: readonly AptSale[], rents: readonly Rent[]): Se
     jibun: string,
     pnu: string | null,
     isTrade: boolean,
+    buildYear: number | null,
   ) => {
-    const e = m.get(seq) ?? { names: [], rows: [], t: 0, r: 0 };
+    const e = m.get(seq) ?? { names: [], rows: [], years: [], t: 0, r: 0 };
     e.names.push(name);
+    if (buildYear) e.years.push(buildYear);
     e.rows.push({ bjd, jibun, pnu });
     if (isTrade) e.t++;
     else e.r++;
     m.set(seq, e);
   };
-  for (const t of trades) add(t.apt_seq, t.apt_name, t.bjd_code, t.jibun, t.pnu, true);
-  for (const r of rents) if (r.apt_seq) add(r.apt_seq, r.name, r.bjd_code, r.jibun, r.pnu, false);
+  for (const t of trades)
+    add(t.apt_seq, t.apt_name, t.bjd_code, t.jibun, t.pnu, true, t.build_year);
+  for (const r of rents)
+    if (r.apt_seq) add(r.apt_seq, r.name, r.bjd_code, r.jibun, r.pnu, false, r.build_year);
   return [...m]
     .map(([apt_seq, e]) => {
       const loc = mostFrequent(e.rows.map((x) => JSON.stringify(x)))[0]!;
@@ -156,6 +203,7 @@ export function seqInfos(trades: readonly AptSale[], rents: readonly Rent[]): Se
         bjd_code: bjd,
         jibun,
         pnu,
+        build_year: mostFrequent(e.years)[0] ?? null,
         trade_count: e.t,
         rent_count: e.r,
       };
@@ -163,27 +211,29 @@ export function seqInfos(trades: readonly AptSale[], rents: readonly Rent[]): Se
     .sort((a, b) => (a.apt_seq < b.apt_seq ? -1 : 1));
 }
 
-export function goldsetYaml(
-  picked: {
-    apt_seq: string;
-    trade_name: string;
-    kapt_name: string;
-    kapt_code: string;
-    pnu: string | null;
-    match_method: string;
-    trade_count: number;
-  }[],
-): string {
-  const head = [
-    '# 단지 매칭 골드셋(검수용). match:complexes가 처음 한 번 만든다(시드 20261114, 거래 수 상위 20개 포함).',
-    '# 사람이 실거래 이름과 K-apt 이름이 같은 단지인지 확인해 human_checked를 바꾼다:',
-    '#   true  = 맞게 묶임, false = 틀림(이 경우 note에 이유). 확인 전 항목은 정확도 계산에서 뺀다.',
-    '# 확인한 값은 다시 실행해도 지워지지 않는다(--reset-goldset을 주면 새로 뽑는다).',
-    '',
-  ].join('\n');
-  return (
-    head + YAML.stringify({ items: picked.map((p) => ({ ...p, human_checked: false, note: '' })) })
-  );
+/** K-apt와 묶이지 않은 aptSeq 하나 → 단지(source 'rtms_only'). 세대수·사용승인일은 없다 */
+export function rtmsOnlyComplex(s: SeqInfo): IndexedComplex {
+  return {
+    complex_id: `aptseq:${s.apt_seq}`,
+    source: 'rtms_only',
+    kapt_code: null,
+    name: s.names[0]!,
+    kapt_type: null,
+    bjd_code: s.bjd_code,
+    jibun: s.jibun,
+    build_year: s.build_year,
+    coord_pnus: s.pnu ? [s.pnu] : [],
+    pnus: s.pnu ? [s.pnu] : [],
+    apt_seqs: [
+      {
+        apt_seq: s.apt_seq,
+        names: s.names,
+        match_method: 'rtms_only',
+        trade_count: s.trade_count,
+        rent_count: s.rent_count,
+      },
+    ],
+  };
 }
 
 async function main() {
@@ -199,7 +249,8 @@ async function main() {
   const offiT = readJsonIfExists<DerivedTradesFile<OfficetelSale>>(F.offiTrades);
   const offiR = readJsonIfExists<DerivedTradesFile<Rent>>(F.offiRents);
   const presaleFile = readJsonIfExists<DerivedTradesFile<PresaleTrade>>(F.presale);
-  const aliases = readAliases();
+  const aliases = readNameRules();
+  const baselineAliases = readAliases();
   const now = new Date().toISOString();
   const kapts: KaptComplex[] = kaptFile.complexes;
   const lite: KaptLite[] = kapts.map((k) => ({
@@ -208,6 +259,7 @@ async function main() {
     bjd_code: k.bjd_code,
     pnu: k.pnu,
     pnu_alt: k.pnu_alt,
+    approved_year: k.approved_on ? Number(k.approved_on.slice(0, 4)) : null,
   }));
   const sourcesOf = (...fs_: (DerivedHeader | null)[]) =>
     fs_.filter((x): x is DerivedHeader => x !== null).flatMap((x) => x.sources);
@@ -217,19 +269,46 @@ async function main() {
   const results: SeqMatch[] = seqs.map((s) => matchAptSeq(s, lite, aliases));
   const bySeq = new Map(results.map((r) => [r.apt_seq, r]));
   const stats = matchStats(seqs, results);
-  const complexes: IndexedComplex[] = kapts.map((k) => {
+  // 전후 비교: P5.1 규칙(브랜드 표기 없음, pnu_buildyear 없음)
+  const baseResults = seqs.map((s) => matchAptSeq(s, lite, baselineAliases, { buildYear: false }));
+  const baseBySeq = new Map(baseResults.map((r) => [r.apt_seq, r]));
+  const baseStats = matchStats(seqs, baseResults);
+  const kaptRate = (m: ReadonlyMap<string, SeqMatch>) => {
+    const linked = new Set([...m.values()].map((r) => r.kapt_code).filter(Boolean));
+    return kapts.length ? linked.size / kapts.length : 0;
+  };
+  const kaptOf = new Map(kapts.map((k) => [k.kapt_code, k]));
+  const newlyLinked: NewlyLinked[] = seqs
+    .filter((s) => bySeq.get(s.apt_seq)?.kapt_code && !baseBySeq.get(s.apt_seq)?.kapt_code)
+    .map((s) => {
+      const r = bySeq.get(s.apt_seq)!;
+      return {
+        apt_seq: s.apt_seq,
+        trade_name: s.names[0]!,
+        kapt_code: r.kapt_code!,
+        kapt_name: kaptOf.get(r.kapt_code!)?.name ?? '',
+        match_method: r.match_method!,
+        trade_count: s.trade_count,
+      };
+    })
+    .sort((a, b) => b.trade_count - a.trade_count || (a.apt_seq < b.apt_seq ? -1 : 1));
+
+  const kaptComplexes: IndexedComplex[] = kapts.map((k) => {
     const mine = seqs.filter((s) => bySeq.get(s.apt_seq)?.kapt_code === k.kapt_code);
+    const coordPnus = [...new Set([k.pnu, ...k.pnu_alt].filter((x): x is string => !!x))];
     return {
       complex_id: `kapt:${k.kapt_code}`,
+      source: 'kapt',
       kapt_code: k.kapt_code,
       name: k.name,
       kapt_type: k.kapt_type,
       bjd_code: k.bjd_code,
-      pnus: [
-        ...new Set(
-          [k.pnu, ...k.pnu_alt, ...mine.map((s) => s.pnu)].filter((x): x is string => !!x),
-        ),
-      ],
+      jibun: null,
+      build_year:
+        mostFrequent(mine.map((s) => s.build_year).filter((y): y is number => y !== null))[0] ??
+        null,
+      coord_pnus: coordPnus,
+      pnus: [...new Set([...coordPnus, ...mine.map((s) => s.pnu)].filter((x): x is string => !!x))],
       apt_seqs: mine.map((s) => ({
         apt_seq: s.apt_seq,
         names: s.names,
@@ -239,6 +318,9 @@ async function main() {
       })),
     };
   });
+  // K-apt와 묶이지 않은 실거래 aptSeq → rtms_only 단지
+  const rtmsOnly = seqs.filter((s) => !bySeq.get(s.apt_seq)?.kapt_code).map(rtmsOnlyComplex);
+  const complexes = [...kaptComplexes, ...rtmsOnly];
   const unmatched = seqs
     .filter((s) => !bySeq.get(s.apt_seq)?.kapt_code)
     .map((s) => {
@@ -252,8 +334,12 @@ async function main() {
     stats: {
       ...stats,
       kapt_total: kapts.length,
-      kapt_with_trades: complexes.filter((c) => c.apt_seqs.length > 0).length,
+      kapt_with_trades: kaptComplexes.filter((c) => c.apt_seqs.length > 0).length,
+      kapt_rate: kaptRate(bySeq),
+      rtms_only: rtmsOnly.length,
     },
+    baseline: { ...baseStats, kapt_rate: kaptRate(baseBySeq) },
+    newly_linked: newlyLinked,
     complexes,
     unmatched,
   };
@@ -448,48 +534,104 @@ async function main() {
   writeTextAtomic(F.unmatchedCsv, toCsv(csvRows));
   writeTextAtomic(F.presaleCsv, toCsv(presaleCsv));
 
-  // 골드셋: 사람이 검수한 값을 지우지 않도록 처음 한 번만 만든다
+  // 골드셋: 사람이 검수한 값을 지우지 않는다. 처음 한 번 50개, P5.2에서 새로 연결된 단지 10개 추가
   const reset = process.argv.includes('--reset-goldset');
-  if (!fs.existsSync(P.goldset) || reset) {
-    const matchedSeqs = seqs.filter((s) => bySeq.get(s.apt_seq)?.kapt_code);
-    const picked = pickGoldset(matchedSeqs).map((s) => {
-      const r = bySeq.get(s.apt_seq)!;
-      const k = kaptName.get(r.kapt_code!)!;
-      return {
-        apt_seq: s.apt_seq,
-        trade_name: s.names[0]!,
-        kapt_name: k.name,
-        kapt_code: k.kapt_code,
-        pnu: s.pnu,
-        match_method: r.match_method!,
-        trade_count: s.trade_count,
-      };
-    });
-    writeTextAtomic(P.goldset, goldsetYaml(picked));
-    console.log(`골드셋 ${picked.length}개 → ${relPath(P.goldset)} (검수 전)`);
-  } else {
-    const gs = YAML.parse(fs.readFileSync(P.goldset, 'utf8')) as {
-      items?: { human_checked: boolean | null }[];
+  const pick = (seq: SeqInfo): GoldsetPick => {
+    const r = bySeq.get(seq.apt_seq)!;
+    const k = kaptName.get(r.kapt_code!)!;
+    return {
+      apt_seq: seq.apt_seq,
+      trade_name: seq.names[0]!,
+      kapt_name: k.name,
+      kapt_code: k.kapt_code,
+      pnu: seq.pnu,
+      match_method: r.match_method!,
+      trade_count: seq.trade_count,
     };
-    const items = gs.items ?? [];
-    const checked = items.filter((i) => i.human_checked === true || i.human_checked === false);
+  };
+  const newlySeqs = newlyLinked.map((n) => seqs.find((s) => s.apt_seq === n.apt_seq)!);
+  const additions = pickGoldset(newlySeqs, 10, 5).map(pick);
+  let goldItems: GoldsetItem[];
+  if (!fs.existsSync(P.goldset) || reset) {
+    const matchedSeqs = seqs.filter((s) => baseBySeq.get(s.apt_seq)?.kapt_code);
+    goldItems = [...pickGoldset(matchedSeqs).map(pick), ...additions].map((p) => ({
+      ...p,
+      human_checked: null,
+      note: '',
+    }));
+    writeTextAtomic(P.goldset, goldsetToYaml(goldItems));
+    console.log(`골드셋 ${goldItems.length}개 → ${relPath(P.goldset)} (검수 전)`);
+  } else {
+    const text = fs.readFileSync(P.goldset, 'utf8');
+    const up = updateGoldset(text, additions);
+    goldItems = up.items;
+    const nextText = goldsetToYaml(goldItems);
+    if (nextText !== text) writeTextAtomic(P.goldset, nextText);
+    const acc = goldsetAccuracy(goldItems);
     console.log(
-      `골드셋 유지: ${items.length}개 중 확인 ${checked.length}개 (${relPath(P.goldset)})`,
+      `골드셋 ${goldItems.length}개(추가 ${up.added}, 확인 전 표기 false→null ${up.migrated}) 중 확인 ${acc.checked}개 (${relPath(P.goldset)})`,
     );
   }
+  // /dev/goldset 화면용 맥락(최근 거래 3건 등)
+  const bjdName = new Map(readBjdYaml().map((b) => [b.code, b.name]));
+  const seqOf = new Map(seqs.map((x) => [x.apt_seq, x]));
+  const recentBySeq = new Map<string, AptSale[]>();
+  for (const t of tradesFile.records) {
+    const arr = recentBySeq.get(t.apt_seq) ?? [];
+    arr.push(t);
+    recentBySeq.set(t.apt_seq, arr);
+  }
+  const context: GoldsetContext[] = goldItems.map((it) => {
+    const sq = seqOf.get(it.apt_seq);
+    const k = kaptName.get(it.kapt_code);
+    const recent = [...(recentBySeq.get(it.apt_seq) ?? [])]
+      .sort((a, b) => (a.contract_date < b.contract_date ? 1 : -1))
+      .slice(0, 3);
+    return {
+      apt_seq: it.apt_seq,
+      bjd_code: sq?.bjd_code ?? '',
+      dong_name: bjdName.get(sq?.bjd_code ?? '') ?? '',
+      jibun: sq?.jibun ?? '',
+      trade_build_year: sq?.build_year ?? null,
+      kapt_approved_on: k?.approved_on ?? null,
+      kapt_households: k?.households ?? null,
+      recent_trades: recent.map((t) => ({
+        contract_date: t.contract_date,
+        area_m2: t.area_m2,
+        floor: t.floor,
+        price_man: t.price_man,
+      })),
+    };
+  });
+  writeJsonAtomic([
+    {
+      file: F.goldsetContext,
+      data: { generated_at: now, sources: tradesFile.sources, context },
+      pretty: true,
+    },
+  ]);
 
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
   console.log(
-    `K-apt 단지 ${kapts.length}개, 실거래 aptSeq ${stats.apt_seq_total}개, 매칭 ${stats.apt_seq_matched}개`,
+    `K-apt 단지 ${kapts.length}개, 실거래 aptSeq ${stats.apt_seq_total}개, 매칭 ${stats.apt_seq_matched}개, rtms_only 단지 ${rtmsOnly.length}개`,
   );
   console.log(
-    `매칭률: 거래 가중 ${pct(stats.trade_weighted_rate)} (${stats.trades_matched}/${stats.trades_total}건), 단지(aptSeq) 기준 ${pct(stats.complex_rate)}`,
+    `P5.1 규칙 기준: 거래 가중 ${pct(baseStats.trade_weighted_rate)}, 실거래 단지 기준 ${pct(baseStats.complex_rate)}, K-apt 기준 ${pct(index.baseline.kapt_rate)}`,
+  );
+  console.log(
+    `매칭률: 거래 가중 ${pct(stats.trade_weighted_rate)} (${stats.trades_matched}/${stats.trades_total}건), 실거래 단지(aptSeq) 기준 ${pct(stats.complex_rate)}, K-apt 기준 ${pct(index.stats.kapt_rate)}`,
   );
   console.log(
     `방법별: ${Object.entries(stats.by_method)
       .map(([k, v]) => `${k} ${v}`)
       .join(', ')}`,
   );
+  console.log(`새로 연결된 aptSeq ${newlyLinked.length}개:`);
+  for (const n of newlyLinked) {
+    console.log(
+      `  ${n.apt_seq} ${n.trade_name} → ${n.kapt_code} ${n.kapt_name} (${n.match_method}, 매매 ${n.trade_count})`,
+    );
+  }
   console.log(`미매칭 상위 10개(거래 수 순):`);
   for (const u of unmatched.slice(0, 10)) {
     console.log(

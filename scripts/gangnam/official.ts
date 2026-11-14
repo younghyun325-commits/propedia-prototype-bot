@@ -1,42 +1,97 @@
 /**
- * 공동주택 공시가격(호별) 파일 해석과 요약. 순수 함수.
+ * 공동주택 공시가격(호별) 파일 해석·단지 연결·요약. 순수 함수(파일 읽기는 fetch-official-prices.ts).
  *
- * 수집 방식(2026-11-14 결정 전):
- *  - 브이월드 공동주택가격속성조회(getApartHousingPriceAttr)를 1개 단지로 시험했더니 INCORRECT_KEY.
- *    키가 이 API에 등록되지 않았거나 등록 도메인 문제다. 도메인 값을 추측해 보내지 않았다.
- *  - 대안: 공동주택가격 파일(서울 CSV)을 사람이 내려받아 data-src/manual/에 두면 강남구(11680)만 걸러 읽는다.
- *    파일 열 이름은 받은 뒤 확인해야 한다. 아래 COLUMN_CANDIDATES에서 찾고, 없으면 실패한다.
+ * 열 배치는 data-src/official-apt-layout.yaml(사람이 레이아웃 자료로 확인)에서 읽는다. 열 이름을 추측해
+ * 코드에 고정하지 않는다. 확인 전(confirmed: false)이면 load:official은 결과를 쓰지 않는다.
  */
-import { areaBand } from '../../src/engine/areaBand';
+import { z } from 'zod';
+import { areaBand, type AreaBand } from '../../src/engine/areaBand';
+import { namesCompatible, normalizeName, type NameAlias } from './names';
 
-/** 우리 필드 → 파일 열 이름 후보(정확히 같은 이름만 찾는다) */
-export const COLUMN_CANDIDATES = {
-  pnu: ['고유번호', 'PNU', 'pnu'],
-  bjd_code: ['법정동코드'],
-  year: ['기준연도', '기준년도', 'stdrYear'],
-  dong: ['동명', '동', 'dongNm'],
-  ho: ['호명', '호', 'hoNm'],
-  floor: ['층', '층번호', 'floorNm'],
-  area: ['전용면적', '전용면적(㎡)', 'prvuseAr'],
-  price_won: ['공시가격', '공시가격(원)', '공동주택가격', 'pblntfPc'],
-  complex_name: ['단지명', 'aphusNm'],
-} as const;
-export type OfficialField = keyof typeof COLUMN_CANDIDATES;
-const REQUIRED: OfficialField[] = ['pnu', 'year', 'ho', 'area', 'price_won'];
+// ── 레이아웃 ─────────────────────────────────────────────────
 
-export interface OfficialUnit {
-  pnu: string;
-  complex_id: string | null;
-  dong: string;
-  ho: string;
-  floor: number | null;
-  area_m2: number;
-  price_man: number;
-  year: number;
+const ColumnRef = z
+  .object({
+    no: z.number().int().positive().optional(),
+    name: z.string().min(1).optional(),
+    label: z.string().optional(),
+    observed: z.string().optional(),
+  })
+  .refine((c) => (c.no === undefined) !== (c.name === undefined), {
+    error: '열은 no(번호)나 name(헤더 이름) 중 하나만 적습니다',
+  });
+
+export const OFFICIAL_FIELDS = [
+  'base_year',
+  'base_month',
+  'bjd_code',
+  'land_type',
+  'main_no',
+  'sub_no',
+  'complex_name',
+  'dong',
+  'floor',
+  'ho',
+  'area_m2',
+  'price_won',
+  'building_pk',
+] as const;
+export type OfficialField = (typeof OFFICIAL_FIELDS)[number];
+/** 없으면 실패하는 필드(층·관리건축물대장PK·동은 없어도 된다) */
+export const REQUIRED_FIELDS: OfficialField[] = [
+  'base_year',
+  'bjd_code',
+  'land_type',
+  'main_no',
+  'sub_no',
+  'complex_name',
+  'ho',
+  'area_m2',
+  'price_won',
+];
+
+export const OfficialLayoutSchema = z.object({
+  file_pattern: z.string().min(1),
+  encoding: z.string().min(1),
+  delimiter: z.string().min(1),
+  header: z.boolean(),
+  column_count: z.number().int().positive().nullable(),
+  confirmed: z.boolean(),
+  checked_source: z.string().nullable(),
+  checked_on: z.string().nullable(),
+  fields: z.partialRecord(z.enum(OFFICIAL_FIELDS), ColumnRef),
+  pnu_land_digit: z.record(z.string(), z.enum(['1', '2'])),
+});
+export type OfficialLayout = z.infer<typeof OfficialLayoutSchema>;
+
+export function layoutProblems(l: OfficialLayout): string[] {
+  return REQUIRED_FIELDS.filter((f) => !l.fields[f]).map((f) => `필수 필드 ${f}의 열이 없습니다`);
 }
 
-/** 간단한 CSV 한 줄 분리(따옴표 처리) */
-export function splitCsvLine(line: string): string[] {
+/** 레이아웃 → 필드별 열 위치(0부터). 헤더 파일이면 헤더 줄로 찾는다 */
+export function resolveColumns(
+  l: OfficialLayout,
+  headerCells: readonly string[] | null,
+): { cols: Partial<Record<OfficialField, number>>; missing: string[] } {
+  const cols: Partial<Record<OfficialField, number>> = {};
+  const missing: string[] = [];
+  const clean = headerCells?.map((h) => h.replace(/^\uFEFF/, '').trim()) ?? null;
+  for (const f of OFFICIAL_FIELDS) {
+    const ref = l.fields[f];
+    if (!ref) continue;
+    if (ref.no !== undefined) cols[f] = ref.no - 1;
+    else if (clean) {
+      const i = clean.indexOf(ref.name!);
+      if (i >= 0) cols[f] = i;
+      else missing.push(`${f}(열 이름 "${ref.name}")`);
+    } else missing.push(`${f}: 헤더 없는 파일인데 name으로 적혀 있음`);
+  }
+  return { cols, missing };
+}
+
+/** 구분자 한 줄 나누기(쉼표 CSV는 큰따옴표 처리) */
+export function splitLine(line: string, delimiter: string): string[] {
+  if (delimiter !== ',') return line.split(delimiter).map((s) => s.trim());
   const out: string[] = [];
   let cur = '';
   let q = false;
@@ -58,20 +113,19 @@ export function splitCsvLine(line: string): string[] {
   return out.map((s) => s.trim());
 }
 
-export function findColumns(header: string[]): {
-  cols: Partial<Record<OfficialField, number>>;
-  missing: OfficialField[];
-} {
-  const cols: Partial<Record<OfficialField, number>> = {};
-  const clean = header.map((h) => h.replace(/^\uFEFF/, '').trim());
-  for (const [field, names] of Object.entries(COLUMN_CANDIDATES) as [
-    OfficialField,
-    readonly string[],
-  ][]) {
-    const i = clean.findIndex((h) => names.includes(h));
-    if (i >= 0) cols[field] = i;
-  }
-  return { cols, missing: REQUIRED.filter((f) => cols[f] === undefined) };
+// ── 행 해석 ──────────────────────────────────────────────────
+
+export interface OfficialUnit {
+  pnu: string | null;
+  bjd_code: string;
+  complex_name: string;
+  dong: string;
+  ho: string;
+  floor: number | null;
+  area_m2: number;
+  price_man: number;
+  building_pk: string | null;
+  base_year: number;
 }
 
 /** 호 → 층: "1203" → 12, "101" → 1, "B101"·"지101" → -1. 못 읽으면 null */
@@ -84,44 +138,104 @@ export function floorFromHo(ho: string): number | null {
   return m[1] ? -n : n;
 }
 
-export function parseOfficialCsv(
-  text: string,
-  pnuToComplex: ReadonlyMap<string, string>,
+/** 원 → 만 원(반올림) */
+export const wonToMan = (won: number) => Math.round(won / 10000);
+
+export type RowResult =
+  | { kind: 'unit'; unit: OfficialUnit }
+  | { kind: 'other_sgg' }
+  | { kind: 'invalid'; reason: string };
+
+export function parseRow(
+  cells: readonly string[],
+  cols: Partial<Record<OfficialField, number>>,
+  layout: OfficialLayout,
   sggPrefix = '11680',
-): { units: OfficialUnit[]; skipped: number; missingColumns: OfficialField[] } {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
-  if (!lines.length) return { units: [], skipped: 0, missingColumns: REQUIRED };
-  const { cols, missing } = findColumns(splitCsvLine(lines[0]!));
-  if (missing.length) return { units: [], skipped: 0, missingColumns: missing };
-  const units: OfficialUnit[] = [];
-  let skipped = 0;
-  for (const line of lines.slice(1)) {
-    const c = splitCsvLine(line);
-    const get = (f: OfficialField) => (cols[f] === undefined ? '' : (c[cols[f]!] ?? ''));
-    const pnu = get('pnu').replace(/\D/g, '');
-    if (!pnu.startsWith(sggPrefix)) continue;
-    const area = Number(get('area').replace(/,/g, ''));
-    const won = Number(get('price_won').replace(/,/g, ''));
-    const year = Number(get('year'));
-    if (pnu.length !== 19 || !(area > 0) || !(won > 0) || !Number.isInteger(year)) {
-      skipped++;
-      continue;
-    }
-    const ho = get('ho');
-    const floorRaw = get('floor');
-    units.push({
+): RowResult {
+  const get = (f: OfficialField) => (cols[f] === undefined ? '' : (cells[cols[f]!] ?? '').trim());
+  const bjd = get('bjd_code').replace(/\D/g, '');
+  if (!bjd.startsWith(sggPrefix)) return { kind: 'other_sgg' };
+  if (layout.column_count !== null && cells.length !== layout.column_count) {
+    return { kind: 'invalid', reason: `열 ${cells.length}개(기대 ${layout.column_count})` };
+  }
+  const area = Number(get('area_m2').replace(/,/g, ''));
+  const won = Number(get('price_won').replace(/,/g, ''));
+  const year = Number(get('base_year'));
+  if (bjd.length !== 10) return { kind: 'invalid', reason: `법정동 코드 ${bjd}` };
+  if (!(area > 0)) return { kind: 'invalid', reason: `면적 ${get('area_m2')}` };
+  if (!(won > 0)) return { kind: 'invalid', reason: `공시가격 ${get('price_won')}` };
+  if (!Number.isInteger(year) || year < 2000)
+    return { kind: 'invalid', reason: `기준연도 ${year}` };
+  const digit = layout.pnu_land_digit[get('land_type')];
+  const main = Number(get('main_no'));
+  const sub = Number(get('sub_no') || '0');
+  const pnu =
+    digit && Number.isInteger(main) && main > 0 && Number.isInteger(sub) && sub >= 0
+      ? `${bjd}${digit}${String(main).padStart(4, '0')}${String(sub).padStart(4, '0')}`
+      : null;
+  const ho = get('ho');
+  const floorRaw = get('floor');
+  const pk = get('building_pk');
+  return {
+    kind: 'unit',
+    unit: {
       pnu,
-      complex_id: pnuToComplex.get(pnu) ?? null,
+      bjd_code: bjd,
+      complex_name: get('complex_name'),
       dong: get('dong'),
       ho,
-      floor: floorRaw && /^-?\d+$/.test(floorRaw) ? Number(floorRaw) : floorFromHo(ho),
+      floor: /^-?\d+$/.test(floorRaw) ? Number(floorRaw) : floorFromHo(ho),
       area_m2: area,
-      price_man: Math.round(won / 10000),
-      year,
-    });
-  }
-  return { units, skipped, missingColumns: [] };
+      price_man: wonToMan(won),
+      building_pk: pk || null,
+      base_year: year,
+    },
+  };
 }
+
+// ── 단지 연결 ────────────────────────────────────────────────
+
+export interface ComplexRef {
+  complex_id: string;
+  name: string;
+  pnus: readonly string[];
+}
+
+export type LinkResult =
+  | { complex_id: string; method: 'pnu' | 'pnu_name' }
+  | { complex_id: null; reason: 'no_pnu' | 'no_complex' | 'ambiguous' };
+
+/**
+ * PNU로 단지에 붙인다. 한 PNU에 단지가 여럿이면 이름 정규화(매칭과 같은 함수)가 맞는 단지가 하나일 때만.
+ */
+export function makeLinker(
+  complexes: readonly ComplexRef[],
+  aliases: readonly NameAlias[] = [],
+): (u: Pick<OfficialUnit, 'pnu' | 'complex_name'>) => LinkResult {
+  const byPnu = new Map<string, ComplexRef[]>();
+  for (const c of complexes) {
+    for (const p of new Set(c.pnus)) byPnu.set(p, [...(byPnu.get(p) ?? []), c]);
+  }
+  const normCache = new Map<string, string>();
+  const norm = (s: string) => {
+    let v = normCache.get(s);
+    if (v === undefined) normCache.set(s, (v = normalizeName(s, aliases)));
+    return v;
+  };
+  return (u) => {
+    if (!u.pnu) return { complex_id: null, reason: 'no_pnu' };
+    const cands = byPnu.get(u.pnu) ?? [];
+    if (!cands.length) return { complex_id: null, reason: 'no_complex' };
+    if (cands.length === 1) return { complex_id: cands[0]!.complex_id, method: 'pnu' };
+    const n = norm(u.complex_name);
+    const hits = cands.filter((c) => namesCompatible(n, norm(c.name)));
+    return hits.length === 1
+      ? { complex_id: hits[0]!.complex_id, method: 'pnu_name' }
+      : { complex_id: null, reason: 'ambiguous' };
+  };
+}
+
+// ── 요약 ────────────────────────────────────────────────────
 
 /** 전용면적 ±1.5㎡ 묶음: 3㎡ 폭 구간의 가운데 값(예: 84.9 → 84) */
 export function areaBucket(area: number): number {
@@ -135,38 +249,80 @@ export function median(xs: readonly number[]): number {
   return n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
 }
 
-export interface OfficialSummaryRow {
+export interface OfficialBucketRow {
   complex_id: string;
   area_bucket_m2: number;
-  area_band: string;
+  area_band: AreaBand;
   floor: number | null;
   units: number;
   median_price_man: number;
 }
 
-/** 단지 × 면적 묶음 × 층 공시가격 중앙값과 호 수 (P6 배수법 기준가격 B) */
-export function summarizeOfficial(units: readonly OfficialUnit[]): OfficialSummaryRow[] {
-  const g = new Map<string, OfficialUnit[]>();
+export interface OfficialBandRow {
+  complex_id: string;
+  area_band: AreaBand;
+  units: number;
+  median_price_man: number;
+}
+
+type Linked = Pick<OfficialUnit, 'area_m2' | 'floor' | 'price_man'> & { complex_id: string | null };
+
+/** 단지 × 면적 묶음(±1.5㎡) × 층 공시가격 중앙값과 호 수 (P6 배수법 기준가격) */
+export function summarizeByBucket(units: readonly Linked[]): OfficialBucketRow[] {
+  const g = new Map<string, number[]>();
   for (const u of units) {
     if (!u.complex_id) continue;
     const k = `${u.complex_id}|${areaBucket(u.area_m2)}|${u.floor ?? ''}`;
-    g.set(k, [...(g.get(k) ?? []), u]);
+    const arr = g.get(k) ?? [];
+    arr.push(u.price_man);
+    g.set(k, arr);
   }
   return [...g]
-    .map(([k, us]) => {
+    .map(([k, prices]) => {
       const [cid, bucket, floor] = k.split('|');
       return {
         complex_id: cid!,
         area_bucket_m2: Number(bucket),
         area_band: areaBand(Number(bucket)),
         floor: floor === '' ? null : Number(floor),
-        units: us.length,
-        median_price_man: Math.round(median(us.map((u) => u.price_man))),
+        units: prices.length,
+        median_price_man: Math.round(median(prices)),
       };
     })
     .sort((a, b) =>
       a.complex_id === b.complex_id
         ? a.area_bucket_m2 - b.area_bucket_m2 || (a.floor ?? -99) - (b.floor ?? -99)
+        : a.complex_id < b.complex_id
+          ? -1
+          : 1,
+    );
+}
+
+/** 단지 × 평형대(전용면적 기준 areaBand) 중앙값 */
+export function summarizeByBand(units: readonly Linked[]): OfficialBandRow[] {
+  const g = new Map<string, number[]>();
+  for (const u of units) {
+    if (!u.complex_id) continue;
+    const k = `${u.complex_id}|${areaBand(u.area_m2)}`;
+    const arr = g.get(k) ?? [];
+    arr.push(u.price_man);
+    g.set(k, arr);
+  }
+  return [...g]
+    .map(([k, prices]) => {
+      const [cid, band] = k.split('|') as [string, AreaBand];
+      return {
+        complex_id: cid,
+        area_band: band,
+        units: prices.length,
+        median_price_man: Math.round(median(prices)),
+      };
+    })
+    .sort((a, b) =>
+      a.complex_id === b.complex_id
+        ? a.area_band < b.area_band
+          ? -1
+          : 1
         : a.complex_id < b.complex_id
           ? -1
           : 1,
