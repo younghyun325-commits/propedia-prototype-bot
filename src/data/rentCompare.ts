@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { AreaBandSchema, BjdCodeSchema, GangnamSourceSchema } from './gangnam';
 import { REGION_FLAGS } from '../engine/regionFlags';
+import { OFFICETEL_BANDS } from '../engine/areaBand';
 
 const MonthStr = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -23,12 +24,21 @@ export type WolseTrade = z.infer<typeof WolseTradeSchema>;
 export const ConvScopeSchema = z.enum(['complex', 'dong']);
 export type ConvScope = z.infer<typeof ConvScopeSchema>;
 
-export const RentCompareRowSchema = z.strictObject({
+const rowShape = {
   complex_id: z.string().min(1),
   area_band: AreaBandSchema,
   bjd_code: BjdCodeSchema,
-  /** 신규 전세 보증금 중앙값(만 원). 전세 거래가 없으면 null */
+  /** 신규 전세 보증금 중앙값(만 원, 시점·면적 보정 전). 전세 거래가 없으면 null */
   jeonse_median_man: z.number().positive().nullable(),
+  /**
+   * P10 A-2 시점 보정 전세 ㎡당 중앙값·25·75% 분위(만 원/㎡, 소수 한 자리).
+   * 시점 보정 = 보증금 × τ_jeonse(계약월)(아파트 전세 지수). 오피스텔은 시점 보정 없음(file.adjust 참고)
+   */
+  jeonse_per_m2_median: z.number().positive().nullable(),
+  jeonse_per_m2_p25: z.number().positive().nullable(),
+  jeonse_per_m2_p75: z.number().positive().nullable(),
+  /** P10 A-2 신규 월세 보증금 ÷ 전용면적 중앙값(시점 보정 없음, 3건 이상일 때만) */
+  wolse_deposit_per_m2_median: z.number().nonnegative().nullable(),
   jeonse_n: z.number().int().nonnegative(),
   /** P9 B-2 신규 전세 보증금 25·75% 분위(3건 이상일 때만) */
   jeonse_p25_man: z.number().positive().nullable(),
@@ -52,10 +62,31 @@ export const RentCompareRowSchema = z.strictObject({
   conv_n: z.number().int().nonnegative(),
   /** P9 A-2·B-2 표시용 사유(thin_data·area_mismatch·conv_rate_odd·concentrated). 값은 고치지 않는다 */
   flags: z.array(z.enum(REGION_FLAGS)),
-});
+};
+export const RentCompareRowSchema = z.strictObject(rowShape);
 export type RentCompareRow = z.infer<typeof RentCompareRowSchema>;
 
-export const RentCompareFileSchema = z.strictObject({
+/** P10 B-5 오피스텔 전월세 행: 키는 officetel_id(complex_id 자리) × 오피스텔 면적 구간(O1~O4) */
+export const OfficetelRentRowSchema = z.strictObject({
+  ...rowShape,
+  area_band: z.enum(OFFICETEL_BANDS),
+});
+export type OfficetelRentRow = z.infer<typeof OfficetelRentRowSchema>;
+
+/** P10 A-2 보정 방식 기록(값마다 무엇을 보정했는지) */
+export const RentAdjustSchema = z.strictObject({
+  /** time_adjusted = 전세 지수로 시점 보정, not_time_adjusted = 시점 보정 없음 */
+  jeonse_per_m2: z.enum(['time_adjusted', 'not_time_adjusted']),
+  /** 시점 보정에 쓴 전세 지수 기준월(보정 없으면 null) */
+  jeonse_index_base_month: MonthStr.nullable(),
+  /** 지수 값이 없어 ㎡당 계산에서 뺀 전세 거래 수 */
+  jeonse_no_index: z.number().int().nonnegative(),
+  wolse_deposit_per_m2: z.literal('not_time_adjusted'),
+  notes: z.array(z.string()),
+});
+export type RentAdjust = z.infer<typeof RentAdjustSchema>;
+
+const fileShape = {
   generated_at: z.string().min(1),
   sources: z.array(GangnamSourceSchema).min(1),
   basis: z.literal('exclusive_area'),
@@ -79,6 +110,15 @@ export const RentCompareFileSchema = z.strictObject({
     kind_unknown: z.number().int(),
     concentrated_rows: z.number().int(),
   }),
+  adjust: RentAdjustSchema,
   rows: z.array(RentCompareRowSchema),
-});
+};
+export const RentCompareFileSchema = z.strictObject(fileShape);
 export type RentCompareFile = z.infer<typeof RentCompareFileSchema>;
+
+export const OfficetelRentFileSchema = z.strictObject({
+  ...fileShape,
+  property_type: z.literal('officetel'),
+  rows: z.array(OfficetelRentRowSchema),
+});
+export type OfficetelRentFile = z.infer<typeof OfficetelRentFileSchema>;

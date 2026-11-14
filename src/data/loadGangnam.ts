@@ -9,7 +9,8 @@ import {
   SalesFileSchema,
 } from './gangnam';
 import { EstimatesFileSchema, IndexFileSchema, OfficialSummaryPublicSchema } from './estimates';
-import { RentCompareFileSchema } from './rentCompare';
+import { OfficetelRentFileSchema, RentCompareFileSchema } from './rentCompare';
+import { OfficetelComplexesFileSchema, OfficetelEstimatesFileSchema } from './officetel';
 import { GosiFileSchema } from './gosi';
 
 const L = <T>(file: string, schema: Parameters<typeof createJsonLoader<T>>[1]) =>
@@ -32,6 +33,10 @@ export const gangnamLoaders = {
   rentCompare: L('rent-compare.json', RentCompareFileSchema),
   /** P8 계획·사업 고시 근거(import:gosi, 프로토타입 추출 결과를 옮긴 것) */
   gosi: L('gosi.json', GosiFileSchema),
+  /** P10 B 오피스텔 단지·추정·전월세 비교 */
+  officetelComplexes: L('officetels-complexes.json', OfficetelComplexesFileSchema),
+  officetelEstimates: L('officetel-estimates.json', OfficetelEstimatesFileSchema),
+  officetelRentCompare: L('officetel-rent-compare.json', OfficetelRentFileSchema),
 };
 
 export function resetGangnamCache(): void {

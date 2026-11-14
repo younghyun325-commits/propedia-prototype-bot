@@ -3,6 +3,7 @@
  * 사실만 적는다. 겁주는 표현이나 안심시키는 표현, 판단 문구를 쓰지 않는다.
  */
 import type { DepositMode } from '../engine/funding';
+import { indexChangeOver } from '../engine/rentAdjust';
 
 export const USE_MODE_LABEL: Record<DepositMode, string> = {
   live: '실거주',
@@ -18,8 +19,36 @@ export const DEPOSIT_NOTES = [
   '전세·월세를 놓은 상태의 대출 조건, 임대 관련 세금·규제는 확인하지 못해 반영하지 않았어요.',
 ] as const;
 
-/** 2번 문구 옆에 작게 */
-export const NO_JEONSE_INDEX_NOTE = '전세가 변동률은 계산하지 않았어요(매매 시점 지수만 있어요).';
+/** 2번 문구 옆에 작게(P10 A-5: 전세 지수로 계산해 함께 보여 준다) */
+export const JEONSE_INDEX_NOTE =
+  '전세 3년 변동률은 전세 지수로 계산한 과거 기록이에요(표의 전세 3년 변동률 열).';
+
+/**
+ * P10 A-5 역전세 문구(그 동 전세 3년 변동률과 함께). null이면 문구 없음(기존 2번 문구만).
+ * 예측·전망 문구를 쓰지 않는다.
+ */
+export function reverseJeonseNote(changePct: number | null): string | null {
+  if (changePct === null) return null;
+  const v = `${changePct > 0 ? '+' : ''}${changePct.toFixed(1)}%`;
+  return `이 동 전세는 최근 3년 ${v} 기록이에요. 전세가가 내리면 차액을 돌려줘야 해요.`;
+}
+
+/** P10 A-5 전세 지수가 기준월 대비 이 비율 이상 내렸으면 상단 한 줄(표시 규칙, 규제 값 아님) */
+export const JEONSE_DROP_THRESHOLD = 0.02;
+export const JEONSE_DROP_MONTHS = 6;
+
+/** 강남구 전세 지수(smoothed) 기준월 vs 6개월 전. 2% 이상 내렸으면 문구, 아니면 null */
+export function jeonseDropNote(
+  index:
+    | { base_month: string; months: readonly { month: string; smoothed: number | null }[] }
+    | null
+    | undefined,
+): string | null {
+  if (!index) return null;
+  const ch = indexChangeOver(index, JEONSE_DROP_MONTHS);
+  if (ch === null || ch > -JEONSE_DROP_THRESHOLD) return null;
+  return `강남구 전세 지수가 최근 6개월 ${Math.abs(ch * 100).toFixed(1)}% 내렸어요(기준월 대비).`;
+}
 
 /** 3년 변동률 옆 */
 export const PAST_RECORD_NOTE = '과거 기록이며 앞으로의 변동을 뜻하지 않아요';

@@ -10,7 +10,7 @@ import {
 import { focusRing } from '../../components/form/styles';
 import { IconCalendar, IconHome, IconKey, IconPercent, IconWallet } from '../../components/Icons';
 import { gangnamLoaders } from '../../data/loadGangnam';
-import { AREA_BAND_LABEL } from '../../engine/areaBand';
+import { anyBandLabel } from '../../engine/areaBand';
 import { formatMan } from '../../lib/money';
 import {
   DEFAULT_HOLD_YEARS,
@@ -225,7 +225,7 @@ function UseCard({ use }: { use: UseKind }) {
               className="text-sm text-primary-ink underline"
               data-testid="fill-jeonse"
             >
-              이 단지 최근 전세 중앙값으로 채우기 ({sel!.name} {AREA_BAND_LABEL[sel!.band]} ·{' '}
+              이 단지 최근 전세 중앙값으로 채우기 ({sel!.name} {anyBandLabel(sel!.band)} ·{' '}
               {formatMan(row.jeonse_median_man)} · 신규 {row.jeonse_n}건)
             </button>
           ) : sel ? (

@@ -5,7 +5,7 @@
  *   "이 단지로 자금 계획 다시 보기"(S06으로 이동, 단지 선택 유지)를 보인다.
  */
 import { create } from 'zustand';
-import type { AreaBand } from '../engine/areaBand';
+import type { AreaBand, OfficetelBand } from '../engine/areaBand';
 
 export type SearchMode = 'browse' | 's06' | 's12';
 
@@ -14,8 +14,11 @@ interface SearchDialogState {
   mode: SearchMode;
   /** 바로 열 단지(s12) */
   complexId: string | null;
-  band: AreaBand | null;
-  openDialog: (mode?: SearchMode, pick?: { complexId: string; band?: AreaBand }) => void;
+  band: AreaBand | OfficetelBand | null;
+  openDialog: (
+    mode?: SearchMode,
+    pick?: { complexId: string; band?: AreaBand | OfficetelBand },
+  ) => void;
   close: () => void;
 }
 

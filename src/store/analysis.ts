@@ -8,7 +8,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { FlowState, LoanChoice, LoanType } from '../engine/flow';
 import type { ScoreBand } from '../data/types';
 import type { Homes, Region, Tier } from '../engine/types';
-import type { AreaBand } from '../engine/areaBand';
+import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
 import type { Grade } from '../data/estimates';
 import type { RegionSortKey, SortDir } from '../engine/regions';
 import {
@@ -82,7 +82,10 @@ export interface CreditInfoInput {
 export interface SelectedComplex {
   complexId: string;
   name: string;
-  band: AreaBand;
+  /** 아파트 평형대 또는 오피스텔 면적 구간(O1~O4) */
+  band: AreaBand | OfficetelBand;
+  /** P10 B-6 오피스텔이면 'officetel'(없으면 아파트) */
+  assetType?: AssetType;
 }
 
 /** 주택 시세 칸 값의 출처(칩 문구) */
@@ -176,7 +179,17 @@ export interface RegionsViewInput {
   matchesOnly?: boolean;
   /** 등급 A·B만 셈 */
   gradeABOnly?: boolean;
+  /** P10 B-6 주택 유형 칩: 아파트(기본) / 오피스텔 / 함께 보기 */
+  assetType?: RegionsAssetView;
+  /** 오피스텔 면적 구간 칩(O1~O4). 비우면 O2 */
+  officetelBand?: OfficetelBand;
+  /** 함께 보기 필터 */
+  combinedType?: AssetType | 'all';
+  combinedGrade?: 'A' | 'B' | 'C' | 'all';
+  combinedBjd?: string | 'all';
 }
+
+export type RegionsAssetView = 'apartment' | 'officetel' | 'both';
 
 export interface AnalysisSections {
   conditions: ConditionsInput;

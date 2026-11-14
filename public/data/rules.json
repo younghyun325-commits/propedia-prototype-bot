@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-14T18:12:41.948Z",
-  "rule_count": 36,
-  "unverified_count": 28,
+  "generated_at": "2026-11-14T19:01:22.989Z",
+  "rule_count": 40,
+  "unverified_count": 32,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -528,6 +528,79 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "Figma R5 목업 값. 원문 대조 필요"
+    },
+    {
+      "rule_key": "officetel.housing_count",
+      "version": 1,
+      "category": "officetel",
+      "label": "오피스텔 주택 수 산정",
+      "condition": {
+        "property": "officetel"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "주택 수 산정 포함 여부가 용도·전입 여부에 따라 달라 확인하지 못함"
+    },
+    {
+      "rule_key": "officetel.jeonse_loan",
+      "version": 1,
+      "category": "officetel",
+      "label": "오피스텔 임차인 전세대출 가능 여부",
+      "condition": {
+        "property": "officetel",
+        "tenant": "jeonse"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "임차인 전세대출 가능 여부가 상품·건물 요건에 따라 달라 확인하지 못함"
+    },
+    {
+      "rule_key": "officetel.loan.ltv",
+      "version": 1,
+      "category": "officetel",
+      "label": "오피스텔 담보대출 LTV·DSR 적용 기준",
+      "condition": {
+        "property": "officetel"
+      },
+      "value": null,
+      "unit": "ratio",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "오피스텔 담보대출 LTV·DSR 적용 기준을 확인하지 못함"
+    },
+    {
+      "rule_key": "officetel.tax.acquisition.rate",
+      "version": 1,
+      "category": "officetel",
+      "label": "오피스텔 취득세율",
+      "condition": {
+        "property": "officetel"
+      },
+      "value": null,
+      "unit": "ratio",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-15",
+      "verified": false,
+      "note": "오피스텔 취득세율(주택 외 건축물 기준 여부 포함)을 확인하지 못함"
     },
     {
       "rule_key": "realization.apt.2026",

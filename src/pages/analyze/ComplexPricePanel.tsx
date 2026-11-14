@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { gangnamLoaders } from '../../data/loadGangnam';
-import { AREA_BAND_LABEL } from '../../engine/areaBand';
+import { OFFICETEL_BAND_LABEL, anyBandLabel } from '../../engine/areaBand';
+import OfficetelNotes from '../../components/OfficetelNotes';
+import { OFFICETEL_NO_LOAN_NOTE } from '../../lib/officetelNotes';
 import { FLOOR_BANDS, FLOOR_BAND_LABEL, METHOD_LABEL, monthLabel } from '../../engine/estimate';
 import {
   CALIBRATED_RANGE_NOTE,
@@ -18,8 +20,96 @@ import { focusRing } from '../../components/form/styles';
 const pctOfLog = (e: number) =>
   `${e >= 0 ? '+' : '−'}${Math.abs((Math.exp(e) - 1) * 100).toFixed(1)}%`;
 
-/** S06 주택 시세 칸 아래: 고른 단지의 추정 시세 칩·범위·근거, 층(선택), 최근 실거래 5건 */
+/** S06 주택 시세 칸 아래: 고른 단지가 오피스텔이면 오피스텔 패널, 아니면 아파트 패널 */
 export default function ComplexPricePanel() {
+  const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
+  if (!sel) return null;
+  return sel.assetType === 'officetel' ? <OfficetelPricePanel /> : <ApartmentPricePanel />;
+}
+
+/** P10 B-6 오피스텔: 추정 칩·범위·근거(비교 사례), 고지 문구. 층 보정·실거래 목록 없음 */
+function OfficetelPricePanel() {
+  const mi = useAnalysisStore((s) => s.mortgage);
+  const sel = mi.selectedComplex!;
+  const est = gangnamLoaders.officetelEstimates.useData();
+  const [open, setOpen] = useState(false);
+  const row =
+    est.data?.rows.find((r) => r.complex_id === sel.complexId && r.area_band === sel.band) ?? null;
+  const src = mi.priceSource ?? null;
+  return (
+    <div className="space-y-3" data-testid="complex-price-panel">
+      <div className="rounded-card bg-surface px-4 py-3 text-sm">
+        <p className="text-ink">
+          <span className="font-medium">{sel.name}</span> · 오피스텔 ·{' '}
+          {OFFICETEL_BAND_LABEL[sel.band as keyof typeof OFFICETEL_BAND_LABEL] ?? sel.band}
+        </p>
+        {src && (
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              data-testid="price-source-chip"
+              className="inline-flex items-center rounded border border-primary-border bg-white px-2 py-0.5 text-xs text-primary-ink"
+            >
+              {priceSourceChip(src)}
+            </span>
+            {src.kind === 'estimate' && src.grade === 'C' && (
+              <span className="text-xs text-warn-text">{GRADE_C_NOTE}</span>
+            )}
+          </p>
+        )}
+        {(!row || row.mid_man === null) && (
+          <p className="mt-2 text-warn-text">{NO_ESTIMATE_NOTE}</p>
+        )}
+        {src?.kind === 'estimate' && (
+          <p className="mt-1 text-ink-sub" data-testid="estimate-range">
+            범위 {formatRange(src.lowMan, src.highMan)}
+          </p>
+        )}
+        {row && row.mid_man !== null && (
+          <>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+              className="mt-1 text-xs text-primary-ink underline"
+            >
+              근거 보기
+            </button>
+            {open && (
+              <div
+                className="mt-2 space-y-2 rounded-control border border-border bg-white p-3 text-xs"
+                data-testid="estimate-basis"
+              >
+                <p>
+                  비교 사례 {row.n_comps}건 · 대상 전용 {row.target_area_m2}㎡ ·{' '}
+                  {est.data ? `${monthLabel(est.data.base_month)} 기준 시점 보정` : ''}
+                </p>
+                <ul className="list-disc pl-4 text-ink-sub">
+                  {row.reasons.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+                <ul className="space-y-0.5">
+                  {row.comps.map((c) => (
+                    <li key={`${c.contract_date}-${c.floor}-${c.price_man}-${c.area_m2}`}>
+                      {c.contract_date} · 전용 {c.area_m2.toFixed(1)}㎡ · {c.floor}층 ·{' '}
+                      {formatManShort(c.price_man)} → 보정 {formatManShort(c.adj_price_man)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-ink-muted">
+                  출처: 국토교통부 오피스텔 매매 실거래가(신고 기준, 해제·직거래 제외).
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <OfficetelNotes testId="s06-officetel-notes" extra={[OFFICETEL_NO_LOAN_NOTE]} />
+    </div>
+  );
+}
+
+function ApartmentPricePanel() {
   const mi = useAnalysisStore((s) => s.mortgage);
   const set = useAnalysisStore((s) => s.setSection);
   const sel = mi.selectedComplex ?? null;
@@ -47,7 +137,7 @@ export default function ComplexPricePanel() {
   return (
     <div className="rounded-card bg-surface px-4 py-3 text-sm" data-testid="complex-price-panel">
       <p className="text-ink">
-        <span className="font-medium">{sel.name}</span> · {AREA_BAND_LABEL[sel.band]}
+        <span className="font-medium">{sel.name}</span> · {anyBandLabel(sel.band)}
       </p>
       {src && (
         <p className="mt-2 flex flex-wrap items-center gap-2">

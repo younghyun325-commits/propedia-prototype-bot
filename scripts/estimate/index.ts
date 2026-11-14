@@ -277,3 +277,72 @@ export function periodEndingAt(
 ): { from: string; to: string } {
   return { from: addMonths(to, -(months - 1)), to };
 }
+
+// ── P10 A-1 전세 지수 ─────────────────────────────────────────
+
+/** 아파트 전월세 거래(rents-matched.json 행에서 쓰는 필드) */
+export interface JeonseRecord {
+  complex_id: string | null;
+  bjd_code: string;
+  area_m2: number;
+  deposit_man: number;
+  monthly_man: number;
+  contract_date: string;
+  /** 신규·갱신 원문, 빈 값 null */
+  contract_kind?: string | null;
+}
+
+/**
+ * 전세 지수에 넣을 거래: 전세(월세 0원·보증금 > 0)만, 신규 계약만(갱신·빈 값 제외), 기간 안,
+ * complexIds가 있으면 그 단지만. 보증금을 price_man 자리에 넣어 매매 지수와 같은 함수(computeIndex)로 푼다.
+ */
+export function jeonseIndexTrades(
+  records: readonly JeonseRecord[],
+  period: { from: string; to: string },
+  complexIds: ReadonlySet<string> | null = null,
+): (IndexTrade & { bjd_code: string })[] {
+  const out: (IndexTrade & { bjd_code: string })[] = [];
+  for (const r of records) {
+    if (!r.complex_id || (complexIds && !complexIds.has(r.complex_id))) continue;
+    if (r.monthly_man !== 0 || !(r.deposit_man > 0)) continue;
+    if (r.contract_kind !== '신규') continue;
+    const month = r.contract_date.slice(0, 7);
+    if (month < period.from || month > period.to) continue;
+    out.push({
+      complex_id: r.complex_id,
+      bjd_code: r.bjd_code,
+      area_m2: r.area_m2,
+      price_man: r.deposit_man,
+      month,
+    });
+  }
+  return out;
+}
+
+export interface JeonseIndexResult {
+  index: IndexResult;
+  dong_change_3y: ReturnType<typeof dongChanges>;
+}
+
+/**
+ * 전세 지수: log(㎡당 보증금) = 셀 고정효과 + 월 효과(층 효과 없음). 기준월은 매매 지수 기준월을 그대로 쓴다.
+ * 전세 거래가 PROVISIONAL_MIN_N(30)건 미만인 달은 provisional. 법정동 3년 변동률은 같은 방식(150건 미만 null).
+ * 매매 거래를 받지 않는다(매매 지수와 독립). 기준월에 전세 값이 없으면 null.
+ */
+export function computeJeonseIndex(
+  records: readonly JeonseRecord[],
+  opts: {
+    baseMonth: string;
+    period: { from: string; to: string };
+    dongNames: ReadonlyMap<string, string>;
+    complexIds?: ReadonlySet<string> | null;
+  },
+): JeonseIndexResult | null {
+  const trades = jeonseIndexTrades(records, opts.period, opts.complexIds ?? null);
+  const index = computeIndex(trades, { period: opts.period, baseMonth: opts.baseMonth });
+  if (!index) return null;
+  return {
+    index,
+    dong_change_3y: dongChanges(trades, opts.dongNames, opts.baseMonth, opts.period),
+  };
+}

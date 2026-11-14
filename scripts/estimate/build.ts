@@ -53,7 +53,16 @@ import {
   type OfficialSummaryRow,
   type RangeCalibration,
 } from '../../src/data/estimates';
-import { computeIndex, dongChanges, makeTau, periodEndingAt, type IndexResult } from './index';
+import {
+  computeIndex,
+  computeJeonseIndex,
+  dongChanges,
+  makeTau,
+  periodEndingAt,
+  type IndexResult,
+  type JeonseIndexResult,
+  type JeonseRecord,
+} from './index';
 import { scanDescriptionFields } from '../../src/lib/wording';
 import { prepareComps, type PreparedCompX, type SaleTrade } from './comps';
 
@@ -524,6 +533,7 @@ export function toFiles(
   now: string,
   selectedOn: { from: string; to: string } | null = null,
   floorCaution: EstimatesFile['floor_caution'] = null,
+  extra: { jeonse?: JeonseIndexResult | null; officetel?: IndexFile['officetel'] } = {},
 ): { index: IndexFile; estimates: EstimatesFile; officialSummary: OfficialSummaryPublic | null } {
   const sources = uniqSources(loaded.sources);
   const index: IndexFile = {
@@ -559,6 +569,8 @@ export function toFiles(
       unknown_n: r.floorDiag.floor_unknown_n,
     },
     dong_change_3y: r.dong_change_3y,
+    ...(extra.jeonse ? { jeonse: jeonseBlock(extra.jeonse) } : {}),
+    ...(extra.officetel ? { officetel: extra.officetel } : {}),
   };
   const rr = loaded.realizationRule;
   const estimates: EstimatesFile = {
@@ -609,6 +621,43 @@ export function toFiles(
   return { index, estimates, officialSummary };
 }
 
+const round2 = (x: number | null) => (x === null ? null : Math.round(x * 100) / 100);
+
+/** P10 A-1 index.json jeonse 블록(매매 지수와 같은 키 이름) */
+export function jeonseBlock(j: JeonseIndexResult): NonNullable<IndexFile['jeonse']> {
+  return {
+    base_month: j.index.base_month,
+    method: {
+      model:
+        'log(㎡당 전세 보증금) = 셀 고정효과 + 월 효과 (층 효과 없음, 두 방향 고정효과 번갈아 평균 제거)',
+      cell: 'complex_id × 전용면적 ±1.5㎡ 묶음 (신규 전세만, 월세 0원)',
+      min_cell_trades: PARAMS.MIN_CELL_TRADES,
+      provisional_min_n: PARAMS.PROVISIONAL_MIN_N,
+      smoothing: '3개월 중앙 이동평균(앞뒤 provisional 달은 창에서 뺌)',
+      iterations: j.index.iterations,
+      converged: j.index.converged,
+      trades_used: j.index.trades_used,
+      cells_used: j.index.cells_used,
+    },
+    months: j.index.months.map((m) => ({ ...m, raw: round2(m.raw), smoothed: round2(m.smoothed) })),
+    dong_change_3y: j.dong_change_3y,
+  };
+}
+
+/** P10 A-1 아파트 전월세(rents-matched.json) → 전세 지수. 기준월·기간은 매매 지수와 같게 */
+export function jeonseFromRents(
+  records: readonly JeonseRecord[],
+  r: BuildResult,
+  complexes: readonly Pick<Complex, 'complex_id' | 'bjd_code' | 'dong_name'>[],
+): JeonseIndexResult | null {
+  return computeJeonseIndex(records, {
+    baseMonth: r.index.base_month,
+    period: r.period,
+    dongNames: new Map(complexes.map((c) => [c.bjd_code, c.dong_name])),
+    complexIds: new Set(complexes.map((c) => c.complex_id)),
+  });
+}
+
 /** 결과물 검사(zod + 금지어 + 동·호 원자료 없음) */
 export function checkOutputs(files: ReturnType<typeof toFiles>): string[] {
   const errs: string[] = [];
@@ -649,8 +698,13 @@ async function main() {
   const { selectAndCalibrate, selectionLogEntry, appendSelectionLog } = await import('./select');
   const sel = selectAndCalibrate(loaded.input);
   const selectedOn = { from: sel.periods.validation[0]!, to: sel.periods.validation.at(-1)! };
+  // P10 A-1 전세 지수(아파트 신규 전세). B-3 오피스텔 지수 선택 블록은 build:officetel-estimates가 쓰므로 그대로 둔다
+  const rentsFile = path.join(DERIVED, 'rents-matched.json');
+  const rentRecords = readIf<Derived<JeonseRecord>>(rentsFile)?.records ?? [];
+  const prevIndex = readIf<IndexFile>(ESTIMATE_FILES.index);
   let limit = 10;
   let files: ReturnType<typeof toFiles>;
+  let jeonse: JeonseIndexResult | null;
   let contents: { file: string; content: string }[];
   for (;;) {
     const r = buildEstimates({
@@ -660,7 +714,11 @@ async function main() {
       calibration: sel.calibration,
     });
     if (!r) throw new Error('추정할 거래가 없어요(trades-matched.json 확인)');
-    files = toFiles(r, loaded, now, selectedOn, sel.floor_caution);
+    jeonse = jeonseFromRents(rentRecords, r, loaded.input.complexes);
+    files = toFiles(r, loaded, now, selectedOn, sel.floor_caution, {
+      jeonse,
+      officetel: prevIndex?.officetel,
+    });
     const errs = checkOutputs(files);
     if (errs.length) {
       console.error('검사 실패 — 기존 파일을 바꾸지 않았어요:\n  ' + errs.join('\n  '));
@@ -730,6 +788,24 @@ async function main() {
     `단지×평형대 ${e.rows.length}행: 등급 ${JSON.stringify(count((r) => r.grade ?? '추정 없음'))}`,
   );
   console.log(`주 방법 ${JSON.stringify(count((r) => r.primary_method ?? '추정 없음'))}`);
+  const jb = files.index.jeonse;
+  if (jb) {
+    console.log(
+      `전세 지수: 기준월 ${jb.base_month}, 거래 ${jb.method.trades_used}건·셀 ${jb.method.cells_used}개, 반복 ${jb.method.iterations}번(${jb.method.converged ? '수렴' : '미수렴'})`,
+    );
+    for (const m of jb.months.slice(-12))
+      console.log(
+        `  ${m.month} raw ${m.raw ?? '—'} smoothed ${m.smoothed ?? '—'} n ${m.n}${m.provisional ? ' (provisional)' : ''}`,
+      );
+    console.log(
+      '  동별 전세 3년 변동률: ' +
+        jb.dong_change_3y
+          .map(
+            (d) => `${d.dong_name} ${d.change_pct === null ? 'null' : d.change_pct + '%'}(${d.n})`,
+          )
+          .join(' · '),
+    );
+  } else console.log('전세 지수: 기준월에 전세 값이 없어 만들지 않았어요');
   for (const c of contents) {
     const b = fs.readFileSync(c.file);
     console.log(

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OFFICETEL_S09_WARN } from '../../lib/officetelNotes';
 import { useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -628,6 +629,14 @@ export default function S09FundingResultPage() {
       title={title}
       left={
         <>
+          {view.sections.mortgage.selectedComplex?.assetType === 'officetel' && (
+            <p
+              className="rounded-control bg-warn-bg px-4 py-3 text-sm text-warn-text"
+              data-testid="s09-officetel-warn"
+            >
+              {OFFICETEL_S09_WARN}
+            </p>
+          )}
           {left}
           {limitCard}
         </>

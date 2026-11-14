@@ -11,6 +11,7 @@
  * reject하면 excluded.manual_rejected로 센다. skip이거나 양식에 없으면 pending_review에 남긴다.
  */
 import { forbiddenIn } from '../../src/lib/wording';
+import { gosiCoverage } from '../../src/data/gosi';
 import type {
   ComplexLink,
   GosiDeadline,
@@ -608,6 +609,7 @@ export function transformGosi(input: TransformInput): TransformResult {
       city_wide,
       complex_links,
       pending_review,
+      coverage: gosiCoverage({ documents, items, projects, by_bjd, pending_review }, bjd.length),
       excluded,
       review: { file: input.review?.file ?? null, ...reviewCount },
     },

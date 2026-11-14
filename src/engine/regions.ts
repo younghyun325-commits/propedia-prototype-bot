@@ -18,17 +18,41 @@
  *      월세는 동 환산 월세(전세 중앙값·전환율)를 넣는다.
  *   7. 필요한 내 돈(전세·월세만): 동 중앙 시세 기준 fundsNeeded(중앙값, 동 보증금 중앙값)
  *   8. 계획·사업 고시: 이 동에만 붙은 applies 항목 수(tier_class별), 사업 수(단계별), 화면을 보는 날짜 기준 진행 중 기한 수.
+ *
+ * P10:
+ *   - 전세가율·전세 보증금은 면적 보정값(rentAdjust.ts jeonseRatio·adjustedJeonse, ㎡당 시점 보정 중앙값 × 추정 대상 면적).
+ *     area_mismatch는 보정 뒤에도 대상 면적과 10㎡ 넘게 다른 행만 센다.
+ *   - 필요한 내 돈은 범위(하한·중심·상한, funding.ts fundsNeededRange). 조건 판정·정렬은 중심값.
+ *   - 필요 연 상승률(6)은 그 동에서 조건을 만족한 단지×평형대의 추정 중심 중앙값(과 그 행들의 보증금 중앙값) 기준.
+ *     조건 맞는 행이 0개면 'no_matches'(계산하지 않음). 동 중앙 시세는 따로 둔다.
+ *   - 전세 3년 변동률(index.json jeonse.dong_change_3y, 과거 기록).
+ *   - 오피스텔도 같은 함수로 계산한다(행 구조가 같다). 대출은 넣지 않는다(호출하는 쪽이 최대 매입가 = 보유 자산).
+ *     아파트와 오피스텔 숫자는 합치지 않는다(assetRows·combinedRows는 행을 나란히 둘 뿐).
  */
-import type { EstimateRow, Grade } from '../data/estimates';
+import type { Grade } from '../data/estimates';
 import { deadlineState, type GosiFile, type GosiItem, type GosiProject } from '../data/gosi';
 import type { RentCompareRow } from '../data/rentCompare';
-import type { AreaBand } from './areaBand';
-import { depositForRow, fundsNeeded, type DepositBasis, type DepositMode } from './funding';
+import type { AssetType } from './areaBand';
+import {
+  depositForRow,
+  depositRangeForRow,
+  fundsNeeded,
+  fundsNeededRange,
+  type DepositBasis,
+  type DepositMode,
+  type Range3,
+} from './funding';
+import {
+  adjustedJeonse,
+  areaMismatchAfterAdjust,
+  jeonseRatio,
+  type JeonseBasis,
+  type JeonseRatio,
+} from './rentAdjust';
 import { convertedRent } from './opportunity';
 import {
   REBUILD_PATTERN,
   convRateFlags,
-  isAreaMismatch,
   jeonseRatioFlags,
   rebuildNote,
   type FlagNote,
@@ -37,6 +61,20 @@ import {
 import { median } from './stats';
 import { man } from './trace';
 import type { Trace } from './types';
+
+/** 추정 행(아파트 estimates·오피스텔 officetel-estimates 공통 필드). area_band는 유형별 구간 */
+export interface EstimateRow {
+  complex_id: string;
+  area_band: string;
+  target_area_m2: number;
+  low_man: number | null;
+  mid_man: number | null;
+  high_man: number | null;
+  grade: Grade | null;
+}
+
+/** 전월세 비교 행(아파트·오피스텔 공통) */
+export type RentRow = Omit<RentCompareRow, 'area_band'> & { area_band: string };
 
 /** 자료가 이보다 적으면 화면에서 흐리게 "자료 적음" */
 export const REGION_LOW_N = 3;
@@ -77,7 +115,11 @@ export type RequiredG =
       deposit_man?: number;
       rent_monthly_man?: number | null;
       rent_basis?: 'dong_converted' | 'user_input' | 'none';
+      /** P10 A-4 기준: 조건 맞는 단지×평형대 추정 중심 중앙값과 그 행 수 */
+      basis_price: number;
+      basis_n: number;
     }
+  | { status: 'no_matches' }
   | { status: 'over_max' }
   | { status: 'no_price' }
   | { status: 'no_funding' }
@@ -91,8 +133,11 @@ export interface Metric {
 }
 
 export interface DongFunds {
-  /** 동 중앙 시세 기준 필요한 내 돈(만 원) */
+  /** 동 중앙 시세 기준 필요한 내 돈(만 원, 중심) */
   value: number;
+  /** P10 A-3 범위: 동 추정 하한 중앙값 − 동 보증금 상한 중앙값 ~ 동 추정 상한 중앙값 − 동 보증금 하한 중앙값(0에서 자름) */
+  low: number;
+  high: number;
   /** 차감한 보증금(동 중앙값 또는 직접 입력) */
   deposit_man: number;
   deposit_basis: DepositBasis;
@@ -122,8 +167,20 @@ export interface RegionRow {
   coverage: { rows: number; estimated: number; ratio: number | null };
   median_price: Metric;
   jeonse_ratio: Metric;
+  /** P10 A-2 전세가율에 쓴 행의 보정 방식 수와 근거(중앙값들) */
+  jeonse_detail: {
+    basis_counts: Record<JeonseBasis, number>;
+    per_m2_median: number | null;
+    jeonse_area_median: number | null;
+    target_area_median: number | null;
+    unadjusted_median_man: number | null;
+    adjusted_median_man: number | null;
+    area_gap_large_n: number;
+  };
   conv_rate: Metric;
   change_3y: Metric;
+  /** P10 A-5 전세 3년 변동률(전세 지수, 과거 기록). 그 동 전세 거래 150건 미만이면 null */
+  jeonse_change_3y: Metric;
   /** P9 A-2 표시용 사유(값은 고치지 않는다) */
   flags: { jeonse_ratio: FlagNote[]; conv_rate: FlagNote[] };
   required_g: RequiredG;
@@ -142,19 +199,26 @@ export interface RegionRow {
     /** 재건축·정비 관련 사업·항목 수(전세가율 낮음 사유 한 줄에만 쓴다) */
     rebuild_count: number;
   };
-  trace: Record<'matches' | 'median_price' | 'jeonse_ratio' | 'conv_rate' | 'change_3y', Trace>;
+  trace: Record<
+    'matches' | 'median_price' | 'jeonse_ratio' | 'conv_rate' | 'change_3y' | 'jeonse_change_3y',
+    Trace
+  >;
 }
 
 export interface RegionsInput {
   dongs: readonly DongRef[];
   complexes: readonly ComplexRef[];
   estimates: readonly EstimateRow[];
-  rents: readonly RentCompareRow[];
+  rents: readonly RentRow[];
   dongChange: readonly { bjd_code: string; change_pct: number | null; n: number }[];
+  /** P10 A-5 동별 전세 3년 변동률(index.json jeonse) */
+  jeonseDongChange?: readonly { bjd_code: string; change_pct: number | null; n: number }[];
+  /** P10 B-6 주택 유형(기본 아파트). 오피스텔은 대출을 넣지 않는다(maxPriceMan = 보유 자산) */
+  assetType?: AssetType;
   /** 지수 첫 달~기준월(근거 문구) */
   changeWindow: { from: string; to: string } | null;
   gosi: Pick<GosiFile, 'items' | 'projects' | 'by_bjd'> | null;
-  band: AreaBand;
+  band: string;
   /** S09 "고른 대출 포함" 최대 매입가. 없으면 조건 필터 없이(실거주) */
   maxPriceMan: number | null;
   /** 등급 A·B만 셈 */
@@ -222,27 +286,48 @@ export function rebuildCount(gosi: RegionsInput['gosi'], bjd: string): number {
 
 /** 단지×평형대 행의 보증금·필요한 내 돈(전세·월세 모드). D가 없으면 funds null */
 export interface RowDeposit {
+  /** 받을 보증금(전세는 면적 보정값) */
   deposit: number | null;
   deposit_basis: DepositBasis;
+  /** P10 A-3 보증금 범위(전세: ㎡당 25·75% 분위 × 대상 면적) */
+  deposit_range: Range3 | null;
+  /** 필요한 내 돈 중심(조건 판정·정렬) */
   funds_mid: number | null;
+  /** 추정 하한 − 보증금 중심(P9 '하한 기준' 판정) */
   funds_low: number | null;
+  /** P10 A-3 필요한 내 돈 범위(하한 = 추정 하한 − 보증금 상한, 상한 = 추정 상한 − 보증금 하한, 0에서 자름) */
+  funds_range: Range3 | null;
 }
 
 export function rowDeposit(
   r: EstimateRow,
-  rc: RentCompareRow | undefined,
+  rc: RentRow | undefined,
   x: Pick<RegionsInput, 'mode' | 'wolseUserDepositMan' | 'acqCostRate'>,
 ): RowDeposit {
-  const d = depositForRow(rc, x.mode ?? 'live', x.wolseUserDepositMan);
-  if (d.deposit === null || r.mid_man === null) return { ...d, funds_mid: null, funds_low: null };
+  const mode = x.mode ?? 'live';
+  const d = depositForRow(rc, mode, x.wolseUserDepositMan, r.target_area_m2);
+  const none = { ...d, deposit_range: null, funds_mid: null, funds_low: null, funds_range: null };
+  if (d.deposit === null || r.mid_man === null) return none;
+  const dr =
+    mode === 'live'
+      ? { low: 0, mid: 0, high: 0 }
+      : (depositRangeForRow(rc, mode, x.wolseUserDepositMan, r.target_area_m2) ?? {
+          low: d.deposit,
+          mid: d.deposit,
+          high: d.deposit,
+        });
+  const acq = x.acqCostRate ?? null;
   const f = (price: number) =>
-    fundsNeeded({
-      price,
-      acqCostRate: x.acqCostRate ?? null,
-      depositReceived: d.deposit!,
-      extraLoanMan: 0,
-    }).value.fundsNeeded;
-  return { ...d, funds_mid: f(r.mid_man), funds_low: r.low_man === null ? null : f(r.low_man) };
+    fundsNeeded({ price, acqCostRate: acq, depositReceived: d.deposit!, extraLoanMan: 0 }).value
+      .fundsNeeded;
+  const price = { low: r.low_man ?? r.mid_man, mid: r.mid_man, high: r.high_man ?? r.mid_man };
+  return {
+    ...d,
+    deposit_range: dr,
+    funds_mid: f(r.mid_man),
+    funds_low: r.low_man === null ? null : f(r.low_man),
+    funds_range: fundsNeededRange(price, dr, acq),
+  };
 }
 
 export function computeRegions(x: RegionsInput): RegionRow[] {
@@ -258,7 +343,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
     );
     const est = rows.filter((r) => r.mid_man !== null && r.grade !== null);
     const counted = est.filter((r) => grades(r.grade, x.gradeABOnly));
-    const deps = new Map(counted.map((r) => [keyOf(r), rowDeposit(r, rentOf.get(keyOf(r)), x)]));
+    const deps = new Map(est.map((r) => [keyOf(r), rowDeposit(r, rentOf.get(keyOf(r)), x)]));
     const noDeposit = dep ? counted.filter((r) => deps.get(keyOf(r))!.deposit === null).length : 0;
     let mid: EstimateRow[];
     let low: number | null;
@@ -286,13 +371,31 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
 
     let areaMismatchN = 0;
     let concentratedN = 0;
+    const basis_counts: Record<JeonseBasis, number> = { per_m2: 0, median_fallback: 0, none: 0 };
+    const jrs: JeonseRatio[] = [];
     const ratios = est.flatMap((r) => {
       const rc = rentOf.get(keyOf(r));
-      if (!rc?.jeonse_median_man) return [];
-      if (isAreaMismatch(rc.jeonse_area_median_m2, rc.sale_area_median_m2)) areaMismatchN++;
-      if (rc.flags.includes('concentrated')) concentratedN++;
-      return [rc.jeonse_median_man / r.mid_man!];
+      const jr = jeonseRatio(r.mid_man, rc, r.target_area_m2);
+      if (jr.value === null) return [];
+      basis_counts[jr.basis]++;
+      jrs.push(jr);
+      if (areaMismatchAfterAdjust(rc, r.target_area_m2)) areaMismatchN++;
+      if (rc!.flags.includes('concentrated')) concentratedN++;
+      return [jr.value];
     });
+    const medOrNull = (xs: (number | null)[]) => {
+      const v = xs.filter((x): x is number => x !== null);
+      return v.length ? median(v) : null;
+    };
+    const jeonse_detail: RegionRow['jeonse_detail'] = {
+      basis_counts,
+      per_m2_median: medOrNull(jrs.map((j) => j.per_m2)),
+      jeonse_area_median: medOrNull(jrs.map((j) => j.jeonse_area_m2)),
+      target_area_median: medOrNull(jrs.map((j) => j.target_area_m2)),
+      unadjusted_median_man: medOrNull(jrs.map((j) => j.unadjusted_man)),
+      adjusted_median_man: medOrNull(jrs.map((j) => j.adjusted_man)),
+      area_gap_large_n: jrs.filter((j) => j.warnings.includes('area_gap_large')).length,
+    };
     const conv = x.rents
       .filter(
         (r) =>
@@ -303,6 +406,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       )
       .map((r) => r.conv_rate!);
     const ch = x.dongChange.find((c) => c.bjd_code === d.bjd_code) ?? null;
+    const jch = x.jeonseDongChange?.find((c) => c.bjd_code === d.bjd_code) ?? null;
     const jeonseMetric: Metric = {
       value: ratios.length ? median(ratios) : null,
       n: ratios.length,
@@ -327,7 +431,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
         dongDeposit = { value: x.wolseUserDepositMan, basis: 'user_input', n: 0 };
       else {
         const ds = est.flatMap((r) => {
-          const v = depositForRow(rentOf.get(keyOf(r)), mode, null).deposit;
+          const v = depositForRow(rentOf.get(keyOf(r)), mode, null, r.target_area_m2).deposit;
           return v === null ? [] : [v];
         });
         if (ds.length)
@@ -344,8 +448,36 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
           depositReceived: dongDeposit.value,
           extraLoanMan: 0,
         });
+        // 범위: 동 추정 하한·상한 중앙값, 동 보증금 상한·하한 중앙값
+        const drs = est.flatMap((r) => {
+          const v = deps.get(keyOf(r))?.deposit_range ?? null;
+          return v ? [v] : [];
+        });
+        const dLow =
+          dongDeposit.basis === 'user_input' || !drs.length
+            ? dongDeposit.value
+            : median(drs.map((v) => v.low));
+        const dHigh =
+          dongDeposit.basis === 'user_input' || !drs.length
+            ? dongDeposit.value
+            : median(drs.map((v) => v.high));
+        const pr = fundsNeededRange(
+          {
+            low: median(est.map((r) => r.low_man ?? r.mid_man!)),
+            mid: medPrice.value,
+            high: median(est.map((r) => r.high_man ?? r.mid_man!)),
+          },
+          {
+            low: Math.min(dLow, dongDeposit.value),
+            mid: dongDeposit.value,
+            high: Math.max(dHigh, dongDeposit.value),
+          },
+          x.acqCostRate ?? null,
+        );
         funds = {
           value: f.value.fundsNeeded,
+          low: Math.min(pr.low, f.value.fundsNeeded),
+          high: Math.max(pr.high, f.value.fundsNeeded),
           deposit_man: dongDeposit.value,
           deposit_basis: dongDeposit.basis,
           n: dongDeposit.n,
@@ -369,24 +501,44 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       }
     }
 
+    // P10 A-4 필요 상승률 기준: 이 동에서 조건을 만족한 단지×평형대(mid)의 추정 중심 중앙값, 보증금도 그 행들의 중앙값
+    const basisPrice = mid.length ? median(mid.map((r) => r.mid_man!)) : null;
+    const basisDeps = mid.flatMap((r) => {
+      const v = deps.get(keyOf(r))?.deposit;
+      return v === null || v === undefined ? [] : [v];
+    });
+    const basisDeposit =
+      mode === 'wolse' && x.wolseUserDepositMan !== undefined && x.wolseUserDepositMan !== null
+        ? x.wolseUserDepositMan
+        : basisDeps.length
+          ? median(basisDeps)
+          : null;
     let required_g: RequiredG;
     if (medPrice.value === null) required_g = { status: 'no_price' };
-    else if (!x.requiredGrowth || (!dep && x.maxPriceMan === null))
-      required_g = { status: 'no_funding' };
-    else if (dep && !dongDeposit) required_g = { status: 'no_deposit_data' };
-    else if (!dep && medPrice.value > x.maxPriceMan!) required_g = { status: 'over_max' };
-    else if (dep && limit !== null && funds && funds.value > limit)
+    else if (!x.requiredGrowth || limit === null) required_g = { status: 'no_funding' };
+    else if (basisPrice === null) required_g = { status: 'no_matches' };
+    else if (dep && basisDeposit === null) required_g = { status: 'no_deposit_data' };
+    else if (!dep && basisPrice > limit) required_g = { status: 'over_max' };
+    else if (
+      dep &&
+      fundsNeeded({
+        price: basisPrice,
+        acqCostRate: x.acqCostRate ?? null,
+        depositReceived: basisDeposit!,
+        extraLoanMan: 0,
+      }).value.fundsNeeded > limit
+    )
       required_g = { status: 'over_max' };
     else {
       let rent: number | null = null;
       let rent_basis: 'dong_converted' | 'user_input' | 'none' = 'none';
-      if (mode === 'wolse' && dongDeposit) {
-        const js = est.flatMap((r) => {
-          const v = rentOf.get(keyOf(r))?.jeonse_median_man;
+      if (mode === 'wolse') {
+        const js = mid.flatMap((r) => {
+          const v = adjustedJeonse(rentOf.get(keyOf(r)), r.target_area_m2).value_man;
           return v ? [v] : [];
         });
         if (js.length && convMetric.value !== null) {
-          rent = convertedRent(median(js), dongDeposit.value, convMetric.value);
+          rent = convertedRent(median(js), basisDeposit!, convMetric.value);
           rent_basis = 'dong_converted';
         } else if (x.wolseUserRentMan !== undefined && x.wolseUserRentMan !== null) {
           rent = x.wolseUserRentMan;
@@ -395,21 +547,30 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       }
       const r = x.requiredGrowth(
         dep
-          ? { priceMan: medPrice.value, depositMan: dongDeposit!.value, rentMonthlyMan: rent }
-          : { priceMan: medPrice.value },
+          ? { priceMan: basisPrice, depositMan: basisDeposit!, rentMonthlyMan: rent }
+          : { priceMan: basisPrice },
       );
+      const basisNote = {
+        key: 'basis',
+        label: '기준',
+        value: `${REQUIRED_G_BASIS_TEXT} ${mid.length}개의 추정 중심 중앙값 ${man(basisPrice)}${dep ? ` · 받을 보증금 중앙값 ${man(basisDeposit!)}` : ''} (동 중앙 시세 ${man(medPrice.value)}와 따로 계산)`,
+      };
       required_g =
         r.status === 'ok'
-          ? dep
-            ? {
-                status: 'ok',
-                value: r.g,
-                trace: r.trace,
-                deposit_man: dongDeposit!.value,
-                rent_monthly_man: mode === 'wolse' ? rent : null,
-                rent_basis: mode === 'wolse' ? rent_basis : 'none',
-              }
-            : { status: 'ok', value: r.g, trace: r.trace }
+          ? {
+              status: 'ok',
+              value: r.g,
+              trace: { ...r.trace, assumptions: [basisNote, ...r.trace.assumptions] },
+              basis_price: basisPrice,
+              basis_n: mid.length,
+              ...(dep
+                ? {
+                    deposit_man: basisDeposit!,
+                    rent_monthly_man: mode === 'wolse' ? rent : null,
+                    rent_basis: mode === 'wolse' ? rent_basis : 'none',
+                  }
+                : {}),
+            }
           : r;
     }
 
@@ -443,8 +604,10 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       },
       median_price: medPrice,
       jeonse_ratio: jeonseMetric,
+      jeonse_detail,
       conv_rate: convMetric,
       change_3y: { value: ch?.change_pct ?? null, n: ch?.n ?? 0 },
+      jeonse_change_3y: { value: jch?.change_pct ?? null, n: jch?.n ?? 0 },
       flags: { jeonse_ratio: jFlags, conv_rate: convRateFlags(convMetric.value, convMetric.n) },
       required_g,
       funds,
@@ -498,9 +661,53 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
         ),
         jeonse_ratio: tr(
           ratios.length
-            ? `단지×평형대마다 최근 12개월 신규 전세 중앙값 ÷ 추정 중심, ${ratios.length}개의 중앙값 = ${pct(median(ratios))}`
-            : '전세 중앙값과 추정 중심이 함께 있는 행이 없어요',
-          [bandNote],
+            ? `단지×평형대마다 면적 보정 전세(시점 보정 ㎡당 중앙값 × 추정 대상 면적) ÷ 추정 중심, ${ratios.length}개의 중앙값 = ${pct(median(ratios))}`
+            : '전세 자료와 추정 중심이 함께 있는 행이 없어요',
+          [
+            bandNote,
+            {
+              key: 'jeonse_basis',
+              label: '보정',
+              value: `면적 보정 ${basis_counts.per_m2}개 · 보정 전(면적 자료 없음) ${basis_counts.median_fallback}개`,
+            },
+            ...(jeonse_detail.per_m2_median !== null
+              ? [
+                  {
+                    key: 'per_m2',
+                    label: '전세 ㎡당 중앙값(행 중앙값)',
+                    value: `${man(Math.round(jeonse_detail.per_m2_median))}/㎡`,
+                  },
+                ]
+              : []),
+            ...(jeonse_detail.jeonse_area_median !== null
+              ? [
+                  {
+                    key: 'jeonse_area',
+                    label: '전세 거래 면적 중앙값',
+                    value: `${jeonse_detail.jeonse_area_median.toFixed(1)}㎡`,
+                  },
+                ]
+              : []),
+            ...(jeonse_detail.target_area_median !== null
+              ? [
+                  {
+                    key: 'target_area',
+                    label: '추정 대상 면적',
+                    value: `${jeonse_detail.target_area_median.toFixed(1)}㎡`,
+                  },
+                ]
+              : []),
+            ...(jeonse_detail.unadjusted_median_man !== null &&
+            jeonse_detail.adjusted_median_man !== null
+              ? [
+                  {
+                    key: 'before_after',
+                    label: '전세 보증금 보정 전 → 후(행 중앙값)',
+                    value: `${man(Math.round(jeonse_detail.unadjusted_median_man))} → ${man(Math.round(jeonse_detail.adjusted_median_man))}`,
+                  },
+                ]
+              : []),
+          ],
         ),
         conv_rate: tr(
           conv.length
@@ -512,6 +719,12 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
           ch?.change_pct === null || !ch
             ? '이 동 거래가 적어 시점 지수 변동률을 계산하지 않았어요'
             : `동 시점 지수 ${x.changeWindow ? `${x.changeWindow.from} → ${x.changeWindow.to}` : ''} 변동률 ${ch.change_pct.toFixed(1)}% (거래 ${ch.n}건)`,
+          [{ key: 'past', label: '성격', value: '과거 기록(앞으로의 변동을 뜻하지 않음)' }],
+        ),
+        jeonse_change_3y: tr(
+          jch?.change_pct === null || !jch
+            ? JEONSE_CHANGE_NULL_TEXT
+            : `동 전세 지수(신규 전세, 셀 고정효과 + 월 효과) ${x.changeWindow ? `${x.changeWindow.from} → ${x.changeWindow.to}` : ''} 변동률 ${jch.change_pct.toFixed(1)}% (전세 거래 ${jch.n}건)`,
           [{ key: 'past', label: '성격', value: '과거 기록(앞으로의 변동을 뜻하지 않음)' }],
         ),
       },
@@ -567,6 +780,11 @@ export function requiredGFlatNote(
 }
 
 export const REQUIRED_G_HEAD_NOTE = '활용 방식과 대출에 따라 동마다 달라져요.';
+/** P10 A-4 열 머리·근거 */
+export const REQUIRED_G_BASIS_TEXT = '조건을 만족한 단지들의 중앙 시세 기준';
+export const NO_MATCHES_TEXT = '조건 맞는 단지 없음';
+/** P10 A-5 */
+export const JEONSE_CHANGE_NULL_TEXT = '거래가 적어 계산하지 않았어요';
 
 // ── 정렬·필터 ─────────────────────────────────────────────────
 
@@ -589,7 +807,7 @@ export const REGION_SORT_LABEL: Record<RegionSortKey, string> = {
   change_3y: '3년 변동률',
   gosi: '계획·사업 고시 수',
   name: '동 이름',
-  funds_needed: '필요한 내 돈',
+  funds_needed: '필요한 내 돈(중심값 기준)',
 };
 
 /** 정렬 기준의 기본 방향(동 이름·필요한 내 돈은 오름차순) */
@@ -666,6 +884,13 @@ export interface ComplexMatch {
   deposit_basis: DepositBasis;
   /** 전세·월세 모드: 필요한 내 돈(추정 중심 기준) */
   funds_needed: number | null;
+  /** P10 A-3 필요한 내 돈 범위 */
+  funds_range: Range3 | null;
+  /** 범위 상한이 보유 자산(또는 최대 매입가)을 넘는지 */
+  over_high: boolean;
+  /** P10 A-2 전세가율 근거(보정 방식·면적) */
+  jeonse: JeonseRatio;
+  asset_type: AssetType;
   /** 행 flags(rent-compare + 전세가율 낮음·높음) */
   flags: RegionFlag[];
 }
@@ -673,18 +898,21 @@ export interface ComplexMatch {
 function toMatch(
   r: EstimateRow,
   c: ComplexRef,
-  rentOf: Map<string, RentCompareRow>,
+  rentOf: Map<string, RentRow>,
   x: RegionsInput,
 ): ComplexMatch {
   const rc = rentOf.get(keyOf(r));
-  const ratio = rc?.jeonse_median_man && r.mid_man ? rc.jeonse_median_man / r.mid_man : null;
+  const jr = jeonseRatio(r.mid_man, rc, r.target_area_m2);
+  const ratio = jr.value;
   const dep = isDepositMode(x.mode);
-  const d = dep ? rowDeposit(r, rc, x) : null;
+  const d = rowDeposit(r, rc, x);
   const limit = dep ? (x.equityMan ?? null) : x.maxPriceMan;
-  const flags: RegionFlag[] = [...(rc?.flags ?? [])];
+  const flags: RegionFlag[] = [...(rc?.flags ?? [])].filter((f) => f !== 'area_mismatch');
+  if (areaMismatchAfterAdjust(rc, r.target_area_m2)) flags.push('area_mismatch');
   for (const f of jeonseRatioFlags(ratio, REGION_LOW_N))
     if (f.flag === 'jeonse_ratio_low' || f.flag === 'jeonse_ratio_high') flags.push(f.flag);
-  const basis = dep ? d!.funds_mid : r.mid_man;
+  const basis = dep ? d.funds_mid : r.mid_man;
+  const range = d.funds_range;
   return {
     complex_id: r.complex_id,
     name: c.name,
@@ -692,9 +920,15 @@ function toMatch(
     row: r,
     jeonse_ratio: ratio,
     over_by: limit === null || basis === null ? null : basis - limit,
-    deposit_man: d?.deposit ?? null,
-    deposit_basis: d?.deposit_basis ?? 'none',
-    funds_needed: d?.funds_mid ?? null,
+    deposit_man: dep ? d.deposit : null,
+    deposit_basis: dep ? d.deposit_basis : 'none',
+    funds_needed: dep ? d.funds_mid : null,
+    funds_range: range,
+    over_high:
+      limit !== null &&
+      (dep ? range !== null && range.high > limit : r.high_man !== null && r.high_man > limit),
+    jeonse: jr,
+    asset_type: x.assetType ?? 'apartment',
     flags,
   };
 }
@@ -754,4 +988,106 @@ export function lowestComplexes(x: RegionsInput, n = 5): ComplexMatch[] {
 /** 어느 동에도 조건 맞는 단지가 없는지(기준 금액이 있을 때만) */
 export function noMatchesAnywhere(rows: readonly RegionRow[]): boolean {
   return rows.length > 0 && rows.every((r) => r.matches.mid_basis === 0);
+}
+
+// ── P10 B-6 유형별 단지×평형대 행·함께 보기 ─────────────────────
+
+export interface AssetRowItem extends ComplexMatch {
+  dong_name: string;
+  /** 조건 맞음(실거주: 중심 ≤ 최대 매입가, 전세·월세: 필요한 내 돈 중심 ≤ 보유 자산). 기준 금액이 없으면 null */
+  matches: boolean | null;
+  /** 정렬용 필요한 내 돈 중심(실거주는 보증금 0) */
+  funds_sort: number | null;
+}
+
+/** 고른 구간의 추정 있는 단지×평형대 모두(동 구분 없이). 등급 A·B만 셈은 그대로 따른다 */
+export function assetRows(x: RegionsInput): AssetRowItem[] {
+  const cx = new Map(x.complexes.map((c) => [c.complex_id, c]));
+  const dn = new Map(x.dongs.map((d) => [d.bjd_code, d.dong_name]));
+  const rentOf = new Map(x.rents.map((r) => [keyOf(r), r]));
+  const dep = isDepositMode(x.mode);
+  const limit = dep ? (x.equityMan ?? null) : x.maxPriceMan;
+  return x.estimates
+    .filter(
+      (r) =>
+        r.area_band === x.band &&
+        r.mid_man !== null &&
+        cx.has(r.complex_id) &&
+        grades(r.grade, x.gradeABOnly),
+    )
+    .map((r) => {
+      const c = cx.get(r.complex_id)!;
+      const m = toMatch(r, c, rentOf, x);
+      const funds = rowDeposit(r, rentOf.get(keyOf(r)), x).funds_mid;
+      const basis = dep ? m.funds_needed : r.mid_man;
+      return {
+        ...m,
+        dong_name: dn.get(c.bjd_code) ?? '',
+        matches: limit === null ? null : basis !== null && basis <= limit,
+        funds_sort: funds,
+      };
+    });
+}
+
+export const COMBINED_ROW_LIMIT = 200;
+
+export interface CombinedFilters {
+  types: readonly AssetType[];
+  /** null이면 모든 등급 */
+  grade: Grade | null;
+  /** null이면 모든 동 */
+  bjd: string | null;
+  /** 조건 맞는 행만 */
+  matchesOnly: boolean;
+}
+
+export interface CombinedResult {
+  rows: AssetRowItem[];
+  /** 유형별 행 수와 조건 맞는 행 수(유형끼리 더한 값은 만들지 않는다) */
+  subtotals: Record<AssetType, { rows: number; matches: number | null }>;
+  /** 200행으로 자르기 전 행 수(유형별) */
+  before_cap: Record<AssetType, number>;
+}
+
+/**
+ * 함께 보기: 아파트·오피스텔 단지×평형대 행을 나란히(동 단위 중앙값을 만들지 않는다). 기본 정렬은 필요한 내 돈 적은 순(중심값),
+ * 최대 200행. 아파트와 오피스텔 숫자를 더한 값은 만들지 않는다.
+ */
+export function combinedRows(
+  parts: Partial<Record<AssetType, RegionsInput>>,
+  f: CombinedFilters,
+  limit = COMBINED_ROW_LIMIT,
+): CombinedResult {
+  const subtotals = {} as CombinedResult['subtotals'];
+  const before_cap = { apartment: 0, officetel: 0 } as Record<AssetType, number>;
+  let all: AssetRowItem[] = [];
+  for (const t of ['apartment', 'officetel'] as const) {
+    const x = parts[t];
+    if (!x || !f.types.includes(t)) {
+      subtotals[t] = { rows: 0, matches: null };
+      continue;
+    }
+    const list = assetRows({ ...x, assetType: t }).filter(
+      (r) =>
+        (f.grade === null || r.row.grade === f.grade) &&
+        (f.bjd === null || r.bjd_code === f.bjd) &&
+        (!f.matchesOnly || r.matches !== false),
+    );
+    const known = list.filter((r) => r.matches !== null);
+    subtotals[t] = {
+      rows: list.length,
+      matches: known.length ? list.filter((r) => r.matches).length : null,
+    };
+    before_cap[t] = list.length;
+    all = all.concat(list);
+  }
+  all.sort((a, b) => {
+    const va = a.funds_sort;
+    const vb = b.funds_sort;
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va !== null && vb !== null && va !== vb) return va - vb;
+    return a.name.localeCompare(b.name, 'ko');
+  });
+  return { rows: all.slice(0, limit), subtotals, before_cap };
 }

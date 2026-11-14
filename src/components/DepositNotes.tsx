@@ -1,4 +1,4 @@
-import { DEPOSIT_NOTES, NO_JEONSE_INDEX_NOTE } from '../lib/depositNotes';
+import { DEPOSIT_NOTES, JEONSE_INDEX_NOTE } from '../lib/depositNotes';
 
 /** P9 B-7 전세·월세 모드 문구 묶음(S11·S12가 같은 상수를 쓴다) */
 export default function DepositNotes({ testId = 'deposit-notes' }: { testId?: string }) {
@@ -10,7 +10,7 @@ export default function DepositNotes({ testId = 'deposit-notes' }: { testId?: st
       {DEPOSIT_NOTES.map((t, i) => (
         <li key={t}>
           {t}
-          {i === 1 && <span className="ml-1 text-xs text-ink-muted">{NO_JEONSE_INDEX_NOTE}</span>}
+          {i === 1 && <span className="ml-1 text-xs text-ink-muted">{JEONSE_INDEX_NOTE}</span>}
         </li>
       ))}
     </ul>

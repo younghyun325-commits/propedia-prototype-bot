@@ -15,7 +15,9 @@ import { fundingCompositionLine } from '../../lib/depositAux';
 import { USE_MODE_LABEL } from '../../lib/depositNotes';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import type { RentCompareRow } from '../../data/rentCompare';
-import { AREA_BAND_LABEL } from '../../engine/areaBand';
+import { anyBandLabel } from '../../engine/areaBand';
+import OfficetelNotes from '../../components/OfficetelNotes';
+import { OFFICETEL_NO_LOAN_NOTE } from '../../lib/officetelNotes';
 import { s11Cards } from '../../engine/flow';
 import {
   SENSITIVITY_DELTAS,
@@ -358,7 +360,7 @@ export default function S11RequiredReturnPage() {
       ? (rc.data.rows.find((x) => x.complex_id === sel.complexId && x.area_band === sel.band) ??
         null)
       : null;
-  const complexLabel = sel ? `${sel.name} ${AREA_BAND_LABEL[sel.band]}` : null;
+  const complexLabel = sel ? `${sel.name} ${anyBandLabel(sel.band)}` : null;
   // P9 B-6 전세·월세를 골랐고 단지를 골랐으면 자금 구성 한 줄
   const rules = view.rules ?? [];
   const o = view.sections.opportunity;
@@ -394,6 +396,9 @@ export default function S11RequiredReturnPage() {
             </p>
           )}
           {opp.use !== 'live' && <DepositNotes testId="s11-deposit-notes" />}
+          {sel?.assetType === 'officetel' && (
+            <OfficetelNotes testId="s11-officetel-notes" extra={[OFFICETEL_NO_LOAN_NOTE]} />
+          )}
           {cards.rent && (
             <RentCard v={v} opp={opp} trace={r.trace} row={row} complexLabel={complexLabel} />
           )}

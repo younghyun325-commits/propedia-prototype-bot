@@ -256,6 +256,10 @@ const rent = (
   jeonse_p25_man: null,
   jeonse_p75_man: null,
   wolse_deposit_median_man: 20000,
+  jeonse_per_m2_median: null,
+  jeonse_per_m2_p25: null,
+  jeonse_per_m2_p75: null,
+  wolse_deposit_per_m2_median: null,
   jeonse_area_median_m2: 84,
   sale_area_median_m2: 84,
   jeonse_renewal_n: 0,
@@ -760,7 +764,9 @@ describe('rent-compare 새 필드', () => {
     expect(a.jeonse_area_median_m2).toBe(84);
     expect(a.sale_area_median_m2).toBe(89);
     expect(a.jeonse_renewal_n).toBe(1);
-    expect(a.flags).toContain('area_mismatch');
+    // P10 A-2: 전세 ㎡당 × 대상 면적(매매 89㎡)으로 보정하면 차이 5㎡ ≤ 10㎡라 area_mismatch를 떼어 낸다
+    expect(a.flags).not.toContain('area_mismatch');
+    expect(a.jeonse_per_m2_median).not.toBeNull();
   });
   it('2건이면 분위·월세 보증금 중앙값 null, thin_data', () => {
     const a = buildRentRows([rr(), rr(), rr({ deposit_man: 1000, monthly_man: 100 })], CX).rows[0]!;

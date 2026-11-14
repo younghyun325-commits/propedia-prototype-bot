@@ -181,6 +181,20 @@ export const ComplexLinkSchema = z.strictObject({
 });
 export type ComplexLink = z.infer<typeof ComplexLinkSchema>;
 
+/**
+ * P10 A-6 고시 데이터가 얼마나 들어왔는지(얇다는 사실을 화면에 적는다).
+ * dongs_with_items = 그 동에만 붙은 applies 항목(강남구 전체·시 전체 제외) 또는 사업이 하나 이상인 동 수.
+ */
+export const GosiCoverageSchema = z.strictObject({
+  documents: z.number().int().nonnegative(),
+  items_applies: z.number().int().nonnegative(),
+  dongs_with_items: z.number().int().nonnegative(),
+  dongs_total: z.number().int().nonnegative(),
+  projects: z.number().int().nonnegative(),
+  pending_review: z.number().int().nonnegative(),
+});
+export type GosiCoverage = z.infer<typeof GosiCoverageSchema>;
+
 export const GosiFileSchema = z.strictObject({
   generated_at: z.string().min(1),
   /** 가져온 날짜(서울). 기한 상태는 이 날짜가 아니라 화면을 보는 날짜로 계산한다(deadlineState) */
@@ -204,6 +218,8 @@ export const GosiFileSchema = z.strictObject({
   complex_links: z.array(ComplexLinkSchema),
   /** P9 A-3 검수 대기(items[]에 넣지 않음) */
   pending_review: z.array(PendingReviewSchema),
+  /** P10 A-6 (없으면 화면이 gosiCoverage로 계산) */
+  coverage: GosiCoverageSchema.optional(),
   excluded: z.strictObject({
     evidence_fail: z.number().int().nonnegative(),
     /** 검수 대기로 남은 항목 수(= pending_review 길이) */
@@ -251,3 +267,34 @@ export const TIER_CLASS_LABEL: Record<'a' | 'b' | 'c', string> = {
   b: '수치 기준',
   c: '구·권역 방향',
 };
+
+/** P10 A-6 coverage 계산(import:gosi와 화면이 같이 쓴다). dongsTotal = 강남구 법정동 수 */
+export function gosiCoverage(
+  f: Pick<GosiFile, 'documents' | 'items' | 'projects' | 'by_bjd' | 'pending_review'>,
+  dongsTotal: number,
+): GosiCoverage {
+  const applies = f.items.filter((i) => i.tier === 'applies');
+  const dongOnly = new Set(
+    applies
+      .filter((i) => i.scope_basis !== 'sgg_all' && i.scope_basis !== 'city_wide')
+      .map((i) => i.item_key),
+  );
+  const dongs = Object.entries(f.by_bjd).filter(
+    ([, v]) => v.item_keys.some((k) => dongOnly.has(k)) || v.project_keys.length > 0,
+  ).length;
+  return {
+    documents: f.documents.length,
+    items_applies: applies.length,
+    dongs_with_items: dongs,
+    dongs_total: dongsTotal,
+    projects: f.projects.length,
+    pending_review: f.pending_review.length,
+  };
+}
+
+/** S12 열 머리·하단 고지 한 줄 */
+export function gosiCoverageLine(c: GosiCoverage): string {
+  return `지금 들어온 고시는 강남구 문서 ${c.documents}건이에요. ${c.dongs_total}개 동 중 ${c.dongs_with_items}개 동에 항목이 붙어 있어요. 고시가 없는 동은 '자료 없음'이며 '해당 사항이 없다'는 뜻이 아니에요.`;
+}
+
+export const GOSI_NO_DATA_TEXT = '자료 없음';

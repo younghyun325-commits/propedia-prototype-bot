@@ -5,11 +5,16 @@
  *     필드가 어느 거래에도 없으면 전체를 쓰고 renewal_split false.
  *   - 전월세 전환율: 같은 키 월세 거래마다 (월세×12) ÷ (전세 중앙값 − 보증금), 그 중앙값.
  *     전세 3건 이상 + (보증금 < 전세 중앙값 × 90%)인 월세 3건 이상일 때만. 안 되면 같은 법정동·평형대(dong), 그래도 안 되면 null.
+ *   - P10 A-2: 전세 ㎡당 = 보증금 × τ_jeonse(계약월) ÷ 전용면적(아파트, 전세 지수). 지수 값이 없는 달의 거래는 ㎡당 계산에서 뺀다.
+ *     jeonseTau를 주지 않으면(오피스텔) 시점 보정 없이 ÷ 전용면적. 월세 보증금 ㎡당은 늘 시점 보정 없음.
+ *     area_mismatch는 면적 보정 뒤에도 대상 면적과 10㎡ 넘게 다른 행에만(areaMismatchAfterAdjust).
+ *   - P10 B-5: bandOf(오피스텔 O1~O4), minJeonseForValues(전세 3건 미만이면 전세 값 null + thin_data).
  */
 import { areaBand, type AreaBand } from '../../src/engine/areaBand';
+import { areaMismatchAfterAdjust } from '../../src/engine/rentAdjust';
 import { addMonths } from '../../src/engine/estimate';
 import { median, quantile } from '../../src/engine/stats';
-import { FLAG_PARAMS, isAreaMismatch, type RegionFlag } from '../../src/engine/regionFlags';
+import { FLAG_PARAMS, type RegionFlag } from '../../src/engine/regionFlags';
 import type { RentCompareRow, WolseTrade } from '../../src/data/rentCompare';
 
 export const RENT_PARAMS = {
@@ -40,11 +45,24 @@ export interface RentRecord {
   contract_kind?: string | null;
 }
 
+export interface RentBuildOptions {
+  /** 전세 시점 보정 계수 τ(계약월). 주지 않으면 시점 보정 없음(오피스텔) */
+  jeonseTau?: ((month: string) => number | null) | null;
+  /** 면적 구간 함수(기본 아파트 평형대) */
+  bandOf?: (areaM2: number) => string;
+  /** 행 키(complex_id|band) → 추정 대상 면적(area_mismatch 판정). 없으면 매매 면적 중앙값 */
+  targetArea?: (key: string) => number | null;
+  /** 전세 거래가 이 수 미만이면 전세 값(중앙값·㎡당·분위·면적)을 null로(오피스텔 3) */
+  minJeonseForValues?: number;
+}
+
 export interface RentBuild {
   period: { from: string; to: string };
   renewal_split: boolean;
   rows: RentCompareRow[];
   counts: { used_new: number; renewal: number; kind_unknown: number; concentrated_rows: number };
+  /** 전세 지수 값이 없어 ㎡당 계산에서 뺀 전세 거래 수 */
+  jeonse_no_index: number;
 }
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
@@ -73,7 +91,12 @@ export function buildRentRows(
   complexes: ReadonlyMap<string, { bjd_code: string }>,
   sales: readonly SaleAreaRecord[] = [],
   wolseRecentMax: number = RENT_PARAMS.wolse_recent_max,
+  opts: RentBuildOptions = {},
 ): RentBuild {
+  const bandOf = opts.bandOf ?? areaBand;
+  const tau = opts.jeonseTau ?? null;
+  const minJ = opts.minJeonseForValues ?? 1;
+  let noIndex = 0;
   const months = records.map((r) => r.contract_date.slice(0, 7)).sort();
   const to = months.at(-1) ?? '1970-01';
   const from = addMonths(to, -(RENT_PARAMS.recent_months - 1));
@@ -95,7 +118,7 @@ export function buildRentRows(
   if (split)
     for (const r of recent)
       if (r.contract_kind === '갱신') {
-        const k = `${r.complex_id}|${areaBand(r.area_m2)}`;
+        const k = `${r.complex_id}|${bandOf(r.area_m2)}`;
         renewalByKey.set(k, (renewalByKey.get(k) ?? 0) + 1);
         if (r.monthly_man === 0 && r.deposit_man > 0)
           jeonseRenewalByKey.set(k, (jeonseRenewalByKey.get(k) ?? 0) + 1);
@@ -103,16 +126,29 @@ export function buildRentRows(
   const saleAreas = new Map<string, number[]>();
   for (const t of sales)
     if (t.complex_id && !t.cancelled && complexes.has(t.complex_id)) {
-      const k = `${t.complex_id}|${areaBand(t.area_m2)}`;
+      const k = `${t.complex_id}|${bandOf(t.area_m2)}`;
       saleAreas.set(k, [...(saleAreas.get(k) ?? []), t.area_m2]);
     }
 
-  type G = { jeonse: number[]; jeonseArea: number[]; wolse: WolseTrade[] };
+  type G = {
+    jeonse: number[];
+    jeonseArea: number[];
+    jeonsePerM2: number[];
+    wolse: WolseTrade[];
+    wolsePerM2: number[];
+  };
   const byKey = new Map<string, G>();
   const byDong = new Map<string, G>();
-  const push = (m: Map<string, G>, k: string, r: RentRecord) => {
-    const g = m.get(k) ?? { jeonse: [], jeonseArea: [], wolse: [] };
-    if (r.monthly_man > 0)
+  const push = (m: Map<string, G>, k: string, r: RentRecord, count: boolean) => {
+    const g = m.get(k) ?? {
+      jeonse: [],
+      jeonseArea: [],
+      jeonsePerM2: [],
+      wolse: [],
+      wolsePerM2: [],
+    };
+    if (r.monthly_man > 0) {
+      g.wolsePerM2.push(r.deposit_man / r.area_m2);
       g.wolse.push({
         contract_date: r.contract_date,
         deposit_man: r.deposit_man,
@@ -120,23 +156,27 @@ export function buildRentRows(
         floor: r.floor,
         area_m2: r.area_m2,
       });
-    else if (r.deposit_man > 0) {
+    } else if (r.deposit_man > 0) {
       g.jeonse.push(r.deposit_man);
       g.jeonseArea.push(r.area_m2);
+      const k2 = tau ? tau(r.contract_date.slice(0, 7)) : 1;
+      if (k2 === null) {
+        if (count) noIndex++;
+      } else g.jeonsePerM2.push((r.deposit_man * k2) / r.area_m2);
     }
     m.set(k, g);
   };
   for (const r of used) {
-    const band = areaBand(r.area_m2);
+    const band = bandOf(r.area_m2);
     const bjd = complexes.get(r.complex_id!)!.bjd_code;
-    push(byKey, `${r.complex_id}|${band}`, r);
-    push(byDong, `${bjd}|${band}`, r);
+    push(byKey, `${r.complex_id}|${band}`, r, true);
+    push(byDong, `${bjd}|${band}`, r, false);
   }
 
   // 같은 동·평형대 전세 거래가 상위 1개 단지에 몰린 비중
   const dongTop = new Map<string, { top: number; total: number; complexes: number }>();
   for (const [k, g] of byKey) {
-    const [cid, band] = k.split('|') as [string, AreaBand];
+    const [cid, band] = k.split('|') as [string, string];
     const dk = `${complexes.get(cid)!.bjd_code}|${band}`;
     const v = dongTop.get(dk) ?? { top: 0, total: 0, complexes: 0 };
     v.top = Math.max(v.top, g.jeonse.length);
@@ -146,7 +186,7 @@ export function buildRentRows(
   }
   const rows: RentCompareRow[] = [];
   for (const [k, g] of [...byKey].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const [cid, band] = k.split('|') as [string, AreaBand];
+    const [cid, band] = k.split('|') as [string, string];
     const bjd = complexes.get(cid)!.bjd_code;
     let conv = convOf(g.jeonse, g.wolse);
     let scope: RentCompareRow['conv_scope'] = conv ? 'complex' : null;
@@ -162,29 +202,45 @@ export function buildRentRows(
           ? 1
           : -1,
     );
-    const jArea = g.jeonseArea.length ? r1(median(g.jeonseArea)) : null;
+    const jOk = g.jeonse.length >= minJ && g.jeonse.length > 0;
+    const jArea = jOk && g.jeonseArea.length ? r1(median(g.jeonseArea)) : null;
     const sa = saleAreas.get(k);
     const sArea = sa?.length ? r1(median(sa)) : null;
+    const enough = g.jeonse.length >= RENT_PARAMS.min_jeonse;
+    const pm = jOk && g.jeonsePerM2.length ? g.jeonsePerM2 : null;
+    const jRow = {
+      jeonse_median_man: jOk ? Math.round(median(g.jeonse)) : null,
+      jeonse_area_median_m2: jArea,
+      jeonse_p25_man: jOk && enough ? Math.round(quantile(g.jeonse, 0.25)) : null,
+      jeonse_p75_man: jOk && enough ? Math.round(quantile(g.jeonse, 0.75)) : null,
+      jeonse_per_m2_median: pm ? r1(median(pm)) : null,
+      jeonse_per_m2_p25: pm && pm.length >= RENT_PARAMS.min_jeonse ? r1(quantile(pm, 0.25)) : null,
+      jeonse_per_m2_p75: pm && pm.length >= RENT_PARAMS.min_jeonse ? r1(quantile(pm, 0.75)) : null,
+      sale_area_median_m2: sArea,
+    };
     const flags: RegionFlag[] = [];
     if (g.jeonse.length < FLAG_PARAMS.min_n) flags.push('thin_data');
-    if (isAreaMismatch(jArea, sArea)) flags.push('area_mismatch');
+    if (areaMismatchAfterAdjust(jRow, opts.targetArea?.(k) ?? sArea)) flags.push('area_mismatch');
     if (conv && (conv.rate < FLAG_PARAMS.conv_low || conv.rate > FLAG_PARAMS.conv_high))
       flags.push('conv_rate_odd');
     const dt = dongTop.get(`${bjd}|${band}`);
     if (dt && dt.complexes >= 2 && dt.top / dt.total > FLAG_PARAMS.concentrated_share)
       flags.push('concentrated');
-    const enough = g.jeonse.length >= RENT_PARAMS.min_jeonse;
     const wDep = g.wolse.map((w) => w.deposit_man);
+    const wEnough = wDep.length >= RENT_PARAMS.min_wolse;
     rows.push({
       complex_id: cid,
-      area_band: band,
+      area_band: band as AreaBand,
       bjd_code: bjd,
-      jeonse_median_man: g.jeonse.length ? Math.round(median(g.jeonse)) : null,
+      jeonse_median_man: jRow.jeonse_median_man,
       jeonse_n: g.jeonse.length,
-      jeonse_p25_man: enough ? Math.round(quantile(g.jeonse, 0.25)) : null,
-      jeonse_p75_man: enough ? Math.round(quantile(g.jeonse, 0.75)) : null,
-      wolse_deposit_median_man:
-        wDep.length >= RENT_PARAMS.min_wolse ? Math.round(median(wDep)) : null,
+      jeonse_p25_man: jRow.jeonse_p25_man,
+      jeonse_p75_man: jRow.jeonse_p75_man,
+      jeonse_per_m2_median: jRow.jeonse_per_m2_median,
+      jeonse_per_m2_p25: jRow.jeonse_per_m2_p25,
+      jeonse_per_m2_p75: jRow.jeonse_per_m2_p75,
+      wolse_deposit_median_man: wEnough ? Math.round(median(wDep)) : null,
+      wolse_deposit_per_m2_median: wEnough ? r1(median(g.wolsePerM2)) : null,
       jeonse_area_median_m2: jArea,
       sale_area_median_m2: sArea,
       jeonse_renewal_n: jeonseRenewalByKey.get(k) ?? 0,
@@ -207,5 +263,6 @@ export function buildRentRows(
       kind_unknown: unknown,
       concentrated_rows: rows.filter((r) => r.flags.includes('concentrated')).length,
     },
+    jeonse_no_index: noIndex,
   };
 }

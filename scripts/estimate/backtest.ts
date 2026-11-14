@@ -3,6 +3,7 @@
  *   npm run backtest:estimates                         (= --mode=rolling --official=off)
  *   npm run backtest:estimates -- --mode=ahead
  *   npm run backtest:estimates -- --official=on --mode=rolling    공시가격 확정 후
+ *   npm run backtest:estimates -- --asset=officetel                P10 오피스텔(rolling만, evals/officetel_backtest.*)
  *
  * 구간(확정월 L 기준, 데이터가 늘면 자동으로 밀림): 학습 ~L−6, 검증 L−5~L−3, 최종 평가 L−2~L.
  *   1) 검증 구간: 후보 설정 6가지(층 보정 × 최근 가중)를 rolling으로 돌려 중앙 절대오차율로 하나를 고른다
@@ -370,8 +371,17 @@ export function readP6Reference(prev: unknown): BacktestFile['p6_reference'] {
   };
 }
 
-function main() {
+async function main() {
   const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
+  // P10 B-4: --asset=apartment(기본)|officetel. 오피스텔은 rolling만, 목표 없이 결과만 적는다
+  const asset = arg('asset') ?? 'apartment';
+  if (asset !== 'apartment' && asset !== 'officetel')
+    throw new Error('--asset=apartment|officetel');
+  if (asset === 'officetel') {
+    const { officetelBacktestMain } = await import('./build-officetels');
+    officetelBacktestMain();
+    return;
+  }
   const official = (arg('official') ?? 'off') as Official;
   const mode = (arg('mode') ?? 'rolling') as Mode;
   if (official !== 'off' && official !== 'on') throw new Error('--official=off|on');
@@ -428,10 +438,8 @@ const invokedDirectly =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (invokedDirectly) {
-  try {
-    main();
-  } catch (err) {
+  main().catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
-  }
+  });
 }

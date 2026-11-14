@@ -71,6 +71,10 @@ const rent = (
   jeonse_p25_man: null,
   jeonse_p75_man: null,
   wolse_deposit_median_man: null,
+  jeonse_per_m2_median: null,
+  jeonse_per_m2_p25: null,
+  jeonse_per_m2_p75: null,
+  wolse_deposit_per_m2_median: null,
   jeonse_area_median_m2: null,
   sale_area_median_m2: null,
   jeonse_renewal_n: 0,
@@ -285,7 +289,8 @@ describe('사실 지표', () => {
 });
 
 describe('필요 연 상승률', () => {
-  it('동 중앙값이 최대 매입가를 넘으면 계산하지 않고 over_max', () => {
+  // P10 A-4: 기준이 '조건 맞는 단지×평형대 중앙값'으로 바뀌어, 조건 맞는 행이 없는 동은 no_matches(계산 안 함)
+  it('조건 맞는 행이 없는 동은 계산하지 않고 no_matches', () => {
     let calls = 0;
     const rows = byDong(
       computeRegions(
@@ -301,8 +306,8 @@ describe('필요 연 상승률', () => {
         }),
       ),
     );
-    expect(rows['대치동']!.required_g).toEqual({ status: 'over_max' });
-    expect(rows['압구정동']!.required_g).toEqual({ status: 'over_max' });
+    expect(rows['대치동']!.required_g).toEqual({ status: 'no_matches' });
+    expect(rows['압구정동']!.required_g).toEqual({ status: 'no_matches' });
     expect(rows['역삼동']!.required_g.status).toBe('ok');
     expect(calls).toBe(1);
   });

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { gosiCoverage } from '../../data/gosi';
 import { Link } from 'react-router-dom';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import {
@@ -160,6 +161,40 @@ export default function GosiPage() {
           {f.source.stage_labels_from ?? '없음(코드만)'}
         </p>
       </header>
+
+      <section data-testid="gosi-coverage">
+        <h2 className="text-lg font-semibold">들어온 고시 범위(coverage)</h2>
+        {(() => {
+          const c = f.coverage ?? gosiCoverage(f, Object.keys(f.by_bjd).length);
+          return (
+            <>
+              <table className="mt-2 text-sm">
+                <tbody>
+                  {(
+                    [
+                      ['문서', c.documents],
+                      ['applies 항목', c.items_applies],
+                      ['항목·사업이 붙은 동', `${c.dongs_with_items} / ${c.dongs_total}`],
+                      ['사업', c.projects],
+                      ['검수 대기', c.pending_review],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <tr key={k}>
+                      <th className="pr-6 text-left font-normal text-ink-muted">{k}</th>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-sm text-ink-sub" data-testid="gosi-review-note">
+                검수 대기 {c.pending_review}건은 모두 배경(background) 항목이라 통과시켜도 동별 고시
+                수는 늘지 않아요. 동별 데이터를 늘리려면 프로토타입에서 강남구 공고·고시 문서를 더
+                추출해야 해요.
+              </p>
+            </>
+          );
+        })()}
+      </section>
 
       <ReviewSection
         list={f.pending_review}

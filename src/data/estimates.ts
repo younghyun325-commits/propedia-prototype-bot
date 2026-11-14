@@ -34,20 +34,57 @@ export const IndexMonthSchema = z.strictObject({
 });
 export type IndexMonth = z.infer<typeof IndexMonthSchema>;
 
+const DongChangeSchema = z.strictObject({
+  bjd_code: BjdCodeSchema,
+  dong_name: z.string().min(1),
+  /** 첫 달 → 기준월 변동률(%). 그 동 거래가 DONG_MIN_N건 미만이면 null */
+  change_pct: z.number().nullable(),
+  n: z.number().int().nonnegative(),
+});
+
+const IndexMethodSchema = z.strictObject({
+  model: z.string().min(1),
+  cell: z.string().min(1),
+  min_cell_trades: z.number().int(),
+  provisional_min_n: z.number().int(),
+  smoothing: z.string().min(1),
+  iterations: z.number().int(),
+  converged: z.boolean(),
+  trades_used: z.number().int(),
+  cells_used: z.number().int(),
+});
+
+/**
+ * P10 A-1 전세 지수(아파트 신규 전세, 월세 0원). 매매 지수와 같은 모형·같은 기준월, 층 효과 없음.
+ * 거래 30건 미만 달은 provisional.
+ */
+export const JeonseIndexSchema = z.strictObject({
+  base_month: MonthStr,
+  method: IndexMethodSchema,
+  months: z.array(IndexMonthSchema).min(1),
+  dong_change_3y: z.array(DongChangeSchema),
+});
+export type JeonseIndex = z.infer<typeof JeonseIndexSchema>;
+
+/**
+ * P10 B-3 오피스텔 시점 지수 선택. 셀(2건 이상) 100개 미만이거나 거래 1,500건 미만이면 아파트 지수를 쓴다.
+ * 판단 근거(셀 수·거래 수·문턱)를 남긴다. 자체 지수를 쓰면 months가 있다.
+ */
+export const OfficetelIndexSchema = z.strictObject({
+  index_basis: z.enum(['officetel', 'apartment']),
+  cells_used: z.number().int().nonnegative(),
+  trades_used: z.number().int().nonnegative(),
+  thresholds: z.strictObject({ min_cells: z.number().int(), min_trades: z.number().int() }),
+  base_month: MonthStr,
+  months: z.array(IndexMonthSchema).nullable(),
+  reason: z.string().min(1),
+});
+export type OfficetelIndex = z.infer<typeof OfficetelIndexSchema>;
+
 export const IndexFileSchema = z.strictObject({
   ...Header,
   base_month: MonthStr,
-  method: z.strictObject({
-    model: z.string().min(1),
-    cell: z.string().min(1),
-    min_cell_trades: z.number().int(),
-    provisional_min_n: z.number().int(),
-    smoothing: z.string().min(1),
-    iterations: z.number().int(),
-    converged: z.boolean(),
-    trades_used: z.number().int(),
-    cells_used: z.number().int(),
-  }),
+  method: IndexMethodSchema,
   months: z.array(IndexMonthSchema).min(1),
   /** P6.1 층 구간 고정효과(로그, F4 = 0). 층 보정을 끈 설정이면 used false·모두 0 */
   floor_effects: z.strictObject({
@@ -65,15 +102,11 @@ export const IndexFileSchema = z.strictObject({
     /** 최고층을 몰라 층 구간을 못 정한 거래 수(층 효과 추정에는 별도 구간으로 넣음) */
     unknown_n: z.number().int().nonnegative(),
   }),
-  dong_change_3y: z.array(
-    z.strictObject({
-      bjd_code: BjdCodeSchema,
-      dong_name: z.string().min(1),
-      /** 첫 달 → 기준월 변동률(%). 그 동 거래가 DONG_MIN_N건 미만이면 null */
-      change_pct: z.number().nullable(),
-      n: z.number().int().nonnegative(),
-    }),
-  ),
+  dong_change_3y: z.array(DongChangeSchema),
+  /** P10 A-1 전세 지수(build:estimates) */
+  jeonse: JeonseIndexSchema.optional(),
+  /** P10 B-3 오피스텔 지수 선택(build:officetel-estimates가 덧붙이고 build:estimates는 그대로 둔다) */
+  officetel: OfficetelIndexSchema.optional(),
 });
 export type IndexFile = z.infer<typeof IndexFileSchema>;
 

@@ -121,6 +121,23 @@ npm run import:gosi     # 프로토타입 추출 결과 → public/data/gangnam/
   skip·양식에 없음 → 검수 대기에 남음. 같은 key가 여러 번이면 마지막 항목, 검수 대기에 없는 key는 경고 후 무시.
 - 원문 제목·근거 문장은 고치지 않는다. 이 파일은 git에 올린다(.gitignore 예외).
 
+## 전세 지수·면적 보정·오피스텔(P10)
+
+빌드 순서(데이터를 다시 받은 뒤):
+
+```bash
+npm run build:estimates             # 아파트 추정 + 시점 지수 + 전세 지수(index.json jeonse)
+npm run build:officetels            # 오피스텔 단지 묶기 → gangnam/officetels-complexes.json(면적 구간 분포 출력)
+npm run build:officetel-estimates   # 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel
+npm run build:rents                 # 전월세 비교(전세 지수로 시점 보정한 ㎡당 분위) → rent-compare.json, officetel-rent-compare.json
+npm run backtest:estimates -- --asset=apartment   # 기본값과 같음 → evals/price_backtest.*
+npm run backtest:estimates -- --asset=officetel   # 오피스텔 rolling → evals/officetel_backtest.*
+```
+
+- `fetch:gangnam` 끝은 build:estimates → build:officetels → build:officetel-estimates → build:rents 순서다.
+- build:estimates는 index.json의 `officetel` 블록을 그대로 두고, build:officetel-estimates가 그 블록만 바꾼다.
+- 결과물 크기 목표는 gzip 기준: estimates 300KB, index 10KB, gosi 150KB, rent-compare 60KB, officetel-estimates 100KB, officetel-rent-compare 40KB.
+
 ## 전세가율 진단(P9)
 
 ```bash

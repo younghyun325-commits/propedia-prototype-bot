@@ -1,0 +1,40 @@
+{
+ "generated_at": "2026-11-14T19:30:19.074Z",
+ "base_month": "2026-10",
+ "index_basis": "officetel",
+ "periods": {
+  "trainEnd": "2026-04",
+  "validation": [
+   "2026-05",
+   "2026-06",
+   "2026-07"
+  ],
+  "evaluation": [
+   "2026-08",
+   "2026-09",
+   "2026-10"
+  ]
+ },
+ "validation": {
+  "n": 167,
+  "median_abs_error": 0.0522,
+  "mean_error": 0.0131,
+  "within_5": 0.4731,
+  "within_10": 0.7485,
+  "in_range": 0.3713
+ },
+ "evaluation": {
+  "window": {
+   "from": "2026-08",
+   "to": "2026-10"
+  },
+  "n": 134,
+  "no_estimate": 10,
+  "median_abs_error": 0.0564,
+  "mean_error": 0.0211,
+  "within_5": 0.4478,
+  "within_10": 0.6866,
+  "in_range": 0.694,
+  "apartment_median_abs_error": 0.0598
+ }
+}

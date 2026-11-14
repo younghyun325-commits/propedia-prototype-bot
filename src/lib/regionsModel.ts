@@ -7,7 +7,15 @@ import type { EstimatesFile, IndexFile } from '../data/estimates';
 import type { GosiFile } from '../data/gosi';
 import type { RentCompareFile } from '../data/rentCompare';
 import type { RatesFile, Rule } from '../data/types';
-import type { AreaBand } from '../engine/areaBand';
+import {
+  AREA_BANDS,
+  OFFICETEL_BANDS,
+  OFFICETEL_BAND_LABEL,
+  type AreaBand,
+  type OfficetelBand,
+} from '../engine/areaBand';
+import type { OfficetelComplexesFile, OfficetelEstimatesFile } from '../data/officetel';
+import type { OfficetelRentFile } from '../data/rentCompare';
 import { acqCostRateFromRules } from '../engine/funding';
 import { isDepositMode, type RegionsInput, type RequiredGrowthResult } from '../engine/regions';
 import { isPending } from '../engine/types';
@@ -37,9 +45,29 @@ export function maxPurchasePrice(s: AnalysisSections, m: FundingModel | null): n
   return v > 0 ? v : null;
 }
 
-/** 평형대: 칩에서 고른 값 → S06에서 고른 단지의 평형대 → 30평대 */
+/** 평형대: 칩에서 고른 값 → S06에서 고른 아파트 단지의 평형대 → 30평대 */
 export function regionBand(s: AnalysisSections): AreaBand {
-  return s.regions.band ?? s.mortgage.selectedComplex?.band ?? DEFAULT_REGION_BAND;
+  const sel = s.mortgage.selectedComplex;
+  const selBand =
+    sel && sel.assetType !== 'officetel' && (AREA_BANDS as readonly string[]).includes(sel.band)
+      ? (sel.band as AreaBand)
+      : undefined;
+  return s.regions.band ?? selBand ?? DEFAULT_REGION_BAND;
+}
+
+/** P10 B-6 오피스텔 면적 구간 칩 */
+export const DEFAULT_OFFICETEL_BAND: OfficetelBand = 'O2';
+export const OFFICETEL_BAND_CHIPS: { band: OfficetelBand; label: string }[] = OFFICETEL_BANDS.map(
+  (band) => ({ band, label: OFFICETEL_BAND_LABEL[band] }),
+);
+
+export function officetelRegionBand(s: AnalysisSections): OfficetelBand {
+  const sel = s.mortgage.selectedComplex;
+  const selBand =
+    sel?.assetType === 'officetel' && (OFFICETEL_BANDS as readonly string[]).includes(sel.band)
+      ? (sel.band as OfficetelBand)
+      : undefined;
+  return s.regions.officetelBand ?? selBand ?? DEFAULT_OFFICETEL_BAND;
 }
 
 export function buildRegionsInput(args: {
@@ -92,6 +120,8 @@ export function buildRegionsInput(args: {
     estimates: args.estimates.rows,
     rents: args.rents?.rows ?? [],
     dongChange: args.index?.dong_change_3y ?? [],
+    jeonseDongChange: args.index?.jeonse?.dong_change_3y ?? [],
+    assetType: 'apartment',
     changeWindow: months.length ? { from: months[0]!.month, to: args.index!.base_month } : null,
     gosi: args.gosi,
     band: regionBand(s),
@@ -105,5 +135,55 @@ export function buildRegionsInput(args: {
     wolseUserDepositMan: s.opportunity.wolseDepositMan ?? null,
     wolseUserRentMan: s.opportunity.wolseRentMan ?? null,
     officialConfirmed: args.estimates.official_status === 'confirmed',
+  };
+}
+
+/**
+ * P10 B-6 오피스텔 지역 목록 입력. 대출은 더하지 않는다(B-0): 실거주는 추정 중심 ≤ 보유 자산,
+ * 전세·월세는 필요한 내 돈 ≤ 보유 자산. 필요 상승률도 대출 없이 계산한다. 3년 변동률(아파트 지수)은 쓰지 않는다.
+ */
+export function buildOfficetelRegionsInput(args: {
+  base: RegionsInput;
+  sections: AnalysisSections;
+  model: FundingModel | null;
+  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null } | null;
+  complexes: OfficetelComplexesFile;
+  estimates: OfficetelEstimatesFile;
+  rents: OfficetelRentFile | null;
+}): RegionsInput {
+  const { sections: s, model: m, ctx, base } = args;
+  const mode = s.opportunity.use ?? 'live';
+  const dep = isDepositMode(mode);
+  const equityMan = base.equityMan ?? null;
+  const requiredGrowth =
+    m && ctx && equityMan !== null
+      ? (a: {
+          priceMan: number;
+          depositMan?: number;
+          rentMonthlyMan?: number | null;
+        }): RequiredGrowthResult => {
+          const r = requiredGrowthAt(s, m, ctx, a.priceMan, {
+            ...(dep ? { depositMan: a.depositMan, rentMonthlyMan: a.rentMonthlyMan } : {}),
+            noLoans: true,
+          });
+          return r.status === 'ok' ? { status: 'ok', g: r.g, trace: r.trace } : r;
+        }
+      : null;
+  return {
+    ...base,
+    complexes: args.complexes.complexes.map((c) => ({
+      complex_id: c.officetel_id,
+      name: c.name,
+      bjd_code: c.bjd_code,
+    })),
+    estimates: args.estimates.rows,
+    rents: args.rents?.rows ?? [],
+    dongChange: [],
+    jeonseDongChange: [],
+    assetType: 'officetel',
+    band: officetelRegionBand(s),
+    maxPriceMan: equityMan,
+    requiredGrowth,
+    officialConfirmed: false,
   };
 }

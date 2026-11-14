@@ -18,6 +18,7 @@
  */
 import type { Rule } from '../data/types';
 import type { RentCompareRow } from '../data/rentCompare';
+import { adjustedJeonse, adjustedJeonseRange, type JeonseRowLike } from './rentAdjust';
 import { getRule } from './rules';
 import { man } from './trace';
 import type { Calc, Trace, TraceWarning } from './types';
@@ -137,18 +138,27 @@ export type DepositBasis = 'row_jeonse' | 'user_input' | 'row_wolse' | 'none';
 
 /**
  * 단지×평형대 행의 받을 보증금 D.
- *   jeonse: 행의 신규 전세 중앙값(없으면 null)
+ *   jeonse: 행의 신규 전세. targetAreaM2를 주면 P10 A-2 면적 보정값(㎡당 시점 보정 중앙값 × 대상 면적,
+ *           없으면 보정 전 중앙값), 주지 않으면 보정 전 중앙값(없으면 null)
  *   wolse: 사용자가 넣은 보증금 → 행의 신규 월세 보증금 중앙값 → null
  *   live: 0
  */
 export function depositForRow(
-  row: Pick<RentCompareRow, 'jeonse_median_man' | 'wolse_deposit_median_man'> | null | undefined,
+  row:
+    | (Pick<RentCompareRow, 'jeonse_median_man' | 'wolse_deposit_median_man'> &
+        Partial<JeonseRowLike>)
+    | null
+    | undefined,
   mode: DepositMode,
   userDeposit?: number | null,
+  targetAreaM2?: number | null,
 ): { deposit: number | null; deposit_basis: DepositBasis } {
   if (mode === 'live') return { deposit: 0, deposit_basis: 'none' };
   if (mode === 'jeonse') {
-    const v = row?.jeonse_median_man ?? null;
+    const v =
+      targetAreaM2 !== undefined && targetAreaM2 !== null && row
+        ? adjustedJeonse(fullJeonse(row), targetAreaM2).value_man
+        : (row?.jeonse_median_man ?? null);
     return v === null
       ? { deposit: null, deposit_basis: 'none' }
       : { deposit: v, deposit_basis: 'row_jeonse' };
@@ -159,6 +169,58 @@ export function depositForRow(
   return w === null
     ? { deposit: null, deposit_basis: 'none' }
     : { deposit: w, deposit_basis: 'row_wolse' };
+}
+
+const fullJeonse = (row: Partial<JeonseRowLike> & Pick<RentCompareRow, 'jeonse_median_man'>) => ({
+  jeonse_median_man: row.jeonse_median_man,
+  jeonse_area_median_m2: row.jeonse_area_median_m2 ?? null,
+  jeonse_p25_man: row.jeonse_p25_man ?? null,
+  jeonse_p75_man: row.jeonse_p75_man ?? null,
+  jeonse_per_m2_median: row.jeonse_per_m2_median ?? null,
+  jeonse_per_m2_p25: row.jeonse_per_m2_p25 ?? null,
+  jeonse_per_m2_p75: row.jeonse_per_m2_p75 ?? null,
+});
+
+export interface Range3 {
+  low: number;
+  mid: number;
+  high: number;
+}
+
+/**
+ * P10 A-3 받을 보증금 범위. 전세: ㎡당 25·75% 분위 × 대상 면적(면적 보정), 월세·직접 입력: 하한 = 상한 = 중심.
+ */
+export function depositRangeForRow(
+  row: Parameters<typeof depositForRow>[0],
+  mode: DepositMode,
+  userDeposit: number | null | undefined,
+  targetAreaM2: number,
+): Range3 | null {
+  if (mode === 'jeonse') {
+    const r = row ? adjustedJeonseRange(fullJeonse(row), targetAreaM2) : null;
+    return r ? { low: r.low, mid: r.mid, high: r.high } : null;
+  }
+  const d = depositForRow(row, mode, userDeposit, targetAreaM2).deposit;
+  return d === null ? null : { low: d, mid: d, high: d };
+}
+
+/**
+ * P10 A-3 필요한 내 돈 범위(대출 0):
+ *   하한 = 추정 하한 × (1 + 취득비용) − 보증금 상한, 중심 = 추정 중심 × (1 + 취득비용) − 보증금 중심,
+ *   상한 = 추정 상한 × (1 + 취득비용) − 보증금 하한. 0보다 작으면 0으로 자른다.
+ */
+export function fundsNeededRange(
+  price: Range3,
+  deposit: Range3,
+  acqCostRate: number | null,
+): Range3 {
+  const f = (p: number, d: number) =>
+    fundsNeeded({ price: p, acqCostRate, depositReceived: d, extraLoanMan: 0 }).value.fundsNeeded;
+  return {
+    low: f(price.low, deposit.high),
+    mid: f(price.mid, deposit.mid),
+    high: f(price.high, deposit.low),
+  };
 }
 
 export const DEPOSIT_BASIS_TEXT: Record<DepositBasis, string> = {

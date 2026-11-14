@@ -296,7 +296,7 @@ export function requiredGrowthAt(
    * P9 B-5 전세·월세 모드: 동 보증금 중앙값·환산 월세로 바꿔 계산. 받는 보증금이 있으면 대출은 0
    * (전세·월세를 놓은 상태의 대출 조건 loan.with_tenant_deposit 미확인)
    */
-  override?: { depositMan?: number; rentMonthlyMan?: number | null },
+  override?: { depositMan?: number; rentMonthlyMan?: number | null; noLoans?: boolean },
 ): RequiredGrowthAt {
   const o = s.opportunity;
   const rateOptions = depositRateOptions(ctx.rates, o.manualRatePct);
@@ -323,6 +323,9 @@ export function requiredGrowthAt(
   let shortfall: number;
   if (override?.depositMan !== undefined && use !== 'live') {
     shortfall = Math.max(0, priceMan - override.depositMan - m.equityMan);
+  } else if (override?.noLoans) {
+    // P10 B-0 오피스텔: 대출 조건을 확인하지 못해 대출 없이 계산
+    shortfall = Math.max(0, priceMan - m.equityMan);
   } else if (m.include.mortgage || m.include.credit) {
     if (!m.planInput) return { status: 'missing', missing: [...m.planMissing, ...missing] };
     const plan = fundingPlan(

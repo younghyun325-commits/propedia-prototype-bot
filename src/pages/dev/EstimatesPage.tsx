@@ -310,6 +310,42 @@ export default function EstimatesPage() {
         </p>
       </section>
 
+      {idx.data.jeonse && (
+        <section data-testid="jeonse-index-section">
+          <h2 className="text-lg font-semibold">
+            전세 지수 (아파트 신규 전세, 기준월 {idx.data.jeonse.base_month} = 100)
+          </h2>
+          <p className="text-xs text-ink-muted">
+            점선 raw · 실선 smoothed · 주황 점 provisional(전세 거래 30건 미만) · 거래{' '}
+            {idx.data.jeonse.method.trades_used}건·셀 {idx.data.jeonse.method.cells_used}개 ·{' '}
+            {idx.data.jeonse.method.model}
+          </p>
+          <IndexChart months={idx.data.jeonse.months} base={idx.data.jeonse.base_month} />
+          <p className="mt-2 text-xs text-ink-sub">
+            법정동 전세 3년 변동률(과거 기록):{' '}
+            {idx.data.jeonse.dong_change_3y
+              .map(
+                (d) => `${d.dong_name} ${d.change_pct === null ? '—' : `${d.change_pct}%`}(${d.n})`,
+              )
+              .join(' · ')}
+          </p>
+        </section>
+      )}
+      {idx.data.officetel && (
+        <section data-testid="officetel-index-section">
+          <h2 className="text-lg font-semibold">오피스텔 시점 지수 선택</h2>
+          <p className="text-sm text-ink-sub">
+            {idx.data.officetel.index_basis === 'officetel'
+              ? '오피스텔 자체 지수'
+              : '아파트 지수로 대신'}{' '}
+            · {idx.data.officetel.reason}
+          </p>
+          {idx.data.officetel.months && (
+            <IndexChart months={idx.data.officetel.months} base={idx.data.officetel.base_month} />
+          )}
+        </section>
+      )}
+
       <section data-testid="floor-effects-section">
         <h2 className="text-lg font-semibold">층 효과 (중간층 F4 = 0)</h2>
         <p className="text-xs text-ink-muted">

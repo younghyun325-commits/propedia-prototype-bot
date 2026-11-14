@@ -6,13 +6,21 @@ import { complexGosiLines } from '../lib/gosiView';
 import { getScreen } from '../screens';
 import type { Complex } from '../data/gangnam';
 import type { EstimateRow } from '../data/estimates';
-import { AREA_BAND_LABEL, type AreaBand } from '../engine/areaBand';
+import {
+  AREA_BAND_LABEL,
+  OFFICETEL_BAND_LABEL,
+  type AreaBand,
+  type OfficetelBand,
+} from '../engine/areaBand';
+import type { OfficetelComplex, OfficetelEstimateRow } from '../data/officetel';
+import { officetelNotes } from '../lib/officetelNotes';
 import { METHOD_LABEL, monthLabel } from '../engine/estimate';
 import {
   estimateSource,
   formatRange,
   NO_ESTIMATE_NOTE,
-  searchComplexes,
+  searchAll,
+  type SearchHit,
 } from '../lib/estimateView';
 import { useAnalysisStore } from '../store/analysis';
 import { useSearchDialog, type SearchMode } from '../store/searchDialog';
@@ -44,25 +52,48 @@ function DialogBody({
   mode: SearchMode;
   onClose: () => void;
   initialId: string | null;
-  initialBand: AreaBand | null;
+  initialBand: AreaBand | OfficetelBand | null;
 }) {
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();
   const gosi = gangnamLoaders.gosi.useData();
+  // P10 B-6 오피스텔도 검색한다(유형 표시)
+  const offis = gangnamLoaders.officetelComplexes.useData();
+  const offiEst = gangnamLoaders.officetelEstimates.useData();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   // undefined = 아직 고르지 않음(s12면 넘겨받은 단지를 연다), null = 검색 화면
-  const [pickedState, setPicked] = useState<Complex | null | undefined>(undefined);
-  const picked =
-    pickedState !== undefined
-      ? pickedState
-      : initialId
-        ? (complexes.data?.complexes.find((c) => c.complex_id === initialId) ?? null)
-        : null;
+  const [pickedState, setPicked] = useState<SearchHit | null | undefined>(undefined);
+  const initialHit = useMemo(() => {
+    if (!initialId) return null;
+    const c = complexes.data?.complexes.find((x) => x.complex_id === initialId);
+    if (c)
+      return {
+        type: 'apartment' as const,
+        id: c.complex_id,
+        name: c.name,
+        dong_name: c.dong_name,
+        trades: c.trade_count_36m,
+        complex: c,
+      };
+    const o = offis.data?.complexes.find((x) => x.officetel_id === initialId);
+    return o
+      ? {
+          type: 'officetel' as const,
+          id: o.officetel_id,
+          name: o.name,
+          dong_name: o.dong_name,
+          trades: o.trade_count_36m,
+          officetel: o,
+        }
+      : null;
+  }, [initialId, complexes.data, offis.data]);
+  const picked = pickedState !== undefined ? pickedState : initialHit;
   const inputRef = useRef<HTMLInputElement>(null);
   const results = useMemo(
-    () => (complexes.data ? searchComplexes(complexes.data.complexes, query) : []),
-    [complexes.data, query],
+    () =>
+      complexes.data ? searchAll(complexes.data.complexes, offis.data?.complexes ?? [], query) : [],
+    [complexes.data, offis.data, query],
   );
   useEffect(() => {
     if (!picked) inputRef.current?.focus();
@@ -102,14 +133,25 @@ function DialogBody({
         aria-label="지역·단지 검색"
         className="flex max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-card bg-white shadow-xl"
       >
-        {picked ? (
+        {picked && picked.type === 'officetel' ? (
+          <OfficetelSummary
+            o={picked.officetel}
+            rows={(offiEst.data?.rows ?? []).filter((r) => r.complex_id === picked.id)}
+            baseMonth={offiEst.data?.base_month ?? null}
+            notes={officetelNotes(offiEst.data ?? null)}
+            mode={mode}
+            initialBand={initialBand as OfficetelBand | null}
+            onBack={() => setPicked(null)}
+            onDone={onClose}
+          />
+        ) : picked ? (
           <ComplexSummary
-            complex={picked}
-            rows={(estimates.data?.rows ?? []).filter((r) => r.complex_id === picked.complex_id)}
+            complex={picked.complex}
+            rows={(estimates.data?.rows ?? []).filter((r) => r.complex_id === picked.id)}
             baseMonth={estimates.data?.base_month ?? null}
             gosi={gosi.data ?? null}
             mode={mode}
-            initialBand={initialBand}
+            initialBand={initialBand as AreaBand | null}
             onBack={() => setPicked(null)}
             onDone={onClose}
           />
@@ -153,12 +195,12 @@ function DialogBody({
               )}
               {complexes.status === 'ready' && query && results.length === 0 && (
                 <li className="px-4 py-3 text-sm text-ink-muted">
-                  맞는 단지가 없어요(지금은 강남구 아파트만 있어요)
+                  맞는 단지가 없어요(지금은 강남구 아파트·오피스텔만 있어요)
                 </li>
               )}
               {results.map((c, i) => (
                 <li
-                  key={c.complex_id}
+                  key={c.id}
                   id={`complex-opt-${i}`}
                   role="option"
                   aria-selected={i === active}
@@ -166,15 +208,24 @@ function DialogBody({
                   onClick={() => setPicked(c)}
                   className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm ${i === active ? 'bg-primary-soft' : ''}`}
                 >
-                  <span className="font-medium text-ink">{c.name}</span>
+                  <span className="font-medium text-ink">
+                    {c.name}
+                    <span
+                      className="ml-2 rounded border border-border px-1.5 text-xs font-normal text-ink-sub"
+                      data-testid="search-type"
+                    >
+                      {c.type === 'officetel' ? '오피스텔' : '아파트'}
+                    </span>
+                  </span>
                   <span className="text-xs text-ink-muted">
-                    {c.dong_name} · 거래 {c.trade_count_36m}건
+                    {c.dong_name} · 거래 {c.trades}건
                   </span>
                 </li>
               ))}
             </ul>
             <p className="border-t border-border px-4 py-2 text-xs text-ink-muted">
-              ↑↓로 고르고 Enter로 열어요 · 강남구 아파트(국토교통부 실거래·공동주택 단지 자료)
+              ↑↓로 고르고 Enter로 열어요 · 강남구 아파트·오피스텔(국토교통부 실거래·공동주택 단지
+              자료)
             </p>
           </>
         )}
@@ -323,6 +374,150 @@ function ComplexSummary({
       <p className="mt-3 text-xs text-ink-muted">
         추정 시세는 실거래를 시점 보정해 만든 범위예요. 평형대는 전용면적 기준이에요.
       </p>
+      {choosable && (
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={apply}
+            disabled={!band}
+            className="rounded-control bg-primary-gradient px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          >
+            {mode === 's12' ? '이 단지로 자금 계획 다시 보기' : '이 단지로 시세 입력'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** P10 B-6 오피스텔 요약(면적 구간별 추정, 고지 문구, S06 '이 단지로 시세 입력') */
+function OfficetelSummary({
+  o,
+  rows,
+  baseMonth,
+  notes,
+  mode,
+  initialBand,
+  onBack,
+  onDone,
+}: {
+  o: OfficetelComplex;
+  rows: OfficetelEstimateRow[];
+  baseMonth: string | null;
+  notes: string[];
+  mode: SearchMode;
+  initialBand: OfficetelBand | null;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const setSection = useAnalysisStore((s) => s.setSection);
+  const navigate = useNavigate();
+  const first =
+    (initialBand && rows.some((r) => r.area_band === initialBand) ? initialBand : null) ??
+    rows.find((r) => r.mid_man !== null)?.area_band ??
+    rows[0]?.area_band ??
+    null;
+  const [band, setBand] = useState<OfficetelBand | null>(first);
+  const choosable = mode === 's06' || mode === 's12';
+  const row = rows.find((r) => r.area_band === band) ?? null;
+  const apply = () => {
+    if (!band || !baseMonth) return;
+    const src =
+      row && row.mid_man !== null && row.grade !== null
+        ? ({
+            kind: 'estimate',
+            grade: row.grade,
+            baseMonth,
+            lowMan: row.low_man!,
+            highMan: row.high_man!,
+          } as const)
+        : ({ kind: 'no_estimate' } as const);
+    setSection('mortgage', {
+      selectedComplex: { complexId: o.officetel_id, name: o.name, band, assetType: 'officetel' },
+      priceSource: src,
+      unitFloor: null,
+      ...(src.kind === 'estimate' && row?.mid_man ? { priceMan: row.mid_man } : {}),
+    });
+    onDone();
+    if (mode === 's12') navigate(getScreen('S06').path);
+  };
+  return (
+    <div className="overflow-y-auto p-5" data-testid="officetel-summary">
+      <button type="button" onClick={onBack} className="text-sm text-primary-ink hover:underline">
+        ← 검색으로
+      </button>
+      <h2 className="mt-2 text-lg font-semibold text-ink">
+        {o.name} <span className="text-sm font-normal text-ink-sub">오피스텔</span>
+      </h2>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-ink-muted">법정동</dt>
+        <dd>{o.dong_name}</dd>
+        <dt className="text-ink-muted">건축연도(실거래)</dt>
+        <dd>{o.build_year === null ? '정보 없음' : `${o.build_year}년`}</dd>
+        <dt className="text-ink-muted">36개월 거래</dt>
+        <dd>
+          매매 {o.trade_count_36m}건 · 전월세 {o.rent_count_36m}건
+        </dd>
+      </dl>
+      <h3 className="mt-5 text-sm font-semibold text-ink">
+        면적 구간별 추정 시세 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
+      </h3>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-muted">{NO_ESTIMATE_NOTE}</p>
+      ) : (
+        <div
+          role={choosable ? 'radiogroup' : undefined}
+          aria-label="면적 구간"
+          className="mt-2 space-y-1.5"
+        >
+          {rows.map((r) => {
+            const body = (
+              <>
+                <span className="w-28 shrink-0 font-medium">
+                  {OFFICETEL_BAND_LABEL[r.area_band]}
+                </span>
+                {r.mid_man !== null ? (
+                  <>
+                    <span className="flex-1">{formatRange(r.low_man!, r.high_man!)}</span>
+                    <span className="rounded border border-border px-1.5 text-xs">
+                      신뢰도 {r.grade}
+                    </span>
+                  </>
+                ) : (
+                  <span className="flex-1 text-ink-muted">추정할 거래가 부족해요</span>
+                )}
+              </>
+            );
+            return choosable ? (
+              <button
+                key={r.area_band}
+                type="button"
+                role="radio"
+                aria-checked={band === r.area_band}
+                onClick={() => setBand(r.area_band)}
+                className={`flex w-full items-center gap-3 rounded-control border px-3 py-2 text-left text-sm ${band === r.area_band ? 'border-primary bg-primary-soft' : 'border-border'}`}
+              >
+                {body}
+              </button>
+            ) : (
+              <div
+                key={r.area_band}
+                className="flex items-center gap-3 rounded-control border border-border px-3 py-2 text-sm"
+              >
+                {body}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <ul
+        className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-ink-muted"
+        data-testid="officetel-summary-notes"
+      >
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
       {choosable && (
         <div className="mt-5 flex justify-end">
           <button

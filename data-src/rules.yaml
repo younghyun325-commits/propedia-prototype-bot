@@ -557,3 +557,67 @@
   checked_on: 2026-11-15
   verified: false
   note: 임대소득 과세는 소득·주택 수에 따라 달라 별도 단계에서 다룸
+
+# ── P10 오피스텔(비주택) ─────────────────────────────────────────
+# 오피스텔은 아파트와 세금·대출·주택 수 산정이 다르다. 네 규칙 모두 확인 전이라 값이 없다.
+# 계산은 대출 0·취득 부대비용 0으로 두고 화면에 "반영 안 됨"으로 적는다. 출처 칸은 원문 확인 뒤 채운다.
+
+- rule_key: officetel.tax.acquisition.rate
+  version: 1
+  category: officetel
+  label: 오피스텔 취득세율
+  condition: { property: officetel }
+  value: null
+  unit: ratio
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-15
+  verified: false
+  note: 오피스텔 취득세율(주택 외 건축물 기준 여부 포함)을 확인하지 못함
+
+- rule_key: officetel.housing_count
+  version: 1
+  category: officetel
+  label: 오피스텔 주택 수 산정
+  condition: { property: officetel }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-15
+  verified: false
+  note: 주택 수 산정 포함 여부가 용도·전입 여부에 따라 달라 확인하지 못함
+
+- rule_key: officetel.loan.ltv
+  version: 1
+  category: officetel
+  label: 오피스텔 담보대출 LTV·DSR 적용 기준
+  condition: { property: officetel }
+  value: null
+  unit: ratio
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-15
+  verified: false
+  note: 오피스텔 담보대출 LTV·DSR 적용 기준을 확인하지 못함
+
+- rule_key: officetel.jeonse_loan
+  version: 1
+  category: officetel
+  label: 오피스텔 임차인 전세대출 가능 여부
+  condition: { property: officetel, tenant: jeonse }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-15
+  verified: false
+  note: 임차인 전세대출 가능 여부가 상품·건물 요건에 따라 달라 확인하지 못함

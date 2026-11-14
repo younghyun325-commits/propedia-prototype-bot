@@ -165,7 +165,7 @@ describe('S12 지역 목록', () => {
       '보증금은 돌려줘야 하는 돈이에요',
     );
     expect(screen.getByTestId('sort-label')).toHaveTextContent(
-      '필요한 내 돈 순으로 정렬 · 적은 순',
+      '필요한 내 돈(중심값 기준) 순으로 정렬 · 적은 순',
     );
     expect(screen.getByTestId('coverage-line')).toHaveTextContent('공시가격이 확정되면 늘어나요');
     expect(screen.getByTestId('s12-no-open-deadline')).toHaveTextContent(

@@ -4,6 +4,7 @@
  */
 import type { EstimateRow, EstimatesFile } from '../data/estimates';
 import type { Complex } from '../data/gangnam';
+import type { OfficetelComplex } from '../data/officetel';
 import { estimateUnit, floorBand, isNoEstimate, monthLabel } from '../engine/estimate';
 import type { MortgageInfoInput, PriceSource } from '../store/analysis';
 import { formatManShort } from './money';
@@ -126,4 +127,66 @@ export function floorCautionNote(
   const c = est.floor_caution[band];
   if (!c || !(c.mape > FLOOR_CAUTION_MAPE) || c.n < FLOOR_CAUTION_MIN_N) return null;
   return `이 층 구간은 검증 기간 오차가 ${(c.mape * 100).toFixed(1)}%로 컸어요`;
+}
+
+/** P10 A-3 필요한 내 돈 범위: 32000, 28000, 36000 → "3억 2천만 원 (2.8~3.6억)" */
+export function fundsRangeText(mid: number, low: number, high: number): string {
+  const eok = (x: number) => (Math.round(x / 1000) / 10).toFixed(1);
+  return `${formatManShort(mid)} (${eok(low)}~${eok(high)}억)`;
+}
+
+export const OVER_HIGH_NOTE = '범위 상한은 보유 자산을 넘어요';
+
+/** P10 B-6 검색 결과(아파트·오피스텔). 유형을 함께 보인다 */
+export type SearchHit =
+  | {
+      type: 'apartment';
+      id: string;
+      name: string;
+      dong_name: string;
+      trades: number;
+      complex: Complex;
+    }
+  | {
+      type: 'officetel';
+      id: string;
+      name: string;
+      dong_name: string;
+      trades: number;
+      officetel: OfficetelComplex;
+    };
+
+export function searchAll(
+  apts: readonly Complex[],
+  offis: readonly OfficetelComplex[],
+  query: string,
+  limit = 20,
+): SearchHit[] {
+  const q = searchKey(query);
+  if (!q) return [];
+  const hits: SearchHit[] = [
+    ...apts.map((c) => ({
+      type: 'apartment' as const,
+      id: c.complex_id,
+      name: c.name,
+      dong_name: c.dong_name,
+      trades: c.trade_count_36m,
+      complex: c,
+    })),
+    ...offis.map((o) => ({
+      type: 'officetel' as const,
+      id: o.officetel_id,
+      name: o.name,
+      dong_name: o.dong_name,
+      trades: o.trade_count_36m,
+      officetel: o,
+    })),
+  ].filter((h) => searchKey(h.name).includes(q) || searchKey(h.dong_name).includes(q));
+  return hits
+    .sort((a, b) => {
+      const an = searchKey(a.name).startsWith(q) ? 0 : 1;
+      const bn = searchKey(b.name).startsWith(q) ? 0 : 1;
+      return an - bn || b.trades - a.trades || (a.name < b.name ? -1 : 1);
+    })
+    .slice(0, limit);
 }
