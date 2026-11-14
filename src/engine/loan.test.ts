@@ -344,3 +344,31 @@ describe('경계·예외', () => {
     expect(r.value.totalMan).toBe(17800);
   });
 });
+
+describe('오피스텔(비주택) 담보', () => {
+  it('property_type officetel → Pending(ltv.non_housing.regulated), 숫자를 만들지 않는다', () => {
+    const r = mortgageLimit(mortgageInput({ propertyType: 'officetel' }), rules, ASOF);
+    expect(isPending(r)).toBe(true);
+    if (isPending(r)) expect(r.rule_key).toBe('ltv.non_housing.regulated');
+    const p = ltvPreview(
+      {
+        priceMan: 40000,
+        region: 'regulated',
+        homes: 'none_or_disposal',
+        propertyType: 'officetel',
+      },
+      rules,
+      ASOF,
+    );
+    expect(isPending(p) && p.rule_key).toBe('ltv.non_housing.regulated');
+  });
+
+  it('비규제지역 오피스텔 → Pending(ltv.non_housing.other)', () => {
+    const r = mortgageLimit(
+      mortgageInput({ propertyType: 'officetel', region: 'capital_nonregulated' }),
+      rules,
+      ASOF,
+    );
+    expect(isPending(r) && r.rule_key).toBe('ltv.non_housing.other');
+  });
+});

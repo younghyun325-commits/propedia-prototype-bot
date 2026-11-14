@@ -1,0 +1,33 @@
+{
+  "response": {
+    "body": {
+      "items": [
+        {
+          "kaptCode": "A10019883",
+          "kaptName": "역삼동월드메르디앙아파트",
+          "bjdCode": "1168010100",
+          "as1": "서울특별시",
+          "as2": "강남구",
+          "as3": "역삼동",
+          "as4": null
+        },
+        {
+          "kaptCode": "A10020281",
+          "kaptName": "현대썬앤빌테헤란",
+          "bjdCode": "1168010600",
+          "as1": "서울특별시",
+          "as2": "강남구",
+          "as3": "대치동",
+          "as4": null
+        }
+      ],
+      "numOfRows": 2,
+      "pageNo": 1,
+      "totalCount": 2
+    },
+    "header": {
+      "resultCode": "00",
+      "resultMsg": "NORMAL SERVICE."
+    }
+  }
+}

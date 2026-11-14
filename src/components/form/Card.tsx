@@ -4,8 +4,10 @@ interface Props {
   icon?: ReactNode;
   title: string;
   subtitle?: ReactNode;
-  /** 헤더 오른쪽(배지·출처 칩 하나) */
+  /** 헤더 오른쪽(합계 배지·금융권 선택 등). 출처 칩은 source에 둔다 */
   right?: ReactNode;
+  /** 출처·규칙 칩: 부제 아래 줄. 부제가 칩 때문에 줄바꿈되지 않게 한다 */
+  source?: ReactNode;
   /** 출처 칩이 여러 개일 때: 헤더 아래 한 줄 */
   chips?: ReactNode;
   children?: ReactNode;
@@ -19,6 +21,7 @@ export default function Card({
   title,
   subtitle,
   right,
+  source,
   chips,
   children,
   className = '',
@@ -42,6 +45,11 @@ export default function Card({
             {title}
           </h2>
           {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+          {source && (
+            <div className="mt-2 flex flex-wrap gap-1.5" data-testid="card-source">
+              {source}
+            </div>
+          )}
         </div>
         {right && <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{right}</div>}
       </header>

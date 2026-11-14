@@ -44,6 +44,7 @@ const credit: CreditProduct = {
   tier: 1,
   name: '신용',
   kind: 'credit',
+  credit_type: 'general',
   rate_by_score: { '900+': 4.8, '800-899': 5.2, '700-799': 6.1, '<700': null },
   rate_avg: 5.4,
 };

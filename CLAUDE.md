@@ -50,6 +50,16 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - 화면 이전·다음·건너뜀·진행률은 src/engine/flow.ts가 store의 `funding.loanChoice`·`loanTypes`로
   정한다. 대출 여부 선택 전(`loanChoice` 없음)은 경로를 S01·S02까지만 확정하고(`pendingAfter: 'S02'`)
   S02의 "다음"을 막는다. 사이드바 2단계 하위 항목은 "선택 전", 진행 바는 '대출 없음' 경로 길이로 계산한다.
+- 화면 이름은 src/screens.ts 한 곳: `title`(StepHeader 제목), `navLabel`(breadcrumb·진행 상황 목록·다음 버튼).
+  다음 버튼 문구는 항상 "다음 · {다음 화면 navLabel}"(`nextButtonLabel`)이다. 화면별로 덮어쓰지 않는다.
+- 평형대는 전용면적 기준 하나(src/engine/areaBand.ts): 10평대 < 49.5㎡ ≤ 20평대 < 82.5㎡ ≤ 30평대 < 115.5㎡
+  ≤ 40평대+. 경계값은 위 구간에 넣는다. 결과물에 `basis: 'exclusive_area'`를 둔다(공급면적 기준이 아님을 안내).
+  아파트·오피스텔·분양권 모두 이 함수를 쓴다.
+- 오피스텔(`propertyType: 'officetel'`)은 비주택 담보대출 규칙 `ltv.non_housing.regulated|other`를 쓴다.
+  지금은 null이라 Pending이다. 주택 수 포함 여부는 `housing_count.officetel_residential`(unit text).
+- 분양권·입주권 거래는 아파트 매매 비교 사례에 넣지 않는다. P6에서 '인근 신축 가격' 참고값으로만 쓴다.
+- 오피스텔 가격 추정은 공동주택 공시가격을 쓰지 않는다(국세청 기준시가 대상). P6에서는 실거래 비교만 쓰고,
+  기준시가 데이터는 추후 검토한다.
 
 ## 2. 기술 스택
 
@@ -72,11 +82,23 @@ public/data/rules.json     앱이 fetch('/data/rules.json')로 읽는다
 data-src/ecos-series.yaml  ECOS 시계열 코드(사람이 확인해 채움. 추측 금지)
 data-src/raw/              수집 원본 응답(gitignore)
 scripts/fetch-rates.ts     ECOS → public/data/rates.json (--discover: 코드 후보 찾기). 변환·검증은 scripts/ecos.ts
-scripts/fetch-products.ts  finlife → public/data/products.json. 필드 매핑은 scripts/finlife-map.ts 한 곳
+scripts/fetch-products.ts  finlife → public/data/products/{mortgage,credit,deposit,savings}.json. 매핑은 scripts/finlife-map.ts 한 곳
+scripts/fetch-complexes.ts K-apt 단지 목록·기본 정보 → data-src/derived/complexes-kapt.json
+scripts/fetch-trades.ts    실거래 5종(--source=apt-trade,apt-rent,offi-trade,offi-rent,presale) → data-src/derived/
+scripts/match-complexes.ts aptSeq ↔ K-apt ↔ PNU 묶기, 오피스텔 건물 id, 분양권 연결, 리뷰 CSV, 골드셋
+scripts/geocode-complexes.ts 브이월드 지오코더(국내 IP만) → derived/geocode-cache.json·geocode.json
+scripts/fetch-official-prices.ts 공시가격(data-src/manual/*.csv 읽기, --probe: 브이월드 API 시험)
+scripts/build-gangnam.ts   derived → public/data/gangnam/*.json(zod + 상식 검사)
+scripts/gangnam/           순수 함수: xml·molit(실거래 매핑)·kapt·pnu·names·match·vworld·official·build·common
+data-src/gangnam-bjd.yaml  강남구 법정동 코드 14개(사람이 확인해 고정). name-aliases.yaml(단지 이름 별칭)
+data-src/derived/          화면이 쓰지 않는 중간 결과(5MB 넘는 rents*.json은 gitignore). data-src/review/ 미매칭 CSV
+data-src/manual/           사람이 내려받은 파일(공시가격 CSV, gitignore)
+evals/goldset/complexes.yaml  매칭 검수 50개(human_checked를 사람이 채운다)
+public/data/gangnam/       화면용 결과물(complexes, trades, rents, officetels, officetel-trades/rents, presale-trades, stats)
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
 src/screens.ts             화면 12개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
-src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules, 404)
+src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules·calc·data·complexes, 404)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
@@ -86,10 +108,12 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   products.ts              listProducts(금리 낮은 순), creditRateForScore, latestRate
   flow.ts                  화면 경로 분기(buildPath, next/prev, skipped, progress)
   example.ts               목업 예시 입력(테스트·/dev/calc 기본값)
+  areaBand.ts              평형대(전용면적 기준) 공용 함수
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
-  loadJson.ts / loadRates.ts / loadProducts.ts  rates.json·products.json 1회 로드·캐시
+  loadJson.ts / loadRates.ts / loadProducts.ts  rates.json·products/{kind}.json 1회 로드·캐시(종류별)
+  gangnam.ts / loadGangnam.ts  public/data/gangnam/*.json zod 스키마와 로더
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
 src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts
@@ -100,34 +124,45 @@ src/pages/analyze/         S01~S09 입력 화면(실제), S10~S12는 ScreenPlace
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
+src/pages/dev/ComplexesPage.tsx /dev/complexes 강남구 단지·실거래 확인 화면 (사이드바에 넣지 않음)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
 ```
 
 ## 4. npm 스크립트
 
-| 명령                     | 내용                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `npm run dev`            | (predev: build:rules) Vite 개발 서버                                          |
-| `npm run build`          | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                    |
-| `npm run preview`        | dist 미리보기                                                                 |
-| `npm run build:rules`    | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1        |
-| `npm run fetch:rates`    | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보 |
-| `npm run fetch:products` | finlife → products.json(필드 확인·검증 실패 시 쓰지 않음)                     |
-| `npm run fetch:all`      | fetch:rates + fetch:products + build:rules                                    |
-| `npm run check:secrets`  | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행             |
-| `npm test`               | Vitest 1회 실행                                                               |
-| `npm run lint`           | ESLint                                                                        |
-| `npm run typecheck`      | tsc만                                                                         |
-| `npm run format`         | Prettier 쓰기                                                                 |
+| 명령                        | 내용                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`               | (predev: build:rules) Vite 개발 서버                                          |
+| `npm run build`             | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                    |
+| `npm run preview`           | dist 미리보기                                                                 |
+| `npm run build:rules`       | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1        |
+| `npm run fetch:rates`       | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보 |
+| `npm run fetch:products`    | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)           |
+| `npm run fetch:complexes`   | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                 |
+| `npm run fetch:trades`      | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                |
+| `npm run match:complexes`   | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                               |
+| `npm run geocode:complexes` | 브이월드 좌표(성공하지 못한 것만 다시)                                        |
+| `npm run fetch:official`    | 공시가격 파일 읽기(`-- --probe`로 API 시험)                                   |
+| `npm run build:gangnam`     | derived → public/data/gangnam/(zod + 상식 검사)                               |
+| `npm run fetch:gangnam`     | 위 6단계를 순서대로                                                           |
+| `npm run fetch:all`         | fetch:rates + fetch:products + build:rules                                    |
+| `npm run check:secrets`     | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행             |
+| `npm test`                  | Vitest 1회 실행                                                               |
+| `npm run lint`              | ESLint                                                                        |
+| `npm run typecheck`         | tsc만                                                                         |
+| `npm run format`            | Prettier 쓰기                                                                 |
 
 ## 4-1. 수집 데이터와 키
 
-- 키는 `.env.local`(gitignore)의 `ECOS_API_KEY`, `FINLIFE_API_KEY`. `scripts/`에서만 읽는다. `VITE_`
-  접두사 금지, `src/`에서 import 금지(테스트가 검사). 키 값을 출력·커밋하지 않는다.
+- 키는 `.env.local`(gitignore)의 `ECOS_API_KEY`, `FINLIFE_API_KEY`, `DATA_GO_KR_API_KEY`, `VWORLD_API_KEY`.
+  `scripts/`에서만 읽는다. `VITE_` 접두사 금지, `src/`에서 import 금지(테스트가 검사). 키 값을 출력·커밋하지 않는다.
 - `npm run build`는 네트워크를 쓰지 않는다. 커밋된 public/data만 쓴다.
 - 수집이 하나라도 실패하거나 검증이 실패하면 기존 public/data 파일을 덮어쓰지 않는다.
-- rates.json·products.json의 zod 스키마는 src/data/types.ts(스크립트와 앱이 같이 씀).
+- rates.json·products/{kind}.json의 zod 스키마는 src/data/types.ts(스크립트와 앱이 같이 씀). 상품 파일에는 화면에서
+  쓰는 필드만 둔다(strictObject). 원본 전체는 data-src/raw/finlife/. S07은 credit, S08은 mortgage, S09는 둘 다 받는다.
+- 신용대출 `credit_type`: `crdt_prdt_type` 1 → general, 2 → overdraft, 3 → card_loan(수집 단계에서 제외),
+  그 밖 → other. S07 기본 목록은 general만, "마이너스통장 상품 포함"을 켜면 overdraft·other도 보인다.
 
 ### finlife 매핑 (scripts/finlife-map.ts)
 
@@ -163,6 +198,71 @@ BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 
 (`crdt_grad_10~13`)는 쓰지 않는다. 경계 1점 차이(초과·이하 ↔ 이상·미만)는 무시한다.
 가입·상담 링크는 저장하지 않는다(문자열 속 URL도 지우고, 스키마가 URL 값을 막는다).
 
+## 4-2. 데이터 소스 (P5, 2026-11-14 실제 응답으로 확인)
+
+모든 결과물 머리에 `{generated_at, sources: [{title, url, fetched_at}]}`를 둔다. 공통 수집 규칙: 요청 간격 300ms,
+재시도 3번(data.go.kr은 게이트웨이 일시 오류 `OpenAPI_ServiceResponse`·`HTTP_ERROR 04`도 재시도, 대기 2초×횟수),
+임시 파일 → 검증 → 교체, 실패하면 기존 파일 유지. 원본은 `data-src/raw/{molit,kapt,vworld,finlife}/`(gitignore).
+
+### 국토교통부 실거래가 (data.go.kr, XML, `resultCode` 000 = 정상)
+
+공통 요청: `https://apis.data.go.kr/1613000/{서비스}/{작업}?serviceKey=…&LAWD_CD=11680&DEAL_YMD=YYYYMM&pageNo=n&numOfRows=1000`.
+기간은 오늘 기준 최근 36개월(이번 달 포함). 최근 2개월은 항상 다시 받는다. 해제(`cdealDay` 값 있음)는 빼고 건수만 남긴다.
+
+| 소스         | 서비스/작업                                                  | 상세 페이지              | 결과(derived)         |
+| ------------ | ------------------------------------------------------------ | ------------------------ | --------------------- |
+| `apt-trade`  | RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev (상세 자료) | data.go.kr/data/15126468 | trades.json           |
+| `apt-rent`   | RTMSDataSvcAptRent/getRTMSDataSvcAptRent                     | data.go.kr/data/15126474 | rents.json            |
+| `offi-trade` | RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade                 | data.go.kr/data/15126464 | officetel-trades.json |
+| `offi-rent`  | RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent                   | data.go.kr/data/15126475 | officetel-rents.json  |
+| `presale`    | RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade                 | data.go.kr/data/15126471 | presale-trades.json   |
+
+필드 매핑(scripts/gangnam/molit.ts 한 곳):
+
+| 우리 필드                     | 원래 필드                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| apt_seq / apt_name            | `aptSeq`(매매·전월세만) / `aptNm`. 오피스텔 building_name ← `offiNm`                                     |
+| bjd_code(10자리)              | 매매: `sggCd`(5) + `umdCd`(5). 전월세·오피스텔·분양권은 `umdCd`가 없어 `umdNm`을 gangnam-bjd.yaml로 변환 |
+| jibun / pnu                   | `jibun`("1014-3", "894-", "산12") → PNU = bjd 10 + 산(일반 1·산 2) + 본번 4 + 부번 4                     |
+| area_m2 / floor               | `excluUseAr`(전용면적) / `floor`                                                                         |
+| price_man                     | `dealAmount`(쉼표·공백 제거, 만 원)                                                                      |
+| deposit_man / monthly_man     | `deposit` / `monthlyRent`                                                                                |
+| contract_date                 | `dealYear`-`dealMonth`-`dealDay`                                                                         |
+| deal_type / cancelled         | `dealingGbn`(중개거래·직거래 원문) / `cdealDay`가 비어 있지 않음                                         |
+| contract_kind                 | `contractType`(신규·갱신 원문, 빈 값은 null)                                                             |
+| dong(화면용 결과물에 안 넣음) | `aptDong`                                                                                                |
+| build_year                    | `buildYear`                                                                                              |
+| trade_kind(분양권)            | `ownershipGbn` "입" → occupancy_right, 그 밖("분"·빈 값) → presale_right. 실제 값은 "입"·빈 값뿐         |
+| trade_id                      | sha1(aptSeq 또는 지번:이름 \| 계약일 \| 면적 \| 층 \| 금액)[:16], 겹치면 "-2"                            |
+
+### 국토교통부 공동주택 단지 (data.go.kr, JSON, `resultCode` 00)
+
+- 목록: `AptListService4/getSigunguAptList4?sigunguCode=11680` (data.go.kr/data/15057332). 필드 `kaptCode`,
+  `kaptName`, `bjdCode`, `as3`(법정동). 시군구 기준 조회가 있어 법정동마다 조회하지 않는다.
+- 기본 정보: `AptBasisInfoServiceV5/getAphusBassInfoV5?kaptCode=…` (data.go.kr/data/15058453). `kaptAddr`(지번 주소+단지명),
+  `doroJuso`, `bjdCode`, `kaptdaCnt`(세대수), `kaptDongCnt`(동수), `kaptUsedate`(YYYYMMDD), `codeAptNm`(단지 분류 원문:
+  아파트·주상복합·도시형 생활주택(주상복합)), `codeHeatNm`(난방), `codeHallNm`(복도).
+- 2026-11-14 이 두 서비스가 자주 게이트웨이 오류(HTTP_ERROR 04)를 냈다. 기본 정보 원본은 단지별로 캐시하고
+  다시 실행하면 빠진 단지만 받는다. 목록 요청이 실패하면 24시간 안에 받은 목록 원본을 재사용한다.
+
+### 브이월드
+
+- 지오코더 2.0: `https://api.vworld.kr/req/address?service=address&request=getCoord&version=2.0&crs=epsg:4326&type=ROAD|PARCEL&address=…&format=json&key=…`
+  (vworld.kr/dev/v4dv_geocoderguide2_s001.do). 응답 `response.status` OK·NOT_FOUND·ERROR, `result.point.x`(경도)·`y`(위도).
+  일일 40,000건. 국내 IP에서만 응답. 문서에 "결과를 별도 저장장치·DB에 저장할 수 없다"는 문구가 있다(HUMAN_TODO 확인).
+- 공동주택가격속성조회 `https://api.vworld.kr/ned/data/getApartHousingPriceAttr`: 2026-11-14 시험에서 `INCORRECT_KEY`.
+  파라미터·응답 필드는 확인하지 못했다(문서 페이지를 찾지 못함). 도메인 값을 추측해 보내지 않는다.
+
+### 호출 한도
+
+data.go.kr 개발계정 일일 트래픽은 상세 페이지 본문에서 확인하지 못했다(마이페이지 활용신청 내역에서 확인).
+P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 월 2쪽), K-apt 목록 1회 + 기본 정보 236회, 브이월드 지오코딩 단지·건물 수만큼.
+
+### 출처 표시 문구(화면 하단에 쓸 것)
+
+> 이 서비스는 공공데이터포털(data.go.kr)에서 제공하는 국토교통부 아파트·오피스텔 매매/전월세·분양권전매 실거래가 자료와
+> 공동주택 단지 목록·기본 정보, 브이월드(vworld.kr) 지오코더 API를 이용했습니다. 실거래가는 신고 기준이며 해제·정정될 수 있습니다.
+
 ## 5. 룰 사용 규칙
 
 - 계산 코드는 `getRule(rules, key, asOf)`로 규칙을 찾고 `requireRatio` 등으로 값을 꺼낸다. 값이
@@ -182,7 +282,7 @@ BECBLA03051. 표 이름에는 "가중평균금리"가 없어서 `--discover`는 
   - 자기자본 1억 2,000만 → 최대 시세 2억
 - **P3 금리·상품 수집**: scripts/fetch-rates.ts → rates.json, products.json (한국은행 ECOS, 금감원 finlife)
 - **P4 화면 S01~S09** ← 완료(2026-11-14)
-- **P5 실거래·공시가격 수집과 단지 매칭**
+- **P5 실거래·공시가격 수집과 단지 매칭** ← 완료(2026-11-14, 공시가격은 수집 방식 결정 대기)
 - **P6 가격 추정과 백테스트**
 - **P7 S10·S11 기회비용**
   - 연 비용 = 자기자본×비교금리 + 대출×대출금리
@@ -234,3 +334,22 @@ store→엔진 계산 묶음(src/lib/fundingModel.ts), 요약 패널(화면별 �
 creditLimit 상품 한도 null 허용(`product_max_unknown`), ltvPreview, percentOf. 24개 규칙(확인 전 16개). 통합 테스트
 (실제 rules·rates·products): 금리 4.5%면 합계 27,600·부족 12,400·최대 시세 23,700/주담대만 20,000, 대출 없음 12,000,
 비규제 Pending, /data/ 밖 fetch 0건. 최신 금리 4.88%면 27,100·12,900·23,500/20,000. 테스트 187개, lint·build 통과.
+
+**2026-11-14 · P4.1** — 화면 이름을 src/screens.ts의 `title`·`navLabel`로 한 곳에 모으고 다음 버튼을 "다음 · {다음 화면
+navLabel}"로 자동 생성했다(`nextLabel` 삭제, 필수값 미입력 비활성 버튼도 같은 문구). 최근 분석 id를 uuid로 바꾸고 같은
+분석은 갱신·맨 위로 올린다. 신용대출 `credit_type`(general·overdraft·card_loan·other)을 추가하고 카드론 8개를 수집 단계에서
+뺐다. S07 기본 목록은 일반신용대출만, "마이너스통장 상품 포함"으로 overdraft·other를 함께 본다. products.json을
+products/{mortgage,credit,deposit,savings}.json으로 나눴다(gzip 6.5·3.0·27.4·19.0KB, 예적금 etc_note 저장 안 함).
+S07은 credit, S08은 mortgage, S09는 둘 다 받는다. S04 건너뛰는 단계를 3개 묶음으로, 출처 칩을 카드 부제 아래(`Card.source`)로 옮겼다.
+
+**2026-11-14 · P5(+P5.1)** — 강남구 데이터 구축. 실거래 5종(아파트 매매·전월세, 오피스텔 매매·전월세, 분양권전매)
+2023-12~2026-11 36개월: 아파트 매매 9,728건(해제 제외 693), 전월세 69,407건, 오피스텔 매매 2,666건(해제 187), 전월세
+11,940건, 분양권·입주권 192건(해제 20; 입주권 170·분양권 22). 권한 오류 없음, 호출 232회. K-apt 단지 236개(아파트 199·
+주상복합 28 등)는 서비스가 게이트웨이 오류(HTTP_ERROR 04)를 자주 내서 단지별 원본 캐시로 이어 받았다. 매칭: aptSeq 720개 중
+232개(거래 가중 81.0%, aptSeq 기준 32.2%; pnu_name 151·pnu_only 58·bjd_name 23), K-apt 아파트 199개 중 194개가 실거래와
+묶였다. 미매칭은 리뷰 CSV, 골드셋 50개는 검수 전. 오피스텔 건물 223개, 분양권 단지 11개(K-apt 연결 8·신축 예정 3).
+좌표: 아파트 235/235, 오피스텔 222/223(박스 밖 0). 공시가격은 브이월드 API가 INCORRECT_KEY라 멈추고 파일 방식 스크립트만 준비.
+public/data/gangnam/ 8개 파일 gzip 최대 15.5KB. 오피스텔 비주택 LTV·주택 수 규칙 3행(null) 추가, 엔진은 오피스텔이면 Pending.
+/dev/complexes 확인 화면. 테스트 267개, lint·build 통과. 해석: bjd_code는 sggCd 5자리 + umdCd 5자리(=10자리, 명세의 '+00'은
+붙이지 않음), PNU 산 여부는 지번 문자열의 '산'으로 판단(매매 응답 landCd는 모두 1), 화면용 trades.json은 해제 거래를 빼고
+건수만 남김, complexes.json은 K-apt 분류 '아파트'만(주상복합 28개 제외).

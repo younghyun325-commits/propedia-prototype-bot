@@ -144,7 +144,7 @@ function RateEditor({ m }: { m: FundingModel }) {
 const TERM_CHOICES = [120, 180, 240, 300, 360, 420, 480];
 
 export default function S09FundingResultPage() {
-  const view = useFundingView({ products: true });
+  const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
   const m = view.model;
   const rules = view.rules ?? [];
   const set = useAnalysisStore((s) => s.setSection);

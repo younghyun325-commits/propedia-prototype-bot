@@ -69,6 +69,8 @@ export function formatRuleValue(rule: Rule): string {
       const sido = rule.value.sido.map((c) => (c === '11' ? '서울(11)' : c)).join(', ');
       return `시도 ${sido || '없음'} · 추가 시군구 ${rule.value.sgg_extra.length}곳`;
     }
+    case 'text':
+      return rule.value.text;
   }
 }
 

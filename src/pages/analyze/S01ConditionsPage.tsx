@@ -99,6 +99,7 @@ export default function S01ConditionsPage() {
               label: p.label,
               icon: PROPERTY_ICON[p.value],
               disabled: !p.ready,
+              hint: p.ready ? undefined : p.notReadyHint,
             }))}
           />
         </div>

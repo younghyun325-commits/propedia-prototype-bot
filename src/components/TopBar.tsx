@@ -33,7 +33,7 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
             <span className="text-ink-muted">{stepCrumb}</span>
             <IconChevronRight width={14} height={14} className="text-ink-muted" />
             <span className="font-medium text-ink">
-              {idx + 1}. {current.crumb}
+              {idx + 1}. {current.navLabel}
             </span>
           </>
         ) : (

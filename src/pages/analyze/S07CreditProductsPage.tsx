@@ -10,7 +10,7 @@ import {
 } from '../../components/form';
 import { IconBank, IconBookmark, IconScale } from '../../components/Icons';
 import type { CreditProduct } from '../../data/types';
-import { creditRateForScore, listProducts } from '../../engine/products';
+import { creditRateForScore, creditTypesShown, listProducts } from '../../engine/products';
 import { getRule } from '../../engine/rules';
 import { pct, term } from '../../engine/trace';
 import { isPending, type Tier } from '../../engine/types';
@@ -27,17 +27,22 @@ export default function S07CreditProductsPage() {
   const sp = useAnalysisStore((s) => s.selectedProducts);
   const band = useAnalysisStore((s) => s.loanCommon.creditScoreBand);
   const set = useAnalysisStore((s) => s.setSection);
-  const view = useFundingView({ products: true });
+  const view = useFundingView({ productKinds: ['credit'] });
   const m = view.model;
   const rules = view.rules ?? [];
   const tier: Tier = m?.creditTier ?? sp.creditTier ?? 1;
 
+  const includeOverdraft = sp.includeOverdraft === true;
   const list = useMemo(
     () =>
-      view.products
-        ? (listProducts(view.products.products, { kind: 'credit', tier }) as CreditProduct[])
+      view.creditProducts
+        ? (listProducts(view.creditProducts, {
+            kind: 'credit',
+            tier,
+            creditTypes: creditTypesShown(includeOverdraft),
+          }) as CreditProduct[])
         : [],
-    [view.products, tier],
+    [view.creditProducts, tier, includeOverdraft],
   );
   const selected = m?.creditProduct ?? null;
 
@@ -60,46 +65,67 @@ export default function S07CreditProductsPage() {
       }
     >
       {view.productsStatus === 'error' ? (
-        <p className="text-sm text-warn-text">
-          상품 공시 데이터(products.json)를 불러오지 못했어요.
-        </p>
+        <p className="text-sm text-warn-text">상품 공시 데이터를 불러오지 못했어요.</p>
       ) : view.productsStatus !== 'ready' ? (
         <p className="text-sm text-ink-muted">상품 공시 데이터를 불러오는 중이에요…</p>
       ) : (
-        <ProductList
-          label="신용대출 상품"
-          products={list}
-          selectedId={sp.credit}
-          onSelect={(p) => set('selectedProducts', { credit: p.product_id, creditTier: p.tier })}
-          renderSub={(p) => p.note}
-          renderTags={(p) => [...joinWayTags(p.join_way), `${p.tier}금융권`]}
-          renderBody={(p, on) => {
-            const r = creditRange(p);
-            const mine = band ? creditRateForScore(p, band) : null;
-            return (
-              <>
-                <Stat label="금리 범위" value={rateRange(r.min, r.max)} strong={on} />
-                <Stat
-                  label={band ? '내 신용점수 구간 금리' : '평균 금리'}
-                  value={
-                    band
-                      ? mine === null
-                        ? '공시 없음'
-                        : `연 ${mine}%`
-                      : p.rate_avg === null
-                        ? '공시 없음'
-                        : `연 ${p.rate_avg}%`
-                  }
-                />
-                <Stat
-                  label="최대 한도"
-                  value={p.max_amount_man === null ? '상품 설명 참고' : formatMan(p.max_amount_man)}
-                />
-              </>
-            );
-          }}
-          testId="credit-products"
-        />
+        <>
+          <label className="mb-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-sub">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={includeOverdraft}
+              onChange={(e) => {
+                const on = e.target.checked;
+                const cur = view.creditProducts?.find((p) => p.product_id === sp.credit);
+                // 끄면 목록에서 사라지는 상품(마이너스통장·기타)을 골라 둔 경우 선택을 푼다
+                const drop = !on && cur !== undefined && cur.credit_type !== 'general';
+                set('selectedProducts', {
+                  includeOverdraft: on,
+                  ...(drop ? { credit: null } : {}),
+                });
+              }}
+              data-testid="include-overdraft"
+            />
+            마이너스통장 상품 포함
+          </label>
+          <ProductList
+            label="신용대출 상품"
+            products={list}
+            selectedId={sp.credit}
+            onSelect={(p) => set('selectedProducts', { credit: p.product_id, creditTier: p.tier })}
+            renderSub={(p) => p.note}
+            renderTags={(p) => [...joinWayTags(p.join_way), `${p.tier}금융권`]}
+            renderBody={(p, on) => {
+              const r = creditRange(p);
+              const mine = band ? creditRateForScore(p, band) : null;
+              return (
+                <>
+                  <Stat label="금리 범위" value={rateRange(r.min, r.max)} strong={on} />
+                  <Stat
+                    label={band ? '내 신용점수 구간 금리' : '평균 금리'}
+                    value={
+                      band
+                        ? mine === null
+                          ? '공시 없음'
+                          : `연 ${mine}%`
+                        : p.rate_avg === null
+                          ? '공시 없음'
+                          : `연 ${p.rate_avg}%`
+                    }
+                  />
+                  <Stat
+                    label="최대 한도"
+                    value={
+                      p.max_amount_man === null ? '상품 설명 참고' : formatMan(p.max_amount_man)
+                    }
+                  />
+                </>
+              );
+            }}
+            testId="credit-products"
+          />
+        </>
       )}
     </Card>
   );

@@ -1,17 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PRODUCT_KINDS, ProductsFileSchema, type Product } from '../src/data/types';
+import { PRODUCT_KINDS, productKindFileSchema, type Product } from '../src/data/types';
 import {
   FIN_GROUPS,
-  buildProductsFile,
+  buildProductFiles,
   checkFields,
+  creditTypeOf,
   findUrlValues,
   mapProducts,
+  mapProductsWithStats,
   parseFinlifePage,
   sortProducts,
   stripUrls,
-  validateProductsFile,
+  validateProductFile,
   type FinlifePage,
 } from '../scripts/finlife-map';
 
@@ -33,18 +35,57 @@ function allProducts(): Product[] {
   return out;
 }
 
-const file = () => buildProductsFile(allProducts(), '2026-11-14T00:00:00.000Z');
+const TS = '2026-11-14T00:00:00.000Z';
+const files = () => buildProductFiles(allProducts(), TS);
+/** 네 파일의 상품을 종류 순서대로 이어 붙인 것 */
+const file = () => ({ products: PRODUCT_KINDS.flatMap((k) => files()[k].products as Product[]) });
 
-describe('finlife 픽스처 → products.json', () => {
-  it('zod를 통과하고 검증 오류가 없다', () => {
-    const f = file();
-    const parsed = ProductsFileSchema.safeParse(f);
-    expect(parsed.success).toBe(true);
-    expect(validateProductsFile(f)).toEqual([]);
-    expect(f.source).toEqual({
-      title: '금융감독원 금융상품통합비교공시',
-      url: 'https://finlife.fss.or.kr',
-    });
+describe('finlife 픽스처 → products/{kind}.json', () => {
+  it('종류별 4개 파일이 각각 zod를 통과하고 검증 오류가 없다(공통 머리 포함)', () => {
+    const fs4 = files();
+    for (const k of PRODUCT_KINDS) {
+      const f = fs4[k];
+      expect(productKindFileSchema(k).safeParse(f).success).toBe(true);
+      expect(validateProductFile(k, f)).toEqual([]);
+      expect(f.kind).toBe(k);
+      expect(f.generated_at).toBe(TS);
+      expect(f.source).toEqual({
+        title: '금융감독원 금융상품통합비교공시',
+        url: 'https://finlife.fss.or.kr',
+      });
+      expect(f.products.every((p) => p.kind === k)).toBe(true);
+    }
+  });
+
+  it('다른 종류가 섞이거나 화면에서 쓰지 않는 필드가 있으면 실패한다', () => {
+    const f = files();
+    const mixed = { ...f.credit, products: [...f.credit.products, f.mortgage.products[0]!] };
+    expect(validateProductFile('credit', mixed).length).toBeGreaterThan(0);
+    const extra = {
+      ...f.deposit,
+      products: [{ ...f.deposit.products[0]!, note: '화면에서 쓰지 않는 설명' }],
+    };
+    expect(validateProductFile('deposit', extra).length).toBeGreaterThan(0);
+  });
+
+  it('신용 유형 정규화: 1 일반, 2 마이너스한도, 3 카드론, 그 밖은 이름으로 보고 기타', () => {
+    expect(creditTypeOf('1', '일반신용대출')).toBe('general');
+    expect(creditTypeOf('2', '마이너스한도대출')).toBe('overdraft');
+    expect(creditTypeOf('3', '장기카드대출(카드론)')).toBe('card_loan');
+    expect(creditTypeOf('9', '장기카드대출')).toBe('card_loan');
+    expect(creditTypeOf('9', '마이너스통장')).toBe('overdraft');
+    expect(creditTypeOf('9', '무엇')).toBe('other');
+  });
+
+  it('카드론은 수집 단계에서 빼고 건수를 센다', () => {
+    const { products, stats } = mapProductsWithStats('credit', 1, pagesOf('credit', '020000'));
+    expect(stats.card_loan_excluded).toBe(1);
+    expect(products.some((p) => p.kind === 'credit' && p.product_id.endsWith('-3'))).toBe(false);
+    const cardRow = {
+      ...files().credit,
+      products: [{ ...files().credit.products[0]!, credit_type: 'card_loan' }],
+    };
+    expect(validateProductFile('credit', cardRow).join(' ')).toMatch(/credit_type/);
   });
 
   it('필수 필드가 모두 응답에 있다', () => {
@@ -112,7 +153,6 @@ describe('finlife 픽스처 → products.json', () => {
       '0010001-CR0001A-1',
       '0010002-SC001217-1',
       '0010016-WR0002F-2',
-      '0010016-WR0002F-3',
     ]);
     const c1 = credit.find((x) => x.product_id === '0010001-CR0001A-1');
     expect(c1?.kind === 'credit' && c1.rate_by_score).toEqual({
@@ -127,14 +167,15 @@ describe('finlife 픽스처 → products.json', () => {
   });
 
   it('신용: 같은 상품코드에 유형(crdt_prdt_type)이 다른 행은 서로 덮어쓰지 않는다', () => {
-    // 실제 응답: 아이엠뱅크 WR0002F가 마이너스한도대출(2)·장기카드대출(3) 두 행으로 온다
+    // 실제 응답: 아이엠뱅크 WR0002F가 마이너스한도대출(2)·장기카드대출(3) 두 행으로 온다.
+    // 카드론(3)은 빠지고, 마이너스한도대출(2)은 카드론 행에 덮어쓰이지 않는다.
     const im = file().products.filter((x) => x.product_id.startsWith('0010016-WR0002F-'));
     expect(im.map((x) => [x.product_id, x.name])).toEqual([
       ['0010016-WR0002F-2', '마이너스한도대출'],
-      ['0010016-WR0002F-3', '장기카드대출'],
     ]);
     const minus = im[0];
     expect(minus?.kind === 'credit' && minus.rate_avg).toBe(6.77);
+    expect(minus?.kind === 'credit' && minus.credit_type).toBe('overdraft');
   });
 
   it('원칙 5: "http"로 시작하는 값이 없다(source.url 제외), 문장 속 링크도 지운다', () => {
@@ -148,14 +189,15 @@ describe('finlife 픽스처 → products.json', () => {
   });
 
   it('URL 값이 있으면 검증이 실패한다', () => {
-    const f = file();
+    const f = files().mortgage;
     const bad = { ...f, products: [{ ...f.products[0]!, note: 'https://bank.example/apply' }] };
-    expect(validateProductsFile(bad).join('\n')).toMatch(/링크/);
+    expect(validateProductFile('mortgage', bad).join('\n')).toMatch(/링크/);
   });
 
   it('정렬: kind → tier → 금리 낮은 순 → bank. 같은 입력이면 같은 출력', () => {
     const a = file().products;
-    const b = buildProductsFile([...allProducts()].reverse(), '2026-11-14T00:00:00.000Z').products;
+    const rev = buildProductFiles([...allProducts()].reverse(), TS);
+    const b = PRODUCT_KINDS.flatMap((k) => rev[k].products as Product[]);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     const kinds = a.map((x) => x.kind);
     expect([...new Set(kinds)]).toEqual(['mortgage', 'credit', 'deposit', 'savings']);

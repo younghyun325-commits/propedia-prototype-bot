@@ -5,6 +5,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import RulesPage from './pages/dev/RulesPage';
 import CalcPage from './pages/dev/CalcPage';
 import DataPage from './pages/dev/DataPage';
+import ComplexesPage from './pages/dev/ComplexesPage';
 import * as P from './pages/analyze';
 import { SCREENS, type ScreenId } from './screens';
 
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
   { path: '/dev/rules', element: <RulesPage /> },
   { path: '/dev/calc', element: <CalcPage /> },
   { path: '/dev/data', element: <DataPage /> },
+  { path: '/dev/complexes', element: <ComplexesPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 

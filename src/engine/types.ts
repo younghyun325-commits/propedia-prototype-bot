@@ -55,6 +55,8 @@ export function isPending<T>(r: Result<T>): r is Pending {
 // ── 입력 도메인 ───────────────────────────────────────────────
 
 export type Region = 'regulated' | 'capital_nonregulated' | 'non_capital';
+/** 담보 매물 유형. 오피스텔은 비주택 담보대출 규칙(ltv.non_housing.*)을 쓴다. */
+export type PropertyType = 'apt' | 'officetel';
 export type Homes = 'none_or_disposal' | 'first_buyer' | 'keep_one_or_more';
 /** 변동 | 혼합형 | 주기형 | 고정형(전 기간 고정). 공시 상품은 고정(F)·변동(C)만 구분된다. */
 export type RateType = 'variable' | 'mixed' | 'periodic' | 'fixed';

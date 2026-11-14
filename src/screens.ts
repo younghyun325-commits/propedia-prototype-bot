@@ -15,15 +15,14 @@ export interface ScreenDef {
   step: 1 | 2 | 3 | 4;
   /** STEP 배지 뒤 문구 */
   badge: string;
+  /** StepHeader 제목 */
   title: string;
   description: string;
-  /** breadcrumb 마지막 항목 (번호 제외) */
-  crumb: string;
+  /** 짧은 이름: breadcrumb 마지막 항목, 앞 화면의 "다음 · {navLabel}" 버튼, 진행 상황 목록 */
+  navLabel: string;
   summaryTitle: string;
   /** 2단계 하위 항목 */
   substep?: FundingSubstep;
-  /** 앞 화면 "다음 · …" 버튼 문구(없으면 crumb) */
-  nextLabel?: string;
 }
 
 export const MAP_DASHBOARD_URL = 'https://propedia-prototype.vercel.app';
@@ -52,7 +51,7 @@ export const SCREENS: ScreenDef[] = [
     badge: '매물 조건',
     title: '어떤 매물을 찾고 계세요?',
     description: '고른 조건은 오른쪽에 바로 정리돼요. 다음 단계에서도 언제든 바꿀 수 있어요.',
-    crumb: '매물 조건 입력',
+    navLabel: '매물 조건 입력',
     summaryTitle: '조건 요약',
   },
   {
@@ -63,8 +62,7 @@ export const SCREENS: ScreenDef[] = [
     title: '지금 투자에 쓸 수 있는 돈은 얼마인가요?',
     description:
       '바로 쓸 수 있는 현금과 처분할 자산을 더해 자기자본을 정하고, 대출을 함께 쓸지 골라요.',
-    crumb: '투자 가능 재산 입력',
-    nextLabel: '투자 가능 금액 입력',
+    navLabel: '투자 가능 재산 입력',
     summaryTitle: '자금 요약',
     substep: 'assets',
   },
@@ -75,7 +73,7 @@ export const SCREENS: ScreenDef[] = [
     badge: '자금 조달 · 대출 공통 정보',
     title: '소득과 지금 있는 대출을 알려 주세요',
     description: '대출 종류와 상관없이 한도 계산에 공통으로 쓰는 정보예요. 잔액만 알아도 괜찮아요.',
-    crumb: '대출 공통 정보',
+    navLabel: '대출 공통 정보',
     summaryTitle: '자금 요약',
     substep: 'common',
   },
@@ -87,7 +85,7 @@ export const SCREENS: ScreenDef[] = [
     title: '대출 없이 자기자본으로 계산할게요',
     description:
       '대출 정보 입력은 건너뛰어요. 나중에 대출을 함께 보고 싶으면 언제든 돌아올 수 있어요.',
-    crumb: '대출 없이 진행',
+    navLabel: '대출 없이 진행',
     summaryTitle: '자금 요약',
     substep: 'result',
   },
@@ -98,7 +96,7 @@ export const SCREENS: ScreenDef[] = [
     badge: '자금 조달 · 신용대출',
     title: '직업과 재직 기간을 알려 주세요',
     description: '신용대출은 소득과 직업, 재직 기간을 보고 금융회사가 한도와 금리를 정해요.',
-    crumb: '신용대출 정보',
+    navLabel: '신용대출 정보',
     summaryTitle: '자금 요약',
     substep: 'detail',
   },
@@ -110,7 +108,7 @@ export const SCREENS: ScreenDef[] = [
     title: '살 집과 지금 가진 집을 알려 주세요',
     description:
       '주택 가격 대비 대출 비율(LTV)과 가격 구간 한도는 집이 있는 곳과 내 주택 수에 따라 달라져요.',
-    crumb: '주택담보대출 정보',
+    navLabel: '주택담보대출 정보',
     summaryTitle: '자금 요약',
     substep: 'detail',
   },
@@ -122,7 +120,7 @@ export const SCREENS: ScreenDef[] = [
     title: '신용대출 상품을 비교해 보세요',
     description:
       '금리 범위와 최대 한도를 나란히 보여 줘요. 실제 금리·한도는 금융회사 조회 결과로 정해져요.',
-    crumb: '신용대출 상품 비교',
+    navLabel: '신용대출 상품 비교',
     summaryTitle: '자금 요약',
     substep: 'products',
   },
@@ -134,7 +132,7 @@ export const SCREENS: ScreenDef[] = [
     title: '주택담보대출 상품을 비교해 보세요',
     description:
       '한도는 LTV·가격 구간·DSR 중 가장 작은 금액으로 정해져서, 같은 금융권 상품은 한도가 같을 수 있어요',
-    crumb: '주담대 상품 비교',
+    navLabel: '주택담보대출 상품 비교',
     summaryTitle: '자금 요약',
     substep: 'products',
   },
@@ -146,7 +144,7 @@ export const SCREENS: ScreenDef[] = [
     title: '최종 조달 가능 금액',
     description:
       '지금 조건으로 마련할 수 있는 돈과, 이 돈으로 살 수 있는 최대 시세를 함께 보여 줘요.',
-    crumb: '최종 조달 가능 금액',
+    navLabel: '최종 조달 가능 금액',
     summaryTitle: '자금 요약',
     substep: 'result',
   },
@@ -157,7 +155,7 @@ export const SCREENS: ScreenDef[] = [
     badge: '기회비용 비교',
     title: '이 돈을 다른 곳에 두면 1년에 얼마가 생기나요?',
     description: '예금·적금·우량주 같은 다른 선택지와 비교할 기준을 정해요.',
-    crumb: '기회비용 기준',
+    navLabel: '기회비용 기준',
     summaryTitle: '자금 요약',
   },
   {
@@ -167,7 +165,7 @@ export const SCREENS: ScreenDef[] = [
     badge: '기회비용 비교 · 필요 수익률',
     title: '최소 얼마나 올라야 예금보다 나을까요?',
     description: '연 비용을 메우려면 집값이 1년에 얼마나 올라야 하는지 계산해요.',
-    crumb: '필요 수익률',
+    navLabel: '필요 수익률',
     summaryTitle: '자금 요약',
   },
   {
@@ -178,7 +176,7 @@ export const SCREENS: ScreenDef[] = [
     title: '조건에 맞는 강남구 법정동이에요',
     description:
       '고른 조건과 몇 개가 맞는지, 지금 걸린 사업·고시가 무엇인지 사실만 보여 줘요. 순위나 점수는 매기지 않아요.',
-    crumb: '조건에 맞는 지역',
+    navLabel: '조건에 맞는 지역',
     summaryTitle: '선택한 지역',
   },
 ];
@@ -187,4 +185,9 @@ export function getScreen(id: ScreenId): ScreenDef {
   const s = SCREENS.find((x) => x.id === id);
   if (!s) throw new Error(`알 수 없는 화면: ${id}`);
   return s;
+}
+
+/** 다음 버튼 문구: "다음 · {다음 화면 navLabel}" */
+export function nextButtonLabel(next: ScreenDef): string {
+  return `다음 · ${next.navLabel}`;
 }

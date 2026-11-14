@@ -10,7 +10,7 @@ export default function ScreenPlaceholder({ id }: { id: ScreenId }) {
       <section className="flex min-h-[320px] flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface text-center">
         <p className="text-base font-medium text-ink-sub">이 화면은 P4에서 만듭니다</p>
         <p className="mt-1 text-sm text-ink-muted">
-          {s.id} · {s.crumb}
+          {s.id} · {s.navLabel}
         </p>
       </section>
     </div>

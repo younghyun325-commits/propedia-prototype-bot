@@ -38,6 +38,11 @@ export interface RegionValue {
   sgg_extra: string[];
 }
 
+/** 비율·금액이 아닌 판정 문장(예: 주거용 오피스텔의 주택 수 포함 여부). 원문 요지를 그대로 적는다. */
+export interface TextValue {
+  text: string;
+}
+
 /** unit과 value 형식의 짝. unit이 value의 판별자 역할을 한다. */
 export interface UnitValueMap {
   ratio: RatioValue;
@@ -46,6 +51,7 @@ export interface UnitValueMap {
   blocked: BlockedValue;
   assumption: AssumptionValue;
   region_codes: RegionValue;
+  text: TextValue;
 }
 export type RuleUnit = keyof UnitValueMap;
 export const RULE_UNITS = [
@@ -55,6 +61,7 @@ export const RULE_UNITS = [
   'blocked',
   'assumption',
   'region_codes',
+  'text',
 ] as const satisfies readonly RuleUnit[];
 
 export const RULE_CATEGORIES = [
@@ -179,6 +186,10 @@ export const AssumptionValueSchema = z.strictObject({
   repay: z.literal('annuity', { error: "repay는 'annuity'(원리금균등)만 지원합니다" }),
 });
 
+export const TextValueSchema = z.strictObject({
+  text: z.string().min(1, { error: 'text가 비어 있습니다' }),
+});
+
 export const RegionValueSchema = z.strictObject({
   sido: z.array(z.string().regex(/^\d{2}$/, { error: '시도 코드는 2자리 숫자 문자열입니다' })),
   sgg_extra: z.array(
@@ -193,6 +204,7 @@ export const VALUE_SCHEMAS: { [U in RuleUnit]: z.ZodType<UnitValueMap[U]> } = {
   blocked: BlockedValueSchema,
   assumption: AssumptionValueSchema,
   region_codes: RegionValueSchema,
+  text: TextValueSchema,
 };
 
 /** unit별로 기대하는 value 모양 (오류 안내용) */
@@ -203,6 +215,7 @@ export const VALUE_SHAPE_HINT: Record<RuleUnit, string> = {
   blocked: '{ blocked: true, message: 문자열 }',
   assumption: "{ term_months: 정수, rate: 숫자, repay: 'annuity' }",
   region_codes: '{ sido: [..], sgg_extra: [..] }',
+  text: '{ text: 문자열 }',
 };
 
 /** 한 행의 필드 형식만 검사하는 스키마(교차 검사 없음). */
@@ -377,6 +390,7 @@ const noUrlText = z
   .string()
   .refine((v) => !/https?:\/\/|www\./i.test(v), { error: '링크(URL)를 저장하지 않습니다(원칙 5)' });
 
+// 화면에서 쓰는 필드만 저장한다(strictObject라 다른 필드가 있으면 실패). 원본 전체는 data-src/raw/finlife/.
 const ProductBase = {
   product_id: z.string().min(1),
   bank: noUrlText.min(1),
@@ -384,14 +398,24 @@ const ProductBase = {
   name: noUrlText.min(1),
   disclosed_month: MonthStringSchema,
   join_way: noUrlText,
-  note: noUrlText,
   /** 숫자 필드가 응답에 있을 때만. 설명 문장에서 뽑지 않는다. 없으면 null("상품 설명 참고") */
   max_amount_man: z.number().nonnegative().nullable(),
 };
 
+/**
+ * 신용대출 상품 유형(finlife crdt_prdt_type 정규화, scripts/finlife-map.ts).
+ * card_loan(장기카드대출·카드론)은 집 구입 자금 비교 대상이 아니라 수집 단계에서 뺀다.
+ */
+export const CREDIT_TYPES = ['general', 'overdraft', 'card_loan', 'other'] as const;
+export type CreditType = (typeof CREDIT_TYPES)[number];
+/** credit.json에 저장하는 유형(card_loan 제외) */
+export const STORED_CREDIT_TYPES = ['general', 'overdraft', 'other'] as const;
+
 export const MortgageProductSchema = z.strictObject({
   ...ProductBase,
   kind: z.literal('mortgage'),
+  /** 대출 한도 설명 원문(loan_lmt) */
+  note: noUrlText,
   collateral: noUrlText,
   /** 'fixed'|'variable'|'mixed'|'periodic' 또는 응답 원문 */
   rate_type: noUrlText.min(1),
@@ -404,6 +428,11 @@ export const MortgageProductSchema = z.strictObject({
 export const CreditProductSchema = z.strictObject({
   ...ProductBase,
   kind: z.literal('credit'),
+  /** 유형 원문(crdt_prdt_type_nm) */
+  note: noUrlText,
+  credit_type: z.enum(STORED_CREDIT_TYPES, {
+    error: 'credit_type이 general·overdraft·other가 아닙니다',
+  }),
   rate_by_score: z.strictObject({
     '900+': rate.nullable(),
     '800-899': rate.nullable(),
@@ -431,23 +460,56 @@ export type CreditProduct = z.infer<typeof CreditProductSchema>;
 export type DepositProduct = z.infer<typeof DepositProductSchema>;
 export type Product = z.infer<typeof ProductSchema>;
 
-export const ProductsFileSchema = z
-  .strictObject({
-    generated_at: z.string(),
-    source: DataSourceSchema,
-    products: z.array(ProductSchema),
-  })
-  .superRefine((f, ctx) => {
-    const seen = new Set<string>();
-    f.products.forEach((p, i) => {
-      if (seen.has(p.product_id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['products', i, 'product_id'],
-          message: `product_id 중복: ${p.product_id}`,
-        });
-      }
-      seen.add(p.product_id);
-    });
-  });
-export type ProductsFile = z.infer<typeof ProductsFileSchema>;
+export const PRODUCT_ITEM_SCHEMAS = {
+  mortgage: MortgageProductSchema,
+  credit: CreditProductSchema,
+  deposit: DepositProductSchema,
+  savings: DepositProductSchema,
+} as const;
+export type ProductOfKind<K extends ProductKind> = {
+  mortgage: MortgageProduct;
+  credit: CreditProduct;
+  deposit: DepositProduct;
+  savings: DepositProduct;
+}[K];
+
+/** public/data/products/{kind}.json 한 파일. 공통 머리(generated_at, source)를 파일마다 둔다. */
+export interface ProductKindFile<K extends ProductKind = ProductKind> {
+  generated_at: string;
+  source: DataSource;
+  kind: K;
+  products: ProductOfKind<K>[];
+}
+
+export function productKindFileSchema<K extends ProductKind>(
+  kind: K,
+): z.ZodType<ProductKindFile<K>> {
+  const item = PRODUCT_ITEM_SCHEMAS[kind];
+  return z
+    .strictObject({
+      generated_at: z.string(),
+      source: DataSourceSchema,
+      kind: z.literal(kind),
+      products: z.array(item),
+    })
+    .superRefine((f, ctx) => {
+      const seen = new Set<string>();
+      f.products.forEach((p, i) => {
+        if (p.kind !== kind) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['products', i, 'kind'],
+            message: `${kind}.json에 ${p.kind} 상품이 섞였습니다`,
+          });
+        }
+        if (seen.has(p.product_id)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['products', i, 'product_id'],
+            message: `product_id 중복: ${p.product_id}`,
+          });
+        }
+        seen.add(p.product_id);
+      });
+    }) as unknown as z.ZodType<ProductKindFile<K>>;
+}

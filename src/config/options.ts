@@ -15,6 +15,8 @@ export interface Choice<V extends string> {
   label: string;
   description?: string;
   ready?: boolean;
+  /** 준비 중일 때 툴팁(이유) */
+  notReadyHint?: string;
 }
 
 export const DEAL_TYPES: Choice<DealType>[] = [
@@ -24,7 +26,12 @@ export const DEAL_TYPES: Choice<DealType>[] = [
 
 export const PROPERTY_TYPES: Choice<PropertyType>[] = [
   { value: 'apt', label: '아파트', ready: true },
-  { value: 'officetel', label: '오피스텔', ready: false },
+  {
+    value: 'officetel',
+    label: '오피스텔',
+    ready: false,
+    notReadyHint: '오피스텔은 대출 규칙 확인과 가격 추정 방식 준비 후 열어요',
+  },
   { value: 'villa', label: '빌라·다세대', ready: false },
   { value: 'house', label: '단독·다가구', ready: false },
   { value: 'redevelopment', label: '재건축·재개발', ready: false },

@@ -38,10 +38,10 @@ describe('build-rules 검증', () => {
   it('실제 rules.yaml이 통과한다', () => {
     const r = parseRulesYaml(fs.readFileSync(RULES_YAML_PATH, 'utf8'));
     if (!r.ok) throw new Error(r.errors.join('\n'));
-    expect(r.rules.length).toBe(24);
+    expect(r.rules.length).toBe(27);
     const file = toRulesFile(r.rules, '2026-11-14T00:00:00.000Z');
-    expect(file.rule_count).toBe(24);
-    expect(file.unverified_count).toBe(16);
+    expect(file.rule_count).toBe(27);
+    expect(file.unverified_count).toBe(19);
   });
 
   it('정상 행 하나는 통과한다', () => {

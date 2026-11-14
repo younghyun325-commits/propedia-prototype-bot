@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRates } from '../../data/loadRates';
-import { useProducts } from '../../data/loadProducts';
+import { useAllProducts } from '../../data/loadProducts';
 import { formatIsoDateKst, formatManWon } from '../../data/format';
 import {
   PRODUCT_KINDS,
@@ -13,7 +13,7 @@ import {
 } from '../../data/types';
 import { PRODUCT_SORT_LABEL, formatMonthKo, listProducts } from '../../engine/products';
 
-/** 개발용: 수집한 금리(rates.json)·금융상품(products.json) 확인 화면. 사이드바에 넣지 않는다. */
+/** 개발용: 수집한 금리(rates.json)·금융상품(products/*.json) 확인 화면. 사이드바에 넣지 않는다. */
 
 const KIND_LABEL: Record<ProductKind, string> = {
   mortgage: '주택담보대출',
@@ -246,7 +246,7 @@ function ProductsSection({
 
 export default function DataPage() {
   const rates = useRates();
-  const products = useProducts();
+  const products = useAllProducts();
 
   const counts = useMemo(() => {
     if (products.status !== 'ready') return null;
@@ -332,7 +332,11 @@ export default function DataPage() {
           />
         )}
         {products.status === 'error' && (
-          <NotCollected file="products.json" cmd="npm run fetch:products" error={products.error} />
+          <NotCollected
+            file="products/*.json"
+            cmd="npm run fetch:products"
+            error={products.error}
+          />
         )}
       </div>
     </div>

@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MAP_DASHBOARD_URL, getScreen, type ScreenDef, type ScreenId } from '../screens';
+import {
+  MAP_DASHBOARD_URL,
+  getScreen,
+  nextButtonLabel,
+  type ScreenDef,
+  type ScreenId,
+} from '../screens';
 import { isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
 import { hasAnyInput, useFlowState, useSections } from '../store/analysis';
 import { EXAMPLE_SECTIONS } from '../store/example';
 import { missingForScreen } from '../store/validation';
-import { useFundingView } from '../lib/useFundingModel';
+import { useFundingView, type LoanProductKind } from '../lib/useFundingModel';
 import { summaryItems, type SummaryIcon } from '../lib/summary';
 import { exclusionLabel, preferenceLabel } from '../config/preferences';
 import { formatMan } from '../lib/money';
@@ -68,7 +74,12 @@ const NOTES: Partial<Record<ScreenId, string>> = {
   S09: '부족한 금액은 숨기지 않고 보여 줘요. 계산식과 가정은 화면에 그대로 보여 줘요.',
 };
 
-const PRODUCT_SCREENS: ScreenId[] = ['S07', 'S08', 'S09'];
+/** 화면별로 받을 상품 파일 */
+const PRODUCT_KINDS_BY_SCREEN: Partial<Record<ScreenId, LoanProductKind[]>> = {
+  S07: ['credit'],
+  S08: ['mortgage'],
+  S09: ['mortgage', 'credit'],
+};
 
 function Chips({ title, items }: { title: string; items: string[] }) {
   return (
@@ -96,7 +107,10 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const live = useSections();
   const showExample = !hasAnyInput(live);
   const shown = showExample ? EXAMPLE_SECTIONS : live;
-  const view = useFundingView({ sections: shown, products: PRODUCT_SCREENS.includes(screen.id) });
+  const view = useFundingView({
+    sections: shown,
+    productKinds: PRODUCT_KINDS_BY_SCREEN[screen.id] ?? [],
+  });
   const items = summaryItems(screen.id, shown, view.model);
 
   const prevId = prevScreen(flow, screen.id);
@@ -201,12 +215,12 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               className={`${primaryBtn} cursor-not-allowed opacity-40 hover:opacity-40`}
               data-testid="next-link"
             >
-              다음
+              {next ? nextButtonLabel(next) : '다음'}
               <IconArrowRight width={16} height={16} />
             </button>
           ) : next ? (
             <Link to={next.path} className={primaryBtn} data-testid="next-link">
-              다음 · {next.nextLabel ?? next.crumb}
+              {nextButtonLabel(next)}
               <IconArrowRight width={16} height={16} />
             </Link>
           ) : (

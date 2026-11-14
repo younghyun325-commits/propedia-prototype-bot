@@ -2,14 +2,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card, ChipGroup, InfoNote } from '../../components/form';
 import { IconArrowRight, IconDoc, IconEyeOff, IconScale, IconWallet } from '../../components/Icons';
 import { COMPARE_WITH } from '../../config/options';
-import { STEP_INFO } from '../../config/stepInfo';
 import { buildPath } from '../../engine/flow';
 import { formatMan } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
 
-/** 대출 함께 보기 경로에서만 나오는 단계(대출 없음이면 건너뜀) */
-const LOAN_ONLY = ['S03', 'S05', 'S06', 'S07', 'S08'] as const;
+/** 대출 함께 보기 경로에서만 나오는 단계를 목업처럼 3개 묶음으로 보여 준다(대출 없음이면 건너뜀) */
+const SKIP_GROUPS = [
+  { key: 'common', label: '대출 공통 정보 (연 소득·기존 대출·신용점수)', screens: ['S03'] },
+  { key: 'detail', label: '대출 종류별 정보 (주택담보대출·신용대출)', screens: ['S05', 'S06'] },
+  { key: 'products', label: '대출 상품 옵션 비교', screens: ['S07', 'S08'] },
+] as const;
 
 export default function S04NoLoanPage() {
   const f = useAnalysisStore((s) => s.funding);
@@ -21,7 +24,7 @@ export default function S04NoLoanPage() {
   const ret = f.returningDepositMan ?? 0;
   const equity = cash + disp + ret;
   const path = buildPath({ loanChoice: f.loanChoice, loanTypes: f.loanTypes });
-  const skipped = LOAN_ONLY.filter((id) => !path.screens.includes(id));
+  const skipped = SKIP_GROUPS.filter((g) => g.screens.every((id) => !path.screens.includes(id)));
 
   const money = (
     <Card icon={<IconWallet />} title="쓸 수 있는 돈" subtitle="앞 단계에서 입력한 값이에요">
@@ -80,13 +83,14 @@ export default function S04NoLoanPage() {
   const skipCard = (
     <Card icon={<IconEyeOff />} title="건너뛰는 단계" subtitle="대출을 고르지 않아서 나오지 않아요">
       <ul className="space-y-2">
-        {skipped.map((id) => (
+        {skipped.map((g) => (
           <li
-            key={id}
+            key={g.key}
+            data-testid="skip-group"
             className="flex items-center gap-3 rounded-control bg-surface px-4 py-3 text-[15px] text-ink-sub"
           >
             <span className="h-4 w-4 rounded-full border border-dashed border-ink-muted/60" />
-            {STEP_INFO[id]?.label} ({STEP_INFO[id]?.detail})
+            {g.label}
             <span className="ml-auto rounded bg-white px-1.5 py-0.5 text-xs text-ink-muted ring-1 ring-border">
               건너뜀
             </span>

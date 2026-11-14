@@ -10,7 +10,12 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const ENV_LOCAL_PATH = path.join(ROOT, '.env.local');
 
 /** 이 프로젝트가 쓰는 키 이름 */
-export const SECRET_KEYS = ['ECOS_API_KEY', 'FINLIFE_API_KEY'] as const;
+export const SECRET_KEYS = [
+  'ECOS_API_KEY',
+  'FINLIFE_API_KEY',
+  'DATA_GO_KR_API_KEY',
+  'VWORLD_API_KEY',
+] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 
 /** KEY=VALUE 형식만 읽는다. 주석(#)과 빈 줄은 건너뛰고, 값을 감싼 따옴표는 벗긴다. */

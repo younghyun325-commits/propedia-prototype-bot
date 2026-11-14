@@ -19,8 +19,13 @@ const DATA = path.resolve(__dirname, '../public/data');
 const files: Record<string, string> = {
   '/data/rules.json': fs.readFileSync(path.join(DATA, 'rules.json'), 'utf8'),
   '/data/rates.json': fs.readFileSync(path.join(DATA, 'rates.json'), 'utf8'),
-  '/data/products.json': fs.readFileSync(path.join(DATA, 'products.json'), 'utf8'),
 };
+for (const k of ['mortgage', 'credit', 'deposit', 'savings']) {
+  files[`/data/products/${k}.json`] = fs.readFileSync(
+    path.join(DATA, 'products', `${k}.json`),
+    'utf8',
+  );
+}
 
 let requested: string[] = [];
 

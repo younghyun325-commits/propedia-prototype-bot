@@ -186,7 +186,7 @@ export default function S06MortgagePage() {
           ? `${labelOf(REGION_OPTIONS, mi.region)} · ${labelOf(HOMES_OPTIONS, mi.homes)} 기준`
           : '주택 가격 대비 대출 비율'
       }
-      right={ltvRuleForChip ? <RuleChip rule={toChipRule(ltvRuleForChip)} /> : undefined}
+      source={ltvRuleForChip ? <RuleChip rule={toChipRule(ltvRuleForChip)} /> : undefined}
       testId="ltv-card"
     >
       {ltvBody}
@@ -239,7 +239,7 @@ export default function S06MortgagePage() {
       icon={<IconLayers />}
       title="가격 구간별 최대 한도"
       subtitle={bandRule?.label}
-      right={bandRule ? <RuleChip rule={toChipRule(bandRule)} /> : undefined}
+      source={bandRule ? <RuleChip rule={toChipRule(bandRule)} /> : undefined}
     >
       {bandBody}
       <InfoNote className="mt-4">

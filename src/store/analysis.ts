@@ -89,6 +89,8 @@ export interface SelectedProductsInput {
   mortgage?: string | null;
   creditTier?: Tier;
   mortgageTier?: Tier;
+  /** S07 목록에 마이너스통장(overdraft)·기타 유형 포함. 기본은 일반신용대출만 */
+  includeOverdraft?: boolean;
 }
 
 /** S04 비교 기준(S10에서 쓴다) */
@@ -152,8 +154,9 @@ export const emptySections = (): AnalysisSections => ({
 
 const SECTION_KEYS = Object.keys(emptySections()) as SectionKey[];
 
-export function newAnalysisId(now: number = Date.now()): string {
-  return `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+/** 분석 id(uuid v4). "새 분석 시작" 때 새로 만들고, 최근 분석을 복원하면 그 id를 이어 쓴다. */
+export function newAnalysisId(): string {
+  return crypto.randomUUID();
 }
 
 export function pickSections(s: AnalysisSections): AnalysisSections {

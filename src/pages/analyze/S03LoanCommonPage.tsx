@@ -155,7 +155,7 @@ export default function S03LoanCommonPage() {
       icon={<IconPercent />}
       title="연간 원리금 상환 한도 미리보기"
       subtitle="입력값으로 바로 계산해요"
-      right={tier1 ? <RuleChip rule={toChipRule(tier1)} /> : undefined}
+      source={tier1 ? <RuleChip rule={toChipRule(tier1)} /> : undefined}
     >
       {previewBody}
       <InfoNote className="mt-4">

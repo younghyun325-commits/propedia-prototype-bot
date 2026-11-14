@@ -12,7 +12,17 @@ import {
   roundMonthly,
 } from './finance';
 import { man, pct, run, term, unwrap, type TraceBuilder } from './trace';
-import type { Binding, Calc, Homes, Pending, RateType, Region, Result, Tier } from './types';
+import type {
+  Binding,
+  Calc,
+  Homes,
+  Pending,
+  PropertyType,
+  RateType,
+  Region,
+  Result,
+  Tier,
+} from './types';
 
 // ── 기존 대출 연 원리금 ───────────────────────────────────────
 
@@ -143,6 +153,8 @@ export interface MortgageInput {
   priceMan: number;
   region: Region;
   homes: Homes;
+  /** 없으면 아파트(주택) */
+  propertyType?: PropertyType;
   tier: Tier;
   rateType: RateType;
   termMonths: number;
@@ -173,7 +185,11 @@ const HOMES_KEY: Record<Homes, string> = {
   keep_one_or_more: 'multi_home',
 };
 
-function ltvRuleKey(region: Region, homes: Homes): string {
+function ltvRuleKey(region: Region, homes: Homes, propertyType: PropertyType = 'apt'): string {
+  // 오피스텔은 비주택 담보대출 규칙. 값이 확인 전(null)이면 Pending이 된다(숫자를 만들지 않는다).
+  if (propertyType === 'officetel') {
+    return region === 'regulated' ? 'ltv.non_housing.regulated' : 'ltv.non_housing.other';
+  }
   if (region === 'regulated') return `ltv.regulated.${HOMES_KEY[homes]}`;
   return region === 'capital_nonregulated' ? 'ltv.capital_nonregulated' : 'ltv.non_capital';
 }
@@ -213,7 +229,7 @@ function stressRateOf(
 
 function mortgageBody(t: TraceBuilder, input: MortgageInput) {
   const price = Math.max(0, input.priceMan);
-  const ltvRule = t.rule(ltvRuleKey(input.region, input.homes));
+  const ltvRule = t.rule(ltvRuleKey(input.region, input.homes, input.propertyType));
   if (isBlocked(ltvRule)) {
     t.warn('mortgage_blocked', ltvRule.value.message, ltvRule.rule_key);
     return {
@@ -299,13 +315,13 @@ export interface LtvPreviewValue {
 
 /** 시세 × LTV. 규칙 값이 확인 전이면 Pending(숫자를 만들지 않는다). */
 export function ltvPreview(
-  input: { priceMan: number; region: Region; homes: Homes },
+  input: { priceMan: number; region: Region; homes: Homes; propertyType?: PropertyType },
   rules: readonly Rule[],
   asOf: string,
 ): Result<LtvPreviewValue> {
   return run<LtvPreviewValue>(rules, asOf, (t) => {
     const price = Math.max(0, input.priceMan);
-    const r = t.rule(ltvRuleKey(input.region, input.homes));
+    const r = t.rule(ltvRuleKey(input.region, input.homes, input.propertyType));
     if (isBlocked(r)) {
       return {
         value: {

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRules } from '../../data/loadRules';
 import { useRates } from '../../data/loadRates';
-import { useProducts } from '../../data/loadProducts';
+import { useCreditProducts } from '../../data/loadProducts';
 import { formatMonthKo, latestRate, listProducts } from '../../engine/products';
 import { formatManWon } from '../../data/format';
 import type { Rule } from '../../data/types';
@@ -430,7 +430,7 @@ export default function CalcPage() {
   /** 신용대출 상품 선택(product_id). ''이면 직접 입력 */
   const [creditProductId, setCreditProductId] = useState('');
   const ratesState = useRates();
-  const productsState = useProducts();
+  const productsState = useCreditProducts();
   const mortgageLatest = useMemo(
     () => (ratesState.status === 'ready' ? latestRate(ratesState.data, 'loan.mortgage') : null),
     [ratesState],

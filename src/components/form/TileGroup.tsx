@@ -8,6 +8,8 @@ export interface TileItem<V extends string> {
   label: string;
   icon: ReactNode;
   disabled?: boolean;
+  /** 툴팁(준비 중 이유 등) */
+  hint?: string;
 }
 
 interface Props<V extends string> {
@@ -44,6 +46,7 @@ export default function TileGroup<V extends string>({
             aria-checked={checked}
             aria-disabled={o.disabled || undefined}
             disabled={o.disabled}
+            title={o.hint}
             onClick={() => !o.disabled && onChange(o.value)}
             className={`relative flex min-h-[110px] flex-col items-center justify-center gap-2.5 rounded-card border px-3 py-4 transition-colors ${focusRing} ${
               o.disabled ? disabledBox : checked ? selectedBox : idleBox

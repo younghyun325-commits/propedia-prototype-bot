@@ -1,0 +1,43 @@
+{
+  "response": {
+    "body": {
+      "item": {
+        "kaptCode": "A10020281",
+        "kaptName": "현대썬앤빌테헤란",
+        "kaptAddr": "서울특별시 강남구 대치동 894- 현대썬앤빌테헤란",
+        "codeSaleNm": "분양",
+        "codeHeatNm": "개별난방",
+        "kaptTarea": 8404.87,
+        "kaptDongCnt": "1",
+        "kaptdaCnt": 0,
+        "kaptBcompany": "(주)현대BS&C",
+        "kaptAcompany": "(주)시티갤럭시",
+        "kaptTel": "025586667",
+        "kaptUrl": " ",
+        "codeAptNm": "도시형 생활주택(주상복합)",
+        "doroJuso": "서울특별시 강남구 삼성로85길 33",
+        "codeMgrNm": "자치관리",
+        "codeHallNm": "계단식",
+        "kaptUsedate": "20161020",
+        "kaptFax": " ",
+        "hoCnt": 49,
+        "kaptMarea": 4566.42,
+        "kaptMparea60": 0,
+        "kaptMparea85": 0,
+        "kaptMparea135": 0,
+        "kaptMparea136": 0,
+        "privArea": "1888.79",
+        "bjdCode": "1168010600",
+        "kaptTopFloor": 8,
+        "ktownFlrNo": 7,
+        "kaptBaseFloor": 3,
+        "kaptdEcntp": 0,
+        "zipcode": null
+      }
+    },
+    "header": {
+      "resultCode": "00",
+      "resultMsg": "NORMAL SERVICE."
+    }
+  }
+}

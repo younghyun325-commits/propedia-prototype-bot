@@ -1,0 +1,6 @@
+{
+  "apartHousingPrices": {
+    "resultCode": "INCORRECT_KEY",
+    "resultMsg": "인증키 정보가 올바르지 않습니다."
+  }
+}

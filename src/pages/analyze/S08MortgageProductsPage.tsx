@@ -29,21 +29,21 @@ export default function S08MortgageProductsPage() {
   const sp = useAnalysisStore((s) => s.selectedProducts);
   const mi = useAnalysisStore((s) => s.mortgage);
   const set = useAnalysisStore((s) => s.setSection);
-  const view = useFundingView({ products: true });
+  const view = useFundingView({ productKinds: ['mortgage'] });
   const m = view.model;
   const rules = view.rules ?? [];
   const tier: Tier = m?.mortgageTier ?? sp.mortgageTier ?? 1;
 
   const list = useMemo(
     () =>
-      view.products
-        ? (listProducts(view.products.products, {
+      view.mortgageProducts
+        ? (listProducts(view.mortgageProducts, {
             kind: 'mortgage',
             tier,
             collateral: '아파트',
           }) as MortgageProduct[])
         : [],
-    [view.products, tier],
+    [view.mortgageProducts, tier],
   );
   const selected = m?.mortgageProduct ?? null;
 
@@ -81,9 +81,7 @@ export default function S08MortgageProductsPage() {
       }
     >
       {view.productsStatus === 'error' ? (
-        <p className="text-sm text-warn-text">
-          상품 공시 데이터(products.json)를 불러오지 못했어요.
-        </p>
+        <p className="text-sm text-warn-text">상품 공시 데이터를 불러오지 못했어요.</p>
       ) : view.productsStatus !== 'ready' ? (
         <p className="text-sm text-ink-muted">상품 공시 데이터를 불러오는 중이에요…</p>
       ) : (

@@ -1,6 +1,5 @@
-import { STEP_INFO } from '../config/stepInfo';
 import { STATE_TEXT, checklist } from '../lib/checklist';
-import type { ScreenId } from '../screens';
+import { getScreen, type ScreenId } from '../screens';
 import type { AnalysisSections } from '../store/analysis';
 import { IconCircleCheck, IconCircleDashed, IconProgress, IconSkip } from './Icons';
 
@@ -43,7 +42,7 @@ export default function ProgressChecklist({
                     : 'text-ink-sub'
               }
             >
-              {STEP_INFO[id]?.label}
+              {getScreen(id).navLabel}
             </span>
             {state !== 'todo' && state !== 'done' && state !== 'active' && (
               <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border">
