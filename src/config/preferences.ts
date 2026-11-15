@@ -14,6 +14,8 @@ export interface PreferenceCategory {
 export interface PreferenceItem {
   id: string;
   label: string;
+  /** 짧은 설명(선택) */
+  description?: string;
   category: PreferenceCategoryId;
   judgeable: boolean;
 }
@@ -33,7 +35,19 @@ export const PREFERENCES: PreferenceItem[] = [
   { id: 'express_bus', label: '광역버스 정류장', category: 'location', judgeable: false },
   { id: 'near_work', label: '직주근접', category: 'location', judgeable: false },
   { id: 'highway', label: 'IC·고속도로 인접', category: 'location', judgeable: false },
+  // P12 C-1 교육 인프라: 데이터가 없어 지역 목록에 쓰지 않고 저장만(preferences.education). 거리 기준은 P14에서
   { id: 'elementary', label: '초품아', category: 'education', judgeable: true },
+  {
+    id: 'elementary_walk',
+    label: '초등학교 도보권',
+    description: '단지에서 걸어서 갈 수 있는 거리',
+    category: 'education',
+    judgeable: false,
+  },
+  { id: 'middle_walk', label: '중학교 도보권', category: 'education', judgeable: false },
+  { id: 'academy', label: '학원가 가까움', category: 'education', judgeable: false },
+  { id: 'library', label: '도서관 가까움', category: 'education', judgeable: false },
+  { id: 'childcare', label: '어린이집·유치원 가까움', category: 'education', judgeable: false },
   { id: 'new_5y', label: '신축(5년 이내)', category: 'complex', judgeable: true },
   { id: 'semi_new_10y', label: '준신축(10년 이내)', category: 'complex', judgeable: true },
   { id: 'large_complex', label: '대단지(1,000세대 이상)', category: 'complex', judgeable: true },
@@ -43,14 +57,13 @@ export function preferenceLabel(id: string): string {
   return PREFERENCES.find((p) => p.id === id)?.label ?? id;
 }
 
-/** S01 빼고 볼 매물 토글 */
-export const EXCLUSIONS = [
-  { id: 'basement_rooftop', label: '반지하·옥탑' },
-  { id: 'low_floor', label: '1층·저층' },
-  { id: 'top_floor', label: '탑층(최상층)' },
-  { id: 'hillside', label: '언덕·경사 단지' },
-] as const;
+/** P12 C-1 교육 항목 id(store preferences.education에 저장, 초품아 포함) */
+export const EDUCATION_IDS: readonly string[] = PREFERENCES.filter(
+  (p) => p.category === 'education',
+).map((p) => p.id);
 
-export function exclusionLabel(id: string): string {
-  return EXCLUSIONS.find((e) => e.id === id)?.label ?? id;
-}
+/**
+ * P12 C-1 지역 목록(S12) 필터에 아직 쓰지 않는 항목 표시. 교육 항목은 모두(초품아 포함, 지금 어느 필터에도 쓰이지 않음).
+ * 거리 기준(몇 m)은 데이터와 함께 P14에서 정한다.
+ */
+export const EDUCATION_NOT_READY_NOTE = '지역 목록 반영 준비 중';

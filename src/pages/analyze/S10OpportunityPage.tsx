@@ -7,6 +7,8 @@ import {
   MoneyInput,
   OptionCardGroup,
 } from '../../components/form';
+import { USE_MODE_LABEL } from '../../lib/depositNotes';
+import ChangeConditionsLink from '../../components/ChangeConditionsLink';
 import { focusRing } from '../../components/form/styles';
 import { IconCalendar, IconHome, IconKey, IconPercent, IconWallet } from '../../components/Icons';
 import { gangnamLoaders } from '../../data/loadGangnam';
@@ -184,12 +186,7 @@ function YearsCard({ years }: { years: number }) {
   );
 }
 
-const USE_OPTIONS: { value: UseKind; label: string; description: string }[] = [
-  { value: 'live', label: '실거주', description: '직접 살아요(임대 수입 없음)' },
-  { value: 'jeonse', label: '전세', description: '보증금을 받고 빌려줘요' },
-  { value: 'wolse', label: '월세', description: '보증금과 월세를 받아요' },
-];
-
+/** 활용 방식은 S01(매물 조건)에서만 고른다. 여기서는 읽기만 하고 보증금·월세를 입력한다 */
 function UseCard({ use }: { use: UseKind }) {
   const set = useAnalysisStore((s) => s.setSection);
   const o = useAnalysisStore((s) => s.opportunity);
@@ -202,14 +199,18 @@ function UseCard({ use }: { use: UseKind }) {
       : null;
   const patch = (p: Partial<OpportunityInput>) => set('opportunity', p);
   return (
-    <Card icon={<IconKey />} title="활용 방식" subtitle="사서 어떻게 쓸지 골라요" testId="use-card">
-      <OptionCardGroup<UseKind>
-        label="활용 방식"
-        columns={1}
-        value={use}
-        onChange={(v) => patch({ use: v })}
-        options={USE_OPTIONS}
-      />
+    <Card
+      icon={<IconKey />}
+      title="활용 방식"
+      subtitle="매물 조건에서 고른 값이에요"
+      testId="use-card"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
+        <p className="text-[15px] text-ink" data-testid="use-readonly">
+          활용 방식: <span className="font-semibold">{USE_MODE_LABEL[use]}</span>
+        </p>
+        <ChangeConditionsLink from="S10" />
+      </div>
       {use === 'jeonse' && (
         <div className="mt-4 space-y-2">
           <MoneyInput

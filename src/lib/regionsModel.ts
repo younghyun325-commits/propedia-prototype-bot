@@ -19,7 +19,7 @@ import type { OfficetelRentFile } from '../data/rentCompare';
 import { acqCostRateFromRules } from '../engine/funding';
 import { isDepositMode, type RegionsInput, type RequiredGrowthResult } from '../engine/regions';
 import { isPending } from '../engine/types';
-import type { AnalysisSections } from '../store/analysis';
+import { listingUse, type AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { requiredGrowthAt } from './opportunityModel';
 import { officetelDisplayName } from './officetelNotes';
@@ -91,7 +91,7 @@ export function buildRegionsInput(args: {
     .sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
   const maxPriceMan = maxPurchasePrice(s, m);
   const months = args.index?.months ?? [];
-  const mode = s.opportunity.use ?? 'live';
+  const mode = listingUse(s);
   const dep = isDepositMode(mode);
   const equityMan = m && m.equityMan > 0 ? m.equityMan : null;
   const requiredGrowth =
@@ -153,7 +153,7 @@ export function buildOfficetelRegionsInput(args: {
   rents: OfficetelRentFile | null;
 }): RegionsInput {
   const { sections: s, model: m, ctx, base } = args;
-  const mode = s.opportunity.use ?? 'live';
+  const mode = listingUse(s);
   const dep = isDepositMode(mode);
   const equityMan = base.equityMan ?? null;
   const requiredGrowth =

@@ -11,16 +11,15 @@ import type { Homes, Region, Tier } from '../engine/types';
 import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
 import type { Grade } from '../data/estimates';
 import type { RegionSortKey, SortDir } from '../engine/regions';
+import type { ScreenId } from '../screens';
+import { EDUCATION_IDS } from '../config/preferences';
 import {
   REGIONS,
   ROOMS,
   SIZE_BANDS,
-  DEAL_TYPES,
   labelOf,
   type CompareWith,
-  type DealType,
   type Job,
-  type PropertyType,
   type Rooms,
   type SizeBand,
   type Tenure,
@@ -30,10 +29,11 @@ export const ANALYSIS_STORAGE_KEY = 'propedia-analysis-v1';
 /** 최근 분석 최대 개수 */
 export const RECENT_MAX = 5;
 
-/** S01 매물 조건 */
+/**
+ * S01 매물 조건(평형·관심 지역·선호 조건).
+ * P12: 거래 방식은 '매매' 고정 문구라 저장하지 않는다. 매물 유형·활용 방식은 listing 섹션.
+ */
 export interface ConditionsInput {
-  dealType?: DealType;
-  propertyType?: PropertyType;
   /** 평형으로 고를지 방 수로 고를지(Segmented) */
   sizeMode?: 'size' | 'rooms';
   sizeBand?: SizeBand;
@@ -41,9 +41,30 @@ export interface ConditionsInput {
   rooms?: Rooms;
   /** 시군구 코드 */
   regions?: string[];
-  /** config/preferences.ts의 id */
+  /** config/preferences.ts의 id(교육 항목 제외, 교육은 preferences.education) */
   preferences?: string[];
-  exclusions?: string[];
+}
+
+/**
+ * P12 A-1 매물 유형·활용 방식. 매물 조건 화면(S01)에서만 입력하고 다른 화면은 읽기만 한다.
+ * 읽을 때는 listingAssetTypes·listingUse(기본값 ['apartment']·'live')를 쓴다.
+ */
+export interface ListingInput {
+  /** 1개 이상. 비어 있으면 S01 "다음"이 막힌다 */
+  assetTypes?: AssetType[];
+  /** 매수 후 실거주 / 전세 놓기 / 월세 놓기 */
+  use?: UseKind;
+}
+
+/** P12 C-1 선호 조건 중 지역 목록에 아직 반영하지 않는 교육 항목(저장만) */
+export interface PreferencesInput {
+  /** 교육 인프라(config/preferences.ts category 'education'의 id, 초품아 포함) */
+  education?: string[];
+}
+
+/** P12 A-3 화면 이동 보조: "매물 조건에서 바꾸기"로 S01에 간 뒤 돌아갈 화면 */
+export interface NavState {
+  returnTo?: ScreenId;
 }
 
 /** S02 투자 가능 재산·대출 여부 */
@@ -145,8 +166,6 @@ export interface OpportunityInput {
   rateSource?: DepositRateSource;
   /** 직접 입력 예금 금리(연 %, 3.5 = 3.5%) */
   manualRatePct?: number | null;
-  /** 활용 방식. 비우면 실거주 */
-  use?: UseKind;
   /** 전세: 받을 보증금 */
   jeonseDepositMan?: number | null;
   /** 월세: 보증금(필수)·월세(선택) */
@@ -179,12 +198,9 @@ export interface RegionsViewInput {
   matchesOnly?: boolean;
   /** 등급 A·B만 셈 */
   gradeABOnly?: boolean;
-  /** P10 B-6 주택 유형 칩: 아파트(기본) / 오피스텔 / 함께 보기 */
-  assetType?: RegionsAssetView;
   /** 오피스텔 면적 구간 칩(O1~O4). 비우면 O2 */
   officetelBand?: OfficetelBand;
-  /** 함께 보기 필터 */
-  combinedType?: AssetType | 'all';
+  /** 아파트·오피스텔(유형 둘) 표 필터 */
   combinedGrade?: 'A' | 'B' | 'C' | 'all';
   combinedBjd?: string | 'all';
   /** P11 A-4 열 선택(늘 보이는 열 제외, src/lib/regionColumns.ts). 비우면 기본 열 */
@@ -193,10 +209,13 @@ export interface RegionsViewInput {
   mapBjd?: string;
 }
 
+/** S12·S13 표시 방식: listing.assetTypes가 하나면 그 유형, 둘이면 'both'(아파트·오피스텔) */
 export type RegionsAssetView = 'apartment' | 'officetel' | 'both';
 
 export interface AnalysisSections {
   conditions: ConditionsInput;
+  listing: ListingInput;
+  preferences: PreferencesInput;
   funding: FundingInput;
   loanCommon: LoanCommonInput;
   credit: CreditInfoInput;
@@ -218,6 +237,9 @@ export interface RecentAnalysis {
 }
 
 export interface AnalysisState extends AnalysisSections {
+  /** P12 A-3 돌아갈 화면(분석 입력이 아니라 최근 분석 스냅샷에 넣지 않는다) */
+  nav: NavState;
+  setReturnTo: (id: ScreenId | undefined) => void;
   /** 지금 분석의 id(최근 분석 스냅샷을 같은 분석끼리 묶는다) */
   analysisId: string;
   /** 마지막 저장 시각(epoch ms). 저장 전이면 null. */
@@ -232,8 +254,14 @@ export interface AnalysisState extends AnalysisSections {
   restoreRecent: (id: string) => boolean;
 }
 
+/** P12 A-1 listing 기본값 */
+export const DEFAULT_ASSET_TYPES: readonly AssetType[] = ['apartment'];
+export const DEFAULT_USE: UseKind = 'live';
+
 export const emptySections = (): AnalysisSections => ({
   conditions: {},
+  listing: { assetTypes: [...DEFAULT_ASSET_TYPES], use: DEFAULT_USE },
+  preferences: {},
   funding: {},
   loanCommon: {},
   credit: {},
@@ -258,13 +286,109 @@ export function pickSections(s: AnalysisSections): AnalysisSections {
   return out;
 }
 
-/** 입력이 하나도 없는지(모든 섹션이 빈 값) */
+/** 고른 매물 유형(표시·계산용, 아파트 → 오피스텔 순). 비어 있거나 없으면 기본값(아파트) */
+export function listingAssetTypes(s: Pick<AnalysisSections, 'listing'>): AssetType[] {
+  const t = s.listing?.assetTypes ?? [];
+  const out = (['apartment', 'officetel'] as const).filter((x) => t.includes(x));
+  return out.length ? out : [...DEFAULT_ASSET_TYPES];
+}
+
+/** 활용 방식. 없으면 매수 후 실거주 */
+export function listingUse(s: Pick<AnalysisSections, 'listing'>): UseKind {
+  return s.listing?.use ?? DEFAULT_USE;
+}
+
+/** S12·S13 표시 방식(유형 하나 → 그 유형, 둘 → 'both') */
+export function assetViewOf(s: Pick<AnalysisSections, 'listing'>): RegionsAssetView {
+  const t = listingAssetTypes(s);
+  return t.length === 2 ? 'both' : t[0]!;
+}
+
+const isDefaultListing = (l: ListingInput | undefined) =>
+  !l ||
+  ((l.use === undefined || l.use === DEFAULT_USE) &&
+    (l.assetTypes === undefined ||
+      (l.assetTypes.length === 1 && l.assetTypes[0] === DEFAULT_ASSET_TYPES[0])));
+
+/** 입력이 하나도 없는지(모든 섹션이 빈 값, listing은 기본값이면 빈 값으로 본다) */
 export function hasAnyInput(s: AnalysisSections): boolean {
   return SECTION_KEYS.some((k) =>
-    Object.values((s[k] ?? {}) as Record<string, unknown>).some(
-      (v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0),
-    ),
+    k === 'listing'
+      ? !isDefaultListing(s.listing)
+      : Object.values((s[k] ?? {}) as Record<string, unknown>).some(
+          (v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0),
+        ),
   );
+}
+
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키(opportunity.use·regions.assetType 등) 삭제 */
+export const ANALYSIS_STORE_VERSION = 3;
+
+type Loose = Record<string, unknown>;
+const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
+
+/**
+ * P12 A-1·C-2 옛 섹션 묶음(v2) → v3. 순수 함수.
+ *   opportunity.use → listing.use, regions.assetType('apartment'|'officetel'|'both') → listing.assetTypes.
+ *   값이 없으면 기본값 ['apartment']·'live'. conditions.preferences의 교육 항목(초품아) → preferences.education.
+ *   지우는 키: opportunity.use, regions.assetType·combinedType, conditions.exclusions·dealType·propertyType.
+ */
+export function migrateSectionsV2(old: unknown, educationIds: readonly string[]): AnalysisSections {
+  const o = obj(old);
+  const out = emptySections() as unknown as Record<string, Loose>;
+  for (const k of SECTION_KEYS) if (k in o) out[k] = obj(o[k]);
+  const opp = out.opportunity!;
+  const reg = out.regions!;
+  const cond = out.conditions!;
+  const use = opp.use;
+  const at = reg.assetType;
+  const assetTypes: AssetType[] =
+    at === 'officetel'
+      ? ['officetel']
+      : at === 'both'
+        ? ['apartment', 'officetel']
+        : [...DEFAULT_ASSET_TYPES];
+  out.listing = {
+    assetTypes,
+    use: use === 'jeonse' || use === 'wolse' || use === 'live' ? use : DEFAULT_USE,
+  };
+  const prefs = Array.isArray(cond.preferences) ? (cond.preferences as string[]) : null;
+  const edu = (prefs ?? []).filter((id) => educationIds.includes(id));
+  out.preferences = edu.length ? { education: edu } : {};
+  delete opp.use;
+  delete reg.assetType;
+  delete reg.combinedType;
+  delete cond.exclusions;
+  delete cond.dealType;
+  delete cond.propertyType;
+  if (prefs) cond.preferences = prefs.filter((id) => !educationIds.includes(id));
+  return out as unknown as AnalysisSections;
+}
+
+/** persist migrate(순수 함수): v1 버림, v2 → v3(지금 상태와 최근 분석 스냅샷 모두) */
+export function migrateAnalysisState(
+  persisted: unknown,
+  version: number,
+  educationIds: readonly string[] = EDUCATION_IDS,
+): Loose {
+  if (version < 2 || !persisted || typeof persisted !== 'object')
+    return {
+      ...emptySections(),
+      analysisId: newAnalysisId(),
+      updatedAt: null,
+      recent: [],
+      nav: {},
+    };
+  if (version >= ANALYSIS_STORE_VERSION) return persisted as Loose;
+  const p = persisted as Loose;
+  const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
+  return {
+    ...migrateSectionsV2(p, educationIds),
+    analysisId: typeof p.analysisId === 'string' ? p.analysisId : newAnalysisId(),
+    updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : null,
+    recent: recent.map((r) => ({ ...r, sections: migrateSectionsV2(r.sections, educationIds) })),
+    nav: {},
+  };
 }
 
 /** 최근 분석 라벨: "강남구 · 30평대 매매" */
@@ -272,8 +396,7 @@ export function recentLabel(s: AnalysisSections): string {
   const c = s.conditions;
   const region = (c.regions ?? []).map((code) => labelOf(REGIONS, code) ?? code).join('·');
   const size = c.sizeMode === 'rooms' ? labelOf(ROOMS, c.rooms) : labelOf(SIZE_BANDS, c.sizeBand);
-  const deal = labelOf(DEAL_TYPES, c.dealType);
-  const tail = [size, deal].filter(Boolean).join(' ');
+  const tail = [size, '매매'].filter(Boolean).join(' ');
   const parts = [region, tail].filter((x) => x && x.length > 0);
   return parts.length ? parts.join(' · ') : '조건 입력 전 분석';
 }
@@ -285,12 +408,15 @@ export const useAnalysisStore = create<AnalysisState>()(
       analysisId: newAnalysisId(),
       updatedAt: null,
       recent: [],
+      nav: {},
+      setReturnTo: (id) => set({ nav: id ? { returnTo: id } : {} }),
       setSection: (section, patch) =>
         set((s) => ({
           [section]: { ...s[section], ...patch },
           updatedAt: Date.now(),
         })),
-      reset: () => set({ ...emptySections(), analysisId: newAnalysisId(), updatedAt: Date.now() }),
+      reset: () =>
+        set({ ...emptySections(), analysisId: newAnalysisId(), updatedAt: Date.now(), nav: {} }),
       saveRecent: (now = Date.now()) => {
         const s = get();
         const entry: RecentAnalysis = {
@@ -305,27 +431,24 @@ export const useAnalysisStore = create<AnalysisState>()(
       restoreRecent: (id) => {
         const r = get().recent.find((x) => x.id === id);
         if (!r) return false;
-        set({ ...pickSections(r.sections), analysisId: r.id, updatedAt: Date.now() });
+        set({ ...pickSections(r.sections), analysisId: r.id, updatedAt: Date.now(), nav: {} });
         return true;
       },
     }),
     {
       name: ANALYSIS_STORAGE_KEY,
-      version: 2,
+      version: ANALYSIS_STORE_VERSION,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         ...pickSections(s),
         analysisId: s.analysisId,
         updatedAt: s.updatedAt,
         recent: s.recent,
+        nav: s.nav,
       }),
-      // v1(P0 뼈대)은 필드가 달라 버린다
-      migrate: () => ({
-        ...emptySections(),
-        analysisId: newAnalysisId(),
-        updatedAt: null,
-        recent: [],
-      }),
+      // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
+      migrate: (persisted, version) =>
+        migrateAnalysisState(persisted, version) as unknown as AnalysisState,
     },
   ),
 );
@@ -339,6 +462,8 @@ export function useFlowState(): FlowState {
 /** 지금 입력 섹션 묶음(계산·요약용). 섹션 객체 참조가 바뀔 때만 새 객체. */
 export function useSections(): AnalysisSections {
   const conditions = useAnalysisStore((s) => s.conditions);
+  const listing = useAnalysisStore((s) => s.listing);
+  const preferences = useAnalysisStore((s) => s.preferences);
   const funding = useAnalysisStore((s) => s.funding);
   const loanCommon = useAnalysisStore((s) => s.loanCommon);
   const credit = useAnalysisStore((s) => s.credit);
@@ -351,6 +476,8 @@ export function useSections(): AnalysisSections {
     () => ({
       regions,
       conditions,
+      listing,
+      preferences,
       funding,
       loanCommon,
       credit,
@@ -361,6 +488,8 @@ export function useSections(): AnalysisSections {
     }),
     [
       conditions,
+      listing,
+      preferences,
       funding,
       loanCommon,
       credit,

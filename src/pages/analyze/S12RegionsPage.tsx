@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card, InfoNote, Segmented, Toggle } from '../../components/form';
 import { IconInfo, IconMap } from '../../components/Icons';
 import MapLink from '../../components/MapLink';
+import ChangeConditionsLink from '../../components/ChangeConditionsLink';
+import RentRangeTable from '../../components/RentRangeTable';
+import type { RentRangesFile } from '../../data/rentRanges';
 import { usePlaceLookup, type PlaceLookup } from '../../lib/placeView';
 import {
   NUMERIC_COLUMNS,
@@ -96,10 +99,9 @@ import {
   buildOfficetelRegionsInput,
   buildRegionsInput,
 } from '../../lib/regionsModel';
-import type { RegionsAssetView } from '../../store/analysis';
 import { useFundingView } from '../../lib/useFundingModel';
 import { getScreen } from '../../screens';
-import { useAnalysisStore } from '../../store/analysis';
+import { assetViewOf, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
 import { useSearchDialog } from '../../store/searchDialog';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 
@@ -744,11 +746,14 @@ function RowDetail({
   gosi,
   places,
   onMap,
+  rentRanges,
 }: {
   r: RegionRow;
   input: RegionsInput;
   gosi: GosiFile | null;
   places: PlaceLookup;
+  /** P12 B-3 동네 전월세 범위(없으면 '자료 없음') */
+  rentRanges: RentRangesFile | null;
   /** P11 B-4 동 행 "지도에서 보기": 대시보드가 법정동 단독 조회를 받지 않아 S13에서 단지를 고른다 */
   onMap: (bjd: string) => void;
 }) {
@@ -776,6 +781,11 @@ function RowDetail({
           places={places}
         />
       </section>
+      <RentRangeTable
+        file={rentRanges}
+        bjd={r.bjd_code}
+        assetTypes={[input.assetType ?? 'apartment']}
+      />
       {input.assetType !== 'officetel' && (
         <section data-testid="dong-jeonse-change">
           <h4 className="text-sm font-semibold text-ink">
@@ -856,10 +866,11 @@ function BandChips({
   );
 }
 
+/** P12 A-4 유형 이름(둘이면 "아파트·오피스텔") */
 const ASSET_VIEW_LABEL: Record<RegionsAssetView, string> = {
   apartment: '아파트',
   officetel: '오피스텔',
-  both: '함께 보기',
+  both: '아파트·오피스텔',
 };
 
 /** 단지 목록에 전세 건수를 붙인다(오피스텔은 n을 반드시 함께 보여 준다) */
@@ -872,8 +883,11 @@ export default function S12RegionsPage() {
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
   const set = useAnalysisStore((s) => s.setSection);
   const rv = useAnalysisStore((s) => s.regions);
-  const assetView: RegionsAssetView = rv.assetType ?? 'apartment';
+  const listing = useAnalysisStore((s) => s.listing);
+  // P12 A-4 유형·활용 방식은 S01(listing)에서만 정한다. 이 화면에는 조건을 바꾸는 칩이 없다
+  const assetView: RegionsAssetView = assetViewOf({ listing });
   const needOffi = assetView !== 'apartment';
+  const rentRanges = gangnamLoaders.rentRanges.useData();
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();
   const rents = gangnamLoaders.rentCompare.useData();
@@ -1015,20 +1029,22 @@ export default function S12RegionsPage() {
     <ScreenLayout id="S12">
       <div className="space-y-6">
         <Card icon={<IconInfo />} title="지금 조건" testId="s12-conditions">
-          <div className="mb-3">
-            <Segmented
-              label="주택 유형"
-              options={(['apartment', 'officetel', 'both'] as const).map((v) => ({
-                value: v,
-                label: ASSET_VIEW_LABEL[v],
-              }))}
-              value={assetView}
-              onChange={(v) => {
-                set('regions', { assetType: v });
-                setOpenRow(null);
-              }}
-              testId="asset-chips"
-            />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
+            <p className="text-[15px] font-medium text-ink" data-testid="s12-condition-line">
+              {[
+                ASSET_VIEW_LABEL[assetView],
+                USE_MODE_LABEL[mode],
+                both
+                  ? `${AREA_BAND_LABEL[input.band as keyof typeof AREA_BAND_LABEL]} · ${OFFICETEL_BAND_LABEL[(offiInput?.band ?? 'O2') as keyof typeof OFFICETEL_BAND_LABEL]}`
+                  : bandLabel,
+                limit === null
+                  ? null
+                  : `${dep || isOffi ? '보유 자산' : '최대 매입가'} ${manS(limit)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <ChangeConditionsLink from="S12" label="조건 바꾸기" />
           </div>
           {limit === null && (
             <p
@@ -1041,21 +1057,6 @@ export default function S12RegionsPage() {
               </Link>
             </p>
           )}
-          <div className="mb-3">
-            <Segmented
-              label="활용 방식"
-              options={(['live', 'jeonse', 'wolse'] as const).map((v) => ({
-                value: v,
-                label: USE_MODE_LABEL[v],
-              }))}
-              value={mode}
-              onChange={(v) => {
-                set('opportunity', { use: v });
-                set('regions', { sortKey: undefined, sortDir: undefined });
-              }}
-              testId="mode-chips"
-            />
-          </div>
           <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             <div>
               <dt className="text-ink-muted">
@@ -1174,6 +1175,7 @@ export default function S12RegionsPage() {
             dep={dep}
             mode={mode}
             places={places}
+            rentRanges={rentRanges.data ?? null}
           />
         ) : (
           <>
@@ -1357,6 +1359,7 @@ export default function S12RegionsPage() {
                               gosi={gosi.data ?? null}
                               places={places}
                               onMap={goMap}
+                              rentRanges={rentRanges.data ?? null}
                             />
                           </td>
                         </tr>
@@ -1412,6 +1415,7 @@ export default function S12RegionsPage() {
                       gosi={gosi.data ?? null}
                       places={places}
                       onMap={goMap}
+                      rentRanges={rentRanges.data ?? null}
                     />
                   )}
                 </li>
@@ -1567,7 +1571,10 @@ function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
   );
 }
 
-/** P10 B-6 함께 보기: 단지×평형대 행(유형 열 첫 열), 최대 200행, 필요한 내 돈 적은 순. 유형끼리 합친 값은 없다 */
+/**
+ * P10 B-6 아파트·오피스텔(S01에서 유형 둘을 고름): 단지×평형대 행(유형 열 첫 열), 최대 200행, 필요한 내 돈 적은 순.
+ * 유형끼리 합친 값은 없다. P12: 유형 필터는 두지 않는다(유형은 S01에서만 고른다). 동을 고르면 그 동 전월세 범위를 유형별로.
+ */
 function CombinedView({
   apartment,
   officetel,
@@ -1576,6 +1583,7 @@ function CombinedView({
   dep,
   mode,
   places,
+  rentRanges,
 }: {
   apartment: RegionsInput;
   officetel: RegionsInput;
@@ -1584,14 +1592,14 @@ function CombinedView({
   dep: boolean;
   mode: DepositMode;
   places: PlaceLookup;
+  rentRanges: RentRangesFile | null;
 }) {
-  const type = rv.combinedType ?? 'all';
   const grade = rv.combinedGrade ?? 'all';
   const bjd = rv.combinedBjd ?? 'all';
   const res = combinedRows(
     { apartment, officetel },
     {
-      types: type === 'all' ? ['apartment', 'officetel'] : [type],
+      types: ['apartment', 'officetel'],
       grade: grade === 'all' ? null : grade,
       bjd: bjd === 'all' ? null : bjd,
       matchesOnly: rv.matchesOnly ?? true,
@@ -1630,17 +1638,6 @@ function CombinedView({
     <div className="space-y-3" data-testid="combined-view">
       <div className="flex flex-wrap items-end gap-4 text-sm">
         {sel(
-          '유형',
-          type,
-          [
-            ['all', '모두'],
-            ['apartment', '아파트'],
-            ['officetel', '오피스텔'],
-          ],
-          'combinedType',
-          'combined-type',
-        )}
-        {sel(
           '등급',
           grade,
           [
@@ -1669,6 +1666,16 @@ function CombinedView({
           onChange={(v) => onChange({ matchesOnly: v })}
         />
       </div>
+      {bjd !== 'all' && (
+        <div className="rounded-card border border-border bg-surface p-4">
+          <RentRangeTable
+            file={rentRanges}
+            bjd={bjd}
+            assetTypes={['apartment', 'officetel']}
+            title={`${apartment.dongs.find((d) => d.bjd_code === bjd)?.dong_name ?? ''} 전월세 범위`}
+          />
+        </div>
+      )}
       <p className="text-sm text-ink-sub" data-testid="combined-subtotals">
         아파트 {subtotal('apartment')} · 오피스텔 {subtotal('officetel')}
         <span className="ml-1 text-xs text-ink-muted">

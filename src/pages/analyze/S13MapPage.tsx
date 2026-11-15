@@ -20,7 +20,7 @@ import { JIBUN_ONLY_NOTE, isJibunOnlyDisplay } from '../../lib/officetelNotes';
 import { usePlaceLookup } from '../../lib/placeView';
 import { buildOfficetelRegionsInput, buildRegionsInput } from '../../lib/regionsModel';
 import { useFundingView } from '../../lib/useFundingModel';
-import { useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
+import { assetViewOf, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import {
   S13_INTRO,
@@ -151,8 +151,10 @@ export default function S13MapPage() {
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
   const set = useAnalysisStore((s) => s.setSection);
   const rv = useAnalysisStore((s) => s.regions);
+  const listing = useAnalysisStore((s) => s.listing);
   const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
-  const assetView: RegionsAssetView = rv.assetType ?? 'apartment';
+  // P12 A-4 S12와 같은 조건(S01 listing)을 읽는다
+  const assetView: RegionsAssetView = assetViewOf({ listing });
   const needOffi = assetView !== 'apartment' || sel?.assetType === 'officetel';
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();

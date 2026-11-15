@@ -12,6 +12,7 @@ import { EstimatesFileSchema, IndexFileSchema, OfficialSummaryPublicSchema } fro
 import { OfficetelRentFileSchema, RentCompareFileSchema } from './rentCompare';
 import { OfficetelComplexesFileSchema, OfficetelEstimatesFileSchema } from './officetel';
 import { GosiFileSchema } from './gosi';
+import { RentRangesFileSchema } from './rentRanges';
 
 const L = <T>(file: string, schema: Parameters<typeof createJsonLoader<T>>[1]) =>
   createJsonLoader<T>(`/data/gangnam/${file}`, schema, `gangnam/${file}`);
@@ -37,6 +38,8 @@ export const gangnamLoaders = {
   officetelComplexes: L('officetels-complexes.json', OfficetelComplexesFileSchema),
   officetelEstimates: L('officetel-estimates.json', OfficetelEstimatesFileSchema),
   officetelRentCompare: L('officetel-rent-compare.json', OfficetelRentFileSchema),
+  /** P12 B 동네 전월세 범위(자치구·법정동 × 유형 × 평형대, 시점 보정 없음) */
+  rentRanges: L('rent-ranges.json', RentRangesFileSchema),
 };
 
 export function resetGangnamCache(): void {

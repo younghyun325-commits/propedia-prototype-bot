@@ -14,6 +14,7 @@ import { fundingPlan } from '../engine/loan';
 import { isPending, type Result, type Trace } from '../engine/types';
 import {
   LEGACY_RATE_SOURCE,
+  listingUse,
   type AnalysisSections,
   type DepositRateSource,
   type PriceBasis,
@@ -219,7 +220,7 @@ export function computeOpportunity(
   const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
   const rate = rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
   const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
-  const use: UseKind = o.use ?? 'live';
+  const use: UseKind = listingUse(s);
   const resultMissing: string[] = [];
   if (rate.ratePct === null) resultMissing.push('비교할 예금 금리');
   if (!(Number.isInteger(years) && years >= 1 && years <= 30))
@@ -303,7 +304,7 @@ export function requiredGrowthAt(
   const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
   const rate = rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
   const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
-  const use: UseKind = o.use ?? 'live';
+  const use: UseKind = listingUse(s);
   const missing: string[] = [];
   if (rate.ratePct === null) missing.push('비교할 예금 금리(S10)');
   if (!(Number.isInteger(years) && years >= 1 && years <= 30)) missing.push('보유기간(S10)');

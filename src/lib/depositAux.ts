@@ -12,7 +12,7 @@ import {
   type MaxPriceWithDeposit,
 } from '../engine/funding';
 import type { Calc } from '../engine/types';
-import type { AnalysisSections } from '../store/analysis';
+import { listingUse, type AnalysisSections } from '../store/analysis';
 import { formatManShort } from './money';
 
 /** S09 보증금 출처: 이 자리에서 입력 → S10 입력값 → S06에서 고른 단지의 전세 중앙값 → 없음(0) */
@@ -32,7 +32,7 @@ export function auxDeposit(
 ): { deposit: number; source: AuxDepositSource } {
   if (inputMan !== undefined && inputMan !== null) return { deposit: inputMan, source: 'input' };
   const o = s.opportunity;
-  const s10 = o.use === 'wolse' ? o.wolseDepositMan : o.jeonseDepositMan;
+  const s10 = listingUse(s) === 'wolse' ? o.wolseDepositMan : o.jeonseDepositMan;
   if (s10 !== undefined && s10 !== null) return { deposit: s10, source: 's10' };
   if (complexRow?.jeonse_median_man)
     return { deposit: complexRow.jeonse_median_man, source: 'complex' };

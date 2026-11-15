@@ -14,8 +14,10 @@ export function missingFields(section: SectionKey, s: AnalysisSections): string[
   switch (section) {
     case 'conditions': {
       const c = s.conditions;
-      if (!c.dealType) out.push('거래 유형');
-      if (!c.propertyType) out.push('매물 유형');
+      // P12 A-5 매물 유형 1개 이상, 활용 방식(listing 섹션)
+      if (!(s.listing?.assetTypes ?? []).some((t) => t === 'apartment' || t === 'officetel'))
+        out.push('매물 유형');
+      if (!s.listing?.use) out.push('활용 방식');
       const sized = (c.sizeMode ?? 'size') === 'rooms' ? !!c.rooms : !!c.sizeBand;
       if (!sized) out.push('평형 또는 방 수');
       if (!c.regions || c.regions.length === 0) out.push('관심 지역');
@@ -45,8 +47,10 @@ export function missingFields(section: SectionKey, s: AnalysisSections): string[
       if (y !== undefined && y !== null && !(Number.isInteger(y) && y >= 1 && y <= 30))
         out.push('보유기간(1~30년)');
       if (o.rateSource === 'manual' && isBlank(o.manualRatePct)) out.push('비교할 예금 금리');
-      if (o.use === 'jeonse' && isBlank(o.jeonseDepositMan)) out.push('받을 전세 보증금');
-      if (o.use === 'wolse' && isBlank(o.wolseDepositMan)) out.push('월세 보증금');
+      // 활용 방식은 S01(listing.use)에서만 고른다
+      const use = s.listing?.use ?? 'live';
+      if (use === 'jeonse' && isBlank(o.jeonseDepositMan)) out.push('받을 전세 보증금');
+      if (use === 'wolse' && isBlank(o.wolseDepositMan)) out.push('월세 보증금');
       break;
     }
     // 신용대출 정보(S05), 상품 선택(S07·S08), 가정(S09)은 필수값이 없다

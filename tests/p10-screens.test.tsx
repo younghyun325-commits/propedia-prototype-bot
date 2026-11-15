@@ -44,6 +44,7 @@ for (const k of [
   'officetels-complexes',
   'officetel-estimates',
   'officetel-rent-compare',
+  'rent-ranges',
 ])
   files[`/data/gangnam/${k}.json`] = fs.readFileSync(
     path.join(DATA, 'gangnam', `${k}.json`),
@@ -93,7 +94,7 @@ describe('P10 S12', () => {
   it('아파트 전세 모드: 전세가율 보정 표시, 필요한 내 돈 범위, 전세 3년 변동률 열, 고시 자료 없음·coverage', async () => {
     setAll(
       CASH(100000, {
-        opportunity: { use: 'jeonse' },
+        listing: { assetTypes: ['apartment'], use: 'jeonse' },
         // P11 A-4 전세 3년 변동률은 기본 숨김 열
         regions: { columns: ['median_price', 'jeonse_ratio', 'required_g', 'jeonse_change_3y'] },
       }),
@@ -123,7 +124,7 @@ describe('P10 S12', () => {
   });
 
   it('오피스텔 모드: 고지·대출 없음 문구, 면적 구간 칩, 등급 최고 B 설명', async () => {
-    setAll(CASH(50000, { opportunity: { use: 'jeonse' }, regions: { assetType: 'officetel' } }));
+    setAll(CASH(50000, { listing: { assetTypes: ['officetel'], use: 'jeonse' } }));
     renderS12();
     const notes = await screen.findByTestId('officetel-notes', {}, { timeout: 8000 });
     expect(notes).toHaveTextContent(OFFICETEL_NOTE_RULES);
@@ -136,8 +137,13 @@ describe('P10 S12', () => {
     expect(screen.getByTestId('s12-max-price')).toHaveTextContent('5억');
   });
 
-  it('함께 보기: 유형 열이 첫 열, 유형별 소계, 합친 값 없음', async () => {
-    setAll(CASH(50000, { regions: { assetType: 'both', matchesOnly: false } }));
+  it('아파트·오피스텔(P12 S01에서 둘 다): 유형 열이 첫 열, 유형별 소계, 합친 값 없음', async () => {
+    setAll(
+      CASH(50000, {
+        listing: { assetTypes: ['apartment', 'officetel'], use: 'live' },
+        regions: { matchesOnly: false },
+      }),
+    );
     renderS12();
     const table = await screen.findByTestId('combined-table', {}, { timeout: 8000 });
     expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent('유형');
@@ -150,11 +156,17 @@ describe('P10 S12', () => {
     expect(sub).toHaveTextContent('아파트');
     expect(sub).toHaveTextContent('오피스텔');
     expect(sub).toHaveTextContent('두 유형을 더한 값은 만들지 않아요');
-    fireEvent.change(screen.getByTestId('combined-type'), { target: { value: 'officetel' } });
-    expect(
-      within(screen.getByTestId('combined-table'))
-        .getAllByTestId('combined-row')
-        .every((r) => r.getAttribute('data-type') === 'officetel'),
-    ).toBe(true);
+    // P12 A-4 유형 필터·유형 칩이 없다(유형은 S01에서만). 조건 줄 이름은 "아파트·오피스텔"
+    expect(screen.queryByTestId('combined-type')).toBeNull();
+    expect(screen.queryByTestId('asset-chips')).toBeNull();
+    expect(screen.getByTestId('s12-condition-line')).toHaveTextContent(
+      /^아파트·오피스텔 · 매수 후 실거주/,
+    );
+    expect(screen.getByTestId('s12-conditions')).not.toHaveTextContent('함께 보기');
+    // 동을 고르면 그 동 전월세 범위를 유형별로 보여 준다
+    fireEvent.change(screen.getByTestId('combined-bjd'), { target: { value: '1168010600' } });
+    const ranges = await screen.findByTestId('dong-rent-ranges');
+    expect(within(ranges).getByTestId('rent-range-apartment')).toBeInTheDocument();
+    expect(within(ranges).getByTestId('rent-range-officetel')).toBeInTheDocument();
   });
 });

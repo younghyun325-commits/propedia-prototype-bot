@@ -102,13 +102,18 @@ describe('S10 진입과 입력', () => {
   });
 
   it('입력 검증: 전세 보증금·월세 보증금·직접 입력 금리·보유기간 범위', () => {
-    const s = (o: AnalysisSections['opportunity']) => ({ ...emptySections(), opportunity: o });
+    // P12 활용 방식은 listing.use(S01)에서 읽는다
+    const s = (o: AnalysisSections['opportunity'], use?: 'live' | 'jeonse' | 'wolse') => ({
+      ...emptySections(),
+      ...(use ? { listing: { assetTypes: ['apartment' as const], use } } : {}),
+      opportunity: o,
+    });
     expect(missingFields('opportunity', s({}))).toEqual([]);
-    expect(missingFields('opportunity', s({ use: 'jeonse' }))).toEqual(['받을 전세 보증금']);
-    expect(missingFields('opportunity', s({ use: 'wolse', wolseRentMan: 100 }))).toEqual([
+    expect(missingFields('opportunity', s({}, 'jeonse'))).toEqual(['받을 전세 보증금']);
+    expect(missingFields('opportunity', s({ wolseRentMan: 100 }, 'wolse'))).toEqual([
       '월세 보증금',
     ]);
-    expect(missingFields('opportunity', s({ use: 'wolse', wolseDepositMan: 5000 }))).toEqual([]);
+    expect(missingFields('opportunity', s({ wolseDepositMan: 5000 }, 'wolse'))).toEqual([]);
     expect(missingFields('opportunity', s({ rateSource: 'manual' }))).toEqual(['비교할 예금 금리']);
     expect(missingFields('opportunity', s({ holdYears: 31 }))).toEqual(['보유기간(1~30년)']);
     expect(missingFields('opportunity', s({ holdYears: 0 }))).toEqual(['보유기간(1~30년)']);
@@ -117,21 +122,19 @@ describe('S10 진입과 입력', () => {
   it('S10 입력은 store opportunity에 저장되고 localStorage에 남는다', () => {
     useAnalysisStore
       .getState()
-      .setSection('opportunity', { holdYears: 10, use: 'wolse', wolseDepositMan: 30000 });
+      .setSection('opportunity', { holdYears: 10, wolseDepositMan: 30000 });
     const saved = JSON.parse(localStorage.getItem(ANALYSIS_STORAGE_KEY)!) as {
       state: AnalysisSections;
     };
-    expect(saved.state.opportunity).toMatchObject({
-      holdYears: 10,
-      use: 'wolse',
-      wolseDepositMan: 30000,
-    });
+    expect(saved.state.opportunity).toMatchObject({ holdYears: 10, wolseDepositMan: 30000 });
+    // P12 A-1 활용 방식은 opportunity에 두지 않는다
+    expect(saved.state.opportunity).not.toHaveProperty('use');
   });
 });
 
 describe('S11 결과', () => {
   it('실거주: 핵심 카드·민감도·반영 안 된 항목은 있고 월세 카드는 없다', async () => {
-    setAll({ ...EXAMPLE_SECTIONS, opportunity: { use: 'live' } });
+    setAll({ ...EXAMPLE_SECTIONS, listing: { assetTypes: ['apartment'], use: 'live' } });
     renderAt('/analyze/required-return');
     const core = await screen.findByTestId('core-sentence', {}, { timeout: 4000 });
     expect(core.textContent).toMatch(
@@ -155,7 +158,8 @@ describe('S11 결과', () => {
   it('월세 + 단지 미선택: 손익분기 월세는 있고 단지 비교 목록은 없다', async () => {
     setAll({
       ...EXAMPLE_SECTIONS,
-      opportunity: { use: 'wolse', wolseDepositMan: 5000 },
+      listing: { assetTypes: ['apartment'], use: 'wolse' },
+      opportunity: { wolseDepositMan: 5000 },
     });
     renderAt('/analyze/required-return');
     expect(await screen.findByTestId('rent-card', {}, { timeout: 4000 })).toBeInTheDocument();
@@ -168,8 +172,8 @@ describe('S11 결과', () => {
     setAll({
       ...EXAMPLE_SECTIONS,
       mortgage: { ...EXAMPLE_SECTIONS.mortgage, selectedComplex: DOGOK },
+      listing: { assetTypes: ['apartment'], use: 'wolse' },
       opportunity: {
-        use: 'wolse',
         wolseDepositMan: 20000,
         wolseRentMan: 300,
         priceBasis: 'entered',
@@ -197,7 +201,7 @@ describe('P8 A-4 S11 부족액 가정 문구', () => {
     setAll({
       ...EXAMPLE_SECTIONS,
       assumptions: { mortgageRatePct: 4.5 },
-      opportunity: { use: 'live', priceBasis: 'entered' },
+      opportunity: { priceBasis: 'entered' },
     });
     renderAt('/analyze/required-return');
     const note = await screen.findByTestId('shortfall-note', {}, { timeout: 4000 });
@@ -209,7 +213,7 @@ describe('P8 A-4 S11 부족액 가정 문구', () => {
     setAll({
       ...EXAMPLE_SECTIONS,
       assumptions: { mortgageRatePct: 4.5 },
-      opportunity: { use: 'live', priceBasis: 'max' },
+      opportunity: { priceBasis: 'max' },
     });
     renderAt('/analyze/required-return');
     await screen.findByTestId('core-sentence', {}, { timeout: 4000 });

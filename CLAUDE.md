@@ -174,6 +174,19 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - (P11 C-1) `/dev/*` 라우트는 `import.meta.env.DEV`일 때만 동적 import로 등록한다(router.tsx `buildRoutes`). 운영 빌드 검사는 `npm run check:dist`.
 - (P11 C-3) 데이터 파일을 못 읽으면 공통 오류 화면(components/DataError.tsx, "다시 시도"). 사이드바 아래 데이터 기준일(추정 시세 기준월·금리
   마지막 달·고시 빌드일), 60일 넘게 지나면(61일부터) "데이터 기준일이 오래되었어요"(src/lib/dataDates.ts).
+- (P12 A-0) **매물 유형과 활용 방식은 매물 조건 화면(S01, 명세의 'S02 매물 조건')에서만 입력한다. 다른 화면은 읽기만 한다.** store
+  `listing.assetTypes`(1개 이상, 'apartment'|'officetel')·`listing.use`('live'|'jeonse'|'wolse', 기본 ['apartment']·'live'). 읽을 때는
+  `listingAssetTypes`·`listingUse`·`assetViewOf`(src/store/analysis.ts). S12·S13은 S01 조합에 맞는 항목만 보이고 조건을 바꾸는 칩을 두지 않는다
+  (평형대 칩은 탐색용이라 S12에 둔다). 유형 둘이면 단지×평형대 표, 이름은 "아파트·오피스텔". 활용 방식 문구는 늘 "매수 후 …"(USE_MODE_LABEL).
+  다른 화면의 "매물 조건에서 바꾸기"는 store `nav.returnTo`에 돌아갈 화면을 두고 S01 위 "돌아가기"가 되돌린다(components/ChangeConditionsLink.tsx).
+  거래 방식은 '매매' 고정 문구(저장 안 함). persist v3 migrate(`migrateAnalysisState`)가 옛 키(opportunity.use·regions.assetType·combinedType·
+  conditions.exclusions·dealType·propertyType)를 옮기거나 지운다(최근 분석 스냅샷 포함).
+- (P12 B) 동네 전월세 범위 rent-ranges.json(scripts/build-rent-ranges.ts, 순수 함수 scripts/rents/ranges.ts): 최근 12개월 **신규** 계약만, 자치구 ×
+  법정동 × 유형 × 평형대 + 자치구 합계 행(bjd_code null), **시점 보정 없음**, 칸마다 5건 미만이면 값 null·건수만. 전세 = 월세 0원. 월세 보증금 구간
+  [1천만 미만, 1천만~5천만, 5천만~1억, 1억~3억, 3억 이상](아래 포함·위 미포함). 화면 문구는 src/lib/rentRangeView.ts 한 곳(판단 문구 없음,
+  '보통' = 25~75% 분위). 자료가 없는 자치구에 강남구 값을 대신 보여 주지 않는다. S01 기준치 상자의 평형대 칩은 입력값에 저장하지 않는다.
+- (P12 C) 선호 조건 교육 항목(초품아 포함 6개)은 `preferences.education`에 저장만 하고 지역 목록에 쓰지 않는다("지역 목록 반영 준비 중").
+  거리 기준은 P14에서 데이터와 함께 정한다. '빼고 볼 매물'은 없앴다(지역 계산에 쓰인 적 없음).
 
 ## 2. 기술 스택
 
@@ -214,6 +227,7 @@ scripts/diag/dashboard.ts  P11 대시보드 저장소 찾기·주소 파라미�
 scripts/check-dist.ts      P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지(check:dist)
 scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
+scripts/build-rent-ranges.ts P12 동네 전월세 범위(build:rent-ranges) → gangnam/rent-ranges.json. 순수 함수는 scripts/rents/ranges.ts
 scripts/build-officetels.ts P10 오피스텔 단지 묶기(build:officetels) → gangnam/officetels-complexes.json. 순수 함수는 scripts/officetel/group.ts
 scripts/estimate/build-officetels.ts P10 오피스텔 지수 선택·추정·범위 보정·rolling(build:officetel-estimates, backtest --asset=officetel)
 evals/estimate_selection_log.json  build:estimates 설정 선택 기록(/dev/estimates 표, 개발·미리보기 서버만 /data/dev/estimate-selection-log.json)
@@ -263,7 +277,8 @@ src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, 
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
                            opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
                            regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
-                           P11 regionColumns.ts(S12 열 선택)·placeView.ts(단지 → 장소)·s13Model.ts·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구
+                           P11 regionColumns.ts(S12 열 선택)·placeView.ts(단지 → 장소)·s13Model.ts·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구,
+                           P12 rentRangeView.ts(전월세 기준치·동 범위 문구)
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
@@ -283,39 +298,40 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 
 ## 4. npm 스크립트
 
-| 명령                                | 내용                                                                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`                       | (predev: build:rules) Vite 개발 서버                                                                                                       |
-| `npm run build`                     | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                                                                                 |
-| `npm run preview`                   | dist 미리보기                                                                                                                              |
-| `npm run build:rules`               | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1                                                                     |
-| `npm run fetch:rates`               | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보                                                              |
-| `npm run fetch:products`            | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)                                                                        |
-| `npm run fetch:complexes`           | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                                                                              |
-| `npm run fetch:trades`              | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                                                                             |
-| `npm run match:complexes`           | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                                                                            |
-| `npm run build:coords`              | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                                                                                 |
-| `npm run load:official`             | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험)                                                             |
-| `npm run eval:matching`             | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                                                                            |
-| `npm run build:gangnam`             | derived → public/data/gangnam/(zod + 상식 검사)                                                                                            |
-| `npm run build:estimates`           | 시점 지수 + 단지×평형대 추정 → gangnam/index.json·estimates.json(+확정 시 official-summary)                                                |
-| `npm run backtest:estimates`        | 백테스트 `-- --mode=rolling`·`ahead`, `--official=on`, `--asset=officetel`(P10) → evals/_\_backtest._                                      |
-| `npm run build:deposit`             | rates.json에 예금 기준 금리(deposit) 붙이기(네트워크 없음)                                                                                 |
-| `npm run build:rents`               | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                                                             |
-| `npm run confirm:official`          | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                                                                          |
-| `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                           |
-| `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                       |
-| `npm run diag:dashboard`            | P11 지도 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)                                                                 |
-| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤)                                                     |
-| `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                        |
-| `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                         |
-| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents |
-| `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                 |
-| `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                          |
-| `npm test`                          | Vitest 1회 실행                                                                                                                            |
-| `npm run lint`                      | ESLint                                                                                                                                     |
-| `npm run typecheck`                 | tsc만                                                                                                                                      |
-| `npm run format`                    | Prettier 쓰기                                                                                                                              |
+| 명령                                | 내용                                                                                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                       | (predev: build:rules) Vite 개발 서버                                                                                                                           |
+| `npm run build`                     | (prebuild: build:rules) tsc 타입 검사 + vite build → dist/                                                                                                     |
+| `npm run preview`                   | dist 미리보기                                                                                                                                                  |
+| `npm run build:rules`               | rules.yaml 검증 → public/data/rules.json. 실패 시 한국어 오류 + exit 1                                                                                         |
+| `npm run fetch:rates`               | ECOS → rates.json(발표치 대조 실패 시 쓰지 않음). `-- --discover`로 코드 후보                                                                                  |
+| `npm run fetch:products`            | finlife → products/{kind}.json(검증 실패 시 쓰지 않음, 카드론 제외)                                                                                            |
+| `npm run fetch:complexes`           | K-apt 단지 목록·기본 정보(`-- --refresh`면 원본 재사용 안 함)                                                                                                  |
+| `npm run fetch:trades`              | 실거래 5종 36개월(`-- --source=…`로 골라 받기)                                                                                                                 |
+| `npm run match:complexes`           | 단지 매칭·리뷰 CSV·골드셋(`-- --reset-goldset`)                                                                                                                |
+| `npm run build:coords`              | GIS건물통합정보 → PNU 중심점(data-src/manual/gis-building)                                                                                                     |
+| `npm run load:official`             | 공시가격 파일 적재(`-- --preview` 계산만, `-- --probe` 브이월드 가격 API 시험)                                                                                 |
+| `npm run eval:matching`             | 골드셋 확인값으로 매칭 정확도 → evals/report.md                                                                                                                |
+| `npm run build:gangnam`             | derived → public/data/gangnam/(zod + 상식 검사)                                                                                                                |
+| `npm run build:estimates`           | 시점 지수 + 단지×평형대 추정 → gangnam/index.json·estimates.json(+확정 시 official-summary)                                                                    |
+| `npm run backtest:estimates`        | 백테스트 `-- --mode=rolling`·`ahead`, `--official=on`, `--asset=officetel`(P10) → evals/_\_backtest._                                                          |
+| `npm run build:deposit`             | rates.json에 예금 기준 금리(deposit) 붙이기(네트워크 없음)                                                                                                     |
+| `npm run build:rents`               | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                                                                                 |
+| `npm run confirm:official`          | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                                                                                              |
+| `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                                               |
+| `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                                           |
+| `npm run diag:dashboard`            | P11 지도 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)                                                                                     |
+| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤)                                                                         |
+| `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
+| `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
+| `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
+| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges |
+| `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
+| `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
+| `npm test`                          | Vitest 1회 실행                                                                                                                                                |
+| `npm run lint`                      | ESLint                                                                                                                                                         |
+| `npm run typecheck`                 | tsc만                                                                                                                                                          |
+| `npm run format`                    | Prettier 쓰기                                                                                                                                                  |
 
 ## 4-1. 수집 데이터와 키
 
@@ -493,7 +509,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P9 P8 마무리·데이터 검증·받는 보증금 자금 계획** ← 완료(2026-11-15)
 - **P10 전세 지수·면적 보정·오피스텔 시세 추정** ← 완료(2026-11-15)
 - **P11 P10 마무리·S13 지도 대시보드 연결·검토 준비(배포 없음)** ← 완료(2026-11-15)
-- **P12 POI·조건 판정**
+- **P12 조건 구조 정리(S01 단일 입력)·전월세 기준치·동네 전월세 범위·선호 조건 정리** ← 완료(2026-11-15)
+- **P13 이후 POI·조건 판정**(교육 항목 거리 기준은 P14)
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -668,3 +685,15 @@ sel=parcel:{PNU}로 필지 선택 가능하지만 쓰지 않음), 법정동 단�
 해석: S13의 동 선택은 URL 대신 store regions.mapBjd에 둔다. S13은 마지막 화면이라 대출 여부 선택 전에도 "다음" 버튼을 막지 않고 없앴다. 동 필요한 내 돈 중앙값도
 보증금 ≥ 추정 시세 행을 뺀 값이다. 퍼센트 열은 셀에서 %를 빼고 열 머리에 단위를 적었다(금액은 그대로). 대표 시연 목록에서 527이 한양7차, 528이 한양아파트로 적혀 있어
 HUMAN_TODO에 확인 항목을 남겼다.
+
+**2026-11-15 · P12** — 배포 없음. 코드상 매물 조건 화면은 S01(명세의 'S02 매물 조건'), 희망 자치구는 같은 화면의 관심 지역(conditions.regions)이다.
+A: store에 `listing`(assetTypes·use)·`preferences`(education)·`nav`(returnTo) 추가, persist v2 → v3 migrate(opportunity.use → listing.use,
+regions.assetType apartment/officetel/both → 배열, 기본 아파트·실거주, 옛 키와 최근 분석 스냅샷까지 정리). S01: 거래 방식 고정 문구, 매물 유형 복수(TileGroup
+multi, 빌라 등 '준비 중'), 활용 방식 카드(매수 후 …)와 S01 완료 조건(유형 1개 이상·활용 방식). S10 활용 방식 읽기 전용 + "매물 조건에서 바꾸기"(돌아오기).
+S12 유형·모드 칩과 함께 보기 유형 필터 삭제 → 조건 줄 + "조건 바꾸기", "함께 보기" → "아파트·오피스텔". S13도 listing을 읽는다. B: rent-ranges.json(기간
+2025-12~2026-11, 기준일 2026-11-13, 신규 12,774건 사용·갱신 11,042·구분 없음 363 제외, 120행, gzip 5.6KB). 강남구 아파트 30평대 전세 중앙값 11억(보통 8.5~15억,
+1,626건), 오피스텔 O2 2억 3,500만(보통 2~3.25억, 223건). S01 기준치 상자, S12 동 펼침·아파트·오피스텔 동 필터의 "이 동 전월세 범위", Ctrl K 법정동 검색.
+C: 교육 항목 5개 추가(초품아 포함 6개 저장만, "지역 목록 반영 준비 중"), '빼고 볼 매물' 화면·키·예시 값 삭제(지역 계산에 쓰인 곳이 없어 건수 변화 0).
+금지어에 적당·싸다·비싸다. 테스트 629개(+36), lint·build·check:dist 통과. 해석: 초품아도 지역 필터에 쓰인 적이 없어 교육 항목과 같이 preferences.education으로
+옮기고 '준비 중'을 붙였다. 전월세 범위의 아파트는 국토교통부 아파트 전월세 자료 전체(단지 매칭과 무관)다. 기준치 상자는 활용 방식 카드 안 맨 아래에 둔다.
+아파트·오피스텔 표에는 동 행이 없어 동 필터를 고르면 동 전월세 범위를 보인다. 관심 지역 칩의 강남구 밖 구는 지금도 비활성이라 '자료 없음' 줄은 옛 저장값에서만 보인다.

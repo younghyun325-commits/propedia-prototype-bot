@@ -55,7 +55,7 @@ function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: T
         <span className="rounded border border-border px-1.5 py-0.5 font-medium text-ink">
           활용 방식 {USE_MODE_LABEL[opp.use]}
         </span>{' '}
-        활용 방식(실거주·전세·월세)을 바꾸면 이 값이 달라져요.
+        활용 방식(매물 조건에서 고름)을 바꾸면 이 값이 달라져요.
       </p>
       {v.g === null ? (
         <p className="text-[20px] font-semibold leading-snug text-ink" data-testid="core-sentence">

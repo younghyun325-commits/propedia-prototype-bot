@@ -41,6 +41,7 @@ for (const k of [
   'officetels-complexes',
   'officetel-estimates',
   'officetel-rent-compare',
+  'rent-ranges',
 ])
   files[`/data/gangnam/${k}.json`] = fs.readFileSync(
     path.join(DATA, 'gangnam', `${k}.json`),
@@ -89,8 +90,8 @@ describe('P11 S12', () => {
   it('오피스텔 전세: 보증금 ≥ 추정 시세 묶음은 접혀 있고, 펼치면 사실 문구 두 줄과 근거', async () => {
     setAll(
       CASH(50000, {
-        opportunity: { use: 'jeonse' },
-        regions: { assetType: 'officetel', officetelBand: 'O1', matchesOnly: false },
+        listing: { assetTypes: ['officetel'], use: 'jeonse' },
+        regions: { officetelBand: 'O1', matchesOnly: false },
       }),
     );
     renderAt('/analyze/regions');
@@ -244,14 +245,13 @@ describe('P11 S13', () => {
 /** store 입력 필드 목록(값을 일부러 눈에 띄게 채운다). 새 입력 필드를 만들면 여기에 넣는다 */
 const SENTINEL: AnalysisSections = {
   conditions: {
-    dealType: 'sale',
-    propertyType: 'apt',
     sizeMode: 'size',
     sizeBand: '30',
     regions: ['11680'],
     preferences: ['station_10min'],
-    exclusions: ['basement_rooftop'],
   },
+  listing: { assetTypes: ['apartment', 'officetel'], use: 'jeonse' },
+  preferences: { education: ['elementary', 'academy'] },
   funding: {
     cashMan: 987654,
     disposableAssetsMan: 876543,
@@ -282,7 +282,6 @@ const SENTINEL: AnalysisSections = {
     holdYears: 17,
     rateSource: 'manual',
     manualRatePct: 3.777,
-    use: 'jeonse',
     jeonseDepositMan: 187654,
     wolseDepositMan: 176543,
     wolseRentMan: 1654,

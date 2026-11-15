@@ -136,13 +136,14 @@ npm run build:estimates             # 아파트 추정 + 시점 지수 + 전세 
 npm run build:officetels            # 오피스텔 단지 묶기 → gangnam/officetels-complexes.json(면적 구간 분포 출력)
 npm run build:officetel-estimates   # 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel
 npm run build:rents                 # 전월세 비교(전세 지수로 시점 보정한 ㎡당 분위) → rent-compare.json, officetel-rent-compare.json
+npm run build:rent-ranges           # P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → rent-ranges.json
 npm run backtest:estimates -- --asset=apartment   # 기본값과 같음 → evals/price_backtest.*
 npm run backtest:estimates -- --asset=officetel   # 오피스텔 rolling → evals/officetel_backtest.*
 ```
 
-- `fetch:gangnam` 끝은 build:estimates → build:officetels → build:officetel-estimates → build:rents 순서다.
+- `fetch:gangnam` 끝은 build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges 순서다.
 - build:estimates는 index.json의 `officetel` 블록을 그대로 두고, build:officetel-estimates가 그 블록만 바꾼다.
-- 결과물 크기 목표는 gzip 기준: estimates 300KB, index 10KB, gosi 150KB, rent-compare 60KB, officetel-estimates 100KB, officetel-rent-compare 40KB.
+- 결과물 크기 목표는 gzip 기준: estimates 300KB, index 10KB, gosi 150KB, rent-compare 60KB, officetel-estimates 100KB, officetel-rent-compare 40KB, rent-ranges 30KB.
 
 ## 전세가율 진단(P9)
 

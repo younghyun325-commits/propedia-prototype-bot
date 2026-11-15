@@ -2,8 +2,10 @@
 import type { ScoreBand } from '../data/types';
 import type { Homes, Region } from '../engine/types';
 
-export type DealType = 'sale' | 'jeonse';
-export type PropertyType = 'apt' | 'officetel' | 'villa' | 'house' | 'redevelopment';
+/** P12 A-2 매물 유형 칸(아파트·오피스텔만 고를 수 있고 나머지는 준비 중). 저장 값은 store listing.assetTypes */
+export type PropertyType = 'apartment' | 'officetel' | 'villa' | 'house' | 'redevelopment';
+/** P12 A-2 활용 방식(집을 사서 어떻게 쓰는가) */
+export type UseKindOption = 'live' | 'jeonse' | 'wolse';
 export type SizeBand = '10' | '20' | '30' | '40+';
 export type Rooms = '1' | '2' | '3' | '4+';
 export type Job = 'employee_large' | 'employee_general' | 'self_employed' | 'no_income';
@@ -19,22 +21,26 @@ export interface Choice<V extends string> {
   notReadyHint?: string;
 }
 
-export const DEAL_TYPES: Choice<DealType>[] = [
-  { value: 'sale', label: '매매', description: '소유권을 넘겨받는 거래', ready: true },
-  { value: 'jeonse', label: '전세', description: '보증금을 맡기는 임대차', ready: false },
-];
+/** P12 A-2 거래 방식은 '매매'만 있어 고정 문구로 보인다 */
+export const DEAL_FIXED_TEXT = '매매(집을 사는 경우)';
 
 export const PROPERTY_TYPES: Choice<PropertyType>[] = [
-  { value: 'apt', label: '아파트', ready: true },
+  { value: 'apartment', label: '아파트', ready: true },
+  { value: 'officetel', label: '오피스텔', ready: true },
+  { value: 'villa', label: '빌라·다세대', ready: false, notReadyHint: '준비 중' },
+  { value: 'house', label: '단독·다가구', ready: false, notReadyHint: '준비 중' },
+  { value: 'redevelopment', label: '재건축·재개발', ready: false, notReadyHint: '준비 중' },
+];
+
+/** P12 A-2 활용 방식 선택지(문구는 늘 "매수 후 …") */
+export const USE_OPTIONS: Choice<UseKindOption>[] = [
+  { value: 'live', label: '매수 후 실거주', description: '내가 직접 살아요' },
   {
-    value: 'officetel',
-    label: '오피스텔',
-    ready: false,
-    notReadyHint: '오피스텔은 대출 규칙 확인과 가격 추정 방식 준비 후 열어요',
+    value: 'jeonse',
+    label: '매수 후 전세 놓기',
+    description: '전세 세입자를 받아요. 받은 보증금은 나중에 돌려줘야 해요',
   },
-  { value: 'villa', label: '빌라·다세대', ready: false },
-  { value: 'house', label: '단독·다가구', ready: false },
-  { value: 'redevelopment', label: '재건축·재개발', ready: false },
+  { value: 'wolse', label: '매수 후 월세 놓기', description: '보증금과 월세를 받아요' },
 ];
 
 export const SIZE_BANDS: Choice<SizeBand>[] = [

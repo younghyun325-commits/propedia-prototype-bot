@@ -7,14 +7,13 @@ import type { AnalysisSections } from './analysis';
 
 export const EXAMPLE_SECTIONS: AnalysisSections = {
   conditions: {
-    dealType: 'sale',
-    propertyType: 'apt',
     sizeMode: 'size',
     sizeBand: '30',
     regions: ['11680'],
-    preferences: ['station_10min', 'near_work', 'elementary', 'new_5y'],
-    exclusions: ['basement_rooftop'],
+    preferences: ['station_10min', 'near_work', 'new_5y'],
   },
+  listing: { assetTypes: ['apartment'], use: 'live' },
+  preferences: { education: ['elementary'] },
   funding: {
     cashMan: 9000,
     disposableAssetsMan: 3000,

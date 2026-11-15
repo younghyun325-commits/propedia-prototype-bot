@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Accordion,
   Card,
@@ -8,13 +10,10 @@ import {
   OptionCardGroup,
   Segmented,
   TileGroup,
-  Toggle,
 } from '../../components/form';
 import {
   IconApartment,
   IconBuilding,
-  IconEyeOff,
-  IconFilter,
   IconHammer,
   IconHome,
   IconKey,
@@ -26,24 +25,41 @@ import {
   IconTrain,
 } from '../../components/Icons';
 import {
-  DEAL_TYPES,
+  DEAL_FIXED_TEXT,
   PROPERTY_TYPES,
   REGIONS,
   ROOMS,
   SIZE_BANDS,
+  USE_OPTIONS,
   type PropertyType,
 } from '../../config/options';
 import {
-  EXCLUSIONS,
+  EDUCATION_NOT_READY_NOTE,
   PREFERENCES,
   PREFERENCE_CATEGORIES,
   type PreferenceCategoryId,
 } from '../../config/preferences';
-import { useAnalysisStore } from '../../store/analysis';
+import { gangnamLoaders } from '../../data/loadGangnam';
+import {
+  AREA_BANDS,
+  OFFICETEL_BANDS,
+  anyBandLabel,
+  type AreaBand,
+  type AssetType,
+  type OfficetelBand,
+} from '../../engine/areaBand';
+import {
+  BASELINE_DEFAULT_BAND,
+  RANGE_BASIS_TEXT,
+  RANGE_MIDDLE_NOTE,
+  baselineLines,
+} from '../../lib/rentRangeView';
+import { getScreen } from '../../screens';
+import { listingAssetTypes, listingUse, useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
 
 const PROPERTY_ICON: Record<PropertyType, JSX.Element> = {
-  apt: <IconApartment />,
+  apartment: <IconApartment />,
   officetel: <IconBuilding />,
   villa: <IconLayers />,
   house: <IconHome />,
@@ -58,42 +74,163 @@ const CATEGORY_ICON: Record<PreferenceCategoryId, JSX.Element> = {
   price: <IconListCheck />,
 };
 
+/**
+ * P12 B-2 전월세 기준치 상자(활용 방식이 전세·월세일 때). 희망 자치구마다 한 줄씩, 고른 유형마다.
+ * 상자 안 평형대 칩은 보기만 바꾸고 입력값(conditions.sizeBand)에는 저장하지 않는다.
+ */
+export function RentBaselineBox({
+  use,
+  regions,
+  assetTypes,
+  sizeBand,
+}: {
+  use: 'jeonse' | 'wolse';
+  regions: readonly string[];
+  assetTypes: readonly AssetType[];
+  sizeBand: AreaBand | undefined;
+}) {
+  const file = gangnamLoaders.rentRanges.useData();
+  const [aptBand, setAptBand] = useState<AreaBand | null>(null);
+  const [offiBand, setOffiBand] = useState<OfficetelBand | null>(null);
+  const bands = {
+    apartment: aptBand ?? sizeBand ?? BASELINE_DEFAULT_BAND.apartment,
+    officetel: offiBand ?? BASELINE_DEFAULT_BAND.officetel,
+  };
+  const lines =
+    file.status === 'ready'
+      ? baselineLines({ file: file.data ?? null, regions, assetTypes, use, bands })
+      : [];
+  return (
+    <div
+      className="mt-4 rounded-control border border-border bg-surface px-4 py-3"
+      data-testid="rent-baseline"
+    >
+      <p className="text-sm font-medium text-ink">
+        {use === 'jeonse' ? '전세 기준치' : '월세 기준치'}
+      </p>
+      {regions.length === 0 ? (
+        <p className="mt-1 text-sm text-ink-muted">관심 지역을 고르면 그 지역 기준치를 보여 줘요</p>
+      ) : file.status === 'loading' ? (
+        <p className="mt-1 text-sm text-ink-muted">불러오는 중…</p>
+      ) : (
+        <ul className="mt-1 space-y-1 text-sm text-ink" data-testid="rent-baseline-lines">
+          {file.status === 'error' && (
+            <li className="text-ink-muted">전월세 기준치 자료를 불러오지 못했어요</li>
+          )}
+          {lines.map((l, i) => (
+            <li
+              key={i}
+              data-kind={l.kind}
+              className={l.kind === 'no_data' ? 'text-ink-muted' : undefined}
+            >
+              {l.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 space-y-2">
+        {assetTypes.includes('apartment') && (
+          <ChipGroup
+            mode="single"
+            label="기준치 평형대(보기만 바꿔요)"
+            columns={4}
+            options={AREA_BANDS.map((b) => ({ value: b, label: anyBandLabel(b) }))}
+            value={bands.apartment}
+            onChange={setAptBand}
+            testId="baseline-band-chips"
+          />
+        )}
+        {assetTypes.includes('officetel') && (
+          <ChipGroup
+            mode="single"
+            label="기준치 오피스텔 면적 구간(보기만 바꿔요)"
+            columns={2}
+            options={OFFICETEL_BANDS.map((b) => ({ value: b, label: anyBandLabel(b) }))}
+            value={bands.officetel}
+            onChange={setOffiBand}
+            testId="baseline-officetel-chips"
+          />
+        )}
+      </div>
+      <p className="mt-2 text-xs text-ink-muted">{RANGE_MIDDLE_NOTE}</p>
+      <p className="text-xs text-ink-muted" data-testid="rent-baseline-basis">
+        {RANGE_BASIS_TEXT}
+      </p>
+    </div>
+  );
+}
+
+/** P12 A-3 다른 화면에서 "매물 조건에서 바꾸기"로 왔으면 그 화면으로 돌아가는 줄 */
+function ReturnBanner() {
+  const returnTo = useAnalysisStore((s) => s.nav.returnTo);
+  const setReturnTo = useAnalysisStore((s) => s.setReturnTo);
+  const navigate = useNavigate();
+  if (!returnTo) return null;
+  const target = getScreen(returnTo);
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-primary/40 bg-primary-soft px-4 py-3 text-sm"
+      data-testid="return-banner"
+    >
+      <span className="text-ink">조건을 바꾼 뒤 ‘{target.navLabel}’ 화면으로 돌아갈 수 있어요</span>
+      <button
+        type="button"
+        onClick={() => {
+          setReturnTo(undefined);
+          navigate(target.path);
+        }}
+        className="rounded-control bg-white px-3 py-1.5 font-medium text-primary-ink"
+        data-testid="return-button"
+      >
+        {target.navLabel}(으)로 돌아가기
+      </button>
+    </div>
+  );
+}
+
 export default function S01ConditionsPage() {
   const c = useAnalysisStore((s) => s.conditions);
+  const listing = useAnalysisStore((s) => s.listing);
+  const prefSection = useAnalysisStore((s) => s.preferences);
   const set = useAnalysisStore((s) => s.setSection);
   const setC = (patch: Parameters<typeof set<'conditions'>>[1]) => set('conditions', patch);
   const sizeMode = c.sizeMode ?? 'size';
   const prefs = c.preferences ?? [];
-  const excl = c.exclusions ?? [];
+  const edu = prefSection.education ?? [];
   const regions = c.regions ?? [];
+  const chosenTypes = (listing.assetTypes ?? []).filter(
+    (t): t is AssetType => t === 'apartment' || t === 'officetel',
+  );
+  const use = listingUse({ listing });
+  const sizeBand =
+    sizeMode === 'size' && c.sizeBand && (AREA_BANDS as readonly string[]).includes(c.sizeBand)
+      ? (c.sizeBand as AreaBand)
+      : undefined;
 
   const basic = (
-    <Card icon={<IconSliders />} title="기본 조건" subtitle="항목마다 하나씩 골라요">
+    <Card icon={<IconSliders />} title="기본 조건" subtitle="매물 유형은 여러 개 고를 수 있어요">
       <div className="space-y-6">
         <div>
-          <FieldLabel id="deal-label">거래 유형</FieldLabel>
-          <OptionCardGroup
-            label="거래 유형"
-            labelledBy="deal-label"
-            columns={2}
-            value={c.dealType}
-            onChange={(v) => setC({ dealType: v })}
-            options={DEAL_TYPES.map((d) => ({
-              value: d.value,
-              label: d.label,
-              description: d.description,
-              icon: d.value === 'sale' ? <IconKey /> : <IconHome />,
-              disabled: !d.ready,
-            }))}
-          />
+          <FieldLabel id="deal-label">거래 방식</FieldLabel>
+          <p
+            className="flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-3 text-[15px] text-ink"
+            data-testid="deal-fixed"
+          >
+            <IconKey width={18} height={18} /> {DEAL_FIXED_TEXT}
+          </p>
         </div>
         <div>
           <FieldLabel id="ptype-label">매물 유형</FieldLabel>
           <TileGroup
+            multi
             label="매물 유형"
             labelledBy="ptype-label"
-            value={c.propertyType}
-            onChange={(v) => setC({ propertyType: v })}
+            value={chosenTypes}
+            onChange={(v) =>
+              set('listing', {
+                assetTypes: (['apartment', 'officetel'] as const).filter((t) => v.includes(t)),
+              })
+            }
             options={PROPERTY_TYPES.map((p) => ({
               value: p.value,
               label: p.label,
@@ -101,7 +238,13 @@ export default function S01ConditionsPage() {
               disabled: !p.ready,
               hint: p.ready ? undefined : p.notReadyHint,
             }))}
+            testId="asset-types"
           />
+          {chosenTypes.length === 0 && (
+            <p className="mt-2 text-xs text-warn-text" data-testid="asset-types-required">
+              매물 유형을 하나 이상 골라 주세요
+            </p>
+          )}
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between">
@@ -142,6 +285,35 @@ export default function S01ConditionsPage() {
     </Card>
   );
 
+  const useCard = (
+    <Card
+      icon={<IconHome />}
+      title="활용 방식"
+      subtitle="집을 사서 어떻게 쓸지 하나만 골라요"
+      testId="use-card"
+    >
+      <OptionCardGroup
+        label="활용 방식"
+        columns={1}
+        value={use}
+        onChange={(v) => set('listing', { use: v })}
+        options={USE_OPTIONS.map((o) => ({
+          value: o.value,
+          label: o.label,
+          description: o.description,
+        }))}
+      />
+      {use !== 'live' && (
+        <RentBaselineBox
+          use={use}
+          regions={regions}
+          assetTypes={chosenTypes.length ? chosenTypes : listingAssetTypes({ listing })}
+          sizeBand={sizeBand}
+        />
+      )}
+    </Card>
+  );
+
   const region = (
     <Card
       icon={<IconMapPin />}
@@ -163,17 +335,20 @@ export default function S01ConditionsPage() {
     </Card>
   );
 
+  const totalPrefs = prefs.length + edu.length;
   const preference = (
     <Card
       icon={<IconListCheck />}
       title="선호 조건"
       subtitle="여러 개 골라도 돼요"
-      right={prefs.length > 0 ? <HeaderChip>{prefs.length}개 선택</HeaderChip> : undefined}
+      right={totalPrefs > 0 ? <HeaderChip>{totalPrefs}개 선택</HeaderChip> : undefined}
     >
       <div>
         {PREFERENCE_CATEGORIES.map((cat, i) => {
           const items = PREFERENCES.filter((p) => p.category === cat.id);
-          const chosen = items.filter((p) => prefs.includes(p.id));
+          const isEdu = cat.id === 'education';
+          const selected = isEdu ? edu : prefs;
+          const chosen = items.filter((p) => selected.includes(p.id));
           return (
             <Accordion
               key={cat.id}
@@ -188,55 +363,38 @@ export default function S01ConditionsPage() {
                 mode="multi"
                 label={cat.label}
                 columns={3}
+                testId={`pref-${cat.id}`}
                 options={items.map((p) => ({
                   value: p.id,
                   label: p.label,
-                  note: p.judgeable ? undefined : '판정 준비 중',
+                  note: isEdu ? EDUCATION_NOT_READY_NOTE : p.judgeable ? undefined : '판정 준비 중',
                 }))}
-                value={prefs.filter((id) => items.some((p) => p.id === id))}
+                value={selected.filter((id) => items.some((p) => p.id === id))}
                 onChange={(next) =>
-                  setC({
-                    preferences: [
-                      ...prefs.filter((id) => !items.some((p) => p.id === id)),
-                      ...next,
-                    ],
-                  })
+                  isEdu
+                    ? set('preferences', { education: next })
+                    : setC({
+                        preferences: [
+                          ...prefs.filter((id) => !items.some((p) => p.id === id)),
+                          ...next,
+                        ],
+                      })
                 }
               />
+              {isEdu && (
+                <p className="mt-2 text-xs text-ink-muted" data-testid="education-note">
+                  교육 항목은 저장만 하고 아직 지역 목록에 반영하지 않아요. 거리 기준은 자료를 붙일
+                  때 정해요. 초등학교 도보권은 단지에서 걸어서 갈 수 있는 거리를 뜻해요.
+                </p>
+              )}
             </Accordion>
           );
         })}
       </div>
       <InfoNote className="mt-4">
         ‘역세권(10분)’처럼 기준이 필요한 조건은 공공데이터로 판정하고, 판정 근거를 지도에서 함께
-        보여줘요. ‘판정 준비 중’ 조건은 아직 지역 목록에 반영되지 않아요
+        보여줘요. ‘판정 준비 중’·‘지역 목록 반영 준비 중’ 조건은 아직 지역 목록에 반영되지 않아요
       </InfoNote>
-    </Card>
-  );
-
-  const exclusions = (
-    <Card
-      icon={<IconFilter />}
-      title="빼고 볼 매물"
-      subtitle="켜 둔 항목은 목록에서 걸러요"
-      right={<HeaderChip testId="exclusions-count">{excl.length}개 켜짐</HeaderChip>}
-    >
-      <div className="grid gap-3 min-[1400px]:grid-cols-2">
-        {EXCLUSIONS.map((e) => (
-          <Toggle
-            key={e.id}
-            id={`excl-${e.id}`}
-            icon={<IconEyeOff width={18} height={18} />}
-            label={e.label}
-            checked={excl.includes(e.id)}
-            onChange={(on) =>
-              setC({
-                exclusions: on ? [...excl, e.id] : excl.filter((x) => x !== e.id),
-              })
-            }
-          />
-        ))}
-      </div>
     </Card>
   );
 
@@ -245,16 +403,13 @@ export default function S01ConditionsPage() {
       id="S01"
       left={
         <>
+          <ReturnBanner />
           {basic}
+          {useCard}
           {region}
         </>
       }
-      right={
-        <>
-          {preference}
-          {exclusions}
-        </>
-      }
+      right={<>{preference}</>}
     />
   );
 }

@@ -8,7 +8,7 @@ import { EXAMPLE_SECTIONS } from '../store/example';
 import { missingForScreen } from '../store/validation';
 import { useFundingView, type LoanProductKind } from '../lib/useFundingModel';
 import { summaryItems, type SummaryIcon } from '../lib/summary';
-import { exclusionLabel, preferenceLabel } from '../config/preferences';
+import { preferenceLabel } from '../config/preferences';
 import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
 import ProgressChecklist from './ProgressChecklist';
@@ -199,11 +199,10 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
         <div className="border-b border-border pb-6">
           <Chips
             title="선호 조건"
-            items={(shown.conditions.preferences ?? []).map(preferenceLabel)}
-          />
-          <Chips
-            title="빼고 볼 매물"
-            items={(shown.conditions.exclusions ?? []).map(exclusionLabel)}
+            items={[
+              ...(shown.conditions.preferences ?? []),
+              ...(shown.preferences?.education ?? []),
+            ].map(preferenceLabel)}
           />
         </div>
       )}

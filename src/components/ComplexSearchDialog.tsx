@@ -30,7 +30,8 @@ import {
   searchAll,
   type SearchHit,
 } from '../lib/estimateView';
-import { useAnalysisStore } from '../store/analysis';
+import { listingAssetTypes, useAnalysisStore } from '../store/analysis';
+import RentRangeTable from './RentRangeTable';
 import { useSearchDialog, type SearchMode } from '../store/searchDialog';
 import { IconSearch } from './Icons';
 
@@ -141,7 +142,9 @@ function DialogBody({
         aria-label="지역·단지 검색"
         className="flex max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-card bg-white shadow-xl"
       >
-        {picked && picked.type === 'officetel' ? (
+        {picked && picked.type === 'dong' ? (
+          <DongSummary bjd={picked.bjd_code} name={picked.name} onBack={() => setPicked(null)} />
+        ) : picked && picked.type === 'officetel' ? (
           <OfficetelSummary
             o={picked.officetel}
             rows={(offiEst.data?.rows ?? []).filter((r) => r.complex_id === picked.id)}
@@ -222,22 +225,53 @@ function DialogBody({
                       className="ml-2 rounded border border-border px-1.5 text-xs font-normal text-ink-sub"
                       data-testid="search-type"
                     >
-                      {c.type === 'officetel' ? '오피스텔' : '아파트'}
+                      {c.type === 'dong'
+                        ? '법정동'
+                        : c.type === 'officetel'
+                          ? '오피스텔'
+                          : '아파트'}
                     </span>
                   </span>
                   <span className="text-xs text-ink-muted">
-                    {c.dong_name} · 거래 {c.trades}건
+                    {c.type === 'dong'
+                      ? `${c.dong_name} · 단지 ${c.trades}개`
+                      : `${c.dong_name} · 거래 ${c.trades}건`}
                   </span>
                 </li>
               ))}
             </ul>
             <p className="border-t border-border px-4 py-2 text-xs text-ink-muted">
-              ↑↓로 고르고 Enter로 열어요 · 강남구 아파트·오피스텔(국토교통부 실거래·공동주택 단지
-              자료)
+              ↑↓로 고르고 Enter로 열어요 · 강남구 법정동·아파트·오피스텔(국토교통부 실거래·공동주택
+              단지 자료)
             </p>
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** P12 B-3 법정동을 고르면 그 동 전월세 범위(매물 조건에서 고른 유형별) */
+function DongSummary({ bjd, name, onBack }: { bjd: string; name: string; onBack: () => void }) {
+  const file = gangnamLoaders.rentRanges.useData();
+  const listing = useAnalysisStore((s) => s.listing);
+  const types = listingAssetTypes({ listing });
+  return (
+    <div className="overflow-y-auto p-5" data-testid="dong-summary">
+      <button type="button" onClick={onBack} className="mb-3 text-sm text-primary-ink underline">
+        ← 검색으로
+      </button>
+      <h3 className="mb-2 text-lg font-semibold text-ink">강남구 {name}</h3>
+      {file.status === 'loading' ? (
+        <p className="text-sm text-ink-muted">불러오는 중…</p>
+      ) : (
+        <RentRangeTable
+          file={file.data ?? null}
+          bjd={bjd}
+          assetTypes={types}
+          title={`${name} 전월세 범위`}
+        />
+      )}
     </div>
   );
 }

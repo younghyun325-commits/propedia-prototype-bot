@@ -799,7 +799,11 @@ describe('S09 보조 표시·S11 자금 구성', () => {
     });
     expect(
       auxDeposit(
-        { ...base, opportunity: { use: 'jeonse', jeonseDepositMan: 50000 } },
+        {
+          ...base,
+          listing: { use: 'jeonse' },
+          opportunity: { jeonseDepositMan: 50000 },
+        },
         { jeonse_median_man: 70000 },
         null,
       ),

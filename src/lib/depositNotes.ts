@@ -5,10 +5,11 @@
 import type { DepositMode } from '../engine/funding';
 import { indexChangeOver } from '../engine/rentAdjust';
 
+/** P12 A-0 활용 방식 문구는 늘 "매수 후 …"(config/options.ts USE_OPTIONS와 같다) */
 export const USE_MODE_LABEL: Record<DepositMode, string> = {
-  live: '실거주',
-  jeonse: '전세',
-  wolse: '월세',
+  live: '매수 후 실거주',
+  jeonse: '매수 후 전세 놓기',
+  wolse: '매수 후 월세 놓기',
 };
 
 /** 전세·월세 모드일 때 S12 상단·S11에 같이 보이는 네 줄 */

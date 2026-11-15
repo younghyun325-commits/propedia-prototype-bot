@@ -138,8 +138,18 @@ export function fundsRangeText(mid: number, low: number, high: number): string {
 
 export const OVER_HIGH_NOTE = '범위 상한은 보유 자산을 넘어요';
 
-/** P10 B-6 검색 결과(아파트·오피스텔). 유형을 함께 보인다 */
+/** P10 B-6 검색 결과(아파트·오피스텔). 유형을 함께 보인다. P12 B-3 법정동도 검색한다(동 전월세 범위) */
 export type SearchHit =
+  | {
+      type: 'dong';
+      id: string;
+      name: string;
+      /** 자치구 이름(목록 오른쪽) */
+      dong_name: string;
+      /** 그 동 단지 수(아파트 + 오피스텔) */
+      trades: number;
+      bjd_code: string;
+    }
   | {
       type: 'apartment';
       id: string;
@@ -165,6 +175,23 @@ export function searchAll(
 ): SearchHit[] {
   const q = searchKey(query);
   if (!q) return [];
+  const dongCount = new Map<string, { name: string; n: number }>();
+  for (const c of [...apts, ...offis]) {
+    const cur = dongCount.get(c.bjd_code) ?? { name: c.dong_name, n: 0 };
+    cur.n++;
+    dongCount.set(c.bjd_code, cur);
+  }
+  const dongHits: SearchHit[] = [...dongCount.entries()]
+    .filter(([, d]) => searchKey(d.name).includes(q))
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([bjd, d]) => ({
+      type: 'dong' as const,
+      id: `dong:${bjd}`,
+      name: d.name,
+      dong_name: '강남구',
+      trades: d.n,
+      bjd_code: bjd,
+    }));
   const hits: SearchHit[] = [
     ...apts.map((c) => ({
       type: 'apartment' as const,
@@ -189,11 +216,11 @@ export function searchAll(
       searchKey(h.dong_name).includes(q) ||
       (h.type === 'officetel' && searchKey(h.officetel.name_norm).includes(q)),
   );
-  return hits
-    .sort((a, b) => {
-      const an = searchKey(a.name).startsWith(q) ? 0 : 1;
-      const bn = searchKey(b.name).startsWith(q) ? 0 : 1;
-      return an - bn || b.trades - a.trades || (a.name < b.name ? -1 : 1);
-    })
-    .slice(0, limit);
+  const sorted = hits.sort((a, b) => {
+    const an = searchKey(a.name).startsWith(q) ? 0 : 1;
+    const bn = searchKey(b.name).startsWith(q) ? 0 : 1;
+    return an - bn || b.trades - a.trades || (a.name < b.name ? -1 : 1);
+  });
+  // 법정동은 맨 위(단지 이름과 섞어 정렬하지 않는다)
+  return [...dongHits, ...sorted].slice(0, limit);
 }

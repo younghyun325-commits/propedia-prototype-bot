@@ -78,8 +78,9 @@ async function typeMoney(user: User, label: RegExp, value: string) {
 
 async function fillS01(user: User) {
   await heading('어떤 매물을 찾고 계세요?');
-  await user.click(screen.getByRole('radio', { name: /^매매/ }));
-  await user.click(screen.getByRole('radio', { name: /아파트/ }));
+  // P12: 거래 방식은 '매매' 고정 문구, 매물 유형은 아파트가 기본으로 골라져 있다
+  expect(screen.getByTestId('deal-fixed')).toHaveTextContent('매매(집을 사는 경우)');
+  expect(screen.getByRole('checkbox', { name: /아파트/ })).toHaveAttribute('aria-checked', 'true');
   await user.click(screen.getByRole('radio', { name: '30평대' }));
   await user.click(screen.getByRole('checkbox', { name: '강남구' }));
 }
@@ -266,12 +267,15 @@ describe('P4 입력 흐름 통합', () => {
     const btn = screen.getByTestId('next-link');
     expect(btn.tagName).toBe('BUTTON');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute(
+    expect(btn).toHaveAttribute('title', '빠진 항목: 평형 또는 방 수, 관심 지역');
+    // P12 A-2 매물 유형을 모두 끄면 막힌다
+    await user.click(screen.getByRole('checkbox', { name: /아파트/ }));
+    expect(screen.getByTestId('next-link')).toHaveAttribute(
       'title',
-      '빠진 항목: 거래 유형, 매물 유형, 평형 또는 방 수, 관심 지역',
+      '빠진 항목: 매물 유형, 평형 또는 방 수, 관심 지역',
     );
-    await user.click(screen.getByRole('radio', { name: /^매매/ }));
-    await user.click(screen.getByRole('radio', { name: /아파트/ }));
+    expect(screen.getByTestId('asset-types-required')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /오피스텔/ }));
     expect(screen.getByTestId('next-link')).toHaveAttribute(
       'title',
       '빠진 항목: 평형 또는 방 수, 관심 지역',

@@ -2,7 +2,7 @@
  * 우측 요약 패널 항목(화면별). 순수 함수: 입력 + 계산 결과 → 라벨·값 목록.
  */
 import {
-  DEAL_TYPES,
+  DEAL_FIXED_TEXT,
   HOMES_OPTIONS,
   JOBS,
   PROPERTY_TYPES,
@@ -12,11 +12,12 @@ import {
   SCORE_BAND_OPTIONS,
   SIZE_BANDS,
   TENURES,
+  USE_OPTIONS,
   labelOf,
 } from '../config/options';
 import { isPending, type Result } from '../engine/types';
 import type { ScreenId } from '../screens';
-import type { AnalysisSections } from '../store/analysis';
+import { listingAssetTypes, listingUse, type AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { formatMan } from './money';
 import { engineRateType } from './fundingModel';
@@ -58,14 +59,19 @@ function resultText<T>(r: Result<T> | null, pick: (v: T) => string, empty = EMPT
   return pick(r.value);
 }
 
+/** P12 고른 매물 유형 이름("아파트·오피스텔") */
+export function assetTypesText(s: Pick<AnalysisSections, 'listing'>): string {
+  return listingAssetTypes(s)
+    .map((t) => labelOf(PROPERTY_TYPES, t) ?? t)
+    .join('·');
+}
+
 export function conditionText(s: AnalysisSections): string {
   const c = s.conditions;
   const region = (c.regions ?? []).map((code) => labelOf(REGIONS, code) ?? code).join('·');
   const size =
     (c.sizeMode ?? 'size') === 'rooms' ? labelOf(ROOMS, c.rooms) : labelOf(SIZE_BANDS, c.sizeBand);
-  const parts = [region, labelOf(PROPERTY_TYPES, c.propertyType), size].filter(
-    (x) => x && x.length,
-  );
+  const parts = [region, assetTypesText(s), size].filter((x) => x && x.length);
   return parts.length ? parts.join(' · ') : EMPTY;
 }
 
@@ -107,17 +113,18 @@ export function summaryItems(
       const c = s.conditions;
       const rooms = (c.sizeMode ?? 'size') === 'rooms';
       return [
-        {
-          key: 'deal',
-          icon: 'key',
-          label: '거래 유형',
-          value: or(labelOf(DEAL_TYPES, c.dealType)),
-        },
+        { key: 'deal', icon: 'key', label: '거래 방식', value: DEAL_FIXED_TEXT },
         {
           key: 'ptype',
           icon: 'building',
           label: '매물 유형',
-          value: or(labelOf(PROPERTY_TYPES, c.propertyType)),
+          value: (s.listing?.assetTypes ?? []).length ? assetTypesText(s) : EMPTY,
+        },
+        {
+          key: 'use',
+          icon: 'home',
+          label: '활용 방식',
+          value: or(labelOf(USE_OPTIONS, listingUse(s))),
         },
         rooms
           ? { key: 'size', icon: 'size', label: '방 수', value: or(labelOf(ROOMS, c.rooms)) }

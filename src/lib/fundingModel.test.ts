@@ -75,12 +75,11 @@ describe('computeFunding (목업 예시)', () => {
 describe('isComplete · missingFields', () => {
   it('빈 상태: 단계마다 필수 항목', () => {
     const s = emptySections();
-    expect(missingFields('conditions', s)).toEqual([
-      '거래 유형',
-      '매물 유형',
-      '평형 또는 방 수',
-      '관심 지역',
-    ]);
+    // P12: 거래 방식은 고정, 매물 유형·활용 방식은 기본값(아파트·실거주)이 있다
+    expect(missingFields('conditions', s)).toEqual(['평형 또는 방 수', '관심 지역']);
+    expect(
+      missingFields('conditions', { ...s, listing: { assetTypes: [], use: undefined } }),
+    ).toEqual(['매물 유형', '활용 방식', '평형 또는 방 수', '관심 지역']);
     expect(missingFields('funding', s)).toEqual(['보유 현금·예금']);
     expect(missingFields('loanCommon', s)).toEqual(['세전 연 소득', '신용점수 구간']);
     expect(missingFields('mortgage', s)).toEqual(['주택 시세', '집이 있는 곳', '지금 가진 집']);
