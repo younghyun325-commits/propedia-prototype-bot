@@ -3,10 +3,12 @@ import { resetGangnamCache } from './loadGangnam';
 import { resetProductsCache } from './loadProducts';
 import { resetRatesCache } from './loadRates';
 import { resetRulesCache } from './loadRules';
+import { resetMapCache } from './mapData';
 
 export function resetAllDataCaches(): void {
   resetRulesCache();
   resetRatesCache();
   resetProductsCache();
   resetGangnamCache();
+  resetMapCache();
 }

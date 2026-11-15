@@ -18,8 +18,10 @@ import {
 } from '../src/store/analysis';
 import { SCREENS } from '../src/screens';
 import { DEPOSIT_GE_NOTES } from '../src/lib/depositNotes';
-import { S13_NOT_SENT, S13_PINNED_TITLE, S13_SENT } from '../src/lib/s13Model';
 import { DATA_ERROR_TEXT, RETRY_LABEL } from '../src/components/DataError';
+
+// P13: jsdom에는 WebGL이 없어 지도(MapLibre)는 가짜로 바꾼다(지도 그리기는 미리보기 스크린샷으로 확인)
+vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
 
 const DATA = path.resolve(__dirname, '../public/data');
 const files: Record<string, string> = {
@@ -47,6 +49,10 @@ for (const k of [
     path.join(DATA, 'gangnam', `${k}.json`),
     'utf8',
   );
+
+for (const k of ['layers/apartments.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json'])
+  files[`/data/map/${k}`] = fs.readFileSync(path.join(DATA, 'map', ...k.split('/')), 'utf8');
+files['/data/gangnam/officetels.json'] = fs.readFileSync(path.join(DATA, 'gangnam', 'officetels.json'), 'utf8');
 
 let requested: string[] = [];
 let missing = new Set<string>();
@@ -151,19 +157,17 @@ describe('P11 S12', () => {
     // 데스크톱 표와 모바일 카드가 같은 펼침을 그린다
     fireEvent.click((await screen.findAllByTestId('map-button'))[0]!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyze/map'));
-    expect(useAnalysisStore.getState().regions.mapBjd).toBe(APGUJEONG);
-    expect(await screen.findByTestId('s13-dong', {}, { timeout: 8000 })).toHaveTextContent(
-      '압구정동 단지',
-    );
-    // 검색어·입력값이 URL에 붙지 않는다
-    expect(router.state.location.search).toBe('');
+    // P13: 단지 고르기 없이 바로 그 동. URL에는 bjd만
+    expect(router.state.location.search).toBe(`?bjd=${APGUJEONG}`);
+    expect(useAnalysisStore.getState().map.bjd).toBe(APGUJEONG);
+    expect(await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 })).toHaveTextContent('압구정동');
   });
 
-  it('S13 진입 ②: S12 다음 버튼은 "다음 · 지도 대시보드 연결"', async () => {
+  it('S13 진입 ②: S12 다음 버튼은 "다음 · 동네 지도"', async () => {
     setAll(CASH(350000));
     renderAt('/analyze/regions');
     const next = await screen.findByTestId('next-link', {}, { timeout: 8000 });
-    expect(next).toHaveTextContent('다음 · 지도 대시보드 연결');
+    expect(next).toHaveTextContent('다음 · 동네 지도');
     expect(next).toHaveAttribute('href', '/analyze/map');
   });
 });
@@ -172,72 +176,11 @@ describe('P11 S13', () => {
   it('진입 ③ 사이드바 5단계는 앱 안 S13 링크(외부 링크 아님)', async () => {
     renderAt('/analyze/conditions');
     const nav = await screen.findByRole('navigation', { name: '투자 흐름' });
-    const a = within(nav).getByRole('link', { name: /5 지도 대시보드/ });
+    const a = within(nav).getByRole('link', { name: /5 동네 지도/ });
     expect(a).toHaveAttribute('href', '/analyze/map');
     expect(a).not.toHaveAttribute('target');
   });
 
-  it('기본: 설명·넘기는 정보 상자·동 칩 14개, 동 고르기 전 목록 없음, 다시 시도 안내', async () => {
-    renderAt('/analyze/map');
-    expect(await screen.findByTestId('s13-sent-box', {}, { timeout: 8000 })).toHaveTextContent(
-      S13_SENT,
-    );
-    expect(screen.getByTestId('s13-sent-box')).toHaveTextContent(S13_NOT_SENT);
-    const chips = await screen.findByTestId('s13-dong-chips', {}, { timeout: 8000 });
-    expect(within(chips).getAllByRole('button')).toHaveLength(14);
-    expect(screen.queryByTestId('s13-table')).toBeNull();
-    expect(screen.getByTestId('s13-retry')).toHaveTextContent('대시보드가 열리지 않으면');
-    // S13은 마지막 화면: 다음 버튼 없음, 진행 바 끝
-    expect(screen.queryByTestId('next-link')).toBeNull();
-    const pb = screen.getByRole('progressbar');
-    expect(pb.getAttribute('aria-valuenow')).toBe(pb.getAttribute('aria-valuemax'));
-  });
-
-  it('동을 고르면 단지 표, 조건 맞음 칩, 링크는 새 탭·noopener noreferrer·no-referrer·쿼리 키 q 하나', async () => {
-    setAll({ ...CASH(1000000), regions: { mapBjd: APGUJEONG } });
-    renderAt('/analyze/map');
-    const table = await screen.findByTestId('s13-table', {}, { timeout: 8000 });
-    expect(within(table).getAllByTestId('match-chip').length).toBeGreaterThan(0);
-    // 조건 맞음이 위에
-    const rows = within(table).getAllByTestId('s13-row');
-    const firstNo = rows.findIndex((r) => !r.hasAttribute('data-match'));
-    expect(rows.slice(firstNo).some((r) => r.hasAttribute('data-match'))).toBe(false);
-    const links = within(table).getAllByTestId('map-link');
-    expect(links.length).toBeGreaterThan(5);
-    for (const a of links) {
-      expect(a).toHaveAttribute('target', '_blank');
-      const rel = a.getAttribute('rel')!.split(/\s+/);
-      expect(rel).toContain('noopener');
-      expect(rel).toContain('noreferrer');
-      expect(a.getAttribute('referrerpolicy')).toBe('no-referrer');
-      const u = new URL(a.getAttribute('href')!);
-      expect(u.origin + u.pathname).toBe('https://propedia-prototype.vercel.app/lookup.html');
-      expect([...u.searchParams.keys()]).toEqual(['q']);
-      expect(u.searchParams.get('q')).toMatch(/^서울특별시 강남구 압구정동 (산 )?\d+(-\d+)?$/);
-    }
-    expect(within(table).getByText(/압구정동 528/)).toBeInTheDocument();
-    // 동 칩을 바꾸면 store에 저장
-    fireEvent.click(
-      within(screen.getByTestId('s13-dong-chips')).getByRole('button', { name: '일원동' }),
-    );
-    expect(useAnalysisStore.getState().regions.mapBjd).toBe('1168011400');
-  });
-
-  it('S06에서 고른 단지는 맨 위 "자금 계획에서 고른 단지"로 고정', async () => {
-    setAll({
-      ...CASH(350000),
-      mortgage: {
-        selectedComplex: { complexId: 'aptseq:11680-384', name: '한양7', band: '30' },
-      },
-    });
-    renderAt('/analyze/map');
-    const pin = await screen.findByTestId('s13-pinned', {}, { timeout: 8000 });
-    expect(pin).toHaveTextContent(S13_PINNED_TITLE);
-    expect(pin).toHaveTextContent('한양7');
-    expect(within(pin).getByTestId('map-link').getAttribute('href')).toBe(
-      `https://propedia-prototype.vercel.app/lookup.html?q=${encodeURIComponent('서울특별시 강남구 압구정동 528')}`,
-    );
-  });
 });
 
 // ── B-5 라우트 URL에 사용자 입력이 나오지 않는다 ─────────────────────
@@ -290,10 +233,11 @@ const SENTINEL: AnalysisSections = {
     priceBasis: 'max',
   },
   assumptions: { mortgageRatePct: 4.321, mortgageTermMonths: 333 },
-  regions: { band: '30', mapBjd: APGUJEONG, columns: ['conv_rate'] },
+  regions: { band: '30', columns: ['conv_rate'] },
+  map: { bjd: APGUJEONG },
 };
-/** URL에 나와도 되는 키(장소·화면을 가리키는 값). 지금은 쿼리를 쓰지 않는다 */
-const URL_KEY_EXCEPTIONS = ['bjd_code', 'complex_id', 'officetel_id', 'area_band', 'screen'];
+/** URL에 나와도 되는 키(장소·화면·지도를 가리키는 값). P13 S13: bjd와 지도 값 sel·c·z·layers·base */
+const URL_KEY_EXCEPTIONS = ['bjd', 'sel', 'c', 'z', 'layers', 'base'];
 const INPUT_VALUES = [
   '987654',
   '876543',
@@ -335,22 +279,19 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       });
       seen.push(window.location.href);
       const hrefs = [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!);
-      // 앱 안 링크(같은 출처)와 대시보드 링크만 본다. 고시 원문 링크(공개 기관 주소)는 데이터 파일의 고정 값이다
-      const own = hrefs.filter(
-        (h) => h.startsWith('/') || h.includes('propedia-prototype.vercel.app'),
-      );
+      // 앱 안 링크(같은 출처)만 본다. 고시 원문 링크(공개 기관 주소)는 데이터 파일의 고정 값이다. P13: 외부 대시보드 링크 없음
+      expect(hrefs.some((h) => h.includes('propedia-prototype.vercel.app'))).toBe(false);
+      const own = hrefs.filter((h) => h.startsWith('/'));
       for (const h of [window.location.href, ...own]) {
         const u = new URL(h, 'http://localhost');
-        const isDashboard = u.pathname === '/lookup.html';
         const keys = [...u.searchParams.keys()];
-        if (isDashboard) expect(keys).toEqual(['q']);
-        else for (const k of keys) expect(URL_KEY_EXCEPTIONS).toContain(k);
+        for (const k of keys) expect(URL_KEY_EXCEPTIONS).toContain(k);
         for (const v of INPUT_VALUES) expect(decodeURIComponent(h)).not.toContain(v);
       }
       expect(window.location.hash).toBe('');
     }
     expect(seen).toHaveLength(13);
-    expect(seen.at(-1)).toBe('http://localhost:3000/analyze/map');
+    expect(seen.at(-1)).toBe(`http://localhost:3000/analyze/map?bjd=${APGUJEONG}`);
     router.dispose();
   });
 
@@ -367,7 +308,12 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       /postMessage|window\.opener|sendBeacon|new WebSocket|XMLHttpRequest|document\.cookie/;
     expect(src.filter((f) => bad.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
     const fetches = src.filter((f) => /\bfetch\(/.test(fs.readFileSync(f, 'utf8')));
-    expect(fetches.map((f) => path.basename(f)).sort()).toEqual(['loadJson.ts', 'loadRules.ts']);
+    // P13: 지도 화면은 api/map.ts getJson 한 곳(같은 출처 /data/map/·개발 서버 /api/map-config)
+    expect(fetches.map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/')).sort()).toEqual([
+      'data/loadJson.ts',
+      'data/loadRules.ts',
+      'features/map/api/map.ts',
+    ]);
   });
 
   it('index.html referrer 기본값은 same-origin(다른 사이트로 보내지 않음)', () => {

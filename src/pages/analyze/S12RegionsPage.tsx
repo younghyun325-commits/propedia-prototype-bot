@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card, InfoNote, Segmented, Toggle } from '../../components/form';
 import { IconInfo, IconMap } from '../../components/Icons';
 import MapLink from '../../components/MapLink';
+import { s13Url } from '../../lib/s13Model';
 import ChangeConditionsLink from '../../components/ChangeConditionsLink';
 import RentRangeTable from '../../components/RentRangeTable';
 import type { RentRangesFile } from '../../data/rentRanges';
-import { usePlaceLookup, type PlaceLookup } from '../../lib/placeView';
 import {
   NUMERIC_COLUMNS,
   REGION_COLUMN_IDS,
@@ -535,12 +535,10 @@ function DepositNear({ ratio }: { ratio: number | null }) {
 function DepositGeBundle({
   rows,
   mode,
-  places,
   rents,
 }: {
   rows: AssetRowItem[];
   mode: DepositMode;
-  places: PlaceLookup;
   rents: ReadonlyMap<string, number>;
 }) {
   if (!rows.length) return null;
@@ -588,7 +586,7 @@ function DepositGeBundle({
               근거: 매매 사례 {c.row.n_comps ?? '—'}건 · 전세{' '}
               {rents.get(`${c.complex_id}|${c.row.area_band}`) ?? 0}건
             </span>
-            <MapLink place={places(c.complex_id)} />
+            <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         ))}
       </ul>
@@ -640,12 +638,10 @@ function ComplexList({
   list,
   band,
   mode,
-  places,
 }: {
   list: (ComplexMatch & { jeonse_n?: number })[];
   band: RegionsInput['band'];
   mode: DepositMode;
-  places: PlaceLookup;
 }) {
   const openDialog = useSearchDialog((s) => s.openDialog);
   const gosi = gangnamLoaders.gosi.useData();
@@ -732,7 +728,7 @@ function ComplexList({
                 {JIBUN_ONLY_NOTE}
               </span>
             )}
-            <MapLink place={places(c.complex_id)} />
+            <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         );
       })}
@@ -744,14 +740,12 @@ function RowDetail({
   r,
   input,
   gosi,
-  places,
   onMap,
   rentRanges,
 }: {
   r: RegionRow;
   input: RegionsInput;
   gosi: GosiFile | null;
-  places: PlaceLookup;
   /** P12 B-3 동네 전월세 범위(없으면 '자료 없음') */
   rentRanges: RentRangesFile | null;
   /** P11 B-4 동 행 "지도에서 보기": 대시보드가 법정동 단독 조회를 받지 않아 S13에서 단지를 고른다 */
@@ -778,7 +772,6 @@ function RowDetail({
           list={withJeonseN(input, dongComplexes(input, r.bjd_code))}
           band={input.band}
           mode={mode}
-          places={places}
         />
       </section>
       <RentRangeTable
@@ -897,13 +890,13 @@ export default function S12RegionsPage() {
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
   const [openRow, setOpenRow] = useState<string | null>(null);
-  const places = usePlaceLookup(needOffi);
   const navigate = useNavigate();
   const { model, rules, rates, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
+  // P13 동 행 "지도에서 보기" → S13 동네 지도(URL에는 bjd만, lib/s13Model.ts)
   const goMap = (bjd: string) => {
-    set('regions', { mapBjd: bjd });
-    navigate(getScreen('S13').path);
+    set('map', { bjd });
+    navigate(s13Url({ bjd }));
   };
 
   const settled = (s: string) => s !== 'loading';
@@ -1174,7 +1167,6 @@ export default function S12RegionsPage() {
             onChange={(p) => set('regions', p)}
             dep={dep}
             mode={mode}
-            places={places}
             rentRanges={rentRanges.data ?? null}
           />
         ) : (
@@ -1357,7 +1349,6 @@ export default function S12RegionsPage() {
                               r={r}
                               input={shownInput}
                               gosi={gosi.data ?? null}
-                              places={places}
                               onMap={goMap}
                               rentRanges={rentRanges.data ?? null}
                             />
@@ -1413,7 +1404,6 @@ export default function S12RegionsPage() {
                       r={r}
                       input={shownInput}
                       gosi={gosi.data ?? null}
-                      places={places}
                       onMap={goMap}
                       rentRanges={rentRanges.data ?? null}
                     />
@@ -1422,7 +1412,7 @@ export default function S12RegionsPage() {
               ))}
             </ul>
 
-            <DepositGeBundle rows={geRows} mode={mode} places={places} rents={jeonseN} />
+            <DepositGeBundle rows={geRows} mode={mode} rents={jeonseN} />
           </>
         )}
 
@@ -1582,7 +1572,6 @@ function CombinedView({
   onChange,
   dep,
   mode,
-  places,
   rentRanges,
 }: {
   apartment: RegionsInput;
@@ -1591,7 +1580,6 @@ function CombinedView({
   onChange: (p: Partial<ReturnType<typeof useAnalysisStore.getState>['regions']>) => void;
   dep: boolean;
   mode: DepositMode;
-  places: PlaceLookup;
   rentRanges: RentRangesFile | null;
 }) {
   const grade = rv.combinedGrade ?? 'all';
@@ -1764,7 +1752,7 @@ function CombinedView({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <MapLink place={places(r.complex_id)} />
+                    <MapLink bjd={r.bjd_code} complexId={r.complex_id} />
                   </td>
                 </tr>
               );
@@ -1776,7 +1764,6 @@ function CombinedView({
         <DepositGeBundle
           rows={res.deposit_ge}
           mode={mode}
-          places={places}
           rents={
             new Map(
               [...apartment.rents, ...officetel.rents].map((x) => [

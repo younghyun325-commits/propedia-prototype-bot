@@ -205,8 +205,11 @@ export interface RegionsViewInput {
   combinedBjd?: string | 'all';
   /** P11 A-4 열 선택(늘 보이는 열 제외, src/lib/regionColumns.ts). 비우면 기본 열 */
   columns?: string[];
-  /** P11 B-4 S13에서 볼 법정동(S12 동 행 "지도에서 보기" 또는 S13 동 칩). 장소를 가리키는 값이라 URL에 넣지 않고 여기 둔다 */
-  mapBjd?: string;
+}
+
+/** P13 S13 동네 지도: 마지막으로 본 법정동(사이드바로 들어올 때 이 동). v4 migrate가 옛 regions.mapBjd를 옮긴다 */
+export interface MapViewInput {
+  bjd?: string;
 }
 
 /** S12·S13 표시 방식: listing.assetTypes가 하나면 그 유형, 둘이면 'both'(아파트·오피스텔) */
@@ -224,6 +227,7 @@ export interface AnalysisSections {
   opportunity: OpportunityInput;
   assumptions: AssumptionsInput;
   regions: RegionsViewInput;
+  map: MapViewInput;
 }
 
 export type SectionKey = keyof AnalysisSections;
@@ -270,6 +274,7 @@ export const emptySections = (): AnalysisSections => ({
   opportunity: {},
   assumptions: {},
   regions: {},
+  map: {},
 });
 
 const SECTION_KEYS = Object.keys(emptySections()) as SectionKey[];
@@ -321,8 +326,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키(opportunity.use·regions.assetType 등) 삭제 */
-export const ANALYSIS_STORE_VERSION = 3;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd */
+export const ANALYSIS_STORE_VERSION = 4;
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -365,7 +370,19 @@ export function migrateSectionsV2(old: unknown, educationIds: readonly string[])
   return out as unknown as AnalysisSections;
 }
 
-/** persist migrate(순수 함수): v1 버림, v2 → v3(지금 상태와 최근 분석 스냅샷 모두) */
+/** P13 v3 → v4: regions.mapBjd → map.bjd(순수 함수) */
+export function migrateSectionsV3(old: unknown): AnalysisSections {
+  const o = obj(old);
+  const out = emptySections() as unknown as Record<string, Loose>;
+  for (const k of SECTION_KEYS) if (k in o) out[k] = obj(o[k]);
+  const reg = out.regions!;
+  const map = out.map!;
+  if (typeof reg.mapBjd === 'string' && !map.bjd) map.bjd = reg.mapBjd;
+  delete reg.mapBjd;
+  return out as unknown as AnalysisSections;
+}
+
+/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4(지금 상태와 최근 분석 스냅샷 모두) */
 export function migrateAnalysisState(
   persisted: unknown,
   version: number,
@@ -382,12 +399,13 @@ export function migrateAnalysisState(
   if (version >= ANALYSIS_STORE_VERSION) return persisted as Loose;
   const p = persisted as Loose;
   const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
+  const up = (s: unknown) => migrateSectionsV3(version < 3 ? migrateSectionsV2(s, educationIds) : s);
   return {
-    ...migrateSectionsV2(p, educationIds),
+    ...up(p),
     analysisId: typeof p.analysisId === 'string' ? p.analysisId : newAnalysisId(),
     updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : null,
-    recent: recent.map((r) => ({ ...r, sections: migrateSectionsV2(r.sections, educationIds) })),
-    nav: {},
+    recent: recent.map((r) => ({ ...r, sections: up(r.sections) })),
+    nav: version < 3 ? {} : obj(p.nav),
   };
 }
 
@@ -472,9 +490,11 @@ export function useSections(): AnalysisSections {
   const opportunity = useAnalysisStore((s) => s.opportunity);
   const assumptions = useAnalysisStore((s) => s.assumptions);
   const regions = useAnalysisStore((s) => s.regions);
+  const map = useAnalysisStore((s) => s.map);
   return useMemo(
     () => ({
       regions,
+      map,
       conditions,
       listing,
       preferences,
@@ -487,6 +507,7 @@ export function useSections(): AnalysisSections {
       assumptions,
     }),
     [
+      map,
       conditions,
       listing,
       preferences,

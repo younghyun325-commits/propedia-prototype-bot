@@ -50,6 +50,7 @@ import {
 } from '../../engine/areaBand';
 import {
   BASELINE_DEFAULT_BAND,
+  RANGE_ALL_TRADES_NOTE,
   RANGE_BASIS_TEXT,
   RANGE_MIDDLE_NOTE,
   baselineLines,
@@ -57,6 +58,9 @@ import {
 import { getScreen } from '../../screens';
 import { listingAssetTypes, listingUse, useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+
+/** P13 E: 강남구 밖 자치구 칩 옆 안내 */
+export const REGION_ONLY_GANGNAM = '지금은 강남구만 자료가 있어요';
 
 const PROPERTY_ICON: Record<PropertyType, JSX.Element> = {
   apartment: <IconApartment />,
@@ -154,7 +158,7 @@ export function RentBaselineBox({
       </div>
       <p className="mt-2 text-xs text-ink-muted">{RANGE_MIDDLE_NOTE}</p>
       <p className="text-xs text-ink-muted" data-testid="rent-baseline-basis">
-        {RANGE_BASIS_TEXT}
+        {RANGE_BASIS_TEXT} {RANGE_ALL_TRADES_NOTE}
       </p>
     </div>
   );
@@ -329,6 +333,10 @@ export default function S01ConditionsPage() {
         value={regions}
         onChange={(v) => setC({ regions: v })}
       />
+      {/* P13 E: 강남구 밖 칩은 비활성 유지(HUMAN_TODO 결정) */}
+      <p className="mt-2 text-xs text-ink-muted" data-testid="region-only-gangnam">
+        {REGION_ONLY_GANGNAM}
+      </p>
       <InfoNote className="mt-4">
         지금은 강남구 공고·고시 데이터만 연결돼 있어요. 다른 구는 연결되면 고를 수 있어요.
       </InfoNote>

@@ -17,6 +17,9 @@ import {
 } from '../src/store/analysis';
 import { EXAMPLE_SECTIONS } from '../src/store/example';
 import { RANGE_BASIS_TEXT } from '../src/lib/rentRangeView';
+// P13: jsdom에는 WebGL이 없어 지도(MapLibre)는 가짜로 바꾼다(지도 그리기는 미리보기 스크린샷으로 확인)
+vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
+
 
 const DATA = path.resolve(__dirname, '../public/data');
 const files: Record<string, string> = {
@@ -44,6 +47,10 @@ for (const k of [
     path.join(DATA, 'gangnam', `${k}.json`),
     'utf8',
   );
+
+for (const k of ['layers/apartments.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json'])
+  files[`/data/map/${k}`] = fs.readFileSync(path.join(DATA, 'map', ...k.split('/')), 'utf8');
+files['/data/gangnam/officetels.json'] = fs.readFileSync(path.join(DATA, 'gangnam', 'officetels.json'), 'utf8');
 
 let requested: string[] = [];
 beforeEach(() => {
@@ -250,13 +257,15 @@ describe('P12 S13은 S01 조건을 읽는다', () => {
     setAll(
       CASH(100000, {
         listing: { assetTypes: ['apartment', 'officetel'], use: 'wolse' },
-        regions: { mapBjd: '1168010600' },
+        map: { bjd: '1168010600' },
       }),
     );
     renderAt('/analyze/map');
-    const dongs = await screen.findByTestId('s13-dongs', {}, { timeout: 8000 });
-    expect(dongs).toHaveTextContent('지금 조건: 아파트·오피스텔');
-    expect(dongs).toHaveTextContent('매수 후 월세 놓기');
+    // P13: '이 동' 탭에 유형별 숫자와 활용 방식
+    const panel = await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 });
+    expect(within(panel).getByTestId('dong-summary-apartment')).toHaveTextContent('아파트');
+    expect(within(panel).getByTestId('dong-summary-officetel')).toHaveTextContent('오피스텔');
+    expect(panel).toHaveTextContent('매수 후 월세 놓기');
   });
 });
 

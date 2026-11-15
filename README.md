@@ -151,16 +151,30 @@ npm run backtest:estimates -- --asset=officetel   # 오피스텔 rolling → eva
 npm run diag:jeonse     # 압구정동·도곡동·세곡동 30평대 단지별 표·전세 샘플·판정 1~5(읽기 전용, -- --band=30 --dong=압구정동,…)
 ```
 
-## 지도 대시보드 연결(P11, S13)
+## S13 동네 지도(P13)
 
-- S13과 S12·Ctrl K의 "지도에서 보기"는 Propedia 지도 대시보드를 새 탭으로 연다. 넘기는 값은 지번 주소 하나뿐이다:
-  `{VITE_DASHBOARD_URL}/lookup.html?q=서울특별시 강남구 압구정동 528`. 자산·소득·대출·보증금 같은 입력값은 넘기지 않는다.
-- 주소는 `VITE_DASHBOARD_URL`(비밀 값 아님)에서 읽고, 없으면 `https://propedia-prototype.vercel.app`. 설정은 `src/config/dashboard.ts` 한 곳.
-- 로컬 대시보드로 확인하려면 `.env.local`에 `VITE_DASHBOARD_URL=http://localhost:8000`을 두고 대시보드 저장소에서 `run_demo.bat`
-  (uvicorn 8000번)을 실행한다. 대시보드 저장소는 읽기만 한다.
+원본 지도 대시보드(`../propedia-pretotype-main/web`)를 이 앱 안 S13(`/analyze/map`)으로 옮겼다. 코드는 `src/features/map/`,
+원본 비교용 사본은 `vendor/map-origin/`(빌드·린트·테스트 대상 아님), 조사는 `docs/map-inventory.md`.
+
+- **개발 서버**: `npm run dev -- --port 3000 --strictPort`. 브이월드 배경 지도 키가 `localhost:3000`에 등록돼 있어 3000번을 쓴다.
+  키는 `.env.local`의 `VWORLD_WMTS_KEY`(브라우저용 WMTS 키). 개발 서버 미들웨어 `/api/map-config`(scripts/map/mapConfig.ts)만 읽고
+  `vite build` 결과에는 들어가지 않는다. 키가 없거나 등록되지 않은 주소면 "배경 지도를 불러오지 못했어요"와 함께 동 경계·레이어만 그린다.
+- **미리보기(4180)에서는 배경이 나오지 않는 것이 정상**이다(미들웨어 없음, 브이월드에 4180 미등록).
+- 운영용 `api/map-config.ts`(Vercel 함수)는 파일만 있다. 배포하지 않았다(P14 이후).
+- 진짜 흐림(backdrop-filter, 기본 꺼짐) 확인: `VITE_MAP_FOCUS_BLUR=1`로 개발 서버를 띄운다.
+
+### 지도 데이터 스냅샷(`npm run map:export`)
+
+- 원본 저장소의 API 서버(FastAPI)가 있어야 한다. 스크립트가 원본의 기존 `.venv`로 `127.0.0.1:8000`에 직접 띄우고(바이트코드 쓰기 끔),
+  끝나면 끈다. 8000번에 이미 서버가 떠 있으면 실패한다(떠 있는 서버는 쓰지 않음). 원본 위치는 `MAP_ORIGIN_DIR`(기본 `../propedia-pretotype-main`).
+- 오늘 기준 응답(manifest·notices·projects·feed·health·사업 2·규제 5·단지 685·실거래 묶음)과 허용한 base·layers 파일을
+  `public/data/map/`에 쓴다. config(키)·timeline·필지 조회는 저장하지 않는다. `/pages/` 쪽 이미지 등 원본 전용 링크는 null.
+- `public/data/map/SNAPSHOT.json`에 원본 커밋·추출 시각·기준일·파일별 sha256·제외 파일과 사유가 남는다. 사이드바 데이터 기준일에
+  "지도 데이터 n월 n일(원본 커밋 xxxxxxx)"로 보이고 60일이 지나면 경고한다.
+- 시작·끝에 원본 `git status --porcelain`을 비교해 달라지면 실패한다. 실패하면 기존 `public/data/map/`을 그대로 둔다.
+- 갱신 방법: 원본 저장소를 최신으로 맞춘 뒤(사람이) `npm run map:export` → `npm test`(스냅샷 검사) → 커밋.
 
 ```bash
-npm run diag:dashboard                       # 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)
 npm run diag:jeonse -- --asset=officetel     # 받을 보증금 ≥ 추정 시세 행과 판정 1~5(오피스텔·아파트)
 ```
 

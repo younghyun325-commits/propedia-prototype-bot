@@ -21,12 +21,29 @@ export default {
           card: '#FFFFFF',
         },
         border: '#E7E7EB', // 카드 테두리·구분선 (목업에서 추출)
+        // P13: ink·ink.muted는 CSS 변수 + 기본값(앱 색 그대로). 지도(.map-scope) 안에서만 원본 지도 값으로 바뀐다(src/features/map/styles/map.css)
         ink: {
-          DEFAULT: '#1F2328', // 제목·본문 (목업에서 추출)
+          DEFAULT: 'rgb(var(--ink-rgb, 31 35 40) / <alpha-value>)', // #1F2328 제목·본문 (목업에서 추출)
           sub: '#5B6270', // 제목 아래 설명 (목업에서 추출)
-          muted: '#6B7280', // 보조 문구·섹션 라벨 (목업에서 추출)
+          muted: 'rgb(var(--ink-muted-rgb, 107 114 128) / <alpha-value>)', // #6B7280 보조 문구·섹션 라벨 (목업에서 추출)
+        },
+        // P13 지도 이식(원본 web/src/styles/tokens.css @theme). 지도 코드에서만 쓴다
+        brand: {
+          sky: '#4ab2e6',
+          blue: '#5171c5',
+          indigo: '#5d34a9',
+          purple: '#6e289e',
+          plum: '#7a2690',
+        },
+        layer: {
+          project: '#5d34a9',
+          apartment: '#e0567a',
+          regulation: '#eda100',
+          'regulation-line': '#b07a00',
+          ref: '#5b6270',
         },
         warn: {
+          DEFAULT: '#8a5a00', // P13 지도 '확인 전' 배지 글자(원본 --color-warn)
           bg: '#FFF6E5', // "예시 값" 배지 배경 (목업에서 추출)
           text: '#9A6200', // "예시 값" 배지 글자 (목업에서 추출)
           border: '#F2DDB0', // 경고 상자 테두리 (P4 추가, S05·S07 목업 경고 상자에서 추정)
@@ -63,6 +80,8 @@ export default {
         lead: ['17px', { lineHeight: '26px' }], // 제목 아래 설명 (목업에서 추출, 추정)
         badge: ['13px', { lineHeight: '18px' }], // STEP 배지 (목업에서 추출, 추정)
       },
+      // P13 지도 코드의 불투명도 /8·/12 (Tailwind v4는 임의 숫자, v3는 눈금만)
+      opacity: { 8: '0.08', 12: '0.12', 62: '0.62' },
       borderRadius: {
         card: '8px', // 카드 모서리 (목업에서 추출, 추정)
         control: '6px', // 입력·칩·버튼 모서리 (목업에서 추출, 추정)

@@ -8,6 +8,7 @@ import { useSearchDialog } from '../store/searchDialog';
 import { useRates } from '../data/loadRates';
 import { gangnamLoaders } from '../data/loadGangnam';
 import { STALE_TEXT, dataDates } from '../lib/dataDates';
+import { mapLoaders } from '../data/mapData';
 import { todaySeoul } from '../lib/depositNotes';
 import {
   IconCheck,
@@ -55,11 +56,12 @@ function recentDate(savedAt: number, now: number): string {
   return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** P11 C-3 데이터 기준일(추정 시세 기준월·금리 기준월·고시 빌드일) + 60일 넘으면 경고 */
+/** P11 C-3 데이터 기준일(추정 시세 기준월·금리 기준월·고시 빌드일·P13 지도 데이터) + 60일 넘으면 경고 */
 function DataDates() {
   const rates = useRates();
   const index = gangnamLoaders.index.useData();
   const gosi = gangnamLoaders.gosi.useData();
+  const snap = mapLoaders.snapshot.useData();
   const [today] = useState(() => todaySeoul());
   const ratesLast =
     rates.data?.series
@@ -72,6 +74,7 @@ function DataDates() {
       estimatesBaseMonth: index.data?.base_month ?? null,
       ratesLastMonth: ratesLast,
       gosiGeneratedAt: gosi.data?.generated_at ?? null,
+      mapSnapshot: snap.data ? { asOf: snap.data.as_of, commitShort: snap.data.origin.commit_short } : null,
     },
     today,
   );

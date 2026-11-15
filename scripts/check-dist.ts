@@ -5,6 +5,8 @@
  *   - evals/*.json 내용·이름(price_backtest, estimate_selection_log, goldset)
  *   - data-src/manual/ 파일(GIS 건물 SHP·공시가격 압축·사람 검수 양식 gosi-review.yaml 등)
  *   - 사람 검수 파일(*.yaml·*.csv)과 원자료 표식
+ *   - P13: vendor/ 원본 지도 코드(옮기지 않은 TopBar·타임라인 표식), 원본 서버 경로(/api/v1/), 원문 쪽 이미지 경로(/pages/D),
+ *     배경 지도 키 이름·개발 미들웨어(vite.config.ts, 개발 서버 전용)
  * 문자열 검색만 한다(파일을 고치지 않는다).
  */
 import fs from 'node:fs';
@@ -14,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 const ROOT = process.cwd();
 
 /** dist 파일 내용에 있으면 안 되는 문자열 */
-export const FORBIDDEN_CONTENT: { needle: string; why: string }[] = [
+export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[] }[] = [
   ...[
     '/dev/rules',
     '/dev/calc',
@@ -23,6 +25,7 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string }[] = [
     '/dev/goldset',
     '/dev/estimates',
     '/dev/gosi',
+    '/dev/map-status',
   ].map((n) => ({ needle: n, why: '/dev 화면 라우트' })),
   { needle: '/data/dev/', why: '개발 서버 전용 데이터 경로' },
   { needle: 'price_backtest', why: 'evals 백테스트 결과' },
@@ -32,6 +35,15 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string }[] = [
   { needle: 'decision: accept', why: '사람 검수 양식 내용(gosi-review.yaml)' },
   { needle: 'AL_D010_11', why: 'data-src/manual GIS 건물 파일' },
   { needle: 'CO_AP_PRC', why: 'data-src/manual 공시가격 파일' },
+  // P13 지도 이식
+  { needle: 'vendor/map-origin', why: 'vendor 원본 지도 코드' },
+  { needle: 'legacy-lookup', why: 'vendor 원본 지도 코드(TopBar)' },
+  { needle: 'tl-scrubber', why: 'vendor 원본 지도 코드(타임라인)' },
+  { needle: '/api/v1/', why: '원본 지도 서버 경로(vendor 코드)' },
+  // P9 결정: gosi.json 검수 대기 항목(pending_review)의 page_path는 사람이 원문을 찾는 텍스트 경로로만 남긴다(이미지는 없음, /dev/gosi만 표시)
+  { needle: '/pages/D', why: '원본 /pages/ 원문 쪽 이미지 경로', except: ['data/gangnam/gosi.json'] },
+  { needle: 'VWORLD_WMTS_KEY', why: '배경 지도 키 이름(키는 개발 미들웨어만 읽는다)' },
+  { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
 ];
 
 /** dist에 있으면 안 되는 파일 이름 패턴 */
@@ -40,6 +52,8 @@ export const FORBIDDEN_FILES: { re: RegExp; why: string }[] = [
   { re: /(^|[\\/])evals([\\/]|$)/, why: 'evals 폴더' },
   { re: /(^|[\\/])data[\\/]dev([\\/]|$)/, why: '개발 데이터 폴더' },
   { re: /(price_backtest|estimate_selection_log|goldset|gosi-review)/i, why: '검수·평가 파일' },
+  { re: /(^|[\\/])vendor([\\/]|$)/, why: 'vendor 폴더' },
+  { re: /(^|[\\/])pages[\\/]D\d+/, why: '원본 원문 쪽 이미지' },
 ];
 
 export interface DistHit {
@@ -67,8 +81,10 @@ export function checkDist(dir: string): DistHit[] {
     for (const x of FORBIDDEN_FILES) if (x.re.test(rel)) hits.push({ file: rel, why: x.why });
     if (!/\.(js|mjs|css|html|json|svg|map|webmanifest)$/i.test(f)) continue;
     const text = fs.readFileSync(f, 'utf8');
+    const relPosix = rel.split(path.sep).join('/');
     for (const x of FORBIDDEN_CONTENT)
-      if (text.includes(x.needle)) hits.push({ file: rel, why: x.why, needle: x.needle });
+      if (text.includes(x.needle) && !x.except?.includes(relPosix))
+        hits.push({ file: rel, why: x.why, needle: x.needle });
   }
   return hits;
 }
@@ -88,7 +104,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `check:dist 통과: dist 파일 ${files}개에 /dev 화면·evals·data-src/manual·검수 파일 없음`,
+    `check:dist 통과: dist 파일 ${files}개에 /dev 화면·evals·data-src/manual·검수 파일·vendor 코드·키 이름·원문 쪽 이미지·배경 키 미들웨어 없음`,
   );
 }
 

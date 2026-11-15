@@ -3,6 +3,7 @@
  *   - 추정 시세: index.json base_month(YYYY-MM) → 그 달 마지막 날
  *   - 금리: rates.json 시계열 마지막 달(YYYY-MM) → 그 달 마지막 날
  *   - 계획·사업 고시: gosi.json generated_at(빌드일, 서울 날짜)
+ *   - P13 지도 데이터: data/map/SNAPSHOT.json as_of(원본 지도에서 추출한 날) + 원본 커밋 7자리
  * 기준일이 오늘보다 60일 넘게 지났으면(61일부터) "데이터 기준일이 오래되었어요".
  */
 
@@ -41,7 +42,7 @@ export function isStale(baseIso: string | null, todayIso: string): boolean {
 }
 
 export interface DataDate {
-  key: 'estimates' | 'rates' | 'gosi';
+  key: 'estimates' | 'rates' | 'gosi' | 'map';
   label: string;
   /** 표시값(YYYY-MM 또는 YYYY-MM-DD) */
   shown: string;
@@ -62,6 +63,7 @@ export function dataDates(
     estimatesBaseMonth?: string | null;
     ratesLastMonth?: string | null;
     gosiGeneratedAt?: string | null;
+    mapSnapshot?: { asOf: string; commitShort: string } | null;
   },
   todayIso: string,
 ): DataDate[] {
@@ -76,5 +78,8 @@ export function dataDates(
     const d = seoulDate(src.gosiGeneratedAt);
     if (d) push('gosi', '계획·사업 고시', d, d);
   }
+  const m = src.mapSnapshot;
+  const md = m && /^(\d{4})-(\d{2})-(\d{2})$/.exec(m.asOf);
+  if (m && md) push('map', '지도 데이터', `${Number(md[2])}월 ${Number(md[3])}일(원본 커밋 ${m.commitShort})`, m.asOf);
   return out;
 }

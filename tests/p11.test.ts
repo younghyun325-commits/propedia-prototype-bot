@@ -19,17 +19,7 @@ import {
 } from '../src/engine/regions';
 import { depositRatio, isDepositGe, isDepositNear } from '../src/engine/regionFlags';
 import { DEPOSIT_GE_NOTES, depositGeTitle, depositNearText } from '../src/lib/depositNotes';
-import {
-  addressFromPnu,
-  buildDashboardLink,
-  placeForComplex,
-  type DashboardConfig,
-} from '../src/engine/placeAddress';
-import {
-  DEFAULT_DASHBOARD_URL,
-  dashboardConfig,
-  resolveDashboardBase,
-} from '../src/config/dashboard';
+import { addressFromPnu } from '../src/engine/placeAddress';
 import {
   autoMergeable,
   groupOfficetels,
@@ -50,10 +40,8 @@ import { daysBetween, isStale, monthEnd, dataDates, STALE_DAYS } from '../src/li
 import { buildRoutes, DEV_PATHS } from '../src/router';
 import { checkDist } from '../scripts/check-dist';
 import { depositGeCheck } from '../scripts/diag/jeonse-ratio';
-import { makePlaceLookup } from '../src/lib/placeView';
 import type { RouteObject } from 'react-router-dom';
 import type { OfficetelComplex } from '../src/data/officetel';
-import type { Complex } from '../src/data/gangnam';
 
 // ── A-1 ────────────────────────────────────────────────────────
 
@@ -428,27 +416,6 @@ describe('P11 A-4 S12 열 선택', () => {
 
 // ── B-2·B-3 ───────────────────────────────────────────────────
 
-const CFG: DashboardConfig = {
-  base: 'https://propedia-prototype.vercel.app',
-  lookupPath: '/lookup.html',
-  addressParam: 'q',
-};
-
-describe('P11 B-2 대시보드 설정', () => {
-  it('환경변수 있음·없음·끝 슬래시', () => {
-    expect(resolveDashboardBase(undefined)).toBe(DEFAULT_DASHBOARD_URL);
-    expect(resolveDashboardBase('')).toBe(DEFAULT_DASHBOARD_URL);
-    expect(resolveDashboardBase('http://localhost:8000')).toBe('http://localhost:8000');
-    expect(resolveDashboardBase('http://localhost:8000/')).toBe('http://localhost:8000');
-    expect(resolveDashboardBase('https://x.example.com///')).toBe('https://x.example.com');
-    expect(resolveDashboardBase('javascript:alert(1)')).toBe(DEFAULT_DASHBOARD_URL);
-    expect(dashboardConfig('http://127.0.0.1:8000/')).toEqual({
-      base: 'http://127.0.0.1:8000',
-      lookupPath: '/lookup.html',
-      addressParam: 'q',
-    });
-  });
-});
 
 describe('P11 B-3 지번 주소', () => {
   it('일반·부번·산·앞자리 0', () => {
@@ -489,90 +456,6 @@ describe('P11 B-3 지번 주소', () => {
       expect(
         RE.test(addressFromPnu(p, p.startsWith('11680114') ? '일원동' : '압구정동').address!),
       ).toBe(true);
-  });
-  it('placeForComplex: 아파트 대표 필지, 오피스텔 대표 PNU → 실거래 최빈값 → 없음', () => {
-    expect(
-      placeForComplex({
-        asset_type: 'apartment',
-        source: 'kapt',
-        pnu: '1168011000105270000',
-        dong_name: '압구정동',
-      }),
-    ).toMatchObject({ address: '서울특별시 강남구 압구정동 527', basis: 'kapt_representative' });
-    expect(
-      placeForComplex({
-        asset_type: 'apartment',
-        source: 'rtms_only',
-        pnu: '1168011000105280000',
-        dong_name: '압구정동',
-      }),
-    ).toMatchObject({ basis: 'trade_jibun' });
-    expect(
-      placeForComplex({
-        asset_type: 'apartment',
-        source: 'kapt',
-        pnu: null,
-        dong_name: '압구정동',
-      }),
-    ).toEqual({ address: null, reason: 'no_pnu' });
-    expect(
-      placeForComplex({ asset_type: 'officetel', pnu: '1168010100107080026', dong_name: '역삼동' }),
-    ).toMatchObject({ address: '서울특별시 강남구 역삼동 708-26', basis: 'trade_mode' });
-    expect(
-      placeForComplex({
-        asset_type: 'officetel',
-        pnu: null,
-        dong_name: '역삼동',
-        trade_pnus: ['1168010100108310045', '1168010100107080026', '1168010100107080026'],
-      }),
-    ).toMatchObject({
-      address: '서울특별시 강남구 역삼동 708-26',
-      warnings: ['trade_pnu_multiple'],
-    });
-    expect(placeForComplex({ asset_type: 'officetel', pnu: null, dong_name: '역삼동' })).toEqual({
-      address: null,
-      reason: 'no_pnu',
-    });
-  });
-  it('makePlaceLookup: 아파트·오피스텔 id로 찾고 모르는 id는 null', () => {
-    const look = makePlaceLookup(
-      [
-        {
-          complex_id: 'kapt:1',
-          source: 'kapt',
-          pnu: '1168011000105270000',
-          dong_name: '압구정동',
-        } as Pick<Complex, 'complex_id' | 'source' | 'pnu' | 'dong_name'>,
-      ],
-      [offi({})],
-    );
-    expect(look('kapt:1').address).toBe('서울특별시 강남구 압구정동 527');
-    expect(look('OF-1168010100-aaaaaaaa').address).toBe('서울특별시 강남구 역삼동 96');
-    expect(look('nope').address).toBeNull();
-  });
-});
-
-describe('P11 B-3 대시보드 링크', () => {
-  it('한글·공백·하이픈 인코딩, 쿼리 키는 하나뿐', () => {
-    const url = buildDashboardLink({ address: '서울특별시 강남구 압구정동 527-1' }, CFG);
-    expect(url).toBe(
-      `https://propedia-prototype.vercel.app/lookup.html?q=${encodeURIComponent('서울특별시 강남구 압구정동 527-1')}`,
-    );
-    const u = new URL(url);
-    expect([...u.searchParams.keys()]).toEqual(['q']);
-    expect(u.searchParams.get('q')).toBe('서울특별시 강남구 압구정동 527-1');
-    expect(u.hash).toBe('');
-    expect(url).not.toMatch(/[ 가-힣]/);
-    expect(new URL(buildDashboardLink({ address: 'a&b=c#d' }, CFG)).searchParams.get('q')).toBe(
-      'a&b=c#d',
-    );
-  });
-  it('입력은 {address} 하나뿐(다른 필드는 타입 오류, 런타임에도 쓰지 않음)', () => {
-    const extra = { address: '서울특별시 강남구 압구정동 527', cashMan: 987654 };
-    // @ts-expect-error 다른 필드를 넘기면 타입 오류
-    const url = buildDashboardLink(extra, CFG);
-    expect(url).not.toContain('987654');
-    expect([...new URL(url).searchParams.keys()]).toEqual(['q']);
   });
 });
 

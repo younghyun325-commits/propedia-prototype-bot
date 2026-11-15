@@ -15,6 +15,8 @@ import { REGIONS, labelOf } from '../config/options';
 import { formatManShort } from './money';
 
 export const RANGE_BASIS_TEXT = '최근 12개월 신규 계약 실거래 기준(시점 보정 없음)';
+/** P13 E: S01 기준치 상자 기준 문구 끝(국토교통부 전월세 자료 전체라 단지 목록에 없는 단지 거래도 들어간다) */
+export const RANGE_ALL_TRADES_NOTE = '(단지 목록에 없는 거래 포함)';
 export const RANGE_MIDDLE_NOTE = '‘보통’은 가운데 50% 거래 범위예요';
 export const RANGE_THIN_TEXT = '자료 적음';
 export const ASSET_LABEL: Record<AssetType, string> = {

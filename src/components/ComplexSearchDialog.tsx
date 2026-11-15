@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MapLink from './MapLink';
-import type { Place } from '../engine/placeAddress';
-import { placeOfApartment, placeOfOfficetel } from '../lib/placeView';
 import { useNavigate } from 'react-router-dom';
 import { gangnamLoaders } from '../data/loadGangnam';
 import type { GosiFile } from '../data/gosi';
@@ -256,6 +254,7 @@ function DongSummary({ bjd, name, onBack }: { bjd: string; name: string; onBack:
   const file = gangnamLoaders.rentRanges.useData();
   const listing = useAnalysisStore((s) => s.listing);
   const types = listingAssetTypes({ listing });
+  const close = useSearchDialog((s) => s.close);
   return (
     <div className="overflow-y-auto p-5" data-testid="dong-summary">
       <button type="button" onClick={onBack} className="mb-3 text-sm text-primary-ink underline">
@@ -272,6 +271,10 @@ function DongSummary({ bjd, name, onBack }: { bjd: string; name: string; onBack:
           title={`${name} 전월세 범위`}
         />
       )}
+      {/* P13 동을 고르면 S13 동네 지도로 */}
+      <div className="mt-4" data-testid="summary-map">
+        <MapLink bjd={bjd} size="md" onNavigate={close} />
+      </div>
     </div>
   );
 }
@@ -416,7 +419,7 @@ function ComplexSummary({
       <p className="mt-3 text-xs text-ink-muted">
         추정 시세는 실거래를 시점 보정해 만든 범위예요. 평형대는 전용면적 기준이에요.
       </p>
-      <MapRow place={placeOfApartment(c)} />
+      <MapRow bjd={c.bjd_code} complexId={c.complex_id} />
       {choosable && (
         <div className="mt-5 flex justify-end">
           <button
@@ -433,14 +436,12 @@ function ComplexSummary({
   );
 }
 
-/** P11 B-4 단지 요약의 "지도에서 보기"(지번 주소 1개만 넘김) */
-function MapRow({ place }: { place: Place }) {
+/** P13 단지 요약의 "지도에서 보기": S13 동네 지도로 이동(그 동, 그 단지 선택) */
+function MapRow({ bjd, complexId }: { bjd: string; complexId: string }) {
+  const close = useSearchDialog((s) => s.close);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 text-xs" data-testid="summary-map">
-      <MapLink place={place} size="md" />
-      {place.address !== null && (
-        <span className="text-ink-muted">넘기는 정보: {place.address}</span>
-      )}
+      <MapLink bjd={bjd} complexId={complexId} size="md" onNavigate={close} />
     </div>
   );
 }
@@ -583,7 +584,7 @@ function OfficetelSummary({
           <li key={n}>{n}</li>
         ))}
       </ul>
-      <MapRow place={placeOfOfficetel(o)} />
+      <MapRow bjd={o.bjd_code} complexId={o.officetel_id} />
       {choosable && (
         <div className="mt-5 flex justify-end">
           <button

@@ -1,0 +1,60 @@
+/**
+ * P13 이 앱 → 지도 연결 상태(화면 메모리만, 저장·URL 없음). S13 화면이 채우고 MapView·좌측 패널·인스펙터가 읽는다.
+ * - bjd: 고른 법정동(덮개·필터·이동 범위)
+ * - points: 이 앱 단지(아파트·오피스텔) 위치와 조건 상태(joinComplexes 결과)
+ * - dongPanel: 좌측 '이 동' 탭 내용, card: 인스펙터 맨 위 이 앱 카드
+ * 사용자 입력 값(자산·소득·대출 등)은 여기서 URL·링크로 나가지 않는다(계산된 표시만).
+ */
+import type { ReactNode } from 'react'
+import { create } from 'zustand'
+
+export type AppPointStatus = 'match' | 'other' | 'deposit_ge'
+export type AppPoint = {
+  /** 이 앱 complex_id(kapt:…, aptseq:…) 또는 officetel_id(OF-…) */
+  complexId: string
+  assetType: 'apartment' | 'officetel'
+  name: string
+  bjd: string
+  lon: number
+  lat: number
+  /** 위치 출처: 원본 단지 대표점(필지 경계) / 이 앱 GIS 건물 중심점 */
+  coord: 'origin' | 'gis_building'
+  /** 원본 지도 단지 id(apt:11680-1). 없으면 이 앱에만 있는 단지 */
+  originId: string | null
+  status: AppPointStatus
+}
+export type NoLocation = { complexId: string; name: string; assetType: 'apartment' | 'officetel'; bjd: string }
+
+export type AppLayerState = {
+  bjd: string | null
+  dongs: { bjd_code: string; name: string }[]
+  points: AppPoint[]
+  noLocation: NoLocation[]
+  dongPanel: ReactNode
+  /** 고른 단지의 이 앱 카드(없으면 null) */
+  card: (p: AppPoint) => ReactNode
+  setBjd: (code: string) => void
+}
+
+export const useAppLayer = create<AppLayerState>()(() => ({
+  bjd: null,
+  dongs: [],
+  points: [],
+  noLocation: [],
+  dongPanel: null,
+  card: () => null,
+  setBjd: () => {},
+}))
+
+/** 선택 → 이 앱 단지(원본 단지 apt:{id}는 originId로, 이 앱에만 있는 단지는 cx:{complexId}) */
+export function appPointFor(points: readonly AppPoint[], sel: { kind: string; id: string } | null): AppPoint | null {
+  if (!sel) return null
+  if (sel.kind === 'apt') return points.find((p) => p.originId === `apt:${sel.id}`) ?? null
+  if (sel.kind === 'cx') return points.find((p) => p.complexId === sel.id) ?? null
+  return null
+}
+
+/** 단지 점을 누르면: 원본 단지와 이어져 있으면 원본 인스펙터(apt), 아니면 이 앱 카드만(cx) */
+export function selectionFor(p: AppPoint): { kind: 'apt' | 'cx'; id: string } {
+  return p.originId ? { kind: 'apt', id: p.originId.replace(/^apt:/, '') } : { kind: 'cx', id: p.complexId }
+}

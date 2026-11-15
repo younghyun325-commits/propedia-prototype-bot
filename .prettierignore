@@ -5,3 +5,6 @@ docs
 package-lock.json
 data-src/derived
 evals/goldset/complexes.yaml
+# P13: 원본 지도 사본(비교용)과 옮긴 원본 코드(원본 서식 유지)
+vendor
+src/features/map

@@ -15,6 +15,8 @@ export const SECRET_KEYS = [
   'FINLIFE_API_KEY',
   'DATA_GO_KR_API_KEY',
   'VWORLD_API_KEY',
+  // P13 배경 지도(WMTS) 브라우저용 키. 개발 서버 미들웨어(/api/map-config)만 읽고, check:secrets가 dist에 값이 없는지 본다
+  'VWORLD_WMTS_KEY',
 ] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 

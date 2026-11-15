@@ -1,170 +1,207 @@
 /**
- * P11 B-4 S13 지도 대시보드 연결(흐름의 마지막 화면). 단지를 고르면 대시보드가 새 탭으로 열린다.
- * 넘기는 정보는 지번 주소 1개뿐이다(MapLink → dashboardUrl). 대시보드 상태를 미리 확인하지 않는다(네트워크 요청 없음).
- * 점수·순위 없음: "조건 맞음" 칩 하나만 붙이고, 조건 맞는 단지를 위에 둔 뒤 이름 순.
+ * P13 S13 동네 지도(흐름의 마지막 화면). 원본 지도 대시보드를 이 앱 안으로 옮겼다(src/features/map).
+ * - 고른 법정동만 또렷하게(덮개·다른 동 도형 숨김·이동 범위), 동은 ?bjd → store map.bjd → S12 맨 위 동 순서로 정한다.
+ * - 단지 점: 조건 맞음 진하게 / 그 밖 연하게 / 받을 보증금 ≥ 추정 시세 회색 테두리(S12와 같은 엔진, lib/s13Map.ts).
+ * - URL에는 bjd와 지도 값(sel·c·z·layers·base)만. 사용자 입력 값은 넣지 않는다.
+ * 점수·순위 없음.
  */
-import { useMemo } from 'react';
-import { Card, InfoNote } from '../../components/form';
-import { IconInfo, IconMap, IconShield } from '../../components/Icons';
-import MapLink from '../../components/MapLink';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import RentRangeTable from '../../components/RentRangeTable';
 import { gangnamLoaders } from '../../data/loadGangnam';
-import { deadlineState, type GosiFile } from '../../data/gosi';
-import { anyBandLabel, type AssetType } from '../../engine/areaBand';
-import { isDepositMode } from '../../engine/regions';
-import { dongItems, dongProjects, type RegionsInput } from '../../engine/regions';
-import type { Place } from '../../engine/placeAddress';
-import { PLACE_BASIS_TEXT } from '../../engine/placeAddress';
-import { todaySeoul, USE_MODE_LABEL } from '../../lib/depositNotes';
+import type { GosiFile } from '../../data/gosi';
+import { anyBandLabel } from '../../engine/areaBand';
+import { isDepositMode, type AssetRowItem, type RegionsInput } from '../../engine/regions';
+import { formatRatio } from '../../data/format';
+import { DEPOSIT_GE_NOTES, todaySeoul, USE_MODE_LABEL } from '../../lib/depositNotes';
+import { complexGosiLines } from '../../lib/gosiView';
 import { formatManShort } from '../../lib/money';
-import { JIBUN_ONLY_NOTE, isJibunOnlyDisplay } from '../../lib/officetelNotes';
-import { usePlaceLookup } from '../../lib/placeView';
+import { officetelDisplayName } from '../../lib/officetelNotes';
 import { buildOfficetelRegionsInput, buildRegionsInput } from '../../lib/regionsModel';
+import { bjdFromSearch, S13_MATCH_CHIP } from '../../lib/s13Model';
+import { complexStatuses, dongSummaryOf, firstSortedDong, type DongSummary } from '../../lib/s13Map';
 import { useFundingView } from '../../lib/useFundingModel';
-import { assetViewOf, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
-import ScreenLayout, { LoadingNote } from './ScreenLayout';
-import {
-  S13_INTRO,
-  S13_MATCH_CHIP,
-  S13_NOT_SENT,
-  S13_PICK_DONG,
-  S13_PINNED_TITLE,
-  S13_RETRY_NOTE,
-  S13_SENT,
-  s13Rows,
-  type S13Row,
-} from '../../lib/s13Model';
+import { joinComplexes, officetelCoords } from '../../features/map/joinComplexes';
+import { mapLoaders } from '../../data/mapData';
+import { useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
+import { useMapStore } from '../../features/map/state/useMapStore';
+import { selectionFor } from '../../features/map/state/appLayer';
+import { assetViewOf, listingAssetTypes, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
+import { LoadingNote } from './ScreenLayout';
+import Disclaimer from '../../components/Disclaimer';
+import { getScreen } from '../../screens';
 
-const ASSET_TEXT: Record<AssetType, string> = { apartment: '아파트', officetel: '오피스텔' };
+const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 
-function AddressText({ place }: { place: Place }) {
-  return place.address === null ? (
-    <span className="text-xs text-ink-muted">주소 없음</span>
-  ) : (
-    <span className="text-xs text-ink-sub" data-testid="sent-address">
-      {place.address}
-      <span className="ml-1 text-ink-muted">({PLACE_BASIS_TEXT[place.basis]})</span>
-    </span>
-  );
-}
-
-function RowsTable({ rows }: { rows: S13Row[] }) {
-  if (!rows.length) return <p className="text-sm text-ink-muted">이 동에 단지 자료가 없어요</p>;
+const ASSET_TEXT = { apartment: '아파트', officetel: '오피스텔' } as const;
+function Num({ label, value, testId }: { label: string; value: ReactNode; testId: string }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-white">
-      <table className="w-full text-left text-sm" data-testid="s13-table">
-        <thead className="bg-surface text-xs text-ink-muted">
-          <tr>
-            <th className="px-3 py-2 font-normal">단지</th>
-            <th className="px-3 py-2 font-normal">유형</th>
-            <th className="px-3 py-2 font-normal">평형대·면적</th>
-            <th className="px-3 py-2 text-right font-normal">추정 중심</th>
-            <th className="px-3 py-2 font-normal">신뢰도</th>
-            <th className="px-3 py-2 font-normal">연결된 사업</th>
-            <th className="px-3 py-2 font-normal">넘길 지번 주소</th>
-            <th className="px-3 py-2 font-normal">
-              <span className="sr-only">지도</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr
-              key={`${r.asset_type}-${r.complex_id}`}
-              className="border-t border-border align-top"
-              data-testid="s13-row"
-              data-match={r.matches || undefined}
-            >
-              <td className="px-3 py-2 font-medium">
-                {r.name}
-                {r.matches && (
-                  <span
-                    className="ml-2 rounded bg-primary-soft px-1.5 text-xs font-normal text-primary-ink"
-                    data-testid="match-chip"
-                  >
-                    {S13_MATCH_CHIP}
-                  </span>
-                )}
-                {isJibunOnlyDisplay(r.name) && (
-                  <span className="block text-xs font-normal text-warn-text">
-                    {JIBUN_ONLY_NOTE}
-                  </span>
-                )}
-              </td>
-              <td className="px-3 py-2">{ASSET_TEXT[r.asset_type]}</td>
-              <td className="px-3 py-2">{anyBandLabel(r.band as never)}</td>
-              <td className="px-3 py-2 text-right">
-                {r.mid_man === null ? '—' : formatManShort(r.mid_man)}
-              </td>
-              <td className="px-3 py-2">{r.grade ?? '추정 없음'}</td>
-              <td className="px-3 py-2 text-xs">
-                {r.projects.length ? (
-                  r.projects.join(', ')
-                ) : (
-                  <span className="text-ink-muted">—</span>
-                )}
-              </td>
-              <td className="px-3 py-2">
-                <AddressText place={r.place} />
-              </td>
-              <td className="px-3 py-2">
-                <MapLink place={r.place} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex items-baseline justify-between gap-2 py-0.5">
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className="font-semibold" data-testid={testId}>
+        {value}
+      </dd>
     </div>
   );
 }
 
-function DongSummary({ gosi, bjd, today }: { gosi: GosiFile | null; bjd: string; today: string }) {
-  if (!gosi) return <p className="text-sm text-ink-muted">계획·사업 고시: 데이터 없음</p>;
-  const items = dongItems(gosi, bjd);
-  const projects = dongProjects(gosi, bjd);
-  const dls = projects.flatMap((p) => p.deadlines);
-  const st = { open: 0, upcoming: 0, ended: 0 };
-  for (const d of dls) st[deadlineState(d, today)]++;
+/** 좌측 '이 동' 탭: S12 같은 동 행의 숫자(dongSummaryOf) + 동 전월세 범위(P12) + 위치 없는 단지 */
+function DongPanel({
+  summaries,
+  limitKnown,
+  mode,
+  rentRanges,
+  types,
+  noLocation,
+}: {
+  summaries: DongSummary[];
+  limitKnown: boolean;
+  mode: string;
+  rentRanges: Parameters<typeof RentRangeTable>[0]['file'];
+  types: readonly ('apartment' | 'officetel')[];
+  noLocation: { complexId: string; name: string; assetType: 'apartment' | 'officetel' }[];
+}) {
+  const first = summaries[0];
+  if (!first) return <p className="text-ink-muted">이 동 자료가 없어요</p>;
   return (
-    <div className="text-sm text-ink-sub" data-testid="s13-dong-summary">
-      {items.length + projects.length === 0 ? (
-        <p>이 동에 붙은 계획·사업 고시 자료가 없어요(자료 없음).</p>
+    <div className="space-y-4" data-testid="dong-summary-panel">
+      <div>
+        <h3 className="text-base font-semibold">{first.dong_name}</h3>
+        <p className="text-xs text-ink-muted">매수 후 {mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요</p>
+      </div>
+      {summaries.map((s) => (
+        <dl key={s.asset} className="rounded-control bg-white/60 p-2 text-xs" data-testid={`dong-summary-${s.asset}`}>
+          <p className="mb-1 font-semibold">
+            {ASSET_TEXT[s.asset]} · {anyBandLabel(s.band as never)}
+          </p>
+          <Num
+            label="조건 맞는 단지×평형대"
+            testId="dong-matches"
+            value={s.matches === null ? `추정 있음 ${s.estimated}곳(자금 계획 전이라 판정 없음)` : `${s.matches}곳`}
+          />
+          {s.deposit_ge > 0 && <Num label="받을 보증금 ≥ 추정 시세" testId="dong-deposit-ge" value={`${s.deposit_ge}곳`} />}
+          <Num
+            label="추정 시세 중앙값"
+            testId="dong-median"
+            value={s.median_price === null ? '추정 없음' : `${formatManShort(s.median_price)} (${s.median_n}곳)`}
+          />
+          <Num label="계획·사업 고시" testId="dong-gosi" value={`항목 ${s.gosi_items} · 사업 ${s.gosi_projects}`} />
+        </dl>
+      ))}
+      {!limitKnown && <p className="text-xs text-ink-muted">자금 계획(S09)을 마치면 조건 맞는 단지를 진하게 보여 줘요</p>}
+      <div className="text-xs">
+        <RentRangeTable file={rentRanges} bjd={first.bjd_code} assetTypes={types} />
+      </div>
+      <section className="text-xs" data-testid="no-location">
+        <h4 className="font-semibold">위치 없음 {noLocation.length}곳</h4>
+        {noLocation.length === 0 ? (
+          <p className="text-ink-muted">이 동 단지는 모두 지도에 있어요</p>
+        ) : (
+          <>
+            <p className="text-ink-muted">원본 단지 대표점·GIS 건물 중심점이 모두 없어 지도에 그리지 않았어요</p>
+            <ul className="mt-1 list-disc pl-4">
+              {noLocation.map((n) => (
+                <li key={n.complexId}>
+                  {n.name} ({ASSET_TEXT[n.assetType]})
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      <section className="text-xs text-ink-muted">
+        <p>
+          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#5d34a9] align-middle" /> {S13_MATCH_CHIP}
+          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#b9a3e0] align-middle" /> 그 밖
+          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-[#8b9099] bg-white align-middle" /> 받을 보증금 ≥ 추정 시세
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/** 인스펙터 맨 위 이 앱 카드 */
+function AppCard({ p, row, gosi, mode }: { p: AppPoint; row: AssetRowItem | undefined; gosi: GosiFile | null; mode: RegionsInput['mode'] }) {
+  const dep = isDepositMode(mode);
+  const lines = complexGosiLines(gosi, p.complexId);
+  return (
+    <div className="space-y-2 text-xs" data-testid="app-card-body">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="rounded-full bg-brand-indigo/10 px-2 py-0.5 font-semibold text-brand-indigo">이 앱 분석</span>
+        <span className="text-ink-muted">{ASSET_TEXT[p.assetType]}</span>
+        {p.status === 'match' && (
+          <span className="rounded-full bg-brand-indigo px-2 py-0.5 text-white" data-testid="match-chip">
+            {S13_MATCH_CHIP}
+          </span>
+        )}
+      </div>
+      <p className="text-sm font-semibold">{p.name}</p>
+      {!row ? (
+        <p className="text-ink-muted">고른 평형대에는 추정 시세가 없어요</p>
       ) : (
-        <>
-          <p>
-            고시 항목 {items.length}건 · 사업 {projects.length}건
-            {projects.length > 0 &&
-              ` (${projects.map((p) => `${p.name} ${p.stage_label ?? p.sub_stage_code}`).join(', ')})`}
-          </p>
-          <p className="text-xs">
-            기한: 진행 중 {st.open} · 시작 전 {st.upcoming} · 지난 {st.ended} ({today} 기준)
-          </p>
-        </>
+        <dl>
+          <Num
+            label={`추정 시세 범위(${anyBandLabel(row.row.area_band as never)})`}
+            testId="card-range"
+            value={
+              row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null
+                ? `${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`
+                : '—'
+            }
+          />
+          <Num label="신뢰도" testId="card-grade" value={row.row.grade ?? '—'} />
+          <Num label="전세가율" testId="card-jeonse" value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)} />
+          {dep && (
+            <Num
+              label="필요한 내 돈(중심값 기준)"
+              testId="card-funds"
+              value={row.funds_needed === null ? '보증금 자료 없음' : formatManShort(row.funds_needed)}
+            />
+          )}
+        </dl>
       )}
-      <p className="mt-1 text-xs text-ink-muted">
-        같은 내용을 대시보드에서 더 자세히 볼 수 있어요.
-      </p>
+      {p.status === 'deposit_ge' && <p className="text-warn" data-testid="card-deposit-ge">{DEPOSIT_GE_NOTES[0]}</p>}
+      <div>
+        <p className="font-semibold">관련 사업</p>
+        {lines.length ? (
+          <ul className="list-disc pl-4">
+            {lines.map((g) => (
+              <li key={`${g.name}-${g.stage}`}>
+                {g.name} · {g.stage}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
+        )}
+      </div>
+      <p className="text-ink-muted">위치: {p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'}</p>
     </div>
   );
 }
 
 export default function S13MapPage() {
+  const location = useLocation();
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
   const set = useAnalysisStore((s) => s.setSection);
   const rv = useAnalysisStore((s) => s.regions);
+  const storedBjd = useAnalysisStore((s) => s.map.bjd);
   const listing = useAnalysisStore((s) => s.listing);
-  const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
-  // P12 A-4 S12와 같은 조건(S01 listing)을 읽는다
   const assetView: RegionsAssetView = assetViewOf({ listing });
-  const needOffi = assetView !== 'apartment' || sel?.assetType === 'officetel';
+  const types = listingAssetTypes({ listing });
+  const needOffi = assetView !== 'apartment';
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();
   const rents = gangnamLoaders.rentCompare.useData();
   const index = gangnamLoaders.index.useData();
   const gosi = gangnamLoaders.gosi.useData();
+  const rentRanges = gangnamLoaders.rentRanges.useData();
   const oComplexes = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
-  const places = usePlaceLookup(needOffi);
+  const oBuildings = gangnamLoaders.officetels.useData(needOffi);
+  const origin = mapLoaders.originApartments.useData();
+  const originApts = useMemo(() => origin.data?.features.map((f) => f.properties) ?? null, [origin.data]);
   const { model, rules, rates, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
@@ -175,8 +212,7 @@ export default function S13MapPage() {
     settled(index.status) &&
     settled(gosi.status) &&
     view.status !== 'loading' &&
-    (!needOffi ||
-      (oComplexes.status === 'ready' && oEstimates.status === 'ready' && settled(oRents.status)));
+    (!needOffi || (oComplexes.status === 'ready' && oEstimates.status === 'ready' && settled(oRents.status) && settled(oBuildings.status)));
   const ctx = useMemo(() => (rules ? { rules, asOf, rates } : null), [rules, asOf, rates]);
   const input = useMemo(
     () =>
@@ -193,18 +229,7 @@ export default function S13MapPage() {
             today,
           })
         : null,
-    [
-      ready,
-      sections,
-      model,
-      ctx,
-      complexes.data,
-      estimates.data,
-      rents.data,
-      index.data,
-      gosi.data,
-      today,
-    ],
+    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, today],
   );
   const offiInput = useMemo(
     () =>
@@ -221,125 +246,122 @@ export default function S13MapPage() {
         : null,
     [input, needOffi, sections, model, ctx, oComplexes.data, oEstimates.data, oRents.data],
   );
-
-  const intro = (
-    <Card icon={<IconMap />} title="지도 대시보드 연결" testId="s13-intro">
-      <ul className="space-y-1 text-sm text-ink-sub">
-        {S13_INTRO.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>
-      <div
-        className="mt-4 rounded-control border border-primary/30 bg-primary-softer px-4 py-3 text-sm"
-        data-testid="s13-sent-box"
-      >
-        <p className="flex items-center gap-1.5 font-medium text-ink">
-          <IconShield width={16} height={16} className="text-primary" /> {S13_SENT}
-        </p>
-        <p className="mt-1 text-ink-sub">{S13_NOT_SENT}</p>
-      </div>
-    </Card>
+  const parts: RegionsInput[] = useMemo(
+    () => (!input ? [] : assetView === 'both' ? (offiInput ? [input, offiInput] : []) : assetView === 'officetel' ? (offiInput ? [offiInput] : []) : [input]),
+    [input, offiInput, assetView],
   );
+  const cur = parts[0] ?? null;
+  const dongCodes = useMemo(() => new Set(input?.dongs.map((d) => d.bjd_code) ?? []), [input]);
+  const valid = (c: string | null | undefined) => (c && dongCodes.has(c) ? c : null);
 
-  if (!input || (needOffi && !offiInput)) {
+  // 들어올 때: ?bjd → 저장된 동 → S12 맨 위 동. 고른 동은 store map.bjd에 남긴다
+  const [initialSearch] = useState(location.search);
+  // URL 값(?bjd)은 들어올 때 한 번 store에 넣는다(그 뒤에는 동 칩이 store map.bjd를 바꾼다). 데이터를 받기 전이라 먼저 반영된다
+  useEffect(() => {
+    const u = bjdFromSearch(initialSearch);
+    if (u) set('map', { bjd: u });
+    // 들어올 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const bjd = cur ? (valid(storedBjd) ?? firstSortedDong(cur, rv)) : null;
+  useEffect(() => {
+    if (!bjd) return;
+    // 같은 렌더에서 ?bjd가 먼저 store에 들어갔으면 그 값을 따른다(다음 렌더에서 bjd가 그 동으로 바뀐다)
+    const now = useAnalysisStore.getState().map.bjd;
+    if (now && now !== bjd && dongCodes.has(now)) return;
+    if (bjd !== storedBjd) set('map', { bjd });
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('bjd') !== bjd) {
+        q.set('bjd', bjd);
+        const s = q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}?${s}`);
+      }
+    } catch {
+      /* 주소를 못 바꿔도 화면은 그대로 */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bjd]);
+
+  const join = useMemo(() => {
+    if (!originApts || !complexes.data) return null;
+    const apts = types.includes('apartment')
+      ? complexes.data.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon }))
+      : [];
+    const offi =
+      types.includes('officetel') && oComplexes.data && oBuildings.data
+        ? officetelCoords(
+            oComplexes.data.complexes.map((o) => ({ officetel_id: o.officetel_id, name: officetelDisplayName(o), bjd_code: o.bjd_code, pnu: o.pnu ?? null })),
+            oBuildings.data.buildings,
+          )
+        : [];
+    const st = complexStatuses(parts);
+    return { ...joinComplexes(originApts, apts, offi, (id) => st.status.get(id) ?? 'other'), rows: st.rows };
+  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts]);
+
+  const summaries = useMemo(
+    () => (bjd ? parts.map((p) => dongSummaryOf(p, bjd)).filter((x): x is DongSummary => x !== null) : []),
+    [parts, bjd],
+  );
+  const mode = input?.mode ?? 'live';
+  const limitKnown = parts.some((p) => (isDepositMode(p.mode) || p.assetType === 'officetel' ? (p.equityMan ?? null) : p.maxPriceMan) !== null);
+
+  // 지도에 넘길 값(화면 메모리, URL·저장 없음)
+  useEffect(() => {
+    if (!input || !join || !bjd) return;
+    const noLoc = join.noLocation.filter((n) => n.bjd === bjd);
+    useAppLayer.setState({
+      bjd,
+      dongs: input.dongs.map((d) => ({ bjd_code: d.bjd_code, name: d.dong_name })),
+      points: join.points,
+      noLocation: join.noLocation,
+      dongPanel: (
+        <DongPanel
+          summaries={summaries}
+          limitKnown={limitKnown}
+          mode={USE_MODE_LABEL[mode].replace(/^매수 후 /, '')}
+          rentRanges={rentRanges.data ?? null}
+          types={types}
+          noLocation={noLoc}
+        />
+      ),
+      card: (p) => <AppCard p={p} row={join.rows.get(p.complexId)} gosi={gosi.data ?? null} mode={mode} />,
+      setBjd: (code) => set('map', { bjd: code }),
+    });
+  }, [input, join, bjd, summaries, limitKnown, mode, rentRanges.data, types, gosi.data, set]);
+
+  // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
+  useEffect(() => {
+    if (!join) return;
+    const s = useMapStore.getState().selected;
+    if (s?.kind !== 'cx') return;
+    const p = join.points.find((x) => x.complexId === s.id);
+    if (p?.originId) useMapStore.getState().select(selectionFor(p));
+  }, [join]);
+
+  const error =
+    complexes.error ?? estimates.error ?? view.error ?? origin.error ?? (needOffi ? (oComplexes.error ?? oEstimates.error) : undefined);
+  if (!input || !cur || !join || !bjd) {
     return (
-      <ScreenLayout id="S13">
-        <div className="space-y-6">
-          {intro}
-          <LoadingNote
-            error={
-              complexes.error ??
-              estimates.error ??
-              view.error ??
-              (needOffi ? (oComplexes.error ?? oEstimates.error) : undefined)
-            }
-          />
-        </div>
-      </ScreenLayout>
+      <div className="p-8">
+        <h1 className="sr-only">{getScreen('S13').title}</h1>
+        <LoadingNote error={error ?? null} />
+        <Disclaimer className="mt-4" />
+      </div>
     );
   }
-
-  const bjd = rv.mapBjd && input.dongs.some((d) => d.bjd_code === rv.mapBjd) ? rv.mapBjd : null;
-  const parts: RegionsInput[] =
-    assetView === 'both' ? [input, offiInput!] : assetView === 'officetel' ? [offiInput!] : [input];
-  const rows = bjd ? parts.flatMap((p) => s13Rows(p, bjd, places, gosi.data ?? null)) : [];
-  if (assetView === 'both')
-    rows.sort(
-      (a, b) =>
-        Number(b.matches) - Number(a.matches) ||
-        Number(b.mid_man !== null) - Number(a.mid_man !== null) ||
-        a.name.localeCompare(b.name, 'ko'),
-    );
-  const mode = input.mode ?? 'live';
-  const pinnedPlace = sel ? places(sel.complexId) : null;
-  const dongName = bjd ? input.dongs.find((d) => d.bjd_code === bjd)?.dong_name : null;
-
   return (
-    <ScreenLayout id="S13">
-      <div className="space-y-6">
-        {intro}
-
-        {sel && pinnedPlace && (
-          <Card icon={<IconInfo />} title={S13_PINNED_TITLE} testId="s13-pinned">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <span className="font-medium">{sel.name}</span>
-              <span className="text-ink-muted">
-                {sel.assetType === 'officetel' ? '오피스텔' : '아파트'} · {anyBandLabel(sel.band)}
-              </span>
-              <AddressText place={pinnedPlace} />
-              <MapLink place={pinnedPlace} size="md" />
-            </div>
-          </Card>
-        )}
-
-        <Card icon={<IconInfo />} title="동 고르기" testId="s13-dongs">
-          <p className="mb-3 text-sm text-ink-sub">
-            지금 조건:{' '}
-            {assetView === 'both'
-              ? '아파트·오피스텔'
-              : assetView === 'officetel'
-                ? '오피스텔'
-                : '아파트'}{' '}
-            · {parts.map((p) => anyBandLabel(p.band as never)).join(' · ')} · {USE_MODE_LABEL[mode]}
-            {isDepositMode(mode) ? ' (조건 판정은 S12와 같아요)' : ''}
-          </p>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label="법정동"
-            data-testid="s13-dong-chips"
-          >
-            {input.dongs.map((d) => (
-              <button
-                key={d.bjd_code}
-                type="button"
-                aria-pressed={bjd === d.bjd_code}
-                onClick={() => set('regions', { mapBjd: d.bjd_code })}
-                className={`rounded-full border px-3 py-1.5 text-sm ${
-                  bjd === d.bjd_code
-                    ? 'border-primary bg-primary-soft font-medium text-primary-ink'
-                    : 'border-border bg-white text-ink-sub hover:bg-surface'
-                }`}
-              >
-                {d.dong_name}
-              </button>
-            ))}
-          </div>
-          {!bjd && <p className="mt-3 text-sm text-ink-muted">{S13_PICK_DONG}</p>}
-        </Card>
-
-        {bjd && (
-          <section className="space-y-3" data-testid="s13-dong">
-            <h3 className="text-base font-semibold text-ink">{dongName} 단지</h3>
-            <DongSummary gosi={gosi.data ?? null} bjd={bjd} today={today} />
-            <RowsTable rows={rows} />
-          </section>
-        )}
-
-        <InfoNote testId="s13-retry" className="text-xs">
-          {S13_RETRY_NOTE}
-        </InfoNote>
+    <div className="flex min-h-[480px] flex-1 flex-col" data-testid="s13-map-page">
+      <h1 className="sr-only">{getScreen('S13').title}</h1>
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute inset-0">
+          <Suspense fallback={<div className="h-full bg-surface" data-testid="map-loading" />}>
+            <MapScreen initialSearch={initialSearch} />
+          </Suspense>
+        </div>
       </div>
-    </ScreenLayout>
+      {/* 요약 패널이 없는 화면이라 고지를 지도 아래 한 줄로 */}
+      <Disclaimer className="border-t border-border px-4 py-2" />
+    </div>
   );
 }

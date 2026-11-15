@@ -35,4 +35,5 @@ export const EXAMPLE_SECTIONS: AnalysisSections = {
   opportunity: {},
   assumptions: {},
   regions: {},
+  map: {},
 };

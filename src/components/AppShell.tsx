@@ -14,6 +14,8 @@ export default function AppShell() {
   const current = SCREENS.find((s) => s.path === pathname.replace(/\/+$/, ''));
   const [collapsed, setCollapsed] = useState(false);
   const rules = useRules();
+  // P13 S13 동네 지도: 본문을 지도로 꽉 채운다(여백·요약 패널 없음)
+  const fullBleed = current?.id === 'S13';
 
   return (
     <div className="flex h-screen min-w-[900px] bg-white font-sans text-ink">
@@ -32,10 +34,16 @@ export default function AppShell() {
         )}
         {/* 1024px 미만: 요약 패널을 본문 아래로 내리고 한 번에 스크롤 */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-          <main className="min-w-0 flex-1 px-8 py-10 lg:overflow-y-auto xl:px-12">
-            <Outlet />
-          </main>
-          {current && <SummaryPanel screen={current} />}
+          {fullBleed ? (
+            <main className="relative flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden" data-testid="main-full">
+              <Outlet />
+            </main>
+          ) : (
+            <main className="min-w-0 flex-1 px-8 py-10 lg:overflow-y-auto xl:px-12">
+              <Outlet />
+            </main>
+          )}
+          {current && !fullBleed && <SummaryPanel screen={current} />}
         </div>
       </div>
       <ComplexSearchDialog />

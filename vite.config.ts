@@ -4,6 +4,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { goldsetPageData } from './scripts/gangnam/goldset';
+import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -59,7 +60,8 @@ function devGoldset(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), devGoldset()],
+  // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
+  plugins: [react(), devGoldset(), mapConfigDevPlugin()],
   test: {
     globals: true,
     environment: 'jsdom',

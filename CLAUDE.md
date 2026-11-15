@@ -2,8 +2,8 @@
 
 Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타깃: 수도권 투자를 원하는 지방 자산가)가
 매물 조건·보유 재산·소득과 기존 대출을 입력하면 대출 한도와 상품 비교, 마련 가능 금액과 최대 시세,
-기회비용 대비 필요 수익률, 조건에 맞는 지역 목록을 보여 준다. 지도 대시보드(S13)는 기존 사이트
-https://propedia-prototype.vercel.app 으로 링크한다.
+기회비용 대비 필요 수익률, 조건에 맞는 지역 목록을 보여 준다. 지도(S13 동네 지도)는 P13부터 원본 지도 대시보드를
+이 앱 안으로 옮겨 정적 스냅샷(public/data/map)으로 그린다.
 
 작업을 시작할 때마다 이 파일을 먼저 읽는다.
 
@@ -12,6 +12,8 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 1. 서버가 없다. 정적 사이트(Vite 빌드 결과)만 Vercel에 올린다. 사용자의 재산·소득·대출 입력은
    브라우저(localStorage) 밖으로 보내지 않는다. 외부 분석 도구, 폰트 CDN, 외부 API 호출을 앱
    런타임에 넣지 않는다. 폰트는 로컬 파일로 번들한다.
+   (P13 예외) S13 배경 지도 타일(브이월드 WMTS `api.vworld.kr/req/wmts`)만 실행 중 바깥으로 요청한다. 타일 좌표만 실리고 사용자 입력은
+   싣지 않는다. 키는 빌드에 넣지 않고 /api/map-config(개발 미들웨어·배포 전 Vercel 함수)에서 받는다(HUMAN_TODO 확인 대기).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -159,22 +161,22 @@ https://propedia-prototype.vercel.app 으로 링크한다.
 - (P11 A-4) S12 열은 src/lib/regionColumns.ts: 늘 보임(동·조건 맞는 수·필요한 내 돈 또는 추정 시세 중앙값·계획·사업 고시, 끌 수 없음) / 기본 보임
   (전세가율·필요 상승률) / 기본 숨김(전환율·3년 변동률 둘·추정 없음·커버리지). 고른 열은 store `regions.columns`(persist). 첫 열 고정, 숫자 열 오른쪽
   정렬, 퍼센트 단위는 열 머리로(금액은 money.ts 표기 그대로).
-- (P11 B-0) **지도 대시보드는 별도 서비스다. 이 앱은 지번 주소 1개만 넘긴다.** 자산·소득·대출·보증금·활용 방식·최대 매입가·필요한 내 돈 등
+- (P11 B-0, **P13에서 대체**: 외부 대시보드 링크 없음, 아래 P13) **지도 대시보드는 별도 서비스다. 이 앱은 지번 주소 1개만 넘긴다.** 자산·소득·대출·보증금·활용 방식·최대 매입가·필요한 내 돈 등
   사용자 입력은 URL 쿼리·해시·referrer·postMessage·쿠키 어떤 경로로도 넘기지 않는다. 링크는 새 탭, `rel="noopener noreferrer"` +
   `referrerPolicy="no-referrer"`(components/MapLink.tsx), index.html referrer `same-origin`. 대시보드 저장소는 읽기만 한다.
   주소는 코드에 박지 않고 `VITE_DASHBOARD_URL`(비밀 값 아님, 기본 https://propedia-prototype.vercel.app)을 src/config/dashboard.ts 한 곳에서 읽는다.
   조회 경로·파라미터는 `/lookup.html?q=`(대시보드 public/assets/lookup.js `qs('q')`, 운영 사이트와 같음 2026-11-15 확인).
   대시보드는 법정동 단독 조회를 받지 않아 S12 동 행 "지도에서 보기"는 S13으로 가서 단지를 고른다.
-- (P11 B-3) 지번 주소는 src/engine/placeAddress.ts: `addressFromPnu`("서울특별시 강남구 {동} {산 }{본번}{-부번}", 대시보드 JIBUN_RE 형식, 강남구 밖·
+- (P11 B-3, **P13**: placeAddress.ts에는 `addressFromPnu`만 남음) 지번 주소는 src/engine/placeAddress.ts: `addressFromPnu`("서울특별시 강남구 {동} {산 }{본번}{-부번}", 대시보드 JIBUN_RE 형식, 강남구 밖·
   형식 오류는 null+사유), `placeForComplex`(아파트 complexes.json pnu = K-apt 대표 지번 또는 실거래 지번, 오피스텔 officetels-complexes.json `pnu` =
   실거래 PNU 최빈값), `buildDashboardLink`(입력 타입 `{address}` 하나, 다른 필드는 타입 오류, 쿼리 키 하나) — **대시보드 URL은 이 함수로만 만든다.**
   좌표는 쓰지 않는다.
-- (P11 B-4) S13(/analyze/map)이 흐름의 마지막 화면(progress 1, 다음 버튼 없음). S09 미완료여도 들어간다. 고른 동은 store `regions.mapBjd`
-  (URL에 넣지 않음). S06 고른 단지는 맨 위 고정, 조건 맞는 단지는 "조건 맞음" 칩 하나만(점수·순위 없음). 대시보드 상태를 미리 확인하지 않는다.
+- (P11 B-4) S13(/analyze/map)이 흐름의 마지막 화면(progress 1, 다음 버튼 없음). S09 미완료여도 들어간다. (P13: 고른 동은 store `map.bjd`,
+  URL `?bjd`. 단지 고르기 목록·고정 단지 카드는 지도 점과 인스펙터로 바뀜.) 조건 맞는 단지는 "조건 맞음" 하나만(점수·순위 없음).
 - (P11 C-1) `/dev/*` 라우트는 `import.meta.env.DEV`일 때만 동적 import로 등록한다(router.tsx `buildRoutes`). 운영 빌드 검사는 `npm run check:dist`.
 - (P11 C-3) 데이터 파일을 못 읽으면 공통 오류 화면(components/DataError.tsx, "다시 시도"). 사이드바 아래 데이터 기준일(추정 시세 기준월·금리
   마지막 달·고시 빌드일), 60일 넘게 지나면(61일부터) "데이터 기준일이 오래되었어요"(src/lib/dataDates.ts).
-- (P12 A-0) **매물 유형과 활용 방식은 매물 조건 화면(S01, 명세의 'S02 매물 조건')에서만 입력한다. 다른 화면은 읽기만 한다.** store
+- (P12 A-0) **매물 유형과 활용 방식은 매물 조건 화면(S01)에서만 입력한다. 다른 화면은 읽기만 한다.** store
   `listing.assetTypes`(1개 이상, 'apartment'|'officetel')·`listing.use`('live'|'jeonse'|'wolse', 기본 ['apartment']·'live'). 읽을 때는
   `listingAssetTypes`·`listingUse`·`assetViewOf`(src/store/analysis.ts). S12·S13은 S01 조합에 맞는 항목만 보이고 조건을 바꾸는 칩을 두지 않는다
   (평형대 칩은 탐색용이라 S12에 둔다). 유형 둘이면 단지×평형대 표, 이름은 "아파트·오피스텔". 활용 방식 문구는 늘 "매수 후 …"(USE_MODE_LABEL).
@@ -187,6 +189,33 @@ https://propedia-prototype.vercel.app 으로 링크한다.
   '보통' = 25~75% 분위). 자료가 없는 자치구에 강남구 값을 대신 보여 주지 않는다. S01 기준치 상자의 평형대 칩은 입력값에 저장하지 않는다.
 - (P12 C) 선호 조건 교육 항목(초품아 포함 6개)은 `preferences.education`에 저장만 하고 지역 목록에 쓰지 않는다("지역 목록 반영 준비 중").
   거리 기준은 P14에서 데이터와 함께 정한다. '빼고 볼 매물'은 없앴다(지역 계산에 쓰인 적 없음).
+- (P13) 화면 번호는 코드 기준: S01 = 매물 조건, S12 = 지역 목록, S13 = 동네 지도(`/analyze/map`, navLabel '동네 지도').
+- (P13) **지도는 이 앱 안(src/features/map)**. 원본(../propedia-pretotype-main/web, 커밋 8ae7582)은 vendor/map-origin에 비교용으로만 두고 빌드·린트·
+  테스트에서 뺀다(ORIGIN.md에 sha256). 원본 저장소는 읽기만 한다(작업 앞뒤 `git status --porcelain` 같음). 원본 서버 API는 `npm run map:export`가
+  오늘 기준으로 public/data/map/에 정적 JSON으로 저장한다(src/features/map/infra/snapshotPath.ts가 경로 한 곳, id의 ':'는 '__'). config(키)·timeline·
+  필지 조회(parcel-at·parcel·feature/parcel)·참고 WMS는 저장하지 않는다. 원본 전용 링크(/pages/·/docs.html·/api/)는 null, `source_url`은 그대로.
+  지오코더 흔적이 있으면 실패. SNAPSHOT.json(원본 커밋·추출 시각·기준일·sha256·제외 사유)이 사이드바 데이터 기준일 "지도 데이터"(60일 경고)에 쓰인다.
+- (P13) **public/data/map의 좌표는 원본 지도 데이터**(필지 경계 대표점·원자료 좌표, 지오코더 아님, docs/map-inventory.md 4절)라
+  P5.2 'gis_building만' 검사에서 이 폴더만 뺀다. 이 앱 단지 좌표(complexes.json 등)는 계속 gis_building만.
+- (P13) S13 URL 허용 키는 `bjd`와 원본 지도 값 `sel`·`c`·`z`·`layers`·`base`뿐(state/url.ts `S13_URL_KEYS`·`parseAppUrl`·`toAppSearch`·`mergeAppSearch`).
+  원본의 op·ov·tab·poi·route·r·t는 읽지도 쓰지도 않는다. S12 동 행 → `s13Url({bjd})`(lib/s13Model.ts), 단지 → `sel=cx:{complex_id}`.
+  동 정하기: ?bjd(들어올 때 한 번 store `map.bjd`에) → `map.bjd` → S12 맨 위 동(lib/s13Map.ts `firstSortedDong`, S12와 같은 정렬·필터). persist v4 migrate가
+  옛 regions.mapBjd를 map.bjd로 옮긴다.
+- (P13) 동 강조(src/features/map/map/focus.ts, 상수 `FOCUS`): 덮개 = 구 bbox + 5km 사각형에 고른 동 외곽 고리를 구멍으로(동 안 구멍은 다시 덮음), 흰색 0.6,
+  경계선 브랜드 색 2.5px. 다른 동 도형(단지·사업·영향권·규제·필지)은 bjd_code로 뺀다(없으면 `tagBjd`: PNU 앞 10자리 → 대표점이 든 동, 영향권은 사업의 동).
+  점(학교·역·정류장·편의시설)은 `focusPoints`로 동 안·경계 100m 안만 남기고 100m 안은 0.4배 흐리게. 이동 범위 = 동 bbox + 500m(`maxBoundsFor`, 지도 중심
+  제한으로 적용 — 원본처럼 maxBounds 대신). 진짜 흐림(backdrop-filter, SVG clip-path 구멍)은 `VITE_MAP_FOCUS_BLUR=1`일 때만(기본 꺼짐).
+- (P13) 단지 연결(joinComplexes.ts): 이 앱 대표 PNU가 원본 단지 신고 PNU 목록에 있으면 후보, 하나면 연결, 여럿이면 aptSeq 같은 것 하나만, 원본 단지 하나에
+  이 앱 단지 하나. 위치: 원본 대표점 → GIS 건물 중심점(오피스텔은 같은 PNU 건물, officetels.json) → '위치 없음' 목록. 색: 조건 맞음 진하게 / 그 밖 연하게 /
+  보증금 ≥ 추정 시세 회색 테두리(lib/s13Map.ts `complexStatuses` = engine/regions.ts `assetRows`). '이 동' 탭 숫자는 `dongSummaryOf` = S12 같은 동 행(테스트).
+- (P13) 배치: 이 앱 사이드바·상단 바 안 본문을 지도로 채운다(AppShell fullBleed, 요약 패널 없음, 고지는 지도 아래 한 줄). 원본 TopBar 없음. 좌측 패널
+  탭 이 동·레이어·사업·고시('상태'는 /dev/map-status), 인스펙터 400px, 지도 위 동 칩 14개, 오른쪽 위 배경 전환·3D. 넓이 단계: 창 < 1024 하단 시트,
+  지도 영역 폭 ≥ 1280 wide, 그 밖 mid(인스펙터는 고를 때만 겹침). 지도 스타일은 `.map-scope` 아래만(src/features/map/map.css), Tailwind 색 ink·ink.muted는
+  CSS 변수 + 앱 기본값(지도 안에서만 원본 값).
+- (P13) React 18 유지(원본 19 전용 기능은 GlassPanel ref 2곳 → forwardRef). 옮긴 원본 테스트는 tsconfig.map-tests.json(noUncheckedIndexedAccess 끔)으로
+  타입 검사. ESLint `react-hooks/refs`·`set-state-in-effect`는 src/features/map에서만 끈다(원본 패턴).
+- (P13) 이번에 뺀 것: 기준일 타임라인·t, 지도 클릭 필지 조회(누르면 "필지 정보는 다음 업데이트에서 볼 수 있어요", P14), 원본 명령 팔레트(이 앱 Ctrl K,
+  단지·동 요약에 "지도에서 보기"), 참고 WMS 3종('준비 중'), 버스 노선 선택·반경 보기(flags.ts로 끔), 원본 상단 바 설정 메뉴.
 
 ## 2. 기술 스택
 
@@ -223,10 +252,16 @@ scripts/build-rents.ts     전월세 비교 → public/data/gangnam/rent-compare
 scripts/import-gosi.ts     프로토타입(PRETOTYPE_DIR) 추출 결과 → public/data/gangnam/gosi.json(import:gosi). 순수 함수는 scripts/gosi/transform.ts
                            (Node 22.5+ 확인, data-src/manual/gosi-review.yaml 검수 양식 반영)
 scripts/diag/jeonse-ratio.ts 전세가율 진단(diag:jeonse, 읽기 전용). 판정은 diagnoseDong 순수 함수. P11 `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(depositGeCheck)
-scripts/diag/dashboard.ts  P11 대시보드 저장소 찾기·주소 파라미터 확인(diag:dashboard, 읽기 전용)
 scripts/check-dist.ts      P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지(check:dist)
 scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
+scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링크 정리·지오코더 검사)·mapConfig.ts(/api/map-config 개발 미들웨어)
+api/map-config.ts          P13 운영용 배경 키 함수(Vercel, 아직 배포 안 함)
+public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json)
+vendor/map-origin/         P13 원본 지도 web/src 사본(비교용, 빌드·린트·테스트 제외, ORIGIN.md)
+docs/map-inventory.md      P13 원본 지도 조사(스택·React 19 기능·서버 의존·데이터 출처·이식 판정)
+src/features/map/          P13 S13 지도(원본 구조 map·panel·inspector·infra·market·state·ui·copy·api + MapScreen·joinComplexes·flags·map.css)
+src/data/mapData.ts        P13 원본 단지 목록·SNAPSHOT 로더(앱 쪽)
 scripts/build-rent-ranges.ts P12 동네 전월세 범위(build:rent-ranges) → gangnam/rent-ranges.json. 순수 함수는 scripts/rents/ranges.ts
 scripts/build-officetels.ts P10 오피스텔 단지 묶기(build:officetels) → gangnam/officetels-complexes.json. 순수 함수는 scripts/officetel/group.ts
 scripts/estimate/build-officetels.ts P10 오피스텔 지수 선택·추정·범위 보정·rolling(build:officetel-estimates, backtest --asset=officetel)
@@ -245,7 +280,6 @@ scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
 src/screens.ts             화면 13개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
 src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), 404)
-src/config/dashboard.ts    P11 대시보드 주소(VITE_DASHBOARD_URL)·조회 경로·파라미터 이름
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
@@ -263,7 +297,7 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   funding.ts               P9 받는 보증금 반영 최대 매입가·필요한 내 돈·행 보증금(depositForRow)
   regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
   rentAdjust.ts            P10 전세 면적 보정(adjustedJeonse·jeonseRatio·보증금 범위·area_mismatch 판정·지수 k개월 변동)
-  placeAddress.ts          P11 PNU → 지번 주소, 단지 → 넘길 장소, 대시보드 링크(유일한 URL 생성 함수)
+  placeAddress.ts          P11 PNU → 지번 주소(P13: 대시보드 링크 부분 삭제)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -277,7 +311,8 @@ src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, 
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
                            opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
                            regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
-                           P11 regionColumns.ts(S12 열 선택)·placeView.ts(단지 → 장소)·s13Model.ts·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구,
+                           P11 regionColumns.ts(S12 열 선택)·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구,
+                           P13 s13Model.ts(S13 주소)·s13Map.ts(S13 동 요약·단지 색, S12와 같은 엔진),
                            P12 rentRangeView.ts(전월세 기준치·동 범위 문구)
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
@@ -291,6 +326,7 @@ src/pages/dev/ComplexesPage.tsx /dev/complexes 강남구 단지·실거래 확�
 src/pages/dev/EstimatesPage.tsx /dev/estimates 추정 시세·지수 그래프(SVG)·백테스트 확인 (사이드바에 넣지 않음)
 src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보기 서버만 /data/dev/goldset.json 제공, 운영 빌드에 없음)
 src/pages/dev/GosiPage.tsx      /dev/gosi 계획·사업 고시 근거 확인(문서·항목·사업·단지 연결·제외 건수, 사이드바에 넣지 않음)
+src/pages/dev/MapStatusPage.tsx /dev/map-status P13 원본 지도 '상태' 탭(manifest·health·SNAPSHOT)
 src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
@@ -320,7 +356,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run confirm:official`          | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                                                                                              |
 | `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                                               |
 | `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                                           |
-| `npm run diag:dashboard`            | P11 지도 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)                                                                                     |
+| `npm run map:export`                | P13 원본 지도 API(.venv, 127.0.0.1:8000)를 띄워 오늘 기준 정적 스냅샷 → public/data/map/(SNAPSHOT.json), 원본 git status 앞뒤 비교 |
 | `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤)                                                                         |
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
@@ -510,7 +546,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P10 전세 지수·면적 보정·오피스텔 시세 추정** ← 완료(2026-11-15)
 - **P11 P10 마무리·S13 지도 대시보드 연결·검토 준비(배포 없음)** ← 완료(2026-11-15)
 - **P12 조건 구조 정리(S01 단일 입력)·전월세 기준치·동네 전월세 범위·선호 조건 정리** ← 완료(2026-11-15)
-- **P13 이후 POI·조건 판정**(교육 항목 거리 기준은 P14)
+- **P13 지도 대시보드 이식 1부(정적 스냅샷·S13 동네 지도·동 강조)** ← 완료(2026-11-15)
+- **P14 이후** 실시간 필지 조회·즐겨찾기·"다음으로"·S14~S17, POI·조건 판정(교육 항목 거리 기준)
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -686,7 +723,7 @@ sel=parcel:{PNU}로 필지 선택 가능하지만 쓰지 않음), 법정동 단�
 보증금 ≥ 추정 시세 행을 뺀 값이다. 퍼센트 열은 셀에서 %를 빼고 열 머리에 단위를 적었다(금액은 그대로). 대표 시연 목록에서 527이 한양7차, 528이 한양아파트로 적혀 있어
 HUMAN_TODO에 확인 항목을 남겼다.
 
-**2026-11-15 · P12** — 배포 없음. 코드상 매물 조건 화면은 S01(명세의 'S02 매물 조건'), 희망 자치구는 같은 화면의 관심 지역(conditions.regions)이다.
+**2026-11-15 · P12** — 배포 없음. 매물 조건 화면은 S01, 희망 자치구는 같은 화면의 관심 지역(conditions.regions)이다.
 A: store에 `listing`(assetTypes·use)·`preferences`(education)·`nav`(returnTo) 추가, persist v2 → v3 migrate(opportunity.use → listing.use,
 regions.assetType apartment/officetel/both → 배열, 기본 아파트·실거주, 옛 키와 최근 분석 스냅샷까지 정리). S01: 거래 방식 고정 문구, 매물 유형 복수(TileGroup
 multi, 빌라 등 '준비 중'), 활용 방식 카드(매수 후 …)와 S01 완료 조건(유형 1개 이상·활용 방식). S10 활용 방식 읽기 전용 + "매물 조건에서 바꾸기"(돌아오기).
@@ -697,3 +734,17 @@ C: 교육 항목 5개 추가(초품아 포함 6개 저장만, "지역 목록 반
 금지어에 적당·싸다·비싸다. 테스트 629개(+36), lint·build·check:dist 통과. 해석: 초품아도 지역 필터에 쓰인 적이 없어 교육 항목과 같이 preferences.education으로
 옮기고 '준비 중'을 붙였다. 전월세 범위의 아파트는 국토교통부 아파트 전월세 자료 전체(단지 매칭과 무관)다. 기준치 상자는 활용 방식 카드 안 맨 아래에 둔다.
 아파트·오피스텔 표에는 동 행이 없어 동 필터를 고르면 동 전월세 범위를 보인다. 관심 지역 칩의 강남구 밖 구는 지금도 비활성이라 '자료 없음' 줄은 옛 저장값에서만 보인다.
+
+**2026-11-15 · P13** — 배포 없음(push·vercel 안 함). 원본 지도(../propedia-pretotype-main 8ae7582, 작업 앞뒤 git status 비어 있음)를 이 앱 S13으로 옮겼다.
+B: docs/map-inventory.md — 원본 React 19·Tailwind 4·oxlint, React 19 전용 기능 2곳(GlassPanel ref, forwardRef로 고침), 서버 경로 (가) manifest·health·timeline,
+(나) notices·projects·feed·feature(사업 2·규제 5·단지 685)·실거래, (다) config·parcel-at·parcel·feature/parcel·WMS. 지도 그리기에 실시간 2개(타일·키) → 진행.
+좌표는 필지 경계 대표점·원자료(지오코더 아님). C: React 18 유지, maplibre-gl 6.17.0·react-map-gl 8.1.3·react-query 5.107.1·d3-scale 4.0.3·d3-shape 3.2.1·
+lucide-react 1.70.0(원본과 같은 버전). map:export: 1,403개 파일 15.72MB(gzip 2.22MB), 링크 null page_image 142·docs_url 47·tile_url 3·progress_url 2,
+제외 config·timeline·필지 조회·WMS·/pages/. vendor/map-origin 98개 파일. D: 동 덮개·동 필터·경계 100m 흐림·동 bbox+500m, 단지 연결 628(PNU 622·aptSeq 6)·
+원본에만 57·이 앱에만 85·같은 PNU 못 고름 4, 위치 원본 대표점 628·GIS 234·없음 69. 진짜 흐림 헤드리스 Chrome 60.1fps(끔 60.2) — 기본 꺼짐 유지.
+첫 화면 JS 201.3KB gzip(P11 186KB), 지도 묶음 MapView 321.9KB·MapScreen 24.1KB·Inspector 12.2KB gzip(지연 로드). E: S01 "지금은 강남구만 자료가 있어요",
+기준치 상자 "(단지 목록에 없는 거래 포함)", 화면 번호 코드 기준 통일. 테스트 783개(+154: 원본 테스트 11개 파일 이식 + P13), lint·build·check:dist 통과.
+해석: 이동 범위는 maxBounds 대신 지도 중심 제한(원본 방식, 화면이 동보다 넓어도 줌이 막히지 않게). 다른 동 도형은 레이어 필터 대신 불러온 데이터에서 뺐다
+(사업·규제에 bjd_code가 없어 tagBjd로 붙임). 넓이 단계는 지도 영역 폭(본문 1280 미만이면 mid, 1440 창도 mid)이고 mid에서도 좌측 패널은 펼쳐 둔다('이 동' 기본).
+S13은 요약 패널 없이 지도로 채우고 고지는 지도 아래 한 줄. 원본 단지 응답(apartments/{id})은 feature/apartment와 같아 저장하지 않고 면적대별 실거래를 단지 파일 하나로 묶었다.
+gosi.json 검수 대기 page_path(P9 결정, 텍스트 경로)는 check:dist '/pages/D' 검사에서 그 파일만 뺐다. diag:dashboard·config/dashboard·placeView는 지웠다.

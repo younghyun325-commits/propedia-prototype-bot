@@ -523,7 +523,9 @@ function* objectsWithLat(v: unknown): Generator<Record<string, unknown>> {
 describe('원칙: 좌표 출처', () => {
   it('public/data 어디에도 coord_source가 gis_building이 아닌 좌표가 없다(의심 목록 제외)', () => {
     let n = 0;
-    for (const f of jsonFiles(path.join(ROOT, 'public', 'data'))) {
+    // P13: public/data/map/은 원본 지도 스냅샷(좌표 = 필지 경계 대표점·원자료 좌표, docs/map-inventory.md 4절). 지오코더 흔적은 아래·map:export가 검사
+    const MAP_DIR = path.join(ROOT, 'public', 'data', 'map');
+    for (const f of [...jsonFiles(path.join(ROOT, 'public', 'data'))].filter((x) => !x.startsWith(MAP_DIR))) {
       const data = JSON.parse(fs.readFileSync(f, 'utf8')) as unknown;
       for (const o of objectsWithLat(data)) {
         if ('reason' in o) continue; // stats.json 의심 목록(좌표를 쓰지 않은 값)

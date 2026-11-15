@@ -30,6 +30,7 @@ export const DEV_PATHS = [
   '/dev/goldset',
   '/dev/estimates',
   '/dev/gosi',
+  '/dev/map-status',
 ] as const;
 
 /**
@@ -65,6 +66,10 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       {
         path: '/dev/gosi',
         lazy: () => import('./pages/dev/GosiPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: '/dev/map-status',
+        lazy: () => import('./pages/dev/MapStatusPage').then((m) => ({ Component: m.default })),
       },
     ]
   : [];
