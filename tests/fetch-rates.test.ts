@@ -12,6 +12,7 @@ import {
   parseEcosSearch,
   validateRatesFile,
   validateSeriesConfig,
+  isRateSeries,
   type ConfirmedSeries,
   type EcosRow,
 } from '../scripts/ecos';
@@ -98,7 +99,11 @@ describe('ECOS 설정·응답 확인', () => {
     const r = validateSeriesConfig(raw);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.series.map((s) => [s.key, s.stat_code, s.item_code, s.ecos_item_name])).toEqual([
+      expect(
+        r.series
+          .filter(isRateSeries)
+          .map((s) => [s.key, s.stat_code, s.item_code, s.ecos_item_name]),
+      ).toEqual([
         ['deposit.term', '121Y002', 'BEABAA2113', '정기예금(1~2년 미만) 2)'],
         ['savings.total', '121Y002', 'BEABAA2', '저축성수신'],
         ['loan.total', '121Y006', 'BECBLA01', '대출평균 1)'],

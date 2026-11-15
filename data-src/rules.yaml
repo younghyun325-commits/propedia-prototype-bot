@@ -621,3 +621,66 @@
   checked_on: 2026-11-15
   verified: false
   note: 임차인 전세대출 가능 여부가 상품·건물 요건에 따라 달라 확인하지 못함
+
+# ── P16 주가지수 비교(S10·S11) ────────────────────────────────
+# 주식 세금·수수료는 확인 전이라 모두 null. 계산하지 않고 "반영 안 됨"으로 보인다(지어내지 않음).
+
+- rule_key: tax.stock.domestic_capital_gains
+  version: 1
+  category: stock
+  label: 국내주식 양도소득세
+  condition: { asset: stock_domestic }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-16
+  verified: false
+  note: 국내주식 양도소득세 과세 대상(대주주 기준 등)을 확인하지 못함
+
+- rule_key: tax.stock.overseas_capital_gains
+  version: 1
+  category: stock
+  label: 해외주식 양도소득세
+  condition: { asset: stock_overseas }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-16
+  verified: false
+  note: 해외주식 양도소득세율·기본공제를 확인하지 못함
+
+- rule_key: tax.stock.dividend
+  version: 1
+  category: stock
+  label: 배당소득세
+  condition: { asset: stock }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-16
+  verified: false
+  note: 배당소득 과세는 가격 지수 기준이라 계산하지 않음
+
+- rule_key: cost.stock.trading
+  version: 1
+  category: stock
+  label: 주식 매매 수수료·환전 비용
+  condition: { asset: stock }
+  value: null
+  unit: text
+  effective_from: 2026-01-01
+  effective_to: null
+  source_title: null
+  source_url: null
+  checked_on: 2026-11-16
+  verified: false
+  note: 매매 수수료·환전 비용은 금융사마다 달라 계산하지 않음

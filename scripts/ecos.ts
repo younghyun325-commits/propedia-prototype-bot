@@ -37,8 +37,16 @@ export const EcosSeriesRowSchema = z.strictObject({
   item_code: z.string().min(1).nullable(),
   ecos_item_name: z.string().min(1).nullable(),
   cycle: z.literal('M', { error: "cycle은 월별 'M'이어야 합니다" }),
+  /** P16: 'index'는 주가지수·환율(fetch:indices가 쓴다). 없으면 금리(fetch:rates) */
+  group: z.enum(['rate', 'index']).optional(),
+  /** P16 두 번째 항목(환율 표의 측정항목 '말일자료' 등) */
+  item_code2: z.string().min(1).optional(),
+  ecos_item_name2: z.string().min(1).optional(),
 });
 export type EcosSeriesRow = z.infer<typeof EcosSeriesRowSchema>;
+/** fetch:rates가 받는 금리 행(group이 index가 아닌 것) */
+export const isRateSeries = (r: { group?: string }) => r.group !== 'index';
+
 export type ConfirmedSeries = EcosSeriesRow & {
   stat_code: string;
   item_code: string;

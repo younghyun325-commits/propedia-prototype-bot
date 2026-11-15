@@ -32,7 +32,8 @@ export const S14_EMPTY = '아직 별표한 단지가 없어요';
 export const S14_GO_MAP = '지도로 가기';
 /** P15 A-1 다음 버튼 규칙("다음 · {다음 화면 navLabel}"), 준비 중이라 비활성 */
 export const S14_NEXT_LABEL = nextButtonLabel(getScreen('S15'));
-export const S14_PARCEL_RELOOKUP = '토지 정보는 저장하지 않아요. 지도에서 보기로 다시 조회해 주세요';
+export const S14_PARCEL_RELOOKUP =
+  '토지 정보는 저장하지 않아요. 지도에서 보기로 다시 조회해 주세요';
 
 /** 지도에서 보기 주소(그 동·그 단지 선택). 필지는 sel=parcel:{PNU} */
 export function favoriteMapUrl(f: Favorite): string {
@@ -77,7 +78,11 @@ function FavoriteCard({
   const dep = isDepositMode(mode);
   const parcel = f.kind === 'parcel' ? sessionParcels.get(f.id) : undefined;
   return (
-    <li className="rounded-card border border-border bg-white p-4" data-testid="fav-card" data-key={f.key}>
+    <li
+      className="rounded-card border border-border bg-white p-4"
+      data-testid="fav-card"
+      data-key={f.key}
+    >
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs text-ink-muted">
@@ -125,12 +130,22 @@ function FavoriteCard({
         {f.kind === 'parcel' ? (
           <>
             <Row label="용도지역" testId="fav-zone" value={parcel?.zone ?? '—'} />
-            <Row label="면적" testId="fav-area" value={parcel?.area_m2 != null ? `${parcel.area_m2.toLocaleString('ko-KR')}㎡` : '—'} />
-            {!parcel && <p className="mt-1 text-xs text-ink-muted" data-testid="fav-parcel-note">{S14_PARCEL_RELOOKUP}</p>}
+            <Row
+              label="면적"
+              testId="fav-area"
+              value={parcel?.area_m2 != null ? `${parcel.area_m2.toLocaleString('ko-KR')}㎡` : '—'}
+            />
+            {!parcel && (
+              <p className="mt-1 text-xs text-ink-muted" data-testid="fav-parcel-note">
+                {S14_PARCEL_RELOOKUP}
+              </p>
+            )}
           </>
         ) : !row ? (
           <p className="text-sm text-ink-muted" data-testid="fav-no-estimate">
-            {f.area_band ? `${anyBandLabel(f.area_band as never)}에는 추정 시세가 없어요` : '평형대를 정하지 않아 추정 시세를 고르지 못했어요'}
+            {f.area_band
+              ? `${anyBandLabel(f.area_band as never)}에는 추정 시세가 없어요`
+              : '평형대를 정하지 않아 추정 시세를 고르지 못했어요'}
           </p>
         ) : (
           <>
@@ -144,12 +159,22 @@ function FavoriteCard({
               }
             />
             <Row label="신뢰도" testId="fav-grade" value={row.row.grade ?? '—'} />
-            <Row label="전세가율" testId="fav-jeonse" value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)} />
+            <Row
+              label="전세가율"
+              testId="fav-jeonse"
+              value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)}
+            />
             {dep && (
               <Row
                 label="필요한 내 돈(중심값 기준)"
                 testId="fav-funds"
-                value={row.deposit_ge ? '받을 보증금이 추정 시세 이상' : row.funds_needed === null ? '보증금 자료 없음' : formatManShort(row.funds_needed)}
+                value={
+                  row.deposit_ge
+                    ? '받을 보증금이 추정 시세 이상'
+                    : row.funds_needed === null
+                      ? '보증금 자료 없음'
+                      : formatManShort(row.funds_needed)
+                }
               />
             )}
           </>
@@ -210,7 +235,7 @@ export default function S14FavoritesPage() {
   const oComplexes = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
-  const { model, rules, rates, sections, asOf } = view;
+  const { model, rules, rates, indices, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
   const ready =
@@ -220,8 +245,12 @@ export default function S14FavoritesPage() {
     settled(index.status) &&
     settled(gosi.status) &&
     view.status !== 'loading' &&
-    (!needOffi || (oComplexes.status === 'ready' && oEstimates.status === 'ready' && settled(oRents.status)));
-  const ctx = useMemo(() => (rules ? { rules, asOf, rates } : null), [rules, asOf, rates]);
+    (!needOffi ||
+      (oComplexes.status === 'ready' && oEstimates.status === 'ready' && settled(oRents.status)));
+  const ctx = useMemo(
+    () => (rules ? { rules, asOf, rates, indices } : null),
+    [rules, asOf, rates, indices],
+  );
 
   // 즐겨찾기한 평형대마다 S12·S13과 같은 입력을 만들어 그 행을 고른다
   const rowsByKey = useMemo(() => {
@@ -249,7 +278,15 @@ export default function S14FavoritesPage() {
         });
         const input =
           f.kind === 'officetel' && oComplexes.data && oEstimates.data
-            ? buildOfficetelRegionsInput({ base, sections: sec, model, ctx, complexes: oComplexes.data, estimates: oEstimates.data, rents: oRents.data ?? null })
+            ? buildOfficetelRegionsInput({
+                base,
+                sections: sec,
+                model,
+                ctx,
+                complexes: oComplexes.data,
+                estimates: oEstimates.data,
+                rents: oRents.data ?? null,
+              })
             : f.kind === 'officetel'
               ? null
               : base;
@@ -258,12 +295,28 @@ export default function S14FavoritesPage() {
       out.set(f.key, cache.get(ck)!.get(f.id) ?? null);
     }
     return out;
-  }, [ready, sorted, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, today, oComplexes.data, oEstimates.data, oRents.data]);
+  }, [
+    ready,
+    sorted,
+    sections,
+    model,
+    ctx,
+    complexes.data,
+    estimates.data,
+    rents.data,
+    index.data,
+    gosi.data,
+    today,
+    oComplexes.data,
+    oEstimates.data,
+    oRents.data,
+  ]);
 
   const names = useMemo(() => {
     const m = new Map<string, string>();
     for (const c of complexes.data?.complexes ?? []) m.set(c.complex_id, c.name);
-    for (const o of oComplexes.data?.complexes ?? []) m.set(o.officetel_id, officetelDisplayName(o));
+    for (const o of oComplexes.data?.complexes ?? [])
+      m.set(o.officetel_id, officetelDisplayName(o));
     return m;
   }, [complexes.data, oComplexes.data]);
   const dongNames = useMemo(() => {
@@ -277,9 +330,16 @@ export default function S14FavoritesPage() {
   return (
     <ScreenLayout id="S14">
       {sorted.length === 0 ? (
-        <section className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-card border border-dashed border-border bg-surface text-center" data-testid="s14-empty">
+        <section
+          className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-card border border-dashed border-border bg-surface text-center"
+          data-testid="s14-empty"
+        >
           <p className="text-base font-medium text-ink-sub">{S14_EMPTY}</p>
-          <Link to={getScreen('S13').path} className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white" data-testid="s14-go-map">
+          <Link
+            to={getScreen('S13').path}
+            className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white"
+            data-testid="s14-go-map"
+          >
             {S14_GO_MAP}
           </Link>
         </section>
@@ -291,7 +351,10 @@ export default function S14FavoritesPage() {
             const dong = dongNames.get(f.bjd_code) ?? null;
             const name =
               f.kind === 'parcel'
-                ? ((sessionParcels.get(f.id)?.jibun ?? (dong ? addressFromPnu(f.id, dong).address : null))?.replace(/^서울특별시 강남구 /, '') ?? f.id)
+                ? ((
+                    sessionParcels.get(f.id)?.jibun ??
+                    (dong ? addressFromPnu(f.id, dong).address : null)
+                  )?.replace(/^서울특별시 강남구 /, '') ?? f.id)
                 : (names.get(f.id) ?? f.id);
             return (
               <FavoriteCard
@@ -311,7 +374,14 @@ export default function S14FavoritesPage() {
       )}
       <div className="mt-6 flex items-center justify-end gap-3">
         <span className="text-xs text-ink-muted">준비 중(P18)</span>
-        <button type="button" disabled aria-disabled="true" data-testid="s14-next" className="rounded-control bg-border px-4 py-2 text-sm font-semibold text-ink-muted" title={`${next.navLabel} 준비 중`}>
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          data-testid="s14-next"
+          className="rounded-control bg-border px-4 py-2 text-sm font-semibold text-ink-muted"
+          title={`${next.navLabel} 준비 중`}
+        >
           {S14_NEXT_LABEL}
         </button>
       </div>

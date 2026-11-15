@@ -11,6 +11,9 @@
  *   7. 필요 연 상승률 g = (P_N* ÷ 매입가)^(1/N) − 1, 보유기간 총 필요 상승률 = P_N* ÷ 매입가 − 1
  *   8. 손익분기 월세 R*(월세): 집값이 그대로(P_N = 매입가)일 때 4와 5가 같아지는 R. W가 R에 대해 선형이라 닫힌 식.
  *   9. 민감도: 예금 금리 −1%p·그대로·+1%p × 보유 3·5·10년의 g(9칸)
+ * P16 비교 기준(Benchmark): 예금이면 위 1(세후 금리). 주가지수면 i = 지수 과거 n년 연평균 상승률(cagr[n]) 그대로
+ *   (세금·수수료 규칙이 null이라 세후 조정 없음, excluded에 남김). 음수여도 그대로 계산한다. 공식은 같다(새 공식 없음).
+ *   민감도는 지수 3·5·10년 연평균 × 보유 3·5·10년.
  * 자기자본 = 매입가 + 취득 부대비용 − 대출 합계. 취득세·매수 중개보수 규칙이 null이면 0으로 두고 excluded에 남긴다.
  * 근거가 확인되지 않은 세금·비용은 지어내지 않는다. 판단 문구를 만들지 않는다(숫자만).
  */
@@ -20,6 +23,38 @@ import { man, pct, run, type TraceBuilder } from './trace';
 import type { Result } from './types';
 
 export type UseKind = 'live' | 'jeonse' | 'wolse';
+
+/** P16 예금 선택지(S10 예금 탭). 키는 P8 이름 그대로 */
+export type DepositBenchmarkSource =
+  'ecos' | 'finlife_median_bank' | 'finlife_top5_bank' | 'manual';
+export type IndexBenchmarkSeries = 'kospi' | 'sp500_krw' | 'sp500_usd';
+export type IndexBenchmarkYears = 3 | 5 | 10;
+
+/** P16 비교 기준. 예금은 세전 금리(세후는 엔진이 계산), 지수는 과거 n년 연평균 상승률(비율)과 같은 기간 최대 하락폭 */
+export type Benchmark =
+  | { kind: 'deposit'; source: DepositBenchmarkSource; ratePre: number }
+  | {
+      kind: 'index';
+      series: IndexBenchmarkSeries;
+      years: IndexBenchmarkYears;
+      rate: number;
+      mdd: number | null;
+    };
+
+/** 지수 기준 민감도 행(같은 지수 3·5·10년 연평균) */
+export interface IndexSensitivityRow {
+  years: IndexBenchmarkYears;
+  rate: number;
+}
+
+/** 지수 기준일 때 반영 안 됨으로 남기는 규칙(국내·해외 양도세는 지수에 따라 하나) */
+export function stockRuleKeys(series: IndexBenchmarkSeries): string[] {
+  return [
+    series === 'kospi' ? 'tax.stock.domestic_capital_gains' : 'tax.stock.overseas_capital_gains',
+    'tax.stock.dividend',
+    'cost.stock.trading',
+  ];
+}
 
 export interface OppLoan {
   kind: 'mortgage' | 'credit';
@@ -36,8 +71,12 @@ export interface OpportunityInput {
   loans: readonly OppLoan[];
   /** 보유기간(년, 1~30) */
   years: number;
-  /** 예금 금리(세전, 연 비율) */
+  /** 예금 금리(세전, 연 비율). benchmark가 있으면 benchmark를 쓴다 */
   depositRatePre: number;
+  /** P16 비교 기준. 없으면 { kind: 'deposit', ratePre: depositRatePre }와 같다 */
+  benchmark?: Benchmark;
+  /** P16 지수 기준 민감도 행(없으면 지금 기준 한 줄) */
+  indexSensitivity?: readonly IndexSensitivityRow[];
   /** 연 보유세(재산세+종부세). null이면 반영하지 않음 */
   holdingTaxAnnualMan: number | null;
   /** 기타 연 비용. null이면 반영하지 않음 */
@@ -72,14 +111,21 @@ export interface YearRow {
 }
 
 export interface SensitivityCell {
+  /** 예금: 세전 금리 / 지수: 그 기간 연평균 상승률 */
   ratePre: number;
+  /** P16 지수 기준일 때 연평균을 낸 기간(년) */
+  periodYears?: IndexBenchmarkYears;
   years: number;
   /** 손익분기 매도가가 0 이하면 null */
   g: number | null;
 }
 
 export interface OpportunityValue {
+  /** P16 계산에 쓴 비교 기준 */
+  benchmark: Benchmark;
+  /** 예금: 세전 금리 / 지수: 연평균 상승률 */
   i_pre: number;
+  /** 예금: 세후 금리 / 지수: 연평균 상승률(세후 조정 없음) */
   i_after: number;
   equity: number;
   acq_cost: number;
@@ -197,7 +243,14 @@ export function opportunityCost(
   asOf: string,
 ): Result<OpportunityValue> {
   return run(rules, asOf, (t) => {
-    const taxRate = t.ratio('tax.interest_income.rate');
+    const bm: Benchmark = x.benchmark ?? {
+      kind: 'deposit',
+      source: 'manual',
+      ratePre: x.depositRatePre,
+    };
+    const isIndex = bm.kind === 'index';
+    // 지수는 이자소득세를 쓰지 않는다(규칙을 읽지 않음 → 이자소득세율이 없어도 계산)
+    const taxRate = isIndex ? 0 : t.ratio('tax.interest_income.rate');
     const excluded: Excluded[] = [];
     // 취득 부대비용: 확인된 규칙만(지금은 모두 null → 0)
     const acqRate =
@@ -231,7 +284,23 @@ export function opportunityCost(
     const loanTotal = x.loans.reduce((a, l) => a + Math.max(0, l.principalMan), 0);
     const equity = price + acq - loanTotal;
     const years = Math.max(1, Math.round(x.years));
-    const i = Math.max(0, x.depositRatePre) * (1 - taxRate);
+    const ratePre = bm.kind === 'index' ? bm.rate : Math.max(0, bm.ratePre);
+    const i = bm.kind === 'index' ? bm.rate : ratePre * (1 - taxRate);
+    if (bm.kind === 'index') {
+      for (const k of stockRuleKeys(bm.series)) {
+        const r = t.rule(k);
+        excluded.push({
+          key: k,
+          label: r.label,
+          reason: `주식 세금·수수료(반영 안 됨) — ${r.note || '확인 전'}`,
+        });
+      }
+      if (bm.rate < 0)
+        t.warn(
+          'benchmark_negative',
+          `비교 기준 연평균 상승률이 음수(${pp(bm.rate)})라 그대로 계산했어요. 필요 연 상승률이 음수일 수 있어요`,
+        );
+    }
     const D = x.use === 'live' ? 0 : Math.max(0, x.depositReceivedMan);
     const Ruser = x.use === 'wolse' ? Math.max(0, x.rentMonthlyMan ?? 0) : 0;
 
@@ -268,17 +337,36 @@ export function opportunityCost(
     }
 
     const sensitivity: SensitivityCell[] = [];
-    for (const d of SENSITIVITY_DELTAS) {
-      const ratePre = Math.max(0, x.depositRatePre + d);
-      for (const N of SENSITIVITY_YEARS) {
-        const cc = core({ ...x, depositReceivedMan: D }, equity, ratePre * (1 - taxRate), N, Ruser);
-        const P = (cc.W + cc.bal + D) / (1 - s);
-        sensitivity.push({ ratePre, years: N, g: requiredGrowth(P, price, N) });
+    const cell = (rPre: number, rAfter: number, N: number, periodYears?: IndexBenchmarkYears) => {
+      const cc = core({ ...x, depositReceivedMan: D }, equity, rAfter, N, Ruser);
+      const P = (cc.W + cc.bal + D) / (1 - s);
+      sensitivity.push({
+        ratePre: rPre,
+        years: N,
+        g: requiredGrowth(P, price, N),
+        ...(periodYears ? { periodYears } : {}),
+      });
+    };
+    if (bm.kind === 'index') {
+      const rows = x.indexSensitivity?.length
+        ? x.indexSensitivity
+        : [{ years: bm.years, rate: bm.rate }];
+      for (const r of rows) for (const N of SENSITIVITY_YEARS) cell(r.rate, r.rate, N, r.years);
+    } else {
+      for (const d of SENSITIVITY_DELTAS) {
+        const rp = Math.max(0, ratePre + d);
+        for (const N of SENSITIVITY_YEARS) cell(rp, rp * (1 - taxRate), N);
       }
     }
 
     t.assume('years', '보유기간', `${years}년`);
-    t.assume('deposit_rate', '예금 금리(세전 → 세후)', `${pp(x.depositRatePre)} → ${pp(i)}`);
+    if (bm.kind === 'index')
+      t.assume(
+        'benchmark',
+        '비교 기준(주가지수 과거 연평균)',
+        `${INDEX_SERIES_NAME[bm.series]} ${bm.years}년 연평균 ${pp(bm.rate)}${bm.mdd !== null ? ` · 같은 기간 최대 하락 ${pp(bm.mdd)}` : ''} — 과거 기록이며 앞으로의 수익을 뜻하지 않음, 세금·수수료 반영 안 함`,
+      );
+    else t.assume('deposit_rate', '예금 금리(세전 → 세후)', `${pp(ratePre)} → ${pp(i)}`);
     t.assume(
       'equity',
       '자기자본',
@@ -300,7 +388,8 @@ export function opportunityCost(
 
     return {
       value: {
-        i_pre: x.depositRatePre,
+        benchmark: bm,
+        i_pre: ratePre,
         i_after: i,
         equity,
         acq_cost: acq,
@@ -321,6 +410,13 @@ export function opportunityCost(
     };
   });
 }
+
+/** 지수 이름(근거 문구용). 화면 문구는 src/lib/benchmark.ts */
+export const INDEX_SERIES_NAME: Record<IndexBenchmarkSeries, string> = {
+  kospi: 'KOSPI',
+  sp500_krw: 'S&P500(원화 환산)',
+  sp500_usd: 'S&P500(달러 기준)',
+};
 
 /**
  * 같은 보증금 기준 환산 월세 = (전세 중앙값 − 보증금) × 전환율 ÷ 12(만 원, 반올림 전).

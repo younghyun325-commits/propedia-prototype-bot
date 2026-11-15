@@ -256,6 +256,22 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   고른 행은 store `funding.chosen = {mortgage, credit, priceBasis, price, chosenAt}`. 같은 검토 가격의 표에 같은 (담보, 신용) 행이 있으면 S10·S11·요약 패널이 그 대출로 계산
   (`computeOpportunity(..., chosen)`, 근거에 검토 가격·고른 대출 두 줄), 없으면 지우지 않고 S09·S10·S11에 "조건이 바뀌어 다시 골라야 해요" 배너 + 지금 방식. S12·S13은 최대 매입가
   기준 그대로(S12 조건 줄 아래 참고 한 줄만). 그래프는 축 하나짜리 두 칸(위 월 상환액·왼쪽 축, 아래 필요 연 상승률·오른쪽 축)이 가로축을 같이 쓴다(이중 축 겹치기 없음).
+- (P16 A-1) 도우미에서 조건을 넣었는데 모두 만족하는 행이 0개면 엔진 결과 `nearest: {payment?, buffer?}`(`{met: all|some|none, rowIndex, gap}`)로 조건별 한 줄:
+  모든 행 만족 / 대출 n 이하(월 상환)·이상(비상금) 행만 만족 / 가장 가까운 행(부족분이 가장 작은 행)도 n 넘어요·모자라요. 판단 문구 없음(FundingMixSection `nearestLines`).
+- (P16 A-2) **상환 방식 대응 규칙**(도우미 행·고른 대출 근거에 한 줄, opportunityModel `mortgageRepayNote`·`creditRepayNote`): 공시 '분할상환방식'(그 밖 문구 포함) →
+  원리금균등("공시가 원리금균등·원금균등을 구분하지 않아요"), 공시 '만기일시상환방식' → 만기일시, 마이너스통장(overdraft) → 만기일시, 그 밖 신용대출 → 원리금균등, 상품을 고르지 않음 → 원리금균등.
+- (P16 B-0) **주가지수 비교는 "같은 돈으로 지수를 사서, 지수가 과거 n년과 같은 연평균 속도로 오른다고 가정한 경우"와 비교한다.** 기회비용 엔진의 예금 금리 자리에
+  지수 과거 연평균(`cagr[n]`)을 넣을 뿐 새 공식이 없다(opportunity.ts `Benchmark` = deposit{source, ratePre} | index{series, years, rate, mdd}). 예금은 세후, 지수는
+  세후 조정 없이 그대로(음수도 그대로, warning `benchmark_negative`), 주식 세금·수수료 규칙(category stock, 모두 null)은 excluded "주식 세금·수수료(반영 안 됨)".
+  지수 결과 옆에 늘 "과거 n년 기록이며 앞으로의 수익을 뜻하지 않아요"·같은 기간 최대 하락폭·이동 5년 연평균 범위. 가격 지수(배당 제외). 이름은 "주가지수(KOSPI·S&P500)",
+  개별 종목 없음. '우량주'·'수익 보장'·'더 낫다'는 금지어. `sp500_usd`는 환율 변동을 뺀 참고값, 원화 자산과 나란히 보는 기본은 `sp500_krw`. 문구는 src/lib/benchmark.ts 한 곳.
+- (P16) S10 선택은 store `opportunity.benchmark`(BenchmarkChoice: 값이 아니라 선택만, 값은 열 때 rates.json·indices.json에서) + `depositSource`(마지막 예금 선택지,
+  지수 탭일 때 S11 표 예금 행). persist v6 migrate(`migrateSectionsV5`)가 옛 rateSource를 `{kind: 'deposit'}`으로 옮긴다. S09 g 열·S11 핵심 카드·민감도·S12 동별 필요 상승률은
+  모두 지금 고른 기준(`resolveBenchmark`), g 옆에 기준 이름("KOSPI 5년 기준"). S11 "비교 기준별 필요 상승률"(`benchmarkTable`)은 예금 + KOSPI 3·5·10 + S&P500(원화) 3·5·10의 7행,
+  S&P500(달러)은 표 밖 참고 한 줄. 지수 민감도는 3·5·10년 연평균 × 보유 3·5·10년.
+- (P16 B-1·B-2) 지수 원자료는 data-src/manual/indices-raw/(gitignore)에만, public/data/indices.json에는 통계(cagr·mdd 3·5·10, rolling5 최소·중앙·최대와 구간, negative_share5)와
+  출처만(월별 값은 재배포 조건이 확인된 출처일 때만 `monthly`, 지금 없음). 기준월 = 쓰는 시리즈 모두에 값이 있는 마지막 완결 달(이번 달 제외). KOSPI는 ECOS 월 표 종가(월말),
+  S&P500은 조건을 확인한 출처가 없어 비활성 "자료 출처 확인 중"(data-src/index-sources.md). 계산은 scripts/indices.ts 순수 함수.
 
 ## 2. 기술 스택
 
@@ -293,6 +309,9 @@ scripts/import-gosi.ts     프로토타입(PRETOTYPE_DIR) 추출 결과 → publ
                            (Node 22.5+ 확인, data-src/manual/gosi-review.yaml 검수 양식 반영)
 scripts/diag/jeonse-ratio.ts 전세가율 진단(diag:jeonse, 읽기 전용). 판정은 diagnoseDong 순수 함수. P11 `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(depositGeCheck)
 scripts/check-dist.ts      P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지(check:dist)
+scripts/fetch-indices.ts   P16 ECOS KOSPI·원/달러(ecos-series.yaml group: index) → data-src/manual/indices-raw/ecos-monthly.json, 공표값 대조(tests/fixtures/index-anchors.json)
+scripts/build-indices.ts   P16 원자료 → public/data/indices.json(통계·출처만). 순수 함수는 scripts/indices.ts
+data-src/index-sources.md  P16 지수 출처와 이용·재배포 조건 판단(S&P500 비활성 사유)
 scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
 scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링크 정리·지오코더 검사)·mapConfig.ts(/api/map-config 개발 미들웨어)
@@ -343,7 +362,8 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
   rentAdjust.ts            P10 전세 면적 보정(adjustedJeonse·jeonseRatio·보증금 범위·area_mismatch 판정·지수 k개월 변동)
   placeAddress.ts          P11 PNU → 지번 주소(P13: 대시보드 링크 부분 삭제)
-  fundingMix.ts            P15 자금 구성 도우미(대출 액수별 행·DSR·상환·필요 상승률·표지·조건, MIX_PARAMS)
+  fundingMix.ts            P15 자금 구성 도우미(대출 액수별 행·DSR·상환·필요 상승률·표지·조건, MIX_PARAMS). P16 nearest
+src/data/indices.ts·loadIndices.ts P16 indices.json 스키마·로더(useFundingView가 지수 기준이거나 S09~S11일 때 받음)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -360,7 +380,8 @@ src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔�
                            P11 regionColumns.ts(S12 열 선택)·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구,
                            P13 s13Model.ts(S13 주소)·s13Map.ts(S13 동 요약·단지 색, S12와 같은 엔진),
                            P12 rentRangeView.ts(전월세 기준치·동 범위 문구),
-                           P15 fundingMixModel.ts(S09 도우미 입력·검토 가격·고른 대출 상태)
+                           P15 fundingMixModel.ts(S09 도우미 입력·검토 가격·고른 대출 상태),
+                           P16 benchmark.ts(비교 기준 이름·고지 문구·지수 선택지)
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
@@ -412,6 +433,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
 | `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges |
+| `npm run fetch:indices`             | P16 ECOS KOSPI 월말 종가·원/달러 말일 → data-src/manual/indices-raw/(gitignore), 공표값·일 표 대조 실패 시 쓰지 않음 |
+| `npm run build:indices`             | P16 원자료 → public/data/indices.json(통계·출처만, gzip 5KB 이하). `fetch:rates` 끝에 fetch:indices·build:indices가 붙어 있다 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -599,7 +622,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P13 지도 대시보드 이식 1부(정적 스냅샷·S13 동네 지도·동 강조)** ← 완료(2026-11-15)
 - **P14 지도 필지 조회(서버 함수)·즐겨찾기·S13 다음으로·S14 기본형** ← 완료(2026-11-16, 배포 없음)
 - **P15 P14 마무리·자금 구성 도우미(대출 ↔ 자기자본)** ← 완료(2026-11-16, 배포 없음)
-- **P16 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
+- **P16 P15 마무리·주가지수 비교 기준(KOSPI·S&P500)** ← 완료(2026-11-16, 배포 없음)
+- **P17 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -834,3 +858,19 @@ g 3.46%, 보유 자산을 모두 쓰는 지점 없음(최대 대출로도 1억 2
 활용 방식은 P12대로 S01 값을 쓰고, 전세·월세인데 보증금이 없으면 필요 상승률 null + 사유("실거주 기본값"으로 바꾸지 않음). 보유 자산을 모두 쓰는 지점은 100만 원 단위 올림.
 그래프는 명세의 왼쪽·오른쪽 두 축을 한 칸에 겹치지 않고 위아래 두 칸으로 나눴다. S09 레이아웃은 오른쪽 열에 최대 시세만 두고 가정 카드를 왼쪽으로 옮겨 도우미가 최대 시세 카드 아래(넓은 화면은
 두 열 아래 전체 폭)에 오게 했다. 대출 없이 진행이면 대출 0 한 줄을 보인다(시나리오 ② 숫자를 내기 위해).
+
+**2026-11-16 · P16** — 배포 없음(push·vercel 안 함, ORIGIN 안 씀). A-1: 도우미 조건을 모두 만족하는 행이 없으면 조건별 한 줄(엔진 `nearest`, 모든 행·일부 행·가장 가까운 행).
+① 4.5%·4억 + 월 상환 50만·비상금 300만 × 6개월: "월 상환 50만 원 조건: 대출 9천만 원 이하 행이 만족해요 / 비상금 1,800만 원 조건: 가장 가까운 행(대출 1억 5,600만 원)도 1억 4,200만 원 모자라요".
+A-2: 상환 방식 대응 규칙 한 줄을 도우미·고른 대출 근거에 넣었다. B-1: ECOS StatisticTableList·StatisticItemList로 확인 — KOSPI 901Y014 "주식시장(월,년)"(한국거래소)
+1070000 KOSPI_종가 월 2000-02~2026-09(320개월, 월 표가 있어 일 표 802Y001은 대조에만), 원/달러 731Y004 0000001 × 0000200 말일자료(1980-01~2026-10). 공표값 대조:
+KOSPI 2024-12 2,399.49·2023-12 2,655.28 일치, 2024-12 월 값 = 일 표 2024-12-30 값, 원/달러 2024-12 1,470 = 일 표 731Y001 2024-12-31(내부 대조). S&P500: ECOS 902Y002(OECD) 미국 항목은
+S&P500 이름이 아니고, FRED SP500은 "Reproduction of S&P 500 in any form is prohibited…"·FRED 약관은 제3자 시리즈 재배포·저장 금지, S&P DJI 약관은 403 → 비활성("자료 출처 확인 중"), KOSPI만.
+B-2: indices.json 기준월 2026-09, gzip 1,296B(월별 값 없음). KOSPI cagr 3·5·10년 40.51%·17.38%·12.84%, mdd 22.19%·29.76%·34.62%, 이동 5년 연평균 260개 최저 −2.98%(2015-03~2020-03)·
+중앙 5.31%·최고 26.04%(2003-03~2008-03), 0% 미만 비율 9.23%. B-3: rules.yaml stock 4행(null) → 44개(확인 전 36). B-4~B-7: 엔진 Benchmark, S10 비교 기준 탭, S11 핵심 문장·비교 기준별 표·
+지수 민감도, S09 g 열 머리·S12 열 머리 기준 이름, A-4 문구 "비교 기준 수익률과", persist v6. 시나리오 g(5년·실거주, 예금 2.92% 세후 / KOSPI 3·5·10년): ① 4억 대출 0 2.92·40.51·17.38·12.84%,
+8,000만 3.20·36.26·15.45·11.51%, 최대 1억 5,600만 3.46·31.67·13.49·10.19%, S09 기본(2억 3,700만) 3.62·29.58·12.74·9.73%, ② 10억·전세 5억 1.50·26.49·10.05·7.18%(예금 값은 P15와 같음).
+첫 화면 JS gzip 235.4 → 240.4KB(상한 250KB). 테스트 911개(+39), lint(경고만)·build·check:dist·check:secrets 통과. 스크린샷 docs/screens/p16.
+해석: store에는 비교 기준 값이 아니라 선택(BenchmarkChoice)만 둔다(데이터를 다시 받으면 값이 바뀌어서). 예금 선택 키는 P8 이름(finlife_median_bank 등)을 그대로 썼다(명세의 bank_median 대신).
+지수 탭일 때 S11 표의 예금 행은 마지막으로 고른 예금 선택지(depositSource, 없으면 ECOS). S04 비교 선택지 '우량주(직접 입력)'은 금지어라 '주가지수(KOSPI·S&P500)'로 바꿨다.
+A-1의 "한 조건만 실패"는 월 상환 조건이 대출 0 행에서 늘 만족되므로 '일부 행만 만족'(경계 행)도 문구로 냈다. 지수 기준은 이자소득세율 규칙을 읽지 않는다(그 규칙이 null이어도 계산).
+KOSPI 3년 연평균이 40.51%로 커서 보유기간 총 필요 상승률이 수백 %로 보인다(과거 기록 고지와 함께 그대로 둠). 원자료(KOSPI 월 값)는 ECOS 조건 확인 전이라 gitignore 폴더에만 있어 새 클론에서는 fetch:indices부터 돌려야 build:indices가 된다.

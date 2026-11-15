@@ -9,21 +9,27 @@ import { computeOpportunity, type OpportunityModel } from './opportunityModel';
 import { computeFundingMix, validChosenFunding, type FundingMixModel } from './fundingMixModel';
 
 export function useFundingMix() {
-  const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
-  const { model, rules, rates, sections, asOf } = view;
+  const view = useFundingView({ productKinds: ['mortgage', 'credit'], indices: true });
+  const { model, rules, rates, indices, sections, asOf } = view;
   const mix = useMemo<FundingMixModel | null>(
-    () => (model && rules ? computeFundingMix(sections, model, { rules, asOf, rates }) : null),
-    [model, rules, rates, sections, asOf],
+    () =>
+      model && rules ? computeFundingMix(sections, model, { rules, asOf, rates, indices }) : null,
+    [model, rules, rates, indices, sections, asOf],
   );
   return { view, mix };
 }
 
 export function useOpportunity() {
   const { view, mix } = useFundingMix();
-  const { model, rules, rates, sections, asOf } = view;
+  const { model, rules, rates, indices, sections, asOf } = view;
   const opp = useMemo<OpportunityModel | null>(() => {
     if (!model || !rules) return null;
-    return computeOpportunity(sections, model, { rules, asOf, rates }, validChosenFunding(mix));
-  }, [model, rules, rates, sections, asOf, mix]);
+    return computeOpportunity(
+      sections,
+      model,
+      { rules, asOf, rates, indices },
+      validChosenFunding(mix),
+    );
+  }, [model, rules, rates, indices, sections, asOf, mix]);
   return { view, opp, mix };
 }

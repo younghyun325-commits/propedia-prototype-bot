@@ -123,7 +123,12 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const opp =
     (screen.id === 'S10' || screen.id === 'S11') && view.model && view.rules
       ? (() => {
-          const ctx = { rules: view.rules, asOf: view.asOf, rates: view.rates };
+          const ctx = {
+            rules: view.rules,
+            asOf: view.asOf,
+            rates: view.rates,
+            indices: view.indices,
+          };
           // P15 B-4: S09 자금 구성 도우미에서 고른 대출이 있으면 화면과 같은 대출로
           const chosen = validChosenFunding(computeFundingMix(shown, view.model, ctx));
           return computeOpportunity(shown, view.model, ctx, chosen);

@@ -193,6 +193,13 @@ export const LEGACY_RATE_SOURCE: Record<string, DepositRateSource> = {
   finlife_median: 'finlife_median_bank',
   finlife_top5: 'finlife_top5_bank',
 };
+/**
+ * P16 S10 비교 기준 선택(값이 아니라 선택만 저장한다. 금리·연평균은 화면을 열 때 rates.json·indices.json에서 읽는다).
+ * 예금 탭: 위 네 가지 / 주가지수 탭: 지수 × 기간(3·5·10년, 기본 5년)
+ */
+export type BenchmarkChoice =
+  | { kind: 'deposit'; source: DepositRateSource }
+  | { kind: 'index'; series: 'kospi' | 'sp500_krw' | 'sp500_usd'; years: 3 | 5 | 10 };
 /** 활용 방식 */
 export type UseKind = 'live' | 'jeonse' | 'wolse';
 /** 기준 가격: S06에서 입력한 시세 / S09 최대 시세 */
@@ -203,7 +210,10 @@ export interface OpportunityInput {
   compareWith?: CompareWith[];
   /** 보유기간(년, 1~30). 비우면 5년 */
   holdYears?: number | null;
-  rateSource?: DepositRateSource;
+  /** P16 비교 기준(v6에서 옛 rateSource를 { kind: 'deposit' }로 옮김) */
+  benchmark?: BenchmarkChoice;
+  /** P16 마지막으로 고른 예금 선택지(주가지수 탭일 때 S11 표 예금 행에 쓴다) */
+  depositSource?: DepositRateSource;
   /** 직접 입력 예금 금리(연 %, 3.5 = 3.5%) */
   manualRatePct?: number | null;
   /** 전세: 받을 보증금 */
@@ -373,8 +383,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites */
-export const ANALYSIS_STORE_VERSION = 5;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark */
+export const ANALYSIS_STORE_VERSION = 6;
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -429,12 +439,44 @@ export function migrateSectionsV3(old: unknown): AnalysisSections {
   return out as unknown as AnalysisSections;
 }
 
-/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4(지금 상태와 최근 분석 스냅샷 모두) */
+/** P16 v5 → v6: opportunity.rateSource('ecos'|… 옛 1·2금융권 키 포함) → benchmark { kind: 'deposit', source }(순수 함수) */
+export function migrateSectionsV5(old: unknown): AnalysisSections {
+  const o = obj(old);
+  const opp = obj(o.opportunity);
+  if (!opp.benchmark && typeof opp.rateSource === 'string') {
+    const src = LEGACY_RATE_SOURCE[opp.rateSource] ?? opp.rateSource;
+    if (['ecos', 'finlife_median_bank', 'finlife_top5_bank', 'manual'].includes(src))
+      opp.benchmark = { kind: 'deposit', source: src };
+    if (['ecos', 'finlife_median_bank', 'finlife_top5_bank', 'manual'].includes(src))
+      opp.depositSource = src;
+  }
+  delete opp.rateSource;
+  return { ...o, opportunity: opp } as unknown as AnalysisSections;
+}
+
+/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4 → v5 → v6(지금 상태와 최근 분석 스냅샷 모두) */
 export function migrateAnalysisState(
   persisted: unknown,
   version: number,
   educationIds: readonly string[] = EDUCATION_IDS,
 ): Loose {
+  if (
+    version >= ANALYSIS_STORE_VERSION ||
+    version < 2 ||
+    !persisted ||
+    typeof persisted !== 'object'
+  )
+    return migrateToV5(persisted, version, educationIds);
+  const p = version === 5 ? (persisted as Loose) : migrateToV5(persisted, version, educationIds);
+  const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
+  return {
+    ...p,
+    ...migrateSectionsV5(p),
+    recent: recent.map((r) => ({ ...r, sections: migrateSectionsV5(r.sections) })),
+  };
+}
+
+function migrateToV5(persisted: unknown, version: number, educationIds: readonly string[]): Loose {
   if (version < 2 || !persisted || typeof persisted !== 'object')
     return {
       ...emptySections(),
@@ -449,7 +491,8 @@ export function migrateAnalysisState(
   // v4 → v5: 섹션은 그대로, 없던 favorites는 빈 배열
   if (version === 4) return { ...p, favorites: sanitizeFavorites(p.favorites) };
   const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
-  const up = (s: unknown) => migrateSectionsV3(version < 3 ? migrateSectionsV2(s, educationIds) : s);
+  const up = (s: unknown) =>
+    migrateSectionsV3(version < 3 ? migrateSectionsV2(s, educationIds) : s);
   return {
     ...up(p),
     analysisId: typeof p.analysisId === 'string' ? p.analysisId : newAnalysisId(),

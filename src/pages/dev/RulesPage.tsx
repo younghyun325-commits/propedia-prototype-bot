@@ -23,6 +23,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   cost: '거래 비용',
   loan: '대출 조건',
   officetel: '오피스텔',
+  stock: '주식(비교 기준)',
 };
 
 /** 개발용: rules.json 확인 화면. 사이드바에 넣지 않는다. */

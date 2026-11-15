@@ -6,6 +6,8 @@
 import { useMemo } from 'react';
 import { useRules } from '../data/loadRules';
 import { useRates } from '../data/loadRates';
+import { indicesLoader } from '../data/loadIndices';
+import type { IndicesFile } from '../data/indices';
 import { useCreditProducts, useMortgageProducts } from '../data/loadProducts';
 import { todayKst } from '../data/format';
 import { useSections, type AnalysisSections } from '../store/analysis';
@@ -21,6 +23,8 @@ export interface FundingView {
   model: FundingModel | null;
   rules: readonly Rule[] | null;
   rates: RatesFile | null;
+  /** P16 주가지수 통계(비교 기준이 주가지수이거나 opts.indices일 때 받는다) */
+  indices: IndicesFile | null;
   /** 받은 상품(요청한 종류 + 이미 캐시된 종류) */
   mortgageProducts: MortgageProduct[] | null;
   creditProducts: CreditProduct[] | null;
@@ -39,19 +43,28 @@ function combine(states: FileStatus[]): FileStatus | 'off' {
 }
 
 export function useFundingView(
-  opts: { productKinds?: readonly LoanProductKind[]; sections?: AnalysisSections } = {},
+  opts: {
+    productKinds?: readonly LoanProductKind[];
+    sections?: AnalysisSections;
+    /** P16 S10·S11은 비교 기준 선택지·표를 위해 늘 받는다 */
+    indices?: boolean;
+  } = {},
 ) {
   const live = useSections();
   const sections = opts.sections ?? live;
   const kinds = opts.productKinds ?? [];
   const rulesState = useRules();
   const ratesState = useRates();
+  const indicesState = indicesLoader.useData(
+    !!opts.indices || sections.opportunity.benchmark?.kind === 'index',
+  );
   const mortgageState = useMortgageProducts(kinds.includes('mortgage'));
   const creditState = useCreditProducts(kinds.includes('credit'));
   const asOf = todayKst();
 
   const rules = rulesState.status === 'ready' ? rulesState.data.rules : null;
   const rates = ratesState.status === 'ready' ? ratesState.data : null;
+  const indices = indicesState.status === 'ready' ? indicesState.data : null;
   const mortgageProducts = mortgageState.status === 'ready' ? mortgageState.data.products : null;
   const creditProducts = creditState.status === 'ready' ? creditState.data.products : null;
   const ratesSettled = ratesState.status !== 'loading';
@@ -76,6 +89,7 @@ export function useFundingView(
     model,
     rules,
     rates,
+    indices,
     mortgageProducts,
     creditProducts,
     ratesStatus: ratesState.status,

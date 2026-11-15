@@ -28,7 +28,22 @@ import {
 import { isPending, type Trace } from '../../engine/types';
 import { pendingLabels } from '../../lib/fundingModel';
 import { formatMan } from '../../lib/money';
-import { shortfallAssumptionNote, type OpportunityModel } from '../../lib/opportunityModel';
+import {
+  benchmarkTable,
+  shortfallAssumptionNote,
+  type BenchmarkRow,
+  type OpportunityModel,
+} from '../../lib/opportunityModel';
+import {
+  INDEX_LABEL,
+  INDEX_NOTES,
+  benchmarkSentence,
+  indexSeries,
+  indexSourceLine,
+  mddPct,
+  signedPct,
+} from '../../lib/benchmark';
+import type { IndicesFile } from '../../data/indices';
 import { Link } from 'react-router-dom';
 import { useOpportunity } from '../../lib/useOpportunity';
 import { getScreen } from '../../screens';
@@ -41,6 +56,8 @@ type Ready = Extract<OpportunityModel, { ready: true }>;
 
 /** 비율 → "3.40%" (소수 둘째 자리) */
 const pct2 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)}%`);
+/** 비율 → "3.40"(단위는 열 머리) */
+const num2 = (r: number) => (r * 100).toFixed(2);
 /** 부호 있는 금액(연도별 순유출·예금 경로가 음수일 수 있다) */
 const man = (n: number) => {
   const v = Math.round(n);
@@ -49,9 +66,25 @@ const man = (n: number) => {
 
 const CONV_SCOPE_LABEL = { complex: '이 단지·평형대', dong: '같은 법정동·평형대로 넓힘' } as const;
 
-function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: Trace }) {
+function CoreCard({
+  v,
+  opp,
+  trace,
+  indices,
+}: {
+  v: OpportunityValue;
+  opp: Ready;
+  trace: Trace;
+  indices: IndicesFile | null;
+}) {
+  const b = v.benchmark;
+  const series = b.kind === 'index' ? indexSeries(indices, b.series) : null;
   return (
-    <Card icon={<IconTrendUp />} title="예금과 같아지는 연 상승률" testId="core-card">
+    <Card
+      icon={<IconTrendUp />}
+      title={b.kind === 'index' ? '비교 기준과 같아지는 연 상승률' : '예금과 같아지는 연 상승률'}
+      testId="core-card"
+    >
       <p className="mb-2 text-xs text-ink-sub" data-testid="core-mode">
         <span className="rounded border border-border px-1.5 py-0.5 font-medium text-ink">
           활용 방식 {USE_MODE_LABEL[opp.use]}
@@ -65,7 +98,7 @@ function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: T
       ) : (
         <p className="text-[26px] font-bold leading-snug text-ink" data-testid="core-sentence">
           보유 {opp.years}년 기준, 집값이 연 <span className="text-primary-ink">{pct2(v.g)}</span>{' '}
-          오르면 예금에 넣은 경우와 같아져요
+          오르면 {benchmarkSentence(b)}와 같아져요
         </p>
       )}
       <div className="mt-2">
@@ -85,11 +118,25 @@ function CoreCard({ v, opp, trace }: { v: OpportunityValue; opp: Ready; trace: T
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs text-ink-muted" data-testid="compare-basis">
-        비교 기준: {opp.rate.label} · {opp.rate.basis} · 세전 {pct2(v.i_pre)} → 세후{' '}
-        {pct2(v.i_after)} · 기준 가격 {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출{' '}
-        {man(v.loan_total)}
-      </p>
+      {b.kind === 'index' ? (
+        <>
+          <p className="mt-3 text-xs text-ink-muted" data-testid="compare-basis">
+            비교 기준: {INDEX_LABEL[b.series]} {b.years}년 연평균 {signedPct(b.rate)}
+            {b.mdd !== null ? ` · 같은 기간 최대 하락 ${mddPct(b.mdd)}` : ''} · 기준 가격{' '}
+            {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출 {man(v.loan_total)}
+          </p>
+          <p className="mt-1 text-xs text-ink-muted" data-testid="core-index-notes">
+            {INDEX_NOTES.past} {INDEX_NOTES.priceIndex}
+            {series ? ` ${indexSourceLine(series)}` : ''}
+          </p>
+        </>
+      ) : (
+        <p className="mt-3 text-xs text-ink-muted" data-testid="compare-basis">
+          비교 기준: {opp.rate.label} · {opp.rate.basis} · 세전 {pct2(v.i_pre)} → 세후{' '}
+          {pct2(v.i_after)} · 기준 가격 {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출{' '}
+          {man(v.loan_total)}
+        </p>
+      )}
     </Card>
   );
 }
@@ -225,7 +272,143 @@ function YearlyTable({ v }: { v: OpportunityValue }) {
   );
 }
 
+function IndexSensitivityCard({ v, years }: { v: OpportunityValue; years: number }) {
+  const b = v.benchmark;
+  if (b.kind !== 'index') return null;
+  const periods = [...new Set(v.sensitivity.map((c) => c.periodYears))];
+  return (
+    <Card
+      icon={<IconCalc />}
+      title={`${INDEX_LABEL[b.series]} 기간·보유기간에 따라`}
+      subtitle="필요 연 상승률"
+      testId="sensitivity-card"
+    >
+      <p className="mb-2 text-xs text-ink-muted">{INDEX_NOTES.past}</p>
+      <table className="w-full text-right text-sm" data-testid="sensitivity-table">
+        <caption className="sr-only">
+          {INDEX_LABEL[b.series]} 연평균 기간별 보유기간별 필요 연 상승률
+        </caption>
+        <thead className="text-ink-muted">
+          <tr>
+            <th className="px-2 py-1 text-left font-normal" data-testid="sensitivity-axis">
+              {INDEX_LABEL[b.series]} 연평균(기간)
+            </th>
+            {SENSITIVITY_YEARS.map((n) => (
+              <th key={n} className="px-2 py-1 font-normal">
+                보유 {n}년
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {periods.map((p) => {
+            const cells = v.sensitivity.filter((c) => c.periodYears === p);
+            return (
+              <tr key={p} className="border-t border-border">
+                <th className="px-2 py-1 text-left font-normal text-ink-sub">
+                  {p}년 {signedPct(cells[0]!.ratePre)}
+                  {p === b.years ? ' (지금)' : ''}
+                </th>
+                {SENSITIVITY_YEARS.map((n) => {
+                  const c = cells.find((x) => x.years === n)!;
+                  const current = p === b.years && n === years;
+                  return (
+                    <td
+                      key={n}
+                      className={`px-2 py-1 ${current ? 'rounded bg-primary-soft font-semibold text-primary-ink' : ''}`}
+                      data-current={current || undefined}
+                    >
+                      {pct2(c.g)}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/** P16 B-6 비교 기준별 필요 상승률(같은 가격·대출·보유기간, 기준만 바꿈) */
+function BenchmarkTableCard({ rows, years }: { rows: BenchmarkRow[]; years: number }) {
+  return (
+    <Card
+      icon={<IconListCheck />}
+      title="비교 기준별 필요 상승률"
+      subtitle={`보유 ${years}년 · 같은 가격과 대출로 비교 기준만 바꿨어요`}
+      testId="benchmark-table-card"
+    >
+      <p className="mb-2 text-xs text-ink-muted" data-testid="benchmark-table-note">
+        {INDEX_NOTES.past}
+      </p>
+      <p className="mb-1 text-[11px] text-ink-muted">
+        단위 %. 기준 연 수익률 = 예금 세후 금리 또는 지수 연평균, 최대 하락 = 같은 기간 월말 값
+        기준.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-[13px] tabular-nums" data-testid="benchmark-table">
+          <caption className="sr-only">비교 기준별 필요 연 상승률(%)</caption>
+          <thead className="align-bottom text-[11px] leading-tight text-ink-muted">
+            <tr>
+              {[
+                '비교 기준',
+                '기준 연 수익률',
+                '같은 기간 최대 하락',
+                '필요 연 상승률',
+                '보유기간 총 필요 상승률',
+              ].map((h) => (
+                <th key={h} className="px-1 py-1 font-normal first:text-left">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.key}
+                data-row={r.key}
+                data-current={r.current || undefined}
+                className={`border-t border-border ${r.current ? 'bg-primary-soft font-semibold text-primary-ink' : ''}`}
+              >
+                <th className="px-1 py-1 text-left font-normal">
+                  {r.label}
+                  {r.current ? ' (지금)' : ''}
+                </th>
+                {r.unavailable ? (
+                  <td colSpan={4} className="px-1 py-1 text-ink-muted">
+                    {r.unavailable}
+                  </td>
+                ) : (
+                  <>
+                    <td className="px-1 py-1">{r.rate === null ? '—' : num2(r.rate)}</td>
+                    <td className="px-1 py-1">
+                      {r.mdd === null ? '—' : `−${Math.round(r.mdd * 100)}`}
+                    </td>
+                    <td className="px-1 py-1">{r.g === null ? '—' : num2(r.g)}</td>
+                    <td className="px-1 py-1">{r.gTotal === null ? '—' : num2(r.gTotal)}</td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-ink-muted" data-testid="benchmark-usd-note">
+        {INDEX_NOTES.usd} S&amp;P500(달러 기준)은 이 표에 넣지 않았어요.
+      </p>
+      <p className="mt-1 text-xs text-ink-muted">
+        예금은 세후 금리, 주가지수는 배당을 뺀 가격 지수의 과거 연평균이에요(세금·수수료 반영 안
+        함).
+      </p>
+    </Card>
+  );
+}
+
 function SensitivityCard({ v, years }: { v: OpportunityValue; years: number }) {
+  if (v.benchmark.kind === 'index') return <IndexSensitivityCard v={v} years={years} />;
   return (
     <Card
       icon={<IconCalc />}
@@ -351,6 +534,12 @@ export default function S11RequiredReturnPage() {
     );
   }
   const v = r.value;
+  const benchRows = benchmarkTable(opp, view.sections, {
+    rules: view.rules ?? [],
+    asOf: view.asOf,
+    rates: view.rates,
+    indices: view.indices,
+  });
   const cards = s11Cards(opp.use);
   const complex =
     sel && cx.status === 'ready'
@@ -387,7 +576,8 @@ export default function S11RequiredReturnPage() {
       left={
         <>
           <ChosenFundingLine mix={mix} />
-          <CoreCard v={v} opp={opp} trace={r.trace} />
+          <CoreCard v={v} opp={opp} trace={r.trace} indices={view.indices} />
+          <BenchmarkTableCard rows={benchRows} years={opp.years} />
           <ShortfallNote shortfallMan={opp.price.shortfallMan} />
           {composition && (
             <p

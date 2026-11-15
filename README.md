@@ -87,6 +87,17 @@ npm run build:rents     # 아파트 전월세 실거래 → public/data/gangnam/
 - `fetch:rates`도 끝에 같은 함수로 deposit을 붙이고, `fetch:gangnam` 끝에 build:rents가 붙어 있다.
 - 기존 `rents.json`(build:gangnam, /dev/complexes 요약)과 `rent-compare.json`(S10·S11)은 다른 파일이다.
 
+## 주가지수 비교 기준(P16, S10·S11)
+
+```bash
+npm run fetch:indices   # ECOS KOSPI 월말 종가(901Y014)·원/달러 말일(731Y004) → data-src/manual/indices-raw/(gitignore). 공표값 대조
+npm run build:indices   # 원자료 → public/data/indices.json(연평균·최대 하락·이동 5년 범위, 월별 값 없음, gzip 5KB 이하)
+```
+
+- 빌드 순서: `fetch:rates` = 금리 수집 → fetch:indices → build:indices(체인 끝에 붙어 있다). `npm run build`는 네트워크 없이 커밋된 indices.json만 쓴다.
+- S&P500은 이용·재배포 조건을 확인한 출처가 없어 비활성이다(data-src/index-sources.md). 주식 세금·수수료 규칙(category stock)은 null이라 "반영 안 됨".
+- 과거 연평균은 앞으로의 수익이 아니다. 화면 문구는 src/lib/benchmark.ts 한 곳.
+
 ## 계획·사업 고시 근거(P8, S12)
 
 ```bash

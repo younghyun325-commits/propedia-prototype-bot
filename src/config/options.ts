@@ -119,7 +119,7 @@ export const HOMES_OPTIONS: Choice<Homes>[] = [
 export const COMPARE_WITH: Choice<CompareWith>[] = [
   { value: 'deposit', label: '정기예금' },
   { value: 'savings', label: '적금' },
-  { value: 'bluechip', label: '우량주(직접 입력)' },
+  { value: 'bluechip', label: '주가지수(KOSPI·S&P500)' },
 ];
 
 export function labelOf<V extends string>(

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-14T19:01:22.989Z",
-  "rule_count": 40,
-  "unverified_count": 32,
+  "generated_at": "2026-11-15T17:05:34.010Z",
+  "rule_count": 44,
+  "unverified_count": 36,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -704,6 +704,78 @@
       "checked_on": "2026-11-14",
       "verified": false,
       "note": "서울 25개 구 전체 + 경기 일부(2025.10.16부터). 경기 목록 원문 확인 필요"
+    },
+    {
+      "rule_key": "cost.stock.trading",
+      "version": 1,
+      "category": "stock",
+      "label": "주식 매매 수수료·환전 비용",
+      "condition": {
+        "asset": "stock"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-16",
+      "verified": false,
+      "note": "매매 수수료·환전 비용은 금융사마다 달라 계산하지 않음"
+    },
+    {
+      "rule_key": "tax.stock.dividend",
+      "version": 1,
+      "category": "stock",
+      "label": "배당소득세",
+      "condition": {
+        "asset": "stock"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-16",
+      "verified": false,
+      "note": "배당소득 과세는 가격 지수 기준이라 계산하지 않음"
+    },
+    {
+      "rule_key": "tax.stock.domestic_capital_gains",
+      "version": 1,
+      "category": "stock",
+      "label": "국내주식 양도소득세",
+      "condition": {
+        "asset": "stock_domestic"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-16",
+      "verified": false,
+      "note": "국내주식 양도소득세 과세 대상(대주주 기준 등)을 확인하지 못함"
+    },
+    {
+      "rule_key": "tax.stock.overseas_capital_gains",
+      "version": 1,
+      "category": "stock",
+      "label": "해외주식 양도소득세",
+      "condition": {
+        "asset": "stock_overseas"
+      },
+      "value": null,
+      "unit": "text",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": null,
+      "source_url": null,
+      "checked_on": "2026-11-16",
+      "verified": false,
+      "note": "해외주식 양도소득세율·기본공제를 확인하지 못함"
     },
     {
       "rule_key": "tax.acquisition.rate",

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build:rules": "tsx scripts/build-rules.ts",
-    "fetch:rates": "tsx scripts/fetch-rates.ts",
+    "fetch:rates": "tsx scripts/fetch-rates.ts && npm run fetch:indices && npm run build:indices",
     "fetch:products": "tsx scripts/fetch-products.ts",
     "fetch:all": "npm run fetch:rates && npm run fetch:products && npm run build:deposit && npm run build:rules",
     "fetch:complexes": "tsx scripts/fetch-complexes.ts",
@@ -41,7 +41,9 @@
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",
     "map:summary": "tsx scripts/map/snapshot-summary.ts",
-    "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts"
+    "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts",
+    "fetch:indices": "tsx scripts/fetch-indices.ts",
+    "build:indices": "tsx scripts/build-indices.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

@@ -21,7 +21,9 @@ import { DEPOSIT_GE_NOTES } from '../src/lib/depositNotes';
 import { DATA_ERROR_TEXT, RETRY_LABEL } from '../src/components/DataError';
 
 // P13: jsdom에는 WebGL이 없어 지도(MapLibre)는 가짜로 바꾼다(지도 그리기는 미리보기 스크린샷으로 확인)
-vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
+vi.mock('../src/features/map/map/MapView', () => ({
+  default: () => <div data-testid="map-mock" />,
+}));
 
 const DATA = path.resolve(__dirname, '../public/data');
 const files: Record<string, string> = {
@@ -50,9 +52,19 @@ for (const k of [
     'utf8',
   );
 
-for (const k of ['layers/apartments.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json'])
+for (const k of [
+  'layers/apartments.geojson',
+  'base/bjd.geojson',
+  'manifest.json',
+  'notices.json',
+  'projects.json',
+  'feed.json',
+])
   files[`/data/map/${k}`] = fs.readFileSync(path.join(DATA, 'map', ...k.split('/')), 'utf8');
-files['/data/gangnam/officetels.json'] = fs.readFileSync(path.join(DATA, 'gangnam', 'officetels.json'), 'utf8');
+files['/data/gangnam/officetels.json'] = fs.readFileSync(
+  path.join(DATA, 'gangnam', 'officetels.json'),
+  'utf8',
+);
 
 let requested: string[] = [];
 let missing = new Set<string>();
@@ -160,7 +172,9 @@ describe('P11 S12', () => {
     // P13: 단지 고르기 없이 바로 그 동. URL에는 bjd만
     expect(router.state.location.search).toBe(`?bjd=${APGUJEONG}`);
     expect(useAnalysisStore.getState().map.bjd).toBe(APGUJEONG);
-    expect(await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 })).toHaveTextContent('압구정동');
+    expect(
+      await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 }),
+    ).toHaveTextContent('압구정동');
   });
 
   it('S13 진입 ②: S12 다음 버튼은 "다음 · 동네 지도"', async () => {
@@ -180,7 +194,6 @@ describe('P11 S13', () => {
     expect(a).toHaveAttribute('href', '/analyze/map');
     expect(a).not.toHaveAttribute('target');
   });
-
 });
 
 // ── B-5 라우트 URL에 사용자 입력이 나오지 않는다 ─────────────────────
@@ -223,7 +236,7 @@ const SENTINEL: AnalysisSections = {
   selectedProducts: { creditTier: 1, mortgageTier: 1, includeOverdraft: true },
   opportunity: {
     holdYears: 17,
-    rateSource: 'manual',
+    benchmark: { kind: 'deposit', source: 'manual' },
     manualRatePct: 3.777,
     jeonseDepositMan: 187654,
     wolseDepositMan: 176543,
@@ -310,11 +323,11 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
     expect(src.filter((f) => bad.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
     const fetches = src.filter((f) => /\bfetch\(/.test(fs.readFileSync(f, 'utf8')));
     // P13: 지도 화면은 api/map.ts getJson 한 곳(같은 출처 /data/map/·개발 서버 /api/map-config)
-    expect(fetches.map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/')).sort()).toEqual([
-      'data/loadJson.ts',
-      'data/loadRules.ts',
-      'features/map/api/map.ts',
-    ]);
+    expect(
+      fetches
+        .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
+        .sort(),
+    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts']);
   });
 
   it('index.html referrer 기본값은 same-origin(다른 사이트로 보내지 않음)', () => {

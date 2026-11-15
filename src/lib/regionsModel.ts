@@ -6,7 +6,6 @@ import type { ComplexesFile } from '../data/gangnam';
 import type { EstimatesFile, IndexFile } from '../data/estimates';
 import type { GosiFile } from '../data/gosi';
 import type { RentCompareFile } from '../data/rentCompare';
-import type { RatesFile, Rule } from '../data/types';
 import {
   AREA_BANDS,
   OFFICETEL_BANDS,
@@ -21,7 +20,7 @@ import { isDepositMode, type RegionsInput, type RequiredGrowthResult } from '../
 import { isPending } from '../engine/types';
 import { listingUse, type AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
-import { requiredGrowthAt } from './opportunityModel';
+import { requiredGrowthAt, type OppCtx } from './opportunityModel';
 import { officetelDisplayName } from './officetelNotes';
 
 export const DEFAULT_REGION_BAND: AreaBand = '30';
@@ -74,7 +73,7 @@ export function officetelRegionBand(s: AnalysisSections): OfficetelBand {
 export function buildRegionsInput(args: {
   sections: AnalysisSections;
   model: FundingModel | null;
-  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null } | null;
+  ctx: OppCtx | null;
   complexes: ComplexesFile;
   estimates: EstimatesFile;
   rents: RentCompareFile | null;
@@ -147,7 +146,7 @@ export function buildOfficetelRegionsInput(args: {
   base: RegionsInput;
   sections: AnalysisSections;
   model: FundingModel | null;
-  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null } | null;
+  ctx: OppCtx | null;
   complexes: OfficetelComplexesFile;
   estimates: OfficetelEstimatesFile;
   rents: OfficetelRentFile | null;

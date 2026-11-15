@@ -24,6 +24,7 @@ import {
   checkRows,
   compareAnchors,
   ecosRows,
+  isRateSeries,
   parseEcosSearch,
   validateRatesFile,
   validateSeriesConfig,
@@ -148,7 +149,8 @@ async function fetchRates(key: string): Promise<void> {
   const rowsByKey = new Map<string, EcosRow[]>();
   const raw: Record<string, unknown> = {};
   const errors: string[] = [];
-  for (const s of cfg.series) {
+  const rateSeries = cfg.series.filter(isRateSeries);
+  for (const s of rateSeries) {
     const label = `ECOS StatisticSearch ${s.key}`;
     const json = await fetchJson(
       ecosUrl(key, 'StatisticSearch', 1, 1000, s.stat_code, s.cycle, start, end, s.item_code),
@@ -173,7 +175,7 @@ async function fetchRates(key: string): Promise<void> {
     process.exit(1);
   }
 
-  const built = buildRatesFile(cfg.series, rowsByKey, new Date().toISOString());
+  const built = buildRatesFile(rateSeries, rowsByKey, new Date().toISOString());
   // P7: 예금 기준 금리(S10)를 같은 파일에 붙인다(finlife 정기예금은 이미 받은 products/deposit.json)
   const file = { ...built, deposit: depositBlock(built, readDepositProducts()) };
   console.log('발표치 대조');

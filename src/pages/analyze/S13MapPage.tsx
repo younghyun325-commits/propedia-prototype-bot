@@ -19,7 +19,12 @@ import { formatManShort } from '../../lib/money';
 import { officetelDisplayName } from '../../lib/officetelNotes';
 import { buildOfficetelRegionsInput, buildRegionsInput } from '../../lib/regionsModel';
 import { bjdFromSearch, S13_MATCH_CHIP } from '../../lib/s13Model';
-import { complexStatuses, dongSummaryOf, firstSortedDong, type DongSummary } from '../../lib/s13Map';
+import {
+  complexStatuses,
+  dongSummaryOf,
+  firstSortedDong,
+  type DongSummary,
+} from '../../lib/s13Map';
 import { useFundingView } from '../../lib/useFundingModel';
 import { joinComplexes, officetelCoords } from '../../features/map/joinComplexes';
 import { applyPnuOverrides, forcedLinks } from '../../lib/pnuOverrides';
@@ -27,7 +32,12 @@ import { mapLoaders } from '../../data/mapData';
 import { useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
 import { useMapStore } from '../../features/map/state/useMapStore';
 import { selectionFor } from '../../features/map/state/appLayer';
-import { assetViewOf, listingAssetTypes, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
+import {
+  assetViewOf,
+  listingAssetTypes,
+  useAnalysisStore,
+  type RegionsAssetView,
+} from '../../store/analysis';
 import { LoadingNote } from './ScreenLayout';
 import Disclaimer from '../../components/Disclaimer';
 import { getScreen } from '../../screens';
@@ -72,28 +82,56 @@ function DongPanel({
     <div className="space-y-4" data-testid="dong-summary-panel">
       <div>
         <h3 className="text-base font-semibold">{first.dong_name}</h3>
-        <p className="text-xs text-ink-muted">매수 후 {mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요</p>
+        <p className="text-xs text-ink-muted">
+          매수 후 {mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요
+        </p>
       </div>
       {summaries.map((s) => (
-        <dl key={s.asset} className="rounded-control bg-white/60 p-2 text-xs" data-testid={`dong-summary-${s.asset}`}>
+        <dl
+          key={s.asset}
+          className="rounded-control bg-white/60 p-2 text-xs"
+          data-testid={`dong-summary-${s.asset}`}
+        >
           <p className="mb-1 font-semibold">
             {ASSET_TEXT[s.asset]} · {anyBandLabel(s.band as never)}
           </p>
           <Num
             label="조건 맞는 단지×평형대"
             testId="dong-matches"
-            value={s.matches === null ? `추정 있음 ${s.estimated}곳(자금 계획 전이라 판정 없음)` : `${s.matches}곳`}
+            value={
+              s.matches === null
+                ? `추정 있음 ${s.estimated}곳(자금 계획 전이라 판정 없음)`
+                : `${s.matches}곳`
+            }
           />
-          {s.deposit_ge > 0 && <Num label="받을 보증금 ≥ 추정 시세" testId="dong-deposit-ge" value={`${s.deposit_ge}곳`} />}
+          {s.deposit_ge > 0 && (
+            <Num
+              label="받을 보증금 ≥ 추정 시세"
+              testId="dong-deposit-ge"
+              value={`${s.deposit_ge}곳`}
+            />
+          )}
           <Num
             label="추정 시세 중앙값"
             testId="dong-median"
-            value={s.median_price === null ? '추정 없음' : `${formatManShort(s.median_price)} (${s.median_n}곳)`}
+            value={
+              s.median_price === null
+                ? '추정 없음'
+                : `${formatManShort(s.median_price)} (${s.median_n}곳)`
+            }
           />
-          <Num label="계획·사업 고시" testId="dong-gosi" value={`항목 ${s.gosi_items} · 사업 ${s.gosi_projects}`} />
+          <Num
+            label="계획·사업 고시"
+            testId="dong-gosi"
+            value={`항목 ${s.gosi_items} · 사업 ${s.gosi_projects}`}
+          />
         </dl>
       ))}
-      {!limitKnown && <p className="text-xs text-ink-muted">자금 계획(S09)을 마치면 조건 맞는 단지를 진하게 보여 줘요</p>}
+      {!limitKnown && (
+        <p className="text-xs text-ink-muted">
+          자금 계획(S09)을 마치면 조건 맞는 단지를 진하게 보여 줘요
+        </p>
+      )}
       <div className="text-xs">
         <RentRangeTable file={rentRanges} bjd={first.bjd_code} assetTypes={types} />
       </div>
@@ -103,7 +141,9 @@ function DongPanel({
           <p className="text-ink-muted">이 동 단지는 모두 지도에 있어요</p>
         ) : (
           <>
-            <p className="text-ink-muted">원본 단지 대표점·GIS 건물 중심점이 모두 없어 지도에 그리지 않았어요</p>
+            <p className="text-ink-muted">
+              원본 단지 대표점·GIS 건물 중심점이 모두 없어 지도에 그리지 않았어요
+            </p>
             <ul className="mt-1 list-disc pl-4">
               {noLocation.map((n) => (
                 <li key={n.complexId}>
@@ -116,9 +156,12 @@ function DongPanel({
       </section>
       <section className="text-xs text-ink-muted">
         <p>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#5d34a9] align-middle" /> {S13_MATCH_CHIP}
-          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#b9a3e0] align-middle" /> 그 밖
-          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-[#8b9099] bg-white align-middle" /> 받을 보증금 ≥ 추정 시세
+          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#5d34a9] align-middle" />{' '}
+          {S13_MATCH_CHIP}
+          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#b9a3e0] align-middle" />{' '}
+          그 밖
+          <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-[#8b9099] bg-white align-middle" />{' '}
+          받을 보증금 ≥ 추정 시세
         </p>
       </section>
     </div>
@@ -126,7 +169,19 @@ function DongPanel({
 }
 
 /** 인스펙터 맨 위 이 앱 카드 */
-function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem | undefined; gosi: GosiFile | null; mode: RegionsInput['mode']; band: string }) {
+function AppCard({
+  p,
+  row,
+  gosi,
+  mode,
+  band,
+}: {
+  p: AppPoint;
+  row: AssetRowItem | undefined;
+  gosi: GosiFile | null;
+  mode: RegionsInput['mode'];
+  band: string;
+}) {
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
   return (
@@ -134,7 +189,12 @@ function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem 
       {/* P14 C-2: 카드 맨 위 별(평형대는 지금 고른 평형대) */}
       <div className="flex items-center justify-between gap-2">
         <FavoriteStar
-          input={{ kind: p.assetType === 'officetel' ? 'officetel' : 'complex', id: p.complexId, bjd_code: p.bjd, area_band: row?.row.area_band ?? band }}
+          input={{
+            kind: p.assetType === 'officetel' ? 'officetel' : 'complex',
+            id: p.complexId,
+            bjd_code: p.bjd,
+            area_band: row?.row.area_band ?? band,
+          }}
           name={p.name}
         />
         {p.pnu && (
@@ -149,10 +209,15 @@ function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem 
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1">
-        <span className="rounded-full bg-brand-indigo/10 px-2 py-0.5 font-semibold text-brand-indigo">이 앱 분석</span>
+        <span className="rounded-full bg-brand-indigo/10 px-2 py-0.5 font-semibold text-brand-indigo">
+          이 앱 분석
+        </span>
         <span className="text-ink-muted">{ASSET_TEXT[p.assetType]}</span>
         {p.status === 'match' && (
-          <span className="rounded-full bg-brand-indigo px-2 py-0.5 text-white" data-testid="match-chip">
+          <span
+            className="rounded-full bg-brand-indigo px-2 py-0.5 text-white"
+            data-testid="match-chip"
+          >
             {S13_MATCH_CHIP}
           </span>
         )}
@@ -172,17 +237,27 @@ function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem 
             }
           />
           <Num label="신뢰도" testId="card-grade" value={row.row.grade ?? '—'} />
-          <Num label="전세가율" testId="card-jeonse" value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)} />
+          <Num
+            label="전세가율"
+            testId="card-jeonse"
+            value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)}
+          />
           {dep && (
             <Num
               label="필요한 내 돈(중심값 기준)"
               testId="card-funds"
-              value={row.funds_needed === null ? '보증금 자료 없음' : formatManShort(row.funds_needed)}
+              value={
+                row.funds_needed === null ? '보증금 자료 없음' : formatManShort(row.funds_needed)
+              }
             />
           )}
         </dl>
       )}
-      {p.status === 'deposit_ge' && <p className="text-warn" data-testid="card-deposit-ge">{DEPOSIT_GE_NOTES[0]}</p>}
+      {p.status === 'deposit_ge' && (
+        <p className="text-warn" data-testid="card-deposit-ge">
+          {DEPOSIT_GE_NOTES[0]}
+        </p>
+      )}
       <div>
         <p className="font-semibold">관련 사업</p>
         {lines.length ? (
@@ -197,7 +272,10 @@ function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem 
           <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
         )}
       </div>
-      <p className="text-ink-muted">위치: {p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'}</p>
+      <p className="text-ink-muted">
+        위치:{' '}
+        {p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'}
+      </p>
     </div>
   );
 }
@@ -225,8 +303,11 @@ export default function S13MapPage() {
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
   const oBuildings = gangnamLoaders.officetels.useData(needOffi);
   const origin = mapLoaders.originApartments.useData();
-  const originApts = useMemo(() => origin.data?.features.map((f) => f.properties) ?? null, [origin.data]);
-  const { model, rules, rates, sections, asOf } = view;
+  const originApts = useMemo(
+    () => origin.data?.features.map((f) => f.properties) ?? null,
+    [origin.data],
+  );
+  const { model, rules, rates, indices, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
   const ready =
@@ -236,8 +317,15 @@ export default function S13MapPage() {
     settled(index.status) &&
     settled(gosi.status) &&
     view.status !== 'loading' &&
-    (!needOffi || (oComplexes.status === 'ready' && oEstimates.status === 'ready' && settled(oRents.status) && settled(oBuildings.status)));
-  const ctx = useMemo(() => (rules ? { rules, asOf, rates } : null), [rules, asOf, rates]);
+    (!needOffi ||
+      (oComplexes.status === 'ready' &&
+        oEstimates.status === 'ready' &&
+        settled(oRents.status) &&
+        settled(oBuildings.status)));
+  const ctx = useMemo(
+    () => (rules ? { rules, asOf, rates, indices } : null),
+    [rules, asOf, rates, indices],
+  );
   const input = useMemo(
     () =>
       ready && complexes.data && estimates.data
@@ -253,7 +341,18 @@ export default function S13MapPage() {
             today,
           })
         : null,
-    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, today],
+    [
+      ready,
+      sections,
+      model,
+      ctx,
+      complexes.data,
+      estimates.data,
+      rents.data,
+      index.data,
+      gosi.data,
+      today,
+    ],
   );
   const offiInput = useMemo(
     () =>
@@ -271,7 +370,18 @@ export default function S13MapPage() {
     [input, needOffi, sections, model, ctx, oComplexes.data, oEstimates.data, oRents.data],
   );
   const parts: RegionsInput[] = useMemo(
-    () => (!input ? [] : assetView === 'both' ? (offiInput ? [input, offiInput] : []) : assetView === 'officetel' ? (offiInput ? [offiInput] : []) : [input]),
+    () =>
+      !input
+        ? []
+        : assetView === 'both'
+          ? offiInput
+            ? [input, offiInput]
+            : []
+          : assetView === 'officetel'
+            ? offiInput
+              ? [offiInput]
+              : []
+            : [input],
     [input, offiInput, assetView],
   );
   const cur = parts[0] ?? null;
@@ -312,32 +422,66 @@ export default function S13MapPage() {
     const ov = pnuOv.data?.overrides ?? [];
     const apts = types.includes('apartment')
       ? applyPnuOverrides(
-          complexes.data.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon })),
+          complexes.data.complexes.map((c) => ({
+            complex_id: c.complex_id,
+            name: c.name,
+            bjd_code: c.bjd_code,
+            pnu: c.pnu,
+            apt_seqs: c.apt_seqs,
+            lat: c.lat,
+            lon: c.lon,
+          })),
           ov,
         )
       : [];
     const offi =
       types.includes('officetel') && oComplexes.data && oBuildings.data
         ? officetelCoords(
-            oComplexes.data.complexes.map((o) => ({ officetel_id: o.officetel_id, name: officetelDisplayName(o), bjd_code: o.bjd_code, pnu: o.pnu ?? null })),
+            oComplexes.data.complexes.map((o) => ({
+              officetel_id: o.officetel_id,
+              name: officetelDisplayName(o),
+              bjd_code: o.bjd_code,
+              pnu: o.pnu ?? null,
+            })),
             oBuildings.data.buildings,
           )
         : [];
     const st = complexStatuses(parts);
     // P14: "필지 보기"용 대표 PNU(사람 결정 반영)
-    const pnuOf = new Map<string, string | null>([...apts.map((a) => [a.complex_id, a.pnu] as const), ...offi.map((o) => [o.officetel_id, o.pnu] as const)]);
-    const j = joinComplexes(originApts, apts, offi, (id) => st.status.get(id) ?? 'other', forcedLinks(pnuOv.data?.overrides ?? []));
-    return { ...j, points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null })), rows: st.rows };
+    const pnuOf = new Map<string, string | null>([
+      ...apts.map((a) => [a.complex_id, a.pnu] as const),
+      ...offi.map((o) => [o.officetel_id, o.pnu] as const),
+    ]);
+    const j = joinComplexes(
+      originApts,
+      apts,
+      offi,
+      (id) => st.status.get(id) ?? 'other',
+      forcedLinks(pnuOv.data?.overrides ?? []),
+    );
+    return {
+      ...j,
+      points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null })),
+      rows: st.rows,
+    };
   }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data]);
 
   const summaries = useMemo(
-    () => (bjd ? parts.map((p) => dongSummaryOf(p, bjd)).filter((x): x is DongSummary => x !== null) : []),
+    () =>
+      bjd
+        ? parts.map((p) => dongSummaryOf(p, bjd)).filter((x): x is DongSummary => x !== null)
+        : [],
     [parts, bjd],
   );
   const mode = input?.mode ?? 'live';
   const favorites = useAnalysisStore((s) => s.favorites);
   const band = cur ? String(cur.band) : '';
-  const limitKnown = parts.some((p) => (isDepositMode(p.mode) || p.assetType === 'officetel' ? (p.equityMan ?? null) : p.maxPriceMan) !== null);
+  const limitKnown = parts.some(
+    (p) =>
+      (isDepositMode(p.mode) || p.assetType === 'officetel'
+        ? (p.equityMan ?? null)
+        : p.maxPriceMan) !== null,
+  );
 
   // 지도에 넘길 값(화면 메모리, URL·저장 없음)
   useEffect(() => {
@@ -358,21 +502,47 @@ export default function S13MapPage() {
           noLocation={noLoc}
         />
       ),
-      card: (p) => <AppCard p={p} row={join.rows.get(p.complexId)} gosi={gosi.data ?? null} mode={mode} band={band} />,
+      card: (p) => (
+        <AppCard
+          p={p}
+          row={join.rows.get(p.complexId)}
+          gosi={gosi.data ?? null}
+          mode={mode}
+          band={band}
+        />
+      ),
       setBjd: (code) => set('map', { bjd: code }),
       favoriteIds: favorites.filter((f) => f.kind !== 'parcel').map((f) => f.id),
       favoritesPanel: (
         <FavoritesPanel
           favorites={favorites}
           bjd={bjd}
-          names={new Map([...join.points.map((p) => [p.complexId, p.name] as const), ...join.noLocation.map((n) => [n.complexId, n.name] as const)])}
+          names={
+            new Map([
+              ...join.points.map((p) => [p.complexId, p.name] as const),
+              ...join.noLocation.map((n) => [n.complexId, n.name] as const),
+            ])
+          }
           points={join.points}
           dongName={(code) => input.dongs.find((d) => d.bjd_code === code)?.dong_name ?? null}
           setBjd={(code) => set('map', { bjd: code })}
         />
       ),
     });
-  }, [input, join, bjd, summaries, limitKnown, mode, rentRanges.data, types, gosi.data, set, favorites, band]);
+  }, [
+    input,
+    join,
+    bjd,
+    summaries,
+    limitKnown,
+    mode,
+    rentRanges.data,
+    types,
+    gosi.data,
+    set,
+    favorites,
+    band,
+  ]);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
   useEffect(() => {
@@ -384,7 +554,11 @@ export default function S13MapPage() {
   }, [join]);
 
   const error =
-    complexes.error ?? estimates.error ?? view.error ?? origin.error ?? (needOffi ? (oComplexes.error ?? oEstimates.error) : undefined);
+    complexes.error ??
+    estimates.error ??
+    view.error ??
+    origin.error ??
+    (needOffi ? (oComplexes.error ?? oEstimates.error) : undefined);
   if (!input || !cur || !join || !bjd) {
     return (
       <div className="p-8">

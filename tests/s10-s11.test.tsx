@@ -114,7 +114,9 @@ describe('S10 진입과 입력', () => {
       '월세 보증금',
     ]);
     expect(missingFields('opportunity', s({ wolseDepositMan: 5000 }, 'wolse'))).toEqual([]);
-    expect(missingFields('opportunity', s({ rateSource: 'manual' }))).toEqual(['비교할 예금 금리']);
+    expect(
+      missingFields('opportunity', s({ benchmark: { kind: 'deposit', source: 'manual' } })),
+    ).toEqual(['비교할 예금 금리']);
     expect(missingFields('opportunity', s({ holdYears: 31 }))).toEqual(['보유기간(1~30년)']);
     expect(missingFields('opportunity', s({ holdYears: 0 }))).toEqual(['보유기간(1~30년)']);
   });

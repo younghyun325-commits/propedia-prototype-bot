@@ -46,7 +46,12 @@ export function missingFields(section: SectionKey, s: AnalysisSections): string[
       const y = o.holdYears;
       if (y !== undefined && y !== null && !(Number.isInteger(y) && y >= 1 && y <= 30))
         out.push('보유기간(1~30년)');
-      if (o.rateSource === 'manual' && isBlank(o.manualRatePct)) out.push('비교할 예금 금리');
+      if (
+        o.benchmark?.kind === 'deposit' &&
+        o.benchmark.source === 'manual' &&
+        isBlank(o.manualRatePct)
+      )
+        out.push('비교할 예금 금리');
       // 활용 방식은 S01(listing.use)에서만 고른다
       const use = s.listing?.use ?? 'live';
       if (use === 'jeonse' && isBlank(o.jeonseDepositMan)) out.push('받을 전세 보증금');

@@ -125,7 +125,8 @@ export default function S04NoLoanPage() {
         onChange={(v) => set('opportunity', { compareWith: v })}
       />
       <InfoNote className="mt-3">
-        비교 금리는 출처와 기준일을 붙여 보여 주고, 우량주 기대수익률은 직접 넣은 값을 그대로 써요.
+        비교 금리는 출처와 기준일을 붙여 보여 주고, 주가지수는 과거 연평균(과거 기록)을 기회비용
+        화면에서 보여 줘요.
       </InfoNote>
     </Card>
   );

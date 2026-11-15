@@ -17,7 +17,12 @@ import {
 } from '../src/features/map/state/url';
 import { migrateAnalysisState, ANALYSIS_STORE_VERSION } from '../src/store/analysis';
 import { checkDist } from '../scripts/check-dist';
-import { findGeocoderTraces, isOriginOnlyLink, scrubHealth, scrubLinks } from '../scripts/map/snapshot';
+import {
+  findGeocoderTraces,
+  isOriginOnlyLink,
+  scrubHealth,
+  scrubLinks,
+} from '../scripts/map/snapshot';
 import { snapshotPaths, snapshotSlug } from '../src/features/map/infra/snapshotPath';
 import { mapConfigBody } from '../scripts/map/mapConfig';
 
@@ -32,7 +37,9 @@ describe('P13 D-2 S13 주소', () => {
     expect(u.searchParams.get('bjd')).toBe('1168011000');
   });
   it('단지에서 오면 bjd + sel=cx:{id}, 형식이 틀리면 넣지 않는다', () => {
-    expect(s13Url({ bjd: '1168011000', complexId: 'kapt:A10019854' })).toBe('/analyze/map?bjd=1168011000&sel=cx:kapt:A10019854');
+    expect(s13Url({ bjd: '1168011000', complexId: 'kapt:A10019854' })).toBe(
+      '/analyze/map?bjd=1168011000&sel=cx:kapt:A10019854',
+    );
     expect(s13Url({ bjd: '압구정', complexId: '<x>' })).toBe('/analyze/map');
     expect(bjdFromSearch('?bjd=1168011000&x=1')).toBe('1168011000');
     expect(bjdFromSearch('?bjd=123')).toBeNull();
@@ -44,30 +51,44 @@ describe('P13 D-2 지도 URL 키', () => {
     expect([...S13_URL_KEYS]).toEqual(['bjd', 'layers', 'base', 'sel', 'c', 'z']);
   });
   it('원본의 다른 키(op·ov·tab·poi·route·r·t)는 읽지도 쓰지도 않는다', () => {
-    const s = parseAppUrl('?op=projects:80&ov=1&tab=status&poi=cafe&route=100100025&r=127.02760,37.49790,250&t=2026-05-01&sel=project:1&base=satellite');
+    const s = parseAppUrl(
+      '?op=projects:80&ov=1&tab=status&poi=cafe&route=100100025&r=127.02760,37.49790,250&t=2026-05-01&sel=project:1&base=satellite',
+    );
     expect(s.overlap).toBe(false);
     expect(s.leftTab).toBe('layers');
     expect(s.route).toBeNull();
     expect(s.radius).toBeNull();
     expect(s.asOf).toBeNull();
     expect(s.selected).toEqual({ kind: 'project', id: '1' });
-    const q = new URLSearchParams(toAppSearch({ ...s, overlap: true, route: '1', asOf: '2026-01-01', camera: { lon: 127.05, lat: 37.5, zoom: 13 } }));
+    const q = new URLSearchParams(
+      toAppSearch({
+        ...s,
+        overlap: true,
+        route: '1',
+        asOf: '2026-01-01',
+        camera: { lon: 127.05, lat: 37.5, zoom: 13 },
+      }),
+    );
     for (const k of q.keys()) expect(APP_URL_KEYS as readonly string[]).toContain(k);
     expect(q.get('c')).toBe('127.05000,37.50000');
   });
   it('mergeAppSearch: bjd는 두고 다른 키(사용자 값 포함)는 지운다', () => {
-    expect(mergeAppSearch('?bjd=1168011000&cash=987654&op=projects:80', 'sel=apt:11680-1')).toBe('?bjd=1168011000&sel=apt:11680-1');
+    expect(mergeAppSearch('?bjd=1168011000&cash=987654&op=projects:80', 'sel=apt:11680-1')).toBe(
+      '?bjd=1168011000&sel=apt:11680-1',
+    );
     expect(mergeAppSearch('?cash=1', toAppSearch(defaultUrlState()))).toBe('');
   });
 });
 
 describe('P13 store v3 → v4', () => {
   it('regions.mapBjd → map.bjd(지금 상태·최근 분석)', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(5);
+    expect(ANALYSIS_STORE_VERSION).toBe(6);
     const v3 = {
       listing: { assetTypes: ['apartment'], use: 'live' },
       regions: { band: '30', mapBjd: '1168011000' },
-      recent: [{ id: 'a', label: 'x', savedAt: 1, sections: { regions: { mapBjd: '1168011400' } } }],
+      recent: [
+        { id: 'a', label: 'x', savedAt: 1, sections: { regions: { mapBjd: '1168011400' } } },
+      ],
       nav: { returnTo: 'S12' },
     };
     const s = migrateAnalysisState(v3, 3) as Record<string, Record<string, unknown>>;
@@ -103,7 +124,9 @@ describe('P13 C-2 스냅샷 파일', () => {
   });
   it('원본 전용 링크(/pages/·/docs.html·/api/)·지오코더 흔적·키 상태가 없다', () => {
     const walk = (d: string): string[] =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+      fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     let n = 0;
     for (const f of walk(MAP).filter((x) => x.endsWith('.json') || x.endsWith('.geojson'))) {
       const t = fs.readFileSync(f, 'utf8');
@@ -112,21 +135,36 @@ describe('P13 C-2 스냅샷 파일', () => {
       n++;
     }
     expect(n).toBeGreaterThan(1000);
-    const health = JSON.parse(fs.readFileSync(path.join(MAP, 'health.json'), 'utf8')) as Record<string, unknown>;
+    const health = JSON.parse(fs.readFileSync(path.join(MAP, 'health.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
     expect(health).not.toHaveProperty('keys');
     expect(health).not.toHaveProperty('key_notes');
   });
   it('scrubLinks·scrubHealth·snapshotSlug', () => {
     const st = { nulled: {} as Record<string, number> };
-    expect(scrubLinks({ a: { page_image: '/pages/D1/p001.jpg', source_url: 'https://x.go.kr/' }, b: ['/docs.html?doc=D1'] }, st)).toEqual({
+    expect(
+      scrubLinks(
+        {
+          a: { page_image: '/pages/D1/p001.jpg', source_url: 'https://x.go.kr/' },
+          b: ['/docs.html?doc=D1'],
+        },
+        st,
+      ),
+    ).toEqual({
       a: { page_image: null, source_url: 'https://x.go.kr/' },
       b: [null],
     });
     expect(st.nulled).toEqual({ page_image: 1, b: 1 });
     expect(isOriginOnlyLink('/api/v1/map/wms/x')).toBe(true);
-    expect(scrubHealth({ status: 'ok', keys: { vworld: '있음' }, key_notes: [] })).toEqual({ status: 'ok' });
+    expect(scrubHealth({ status: 'ok', keys: { vworld: '있음' }, key_notes: [] })).toEqual({
+      status: 'ok',
+    });
     expect(snapshotSlug('apt:11680-1')).toBe('apt__11680-1');
-    expect(snapshotPaths.feature('apartment', 'apt:11680-1')).toBe('/data/map/feature/apartment/apt__11680-1.json');
+    expect(snapshotPaths.feature('apartment', 'apt:11680-1')).toBe(
+      '/data/map/feature/apartment/apt__11680-1.json',
+    );
     expect(() => snapshotSlug('../x')).toThrow();
     expect(findGeocoderTraces({ coord_source: 'vworld geocoder' })).toEqual(['$.coord_source']);
   });
@@ -136,11 +174,17 @@ describe('P13 원본 TopBar·타임라인·명령 팔레트를 옮기지 않았�
   it('src/features/map에 app/TopBar·timeline·CommandPalette·ShortcutsModal이 없고, 어디서도 import하지 않는다', () => {
     const dir = path.join(ROOT, 'src', 'features', 'map');
     const walk = (d: string): string[] =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+      fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk(dir);
-    expect(files.some((f) => /TopBar|Timeline|CommandPalette|ShortcutsModal/.test(path.basename(f)))).toBe(false);
+    expect(
+      files.some((f) => /TopBar|Timeline|CommandPalette|ShortcutsModal/.test(path.basename(f))),
+    ).toBe(false);
     for (const f of walk(path.join(ROOT, 'src')).filter((x) => /\.(ts|tsx)$/.test(x)))
-      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/from '[^']*(app\/TopBar|timeline\/Timeline|search\/CommandPalette)'/);
+      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(
+        /from '[^']*(app\/TopBar|timeline\/Timeline|search\/CommandPalette)'/,
+      );
   });
 });
 
@@ -152,8 +196,12 @@ describe('P13 D-6 배경 지도 키', () => {
   });
   it('브라우저 코드(src)에 VWORLD_WMTS_KEY·VITE_VWORLD 키 이름이 없다', () => {
     const walk = (d: string): string[] =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-    for (const f of walk(path.join(ROOT, 'src')).filter((x) => /\.(ts|tsx)$/.test(x) && !/\.test\./.test(x)))
+      fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    for (const f of walk(path.join(ROOT, 'src')).filter(
+      (x) => /\.(ts|tsx)$/.test(x) && !/\.test\./.test(x),
+    ))
       expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/VWORLD_WMTS_KEY|VITE_VWORLD/);
   });
 });
@@ -168,14 +216,27 @@ describe('P13 check:dist 새 검사', () => {
     return d;
   };
   it('vendor 코드·원본 쪽 이미지 경로·배경 키 미들웨어가 있으면 실패, 깨끗하면 통과', () => {
-    const why = (files: Record<string, string>) => checkDist(mk(files)).map((h) => h.why).join(' | ');
-    expect(checkDist(mk({ 'index.html': '<html></html>', 'assets/a.js': 'console.log(1)' }))).toEqual([]);
-    expect(why({ 'index.html': '', 'assets/a.js': '/* vendor/map-origin/src/app/App.tsx */' })).toMatch(/vendor/);
-    expect(why({ 'index.html': '', 'assets/a.js': 'data-testid="legacy-lookup"' })).toMatch(/TopBar/);
+    const why = (files: Record<string, string>) =>
+      checkDist(mk(files))
+        .map((h) => h.why)
+        .join(' | ');
+    expect(
+      checkDist(mk({ 'index.html': '<html></html>', 'assets/a.js': 'console.log(1)' })),
+    ).toEqual([]);
+    expect(
+      why({ 'index.html': '', 'assets/a.js': '/* vendor/map-origin/src/app/App.tsx */' }),
+    ).toMatch(/vendor/);
+    expect(why({ 'index.html': '', 'assets/a.js': 'data-testid="legacy-lookup"' })).toMatch(
+      /TopBar/,
+    );
     expect(why({ 'index.html': '', 'assets/a.js': 'x="/pages/D1/p001.jpg"' })).toMatch(/\/pages\//);
     expect(why({ 'index.html': '', 'pages/D1/p001.jpg': 'x' })).toMatch(/원문 쪽 이미지/);
-    expect(why({ 'index.html': '', 'assets/a.js': 'propedia-map-config-middleware' })).toMatch(/미들웨어/);
+    expect(why({ 'index.html': '', 'assets/a.js': 'propedia-map-config-middleware' })).toMatch(
+      /미들웨어/,
+    );
     expect(why({ 'index.html': '', 'assets/a.js': 'VWORLD_WMTS_KEY' })).toMatch(/키 이름/);
-    expect(why({ 'index.html': '', 'assets/a.js': 'fetch("/api/v1/map/parcel-at")' })).toMatch(/서버 경로/);
+    expect(why({ 'index.html': '', 'assets/a.js': 'fetch("/api/v1/map/parcel-at")' })).toMatch(
+      /서버 경로/,
+    );
   });
 });

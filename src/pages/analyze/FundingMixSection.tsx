@@ -19,6 +19,7 @@ import {
   type FundingMixModel,
 } from '../../lib/fundingMixModel';
 import { formatMan, formatManShort } from '../../lib/money';
+import { INDEX_LABEL, INDEX_NOTES, signedPct } from '../../lib/benchmark';
 import { getScreen } from '../../screens';
 import { useAnalysisStore, type FundingMixInputs } from '../../store/analysis';
 import { WarningsList } from './parts';
@@ -353,7 +354,63 @@ function NumInput({
   );
 }
 
-function MixTable({ v, onChoose }: { v: FundingMixValue; onChoose: (r: MixRow) => void }) {
+/** P16 A-1 조건을 넣었는데 모두 만족하는 행이 없을 때 조건별 한 줄(숫자와 사실만) */
+export function nearestLines(v: FundingMixValue, maxPay: number | null | undefined): string[] {
+  const n = v.nearest;
+  if (!n) return [];
+  const out: string[] = [];
+  const loanOf = (i: number) => formatManShort(v.rows[i]?.loanTotal ?? 0);
+  if (n.payment && maxPay !== null && maxPay !== undefined) {
+    const head = `월 상환 ${formatMan(maxPay)} 조건`;
+    out.push(
+      n.payment.met === 'all'
+        ? `${head}: 모든 행이 만족해요`
+        : n.payment.met === 'some'
+          ? `${head}: 대출 ${loanOf(n.payment.rowIndex)} 이하 행이 만족해요`
+          : `${head}: 가장 가까운 행(대출 ${loanOf(n.payment.rowIndex)})도 ${formatMan(Math.ceil(n.payment.gap))} 넘어요`,
+    );
+  }
+  if (n.buffer && v.buffer !== null) {
+    const head = `비상금 ${formatMan(v.buffer)} 조건`;
+    out.push(
+      n.buffer.met === 'all'
+        ? `${head}: 모든 행이 만족해요`
+        : n.buffer.met === 'some'
+          ? `${head}: 대출 ${loanOf(n.buffer.rowIndex)} 이상 행이 만족해요`
+          : `${head}: 가장 가까운 행(대출 ${loanOf(n.buffer.rowIndex)})도 ${formatMan(Math.ceil(n.buffer.gap))} 모자라요`,
+    );
+  }
+  return out;
+}
+
+function NearestNote({ v, maxPay }: { v: FundingMixValue; maxPay: number | null | undefined }) {
+  const lines = nearestLines(v, maxPay);
+  if (!lines.length) return null;
+  return (
+    <div
+      className="mt-4 rounded-control bg-surface px-4 py-3 text-sm text-ink"
+      data-testid="mix-nearest"
+    >
+      <p className="font-medium">넣은 조건을 모두 만족하는 행이 없어요</p>
+      <ul className="mt-1 space-y-0.5 text-ink-sub">
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MixTable({
+  v,
+  onChoose,
+  gLabel,
+}: {
+  v: FundingMixValue;
+  onChoose: (r: MixRow) => void;
+  /** P16 g 열 머리 아래 비교 기준 이름 */
+  gLabel: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -394,6 +451,11 @@ function MixTable({ v, onChoose }: { v: FundingMixValue; onChoose: (r: MixRow) =
                 className={`px-2 py-2 font-normal ${i <= 1 ? 'text-left' : ''} ${i === 10 ? 'text-left' : ''}`}
               >
                 {h}
+                {i === 9 && (
+                  <span className="block text-[11px]" data-testid="mix-g-basis">
+                    {gLabel}
+                  </span>
+                )}
               </th>
             ))}
           </tr>
@@ -580,8 +642,8 @@ export default function FundingMixSection({
         {mix.chosen.status === 'stale' && <ChosenStaleBanner testId="mix-stale" />}
         {mix.noLoans && (
           <p className="mt-2 text-sm text-ink-sub" data-testid="mix-no-loans">
-            대출 없이 진행을 골라 대출 0원 한 줄만 보여요. 대출 액수별로 보려면 투자 가능 재산 화면에서
-            대출을 함께 보기로 바꿔요.
+            대출 없이 진행을 골라 대출 0원 한 줄만 보여요. 대출 액수별로 보려면 투자 가능 재산
+            화면에서 대출을 함께 보기로 바꿔요.
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -648,7 +710,13 @@ export default function FundingMixSection({
           </div>
         </fieldset>
         <MixChart v={v} />
-        <MixTable key={`${mix.price}-${v.step}`} v={v} onChoose={choose} />
+        <NearestNote v={v} maxPay={inputs.maxMonthlyPayment} />
+        <MixTable
+          key={`${mix.price}-${v.step}`}
+          v={v}
+          onChoose={choose}
+          gLabel={opp?.benchmarkName ?? '예금 기준'}
+        />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {mix.chosen.status === 'valid' && (
             <button
@@ -678,14 +746,23 @@ export default function FundingMixSection({
         </div>
         <div className="mt-4 space-y-1 text-xs text-ink-muted" data-testid="mix-notes">
           <p>{MIX_NOTE_DSR}</p>
-          <p data-testid="mix-growth-note">
-            필요 연 상승률은 같은 돈을 세후 예금에 넣었을 때의 보유기간 말 금액과 같아지는 연 집값
-            상승률이에요. 보유기간 {mix.years}년, 예금 금리{' '}
-            {opp
-              ? `${opp.depositRateLabel} ${(opp.depositRatePre * 100).toFixed(2)}%(세전)`
-              : '없음'}{' '}
-            기준.
-          </p>
+          {opp?.benchmark?.kind === 'index' ? (
+            <p data-testid="mix-growth-note">
+              필요 연 상승률은 같은 돈으로 {INDEX_LABEL[opp.benchmark.series]} 지수를 사서 과거{' '}
+              {opp.benchmark.years}년 연평균({signedPct(opp.benchmark.rate)})으로 계속 오른다고 했을
+              때의 보유기간 말 금액과 같아지는 연 집값 상승률이에요. 보유기간 {mix.years}년 기준.{' '}
+              {INDEX_NOTES.past} {INDEX_NOTES.priceIndex}
+            </p>
+          ) : (
+            <p data-testid="mix-growth-note">
+              필요 연 상승률은 같은 돈을 세후 예금에 넣었을 때의 보유기간 말 금액과 같아지는 연 집값
+              상승률이에요. 보유기간 {mix.years}년, 예금 금리{' '}
+              {opp
+                ? `${opp.depositRateLabel} ${(opp.depositRatePre * 100).toFixed(2)}%(세전)`
+                : '없음'}{' '}
+              기준.
+            </p>
+          )}
           <p>
             간격 {formatManShort(v.step)}
             {v.step !== v.requestedStep

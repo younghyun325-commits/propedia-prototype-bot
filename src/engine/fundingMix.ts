@@ -14,7 +14,13 @@
  */
 import type { Rule } from '../data/types';
 import { annualPayment, ceilTo100, floorTo100, repaymentSchedule, type RepayKind } from './finance';
-import { opportunityCost, type OppLoan, type UseKind } from './opportunity';
+import {
+  opportunityCost,
+  type Benchmark,
+  type IndexSensitivityRow,
+  type OppLoan,
+  type UseKind,
+} from './opportunity';
 import { man, pct, run, type TraceBuilder } from './trace';
 import { isPending, type Result, type Tier, type Trace } from './types';
 
@@ -31,6 +37,8 @@ export interface MixLoanTerms {
   repay: RepayKind;
   /** DSR 한도를 정하는 금융권 */
   tier: Tier;
+  /** P16 A-2 상품 공시 상환 방식을 어떻게 계산했는지(근거 한 줄) */
+  repayNote?: string;
 }
 
 export interface MixMortgageTerms extends MixLoanTerms {
@@ -42,6 +50,11 @@ export interface MixOpportunity {
   /** 예금 금리(세전, 연 비율) */
   depositRatePre: number;
   depositRateLabel: string;
+  /** P16 비교 기준(없으면 예금 depositRatePre) */
+  benchmark?: Benchmark;
+  indexSensitivity?: readonly IndexSensitivityRow[];
+  /** "KOSPI 5년 기준" / "예금 기준" */
+  benchmarkName?: string;
   use: UseKind;
   /** 받을 보증금(실거주면 0). 전세·월세인데 입력이 없으면 null → 필요 상승률 null */
   depositReceivedMan: number | null;
@@ -134,8 +147,20 @@ export interface MixExcluded {
   reason: string;
 }
 
+/**
+ * P16 A-1 조건 하나에 대해: 모든 행이 만족(all) / 일부 행만(some, 경계 행) / 만족하는 행 없음(none, 부족분이 가장 작은 행).
+ * gap = 그 행이 조건에서 모자라는 만 원(월 상환은 넘는 금액, 비상금은 모자라는 금액). all·some이면 0
+ */
+export interface NearestRow {
+  met: 'all' | 'some' | 'none';
+  rowIndex: number;
+  gap: number;
+}
+
 export interface FundingMixValue {
   rows: MixRow[];
+  /** P16 A-1 조건을 넣었는데 모두 만족하는 행이 0개일 때만. 넣지 않은 조건은 없음 */
+  nearest: { payment?: NearestRow; buffer?: NearestRow } | null;
   /** 실제 쓴 간격 */
   step: number;
   /** 요청 간격(30행을 넘어 늘렸으면 step과 다르다) */
@@ -346,6 +371,8 @@ export function fundingMix(
             loans,
             years,
             depositRatePre: opp.depositRatePre,
+            ...(opp.benchmark ? { benchmark: opp.benchmark } : {}),
+            ...(opp.indexSensitivity ? { indexSensitivity: opp.indexSensitivity } : {}),
             holdingTaxAnnualMan: opp.holdingTaxAnnualMan,
             otherCostAnnualMan: opp.otherCostAnnualMan,
             use: opp.use,
@@ -410,17 +437,27 @@ export function fundingMix(
     t.assume('mix_price', '검토 가격', `${man(price)} (${BASIS_TEXT[x.priceBasis]})`);
     t.assume('mix_order', '대출 배정', '주택담보대출을 한도까지 먼저, 남는 액수를 신용대출로');
     t.assume('mix_years', '보유기간', `${years}년`);
-    if (opp)
+    if (opp && opp.benchmark?.kind === 'index')
+      t.assume(
+        'mix_benchmark',
+        '비교 기준(주가지수 과거 연평균)',
+        `${opp.benchmarkName ?? ''} ${pct(opp.benchmark.rate)} — 과거 기록이며 앞으로의 수익을 뜻하지 않음`,
+      );
+    else if (opp)
       t.assume(
         'mix_deposit_rate',
         '예금 금리(세전)',
         `${opp.depositRateLabel} ${pct(opp.depositRatePre)}`,
       );
+    if (pm?.repayNote) t.assume('mix_repay_mortgage', '주택담보대출 상환 방식', pm.repayNote);
+    if (pc?.repayNote) t.assume('mix_repay_credit', '신용대출 상환 방식', pc.repayNote);
+    const nearest = anyCondition ? nearestRows(rows, maxPay, buffer) : null;
     if (buffer !== null) t.assume('mix_buffer', '남겨 둘 비상금', man(buffer));
 
     return {
       value: {
         rows,
+        nearest,
         step: steps.step,
         requestedStep,
         priceBasis: x.priceBasis,
@@ -436,6 +473,55 @@ export function fundingMix(
       }) · ${man(steps.step)} 간격 · 자기자본 = ${man(price)} × (1 + ${pct(acqRate)}) − 대출`,
     };
   });
+}
+
+/** P16 A-1 만족하는 행이 0개일 때 조건별 가장 가까운 행(순수). 하나라도 모두 만족하는 행이 있으면 null */
+export function nearestRows(
+  rows: readonly MixRow[],
+  maxPay: number | null,
+  buffer: number | null,
+): FundingMixValue['nearest'] {
+  if (!rows.length || rows.some((r) => r.meetsAll === true)) return null;
+  const pick = (
+    gapOf: (r: MixRow) => number,
+    ok: (r: MixRow) => boolean,
+    boundaryMax: boolean,
+  ): NearestRow => {
+    const okIdx = rows.flatMap((r, i) => (ok(r) ? [i] : []));
+    if (okIdx.length === rows.length) return { met: 'all', rowIndex: 0, gap: 0 };
+    if (okIdx.length) {
+      // 경계: 월 상환은 만족하는 행 중 대출이 가장 큰 행, 비상금은 대출이 가장 작은 행
+      const idx = okIdx.reduce((a, b) =>
+        boundaryMax
+          ? rows[b]!.loanTotal > rows[a]!.loanTotal
+            ? b
+            : a
+          : rows[b]!.loanTotal < rows[a]!.loanTotal
+            ? b
+            : a,
+      );
+      return { met: 'some', rowIndex: idx, gap: 0 };
+    }
+    let best = 0;
+    rows.forEach((r, i) => {
+      if (gapOf(r) < gapOf(rows[best]!)) best = i;
+    });
+    return { met: 'none', rowIndex: best, gap: gapOf(rows[best]!) };
+  };
+  const out: NonNullable<FundingMixValue['nearest']> = {};
+  if (maxPay !== null)
+    out.payment = pick(
+      (r) => r.monthlyPayment - maxPay,
+      (r) => r.meets?.payment === true,
+      true,
+    );
+  if (buffer !== null)
+    out.buffer = pick(
+      (r) => buffer - (r.cashLeft - r.shortfall),
+      (r) => r.meets?.buffer === true,
+      false,
+    );
+  return out;
 }
 
 export const BASIS_TEXT: Record<MixPriceBasis, string> = {

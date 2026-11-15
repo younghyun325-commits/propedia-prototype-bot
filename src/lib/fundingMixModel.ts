@@ -7,7 +7,8 @@
  *   - 고른 대출(funding.chosen): 같은 가격·같은 행이 표에 있으면 valid, 아니면 stale(지우지 않고 배너)
  * 사용자 입력은 브라우저 밖으로 나가지 않는다.
  */
-import type { RatesFile, Rule } from '../data/types';
+import type { IndicesFile } from '../data/indices';
+import type { RatesFile } from '../data/types';
 import {
   BASIS_TEXT,
   fundingMix,
@@ -24,8 +25,11 @@ import {
   DEFAULT_HOLD_YEARS,
   creditLoanTerms,
   creditRepayOf,
+  creditRepayNote,
+  mortgageRepayNote,
   mortgageRepayOf,
-  selectedDepositRate,
+  resolveBenchmark,
+  type OppCtx,
   type ChosenFunding,
 } from './opportunityModel';
 import { formatManShort } from './money';
@@ -81,13 +85,15 @@ export function reviewPrice(
 export function mixOpportunity(
   s: AnalysisSections,
   rates: RatesFile | null,
+  indices: IndicesFile | null = null,
 ): MixOpportunity | null {
-  const rate = selectedDepositRate(s, rates);
-  if (rate.ratePct === null) return null;
+  const bench = resolveBenchmark(s, rates, indices);
+  const rate = bench.deposit;
+  if (!bench.benchmark) return null;
   const o = s.opportunity;
   const use = listingUse(s);
   const defaultsUsed: string[] = [];
-  if (!o.rateSource) defaultsUsed.push(`예금 금리(${rate.label})`);
+  if (!o.benchmark) defaultsUsed.push(`예금 금리(${rate.label})`);
   if (o.holdYears === undefined || o.holdYears === null)
     defaultsUsed.push(`보유기간(${DEFAULT_HOLD_YEARS}년)`);
   const D =
@@ -97,8 +103,11 @@ export function mixOpportunity(
         ? (o.wolseDepositMan ?? null)
         : 0;
   return {
-    depositRatePre: rate.ratePct / 100,
+    depositRatePre: bench.benchmark.kind === 'deposit' ? bench.benchmark.ratePre : 0,
     depositRateLabel: rate.label,
+    benchmark: bench.benchmark,
+    indexSensitivity: bench.indexSensitivity,
+    benchmarkName: bench.shortName,
     use,
     depositReceivedMan: D,
     rentMonthlyMan: use === 'wolse' ? (o.wolseRentMan ?? null) : null,
@@ -134,7 +143,7 @@ export function chosenStatusOf(
 export function computeFundingMix(
   s: AnalysisSections,
   m: FundingModel,
-  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null },
+  ctx: OppCtx,
 ): FundingMixModel {
   const noLoans = !(m.include.mortgage || m.include.credit);
   if (!noLoans && !m.planInput)
@@ -156,7 +165,7 @@ export function computeFundingMix(
     return { status: 'pending', ruleKeys: [plan.rule_key, ...(plan.also ?? [])] };
   const pv = plan?.value ?? null;
   const credit = m.include.credit ? creditLoanTerms(s, m, ctx.rates) : null;
-  const opportunity = mixOpportunity(s, ctx.rates);
+  const opportunity = mixOpportunity(s, ctx.rates, ctx.indices ?? null);
   const years = holdYearsOf(s);
   const chosen = s.funding.chosen ?? null;
   const mix = s.funding.mix ?? {};
@@ -175,6 +184,7 @@ export function computeFundingMix(
                 rate: m.baseRate.rate,
                 termMonths: m.termMonths,
                 repay: mortgageRepayOf(m.mortgageProduct),
+                repayNote: mortgageRepayNote(m.mortgageProduct),
                 tier: m.mortgageTier,
                 stressRate: pv.mortgage.value.stressRate,
               },
@@ -187,6 +197,7 @@ export function computeFundingMix(
                 rate: credit.rate,
                 termMonths: credit.termMonths,
                 repay: creditRepayOf(m.creditProduct),
+                repayNote: creditRepayNote(m.creditProduct),
                 tier: m.creditTier,
               },
             }

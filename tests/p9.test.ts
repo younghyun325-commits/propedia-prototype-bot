@@ -428,7 +428,7 @@ describe('A-4 필요 상승률이 모든 동에서 같을 때', () => {
   it('차이 없음(실거주·대출 없음) / 대출 있음 / 차이 있음', () => {
     const rows = computeRegions(input({ maxPriceMan: 1000000 }));
     expect(requiredGFlatNote(rows, 'live', false)).toBe(
-      '지금 조건(대출 없음·실거주)에서는 집값과 상관없이 세후 예금 금리와 같아져서 동마다 차이가 없어요. 전세나 월세로 바꾸면 동마다 달라져요.',
+      '지금 조건(대출 없음·실거주)에서는 집값과 상관없이 비교 기준 수익률과 같아져서 동마다 차이가 없어요. 전세나 월세로 바꾸면 동마다 달라져요.',
     );
     const withLoan = requiredGFlatNote(rows, 'live', true)!;
     expect(withLoan).not.toContain('대출 없음');

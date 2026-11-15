@@ -6,6 +6,7 @@ import {
   InfoNote,
   MoneyInput,
   OptionCardGroup,
+  Segmented,
 } from '../../components/form';
 import { USE_MODE_LABEL } from '../../lib/depositNotes';
 import ChangeConditionsLink from '../../components/ChangeConditionsLink';
@@ -21,10 +22,23 @@ import {
   type OpportunityModel,
 } from '../../lib/opportunityModel';
 import { useOpportunity } from '../../lib/useOpportunity';
+import {
+  DEFAULT_INDEX_YEARS,
+  INDEX_CHOICES,
+  INDEX_LABEL,
+  INDEX_NOTES,
+  indexBenchmarkOf,
+  indexOptionLine,
+  indexSeries,
+  indexSourceLine,
+  rollingRangeLine,
+} from '../../lib/benchmark';
+import type { IndexSeriesKey, IndexYears, IndicesFile } from '../../data/indices';
 import type { Rule } from '../../data/types';
 import { pct } from '../../engine/trace';
 import {
   useAnalysisStore,
+  type BenchmarkChoice,
   type DepositRateSource,
   type OpportunityInput,
   type UseKind,
@@ -73,7 +87,7 @@ function PctInput({
   );
 }
 
-function RateCard({
+function DepositTab({
   opp,
   rules,
   asOf,
@@ -86,17 +100,14 @@ function RateCard({
   const o = useAnalysisStore((s) => s.opportunity);
   const after = opp.rate.ratePct !== null ? afterTaxPct(opp.rate.ratePct, rules, asOf) : null;
   return (
-    <Card
-      icon={<IconPercent />}
-      title="비교할 예금 금리"
-      subtitle="공식 통계는 출처를, 직접 입력값은 표시를 붙여요"
-      testId="rate-card"
-    >
+    <div data-testid="deposit-tab">
       <OptionCardGroup<DepositRateSource>
         label="비교할 예금 금리"
         columns={1}
         value={opp.rate.key}
-        onChange={(v) => set('opportunity', { rateSource: v })}
+        onChange={(v) =>
+          set('opportunity', { benchmark: { kind: 'deposit', source: v }, depositSource: v })
+        }
         options={opp.rateOptions.map((r) => ({
           value: r.key,
           label: r.label,
@@ -130,6 +141,134 @@ function RateCard({
             ? '이자소득세율 규칙이 확인 전이라 세후 금리를 계산하지 않았어요'
             : `세후 연 ${fmtPct(after.afterPct)}% (세전 ${fmtPct(opp.rate.ratePct)}% × (1 − ${after.label} ${pct(after.taxRate)}))`}
       </p>
+    </div>
+  );
+}
+
+/** P16 주가지수 탭: 지수 × 기간. 고지 문구는 늘 보인다 */
+function IndexTab({
+  choice,
+  indices,
+}: {
+  choice: Extract<BenchmarkChoice, { kind: 'index' }>;
+  indices: IndicesFile | null;
+}) {
+  const set = useAnalysisStore((s) => s.setSection);
+  const pick = (series: IndexSeriesKey, years: IndexYears) =>
+    set('opportunity', { benchmark: { kind: 'index', series, years } });
+  const cur = indexSeries(indices, choice.series);
+  const range = cur ? rollingRangeLine(cur) : null;
+  return (
+    <div data-testid="index-tab">
+      <OptionCardGroup<IndexSeriesKey>
+        label="지수"
+        columns={1}
+        value={choice.series}
+        onChange={(v) => pick(v, choice.years)}
+        testId="index-series"
+        options={INDEX_CHOICES.map((k) => {
+          const b = indexBenchmarkOf(indices, k, choice.years);
+          const st = indices?.series[k];
+          return {
+            value: k,
+            label: INDEX_LABEL[k],
+            disabled: !b,
+            badge: st?.status === 'unavailable' || !indices ? INDEX_NOTES.unavailable : '자료 없음',
+            description: b
+              ? `${choice.years}년 ${indexOptionLine(b)}${k === 'sp500_usd' ? ' · 환율 변동을 뺀 참고값' : ''}`
+              : st?.status === 'unavailable'
+                ? INDEX_NOTES.unavailable
+                : '자료 없음',
+          };
+        })}
+      />
+      <div className="mt-4" data-testid="index-years">
+        <FieldLabel>기간</FieldLabel>
+        <OptionCardGroup<'3' | '5' | '10'>
+          label="기간"
+          columns={1}
+          value={String(choice.years) as '3' | '5' | '10'}
+          onChange={(v) => pick(choice.series, Number(v) as IndexYears)}
+          options={([3, 5, 10] as const).map((y) => {
+            const b = indexBenchmarkOf(indices, choice.series, y);
+            return {
+              value: String(y) as '3' | '5' | '10',
+              label: `${y}년`,
+              disabled: !b,
+              badge: '자료 없음',
+              description: b ? indexOptionLine(b) : '자료 없음',
+            };
+          })}
+        />
+      </div>
+      {range && (
+        <p className="mt-3 text-sm text-ink-sub" data-testid="rolling-range">
+          {range}
+        </p>
+      )}
+      <ul className="mt-3 space-y-0.5 text-xs text-ink-muted" data-testid="index-notes">
+        <li>{INDEX_NOTES.past}</li>
+        <li>{INDEX_NOTES.priceIndex}</li>
+        <li>{INDEX_NOTES.usd}</li>
+        {cur && <li data-testid="index-source">{indexSourceLine(cur)}</li>}
+      </ul>
+    </div>
+  );
+}
+
+function BenchmarkCard({
+  opp,
+  rules,
+  asOf,
+  indices,
+}: {
+  opp: Extract<OpportunityModel, { ready: true }>;
+  rules: readonly Rule[];
+  asOf: string;
+  indices: IndicesFile | null;
+}) {
+  const set = useAnalysisStore((s) => s.setSection);
+  const o = useAnalysisStore((s) => s.opportunity);
+  const choice = opp.benchmark.choice;
+  const [lastIndex, setLastIndex] = useState<Extract<BenchmarkChoice, { kind: 'index' }>>(
+    choice.kind === 'index'
+      ? choice
+      : { kind: 'index', series: 'kospi', years: DEFAULT_INDEX_YEARS },
+  );
+  return (
+    <Card
+      icon={<IconPercent />}
+      title="비교 기준"
+      subtitle="같은 돈을 예금에 두거나 주가지수를 샀을 때와 비교해요"
+      testId="rate-card"
+    >
+      <div className="mb-4">
+        <Segmented<'deposit' | 'index'>
+          label="비교 기준 종류"
+          testId="benchmark-tabs"
+          value={choice.kind}
+          onChange={(k) => {
+            if (k === choice.kind) return;
+            if (k === 'index') {
+              set('opportunity', { benchmark: lastIndex });
+            } else {
+              if (choice.kind === 'index') setLastIndex(choice);
+              set('opportunity', {
+                benchmark: { kind: 'deposit', source: o.depositSource ?? 'ecos' },
+              });
+            }
+          }}
+          options={[
+            { value: 'deposit', label: '예금' },
+            { value: 'index', label: '주가지수' },
+          ]}
+        />
+      </div>
+      {choice.kind === 'deposit' ? (
+        <DepositTab opp={opp} rules={rules} asOf={asOf} />
+      ) : (
+        <IndexTab choice={choice} indices={indices} />
+      )}
     </Card>
   );
 }
@@ -296,10 +435,17 @@ function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> })
   if (opp.priceBasis === 'chosen') {
     const loan = opp.price.loans.reduce((a, l) => a + l.principalMan, 0);
     return (
-      <Card icon={<IconHome />} title="어느 가격을 기준으로 볼까요?" subtitle="S09 자금 구성 도우미에서 고른 대출" testId="price-card">
+      <Card
+        icon={<IconHome />}
+        title="어느 가격을 기준으로 볼까요?"
+        subtitle="S09 자금 구성 도우미에서 고른 대출"
+        testId="price-card"
+      >
         <p className="text-[15px] text-ink" data-testid="price-chosen">
           {formatMan(opp.price.priceMan)} · 대출 {formatMan(loan)}
-          {opp.price.shortfallMan > 0 ? ` · 보유 자산으로 ${formatMan(opp.price.shortfallMan)} 부족(따로 마련한다고 봐요)` : ''}
+          {opp.price.shortfallMan > 0
+            ? ` · 보유 자산으로 ${formatMan(opp.price.shortfallMan)} 부족(따로 마련한다고 봐요)`
+            : ''}
         </p>
       </Card>
     );
@@ -354,7 +500,12 @@ export default function S10OpportunityPage() {
       left={
         <>
           <ChosenFundingLine mix={mix} />
-          <RateCard opp={opp} rules={view.rules ?? []} asOf={view.asOf} />
+          <BenchmarkCard
+            opp={opp}
+            rules={view.rules ?? []}
+            asOf={view.asOf}
+            indices={view.indices}
+          />
           <YearsCard years={opp.years} />
         </>
       }

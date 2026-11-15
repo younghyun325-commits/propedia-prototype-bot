@@ -62,3 +62,29 @@
   item_code: BECBLA03051
   ecos_item_name: '일반신용대출 2)'
   cycle: M
+
+# ── P16 주가지수 비교(fetch:indices). group: index는 fetch:rates가 받지 않는다 ──
+# 2026-11-16 StatisticTableList·StatisticItemList로 확인(data-src/raw/ecos/items-indices.json).
+#   901Y014 "1.5.1.2. 주식시장(월,년)"(작성기관 한국거래소) 1070000 KOSPI_종가, 월 200002~, 단위 1980.01.04=100
+#     월 표가 있어 일 표(802Y001 주식시장(일) 0001000 KOSPI지수)는 쓰지 않는다(월 종가 = 그 달 마지막 거래일 값, 2024-12 대조).
+#   731Y004 "3.1.2.1. 주요국 통화의 대원화환율"(평균환율/기말환율, 한국은행) 0000001 원/미국달러(매매기준율) × 0000200 말일자료
+#     지수 월말 값에 맞춰 말일자료(평균자료 0000100 아님)를 쓴다.
+#   S&P500: 902Y002 "9.1.6.2. 국제 주요국 주가지수"(작성기관 OECD)의 'USA 미국'은 2015=100 지수이고 S&P500이라고 적혀 있지 않아 쓰지 않는다.
+
+- key: index.kospi
+  label: KOSPI 월말 종가
+  stat_code: '901Y014'
+  item_code: '1070000'
+  ecos_item_name: 'KOSPI_종가'
+  cycle: M
+  group: index
+
+- key: fx.usd_krw
+  label: 원/미국달러 매매기준율(말일)
+  stat_code: '731Y004'
+  item_code: '0000001'
+  ecos_item_name: '원/미국달러(매매기준율)'
+  item_code2: '0000200'
+  ecos_item_name2: '말일자료'
+  cycle: M
+  group: index

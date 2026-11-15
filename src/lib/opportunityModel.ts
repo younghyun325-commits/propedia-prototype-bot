@@ -4,12 +4,29 @@
  *   - 주담대: S09 금리·만기(원리금균등). 신용대출: 고른 상품의 내 신용점수 구간 공시 금리 →
  *     없으면 한국은행 일반신용대출 최신 평균 → 없으면 규칙 가정(assumption.credit.dsr_calc), 만기는 규칙 가정.
  *   - 예금 금리: ECOS 저축성수신(기본) / 은행 정기예금 12개월 중앙값 / 상위 5개 중앙값 / 직접 입력(P8 은행권만).
+ *   - P16 비교 기준: 예금(위 네 가지) 또는 주가지수(indices.json 지수 × 3·5·10년 연평균). 선택은 store opportunity.benchmark.
  * 규제·세율 숫자는 여기서 쓰지 않는다(엔진이 rules에서 읽는다).
  */
 import type { CreditProduct, MortgageProduct, RatesFile, Rule } from '../data/types';
 import type { RepayKind } from '../engine/finance';
 import { creditRateForScore, formatMonthKo, latestRate } from '../engine/products';
-import { opportunityCost, type OppLoan, type OpportunityValue } from '../engine/opportunity';
+import {
+  opportunityCost,
+  type Benchmark,
+  type IndexSensitivityRow,
+  type OppLoan,
+  type OpportunityInput as EngineOppInput,
+  type OpportunityValue,
+} from '../engine/opportunity';
+import type { IndexSeriesKey, IndexYears, IndicesFile } from '../data/indices';
+import {
+  DEFAULT_BENCHMARK,
+  INDEX_LABEL,
+  INDEX_NOTES,
+  benchmarkShortName,
+  indexBenchmarkOf,
+  indexSensitivityRows,
+} from './benchmark';
 import { getRule } from '../engine/rules';
 import { fundingPlan } from '../engine/loan';
 import { isPending, type Result, type Trace } from '../engine/types';
@@ -17,6 +34,7 @@ import {
   LEGACY_RATE_SOURCE,
   listingUse,
   type AnalysisSections,
+  type BenchmarkChoice,
   type DepositRateSource,
   type PriceBasis,
   type UseKind,
@@ -46,6 +64,72 @@ export interface PriceOption {
   shortfallMan: number;
 }
 
+/** 화면 계산 묶음(규칙·금리·지수) */
+export interface OppCtx {
+  rules: readonly Rule[];
+  asOf: string;
+  rates: RatesFile | null;
+  /** P16 주가지수 통계. 없으면 지수 기준은 '자료 없음' */
+  indices?: IndicesFile | null;
+}
+
+/** P16 지금 고른 비교 기준을 데이터로 푼 것 */
+export interface ResolvedBenchmark {
+  choice: BenchmarkChoice;
+  /** 값이 없으면(금리 미입력·지수 자료 없음) null */
+  benchmark: Benchmark | null;
+  /** 지금 고른 예금 선택지(예금 탭, S11 표 예금 행) */
+  deposit: RateOption;
+  /** "KOSPI 5년 기준" / "예금 기준" */
+  shortName: string;
+  /** benchmark가 null인 이유 */
+  missing: string | null;
+  indexSensitivity: IndexSensitivityRow[];
+}
+
+export function benchmarkChoiceOf(s: AnalysisSections): BenchmarkChoice {
+  return s.opportunity.benchmark ?? DEFAULT_BENCHMARK;
+}
+
+export function resolveBenchmark(
+  s: AnalysisSections,
+  rates: RatesFile | null,
+  indices: IndicesFile | null | undefined,
+): ResolvedBenchmark {
+  const choice = benchmarkChoiceOf(s);
+  const deposit = selectedDepositRate(s, rates);
+  const shortName = benchmarkShortName(choice);
+  if (choice.kind === 'deposit') {
+    return {
+      choice,
+      benchmark:
+        deposit.ratePct === null
+          ? null
+          : { kind: 'deposit', source: deposit.key, ratePre: deposit.ratePct / 100 },
+      deposit,
+      shortName,
+      missing: deposit.ratePct === null ? '비교할 예금 금리' : null,
+      indexSensitivity: [],
+    };
+  }
+  const b = indexBenchmarkOf(indices, choice.series, choice.years);
+  const unavailable = indices?.series[choice.series]?.status === 'unavailable';
+  return {
+    choice,
+    benchmark: b,
+    deposit,
+    shortName,
+    missing: b
+      ? null
+      : unavailable
+        ? `${INDEX_LABEL[choice.series]}: ${INDEX_NOTES.unavailable}`
+        : indices
+          ? `${INDEX_LABEL[choice.series]} ${choice.years}년 연평균(자료 기간이 짧음)`
+          : '주가지수 통계(불러오는 중이거나 없음)',
+    indexSensitivity: indexSensitivityRows(indices, choice.series),
+  };
+}
+
 export type OpportunityModel =
   | { ready: false; missing: string[] }
   | {
@@ -55,6 +139,8 @@ export type OpportunityModel =
       price: PriceOption;
       rateOptions: RateOption[];
       rate: RateOption;
+      /** P16 지금 고른 비교 기준 */
+      benchmark: ResolvedBenchmark;
       years: number;
       use: UseKind;
       result: Result<OpportunityValue> | null;
@@ -113,12 +199,34 @@ export function creditRepayOf(p: CreditProduct | null): RepayKind {
   return p?.credit_type === 'overdraft' ? 'bullet' : 'annuity';
 }
 
+/** P16 A-2 상환 방식 대응 규칙 한 줄(도우미·고른 대출 근거) */
+export function mortgageRepayNote(p: MortgageProduct | null): string {
+  if (!p) return '상품을 고르지 않아 원리금균등으로 계산했어요';
+  const raw = p.repay_type ?? '';
+  if (raw.includes('만기일시'))
+    return `공시 '${raw}'은 만기일시상환(보유기간 동안 이자만 내고 만기에 원금)으로 계산했어요`;
+  return `공시 '${raw || '상환 방식 없음'}'은 원리금균등으로 계산했어요. 공시가 원리금균등·원금균등을 구분하지 않아요.`;
+}
+export function creditRepayNote(p: CreditProduct | null): string {
+  if (!p) return '상품을 고르지 않아 원리금균등으로 계산했어요';
+  if (p.credit_type === 'overdraft')
+    return '마이너스통장은 만기일시상환(쓴 만큼 이자만 내고 만기에 원금)으로 계산했어요';
+  return '신용대출은 원리금균등으로 계산했어요. 공시에 상환 방식 구분이 없어요.';
+}
+
 /** S10에서 고른 예금 금리(없으면 ECOS 저축성수신) */
 export function selectedDepositRate(s: AnalysisSections, rates: RatesFile | null): RateOption {
   const o = s.opportunity;
   const rateOptions = depositRateOptions(rates, o.manualRatePct);
-  const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
+  const src = depositSourceOf(s);
   return rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
+}
+
+/** 지금 고른 예금 선택지: 예금 탭이면 그 값, 주가지수 탭이면 마지막으로 고른 예금(depositSource) → ECOS */
+export function depositSourceOf(s: AnalysisSections): DepositRateSource {
+  const o = s.opportunity;
+  const raw = o.benchmark?.kind === 'deposit' ? o.benchmark.source : (o.depositSource ?? 'ecos');
+  return LEGACY_RATE_SOURCE[raw] ?? raw;
 }
 
 export function creditLoanTerms(
@@ -241,7 +349,7 @@ export interface ChosenFunding {
 export function computeOpportunity(
   s: AnalysisSections,
   m: FundingModel,
-  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null },
+  ctx: OppCtx,
   /** P15 고른 대출이 있으면 그 대출로만 계산(기준 가격 선택 없음) */
   chosen: ChosenFunding | null = null,
 ): OpportunityModel {
@@ -267,10 +375,11 @@ export function computeOpportunity(
   const price = po.options.find((x) => x.key === preferred) ?? po.options[0]!;
   const rateOptions = depositRateOptions(ctx.rates, o.manualRatePct);
   const rate = selectedDepositRate(s, ctx.rates);
+  const bench = resolveBenchmark(s, ctx.rates, ctx.indices);
   const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
   const use: UseKind = listingUse(s);
   const resultMissing: string[] = [];
-  if (rate.ratePct === null) resultMissing.push('비교할 예금 금리');
+  if (bench.missing) resultMissing.push(bench.missing);
   if (!(Number.isInteger(years) && years >= 1 && years <= 30))
     resultMissing.push('보유기간(1~30년)');
   const D = use === 'jeonse' ? o.jeonseDepositMan : use === 'wolse' ? o.wolseDepositMan : 0;
@@ -283,7 +392,7 @@ export function computeOpportunity(
           priceMan: price.priceMan,
           loans: price.loans,
           years,
-          depositRatePre: rate.ratePct! / 100,
+          ...benchmarkInput(bench.benchmark!, bench.indexSensitivity),
           holdingTaxAnnualMan: o.holdingTaxMan ?? null,
           otherCostAnnualMan: o.otherCostMan ?? null,
           use,
@@ -294,8 +403,20 @@ export function computeOpportunity(
         ctx.rules,
         ctx.asOf,
       );
-  // P15 B-4: 고른 대출과 검토 가격이 들어갔는지 근거에 한 줄씩
+  // P15 B-4: 고른 대출과 검토 가격이 들어갔는지 근거에 한 줄씩(P16 A-2 상환 방식 대응도)
   if (chosen && result && !isPending(result)) {
+    if (chosen.creditMan > 0)
+      result.trace.assumptions.unshift({
+        key: 'chosen_repay_credit',
+        label: '신용대출 상환 방식',
+        value: creditRepayNote(m.creditProduct),
+      });
+    if (chosen.mortgageMan > 0)
+      result.trace.assumptions.unshift({
+        key: 'chosen_repay_mortgage',
+        label: '주택담보대출 상환 방식',
+        value: mortgageRepayNote(m.mortgageProduct),
+      });
     result.trace.assumptions.unshift(
       {
         key: 'chosen_price',
@@ -316,11 +437,109 @@ export function computeOpportunity(
     price,
     rateOptions,
     rate,
+    benchmark: bench,
     years,
     use,
     result,
     resultMissing,
   };
+}
+
+/** 엔진 입력의 비교 기준 부분(예금은 depositRatePre도 함께 → 기존 예금 경로와 같은 값) */
+export function benchmarkInput(
+  b: Benchmark,
+  indexSensitivity: readonly IndexSensitivityRow[] = [],
+): Pick<EngineOppInput, 'depositRatePre' | 'benchmark' | 'indexSensitivity'> {
+  return b.kind === 'deposit'
+    ? { depositRatePre: b.ratePre, benchmark: b }
+    : { depositRatePre: 0, benchmark: b, indexSensitivity };
+}
+
+/** P16 S11 "비교 기준별 필요 상승률" 한 행 */
+export interface BenchmarkRow {
+  key: string;
+  label: string;
+  kind: 'deposit' | 'index';
+  series?: IndexSeriesKey;
+  years?: IndexYears;
+  /** 기준 연 수익률(예금은 세후, 지수는 연평균) */
+  rate: number | null;
+  mdd: number | null;
+  g: number | null;
+  gTotal: number | null;
+  /** 자료가 없어 계산하지 않은 이유(S&P500 자료 출처 확인 중 등) */
+  unavailable: string | null;
+  current: boolean;
+}
+
+/**
+ * P16 같은 가격·대출·보유기간으로 비교 기준만 바꿔 g를 낸다: 예금(지금 고른 선택지), KOSPI 3·5·10년, S&P500(원화) 3·5·10년.
+ * S&P500(달러)은 표에 넣지 않는다(참고 한 줄).
+ */
+export function benchmarkTable(
+  opp: Extract<OpportunityModel, { ready: true }>,
+  s: AnalysisSections,
+  ctx: OppCtx,
+): BenchmarkRow[] {
+  const o = s.opportunity;
+  const D = opp.use === 'jeonse' ? o.jeonseDepositMan : opp.use === 'wolse' ? o.wolseDepositMan : 0;
+  const base = {
+    priceMan: opp.price.priceMan,
+    loans: opp.price.loans,
+    years: opp.years,
+    holdingTaxAnnualMan: o.holdingTaxMan ?? null,
+    otherCostAnnualMan: o.otherCostMan ?? null,
+    use: opp.use,
+    depositReceivedMan: D ?? 0,
+    rentMonthlyMan: opp.use === 'wolse' ? (o.wolseRentMan ?? null) : null,
+    shortfallMan: opp.price.shortfallMan,
+  };
+  const choice = opp.benchmark.choice;
+  const run = (b: Benchmark) => {
+    if (opp.use !== 'live' && (D === undefined || D === null)) return null;
+    const r = opportunityCost({ ...base, ...benchmarkInput(b) }, ctx.rules, ctx.asOf);
+    return isPending(r) ? null : r.value;
+  };
+  const rows: BenchmarkRow[] = [];
+  const dep = opp.rate;
+  const depB: Benchmark | null =
+    dep.ratePct === null ? null : { kind: 'deposit', source: dep.key, ratePre: dep.ratePct / 100 };
+  const dv = depB ? run(depB) : null;
+  rows.push({
+    key: 'deposit',
+    label: `예금(${dep.label})`,
+    kind: 'deposit',
+    rate: dv ? dv.i_after : null,
+    mdd: null,
+    g: dv?.g ?? null,
+    gTotal: dv?.g_total ?? null,
+    unavailable: depB ? null : '금리 없음',
+    current: choice.kind === 'deposit',
+  });
+  for (const series of ['kospi', 'sp500_krw'] as const)
+    for (const years of [3, 5, 10] as const) {
+      const b = indexBenchmarkOf(ctx.indices, series, years);
+      const v = b ? run(b) : null;
+      const st = ctx.indices?.series[series];
+      rows.push({
+        key: `${series}_${years}`,
+        label: `${INDEX_LABEL[series]} ${years}년`,
+        kind: 'index',
+        series,
+        years,
+        rate: b?.rate ?? null,
+        mdd: b?.mdd ?? null,
+        g: v?.g ?? null,
+        gTotal: v?.g_total ?? null,
+        unavailable: b
+          ? null
+          : st?.status === 'unavailable'
+            ? INDEX_NOTES.unavailable
+            : '자료 없음',
+        current: choice.kind === 'index' && choice.series === series && choice.years === years,
+      });
+    }
+  return rows;
 }
 
 /** 세후 금리(표시용). 이자소득세율 규칙 값이 없으면 null */
@@ -354,7 +573,7 @@ export type RequiredGrowthAt =
 export function requiredGrowthAt(
   s: AnalysisSections,
   m: FundingModel,
-  ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null },
+  ctx: OppCtx,
   priceMan: number,
   /**
    * P9 B-5 전세·월세 모드: 동 보증금 중앙값·환산 월세로 바꿔 계산. 받는 보증금이 있으면 대출은 0
@@ -363,13 +582,11 @@ export function requiredGrowthAt(
   override?: { depositMan?: number; rentMonthlyMan?: number | null; noLoans?: boolean },
 ): RequiredGrowthAt {
   const o = s.opportunity;
-  const rateOptions = depositRateOptions(ctx.rates, o.manualRatePct);
-  const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
-  const rate = rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
+  const bench = resolveBenchmark(s, ctx.rates, ctx.indices);
   const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
   const use: UseKind = listingUse(s);
   const missing: string[] = [];
-  if (rate.ratePct === null) missing.push('비교할 예금 금리(S10)');
+  if (bench.missing) missing.push(`${bench.missing}(S10)`);
   if (!(Number.isInteger(years) && years >= 1 && years <= 30)) missing.push('보유기간(S10)');
   const D =
     override?.depositMan ??
@@ -412,7 +629,7 @@ export function requiredGrowthAt(
       priceMan,
       loans,
       years,
-      depositRatePre: rate.ratePct! / 100,
+      ...benchmarkInput(bench.benchmark!, bench.indexSensitivity),
       holdingTaxAnnualMan: o.holdingTaxMan ?? null,
       otherCostAnnualMan: o.otherCostMan ?? null,
       use,

@@ -103,6 +103,7 @@ import {
 } from '../../lib/regionsModel';
 import { useFundingView } from '../../lib/useFundingModel';
 import { getScreen } from '../../screens';
+import { DEFAULT_BENCHMARK, benchmarkShortName } from '../../lib/benchmark';
 import { assetViewOf, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
 import { useSearchDialog } from '../../store/searchDialog';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
@@ -588,7 +589,16 @@ function DepositGeBundle({
               근거: 매매 사례 {c.row.n_comps ?? '—'}건 · 전세{' '}
               {rents.get(`${c.complex_id}|${c.row.area_band}`) ?? 0}건
             </span>
-            <FavoriteStar size="sm" input={{ kind: favoriteKindOf(c.complex_id), id: c.complex_id, bjd_code: c.bjd_code, area_band: String(c.row.area_band) }} name={c.name} />
+            <FavoriteStar
+              size="sm"
+              input={{
+                kind: favoriteKindOf(c.complex_id),
+                id: c.complex_id,
+                bjd_code: c.bjd_code,
+                area_band: String(c.row.area_band),
+              }}
+              name={c.name}
+            />
             <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         ))}
@@ -731,7 +741,16 @@ function ComplexList({
                 {JIBUN_ONLY_NOTE}
               </span>
             )}
-            <FavoriteStar size="sm" input={{ kind: favoriteKindOf(c.complex_id), id: c.complex_id, bjd_code: c.bjd_code, area_band: String(c.row.area_band) }} name={c.name} />
+            <FavoriteStar
+              size="sm"
+              input={{
+                kind: favoriteKindOf(c.complex_id),
+                id: c.complex_id,
+                bjd_code: c.bjd_code,
+                area_band: String(c.row.area_band),
+              }}
+              name={c.name}
+            />
             <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         );
@@ -895,7 +914,7 @@ export default function S12RegionsPage() {
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const navigate = useNavigate();
-  const { model, rules, rates, sections, asOf } = view;
+  const { model, rules, rates, indices, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
   // P13 동 행 "지도에서 보기" → S13 동네 지도(URL에는 bjd만, lib/s13Model.ts)
   const goMap = (bjd: string) => {
@@ -916,7 +935,10 @@ export default function S12RegionsPage() {
     view.status !== 'loading' &&
     offiReady;
 
-  const ctx = useMemo(() => (rules ? { rules, asOf, rates } : null), [rules, asOf, rates]);
+  const ctx = useMemo(
+    () => (rules ? { rules, asOf, rates, indices } : null),
+    [rules, asOf, rates, indices],
+  );
   const input = useMemo(
     () =>
       ready && complexes.data && estimates.data
@@ -1532,6 +1554,7 @@ function RegionCell({
 }
 
 function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
+  const benchmark = useAnalysisStore((s) => s.opportunity.benchmark);
   const unit = REGION_COLUMN_UNIT[id];
   const label =
     id === 'matches'
@@ -1559,6 +1582,9 @@ function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
       )}
       {id === 'required_g' && (
         <span className="block text-[11px]" data-testid="required-g-head">
+          <span className="font-medium" data-testid="required-g-basis">
+            {benchmarkShortName(benchmark ?? DEFAULT_BENCHMARK)}
+          </span>{' '}
           {REQUIRED_G_HEAD_NOTE} {REQUIRED_G_BASIS_TEXT}.
         </span>
       )}
@@ -1757,7 +1783,16 @@ function CombinedView({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <FavoriteStar size="sm" input={{ kind: favoriteKindOf(r.complex_id), id: r.complex_id, bjd_code: r.bjd_code, area_band: String(r.row.area_band) }} name={r.name} />
+                    <FavoriteStar
+                      size="sm"
+                      input={{
+                        kind: favoriteKindOf(r.complex_id),
+                        id: r.complex_id,
+                        bjd_code: r.bjd_code,
+                        area_band: String(r.row.area_band),
+                      }}
+                      name={r.name}
+                    />
                     <MapLink bjd={r.bjd_code} complexId={r.complex_id} />
                   </td>
                 </tr>
@@ -1794,8 +1829,8 @@ function ChosenRefLine() {
   if (!c) return null;
   return (
     <p className="mb-3 text-xs text-ink-muted" data-testid="s12-chosen-ref">
-      참고: S09에서 고른 대출 {manS(c.mortgage + c.credit)}(담보 {manS(c.mortgage)}·신용 {manS(c.credit)}), 검토 가격{' '}
-      {manS(c.price)}. 지역 목록 조건은 최대 매입가 기준 그대로예요.
+      참고: S09에서 고른 대출 {manS(c.mortgage + c.credit)}(담보 {manS(c.mortgage)}·신용{' '}
+      {manS(c.credit)}), 검토 가격 {manS(c.price)}. 지역 목록 조건은 최대 매입가 기준 그대로예요.
     </p>
   );
 }
