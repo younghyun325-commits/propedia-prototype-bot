@@ -58,9 +58,9 @@ describe('요청 취소 (빠르게 여러 번 누르면 이전 요청 취소)', 
     lr.cancel()
     expect(await p).toBeUndefined()
   })
-  it('요청 주소', () => {
-    expect(parcelAtUrl(37.4987011, 127.0315774)).toBe('/api/v1/map/parcel-at?lat=37.498701&lon=127.031577')
-    expect(parcelByPnuUrl('1168010100108230000')).toBe('/api/v1/map/parcel?pnu=1168010100108230000')
+  it('요청 주소 (P14: 이 앱 서버 함수 /api/parcel-at, 쿼리 키는 lon·lat 또는 pnu뿐)', () => {
+    expect(parcelAtUrl(37.4987011, 127.0315774)).toBe('/api/parcel-at?lon=127.031577&lat=37.498701')
+    expect(parcelByPnuUrl('1168010100108230000')).toBe('/api/parcel-at?pnu=1168010100108230000')
   })
 })
 

@@ -11,3 +11,5 @@ export { default as S10OpportunityPage } from './S10OpportunityPage';
 export { default as S11RequiredReturnPage } from './S11RequiredReturnPage';
 export { default as S12RegionsPage } from './S12RegionsPage';
 export { default as S13MapPage } from './S13MapPage';
+export { default as S14FavoritesPage } from './S14FavoritesPage';
+export { S15NotReadyPage, S16NotReadyPage, S17NotReadyPage } from './NotReadyPage';

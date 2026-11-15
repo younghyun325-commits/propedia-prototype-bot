@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import FavoriteStar from './FavoriteStar';
 import MapLink from './MapLink';
 import { useNavigate } from 'react-router-dom';
 import { gangnamLoaders } from '../data/loadGangnam';
@@ -419,6 +420,9 @@ function ComplexSummary({
       <p className="mt-3 text-xs text-ink-muted">
         추정 시세는 실거래를 시점 보정해 만든 범위예요. 평형대는 전용면적 기준이에요.
       </p>
+      <div className="mt-3" data-testid="summary-favorite">
+        <FavoriteStar input={{ kind: 'complex', id: c.complex_id, bjd_code: c.bjd_code, ...(band ? { area_band: String(band) } : {}) }} name={c.name} />
+      </div>
       <MapRow bjd={c.bjd_code} complexId={c.complex_id} />
       {choosable && (
         <div className="mt-5 flex justify-end">
@@ -584,6 +588,9 @@ function OfficetelSummary({
           <li key={n}>{n}</li>
         ))}
       </ul>
+      <div className="mt-3" data-testid="summary-favorite">
+        <FavoriteStar input={{ kind: 'officetel', id: o.officetel_id, bjd_code: o.bjd_code, ...(band ? { area_band: String(band) } : {}) }} name={officetelDisplayName(o)} />
+      </div>
       <MapRow bjd={o.bjd_code} complexId={o.officetel_id} />
       {choosable && (
         <div className="mt-5 flex justify-end">

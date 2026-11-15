@@ -113,14 +113,14 @@ describe('P13 S13 동네 지도', () => {
     await waitFor(() => expect(useAppLayer.getState().bjd).toBe('1168011400'));
   });
 
-  it('원본 TopBar·타임라인·상태 탭이 없고, 좌측 탭은 이 동·레이어·사업·고시', async () => {
+  it('원본 TopBar·타임라인·상태 탭이 없고, 좌측 탭은 이 동·즐겨찾기(P14)·레이어·사업·고시', async () => {
     setAll(CASH(350000));
     renderAt(`/analyze/map?bjd=${APGUJEONG}`);
     await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 });
     for (const id of ['legacy-lookup', 'settings-open', 'notice-chips', 'timeline', 'left-tab-status', 'left-tab-feed'])
       expect(screen.queryByTestId(id)).toBeNull();
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(['이 동', '레이어', '사업', '고시']);
+    expect(tabs).toEqual(['이 동', '즐겨찾기', '레이어', '사업', '고시']);
     fireEvent.click(screen.getByTestId('left-tab-notices'));
     expect(await screen.findByTestId('notice-list')).toBeInTheDocument();
     // 원문 쪽 이미지 링크는 없다

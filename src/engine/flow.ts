@@ -1,6 +1,6 @@
 /**
  * 화면 흐름 분기. 사용자 선택에 따라 실제로 거치는 화면 경로를 계산하는 순수 함수.
- * - 대출 없음: S01 → S02 → S04 → S09 → S10 → S11 → S12 → S13
+ * - 대출 없음: S01 → S02 → S04 → S09 → S10 → S11 → S12 → S13 → S14 → S15 → S16 → S17
  * - 대출 함께 보기: S01 → S02 → S03 → (신용 S05) → (주담대 S06) → (신용 S07) → (주담대 S08)
  *   → S09 → S10 → S11 → S12 → S13. 종류 미선택·'아직 모르겠어요'는 둘 다로 본다.
  * - 대출 여부 선택 전(loanChoice 없음): S01 → S02까지만 확정하고 pendingAfter = 'S02'.
@@ -8,7 +8,9 @@
  *   진행률만은 '대출 없음' 경로 길이로 계산한다(S01·S02 구간의 기존 표시 유지).
  * - P7: S10·S11(기회비용)은 S09 계산(매입가와 고른 대출)이 끝나야 들어간다(fundingReady).
  * - P8: S12(지역 목록)는 S09 미완료여도 들어간다(화면 위에 "자금 계획을 먼저 해 주세요" 안내, 표는 조건 필터 없이).
- * - P11: S13(P13부터 동네 지도)이 마지막 화면이다. S09 미완료여도 들어간다(장소 탐색만 하는 경우). S13에서 progress 1.
+ * - P11: S13(P13부터 동네 지도)은 S09 미완료여도 들어간다(장소 탐색만 하는 경우).
+ * - P14: S13 → S14(즐겨찾기 정리) → S15~S17(준비 중, NOT_READY). S14 완료 조건은 즐겨찾기 1개 이상(favoritesDone).
+ *   S13의 '다음'은 지도 아래 바("즐겨찾기 n개 · 다음으로", 0개면 비활성). 마지막 화면은 S17.
  */
 import { SCREENS, type ScreenId } from '../screens';
 
@@ -20,10 +22,19 @@ export interface FlowState {
   loanTypes?: readonly LoanType[];
   /** S09 계산(매입가·대출)이 끝났는지. undefined면 판단하지 않는다(막지 않음) */
   fundingReady?: boolean;
+  /** P14 즐겨찾기 개수(S13 다음 바·S14 완료). undefined면 판단하지 않는다 */
+  favorites?: number;
 }
 
-/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P8에서 S12를 열어 지금은 없다 */
-export const NOT_READY_SCREENS: readonly ScreenId[] = [];
+/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P14: S15~S17 */
+export const NOT_READY_SCREENS: readonly ScreenId[] = ['S15', 'S16', 'S17'];
+/** P14 다음 화면으로 가려면 즐겨찾기가 1개 이상 있어야 하는 화면(S13 다음 바, S14 완료 조건) */
+export const NEEDS_FAVORITES: readonly ScreenId[] = ['S13', 'S14'];
+
+/** 화면 완료 조건: S14는 즐겨찾기 1개 이상 */
+export function favoritesDone(state: FlowState): boolean {
+  return (state.favorites ?? 0) >= 1;
+}
 /** S09 계산이 끝나야 들어가는 화면 */
 export const NEEDS_FUNDING: readonly ScreenId[] = ['S10', 'S11'];
 
@@ -51,7 +62,8 @@ export interface FlowPath {
 /** 표 순서(경로에 없는 화면의 앞뒤를 정할 때 쓴다) */
 const ORDER: ScreenId[] = SCREENS.map((s) => s.id);
 
-const NO_LOAN_PATH: ScreenId[] = ['S01', 'S02', 'S04', 'S09', 'S10', 'S11', 'S12', 'S13'];
+const TAIL: ScreenId[] = ['S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17'];
+const NO_LOAN_PATH: ScreenId[] = ['S01', 'S02', 'S04', 'S09', ...TAIL];
 
 export function buildPath(state: FlowState): FlowPath {
   if (state.loanChoice === undefined) {
@@ -69,14 +81,16 @@ export function buildPath(state: FlowState): FlowPath {
   if (mortgage) path.push('S06');
   if (credit) path.push('S07');
   if (mortgage) path.push('S08');
-  path.push('S09', 'S10', 'S11', 'S12', 'S13');
+  path.push('S09', ...TAIL);
   return { screens: path, pendingAfter: null };
 }
 
 /** 대출 여부 선택 전이라 이 화면에서 "다음"을 정할 수 없는지 */
 export function isNextBlocked(state: FlowState, current: ScreenId): boolean {
-  // 마지막 화면(S13)은 다음이 없을 뿐 막힌 것이 아니다
+  // 마지막 화면(S17)은 다음이 없을 뿐 막힌 것이 아니다
   if (current === ORDER[ORDER.length - 1]) return false;
+  // P14: S13·S14는 즐겨찾기가 1개 이상이어야 다음으로(개수를 모르면 막지 않음). 대출 선택 전이어도 뒤 경로는 같다
+  if (NEEDS_FAVORITES.includes(current)) return state.favorites !== undefined && !favoritesDone(state);
   const { screens, pendingAfter } = buildPath(state);
   if (pendingAfter === null) return false;
   return current === pendingAfter || !screens.includes(current);
@@ -84,6 +98,9 @@ export function isNextBlocked(state: FlowState, current: ScreenId): boolean {
 
 export function nextScreen(state: FlowState, current: ScreenId): ScreenId | undefined {
   if (isNextBlocked(state, current)) return undefined;
+  // S13 뒤(S14~S17)는 대출 선택과 상관없이 같은 순서
+  const t = TAIL.indexOf(current);
+  if (t >= TAIL.indexOf('S13')) return TAIL[t + 1];
   const path = buildPath(state).screens;
   const i = path.indexOf(current);
   if (i >= 0) return path[i + 1];
@@ -102,6 +119,9 @@ function prevIn(path: readonly ScreenId[], current: ScreenId): ScreenId | undefi
 }
 
 export function prevScreen(state: FlowState, current: ScreenId): ScreenId | undefined {
+  // S14~S17의 앞은 대출 선택과 상관없이 TAIL 순서
+  const t = TAIL.indexOf(current);
+  if (t > TAIL.indexOf('S13')) return TAIL[t - 1];
   return prevIn(buildPath(state).screens, current);
 }
 

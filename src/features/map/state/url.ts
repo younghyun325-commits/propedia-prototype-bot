@@ -30,7 +30,7 @@ export type LayerStates = Record<PanelLayerId, LayerState>
 export const LEFT_TABS = ['layers', 'projects', 'feed', 'status'] as const
 export type LeftTab = (typeof LEFT_TABS)[number]
 /** P13 좌측 패널 탭(이 앱): 이 동 · 레이어 · 사업 · 고시. '상태'는 /dev/map-status로 옮겼다. URL에 넣지 않는다 */
-export const MAP_LEFT_TABS = ['dong', 'layers', 'projects', 'notices'] as const
+export const MAP_LEFT_TABS = ['dong', 'favorites', 'layers', 'projects', 'notices'] as const
 export type MapLeftTab = (typeof MAP_LEFT_TABS)[number]
 
 // apt = 아파트 단지 (P17): sel=apt:11680-218 → 도형 id apt:11680-218, 인스펙터 /map/feature/apartment/apt:11680-218

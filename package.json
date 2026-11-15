@@ -15,9 +15,9 @@
     "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates && npm run build:officetels && npm run build:officetel-estimates && npm run build:rents && npm run build:rent-ranges",
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
     "check:dist": "tsx scripts/check-dist.ts",
-    "predev": "npm run build:rules",
+    "predev": "npm run build:rules && npm run build:pnu-overrides",
     "dev": "vite",
-    "prebuild": "npm run build:rules",
+    "prebuild": "npm run build:rules && npm run build:pnu-overrides",
     "build": "tsc && tsc -p tsconfig.map-tests.json && vite build",
     "postbuild": "npm run check:secrets",
     "preview": "vite preview",
@@ -39,7 +39,8 @@
     "diag:jeonse": "tsx scripts/diag/jeonse-ratio.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
-    "map:export": "tsx scripts/map/export-snapshot.ts"
+    "map:export": "tsx scripts/map/export-snapshot.ts",
+    "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

@@ -9,6 +9,8 @@
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readPnuOverrides } from './build-pnu-overrides';
+import { resolvePnuOverrides } from '../src/lib/pnuOverrides';
 import {
   buildGangnam,
   INCLUDED_KAPT_TYPES,
@@ -86,6 +88,10 @@ async function main() {
     console.warn(`${relPath(PNU_CENTROIDS)}가 없어 좌표 없이 만듭니다(npm run build:coords)`);
   }
   const centroids = new Map((centroidsFile?.centroids ?? []).map((c) => [c.pnu, c]));
+  // P14 A-3 사람이 정한 대표 PNU(data-src/complex-pnu-overrides.yaml, decision이 null이면 없음)
+  const pnuOverride = new Map(
+    resolvePnuOverrides(readPnuOverrides()).flatMap((r) => (r.pnu ? [[r.complex_id, r.pnu] as const] : [])),
+  );
   const official = readJsonIfExists<OfficialSummaryFile>(OFFICIAL_SUMMARY);
   const officialState = readJsonIfExists<{ status: string; note: string }>(OFFICIAL_LAYOUT_STATE);
   // 월별 건수(원래 derived 파일의 months)
@@ -140,7 +146,7 @@ async function main() {
         dong_name: dong,
         road_address: k?.road_address ?? '',
         jibun_address: k?.jibun_address ?? `서울특별시 강남구 ${dong} ${c.jibun ?? ''}`.trim(),
-        pnu: k ? k.pnu : (c.pnus[0] ?? null),
+        pnu: pnuOverride.get(c.complex_id) ?? (k ? k.pnu : (c.pnus[0] ?? null)),
         households: k?.households ?? null,
         buildings: k?.buildings ?? null,
         top_floor: k?.top_floor ?? null,

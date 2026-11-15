@@ -118,3 +118,74 @@
 - DB(propedia.db·market.db) 의존: manifest·notices·projects·feature·feed·health·trades 모두 읽기 전용 조회이고 `as_of`만 입력이라 **오늘 기준으로 정적 추출 가능**.
   기준일을 바꾸는 타임라인만 정적화하지 않는다(D-5).
 - **판정: 되돌아갈 조건에 걸리지 않음 → C 이후 진행.**
+
+## 8. 필지 조회 조사 (P14 B-1, 2026-11-16)
+
+원본 `api/index.py` → `core/map.py`(`parcel_at`·`parcel_by_pnu`·`_assemble`·`feature_parcel`) → `core/live/vworld.py`(외부 호출) + `core/lookup.py`
+(`lookup_pnu`·`fill_layers`, DB·빌드 캐시) + `core/refzones.py`(참고 구역). 원본은 읽기만 했다(시작·끝 `git status --porcelain` 출력 없음).
+
+### 8-1. 입력
+
+| 경로                                        | 입력                               | 검사(원본)                                                         |
+| ------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| `GET /api/v1/map/parcel-at?lat=&lon=`       | 지도에서 누른 좌표                 | `in_click_range`(위도 37.40~37.60·경도 126.90~127.25) 밖이면 400  |
+| `GET /api/v1/map/parcel?pnu=`               | PNU 19자리(URL `sel=parcel:` 복원) | 19자리 숫자가 아니면 400                                           |
+| `GET /api/v1/map/feature/parcel/{사업:PNU}` | 사업 필지 인스펙터                 | 마지막 `:` 뒤 19자리. 실시간 실패면 경계 없이 조립 + boundary_note |
+
+### 8-2. 응답 필드별 출처(`web/src/api/parcel.ts` `ParcelAt`과 대조)
+
+| 필드                                       | 출처                                                                         | 분류                  | 이 앱(P14)                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------ |
+| status·message                             | 연속지적도 응답 상태(OK·NOT_FOUND·오류·시간 초과) + 허용 법정동 판정         | 외부 실시간           | 서버 함수                                                          |
+| pnu·jibun_address                          | 2D 데이터 `LP_PA_CBND_BUBUN` GetFeature `properties.pnu·addr`                | 외부 실시간           | 서버 함수                                                          |
+| boundary                                   | 같은 응답 `geometry`(MultiPolygon)                                           | 외부 실시간           | 서버 함수                                                          |
+| centroid                                   | boundary 가장 넓은 면의 면적 중심(면 밖이면 누른 점), `core/geo.centroid`    | 계산(외부 값)         | 서버 함수(같은 계산을 옮김)                                        |
+| land.zones                                 | 국가중점 `getLandUseAttr` `prposAreaDstrcCodeNm`·`cnflcAtNm`·`registDt`      | 외부 실시간           | 서버 함수                                                          |
+| land.jimok·area_m2·land_use_zone(2)·use_situation·road_side·terrain | `getLandCharacteristics`(올해 → 없으면 작년)  | 외부 실시간           | 서버 함수                                                          |
+| land.official_price                        | `getIndvdLandPriceAttr`(올해 → 없으면 작년)                                  | 외부 실시간           | 서버 함수                                                          |
+| land(빌드 캐시)                            | `seed/land_cache.json` → DB `land_cache`(28필지, 실시간보다 먼저)            | 빌드 캐시             | 쓰지 않음(늘 실시간, 8-5)                                          |
+| land.location                              | 필지 경계 중심점(지도 클릭). 중심점이 없으면 지오코더(getcoord)              | 계산 / 외부(지오코더) | 경계 중심점만. 지오코더는 부르지 않음                              |
+| as_of                                      | DB meta `as_of`(고시 자료 기준일)                                            | 원본 DB               | parcel-context.json `as_of`                                        |
+| layer_counts·layer_items                   | DB `applicability_rules` 범위(SIDO·SGG·BJD·PARCEL) → 층                      | 원본 DB               | parcel-context.json `dongs[bjd].layer_items` + 필지 층             |
+| dong_projects                              | DB `projects`(같은 법정동, 포함·주변 사업 제외)                              | 원본 DB               | parcel-context.json `dongs[bjd].dong_projects`                     |
+| included_projects·project_banner           | DB `project_parcels`(verified·basis) + 검수 결정 + `review_queue`            | 원본 DB               | parcel-context.json `parcels[pnu].included_projects`(원본 판정·문구) |
+| nearby_projects·nearby_note                | DB `projects.lat·lon·coord_source`, 하버사인 500m, 파이썬 `round`            | 원본 DB + 계산        | 브라우저 계산(parcel-context.json `projects[].center`)             |
+| land_use_documented                        | DB `projects.land_use`(포함 사업)                                            | 원본 DB               | parcel-context.json `parcels[pnu]`                                 |
+| building·building_note                     | DB `buildings` ← `seed/buildings.json`(건축HUB 표제부, 빌드 때 28필지)       | **빌드 캐시**         | parcel-context.json `parcels[pnu].building`(map:export에 추가)     |
+| ref_zones                                  | `public/data/layers/ref_seoulplan·ref_uije.geojson` 점 판정                  | 정적 파일             | 브라우저 계산(같은 파일, 첫 조회 때 받음)                          |
+| evidence                                   | 위 출처를 (문서·쪽·근거 문장)으로 한 번씩 + DB `documents` 제목·고시 번호    | 원본 DB               | 브라우저 계산(parcel-context.json `documents`)                     |
+| disclaimer                                 | 상수(`core/lookup.DISCLAIMER`)                                               | 상수                  | parcel-context.json                                                |
+| coord_source·dong_name·addr_id·source      | 정규화 결과·필지 자료 출처                                                   | 계산 / 원본 DB        | 계산, addr_id는 늘 null(시연 주소 없음)                            |
+
+### 8-3. 외부 호출(원본 `core/live/vworld.py`, 키는 응답·로그·오류 문구에 넣지 않음)
+
+| 호출                   | URL                                             | 파라미터(이름만)                                                                                                                                                                         | 해석                                                                                                                       |
+| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 연속지적도(점·PNU)     | `https://api.vworld.kr/req/data`                | service·request(GetFeature)·version·data(LP_PA_CBND_BUBUN)·crs(EPSG:4326)·format·size·page·geometry·attribute·key·domain·geomFilter(`POINT(lon lat)`) 또는 attrFilter(`pnu:=:{PNU}`) | `response.status` OK·NOT_FOUND·그 밖(오류 코드). pnu 19자리 feature 첫 번째. 법정동이 강남구 14개 밖이면 outside        |
+| 토지이용계획           | `https://api.vworld.kr/ned/data/getLandUseAttr` | key·domain·format·pnu·numOfRows(1000)·pageNo                                                                                                                                             | 최상위 키 아래 `resultCode`(OK·INFO-000·0 정상, NODATA_ERROR·INFO-200 = 0건, 그 밖 오류)·`field`(객체면 목록). 중복 제거 |
+| 토지특성               | `.../getLandCharacteristics`                    | key·domain·format·pnu·stdrYear·numOfRows(10)·pageNo                                                                                                                                     | 같은 해석, 올해 0건이면 작년 한 번 더. `prposArea2Nm` '지정되지않음'은 null                                               |
+| 개별공시지가           | `.../getIndvdLandPriceAttr`                     | 같음                                                                                                                                                                                     | 같은 해석, `pblntfPclnd`(원/㎡)·`stdrYear`·`pblntfDe`                                                                     |
+| (부르지 않음) 지오코더 | `https://api.vworld.kr/req/address`(getcoord)   | —                                                                                                                                                                                        | 원본은 중심점이 없을 때만. 이 앱은 저장 금지 조건(CLAUDE.md 4-2) 때문에 부르지 않는다                                     |
+
+- 시간 제한: 요청 하나 4초·재시도 1회(`core/live/http.py`). 실패 메시지는 오류 종류만(`HTTP 500`·`TimeoutError`). 'Timeout'이 들어 있으면 timeout.
+- 키: `VWORLD_API_KEY`(서버 전용), `domain` = `VWORLD_DOMAIN`(없으면 `https://propedia-prototype.vercel.app`). 도로명주소 키(JUSO)는 필지 조회에 쓰지 않는다.
+- 원본 메모리 캐시: 토지 정보만 1시간(`_land_cache`), 필지 점 조회는 캐시 없음.
+
+### 8-4. 원본 테스트 픽스처(`tests/fixtures/vworld/`)
+
+`parcel_at_1168010100108230000.json`(역삼동 823)·`parcel_at_daecheong.json`(일원동 629-8)·`parcel_at_outside.json`(서초구)·`parcel_at_notfound.json`,
+`getLandUseAttr_{1168011000105270000,1168011400106190000,nodata,wrongkey}.json`·`getLandCharacteristics_{…527…,…619…,nodata}.json`·
+`getIndvdLandPriceAttr_{…527…,…619…}.json` → 이 앱 `tests/fixtures/vworld/`로 복사(키·도메인 값 없음, 테스트). 지오코더·주소 검색 표본
+(`getcoord_*`·`search_road_*`)은 쓰지 않아 복사하지 않았다.
+
+### 8-5. 이 앱으로 옮기며 달라진 점
+
+- 서버 함수(`api/parcel-at.ts`, 개발은 같은 처리의 Vite 미들웨어)는 외부 실시간 필드만 준다(status·message·pnu·jibun_address·boundary·centroid·land·as_of·source).
+  나머지는 브라우저가 정적 자료로 채운다(`src/features/map/parcel/compose.ts`). 서버로 가는 값은 PNU 또는 좌표 하나뿐이다.
+- 경로 하나: `/api/parcel-at?lon=&lat=` · `/api/parcel-at?pnu=`(원본 두 경로 + feature/parcel). 다른 쿼리 키는 400.
+- 강남구 범위 밖 좌표는 400 대신 `outside`(외부 호출 없음). 허용 법정동은 DB 대신 상수 14개(gangnam-bjd.yaml과 같음, 테스트).
+- 토지 3종을 한꺼번에 부르고 전체 8초 제한. 메모리 캐시는 응답 전체 10분·500건(원본은 토지 정보만 1시간). 같은 IP 1초 1회·1분 30회(원본 없음).
+- 빌드 캐시 토지 정보(land_cache 28필지)를 쓰지 않고 늘 실시간 → 그 필지는 `land.fetched_at`·`from_cache`·`cache`·`coord_source`만 원본과 다르다(값은 같음).
+- 면적 중심이 면 밖인 필지를 PNU로 조회하면 지오코더 대신 좌표 없음 → 주변 500m 판정 생략 문구(원본은 지오코더 좌표).
+- `as_of`: 서버 응답은 조회한 날, 화면 조합 결과는 원본처럼 고시 자료 기준일(parcel-context.json).
+- 원본 링크(`/pages/` 쪽 이미지·`/docs.html`·`/api/v1/projects/…/progress`)는 P13 규칙대로 null.

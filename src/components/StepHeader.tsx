@@ -1,3 +1,4 @@
+import { STEPS } from '../screens';
 interface Props {
   step: number;
   totalSteps?: number;
@@ -6,8 +7,8 @@ interface Props {
   description?: string;
 }
 
-/** "STEP 1 / 5 · 매물 조건" 배지 + 제목 + 설명 */
-export default function StepHeader({ step, totalSteps = 5, badge, title, description }: Props) {
+/** "STEP 1 / 7 · 매물 조건" 배지 + 제목 + 설명(P14: 전체 단계 수는 screens.ts STEPS 길이) */
+export default function StepHeader({ step, totalSteps = STEPS.length, badge, title, description }: Props) {
   return (
     <div className="mb-10">
       <span className="inline-block rounded bg-primary-soft px-2 py-0.5 text-badge font-medium text-primary-ink">

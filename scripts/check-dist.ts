@@ -26,6 +26,9 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
     '/dev/estimates',
     '/dev/gosi',
     '/dev/map-status',
+    '/dev/map',
+    // P14 A-2 흐림 개발 키(운영 빌드는 늘 꺼짐)
+    'propedia-dev-map-blur',
   ].map((n) => ({ needle: n, why: '/dev 화면 라우트' })),
   { needle: '/data/dev/', why: '개발 서버 전용 데이터 경로' },
   { needle: 'price_backtest', why: 'evals 백테스트 결과' },
@@ -44,6 +47,12 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: '/pages/D', why: '원본 /pages/ 원문 쪽 이미지 경로', except: ['data/gangnam/gosi.json'] },
   { needle: 'VWORLD_WMTS_KEY', why: '배경 지도 키 이름(키는 개발 미들웨어만 읽는다)' },
   { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
+  // P14 필지 조회 서버 함수: 개발 미들웨어·서버 코드·키 이름은 dist(브라우저 번들)에 없어야 한다
+  { needle: 'propedia-parcel-at-middleware', why: '필지 조회 개발 미들웨어' },
+  { needle: 'VWORLD_API_KEY', why: '브이월드 데이터 API 키 이름(서버 전용)' },
+  { needle: 'VWORLD_DOMAIN', why: '브이월드 서비스 URL 환경 변수 이름(서버 전용)' },
+  { needle: 'getLandUseAttr', why: '브이월드 토지 API 호출 코드(서버 전용)' },
+  { needle: 'api.vworld.kr/ned', why: '브이월드 데이터 API 주소(서버 전용)' },
 ];
 
 /** dist에 있으면 안 되는 파일 이름 패턴 */

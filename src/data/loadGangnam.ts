@@ -13,6 +13,17 @@ import { OfficetelRentFileSchema, RentCompareFileSchema } from './rentCompare';
 import { OfficetelComplexesFileSchema, OfficetelEstimatesFileSchema } from './officetel';
 import { GosiFileSchema } from './gosi';
 import { RentRangesFileSchema } from './rentRanges';
+import { z } from 'zod';
+
+/** P14 A-3 사람이 정한 단지 대표 PNU·지도 연결(결정된 것만, build:pnu-overrides) */
+export const PnuOverridesFileSchema = z.object({
+  source: z.string(),
+  entries: z.number(),
+  overrides: z.array(
+    z.object({ complex_id: z.string(), pnu: z.string().regex(/^11680\d{14}$/).optional(), originId: z.string().nullable().optional() }),
+  ),
+});
+export type PnuOverridesFile = z.infer<typeof PnuOverridesFileSchema>;
 
 const L = <T>(file: string, schema: Parameters<typeof createJsonLoader<T>>[1]) =>
   createJsonLoader<T>(`/data/gangnam/${file}`, schema, `gangnam/${file}`);
@@ -40,6 +51,7 @@ export const gangnamLoaders = {
   officetelRentCompare: L('officetel-rent-compare.json', OfficetelRentFileSchema),
   /** P12 B 동네 전월세 범위(자치구·법정동 × 유형 × 평형대, 시점 보정 없음) */
   rentRanges: L('rent-ranges.json', RentRangesFileSchema),
+  pnuOverrides: L('complex-pnu-overrides.json', PnuOverridesFileSchema),
 };
 
 export function resetGangnamCache(): void {

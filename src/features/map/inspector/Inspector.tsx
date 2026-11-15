@@ -3,7 +3,7 @@
  * - 머리(스크롤해도 고정): 종류 배지 · 이름 · 기준일 · '확인 전' · 링크 복사 · 닫기(Esc)
  * - 탭(role=tablist, ←/→/Home/End): 개요 · 근거 · (사업만) 필지 · 이력
  * - 내용은 패널 안에서만 스크롤. 지도 이동 중(.map-moving)에도 그대로 둔다
- * 대상: 사업·규제 = /api/v1/map/feature, 사업 필지 = /api/v1/map/feature/parcel, 빈 곳 클릭 = /map/parcel-at(store.parcel)
+ * 대상: 사업·규제·단지 = 정적 스냅샷 feature, 사업 필지·빈 곳 클릭 = P14 서버 함수 /api/parcel-at + 브라우저 조합(parcel/compose.ts)
  * P17 아파트 단지: sel=apt:{단지키} → /api/v1/map/feature/apartment/apt:{단지키} (탭 하나)
  * P18 생활 인프라: sel=school:·station:·bus:·poi: → 불러온 레이어의 원자료 값 (API 없음, 탭 하나)
  */
@@ -26,6 +26,8 @@ import { appPointFor, useAppLayer } from '../state/appLayer'
 import { ParcelView } from './ParcelView'
 import { ProjectView } from './ProjectView'
 import { RegulationView } from './RegulationView'
+import { switchDongAndRetry } from '../parcel/useParcelLookup'
+import FavoriteStar from '../../../components/FavoriteStar'
 
 type HeadKind = FeatureKind | 'school' | 'station' | 'bus' | 'poi'
 const TABS: Record<HeadKind, string[]> = {
@@ -217,6 +219,30 @@ function ClickParcel() {
     )
   if (lookup.status === 'error')
     return <Shell head={null} kind={null}>{() => <div data-testid="parcel-card" data-status="error"><Message text={lookup.message} testId="parcel-message" /></div>}</Shell>
+  // P14: 고른 동 밖 — 조회하지 않고 동 바꾸기 버튼
+  if (lookup.status === 'outside_dong') {
+    const t = lookup.target
+    const retry = lookup.retry
+    return (
+      <Shell head={null} kind={null}>
+        {() => (
+          <div data-testid="parcel-card" data-status="outside_dong" className="space-y-3 p-1">
+            <p role="status" data-testid="parcel-message">{t ? UI.parcel.outsideDong : UI.parcel.outsideGu}</p>
+            {t && (
+              <button
+                type="button"
+                data-testid="parcel-switch-dong"
+                onClick={() => switchDongAndRetry(t.bjd, retry)}
+                className="rounded-control bg-brand-indigo px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                {UI.parcel.switchDong(t.name ?? t.bjd)}
+              </button>
+            )}
+          </div>
+        )}
+      </Shell>
+    )
+  }
   if (lookup.status !== 'done') return <Shell head={null} kind={null}>{() => <Skeleton />}</Shell>
   const d = lookup.data
   if (d.status !== 'ok')
@@ -239,6 +265,12 @@ function ClickParcel() {
               <p className="mb-2 rounded-xl bg-brand-sky/15 p-2 text-xs" data-testid="parcel-live-note" role="note">
                 {UI.time.liveNote}
               </p>
+            )}
+            {/* P14 C-2: 필지 카드 맨 위 별(지번만 저장, 토지 정보는 저장하지 않음) */}
+            {d.pnu && (
+              <div className="mb-2" data-testid="parcel-favorite">
+                <FavoriteStar input={{ kind: 'parcel', id: d.pnu, bjd_code: d.pnu.slice(0, 10) }} name={d.jibun_address ?? d.pnu} />
+              </div>
             )}
             <Body kind="parcel" tab={tab} feature={null} parcel={d} />
           </>

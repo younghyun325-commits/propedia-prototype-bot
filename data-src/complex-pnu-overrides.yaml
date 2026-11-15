@@ -1,0 +1,61 @@
+# P14 A-3 단지 대표 PNU·지도 연결 사람 결정(사람이 관리).
+# decision이 null이면 지금 자동 규칙 그대로다. null이 아니면 매칭(build:gangnam의 complexes.json pnu)과
+# S13 지도 연결(joinComplexes)이 그 값을 쓴다. 고친 뒤: npm run build:pnu-overrides (dev·build 전에 자동 실행)
+#   kind pnu:   decision = keep | use_origin(origin_candidate_pnu를 씀) | '<다른 PNU 19자리>'
+#   kind link:  decision = keep(연결 안 함, 지금과 같음) | '<원본 단지 id apt:…>'(그 단지와 연결)
+# 근거 숫자는 2026-11-16 data-src/derived/trades.json(아파트 매매 실거래 원자료, 2023-12~2026-11 36개월, 해제 제외)과
+# public/data/map/layers/apartments.geojson(원본 지도 단지 685, 원본 커밋 8ae7582, trade_count = 원본 집계)으로 셌다.
+
+# ── 1. 한양7 대표 지번(P11 HUMAN_TODO) ─────────────────────────────
+# 이 앱 단지: aptseq:11680-384 '한양7'(K-apt와 묶이지 않은 실거래 단지 source rtms_only, 건축 1981).
+#   대표 PNU를 고른 이유: rtms_only 단지는 실거래 신고 지번 PNU(최빈값)를 쓴다. 이 aptSeq의 거래 12건이 모두 압구정동 528.
+# 실거래 원자료(아파트 매매 36개월): 528번지 12건(이름 '한양7' 12건, aptSeq 11680-384) / 527번지 0건.
+# 단지 이름별 거래 건수(527·528 두 지번): 한양7 12건. 다른 이름 없음.
+# 원본 시연 목록(propedia-pretotype-main demo_addresses): 527 = 한양7차아파트, 528 = 한양아파트.
+# 원본 사업 필지(propedia_parcels): 사업 1(한양7차 재건축)은 527을 representative_only(고시 대표 지번 '527번지 일대'),
+#   528을 map_reading(도면 대조 후보)으로 둔다.
+- kind: pnu
+  complex_id: 'aptseq:11680-384'
+  name: '한양7'
+  current_pnu: '1168011000105280000'
+  origin_candidate_pnu: '1168011000105270000'
+  decision: null # keep | use_origin | <다른 PNU>
+  note: ''
+
+# ── 2. 같은 PNU에서 원본 단지를 못 고른 4건(P13 D-4, joinComplexes stats.ambiguous) ──
+# 모두 이 앱 단지(K-apt) 하나에 aptSeq가 둘이고, 원본 지도는 aptSeq마다 단지를 따로 두어 두 후보가 모두 aptSeq로 맞는다.
+# 지금은 연결하지 않고 이 앱 GIS 건물 중심점으로 그린다(원본 실거래 차트 없음).
+- kind: link
+  complex_id: 'kapt:A13528004'
+  name: '대치미도맨션'
+  current_pnu: '1168010600105110000' # 대치동 511
+  # 원본 후보: apt:11680-222 한보미도맨션1(원본 거래 306건) / apt:11680-481 한보미도맨션2(293건)
+  # 이 앱 원자료(같은 PNU, 이름별): 한보미도맨션1 76건 · 한보미도맨션2 70건
+  origin_candidates: ['apt:11680-222', 'apt:11680-481']
+  decision: null # keep | <원본 단지 id>
+  note: ''
+- kind: link
+  complex_id: 'kapt:A13580602'
+  name: '개포경남아파트'
+  current_pnu: '1168010300106490000' # 개포동 649
+  # 원본 후보: apt:11680-277 경남1(107건) / apt:11680-278 경남2차(78건). 이 앱 원자료: 경남1 22건 · 경남2차 10건
+  origin_candidates: ['apt:11680-277', 'apt:11680-278']
+  decision: null
+  note: ''
+- kind: link
+  complex_id: 'kapt:A13583604'
+  name: '대치선경'
+  current_pnu: '1168010600105060000' # 대치동 506
+  # 원본 후보: apt:11680-211 선경1차(1동-7동)(185건) / apt:11680-3559 선경2차(8동-12동)(113건). 이 앱 원자료: 39건 · 30건
+  origin_candidates: ['apt:11680-211', 'apt:11680-3559']
+  decision: null
+  note: ''
+- kind: link
+  complex_id: 'kapt:A13589802'
+  name: '압구정현대아파트'
+  current_pnu: '1168011000103690001' # 압구정동 369-1
+  # 원본 후보: apt:11680-415 현대1차(12,13,21,22,31,32,33동)(139건) / apt:11680-416 현대2차(10,11,20,23,24,25동)(144건)
+  # 이 앱 원자료: 현대1차 30건 · 현대2차 45건
+  origin_candidates: ['apt:11680-415', 'apt:11680-416']
+  decision: null
+  note: ''

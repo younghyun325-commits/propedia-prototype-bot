@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query'
 import type { ParcelAt } from './parcel'
 import { getJson, useAsOf } from './map'
 import { snapshotPaths } from '../infra/snapshotPath'
-import { UI } from '../copy/ui'
 import type { Apartment } from './market'
 
 export type FeatureKind = 'project' | 'regulation' | 'parcel' | 'apartment'
@@ -174,7 +173,7 @@ export type ParcelFeature = Base<'parcel', ParcelSections>
 export type ApartmentFeature = Base<'apartment', { apartment: Apartment }>
 export type Feature = ProjectFeature | RegulationFeature | ParcelFeature | ApartmentFeature
 
-/** P13: 정적 스냅샷 경로. 사업 필지(parcel)는 실시간 토지 정보가 섞여 저장하지 않았다(P14) → null */
+/** P13: 정적 스냅샷 경로. 사업 필지(parcel)는 실시간 토지 정보가 섞여 저장하지 않는다 → P14 서버 함수 + 브라우저 조합(parcelFeature) */
 export const featureUrl = (kind: FeatureKind, id: string): string | null =>
   kind === 'parcel' ? null : snapshotPaths.feature(kind, id)
 
@@ -185,7 +184,7 @@ export const useFeature = (kind: FeatureKind | null, id: string | null) => {
     queryKey: ['map', 'feature', kind, id, asOf],
     queryFn: ({ signal }) => {
       const url = featureUrl(kind!, id!)
-      if (!url) return Promise.reject(new Error(UI.parcel.later))
+      if (!url) return import('../parcel/useParcelLookup').then((m) => m.parcelFeature(id!, signal) as Promise<Feature>)
       return getJson<Feature>(url, signal)
     },
     enabled: !!kind && !!id,

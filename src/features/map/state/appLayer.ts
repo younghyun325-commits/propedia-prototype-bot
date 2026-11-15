@@ -3,6 +3,7 @@
  * - bjd: 고른 법정동(덮개·필터·이동 범위)
  * - points: 이 앱 단지(아파트·오피스텔) 위치와 조건 상태(joinComplexes 결과)
  * - dongPanel: 좌측 '이 동' 탭 내용, card: 인스펙터 맨 위 이 앱 카드
+ * - P14 favoritesPanel: 좌측 '즐겨찾기' 탭, favoriteIds: 지도 위 별(즐겨찾기 자체는 앱 store, URL·네트워크로 나가지 않음)
  * 사용자 입력 값(자산·소득·대출 등)은 여기서 URL·링크로 나가지 않는다(계산된 표시만).
  */
 import type { ReactNode } from 'react'
@@ -12,6 +13,8 @@ export type AppPointStatus = 'match' | 'other' | 'deposit_ge'
 export type AppPoint = {
   /** 이 앱 complex_id(kapt:…, aptseq:…) 또는 officetel_id(OF-…) */
   complexId: string
+  /** P14 대표 PNU("필지 보기"), 없으면 null */
+  pnu?: string | null
   assetType: 'apartment' | 'officetel'
   name: string
   bjd: string
@@ -31,6 +34,10 @@ export type AppLayerState = {
   points: AppPoint[]
   noLocation: NoLocation[]
   dongPanel: ReactNode
+  /** P14 C-2 좌측 '즐겨찾기' 탭 내용(S13 화면이 채움) */
+  favoritesPanel: ReactNode
+  /** P14 C-2 즐겨찾기한 단지 id(지도 위 작은 별) */
+  favoriteIds: string[]
   /** 고른 단지의 이 앱 카드(없으면 null) */
   card: (p: AppPoint) => ReactNode
   setBjd: (code: string) => void
@@ -42,6 +49,8 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   points: [],
   noLocation: [],
   dongPanel: null,
+  favoritesPanel: null,
+  favoriteIds: [],
   card: () => null,
   setBjd: () => {},
 }))

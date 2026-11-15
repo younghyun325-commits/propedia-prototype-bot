@@ -19,6 +19,10 @@ const PAGES: Record<ScreenId, ComponentType> = {
   S11: P.S11RequiredReturnPage,
   S12: P.S12RegionsPage,
   S13: P.S13MapPage,
+  S14: P.S14FavoritesPage,
+  S15: P.S15NotReadyPage,
+  S16: P.S16NotReadyPage,
+  S17: P.S17NotReadyPage,
 };
 
 /** 개발 확인 화면 경로(사이드바에 넣지 않음). P11 C-1: 개발 서버(import.meta.env.DEV)에서만 등록한다 */
@@ -31,6 +35,7 @@ export const DEV_PATHS = [
   '/dev/estimates',
   '/dev/gosi',
   '/dev/map-status',
+  '/dev/map',
 ] as const;
 
 /**
@@ -70,6 +75,10 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       {
         path: '/dev/map-status',
         lazy: () => import('./pages/dev/MapStatusPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: '/dev/map',
+        lazy: () => import('./pages/dev/MapDevPage').then((m) => ({ Component: m.default })),
       },
     ]
   : [];

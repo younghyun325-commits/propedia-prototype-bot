@@ -5,6 +5,7 @@
  * 1. 이 앱 단지의 대표 PNU(pnu)가 원본 단지의 신고 지번 PNU 목록(pnus)에 있으면 후보.
  * 2. 후보가 하나면 연결(rule 'pnu'). 여럿이면 aptSeq가 같은 후보 하나만 연결(rule 'pnu_aptseq'), 그래도 못 고르면 연결하지 않는다.
  * 3. 원본 단지 하나에는 이 앱 단지 하나만 잇는다(먼저 온 단지, 같은 aptSeq가 우선).
+ * 4. (P14 A-3) 사람 결정(forced: complex_id → 원본 단지 id | null)이 있으면 위 규칙보다 먼저 그대로 따른다(rule 'override').
  * 오피스텔은 원본에 없으므로 이 앱 목록에서만 그린다.
  *
  * 위치: 원본 대표점(필지 경계 representative_point, 지오코더 아님 — docs/map-inventory.md 4절) → 이 앱 GIS 건물 중심점 → 없음.
@@ -15,7 +16,7 @@ export type OriginApt = { id: string; apt_seq: string | null; pnus: string[]; la
 export type AppApt = { complex_id: string; name: string; bjd_code: string; pnu: string | null; apt_seqs: string[]; lat: number | null; lon: number | null }
 export type AppOfficetel = { officetel_id: string; name: string; bjd_code: string; pnu: string | null; lat: number | null; lon: number | null }
 
-export type JoinRule = 'pnu' | 'pnu_aptseq'
+export type JoinRule = 'pnu' | 'pnu_aptseq' | 'override'
 export type JoinStats = {
   linked: number
   byRule: Record<JoinRule, number>
@@ -40,6 +41,7 @@ export function joinComplexes(
   apts: readonly AppApt[],
   officetels: readonly AppOfficetel[],
   statusOf: (complexId: string) => AppPointStatus = () => 'other',
+  forced: ReadonlyMap<string, string | null> = new Map(),
 ): JoinResult {
   const byPnu = new Map<string, OriginApt[]>()
   for (const o of origin) for (const p of o.pnus) byPnu.set(p, [...(byPnu.get(p) ?? []), o])
@@ -48,7 +50,7 @@ export function joinComplexes(
   const used = new Set<string>()
   const stats: JoinStats = {
     linked: 0,
-    byRule: { pnu: 0, pnu_aptseq: 0 },
+    byRule: { pnu: 0, pnu_aptseq: 0, override: 0 },
     ambiguous: 0,
     originOnly: 0,
     appOnly: 0,
@@ -61,7 +63,18 @@ export function joinComplexes(
       (x.pnu ? (byPnu.get(x.pnu) ?? []) : []).some((o) => o.apt_seq !== null && x.apt_seqs.map(seqKey).includes(o.apt_seq))
     return Number(hit(b)) - Number(hit(a)) || a.complex_id.localeCompare(b.complex_id)
   })
+  // 사람 결정 먼저(원본 단지를 먼저 차지한다)
+  for (const a of apts) {
+    if (!forced.has(a.complex_id)) continue
+    const id = forced.get(a.complex_id)
+    if (id && originById.has(id) && !used.has(id)) {
+      used.add(id)
+      links.set(a.complex_id, { originId: id, rule: 'override' })
+      stats.byRule.override++
+    }
+  }
   for (const a of ordered) {
+    if (forced.has(a.complex_id)) continue
     const cands = (a.pnu ? (byPnu.get(a.pnu) ?? []) : []).filter((o) => !used.has(o.id))
     let pick: OriginApt | null = null
     let rule: JoinRule = 'pnu'

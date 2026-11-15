@@ -1,4 +1,4 @@
-/** 좌측 패널 320px (원본 P14 → P13): 이 동 · 레이어 · 사업 · 고시. 스크롤은 패널 안에서만. '상태'는 /dev/map-status. */
+/** 좌측 패널 320px (원본 P14 → P13): 이 동 · 즐겨찾기(P14) · 레이어 · 사업 · 고시. 스크롤은 패널 안에서만. '상태'는 /dev/map-status. */
 import type { CSSProperties } from 'react'
 import { PanelLeftClose } from 'lucide-react'
 import { useManifest, useMapProjects } from '../api/map'
@@ -11,7 +11,7 @@ import { LayersTab } from './LayersTab'
 import { NoticesTab } from './NoticesTab'
 import { ProjectsTab } from './ProjectsTab'
 
-export const TAB_LABEL: Record<MapLeftTab, string> = { dong: '이 동', layers: '레이어', projects: '사업', notices: '고시' }
+export const TAB_LABEL: Record<MapLeftTab, string> = { dong: '이 동', favorites: '즐겨찾기', layers: '레이어', projects: '사업', notices: '고시' }
 
 function Pending({ error }: { error?: unknown }) {
   return (
@@ -26,7 +26,9 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
   const manifest = useManifest()
   const projects = useMapProjects()
   const dongPanel = useAppLayer((s) => s.dongPanel)
+  const favoritesPanel = useAppLayer((s) => s.favoritesPanel)
   if (t === 'dong') return <div data-testid="dong-tab">{dongPanel}</div>
+  if (t === 'favorites') return <div data-testid="favorites-tab">{favoritesPanel}</div>
   if (t === 'notices') return <NoticesTab />
   if (t === 'projects')
     return projects.data ? <ProjectsTab projects={projects.data.projects} /> : <Pending error={projects.error} />

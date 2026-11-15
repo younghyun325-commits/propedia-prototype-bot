@@ -150,8 +150,11 @@ export const UI = {
   },
   // 지도 빈 곳 클릭 → 필지 조회 (P15). 카드 디자인 완성은 P16
   parcel: {
-    /** P13: 필지 조회(실시간 토지 정보)는 P14에서. 지도 클릭·사업 필지 인스펙터에 같은 문구 */
-    later: '필지 정보는 다음 업데이트에서 볼 수 있어요',
+    /** P14: 고른 동 밖을 누르면 조회하지 않는다 */
+    outsideDong: '고른 동 밖이에요. 동을 바꾸면 볼 수 있어요',
+    outsideGu: '강남구 밖이에요. 지금은 강남구 필지만 볼 수 있어요',
+    switchDong: (name: string) => `${name}으로 바꾸기`,
+    view: '필지 보기',
     title: '필지 조회',
     loading: '필지를 조회하는 중',
     failed: '필지 정보를 불러오지 못했습니다. 다시 눌러 주세요',
@@ -182,7 +185,7 @@ export const UI = {
     refNote: '공공기관 공간정보를 그대로 보여 주는 참고 자료입니다',
     source: '출처',
     building: '건축물',
-    clickHint: '지도 빈 곳의 필지 정보는 다음 업데이트에서 볼 수 있어요',
+    clickHint: '지도 빈 곳을 누르면 그 필지의 토지 정보(브이월드)와 걸린 고시를 보여 줘요',
   },
   // 우측 인스펙터 (P16). 값·문장은 API(progress·applicability_rules·필지 조회) 그대로, 여기는 틀 문구만
   inspector: {

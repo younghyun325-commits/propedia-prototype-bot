@@ -16,15 +16,19 @@ export type ScreenId =
   | 'S10'
   | 'S11'
   | 'S12'
-  | 'S13';
+  | 'S13'
+  | 'S14'
+  | 'S15'
+  | 'S16'
+  | 'S17';
 
 export type FundingSubstep = 'assets' | 'common' | 'detail' | 'products' | 'result';
 
 export interface ScreenDef {
   id: ScreenId;
   path: string;
-  /** 1~5 */
-  step: 1 | 2 | 3 | 4 | 5;
+  /** 1~7 */
+  step: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   /** STEP 배지 뒤 문구 */
   badge: string;
   /** StepHeader 제목 */
@@ -43,6 +47,9 @@ export const STEPS = [
   { step: 3, label: '기회비용 비교', crumb: '새 분석 · 기회비용 비교' },
   { step: 4, label: '조건에 맞는 지역', crumb: '새 분석 · 지역 목록' },
   { step: 5, label: '동네 지도', crumb: '새 분석 · 동네 지도' },
+  // P14: S14 즐겨찾기 정리(기본형). S15~S17은 준비 중(P18 이후, 이름은 정해지면 바꾼다)
+  { step: 6, label: '즐겨찾기 정리', crumb: '새 분석 · 즐겨찾기 정리' },
+  { step: 7, label: '중개사무소 찾기', crumb: '새 분석 · 중개사무소 찾기' },
 ] as const;
 
 export const FUNDING_SUBSTEPS: { key: FundingSubstep; label: string }[] = [
@@ -201,6 +208,46 @@ export const SCREENS: ScreenDef[] = [
       '고른 법정동만 또렷하게 보여 줘요. 조건 맞는 단지, 계획·사업 고시, 학교·역을 함께 볼 수 있어요.',
     navLabel: '동네 지도',
     summaryTitle: '선택한 지역',
+  },
+  {
+    id: 'S14',
+    path: '/analyze/favorites',
+    step: 6,
+    badge: '즐겨찾기 정리',
+    title: '별표한 곳을 정리해요',
+    description: '지도에서 별표한 단지와 필지를 모아 보여 줘요. 메모를 남기고 순서를 바꿀 수 있어요. 순위나 점수는 매기지 않아요.',
+    navLabel: '즐겨찾기 정리',
+    summaryTitle: '즐겨찾기',
+  },
+  {
+    id: 'S15',
+    path: '/analyze/agents',
+    step: 7,
+    badge: '중개사무소 찾기',
+    title: '중개사무소 찾기',
+    description: '준비 중이에요(P18).',
+    navLabel: '중개사무소 찾기',
+    summaryTitle: '즐겨찾기',
+  },
+  {
+    id: 'S16',
+    path: '/analyze/step-16',
+    step: 7,
+    badge: '준비 중',
+    title: '준비 중인 단계',
+    description: '준비 중이에요.',
+    navLabel: '준비 중(S16)',
+    summaryTitle: '즐겨찾기',
+  },
+  {
+    id: 'S17',
+    path: '/analyze/step-17',
+    step: 7,
+    badge: '준비 중',
+    title: '준비 중인 단계',
+    description: '준비 중이에요.',
+    navLabel: '준비 중(S17)',
+    summaryTitle: '즐겨찾기',
   },
 ];
 

@@ -1,13 +1,13 @@
 /** 접힌 좌측 패널의 아이콘 줄 (1024~1279px): 탭 아이콘을 누르면 그 탭으로 패널을 연다. */
 import type { CSSProperties } from 'react'
-import { Layers, List, MapPin, Newspaper, type LucideIcon } from 'lucide-react'
+import { Layers, List, MapPin, Newspaper, Star, type LucideIcon } from 'lucide-react'
 import { UI } from '../copy/ui'
 import { useMapStore } from '../state/useMapStore'
 import { MAP_LEFT_TABS, type MapLeftTab } from '../state/url'
 import { GlassPanel } from '../ui/GlassPanel'
 import { TAB_LABEL } from './LeftPanel'
 
-export const TAB_ICONS: Record<MapLeftTab, LucideIcon> = { dong: MapPin, layers: Layers, projects: List, notices: Newspaper }
+export const TAB_ICONS: Record<MapLeftTab, LucideIcon> = { dong: MapPin, favorites: Star, layers: Layers, projects: List, notices: Newspaper }
 
 export function IconRail({ style }: { style: CSSProperties }) {
   const tab = useMapStore((s) => s.panelTab)

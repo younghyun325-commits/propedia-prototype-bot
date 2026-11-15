@@ -19,6 +19,8 @@ export const snapshotPaths = {
   feed: `${MAP_DATA}/feed.json`,
   health: `${MAP_DATA}/health.json`,
   snapshot: `${MAP_DATA}/SNAPSHOT.json`,
+  /** P14 필지 조회 조합 자료(법정동별 고시 층·사업 필지 판정·사업 중심점·건축물 빌드 캐시) */
+  parcelContext: `${MAP_DATA}/parcel-context.json`,
   feature: (kind: FeatureKindPath, id: string) => `${MAP_DATA}/feature/${kind}/${snapshotSlug(id)}.json`,
   /** 단지 실거래(면적대별 묶음 하나) */
   apartment: (id: string) => `${MAP_DATA}/apartments/${snapshotSlug(id)}.json`,

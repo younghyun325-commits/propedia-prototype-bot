@@ -160,8 +160,37 @@ npm run diag:jeonse     # 압구정동·도곡동·세곡동 30평대 단지별 
   키는 `.env.local`의 `VWORLD_WMTS_KEY`(브라우저용 WMTS 키). 개발 서버 미들웨어 `/api/map-config`(scripts/map/mapConfig.ts)만 읽고
   `vite build` 결과에는 들어가지 않는다. 키가 없거나 등록되지 않은 주소면 "배경 지도를 불러오지 못했어요"와 함께 동 경계·레이어만 그린다.
 - **미리보기(4180)에서는 배경이 나오지 않는 것이 정상**이다(미들웨어 없음, 브이월드에 4180 미등록).
-- 운영용 `api/map-config.ts`(Vercel 함수)는 파일만 있다. 배포하지 않았다(P14 이후).
-- 진짜 흐림(backdrop-filter, 기본 꺼짐) 확인: `VITE_MAP_FOCUS_BLUR=1`로 개발 서버를 띄운다.
+- 운영용 `api/map-config.ts`(Vercel 함수)는 파일만 있다. 배포하지 않았다.
+- 진짜 흐림(backdrop-filter, 기본 꺼짐) 확인(P14): 개발 서버에서 `/dev/map`을 열어 스위치·세기(2·4·6px)를 고르고 프레임(1초 평균)을 본다.
+  설정은 이 브라우저의 개발 전용 키에 저장되고 S13이 읽는다. 운영 빌드에서는 늘 꺼짐. (`VITE_MAP_FOCUS_BLUR=1`은 저장값이 없을 때만)
+
+### 필지 조회 서버 함수(P14, `/api/parcel-at`)
+
+지도 빈 곳을 누르거나 "필지 보기"를 누르면 필지 경계·토지 정보(브이월드)를 실시간으로 받는다. 서버로 가는 값은 **좌표(lon·lat) 또는 필지번호(pnu) 하나뿐**이고
+자산·소득·대출·즐겨찾기·조건은 보내지 않는다. 고시·사업 판정·건축물은 브라우저가 정적 파일(`public/data/map/parcel-context.json`)로 채운다.
+
+- **개발**: `.env.local`에 `VWORLD_API_KEY`(브이월드 데이터 API 키, 서버 전용)와 `VWORLD_DOMAIN`(그 키에 등록한 서비스 URL, 예: `http://localhost:3000`)을 넣고
+  `npm run dev -- --port 3000 --strictPort`. Vite 개발 서버 미들웨어(`scripts/map/parcelAtDev.ts`)가 `api/_lib/parcelAt.ts`와 같은 처리를 `/api/parcel-at`에 붙인다.
+  키가 없으면 "필지 조회 키가 설정되지 않아 불러오지 못했습니다". 미리보기(`npm run preview`)·빌드 결과에는 미들웨어가 없다(`check:dist`).
+- **운영(배포하지 않음)**: `api/parcel-at.ts`·`api/map-config.ts`가 Vercel 함수다. `vercel.json` rewrite는 `/api/`를 index.html로 보내지 않는다.
+- 처리: 입력 검사(쿼리 키는 lon·lat·pnu만, PNU 19자리·11680), 강남구 범위 밖 좌표는 외부 호출 없이 `outside`, 전체 8초(요청 하나 4초·재시도 1회),
+  메모리 캐시 10분·500건(파일·DB에 남기지 않음), 같은 IP 1초 1회·1분 30회(넘으면 429 "잠시 뒤 다시 눌러 주세요").
+
+| 운영 환경변수(Vercel)  | 쓰는 곳              | 내용                                                                 |
+| ---------------------- | -------------------- | -------------------------------------------------------------------- |
+| `VWORLD_WMTS_KEY`      | `api/map-config.ts`  | 배경 지도(WMTS) 브라우저용 키. 브이월드에 배포 주소를 등록해야 타일이 나온다 |
+| `VWORLD_API_KEY`       | `api/parcel-at.ts`   | 브이월드 데이터 API 키(연속지적도·토지 3종). 서버 전용, 브라우저로 나가지 않음 |
+| `VWORLD_DOMAIN`        | `api/parcel-at.ts`   | 데이터 API 키에 등록한 서비스 URL(`domain` 파라미터). 없으면 원본 운영 주소 |
+
+### 즐겨찾기·S14(P14)
+
+S13 인스펙터·S12 단지 행·Ctrl K 단지 요약의 별로 넣고 뺀다(최대 30개, 이 브라우저 localStorage에만). S13 왼쪽 '즐겨찾기' 탭, 지도 아래
+"즐겨찾기 n개 · 다음으로" → S14 즐겨찾기 정리(메모·순서·지도에서 보기). S15~S17은 준비 중.
+
+### 단지 대표 PNU·지도 연결 사람 결정(P14)
+
+`data-src/complex-pnu-overrides.yaml`(한양7 527/528, 같은 PNU에서 못 고른 4건). `decision`을 정하면 `npm run build:pnu-overrides`(dev·build 전에 자동)가
+`public/data/gangnam/complex-pnu-overrides.json`을 만들고 S13 지도 연결이 따른다. 대표 PNU 결정은 다음 `npm run build:gangnam`에서 complexes.json에도 들어간다.
 
 ### 지도 데이터 스냅샷(`npm run map:export`)
 
@@ -169,6 +198,8 @@ npm run diag:jeonse     # 압구정동·도곡동·세곡동 30평대 단지별 
   끝나면 끈다. 8000번에 이미 서버가 떠 있으면 실패한다(떠 있는 서버는 쓰지 않음). 원본 위치는 `MAP_ORIGIN_DIR`(기본 `../propedia-pretotype-main`).
 - 오늘 기준 응답(manifest·notices·projects·feed·health·사업 2·규제 5·단지 685·실거래 묶음)과 허용한 base·layers 파일을
   `public/data/map/`에 쓴다. config(키)·timeline·필지 조회는 저장하지 않는다. `/pages/` 쪽 이미지 등 원본 전용 링크는 null.
+  P14: 원본 서버를 `PROPEDIA_LIVE=0`(외부 호출 없음)으로 띄우고, 필지 조회 조합 자료 `parcel-context.json`(법정동별 고시 층·사업 필지 판정·사업 중심점·
+  건축물 빌드 캐시)도 원본 `/api/v1/lookup`으로 받아 쓴다.
 - `public/data/map/SNAPSHOT.json`에 원본 커밋·추출 시각·기준일·파일별 sha256·제외 파일과 사유가 남는다. 사이드바 데이터 기준일에
   "지도 데이터 n월 n일(원본 커밋 xxxxxxx)"로 보이고 60일이 지나면 경고한다.
 - 시작·끝에 원본 `git status --porcelain`을 비교해 달라지면 실패한다. 실패하면 기존 `public/data/map/`을 그대로 둔다.

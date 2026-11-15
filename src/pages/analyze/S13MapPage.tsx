@@ -22,6 +22,7 @@ import { bjdFromSearch, S13_MATCH_CHIP } from '../../lib/s13Model';
 import { complexStatuses, dongSummaryOf, firstSortedDong, type DongSummary } from '../../lib/s13Map';
 import { useFundingView } from '../../lib/useFundingModel';
 import { joinComplexes, officetelCoords } from '../../features/map/joinComplexes';
+import { applyPnuOverrides, forcedLinks } from '../../lib/pnuOverrides';
 import { mapLoaders } from '../../data/mapData';
 import { useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
 import { useMapStore } from '../../features/map/state/useMapStore';
@@ -30,6 +31,10 @@ import { assetViewOf, listingAssetTypes, useAnalysisStore, type RegionsAssetView
 import { LoadingNote } from './ScreenLayout';
 import Disclaimer from '../../components/Disclaimer';
 import { getScreen } from '../../screens';
+import FavoriteStar from '../../components/FavoriteStar';
+import { lookupParcelByPnu } from '../../features/map/parcel/useParcelLookup';
+import { UI as MAP_UI } from '../../features/map/copy/ui';
+import { FavoritesPanel, S13NextBar } from './S13Favorites';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 
@@ -121,11 +126,28 @@ function DongPanel({
 }
 
 /** 인스펙터 맨 위 이 앱 카드 */
-function AppCard({ p, row, gosi, mode }: { p: AppPoint; row: AssetRowItem | undefined; gosi: GosiFile | null; mode: RegionsInput['mode'] }) {
+function AppCard({ p, row, gosi, mode, band }: { p: AppPoint; row: AssetRowItem | undefined; gosi: GosiFile | null; mode: RegionsInput['mode']; band: string }) {
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
   return (
     <div className="space-y-2 text-xs" data-testid="app-card-body">
+      {/* P14 C-2: 카드 맨 위 별(평형대는 지금 고른 평형대) */}
+      <div className="flex items-center justify-between gap-2">
+        <FavoriteStar
+          input={{ kind: p.assetType === 'officetel' ? 'officetel' : 'complex', id: p.complexId, bjd_code: p.bjd, area_band: row?.row.area_band ?? band }}
+          name={p.name}
+        />
+        {p.pnu && (
+          <button
+            type="button"
+            data-testid="card-parcel"
+            onClick={() => void lookupParcelByPnu(p.pnu!)}
+            className="rounded-control border border-border px-2 py-1 text-xs hover:bg-white"
+          >
+            {MAP_UI.parcel.view}
+          </button>
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-1">
         <span className="rounded-full bg-brand-indigo/10 px-2 py-0.5 font-semibold text-brand-indigo">이 앱 분석</span>
         <span className="text-ink-muted">{ASSET_TEXT[p.assetType]}</span>
@@ -196,6 +218,8 @@ export default function S13MapPage() {
   const index = gangnamLoaders.index.useData();
   const gosi = gangnamLoaders.gosi.useData();
   const rentRanges = gangnamLoaders.rentRanges.useData();
+  // P14 A-3: 사람 결정(없거나 못 읽으면 지금 규칙 그대로)
+  const pnuOv = gangnamLoaders.pnuOverrides.useData();
   const oComplexes = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
@@ -285,8 +309,12 @@ export default function S13MapPage() {
 
   const join = useMemo(() => {
     if (!originApts || !complexes.data) return null;
+    const ov = pnuOv.data?.overrides ?? [];
     const apts = types.includes('apartment')
-      ? complexes.data.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon }))
+      ? applyPnuOverrides(
+          complexes.data.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon })),
+          ov,
+        )
       : [];
     const offi =
       types.includes('officetel') && oComplexes.data && oBuildings.data
@@ -296,14 +324,19 @@ export default function S13MapPage() {
           )
         : [];
     const st = complexStatuses(parts);
-    return { ...joinComplexes(originApts, apts, offi, (id) => st.status.get(id) ?? 'other'), rows: st.rows };
-  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts]);
+    // P14: "필지 보기"용 대표 PNU(사람 결정 반영)
+    const pnuOf = new Map<string, string | null>([...apts.map((a) => [a.complex_id, a.pnu] as const), ...offi.map((o) => [o.officetel_id, o.pnu] as const)]);
+    const j = joinComplexes(originApts, apts, offi, (id) => st.status.get(id) ?? 'other', forcedLinks(pnuOv.data?.overrides ?? []));
+    return { ...j, points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null })), rows: st.rows };
+  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data]);
 
   const summaries = useMemo(
     () => (bjd ? parts.map((p) => dongSummaryOf(p, bjd)).filter((x): x is DongSummary => x !== null) : []),
     [parts, bjd],
   );
   const mode = input?.mode ?? 'live';
+  const favorites = useAnalysisStore((s) => s.favorites);
+  const band = cur ? String(cur.band) : '';
   const limitKnown = parts.some((p) => (isDepositMode(p.mode) || p.assetType === 'officetel' ? (p.equityMan ?? null) : p.maxPriceMan) !== null);
 
   // 지도에 넘길 값(화면 메모리, URL·저장 없음)
@@ -325,10 +358,21 @@ export default function S13MapPage() {
           noLocation={noLoc}
         />
       ),
-      card: (p) => <AppCard p={p} row={join.rows.get(p.complexId)} gosi={gosi.data ?? null} mode={mode} />,
+      card: (p) => <AppCard p={p} row={join.rows.get(p.complexId)} gosi={gosi.data ?? null} mode={mode} band={band} />,
       setBjd: (code) => set('map', { bjd: code }),
+      favoriteIds: favorites.filter((f) => f.kind !== 'parcel').map((f) => f.id),
+      favoritesPanel: (
+        <FavoritesPanel
+          favorites={favorites}
+          bjd={bjd}
+          names={new Map([...join.points.map((p) => [p.complexId, p.name] as const), ...join.noLocation.map((n) => [n.complexId, n.name] as const)])}
+          points={join.points}
+          dongName={(code) => input.dongs.find((d) => d.bjd_code === code)?.dong_name ?? null}
+          setBjd={(code) => set('map', { bjd: code })}
+        />
+      ),
     });
-  }, [input, join, bjd, summaries, limitKnown, mode, rentRanges.data, types, gosi.data, set]);
+  }, [input, join, bjd, summaries, limitKnown, mode, rentRanges.data, types, gosi.data, set, favorites, band]);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
   useEffect(() => {
@@ -360,6 +404,8 @@ export default function S13MapPage() {
           </Suspense>
         </div>
       </div>
+      {/* P14 D-1: 고지 줄 위 고정 바 "즐겨찾기 n개 · 다음으로" */}
+      <S13NextBar />
       {/* 요약 패널이 없는 화면이라 고지를 지도 아래 한 줄로 */}
       <Disclaimer className="border-t border-border px-4 py-2" />
     </div>

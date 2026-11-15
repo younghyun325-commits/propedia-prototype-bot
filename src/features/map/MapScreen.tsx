@@ -2,7 +2,7 @@
  * P13 S13 동네 지도 화면 틀(원본 web/src/app/App.tsx를 이 앱 본문 안으로). 원본 상단 바(TopBar)는 쓰지 않는다.
  * - 위: 동 바꾸기 칩(14개 동, 가로 스크롤) · 오른쪽 위: 배경 지도 전환·3D(MapControls)
  * - 좌측 패널 320px(이 동·레이어·사업·고시), 인스펙터 400px(오른쪽)
- * - 반응형(원본 규칙, 창 폭): wide ≥ 1280 / mid 1024~1279 좌측 접힘(아이콘 줄)·인스펙터 겹침 / narrow < 1024 하단 시트
+ * - 반응형(P14 A-1, 지도 영역 폭): wide ≥ 1100 / mid 760~1099 좌측 접을 수 있음·인스펙터는 고를 때만 겹침 / narrow < 760 하단 시트
  * 지도 스타일은 .map-scope 아래에만(map.css). 상태는 store(useMapStore, URL sel·c·z·layers·base) + appLayer(화면 메모리).
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,7 +12,7 @@ import { UI } from './copy/ui'
 import { IconRail } from './panel/IconRail'
 import { LeftPanel } from './panel/LeftPanel'
 import { BottomSheet, sheetHeight, type SheetSnap, type SheetTab } from './ui/BottomSheet'
-import { useViewport, WIDE_MIN, type Viewport } from './ui/useViewport'
+import { mapAreaViewport, type Viewport } from './ui/useViewport'
 import { useMapStore } from './state/useMapStore'
 import { useUrlSync } from './state/useUrlSync'
 import { useAppLayer } from './state/appLayer'
@@ -31,10 +31,9 @@ const LEFT_W = 320
 const RIGHT_W = 400
 const RAIL_W = 52
 
-/** 지도 화면 넓이 단계: 창이 1024 미만이면 narrow(하단 시트), 아니면 지도 영역 폭 1280 이상 wide, 그 밖 mid */
-export function mapViewport(windowVp: Viewport, boxWidth: number): Viewport {
-  if (windowVp === 'narrow') return 'narrow'
-  return boxWidth >= WIDE_MIN ? 'wide' : 'mid'
+/** 지도 화면 넓이 단계(P14 A-1): 지도 영역 폭(본문 폭) 하나로 정한다 */
+export function mapViewport(boxWidth: number): Viewport {
+  return mapAreaViewport(boxWidth)
 }
 
 function DongChips() {
@@ -68,11 +67,10 @@ function DongChips() {
 function Shell() {
   useUrlSync()
   const s = useMapStore()
-  const winVp = useViewport()
   const rootRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 1280, h: 600 })
-  // P13: 이 앱 사이드바 안 본문이라 넓이 단계는 지도 영역 폭으로(본문 1280 미만 → mid). 하단 시트는 창 폭 1024 미만(원본·앱 레이아웃 기준)
-  const vp = mapViewport(winVp, box.w)
+  // P14 A-1: 이 앱 사이드바 안 본문이라 넓이 단계는 지도 영역 폭으로
+  const vp = mapViewport(box.w)
   const mid = vp === 'mid'
   const narrow = vp === 'narrow'
   useEffect(() => {

@@ -30,6 +30,8 @@ export type ParcelLookup =
   | { status: 'loading'; reqId: number; point: [number, number] | null; pnu: string | null }
   | { status: 'done'; reqId: number; data: ParcelAt; fit: boolean }
   | { status: 'error'; reqId: number; message: string }
+  /** P14: 고른 동 밖을 눌렀다(조회하지 않음). target = 누른 곳의 동(강남구 밖이면 null) */
+  | { status: 'outside_dong'; reqId: number; target: { bjd: string; name: string | null } | null; retry: { point: [number, number] } | { pnu: string } }
 
 export type MapState = {
   leftOpen: boolean

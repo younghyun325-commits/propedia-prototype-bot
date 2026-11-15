@@ -14,6 +14,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    런타임에 넣지 않는다. 폰트는 로컬 파일로 번들한다.
    (P13 예외) S13 배경 지도 타일(브이월드 WMTS `api.vworld.kr/req/wmts`)만 실행 중 바깥으로 요청한다. 타일 좌표만 실리고 사용자 입력은
    싣지 않는다. 키는 빌드에 넣지 않고 /api/map-config(개발 미들웨어·배포 전 Vercel 함수)에서 받는다(HUMAN_TODO 확인 대기).
+   (P14 예외) 필지 조회 서버 함수 /api/parcel-at(같은 출처)에는 **필지번호(PNU) 또는 누른 좌표 하나**만 보낸다. 서버 함수가 브이월드를 대신 부른다(1-1 P14).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -214,8 +215,27 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   CSS 변수 + 앱 기본값(지도 안에서만 원본 값).
 - (P13) React 18 유지(원본 19 전용 기능은 GlassPanel ref 2곳 → forwardRef). 옮긴 원본 테스트는 tsconfig.map-tests.json(noUncheckedIndexedAccess 끔)으로
   타입 검사. ESLint `react-hooks/refs`·`set-state-in-effect`는 src/features/map에서만 끈다(원본 패턴).
-- (P13) 이번에 뺀 것: 기준일 타임라인·t, 지도 클릭 필지 조회(누르면 "필지 정보는 다음 업데이트에서 볼 수 있어요", P14), 원본 명령 팔레트(이 앱 Ctrl K,
+- (P13) 이번에 뺀 것: 기준일 타임라인·t, ~~지도 클릭 필지 조회~~(P14에서 넣음), 원본 명령 팔레트(이 앱 Ctrl K,
   단지·동 요약에 "지도에서 보기"), 참고 WMS 3종('준비 중'), 버스 노선 선택·반경 보기(flags.ts로 끔), 원본 상단 바 설정 메뉴.
+- (P14 B-0) **필지 조회: 서버로 가는 값은 PNU 또는 클릭한 좌표 하나뿐**이다(쿼리 키 lon·lat·pnu만, 그 밖은 400). 자산·소득·대출·즐겨찾기·조건은 보내지 않는다(테스트).
+  서버 함수(api/parcel-at.ts, 처리는 api/_lib/parcelAt.ts·vworld.ts, 개발은 같은 처리의 Vite 미들웨어 scripts/map/parcelAtDev.ts)는 브이월드 호출만 대신한다
+  (연속지적도 LP_PA_CBND_BUBUN 1회 + 토지이용계획·토지특성·개별공시지가). 지오코더는 부르지 않는다. 사업 포함 여부·주변 사업·고시 층·건축물·참고 구역은
+  브라우저가 정적 자료(public/data/map/parcel-context.json — map:export가 원본 조회로 받음, 참고 레이어 2종)로 계산한다(src/features/map/parcel/compose.ts, 원본 문구·판정 그대로).
+  응답은 파일·DB·외부 저장소에 남기지 않는다. 함수 메모리 캐시 10분·최대 500건, 브라우저는 메모리만. 키(VWORLD_API_KEY·VWORLD_DOMAIN)는 서버 환경변수에만,
+  응답·로그·오류 메시지에 넣지 않는다. 전체 8초(요청 4초·재시도 1회), 같은 IP 1초 1회·1분 30회(429 "잠시 뒤 다시 눌러 주세요"). 강남구 범위 밖 좌표는 외부 호출 없이 outside.
+- (P14 B-3) 고른 동 밖을 누르거나 다른 동 PNU면 조회하지 않고 "고른 동 밖이에요"와 동 바꾸기(store parcel.status 'outside_dong'). 빠르게 누르면 이전 요청 취소(LatestRequest).
+- (P14 A-1) S13 넓이 단계는 **지도 영역 폭**: wide ≥ 1100 / mid 760~1099 / narrow < 760(ui/useViewport.ts mapAreaViewport). 1440px 창 = 지도 1168px(wide), 1280px 창 = 1008px(mid).
+- (P14 A-2) 진짜 흐림은 /dev/map(개발 전용) 스위치·세기 2·4·6px, localStorage 개발 키 `propedia-dev-map-blur`. **운영 빌드는 늘 꺼짐**(flags.ts가 import.meta.env.DEV로 먼저 끝남).
+- (P14 A-3) 단지 대표 PNU·지도 연결 사람 결정은 data-src/complex-pnu-overrides.yaml(kind pnu: keep | use_origin | PNU, kind link: keep | 원본 단지 id).
+  null이면 지금 그대로. build:pnu-overrides(predev·prebuild)가 결정된 것만 public/data/gangnam/complex-pnu-overrides.json으로, S13 joinComplexes(rule 'override')와
+  build:gangnam(complexes.json pnu)이 따른다(src/lib/pnuOverrides.ts 한 곳).
+- (P14 C) 즐겨찾기는 store `favorites`(persist v5, 최대 30, src/store/favorites.ts 순수 함수). key = 'complex:<id>' | 'officetel:<id>' | 'parcel:<pnu>'. 같은 단지는
+  평형대가 달라도 하나(평형대만 마지막 값), 메모 200자, 순서는 order. 새 분석·최근 분석 복원과 상관없이 남는다. URL·네트워크로 나가지 않는다(필지 조회에는 PNU만).
+  별 버튼(components/FavoriteStar.tsx, aria-pressed): S13 단지·필지 카드, 지도 점 위 작은 별, S13 '즐겨찾기' 탭(이 동만/전체, 다른 동이면 묻지 않고 그 동으로), S12 단지 행, Ctrl K 단지 요약.
+- (P14 D) 흐름: S13 → S14(/analyze/favorites, 즐겨찾기 정리) → S15~S17(준비 중, NOT_READY). S13·S14는 즐겨찾기 1개 이상이어야 다음(flow.ts NEEDS_FAVORITES·
+  favoritesDone, FlowState.favorites). S13 지도 아래 바 "즐겨찾기 n개 · 다음으로"(0개면 비활성 + "단지를 하나 이상 별표해 주세요"). 마지막 화면은 S17.
+  S14 숫자는 즐겨찾기한 평형대 기준으로 S12와 같은 엔진(regionsModel → assetRows). 필지 즐겨찾기는 지번·용도지역·면적만(토지 정보는 저장하지 않아 세션 메모리 값만).
+  비교표·통화 준비는 만들지 않는다(P18). 진행 바는 S14~S17을 포함해 다시 계산한다(대출 없음 12칸).
 
 ## 2. 기술 스택
 
@@ -257,10 +277,14 @@ scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 �
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
 scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링크 정리·지오코더 검사)·mapConfig.ts(/api/map-config 개발 미들웨어)
 api/map-config.ts          P13 운영용 배경 키 함수(Vercel, 아직 배포 안 함)
-public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json)
+api/parcel-at.ts           P14 운영용 필지 조회 함수(Vercel, 배포 안 함). api/_lib/parcelAt.ts(검사·캐시·호출 제한)·vworld.ts(원본 vworld.py 해석 규칙)
+scripts/map/parcelAtDev.ts P14 /api/parcel-at 개발 미들웨어(apply serve)
+data-src/complex-pnu-overrides.yaml P14 단지 대표 PNU·지도 연결 사람 결정 → scripts/build-pnu-overrides.ts → gangnam/complex-pnu-overrides.json
+public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
 vendor/map-origin/         P13 원본 지도 web/src 사본(비교용, 빌드·린트·테스트 제외, ORIGIN.md)
 docs/map-inventory.md      P13 원본 지도 조사(스택·React 19 기능·서버 의존·데이터 출처·이식 판정)
 src/features/map/          P13 S13 지도(원본 구조 map·panel·inspector·infra·market·state·ui·copy·api + MapScreen·joinComplexes·flags·map.css)
+                           P14 parcel/compose.ts(필지 조회 조합, 순수)·useParcelLookup.ts(요청·동 밖 판정·취소)
 src/data/mapData.ts        P13 원본 단지 목록·SNAPSHOT 로더(앱 쪽)
 scripts/build-rent-ranges.ts P12 동네 전월세 범위(build:rent-ranges) → gangnam/rent-ranges.json. 순수 함수는 scripts/rents/ranges.ts
 scripts/build-officetels.ts P10 오피스텔 단지 묶기(build:officetels) → gangnam/officetels-complexes.json. 순수 함수는 scripts/officetel/group.ts
@@ -278,7 +302,7 @@ evals/goldset/complexes.yaml  매칭 검수(human_checked true/false/null). /dev
 public/data/gangnam/       화면용 결과물(complexes, trades, rents, officetels, officetel-trades/rents, presale-trades, stats)
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
-src/screens.ts             화면 13개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
+src/screens.ts             화면 17개 정의(경로·제목·STEP 7단계, 표 순서). 이전/다음은 engine/flow.ts
 src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), 404)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
@@ -307,7 +331,7 @@ src/data/
   rentCompare.ts           P7 rent-compare.json 스키마
   gosi.ts                  P8 gosi.json 스키마(문서·항목·사업·by_bjd·city_wide·complex_links·excluded), 연결 근거 문구
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
-src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
+src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset, P14 favorites v5). favorites.ts(즐겨찾기 순수 함수), validation.ts, example.ts
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
                            opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
                            regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
@@ -318,7 +342,7 @@ src/config/                options.ts(선택지), preferences.ts(선호 조건·
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
-src/pages/analyze/         S01~S12 화면(실제)
+src/pages/analyze/         S01~S14 화면(실제, P14 S13Favorites.tsx·S14FavoritesPage.tsx), S15~S17 NotReadyPage(준비 중)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
@@ -327,6 +351,7 @@ src/pages/dev/EstimatesPage.tsx /dev/estimates 추정 시세·지수 그래프(S
 src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보기 서버만 /data/dev/goldset.json 제공, 운영 빌드에 없음)
 src/pages/dev/GosiPage.tsx      /dev/gosi 계획·사업 고시 근거 확인(문서·항목·사업·단지 연결·제외 건수, 사이드바에 넣지 않음)
 src/pages/dev/MapStatusPage.tsx /dev/map-status P13 원본 지도 '상태' 탭(manifest·health·SNAPSHOT)
+src/pages/dev/MapDevPage.tsx    /dev/map P14 진짜 흐림 스위치·세기·프레임(개발 전용)
 src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
@@ -357,7 +382,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                                               |
 | `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                                           |
 | `npm run map:export`                | P13 원본 지도 API(.venv, 127.0.0.1:8000)를 띄워 오늘 기준 정적 스냅샷 → public/data/map/(SNAPSHOT.json), 원본 git status 앞뒤 비교 |
-| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤)                                                                         |
+| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함 |
+| `npm run build:pnu-overrides`       | P14 data-src/complex-pnu-overrides.yaml 검증 → gangnam/complex-pnu-overrides.json(결정된 것만, predev·prebuild에서 자동)                                   |
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
@@ -547,7 +573,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P11 P10 마무리·S13 지도 대시보드 연결·검토 준비(배포 없음)** ← 완료(2026-11-15)
 - **P12 조건 구조 정리(S01 단일 입력)·전월세 기준치·동네 전월세 범위·선호 조건 정리** ← 완료(2026-11-15)
 - **P13 지도 대시보드 이식 1부(정적 스냅샷·S13 동네 지도·동 강조)** ← 완료(2026-11-15)
-- **P14 이후** 실시간 필지 조회·즐겨찾기·"다음으로"·S14~S17, POI·조건 판정(교육 항목 거리 기준)
+- **P14 지도 필지 조회(서버 함수)·즐겨찾기·S13 다음으로·S14 기본형** ← 완료(2026-11-16, 배포 없음)
+- **P15 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -748,3 +775,23 @@ lucide-react 1.70.0(원본과 같은 버전). map:export: 1,403개 파일 15.72M
 (사업·규제에 bjd_code가 없어 tagBjd로 붙임). 넓이 단계는 지도 영역 폭(본문 1280 미만이면 mid, 1440 창도 mid)이고 mid에서도 좌측 패널은 펼쳐 둔다('이 동' 기본).
 S13은 요약 패널 없이 지도로 채우고 고지는 지도 아래 한 줄. 원본 단지 응답(apartments/{id})은 feature/apartment와 같아 저장하지 않고 면적대별 실거래를 단지 파일 하나로 묶었다.
 gosi.json 검수 대기 page_path(P9 결정, 텍스트 경로)는 check:dist '/pages/D' 검사에서 그 파일만 뺐다. diag:dashboard·config/dashboard·placeView는 지웠다.
+
+**2026-11-16 · P14** — 배포 없음(push·vercel 안 함). ORIGIN(../propedia-pretotype-main 8ae7582) 시작·끝 `git status --porcelain` 출력 없음.
+A-1: S13 넓이 단계를 지도 영역 폭으로(wide ≥ 1100·mid 760~1099·narrow < 760). 헤드리스 Chrome 실측 1440px 창 → 지도 1168px wide, 1280px 창 → 1008px mid
+(사이드바 접으면 1216px wide). A-2: /dev/map(흐림 스위치·2·4·6px·1초 평균 프레임, 개발 키 localStorage, 운영 빌드 늘 꺼짐) — 헤드리스 켬 4px 59fps.
+A-3: data-src/complex-pnu-overrides.yaml(한양7: 528번지 12건 모두 '한양7'·527번지 0건, 시연 목록 527 = 한양7차·528 = 한양아파트 + 같은 PNU 못 고른 4건
+대치미도맨션·개포경남아파트·대치선경·압구정현대아파트, 모두 decision null) → build:pnu-overrides·joinComplexes rule 'override'·build:gangnam pnu.
+A-4: S13 첫 화면(압구정동·기본 레이어) 지도 데이터 13파일 1,070KB·gzip 205KB(목표 600KB 이하, 가장 큰 것 apartments.geojson 93KB·SNAPSHOT.json 65KB).
+편의시설·버스·참고 레이어는 켤 때만 받는다(첫 화면 요청 0). 첫 필지 조회 때 parcel-context 7KB·참고 레이어 2종 102KB(gzip)를 더 받는다.
+B: docs/map-inventory.md 8절(필드별 출처·외부 호출·픽스처·달라진 점). 서버 함수 api/parcel-at.ts(+ _lib, 개발 미들웨어) — 연속지적도 1회 + 토지 3종,
+원본 vworld.py 해석 규칙(ned_records·build_land·centroid) 옮김, 지오코더 없음. map:export에 parcel-context.json(법정동 14·필지 28(사업 필지 19 + 건축물 빌드 캐시)·사업 2,
+원본 /api/v1/lookup, 서버 PROPEDIA_LIVE=0). 스냅샷 1,404파일 15.84MB(gzip 2.23MB), 기준일 2026-11-16. 브라우저 조합(compose.ts)·동 밖 클릭 안내·"필지 보기"·
+사업 필지 인스펙터(parcelFeature). 실제 키로 원본 API(8000)와 필드 비교(압구정동 527·일원동 629-8·역삼동 823): 값은 모두 같고, 다른 것은 원본 빌드 캐시
+토지 정보를 쓰는 527의 land.fetched_at·from_cache·cache·coord_source와 원본 전용 링크(page_image·docs_url·progress_url → null)뿐.
+C: 즐겨찾기 store(persist v5, 30개·평형대 갱신·메모 200자·순서), 별 버튼(S13 단지·필지 카드·지도 별·S12 단지 행·Ctrl K), S13 '즐겨찾기' 탭(이 동만/전체, 다른 동 바로 이동).
+D: S13 하단 바 "즐겨찾기 n개 · 다음으로", S14 즐겨찾기 정리(/analyze/favorites), S15~S17 준비 중, 사이드바 6·7단계, StepHeader 전체 단계 수 = STEPS 길이(7).
+진행 바: 대출 없음 경로 8 → 12칸(S13 8/12). 테스트 831개(+48: 서버 함수 17·단위 18·화면 9·흐름 등), lint(경고만)·build·check:dist·check:secrets 통과.
+첫 화면 JS 213.5KB gzip(P13 201.3KB). 해석: 서버 응답 as_of는 조회한 날, 화면 조합 결과 as_of는 원본처럼 고시 자료 기준일. 빌드 캐시 토지 정보(원본 land_cache)는
+쓰지 않고 늘 실시간. 중심점이 면 밖인 필지를 PNU로 조회하면 지오코더 대신 좌표 없음(주변 500m 생략 문구). 즐겨찾기는 "새 분석 시작"·최근 분석 복원과 상관없이 남긴다.
+S13 다음 버튼 문구는 명세대로 "즐겨찾기 n개 · 다음으로"(1-1의 "다음 · {navLabel}" 규칙과 다름, 대상 화면 이름은 aria-label에). S15 이름은 명세의 '중개사무소 찾기',
+S16·S17은 이름이 정해지지 않아 '준비 중(S16)'·'준비 중(S17)'. 필지 즐겨찾기의 용도지역·면적은 이번 세션에서 조회한 값만(저장 안 함).

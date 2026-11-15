@@ -14,6 +14,19 @@ import type { RegionSortKey, SortDir } from '../engine/regions';
 import type { ScreenId } from '../screens';
 import { EDUCATION_IDS } from '../config/preferences';
 import {
+  addFavoriteTo,
+  removeFavoriteFrom,
+  reorderIn,
+  sanitizeFavorites,
+  setMemoIn,
+  toggleFavoriteIn,
+  type AddResult,
+  type Favorite,
+  type FavoriteInput,
+  type ToggleResult,
+} from './favorites';
+export type { Favorite, FavoriteInput, FavoriteKind } from './favorites';
+import {
   REGIONS,
   ROOMS,
   SIZE_BANDS,
@@ -256,6 +269,13 @@ export interface AnalysisState extends AnalysisSections {
   saveRecent: (now?: number) => void;
   /** 최근 분석 스냅샷으로 복원 */
   restoreRecent: (id: string) => boolean;
+  /** P14 C-1 즐겨찾기(분석 입력이 아니라 최근 분석 스냅샷·새 분석에 상관없이 남는다) */
+  favorites: Favorite[];
+  addFavorite: (input: FavoriteInput) => AddResult;
+  removeFavorite: (key: string) => void;
+  toggleFavorite: (input: FavoriteInput) => ToggleResult;
+  setMemo: (key: string, memo: string) => void;
+  reorder: (key: string, delta: -1 | 1) => void;
 }
 
 /** P12 A-1 listing 기본값 */
@@ -326,8 +346,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd */
-export const ANALYSIS_STORE_VERSION = 4;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites */
+export const ANALYSIS_STORE_VERSION = 5;
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -395,9 +415,12 @@ export function migrateAnalysisState(
       updatedAt: null,
       recent: [],
       nav: {},
+      favorites: [],
     };
   if (version >= ANALYSIS_STORE_VERSION) return persisted as Loose;
   const p = persisted as Loose;
+  // v4 → v5: 섹션은 그대로, 없던 favorites는 빈 배열
+  if (version === 4) return { ...p, favorites: sanitizeFavorites(p.favorites) };
   const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
   const up = (s: unknown) => migrateSectionsV3(version < 3 ? migrateSectionsV2(s, educationIds) : s);
   return {
@@ -406,6 +429,7 @@ export function migrateAnalysisState(
     updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : null,
     recent: recent.map((r) => ({ ...r, sections: up(r.sections) })),
     nav: version < 3 ? {} : obj(p.nav),
+    favorites: [],
   };
 }
 
@@ -427,6 +451,20 @@ export const useAnalysisStore = create<AnalysisState>()(
       updatedAt: null,
       recent: [],
       nav: {},
+      favorites: [],
+      addFavorite: (input) => {
+        const r = addFavoriteTo(get().favorites, input, new Date().toISOString());
+        if (r.result !== 'full') set({ favorites: r.list });
+        return r.result;
+      },
+      removeFavorite: (key) => set((s) => ({ favorites: removeFavoriteFrom(s.favorites, key) })),
+      toggleFavorite: (input) => {
+        const r = toggleFavoriteIn(get().favorites, input, new Date().toISOString());
+        if (r.result !== 'full') set({ favorites: r.list });
+        return r.result;
+      },
+      setMemo: (key, memo) => set((s) => ({ favorites: setMemoIn(s.favorites, key, memo) })),
+      reorder: (key, delta) => set((s) => ({ favorites: reorderIn(s.favorites, key, delta) })),
       setReturnTo: (id) => set({ nav: id ? { returnTo: id } : {} }),
       setSection: (section, patch) =>
         set((s) => ({
@@ -463,6 +501,7 @@ export const useAnalysisStore = create<AnalysisState>()(
         updatedAt: s.updatedAt,
         recent: s.recent,
         nav: s.nav,
+        favorites: s.favorites,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>
@@ -474,7 +513,8 @@ export const useAnalysisStore = create<AnalysisState>()(
 /** 화면 흐름(engine/flow.ts)에 넘길 상태. funding 객체 참조가 같으면 다시 그리지 않는다. */
 export function useFlowState(): FlowState {
   const funding = useAnalysisStore((st) => st.funding);
-  return { loanChoice: funding.loanChoice, loanTypes: funding.loanTypes };
+  const favorites = useAnalysisStore((st) => st.favorites.length);
+  return { loanChoice: funding.loanChoice, loanTypes: funding.loanTypes, favorites };
 }
 
 /** 지금 입력 섹션 묶음(계산·요약용). 섹션 객체 참조가 바뀔 때만 새 객체. */

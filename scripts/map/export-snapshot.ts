@@ -4,6 +4,7 @@
  * 1) 원본 저장소(MAP_ORIGIN_DIR, 기본 ../propedia-pretotype-main)의 기존 .venv로 API 서버를 127.0.0.1:8000에 띄운다
  *    (PYTHONDONTWRITEBYTECODE=1, 이미 떠 있는 서버는 쓰지 않는다). 원본에는 아무것도 쓰지 않는다.
  * 2) 오늘 기준 응답(manifest·notices·projects·feed·health·feature 3종·단지 실거래)을 받아 public/data/map/에 저장한다.
+ *    P14: 필지 조회 조합 자료 parcel-context.json(법정동별 고시 층·사업 필지 판정·사업 중심점·건축물 빌드 캐시)도 만든다.
  *    config(키)·timeline은 저장하지 않는다. 원본 전용 링크(/pages/ 쪽 이미지 등)는 null로 바꾼다.
  * 3) 원본 public/data/base·layers 중 허용한 파일만 복사한다(docs/map-inventory.md 4절).
  * 4) SNAPSHOT.json에 원본 커밋·추출 시각·파일별 sha256·기준일·제외 파일과 사유를 남긴다.
@@ -60,7 +61,7 @@ const LAYER_FILES = [
 const EXCLUDED = [
   { path: 'api/v1/map/config', reason: '배경 지도 키. 개발 서버 미들웨어(/api/map-config)가 실행 중에 준다' },
   { path: 'api/v1/timeline', reason: '기준일 타임라인은 이번 단계에서 뺌(D-5)' },
-  { path: 'api/v1/map/parcel-at · api/v1/map/parcel · feature/parcel', reason: '실시간 토지 정보(브이월드) 조회, P14' },
+  { path: 'api/v1/map/parcel-at · api/v1/map/parcel · feature/parcel', reason: '실시간 필지·토지 정보(브이월드)는 P14 서버 함수 /api/parcel-at가 맡는다. 그 밖의 조합 자료는 parcel-context.json' },
   { path: 'api/v1/map/wms/*', reason: '참고 WMS 서버 프록시(실시간), P14' },
   { path: 'api/v1/apartments/{id}', reason: 'feature/apartment와 같은 내용' },
   { path: 'public/pages/*', reason: '원문 쪽 이미지는 가져오지 않음(링크는 null)' },
@@ -92,7 +93,8 @@ function startServer(): ChildProcess {
   if (!fs.existsSync(py)) throw new Error(`원본 .venv가 없어요: ${py}`);
   return spawn(py, ['-m', 'uvicorn', 'api.index:app', '--host', '127.0.0.1', '--port', String(PORT)], {
     cwd: ORIGIN,
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' },
+    // P14: PROPEDIA_LIVE=0 — 추출 중 원본 서버가 외부(브이월드 등)를 부르지 않게 한다(필지 조합 자료는 원본 DB·빌드 캐시만)
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1', PROPEDIA_LIVE: '0' },
     stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   });
@@ -160,6 +162,121 @@ type FeatureResp = {
   sections?: { apartment?: { trade_summary?: { bands?: { band: string }[] } } };
 };
 
+// ---- P14 B-3 필지 조회 조합용 정적 자료(parcel-context.json) ----
+// 원본 /api/v1/map/parcel-at의 응답 중 '외부 실시간'이 아닌 부분(고시 층·사업 필지 판정·사업 중심점·건축물 빌드 캐시)을
+// 원본 조회(/api/v1/lookup, 서버는 PROPEDIA_LIVE=0이라 외부 호출 없음)로 미리 받아 둔다. 화면이 이것과 서버 함수 응답을 합친다.
+type LookupItem = Record<string, unknown> & { source?: SourceRef | null; evidence?: string | null; title?: string };
+type SourceRef = { doc_id: string; short_title: string; published_at?: string | null; pdf_page?: number | null; page_label?: string | null; page_image?: string | null };
+type LookupResp = {
+  status: string;
+  as_of: string | null;
+  disclaimer: string;
+  normalized: { pnu: string; bjd_code: string; dong_name: string | null };
+  layers: {
+    city: LookupItem[];
+    gu: { items: LookupItem[] };
+    dong: { items: LookupItem[]; projects: { project_id: number; name: string; source: SourceRef | null }[] };
+    parcel: {
+      items: LookupItem[];
+      land_use_documented: unknown;
+      building: unknown;
+      building_note: string | null;
+      included_projects: (Record<string, unknown> & { project_id: number; source: SourceRef | null; basis_label: string })[];
+    };
+  } | null;
+};
+const ITEM_KEYS = ['item_key', 'title', 'summary', 'scope_label', 'effective_label', 'effective_status_label', 'evidence', 'source'] as const;
+const brief = (it: LookupItem) => Object.fromEntries(ITEM_KEYS.map((k) => [k, it[k] ?? null]));
+
+async function exportParcelContext(projectIds: number[]): Promise<number> {
+  const bjd = JSON.parse(fs.readFileSync(path.join(ORIGIN, 'public', 'data', 'base', 'bjd.geojson'), 'utf8')) as {
+    features: { properties: Record<string, string> }[];
+  };
+  const dongName = new Map<string, string>();
+  for (const f of bjd.features) {
+    const p = f.properties;
+    const code = String(p.bjd_code ?? p.EMD_CD ?? p.code ?? '');
+    const name = String(p.dong_name ?? p.name ?? p.EMD_KOR_NM ?? '');
+    if (/^11680\d{5}$/.test(code.padEnd(10, '0').slice(0, 10)) && name) dongName.set(code.padEnd(10, '0').slice(0, 10), name);
+  }
+  if (dongName.size !== 14) throw new Error(`bjd.geojson 법정동이 14개가 아니에요(${dongName.size})`);
+  const jibunOf = (pnu: string) => {
+    const dong = dongName.get(pnu.slice(0, 10));
+    const main = Number(pnu.slice(11, 15));
+    const sub = Number(pnu.slice(15, 19));
+    return `서울특별시 강남구 ${dong} ${pnu[10] === '2' ? '산 ' : ''}${main}${sub ? `-${sub}` : ''}`;
+  };
+  const lookup = (pnu: string) => getJson<LookupResp>(`/api/v1/lookup?address=${encodeURIComponent(jibunOf(pnu))}`);
+  const docs = await getJson<{ documents?: Record<string, unknown>[] } | Record<string, unknown>[]>('/api/v1/documents');
+  const docList = (Array.isArray(docs) ? docs : (docs.documents ?? [])) as Record<string, unknown>[];
+  const docMeta = new Map(docList.map((d) => [String(d.doc_id), { title: (d.title as string) ?? null, gosi_no: (d.gosi_no as string) ?? null }]));
+
+  const ctx: {
+    as_of: string | null;
+    disclaimer: string | null;
+    default_building_note: string | null;
+    documents: Record<string, { title: string | null; gosi_no: string | null }>;
+    dongs: Record<string, unknown>;
+    parcels: Record<string, unknown>;
+    projects: unknown[];
+  } = { as_of: null, disclaimer: null, default_building_note: null, documents: Object.fromEntries(docMeta), dongs: {}, parcels: {}, projects: [] };
+
+  const projectSource = new Map<number, SourceRef | null>();
+  for (const code of [...dongName.keys()].sort()) {
+    const r = await lookup(`${code}100010000`);
+    if (r.status !== 'ok' || !r.layers) throw new Error(`법정동 ${code} 조회 실패(${r.status})`);
+    ctx.as_of = r.as_of;
+    ctx.disclaimer = r.disclaimer;
+    ctx.default_building_note ??= r.layers.parcel.building ? null : r.layers.parcel.building_note;
+    for (const p of r.layers.dong.projects) projectSource.set(p.project_id, p.source);
+    ctx.dongs[code] = {
+      dong_name: dongName.get(code),
+      layer_items: { city: r.layers.city.map(brief), gu: r.layers.gu.items.map(brief), dong: r.layers.dong.items.map(brief) },
+      dong_projects: r.layers.dong.projects.map((p) => ({ project_id: p.project_id, name: p.name })),
+    };
+  }
+  // 사업 필지(19) + 건축물 빌드 캐시가 있는 필지(원본 seed/buildings.json, 읽기만)
+  const parcelsGeo = JSON.parse(fs.readFileSync(path.join(ORIGIN, 'public', 'data', 'layers', 'propedia_parcels.geojson'), 'utf8')) as {
+    features: { properties: { pnu: string } }[];
+  };
+  const blds = JSON.parse(fs.readFileSync(path.join(ORIGIN, 'seed', 'buildings.json'), 'utf8')) as { pnu: string }[];
+  const pnus = [...new Set([...parcelsGeo.features.map((f) => f.properties.pnu), ...blds.map((b) => b.pnu)])].filter((p) => dongName.has(p.slice(0, 10))).sort();
+  for (const pnu of pnus) {
+    const r = await lookup(pnu);
+    if (r.status !== 'ok' || !r.layers) continue;
+    if (r.normalized.pnu !== pnu) throw new Error(`필지 ${pnu} 조회가 다른 필지(${r.normalized.pnu})로 갔어요`);
+    const pc = r.layers.parcel;
+    ctx.parcels[pnu] = {
+      included_projects: pc.included_projects,
+      land_use_documented: pc.land_use_documented,
+      parcel_items: pc.items.map(brief),
+      building: pc.building,
+      building_note: pc.building_note,
+    };
+  }
+  const projProps = JSON.parse(fs.readFileSync(path.join(ORIGIN, 'public', 'data', 'layers', 'propedia_projects.geojson'), 'utf8')) as {
+    features: { properties: { id: string; stage_code: string } }[];
+  };
+  const list = (await getJson<{ projects: Record<string, unknown>[] }>('/api/v1/map/projects')).projects;
+  for (const id of projectIds) {
+    const prog = await getJson<{ center: { lat: number; lon: number; coord_source: string } | null; aliases: string[]; name: string }>(`/api/v1/projects/${id}/progress`);
+    const p = list.find((x) => x.id === id) ?? {};
+    const code = projProps.features.find((f) => f.properties.id === `project:${id}`)?.properties.stage_code ?? null;
+    ctx.projects.push({
+      project_id: id,
+      name: prog.name,
+      short_name: prog.aliases?.[0] ?? prog.name,
+      bjd_code: (p.representative_pnu as string | undefined)?.slice(0, 10) ?? null,
+      center: prog.center,
+      stage: { code, title: (p.stage_title as string) ?? null, seq: (p.stage_seq as number) ?? null },
+      source: projectSource.get(id) ?? null,
+    });
+  }
+  writeJson('parcel-context.json', ctx);
+  log(`  필지 조합 자료: 법정동 ${Object.keys(ctx.dongs).length} · 필지 ${Object.keys(ctx.parcels).length} · 사업 ${ctx.projects.length}`);
+  return Object.keys(ctx.parcels).length;
+}
+
 async function exportAll() {
   const manifest = await getJson<{ layers: { id: string }[]; db_as_of?: string }>('/api/v1/map/manifest');
   writeJson('manifest.json', adaptManifest(manifest as never, WMS_LAYER_IDS));
@@ -170,7 +287,7 @@ async function exportAll() {
   writeJson('feed.json', await getJson('/api/v1/feed?limit=50'));
   writeJson('health.json', scrubHealth(await getJson('/api/v1/health')));
 
-  const counts = { project: 0, regulation: 0, apartment: 0, apartment_trades: 0, apartment_bands: 0 };
+  const counts = { project: 0, regulation: 0, apartment: 0, apartment_trades: 0, apartment_bands: 0, parcel_context: 0 };
   for (const p of projects.projects) {
     writeJson(`feature/project/${snapshotSlug(String(p.id))}.json`, await getJson(`/api/v1/map/feature/project/${p.id}`));
     counts.project++;
@@ -203,6 +320,8 @@ async function exportAll() {
     counts.apartment_trades++;
   });
   log(`  응답: 사업 ${counts.project} · 규제 ${counts.regulation} · 단지 ${counts.apartment} · 실거래 ${counts.apartment_trades}단지(${counts.apartment_bands} 면적대)`);
+
+  counts.parcel_context = await exportParcelContext(projects.projects.map((p) => p.id));
 
   for (const f of BASE_FILES) {
     const raw = fs.readFileSync(path.join(ORIGIN, 'public', 'data', 'base', f));

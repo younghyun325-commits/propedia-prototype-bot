@@ -20,7 +20,7 @@ import type { LayerSpecification, MapGeoJSONFeature, StyleSpecification } from '
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { MapPin } from 'lucide-react'
 import { getJson, useMapConfig, useMapProjects, useNotices } from '../api/map'
-import { MAP_FLAGS, MAP_FOCUS_BLUR } from '../flags'
+import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
 import { selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
 import {
   FOCUS, buildFocusMask, findDong, focusPoints, maxBoundsFor, polygonsOf, tagBjd, type Area as FocusArea,
@@ -312,10 +312,10 @@ function propsOf(f: MapGeoJSONFeature): HitProps {
 }
 
 /**
- * P13 D-3 진짜 흐림(MAP_FOCUS_BLUR, 기본 꺼짐): 지도 위 backdrop-filter blur(4px) 층에 고른 동 모양만 SVG clip-path로 구멍을 낸다.
+ * P13 D-3 진짜 흐림(기본 꺼짐, P14 A-2: /dev/map 스위치·세기 px): 지도 위 backdrop-filter blur 층에 고른 동 모양만 SVG clip-path로 구멍을 낸다.
  * 구멍은 move·resize 때 화면 좌표로 다시 계산한다(evenodd: 화면 사각형 + 동 고리).
  */
-function FocusBlur({ getMap, loaded, dong }: { getMap: () => maplibregl.Map | undefined; loaded: boolean; dong: Feature<FocusArea> }) {
+function FocusBlur({ getMap, loaded, dong, px }: { getMap: () => maplibregl.Map | undefined; loaded: boolean; dong: Feature<FocusArea>; px: BlurPx }) {
   const pathRef = useRef<SVGPathElement>(null)
   useEffect(() => {
     const map = getMap()
@@ -348,7 +348,7 @@ function FocusBlur({ getMap, loaded, dong }: { getMap: () => maplibregl.Map | un
           </clipPath>
         </defs>
       </svg>
-      <div className="map-focus-blur" style={{ clipPath: 'url(#map-focus-clip)' }} data-testid="focus-blur" aria-hidden="true" />
+      <div className="map-focus-blur" style={{ clipPath: 'url(#map-focus-clip)', backdropFilter: `blur(${px}px)`, WebkitBackdropFilter: `blur(${px}px)` }} data-testid="focus-blur" data-px={px} aria-hidden="true" />
     </>
   )
 }
@@ -393,6 +393,8 @@ export default function MapView({ insets }: { insets: Insets }) {
   const [placements, setPlacements] = useState<Record<string, Placement>>({})
   const initialCamera = useRef(useMapStore.getState().camera)
   const parcel = useMapStore((s) => s.parcel)
+  // P14 A-2: 들어올 때 한 번 읽는다(운영 빌드는 늘 꺼짐)
+  const [blur] = useState(() => focusBlurSetting())
   const [refData, setRefData] = useState<RefData>({})
   const refLoading = useRef(new Set<RefGeoId>())
   // 아파트 단지: 레이어를 켜거나 단지를 골랐을 때만 불러온다 (검색 창과 같은 캐시)
@@ -404,6 +406,12 @@ export default function MapView({ insets }: { insets: Insets }) {
   // P13 동 강조: 고른 동(S13 화면 → appLayer)
   const bjd = useAppLayer((s) => s.bjd)
   const appPoints = useAppLayer((s) => s.points)
+  // P14 C-2: 즐겨찾기한 단지는 점 위에 작은 별(고른 동 안만)
+  const favoriteIds = useAppLayer((s) => s.favoriteIds)
+  const favPoints = useMemo(() => {
+    const ids = new Set(favoriteIds)
+    return appPoints.filter((p) => ids.has(p.complexId) && (!bjd || p.bjd === bjd))
+  }, [appPoints, favoriteIds, bjd])
   const [basemapError, setBasemapError] = useState(false)
   useEffect(() => {
     if (aptQ.isError) setLoadError(`${UI.apartment.unavailable} (${aptQ.error.message})`)
@@ -1180,6 +1188,11 @@ export default function MapView({ insets }: { insets: Insets }) {
             </span>
           </Marker>
         ))}
+        {favPoints.map((p) => (
+          <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
+            <span className="map-fav-star" data-testid="fav-star-marker" aria-label={`즐겨찾기 ${p.name}`}>★</span>
+          </Marker>
+        ))}
         {parcel.status === 'loading' && parcel.point && (
           <Marker longitude={parcel.point[0]} latitude={parcel.point[1]} anchor="bottom">
             <span className="map-area-label" role="status" data-testid="parcel-loading-marker">{UI.parcel.loading}</span>
@@ -1201,7 +1214,7 @@ export default function MapView({ insets }: { insets: Insets }) {
         )}
       </Map>
       {/* 진짜 흐림은 지도 바로 위, 콜아웃·버튼·패널 아래 */}
-      {MAP_FOCUS_BLUR && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} />}
+      {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
       <Callout getMap={getMap} loaded={loaded} insets={insets} />
 
       <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} />

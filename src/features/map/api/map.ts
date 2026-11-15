@@ -125,6 +125,16 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   return r.json() as Promise<T>
 }
 
+/** P14 필지 조회 서버 함수처럼 오류 응답에도 본문(JSON)이 있는 경우: 상태 코드와 본문을 함께 */
+export async function getJsonWithStatus<T>(path: string, signal?: AbortSignal): Promise<{ status: number; body: T | null }> {
+  const r = await fetch(path, { signal })
+  try {
+    return { status: r.status, body: (await r.json()) as T }
+  } catch {
+    return { status: r.status, body: null }
+  }
+}
+
 /** 지도 설정 (P20): 배경지도(브이월드 WMTS) 키는 빌드에 넣지 않고 실행 중에 서버에서 받는다. 값을 로그에 남기지 않는다 */
 export type MapConfig = { basemap: { key: string | null; configured: boolean } }
 /** P13 D-6: 개발 서버 미들웨어(vite.config.ts)·Vercel 함수(api/map-config.ts, 배포 전). 정적 미리보기에는 없다(배경 없이 그림) */

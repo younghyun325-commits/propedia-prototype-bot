@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card, InfoNote, Segmented, Toggle } from '../../components/form';
 import { IconInfo, IconMap } from '../../components/Icons';
 import MapLink from '../../components/MapLink';
+import FavoriteStar from '../../components/FavoriteStar';
+import { favoriteKindOf } from '../../store/favorites';
 import { s13Url } from '../../lib/s13Model';
 import ChangeConditionsLink from '../../components/ChangeConditionsLink';
 import RentRangeTable from '../../components/RentRangeTable';
@@ -586,6 +588,7 @@ function DepositGeBundle({
               근거: 매매 사례 {c.row.n_comps ?? '—'}건 · 전세{' '}
               {rents.get(`${c.complex_id}|${c.row.area_band}`) ?? 0}건
             </span>
+            <FavoriteStar size="sm" input={{ kind: favoriteKindOf(c.complex_id), id: c.complex_id, bjd_code: c.bjd_code, area_band: String(c.row.area_band) }} name={c.name} />
             <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         ))}
@@ -728,6 +731,7 @@ function ComplexList({
                 {JIBUN_ONLY_NOTE}
               </span>
             )}
+            <FavoriteStar size="sm" input={{ kind: favoriteKindOf(c.complex_id), id: c.complex_id, bjd_code: c.bjd_code, area_band: String(c.row.area_band) }} name={c.name} />
             <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
           </li>
         );
@@ -1752,6 +1756,7 @@ function CombinedView({
                     )}
                   </td>
                   <td className="px-3 py-2">
+                    <FavoriteStar size="sm" input={{ kind: favoriteKindOf(r.complex_id), id: r.complex_id, bjd_code: r.bjd_code, area_band: String(r.row.area_band) }} name={r.name} />
                     <MapLink bjd={r.bjd_code} complexId={r.complex_id} />
                   </td>
                 </tr>

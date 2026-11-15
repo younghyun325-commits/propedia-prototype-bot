@@ -263,7 +263,7 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
     expect(Object.keys(SENTINEL).sort()).toEqual(Object.keys(emptySections()).sort());
   });
 
-  it('S01~S13을 거치는 동안 window.location.href·화면 안 링크에 입력값이 없다', async () => {
+  it('S01~S17을 거치는 동안 window.location.href·화면 안 링크에 입력값이 없다(P14: S14 즐겨찾기 정리·S15~S17 준비 중 포함)', async () => {
     setAll(SENTINEL);
     window.history.replaceState(null, '', '/analyze/conditions');
     const router = createBrowserRouter(routes);
@@ -290,8 +290,9 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       }
       expect(window.location.hash).toBe('');
     }
-    expect(seen).toHaveLength(13);
-    expect(seen.at(-1)).toBe(`http://localhost:3000/analyze/map?bjd=${APGUJEONG}`);
+    expect(seen).toHaveLength(17);
+    expect(seen[12]).toBe(`http://localhost:3000/analyze/map?bjd=${APGUJEONG}`);
+    expect(seen[13]).toBe('http://localhost:3000/analyze/favorites');
     router.dispose();
   });
 

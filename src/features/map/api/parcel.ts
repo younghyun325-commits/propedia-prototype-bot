@@ -1,9 +1,10 @@
 /**
- * 지도 클릭 필지 조회 (docs/map/PLAN.md P15). 응답은 화면 메모리에만 두고 저장하지 않는다.
+ * 지도 클릭 필지 조회 (원본 P15 → 이 앱 P14). 응답은 화면 메모리에만 두고 저장하지 않는다.
+ * P14: 서버 함수 /api/parcel-at(외부 실시간 필드만) + 브라우저 조합(parcel/compose.ts)으로 이 타입을 만든다.
+ * 서버로 보내는 쿼리 키는 lon·lat 또는 pnu뿐이다.
  * 빠르게 여러 번 누르면 이전 요청을 취소한다 (LatestRequest, AbortController).
  */
 import type { Geometry } from 'geojson'
-import { getJson } from './map'
 
 export type ParcelStatus = 'ok' | 'outside' | 'not_found' | 'unavailable' | 'timeout'
 export type RefZone = {
@@ -95,13 +96,9 @@ export type LayerItem = {
   source: LayerItemSource | null
 }
 
-export const parcelAtUrl = (lat: number, lon: number) =>
-  `/api/v1/map/parcel-at?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`
-export const parcelByPnuUrl = (pnu: string) => `/api/v1/map/parcel?pnu=${encodeURIComponent(pnu)}`
-
-export const getParcelAt = (lat: number, lon: number, signal?: AbortSignal) =>
-  getJson<ParcelAt>(parcelAtUrl(lat, lon), signal)
-export const getParcelByPnu = (pnu: string, signal?: AbortSignal) => getJson<ParcelAt>(parcelByPnuUrl(pnu), signal)
+/** 좌표는 소수 6자리(원본과 같음). 쿼리 키는 lon·lat만 */
+export const parcelAtUrl = (lat: number, lon: number) => `/api/parcel-at?lon=${lon.toFixed(6)}&lat=${lat.toFixed(6)}`
+export const parcelByPnuUrl = (pnu: string) => `/api/parcel-at?pnu=${encodeURIComponent(pnu)}`
 
 /** 마지막 요청만 살린다: run()을 새로 부르면 이전 요청은 abort, 이전 결과는 버린다(undefined). */
 export class LatestRequest {
