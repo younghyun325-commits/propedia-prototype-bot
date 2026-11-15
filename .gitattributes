@@ -7,3 +7,7 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+
+# P13: 원본 지도 사본·스냅샷은 바이트를 그대로 둔다(SNAPSHOT.json·vendor/map-origin/ORIGIN.md의 sha256과 같게)
+vendor/map-origin/** -text
+public/data/map/** -text
