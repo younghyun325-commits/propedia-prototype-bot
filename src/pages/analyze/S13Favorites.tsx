@@ -1,5 +1,5 @@
 /**
- * P14 C·D S13 즐겨찾기: 좌측 '즐겨찾기' 탭(이 동만 / 전체), 다른 동 즐겨찾기로 바로 이동(C-3), 지도 아래 "즐겨찾기 n개 · 다음으로" 바(D-1).
+ * P14 C·D S13 즐겨찾기: 좌측 '즐겨찾기' 탭(이 동만 / 전체), 다른 동 즐겨찾기로 바로 이동(C-3), 지도 아래 "다음 · 즐겨찾기 정리 (n개)" 바(D-1, P15 A-1).
  * 즐겨찾기는 앱 store(localStorage)에만 있다. 지도 조회로 나가는 값은 필지번호뿐이다.
  */
 import { useState } from 'react';
@@ -10,12 +10,13 @@ import { anyBandLabel } from '../../engine/areaBand';
 import { lookupParcelByPnu } from '../../features/map/parcel/useParcelLookup';
 import { selectionFor, useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
 import { useMapStore } from '../../features/map/state/useMapStore';
-import { getScreen } from '../../screens';
+import { getScreen, nextButtonLabel } from '../../screens';
 import { useAnalysisStore, type Favorite } from '../../store/analysis';
 
 export const FAV_KIND_TEXT = { complex: '아파트', officetel: '오피스텔', parcel: '필지' } as const;
 export const S13_NEXT_EMPTY = '단지를 하나 이상 별표해 주세요';
-export const s13NextLabel = (n: number) => `즐겨찾기 ${n}개 · 다음으로`;
+/** P15 A-1 CLAUDE.md 다음 버튼 규칙 + 개수: "다음 · 즐겨찾기 정리 (n개)" */
+export const s13NextLabel = (n: number) => `${nextButtonLabel(getScreen('S14'))} (${n}개)`;
 
 /** 즐겨찾기 이름(단지명·오피스텔 이름·지번). 모르면 id */
 export function favoriteName(f: Favorite, names: ReadonlyMap<string, string>, dongName: (bjd: string) => string | null): string {
@@ -137,7 +138,7 @@ export function S13NextBar() {
         type="button"
         disabled={n === 0}
         data-testid="s13-next"
-        aria-label={`${s13NextLabel(n)}: ${next.navLabel}`}
+        aria-label={`${s13NextLabel(n)}${n === 0 ? `: ${S13_NEXT_EMPTY}` : ''}`}
         onClick={() => navigate(next.path)}
         className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-muted"
       >

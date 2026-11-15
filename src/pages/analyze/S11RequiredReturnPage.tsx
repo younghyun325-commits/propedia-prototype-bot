@@ -35,6 +35,7 @@ import { getScreen } from '../../screens';
 import { useAnalysisStore } from '../../store/analysis';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FundingFirstNote, WarningsList } from './parts';
+import { ChosenFundingLine } from './FundingMixSection';
 
 type Ready = Extract<OpportunityModel, { ready: true }>;
 
@@ -313,7 +314,7 @@ export function ShortfallNote({ shortfallMan }: { shortfallMan: number }) {
 }
 
 export default function S11RequiredReturnPage() {
-  const { view, opp } = useOpportunity();
+  const { view, opp, mix } = useOpportunity();
   const sel = useAnalysisStore((s) => s.mortgage.selectedComplex ?? null);
   const cx = gangnamLoaders.complexes.useData(!!sel);
   const rc = gangnamLoaders.rentCompare.useData(!!sel && !!opp?.ready && opp.use !== 'live');
@@ -385,6 +386,7 @@ export default function S11RequiredReturnPage() {
       id="S11"
       left={
         <>
+          <ChosenFundingLine mix={mix} />
           <CoreCard v={v} opp={opp} trace={r.trace} />
           <ShortfallNote shortfallMan={opp.price.shortfallMan} />
           {composition && (

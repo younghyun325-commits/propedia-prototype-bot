@@ -11,7 +11,8 @@ npm install
 npm run dev       # 개발 서버 (먼저 rules.yaml을 검증해 rules.json을 만든다)
 npm test          # Vitest
 npm run build     # 타입 검사 + 빌드 → dist/ (postbuild: check:secrets)
-npm run check:dist  # dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지
+npm run check:dist  # dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지 + 첫 화면 JS gzip(상한 250KB, 넘으면 경고)
+npm run check:dist -- --strict  # 첫 화면 JS가 250KB를 넘으면 실패
 npm run preview -- --port 4180 --strictPort   # 빌드 결과 미리보기(아래 포트 규칙)
 npm run lint
 ```

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getScreen, nextButtonLabel, type ScreenDef, type ScreenId } from '../screens';
 import { entryBlock, isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
 import { computeOpportunity, fundingReady } from '../lib/opportunityModel';
+import { computeFundingMix, validChosenFunding } from '../lib/fundingMixModel';
 import { hasAnyInput, useFlowState, useSections } from '../store/analysis';
 import { EXAMPLE_SECTIONS } from '../store/example';
 import { missingForScreen } from '../store/validation';
@@ -121,11 +122,12 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   };
   const opp =
     (screen.id === 'S10' || screen.id === 'S11') && view.model && view.rules
-      ? computeOpportunity(shown, view.model, {
-          rules: view.rules,
-          asOf: view.asOf,
-          rates: view.rates,
-        })
+      ? (() => {
+          const ctx = { rules: view.rules, asOf: view.asOf, rates: view.rates };
+          // P15 B-4: S09 자금 구성 도우미에서 고른 대출이 있으면 화면과 같은 대출로
+          const chosen = validChosenFunding(computeFundingMix(shown, view.model, ctx));
+          return computeOpportunity(shown, view.model, ctx, chosen);
+        })()
       : null;
   const items = summaryItems(screen.id, shown, view.model, opp);
 

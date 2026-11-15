@@ -6,7 +6,8 @@
  *   - 예금 금리: ECOS 저축성수신(기본) / 은행 정기예금 12개월 중앙값 / 상위 5개 중앙값 / 직접 입력(P8 은행권만).
  * 규제·세율 숫자는 여기서 쓰지 않는다(엔진이 rules에서 읽는다).
  */
-import type { RatesFile, Rule } from '../data/types';
+import type { CreditProduct, MortgageProduct, RatesFile, Rule } from '../data/types';
+import type { RepayKind } from '../engine/finance';
 import { creditRateForScore, formatMonthKo, latestRate } from '../engine/products';
 import { opportunityCost, type OppLoan, type OpportunityValue } from '../engine/opportunity';
 import { getRule } from '../engine/rules';
@@ -37,7 +38,8 @@ export interface RateOption {
 }
 
 export interface PriceOption {
-  key: PriceBasis;
+  /** P15 'chosen': S09 자금 구성 도우미에서 고른 대출(있으면 이것 하나) */
+  key: PriceBasis | 'chosen';
   priceMan: number;
   loans: OppLoan[];
   /** 부족한 금액을 따로 마련한다고 보는지(entered + 부족) */
@@ -48,7 +50,7 @@ export type OpportunityModel =
   | { ready: false; missing: string[] }
   | {
       ready: true;
-      priceBasis: PriceBasis;
+      priceBasis: PriceBasis | 'chosen';
       priceOptions: PriceOption[];
       price: PriceOption;
       rateOptions: RateOption[];
@@ -99,7 +101,27 @@ export function depositRateOptions(
   ];
 }
 
-function creditLoanTerms(
+/**
+ * P15 상품 상환 방식 → 상환 스케줄. 공시 '만기일시상환방식'은 만기일시, 그 밖('분할상환방식' 등)은 원리금균등(기존 가정).
+ * 신용대출: 마이너스통장(overdraft)은 만기일시(쓴 만큼 이자만), 그 밖은 원리금균등.
+ * 고른 대출(funding.chosen)과 자금 구성 도우미 행에서만 쓴다. 고르지 않았으면 지금처럼 원리금균등.
+ */
+export function mortgageRepayOf(p: MortgageProduct | null): RepayKind {
+  return p?.repay_type?.includes('만기일시') ? 'bullet' : 'annuity';
+}
+export function creditRepayOf(p: CreditProduct | null): RepayKind {
+  return p?.credit_type === 'overdraft' ? 'bullet' : 'annuity';
+}
+
+/** S10에서 고른 예금 금리(없으면 ECOS 저축성수신) */
+export function selectedDepositRate(s: AnalysisSections, rates: RatesFile | null): RateOption {
+  const o = s.opportunity;
+  const rateOptions = depositRateOptions(rates, o.manualRatePct);
+  const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
+  return rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
+}
+
+export function creditLoanTerms(
   s: AnalysisSections,
   m: FundingModel,
   rates: RatesFile | null,
@@ -119,12 +141,14 @@ function creditLoanTerms(
   return { rate: m.creditDsrCalc?.rate ?? 0, termMonths: term, rateLabel: '규칙 가정' };
 }
 
-function loansFor(
+export function loansFor(
   mortgageMan: number,
   creditMan: number,
   s: AnalysisSections,
   m: FundingModel,
   rates: RatesFile | null,
+  /** P15 고른 대출이면 상품 상환 방식(mortgageRepayOf·creditRepayOf) */
+  productRepay = false,
 ): OppLoan[] {
   const out: OppLoan[] = [];
   if (mortgageMan > 0)
@@ -134,7 +158,7 @@ function loansFor(
       principalMan: mortgageMan,
       annualRate: m.baseRate.rate,
       termMonths: m.termMonths,
-      repay: 'annuity',
+      repay: productRepay ? mortgageRepayOf(m.mortgageProduct) : 'annuity',
     });
   if (creditMan > 0) {
     const c = creditLoanTerms(s, m, rates);
@@ -144,7 +168,7 @@ function loansFor(
       principalMan: creditMan,
       annualRate: c.rate,
       termMonths: c.termMonths,
-      repay: 'annuity',
+      repay: productRepay ? creditRepayOf(m.creditProduct) : 'annuity',
     });
   }
   return out;
@@ -204,21 +228,45 @@ export function fundingReady(
   return !!m && priceOptions(s, m, rates).options.length > 0;
 }
 
+/** P15 S09 도우미에서 고른 대출(유효할 때만, lib/fundingMixModel.ts chosenStatus) */
+export interface ChosenFunding {
+  priceMan: number;
+  mortgageMan: number;
+  creditMan: number;
+  /** 보유 자산으로 모자라는 금액(따로 마련한다고 본다) */
+  shortfallMan: number;
+  priceLabel: string;
+}
+
 export function computeOpportunity(
   s: AnalysisSections,
   m: FundingModel,
   ctx: { rules: readonly Rule[]; asOf: string; rates: RatesFile | null },
+  /** P15 고른 대출이 있으면 그 대출로만 계산(기준 가격 선택 없음) */
+  chosen: ChosenFunding | null = null,
 ): OpportunityModel {
-  const po = priceOptions(s, m, ctx.rates);
+  const po: { options: PriceOption[]; missing: string[] } = chosen
+    ? {
+        options: [
+          {
+            key: 'chosen',
+            priceMan: chosen.priceMan,
+            loans: loansFor(chosen.mortgageMan, chosen.creditMan, s, m, ctx.rates, true),
+            shortfallMan: chosen.shortfallMan,
+          },
+        ],
+        missing: [],
+      }
+    : priceOptions(s, m, ctx.rates);
   if (!po.options.length) return { ready: false, missing: po.missing };
   const o = s.opportunity;
-  const preferred: PriceBasis =
-    o.priceBasis ??
-    (po.options.find((x) => x.key === 'entered' && x.shortfallMan === 0) ? 'entered' : 'max');
+  const preferred: PriceBasis | 'chosen' = chosen
+    ? 'chosen'
+    : (o.priceBasis ??
+      (po.options.find((x) => x.key === 'entered' && x.shortfallMan === 0) ? 'entered' : 'max'));
   const price = po.options.find((x) => x.key === preferred) ?? po.options[0]!;
   const rateOptions = depositRateOptions(ctx.rates, o.manualRatePct);
-  const src = o.rateSource ? (LEGACY_RATE_SOURCE[o.rateSource] ?? o.rateSource) : 'ecos';
-  const rate = rateOptions.find((r) => r.key === src) ?? rateOptions[0]!;
+  const rate = selectedDepositRate(s, ctx.rates);
   const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
   const use: UseKind = listingUse(s);
   const resultMissing: string[] = [];
@@ -246,6 +294,21 @@ export function computeOpportunity(
         ctx.rules,
         ctx.asOf,
       );
+  // P15 B-4: 고른 대출과 검토 가격이 들어갔는지 근거에 한 줄씩
+  if (chosen && result && !isPending(result)) {
+    result.trace.assumptions.unshift(
+      {
+        key: 'chosen_price',
+        label: '검토 가격(S09 자금 구성 도우미)',
+        value: `${formatManShort(chosen.priceMan)} (${chosen.priceLabel})`,
+      },
+      {
+        key: 'chosen_loans',
+        label: '고른 대출(S09 자금 구성 도우미)',
+        value: `주택담보대출 ${formatManShort(chosen.mortgageMan)} + 신용대출 ${formatManShort(chosen.creditMan)}`,
+      },
+    );
+  }
   return {
     ready: true,
     priceBasis: price.key,

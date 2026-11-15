@@ -123,3 +123,43 @@ export function amortizationSchedule(
   }
   return out;
 }
+
+/** P15 보유 자산을 모두 쓰는 지점의 대출액: 100만 원 단위 올림(그 대출이면 보유 자산으로 모자라지 않는다). 음수는 0. */
+export function ceilTo100(x: number): number {
+  if (!(x > 0)) return 0;
+  return Math.ceil((x - EPS) / 100) * 100;
+}
+
+/**
+ * P15 상환 방식. 원리금균등은 위 amortizationSchedule 그대로.
+ *   equal_principal(원금균등): 매달 원금 P ÷ 만기 개월 + 남은 원금 × 월 금리
+ *   bullet(만기일시): 매달 이자(남은 원금 × 월 금리)만, 만기 달에 원금 전액
+ * 규제 값이 아니라 상환 방식의 정의다. DSR 산정은 이 함수가 아니라 loan 엔진(원리금균등·스트레스 금리)이 한다.
+ */
+export type RepayKind = 'annuity' | 'equal_principal' | 'bullet';
+
+export function repaymentSchedule(
+  kind: RepayKind,
+  principalMan: number,
+  annualRate: number,
+  months: number,
+  horizon: number,
+): { payment: number; interest: number; balance: number }[] {
+  if (kind === 'annuity') return amortizationSchedule(principalMan, annualRate, months, horizon);
+  checkMonths(months);
+  const r = annualRate / 12;
+  const out: { payment: number; interest: number; balance: number }[] = [];
+  const P = Math.max(0, principalMan);
+  let bal = P;
+  for (let m = 1; m <= horizon; m++) {
+    if (m > months || bal <= 0) {
+      out.push({ payment: 0, interest: 0, balance: 0 });
+      continue;
+    }
+    const interest = bal * r;
+    const principalPart = m === months ? bal : kind === 'equal_principal' ? P / months : 0;
+    bal = m === months ? 0 : bal - principalPart;
+    out.push({ payment: principalPart + interest, interest, balance: bal });
+  }
+  return out;
+}

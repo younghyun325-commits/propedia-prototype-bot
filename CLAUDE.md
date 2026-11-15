@@ -236,6 +236,26 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   favoritesDone, FlowState.favorites). S13 지도 아래 바 "즐겨찾기 n개 · 다음으로"(0개면 비활성 + "단지를 하나 이상 별표해 주세요"). 마지막 화면은 S17.
   S14 숫자는 즐겨찾기한 평형대 기준으로 S12와 같은 엔진(regionsModel → assetRows). 필지 즐겨찾기는 지번·용도지역·면적만(토지 정보는 저장하지 않아 세션 메모리 값만).
   비교표·통화 준비는 만들지 않는다(P18). 진행 바는 S14~S17을 포함해 다시 계산한다(대출 없음 12칸).
+- (P15 A) 다음 버튼은 어디서나 "다음 · {다음 화면 navLabel}". S13 바는 뒤에 개수만 붙인다("다음 · 즐겨찾기 정리 (n개)", 0개면 비활성 + 안내), S14는
+  "다음 · 중개사무소 찾기"(비활성). S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(셋 다 준비 중). 사이드바 지도 기준일은 public/data/map/snapshot-summary.json
+  ({origin_commit, exported_at, as_of}, map:export가 함께 씀, `npm run map:summary`로 다시 만듦)만 읽고 SNAPSHOT.json은 /dev/map-status만 읽는다.
+  check:dist는 첫 화면 JS(엔트리 + 정적 import) gzip을 출력하고 250KB(`FIRST_SCREEN_JS_BUDGET_KB`)를 넘으면 경고, `--strict`면 실패.
+- (P15 B) **자금 구성 도우미(S09 "대출을 얼마나 쓸까요?")는 대출 액수별 결과를 나란히 보여 줄 뿐 하나를 고르지 않는다.** 표지는 사실만
+  ("대출 없음"·"최대 대출"·"보유 자산을 모두 쓰는 경우"·"지금 고른 대출"), 사용자가 넣은 조건(월 상환 상한·월 생활비 × 개월 비상금)을 만족하면 "조건 만족".
+  '적정'·'추천'·'안전'·'무리'·'유리'·'불리'·'보장' 같은 판단 표시를 쓰지 않는다('적정'은 고시 원문 인용 때문에 wording.ts `FUNDING_MIX_FORBIDDEN_WORDS`로 이 화면들만).
+  엔진은 src/engine/fundingMix.ts(순수, Calc), 입력 묶음은 src/lib/fundingMixModel.ts, 화면은 pages/analyze/FundingMixSection.tsx.
+- (P15 B) 새 대출 공식을 만들지 않는다: DSR은 loan 엔진 방식(주담대 = 스트레스 금리·만기 원리금균등, 신용 = `assumption.credit.dsr_calc`, 기존 연 원리금 더함) ÷ 연소득,
+  한도는 신용대출이 있는 행은 신용 금융권, 없으면 주담대 금융권. 필요 연 상승률은 opportunityCost. 행 = 대출 합계 0부터 최대(검토 가격의 fundingPlan 주담대 + 신용 한도,
+  자기자본이 음수가 되지 않게 검토 가격까지) 1,000만 원 간격, 마지막 행은 최대, 30행을 넘으면 간격 = ceil(최대 ÷ 29 ÷ 1,000) × 1,000(`MIX_PARAMS`, 표시 규칙).
+  주담대를 한도까지 먼저, 남는 액수는 신용대출. 보유 자산을 모두 쓰는 지점 = 검토 가격 × (1 + 취득 부대비용률) − 보유 자산을 100만 원 단위 **올림**(`ceilTo100`, 그 대출이면
+  모자라지 않음), 간격에 없으면 한 행을 더 넣는다. 취득세·매수 중개보수가 null이면 0 + excluded + `acq_cost_unverified`. DSR 한도를 넘는 행은 빼고 `dsr_cap_exceeded`.
+- (P15 B) 상환 스케줄은 finance.ts `repaymentSchedule`(annuity = amortizationSchedule, equal_principal, bullet). 상품 공시 '만기일시상환방식' → bullet, 마이너스통장 → bullet,
+  그 밖('분할상환방식' 등) → 원리금균등(`mortgageRepayOf`·`creditRepayOf`). 상환 방식은 **도우미 행과 고른 대출(funding.chosen)에만** 쓰고, 고르지 않았을 때 S10·S11은
+  지금처럼 원리금균등. 만기일시 신용대출 만기가 보유기간 안이면 `credit_bullet_balloon`. S10을 정하지 않았으면 ECOS 예금 금리·5년 + `opportunity_defaults_used`.
+- (P15 B) 검토 가격: 도우미 직접 입력(`funding.mix.priceMan`, manual) → S06 시세(s06) → S09 최대 매입가(s09_max, 대출 없이 진행이면 자기자본). 대출 없이 진행이면 대출 0 한 줄.
+  고른 행은 store `funding.chosen = {mortgage, credit, priceBasis, price, chosenAt}`. 같은 검토 가격의 표에 같은 (담보, 신용) 행이 있으면 S10·S11·요약 패널이 그 대출로 계산
+  (`computeOpportunity(..., chosen)`, 근거에 검토 가격·고른 대출 두 줄), 없으면 지우지 않고 S09·S10·S11에 "조건이 바뀌어 다시 골라야 해요" 배너 + 지금 방식. S12·S13은 최대 매입가
+  기준 그대로(S12 조건 줄 아래 참고 한 줄만). 그래프는 축 하나짜리 두 칸(위 월 상환액·왼쪽 축, 아래 필요 연 상승률·오른쪽 축)이 가로축을 같이 쓴다(이중 축 겹치기 없음).
 
 ## 2. 기술 스택
 
@@ -279,6 +299,7 @@ scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링�
 api/map-config.ts          P13 운영용 배경 키 함수(Vercel, 아직 배포 안 함)
 api/parcel-at.ts           P14 운영용 필지 조회 함수(Vercel, 배포 안 함). api/_lib/parcelAt.ts(검사·캐시·호출 제한)·vworld.ts(원본 vworld.py 해석 규칙)
 scripts/map/parcelAtDev.ts P14 /api/parcel-at 개발 미들웨어(apply serve)
+scripts/map/snapshot-summary.ts P15 사이드바용 지도 기준일 요약(map:export가 함께 씀, map:summary)
 data-src/complex-pnu-overrides.yaml P14 단지 대표 PNU·지도 연결 사람 결정 → scripts/build-pnu-overrides.ts → gangnam/complex-pnu-overrides.json
 public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
 vendor/map-origin/         P13 원본 지도 web/src 사본(비교용, 빌드·린트·테스트 제외, ORIGIN.md)
@@ -322,6 +343,7 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
   rentAdjust.ts            P10 전세 면적 보정(adjustedJeonse·jeonseRatio·보증금 범위·area_mismatch 판정·지수 k개월 변동)
   placeAddress.ts          P11 PNU → 지번 주소(P13: 대시보드 링크 부분 삭제)
+  fundingMix.ts            P15 자금 구성 도우미(대출 액수별 행·DSR·상환·필요 상승률·표지·조건, MIX_PARAMS)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -337,12 +359,13 @@ src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔�
                            regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
                            P11 regionColumns.ts(S12 열 선택)·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구,
                            P13 s13Model.ts(S13 주소)·s13Map.ts(S13 동 요약·단지 색, S12와 같은 엔진),
-                           P12 rentRangeView.ts(전월세 기준치·동 범위 문구)
+                           P12 rentRangeView.ts(전월세 기준치·동 범위 문구),
+                           P15 fundingMixModel.ts(S09 도우미 입력·검토 가격·고른 대출 상태)
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
-src/pages/analyze/         S01~S14 화면(실제, P14 S13Favorites.tsx·S14FavoritesPage.tsx), S15~S17 NotReadyPage(준비 중)
+src/pages/analyze/         S01~S14 화면(실제, P14 S13Favorites.tsx·S14FavoritesPage.tsx, P15 FundingMixSection.tsx), S15~S17 NotReadyPage(준비 중)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
@@ -382,7 +405,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                                               |
 | `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                                           |
 | `npm run map:export`                | P13 원본 지도 API(.venv, 127.0.0.1:8000)를 띄워 오늘 기준 정적 스냅샷 → public/data/map/(SNAPSHOT.json), 원본 git status 앞뒤 비교 |
-| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함 |
+| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함. P15: 첫 화면 JS gzip 출력·250KB 넘으면 경고(`-- --strict`면 실패) |
+| `npm run map:summary`               | P15 public/data/map/SNAPSHOT.json → snapshot-summary.json(원본 저장소를 쓰지 않음) |
 | `npm run build:pnu-overrides`       | P14 data-src/complex-pnu-overrides.yaml 검증 → gangnam/complex-pnu-overrides.json(결정된 것만, predev·prebuild에서 자동)                                   |
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
@@ -574,7 +598,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P12 조건 구조 정리(S01 단일 입력)·전월세 기준치·동네 전월세 범위·선호 조건 정리** ← 완료(2026-11-15)
 - **P13 지도 대시보드 이식 1부(정적 스냅샷·S13 동네 지도·동 강조)** ← 완료(2026-11-15)
 - **P14 지도 필지 조회(서버 함수)·즐겨찾기·S13 다음으로·S14 기본형** ← 완료(2026-11-16, 배포 없음)
-- **P15 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
+- **P15 P14 마무리·자금 구성 도우미(대출 ↔ 자기자본)** ← 완료(2026-11-16, 배포 없음)
+- **P16 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -795,3 +820,17 @@ D: S13 하단 바 "즐겨찾기 n개 · 다음으로", S14 즐겨찾기 정리(/
 쓰지 않고 늘 실시간. 중심점이 면 밖인 필지를 PNU로 조회하면 지오코더 대신 좌표 없음(주변 500m 생략 문구). 즐겨찾기는 "새 분석 시작"·최근 분석 복원과 상관없이 남긴다.
 S13 다음 버튼 문구는 명세대로 "즐겨찾기 n개 · 다음으로"(1-1의 "다음 · {navLabel}" 규칙과 다름, 대상 화면 이름은 aria-label에). S15 이름은 명세의 '중개사무소 찾기',
 S16·S17은 이름이 정해지지 않아 '준비 중(S16)'·'준비 중(S17)'. 필지 즐겨찾기의 용도지역·면적은 이번 세션에서 조회한 값만(저장 안 함).
+
+**2026-11-16 · P15** — 배포 없음(push·vercel 안 함, ORIGIN 안 씀). A: S13 바 "다음 · 즐겨찾기 정리 (n개)", S14 "다음 · 중개사무소 찾기"(비활성), S16 통화 준비·S17 통화 기록.
+사이드바 지도 기준일은 snapshot-summary.json(133B, gzip 130B)만 읽어 첫 화면 데이터가 SNAPSHOT.json 242,579B(gzip 66.7KB)만큼 줄었다(map:export가 함께 쓰고, 이번에는
+map:summary로 기존 SNAPSHOT.json에서 만듦). check:dist 첫 화면 JS(엔트리 + 정적 import 3파일, gzip -9) P14 227.1KB → 235.4KB(상한 250KB). REVIEW_CHECKLIST에 parcel-at 호출 제한 한 줄.
+B: 엔진 fundingMix.ts(+ finance.ts repaymentSchedule·ceilTo100, OppLoan.repay 확장), lib/fundingMixModel.ts, S09 섹션(검토 가격 칩·보유기간·조건, 두 칸 SVG 그래프, 라디오 표,
+고른 것 저장·지우기), S10·S11 맨 위 자금 구성 줄·배너, 요약 패널도 고른 대출, S12 참고 줄. 시나리오 ①(4.5%·4억): 17행, 대출 0 g 2.92% ~ 최대 1억 5,600만 월 79만·DSR 39.87%·
+g 3.46%, 보유 자산을 모두 쓰는 지점 없음(최대 대출로도 1억 2,400만 부족). ① 검토 가격 2억 3,700만: 최대 1억 1,700만(담보 9,400·신용 2,300) = 보유 자산 모두, g 3.62%(S11과 같음).
+②(10억·대출 없음·전세 5억): 대출 0 한 줄, g 1.50%. 조건(월 150만·300만 × 6개월)은 ①·② 모두 만족 행 없음(남는 현금 1,800만 이상인 행 없음), ① 2억이면 1억·1억 800만.
+금지어에 안전·무리(전체), 적정(도우미·S10·S11만). 테스트 872개(+41), lint·build·check:dist·check:secrets 통과.
+해석: 기존 엔진에 원금균등·만기일시가 없어 finance.ts에 상환 방식 정의 두 개를 더했다(규제 값 아님, DSR은 그대로 loan 엔진 방식). 공시 '분할상환방식'은 원리금균등/원금균등을
+구분하지 않아 원리금균등으로 보고, 마이너스통장은 만기일시로 봤다. 엔진 입력의 acqCostRate는 넘겨받지 않고 규칙(tax.acquisition.rate + cost.purchase_brokerage.rate)에서 읽는다.
+활용 방식은 P12대로 S01 값을 쓰고, 전세·월세인데 보증금이 없으면 필요 상승률 null + 사유("실거주 기본값"으로 바꾸지 않음). 보유 자산을 모두 쓰는 지점은 100만 원 단위 올림.
+그래프는 명세의 왼쪽·오른쪽 두 축을 한 칸에 겹치지 않고 위아래 두 칸으로 나눴다. S09 레이아웃은 오른쪽 열에 최대 시세만 두고 가정 카드를 왼쪽으로 옮겨 도우미가 최대 시세 카드 아래(넓은 화면은
+두 열 아래 전체 폭)에 오게 했다. 대출 없이 진행이면 대출 0 한 줄을 보인다(시나리오 ② 숫자를 내기 위해).

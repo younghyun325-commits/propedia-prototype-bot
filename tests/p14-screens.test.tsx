@@ -29,7 +29,7 @@ const files: Record<string, string> = { '/data/rules.json': read('rules.json'), 
 for (const k of ['mortgage', 'credit', 'deposit', 'savings']) files[`/data/products/${k}.json`] = read('products', `${k}.json`);
 for (const k of ['rent-compare', 'complexes', 'index', 'estimates', 'gosi', 'trades', 'officetels', 'officetels-complexes', 'officetel-estimates', 'officetel-rent-compare', 'rent-ranges', 'complex-pnu-overrides'])
   files[`/data/gangnam/${k}.json`] = read('gangnam', `${k}.json`);
-for (const k of ['layers/apartments.geojson', 'layers/ref_seoulplan.geojson', 'layers/ref_uije.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json', 'SNAPSHOT.json', 'parcel-context.json'])
+for (const k of ['layers/apartments.geojson', 'layers/ref_seoulplan.geojson', 'layers/ref_uije.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json', 'SNAPSHOT.json', 'snapshot-summary.json', 'parcel-context.json'])
   files[`/data/map/${k}`] = read('map', ...k.split('/'));
 
 // 서버 함수(/api/parcel-at) 가짜: 압구정동 527 필지(경계·토지 정보는 최소 모양)
@@ -116,11 +116,11 @@ describe('P14 D S13 하단 바 · S14', () => {
     const bar = await screen.findByTestId('s13-next-bar', {}, { timeout: 8000 });
     const btn = within(bar).getByTestId('s13-next');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent('즐겨찾기 0개 · 다음으로');
+    expect(btn).toHaveTextContent('다음 · 즐겨찾기 정리 (0개)');
     expect(within(bar).getByTestId('s13-next-hint')).toHaveTextContent(S13_NEXT_EMPTY);
     act(() => useAnalysisStore.setState({ favorites: FAVS }));
     await waitFor(() => expect(btn).not.toBeDisabled());
-    expect(btn).toHaveTextContent('즐겨찾기 3개 · 다음으로');
+    expect(btn).toHaveTextContent('다음 · 즐겨찾기 정리 (3개)');
     expect(within(bar).queryByTestId('s13-next-hint')).toBeNull();
     fireEvent.click(btn);
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyze/favorites'));
@@ -135,7 +135,7 @@ describe('P14 D S13 하단 바 · S14', () => {
     fireEvent.click(within(cards[1]!).getByTestId('fav-up'));
     expect(useAnalysisStore.getState().favorites.sort((a, b) => a.order - b.order).map((f) => f.id)[0]).toBe('kapt:A13589802');
     expect(screen.getByTestId('s14-next')).toBeDisabled();
-    expect(screen.getByTestId('s14-next')).toHaveTextContent('다음: 중개사무소 찾기');
+    expect(screen.getByTestId('s14-next')).toHaveTextContent('다음 · 중개사무소 찾기');
   }, 20000);
 
   it('S14 빈 상태: "아직 별표한 단지가 없어요"와 "지도로 가기"', async () => {

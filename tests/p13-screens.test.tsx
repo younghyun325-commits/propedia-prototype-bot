@@ -25,7 +25,7 @@ const files: Record<string, string> = { '/data/rules.json': read('rules.json'), 
 for (const k of ['mortgage', 'credit', 'deposit', 'savings']) files[`/data/products/${k}.json`] = read('products', `${k}.json`);
 for (const k of ['rent-compare', 'complexes', 'index', 'estimates', 'gosi', 'trades', 'officetels', 'officetels-complexes', 'officetel-estimates', 'officetel-rent-compare', 'rent-ranges'])
   files[`/data/gangnam/${k}.json`] = read('gangnam', `${k}.json`);
-for (const k of ['layers/apartments.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json', 'SNAPSHOT.json'])
+for (const k of ['layers/apartments.geojson', 'base/bjd.geojson', 'manifest.json', 'notices.json', 'projects.json', 'feed.json', 'SNAPSHOT.json', 'snapshot-summary.json'])
   files[`/data/map/${k}`] = read('map', ...k.split('/'));
 
 let requested: string[] = [];

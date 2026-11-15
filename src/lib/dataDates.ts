@@ -3,7 +3,7 @@
  *   - 추정 시세: index.json base_month(YYYY-MM) → 그 달 마지막 날
  *   - 금리: rates.json 시계열 마지막 달(YYYY-MM) → 그 달 마지막 날
  *   - 계획·사업 고시: gosi.json generated_at(빌드일, 서울 날짜)
- *   - P13 지도 데이터: data/map/SNAPSHOT.json as_of(원본 지도에서 추출한 날) + 원본 커밋 7자리
+ *   - P13 지도 데이터: data/map/snapshot-summary.json as_of(원본 지도에서 추출한 날) + 원본 커밋 7자리(P15 A-3)
  * 기준일이 오늘보다 60일 넘게 지났으면(61일부터) "데이터 기준일이 오래되었어요".
  */
 

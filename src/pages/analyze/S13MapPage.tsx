@@ -404,7 +404,7 @@ export default function S13MapPage() {
           </Suspense>
         </div>
       </div>
-      {/* P14 D-1: 고지 줄 위 고정 바 "즐겨찾기 n개 · 다음으로" */}
+      {/* P14 D-1: 고지 줄 위 고정 바 "다음 · 즐겨찾기 정리 (n개)" */}
       <S13NextBar />
       {/* 요약 패널이 없는 화면이라 고지를 지도 아래 한 줄로 */}
       <Disclaimer className="border-t border-border px-4 py-2" />

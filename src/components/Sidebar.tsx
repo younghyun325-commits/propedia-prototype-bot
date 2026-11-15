@@ -61,7 +61,8 @@ function DataDates() {
   const rates = useRates();
   const index = gangnamLoaders.index.useData();
   const gosi = gangnamLoaders.gosi.useData();
-  const snap = mapLoaders.snapshot.useData();
+  // P15 A-3 요약 파일만(SNAPSHOT.json은 /dev/map-status만)
+  const snap = mapLoaders.snapshotSummary.useData();
   const [today] = useState(() => todaySeoul());
   const ratesLast =
     rates.data?.series
@@ -74,7 +75,7 @@ function DataDates() {
       estimatesBaseMonth: index.data?.base_month ?? null,
       ratesLastMonth: ratesLast,
       gosiGeneratedAt: gosi.data?.generated_at ?? null,
-      mapSnapshot: snap.data ? { asOf: snap.data.as_of, commitShort: snap.data.origin.commit_short } : null,
+      mapSnapshot: snap.data ? { asOf: snap.data.as_of, commitShort: snap.data.origin_commit.slice(0, 7) } : null,
     },
     today,
   );

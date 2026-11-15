@@ -31,6 +31,7 @@ import {
 } from '../../store/analysis';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FundingFirstNote } from './parts';
+import { ChosenFundingLine } from './FundingMixSection';
 
 const fmtPct = (x: number) => x.toFixed(2);
 
@@ -292,6 +293,17 @@ function CostCard() {
 
 function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> }) {
   const set = useAnalysisStore((s) => s.setSection);
+  if (opp.priceBasis === 'chosen') {
+    const loan = opp.price.loans.reduce((a, l) => a + l.principalMan, 0);
+    return (
+      <Card icon={<IconHome />} title="어느 가격을 기준으로 볼까요?" subtitle="S09 자금 구성 도우미에서 고른 대출" testId="price-card">
+        <p className="text-[15px] text-ink" data-testid="price-chosen">
+          {formatMan(opp.price.priceMan)} · 대출 {formatMan(loan)}
+          {opp.price.shortfallMan > 0 ? ` · 보유 자산으로 ${formatMan(opp.price.shortfallMan)} 부족(따로 마련한다고 봐요)` : ''}
+        </p>
+      </Card>
+    );
+  }
   return (
     <Card
       icon={<IconHome />}
@@ -303,7 +315,7 @@ function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> })
         label="기준 가격"
         columns={1}
         value={opp.priceBasis}
-        onChange={(v) => set('opportunity', { priceBasis: v })}
+        onChange={(v) => v !== 'chosen' && set('opportunity', { priceBasis: v })}
         options={opp.priceOptions.map((p) => {
           const loan = p.loans.reduce((a, l) => a + l.principalMan, 0);
           return {
@@ -321,7 +333,7 @@ function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> })
 }
 
 export default function S10OpportunityPage() {
-  const { view, opp } = useOpportunity();
+  const { view, opp, mix } = useOpportunity();
   if (!opp) {
     return (
       <ScreenLayout id="S10">
@@ -341,6 +353,7 @@ export default function S10OpportunityPage() {
       id="S10"
       left={
         <>
+          <ChosenFundingLine mix={mix} />
           <RateCard opp={opp} rules={view.rules ?? []} asOf={view.asOf} />
           <YearsCard years={opp.years} />
         </>

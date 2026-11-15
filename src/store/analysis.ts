@@ -89,6 +89,33 @@ export interface FundingInput {
   loanChoice?: LoanChoice;
   /** 함께 볼 대출 종류. 비어 있거나 'unknown'(아직 모르겠어요)이면 둘 다로 본다. */
   loanTypes?: LoanType[];
+  /** P15 S09 자금 구성 도우미 입력(검토 가격 직접 입력·조건·접힘) */
+  mix?: FundingMixInputs;
+  /** P15 도우미에서 고른 행(S10·S11이 이 대출로 계산). 고른 행이 표에서 사라져도 지우지 않는다(배너) */
+  chosen?: FundingChosen | null;
+}
+
+/** P15 자금 구성 도우미 화면 입력(이 브라우저에만 저장) */
+export interface FundingMixInputs {
+  /** 검토 가격 직접 입력(비우면 S06 시세 → S09 최대 매입가) */
+  priceMan?: number | null;
+  /** 월 상환은 n만 원까지 */
+  maxMonthlyPayment?: number | null;
+  /** 비상금: 월 생활비 × 개월 */
+  livingCostMonthly?: number | null;
+  bufferMonths?: number | null;
+  /** 접었는지(처음 방문은 펼침) */
+  collapsed?: boolean;
+}
+
+/** P15 도우미에서 고른 자금 구성 */
+export interface FundingChosen {
+  mortgage: number;
+  credit: number;
+  priceBasis: 'manual' | 's06' | 's09_max';
+  price: number;
+  /** ISO 시각 */
+  chosenAt: string;
 }
 
 /** S03 대출 공통 정보 */

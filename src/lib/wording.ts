@@ -34,7 +34,20 @@ export const FORBIDDEN_WORDS = [
   '적당',
   '싸다',
   '비싸다',
+  // P15: 자금 구성 도우미(대출 액수별 비교) — 행에 판단 표시를 붙이지 않는다
+  '안전',
+  '무리',
 ] as const;
+
+/**
+ * P15 자금 구성 도우미·S10·S11 문구에만 더 거는 말. '적정'은 계획·사업 고시 원문 인용("적정한 높이")에 나와
+ * 전체 목록에는 '적정가'만 두고, 대출 액수 비교 화면 문구에서는 '적정' 자체를 막는다.
+ */
+export const FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, '적정'] as const;
+
+export function forbiddenInFundingMix(text: string): string[] {
+  return FUNDING_MIX_FORBIDDEN_WORDS.filter((w) => text.includes(w));
+}
 
 /** 고유명사라 검사하지 않는 필드(허용 목록). 테스트가 이 목록을 고정한다 */
 export const PROPER_NOUN_FIELDS = [

@@ -47,7 +47,7 @@ export const STEPS = [
   { step: 3, label: '기회비용 비교', crumb: '새 분석 · 기회비용 비교' },
   { step: 4, label: '조건에 맞는 지역', crumb: '새 분석 · 지역 목록' },
   { step: 5, label: '동네 지도', crumb: '새 분석 · 동네 지도' },
-  // P14: S14 즐겨찾기 정리(기본형). S15~S17은 준비 중(P18 이후, 이름은 정해지면 바꾼다)
+  // P14: S14 즐겨찾기 정리(기본형). P15: S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(셋 다 준비 중)
   { step: 6, label: '즐겨찾기 정리', crumb: '새 분석 · 즐겨찾기 정리' },
   { step: 7, label: '중개사무소 찾기', crumb: '새 분석 · 중개사무소 찾기' },
 ] as const;
@@ -233,20 +233,20 @@ export const SCREENS: ScreenDef[] = [
     id: 'S16',
     path: '/analyze/step-16',
     step: 7,
-    badge: '준비 중',
-    title: '준비 중인 단계',
+    badge: '통화 준비',
+    title: '통화 준비',
     description: '준비 중이에요.',
-    navLabel: '준비 중(S16)',
+    navLabel: '통화 준비',
     summaryTitle: '즐겨찾기',
   },
   {
     id: 'S17',
     path: '/analyze/step-17',
     step: 7,
-    badge: '준비 중',
-    title: '준비 중인 단계',
+    badge: '통화 기록',
+    title: '통화 기록',
     description: '준비 중이에요.',
-    navLabel: '준비 중(S17)',
+    navLabel: '통화 기록',
     summaryTitle: '즐겨찾기',
   },
 ];

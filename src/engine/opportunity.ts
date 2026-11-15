@@ -15,7 +15,7 @@
  * 근거가 확인되지 않은 세금·비용은 지어내지 않는다. 판단 문구를 만들지 않는다(숫자만).
  */
 import type { Rule } from '../data/types';
-import { amortizationSchedule } from './finance';
+import { repaymentSchedule, type RepayKind } from './finance';
 import { man, pct, run, type TraceBuilder } from './trace';
 import type { Result } from './types';
 
@@ -27,8 +27,8 @@ export interface OppLoan {
   principalMan: number;
   annualRate: number;
   termMonths: number;
-  /** 지금은 원리금균등만(loan 엔진과 같은 형식) */
-  repay: 'annuity';
+  /** 원리금균등(기본, loan 엔진과 같은 형식). P15: 자금 구성 도우미에서 고른 대출은 상품 상환 방식(원금균등·만기일시)도 */
+  repay: RepayKind;
 }
 
 export interface OpportunityInput {
@@ -142,7 +142,7 @@ export function loanCashflows(
   let balance = 0;
   for (const l of loans) {
     if (!(l.principalMan > 0)) continue;
-    const s = amortizationSchedule(l.principalMan, l.annualRate, l.termMonths, months);
+    const s = repaymentSchedule(l.repay, l.principalMan, l.annualRate, l.termMonths, months);
     s.forEach((m, k) => (pay[Math.floor(k / 12)]! += m.payment));
     balance += s[months - 1]?.balance ?? 0;
   }

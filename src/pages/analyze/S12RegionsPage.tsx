@@ -1043,6 +1043,7 @@ export default function S12RegionsPage() {
             </p>
             <ChangeConditionsLink from="S12" label="조건 바꾸기" />
           </div>
+          <ChosenRefLine />
           {limit === null && (
             <p
               className="mb-3 rounded-control bg-warn-bg px-4 py-3 text-sm text-warn-text"
@@ -1785,4 +1786,16 @@ function CombinedView({
 
 function dongName(input: RegionsInput, bjd: string): string {
   return input.dongs.find((d) => d.bjd_code === bjd)?.dong_name ?? '';
+}
+
+/** P15 B-4 S12는 최대 매입가 기준을 그대로 쓰고, S09에서 고른 대출은 참고로만 한 줄 */
+function ChosenRefLine() {
+  const c = useAnalysisStore((s) => s.funding.chosen ?? null);
+  if (!c) return null;
+  return (
+    <p className="mb-3 text-xs text-ink-muted" data-testid="s12-chosen-ref">
+      참고: S09에서 고른 대출 {manS(c.mortgage + c.credit)}(담보 {manS(c.mortgage)}·신용 {manS(c.credit)}), 검토 가격{' '}
+      {manS(c.price)}. 지역 목록 조건은 최대 매입가 기준 그대로예요.
+    </p>
+  );
 }

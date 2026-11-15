@@ -3,7 +3,7 @@
  * - 단지: 이름, 유형, 동, 평형대, 추정 시세 범위·신뢰도, 필요한 내 돈(전세·월세), 연결된 계획·사업 고시, 메모, 빼기, 순서 바꾸기(위/아래)
  *   숫자는 S12·S13과 같은 엔진(regionsModel → engine/regions assetRows)으로, 즐겨찾기한 평형대 기준이다.
  * - 필지: 지번·용도지역·면적만. 토지 정보는 저장하지 않으므로 이번 화면 세션에서 조회한 값만 보이고, 없으면 "지도에서 보기"로 다시 조회한다.
- * - 비교표·통화 준비는 만들지 않는다(P18). "다음: 중개사무소 찾기"는 준비 중.
+ * - 비교표·통화 준비는 만들지 않는다(P18). "다음 · 중개사무소 찾기"는 준비 중.
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
 import { useMemo } from 'react';
@@ -24,13 +24,14 @@ import { useFundingView } from '../../lib/useFundingModel';
 import { todaySeoul } from '../../lib/depositNotes';
 import { FAVORITE_MEMO_MAX, type Favorite } from '../../store/favorites';
 import { useAnalysisStore, type AnalysisSections } from '../../store/analysis';
-import { getScreen } from '../../screens';
+import { getScreen, nextButtonLabel } from '../../screens';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FAV_KIND_TEXT } from './S13Favorites';
 
 export const S14_EMPTY = '아직 별표한 단지가 없어요';
 export const S14_GO_MAP = '지도로 가기';
-export const S14_NEXT_LABEL = '다음: 중개사무소 찾기';
+/** P15 A-1 다음 버튼 규칙("다음 · {다음 화면 navLabel}"), 준비 중이라 비활성 */
+export const S14_NEXT_LABEL = nextButtonLabel(getScreen('S15'));
 export const S14_PARCEL_RELOOKUP = '토지 정보는 저장하지 않아요. 지도에서 보기로 다시 조회해 주세요';
 
 /** 지도에서 보기 주소(그 동·그 단지 선택). 필지는 sel=parcel:{PNU} */

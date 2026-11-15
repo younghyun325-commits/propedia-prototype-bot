@@ -22,7 +22,8 @@ import { pct, term } from '../../engine/trace';
 import { isPending, type Calc, type TraceWarning } from '../../engine/types';
 import { pendingLabels, type FundingModel } from '../../lib/fundingModel';
 import { formatMan } from '../../lib/money';
-import { useFundingView } from '../../lib/useFundingModel';
+import { useFundingMix } from '../../lib/useOpportunity';
+import FundingMixSection from './FundingMixSection';
 import { useAnalysisStore, type AnalysisSections } from '../../store/analysis';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import type { Rule } from '../../data/types';
@@ -214,7 +215,7 @@ function DepositAux({
 }
 
 export default function S09FundingResultPage() {
-  const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
+  const { view, mix } = useFundingMix();
   const m = view.model;
   const rules = view.rules ?? [];
   const set = useAnalysisStore((s) => s.setSection);
@@ -639,14 +640,13 @@ export default function S09FundingResultPage() {
           )}
           {left}
           {limitCard}
-        </>
-      }
-      right={
-        <>
-          {maxCard}
           {assumptionCard}
         </>
       }
-    />
+      right={<>{maxCard}</>}
+    >
+      {/* P15 B-3 자금 구성 도우미: 최대 매입가 카드 아래(좁은 화면) · 두 열 아래 전체 폭(넓은 화면) */}
+      <FundingMixSection mix={mix} rules={rules} />
+    </ScreenLayout>
   );
 }

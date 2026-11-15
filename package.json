@@ -40,6 +40,7 @@
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",
+    "map:summary": "tsx scripts/map/snapshot-summary.ts",
     "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts"
   },
   "dependencies": {

@@ -8,9 +8,11 @@
  *    config(키)·timeline은 저장하지 않는다. 원본 전용 링크(/pages/ 쪽 이미지 등)는 null로 바꾼다.
  * 3) 원본 public/data/base·layers 중 허용한 파일만 복사한다(docs/map-inventory.md 4절).
  * 4) SNAPSHOT.json에 원본 커밋·추출 시각·파일별 sha256·기준일·제외 파일과 사유를 남긴다.
+ *    P15: 사이드바용 요약 snapshot-summary.json({origin_commit, exported_at, as_of})을 함께 쓴다.
  * 5) 서버를 끄고 원본 git status가 시작과 같은지 확인한다. 다르면 실패.
  * 실패하면 임시 폴더를 지우고 기존 public/data/map은 그대로 둔다.
  */
+import { writeSnapshotSummary } from './snapshot-summary';
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -387,6 +389,8 @@ async function main() {
     files: [...written].sort((a, b) => a.file.localeCompare(b.file)),
   };
   fs.writeFileSync(path.join(TMP, 'SNAPSHOT.json'), JSON.stringify(snapshot, null, 1));
+  // P15 A-3 사이드바는 이 요약만 읽는다
+  writeSnapshotSummary(TMP);
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(TMP, OUT);
 

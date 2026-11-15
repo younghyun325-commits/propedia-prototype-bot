@@ -8,9 +8,12 @@
  *   - P13: vendor/ 원본 지도 코드(옮기지 않은 TopBar·타임라인 표식), 원본 서버 경로(/api/v1/), 원문 쪽 이미지 경로(/pages/D),
  *     배경 지도 키 이름·개발 미들웨어(vite.config.ts, 개발 서버 전용)
  * 문자열 검색만 한다(파일을 고치지 않는다).
+ * P15 A-4: 첫 화면 JS(index.html 엔트리 + 정적 import, 동적 import 제외) gzip 합계를 출력하고
+ *   FIRST_SCREEN_JS_BUDGET_KB(250KB)를 넘으면 경고. `--strict`일 때만 실패(exit 1).
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
@@ -44,7 +47,11 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'tl-scrubber', why: 'vendor 원본 지도 코드(타임라인)' },
   { needle: '/api/v1/', why: '원본 지도 서버 경로(vendor 코드)' },
   // P9 결정: gosi.json 검수 대기 항목(pending_review)의 page_path는 사람이 원문을 찾는 텍스트 경로로만 남긴다(이미지는 없음, /dev/gosi만 표시)
-  { needle: '/pages/D', why: '원본 /pages/ 원문 쪽 이미지 경로', except: ['data/gangnam/gosi.json'] },
+  {
+    needle: '/pages/D',
+    why: '원본 /pages/ 원문 쪽 이미지 경로',
+    except: ['data/gangnam/gosi.json'],
+  },
   { needle: 'VWORLD_WMTS_KEY', why: '배경 지도 키 이름(키는 개발 미들웨어만 읽는다)' },
   { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
   // P14 필지 조회 서버 함수: 개발 미들웨어·서버 코드·키 이름은 dist(브라우저 번들)에 없어야 한다
@@ -98,6 +105,51 @@ export function checkDist(dir: string): DistHit[] {
   return hits;
 }
 
+/** P15 A-4 첫 화면 JS gzip 상한(KB, 1KB = 1,000 bytes). 표시·검사 기준이라 규제 값이 아니다 */
+export const FIRST_SCREEN_JS_BUDGET_KB = 250;
+
+/** JS 본문의 정적 import 경로(동적 import(...)는 뺀다) */
+export function staticImports(code: string): string[] {
+  const out = new Set<string>();
+  const re = /\b(?:import|export)\s*(?:[\w*{}\s,$]+\s*from\s*)?["']([^"']+\.js)["']/g;
+  for (const m of code.matchAll(re)) {
+    const before = code.slice(Math.max(0, m.index - 1), m.index);
+    if (before === '.') continue;
+    out.add(m[1]!);
+  }
+  return [...out];
+}
+
+/** index.html 엔트리 모듈부터 정적 import를 따라간 JS 파일(dist 기준 상대 경로)과 gzip 합계 */
+export function firstScreenJs(dir: string): {
+  files: { file: string; gzip: number }[];
+  gzipTotal: number;
+} {
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const entries = [...html.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)].map(
+    (m) => m[1]!,
+  );
+  const seen = new Set<string>();
+  const queue = entries.map((e) => e.replace(/^\//, ''));
+  const files: { file: string; gzip: number }[] = [];
+  while (queue.length) {
+    const rel = queue.shift()!;
+    if (seen.has(rel)) continue;
+    seen.add(rel);
+    const abs = path.join(dir, rel);
+    if (!fs.existsSync(abs)) continue;
+    const buf = fs.readFileSync(abs);
+    files.push({ file: rel, gzip: zlib.gzipSync(buf, { level: 9 }).length });
+    for (const imp of staticImports(buf.toString('utf8'))) {
+      const next = imp.startsWith('/')
+        ? imp.slice(1)
+        : path.posix.join(path.posix.dirname(rel), imp);
+      queue.push(next);
+    }
+  }
+  return { files, gzipTotal: files.reduce((a, f) => a + f.gzip, 0) };
+}
+
 function main() {
   const dist = path.join(ROOT, 'dist');
   if (!fs.existsSync(dist)) {
@@ -115,6 +167,22 @@ function main() {
   console.log(
     `check:dist 통과: dist 파일 ${files}개에 /dev 화면·evals·data-src/manual·검수 파일·vendor 코드·키 이름·원문 쪽 이미지·배경 키 미들웨어 없음`,
   );
+  const js = firstScreenJs(dist);
+  const kb = js.gzipTotal / 1000;
+  console.log(
+    `첫 화면 JS(엔트리 + 정적 import ${js.files.length}개 파일): gzip ${kb.toFixed(1)}KB / 상한 ${FIRST_SCREEN_JS_BUDGET_KB}KB`,
+  );
+  if (kb > FIRST_SCREEN_JS_BUDGET_KB) {
+    const strict = process.argv.includes('--strict');
+    console[strict ? 'error' : 'warn'](
+      `${strict ? '실패' : '경고'}: 첫 화면 JS가 상한을 넘어요. 큰 파일: ${[...js.files]
+        .sort((a, b) => b.gzip - a.gzip)
+        .slice(0, 3)
+        .map((f) => `${f.file} ${(f.gzip / 1000).toFixed(1)}KB`)
+        .join(' · ')}`,
+    );
+    if (strict) process.exit(1);
+  }
 }
 
 const invokedDirectly =
