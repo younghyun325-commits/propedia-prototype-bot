@@ -100,6 +100,7 @@ import {
   REGION_BAND_CHIPS,
   buildOfficetelRegionsInput,
   buildRegionsInput,
+  eduPrefsOf,
 } from '../../lib/regionsModel';
 import { useFundingView } from '../../lib/useFundingModel';
 import { getScreen } from '../../screens';
@@ -107,6 +108,16 @@ import { DEFAULT_BENCHMARK, benchmarkShortName } from '../../lib/benchmark';
 import { assetViewOf, useAnalysisStore, type RegionsAssetView } from '../../store/analysis';
 import { useSearchDialog } from '../../store/searchDialog';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
+import {
+  DongEducationSection,
+  EduCells,
+  EduColumnPicker,
+  EduConditionLine,
+  EducationEmpty,
+  educationEmptied,
+} from './S12Education';
+import type { ComplexEducation, ComplexEducationFile } from '../../data/education';
+import { visibleEduColumns, type EduColumnId } from '../../lib/educationView';
 
 export const S12_DISCLAIMER =
   '추정 시세는 실거래 기반 추정치이며, 계획·사업 고시는 공개된 고시 원문을 정리한 것이에요. 사업 일정·결과는 바뀔 수 있어요. 추정 없음 단지는 표에서 세지 않았어요.';
@@ -651,10 +662,13 @@ function ComplexList({
   list,
   band,
   mode,
+  edu,
 }: {
   list: (ComplexMatch & { jeonse_n?: number })[];
   band: RegionsInput['band'];
   mode: DepositMode;
+  /** P17 B-4 교육 열(보일 열이 없으면 칸 없음) */
+  edu?: { byId: ReadonlyMap<string, ComplexEducation> | null; cols: readonly EduColumnId[] };
 }) {
   const openDialog = useSearchDialog((s) => s.openDialog);
   const gosi = gangnamLoaders.gosi.useData();
@@ -752,6 +766,7 @@ function ComplexList({
               name={c.name}
             />
             <MapLink bjd={c.bjd_code} complexId={c.complex_id} />
+            {edu && <EduCells id={c.complex_id} byId={edu.byId} cols={edu.cols} />}
           </li>
         );
       })}
@@ -765,10 +780,13 @@ function RowDetail({
   gosi,
   onMap,
   rentRanges,
+  eduFile,
 }: {
   r: RegionRow;
   input: RegionsInput;
   gosi: GosiFile | null;
+  /** P17 B-4 교육 자료(없으면 교육 칸·요약을 '자료 없음'으로) */
+  eduFile: ComplexEducationFile | null;
   /** P12 B-3 동네 전월세 범위(없으면 '자료 없음') */
   rentRanges: RentRangesFile | null;
   /** P11 B-4 동 행 "지도에서 보기": 대시보드가 법정동 단독 조회를 받지 않아 S13에서 단지를 고른다 */
@@ -784,6 +802,13 @@ function RowDetail({
   const projects = gosi ? dongProjects(gosi, r.bjd_code) : [];
   const mode = input.mode ?? 'live';
   const dep = isDepositMode(mode);
+  const eduPrefs = input.education?.prefs ?? [];
+  const eduSaved = useAnalysisStore((s) => s.regions.eduColumns as EduColumnId[] | undefined);
+  const eduById = useMemo(
+    () => (eduFile ? new Map(eduFile.complexes.map((c) => [c.id, c])) : null),
+    [eduFile],
+  );
+  const eduCols = visibleEduColumns(eduSaved, eduPrefs);
   return (
     <div className="space-y-4 bg-surface p-4" data-testid="row-detail">
       <section>
@@ -791,12 +816,15 @@ function RowDetail({
           조건 맞는 단지 ({anyBandLabel(input.band as never)},{' '}
           {dep ? '필요한 내 돈 적은 순' : '추정 시세 낮은 순'})
         </h4>
+        {eduFile && <EduColumnPicker prefs={eduPrefs} />}
         <ComplexList
           list={withJeonseN(input, dongComplexes(input, r.bjd_code))}
           band={input.band}
           mode={mode}
+          edu={{ byId: eduById, cols: eduCols }}
         />
       </section>
+      <DongEducationSection r={r} input={input} file={eduFile} />
       <RentRangeTable
         file={rentRanges}
         bjd={r.bjd_code}
@@ -912,6 +940,7 @@ export default function S12RegionsPage() {
   const oComplexes = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
+  const eduFile = gangnamLoaders.complexEducation.useData();
   const [openRow, setOpenRow] = useState<string | null>(null);
   const navigate = useNavigate();
   const { model, rules, rates, indices, sections, asOf } = view;
@@ -932,6 +961,7 @@ export default function S12RegionsPage() {
     settled(rents.status) &&
     settled(index.status) &&
     settled(gosi.status) &&
+    settled(eduFile.status) &&
     view.status !== 'loading' &&
     offiReady;
 
@@ -952,6 +982,7 @@ export default function S12RegionsPage() {
             index: index.data ?? null,
             gosi: gosi.data ?? null,
             today,
+            education: eduFile.data ?? null,
           })
         : null,
     [
@@ -965,6 +996,7 @@ export default function S12RegionsPage() {
       index.data,
       gosi.data,
       today,
+      eduFile.data,
     ],
   );
   const offiInput = useMemo(
@@ -1010,7 +1042,8 @@ export default function S12RegionsPage() {
   const shown = sortRegions(filterRegions(rows, filters), sortKey, sortDir);
   const shownInput = cur ?? input;
   const limit = dep || isOffi ? (input.equityMan ?? null) : input.maxPriceMan;
-  const empty = !both && limit !== null && noMatchesAnywhere(rows);
+  const eduEmpty = !both && limit !== null && educationEmptied(rows, shownInput);
+  const empty = !both && limit !== null && noMatchesAnywhere(rows) && !eduEmpty;
   const wide = areaWideItems(gosi.data ?? null);
   const o = sections.opportunity;
   const s09 = getScreen('S09');
@@ -1065,6 +1098,16 @@ export default function S12RegionsPage() {
             </p>
             <ChangeConditionsLink from="S12" label="조건 바꾸기" />
           </div>
+          <EduConditionLine
+            prefs={eduPrefsOf(sections)}
+            status={
+              eduFile.status === 'ready'
+                ? 'ready'
+                : eduFile.status === 'loading'
+                  ? 'loading'
+                  : 'error'
+            }
+          />
           <ChosenRefLine />
           {limit === null && (
             <p
@@ -1251,6 +1294,7 @@ export default function S12RegionsPage() {
               />
             </div>
 
+            {eduEmpty && <EducationEmpty rows={rows} prefs={eduPrefsOf(sections)} />}
             {empty && (
               <Card icon={<IconInfo />} title={NO_MATCH_TEXT} testId="s12-empty">
                 <p className="text-sm text-ink-sub" data-testid="empty-sort-label">
@@ -1378,6 +1422,7 @@ export default function S12RegionsPage() {
                               gosi={gosi.data ?? null}
                               onMap={goMap}
                               rentRanges={rentRanges.data ?? null}
+                              eduFile={eduFile.data ?? null}
                             />
                           </td>
                         </tr>
@@ -1433,6 +1478,7 @@ export default function S12RegionsPage() {
                       gosi={gosi.data ?? null}
                       onMap={goMap}
                       rentRanges={rentRanges.data ?? null}
+                      eduFile={eduFile.data ?? null}
                     />
                   )}
                 </li>

@@ -7,6 +7,7 @@
  * 사용자 입력 값(자산·소득·대출 등)은 여기서 URL·링크로 나가지 않는다(계산된 표시만).
  */
 import type { ReactNode } from 'react'
+import type { FeatureCollection } from 'geojson'
 import { create } from 'zustand'
 
 export type AppPointStatus = 'match' | 'other' | 'deposit_ge'
@@ -41,6 +42,12 @@ export type AppLayerState = {
   /** 고른 단지의 이 앱 카드(없으면 null) */
   card: (p: AppPoint) => ReactNode
   setBjd: (code: string) => void
+  /**
+   * P17 B-5 초등학교 통학구역(참고): 레이어(기본 꺼짐)와 그릴 도형. 자료가 없으면 zoneLayer null(레이어 패널에 행 없음).
+   * zones = 레이어를 켜면 이 동과 겹치는 구역 전체(all) + 고른 단지가 들어간 구역(selected, 레이어와 상관없이 옅게)
+   */
+  zoneLayer: { on: boolean; toggle: () => void; source: string } | null
+  zones: FeatureCollection | null
 }
 
 export const useAppLayer = create<AppLayerState>()(() => ({
@@ -53,6 +60,8 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   favoriteIds: [],
   card: () => null,
   setBjd: () => {},
+  zoneLayer: null,
+  zones: null,
 }))
 
 /** 선택 → 이 앱 단지(원본 단지 apt:{id}는 originId로, 이 앱에만 있는 단지는 cx:{complexId}) */

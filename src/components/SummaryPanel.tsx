@@ -10,6 +10,7 @@ import { missingForScreen } from '../store/validation';
 import { useFundingView, type LoanProductKind } from '../lib/useFundingModel';
 import { summaryItems, type SummaryIcon } from '../lib/summary';
 import { preferenceLabel } from '../config/preferences';
+import { normalizeEduPrefs, prefChipText } from '../config/education';
 import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
 import ProgressChecklist from './ProgressChecklist';
@@ -207,9 +208,9 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
           <Chips
             title="선호 조건"
             items={[
-              ...(shown.conditions.preferences ?? []),
-              ...(shown.preferences?.education ?? []),
-            ].map(preferenceLabel)}
+              ...(shown.conditions.preferences ?? []).map(preferenceLabel),
+              ...normalizeEduPrefs(shown.preferences?.education ?? []).map(prefChipText),
+            ]}
           />
         </div>
       )}

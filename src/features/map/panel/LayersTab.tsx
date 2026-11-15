@@ -16,6 +16,26 @@ import { LayerSwatch, type SwatchKind } from './LayerSwatch'
 import { ChipSwatch, InfraZoomHint, infraSwatchIcon, PoiCategoryRows, TriCheckbox } from './InfraRows'
 import { POI_KEYS, clickAll, triAll } from '../infra/poiSelect'
 import type { InfraLayer } from '../infra/data'
+import { useAppLayer } from '../state/appLayer'
+
+/** P17 B-5 이 앱이 더한 레이어: 초등학교 통학구역(참고, 기본 꺼짐) */
+function AppZoneRow() {
+  const z = useAppLayer((s) => s.zoneLayer)
+  if (!z) return null
+  return (
+    <div className="rounded-xl bg-white/60 px-3 py-2" data-testid="layer-app-zones">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={z.on} onChange={z.toggle} data-testid="layer-app-zones-toggle" />
+        <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#2f7d6d]" aria-hidden="true" />
+        <span>초등학교 통학구역</span>
+        <span className="rounded-full bg-ink/8 px-1.5 py-px text-xs text-ink-muted">참고</span>
+      </label>
+      <p className="mt-1 text-xs text-ink-muted">
+        실제 배정은 교육지원청에 확인해야 해요 · {z.source}
+      </p>
+    </div>
+  )
+}
 
 const isPanelId = (s: string): s is PanelLayerId => (PANEL_LAYER_IDS as readonly string[]).includes(s)
 const TREE_GROUPS = ['basemap', 'propedia', 'reference', 'market', 'infra'] as const
@@ -302,6 +322,7 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
         </span>
       </button>
 
+      <AppZoneRow />
       <ul role="tree" aria-label={UI.layers.treeLabel} data-testid="layer-tree" className="space-y-2">
         {TREE_GROUPS.map((g) => {
           const rows = manifest.layers.filter((l) => l.group === g)

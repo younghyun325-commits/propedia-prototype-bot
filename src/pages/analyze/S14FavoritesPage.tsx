@@ -6,6 +6,7 @@
  * - 비교표·통화 준비는 만들지 않는다(P18). "다음 · 중개사무소 찾기"는 준비 중.
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
+import { educationSummaryLine } from '../../lib/educationView';
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { gangnamLoaders } from '../../data/loadGangnam';
@@ -61,6 +62,7 @@ function FavoriteCard({
   row,
   mode,
   gosiLines,
+  eduLine,
 }: {
   f: Favorite;
   index: number;
@@ -70,6 +72,8 @@ function FavoriteCard({
   row: AssetRowItem | null | undefined;
   mode: RegionsInput['mode'];
   gosiLines: { name: string; stage: string }[];
+  /** P17 B-6 교육 요약 한 줄(교육 자료가 없으면 null) */
+  eduLine: string | null;
 }) {
   const remove = useAnalysisStore((s) => s.removeFavorite);
   const reorder = useAnalysisStore((s) => s.reorder);
@@ -179,6 +183,12 @@ function FavoriteCard({
             )}
           </>
         )}
+        {f.kind !== 'parcel' && eduLine && (
+          <p className="mt-2 text-sm text-ink-sub" data-testid="fav-edu">
+            {eduLine}
+            <span className="ml-1 text-xs text-ink-muted">(직선거리)</span>
+          </p>
+        )}
         {f.kind !== 'parcel' && (
           <div className="mt-2 text-sm">
             <dt className="text-ink-muted">연결된 계획·사업 고시</dt>
@@ -235,6 +245,11 @@ export default function S14FavoritesPage() {
   const oComplexes = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
+  const eduFile = gangnamLoaders.complexEducation.useData();
+  const eduById = useMemo(
+    () => new Map((eduFile.data?.complexes ?? []).map((c) => [c.id, c])),
+    [eduFile.data],
+  );
   const { model, rules, rates, indices, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
@@ -367,6 +382,7 @@ export default function S14FavoritesPage() {
                 row={rowsByKey.get(f.key)}
                 mode={mode}
                 gosiLines={f.kind === 'parcel' ? [] : complexGosiLines(gosi.data ?? null, f.id)}
+                eduLine={eduFile.data ? educationSummaryLine(eduById.get(f.id)) : null}
               />
             );
           })}

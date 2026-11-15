@@ -41,6 +41,7 @@ import {
   indexSeries,
   indexSourceLine,
   mddPct,
+  principalMultipleNote,
   signedPct,
 } from '../../lib/benchmark';
 import type { IndicesFile } from '../../data/indices';
@@ -109,6 +110,14 @@ function CoreCard({
           <dt className="text-ink-muted">보유기간 총 필요 상승률</dt>
           <dd className="text-[17px] font-semibold text-ink" data-testid="g-total">
             {pct2(v.g_total)}
+            {principalMultipleNote(v.g_total) && (
+              <span
+                className="ml-1 text-sm font-normal text-ink-sub"
+                data-testid="g-total-multiple"
+              >
+                {principalMultipleNote(v.g_total)}
+              </span>
+            )}
           </dd>
         </div>
         <div className="rounded-control bg-surface px-3 py-2">
@@ -376,6 +385,9 @@ function BenchmarkTableCard({ rows, years }: { rows: BenchmarkRow[]; years: numb
                 <th className="px-1 py-1 text-left font-normal">
                   {r.label}
                   {r.current ? ' (지금)' : ''}
+                  {r.note && (
+                    <span className="block text-[11px] font-normal text-ink-muted">{r.note}</span>
+                  )}
                 </th>
                 {r.unavailable ? (
                   <td colSpan={4} className="px-1 py-1 text-ink-muted">
@@ -388,7 +400,14 @@ function BenchmarkTableCard({ rows, years }: { rows: BenchmarkRow[]; years: numb
                       {r.mdd === null ? '—' : `−${Math.round(r.mdd * 100)}`}
                     </td>
                     <td className="px-1 py-1">{r.g === null ? '—' : num2(r.g)}</td>
-                    <td className="px-1 py-1">{r.gTotal === null ? '—' : num2(r.gTotal)}</td>
+                    <td className="px-1 py-1">
+                      {r.gTotal === null ? '—' : num2(r.gTotal)}
+                      {principalMultipleNote(r.gTotal) && (
+                        <span className="block text-[11px] font-normal text-ink-muted">
+                          {principalMultipleNote(r.gTotal)}
+                        </span>
+                      )}
+                    </td>
                   </>
                 )}
               </tr>

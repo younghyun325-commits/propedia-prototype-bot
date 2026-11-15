@@ -22,6 +22,30 @@ import { listingUse, type AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { requiredGrowthAt, type OppCtx } from './opportunityModel';
 import { officetelDisplayName } from './officetelNotes';
+import type { ComplexEducationFile } from '../data/education';
+import { educationDataOf } from '../engine/education';
+import { normalizeEduPrefs, type EduPref } from '../config/education';
+
+/** P17 B-3 S01에서 고른 교육 항목·기준(저장값 정리) */
+export function eduPrefsOf(s: Pick<AnalysisSections, 'preferences'>): EduPref[] {
+  return normalizeEduPrefs(s.preferences?.education ?? []);
+}
+
+/** 교육 자료 캐시(같은 파일이면 같은 묶음) */
+const eduDataCache = new WeakMap<ComplexEducationFile, ReturnType<typeof educationDataOf>>();
+export function educationInput(
+  s: Pick<AnalysisSections, 'preferences'>,
+  file: ComplexEducationFile | null | undefined,
+): RegionsInput['education'] {
+  const prefs = eduPrefsOf(s);
+  if (!prefs.length || !file) return null;
+  let data = eduDataCache.get(file);
+  if (!data) {
+    data = educationDataOf(file);
+    eduDataCache.set(file, data);
+  }
+  return { prefs, data };
+}
 
 export const DEFAULT_REGION_BAND: AreaBand = '30';
 
@@ -81,6 +105,8 @@ export function buildRegionsInput(args: {
   gosi: GosiFile | null;
   /** 화면을 보는 날짜(YYYY-MM-DD, 기한 상태) */
   today: string;
+  /** P17 B-4 단지별 교육 자료(없으면 교육 조건을 적용하지 않음) */
+  education?: ComplexEducationFile | null;
 }): RegionsInput {
   const { sections: s, model: m, ctx } = args;
   const dongs = [
@@ -135,6 +161,7 @@ export function buildRegionsInput(args: {
     wolseUserDepositMan: s.opportunity.wolseDepositMan ?? null,
     wolseUserRentMan: s.opportunity.wolseRentMan ?? null,
     officialConfirmed: args.estimates.official_status === 'confirmed',
+    education: educationInput(s, args.education),
   };
 }
 

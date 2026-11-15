@@ -53,6 +53,45 @@ export function indexBenchmarkOf(
   return { kind: 'index', series: key, years, rate, mdd: s.mdd[String(years) as '3'] ?? null };
 }
 
+/**
+ * P17 A-1 KOSPI 5년 연평균의 과거 중앙값(indices.json rolling5.median) → 엔진 Benchmark(years 5, mdd 없음).
+ * 이동 5년 창을 한 달씩 옮겨 잰 값의 가운데 값. 자료가 없으면 null.
+ */
+export function medianBenchmarkOf(
+  indices: IndicesFile | null | undefined,
+  key: IndexSeriesKey = 'kospi',
+): Extract<Benchmark, { kind: 'index' }> | null {
+  const s = indexSeries(indices, key);
+  const m = s?.rolling5?.median;
+  if (!s || m === undefined || m === null) return null;
+  return { kind: 'index', series: key, years: 5, rate: m, mdd: null, basis: 'rolling5_median' };
+}
+
+/** 선택(BenchmarkChoice 지수) → 엔진 Benchmark. 중앙값 기준이면 medianBenchmarkOf */
+export function indexChoiceBenchmark(
+  indices: IndicesFile | null | undefined,
+  c: { series: IndexSeriesKey; years: IndexYears; basis?: 'rolling5_median' },
+): Extract<Benchmark, { kind: 'index' }> | null {
+  return c.basis === 'rolling5_median'
+    ? medianBenchmarkOf(indices, c.series)
+    : indexBenchmarkOf(indices, c.series, c.years);
+}
+
+/** 자료 기간(년, 내림). "지난 n년" */
+export const spanYearsOf = (s: IndexSeriesOk) => Math.floor(s.months_count / 12);
+
+/** "KOSPI 5년 연평균의 과거 중앙값(+5.31%, 지난 26년)" */
+export function medianLabel(s: IndexSeriesOk, key: IndexSeriesKey = 'kospi'): string | null {
+  const m = s.rolling5?.median;
+  if (m === undefined || m === null) return null;
+  return `${INDEX_LABEL[key]} 5년 연평균의 과거 중앙값(${signedPct(m)}, 지난 ${spanYearsOf(s)}년)`;
+}
+
+/** 설명 한 줄 */
+export function medianDescription(s: IndexSeriesOk): string {
+  return `지난 ${spanYearsOf(s)}년 동안 5년 연평균을 한 달씩 옮겨 가며 잰 값의 가운데 값이에요.`;
+}
+
 /** 지수 기준 민감도 행(3·5·10년 연평균) */
 export function indexSensitivityRows(
   indices: IndicesFile | null | undefined,
@@ -66,12 +105,17 @@ export function indexSensitivityRows(
 
 /** "KOSPI 5년 기준" / "예금 기준" — g 옆에 작게 붙이는 이름 */
 export function benchmarkShortName(c: BenchmarkChoice): string {
-  return c.kind === 'index' ? `${INDEX_LABEL[c.series]} ${c.years}년 기준` : '예금 기준';
+  if (c.kind !== 'index') return '예금 기준';
+  return c.basis === 'rolling5_median'
+    ? `${INDEX_LABEL[c.series]} 과거 중앙값 기준`
+    : `${INDEX_LABEL[c.series]} ${c.years}년 기준`;
 }
 
 /** 핵심 카드 문장 뒷부분: "…와 같아져요" 앞 */
 export function benchmarkSentence(b: Benchmark): string {
   if (b.kind === 'deposit') return '예금에 넣은 경우';
+  if (b.basis === 'rolling5_median')
+    return `${INDEX_LABEL[b.series]} 5년 연평균의 과거 중앙값(${signedPct(b.rate)})으로 계속 오른 경우`;
   return `${INDEX_LABEL[b.series]} ${b.years}년 연평균(${signedPct(b.rate)})으로 계속 오른 경우`;
 }
 
@@ -79,7 +123,7 @@ export function benchmarkSentence(b: Benchmark): string {
 export function rollingRangeLine(s: IndexSeriesOk): string | null {
   const r = s.rolling5;
   if (!r) return null;
-  const span = Math.floor(s.months_count / 12);
+  const span = spanYearsOf(s);
   return `지난 ${span}년 동안 5년 연평균은 최저 ${signedPct(r.min.value)}(${dotMonth(r.min.start)}~${dotMonth(r.min.end)})에서 최고 ${signedPct(r.max.value)}(${dotMonth(r.max.start)}~${dotMonth(r.max.end)})까지 달랐어요.`;
 }
 
@@ -91,4 +135,13 @@ export function indexSourceLine(s: IndexSeriesOk): string {
 /** 선택지 설명: "연평균 +17.38% · 최대 하락 −30%" */
 export function indexOptionLine(b: Extract<Benchmark, { kind: 'index' }>): string {
   return `연평균 ${signedPct(b.rate)}${b.mdd !== null ? ` · 최대 하락 ${mddPct(b.mdd)}` : ''}`;
+}
+
+/**
+ * P17 A-2 보유기간 총 필요 상승률이 100%를 넘으면 원금 대비 배수를 함께 적는다(판단 문구 없음).
+ * 3.52(352%) → "(원금의 4.52배)". 100% 이하·null이면 null.
+ */
+export function principalMultipleNote(gTotal: number | null | undefined): string | null {
+  if (gTotal === null || gTotal === undefined || !(gTotal > 1)) return null;
+  return `(원금의 ${(1 + gTotal).toFixed(2)}배)`;
 }

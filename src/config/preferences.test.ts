@@ -1,23 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import {
-  EDUCATION_IDS,
-  EDUCATION_NOT_READY_NOTE,
-  PREFERENCES,
-  PREFERENCE_CATEGORIES,
-} from './preferences';
+import * as prefModule from './preferences';
+import { EDUCATION_IDS, PREFERENCES, PREFERENCE_CATEGORIES } from './preferences';
 
 describe('선호 조건 설정', () => {
-  it('판정 가능 6개, 판정 준비 중 9개(P12 교육 5개 추가)', () => {
-    expect(PREFERENCES.filter((p) => p.judgeable)).toHaveLength(6);
+  it('P17: 판정 가능 10개(교육 5개 추가), 판정 준비 중 5개(어린이집·유치원은 자료 확보 전)', () => {
+    expect(PREFERENCES.filter((p) => p.judgeable)).toHaveLength(10);
     expect(PREFERENCES.filter((p) => !p.judgeable).map((p) => p.label)).toEqual([
       'GTX 인접',
       '광역버스 정류장',
       '직주근접',
       'IC·고속도로 인접',
-      '초등학교 도보권',
-      '중학교 도보권',
-      '학원가 가까움',
-      '도서관 가까움',
       '어린이집·유치원 가까움',
     ]);
   });
@@ -31,7 +23,16 @@ describe('선호 조건 설정', () => {
       'library',
       'childcare',
     ]);
-    expect(EDUCATION_NOT_READY_NOTE).toBe('지역 목록 반영 준비 중');
+    // P17: '지역 목록 반영 준비 중' 표시를 없앴다
+    expect('EDUCATION_NOT_READY_NOTE' in prefModule).toBe(false);
+    expect(PREFERENCES.filter((p) => p.category === 'education').map((p) => p.label)).toEqual([
+      '초품아',
+      '초등학교 가까움',
+      '중학교 가까움',
+      '학원가 가까움',
+      '도서관 가까움',
+      '어린이집·유치원 가까움',
+    ]);
   });
 
   it('준비 전 카테고리에는 항목을 정의하지 않는다', () => {

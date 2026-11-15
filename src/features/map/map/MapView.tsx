@@ -99,6 +99,8 @@ const SCOPE_SOURCE = 'scope-highlight'
 const FOCUS_SOURCE = 'focus-mask'
 const FOCUS_DONG_SOURCE = 'focus-dong'
 const APP_CX_SOURCE = 'app-cx'
+/** P17 B-5 초등학교 통학구역(참고) 외곽선 */
+const APP_ZONE_SOURCE = 'app-zones'
 const APP_CX_COLOR = { match: '#5d34a9', other: '#b9a3e0', deposit_ge: '#ffffff' } as const
 const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -193,7 +195,7 @@ function buildStyle(
   radiusData: FeatureCollection = EMPTY_FC,
   scopeData: FeatureCollection = EMPTY_FC,
   focus: { mask: Feature | null; dong: Feature | null } = { mask: null, dong: null },
-  appCx: FeatureCollection = EMPTY_FC,
+  appCx: FeatureCollection = EMPTY_FC, appZones: FeatureCollection = EMPTY_FC,
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
@@ -262,6 +264,14 @@ function buildStyle(
     layers.push({ id: 'focus-mask', type: 'fill', source: FOCUS_SOURCE, paint: { 'fill-color': '#ffffff', 'fill-opacity': FOCUS.maskOpacity } })
     layers.push({ id: 'focus-dong-line', type: 'line', source: FOCUS_DONG_SOURCE, paint: { 'line-color': hl.selected, 'line-width': FOCUS.lineWidth } })
   }
+  // P17 B-5 통학구역(참고): 레이어를 켜면 구역 전체(all) 옅은 선, 고른 단지 구역(selected)은 조금 더 진한 점선. 단지·학교 사이 선은 그리지 않는다
+  sources[APP_ZONE_SOURCE] = { type: 'geojson', data: appZones }
+  layers.push({ id: 'app-zone-line', type: 'line', source: APP_ZONE_SOURCE, paint: {
+    'line-color': '#2f7d6d',
+    'line-width': ['match', ['get', 'role'], 'selected', 2, 1],
+    'line-opacity': ['match', ['get', 'role'], 'selected', 0.75, 0.4],
+    'line-dasharray': [3, 2],
+  } })
   // P13 이 앱 단지: 조건 맞음 진하게 · 나머지 연하게 · 보증금 ≥ 추정 시세는 회색 테두리
   sources[APP_CX_SOURCE] = { type: 'geojson', data: appCx, promoteId: 'id' }
   layers.push({ id: 'app-cx-circle', type: 'circle', source: APP_CX_SOURCE, paint: {
@@ -406,6 +416,7 @@ export default function MapView({ insets }: { insets: Insets }) {
   // P13 동 강조: 고른 동(S13 화면 → appLayer)
   const bjd = useAppLayer((s) => s.bjd)
   const appPoints = useAppLayer((s) => s.points)
+  const appZones = useAppLayer((s) => s.zones)
   // P14 C-2: 즐겨찾기한 단지는 점 위에 작은 별(고른 동 안만)
   const favoriteIds = useAppLayer((s) => s.favoriteIds)
   const favPoints = useMemo(() => {
@@ -558,8 +569,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCx)
-  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appCx])
+    infraF, radiusRef.current, scopeRef.current, focus, appCx, appZones ?? EMPTY_FC)
+  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appCx, appZones])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
   const areaLabels = useMemo(

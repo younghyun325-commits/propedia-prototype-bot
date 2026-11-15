@@ -8,6 +8,7 @@
 import {
   assetRows,
   computeRegions,
+  educationOn,
   defaultSortDir,
   filterRegions,
   isDepositMode,
@@ -52,6 +53,13 @@ export interface DongSummary {
   gosi_count: number;
   gosi_items: number;
   gosi_projects: number;
+  /** P17 B-5 교육 조건을 골랐는지 */
+  edu_on: boolean;
+  /** 이 동 고른 평형대 추정 있는 단지 중 교육 조건을 모두 만족하는 단지 수(가격 조건과 상관없이). 교육 조건이 없으면 null */
+  edu_pass: number | null;
+  /** 가격 조건은 맞지만 교육 조건으로 빠진 수·판정 못한 수(S12 같은 동 행과 같음) */
+  edu_excluded: number;
+  edu_unknown: number;
 }
 
 export function dongSummaryOf(input: RegionsInput, bjd: string): DongSummary | null {
@@ -70,6 +78,16 @@ export function dongSummaryOf(input: RegionsInput, bjd: string): DongSummary | n
     gosi_count: r.gosi.count,
     gosi_items: r.gosi.item_keys.length,
     gosi_projects: r.gosi.project_keys.length,
+    edu_on: educationOn(input),
+    edu_pass: educationOn(input)
+      ? new Set(
+          assetRows(input)
+            .filter((x) => x.bjd_code === bjd && x.education?.status === 'pass')
+            .map((x) => x.complex_id),
+        ).size
+      : null,
+    edu_excluded: r.matches.education_excluded,
+    edu_unknown: r.matches.education_unknown,
   };
 }
 

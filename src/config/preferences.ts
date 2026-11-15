@@ -35,18 +35,13 @@ export const PREFERENCES: PreferenceItem[] = [
   { id: 'express_bus', label: '광역버스 정류장', category: 'location', judgeable: false },
   { id: 'near_work', label: '직주근접', category: 'location', judgeable: false },
   { id: 'highway', label: 'IC·고속도로 인접', category: 'location', judgeable: false },
-  // P12 C-1 교육 인프라: 데이터가 없어 지역 목록에 쓰지 않고 저장만(preferences.education). 거리 기준은 P14에서
+  // P12 C-1·P17 B-3 교육 인프라: preferences.education에 기준(칩)과 함께 저장하고 지역 목록(S12)·지도(S13)에 반영한다.
+  // 기준·판정은 config/education.ts·engine/education.ts. 어린이집·유치원은 자료 확보 전(판정 안 함)
   { id: 'elementary', label: '초품아', category: 'education', judgeable: true },
-  {
-    id: 'elementary_walk',
-    label: '초등학교 도보권',
-    description: '단지에서 걸어서 갈 수 있는 거리',
-    category: 'education',
-    judgeable: false,
-  },
-  { id: 'middle_walk', label: '중학교 도보권', category: 'education', judgeable: false },
-  { id: 'academy', label: '학원가 가까움', category: 'education', judgeable: false },
-  { id: 'library', label: '도서관 가까움', category: 'education', judgeable: false },
+  { id: 'elementary_walk', label: '초등학교 가까움', category: 'education', judgeable: true },
+  { id: 'middle_walk', label: '중학교 가까움', category: 'education', judgeable: true },
+  { id: 'academy', label: '학원가 가까움', category: 'education', judgeable: true },
+  { id: 'library', label: '도서관 가까움', category: 'education', judgeable: true },
   { id: 'childcare', label: '어린이집·유치원 가까움', category: 'education', judgeable: false },
   { id: 'new_5y', label: '신축(5년 이내)', category: 'complex', judgeable: true },
   { id: 'semi_new_10y', label: '준신축(10년 이내)', category: 'complex', judgeable: true },
@@ -61,9 +56,3 @@ export function preferenceLabel(id: string): string {
 export const EDUCATION_IDS: readonly string[] = PREFERENCES.filter(
   (p) => p.category === 'education',
 ).map((p) => p.id);
-
-/**
- * P12 C-1 지역 목록(S12) 필터에 아직 쓰지 않는 항목 표시. 교육 항목은 모두(초품아 포함, 지금 어느 필터에도 쓰이지 않음).
- * 거리 기준(몇 m)은 데이터와 함께 P14에서 정한다.
- */
-export const EDUCATION_NOT_READY_NOTE = '지역 목록 반영 준비 중';

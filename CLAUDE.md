@@ -188,8 +188,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   법정동 × 유형 × 평형대 + 자치구 합계 행(bjd_code null), **시점 보정 없음**, 칸마다 5건 미만이면 값 null·건수만. 전세 = 월세 0원. 월세 보증금 구간
   [1천만 미만, 1천만~5천만, 5천만~1억, 1억~3억, 3억 이상](아래 포함·위 미포함). 화면 문구는 src/lib/rentRangeView.ts 한 곳(판단 문구 없음,
   '보통' = 25~75% 분위). 자료가 없는 자치구에 강남구 값을 대신 보여 주지 않는다. S01 기준치 상자의 평형대 칩은 입력값에 저장하지 않는다.
-- (P12 C) 선호 조건 교육 항목(초품아 포함 6개)은 `preferences.education`에 저장만 하고 지역 목록에 쓰지 않는다("지역 목록 반영 준비 중").
-  거리 기준은 P14에서 데이터와 함께 정한다. '빼고 볼 매물'은 없앴다(지역 계산에 쓰인 적 없음).
+- (P12 C, P17에서 바뀜) 선호 조건 교육 항목(초품아 포함 6개)은 `preferences.education`에 저장한다(P12에는 저장만, "지역 목록 반영 준비 중").
+  거리 기준은 P14에서 데이터와 함께 정한다. → **P17에서 지역 목록·지도에 반영**(아래 P17 B). '빼고 볼 매물'은 없앴다(지역 계산에 쓰인 적 없음).
 - (P13) 화면 번호는 코드 기준: S01 = 매물 조건, S12 = 지역 목록, S13 = 동네 지도(`/analyze/map`, navLabel '동네 지도').
 - (P13) **지도는 이 앱 안(src/features/map)**. 원본(../propedia-pretotype-main/web, 커밋 8ae7582)은 vendor/map-origin에 비교용으로만 두고 빌드·린트·
   테스트에서 뺀다(ORIGIN.md에 sha256). 원본 저장소는 읽기만 한다(작업 앞뒤 `git status --porcelain` 같음). 원본 서버 API는 `npm run map:export`가
@@ -272,6 +272,30 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P16 B-1·B-2) 지수 원자료는 data-src/manual/indices-raw/(gitignore)에만, public/data/indices.json에는 통계(cagr·mdd 3·5·10, rolling5 최소·중앙·최대와 구간, negative_share5)와
   출처만(월별 값은 재배포 조건이 확인된 출처일 때만 `monthly`, 지금 없음). 기준월 = 쓰는 시리즈 모두에 값이 있는 마지막 완결 달(이번 달 제외). KOSPI는 ECOS 월 표 종가(월말),
   S&P500은 조건을 확인한 출처가 없어 비활성 "자료 출처 확인 중"(data-src/index-sources.md). 계산은 scripts/indices.ts 순수 함수.
+- (P17 A) 비교 기준에 KOSPI "5년 연평균의 과거 중앙값"(`{kind:'index', series:'kospi', years: 5, basis:'rolling5_median'}`, 값 = indices.json `rolling5.median`,
+  mdd 없음)을 더했다. 이름 "KOSPI 5년 연평균의 과거 중앙값(n%, 지난 n년)", 설명 "지난 n년 동안 5년 연평균을 한 달씩 옮겨 가며 잰 값의 가운데 값이에요."(lib/benchmark.ts
+  `medianBenchmarkOf`·`indexChoiceBenchmark`). S10 기간 선택지(KOSPI만), S11 표는 KOSPI 10년 아래 `kospi_median` 행(8행). 기본 선택은 그대로(예금, 지수 탭 5년).
+  보유기간 총 필요 상승률이 100%를 넘으면 "(원금의 n배)"(= 1 + 총 상승률, `principalMultipleNote`)를 함께 적는다(판단 문구 없음).
+- (P17 B-0) **교육 인프라 거리는 단지 위치(S13과 같은 joinComplexes 위치)에서의 직선거리(하버사인, engine/geoDistance.ts — 지도 반경 보기 haversine 재사용)다.**
+  화면에 "직선거리 n m 이내(걸어서 재는 거리가 아니에요)". 기준은 사용자가 칩으로 고르고 **기본값은 화면 기본값(사용자가 바꿀 수 있음, rules.yaml에 넣지 않음)**:
+  초품아 200·300·400m(300), 초등학교 가까움 300·500·800·1,000m(500), 중학교 가까움 500·800·1,000·1,500m(800), 학원가 반경 1km 30·50·100·200곳(100),
+  도서관 500·800·1,000m(800), 어린이집·유치원 300·500·800m(500) — config/education.ts `EDU_ITEMS`. "도보권 = n m" 같은 단정을 쓰지 않는다.
+  통학구역 판정은 참고용("실제 배정은 교육지원청에 확인해야 해요"를 판정 옆에). '학군 좋은'·'명문'·'선호 학군'·'교육 특구'·'추천' 금지(wording.ts).
+  위치 없는 단지는 판정하지 않고 "위치 없음(판정 안 함)", 필터에서는 모름(`education_unknown`)으로 따로 센다. 학교·학원에 점수·순위를 매기지 않는다.
+- (P17 B-1) 교육 원자료는 data-src/manual/education-raw/(gitignore, fetch:education), 출처 결정은 data-src/education-sources.md. 이용 조건을 확인 못했거나 4유형이면
+  public에 넣지 않는다(`termsAllowPublic`). 학교 = 전국초중등학교위치표준데이터(운영·초중만), 통학구역 = 한국교육시설안전원 학구도 SHP + 연계 CSV, 학원 = 상가(상권)정보
+  6개 소분류(지도 편의시설 '학원'과 같음, 서울시 학원 교습소정보는 키 필요), 도서관 = 전국도서관표준데이터. **어린이집·유치원은 자료 확보 전**(sources status
+  'unavailable', 단지 `childcare: null`, S01 항목 비활성 "자료 확보 전"). 조사 범위 강남구 + 경계 1.5km. 좌표는 원자료 값만(지오코더 없음).
+- (P17 B-2) complex-education.json(scripts/education/build.ts, 순수 함수 compute.ts): 단지마다 elem{zone(점이 들어간 통학구역의 학교, 공동학구면 가장 가까운 학교),
+  nearest, zone_basis}·middle.nearest·academies{r500, r1000, basis}·library.nearest·childcare, 법정동 경계 안 시설 수 `dong_education`, `no_location`. gzip 60KB 이하.
+  표시용 통학구역 school-zones.geojson(3m 줄이기, 판정은 원 도형).
+- (P17 B-3·B-4) store `preferences.education` = `{key, threshold}[]`(persist v7 migrate: 옛 id 배열 → 기본 기준, `normalizeEduPrefs`). 고른 교육 항목은 **모두 만족(AND)**,
+  가격·보증금 판정 다음 단계(engine/regions.ts `education` 입력, engine/education.ts `judgeEducation`). 초품아: 통학구역을 찾은 단지는 그 구역 학교까지 n m,
+  못 찾으면 가장 가까운 초등학교(근사). 도서관·학교가 1.5km 안에 없으면 기준 밖. 자료 없는 항목·위치 없음은 모름. matches에 `education_excluded`·
+  `education_by_key`·`education_unknown`. 교육 조건이 없으면 숫자가 바뀌지 않는다(테스트). S12 조건 줄 칩, 동 펼침 빠진 단지·이 동 교육 시설·교육 열(기본은 고른 항목의 열만,
+  store `regions.eduColumns`), 교육 때문에 0곳이면 빈 상태 + 한 단계 넓히기 칩(S01 기준도 같이 바뀜). S13 '이 동' 교육 요약·만족 단지 수, 진하게 표시는 교육 조건까지
+  만족한 단지만(assetRows), 이 앱 카드 교육 칸(출처·기준일·통학구역 참고), 레이어 패널 '초등학교 통학구역'(기본 꺼짐, 단지를 고르면 그 구역 외곽선을 옅게, 단지·학교 사이 선 없음).
+  S14 카드 한 줄 "초 ○○초 n m(통학구역) · 중 n m · 학원 1km n곳"(lib/educationView.ts 한 곳).
 
 ## 2. 기술 스택
 
@@ -312,6 +336,8 @@ scripts/check-dist.ts      P11 dist에 /dev 화면·evals·data-src/manual·검�
 scripts/fetch-indices.ts   P16 ECOS KOSPI·원/달러(ecos-series.yaml group: index) → data-src/manual/indices-raw/ecos-monthly.json, 공표값 대조(tests/fixtures/index-anchors.json)
 scripts/build-indices.ts   P16 원자료 → public/data/indices.json(통계·출처만). 순수 함수는 scripts/indices.ts
 data-src/index-sources.md  P16 지수 출처와 이용·재배포 조건 판단(S&P500 비활성 사유)
+scripts/education/          P17 fetch.ts(fetch:education)·parse.ts(원자료 파싱·범위·이용 조건)·compute.ts(거리·통학구역·동 요약)·build.ts(build:education)
+data-src/education-sources.md P17 교육 시설 출처·이용 조건·건수·좌표 처리
 scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
 scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링크 정리·지오코더 검사)·mapConfig.ts(/api/map-config 개발 미들웨어)
@@ -362,6 +388,8 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
   rentAdjust.ts            P10 전세 면적 보정(adjustedJeonse·jeonseRatio·보증금 범위·area_mismatch 판정·지수 k개월 변동)
   placeAddress.ts          P11 PNU → 지번 주소(P13: 대시보드 링크 부분 삭제)
+  geoDistance.ts           P17 하버사인 직선거리·가장 가까운 시설·반경 개수(지도 haversine 재사용)
+  education.ts             P17 교육 조건 판정(항목별 pass·fail·unknown, AND)
   fundingMix.ts            P15 자금 구성 도우미(대출 액수별 행·DSR·상환·필요 상승률·표지·조건, MIX_PARAMS). P16 nearest
 src/data/indices.ts·loadIndices.ts P16 indices.json 스키마·로더(useFundingView가 지수 기준이거나 S09~S11일 때 받음)
 src/data/
@@ -432,9 +460,11 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
-| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges |
+| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges → fetch:education → build:education |
 | `npm run fetch:indices`             | P16 ECOS KOSPI 월말 종가·원/달러 말일 → data-src/manual/indices-raw/(gitignore), 공표값·일 표 대조 실패 시 쓰지 않음 |
 | `npm run build:indices`             | P16 원자료 → public/data/indices.json(통계·출처만, gzip 5KB 이하). `fetch:rates` 끝에 fetch:indices·build:indices가 붙어 있다 |
+| `npm run fetch:education`           | P17 학교·통학구역·도서관(data.go.kr 내려받기, 키 없음)·학원(상가정보, DATA_GO_KR_API_KEY) → data-src/manual/education-raw/(gitignore) |
+| `npm run build:education`           | P17 원자료 → gangnam/complex-education.json(gzip 60KB 이하)·school-zones.geojson(네트워크 없음) |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -623,7 +653,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P14 지도 필지 조회(서버 함수)·즐겨찾기·S13 다음으로·S14 기본형** ← 완료(2026-11-16, 배포 없음)
 - **P15 P14 마무리·자금 구성 도우미(대출 ↔ 자기자본)** ← 완료(2026-11-16, 배포 없음)
 - **P16 P15 마무리·주가지수 비교 기준(KOSPI·S&P500)** ← 완료(2026-11-16, 배포 없음)
-- **P17 이후** S15~S17, POI·조건 판정(교육 항목 거리 기준), 참고 WMS, 비교표·통화 준비(P18)
+- **P17 P16 마무리·교육 인프라(학교·통학구역·학원·도서관) 지역 목록·지도 반영** ← 완료(2026-11-16, 배포 없음)
+- **P18 이후** S15~S17, 어린이집·유치원 자료, 참고 WMS, 비교표·통화 준비
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -874,3 +905,19 @@ B-2: indices.json 기준월 2026-09, gzip 1,296B(월별 값 없음). KOSPI cagr 
 지수 탭일 때 S11 표의 예금 행은 마지막으로 고른 예금 선택지(depositSource, 없으면 ECOS). S04 비교 선택지 '우량주(직접 입력)'은 금지어라 '주가지수(KOSPI·S&P500)'로 바꿨다.
 A-1의 "한 조건만 실패"는 월 상환 조건이 대출 0 행에서 늘 만족되므로 '일부 행만 만족'(경계 행)도 문구로 냈다. 지수 기준은 이자소득세율 규칙을 읽지 않는다(그 규칙이 null이어도 계산).
 KOSPI 3년 연평균이 40.51%로 커서 보유기간 총 필요 상승률이 수백 %로 보인다(과거 기록 고지와 함께 그대로 둠). 원자료(KOSPI 월 값)는 ECOS 조건 확인 전이라 gitignore 폴더에만 있어 새 클론에서는 fetch:indices부터 돌려야 build:indices가 된다.
+
+**2026-11-16 · P17** — 배포 없음(push·vercel 안 함). ORIGIN(../propedia-pretotype-main 8ae7582) 시작·끝 `git status --porcelain` 출력 없음(읽기만, 원자료는 다시 받음).
+A-1: KOSPI 5년 연평균의 과거 중앙값(+5.31%, 지난 26년, rolling5.median) 기준 — S10 기간 선택지, S11 표 KOSPI 10년 아래 행, persist v7(선택은 그대로). g: 시나리오 ① S09 기본(2억 3,700만)
+5.03%(예금 3.62·KOSPI 5년 12.74 그대로), ② 10억·전세 5억 2.79%(예금 1.50). A-2: 총 필요 상승률 100% 초과면 "(원금의 n배)"(① KOSPI 3년 265.27% → 3.65배).
+B-1 출처(data-src/education-sources.md, 모두 이용허락범위 제한 없음): 학교 전국초중등학교위치표준데이터 2026-10-01(운영 초·중 9,602 → 범위 안 초 72·중 48),
+통학구역 한국교육시설안전원 학구도 2026-09-20(서울 629 → 113구역, 연계 없음 0), 학원 상가(상권)정보 2026-09(8개 시군구 10,877 → 범위 안 5,119, 강남구 3,033 = 스냅샷), 도서관
+전국도서관표준데이터(범위 안 53, 강남구 2025-12-26). 어린이집(표준데이터 2019년·좌표 없음, 서울시 자료 4유형)·유치원(키 필요)은 쓰지 않음. 서울시 학원 교습소정보는 서울 키가 없어 2순위.
+B-2: complex-education.json 401.7KB·gzip 29.0KB, 위치 있음 아파트 694·오피스텔 168, 위치 없음 69, 통학구역 판정 862(두 구역 이상 0). school-zones.geojson 41구역 gzip 11.5KB.
+기본 기준 만족(30평대 아파트 추정 있는 단지 183곳, 만족/기준 밖/모름): 초품아 300m 50/127/6, 초등학교 500m 124/53/6, 중학교 800m 160/17/6, 학원 100곳 146/31/6,
+도서관 800m 167/10/6, 어린이집·유치원 0/0/183(자료 없음). 시나리오 ②(10억·대출 없음·전세·30평대) + 초품아 300m: 조건 맞음 27 → 5(역삼 5→1, 삼성 1→0, 대치 5→2, 신사 2→0, 논현 6→0,
+세곡 3→1, 자곡 2→0, 율현 1→0(위치 없음 1), 도곡 2→1, 그 밖 0). 20평대 + 초품아 200m·중학교 500m면 31 → 0(빈 상태). 첫 화면 JS gzip 240.4 → 248.5KB(상한 250KB, 모든 화면이 엔트리에 있음).
+테스트 949개(+38), lint(경고만)·build·check:dist·check:secrets 통과. 스크린샷 docs/screens/p17.
+해석: 교육 판정 기준점은 S13 지도 점과 같게 하려고 build가 joinComplexes를 그대로 부른다. 통학구역 구역에 학교가 여럿이면 가장 가까운 학교로 거리를 쟀다. 학원 반경 판정은 원자료 좌표가
+있어 법정동 개수(dong_count) 방식은 쓰지 않았다(코드는 둠). 도서관은 작은도서관·어린이도서관을 포함한다. "교육 조건을 만족하는 단지 n곳"(S13)은 가격 조건과 상관없이 그 동 추정 있는 단지 중
+교육 조건을 모두 만족한 수, "조건 맞는 단지×평형대"는 가격·교육 둘 다. 어린이집·유치원 항목은 저장값을 지우지 않지만 판정하지 않는다(S01 비활성). 빈 상태의 넓히기 칩은 S01 교육 기준을
+바꾼다(명세대로 S12에서 바로 누름, P12 "조건은 S01에서만"의 예외). 통학구역 외곽선은 레이어를 꺼도 고른 단지 구역만 옅게 그린다.

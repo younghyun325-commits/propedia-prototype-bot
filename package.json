@@ -12,7 +12,7 @@
     "fetch:trades": "tsx scripts/fetch-trades.ts",
     "match:complexes": "tsx scripts/match-complexes.ts",
     "build:gangnam": "tsx scripts/build-gangnam.ts",
-    "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates && npm run build:officetels && npm run build:officetel-estimates && npm run build:rents && npm run build:rent-ranges",
+    "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates && npm run build:officetels && npm run build:officetel-estimates && npm run build:rents && npm run build:rent-ranges && npm run fetch:education && npm run build:education",
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
     "check:dist": "tsx scripts/check-dist.ts",
     "predev": "npm run build:rules && npm run build:pnu-overrides",
@@ -43,6 +43,8 @@
     "map:summary": "tsx scripts/map/snapshot-summary.ts",
     "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts",
     "fetch:indices": "tsx scripts/fetch-indices.ts",
+    "fetch:education": "tsx scripts/education/fetch.ts",
+    "build:education": "tsx scripts/education/build.ts",
     "build:indices": "tsx scripts/build-indices.ts"
   },
   "dependencies": {

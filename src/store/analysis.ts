@@ -13,6 +13,7 @@ import type { Grade } from '../data/estimates';
 import type { RegionSortKey, SortDir } from '../engine/regions';
 import type { ScreenId } from '../screens';
 import { EDUCATION_IDS } from '../config/preferences';
+import { normalizeEduPrefs, type EduPref } from '../config/education';
 import {
   addFavoriteTo,
   removeFavoriteFrom,
@@ -69,10 +70,10 @@ export interface ListingInput {
   use?: UseKind;
 }
 
-/** P12 C-1 선호 조건 중 지역 목록에 아직 반영하지 않는 교육 항목(저장만) */
+/** P12 C-1·P17 B-3 선호 조건 중 교육 항목. 고른 항목과 기준(직선거리 m 또는 학원 수)을 함께 저장한다 */
 export interface PreferencesInput {
-  /** 교육 인프라(config/preferences.ts category 'education'의 id, 초품아 포함) */
-  education?: string[];
+  /** 교육 인프라(config/education.ts EDU_KEYS, 초품아 포함). P17 v7: {key, threshold}[](옛 문자열 배열은 기본 기준으로) */
+  education?: EduPref[];
 }
 
 /** P12 A-3 화면 이동 보조: "매물 조건에서 바꾸기"로 S01에 간 뒤 돌아갈 화면 */
@@ -199,7 +200,13 @@ export const LEGACY_RATE_SOURCE: Record<string, DepositRateSource> = {
  */
 export type BenchmarkChoice =
   | { kind: 'deposit'; source: DepositRateSource }
-  | { kind: 'index'; series: 'kospi' | 'sp500_krw' | 'sp500_usd'; years: 3 | 5 | 10 };
+  | {
+      kind: 'index';
+      series: 'kospi' | 'sp500_krw' | 'sp500_usd';
+      years: 3 | 5 | 10;
+      /** P17 A-1 KOSPI 5년 연평균의 과거 중앙값(indices.json rolling5.median). 없으면 cagr[years] */
+      basis?: 'rolling5_median';
+    };
 /** 활용 방식 */
 export type UseKind = 'live' | 'jeonse' | 'wolse';
 /** 기준 가격: S06에서 입력한 시세 / S09 최대 시세 */
@@ -255,6 +262,8 @@ export interface RegionsViewInput {
   combinedBjd?: string | 'all';
   /** P11 A-4 열 선택(늘 보이는 열 제외, src/lib/regionColumns.ts). 비우면 기본 열 */
   columns?: string[];
+  /** P17 B-4 동 펼침 단지 목록의 교육 열(src/lib/educationView.ts). 비우면 고른 교육 항목의 열만 */
+  eduColumns?: string[];
 }
 
 /** P13 S13 동네 지도: 마지막으로 본 법정동(사이드바로 들어올 때 이 동). v4 migrate가 옛 regions.mapBjd를 옮긴다 */
@@ -383,8 +392,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark */
-export const ANALYSIS_STORE_VERSION = 6;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[] */
+export const ANALYSIS_STORE_VERSION = 7;
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -454,7 +463,15 @@ export function migrateSectionsV5(old: unknown): AnalysisSections {
   return { ...o, opportunity: opp } as unknown as AnalysisSections;
 }
 
-/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4 → v5 → v6(지금 상태와 최근 분석 스냅샷 모두) */
+/** P17 v6 → v7: preferences.education(옛 id 배열) → {key, threshold}[](기본 기준). 비교 기준(benchmark) 등 다른 값은 그대로 */
+export function migrateSectionsV6(old: unknown): AnalysisSections {
+  const o = obj(old);
+  const prefs = obj(o.preferences);
+  if ('education' in prefs) prefs.education = normalizeEduPrefs(prefs.education);
+  return { ...o, preferences: prefs } as unknown as AnalysisSections;
+}
+
+/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4 → v5 → v6 → v7(지금 상태와 최근 분석 스냅샷 모두) */
 export function migrateAnalysisState(
   persisted: unknown,
   version: number,
@@ -467,12 +484,13 @@ export function migrateAnalysisState(
     typeof persisted !== 'object'
   )
     return migrateToV5(persisted, version, educationIds);
-  const p = version === 5 ? (persisted as Loose) : migrateToV5(persisted, version, educationIds);
+  const p = version >= 5 ? (persisted as Loose) : migrateToV5(persisted, version, educationIds);
+  const up = (x: unknown) => migrateSectionsV6(version >= 6 ? x : migrateSectionsV5(x));
   const recent = Array.isArray(p.recent) ? (p.recent as Loose[]) : [];
   return {
     ...p,
-    ...migrateSectionsV5(p),
-    recent: recent.map((r) => ({ ...r, sections: migrateSectionsV5(r.sections) })),
+    ...up(p),
+    recent: recent.map((r) => ({ ...r, sections: up(r.sections) })),
   };
 }
 

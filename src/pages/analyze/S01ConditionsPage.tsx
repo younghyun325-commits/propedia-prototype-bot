@@ -34,7 +34,6 @@ import {
   type PropertyType,
 } from '../../config/options';
 import {
-  EDUCATION_NOT_READY_NOTE,
   PREFERENCES,
   PREFERENCE_CATEGORIES,
   type PreferenceCategoryId,
@@ -58,6 +57,8 @@ import {
 import { getScreen } from '../../screens';
 import { listingAssetTypes, listingUse, useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import EducationPrefs from './EducationPrefs';
+import { eduItem, normalizeEduPrefs } from '../../config/education';
 
 /** P13 E: 강남구 밖 자치구 칩 옆 안내 */
 export const REGION_ONLY_GANGNAM = '지금은 강남구만 자료가 있어요';
@@ -200,7 +201,7 @@ export default function S01ConditionsPage() {
   const setC = (patch: Parameters<typeof set<'conditions'>>[1]) => set('conditions', patch);
   const sizeMode = c.sizeMode ?? 'size';
   const prefs = c.preferences ?? [];
-  const edu = prefSection.education ?? [];
+  const edu = normalizeEduPrefs(prefSection.education ?? []);
   const regions = c.regions ?? [];
   const chosenTypes = (listing.assetTypes ?? []).filter(
     (t): t is AssetType => t === 'apartment' || t === 'officetel',
@@ -355,8 +356,10 @@ export default function S01ConditionsPage() {
         {PREFERENCE_CATEGORIES.map((cat, i) => {
           const items = PREFERENCES.filter((p) => p.category === cat.id);
           const isEdu = cat.id === 'education';
-          const selected = isEdu ? edu : prefs;
-          const chosen = items.filter((p) => selected.includes(p.id));
+          const selected = isEdu ? [] : prefs;
+          const chosen = isEdu
+            ? items.filter((p) => edu.some((e) => e.key === p.id))
+            : items.filter((p) => selected.includes(p.id));
           return (
             <Accordion
               key={cat.id}
@@ -364,36 +367,41 @@ export default function S01ConditionsPage() {
               icon={CATEGORY_ICON[cat.id]}
               notReady={!cat.ready}
               count={chosen.length}
-              summary={chosen.map((p) => p.label).join(', ')}
+              summary={
+                isEdu
+                  ? edu
+                      .map(
+                        (e) =>
+                          `${eduItem(e.key).label} ${e.threshold.toLocaleString('ko-KR')}${eduItem(e.key).unit === 'm' ? 'm' : '곳'}`,
+                      )
+                      .join(', ')
+                  : chosen.map((p) => p.label).join(', ')
+              }
               defaultOpen={i === 0}
             >
-              <ChipGroup
-                mode="multi"
-                label={cat.label}
-                columns={3}
-                testId={`pref-${cat.id}`}
-                options={items.map((p) => ({
-                  value: p.id,
-                  label: p.label,
-                  note: isEdu ? EDUCATION_NOT_READY_NOTE : p.judgeable ? undefined : '판정 준비 중',
-                }))}
-                value={selected.filter((id) => items.some((p) => p.id === id))}
-                onChange={(next) =>
-                  isEdu
-                    ? set('preferences', { education: next })
-                    : setC({
-                        preferences: [
-                          ...prefs.filter((id) => !items.some((p) => p.id === id)),
-                          ...next,
-                        ],
-                      })
-                }
-              />
-              {isEdu && (
-                <p className="mt-2 text-xs text-ink-muted" data-testid="education-note">
-                  교육 항목은 저장만 하고 아직 지역 목록에 반영하지 않아요. 거리 기준은 자료를 붙일
-                  때 정해요. 초등학교 도보권은 단지에서 걸어서 갈 수 있는 거리를 뜻해요.
-                </p>
+              {isEdu ? (
+                <EducationPrefs />
+              ) : (
+                <ChipGroup
+                  mode="multi"
+                  label={cat.label}
+                  columns={3}
+                  testId={`pref-${cat.id}`}
+                  options={items.map((p) => ({
+                    value: p.id,
+                    label: p.label,
+                    note: p.judgeable ? undefined : '판정 준비 중',
+                  }))}
+                  value={selected.filter((id) => items.some((p) => p.id === id))}
+                  onChange={(next) =>
+                    setC({
+                      preferences: [
+                        ...prefs.filter((id) => !items.some((p) => p.id === id)),
+                        ...next,
+                      ],
+                    })
+                  }
+                />
               )}
             </Accordion>
           );
@@ -401,7 +409,8 @@ export default function S01ConditionsPage() {
       </div>
       <InfoNote className="mt-4">
         ‘역세권(10분)’처럼 기준이 필요한 조건은 공공데이터로 판정하고, 판정 근거를 지도에서 함께
-        보여줘요. ‘판정 준비 중’·‘지역 목록 반영 준비 중’ 조건은 아직 지역 목록에 반영되지 않아요
+        보여줘요. 교육 항목은 고른 기준으로 지역 목록·지도에 반영해요. ‘판정 준비 중’ 조건은 아직
+        지역 목록에 반영되지 않아요
       </InfoNote>
     </Card>
   );

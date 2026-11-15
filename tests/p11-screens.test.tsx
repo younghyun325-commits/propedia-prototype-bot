@@ -207,7 +207,12 @@ const SENTINEL: AnalysisSections = {
     preferences: ['station_10min'],
   },
   listing: { assetTypes: ['apartment', 'officetel'], use: 'jeonse' },
-  preferences: { education: ['elementary', 'academy'] },
+  preferences: {
+    education: [
+      { key: 'elementary', threshold: 400 },
+      { key: 'academy', threshold: 200 },
+    ],
+  },
   funding: {
     cashMan: 987654,
     disposableAssetsMan: 876543,

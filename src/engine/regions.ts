@@ -34,6 +34,12 @@
  *   - 이 행은 조건 맞음(중심·하한 기준)에 넣지 않고 matches.deposit_ge_estimate로 따로 센다. 동 필요한 내 돈·필요 상승률
  *     기준값에서도 뺀다. 단지 목록·함께 보기·빈 상태·정렬 대상에서도 빠지고 depositGeRows로만 따로 보인다.
  *   - 0.8 ≤ 비율 < 1.0은 목록에 두고 "보증금이 추정 시세의 n%예요"만 붙인다(판단 문구 없음).
+ *
+ * P17 B-4 교육 조건(x.education, 고른 항목이 있을 때만):
+ *   - 가격·보증금 판정을 통과한 행 중 고른 교육 항목을 모두 만족(AND)한 행만 조건 맞음(중심·하한 기준 모두).
+ *   - 하나라도 기준을 넘으면 education_excluded(항목별 수는 education_by_key, 한 행이 여러 항목에 셀 수 있음),
+ *     위치·자료가 없어 모르는 행은 education_unknown으로 따로 센다(조건 맞음에 넣지 않음).
+ *   - 고른 항목이 없으면 아무것도 바꾸지 않는다(기존 숫자 그대로).
  */
 import type { Grade } from '../data/estimates';
 import { deadlineState, type GosiFile, type GosiItem, type GosiProject } from '../data/gosi';
@@ -67,6 +73,8 @@ import {
   type RegionFlag,
 } from './regionFlags';
 import { median } from './stats';
+import { emptyEduCounts, judgeEducation, type EducationData, type EduVerdict } from './education';
+import type { EduKey, EduPref } from '../config/education';
 import { man } from './trace';
 import type { Trace } from './types';
 
@@ -174,6 +182,12 @@ export interface RegionRow {
     no_deposit_data: number;
     /** P11 A-1 전세·월세 모드에서 받을 보증금 ≥ 추정 중심이라 조건 맞음에서 뺀 행(등급 조건은 같이 적용) */
     deposit_ge_estimate: number;
+    /** P17 B-4 가격·보증금 조건은 맞지만 교육 조건을 넘지 못해 뺀 행(교육 조건이 없으면 0) */
+    education_excluded: number;
+    /** 항목별 빠진 수(한 행이 여러 항목에 셀 수 있다) */
+    education_by_key: Record<EduKey, number>;
+    /** 가격·보증금 조건은 맞지만 위치·자료가 없어 교육 판정을 못한 행 */
+    education_unknown: number;
   };
   /** P9 A-6 그 동의 해당 평형대 행 수·추정 가능 행 수·비율 */
   coverage: { rows: number; estimated: number; ratio: number | null };
@@ -250,6 +264,22 @@ export interface RegionsInput {
   wolseUserRentMan?: number | null;
   /** 공시가격 열 배치 확정 여부(커버리지 문구) */
   officialConfirmed?: boolean;
+  /** P17 B-4 교육 조건(S01 고른 항목·기준 + 단지별 자료). 없거나 항목이 비면 판정하지 않는다 */
+  education?: { prefs: readonly EduPref[]; data: EducationData } | null;
+}
+
+/** P17 B-4 교육 조건을 켰는지 */
+export const educationOn = (x: Pick<RegionsInput, 'education'>): boolean =>
+  !!x.education && x.education.prefs.length > 0;
+
+/** 행 하나의 교육 판정(조건이 없으면 null) */
+export function eduVerdictOf(
+  x: Pick<RegionsInput, 'education'>,
+  complexId: string,
+): EduVerdict | null {
+  if (!educationOn(x)) return null;
+  const e = x.education!;
+  return judgeEducation(e.data.byId.get(complexId), e.prefs, e.data);
 }
 
 const tr = (formula: string, assumptions: Trace['assumptions'] = []): Trace => ({
@@ -379,23 +409,45 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
     const estOk = est.filter((r) => !isGe(r));
     const noDeposit = dep ? counted.filter((r) => deps.get(keyOf(r))!.deposit === null).length : 0;
     let mid: EstimateRow[];
-    let low: number | null;
+    let lowRows: EstimateRow[] | null;
     if (limit === null) {
       mid = dep ? counted.filter((r) => deps.get(keyOf(r))!.deposit !== null) : counted;
-      low = null;
+      lowRows = null;
     } else if (dep) {
       mid = counted.filter((r) => {
         const f = deps.get(keyOf(r))!.funds_mid;
         return f !== null && f <= limit;
       });
-      low = counted.filter((r) => {
+      lowRows = counted.filter((r) => {
         const f = deps.get(keyOf(r))!.funds_low;
         return f !== null && f <= limit;
-      }).length;
+      });
     } else {
       mid = counted.filter((r) => r.mid_man! <= limit);
-      low = counted.filter((r) => r.low_man! <= limit).length;
+      lowRows = counted.filter((r) => r.low_man! <= limit);
     }
+    // P17 B-4 교육 조건: 가격·보증금 판정 다음 단계(AND). 조건이 없으면 그대로
+    const eduByKey = emptyEduCounts();
+    let eduExcluded = 0;
+    let eduUnknown = 0;
+    if (educationOn(x)) {
+      const status = new Map<string, EduVerdict['status']>();
+      for (const r of [...mid, ...(lowRows ?? [])]) {
+        if (status.has(r.complex_id)) continue;
+        status.set(r.complex_id, eduVerdictOf(x, r.complex_id)!.status);
+      }
+      for (const r of mid) {
+        const v = eduVerdictOf(x, r.complex_id)!;
+        if (v.status === 'fail') {
+          eduExcluded++;
+          for (const k of v.failed) eduByKey[k]++;
+        } else if (v.status === 'unknown') eduUnknown++;
+      }
+      const pass = (r: EstimateRow) => status.get(r.complex_id) === 'pass';
+      mid = mid.filter(pass);
+      if (lowRows) lowRows = lowRows.filter(pass);
+    }
+    const low: number | null = lowRows === null ? null : lowRows.length;
     const by_grade: Record<Grade, number> = { A: 0, B: 0, C: 0 };
     for (const r of mid) by_grade[r.grade!]++;
 
@@ -641,6 +693,9 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
         estimated: est.length,
         no_deposit_data: noDeposit,
         deposit_ge_estimate: geN,
+        education_excluded: eduExcluded,
+        education_by_key: eduByKey,
+        education_unknown: eduUnknown,
       },
       coverage: {
         rows: rows.length,
@@ -677,6 +732,15 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
           [
             bandNote,
             { key: 'grades', label: '센 등급', value: x.gradeABOnly ? 'A·B만' : 'A·B·C' },
+            ...(educationOn(x)
+              ? [
+                  {
+                    key: 'education',
+                    label: '교육 조건(모두 만족, 직선거리)',
+                    value: `빠짐 ${eduExcluded}개 · 위치·자료 없음 ${eduUnknown}개(세지 않음)`,
+                  },
+                ]
+              : []),
             {
               key: 'no_estimate',
               label: '추정 없음(세지 않음)',
@@ -945,6 +1009,8 @@ export interface ComplexMatch {
   flags: RegionFlag[];
   /** P11 A-1 받을 보증금 ÷ 추정 중심(전세·월세 모드만) */
   deposit_ratio: number | null;
+  /** P17 B-4 교육 판정(교육 조건이 없으면 null) */
+  education: EduVerdict | null;
 }
 
 function toMatch(
@@ -987,10 +1053,14 @@ function toMatch(
     asset_type: x.assetType ?? 'apartment',
     flags,
     deposit_ratio: dep ? d.deposit_ratio : null,
+    education: eduVerdictOf(x, r.complex_id),
   };
 }
 
 const isGeMatch = (m: ComplexMatch) => m.flags.includes('deposit_ge_estimate');
+/** 교육 조건이 없거나 모두 만족 */
+const eduPass = (m: Pick<ComplexMatch, 'education'>) =>
+  !m.education || m.education.status === 'pass';
 
 /**
  * 이 동의 조건 맞는 단지. 실거주: 중심 ≤ 최대 매입가(없으면 추정 있는 모두), 추정 시세 낮은 순.
@@ -1015,13 +1085,28 @@ export function dongComplexes(x: RegionsInput, bjd: string): ComplexMatch[] {
     const lim = x.equityMan ?? null;
     return list
       .filter(
-        (m) => !isGeMatch(m) && m.funds_needed !== null && (lim === null || m.funds_needed <= lim),
+        (m) =>
+          !isGeMatch(m) &&
+          eduPass(m) &&
+          m.funds_needed !== null &&
+          (lim === null || m.funds_needed <= lim),
       )
       .sort((a, b) => a.funds_needed! - b.funds_needed! || a.name.localeCompare(b.name, 'ko'));
   }
   return list
-    .filter((m) => x.maxPriceMan === null || m.row.mid_man! <= x.maxPriceMan)
+    .filter((m) => eduPass(m) && (x.maxPriceMan === null || m.row.mid_man! <= x.maxPriceMan))
     .sort((a, b) => a.row.mid_man! - b.row.mid_man! || a.name.localeCompare(b.name, 'ko'));
+}
+
+/**
+ * P17 B-4 이 동에서 가격·보증금 조건은 맞지만 교육 조건으로 빠졌거나(fail) 판정 못한(unknown) 단지. 교육 조건이 없으면 빈 목록.
+ */
+export function dongEducationExcluded(x: RegionsInput, bjd: string): ComplexMatch[] {
+  if (!educationOn(x)) return [];
+  const off = { ...x, education: null };
+  return dongComplexes(off, bjd)
+    .map((m) => ({ ...m, education: eduVerdictOf(x, m.complex_id) }))
+    .filter((m) => m.education !== null && m.education.status !== 'pass');
 }
 
 /**
@@ -1084,10 +1169,17 @@ export function assetRows(x: RegionsInput): AssetRowItem[] {
       const funds = rowDeposit(r, rentOf.get(keyOf(r)), x).funds_mid;
       const basis = dep ? m.funds_needed : r.mid_man;
       const ge = isGeMatch(m);
+      const eduOk = eduPass(m);
       return {
         ...m,
         dong_name: dn.get(c.bjd_code) ?? '',
-        matches: ge ? false : limit === null ? null : basis !== null && basis <= limit,
+        matches: ge
+          ? false
+          : limit === null
+            ? m.education && m.education.status === 'fail'
+              ? false
+              : null
+            : basis !== null && basis <= limit && eduOk,
         funds_sort: ge ? null : funds,
         deposit_ge: ge,
       };

@@ -112,7 +112,7 @@ describe('S10 비교 기준', () => {
 });
 
 describe('S11 비교 기준별 표·민감도', () => {
-  it('KOSPI 5년 기준: 핵심 문장, 표 7행(강조 kospi_5), 고지, 민감도 축, 반영 안 됨', async () => {
+  it('KOSPI 5년 기준: 핵심 문장, 표 8행(P17 중앙값 행 포함, 강조 kospi_5), 고지, 민감도 축, 반영 안 됨', async () => {
     setAll({ ...P2, opportunity: { benchmark: KOSPI5 } });
     renderAt('/analyze/required-return');
     const core = await screen.findByTestId('core-sentence', {}, T);
@@ -127,6 +127,7 @@ describe('S11 비교 기준별 표·민감도', () => {
       'kospi_3',
       'kospi_5',
       'kospi_10',
+      'kospi_median',
       'sp500_krw_3',
       'sp500_krw_5',
       'sp500_krw_10',

@@ -45,6 +45,20 @@ import FavoriteStar from '../../components/FavoriteStar';
 import { lookupParcelByPnu } from '../../features/map/parcel/useParcelLookup';
 import { UI as MAP_UI } from '../../features/map/copy/ui';
 import { FavoritesPanel, S13NextBar } from './S13Favorites';
+import type { ComplexEducation, ComplexEducationFile } from '../../data/education';
+import {
+  academyText,
+  childcareText,
+  dongEducationLines,
+  eduSourceLine,
+  elemText,
+  libraryText,
+  middleText,
+} from '../../lib/educationView';
+import { ZONE_REF_NOTE, prefChipText } from '../../config/education';
+import { appPointFor } from '../../features/map/state/appLayer';
+import { pointInFeature } from '../../features/map/map/focus';
+import type { Feature, FeatureCollection } from 'geojson';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 
@@ -68,6 +82,8 @@ function DongPanel({
   rentRanges,
   types,
   noLocation,
+  eduFile,
+  eduChips,
 }: {
   summaries: DongSummary[];
   limitKnown: boolean;
@@ -75,6 +91,9 @@ function DongPanel({
   rentRanges: Parameters<typeof RentRangeTable>[0]['file'];
   types: readonly ('apartment' | 'officetel')[];
   noLocation: { complexId: string; name: string; assetType: 'apartment' | 'officetel' }[];
+  /** P17 B-5 교육 요약(dong_education)과 고른 교육 조건 칩 */
+  eduFile: ComplexEducationFile | null;
+  eduChips: string[];
 }) {
   const first = summaries[0];
   if (!first) return <p className="text-ink-muted">이 동 자료가 없어요</p>;
@@ -132,6 +151,33 @@ function DongPanel({
           자금 계획(S09)을 마치면 조건 맞는 단지를 진하게 보여 줘요
         </p>
       )}
+      <section className="rounded-control bg-white/60 p-2 text-xs" data-testid="dong-edu-panel">
+        <p className="mb-1 font-semibold">이 동 교육 시설</p>
+        <ul>
+          {dongEducationLines(
+            eduFile?.dong_education.find((d) => d.bjd_code === first.bjd_code),
+          ).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        {eduChips.length > 0 &&
+          summaries.map((s) => (
+            <p key={s.asset} className="mt-1" data-testid={`dong-edu-pass-${s.asset}`}>
+              {ASSET_TEXT[s.asset]} · 교육 조건({eduChips.join(' · ')})을 만족하는 단지{' '}
+              <span className="font-semibold">{s.edu_pass ?? 0}곳</span>
+              {s.edu_excluded + s.edu_unknown > 0 && (
+                <span className="text-ink-muted">
+                  {' '}
+                  (가격 조건은 맞지만 교육 조건으로 빠짐 {s.edu_excluded}곳
+                  {s.edu_unknown > 0 ? ` · 위치·자료 없음 ${s.edu_unknown}곳` : ''})
+                </span>
+              )}
+            </p>
+          ))}
+        <p className="mt-1 text-ink-muted">
+          동 경계 안 시설 수 · 거리는 직선거리(걸어서 재는 거리가 아니에요)
+        </p>
+      </section>
       <div className="text-xs">
         <RentRangeTable file={rentRanges} bjd={first.bjd_code} assetTypes={types} />
       </div>
@@ -169,18 +215,71 @@ function DongPanel({
 }
 
 /** 인스펙터 맨 위 이 앱 카드 */
+/** P17 B-5 인스펙터 이 앱 카드의 교육 칸(각 줄에 출처·기준일, 통학구역 참고 문구) */
+function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducationFile | null }) {
+  if (!f) return null;
+  if (!e)
+    return (
+      <div data-testid="card-edu">
+        <p className="font-semibold">교육 시설</p>
+        <p className="text-ink-muted">위치 없음(판정 안 함)</p>
+      </div>
+    );
+  const line = (label: string, value: string, src: string, testId: string) => (
+    <li data-testid={testId}>
+      <span className="text-ink-muted">{label}</span> {value}
+      <span className="block text-[11px] text-ink-muted">{src}</span>
+    </li>
+  );
+  return (
+    <div data-testid="card-edu">
+      <p className="font-semibold">교육 시설 (직선거리)</p>
+      <ul className="space-y-1">
+        {line(
+          '초등학교',
+          elemText(e),
+          `${eduSourceLine(f, 'schools')} · ${eduSourceLine(f, 'zones')}`,
+          'card-edu-elem',
+        )}
+        {e.elem.zone && (
+          <li className="text-[11px] text-warn-text" data-testid="card-edu-zone-note">
+            통학구역 판정은 참고용이에요. {ZONE_REF_NOTE}
+          </li>
+        )}
+        {line('중학교', middleText(e), eduSourceLine(f, 'schools'), 'card-edu-middle')}
+        {line('학원', academyText(e), eduSourceLine(f, 'academies'), 'card-edu-academy')}
+        {line('도서관', libraryText(e), eduSourceLine(f, 'libraries'), 'card-edu-library')}
+        {line(
+          '어린이집·유치원',
+          childcareText(e),
+          e.childcare ? eduSourceLine(f, 'daycare') : '어린이집·유치원 자료를 확보하지 못했어요',
+          'card-edu-childcare',
+        )}
+      </ul>
+      <p className="mt-1 text-[11px] text-ink-muted">
+        위치 기준: {e.loc_basis === 'origin_point' ? '원본 단지 대표점' : 'GIS 건물 중심점'} ·
+        걸어서 재는 거리가 아니에요
+      </p>
+    </div>
+  );
+}
+
 function AppCard({
   p,
   row,
   gosi,
   mode,
   band,
+  edu,
+  eduFile,
 }: {
   p: AppPoint;
   row: AssetRowItem | undefined;
   gosi: GosiFile | null;
   mode: RegionsInput['mode'];
   band: string;
+  edu: ComplexEducation | undefined;
+  eduFile: ComplexEducationFile | null;
 }) {
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
@@ -272,6 +371,7 @@ function AppCard({
           <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
         )}
       </div>
+      <EduCard e={edu} f={eduFile} />
       <p className="text-ink-muted">
         위치:{' '}
         {p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'}
@@ -303,6 +403,7 @@ export default function S13MapPage() {
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
   const oBuildings = gangnamLoaders.officetels.useData(needOffi);
   const origin = mapLoaders.originApartments.useData();
+  const eduFile = gangnamLoaders.complexEducation.useData();
   const originApts = useMemo(
     () => origin.data?.features.map((f) => f.properties) ?? null,
     [origin.data],
@@ -316,6 +417,7 @@ export default function S13MapPage() {
     settled(rents.status) &&
     settled(index.status) &&
     settled(gosi.status) &&
+    settled(eduFile.status) &&
     view.status !== 'loading' &&
     (!needOffi ||
       (oComplexes.status === 'ready' &&
@@ -339,6 +441,7 @@ export default function S13MapPage() {
             index: index.data ?? null,
             gosi: gosi.data ?? null,
             today,
+            education: eduFile.data ?? null,
           })
         : null,
     [
@@ -352,6 +455,7 @@ export default function S13MapPage() {
       index.data,
       gosi.data,
       today,
+      eduFile.data,
     ],
   );
   const offiInput = useMemo(
@@ -475,6 +579,55 @@ export default function S13MapPage() {
   );
   const mode = input?.mode ?? 'live';
   const favorites = useAnalysisStore((s) => s.favorites);
+  // P17 B-5 교육: 단지별 자료·고른 조건 칩·통학구역 레이어(기본 꺼짐) + 고른 단지 구역 외곽선
+  const eduById = useMemo(
+    () => new Map((eduFile.data?.complexes ?? []).map((c) => [c.id, c])),
+    [eduFile.data],
+  );
+  const eduChips = useMemo(
+    () => (input?.education?.prefs ?? []).map(prefChipText),
+    [input?.education?.prefs],
+  );
+  const [zonesOn, setZonesOn] = useState(false);
+  const selected = useMapStore((s) => s.selected);
+  const selPoint = join ? appPointFor(join.points, selected) : null;
+  const hasZones = !!eduFile.data?.zones_file;
+  const zoneFile = gangnamLoaders.schoolZones.useData(hasZones && (zonesOn || !!selPoint));
+  const zones = useMemo((): FeatureCollection | null => {
+    const fc = zoneFile.data;
+    if (!fc) return null;
+    const out: Feature[] = [];
+    if (zonesOn)
+      for (const f of fc.features)
+        out.push({ ...(f as unknown as Feature), properties: { ...f.properties, role: 'all' } });
+    if (selPoint) {
+      const z = fc.features.find((f) =>
+        pointInFeature(
+          [selPoint.lon, selPoint.lat],
+          f as unknown as Parameters<typeof pointInFeature>[1],
+        ),
+      );
+      if (z)
+        out.push({
+          ...(z as unknown as Feature),
+          properties: { ...z.properties, role: 'selected' },
+        });
+    }
+    return { type: 'FeatureCollection', features: out };
+  }, [zoneFile.data, zonesOn, selPoint]);
+  useEffect(() => {
+    useAppLayer.setState({
+      zoneLayer: hasZones
+        ? {
+            on: zonesOn,
+            toggle: () => setZonesOn((v) => !v),
+            source: eduFile.data ? eduSourceLine(eduFile.data, 'zones') : '',
+          }
+        : null,
+      zones,
+    });
+  }, [hasZones, zonesOn, zones, eduFile.data]);
+  useEffect(() => () => useAppLayer.setState({ zoneLayer: null, zones: null }), []);
   const band = cur ? String(cur.band) : '';
   const limitKnown = parts.some(
     (p) =>
@@ -500,6 +653,8 @@ export default function S13MapPage() {
           rentRanges={rentRanges.data ?? null}
           types={types}
           noLocation={noLoc}
+          eduFile={eduFile.data ?? null}
+          eduChips={eduChips}
         />
       ),
       card: (p) => (
@@ -509,6 +664,8 @@ export default function S13MapPage() {
           gosi={gosi.data ?? null}
           mode={mode}
           band={band}
+          edu={eduById.get(p.complexId)}
+          eduFile={eduFile.data ?? null}
         />
       ),
       setBjd: (code) => set('map', { bjd: code }),
@@ -542,6 +699,9 @@ export default function S13MapPage() {
     set,
     favorites,
     band,
+    eduById,
+    eduFile.data,
+    eduChips,
   ]);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다

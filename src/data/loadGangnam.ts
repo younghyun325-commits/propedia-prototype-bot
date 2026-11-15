@@ -13,6 +13,7 @@ import { OfficetelRentFileSchema, RentCompareFileSchema } from './rentCompare';
 import { OfficetelComplexesFileSchema, OfficetelEstimatesFileSchema } from './officetel';
 import { GosiFileSchema } from './gosi';
 import { RentRangesFileSchema } from './rentRanges';
+import { ComplexEducationFileSchema, SchoolZonesFileSchema } from './education';
 import { z } from 'zod';
 
 /** P14 A-3 사람이 정한 단지 대표 PNU·지도 연결(결정된 것만, build:pnu-overrides) */
@@ -52,6 +53,10 @@ export const gangnamLoaders = {
   /** P12 B 동네 전월세 범위(자치구·법정동 × 유형 × 평형대, 시점 보정 없음) */
   rentRanges: L('rent-ranges.json', RentRangesFileSchema),
   pnuOverrides: L('complex-pnu-overrides.json', PnuOverridesFileSchema),
+  /** P17 B-2 단지별 교육 시설 거리·개수(build:education) */
+  complexEducation: L('complex-education.json', ComplexEducationFileSchema),
+  /** P17 B-5 초등학교 통학구역 도형(지도 레이어를 켜거나 단지를 고를 때만 받는다) */
+  schoolZones: L('school-zones.geojson', SchoolZonesFileSchema),
 };
 
 export function resetGangnamCache(): void {

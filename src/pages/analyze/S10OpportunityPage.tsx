@@ -31,6 +31,9 @@ import {
   indexOptionLine,
   indexSeries,
   indexSourceLine,
+  medianBenchmarkOf,
+  medianDescription,
+  medianLabel,
   rollingRangeLine,
 } from '../../lib/benchmark';
 import type { IndexSeriesKey, IndexYears, IndicesFile } from '../../data/indices';
@@ -184,21 +187,48 @@ function IndexTab({
       />
       <div className="mt-4" data-testid="index-years">
         <FieldLabel>기간</FieldLabel>
-        <OptionCardGroup<'3' | '5' | '10'>
+        <OptionCardGroup<'3' | '5' | '10' | 'median'>
           label="기간"
           columns={1}
-          value={String(choice.years) as '3' | '5' | '10'}
-          onChange={(v) => pick(choice.series, Number(v) as IndexYears)}
-          options={([3, 5, 10] as const).map((y) => {
-            const b = indexBenchmarkOf(indices, choice.series, y);
-            return {
-              value: String(y) as '3' | '5' | '10',
-              label: `${y}년`,
-              disabled: !b,
-              badge: '자료 없음',
-              description: b ? indexOptionLine(b) : '자료 없음',
-            };
-          })}
+          value={
+            choice.basis === 'rolling5_median'
+              ? 'median'
+              : (String(choice.years) as '3' | '5' | '10')
+          }
+          onChange={(v) =>
+            v === 'median'
+              ? set('opportunity', {
+                  benchmark: {
+                    kind: 'index',
+                    series: choice.series,
+                    years: 5,
+                    basis: 'rolling5_median',
+                  },
+                })
+              : pick(choice.series, Number(v) as IndexYears)
+          }
+          options={[
+            ...([3, 5, 10] as const).map((y) => {
+              const b = indexBenchmarkOf(indices, choice.series, y);
+              return {
+                value: String(y) as '3' | '5' | '10',
+                label: `${y}년`,
+                disabled: !b,
+                badge: '자료 없음',
+                description: b ? indexOptionLine(b) : '자료 없음',
+              };
+            }),
+            // P17 A-1 KOSPI만: 5년 연평균의 과거 중앙값
+            ...(choice.series === 'kospi' && cur && medianBenchmarkOf(indices, 'kospi')
+              ? [
+                  {
+                    value: 'median' as const,
+                    label: (medianLabel(cur) ?? '5년 연평균의 과거 중앙값').replace(/^KOSPI /, ''),
+                    description: medianDescription(cur),
+                  },
+                ]
+              : []),
+          ]}
         />
       </div>
       {range && (

@@ -25,7 +25,12 @@ import {
   INDEX_NOTES,
   benchmarkShortName,
   indexBenchmarkOf,
+  indexChoiceBenchmark,
   indexSensitivityRows,
+  indexSeries,
+  medianBenchmarkOf,
+  medianDescription,
+  medianLabel,
 } from './benchmark';
 import { getRule } from '../engine/rules';
 import { fundingPlan } from '../engine/loan';
@@ -112,7 +117,7 @@ export function resolveBenchmark(
       indexSensitivity: [],
     };
   }
-  const b = indexBenchmarkOf(indices, choice.series, choice.years);
+  const b = indexChoiceBenchmark(indices, choice);
   const unavailable = indices?.series[choice.series]?.status === 'unavailable';
   return {
     choice,
@@ -124,7 +129,9 @@ export function resolveBenchmark(
       : unavailable
         ? `${INDEX_LABEL[choice.series]}: ${INDEX_NOTES.unavailable}`
         : indices
-          ? `${INDEX_LABEL[choice.series]} ${choice.years}년 연평균(자료 기간이 짧음)`
+          ? choice.basis === 'rolling5_median'
+            ? `${INDEX_LABEL[choice.series]} 5년 연평균의 과거 중앙값(자료 없음)`
+            : `${INDEX_LABEL[choice.series]} ${choice.years}년 연평균(자료 기간이 짧음)`
           : '주가지수 통계(불러오는 중이거나 없음)',
     indexSensitivity: indexSensitivityRows(indices, choice.series),
   };
@@ -470,6 +477,9 @@ export interface BenchmarkRow {
   /** 자료가 없어 계산하지 않은 이유(S&P500 자료 출처 확인 중 등) */
   unavailable: string | null;
   current: boolean;
+  /** P17 A-1 행 아래 설명 한 줄(중앙값 기준) */
+  note?: string;
+  basis?: 'rolling5_median';
 }
 
 /**
@@ -536,8 +546,42 @@ export function benchmarkTable(
           : st?.status === 'unavailable'
             ? INDEX_NOTES.unavailable
             : '자료 없음',
-        current: choice.kind === 'index' && choice.series === series && choice.years === years,
+        current:
+          choice.kind === 'index' &&
+          choice.basis !== 'rolling5_median' &&
+          choice.series === series &&
+          choice.years === years,
       });
+      // P17 A-1 KOSPI 10년 아래에 "5년 연평균의 과거 중앙값" 행
+      if (series === 'kospi' && years === 10) {
+        const mb = medianBenchmarkOf(ctx.indices, 'kospi');
+        const mv = mb ? run(mb) : null;
+        const ks = indexSeries(ctx.indices, 'kospi');
+        rows.push({
+          key: 'kospi_median',
+          label: ks
+            ? (medianLabel(ks) ?? 'KOSPI 5년 연평균의 과거 중앙값')
+            : 'KOSPI 5년 연평균의 과거 중앙값',
+          kind: 'index',
+          series: 'kospi',
+          years: 5,
+          basis: 'rolling5_median',
+          rate: mb?.rate ?? null,
+          mdd: null,
+          g: mv?.g ?? null,
+          gTotal: mv?.g_total ?? null,
+          unavailable: mb
+            ? null
+            : ctx.indices?.series.kospi?.status === 'unavailable'
+              ? INDEX_NOTES.unavailable
+              : '자료 없음',
+          current:
+            choice.kind === 'index' &&
+            choice.series === 'kospi' &&
+            choice.basis === 'rolling5_median',
+          ...(ks ? { note: medianDescription(ks) } : {}),
+        });
+      }
     }
   return rows;
 }

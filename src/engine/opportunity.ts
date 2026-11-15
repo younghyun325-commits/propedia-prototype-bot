@@ -39,6 +39,8 @@ export type Benchmark =
       years: IndexBenchmarkYears;
       rate: number;
       mdd: number | null;
+      /** P17 A-1 'rolling5_median': rate = 이동 5년 연평균의 과거 중앙값(years는 5). 없으면 cagr[years] */
+      basis?: 'rolling5_median';
     };
 
 /** 지수 기준 민감도 행(같은 지수 3·5·10년 연평균) */

@@ -13,7 +13,7 @@ export const EXAMPLE_SECTIONS: AnalysisSections = {
     preferences: ['station_10min', 'near_work', 'new_5y'],
   },
   listing: { assetTypes: ['apartment'], use: 'live' },
-  preferences: { education: ['elementary'] },
+  preferences: { education: [{ key: 'elementary', threshold: 300 }] },
   funding: {
     cashMan: 9000,
     disposableAssetsMan: 3000,

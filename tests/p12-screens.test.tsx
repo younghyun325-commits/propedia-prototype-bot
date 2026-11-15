@@ -145,25 +145,22 @@ describe('P12 S01 매물 조건', () => {
     expect(lines.querySelectorAll('li')[1]).not.toHaveTextContent('억');
   });
 
-  it("선호 조건: 교육 항목에 '지역 목록 반영 준비 중', preferences.education에 저장, '빼고 볼 매물' 없음", async () => {
+  it("선호 조건(P17): 교육 항목은 기준 칩과 함께 preferences.education에 저장, '준비 중' 없음, '빼고 볼 매물' 없음", async () => {
     renderAt('/analyze/conditions');
     await screen.findByRole('heading', { name: '어떤 매물을 찾고 계세요?' });
     fireEvent.click(screen.getByRole('button', { name: /교육·인프라/ }));
-    const edu = await screen.findByTestId('pref-education');
-    for (const label of [
-      '초품아',
-      '초등학교 도보권',
-      '중학교 도보권',
-      '학원가 가까움',
-      '도서관 가까움',
-      '어린이집·유치원 가까움',
-    ]) {
+    const edu = await screen.findByTestId('education-prefs');
+    for (const label of ['초품아', '초등학교 가까움', '중학교 가까움', '학원가 가까움', '도서관 가까움']) {
       const chip = within(edu).getByRole('checkbox', { name: new RegExp(label) });
-      expect(chip).toHaveTextContent('지역 목록 반영 준비 중');
+      expect(chip).not.toHaveTextContent('준비 중');
     }
+    expect(edu).not.toHaveTextContent('지역 목록 반영 준비 중');
     fireEvent.click(within(edu).getByRole('checkbox', { name: /학원가 가까움/ }));
     fireEvent.click(within(edu).getByRole('checkbox', { name: /초품아/ }));
-    expect(st().preferences.education).toEqual(['academy', 'elementary']);
+    expect(st().preferences.education).toEqual([
+      { key: 'academy', threshold: 100 },
+      { key: 'elementary', threshold: 300 },
+    ]);
     expect(st().conditions.preferences ?? []).toEqual([]);
     expect(document.body).not.toHaveTextContent('빼고 볼 매물');
     expect(screen.queryByTestId('exclusions-count')).toBeNull();

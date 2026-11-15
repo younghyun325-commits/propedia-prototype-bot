@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 6(P16)', () => expect(ANALYSIS_STORE_VERSION).toBe(6));
+  it('버전은 7(P17)', () => expect(ANALYSIS_STORE_VERSION).toBe(7));
 
   it.each([
     ['apartment', ['apartment']],
@@ -113,17 +113,20 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
     expect(opp).not.toHaveProperty('use');
     const c = (s as { conditions: { preferences: string[] } }).conditions;
     expect(c.preferences).toEqual(['station_10min']);
-    expect((s as { preferences: unknown }).preferences).toEqual({ education: ['elementary'] });
+    // P17 v7: 옛 id 배열은 기본 기준으로 바뀐다(초품아 300m)
+    expect((s as { preferences: unknown }).preferences).toEqual({
+      education: [{ key: 'elementary', threshold: 300 }],
+    });
     const r = (s as { recent: { sections: { listing: unknown } }[] }).recent[0]!;
     expect(r.sections.listing).toEqual({ assetTypes: ['apartment', 'officetel'], use: 'jeonse' });
     expect((s as { nav: unknown }).nav).toEqual({});
   });
 
-  it('v1은 버리고, 지금 버전(v6)은 그대로', () => {
+  it('v1은 버리고, 지금 버전(v7)은 그대로', () => {
     const s = migrateAnalysisState({ foo: 1 }, 1) as Record<string, unknown>;
     expect(s).not.toHaveProperty('foo');
-    const v5 = { listing: { assetTypes: ['officetel'], use: 'wolse' }, favorites: [] };
-    expect(migrateAnalysisState(v5, 6)).toBe(v5);
+    const v7 = { listing: { assetTypes: ['officetel'], use: 'wolse' }, favorites: [] };
+    expect(migrateAnalysisState(v7, 7)).toBe(v7);
   });
 
   it('읽기 함수: 비어 있으면 기본값, 순서는 아파트 → 오피스텔, 둘이면 both', () => {
