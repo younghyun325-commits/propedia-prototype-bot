@@ -38,8 +38,25 @@ export const OfficetelComplexSchema = z.strictObject({
   area_m2: z.strictObject({ min: z.number(), max: z.number(), median: z.number() }),
   floor: z.strictObject({ min: z.number().int(), max: z.number().int() }).nullable(),
   area_bands: z.array(OfficetelBandSchema),
+  /** P11 B-3 대표 PNU(묶음 실거래 PNU 최빈값, 지도 대시보드에 넘길 지번 주소). 없으면 null */
+  pnu: z
+    .string()
+    .regex(/^\d{19}$/)
+    .nullable()
+    .optional(),
+  /** 묶음 실거래에 나온 서로 다른 PNU 수(2 이상이면 대표 필지를 최빈값으로 골랐다) */
+  pnu_distinct: z.number().int().nonnegative().optional(),
 });
 export type OfficetelComplex = z.infer<typeof OfficetelComplexSchema>;
+
+/** P11 A-2 합침 근거(이름별) */
+export const MergeEvidenceSchema = z.strictObject({
+  name: z.string(),
+  build_year_mode: z.number().int().nullable(),
+  records: z.number().int().nonnegative(),
+  area_m2: z.strictObject({ min: z.number(), max: z.number() }).nullable(),
+  jibun_mode: z.string().nullable(),
+});
 
 export const OfficetelComplexesFileSchema = z.strictObject({
   ...Header,
@@ -61,8 +78,21 @@ export const OfficetelComplexesFileSchema = z.strictObject({
       officetel_id: z.string().regex(OFFICETEL_ID_RE),
       into: z.string(),
       names: z.array(z.string()).min(2),
+      /** P11 A-2 auto = 자동 규칙, override = officetel-overrides.yaml decision merge */
+      decided_by: z.enum(['auto', 'override']).optional(),
+      evidence: z.array(MergeEvidenceSchema).optional(),
     }),
   ),
+  /** P11 A-2 사람이 split으로 정해 나눈 쌍(자동 규칙이면 합쳤을 것) */
+  splits: z
+    .array(
+      z.strictObject({
+        bjd_code: BjdCodeSchema,
+        names: z.array(z.string()).min(2),
+        evidence: z.array(MergeEvidenceSchema),
+      }),
+    )
+    .optional(),
   /** 평형대 구간별 매매 거래 분포(B-2 확인용) */
   band_distribution: z.array(
     z.strictObject({ band: OfficetelBandSchema, n: z.number().int(), share: z.number() }),

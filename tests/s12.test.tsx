@@ -95,7 +95,8 @@ describe('S12 지역 목록', () => {
   });
 
   it('최대 매입가 35억: 정렬 기준 이름을 늘 보이고, 필요 상승률·3년 변동률(과거 기록) 열이 있다', async () => {
-    setAll(CASH_35());
+    // P11 A-4 3년 변동률은 기본 숨김 열이라 열 선택으로 켠다
+    setAll({ ...CASH_35(), regions: { columns: ['jeonse_ratio', 'required_g', 'change_3y'] } });
     renderAt('/analyze/regions');
     await waitFor(() => expect(screen.getByTestId('s12-max-price')).toHaveTextContent('35억 원'));
     expect(screen.getByTestId('sort-label')).toHaveTextContent(
@@ -108,7 +109,8 @@ describe('S12 지역 목록', () => {
     expect(screen.getByTestId('sort-label')).toHaveTextContent('추정 시세 중앙값 순으로 정렬');
     expect(screen.queryByTestId('s12-empty')).toBeNull();
     const g = within(screen.getByTestId('regions-table')).getAllByTestId('required-g');
-    expect(g.some((c) => /연 \d/.test(c.textContent ?? ''))).toBe(true);
+    // P11 A-4 단위(연 %)는 열 머리로 옮기고 셀에는 숫자만
+    expect(g.some((c) => /^\d+\.\d{2}/.test(c.textContent ?? ''))).toBe(true);
   });
 
   it('빈 상태: 최대 매입가가 낮으면 문구, 추정 시세 낮은 5곳과 차액, 평형대 칩', async () => {
@@ -124,7 +126,7 @@ describe('S12 지역 목록', () => {
     expect(within(screen.getByTestId('s12-empty')).getByText('20평대')).toBeInTheDocument();
   });
 
-  it('압구정동 펼침: 사업 카드(단계·기준일), 항목 근거, 지도 버튼 준비 중', async () => {
+  it('압구정동 펼침: 사업 카드(단계·기준일), 항목 근거, 지도 버튼(P11: S13으로 이동)', async () => {
     setAll({ ...CASH_35(), regions: { matchesOnly: false } });
     renderAt('/analyze/regions');
     await waitFor(() => expect(tableRows().length).toBe(14));
@@ -134,8 +136,8 @@ describe('S12 지역 목록', () => {
     const d = detail[0]!;
     expect(within(d).getAllByTestId('gosi-project')[0]).toHaveTextContent('정비계획 입안·주민공람');
     expect(within(d).getAllByTestId('gosi-item').length).toBeGreaterThan(0);
-    expect(within(d).getByTestId('map-button')).toBeDisabled();
-    expect(within(d).getByTestId('map-button')).toHaveTextContent('준비 중');
+    expect(within(d).getByTestId('map-button')).toBeEnabled();
+    expect(within(d).getByTestId('map-button')).toHaveTextContent('압구정동 단지 고르기');
   });
 
   it('단지를 누르면 요약(s12 모드)이 열리고 "이 단지로 자금 계획 다시 보기"가 있다', async () => {

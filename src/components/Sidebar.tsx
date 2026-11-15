@@ -1,16 +1,17 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ConfirmDialog from './ConfirmDialog';
-import { FUNDING_SUBSTEPS, MAP_DASHBOARD_URL, SCREENS, STEPS, type ScreenDef } from '../screens';
-import { useRules } from '../data/loadRules';
+import { FUNDING_SUBSTEPS, SCREENS, STEPS, type ScreenDef } from '../screens';
 import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
-import { formatIsoDateKst } from '../data/format';
 import { useSearchDialog } from '../store/searchDialog';
+import { useRates } from '../data/loadRates';
+import { gangnamLoaders } from '../data/loadGangnam';
+import { STALE_TEXT, dataDates } from '../lib/dataDates';
+import { todaySeoul } from '../lib/depositNotes';
 import {
   IconCheck,
   IconEdit,
-  IconExternal,
   IconHistory,
   IconPanel,
   IconSearch,
@@ -54,8 +55,57 @@ function recentDate(savedAt: number, now: number): string {
   return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** P11 C-3 데이터 기준일(추정 시세 기준월·금리 기준월·고시 빌드일) + 60일 넘으면 경고 */
+function DataDates() {
+  const rates = useRates();
+  const index = gangnamLoaders.index.useData();
+  const gosi = gangnamLoaders.gosi.useData();
+  const [today] = useState(() => todaySeoul());
+  const ratesLast =
+    rates.data?.series
+      .map((s) => s.latest.month)
+      .filter((m): m is string => !!m)
+      .sort()
+      .at(-1) ?? null;
+  const dates = dataDates(
+    {
+      estimatesBaseMonth: index.data?.base_month ?? null,
+      ratesLastMonth: ratesLast,
+      gosiGeneratedAt: gosi.data?.generated_at ?? null,
+    },
+    today,
+  );
+  const stale = dates.some((d) => d.stale);
+  return (
+    <div
+      className="rounded-card border border-border bg-white px-3.5 py-3"
+      data-testid="data-dates"
+    >
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
+        <IconShield width={16} height={16} className="text-primary" />
+        데이터 기준일
+      </p>
+      {dates.length === 0 ? (
+        <p className="mt-1 text-xs text-ink-muted">불러오는 중</p>
+      ) : (
+        <ul className="mt-1 space-y-0.5 text-xs text-ink-muted">
+          {dates.map((d) => (
+            <li key={d.key} data-stale={d.stale || undefined}>
+              {d.label} {d.shown}
+            </li>
+          ))}
+        </ul>
+      )}
+      {stale && (
+        <p className="mt-1 text-xs font-medium text-warn-text" data-testid="data-stale">
+          {STALE_TEXT}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Sidebar({ current, collapsed, onToggle }: Props) {
-  const rules = useRules();
   const navigate = useNavigate();
   const recent = useAnalysisStore((s) => s.recent);
   const reset = useAnalysisStore((s) => s.reset);
@@ -178,17 +228,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
               const first = firstScreenOfStep(st.step);
               return (
                 <li key={st.step}>
-                  {st.step === 5 ? (
-                    <a
-                      href={MAP_DASHBOARD_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={cls}
-                    >
-                      {label}
-                      <IconExternal className="ml-auto text-ink-muted" width={14} height={14} />
-                    </a>
-                  ) : first ? (
+                  {first ? (
                     <Link
                       to={first.path}
                       className={cls}
@@ -285,20 +325,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
       </div>
 
       <div className="px-4 pb-3">
-        <div className="rounded-card border border-border bg-white px-3.5 py-3">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-            <IconShield width={16} height={16} className="text-primary" />
-            데이터 기준일{' '}
-            {rules.status === 'ready'
-              ? formatIsoDateKst(rules.data.generated_at)
-              : rules.status === 'loading'
-                ? '불러오는 중'
-                : '확인 불가'}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            강남구 실거래·계획·사업 고시(조건에 맞는 지역)
-          </p>
-        </div>
+        <DataDates />
       </div>
 
       <div className="flex items-center gap-2.5 border-t border-border px-6 py-3.5">

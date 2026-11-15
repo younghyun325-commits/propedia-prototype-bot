@@ -10,3 +10,4 @@ export { default as S09FundingResultPage } from './S09FundingResultPage';
 export { default as S10OpportunityPage } from './S10OpportunityPage';
 export { default as S11RequiredReturnPage } from './S11RequiredReturnPage';
 export { default as S12RegionsPage } from './S12RegionsPage';
+export { default as S13MapPage } from './S13MapPage';

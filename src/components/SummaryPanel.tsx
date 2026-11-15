@@ -1,12 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  MAP_DASHBOARD_URL,
-  getScreen,
-  nextButtonLabel,
-  type ScreenDef,
-  type ScreenId,
-} from '../screens';
+import { getScreen, nextButtonLabel, type ScreenDef, type ScreenId } from '../screens';
 import { entryBlock, isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
 import { computeOpportunity, fundingReady } from '../lib/opportunityModel';
 import { hasAnyInput, useFlowState, useSections } from '../store/analysis';
@@ -250,18 +244,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               {nextButtonLabel(next)}
               <IconArrowRight width={16} height={16} />
             </Link>
-          ) : (
-            <a
-              href={MAP_DASHBOARD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={primaryBtn}
-              data-testid="next-link"
-            >
-              지도 대시보드에서 보기
-              <IconArrowRight width={16} height={16} />
-            </a>
-          )}
+          ) : null}
         </div>
         {blockedHint && (
           <p className="mt-2 text-xs text-ink-muted" data-testid="next-hint">

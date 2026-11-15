@@ -21,9 +21,11 @@ import {
   BAND_CONCENTRATION_LIMIT,
   bandDistribution,
   groupOfficetels,
+  type OfficetelOverride,
   type OffiRentRecord,
   type OffiTradeRecord,
 } from './officetel/group';
+import { readOfficetelOverrides } from './officetel/overrides';
 import type { NameAlias } from './gangnam/names';
 
 const ROOT = process.cwd();
@@ -48,6 +50,7 @@ export function readOfficetelInputs(): {
   trades: OffiDerived<OffiTradeRecord>;
   rents: OffiDerived<OffiRentRecord>;
   rules: NameAlias[];
+  overrides: OfficetelOverride[];
 } {
   const read = <T>(f: string) =>
     JSON.parse(fs.readFileSync(path.join(DERIVED, f), 'utf8')) as OffiDerived<T>;
@@ -55,6 +58,7 @@ export function readOfficetelInputs(): {
     trades: read<OffiTradeRecord>('officetel-trades.json'),
     rents: read<OffiRentRecord>('officetel-rents.json'),
     rules: readNameRules(),
+    overrides: readOfficetelOverrides(),
   };
 }
 
@@ -62,7 +66,7 @@ export function toOfficetelComplexesFile(
   inp: ReturnType<typeof readOfficetelInputs>,
   now: string,
 ): OfficetelComplexesFile {
-  const g = groupOfficetels(inp.trades.records, inp.rents.records, inp.rules);
+  const g = groupOfficetels(inp.trades.records, inp.rents.records, inp.rules, inp.overrides);
   return {
     generated_at: now,
     sources: [
@@ -79,6 +83,7 @@ export function toOfficetelComplexesFile(
       merged_groups: g.merges.length,
     },
     merges: g.merges,
+    splits: g.splits,
     band_distribution: bandDistribution(inp.trades.records),
     complexes: g.complexes,
   };
@@ -100,8 +105,19 @@ function main() {
   console.log(
     `오피스텔 단지 ${c.complexes}개(매매 ${c.trades}건·전월세 ${c.rents}건, 직거래 ${c.direct_deal_excluded}건·해제 ${c.cancelled_excluded}건은 건수만), 합친 묶음 ${c.merged_groups}개`,
   );
-  for (const m of file.merges)
-    console.log(`  합침 ${m.bjd_code}: ${m.names.join(' + ')} → ${m.into}`);
+  for (const m of file.merges) {
+    console.log(
+      `  합침(${m.decided_by ?? 'auto'}) ${m.bjd_code}: ${m.names.join(' + ')} → ${m.into}`,
+    );
+    for (const e of m.evidence ?? [])
+      console.log(
+        `    ${e.name}: 건축연도 최빈값 ${e.build_year_mode ?? '—'} · 거래 ${e.records}건 · 전용 ${e.area_m2 ? `${e.area_m2.min}~${e.area_m2.max}㎡` : '—'} · 지번 ${e.jibun_mode ?? '—'}`,
+      );
+  }
+  for (const s of file.splits ?? [])
+    console.log(`  나눔(override) ${s.bjd_code}: ${s.names.join(' / ')}`);
+  const withPnu = file.complexes.filter((c) => c.pnu).length;
+  console.log(`대표 PNU(실거래 최빈값) 있는 단지 ${withPnu}/${file.complexes.length}`);
   console.log('평형대(전용면적) 매매 분포:');
   for (const b of file.band_distribution)
     console.log(

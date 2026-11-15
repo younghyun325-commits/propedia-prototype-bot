@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import StepHeader from '../../components/StepHeader';
+import DataError from '../../components/DataError';
 import { getScreen, type ScreenId } from '../../screens';
 
 /** 화면 머리(STEP 배지·제목·설명) + 두 열(넓은 화면) 본문 */
@@ -39,8 +40,9 @@ export default function ScreenLayout({
   );
 }
 
-/** 규칙 데이터를 불러오는 중·실패 */
+/** 규칙 데이터를 불러오는 중·실패(P11 C-3 실패는 공통 오류 화면) */
 export function LoadingNote({ error }: { error?: string | null }) {
+  if (error) return <DataError detail={error} />;
   return (
     <p
       className="rounded-card border border-border bg-surface px-5 py-4 text-sm text-ink-muted"

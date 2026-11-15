@@ -9,12 +9,19 @@
  *     jeonseTau를 주지 않으면(오피스텔) 시점 보정 없이 ÷ 전용면적. 월세 보증금 ㎡당은 늘 시점 보정 없음.
  *     area_mismatch는 면적 보정 뒤에도 대상 면적과 10㎡ 넘게 다른 행에만(areaMismatchAfterAdjust).
  *   - P10 B-5: bandOf(오피스텔 O1~O4), minJeonseForValues(전세 3건 미만이면 전세 값 null + thin_data).
+ *   - P11 A-1: deposit_ratio = 면적 보정 전세(adjustedJeonse) ÷ 같은 키 추정 중심(estimateMid). 1.0 이상이면 deposit_ge_estimate.
+ *     값은 고치지 않는다(표시·집계 제외는 화면 엔진 regions.ts가 활용 방식에 맞춰 다시 판정).
  */
 import { areaBand, type AreaBand } from '../../src/engine/areaBand';
-import { areaMismatchAfterAdjust } from '../../src/engine/rentAdjust';
+import { adjustedJeonse, areaMismatchAfterAdjust } from '../../src/engine/rentAdjust';
 import { addMonths } from '../../src/engine/estimate';
 import { median, quantile } from '../../src/engine/stats';
-import { FLAG_PARAMS, type RegionFlag } from '../../src/engine/regionFlags';
+import {
+  FLAG_PARAMS,
+  depositRatio,
+  isDepositGe,
+  type RegionFlag,
+} from '../../src/engine/regionFlags';
 import type { RentCompareRow, WolseTrade } from '../../src/data/rentCompare';
 
 export const RENT_PARAMS = {
@@ -54,6 +61,8 @@ export interface RentBuildOptions {
   targetArea?: (key: string) => number | null;
   /** 전세 거래가 이 수 미만이면 전세 값(중앙값·㎡당·분위·면적)을 null로(오피스텔 3) */
   minJeonseForValues?: number;
+  /** P11 A-1 행 키(complex_id|band) → 추정 중심(만 원). deposit_ratio 계산 */
+  estimateMid?: (key: string) => number | null;
 }
 
 export interface RentBuild {
@@ -226,6 +235,10 @@ export function buildRentRows(
     const dt = dongTop.get(`${bjd}|${band}`);
     if (dt && dt.complexes >= 2 && dt.top / dt.total > FLAG_PARAMS.concentrated_share)
       flags.push('concentrated');
+    const tArea = opts.targetArea?.(k) ?? null;
+    const adj = tArea === null ? jRow.jeonse_median_man : adjustedJeonse(jRow, tArea).value_man;
+    const dRatio = depositRatio(adj, opts.estimateMid?.(k) ?? null);
+    if (isDepositGe(dRatio)) flags.push('deposit_ge_estimate');
     const wDep = g.wolse.map((w) => w.deposit_man);
     const wEnough = wDep.length >= RENT_PARAMS.min_wolse;
     rows.push({
@@ -250,6 +263,7 @@ export function buildRentRows(
       conv_rate: conv ? r4(conv.rate) : null,
       conv_scope: scope,
       conv_n: conv?.n ?? 0,
+      deposit_ratio: dRatio === null ? null : r4(dRatio),
       flags,
     });
   }

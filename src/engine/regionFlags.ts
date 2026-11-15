@@ -19,6 +19,10 @@ export const FLAG_PARAMS = {
   area_diff_m2: 3,
   /** 같은 동·평형대 전세 거래가 상위 1개 단지에 70% 넘게 몰리면 concentrated */
   concentrated_share: 0.7,
+  /** P11 A-1 받을 보증금 ÷ 추정 중심 ≥ 1.0이면 deposit_ge_estimate(조건 맞음에서 빼고 따로 센다) */
+  deposit_ge: 1.0,
+  /** P11 A-1 0.8 ≤ 비율 < 1.0이면 목록에 두되 "보증금이 추정 시세의 n%예요" */
+  deposit_near: 0.8,
 } as const;
 
 export const REGION_FLAGS = [
@@ -28,6 +32,7 @@ export const REGION_FLAGS = [
   'thin_data',
   'area_mismatch',
   'concentrated',
+  'deposit_ge_estimate',
 ] as const;
 export type RegionFlag = (typeof REGION_FLAGS)[number];
 
@@ -125,4 +130,21 @@ export const FLAG_SHORT: Record<RegionFlag, string> = {
   thin_data: '자료 적음',
   area_mismatch: '면적 차이',
   concentrated: '한 단지 집중',
+  deposit_ge_estimate: '보증금 ≥ 추정 시세',
 };
+
+/** P11 A-1 받을 보증금 ÷ 추정 중심. 둘 중 하나라도 없거나 중심이 0 이하면 null. 반올림하지 않는다 */
+export function depositRatio(deposit: number | null, mid: number | null): number | null {
+  if (deposit === null || mid === null || !(mid > 0)) return null;
+  return deposit / mid;
+}
+
+/** 비율 ≥ 1.0(경계 포함) */
+export function isDepositGe(ratio: number | null): boolean {
+  return ratio !== null && ratio >= FLAG_PARAMS.deposit_ge;
+}
+
+/** 0.8 ≤ 비율 < 1.0(0.8 포함) */
+export function isDepositNear(ratio: number | null): boolean {
+  return ratio !== null && ratio >= FLAG_PARAMS.deposit_near && ratio < FLAG_PARAMS.deposit_ge;
+}

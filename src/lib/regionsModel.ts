@@ -22,6 +22,7 @@ import { isPending } from '../engine/types';
 import type { AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { requiredGrowthAt } from './opportunityModel';
+import { officetelDisplayName } from './officetelNotes';
 
 export const DEFAULT_REGION_BAND: AreaBand = '30';
 
@@ -173,7 +174,7 @@ export function buildOfficetelRegionsInput(args: {
     ...base,
     complexes: args.complexes.complexes.map((c) => ({
       complex_id: c.officetel_id,
-      name: c.name,
+      name: officetelDisplayName(c),
       bjd_code: c.bjd_code,
     })),
     estimates: args.estimates.rows,

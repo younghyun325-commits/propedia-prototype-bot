@@ -255,8 +255,8 @@ describe('레이아웃 스모크', () => {
         'undecided',
       );
     }
-    // 진행 바: 기존 계산(대출 없음 경로 7칸 중 2번째) 유지
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '7');
+    // 진행 바: 기존 계산(대출 없음 경로 중 2번째) 유지. P11에서 S13이 붙어 8칸
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '8');
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
   });
 

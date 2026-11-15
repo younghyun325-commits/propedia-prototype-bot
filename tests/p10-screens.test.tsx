@@ -91,7 +91,13 @@ const CASH = (man: number, p: Partial<AnalysisSections> = {}): AnalysisSections 
 
 describe('P10 S12', () => {
   it('아파트 전세 모드: 전세가율 보정 표시, 필요한 내 돈 범위, 전세 3년 변동률 열, 고시 자료 없음·coverage', async () => {
-    setAll(CASH(100000, { opportunity: { use: 'jeonse' } }));
+    setAll(
+      CASH(100000, {
+        opportunity: { use: 'jeonse' },
+        // P11 A-4 전세 3년 변동률은 기본 숨김 열
+        regions: { columns: ['median_price', 'jeonse_ratio', 'required_g', 'jeonse_change_3y'] },
+      }),
+    );
     renderS12();
     const table = await screen.findByTestId('regions-table', {}, { timeout: 8000 });
     expect(within(table).getAllByTestId('jeonse-basis').length).toBeGreaterThan(0);

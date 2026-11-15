@@ -63,3 +63,21 @@ export const S09_DEPOSIT_NO_LOAN =
 export function todaySeoul(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now);
 }
+
+// ── P11 A-1 받을 보증금 ≥ 추정 시세 ─────────────────────────────
+
+/** S12 표 아래 접힌 묶음 제목 */
+export function depositGeTitle(n: number): string {
+  return `받을 보증금이 추정 시세 이상인 곳 ${n}곳`;
+}
+
+/** 묶음을 펼쳤을 때 위에 두는 문구(사실만) */
+export const DEPOSIT_GE_NOTES = [
+  '받을 보증금이 추정 시세보다 많거나 같아요. 이 가격에 팔면 보증금을 다 돌려주지 못할 수 있어요.',
+  '추정 시세와 보증금 모두 추정치예요. 근거를 열어 사례 수를 확인해 주세요.',
+] as const;
+
+/** 0.8 ≤ 비율 < 1.0인 행 옆 문구. 비율은 정수 %로 내림(100%로 보이지 않게) */
+export function depositNearText(ratio: number): string {
+  return `보증금이 추정 시세의 ${Math.floor(ratio * 100)}%예요`;
+}

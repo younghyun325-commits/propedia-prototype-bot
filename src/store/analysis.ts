@@ -187,6 +187,10 @@ export interface RegionsViewInput {
   combinedType?: AssetType | 'all';
   combinedGrade?: 'A' | 'B' | 'C' | 'all';
   combinedBjd?: string | 'all';
+  /** P11 A-4 열 선택(늘 보이는 열 제외, src/lib/regionColumns.ts). 비우면 기본 열 */
+  columns?: string[];
+  /** P11 B-4 S13에서 볼 법정동(S12 동 행 "지도에서 보기" 또는 S13 동 칩). 장소를 가리키는 값이라 URL에 넣지 않고 여기 둔다 */
+  mapBjd?: string;
 }
 
 export type RegionsAssetView = 'apartment' | 'officetel' | 'both';

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import MapLink from './MapLink';
+import type { Place } from '../engine/placeAddress';
+import { placeOfApartment, placeOfOfficetel } from '../lib/placeView';
 import { useNavigate } from 'react-router-dom';
 import { gangnamLoaders } from '../data/loadGangnam';
 import type { GosiFile } from '../data/gosi';
@@ -13,7 +16,12 @@ import {
   type OfficetelBand,
 } from '../engine/areaBand';
 import type { OfficetelComplex, OfficetelEstimateRow } from '../data/officetel';
-import { officetelNotes } from '../lib/officetelNotes';
+import {
+  JIBUN_ONLY_NOTE,
+  isJibunOnlyName,
+  officetelDisplayName,
+  officetelNotes,
+} from '../lib/officetelNotes';
 import { METHOD_LABEL, monthLabel } from '../engine/estimate';
 import {
   estimateSource,
@@ -374,6 +382,7 @@ function ComplexSummary({
       <p className="mt-3 text-xs text-ink-muted">
         추정 시세는 실거래를 시점 보정해 만든 범위예요. 평형대는 전용면적 기준이에요.
       </p>
+      <MapRow place={placeOfApartment(c)} />
       {choosable && (
         <div className="mt-5 flex justify-end">
           <button
@@ -385,6 +394,18 @@ function ComplexSummary({
             {mode === 's12' ? '이 단지로 자금 계획 다시 보기' : '이 단지로 시세 입력'}
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** P11 B-4 단지 요약의 "지도에서 보기"(지번 주소 1개만 넘김) */
+function MapRow({ place }: { place: Place }) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs" data-testid="summary-map">
+      <MapLink place={place} size="md" />
+      {place.address !== null && (
+        <span className="text-ink-muted">넘기는 정보: {place.address}</span>
       )}
     </div>
   );
@@ -433,7 +454,12 @@ function OfficetelSummary({
           } as const)
         : ({ kind: 'no_estimate' } as const);
     setSection('mortgage', {
-      selectedComplex: { complexId: o.officetel_id, name: o.name, band, assetType: 'officetel' },
+      selectedComplex: {
+        complexId: o.officetel_id,
+        name: officetelDisplayName(o),
+        band,
+        assetType: 'officetel',
+      },
       priceSource: src,
       unitFloor: null,
       ...(src.kind === 'estimate' && row?.mid_man ? { priceMan: row.mid_man } : {}),
@@ -447,8 +473,13 @@ function OfficetelSummary({
         ← 검색으로
       </button>
       <h2 className="mt-2 text-lg font-semibold text-ink">
-        {o.name} <span className="text-sm font-normal text-ink-sub">오피스텔</span>
+        {officetelDisplayName(o)} <span className="text-sm font-normal text-ink-sub">오피스텔</span>
       </h2>
+      {isJibunOnlyName(o) && (
+        <p className="mt-1 text-xs text-warn-text" data-testid="jibun-only-note">
+          {JIBUN_ONLY_NOTE}
+        </p>
+      )}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-ink-muted">법정동</dt>
         <dd>{o.dong_name}</dd>
@@ -518,6 +549,7 @@ function OfficetelSummary({
           <li key={n}>{n}</li>
         ))}
       </ul>
+      <MapRow place={placeOfOfficetel(o)} />
       {choosable && (
         <div className="mt-5 flex justify-end">
           <button

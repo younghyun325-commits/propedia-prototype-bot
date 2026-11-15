@@ -10,13 +10,19 @@ Node 20 이상이 필요하다.
 npm install
 npm run dev       # 개발 서버 (먼저 rules.yaml을 검증해 rules.json을 만든다)
 npm test          # Vitest
-npm run build     # 타입 검사 + 빌드 → dist/
-npm run preview   # 빌드 결과 미리보기
+npm run build     # 타입 검사 + 빌드 → dist/ (postbuild: check:secrets)
+npm run check:dist  # dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지
+npm run preview -- --port 4180 --strictPort   # 빌드 결과 미리보기(아래 포트 규칙)
 npm run lint
 ```
 
 - 분석 화면: http://localhost:5173/analyze/conditions
-- 룰 확인(개발용): http://localhost:5173/dev/rules
+- 룰 확인(개발용): http://localhost:5173/dev/rules — `/dev/*` 화면은 개발 서버(`npm run dev`)에서만 있다. 운영 빌드·`npm run preview`에는 없다(P11).
+
+### 미리보기 포트 규칙(P11)
+
+- 스크린샷·확인용 미리보기는 `npm run preview -- --port 4180 --strictPort`로 새로 띄운다. 4180이 차 있으면 4181~4189 중 빈 포트를 쓴다.
+- 이미 떠 있는 서버를 쓰지 않는다. 확인이 끝나면 띄운 미리보기 서버를 끈다.
 
 ## 규제·비율 값(rules.yaml) 고치는 방법
 
@@ -144,7 +150,25 @@ npm run backtest:estimates -- --asset=officetel   # 오피스텔 rolling → eva
 npm run diag:jeonse     # 압구정동·도곡동·세곡동 30평대 단지별 표·전세 샘플·판정 1~5(읽기 전용, -- --band=30 --dong=압구정동,…)
 ```
 
+## 지도 대시보드 연결(P11, S13)
+
+- S13과 S12·Ctrl K의 "지도에서 보기"는 Propedia 지도 대시보드를 새 탭으로 연다. 넘기는 값은 지번 주소 하나뿐이다:
+  `{VITE_DASHBOARD_URL}/lookup.html?q=서울특별시 강남구 압구정동 528`. 자산·소득·대출·보증금 같은 입력값은 넘기지 않는다.
+- 주소는 `VITE_DASHBOARD_URL`(비밀 값 아님)에서 읽고, 없으면 `https://propedia-prototype.vercel.app`. 설정은 `src/config/dashboard.ts` 한 곳.
+- 로컬 대시보드로 확인하려면 `.env.local`에 `VITE_DASHBOARD_URL=http://localhost:8000`을 두고 대시보드 저장소에서 `run_demo.bat`
+  (uvicorn 8000번)을 실행한다. 대시보드 저장소는 읽기만 한다.
+
+```bash
+npm run diag:dashboard                       # 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)
+npm run diag:jeonse -- --asset=officetel     # 받을 보증금 ≥ 추정 시세 행과 판정 1~5(오피스텔·아파트)
+```
+
+- 오피스텔 단지 합치기를 사람이 정하려면 `data-src/officetel-overrides.yaml`의 `decision`을 `split`·`merge`로 바꾸고
+  `npm run build:officetels && npm run build:officetel-estimates && npm run build:rents`.
+- 배포 전 검토는 `REVIEW_CHECKLIST.md`.
+
 ## 문서
 
 - `CLAUDE.md` — 원칙, 구조, 작업 단위와 작업 기록
 - `HUMAN_TODO.md` — 사람이 해야 할 일(원문 대조, 저장소·배포 연결)
+- `REVIEW_CHECKLIST.md` — 배포 전 검토(화면별 숫자, 확인 안 된 규칙, 한계, 문구, 개인정보)

@@ -144,6 +144,36 @@ https://propedia-prototype.vercel.app 으로 링크한다.
   (보증금 시점 보정 없음). 방법 O-M1a-same(12개월 3건) → O-M1a-dong(같은 동·구간·건축연도 ±5년 12개월 5건) → O-M1a-ext(36개월 3건), 반감기는 아파트에서 고른 값,
   층 보정 없음. B = same·5건·분산 ≤ 20%, 그 밖 C. 범위는 오피스텔 검증 오차 분위(전체 40건 미만이면 comps_quartile). scripts/estimate/build-officetels.ts.
 - (P10 B) 오피스텔 고지 문구는 src/lib/officetelNotes.ts 한 곳(S12·S06·S11·S09). 백테스트가 아파트보다 나쁘면 그 사실을 문구에 적는다.
+- (P10 해석 확정, P11 A-5) 6개월 전세 하락 판정은 smoothed 기준월 값과 그 6개월 전 값을 비교한다. 동 단위 필요한 내 돈 범위는 동의 추정 하한·상한
+  중앙값에서 보증금 상한·하한 중앙값을 뺀다. 오피스텔 모드에서는 3년 변동률 두 열(매매·전세)을 숨긴다. 함께 보기에서는 유형마다 자기 판정 규칙을 쓴다.
+- (P11 A-1) `deposit_ratio` = 받을 보증금(전세는 면적 보정값, 월세는 월세 보증금) ÷ 추정 중심. **1.0 이상(경계 포함)이면 flag `deposit_ge_estimate`**,
+  아파트·오피스텔 공통, 전세·월세 모드만. 이 행은 조건 맞음(중심·하한)에 넣지 않고 `matches.deposit_ge_estimate`로 따로 세며, 동 필요한 내 돈·필요
+  상승률 기준값·단지 목록·빈 상태·함께 보기·"필요한 내 돈 적은 순" 정렬에서 뺀다. S12 표 아래 접힌 묶음("받을 보증금이 추정 시세 이상인 곳 n곳",
+  문구는 depositNotes.ts `DEPOSIT_GE_NOTES`)에만 보인다. 0.8 ≤ 비율 < 1.0은 목록에 두고 "보증금이 추정 시세의 n%예요"만. 경계 상수는 regionFlags.ts
+  `FLAG_PARAMS.deposit_ge·deposit_near`. rent-compare 행에도 `deposit_ratio`(전세 기준)를 남기지만 화면은 활용 방식에 맞춰 엔진에서 다시 판정한다.
+- (P11 A-2) 오피스텔 합치기: 건축연도 최빈값 차이 **2년 넘으면** 합치지 않는다(`MERGE_BUILD_YEAR_TOLERANCE`). 사람 결정 data-src/officetel-overrides.yaml
+  (`decision: split | merge | null`)이 자동 규칙보다 우선, null이면 자동. 묶기를 쓰는 스크립트(build:officetels·build:rents·build:officetel-estimates·
+  diag:jeonse)는 모두 scripts/officetel/overrides.ts로 같은 결정을 읽는다. merges에 근거(evidence)를 남긴다.
+- (P11 A-3) 이름 없이 지번만 온 오피스텔(name_norm '지번96')은 "이름 없음 · 지번 96"으로 보이고(officetelNotes.ts `officetelDisplayName`),
+  등급과 상관없이 "단지 이름이 없는 거래를 지번으로 묶었어요". 검색은 "지번 96"으로도 찾는다.
+- (P11 A-4) S12 열은 src/lib/regionColumns.ts: 늘 보임(동·조건 맞는 수·필요한 내 돈 또는 추정 시세 중앙값·계획·사업 고시, 끌 수 없음) / 기본 보임
+  (전세가율·필요 상승률) / 기본 숨김(전환율·3년 변동률 둘·추정 없음·커버리지). 고른 열은 store `regions.columns`(persist). 첫 열 고정, 숫자 열 오른쪽
+  정렬, 퍼센트 단위는 열 머리로(금액은 money.ts 표기 그대로).
+- (P11 B-0) **지도 대시보드는 별도 서비스다. 이 앱은 지번 주소 1개만 넘긴다.** 자산·소득·대출·보증금·활용 방식·최대 매입가·필요한 내 돈 등
+  사용자 입력은 URL 쿼리·해시·referrer·postMessage·쿠키 어떤 경로로도 넘기지 않는다. 링크는 새 탭, `rel="noopener noreferrer"` +
+  `referrerPolicy="no-referrer"`(components/MapLink.tsx), index.html referrer `same-origin`. 대시보드 저장소는 읽기만 한다.
+  주소는 코드에 박지 않고 `VITE_DASHBOARD_URL`(비밀 값 아님, 기본 https://propedia-prototype.vercel.app)을 src/config/dashboard.ts 한 곳에서 읽는다.
+  조회 경로·파라미터는 `/lookup.html?q=`(대시보드 public/assets/lookup.js `qs('q')`, 운영 사이트와 같음 2026-11-15 확인).
+  대시보드는 법정동 단독 조회를 받지 않아 S12 동 행 "지도에서 보기"는 S13으로 가서 단지를 고른다.
+- (P11 B-3) 지번 주소는 src/engine/placeAddress.ts: `addressFromPnu`("서울특별시 강남구 {동} {산 }{본번}{-부번}", 대시보드 JIBUN_RE 형식, 강남구 밖·
+  형식 오류는 null+사유), `placeForComplex`(아파트 complexes.json pnu = K-apt 대표 지번 또는 실거래 지번, 오피스텔 officetels-complexes.json `pnu` =
+  실거래 PNU 최빈값), `buildDashboardLink`(입력 타입 `{address}` 하나, 다른 필드는 타입 오류, 쿼리 키 하나) — **대시보드 URL은 이 함수로만 만든다.**
+  좌표는 쓰지 않는다.
+- (P11 B-4) S13(/analyze/map)이 흐름의 마지막 화면(progress 1, 다음 버튼 없음). S09 미완료여도 들어간다. 고른 동은 store `regions.mapBjd`
+  (URL에 넣지 않음). S06 고른 단지는 맨 위 고정, 조건 맞는 단지는 "조건 맞음" 칩 하나만(점수·순위 없음). 대시보드 상태를 미리 확인하지 않는다.
+- (P11 C-1) `/dev/*` 라우트는 `import.meta.env.DEV`일 때만 동적 import로 등록한다(router.tsx `buildRoutes`). 운영 빌드 검사는 `npm run check:dist`.
+- (P11 C-3) 데이터 파일을 못 읽으면 공통 오류 화면(components/DataError.tsx, "다시 시도"). 사이드바 아래 데이터 기준일(추정 시세 기준월·금리
+  마지막 달·고시 빌드일), 60일 넘게 지나면(61일부터) "데이터 기준일이 오래되었어요"(src/lib/dataDates.ts).
 
 ## 2. 기술 스택
 
@@ -179,7 +209,11 @@ scripts/deposit-rates.ts   rates.json deposit(ECOS 저축성수신 + finlife 정
 scripts/build-rents.ts     전월세 비교 → public/data/gangnam/rent-compare.json(build:rents). 순수 함수는 scripts/rents/compare.ts
 scripts/import-gosi.ts     프로토타입(PRETOTYPE_DIR) 추출 결과 → public/data/gangnam/gosi.json(import:gosi). 순수 함수는 scripts/gosi/transform.ts
                            (Node 22.5+ 확인, data-src/manual/gosi-review.yaml 검수 양식 반영)
-scripts/diag/jeonse-ratio.ts 전세가율 진단(diag:jeonse, 읽기 전용). 판정은 diagnoseDong 순수 함수
+scripts/diag/jeonse-ratio.ts 전세가율 진단(diag:jeonse, 읽기 전용). 판정은 diagnoseDong 순수 함수. P11 `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(depositGeCheck)
+scripts/diag/dashboard.ts  P11 대시보드 저장소 찾기·주소 파라미터 확인(diag:dashboard, 읽기 전용)
+scripts/check-dist.ts      P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없는지(check:dist)
+scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
+REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
 scripts/build-officetels.ts P10 오피스텔 단지 묶기(build:officetels) → gangnam/officetels-complexes.json. 순수 함수는 scripts/officetel/group.ts
 scripts/estimate/build-officetels.ts P10 오피스텔 지수 선택·추정·범위 보정·rolling(build:officetel-estimates, backtest --asset=officetel)
 evals/estimate_selection_log.json  build:estimates 설정 선택 기록(/dev/estimates 표, 개발·미리보기 서버만 /data/dev/estimate-selection-log.json)
@@ -195,8 +229,9 @@ evals/goldset/complexes.yaml  매칭 검수(human_checked true/false/null). /dev
 public/data/gangnam/       화면용 결과물(complexes, trades, rents, officetels, officetel-trades/rents, presale-trades, stats)
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
-src/screens.ts             화면 12개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
-src/router.tsx             라우트 (/ → /analyze/conditions, /dev/rules·calc·data·complexes·goldset, 404)
+src/screens.ts             화면 13개 정의(경로·제목·STEP, 표 순서). 이전/다음은 engine/flow.ts
+src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), 404)
+src/config/dashboard.ts    P11 대시보드 주소(VITE_DASHBOARD_URL)·조회 경로·파라미터 이름
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
@@ -214,6 +249,7 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   funding.ts               P9 받는 보증금 반영 최대 매입가·필요한 내 돈·행 보증금(depositForRow)
   regionFlags.ts           P9 전세가율·전환율 이상치 flags(FLAG_PARAMS)
   rentAdjust.ts            P10 전세 면적 보정(adjustedJeonse·jeonseRatio·보증금 범위·area_mismatch 판정·지수 k개월 변동)
+  placeAddress.ts          P11 PNU → 지번 주소, 단지 → 넘길 장소, 대시보드 링크(유일한 URL 생성 함수)
 src/data/
   types.ts                 Rule 타입 + zod 스키마 (scripts와 앱이 같이 씀)
   loadRules.ts             rules.json 1회 로드·캐시, useRules()
@@ -226,7 +262,8 @@ src/data/
 src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset). validation.ts(필수값), example.ts(예시 값)
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
                            opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
-                           regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts
+                           regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
+                           P11 regionColumns.ts(S12 열 선택)·placeView.ts(단지 → 장소)·s13Model.ts·dataDates.ts(기준일)·depositNotes.ts 보증금 ≥ 추정 시세 문구
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
@@ -267,7 +304,9 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:rents`               | 아파트 전월세 → gangnam/rent-compare.json(단지×평형대, 전환율)                                                                             |
 | `npm run confirm:official`          | 공시가격 열 배치 직접 대조(`-- --make` 양식 생성)                                                                                          |
 | `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                           |
-| `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용)                                                                                       |
+| `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                       |
+| `npm run diag:dashboard`            | P11 지도 대시보드 저장소 찾기·주소 파라미터·주소 해석 규칙 확인(읽기 전용)                                                                 |
+| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤)                                                     |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                        |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                         |
 | `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents |
@@ -453,10 +492,16 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P8 P7 마무리·고시·사업 근거 가져오기·S12 지역 목록** ← 완료(2026-11-15)
 - **P9 P8 마무리·데이터 검증·받는 보증금 자금 계획** ← 완료(2026-11-15)
 - **P10 전세 지수·면적 보정·오피스텔 시세 추정** ← 완료(2026-11-15)
-- **P11 POI·조건 판정**
-- **P12 S13 연결**
+- **P11 P10 마무리·S13 지도 대시보드 연결·검토 준비(배포 없음)** ← 완료(2026-11-15)
+- **P12 POI·조건 판정**
 
-각 단위는 `npm run lint`, `npm test`, `npm run build`가 모두 통과해야 완료다.
+각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
+
+### 6-1. 작업 절차(미리보기·배포)
+
+- 스크린샷·확인용 미리보기는 `npm run preview -- --port 4180 --strictPort`로 새로 띄운다. 4180이 차 있으면 4181~4189 중 빈 포트를 쓴다.
+  이미 떠 있는 서버를 쓰지 않는다. 작업이 끝나면 내가 띄운 미리보기 서버(와 대시보드 등 다른 서버)를 끈다.
+- 사람이 정하기 전에는 배포하지 않는다: `vercel` 명령, `git push`, 원격·Vercel 설정 변경, 백업 브랜치 삭제를 하지 않는다(REVIEW_CHECKLIST.md 7).
 
 ## 7. 멈추고 사람에게 물어야 하는 경우
 
@@ -604,3 +649,22 @@ officetel-rent-compare 16.5KB(전세 값 있는 행 71/243). 규칙 4행(officet
 해석: 전세 지수 τ는 smoothed 비율(매매와 같음). 오피스텔 묶기의 포함 관계는 아파트 규칙 + 건축연도 최빈값 1년 이내. 지번만 온 이름("(96)")은 '지번96'으로 묶었다.
 오피스텔 3년 변동률·전세 3년 변동률 열은 오피스텔 모드에서 숨겼다(오피스텔 동별 지수 없음). 오피스텔 전세가 추정 시세 이상인 행은 필요한 내 돈 0(deposit_exceeds_price).
 동 필요한 내 돈 범위 = 동 추정 하한·상한 중앙값 − 동 보증금 상한·하한 중앙값. 함께 보기는 아파트 평형대·오피스텔 구간 칩을 둘 다 보이고 조건 판정은 유형별 규칙 그대로.
+
+**2026-11-15 · P11** — 배포 없음(push·vercel·백업 브랜치 삭제 안 함). A-1: `diag:jeonse -- --asset=officetel`로 받을 보증금(면적 보정) ÷ 추정 중심 ≥ 1.0인
+행을 모두 출력했다. 오피스텔 14행(역삼·자곡·대치, O1·O2)·아파트 6행(논현·대치·역삼 10평대). 판정 3(|면적 차| ≤ 10㎡)·4(월세 섞임 없음, 원자료로 다시 셈)·
+5(최근 12개월 매매·전세 둘 다)는 20행 모두 참, 판정 1(전세 3건 이상)은 오피스텔 14/14·아파트 3/6, 판정 2(등급 B 이상)는 8/14·4/6이라 계산 오류가 아니고
+실제 보증금이 추정 시세 근처라 표시 규칙으로 다뤘다(값 안 고침). `deposit_ratio`·flag `deposit_ge_estimate`, 조건 맞음에서 빼고 따로 셈, S12 접힌 묶음.
+조건 맞음 변화(전세): 자기자본 2억 아파트 10평대 31→25, 오피스텔 O1 24→17·O2 32→25 / 5억 아파트 10평대 36→30, 오피스텔 O1 24→17·O2 32→25,
+월세는 오피스텔 O2만 26→25(2억)·53→52(5억), 나머지 평형대는 변화 없음. A-2: 건축연도 2년 문턱으로 바꿔도 두 쌍(에스케이허브 2004 + 에스케이허브젠 2005,
+지번 708-26/831-45 · LG선릉에클라트B 2004 + LG선릉에클라트 2003, 142-3/142-7)은 그대로 합쳐져 officetel-overrides.yaml에 decision null + 근거로 넣었다.
+A-3·A-4·A-6 이름 없음 표시, S12 열 선택(1280px 표 영역 530px → 최소 760px 가로 스크롤·동 열 고정). B-1: 기준 저장소 ../propedia-pretotype-main
+(younghyun325-commits/propedia-prototype, 8ae7582 2026-11-11). ../propedia-prototype-main(revised)는 이름이 목록과 달라 추가 발견으로만 보고(remote 없음,
+bfec84f, lookup.js·url.ts·address.py 줄바꿈 빼고 같음). 주소 화면 /lookup.html?q=(addr는 시연 주소 id 전용), 지도 화면 /map/(maplibre, URL 키 layers·sel·c·z 등,
+sel=parcel:{PNU}로 필지 선택 가능하지만 쓰지 않음), 법정동 단독 조회 파라미터 없음 → 동 행은 S13으로. 운영 사이트 lookup.html·lookup.js·app.js를 한 번 받아
+비교: 같음. B-3: 지번 주소 아파트 712/713(K-apt 대표 지번 226·실거래 지번 486, 못 만듦 1: 디아크리온강남 PNU 없음), 오피스텔 218/218(실거래 최빈값,
+여러 PNU 중 고른 단지 4). B-6: 기준 저장소 .venv로 uvicorn 8000을 띄워(파일 수정·키 생성 없음, 끝난 뒤 git status 깨끗) S13에서 한양7(압구정동 528, 시연 주소로
+일치)·일원동 개포4차현대아파트(614, 지번 해석)·오피스텔 강남역 쉐르빌(역삼동 832-3, 지번 해석)을 눌러 모두 ok. C: /dev는 DEV에서만 동적 import, check:dist,
+공통 오류 화면, 404 "처음으로", 기준일 60일 경고, REVIEW_CHECKLIST.md. 테스트 593개(+47), lint·build·check:dist 통과.
+해석: S13의 동 선택은 URL 대신 store regions.mapBjd에 둔다. S13은 마지막 화면이라 대출 여부 선택 전에도 "다음" 버튼을 막지 않고 없앴다. 동 필요한 내 돈 중앙값도
+보증금 ≥ 추정 시세 행을 뺀 값이다. 퍼센트 열은 셀에서 %를 빼고 열 머리에 단위를 적었다(금액은 그대로). 대표 시연 목록에서 527이 한양7차, 528이 한양아파트로 적혀 있어
+HUMAN_TODO에 확인 항목을 남겼다.

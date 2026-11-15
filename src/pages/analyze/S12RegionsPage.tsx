@@ -1,7 +1,23 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, InfoNote, Segmented, Toggle } from '../../components/form';
 import { IconInfo, IconMap } from '../../components/Icons';
+import MapLink from '../../components/MapLink';
+import { usePlaceLookup, type PlaceLookup } from '../../lib/placeView';
+import {
+  NUMERIC_COLUMNS,
+  REGION_COLUMN_IDS,
+  REGION_COLUMN_LABEL,
+  REGION_COLUMN_UNIT,
+  columnAvailable,
+  columnTier,
+  toggleColumn,
+  visibleColumns,
+  type ColumnContext,
+  type RegionColumnId,
+} from '../../lib/regionColumns';
+import { JIBUN_ONLY_NOTE, isJibunOnlyDisplay } from '../../lib/officetelNotes';
+import { isDepositNear } from '../../engine/regionFlags';
 import DepositNotes from '../../components/DepositNotes';
 import TraceButton from '../../components/TraceButton';
 import { gangnamLoaders } from '../../data/loadGangnam';
@@ -32,6 +48,7 @@ import {
   NO_MATCHES_TEXT,
   REQUIRED_G_BASIS_TEXT,
   combinedRows,
+  depositGeRows,
   type AssetRowItem,
   REGION_LOW_N,
   REGION_SORT_KEYS,
@@ -61,8 +78,11 @@ import {
 } from '../../engine/regions';
 import type { Trace } from '../../engine/types';
 import {
+  DEPOSIT_GE_NOTES,
   PAST_RECORD_NOTE,
   USE_MODE_LABEL,
+  depositGeTitle,
+  depositNearText,
   jeonseDropNote,
   reverseJeonseNote,
   todaySeoul,
@@ -91,12 +111,19 @@ export const NO_OPEN_DEADLINE_TEXT = '지금 의견을 낼 수 있는 공람·�
 
 const pct2 = (r: number) => `${(r * 100).toFixed(2)}%`;
 const pct1 = (r: number) => `${r >= 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}%`;
+/** P11 A-4 표 셀: 단위(%)는 열 머리로 옮기고 숫자만 */
+const num2 = (r: number) => (r * 100).toFixed(2);
+const num1 = (r: number) => `${r >= 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
 const manS = (n: number) => formatManShort(n);
 
-function requiredGText(r: RequiredG, dep: boolean): string {
+function requiredGText(r: RequiredG, dep: boolean, bare = false): string {
   switch (r.status) {
     case 'ok':
-      return r.value === null ? '계산 안 함(손익분기 0 이하)' : `연 ${pct2(r.value)}`;
+      return r.value === null
+        ? '계산 안 함(손익분기 0 이하)'
+        : bare
+          ? num2(r.value)
+          : `연 ${pct2(r.value)}`;
     case 'no_matches':
       return NO_MATCHES_TEXT;
     case 'over_max':
@@ -205,33 +232,60 @@ function MetricCell({
   );
 }
 
-function MatchesText({ r, officialConfirmed }: { r: RegionRow; officialConfirmed: boolean }) {
+function MatchesText({
+  r,
+  officialConfirmed,
+  unit = '개',
+  withNoEstimate = true,
+}: {
+  r: RegionRow;
+  officialConfirmed: boolean;
+  /** 표에서는 열 머리에 단위가 있어 '' */
+  unit?: string;
+  /** 추정 없음을 이 칸에 함께(모바일 카드). 표에서는 '추정 없음' 열 */
+  withNoEstimate?: boolean;
+}) {
   const m = r.matches;
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {m.mid_basis === null ? (
-        <>추정 {m.estimated}개</>
+        <>
+          추정 {m.estimated}
+          {unit}
+        </>
       ) : (
         <>
-          {m.mid_basis}개 <span className="text-xs text-ink-muted">(하한 기준 {m.low_basis})</span>
+          {m.mid_basis}
+          {unit} <span className="text-xs text-ink-muted">(하한 기준 {m.low_basis})</span>
         </>
       )}
-      {m.no_estimate > 0 && (
-        <details className="inline-block text-xs" data-testid="no-estimate">
-          <summary className="cursor-pointer list-none text-ink-muted underline">
-            추정 없음 {m.no_estimate}
-          </summary>
-          <span className="mt-1 block max-w-xs rounded-control border border-border bg-white p-2 text-ink-sub shadow-sm">
-            사유: {noEstimateReason(officialConfirmed)}
-          </span>
-        </details>
-      )}
+      {withNoEstimate && <NoEstimateText r={r} officialConfirmed={officialConfirmed} />}
       {m.no_deposit_data > 0 && (
         <span className="text-xs text-ink-muted" data-testid="no-deposit-data">
           보증금 자료 없음 {m.no_deposit_data}
         </span>
       )}
+      {m.deposit_ge_estimate > 0 && (
+        <span className="text-xs text-ink-muted" data-testid="deposit-ge-count">
+          보증금 ≥ 추정 시세 {m.deposit_ge_estimate}(따로 셈)
+        </span>
+      )}
     </span>
+  );
+}
+
+function NoEstimateText({ r, officialConfirmed }: { r: RegionRow; officialConfirmed: boolean }) {
+  const m = r.matches;
+  if (m.no_estimate === 0) return null;
+  return (
+    <details className="inline-block text-xs" data-testid="no-estimate">
+      <summary className="cursor-pointer list-none text-ink-muted underline">
+        추정 없음 {m.no_estimate}
+      </summary>
+      <span className="mt-1 block max-w-xs rounded-control border border-border bg-white p-2 text-ink-sub shadow-sm">
+        사유: {noEstimateReason(officialConfirmed)}
+      </span>
+    </details>
   );
 }
 
@@ -255,11 +309,21 @@ function FundsCell({ r, limit }: { r: RegionRow; limit: number | null }) {
   );
 }
 
-function RequiredGCell({ r, dep, mode }: { r: RegionRow; dep: boolean; mode: DepositMode }) {
+function RequiredGCell({
+  r,
+  dep,
+  mode,
+  bare = false,
+}: {
+  r: RegionRow;
+  dep: boolean;
+  mode: DepositMode;
+  bare?: boolean;
+}) {
   const g = r.required_g;
   return (
     <span data-testid="required-g">
-      {requiredGText(g, dep)} {g.status === 'ok' && <TraceButton trace={g.trace} />}
+      {requiredGText(g, dep, bare)} {g.status === 'ok' && <TraceButton trace={g.trace} />}
       {g.status === 'ok' && dep && g.deposit_man !== undefined && (
         <span className="block text-xs text-ink-muted">
           보증금 {manS(g.deposit_man)}(동 중앙값)
@@ -449,16 +513,137 @@ const ROW_FLAG_TEXT: Partial<Record<RegionFlag, string>> = {
   thin_data: '전세 3건 미만',
   area_mismatch: '전세·매매 면적 3㎡ 넘게 다름',
   concentrated: '동 전세 거래가 한 단지에 몰림',
+  deposit_ge_estimate: '받을 보증금 ≥ 추정 시세',
 };
+
+/** P11 A-1 0.8 ≤ 비율 < 1.0이면 "보증금이 추정 시세의 n%예요"(판단 문구 없음) */
+function DepositNear({ ratio }: { ratio: number | null }) {
+  if (!isDepositNear(ratio)) return null;
+  return (
+    <span className="text-xs text-ink-sub" data-testid="deposit-near">
+      {depositNearText(ratio!)}
+    </span>
+  );
+}
+
+/**
+ * P11 A-1 받을 보증금 ≥ 추정 시세인 단지×평형대: 표에 섞지 않고 표 아래 접힌 묶음.
+ * 펼치면 사실 문구 두 줄, 근거(사례 수·전세 건수)와 지도 링크.
+ */
+function DepositGeBundle({
+  rows,
+  mode,
+  places,
+  rents,
+}: {
+  rows: AssetRowItem[];
+  mode: DepositMode;
+  places: PlaceLookup;
+  rents: ReadonlyMap<string, number>;
+}) {
+  if (!rows.length) return null;
+  return (
+    <details
+      className="rounded-card border border-border bg-white px-5 py-3 text-sm"
+      data-testid="deposit-ge-bundle"
+    >
+      <summary className="cursor-pointer font-medium text-ink">
+        {depositGeTitle(rows.length)}
+      </summary>
+      <div className="mt-2 space-y-1 rounded-control bg-surface px-3 py-2 text-ink-sub">
+        {DEPOSIT_GE_NOTES.map((t) => (
+          <p key={t} data-testid="deposit-ge-note">
+            {t}
+          </p>
+        ))}
+      </div>
+      <ul className="mt-2 divide-y divide-border" data-testid="deposit-ge-list">
+        {rows.map((c) => (
+          <li
+            key={`${c.asset_type}-${c.complex_id}-${c.row.area_band}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
+            data-testid="deposit-ge-row"
+          >
+            <span className="font-medium">{c.name}</span>
+            <span className="text-ink-muted">
+              {c.dong_name} · {anyBandLabel(c.row.area_band as never)}
+              {c.asset_type === 'officetel' ? ' · 오피스텔' : ''}
+            </span>
+            <span>추정 중심 {manS(c.row.mid_man!)}</span>
+            <span className="rounded border border-border px-1.5 text-xs">
+              신뢰도 {c.row.grade}
+            </span>
+            <span>
+              {mode === 'jeonse' ? '받을 전세(면적 보정)' : '받을 월세 보증금'}{' '}
+              {c.deposit_man === null ? '—' : manS(Math.round(c.deposit_man))}
+            </span>
+            {c.deposit_ratio !== null && (
+              <span className="text-ink-sub">
+                보증금 ÷ 추정 중심 {(c.deposit_ratio * 100).toFixed(1)}%
+              </span>
+            )}
+            <span className="text-xs text-ink-muted" data-testid="deposit-ge-evidence">
+              근거: 매매 사례 {c.row.n_comps ?? '—'}건 · 전세{' '}
+              {rents.get(`${c.complex_id}|${c.row.area_band}`) ?? 0}건
+            </span>
+            <MapLink place={places(c.complex_id)} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** P11 A-4 열 선택(늘 보이는 열은 켜진 채로 바꿀 수 없다). 고른 열은 store regions.columns에 저장 */
+function ColumnPicker({
+  ctx,
+  saved,
+  onChange,
+}: {
+  ctx: ColumnContext;
+  saved: string[] | undefined;
+  onChange: (cols: RegionColumnId[]) => void;
+}) {
+  const shown = new Set(visibleColumns(ctx, saved));
+  return (
+    <details className="relative text-sm" data-testid="column-picker">
+      <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-control border border-border bg-white px-3 text-ink">
+        열 선택
+      </summary>
+      <fieldset className="absolute z-20 mt-1 w-64 space-y-1 rounded-control border border-border bg-white p-3 shadow-lg">
+        <legend className="sr-only">보일 열</legend>
+        {REGION_COLUMN_IDS.filter((id) => columnAvailable(id, ctx)).map((id) => {
+          const always = columnTier(id, ctx) === 'always';
+          return (
+            <label key={id} className="flex items-center gap-2" data-col={id}>
+              <input
+                type="checkbox"
+                checked={shown.has(id)}
+                disabled={always}
+                onChange={() => onChange(toggleColumn(ctx, saved, id))}
+              />
+              <span className={always ? 'text-ink-muted' : ''}>
+                {REGION_COLUMN_LABEL[id]}
+                {always && <span className="ml-1 text-xs">(늘 보임)</span>}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+    </details>
+  );
+}
 
 function ComplexList({
   list,
   band,
   mode,
+  places,
 }: {
   list: (ComplexMatch & { jeonse_n?: number })[];
   band: RegionsInput['band'];
   mode: DepositMode;
+  places: PlaceLookup;
 }) {
   const openDialog = useSearchDialog((s) => s.openDialog);
   const gosi = gangnamLoaders.gosi.useData();
@@ -539,6 +724,13 @@ function ComplexList({
                 관련 사업 있음 · {linkBasisText(link)}
               </span>
             )}
+            {dep && <DepositNear ratio={c.deposit_ratio} />}
+            {isJibunOnlyDisplay(c.name) && (
+              <span className="text-xs text-warn-text" data-testid="jibun-only-note">
+                {JIBUN_ONLY_NOTE}
+              </span>
+            )}
+            <MapLink place={places(c.complex_id)} />
           </li>
         );
       })}
@@ -550,10 +742,15 @@ function RowDetail({
   r,
   input,
   gosi,
+  places,
+  onMap,
 }: {
   r: RegionRow;
   input: RegionsInput;
   gosi: GosiFile | null;
+  places: PlaceLookup;
+  /** P11 B-4 동 행 "지도에서 보기": 대시보드가 법정동 단독 조회를 받지 않아 S13에서 단지를 고른다 */
+  onMap: (bjd: string) => void;
 }) {
   const items = gosi ? dongItems(gosi, r.bjd_code) : [];
   const sggItems = gosi
@@ -576,6 +773,7 @@ function RowDetail({
           list={withJeonseN(input, dongComplexes(input, r.bjd_code))}
           band={input.band}
           mode={mode}
+          places={places}
         />
       </section>
       {input.assetType !== 'officetel' && (
@@ -625,12 +823,11 @@ function RowDetail({
       </section>
       <button
         type="button"
-        disabled
-        aria-disabled="true"
-        className="inline-flex cursor-not-allowed items-center gap-2 rounded-control border border-border bg-white px-3 py-2 text-sm text-ink-muted"
+        onClick={() => onMap(r.bjd_code)}
+        className="inline-flex items-center gap-2 rounded-control border border-primary/40 bg-white px-3 py-2 text-sm text-primary-ink hover:bg-primary-soft"
         data-testid="map-button"
       >
-        <IconMap width={16} height={16} /> 지도에서 보기 · 준비 중
+        <IconMap width={16} height={16} /> 지도에서 보기 · {r.dong_name} 단지 고르기
       </button>
     </div>
   );
@@ -686,8 +883,14 @@ export default function S12RegionsPage() {
   const oEstimates = gangnamLoaders.officetelEstimates.useData(needOffi);
   const oRents = gangnamLoaders.officetelRentCompare.useData(needOffi);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const places = usePlaceLookup(needOffi);
+  const navigate = useNavigate();
   const { model, rules, rates, sections, asOf } = view;
   const today = useMemo(() => todaySeoul(), []);
+  const goMap = (bjd: string) => {
+    set('regions', { mapBjd: bjd });
+    navigate(getScreen('S13').path);
+  };
 
   const settled = (s: string) => s !== 'loading';
   const offiReady =
@@ -794,7 +997,13 @@ export default function S12RegionsPage() {
   const descLabel =
     sortKey === 'name' ? '가나다 역순' : sortKey === 'funds_needed' ? '많은 순' : '높은 순';
   const showChange = !isOffi;
-  const colCount = 7 + (dep ? 1 : 0) + (showChange ? 2 : 0);
+  const colCtx: ColumnContext = { mode, officetel: isOffi };
+  const cols = visibleColumns(colCtx, rv.columns);
+  const colCount = cols.length;
+  const geRows = both ? [] : depositGeRows(shownInput);
+  const jeonseN = new Map(
+    shownInput.rents.map((x) => [`${x.complex_id}|${x.area_band}`, x.jeonse_n]),
+  );
   const coverage = gosi.data
     ? (gosi.data.coverage ?? gosiCoverage(gosi.data, input.dongs.length))
     : null;
@@ -963,6 +1172,8 @@ export default function S12RegionsPage() {
             rv={rv}
             onChange={(p) => set('regions', p)}
             dep={dep}
+            mode={mode}
+            places={places}
           />
         ) : (
           <>
@@ -1011,6 +1222,11 @@ export default function S12RegionsPage() {
                 label="등급 A·B만 셈"
                 checked={rv.gradeABOnly ?? false}
                 onChange={(v) => set('regions', { gradeABOnly: v })}
+              />
+              <ColumnPicker
+                ctx={colCtx}
+                saved={rv.columns}
+                onChange={(c) => set('regions', { columns: c })}
               />
             </div>
 
@@ -1071,58 +1287,34 @@ export default function S12RegionsPage() {
               )}
             </div>
 
-            {/* 데스크톱 표 */}
+            {covLine && (
+              <p className="text-xs text-ink-muted" data-testid="gosi-head-note">
+                계획·사업 고시 열: {covLine}
+              </p>
+            )}
+            {/* 데스크톱 표(P11 A-4: 열 선택, 첫 열 고정, 숫자 열 오른쪽 정렬·단위는 열 머리) */}
             <div className="hidden overflow-x-auto rounded-card border border-border bg-white md:block">
-              <table className="w-full text-left text-sm" data-testid="regions-table">
+              <table className="w-full min-w-[760px] text-left text-sm" data-testid="regions-table">
                 <thead className="bg-surface text-xs text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2 font-normal">동</th>
-                    <th className="px-3 py-2 font-normal">
-                      조건 맞는 단지(중심 기준, 괄호 하한 기준)
-                      {isOffi && (
-                        <span className="block text-[11px]" data-testid="grade-cap-head">
-                          신뢰도 {OFFICETEL_GRADE_HEAD}(공시가격 없음)
-                        </span>
-                      )}
-                    </th>
-                    <th className="px-3 py-2 font-normal">추정 시세 중앙값</th>
-                    {dep && (
-                      <th className="px-3 py-2 font-normal" data-testid="funds-head">
-                        필요한 내 돈(괄호 범위)
+                    {cols.map((id) => (
+                      <th
+                        key={id}
+                        data-col={id}
+                        className={`px-3 py-2 font-normal ${
+                          id === 'dong' ? 'sticky left-0 z-10 bg-surface' : ''
+                        } ${NUMERIC_COLUMNS.has(id) ? 'text-right' : ''}`}
+                        data-testid={
+                          id === 'funds'
+                            ? 'funds-head'
+                            : id === 'jeonse_change_3y'
+                              ? 'jeonse-change-head'
+                              : undefined
+                        }
+                      >
+                        <ColumnHead id={id} isOffi={isOffi} />
                       </th>
-                    )}
-                    <th className="px-3 py-2 font-normal">전세가율</th>
-                    <th className="px-3 py-2 font-normal">전환율</th>
-                    {showChange && (
-                      <th className="px-3 py-2 font-normal">
-                        3년 변동률{' '}
-                        <span className="rounded bg-surface px-1 text-[11px]">과거 기록</span>
-                        <span className="block text-[11px]">{PAST_RECORD_NOTE}</span>
-                      </th>
-                    )}
-                    {showChange && (
-                      <th className="px-3 py-2 font-normal" data-testid="jeonse-change-head">
-                        전세 3년 변동률{' '}
-                        <span className="rounded bg-surface px-1 text-[11px]">과거 기록</span>
-                      </th>
-                    )}
-                    <th className="px-3 py-2 font-normal">
-                      필요 연 상승률
-                      <span className="block text-[11px]" data-testid="required-g-head">
-                        {REQUIRED_G_HEAD_NOTE} {REQUIRED_G_BASIS_TEXT}.
-                      </span>
-                    </th>
-                    <th className="px-3 py-2 font-normal">
-                      계획·사업 고시
-                      {covLine && (
-                        <span
-                          className="block max-w-[14rem] text-[11px]"
-                          data-testid="gosi-head-note"
-                        >
-                          {covLine}
-                        </span>
-                      )}
-                    </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -1133,79 +1325,39 @@ export default function S12RegionsPage() {
                         data-testid="region-row"
                         data-bjd={r.bjd_code}
                       >
-                        <td className="px-3 py-2">
-                          <button
-                            type="button"
-                            aria-expanded={openRow === r.bjd_code}
-                            onClick={() =>
-                              setOpenRow((x) => (x === r.bjd_code ? null : r.bjd_code))
-                            }
-                            className="font-medium text-primary-ink underline"
+                        {cols.map((id) => (
+                          <td
+                            key={id}
+                            data-col={id}
+                            className={`px-3 py-2 ${
+                              id === 'dong' ? 'sticky left-0 z-10 bg-white' : ''
+                            } ${NUMERIC_COLUMNS.has(id) ? 'whitespace-nowrap text-right' : ''}`}
                           >
-                            {r.dong_name}
-                          </button>
-                        </td>
-                        <td className="px-3 py-2">
-                          <MatchesText r={r} officialConfirmed={official} />{' '}
-                          <TraceButton trace={r.trace.matches} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <MetricCell m={r.median_price} fmt={manS} trace={r.trace.median_price} />
-                        </td>
-                        {dep && (
-                          <td className="px-3 py-2">
-                            <FundsCell r={r} limit={limit} />
+                            <RegionCell
+                              id={id}
+                              r={r}
+                              official={official}
+                              limit={limit}
+                              dep={dep}
+                              mode={mode}
+                              open={openRow === r.bjd_code}
+                              onToggle={() =>
+                                setOpenRow((x) => (x === r.bjd_code ? null : r.bjd_code))
+                              }
+                            />
                           </td>
-                        )}
-                        <td className="px-3 py-2">
-                          <MetricCell
-                            m={r.jeonse_ratio}
-                            fmt={pct2}
-                            trace={r.trace.jeonse_ratio}
-                            flags={r.flags.jeonse_ratio}
-                            testId="jeonse-ratio"
-                          />{' '}
-                          <JeonseBasisMark r={r} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <MetricCell
-                            m={r.conv_rate}
-                            fmt={pct2}
-                            trace={r.trace.conv_rate}
-                            flags={r.flags.conv_rate}
-                          />
-                        </td>
-                        {showChange && (
-                          <td className="px-3 py-2">
-                            <MetricCell m={r.change_3y} fmt={pct1} trace={r.trace.change_3y} />
-                          </td>
-                        )}
-                        {showChange && (
-                          <td className="px-3 py-2" data-testid="jeonse-change">
-                            {r.jeonse_change_3y.value === null ? (
-                              <span className="text-xs text-ink-muted">
-                                {JEONSE_CHANGE_NULL_TEXT}
-                              </span>
-                            ) : (
-                              <MetricCell
-                                m={r.jeonse_change_3y}
-                                fmt={pct1}
-                                trace={r.trace.jeonse_change_3y}
-                              />
-                            )}
-                          </td>
-                        )}
-                        <td className="px-3 py-2">
-                          <RequiredGCell r={r} dep={dep} mode={mode} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <GosiText r={r} />
-                        </td>
+                        ))}
                       </tr>
                       {openRow === r.bjd_code && (
                         <tr>
                           <td colSpan={colCount}>
-                            <RowDetail r={r} input={shownInput} gosi={gosi.data ?? null} />
+                            <RowDetail
+                              r={r}
+                              input={shownInput}
+                              gosi={gosi.data ?? null}
+                              places={places}
+                              onMap={goMap}
+                            />
                           </td>
                         </tr>
                       )}
@@ -1215,7 +1367,7 @@ export default function S12RegionsPage() {
               </table>
             </div>
 
-            {/* 모바일 카드 */}
+            {/* 모바일 카드(고른 열만) */}
             <ul className="space-y-3 md:hidden" data-testid="regions-cards">
               {shown.map((r) => (
                 <li key={r.bjd_code} className="rounded-card border border-border bg-white">
@@ -1228,78 +1380,45 @@ export default function S12RegionsPage() {
                     {r.dong_name}
                   </button>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 pb-3 text-sm">
-                    <dt className="text-ink-muted">조건 맞는 단지</dt>
-                    <dd>
-                      <MatchesText r={r} officialConfirmed={official} />
-                    </dd>
-                    <dt className="text-ink-muted">추정 시세 중앙값</dt>
-                    <dd>
-                      <MetricCell m={r.median_price} fmt={manS} trace={r.trace.median_price} />
-                    </dd>
-                    {dep && (
-                      <>
-                        <dt className="text-ink-muted">필요한 내 돈</dt>
-                        <dd>
-                          <FundsCell r={r} limit={limit} />
-                        </dd>
-                      </>
-                    )}
-                    <dt className="text-ink-muted">전세가율</dt>
-                    <dd>
-                      <MetricCell
-                        m={r.jeonse_ratio}
-                        fmt={pct2}
-                        trace={r.trace.jeonse_ratio}
-                        flags={r.flags.jeonse_ratio}
-                      />{' '}
-                      <JeonseBasisMark r={r} />
-                    </dd>
-                    <dt className="text-ink-muted">전환율</dt>
-                    <dd>
-                      <MetricCell
-                        m={r.conv_rate}
-                        fmt={pct2}
-                        trace={r.trace.conv_rate}
-                        flags={r.flags.conv_rate}
-                      />
-                    </dd>
-                    {showChange && (
-                      <>
-                        <dt className="text-ink-muted">3년 변동률(과거 기록)</dt>
-                        <dd>
-                          <MetricCell m={r.change_3y} fmt={pct1} trace={r.trace.change_3y} />
-                        </dd>
-                        <dt className="text-ink-muted">전세 3년 변동률(과거 기록)</dt>
-                        <dd>
-                          {r.jeonse_change_3y.value === null ? (
-                            <span className="text-xs text-ink-muted">
-                              {JEONSE_CHANGE_NULL_TEXT}
-                            </span>
-                          ) : (
-                            <MetricCell
-                              m={r.jeonse_change_3y}
-                              fmt={pct1}
-                              trace={r.trace.jeonse_change_3y}
+                    {cols
+                      .filter((id) => id !== 'dong')
+                      .map((id) => (
+                        <Fragment key={id}>
+                          <dt className="text-ink-muted">
+                            {REGION_COLUMN_LABEL[id]}
+                            {REGION_COLUMN_UNIT[id] ? `(${REGION_COLUMN_UNIT[id]})` : ''}
+                          </dt>
+                          <dd>
+                            <RegionCell
+                              id={id}
+                              r={r}
+                              official={official}
+                              limit={limit}
+                              dep={dep}
+                              mode={mode}
+                              open={openRow === r.bjd_code}
+                              onToggle={() =>
+                                setOpenRow((x) => (x === r.bjd_code ? null : r.bjd_code))
+                              }
                             />
-                          )}
-                        </dd>
-                      </>
-                    )}
-                    <dt className="text-ink-muted">필요 연 상승률</dt>
-                    <dd>
-                      <RequiredGCell r={r} dep={dep} mode={mode} />
-                    </dd>
-                    <dt className="text-ink-muted">계획·사업 고시</dt>
-                    <dd>
-                      <GosiText r={r} />
-                    </dd>
+                          </dd>
+                        </Fragment>
+                      ))}
                   </dl>
                   {openRow === r.bjd_code && (
-                    <RowDetail r={r} input={shownInput} gosi={gosi.data ?? null} />
+                    <RowDetail
+                      r={r}
+                      input={shownInput}
+                      gosi={gosi.data ?? null}
+                      places={places}
+                      onMap={goMap}
+                    />
                   )}
                 </li>
               ))}
             </ul>
+
+            <DepositGeBundle rows={geRows} mode={mode} places={places} rents={jeonseN} />
           </>
         )}
 
@@ -1314,6 +1433,140 @@ export default function S12RegionsPage() {
 
 const ASSET_TYPE_TEXT: Record<AssetType, string> = { apartment: '아파트', officetel: '오피스텔' };
 
+/** P11 A-4 표 셀 하나(열 id별) */
+function RegionCell({
+  id,
+  r,
+  official,
+  limit,
+  dep,
+  mode,
+  open,
+  onToggle,
+}: {
+  id: RegionColumnId;
+  r: RegionRow;
+  official: boolean;
+  limit: number | null;
+  dep: boolean;
+  mode: DepositMode;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  switch (id) {
+    case 'dong':
+      return (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className="font-medium text-primary-ink underline"
+        >
+          {r.dong_name}
+        </button>
+      );
+    case 'matches':
+      return (
+        <>
+          <MatchesText r={r} officialConfirmed={official} unit="" withNoEstimate={false} />{' '}
+          <TraceButton trace={r.trace.matches} />
+        </>
+      );
+    case 'median_price':
+      return <MetricCell m={r.median_price} fmt={manS} trace={r.trace.median_price} />;
+    case 'funds':
+      return <FundsCell r={r} limit={limit} />;
+    case 'jeonse_ratio':
+      return (
+        <>
+          <MetricCell
+            m={r.jeonse_ratio}
+            fmt={num2}
+            trace={r.trace.jeonse_ratio}
+            flags={r.flags.jeonse_ratio}
+            testId="jeonse-ratio"
+          />{' '}
+          <JeonseBasisMark r={r} />
+        </>
+      );
+    case 'conv_rate':
+      return (
+        <MetricCell
+          m={r.conv_rate}
+          fmt={num2}
+          trace={r.trace.conv_rate}
+          flags={r.flags.conv_rate}
+        />
+      );
+    case 'change_3y':
+      return <MetricCell m={r.change_3y} fmt={num1} trace={r.trace.change_3y} />;
+    case 'jeonse_change_3y':
+      return r.jeonse_change_3y.value === null ? (
+        <span className="text-xs text-ink-muted" data-testid="jeonse-change">
+          {JEONSE_CHANGE_NULL_TEXT}
+        </span>
+      ) : (
+        <span data-testid="jeonse-change">
+          <MetricCell m={r.jeonse_change_3y} fmt={num1} trace={r.trace.jeonse_change_3y} />
+        </span>
+      );
+    case 'required_g':
+      return <RequiredGCell r={r} dep={dep} mode={mode} bare />;
+    case 'no_estimate':
+      return r.matches.no_estimate === 0 ? (
+        <span className="text-ink-muted">0</span>
+      ) : (
+        <NoEstimateText r={r} officialConfirmed={official} />
+      );
+    case 'coverage':
+      return (
+        <span data-testid="coverage-cell">
+          {r.coverage.ratio === null ? '—' : Math.round(r.coverage.ratio * 100)}
+          <span className="ml-1 text-xs text-ink-muted">
+            ({r.coverage.estimated}/{r.coverage.rows})
+          </span>
+        </span>
+      );
+    case 'gosi':
+      return <GosiText r={r} />;
+  }
+}
+
+function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
+  const unit = REGION_COLUMN_UNIT[id];
+  const label =
+    id === 'matches'
+      ? '조건 맞는 단지(중심 기준, 괄호 하한 기준)'
+      : id === 'funds'
+        ? '필요한 내 돈(괄호 범위)'
+        : id === 'change_3y'
+          ? '3년 변동률'
+          : REGION_COLUMN_LABEL[id];
+  return (
+    <>
+      {label}
+      {unit && <span className="ml-1 text-[11px]">({unit})</span>}
+      {id === 'matches' && isOffi && (
+        <span className="block text-[11px]" data-testid="grade-cap-head">
+          신뢰도 {OFFICETEL_GRADE_HEAD}(공시가격 없음)
+        </span>
+      )}
+      {(id === 'change_3y' || id === 'jeonse_change_3y') && (
+        <>
+          {' '}
+          <span className="rounded bg-surface px-1 text-[11px]">과거 기록</span>
+          {id === 'change_3y' && <span className="block text-[11px]">{PAST_RECORD_NOTE}</span>}
+        </>
+      )}
+      {id === 'required_g' && (
+        <span className="block text-[11px]" data-testid="required-g-head">
+          {REQUIRED_G_HEAD_NOTE} {REQUIRED_G_BASIS_TEXT}.
+        </span>
+      )}
+    </>
+  );
+}
+
 /** P10 B-6 함께 보기: 단지×평형대 행(유형 열 첫 열), 최대 200행, 필요한 내 돈 적은 순. 유형끼리 합친 값은 없다 */
 function CombinedView({
   apartment,
@@ -1321,12 +1574,16 @@ function CombinedView({
   rv,
   onChange,
   dep,
+  mode,
+  places,
 }: {
   apartment: RegionsInput;
   officetel: RegionsInput;
   rv: ReturnType<typeof useAnalysisStore.getState>['regions'];
   onChange: (p: Partial<ReturnType<typeof useAnalysisStore.getState>['regions']>) => void;
   dep: boolean;
+  mode: DepositMode;
+  places: PlaceLookup;
 }) {
   const type = rv.combinedType ?? 'all';
   const grade = rv.combinedGrade ?? 'all';
@@ -1434,6 +1691,9 @@ function CombinedView({
               {dep && <th className="px-3 py-2 font-normal">받을 보증금</th>}
               <th className="px-3 py-2 font-normal">필요한 내 돈(범위)</th>
               <th className="px-3 py-2 font-normal">조건</th>
+              <th className="px-3 py-2 font-normal">
+                <span className="sr-only">지도</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1447,7 +1707,14 @@ function CombinedView({
                   data-type={r.asset_type}
                 >
                   <td className="px-3 py-2">{ASSET_TYPE_TEXT[r.asset_type]}</td>
-                  <td className="px-3 py-2 font-medium">{r.name}</td>
+                  <td className="sticky left-0 bg-white px-3 py-2 font-medium">
+                    {r.name}
+                    {isJibunOnlyDisplay(r.name) && (
+                      <span className="block text-xs font-normal text-warn-text">
+                        {JIBUN_ONLY_NOTE}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-2">{r.dong_name}</td>
                   <td className="px-3 py-2">{anyBandLabel(r.row.area_band as never)}</td>
                   <td className="px-3 py-2">
@@ -1474,6 +1741,11 @@ function CombinedView({
                     {lim !== null && r.funds_range && r.funds_range.high > lim && dep && (
                       <span className="block text-xs text-warn-text">{OVER_HIGH_NOTE}</span>
                     )}
+                    {dep && (
+                      <span className="block">
+                        <DepositNear ratio={r.deposit_ratio} />
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     {r.matches === null ? '—' : r.matches ? '맞음' : '넘음'}
@@ -1484,12 +1756,30 @@ function CombinedView({
                       <span className="block text-[11px] text-ink-muted">대출 반영 안 됨</span>
                     )}
                   </td>
+                  <td className="px-3 py-2">
+                    <MapLink place={places(r.complex_id)} />
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+      {dep && (
+        <DepositGeBundle
+          rows={res.deposit_ge}
+          mode={mode}
+          places={places}
+          rents={
+            new Map(
+              [...apartment.rents, ...officetel.rents].map((x) => [
+                `${x.complex_id}|${x.area_band}`,
+                x.jeonse_n,
+              ]),
+            )
+          }
+        />
+      )}
     </div>
   );
 }

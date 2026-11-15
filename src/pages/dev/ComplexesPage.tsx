@@ -516,7 +516,67 @@ export default function ComplexesPage() {
           </Card>
           <Card title="상세">{detail()}</Card>
         </div>
+        {tab === 'officetel' && <OfficetelMerges />}
       </div>
     </div>
+  );
+}
+
+/** P11 A-2 합쳐진 오피스텔 단지와 근거(이름별 건축연도 최빈값·거래 수·전용면적·지번), 사람 결정은 officetel-overrides.yaml */
+function OfficetelMerges() {
+  const oc = gangnamLoaders.officetelComplexes.useData();
+  if (oc.status !== 'ready') return null;
+  const f = oc.data;
+  return (
+    <Card
+      title={`오피스텔 합친 단지 ${f.merges.length}개 · 사람 결정으로 나눈 쌍 ${f.splits?.length ?? 0}개`}
+    >
+      <p className="mb-2 text-xs text-ink-muted">
+        자동 규칙: 같은 법정동, 이름 포함 관계, 실거래 건축연도 최빈값 차이 2년 이하. 사람 결정은
+        data-src/officetel-overrides.yaml(split | merge | null)이 우선해요.
+      </p>
+      <table className="w-full text-left text-sm" data-testid="officetel-merges">
+        <thead className="text-xs text-ink-muted">
+          <tr>
+            <th className="py-1">법정동</th>
+            <th>묶음(대표)</th>
+            <th>결정</th>
+            <th>이름</th>
+            <th>건축연도 최빈값</th>
+            <th>거래</th>
+            <th>전용면적</th>
+            <th>지번 최빈값</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ...f.merges.map((m) => ({ ...m, kind: m.decided_by ?? 'auto' })),
+            ...(f.splits ?? []).map((x) => ({ ...x, into: '(나눔)', kind: 'override split' })),
+          ].flatMap((m) =>
+            (
+              m.evidence ??
+              m.names.map((n) => ({
+                name: n,
+                build_year_mode: null,
+                records: 0,
+                area_m2: null,
+                jibun_mode: null,
+              }))
+            ).map((e, i) => (
+              <tr key={`${m.bjd_code}-${m.into}-${e.name}`} className="border-t border-border">
+                <td className="py-1">{i === 0 ? m.bjd_code : ''}</td>
+                <td>{i === 0 ? m.into : ''}</td>
+                <td>{i === 0 ? m.kind : ''}</td>
+                <td>{e.name}</td>
+                <td>{e.build_year_mode ?? '—'}</td>
+                <td>{e.records}</td>
+                <td>{e.area_m2 ? `${e.area_m2.min}~${e.area_m2.max}㎡` : '—'}</td>
+                <td>{e.jibun_mode ?? '—'}</td>
+              </tr>
+            )),
+          )}
+        </tbody>
+      </table>
+    </Card>
   );
 }

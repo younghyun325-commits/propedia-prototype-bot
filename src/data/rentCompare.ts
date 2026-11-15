@@ -60,7 +60,12 @@ const rowShape = {
   /** complex = 이 단지·평형대, dong = 같은 법정동·평형대로 넓힘, null = 계산 안 함 */
   conv_scope: ConvScopeSchema.nullable(),
   conv_n: z.number().int().nonnegative(),
-  /** P9 A-2·B-2 표시용 사유(thin_data·area_mismatch·conv_rate_odd·concentrated). 값은 고치지 않는다 */
+  /**
+   * P11 A-1 면적 보정 전세 ÷ 같은 키 추정 중심(소수 넷째 자리). 전세나 추정이 없으면 null.
+   * 1.0 이상이면 flags에 deposit_ge_estimate. 화면은 활용 방식(월세 보증금 등)에 맞춰 다시 판정한다
+   */
+  deposit_ratio: z.number().nonnegative().nullable().optional(),
+  /** P9 A-2·B-2 표시용 사유(thin_data·area_mismatch·conv_rate_odd·concentrated·deposit_ge_estimate). 값은 고치지 않는다 */
   flags: z.array(z.enum(REGION_FLAGS)),
 };
 export const RentCompareRowSchema = z.strictObject(rowShape);

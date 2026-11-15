@@ -10,7 +10,7 @@ export default function NotFoundPage() {
         to="/analyze/conditions"
         className="mt-8 rounded-control bg-primary-gradient px-5 py-3 text-[15px] font-medium text-white"
       >
-        처음 화면으로
+        처음으로
       </Link>
     </div>
   );

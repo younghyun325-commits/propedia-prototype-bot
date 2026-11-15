@@ -28,6 +28,12 @@
  *   - 전세 3년 변동률(index.json jeonse.dong_change_3y, 과거 기록).
  *   - 오피스텔도 같은 함수로 계산한다(행 구조가 같다). 대출은 넣지 않는다(호출하는 쪽이 최대 매입가 = 보유 자산).
  *     아파트와 오피스텔 숫자는 합치지 않는다(assetRows·combinedRows는 행을 나란히 둘 뿐).
+ *
+ * P11 A-1(아파트·오피스텔 공통, 전세·월세 모드):
+ *   - deposit_ratio = 받을 보증금(전세는 면적 보정값) ÷ 추정 중심. ≥ 1.0(경계 포함)이면 deposit_ge_estimate.
+ *   - 이 행은 조건 맞음(중심·하한 기준)에 넣지 않고 matches.deposit_ge_estimate로 따로 센다. 동 필요한 내 돈·필요 상승률
+ *     기준값에서도 뺀다. 단지 목록·함께 보기·빈 상태·정렬 대상에서도 빠지고 depositGeRows로만 따로 보인다.
+ *   - 0.8 ≤ 비율 < 1.0은 목록에 두고 "보증금이 추정 시세의 n%예요"만 붙인다(판단 문구 없음).
  */
 import type { Grade } from '../data/estimates';
 import { deadlineState, type GosiFile, type GosiItem, type GosiProject } from '../data/gosi';
@@ -53,6 +59,8 @@ import { convertedRent } from './opportunity';
 import {
   REBUILD_PATTERN,
   convRateFlags,
+  depositRatio,
+  isDepositGe,
   jeonseRatioFlags,
   rebuildNote,
   type FlagNote,
@@ -71,6 +79,8 @@ export interface EstimateRow {
   mid_man: number | null;
   high_man: number | null;
   grade: Grade | null;
+  /** 비교 사례 수(근거 표시용, 계산에 쓰지 않음) */
+  n_comps?: number;
 }
 
 /** 전월세 비교 행(아파트·오피스텔 공통) */
@@ -162,6 +172,8 @@ export interface RegionRow {
     estimated: number;
     /** 전세·월세 모드에서 보증금 자료가 없어 세지 않은 행 */
     no_deposit_data: number;
+    /** P11 A-1 전세·월세 모드에서 받을 보증금 ≥ 추정 중심이라 조건 맞음에서 뺀 행(등급 조건은 같이 적용) */
+    deposit_ge_estimate: number;
   };
   /** P9 A-6 그 동의 해당 평형대 행 수·추정 가능 행 수·비율 */
   coverage: { rows: number; estimated: number; ratio: number | null };
@@ -297,6 +309,10 @@ export interface RowDeposit {
   funds_low: number | null;
   /** P10 A-3 필요한 내 돈 범위(하한 = 추정 하한 − 보증금 상한, 상한 = 추정 상한 − 보증금 하한, 0에서 자름) */
   funds_range: Range3 | null;
+  /** P11 A-1 받을 보증금 ÷ 추정 중심(전세·월세 모드만, 실거주는 null) */
+  deposit_ratio: number | null;
+  /** P11 A-1 deposit_ratio ≥ 1.0 */
+  deposit_ge: boolean;
 }
 
 export function rowDeposit(
@@ -306,8 +322,17 @@ export function rowDeposit(
 ): RowDeposit {
   const mode = x.mode ?? 'live';
   const d = depositForRow(rc, mode, x.wolseUserDepositMan, r.target_area_m2);
-  const none = { ...d, deposit_range: null, funds_mid: null, funds_low: null, funds_range: null };
+  const none = {
+    ...d,
+    deposit_range: null,
+    funds_mid: null,
+    funds_low: null,
+    funds_range: null,
+    deposit_ratio: null,
+    deposit_ge: false,
+  };
   if (d.deposit === null || r.mid_man === null) return none;
+  const ratio = mode === 'live' ? null : depositRatio(d.deposit, r.mid_man);
   const dr =
     mode === 'live'
       ? { low: 0, mid: 0, high: 0 }
@@ -327,6 +352,8 @@ export function rowDeposit(
     funds_mid: f(r.mid_man),
     funds_low: r.low_man === null ? null : f(r.low_man),
     funds_range: fundsNeededRange(price, dr, acq),
+    deposit_ratio: ratio,
+    deposit_ge: isDepositGe(ratio),
   };
 }
 
@@ -342,8 +369,14 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       (r) => r.area_band === x.band && dongOf.get(r.complex_id) === d.bjd_code,
     );
     const est = rows.filter((r) => r.mid_man !== null && r.grade !== null);
-    const counted = est.filter((r) => grades(r.grade, x.gradeABOnly));
     const deps = new Map(est.map((r) => [keyOf(r), rowDeposit(r, rentOf.get(keyOf(r)), x)]));
+    const isGe = (r: EstimateRow) => dep && deps.get(keyOf(r))!.deposit_ge;
+    const countedAll = est.filter((r) => grades(r.grade, x.gradeABOnly));
+    /** P11 A-1 받을 보증금 ≥ 추정 중심인 행은 조건 맞음에서 빼고 따로 센다 */
+    const geN = countedAll.filter(isGe).length;
+    const counted = countedAll.filter((r) => !isGe(r));
+    /** 동 보증금·필요한 내 돈 중앙값에 쓰는 행(deposit_ge 제외) */
+    const estOk = est.filter((r) => !isGe(r));
     const noDeposit = dep ? counted.filter((r) => deps.get(keyOf(r))!.deposit === null).length : 0;
     let mid: EstimateRow[];
     let low: number | null;
@@ -430,7 +463,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
       if (mode === 'wolse' && x.wolseUserDepositMan !== undefined && x.wolseUserDepositMan !== null)
         dongDeposit = { value: x.wolseUserDepositMan, basis: 'user_input', n: 0 };
       else {
-        const ds = est.flatMap((r) => {
+        const ds = estOk.flatMap((r) => {
           const v = depositForRow(rentOf.get(keyOf(r)), mode, null, r.target_area_m2).deposit;
           return v === null ? [] : [v];
         });
@@ -441,15 +474,17 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
             n: ds.length,
           };
       }
-      if (dongDeposit && medPrice.value !== null) {
+      const okMids = estOk.map((r) => r.mid_man!);
+      const fundsPrice = okMids.length ? median(okMids) : null;
+      if (dongDeposit && fundsPrice !== null) {
         const f = fundsNeeded({
-          price: medPrice.value,
+          price: fundsPrice,
           acqCostRate: x.acqCostRate ?? null,
           depositReceived: dongDeposit.value,
           extraLoanMan: 0,
         });
         // 범위: 동 추정 하한·상한 중앙값, 동 보증금 상한·하한 중앙값
-        const drs = est.flatMap((r) => {
+        const drs = estOk.flatMap((r) => {
           const v = deps.get(keyOf(r))?.deposit_range ?? null;
           return v ? [v] : [];
         });
@@ -463,9 +498,9 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
             : median(drs.map((v) => v.high));
         const pr = fundsNeededRange(
           {
-            low: median(est.map((r) => r.low_man ?? r.mid_man!)),
-            mid: medPrice.value,
-            high: median(est.map((r) => r.high_man ?? r.mid_man!)),
+            low: median(estOk.map((r) => r.low_man ?? r.mid_man!)),
+            mid: fundsPrice,
+            high: median(estOk.map((r) => r.high_man ?? r.mid_man!)),
           },
           {
             low: Math.min(dLow, dongDeposit.value),
@@ -486,6 +521,15 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
             formula: `동 추정 중심 중앙값 기준: ${f.trace.formula}`,
             assumptions: [
               ...f.trace.assumptions,
+              ...(est.length !== estOk.length
+                ? [
+                    {
+                      key: 'deposit_ge_estimate',
+                      label: '뺀 행',
+                      value: `받을 보증금이 추정 시세 이상인 단지×평형대 ${est.length - estOk.length}개는 중앙값에서 뺐어요`,
+                    },
+                  ]
+                : []),
               {
                 key: 'deposit',
                 label: '받을 보증금',
@@ -596,6 +640,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
         no_estimate: rows.length - est.length,
         estimated: est.length,
         no_deposit_data: noDeposit,
+        deposit_ge_estimate: geN,
       },
       coverage: {
         rows: rows.length,
@@ -643,6 +688,11 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
                     key: 'no_deposit_data',
                     label: '보증금 자료 없음(세지 않음)',
                     value: `${noDeposit}개`,
+                  },
+                  {
+                    key: 'deposit_ge_estimate',
+                    label: '받을 보증금 ≥ 추정 시세(따로 셈)',
+                    value: `${geN}개`,
                   },
                   {
                     key: 'loan',
@@ -891,8 +941,10 @@ export interface ComplexMatch {
   /** P10 A-2 전세가율 근거(보정 방식·면적) */
   jeonse: JeonseRatio;
   asset_type: AssetType;
-  /** 행 flags(rent-compare + 전세가율 낮음·높음) */
+  /** 행 flags(rent-compare + 전세가율 낮음·높음 + P11 deposit_ge_estimate) */
   flags: RegionFlag[];
+  /** P11 A-1 받을 보증금 ÷ 추정 중심(전세·월세 모드만) */
+  deposit_ratio: number | null;
 }
 
 function toMatch(
@@ -907,10 +959,14 @@ function toMatch(
   const dep = isDepositMode(x.mode);
   const d = rowDeposit(r, rc, x);
   const limit = dep ? (x.equityMan ?? null) : x.maxPriceMan;
-  const flags: RegionFlag[] = [...(rc?.flags ?? [])].filter((f) => f !== 'area_mismatch');
+  // deposit_ge_estimate는 build:rents(전세 기준) 값 대신 지금 활용 방식의 보증금으로 다시 판정한다
+  const flags: RegionFlag[] = [...(rc?.flags ?? [])].filter(
+    (f) => f !== 'area_mismatch' && f !== 'deposit_ge_estimate',
+  );
   if (areaMismatchAfterAdjust(rc, r.target_area_m2)) flags.push('area_mismatch');
   for (const f of jeonseRatioFlags(ratio, REGION_LOW_N))
     if (f.flag === 'jeonse_ratio_low' || f.flag === 'jeonse_ratio_high') flags.push(f.flag);
+  if (dep && d.deposit_ge) flags.push('deposit_ge_estimate');
   const basis = dep ? d.funds_mid : r.mid_man;
   const range = d.funds_range;
   return {
@@ -930,8 +986,11 @@ function toMatch(
     jeonse: jr,
     asset_type: x.assetType ?? 'apartment',
     flags,
+    deposit_ratio: dep ? d.deposit_ratio : null,
   };
 }
+
+const isGeMatch = (m: ComplexMatch) => m.flags.includes('deposit_ge_estimate');
 
 /**
  * 이 동의 조건 맞는 단지. 실거주: 중심 ≤ 최대 매입가(없으면 추정 있는 모두), 추정 시세 낮은 순.
@@ -955,7 +1014,9 @@ export function dongComplexes(x: RegionsInput, bjd: string): ComplexMatch[] {
   if (dep) {
     const lim = x.equityMan ?? null;
     return list
-      .filter((m) => m.funds_needed !== null && (lim === null || m.funds_needed <= lim))
+      .filter(
+        (m) => !isGeMatch(m) && m.funds_needed !== null && (lim === null || m.funds_needed <= lim),
+      )
       .sort((a, b) => a.funds_needed! - b.funds_needed! || a.name.localeCompare(b.name, 'ko'));
   }
   return list
@@ -976,7 +1037,7 @@ export function lowestComplexes(x: RegionsInput, n = 5): ComplexMatch[] {
   if (isDepositMode(x.mode))
     return base
       .map((r) => toMatch(r, cx.get(r.complex_id)!, rentOf, x))
-      .filter((m) => m.funds_needed !== null)
+      .filter((m) => !isGeMatch(m) && m.funds_needed !== null)
       .sort((a, b) => a.funds_needed! - b.funds_needed! || a.complex_id.localeCompare(b.complex_id))
       .slice(0, n);
   return base
@@ -996,8 +1057,10 @@ export interface AssetRowItem extends ComplexMatch {
   dong_name: string;
   /** 조건 맞음(실거주: 중심 ≤ 최대 매입가, 전세·월세: 필요한 내 돈 중심 ≤ 보유 자산). 기준 금액이 없으면 null */
   matches: boolean | null;
-  /** 정렬용 필요한 내 돈 중심(실거주는 보증금 0) */
+  /** 정렬용 필요한 내 돈 중심(실거주는 보증금 0). deposit_ge 행은 null(정렬 대상 아님) */
   funds_sort: number | null;
+  /** P11 A-1 받을 보증금 ≥ 추정 중심 */
+  deposit_ge: boolean;
 }
 
 /** 고른 구간의 추정 있는 단지×평형대 모두(동 구분 없이). 등급 A·B만 셈은 그대로 따른다 */
@@ -1020,11 +1083,13 @@ export function assetRows(x: RegionsInput): AssetRowItem[] {
       const m = toMatch(r, c, rentOf, x);
       const funds = rowDeposit(r, rentOf.get(keyOf(r)), x).funds_mid;
       const basis = dep ? m.funds_needed : r.mid_man;
+      const ge = isGeMatch(m);
       return {
         ...m,
         dong_name: dn.get(c.bjd_code) ?? '',
-        matches: limit === null ? null : basis !== null && basis <= limit,
-        funds_sort: funds,
+        matches: ge ? false : limit === null ? null : basis !== null && basis <= limit,
+        funds_sort: ge ? null : funds,
+        deposit_ge: ge,
       };
     });
 }
@@ -1047,6 +1112,9 @@ export interface CombinedResult {
   subtotals: Record<AssetType, { rows: number; matches: number | null }>;
   /** 200행으로 자르기 전 행 수(유형별) */
   before_cap: Record<AssetType, number>;
+  /** P11 A-1 받을 보증금 ≥ 추정 시세인 행(표에 섞지 않고 따로 보인다). 유형별 수도 따로 */
+  deposit_ge: AssetRowItem[];
+  deposit_ge_by_type: Record<AssetType, number>;
 }
 
 /**
@@ -1060,19 +1128,23 @@ export function combinedRows(
 ): CombinedResult {
   const subtotals = {} as CombinedResult['subtotals'];
   const before_cap = { apartment: 0, officetel: 0 } as Record<AssetType, number>;
+  const geByType = { apartment: 0, officetel: 0 } as Record<AssetType, number>;
   let all: AssetRowItem[] = [];
+  let ge: AssetRowItem[] = [];
   for (const t of ['apartment', 'officetel'] as const) {
     const x = parts[t];
     if (!x || !f.types.includes(t)) {
       subtotals[t] = { rows: 0, matches: null };
       continue;
     }
-    const list = assetRows({ ...x, assetType: t }).filter(
+    const filtered = assetRows({ ...x, assetType: t }).filter(
       (r) =>
-        (f.grade === null || r.row.grade === f.grade) &&
-        (f.bjd === null || r.bjd_code === f.bjd) &&
-        (!f.matchesOnly || r.matches !== false),
+        (f.grade === null || r.row.grade === f.grade) && (f.bjd === null || r.bjd_code === f.bjd),
     );
+    const geList = filtered.filter((r) => r.deposit_ge);
+    geByType[t] = geList.length;
+    ge = ge.concat(geList);
+    const list = filtered.filter((r) => !r.deposit_ge && (!f.matchesOnly || r.matches !== false));
     const known = list.filter((r) => r.matches !== null);
     subtotals[t] = {
       rows: list.length,
@@ -1089,5 +1161,35 @@ export function combinedRows(
     if (va !== null && vb !== null && va !== vb) return va - vb;
     return a.name.localeCompare(b.name, 'ko');
   });
-  return { rows: all.slice(0, limit), subtotals, before_cap };
+  ge.sort(byDongThenName);
+  return {
+    rows: all.slice(0, limit),
+    subtotals,
+    before_cap,
+    deposit_ge: ge,
+    deposit_ge_by_type: geByType,
+  };
+}
+
+/** 사실 정렬(동 이름 → 단지 이름 → 평형대). 순위가 아니다 */
+function byDongThenName(
+  a: Pick<AssetRowItem, 'dong_name' | 'name' | 'row'>,
+  b: Pick<AssetRowItem, 'dong_name' | 'name' | 'row'>,
+): number {
+  return (
+    a.dong_name.localeCompare(b.dong_name, 'ko') ||
+    a.name.localeCompare(b.name, 'ko') ||
+    a.row.area_band.localeCompare(b.row.area_band)
+  );
+}
+
+/**
+ * P11 A-1 받을 보증금 ≥ 추정 시세인 단지×평형대(고른 구간, 등급 조건 적용). 전세·월세 모드에서만 생긴다.
+ * S12 표 아래 접힌 묶음에 보인다. 동 이름·단지 이름 순(사실 정렬).
+ */
+export function depositGeRows(x: RegionsInput): AssetRowItem[] {
+  if (!isDepositMode(x.mode)) return [];
+  return assetRows(x)
+    .filter((r) => r.deposit_ge)
+    .sort(byDongThenName);
 }

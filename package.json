@@ -14,6 +14,7 @@
     "build:gangnam": "tsx scripts/build-gangnam.ts",
     "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates && npm run build:officetels && npm run build:officetel-estimates && npm run build:rents",
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
+    "check:dist": "tsx scripts/check-dist.ts",
     "predev": "npm run build:rules",
     "dev": "vite",
     "prebuild": "npm run build:rules",
@@ -35,6 +36,7 @@
     "build:rents": "tsx scripts/build-rents.ts",
     "import:gosi": "tsx scripts/import-gosi.ts",
     "diag:jeonse": "tsx scripts/diag/jeonse-ratio.ts",
+    "diag:dashboard": "tsx scripts/diag/dashboard.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts"
   },

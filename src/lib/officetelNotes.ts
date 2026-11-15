@@ -46,3 +46,23 @@ export function officetelNotes(
 export function officetelSizeLabel(areaM2: number): string {
   return `전용 ${Math.floor(areaM2 / 10) * 10}㎡대 오피스텔`;
 }
+
+// ── P11 A-3 이름 없이 지번만 온 거래 ────────────────────────────
+
+/** 이름 자리에 지번만 온 거래를 묶은 단지(group.ts officetelNorm이 '지번{번지}'로 만든다) */
+export function isJibunOnlyName(o: { name_norm: string }): boolean {
+  return /^지번[0-9-]+$/.test(o.name_norm);
+}
+
+/** 표시 이름: 지번만 있는 단지는 "이름 없음 · 지번 96", 아니면 실거래 이름 그대로 */
+export function officetelDisplayName(o: { name: string; name_norm: string }): string {
+  return isJibunOnlyName(o) ? `이름 없음 · 지번 ${o.name_norm.slice(2)}` : o.name;
+}
+
+/** 화면 표시 이름이 지번만 있는 단지인지(표시 이름으로 판정) */
+export function isJibunOnlyDisplay(displayName: string): boolean {
+  return displayName.startsWith('이름 없음 · 지번 ');
+}
+
+/** 등급과 상관없이 붙이는 안내 */
+export const JIBUN_ONLY_NOTE = '단지 이름이 없는 거래를 지번으로 묶었어요';

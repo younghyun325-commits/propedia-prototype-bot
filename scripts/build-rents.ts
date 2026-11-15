@@ -38,6 +38,7 @@ import {
 import { makeTau } from './estimate/index';
 import { readNameRules } from './gangnam/common';
 import { groupOfficetels, type OffiRentRecord, type OffiTradeRecord } from './officetel/group';
+import { readOfficetelOverrides } from './officetel/overrides';
 import type { z } from 'zod';
 
 const ROOT = process.cwd();
@@ -149,7 +150,7 @@ export function toOfficetelRentFile(args: {
   now: string;
   wolseRecentMax?: number;
 }): OfficetelRentFile {
-  const g = groupOfficetels(args.trades, args.rents, readNameRules());
+  const g = groupOfficetels(args.trades, args.rents, readNameRules(), readOfficetelOverrides());
   const recs: RentRecord[] = args.rents.map((r) => ({
     complex_id: g.idOf(r.bjd_code, r.name),
     bjd_code: r.bjd_code,
@@ -168,6 +169,9 @@ export function toOfficetelRentFile(args: {
   const target = new Map(
     (args.estimates?.rows ?? []).map((r) => [`${r.complex_id}|${r.area_band}`, r.target_area_m2]),
   );
+  const mids = new Map(
+    (args.estimates?.rows ?? []).map((r) => [`${r.complex_id}|${r.area_band}`, r.mid_man]),
+  );
   const max = args.wolseRecentMax ?? RENT_PARAMS.wolse_recent_max;
   const b = buildRentRows(
     recs,
@@ -179,6 +183,7 @@ export function toOfficetelRentFile(args: {
       jeonseTau: null,
       minJeonseForValues: RENT_PARAMS.min_jeonse,
       targetArea: (k) => target.get(k) ?? null,
+      estimateMid: (k) => mids.get(k) ?? null,
     },
   );
   return {
@@ -210,9 +215,14 @@ function main() {
     path.join(ROOT, 'data-src', 'derived', 'trades-matched.json'),
   );
   const index = readIf<IndexFile>(path.join(PUB, 'index.json'));
-  const est = readIf<{ rows: { complex_id: string; area_band: string; target_area_m2: number }[] }>(
-    path.join(PUB, 'estimates.json'),
-  );
+  const est = readIf<{
+    rows: {
+      complex_id: string;
+      area_band: string;
+      target_area_m2: number;
+      mid_man: number | null;
+    }[];
+  }>(path.join(PUB, 'estimates.json'));
   const tau = jeonseTauFrom(index);
   if (!tau)
     console.warn(
@@ -221,10 +231,12 @@ function main() {
   const target = new Map(
     (est?.rows ?? []).map((r) => [`${r.complex_id}|${r.area_band}`, r.target_area_m2]),
   );
+  const mids = new Map((est?.rows ?? []).map((r) => [`${r.complex_id}|${r.area_band}`, r.mid_man]));
   const opts = {
     jeonseTau: tau?.tau ?? null,
     tauBase: tau?.base_month ?? null,
     targetArea: (k: string) => target.get(k) ?? null,
+    estimateMid: (k: string) => mids.get(k) ?? null,
   };
   const now = new Date().toISOString();
   const mk = (max: number) =>

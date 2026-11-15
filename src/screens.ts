@@ -4,7 +4,19 @@
  */
 
 export type ScreenId =
-  'S01' | 'S02' | 'S03' | 'S04' | 'S05' | 'S06' | 'S07' | 'S08' | 'S09' | 'S10' | 'S11' | 'S12';
+  | 'S01'
+  | 'S02'
+  | 'S03'
+  | 'S04'
+  | 'S05'
+  | 'S06'
+  | 'S07'
+  | 'S08'
+  | 'S09'
+  | 'S10'
+  | 'S11'
+  | 'S12'
+  | 'S13';
 
 export type FundingSubstep = 'assets' | 'common' | 'detail' | 'products' | 'result';
 
@@ -12,7 +24,7 @@ export interface ScreenDef {
   id: ScreenId;
   path: string;
   /** 1~5 */
-  step: 1 | 2 | 3 | 4;
+  step: 1 | 2 | 3 | 4 | 5;
   /** STEP 배지 뒤 문구 */
   badge: string;
   /** StepHeader 제목 */
@@ -25,14 +37,12 @@ export interface ScreenDef {
   substep?: FundingSubstep;
 }
 
-export const MAP_DASHBOARD_URL = 'https://propedia-prototype.vercel.app';
-
 export const STEPS = [
   { step: 1, label: '매물 조건', crumb: '새 분석' },
   { step: 2, label: '자금 조달', crumb: '새 분석 · 자금 조달' },
   { step: 3, label: '기회비용 비교', crumb: '새 분석 · 기회비용 비교' },
   { step: 4, label: '조건에 맞는 지역', crumb: '새 분석 · 지역 목록' },
-  { step: 5, label: '지도 대시보드', crumb: '' },
+  { step: 5, label: '지도 대시보드', crumb: '새 분석 · 지도 대시보드' },
 ] as const;
 
 export const FUNDING_SUBSTEPS: { key: FundingSubstep; label: string }[] = [
@@ -179,6 +189,17 @@ export const SCREENS: ScreenDef[] = [
     description:
       '고른 조건에 맞는 단지 수와 사실 지표, 동에 붙은 계획·사업 고시를 보여 줘요. 순위나 점수는 매기지 않아요.',
     navLabel: '조건에 맞는 지역',
+    summaryTitle: '선택한 지역',
+  },
+  {
+    id: 'S13',
+    path: '/analyze/map',
+    step: 5,
+    badge: '지도 대시보드',
+    title: '지도 대시보드에서 볼 단지를 골라요',
+    description:
+      '단지를 고르면 Propedia 지도 대시보드가 새 탭으로 열려요. 넘기는 정보는 지번 주소 하나뿐이에요.',
+    navLabel: '지도 대시보드 연결',
     summaryTitle: '선택한 지역',
   },
 ];

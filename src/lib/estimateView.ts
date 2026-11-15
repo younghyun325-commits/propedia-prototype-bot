@@ -3,6 +3,7 @@
  * "추정 시세 범위"와 "신뢰도"만 쓴다. 감정·평가 결과처럼 보이는 말은 쓰지 않는다.
  */
 import type { EstimateRow, EstimatesFile } from '../data/estimates';
+import { officetelDisplayName } from './officetelNotes';
 import type { Complex } from '../data/gangnam';
 import type { OfficetelComplex } from '../data/officetel';
 import { estimateUnit, floorBand, isNoEstimate, monthLabel } from '../engine/estimate';
@@ -176,12 +177,18 @@ export function searchAll(
     ...offis.map((o) => ({
       type: 'officetel' as const,
       id: o.officetel_id,
-      name: o.name,
+      // P11 A-3 지번만 있는 단지는 "이름 없음 · 지번 96"으로 보이고 "지번 96"으로도 찾는다
+      name: officetelDisplayName(o),
       dong_name: o.dong_name,
       trades: o.trade_count_36m,
       officetel: o,
     })),
-  ].filter((h) => searchKey(h.name).includes(q) || searchKey(h.dong_name).includes(q));
+  ].filter(
+    (h) =>
+      searchKey(h.name).includes(q) ||
+      searchKey(h.dong_name).includes(q) ||
+      (h.type === 'officetel' && searchKey(h.officetel.name_norm).includes(q)),
+  );
   return hits
     .sort((a, b) => {
       const an = searchKey(a.name).startsWith(q) ? 0 : 1;

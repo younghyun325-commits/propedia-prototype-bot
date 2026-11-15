@@ -50,6 +50,7 @@ import { scanDescriptionFields } from '../../src/lib/wording';
 import { commitOutputs } from '../lib/atomic';
 import { readNameRules } from '../gangnam/common';
 import { groupOfficetels, type OffiRentRecord, type OffiTradeRecord } from '../officetel/group';
+import { readOfficetelOverrides } from '../officetel/overrides';
 import { computeIndex, makeTau, periodEndingAt, type IndexResult, type IndexTrade } from './index';
 import type { SaleTrade } from './comps';
 
@@ -499,7 +500,7 @@ export function officetelSales(
   trades: readonly (OffiTradeRecord & { trade_id: string })[],
   rents: readonly OffiRentRecord[],
 ): OffiSale[] {
-  const g = groupOfficetels(trades, rents, readNameRules());
+  const g = groupOfficetels(trades, rents, readNameRules(), readOfficetelOverrides());
   return trades.flatMap((t) => {
     if (t.cancelled) return [];
     const id = g.idOf(t.bjd_code, t.building_name);
