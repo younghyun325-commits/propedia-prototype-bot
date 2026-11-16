@@ -29,6 +29,8 @@ import { bjdAdjacency, selectBrokers } from './parse';
 const ROOT = process.cwd();
 const G = path.join(ROOT, 'public', 'data', 'gangnam');
 export const BROKERS_PATH = path.join(G, 'brokers.json');
+/** P20 E-3 `npm run build:brokers -- --no-rep`: 대표자 성명을 파일에 쓰지 않는다 */
+const NO_REP = process.argv.includes('--no-rep');
 export const DETAIL_PATH = path.join(G, 'brokers-detail.json');
 export const ADJ_PATH = path.join(G, 'bjd-adjacency.json');
 export const BROKERS_GZIP_MAX = 80 * 1024;
@@ -157,11 +159,8 @@ export function main(): void {
         lat: b.lat,
       })),
     };
-    detail = {
-      generated_at: file.generated_at,
-      fields: ['rep_name', 'address', 'status'],
-      details: Object.fromEntries(brokers.map((b) => [b.id, [b.rep_name, b.address, b.status]])),
-    };
+    detail = detailFileOf(file.generated_at, brokers, NO_REP);
+    if (NO_REP) file = { ...file, counts: { ...file.counts, with_rep_name: 0 } };
   }
 
   const content = JSON.stringify(file) + '\n';
@@ -203,6 +202,28 @@ export function main(): void {
       .map(([k, v]) => `${dongs.find((f) => f.properties.bjd_code === k)?.properties.name}:${v.length}`)
       .join(' ')}`,
   );
+}
+
+/**
+ * P20 E-3 상세 사전 파일. noRep이면 대표자(rep_name) 필드 자체를 빼고 [주소, 상태]만(HUMAN_TODO H-03 확인 전 배포용).
+ * 기본은 지금과 같음([대표자, 주소, 상태]).
+ */
+export function detailFileOf(
+  generatedAt: string,
+  brokers: readonly { id: string; rep_name: string | null; address: string; status: string }[],
+  noRep: boolean,
+): BrokerDetailsFile {
+  return noRep
+    ? {
+        generated_at: generatedAt,
+        fields: ['address', 'status'],
+        details: Object.fromEntries(brokers.map((b) => [b.id, [b.address, b.status]])),
+      }
+    : {
+        generated_at: generatedAt,
+        fields: ['rep_name', 'address', 'status'],
+        details: Object.fromEntries(brokers.map((b) => [b.id, [b.rep_name, b.address, b.status]])),
+      };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

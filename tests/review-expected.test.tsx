@@ -1,5 +1,5 @@
 /**
- * P19 G-2 검토 기대값 — 시나리오 1 "기준(은마 실거주)"로 화면을 실제로 렌더해 핵심 숫자를 뽑는다(현재 앱이 내는 값, 정답이 아님).
+ * P19 G-2 검토 기대값 — 시나리오 1 "기준(조건 안 단지 + 조건 밖 은마)"로 화면을 실제로 렌더해 핵심 숫자를 뽑는다(현재 앱이 내는 값, 정답이 아님).
  * - 쓰기: `npm run review:expected`(scripts/review/expected.ts가 REVIEW_EXPECTED_WRITE=1로 이 파일을 돌림) →
  *   docs/review/expected.json + REVIEW_CHECKLIST.md의 `<!-- expected:start -->`~`<!-- expected:end -->` 표.
  * - 평소(npm test): 지금 앱 값이 expected.json과 같은지 검사하고, 다르면 "npm run review:expected로 갱신하세요"로 실패한다.
@@ -49,12 +49,12 @@ const PICKS: { screen: ScreenId; key: string; label: string; re: RegExp }[] = [
   { screen: 'S12', key: 'max_purchase', label: 'S12 최대 매입가', re: new RegExp(`최대 매입가 (${M})`) },
   { screen: 'S12', key: 'dongs', label: '조건 맞는 단지가 있는 동', re: /\((?:순위나 점수가 아니에요\. )?(\d+\/14)개 동\)/ },
   { screen: 'S12', key: 'first_row', label: '정렬 첫 행(중심·하한 기준 단지×평형대)', re: /계획·사업 고시([가-힣]+동)(\d+) \(하한 기준 (\d+)\)/ },
-  { screen: 'S13', key: 'dong_matches', label: '대치동 조건 맞는 단지×평형대', re: /조건 맞는 단지×평형대(\d+곳)/ },
-  { screen: 'S13', key: 'dong_median', label: '대치동 추정 시세 중앙값(단지 수)', re: new RegExp(`추정 시세 중앙값(${M} \\(\\d+곳\\))`) },
-  { screen: 'S14', key: 'eunma_range', label: '은마 30평대 추정 시세 범위(S14)', re: /추정 시세 범위([^(]+?) \(중심/ },
-  { screen: 'S15', key: 'eunma_brokers', label: '은마 근처 사무소(단지 안 · 같은 동)', re: /단지 안 (\d+) · 같은 동 (\d+)/ },
-  { screen: 'S16', key: 'ref_range', label: '은마 추정 시세 범위·신뢰도(S16 참고 정보)', re: /추정 시세 범위 ([^·]+?) · 신뢰도 ([ABC])/ },
-  { screen: 'S16', key: 'academies', label: '은마 1km 학원·교습소', re: /학원 1km ([\d,]+곳)/ },
+  { screen: 'S13', key: 'dong_matches', label: '도곡동 조건 맞는 단지×평형대', re: /조건 맞는 단지×평형대(\d+곳)/ },
+  { screen: 'S13', key: 'dong_median', label: '도곡동 추정 시세 중앙값(단지 수)', re: new RegExp(`추정 시세 중앙값(${M} \\(\\d+곳\\))`) },
+  { screen: 'S14', key: 'feasible_range', label: '조이너스도곡 30평대 추정 시세 범위(S14 첫 카드)', re: /추정 시세 범위([^(]+?) \(중심/ },
+  { screen: 'S15', key: 'feasible_brokers', label: '조이너스도곡 근처 사무소(단지 안 · 같은 동)', re: /단지 안 (\d+) · 같은 동 (\d+)/ },
+  { screen: 'S16', key: 'ref_range', label: '조이너스도곡 추정 시세 범위·신뢰도(S16 참고 정보)', re: /추정 시세 범위 ([^·]+?) · 신뢰도 ([ABC])/ },
+  { screen: 'S16', key: 'academies', label: '조이너스도곡 1km 학원·교습소', re: /학원 1km ([\d,]+곳)/ },
   { screen: 'S17', key: 'asking_position', label: '호가 34억 5천만 원의 위치(S17)', re: /호가 [\d억천만,\s]+원· (추정 범위\([^)]+\) ?[가-힣 %\d.]*?)(?=검토용|아직|$)/ },
 ];
 
@@ -76,7 +76,7 @@ describe('P19 G-2 검토 기대값(시나리오 1, 현재 앱 값)', () => {
     if (process.env.REVIEW_EXPECTED_WRITE === '1') {
       const file: ExpectedFile = {
         scenario: 'baseline',
-        scenario_name: '기준(은마 실거주)',
+        scenario_name: '기준(조건 안 단지 + 조건 밖 은마)',
         note: '현재 앱이 내는 값이며 정답이 아니다. npm run review:expected가 화면을 렌더해 뽑는다.',
         rows,
       };

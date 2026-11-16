@@ -1,0 +1,108 @@
+# P20 E-1 배포 관문 — HUMAN_TODO "1. 배포 전 필수"(H-01~H-13)를 기계가 읽는 형태로 옮긴 것.
+# 영현님이 확인하면 status를 confirmed로 바꾸고 confirmed_on(YYYY-MM-DD)·confirmed_by를 채운다(그 밖의 사람·도구는 바꾸지 않는다).
+# `npm run check:release`가 읽는다(열린 관문이 하나라도 있으면 종료 코드 1). 일반 npm test·CI에는 넣지 않는다.
+# affects: 이 관문이 열려 있는 동안 조심할 파일(#뒤는 필드).
+
+- id: H-01
+  title: 숫자를 내는 미검증 규칙 10개 원문 대조
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "docs/RULE_VERIFICATION.md 시트로 대조"
+  affects: ["data-src/rules.yaml", "public/data/rules.json"]
+
+- id: H-02
+  title: 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P20에서 tests/rule-badges.test.tsx로 자동 검사(S10 세후 금리 줄 포함 표시를 더함). 사람 눈 확인이 남음"
+  affects: ["src/components/RuleMark.tsx", "src/components/form/RuleChip.tsx"]
+
+- id: H-03
+  title: 중개사무소 자료 이용 조건, 대표자 성명 공개 여부
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "확인 전에 배포하면 npm run build:brokers -- --no-rep 로 만든 파일을 쓴다"
+  affects: ["public/data/gangnam/brokers-detail.json#rep_name"]
+
+- id: H-04
+  title: 한국은행 ECOS 이용 조건(KOSPI·금리·환율)
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["public/data/indices.json", "public/data/rates.json", "src/config/dataSources.ts"]
+
+- id: H-05
+  title: 교육 자료 이용 조건 원문 확인(학교·학구도·상가정보·도서관·학원 교습소)
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["public/data/gangnam/complex-education.json", "public/data/gangnam/school-zones.geojson"]
+
+- id: H-06
+  title: 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["public/data/map/layers/ref_seoulplan.geojson", "public/data/map/layers/ref_uije.geojson"]
+
+- id: H-07
+  title: 브이월드 키에 배포 주소 등록 + Vercel 환경 변수 3종
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["api/map-config.ts", "api/parcel-at.ts"]
+
+- id: H-08
+  title: 원칙 1 예외(배경 타일·필지 조회 서버 함수) 승인
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["CLAUDE.md"]
+
+- id: H-09
+  title: 서버 함수 요청 제한 방식 결정
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["api/_lib/parcelAt.ts"]
+
+- id: H-10
+  title: 골드셋 53개 확인
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["evals/goldset/complexes.yaml"]
+
+- id: H-11
+  title: REVIEW_CHECKLIST.md 검토
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["REVIEW_CHECKLIST.md", "docs/review/ISSUES.md"]
+
+- id: H-12
+  title: 저장소·배포 연결(GitHub·Vercel, vercel.json 반영 결정)
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: ""
+  affects: ["vercel.json", "docs/vercel.json.draft"]
+
+- id: H-13
+  title: 첫 push 전 백업 브랜치 삭제(이력 정리 여부 결정 포함)
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "docs/DEPLOY_PREP.md 6"
+  affects: [".git"]

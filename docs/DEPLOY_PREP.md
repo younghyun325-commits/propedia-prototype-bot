@@ -77,8 +77,20 @@
 HUMAN_TODO "1. 배포 전 필수"에서 뽑았다.
 
 - [ ] **H-01** 숫자를 내는 미검증 규칙 10개 원문 대조(LTV·DSR·가격 구간·스트레스·이자소득세율 등).
-- [ ] **H-02** 미검증 규칙의 "확인 전" 표시 점검 — **S10 세후 금리 줄(이자소득세율 15.4%, 미검증)에 "확인 전" 표시가 없다 → 막힘**(표시를 더하거나 H-01에서 먼저 확인).
+- [ ] **H-02** 미검증 규칙의 "확인 전" 표시 점검 — P20에서 S10 세후 금리 줄을 포함해 빠졌던 곳에 표시를 더했고 tests/rule-badges.test.tsx가 강제한다. 사람 눈 확인만 남음.
 - [ ] **H-03** 중개사무소 자료(OA-23037) 이용 조건과 **대표자 성명을 공개 화면에 보여도 되는지**(원본 사이트 문구 확인).
+  **H-03이 확인되기 전에 배포한다면 `npm run build:brokers -- --no-rep`로 만든 파일을 쓴다**(brokers-detail.json에서 대표자 필드 자체를 뺌, S15는 대표자 없는 사무소처럼 "등록 정보 확인" 링크). 기본 빌드는 지금과 같다.
+
+### 배포 직전 마지막 확인 명령
+
+```
+npm run build
+npm run check:release
+```
+
+`check:release`(scripts/check-release.ts)는 data-src/release-gates.yaml의 관문(H-01~H-13)을 표로 보이고 **열린 관문이 하나라도 있으면 실패(종료 코드 1)** 한다.
+관문과 상관없이 늘 dist의 /dev 화면·프리셋·vendor, dist·public/data의 키 값, "H-03이 열려 있는데 dist에 대표자 이름이 있음"(막힘)을 본다.
+열린 관문이 있으면 늘 실패하므로 일반 `npm test`·CI에는 넣지 않았다. 관문을 닫는 것은 영현님이 yaml에서 `status: confirmed`·`confirmed_on`·`confirmed_by`를 채우는 방식이다.
 - [ ] **H-04** 한국은행 ECOS 이용 조건(KOSPI·금리·환율).
 - [ ] **H-05** 학교·학구도·상가정보·도서관·학원 교습소 자료 이용 조건 원문 확인.
 - [ ] **H-06** 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 — 빼거나 허락.
@@ -97,6 +109,18 @@ HUMAN_TODO "1. 배포 전 필수"에서 뽑았다.
   git branch -a                                   # backup/before-coord-purge 확인
   git branch -D backup/before-coord-purge         # (실행은 지시 후)
   ```
+- [ ] **이력 정리 여부(영현님 결정)** — P19 커밋 b7a2f26에 검토 스크린샷 PNG 83장(약 26MB)이 들어 있다. P20부터는 추적하지 않지만(.gitignore) 이력에는 남아 있고, `.git`은 약 52MB다.
+  - 선택지 ① **그대로 push**: 이력은 손대지 않는다. 원격 저장소가 처음부터 약 52MB.
+    ```
+    git push -u origin main          # (실행은 지시 후, H-12·H-13 뒤)
+    ```
+  - 선택지 ② **새 저장소에 정리된 이력으로 올리기**: 지금 트리를 첫 커밋 하나로 새 저장소에 올린다(기존 저장소·이력은 로컬에 그대로 둠).
+    ```
+    git worktree add ../propedia-clean main           # 지금 main 트리를 다른 폴더로
+    cd ../propedia-clean && git checkout --orphan clean && git commit -m "Propedia Front 첫 공개 커밋"
+    git push <새 원격> clean:main                      # (실행은 지시 후)
+    ```
+    이력(P0~P20 커밋)은 원격에 올라가지 않는다. 백업 브랜치·지오코더 좌표가 든 옛 커밋도 함께 빠진다.
 - [ ] 커밋 기록에 좌표 원본·키가 없는지 확인
   ```
   git log --all --oneline -- data-src/derived/geocode-cache.json data-src/derived/geocode.json   # main만 남기면 결과 없음이어야 함

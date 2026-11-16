@@ -1,4 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
+import NumMark from '../../components/NumMark';
+import { maxPurchaseRules } from '../../lib/regionsModel';
+import RuleMark from '../../components/RuleMark';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, InfoNote, Segmented, Toggle } from '../../components/form';
 import { IconInfo, IconMap } from '../../components/Icons';
@@ -696,6 +699,7 @@ function ComplexList({
             <span>중심 {manS(c.row.mid_man!)}</span>
             <span className="text-ink-sub">
               범위 {formatRange(c.row.low_man!, c.row.high_man!)}
+              <NumMark kind="est-range" k={`${c.complex_id}|${c.row.area_band}`} lo={c.row.low_man} hi={c.row.high_man} complex={c.complex_id} area={c.row.area_band} />
             </span>
             <span className="rounded border border-border px-1.5 text-xs">
               신뢰도 {c.row.grade}
@@ -719,12 +723,14 @@ function ComplexList({
                 <span data-testid="complex-deposit">
                   {mode === 'jeonse' ? '전세 중앙값' : '월세 보증금'}{' '}
                   {c.deposit_man === null ? '—' : manS(c.deposit_man)}
+                  {mode === 'jeonse' && <NumMark kind="jeonse-median" k={`${c.complex_id}|${c.row.area_band}`} lo={c.deposit_man} />}
                 </span>
                 <span className="font-medium" data-testid="complex-funds">
                   필요한 내 돈{' '}
                   {c.funds_needed === null || !c.funds_range
                     ? '—'
                     : fundsRangeText(c.funds_needed, c.funds_range.low, c.funds_range.high)}
+                  <NumMark kind="funds" k={`${c.complex_id}|${c.row.area_band}`} lo={c.funds_needed} />
                 </span>
                 {c.over_high && (
                   <span className="text-xs text-warn-text" data-testid="complex-over-high">
@@ -1127,6 +1133,9 @@ export default function S12RegionsPage() {
               </dt>
               <dd className="font-semibold" data-testid="s12-max-price">
                 {limit === null ? '자금 계획 전' : manS(limit)}
+                {limit !== null && !(dep || isOffi) && (
+                  <RuleMark rules={maxPurchaseRules(view.sections, view.model)} testId="s12-max-mark" />
+                )}
               </dd>
             </div>
             <div>
@@ -1794,6 +1803,7 @@ function CombinedView({
                     <span className="text-xs text-ink-muted">
                       ({formatRange(r.row.low_man!, r.row.high_man!)})
                     </span>
+                    <NumMark kind="est-range" k={`${r.complex_id}|${r.row.area_band}`} lo={r.row.low_man} hi={r.row.high_man} complex={r.complex_id} area={r.row.area_band} />
                   </td>
                   <td className="px-3 py-2">
                     {r.row.grade}
@@ -1810,6 +1820,7 @@ function CombinedView({
                     {r.funds_sort === null || !r.funds_range
                       ? '—'
                       : fundsRangeText(r.funds_sort, r.funds_range.low, r.funds_range.high)}
+                    {dep && <NumMark kind="funds" k={`${r.complex_id}|${r.row.area_band}`} lo={r.funds_sort} />}
                     {lim !== null && r.funds_range && r.funds_range.high > lim && dep && (
                       <span className="block text-xs text-warn-text">{OVER_HIGH_NOTE}</span>
                     )}

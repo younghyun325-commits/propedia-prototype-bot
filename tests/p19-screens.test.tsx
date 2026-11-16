@@ -83,7 +83,11 @@ describe('P19 A-1 S16 목록은 원문, 대본은 줄인 이름', () => {
   it('S16 참고 정보에 학원 구성 보기(접힘·분야별)', async () => {
     applyPresetState(presetById('baseline').build());
     renderAt('/analyze/call-prep');
+    // P20: 시나리오 1 첫 탭은 조건 안 단지라 은마 탭을 고른다
+    await screen.findByTestId('s16-tabs', {}, T);
+    fireEvent.click(screen.getAllByTestId('s16-tab').find((t) => t.textContent?.includes('은마'))!);
     const b = await screen.findByTestId('s16-academy-breakdown', {}, T);
+    await waitFor(() => expect(within(b).getByTestId('s16-academy-breakdown-summary').textContent).toMatch(/^학원·교습소 1,195곳/), T);
     expect(within(b).getByTestId('s16-academy-breakdown-summary').textContent).toMatch(/^학원·교습소 1,195곳/);
     const fields = within(b).getByTestId('s16-academy-breakdown-fields');
     expect(fields.textContent).toMatch(/독서실 40곳/);

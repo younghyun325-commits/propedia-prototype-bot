@@ -6,6 +6,7 @@
 import type { AssumptionValue, PriceBand, Rule } from '../data/types';
 import { formatManWon } from '../data/format';
 import { getRule } from './rules';
+import { noteRuleUse } from './ruleSpy';
 import type { Pending, Result, Trace, TraceAssumption, TraceRule, TraceWarning } from './types';
 
 export class PendingSignal extends Error {
@@ -25,6 +26,7 @@ function toTraceRule(r: Rule): TraceRule {
     verified: r.verified,
     source_title: r.source_title ?? '출처 원문 확인 필요',
     checked_on: r.checked_on,
+    ...(r.value === null ? { value_null: true } : {}),
   };
 }
 
@@ -39,6 +41,7 @@ export class TraceBuilder {
   ) {}
 
   private record(r: Rule): void {
+    noteRuleUse(r);
     if (!this.ruleList.some((x) => x.rule_key === r.rule_key && x.version === r.version)) {
       this.ruleList.push(toTraceRule(r));
     }

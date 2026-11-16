@@ -199,7 +199,7 @@ describe('P19 A-3 학원 분야', () => {
 describe('P19 B 검토용 프리셋', () => {
   it('4개, 이름·시작 화면', () => {
     expect(PRESETS.map((p) => [p.id, p.name, p.start])).toEqual([
-      ['baseline', '기준(은마 실거주)', 'S01'],
+      ['baseline', '기준(조건 안 단지 + 조건 밖 은마)', 'S01'],
       ['hanyang7_jeonse', '한양7 전세 놓기', 'S10'],
       ['officetel_wolse', '오피스텔 월세', 'S11'],
       ['boundary', '경계값', 'S01'],

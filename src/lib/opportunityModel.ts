@@ -7,6 +7,7 @@
  *   - P16 비교 기준: 예금(위 네 가지) 또는 주가지수(indices.json 지수 × 3·5·10년 연평균). 선택은 store opportunity.benchmark.
  * 규제·세율 숫자는 여기서 쓰지 않는다(엔진이 rules에서 읽는다).
  */
+import { noteRuleUse } from '../engine/ruleSpy';
 import type { CreditProduct, MortgageProduct, RatesFile, Rule } from '../data/types';
 import type { RepayKind } from '../engine/finance';
 import { creditRateForScore, formatMonthKo, latestRate } from '../engine/products';
@@ -591,10 +592,12 @@ export function afterTaxPct(
   ratePct: number,
   rules: readonly Rule[],
   asOf: string,
-): { afterPct: number; taxRate: number; label: string } | null {
+): { afterPct: number; taxRate: number; label: string; rules: string[]; verified: boolean } | null {
   const r = getRule(rules, 'tax.interest_income.rate', asOf);
+  if (r) noteRuleUse(r);
   if (!r || r.unit !== 'ratio' || r.value === null) return null;
-  return { afterPct: ratePct * (1 - r.value.ratio), taxRate: r.value.ratio, label: r.label };
+  // P20 A-1 trace 밖에서 읽던 규칙: 쓴 규칙 id·검증 여부를 함께 돌려준다(숫자는 그대로)
+  return { afterPct: ratePct * (1 - r.value.ratio), taxRate: r.value.ratio, label: r.label, rules: [r.rule_key], verified: r.verified };
 }
 
 /** P8 A-4: S11 핵심 카드 아래 문구. 부족액이 없으면 null */

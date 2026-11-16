@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import NumMark from '../../components/NumMark';
+import RuleMark from '../../components/RuleMark';
 import {
   Card,
   ChipGroup,
@@ -143,6 +145,8 @@ function DepositTab({
           : after === null
             ? '이자소득세율 규칙이 확인 전이라 세후 금리를 계산하지 않았어요'
             : `세후 연 ${fmtPct(after.afterPct)}% (세전 ${fmtPct(opp.rate.ratePct)}% × (1 − ${after.label} ${pct(after.taxRate)}))`}
+        {/* P20 A-2 이자소득세율 규칙이 원문 대조 전이면 같은 줄에 "확인 전" */}
+        {after && <RuleMark rules={after.rules.map((k) => ({ rule_key: k, verified: after.verified }))} testId="after-tax-mark" />}
       </p>
     </div>
   );
@@ -398,6 +402,7 @@ function UseCard({ use }: { use: UseKind }) {
             >
               이 단지 최근 전세 중앙값으로 채우기 ({sel!.name} {anyBandLabel(sel!.band)} ·{' '}
               {formatMan(row.jeonse_median_man)} · 신규 {row.jeonse_n}건)
+              <NumMark kind="jeonse-median" k={`${row.complex_id}|${row.area_band}`} lo={row.jeonse_median_man} />
             </button>
           ) : sel ? (
             <p className="text-xs text-ink-muted">

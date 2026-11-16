@@ -1,0 +1,107 @@
+/**
+ * P20 단위 테스트: A-1 규칙 사용 기록·trace 밖 읽기, A-4 검증 필드·source_hint, A-5 민감도 계산, B 시나리오 1 정정.
+ * (C·D·E 단위 테스트는 tests/p20-*.test.ts(x))
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import type { Rule } from '../src/data/types';
+import { VERIFIED_FIELDS_EXEMPT, crossCheckRow, missingVerifiedFields } from '../src/data/types';
+import { setRuleSpy, type RuleUse } from '../src/engine/ruleSpy';
+import { afterTaxPct } from '../src/lib/opportunityModel';
+import { acqCostRateFromRules } from '../src/engine/funding';
+import { perturb } from '../scripts/review/rules-report';
+import { feasibleComplexes, pickFeasibleFavorite } from '../scripts/review/feasible';
+import { presetById } from '../src/dev/presets';
+
+const ROOT = path.resolve(__dirname, '..');
+const rulesFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/rules.json'), 'utf8')) as { rules: Rule[] };
+const RULES = rulesFile.rules;
+const ruleOf = (k: string) => RULES.find((r) => r.rule_key === k && r.effective_to === null)!;
+
+describe('P20 A-1 trace 밖 규칙 읽기도 기록한다', () => {
+  it('afterTaxPct는 규칙 id·검증 여부를 돌려주고(숫자는 그대로) 사용 기록을 남긴다', () => {
+    const seen: RuleUse[] = [];
+    setRuleSpy((u) => seen.push(u));
+    const r = afterTaxPct(3.45, RULES, '2026-11-16')!;
+    acqCostRateFromRules(RULES, '2026-11-16');
+    setRuleSpy(null);
+    expect(r.afterPct).toBeCloseTo(3.45 * (1 - 0.154), 10);
+    expect(r.rules).toEqual(['tax.interest_income.rate']);
+    expect(r.verified).toBe(false);
+    expect(seen.map((u) => u.rule_key)).toEqual(expect.arrayContaining(['tax.interest_income.rate', 'tax.acquisition.rate']));
+    expect(seen.find((u) => u.rule_key === 'tax.acquisition.rate')!.valueNull).toBe(true);
+  });
+  it('spy가 없으면 아무 일도 하지 않는다', () => {
+    expect(() => afterTaxPct(3, RULES, '2026-11-16')).not.toThrow();
+  });
+});
+
+describe('P20 A-4 규칙 검증 필드', () => {
+  it('verified 규칙 8개가 예외 목록과 같고, 지금은 세 필드가 모두 비어 있다(값을 지어내지 않음)', () => {
+    const verified = RULES.filter((r) => r.verified).map((r) => r.rule_key).sort();
+    expect(verified).toEqual([...VERIFIED_FIELDS_EXEMPT].sort());
+    for (const r of RULES.filter((x) => x.verified))
+      expect(missingVerifiedFields(r as unknown as Record<string, unknown>)).toEqual(
+        r.source_url ? ['verified_on', 'verified_by'] : ['verified_on', 'source_url', 'verified_by'],
+      );
+  });
+  it('새로 verified로 바꾸는 규칙은 verified_on·source_url·verified_by가 없으면 build:rules가 막는다', () => {
+    const row = { ...ruleOf('dsr.cap.tier1'), verified: true } as unknown as Record<string, unknown>;
+    expect(crossCheckRow(row).map((i) => i.message).join()).toMatch(/verified_on·source_url·verified_by/);
+    const ok = { ...row, verified_on: '2026-11-20', source_url: 'https://example.org/a', verified_by: '영현' };
+    expect(crossCheckRow(ok)).toEqual([]);
+  });
+  it('숫자를 내는 미검증 10개에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
+    const numeric = RULES.filter((r) => !r.verified && r.value !== null && r.effective_to === null);
+    expect(numeric).toHaveLength(10);
+    for (const r of numeric) {
+      const h = (r as Rule & { source_hint?: string }).source_hint;
+      expect(h, r.rule_key).toBeTruthy();
+      // 규칙 값(비율·금액)·조문 번호를 적지 않는다("1주택"·"제2금융권"·문서 이름 "10·15 대책" 같은 용어는 허용)
+      expect(h, r.rule_key).not.toMatch(/\d+(\.\d+)?\s*(%|％|억|만\s*원|원|퍼센트|%p)|제\s*\d+\s*조/);
+    }
+    const yaml = YAML.parse(fs.readFileSync(path.join(ROOT, 'data-src/rules.yaml'), 'utf8')) as { source_hint?: string }[];
+    expect(yaml.filter((r) => r.source_hint).length).toBe(10);
+  });
+});
+
+describe('P20 A-5 민감도 바꾸기', () => {
+  it('비율 ±1%p, %p ±1, 가격 구간 한도 ±10%, 숫자가 아닌 규칙은 null(원본은 그대로)', () => {
+    const ltv = ruleOf('ltv.regulated.no_home');
+    expect((perturb(ltv, 1)!.value as { ratio: number }).ratio).toBeCloseTo(0.41, 10);
+    expect((perturb(ruleOf('dsr.stress.capital_variable'), -1)!.value as { pp: number }).pp).toBe(2);
+    const band = perturb(ruleOf('cap.price_band'), 1)!.value as { bands: { cap_man: number }[] };
+    expect(band.bands.map((b) => b.cap_man)).toEqual([66000, 44000, 22000]);
+    expect(perturb(ruleOf('credit.over_100m'), 1)).toBeNull();
+    expect((ltv.value as { ratio: number }).ratio).toBe(0.4);
+  });
+  it('원문 대조 시트는 민감도 큰 순 카드 10개와 대조 칸', () => {
+    const md = fs.readFileSync(path.join(ROOT, 'docs/RULE_VERIFICATION.md'), 'utf8');
+    expect(md.match(/^## /gm)).toHaveLength(10);
+    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(10);
+  });
+});
+
+describe('P20 B 시나리오 1 정정', () => {
+  const s = presetById('baseline').build();
+  const f = feasibleComplexes(s.sections);
+  it('입력은 그대로(현금 8억·처분 4억·연소득 1억·시세 16억)', () => {
+    expect([s.sections.funding.cashMan, s.sections.funding.disposableAssetsMan, s.sections.loanCommon.annualIncomeMan, s.sections.mortgage.priceMan]).toEqual([
+      80000, 40000, 10000, 160000,
+    ]);
+  });
+  it('즐겨찾기 1번 = feasible 규칙 결과(대치·도곡, 등급 A 없음 → 2단계), 2곳 중 1곳만 조건 안', () => {
+    const p = pickFeasibleFavorite(f.list)!;
+    expect(p.step).toBe(2);
+    expect(s.favorites[0]!.id).toBe(p.pick.complex_id);
+    const inIds = new Set(f.list.map((c) => c.complex_id));
+    expect(s.favorites.map((x) => inIds.has(x.id))).toEqual([true, false]);
+    expect(s.favorites[1]!.id).toBe('kapt:A13583507');
+  });
+  it('담은 사무소 2곳(조건 안 단지 1곳·은마 1곳), 지도는 조건 안 단지의 동', () => {
+    expect(s.contactPlan.map((c) => c.complexKey)).toEqual([`complex:${s.favorites[0]!.id}`, 'complex:kapt:A13583507']);
+    expect(s.sections.map.bjd).toBe(s.favorites[0]!.bjd_code);
+  });
+});

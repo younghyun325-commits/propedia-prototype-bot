@@ -386,6 +386,8 @@ export function fundingMix(
         if (isPending(r)) {
           growthNull = { code: 'rule_not_ready', message: r.message };
         } else {
+          // P20 A-1 행별 필요 상승률이 쓴 규칙(이자소득세율 등)을 도우미 trace에도 남긴다(숫자는 그대로)
+          for (const tr of r.trace.rules) t.rule(tr.rule_key);
           requiredGrowth = r.value.g;
           if (r.value.g === null)
             growthNull = {

@@ -191,7 +191,10 @@ export default function S05CreditPage() {
           확인해요.
         </WarningBox>
       ) : (
-        <p className="text-sm text-ink-muted">규칙을 불러오는 중이에요…</p>
+        <p className="text-sm text-ink-muted">
+          {/* P20 C-5 실패면 계속 "불러오는 중"으로 두지 않는다(위 안내에서 다시 시도) */}
+          {view.status === 'error' ? '규칙을 불러오지 못했어요. 위 안내에서 다시 시도해 주세요' : '규칙을 불러오는 중이에요…'}
+        </p>
       )}
     </Card>
   );

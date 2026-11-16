@@ -2,6 +2,7 @@
  * P8 S12: 입력 상태(store) + 자금 계산 + 화면용 데이터 → 지역 목록 엔진(engine/regions.ts) 입력. 순수 함수.
  * 모든 계산은 브라우저에서 한다(사용자 입력을 밖으로 보내지 않는다).
  */
+import type { TraceRule } from '../engine/types';
 import type { ComplexesFile } from '../data/gangnam';
 import type { EstimatesFile, IndexFile } from '../data/estimates';
 import type { GosiFile } from '../data/gosi';
@@ -67,6 +68,17 @@ export function maxPurchasePrice(s: AnalysisSections, m: FundingModel | null): n
   if (!m.maxPrice || isPending(m.maxPrice)) return null;
   const v = m.maxPrice.value.withSelectedLoans.value.priceMan;
   return v > 0 ? v : null;
+}
+
+/**
+ * P20 A-2 S09 "고른 대출 포함" 최대 매입가를 만든 규칙(S12 최대 매입가·S13 조건 맞는 수 옆 "확인 전" 표시).
+ * 대출을 보지 않으면(자기자본) 규칙이 없어 빈 배열.
+ */
+export function maxPurchaseRules(s: AnalysisSections, m: FundingModel | null): TraceRule[] {
+  if (!m || s.funding.loanChoice === undefined) return [];
+  if (!(m.include.mortgage || m.include.credit)) return [];
+  if (!m.maxPrice || isPending(m.maxPrice)) return [];
+  return m.maxPrice.value.withSelectedLoans.trace.rules;
 }
 
 /** 평형대: 칩에서 고른 값 → S06에서 고른 아파트 단지의 평형대 → 30평대 */

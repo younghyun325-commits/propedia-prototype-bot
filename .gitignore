@@ -13,3 +13,6 @@ data-src/manual/*
 !data-src/manual/gosi-review.yaml
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋
 data-src/derived/official-apt-2*.json
+
+# P20 D 검토 스크린샷은 git에 넣지 않는다(npm run review:screens로 다시 만듦). INDEX.md만 추적
+docs/screens/review/*.png

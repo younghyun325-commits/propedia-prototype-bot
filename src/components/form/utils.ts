@@ -16,7 +16,7 @@ export function toggleMulti<V extends string>(
   return [...current.filter((x) => !exclusive.has(x)), v];
 }
 
-export type ChipRule = Pick<TraceRule, 'rule_key' | 'source_title' | 'checked_on' | 'verified'> & {
+export type ChipRule = Pick<TraceRule, 'rule_key' | 'source_title' | 'checked_on' | 'verified' | 'value_null'> & {
   source_url?: string | null;
 };
 
@@ -27,5 +27,6 @@ export function toChipRule(r: Rule): ChipRule {
     checked_on: r.checked_on,
     verified: r.verified,
     source_url: r.source_url,
+    ...(r.value === null ? { value_null: true } : {}),
   };
 }

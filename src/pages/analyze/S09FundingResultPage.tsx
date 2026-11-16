@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import NumMark from '../../components/NumMark';
+import RuleMark from '../../components/RuleMark';
 import { OFFICETEL_S09_WARN } from '../../lib/officetelNotes';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -9,6 +11,7 @@ import {
   MoneyInput,
   PendingNote,
   RuleChips,
+  toChipRule,
   type LimitRow,
 } from '../../components/form';
 import { focusRing } from '../../components/form/styles';
@@ -370,6 +373,7 @@ export default function S09FundingResultPage() {
               ? `주담대가 ${formatMan(t2.mortgageMan)}까지 늘어 합계 ${formatMan(t2.totalMan)}이에요`
               : `합계는 ${formatMan(t2.totalMan)}으로 같아요`}{' '}
             (신용대출이 1금융권일 때).
+            <RuleMark rules={cap2 ? [toChipRule(cap2)] : []} testId="tier2-note-mark" />
           </InfoNote>
         )}
         <WarningsList warnings={warnings} testId="plan-warnings" />
@@ -522,6 +526,7 @@ export default function S09FundingResultPage() {
           <LimitTable rows={rows} caption="주택담보대출 한도 후보" testId="limit-table" />
         )}
         <p className="mt-2 text-xs text-ink-muted">{mortgageCalc.trace.formula}</p>
+        {!v.blocked && <NumMark kind="loan-limit" k="mortgage" lo={mortgageCalc.value.limitMan} />}
       </Card>
     );
   }

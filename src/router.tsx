@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter, type RouteObject } from 'react-router-dom';
+import RouteError from './components/RouteError';
 import { Suspense } from 'react';
 import AppShell from './components/AppShell';
 import { SCREENS } from './screens';
@@ -83,6 +84,8 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
     { path: '/', element: <Navigate to="/analyze/conditions" replace /> },
     {
       element: <AppShell />,
+      // P20 C-5 화면을 그리다 예외가 나도 하얀 화면 대신 안내·다시 시도
+      errorElement: <RouteError />,
       children: SCREENS.map((s) => {
         const Page = SCREEN_COMPONENTS[s.id].Component;
         return { path: s.path, element: <Page /> };

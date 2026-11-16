@@ -1,0 +1,110 @@
+{
+ "cap.price_band": [
+  "S06",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "cost.purchase_brokerage.rate": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "cost.sale_brokerage.rate": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "cost.stock.trading": [
+  "S11"
+ ],
+ "credit.income_multiple": [
+  "S07",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "credit.over_100m": [
+  "S05",
+  "S07",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "dsr.cap.tier1": [
+  "S03",
+  "S05",
+  "S07",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "dsr.cap.tier2": [
+  "S03",
+  "S09"
+ ],
+ "dsr.stress.capital_variable": [
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "ltv.regulated.multi_home": [
+  "S06",
+  "S08",
+  "S09"
+ ],
+ "ltv.regulated.no_home": [
+  "S06",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "tax.acquisition.rate": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "tax.capital_gains": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "tax.holding": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "tax.interest_income.rate": [
+  "S09",
+  "S10",
+  "S11",
+  "S12"
+ ],
+ "tax.stock.dividend": [
+  "S11"
+ ],
+ "tax.stock.domestic_capital_gains": [
+  "S11"
+ ]
+}

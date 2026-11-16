@@ -29,18 +29,32 @@ export interface Broker extends BrokerCore {
 
 /** brokers-detail.json: id → [대표자|null, 주소, 상태] */
 export const BROKER_DETAIL_FIELDS = ['rep_name', 'address', 'status'] as const;
-export const BrokerDetailsFileSchema = z.strictObject({
-  generated_at: z.string(),
-  fields: z.tuple([z.literal('rep_name'), z.literal('address'), z.literal('status')]),
-  details: z.record(z.string(), z.tuple([z.string().nullable(), z.string(), z.string()])),
-});
+export const BrokerDetailsFileSchema = z.union([
+  z.strictObject({
+    generated_at: z.string(),
+    fields: z.tuple([z.literal('rep_name'), z.literal('address'), z.literal('status')]),
+    details: z.record(z.string(), z.tuple([z.string().nullable(), z.string(), z.string()])),
+  }),
+  // P20 E-3 `build:brokers -- --no-rep`: 대표자 필드 자체가 없는 판(HUMAN_TODO H-03 확인 전 배포용)
+  z.strictObject({
+    generated_at: z.string(),
+    fields: z.tuple([z.literal('address'), z.literal('status')]),
+    details: z.record(z.string(), z.tuple([z.string(), z.string()])),
+  }),
+]);
 export type BrokerDetailsFile = z.infer<typeof BrokerDetailsFileSchema>;
 
 /** 두 파일 → 사무소 목록. 사전에 없는 id는 주소 '' (화면에서 "주소 정보 없음") */
 export function mergeBrokers(core: readonly BrokerCore[], det: BrokerDetailsFile | null): Broker[] {
   return core.map((c) => {
     const d = det?.details[c.id];
-    return { ...c, reg_no: c.id, rep_name: d?.[0] ?? null, address: d?.[1] ?? '', status: d?.[2] ?? '' };
+    // 대표자 없는 판(--no-rep)은 [주소, 상태]
+    if (det && det.fields[0] !== 'rep_name') {
+      const x = d as [string, string] | undefined;
+      return { ...c, reg_no: c.id, rep_name: null, address: x?.[0] ?? '', status: x?.[1] ?? '' };
+    }
+    const x = d as [string | null, string, string] | undefined;
+    return { ...c, reg_no: c.id, rep_name: x?.[0] ?? null, address: x?.[1] ?? '', status: x?.[2] ?? '' };
   });
 }
 

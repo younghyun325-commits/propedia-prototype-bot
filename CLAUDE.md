@@ -334,6 +334,21 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P19 G·I) REVIEW_CHECKLIST.md는 S01~S17 형식(보여야 하는 것·직접 해 볼 것·틀리기 쉬운 곳·기록 칸), 기대값 표는 `npm run review:expected`만 쓴다(손으로 넣지 않음,
   docs/review/expected.json, 화면 값이 바뀌면 테스트가 갱신하라고 실패). HUMAN_TODO는 3단계(배포 전 필수·배포 후 가능·선택)·번호 `H-nn`, 다른 문서는 이 번호로 가리킨다
   (tests/docs-links.test.ts). 배포 준비는 docs/DEPLOY_PREP.md·docs/vercel.json.draft(루트 vercel.json은 그대로)까지만.
+- (P20 A) **화면의 규칙 기반 숫자는 같은 카드·행 안에 "확인 전"(값이 있는 미검증 규칙)·"반영 안 됨"(값이 null인 규칙) 표시를 둔다(테스트로 강제).**
+  표시는 RuleChip(규칙 칩, null이면 "반영 안 됨" 배지도)·RuleMark(components/RuleMark.tsx, 숫자 옆 배지 + `data-calc-rules`)·TraceButton(접혀 있어도 summary에 배지)·요약 패널 항목(`SummaryItem.rules`).
+  엔진은 규칙을 꺼낼 때마다 trace.rules(+`value_null`)에 남기고 src/engine/ruleSpy.ts `noteRuleUse`로 사용을 알린다(trace 밖 직접 읽기 afterTaxPct·acqCostRateFromRules·assumptionOf 포함).
+  tests/rule-badges.test.tsx(시나리오 4 × 17화면): 표식이 있는 카드에 맞는 배지, 그 화면에서 읽힌 미검증·null 규칙은 표식이 있거나 tests/helpers/ruleBadges.ts `NOT_SHOWN`(숫자가 없는 이유)에 있어야 한다.
+  `npm run report:rules` → docs/RULE_USAGE.md(사용처 지도)·docs/RULE_VERIFICATION.md(원문 대조 시트, 민감도 = 엔진 재계산, 내부 문서).
+- (P20 A-4) rules.yaml `verified: true`면 `verified_on`·`source_url`·`verified_by` 필수(build:rules가 막음, P20 전 검증 8개는 `VERIFIED_FIELDS_EXEMPT` — 값을 지어내지 않으려고 비워 둠).
+  `source_hint`(원문을 찾을 법령·기관 이름과 찾을 말)는 숫자를 내는 미검증 10개에 있다. 조문 번호·숫자를 추측해 적지 않는다.
+- (P20 B) 시나리오 1 = "기준(조건 안 단지 + 조건 밖 은마)": 입력(현금 8억·처분 4억·연소득 1억·시세 16억)은 그대로, 즐겨찾기 1번은 `npm run review:feasible`
+  규칙(대치·도곡 → 등급 A → 매매 건수, 없으면 같은 두 동에서 가장 높은 등급, scripts/review/feasible.ts `pickFeasibleFavorite`)으로 고른 조이너스도곡, 2번 은마(조건 밖 예시).
+- (P20 C) 화면 간 숫자 일치는 숨은 표식 components/NumMark.tsx(est-range·funds·jeonse-median·wolse-range·loan-limit, 원 단위)를 같은 값이 보이는 모든 곳에 두고
+  tests/cross-screen-numbers.test.tsx가 대조한다. 자료 불러오기 실패는 로더가 src/store/dataErrors.ts에 남기고 AppShell DataErrorBanner가 "자료를 불러오지 못했어요 + 자료 이름 + 다시 시도",
+  라우트 오류는 components/RouteError.tsx(errorElement). 저장값 손상은 src/store/recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전 → 형식이 맞는 부분만, 원본은
+  `propedia-backup-손상-<시각>` 키 하나, 안내 한 번). 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
+- (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-13, 영현님만 confirmed로 바꿈) + `npm run check:release`
+  (열린 관문이면 실패, 일반 test·CI에 넣지 않음). H-03 확인 전 배포는 `npm run build:brokers -- --no-rep`(대표자 필드 없는 brokers-detail.json).
 
 ## 2. 기술 스택
 
@@ -415,7 +430,12 @@ src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개�
 src/dev/presets.ts         P19 검토용 시나리오 4개(개발 전용, /dev/preset·스모크·스크린샷·기대값이 같이 씀)
 src/store/schema.ts        P19 store 상태 zod 스키마(프리셋·테스트용)
 src/config/dataSources.ts  P19 자료 출처 카드(/sources, src/pages/SourcesPage.tsx)
-scripts/review/            P19 dataStatus.ts(/dev/status·report:data)·report-data.ts·expected.ts(review:expected)·screens.ts(review:screens, CDP 헤드리스 Chrome)
+scripts/review/            P19 dataStatus.ts(/dev/status·report:data)·report-data.ts·expected.ts(review:expected)·screens.ts(review:screens, CDP 헤드리스 Chrome, P20 가로 넘침 → docs/review/LAYOUT.md)
+                           P20 rules-report.ts(report:rules)·feasible.ts(review:feasible)·terms.ts(review:terms)
+scripts/check-release.ts   P20 배포 관문·dist·키·H-03 대표자 점검(check:release). 관문은 data-src/release-gates.yaml
+src/engine/ruleSpy.ts      P20 규칙 사용 기록(테스트·감사용, 평소 아무것도 안 함)
+src/components/            P20 RuleMark.tsx(확인 전·반영 안 됨 배지)·NumMark.tsx(화면 간 숫자 표식)·DataErrorBanner.tsx·RouteError.tsx·RecoveryNotice.tsx
+src/store/dataErrors.ts·recovery.ts P20 자료 불러오기 실패 모음, 저장값 손상 복구
 docs/DEPLOY_PREP.md        P19 배포 준비(계획만)·docs/vercel.json.draft·docs/DATA_ASOF.md·docs/review/(ISSUES.md·expected.json)·docs/screens/review/(INDEX.md)
 src/lazyScreens.tsx        P18 화면별 지연 로드(SCREEN_LOADERS·lazyWithPreload·prefetchScreen·preloadAllScreens)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
@@ -523,6 +543,10 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run report:data`               | P19 docs/DATA_ASOF.md(자료 파일·규칙 검증·꺼 둔 기능·추정 현황, 읽기만, 네트워크 없음) |
 | `npm run review:expected`           | P19 시나리오 1로 화면을 렌더해 핵심 숫자 → docs/review/expected.json + REVIEW_CHECKLIST.md 기대값 표 |
 | `npm run review:screens`            | P19 `npm run build` 뒤. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔 |
+| `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
+| `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
+| `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
+| `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음) |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -714,7 +738,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P17 P16 마무리·교육 인프라(학교·통학구역·학원·도서관) 지역 목록·지도 반영** ← 완료(2026-11-16, 배포 없음)
 - **P18 화면별 지연 로드·연락 준비 흐름(S15 중개사무소·S16 통화 준비·S17 통화 기록)** ← 완료(2026-11-16, 배포 없음)
 - **P19 검토 준비(통화 대본 보완·검토용 프리셋·현황 화면·출처 화면·체크리스트·배포 준비 문서)** ← 완료(2026-11-16, 배포 없음)
-- **P20 이후** 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P20 검토 전 자체 감사(규칙 표시 전수 감사·기준 시나리오 정정·자동 검사·배포 관문 명령)** ← 완료(2026-11-16, 배포 없음)
+- **P21 이후** 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1017,3 +1042,21 @@ J: lint 미사용 eslint-disable 1개 지움(경고 29, 남은 것은 모두 rea
 ("시세를 넣지 않아 … 비교하지 않았어요", "매입가와 대출이 정해져야 …"). 학원 제외 스위치는 명세대로 S13·S16에 두었다(S01 단일 입력의 예외, P17 넓히기 칩과 같은 성격).
 기대값 생성은 화면을 실제로 렌더해 뽑는 vitest 파일(쓰기 모드)로 했다. 출처 카드의 이용 조건은 데이터셋 페이지 표기를 읽은 것만 "제한 없음"으로 적고(원문 재확인은 H-05), 실거래 4종·K-apt·ECOS·finlife·고시는 "이용 조건 확인 중".
 프리셋 시나리오 1의 "보통 수준" 자산·소득은 현금 8억 + 처분 4억, 연소득 1억, 시세 16억으로 정했다(은마 30평대 추정 중심 35억보다 낮아 은마는 조건 밖이 됨 — 실제 사람 값 아님).
+
+**2026-11-16 · P20** — 검토 전 자체 감사. 배포 없음(push·vercel·브랜치 삭제·이력 고쳐쓰기·루트 vercel.json 변경 안 함). 시작: 테스트 1,121개, 첫 화면 JS gzip 94.5KB, lint 0 오류·경고 29, .git 52MB.
+A: 엔진 규칙 읽기는 trace.rules(+value_null)와 ruleSpy로 모두 기록(trace 밖 3곳 afterTaxPct·acqCostRateFromRules·assumptionOf 포함, 숫자 그대로, 도우미 행의 기회비용 규칙도 도우미 trace에).
+rule-badges(시나리오 4 × 17화면 = 68건)로 찾아 표시를 더한 곳: S10 세후 금리 줄, 요약 패널(DSR 여유·원리금 한도·LTV 한도·신용·주담대 한도·마련 가능·부족·최대 시세·자기자본·대출·필요 연 상승률),
+근거 버튼 summary(접혀 있어도), 규칙 칩·근거 버튼의 값 없는 규칙 "반영 안 됨"(S07·S09·S10·S11·S12 카드), S03 "2금융권 50%" 문장, S08 한도 카드(DSR 한도 칩 — trace에 없던 dsr.cap), S09 2금융권 문장·도우미 표(DSR·필요 연 상승률),
+S11 주가지수 행 주식 세금·수수료, S12 최대 매입가, S13 '이 동' 조건 맞는 수 아래 "최대 매입가 기준". 숫자가 없는 화면의 읽기(요약 패널이 미리 하는 자금 계산 등)는 NOT_SHOWN에 이유와 함께.
+RULE_USAGE.md(44개, 코드가 읽지 않는 문서용 규칙 7: officetel.* 4·housing_count.officetel_residential·realization.house·land), RULE_VERIFICATION.md 민감도 상위 tax.interest_income.rate·cap.price_band·dsr.stress.capital_variable.
+A-4: verified 8개는 모두 verified_on·verified_by 없음(가정 5개는 source_url도 없음) → VERIFIED_FIELDS_EXEMPT로 고정, 새로 verified면 세 필드 필수. source_hint 10개(문서·기관 이름과 찾을 말만, 숫자·조문 없음).
+B: review:feasible(최대 매입가 16억 1,200만, 30평대 조건 안 13곳: 논현 3·도곡 1·세곡 1·역삼 5·자곡 2·청담 1). 대치·도곡에 등급 A 조건 안 단지가 없어 2단계(같은 두 동, 가장 높은 등급)로 조이너스도곡(C, 5건),
+참고 후보 강남자곡힐스테이트아파트(B, 126건). 입력은 그대로. 시나리오 이름 "기준(조건 안 단지 + 조건 밖 은마)", 사무소 현대한마음공인중개사사무소·금마로공인중개사사무소, 지도 도곡동(조건 맞는 1곳).
+C-1 숨은 표식 NumMark(est-range·funds·jeonse-median·wolse-range·loan-limit) — 시나리오 1~3 불일치 0. C-2 TERMS.md(8개 개념 모두 표현 둘 이상, 보고만). C-3 vitest-axe 0.1.0(MIT, axe-core 4.14.0 MPL-2.0, 개발 의존성만):
+위반 7건 고침(S09 빈 표 머리·이름 없는 입력, S13 dl 안 p·제목 단계·전월세 표 제목, S14 dl 안 p·제목 단계), color-contrast·region은 끔(jsdom·구조). C-4 900·1280 54건 중 넘침은 이번에 더한 요약 패널 배지(S07 1280) 하나 → 값만 줄임으로 고쳐 0건.
+C-5 공용 안내 DataErrorBanner + RouteError(errorElement), S05·S06이 rules.json 실패 때 "불러오는 중"에 멈추던 것 고침. C-6 recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전, 백업 키 1개, 안내 한 번), 기존 마이그레이션 테스트 통과.
+D: .git 52MB(pack 51.3MiB), 큰 blob은 data-src/derived 4~4.5MB 파일들·목업 PNG. 검토 PNG 83장은 추적 중지(b7a2f26에 26.0MB 남음, 이력 정리는 DEPLOY_PREP 선택지). 과거 스크린샷 p13·p16·p17·p18 합계 6.1MB(5MB 넘음, 지우지 않고 보고).
+E: release-gates.yaml(H-01~H-13 open), check:release(열린 관문 13 + H-03 대표자 막힘으로 실패 — 정상), build:brokers --no-rep(대표자 필드 없는 판, 공개 파일은 그대로).
+끝: 테스트 1,254개(+133, 용어 1개는 review:terms 전용이라 건너뜀), 첫 화면 JS 97.0KB(오류 안내·복구 안내 포함, 자료 로더는 다시 시도 때만 받음), lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens 통과.
+해석: 규칙 표식이 "숫자 옆"이 아니라 같은 카드에 있는 곳(도우미 표·S13 패널)은 카드 안 한 줄로 두었다(접기 목록을 따로 만들지 않음). source_hint의 "10·15 주택시장 안정화 대책"·"제2금융권"·"1주택"은 문서·용어 이름이라 숫자 금지 검사에서 뺐다.
+화면 간 일치 검사에서 S12 '전세 중앙값'(면적 보정값)과 S10·S11·S16 '전세 중앙값'(보정 전)은 같은 시나리오에서 같은 단지가 겹치지 않아 비교되지 않았다(다른 값을 같은 이름으로 부를 수 있음 — 검토 항목).

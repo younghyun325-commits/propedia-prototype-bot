@@ -10,6 +10,7 @@ import {
   Toggle,
   toChipRule,
 } from '../../components/form';
+import RuleMark from '../../components/RuleMark';
 import { IconCalc, IconCash, IconLayers, IconPercent, IconShield } from '../../components/Icons';
 import { SCORE_BAND_OPTIONS } from '../../config/options';
 import { getRule } from '../../engine/rules';
@@ -160,7 +161,8 @@ export default function S03LoanCommonPage() {
       {previewBody}
       <InfoNote className="mt-4">
         DSR(모든 대출의 연간 원리금 ÷ 연 소득)은 1금융권 {ratioText(tier1)}, 2금융권{' '}
-        {ratioText(tier2)} 이하로 정해져요. 스트레스 DSR 가산금리는 대출 종류·지역에 따라 다음
+        {ratioText(tier2)} 이하로 정해져요.
+        <RuleMark rules={[tier1, tier2].filter((r) => !!r).map((r) => toChipRule(r!))} testId="s03-dsr-note-mark" /> 스트레스 DSR 가산금리는 대출 종류·지역에 따라 다음
         단계에서 반영해요.
       </InfoNote>
     </Card>

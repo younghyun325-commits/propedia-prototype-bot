@@ -5,6 +5,7 @@
  * - store callLogs(이 기기 localStorage, 최대 300건 — 넘으면 이 앱 확인 모달 후 오래된 것부터 지움).
  * - CSV: 브라우저에서 Blob으로 만든다(네트워크 없음, UTF-8 BOM). 전부 지우기: callLogs·callPrep·contactPlan(즐겨찾기는 남김).
  */
+import NumMark from '../../components/NumMark';
 import { useMemo, useState } from 'react';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -367,6 +368,13 @@ export default function S17CallLogPage() {
                                   · {pos}
                                 </span>
                               )}
+                              {(() => {
+                                const p = d.placeByKey.get(l.complexKey);
+                                const e = estimateOf(p);
+                                return p && e && p.kind !== 'parcel' ? (
+                                  <NumMark kind="est-range" k={`${p.id}|${p.band}`} lo={e.low} hi={e.high} complex={p.id} area={p.band ?? undefined} />
+                                ) : null;
+                              })()}
                             </p>
                           )}
                           {l.memo && <p className="whitespace-pre-wrap text-ink-sub">{l.memo}</p>}

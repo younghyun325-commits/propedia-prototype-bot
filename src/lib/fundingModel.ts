@@ -3,6 +3,7 @@
  * 화면(S03~S09)과 요약 패널이 같은 계산을 쓰도록 한곳에 모은다.
  * 규제 숫자는 여기서도 쓰지 않는다(엔진이 rules에서 읽는다).
  */
+import { noteRuleUse } from '../engine/ruleSpy';
 import type {
   AssumptionValue,
   CreditProduct,
@@ -92,6 +93,7 @@ const n0 = (v: number | null | undefined) => (v === undefined || v === null ? 0 
 
 function assumptionOf(rules: readonly Rule[], key: string, asOf: string): AssumptionValue | null {
   const r = getRule(rules, key, asOf);
+  if (r) noteRuleUse(r);
   return r && r.unit === 'assumption' && r.value !== null ? r.value : null;
 }
 

@@ -5,6 +5,9 @@
  * - URL에는 bjd와 지도 값(sel·c·z·layers·base)만. 사용자 입력 값은 넣지 않는다.
  * 점수·순위 없음.
  */
+import NumMark from '../../components/NumMark';
+import { maxPurchaseRules } from '../../lib/regionsModel';
+import RuleMark from '../../components/RuleMark';
 import AcademyBreakdown, { AcademyExcludeSwitch } from '../../components/AcademyBreakdown';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -87,6 +90,7 @@ function Num({ label, value, testId }: { label: string; value: ReactNode; testId
 function DongPanel({
   summaries,
   limitKnown,
+  limitRules = [],
   mode,
   rentRanges,
   types,
@@ -96,6 +100,8 @@ function DongPanel({
 }: {
   summaries: DongSummary[];
   limitKnown: boolean;
+  /** P20 A-2 조건 맞는 수의 기준인 최대 매입가를 만든 규칙(실거주·아파트일 때) */
+  limitRules?: { rule_key: string; verified: boolean; value_null?: boolean }[];
   mode: string;
   rentRanges: Parameters<typeof RentRangeTable>[0]['file'];
   types: readonly ('apartment' | 'officetel')[];
@@ -109,13 +115,14 @@ function DongPanel({
   return (
     <div className="space-y-4" data-testid="dong-summary-panel">
       <div>
-        <h3 className="text-base font-semibold">{first.dong_name}</h3>
+        <h2 className="text-base font-semibold">{first.dong_name}</h2>
         <p className="text-xs text-ink-muted">
           매수 후 {mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요
         </p>
       </div>
       {summaries.map((s) => (
-        <dl
+        // P20 C-3 <dl> 안에는 dt·dd 묶음만(제목 줄은 dl 밖으로, 모양은 그대로)
+        <div
           key={s.asset}
           className="rounded-control bg-white/60 p-2 text-xs"
           data-testid={`dong-summary-${s.asset}`}
@@ -123,6 +130,7 @@ function DongPanel({
           <p className="mb-1 font-semibold">
             {ASSET_TEXT[s.asset]} · {anyBandLabel(s.band as never)}
           </p>
+          <dl>
           <Num
             label="조건 맞는 단지×평형대"
             testId="dong-matches"
@@ -132,6 +140,14 @@ function DongPanel({
                 : `${s.matches}곳`
             }
           />
+          {s.matches !== null && limitRules.length > 0 && s.asset === 'apartment' && (
+            <div className="text-[11px] text-ink-muted">
+              <dt className="inline">최대 매입가 기준</dt>
+              <dd className="inline">
+                <RuleMark rules={limitRules} testId="dong-limit-mark" />
+              </dd>
+            </div>
+          )}
           {s.deposit_ge > 0 && (
             <Num
               label="받을 보증금 ≥ 추정 시세"
@@ -153,7 +169,8 @@ function DongPanel({
             testId="dong-gosi"
             value={`항목 ${s.gosi_items} · 사업 ${s.gosi_projects}`}
           />
-        </dl>
+          </dl>
+        </div>
       ))}
       {!limitKnown && (
         <p className="text-xs text-ink-muted">
@@ -207,10 +224,10 @@ function DongPanel({
         </p>
       </section>
       <div className="text-xs">
-        <RentRangeTable file={rentRanges} bjd={first.bjd_code} assetTypes={types} />
+        <RentRangeTable file={rentRanges} bjd={first.bjd_code} assetTypes={types} headingLevel={3} />
       </div>
       <section className="text-xs" data-testid="no-location">
-        <h4 className="font-semibold">위치 없음 {noLocation.length}곳</h4>
+        <h3 className="font-semibold">위치 없음 {noLocation.length}곳</h3>
         {noLocation.length === 0 ? (
           <p className="text-ink-muted">이 동 단지는 모두 지도에 있어요</p>
         ) : (
@@ -363,9 +380,14 @@ function AppCard({
             label={`추정 시세 범위(${anyBandLabel(row.row.area_band as never)})`}
             testId="card-range"
             value={
-              row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null
-                ? `${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`
-                : '—'
+              row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null ? (
+                <>
+                  {`${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`}
+                  <NumMark kind="est-range" k={`${row.complex_id}|${row.row.area_band}`} lo={row.row.low_man} hi={row.row.high_man} complex={row.complex_id} area={row.row.area_band} />
+                </>
+              ) : (
+                '—'
+              )
             }
           />
           <Num label="신뢰도" testId="card-grade" value={row.row.grade ?? '—'} />
@@ -379,7 +401,14 @@ function AppCard({
               label="필요한 내 돈(중심값 기준)"
               testId="card-funds"
               value={
-                row.funds_needed === null ? '보증금 자료 없음' : formatManShort(row.funds_needed)
+                row.funds_needed === null ? (
+                  '보증금 자료 없음'
+                ) : (
+                  <>
+                    {formatManShort(row.funds_needed)}
+                    <NumMark kind="funds" k={`${row.complex_id}|${row.row.area_band}`} lo={row.funds_needed} />
+                  </>
+                )
               }
             />
           )}
@@ -669,6 +698,12 @@ export default function S13MapPage() {
         : p.maxPriceMan) !== null,
   );
 
+  // P20 A-2 '이 동' 조건 맞는 수의 기준(최대 매입가) 규칙
+  const limitRules = useMemo(
+    () => (isDepositMode(mode) ? [] : maxPurchaseRules(view.sections, view.model)),
+    [mode, view.sections, view.model],
+  );
+
   // 지도에 넘길 값(화면 메모리, URL·저장 없음)
   useEffect(() => {
     if (!input || !join || !bjd) return;
@@ -682,6 +717,7 @@ export default function S13MapPage() {
         <DongPanel
           summaries={summaries}
           limitKnown={limitKnown}
+          limitRules={limitRules}
           mode={USE_MODE_LABEL[mode].replace(/^매수 후 /, '')}
           rentRanges={rentRanges.data ?? null}
           types={types}
@@ -735,6 +771,7 @@ export default function S13MapPage() {
     eduById,
     eduFile.data,
     eduChips,
+    limitRules,
   ]);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다

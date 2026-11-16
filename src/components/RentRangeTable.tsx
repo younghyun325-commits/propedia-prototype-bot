@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import NumMark from './NumMark';
 import type { RentRangeRow, RentRangesFile } from '../data/rentRanges';
 import { anyBandLabel, type AssetType } from '../engine/areaBand';
 import {
@@ -29,7 +30,7 @@ function Q({ q }: { q: RentRangeRow['jeonse']['deposit'] }) {
 }
 
 /** 한 유형의 평형대 × (전세·월세 보증금·월세) 표. 월세 칸을 누르면 보증금 구간별 월세 중앙값을 펼친다 */
-function OneType({ rows, asset }: { rows: RentRangeRow[]; asset: AssetType }) {
+function OneType({ rows, asset, bjd }: { rows: RentRangeRow[]; asset: AssetType; bjd?: string | null }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="overflow-x-auto" data-testid={`rent-range-${asset}`}>
@@ -76,7 +77,10 @@ function OneType({ rows, asset }: { rows: RentRangeRow[]; asset: AssetType }) {
                       <Q q={r.wolse.rent} />
                     )}
                   </td>
-                  <td className="px-2 py-1.5 text-right">{r.wolse.n.toLocaleString('ko-KR')}</td>
+                  <td className="px-2 py-1.5 text-right">
+                    {r.wolse.n.toLocaleString('ko-KR')}
+                    {bjd && <NumMark kind="wolse-range" k={`${bjd}|${asset}|${r.band}`} lo={r.wolse.rent.p25} hi={r.wolse.rent.p75} />}
+                  </td>
                 </tr>
                 {open === k && (
                   <tr>
@@ -119,15 +123,19 @@ export default function RentRangeTable({
   bjd,
   assetTypes,
   title = '이 동 전월세 범위',
+  headingLevel = 4,
 }: {
   file: RentRangesFile | null;
   bjd: string | null;
   assetTypes: readonly AssetType[];
   title?: string;
+  /** P20 C-3 놓이는 자리의 제목 단계에 맞춘다(기본 h4, S13 패널은 h3) */
+  headingLevel?: 3 | 4;
 }) {
+  const H = headingLevel === 3 ? 'h3' : 'h4';
   return (
     <section data-testid="dong-rent-ranges">
-      <h4 className="text-sm font-semibold text-ink">{title}</h4>
+      <H className="text-sm font-semibold text-ink">{title}</H>
       <p className="text-xs text-ink-muted" data-testid="rent-range-basis">
         {RANGE_BASIS_TEXT}
         {file ? ` · ${file.period.from}~${file.period.to}` : ''}. {RANGE_MIDDLE_NOTE}. 거래 5건
@@ -142,7 +150,7 @@ export default function RentRangeTable({
               {assetTypes.length > 1 && (
                 <p className="text-xs font-medium text-ink-sub">{ASSET_LABEL[t]}</p>
               )}
-              <OneType rows={dongRangeRows(file, bjd, t)} asset={t} />
+              <OneType rows={dongRangeRows(file, bjd, t)} asset={t} bjd={bjd} />
             </div>
           ))}
         </div>

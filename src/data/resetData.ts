@@ -4,6 +4,7 @@ import { resetProductsCache } from './loadProducts';
 import { resetRatesCache } from './loadRates';
 import { resetRulesCache } from './loadRules';
 import { resetMapCache } from './mapData';
+import { clearAllDataErrors } from '../store/dataErrors';
 
 export function resetAllDataCaches(): void {
   resetRulesCache();
@@ -11,4 +12,5 @@ export function resetAllDataCaches(): void {
   resetProductsCache();
   resetGangnamCache();
   resetMapCache();
+  clearAllDataErrors();
 }

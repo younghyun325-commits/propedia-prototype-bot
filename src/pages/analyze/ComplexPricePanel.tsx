@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import NumMark from '../../components/NumMark';
 import { gangnamLoaders } from '../../data/loadGangnam';
 import { OFFICETEL_BAND_LABEL, anyBandLabel } from '../../engine/areaBand';
 import OfficetelNotes from '../../components/OfficetelNotes';
@@ -62,6 +63,7 @@ function OfficetelPricePanel() {
         {src?.kind === 'estimate' && (
           <p className="mt-1 text-ink-sub" data-testid="estimate-range">
             범위 {formatRange(src.lowMan, src.highMan)}
+            <NumMark kind="est-range" k={`${sel.complexId}|${sel.band}`} lo={src.lowMan} hi={src.highMan} complex={sel.complexId} area={sel.band} />
           </p>
         )}
         {row && row.mid_man !== null && (
@@ -162,6 +164,7 @@ function ApartmentPricePanel() {
         <>
           <p className="mt-1 text-ink-sub" data-testid="estimate-range">
             범위 {formatRange(src.lowMan, src.highMan)}
+            <NumMark kind="est-range" k={`${sel.complexId}|${sel.band}`} lo={src.lowMan} hi={src.highMan} complex={sel.complexId} area={sel.band} />
           </p>
           {row?.range_basis === 'calibrated' && (
             <p className="text-xs text-ink-muted" data-testid="range-note">

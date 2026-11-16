@@ -175,6 +175,7 @@ async function main(): Promise<void> {
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
 
     const shots = shotList();
+    const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
     for (const [n, shot] of shots.entries()) {
       const screen = SCREENS.find((x) => x.id === shot.screen)!;
@@ -194,6 +195,11 @@ async function main(): Promise<void> {
       const t1 = Date.now();
       while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
       await sleep(shot.screen === 'S13' ? 2500 : 700);
+      // P20 C-4 가로 넘침(900·1280): 문서 전체가 창보다 넓으면 넘침, 창 오른쪽을 넘는 요소 상위 3개(폭 큰 순)
+      if (LAYOUT_WIDTHS.includes(shot.width)) {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        layout.push({ ...shot, ...r });
+      }
       // 안쪽 스크롤 영역(본문·요약 패널)까지 보이게 높이를 늘린다
       const h = await evalJs<number>(
         `Math.min(${MAX_HEIGHT}, Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('main, aside, [class*="overflow-y-auto"]')].map((e) => e.scrollHeight + e.getBoundingClientRect().top)))`,
@@ -206,6 +212,7 @@ async function main(): Promise<void> {
       console.log(`[${n + 1}/${shots.length}] ${shot.file} (${shot.width}×${height})`);
     }
     writeIndex(shots);
+    writeLayout(layout);
   } finally {
     try {
       cdp?.close();
@@ -223,11 +230,61 @@ async function main(): Promise<void> {
   }
 }
 
+// ── P20 C-4 가로 넘침 ─────────────────────────────────────────
+export const LAYOUT_WIDTHS: readonly number[] = [900, 1280];
+export interface LayoutCheck {
+  scrollWidth: number;
+  innerWidth: number;
+  overflow: boolean;
+  offenders: { tag: string; cls: string; width: number; right: number }[];
+}
+/** 브라우저에서 돌리는 검사(문자열). 가로 스크롤 상자(overflow-x auto·scroll) 안의 요소는 상자가 넘침을 받아 주므로 빼고 센다 */
+export const LAYOUT_PROBE = `(() => {
+  const iw = window.innerWidth;
+  const sw = document.documentElement.scrollWidth;
+  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const c = String(p.className && p.className.baseVal !== undefined ? p.className.baseVal : p.className); if (/(^|\\s)(overflow-x-auto|overflow-auto|overflow-x-scroll)(\\s|$)/.test(c) || p.tagName === 'svg') return true; } return false; };
+  const offs = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.right <= iw + 1 || inScroller(el)) continue;
+    offs.push({ tag: el.tagName.toLowerCase(), cls: String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).slice(0, 80), width: Math.round(r.width), right: Math.round(r.right) });
+  }
+  offs.sort((a, b) => b.width - a.width);
+  return { scrollWidth: sw, innerWidth: iw, overflow: sw > iw, offenders: offs.slice(0, 3) };
+})()`;
+
+export function layoutMarkdown(rows: readonly (Shot & LayoutCheck)[]): string {
+  const bad = rows.filter((r) => r.overflow || r.offenders.length);
+  const L = [
+    '# 가로 넘침 검사 (LAYOUT)',
+    '',
+    '`npm run review:screens`가 폭 900·1280에서 화면마다 `document.documentElement.scrollWidth > window.innerWidth`(문서 가로 넘침)와',
+    '창 오른쪽을 넘는 요소(일부러 가로 스크롤을 둔 상자 overflow-x-auto·overflow-auto 안은 제외) 상위 3개를 적는다. 지도(S13)는 1440만 찍어 이 표에 없다.',
+    '',
+    `검사 ${rows.length}건 · 넘침 또는 넘는 요소가 있는 화면 ${bad.length}건.`,
+    '',
+    '| 파일 | 폭 | 문서 폭 | 넘침 | 넘는 요소(태그 · 클래스 · 폭/오른쪽 끝) |',
+    '| --- | ---: | ---: | --- | --- |',
+    ...rows.map(
+      (r) =>
+        `| ${r.file} | ${r.innerWidth} | ${r.scrollWidth} | ${r.overflow ? '예' : '아니오'} | ${r.offenders.map((o) => `${o.tag} · ${o.cls.replace(/\|/g, '/') || '-'} · ${o.width}/${o.right}`).join('<br>') || '-'} |`,
+    ),
+    '',
+  ];
+  return L.join('\n');
+}
+function writeLayout(rows: readonly (Shot & LayoutCheck)[]): void {
+  fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT.md'), layoutMarkdown(rows), 'utf8');
+}
+
 /** docs/screens/review/INDEX.md */
 export function writeIndex(shots: Shot[]): void {
   const name = (id: PresetId) => PRESETS.find((p) => p.id === id)!.name;
   const L: string[] = [
     '# 검토용 스크린샷 (P19)',
+    '',
+    '> P20부터 이 폴더의 PNG는 git에 넣지 않는다(.gitignore, 이 INDEX.md만 추적). 언제든 `npm run build && npm run review:screens`로 다시 만든다.',
     '',
     '`npm run review:screens`가 만든다(미리보기 서버 + 헤드리스 Chrome, 시나리오는 src/dev/presets.ts). 폭 1440·1280·900, S13 동네 지도는 1440만.',
     '높이는 화면 안쪽 스크롤 영역까지 펼쳐 찍었다(최대 7,000px). 미리보기에는 배경 지도 키가 없어 S13 배경 타일은 비어 있다.',

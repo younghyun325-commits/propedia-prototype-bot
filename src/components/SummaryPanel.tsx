@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import NumMark from './NumMark';
+import RuleMark from './RuleMark';
 import { Link } from 'react-router-dom';
 import { getScreen, nextButtonLabel, type ScreenDef, type ScreenId } from '../screens';
 import { entryBlock, isNextBlocked, nextScreen, prevScreen } from '../engine/flow';
@@ -198,7 +200,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               {it.label}
             </dt>
             <dd
-              className={`min-w-0 truncate font-medium ${
+              className={`flex min-w-0 items-center font-medium ${
                 it.value === '입력 전'
                   ? 'text-ink-muted'
                   : it.tone === 'primary'
@@ -207,7 +209,12 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               }`}
               title={it.value}
             >
-              {it.value}
+              {/* P20 C-4 값만 줄이고(…), 확인 전 배지는 줄이지 않는다(1280px에서 배지가 잘리던 문제) */}
+              <span className="min-w-0 truncate">{it.value}</span>
+              <span className="shrink-0">
+                <RuleMark rules={it.rules} />
+              </span>
+              {it.num && <NumMark kind={it.num.kind} k={it.num.k} lo={it.num.lo} />}
             </dd>
           </div>
         ))}

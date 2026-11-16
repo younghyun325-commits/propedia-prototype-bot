@@ -1,6 +1,7 @@
 /**
  * /data/rules.json을 앱 시작 시 한 번만 불러와 캐시한다. (같은 출처의 정적 파일, 외부 요청 아님)
  */
+import { clearDataError, reportDataError } from '../store/dataErrors';
 import { useEffect, useState } from 'react';
 import type { RulesFile } from './types';
 
@@ -17,7 +18,12 @@ let settled: RulesState = { status: 'loading', data: null, error: null };
 async function fetchRules(): Promise<RulesFile> {
   const res = await fetch(RULES_URL);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json: unknown = await res.json();
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error('rules.json이 JSON이 아니에요');
+  }
   // P18 A: 스키마(zod)는 따로 받는다(첫 화면 JS에서 뺌)
   const { RulesFileSchema } = await import('./types');
   const parsed = RulesFileSchema.safeParse(json);
@@ -30,6 +36,7 @@ export function loadRules(): Promise<RulesFile> {
     cache = fetchRules().then(
       (data) => {
         settled = { status: 'ready', data, error: null };
+        clearDataError(RULES_URL);
         return data;
       },
       (e: unknown) => {
@@ -38,6 +45,7 @@ export function loadRules(): Promise<RulesFile> {
           data: null,
           error: e instanceof Error ? e.message : String(e),
         };
+        reportDataError(RULES_URL, 'rules.json', settled.error);
         throw e;
       },
     );

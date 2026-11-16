@@ -5,6 +5,7 @@
  * 3) 물어볼 것(체크·순서 바꾸기·지우기·직접 추가) 4) 통화 대본(정해진 틀, lib/callScript.ts) 5) 확인 링크(검색어 없이 페이지만)
  * 입력은 store callPrep(이 기기 localStorage)에만. 대본은 저장하지 않고 매번 만든다. 네트워크로 보내지 않는다.
  */
+import NumMark from '../../components/NumMark';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
@@ -46,10 +47,11 @@ export const S16_STORAGE_NOTE = '켠 항목만 통화 대본에 들어가요. �
 export const S16_REFERENCE_NOTE = '나만 보는 정보예요. 통화 대본에 들어가지 않아요';
 export const S16_PICK = '위에서 사무소를 하나 골라 주세요';
 
-function RefLine({ text, asOf, testId }: { text: string; asOf: string | null; testId: string }) {
+function RefLine({ text, asOf, testId, mark }: { text: string; asOf: string | null; testId: string; mark?: React.ReactNode }) {
   return (
     <li className="py-0.5" data-testid={testId}>
       {text}
+      {mark}
       {asOf && <span className="ml-1 text-xs text-ink-muted">(기준 {asOf})</span>}
     </li>
   );
@@ -66,7 +68,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
   const gosi = gangnamLoaders.gosi.useData();
   const edu = gangnamLoaders.complexEducation.useData();
   const academyExclude = useAnalysisStore((s) => s.preferences.academyExclude === true);
-  const lines: { key: string; text: string; asOf: string | null }[] = [];
+  const lines: { key: string; text: string; asOf: string | null; mark?: React.ReactNode }[] = [];
   if (place.kind !== 'parcel' && place.band) {
     const file = offi ? oEst.data : est.data;
     const row = file?.rows.find((r) => r.complex_id === place.id && r.area_band === place.band);
@@ -77,6 +79,9 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
           ? `추정 시세 범위 ${formatRange(row.low_man, row.high_man)} · 신뢰도 ${row.grade ?? '-'}`
           : '추정 시세 없음(비교 거래 부족)',
       asOf: file?.base_month ?? null,
+      mark: row ? (
+        <NumMark kind="est-range" k={`${place.id}|${place.band}`} lo={row.low_man} hi={row.high_man} complex={place.id} area={place.band} />
+      ) : undefined,
     });
     const tr = offi
       ? (oTrades.data?.groups ?? [])
@@ -104,6 +109,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
             ? `이 단지 전세 중앙값 ${formatManShort(rc.jeonse_median_man)} (신규 ${rc.jeonse_n}건)`
             : '이 단지·평형대 신규 전세 거래가 적어요',
         asOf: rents.data?.generated_at.slice(0, 10) ?? null,
+        mark: <NumMark kind="jeonse-median" k={`${place.id}|${place.band}`} lo={rc?.jeonse_median_man ?? null} />,
       });
     const rr = findRange(ranges.data ?? null, {
       sggCode: '11680',
@@ -114,7 +120,12 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
     if (rr) {
       const dong = place.dongName ?? '이 동';
       lines.push({ key: 'range-j', text: jeonseLine(rr, dong), asOf: ranges.data?.period.to ?? null });
-      lines.push({ key: 'range-w', text: wolseLine(rr, dong), asOf: ranges.data?.period.to ?? null });
+      lines.push({
+        key: 'range-w',
+        text: wolseLine(rr, dong),
+        asOf: ranges.data?.period.to ?? null,
+        mark: <NumMark kind="wolse-range" k={`${place.bjd_code}|${offi ? 'officetel' : 'apartment'}|${place.band}`} lo={rr.wolse.rent.p25} hi={rr.wolse.rent.p75} />,
+      });
     }
   }
   const g = place.kind === 'parcel' ? [] : complexGosiLines(gosi.data ?? null, place.id);
@@ -135,7 +146,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
       <p className="text-xs text-ink-muted">{S16_REFERENCE_NOTE}</p>
       <ul className="mt-2">
         {lines.map((l) => (
-          <RefLine key={l.key} text={l.text} asOf={l.asOf} testId={`ref-${l.key}`} />
+          <RefLine key={l.key} text={l.text} asOf={l.asOf} testId={`ref-${l.key}`} mark={l.mark} />
         ))}
       </ul>
       {eduRow && <AcademyBreakdown e={eduRow} testId="s16-academy-breakdown" />}

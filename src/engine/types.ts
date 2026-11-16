@@ -10,6 +10,8 @@ export interface TraceRule {
   verified: boolean;
   source_title: string;
   checked_on: string;
+  /** P20 A-2 규칙 값이 null(확인 전이라 계산에 못 씀). 있을 때만 true */
+  value_null?: boolean;
 }
 
 export interface TraceAssumption {

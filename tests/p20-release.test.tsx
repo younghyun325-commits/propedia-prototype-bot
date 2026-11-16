@@ -1,0 +1,96 @@
+/**
+ * P20 E 배포 관문: release-gates.yaml(H-01~H-13, 모두 open, confirmed면 날짜·사람 필수), check:release 판정(열린 관문·H-03 대표자 막힘),
+ * build:brokers --no-rep(대표자 필드 없음)으로 만든 자료로 S15·S16이 정상(대표자 없는 사무소처럼 "등록 정보 확인" 링크).
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { GatesSchema, distHasRepName, readGates } from '../scripts/check-release';
+import { detailFileOf } from '../scripts/brokers/build';
+import { BrokerDetailsFileSchema, mergeBrokers } from '../src/data/brokers';
+import { installFetch, overrideBody, renderReady } from './helpers/smokeHarness';
+import { useAppLayer } from '../src/features/map/state/appLayer';
+import { S15_VERIFY_LABEL } from '../src/pages/analyze/S15BrokersPage';
+
+vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
+
+const ROOT = path.resolve(__dirname, '..');
+
+describe('P20 E-1 release-gates.yaml', () => {
+  const gates = readGates();
+  it('H-01~H-13, 모두 open(영현님만 confirmed로 바꿈), HUMAN_TODO 배포 전 필수와 같은 번호', () => {
+    expect(gates.map((g) => g.id)).toEqual(Array.from({ length: 13 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`));
+    expect(gates.every((g) => g.status === 'open' && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
+    const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');
+    const pre = todo.slice(todo.indexOf('## 1. 배포 전 필수'), todo.indexOf('## 2. 배포 후 가능'));
+    expect([...pre.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1])).toEqual(gates.map((g) => g.id));
+    expect(gates.find((g) => g.id === 'H-03')!.affects).toContain('public/data/gangnam/brokers-detail.json#rep_name');
+  });
+  it('confirmed면 confirmed_on·confirmed_by 필수', () => {
+    const g = { ...gates[0]!, status: 'confirmed' };
+    expect(GatesSchema.safeParse([g]).success).toBe(false);
+    expect(GatesSchema.safeParse([{ ...g, confirmed_on: '2026-12-01', confirmed_by: '영현' }]).success).toBe(true);
+  });
+  it('npm test·CI에 check:release를 넣지 않는다', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['check:release']).toBe('tsx scripts/check-release.ts');
+    expect(pkg.scripts.test).not.toMatch(/check:release/);
+    expect(Object.entries(pkg.scripts).filter(([k, v]) => k !== 'check:release' && /check-release|check:release/.test(v))).toEqual([]);
+  });
+});
+
+describe('P20 E-2 H-03 대표자 판정', () => {
+  it('dist의 brokers-detail에 대표자 값이 있으면 참, --no-rep 판이면 거짓', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p20-dist-'));
+    fs.mkdirSync(path.join(dir, 'data', 'gangnam'), { recursive: true });
+    const f = path.join(dir, 'data', 'gangnam', 'brokers-detail.json');
+    const brokers = [{ id: 'a', rep_name: '홍길동', address: '서울', status: '영업중' }];
+    fs.writeFileSync(f, JSON.stringify(detailFileOf('2026-11-16', brokers, false)));
+    expect(distHasRepName(dir)).toBe(true);
+    fs.writeFileSync(f, JSON.stringify(detailFileOf('2026-11-16', brokers, true)));
+    expect(distHasRepName(dir)).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('P20 E-3 build:brokers --no-rep', () => {
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/brokers-detail.json'), 'utf8')) as { fields: string[]; details: Record<string, [string | null, string, string]> };
+  const brokers = Object.entries(real.details).map(([id, [rep_name, address, status]]) => ({ id, rep_name, address, status }));
+  const noRep = detailFileOf('2026-11-16', brokers, true);
+  const text = JSON.stringify(noRep);
+  it('파일에 rep_name 문자열도 대표자 이름도 없다, 스키마 통과, 기본(지금 공개 파일)은 그대로', () => {
+    expect(text).not.toContain('rep_name');
+    expect(BrokerDetailsFileSchema.safeParse(noRep).success).toBe(true);
+    const someRep = brokers.find((b) => b.rep_name)!.rep_name!;
+    expect(text).not.toContain(`"${someRep}"`);
+    expect(real.fields).toEqual(['rep_name', 'address', 'status']);
+    const merged = mergeBrokers([{ id: brokers[0]!.id } as never], noRep);
+    expect(merged[0]!.rep_name).toBeNull();
+    expect(merged[0]!.address).toBe(brokers[0]!.address);
+  });
+
+  beforeEach(() => {
+    installFetch();
+    overrideBody.set('/data/gangnam/brokers-detail.json', text);
+    useAppLayer.setState({ bjd: null, points: [], noLocation: [], dongs: [] });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('S15: 대표 줄 없이 "등록 정보 확인" 링크, 주소는 그대로', async () => {
+    await renderReady('baseline', 'S15');
+    await waitFor(() => expect(screen.getAllByTestId('broker-row').length).toBeGreaterThan(0), { timeout: 15000 });
+    expect(screen.queryAllByTestId('broker-rep')).toHaveLength(0);
+    const row = screen.getAllByTestId('broker-row')[0]!;
+    expect(within(row).getByTestId('broker-verify').textContent).toBe(S15_VERIFY_LABEL);
+    expect(row.textContent).toMatch(/서울특별시 강남구/);
+  });
+  it('S16: 정상 렌더(대본·참고 정보)', async () => {
+    await renderReady('baseline', 'S16');
+    expect(await screen.findByTestId('script-lines', {}, { timeout: 15000 })).toBeTruthy();
+    expect(screen.queryByTestId('data-error-banner')).toBeNull();
+  });
+});

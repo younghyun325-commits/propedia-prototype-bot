@@ -46,6 +46,18 @@ export interface SummaryItem {
   label: string;
   value: string;
   tone?: 'primary' | 'muted';
+  /** P20 A-2 이 값을 만든 규칙(요약 패널이 "확인 전" 표시를 붙인다). Pending이면 값이 '확인 전 규칙'이라 비움 */
+  rules?: { rule_key: string; verified: boolean }[];
+  /** P20 C-1 화면 간 숫자 일치 표식(components/NumMark) */
+  num?: { kind: 'loan-limit'; k: string; lo: number };
+}
+
+type RuleRef = { rule_key: string; verified: boolean };
+/** 계산 결과의 규칙 목록(Pending·없음이면 빈 배열) */
+function rulesOf(...rs: (Result<unknown> | null | undefined)[]): RuleRef[] {
+  const out: RuleRef[] = [];
+  for (const r of rs) if (r && !isPending(r)) out.push(...r.trace.rules);
+  return out;
 }
 
 const EMPTY = '입력 전';
@@ -100,6 +112,7 @@ export function summaryItems(
     label: 'DSR 여유',
     value: resultText(m?.headroomTier1 ?? null, (v) => `연 ${formatMan(v.headroomMan)}`),
     tone: 'primary',
+    rules: rulesOf(m?.headroomTier1),
   };
   const condition: SummaryItem = {
     key: 'condition',
@@ -192,6 +205,7 @@ export function summaryItems(
           label: '원리금 한도',
           value: resultText(m?.headroomTier1 ?? null, (v) => `연 ${formatMan(v.capAnnualRaw)}`),
           tone: 'primary',
+          rules: rulesOf(m?.headroomTier1),
         },
       ];
     case 'S04':
@@ -228,6 +242,7 @@ export function summaryItems(
             v.blocked ? '대출 제한' : formatMan(v.amountRaw),
           ),
           tone: 'primary',
+          rules: rulesOf(m?.ltv),
         },
       ];
     }
@@ -247,6 +262,7 @@ export function summaryItems(
           label: '신용대출 한도',
           value: resultText(m?.creditAlone ?? null, (v) => `${formatMan(v.limitMan)} (단독)`),
           tone: 'primary',
+          rules: rulesOf(m?.creditAlone),
         },
       ];
     case 'S08': {
@@ -268,6 +284,8 @@ export function summaryItems(
           label: '주담대 한도',
           value: resultText(r, (v) => formatMan(v.limitMan)),
           tone: 'primary',
+          rules: rulesOf(r),
+          ...(r && !isPending(r) && !r.value.blocked ? { num: { kind: 'loan-limit' as const, k: 'mortgage', lo: r.value.limitMan } } : {}),
         },
       ];
     }
@@ -285,11 +303,13 @@ export function summaryItems(
       const max = usesLoans
         ? resultText(m.maxPrice, (v) => formatMan(v.withSelectedLoans.value.priceMan))
         : formatMan(m.equityMan);
+      const planRules = usesLoans ? rulesOf(m.plan) : [];
+      const maxRules = usesLoans ? rulesOf(m.maxPrice && !isPending(m.maxPrice) ? m.maxPrice.value.withSelectedLoans : null) : [];
       return [
-        { key: 'total', icon: 'wallet', label: '마련 가능 금액', value: total, tone: 'primary' },
+        { key: 'total', icon: 'wallet', label: '마련 가능 금액', value: total, tone: 'primary', rules: planRules },
         { key: 'price', icon: 'home', label: '입력한 시세', value: money(m.priceMan) },
-        { key: 'short', icon: 'info', label: '부족한 금액', value: short },
-        { key: 'max', icon: 'trend', label: '최대 시세', value: max, tone: 'primary' },
+        { key: 'short', icon: 'info', label: '부족한 금액', value: short, rules: planRules },
+        { key: 'max', icon: 'trend', label: '최대 시세', value: max, tone: 'primary', rules: maxRules },
       ];
     }
     case 'S10':
@@ -298,6 +318,11 @@ export function summaryItems(
         return [equity, { key: 'need', icon: 'info', label: '기회비용', value: 'S09 계산 후' }];
       const loan = opp.price.loans.reduce((a, l) => a + l.principalMan, 0);
       const r = opp.result;
+      // 대출·자기자본은 S09 계산(대출 규칙), 필요 연 상승률은 기회비용 계산(세율 규칙)과 그 대출에서 온다
+      const loanRules =
+        loan > 0
+          ? rulesOf(m?.plan, m?.maxPrice && !isPending(m.maxPrice) ? m.maxPrice.value.withSelectedLoans : null)
+          : [];
       const items: SummaryItem[] = [
         { key: 'price', icon: 'home', label: '기준 시세', value: formatMan(opp.price.priceMan) },
         {
@@ -305,8 +330,9 @@ export function summaryItems(
           icon: 'wallet',
           label: '자기자본',
           value: formatMan(opp.price.priceMan - loan),
+          rules: loanRules,
         },
-        { key: 'loan', icon: 'bank', label: '대출', value: formatMan(loan) },
+        { key: 'loan', icon: 'bank', label: '대출', value: formatMan(loan), rules: loanRules },
         { key: 'years', icon: 'calendar', label: '보유기간', value: `${opp.years}년` },
         {
           key: 'rate',
@@ -321,6 +347,7 @@ export function summaryItems(
         label: '필요 연 상승률',
         value: resultText(r, (v) => (v.g === null ? '계산 안 함' : `${(v.g * 100).toFixed(2)}%`)),
         tone: 'primary',
+        rules: [...rulesOf(r), ...loanRules],
       });
       return items;
     }

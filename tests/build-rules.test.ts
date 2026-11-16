@@ -235,7 +235,9 @@ describe('build-rules 오류 모아 출력', () => {
     ]);
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.errors).toHaveLength(3);
+    // P20 A-4: verified true인데 verified_on·source_url·verified_by가 없어서 하나 더
+    expect(r.errors).toHaveLength(4);
+    expect(r.errors.join('\n')).toMatch(/verified_on·source_url·verified_by/);
     expect(r.errors.join('\n')).toMatch(/'version' 필드/);
     expect(r.errors.join('\n')).toMatch(/늦습니다/);
     expect(r.errors.join('\n')).toMatch(/verified가 true인데/);

@@ -1,4 +1,6 @@
 import { Suspense, useState } from 'react';
+import RecoveryNotice from './RecoveryNotice';
+import DataErrorBanner from './DataErrorBanner';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SCREENS } from '../screens';
 import { useRules } from '../data/loadRules';
@@ -14,6 +16,8 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const current = SCREENS.find((s) => s.path === pathname.replace(/\/+$/, ''));
   const [collapsed, setCollapsed] = useState(false);
+  // P20 C-5 자료 다시 시도: 캐시를 비운 뒤 본문을 다시 그린다
+  const [retryKey, setRetryKey] = useState(0);
   const rules = useRules();
   // P13 S13 동네 지도: 본문을 지도로 꽉 채운다(여백·요약 패널 없음)
   const fullBleed = current?.id === 'S13';
@@ -33,8 +37,10 @@ export default function AppShell() {
             알려 주세요. ({rules.error})
           </div>
         )}
+        <RecoveryNotice />
+        <DataErrorBanner onRetry={() => setRetryKey((k) => k + 1)} />
         {/* 1024px 미만: 요약 패널을 본문 아래로 내리고 한 번에 스크롤 */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <div key={retryKey} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           {fullBleed ? (
             <main className="relative flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden" data-testid="main-full">
               <Suspense fallback={<ScreenSkeleton screen={current} />}>

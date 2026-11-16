@@ -4,6 +4,7 @@
  * 표지는 사실만(대출 없음·최대 대출·보유 자산을 모두 쓰는 경우·지금 고른 대출·조건 만족).
  * 그래프는 축 하나짜리 두 칸(월 상환액 / 필요 연 상승률)이 가로축(대출 합계)을 같이 쓴다(이중 축을 쓰지 않음).
  */
+import RuleMark from '../../components/RuleMark';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MoneyInput, PendingNote } from '../../components/form';
@@ -323,6 +324,7 @@ function NumInput({
   onChange,
   unit,
   max,
+  ariaLabel,
 }: {
   id: string;
   label: string;
@@ -330,11 +332,14 @@ function NumInput({
   onChange: (v: number | null) => void;
   unit: string;
   max: number;
+  /** 보이는 이름표가 비어 있을 때 화면 읽기 프로그램용 이름(P20 C-3) */
+  ariaLabel?: string;
 }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <label htmlFor={id} className="text-sm text-ink-sub">
         {label}
+        {!label && ariaLabel && <span className="sr-only">{ariaLabel}</span>}
       </label>
       <input
         id={id}
@@ -449,7 +454,7 @@ function MixTable({
                 scope="col"
                 className={`px-2 py-2 font-normal ${i <= 1 ? 'text-left' : ''} ${i === 10 ? 'text-left' : ''}`}
               >
-                {h}
+                {h || <span className="sr-only">고르기</span>}
                 {i === 9 && (
                   <span className="block text-[11px]" data-testid="mix-g-basis">
                     {gLabel}
@@ -701,6 +706,7 @@ export default function FundingMixSection({
             <NumInput
               id="mix-months"
               label=""
+              ariaLabel="비상금 개월 수"
               value={inputs.bufferMonths}
               onChange={(n) => patchMix({ bufferMonths: n })}
               unit="개월"
@@ -769,6 +775,8 @@ export default function FundingMixSection({
               : ''}{' '}
             · 주택담보대출을 한도까지 먼저, 남는 액수를 신용대출로 나눠요 ·{' '}
             {mix.result.trace.formula}
+            {/* P20 A-2 표의 DSR 사용률·필요 연 상승률에 쓰인 규칙 */}
+            <RuleMark rules={mix.result.trace.rules} testId="mix-rule-mark" />
           </p>
           {v.excluded.length > 0 && (
             <ul data-testid="mix-excluded">

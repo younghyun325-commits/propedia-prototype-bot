@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T03:41:40.025Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T10:47:29.779Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -26,7 +26,7 @@
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
-| rules.json | 25.3KB | 3.3KB | 2026-11-15T17:05:34 | - | 44 (rules) | - |
+| rules.json | 26.7KB | 3.5KB | 2026-11-16T10:29:16 | - | 44 (rules) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
 
 ## 2. 규칙

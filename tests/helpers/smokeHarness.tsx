@@ -12,7 +12,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { routes } from '../../src/router';
 import { resetAllDataCaches } from '../../src/data/resetData';
 import { SCREENS, type ScreenId } from '../../src/screens';
-import { applyPresetState, presetById, type PresetId } from '../../src/dev/presets';
+import { applyPresetState, presetById, type PresetId, type PresetState } from '../../src/dev/presets';
 import { forbiddenIn, forbiddenInFundingMix } from '../../src/lib/wording';
 import { DATA_ERROR_TEXT } from '../../src/components/DataError';
 
@@ -29,13 +29,25 @@ function serve(url: string): string | null {
 }
 
 export const requested: string[] = [];
+/** P20 C-5 실패를 흉내 낼 파일(경로 → 방식). 비어 있으면 정상 */
+export type FailMode = '404' | 'network' | 'broken';
+export const failing = new Map<string, FailMode>();
+/** P20 E-3 파일 내용 바꿔치기(경로 → 본문) */
+export const overrideBody = new Map<string, string>();
+
 export function installFetch(): void {
   requested.length = 0;
+  failing.clear();
+  overrideBody.clear();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       requested.push(String(url));
-      const body = serve(String(url));
+      const f = failing.get(String(url).split('?')[0]!);
+      if (f === 'network') throw new TypeError('Failed to fetch');
+      if (f === '404') return new Response('not found', { status: 404 });
+      if (f === 'broken') return new Response('{"broken": ', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const body = overrideBody.get(String(url).split('?')[0]!) ?? serve(String(url));
       return body === null
         ? new Response('not found', { status: 404 })
         : new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -102,6 +114,29 @@ export interface ScreenResult {
 }
 
 /** 화면 하나: 시나리오 상태로 렌더 → 자료를 다 받을 때까지 기다림 → 텍스트 검사 */
+/** 시나리오 상태로 화면을 렌더하고 자료를 다 받을 때까지 기다린다(정리하지 않음 — 부른 쪽이 cleanup) */
+export async function renderReady(presetId: PresetId, id: ScreenId, mutate?: (s: PresetState) => void, search = ''): Promise<void> {
+  resetAllDataCaches();
+  localStorage.clear();
+  const st = presetById(presetId).build();
+  mutate?.(st);
+  applyPresetState(st);
+  const screen = SCREENS.find((s) => s.id === id)!;
+  const router = createMemoryRouter(routes, { initialEntries: [`${screen.path}${search}`] });
+  render(<RouterProvider router={router} />);
+  await waitFor(
+    () => {
+      const t = document.body.textContent ?? '';
+      expect(t.length).toBeGreaterThan(50);
+      expect(t).not.toMatch(LOADING_RE);
+      const sel = READY_SELECTOR[id];
+      if (sel) expect(document.querySelector(sel)).not.toBeNull();
+    },
+    { timeout: 20_000, interval: 100 },
+  );
+  await new Promise((r) => setTimeout(r, 50));
+}
+
 export async function smokeScreen(presetId: PresetId, id: ScreenId): Promise<ScreenResult> {
   resetAllDataCaches();
   localStorage.clear();
@@ -138,6 +173,7 @@ export async function smokeScreen(presetId: PresetId, id: ScreenId): Promise<Scr
   if (nr.length && !NOT_READY_ALLOW[id])
     problems.push(`개발 표시: ${nr.map((m) => `${m[0]}(…${text.slice(Math.max(0, m.index! - 30), m.index! + 10)}…)`).join(' / ')}`);
   if (text.includes(DATA_ERROR_TEXT)) problems.push('데이터 오류 화면');
+  if (text.includes('자료를 불러오지 못했어요')) problems.push('자료 불러오기 실패 안내(정상 데이터에서)');
   if (/페이지를 찾을 수 없어요/.test(text)) problems.push('404');
   cleanup();
   return { id, text, problems };

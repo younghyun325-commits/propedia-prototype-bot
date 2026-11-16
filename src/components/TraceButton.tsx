@@ -1,4 +1,6 @@
 import type { Trace } from '../engine/types';
+import { MarkBadges } from './RuleMark';
+import { markKeys } from '../lib/ruleMark';
 
 /**
  * 숫자 옆 '근거' 버튼: 누르면 계산식·규칙(출처·확인일)·가정·경고를 펼친다(P2 trace 형식).
@@ -13,10 +15,17 @@ export default function TraceButton({
   label?: string;
   testId?: string;
 }) {
+  // P20 A-2: 원문 대조 전 규칙이 쓰였으면 접혀 있어도 "확인 전"이 보이게 한다(규칙 목록은 펼치면 보임)
+  const keys = markKeys(trace.rules);
   return (
-    <details className="inline-block align-middle text-xs" data-testid={testId}>
+    <details
+      className="inline-block align-middle text-xs"
+      data-testid={testId}
+      data-calc-rules={keys.length ? keys.map((r) => r.rule_key).join(' ') : undefined}
+    >
       <summary className="inline-flex cursor-pointer list-none items-center rounded border border-border bg-white px-1.5 py-0.5 text-ink-sub hover:border-primary-border">
         {label}
+        <MarkBadges list={keys} small />
       </summary>
       <div className="mt-1 max-w-md space-y-1 rounded-control border border-border bg-white p-3 text-left text-ink-sub shadow-sm">
         <p className="break-words text-ink">{trace.formula}</p>

@@ -16,6 +16,7 @@
  * 손계산 검산: equity 100,000 / 보증금 50,000 / 취득비용 0 → maxPrice 150,000,
  *              fundsNeeded(150,000) = 150,000 − 50,000 = 100,000 (= equity)
  */
+import { noteRuleUse } from './ruleSpy';
 import type { Rule } from '../data/types';
 import type { RentCompareRow } from '../data/rentCompare';
 import { adjustedJeonse, adjustedJeonseRange, type JeonseRowLike } from './rentAdjust';
@@ -237,6 +238,7 @@ export function acqCostRateFromRules(rules: readonly Rule[], asOf: string): numb
   let sum = 0;
   for (const k of ['tax.acquisition.rate', 'cost.purchase_brokerage.rate']) {
     const r = getRule(rules, k, asOf);
+    if (r) noteRuleUse(r);
     if (!r || r.unit !== 'ratio' || r.value === null) return null;
     sum += r.value.ratio;
   }

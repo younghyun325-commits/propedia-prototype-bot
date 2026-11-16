@@ -6,6 +6,7 @@
  * - 비교표는 만들지 않는다. P18: "다음 · 중개사무소 찾기"를 켰다(즐겨찾기 1개 이상, 보이면 다음 화면 묶음을 미리 받음).
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
+import NumMark from '../../components/NumMark';
 import { educationSummaryLine } from '../../lib/educationView';
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -94,9 +95,9 @@ function FavoriteCard({
             {FAV_KIND_TEXT[f.kind]} · {dongName ?? f.bjd_code}
             {f.area_band ? ` · ${anyBandLabel(f.area_band as never)}` : ''}
           </p>
-          <h3 className="text-base font-semibold" data-testid="fav-name">
+          <h2 className="text-base font-semibold" data-testid="fav-name">
             {name}
-          </h3>
+          </h2>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -141,26 +142,35 @@ function FavoriteCard({
               value={parcel?.area_m2 != null ? `${parcel.area_m2.toLocaleString('ko-KR')}㎡` : '—'}
             />
             {!parcel && (
-              <p className="mt-1 text-xs text-ink-muted" data-testid="fav-parcel-note">
-                {S14_PARCEL_RELOOKUP}
-              </p>
+              <div className="mt-1 text-xs text-ink-muted">
+                <dt className="sr-only">필지 정보</dt>
+                <dd data-testid="fav-parcel-note">{S14_PARCEL_RELOOKUP}</dd>
+              </div>
             )}
           </>
         ) : !row ? (
-          <p className="text-sm text-ink-muted" data-testid="fav-no-estimate">
+          <div className="text-sm text-ink-muted">
+          <dt className="sr-only">추정 시세</dt>
+          <dd data-testid="fav-no-estimate">
             {f.area_band
               ? `${anyBandLabel(f.area_band as never)}에는 추정 시세가 없어요`
               : '평형대를 정하지 않아 추정 시세를 고르지 못했어요'}
-          </p>
+          </dd>
+          </div>
         ) : (
           <>
             <Row
               label="추정 시세 범위"
               testId="fav-range"
               value={
-                row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null
-                  ? `${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`
-                  : '—'
+                row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null ? (
+                  <>
+                    {`${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`}
+                    <NumMark kind="est-range" k={`${row.complex_id}|${row.row.area_band}`} lo={row.row.low_man} hi={row.row.high_man} complex={row.complex_id} area={row.row.area_band} />
+                  </>
+                ) : (
+                  '—'
+                )
               }
             />
             <Row label="신뢰도" testId="fav-grade" value={row.row.grade ?? '—'} />
@@ -178,17 +188,25 @@ function FavoriteCard({
                     ? '받을 보증금이 추정 시세 이상'
                     : row.funds_needed === null
                       ? '보증금 자료 없음'
-                      : formatManShort(row.funds_needed)
+                      : (
+                          <>
+                            {formatManShort(row.funds_needed)}
+                            <NumMark kind="funds" k={`${row.complex_id}|${row.row.area_band}`} lo={row.funds_needed} />
+                          </>
+                        )
                 }
               />
             )}
           </>
         )}
         {f.kind !== 'parcel' && eduLine && (
-          <p className="mt-2 text-sm text-ink-sub" data-testid="fav-edu">
-            {eduLine}
-            <span className="ml-1 text-xs text-ink-muted">(직선거리)</span>
-          </p>
+          <div className="mt-2 text-sm text-ink-sub">
+            <dt className="sr-only">교육 시설</dt>
+            <dd data-testid="fav-edu">
+              {eduLine}
+              <span className="ml-1 text-xs text-ink-muted">(직선거리)</span>
+            </dd>
+          </div>
         )}
         {f.kind !== 'parcel' && (
           <div className="mt-2 text-sm">

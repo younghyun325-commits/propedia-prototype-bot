@@ -1,4 +1,7 @@
 import { Accordion, Card, InfoNote, PendingNote } from '../../components/form';
+import NumMark from '../../components/NumMark';
+import { stockRuleKeys } from '../../engine/opportunity';
+import RuleMark from '../../components/RuleMark';
 import {
   IconCalc,
   IconInfo,
@@ -198,6 +201,7 @@ function RentCard({
           {row?.jeonse_median_man
             ? ` 이 단지 최근 12개월 신규 전세 중앙값은 ${man(row.jeonse_median_man)}(${row.jeonse_n}건)이에요.`
             : ''}
+          {row && <NumMark kind="jeonse-median" k={`${row.complex_id}|${row.area_band}`} lo={row.jeonse_median_man} />}
         </p>
       )}
       {row && complexLabel ? (
@@ -341,7 +345,16 @@ function IndexSensitivityCard({ v, years }: { v: OpportunityValue; years: number
 }
 
 /** P16 B-6 비교 기준별 필요 상승률(같은 가격·대출·보유기간, 기준만 바꿈) */
-function BenchmarkTableCard({ rows, years }: { rows: BenchmarkRow[]; years: number }) {
+function BenchmarkTableCard({
+  rows,
+  years,
+  stockRules = [],
+}: {
+  rows: BenchmarkRow[];
+  years: number;
+  /** P20 A-2 지수 행이 쓴 주식 세금·수수료 규칙(값 없음 → 반영 안 됨) */
+  stockRules?: { rule_key: string; verified: boolean; value_null?: boolean }[];
+}) {
   return (
     <Card
       icon={<IconListCheck />}
@@ -352,6 +365,12 @@ function BenchmarkTableCard({ rows, years }: { rows: BenchmarkRow[]; years: numb
       <p className="mb-2 text-xs text-ink-muted" data-testid="benchmark-table-note">
         {INDEX_NOTES.past}
       </p>
+      {stockRules.length > 0 && (
+        <p className="mb-2 text-xs text-ink-muted" data-testid="benchmark-stock-note">
+          주가지수 행은 주식 세금·수수료를 넣지 않았어요.
+          <RuleMark rules={stockRules} testId="benchmark-stock-mark" />
+        </p>
+      )}
       <p className="mb-1 text-[11px] text-ink-muted">
         단위 %. 기준 연 수익률 = 예금 세후 금리 또는 지수 연평균, 최대 하락 = 같은 기간 월말 값
         기준.
@@ -596,7 +615,14 @@ export default function S11RequiredReturnPage() {
         <>
           <ChosenFundingLine mix={mix} />
           <CoreCard v={v} opp={opp} trace={r.trace} indices={view.indices} />
-          <BenchmarkTableCard rows={benchRows} years={opp.years} />
+          <BenchmarkTableCard
+            rows={benchRows}
+            years={opp.years}
+            stockRules={stockRuleKeys('kospi')
+              .map((k) => getRule(rules, k, view.asOf))
+              .filter((x): x is NonNullable<typeof x> => !!x)
+              .map((x) => ({ rule_key: x.rule_key, verified: x.verified, value_null: x.value === null }))}
+          />
           <ShortfallNote shortfallMan={opp.price.shortfallMan} />
           {composition && (
             <p

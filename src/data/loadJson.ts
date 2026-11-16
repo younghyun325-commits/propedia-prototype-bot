@@ -2,6 +2,7 @@
  * 같은 출처의 정적 JSON(/data/*.json)을 한 번만 불러와 캐시하는 로더 팩토리.
  * loadRules와 같은 방식(Promise 캐시, 상태 스냅샷, 한국어 오류). 외부 요청이 아니다.
  */
+import { clearDataError, reportDataError } from '../store/dataErrors';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 
@@ -26,7 +27,12 @@ export function createJsonLoader<T>(
   let settled: LoadState<T> = { status: 'loading', data: null, error: null };
 
   async function fetchIt(): Promise<T> {
-    const res = await fetch(url);
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch {
+      throw new Error('네트워크 오류');
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     let json: unknown;
     try {
@@ -44,14 +50,14 @@ export function createJsonLoader<T>(
       cache = fetchIt().then(
         (data) => {
           settled = { status: 'ready', data, error: null };
+          clearDataError(url);
           return data;
         },
         (e: unknown) => {
-          settled = {
-            status: 'error',
-            data: null,
-            error: e instanceof Error ? e.message : String(e),
-          };
+          const message = e instanceof Error ? e.message : String(e);
+          settled = { status: 'error', data: null, error: message };
+          // P20 C-5 화면 위 "자료를 불러오지 못했어요" 안내(AppShell DataErrorBanner)
+          reportDataError(url, fileName, message);
           throw e;
         },
       );

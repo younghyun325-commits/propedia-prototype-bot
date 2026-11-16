@@ -4,7 +4,8 @@
  */
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createRecoveringStorage, recoveringMerge } from './recovery';
 import type { FlowState, LoanChoice, LoanType } from '../engine/flow';
 import type { ScoreBand } from '../data/types';
 import type { Homes, Region, Tier } from '../engine/types';
@@ -573,6 +574,8 @@ export function recentLabel(s: AnalysisSections): string {
   return parts.length ? parts.join(' · ') : '조건 입력 전 분석';
 }
 
+const RECOVERING_STORAGE = createRecoveringStorage<Partial<AnalysisState>>(ANALYSIS_STORE_VERSION);
+
 export const useAnalysisStore = create<AnalysisState>()(
   persist(
     (set, get) => ({
@@ -647,7 +650,13 @@ export const useAnalysisStore = create<AnalysisState>()(
     {
       name: ANALYSIS_STORAGE_KEY,
       version: ANALYSIS_STORE_VERSION,
-      storage: createJSONStorage(() => localStorage),
+      // P20 C-6 깨진 저장값·미래 버전은 백업하고 읽을 수 있는 부분만 살린다(src/store/recovery.ts)
+      storage: RECOVERING_STORAGE,
+      merge: recoveringMerge<AnalysisState>(RECOVERING_STORAGE, {
+        currentVersion: ANALYSIS_STORE_VERSION,
+        sectionKeys: SECTION_KEYS,
+        defaults: emptySections() as unknown as Record<string, unknown>,
+      }),
       partialize: (s) => ({
         ...pickSections(s),
         analysisId: s.analysisId,

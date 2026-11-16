@@ -15,6 +15,7 @@
     "fetch:gangnam": "npm run fetch:complexes && npm run fetch:trades && npm run build:coords && npm run match:complexes && npm run load:official && npm run build:gangnam && npm run build:estimates && npm run build:officetels && npm run build:officetel-estimates && npm run build:rents && npm run build:rent-ranges && npm run fetch:education && npm run build:education",
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
     "check:dist": "tsx scripts/check-dist.ts",
+    "check:release": "tsx scripts/check-release.ts",
     "predev": "npm run build:rules && npm run build:pnu-overrides",
     "dev": "vite",
     "prebuild": "npm run build:rules && npm run build:pnu-overrides",
@@ -50,7 +51,10 @@
     "fetch:brokers": "tsx scripts/brokers/fetch.ts",
     "build:brokers": "tsx scripts/brokers/build.ts",
     "report:data": "tsx scripts/review/report-data.ts",
+    "report:rules": "tsx scripts/review/rules-report.ts",
     "review:expected": "tsx scripts/review/expected.ts",
+    "review:feasible": "tsx scripts/review/feasible.ts",
+    "review:terms": "tsx scripts/review/terms.ts",
     "review:screens": "tsx scripts/review/screens.ts"
   },
   "dependencies": {
@@ -97,6 +101,7 @@
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8",
     "vitest": "5.1.0",
+    "vitest-axe": "0.1.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
