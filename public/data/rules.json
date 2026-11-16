@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-16T11:54:36.997Z",
+  "generated_at": "2026-11-16T11:55:41.673Z",
   "rule_count": 44,
-  "unverified_count": 36,
+  "unverified_count": 44,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -20,8 +20,9 @@
       "source_title": "Propedia 계산 가정",
       "source_url": null,
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "assumption.existing.credit",
@@ -40,8 +41,9 @@
       "source_title": "Propedia 계산 가정",
       "source_url": null,
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "assumption.existing.mortgage",
@@ -60,8 +62,9 @@
       "source_title": "Propedia 계산 가정",
       "source_url": null,
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "assumption.existing.other",
@@ -80,8 +83,9 @@
       "source_title": "Propedia 계산 가정",
       "source_url": null,
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "assumption.mortgage.default",
@@ -100,8 +104,9 @@
       "source_title": "Propedia 계산 가정",
       "source_url": null,
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "cap.price_band",
@@ -636,8 +641,9 @@
       "source_title": "2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)",
       "source_url": "https://www.kukinews.com/article/view/kuk202511140165",
       "checked_on": "2026-11-14",
-      "verified": true,
-      "note": ""
+      "verified": false,
+      "note": "",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "realization.house.2026",
@@ -657,10 +663,11 @@
       "source_title": "2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)",
       "source_url": "https://www.kukinews.com/article/view/kuk202511140165",
       "checked_on": "2026-11-14",
-      "verified": true,
+      "verified": false,
       "note": "",
       "status": "parked",
-      "status_note": "화면 미연결"
+      "status_note": "화면 미연결",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "realization.land.2026",
@@ -680,10 +687,11 @@
       "source_title": "2026년 부동산 가격공시 추진방안(2025.11.13 중앙부동산가격공시위원회)",
       "source_url": "https://www.kukinews.com/article/view/kuk202511140165",
       "checked_on": "2026-11-14",
-      "verified": true,
+      "verified": false,
       "note": "",
       "status": "parked",
-      "status_note": "화면 미연결"
+      "status_note": "화면 미연결",
+      "verified_note": "P23: 검증 기록 없음으로 되돌림"
     },
     {
       "rule_key": "housing_count.officetel_residential",

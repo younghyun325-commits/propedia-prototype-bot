@@ -32,6 +32,9 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       2. `value`(원문 값)·`source_url`(원문 주소)·`verified: true`로 바꾼다.
       3. `verified_on: 2026-MM-DD`(대조한 날)·`verified_by: 영현`(확인한 사람)을 채운다 — 셋(verified_on·source_url·verified_by) 중 하나라도 비면 `npm run build:rules`가 막는다.
       표는 부록 A. — 누가: 전문가(대출·세무) 확인 + 영현님 반영 · 어디서: 10·15 주택시장 안정화 대책 보도자료, 금융위원회 DSR·스트레스 DSR 자료, 소득세법·지방세법 · 대략 120분
+      **P23 결정 D5-(b)**: 검증 기록(verified_on·verified_by)이 없던 8개(가정 `assumption.*` 5개·`realization.*.2026` 3개)를 `verified: false`로 되돌렸다(값 그대로, `verified_note`). 그래서 값이 있는 미검증 규칙은 18개이고
+      모두 RULE_VERIFICATION.md에 카드가 있다. 가정 5개는 원문이 아니라 Propedia 계산 가정이라, 확인할 때 근거(왜 이 만기·금리인지)를 `source_url` 또는 note에 적고 세 필드를 채운다.
+
 - [ ] **H-02 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검.** P20에서 S10 세후 금리 줄·요약 패널·근거 버튼(접혀 있어도)·S09 도우미·S12 최대 매입가·S13 '이 동' 등
       빠졌던 곳에 "확인 전"(값이 없는 규칙은 "반영 안 됨")을 더했고 tests/rule-badges.test.tsx가 화면마다 강제한다(규칙 사용처 docs/RULE_USAGE.md).
       남은 일은 사람 눈으로 표시가 잘 보이는지 보는 것. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset → S03~S13 · 대략 20분
@@ -140,7 +143,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 ## 부록 A. 규칙 원문 대조 표
 
 원문을 확인한 뒤 `data-src/rules.yaml`에서 값·`source_url`·`checked_on`을 고치고 `verified: true`로 바꾼다. 값이 바뀌면 행을 고치지 말고 version을 올린 새 행을 더한다(CLAUDE.md 5장).
-2026-11-16 기준 규칙 44개 중 검증 8개, 미검증 36개(값 있음 10 = H-01, 값 없음 26 = H-15). 최신 목록은 /dev/status 규칙 표와 docs/DATA_ASOF.md.
+2026-11-16(P23 D5 뒤) 기준 규칙 44개 중 검증 0개, 미검증 44개(값 있음 18 = H-01, 값 없음 26 = H-15), 보류 표시 7개(P23 D4). 최신 목록은 /dev/status 규칙 표와 docs/DATA_ASOF.md.
 
 ### H-01 값 있음(화면 숫자에 쓰임)
 

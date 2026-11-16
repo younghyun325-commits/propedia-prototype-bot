@@ -102,6 +102,8 @@ export function perturb(r: Rule, dir: 1 | -1): Rule | null {
   if (!v) return null;
   if (r.unit === 'ratio' && typeof v.ratio === 'number') return { ...r, value: { ratio: Math.max(0, v.ratio + dir * 0.01) } } as Rule;
   if (r.unit === 'pp' && typeof v.pp === 'number') return { ...r, value: { pp: v.pp + dir * 1 } } as Rule;
+  // P23 D5: 가정 규칙(만기·금리·상환 방식)은 금리를 ±1%p 바꿔 본다(만기·상환 방식은 그대로)
+  if (r.unit === 'assumption' && typeof v.rate === 'number') return { ...r, value: { ...v, rate: Math.max(0, v.rate + dir * 0.01) } } as unknown as Rule;
   if (Array.isArray(v.bands))
     return {
       ...r,
@@ -109,7 +111,7 @@ export function perturb(r: Rule, dir: 1 | -1): Rule | null {
     } as unknown as Rule;
   return null;
 }
-export const STEP_TEXT: Record<string, string> = { ratio: '1%p', pp: '1%p', price_band: '구간 한도 10%' };
+export const STEP_TEXT: Record<string, string> = { ratio: '1%p', pp: '1%p', price_band: '구간 한도 10%', assumption: '가정 금리 1%p' };
 
 export interface Sensitivity {
   rule: Rule;
@@ -151,7 +153,7 @@ export function sensitivity(rules: Rule[], keys: readonly string[], ctxBase: Par
         lines.push({ preset: p, metric: bm.label, base: fmt(bm.unit, bm.value), minus: diffText(bm.unit, bm.value, mv), plus: diffText(bm.unit, bm.value, pv), maxRel: rel });
       });
     }
-    return { rule: r, step: r.unit === 'ratio' ? STEP_TEXT.ratio! : r.unit === 'pp' ? STEP_TEXT.pp! : STEP_TEXT.price_band!, lines, maxRel: Math.max(0, ...lines.map((l) => l.maxRel)) };
+    return { rule: r, step: r.unit === 'ratio' ? STEP_TEXT.ratio! : r.unit === 'pp' ? STEP_TEXT.pp! : r.unit === 'assumption' ? STEP_TEXT.assumption! : STEP_TEXT.price_band!, lines, maxRel: Math.max(0, ...lines.map((l) => l.maxRel)) };
   });
 }
 
@@ -209,7 +211,8 @@ function main(): void {
     '# 규칙 원문 대조 시트 (RULE_VERIFICATION, 내부 문서)',
     '',
     'HUMAN_TODO H-01 준비. 숫자를 내는 미검증 규칙마다 한 카드, **민감도 큰 순**. `npm run report:rules`가 만든다(화면에 나가지 않음).',
-    '민감도는 시나리오 1~3 입력으로 규칙 값만 조금 바꿔(비율 ±1%p, 가산금리 ±1%p, 가격 구간 한도 ±10%) 엔진을 다시 돌린 결과다. 손으로 쓴 숫자가 없다.',
+    'P23 결정 D5-(b)로 검증 기록(verified_on·verified_by)이 없던 8개(가정 5개 `assumption.*`·현실화율 3개 `realization.*.2026`)를 확인 전으로 되돌려 카드에 더했다(값은 그대로).',
+    '민감도는 시나리오 1~3 입력으로 규칙 값만 조금 바꿔(비율 ±1%p, 가산금리 ±1%p, 가격 구간 한도 ±10%, 가정 규칙은 금리 ±1%p) 엔진을 다시 돌린 결과다. 손으로 쓴 숫자가 없다.',
     '규칙 값과 verified는 이 시트를 만들며 바꾸지 않았다. 대조가 끝나면 `data-src/rules.yaml`에서 값·`verified: true`·`verified_on`·`source_url`·`verified_by`를 채운다.',
     '',
   ];

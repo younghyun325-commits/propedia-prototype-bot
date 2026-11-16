@@ -7,7 +7,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import type { Rule } from '../src/data/types';
-import { VERIFIED_FIELDS_EXEMPT, crossCheckRow, missingVerifiedFields } from '../src/data/types';
+import { crossCheckRow, missingVerifiedFields } from '../src/data/types';
 import { setRuleSpy, type RuleUse } from '../src/engine/ruleSpy';
 import { afterTaxPct } from '../src/lib/opportunityModel';
 import { acqCostRateFromRules } from '../src/engine/funding';
@@ -39,13 +39,30 @@ describe('P20 A-1 trace 밖 규칙 읽기도 기록한다', () => {
 });
 
 describe('P20 A-4 규칙 검증 필드', () => {
-  it('verified 규칙 8개가 예외 목록과 같고, 지금은 세 필드가 모두 비어 있다(값을 지어내지 않음)', () => {
-    const verified = RULES.filter((r) => r.verified).map((r) => r.rule_key).sort();
-    expect(verified).toEqual([...VERIFIED_FIELDS_EXEMPT].sort());
-    for (const r of RULES.filter((x) => x.verified))
-      expect(missingVerifiedFields(r as unknown as Record<string, unknown>)).toEqual(
-        r.source_url ? ['verified_on', 'verified_by'] : ['verified_on', 'source_url', 'verified_by'],
-      );
+  it('P23 D5: 검증 기록이 없던 8개는 verified: false + verified_note, 값 그대로. verified 규칙은 0개이고 예외 목록이 없다', () => {
+    const reverted = RULES.filter((r) => (r as Rule & { verified_note?: string }).verified_note);
+    expect(reverted.map((r) => r.rule_key).sort()).toEqual([
+      'assumption.credit.dsr_calc',
+      'assumption.existing.credit',
+      'assumption.existing.mortgage',
+      'assumption.existing.other',
+      'assumption.mortgage.default',
+      'realization.apt.2026',
+      'realization.house.2026',
+      'realization.land.2026',
+    ]);
+    for (const r of reverted) {
+      expect(r.verified).toBe(false);
+      expect((r as Rule & { verified_note?: string }).verified_note).toBe('P23: 검증 기록 없음으로 되돌림');
+      expect(r.value).not.toBeNull();
+    }
+    expect(ruleOf('assumption.mortgage.default').value).toEqual({ term_months: 360, rate: 0.045, repay: 'annuity' });
+    expect(ruleOf('realization.apt.2026').value).toEqual({ ratio: 0.69 });
+    expect(RULES.filter((r) => r.verified)).toEqual([]);
+    // 예외 없이: verified true인데 기록이 없으면 막힌다
+    const row = { ...ruleOf('assumption.mortgage.default'), verified: true } as unknown as Record<string, unknown>;
+    expect(missingVerifiedFields(row)).toEqual(['verified_on', 'source_url', 'verified_by']);
+    expect(crossCheckRow(row).map((i) => i.message).join()).toMatch(/verified_on·source_url·verified_by/);
   });
   it('새로 verified로 바꾸는 규칙은 verified_on·source_url·verified_by가 없으면 build:rules가 막는다', () => {
     const row = { ...ruleOf('dsr.cap.tier1'), verified: true } as unknown as Record<string, unknown>;
@@ -53,8 +70,10 @@ describe('P20 A-4 규칙 검증 필드', () => {
     const ok = { ...row, verified_on: '2026-11-20', source_url: 'https://example.org/a', verified_by: '영현' };
     expect(crossCheckRow(ok)).toEqual([]);
   });
-  it('숫자를 내는 미검증 10개에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
-    const numeric = RULES.filter((r) => !r.verified && r.value !== null && r.effective_to === null);
+  it('숫자를 내는 미검증 10개(P23 D5로 되돌린 8개 제외)에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
+    const all = RULES.filter((r) => !r.verified && r.value !== null && r.effective_to === null);
+    expect(all).toHaveLength(18);
+    const numeric = all.filter((r) => !(r as Rule & { verified_note?: string }).verified_note);
     expect(numeric).toHaveLength(10);
     for (const r of numeric) {
       const h = (r as Rule & { source_hint?: string }).source_hint;
@@ -77,10 +96,18 @@ describe('P20 A-5 민감도 바꾸기', () => {
     expect(perturb(ruleOf('credit.over_100m'), 1)).toBeNull();
     expect((ltv.value as { ratio: number }).ratio).toBe(0.4);
   });
-  it('원문 대조 시트는 민감도 큰 순 카드 10개와 대조 칸', () => {
+  it('원문 대조 시트는 민감도 큰 순 카드 18개(P20 10개 + P23 D5로 되돌린 8개)와 대조 칸', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs/RULE_VERIFICATION.md'), 'utf8');
-    expect(md.match(/^## /gm)).toHaveLength(10);
-    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(10);
+    expect(md.match(/^## /gm)).toHaveLength(18);
+    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(18);
+    for (const k of ['assumption.credit.dsr_calc', 'assumption.existing.credit', 'assumption.existing.mortgage', 'assumption.existing.other', 'assumption.mortgage.default', 'realization.apt.2026', 'realization.house.2026', 'realization.land.2026'])
+      expect(md, k).toContain(`## ${k} — `);
+  });
+  it('P23 D5 가정 규칙 민감도: 금리만 ±1%p(만기·상환 방식 그대로)', () => {
+    const a = ruleOf('assumption.mortgage.default');
+    expect(perturb(a, 1)!.value).toEqual({ term_months: 360, rate: 0.055, repay: 'annuity' });
+    expect((perturb(a, -1)!.value as { rate: number }).rate).toBeCloseTo(0.035, 10);
+    expect(a.value).toEqual({ term_months: 360, rate: 0.045, repay: 'annuity' });
   });
 });
 

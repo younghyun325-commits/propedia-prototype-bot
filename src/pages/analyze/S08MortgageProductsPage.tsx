@@ -182,7 +182,7 @@ export default function S08MortgageProductsPage() {
         r && !isPending(r) ? (
           <RuleChips
             rules={[
-              ...r.trace.rules.filter((x) => !x.rule_key.startsWith('assumption')),
+              ...r.trace.rules,
               // P20 A-1 한도의 DSR 여유는 따로 계산해 넘기므로 그 금융권 DSR 한도 규칙을 함께 보인다
               ...(dsrCapRule ? [toChipRule(dsrCapRule)] : []),
             ]}

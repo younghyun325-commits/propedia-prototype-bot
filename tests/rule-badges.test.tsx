@@ -61,7 +61,7 @@ export async function auditScreen(p: PresetId, id: ScreenId): Promise<string[]> 
   }
   const allow = NOT_SHOWN[id] ?? {};
   for (const u of used.values()) {
-    if (u.verified || u.rule_key.startsWith('assumption.')) continue;
+    if (u.verified) continue; // P23 D5: 가정(assumption.*) 규칙도 확인 전이면 표식이 있어야 한다
     if (annotated.has(u.rule_key) || allow[u.rule_key]) continue;
     problems.push(`${id} ${u.rule_key}${u.valueNull ? '(값 없음)' : ''}: 읽혔지만 화면에 표식이 없음`);
   }

@@ -41,7 +41,7 @@ describe('build-rules 검증', () => {
     expect(r.rules.length).toBe(44);
     const file = toRulesFile(r.rules, '2026-11-14T00:00:00.000Z');
     expect(file.rule_count).toBe(44);
-    expect(file.unverified_count).toBe(36);
+    expect(file.unverified_count).toBe(44); // P23 D5: 검증 기록 없던 8개를 확인 전으로 되돌림
   });
 
   it('정상 행 하나는 통과한다', () => {

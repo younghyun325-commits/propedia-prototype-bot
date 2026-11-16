@@ -18,7 +18,7 @@ export class PendingSignal extends Error {
   }
 }
 
-function toTraceRule(r: Rule): TraceRule {
+export function toTraceRule(r: Rule): TraceRule {
   return {
     rule_key: r.rule_key,
     version: r.version,

@@ -19,11 +19,11 @@ export function markFlags(list: readonly MarkRule[]): { unverified: boolean; nul
   };
 }
 
-/** 가정(assumption.*) 규칙을 빼고 같은 규칙은 하나만 */
+/** 같은 규칙은 하나만. P23 D5: 가정(assumption.*) 규칙도 검증 기록이 없어 확인 전이라 표시 대상에 넣는다 */
 export function markKeys(rules: readonly MarkRule[] | null | undefined): MarkRule[] {
   const seen = new Set<string>();
   return (rules ?? []).filter((r) => {
-    if (r.rule_key.startsWith('assumption.') || seen.has(r.rule_key)) return false;
+    if (seen.has(r.rule_key)) return false;
     seen.add(r.rule_key);
     return true;
   });

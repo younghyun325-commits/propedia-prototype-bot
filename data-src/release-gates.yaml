@@ -8,7 +8,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "docs/RULE_VERIFICATION.md 시트로 대조"
+  note: "docs/RULE_VERIFICATION.md 시트로 대조. P23 D5-b: 검증 기록 없던 8개(가정 5·현실화율 3)를 확인 전으로 되돌려 대조 대상은 18개"
   affects: ["data-src/rules.yaml", "public/data/rules.json"]
 
 - id: H-02

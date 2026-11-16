@@ -31,7 +31,8 @@ import {
 } from '../engine/loan';
 import { maxAffordablePrice, type MaxPriceBoth } from '../engine/maxPrice';
 import { latestRate, type LatestRate } from '../engine/products';
-import { isPending, type RateType, type Result, type Tier } from '../engine/types';
+import { isPending, type RateType, type Result, type Tier, type Trace, type TraceRule } from '../engine/types';
+import { toTraceRule } from '../engine/trace';
 import type { AnalysisSections } from '../store/analysis';
 
 export interface FundingContext {
@@ -95,6 +96,18 @@ function assumptionOf(rules: readonly Rule[], key: string, asOf: string): Assump
   const r = getRule(rules, key, asOf);
   if (r) noteRuleUse(r);
   return r && r.unit === 'assumption' && r.value !== null ? r.value : null;
+}
+
+/** P23 D5: trace 밖에서 정한 가정(기존 대출 원리금 가정·주담대 기본 만기/금리)을 결과 근거에 덧붙인다(숫자는 그대로, 규칙 목록만) */
+function traceWith(trace: Trace, extra: readonly TraceRule[]): Trace {
+  const add = extra.filter((e) => !trace.rules.some((x) => x.rule_key === e.rule_key && x.version === e.version));
+  return add.length ? { ...trace, rules: [...trace.rules, ...add] } : trace;
+}
+function withRules<T>(r: Result<T>, extra: readonly TraceRule[]): Result<T>;
+function withRules<T>(r: Result<T> | null, extra: readonly TraceRule[]): Result<T> | null;
+function withRules<T>(r: Result<T> | null, extra: readonly TraceRule[]): Result<T> | null {
+  if (!r || isPending(r) || extra.length === 0) return r;
+  return { ...r, trace: traceWith(r.trace, extra) };
 }
 
 /** 상품 금리 유형 → 엔진 금리 유형. 공시에는 고정(F)·변동(C)만 있다. 그 밖은 변동으로 본다. */
@@ -169,10 +182,17 @@ export function computeFunding(s: AnalysisSections, ctx: FundingContext): Fundin
   const income = l.annualIncomeMan;
   const hasIncome = income !== undefined && income !== null;
   const existingRaw = isPending(existing) ? null : existing.value.totalRaw;
+  // P23 D5: 가정 규칙도 확인 전이라, 가정으로 만든 숫자의 근거에 그 규칙이 따라가게 한다
+  const existingRefs: TraceRule[] = isPending(existing) ? [] : existing.trace.rules;
+  const mortgageDefaultRule = getRule(rules, 'assumption.mortgage.default', asOf);
+  const mortgageRefs: TraceRule[] =
+    mortgageDefaultRule && (termSource === 'assumption' || baseRate.source === 'assumption')
+      ? [toTraceRule(mortgageDefaultRule)]
+      : [];
 
   const headroomAt = (tier: Tier) =>
     hasIncome && existingRaw !== null
-      ? dsrHeadroom({ incomeMan: income, tier, existingAnnualMan: existingRaw }, rules, asOf)
+      ? withRules(dsrHeadroom({ incomeMan: income, tier, existingAnnualMan: existingRaw }, rules, asOf), existingRefs)
       : null;
   const headroomTier1 = headroomAt(1);
   const headroomCredit = headroomAt(creditTier);
@@ -186,15 +206,18 @@ export function computeFunding(s: AnalysisSections, ctx: FundingContext): Fundin
 
   const creditAlone =
     headroomCredit && !isPending(headroomCredit)
-      ? creditLimit(
-          {
-            productMaxMan: creditProduct ? creditProduct.max_amount_man : null,
-            headroomAfterMortgageMan: headroomCredit.value.headroomRaw,
-            existingCreditLimitMan: existingInput.creditLimitTotalMan,
-            incomeMan: income ?? undefined,
-          },
-          rules,
-          asOf,
+      ? withRules(
+          creditLimit(
+            {
+              productMaxMan: creditProduct ? creditProduct.max_amount_man : null,
+              headroomAfterMortgageMan: headroomCredit.value.headroomRaw,
+              existingCreditLimitMan: existingInput.creditLimitTotalMan,
+              incomeMan: income ?? undefined,
+            },
+            rules,
+            asOf,
+          ),
+          existingRefs,
         )
       : null;
 
@@ -228,11 +251,27 @@ export function computeFunding(s: AnalysisSections, ctx: FundingContext): Fundin
           credit: { productMaxMan: creditProduct ? creditProduct.max_amount_man : null },
         }
       : null;
-  const plan = planInput ? fundingPlan(planInput, rules, asOf) : null;
-  const maxPrice = planInput ? maxAffordablePrice(planInput, rules, asOf) : null;
+  const planRefs = include.mortgage ? mortgageRefs : [];
+  const plan = planInput ? withRules(fundingPlan(planInput, rules, asOf), planRefs) : null;
+  const maxPriceRaw = planInput ? maxAffordablePrice(planInput, rules, asOf) : null;
+  const maxPrice: Result<MaxPriceBoth> | null =
+    maxPriceRaw && !isPending(maxPriceRaw) && planRefs.length
+      ? {
+          value: {
+            withSelectedLoans: {
+              ...maxPriceRaw.value.withSelectedLoans,
+              trace: traceWith(maxPriceRaw.value.withSelectedLoans.trace, planRefs),
+            },
+            mortgageOnly: maxPriceRaw.value.mortgageOnly
+              ? { ...maxPriceRaw.value.mortgageOnly, trace: traceWith(maxPriceRaw.value.mortgageOnly.trace, planRefs) }
+              : null,
+          },
+          trace: traceWith(maxPriceRaw.trace, planRefs),
+        }
+      : maxPriceRaw;
   const tier2Plan =
     planInput && include.mortgage && mortgageTier === 1
-      ? fundingPlan({ ...planInput, tier: 2, creditTier: 1 }, rules, asOf)
+      ? withRules(fundingPlan({ ...planInput, tier: 2, creditTier: 1 }, rules, asOf), planRefs)
       : null;
 
   const cache = new Map<string, Result<MortgageValue> | null>();
@@ -263,6 +302,7 @@ export function computeFunding(s: AnalysisSections, ctx: FundingContext): Fundin
             asOf,
           );
     }
+    r = withRules(r, [...existingRefs, ...mortgageRefs]);
     cache.set(key, r);
     return r;
   };

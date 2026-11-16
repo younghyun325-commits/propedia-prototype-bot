@@ -248,7 +248,7 @@ export const RuleRowBaseSchema = z.strictObject({
   checked_on: DateStringSchema,
   verified: z.boolean({ error: 'verified는 true/false여야 합니다' }),
   note: z.string({ error: 'note는 문자열이어야 합니다 (없으면 빈 문자열)' }),
-  /** P20 A-4 원문을 대조한 날·사람(verified: true면 필수, VERIFIED_FIELDS_EXEMPT 제외) */
+  /** P20 A-4 원문을 대조한 날·사람(verified: true면 필수, 예외 없음) */
   verified_on: DateStringSchema.nullable().optional(),
   verified_by: z.string().min(1).nullable().optional(),
   /** P20 A-4 원문을 찾을 때 쓸 법령·기관 이름과 찾을 말(숫자·조문 번호는 추측해 넣지 않음) */
@@ -256,23 +256,9 @@ export const RuleRowBaseSchema = z.strictObject({
   /** P23 D4 보류 표시: 지금 어떤 화면 숫자에도 쓰이지 않는 규칙(값·verified는 그대로 둔다). /dev/status·RULE_USAGE에 "보류"로 보인다 */
   status: z.enum(['parked'], { error: "status는 'parked'만 쓸 수 있습니다(없으면 줄을 지우세요)" }).optional(),
   status_note: z.string().min(1).optional(),
+  /** P23 D5 검증 표시를 되돌린 사유(검증 기록이 없어 verified: false로 바꾼 규칙) */
+  verified_note: z.string().min(1).optional(),
 });
-
-/**
- * P20 A-4 verified: true인데 verified_on·verified_by·source_url이 없는 것을 허용하는 규칙(P20 전에 검증으로 표시된 8개).
- * 값을 지어내지 않으려고 채우지 않고 목록으로 남긴다. 새로 verified로 바꾸는 규칙은 세 필드를 모두 넣어야 build:rules가 통과한다.
- * tests/p20.test.ts가 이 목록과 실제 상태를 고정한다.
- */
-export const VERIFIED_FIELDS_EXEMPT = [
-  'assumption.credit.dsr_calc',
-  'assumption.existing.credit',
-  'assumption.existing.mortgage',
-  'assumption.existing.other',
-  'assumption.mortgage.default',
-  'realization.apt.2026',
-  'realization.house.2026',
-  'realization.land.2026',
-] as const;
 
 /** verified: true인 행에서 빠진 검증 필드 */
 export function missingVerifiedFields(row: Record<string, unknown>): string[] {
@@ -332,9 +318,9 @@ export function crossCheckRow(raw: unknown): RowIssue[] {
     });
   }
 
-  // P20 A-4 verified true면 verified_on·source_url·verified_by 필수(P20 전 8개 예외)
+  // P20 A-4 verified true면 verified_on·source_url·verified_by 필수(P23 D5: 예외 목록 없음 — 기록 없던 8개는 verified: false로 되돌림)
   const miss = missingVerifiedFields(row);
-  if (miss.length && !(VERIFIED_FIELDS_EXEMPT as readonly string[]).includes(String(row.rule_key))) {
+  if (miss.length) {
     issues.push({
       path: [miss[0]!],
       message: `verified가 true면 ${miss.join('·')}을(를) 채워야 합니다(원문 대조한 날짜·원문 주소·확인한 사람)`,

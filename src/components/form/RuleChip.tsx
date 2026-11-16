@@ -35,7 +35,7 @@ export function RuleChips({ rules }: { rules: readonly ChipRule[] }) {
     return true;
   });
   // P20 A-3: 묶음에 든 규칙 전부를 표식으로(같은 출처 칩 하나에 여러 규칙이 묶인다)
-  const keys = rules.filter((r) => !r.rule_key.startsWith('assumption.')).map((r) => r.rule_key);
+  const keys = rules.map((r) => r.rule_key);
   return (
     <span className="flex flex-wrap gap-1.5" data-calc-rules={keys.length ? keys.join(' ') : undefined}>
       {list.map((r) => (

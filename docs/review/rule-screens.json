@@ -1,4 +1,31 @@
 {
+ "assumption.credit.dsr_calc": [
+  "S07",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "assumption.existing.credit": [
+  "S03",
+  "S05",
+  "S07",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
+ "assumption.mortgage.default": [
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13"
+ ],
  "cap.price_band": [
   "S06",
   "S08",

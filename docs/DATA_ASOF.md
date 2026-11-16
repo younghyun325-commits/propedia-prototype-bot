@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T11:55:11.304Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T12:02:17.590Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -26,15 +26,20 @@
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
-| rules.json | 27.2KB | 3.6KB | 2026-11-16T11:54:36 | - | 44 (rules) | - |
+| rules.json | 27.7KB | 3.6KB | 2026-11-16T11:55:41 | - | 44 (rules) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
 
 ## 2. 규칙
 
-**검증된 규칙 8 / 전체 44** (미검증 중 값 있음 10 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
+**검증된 규칙 0 / 전체 44** (미검증 중 값 있음 18 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
 
 | rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |
 | --- | --- | --- | --- | --- | --- | --- |
+| assumption.credit.dsr_calc | assumption | 신규 신용대출 DSR 계산 가정 | 미검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.credit | assumption | 기존 신용대출 원리금 추정 가정 | 미검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.mortgage | assumption | 기존 주택담보대출 원리금 추정 가정 | 미검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.other | assumption | 기존 기타 대출 원리금 추정 가정 | 미검증 | 있음 | 2026-11-14 | - |
+| assumption.mortgage.default | assumption | 신규 주택담보대출 기본 가정 | 미검증 | 있음 | 2026-11-14 | - |
 | cap.price_band | cap | 수도권·규제지역 주택 가격 구간별 최대 한도 | 미검증 | 있음 | 2026-11-14 | - |
 | cost.jeonse_guarantee | cost | 전세보증금 반환보증 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
 | cost.purchase_brokerage.rate | cost | 매수 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
@@ -62,6 +67,9 @@
 | officetel.jeonse_loan | officetel | 오피스텔 임차인 전세대출 가능 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
 | officetel.loan.ltv | officetel | 오피스텔 담보대출 LTV·DSR 적용 기준 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
 | officetel.tax.acquisition.rate | officetel | 오피스텔 취득세율 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
+| realization.apt.2026 | realization | 2026 공동주택 공시가격 현실화율 | 미검증 | 있음 | 2026-11-14 | - |
+| realization.house.2026 | realization | 2026 단독주택 현실화율 | 미검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
+| realization.land.2026 | realization | 2026 토지 현실화율 | 미검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
 | region.regulated | region | 규제지역 범위 | 미검증 | 있음 | 2026-11-14 | - |
 | tax.acquisition.rate | tax | 주택 취득세율(지방교육세·농어촌특별세 포함) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
 | tax.capital_gains | tax | 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
@@ -71,14 +79,6 @@
 | tax.stock.dividend | stock | 배당소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
 | tax.stock.domestic_capital_gains | stock | 국내주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
 | tax.stock.overseas_capital_gains | stock | 해외주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
-| assumption.credit.dsr_calc | assumption | 신규 신용대출 DSR 계산 가정 | 검증 | 있음 | 2026-11-14 | - |
-| assumption.existing.credit | assumption | 기존 신용대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
-| assumption.existing.mortgage | assumption | 기존 주택담보대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
-| assumption.existing.other | assumption | 기존 기타 대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
-| assumption.mortgage.default | assumption | 신규 주택담보대출 기본 가정 | 검증 | 있음 | 2026-11-14 | - |
-| realization.apt.2026 | realization | 2026 공동주택 공시가격 현실화율 | 검증 | 있음 | 2026-11-14 | - |
-| realization.house.2026 | realization | 2026 단독주택 현실화율 | 검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
-| realization.land.2026 | realization | 2026 토지 현실화율 | 검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
 
 ## 3. 꺼 둔 기능과 이유
 

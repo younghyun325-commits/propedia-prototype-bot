@@ -6,11 +6,11 @@
 
 | 규칙 id | 이름 | 값 | 단위 | verified | 사용하는 엔진 함수 | 값이 보이는 화면 | 보류 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| assumption.credit.dsr_calc | 신규 신용대출 DSR 계산 가정 | {"term_months":60,"rate":0.05,"repay":"annuity"} | assumption | 예 | src/engine/fundingMix.ts capOf<br>src/engine/loan.ts creditBody<br>src/lib/fundingModel.ts computeFunding | - | - |
-| assumption.existing.credit | 기존 신용대출 원리금 추정 가정 | {"term_months":60,"rate":0.06,"repay":"annuity"} | assumption | 예 | src/engine/loan.ts existingAnnualDebtService | - | - |
-| assumption.existing.mortgage | 기존 주택담보대출 원리금 추정 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 예 | src/engine/loan.ts existingAnnualDebtService | - | - |
-| assumption.existing.other | 기존 기타 대출 원리금 추정 가정 | {"term_months":36,"rate":0.08,"repay":"annuity"} | assumption | 예 | src/engine/loan.ts existingAnnualDebtService | - | - |
-| assumption.mortgage.default | 신규 주택담보대출 기본 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 예 | src/lib/fundingModel.ts computeFunding | - | - |
+| assumption.credit.dsr_calc | 신규 신용대출 DSR 계산 가정 | {"term_months":60,"rate":0.05,"repay":"annuity"} | assumption | 아니오 | src/engine/fundingMix.ts capOf<br>src/engine/loan.ts creditBody<br>src/lib/fundingModel.ts computeFunding | S07, S09, S10, S11, S12, S13 | - |
+| assumption.existing.credit | 기존 신용대출 원리금 추정 가정 | {"term_months":60,"rate":0.06,"repay":"annuity"} | assumption | 아니오 | src/engine/loan.ts existingAnnualDebtService | S03, S05, S07, S08, S09, S10, S11, S12, S13 | - |
+| assumption.existing.mortgage | 기존 주택담보대출 원리금 추정 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 아니오 | src/engine/loan.ts existingAnnualDebtService | - | - |
+| assumption.existing.other | 기존 기타 대출 원리금 추정 가정 | {"term_months":36,"rate":0.08,"repay":"annuity"} | assumption | 아니오 | src/engine/loan.ts existingAnnualDebtService | - | - |
+| assumption.mortgage.default | 신규 주택담보대출 기본 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 아니오 | src/lib/fundingModel.ts computeFunding | S08, S09, S10, S11, S12, S13 | - |
 | cap.price_band | 수도권·규제지역 주택 가격 구간별 최대 한도 | {"bands":[{"max_price_man":150000,"cap_man":60000},{"max_price_man":250000,"cap_man":40000},{"max_price_man":null,"cap_man":20000}]} | man_won | 아니오 | src/engine/loan.ts mortgageBody<br>src/pages/analyze/S06MortgagePage.tsx setM | S06, S08, S09, S10, S11, S12, S13 | - |
 | cost.jeonse_guarantee | 전세보증금 반환보증 비용 | null | ratio | 아니오 | src/engine/funding.ts acqCostRateFromRules | - | - |
 | cost.purchase_brokerage.rate | 매수 중개보수 요율(상한) | null | ratio | 아니오 | src/engine/funding.ts acqCostRateFromRules<br>src/engine/fundingMix.ts fundingMix<br>src/engine/opportunity.ts opportunityCost | S09, S10, S11, S12 | - |
@@ -36,9 +36,9 @@
 | officetel.jeonse_loan | 오피스텔 임차인 전세대출 가능 여부 | null | text | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
 | officetel.loan.ltv | 오피스텔 담보대출 LTV·DSR 적용 기준 | null | ratio | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
 | officetel.tax.acquisition.rate | 오피스텔 취득세율 | null | ratio | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
-| realization.apt.2026 | 2026 공동주택 공시가격 현실화율 | {"ratio":0.69} | ratio | 예 | scripts/estimate/build.ts loadInputs | - | - |
-| realization.house.2026 | 2026 단독주택 현실화율 | {"ratio":0.536} | ratio | 예 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
-| realization.land.2026 | 2026 토지 현실화율 | {"ratio":0.655} | ratio | 예 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
+| realization.apt.2026 | 2026 공동주택 공시가격 현실화율 | {"ratio":0.69} | ratio | 아니오 | scripts/estimate/build.ts loadInputs | - | - |
+| realization.house.2026 | 2026 단독주택 현실화율 | {"ratio":0.536} | ratio | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
+| realization.land.2026 | 2026 토지 현실화율 | {"ratio":0.655} | ratio | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
 | housing_count.officetel_residential | 주거용 오피스텔의 주택 수 포함 여부 | null | text | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
 | region.regulated | 규제지역 범위 | {"sido":["11"],"sgg_extra":[]} | region_codes | 아니오 | src/pages/analyze/S06MortgagePage.tsx setM | - | - |
 | cost.stock.trading | 주식 매매 수수료·환전 비용 | null | text | 아니오 | src/engine/opportunity.ts stockRuleKeys | S11 | - |

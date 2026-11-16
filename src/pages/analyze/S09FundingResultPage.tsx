@@ -515,7 +515,7 @@ export default function S09FundingResultPage() {
         subtitle="세 가지 한도 중 가장 작은 금액(100만 원 단위 내림)"
         chips={
           <RuleChips
-            rules={mortgageCalc.trace.rules.filter((r) => !r.rule_key.startsWith('assumption'))}
+            rules={mortgageCalc.trace.rules}
           />
         }
         testId="limit-card"
