@@ -24,6 +24,7 @@ import { INDEX_LABEL, INDEX_NOTES, signedPct } from '../../lib/benchmark';
 import { getScreen } from '../../screens';
 import { useAnalysisStore, type FundingMixInputs } from '../../store/analysis';
 import { WarningsList } from './parts';
+import MoneyTermsNote from '../../components/MoneyTermsNote';
 
 const pct1 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(1)}%`);
 const pct2 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)}%`);
@@ -813,6 +814,9 @@ export default function FundingMixSection({
             대출 액수별로 나란히 보여 줘요. 하나를 고르지 않아요
           </span>
         </summary>
+        <div className="mt-2">
+          <MoneyTermsNote testId="money-terms-s09" />
+        </div>
         {body}
       </details>
     </section>

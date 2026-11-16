@@ -51,6 +51,7 @@ import {
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FundingFirstNote } from './parts';
 import { ChosenFundingLine } from './FundingMixSection';
+import MoneyTermsNote from '../../components/MoneyTermsNote';
 
 const fmtPct = (x: number) => x.toFixed(2);
 
@@ -535,6 +536,7 @@ export default function S10OpportunityPage() {
       left={
         <>
           <ChosenFundingLine mix={mix} />
+          <MoneyTermsNote testId="money-terms-s10" />
           <BenchmarkCard
             opp={opp}
             rules={view.rules ?? []}

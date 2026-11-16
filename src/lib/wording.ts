@@ -6,6 +6,7 @@
  * 예: 단지 이름에 '추천'이 들어 있어도 빌드는 통과하고, reasons에 '추천'이 있으면 실패한다.
  */
 import { PROPER_NOUN_FIELDS, stripAllowedNouns } from '../config/wordingAllowlist';
+import { MONEY_TERM_FORBIDDEN } from '../config/glossary';
 
 /** 화면·설명에 쓰면 안 되는 말 */
 export const FORBIDDEN_WORDS = [
@@ -52,6 +53,8 @@ export const FORBIDDEN_WORDS = [
   '우수',
   '최저 수수료',
   '협상 팁',
+  // P24 B-1: '내 돈'은 현금·자기자본·필요한 내 돈 세 이름만(config/glossary.ts)
+  ...MONEY_TERM_FORBIDDEN,
 ] as const;
 
 /**

@@ -477,7 +477,11 @@ describe('A-6 금지어 검사 범위', () => {
         .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk(root).filter(
       (f) =>
-        /\.(tsx|ts)$/.test(f) && !/\.test\./.test(f) && !f.endsWith(path.join('lib', 'wording.ts')),
+        /\.(tsx|ts)$/.test(f) &&
+        !/\.test\./.test(f) &&
+        !f.endsWith(path.join('lib', 'wording.ts')) &&
+        // P24 '내 돈' 금지 이름 목록을 정의하는 파일
+        !f.endsWith(path.join('config', 'glossary.ts')),
     );
     const hits: string[] = [];
     for (const f of files) {

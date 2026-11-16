@@ -382,7 +382,7 @@ export function opportunityCost(
       t.assume('deposit_received', '받는 보증금', man(D));
       t.assume(
         'equity_net_of_deposit',
-        '받은 보증금 차감 → 예금 경로 시작 금액',
+        '받은 보증금 차감 → 필요한 내 돈(예금 경로 시작 금액)',
         `${man(equity)} − ${man(D)} = ${man(equity - D)}`,
       );
     }

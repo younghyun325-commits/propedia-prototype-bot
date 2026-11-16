@@ -1,5 +1,6 @@
 import { Accordion, Card, InfoNote, PendingNote } from '../../components/form';
 import NumMark from '../../components/NumMark';
+import ConceptMark from '../../components/ConceptMark';
 import { stockRuleKeys } from '../../engine/opportunity';
 import RuleMark from '../../components/RuleMark';
 import {
@@ -70,6 +71,11 @@ const man = (n: number) => {
 
 const CONV_SCOPE_LABEL = { complex: '이 단지·평형대', dong: '같은 법정동·평형대로 넓힘' } as const;
 
+/** P24 자기자본 숫자를 만든 계산식(기회비용 trace의 'equity' 가정) */
+function equityFormula(trace: Trace): string {
+  return trace.assumptions.find((a) => a.key === 'equity')?.value ?? '';
+}
+
 function CoreCard({
   v,
   opp,
@@ -136,6 +142,7 @@ function CoreCard({
             비교 기준: {INDEX_LABEL[b.series]} {b.years}년 연평균 {signedPct(b.rate)}
             {b.mdd !== null ? ` · 같은 기간 최대 하락 ${mddPct(b.mdd)}` : ''} · 기준 가격{' '}
             {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출 {man(v.loan_total)}
+            <ConceptMark concept="equity" formula={equityFormula(trace)} />
           </p>
           <p className="mt-1 text-xs text-ink-muted" data-testid="core-index-notes">
             {INDEX_NOTES.past} {INDEX_NOTES.priceIndex}
@@ -147,6 +154,7 @@ function CoreCard({
           비교 기준: {opp.rate.label} · {opp.rate.basis} · 세전 {pct2(v.i_pre)} → 세후{' '}
           {pct2(v.i_after)} · 기준 가격 {man(opp.price.priceMan)} · 자기자본 {man(v.equity)} · 대출{' '}
           {man(v.loan_total)}
+          <ConceptMark concept="equity" formula={equityFormula(trace)} />
         </p>
       )}
     </Card>
@@ -630,6 +638,7 @@ export default function S11RequiredReturnPage() {
               data-testid="funding-composition"
             >
               {composition.text} <TraceButton trace={composition.calc.trace} />
+              <ConceptMark concept="netOutOfPocket" formula={composition.calc.trace.formula} />
             </div>
           )}
           {opp.use !== 'live' && <DepositNotes testId="s11-deposit-notes" />}
