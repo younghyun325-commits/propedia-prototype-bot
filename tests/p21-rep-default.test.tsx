@@ -1,6 +1,6 @@
 /**
  * P21 A H-03 안전 기본값: build:brokers는 배포 관문 H-03이 open이면 대표자 성명을 빼고(= --no-rep), --with-rep일 때만 넣는다.
- * confirmed면 기본으로 넣는다(임시 yaml로만 검사, 실제 release-gates.yaml은 건드리지 않음).
+ * P24 C: H-03 note의 결정이 '표시하지 않음'(D7-a)이면 confirmed여도 늘 뺀다. 결정이 없는 confirmed면 기본으로 넣는다(임시 yaml로 검사).
  * 공개 파일 brokers-detail.json에는 rep_name이 없고, S15는 모든 사무소에 대표자 줄 대신 "등록 정보 확인" 링크를 보인다.
  */
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { GATES_FILE, repModeFor } from '../scripts/brokers/build';
+import { GATES_FILE, REP_HIDDEN_DECISION, repModeFor } from '../scripts/brokers/build';
 import { readGates } from '../scripts/check-release';
 import { installFetch, renderReady } from './helpers/smokeHarness';
 import { useAppLayer } from '../src/features/map/state/appLayer';
@@ -20,44 +20,51 @@ const ROOT = path.resolve(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'p21-gates-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** 실제 관문 파일을 복사해 H-03만 바꾼 임시 파일 */
-function gatesWithH03(status: 'open' | 'confirmed'): string {
+/** 실제 관문 파일을 복사해 H-03만 바꾼 임시 파일(note를 주면 note도 바꿈) */
+function gatesWithH03(status: 'open' | 'confirmed', note?: string): string {
   const text = fs.readFileSync(GATES_FILE, 'utf8');
   const i = text.indexOf('- id: H-03');
   const j = text.indexOf('- id: H-04');
-  const block = text
+  let block = text
     .slice(i, j)
     .replace(/status: \w+/, `status: ${status}`)
-    .replace('confirmed_on: null', status === 'confirmed' ? 'confirmed_on: 2026-12-01' : 'confirmed_on: null')
-    .replace('confirmed_by: null', status === 'confirmed' ? 'confirmed_by: 가상 확인자' : 'confirmed_by: null');
-  const f = path.join(tmp, `gates-${status}.yaml`);
+    .replace(/confirmed_on: .*/, status === 'confirmed' ? 'confirmed_on: 2026-12-01' : 'confirmed_on: null')
+    .replace(/confirmed_by: .*/, status === 'confirmed' ? 'confirmed_by: 가상 확인자' : 'confirmed_by: null');
+  if (note !== undefined) block = block.replace(/note: .*/, `note: "${note}"`);
+  const f = path.join(tmp, `gates-${status}-${note === undefined ? 'real' : Buffer.from(note).toString('hex').slice(0, 16)}.yaml`);
   fs.writeFileSync(f, text.slice(0, i) + block + text.slice(j));
   return f;
 }
 
-describe('P21 A repModeFor', () => {
-  it('실제 관문 파일: H-03 open → 기본은 빼기, --with-rep일 때만 넣기', () => {
-    expect(readGates().find((g) => g.id === 'H-03')!.status).toBe('open');
-    expect(repModeFor([]).includeRep).toBe(false);
-    expect(repModeFor([]).h03).toBe('open');
-    expect(repModeFor(['--with-rep']).includeRep).toBe(true);
+describe('P21 A·P24 C repModeFor', () => {
+  it("실제 관문 파일: H-03 confirmed + '표시하지 않음' → 늘 빼기(--with-rep도 무시)", () => {
+    const h03 = readGates().find((g) => g.id === 'H-03')!;
+    expect(h03.status).toBe('confirmed');
+    expect(h03.note).toContain(REP_HIDDEN_DECISION);
+    expect(repModeFor([])).toMatchObject({ includeRep: false, h03: 'confirmed', decision: 'hidden' });
+    expect(repModeFor(['--with-rep']).includeRep).toBe(false);
     expect(repModeFor(['--no-rep']).includeRep).toBe(false);
   });
-  it('임시 파일 H-03 confirmed → --with-rep 없이도 넣기(기본처럼), --no-rep이면 빼기', () => {
-    const f = gatesWithH03('confirmed');
-    expect(readGates(f).find((g) => g.id === 'H-03')!.status).toBe('confirmed');
-    expect(repModeFor([], f).includeRep).toBe(true);
+  it("임시 파일 H-03 confirmed + note '표시하지 않음' → rep_name 없음(confirmed가 되어도 다시 들어가지 않음)", () => {
+    const f = gatesWithH03('confirmed', '표시하지 않음. 기본 빌드가 rep_name 제외');
+    expect(repModeFor([], f)).toMatchObject({ includeRep: false, decision: 'hidden' });
+    expect(repModeFor(['--with-rep'], f).includeRep).toBe(false);
+  });
+  it('임시 파일 H-03 open + 결정 없는 note → 기본 빼기, --with-rep일 때만 넣기', () => {
+    const f = gatesWithH03('open', '');
+    expect(repModeFor([], f)).toMatchObject({ includeRep: false, h03: 'open', decision: null });
     expect(repModeFor(['--with-rep'], f).includeRep).toBe(true);
     expect(repModeFor(['--no-rep'], f).includeRep).toBe(false);
   });
-  it('임시 파일 H-03 open → 빼기, 관문 파일을 못 읽으면 보수적으로 빼기', () => {
-    expect(repModeFor([], gatesWithH03('open')).includeRep).toBe(false);
+  it('임시 파일 H-03 confirmed + 결정 없는 note → 기본 넣기, --no-rep이면 빼기', () => {
+    const f = gatesWithH03('confirmed', '');
+    expect(readGates(f).find((g) => g.id === 'H-03')!.status).toBe('confirmed');
+    expect(repModeFor([], f).includeRep).toBe(true);
+    expect(repModeFor(['--no-rep'], f).includeRep).toBe(false);
+  });
+  it('관문 파일을 못 읽으면 보수적으로 빼기', () => {
     const missing = repModeFor([], path.join(tmp, 'none.yaml'));
     expect(missing).toMatchObject({ includeRep: false, h03: 'unknown' });
-  });
-  it('실제 관문 파일은 그대로(H-03 open, 날짜·확인자 없음)', () => {
-    const h03 = readGates().find((g) => g.id === 'H-03')!;
-    expect(h03).toMatchObject({ status: 'open', confirmed_on: null, confirmed_by: null });
   });
 });
 

@@ -20,11 +20,11 @@
   affects: ["src/components/RuleMark.tsx", "src/components/form/RuleChip.tsx"]
 
 - id: H-03
-  title: 중개사무소 자료 이용 조건, 대표자 성명 공개 여부
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "결정: 대표자 성명 표시하지 않음(D7-a, P23). 자료 이용 조건 확인이 남아 있어 status는 open. P21부터 build:brokers는 이 관문이 open이면 대표자 필드를 기본으로 뺀다(confirmed로 바꾸고 다시 빌드하면 넣음)"
+  title: 중개사무소 대표자 성명 표시 범위
+  status: confirmed
+  confirmed_on: 2026-11-16
+  confirmed_by: "영현(D7-a, 대화로 결정)"
+  note: "표시하지 않음. 기본 빌드가 rep_name 제외"
   affects: ["public/data/gangnam/brokers-detail.json#rep_name"]
 
 - id: H-04
@@ -114,3 +114,11 @@
   confirmed_by: null
   note: "상품 식별 목적 표시. 각 사 CI 이용 안내 확인 전에는 배포 시 bankLogos=false도 선택지"
   affects: ["public/logos/banks/**", "src/config/features.ts#bankLogos"]
+
+- id: H-51
+  title: 서울 열린데이터 OA-23037 이용 조건 원문 확인
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P24에서 H-03(대표자 성명 표시 범위, 결정됨)과 나눔. 공공누리 1유형(출처표시) 조건을 원문 페이지에서 다시 확인하고 화면 출처 문구(S15 위·/sources)가 충분한지 본다"
+  affects: ["public/data/gangnam/brokers.json", "public/data/gangnam/brokers-detail.json"]

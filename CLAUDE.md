@@ -348,8 +348,9 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   tests/cross-screen-numbers.test.tsx가 대조한다. 자료 불러오기 실패는 로더가 src/store/dataErrors.ts에 남기고 AppShell DataErrorBanner가 "자료를 불러오지 못했어요 + 자료 이름 + 다시 시도",
   라우트 오류는 components/RouteError.tsx(errorElement). 저장값 손상은 src/store/recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전 → 형식이 맞는 부분만, 원본은
   `propedia-backup-손상-<시각>` 키 하나, 안내 한 번). 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
-- (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-14, 영현님만 confirmed로 바꿈) + `npm run check:release`
+- (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-14 + P24 H-51, 영현님만 confirmed로 바꿈. P24에 H-03 confirmed) + `npm run check:release`
   (열린 관문이면 실패, 일반 test·CI에 넣지 않음). (P21 A) `npm run build:brokers`는 H-03이 open(또는 관문 파일을 못 읽음)이면 기본으로 대표자 필드를 뺀다(`repModeFor`, 넣으려면 `--with-rep`), confirmed면 넣는다(`--no-rep`으로 뺄 수 있음). 공개 brokers-detail.json은 지금 [주소, 상태]만.
+  (P24 C) H-03 note의 결정이 '표시하지 않음'(D7-a)이면 confirmed여도 늘 뺀다(`--with-rep`도 무시, `REP_HIDDEN_DECISION`). 자료 이용 조건은 H-51로 나눴다.
 
 - (P22) **은행 로고는 상품 카드의 은행 원(BankAvatar, pages/analyze/parts.tsx)에만.** 금융회사명(finlife 원문) → bank_key는 src/config/bankLogos.ts 한 곳: 공백·"주식회사"·"(주)"·"㈜"를 지운 뒤
   **완전 일치만**(부분 문자열 금지 — 신한저축은행·KB캐피탈·하나저축은행은 로고 없음). 로고 파일은 `npm run import:logos`가 사용자 다운로드 폴더(`~/Downloads/bank logo`, 읽기만)에서
@@ -363,7 +364,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P23 D4) 화면에 연결되지 않은 규칙 7개는 rules.yaml `status: parked`·`status_note`(값·verified와 무관), /dev/status·DATA_ASOF·RULE_USAGE에 "보류".
 - (P23 D2) 전세 중앙값 이름: S12 단지 목록 "전세 중앙값(면적 보정)"(숨은 표식 `jeonse-adjusted`), S10·S11·S16 "전세 중앙값(단지·평형대)"(`jeonse-median`, 보정 전).
 - (P23 D3) 시나리오 1 즐겨찾기 1번은 강남자곡힐스테이트아파트(feasible.ts `D3_FAVORITE_ID`), 사무소는 S15 기본 정렬의 첫 사무소(`firstNearBroker`).
-- (P23) **HUMAN_TODO·관문 번호(H-nn)는 한 번 정하면 바꾸지 않는다.** 새 항목은 가장 큰 번호 다음(지금 가장 큰 번호 H-50의 다음), 끝났거나 지운 번호는 다시 쓰지 않고, 문서 안 순서는 묶음 안에서 자유다.
+- (P23) **HUMAN_TODO·관문 번호(H-nn)는 한 번 정하면 바꾸지 않는다.** 새 항목은 가장 큰 번호 다음(지금 가장 큰 번호 H-51의 다음, P24에서 H-51을 씀), 끝났거나 지운 번호는 다시 쓰지 않고, 문서 안 순서는 묶음 안에서 자유다.
   tests/docs-links.test.ts는 겹침·참조 존재·release-gates.yaml id 존재만 본다(연속성 검사 없음).
 - (P23) 은행 로고 맞춤: import:logos가 로고마다 `fit`(cover = 8점이 같은 불투명 배경색이고 마크가 반지름 45% 원 안 → 투명 모서리를 배경색으로 채운 정사각, contain = 그 밖)·`bg`를 manifest.json에 적고
   src/config/bankLogos.ts `BANK_LOGO_FIT`과 같아야 한다. BankAvatar는 cover면 테두리·여백 없이 원을 꽉 채우고(object-cover), contain이면 흰 원·테두리·여백 15%.
@@ -766,7 +767,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P21 검토 전 잔여 정리(H-03 안전 기본값·React 경고·결정 시트 docs/review/DECISIONS.md)** ← 완료(2026-11-16, 배포 없음)
 - **P22 상품 목록 은행 로고·상표 관문 H-14·중복 거래 결정 D8** ← 완료(2026-11-16, 배포 없음)
 - **P23 로고 원 채우기·결정 D1~D8 반영·H 번호 고정** ← 완료(2026-11-16, 배포 없음)
-- **P24 이후** 미결 결정(D1 '내 돈'·D6 이력), 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-14), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P24 검토 시작 전 마무리('내 돈' 세 개념·커밋 전 검사 verify·H-03 분리(H-51)·docs/review/START_HERE.md)** ← 완료(2026-11-16, 배포 없음)
+- **P25 이후** 미결 결정(D6 이력), 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01·H-02·H-04~H-14·H-51), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1118,3 +1120,16 @@ B: H 번호 고정(연속성 검사 삭제, 겹침·참조·관문 id 검사), �
 D2 이름 나눔, D3 강남자곡힐스테이트아파트(B, 126건)·강남힐스테이트공인중개사사무소(단지 안), D4 보류 7개, D5 8개 확인 전(값 그대로, 가정 규칙 표식 S03·S05·S07~S13, 원문 대조 카드 10 → 18), D6 보류(DEPLOY_PREP에 기록만), D7 H-03 note(open 유지), D8 기록만.
 review:expected 변화는 D1(이름 3개)·D3(S13 동·S14~S16 단지 값 6개)뿐, D5는 숫자 변화 없음. 끝: 테스트 1,291개 통과·1개 건너뜀(+13), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, .git 55MB, build·check:dist --strict·check:secrets·review:screens(넘침 0건) 통과, check:release 14/14 열림(exit 1, 정상).
 해석: 가정 규칙은 P20에서 표시 대상이 아니었으나 D5로 확인 전이 되었으므로 표시 대상에 넣었다(가정이 숫자를 정하지 않은 화면·시나리오는 NOT_SHOWN에 이유). D3 사무소는 지시대로 거리순이 아닌 기본 정렬(단지 안 먼저, 이름순) 첫 곳.
+
+**2026-11-16 · P24** — 검토 시작 전 마무리. 배포 없음(push·vercel·브랜치 삭제·이력 고쳐쓰기·전역 git 설정 안 함). 시작: git 깨끗(98368ec), 테스트 1,291개 통과·1개 건너뜀, 첫 화면 JS 97.0KB, lint 0 오류·경고 29.
+A: `npm run verify`(lint → test → build → check:dist --strict → check:secrets → review:expected --check, `&&`, 약 67초), `review:expected -- --check`(파일을 고치지 않고 화면·key·값 차이만, 일부러 값을 바꿔 실패·항목 출력 확인),
+`.githooks/pre-commit`(sh·LF, `verify:quick` = lint·docs-links·rule-badges·check:secrets, 약 20초), 이 저장소 로컬 `core.hooksPath=.githooks`(끄기 `git config --unset core.hooksPath`). 세 커밋 모두 verify 통과 뒤, 훅이 돈 상태로 커밋.
+B: src/config/glossary.ts(현금·자기자본·필요한 내 돈, 금지 이름 내 자본·투입금·자기 자금 → wording 금지어). 화면 '내 돈' 문구를 값 출처(trace)와 대조해 맞지 않던 2곳만 바꿈(요약 패널 S11 안내 "자기자본(받는 보증금 제외)" →
+"필요한 내 돈(자기자본 − 받는 보증금)" — 값은 예금 경로 시작 금액 equity − D, S11 근거 줄 "받은 보증금 차감 → 필요한 내 돈(예금 경로 시작 금액)"). 정의 문장 MoneyTermsNote를 S09 도우미·S10 위쪽에 한 번.
+숨은 표식 ConceptMark(S11 기준 가격 줄 = 자기자본, 자금 구성 줄 = 필요한 내 돈) + tests/glossary.test.tsx. 판단 보류: S09 도우미 열 "남는 현금(부족액)"(보유 자산 − 자기자본), 요약 패널 '자기자본'이 계산 전 보유 현금 입력값을 보이는 경우.
+review:terms '내 돈' = 필요한 내 돈 121·자기자본 181·현금 76·내 자본 0·투입금 0(다른 개념 횟수 변화는 P23 시나리오 1 단지 교체 반영). review:expected 숫자 변화 0.
+C: release-gates.yaml H-03 "중개사무소 대표자 성명 표시 범위" confirmed(2026-11-16, 영현 D7-a), H-51 "서울 열린데이터 OA-23037 이용 조건 원문 확인" open. repModeFor는 H-03 note에 '표시하지 않음'이 있으면 늘 뺀다(--with-rep도 무시),
+check:release 대표자 막힘도 같은 기준. build:brokers 다시 실행(세 파일 generated_at만 바뀜, 대표자 0). check:release 열린 관문 14/15(H-01·H-02·H-04~H-14·H-51, exit 1, 정상 — 지시의 "13개"는 H-04~H-14가 11개라 14가 맞음). HUMAN_TODO H-03 끝남·H-51 배포 전 필수(다음 새 번호는 H-51 다음), DEPLOY_PREP 반영.
+D: docs/review/START_HERE.md(시작 명령·P19 이후 바뀐 것·D5 화면별 확인 전 수·검토 순서·문제 적는 법·기계 확인·사람 확인), REVIEW_CHECKLIST 맨 위 링크·시나리오 1 표(조이너스도곡 → 강남자곡힐스테이트아파트로 남아 있던 옛 문구 고침)·S15(대표자 줄 없음·단지 안 3)·H-03 줄, tests/review-checklist에 P24 검사.
+끝: 테스트 1,299개 통과·1개 건너뜀(+8), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected --check 통과.
+해석: "필요한 내 돈"은 엔진상 매입가 + 취득비용 − 보증금 − 추가 대출(대출 0이 기본)이라 정의의 '자기자본 − 보증금'과 대출이 없을 때 같다. --with-rep은 결정 '표시하지 않음'보다 약하게 두었다(이름이 다시 들어가지 않게).

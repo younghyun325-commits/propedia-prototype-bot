@@ -49,4 +49,19 @@ describe('P19 G-3 REVIEW_CHECKLIST.md', () => {
     expect(fs.readFileSync('docs/review/ISSUES.md', 'utf8')).toContain(head);
     expect(md).toContain('docs/DEPLOY_PREP.md');
   });
+  it('P24 D: 맨 위 START_HERE 링크, START_HERE.md는 600줄 이하, 시나리오 1 단지·S15 문구가 P22·P23과 맞다', () => {
+    const head = md.split('\n').slice(0, 6).join('\n');
+    expect(head).toContain('docs/review/START_HERE.md');
+    const start = fs.readFileSync('docs/review/START_HERE.md', 'utf8');
+    expect(start.split('\n').length).toBeLessThanOrEqual(600);
+    expect(start).toContain('/dev/preset');
+    expect(start).toContain(PRESETS[0]!.name);
+    const scen = md.split('\n').find((l) => l.startsWith(`| ${PRESETS[0]!.name} |`))!;
+    expect(scen).toContain('강남자곡힐스테이트아파트');
+    expect(scen).not.toContain('조이너스도곡');
+    const s15 = md.slice(md.indexOf('### S15 '), md.indexOf('### S16 '));
+    expect(s15).toContain('대표자 줄 없음');
+    expect(s15).toContain('단지 안 3');
+    expect(s15).not.toMatch(/확인 전\(H-03\)|H-03 확인 전/);
+  });
 });

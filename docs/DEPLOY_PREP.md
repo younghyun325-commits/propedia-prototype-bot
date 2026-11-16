@@ -78,8 +78,7 @@ HUMAN_TODO "1. 배포 전 필수"에서 뽑았다.
 
 - [ ] **H-01** 숫자를 내는 미검증 규칙 원문 대조(LTV·DSR·가격 구간·스트레스·이자소득세율 등 10개 + P23 D5로 확인 전으로 되돌린 가정 5개·현실화율 3개 = 18개).
 - [ ] **H-02** 미검증 규칙의 "확인 전" 표시 점검 — P20에서 S10 세후 금리 줄을 포함해 빠졌던 곳에 표시를 더했고 tests/rule-badges.test.tsx가 강제한다. 사람 눈 확인만 남음.
-- [ ] **H-03** 중개사무소 자료(OA-23037) 이용 조건과 **대표자 성명을 공개 화면에 보여도 되는지**(원본 사이트 문구 확인).
-  **P21부터 `npm run build:brokers`는 H-03이 열려 있으면 기본으로 대표자 필드 자체를 뺀다**(S15는 모든 사무소에 "등록 정보 확인" 링크). 지금 공개 파일도 대표자가 없다. H-03을 confirmed로 바꾼 뒤 다시 빌드하면 넣는다(`--with-rep`·`--no-rep`으로 덮어쓸 수 있음).
+- [x] **H-03** 중개사무소 대표자 성명 표시 범위 — **끝남(P24, D7-a 표시하지 않음, confirmed 2026-11-16)**. `npm run build:brokers`는 이 결정이면 늘 대표자 필드를 뺀다(S15는 모든 사무소에 "등록 정보 확인" 링크).
 
 ### 배포 직전 마지막 확인 명령
 
@@ -88,8 +87,8 @@ npm run build
 npm run check:release
 ```
 
-`check:release`(scripts/check-release.ts)는 data-src/release-gates.yaml의 관문(H-01~H-14)을 표로 보이고 **열린 관문이 하나라도 있으면 실패(종료 코드 1)** 한다.
-관문과 상관없이 늘 dist의 /dev 화면·프리셋·vendor, dist·public/data의 키 값, "H-03이 열려 있는데 dist에 대표자 이름이 있음"(막힘)을 본다.
+`check:release`(scripts/check-release.ts)는 data-src/release-gates.yaml의 관문(H-01~H-14·H-51)을 표로 보이고 **열린 관문이 하나라도 있으면 실패(종료 코드 1)** 한다.
+관문과 상관없이 늘 dist의 /dev 화면·프리셋·vendor, dist·public/data의 키 값, "H-03이 열려 있거나 결정이 '표시하지 않음'인데 dist에 대표자 이름이 있음"(막힘)을 본다.
 열린 관문이 있으면 늘 실패하므로 일반 `npm test`·CI에는 넣지 않았다. 관문을 닫는 것은 영현님이 yaml에서 `status: confirmed`·`confirmed_on`·`confirmed_by`를 채우는 방식이다.
 - [ ] **H-04** 한국은행 ECOS 이용 조건(KOSPI·금리·환율).
 - [ ] **H-05** 학교·학구도·상가정보·도서관·학원 교습소 자료 이용 조건 원문 확인.
@@ -102,6 +101,7 @@ npm run check:release
 - [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정.
 - [ ] **H-13** 첫 push 전 백업 브랜치 삭제.
 - [ ] **H-14** 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
+- [ ] **H-51** 서울 열린데이터 OA-23037 이용 조건 원문 확인(P24에서 H-03과 나눔, brokers.json·brokers-detail.json).
 
 ## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
 

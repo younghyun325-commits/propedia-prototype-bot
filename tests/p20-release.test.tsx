@@ -1,5 +1,5 @@
 /**
- * P20 E 배포 관문: release-gates.yaml(H-01~H-14, 모두 open, confirmed면 날짜·사람 필수), check:release 판정(열린 관문·H-03 대표자 막힘),
+ * P20 E 배포 관문: release-gates.yaml(H-01~H-14 + P24 H-51, H-03만 confirmed(D7-a), confirmed면 날짜·사람 필수), check:release 판정(열린 관문·H-03 대표자 막힘),
  * build:brokers --no-rep(대표자 필드 없음)으로 만든 자료로 S15·S16이 정상(대표자 없는 사무소처럼 "등록 정보 확인" 링크).
  */
 import fs from 'node:fs';
@@ -20,9 +20,12 @@ const ROOT = path.resolve(__dirname, '..');
 
 describe('P20 E-1 release-gates.yaml', () => {
   const gates = readGates();
-  it('H-01~H-14, 모두 open(영현님만 confirmed로 바꿈), HUMAN_TODO 배포 전 필수와 같은 번호', () => {
-    expect(gates.map((g) => g.id)).toEqual(Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`));
-    expect(gates.every((g) => g.status === 'open' && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
+  it('H-01~H-14·H-51, H-03만 confirmed(P24 D7-a), 나머지 open, HUMAN_TODO 배포 전 필수와 같은 번호', () => {
+    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51']);
+    const others = gates.filter((g) => g.id !== 'H-03');
+    expect(others.every((g) => g.status === 'open' && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
+    expect(gates.find((g) => g.id === 'H-03')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-16', confirmed_by: '영현(D7-a, 대화로 결정)' });
+    expect(gates.find((g) => g.id === 'H-51')!.affects).toEqual(['public/data/gangnam/brokers.json', 'public/data/gangnam/brokers-detail.json']);
     const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');
     const pre = todo.slice(todo.indexOf('## 1. 배포 전 필수'), todo.indexOf('## 2. 배포 후 가능'));
     expect([...pre.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1])).toEqual(gates.map((g) => g.id));

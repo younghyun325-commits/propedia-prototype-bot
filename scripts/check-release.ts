@@ -1,8 +1,8 @@
 /**
  * P20 E-2 `npm run check:release` — 배포 직전 마지막 확인(점검만, 배포하지 않음).
- *  1) data-src/release-gates.yaml의 관문(HUMAN_TODO H-01~H-14)을 표로 출력. 열린 관문이 하나라도 있으면 실패.
+ *  1) data-src/release-gates.yaml의 관문(HUMAN_TODO 배포 전 필수 H-01~H-14·H-51)을 표로 출력. 열린 관문이 하나라도 있으면 실패.
  *  2) 관문과 상관없이 늘: dist에 /dev 화면·프리셋·vendor 코드가 없음(check:dist의 checkDist 재사용), dist·public/data에 키 값이 없음
- *     (check:secrets의 findSecretsInDir 재사용), H-03이 열려 있는데 dist의 brokers-detail.json에 대표자(rep_name) 값이 있으면 막힘.
+ *     (check:secrets의 findSecretsInDir 재사용), H-03이 열려 있거나 결정이 '표시하지 않음'(P24)인데 dist의 brokers-detail.json에 대표자(rep_name) 값이 있으면 막힘.
  * 일반 npm test·CI에는 넣지 않는다(열린 관문이 있으면 늘 실패하므로). 먼저 npm run build.
  */
 import fs from 'node:fs';
@@ -62,8 +62,11 @@ export function releaseReport(root = ROOT): ReleaseReport {
   if (!fs.existsSync(path.join(dist, 'index.html'))) problems.push('dist가 없어요(먼저 npm run build)');
   else {
     for (const h of checkDist(dist)) problems.push(`dist: ${h.file} — ${h.why}${h.needle ? ` (${h.needle})` : ''}`);
-    if (open.some((g) => g.id === 'H-03') && distHasRepName(dist))
-      problems.push('막힘: H-03(대표자 성명 공개 여부)이 열려 있는데 dist/data/gangnam/brokers-detail.json에 대표자 이름이 있어요 → npm run build:brokers(H-03이 열려 있으면 기본으로 뺌) 후 다시 빌드');
+    // P24 C: H-03이 열려 있거나 결정이 '표시하지 않음'(D7-a)이면 dist에 대표자 이름이 있으면 안 된다
+    const h03 = gates.find((g) => g.id === 'H-03');
+    const repHidden = !h03 || h03.status === 'open' || h03.note.includes('표시하지 않음');
+    if (repHidden && distHasRepName(dist))
+      problems.push('막힘: H-03(대표자 성명 표시 범위)이 열려 있거나 "표시하지 않음"인데 dist/data/gangnam/brokers-detail.json에 대표자 이름이 있어요 → npm run build:brokers(기본으로 뺌) 후 다시 빌드');
   }
   const secrets = collectSecrets();
   for (const dir of [dist, path.join(root, 'public', 'data')])

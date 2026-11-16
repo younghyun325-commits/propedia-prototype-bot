@@ -6,7 +6,8 @@
  * - 좌표: 원자료 X·Y(UTM-K) → WGS84. 같은 PNU의 GIS 건물 중심점과 거리 중앙값이 50m를 넘으면 좌표계 판단이 틀린 것으로 보고 실패.
  * - 인접 동: public/data/map/base/bjd.geojson에서 경계가 닿는 동(5m 허용) → bjd-adjacency.json.
  * - 원자료가 없거나 meta.status가 'unavailable'이면 빈 brokers.json(status 'unavailable')을 만든다(S15 "자료 준비 중").
- * - P21 A 대표자 성명: 배포 관문 H-03이 open이면 기본으로 뺀다(= --no-rep, 넣으려면 --with-rep). confirmed면 기본으로 넣는다(repModeFor).
+ * - P21 A·P24 C 대표자 성명: 배포 관문 H-03이 open이거나 H-03 note의 결정이 '표시하지 않음'이면 뺀다(repModeFor).
+ *   confirmed가 되었다고 이름이 다시 들어가지 않는다(D7-a). 결정이 '표시하지 않음'이면 --with-rep도 무시한다.
  * - 크기 목표 gzip 80KB. 한 파일이면 143KB라 이름·전화(와 연결에 쓰는 동·PNU·좌표) 외 필드(대표자·주소·상태)를
  *   사전 파일 brokers-detail.json(id → [대표자, 주소, 상태])으로 나눴다. 주소는 줄이지 않는다.
  */
@@ -50,27 +51,45 @@ function median(xs: number[]): number | null {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
+/** P24 C H-03 note가 '표시하지 않음' 결정인가(D7-a) */
+export const REP_HIDDEN_DECISION = '표시하지 않음';
+
 /**
- * P21 A 대표자 성명 포함 여부(H-03 안전 기본값).
- *  - H-03이 open(또는 관문 파일·행을 못 읽음)이면 기본은 빼기(= --no-rep). `--with-rep`을 줄 때만 넣는다.
- *  - H-03이 confirmed면 기본은 넣기. `--no-rep`을 주면 뺀다.
+ * P21 A·P24 C 대표자 성명 포함 여부(H-03 안전 기본값).
+ *  - H-03 note에 결정 '표시하지 않음'이 있으면 늘 빼기(status·--with-rep과 상관없음, `decision: 'hidden'`).
+ *  - 그 밖에 H-03이 open(또는 관문 파일·행을 못 읽음)이면 기본은 빼기(= --no-rep). `--with-rep`을 줄 때만 넣는다.
+ *  - 그 밖에 H-03이 confirmed면 기본은 넣기. `--no-rep`을 주면 뺀다.
  */
 export function repModeFor(
   argv: readonly string[],
   gatesFile = GATES_FILE,
-): { includeRep: boolean; h03: 'open' | 'confirmed' | 'unknown'; reason: string } {
+): {
+  includeRep: boolean;
+  h03: 'open' | 'confirmed' | 'unknown';
+  decision: 'hidden' | null;
+  reason: string;
+} {
   let h03: 'open' | 'confirmed' | 'unknown' = 'unknown';
+  let decision: 'hidden' | null = null;
   try {
-    const gates = YAML.parse(fs.readFileSync(gatesFile, 'utf8')) as { id?: string; status?: string }[];
+    const gates = YAML.parse(fs.readFileSync(gatesFile, 'utf8')) as { id?: string; status?: string; note?: string }[];
     const g = Array.isArray(gates) ? gates.find((x) => x?.id === 'H-03') : undefined;
     if (g?.status === 'open' || g?.status === 'confirmed') h03 = g.status;
+    if (typeof g?.note === 'string' && g.note.includes(REP_HIDDEN_DECISION)) decision = 'hidden';
   } catch {
     h03 = 'unknown';
   }
-  if (argv.includes('--no-rep')) return { includeRep: false, h03, reason: '--no-rep' };
-  if (argv.includes('--with-rep')) return { includeRep: true, h03, reason: '--with-rep' };
-  if (h03 === 'confirmed') return { includeRep: true, h03, reason: 'H-03 confirmed(기본: 넣기)' };
-  return { includeRep: false, h03, reason: `H-03 ${h03}(기본: 빼기, 넣으려면 --with-rep)` };
+  if (decision === 'hidden')
+    return {
+      includeRep: false,
+      h03,
+      decision,
+      reason: `H-03 결정 '${REP_HIDDEN_DECISION}'(D7-a, 늘 빼기${argv.includes('--with-rep') ? ', --with-rep 무시' : ''})`,
+    };
+  if (argv.includes('--no-rep')) return { includeRep: false, h03, decision, reason: '--no-rep' };
+  if (argv.includes('--with-rep')) return { includeRep: true, h03, decision, reason: '--with-rep' };
+  if (h03 === 'confirmed') return { includeRep: true, h03, decision, reason: 'H-03 confirmed(기본: 넣기)' };
+  return { includeRep: false, h03, decision, reason: `H-03 ${h03}(기본: 빼기, 넣으려면 --with-rep)` };
 }
 
 export function main(): void {
