@@ -46,6 +46,15 @@ export const BANK_LOGO_FILE: Partial<Record<BankKey, string>> = Object.fromEntri
   BANK_KEYS.map((k) => [k, `${k}.webp`]),
 );
 
+/**
+ * P23 bank_key → 원 안 맞춤(import:logos 판정 = manifest.json `fit`과 같아야 한다, 테스트).
+ * cover: 로고 배경색이 원을 꽉 채운다(테두리·여백 없음). contain: 흰 원 안에 여백 15%로 마크만.
+ * 새마을금고(mg)만 contain: 원본이 흰 바탕 + 회색 테두리라 가장자리 색이 배경색과 달라 '같은 배경색' 판정에 들지 않는다.
+ */
+export const BANK_LOGO_FIT: Partial<Record<BankKey, 'cover' | 'contain'>> = Object.fromEntries(
+  BANK_KEYS.map((k) => [k, k === 'mg' ? ('contain' as const) : ('cover' as const)]),
+);
+
 export const BANK_LOGO_DIR = '/logos/banks/';
 
 /** 공백·"주식회사"·"(주)"·"㈜" 제거 */
@@ -59,6 +68,12 @@ for (const k of BANK_KEYS) for (const n of BANK_NAMES[k]) BY_NAME.set(normalizeB
 /** 금융회사명 원문 → bank_key(정규화 후 완전 일치만), 없으면 null */
 export function bankKeyOf(name: string): BankKey | null {
   return BY_NAME.get(normalizeBankName(name)) ?? null;
+}
+
+/** 금융회사명 원문 → 원 안 맞춤(로고가 없으면 null) */
+export function bankLogoFit(name: string): 'cover' | 'contain' | null {
+  const k = bankKeyOf(name);
+  return (k && BANK_LOGO_FILE[k] ? BANK_LOGO_FIT[k] : null) ?? null;
 }
 
 /** 금융회사명 원문 → 로고 주소(같은 출처 정적 파일), 없으면 null */

@@ -358,6 +358,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   img alt=""(옆에 은행명 글자가 있어 장식), lazy·async·width/height. 로고가 없거나 onError면 글자 원, src/config/features.ts `bankLogos` false면 모두 글자 원.
   상표 표시 범위 확인은 배포 관문 H-14(release-gates.yaml), /sources에 상표 안내 한 줄. check:dist는 첫 화면 JS에 'logos/banks'가 있으면 실패.
   P22에서 HUMAN_TODO 옛 H-14~H-49를 H-15~H-50으로 한 칸씩 밀었다(배포 전 필수 H-01~H-14).
+- (P23) **HUMAN_TODO·관문 번호(H-nn)는 한 번 정하면 바꾸지 않는다.** 새 항목은 가장 큰 번호 다음(지금 가장 큰 번호 H-50의 다음), 끝났거나 지운 번호는 다시 쓰지 않고, 문서 안 순서는 묶음 안에서 자유다.
+  tests/docs-links.test.ts는 겹침·참조 존재·release-gates.yaml id 존재만 본다(연속성 검사 없음).
+- (P23) 은행 로고 맞춤: import:logos가 로고마다 `fit`(cover = 8점이 같은 불투명 배경색이고 마크가 반지름 45% 원 안 → 투명 모서리를 배경색으로 채운 정사각, contain = 그 밖)·`bg`를 manifest.json에 적고
+  src/config/bankLogos.ts `BANK_LOGO_FIT`과 같아야 한다. BankAvatar는 cover면 테두리·여백 없이 원을 꽉 채우고(object-cover), contain이면 흰 원·테두리·여백 15%.
 
 ## 2. 기술 스택
 

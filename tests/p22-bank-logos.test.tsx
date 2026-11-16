@@ -7,9 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { BANK_KEYS, BANK_LOGO_FILE, BANK_NAMES, bankKeyOf, bankLogoUrl, normalizeBankName } from '../src/config/bankLogos';
+import { BANK_KEYS, BANK_LOGO_FILE, BANK_LOGO_FIT, BANK_NAMES, bankKeyOf, bankLogoFit, bankLogoUrl, normalizeBankName } from '../src/config/bankLogos';
 import { BankAvatar } from '../src/pages/analyze/parts';
-import { LIMIT_FILE, LIMIT_TOTAL, ManifestSchema, pickFile, unsafeSvg, type SourceFile } from '../scripts/logos/import';
+import { LIMIT_FILE, LIMIT_TOTAL, ManifestSchema, alphaBox, analyzeFit, markInsideCircle, pickFile, unsafeSvg, type Raster, type SourceFile } from '../scripts/logos/import';
 import { firstScreenForbidden } from '../scripts/check-dist';
 import { readGates } from '../scripts/check-release';
 import { BANK_LOGO_NOTE } from '../src/config/dataSources';
@@ -58,11 +58,11 @@ describe('P22 C 금융회사명 → bank_key', () => {
 });
 
 describe('P22 E BankAvatar', () => {
-  it('로고 있음 → img(같은 출처, lazy·async·크기 지정, alt 빈 값), 원 크기 h-10 w-10 그대로', () => {
-    const { container } = render(<BankAvatar name="국민은행" />);
+  it('로고 있음(contain) → img(같은 출처, lazy·async·크기 지정, alt 빈 값), 원 크기 h-10 w-10 그대로', () => {
+    const { container } = render(<BankAvatar name="새마을금고" />);
     const wrap = container.querySelector('[data-testid="bank-avatar"]')!;
     const img = wrap.querySelector('img')!;
-    expect(img.getAttribute('src')).toBe('/logos/banks/kb.webp');
+    expect(img.getAttribute('src')).toBe('/logos/banks/mg.webp');
     expect(img.getAttribute('alt')).toBe('');
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.getAttribute('decoding')).toBe('async');
@@ -73,6 +73,47 @@ describe('P22 E BankAvatar', () => {
     expect(wrap.className).toMatch(/\bw-10\b/);
     expect(wrap.className).toMatch(/rounded-full/);
     expect(wrap.className).toMatch(/bg-white/);
+    expect(wrap.className).toMatch(/\bborder\b/);
+    expect(wrap.getAttribute('data-logo-fit')).toBe('contain');
+    expect((wrap as HTMLElement).style.padding).toBe('6px');
+    expect(img.className).toMatch(/object-contain/);
+  });
+  it('P23 cover → 원을 꽉 채움(테두리·여백·흰 배경 없음, object-cover), 원 크기 그대로', () => {
+    const { container } = render(<BankAvatar name="국민은행" />);
+    const wrap = container.querySelector('[data-testid="bank-avatar"]') as HTMLElement;
+    const img = wrap.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe('/logos/banks/kb.webp');
+    expect(img.getAttribute('alt')).toBe('');
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('width')).toBe('40');
+    expect(img.getAttribute('height')).toBe('40');
+    expect(img.className).toMatch(/object-cover/);
+    expect(wrap.getAttribute('data-logo-fit')).toBe('cover');
+    expect(wrap.className).toMatch(/\bh-10\b/);
+    expect(wrap.className).toMatch(/\bw-10\b/);
+    expect(wrap.className).toMatch(/rounded-full/);
+    expect(wrap.className).toMatch(/overflow-hidden/);
+    expect(wrap.className).not.toMatch(/border|bg-white/);
+    expect(wrap.style.padding).toBe('');
+    fireEvent.error(img);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-testid="bank-avatar"]')!.textContent).toBe('국');
+  });
+  it('P23 manifest fit = config BANK_LOGO_FIT, cover는 bg(hex)·contain은 null, 화면도 그 방식', () => {
+    const manifest = ManifestSchema.parse(JSON.parse(fs.readFileSync(path.join(LOGO_DIR, 'manifest.json'), 'utf8')));
+    expect(Object.fromEntries(Object.entries(manifest).map(([k, v]) => [k, v.fit]))).toEqual(BANK_LOGO_FIT);
+    for (const k of BANK_KEYS) {
+      const m = manifest[k]!;
+      if (m.fit === 'cover') expect(m.bg, k).toMatch(/^#[0-9a-f]{6}$/);
+      else expect(m.bg, k).toBeNull();
+      expect(bankLogoFit(BANK_NAMES[k][0]!)).toBe(m.fit);
+      const { container } = render(<BankAvatar name={BANK_NAMES[k][0]!} />);
+      expect(container.querySelector('[data-testid="bank-avatar"]')!.getAttribute('data-logo-fit')).toBe(m.fit);
+      cleanup();
+    }
+    expect(manifest.kakao!.fit).toBe('cover');
+    expect(manifest.mg!.fit).toBe('contain');
+    expect(bankLogoFit('OK저축은행')).toBeNull();
   });
   it('로고 없음(저축은행) → 글자 원, 같은 크기 클래스', () => {
     const { container } = render(<BankAvatar name="OK저축은행" />);
@@ -154,6 +195,53 @@ describe('P22 B 파일 고르기 규칙', () => {
     const t = fs.readFileSync(path.join(ROOT, 'data-src/logos/selection.yaml'), 'utf8') + fs.readFileSync(path.join(ROOT, 'data-src/logos/inventory.md'), 'utf8');
     expect(t).not.toMatch(/C:\\|\/c\/Users|Users[\\/]/i);
     expect(t).toContain('~/Downloads/bank logo');
+  });
+});
+
+describe('P23 A 맞춤 방식 판정(순수 함수)', () => {
+  /** n×n 그림: 배경색(둥근 모서리는 투명) + 가운데 마크 */
+  function icon(n: number, bg: [number, number, number, number], markHalf: number, opts: { border?: boolean } = {}): Raster {
+    const data = new Uint8Array(n * n * 4);
+    const c = (n - 1) / 2;
+    const rad = n * 0.2;
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const dx = Math.max(0, Math.abs(x - c) - (c - rad));
+        const dy = Math.max(0, Math.abs(y - c) - (c - rad));
+        const outside = Math.hypot(dx, dy) > rad;
+        let px: number[] = outside ? [0, 0, 0, 0] : bg;
+        if (!outside && opts.border && (x < 2 || y < 2 || x > n - 3 || y > n - 3)) px = [200, 200, 210, 255];
+        if (Math.abs(x - c) <= markHalf * n && Math.abs(y - c) <= markHalf * n) px = [20, 20, 20, 255];
+        data.set(px, (y * n + x) * 4);
+      }
+    return { data, w: n, h: n };
+  }
+  it('같은 배경색(불투명 8점) → cover + 배경색 hex, 둥근 모서리 투명이어도', () => {
+    const v = analyzeFit(icon(100, [255, 227, 0, 255], 0.15));
+    expect(v.fit).toBe('cover');
+    expect(v.bg).toBe('#ffe300');
+  });
+  it('투명 배경(마크만) → contain', () => {
+    const v = analyzeFit(icon(100, [0, 0, 0, 0], 0.3));
+    expect(v.fit).toBe('contain');
+    expect(v.bg).toBeNull();
+  });
+  it('가장자리 색이 배경과 다르면(테두리) → contain', () => {
+    expect(analyzeFit(icon(100, [255, 255, 255, 255], 0.15, { border: true })).fit).toBe('contain');
+  });
+  it('마크 경계 상자: 반지름 45% 원 안이면 통과, 밖이면 잘림', () => {
+    expect(markInsideCircle(icon(100, [0, 70, 255, 255], 0.2), '#0046ff').ok).toBe(true);
+    const big = markInsideCircle(icon(100, [0, 70, 255, 255], 0.4), '#0046ff');
+    expect(big.ok).toBe(false);
+    expect(big.reach).toBeGreaterThan(0.45);
+    expect(markInsideCircle(icon(100, [0, 70, 255, 255], -1), '#0046ff')).toEqual({ ok: true, reach: 0 });
+  });
+  it('alphaBox: 투명 여백을 뺀 영역', () => {
+    const n = 10;
+    const data = new Uint8Array(n * n * 4);
+    for (let y = 2; y <= 7; y++) for (let x = 3; x <= 6; x++) data.set([1, 2, 3, 255], (y * n + x) * 4);
+    expect(alphaBox({ data, w: n, h: n })).toEqual({ left: 3, top: 2, width: 4, height: 6 });
+    expect(alphaBox({ data: new Uint8Array(n * n * 4), w: n, h: n })).toEqual({ left: 0, top: 0, width: n, height: n });
   });
 });
 

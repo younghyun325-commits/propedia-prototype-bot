@@ -18,7 +18,11 @@
  *
  * 가공:
  *  - SVG: svgo로 줄인다. <script>·<foreignObject>·외부 href(http)가 있으면 쓰지 않고 보고한다.
- *  - PNG/JPG: sharp로 테두리 여백을 잘라 내고(trim) 128×128 안에 비율 유지로 맞춰 투명 WebP로 저장한다(불투명 흰 배경은 그대로).
+ *  - PNG/JPG: 맞춤 방식(fit)을 먼저 정한다(P23, analyzeFit·markInsideCircle 순수 함수).
+ *      · 투명 여백을 뺀 그림에서 네 모서리 안쪽(가장자리에서 15%)과 가장자리 중앙 4점, 8점이 모두 불투명하고 색이 거의 같으면(같은 배경색)
+ *        `cover`: 둥근 사각형 바깥 투명 모서리를 배경색으로 채워 128×128 정사각으로 저장한다(원으로 잘라도 모서리에 틈이 없게). 배경색은 `bg`(hex).
+ *        다만 배경색과 다른 화소(마크)의 경계 상자가 중심에서 반지름 45% 원 밖으로 나가면 원에 잘리므로 `contain`으로 바꾸고 알린다.
+ *      · 그 밖(투명 배경, 마크만 있는 로고)은 `contain`: 테두리 여백을 잘라 내고(trim) 128×128 안에 비율 유지로 맞춰 투명 WebP로 저장한다.
  *  - 파일 하나 20KB 이하, 전체 300KB 이하. 넘으면 보고한다(실패 코드 1).
  */
 import fs from 'node:fs';
@@ -27,7 +31,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { z } from 'zod';
-import { BANK_KEYS, BANK_LOGO_FILE, type BankKey } from '../../src/config/bankLogos';
+import { BANK_KEYS, BANK_LOGO_FILE, BANK_LOGO_FIT, type BankKey } from '../../src/config/bankLogos';
 
 const ROOT = process.cwd();
 export const SELECTION_PATH = path.join(ROOT, 'data-src', 'logos', 'selection.yaml');
@@ -156,8 +160,131 @@ export type Selection = z.infer<typeof SelectionSchema>;
 
 export const ManifestSchema = z.record(
   z.enum(BANK_KEYS),
-  z.strictObject({ file: z.string(), w: z.number(), h: z.number(), bytes: z.number(), source_folder: z.string(), picked_by: z.string() }),
+  z.strictObject({
+    file: z.string(),
+    w: z.number(),
+    h: z.number(),
+    bytes: z.number(),
+    /** P23 원 안 맞춤: cover = 배경색이 원을 꽉 채움, contain = 흰 원 안에 여백을 두고 */
+    fit: z.enum(['cover', 'contain']),
+    /** cover일 때 배경색(#rrggbb), contain이면 null */
+    bg: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/)
+      .nullable(),
+    source_folder: z.string(),
+    picked_by: z.string(),
+  }),
 );
+
+/** RGBA 화소(행 우선, 4채널) */
+export interface Raster {
+  data: Uint8Array;
+  w: number;
+  h: number;
+}
+
+/** 맞춤 판정 매개변수(표시 규칙 상수, 규제 값 아님) */
+export const FIT_PARAMS = {
+  /** 모서리 안쪽 표본 위치(가장자리에서 이 비율) */
+  inset: 0.15,
+  /** 불투명으로 보는 알파 */
+  opaqueAlpha: 250,
+  /** 8점 사이 채널별 최대 차이(이하면 같은 배경색) */
+  sameColor: 24,
+  /** 배경색과 이만큼(채널 최대 차이) 넘게 다르면 마크 화소 */
+  markDiff: 48,
+  /** 마크 경계 상자가 들어가야 하는 원의 반지름(변 길이 대비) */
+  safeRadius: 0.45,
+} as const;
+
+function px(r: Raster, x: number, y: number): [number, number, number, number] {
+  const cx = Math.min(r.w - 1, Math.max(0, Math.round(x)));
+  const cy = Math.min(r.h - 1, Math.max(0, Math.round(y)));
+  const i = (cy * r.w + cx) * 4;
+  return [r.data[i]!, r.data[i + 1]!, r.data[i + 2]!, r.data[i + 3]!];
+}
+
+const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+
+export interface FitVerdict {
+  fit: 'cover' | 'contain';
+  bg: string | null;
+  reason: string;
+}
+
+/** 8점(모서리 안쪽 4 + 가장자리 중앙 4)으로 같은 배경색인지 본다(순수 함수) */
+export function analyzeFit(r: Raster): FitVerdict {
+  const a = FIT_PARAMS.inset;
+  const X = r.w - 1;
+  const Y = r.h - 1;
+  const pts = [
+    px(r, X * a, Y * a),
+    px(r, X * (1 - a), Y * a),
+    px(r, X * a, Y * (1 - a)),
+    px(r, X * (1 - a), Y * (1 - a)),
+    px(r, X / 2, 0),
+    px(r, X / 2, Y),
+    px(r, 0, Y / 2),
+    px(r, X, Y / 2),
+  ];
+  const clear = pts.filter((p) => p[3] < FIT_PARAMS.opaqueAlpha).length;
+  if (clear > 0) return { fit: 'contain', bg: null, reason: `8점 중 ${clear}점이 투명(마크만 있는 로고)` };
+  let spread = 0;
+  for (const c of [0, 1, 2] as const) spread = Math.max(spread, Math.max(...pts.map((p) => p[c])) - Math.min(...pts.map((p) => p[c])));
+  if (spread > FIT_PARAMS.sameColor) return { fit: 'contain', bg: null, reason: `8점 색 차이 ${spread}(배경색이 하나가 아님)` };
+  const avg = ([0, 1, 2] as const).map((c) => pts.reduce((sum, p) => sum + p[c], 0) / pts.length);
+  return { fit: 'cover', bg: `#${hex2(avg[0]!)}${hex2(avg[1]!)}${hex2(avg[2]!)}`, reason: `8점 모두 불투명·색 차이 ${spread}` };
+}
+
+/** 배경색과 다른 불투명 화소(마크)의 경계 상자 네 귀가 중심에서 반지름 45% 원 안인지. 마크가 없으면 참. reach = 가장 먼 귀의 반지름(변 길이 대비). */
+export function markInsideCircle(r: Raster, bg: string): { ok: boolean; reach: number } {
+  const b = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+  let x0 = r.w;
+  let y0 = r.h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < r.h; y++)
+    for (let x = 0; x < r.w; x++) {
+      const i = (y * r.w + x) * 4;
+      if (r.data[i + 3]! < 128) continue;
+      const d = Math.max(Math.abs(r.data[i]! - b[0]!), Math.abs(r.data[i + 1]! - b[1]!), Math.abs(r.data[i + 2]! - b[2]!));
+      if (d <= FIT_PARAMS.markDiff) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  if (x1 < 0) return { ok: true, reach: 0 };
+  const cx = (r.w - 1) / 2;
+  const cy = (r.h - 1) / 2;
+  const corners: [number, number][] = [
+    [x0, y0],
+    [x1, y0],
+    [x0, y1],
+    [x1, y1],
+  ];
+  const reach = Math.max(...corners.map(([x, y]) => Math.hypot((x - cx) / r.w, (y - cy) / r.h)));
+  return { ok: reach <= FIT_PARAMS.safeRadius, reach };
+}
+
+/** 투명 여백을 뺀 영역(알파 > 8인 화소의 경계 상자). 모두 투명이면 전체. */
+export function alphaBox(r: Raster): { left: number; top: number; width: number; height: number } {
+  let x0 = r.w;
+  let y0 = r.h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < r.h; y++)
+    for (let x = 0; x < r.w; x++) {
+      if (r.data[(y * r.w + x) * 4 + 3]! <= 8) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  if (x1 < 0) return { left: 0, top: 0, width: r.w, height: r.h };
+  return { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
 
 /** SVG 안전 검사: 스크립트·외부 참조가 있으면 사유 */
 export function unsafeSvg(svg: string): string | null {
@@ -263,7 +390,9 @@ async function build(src: string): Promise<void> {
   const manifest: Record<string, z.infer<typeof ManifestSchema>[BankKey]> = {};
   const problems: string[] = [];
   let total = 0;
+  const notices: string[] = [];
   for (const b of sel.banks) {
+    let fitWhy = 'SVG(판정 안 함)';
     if (!b.source) {
       console.log(`  ${b.bank_key.padEnd(9)} 글자 원 — ${b.reason}`);
       continue;
@@ -274,6 +403,8 @@ async function build(src: string): Promise<void> {
     let file: string;
     let w: number;
     let h: number;
+    let fit: 'cover' | 'contain' = 'contain';
+    let bg: string | null = null;
     if (ext === 'svg') {
       const text = optimize(fs.readFileSync(abs, 'utf8'), { multipass: true }).data;
       const bad = unsafeSvg(text);
@@ -286,22 +417,51 @@ async function build(src: string): Promise<void> {
       w = b.source_size?.w ?? 0;
       h = b.source_size?.h ?? 0;
     } else {
-      const res = await sharp(abs)
-        .trim()
-        .resize(OUT_PX, OUT_PX, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .webp({ quality: 90, alphaQuality: 100, effort: 6 })
-        .toBuffer({ resolveWithObject: true });
+      const raw = await sharp(abs).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const box = alphaBox({ data: raw.data, w: raw.info.width, h: raw.info.height });
+      const cut = await sharp(abs).ensureAlpha().extract(box).raw().toBuffer({ resolveWithObject: true });
+      const raster: Raster = { data: cut.data, w: cut.info.width, h: cut.info.height };
+      const verdict = analyzeFit(raster);
+      fit = verdict.fit;
+      bg = verdict.bg;
+      fitWhy = verdict.reason;
+      if (fit === 'cover' && bg) {
+        const m = markInsideCircle(raster, bg);
+        fitWhy += ` · 마크 경계 상자 반지름 ${(m.reach * 100).toFixed(1)}%`;
+        if (!m.ok) {
+          fit = 'contain';
+          bg = null;
+          fitWhy += '(45% 넘음 → contain)';
+          notices.push(`${b.bank_key}: 마크가 원에 잘릴 수 있어 contain으로 바꿨어요(반지름 ${(m.reach * 100).toFixed(1)}%)`);
+        }
+      }
+      const res =
+        fit === 'cover' && bg
+          ? await sharp(abs)
+              .ensureAlpha()
+              .extract(box)
+              .flatten({ background: bg })
+              .resize(OUT_PX, OUT_PX, { fit: 'cover' })
+              .webp({ quality: 90, effort: 6 })
+              .toBuffer({ resolveWithObject: true })
+          : await sharp(abs)
+              .trim()
+              .resize(OUT_PX, OUT_PX, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+              .webp({ quality: 90, alphaQuality: 100, effort: 6 })
+              .toBuffer({ resolveWithObject: true });
       out = res.data;
       w = res.info.width;
       h = res.info.height;
       file = `${b.bank_key}.webp`;
     }
+    if (BANK_LOGO_FIT[b.bank_key] !== fit)
+      problems.push(`${b.bank_key}: src/config/bankLogos.ts BANK_LOGO_FIT(${BANK_LOGO_FIT[b.bank_key]})와 판정(${fit} — ${fitWhy})이 달라요. config를 고친 뒤 다시 돌리세요`);
     if (BANK_LOGO_FILE[b.bank_key] !== file) problems.push(`${b.bank_key}: src/config/bankLogos.ts BANK_LOGO_FILE(${BANK_LOGO_FILE[b.bank_key]})와 파일 이름(${file})이 달라요`);
     if (out.length > LIMIT_FILE) problems.push(`${b.bank_key}: ${out.length}B > ${LIMIT_FILE}B`);
     total += out.length;
     fs.writeFileSync(path.join(tmp, file), out);
-    manifest[b.bank_key] = { file, w, h, bytes: out.length, source_folder: path.posix.dirname(b.source), picked_by: b.reason };
-    console.log(`  ${b.bank_key.padEnd(9)} ${file.padEnd(14)} ${String(out.length).padStart(6)}B  ← ${b.source}`);
+    manifest[b.bank_key] = { file, w, h, bytes: out.length, fit, bg, source_folder: path.posix.dirname(b.source), picked_by: b.reason };
+    console.log(`  ${b.bank_key.padEnd(9)} ${file.padEnd(14)} ${String(out.length).padStart(6)}B  ${fit.padEnd(7)} ${(bg ?? '-').padEnd(7)} ← ${b.source} · ${fitWhy}`);
   }
   if (total > LIMIT_TOTAL) problems.push(`전체 ${total}B > ${LIMIT_TOTAL}B`);
   ManifestSchema.parse(manifest);
@@ -313,6 +473,7 @@ async function build(src: string): Promise<void> {
   }
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.renameSync(tmp, OUT_DIR);
+  for (const n of notices) console.log(`  알림: ${n}`);
   console.log(`import:logos: ${Object.keys(manifest).length}개, 전체 ${total}B (${(total / 1000).toFixed(1)}KB)`);
 }
 

@@ -1,10 +1,13 @@
 /**
  * P19 I HUMAN_TODO 번호(H-nn) 참조가 깨지지 않았는지. HUMAN_TODO.md에 정의된 번호(굵은 "**H-nn ")만 참조할 수 있고,
- * 번호는 01부터 빈틈없이 한 번씩, 3단계(배포 전 필수·배포 후 가능·선택) 안에 있다.
+ * 3단계(배포 전 필수·배포 후 가능·선택) 안에 있다.
+ * P23 B 번호 고정: 번호는 한 번 정하면 바꾸지 않는다(새 항목은 가장 큰 번호 다음, 끝난·지운 번호는 다시 쓰지 않음, 문서 안 순서는 묶음 안에서 자유).
+ * 그래서 연속성은 검사하지 않고 (1) 겹치지 않음 (2) 참조가 모두 있음 (3) release-gates.yaml id가 모두 있음만 본다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 
 const ROOT = path.resolve(__dirname, '..');
 const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');
@@ -21,9 +24,18 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('P19 I HUMAN_TODO 번호', () => {
-  it('번호는 H-01부터 빈틈없이 한 번씩', () => {
+  it('번호가 겹치지 않는다(연속일 필요는 없다)', () => {
     expect(defined.length).toBeGreaterThan(30);
-    expect(defined).toEqual(defined.map((_, i) => `H-${String(i + 1).padStart(2, '0')}`));
+    const dup = defined.filter((id, i) => defined.indexOf(id) !== i);
+    expect(dup).toEqual([]);
+    for (const id of defined) expect(id).toMatch(/^H-\d{2}$/);
+  });
+  it('release-gates.yaml의 id가 모두 HUMAN_TODO에 있고 겹치지 않는다', () => {
+    const gates = (YAML.parse(fs.readFileSync(path.join(ROOT, 'data-src', 'release-gates.yaml'), 'utf8')) as { id: string }[]).map((g) => g.id);
+    expect(gates.length).toBeGreaterThan(0);
+    expect(new Set(gates).size).toBe(gates.length);
+    const set = new Set(defined);
+    expect(gates.filter((id) => !set.has(id))).toEqual([]);
   });
   it('3단계로 묶여 있고 항목마다 누가·어디서·시간', () => {
     for (const h of ['## 1. 배포 전 필수', '## 2. 배포 후 가능', '## 3. 선택']) expect(todo).toContain(h);

@@ -1,7 +1,7 @@
 /** 화면끼리 같이 쓰는 작은 조각 */
 import { useState, type ReactNode } from 'react';
 import { FEATURES } from '../../config/features';
-import { bankLogoUrl } from '../../config/bankLogos';
+import { bankLogoFit, bankLogoUrl } from '../../config/bankLogos';
 import type { TraceAssumption, TraceWarning } from '../../engine/types';
 import { Link } from 'react-router-dom';
 import { IconAlert } from '../../components/Icons';
@@ -60,6 +60,30 @@ export function BankAvatar({ name, size = BANK_AVATAR_SIZE }: { name: string; si
   const url = FEATURES.bankLogos && !failed ? bankLogoUrl(name) : null;
   const sizeClass = size === BANK_AVATAR_SIZE ? 'h-10 w-10' : '';
   const sizeStyle = size === BANK_AVATAR_SIZE ? undefined : { width: size, height: size };
+  if (url && bankLogoFit(name) === 'cover') {
+    // P23 cover: 로고 배경색이 원을 꽉 채운다(테두리·여백 없음, 원 크기는 그대로)
+    return (
+      <span
+        aria-hidden
+        className={`flex ${sizeClass} shrink-0 overflow-hidden rounded-full`}
+        style={sizeStyle}
+        data-testid="bank-avatar"
+        data-bank-logo={url}
+        data-logo-fit="cover"
+      >
+        <img
+          src={url}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
   if (url) {
     const pad = Math.round(size * 0.15);
     const inner = size - pad * 2;
@@ -70,6 +94,7 @@ export function BankAvatar({ name, size = BANK_AVATAR_SIZE }: { name: string; si
         style={{ ...sizeStyle, padding: pad }}
         data-testid="bank-avatar"
         data-bank-logo={url}
+        data-logo-fit="contain"
       >
         <img
           src={url}
