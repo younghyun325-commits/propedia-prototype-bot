@@ -198,7 +198,7 @@ export default function S17CallLogPage() {
           >
             <h2 className="text-base font-semibold">통화 기록 남기기</h2>
             <label className="block">
-              사무소 · 단지
+              중개사무소 · 단지
               <select
                 className={`${input} mt-1 w-full`}
                 value={pairKey}
@@ -208,7 +208,7 @@ export default function S17CallLogPage() {
                   set({ brokerId: b ?? '', complexKey: c ?? '' });
                 }}
               >
-                {!contacts.length && <option value="|">담은 사무소 없음</option>}
+                {!contacts.length && <option value="|">담은 중개사무소 없음</option>}
                 {contacts.map((c) => (
                   <option key={`${c.brokerId}|${c.complexKey}`} value={`${c.brokerId}|${c.complexKey}`}>
                     {brokerName(c.brokerId)} · {placeName(c.complexKey)}

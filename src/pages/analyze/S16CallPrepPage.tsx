@@ -45,7 +45,7 @@ import type { Broker } from '../../data/brokers';
 
 export const S16_STORAGE_NOTE = '켠 항목만 통화 대본에 들어가요. 이 내용은 이 기기에만 저장돼요';
 export const S16_REFERENCE_NOTE = '나만 보는 정보예요. 통화 대본에 들어가지 않아요';
-export const S16_PICK = '위에서 사무소를 하나 골라 주세요';
+export const S16_PICK = '위에서 중개사무소를 하나 골라 주세요';
 
 function RefLine({ text, asOf, testId, mark }: { text: string; asOf: string | null; testId: string; mark?: React.ReactNode }) {
   return (
@@ -76,7 +76,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
       key: 'estimate',
       text:
         row && row.low_man !== null && row.high_man !== null
-          ? `추정 시세 범위 ${formatRange(row.low_man, row.high_man)} · 신뢰도 ${row.grade ?? '-'}`
+          ? `추정 범위 ${formatRange(row.low_man, row.high_man)} · 신뢰도 ${row.grade ?? '-'}`
           : '추정 시세 없음(비교 거래 부족)',
       asOf: file?.base_month ?? null,
       mark: row ? (
@@ -393,14 +393,14 @@ export default function S16CallPrepPage() {
         <LoadingNote error={d.error} />
       ) : contacts.length === 0 ? (
         <section className="rounded-card border border-dashed border-border bg-surface px-4 py-8 text-center" data-testid="s16-empty">
-          <p className="text-base font-medium text-ink-sub">아직 담은 사무소가 없어요</p>
+          <p className="text-base font-medium text-ink-sub">아직 담은 중개사무소가 없어요</p>
           <Link to={getScreen('S15').path} className="mt-2 inline-block text-sm text-primary-ink underline">
             중개사무소 찾기로 가기
           </Link>
         </section>
       ) : (
         <>
-          <div role="tablist" aria-label="담은 사무소" className="mb-4 flex flex-wrap gap-2" data-testid="s16-tabs">
+          <div role="tablist" aria-label="담은 중개사무소" className="mb-4 flex flex-wrap gap-2" data-testid="s16-tabs">
             {contacts.map((c) => {
               const k = callPrepKey(c.brokerId, c.complexKey);
               const b = d.brokerById.get(c.brokerId);
@@ -427,7 +427,7 @@ export default function S16CallPrepPage() {
           </div>
           {!cur || !place || !broker ? (
             <p className="rounded-card border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-ink-sub" data-testid="s16-pick">
-              {cur ? '이 사무소나 단지 정보를 찾지 못했어요(즐겨찾기에서 빠졌을 수 있어요)' : S16_PICK}
+              {cur ? '이 중개사무소나 단지 정보를 찾지 못했어요(즐겨찾기에서 빠졌을 수 있어요)' : S16_PICK}
             </p>
           ) : (
             <PrepScreen key={callPrepKey(cur.brokerId, cur.complexKey)} item={cur} place={place} broker={broker} />

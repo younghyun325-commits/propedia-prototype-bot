@@ -38,7 +38,7 @@ export default function S04NoLoanPage() {
           {[
             ['보유 현금·예금', cash],
             ['처분할 자산', disp],
-            ['기존 집·전세금 회수', ret],
+            ['기존 집·보증금 회수', ret],
           ].map(([label, v]) => (
             <tr key={label as string} className="border-b border-border last:border-b-0">
               <th scope="row" className="px-5 py-3.5 text-left font-normal text-ink-sub">

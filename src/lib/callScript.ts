@@ -157,7 +157,7 @@ export function conditionItems(c: ScriptContext): ConditionItem[] {
     empty: !value,
   });
   return [
-    it('complex', '관심 단지·평형', [c.placeName, c.bandLabel].filter(Boolean).join(' ') || null),
+    it('complex', '즐겨찾기 단지·평형', [c.placeName, c.bandLabel].filter(Boolean).join(' ') || null),
     it('use', '활용 방식', USE_LABEL[c.use]),
     it('moveIn', '입주·계약 희망 시기', c.moveInWhen.trim() || null),
     it('budget', '예산 범위', c.budgetText.trim() || null),

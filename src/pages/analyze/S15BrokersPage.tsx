@@ -23,7 +23,7 @@ import { SEOUL_LAND_BROKER_URL, useContactData } from './contactData';
 
 export const S15_SOURCE_NOTE = '등록 정보 기준이며 실제 영업 여부는 통화로 확인해 주세요';
 export const S15_NO_DATA = '중개사무소 자료 준비 중';
-export const S15_NO_BROKER = '같은 동에 등록된 사무소가 없어요';
+export const S15_NO_BROKER = '같은 동에 등록된 중개사무소가 없어요';
 export const S15_PAGE_SIZE = 10;
 export const S15_ADD_LABEL = '연락할 곳에 담기';
 export const S15_VERIFY_LABEL = '등록 정보 확인';

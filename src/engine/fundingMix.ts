@@ -203,7 +203,7 @@ export function splitLoan(
 function readOrExclude(t: TraceBuilder, key: string, excluded: MixExcluded[]): number {
   const { rule, value } = t.ratioOrNull(key);
   if (value === null) {
-    excluded.push({ key, label: rule.label, reason: '규칙 미확인이라 0으로 계산' });
+    excluded.push({ key, label: rule.label, reason: '규칙 확인 전이라 0으로 계산' });
     return 0;
   }
   return value;

@@ -55,7 +55,7 @@ export interface FundsNeeded {
 
 const ACQ_EXCLUDED: FundingExcluded = {
   key: 'acq_cost',
-  label: '취득 부대비용(규칙 미확인)',
+  label: '취득 부대비용(규칙 확인 전)',
   reason: '취득세·매수 중개보수 규칙 값이 확인 전이라 0으로 계산',
 };
 const LOAN_WARN: TraceWarning = {

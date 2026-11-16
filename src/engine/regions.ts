@@ -590,7 +590,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
                     ? '직접 입력한 월세 보증금'
                     : `단지×평형대 ${dongDeposit.n}개 ${mode === 'jeonse' ? '신규 전세' : '신규 월세 보증금'} 중앙값의 동 중앙값`,
               },
-              { key: 'loan', label: '대출', value: '0(전세·월세를 놓은 상태의 대출 조건 미확인)' },
+              { key: 'loan', label: '대출', value: '0(전세·월세를 놓은 상태의 대출 조건 확인 전)' },
             ],
           },
         };
@@ -761,7 +761,7 @@ export function computeRegions(x: RegionsInput): RegionRow[] {
                   {
                     key: 'loan',
                     label: '대출',
-                    value: '0(전세·월세를 놓은 상태의 대출 조건 미확인)',
+                    value: '0(전세·월세를 놓은 상태의 대출 조건 확인 전)',
                   },
                 ]
               : []),

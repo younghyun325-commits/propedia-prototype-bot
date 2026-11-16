@@ -377,7 +377,7 @@ function AppCard({
       ) : (
         <dl>
           <Num
-            label={`추정 시세 범위(${anyBandLabel(row.row.area_band as never)})`}
+            label={`추정 범위(${anyBandLabel(row.row.area_band as never)})`}
             testId="card-range"
             value={
               row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null ? (

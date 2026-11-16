@@ -102,7 +102,7 @@ describe('maxPriceWithDeposit', () => {
       extraLoanMan: 0,
     });
     expect(r.value.maxPrice).toBe(150000);
-    expect(r.value.excluded.map((e) => e.label)).toEqual(['취득 부대비용(규칙 미확인)']);
+    expect(r.value.excluded.map((e) => e.label)).toEqual(['취득 부대비용(규칙 확인 전)']);
     // 지금 rules.json은 취득세·매수 중개보수가 null이라 null
     expect(acqCostRateFromRules(RULES, AS_OF)).toBeNull();
   });
@@ -825,7 +825,7 @@ describe('S09 보조 표시·S11 자금 구성', () => {
     expect(aux.text).toBe('받을 보증금 5억 원을 더하면 최대 15억 원까지 볼 수 있어요');
     expect(JSON.stringify(base)).toBe(before);
   });
-  it('S11 한 줄: 취득비용 규칙 미확인이면 "취득비용 반영 안 됨"', () => {
+  it('S11 한 줄: 취득비용 규칙 확인 전이면 "취득비용 반영 안 됨"', () => {
     const l = fundingCompositionLine(150000, 50000, RULES, AS_OF);
     expect(l.text).toBe(
       '매입가 15억 원 + 취득비용 반영 안 됨 − 받을 보증금 5억 원 = 필요한 내 돈 10억 원',

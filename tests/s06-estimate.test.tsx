@@ -1,5 +1,5 @@
 /**
- * P6 B-5 화면: S06 "관심 단지의 최근 실거래가 불러오기" → 검색 대화상자 → 시세 칸 채움·칩 문구,
+ * P6 B-5 화면: S06 "단지의 최근 실거래가 불러오기" → 검색 대화상자 → 시세 칸 채움·칩 문구,
  * 실거래 한 건 선택, 직접 수정, 추정 없음 단지, 사이드바 Ctrl K. 실제 public/data 파일을 쓴다.
  */
 import fs from 'node:fs';
@@ -67,7 +67,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 async function pickComplex(user: User, query: string, bandLabel: string) {
   await user.click(
-    await screen.findByRole('button', { name: '관심 단지의 최근 실거래가 불러오기' }),
+    await screen.findByRole('button', { name: '단지의 최근 실거래가 불러오기' }),
   );
   const dialog = await screen.findByRole('dialog', { name: '지역·단지 검색' });
   const box = within(dialog).getByRole('combobox');
@@ -140,7 +140,7 @@ describe('S06 관심 단지 불러오기', () => {
     const user = userEvent.setup();
     renderS06();
     await user.click(
-      await screen.findByRole('button', { name: '관심 단지의 최근 실거래가 불러오기' }),
+      await screen.findByRole('button', { name: '단지의 최근 실거래가 불러오기' }),
     );
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), '개포럭키');

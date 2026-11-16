@@ -256,13 +256,13 @@ export function opportunityCost(
     const excluded: Excluded[] = [];
     // 취득 부대비용: 확인된 규칙만(지금은 모두 null → 0)
     const acqRate =
-      readRatioOrExclude(t, 'tax.acquisition.rate', excluded, '규칙 미확인이라 0으로 계산') +
-      readRatioOrExclude(t, 'cost.purchase_brokerage.rate', excluded, '규칙 미확인이라 0으로 계산');
+      readRatioOrExclude(t, 'tax.acquisition.rate', excluded, '규칙 확인 전이라 0으로 계산') +
+      readRatioOrExclude(t, 'cost.purchase_brokerage.rate', excluded, '규칙 확인 전이라 0으로 계산');
     const s = readRatioOrExclude(
       t,
       'cost.sale_brokerage.rate',
       excluded,
-      '규칙 미확인이라 매도 비용 0으로 계산',
+      '규칙 확인 전이라 매도 비용 0으로 계산',
     );
     const cg = t.rule('tax.capital_gains');
     excluded.push({

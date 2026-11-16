@@ -48,7 +48,7 @@ const FLOW_BLOCK_HINT: Partial<Record<ScreenId, string>> = {
   S13: '단지를 하나 이상 별표해 주세요',
   S14: '단지를 하나 이상 별표해 주세요',
   S15: '연락할 곳을 하나 이상 담아 주세요',
-  S16: '담은 사무소를 하나 골라 통화 준비를 열어 주세요',
+  S16: '담은 중개사무소를 하나 골라 통화 준비를 열어 주세요',
 };
 /** 아직 없는 화면(S12) */
 export const NOT_READY_HINT = '준비 중이에요';

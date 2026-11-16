@@ -53,7 +53,7 @@ export default function S02FundingPage() {
         />
         <MoneyInput
           id="returning"
-          label="기존 집을 팔거나 전세금을 돌려받을 금액"
+          label="기존 집을 팔거나 보증금을 돌려받을 금액"
           optional
           value={f.returningDepositMan}
           onChange={(v) => setF({ returningDepositMan: v })}

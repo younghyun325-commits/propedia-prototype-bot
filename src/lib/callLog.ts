@@ -11,7 +11,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** 입력 검증. 오류 문구 목록(없으면 빈 배열) */
 export function validateCallLog(l: CallLog): string[] {
   const errs: string[] = [];
-  if (!l.brokerId) errs.push('사무소를 골라 주세요');
+  if (!l.brokerId) errs.push('중개사무소를 골라 주세요');
   if (!l.complexKey) errs.push('단지를 골라 주세요');
   if (!DATE_RE.test(l.callDate)) errs.push('통화일을 날짜로 넣어 주세요');
   if (l.nextContactDate !== null && !DATE_RE.test(l.nextContactDate))
@@ -123,7 +123,7 @@ export const CSV_BOM = '﻿';
 export const CSV_HEADER = [
   '통화일',
   '단지',
-  '사무소',
+  '중개사무소',
   '매물',
   '호가(만 원)',
   '동',

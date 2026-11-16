@@ -454,7 +454,7 @@ describe('P18 F 통화 기록', () => {
     expect(validateCallLog(LOG({ callDate: '' }))).toEqual(['통화일을 날짜로 넣어 주세요']);
     expect(validateCallLog(LOG({ askingMan: -1 }))[0]).toMatch(/호가/);
     expect(validateCallLog(LOG({ memo: 'x'.repeat(1001) }))[0]).toMatch(/1,000자/);
-    expect(validateCallLog(LOG({ brokerId: '' }))).toContain('사무소를 골라 주세요');
+    expect(validateCallLog(LOG({ brokerId: '' }))).toContain('중개사무소를 골라 주세요');
   });
   it('호가 위치: 안(경계 포함)·위·아래', () => {
     expect(pricePosition(200000, 200000, 240000).kind).toBe('inside');

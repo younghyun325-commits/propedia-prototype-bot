@@ -74,7 +74,7 @@ export default function S06MortgagePage() {
               onClick={() => openSearch('s06')}
               className="text-primary-ink underline decoration-dotted hover:decoration-solid"
             >
-              관심 단지의 최근 실거래가 불러오기
+              단지의 최근 실거래가 불러오기
             </button>
           }
         />

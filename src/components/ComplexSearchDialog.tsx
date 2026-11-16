@@ -359,7 +359,7 @@ function ComplexSummary({
         )}
       </dl>
       <h3 className="mt-5 text-sm font-semibold text-ink">
-        평형대별 추정 시세 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
+        평형대별 추정 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
       </h3>
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">{NO_ESTIMATE_NOTE}</p>
@@ -523,7 +523,7 @@ function OfficetelSummary({
         </dd>
       </dl>
       <h3 className="mt-5 text-sm font-semibold text-ink">
-        면적 구간별 추정 시세 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
+        면적 구간별 추정 범위{baseMonth ? ` (${monthLabel(baseMonth)} 기준)` : ''}
       </h3>
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">{NO_ESTIMATE_NOTE}</p>
