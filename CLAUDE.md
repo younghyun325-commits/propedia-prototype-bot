@@ -370,6 +370,11 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   src/config/bankLogos.ts `BANK_LOGO_FIT`과 같아야 한다. BankAvatar는 cover면 테두리·여백 없이 원을 꽉 채우고(object-cover), contain이면 흰 원·테두리·여백 15%.
 - (P24) **커밋 전에 `npm run verify`가 통과해야 한다. 실패한 상태로 커밋하지 않는다.** (lint → test → build → check:dist --strict → check:secrets → review:expected --check.
   저장소 로컬 훅 .githooks/pre-commit이 빠른 검사 verify:quick을 돈다. 끄기 `git config --unset core.hooksPath`. `--no-verify` 금지.)
+- (P25) **배포는 미리보기 → 정식 공개 두 단계다.** release-gates.yaml 관문마다 `preview_waivable`(H-07·H-08·H-12·H-13 false), 상태 `waived_preview`(미리보기에서만 보류,
+  `waived_on`·`waived_by`·`reason` 필수, preview_waivable true인 관문만, 영현님만 바꿈). `check:release`(정식)는 confirmed가 아니면 모두 열림, `check:release -- --preview`는
+  confirmed 또는 보류 가능 관문의 waived_preview면 통과 + vercel.json 또는 docs/vercel.json.draft에 `X-Robots-Tag: noindex`(파일은 고치지 않음). 관문별 판단·답 칸은 docs/review/GATES.md.
+- (P25) '내 돈' 문구: '필요한 내 돈' 정의 = 엔진 식(매입가 + 부대비용 − 받을 보증금 − 대출), S11 요약 괄호는 추가 대출 0일 때만 "자기자본 − 받는 보증금"(아니면 "대출·받는 보증금 반영"),
+  요약 패널 같은 자리는 자금 모델 전 "현금"(입력값)·뒤 "자기자본", S09 도우미 열 "남는 자산(부족액)"(보유 자산 구성 이름은 S02 입력 칸 그대로). 문장은 glossary.ts 한 곳.
 
 ## 2. 기술 스택
 
@@ -570,7 +575,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
 | `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
-| `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음) |
+| `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
 | `npm run import:logos`             | P22 `~/Downloads/bank logo`(읽기만) → public/logos/banks/*.webp·manifest.json(selection.yaml대로, 20KB·300KB 상한). `-- --select`로 inventory·selection 다시 쓰기 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
@@ -768,7 +773,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P22 상품 목록 은행 로고·상표 관문 H-14·중복 거래 결정 D8** ← 완료(2026-11-16, 배포 없음)
 - **P23 로고 원 채우기·결정 D1~D8 반영·H 번호 고정** ← 완료(2026-11-16, 배포 없음)
 - **P24 검토 시작 전 마무리('내 돈' 세 개념·커밋 전 검사 verify·H-03 분리(H-51)·docs/review/START_HERE.md)** ← 완료(2026-11-16, 배포 없음)
-- **P25 이후** 미결 결정(D6 이력), 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01·H-02·H-04~H-14·H-51), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P25 검토 완료 기록(H-11)·남은 '내 돈' 문구·관문 결정 시트(GATES.md)·미리보기 배포 기준(check:release --preview)** ← 완료(2026-11-16, 배포 없음)
+- **P26 이후** GATES.md 답 반영(confirmed·waived_preview), 미결 결정(D6 이력), HUMAN_TODO 배포 전 필수(H-01·H-02·H-04~H-10·H-12~H-14·H-51), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1133,3 +1139,18 @@ check:release 대표자 막힘도 같은 기준. build:brokers 다시 실행(세
 D: docs/review/START_HERE.md(시작 명령·P19 이후 바뀐 것·D5 화면별 확인 전 수·검토 순서·문제 적는 법·기계 확인·사람 확인), REVIEW_CHECKLIST 맨 위 링크·시나리오 1 표(조이너스도곡 → 강남자곡힐스테이트아파트로 남아 있던 옛 문구 고침)·S15(대표자 줄 없음·단지 안 3)·H-03 줄, tests/review-checklist에 P24 검사.
 끝: 테스트 1,299개 통과·1개 건너뜀(+8), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected --check 통과.
 해석: "필요한 내 돈"은 엔진상 매입가 + 취득비용 − 보증금 − 추가 대출(대출 0이 기본)이라 정의의 '자기자본 − 보증금'과 대출이 없을 때 같다. --with-rep은 결정 '표시하지 않음'보다 약하게 두었다(이름이 다시 들어가지 않게).
+
+**2026-11-16 · P25** — 검토 완료 기록·문구 정리·관문 결정 시트·미리보기 배포 기준. 배포 없음(push·vercel·Vercel 설정·브랜치 삭제·이력 고쳐쓰기 안 함). 시작: git 깨끗(8fe5957),
+테스트 1,299개 통과·1개 건너뜀, 첫 화면 JS gzip 97.0KB, lint 0 오류·경고 29.
+A: 영현님이 대화로 "파일을 다 봤고 ISSUES.md에 적을 문제가 없다"(2026-11-16) → release-gates.yaml H-11 confirmed(confirmed_by "영현(대화로 알림)", note "REVIEW_CHECKLIST 검토 완료, 이슈 없음"),
+ISSUES.md 표 아래 한 줄, HUMAN_TODO H-11 [x](번호 유지), REVIEW_CHECKLIST 맨 위 한 줄(체크 칸은 채우지 않음), DEPLOY_PREP 5 H-11 끝남.
+B: S09 도우미 열 "남는 현금(부족액)" → "남는 자산(부족액)" + 표 아래 근거 설명("보유 자산(보유 현금·예금, 처분할 자산, 기존 집을 팔거나 보증금을 돌려받을 금액)에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.").
+요약 패널 equity 자리(testid summary-item-equity): 자금 모델 전 "현금"(입력값 그대로), 모델이 생기면 "자기자본". '필요한 내 돈' 정의 "매입가와 부대비용에서 받을 보증금과 대출을 뺀, 실제로 꺼내야 하는 돈이에요."(S09·S10 정의 문장),
+S11 자금 구성 근거에 "추가 대출이 없으면 자기자본 − 받는 보증금과 같아요.", 요약 패널 S11 괄호는 대출 합계 0이면 "자기자본 − 받는 보증금", 아니면 "대출·받는 보증금 반영".
+review:expected --check 숫자·이름 변화 0, review:terms 필요한 내 돈 121 → 123·자기자본 181 → 179·보증금 564 → 571(문장 추가·괄호 변경), 화면 '남는 현금' 0(테스트).
+C: docs/review/GATES.md(요약 표·미리보기까지 할 일 6단계·열린 관문 13칸, 확인할 곳은 저장소에 적힌 주소만, 권리 관문은 체크 칸만). D: release-gates.yaml `preview_waivable`·`waived_preview`(필드 3개 필수),
+check:release --preview(+ noindex 헤더 검사), DEPLOY_PREP 8(두 단계 명령·통과 조건). 어떤 관문도 waived_preview로 바꾸지 않았다. check:release 열린 관문 13/15(exit 1), --preview 막는 관문 13/15(보류 불가 4·보류 가능 9, exit 1).
+끝: 테스트 1,322개 통과·1개 건너뜀(+23, tests/p25-money-terms·p25-release-preview), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected --check·verify 통과.
+해석: 자금 모델은 rules·rates를 받으면 S01부터 늘 만들어져 요약 패널 "현금"은 자료를 받는 동안(또는 rules를 못 받았을 때)만 보이고 실제로는 어느 화면이든 곧 "자기자본"이 된다. 요약 패널 '자기자본' 값(m.equityMan)은 현금 + 처분 자산 + 돌려받을 보증금의 합이라
+glossary의 자기자본 정의(대출 없이 내는 몫)와 다르다 — 바꾸지 않고 보고. S11 '추가 대출'은 그 화면 계산에 쓴 대출 합계(opp.price.loans)로 봤다. 권리 관문(H-04·H-05·H-06·H-51)은 preview_waivable true로 두고 보류 여부를 영현님 판단으로 남겼고,
+H-08은 미리보기가 바깥 호출을 실제로 돌리므로 false로 두었다(지시 목록 H-07·H-12·H-13에 더함). 지시의 "gh 미설치"와 달리 gh 2.104.0은 설치되어 있고 로그인만 안 되어 있으며, 원격 origin이 이미 적혀 있다(추적 브랜치 없음) — GATES.md H-12에 사실대로 적었다.
