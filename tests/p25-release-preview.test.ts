@@ -1,0 +1,140 @@
+/**
+ * P25 D 미리보기 배포 기준(`check:release -- --preview`).
+ * - 정식: confirmed가 아니면(waived_preview 포함) 열린 관문
+ * - 미리보기: confirmed 또는 (waived_preview + preview_waivable true)면 통과, preview_waivable false인 관문은 confirmed 필요
+ * - waived_preview는 waived_on·waived_by·reason 필수, preview_waivable false면 스키마 오류
+ * - 미리보기 필수 설정: docs/vercel.json.draft 또는 루트 vercel.json에 X-Robots-Tag noindex
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import {
+  GatesSchema,
+  gatePasses,
+  hasNoindexHeader,
+  readGates,
+  releaseReport,
+  type Gate,
+} from '../scripts/check-release';
+
+const ROOT = path.resolve(__dirname, '..');
+
+const base = (over: Partial<Gate> = {}): Gate => ({
+  id: 'H-01',
+  title: '가상 관문',
+  preview_waivable: true,
+  status: 'open',
+  confirmed_on: null,
+  confirmed_by: null,
+  note: '',
+  affects: [],
+  ...over,
+});
+const waived = (over: Partial<Gate> = {}): Gate =>
+  base({ status: 'waived_preview', waived_on: '2026-11-20', waived_by: '영현', reason: '미리보기 한정', ...over });
+const confirmed = (over: Partial<Gate> = {}): Gate =>
+  base({ status: 'confirmed', confirmed_on: '2026-11-20', confirmed_by: '영현', ...over });
+
+describe('P25 D release-gates.yaml preview_waivable', () => {
+  const gates = readGates();
+  it('모든 관문에 preview_waivable, H-07·H-08·H-12·H-13만 false(GATES.md), 아무 관문도 waived_preview가 아니다', () => {
+    expect(gates.every((g) => typeof g.preview_waivable === 'boolean')).toBe(true);
+    expect(gates.filter((g) => !g.preview_waivable).map((g) => g.id)).toEqual(['H-07', 'H-08', 'H-12', 'H-13']);
+    expect(gates.filter((g) => g.status === 'waived_preview')).toEqual([]);
+  });
+  it('GATES.md에 열린 관문마다 칸이 있다', () => {
+    const md = fs.readFileSync(path.join(ROOT, 'docs/review/GATES.md'), 'utf8');
+    for (const g of gates.filter((x) => x.status !== 'confirmed')) expect(md).toContain(`## ${g.id} `);
+  });
+});
+
+describe('P25 D 스키마', () => {
+  it('waived_preview는 waived_on·waived_by·reason 필수', () => {
+    expect(GatesSchema.safeParse([waived()]).success).toBe(true);
+    expect(GatesSchema.safeParse([waived({ waived_on: null })]).success).toBe(false);
+    expect(GatesSchema.safeParse([waived({ waived_by: null })]).success).toBe(false);
+    expect(GatesSchema.safeParse([waived({ reason: undefined })]).success).toBe(false);
+  });
+  it('preview_waivable false인 관문은 waived_preview가 될 수 없다', () => {
+    expect(GatesSchema.safeParse([waived({ preview_waivable: false })]).success).toBe(false);
+  });
+  it('preview_waivable이 없으면 오류, 모르는 상태 값도 오류', () => {
+    const noFlag: Record<string, unknown> = { ...base() };
+    delete noFlag.preview_waivable;
+    expect(GatesSchema.safeParse([noFlag]).success).toBe(false);
+    expect(GatesSchema.safeParse([{ ...base(), status: 'waived' }]).success).toBe(false);
+  });
+});
+
+describe('P25 D 판정 조합', () => {
+  it('gatePasses: 정식은 confirmed만, 미리보기는 confirmed 또는 보류(보류 가능 관문)', () => {
+    expect(gatePasses(confirmed(), 'release')).toBe(true);
+    expect(gatePasses(confirmed(), 'preview')).toBe(true);
+    expect(gatePasses(waived(), 'release')).toBe(false);
+    expect(gatePasses(waived(), 'preview')).toBe(true);
+    expect(gatePasses(base(), 'preview')).toBe(false);
+    expect(gatePasses(base({ preview_waivable: false }), 'preview')).toBe(false);
+    expect(gatePasses(confirmed({ preview_waivable: false }), 'preview')).toBe(true);
+  });
+
+  const tmp: string[] = [];
+  afterEach(() => {
+    for (const d of tmp.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+  });
+  function fakeRoot(gates: Gate[], vercel: { root?: unknown; draft?: unknown }): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p25-release-'));
+    tmp.push(dir);
+    fs.mkdirSync(path.join(dir, 'data-src'));
+    fs.mkdirSync(path.join(dir, 'docs'));
+    fs.mkdirSync(path.join(dir, 'dist'));
+    fs.mkdirSync(path.join(dir, 'public', 'data'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'data-src', 'release-gates.yaml'), YAML.stringify(gates));
+    fs.writeFileSync(path.join(dir, 'dist', 'index.html'), '<!doctype html><title>t</title>');
+    if (vercel.root) fs.writeFileSync(path.join(dir, 'vercel.json'), JSON.stringify(vercel.root));
+    if (vercel.draft) fs.writeFileSync(path.join(dir, 'docs', 'vercel.json.draft'), JSON.stringify(vercel.draft));
+    return dir;
+  }
+  const NOINDEX = { headers: [{ source: '/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }] };
+  const NONE = { rewrites: [] };
+
+  it('보류 가능 관문을 보류: 정식은 실패, 미리보기는 통과', () => {
+    const root = fakeRoot([confirmed({ id: 'H-01' }), waived({ id: 'H-02' }), confirmed({ id: 'H-07', preview_waivable: false })], { root: NONE, draft: NOINDEX });
+    const rel = releaseReport(root, 'release');
+    expect(rel.ok).toBe(false);
+    expect(rel.open.map((g) => g.id)).toEqual(['H-02']);
+    const pre = releaseReport(root, 'preview');
+    expect(pre.open).toEqual([]);
+    expect(pre.problems).toEqual([]);
+    expect(pre.ok).toBe(true);
+  });
+  it('preview_waivable false인 관문이 열려 있으면 미리보기도 실패', () => {
+    const root = fakeRoot([confirmed({ id: 'H-01' }), base({ id: 'H-07', preview_waivable: false })], { draft: NOINDEX });
+    const pre = releaseReport(root, 'preview');
+    expect(pre.ok).toBe(false);
+    expect(pre.open.map((g) => g.id)).toEqual(['H-07']);
+  });
+  it('보류 가능 관문도 보류·확인 전(open)이면 미리보기에서 막는다', () => {
+    const root = fakeRoot([base({ id: 'H-01' })], { draft: NOINDEX });
+    expect(releaseReport(root, 'preview').open.map((g) => g.id)).toEqual(['H-01']);
+  });
+  it('noindex 헤더가 어디에도 없으면 미리보기 실패(정식은 이 검사를 하지 않음), 루트에만 있어도 통과', () => {
+    const none = fakeRoot([confirmed({ id: 'H-01' })], { root: NONE, draft: NONE });
+    const pre = releaseReport(none, 'preview');
+    expect(pre.ok).toBe(false);
+    expect(pre.problems.join('\n')).toMatch(/X-Robots-Tag noindex/);
+    expect(releaseReport(none, 'release').ok).toBe(true);
+    const rootOnly = fakeRoot([confirmed({ id: 'H-01' })], { root: NOINDEX });
+    expect(releaseReport(rootOnly, 'preview').ok).toBe(true);
+  });
+  it('실제 파일: 초안에는 noindex가 있고 루트 vercel.json에는 없다(파일을 고치지 않음)', () => {
+    expect(hasNoindexHeader(path.join(ROOT, 'docs', 'vercel.json.draft'))).toBe(true);
+    expect(hasNoindexHeader(path.join(ROOT, 'vercel.json'))).toBe(false);
+  });
+  it('실제 관문: 미리보기에서 막는 관문은 열린 13개 그대로(아직 보류한 관문 없음)', () => {
+    const r = releaseReport(ROOT, 'preview');
+    expect(r.open.map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-07', 'H-08', 'H-09', 'H-10', 'H-12', 'H-13', 'H-14', 'H-51']);
+    expect(releaseReport(ROOT, 'release').open.length).toBe(13);
+  });
+});

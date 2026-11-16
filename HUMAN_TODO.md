@@ -10,6 +10,8 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
 - **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)은 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
+- **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
+  `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
 
 ## 목차
 

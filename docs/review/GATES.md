@@ -1,0 +1,335 @@
+# 배포 관문 결정 시트 (P25, 2026-11-16)
+
+열린 배포 관문(`data-src/release-gates.yaml`)마다 **영현님이 무엇을, 어디서, 어떻게 확인하면 닫히는지** 적었다. 번호는 HUMAN_TODO.md와 같다(`H-nn`, 바꾸지 않음).
+이 시트는 결정을 돕는 문서다. 이 문서를 고쳐도 관문 상태는 바뀌지 않는다 — 상태는 영현님 답을 받은 뒤 `release-gates.yaml`에 옮긴다(다음 작업).
+
+- 확인할 곳은 **저장소 문서에 이미 적힌 주소만** 썼다. 주소가 저장소에 없으면 "기관명 + 찾을 말"로 적었다.
+- 이용 조건(권리) 관문에는 "허용됨"이라고 적지 않았다. 원문에서 확인할 문장 유형만 체크 칸으로 두었다.
+- 미리보기 배포 = 정식 공개 전에 Vercel 미리보기 주소로 올려 보는 것. 미리보기에서 보류하려면 관문이 `preview_waivable: true`여야 하고, 영현님이 `status: waived_preview`·`waived_on`·`waived_by`·`reason`을 채운다
+  (`npm run check:release -- --preview`가 읽는다, [DEPLOY_PREP.md 8](../DEPLOY_PREP.md#8-미리보기-배포--정식-공개-두-단계)).
+- **공개 범위가 링크를 아는 사람으로 한정되어도 배포는 배포다.** 미리보기 주소도 인터넷에서 열리고, 받은 사람이 다시 전할 수 있다.
+
+## 요약
+
+H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
+
+| 관문 | 종류 | 미리보기에 필요 | 정식 공개에 필요 | 예상 시간 |
+| --- | --- | --- | --- | --- |
+| H-01 규칙 18개 원문 대조 | 내용 | 보류 가능 | 필요 | 120분 |
+| H-02 "확인 전" 표시 점검 | 내용 | 보류 가능 | 필요 | 20분 |
+| H-04 ECOS 이용 조건 | 권리 | 영현님 판단(보류 가능으로 둠) | 필요 | 20분 |
+| H-05 교육 자료 이용 조건 | 권리 | 영현님 판단(보류 가능으로 둠) | 필요 | 30분 |
+| H-06 참고 레이어 공공누리 4유형 | 권리 | 영현님 판단(보류 가능으로 둠) | 필요 | 20분 |
+| H-07 브이월드 주소 등록·환경 변수 | 기술 | **필요**(보류 불가) | 필요 | 30분 |
+| H-08 원칙 1 예외 승인 | 운영 | **필요**(보류 불가) | 필요 | 10분 |
+| H-09 요청 제한 방식 | 운영 | 보류 가능(지금 방식 (a)) | 필요 | 20분 |
+| H-10 골드셋 53개 | 내용 | 보류 가능 | 필요 | 90분 |
+| H-12 저장소·Vercel 연결 | 기술 | **필요**(보류 불가) | 필요 | 30분 |
+| H-13 백업 브랜치·이력(D6) | 운영 | **필요**(보류 불가) | 필요 | 10분(+ 이력 정리 시 20분) |
+| H-14 은행 로고 상표 | 권리 | 보류 가능(또는 `bankLogos=false`) | 필요 | 40분 |
+| H-51 OA-23037 이용 조건 | 권리 | 영현님 판단(보류 가능으로 둠) | 필요 | 20분 |
+
+"보류 가능"은 `preview_waivable: true`라는 뜻이다. 보류할지는 영현님이 정하고, 보류하지 않으면 확인해서 닫는다.
+
+### 미리보기 배포까지 영현님이 꼭 할 일 (최소 집합, 순서대로)
+
+1. **H-08** 원칙 1 예외(배경 타일·필지 조회 서버 함수)를 받아들일지 정한다 — 받아들이지 않으면 S13 배경·필지 조회를 끈 채로 올려야 해서 다른 작업이 필요하다.
+2. **H-13 + D6** 백업 브랜치를 지울지, 이력을 그대로 올릴지(a) 정리된 새 이력으로 올릴지(b) 정한다 — 첫 push 전에 정해야 한다.
+3. **H-12** GitHub 로그인(`gh auth login`) → 비공개 저장소 → push(H-13 결정대로) → Vercel 프로젝트 연결, `vercel.json`에 초안(적어도 `X-Robots-Tag: noindex`)을 반영할지 정한다.
+4. **H-07** 미리보기 주소가 정해지면 브이월드 두 키에 그 주소를 등록하고 Vercel 환경 변수 3종을 넣는다.
+5. 보류 가능 관문 9개(H-01·H-02·H-04·H-05·H-06·H-09·H-10·H-14·H-51)마다 이 문서의 답 칸에 "확인 / 미리보기 한정 보류 / 막음"을 적는다.
+   권리 관문 4개(H-04·H-05·H-06·H-51)는 미리보기도 배포라는 점을 보고 정한다.
+6. 다음 작업에서 답을 `release-gates.yaml`에 옮긴 뒤 `npm run build` → `npm run check:release -- --preview`가 통과해야 미리보기 배포를 한다.
+
+---
+
+## H-01 숫자를 내는 미검증 규칙 18개 원문 대조
+
+- 종류: 내용
+- 닫는 방법: [docs/RULE_VERIFICATION.md](../RULE_VERIFICATION.md) 카드를 **민감도 큰 순서**대로 본다:
+  `tax.interest_income.rate` → `cap.price_band` → `dsr.stress.capital_variable` → `dsr.cap.tier1` → `assumption.credit.dsr_calc` → `assumption.existing.credit` → `assumption.existing.mortgage` →
+  `assumption.existing.other` → `assumption.mortgage.default` → `credit.over_100m` → `dsr.cap.tier2` → `ltv.regulated.first_buyer` → `ltv.regulated.multi_home` → `ltv.regulated.no_home` →
+  `realization.apt.2026` → `realization.house.2026` → `realization.land.2026` → `region.regulated`.
+  카드마다 `source_hint`(찾을 법령·기관 이름과 말)가 있다. 원문 찾을 곳(HUMAN_TODO H-01): 10·15 주택시장 안정화 대책 보도자료, 금융위원회 DSR·스트레스 DSR 자료, 소득세법·지방세법.
+  가정 5개(`assumption.*`)는 원문이 아니라 Propedia 계산 가정이라 근거(왜 이 만기·금리인지)를 적는다. 고치는 법은 HUMAN_TODO H-01의 3줄(값이 다르면 새 version 행).
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "18개 원문 대조 끝, rules.yaml verified·verified_on·source_url·verified_by 채움(값이 바뀐 규칙: …)"
+  ```
+- 미리보기 보류: **가능**. 18개는 화면에서 숫자 옆·같은 카드에 "확인 전" 배지가 붙고(P20 A, P23 D5), 그 표시가 빠지지 않는다는 것은 H-02가 보장한다.
+- 걸리는 시간: 약 120분(전문가 확인 포함하면 더)
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-02 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검
+
+- 종류: 내용
+- 근거(지금까지 한 것):
+  - `tests/rule-badges.test.tsx` 시나리오 4개 × 17화면 = **68건 통과**(`npm run verify`에 포함). 숫자 표식이 있는 카드에 맞는 배지가 있어야 하고, 그 화면에서 읽힌 미검증·null 규칙은 표식이 있거나
+    `tests/helpers/ruleBadges.ts` `NOT_SHOWN`에 이유가 있어야 통과한다. 사용처 지도는 [docs/RULE_USAGE.md](../RULE_USAGE.md).
+  - 2026-11-16 영현님이 REVIEW_CHECKLIST 전체 검토를 끝냈고 ISSUES.md에 적을 문제가 없었다(H-11). 검토 중 "확인 전" 표시가 빠진 곳을 찾지 못했다.
+- 닫는 방법: 위 두 근거로 닫을지 영현님이 정한다. 더 보려면 개발 서버 `/dev/preset` → S03~S13에서 배지가 눈에 잘 띄는지 본다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "rule-badges 68건 통과 + H-11 검토에서 빠진 곳 없음"
+  ```
+- 미리보기 보류: **가능**. 자동 검사가 매 커밋 돈다. 다만 H-01을 보류하려면 이 표시가 근거이므로 H-02는 가능하면 닫는 쪽이 낫다.
+- 걸리는 시간: 0분(근거로 닫음) ~ 20분(눈으로 다시 봄)
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-04 한국은행 ECOS 이용 조건(KOSPI·금리·환율)
+
+- 종류: 권리
+- 닫는 방법: https://ecos.bok.or.kr 에서 이용약관(자바스크립트 화면이라 자동으로 못 읽었다)과 한국은행 저작권정책을 브라우저로 연다. KOSPI(901Y014)는 작성기관이 한국거래소라 그 표시도 본다.
+  결과는 [data-src/index-sources.md](../../data-src/index-sources.md)와 /sources 카드("이용 조건 확인 중")에 옮긴다.
+  - [ ] 출처 표시 의무(문구·위치)
+  - [ ] 상업 이용 가능 여부
+  - [ ] 변경(가공·통계 계산) 허용 여부 — indices.json은 원자료가 아니라 연평균·최대 하락폭 같은 계산값만 싣는다
+  - [ ] 재배포(파일로 다시 내보내기) 허용 여부 — rates.json에는 월별 금리 값이 있다
+  - [ ] 한국거래소 자료(KOSPI)에 따로 붙는 조건
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "ECOS 이용약관 원문 확인: 출처 표시 …, 상업 이용 …, 재배포 … (dataSources.ts 문구 반영)"
+  ```
+- 미리보기 보류: **영현님 판단**(시트에는 보류 가능으로 둠). 미리보기도 배포다 — 링크를 아는 사람만 보더라도 금리 값이 담긴 파일이 인터넷에 올라간다.
+- 걸리는 시간: 약 20분
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-05 교육 자료 이용 조건 원문 확인
+
+- 종류: 권리
+- 닫는 방법: [data-src/education-sources.md](../../data-src/education-sources.md)의 각 데이터셋 페이지를 브라우저로 연다. 지금 기록은 페이지 license·DCAT rights 값으로 읽은 "이용허락범위 제한 없음"이라 원문 문장을 다시 본다.
+
+  | 자료 | 확인할 곳 | 출처 표시 의무 | 상업 이용 | 변경 허용 | 재배포 |
+  | --- | --- | --- | --- | --- | --- |
+  | 전국초중등학교위치표준데이터 | https://www.data.go.kr/data/15021148/standard.do | [ ] | [ ] | [ ] | [ ] |
+  | 초등학교통학구역(SHP) | https://www.data.go.kr/data/15159265/fileData.do | [ ] | [ ] | [ ] | [ ] |
+  | 학교학구도연계정보 | 공공데이터포털 + "15159266" | [ ] | [ ] | [ ] | [ ] |
+  | 상가(상권)정보 | https://www.data.go.kr/data/15012005/fileData.do | [ ] | [ ] | [ ] | [ ] |
+  | 전국도서관표준데이터 | https://www.data.go.kr/data/15013109/standard.do | [ ] | [ ] | [ ] | [ ] |
+  | 서울시 학원 교습소정보 | https://data.seoul.go.kr/dataList/OA-23036/S/1/datasetView.do | [ ] | [ ] | [ ] | [ ] |
+
+  학구도 자료(한국교육시설안전원)에 따로 정한 출처 표시 문구가 있는지도 본다. 통학구역은 표시용으로 도형을 줄였다(3m) — 변경 허용 칸과 함께 본다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "교육 자료 6종 원문 확인(학구도 출처 문구 …), education-sources.md·/sources 반영"
+  ```
+- 미리보기 보류: **영현님 판단**(시트에는 보류 가능으로 둠). 미리보기도 배포다.
+- 걸리는 시간: 약 30분
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-06 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
+
+- 종류: 권리
+- 대상: `public/data/map/layers/ref_seoulplan.geojson`(서울 열린데이터광장 OA-22712, https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do),
+  `ref_uije.geojson`(공공데이터포털 + "15082965 의제처리구역"). 둘 다 [docs/map-inventory.md](../map-inventory.md) 기록상 **공공누리 4유형(출처 표시·상업적 이용 금지·변경 금지)**.
+- 닫는 방법: 두 페이지에서 유형 표시를 다시 보고, 아래를 정한다.
+  - [ ] 출처 표시 의무 — 지금 '참고·비상업' 배지와 /sources 카드 문구로 충분한가
+  - [ ] 상업 이용 금지 — Propedia가 상업 서비스로 보일 여지가 있는가(무료 미리보기라도)
+  - [ ] **변경 금지 ↔ 가공 표시 충돌**: 이 앱은 ref_seoulplan을 EPSG:5174 → 4326 **좌표 변환만** 했고(map-inventory 4절), 필지 조회에서 점 포함 판정에 쓴다. 지도 위에서는 동 강조(다른 동 도형 빼기)와 흐림을 겹친다.
+    좌표 변환·일부만 보이기가 "변경"에 해당하는지 원문·기관에 확인해야 한다(이 시트는 판단하지 않는다).
+  - [ ] 재배포 — geojson 파일이 그대로 공개 폴더에 올라간다
+  - 선택지: 레이어를 빼고 배포 / 기관에 이용 허락을 받음 / 원문이 허용하는 범위로 확인
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "참고 레이어 2종: (빼고 배포 | 이용 허락 받음 … | 원문 확인 …)"
+  ```
+- 미리보기 보류: **영현님 판단**(시트에는 보류 가능으로 둠). 미리보기도 배포이고, 4유형은 변경·상업 금지라 다른 자료보다 조심할 이유가 크다.
+- 걸리는 시간: 약 20분(이용 허락을 받으면 기다리는 시간 별도)
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-07 브이월드 키에 배포 주소 등록 + Vercel 환경 변수 3종
+
+- 종류: 기술
+- 순서:
+  1. **H-12** 저장소·Vercel 프로젝트 연결(미리보기 주소가 생긴다)
+  2. 미리보기 주소 확인(Vercel 프로젝트 화면의 배포 주소)
+  3. https://www.vworld.kr 인증키 관리에서 두 키(배경 WMTS 키, 데이터 API 키)의 서비스 URL에 그 주소를 더한다(지금은 localhost:3000 기준)
+  4. Vercel 환경 변수 `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN`(데이터 API 키에 등록한 서비스 URL과 같은 값)을 넣는다 — [DEPLOY_PREP.md 1·2](../DEPLOY_PREP.md#2-브이월드-키-등록-h-07)
+  5. 일일 호출 한도 확인(필지 1번 = 연속지적도 1 + 토지 3~5회), referrer `same-origin`이라 타일 요청에 Referer가 안 가는 것이 키 확인에 문제인지 본다
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "두 키에 <미리보기 주소> 등록, Vercel 환경 변수 3종, 일일 한도 …"
+  ```
+- 미리보기 보류: **불가**(`preview_waivable: false`). 등록 전에는 S13 배경 지도가 뜨지 않고 필지 조회가 실패한다.
+- 걸리는 시간: 약 30분
+- 영현님 답: `확인 / 막음` → ______
+
+## H-08 원칙 1 예외 승인
+
+- 종류: 운영
+- 실행 중 바깥으로 나가는 것은 아래 두 가지뿐이다(CLAUDE.md 원칙 1 예외로 적어 둠).
+
+  | 무엇 | 받는 값(브라우저 → ) | 보내는 곳 | 보내지 않는 것 |
+  | --- | --- | --- | --- |
+  | S13 배경 타일 | 타일 좌표(z·y·x)와 레이어 이름 | 브라우저 → `api.vworld.kr/req/wmts` 직접 | 사용자 입력 전부 |
+  | `/api/map-config`(서버 함수) | 받는 값 없음(배경 키를 돌려줌) | 바깥 호출 없음 | — |
+  | `/api/parcel-at`(서버 함수) | 쿼리 키 `pnu`(PNU 19자리, 강남구 11680) **또는** `lon`·`lat`(누른 좌표 하나). 그 밖의 키는 400 | 서버 함수 → 브이월드 연속지적도 1회 + 토지이용계획·토지특성·개별공시지가 | 자산·소득·대출·보증금·즐겨찾기·조건·메모 |
+
+- 테스트 근거(`npm run verify`에 포함):
+  - `tests/p14-parcel-server.test.ts` "쿼리 키는 lon·lat·pnu만, PNU 19자리·11680", "400은 사유와 함께, 외부 호출 없음", 캐시 10분·500건
+  - `tests/p14-screens.test.tsx` "같은 동 PNU 조회 → … 요청 주소에 사용자 입력·즐겨찾기 없음, 네트워크는 허용 목록만"
+  - `tests/p13.test.ts` "브라우저 코드(src)에 VWORLD_WMTS_KEY·VITE_VWORLD 키 이름이 없다", `check:dist`(키 이름·브이월드 데이터 API 주소가 dist에 없음), `check:secrets`(키 값)
+- 닫는 방법: 위 표를 보고 받아들일지 정한다. 받아들이지 않으면 S13 배경·필지 조회를 끄는 작업이 먼저 필요하다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "원칙 1 예외 2건(배경 타일·필지 조회 PNU/좌표만) 승인"
+  ```
+- 미리보기 보류: **불가로 둠**(`preview_waivable: false`). 미리보기 배포 자체가 이 바깥 호출을 실제로 돌리므로, 승인 없이 올리면 원칙 1을 어긴 상태가 된다.
+- 걸리는 시간: 약 10분
+- 영현님 답: `확인 / 막음` → ______
+
+## H-09 서버 함수 요청 제한 방식 결정
+
+- 종류: 운영
+- 지금: `api/_lib/parcelAt.ts`의 같은 IP 1초 1회·1분 30회, 캐시 10분·500건이 **함수 인스턴스 메모리** 기준이다([DEPLOY_PREP.md 3](../DEPLOY_PREP.md#3-서버-함수와-요청-제한의-한계-h-09)).
+
+  | 선택지 | 비용 | 설정 난이도 | 효과 |
+  | --- | --- | --- | --- |
+  | (a) 지금 방식(인스턴스 메모리) | 추가 없음 | 없음(이미 있음) | 약함 — 인스턴스가 여럿 뜨거나 새로 시작하면 따로 센다. 한 사람이 빠르게 누르는 정도는 막지만 여러 인스턴스에 퍼진 요청은 못 막는다 |
+  | (b) 호스팅의 방화벽·요청 제한 기능(Vercel Firewall rate limiting) | Vercel 문서 확인(요금제별 제공 여부·한도) | 낮음~중간(대시보드 규칙, 코드 변경 적음) | 인스턴스와 상관없이 경로 단위로 센다 |
+  | (c) 외부 저장소 기반 제한(Vercel KV·Upstash 등 공유 카운터) | Vercel 문서·해당 서비스 요금 확인 | 중간(저장소 연결 + 코드 변경 + 키 관리, 새 바깥 호출이라 원칙 1 검토도 필요) | 인스턴스가 공유하는 정확한 제한 |
+
+- 닫는 방법: 정식 공개 때 쓸 방식을 고른다. (b)·(c)는 요금·기능을 Vercel 문서에서 확인한 뒤 정한다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "요청 제한: (a|b|c) …"
+  ```
+- 미리보기 보류: **가능**. 미리보기는 링크를 아는 사람만 써서 호출이 적다 — (a)로 보류하고 정식 공개 전에 정한다.
+- 걸리는 시간: 약 20분(문서 확인 포함)
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-10 골드셋 53개 확인
+
+- 종류: 내용
+- 파일: `evals/goldset/complexes.yaml`(53개, `human_checked` true 맞음 / false 틀림 / null 확인 전)
+- 한 건 확인 방법: `npm run dev` → `/dev/goldset` → 항목의 두 이름(실거래 단지·K-apt 단지)·지번·건축연도를 보고 [맞음]/[틀림]/[모르겠음]. 삼익대청아파트(11680-279) ↔ 대청 연결 해제 건도 본다(같은 단지면 name-aliases.yaml).
+  끝나면 [YAML 내보내기] → `evals/goldset/complexes.yaml` 덮어쓰기 → `npm run eval:matching` → evals/report.md.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "골드셋 53개 확인(틀림 n, 모르겠음 n), eval:matching 정확도 …"
+  ```
+- 미리보기 보류: **가능**. 매칭 정확도는 아직 사람 확인 전이지만 화면은 단지 이름·출처를 그대로 보여 준다.
+- 걸리는 시간: 약 90분(건당 1~2분)
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______
+
+## H-12 저장소·배포 연결(GitHub·Vercel, vercel.json 반영 결정)
+
+- 종류: 기술
+- 지금 상태(2026-11-16 로컬 확인):
+  - `gh`(GitHub CLI)는 설치되어 있지만(2.104.0) **로그인되어 있지 않다**("You are not logged into any GitHub hosts").
+  - 로컬 저장소에 원격 `origin`(GitHub 주소)이 **이미 적혀 있다**. 원격 추적 브랜치는 없다(받아 오거나 올린 적 없음). 이 원격 저장소가 실제로 있는지·공개인지는 확인하지 않았다(네트워크 안 씀).
+- 닫는 방법:
+  1. `gh auth login`
+  2. GitHub에 **비공개** 저장소를 만들거나, 이미 적힌 `origin`이 맞는 저장소인지·비공개인지 확인한다
+  3. H-13 결정대로 첫 push(main만)
+  4. Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`)
+  5. `vercel.json` 반영 결정 — 지금 루트 파일과 초안([docs/vercel.json.draft](../vercel.json.draft)) 차이:
+
+  | 항목 | 루트 `vercel.json`(지금) | 초안 `docs/vercel.json.draft` |
+  | --- | --- | --- |
+  | SPA rewrite(`/data/`·`/assets/`·`/api/` 밖 → index.html) | 있음 | 같음 |
+  | `X-Content-Type-Options: nosniff` | 없음 | 있음 |
+  | `Referrer-Policy: same-origin` | 없음(index.html meta에만) | 있음 |
+  | `X-Robots-Tag: noindex, nofollow` | **없음** | 있음(정식 공개 때 지움) |
+  | `Content-Security-Policy` | 없음 | 있음(외부는 `https://api.vworld.kr` img·connect만, `worker-src blob:`, `style-src 'unsafe-inline'`) |
+  | `/assets/*` 캐시 1년 immutable | 없음 | 있음 |
+  | `/data/*` 캐시 1시간 + stale-while-revalidate 1일 | 없음 | 있음 |
+  | `index.html` no-cache | 없음 | 있음 |
+
+  `npm run check:release -- --preview`는 둘 중 하나에 `X-Robots-Tag: noindex`가 있어야 통과한다(지금은 초안에 있어 통과). 실제 응답 헤더에 실리는 것은 **루트 파일**뿐이라 미리보기 전에 루트에 반영할지 정한다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "비공개 저장소 <이름>, Vercel 프로젝트 연결, vercel.json: 초안 반영(noindex 포함) | 일부 반영 …"
+  ```
+- 미리보기 보류: **불가**(`preview_waivable: false`). 연결 없이는 미리보기 주소가 없다.
+- 걸리는 시간: 약 30분
+- 영현님 답: `확인 / 막음` → ______
+
+## H-13 첫 push 전 백업 브랜치 삭제 + 이력 정리 여부(D6)
+
+- 종류: 운영
+- 지금: 로컬 브랜치 `backup/before-coord-purge`(781ea2d)에 브이월드 지오코더 좌표(저장 금지 조건)가 남아 있다. main 기록은 P5.3에서 정리했다. `.git` 약 56MB(검토 스크린샷 PNG 83장 약 26MB가 P19 커밋 b7a2f26에 남음).
+
+  | 선택지 | GitHub 저장소 크기 | 과거 커밋 보존 | 함께 할 일 |
+  | --- | --- | --- | --- |
+  | (a) 그대로 push(main만) | 처음부터 약 55~56MB(스크린샷 26MB 포함) | P0~P25 커밋이 원격에 그대로 | 백업 브랜치는 **반드시** 지우거나 올리지 않는다(main만 push) |
+  | (b) 정리된 새 이력 | 지금 트리 크기만(스크린샷·옛 파생 파일 이력 없음) | 원격에는 첫 커밋 하나. 이력은 로컬 저장소에만 남는다 | 백업 브랜치·지오코더 좌표가 든 옛 커밋도 원격에 안 올라감 |
+
+  명령은 [DEPLOY_PREP.md 6](../DEPLOY_PREP.md#6-배포-직전-정리-명령은-적기만-실행하지-않음)에만 적어 두었다(실행은 지시 뒤).
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "D6 (a|b), 백업 브랜치 삭제(또는 push 제외) 확인"
+  ```
+- 미리보기 보류: **불가**(`preview_waivable: false`). 미리보기에도 push가 필요하고, 한 번 올린 이력은 되돌리기 어렵다.
+- 걸리는 시간: 약 10분((b)면 + 20분)
+- 영현님 답: `(a) 확인 / (b) 확인 / 막음` → ______
+
+## H-14 금융회사 로고(상표) 표시 범위 확인
+
+- 종류: 권리
+- 닫는 방법: S07·S08 상품 목록 은행 원의 로고(public/logos/banks/, 고른 파일과 이유는 [data-src/logos/selection.yaml](../../data-src/logos/selection.yaml))를 보고 각 은행 CI 이용 안내(은행명 + "CI"·"브랜드 가이드")를 확인한다.
+  - [ ] 그룹 공통 로고를 두 은행에 쓴 곳이 맞는가: **광주·전북 = JB금융 심볼**, **신한·제주 = 신한금융 심볼**, 경남·부산 = BNK 글자
+  - [ ] 상품 식별 목적의 표시가 허용되는가(변형 금지·배경·여백 규정 — P23에서 원 안에 꽉 채움(cover) 22개, 흰 원(contain) 1개)
+- 막을 때: `src/config/features.ts`의 `bankLogos`를 `false`로 바꾸는 한 줄이면 모든 곳이 글자 원으로 돌아간다.
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "은행 CI 안내 확인(JB·신한 그룹 로고 사용 …) | bankLogos=false로 배포"
+  ```
+- 미리보기 보류: **가능**. 확인 전이 걱정되면 `bankLogos=false`로 올리는 방법도 있다.
+- 걸리는 시간: 약 40분
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음(bankLogos=false)` → ______
+
+## H-51 서울 열린데이터 OA-23037 이용 조건 원문 확인
+
+- 종류: 권리
+- 닫는 방법: https://data.seoul.go.kr/dataList/OA-23037/S/1/datasetView.do 에서 공공누리 유형 표시와 이용 조건을 보고, 화면 출처 문구(S15 위·/sources)가 충분한지 본다. 기록은 [data-src/broker-sources.md](../../data-src/broker-sources.md).
+  - [ ] 출처 표시 의무(문구·위치)
+  - [ ] 상업 이용 가능 여부
+  - [ ] 변경 허용 여부 — 이 앱은 영업 중이 아닌 곳을 빼고, 전화 하이픈을 정리하고, 좌표를 UTM-K → WGS84로 바꿨다
+  - [ ] 재배포 — brokers.json·brokers-detail.json이 공개 폴더에 올라간다(대표자 성명은 H-03 결정으로 뺌)
+- 확인 뒤 적을 것:
+  ```yaml
+  status: confirmed
+  confirmed_on: 2026-MM-DD
+  confirmed_by: "영현"
+  note: "OA-23037 원문 확인: 공공누리 …유형, 출처 문구 S15·/sources 충분"
+  ```
+- 미리보기 보류: **영현님 판단**(시트에는 보류 가능으로 둠). 미리보기도 배포다.
+- 걸리는 시간: 약 20분
+- 영현님 답: `확인 / 미리보기 한정 보류 / 막음` → ______

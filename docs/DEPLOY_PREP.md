@@ -145,3 +145,30 @@ npm run check:release
 - [ ] 개발자 도구 네트워크: REVIEW_CHECKLIST 4장 허용 요청 표 밖의 요청이 없는지.
 - [ ] `X-Robots-Tag: noindex`(미리보기 배포)가 응답 헤더에 있는지.
 
+## 8. 미리보기 배포 → 정식 공개 두 단계
+
+(P25) 배포는 두 단계로 나눈다. 관문별 판단과 영현님 답 칸은 [docs/review/GATES.md](review/GATES.md). 이번 작업에서는 어떤 관문도 보류(`waived_preview`)로 바꾸지 않았다.
+
+### 1단계: 미리보기 배포(링크를 아는 사람만, 검색 제외)
+
+- 관문 기준: 모든 관문이 `confirmed`이거나, `preview_waivable: true`인 관문은 `status: waived_preview`(+ `waived_on`·`waived_by`·`reason`)여도 된다.
+  `preview_waivable: false`인 H-07·H-08·H-12·H-13은 미리보기에도 `confirmed`가 필요하다.
+- 미리보기 필수 설정: 응답에 `X-Robots-Tag: noindex`. 검사는 `docs/vercel.json.draft` 또는 루트 `vercel.json`에 있으면 통과하지만, **실제 헤더는 루트 vercel.json만** 실린다(H-12에서 반영 결정).
+- 돌릴 명령과 통과 조건:
+  ```
+  npm run verify                       # 통과(lint·test·build·check:dist --strict·check:secrets·review:expected --check)
+  npm run build
+  npm run check:release -- --preview   # 종료 코드 0: 미리보기에서 막는 관문 0, 추가 검사(dist /dev·프리셋·vendor, 키 값, H-03 대표자, noindex) 문제 없음
+  ```
+- 올린 뒤: 7장 확인 목록 + 응답 헤더에 `X-Robots-Tag: noindex`.
+
+### 2단계: 정식 공개
+
+- 관문 기준: **모든 관문 `confirmed`**(`waived_preview`는 정식에서 열린 관문으로 센다). 보류했던 관문을 모두 확인해 닫는다.
+- 공개 전에 `X-Robots-Tag: noindex`를 지운다(4장). H-09 요청 제한 방식을 정한 대로 적용한다.
+- 돌릴 명령과 통과 조건:
+  ```
+  npm run verify                       # 통과
+  npm run build
+  npm run check:release                # 종료 코드 0: 열린 관문 0, 추가 검사 문제 없음
+  ```

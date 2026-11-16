@@ -2,9 +2,14 @@
 # 영현님이 확인하면 status를 confirmed로 바꾸고 confirmed_on(YYYY-MM-DD)·confirmed_by를 채운다(그 밖의 사람·도구는 바꾸지 않는다).
 # `npm run check:release`가 읽는다(열린 관문이 하나라도 있으면 종료 코드 1). 일반 npm test·CI에는 넣지 않는다.
 # affects: 이 관문이 열려 있는 동안 조심할 파일(#뒤는 필드).
+# P25 D 미리보기 배포 기준(`npm run check:release -- --preview`, docs/review/GATES.md):
+#   preview_waivable: 미리보기 배포에서 이 관문을 보류할 수 있는가(true|false, 판단 근거는 GATES.md). false면 미리보기에도 confirmed가 필요하다.
+#   status: waived_preview — 미리보기에서만 보류(영현님만 바꿈). waived_on(YYYY-MM-DD)·waived_by·reason 필수, preview_waivable true인 관문만.
+#     정식(`npm run check:release`)에서는 confirmed가 아니면 모두 열린 관문이다.
 
 - id: H-01
   title: 숫자를 내는 미검증 규칙 18개 원문 대조
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -13,6 +18,7 @@
 
 - id: H-02
   title: 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -21,6 +27,7 @@
 
 - id: H-03
   title: 중개사무소 대표자 성명 표시 범위
+  preview_waivable: true
   status: confirmed
   confirmed_on: 2026-11-16
   confirmed_by: "영현(D7-a, 대화로 결정)"
@@ -29,6 +36,7 @@
 
 - id: H-04
   title: 한국은행 ECOS 이용 조건(KOSPI·금리·환율)
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -37,6 +45,7 @@
 
 - id: H-05
   title: 교육 자료 이용 조건 원문 확인(학교·학구도·상가정보·도서관·학원 교습소)
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -45,6 +54,7 @@
 
 - id: H-06
   title: 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -53,6 +63,7 @@
 
 - id: H-07
   title: 브이월드 키에 배포 주소 등록 + Vercel 환경 변수 3종
+  preview_waivable: false
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -61,6 +72,7 @@
 
 - id: H-08
   title: 원칙 1 예외(배경 타일·필지 조회 서버 함수) 승인
+  preview_waivable: false
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -69,6 +81,7 @@
 
 - id: H-09
   title: 서버 함수 요청 제한 방식 결정
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -77,6 +90,7 @@
 
 - id: H-10
   title: 골드셋 53개 확인
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -85,6 +99,7 @@
 
 - id: H-11
   title: REVIEW_CHECKLIST.md 검토
+  preview_waivable: true
   status: confirmed
   confirmed_on: 2026-11-16
   confirmed_by: "영현(대화로 알림)"
@@ -93,6 +108,7 @@
 
 - id: H-12
   title: 저장소·배포 연결(GitHub·Vercel, vercel.json 반영 결정)
+  preview_waivable: false
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -101,6 +117,7 @@
 
 - id: H-13
   title: 첫 push 전 백업 브랜치 삭제(이력 정리 여부 결정 포함)
+  preview_waivable: false
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -109,6 +126,7 @@
 
 - id: H-14
   title: 금융회사 로고(상표) 표시 범위 확인
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
@@ -117,6 +135,7 @@
 
 - id: H-51
   title: 서울 열린데이터 OA-23037 이용 조건 원문 확인
+  preview_waivable: true
   status: open
   confirmed_on: null
   confirmed_by: null
