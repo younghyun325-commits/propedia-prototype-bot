@@ -1,5 +1,5 @@
 /**
- * P20 화면 테스트: B 시나리오 1(조건 안 단지 + 조건 밖 은마) — S13 도곡동 조건 맞는 단지 1곳 이상·은마 동(대치동)은 0곳,
+ * P20 화면 테스트: B 시나리오 1(조건 안 단지 + 조건 밖 은마) — S13 자곡동(P23 D3) 조건 맞는 단지 1곳 이상·은마 동(대치동)은 0곳,
  * S15 담긴 사무소 2곳. A-2 S10 세후 금리 줄 "확인 전", S13 "조건 맞는" 아래 최대 매입가 규칙 표시.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +21,7 @@ afterEach(() => {
 const n = (t: string | null | undefined) => Number(/(\d+)곳/.exec(t ?? '')?.[1] ?? NaN);
 
 describe('P20 B 시나리오 1', () => {
-  it('S13 도곡동: 조건 맞는 단지×평형대 1곳 이상, 최대 매입가 규칙 "확인 전"', async () => {
+  it('S13 자곡동: 조건 맞는 단지×평형대 1곳 이상, 최대 매입가 규칙 "확인 전"', async () => {
     await renderReady('baseline', 'S13');
     const m = await screen.findByTestId('dong-matches', {}, { timeout: 15000 });
     expect(n(m.textContent)).toBeGreaterThanOrEqual(1);

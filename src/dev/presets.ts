@@ -83,13 +83,13 @@ const log = (p: Partial<CallLog> & Pick<CallLog, 'id' | 'brokerId' | 'complexKey
 
 // 데이터 id(public/data)
 const EUNMA = { id: 'kapt:A13583507', name: '은마', bjd: '1168010600' };
-/** P20 B 시나리오 1 조건 안 단지(scripts/review/feasible.ts pickFeasibleFavorite 2단계 결과, tests/p20.test.ts가 같은지 확인) */
-const FEASIBLE = { id: 'aptseq:11680-3803', name: '조이너스도곡', bjd: '1168011800' };
+/** 시나리오 1 조건 안 단지. P23 결정 D3-(b)로 조이너스도곡 → 강남자곡힐스테이트아파트(scripts/review/feasible.ts D3_FAVORITE_ID, tests/p20.test.ts가 같은지 확인) */
+const FEASIBLE = { id: 'kapt:A10027985', name: '강남자곡힐스테이트아파트', bjd: '1168011200' };
 const HANYANG7 = { id: 'aptseq:11680-384', name: '한양7', bjd: '1168011000' };
 const SHERVILLE = { id: 'OF-1168010100-be6c4d25', name: '강남역 쉐르빌', bjd: '1168010100' };
 const BROKER = {
   eunma: '11680-2019-00276', // 금마로공인중개사사무소(은마와 같은 필지)
-  feasible: '9250-12256', // 현대한마음공인중개사사무소(도곡동, 조이너스도곡에서 직선거리가 가장 가까운 사무소)
+  feasible: '11680-2022-00385', // 강남힐스테이트공인중개사사무소(자곡동, 단지 안 — S15 기본 정렬 "단지 안 먼저, 그다음 이름순"의 첫 사무소, scripts/review/feasible.ts firstNearBroker)
   hanyang: '11680-2022-00280', // 골드리얼티부동산중개법인주식회사(압구정동, 전화 칸에 번호 여럿)
   yeoksam: '11650-2021-00185', // 237공인중개사사무소(역삼동)
 };
@@ -98,7 +98,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'baseline',
     name: '기준(조건 안 단지 + 조건 밖 은마)',
-    purpose: '아파트·실거주·대출 사용의 기본 흐름 전체(S01~S17). 즐겨찾기는 조건 안 단지(조이너스도곡)와 조건 밖 예시(은마)',
+    purpose: '아파트·실거주·대출 사용의 기본 흐름 전체(S01~S17). 즐겨찾기는 조건 안 단지(강남자곡힐스테이트아파트)와 조건 밖 예시(은마)',
     start: 'S01',
     build: () => {
       const eunmaKey = `complex:${EUNMA.id}`;

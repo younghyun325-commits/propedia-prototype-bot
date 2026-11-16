@@ -49,12 +49,12 @@ const PICKS: { screen: ScreenId; key: string; label: string; re: RegExp }[] = [
   { screen: 'S12', key: 'max_purchase', label: 'S12 최대 매입가', re: new RegExp(`최대 매입가 (${M})`) },
   { screen: 'S12', key: 'dongs', label: '조건 맞는 단지가 있는 동', re: /\((?:순위나 점수가 아니에요\. )?(\d+\/14)개 동\)/ },
   { screen: 'S12', key: 'first_row', label: '정렬 첫 행(중심·하한 기준 단지×평형대)', re: /계획·사업 고시([가-힣]+동)(\d+) \(하한 기준 (\d+)\)/ },
-  { screen: 'S13', key: 'dong_matches', label: '도곡동 조건 맞는 단지×평형대', re: /조건 맞는 단지×평형대(\d+곳)/ },
-  { screen: 'S13', key: 'dong_median', label: '도곡동 추정 시세 중앙값(단지 수)', re: new RegExp(`추정 시세 중앙값(${M} \\(\\d+곳\\))`) },
-  { screen: 'S14', key: 'feasible_range', label: '조이너스도곡 30평대 추정 범위(S14 첫 카드)', re: /추정 범위([^(]+?) \(중심/ },
-  { screen: 'S15', key: 'feasible_brokers', label: '조이너스도곡 근처 중개사무소(단지 안 · 같은 동)', re: /단지 안 (\d+) · 같은 동 (\d+)/ },
-  { screen: 'S16', key: 'ref_range', label: '조이너스도곡 추정 범위·신뢰도(S16 참고 정보)', re: /추정 범위 ([^·]+?) · 신뢰도 ([ABC])/ },
-  { screen: 'S16', key: 'academies', label: '조이너스도곡 1km 학원·교습소', re: /학원 1km ([\d,]+곳)/ },
+  { screen: 'S13', key: 'dong_matches', label: '자곡동 조건 맞는 단지×평형대', re: /조건 맞는 단지×평형대(\d+곳)/ },
+  { screen: 'S13', key: 'dong_median', label: '자곡동 추정 시세 중앙값(단지 수)', re: new RegExp(`추정 시세 중앙값(${M} \\(\\d+곳\\))`) },
+  { screen: 'S14', key: 'feasible_range', label: '강남자곡힐스테이트아파트 30평대 추정 범위(S14 첫 카드)', re: /추정 범위([^(]+?) \(중심/ },
+  { screen: 'S15', key: 'feasible_brokers', label: '강남자곡힐스테이트아파트 근처 중개사무소(단지 안 · 같은 동)', re: /단지 안 (\d+) · 같은 동 (\d+)/ },
+  { screen: 'S16', key: 'ref_range', label: '강남자곡힐스테이트아파트 추정 범위·신뢰도(S16 참고 정보)', re: /추정 범위 ([^·]+?) · 신뢰도 ([ABC])/ },
+  { screen: 'S16', key: 'academies', label: '강남자곡힐스테이트아파트 1km 학원·교습소', re: /학원 1km ([\d,]+곳)/ },
   { screen: 'S17', key: 'asking_position', label: '호가 34억 5천만 원의 위치(S17)', re: /호가 [\d억천만,\s]+원· (추정 범위\([^)]+\) ?[가-힣 %\d.]*?)(?=검토용|아직|$)/ },
 ];
 

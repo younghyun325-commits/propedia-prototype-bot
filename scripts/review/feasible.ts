@@ -18,6 +18,14 @@ import { assetRows } from '../../src/engine/regions';
 import { todayKst } from '../../src/data/format';
 import { formatMan } from '../../src/lib/money';
 import { presetById, type PresetState } from '../../src/dev/presets';
+import type { Favorite } from '../../src/store/favorites';
+import type { OfficetelsFile } from '../../src/data/gangnam';
+import type { OfficetelComplexesFile } from '../../src/data/officetel';
+import type { PnuOverridesFile } from '../../src/data/loadGangnam';
+import type { OriginApt } from '../../src/features/map/joinComplexes';
+import { mergeBrokers, type Broker, type BrokerDetailsFile, type BrokersFile } from '../../src/data/brokers';
+import { favoritePlaces } from '../../src/lib/contactPlaces';
+import { brokersNear, type NearBroker } from '../../src/engine/brokersNear';
 
 const ROOT = process.cwd();
 const read = <T>(...p: string[]) => JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', ...p), 'utf8')) as T;
@@ -90,6 +98,31 @@ export function pickFeasibleFavorite(list: readonly FeasibleComplex[]): { pick: 
   return best ? { pick: best, step: 2 } : null;
 }
 
+/**
+ * P23 D3-(b): 영현님 결정으로 시나리오 1 즐겨찾기 1번은 강남자곡힐스테이트아파트로 **교체**했다(규칙 pickFeasibleFavorite는 그대로 두고 결과만 보고).
+ * 프리셋(src/dev/presets.ts)과 테스트(tests/p20.test.ts)가 이 id를 쓴다. 지금 자료로는 bestOverall(참고 후보)과 같은 단지다.
+ */
+export const D3_FAVORITE_ID = 'kapt:A10027985';
+
+/** 즐겨찾기 장소 기준 S15 기본 정렬("단지 안 먼저, 그다음 이름순")의 첫 사무소. 프리셋 사무소를 고르는 규칙(P23 D3). */
+export function firstNearBroker(f: Favorite): NearBroker<Broker> | null {
+  const complexes = read<ComplexesFile>('gangnam', 'complexes.json');
+  const origin = read<{ features: { properties: OriginApt }[] }>('map', 'layers', 'apartments.geojson').features.map((x) => x.properties);
+  const dongNames = new Map(complexes.complexes.map((c) => [c.bjd_code, c.dong_name]));
+  const place = favoritePlaces({
+    favorites: [f],
+    origin,
+    complexes,
+    oComplexes: f.kind === 'officetel' ? read<OfficetelComplexesFile>('gangnam', 'officetels-complexes.json') : null,
+    oBuildings: f.kind === 'officetel' ? read<OfficetelsFile>('gangnam', 'officetels.json') : null,
+    overrides: read<PnuOverridesFile>('gangnam', 'complex-pnu-overrides.json').overrides,
+    dongNames,
+  })[0];
+  if (!place) return null;
+  const brokers = mergeBrokers(read<BrokersFile>('gangnam', 'brokers.json').brokers, read<BrokerDetailsFile>('gangnam', 'brokers-detail.json'));
+  return brokersNear(place, brokers).items[0] ?? null;
+}
+
 /** 전체 동에서 등급·매매 건수가 가장 좋은 단지(보고용 후보) */
 export function bestOverall(list: readonly FeasibleComplex[]): FeasibleComplex | null {
   return (
@@ -107,6 +140,7 @@ function main(): void {
   const picked = pickFeasibleFavorite(r.list);
   const pick = picked?.pick ?? null;
   const other = bestOverall(r.list);
+  const d3 = r.list.find((c) => c.complex_id === D3_FAVORITE_ID) ?? null;
   const L = [
     '# 시나리오 1 조건 안 단지 (FEASIBLE)',
     '',
@@ -120,8 +154,9 @@ function main(): void {
     `합계 ${r.list.length}곳.`,
     '',
     `- 1단계(대치동·도곡동, 등급 A, 매매 건수 최다): ${picked?.step === 1 ? `**${pick!.name}**` : '해당 없음(두 동에 등급 A인 조건 안 단지가 없음)'}`,
-    `- 2단계(같은 두 동, 가장 높은 등급, 매매 건수 최다): ${picked?.step === 2 ? `**${pick!.name}**(${pick!.dong_name}, 등급 ${pick!.grade}, ${pick!.complex_id}, ${pick!.trade_count_36m}건) → 시나리오 1 즐겨찾기 1번` : picked ? '(1단계에서 정함)' : '해당 없음'}`,
+    `- 2단계(같은 두 동, 가장 높은 등급, 매매 건수 최다): ${picked?.step === 2 ? `**${pick!.name}**(${pick!.dong_name}, 등급 ${pick!.grade}, ${pick!.complex_id}, ${pick!.trade_count_36m}건)` : picked ? '(1단계에서 정함)' : '해당 없음'}`,
     `- 참고 후보(동 제한 없이 등급·매매 건수가 가장 좋은 단지): ${other ? `${other.name}(${other.dong_name}, 등급 ${other.grade}, ${other.trade_count_36m}건)` : '없음'}`,
+    `- **시나리오 1 즐겨찾기 1번(P23 결정 D3-b, 교체)**: ${d3 ? `**${d3.name}**(${d3.dong_name}, 등급 ${d3.grade}, ${d3.complex_id}, ${d3.trade_count_36m}건)` : `${D3_FAVORITE_ID}가 조건 안 목록에 없음 — 다시 정해야 함`}. 위 1·2단계 규칙 결과는 참고로만 남긴다.`,
     '- 입력(현금·처분 자산·연소득·시세)은 바꾸지 않았다.',
     '',
   ];

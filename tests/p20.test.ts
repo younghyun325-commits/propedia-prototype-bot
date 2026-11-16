@@ -12,7 +12,7 @@ import { setRuleSpy, type RuleUse } from '../src/engine/ruleSpy';
 import { afterTaxPct } from '../src/lib/opportunityModel';
 import { acqCostRateFromRules } from '../src/engine/funding';
 import { perturb } from '../scripts/review/rules-report';
-import { feasibleComplexes, pickFeasibleFavorite } from '../scripts/review/feasible';
+import { D3_FAVORITE_ID, feasibleComplexes, firstNearBroker, pickFeasibleFavorite } from '../scripts/review/feasible';
 import { presetById } from '../src/dev/presets';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -92,10 +92,13 @@ describe('P20 B 시나리오 1 정정', () => {
       80000, 40000, 10000, 160000,
     ]);
   });
-  it('즐겨찾기 1번 = feasible 규칙 결과(대치·도곡, 등급 A 없음 → 2단계), 2곳 중 1곳만 조건 안', () => {
+  it('즐겨찾기 1번 = P23 결정 D3-(b) 단지(강남자곡힐스테이트아파트, 등급 B 이상), 규칙 결과는 참고로 남음, 2곳 중 1곳만 조건 안', () => {
     const p = pickFeasibleFavorite(f.list)!;
     expect(p.step).toBe(2);
-    expect(s.favorites[0]!.id).toBe(p.pick.complex_id);
+    expect(s.favorites[0]!.id).toBe(D3_FAVORITE_ID);
+    const d3 = f.list.find((c) => c.complex_id === D3_FAVORITE_ID)!;
+    expect(d3.name).toBe('강남자곡힐스테이트아파트');
+    expect(['A', 'B']).toContain(d3.grade);
     const inIds = new Set(f.list.map((c) => c.complex_id));
     expect(s.favorites.map((x) => inIds.has(x.id))).toEqual([true, false]);
     expect(s.favorites[1]!.id).toBe('kapt:A13583507');
@@ -103,5 +106,10 @@ describe('P20 B 시나리오 1 정정', () => {
   it('담은 사무소 2곳(조건 안 단지 1곳·은마 1곳), 지도는 조건 안 단지의 동', () => {
     expect(s.contactPlan.map((c) => c.complexKey)).toEqual([`complex:${s.favorites[0]!.id}`, 'complex:kapt:A13583507']);
     expect(s.sections.map.bjd).toBe(s.favorites[0]!.bjd_code);
+  });
+  it('P23 D3 조건 안 단지의 사무소 = S15 기본 정렬(단지 안 먼저, 그다음 이름순)의 첫 사무소', () => {
+    const first = firstNearBroker(s.favorites[0]!)!;
+    expect(s.contactPlan[0]!.brokerId).toBe(first.broker.id);
+    expect(first.group).toBe('in_complex');
   });
 });
