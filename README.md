@@ -20,6 +20,15 @@ npm run lint
 - 분석 화면: http://localhost:5173/analyze/conditions
 - 룰 확인(개발용): http://localhost:5173/dev/rules — `/dev/*` 화면은 개발 서버(`npm run dev`)에서만 있다. 운영 빌드·`npm run preview`에는 없다(P11).
 
+### 커밋 전 검사(P24)
+
+- `npm run verify` = lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`로 이어 하나라도 실패하면 바로 멈추고 0이 아닌 종료 코드). **커밋 전에 통과해야 한다.**
+- `npm run review:expected -- --check`(= `npm run review:expected:check`): 파일을 고치지 않고 화면 값이 docs/review/expected.json과 같은지만 본다. 다르면 항목을 출력하고 실패한다.
+- 저장소 안 훅 `.githooks/pre-commit`(sh, LF)이 빠른 검사 `npm run verify:quick`(lint · tests/docs-links · tests/rule-badges · check:secrets)를 돌리고 실패하면 커밋을 막는다.
+  - 켜기(이 저장소 로컬 설정만, 전역 아님): `git config core.hooksPath .githooks`
+  - 끄기: `git config --unset core.hooksPath`
+  - `--no-verify`로 훅을 건너뛰지 않는다.
+
 ### 미리보기 포트 규칙(P11)
 
 - 스크린샷·확인용 미리보기는 `npm run preview -- --port 4180 --strictPort`로 새로 띄운다. 4180이 차 있으면 4181~4189 중 빈 포트를 쓴다.

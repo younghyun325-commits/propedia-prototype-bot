@@ -1,0 +1,7 @@
+#!/bin/sh
+# P24 커밋 전 빠른 검사(저장소 로컬 설정 core.hooksPath=.githooks일 때만 돈다).
+# lint · tests/docs-links.test.ts · tests/rule-badges.test.tsx · check:secrets. 하나라도 실패하면 커밋을 막는다.
+# 전체 검사는 npm run verify(커밋 전에 따로 돌린다). 끄기: git config --unset core.hooksPath
+set -e
+echo "[pre-commit] npm run verify:quick (lint, docs-links, rule-badges, check:secrets)"
+npm run verify:quick

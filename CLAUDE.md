@@ -367,6 +367,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   tests/docs-links.test.ts는 겹침·참조 존재·release-gates.yaml id 존재만 본다(연속성 검사 없음).
 - (P23) 은행 로고 맞춤: import:logos가 로고마다 `fit`(cover = 8점이 같은 불투명 배경색이고 마크가 반지름 45% 원 안 → 투명 모서리를 배경색으로 채운 정사각, contain = 그 밖)·`bg`를 manifest.json에 적고
   src/config/bankLogos.ts `BANK_LOGO_FIT`과 같아야 한다. BankAvatar는 cover면 테두리·여백 없이 원을 꽉 채우고(object-cover), contain이면 흰 원·테두리·여백 15%.
+- (P24) **커밋 전에 `npm run verify`가 통과해야 한다. 실패한 상태로 커밋하지 않는다.** (lint → test → build → check:dist --strict → check:secrets → review:expected --check.
+  저장소 로컬 훅 .githooks/pre-commit이 빠른 검사 verify:quick을 돈다. 끄기 `git config --unset core.hooksPath`. `--no-verify` 금지.)
 
 ## 2. 기술 스택
 
@@ -566,6 +568,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
+| `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음) |
 | `npm run import:logos`             | P22 `~/Downloads/bank logo`(읽기만) → public/logos/banks/*.webp·manifest.json(selection.yaml대로, 20KB·300KB 상한). `-- --select`로 inventory·selection 다시 쓰기 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |

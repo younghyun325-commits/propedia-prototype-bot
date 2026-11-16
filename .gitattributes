@@ -11,3 +11,6 @@
 # P13: 원본 지도 사본·스냅샷은 바이트를 그대로 둔다(SNAPSHOT.json·vendor/map-origin/ORIGIN.md의 sha256과 같게)
 vendor/map-origin/** -text
 public/data/map/** -text
+
+# P24 git 훅은 Windows Git Bash에서도 sh로 돌도록 LF
+.githooks/* text eol=lf
