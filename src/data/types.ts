@@ -253,6 +253,9 @@ export const RuleRowBaseSchema = z.strictObject({
   verified_by: z.string().min(1).nullable().optional(),
   /** P20 A-4 원문을 찾을 때 쓸 법령·기관 이름과 찾을 말(숫자·조문 번호는 추측해 넣지 않음) */
   source_hint: z.string().min(1).nullable().optional(),
+  /** P23 D4 보류 표시: 지금 어떤 화면 숫자에도 쓰이지 않는 규칙(값·verified는 그대로 둔다). /dev/status·RULE_USAGE에 "보류"로 보인다 */
+  status: z.enum(['parked'], { error: "status는 'parked'만 쓸 수 있습니다(없으면 줄을 지우세요)" }).optional(),
+  status_note: z.string().min(1).optional(),
 });
 
 /**

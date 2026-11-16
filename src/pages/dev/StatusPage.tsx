@@ -70,7 +70,7 @@ export default function StatusPage() {
         <table className="w-full border-collapse">
           <thead>
             <tr>
-              {['rule_key', '분류', '이름', '검증', '값', '확인일'].map((h) => (
+              {['rule_key', '분류', '이름', '검증', '값', '확인일', '보류'].map((h) => (
                 <th key={h} className={th}>
                   {h}
                 </th>
@@ -86,6 +86,9 @@ export default function StatusPage() {
                 <td className={td}>{r.verified ? '검증' : <span className="text-warn-text">미검증</span>}</td>
                 <td className={td}>{r.value_null ? '없음(반영 안 됨)' : '있음'}</td>
                 <td className={td}>{r.checked_on ?? '-'}</td>
+                <td className={td} data-testid={r.parked ? 'status-rule-parked' : undefined}>
+                  {r.parked ? `보류(${r.parked})` : '-'}
+                </td>
               </tr>
             ))}
           </tbody>

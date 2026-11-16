@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-16T10:29:16.682Z",
+  "generated_at": "2026-11-16T11:54:36.997Z",
   "rule_count": 44,
   "unverified_count": 36,
   "rules": [
@@ -553,7 +553,9 @@
       "source_url": null,
       "checked_on": "2026-11-15",
       "verified": false,
-      "note": "주택 수 산정 포함 여부가 용도·전입 여부에 따라 달라 확인하지 못함"
+      "note": "주택 수 산정 포함 여부가 용도·전입 여부에 따라 달라 확인하지 못함",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "officetel.jeonse_loan",
@@ -572,7 +574,9 @@
       "source_url": null,
       "checked_on": "2026-11-15",
       "verified": false,
-      "note": "임차인 전세대출 가능 여부가 상품·건물 요건에 따라 달라 확인하지 못함"
+      "note": "임차인 전세대출 가능 여부가 상품·건물 요건에 따라 달라 확인하지 못함",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "officetel.loan.ltv",
@@ -590,7 +594,9 @@
       "source_url": null,
       "checked_on": "2026-11-15",
       "verified": false,
-      "note": "오피스텔 담보대출 LTV·DSR 적용 기준을 확인하지 못함"
+      "note": "오피스텔 담보대출 LTV·DSR 적용 기준을 확인하지 못함",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "officetel.tax.acquisition.rate",
@@ -608,7 +614,9 @@
       "source_url": null,
       "checked_on": "2026-11-15",
       "verified": false,
-      "note": "오피스텔 취득세율(주택 외 건축물 기준 여부 포함)을 확인하지 못함"
+      "note": "오피스텔 취득세율(주택 외 건축물 기준 여부 포함)을 확인하지 못함",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "realization.apt.2026",
@@ -650,7 +658,9 @@
       "source_url": "https://www.kukinews.com/article/view/kuk202511140165",
       "checked_on": "2026-11-14",
       "verified": true,
-      "note": ""
+      "note": "",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "realization.land.2026",
@@ -671,7 +681,9 @@
       "source_url": "https://www.kukinews.com/article/view/kuk202511140165",
       "checked_on": "2026-11-14",
       "verified": true,
-      "note": ""
+      "note": "",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "housing_count.officetel_residential",
@@ -690,7 +702,9 @@
       "source_url": null,
       "checked_on": "2026-11-14",
       "verified": false,
-      "note": "원문 확인 필요"
+      "note": "원문 확인 필요",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "region.regulated",

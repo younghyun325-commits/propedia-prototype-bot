@@ -184,11 +184,11 @@ function main(): void {
     '`tests/rule-badges.test.tsx`가 시나리오 1~4 × S01~S17을 렌더해 그 규칙의 "확인 전·반영 안 됨" 표식이 보인 화면이다(표식이 없으면 그 화면에 그 규칙으로 만든 숫자가 없다).',
     '엔진은 규칙 값을 꺼낼 때마다 trace.rules에 남긴다(src/engine/trace.ts). trace 밖에서 읽던 3곳(afterTaxPct·acqCostRateFromRules·assumptionOf)은 P20에서 사용 기록(ruleSpy)을 더했다.',
     '',
-    '| 규칙 id | 이름 | 값 | 단위 | verified | 사용하는 엔진 함수 | 값이 보이는 화면 |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| 규칙 id | 이름 | 값 | 단위 | verified | 사용하는 엔진 함수 | 값이 보이는 화면 | 보류 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...current.map(
       (r) =>
-        `| ${r.rule_key} | ${r.label} | ${valueText(r)} | ${r.unit} | ${r.verified ? '예' : '아니오'} | ${(usage.get(r.rule_key) ?? []).join('<br>') || '(코드에서 직접 읽지 않음)'} | ${(shown[r.rule_key] ?? []).join(', ') || '-'} |`,
+        `| ${r.rule_key} | ${r.label} | ${valueText(r)} | ${r.unit} | ${r.verified ? '예' : '아니오'} | ${(usage.get(r.rule_key) ?? []).join('<br>') || '(코드에서 직접 읽지 않음)'} | ${(shown[r.rule_key] ?? []).join(', ') || '-'} | ${(r as Rule & { status?: string; status_note?: string }).status === 'parked' ? `보류(${(r as Rule & { status_note?: string }).status_note ?? ''})` : '-'} |`,
     ),
     '',
   ];

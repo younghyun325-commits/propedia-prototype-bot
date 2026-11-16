@@ -29,6 +29,8 @@ export interface RuleStatus {
   verified: boolean;
   value_null: boolean;
   checked_on: string | null;
+  /** P23 D4 보류(status: parked)면 사유(status_note), 아니면 null */
+  parked: string | null;
 }
 
 export interface DisabledFeature {
@@ -291,6 +293,7 @@ export function buildDataStatus(root: string, now: Date = new Date()): DataStatu
       verified: x.verified === true,
       value_null: x.value === null,
       checked_on: str(x.checked_on),
+      parked: x.status === 'parked' ? (str(x.status_note) ?? '보류') : null,
     };
   });
   rows.sort((a, b) => Number(a.verified) - Number(b.verified) || a.rule_key.localeCompare(b.rule_key));
@@ -371,10 +374,10 @@ export function dataStatusMarkdown(s: DataStatus): string {
   L.push('');
   L.push(`**검증된 규칙 ${s.rules.verified} / 전체 ${s.rules.total}** (미검증 중 값 있음 ${s.rules.unverified_with_value} — HUMAN_TODO H-01, 값 없음 ${s.rules.null_value} — HUMAN_TODO H-15, 화면에 "반영 안 됨")`);
   L.push('');
-  L.push('| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 |');
-  L.push('| --- | --- | --- | --- | --- | --- |');
+  L.push('| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |');
+  L.push('| --- | --- | --- | --- | --- | --- | --- |');
   for (const r of s.rules.rows)
-    L.push(`| ${r.rule_key} | ${r.category} | ${cell(r.label)} | ${r.verified ? '검증' : '미검증'} | ${r.value_null ? '없음(반영 안 됨)' : '있음'} | ${cell(r.checked_on)} |`);
+    L.push(`| ${r.rule_key} | ${r.category} | ${cell(r.label)} | ${r.verified ? '검증' : '미검증'} | ${r.value_null ? '없음(반영 안 됨)' : '있음'} | ${cell(r.checked_on)} | ${r.parked ? `보류(${cell(r.parked)})` : '-'} |`);
   L.push('');
   L.push('## 3. 꺼 둔 기능과 이유');
   L.push('');

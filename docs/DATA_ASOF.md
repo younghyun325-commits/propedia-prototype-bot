@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T10:47:29.779Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T11:55:11.304Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -19,66 +19,66 @@
 | gangnam/officetels-complexes.json | 93.4KB | 13.7KB | 2026-11-15T04:04:06 | 2026-11 (period.to) | 218 (complexes) | - |
 | gangnam/complex-education.json | 609.0KB | 45.7KB | 2026-11-16T03:10:43 | 2026-11-15 (sources.*.as_of(가장 늦은 날)) | 862 (complexes) | 20,079: schools_not_operating 0, schools_no_coord 0, libraries_no_coord_nationwide 111, academies_outside_area 19968, zones_without_school_link 0, complexes_in_two_or_more_zones 0 |
 | gangnam/school-zones.geojson | 49.0KB | 11.8KB | - | - | 41 (features) | - |
-| gangnam/brokers.json | 535.1KB | 80.4KB | 2026-11-16T02:45:48 | 2026-11-16 (source_as_of) | 2,947 (brokers) | 36: not_open 16, disposition 0, outside_sgg 19, no_address 0, duplicate_reg_no 1 |
-| gangnam/brokers-detail.json | 371.2KB | 59.0KB | 2026-11-16T02:45:48 | - | 2,947 (details) | - |
-| gangnam/bjd-adjacency.json | 1.0KB | 0.3KB | 2026-11-16T02:45:47 | - | 14 (adjacency) | - |
+| gangnam/brokers.json | 535.1KB | 80.5KB | 2026-11-16T11:04:32 | 2026-11-16 (source_as_of) | 2,947 (brokers) | 36: not_open 16, disposition 0, outside_sgg 19, no_address 0, duplicate_reg_no 1 |
+| gangnam/brokers-detail.json | 335.9KB | 40.8KB | 2026-11-16T11:04:32 | - | 2,947 (details) | - |
+| gangnam/bjd-adjacency.json | 1.0KB | 0.3KB | 2026-11-16T11:04:32 | - | 14 (adjacency) | - |
 | gangnam/complexes.json | 376.9KB | 34.9KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 713 (complexes) | - |
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
-| rules.json | 26.7KB | 3.5KB | 2026-11-16T10:29:16 | - | 44 (rules) | - |
+| rules.json | 27.2KB | 3.6KB | 2026-11-16T11:54:36 | - | 44 (rules) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
 
 ## 2. 규칙
 
 **검증된 규칙 8 / 전체 44** (미검증 중 값 있음 10 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
 
-| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 |
-| --- | --- | --- | --- | --- | --- |
-| cap.price_band | cap | 수도권·규제지역 주택 가격 구간별 최대 한도 | 미검증 | 있음 | 2026-11-14 |
-| cost.jeonse_guarantee | cost | 전세보증금 반환보증 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| cost.purchase_brokerage.rate | cost | 매수 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| cost.sale_brokerage.rate | cost | 매도 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| cost.stock.trading | stock | 주식 매매 수수료·환전 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-16 |
-| credit.income_multiple | credit | 신용대출 연소득 대비 한도 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| credit.over_100m | credit | 신용대출 합계 1억 원 초과 | 미검증 | 있음 | 2026-11-14 |
-| dsr.cap.tier1 | dsr | 1금융권 DSR 한도 | 미검증 | 있음 | 2026-11-14 |
-| dsr.cap.tier2 | dsr | 2금융권 DSR 한도 | 미검증 | 있음 | 2026-11-14 |
-| dsr.stress.capital_variable | dsr | 스트레스 DSR 가산금리(수도권·규제지역, 변동금리) | 미검증 | 있음 | 2026-11-14 |
-| dsr.stress.factor.fixed | dsr | 고정형(전 기간 고정) 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| dsr.stress.factor.mixed | dsr | 혼합형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| dsr.stress.factor.periodic | dsr | 주기형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| dsr.stress.non_capital | dsr | 스트레스 DSR 가산금리(비수도권) | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| housing_count.officetel_residential | region | 주거용 오피스텔의 주택 수 포함 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| loan.with_tenant_deposit | loan | 전세·월세 보증금이 있는 주택의 담보대출 조건 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| ltv.capital_nonregulated | ltv | 수도권 비규제지역 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| ltv.non_capital | ltv | 비수도권 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| ltv.non_housing.other | ltv | 비규제지역 비주택 담보대출 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| ltv.non_housing.regulated | ltv | 규제지역 비주택(오피스텔 등) 담보대출 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| ltv.regulated.first_buyer | ltv | 규제지역 생애최초 LTV | 미검증 | 있음 | 2026-11-14 |
-| ltv.regulated.multi_home | ltv | 규제지역 1주택 이상 유지 | 미검증 | 있음 | 2026-11-14 |
-| ltv.regulated.no_home | ltv | 규제지역 무주택·처분조건부 LTV | 미검증 | 있음 | 2026-11-14 |
-| officetel.housing_count | officetel | 오피스텔 주택 수 산정 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| officetel.jeonse_loan | officetel | 오피스텔 임차인 전세대출 가능 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| officetel.loan.ltv | officetel | 오피스텔 담보대출 LTV·DSR 적용 기준 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| officetel.tax.acquisition.rate | officetel | 오피스텔 취득세율 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| region.regulated | region | 규제지역 범위 | 미검증 | 있음 | 2026-11-14 |
-| tax.acquisition.rate | tax | 주택 취득세율(지방교육세·농어촌특별세 포함) | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| tax.capital_gains | tax | 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| tax.holding | tax | 보유세(재산세·종합부동산세) | 미검증 | 없음(반영 안 됨) | 2026-11-14 |
-| tax.interest_income.rate | tax | 예금 이자소득 원천징수 세율(지방소득세 포함) | 미검증 | 있음 | 2026-11-14 |
-| tax.rental_income | tax | 임대소득 과세 | 미검증 | 없음(반영 안 됨) | 2026-11-15 |
-| tax.stock.dividend | stock | 배당소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 |
-| tax.stock.domestic_capital_gains | stock | 국내주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 |
-| tax.stock.overseas_capital_gains | stock | 해외주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 |
-| assumption.credit.dsr_calc | assumption | 신규 신용대출 DSR 계산 가정 | 검증 | 있음 | 2026-11-14 |
-| assumption.existing.credit | assumption | 기존 신용대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 |
-| assumption.existing.mortgage | assumption | 기존 주택담보대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 |
-| assumption.existing.other | assumption | 기존 기타 대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 |
-| assumption.mortgage.default | assumption | 신규 주택담보대출 기본 가정 | 검증 | 있음 | 2026-11-14 |
-| realization.apt.2026 | realization | 2026 공동주택 공시가격 현실화율 | 검증 | 있음 | 2026-11-14 |
-| realization.house.2026 | realization | 2026 단독주택 현실화율 | 검증 | 있음 | 2026-11-14 |
-| realization.land.2026 | realization | 2026 토지 현실화율 | 검증 | 있음 | 2026-11-14 |
+| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |
+| --- | --- | --- | --- | --- | --- | --- |
+| cap.price_band | cap | 수도권·규제지역 주택 가격 구간별 최대 한도 | 미검증 | 있음 | 2026-11-14 | - |
+| cost.jeonse_guarantee | cost | 전세보증금 반환보증 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
+| cost.purchase_brokerage.rate | cost | 매수 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| cost.sale_brokerage.rate | cost | 매도 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| cost.stock.trading | stock | 주식 매매 수수료·환전 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
+| credit.income_multiple | credit | 신용대출 연소득 대비 한도 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| credit.over_100m | credit | 신용대출 합계 1억 원 초과 | 미검증 | 있음 | 2026-11-14 | - |
+| dsr.cap.tier1 | dsr | 1금융권 DSR 한도 | 미검증 | 있음 | 2026-11-14 | - |
+| dsr.cap.tier2 | dsr | 2금융권 DSR 한도 | 미검증 | 있음 | 2026-11-14 | - |
+| dsr.stress.capital_variable | dsr | 스트레스 DSR 가산금리(수도권·규제지역, 변동금리) | 미검증 | 있음 | 2026-11-14 | - |
+| dsr.stress.factor.fixed | dsr | 고정형(전 기간 고정) 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| dsr.stress.factor.mixed | dsr | 혼합형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| dsr.stress.factor.periodic | dsr | 주기형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| dsr.stress.non_capital | dsr | 스트레스 DSR 가산금리(비수도권) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| housing_count.officetel_residential | region | 주거용 오피스텔의 주택 수 포함 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | 보류(화면 미연결) |
+| loan.with_tenant_deposit | loan | 전세·월세 보증금이 있는 주택의 담보대출 조건 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
+| ltv.capital_nonregulated | ltv | 수도권 비규제지역 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| ltv.non_capital | ltv | 비수도권 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| ltv.non_housing.other | ltv | 비규제지역 비주택 담보대출 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| ltv.non_housing.regulated | ltv | 규제지역 비주택(오피스텔 등) 담보대출 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| ltv.regulated.first_buyer | ltv | 규제지역 생애최초 LTV | 미검증 | 있음 | 2026-11-14 | - |
+| ltv.regulated.multi_home | ltv | 규제지역 1주택 이상 유지 | 미검증 | 있음 | 2026-11-14 | - |
+| ltv.regulated.no_home | ltv | 규제지역 무주택·처분조건부 LTV | 미검증 | 있음 | 2026-11-14 | - |
+| officetel.housing_count | officetel | 오피스텔 주택 수 산정 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
+| officetel.jeonse_loan | officetel | 오피스텔 임차인 전세대출 가능 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
+| officetel.loan.ltv | officetel | 오피스텔 담보대출 LTV·DSR 적용 기준 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
+| officetel.tax.acquisition.rate | officetel | 오피스텔 취득세율 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | 보류(화면 미연결) |
+| region.regulated | region | 규제지역 범위 | 미검증 | 있음 | 2026-11-14 | - |
+| tax.acquisition.rate | tax | 주택 취득세율(지방교육세·농어촌특별세 포함) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| tax.capital_gains | tax | 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| tax.holding | tax | 보유세(재산세·종합부동산세) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| tax.interest_income.rate | tax | 예금 이자소득 원천징수 세율(지방소득세 포함) | 미검증 | 있음 | 2026-11-14 | - |
+| tax.rental_income | tax | 임대소득 과세 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
+| tax.stock.dividend | stock | 배당소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
+| tax.stock.domestic_capital_gains | stock | 국내주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
+| tax.stock.overseas_capital_gains | stock | 해외주식 양도소득세 | 미검증 | 없음(반영 안 됨) | 2026-11-16 | - |
+| assumption.credit.dsr_calc | assumption | 신규 신용대출 DSR 계산 가정 | 검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.credit | assumption | 기존 신용대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.mortgage | assumption | 기존 주택담보대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
+| assumption.existing.other | assumption | 기존 기타 대출 원리금 추정 가정 | 검증 | 있음 | 2026-11-14 | - |
+| assumption.mortgage.default | assumption | 신규 주택담보대출 기본 가정 | 검증 | 있음 | 2026-11-14 | - |
+| realization.apt.2026 | realization | 2026 공동주택 공시가격 현실화율 | 검증 | 있음 | 2026-11-14 | - |
+| realization.house.2026 | realization | 2026 단독주택 현실화율 | 검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
+| realization.land.2026 | realization | 2026 토지 현실화율 | 검증 | 있음 | 2026-11-14 | 보류(화면 미연결) |
 
 ## 3. 꺼 둔 기능과 이유
 
