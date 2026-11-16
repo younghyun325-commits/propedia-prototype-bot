@@ -4,6 +4,7 @@
  */
 import type { RentCompareRow } from '../data/rentCompare';
 import type { Rule } from '../data/types';
+import { MONEY_CONCEPTS, NET_OUT_OF_POCKET_NO_LOAN_NOTE } from '../config/glossary';
 import {
   acqCostRateFromRules,
   fundsNeeded,
@@ -82,8 +83,23 @@ export function fundingCompositionLine(
     rate === null
       ? '취득비용 반영 안 됨'
       : `취득비용 ${formatManShort(Math.round(calc.value.breakdown.acqCost))}`;
+  // P25 B-3 근거 보기: 정의 문장 + 추가 대출이 없을 때 '자기자본 − 받는 보증금'과 같다는 문장(계산 값은 그대로)
+  const withDef: Calc<FundsNeeded> = {
+    ...calc,
+    trace: {
+      ...calc.trace,
+      assumptions: [
+        ...calc.trace.assumptions,
+        {
+          key: 'net_out_of_pocket_definition',
+          label: MONEY_CONCEPTS.netOutOfPocket.name,
+          value: `${MONEY_CONCEPTS.netOutOfPocket.definition} ${NET_OUT_OF_POCKET_NO_LOAN_NOTE}`,
+        },
+      ],
+    },
+  };
   return {
-    calc,
+    calc: withDef,
     text: `매입가 ${formatManShort(priceMan)} + ${acq} − 받을 보증금 ${formatManShort(depositMan)} = 필요한 내 돈 ${formatManShort(Math.round(calc.value.fundsNeeded))}`,
   };
 }

@@ -85,10 +85,10 @@
 
 - id: H-11
   title: REVIEW_CHECKLIST.md 검토
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: ""
+  status: confirmed
+  confirmed_on: 2026-11-16
+  confirmed_by: "영현(대화로 알림)"
+  note: "REVIEW_CHECKLIST 검토 완료, 이슈 없음"
   affects: ["REVIEW_CHECKLIST.md", "docs/review/ISSUES.md"]
 
 - id: H-12

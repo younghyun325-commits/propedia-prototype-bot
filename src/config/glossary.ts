@@ -24,9 +24,33 @@ export const MONEY_CONCEPTS: Record<MoneyConceptKey, MoneyConcept> = {
   netOutOfPocket: {
     key: 'netOutOfPocket',
     name: '필요한 내 돈',
-    definition: '자기자본에서 새로 받을 보증금을 뺀, 실제로 꺼내야 하는 돈이에요.',
+    // P25 B-3 엔진(funding.ts fundsNeeded) 계산에 맞춤: 매입가 + 취득 부대비용 − 받을 보증금 − 추가 대출
+    definition: '매입가와 부대비용에서 받을 보증금과 대출을 뺀, 실제로 꺼내야 하는 돈이에요.',
   },
 };
+
+/** P25 B-3 근거 보기에 두는 보충 문장(추가 대출이 없을 때 두 식이 같음) */
+export const NET_OUT_OF_POCKET_NO_LOAN_NOTE = '추가 대출이 없으면 자기자본 − 받는 보증금과 같아요.';
+
+/** P25 B-3 요약 패널 S11 괄호: 추가 대출이 0일 때만 '자기자본 − 받는 보증금', 아니면 '대출·받는 보증금 반영' */
+export function netOutOfPocketParen(extraLoanMan: number): string {
+  return extraLoanMan > 0 ? '대출·받는 보증금 반영' : '자기자본 − 받는 보증금';
+}
+
+/** P25 B-3 요약 패널 S11 안내 문장(추가 대출 = 그 화면 계산에 쓴 대출 합계) */
+export function s11SummaryNote(extraLoanMan: number): string {
+  return `예금 경로 = 필요한 내 돈(${netOutOfPocketParen(extraLoanMan)})과 해마다 나가는 돈을 세후 금리로 굴린 보유기간 말 금액이에요.`;
+}
+
+/** P25 B-1 S09 도우미 열 '남는 자산(부족액)' 근거 설명. 보유 자산 구성 이름은 S02 입력 칸 이름과 같다(S02FundingPage) */
+export const S02_ASSET_PART_LABELS = ['보유 현금·예금', '처분할 자산', '기존 집을 팔거나 보증금을 돌려받을 금액'] as const;
+export const ASSETS_LEFT_HEAD = '남는 자산(부족액)';
+export const ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(', ')})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
+
+/** P25 B-2 요약 패널 같은 자리: 계산 전(자금 모델 없음)에는 입력값 '현금', 계산 뒤에는 '자기자본' */
+export function equitySlotLabel(computed: boolean): string {
+  return computed ? MONEY_CONCEPTS.equity.name : MONEY_CONCEPTS.cash.name;
+}
 
 export const MONEY_CONCEPT_ORDER: readonly MoneyConceptKey[] = ['cash', 'equity', 'netOutOfPocket'];
 

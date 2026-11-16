@@ -20,6 +20,7 @@ import type { ScreenId } from '../screens';
 import { listingAssetTypes, listingUse, type AnalysisSections } from '../store/analysis';
 import type { FundingModel } from './fundingModel';
 import { formatMan } from './money';
+import { equitySlotLabel } from '../config/glossary';
 import { engineRateType } from './fundingModel';
 import type { OpportunityModel } from './opportunityModel';
 
@@ -96,7 +97,8 @@ export function summaryItems(
   const equity: SummaryItem = {
     key: 'equity',
     icon: 'wallet',
-    label: '자기자본',
+    // P25 B-2 계산 전에는 입력값 그대로 '현금', 자금 모델(equityMan)이 생기면 '자기자본'
+    label: equitySlotLabel(!!m),
     value: m ? formatMan(m.equityMan) : money(s.funding.cashMan),
     tone: 'primary',
   };

@@ -25,6 +25,7 @@ import { getScreen } from '../../screens';
 import { useAnalysisStore, type FundingMixInputs } from '../../store/analysis';
 import { WarningsList } from './parts';
 import MoneyTermsNote from '../../components/MoneyTermsNote';
+import { ASSETS_LEFT_HEAD, ASSETS_LEFT_NOTE } from '../../config/glossary';
 
 const pct1 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(1)}%`);
 const pct2 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)}%`);
@@ -428,7 +429,7 @@ function MixTable({
     '',
     '대출 합계(담보/신용)',
     '자기자본',
-    '남는 현금(부족액)',
+    ASSETS_LEFT_HEAD,
     '월 상환액',
     'DSR 사용률/한도',
     '월소득 대비 상환',
@@ -752,6 +753,9 @@ export default function FundingMixSection({
         </div>
         <div className="mt-4 space-y-1 text-xs text-ink-muted" data-testid="mix-notes">
           <p>{MIX_NOTE_DSR}</p>
+          <p data-testid="mix-assets-left-note">
+            {ASSETS_LEFT_HEAD}: {ASSETS_LEFT_NOTE}
+          </p>
           {opp?.benchmark?.kind === 'index' ? (
             <p data-testid="mix-growth-note">
               필요 연 상승률은 같은 돈으로 {INDEX_LABEL[opp.benchmark.series]} 지수를 사서 과거{' '}

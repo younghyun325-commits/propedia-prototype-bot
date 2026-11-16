@@ -13,7 +13,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24, H-11은 P25에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -58,7 +58,8 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       그대로 둘지, 공유 저장소(예: KV)나 호스팅 제한 기능을 쓸지 정한다(docs/DEPLOY_PREP.md 3). — 누가: 영현님 · 어디서: Vercel 설정 · 대략 20분
 - [ ] **H-10 골드셋 53개 확인.** `npm run dev` → /dev/goldset에서 항목마다 [맞음]/[틀림]/[모르겠음]. 삼익대청아파트(11680-279) ↔ 대청 연결 해제 건도 함께 본다(같은 단지면 name-aliases.yaml).
       끝나면 [YAML 내보내기] → `evals/goldset/complexes.yaml` 덮어쓰기 → `npm run eval:matching` → evals/report.md. — 누가: 영현님 · 어디서: 개발 서버 /dev/goldset · 대략 90분
-- [ ] **H-11 REVIEW_CHECKLIST.md 검토.** S01~S17 화면별 검토와 가로지르는 검토, 문제는 docs/review/ISSUES.md에 적는다. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset · 대략 180분
+- [x] **H-11 REVIEW_CHECKLIST.md 검토.** (끝남 · P25, 2026-11-16) S01~S17 화면별 검토와 가로지르는 검토, 문제는 docs/review/ISSUES.md에 적는다.
+      영현님이 대화로 "파일을 다 봤고 ISSUES.md에 적을 문제가 없다"고 알림 → release-gates.yaml H-11 `confirmed`(note "REVIEW_CHECKLIST 검토 완료, 이슈 없음"). 체크리스트 칸은 채우지 않았다. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset · 대략 180분
 - [ ] **H-12 저장소·배포 연결.** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
       docs/vercel.json.draft를 검토해 루트 vercel.json에 반영할지 정한다. — 누가: 영현님 · 어디서: GitHub·Vercel · 대략 30분
 - [ ] **H-13 첫 push 전 백업 브랜치 삭제.** `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.

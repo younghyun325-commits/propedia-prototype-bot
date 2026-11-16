@@ -15,6 +15,7 @@ import { preferenceLabel } from '../config/preferences';
 import { normalizeEduPrefs, prefChipText } from '../config/education';
 import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
+import { s11SummaryNote } from '../config/glossary';
 import { usePrefetchScreen } from './usePrefetchScreen';
 import ProgressChecklist from './ProgressChecklist';
 import {
@@ -84,7 +85,6 @@ const NOTES: Partial<Record<ScreenId, string>> = {
   S08: '상품 정보는 금융감독원 금융상품통합비교공시 값이에요. 규제 비율은 확인일 기준이며 바뀌면 다시 계산해요.',
   S09: '부족한 금액은 숨기지 않고 보여 줘요. 계산식과 가정은 화면에 그대로 보여 줘요.',
   S10: '세후 예금 금리와 S09의 매입가·대출로 비교해요. 확인되지 않은 세금·비용은 넣지 않아요.',
-  S11: '예금 경로 = 필요한 내 돈(자기자본 − 받는 보증금)과 해마다 나가는 돈을 세후 금리로 굴린 보유기간 말 금액이에요.',
 };
 
 /** 화면별로 받을 상품 파일 */
@@ -169,7 +169,9 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const note =
     screen.id === 'S04'
       ? `조달 가능 금액 = 자기자본 ${formatMan(view.model?.equityMan ?? 0)} + 대출 0원`
-      : (NOTES[screen.id] ?? '계산식과 가정, 출처는 화면에 그대로 보여 줘요.');
+      : screen.id === 'S11'
+        ? s11SummaryNote(opp?.ready ? opp.price.loans.reduce((a, l) => a + l.principalMan, 0) : 0)
+        : (NOTES[screen.id] ?? '계산식과 가정, 출처는 화면에 그대로 보여 줘요.');
 
   return (
     <aside
@@ -194,7 +196,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
         data-testid="summary-items"
       >
         {items.map((it) => (
-          <div key={it.key} className="flex items-center gap-3 text-[15px]" data-key={it.key}>
+          <div key={it.key} className="flex items-center gap-3 text-[15px]" data-key={it.key} data-testid={`summary-item-${it.key}`}>
             <dt className="flex w-32 shrink-0 items-center gap-2 text-ink-muted">
               {ICONS[it.icon]}
               {it.label}

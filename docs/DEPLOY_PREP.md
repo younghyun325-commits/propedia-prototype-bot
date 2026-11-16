@@ -97,7 +97,7 @@ npm run check:release
 - [ ] **H-08** 원칙 1 예외(배경 타일·필지 조회 서버 함수) 승인.
 - [ ] **H-09** 서버 함수 요청 제한 방식 결정(위 3).
 - [ ] **H-10** 골드셋 53개 검토(eval:matching).
-- [ ] **H-11** REVIEW_CHECKLIST.md 검토 완료.
+- [x] **H-11** REVIEW_CHECKLIST.md 검토 완료 — **끝남(P25, 2026-11-16, 이슈 없음, confirmed)**.
 - [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정.
 - [ ] **H-13** 첫 push 전 백업 브랜치 삭제.
 - [ ] **H-14** 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
@@ -144,3 +144,4 @@ npm run check:release
 - [ ] 모바일 폭: 앱은 최소 폭 900px라 휴대폰에서는 가로 스크롤이 생긴다. 안내 문구가 필요한지 본다.
 - [ ] 개발자 도구 네트워크: REVIEW_CHECKLIST 4장 허용 요청 표 밖의 요청이 없는지.
 - [ ] `X-Robots-Tag: noindex`(미리보기 배포)가 응답 헤더에 있는지.
+
