@@ -65,7 +65,7 @@ export default function StatusPage() {
       <section>
         <h2 className="mb-2 text-base font-semibold">2. 규칙</h2>
         <p className="mb-2 font-semibold" data-testid="status-rules-summary">
-          검증된 규칙 {s.rules.verified} / 전체 {s.rules.total} · 미검증 값 있음 {s.rules.unverified_with_value}(HUMAN_TODO H-01) · 값 없음 {s.rules.null_value}(HUMAN_TODO H-14, 화면 "반영 안 됨")
+          검증된 규칙 {s.rules.verified} / 전체 {s.rules.total} · 미검증 값 있음 {s.rules.unverified_with_value}(HUMAN_TODO H-01) · 값 없음 {s.rules.null_value}(HUMAN_TODO H-15, 화면 "반영 안 됨")
         </p>
         <table className="w-full border-collapse">
           <thead>

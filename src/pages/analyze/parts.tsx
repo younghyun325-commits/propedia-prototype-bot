@@ -1,5 +1,7 @@
 /** 화면끼리 같이 쓰는 작은 조각 */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { FEATURES } from '../../config/features';
+import { bankLogoUrl } from '../../config/bankLogos';
 import type { TraceAssumption, TraceWarning } from '../../engine/types';
 import { Link } from 'react-router-dom';
 import { IconAlert } from '../../components/Icons';
@@ -45,17 +47,54 @@ export function WarningsList({
   );
 }
 
-/** 은행 로고 대신 은행명 첫 글자 원형 아이콘(원칙 5: 로고 이미지 없음) */
-export function BankAvatar({ bank }: { bank: string }) {
+/** 원 크기 기본값(px) — 글자 원·로고 원 모두 h-10 w-10 */
+const BANK_AVATAR_SIZE = 40;
+
+/**
+ * 상품 카드의 은행 원(P22). 매핑된 로고가 있으면(config/bankLogos.ts, 정규화 후 완전 일치) 흰 원 + 얇은 테두리 + 안쪽 여백 15%에
+ * 같은 출처 정적 로고를 넣고, 없거나 불러오기에 실패하거나 스위치(config/features.ts bankLogos)가 꺼져 있으면 은행명 첫 글자 원.
+ * 옆에 같은 은행명 글자가 늘 있어 원 전체가 장식(aria-hidden, img alt="")이다. 원 크기·위치는 글자 원과 같다.
+ */
+export function BankAvatar({ name, size = BANK_AVATAR_SIZE }: { name: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const url = FEATURES.bankLogos && !failed ? bankLogoUrl(name) : null;
+  const sizeClass = size === BANK_AVATAR_SIZE ? 'h-10 w-10' : '';
+  const sizeStyle = size === BANK_AVATAR_SIZE ? undefined : { width: size, height: size };
+  if (url) {
+    const pad = Math.round(size * 0.15);
+    const inner = size - pad * 2;
+    return (
+      <span
+        aria-hidden
+        className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-white`}
+        style={{ ...sizeStyle, padding: pad }}
+        data-testid="bank-avatar"
+        data-bank-logo={url}
+      >
+        <img
+          src={url}
+          alt=""
+          width={inner}
+          height={inner}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
   const first =
-    bank
-      .replace(/^\(주\)|^주식회사\s*/, '')
+    name
+      .replace(/^\(주\)|^㈜|^주식회사\s*/, '')
       .trim()
       .charAt(0) || '?';
   return (
     <span
       aria-hidden
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[15px] font-semibold text-primary-ink"
+      className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full bg-primary-soft text-[15px] font-semibold text-primary-ink`}
+      style={sizeStyle}
+      data-testid="bank-avatar"
     >
       {first}
     </span>

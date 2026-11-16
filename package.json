@@ -55,7 +55,8 @@
     "review:expected": "tsx scripts/review/expected.ts",
     "review:feasible": "tsx scripts/review/feasible.ts",
     "review:terms": "tsx scripts/review/terms.ts",
-    "review:screens": "tsx scripts/review/screens.ts"
+    "review:screens": "tsx scripts/review/screens.ts",
+    "import:logos": "tsx scripts/logos/import.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
@@ -95,6 +96,8 @@
     "postcss": "8.5.32",
     "prettier": "3.10.1",
     "proj4": "2.23.0",
+    "sharp": "0.35.5",
+    "svgo": "4.1.0",
     "tailwindcss": "3.4.19",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

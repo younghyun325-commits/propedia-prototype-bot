@@ -100,42 +100,42 @@ export const DISABLED_FEATURES: readonly DisabledFeature[] = [
     where: 'S10 비교 기준 주가지수 탭, S11 비교 기준별 표',
     reason: '재배포·저장을 허락하는 출처를 확인하지 못함(FRED·S&P DJI 약관)',
     enable_when: '출처 허락 또는 다른 이름의 지수로 결정',
-    todo: 'H-24',
+    todo: 'H-25',
   },
   {
     feature: '어린이집·유치원 가까움(교육 항목)',
     where: 'S01 선호 조건, S12·S13 교육 판정',
     reason: '좌표가 있는 최신 공개 자료가 없음(2019년 표준데이터·공공누리 4유형·인증키 필요)',
     enable_when: '어린이집정보공개포털·유치원알리미 키 발급',
-    todo: 'H-25',
+    todo: 'H-26',
   },
   {
     feature: '공시가격 방식(배수법 M1b·현실화율 역산 M2)',
     where: '추정 시세(S06·S12), 추정 없음 행',
     reason: '공시가격 파일 열 배치 미확정(official-apt-layout.yaml confirmed: false)',
     enable_when: '공시가격 3호 직접 대조',
-    todo: 'H-15',
+    todo: 'H-16',
   },
   {
     feature: '진짜 흐림(지도 동 강조 backdrop-filter)',
     where: 'S13 동네 지도',
     reason: '성능 확인 전, 운영 빌드는 늘 꺼짐',
     enable_when: '실제 브라우저 확인 뒤 결정',
-    todo: 'H-23',
+    todo: 'H-24',
   },
   {
     feature: '참고 WMS 3종·기준일 타임라인·버스 노선·반경 보기',
     where: 'S13 레이어 패널',
     reason: '서버 프록시가 필요하거나 이식 범위 밖',
     enable_when: '다시 넣기로 결정',
-    todo: 'H-42',
+    todo: 'H-43',
   },
   {
     feature: '매물 유형 빌라·단독·재건축, 선호 조건 세대·주거 환경·가격·권리·입주',
     where: 'S01 매물 조건',
     reason: '자료·판정 기준이 없음',
     enable_when: '항목 정의와 자료 출처 결정',
-    todo: 'H-43',
+    todo: 'H-44',
   },
 ];
 
@@ -369,7 +369,7 @@ export function dataStatusMarkdown(s: DataStatus): string {
   L.push('');
   L.push('## 2. 규칙');
   L.push('');
-  L.push(`**검증된 규칙 ${s.rules.verified} / 전체 ${s.rules.total}** (미검증 중 값 있음 ${s.rules.unverified_with_value} — HUMAN_TODO H-01, 값 없음 ${s.rules.null_value} — HUMAN_TODO H-14, 화면에 "반영 안 됨")`);
+  L.push(`**검증된 규칙 ${s.rules.verified} / 전체 ${s.rules.total}** (미검증 중 값 있음 ${s.rules.unverified_with_value} — HUMAN_TODO H-01, 값 없음 ${s.rules.null_value} — HUMAN_TODO H-15, 화면에 "반영 안 됨")`);
   L.push('');
   L.push('| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 |');
   L.push('| --- | --- | --- | --- | --- | --- |');

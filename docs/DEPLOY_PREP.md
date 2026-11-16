@@ -88,7 +88,7 @@ npm run build
 npm run check:release
 ```
 
-`check:release`(scripts/check-release.ts)는 data-src/release-gates.yaml의 관문(H-01~H-13)을 표로 보이고 **열린 관문이 하나라도 있으면 실패(종료 코드 1)** 한다.
+`check:release`(scripts/check-release.ts)는 data-src/release-gates.yaml의 관문(H-01~H-14)을 표로 보이고 **열린 관문이 하나라도 있으면 실패(종료 코드 1)** 한다.
 관문과 상관없이 늘 dist의 /dev 화면·프리셋·vendor, dist·public/data의 키 값, "H-03이 열려 있는데 dist에 대표자 이름이 있음"(막힘)을 본다.
 열린 관문이 있으면 늘 실패하므로 일반 `npm test`·CI에는 넣지 않았다. 관문을 닫는 것은 영현님이 yaml에서 `status: confirmed`·`confirmed_on`·`confirmed_by`를 채우는 방식이다.
 - [ ] **H-04** 한국은행 ECOS 이용 조건(KOSPI·금리·환율).
@@ -101,6 +101,7 @@ npm run check:release
 - [ ] **H-11** REVIEW_CHECKLIST.md 검토 완료.
 - [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정.
 - [ ] **H-13** 첫 push 전 백업 브랜치 삭제.
+- [ ] **H-14** 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
 
 ## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
 

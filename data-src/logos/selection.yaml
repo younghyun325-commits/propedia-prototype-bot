@@ -1,0 +1,188 @@
+# P22 은행 로고 선택(scripts/logos/import.ts 규칙 1~5, `npm run import:logos -- --select`가 씀).
+# source는 원본 폴더 기준 상대 경로. 사람이 source를 null로 바꾸면 그 은행은 글자 원으로 남는다(다시 import:logos).
+source_root: ~/Downloads/bank logo
+banks:
+  - bank_key: kb
+    source: KB국민은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5566
+  - bank_key: shinhan
+    source: 신한, 제주은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(신한금융그룹 공통 심볼, 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5613
+  - bank_key: jeju
+    source: 신한, 제주은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(신한금융그룹 공통 심볼, 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5613
+  - bank_key: hana
+    source: KEB하나은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4604
+  - bank_key: woori
+    source: 우리은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 9602
+  - bank_key: nh
+    source: NH농협은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5132
+  - bank_key: ibk
+    source: IBK기업은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5962
+  - bank_key: kdb
+    source: KDB산업은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5179
+  - bank_key: sc
+    source: SC제일은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5464
+  - bank_key: citi
+    source: 시티은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5068
+  - bank_key: im
+    source: iM뱅크/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4010
+  - bank_key: busan
+    source: 경남, 부산은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(BNK금융그룹 공통 로고(BNK 글자), 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4334
+  - bank_key: kyongnam
+    source: 경남, 부산은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(BNK금융그룹 공통 로고(BNK 글자), 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4334
+  - bank_key: kwangju
+    source: 광주, 전북은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(JB금융그룹 공통 심볼, 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 3020
+  - bank_key: jeonbuk
+    source: 광주, 전북은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(JB금융그룹 공통 심볼, 두 은행 같은 로고)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 3020
+  - bank_key: suhyup
+    source: 수협은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5752
+  - bank_key: kakao
+    source: 카카오뱅크/original.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 3368
+  - bank_key: kbank
+    source: 케이뱅크/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4895
+  - bank_key: toss
+    source: 토스뱅크/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 3750
+  - bank_key: sbi
+    source: SBI저축은행/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 5963
+  - bank_key: post
+    source: 우체국/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 4634
+  - bank_key: shinhyup
+    source: 신협/fill.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 6982
+  - bank_key: mg
+    source: 새마을 금고/Frame 19.png
+    reason: 규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)
+    format: png
+    source_size:
+      w: 240
+      h: 240
+      bytes: 12448

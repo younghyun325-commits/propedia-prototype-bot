@@ -4,7 +4,7 @@
  * 원 사이트 링크는 검색어 없이 페이지만, 새 탭, referrer 없음.
  */
 import { Link } from 'react-router-dom';
-import { DATA_SOURCE_CARDS, SOURCES_DISCLAIMER, TERMS_PENDING, UNUSED_SOURCES } from '../config/dataSources';
+import { BANK_LOGO_NOTE, DATA_SOURCE_CARDS, SOURCES_DISCLAIMER, TERMS_PENDING, UNUSED_SOURCES } from '../config/dataSources';
 import { DISCLAIMER_TEXT } from '../components/Disclaimer';
 
 export const SOURCES_TITLE = '자료 출처와 이용 조건';
@@ -22,6 +22,9 @@ export default function SourcesPage() {
         </p>
         <p className="mt-1 text-sm text-ink-sub">
           이용 조건은 확인한 것만 적었어요. 아직 확인하지 못한 자료는 &ldquo;{TERMS_PENDING}&rdquo;이라고 적었어요. 입력하신 재산·소득·대출 값은 이 브라우저 밖으로 보내지 않아요.
+        </p>
+        <p className="mt-1 text-sm text-ink-sub" data-testid="sources-bank-logo-note">
+          {BANK_LOGO_NOTE}
         </p>
         <ul className="mt-6 space-y-4">
           {DATA_SOURCE_CARDS.map((c) => (

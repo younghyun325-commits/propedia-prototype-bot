@@ -21,8 +21,9 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    필드를 빠뜨리지 않는다.
 4. 지역에 점수를 매기거나 "추천 순위"를 만들지 않는다. 조건 필터링과 사실 지표 정렬만 한다.
    "추천", "유망", "사세요" 같은 문구를 UI에 쓰지 않는다.
-5. 대출 상품은 비교 정보만 보여 준다. 가입·신청 버튼, 제휴 링크, 은행 로고 이미지를 넣지 않는다.
-   은행명은 텍스트로만 쓴다.
+5. 대출 상품은 비교 정보만 보여 준다. 가입·신청 버튼, 제휴 링크를 넣지 않는다. 은행명은 텍스트로 쓴다.
+   (P22 예외) 상품 목록의 은행 원에만 상품 식별용 로고(public/logos/banks, 같은 출처 정적 파일)를 넣는다. 상표 범위 확인은 HUMAN_TODO H-14,
+   끄는 스위치는 src/config/features.ts `bankLogos`(false면 글자 원).
 6. 규제 숫자를 지어내지 않는다. 지시에 없는 값은 null로 두고 "원문 확인 필요"로 표시한다. 웹
    검색으로 값을 채우지 않는다.
 7. 개발 환경은 Windows다. npm 스크립트는 OS에 상관없이 동작해야 한다(bash 전용 문법 금지, 경로는
@@ -347,8 +348,16 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   tests/cross-screen-numbers.test.tsx가 대조한다. 자료 불러오기 실패는 로더가 src/store/dataErrors.ts에 남기고 AppShell DataErrorBanner가 "자료를 불러오지 못했어요 + 자료 이름 + 다시 시도",
   라우트 오류는 components/RouteError.tsx(errorElement). 저장값 손상은 src/store/recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전 → 형식이 맞는 부분만, 원본은
   `propedia-backup-손상-<시각>` 키 하나, 안내 한 번). 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
-- (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-13, 영현님만 confirmed로 바꿈) + `npm run check:release`
+- (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-14, 영현님만 confirmed로 바꿈) + `npm run check:release`
   (열린 관문이면 실패, 일반 test·CI에 넣지 않음). (P21 A) `npm run build:brokers`는 H-03이 open(또는 관문 파일을 못 읽음)이면 기본으로 대표자 필드를 뺀다(`repModeFor`, 넣으려면 `--with-rep`), confirmed면 넣는다(`--no-rep`으로 뺄 수 있음). 공개 brokers-detail.json은 지금 [주소, 상태]만.
+
+- (P22) **은행 로고는 상품 카드의 은행 원(BankAvatar, pages/analyze/parts.tsx)에만.** 금융회사명(finlife 원문) → bank_key는 src/config/bankLogos.ts 한 곳: 공백·"주식회사"·"(주)"·"㈜"를 지운 뒤
+  **완전 일치만**(부분 문자열 금지 — 신한저축은행·KB캐피탈·하나저축은행은 로고 없음). 로고 파일은 `npm run import:logos`가 사용자 다운로드 폴더(`~/Downloads/bank logo`, 읽기만)에서
+  data-src/logos/selection.yaml대로 public/logos/banks/<bank_key>.webp(128px, 20KB 이하·전체 300KB 이하)·manifest.json으로 만든다(원본은 저장소에 넣지 않음). 고르기 규칙 1~5는 scripts/logos/import.ts 주석.
+  두 은행 폴더 3개(경남·부산 BNK, 광주·전북 JB, 신한·제주 신한)는 그룹 공통 로고라 두 은행에 같은 로고. 원 크기·위치는 글자 원과 같고(h-10 w-10) 흰 배경·얇은 테두리·여백 15%,
+  img alt=""(옆에 은행명 글자가 있어 장식), lazy·async·width/height. 로고가 없거나 onError면 글자 원, src/config/features.ts `bankLogos` false면 모두 글자 원.
+  상표 표시 범위 확인은 배포 관문 H-14(release-gates.yaml), /sources에 상표 안내 한 줄. check:dist는 첫 화면 JS에 'logos/banks'가 있으면 실패.
+  P22에서 HUMAN_TODO 옛 H-14~H-49를 H-15~H-50으로 한 칸씩 밀었다(배포 전 필수 H-01~H-14).
 
 ## 2. 기술 스택
 
@@ -437,6 +446,8 @@ src/engine/ruleSpy.ts      P20 규칙 사용 기록(테스트·감사용, 평소
 src/components/            P20 RuleMark.tsx(확인 전·반영 안 됨 배지)·NumMark.tsx(화면 간 숫자 표식)·DataErrorBanner.tsx·RouteError.tsx·RecoveryNotice.tsx
 src/store/dataErrors.ts·recovery.ts P20 자료 불러오기 실패 모음, 저장값 손상 복구
 docs/DEPLOY_PREP.md        P19 배포 준비(계획만)·docs/vercel.json.draft·docs/DATA_ASOF.md·docs/review/(ISSUES.md·expected.json)·docs/screens/review/(INDEX.md)
+scripts/logos/import.ts    P22 은행 로고 고르기(--select → data-src/logos/inventory.md·selection.yaml)·가공(public/logos/banks/, sharp·svgo devDependency)
+src/config/bankLogos.ts·features.ts P22 금융회사명 → bank_key(완전 일치)·로고 주소, 기능 스위치 bankLogos
 src/lazyScreens.tsx        P18 화면별 지연 로드(SCREEN_LOADERS·lazyWithPreload·prefetchScreen·preloadAllScreens)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
@@ -547,6 +558,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음) |
+| `npm run import:logos`             | P22 `~/Downloads/bank logo`(읽기만) → public/logos/banks/*.webp·manifest.json(selection.yaml대로, 20KB·300KB 상한). `-- --select`로 inventory·selection 다시 쓰기 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -740,7 +752,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P19 검토 준비(통화 대본 보완·검토용 프리셋·현황 화면·출처 화면·체크리스트·배포 준비 문서)** ← 완료(2026-11-16, 배포 없음)
 - **P20 검토 전 자체 감사(규칙 표시 전수 감사·기준 시나리오 정정·자동 검사·배포 관문 명령)** ← 완료(2026-11-16, 배포 없음)
 - **P21 검토 전 잔여 정리(H-03 안전 기본값·React 경고·결정 시트 docs/review/DECISIONS.md)** ← 완료(2026-11-16, 배포 없음)
-- **P22 이후** DECISIONS.md D1~D7 답 반영, 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P22 상품 목록 은행 로고·상표 관문 H-14·중복 거래 결정 D8** ← 완료(2026-11-16, 배포 없음)
+- **P23 이후** DECISIONS.md D1~D8 답 반영, 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-14), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1034,7 +1047,7 @@ A-1: 통화 대본 인사 "안녕하세요, 골드리얼티부동산 맞으시�
 마무리 세 줄. A-2: S15 행정처분 안내·서울부동산정보광장 링크, 전화 메모 안내. A-3: complex-education.json에 1km 분야별 건수(401.7KB·gzip 29.0KB → 493.5KB·44.6KB, 기존 값 862행 모두 같음),
 은마 1,195곳(입시·보습 971·종합 64·예능 53·국제화 44·독서실 40·기타 17·기예 3·직업기술 3) → 제외 켜면 1,152곳. B·E: /dev/preset(시나리오 4개)·/dev/status·report:data(규칙 검증 8/44, 꺼 둔 기능 6).
 C: 스모크 4파일 73개 — 앱에서 NaN·undefined·null·Infinity·오류 화면은 나오지 않았다. 찾은 것: S13 지도 패널이 늦게 와 처음에는 빈 셸만 검사되던 하네스 문제(준비 요소 대기로 고침),
-열 머리 단위 "(%)"를 숫자 없는 단위로 잘못 잡음(검사에서 뺌), S01 "준비 중"(빌라·단독·재건축·선호 카테고리, 허용 목록 H-43), **S10 세후 금리 줄에 이자소득세율 "확인 전" 표시 없음(H-02 블로커, 화면은 안 바꿈)**.
+열 머리 단위 "(%)"를 숫자 없는 단위로 잘못 잡음(검사에서 뺌), S01 "준비 중"(빌라·단독·재건축·선호 카테고리, 허용 목록 H-44), **S10 세후 금리 줄에 이자소득세율 "확인 전" 표시 없음(H-02 블로커, 화면은 안 바꿈)**.
 D: 스크린샷 83장(시나리오 1 S01~S17 × 3폭, S13 1440만 + 대체 시나리오, 27MB). F: 공개 출처 화면이 없어 새로 만들었다(카드 14 + 쓰지 않는 자료 3). G: 체크리스트 재작성·기대값 표 21항목(review:expected).
 H: DEPLOY_PREP·vercel.json.draft(루트 vercel.json은 rewrite만 있어 헤더·캐시·noindex·CSP 초안을 docs에). I: HUMAN_TODO 124항목(열린 것 112) → 49항목(H-01~H-49, 배포 전 필수 13).
 J: lint 미사용 eslint-disable 1개 지움(경고 29, 남은 것은 모두 react-refresh/only-export-components — 파일 나누기가 필요해 두었다). docs/screens/p12·p14·p15 폴더는 없었다(p13·p16·p17·p18만 INDEX에 과거 기록용 표시).
@@ -1075,3 +1088,12 @@ REVIEW_CHECKLIST.md에 D3 링크·`[D1]`·`[D2]` 표시·S15 대표자 표시 �
 끝: 테스트 1,262개 통과·1개 건너뜀(+8, tests/p21-rep-default), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, .git 53MB. build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected(expected.json 바뀜 없음, S15 0 · 147) 통과.
 해석: 관문 파일을 못 읽으면 보수적으로 뺀다. D3 (c)(등급 B 이상·동 제한 없음)는 지금 자료로 (b)와 같은 단지가 뽑힌다. D2 (a)의 "(단지 전체)"는 실제로는 단지×평형대 값이라 괄호 말도 결정 항목으로 남겼다.
 작업 중 같은 저장소의 다른 세션이 CLAUDE.md 1-1(P20 줄)·HUMAN_TODO H-03·DEPLOY_PREP H-03·release-gates.yaml H-03 note를 이 작업과 같은 내용으로 고쳐 두어 그대로 이어 썼다(status는 open 그대로).
+
+**2026-11-16 · P22** — 상품 목록 은행 로고. 배포 없음(push·vercel·브랜치 삭제·이력 고쳐쓰기 안 함). 시작: git 깨끗(다른 claude 프로세스는 있었지만 이 저장소 변경 없음), 테스트 1,262개 통과·1개 건너뜀, 첫 화면 JS gzip 97.0KB, lint 0 오류·경고 29.
+A·B: 원본 `~/Downloads/bank logo` 폴더 20개·파일 20개, 모두 240×240 투명 PNG 앱 아이콘형(색 배경 둥근 사각형 + 마크, 흰색·반전 버전 없음) → 규칙 1(비율 1.00)·3(투명 PNG)으로 폴더마다 하나.
+두 은행 폴더 3개는 파일명에 은행 이름이 없고(fill.png) 이미지가 그룹 공통 로고(BNK 글자·JB금융 심볼·신한금융 심볼)라 규칙 5로 두 은행에 같은 로고. C: 상품 자료(4종)의 1금융권 18개 이름은 모두 매핑(농협은행주식회사·주식회사 하나은행·토스뱅크 주식회사 등 정규화),
+2금융권 저축은행은 모두 글자 원(SBI저축은행은 자료에 없고 교보SBI저축은행은 다른 이름). D: sharp 0.35.5(Apache-2.0)·svgo 4.1.0(MIT) devDependency, 23개 bank_key 모두 webp(2.0~3.6KB, 전체 61.9KB).
+E: 글자 원을 쓰는 곳은 ProductList(S07·S08) 하나 — 선택한 상품 카드·S09·S16은 은행 원이 없다. F: 관문 H-14, HUMAN_TODO 옛 H-14~H-49 → H-15~H-50. G: D8(중복 거래, 다시 계산 안 함)·D2 (a) 괄호 "(단지·평형대)".
+끝: 테스트 1,278개 통과·1개 건너뜀(+16, tests/p22-bank-logos), 첫 화면 JS 97.0KB(로고 경로는 parts 화면 묶음에만), lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected(바뀜 없음) 통과, check:release 열린 관문 14/14(exit 1, 정상).
+해석: 지시의 'H-14'는 이미 "값이 없는 규칙 원문 확인"이 쓰던 번호이고 docs-links 테스트가 번호를 문서 순서대로 빈틈없이 요구해, 새 관문을 H-14로 넣고 뒤 번호를 한 칸씩 밀었다(작업 기록 속 옛 번호 "H-01~H-49"는 그때 사실이라 두고, P19 기록의 H-43 참조만 H-44로).
+CLAUDE.md 원칙 5("은행 로고 이미지를 넣지 않는다")에 P22 예외를 적었다(H-14 확인 전 배포라면 bankLogos=false). 로고 원은 옆에 은행명 글자가 늘 있어 alt=""(장식)로 두었다.

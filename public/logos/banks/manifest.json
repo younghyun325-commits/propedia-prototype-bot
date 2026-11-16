@@ -1,0 +1,186 @@
+{
+  "kb": {
+    "file": "kb.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2550,
+    "source_folder": "KB국민은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "shinhan": {
+    "file": "shinhan.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 3214,
+    "source_folder": "신한, 제주은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(신한금융그룹 공통 심볼, 두 은행 같은 로고)"
+  },
+  "jeju": {
+    "file": "jeju.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 3214,
+    "source_folder": "신한, 제주은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(신한금융그룹 공통 심볼, 두 은행 같은 로고)"
+  },
+  "hana": {
+    "file": "hana.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2456,
+    "source_folder": "KEB하나은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "woori": {
+    "file": "woori.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2354,
+    "source_folder": "우리은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "nh": {
+    "file": "nh.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2650,
+    "source_folder": "NH농협은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "ibk": {
+    "file": "ibk.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 3110,
+    "source_folder": "IBK기업은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "kdb": {
+    "file": "kdb.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2648,
+    "source_folder": "KDB산업은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "sc": {
+    "file": "sc.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2680,
+    "source_folder": "SC제일은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "citi": {
+    "file": "citi.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2662,
+    "source_folder": "시티은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "im": {
+    "file": "im.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2350,
+    "source_folder": "iM뱅크",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "busan": {
+    "file": "busan.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2604,
+    "source_folder": "경남, 부산은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(BNK금융그룹 공통 로고(BNK 글자), 두 은행 같은 로고)"
+  },
+  "kyongnam": {
+    "file": "kyongnam.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2604,
+    "source_folder": "경남, 부산은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(BNK금융그룹 공통 로고(BNK 글자), 두 은행 같은 로고)"
+  },
+  "kwangju": {
+    "file": "kwangju.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2294,
+    "source_folder": "광주, 전북은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(JB금융그룹 공통 심볼, 두 은행 같은 로고)"
+  },
+  "jeonbuk": {
+    "file": "jeonbuk.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2294,
+    "source_folder": "광주, 전북은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님) · 규칙 5(JB금융그룹 공통 심볼, 두 은행 같은 로고)"
+  },
+  "suhyup": {
+    "file": "suhyup.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2916,
+    "source_folder": "수협은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "kakao": {
+    "file": "kakao.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2062,
+    "source_folder": "카카오뱅크",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "kbank": {
+    "file": "kbank.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2602,
+    "source_folder": "케이뱅크",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "toss": {
+    "file": "toss.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2402,
+    "source_folder": "토스뱅크",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "sbi": {
+    "file": "sbi.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 3090,
+    "source_folder": "SBI저축은행",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "post": {
+    "file": "post.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2904,
+    "source_folder": "우체국",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "shinhyup": {
+    "file": "shinhyup.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 3628,
+    "source_folder": "신협",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  },
+  "mg": {
+    "file": "mg.webp",
+    "w": 128,
+    "h": 128,
+    "bytes": 2660,
+    "source_folder": "새마을 금고",
+    "picked_by": "규칙 1(비율 1.00) · 규칙 3(투명 PNG) · 규칙 4(흰색·반전 아님)"
+  }
+}

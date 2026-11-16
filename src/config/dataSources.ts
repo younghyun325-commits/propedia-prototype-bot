@@ -7,6 +7,8 @@
 export const TERMS_PENDING = '이용 조건 확인 중';
 export const KOGL_TYPE1 = '공공누리 1유형: 출처 표시 + 이용 가능(상업적 이용·변경 가능)';
 export const SOURCES_DISCLAIMER = '이 서비스의 추정은 참고용이며 거래·투자의 근거가 아닙니다';
+/** P22 상품 목록 은행 로고 안내(HUMAN_TODO H-14) */
+export const BANK_LOGO_NOTE = '금융회사 로고는 각 회사의 상표이며 상품 구분 목적으로만 표시합니다';
 
 export interface DataSourceCard {
   id: string;

@@ -1,6 +1,6 @@
 /**
  * P20 E-2 `npm run check:release` — 배포 직전 마지막 확인(점검만, 배포하지 않음).
- *  1) data-src/release-gates.yaml의 관문(HUMAN_TODO H-01~H-13)을 표로 출력. 열린 관문이 하나라도 있으면 실패.
+ *  1) data-src/release-gates.yaml의 관문(HUMAN_TODO H-01~H-14)을 표로 출력. 열린 관문이 하나라도 있으면 실패.
  *  2) 관문과 상관없이 늘: dist에 /dev 화면·프리셋·vendor 코드가 없음(check:dist의 checkDist 재사용), dist·public/data에 키 값이 없음
  *     (check:secrets의 findSecretsInDir 재사용), H-03이 열려 있는데 dist의 brokers-detail.json에 대표자(rep_name) 값이 있으면 막힘.
  * 일반 npm test·CI에는 넣지 않는다(열린 관문이 있으면 늘 실패하므로). 먼저 npm run build.

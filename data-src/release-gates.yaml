@@ -1,4 +1,4 @@
-# P20 E-1 배포 관문 — HUMAN_TODO "1. 배포 전 필수"(H-01~H-13)를 기계가 읽는 형태로 옮긴 것.
+# P20 E-1 배포 관문 — HUMAN_TODO "1. 배포 전 필수"(H-01~H-14)를 기계가 읽는 형태로 옮긴 것.
 # 영현님이 확인하면 status를 confirmed로 바꾸고 confirmed_on(YYYY-MM-DD)·confirmed_by를 채운다(그 밖의 사람·도구는 바꾸지 않는다).
 # `npm run check:release`가 읽는다(열린 관문이 하나라도 있으면 종료 코드 1). 일반 npm test·CI에는 넣지 않는다.
 # affects: 이 관문이 열려 있는 동안 조심할 파일(#뒤는 필드).
@@ -106,3 +106,11 @@
   confirmed_by: null
   note: "docs/DEPLOY_PREP.md 6"
   affects: [".git"]
+
+- id: H-14
+  title: 금융회사 로고(상표) 표시 범위 확인
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "상품 식별 목적 표시. 각 사 CI 이용 안내 확인 전에는 배포 시 bankLogos=false도 선택지"
+  affects: ["public/logos/banks/**", "src/config/features.ts#bankLogos"]

@@ -227,6 +227,19 @@ export function firstScreenJs(dir: string): {
   return { files, gzipTotal: files.reduce((a, f) => a + f.gzip, 0) };
 }
 
+/** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */
+export const FIRST_SCREEN_FORBIDDEN = ['logos/banks'];
+
+/** 첫 화면 JS(firstScreenJs 파일들)에서 FIRST_SCREEN_FORBIDDEN이 나오는 곳 */
+export function firstScreenForbidden(dir: string): { file: string; needle: string }[] {
+  const out: { file: string; needle: string }[] = [];
+  for (const f of firstScreenJs(dir).files) {
+    const text = fs.readFileSync(path.join(dir, f.file), 'utf8');
+    for (const n of FIRST_SCREEN_FORBIDDEN) if (text.includes(n)) out.push({ file: f.file, needle: n });
+  }
+  return out;
+}
+
 function main() {
   const dist = path.join(ROOT, 'dist');
   if (!fs.existsSync(dist)) {
@@ -246,6 +259,11 @@ function main() {
   );
   const js = firstScreenJs(dist);
   const kb = js.gzipTotal / 1000;
+  const fsHits = firstScreenForbidden(dist);
+  if (fsHits.length) {
+    console.error(`실패: 첫 화면 JS에 은행 로고 경로가 있어요: ${fsHits.map((h) => `${h.file}('${h.needle}')`).join(', ')}`);
+    process.exit(1);
+  }
   console.log(
     `첫 화면 JS(엔트리 + 정적 import ${js.files.length}개 파일): gzip ${kb.toFixed(1)}KB / 상한 ${FIRST_SCREEN_JS_BUDGET_KB}KB`,
   );
