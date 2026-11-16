@@ -24,7 +24,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "P21부터 build:brokers는 이 관문이 open이면 대표자 필드를 기본으로 뺀다(confirmed로 바꾸고 다시 빌드하면 넣음)"
+  note: "결정: 대표자 성명 표시하지 않음(D7-a, P23). 자료 이용 조건 확인이 남아 있어 status는 open. P21부터 build:brokers는 이 관문이 open이면 대표자 필드를 기본으로 뺀다(confirmed로 바꾸고 다시 빌드하면 넣음)"
   affects: ["public/data/gangnam/brokers-detail.json#rep_name"]
 
 - id: H-04
