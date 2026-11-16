@@ -4,7 +4,7 @@
 # affects: 이 관문이 열려 있는 동안 조심할 파일(#뒤는 필드).
 
 - id: H-01
-  title: 숫자를 내는 미검증 규칙 10개 원문 대조
+  title: 숫자를 내는 미검증 규칙 18개 원문 대조
   status: open
   confirmed_on: null
   confirmed_by: null

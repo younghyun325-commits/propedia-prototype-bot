@@ -358,6 +358,11 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   img alt=""(옆에 은행명 글자가 있어 장식), lazy·async·width/height. 로고가 없거나 onError면 글자 원, src/config/features.ts `bankLogos` false면 모두 글자 원.
   상표 표시 범위 확인은 배포 관문 H-14(release-gates.yaml), /sources에 상표 안내 한 줄. check:dist는 첫 화면 JS에 'logos/banks'가 있으면 실패.
   P22에서 HUMAN_TODO 옛 H-14~H-49를 H-15~H-50으로 한 칸씩 밀었다(배포 전 필수 H-01~H-14).
+- (P23 D5) 규칙 `verified: true`에 예외 목록이 없다(옛 8개는 `verified: false` + `verified_note`). 가정(`assumption.*`) 규칙도 "확인 전" 표시 대상이고,
+  fundingModel이 가정으로 만든 숫자(DSR 여유·신용 한도·주담대 한도·자금 계획·최대 시세)의 trace.rules에 그 가정 규칙을 덧붙인다(숫자는 그대로).
+- (P23 D4) 화면에 연결되지 않은 규칙 7개는 rules.yaml `status: parked`·`status_note`(값·verified와 무관), /dev/status·DATA_ASOF·RULE_USAGE에 "보류".
+- (P23 D2) 전세 중앙값 이름: S12 단지 목록 "전세 중앙값(면적 보정)"(숨은 표식 `jeonse-adjusted`), S10·S11·S16 "전세 중앙값(단지·평형대)"(`jeonse-median`, 보정 전).
+- (P23 D3) 시나리오 1 즐겨찾기 1번은 강남자곡힐스테이트아파트(feasible.ts `D3_FAVORITE_ID`), 사무소는 S15 기본 정렬의 첫 사무소(`firstNearBroker`).
 - (P23) **HUMAN_TODO·관문 번호(H-nn)는 한 번 정하면 바꾸지 않는다.** 새 항목은 가장 큰 번호 다음(지금 가장 큰 번호 H-50의 다음), 끝났거나 지운 번호는 다시 쓰지 않고, 문서 안 순서는 묶음 안에서 자유다.
   tests/docs-links.test.ts는 겹침·참조 존재·release-gates.yaml id 존재만 본다(연속성 검사 없음).
 - (P23) 은행 로고 맞춤: import:logos가 로고마다 `fit`(cover = 8점이 같은 불투명 배경색이고 마크가 반지름 45% 원 안 → 투명 모서리를 배경색으로 채운 정사각, contain = 그 밖)·`bg`를 manifest.json에 적고
@@ -757,7 +762,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P20 검토 전 자체 감사(규칙 표시 전수 감사·기준 시나리오 정정·자동 검사·배포 관문 명령)** ← 완료(2026-11-16, 배포 없음)
 - **P21 검토 전 잔여 정리(H-03 안전 기본값·React 경고·결정 시트 docs/review/DECISIONS.md)** ← 완료(2026-11-16, 배포 없음)
 - **P22 상품 목록 은행 로고·상표 관문 H-14·중복 거래 결정 D8** ← 완료(2026-11-16, 배포 없음)
-- **P23 이후** DECISIONS.md D1~D8 답 반영, 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-14), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P23 로고 원 채우기·결정 D1~D8 반영·H 번호 고정** ← 완료(2026-11-16, 배포 없음)
+- **P24 이후** 미결 결정(D1 '내 돈'·D6 이력), 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-14), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1101,3 +1107,11 @@ E: 글자 원을 쓰는 곳은 ProductList(S07·S08) 하나 — 선택한 상품
 끝: 테스트 1,278개 통과·1개 건너뜀(+16, tests/p22-bank-logos), 첫 화면 JS 97.0KB(로고 경로는 parts 화면 묶음에만), lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected(바뀜 없음) 통과, check:release 열린 관문 14/14(exit 1, 정상).
 해석: 지시의 'H-14'는 이미 "값이 없는 규칙 원문 확인"이 쓰던 번호이고 docs-links 테스트가 번호를 문서 순서대로 빈틈없이 요구해, 새 관문을 H-14로 넣고 뒤 번호를 한 칸씩 밀었다(작업 기록 속 옛 번호 "H-01~H-49"는 그때 사실이라 두고, P19 기록의 H-43 참조만 H-44로).
 CLAUDE.md 원칙 5("은행 로고 이미지를 넣지 않는다")에 P22 예외를 적었다(H-14 확인 전 배포라면 bankLogos=false). 로고 원은 옆에 은행명 글자가 늘 있어 alt=""(장식)로 두었다.
+
+**2026-11-16 · P23** — 로고 원 채우기·결정 반영·번호 고정. 배포 없음(push·vercel·브랜치 삭제·이력 고쳐쓰기 안 함). 시작: git 깨끗, 테스트 1,278개 통과·1개 건너뜀, 첫 화면 JS 97.0KB, 로고 61.9KB, lint 0 오류·경고 29, .git 54MB.
+A: import:logos가 로고마다 8점(모서리 안쪽 15%·가장자리 중앙)으로 fit을 정한다. 22개 cover(배경색 채운 정사각, 마크 경계 상자 반지름 29~39%로 모두 45% 안), 새마을금고(Frame 19.png)만 contain(흰 바탕 + 회색 테두리라 8점 색 차이 27),
+카카오뱅크(original.png)는 cover(#ffe300). 로고 전체 61.9 → 34.3KB. BankAvatar cover = 테두리·여백 없이 object-cover. S07·S08 1440 스크린샷을 확대해 원 꽉 참·모서리 틈 없음·마크 잘림 없음을 확인.
+B: H 번호 고정(연속성 검사 삭제, 겹침·참조·관문 id 검사), 다음 새 번호 H-51. C: 답은 대화로 받은 것을 DECISIONS.md에 옮겨 적고 반영했다. D1 용어(추정 범위·보증금·확인 전·중개사무소·즐겨찾기, 28곳) — '내 돈'은 자기자본과 '필요한 내 돈'의 뜻이 달라 미결.
+D2 이름 나눔, D3 강남자곡힐스테이트아파트(B, 126건)·강남힐스테이트공인중개사사무소(단지 안), D4 보류 7개, D5 8개 확인 전(값 그대로, 가정 규칙 표식 S03·S05·S07~S13, 원문 대조 카드 10 → 18), D6 보류(DEPLOY_PREP에 기록만), D7 H-03 note(open 유지), D8 기록만.
+review:expected 변화는 D1(이름 3개)·D3(S13 동·S14~S16 단지 값 6개)뿐, D5는 숫자 변화 없음. 끝: 테스트 1,291개 통과·1개 건너뜀(+13), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, .git 55MB, build·check:dist --strict·check:secrets·review:screens(넘침 0건) 통과, check:release 14/14 열림(exit 1, 정상).
+해석: 가정 규칙은 P20에서 표시 대상이 아니었으나 D5로 확인 전이 되었으므로 표시 대상에 넣었다(가정이 숫자를 정하지 않은 화면·시나리오는 NOT_SHOWN에 이유). D3 사무소는 지시대로 거리순이 아닌 기본 정렬(단지 안 먼저, 이름순) 첫 곳.

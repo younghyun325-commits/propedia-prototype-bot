@@ -23,7 +23,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 ## 1. 배포 전 필수
 
-- [ ] **H-01 숫자를 내는 미검증 규칙 원문 대조(값 있음 · verified false 10개).** 화면 숫자에 바로 쓰인다: `ltv.regulated.no_home` 40%·`ltv.regulated.first_buyer` 70%·
+- [ ] **H-01 숫자를 내는 미검증 규칙 원문 대조(값 있음 · verified false 18개, P23 D5로 10 → 18).** 화면 숫자에 바로 쓰인다: `ltv.regulated.no_home` 40%·`ltv.regulated.first_buyer` 70%·
       `ltv.regulated.multi_home`(제한)·`cap.price_band`(15억 이하 6억·25억 이하 4억·25억 초과 2억)·`credit.over_100m`·`region.regulated`(서울 전체, 경기 목록 비어 있음)·
       `dsr.cap.tier1` 40%·`dsr.cap.tier2` 50%·`dsr.stress.capital_variable` +3.0%p·`tax.interest_income.rate` 15.4%. 효력 시작일(임시 2025-10-16·2026-01-01)도 원문으로 고친다.
       대조 시트: **[docs/RULE_VERIFICATION.md](docs/RULE_VERIFICATION.md)**(민감도 큰 순 카드, `source_hint`·값이 보이는 화면·대조 칸, `npm run report:rules`).
