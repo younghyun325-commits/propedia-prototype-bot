@@ -11,6 +11,7 @@ import { selectProject } from '../state/actions'
 import { useMapStore } from '../state/useMapStore'
 import { EvidenceLine } from '../ui/EvidenceLine'
 import { Badge, Card, KV, Section, dot } from './parts'
+import { FEATURES } from '../../../config/features'
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('ko-KR'))
 const LAYERS = ['city', 'gu', 'dong', 'parcel'] as const
@@ -163,7 +164,9 @@ export function ParcelView({ d, boundaryNote }: { d: ParcelAt; boundaryNote?: st
       </Section>
 
       <Section title={UI.parcel.refZones}>
-        {d.ref_zones.length ? (
+        {!FEATURES.refLayers ? (
+          <p className="text-xs text-ink-muted" data-testid="parcel-ref-off">{UI.parcel.refOff}</p>
+        ) : d.ref_zones.length ? (
           <ul className="space-y-1 text-xs" data-testid="parcel-ref-zones">
             {d.ref_zones.map((z, i) => (
               <li key={`${z.layer}-${i}`} data-testid="parcel-ref-zone" className="rounded-lg bg-white/60 px-2 py-1.5">
@@ -175,7 +178,7 @@ export function ParcelView({ d, boundaryNote }: { d: ParcelAt; boundaryNote?: st
         ) : (
           <p className="text-xs text-ink-muted">{UI.parcel.refNone}</p>
         )}
-        <p className="text-xs text-ink-muted">{UI.parcel.refNote}</p>
+        {FEATURES.refLayers && <p className="text-xs text-ink-muted">{UI.parcel.refNote}</p>}
       </Section>
     </div>
   )

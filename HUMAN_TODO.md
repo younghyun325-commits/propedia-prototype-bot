@@ -15,7 +15,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24, H-11은 P25에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24, H-11은 P25, H-08은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -25,7 +25,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 ## 1. 배포 전 필수
 
-- [ ] **H-01 숫자를 내는 미검증 규칙 원문 대조(값 있음 · verified false 18개, P23 D5로 10 → 18).** 화면 숫자에 바로 쓰인다: `ltv.regulated.no_home` 40%·`ltv.regulated.first_buyer` 70%·
+- [ ] **H-01 숫자를 내는 미검증 규칙 원문 대조(값 있음 · verified false 18개, P23 D5로 10 → 18).** **(P26 미리보기 한정 보류, 2026-11-16 — 화면에 확인 전 표시. 정식 공개 전에는 여전히 필요)** 화면 숫자에 바로 쓰인다: `ltv.regulated.no_home` 40%·`ltv.regulated.first_buyer` 70%·
       `ltv.regulated.multi_home`(제한)·`cap.price_band`(15억 이하 6억·25억 이하 4억·25억 초과 2억)·`credit.over_100m`·`region.regulated`(서울 전체, 경기 목록 비어 있음)·
       `dsr.cap.tier1` 40%·`dsr.cap.tier2` 50%·`dsr.stress.capital_variable` +3.0%p·`tax.interest_income.rate` 15.4%. 효력 시작일(임시 2025-10-16·2026-01-01)도 원문으로 고친다.
       대조 시트: **[docs/RULE_VERIFICATION.md](docs/RULE_VERIFICATION.md)**(민감도 큰 순 카드, `source_hint`·값이 보이는 화면·대조 칸, `npm run report:rules`).
@@ -37,39 +37,39 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       **P23 결정 D5-(b)**: 검증 기록(verified_on·verified_by)이 없던 8개(가정 `assumption.*` 5개·`realization.*.2026` 3개)를 `verified: false`로 되돌렸다(값 그대로, `verified_note`). 그래서 값이 있는 미검증 규칙은 18개이고
       모두 RULE_VERIFICATION.md에 카드가 있다. 가정 5개는 원문이 아니라 Propedia 계산 가정이라, 확인할 때 근거(왜 이 만기·금리인지)를 `source_url` 또는 note에 적고 세 필드를 채운다.
 
-- [ ] **H-02 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검.** P20에서 S10 세후 금리 줄·요약 패널·근거 버튼(접혀 있어도)·S09 도우미·S12 최대 매입가·S13 '이 동' 등
+- [ ] **H-02 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검.** **(P26 미리보기 한정 보류, 2026-11-16 — rule-badges 테스트 통과, 검토에서 누락 없음. 정식 공개 전에는 여전히 필요)** P20에서 S10 세후 금리 줄·요약 패널·근거 버튼(접혀 있어도)·S09 도우미·S12 최대 매입가·S13 '이 동' 등
       빠졌던 곳에 "확인 전"(값이 없는 규칙은 "반영 안 됨")을 더했고 tests/rule-badges.test.tsx가 화면마다 강제한다(규칙 사용처 docs/RULE_USAGE.md).
       남은 일은 사람 눈으로 표시가 잘 보이는지 보는 것. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset → S03~S13 · 대략 20분
 - [x] **H-03 중개사무소 대표자 성명 표시 범위.** (끝남 · P24, 2026-11-16) **결정 D7-(a)**: 대표자 성명은 표시하지 않는다(영현님, 대화로 결정).
       release-gates.yaml H-03 `confirmed`(note "표시하지 않음. 기본 빌드가 rep_name 제외"). `npm run build:brokers`는 이 결정이면 confirmed여도 늘 대표자 필드를 뺀다(`--with-rep`도 무시, P24).
       자료 이용 조건 원문 확인은 **H-51**로 나눴다. [결정 D7](docs/review/DECISIONS.md#d7-대표자-성명-공개-여부-h-03) — 누가: 영현님 · 어디서: 대화 · 대략 0분
-- [ ] **H-04 한국은행 ECOS 이용 조건.** KOSPI(901Y014, 작성기관 한국거래소)·원/달러·예금·대출 금리를 쓴다. ECOS 이용약관(자바스크립트 화면)·한국은행 저작권정책 페이지를 자동으로 읽지 못했다.
+- [ ] **H-04 한국은행 ECOS 이용 조건.** **(P26 미리보기 한정 보류, 2026-11-16 — 비영리 비공개 미리보기, 출처 화면 있음. 정식 공개 전에는 여전히 필요)** KOSPI(901Y014, 작성기관 한국거래소)·원/달러·예금·대출 금리를 쓴다. ECOS 이용약관(자바스크립트 화면)·한국은행 저작권정책 페이지를 자동으로 읽지 못했다.
       브라우저에서 원문을 확인해 data-src/index-sources.md와 /sources 카드의 "이용 조건 확인 중"을 바꾼다. — 누가: 영현님 · 어디서: ecos.bok.or.kr 이용약관 · 대략 20분
-- [ ] **H-05 교육 자료 이용 조건 원문 확인.** 전국초중등학교위치표준데이터(15021148)·한국교육시설안전원 초등학교통학구역(15159265)·학교학구도연계정보(15159266)·상가(상권)정보(15012005)·
+- [ ] **H-05 교육 자료 이용 조건 원문 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — H-04와 같은 이유. 정식 공개 전에는 여전히 필요)** 전국초중등학교위치표준데이터(15021148)·한국교육시설안전원 초등학교통학구역(15159265)·학교학구도연계정보(15159266)·상가(상권)정보(15012005)·
       전국도서관표준데이터(15013109)·서울시 학원 교습소정보(OA-23036)가 모두 "이용허락범위 제한 없음"으로 읽혔다(페이지 license·DCAT rights). 데이터셋 페이지 원문에서 다시 보고,
       학구도 자료의 출처 표시 문구가 따로 있는지 본다. — 누가: 영현님 · 어디서: data.go.kr 각 페이지, data-src/education-sources.md · 대략 30분
-- [ ] **H-06 참고 레이어(서울플랜+) 공공누리 4유형 처리.** 도시계획사업·의제처리구역 참고 레이어는 공공누리 4유형(비상업·변경금지)이라 '참고·비상업' 배지로 두었다.
+- [ ] **H-06 참고 레이어(서울플랜+) 공공누리 4유형 처리.** **(P26 미리보기 한정 보류, 2026-11-16 — 가공 있음으로 판정해 레이어를 끄고(FEATURES.refLayers=false, dist에서 제외) 배포하지 않음. 정식 공개 전에는 여전히 필요)** 도시계획사업·의제처리구역 참고 레이어는 공공누리 4유형(비상업·변경금지)이라 '참고·비상업' 배지로 두었다.
       공개 배포 전에 빼거나 이용 허락을 받는다. 필지·법정동 경계(브이월드 2D)는 원본 기록상 1유형 — 원문 확인. — 누가: 영현님 · 어디서: 서울플랜+ 데이터 페이지 · 대략 20분
 - [ ] **H-07 브이월드 키에 배포 주소 등록 + 환경 변수.** 배경 지도(WMTS) 키와 데이터 API 키에 지금 등록된 주소(localhost:3000 기준)에 미리보기(`localhost:4180`)·배포 주소를 더한다.
       등록 전에는 배포본 S13 배경이 안 뜨고 필지 조회가 실패한다. Vercel 환경 변수 3종(`VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN`)을 넣고, 일일 호출 한도를 확인한다
       (필지 1번 = 연속지적도 1 + 토지 3~5회). `index.html` referrer가 `same-origin`이라 타일 요청에 Referer가 안 간다 — 키 확인이 Referer를 보면 S13만 예외를 둘지 정한다.
       — 누가: 영현님 · 어디서: vworld.kr 인증키 관리, Vercel 프로젝트 설정 · 대략 30분
-- [ ] **H-08 원칙 1 예외 승인.** 실행 중 바깥 호출 두 가지: S13 배경 타일(`api.vworld.kr/req/wmts`, 타일 좌표만)과 필지 조회 서버 함수(`/api/parcel-at`, PNU 또는 좌표 하나만).
+- [x] **H-08 원칙 1 예외 승인.** (끝남 · P26, 2026-11-16) **확인 — 서버 함수 2개(PNU·경위도만 VWorld로) 예외 승인**(영현님, 대화로 결정, release-gates.yaml confirmed). 실행 중 바깥 호출 두 가지: S13 배경 타일(`api.vworld.kr/req/wmts`, 타일 좌표만)과 필지 조회 서버 함수(`/api/parcel-at`, PNU 또는 좌표 하나만).
       CLAUDE.md 원칙 1에 예외로 적었다. 받아들일지 정한다. — 누가: 영현님 · 어디서: CLAUDE.md 1장 · 대략 10분
-- [ ] **H-09 서버 함수 요청 제한 방식 결정.** `api/parcel-at.ts`의 같은 IP 1초 1회·1분 30회 제한과 10분 캐시는 함수 인스턴스 메모리 기준이라 서버리스에서는 인스턴스마다 따로 센다(약한 제한).
+- [ ] **H-09 서버 함수 요청 제한 방식 결정.** **(P26 미리보기 한정 보류, 2026-11-16 — 비공개 링크, 인스턴스 메모리 제한 유지. 정식 공개 전에는 여전히 필요)** `api/parcel-at.ts`의 같은 IP 1초 1회·1분 30회 제한과 10분 캐시는 함수 인스턴스 메모리 기준이라 서버리스에서는 인스턴스마다 따로 센다(약한 제한).
       그대로 둘지, 공유 저장소(예: KV)나 호스팅 제한 기능을 쓸지 정한다(docs/DEPLOY_PREP.md 3). — 누가: 영현님 · 어디서: Vercel 설정 · 대략 20분
-- [ ] **H-10 골드셋 53개 확인.** `npm run dev` → /dev/goldset에서 항목마다 [맞음]/[틀림]/[모르겠음]. 삼익대청아파트(11680-279) ↔ 대청 연결 해제 건도 함께 본다(같은 단지면 name-aliases.yaml).
+- [ ] **H-10 골드셋 53개 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — 영현님 결정. 정식 공개 전에는 여전히 필요)** `npm run dev` → /dev/goldset에서 항목마다 [맞음]/[틀림]/[모르겠음]. 삼익대청아파트(11680-279) ↔ 대청 연결 해제 건도 함께 본다(같은 단지면 name-aliases.yaml).
       끝나면 [YAML 내보내기] → `evals/goldset/complexes.yaml` 덮어쓰기 → `npm run eval:matching` → evals/report.md. — 누가: 영현님 · 어디서: 개발 서버 /dev/goldset · 대략 90분
 - [x] **H-11 REVIEW_CHECKLIST.md 검토.** (끝남 · P25, 2026-11-16) S01~S17 화면별 검토와 가로지르는 검토, 문제는 docs/review/ISSUES.md에 적는다.
       영현님이 대화로 "파일을 다 봤고 ISSUES.md에 적을 문제가 없다"고 알림 → release-gates.yaml H-11 `confirmed`(note "REVIEW_CHECKLIST 검토 완료, 이슈 없음"). 체크리스트 칸은 채우지 않았다. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset · 대략 180분
-- [ ] **H-12 저장소·배포 연결.** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
+- [ ] **H-12 저장소·배포 연결.** **(P26: 비공개 저장소 younghyun325-commits/propedia-prototype-front, 루트 vercel.json에 noindex·기본 헤더 반영, Vercel 연결은 영현님 — docs/deploy/VERCEL_PREVIEW.md)** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
       docs/vercel.json.draft를 검토해 루트 vercel.json에 반영할지 정한다. — 누가: 영현님 · 어디서: GitHub·Vercel · 대략 30분
-- [ ] **H-13 첫 push 전 백업 브랜치 삭제.** `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.
+- [ ] **H-13 첫 push 전 백업 브랜치 삭제.** **(결정 P26: D6 (a) 그대로 push, 백업은 저장소 밖 git bundle로 보관 후 삭제)** `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.
       — 누가: 영현님 · 어디서: 로컬 저장소 · 대략 10분
-- [ ] **H-14 금융회사 로고(상표) 표시 범위 확인.** P22부터 S07·S08 상품 목록의 은행 글자 원 자리에 각 사 로고(public/logos/banks/, 23개 bank_key 중 매핑된 것)를 상품 식별 목적으로 보인다.
+- [ ] **H-14 금융회사 로고(상표) 표시 범위 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — 상품 식별용, bankLogos 스위치로 끌 수 있음. 정식 공개 전에는 여전히 필요)** P22부터 S07·S08 상품 목록의 은행 글자 원 자리에 각 사 로고(public/logos/banks/, 23개 bank_key 중 매핑된 것)를 상품 식별 목적으로 보인다.
       각 사 CI 이용 안내(상표 사용 범위·변형 금지·배경 규정)를 확인한다. 확인 전에 배포해야 하면 `src/config/features.ts`의 `bankLogos`를 false로 바꿔 모든 곳을 글자 원으로 돌릴 수 있다.
       고른 파일과 이유는 data-src/logos/selection.yaml, 그룹 공통 로고를 두 은행에 쓴 곳(BNK·JB·신한)도 함께 본다. — 누가: 영현님(필요하면 법률 자문) · 어디서: 각 은행 CI 안내 페이지 · 대략 40분
-- [ ] **H-51 서울 열린데이터 OA-23037 이용 조건 원문 확인.** (P24에서 H-03과 나눔) 서울 열린데이터광장 OA-23037 '서울시 부동산 중개업소 정보'의 공공누리 1유형(출처표시) 조건을
+- [ ] **H-51 서울 열린데이터 OA-23037 이용 조건 원문 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — H-04와 같은 이유. 정식 공개 전에는 여전히 필요)** (P24에서 H-03과 나눔) 서울 열린데이터광장 OA-23037 '서울시 부동산 중개업소 정보'의 공공누리 1유형(출처표시) 조건을
       원문 페이지에서 다시 확인하고, 화면 출처 문구(S15 위·/sources)가 충분한지 본다. 영향 파일: public/data/gangnam/brokers.json·brokers-detail.json.
       확인 뒤 release-gates.yaml H-51을 confirmed로. — 누가: 영현님 · 어디서: data.seoul.go.kr OA-23037 페이지, data-src/broker-sources.md · 대략 20분
 

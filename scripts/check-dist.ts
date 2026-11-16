@@ -7,6 +7,7 @@
  *   - 사람 검수 파일(*.yaml·*.csv)과 원자료 표식
  *   - P13: vendor/ 원본 지도 코드(옮기지 않은 TopBar·타임라인 표식), 원본 서버 경로(/api/v1/), 원문 쪽 이미지 경로(/pages/D),
  *     배경 지도 키 이름·개발 미들웨어(vite.config.ts, 개발 서버 전용)
+ * P26 H-06: FEATURES.refLayers가 false면 공식 참고 레이어 2종(REF_LAYER_DIST_FILES)이 dist에 없어야 한다.
  * 문자열 검색만 한다(파일을 고치지 않는다).
  * P15 A-4: 첫 화면 JS(index.html 엔트리 + 정적 import, 동적 import 제외) gzip 합계를 출력하고
  *   FIRST_SCREEN_JS_BUDGET_KB를 넘으면 경고. `--strict`일 때만 실패(exit 1).
@@ -17,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
+import { FEATURES, REF_LAYER_DIST_FILES } from '../src/config/features';
 
 const ROOT = process.cwd();
 
@@ -100,8 +102,12 @@ function walk(dir: string): string[] {
 }
 
 /** dir(보통 dist) 검사. 텍스트 파일(js·css·html·json·svg·map)만 내용 검색 */
-export function checkDist(dir: string): DistHit[] {
+export function checkDist(dir: string, opts: { refLayers?: boolean } = {}): DistHit[] {
   const hits: DistHit[] = [];
+  if (!(opts.refLayers ?? FEATURES.refLayers))
+    for (const f of REF_LAYER_DIST_FILES)
+      if (fs.existsSync(path.join(dir, ...f.split('/'))))
+        hits.push({ file: f, why: '꺼 둔 공식 참고 레이어(공공누리 4유형, H-06)가 dist에 있음(FEATURES.refLayers false)' });
   for (const f of walk(dir)) {
     const rel = path.relative(dir, f);
     for (const x of FORBIDDEN_FILES) if (x.re.test(rel)) hits.push({ file: rel, why: x.why });

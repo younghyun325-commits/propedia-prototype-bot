@@ -260,10 +260,10 @@ describe('P22 E check:dist 첫 화면에 로고 경로 없음', () => {
 });
 
 describe('P22 F 상표 관문 H-14', () => {
-  it('release-gates.yaml에 H-14(open, 로고 파일·스위치), 스키마 통과', () => {
+  it('release-gates.yaml에 H-14(open 또는 P26 미리보기 보류, 로고 파일·스위치), 스키마 통과', () => {
     const g = readGates().find((x) => x.id === 'H-14')!;
     expect(g.title).toBe('금융회사 로고(상표) 표시 범위 확인');
-    expect(g.status).toBe('open');
+    expect(['open', 'waived_preview']).toContain(g.status);
     expect(g.affects).toEqual(['public/logos/banks/**', 'src/config/features.ts#bankLogos']);
   });
   it('/sources 안내 문구', () => {

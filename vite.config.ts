@@ -7,6 +7,7 @@ import { goldsetPageData } from './scripts/gangnam/goldset';
 import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
+import { FEATURES, REF_LAYER_DIST_FILES } from './src/config/features';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -101,10 +102,29 @@ function chunkReport(): Plugin {
   };
 }
 
+/**
+ * P26 H-06 공식 참고 레이어 2종(공공누리 4유형)을 끈 빌드(FEATURES.refLayers false)에서는 public에서 복사된 두 파일을 dist에서 지운다.
+ * public 원본(지도 스냅샷)은 그대로 둔다. check:dist가 dist에 남아 있으면 실패한다.
+ */
+function dropRefLayers(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'propedia-drop-ref-layers',
+    apply: 'build',
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      if (FEATURES.refLayers) return;
+      for (const f of REF_LAYER_DIST_FILES) fs.rmSync(path.join(outDir, ...f.split('/')), { force: true });
+    },
+  };
+}
+
 export default defineConfig({
   // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport()],
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport(), dropRefLayers()],
   test: {
     globals: true,
     environment: 'jsdom',

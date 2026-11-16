@@ -39,10 +39,10 @@ const confirmed = (over: Partial<Gate> = {}): Gate =>
 
 describe('P25 D release-gates.yaml preview_waivable', () => {
   const gates = readGates();
-  it('모든 관문에 preview_waivable, H-07·H-08·H-12·H-13만 false(GATES.md), 아무 관문도 waived_preview가 아니다', () => {
+  it('모든 관문에 preview_waivable, H-07·H-08·H-12·H-13만 false(GATES.md), waived_preview는 보류 가능 관문만(P26부터 결정 반영)', () => {
     expect(gates.every((g) => typeof g.preview_waivable === 'boolean')).toBe(true);
     expect(gates.filter((g) => !g.preview_waivable).map((g) => g.id)).toEqual(['H-07', 'H-08', 'H-12', 'H-13']);
-    expect(gates.filter((g) => g.status === 'waived_preview')).toEqual([]);
+    expect(gates.filter((g) => g.status === 'waived_preview' && !g.preview_waivable)).toEqual([]);
   });
   it('GATES.md에 열린 관문마다 칸이 있다', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs/review/GATES.md'), 'utf8');
@@ -133,9 +133,12 @@ describe('P25 D 판정 조합', () => {
     expect(hasNoindexHeader(path.join(ROOT, 'vercel.json'))).toBe(false);
   });
   // 실제 저장소에 releaseReport를 돌리면 dist 전체(1,600여 파일)·키 값 검사까지 해서 병렬 테스트에서 30초를 넘는다 → 관문 판정만 본다
-  it('실제 관문: 미리보기에서 막는 관문은 열린 13개 그대로(아직 보류한 관문 없음)', () => {
+  it('실제 관문(P26 결정 반영): 미리보기에서 막는 관문은 보류 불가 기술 관문(H-07·H-12, H-13은 백업 정리 전)뿐, 정식은 confirmed 아닌 것 모두', () => {
     const gates = readGates();
-    expect(gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-07', 'H-08', 'H-09', 'H-10', 'H-12', 'H-13', 'H-14', 'H-51']);
-    expect(gates.filter((g) => !gatePasses(g, 'release')).length).toBe(13);
+    const blocked = gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id);
+    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13'].includes(id))).toEqual([]);
+    expect(blocked).toEqual(expect.arrayContaining(['H-07', 'H-12']));
+    expect(gates.filter((g) => !gatePasses(g, 'release')).map((g) => g.id)).toEqual(gates.filter((g) => g.status !== 'confirmed').map((g) => g.id));
+    expect(gates.filter((g) => g.status === 'waived_preview').map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-09', 'H-10', 'H-14', 'H-51']);
   });
 });

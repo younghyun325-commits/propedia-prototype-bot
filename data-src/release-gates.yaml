@@ -2,6 +2,7 @@
 # 영현님이 확인하면 status를 confirmed로 바꾸고 confirmed_on(YYYY-MM-DD)·confirmed_by를 채운다(그 밖의 사람·도구는 바꾸지 않는다).
 # `npm run check:release`가 읽는다(열린 관문이 하나라도 있으면 종료 코드 1). 일반 npm test·CI에는 넣지 않는다.
 # affects: 이 관문이 열려 있는 동안 조심할 파일(#뒤는 필드).
+# P26: 2026-11-16 영현님 결정 블록(대화)을 옮김 — H-08 confirmed, 미리보기 보류 9건(H-01·H-02·H-04·H-05·H-06·H-09·H-10·H-14·H-51).
 # P25 D 미리보기 배포 기준(`npm run check:release -- --preview`, docs/review/GATES.md):
 #   preview_waivable: 미리보기 배포에서 이 관문을 보류할 수 있는가(true|false, 판단 근거는 GATES.md). false면 미리보기에도 confirmed가 필요하다.
 #   status: waived_preview — 미리보기에서만 보류(영현님만 바꿈). waived_on(YYYY-MM-DD)·waived_by·reason 필수, preview_waivable true인 관문만.
@@ -10,18 +11,24 @@
 - id: H-01
   title: 숫자를 내는 미검증 규칙 18개 원문 대조
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 화면에 확인 전 표시"
   note: "docs/RULE_VERIFICATION.md 시트로 대조. P23 D5-b: 검증 기록 없던 8개(가정 5·현실화율 3)를 확인 전으로 되돌려 대조 대상은 18개"
   affects: ["data-src/rules.yaml", "public/data/rules.json"]
 
 - id: H-02
   title: 미검증 규칙이 화면에 "확인 전"으로 보이는지 점검
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — rule-badges 테스트 통과, 검토에서 누락 없음"
   note: "P20에서 tests/rule-badges.test.tsx로 자동 검사(S10 세후 금리 줄 포함 표시를 더함). 사람 눈 확인이 남음"
   affects: ["src/components/RuleMark.tsx", "src/components/form/RuleChip.tsx"]
 
@@ -37,27 +44,36 @@
 - id: H-04
   title: 한국은행 ECOS 이용 조건(KOSPI·금리·환율)
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 비영리 비공개 미리보기, 출처 화면 있음"
   note: ""
   affects: ["public/data/indices.json", "public/data/rates.json", "src/config/dataSources.ts"]
 
 - id: H-05
   title: 교육 자료 이용 조건 원문 확인(학교·학구도·상가정보·도서관·학원 교습소)
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 비영리 비공개 미리보기, 출처 화면 있음(H-04와 같은 이유)"
   note: ""
   affects: ["public/data/gangnam/complex-education.json", "public/data/gangnam/school-zones.geojson"]
 
 - id: H-06
   title: 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "레이어 꺼서 배포하지 않음 — 조건부 결정(가공했으면 끄고, 원본 그대로면 보류). P26 B-3 판정: 원본 빌드가 좌표 변환 외에 강남구 행 고르기·같은 행 빼기·_ 메타 필드 덧붙이기·소수 6자리 반올림을 해서 가공으로 보고 FEATURES.refLayers=false, dist에서 두 파일 제외(check:dist 검사)"
   note: ""
   affects: ["public/data/map/layers/ref_seoulplan.geojson", "public/data/map/layers/ref_uije.geojson"]
 
@@ -73,27 +89,33 @@
 - id: H-08
   title: 원칙 1 예외(배경 타일·필지 조회 서버 함수) 승인
   preview_waivable: false
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: ""
+  status: confirmed
+  confirmed_on: 2026-11-16
+  confirmed_by: "영현(대화로 결정)"
+  note: "확인 — 서버 함수 2개(PNU·경위도만 VWorld로) 예외 승인"
   affects: ["CLAUDE.md"]
 
 - id: H-09
   title: 서버 함수 요청 제한 방식 결정
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 비공개 링크, 인스턴스 메모리 제한 유지"
   note: ""
   affects: ["api/_lib/parcelAt.ts"]
 
 - id: H-10
   title: 골드셋 53개 확인
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류"
   note: ""
   affects: ["evals/goldset/complexes.yaml"]
 
@@ -127,17 +149,23 @@
 - id: H-14
   title: 금융회사 로고(상표) 표시 범위 확인
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 상품 식별용, bankLogos 스위치로 끌 수 있음"
   note: "상품 식별 목적 표시. 각 사 CI 이용 안내 확인 전에는 배포 시 bankLogos=false도 선택지"
   affects: ["public/logos/banks/**", "src/config/features.ts#bankLogos"]
 
 - id: H-51
   title: 서울 열린데이터 OA-23037 이용 조건 원문 확인
   preview_waivable: true
-  status: open
+  status: waived_preview
   confirmed_on: null
   confirmed_by: null
+  waived_on: 2026-11-16
+  waived_by: "영현(대화로 결정)"
+  reason: "미리보기 한정 보류 — 비영리 비공개 미리보기, 출처 화면 있음(H-04와 같은 이유)"
   note: "P24에서 H-03(대표자 성명 표시 범위, 결정됨)과 나눔. 공공누리 1유형(출처표시) 조건을 원문 페이지에서 다시 확인하고 화면 출처 문구(S15 위·/sources)가 충분한지 본다"
   affects: ["public/data/gangnam/brokers.json", "public/data/gangnam/brokers-detail.json"]

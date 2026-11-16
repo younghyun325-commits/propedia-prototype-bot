@@ -151,6 +151,10 @@ S10·S11·S16 값은 단지 전체가 아니라 **그 단지의 고른 평형대
 
 반영 안 함(보류 = 미결, 2026-11-16). docs/DEPLOY_PREP.md 6절에 "결정: 보류"만 적었다.
 
+**결정(P26, 2026-11-16 영현님 결정 블록)**: (a) 그대로 push, 백업은 bundle. H-13과 같이 정했다.
+
+반영(P26): 비공개 저장소라 권장 (b) 대신 (a). push 전 `main` 전체 커밋에서 키 값·키 형태·`.env` 파일·지운 지오코더 좌표 경로를 검사했고(걸린 것 없음), `backup/before-coord-purge`는 저장소 밖 `../propedia-backups/before-coord-purge-20261116.bundle`로 보관(`git bundle verify` 통과) 뒤 로컬에서 지웠다. `main`만 push(이력 고쳐쓰기 없음). [DEPLOY_PREP 6](../DEPLOY_PREP.md#6-배포-직전-정리-명령은-적기만-실행하지-않음).
+
 ---
 
 ## D7 대표자 성명 공개 여부 (H-03)

@@ -20,7 +20,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 describe('P20 E-1 release-gates.yaml', () => {
   const gates = readGates();
-  it('H-01~H-14·H-51, H-03(P24 D7-a)·H-11(P25 검토 완료)만 confirmed, 나머지 open, HUMAN_TODO 배포 전 필수와 같은 번호', () => {
+  it('H-01~H-14·H-51, H-03(P24 D7-a)·H-11(P25 검토 완료)·H-08(P26)·H-13(P26 실행 뒤)만 confirmed, 나머지 open 또는 미리보기 보류(P26), HUMAN_TODO 배포 전 필수와 같은 번호', () => {
     expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51']);
     expect(gates.find((g) => g.id === 'H-11')).toMatchObject({
       status: 'confirmed',
@@ -28,8 +28,11 @@ describe('P20 E-1 release-gates.yaml', () => {
       confirmed_by: '영현(대화로 알림)',
       note: 'REVIEW_CHECKLIST 검토 완료, 이슈 없음',
     });
-    const others = gates.filter((g) => g.id !== 'H-03' && g.id !== 'H-11');
-    expect(others.every((g) => g.status === 'open' && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
+    const confirmed = gates.filter((g) => g.status === 'confirmed').map((g) => g.id);
+    expect(confirmed).toEqual(expect.arrayContaining(['H-03', 'H-08', 'H-11']));
+    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13'].includes(id))).toEqual([]);
+    const others = gates.filter((g) => g.status !== 'confirmed');
+    expect(others.every((g) => (g.status === 'open' || g.status === 'waived_preview') && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
     expect(gates.find((g) => g.id === 'H-03')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-16', confirmed_by: '영현(D7-a, 대화로 결정)' });
     expect(gates.find((g) => g.id === 'H-51')!.affects).toEqual(['public/data/gangnam/brokers.json', 'public/data/gangnam/brokers-detail.json']);
     const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');

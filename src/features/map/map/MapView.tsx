@@ -21,6 +21,7 @@ import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'g
 import { MapPin } from 'lucide-react'
 import { getJson, useMapConfig, useMapProjects, useNotices } from '../api/map'
 import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
+import { FEATURES } from '../../../config/features'
 import { selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
 import {
   FOCUS, buildFocusMask, findDong, focusPoints, maxBoundsFor, polygonsOf, tagBjd, type Area as FocusArea,
@@ -458,6 +459,7 @@ export default function MapView({ insets }: { insets: Insets }) {
 
   // 공식 참고 GeoJSON: 행을 처음 켤 때만 불러온다 (켤 때 불러오기). 한 번 받은 것은 다시 받지 않는다
   useEffect(() => {
+    if (!FEATURES.refLayers) return // P26 H-06: 꺼 두면 받지 않는다(dist에 파일도 없음)
     for (const id of REF_GEO_IDS) {
       if (!layerStates[id].visible || refData[id] || refLoading.current.has(id)) continue
       refLoading.current.add(id)

@@ -215,11 +215,14 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     name: '참고 레이어(도시계획사업·의제처리구역)',
     provider: '서울특별시(서울 열린데이터광장)·공공데이터포털',
     ids: ['OA-22712', '15082965'],
-    used: '참고용 구역 도형(필지 조회 참고 정보)',
+    used: '참고용 구역 도형(필지 조회 참고 정보). 지금 배포에서는 꺼 두어 보이지 않아요',
     asOf: '지도 스냅샷 기준일',
     terms: '공공누리 4유형: 출처 표시, 상업적 이용 금지, 변경 금지(참고·비상업 표시)',
     url: 'https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do',
-    processing: ['좌표계만 바꿈(EPSG:5174 → WGS84), 도형은 바꾸지 않음'],
+    processing: [
+      '좌표계 변환(EPSG:5174 → WGS84)·소수 6자리 반올림, 도형 자르기·단순화 없음',
+      '강남구에 걸친 도형만 고르고 완전히 같은 행은 하나만 남김, 출처 표시용 필드를 덧붙임',
+    ],
   },
 ];
 

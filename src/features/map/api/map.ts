@@ -1,6 +1,7 @@
 /** 지도용 API (P14). 화면은 값을 새로 계산하지 않고 받은 문구·건수를 그대로 쓴다. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { snapshotPaths } from '../infra/snapshotPath'
+import { FEATURES } from '../../../config/features'
 
 export type LayerStatus = 'ready' | 'pending' | 'not_adopted'
 export type ManifestLayer = {
@@ -148,8 +149,26 @@ export const useMapConfig = () =>
     retry: 1,
   })
 
+/** P26 H-06: 꺼 둔 공식 참고 레이어(FEATURES.refLayers)는 '준비 중'으로 바꿔 켤 수 없게 한다(순수 함수) */
+export const REF_GEO_LAYER_IDS = ['ref-seoulplan', 'ref-uije'] as const
+export const REF_LAYERS_OFF_NOTE = '이번 배포에서는 이 참고 레이어를 꺼 두었어요(자료 이용 조건 확인 중)'
+export function applyRefLayerSwitch(m: Manifest, on: boolean = FEATURES.refLayers): Manifest {
+  if (on) return m
+  return {
+    ...m,
+    layers: m.layers.map((l) =>
+      (REF_GEO_LAYER_IDS as readonly string[]).includes(l.id)
+        ? { ...l, status: 'pending' as const, note: REF_LAYERS_OFF_NOTE, file: null, count: null, available_from: null, size_bytes: null }
+        : l,
+    ),
+  }
+}
+
 export const useManifest = () =>
-  useQuery({ queryKey: ['map', 'manifest'], queryFn: ({ signal }) => getJson<Manifest>(snapshotPaths.manifest, signal) })
+  useQuery({
+    queryKey: ['map', 'manifest'],
+    queryFn: async ({ signal }) => applyRefLayerSwitch(await getJson<Manifest>(snapshotPaths.manifest, signal)),
+  })
 /** 그날 규제 효력 상태 (P19, core/map.state_at). 지도에서 효력 중이 아니면 흐리게 */
 export type RegulationState = {
   feature_id: string

@@ -14,6 +14,7 @@ import { UI } from '../copy/ui'
 import { snapshotPaths } from '../infra/snapshotPath'
 import { useAppLayer } from '../state/appLayer'
 import { useMapStore } from '../state/useMapStore'
+import { FEATURES } from '../../../config/features'
 import { buildRefIndex, composeParcelAt, geoContains, REF_LAYERS, type ParcelContext, type RefIndexEntry, type ServerParcel } from './compose'
 
 const latest = new LatestRequest()
@@ -32,6 +33,7 @@ export function loadParcelContext(): Promise<ParcelContext> {
   return ctxP
 }
 function loadRefIndex(): Promise<RefIndexEntry[]> {
+  if (!FEATURES.refLayers) return Promise.resolve([]) // P26 H-06: 참고 레이어를 꺼 두면 판정하지 않는다
   refP ??= Promise.all(
     REF_LAYERS.map(async (name) => ({ name, fc: await getJson<{ title?: string; features: { geometry: Geometry | null; properties: Record<string, unknown> | null }[] }>(snapshotPaths.layer(`${name}.geojson`)) })),
   )
