@@ -7,6 +7,7 @@
  */
 import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
 import { countWithin, distanceMInt, nearestOf } from '../../src/engine/geoDistance';
+import { ACADEMY_OUTSIDE_SEOUL_LABEL } from '../../src/engine/education';
 import { pointInFeature } from '../../src/features/map/map/focus';
 import type { AppPoint } from '../../src/features/map/state/appLayer';
 import type { ComplexEducation, DongEducation, SchoolRef } from '../../src/data/education';
@@ -112,6 +113,29 @@ export interface Facilities {
   kindergarten: { lon: number; lat: number }[] | null;
 }
 
+/**
+ * P19 A-3 학원 분야 이름: 1순위(서울시 학원 교습소정보, id 'seoul:')는 원자료 분야(FLD_NM) 그대로,
+ * 2순위(상가정보, 서울 밖 조사 범위)는 하나로 묶는다.
+ */
+export function academyFieldOf(a: Pick<AcademyPoint, 'id' | 'code'>): string {
+  return a.id.startsWith('seoul:') ? a.code || '분야 없음' : ACADEMY_OUTSIDE_SEOUL_LABEL;
+}
+
+/** 반경 안 학원 분야별 건수(분야 이름 순). 합은 countWithin과 같다 */
+export function academyFieldsWithin(
+  at: { lon: number; lat: number },
+  list: readonly AcademyPoint[],
+  radiusM: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const a of list) {
+    if (countWithin(at, [a], radiusM) === 0) continue;
+    const k = academyFieldOf(a);
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  return Object.fromEntries(Object.entries(out).sort((x, y) => x[0].localeCompare(y[0])));
+}
+
 const ref = (s: SchoolPoint, dist_m: number): SchoolRef => ({
   school_id: s.id,
   name: s.name,
@@ -158,6 +182,7 @@ export function complexEducation(
         r500: countWithin(at, f.academies, ACADEMY_RADII_M[0]),
         r1000: countWithin(at, f.academies, ACADEMY_RADII_M[1]),
         basis: 'point',
+        r1000_fields: academyFieldsWithin(at, f.academies, ACADEMY_RADII_M[1]),
       },
       library: { nearest: nl ? { name: nl.item.name, dist_m: nl.dist_m } : null },
       childcare:

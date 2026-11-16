@@ -4,6 +4,7 @@
  */
 import type { ComplexEducation, ComplexEducationFile, DongEducation } from '../data/education';
 import { EDU_ITEMS, eduItem, type EduKey, type EduPref } from '../config/education';
+import { academyCount } from '../engine/education';
 
 /** 이름 줄임: "서울대곡초등학교" → "대곡초", "단국대학교사범대학부속중학교" → "단국대학교사범대학부속중" */
 export function shortSchoolName(name: string): string {
@@ -32,10 +33,17 @@ export const middleText = (e: ComplexEducation) =>
   e.middle.nearest
     ? `${shortSchoolName(e.middle.nearest.name)} ${m(e.middle.nearest.dist_m)}`
     : '1.5km 안 없음';
-export const academyText = (e: ComplexEducation) =>
+export const academyText = (e: ComplexEducation, exclude = false) =>
   e.academies.basis === 'dong_count'
     ? `법정동 ${e.academies.r1000.toLocaleString('ko-KR')}곳`
-    : `500m ${e.academies.r500.toLocaleString('ko-KR')}곳 · 1km ${e.academies.r1000.toLocaleString('ko-KR')}곳`;
+    : exclude
+      ? `1km ${academyCount(e, true).toLocaleString('ko-KR')}곳(독서실·직업기술 제외)`
+      : `500m ${e.academies.r500.toLocaleString('ko-KR')}곳 · 1km ${e.academies.r1000.toLocaleString('ko-KR')}곳`;
+
+/** P19 A-3 학원 구성 보기 접은 줄 */
+export const academyFoldText = (e: ComplexEducation, exclude = false) =>
+  `학원·교습소 ${academyCount(e, exclude).toLocaleString('ko-KR')}곳${exclude ? '(독서실·직업기술 제외)' : ''}`;
+export const ACADEMY_EXCLUDE_LABEL = '독서실·직업기술 제외';
 export const libraryText = (e: ComplexEducation) =>
   e.library.nearest ? `${e.library.nearest.name} ${m(e.library.nearest.dist_m)}` : '1.5km 안 없음';
 export const childcareText = (e: ComplexEducation) =>
@@ -44,7 +52,7 @@ export const childcareText = (e: ComplexEducation) =>
     : '자료 확보 전';
 
 /** S14 카드 한 줄: "초 대곡초 317m(통학구역) · 중 710m · 학원 1km 949곳" */
-export function educationSummaryLine(e: ComplexEducation | undefined): string {
+export function educationSummaryLine(e: ComplexEducation | undefined, academyExclude = false): string {
   if (!e) return '교육 시설: 위치 없음(판정 안 함)';
   const z = e.elem.zone ?? e.elem.nearest;
   const parts = [
@@ -54,7 +62,7 @@ export function educationSummaryLine(e: ComplexEducation | undefined): string {
     e.middle.nearest ? `중 ${m(e.middle.nearest.dist_m)}` : '중 1.5km 안 없음',
     e.academies.basis === 'dong_count'
       ? `학원 법정동 ${e.academies.r1000.toLocaleString('ko-KR')}곳`
-      : `학원 1km ${e.academies.r1000.toLocaleString('ko-KR')}곳`,
+      : `학원 1km ${academyCount(e, academyExclude).toLocaleString('ko-KR')}곳${academyExclude ? '(독서실·직업기술 제외)' : ''}`,
   ];
   return parts.join(' · ');
 }

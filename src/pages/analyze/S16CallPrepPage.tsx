@@ -13,6 +13,7 @@ import { gangnamLoaders } from '../../data/loadGangnam';
 import { officetelBand } from '../../engine/areaBand';
 import { complexGosiLines } from '../../lib/gosiView';
 import { educationSummaryLine } from '../../lib/educationView';
+import AcademyBreakdown from '../../components/AcademyBreakdown';
 import { formatRange } from '../../lib/estimateView';
 import { formatManShort } from '../../lib/money';
 import { findRange, jeonseLine, wolseLine } from '../../lib/rentRangeView';
@@ -64,6 +65,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
   const ranges = gangnamLoaders.rentRanges.useData();
   const gosi = gangnamLoaders.gosi.useData();
   const edu = gangnamLoaders.complexEducation.useData();
+  const academyExclude = useAnalysisStore((s) => s.preferences.academyExclude === true);
   const lines: { key: string; text: string; asOf: string | null }[] = [];
   if (place.kind !== 'parcel' && place.band) {
     const file = offi ? oEst.data : est.data;
@@ -123,9 +125,9 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
       : '연결된 계획·사업 고시 없음',
     asOf: g[0]?.asOf ?? gosi.data?.generated_at.slice(0, 10) ?? null,
   });
+  const eduRow = place.kind !== 'parcel' && edu.data ? edu.data.complexes.find((c) => c.id === place.id) : undefined;
   if (place.kind !== 'parcel' && edu.data) {
-    const e = edu.data.complexes.find((c) => c.id === place.id);
-    lines.push({ key: 'edu', text: `교육: ${educationSummaryLine(e)}`, asOf: edu.data.generated_at.slice(0, 10) });
+    lines.push({ key: 'edu', text: `교육: ${educationSummaryLine(eduRow, academyExclude)}`, asOf: edu.data.generated_at.slice(0, 10) });
   }
   return (
     <section className="rounded-card border border-border bg-surface p-4 text-sm" data-testid="s16-reference">
@@ -136,6 +138,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
           <RefLine key={l.key} text={l.text} asOf={l.asOf} testId={`ref-${l.key}`} />
         ))}
       </ul>
+      {eduRow && <AcademyBreakdown e={eduRow} testId="s16-academy-breakdown" />}
     </section>
   );
 }

@@ -1,0 +1,119 @@
+# 배포 준비 (P19, 2026-11-16)
+
+> **이 문서는 계획이다. 실행은 영현님의 검토가 끝난 뒤 별도 지시로 한다.**
+> 이번 작업에서는 `vercel` 명령, `git push`, 원격·Vercel 설정 변경, 브랜치 삭제를 하지 않았다. 아래 명령은 적기만 했다.
+
+블로커 번호는 HUMAN_TODO.md(`H-nn`)를 따른다.
+
+## 1. 환경 변수
+
+코드(`api/`·`scripts/`·`vite.config.ts`·`src/`)를 검색해 실제로 읽는 이름만 적었다.
+
+### 런타임(Vercel 서버 함수) — Vercel 프로젝트에 넣는다
+
+| 이름 | 읽는 곳 | 공개 여부 | 값을 받는 곳 |
+| --- | --- | --- | --- |
+| `VWORLD_WMTS_KEY` | `api/map-config.ts`(배경 지도 키를 브라우저에 줌). 개발은 `scripts/map/mapConfig.ts` 미들웨어 | **브라우저에 전달됨**(배경 타일 URL에 들어감). 등록 주소로만 쓰이는 키라 도메인 등록이 보호 장치 | 브이월드 인증키 관리(2D 지도 API) |
+| `VWORLD_API_KEY` | `api/parcel-at.ts` → `api/_lib/vworld.ts`(연속지적도·토지 3종). 개발은 `scripts/map/parcelAtDev.ts` | 비공개(서버만, 응답·로그·오류에 넣지 않음) | 브이월드 인증키 관리(데이터 API) |
+| `VWORLD_DOMAIN` | 같은 곳(키에 등록한 서비스 URL을 `domain` 파라미터로) | 비공개(서버만) | 배포 주소(예: `https://….vercel.app`) |
+
+### 빌드·수집 스크립트 전용 — Vercel에 넣지 않는다
+
+| 이름 | 읽는 곳 | 용도 |
+| --- | --- | --- |
+| `ECOS_API_KEY` | `scripts/fetch-rates.ts`·`scripts/fetch-indices.ts` | 한국은행 금리·KOSPI·환율 |
+| `FINLIFE_API_KEY` | `scripts/fetch-products.ts` | 금감원 상품 공시 |
+| `DATA_GO_KR_API_KEY` | `scripts/fetch-trades.ts`·`fetch-complexes.ts`·`scripts/education/fetch.ts` | 실거래·단지·상가정보 |
+| `SEOUL_OPEN_DATA_KEY` | `scripts/brokers/fetch.ts`·`scripts/education/fetch-seoul-academies.ts` | 중개사무소·학원 교습소 |
+| `VWORLD_API_KEY` | `scripts/fetch-official-prices.ts -- --probe`(시험만) | 공시가격 API 시험 |
+| `MAP_ORIGIN_DIR`·`PRETOTYPE_DIR` | `scripts/map/export-snapshot.ts`·`scripts/import-gosi.ts` | 원본 저장소 위치(키 아님) |
+| `VITE_MAP_FOCUS_BLUR` | `src/features/map/flags.ts` | 진짜 흐림(운영 빌드는 늘 꺼짐, 넣지 않음) |
+
+`npm run build`는 네트워크를 쓰지 않고 커밋된 public/data만 쓴다. **수집 키는 배포 환경에 필요 없다.**
+
+### 키가 번들에 없는지 검사
+
+- `check:secrets`(postbuild 자동): `.env.local`·환경 변수의 키 6종(`scripts/lib/env.ts SECRET_KEYS`) **값 문자열**을 dist 전체에서 찾고, 있으면 실패한다.
+- `check:dist`: 키 **이름**(`VWORLD_API_KEY`·`VWORLD_DOMAIN`·`VWORLD_WMTS_KEY`)·브이월드 데이터 API 주소·개발 미들웨어 표식이 dist에 없어야 통과한다.
+- public/data는 수집 결과만 담고 키를 쓰지 않는다(수집 스크립트가 URL에서 키를 지우고 저장, `scripts/lib/env.ts` 가림).
+
+## 2. 브이월드 키 등록 (H-07)
+
+- [ ] 두 키(배경 WMTS 키, 데이터 API 키)의 서비스 URL에 지금 등록된 주소(**localhost:3000 기준**)에 미리보기 `localhost:4180`과 **배포 주소**를 더한다.
+- [ ] **등록 전에는 배포본 S13 배경 지도가 뜨지 않고**(타일 요청이 거부되어 빈 화면), 필지 조회가 "잠시 뒤 다시"·오류로 끝난다.
+- [ ] `VWORLD_DOMAIN`은 데이터 API 키에 등록한 서비스 URL과 같은 값.
+- [ ] 일일 호출 한도 확인(필지 1번 = 연속지적도 1 + 토지 3~5회).
+- [ ] `index.html` referrer는 `same-origin`이라 타일 요청에 Referer가 안 간다. 키 확인이 Referer를 보면 S13만 예외를 둘지 정한다.
+
+## 3. 서버 함수와 요청 제한의 한계 (H-09)
+
+| 함수 | 하는 일 | 제한 |
+| --- | --- | --- |
+| `api/map-config.ts` | 배경 지도 키를 JSON으로 돌려줌(no-store) | 제한 없음 |
+| `api/parcel-at.ts` | PNU 또는 좌표 하나로 브이월드 연속지적도 1회 + 토지 3종. 강남구 밖 좌표는 외부 호출 없이 outside | 같은 IP 1초 1회·1분 30회(429 "잠시 뒤 다시 눌러 주세요"), 메모리 캐시 10분·최대 500건, 전체 8초(요청 4초·재시도 1회) |
+
+- **한계**: 요청 제한과 캐시는 함수 인스턴스 메모리 기준이다(`api/_lib/parcelAt.ts`의 `RateLimiter`·`TtlCache`). 서버리스에서는 인스턴스가 여럿 뜨고 자주 새로 시작해 **제한이 인스턴스마다 따로 세지는 약한 제한**이다.
+- 대안(한 줄): 공유 저장소(Vercel KV·Upstash 등)로 IP별 카운터를 옮기거나, 호스팅의 요청 제한 기능(Vercel Firewall rate limiting)을 `/api/parcel-at`에 건다.
+
+## 4. 정적 설정 초안
+
+루트에 `vercel.json`이 **이미 있다**(SPA rewrite만):
+
+```json
+{ "rewrites": [{ "source": "/((?!data/|assets/|api/).*)", "destination": "/index.html" }] }
+```
+
+모자란 것(헤더·캐시·noindex)을 더한 초안을 [docs/vercel.json.draft](vercel.json.draft)에 두었다(**루트에 두지 않음**, 반영은 H-12에서 결정).
+
+- SPA 라우팅: `/data/`·`/assets/`·`/api/` 밖은 모두 `index.html`(지금과 같음).
+- 헤더: `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`(index.html meta와 같음), CSP 초안.
+- CSP 허용 목록(코드에서 뽑음): 외부로 나가는 것은 배경 타일 `https://api.vworld.kr`(img·connect, `src/features/map/map/basemaps.ts`)뿐. 지도 라이브러리는 웹 워커를 `blob:`로 만들어 `worker-src blob:` 필요.
+  화면은 React 인라인 style을 써서 `style-src 'unsafe-inline'`이 필요. 글꼴은 번들(`'self'`), 외부 폰트·분석 도구 없음.
+- 캐시: `/assets/*`(파일 이름에 해시) 1년 immutable, `/data/**` 1시간 + stale-while-revalidate 1일(데이터 갱신 주기 월 1회 기준 제안), `index.html`은 no-cache.
+- 미리보기 배포 noindex: `X-Robots-Tag: noindex, nofollow` — 정식 공개 전 모든 경로에 둔다(공개할 때 지움).
+
+## 5. 배포 전에 막는 항목(블로커)
+
+HUMAN_TODO "1. 배포 전 필수"에서 뽑았다.
+
+- [ ] **H-01** 숫자를 내는 미검증 규칙 10개 원문 대조(LTV·DSR·가격 구간·스트레스·이자소득세율 등).
+- [ ] **H-02** 미검증 규칙의 "확인 전" 표시 점검 — **S10 세후 금리 줄(이자소득세율 15.4%, 미검증)에 "확인 전" 표시가 없다 → 막힘**(표시를 더하거나 H-01에서 먼저 확인).
+- [ ] **H-03** 중개사무소 자료(OA-23037) 이용 조건과 **대표자 성명을 공개 화면에 보여도 되는지**(원본 사이트 문구 확인).
+- [ ] **H-04** 한국은행 ECOS 이용 조건(KOSPI·금리·환율).
+- [ ] **H-05** 학교·학구도·상가정보·도서관·학원 교습소 자료 이용 조건 원문 확인.
+- [ ] **H-06** 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 — 빼거나 허락.
+- [ ] **H-07** 브이월드 키 도메인 등록 + Vercel 환경 변수 3종.
+- [ ] **H-08** 원칙 1 예외(배경 타일·필지 조회 서버 함수) 승인.
+- [ ] **H-09** 서버 함수 요청 제한 방식 결정(위 3).
+- [ ] **H-10** 골드셋 53개 검토(eval:matching).
+- [ ] **H-11** REVIEW_CHECKLIST.md 검토 완료.
+- [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정.
+- [ ] **H-13** 첫 push 전 백업 브랜치 삭제.
+
+## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
+
+- [ ] 백업 브랜치 `backup/before-coord-purge` 삭제 여부(H-13) — 브이월드 지오코더 좌표가 남아 있다.
+  ```
+  git branch -a                                   # backup/before-coord-purge 확인
+  git branch -D backup/before-coord-purge         # (실행은 지시 후)
+  ```
+- [ ] 커밋 기록에 좌표 원본·키가 없는지 확인
+  ```
+  git log --all --oneline -- data-src/derived/geocode-cache.json data-src/derived/geocode.json   # main만 남기면 결과 없음이어야 함
+  git log -p --all -S "geocode" -- public/data | head                                          # 지오코더 흔적
+  git grep -n -I -E "(ECOS|FINLIFE|DATA_GO_KR|VWORLD|SEOUL_OPEN_DATA)[A-Z_]*=" $(git rev-list --all) -- . ':!*.md' | head   # 키 값 대입
+  git log --all --format=%H | while read c; do git ls-tree -r --name-only $c | grep -E "\.env(\.|$)"; done | sort -u         # .env 파일이 커밋된 적 있는지(bash)
+  ```
+- [ ] `vendor/map-origin/`이 빌드에 안 들어가는지: `npm run build && npm run check:dist -- --strict`(vendor 표식·경로 검사, tsconfig·eslint·vitest 제외 설정).
+- [ ] `.env*`가 `.gitignore`에 있는지: `.gitignore`의 `*.local`이 `.env.local`을 막는다. `git check-ignore -v .env.local`로 확인. `.env`(접미사 없음)를 쓰지 않는다.
+- [ ] 개발 전용 화면(`/dev/*`)·프리셋·데이터 현황이 dist에 없는지: `npm run check:dist -- --strict`(`/dev/preset`·`/dev/status`·프리셋 표식·`data-status.json` 포함).
+
+## 7. 배포 후 확인 목록
+
+- [ ] 직접 주소 진입: `https://…/analyze/map`(S13), `https://…/analyze/call-prep`(S16), `https://…/sources`가 새로고침해도 열린다(SPA rewrite).
+- [ ] 지도 바탕: S13 배경 타일이 뜬다(안 뜨면 H-07 도메인 등록).
+- [ ] 서버 함수 응답: `/api/map-config`가 `{"key": …}`, S13에서 필지를 누르면 `/api/parcel-at?pnu=…` 200과 토지 정보.
+- [ ] 요청 제한: 같은 필지를 1초 안에 연달아 누르면 429와 "잠시 뒤 다시 눌러 주세요"(인스턴스가 여럿이면 안 걸릴 수 있음 — 3의 한계).
+- [ ] 모바일 폭: 앱은 최소 폭 900px라 휴대폰에서는 가로 스크롤이 생긴다. 안내 문구가 필요한지 본다.
+- [ ] 개발자 도구 네트워크: REVIEW_CHECKLIST 4장 허용 요청 표 밖의 요청이 없는지.
+- [ ] `X-Robots-Tag: noindex`(미리보기 배포)가 응답 헤더에 있는지.

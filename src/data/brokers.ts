@@ -94,3 +94,15 @@ export function telHref(phone: string | null): string | null {
   const m = /(?:0\d{1,2}-?)?\d{3,4}-?\d{4}/.exec(phone);
   return m ? `tel:${m[0].replace(/-/g, '')}` : null;
 }
+
+/**
+ * P19 A-2 전화 칸에 번호 말고 다른 글자(메모·두 번째 번호)가 섞였는지. 예: "557-7677(15.06.22.변경)" → true.
+ * 참이면 화면이 원문 아래에 "원문 그대로 보여 드려요. 전화 연결은 첫 번호로 해요"를 더한다.
+ */
+export function phoneHasMemo(phone: string | null): boolean {
+  if (!phone) return false;
+  const m = /(?:0\d{1,2}-?)?\d{3,4}-?\d{4}/.exec(phone);
+  if (!m) return false;
+  return phone.replace(m[0], '').replace(/[\s,·]/g, '').length > 0;
+}
+export const PHONE_MEMO_NOTE = '원문 그대로 보여 드려요. 전화 연결은 첫 번호로 해요';

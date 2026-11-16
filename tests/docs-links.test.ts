@@ -1,0 +1,63 @@
+/**
+ * P19 I HUMAN_TODO 번호(H-nn) 참조가 깨지지 않았는지. HUMAN_TODO.md에 정의된 번호(굵은 "**H-nn ")만 참조할 수 있고,
+ * 번호는 01부터 빈틈없이 한 번씩, 3단계(배포 전 필수·배포 후 가능·선택) 안에 있다.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = path.resolve(__dirname, '..');
+const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');
+const defined = [...todo.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1]!);
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', 'dist', 'vendor', '.git', '.vite'].includes(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (/\.(md|ts|tsx|yaml)$/.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+describe('P19 I HUMAN_TODO 번호', () => {
+  it('번호는 H-01부터 빈틈없이 한 번씩', () => {
+    expect(defined.length).toBeGreaterThan(30);
+    expect(defined).toEqual(defined.map((_, i) => `H-${String(i + 1).padStart(2, '0')}`));
+  });
+  it('3단계로 묶여 있고 항목마다 누가·어디서·시간', () => {
+    for (const h of ['## 1. 배포 전 필수', '## 2. 배포 후 가능', '## 3. 선택']) expect(todo).toContain(h);
+    const items = todo.split('\n- [ ] **H-').slice(1);
+    for (const it of items) expect(it, it.slice(0, 40)).toMatch(/대략 \d+분|· \d+분|\d+분\(/);
+  });
+  it('다른 문서·코드의 H-nn 참조가 모두 HUMAN_TODO에 있다', () => {
+    const set = new Set(defined);
+    const files = [
+      path.join(ROOT, 'REVIEW_CHECKLIST.md'),
+      path.join(ROOT, 'CLAUDE.md'),
+      ...walk(path.join(ROOT, 'docs')),
+      ...walk(path.join(ROOT, 'src')),
+      ...walk(path.join(ROOT, 'scripts')),
+      ...walk(path.join(ROOT, 'data-src')),
+      ...walk(path.join(ROOT, 'tests')).filter((f) => !f.endsWith('docs-links.test.ts')),
+    ];
+    const broken: string[] = [];
+    let refs = 0;
+    for (const f of files) {
+      const t = fs.readFileSync(f, 'utf8');
+      for (const m of t.matchAll(/\bH-(\d{2})\b/g)) {
+        refs++;
+        if (!set.has(`H-${m[1]}`)) broken.push(`${path.relative(ROOT, f)}: H-${m[1]}`);
+      }
+    }
+    expect(refs).toBeGreaterThan(20);
+    expect(broken).toEqual([]);
+  });
+  it('DEPLOY_PREP 블로커 목록 = HUMAN_TODO 배포 전 필수', () => {
+    const pre = todo.slice(todo.indexOf('## 1. 배포 전 필수'), todo.indexOf('## 2. 배포 후 가능'));
+    const preIds = [...pre.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1]);
+    const deploy = fs.readFileSync(path.join(ROOT, 'docs', 'DEPLOY_PREP.md'), 'utf8');
+    const blockers = deploy.slice(deploy.indexOf('## 5.'), deploy.indexOf('## 6.'));
+    expect([...blockers.matchAll(/\*\*(H-\d{2})\*\*/g)].map((m) => m[1])).toEqual(preIds);
+  });
+});

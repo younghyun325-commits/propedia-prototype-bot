@@ -32,10 +32,18 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
     '/dev/gosi',
     '/dev/map-status',
     '/dev/map',
+    // P19 B·E 검토용 프리셋·데이터 현황
+    '/dev/preset',
+    '/dev/status',
     // P14 A-2 흐림 개발 키(운영 빌드는 늘 꺼짐)
     'propedia-dev-map-blur',
   ].map((n) => ({ needle: n, why: '/dev 화면 라우트' })),
   { needle: '/data/dev/', why: '개발 서버 전용 데이터 경로' },
+  // P19 B 검토용 프리셋(src/dev/presets.ts DEV_PRESET_MARKER)·프리셋 시나리오 이름·데이터 현황 모듈
+  { needle: 'propedia-dev-preset-v1', why: '검토용 프리셋(src/dev/presets.ts)' },
+  { needle: 'preset-baseline-1', why: '검토용 프리셋 통화 기록 id' },
+  { needle: 'data-status.json', why: '데이터 현황(개발 전용)' },
+  { needle: 'buildDataStatus', why: '데이터 현황 모듈(scripts/review/dataStatus.ts)' },
   { needle: 'price_backtest', why: 'evals 백테스트 결과' },
   { needle: 'estimate_selection_log', why: 'evals 설정 선택 기록' },
   { needle: 'human_checked', why: 'evals 골드셋' },

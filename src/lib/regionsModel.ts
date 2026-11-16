@@ -44,7 +44,7 @@ export function educationInput(
     data = educationDataOf(file);
     eduDataCache.set(file, data);
   }
-  return { prefs, data };
+  return { prefs, data: s.preferences?.academyExclude ? { ...data, academyExclude: true } : data };
 }
 
 export const DEFAULT_REGION_BAND: AreaBand = '30';

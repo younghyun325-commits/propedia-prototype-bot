@@ -32,6 +32,8 @@ export const ComplexEducationSchema = z.strictObject({
     r1000: z.number().int().nonnegative(),
     /** point: 원자료 좌표로 셈 / dong_count: 법정동 학원 수 */
     basis: z.enum(['point', 'dong_count']),
+    /** P19 A-3 1km 안 분야별 건수(1순위 자료 분야 이름, 서울 밖 2순위 점은 하나로). 합 = r1000. 옛 파일에는 없음 */
+    r1000_fields: z.record(z.string(), z.number().int().nonnegative()).optional(),
   }),
   library: z.strictObject({
     nearest: z

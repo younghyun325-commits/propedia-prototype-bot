@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { goldsetPageData } from './scripts/gangnam/goldset';
 import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
+import { buildDataStatus } from './scripts/review/dataStatus';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -14,6 +15,7 @@ import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 const GOLDSET_URL = '/data/dev/goldset.json';
 const BACKTEST_URL = '/data/dev/price-backtest.json';
 const SELECTION_LOG_URL = '/data/dev/estimate-selection-log.json';
+const DATA_STATUS_URL = '/data/dev/data-status.json';
 function devGoldset(): Plugin {
   const root = process.cwd();
   const attach = (server: ViteDevServer | PreviewServer) => {
@@ -30,6 +32,17 @@ function devGoldset(): Plugin {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify(goldsetPageData(yamlText, context)));
+      } catch (e) {
+        res.statusCode = 500;
+        res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
+      }
+    });
+    // P19 E 데이터 현황(/dev/status): 요청할 때마다 public/data·evals를 읽어 만든다(파일로 두지 않음)
+    server.middlewares.use(DATA_STATUS_URL, (_req, res) => {
+      try {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify(buildDataStatus(root)));
       } catch (e) {
         res.statusCode = 500;
         res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));

@@ -12,7 +12,7 @@
 | 확인 방법 | Open API `StatisticTableList`(이름에 주가·KOSPI·환율) → `StatisticItemList 901Y014`. 원본 응답 data-src/raw/ecos/items-indices.json |
 | 월 기준 | 월 표 종가 = 그 달 마지막 거래일 종가(2024-12 월 값 2,399.49 = 일 표 `802Y001` `0001000` 2024-12-30 값). 일 표는 쓰지 않음 |
 | 이용 조건 | **원문 확인 전.** ECOS 이용약관 페이지(ecos.bok.or.kr/api/#/DevGuide/TermsOfUse)는 자바스크립트 화면이라 본문을 읽지 못했고, 한국은행 저작권정책 주소(bok.or.kr …menuNo=200632)는 404였다. 작성기관이 한국거래소라 재배포 조건이 다를 수 있다 |
-| 판단 | 조건을 확인하지 못했으므로 월별 값은 public에 넣지 않는다. 통계와 출처만 내보낸다(HUMAN_TODO) |
+| 판단 | 조건을 확인하지 못했으므로 월별 값은 public에 넣지 않는다. 통계와 출처만 내보낸다(HUMAN_TODO H-04) |
 
 ## 원/달러 환율 — 받아 두기만 함
 

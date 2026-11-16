@@ -13,7 +13,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    브라우저(localStorage) 밖으로 보내지 않는다. 외부 분석 도구, 폰트 CDN, 외부 API 호출을 앱
    런타임에 넣지 않는다. 폰트는 로컬 파일로 번들한다.
    (P13 예외) S13 배경 지도 타일(브이월드 WMTS `api.vworld.kr/req/wmts`)만 실행 중 바깥으로 요청한다. 타일 좌표만 실리고 사용자 입력은
-   싣지 않는다. 키는 빌드에 넣지 않고 /api/map-config(개발 미들웨어·배포 전 Vercel 함수)에서 받는다(HUMAN_TODO 확인 대기).
+   싣지 않는다. 키는 빌드에 넣지 않고 /api/map-config(개발 미들웨어·배포 전 Vercel 함수)에서 받는다(HUMAN_TODO H-07·H-08).
    (P14 예외) 필지 조회 서버 함수 /api/parcel-at(같은 출처)에는 **필지번호(PNU) 또는 누른 좌표 하나**만 보낸다. 서버 함수가 브이월드를 대신 부른다(1-1 P14).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
@@ -317,6 +317,23 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   확인되지 않은 숫자(중개보수율 등)를 넣지 않는다. 호가 위치는 "추정 범위(…) 안"·"범위보다 n% 위/아래"만(면적이 다른 평형대면 ㎡당, lib/callLog.ts). CSV는 Blob + UTF-8 BOM.
 - (P18 G) 흐름: S14 → S15 → S16 → S17(준비 중 없음). 완료 조건 S15 담은 사무소 1곳 이상(contactsDone), S16 준비 화면을 연 적 있음(callPrepDone), S17 기록 1건 이상(callLogsDone).
   S15·S16은 조건을 채워야 "다음". S17이 마지막 화면이고 progress 100%. 사이드바 7단계 이름은 '연락 준비'.
+- (P19 A) **통화 대본 말하기**(lib/callScript.ts): 인사는 "안녕하세요, {이름} 맞으시죠?"이고 이름은 법인 형태(주식회사·(주)·㈜·유한회사·중개법인·공인중개사사무소)를 뗀 값
+  (`shortBrokerName`, 2글자 미만이면 원래 이름). S15·S16 목록 이름은 원문 그대로. 대본 모든 줄은 `speakable`로 `+ ~ / → ㎡ ( )`를 말로 바꾸고(괄호 보충 설명은 뺌,
+  이름 괄호는 풀어 씀), 한 줄에 물음표 하나(`splitQuestions`, 기본 질문도 하나씩으로 나눔). S15 위에 행정처분 이력 없음 안내(서울부동산정보광장 링크, 검색어 없음),
+  전화 칸에 메모가 섞이면(`phoneHasMemo`) "원문 그대로 보여 드려요. 전화 연결은 첫 번호로 해요".
+- (P19 A-3) 학원 수 구성: complex-education.json `academies.r1000_fields`(1km 분야별 건수, 1순위 분야 이름 그대로, 서울 밖 2순위 점은 '서울 밖(상가정보)'). 합 = r1000.
+  "독서실·직업기술 제외" 스위치는 store `preferences.academyExclude`(기본 꺼짐 = P17·P18 숫자), 켜면 학원 조건 판정(`academyCount`, EducationData.academyExclude)과
+  지도 진하게 표시·S12·S14 숫자에 반영. 스위치는 S13(카드·'이 동' 패널)·S16 참고 정보의 학원 구성 보기(components/AcademyBreakdown.tsx)에 있다(P17 넓히기 칩처럼 S01 밖 예외).
+- (P19 B·E) 검토용 프리셋 `src/dev/presets.ts`(시나리오 4개, 입력 예시 값만, 규칙 숫자 없음)·`/dev/preset`·`/dev/status`(데이터 현황, scripts/review/dataStatus.ts를
+  개발·미리보기 미들웨어 /data/dev/data-status.json으로)는 **개발 전용**이다. check:dist가 `/dev/preset`·`/dev/status`·`propedia-dev-preset-v1`·`data-status.json`을 막는다.
+  store 형식 검사는 src/store/schema.ts(zod, 프리셋·테스트용). 프리셋 단지·사무소 id는 public/data에 있어야 한다(테스트).
+- (P19 C) 전 화면 스모크(tests/smoke-all-1~4, tests/helpers/smokeHarness.tsx): 시나리오마다 S01~S17 렌더 → NaN·undefined·null·Infinity·[object Object]·{{,
+  숫자 없는 단위(열 머리 괄호 단위는 제외), 기준일·근거 표시(면제 화면은 이유와 함께 `EVIDENCE_EXEMPT`), 금지어, Pending·TODO·준비 중(S01만 이유와 함께 허용), 오류 화면.
+- (P19 F) **자료 출처 화면 `/sources`**(공개, 지연 로드, 사이드바 하단·고지 아래 링크). 카드 내용은 src/config/dataSources.ts 한 곳, 확인된 이용 조건만 쓰고 나머지는
+  "이용 조건 확인 중", 공공누리 1유형은 `KOGL_TYPE1`. data-src 문서·결과물 머리의 데이터셋 식별자가 모두 화면에 있어야 하고 카드 기준일은 파일 값과 같아야 한다(테스트).
+- (P19 G·I) REVIEW_CHECKLIST.md는 S01~S17 형식(보여야 하는 것·직접 해 볼 것·틀리기 쉬운 곳·기록 칸), 기대값 표는 `npm run review:expected`만 쓴다(손으로 넣지 않음,
+  docs/review/expected.json, 화면 값이 바뀌면 테스트가 갱신하라고 실패). HUMAN_TODO는 3단계(배포 전 필수·배포 후 가능·선택)·번호 `H-nn`, 다른 문서는 이 번호로 가리킨다
+  (tests/docs-links.test.ts). 배포 준비는 docs/DEPLOY_PREP.md·docs/vercel.json.draft(루트 vercel.json은 그대로)까지만.
 
 ## 2. 기술 스택
 
@@ -394,7 +411,12 @@ public/data/gangnam/       화면용 결과물(complexes, trades, rents, officet
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
 src/screens.ts             화면 17개 정의(경로·제목·STEP 7단계, 표 순서, P18 S16 /analyze/call-prep·S17 /analyze/call-log). 이전/다음은 engine/flow.ts
-src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), 404)
+src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), P19 /sources, 404)
+src/dev/presets.ts         P19 검토용 시나리오 4개(개발 전용, /dev/preset·스모크·스크린샷·기대값이 같이 씀)
+src/store/schema.ts        P19 store 상태 zod 스키마(프리셋·테스트용)
+src/config/dataSources.ts  P19 자료 출처 카드(/sources, src/pages/SourcesPage.tsx)
+scripts/review/            P19 dataStatus.ts(/dev/status·report:data)·report-data.ts·expected.ts(review:expected)·screens.ts(review:screens, CDP 헤드리스 Chrome)
+docs/DEPLOY_PREP.md        P19 배포 준비(계획만)·docs/vercel.json.draft·docs/DATA_ASOF.md·docs/review/(ISSUES.md·expected.json)·docs/screens/review/(INDEX.md)
 src/lazyScreens.tsx        P18 화면별 지연 로드(SCREEN_LOADERS·lazyWithPreload·prefetchScreen·preloadAllScreens)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
@@ -452,6 +474,8 @@ src/pages/dev/GoldsetPage.tsx   /dev/goldset 골드셋 확인(개발·미리보�
 src/pages/dev/GosiPage.tsx      /dev/gosi 계획·사업 고시 근거 확인(문서·항목·사업·단지 연결·제외 건수, 사이드바에 넣지 않음)
 src/pages/dev/MapStatusPage.tsx /dev/map-status P13 원본 지도 '상태' 탭(manifest·health·SNAPSHOT)
 src/pages/dev/MapDevPage.tsx    /dev/map P14 진짜 흐림 스위치·세기·프레임(개발 전용)
+src/pages/dev/PresetPage.tsx    /dev/preset P19 검토용 시작 상태(개발 전용)
+src/pages/dev/StatusPage.tsx    /dev/status P19 데이터 현황 표 4개(개발 전용)
 src/data/goldset.ts        골드셋 항목 형식·YAML 쓰기·정확도(화면과 스크립트가 같이 씀)
 tests/                     build-rules 검증, 레이아웃 스모크, flow-integration(실제 data로 S01~S09 통합)
 docs/mockups/              목업 PNG (S01~S12, S11 없음)
@@ -496,6 +520,9 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:brokers`             | P18 서울 열린데이터광장 OA-23037(SEOUL_OPEN_DATA_KEY) → data-src/manual/brokers-raw/(gitignore). 실제 필드·상태 값·대표자·좌표 유무 출력, 키가 없으면 unavailable만 |
 | `npm run build:brokers`             | P18 원자료 → gangnam/brokers.json(gzip 80KB 이하)·brokers-detail.json·bjd-adjacency.json(네트워크 없음, 좌표는 GIS 중심점과 대조) |
 | `npm run fetch:academies-seoul`     | P18 서울시 학원 교습소정보(OA-23036) → education-raw/academies-seoul.json(키 없으면 건너뜀, fetch:education 끝에 붙어 있음) |
+| `npm run report:data`               | P19 docs/DATA_ASOF.md(자료 파일·규칙 검증·꺼 둔 기능·추정 현황, 읽기만, 네트워크 없음) |
+| `npm run review:expected`           | P19 시나리오 1로 화면을 렌더해 핵심 숫자 → docs/review/expected.json + REVIEW_CHECKLIST.md 기대값 표 |
+| `npm run review:screens`            | P19 `npm run build` 뒤. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -686,7 +713,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P16 P15 마무리·주가지수 비교 기준(KOSPI·S&P500)** ← 완료(2026-11-16, 배포 없음)
 - **P17 P16 마무리·교육 인프라(학교·통학구역·학원·도서관) 지역 목록·지도 반영** ← 완료(2026-11-16, 배포 없음)
 - **P18 화면별 지연 로드·연락 준비 흐름(S15 중개사무소·S16 통화 준비·S17 통화 기록)** ← 완료(2026-11-16, 배포 없음)
-- **P19 이후** 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P19 검토 준비(통화 대본 보완·검토용 프리셋·현황 화면·출처 화면·체크리스트·배포 준비 문서)** ← 완료(2026-11-16, 배포 없음)
+- **P20 이후** 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -973,3 +1001,19 @@ S17 통화 기록(호가 위치·다음 연락·CSV·300건 모달·전부 지�
 다른 구인 19행은 강남구 밖으로 뺐다. 원자료 전화 칸의 메모·여러 번호는 표시 그대로 두고 tel: 링크만 첫 번호. S16 완료 조건 "준비 화면을 연 적 있음"은 사무소 탭을 골라 준비 화면이 열리면
 그 기본값을 저장하는 것으로 정했다(자동으로 고르지 않음, 이전에 연 화면이 있으면 그것을 다시 연다). 예산 기본값은 S09 도우미에서 고른 검토 가격 → 없으면 최대 매입가(전세·월세면 자기자본).
 S17 사무소·단지 선택은 담은 쌍(contactPlan)에서 고른다. 사이드바 7단계 이름을 '중개사무소 찾기'에서 '연락 준비'로 바꿨다. S16·S17 주소는 /analyze/call-prep·/analyze/call-log.
+
+**2026-11-16 · P19** — 검토 준비. 배포 없음(push·vercel·브랜치 삭제·루트 vercel.json 변경 안 함). 시작: 테스트 997개, lint 경고 30, 첫 화면 JS gzip 94.2KB.
+A-1: 통화 대본 인사 "안녕하세요, 골드리얼티부동산 맞으시죠?"(법인 형태 떼기, 목록 이름은 원문), 기호 말하기("40평대+" → "40평대 이상", "전용 25~40㎡" → "전용 25에서 40제곱미터",
+괄호 보충 설명 빼기), 한 줄 한 질문(세입자·정비 사업·오피스텔 질문을 나누고 "호가는 얼마이고, 조정 여지가 있나요?" → "호가는 얼마인가요?", "융자(근저당)" → "융자나 근저당"),
+마무리 세 줄. A-2: S15 행정처분 안내·서울부동산정보광장 링크, 전화 메모 안내. A-3: complex-education.json에 1km 분야별 건수(401.7KB·gzip 29.0KB → 493.5KB·44.6KB, 기존 값 862행 모두 같음),
+은마 1,195곳(입시·보습 971·종합 64·예능 53·국제화 44·독서실 40·기타 17·기예 3·직업기술 3) → 제외 켜면 1,152곳. B·E: /dev/preset(시나리오 4개)·/dev/status·report:data(규칙 검증 8/44, 꺼 둔 기능 6).
+C: 스모크 4파일 73개 — 앱에서 NaN·undefined·null·Infinity·오류 화면은 나오지 않았다. 찾은 것: S13 지도 패널이 늦게 와 처음에는 빈 셸만 검사되던 하네스 문제(준비 요소 대기로 고침),
+열 머리 단위 "(%)"를 숫자 없는 단위로 잘못 잡음(검사에서 뺌), S01 "준비 중"(빌라·단독·재건축·선호 카테고리, 허용 목록 H-43), **S10 세후 금리 줄에 이자소득세율 "확인 전" 표시 없음(H-02 블로커, 화면은 안 바꿈)**.
+D: 스크린샷 83장(시나리오 1 S01~S17 × 3폭, S13 1440만 + 대체 시나리오, 27MB). F: 공개 출처 화면이 없어 새로 만들었다(카드 14 + 쓰지 않는 자료 3). G: 체크리스트 재작성·기대값 표 21항목(review:expected).
+H: DEPLOY_PREP·vercel.json.draft(루트 vercel.json은 rewrite만 있어 헤더·캐시·noindex·CSP 초안을 docs에). I: HUMAN_TODO 124항목(열린 것 112) → 49항목(H-01~H-49, 배포 전 필수 13).
+J: lint 미사용 eslint-disable 1개 지움(경고 29, 남은 것은 모두 react-refresh/only-export-components — 파일 나누기가 필요해 두었다). docs/screens/p12·p14·p15 폴더는 없었다(p13·p16·p17·p18만 INDEX에 과거 기록용 표시).
+끝: 테스트 1,121개(+124), lint 0 오류·경고 29, build·check:dist --strict(첫 화면 94.5KB)·check:secrets·review:screens·review:expected·report:data 통과.
+해석: 대본 생성은 명세의 src/engine/이 아니라 기존 위치 src/lib/callScript.ts에 두었다. 경계값 화면은 "계산할 수 없어요"라는 말 대신 화면마다 이유를 직접 말해 그 문구로 검사했다
+("시세를 넣지 않아 … 비교하지 않았어요", "매입가와 대출이 정해져야 …"). 학원 제외 스위치는 명세대로 S13·S16에 두었다(S01 단일 입력의 예외, P17 넓히기 칩과 같은 성격).
+기대값 생성은 화면을 실제로 렌더해 뽑는 vitest 파일(쓰기 모드)로 했다. 출처 카드의 이용 조건은 데이터셋 페이지 표기를 읽은 것만 "제한 없음"으로 적고(원문 재확인은 H-05), 실거래 4종·K-apt·ECOS·finlife·고시는 "이용 조건 확인 중".
+프리셋 시나리오 1의 "보통 수준" 자산·소득은 현금 8억 + 처분 4억, 연소득 1억, 시세 16억으로 정했다(은마 30평대 추정 중심 35억보다 낮아 은마는 조건 밖이 됨 — 실제 사람 값 아님).

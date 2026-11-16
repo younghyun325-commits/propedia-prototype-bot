@@ -14,7 +14,7 @@ import {
   brokersNear,
   type BrokerSort,
 } from '../../engine/brokersNear';
-import { telHref, type Broker } from '../../data/brokers';
+import { PHONE_MEMO_NOTE, phoneHasMemo, telHref, type Broker } from '../../data/brokers';
 import { FAV_KIND_TEXT, type FavoritePlace } from '../../lib/contactPlaces';
 import { useAnalysisStore } from '../../store/analysis';
 import { getScreen, nextButtonLabel } from '../../screens';
@@ -28,6 +28,10 @@ export const S15_PAGE_SIZE = 10;
 export const S15_ADD_LABEL = '연락할 곳에 담기';
 export const S15_VERIFY_LABEL = '등록 정보 확인';
 export const S15_EMPTY_FAV = '아직 별표한 단지가 없어요';
+/** P19 A-2 자료 한계(행정처분 이력 없음). '서울부동산정보광장'은 링크(검색어 없이 페이지만) */
+export const S15_SANCTION_NOTE_BEFORE = '행정처분 이력은 이 자료에 없어서 반영하지 못했어요. 영업정지 상태인 곳만 뺐어요. 처분 이력은 ';
+export const S15_SANCTION_LINK_TEXT = '서울부동산정보광장';
+export const S15_SANCTION_NOTE_AFTER = '에서 확인해 주세요.';
 
 export function s15BarText(n: number): string {
   return `연락할 곳 ${n}곳`;
@@ -82,6 +86,11 @@ function BrokerRow({
             <span className="text-ink-muted">전화 정보 없음</span>
           )}
         </p>
+        {phoneHasMemo(b.phone) && (
+          <p className="text-[11px] text-ink-muted" data-testid="broker-phone-memo">
+            {PHONE_MEMO_NOTE}
+          </p>
+        )}
         <p className="text-xs text-ink-muted">
           {b.address || '주소 정보 없음'} · 등록번호 {b.reg_no}
         </p>
@@ -220,6 +229,20 @@ export default function S15BrokersPage() {
           {file?.terms ? ` · ${file.terms}` : ''}
         </p>
         <p className="text-ink-sub">{S15_SOURCE_NOTE}</p>
+        <p className="text-ink-sub" data-testid="s15-sanction-note">
+          {S15_SANCTION_NOTE_BEFORE}
+          <a
+            href={SEOUL_LAND_BROKER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+            className="text-primary-ink underline"
+            data-testid="s15-sanction-link"
+          >
+            {S15_SANCTION_LINK_TEXT}
+          </a>
+          {S15_SANCTION_NOTE_AFTER}
+        </p>
         {file?.status === 'ok' && (
           <p className="text-xs text-ink-muted" data-testid="s15-excluded">
             영업 중인 곳만 보여 줘요(강남구 {file.counts.kept.toLocaleString('ko-KR')}곳, 휴업·업무정지 등{' '}

@@ -235,6 +235,7 @@ function FavoriteCard({
 
 export default function S14FavoritesPage() {
   const favorites = useAnalysisStore((s) => s.favorites);
+  const academyExclude = useAnalysisStore((s) => s.preferences.academyExclude === true);
   const { attach: prefetchRef, onMouseEnter: prefetchHover, onFocus: prefetchFocus } = usePrefetchScreen<HTMLAnchorElement>(favorites.length ? 'S15' : undefined);
   const sorted = useMemo(() => [...favorites].sort((a, b) => a.order - b.order), [favorites]);
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
@@ -384,7 +385,7 @@ export default function S14FavoritesPage() {
                 row={rowsByKey.get(f.key)}
                 mode={mode}
                 gosiLines={f.kind === 'parcel' ? [] : complexGosiLines(gosi.data ?? null, f.id)}
-                eduLine={eduFile.data ? educationSummaryLine(eduById.get(f.id)) : null}
+                eduLine={eduFile.data ? educationSummaryLine(eduById.get(f.id), academyExclude) : null}
               />
             );
           })}

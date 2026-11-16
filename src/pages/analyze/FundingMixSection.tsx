@@ -417,7 +417,6 @@ function MixTable({
     const row = el?.querySelector<HTMLElement>('tr[data-current="true"]');
     if (el && row) el.scrollTop = Math.max(0, row.offsetTop - el.clientHeight / 2);
     // 처음 그릴 때만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const heads = [
     '',

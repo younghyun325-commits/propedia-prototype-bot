@@ -1,0 +1,133 @@
+{
+  "scenario": "baseline",
+  "scenario_name": "기준(은마 실거주)",
+  "note": "현재 앱이 내는 값이며 정답이 아니다. npm run review:expected가 화면을 렌더해 뽑는다.",
+  "rows": [
+    {
+      "screen": "S03",
+      "key": "dsr_room",
+      "label": "DSR 여유(연)",
+      "value": "3,768만 원"
+    },
+    {
+      "screen": "S06",
+      "key": "ltv_limit",
+      "label": "LTV 한도(요약 패널)",
+      "value": "6억 4,000만 원"
+    },
+    {
+      "screen": "S09",
+      "key": "raisable",
+      "label": "마련 가능 금액",
+      "value": "16억 1,200만 원"
+    },
+    {
+      "screen": "S09",
+      "key": "max_price",
+      "label": "최대 시세(고른 대출 포함)",
+      "value": "16억 1,200만 원"
+    },
+    {
+      "screen": "S09",
+      "key": "max_price_mortgage_only",
+      "label": "최대 시세(주담대만)",
+      "value": "16억 원"
+    },
+    {
+      "screen": "S09",
+      "key": "mix_price",
+      "label": "도우미 검토 가격",
+      "value": "16억 원"
+    },
+    {
+      "screen": "S09",
+      "key": "mix_rows",
+      "label": "도우미 행 수·대출 범위",
+      "value": "4억 1,200만 원 · 22"
+    },
+    {
+      "screen": "S10",
+      "key": "after_tax",
+      "label": "세후 예금 금리",
+      "value": "2.92%"
+    },
+    {
+      "screen": "S10",
+      "key": "equity_loan",
+      "label": "기준 가격의 자기자본·대출",
+      "value": "11억 8,800만 원 · 4억 1,200만 원"
+    },
+    {
+      "screen": "S11",
+      "key": "g",
+      "label": "필요 연 상승률(예금 기준)",
+      "value": "3.37%"
+    },
+    {
+      "screen": "S11",
+      "key": "breakeven",
+      "label": "손익분기 매도가",
+      "value": "18억 8,813만 원"
+    },
+    {
+      "screen": "S12",
+      "key": "max_purchase",
+      "label": "S12 최대 매입가",
+      "value": "16억 1,200만 원"
+    },
+    {
+      "screen": "S12",
+      "key": "dongs",
+      "label": "조건 맞는 단지가 있는 동",
+      "value": "6/14"
+    },
+    {
+      "screen": "S12",
+      "key": "first_row",
+      "label": "정렬 첫 행(중심·하한 기준 단지×평형대)",
+      "value": "역삼동 · 5 · 7"
+    },
+    {
+      "screen": "S13",
+      "key": "dong_matches",
+      "label": "대치동 조건 맞는 단지×평형대",
+      "value": "0곳"
+    },
+    {
+      "screen": "S13",
+      "key": "dong_median",
+      "label": "대치동 추정 시세 중앙값(단지 수)",
+      "value": "34억 1,750만 원 (26곳)"
+    },
+    {
+      "screen": "S14",
+      "key": "eunma_range",
+      "label": "은마 30평대 추정 시세 범위(S14)",
+      "value": "31억 9,100만 원 ~ 38억 5,900만 원"
+    },
+    {
+      "screen": "S15",
+      "key": "eunma_brokers",
+      "label": "은마 근처 사무소(단지 안 · 같은 동)",
+      "value": "28 · 366"
+    },
+    {
+      "screen": "S16",
+      "key": "ref_range",
+      "label": "은마 추정 시세 범위·신뢰도(S16 참고 정보)",
+      "value": "31억 9,100만~38억 5,900만 원 · A"
+    },
+    {
+      "screen": "S16",
+      "key": "academies",
+      "label": "은마 1km 학원·교습소",
+      "value": "1,195곳"
+    },
+    {
+      "screen": "S17",
+      "key": "asking_position",
+      "label": "호가 34억 5천만 원의 위치(S17)",
+      "value": "추정 범위(31억 9,100만~38억 5,900만 원) 안"
+    }
+  ]
+}

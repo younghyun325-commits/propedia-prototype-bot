@@ -3,7 +3,10 @@ import { Suspense } from 'react';
 import AppShell from './components/AppShell';
 import { SCREENS } from './screens';
 // P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
-import { NotFound, SCREEN_COMPONENTS } from './lazyScreens';
+import { NotFound, SCREEN_COMPONENTS, SourcesLazy } from './lazyScreens';
+
+/** P19 F 자료 출처 화면(공개, 지연 로드) */
+export const SOURCES_PATH = '/sources';
 
 /** 개발 확인 화면 경로(사이드바에 넣지 않음). P11 C-1: 개발 서버(import.meta.env.DEV)에서만 등록한다 */
 export const DEV_PATHS = [
@@ -16,6 +19,8 @@ export const DEV_PATHS = [
   '/dev/gosi',
   '/dev/map-status',
   '/dev/map',
+  '/dev/preset',
+  '/dev/status',
 ] as const;
 
 /**
@@ -60,6 +65,15 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
         path: '/dev/map',
         lazy: () => import('./pages/dev/MapDevPage').then((m) => ({ Component: m.default })),
       },
+      // P19 B·E 검토용 프리셋·데이터 현황(개발 전용)
+      {
+        path: '/dev/preset',
+        lazy: () => import('./pages/dev/PresetPage').then((m) => ({ Component: m.default })),
+      },
+      {
+        path: '/dev/status',
+        lazy: () => import('./pages/dev/StatusPage').then((m) => ({ Component: m.default })),
+      },
     ]
   : [];
 
@@ -73,6 +87,14 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
         const Page = SCREEN_COMPONENTS[s.id].Component;
         return { path: s.path, element: <Page /> };
       }),
+    },
+    {
+      path: SOURCES_PATH,
+      element: (
+        <Suspense fallback={null}>
+          <SourcesLazy.Component />
+        </Suspense>
+      ),
     },
     ...(dev ? devRoutes : []),
     {

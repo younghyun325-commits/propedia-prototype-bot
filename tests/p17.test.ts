@@ -423,7 +423,7 @@ describe('P17 B-2 통학구역 판정(안·밖·구멍)', () => {
     expect(row.elem.nearest!.school_id).toBe('E9');
     expect(row.elem.zone_basis).toBe('school_zone');
     expect(row.middle.nearest!.dist_m).toBe(650);
-    expect(row.academies).toEqual({ r500: 1, r1000: 2, basis: 'point' });
+    expect(row.academies).toEqual({ r500: 1, r1000: 2, basis: 'point', r1000_fields: { '서울 밖(상가정보)': 2 } });
     expect(row.library.nearest).toEqual({ name: '가도서관', dist_m: 420 });
     expect(row.childcare).toBeNull();
     expect(educationSummaryLine(row)).toBe('초 E1학교 280m(통학구역) · 중 650m · 학원 1km 2곳');

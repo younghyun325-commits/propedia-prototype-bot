@@ -9,6 +9,26 @@ import type { ComplexEducation, ComplexEducationFile } from '../data/education';
 import { EDU_ITEMS, type EduKey, type EduPref } from '../config/education';
 
 export type EduItemVerdict = 'pass' | 'fail' | 'unknown';
+
+/** P19 A-3 "독서실·직업기술 제외" 스위치가 빼는 분야(서울시 학원 교습소정보 분야 이름). 기본은 빼지 않는다 */
+export const ACADEMY_EXCLUDABLE_FIELDS = ['독서실', '직업기술'] as const;
+/** 서울 밖 조사 범위에 더한 2순위(상가정보) 학원 점의 분야 이름 */
+export const ACADEMY_OUTSIDE_SEOUL_LABEL = '서울 밖(상가정보)';
+
+/**
+ * 1km 학원 수. exclude가 참이고 분야별 건수가 있으면 독서실·직업기술을 뺀다(없으면 r1000 그대로).
+ * 법정동 개수 방식(dong_count)은 분야를 모르므로 그대로.
+ */
+export function academyCount(
+  e: Pick<ComplexEducation, 'academies'>,
+  exclude = false,
+): number {
+  const a = e.academies;
+  if (!exclude || a.basis === 'dong_count' || !a.r1000_fields) return a.r1000;
+  let n = a.r1000;
+  for (const f of ACADEMY_EXCLUDABLE_FIELDS) n -= a.r1000_fields[f] ?? 0;
+  return Math.max(0, n);
+}
 export interface EduVerdict {
   status: 'pass' | 'fail' | 'unknown';
   items: Partial<Record<EduKey, EduItemVerdict>>;
@@ -23,6 +43,8 @@ export interface EducationData {
   dongAcademies?: ReadonlyMap<string, number>;
   /** 자료를 확보한 항목(없는 항목은 늘 '모름') */
   available: ReadonlySet<EduKey>;
+  /** P19 A-3 학원 수에서 독서실·직업기술을 뺄지(기본 꺼짐 = P17·P18 숫자) */
+  academyExclude?: boolean;
 }
 
 /** 파일 → 판정용 묶음 */
@@ -48,7 +70,7 @@ export function educationDataOf(f: ComplexEducationFile): EducationData {
 export function judgeEduItem(
   e: ComplexEducation | undefined,
   p: EduPref,
-  data?: Pick<EducationData, 'available' | 'dongAcademies'>,
+  data?: Pick<EducationData, 'available' | 'dongAcademies' | 'academyExclude'>,
 ): EduItemVerdict {
   if (!e) return 'unknown';
   if (data && !data.available.has(p.key)) return 'unknown';
@@ -68,7 +90,7 @@ export function judgeEduItem(
       const n =
         e.academies.basis === 'dong_count'
           ? (data?.dongAcademies?.get(e.bjd_code) ?? null)
-          : e.academies.r1000;
+          : academyCount(e, data?.academyExclude === true);
       if (n === null) return 'unknown';
       return n >= p.threshold ? 'pass' : 'fail';
     }
@@ -89,7 +111,7 @@ export function judgeEduItem(
 export function judgeEducation(
   e: ComplexEducation | undefined,
   prefs: readonly EduPref[],
-  data?: Pick<EducationData, 'available' | 'dongAcademies'>,
+  data?: Pick<EducationData, 'available' | 'dongAcademies' | 'academyExclude'>,
 ): EduVerdict | null {
   if (!prefs.length) return null;
   const items: Partial<Record<EduKey, EduItemVerdict>> = {};

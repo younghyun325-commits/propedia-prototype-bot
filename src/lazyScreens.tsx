@@ -68,6 +68,8 @@ export const SCREEN_COMPONENTS = Object.fromEntries(
 ) as Record<ScreenId, PreloadableComponent>;
 
 export const NotFound = lazyWithPreload(() => import('./pages/NotFoundPage'));
+/** P19 F 자료 출처 화면(/sources, 공개). 첫 화면 묶음에 넣지 않는다 */
+export const SourcesLazy = lazyWithPreload(() => import('./pages/SourcesPage'));
 /** 요약 패널(엔진 계산을 써서 무겁다. 화면과 함께 받는다) */
 export const SummaryPanelLazy = lazyWithPreload(() => import('./components/SummaryPanel'));
 /** Ctrl K 검색 대화상자 본문(열 때만 받는다) */

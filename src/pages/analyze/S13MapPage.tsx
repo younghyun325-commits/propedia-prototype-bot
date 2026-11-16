@@ -5,6 +5,7 @@
  * - URL에는 bjd와 지도 값(sel·c·z·layers·base)만. 사용자 입력 값은 넣지 않는다.
  * 점수·순위 없음.
  */
+import AcademyBreakdown, { AcademyExcludeSwitch } from '../../components/AcademyBreakdown';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import RentRangeTable from '../../components/RentRangeTable';
@@ -195,6 +196,12 @@ function DongPanel({
               </p>
             </div>
           ))}
+        {eduChips.length > 0 && (
+          <p className="mt-1" data-testid="dong-academy-exclude">
+            <AcademyExcludeSwitch testId="dong-academy-exclude-switch" />
+            <span className="ml-1 text-ink-muted">(켜면 학원 조건 판정과 지도 진하게 표시에 반영돼요)</span>
+          </p>
+        )}
         <p className="mt-1 text-ink-muted">
           동 경계 안 시설 수 · 거리는 직선거리(걸어서 재는 거리가 아니에요)
         </p>
@@ -238,6 +245,7 @@ function DongPanel({
 /** 인스펙터 맨 위 이 앱 카드 */
 /** P17 B-5 인스펙터 이 앱 카드의 교육 칸(각 줄에 출처·기준일, 통학구역 참고 문구) */
 function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducationFile | null }) {
+  const academyExclude = useAnalysisStore((s) => s.preferences.academyExclude === true);
   if (!f) return null;
   if (!e)
     return (
@@ -268,7 +276,11 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
           </li>
         )}
         {line('중학교', middleText(e), eduSourceLine(f, 'schools'), 'card-edu-middle')}
-        {line('학원', academyText(e), eduSourceLine(f, 'academies'), 'card-edu-academy')}
+        <li data-testid="card-edu-academy">
+          <span className="text-ink-muted">학원</span> {academyText(e, academyExclude)}
+          <span className="block text-[11px] text-ink-muted">{eduSourceLine(f, 'academies')}</span>
+          <AcademyBreakdown e={e} testId="card-academy-breakdown" />
+        </li>
         {line('도서관', libraryText(e), eduSourceLine(f, 'libraries'), 'card-edu-library')}
         {line(
           '어린이집·유치원',

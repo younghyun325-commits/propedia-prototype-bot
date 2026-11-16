@@ -36,6 +36,77 @@ export function withRo(w: string): string {
   return `${w}${jong === 0 || jong === 8 ? '로' : '으로'}`;
 }
 
+
+// ── P19 A-1 말하기 정리 ─────────────────────────────────────
+
+/** 인사에서 뗄 법인 형태(앞에서부터 차례로 지운다) */
+export const BROKER_NAME_STRIP: readonly (string | RegExp)[] = [
+  '주식회사',
+  '(주)',
+  '㈜',
+  '유한회사',
+  '중개법인',
+  '공인중개사사무소',
+];
+
+/**
+ * 대본 인사용 사무소 이름: 법인 형태를 떼고 앞뒤 공백을 지운다.
+ * 떼고 나서 빈 문자열이거나 2글자 미만이면 원래 이름(앞뒤 공백만 지움)을 쓴다. S15·S16 목록 이름은 이 함수를 쓰지 않는다.
+ */
+export function shortBrokerName(name: string): string {
+  const orig = (name ?? '').trim();
+  let s = orig;
+  for (const t of BROKER_NAME_STRIP) s = typeof t === 'string' ? s.split(t).join('') : s.replace(t, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s.length < 2 ? orig : s;
+}
+
+/** 대본에 남으면 안 되는 기호(숫자 사이 하이픈 전화번호는 예외라 넣지 않는다) */
+export const UNSPEAKABLE_RE = /[+~～/→㎡()（）]/;
+
+/** 평형대·면적 구간 표기를 말하기용으로: "40평대+" → "40평대 이상", "전용 25~40㎡" → "전용 25에서 40제곱미터" */
+export function speakBandLabel(label: string): string {
+  return speakable(label);
+}
+
+/**
+ * 이름(단지·상품)을 말하기용으로: 괄호는 풀어 쓰고(내용은 남김) 그 밖 기호를 말로 바꾼다.
+ * 예: "압구정 현대(10,13,14차)" → "압구정 현대 10,13,14차"
+ */
+export function speakName(name: string): string {
+  return speakable(name.replace(/[(（]\s*/g, ' ').replace(/\s*[)）]/g, ' ').replace(/\//g, ' '));
+}
+
+/**
+ * 문장을 말하기용으로: 괄호 안 보충 설명은 뺀다("융자(근저당)가" → "융자가"),
+ * "~"는 "에서", "/"는 "또는", "→"는 "그다음", "㎡"는 "제곱미터", 뒤에 붙은 "+"는 "이상".
+ */
+export function speakable(text: string): string {
+  return text
+    .replace(/\s*[(（][^()（）]*[)）]/g, '')
+    .replace(/[()（）]/g, ' ')
+    .replace(/\s*[~～]\s*/g, '에서 ')
+    .replace(/\s*→\s*/g, ' 그다음 ')
+    .replace(/\s*\/\s*/g, ' 또는 ')
+    .replace(/㎡/g, '제곱미터')
+    .replace(/(\S)\+(?=\s|$|[.,?!])/g, '$1 이상')
+    .replace(/\+/g, ' 더하기 ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ([.,?!])/g, '$1')
+    .trim();
+}
+
+/** 한 줄에 질문이 둘 이상이면 물음표 뒤에서 나눈다(물음표 없는 끝 문장은 마지막 질문에 붙인다) */
+export function splitQuestions(text: string): string[] {
+  const t = text.trim();
+  if (!t) return [];
+  const parts = t.match(/[^?？]+[?？]/g) ?? [];
+  const rest = t.slice(parts.join('').length).trim();
+  const out = parts.map((p) => p.trim()).filter(Boolean);
+  if (rest) out.push(rest);
+  return out.length ? out : [t];
+}
+
 export interface ScriptContext {
   brokerName: string;
   /** 단지(필지) 이름. 필지는 지번 */
@@ -101,12 +172,12 @@ export function conditionItems(c: ScriptContext): ConditionItem[] {
 /** 기본 물어볼 것(숫자 기준 없음) */
 export const BASE_QUESTIONS: readonly { id: string; text: string }[] = [
   { id: 'listing', text: '지금 이 평형대 매물이 있나요?' },
-  { id: 'asking', text: '호가는 얼마이고, 조정 여지가 있나요?' },
+  { id: 'asking', text: '호가는 얼마인가요?' },
   { id: 'unit', text: '몇 동, 몇 층, 어느 방향인가요?' },
   { id: 'movein', text: '언제 입주할 수 있나요?' },
   { id: 'maintenance', text: '관리비는 한 달 평균 얼마 정도인가요?' },
   { id: 'repair', text: '수리 상태나 하자는 어떤가요?' },
-  { id: 'lien', text: '융자(근저당)가 설정되어 있나요?' },
+  { id: 'lien', text: '융자나 근저당이 설정되어 있나요?' },
   { id: 'registry', text: '등기부등본을 미리 확인할 수 있을까요?' },
   { id: 'fee', text: '중개보수는 어느 범위에서 협의하시나요?' },
 ];
@@ -119,19 +190,21 @@ export function conditionalQuestions(c: Pick<ScriptContext, 'use' | 'hasProject'
   const out: { id: string; text: string }[] = [];
   if (c.use !== 'live') {
     const kind = c.use === 'jeonse' ? '전세' : '월세';
-    out.push({
-      id: 'tenant',
-      text: `지금 세입자가 있나요? 있으면 보증금과 만기가 어떻게 되나요? 사고 나서 바로 ${kind}를 놓을 수 있을까요?`,
-    });
+    out.push({ id: 'tenant', text: '지금 세입자가 있나요?' });
+    out.push({ id: 'tenant_terms', text: '세입자가 있으면 보증금과 만기는 어떻게 되나요?' });
+    out.push({ id: 'tenant_after', text: `사고 나서 바로 ${kind}를 놓을 수 있을까요?` });
     out.push({ id: 'rent_demand', text: `이 단지 요즘 ${kind} 수요는 어떤가요?` });
   }
   if (c.hasProject)
-    out.push({
-      id: 'project',
-      text: '재건축(정비) 사업은 어디까지 진행됐나요? 조합원 지위와 관련해 확인할 사항이 있나요?',
-    });
+  {
+    out.push({ id: 'project', text: '재건축 정비 사업은 어디까지 진행됐나요?' });
+    out.push({ id: 'project_member', text: '조합원 지위와 관련해 확인할 사항이 있나요?' });
+  }
   if (c.assetType === 'officetel')
-    out.push({ id: 'officetel_resident', text: '주거용으로 쓰이고 있나요? 전입신고가 되어 있나요?' });
+  {
+    out.push({ id: 'officetel_resident', text: '주거용으로 쓰이고 있나요?' });
+    out.push({ id: 'officetel_registration', text: '전입신고가 되어 있나요?' });
+  }
   return out;
 }
 
@@ -168,7 +241,7 @@ export interface ScriptLine {
 
 const ask = (t: string) => (/[?？]$/.test(t.trim()) ? t.trim() : `${t.trim().replace(/[.。]$/, '')}?`);
 
-/** 통화 대본. toggles가 꺼진 항목·값이 없는 항목은 넣지 않는다 */
+/** 통화 대본. toggles가 꺼진 항목·값이 없는 항목은 넣지 않는다. 모든 줄은 말하기용(speakable), 한 줄 한 질문 */
 export function buildCallScript(
   c: ScriptContext,
   toggles: Readonly<Record<SpeakKey, boolean>>,
@@ -176,35 +249,37 @@ export function buildCallScript(
 ): ScriptLine[] {
   const on = (k: SpeakKey) => toggles[k] === true;
   const lines: ScriptLine[] = [];
+  const push = (part: ScriptLine['part'], text: string) => {
+    const t = speakable(text);
+    if (t) lines.push({ part, text: t });
+  };
   const place =
     on('complex') && c.placeName
-      ? `${c.placeName}${c.bandLabel ? ` ${c.bandLabel}` : ''}`
+      ? `${speakName(c.placeName)}${c.bandLabel ? ` ${speakBandLabel(c.bandLabel)}` : ''}`
       : c.assetType === 'officetel'
         ? '이 근처 오피스텔'
         : '이 근처 아파트';
-  lines.push({
-    part: 'greeting',
-    text: `안녕하세요${c.brokerName ? `, ${withJyo(c.brokerName)}` : ''}. ${place} 매물을 알아보고 있어서 전화드렸어요.`,
-  });
-  const cond = (text: string) => lines.push({ part: 'conditions', text });
+  const broker = c.brokerName ? speakName(shortBrokerName(c.brokerName)) : '';
+  push('greeting', broker ? `안녕하세요, ${broker} 맞으시죠?` : '안녕하세요.');
+  push('greeting', `${place} 매물을 알아보고 있어서 전화드렸어요.`);
+  const cond = (text: string) => push('conditions', text);
   if (on('use')) cond(USE_SPEAK[c.use]);
   if (on('moveIn') && c.moveInWhen.trim()) cond(`입주나 계약은 ${c.moveInWhen.trim()}쯤 생각하고 있어요.`);
-  if (on('budget') && c.budgetText.trim()) cond(`예산은 ${withRo(c.budgetText.trim())} 생각하고 있어요.`);
+  if (on('budget') && c.budgetText.trim()) cond(`예산은 ${withRo(speakable(c.budgetText.trim()))} 생각하고 있어요.`);
   if (on('loan') && c.hasLoan) cond('대출을 함께 쓸 계획이에요.');
   if (on('income') && c.incomeMan) cond(`연소득은 ${speakMan(c.incomeMan)}예요.`);
   if (on('assets') && c.assetsMan) cond(`보유 자산은 ${speakMan(c.assetsMan)}예요.`);
-  if (on('loanProducts') && c.loanProductText) cond(`대출은 ${c.loanProductText}을 알아보고 있어요.`);
+  if (on('loanProducts') && c.loanProductText) cond(`대출은 ${speakName(c.loanProductText)}을 알아보고 있어요.`);
   if (on('deposit') && c.use !== 'live' && c.depositMan)
     cond(`${c.use === 'jeonse' ? '전세' : '월세'} 보증금은 ${withRo(speakMan(c.depositMan))} 생각하고 있어요.`);
   const asked = questions.filter((q) => q.checked && q.text.trim());
   if (asked.length) {
-    lines.push({ part: 'questions', text: '몇 가지 여쭤볼게요.' });
-    for (const q of asked) lines.push({ part: 'questions', text: ask(q.text) });
+    push('questions', '몇 가지 여쭤볼게요.');
+    for (const q of asked) for (const one of splitQuestions(speakable(q.text))) push('questions', ask(one));
   }
-  lines.push({
-    part: 'closing',
-    text: '알려 주셔서 감사합니다. 매물 정보는 문자로 보내 주실 수 있을까요? 확인하고 다시 연락드리거나 방문 약속을 잡을게요.',
-  });
+  push('closing', '알려 주셔서 감사합니다.');
+  push('closing', '매물 정보는 문자로 보내 주실 수 있을까요?');
+  push('closing', '확인하고 다시 연락드리거나 방문 약속을 잡을게요.');
   return lines;
 }
 
@@ -219,4 +294,5 @@ export const QUESTION_FIELD: Record<string, string> = {
   maintenance: 'maintenanceMan',
   lien: 'lien',
   tenant: 'tenant',
+  tenant_terms: 'tenant',
 };

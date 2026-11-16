@@ -6,6 +6,7 @@ import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { useSearchDialog } from '../store/searchDialog';
 import { DataDatesLazy } from '../lazyScreens';
+import { SOURCES_LINK_TEXT } from './Disclaimer';
 import {
   IconCheck,
   IconEdit,
@@ -284,6 +285,11 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         <Suspense fallback={<DataDatesShell />}>
           <DataDatesLazy.Component />
         </Suspense>
+        {!collapsed && (
+          <Link to="/sources" className="mt-1 block text-xs text-ink-muted underline" data-testid="sidebar-sources-link">
+            {SOURCES_LINK_TEXT}
+          </Link>
+        )}
       </div>
 
       <div className="flex items-center gap-2.5 border-t border-border px-6 py-3.5">
