@@ -105,6 +105,8 @@ npm run check:release
 
 ## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
 
+결정: 보류(D6, 2026-11-16 영현님 답 — 그대로 push인지 새 저장소인지 아직 정하지 않음. P23에서도 아무것도 실행하지 않았다).
+
 - [ ] 백업 브랜치 `backup/before-coord-purge` 삭제 여부(H-13) — 브이월드 지오코더 좌표가 남아 있다.
   ```
   git branch -a                                   # backup/before-coord-purge 확인
