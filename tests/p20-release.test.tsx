@@ -56,16 +56,16 @@ describe('P20 E-2 H-03 대표자 판정', () => {
 });
 
 describe('P20 E-3 build:brokers --no-rep', () => {
-  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/brokers-detail.json'), 'utf8')) as { fields: string[]; details: Record<string, [string | null, string, string]> };
-  const brokers = Object.entries(real.details).map(([id, [rep_name, address, status]]) => ({ id, rep_name, address, status }));
+  // P21: 공개 파일은 이미 대표자 없는 판([주소, 상태])이라 가상의 대표자 이름을 붙여 대표자 있는 판을 만든 뒤 뺀다
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/brokers-detail.json'), 'utf8')) as { fields: string[]; details: Record<string, [string, string]> };
+  const brokers = Object.entries(real.details).map(([id, [address, status]], i) => ({ id, rep_name: i % 2 ? null : `가상대표${i}`, address, status }));
   const noRep = detailFileOf('2026-11-16', brokers, true);
   const text = JSON.stringify(noRep);
-  it('파일에 rep_name 문자열도 대표자 이름도 없다, 스키마 통과, 기본(지금 공개 파일)은 그대로', () => {
+  it('파일에 rep_name 문자열도 대표자 이름도 없다, 스키마 통과, 공개 파일도 대표자 없는 판', () => {
     expect(text).not.toContain('rep_name');
     expect(BrokerDetailsFileSchema.safeParse(noRep).success).toBe(true);
-    const someRep = brokers.find((b) => b.rep_name)!.rep_name!;
-    expect(text).not.toContain(`"${someRep}"`);
-    expect(real.fields).toEqual(['rep_name', 'address', 'status']);
+    expect(text).not.toContain('가상대표0');
+    expect(real.fields).toEqual(['address', 'status']);
     const merged = mergeBrokers([{ id: brokers[0]!.id } as never], noRep);
     expect(merged[0]!.rep_name).toBeNull();
     expect(merged[0]!.address).toBe(brokers[0]!.address);

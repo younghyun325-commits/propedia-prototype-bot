@@ -6,6 +6,7 @@
  * - 좌표: 원자료 X·Y(UTM-K) → WGS84. 같은 PNU의 GIS 건물 중심점과 거리 중앙값이 50m를 넘으면 좌표계 판단이 틀린 것으로 보고 실패.
  * - 인접 동: public/data/map/base/bjd.geojson에서 경계가 닿는 동(5m 허용) → bjd-adjacency.json.
  * - 원자료가 없거나 meta.status가 'unavailable'이면 빈 brokers.json(status 'unavailable')을 만든다(S15 "자료 준비 중").
+ * - P21 A 대표자 성명: 배포 관문 H-03이 open이면 기본으로 뺀다(= --no-rep, 넣으려면 --with-rep). confirmed면 기본으로 넣는다(repModeFor).
  * - 크기 목표 gzip 80KB. 한 파일이면 143KB라 이름·전화(와 연결에 쓰는 동·PNU·좌표) 외 필드(대표자·주소·상태)를
  *   사전 파일 brokers-detail.json(id → [대표자, 주소, 상태])으로 나눴다. 주소는 줄이지 않는다.
  */
@@ -25,12 +26,13 @@ import {
 import { scanDescriptionFields } from '../../src/lib/wording';
 import { BROKER_RAW_DIR, BROKER_SOURCE, type BrokerMeta } from './fetch';
 import { bjdAdjacency, selectBrokers } from './parse';
+import YAML from 'yaml';
 
 const ROOT = process.cwd();
 const G = path.join(ROOT, 'public', 'data', 'gangnam');
 export const BROKERS_PATH = path.join(G, 'brokers.json');
-/** P20 E-3 `npm run build:brokers -- --no-rep`: 대표자 성명을 파일에 쓰지 않는다 */
-const NO_REP = process.argv.includes('--no-rep');
+/** P20 E-3 / P21 A: 대표자 성명을 쓸지는 repModeFor(배포 관문 H-03 상태 + --with-rep·--no-rep)로 정한다 */
+export const GATES_FILE = path.join(ROOT, 'data-src', 'release-gates.yaml');
 export const DETAIL_PATH = path.join(G, 'brokers-detail.json');
 export const ADJ_PATH = path.join(G, 'bjd-adjacency.json');
 export const BROKERS_GZIP_MAX = 80 * 1024;
@@ -48,7 +50,33 @@ function median(xs: number[]): number | null {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
+/**
+ * P21 A 대표자 성명 포함 여부(H-03 안전 기본값).
+ *  - H-03이 open(또는 관문 파일·행을 못 읽음)이면 기본은 빼기(= --no-rep). `--with-rep`을 줄 때만 넣는다.
+ *  - H-03이 confirmed면 기본은 넣기. `--no-rep`을 주면 뺀다.
+ */
+export function repModeFor(
+  argv: readonly string[],
+  gatesFile = GATES_FILE,
+): { includeRep: boolean; h03: 'open' | 'confirmed' | 'unknown'; reason: string } {
+  let h03: 'open' | 'confirmed' | 'unknown' = 'unknown';
+  try {
+    const gates = YAML.parse(fs.readFileSync(gatesFile, 'utf8')) as { id?: string; status?: string }[];
+    const g = Array.isArray(gates) ? gates.find((x) => x?.id === 'H-03') : undefined;
+    if (g?.status === 'open' || g?.status === 'confirmed') h03 = g.status;
+  } catch {
+    h03 = 'unknown';
+  }
+  if (argv.includes('--no-rep')) return { includeRep: false, h03, reason: '--no-rep' };
+  if (argv.includes('--with-rep')) return { includeRep: true, h03, reason: '--with-rep' };
+  if (h03 === 'confirmed') return { includeRep: true, h03, reason: 'H-03 confirmed(기본: 넣기)' };
+  return { includeRep: false, h03, reason: `H-03 ${h03}(기본: 빼기, 넣으려면 --with-rep)` };
+}
+
 export function main(): void {
+  const repMode = repModeFor(process.argv);
+  const NO_REP = !repMode.includeRep;
+  console.log(`대표자 성명: ${repMode.includeRep ? '넣음' : '뺌'} — ${repMode.reason}`);
   const metaPath = path.join(BROKER_RAW_DIR, 'meta.json');
   const rawPath = path.join(BROKER_RAW_DIR, 'brokers.json');
   const meta = fs.existsSync(metaPath) ? readJson<BrokerMeta>(metaPath) : null;

@@ -127,9 +127,14 @@ describe('P18 D S15 중개사무소 찾기', () => {
   }, 30000);
 
   it('대표자가 자료에 없으면 줄 끝 "등록 정보 확인"(서울부동산정보광장, 새 탭, 검색어 없음)', async () => {
-    const det = JSON.parse(baseFiles['/data/gangnam/brokers-detail.json']!);
-    for (const k of Object.keys(det.details)) det.details[k][0] = null;
-    files['/data/gangnam/brokers-detail.json'] = JSON.stringify(det);
+    // P21: 공개 파일은 H-03 확인 전이라 대표자 필드가 없는 판([주소, 상태]). 대표자 필드는 있지만 값이 비어 있는 판을 만들어 본다.
+    const det = JSON.parse(baseFiles['/data/gangnam/brokers-detail.json']!) as { fields: string[]; details: Record<string, unknown[]> };
+    const off = det.fields[0] === 'rep_name' ? 1 : 0;
+    files['/data/gangnam/brokers-detail.json'] = JSON.stringify({
+      ...det,
+      fields: ['rep_name', 'address', 'status'],
+      details: Object.fromEntries(Object.entries(det.details).map(([k, d]) => [k, [null, d[off], d[off + 1]]])),
+    });
     setAll({}, { favorites: [DOGOK] });
     renderAt('/analyze/agents');
     const g = await screen.findByTestId('broker-group', {}, T);

@@ -63,7 +63,7 @@ export function releaseReport(root = ROOT): ReleaseReport {
   else {
     for (const h of checkDist(dist)) problems.push(`dist: ${h.file} — ${h.why}${h.needle ? ` (${h.needle})` : ''}`);
     if (open.some((g) => g.id === 'H-03') && distHasRepName(dist))
-      problems.push('막힘: H-03(대표자 성명 공개 여부)이 열려 있는데 dist/data/gangnam/brokers-detail.json에 대표자 이름이 있어요 → npm run build:brokers -- --no-rep 후 다시 빌드');
+      problems.push('막힘: H-03(대표자 성명 공개 여부)이 열려 있는데 dist/data/gangnam/brokers-detail.json에 대표자 이름이 있어요 → npm run build:brokers(H-03이 열려 있으면 기본으로 뺌) 후 다시 빌드');
   }
   const secrets = collectSecrets();
   for (const dir of [dist, path.join(root, 'public', 'data')])

@@ -625,12 +625,12 @@ export default function S11RequiredReturnPage() {
           />
           <ShortfallNote shortfallMan={opp.price.shortfallMan} />
           {composition && (
-            <p
+            <div
               className="rounded-control bg-surface px-4 py-3 text-sm text-ink"
               data-testid="funding-composition"
             >
               {composition.text} <TraceButton trace={composition.calc.trace} />
-            </p>
+            </div>
           )}
           {opp.use !== 'live' && <DepositNotes testId="s11-deposit-notes" />}
           {sel?.assetType === 'officetel' && (

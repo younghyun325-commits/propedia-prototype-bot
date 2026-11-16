@@ -24,7 +24,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "확인 전에 배포하면 npm run build:brokers -- --no-rep 로 만든 파일을 쓴다"
+  note: "P21부터 build:brokers는 이 관문이 open이면 대표자 필드를 기본으로 뺀다(confirmed로 바꾸고 다시 빌드하면 넣음)"
   affects: ["public/data/gangnam/brokers-detail.json#rep_name"]
 
 - id: H-04

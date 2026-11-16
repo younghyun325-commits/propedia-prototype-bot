@@ -842,12 +842,12 @@ function RowDetail({
             전세 3년 변동률{' '}
             <span className="rounded bg-white px-1 text-[11px] font-normal">과거 기록</span>
           </h4>
-          <p className="text-sm text-ink-sub">
+          <div className="text-sm text-ink-sub">
             {r.jeonse_change_3y.value === null
               ? JEONSE_CHANGE_NULL_TEXT
               : `${pct1(r.jeonse_change_3y.value)} (전세 거래 ${r.jeonse_change_3y.n}건)`}{' '}
             <TraceButton trace={r.trace.jeonse_change_3y} />
-          </p>
+          </div>
           {dep && reverseJeonseNote(r.jeonse_change_3y.value) && (
             <p className="text-sm text-ink-sub" data-testid="reverse-jeonse-note">
               {reverseJeonseNote(r.jeonse_change_3y.value)}

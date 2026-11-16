@@ -15,6 +15,7 @@ import {
   priceSourceChip,
 } from '../../lib/estimateView';
 import { formatManShort } from '../../lib/money';
+import { occurrenceKeys, tradeKeyBase } from '../../lib/rowKeys';
 import { useAnalysisStore } from '../../store/analysis';
 import { focusRing } from '../../components/form/styles';
 
@@ -91,8 +92,8 @@ function OfficetelPricePanel() {
                   ))}
                 </ul>
                 <ul className="space-y-0.5">
-                  {row.comps.map((c) => (
-                    <li key={`${c.contract_date}-${c.floor}-${c.price_man}-${c.area_m2}`}>
+                  {row.comps.map((c, i, all) => (
+                    <li key={occurrenceKeys(all, tradeKeyBase)[i]}>
                       {c.contract_date} · 전용 {c.area_m2.toFixed(1)}㎡ · {c.floor}층 ·{' '}
                       {formatManShort(c.price_man)} → 보정 {formatManShort(c.adj_price_man)}
                     </li>
@@ -267,8 +268,8 @@ function ApartmentPricePanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {row.comps.map((c) => (
-                      <tr key={`${c.contract_date}-${c.floor}-${c.price_man}-${c.area_m2}`}>
+                    {row.comps.map((c, i, all) => (
+                      <tr key={occurrenceKeys(all, tradeKeyBase)[i]}>
                         <td>{c.contract_date}</td>
                         <td>{c.area_m2.toFixed(1)}㎡</td>
                         <td>{c.floor}층</td>
@@ -291,8 +292,8 @@ function ApartmentPricePanel() {
         <div className="mt-3">
           <p className="text-xs text-ink-muted">최근 실거래(눌러서 그 가격으로 채우기)</p>
           <ul className="mt-1 space-y-1">
-            {recent.map((t) => (
-              <li key={`${t.contract_date}-${t.floor}-${t.price_man}-${t.area_m2}`}>
+            {recent.map((t, i, all) => (
+              <li key={occurrenceKeys(all, tradeKeyBase)[i]}>
                 <button
                   type="button"
                   onClick={() =>

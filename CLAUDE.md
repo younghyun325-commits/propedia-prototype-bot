@@ -348,7 +348,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   라우트 오류는 components/RouteError.tsx(errorElement). 저장값 손상은 src/store/recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전 → 형식이 맞는 부분만, 원본은
   `propedia-backup-손상-<시각>` 키 하나, 안내 한 번). 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
 - (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-13, 영현님만 confirmed로 바꿈) + `npm run check:release`
-  (열린 관문이면 실패, 일반 test·CI에 넣지 않음). H-03 확인 전 배포는 `npm run build:brokers -- --no-rep`(대표자 필드 없는 brokers-detail.json).
+  (열린 관문이면 실패, 일반 test·CI에 넣지 않음). (P21 A) `npm run build:brokers`는 H-03이 open(또는 관문 파일을 못 읽음)이면 기본으로 대표자 필드를 뺀다(`repModeFor`, 넣으려면 `--with-rep`), confirmed면 넣는다(`--no-rep`으로 뺄 수 있음). 공개 brokers-detail.json은 지금 [주소, 상태]만.
 
 ## 2. 기술 스택
 
@@ -739,7 +739,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P18 화면별 지연 로드·연락 준비 흐름(S15 중개사무소·S16 통화 준비·S17 통화 기록)** ← 완료(2026-11-16, 배포 없음)
 - **P19 검토 준비(통화 대본 보완·검토용 프리셋·현황 화면·출처 화면·체크리스트·배포 준비 문서)** ← 완료(2026-11-16, 배포 없음)
 - **P20 검토 전 자체 감사(규칙 표시 전수 감사·기준 시나리오 정정·자동 검사·배포 관문 명령)** ← 완료(2026-11-16, 배포 없음)
-- **P21 이후** 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P21 검토 전 잔여 정리(H-03 안전 기본값·React 경고·결정 시트 docs/review/DECISIONS.md)** ← 완료(2026-11-16, 배포 없음)
+- **P22 이후** DECISIONS.md D1~D7 답 반영, 영현님 검토 결과 반영, HUMAN_TODO 배포 전 필수(H-01~H-13), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1060,3 +1061,17 @@ E: release-gates.yaml(H-01~H-13 open), check:release(열린 관문 13 + H-03 대
 끝: 테스트 1,254개(+133, 용어 1개는 review:terms 전용이라 건너뜀), 첫 화면 JS 97.0KB(오류 안내·복구 안내 포함, 자료 로더는 다시 시도 때만 받음), lint 0 오류·경고 29, build·check:dist --strict·check:secrets·review:screens 통과.
 해석: 규칙 표식이 "숫자 옆"이 아니라 같은 카드에 있는 곳(도우미 표·S13 패널)은 카드 안 한 줄로 두었다(접기 목록을 따로 만들지 않음). source_hint의 "10·15 주택시장 안정화 대책"·"제2금융권"·"1주택"은 문서·용어 이름이라 숫자 금지 검사에서 뺐다.
 화면 간 일치 검사에서 S12 '전세 중앙값'(면적 보정값)과 S10·S11·S16 '전세 중앙값'(보정 전)은 같은 시나리오에서 같은 단지가 겹치지 않아 비교되지 않았다(다른 값을 같은 이름으로 부를 수 있음 — 검토 항목).
+
+**2026-11-16 · P21** — 검토 전 잔여 정리. 배포 없음(push·vercel·브랜치 삭제·이력 고쳐쓰기·Vercel 설정 변경 안 함). 시작: 테스트 1,254개 통과·1개 건너뜀, 첫 화면 JS gzip 97.0KB, lint 0 오류·경고 29, .git 53MB.
+A: `build:brokers` 기본값을 배포 관문 H-03 상태로 정한다(scripts/brokers/build.ts `repModeFor`: open·관문 파일 못 읽음 → 대표자 뺌, `--with-rep`일 때만 넣음 / confirmed → 넣음, `--no-rep`으로 뺌).
+기본 빌드로 공개 파일을 다시 만들었다: brokers-detail.json `fields` [rep_name, address, status] → [address, status](2,947곳 주소·상태 모두 같음, rep_name 문자열 없음), brokers.json `counts.with_rep_name` 2,947 → 0,
+세 파일 `generated_at`만 그 밖 변화. S15는 모든 사무소에 대표자 줄 대신 "등록 정보 확인" 링크. check:release의 "막힘: H-03 … 대표자 이름" 줄이 사라지고 관문 표만 남음(열린 관문 13/13, exit 1).
+B: React 경고 — S12 동 펼침 "전세 3년 변동률"의 `<p>` 안 근거 버튼(`<details>`) → `<div>`, 같은 경고가 S11 "자금 구성" 줄에도 있어(React가 같은 경고를 한 번만 내 S12를 고친 뒤 드러남) 같이 고침.
+S06 단지 시세 패널(비교 사례 표·목록, 최근 실거래)의 중복 key → src/lib/rowKeys.ts `occurrenceKeys`(계약일·층·가격·면적 조합에 같은 조합이 다시 나오면 #2…). 화면용 행에 거래 id·동이 없어서다.
+원인은 원자료: 국토교통부 응답에 모든 필드가 같은 매매가 두 번 온 경우(파생 trades.json trade_id '-2' 42건, 공개 trades.json 묶음 안 4건 — 은마 2026-10-31 14층 35억 등, estimates comps 14건)이고 고치지 않았다.
+시나리오 4 × 17화면(펼칠 수 있는 줄·근거를 모두 연 상태) 렌더 텍스트 전후 차이 0/68, key·중첩 경고 10 → 0. S11 최근 월세 목록도 같은 key 방식이지만 경고가 나지 않아 두었다.
+C·D: docs/review/DECISIONS.md(D1 용어 8개념·D2 전세 중앙값 이름·D3 시나리오 1 단지·D4 읽지 않는 규칙 7·D5 검증 기록 빈 규칙 8·D6 git 이력·D7 대표자, 답 칸 비움, 아무것도 반영 안 함).
+REVIEW_CHECKLIST.md에 D3 링크·`[D1]`·`[D2]` 표시·S15 대표자 표시 변경, ISSUES.md 머리 한 줄, HUMAN_TODO H-03에 기본값·D7 링크.
+끝: 테스트 1,262개 통과·1개 건너뜀(+8, tests/p21-rep-default), 첫 화면 JS 97.0KB, lint 0 오류·경고 29, .git 53MB. build·check:dist --strict·check:secrets·review:screens(넘침 0건)·review:expected(expected.json 바뀜 없음, S15 0 · 147) 통과.
+해석: 관문 파일을 못 읽으면 보수적으로 뺀다. D3 (c)(등급 B 이상·동 제한 없음)는 지금 자료로 (b)와 같은 단지가 뽑힌다. D2 (a)의 "(단지 전체)"는 실제로는 단지×평형대 값이라 괄호 말도 결정 항목으로 남겼다.
+작업 중 같은 저장소의 다른 세션이 CLAUDE.md 1-1(P20 줄)·HUMAN_TODO H-03·DEPLOY_PREP H-03·release-gates.yaml H-03 note를 이 작업과 같은 내용으로 고쳐 두어 그대로 이어 썼다(status는 open 그대로).
