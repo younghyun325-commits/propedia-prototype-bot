@@ -47,9 +47,9 @@ export const STEPS = [
   { step: 3, label: '기회비용 비교', crumb: '새 분석 · 기회비용 비교' },
   { step: 4, label: '조건에 맞는 지역', crumb: '새 분석 · 지역 목록' },
   { step: 5, label: '동네 지도', crumb: '새 분석 · 동네 지도' },
-  // P14: S14 즐겨찾기 정리(기본형). P15: S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(셋 다 준비 중)
+  // P14: S14 즐겨찾기 정리(기본형). P18: S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(연락 준비)
   { step: 6, label: '즐겨찾기 정리', crumb: '새 분석 · 즐겨찾기 정리' },
-  { step: 7, label: '중개사무소 찾기', crumb: '새 분석 · 중개사무소 찾기' },
+  { step: 7, label: '연락 준비', crumb: '새 분석 · 연락 준비' },
 ] as const;
 
 export const FUNDING_SUBSTEPS: { key: FundingSubstep; label: string }[] = [
@@ -223,31 +223,33 @@ export const SCREENS: ScreenDef[] = [
     id: 'S15',
     path: '/analyze/agents',
     step: 7,
-    badge: '중개사무소 찾기',
-    title: '중개사무소 찾기',
-    description: '준비 중이에요(P18).',
+    badge: '연락 준비 · 중개사무소 찾기',
+    title: '즐겨찾기 단지 근처 중개사무소예요',
+    description:
+      '공개된 등록 정보(사무소명·등록번호·주소·전화)만 보여 줘요. 순위나 평점은 매기지 않아요. 연락할 곳을 담아 두세요.',
     navLabel: '중개사무소 찾기',
-    summaryTitle: '즐겨찾기',
+    summaryTitle: '연락 준비',
   },
   {
     id: 'S16',
-    path: '/analyze/step-16',
+    path: '/analyze/call-prep',
     step: 7,
-    badge: '통화 준비',
-    title: '통화 준비',
-    description: '준비 중이에요.',
+    badge: '연락 준비 · 통화 준비',
+    title: '통화 전에 말할 것과 물어볼 것을 정리해요',
+    description:
+      '켠 조건만 통화 대본에 들어가요. 참고 정보는 나만 보는 정보예요. 이 내용은 이 기기에만 저장돼요.',
     navLabel: '통화 준비',
-    summaryTitle: '즐겨찾기',
+    summaryTitle: '연락 준비',
   },
   {
     id: 'S17',
-    path: '/analyze/step-17',
+    path: '/analyze/call-log',
     step: 7,
-    badge: '통화 기록',
-    title: '통화 기록',
-    description: '준비 중이에요.',
+    badge: '연락 준비 · 통화 기록',
+    title: '통화한 내용을 남겨요',
+    description: '통화 하나에 기록 하나. 호가는 추정 범위와 나란히 위치만 보여 줘요.',
     navLabel: '통화 기록',
-    summaryTitle: '즐겨찾기',
+    summaryTitle: '연락 준비',
   },
 ];
 

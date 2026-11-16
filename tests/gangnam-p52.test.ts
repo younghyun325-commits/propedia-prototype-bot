@@ -527,6 +527,11 @@ describe('원칙: 좌표 출처', () => {
     const MAP_DIR = path.join(ROOT, 'public', 'data', 'map');
     for (const f of [...jsonFiles(path.join(ROOT, 'public', 'data'))].filter((x) => !x.startsWith(MAP_DIR))) {
       const data = JSON.parse(fs.readFileSync(f, 'utf8')) as unknown;
+      // P18: 중개사무소 좌표는 원자료 X·Y(UTM-K)를 바꾼 값이고 파일 머리에 그 출처를 적는다(지오코더 아님)
+      if (path.basename(f) === 'brokers.json') {
+        expect((data as { coord_source?: string }).coord_source).toBe('source_xy_utmk');
+        continue;
+      }
       for (const o of objectsWithLat(data)) {
         if ('reason' in o) continue; // stats.json 의심 목록(좌표를 쓰지 않은 값)
         n++;

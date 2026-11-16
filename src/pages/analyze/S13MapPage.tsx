@@ -18,7 +18,15 @@ import { complexGosiLines } from '../../lib/gosiView';
 import { formatManShort } from '../../lib/money';
 import { officetelDisplayName } from '../../lib/officetelNotes';
 import { buildOfficetelRegionsInput, buildRegionsInput } from '../../lib/regionsModel';
-import { bjdFromSearch, S13_MATCH_CHIP } from '../../lib/s13Model';
+import {
+  bjdFromSearch,
+  S13_ALL_MATCH_LABEL,
+  S13_ALL_MATCH_SUFFIX,
+  S13_EDU_ONLY_LABEL,
+  S13_EDU_ONLY_SUFFIX,
+  S13_MATCH_CHIP,
+  s13MatchLegend,
+} from '../../lib/s13Model';
 import {
   complexStatuses,
   dongSummaryOf,
@@ -162,17 +170,30 @@ function DongPanel({
         </ul>
         {eduChips.length > 0 &&
           summaries.map((s) => (
-            <p key={s.asset} className="mt-1" data-testid={`dong-edu-pass-${s.asset}`}>
-              {ASSET_TEXT[s.asset]} · 교육 조건({eduChips.join(' · ')})을 만족하는 단지{' '}
-              <span className="font-semibold">{s.edu_pass ?? 0}곳</span>
-              {s.edu_excluded + s.edu_unknown > 0 && (
-                <span className="text-ink-muted">
-                  {' '}
-                  (가격 조건은 맞지만 교육 조건으로 빠짐 {s.edu_excluded}곳
-                  {s.edu_unknown > 0 ? ` · 위치·자료 없음 ${s.edu_unknown}곳` : ''})
+            <div key={s.asset} className="mt-1">
+              <p className="text-ink-muted">
+                {ASSET_TEXT[s.asset]} · 교육 조건({eduChips.join(' · ')})
+              </p>
+              <p data-testid={`dong-edu-pass-${s.asset}`}>
+                {S13_EDU_ONLY_LABEL}{' '}
+                <span className="font-semibold">{s.edu_pass ?? 0}곳</span>
+                {S13_EDU_ONLY_SUFFIX}
+              </p>
+              <p data-testid={`dong-all-pass-${s.asset}`}>
+                {S13_ALL_MATCH_LABEL}{' '}
+                <span className="font-semibold">
+                  {s.matches === null ? '자금 계획 전' : `${s.matches}곳`}
                 </span>
-              )}
-            </p>
+                {S13_ALL_MATCH_SUFFIX}
+                {s.edu_excluded + s.edu_unknown > 0 && (
+                  <span className="text-ink-muted">
+                    {' '}
+                    (가격 조건은 맞지만 교육 조건으로 빠짐 {s.edu_excluded}곳
+                    {s.edu_unknown > 0 ? ` · 위치·자료 없음 ${s.edu_unknown}곳` : ''})
+                  </span>
+                )}
+              </p>
+            </div>
           ))}
         <p className="mt-1 text-ink-muted">
           동 경계 안 시설 수 · 거리는 직선거리(걸어서 재는 거리가 아니에요)
@@ -203,7 +224,7 @@ function DongPanel({
       <section className="text-xs text-ink-muted">
         <p>
           <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#5d34a9] align-middle" />{' '}
-          {S13_MATCH_CHIP}
+          <span data-testid="legend-match">{s13MatchLegend(eduChips.length > 0)}</span>
           <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#b9a3e0] align-middle" />{' '}
           그 밖
           <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-[#8b9099] bg-white align-middle" />{' '}

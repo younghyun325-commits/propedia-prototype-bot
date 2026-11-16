@@ -6,6 +6,15 @@
 import { getScreen } from '../screens';
 
 export const S13_MATCH_CHIP = '조건 맞음';
+/** P18 B-1 '이 동' 탭 교육 숫자 이름(지도 범례도 같은 이름) */
+export const S13_EDU_ONLY_LABEL = '교육 조건만 만족한 단지';
+export const S13_EDU_ONLY_SUFFIX = '(가격 무관)';
+export const S13_ALL_MATCH_LABEL = '가격·교육 조건을 모두 만족한 단지';
+export const S13_ALL_MATCH_SUFFIX = '(지도에 진하게)';
+/** 범례·칩 문구: 교육 조건이 있으면 '가격·교육 조건을 모두 만족한 단지', 없으면 '조건 맞음' */
+export function s13MatchLegend(hasEdu: boolean): string {
+  return hasEdu ? S13_ALL_MATCH_LABEL : S13_MATCH_CHIP;
+}
 export const MAP_LINK_LABEL = '지도에서 보기';
 
 const BJD_RE = /^\d{10}$/;

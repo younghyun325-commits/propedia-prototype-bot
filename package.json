@@ -43,9 +43,12 @@
     "map:summary": "tsx scripts/map/snapshot-summary.ts",
     "build:pnu-overrides": "tsx scripts/build-pnu-overrides.ts",
     "fetch:indices": "tsx scripts/fetch-indices.ts",
-    "fetch:education": "tsx scripts/education/fetch.ts",
+    "fetch:education": "tsx scripts/education/fetch.ts && npm run fetch:academies-seoul",
     "build:education": "tsx scripts/education/build.ts",
-    "build:indices": "tsx scripts/build-indices.ts"
+    "build:indices": "tsx scripts/build-indices.ts",
+    "fetch:academies-seoul": "tsx scripts/education/fetch-seoul-academies.ts",
+    "fetch:brokers": "tsx scripts/brokers/fetch.ts",
+    "build:brokers": "tsx scripts/brokers/build.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

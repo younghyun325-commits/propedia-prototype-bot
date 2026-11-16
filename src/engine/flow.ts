@@ -11,6 +11,9 @@
  * - P11: S13(P13부터 동네 지도)은 S09 미완료여도 들어간다(장소 탐색만 하는 경우).
  * - P14: S13 → S14(즐겨찾기 정리) → S15~S17(준비 중, NOT_READY). S14 완료 조건은 즐겨찾기 1개 이상(favoritesDone).
  *   S13의 '다음'은 지도 아래 바("다음 · 즐겨찾기 정리 (n개)", 0개면 비활성, P15 A-1). 마지막 화면은 S17.
+ * - P18: S15 중개사무소 찾기 → S16 통화 준비 → S17 통화 기록을 연다(준비 중 없음). 완료 조건:
+ *   S15 담은 사무소 1곳 이상(contactsDone), S16 준비 화면을 연 적 있음(callPrepDone), S17 기록 1건 이상(callLogsDone).
+ *   S15·S16은 완료 조건을 채워야 "다음"으로 간다. S17이 마지막 화면이고 progress 100%.
  */
 import { SCREENS, type ScreenId } from '../screens';
 
@@ -24,10 +27,16 @@ export interface FlowState {
   fundingReady?: boolean;
   /** P14 즐겨찾기 개수(S13 다음 바·S14 완료). undefined면 판단하지 않는다 */
   favorites?: number;
+  /** P18 S15에서 담은 사무소 수. undefined면 판단하지 않는다 */
+  contacts?: number;
+  /** P18 S16 준비 화면을 연 적 있는지 */
+  callPrepOpened?: boolean;
+  /** P18 S17 통화 기록 수 */
+  callLogs?: number;
 }
 
-/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P14: S15~S17 */
-export const NOT_READY_SCREENS: readonly ScreenId[] = ['S15', 'S16', 'S17'];
+/** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P18: 없음(S15~S17을 열었다) */
+export const NOT_READY_SCREENS: readonly ScreenId[] = [];
 /** P14 다음 화면으로 가려면 즐겨찾기가 1개 이상 있어야 하는 화면(S13 다음 바, S14 완료 조건) */
 export const NEEDS_FAVORITES: readonly ScreenId[] = ['S13', 'S14'];
 
@@ -35,6 +44,19 @@ export const NEEDS_FAVORITES: readonly ScreenId[] = ['S13', 'S14'];
 export function favoritesDone(state: FlowState): boolean {
   return (state.favorites ?? 0) >= 1;
 }
+/** P18 S15 완료: 담은 사무소 1곳 이상 */
+export function contactsDone(state: FlowState): boolean {
+  return (state.contacts ?? 0) >= 1;
+}
+/** P18 S16 완료: 사무소 하나를 골라 준비 화면을 연 적 있음 */
+export function callPrepDone(state: FlowState): boolean {
+  return state.callPrepOpened === true;
+}
+/** P18 S17 완료: 기록 1건 이상 */
+export function callLogsDone(state: FlowState): boolean {
+  return (state.callLogs ?? 0) >= 1;
+}
+
 /** S09 계산이 끝나야 들어가는 화면 */
 export const NEEDS_FUNDING: readonly ScreenId[] = ['S10', 'S11'];
 
@@ -91,6 +113,9 @@ export function isNextBlocked(state: FlowState, current: ScreenId): boolean {
   if (current === ORDER[ORDER.length - 1]) return false;
   // P14: S13·S14는 즐겨찾기가 1개 이상이어야 다음으로(개수를 모르면 막지 않음). 대출 선택 전이어도 뒤 경로는 같다
   if (NEEDS_FAVORITES.includes(current)) return state.favorites !== undefined && !favoritesDone(state);
+  // P18: S15는 담은 사무소, S16은 준비 화면을 연 적이 있어야 다음으로(모르면 막지 않음)
+  if (current === 'S15') return state.contacts !== undefined && !contactsDone(state);
+  if (current === 'S16') return state.callPrepOpened !== undefined && !callPrepDone(state);
   const { screens, pendingAfter } = buildPath(state);
   if (pendingAfter === null) return false;
   return current === pendingAfter || !screens.includes(current);

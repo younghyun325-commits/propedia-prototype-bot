@@ -3,7 +3,7 @@
  * - 단지: 이름, 유형, 동, 평형대, 추정 시세 범위·신뢰도, 필요한 내 돈(전세·월세), 연결된 계획·사업 고시, 메모, 빼기, 순서 바꾸기(위/아래)
  *   숫자는 S12·S13과 같은 엔진(regionsModel → engine/regions assetRows)으로, 즐겨찾기한 평형대 기준이다.
  * - 필지: 지번·용도지역·면적만. 토지 정보는 저장하지 않으므로 이번 화면 세션에서 조회한 값만 보이고, 없으면 "지도에서 보기"로 다시 조회한다.
- * - 비교표·통화 준비는 만들지 않는다(P18). "다음 · 중개사무소 찾기"는 준비 중.
+ * - 비교표는 만들지 않는다. P18: "다음 · 중개사무소 찾기"를 켰다(즐겨찾기 1개 이상, 보이면 다음 화면 묶음을 미리 받음).
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
 import { educationSummaryLine } from '../../lib/educationView';
@@ -28,10 +28,11 @@ import { useAnalysisStore, type AnalysisSections } from '../../store/analysis';
 import { getScreen, nextButtonLabel } from '../../screens';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FAV_KIND_TEXT } from './S13Favorites';
+import { usePrefetchScreen } from '../../components/usePrefetchScreen';
 
 export const S14_EMPTY = '아직 별표한 단지가 없어요';
 export const S14_GO_MAP = '지도로 가기';
-/** P15 A-1 다음 버튼 규칙("다음 · {다음 화면 navLabel}"), 준비 중이라 비활성 */
+/** P15 A-1 다음 버튼 규칙("다음 · {다음 화면 navLabel}"). P18: 즐겨찾기가 있으면 켬 */
 export const S14_NEXT_LABEL = nextButtonLabel(getScreen('S15'));
 export const S14_PARCEL_RELOOKUP =
   '토지 정보는 저장하지 않아요. 지도에서 보기로 다시 조회해 주세요';
@@ -234,6 +235,7 @@ function FavoriteCard({
 
 export default function S14FavoritesPage() {
   const favorites = useAnalysisStore((s) => s.favorites);
+  const { attach: prefetchRef, onMouseEnter: prefetchHover, onFocus: prefetchFocus } = usePrefetchScreen<HTMLAnchorElement>(favorites.length ? 'S15' : undefined);
   const sorted = useMemo(() => [...favorites].sort((a, b) => a.order - b.order), [favorites]);
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
   const needOffi = sorted.some((f) => f.kind === 'officetel');
@@ -389,17 +391,31 @@ export default function S14FavoritesPage() {
         </ol>
       )}
       <div className="mt-6 flex items-center justify-end gap-3">
-        <span className="text-xs text-ink-muted">준비 중(P18)</span>
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          data-testid="s14-next"
-          className="rounded-control bg-border px-4 py-2 text-sm font-semibold text-ink-muted"
-          title={`${next.navLabel} 준비 중`}
-        >
-          {S14_NEXT_LABEL}
-        </button>
+        {sorted.length === 0 ? (
+          <>
+            <span className="text-xs text-ink-muted">단지를 하나 이상 별표해 주세요</span>
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              data-testid="s14-next"
+              className="rounded-control bg-border px-4 py-2 text-sm font-semibold text-ink-muted"
+            >
+              {S14_NEXT_LABEL}
+            </button>
+          </>
+        ) : (
+          <Link
+            to={next.path}
+            ref={prefetchRef}
+            onMouseEnter={prefetchHover}
+            onFocus={prefetchFocus}
+            data-testid="s14-next"
+            className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white"
+          >
+            {S14_NEXT_LABEL}
+          </Link>
+        )}
       </div>
     </ScreenLayout>
   );

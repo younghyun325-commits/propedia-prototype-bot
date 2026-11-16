@@ -248,3 +248,30 @@ export function termsAllowPublic(terms: string | null): boolean {
   if (/4유형|상업적 이용금지|변경금지/.test(terms)) return false;
   return /제한 없음|1유형/.test(terms);
 }
+
+// ── P18 B-2 학원 출처 고르기 ───────────────────────────────
+
+/** 1순위(서울시 학원 교습소정보)로 바꾸는 위치 비율 문턱(강남구 운영 중 학원 중 위치를 붙인 곳) */
+export const SEOUL_ACADEMY_SWITCH_RATE = 0.8;
+
+export interface AcademySourceChoice {
+  use: 'seoul' | 'sdsc2';
+  rate: number | null;
+  reason: string;
+}
+
+/**
+ * 강남구 운영 중 학원 수(total)와 위치를 붙인 수(located)로 출처를 정한다.
+ * 비율 ≥ 80%(경계 포함)이면 1순위, 아니면 2순위 유지(사유를 남긴다). 1순위 자료가 없으면 2순위.
+ */
+export function chooseAcademySource(
+  seoul: { total: number; located: number } | null,
+): AcademySourceChoice {
+  if (!seoul || seoul.total === 0)
+    return { use: 'sdsc2', rate: null, reason: '서울시 학원 교습소정보를 받지 않음(키 없음)' };
+  const rate = seoul.located / seoul.total;
+  const pct = `${(rate * 100).toFixed(1)}%`;
+  return rate >= SEOUL_ACADEMY_SWITCH_RATE
+    ? { use: 'seoul', rate, reason: `위치를 붙인 비율 ${pct} ≥ 80%라 1순위로 바꿈` }
+    : { use: 'sdsc2', rate, reason: `위치를 붙인 비율 ${pct} < 80%라 2순위 유지` };
+}

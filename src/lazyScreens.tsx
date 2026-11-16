@@ -1,0 +1,93 @@
+/**
+ * P18 A 화면 단위 지연 로드. S01~S17·404는 React.lazy로 각자의 묶음(chunk)에 둔다.
+ * 엔트리(첫 화면 JS)에는 앱 껍데기·라우터·store·공용 폼 컴포넌트만 남는다(npm run check:dist).
+ *
+ * lazyWithPreload: 한 번 받은 화면은 Suspense 없이 바로 그린다(미리 받기·테스트 setup의 preloadAllScreens).
+ * 네트워크 요청은 같은 출처의 정적 JS 파일(import())뿐이다.
+ */
+import { lazy, type ComponentType } from 'react';
+import type { ScreenId } from './screens';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Loader<P = any> = () => Promise<{ default: ComponentType<P> }>;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface PreloadableComponent<P = any> {
+  Component: ComponentType<P>;
+  load: () => Promise<unknown>;
+  /** 이미 받았는지(테스트·미리 받기 확인용) */
+  loaded: () => boolean;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyWithPreload<P extends Record<string, any>>(
+  loader: Loader<P>,
+): PreloadableComponent<P> {
+  let Comp: ComponentType<P> | null = null;
+  let pending: Promise<{ default: ComponentType<P> }> | null = null;
+  const load = () => {
+    pending ??= loader().then((m) => {
+      Comp = m.default;
+      return m;
+    });
+    return pending;
+  };
+  const Lazy = lazy(load);
+  function Screen(props: P) {
+    const C = Comp;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const L = Lazy as unknown as ComponentType<any>;
+    return C ? <C {...props} /> : <L {...props} />;
+  }
+  return { Component: Screen, load, loaded: () => Comp !== null };
+}
+
+/** 화면별 묶음. 경로 문자열로 import해야 Vite가 화면마다 파일을 나눈다 */
+export const SCREEN_LOADERS: Record<ScreenId, Loader> = {
+  S01: () => import('./pages/analyze/S01ConditionsPage'),
+  S02: () => import('./pages/analyze/S02FundingPage'),
+  S03: () => import('./pages/analyze/S03LoanCommonPage'),
+  S04: () => import('./pages/analyze/S04NoLoanPage'),
+  S05: () => import('./pages/analyze/S05CreditPage'),
+  S06: () => import('./pages/analyze/S06MortgagePage'),
+  S07: () => import('./pages/analyze/S07CreditProductsPage'),
+  S08: () => import('./pages/analyze/S08MortgageProductsPage'),
+  S09: () => import('./pages/analyze/S09FundingResultPage'),
+  S10: () => import('./pages/analyze/S10OpportunityPage'),
+  S11: () => import('./pages/analyze/S11RequiredReturnPage'),
+  S12: () => import('./pages/analyze/S12RegionsPage'),
+  S13: () => import('./pages/analyze/S13MapPage'),
+  S14: () => import('./pages/analyze/S14FavoritesPage'),
+  S15: () => import('./pages/analyze/S15BrokersPage'),
+  S16: () => import('./pages/analyze/S16CallPrepPage'),
+  S17: () => import('./pages/analyze/S17CallLogPage'),
+};
+
+export const SCREEN_COMPONENTS = Object.fromEntries(
+  Object.entries(SCREEN_LOADERS).map(([id, loader]) => [id, lazyWithPreload(loader)]),
+) as Record<ScreenId, PreloadableComponent>;
+
+export const NotFound = lazyWithPreload(() => import('./pages/NotFoundPage'));
+/** 요약 패널(엔진 계산을 써서 무겁다. 화면과 함께 받는다) */
+export const SummaryPanelLazy = lazyWithPreload(() => import('./components/SummaryPanel'));
+/** Ctrl K 검색 대화상자 본문(열 때만 받는다) */
+export const SearchDialogLazy = lazyWithPreload(() => import('./components/ComplexSearchDialog'));
+/** 사이드바 데이터 기준일(데이터 로더·zod 스키마를 써서 따로 받는다) */
+export const DataDatesLazy = lazyWithPreload(() => import('./components/DataDates'));
+
+/** 다음 화면 미리 받기(버튼이 보이거나 마우스를 올릴 때). 실패해도 화면은 나중에 다시 받는다 */
+export function prefetchScreen(id: ScreenId | undefined): void {
+  if (!id) return;
+  SCREEN_COMPONENTS[id].load().catch(() => {});
+}
+
+/** 모든 화면을 미리 받는다(테스트 setup에서 동기 렌더용) */
+export function preloadAllScreens(): Promise<unknown[]> {
+  return Promise.all([
+    ...Object.values(SCREEN_COMPONENTS).map((c) => c.load()),
+    NotFound.load(),
+    SummaryPanelLazy.load(),
+    SearchDialogLazy.load(),
+    DataDatesLazy.load(),
+  ]);
+}

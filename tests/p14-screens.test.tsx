@@ -134,7 +134,9 @@ describe('P14 D S13 하단 바 · S14', () => {
     // 순서 바꾸기·빼기
     fireEvent.click(within(cards[1]!).getByTestId('fav-up'));
     expect(useAnalysisStore.getState().favorites.sort((a, b) => a.order - b.order).map((f) => f.id)[0]).toBe('kapt:A13589802');
-    expect(screen.getByTestId('s14-next')).toBeDisabled();
+    // P18: 즐겨찾기가 있으면 S15로 가는 링크
+    expect(screen.getByTestId('s14-next')).not.toBeDisabled();
+    expect(screen.getByTestId('s14-next')).toHaveAttribute('href', '/analyze/agents');
     expect(screen.getByTestId('s14-next')).toHaveTextContent('다음 · 중개사무소 찾기');
   }, 20000);
 

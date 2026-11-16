@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SCREENS } from '../screens';
 import { useRules } from '../data/loadRules';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
-import SummaryPanel from './SummaryPanel';
 import { IconInfo } from './Icons';
-import ComplexSearchDialog from './ComplexSearchDialog';
+import SearchHotkey from './SearchHotkey';
+import ScreenSkeleton from './ScreenSkeleton';
+import { SummaryPanelLazy } from '../lazyScreens';
 
 /** 좌측 사이드바 + 상단 바 + 본문 + 우측 요약 패널(하단 고지 포함) */
 export default function AppShell() {
@@ -36,17 +37,26 @@ export default function AppShell() {
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           {fullBleed ? (
             <main className="relative flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden" data-testid="main-full">
-              <Outlet />
+              <Suspense fallback={<ScreenSkeleton screen={current} />}>
+                <Outlet />
+              </Suspense>
             </main>
           ) : (
             <main className="min-w-0 flex-1 px-8 py-10 lg:overflow-y-auto xl:px-12">
-              <Outlet />
+              {/* P18 A: 화면 묶음을 받는 동안 제목 + 회색 줄. 사이드바·상단 바는 그대로 */}
+              <Suspense fallback={<ScreenSkeleton screen={current} />}>
+                <Outlet />
+              </Suspense>
             </main>
           )}
-          {current && !fullBleed && <SummaryPanel screen={current} />}
+          {current && !fullBleed && (
+            <Suspense fallback={<div className="hidden shrink-0 border-l border-border bg-white lg:block lg:w-summary" aria-hidden="true" />}>
+              <SummaryPanelLazy.Component screen={current} />
+            </Suspense>
+          )}
         </div>
       </div>
-      <ComplexSearchDialog />
+      <SearchHotkey />
     </div>
   );
 }

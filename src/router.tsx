@@ -1,29 +1,9 @@
 import { Navigate, createBrowserRouter, type RouteObject } from 'react-router-dom';
-import type { ComponentType } from 'react';
+import { Suspense } from 'react';
 import AppShell from './components/AppShell';
-import NotFoundPage from './pages/NotFoundPage';
-import * as P from './pages/analyze';
-import { SCREENS, type ScreenId } from './screens';
-
-const PAGES: Record<ScreenId, ComponentType> = {
-  S01: P.S01ConditionsPage,
-  S02: P.S02FundingPage,
-  S03: P.S03LoanCommonPage,
-  S04: P.S04NoLoanPage,
-  S05: P.S05CreditPage,
-  S06: P.S06MortgagePage,
-  S07: P.S07CreditProductsPage,
-  S08: P.S08MortgageProductsPage,
-  S09: P.S09FundingResultPage,
-  S10: P.S10OpportunityPage,
-  S11: P.S11RequiredReturnPage,
-  S12: P.S12RegionsPage,
-  S13: P.S13MapPage,
-  S14: P.S14FavoritesPage,
-  S15: P.S15NotReadyPage,
-  S16: P.S16NotReadyPage,
-  S17: P.S17NotReadyPage,
-};
+import { SCREENS } from './screens';
+// P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
+import { NotFound, SCREEN_COMPONENTS } from './lazyScreens';
 
 /** 개발 확인 화면 경로(사이드바에 넣지 않음). P11 C-1: 개발 서버(import.meta.env.DEV)에서만 등록한다 */
 export const DEV_PATHS = [
@@ -90,12 +70,19 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
     {
       element: <AppShell />,
       children: SCREENS.map((s) => {
-        const Page = PAGES[s.id];
+        const Page = SCREEN_COMPONENTS[s.id].Component;
         return { path: s.path, element: <Page /> };
       }),
     },
     ...(dev ? devRoutes : []),
-    { path: '*', element: <NotFoundPage /> },
+    {
+      path: '*',
+      element: (
+        <Suspense fallback={null}>
+          <NotFound.Component />
+        </Suspense>
+      ),
+    },
   ];
 }
 

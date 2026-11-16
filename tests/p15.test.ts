@@ -15,15 +15,14 @@ import { FIRST_SCREEN_JS_BUDGET_KB, firstScreenJs, staticImports } from '../scri
 import { MapSnapshotSummarySchema } from '../src/data/mapData';
 
 describe('A-1·A-2 화면 이름과 다음 버튼', () => {
-  it('S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록, 셋 다 준비 중', () => {
+  it('S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(P18에서 엶)', () => {
     expect(['S15', 'S16', 'S17'].map((id) => getScreen(id as 'S15').navLabel)).toEqual([
       '중개사무소 찾기',
       '통화 준비',
       '통화 기록',
     ]);
-    expect(getScreen('S16').title).toBe('통화 준비');
-    expect(getScreen('S17').title).toBe('통화 기록');
-    expect(NOT_READY_SCREENS).toEqual(['S15', 'S16', 'S17']);
+    // P18: 준비 중 화면 없음
+    expect(NOT_READY_SCREENS).toEqual([]);
   });
   it('S13 "다음 · 즐겨찾기 정리 (n개)", S14 "다음 · 중개사무소 찾기"', () => {
     expect(s13NextLabel(0)).toBe('다음 · 즐겨찾기 정리 (0개)');
@@ -68,7 +67,7 @@ describe('A-4 첫 화면 JS 상한', () => {
     expect(r.gzipTotal).toBe(
       zlib.gzipSync(a, { level: 9 }).length + zlib.gzipSync(b, { level: 9 }).length,
     );
-    expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(250);
+    expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(200); // P18 A: 250 → 200KB
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

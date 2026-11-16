@@ -60,14 +60,44 @@ function devGoldset(): Plugin {
   };
 }
 
+/**
+ * P18 A 빌드 때 묶음(chunk)별 모듈 목록을 .vite/chunk-report.json(gitignore, dist 밖)에 적는다.
+ * check:dist가 첫 화면 묶음에 엔진 파일이 없는지 검사하고 화면 묶음별 크기를 출력할 때 쓴다.
+ */
+export const CHUNK_REPORT = path.join('.vite', 'chunk-report.json');
+function chunkReport(): Plugin {
+  return {
+    name: 'propedia-chunk-report',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const root = process.cwd();
+      const rel = (id: string) => path.relative(root, id).split(path.sep).join('/');
+      const chunks = Object.values(bundle)
+        .filter((c) => c.type === 'chunk')
+        .map((c) => ({
+          file: c.fileName,
+          isEntry: c.isEntry,
+          imports: c.imports,
+          dynamicImports: c.dynamicImports,
+          facade: c.facadeModuleId ? rel(c.facadeModuleId) : null,
+          modules: (c.moduleIds ?? Object.keys(c.modules)).map(rel),
+        }));
+      fs.mkdirSync(path.join(root, '.vite'), { recursive: true });
+      fs.writeFileSync(path.join(root, CHUNK_REPORT), JSON.stringify({ chunks }, null, 1));
+    },
+  };
+}
+
 export default defineConfig({
   // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin()],
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport()],
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
+    // P18 A: 화면 테스트 파일마다 모든 화면 묶음을 미리 받아(tests/setup.ts) 병렬 실행 때 파일 검사 테스트가 느려진다
+    testTimeout: 30_000,
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
   },
 });

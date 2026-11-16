@@ -14,6 +14,7 @@ import { OfficetelComplexesFileSchema, OfficetelEstimatesFileSchema } from './of
 import { GosiFileSchema } from './gosi';
 import { RentRangesFileSchema } from './rentRanges';
 import { ComplexEducationFileSchema, SchoolZonesFileSchema } from './education';
+import { BjdAdjacencyFileSchema, BrokerDetailsFileSchema, BrokersFileSchema } from './brokers';
 import { z } from 'zod';
 
 /** P14 A-3 사람이 정한 단지 대표 PNU·지도 연결(결정된 것만, build:pnu-overrides) */
@@ -57,6 +58,10 @@ export const gangnamLoaders = {
   complexEducation: L('complex-education.json', ComplexEducationFileSchema),
   /** P17 B-5 초등학교 통학구역 도형(지도 레이어를 켜거나 단지를 고를 때만 받는다) */
   schoolZones: L('school-zones.geojson', SchoolZonesFileSchema),
+  /** P18 C 중개사무소 등록 정보(이름·전화·연결 값) + 사전(대표자·주소·상태) + 법정동 인접 */
+  brokers: L('brokers.json', BrokersFileSchema),
+  brokersDetail: L('brokers-detail.json', BrokerDetailsFileSchema),
+  bjdAdjacency: L('bjd-adjacency.json', BjdAdjacencyFileSchema),
 };
 
 export function resetGangnamCache(): void {

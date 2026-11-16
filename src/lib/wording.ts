@@ -5,6 +5,7 @@
  * 고유명사 필드(단지명·법정동명·도로명·지번 주소·상품명·은행명·출처 제목)는 허용 목록이라 검사하지 않는다.
  * 예: 단지 이름에 '추천'이 들어 있어도 빌드는 통과하고, reasons에 '추천'이 있으면 실패한다.
  */
+import { PROPER_NOUN_FIELDS, stripAllowedNouns } from '../config/wordingAllowlist';
 
 /** 화면·설명에 쓰면 안 되는 말 */
 export const FORBIDDEN_WORDS = [
@@ -46,6 +47,11 @@ export const FORBIDDEN_WORDS = [
   '명문',
   '선호 학군',
   '교육 특구',
+  // P18: 중개사무소·통화 준비 — 사무소에 점수·순위를 매기지 않고, 협상 요령을 넣지 않는다
+  '추천 중개사',
+  '우수',
+  '최저 수수료',
+  '협상 팁',
 ] as const;
 
 /**
@@ -55,23 +61,12 @@ export const FORBIDDEN_WORDS = [
 export const FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, '적정'] as const;
 
 export function forbiddenInFundingMix(text: string): string[] {
-  return FUNDING_MIX_FORBIDDEN_WORDS.filter((w) => text.includes(w));
+  const t = stripAllowedNouns(text);
+  return FUNDING_MIX_FORBIDDEN_WORDS.filter((w) => t.includes(w));
 }
 
-/** 고유명사라 검사하지 않는 필드(허용 목록). 테스트가 이 목록을 고정한다 */
-export const PROPER_NOUN_FIELDS = [
-  'name',
-  'name_variants',
-  'apt_name',
-  'building_name',
-  'dong_name',
-  'road_address',
-  'jibun_address',
-  'kapt_addr_raw',
-  'bank',
-  'title',
-  'label',
-] as const;
+/** 고유명사라 검사하지 않는 필드(허용 목록). P18 B-3: src/config/wordingAllowlist.ts 한 곳에서 관리 */
+export { PROPER_NOUN_FIELDS, PROPER_NOUN_TEXT_ALLOW } from '../config/wordingAllowlist';
 
 /** 결과 파일에서 검사하는 설명 필드 */
 export const DESCRIPTION_FIELDS = [
@@ -88,7 +83,8 @@ export const DESCRIPTION_FIELDS = [
 
 /** 문자열에 든 쓰면 안 되는 말(없으면 빈 배열) */
 export function forbiddenIn(text: string): string[] {
-  return FORBIDDEN_WORDS.filter((w) => text.includes(w));
+  const t = stripAllowedNouns(text);
+  return FORBIDDEN_WORDS.filter((w) => t.includes(w));
 }
 
 /**

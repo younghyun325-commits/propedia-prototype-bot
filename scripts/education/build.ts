@@ -20,6 +20,8 @@ import {
   type ComplexEducationFile,
   type EduSource,
 } from '../../src/data/education';
+import { SEOUL_ACADEMIES_PATH, SEOUL_ACADEMY_SOURCE, type SeoulAcademy } from './fetch-seoul-academies';
+import { countWithin } from '../../src/engine/geoDistance';
 import { joinComplexes, officetelCoords } from '../../src/features/map/joinComplexes';
 import { pointInFeature } from '../../src/features/map/map/focus';
 import { applyPnuOverrides, forcedLinks } from '../../src/lib/pnuOverrides';
@@ -47,6 +49,8 @@ import {
   parseZoneLinks,
   termsAllowPublic,
   type AcademyPoint,
+  type AcademySourceChoice,
+  chooseAcademySource,
 } from './parse';
 import { EDU_RAW_DIR } from './fetch';
 
@@ -150,6 +154,17 @@ function source(
   };
 }
 
+/** P18 B-2 두 출처 비교용(보고 출력) */
+let academyCompare: {
+  seoulPts: AcademyPoint[];
+  sdscAll: AcademyPoint[];
+  choice: AcademySourceChoice;
+  seoulGnTotal: number;
+  sdscGn: number;
+} | null = null;
+/** OA-23036 페이지 이용 조건(페이지가 EUC-KR이라 스크립트가 문구를 못 읽을 때, 2026-11-16 사람이 읽은 값) */
+const SEOUL_ACADEMY_TERMS_CHECKED = '이용허락범위 제한 없음(OA-23036 데이터셋 페이지, 2026-11-16 확인)';
+
 export function main(): void {
   const meta = readJson<Meta>(path.join(EDU_RAW_DIR, 'meta.json'));
   const mi = meta.items;
@@ -205,17 +220,54 @@ export function main(): void {
         path.join(EDU_RAW_DIR, 'academies.json'),
       )
     : null;
-  const acSrc = source(
-    '소상공인시장진흥공단 상가(상권)정보 학원 6개 소분류(공공데이터포털 15012005)',
-    String(mi.academies?.url ?? ''),
-    acRaw?.stdrYm ? acRaw.stdrYm.replace(/^(\d{4})(\d{2})$/, '$1-$2') : null,
-    mi.academies?.license ?? null,
-    '원자료 위도·경도(공단 제공 좌표 그대로)',
-    acRaw ? null : '학원 원자료 없음(fetch:education)',
+  // P18 B-2 서울시 학원 교습소정보(1순위)가 있고 강남구 위치 비율이 80% 이상이면 1순위.
+  // 1순위 자료는 서울만 있어 조사 범위의 서울 밖(성남 등)은 2순위(상가정보) 점을 그대로 더한다.
+  const seoulRaw = fs.existsSync(SEOUL_ACADEMIES_PATH)
+    ? readJson<{
+        fetched_at: string;
+        terms: string | null;
+        items: SeoulAcademy[];
+      }>(SEOUL_ACADEMIES_PATH)
+    : null;
+  const seoulGn = seoulRaw?.items.filter((a) => a.bjd_code?.startsWith('11680')) ?? [];
+  const choice = chooseAcademySource(
+    seoulRaw ? { total: seoulGn.length, located: seoulGn.filter((a) => a.lat !== null).length } : null,
   );
+  const sdscAll =
+    acRaw ? acRaw.items.filter((a) => near(a.lon, a.lat)) : [];
+  const seoulPts: AcademyPoint[] = (seoulRaw?.items ?? [])
+    .filter((a) => a.lat !== null && a.lon !== null && near(a.lon, a.lat))
+    .map((a) => ({ id: `seoul:${a.id}`, name: a.name, code: a.field, bjd_code: a.bjd_code, lon: a.lon!, lat: a.lat! }));
+  const useSeoul = choice.use === 'seoul';
+  const acSrc = useSeoul
+    ? source(
+        '서울시 학원 교습소정보(서울 열린데이터광장 OA-23036, 운영 중 학원·교습소) + 서울 밖은 소상공인시장진흥공단 상가(상권)정보 학원 6개 소분류',
+        SEOUL_ACADEMY_SOURCE.url,
+        seoulRaw!.fetched_at.slice(0, 10),
+        seoulRaw!.terms ?? SEOUL_ACADEMY_TERMS_CHECKED,
+        '원자료 X·Y(UTM-K) → WGS84(서울), 상가정보는 원자료 위도·경도(서울 밖)',
+      )
+    : source(
+        '소상공인시장진흥공단 상가(상권)정보 학원 6개 소분류(공공데이터포털 15012005)',
+        String(mi.academies?.url ?? ''),
+        acRaw?.stdrYm ? acRaw.stdrYm.replace(/^(\d{4})(\d{2})$/, '$1-$2') : null,
+        mi.academies?.license ?? null,
+        '원자료 위도·경도(공단 제공 좌표 그대로)',
+        acRaw ? null : '학원 원자료 없음(fetch:education)',
+      );
   const academies =
-    acSrc.status === 'ok' && acRaw ? acRaw.items.filter((a) => near(a.lon, a.lat)) : [];
-  excluded.academies_outside_area = acRaw ? acRaw.items.length - academies.length : 0;
+    acSrc.status !== 'ok'
+      ? []
+      : useSeoul
+        ? [...seoulPts, ...sdscAll.filter((a) => !a.bjd_code?.startsWith('11'))]
+        : sdscAll;
+  console.log(`학원 출처: ${choice.use === 'seoul' ? '1순위(서울시 학원 교습소정보)' : '2순위(상가정보)'} — ${choice.reason}`);
+  academyCompare = { seoulPts, sdscAll, choice, seoulGnTotal: seoulGn.length, sdscGn: acRaw ? acRaw.items.filter((a) => a.bjd_code?.startsWith('11680')).length : 0 };
+  excluded.academies_outside_area = useSeoul
+    ? (seoulRaw?.items.length ?? 0) - seoulPts.length
+    : acRaw
+      ? acRaw.items.length - academies.length
+      : 0;
 
   // 통학구역
   const links = parseZoneLinks(fs.readFileSync(path.join(EDU_RAW_DIR, 'zone-link.csv'), 'utf8'));
@@ -331,6 +383,24 @@ export function main(): void {
     })
     .sort((a, b) => a.id.localeCompare(b.id));
   excluded.complexes_in_two_or_more_zones = overlapN;
+  if (academyCompare) {
+    const c = academyCompare;
+    console.log(
+      `학원 비교: 강남구 1순위(서울시) ${c.seoulGnTotal}곳 · 2순위(상가정보 6개 분류) ${c.sdscGn}곳 · 사용 ${c.choice.use}`,
+    );
+    const names = ['은마', '도곡렉슬', '래미안대치팰리스', '압구정현대', '개포래미안포레스트'];
+    for (const nm of names) {
+      const p = join.points.find((x) => x.name.replace(/\s|아파트/g, '').includes(nm));
+      if (!p) {
+        console.log(`  ${nm}: 단지 위치 없음`);
+        continue;
+      }
+      const at = { lon: p.lon, lat: p.lat };
+      const n1 = countWithin(at, c.seoulPts, 1000);
+      const n2 = countWithin(at, c.sdscAll, 1000);
+      console.log(`  ${p.name}: 1km 학원 1순위 ${n1}곳 · 2순위 ${n2}곳`);
+    }
+  }
   const no_location = join.noLocation
     .map((n) => ({ id: n.complexId, asset: n.assetType, bjd_code: n.bjd }))
     .sort((a, b) => a.id.localeCompare(b.id));

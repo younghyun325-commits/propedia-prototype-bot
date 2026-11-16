@@ -28,6 +28,19 @@ import {
 } from './favorites';
 export type { Favorite, FavoriteInput, FavoriteKind } from './favorites';
 import {
+  addCallLogTo,
+  callPrepKey,
+  sanitizeCallLogs,
+  sanitizeCallPrep,
+  sanitizeContactPlan,
+  toggleContactIn,
+  type CallLog,
+  type CallPrepEntry,
+  type CallPrepMap,
+  type ContactPlanItem,
+} from './contacts';
+export type { CallLog, CallPrepEntry, ContactPlanItem } from './contacts';
+import {
   REGIONS,
   ROOMS,
   SIZE_BANDS,
@@ -322,6 +335,19 @@ export interface AnalysisState extends AnalysisSections {
   toggleFavorite: (input: FavoriteInput) => ToggleResult;
   setMemo: (key: string, memo: string) => void;
   reorder: (key: string, delta: -1 | 1) => void;
+  /** P18 S15 연락할 곳(즐겨찾기 key × 사무소). 즐겨찾기처럼 새 분석과 상관없이 남는다 */
+  contactPlan: ContactPlanItem[];
+  toggleContact: (complexKey: string, brokerId: string) => void;
+  /** P18 S16 통화 준비 입력(key = brokerId_complexKey) */
+  callPrep: CallPrepMap;
+  saveCallPrep: (brokerId: string, complexKey: string, entry: Omit<CallPrepEntry, 'updatedAt'>) => void;
+  /** P18 S17 통화 기록(최대 300건) */
+  callLogs: CallLog[];
+  addCallLog: (log: CallLog, dropOldest?: boolean) => 'added' | 'full';
+  updateCallLog: (log: CallLog) => void;
+  removeCallLog: (id: string) => void;
+  /** P18 F-3 전부 지우기: callLogs·callPrep·contactPlan(즐겨찾기는 남김) */
+  clearContacts: () => void;
 }
 
 /** P12 A-1 listing 기본값 */
@@ -392,8 +418,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[] */
-export const ANALYSIS_STORE_VERSION = 7;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값) */
+export const ANALYSIS_STORE_VERSION = 8;
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -471,14 +497,28 @@ export function migrateSectionsV6(old: unknown): AnalysisSections {
   return { ...o, preferences: prefs } as unknown as AnalysisSections;
 }
 
-/** persist migrate(순수 함수): v1 버림, v2 → v3 → v4 → v5 → v6 → v7(지금 상태와 최근 분석 스냅샷 모두) */
+/** persist migrate(순수 함수): v1 버림, v2 → … → v7, v8은 연락 준비 필드만 더한다(지금 상태와 최근 분석 스냅샷 모두) */
 export function migrateAnalysisState(
   persisted: unknown,
   version: number,
   educationIds: readonly string[] = EDUCATION_IDS,
 ): Loose {
+  const out = migrateToV7(persisted, version, educationIds);
+  return {
+    ...out,
+    contactPlan: sanitizeContactPlan(out.contactPlan),
+    callPrep: sanitizeCallPrep(out.callPrep),
+    callLogs: sanitizeCallLogs(out.callLogs),
+  };
+}
+
+function migrateToV7(
+  persisted: unknown,
+  version: number,
+  educationIds: readonly string[] = EDUCATION_IDS,
+): Loose {
   if (
-    version >= ANALYSIS_STORE_VERSION ||
+    version >= 7 ||
     version < 2 ||
     !persisted ||
     typeof persisted !== 'object'
@@ -504,7 +544,7 @@ function migrateToV5(persisted: unknown, version: number, educationIds: readonly
       nav: {},
       favorites: [],
     };
-  if (version >= ANALYSIS_STORE_VERSION) return persisted as Loose;
+  if (version >= 7) return persisted as Loose;
   const p = persisted as Loose;
   // v4 → v5: 섹션은 그대로, 없던 favorites는 빈 배열
   if (version === 4) return { ...p, favorites: sanitizeFavorites(p.favorites) };
@@ -540,6 +580,29 @@ export const useAnalysisStore = create<AnalysisState>()(
       recent: [],
       nav: {},
       favorites: [],
+      contactPlan: [],
+      callPrep: {},
+      callLogs: [],
+      toggleContact: (complexKey, brokerId) =>
+        set((s) => ({
+          contactPlan: toggleContactIn(s.contactPlan, complexKey, brokerId, new Date().toISOString()),
+        })),
+      saveCallPrep: (brokerId, complexKey, entry) =>
+        set((s) => ({
+          callPrep: {
+            ...s.callPrep,
+            [callPrepKey(brokerId, complexKey)]: { ...entry, updatedAt: new Date().toISOString() },
+          },
+        })),
+      addCallLog: (log, dropOldest = false) => {
+        const r = addCallLogTo(get().callLogs, log, dropOldest);
+        if (r.result === 'added') set({ callLogs: r.list });
+        return r.result;
+      },
+      updateCallLog: (log) =>
+        set((s) => ({ callLogs: s.callLogs.map((l) => (l.id === log.id ? log : l)) })),
+      removeCallLog: (id) => set((s) => ({ callLogs: s.callLogs.filter((l) => l.id !== id) })),
+      clearContacts: () => set({ callLogs: [], callPrep: {}, contactPlan: [] }),
       addFavorite: (input) => {
         const r = addFavoriteTo(get().favorites, input, new Date().toISOString());
         if (r.result !== 'full') set({ favorites: r.list });
@@ -590,6 +653,9 @@ export const useAnalysisStore = create<AnalysisState>()(
         recent: s.recent,
         nav: s.nav,
         favorites: s.favorites,
+        contactPlan: s.contactPlan,
+        callPrep: s.callPrep,
+        callLogs: s.callLogs,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>
@@ -602,7 +668,17 @@ export const useAnalysisStore = create<AnalysisState>()(
 export function useFlowState(): FlowState {
   const funding = useAnalysisStore((st) => st.funding);
   const favorites = useAnalysisStore((st) => st.favorites.length);
-  return { loanChoice: funding.loanChoice, loanTypes: funding.loanTypes, favorites };
+  const contacts = useAnalysisStore((st) => st.contactPlan.length);
+  const callPrepOpened = useAnalysisStore((st) => Object.keys(st.callPrep).length > 0);
+  const callLogs = useAnalysisStore((st) => st.callLogs.length);
+  return {
+    loanChoice: funding.loanChoice,
+    loanTypes: funding.loanTypes,
+    favorites,
+    contacts,
+    callPrepOpened,
+    callLogs,
+  };
 }
 
 /** 지금 입력 섹션 묶음(계산·요약용). 섹션 객체 참조가 바뀔 때만 새 객체. */

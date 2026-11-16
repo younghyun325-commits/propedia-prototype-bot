@@ -9,7 +9,9 @@
  *     배경 지도 키 이름·개발 미들웨어(vite.config.ts, 개발 서버 전용)
  * 문자열 검색만 한다(파일을 고치지 않는다).
  * P15 A-4: 첫 화면 JS(index.html 엔트리 + 정적 import, 동적 import 제외) gzip 합계를 출력하고
- *   FIRST_SCREEN_JS_BUDGET_KB(250KB)를 넘으면 경고. `--strict`일 때만 실패(exit 1).
+ *   FIRST_SCREEN_JS_BUDGET_KB를 넘으면 경고. `--strict`일 때만 실패(exit 1).
+ * P18 A: 상한 250 → 200KB. 빌드가 남긴 .vite/chunk-report.json(vite.config.ts chunkReport)으로
+ *   첫 화면 묶음에 엔진 파일(src/engine/, flow.ts·types 제외)이 없는지 검사하고(있으면 실패) 화면 묶음별 gzip 크기를 출력한다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -106,7 +108,74 @@ export function checkDist(dir: string): DistHit[] {
 }
 
 /** P15 A-4 첫 화면 JS gzip 상한(KB, 1KB = 1,000 bytes). 표시·검사 기준이라 규제 값이 아니다 */
-export const FIRST_SCREEN_JS_BUDGET_KB = 250;
+export const FIRST_SCREEN_JS_BUDGET_KB = 200;
+
+/** P18 A 첫 화면 묶음에 있어도 되는 엔진 파일(화면 경로 계산은 사이드바·상단 바가 쓴다) */
+export const ENTRY_ENGINE_ALLOW = ['src/engine/flow.ts', 'src/engine/types.ts'];
+
+export interface ChunkInfo {
+  file: string;
+  isEntry: boolean;
+  imports: string[];
+  dynamicImports: string[];
+  facade: string | null;
+  modules: string[];
+}
+
+/** 엔트리에서 정적 import로 닿는 묶음들 */
+export function entryChunks(chunks: ChunkInfo[]): ChunkInfo[] {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const out: ChunkInfo[] = [];
+  const seen = new Set<string>();
+  const queue = chunks.filter((c) => c.isEntry).map((c) => c.file);
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const c = byFile.get(f);
+    if (!c) continue;
+    out.push(c);
+    queue.push(...c.imports);
+  }
+  return out;
+}
+
+/** 첫 화면 묶음에 들어간 엔진 파일(허용 목록 밖) */
+export function entryEngineModules(chunks: ChunkInfo[]): string[] {
+  return entryChunks(chunks)
+    .flatMap((c) => c.modules)
+    .filter((m) => m.startsWith('src/engine/') && !ENTRY_ENGINE_ALLOW.includes(m));
+}
+
+/** 화면 묶음별 크기: 화면 파일 묶음 + 그 묶음이 정적 import하는 묶음 중 첫 화면에 없는 것(gzip 합) */
+export function screenBundleSizes(
+  dir: string,
+  chunks: ChunkInfo[],
+): { screen: string; file: string; gzip: number }[] {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const gz = (f: string) => {
+    const abs = path.join(dir, f);
+    return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
+  };
+  return chunks
+    .filter((c) => c.facade && /src\/(pages\/analyze\/S\d\d\w*|pages\/NotFoundPage)\.tsx$/.test(c.facade))
+    .map((c) => {
+      const seen = new Set<string>();
+      const queue = [c.file];
+      while (queue.length) {
+        const f = queue.shift()!;
+        if (seen.has(f) || entry.has(f)) continue;
+        seen.add(f);
+        queue.push(...(byFile.get(f)?.imports ?? []));
+      }
+      const screen = path.posix.basename(c.facade!).replace(/\.tsx$/, '');
+      return { screen, file: c.file, gzip: [...seen].reduce((a, f) => a + gz(f), 0) };
+    })
+    .sort((a, b) => a.screen.localeCompare(b.screen));
+}
+
+export const CHUNK_REPORT_PATH = path.join(ROOT, '.vite', 'chunk-report.json');
 
 /** JS 본문의 정적 import 경로(동적 import(...)는 뺀다) */
 export function staticImports(code: string): string[] {
@@ -172,8 +241,24 @@ function main() {
   console.log(
     `첫 화면 JS(엔트리 + 정적 import ${js.files.length}개 파일): gzip ${kb.toFixed(1)}KB / 상한 ${FIRST_SCREEN_JS_BUDGET_KB}KB`,
   );
+  const strict = process.argv.includes('--strict');
+  if (fs.existsSync(CHUNK_REPORT_PATH)) {
+    const { chunks } = JSON.parse(fs.readFileSync(CHUNK_REPORT_PATH, 'utf8')) as {
+      chunks: ChunkInfo[];
+    };
+    const eng = entryEngineModules(chunks);
+    if (eng.length) {
+      console.error(`실패: 첫 화면 묶음에 엔진 파일이 있어요: ${eng.join(', ')}`);
+      process.exit(1);
+    }
+    console.log('첫 화면 묶음에 엔진 파일 없음(flow.ts 제외). 화면 묶음별 gzip(첫 화면 묶음과 겹치는 부분 제외):');
+    for (const r of screenBundleSizes(dist, chunks))
+      console.log(`  ${r.screen.padEnd(26)} ${(r.gzip / 1000).toFixed(1).padStart(7)}KB`);
+  } else {
+    console.warn('경고: .vite/chunk-report.json이 없어 엔진 파일·화면 묶음 검사를 건너뛰어요(npm run build 뒤에 실행).');
+    if (strict) process.exit(1);
+  }
   if (kb > FIRST_SCREEN_JS_BUDGET_KB) {
-    const strict = process.argv.includes('--strict');
     console[strict ? 'error' : 'warn'](
       `${strict ? '실패' : '경고'}: 첫 화면 JS가 상한을 넘어요. 큰 파일: ${[...js.files]
         .sort((a, b) => b.gzip - a.gzip)

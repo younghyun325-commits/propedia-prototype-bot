@@ -13,6 +13,7 @@ import { preferenceLabel } from '../config/preferences';
 import { normalizeEduPrefs, prefChipText } from '../config/education';
 import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
+import { usePrefetchScreen } from './usePrefetchScreen';
 import ProgressChecklist from './ProgressChecklist';
 import {
   IconApartment,
@@ -40,6 +41,13 @@ const primaryBtn =
 export const NEXT_BLOCKED_HINT = '대출을 함께 볼지 먼저 골라 주세요';
 /** S09 계산 전 S10으로 가는 "다음" 툴팁 */
 export const FUNDING_FIRST_HINT = '매입가와 대출이 정해져야 기회비용을 계산해요';
+/** P18 화면별 완료 조건 안내(즐겨찾기·담은 사무소·통화 준비) */
+const FLOW_BLOCK_HINT: Partial<Record<ScreenId, string>> = {
+  S13: '단지를 하나 이상 별표해 주세요',
+  S14: '단지를 하나 이상 별표해 주세요',
+  S15: '연락할 곳을 하나 이상 담아 주세요',
+  S16: '담은 사무소를 하나 골라 통화 준비를 열어 주세요',
+};
 /** 아직 없는 화면(S12) */
 export const NOT_READY_HINT = '준비 중이에요';
 
@@ -145,7 +153,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
   const missing = missingForScreen(screen.id, live);
   const entry = next ? entryBlock(flow, next.id) : null;
   const blockedHint = flowBlocked
-    ? NEXT_BLOCKED_HINT
+    ? (FLOW_BLOCK_HINT[screen.id] ?? NEXT_BLOCKED_HINT)
     : missing.length
       ? `빠진 항목: ${missing.join(', ')}`
       : entry === 'funding_incomplete'
@@ -153,6 +161,8 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
         : entry === 'not_ready'
           ? NOT_READY_HINT
           : null;
+  // P18 A: 다음 버튼이 보이거나 마우스를 올리면 다음 화면 묶음을 미리 받는다
+  const { attach: prefetchRef, onMouseEnter: prefetchHover, onFocus: prefetchFocus } = usePrefetchScreen<HTMLAnchorElement>(blockedHint ? undefined : nextId);
 
   const note =
     screen.id === 'S04'
@@ -247,7 +257,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               <IconArrowRight width={16} height={16} />
             </button>
           ) : next ? (
-            <Link to={next.path} className={primaryBtn} data-testid="next-link">
+            <Link to={next.path} className={primaryBtn} data-testid="next-link" ref={prefetchRef} onMouseEnter={prefetchHover} onFocus={prefetchFocus}>
               {nextButtonLabel(next)}
               <IconArrowRight width={16} height={16} />
             </Link>

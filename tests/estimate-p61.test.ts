@@ -443,6 +443,9 @@ describe('A-6 금지어 검사 범위', () => {
       'bank',
       'title',
       'label',
+      // P18 중개사무소 대표자·주소(src/config/wordingAllowlist.ts)
+      'rep_name',
+      'address',
     ]);
   });
   it('단지명에 금지어가 있어도 통과, 설명 필드에 있으면 실패', () => {

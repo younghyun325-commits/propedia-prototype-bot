@@ -296,6 +296,27 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   store `regions.eduColumns`), 교육 때문에 0곳이면 빈 상태 + 한 단계 넓히기 칩(S01 기준도 같이 바뀜). S13 '이 동' 교육 요약·만족 단지 수, 진하게 표시는 교육 조건까지
   만족한 단지만(assetRows), 이 앱 카드 교육 칸(출처·기준일·통학구역 참고), 레이어 패널 '초등학교 통학구역'(기본 꺼짐, 단지를 고르면 그 구역 외곽선을 옅게, 단지·학교 사이 선 없음).
   S14 카드 한 줄 "초 ○○초 n m(통학구역) · 중 n m · 학원 1km n곳"(lib/educationView.ts 한 곳).
+- (P18 A) **화면은 화면 단위로 지연 로드한다**(src/lazyScreens.tsx `SCREEN_LOADERS`·`lazyWithPreload`, React.lazy + Suspense). 첫 화면 JS(엔트리 + 정적 import)에는 앱 껍데기·라우터·store·
+  공용 컴포넌트만 둔다: 요약 패널(SummaryPanelLazy)·Ctrl K 검색 본문(SearchDialogLazy, 단축키는 SearchHotkey)·사이드바 데이터 기준일(DataDatesLazy)도 따로, rules.json 스키마(zod)는
+  loadRules가 동적 import. 엔진은 flow.ts만 엔트리에 허용(check:dist `ENTRY_ENGINE_ALLOW`). 받는 동안 본문에 제목 + 회색 줄(ScreenSkeleton), 사이드바·상단 바는 그대로.
+  "다음" 버튼이 보이거나 마우스를 올리면 다음 화면 묶음을 import()로 미리 받는다(components/usePrefetchScreen.ts, 같은 출처 정적 JS만). check:dist 상한 200KB(`--strict`면 실패),
+  빌드가 .vite/chunk-report.json(dist 밖)에 묶음별 모듈을 적고 check:dist가 엔진 검사·화면 묶음별 gzip을 출력한다. 테스트는 tests/setup.ts가 파일마다 화면을 미리 받는다(p18-lazy 제외).
+- (P18 B) S13 '이 동' 교육 숫자 이름은 "교육 조건만 만족한 단지 n곳(가격 무관)"·"가격·교육 조건을 모두 만족한 단지 n곳(지도에 진하게)", 범례도 같은 이름(lib/s13Model.ts).
+  학원은 서울시 학원 교습소정보(OA-23036, SEOUL_OPEN_DATA_KEY)가 강남구 위치 비율 80% 이상이면 1순위(`chooseAcademySource`), 서울 밖 범위는 2순위 상가정보 점을 더한다.
+  금지어의 고유명사 예외는 src/config/wordingAllowlist.ts 한 곳(`PROPER_NOUN_TEXT_ALLOW`·`PROPER_NOUN_FIELDS`), forbiddenIn이 검사 전에 지운다.
+- (P18 C-0) **중개사무소는 공식 공개 자료의 등록 정보만 보여 준다**: 사무소명·등록번호·주소·전화·상태·대표자(자료에 있을 때). 영업 중이 아니거나 행정처분 기간 중(시작일 ≤ 기준일 ≤ 종료일)인 곳은
+  빼고 건수만. 포털·서울부동산정보광장 웹 화면을 긁지 않고, 확인이 필요한 정보는 그 사이트 링크(검색어 없이 페이지만, 새 탭). 사무소에 점수·평점·순위·추천을 매기지 않는다.
+  정렬은 하나만 쓰고 이름을 화면에 적는다("단지 안 먼저, 그다음 이름순" / "거리순"). 출처·기준일은 목록 위에 늘. 지오코더로 좌표를 만들지 않는다.
+- (P18 C) 출처는 서울 열린데이터광장 OA-23037(aiBrkpg, 공공누리 1유형, data-src/broker-sources.md). 좌표는 원자료 X·Y(UTM-K, scripts/lib/utmk.ts)를 WGS84로 바꾸고 GIS 건물 중심점과
+  거리 중앙값 50m 이내여야 쓴다(파일 머리 `coord_source: 'source_xy_utmk'`, P5.2 좌표 검사의 예외). 전화는 하이픈만 정리(값은 그대로, tel:은 첫 번호, data/brokers.ts `telHref`).
+  brokers.json(이름·전화·연결 값, gzip 80KB 이하) + brokers-detail.json(대표자·주소·상태 사전) + bjd-adjacency.json(경계 5m 안으로 닿는 동).
+  단지 ↔ 사무소(engine/brokersNear.ts): 단지 안(사무소 PNU ∈ 단지 PNU 목록 = 이 앱 대표 PNU + 연결된 원본 단지 신고 PNU) → 같은 법정동 → 인접 동(켰을 때만), 거리는 둘 다 좌표가 있을 때만.
+- (P18 D~F) S15 [연락할 곳에 담기] → store `contactPlan`, S16 입력 → `callPrep`(key = brokerId_complexKey, 대본은 저장하지 않고 lib/callScript.ts가 매번 만든다),
+  S17 → `callLogs`(최대 300건, 넘으면 이 앱 확인 모달 후 오래된 것부터). 셋 다 persist v8, 즐겨찾기처럼 새 분석과 상관없이 남고, "전부 지우기"는 셋만 지운다(즐겨찾기 남음).
+  네트워크로 보내지 않는다(tel:은 전화 앱 링크). **통화 대본에 사용자가 끈 정보를 넣지 않는다**(기본 끔: 연소득·보유 자산·대출 상품·보증금). 협상 요령·가격 깎는 방법·떠보는 문장,
+  확인되지 않은 숫자(중개보수율 등)를 넣지 않는다. 호가 위치는 "추정 범위(…) 안"·"범위보다 n% 위/아래"만(면적이 다른 평형대면 ㎡당, lib/callLog.ts). CSV는 Blob + UTF-8 BOM.
+- (P18 G) 흐름: S14 → S15 → S16 → S17(준비 중 없음). 완료 조건 S15 담은 사무소 1곳 이상(contactsDone), S16 준비 화면을 연 적 있음(callPrepDone), S17 기록 1건 이상(callLogsDone).
+  S15·S16은 조건을 채워야 "다음". S17이 마지막 화면이고 progress 100%. 사이드바 7단계 이름은 '연락 준비'.
 
 ## 2. 기술 스택
 
@@ -337,7 +358,11 @@ scripts/fetch-indices.ts   P16 ECOS KOSPI·원/달러(ecos-series.yaml group: in
 scripts/build-indices.ts   P16 원자료 → public/data/indices.json(통계·출처만). 순수 함수는 scripts/indices.ts
 data-src/index-sources.md  P16 지수 출처와 이용·재배포 조건 판단(S&P500 비활성 사유)
 scripts/education/          P17 fetch.ts(fetch:education)·parse.ts(원자료 파싱·범위·이용 조건)·compute.ts(거리·통학구역·동 요약)·build.ts(build:education)
-data-src/education-sources.md P17 교육 시설 출처·이용 조건·건수·좌표 처리
+data-src/education-sources.md P17 교육 시설 출처·이용 조건·건수·좌표 처리(P18 학원 1순위 전환·비교)
+scripts/education/fetch-seoul-academies.ts P18 서울시 학원 교습소정보(fetch:academies-seoul, SEOUL_OPEN_DATA_KEY)
+scripts/brokers/           P18 fetch.ts(fetch:brokers, 서울 열린데이터광장 aiBrkpg)·parse.ts(필드 매핑·제외·PNU·전화·인접 동, 순수)·build.ts(build:brokers)
+data-src/broker-sources.md P18 중개사무소 출처·실제 필드·이용 조건·건수·좌표 대조
+scripts/lib/utmk.ts·seoulOpenApi.ts P18 UTM-K → WGS84, 서울 열린데이터광장 전체 받기
 scripts/officetel/overrides.ts P11 data-src/officetel-overrides.yaml(사람의 합치기 결정) 읽기
 REVIEW_CHECKLIST.md        P11 배포 전 사람 검토 문서
 scripts/map/               P13 export-snapshot.ts(map:export)·snapshot.ts(링크 정리·지오코더 검사)·mapConfig.ts(/api/map-config 개발 미들웨어)
@@ -368,8 +393,9 @@ evals/goldset/complexes.yaml  매칭 검수(human_checked true/false/null). /dev
 public/data/gangnam/       화면용 결과물(complexes, trades, rents, officetels, officetel-trades/rents, presale-trades, stats)
 scripts/check-dist-secrets.ts  dist/에 키 값이 있으면 실패(postbuild)
 scripts/lib/               env(.env.local 읽기·키 가림), http(300ms 간격·3번 재시도), atomic(임시 파일→검증→교체)
-src/screens.ts             화면 17개 정의(경로·제목·STEP 7단계, 표 순서). 이전/다음은 engine/flow.ts
+src/screens.ts             화면 17개 정의(경로·제목·STEP 7단계, 표 순서, P18 S16 /analyze/call-prep·S17 /analyze/call-log). 이전/다음은 engine/flow.ts
 src/router.tsx             라우트 (/ → /analyze/conditions, /dev/*는 개발 서버에서만(buildRoutes), 404)
+src/lazyScreens.tsx        P18 화면별 지연 로드(SCREEN_LOADERS·lazyWithPreload·prefetchScreen·preloadAllScreens)
 src/engine/                순수 계산 함수 (React·fetch·Date 의존 금지)
   rules.ts                 activeRules, getRule, requireRatio/Pp/Bands, priceBandCap, isBlocked
   types.ts / trace.ts      Calc·Trace·Pending, 규칙 조회+trace 기록(run, TraceBuilder)
@@ -390,6 +416,7 @@ src/engine/                순수 계산 함수 (React·fetch·Date 의존 금�
   placeAddress.ts          P11 PNU → 지번 주소(P13: 대시보드 링크 부분 삭제)
   geoDistance.ts           P17 하버사인 직선거리·가장 가까운 시설·반경 개수(지도 haversine 재사용)
   education.ts             P17 교육 조건 판정(항목별 pass·fail·unknown, AND)
+  brokersNear.ts           P18 단지(필지) ↔ 중개사무소 묶음(단지 안·같은 동·인접 동, 거리, 정렬 2종)
   fundingMix.ts            P15 자금 구성 도우미(대출 액수별 행·DSR·상환·필요 상승률·표지·조건, MIX_PARAMS). P16 nearest
 src/data/indices.ts·loadIndices.ts P16 indices.json 스키마·로더(useFundingView가 지수 기준이거나 S09~S11일 때 받음)
 src/data/
@@ -401,7 +428,7 @@ src/data/
   rentCompare.ts           P7 rent-compare.json 스키마
   gosi.ts                  P8 gosi.json 스키마(문서·항목·사업·by_bjd·city_wide·complex_links·excluded), 연결 근거 문구
   format.ts                사람이 읽는 표기(억·만, %, %p, 날짜)
-src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset, P14 favorites v5). favorites.ts(즐겨찾기 순수 함수), validation.ts, example.ts
+src/store/analysis.ts      Zustand + persist(섹션 타입, 최근 분석 5개, reset, P14 favorites v5, P18 contactPlan·callPrep·callLogs v8). favorites.ts·contacts.ts(순수 함수), validation.ts, example.ts
 src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔진 계산 묶음), useFundingModel.ts, summary.ts, checklist.ts,
                            opportunityModel.ts·useOpportunity.ts(S10·S11), wording.ts(쓰면 안 되는 말·허용 목록), estimateView.ts,
                            regionsModel.ts(S12 입력·최대 매입가·평형대), gosiView.ts,
@@ -409,12 +436,13 @@ src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔�
                            P13 s13Model.ts(S13 주소)·s13Map.ts(S13 동 요약·단지 색, S12와 같은 엔진),
                            P12 rentRangeView.ts(전월세 기준치·동 범위 문구),
                            P15 fundingMixModel.ts(S09 도우미 입력·검토 가격·고른 대출 상태),
-                           P16 benchmark.ts(비교 기준 이름·고지 문구·지수 선택지)
-src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts
+                           P16 benchmark.ts(비교 기준 이름·고지 문구·지수 선택지),
+                           P18 contactPlaces.ts(즐겨찾기 장소·PNU·위치)·callScript.ts(통화 대본)·callLog.ts(기록 검증·호가 위치·CSV)
+src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts, P18 wordingAllowlist.ts(금지어 고유명사 예외)
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
-src/pages/analyze/         S01~S14 화면(실제, P14 S13Favorites.tsx·S14FavoritesPage.tsx, P15 FundingMixSection.tsx), S15~S17 NotReadyPage(준비 중)
+src/pages/analyze/         S01~S17 화면(P14 S13Favorites.tsx·S14FavoritesPage.tsx, P15 FundingMixSection.tsx, P18 S15BrokersPage·S16CallPrepPage·S17CallLogPage·contactData.ts)
 src/pages/dev/RulesPage.tsx  /dev/rules 룰 확인용 개발 화면 (사이드바에 넣지 않음)
 src/pages/dev/CalcPage.tsx   /dev/calc 대출 엔진 숫자 확인 화면 (사이드바에 넣지 않음)
 src/pages/dev/DataPage.tsx   /dev/data 수집한 금리·상품 확인 화면 (사이드바에 넣지 않음)
@@ -454,7 +482,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run import:gosi`               | 프로토타입 추출 결과 → gangnam/gosi.json(단독 실행, PRETOTYPE_DIR, 못 찾으면 건너뜀, Node 22.5+)                                                               |
 | `npm run diag:jeonse`               | 전세가율 진단(동별 단지 표·샘플·판정 1~5, 읽기 전용). `-- --asset=officetel`: 보증금 ≥ 추정 시세 행(오피스텔·아파트)                                           |
 | `npm run map:export`                | P13 원본 지도 API(.venv, 127.0.0.1:8000)를 띄워 오늘 기준 정적 스냅샷 → public/data/map/(SNAPSHOT.json), 원본 git status 앞뒤 비교 |
-| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함. P15: 첫 화면 JS gzip 출력·250KB 넘으면 경고(`-- --strict`면 실패) |
+| `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함. P15·P18: 첫 화면 JS gzip 출력·200KB 넘으면 경고(`-- --strict`면 실패), 첫 화면 묶음에 엔진 파일 있으면 실패, 화면 묶음별 gzip 출력 |
 | `npm run map:summary`               | P15 public/data/map/SNAPSHOT.json → snapshot-summary.json(원본 저장소를 쓰지 않음) |
 | `npm run build:pnu-overrides`       | P14 data-src/complex-pnu-overrides.yaml 검증 → gangnam/complex-pnu-overrides.json(결정된 것만, predev·prebuild에서 자동)                                   |
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
@@ -465,6 +493,9 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:indices`             | P16 원자료 → public/data/indices.json(통계·출처만, gzip 5KB 이하). `fetch:rates` 끝에 fetch:indices·build:indices가 붙어 있다 |
 | `npm run fetch:education`           | P17 학교·통학구역·도서관(data.go.kr 내려받기, 키 없음)·학원(상가정보, DATA_GO_KR_API_KEY) → data-src/manual/education-raw/(gitignore) |
 | `npm run build:education`           | P17 원자료 → gangnam/complex-education.json(gzip 60KB 이하)·school-zones.geojson(네트워크 없음) |
+| `npm run fetch:brokers`             | P18 서울 열린데이터광장 OA-23037(SEOUL_OPEN_DATA_KEY) → data-src/manual/brokers-raw/(gitignore). 실제 필드·상태 값·대표자·좌표 유무 출력, 키가 없으면 unavailable만 |
+| `npm run build:brokers`             | P18 원자료 → gangnam/brokers.json(gzip 80KB 이하)·brokers-detail.json·bjd-adjacency.json(네트워크 없음, 좌표는 GIS 중심점과 대조) |
+| `npm run fetch:academies-seoul`     | P18 서울시 학원 교습소정보(OA-23036) → education-raw/academies-seoul.json(키 없으면 건너뜀, fetch:education 끝에 붙어 있음) |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
 | `npm run check:secrets`             | dist/에 .env.local 키 값이 있으면 실패. `postbuild`에서 자동 실행                                                                                              |
 | `npm test`                          | Vitest 1회 실행                                                                                                                                                |
@@ -474,7 +505,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 
 ## 4-1. 수집 데이터와 키
 
-- 키는 `.env.local`(gitignore)의 `ECOS_API_KEY`, `FINLIFE_API_KEY`, `DATA_GO_KR_API_KEY`, `VWORLD_API_KEY`.
+- 키는 `.env.local`(gitignore)의 `ECOS_API_KEY`, `FINLIFE_API_KEY`, `DATA_GO_KR_API_KEY`, `VWORLD_API_KEY`, P18 `SEOUL_OPEN_DATA_KEY`(서울 열린데이터광장).
   `scripts/`에서만 읽는다. `VITE_` 접두사 금지, `src/`에서 import 금지(테스트가 검사). 키 값을 출력·커밋하지 않는다.
 - `npm run build`는 네트워크를 쓰지 않는다. 커밋된 public/data만 쓴다.
 - 수집이 하나라도 실패하거나 검증이 실패하면 기존 public/data 파일을 덮어쓰지 않는다.
@@ -654,7 +685,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P15 P14 마무리·자금 구성 도우미(대출 ↔ 자기자본)** ← 완료(2026-11-16, 배포 없음)
 - **P16 P15 마무리·주가지수 비교 기준(KOSPI·S&P500)** ← 완료(2026-11-16, 배포 없음)
 - **P17 P16 마무리·교육 인프라(학교·통학구역·학원·도서관) 지역 목록·지도 반영** ← 완료(2026-11-16, 배포 없음)
-- **P18 이후** S15~S17, 어린이집·유치원 자료, 참고 WMS, 비교표·통화 준비
+- **P18 화면별 지연 로드·연락 준비 흐름(S15 중개사무소·S16 통화 준비·S17 통화 기록)** ← 완료(2026-11-16, 배포 없음)
+- **P19 이후** 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -921,3 +953,23 @@ B-2: complex-education.json 401.7KB·gzip 29.0KB, 위치 있음 아파트 694·�
 있어 법정동 개수(dong_count) 방식은 쓰지 않았다(코드는 둠). 도서관은 작은도서관·어린이도서관을 포함한다. "교육 조건을 만족하는 단지 n곳"(S13)은 가격 조건과 상관없이 그 동 추정 있는 단지 중
 교육 조건을 모두 만족한 수, "조건 맞는 단지×평형대"는 가격·교육 둘 다. 어린이집·유치원 항목은 저장값을 지우지 않지만 판정하지 않는다(S01 비활성). 빈 상태의 넓히기 칩은 S01 교육 기준을
 바꾼다(명세대로 S12에서 바로 누름, P12 "조건은 S01에서만"의 예외). 통학구역 외곽선은 레이어를 꺼도 고른 단지 구역만 옅게 그린다.
+
+**2026-11-16 · P18** — 배포 없음(push·vercel 안 함, ORIGIN 안 씀). `.env.local`에 `SEOUL_OPEN_DATA_KEY` 있음(값 출력 안 함).
+A: S01~S17·404를 React.lazy 화면 묶음으로 나누고(src/lazyScreens.tsx) 요약 패널·Ctrl K 검색 본문·사이드바 데이터 기준일·rules 스키마(zod)도 엔트리에서 뺐다.
+첫 화면 JS gzip 248.5KB → 94.2KB(react-dom·react-router가 대부분, 엔진은 flow.ts만). 화면 묶음(첫 화면과 겹치는 부분 제외) S01 50.8 · S02 47.6 · S03 55.7 · S04 47.3 · S05 54.4 ·
+S06 62.2 · S07 57.7 · S08 57.7 · S09 82.5 · S10 78.4 · S11 83.7 · S12 96.0 · S13 108.8(+지도 묶음 지연) · S14 101.1 · S15 48.3 · S16 82.6 · S17 57.1KB. check:dist 상한 200KB(--strict 실패),
+엔진 검사·화면 묶음 크기 출력. 받는 동안 제목 + 회색 줄, 다음 버튼이 보이면 다음 화면 묶음 미리 받기.
+B-1: S13 숫자 이름·범례. B-2: 서울시 학원 교습소정보(OA-23036, aiNeisAcademy) 서울 25,494곳(모두 개원) → 강남구 3,432곳, 좌표 100%(X·Y UTM-K) → 1순위로 바꿈.
+강남구 학원 1순위 3,432 · 2순위 3,033, 1km 학원(1순위·2순위) 은마 1,195·949 · 도곡렉슬 825·704 · 래미안대치팰리스 1,490·1,208 · 압구정현대 344·318 · 개포래미안포레스트 163·144.
+B-3: 금지어 고유명사 예외 src/config/wordingAllowlist.ts. C: 서울 열린데이터광장 OA-23037(aiBrkpg, 공공누리 1유형, 일간) 서울 25,246건 → 강남구 2,983행 → 영업중 2,947곳
+(제외 휴업 13·업무정지 3·법정동이 다른 구 19·등록번호 중복 1, 행정처분 기간 필드 없음). 실제 필드 21개, 대표자(MDT_BSNS_NM) 2,947곳 모두, 좌표 X·Y 2,919곳(UTM-K → WGS84,
+같은 PNU GIS 중심점과 중앙값 10.7m), 전화 2,196곳. 한 파일 gzip 143KB라 brokers.json 79.3KB + brokers-detail.json 57.6KB로 나눔. 인접 동(경계 5m) 14개 동.
+사무소 수(단지 안·같은 동·인접 동): 은마 28·366·1,713 · 도곡렉슬 0·147·1,547 · 한양7 0·54·326. D~F: S15 중개사무소 찾기·S16 통화 준비(내 조건 스위치·참고 정보·물어볼 것·대본·확인 링크)·
+S17 통화 기록(호가 위치·다음 연락·CSV·300건 모달·전부 지우기), store persist v8(contactPlan·callPrep·callLogs). G: S15~S17 열고 완료 조건. 금지어에 추천 중개사·우수·최저 수수료·협상 팁.
+테스트 997개(+48), lint(경고만)·build·check:dist --strict·check:secrets 통과. 스크린샷 docs/screens/p18.
+해석: 첫 화면 JS 측정은 P15 방식(엔트리 + 정적 import) 그대로라 S01 묶음은 들어가지 않는다. 테스트는 화면 묶음을 파일마다 미리 받아 동기 렌더를 유지하고(tests/setup.ts), 지연 로드 자체는 p18-lazy가 본다
+(파일 검사 테스트가 병렬에서 느려져 testTimeout 30초). 학원 1순위는 지번 필드가 없어 P17의 '지번 → PNU' 대체를 쓸 수 없지만 좌표가 모두 있어 필요 없었고, 서울 밖(성남) 범위는 2순위 점을 더했다.
+학원 1순위는 분야를 거르지 않았다(독서실 75곳 등 포함, HUMAN_TODO). 중개사무소 '사무소명'은 사업자 상호(BZMN_CONM), 대표자는 중개업자명(MDT_BSNS_NM). 시군구 코드는 강남구인데 법정동 코드가
+다른 구인 19행은 강남구 밖으로 뺐다. 원자료 전화 칸의 메모·여러 번호는 표시 그대로 두고 tel: 링크만 첫 번호. S16 완료 조건 "준비 화면을 연 적 있음"은 사무소 탭을 골라 준비 화면이 열리면
+그 기본값을 저장하는 것으로 정했다(자동으로 고르지 않음, 이전에 연 화면이 있으면 그것을 다시 연다). 예산 기본값은 S09 도우미에서 고른 검토 가격 → 없으면 최대 매입가(전세·월세면 자기자본).
+S17 사무소·단지 선택은 담은 쌍(contactPlan)에서 고른다. 사이드바 7단계 이름을 '중개사무소 찾기'에서 '연락 준비'로 바꿨다. S16·S17 주소는 /analyze/call-prep·/analyze/call-log.

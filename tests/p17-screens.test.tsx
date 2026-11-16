@@ -278,9 +278,13 @@ describe('P17 B-5·B-6 S13·S14', () => {
     // '이 동' 탭
     const { dongPanel, card, points } = useAppLayer.getState();
     const panel = render(<>{dongPanel}</>);
-    const ep = panel.getByTestId('dong-edu-panel');
+    // P18: 지도 화면도 같은 패널을 그릴 수 있어 이 렌더 안에서만 찾는다
+    const ep = within(panel.container).getByTestId('dong-edu-panel');
     expect(ep).toHaveTextContent(/초등학교 \d+곳 · 중학교 \d+곳/);
-    expect(ep).toHaveTextContent(/교육 조건\(초품아 200m\)을 만족하는 단지 \d+곳/);
+    expect(ep).toHaveTextContent(/교육 조건\(초품아 200m\)/);
+    // P18 B-1 숫자 이름 두 개
+    expect(ep).toHaveTextContent(/교육 조건만 만족한 단지 \d+곳\(가격 무관\)/);
+    expect(ep).toHaveTextContent(/가격·교육 조건을 모두 만족한 단지 (\d+곳|자금 계획 전)\(지도에 진하게\)/);
     panel.unmount();
     // 초품아 200m을 넘는 단지는 '조건 맞음'이 아니다
     const byId = new Map(
@@ -308,8 +312,8 @@ describe('P17 B-5·B-6 S13·S14', () => {
     );
     expect(c.getByTestId('card-edu-academy').textContent).toMatch(/1km [\d,]+곳/);
     expect(ec).toHaveTextContent('걸어서 재는 거리가 아니에요');
-    // 출처 기관명(고유명사 '한국교육시설안전원')은 빼고 검사
-    expect(forbiddenIn((ec.textContent ?? '').replaceAll('한국교육시설안전원', ''))).toEqual([]);
+    // 출처 기관명(고유명사 '한국교육시설안전원')은 src/config/wordingAllowlist.ts 예외로 빠진다(P18 B-3)
+    expect(forbiddenIn(ec.textContent ?? '')).toEqual([]);
     c.unmount();
     // 레이어를 켜면 구역을 받아 그린다
     useAppLayer.getState().zoneLayer!.toggle();

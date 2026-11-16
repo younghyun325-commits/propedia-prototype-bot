@@ -11,6 +11,7 @@ import { lookupParcelByPnu } from '../../features/map/parcel/useParcelLookup';
 import { selectionFor, useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
 import { useMapStore } from '../../features/map/state/useMapStore';
 import { getScreen, nextButtonLabel } from '../../screens';
+import { usePrefetchScreen } from '../../components/usePrefetchScreen';
 import { useAnalysisStore, type Favorite } from '../../store/analysis';
 
 export const FAV_KIND_TEXT = { complex: '아파트', officetel: '오피스텔', parcel: '필지' } as const;
@@ -127,6 +128,8 @@ export function S13NextBar() {
   const n = useAnalysisStore((s) => s.favorites.length);
   const navigate = useNavigate();
   const next = getScreen('S14');
+  // P18 A: 바가 보이면 S14 묶음을 미리 받는다
+  const { attach: prefetchRef, onMouseEnter: prefetchHover } = usePrefetchScreen<HTMLButtonElement>(n > 0 ? 'S14' : undefined);
   return (
     <div className="flex items-center justify-end gap-3 border-t border-border bg-white px-4 py-2" data-testid="s13-next-bar">
       {n === 0 && (
@@ -138,6 +141,8 @@ export function S13NextBar() {
         type="button"
         disabled={n === 0}
         data-testid="s13-next"
+        ref={prefetchRef}
+        onMouseEnter={prefetchHover}
         aria-label={`${s13NextLabel(n)}${n === 0 ? `: ${S13_NEXT_EMPTY}` : ''}`}
         onClick={() => navigate(next.path)}
         className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-muted"

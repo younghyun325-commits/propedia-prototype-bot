@@ -183,7 +183,7 @@ describe('P7 기회비용 진입(S10·S11)과 P8 S12 진입', () => {
     expect(s11Cards('jeonse').rent).toBe(true);
     expect(s11Cards('wolse').rent).toBe(true);
   });
-  it('P14: S13·S14는 즐겨찾기 1개 이상이어야 다음으로(대출 여부 선택 전이어도 뒤 경로는 같다), S15~S17은 준비 중', () => {
+  it('P14: S13·S14는 즐겨찾기 1개 이상이어야 다음으로(대출 여부 선택 전이어도 뒤 경로는 같다), S15~S17은 P18에서 엶', () => {
     expect(isNextBlocked({}, 'S13')).toBe(false);
     expect(nextScreen({}, 'S13')).toBe('S14');
     expect(isNextBlocked({ favorites: 0 }, 'S13')).toBe(true);
@@ -192,7 +192,7 @@ describe('P7 기회비용 진입(S10·S11)과 P8 S12 진입', () => {
     expect(isNextBlocked({ favorites: 0 }, 'S14')).toBe(true);
     expect(favoritesDone({ favorites: 1 })).toBe(true);
     expect(favoritesDone({ favorites: 0 })).toBe(false);
-    for (const id of ['S15', 'S16', 'S17'] as const) expect(entryBlock({}, id)).toBe('not_ready');
+    for (const id of ['S15', 'S16', 'S17'] as const) expect(entryBlock({}, id)).toBeNull();
     expect(entryBlock({ favorites: 0 }, 'S14')).toBeNull();
   });
   it('P11: S13은 S09 미완료여도 들어간다(장소 탐색만 하는 경우)', () => {

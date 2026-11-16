@@ -34,19 +34,12 @@ import RentRangeTable from './RentRangeTable';
 import { useSearchDialog, type SearchMode } from '../store/searchDialog';
 import { IconSearch } from './Icons';
 
-/** Ctrl K(⌘K)로 여는 지역·단지 검색. AppShell이 한 번 둔다 */
+/**
+ * Ctrl K(⌘K)로 여는 지역·단지 검색 본문. P18 A: 단축키는 AppShell의 SearchHotkey가 듣고,
+ * 이 묶음은 처음 열 때만 받는다(lazyScreens SearchDialogLazy).
+ */
 export default function ComplexSearchDialog() {
-  const { open, mode, complexId, band, openDialog, close } = useSearchDialog();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openDialog('browse');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [openDialog]);
+  const { open, mode, complexId, band, close } = useSearchDialog();
   if (!open) return null;
   return <DialogBody mode={mode} onClose={close} initialId={complexId} initialBand={band} />;
 }
