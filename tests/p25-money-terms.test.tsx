@@ -1,7 +1,7 @@
 /**
  * P25 B P24가 남긴 '내 돈' 문구 정리(숫자 변화 없음).
  * - B-1 S09 도우미 열 "남는 자산(부족액)" + 근거 설명(보유 자산 구성 이름 = S02 입력 칸 이름)
- * - B-2 요약 패널 같은 자리(testid summary-item-equity): 계산 전 "현금"(입력값), 계산 뒤 "자기자본"
+ * - B-2 요약 패널 같은 자리(testid summary-item-equity): 계산 전 "현금"(입력값), 계산 뒤 "보유 자산(합계)"(P26)
  * - B-3 '필요한 내 돈' 정의 = 엔진(매입가 + 부대비용 − 받을 보증금 − 추가 대출), S11 요약 괄호는 추가 대출이 0일 때만
  */
 import fs from 'node:fs';
@@ -99,15 +99,15 @@ describe('P25 B-1 S09 도우미 남는 자산', () => {
   }, 60_000);
 });
 
-describe('P25 B-2 요약 패널 현금 → 자기자본', () => {
-  it('summaryItems: 자금 모델이 없으면 "현금"(입력값), 있으면 "자기자본"', () => {
+describe('P25 B-2 요약 패널 현금 → 보유 자산(합계)(P26 B-2 이름 변경)', () => {
+  it('summaryItems: 자금 모델이 없으면 "현금"(입력값), 있으면 "보유 자산(합계)"', () => {
     const s = presetById('baseline').build().sections;
     const before = summaryItems('S02', s, null).find((i) => i.key === 'equity')!;
     expect(before.label).toBe('현금');
     expect(equitySlotLabel(false)).toBe('현금');
-    expect(equitySlotLabel(true)).toBe('자기자본');
+    expect(equitySlotLabel(true)).toBe('보유 자산(합계)');
   });
-  it('같은 testid: 규칙을 못 받아 계산 전이면 "현금", 계산 뒤면 "자기자본"', async () => {
+  it('같은 testid: 규칙을 못 받아 계산 전이면 "현금", 계산 뒤면 "보유 자산(합계)"', async () => {
     failing.set('/data/rules.json', '404');
     await renderReady('baseline', 'S02');
     await waitFor(() => expect(document.querySelector('[data-testid="summary-item-equity"] dt')).not.toBeNull());
@@ -116,7 +116,7 @@ describe('P25 B-2 요약 패널 현금 → 자기자본', () => {
     installFetch();
     await renderReady('baseline', 'S02');
     await waitFor(() =>
-      expect(document.querySelector('[data-testid="summary-item-equity"] dt')!.textContent).toBe('자기자본'),
+      expect(document.querySelector('[data-testid="summary-item-equity"] dt')!.textContent).toBe('보유 자산(합계)'),
     );
   }, 60_000);
 });

@@ -13,6 +13,7 @@ import { STEP_INFO } from '../../config/stepInfo';
 import { formatMan } from '../../lib/money';
 import { useAnalysisStore, type FundingInput } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 
 const LOAN_TYPES: { value: LoanType; label: string; exclusive?: boolean }[] = [
   { value: 'mortgage', label: '주택담보대출' },
@@ -60,7 +61,7 @@ export default function S02FundingPage() {
           hint="들어오는 날짜가 정해져 있을 때만 적어요"
         />
         <div className="flex items-center justify-between rounded-card bg-primary-soft-gradient px-6 py-5">
-          <span className="text-[15px] font-medium text-primary-ink">자기자본 합계</span>
+          <span className="text-[15px] font-medium text-primary-ink">{ASSETS_TOTAL_LABEL}</span>
           <strong className="text-2xl font-bold text-primary-ink" data-testid="equity-total">
             {formatMan(equity)}
           </strong>

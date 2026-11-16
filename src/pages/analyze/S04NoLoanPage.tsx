@@ -6,6 +6,7 @@ import { buildPath } from '../../engine/flow';
 import { formatMan } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 
 /** 대출 함께 보기 경로에서만 나오는 단계를 목업처럼 3개 묶음으로 보여 준다(대출 없음이면 건너뜀) */
 const SKIP_GROUPS = [
@@ -31,9 +32,9 @@ export default function S04NoLoanPage() {
       <p className="text-[40px] font-bold leading-tight text-ink" data-testid="equity-big">
         {formatMan(equity)}
       </p>
-      <p className="mt-1 text-sm text-ink-muted">자기자본 합계 · 대출 0원</p>
+      <p className="mt-1 text-sm text-ink-muted">{ASSETS_TOTAL_LABEL} · 대출 0원</p>
       <table className="mt-5 w-full overflow-hidden rounded-card text-[15px] ring-1 ring-border">
-        <caption className="sr-only">자기자본 구성</caption>
+        <caption className="sr-only">보유 자산 구성</caption>
         <tbody>
           {[
             ['보유 현금·예금', cash],

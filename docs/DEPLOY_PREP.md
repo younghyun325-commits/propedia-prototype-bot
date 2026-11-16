@@ -65,6 +65,10 @@
 
 모자란 것(헤더·캐시·noindex)을 더한 초안을 [docs/vercel.json.draft](vercel.json.draft)에 두었다(**루트에 두지 않음**, 반영은 H-12에서 결정).
 
+**P26 반영(2026-11-16)**: 루트 `vercel.json`에 초안에서 다음만 옮겼다 — 모든 경로 `X-Robots-Tag: noindex, nofollow`·`X-Content-Type-Options: nosniff`·`Referrer-Policy: strict-origin-when-cross-origin`(지시 값, 문서 안 `index.html` meta `same-origin`이 문서 요청에는 우선한다),
+`/data/(.*)` 캐시(초안 값 그대로). **CSP는 옮기지 않았다** — 지도 타일·브이월드 요청이 막힐 위험이 있어 초안에만 두고 P27에서 실제 요청을 보고 정한다. `/assets/*` 1년 캐시·`index.html` no-cache도 이번에는 옮기지 않았다(지시 범위 밖).
+rewrite는 그대로라 `/api/*`·`/data/*`·`/assets/*`는 index.html로 가지 않는다(tests/p26.test.ts). `check:release -- --preview`의 noindex 검사는 이제 **루트 vercel.json만** 본다.
+
 - SPA 라우팅: `/data/`·`/assets/`·`/api/` 밖은 모두 `index.html`(지금과 같음).
 - 헤더: `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`(index.html meta와 같음), CSP 초안.
 - CSP 허용 목록(코드에서 뽑음): 외부로 나가는 것은 배경 타일 `https://api.vworld.kr`(img·connect, `src/features/map/map/basemaps.ts`)뿐. 지도 라이브러리는 웹 워커를 `blob:`로 만들어 `worker-src blob:` 필요.
@@ -101,7 +105,7 @@ npm run check:release
 - [ ] **H-09** (미리보기 보류 — 비공개 링크, 인스턴스 메모리 제한 유지) 서버 함수 요청 제한 방식 결정(위 3).
 - [ ] **H-10** (미리보기 보류) 골드셋 53개 검토(eval:matching).
 - [x] **H-11** REVIEW_CHECKLIST.md 검토 완료 — **끝남(P25, 2026-11-16, 이슈 없음, confirmed)**.
-- [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정 — P26: GitHub 비공개 저장소 push, Vercel 연결 대기([deploy/VERCEL_PREVIEW.md](deploy/VERCEL_PREVIEW.md)).
+- [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정 — P26: 루트 vercel.json 반영(4절), GitHub 비공개 저장소 push, Vercel 연결 대기([deploy/VERCEL_PREVIEW.md](deploy/VERCEL_PREVIEW.md)).
 - [ ] **H-13** 첫 push 전 백업 브랜치 삭제 — 결정 (a) 그대로 push + 백업 bundle(6절).
 - [ ] **H-14** (미리보기 보류) 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
 - [ ] **H-51** (미리보기 보류) 서울 열린데이터 OA-23037 이용 조건 원문 확인(P24에서 H-03과 나눔, brokers.json·brokers-detail.json).

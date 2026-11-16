@@ -15,7 +15,7 @@ import { preferenceLabel } from '../config/preferences';
 import { normalizeEduPrefs, prefChipText } from '../config/education';
 import { formatMan } from '../lib/money';
 import Disclaimer from './Disclaimer';
-import { s11SummaryNote } from '../config/glossary';
+import { ASSETS_TOTAL_LABEL, s11SummaryNote } from '../config/glossary';
 import { usePrefetchScreen } from './usePrefetchScreen';
 import ProgressChecklist from './ProgressChecklist';
 import {
@@ -168,7 +168,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
 
   const note =
     screen.id === 'S04'
-      ? `조달 가능 금액 = 자기자본 ${formatMan(view.model?.equityMan ?? 0)} + 대출 0원`
+      ? `조달 가능 금액 = ${ASSETS_TOTAL_LABEL} ${formatMan(view.model?.equityMan ?? 0)} + 대출 0원`
       : screen.id === 'S11'
         ? s11SummaryNote(opp?.ready ? opp.price.loans.reduce((a, l) => a + l.principalMan, 0) : 0)
         : (NOTES[screen.id] ?? '계산식과 가정, 출처는 화면에 그대로 보여 줘요.');

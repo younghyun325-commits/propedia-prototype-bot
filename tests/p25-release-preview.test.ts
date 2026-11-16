@@ -3,7 +3,7 @@
  * - 정식: confirmed가 아니면(waived_preview 포함) 열린 관문
  * - 미리보기: confirmed 또는 (waived_preview + preview_waivable true)면 통과, preview_waivable false인 관문은 confirmed 필요
  * - waived_preview는 waived_on·waived_by·reason 필수, preview_waivable false면 스키마 오류
- * - 미리보기 필수 설정: docs/vercel.json.draft 또는 루트 vercel.json에 X-Robots-Tag noindex
+ * - 미리보기 필수 설정: 루트 vercel.json에 X-Robots-Tag noindex(P26부터 초안은 인정하지 않음)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -100,7 +100,7 @@ describe('P25 D 판정 조합', () => {
   const NONE = { rewrites: [] };
 
   it('보류 가능 관문을 보류: 정식은 실패, 미리보기는 통과', () => {
-    const root = fakeRoot([confirmed({ id: 'H-01' }), waived({ id: 'H-02' }), confirmed({ id: 'H-07', preview_waivable: false })], { root: NONE, draft: NOINDEX });
+    const root = fakeRoot([confirmed({ id: 'H-01' }), waived({ id: 'H-02' }), confirmed({ id: 'H-07', preview_waivable: false })], { root: NOINDEX, draft: NONE });
     const rel = releaseReport(root, 'release');
     expect(rel.ok).toBe(false);
     expect(rel.open.map((g) => g.id)).toEqual(['H-02']);
@@ -110,16 +110,16 @@ describe('P25 D 판정 조합', () => {
     expect(pre.ok).toBe(true);
   });
   it('preview_waivable false인 관문이 열려 있으면 미리보기도 실패', () => {
-    const root = fakeRoot([confirmed({ id: 'H-01' }), base({ id: 'H-07', preview_waivable: false })], { draft: NOINDEX });
+    const root = fakeRoot([confirmed({ id: 'H-01' }), base({ id: 'H-07', preview_waivable: false })], { root: NOINDEX });
     const pre = releaseReport(root, 'preview');
     expect(pre.ok).toBe(false);
     expect(pre.open.map((g) => g.id)).toEqual(['H-07']);
   });
   it('보류 가능 관문도 보류·확인 전(open)이면 미리보기에서 막는다', () => {
-    const root = fakeRoot([base({ id: 'H-01' })], { draft: NOINDEX });
+    const root = fakeRoot([base({ id: 'H-01' })], { root: NOINDEX });
     expect(releaseReport(root, 'preview').open.map((g) => g.id)).toEqual(['H-01']);
   });
-  it('noindex 헤더가 어디에도 없으면 미리보기 실패(정식은 이 검사를 하지 않음), 루트에만 있어도 통과', () => {
+  it('noindex 헤더가 루트에 없으면 미리보기 실패(정식은 이 검사를 하지 않음), 루트에 있으면 통과, 초안에만 있으면 실패(P26)', () => {
     const none = fakeRoot([confirmed({ id: 'H-01' })], { root: NONE, draft: NONE });
     const pre = releaseReport(none, 'preview');
     expect(pre.ok).toBe(false);
@@ -127,10 +127,18 @@ describe('P25 D 판정 조합', () => {
     expect(releaseReport(none, 'release').ok).toBe(true);
     const rootOnly = fakeRoot([confirmed({ id: 'H-01' })], { root: NOINDEX });
     expect(releaseReport(rootOnly, 'preview').ok).toBe(true);
+    const draftOnly = fakeRoot([confirmed({ id: 'H-01' })], { root: NONE, draft: NOINDEX });
+    const d = releaseReport(draftOnly, 'preview');
+    expect(d.ok).toBe(false);
+    expect(d.problems.join('\n')).toMatch(/루트 vercel\.json/);
   });
-  it('실제 파일: 초안에는 noindex가 있고 루트 vercel.json에는 없다(파일을 고치지 않음)', () => {
-    expect(hasNoindexHeader(path.join(ROOT, 'docs', 'vercel.json.draft'))).toBe(true);
-    expect(hasNoindexHeader(path.join(ROOT, 'vercel.json'))).toBe(false);
+  it('실제 파일(P26): 루트 vercel.json에 noindex·nosniff·Referrer-Policy·/data 캐시가 있고 CSP는 없다', () => {
+    expect(hasNoindexHeader(path.join(ROOT, 'vercel.json'))).toBe(true);
+    const raw = fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8');
+    expect(raw).toContain('nosniff');
+    expect(raw).toContain('strict-origin-when-cross-origin');
+    expect(raw).toContain('stale-while-revalidate=86400');
+    expect(raw).not.toMatch(/Content-Security-Policy/i);
   });
   // 실제 저장소에 releaseReport를 돌리면 dist 전체(1,600여 파일)·키 값 검사까지 해서 병렬 테스트에서 30초를 넘는다 → 관문 판정만 본다
   it('실제 관문(P26 결정 반영): 미리보기에서 막는 관문은 보류 불가 기술 관문(H-07·H-12, H-13은 백업 정리 전)뿐, 정식은 confirmed 아닌 것 모두', () => {

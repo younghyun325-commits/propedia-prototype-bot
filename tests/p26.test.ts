@@ -1,5 +1,6 @@
 /**
  * P26 미리보기 배포 준비.
+ * - B-1 루트 vercel.json: noindex·nosniff·Referrer-Policy·/data 캐시, CSP 없음, rewrite가 /api/를 index.html로 보내지 않음
  * - B-3 H-06 참고 레이어 스위치(FEATURES.refLayers): 꺼 두면 manifest에서 '준비 중', check:dist가 dist의 두 파일을 막음
  * - A 관문 결정: H-08 confirmed, 보류 9건은 waived_preview(필수 필드)
  */
@@ -13,6 +14,31 @@ import { checkDist } from '../scripts/check-dist';
 import { readGates } from '../scripts/check-release';
 
 const ROOT = process.cwd();
+
+describe('P26 B-1 루트 vercel.json', () => {
+  const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as {
+    rewrites: { source: string; destination: string }[];
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const all = v.headers.find((h) => h.source === '/(.*)')!;
+  const get = (k: string) => all.headers.find((x) => x.key === k)?.value;
+  it('모든 경로에 noindex·nosniff·Referrer-Policy', () => {
+    expect(get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect(get('X-Content-Type-Options')).toBe('nosniff');
+    expect(get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+  });
+  it('/data 캐시는 초안 값 그대로, CSP는 옮기지 않음', () => {
+    const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'vercel.json.draft'), 'utf8')) as typeof v;
+    const want = draft.headers.find((h) => h.source === '/data/(.*)')!.headers;
+    expect(v.headers.find((h) => h.source === '/data/(.*)')!.headers).toEqual(want);
+    expect(JSON.stringify(v)).not.toMatch(/Content-Security-Policy/i);
+  });
+  it('rewrite가 /api/·/data/·/assets/를 index.html로 보내지 않는다', () => {
+    const re = new RegExp(`^${v.rewrites[0]!.source}$`);
+    for (const p of ['/api/parcel-at', '/api/map-config', '/data/rules.json', '/assets/x.js']) expect(re.test(p)).toBe(false);
+    expect(re.test('/analyze/map')).toBe(true);
+  });
+});
 
 describe('P26 B-3 H-06 참고 레이어 스위치', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'map', 'manifest.json'), 'utf8')) as Manifest;

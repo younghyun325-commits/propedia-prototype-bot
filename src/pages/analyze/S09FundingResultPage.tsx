@@ -34,6 +34,7 @@ import { AUX_SOURCE_TEXT, s09DepositAux } from '../../lib/depositAux';
 import { S09_DEPOSIT_NO_LOAN, S09_DEPOSIT_RETURN, S09_DEPOSIT_TITLE } from '../../lib/depositNotes';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { KV, KVBox, RateSourceChip, WarningsList } from './parts';
+import { ASSETS_TOTAL_AS_EQUITY_NOTE, ASSETS_TOTAL_LABEL } from '../../config/glossary';
 
 const BINDING_LABEL = { ltv: 'LTV', price_band: '가격 구간', dsr: 'DSR' } as const;
 
@@ -435,6 +436,9 @@ export default function S09FundingResultPage() {
         )}
         <p className="mt-1 text-xs text-ink-muted">
           {m.maxPrice.value.withSelectedLoans.trace.formula}
+        </p>
+        <p className="mt-1 text-xs text-ink-muted" data-testid="max-equity-note">
+          {ASSETS_TOTAL_AS_EQUITY_NOTE} ({ASSETS_TOTAL_LABEL} {formatMan(m.equityMan)})
         </p>
         <div className="mt-4">
           <KVBox>

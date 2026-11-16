@@ -7,7 +7,8 @@
  *
  * P25 D 미리보기 배포 기준 `npm run check:release -- --preview`:
  *  - 관문 통과 = confirmed 또는 (waived_preview 이고 preview_waivable true). 그 밖은 '미리보기에서 막는 관문'.
- *  - 추가 검사는 정식과 같고, 미리보기 필수 설정으로 docs/vercel.json.draft 또는 루트 vercel.json에 `X-Robots-Tag: noindex`가 있어야 한다(파일은 고치지 않음).
+ *  - 추가 검사는 정식과 같고, 미리보기 필수 설정으로 루트 vercel.json에 `X-Robots-Tag: noindex`가 있어야 한다(파일은 고치지 않음).
+ *    P26: 실제 응답 헤더에 실리는 것은 루트 파일뿐이라 docs/vercel.json.draft는 인정하지 않는다.
  *  - 정식(옵션 없음)은 지금과 같다: confirmed가 아니면(waived_preview 포함) 모두 열린 관문.
  */
 import fs from 'node:fs';
@@ -72,8 +73,8 @@ export function gatePasses(g: Gate, mode: ReleaseMode): boolean {
   return mode === 'preview' && g.status === 'waived_preview' && g.preview_waivable;
 }
 
-/** 미리보기 필수 설정: 응답 헤더에 X-Robots-Tag noindex. docs/vercel.json.draft 또는 루트 vercel.json 중 하나에 있으면 참 */
-export const NOINDEX_FILES = ['vercel.json', path.join('docs', 'vercel.json.draft')] as const;
+/** 미리보기 필수 설정: 응답 헤더에 X-Robots-Tag noindex. P26부터 루트 vercel.json만 본다(초안은 배포에 쓰이지 않음) */
+export const NOINDEX_FILES = ['vercel.json'] as const;
 export function hasNoindexHeader(file: string): boolean {
   if (!fs.existsSync(file)) return false;
   let j: unknown;
@@ -102,7 +103,7 @@ export function releaseReport(root = ROOT, mode: ReleaseMode = 'release'): Relea
   const open = gates.filter((g) => !gatePasses(g, mode));
   const problems: string[] = [];
   if (mode === 'preview' && !NOINDEX_FILES.some((f) => hasNoindexHeader(path.join(root, f))))
-    problems.push('미리보기 필수 설정: docs/vercel.json.draft·vercel.json 어디에도 X-Robots-Tag noindex 헤더가 없어요(파일은 고치지 않았어요)');
+    problems.push('미리보기 필수 설정: 루트 vercel.json에 X-Robots-Tag noindex 헤더가 없어요(docs/vercel.json.draft는 배포에 쓰이지 않아 인정하지 않아요, 파일은 고치지 않았어요)');
   const dist = path.join(root, 'dist');
   if (!fs.existsSync(path.join(dist, 'index.html'))) problems.push('dist가 없어요(먼저 npm run build)');
   else {

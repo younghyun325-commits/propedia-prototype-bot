@@ -47,9 +47,17 @@ export const S02_ASSET_PART_LABELS = ['보유 현금·예금', '처분할 자산
 export const ASSETS_LEFT_HEAD = '남는 자산(부족액)';
 export const ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(', ')})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
 
-/** P25 B-2 요약 패널 같은 자리: 계산 전(자금 모델 없음)에는 입력값 '현금', 계산 뒤에는 '자기자본' */
+/**
+ * P26 B-2 보유 자산 합계(fundingModel equityMan = 현금 + 처분할 자산 + 돌려받을 보증금)의 이름.
+ * glossary의 '자기자본'(대출 없이 내는 몫)과 값이 달라 따로 부른다. S09 '남는 자산' 설명의 "보유 자산"과 같은 말.
+ */
+export const ASSETS_TOTAL_LABEL = '보유 자산(합계)';
+/** P26 B-2 S09 최대 시세 근거: 보유 자산 합계가 계산식의 '자기자본' 자리에 들어가는 이유 */
+export const ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${ASSETS_TOTAL_LABEL}을 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
+
+/** P25 B-2 요약 패널 같은 자리: 계산 전(자금 모델 없음)에는 입력값 '현금', 계산 뒤에는 '보유 자산(합계)'(P26, 값은 그대로) */
 export function equitySlotLabel(computed: boolean): string {
-  return computed ? MONEY_CONCEPTS.equity.name : MONEY_CONCEPTS.cash.name;
+  return computed ? ASSETS_TOTAL_LABEL : MONEY_CONCEPTS.cash.name;
 }
 
 export const MONEY_CONCEPT_ORDER: readonly MoneyConceptKey[] = ['cash', 'equity', 'netOutOfPocket'];
