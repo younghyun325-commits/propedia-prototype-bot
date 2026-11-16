@@ -1,6 +1,6 @@
 /**
  * P20 C-1 화면 간 숫자 일치. 시나리오 1~3에서 S01~S17(+ S13은 즐겨찾기 1번 단지를 골라 카드가 보이게)을 렌더하고,
- * 숨은 표식(components/NumMark: est-range·funds·jeonse-median·wolse-range·loan-limit)의 같은 (종류, 열쇠) 값이 화면 사이에서 모두 같은지 본다.
+ * 숨은 표식(components/NumMark: est-range·funds·jeonse-median·jeonse-adjusted·wolse-range·loan-limit)의 같은 (종류, 열쇠) 값이 화면 사이에서 모두 같은지 본다.
  * 다르면 어느 화면 쌍인지 출력한다. 엔진이 다른 값을 내는 경우는 고치지 않고 KNOWN_DIFF에 이유와 함께 둔다(보고 대상).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const KINDS = ['est-range', 'funds', 'jeonse-median', 'wolse-range', 'loan-limit'] as const;
+const KINDS = ['est-range', 'funds', 'jeonse-median', 'jeonse-adjusted', 'wolse-range', 'loan-limit'] as const;
 
 /** 같은 열쇠인데 뜻이 달라 값이 다른 것이 정상인 경우(종류|열쇠 앞부분 → 이유). 여기 있는 것은 보고 대상 */
 export const KNOWN_DIFF: Record<string, string> = {};

@@ -721,9 +721,9 @@ function ComplexList({
             {dep && (
               <>
                 <span data-testid="complex-deposit">
-                  {mode === 'jeonse' ? '전세 중앙값' : '월세 보증금'}{' '}
+                  {mode === 'jeonse' ? '전세 중앙값(면적 보정)' : '월세 보증금'}{' '}
                   {c.deposit_man === null ? '—' : manS(c.deposit_man)}
-                  {mode === 'jeonse' && <NumMark kind="jeonse-median" k={`${c.complex_id}|${c.row.area_band}`} lo={c.deposit_man} />}
+                  {mode === 'jeonse' && <NumMark kind="jeonse-adjusted" k={`${c.complex_id}|${c.row.area_band}`} lo={c.deposit_man} />}
                 </span>
                 <span className="font-medium" data-testid="complex-funds">
                   필요한 내 돈{' '}

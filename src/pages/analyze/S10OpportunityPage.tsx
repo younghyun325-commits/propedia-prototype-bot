@@ -400,7 +400,7 @@ function UseCard({ use }: { use: UseKind }) {
               className="text-sm text-primary-ink underline"
               data-testid="fill-jeonse"
             >
-              이 단지 최근 전세 중앙값으로 채우기 ({sel!.name} {anyBandLabel(sel!.band)} ·{' '}
+              이 단지 최근 전세 중앙값(단지·평형대)으로 채우기 ({sel!.name} {anyBandLabel(sel!.band)} ·{' '}
               {formatMan(row.jeonse_median_man)} · 신규 {row.jeonse_n}건)
               <NumMark kind="jeonse-median" k={`${row.complex_id}|${row.area_band}`} lo={row.jeonse_median_man} />
             </button>

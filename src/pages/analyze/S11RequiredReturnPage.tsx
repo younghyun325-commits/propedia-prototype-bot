@@ -199,7 +199,7 @@ function RentCard({
         <p className="text-sm text-ink-sub" data-testid="jeonse-basis">
           받는 보증금 {man(D)}을 빼고 계산했어요(보유기간 끝에 돌려준다고 봐요).
           {row?.jeonse_median_man
-            ? ` 이 단지 최근 12개월 신규 전세 중앙값은 ${man(row.jeonse_median_man)}(${row.jeonse_n}건)이에요.`
+            ? ` 이 단지 최근 12개월 신규 전세 중앙값(단지·평형대)은 ${man(row.jeonse_median_man)}(${row.jeonse_n}건)이에요.`
             : ''}
           {row && <NumMark kind="jeonse-median" k={`${row.complex_id}|${row.area_band}`} lo={row.jeonse_median_man} />}
         </p>
@@ -233,7 +233,7 @@ function RentCard({
                 </p>
                 <p className="text-xs text-ink-muted" data-testid="conv-scope">
                   전환율 연 {pct2(row.conv_rate!)}({CONV_SCOPE_LABEL[row.conv_scope!]}, 월세{' '}
-                  {row.conv_n}건) · (전세 중앙값 {man(row.jeonse_median_man!)} − 보증금 {man(D)}) ×
+                  {row.conv_n}건) · (전세 중앙값(단지·평형대) {man(row.jeonse_median_man!)} − 보증금 {man(D)}) ×
                   전환율 ÷ 12
                 </p>
               </>

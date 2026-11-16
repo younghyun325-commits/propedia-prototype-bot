@@ -106,7 +106,7 @@ function ReferenceInfo({ place }: { place: FavoritePlace }) {
         key: 'jeonse',
         text:
           rc?.jeonse_median_man != null
-            ? `이 단지 전세 중앙값 ${formatManShort(rc.jeonse_median_man)} (신규 ${rc.jeonse_n}건)`
+            ? `이 단지 전세 중앙값(단지·평형대) ${formatManShort(rc.jeonse_median_man)} (신규 ${rc.jeonse_n}건)`
             : '이 단지·평형대 신규 전세 거래가 적어요',
         asOf: rents.data?.generated_at.slice(0, 10) ?? null,
         mark: <NumMark kind="jeonse-median" k={`${place.id}|${place.band}`} lo={rc?.jeonse_median_man ?? null} />,
