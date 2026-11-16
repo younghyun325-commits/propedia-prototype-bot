@@ -23,7 +23,7 @@ import {
   type Fetcher,
   type Land,
   type ParcelResult,
-} from './vworld';
+} from './vworld.js';
 
 export const PARCEL_AT_PATH = '/api/parcel-at';
 export const ALLOWED_QUERY_KEYS = ['lon', 'lat', 'pnu'] as const;

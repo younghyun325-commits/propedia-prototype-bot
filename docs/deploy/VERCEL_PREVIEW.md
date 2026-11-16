@@ -21,6 +21,7 @@ Vercel → 새 프로젝트 → GitHub 저장소 `younghyun325-commits/propedia-
 
 - 빌드는 네트워크를 쓰지 않는다(커밋된 `public/data`만 씀). 수집 키가 없어도 빌드된다.
 - 서버 함수는 `api/map-config.ts`·`api/parcel-at.ts` 두 개이고 둘 다 `runtime: 'nodejs'`다. 따로 설정할 것은 없다.
+  (P27) 두 함수는 `export function GET`(웹 표준 형식)으로 내보내고 상대 import에 `.js`를 붙인다(package.json `"type": "module"`). `tests/p27-api-functions.test.ts`가 파일마다 ESM으로 바꿔 node로 불러 본다.
 - 루트 `vercel.json`이 SPA rewrite(`/data/`·`/assets/`·`/api/` 밖 → `index.html`)와 헤더(모든 경로 `X-Robots-Tag: noindex, nofollow`·`X-Content-Type-Options: nosniff`·`Referrer-Policy`, `/data/*` 캐시)를 준다. CSP는 아직 없다(P27).
 - 이번 배포에서 꺼 둔 것: S13 공식 참고 레이어 2종(H-06, `FEATURES.refLayers=false`, dist에 파일 없음).
 
@@ -60,3 +61,12 @@ Vercel → 새 프로젝트 → GitHub 저장소 `younghyun325-commits/propedia-
 3. S13 동네 지도(`/analyze/map`) 바탕 지도가 떴는지(브이월드 등록·다시 배포 뒤)
 
 이걸 받으면 H-07·H-12를 confirmed로 옮기고, 응답 헤더(noindex 등)를 실제 주소로 확인한다.
+
+## 6. `/api/map-config`가 404일 때 (P27)
+
+1. 404 화면 구분: 검은 바탕 **"404: NOT_FOUND"·`Code: NOT_FOUND`·`ID: …`** 이면 Vercel이 함수를 못 찾은 것, **"페이지를 찾을 수 없어요"** 이면 앱 화면이 받은 것(rewrite 문제 또는 옛 배포).
+2. 배포 상세 → **Deployment Summary**(또는 Functions 탭)에 `api/map-config`·`api/parcel-at` 두 함수가 보이는지. 없으면 아래 3을 본다.
+3. Settings → Build and Deployment(Build & Development Settings): **Root Directory** 비어 있음(저장소 루트), **Framework Preset** `Vite`, **Output Directory** `dist`(직접 바꿨다면 기본값으로).
+4. 배포한 커밋이 P27 수정(함수 형식·`.js` import) 이후인지 배포 상세의 커밋 번호로 확인한다. 이전 커밋이면 함수가 있어도 응답이 나가지 않는다(500·시간 초과).
+5. 함수가 보이는데 500이면 Functions 탭의 Logs에서 `ERR_MODULE_NOT_FOUND`가 있는지 본다.
+

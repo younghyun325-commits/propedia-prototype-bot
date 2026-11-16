@@ -1,0 +1,95 @@
+// @vitest-environment node
+/**
+ * P27 B-0 서버 함수(api/)가 Vercel에서 함수로 실행될 수 있는지.
+ * - package.json "type": "module"이라 Vercel은 api/*.ts를 파일마다 ESM .js로 바꾼다. 상대 import에 `.js`가 없으면 실행 중 ERR_MODULE_NOT_FOUND.
+ * - Vercel Node 런타임의 웹 표준 형식은 HTTP 메서드 이름 내보내기(GET). 기본 내보내기 함수는 (req, res)로 불려 Response가 나가지 않는다.
+ * - api/ 밖(scripts·src)을 import하지 않는다(함수 묶음에 vite·fs 코드가 따라 들어가지 않게).
+ * - 실제 확인: esbuild로 파일마다 바꿔(Vercel과 같은 방식) 임시 폴더에 두고, 별도 node 프로세스가 가져와 GET을 부른다(네트워크 없음).
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { transformSync } from 'esbuild';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = path.resolve(__dirname, '..');
+const API = path.join(ROOT, 'api');
+
+function apiFiles(dir = API): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return apiFiles(p);
+    return e.name.endsWith('.ts') ? [p] : [];
+  });
+}
+const rel = (p: string) => path.relative(ROOT, p).split(path.sep).join('/');
+const topLevel = () => apiFiles().filter((p) => path.dirname(p) === API);
+const importSpecs = (src: string) => [...src.matchAll(/^\s*(?:import|export)\b[^'"]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
+
+describe('P27 서버 함수 형식', () => {
+  it('함수 파일은 api/ 바로 아래 두 개, 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
+    expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/parcel-at.ts']);
+    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/_lib\//);
+  });
+
+  it('상대 import는 모두 .js 확장자, api/ 밖은 가져오지 않는다', () => {
+    for (const p of apiFiles()) {
+      const src = fs.readFileSync(p, 'utf8');
+      for (const spec of importSpecs(src)) {
+        if (!spec.startsWith('.')) continue;
+        expect(spec, `${rel(p)}: ${spec}`).toMatch(/\.js$/);
+        const target = path.resolve(path.dirname(p), spec.replace(/\.js$/, '.ts'));
+        expect(fs.existsSync(target), `${rel(p)}: ${spec}`).toBe(true);
+        expect(target.startsWith(API + path.sep), `${rel(p)}: ${spec}`).toBe(true);
+      }
+    }
+  });
+
+  it('함수 파일은 GET을 내보내고 기본 내보내기가 없다', () => {
+    for (const p of topLevel()) {
+      const src = fs.readFileSync(p, 'utf8');
+      expect(src, rel(p)).toMatch(/^export (async )?function GET\(/m);
+      expect(src, rel(p)).not.toMatch(/^export default/m);
+    }
+  });
+
+  it('파일마다 ESM으로 바꾼 결과를 node가 가져와 GET이 응답한다', () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'propedia-api-'));
+    try {
+      fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}');
+      for (const p of apiFiles()) {
+        const js = transformSync(fs.readFileSync(p, 'utf8'), { loader: 'ts', format: 'esm', target: 'node20' }).code;
+        const dest = path.join(out, path.relative(API, p).replace(/\.ts$/, '.js'));
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, js);
+      }
+      const script = `
+        const mc = await import('./map-config.js');
+        const pa = await import('./parcel-at.js');
+        const r1 = await mc.GET(new Request('http://x/api/map-config'));
+        const r2 = await pa.GET(new Request('http://x/api/parcel-at?foo=1'));
+        console.log(JSON.stringify({
+          defaults: [typeof mc.default, typeof pa.default],
+          mc: [r1.status, r1.headers.get('content-type'), await r1.json()],
+          pa: [r2.status, r2.headers.get('content-type')],
+        }));`;
+      const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+        cwd: out,
+        encoding: 'utf8',
+        env: { PATH: process.env.PATH ?? '', VWORLD_WMTS_KEY: '' },
+      });
+      expect(res.stderr).toBe('');
+      const r = JSON.parse(res.stdout.trim()) as {
+        defaults: string[];
+        mc: [number, string, unknown];
+        pa: [number, string];
+      };
+      expect(r.defaults).toEqual(['undefined', 'undefined']);
+      expect(r.mc).toEqual([200, 'application/json; charset=utf-8', { basemap: { key: null, configured: false } }]);
+      expect(r.pa).toEqual([400, 'application/json; charset=utf-8']);
+    } finally {
+      fs.rmSync(out, { recursive: true, force: true });
+    }
+  });
+});
