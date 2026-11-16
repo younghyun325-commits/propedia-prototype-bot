@@ -132,9 +132,10 @@ describe('P25 D 판정 조합', () => {
     expect(hasNoindexHeader(path.join(ROOT, 'docs', 'vercel.json.draft'))).toBe(true);
     expect(hasNoindexHeader(path.join(ROOT, 'vercel.json'))).toBe(false);
   });
+  // 실제 저장소에 releaseReport를 돌리면 dist 전체(1,600여 파일)·키 값 검사까지 해서 병렬 테스트에서 30초를 넘는다 → 관문 판정만 본다
   it('실제 관문: 미리보기에서 막는 관문은 열린 13개 그대로(아직 보류한 관문 없음)', () => {
-    const r = releaseReport(ROOT, 'preview');
-    expect(r.open.map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-07', 'H-08', 'H-09', 'H-10', 'H-12', 'H-13', 'H-14', 'H-51']);
-    expect(releaseReport(ROOT, 'release').open.length).toBe(13);
+    const gates = readGates();
+    expect(gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-07', 'H-08', 'H-09', 'H-10', 'H-12', 'H-13', 'H-14', 'H-51']);
+    expect(gates.filter((g) => !gatePasses(g, 'release')).length).toBe(13);
   });
 });
