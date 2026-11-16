@@ -134,16 +134,16 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: ""
+  note: "루트 vercel.json 반영(noindex·기본 헤더, CSP 제외, P26). GitHub push 대기 — P26 push 전 이력 검사 멈춤(.env.example 추적 이력, 영현님 답 필요). Vercel 연결 대기(docs/deploy/VERCEL_PREVIEW.md)"
   affects: ["vercel.json", "docs/vercel.json.draft"]
 
 - id: H-13
   title: 첫 push 전 백업 브랜치 삭제(이력 정리 여부 결정 포함)
   preview_waivable: false
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "docs/DEPLOY_PREP.md 6"
+  status: confirmed
+  confirmed_on: 2026-11-16
+  confirmed_by: "영현(대화로 결정)"
+  note: "백업 bundle 보관 후 로컬 브랜치 삭제. D6 (a) 그대로 push. bundle ../propedia-backups/before-coord-purge-20261116.bundle(verify 통과), docs/DEPLOY_PREP.md 6"
   affects: [".git"]
 
 - id: H-14

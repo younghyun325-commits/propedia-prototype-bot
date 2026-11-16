@@ -153,7 +153,7 @@ S10·S11·S16 값은 단지 전체가 아니라 **그 단지의 고른 평형대
 
 **결정(P26, 2026-11-16 영현님 결정 블록)**: (a) 그대로 push, 백업은 bundle. H-13과 같이 정했다.
 
-반영(P26): 비공개 저장소라 권장 (b) 대신 (a). push 전 `main` 전체 커밋에서 키 값·키 형태·`.env` 파일·지운 지오코더 좌표 경로를 검사했고(걸린 것 없음), `backup/before-coord-purge`는 저장소 밖 `../propedia-backups/before-coord-purge-20261116.bundle`로 보관(`git bundle verify` 통과) 뒤 로컬에서 지웠다. `main`만 push(이력 고쳐쓰기 없음). [DEPLOY_PREP 6](../DEPLOY_PREP.md#6-배포-직전-정리-명령은-적기만-실행하지-않음).
+반영(P26): 비공개 저장소라 권장 (b) 대신 (a). push 전 `main` 전체 커밋 43개에서 키 값·키 형태·`.env` 파일·지운 지오코더 좌표 경로를 검사했고(키 값·좌표 없음, `.env.example` 추적 이력만 걸림), `backup/before-coord-purge`는 저장소 밖 `../propedia-backups/before-coord-purge-20261116.bundle`로 보관(`git bundle verify` 통과) 뒤 로컬에서 지웠다. 이력 고쳐쓰기 없음. push는 이력 검사의 멈춤 조건(`.env.example`이 추적된 적 있음 — 값은 비어 있고 공개 주소 하나뿐)에 걸려 영현님 답을 기다린다. [DEPLOY_PREP 6](../DEPLOY_PREP.md#6-배포-직전-정리-명령은-적기만-실행하지-않음).
 
 ---
 

@@ -375,6 +375,14 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   confirmed 또는 보류 가능 관문의 waived_preview면 통과 + vercel.json 또는 docs/vercel.json.draft에 `X-Robots-Tag: noindex`(파일은 고치지 않음). 관문별 판단·답 칸은 docs/review/GATES.md.
 - (P25) '내 돈' 문구: '필요한 내 돈' 정의 = 엔진 식(매입가 + 부대비용 − 받을 보증금 − 대출), S11 요약 괄호는 추가 대출 0일 때만 "자기자본 − 받는 보증금"(아니면 "대출·받는 보증금 반영"),
   요약 패널 같은 자리는 자금 모델 전 "현금"(입력값)·뒤 "자기자본", S09 도우미 열 "남는 자산(부족액)"(보유 자산 구성 이름은 S02 입력 칸 그대로). 문장은 glossary.ts 한 곳.
+- (P26) fundingModel `equityMan`(현금 + 처분할 자산 + 돌려받을 보증금)의 화면 이름은 **"보유 자산(합계)"**(glossary `ASSETS_TOTAL_LABEL`: 요약 패널 계산 뒤·S02 합계·S04·S04 요약 문장).
+  '자기자본'은 대출 없이 내는 몫(S11 요약 등)에만. S09 최대 시세 근거에 "계산식의 자기자본 자리에는 보유 자산(합계)" 한 줄. 숫자는 그대로.
+- (P26) **공식 참고 레이어 2종(서울플랜+·의제처리구역, 공공누리 4유형)은 `FEATURES.refLayers`(src/config/features.ts)로 끈다(지금 false, H-06).** 원본 빌드가 좌표 변환 말고도
+  강남구 행 고르기·같은 행 빼기·`_` 메타 필드·소수 6자리 반올림을 해서 가공으로 판정. false면 manifest에서 '준비 중'(api/map.ts `applyRefLayerSwitch`), 지도·필지 조회가 받지 않고
+  (참고 구역 칸은 "꺼 두어 판정하지 않았어요"), vite.config.ts `dropRefLayers`가 dist에서 두 파일을 지우고 check:dist가 검사한다(public 원본은 그대로).
+- (P26) 루트 `vercel.json`: SPA rewrite + 모든 경로 `X-Robots-Tag: noindex, nofollow`·nosniff·`Referrer-Policy: strict-origin-when-cross-origin`, `/data/*` 캐시(초안 값). **CSP는 넣지 않는다**(초안에만, P27에서 실제 요청 보고 결정).
+  `check:release -- --preview`의 noindex 검사는 루트 vercel.json만 본다. 배포 관문: H-03·H-08·H-11·H-13 confirmed, 보류 9건 waived_preview(2026-11-16 영현님 결정), 미리보기 막힘 H-07·H-12.
+  Vercel 연결 안내는 docs/deploy/VERCEL_PREVIEW.md. 원격 작업은 지시가 있을 때 `main` 하나만 push(force·태그·다른 브랜치 금지).
 
 ## 2. 기술 스택
 
@@ -774,7 +782,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P23 로고 원 채우기·결정 D1~D8 반영·H 번호 고정** ← 완료(2026-11-16, 배포 없음)
 - **P24 검토 시작 전 마무리('내 돈' 세 개념·커밋 전 검사 verify·H-03 분리(H-51)·docs/review/START_HERE.md)** ← 완료(2026-11-16, 배포 없음)
 - **P25 검토 완료 기록(H-11)·남은 '내 돈' 문구·관문 결정 시트(GATES.md)·미리보기 배포 기준(check:release --preview)** ← 완료(2026-11-16, 배포 없음)
-- **P26 이후** GATES.md 답 반영(confirmed·waived_preview), 미결 결정(D6 이력), HUMAN_TODO 배포 전 필수(H-01·H-02·H-04~H-10·H-12~H-14·H-51), 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
+- **P26 관문 결정 기록·H-06 참고 레이어 끔·루트 vercel.json·보유 자산 이름·백업 bundle(push는 멈춤 조건으로 대기)** ← 완료(2026-11-16, 배포 없음)
+- **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
@@ -1154,3 +1163,17 @@ check:release --preview(+ noindex 헤더 검사), DEPLOY_PREP 8(두 단계 명�
 해석: 자금 모델은 rules·rates를 받으면 S01부터 늘 만들어져 요약 패널 "현금"은 자료를 받는 동안(또는 rules를 못 받았을 때)만 보이고 실제로는 어느 화면이든 곧 "자기자본"이 된다. 요약 패널 '자기자본' 값(m.equityMan)은 현금 + 처분 자산 + 돌려받을 보증금의 합이라
 glossary의 자기자본 정의(대출 없이 내는 몫)와 다르다 — 바꾸지 않고 보고. S11 '추가 대출'은 그 화면 계산에 쓴 대출 합계(opp.price.loans)로 봤다. 권리 관문(H-04·H-05·H-06·H-51)은 preview_waivable true로 두고 보류 여부를 영현님 판단으로 남겼고,
 H-08은 미리보기가 바깥 호출을 실제로 돌리므로 false로 두었다(지시 목록 H-07·H-12·H-13에 더함). 지시의 "gh 미설치"와 달리 gh 2.104.0은 설치되어 있고 로그인만 안 되어 있으며, 원격 origin이 이미 적혀 있다(추적 브랜치 없음) — GATES.md H-12에 사실대로 적었다.
+
+**2026-11-16 · P26** — 관문 결정 기록·배포 전 정리·백업 정리. 배포 없음(vercel·Vercel/브이월드 설정 변경 안 함, 이력 고쳐쓰기·amend 안 함). **push하지 않음**(아래 멈춤). 시작: git 깨끗(20bb618), 테스트 1,322개 통과·1개 건너뜀.
+A: 영현님 결정 블록(2026-11-16)을 release-gates.yaml에 옮김 — H-08 confirmed("서버 함수 2개(PNU·경위도만 VWorld로) 예외 승인"), waived_preview 9건(H-01·H-02·H-04·H-05·H-06·H-09·H-10·H-14·H-51, waived_by "영현(대화로 결정)"), H-13 confirmed(bundle 뒤).
+GATES.md 답 칸·HUMAN_TODO·DEPLOY_PREP 5·6절·DECISIONS D6("결정: (a) 그대로 push, 백업은 bundle"). B-1: 루트 vercel.json에 noindex·nosniff·Referrer-Policy·/data 캐시(CSP 제외), check:release --preview noindex는 루트만.
+B-2: equityMan 이름 "보유 자산(합계)"(요약 패널·S02·S04·S04 요약 문장), S09 최대 시세 근거 한 줄. review:expected --check 숫자·이름 변화 0(기대값 표에 이 이름 없음).
+B-3 H-06: 원본 pipeline/import_reference.py(읽기만) — 좌표계 변환 5174→4326 예, 소수 6자리 반올림 예, 단순화 없음, 도형 자르기 없음(경계 밖 부분도 그대로), **강남구와 겹치는 행만 고르기 예**, 완전히 같은 행 빼기 예,
+원본 속성 삭제·이름 변경 없음(날짜는 ISO 문자열), **`_source·_license·_as_of·_ref·_layer·_row` 덧붙임 예**. public 파일 sha256 = 원본 출력과 같음(이 앱은 복사만). → 가공 있음으로 보고 refLayers=false, dist에서 제외(check:dist), H-06 waived_preview("레이어 꺼서 배포하지 않음").
+B-4: build·review:screens(넘침 0건)·review:expected --check 통과, check:release --preview 막힘 H-07·H-12·H-13(커밋 3 전) → H-13 confirmed 뒤 H-07·H-12.
+C-1: main 커밋 43개·blob 4,654개 검사(값은 메모리 비교만) — `.env.local` 키 값 일치 없음(VWORLD_DOMAIN = localhost 개발 주소는 문서·테스트에 나오지만 비밀 아님), 키 형태는 localStorage 키 상수·ORIGIN.md sha256뿐,
+지오코더 좌표 파일 없음·좌표 숫자 908개 일치 0(스크립트 scripts/geocode-complexes.ts만 옛 커밋에). **`.env.example`이 139dec5·dc08003·b74b5ba에서 추적됨**(키 칸 모두 비어 있고 공개 주소 VITE_DASHBOARD_URL 하나) → 지시의 멈춤 조건이라 push하지 않음.
+C-2: `../propedia-backups/before-coord-purge-20261116.bundle` 15,912,071바이트, verify 통과(781ea2d, 완전한 이력) → `git branch -D backup/before-coord-purge`. D-1: gh 로그인됨, 원격 PRIVATE·비어 있음, origin 주소 같음(조건 1~3 통과, 4에서 멈춤).
+E: docs/deploy/VERCEL_PREVIEW.md(Vite·`npm run build`·`dist`·Node ≥20, 환경 변수 3종 `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN`(https:// 포함 주소), 수집 키는 넣지 않음).
+끝: 테스트 1,332개 통과·1개 건너뜀(+10, tests/p26 등), lint 0 오류·경고 29, verify 통과, 첫 화면 JS 97.1KB.
+해석: Referrer-Policy 헤더는 지시 값(strict-origin-when-cross-origin)을 넣었고, 문서 요청에는 index.html meta `same-origin`이 우선한다. S02 대출 선택 설명 "자기자본 + 대출금"·"자기자본만으로"는 개념 설명이라 두었다. 지시의 "public/data/** 캐시"는 배포 경로 `/data/(.*)`로 옮겼다.

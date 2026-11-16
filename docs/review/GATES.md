@@ -11,7 +11,7 @@
 
 ## 요약
 
-> **P26(2026-11-16) 답 반영**: H-08 confirmed, 미리보기 보류 9건(H-01·H-02·H-04·H-05·H-06·H-09·H-10·H-14·H-51 → `waived_preview`), H-13 (a)+bundle(P26에서 실행), H-12 GitHub push(Vercel 연결 대기). 미리보기에서 남은 막힘은 H-07·H-12뿐(H-13 실행 뒤).
+> **P26(2026-11-16) 답 반영**: H-08 confirmed, 미리보기 보류 9건(H-01·H-02·H-04·H-05·H-06·H-09·H-10·H-14·H-51 → `waived_preview`), H-13 (a)+bundle(P26에서 실행, confirmed), H-12 GitHub push 대기(이력 검사 멈춤 조건 `.env.example`)·Vercel 연결 대기. 미리보기에서 남은 막힘은 H-07·H-12.
 
 H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 
@@ -275,7 +275,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   ```
 - 미리보기 보류: **불가**(`preview_waivable: false`). 연결 없이는 미리보기 주소가 없다.
 - 걸리는 시간: 약 30분
-- 영현님 답: `확인 / 막음` → **진행 중 — GitHub 비공개 저장소 https://github.com/younghyun325-commits/propedia-prototype-front 에 main push(P26), Vercel 연결은 영현님이 웹에서(docs/deploy/VERCEL_PREVIEW.md). 연결 뒤 confirmed**
+- 영현님 답: `확인 / 막음` → **진행 중 — GitHub 비공개 저장소 https://github.com/younghyun325-commits/propedia-prototype-front (비공개·빈 저장소 확인). P26 push 전 이력 검사가 `.env.example` 추적 이력으로 멈춰 push하지 않음 → 영현님 답 뒤 main push, Vercel 연결은 영현님이 웹에서(../deploy/VERCEL_PREVIEW.md). 연결 뒤 confirmed**
 
 ## H-13 첫 push 전 백업 브랜치 삭제 + 이력 정리 여부(D6)
 
@@ -297,7 +297,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   ```
 - 미리보기 보류: **불가**(`preview_waivable: false`). 미리보기에도 push가 필요하고, 한 번 올린 이력은 되돌리기 어렵다.
 - 걸리는 시간: 약 10분((b)면 + 20분)
-- 영현님 답: `(a) 확인 / (b) 확인 / 막음` → **(a) 그대로 push. 백업 브랜치는 저장소 밖 git bundle로 보관 후 삭제 (2026-11-16, P26에서 실행)**
+- 영현님 답: `(a) 확인 / (b) 확인 / 막음` → **(a) 그대로 push. 백업 브랜치는 저장소 밖 git bundle로 보관 후 삭제 (2026-11-16) → P26에서 bundle 보관(verify 통과)·로컬 브랜치 삭제, H-13 confirmed**
 
 ## H-14 금융회사 로고(상표) 표시 범위 확인
 

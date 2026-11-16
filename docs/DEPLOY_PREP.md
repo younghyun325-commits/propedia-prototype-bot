@@ -106,13 +106,22 @@ npm run check:release
 - [ ] **H-10** (미리보기 보류) 골드셋 53개 검토(eval:matching).
 - [x] **H-11** REVIEW_CHECKLIST.md 검토 완료 — **끝남(P25, 2026-11-16, 이슈 없음, confirmed)**.
 - [ ] **H-12** 저장소·Vercel 프로젝트 연결과 vercel.json 반영 결정 — P26: 루트 vercel.json 반영(4절), GitHub 비공개 저장소 push, Vercel 연결 대기([deploy/VERCEL_PREVIEW.md](deploy/VERCEL_PREVIEW.md)).
-- [ ] **H-13** 첫 push 전 백업 브랜치 삭제 — 결정 (a) 그대로 push + 백업 bundle(6절).
+- [x] **H-13** 첫 push 전 백업 브랜치 삭제 — **끝남(P26, 결정 (a) 그대로 push + 백업 bundle, confirmed)**(6절).
 - [ ] **H-14** (미리보기 보류) 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
 - [ ] **H-51** (미리보기 보류) 서울 열린데이터 OA-23037 이용 조건 원문 확인(P24에서 H-03과 나눔, brokers.json·brokers-detail.json).
 
 ## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
 
-결정: 보류(D6, 2026-11-16 영현님 답 — 그대로 push인지 새 저장소인지 아직 정하지 않음. P23에서도 아무것도 실행하지 않았다).
+결정(P26, 2026-11-16 영현님 결정 블록): **D6 (a) 그대로 push(main만), 백업 브랜치는 저장소 밖 git bundle로 보관 후 삭제.** (P23까지는 보류였다.)
+
+P26 실행 기록:
+- 백업: `git bundle create ../propedia-backups/before-coord-purge-20261116.bundle backup/before-coord-purge` → `git bundle verify` 통과(ref 1개 `refs/heads/backup/before-coord-purge` = 781ea2d, 완전한 이력), 15,912,071바이트(약 15.9MB).
+  그 뒤 `git branch -D backup/before-coord-purge`(원격에는 없었음).
+- **복원 방법**: `git clone ../propedia-backups/before-coord-purge-20261116.bundle propedia-backup-restore`(저장소 밖 아무 폴더). 브이월드 지오코더 좌표(저장 금지 조건)가 들어 있으니 원격에 올리지 않는다.
+- push 전 이력 검사(`main` 커밋 43개, 값은 메모리에서만 비교): `.env.local` 키 값 일치 없음(`VWORLD_DOMAIN` 값은 `http://localhost:3000`이라 문서·테스트에 나오지만 비밀 값 아님),
+  키 형태 패턴은 localStorage 키 상수·ORIGIN.md sha256뿐, 지운 지오코더 좌표 파일(`data-src/derived/geocode*.json`) 없음·좌표 숫자 908개 일치 0, 스크립트 `scripts/geocode-complexes.ts`만 옛 커밋에 있음(좌표 없음).
+  **멈춤**: `.env.example`이 3개 커밋(139dec5·dc08003·b74b5ba)에서 추적됨(키 값 칸은 모두 비어 있고 `VITE_DASHBOARD_URL` 공개 주소 하나) → 지시의 멈춤 조건이라 push하지 않았다.
+- 원격 확인(읽기만): `gh auth status` 로그인됨, `younghyun325-commits/propedia-prototype-front`는 PRIVATE·비어 있음. `origin`은 이미 이 주소.
 
 - [ ] 백업 브랜치 `backup/before-coord-purge` 삭제 여부(H-13) — 브이월드 지오코더 좌표가 남아 있다.
   ```

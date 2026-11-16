@@ -15,7 +15,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24, H-11은 P25, H-08은 P26에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -62,9 +62,9 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       끝나면 [YAML 내보내기] → `evals/goldset/complexes.yaml` 덮어쓰기 → `npm run eval:matching` → evals/report.md. — 누가: 영현님 · 어디서: 개발 서버 /dev/goldset · 대략 90분
 - [x] **H-11 REVIEW_CHECKLIST.md 검토.** (끝남 · P25, 2026-11-16) S01~S17 화면별 검토와 가로지르는 검토, 문제는 docs/review/ISSUES.md에 적는다.
       영현님이 대화로 "파일을 다 봤고 ISSUES.md에 적을 문제가 없다"고 알림 → release-gates.yaml H-11 `confirmed`(note "REVIEW_CHECKLIST 검토 완료, 이슈 없음"). 체크리스트 칸은 채우지 않았다. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset · 대략 180분
-- [ ] **H-12 저장소·배포 연결.** **(P26: 비공개 저장소 younghyun325-commits/propedia-prototype-front, 루트 vercel.json에 noindex·기본 헤더 반영, Vercel 연결은 영현님 — docs/deploy/VERCEL_PREVIEW.md)** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
+- [ ] **H-12 저장소·배포 연결.** **(P26: 비공개 저장소 younghyun325-commits/propedia-prototype-front(비공개·빈 저장소 확인), 루트 vercel.json에 noindex·기본 헤더 반영. push는 이력 검사 멈춤(`.env.example` 추적 이력)으로 대기, Vercel 연결은 영현님 — docs/deploy/VERCEL_PREVIEW.md)** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
       docs/vercel.json.draft를 검토해 루트 vercel.json에 반영할지 정한다. — 누가: 영현님 · 어디서: GitHub·Vercel · 대략 30분
-- [ ] **H-13 첫 push 전 백업 브랜치 삭제.** **(결정 P26: D6 (a) 그대로 push, 백업은 저장소 밖 git bundle로 보관 후 삭제)** `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.
+- [x] **H-13 첫 push 전 백업 브랜치 삭제.** (끝남 · P26, 2026-11-16) **D6 (a) 그대로 push, 백업은 저장소 밖 git bundle로 보관 후 삭제** — `../propedia-backups/before-coord-purge-20261116.bundle`(15.9MB, verify 통과), 로컬 브랜치 삭제. 복원 `git clone <bundle>`. `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.
       — 누가: 영현님 · 어디서: 로컬 저장소 · 대략 10분
 - [ ] **H-14 금융회사 로고(상표) 표시 범위 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — 상품 식별용, bankLogos 스위치로 끌 수 있음. 정식 공개 전에는 여전히 필요)** P22부터 S07·S08 상품 목록의 은행 글자 원 자리에 각 사 로고(public/logos/banks/, 23개 bank_key 중 매핑된 것)를 상품 식별 목적으로 보인다.
       각 사 CI 이용 안내(상표 사용 범위·변형 금지·배경 규정)를 확인한다. 확인 전에 배포해야 하면 `src/config/features.ts`의 `bankLogos`를 false로 바꿔 모든 곳을 글자 원으로 돌릴 수 있다.
