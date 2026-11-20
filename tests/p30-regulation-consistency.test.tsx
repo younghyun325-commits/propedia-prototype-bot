@@ -67,8 +67,13 @@ const scopeOf = (root: Element | null, reg = 'adjusted-area') =>
   root?.querySelector(`[data-regulation="${reg}"] [data-testid="regulation-scope"], [data-regulation="${reg}"][data-testid="regulation-chip"] [data-testid="regulation-scope"]`)?.textContent ?? null;
 
 describe('P30 D-3 조정대상지역 범위 문구 일치', () => {
-  it('S13: 고시 탭 항목 = 고시 피드 = 인스펙터 = 필지 패널', async () => {
+  it('S13: 상단 칩 = 고시 탭 항목 = 고시 피드 = 인스펙터 = 필지 패널', async () => {
     await renderReady('baseline', 'S13', undefined, '?bjd=1168010600');
+    const chips = await screen.findByTestId('regulation-chips', {}, { timeout: 15_000 });
+    await waitFor(() => expect(chips.querySelectorAll('[data-testid="regulation-chip"]').length).toBe(3), { timeout: 10_000 });
+    const chip = chips.querySelector('[data-regulation="adjusted-area"]')!;
+    expect(chip.querySelector('[data-testid="regulation-scope"]')!.textContent).toBe(SCOPE);
+
     // 고시 탭(목록 + 피드)
     fireEvent.click(screen.getByTestId('left-tab-notices'));
     const list = await screen.findByTestId('notice-list');
@@ -77,8 +82,8 @@ describe('P30 D-3 조정대상지역 범위 문구 일치', () => {
     const feed = await screen.findByTestId('feed', {}, { timeout: 10_000 });
     await waitFor(() => expect(scopeOf(feed)).toBe(SCOPE));
 
-    // 인스펙터(고시 탭 항목을 눌러 연다)
-    act(() => fireEvent.click(list.querySelector('[data-doc="D7"]')!));
+    // 인스펙터
+    act(() => fireEvent.click(chip));
     const info = await screen.findByTestId('regulation-info', {}, { timeout: 10_000 });
     expect(within(info).getByTestId('regulation-scope').textContent).toBe(SCOPE);
     expect(within(info).getByTestId('regulation-scope-detail').textContent).toBe(DETAIL);
@@ -93,6 +98,8 @@ describe('P30 D-3 조정대상지역 범위 문구 일치', () => {
     fireEvent.click(within(card).getByTestId('parcel-layer-city'));
     const items = await within(card).findByTestId('parcel-layer-items');
     await waitFor(() => expect(scopeOf(items)).toBe(SCOPE));
+    // 필지 패널 토지거래허가 줄(F-3): 은마는 아파트 단지 → 적용
+    await waitFor(() => expect(within(card).getByTestId('land-permit-status').getAttribute('data-status')).toBe('applies'), { timeout: 10_000 });
     expect(textOutsideDetail()).not.toMatch(/21개 구/);
   }, 60_000);
 

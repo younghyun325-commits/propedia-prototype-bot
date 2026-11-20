@@ -180,7 +180,9 @@ async function main(): Promise<void> {
     const onlyTabs = process.env.REVIEW_ONLY === 'tabs';
     // P29: REVIEW_ONLY=p29이면 쉬운 설명 창 캡처·위치 검사만
     const onlyP29 = process.env.REVIEW_ONLY === 'p29';
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29;
+    // P30: REVIEW_ONLY=p30이면 지도 규제 칩 줄·인스펙터 규제 화면 캡처·검사만
+    const onlyP30 = process.env.REVIEW_ONLY === 'p30';
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30;
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
@@ -232,7 +234,7 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of onlyTabs || onlyP29 ? [] : SCREENS) {
+    for (const screen of onlyTabs || onlyP29 || onlyP30 ? [] : SCREENS) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
@@ -266,7 +268,7 @@ async function main(): Promise<void> {
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    if (!onlyTabs && !onlyP29) {
+    if (!onlyTabs && !onlyP29 && !onlyP30) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
       if (p28Bad.length) {
@@ -278,7 +280,7 @@ async function main(): Promise<void> {
     // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
     const tabRows: TabFitRow[] = [];
     const s13 = SCREENS.find((x) => x.id === 'S13')!;
-    for (const panel of onlyP29 ? [] : TAB_PANEL_WIDTHS) {
+    for (const panel of onlyP29 || onlyP30 ? [] : TAB_PANEL_WIDTHS) {
       for (const scale of P28_SCALES) {
         await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
         await evalJs(
@@ -303,7 +305,7 @@ async function main(): Promise<void> {
         console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
       }
     }
-    if (!onlyP29) {
+    if (!onlyP29 && !onlyP30) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
       const tabBad = tabRows.filter((r) => r.problems.length);
       if (tabBad.length) {
@@ -354,6 +356,44 @@ async function main(): Promise<void> {
         console.error(`P29 쉬운 설명 창 검사 실패 ${termBad.length}건(docs/review/TERM_P29.md)`);
       } else console.log(`P29 쉬운 설명 창 ${termRows.length}건 통과(창이 화면 안)`);
     }
+
+    // P30: 지도 위 규제 칩 줄(1280 보통·900 아주 크게) — 한 줄·패널과 겹치지 않음·가로 넘침 없음 + 칩을 눌러 인스펙터 규제 화면 3장
+    if (!onlyP28 || onlyP30) {
+      const regRows: RegShotRow[] = [];
+      for (const shot of P30_REG_SHOTS) {
+        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: shot.scale }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
+        const t1 = Date.now();
+        while (
+          !(await evalJs<boolean>(`document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="app-card-body"]')`)) &&
+          Date.now() - t1 < 25_000
+        )
+          await sleep(250);
+        await sleep(2000);
+        if (shot.open) {
+          await evalJs(`document.querySelector('[data-testid="regulation-chip"][data-regulation="${shot.open}"]').click(); true`);
+          const t2 = Date.now();
+          while (!(await evalJs<boolean>(`document.querySelector('[data-testid="regulation-info"]')?.getAttribute('data-regulation') === '${shot.open}'`)) && Date.now() - t2 < 10_000)
+            await sleep(200);
+          await sleep(800);
+        }
+        const probe = await evalJs<RegShotRow['probe']>(REG_CHIPS_PROBE);
+        const row: RegShotRow = { ...shot, probe };
+        regRows.push(row);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, regShotFile(shot)), Buffer.from(data, 'base64'));
+        console.log(`[규제 ${regRows.length}/${P30_REG_SHOTS.length}] ${regShotFile(shot)} — ${regRowProblems(row).join('; ') || '문제 없음'}`);
+      }
+      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'REG_P30.md'), regMarkdown(regRows), 'utf8');
+      const regBad = regRows.filter((x) => regRowProblems(x).length);
+      if (regBad.length) {
+        process.exitCode = 1;
+        console.error(`P30 규제 칩·인스펙터 검사 실패 ${regBad.length}건(docs/review/REG_P30.md)`);
+      } else console.log(`P30 규제 칩·인스펙터 ${regRows.length}건 통과`);
+    }
   } finally {
     try {
       cdp?.close();
@@ -371,6 +411,90 @@ async function main(): Promise<void> {
   }
 }
 
+
+// ── P30 지도 규제 칩 줄·인스펙터 규제 화면 ───────────────────────
+export interface RegShot {
+  width: number;
+  scale: number;
+  /** 누를 칩(규제 id). 없으면 칩 줄만 */
+  open: string | null;
+}
+export const P30_REG_SHOTS: readonly RegShot[] = [
+  { width: 1280, scale: 1, open: null },
+  { width: 900, scale: 1.25, open: null },
+  { width: 1440, scale: 1, open: 'land-permit-seoul-apt' },
+  { width: 1440, scale: 1, open: 'adjusted-area' },
+  { width: 1440, scale: 1, open: 'overheated-district' },
+];
+export const regShotFile = (x: RegShot) => (x.open ? `p30-inspector-${x.open}-${x.width}.png` : `p30-reg-chips-${x.width}-x${x.scale}.png`);
+export interface RegShotRow extends RegShot {
+  probe: {
+    chips: { id: string; height: number; visible: boolean }[];
+    row: { left: number; right: number; top: number; bottom: number } | null;
+    overlap: string[];
+    pageOverflow: number;
+    fade: { left: boolean; right: boolean };
+    info: string | null;
+  } | null;
+}
+/** 칩 높이 32px 이하(한 줄), 칩 줄이 좌측 패널·인스펙터·동 칩 줄·접기 버튼·지도 버튼과 겹치지 않음, 문서 가로 넘침 없음, 연 칩의 규제 화면 */
+export const REG_CHIPS_PROBE = `(() => {
+  const row = document.querySelector('[data-testid="regulation-chips"]');
+  if (!row) return null;
+  const rr = row.getBoundingClientRect();
+  const sc = row.firstElementChild;
+  const sr = sc.getBoundingClientRect();
+  const chips = [...row.querySelectorAll('[data-testid="regulation-chip"]')].map((c) => {
+    const r = c.getBoundingClientRect();
+    return { id: c.dataset.regulation, height: Math.round(r.height * 10) / 10, visible: r.left >= sr.left - 1 && r.right <= sr.right + 1 };
+  });
+  const hit = (sel, name) => {
+    const e = document.querySelector(sel);
+    if (!e) return null;
+    const o = e.getBoundingClientRect();
+    if (o.width === 0 || o.height === 0) return null;
+    const x = Math.min(rr.right, o.right) - Math.max(rr.left, o.left);
+    const y = Math.min(rr.bottom, o.bottom) - Math.max(rr.top, o.top);
+    return x > 0.5 && y > 0.5 ? name : null;
+  };
+  const overlap = [hit('#map-left-panel', '좌측 패널'), hit('[data-testid="right-panel"]', '인스펙터'), hit('[data-testid="dong-chips"]', '동 칩 줄'),
+    hit('[data-testid="inspector-collapse"]', '인스펙터 접기 버튼'), hit('[data-testid="map-controls"]', '지도 버튼')].filter(Boolean);
+  return { chips, row: { left: Math.round(rr.left), right: Math.round(rr.right), top: Math.round(rr.top), bottom: Math.round(rr.bottom) }, overlap,
+    pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+    fade: { left: sc.dataset.fadeLeft === 'on', right: sc.dataset.fadeRight === 'on' },
+    info: document.querySelector('[data-testid="regulation-info"]')?.getAttribute('data-regulation') ?? null };
+})()`;
+export function regRowProblems(r: RegShotRow): string[] {
+  const p = r.probe;
+  if (!p) return ['칩 줄 없음'];
+  const out: string[] = [];
+  if (p.chips.length !== 3) out.push(`칩 ${p.chips.length}개`);
+  for (const c of p.chips) if (c.height > 32) out.push(`${c.id} 높이 ${c.height}px(두 줄?)`);
+  if (p.overlap.length) out.push(`겹침: ${p.overlap.join(', ')}`);
+  if (p.pageOverflow > 0) out.push(`문서 가로 넘침 ${p.pageOverflow}px`);
+  const hidden = p.chips.filter((c) => !c.visible).map((c) => c.id);
+  if (hidden.length && !p.fade.right && !p.fade.left) out.push(`가려진 칩(${hidden.join(', ')})인데 흐린 가장자리 없음`);
+  if (r.open && p.info !== r.open) out.push(`인스펙터 규제 화면이 열리지 않음(${p.info ?? '없음'})`);
+  return out;
+}
+function regMarkdown(rows: RegShotRow[]): string {
+  return [
+    '# P30 지도 규제 칩 줄·인스펙터 규제 화면',
+    '',
+    '`npm run review:screens`(또는 `REVIEW_ONLY=p30`)가 시나리오 1 지도(단지 하나 고름)에서 잰다. 캡처는 docs/screens/review/p30-*.png(git에 넣지 않음).',
+    '검사: 칩 3개·칩 높이 32px 이하(한 줄), 칩 줄이 좌측 패널·인스펙터·동 칩 줄·인스펙터 접기 버튼·지도 버튼과 겹치지 않음, 문서 가로 넘침 없음,',
+    '칩이 가려지면 흐린 가장자리, 칩을 누르면 그 규제의 인스펙터 화면.',
+    '',
+    '| 캡처 | 창 | 배율 | 칩 줄(좌·우) | 칩 높이 | 가려진 칩 | 흐린 가장자리 | 인스펙터 | 문제 |',
+    '| --- | ---: | ---: | --- | --- | --- | --- | --- | --- |',
+    ...rows.map((r) => {
+      const p = r.probe;
+      const fade = p ? [p.fade.left && '왼', p.fade.right && '오'].filter(Boolean).join('·') || '없음' : '-';
+      return `| ${regShotFile(r)} | ${r.width} | ${r.scale} | ${p?.row ? `${p.row.left}–${p.row.right}` : '-'} | ${p?.chips.map((c) => c.height).join(' · ') ?? '-'} | ${p?.chips.filter((c) => !c.visible).map((c) => c.id).join(', ') || '없음'} | ${fade} | ${p?.info ?? '-'} | ${regRowProblems(r).join('; ') || '-'} |`;
+    }),
+    '',
+  ].join('\n');
+}
 
 // ── P29 쉬운 설명 창(지도·S01·S06) ───────────────────────────────
 export interface TermShot {

@@ -1,5 +1,5 @@
 /** 좌측 패널 320px (원본 P14 → P13): 이 동 · 즐겨찾기(P14) · 레이어 · 사업 · 고시. 스크롤은 패널 안에서만. '상태'는 /dev/map-status. */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, type CSSProperties, type KeyboardEvent } from 'react'
 import { PanelLeftClose } from 'lucide-react'
 import { useManifest, useMapProjects } from '../api/map'
 import { UI } from '../copy/ui'
@@ -10,7 +10,7 @@ import { GlassPanel } from '../ui/GlassPanel'
 import { LayersTab } from './LayersTab'
 import { NoticesTab } from './NoticesTab'
 import { ProjectsTab } from './ProjectsTab'
-import { TAB_FADE_PX, fadeEdges, fadeMask } from './tabFade'
+import { useEdgeFade } from './useEdgeFade'
 
 export const TAB_LABEL: Record<MapLeftTab, string> = { dong: '이 동', favorites: '즐겨찾기', layers: '레이어', projects: '사업', notices: '고시' }
 
@@ -36,39 +36,6 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
   return manifest.data ? <LayersTab manifest={manifest.data} /> : <Pending error={manifest.error} />
 }
 
-/** 탭 줄이 패널 폭보다 넓을 때 실제로 가려진 쪽 가장자리만 흐리게(P28.2, fadeEdges).
- *  흐림은 탭 줄 자체의 mask라 덮는 요소가 없어 가장자리 밑 탭도 그대로 눌린다(pointer-events를 막는 층 없음).
- *  스크롤·탭 줄 크기(창·패널 폭)·탭 크기(글자 배율) 변화 때 다시 잰다. */
-function useEdgeFade<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [edge, setEdge] = useState({ left: false, right: false })
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const on = () => {
-      const next = fadeEdges(el)
-      setEdge((v) => (v.left === next.left && v.right === next.right ? v : next))
-    }
-    on()
-    el.addEventListener('scroll', on, { passive: true })
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(on)
-    if (ro) {
-      ro.observe(el)
-      for (const c of Array.from(el.children)) ro.observe(c)
-    }
-    return () => {
-      el.removeEventListener('scroll', on)
-      ro?.disconnect()
-    }
-  }, [])
-  const mask = fadeMask(edge)
-  const style: CSSProperties & Record<'--tab-fade', string> = {
-    '--tab-fade': `${TAB_FADE_PX}px`,
-    scrollPaddingInline: `${TAB_FADE_PX}px`,
-    ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}),
-  }
-  return { ref, edge, style }
-}
 
 /** P28: 접기 버튼은 넓이 단계와 상관없이(접으면 아이콘 줄 IconRail). 탭 이름은 한 줄(nowrap), 넘치면 탭 줄만 가로로 넘김.
  *  P28.2: 탭 좌우 padding 8px·간격 2px(고정 px, 배율이 커져도 여백은 그대로) — 기본 폭 320·보통에서 5개가 스크롤 없이 들어간다.

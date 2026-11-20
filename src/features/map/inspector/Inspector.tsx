@@ -35,7 +35,8 @@ import { regulationsLoader } from '../../../data/loadRegulations'
 import { regulationById, type RegulationId } from '../../../data/regulations'
 import { regulationIdForDoc } from '../../../config/regulationLinks'
 import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
-import { RegulationInfoView } from './RegulationInfoView'
+import { PERMIT_HIGHLIGHT_NOTE, RegulationInfoView } from './RegulationInfoView'
+import { RegulationImpactBlock } from './RegulationImpactBlock'
 
 type HeadKind = FeatureKind | 'school' | 'station' | 'bus' | 'poi'
 const TABS: Record<HeadKind, string[]> = {
@@ -353,7 +354,9 @@ function RegulationSelected({ docId, regId }: { docId: string; regId: Regulation
   return (
     <Shell key={`regulation:${docId}`} head={head} kind={null}>
       {() => (
-        <RegulationInfoView reg={reg} today={today} originalUrl={originalUrl} />
+        <RegulationInfoView reg={reg} today={today} originalUrl={originalUrl}
+          highlightNote={reg.id === 'land-permit-seoul-apt' ? PERMIT_HIGHLIGHT_NOTE : null}
+          impact={<RegulationImpactBlock reg={reg} today={today} />} />
       )}
     </Shell>
   )

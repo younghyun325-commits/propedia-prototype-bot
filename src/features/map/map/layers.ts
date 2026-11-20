@@ -287,6 +287,18 @@ export function apartmentLayers(c: LayerColors, h: HighlightColors = DEFAULT_HIG
   ]
 }
 
+/**
+ * P30 E-5 서울 전역 아파트 토지거래허가구역 화면을 연 동안: 지금 보는 동의 아파트 단지(토지거래허가 판정 '적용' 목록)를 옅게 강조.
+ * 아파트 레이어를 꺼 두어도 보인다(규제 화면을 닫으면 사라짐). 클릭 대상이 아니다.
+ */
+export const PERMIT_HIGHLIGHT_LAYERS = ['apartments-permit-fill', 'apartments-permit-line'] as const
+export function permitHighlightLayers(c: LayerColors): LayerSpecification[] {
+  return [
+    { id: 'apartments-permit-fill', type: 'fill', source: APARTMENT_SOURCE, paint: { 'fill-color': c.regulation, 'fill-opacity': 0.18 } },
+    { id: 'apartments-permit-line', type: 'line', source: APARTMENT_SOURCE, paint: { 'line-color': c.regulationLine, 'line-width': 1.5, 'line-opacity': 0.6 } },
+  ]
+}
+
 function refGeoPanel(id: 'ref-seoulplan' | 'ref-uije'): { layers: string[]; paint: PaintSlot[] } {
   return { layers: [`${id}-fill`, `${id}-line`], paint: [
     { layer: `${id}-fill`, prop: 'fill-opacity', base: REF_OPACITY.fill },

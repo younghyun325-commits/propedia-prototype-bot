@@ -8,6 +8,8 @@ export type Insets = { top: number; right: number; bottom: number; left: number 
 /** P13 배치 상수(MapScreen) */
 export const MAP_GAP = 12
 export const MAP_CHIPS_H = 40
+/** P30 E-1 규제 칩 줄(동 칩 줄 아래 전체 폭). 좌측 패널·인스펙터는 그 아래에서 시작한다 */
+export const MAP_REG_CHIPS_H = 36
 /** 접힌 좌측 패널의 아이콘 줄 */
 export const MAP_RAIL_W = 52
 /** P28 접힌 인스펙터 막대 */

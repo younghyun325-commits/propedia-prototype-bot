@@ -410,6 +410,21 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P29 F) 색은 의미별로 src/config/colors.ts 한 곳(fitStatus·buildingAge·zones·gosiLink·infraRainbow7/9, `pickInk`)에 정의만. 화면 적용은 P32·P33, 옮길 곳 목록은 파일 맨 아래 주석.
 - (P29 G) 지도에 줌 숫자를 쓰지 않는다: "지도를 조금 더 확대하면 보여요" + [여기까지 확대](panel/ZoomHint.tsx, 그 레이어의 최소 줌으로 easeTo, 중심 유지). 숫자는 /dev/map에서만.
 - (P29 I) 금지어 '부적합'·'추천 단지'. '적합'은 넣지 않음('적합성'과 겹침).
+- (P30) **규제 문구(이름·범위·대상·기간)는 화면에 직접 쓰지 않는다. data-src/regulations.yaml 한 파일 → `npm run build:regulations`(zod, predev·prebuild) → public/data/regulations.json,
+  화면 문구는 src/lib/regulationText.ts `regulationText(reg, 'chip'|'panel'|'inspector', today)` 한 곳.** 세 규제(adjusted-area·overheated-district·land-permit-seoul-apt), 출처는 언론 4건이라
+  모두 `verified: false`("확인 전" 배지, 관문 H-53). C-3 표 밖의 사실(입주 기한·세입자 예외·4개 구 처음 지정일)은 넣지 않고 notes에 "원문 확인 필요: …"만. verified true면 verifiedOn·verifiedBy 필수(빌드가 막음).
+  자료 파일(notices·feed·feature/regulation D6~D8·parcel-context·gosi.json)의 원래 문구는 고치지 않고, 연결(src/config/regulationLinks.ts: D6 → 토지거래허가, D7 → 조정대상지역, D8 → 투기과열지구,
+  D5·D10은 연결 안 함)된 항목은 화면이 regulationText를 보여 준다(원문은 "원문 보기" 링크만). 그리는 곳: S13 규제 칩 줄·고시 탭·고시 피드·인스펙터·필지 패널, S12 서울 전역 고시 목록.
+- (P30) 끝나는 날: 오늘(서울 시간, `todaySeoulIso`)이 validUntil 다음 날 이후면 'expired-unconfirmed' "지정 기간이 지났어요. 연장 여부 확인 전", 판정 문장 끝에 "(기간이 지나 다시 확인이 필요해요)".
+  effectiveFrom 전이면 'not-started'. 12월 결정이 나면 regulations.yaml만 고친다(HUMAN_TODO H-53).
+- (P30) S13 지도 위 규제 칩 줄(panel/RegulationChips.tsx, 동 칩 줄 아래 전체 폭 `MAP_REG_CHIPS_H`, 좌측 패널·인스펙터는 그 아래에서 시작): 칩·고시 탭 규제 항목을 **한 번** 누르면
+  인스펙터 규제 화면(inspector/RegulationInfoView.tsx, sel=regulation:{D6|D7|D8}, state/regulationNav.ts — 접힌 인스펙터는 폄, 같은 칩을 다시 눌러도 닫지 않음). 토지거래허가 화면을 연 동안
+  이 동 아파트 단지를 옅게 강조(layers.ts `permitHighlightLayers`), 조정대상지역·투기과열지구는 강조 없이 "강남구 전체가 대상이에요".
+- (P30) 필지 패널 토지거래허가 판정(src/lib/landPermit.ts, 계획서 5-1 순서): ① 토지이용계획 지정 + 아파트 단지 PNU → 적용 ② 아파트 PNU(complexes.json pnu ∪ 원본 지도 단지 신고 PNU) → 적용
+  (오피스텔 목록과 겹쳐도 적용) ③ 오피스텔 PNU만 → 적용 안 됨 ④ 그 밖 → 모름(토지이음 첫 화면 링크, PNU 붙인 주소 금지). **강남구 표본 10개 모두 토지이용계획에 같은 이름이 있어**(B-3)
+  아파트 밖 필지의 지정은 "다른 구역"이라 단정하지 않는다(`OTHER_PERMIT_TEXT`).
+- (P30) src/lib/regulationImpact.ts는 P32 신호등용(이번에는 인스펙터 "나에게 무슨 뜻인가요?"에만). D21 기본값 (a) `LAND_PERMIT_RENTAL_SEVERITY = 'block'` 하나, 기간이 지나면 check.
+  직접 거주 기간 숫자는 코드에 쓰지 않고 yaml obligations에서 읽는다.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -474,6 +489,9 @@ api/parcel-at.ts           P14 운영용 필지 조회 함수(Vercel, 배포 안
 scripts/map/parcelAtDev.ts P14 /api/parcel-at 개발 미들웨어(apply serve)
 scripts/map/snapshot-summary.ts P15 사이드바용 지도 기준일 요약(map:export가 함께 씀, map:summary)
 data-src/complex-pnu-overrides.yaml P14 단지 대표 PNU·지도 연결 사람 결정 → scripts/build-pnu-overrides.ts → gangnam/complex-pnu-overrides.json
+data-src/regulations.yaml  P30 규제 지정 정보(유일한 원본) → scripts/build-regulations.ts → public/data/regulations.json(스키마 src/data/regulations.ts, 로더 loadRegulations.ts)
+src/lib/regulationText.ts  P30 규제 문구 한 곳(변형 3종·끝나는 날). landPermit.ts(필지 토지거래허가 판정)·regulationImpact.ts(P32 신호등용), config/regulationLinks.ts(자료 항목 → 규제)
+docs/plan/P30-regulation-sources.md P30 규제 문구 출처·표본 필지 조사(P30-overlap-pnus.md 아파트·오피스텔 겹침 47)
 public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
 vendor/map-origin/         P13 원본 지도 web/src 사본(비교용, 빌드·린트·테스트 제외, ORIGIN.md)
 docs/map-inventory.md      P13 원본 지도 조사(스택·React 19 기능·서버 의존·데이터 출처·이식 판정)
@@ -606,6 +624,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run check:dist`                | P11 dist에 /dev 화면·evals·data-src/manual·검수 파일이 없으면 통과(`npm run build` 뒤). P14: 필지 조회 미들웨어·서버 키 이름·브이월드 데이터 API 주소도 없어야 함. P15·P18: 첫 화면 JS gzip 출력·200KB 넘으면 경고(`-- --strict`면 실패), 첫 화면 묶음에 엔진 파일 있으면 실패, 화면 묶음별 gzip 출력 |
 | `npm run map:summary`               | P15 public/data/map/SNAPSHOT.json → snapshot-summary.json(원본 저장소를 쓰지 않음) |
 | `npm run build:pnu-overrides`       | P14 data-src/complex-pnu-overrides.yaml 검증 → gangnam/complex-pnu-overrides.json(결정된 것만, predev·prebuild에서 자동)                                   |
+| `npm run build:regulations`         | P30 data-src/regulations.yaml 검증(zod) → public/data/regulations.json(실패하면 exit 1, predev·prebuild에서 자동이라 verify에 포함)                                   |
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
@@ -826,6 +845,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P25 검토 완료 기록(H-11)·남은 '내 돈' 문구·관문 결정 시트(GATES.md)·미리보기 배포 기준(check:release --preview)** ← 완료(2026-11-16, 배포 없음)
 - **P26 관문 결정 기록·H-06 참고 레이어 끔·루트 vercel.json·보유 자산 이름·백업 bundle(push는 멈춤 조건으로 대기)** ← 완료(2026-11-16, 배포 없음)
 - **P29 쉬운 말·색 기반(용어 사전·<Term>·/glossary·colors.ts·줌 안내 말투·상단 바 넘침)** ← 완료(2026-11-20, 배포 없음, 관문 H-52 open)
+- **P30 규제 표시 바로잡기(regulations.yaml·규제 칩 → 인스펙터·표기 통일·토지거래허가 판정·끝나는 날)** ← 완료(2026-11-20, 배포 없음, 관문 H-53 open)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1240,3 +1260,13 @@ S09 21·S10 12·S11 15·S12 21·S13 13·S14 9·S15 4·S16 15·S17 6(합 174). F:
 해석: 첫 등장 검사 범위는 화면 본문(main)+요약 패널(사이드바·상단 바는 모든 화면에 같은 껍데기라 밖). 출처 칩(규칙·출처 제목)은 고유명사, 고시 항목 제목·원문 인용은 법정 문구 인용, 차트 범례·svg 막대 설명은
 차트 글로 예외. 입력 칸 이름표에 Term을 넣은 곳은 입력 칸 aria-label로 글만. Card 영역 이름은 aria-labelledby 대신 aria-label(제목 글). docs/review/TERMS.md 숫자 변화(자기자본 179→173)는 P26 뒤 표를
 다시 만들지 않았던 것(HEAD 코드도 173)이고 이번 변경과 무관.
+
+**2026-11-20 · P30** — 규제 표시 바로잡기. 배포 없음(push·vercel·remote 변경 안 함, vendor/map-origin 안 고침). 시작: 4a96920, git 깨끗, 테스트 1,427개(+1 건너뜀)·lint 경고 29·첫 화면 JS 103.3KB.
+A: 용어 사전 LTV 예시를 "55%라면 20억 원 집에 11억 원"으로(지시 기본값 70%는 규칙 값 70과, 대체안 5억 5천만은 '5'가 규칙 값과 겹쳐서), 규칙 숫자 예외 0건.
+B: docs/plan/P30-regulation-sources.md — 자료 파일 6종(notices·feature/regulation D6~D8·feed·parcel-context·gosi·rules.yaml)과 화면 5곳, 상단 박스는 원본 지도 TopBar에만 있었음,
+브이월드 토지이용계획 표본 10개(아파트 5·오피스텔 2·단독·상가·빈 땅) 모두 "토지거래계약에관한허가구역(포함)", 아파트 PNU 749(complexes 702 ∪ 원본 지도 675)·오피스텔 218·겹침 47.
+C·D·G: regulations.yaml 3건(모두 확인 전), regulationText·regulationLinks, 고시 탭·피드·인스펙터·필지 패널·S12 문구 교체(자료 파일은 그대로), 끝나는 날 자동 처리.
+E: 동 칩 줄 아래 규제 칩 줄(처음엔 좌측 패널과 인스펙터 사이에 두었으나 1280에서 칩 1개만 보여 전체 폭으로 옮김), 한 번 누르면 인스펙터 규제 화면, 토지거래허가 화면을 연 동안 이 동 아파트 단지 옅게 강조.
+F: 필지 패널 토지거래허가 줄(판정 분포: 아파트 단지 713 중 적용 712·PNU 없음 1, 오피스텔 218 중 적용 47·적용 안 됨 171). H: regulationImpact(D21 (a) 기본값). I: /sources 카드, DATA_ASOF 줄, 관문 H-53(계획서 예정 번호와 다름).
+끝: 테스트 1,480개 통과·1개 건너뜀(+53), lint 경고 29, 첫 화면 JS 103.6KB(zustand가 따로 묶음이 되어 정적 import 8개, 내용 변화 없음), review:screens(P30 캡처 5장 포함) 통과, check:release --preview 막힘 H-07·H-12·H-52·H-53.
+해석: 토지이용계획 자료가 용도를 가리지 않아 아파트 밖 필지의 지정 문장을 단정하지 않게 바꿨다(지시 문구 "다른 토지거래허가구역에 들어 있어요"를 쓰지 않음). 칩은 S01 조건 칩처럼 S13에만 둔다.

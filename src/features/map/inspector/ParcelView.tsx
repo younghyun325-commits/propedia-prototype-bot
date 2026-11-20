@@ -17,6 +17,7 @@ import { regulationById } from '../../../data/regulations'
 import { regulationIdForItem } from '../../../config/regulationLinks'
 import { todaySeoulIso } from '../../../lib/regulationText'
 import RegulationSummary from '../../../components/RegulationSummary'
+import { LandPermitLine } from './LandPermitLine'
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('ko-KR'))
 const LAYERS = ['city', 'gu', 'dong', 'parcel'] as const
@@ -117,6 +118,9 @@ export function ParcelView({ d, boundaryNote }: { d: ParcelAt; boundaryNote?: st
         <span className="sr-only" data-testid="parcel-address">{d.jibun_address}</span>
       </p>
       {boundaryNote && <p className="text-xs text-warn">{boundaryNote}</p>}
+
+      {/* P30 F: 서울 전역 아파트 토지거래허가 — 이 필지가 대상인지(모든 필지에 같은 줄을 붙이지 않는다) */}
+      <LandPermitLine d={d} />
 
       <Section title={UI.parcel.land} testId="parcel-land-card">
         <Card>

@@ -9,5 +9,5 @@
 | S01 | 900 | 1.25 | narrow | gosi | 426,497~778,772 | 화면 안 |
 | S06 | 1280 | 1 | default | mortgage | 510,129~862,336 | 화면 안 |
 | S06 | 900 | 1.25 | narrow | mortgage | 491,131~843,406 | 화면 안 |
-| S13 | 1440 | 1 | default | owner-occupy | 361,239~713,422 | 화면 안 |
-| S13 | 1280 | 1.25 | narrow | owner-occupy | 327,255~679,499 | 화면 안 |
+| S13 | 1440 | 1 | default | owner-occupy | 361,287~713,470 | 화면 안 |
+| S13 | 1280 | 1.25 | narrow | owner-occupy | 327,303~679,547 | 화면 안 |

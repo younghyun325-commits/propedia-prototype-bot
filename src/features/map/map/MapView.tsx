@@ -41,10 +41,11 @@ import { Callout } from './Callout'
 import { bboxOf, initialFitTarget, labelPoint, outsideMask, padBounds, type Bounds } from './geo'
 import { MapControls } from './MapControls'
 import { scopeArea, type ScopeArea } from './scope'
+import { regulationIdForDoc } from '../../../config/regulationLinks'
 import { motionMs } from '../ui/motion'
 import { estimateLabelWidth, placeLabels, REGULATION_LABEL_MIN_ZOOM, type Box, type Placement } from './labels'
 import {
-  APARTMENT_LABEL_MIN_ZOOM, APARTMENT_SOURCE, apartmentLayers,
+  APARTMENT_LABEL_MIN_ZOOM, APARTMENT_SOURCE, apartmentLayers, permitHighlightLayers,
   DATE_FILTER_LAYERS, DEFAULT_COLORS, HATCH_ID, LAYER_FILES, PANEL_LAYERS, PROPEDIA_SOURCES, combineFilter, dot, hatchImage,
   hiddenProjectFilter, idFilter, labelText, paintPlan, propediaLayers, regulationLabel,
   readHighlightColors, readLayerColors, type HighlightColors, type LayerColors, type LayerKind, type PropediaFC,
@@ -198,6 +199,8 @@ function buildStyle(
   scopeData: FeatureCollection = EMPTY_FC,
   focus: { mask: Feature | null; dong: Feature | null } = { mask: null, dong: null },
   appCx: FeatureCollection = EMPTY_FC, appZones: FeatureCollection = EMPTY_FC,
+  /** P30 E-5 토지거래허가 규제 화면을 연 동안 아파트 단지 옅게 강조 */
+  permit = false,
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
@@ -247,6 +250,7 @@ function buildStyle(
   if (apartments) {
     sources[APARTMENT_SOURCE] = { type: 'geojson', data: apartments, promoteId: 'id' }
     layers.push(...withState(apartmentLayers(colors, hl), snap))
+    if (permit) layers.push(...permitHighlightLayers(colors))
   }
   // Propedia 검증 레이어 (스포트라이트 마스크·법정동 경계 위, 구 경계선 아래). 라벨은 HTML 마커
   const loadedKinds = KINDS.filter((k) => propedia[k])
@@ -412,7 +416,9 @@ export default function MapView({ insets }: { insets: Insets }) {
   // 아파트 단지: 레이어를 켜거나 단지를 골랐을 때만 불러온다 (검색 창과 같은 캐시)
   // P18 반경 보기도 단지 수를 세므로 불러온다
   const radiusOn = useMapStore((s) => s.radius !== null)
-  const aptWanted = layerStates.apartments.visible || selected?.kind === 'apt' || radiusOn
+  // P30 E-5: 서울 전역 아파트 토지거래허가구역 화면을 열면 이 동 아파트 단지를 옅게 강조(단지 도형이 필요)
+  const permitOn = selected?.kind === 'regulation' && regulationIdForDoc(selected.id) === 'land-permit-seoul-apt'
+  const aptWanted = layerStates.apartments.visible || selected?.kind === 'apt' || radiusOn || permitOn
   const aptQ = useApartmentLayer(aptWanted)
   const apartmentsAll = aptQ.data ?? null
   // P13 동 강조: 고른 동(S13 화면 → appLayer)
@@ -560,7 +566,8 @@ export default function MapView({ insets }: { insets: Insets }) {
   // 도형 없는 규제 (P20): 적용 범위로 법정동·구 경계를 대신 강조한다
   const regFeatureIds = useMemo(() => new Set((propedia.regulation?.features ?? []).map((f) => f.properties.id)), [propedia])
   const scope: ScopeArea | null = useMemo(
-    () => (propediaDone ? scopeArea(selected, regulations, regFeatureIds, dongs, gu) : null),
+    // P30 E-5: 세 규제(regulationLinks)는 구 경계 강조를 하지 않는다(조정대상지역·투기과열지구는 문구로만, 토지거래허가는 단지 강조)
+    () => (propediaDone && !(selected?.kind === 'regulation' && regulationIdForDoc(selected.id)) ? scopeArea(selected, regulations, regFeatureIds, dongs, gu) : null),
     [propediaDone, selected, regulations, regFeatureIds, dongs, gu],
   )
   const scopeRef = useRef<FeatureCollection>(EMPTY_FC)
@@ -572,8 +579,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCx, appZones ?? EMPTY_FC)
-  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appCx, appZones])
+    infraF, radiusRef.current, scopeRef.current, focus, appCx, appZones ?? EMPTY_FC, permitOn)
+  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appCx, appZones, permitOn])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
   const areaLabels = useMemo(

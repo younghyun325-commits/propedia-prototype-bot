@@ -17,7 +17,8 @@ import { useMapStore } from './state/useMapStore'
 import { useUrlSync } from './state/useUrlSync'
 import { useAppLayer } from './state/appLayer'
 import { GlassPanel } from './ui/GlassPanel'
-import { MAP_CHIPS_H, MAP_GAP, MAP_INSPECTOR_BAR_W, MAP_RAIL_W, mapLayout, type Insets } from './map/insets'
+import { MAP_CHIPS_H, MAP_GAP, MAP_INSPECTOR_BAR_W, MAP_RAIL_W, MAP_REG_CHIPS_H, mapLayout, type Insets } from './map/insets'
+import { RegulationChips } from './panel/RegulationChips'
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { ResizeHandle } from '../../components/ResizablePanel'
 import { PANEL_LIMITS, useUiPrefs } from '../../store/uiPrefs'
@@ -93,7 +94,9 @@ function Shell() {
     if (narrow && selKey) setSheet((v) => ({ tab: 'info', snap: v.snap === 'collapsed' ? 'half' : v.snap }))
   }, [narrow, selKey])
 
-  const sideTop = GAP + CHIPS_H + GAP
+  // P30 E-1: 동 칩 줄 아래 규제 칩 줄(전체 폭) 한 줄을 더 두고, 좌측 패널·인스펙터는 그 아래에서 시작한다
+  const regTop = GAP + CHIPS_H + GAP
+  const sideTop = regTop + MAP_REG_CHIPS_H + GAP
   const sheetH = sheetHeight(sheet.snap, box.h - sideTop)
   const sideBottom = narrow ? sheetH : GAP
   const showInspector = !narrow && s.rightOpen && (!mid || !!selKey)
@@ -140,6 +143,7 @@ function Shell() {
         <MapView insets={insets} />
       </Suspense>
       <DongChips />
+      <RegulationChips style={{ top: regTop, left: GAP, right: GAP, height: MAP_REG_CHIPS_H }} />
       {!narrow && s.leftOpen && (
         <>
           <LeftPanel collapsible style={{ top: sideTop, bottom: sideBottom, left: GAP, width: LEFT_W }} />
