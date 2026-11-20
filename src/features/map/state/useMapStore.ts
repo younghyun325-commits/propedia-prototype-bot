@@ -19,6 +19,8 @@ export type ViewTarget =
   | { type: 'bbox'; bbox: [number, number, number, number] }
   /** P19: 지도에 불러온 사업·규제 도형 id (예: project:1, regulation:D10)의 범위로 */
   | { type: 'feature'; id: string }
+  /** P29 G: 지금 중심을 두고 이 줌까지 부드럽게 확대([여기까지 확대]) */
+  | { type: 'zoom'; zoom: number }
 export type ViewRequest = ViewTarget & { nonce: number }
 
 /** 검색으로 찾은 곳: 필지 경계가 있으면 pnu로 강조, 없으면 임시 핀 (좌표는 화면 메모리에만, 저장하지 않음) */

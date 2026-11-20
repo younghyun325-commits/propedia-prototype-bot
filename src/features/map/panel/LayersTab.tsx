@@ -14,6 +14,7 @@ import { PANEL_LAYER_IDS, type PanelLayerId } from '../state/url'
 import { Tooltip } from '../ui/Floating'
 import { LayerSwatch, type SwatchKind } from './LayerSwatch'
 import { ChipSwatch, InfraZoomHint, infraSwatchIcon, PoiCategoryRows, TriCheckbox } from './InfraRows'
+import { ZoomHint } from './ZoomHint'
 import { POI_KEYS, clickAll, triAll } from '../infra/poiSelect'
 import type { InfraLayer } from '../infra/data'
 import { useAppLayer } from '../state/appLayer'
@@ -207,11 +208,7 @@ function LayerRow({ l }: { l: ManifestLayer }) {
           {l.boundary_note ? ` · ${l.boundary_note}` : ''}
         </p>
       )}
-      {enabled && blockedAt !== null && (
-        <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-zoomhint-${l.id}`}>
-          {UI.reference.zoomHint(blockedAt)}
-        </p>
-      )}
+      {enabled && blockedAt !== null && <ZoomHint minZoom={blockedAt} testId={`layer-zoomhint-${l.id}`} />}
       {asOf && l.status === 'ready' && (STATIC_GROUPS as readonly string[]).includes(l.group) && (
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-static-${l.id}`}>{UI.time.staticNote(ymLabel(l.as_of))}</p>
       )}

@@ -11,6 +11,7 @@ import { ICON_OF, INK } from '../infra/icons'
 import { clickCat, clickSub, poiNode, solo, triCat, type PoiSel, type Tri } from '../infra/poiSelect'
 import { useMapStore } from '../state/useMapStore'
 import { Tooltip } from '../ui/Floating'
+import { ZoomHint } from './ZoomHint'
 
 const ICON_FOR_LAYER: Record<string, string> = { schools: 'school', stations: 'station', bus_stops: 'bus' }
 
@@ -172,14 +173,10 @@ export function PoiCategoryRows({ l }: { l: InfraLayer }) {
   )
 }
 
-/** 줌 조건 안내 (정류장: 줌 15 이상) — P15 지적도 안내와 같은 방식 */
+/** 줌 조건 안내 (정류장) — P29 G: 쉬운 말 + [여기까지 확대] (ZoomHint.tsx) */
 export function InfraZoomHint({ l }: { l: InfraLayer }) {
   const zoom = useMapStore((s) => s.zoom)
   const visible = useMapStore((s) => (l.id === 'bus_stops' ? s.layers.bus_stops.visible : false))
   if (!l.min_zoom || !visible || zoom === null || zoom >= l.min_zoom) return null
-  return (
-    <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-zoomhint-${l.id}`}>
-      {UI.infra.zoomHint(l.min_zoom)}
-    </p>
-  )
+  return <ZoomHint minZoom={l.min_zoom} testId={`layer-zoomhint-${l.id}`} />
 }

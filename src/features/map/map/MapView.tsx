@@ -60,6 +60,7 @@ import {
 import { circlePolygon } from '../infra/radius'
 import { iconHit, type IconAt } from '../infra/pick'
 import type { InfraProps } from '../infra/data'
+import { zoomEaseTarget } from './zoomTo'
 import { RouteChip } from '../infra/RouteChip'
 import { RadiusPanel } from '../infra/RadiusPanel'
 import {
@@ -789,7 +790,11 @@ export default function MapView({ insets }: { insets: Insets }) {
   useEffect(() => {
     const map = mapRef.current
     if (!loaded || !map || !viewRequest) return
-    if (viewRequest.type === 'home') {
+    if (viewRequest.type === 'zoom') {
+      // P29 G [여기까지 확대]: 중심은 그대로, 줌만(이미 그 이상이면 움직이지 않음)
+      const to = zoomEaseTarget(map.getZoom(), viewRequest.zoom)
+      if (to) map.easeTo({ ...to, duration: motionMs(600) })
+    } else if (viewRequest.type === 'home') {
       if (guBounds) map.fitBounds(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
     } else if (viewRequest.type === 'feature') {
       const kind = viewRequest.id.split(':')[0] as 'project' | 'regulation'

@@ -143,7 +143,8 @@ export const UI = {
   },
   reference: {
     badge: '참고',
-    zoomHint: (z: number) => `줌 ${z} 이상에서 표시`,
+    // P29 G: 줌 숫자 대신 쉬운 말 + [여기까지 확대] 버튼(panel/ZoomHint.tsx). 숫자는 /dev/map에서만
+    zoomHint: '지도를 조금 더 확대하면 보여요',
     lazyNote: '켤 때 불러옵니다',
     loadError: '참고 레이어를 불러오지 못했습니다',
     labelSuffix: '참고',
@@ -388,7 +389,9 @@ export const UI = {
   },
   // 생활 인프라 (P18). 값은 원자료 그대로, 사실만 (이름·분류·번호·주소·거리·개수). 원자료에 없는 정보(배차·영업 여부 등)는 쓰지 않는다
   infra: {
-    zoomHint: (z: number) => `줌 ${z} 이상에서 표시`,
+    zoomHint: '지도를 조금 더 확대하면 보여요',
+    /** P29 G: 그 레이어가 보이는 가장 작은 줌까지 확대(지금 중심 유지) */
+    zoomTo: '여기까지 확대',
     subCount: (label: string, n: number) => `${label} ${n.toLocaleString('ko-KR')}`,
     expandSubs: '하위 분류 펼치기',
     collapseSubs: '하위 분류 접기',

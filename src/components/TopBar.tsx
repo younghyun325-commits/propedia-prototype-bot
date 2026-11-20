@@ -28,12 +28,15 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
 
   return (
     <header className="relative flex h-topbar shrink-0 items-center border-b border-border bg-white px-6 lg:px-8">
-      <nav aria-label="현재 위치" className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-sm">
+      {/* P29 A: 자리가 모자라면 빵부스러기가 먼저 줄고(…), 잘린 글은 title로 전체 이름. 오른쪽 버튼 묶음은 줄지 않는다(shrink-0) */}
+      <nav aria-label="현재 위치" className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-sm" data-testid="topbar-crumb">
         {current ? (
           <>
-            <span className="text-ink-muted">{stepCrumb}</span>
-            <IconChevronRight width={14} height={14} className="text-ink-muted" />
-            <span className="font-medium text-ink">
+            <span className="min-w-0 shrink-[2] truncate text-ink-muted" title={stepCrumb}>
+              {stepCrumb}
+            </span>
+            <IconChevronRight width={14} height={14} className="shrink-0 text-ink-muted" />
+            <span className="min-w-0 truncate font-medium text-ink" title={`${idx + 1}. ${current.navLabel}`}>
               {idx + 1}. {current.navLabel}
             </span>
           </>
@@ -42,7 +45,7 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
         )}
       </nav>
 
-      <div className="ml-auto flex min-w-0 items-center gap-1 pl-3 text-sm text-ink-muted">
+      <div className="ml-auto flex shrink-0 items-center gap-1 pl-3 text-sm text-ink-muted" data-testid="topbar-actions">
         <FontScaleControl />
         <span
           className="mr-3 flex min-w-0 items-center gap-1.5 truncate whitespace-nowrap border-r border-border pr-4"
