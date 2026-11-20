@@ -4,6 +4,7 @@ import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { pathPosition, progressLength, progress as flowProgress } from '../engine/flow';
 import { formatSavedAgo } from '../data/format';
 import { IconCheck, IconChevronRight, IconHistory, IconMore, IconShare } from './Icons';
+import FontScaleControl from './FontScaleControl';
 
 function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -26,8 +27,8 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
   const stepCrumb = current ? STEPS[current.step - 1]?.crumb : undefined;
 
   return (
-    <header className="relative flex h-topbar shrink-0 items-center border-b border-border bg-white px-8">
-      <nav aria-label="현재 위치" className="flex items-center gap-2 text-sm">
+    <header className="relative flex h-topbar shrink-0 items-center border-b border-border bg-white px-6 lg:px-8">
+      <nav aria-label="현재 위치" className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-sm">
         {current ? (
           <>
             <span className="text-ink-muted">{stepCrumb}</span>
@@ -41,9 +42,10 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
         )}
       </nav>
 
-      <div className="ml-auto flex items-center gap-1 text-sm text-ink-muted">
+      <div className="ml-auto flex min-w-0 items-center gap-1 pl-3 text-sm text-ink-muted">
+        <FontScaleControl />
         <span
-          className="mr-3 flex items-center gap-1.5 border-r border-border pr-4"
+          className="mr-3 flex min-w-0 items-center gap-1.5 truncate whitespace-nowrap border-r border-border pr-4"
           aria-live="polite"
         >
           {saved ? (

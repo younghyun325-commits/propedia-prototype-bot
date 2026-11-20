@@ -61,7 +61,7 @@ export default function S02FundingPage() {
           hint="들어오는 날짜가 정해져 있을 때만 적어요"
         />
         <div className="flex items-center justify-between rounded-card bg-primary-soft-gradient px-6 py-5">
-          <span className="text-[15px] font-medium text-primary-ink">{ASSETS_TOTAL_LABEL}</span>
+          <span className="text-sm font-medium text-primary-ink">{ASSETS_TOTAL_LABEL}</span>
           <strong className="text-2xl font-bold text-primary-ink" data-testid="equity-total">
             {formatMan(equity)}
           </strong>
@@ -126,7 +126,7 @@ export default function S02FundingPage() {
       >
         <ol className="space-y-3">
           {skipped.map((id) => (
-            <li key={id} className="flex items-center gap-3 text-[15px] text-ink-muted">
+            <li key={id} className="flex items-center gap-3 text-sm text-ink-muted">
               <span className="h-2 w-2 rounded-full bg-ink-muted/30" />
               {STEP_INFO[id]?.label}
               <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs ring-1 ring-border">
@@ -160,7 +160,7 @@ export default function S02FundingPage() {
                   {i + 1}
                 </span>
                 <span>
-                  <span className="block text-[15px] font-medium text-ink">
+                  <span className="block text-sm font-medium text-ink">
                     {STEP_INFO[id]?.label}
                   </span>
                   <span className="block text-sm text-ink-muted">{STEP_INFO[id]?.detail}</span>

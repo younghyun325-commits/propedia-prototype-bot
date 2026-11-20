@@ -150,7 +150,7 @@ export default function S06MortgagePage() {
   } else if (isPending(ltv)) {
     ltvBody = (
       <div className="space-y-3" data-testid="ltv-pending">
-        <p className="text-[15px] font-medium text-warn-text">
+        <p className="text-sm font-medium text-warn-text">
           이 지역의 LTV 규칙은 아직 확인 전이라 계산하지 않았어요
         </p>
         <PendingNote labels={pendingLabels(ltv, rules)} />

@@ -226,7 +226,7 @@ function ProductsSection({
               <tr key={p.product_id} className="border-b border-border align-top">
                 <td className="py-1.5">
                   {p.bank}
-                  <span className="ml-1 text-[11px] text-ink-muted">{p.tier}금융권</span>
+                  <span className="ml-1 text-xs text-ink-muted">{p.tier}금융권</span>
                 </td>
                 <td>{p.name}</td>
                 <td>{rateRange(p)}</td>

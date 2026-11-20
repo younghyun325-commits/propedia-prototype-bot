@@ -67,7 +67,7 @@ function Overview({ f }: { f: RegulationFeature }) {
         </Card>
       </Section>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-1 @[420px]:grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         <KV k={UI.regulation.kind}>{r.doc_kind_label}</KV>
         {r.gosi_no && <KV k={UI.regulation.gosiNo}>{r.gosi_no}</KV>}
         {r.issuer && <KV k={UI.regulation.issuer}>{r.issuer} · <span className="tabular-nums">{dot(r.published_at)}</span></KV>}

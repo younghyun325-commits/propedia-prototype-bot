@@ -11,13 +11,13 @@ export default function RuleChip({ rule }: { rule: ChipRule }) {
         checkedOn={rule.checked_on}
       />
       {!rule.verified && (
-        <span className="rounded bg-warn-bg px-1.5 py-0.5 text-[11px] font-medium text-warn-text">
+        <span className="rounded bg-warn-bg px-1.5 py-0.5 text-xs font-medium text-warn-text">
           확인 전
         </span>
       )}
       {/* P20 A-2 값이 없는 규칙: 계산에 넣지 못했다는 사실을 같은 자리에 */}
       {rule.value_null && (
-        <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-sub" data-rule-mark="null">
+        <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-sub" data-rule-mark="null">
           반영 안 됨
         </span>
       )}

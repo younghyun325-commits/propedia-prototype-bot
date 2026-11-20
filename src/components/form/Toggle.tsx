@@ -14,7 +14,7 @@ export default function Toggle({ id, label, checked, onChange, icon }: Props) {
   return (
     <div className="flex items-center gap-3 rounded-card border border-border bg-white px-4 py-3">
       {icon && <span className="text-ink-sub">{icon}</span>}
-      <span id={`${id}-label`} className="flex-1 text-[15px] text-ink">
+      <span id={`${id}-label`} className="flex-1 text-sm text-ink">
         {label}
       </span>
       <button

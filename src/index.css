@@ -11,3 +11,13 @@
     @apply bg-white font-sans text-ink;
   }
 }
+
+/* P28 가로로 넘기는 탭 줄: 스크롤 막대는 숨기고(트랙패드·Shift+휠·키보드로 넘김) 넘친 가장자리는 흐리게(LeftPanel) */
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

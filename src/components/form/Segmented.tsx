@@ -22,7 +22,7 @@ export default function Segmented<V extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-control bg-surface p-1 ring-1 ring-border"
+      className="inline-flex max-w-full flex-wrap rounded-control bg-surface p-1 ring-1 ring-border"
       data-testid={testId}
     >
       {options.map((o, i) => {
@@ -34,7 +34,7 @@ export default function Segmented<V extends string>({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`rounded-[5px] px-4 py-1.5 text-sm transition-colors ${focusRing} ${
+            className={`whitespace-nowrap rounded-[5px] px-4 py-1.5 text-sm transition-colors ${focusRing} ${
               on ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
             }`}
             {...keys(i)}

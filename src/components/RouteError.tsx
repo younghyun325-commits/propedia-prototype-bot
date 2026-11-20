@@ -17,12 +17,12 @@ export default function RouteError() {
       <div className="mt-6 flex gap-3">
         <button
           type="button"
-          className="rounded-control bg-primary-gradient px-5 py-3 text-[15px] font-medium text-white"
+          className="rounded-control bg-primary-gradient px-5 py-3 text-sm font-medium text-white"
           onClick={() => window.location.reload()}
         >
           다시 시도
         </button>
-        <Link to="/analyze/conditions" className="rounded-control border border-border px-5 py-3 text-[15px]">
+        <Link to="/analyze/conditions" className="rounded-control border border-border px-5 py-3 text-sm">
           처음으로
         </Link>
       </div>

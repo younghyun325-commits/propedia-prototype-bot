@@ -117,7 +117,7 @@ export function BankAvatar({ name, size = BANK_AVATAR_SIZE }: { name: string; si
   return (
     <span
       aria-hidden
-      className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full bg-primary-soft text-[15px] font-semibold text-primary-ink`}
+      className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-ink`}
       style={sizeStyle}
       data-testid="bank-avatar"
     >
@@ -143,13 +143,13 @@ export function KV({
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5 last:border-b-0">
       <div className="min-w-0">
-        <p className={`text-[15px] ${tone === 'warn' ? 'text-warn-dot' : 'text-ink-sub'}`}>
+        <p className={`text-sm ${tone === 'warn' ? 'text-warn-dot' : 'text-ink-sub'}`}>
           {label}
         </p>
         {sub && <p className="mt-0.5 text-sm text-ink-muted">{sub}</p>}
       </div>
       <p
-        className={`shrink-0 text-right text-[15px] font-medium ${
+        className={`shrink-0 text-right text-sm font-medium ${
           tone === 'warn' ? 'text-warn-dot' : tone === 'primary' ? 'text-primary-ink' : 'text-ink'
         }`}
         data-testid={testId}

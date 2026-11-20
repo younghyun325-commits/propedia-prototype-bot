@@ -39,7 +39,7 @@ import {
 } from './Icons';
 
 const primaryBtn =
-  'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-[15px] font-medium text-white shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-border focus-visible:ring-offset-2';
+  'flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-primary-gradient px-4 text-sm font-medium text-white shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-border focus-visible:ring-offset-2';
 /** 대출 여부 선택 전 S02의 "다음" 툴팁 */
 export const NEXT_BLOCKED_HINT = '대출을 함께 볼지 먼저 골라 주세요';
 /** S09 계산 전 S10으로 가는 "다음" 툴팁 */
@@ -55,7 +55,7 @@ const FLOW_BLOCK_HINT: Partial<Record<ScreenId, string>> = {
 export const NOT_READY_HINT = '준비 중이에요';
 
 const secondaryBtn =
-  'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-[15px] text-ink hover:bg-surface';
+  'flex h-12 items-center justify-center rounded-control border border-border bg-white px-5 text-sm text-ink hover:bg-surface';
 
 const ICONS: Record<SummaryIcon, ReactNode> = {
   key: <IconKey width={17} height={17} />,
@@ -175,7 +175,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
 
   return (
     <aside
-      className="flex w-full shrink-0 flex-col border-t border-border bg-white px-6 py-8 lg:w-summary lg:overflow-y-auto lg:border-l lg:border-t-0"
+      className="flex w-full shrink-0 flex-col border-t border-border bg-white px-6 py-8 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
       aria-label={screen.summaryTitle}
     >
       <div className="flex items-center justify-between">
@@ -191,18 +191,18 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
       </div>
 
       <dl
-        className="mt-5 space-y-3 border-b border-border pb-6"
+        className="mt-5 space-y-3 border-b border-border pb-6 @[560px]:grid @[560px]:grid-cols-2 @[560px]:gap-x-6 @[560px]:gap-y-3 @[560px]:space-y-0"
         aria-label="요약 항목"
         data-testid="summary-items"
       >
         {items.map((it) => (
-          <div key={it.key} className="flex items-center gap-3 text-[15px]" data-key={it.key} data-testid={`summary-item-${it.key}`}>
+          <div key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-key={it.key} data-testid={`summary-item-${it.key}`}>
             <dt className="flex w-32 shrink-0 items-center gap-2 text-ink-muted">
               {ICONS[it.icon]}
               {it.label}
             </dt>
             <dd
-              className={`flex min-w-0 items-center font-medium ${
+              className={`flex min-w-0 max-w-full flex-wrap items-center font-medium ${
                 it.value === '입력 전'
                   ? 'text-ink-muted'
                   : it.tone === 'primary'
@@ -211,7 +211,7 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               }`}
               title={it.value}
             >
-              {/* P20 C-4 값만 줄이고(…), 확인 전 배지는 줄이지 않는다(1280px에서 배지가 잘리던 문제) */}
+              {/* P20 C-4 값만 줄이고(…), 확인 전 배지는 줄이지 않는다(1280px에서 배지가 잘리던 문제). P28: 패널이 좁거나 글자가 크면 줄을 바꾼다 */}
               <span className="min-w-0 truncate">{it.value}</span>
               <span className="shrink-0">
                 <RuleMark rules={it.rules} />

@@ -383,6 +383,14 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P26) 루트 `vercel.json`: SPA rewrite + 모든 경로 `X-Robots-Tag: noindex, nofollow`·nosniff·`Referrer-Policy: strict-origin-when-cross-origin`, `/data/*` 캐시(초안 값). **CSP는 넣지 않는다**(초안에만, P27에서 실제 요청 보고 결정).
   `check:release -- --preview`의 noindex 검사는 루트 vercel.json만 본다. 배포 관문: H-03·H-08·H-11·H-13 confirmed, 보류 9건 waived_preview(2026-11-16 영현님 결정), 미리보기 막힘 H-07·H-12.
   Vercel 연결 안내는 docs/deploy/VERCEL_PREVIEW.md. 원격 작업은 지시가 있을 때 `main` 하나만 push(force·태그·다른 브랜치 금지).
+- (P28) **글자 크기는 Tailwind fontSize 단계로만 쓴다**(xs 13·sm 15·base 17·lg 19·xl 21·2xl 26·3xl 34·4xl 40px, 모두 `calc(… * var(--font-scale, 1))`). 임의 크기 `text-[Npx]`·인라인 fontSize를
+  새로 쓰지 않고, 13px 미만 금지(tests/p28-font-min). 지도 라벨은 MapLibre text-size가 아니라 HTML 마커(map.css `calc(13px * var(--font-scale, 1))`), SVG 글자도 같은 배율.
+  배율(보통 1·크게 1.125·아주 크게 1.25)과 패널 너비·접힘은 분석 store와 따로 `src/store/uiPrefs.ts`(localStorage `propedia-ui`, 깨진 칸만 기본값). 상단바 '글자 크기'.
+- (P28) 패널 너비: `ResizablePanel`/`ResizeHandle`(src/components/ResizablePanel.tsx, separator·←/→ 16·Shift 64·Home/End·Enter 접기·더블클릭 기본값). 지도 왼쪽 220~480(기본 320)·
+  인스펙터 300~640(400), 분석 화면 사이드바 220~480(272)·요약 패널 300~640(380). 지도 패널은 지도 위에 겹쳐 있어 `map.resize()`가 아니라 지도 여백(insets,
+  `src/features/map/map/insets.ts mapLayout`, 놓을 때 한 번)으로 알리고, 가려지지 않은 지도 영역 400px·분석 본문 480px보다 좁아지면 오른쪽부터 줄인다(lib/panelLayout.ts `fitPanels`).
+  탭·칩·버튼 라벨은 `whitespace-nowrap shrink-0`, 탭 줄은 넘치면 가로 스크롤 + 흐린 가장자리. `review:screens`가 900·1280·1440 × 배율 3 × 패널 상태로 가로 넘침·지도 탭 한 줄을 검사
+  (docs/review/LAYOUT_P28.md, 실패면 exit 1, `REVIEW_ONLY=p28`로 이 검사만).
 
 ## 2. 기술 스택
 
@@ -1177,3 +1185,5 @@ C-2: `../propedia-backups/before-coord-purge-20261116.bundle` 15,912,071바이�
 E: docs/deploy/VERCEL_PREVIEW.md(Vite·`npm run build`·`dist`·Node ≥20, 환경 변수 3종 `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN`(https:// 포함 주소), 수집 키는 넣지 않음).
 끝: 테스트 1,332개 통과·1개 건너뜀(+10, tests/p26 등), lint 0 오류·경고 29, verify 통과, 첫 화면 JS 97.1KB.
 해석: Referrer-Policy 헤더는 지시 값(strict-origin-when-cross-origin)을 넣었고, 문서 요청에는 index.html meta `same-origin`이 우선한다. S02 대출 선택 설명 "자기자본 + 대출금"·"자기자본만으로"는 개념 설명이라 두었다. 지시의 "public/data/** 캐시"는 배포 경로 `/data/(.*)`로 옮겼다.
+
+**2026-11-20 · P28.1** — 작업 사본 'propedia-prototype-front - MCP'를 P19(b7a2f26)에서 origin/main(b7cfa84)으로 맞춤, 브랜치 v3-mcp. P19 진행 중 파일은 stash와 %USERPROFILE%\propedia-backups\mcp-p19-wip-20261120에 보관. 수정 계획 v3 시작.

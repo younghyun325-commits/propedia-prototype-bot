@@ -169,14 +169,14 @@ function IndexChart({ months, base }: { months: IndexMonth[]; base: string }) {
       {ticks.map((t) => (
         <g key={t}>
           <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#e5e7eb" />
-          <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#6b7280">
+          <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="13" fill="#6b7280">
             {t}
           </text>
         </g>
       ))}
       {months.map((m, i) =>
         i % 6 === 0 || m.month === base ? (
-          <text key={m.month} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#6b7280">
+          <text key={m.month} x={x(i)} y={H - 8} textAnchor="middle" fontSize="13" fill="#6b7280">
             {m.month}
           </text>
         ) : null,

@@ -79,7 +79,7 @@ export default function TileGroup<V extends string>(props: Props<V>) {
               {o.icon}
             </span>
             <span
-              className={`text-[15px] font-medium ${
+              className={`text-sm font-medium ${
                 checked ? 'text-primary-ink' : o.disabled ? 'text-ink-muted' : 'text-ink'
               }`}
             >

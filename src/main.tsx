@@ -4,6 +4,10 @@ import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './index.css';
 import App from './App';
+import { initUiPrefs } from './store/uiPrefs';
+
+// P28 저장된 글자 배율을 첫 그림 전에 <html>에 건다
+initUiPrefs();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root 요소가 없습니다');

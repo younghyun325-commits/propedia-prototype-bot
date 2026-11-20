@@ -112,7 +112,7 @@ function RuleChips({ trace }: { trace: Trace }) {
       {trace.rules.map((r) => (
         <span
           key={`${r.rule_key}@${r.version}`}
-          className="inline-flex items-center gap-1 rounded border border-border bg-white px-1.5 py-0.5 text-[11px] text-ink-sub"
+          className="inline-flex items-center gap-1 rounded border border-border bg-white px-1.5 py-0.5 text-xs text-ink-sub"
           title={`${r.source_title} · 확인 ${r.checked_on}`}
         >
           <code>
@@ -146,7 +146,7 @@ function Row({
     <div className="border-b border-border py-3 last:border-0">
       <div className="flex items-baseline gap-3">
         <span className="w-40 shrink-0 text-sm text-ink-sub">{label}</span>
-        <span className="text-[15px] font-semibold text-ink" data-testid={testId}>
+        <span className="text-sm font-semibold text-ink" data-testid={testId}>
           {value}
         </span>
       </div>
@@ -347,7 +347,7 @@ function UsedRules({ trace, rules }: { trace: Trace; rules: readonly Rule[] }) {
             >
               <span>{r.label}</span>
               {!r.verified && (
-                <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-[11px] font-medium text-yellow-800">
+                <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800">
                   확인 전
                 </span>
               )}
@@ -409,7 +409,7 @@ function FlowCheck() {
           </label>
         ))}
       </div>
-      <p className="text-[15px] font-semibold tracking-wide text-ink" data-testid="flow-path">
+      <p className="text-sm font-semibold tracking-wide text-ink" data-testid="flow-path">
         {path.join(' → ')}
         {pendingAfter && ' → (선택 전)'}
       </p>

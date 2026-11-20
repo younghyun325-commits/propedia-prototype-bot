@@ -69,7 +69,7 @@ export default function OptionCardGroup<V extends string>({
             )}
             <span className="min-w-0 flex-1">
               <span
-                className={`flex items-center gap-2 text-[15px] font-medium ${
+                className={`flex items-center gap-2 text-sm font-medium ${
                   checked ? 'text-primary-ink' : o.disabled ? 'text-ink-muted' : 'text-ink'
                 }`}
               >

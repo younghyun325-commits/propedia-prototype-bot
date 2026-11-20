@@ -41,7 +41,7 @@ export default function Card({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-[17px] font-semibold text-ink">
+          <h2 id={titleId} className="text-base font-semibold text-ink">
             {title}
           </h2>
           {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
@@ -82,7 +82,7 @@ export function FieldLabel({
   optional?: boolean;
 }) {
   return (
-    <p id={id} className="mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
+    <p id={id} className="mb-2 flex items-center gap-2 text-sm font-medium text-ink">
       {children}
       {optional && (
         <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-normal text-ink-muted ring-1 ring-border">

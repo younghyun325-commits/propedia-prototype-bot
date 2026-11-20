@@ -637,7 +637,7 @@ function ColumnPicker({
       <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-control border border-border bg-white px-3 text-ink">
         열 선택
       </summary>
-      <fieldset className="absolute z-20 mt-1 w-64 space-y-1 rounded-control border border-border bg-white p-3 shadow-lg">
+      <fieldset className="absolute right-0 z-20 mt-1 w-64 space-y-1 rounded-control border border-border bg-white p-3 shadow-lg">
         <legend className="sr-only">보일 열</legend>
         {REGION_COLUMN_IDS.filter((id) => columnAvailable(id, ctx)).map((id) => {
           const always = columnTier(id, ctx) === 'always';
@@ -840,7 +840,7 @@ function RowDetail({
         <section data-testid="dong-jeonse-change">
           <h4 className="text-sm font-semibold text-ink">
             전세 3년 변동률{' '}
-            <span className="rounded bg-white px-1 text-[11px] font-normal">과거 기록</span>
+            <span className="rounded bg-white px-1 text-xs font-normal">과거 기록</span>
           </h4>
           <div className="text-sm text-ink-sub">
             {r.jeonse_change_3y.value === null
@@ -1088,7 +1088,7 @@ export default function S12RegionsPage() {
       <div className="space-y-6">
         <Card icon={<IconInfo />} title="지금 조건" testId="s12-conditions">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
-            <p className="text-[15px] font-medium text-ink" data-testid="s12-condition-line">
+            <p className="text-sm font-medium text-ink" data-testid="s12-condition-line">
               {[
                 ASSET_VIEW_LABEL[assetView],
                 USE_MODE_LABEL[mode],
@@ -1622,21 +1622,21 @@ function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
   return (
     <>
       {label}
-      {unit && <span className="ml-1 text-[11px]">({unit})</span>}
+      {unit && <span className="ml-1 text-xs">({unit})</span>}
       {id === 'matches' && isOffi && (
-        <span className="block text-[11px]" data-testid="grade-cap-head">
+        <span className="block text-xs" data-testid="grade-cap-head">
           신뢰도 {OFFICETEL_GRADE_HEAD}(공시가격 없음)
         </span>
       )}
       {(id === 'change_3y' || id === 'jeonse_change_3y') && (
         <>
           {' '}
-          <span className="rounded bg-surface px-1 text-[11px]">과거 기록</span>
-          {id === 'change_3y' && <span className="block text-[11px]">{PAST_RECORD_NOTE}</span>}
+          <span className="rounded bg-surface px-1 text-xs">과거 기록</span>
+          {id === 'change_3y' && <span className="block text-xs">{PAST_RECORD_NOTE}</span>}
         </>
       )}
       {id === 'required_g' && (
-        <span className="block text-[11px]" data-testid="required-g-head">
+        <span className="block text-xs" data-testid="required-g-head">
           <span className="font-medium" data-testid="required-g-basis">
             {benchmarkShortName(benchmark ?? DEFAULT_BENCHMARK)}
           </span>{' '}
@@ -1767,7 +1767,7 @@ function CombinedView({
               <th className="px-3 py-2 font-normal">평형대·면적</th>
               <th className="px-3 py-2 font-normal">추정 중심(범위)</th>
               <th className="px-3 py-2 font-normal">
-                신뢰도 <span className="text-[11px]">(오피스텔 {OFFICETEL_GRADE_HEAD})</span>
+                신뢰도 <span className="text-xs">(오피스텔 {OFFICETEL_GRADE_HEAD})</span>
               </th>
               {dep && <th className="px-3 py-2 font-normal">받을 보증금</th>}
               <th className="px-3 py-2 font-normal">필요한 내 돈(범위)</th>
@@ -1833,10 +1833,10 @@ function CombinedView({
                   <td className="px-3 py-2">
                     {r.matches === null ? '—' : r.matches ? '맞음' : '넘음'}
                     {r.asset_type === 'apartment' && !dep && (
-                      <span className="block text-[11px] text-ink-muted">고른 대출 포함</span>
+                      <span className="block text-xs text-ink-muted">고른 대출 포함</span>
                     )}
                     {r.asset_type === 'officetel' && (
-                      <span className="block text-[11px] text-ink-muted">대출 반영 안 됨</span>
+                      <span className="block text-xs text-ink-muted">대출 반영 안 됨</span>
                     )}
                   </td>
                   <td className="px-3 py-2">

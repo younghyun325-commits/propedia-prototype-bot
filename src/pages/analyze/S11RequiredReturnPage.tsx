@@ -102,11 +102,11 @@ function CoreCard({
         활용 방식(매물 조건에서 고름)을 바꾸면 이 값이 달라져요.
       </p>
       {v.g === null ? (
-        <p className="text-[20px] font-semibold leading-snug text-ink" data-testid="core-sentence">
+        <p className="text-xl font-semibold leading-snug text-ink" data-testid="core-sentence">
           보유 {opp.years}년 기준, 손익분기 매도가가 0원 이하라 필요 상승률을 계산하지 않았어요
         </p>
       ) : (
-        <p className="text-[26px] font-bold leading-snug text-ink" data-testid="core-sentence">
+        <p className="text-2xl font-bold leading-snug text-ink" data-testid="core-sentence">
           보유 {opp.years}년 기준, 집값이 연 <span className="text-primary-ink">{pct2(v.g)}</span>{' '}
           오르면 {benchmarkSentence(b)}와 같아져요
         </p>
@@ -117,7 +117,7 @@ function CoreCard({
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-control bg-surface px-3 py-2">
           <dt className="text-ink-muted">보유기간 총 필요 상승률</dt>
-          <dd className="text-[17px] font-semibold text-ink" data-testid="g-total">
+          <dd className="text-base font-semibold text-ink" data-testid="g-total">
             {pct2(v.g_total)}
             {principalMultipleNote(v.g_total) && (
               <span
@@ -131,7 +131,7 @@ function CoreCard({
         </div>
         <div className="rounded-control bg-surface px-3 py-2">
           <dt className="text-ink-muted">손익분기 매도가</dt>
-          <dd className="text-[17px] font-semibold text-ink" data-testid="p-star">
+          <dd className="text-base font-semibold text-ink" data-testid="p-star">
             {man(v.P_N_star)}
           </dd>
         </div>
@@ -189,7 +189,7 @@ function RentCard({
     >
       {opp.use === 'wolse' && v.R_star !== null && (
         <>
-          <p className="text-[17px] font-semibold text-ink" data-testid="r-star">
+          <p className="text-base font-semibold text-ink" data-testid="r-star">
             {v.r_star_clamped
               ? `보증금 ${man(D)} 기준, 월세 0원 — 상승 없이도 예금 경로와 같아요`
               : `보증금 ${man(D)} 기준, 월 ${man(v.R_star)} 이상이면 집값이 그대로여도 예금 경로와 같아요`}
@@ -236,7 +236,7 @@ function RentCard({
             <p className="text-xs text-ink-muted">같은 보증금 기준 환산 월세</p>
             {conv !== null ? (
               <>
-                <p className="mt-1 text-[17px] font-semibold text-ink" data-testid="converted-rent">
+                <p className="mt-1 text-base font-semibold text-ink" data-testid="converted-rent">
                   월 {man(conv)}
                 </p>
                 <p className="text-xs text-ink-muted" data-testid="conv-scope">
@@ -379,14 +379,14 @@ function BenchmarkTableCard({
           <RuleMark rules={stockRules} testId="benchmark-stock-mark" />
         </p>
       )}
-      <p className="mb-1 text-[11px] text-ink-muted">
+      <p className="mb-1 text-xs text-ink-muted">
         단위 %. 기준 연 수익률 = 예금 세후 금리 또는 지수 연평균, 최대 하락 = 같은 기간 월말 값
         기준.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full text-right text-[13px] tabular-nums" data-testid="benchmark-table">
+        <table className="w-full text-right text-xs tabular-nums" data-testid="benchmark-table">
           <caption className="sr-only">비교 기준별 필요 연 상승률(%)</caption>
-          <thead className="align-bottom text-[11px] leading-tight text-ink-muted">
+          <thead className="align-bottom text-xs leading-tight text-ink-muted">
             <tr>
               {[
                 '비교 기준',
@@ -413,7 +413,7 @@ function BenchmarkTableCard({
                   {r.label}
                   {r.current ? ' (지금)' : ''}
                   {r.note && (
-                    <span className="block text-[11px] font-normal text-ink-muted">{r.note}</span>
+                    <span className="block text-xs font-normal text-ink-muted">{r.note}</span>
                   )}
                 </th>
                 {r.unavailable ? (
@@ -430,7 +430,7 @@ function BenchmarkTableCard({
                     <td className="px-1 py-1">
                       {r.gTotal === null ? '—' : num2(r.gTotal)}
                       {principalMultipleNote(r.gTotal) && (
-                        <span className="block text-[11px] font-normal text-ink-muted">
+                        <span className="block text-xs font-normal text-ink-muted">
                           {principalMultipleNote(r.gTotal)}
                         </span>
                       )}
@@ -673,7 +673,7 @@ export default function S11RequiredReturnPage() {
           <div>
             <Link
               to={getScreen('S12').path}
-              className="flex h-12 w-full items-center justify-center rounded-control bg-primary-gradient text-[15px] font-medium text-white"
+              className="flex h-12 w-full items-center justify-center rounded-control bg-primary-gradient text-sm font-medium text-white"
               data-testid="regions-button"
             >
               조건에 맞는 지역 보기

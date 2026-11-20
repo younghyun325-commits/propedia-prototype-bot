@@ -184,7 +184,7 @@ export function DongEducationSection({
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <p className="text-[11px] text-ink-muted">동 경계 안에 있는 시설 수예요</p>
+      <p className="text-xs text-ink-muted">동 경계 안에 있는 시설 수예요</p>
     </section>
   );
 }
@@ -206,7 +206,7 @@ export function EducationEmpty({
   }
   return (
     <div className="rounded-card border border-border bg-white p-5" data-testid="s12-edu-empty">
-      <h3 className="text-[17px] font-semibold text-ink">{EDU_EMPTY_TEXT}</h3>
+      <h3 className="text-base font-semibold text-ink">{EDU_EMPTY_TEXT}</h3>
       <p className="mt-1 text-sm text-ink-sub" data-testid="edu-empty-by-key">
         가격 조건은 맞지만 교육 조건으로 빠진 단지(항목별):{' '}
         {excludedByKeyText(byKey, prefs) || '없음'}

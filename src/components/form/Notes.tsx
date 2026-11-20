@@ -37,7 +37,7 @@ export function WarningBox({
       className="rounded-card border border-warn-border bg-warn-bg px-5 py-4"
       data-testid={testId}
     >
-      <p className="flex items-center gap-2 text-[15px] font-medium text-warn-text">
+      <p className="flex items-center gap-2 text-sm font-medium text-warn-text">
         <IconAlert width={18} height={18} className="shrink-0" />
         {title}
       </p>

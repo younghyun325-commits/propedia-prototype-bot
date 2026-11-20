@@ -103,7 +103,7 @@ export default function RulesPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-medium">{r.label}</span>
                         {!r.verified && (
-                          <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-[11px] font-medium text-yellow-800">
+                          <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800">
                             확인 전
                           </span>
                         )}

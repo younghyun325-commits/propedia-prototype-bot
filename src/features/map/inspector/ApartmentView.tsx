@@ -20,7 +20,7 @@ function Basis({ a }: { a: ApartmentFeature['sections']['apartment'] }) {
   const b = a.basis
   return (
     <Card testId="apt-basis">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-1 @[420px]:grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         {missing ? (
           <KV k={UI.apartment.households} testId="apt-basis-missing">{missing}</KV>
         ) : (

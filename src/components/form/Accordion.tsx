@@ -41,7 +41,7 @@ export default function Accordion({
         }`}
       >
         {icon && <span className="text-ink-sub">{icon}</span>}
-        <span className="text-[15px] font-medium">{title}</span>
+        <span className="text-sm font-medium">{title}</span>
         {count > 0 && (
           <span className="rounded bg-primary-soft px-1.5 py-0.5 text-xs text-primary-ink">
             {count}개 선택

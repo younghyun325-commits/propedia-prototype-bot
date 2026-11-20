@@ -16,3 +16,6 @@ data-src/derived/official-apt-2*.json
 
 # P20 D 검토 스크린샷은 git에 넣지 않는다(npm run review:screens로 다시 만듦). INDEX.md만 추적
 docs/screens/review/*.png
+
+# P28.1 계획 참고 자료(PDF 등)는 재배포하지 않는다
+docs/plan/reference/

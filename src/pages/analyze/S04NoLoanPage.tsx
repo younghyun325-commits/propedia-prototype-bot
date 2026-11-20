@@ -29,11 +29,11 @@ export default function S04NoLoanPage() {
 
   const money = (
     <Card icon={<IconWallet />} title="쓸 수 있는 돈" subtitle="앞 단계에서 입력한 값이에요">
-      <p className="text-[40px] font-bold leading-tight text-ink" data-testid="equity-big">
+      <p className="text-4xl font-bold leading-tight text-ink" data-testid="equity-big">
         {formatMan(equity)}
       </p>
       <p className="mt-1 text-sm text-ink-muted">{ASSETS_TOTAL_LABEL} · 대출 0원</p>
-      <table className="mt-5 w-full overflow-hidden rounded-card text-[15px] ring-1 ring-border">
+      <table className="mt-5 w-full overflow-hidden rounded-card text-sm ring-1 ring-border">
         <caption className="sr-only">보유 자산 구성</caption>
         <tbody>
           {[
@@ -54,7 +54,7 @@ export default function S04NoLoanPage() {
       </table>
       <Link
         to="/analyze/funding"
-        className="mt-4 inline-block rounded-control px-3 py-2 text-[15px] text-ink-sub hover:bg-surface"
+        className="mt-4 inline-block rounded-control px-3 py-2 text-sm text-ink-sub hover:bg-surface"
       >
         금액 고치기
       </Link>
@@ -67,7 +67,7 @@ export default function S04NoLoanPage() {
       title="다음 계산에서 따로 보여 줄 비용"
       subtitle="매입 금액과 섞지 않아요"
     >
-      <ul className="space-y-2 text-[15px] text-ink-sub">
+      <ul className="space-y-2 text-sm text-ink-sub">
         {['취득세 등 세금', '중개보수', '등기·법무 비용'].map((x) => (
           <li key={x} className="flex items-center gap-2">
             <span className="h-3.5 w-3.5 rounded-full border border-ink-muted/60" />
@@ -88,7 +88,7 @@ export default function S04NoLoanPage() {
           <li
             key={g.key}
             data-testid="skip-group"
-            className="flex items-center gap-3 rounded-control bg-surface px-4 py-3 text-[15px] text-ink-sub"
+            className="flex items-center gap-3 rounded-control bg-surface px-4 py-3 text-sm text-ink-sub"
           >
             <span className="h-4 w-4 rounded-full border border-dashed border-ink-muted/60" />
             {g.label}
@@ -104,7 +104,7 @@ export default function S04NoLoanPage() {
           set('funding', { loanChoice: 'use' });
           navigate('/analyze/funding/common');
         }}
-        className="mt-4 inline-flex items-center gap-2 rounded-control border border-border px-4 py-2.5 text-[15px] font-medium text-ink hover:bg-surface"
+        className="mt-4 inline-flex items-center gap-2 rounded-control border border-border px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface"
       >
         대출도 함께 볼래요 <IconArrowRight width={16} height={16} />
       </button>

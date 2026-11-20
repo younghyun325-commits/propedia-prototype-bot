@@ -86,9 +86,9 @@ function PctInput({
           else if (/^\d{1,2}(\.\d{1,2})?$/.test(t) && Number(t) <= 30) onChange(Number(t));
         }}
         onBlur={() => setDraft(null)}
-        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-[15px] ${focusRing}`}
+        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-sm ${focusRing}`}
       />
-      <span className="text-[15px]">%</span>
+      <span className="text-sm">%</span>
     </span>
   );
 }
@@ -381,7 +381,7 @@ function UseCard({ use }: { use: UseKind }) {
       testId="use-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
-        <p className="text-[15px] text-ink" data-testid="use-readonly">
+        <p className="text-sm text-ink" data-testid="use-readonly">
           활용 방식: <span className="font-semibold">{USE_MODE_LABEL[use]}</span>
         </p>
         <ChangeConditionsLink from="S10" />
@@ -477,7 +477,7 @@ function PriceCard({ opp }: { opp: Extract<OpportunityModel, { ready: true }> })
         subtitle="S09 자금 구성 도우미에서 고른 대출"
         testId="price-card"
       >
-        <p className="text-[15px] text-ink" data-testid="price-chosen">
+        <p className="text-sm text-ink" data-testid="price-chosen">
           {formatMan(opp.price.priceMan)} · 대출 {formatMan(loan)}
           {opp.price.shortfallMan > 0
             ? ` · 보유 자산으로 ${formatMan(opp.price.shortfallMan)} 부족(따로 마련한다고 봐요)`

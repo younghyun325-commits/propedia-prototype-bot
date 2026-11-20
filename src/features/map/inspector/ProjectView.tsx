@@ -30,7 +30,7 @@ function Overview({ f }: { f: ProjectFeature }) {
               <Badge key={b} text={b} tone={b === UI.project.statusOpen ? 'info' : 'warn'} />
             ))}
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+          <dl className="grid grid-cols-1 @[420px]:grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
             {p.sub_status && <KV k={UI.project.subStatus} testId="project-sub-status">{p.sub_status}</KV>}
             {p.stage_note && <KV k={UI.project.stageNote} testId="project-stage-note">{p.stage_note}</KV>}
           </dl>
@@ -62,7 +62,7 @@ function Overview({ f }: { f: ProjectFeature }) {
                   <Badge text={d.d_day_label} tone={d.status === 'open' ? 'info' : 'muted'} />
                 </span>
               </div>
-              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+              <dl className="mt-1 grid grid-cols-1 @[420px]:grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                 <KV k={UI.project.period}><span className="tabular-nums">{dot(d.starts_on)} ~ {dot(d.due_on)}</span></KV>
                 {d.how_to_submit && <KV k={UI.project.howToSubmit}>{d.how_to_submit}</KV>}
                 {d.places.length > 0 && <KV k={UI.project.places}>{d.places.join(', ')}</KV>}

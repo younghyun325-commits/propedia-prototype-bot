@@ -215,7 +215,7 @@ function MixChart({ v }: { v: FundingMixValue }) {
           </g>
         ))}
         {/* 위 칸: 월 상환액(왼쪽 축) */}
-        <g className="fill-ink-muted text-[11px]" data-testid="mix-axis-pay">
+        <g className="fill-ink-muted text-xs" data-testid="mix-axis-pay">
           <text x={PAD.l - 6} y={top1 + 4} textAnchor="end">
             {Math.round(maxPay).toLocaleString('ko-KR')}
           </text>
@@ -227,7 +227,7 @@ function MixChart({ v }: { v: FundingMixValue }) {
           </text>
         </g>
         {/* 아래 칸: 필요 연 상승률(오른쪽 축) */}
-        <g className="fill-ink-muted text-[11px]" data-testid="mix-axis-growth">
+        <g className="fill-ink-muted text-xs" data-testid="mix-axis-growth">
           <text x={W - PAD.r + 6} y={top2 + 4}>
             {pct2(gMax)}
           </text>
@@ -238,7 +238,7 @@ function MixChart({ v }: { v: FundingMixValue }) {
             %/년
           </text>
         </g>
-        <g className="fill-ink-muted text-[11px]" data-testid="mix-axis-x">
+        <g className="fill-ink-muted text-xs" data-testid="mix-axis-x">
           {[0, maxX / 2, maxX].map((a) => (
             <text
               key={a}
@@ -354,7 +354,7 @@ function NumInput({
           const n = Number(t);
           if (n <= max) onChange(n);
         }}
-        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-[15px] ${focusRing}`}
+        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-sm ${focusRing}`}
       />
       <span className="text-sm text-ink-sub">{unit}</span>
     </span>
@@ -458,7 +458,7 @@ function MixTable({
               >
                 {h || <span className="sr-only">고르기</span>}
                 {i === 9 && (
-                  <span className="block text-[11px]" data-testid="mix-g-basis">
+                  <span className="block text-xs" data-testid="mix-g-basis">
                     {gLabel}
                   </span>
                 )}
@@ -812,7 +812,7 @@ export default function FundingMixSection({
           if (o === !!inputs.collapsed) patchMix({ collapsed: !o });
         }}
       >
-        <summary className="cursor-pointer text-[17px] font-semibold text-ink">
+        <summary className="cursor-pointer text-base font-semibold text-ink">
           {MIX_TITLE}
           <span className="ml-2 text-sm font-normal text-ink-muted">
             대출 액수별로 나란히 보여 줘요. 하나를 고르지 않아요

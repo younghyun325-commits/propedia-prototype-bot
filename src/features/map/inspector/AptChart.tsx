@@ -10,14 +10,16 @@ import { makeScales } from '../market/chartScales'
 import { formatAxisManwon, formatManwon } from '../market/format'
 
 const W = 340
-const LEFT = 44
+const LEFT = 56
 const RIGHT = 8
 const PRICE_H = 150
 const COUNT_H = 64
-const AXIS_H = 16
+const AXIS_H = 20
 const INK = 'var(--color-ink)'
 const MUTED = 'var(--color-ink-muted)'
 const COLOR = 'var(--color-layer-apartment)'
+/** P28 축 글자 13px × 글자 배율(9px였음). 글자가 커져 눈금 수를 줄였다(가격 4 → 3, 연도 최대 6 → 4) */
+const TICK_FONT = { fontSize: 'calc(13px * var(--font-scale, 1))' }
 
 /** until = 전체 거래의 마지막 계약일 (P19: 기준일로 자른 차트도 x축은 그 달까지, 뒤 구간은 비움) */
 export default function AptChart({ data, until, asOf }: { data: Trades; until?: string | null; asOf?: string | null }) {
@@ -32,9 +34,9 @@ export default function AptChart({ data, until, asOf }: { data: Trades; until?: 
     .y((d) => s.yPrice(d.median_amount as number))(data.monthly)
   // x 눈금: 1월만 (연도), 기간이 짧으면 첫 달도
   const years = s.months.filter((m, i) => m.endsWith('-01') || i === 0)
-  const step = Math.ceil(years.length / 6)
+  const step = Math.ceil(years.length / 4)
   const xTicks = years.filter((_, i) => i % step === 0)
-  const priceTicks = s.yPrice.ticks(4)
+  const priceTicks = s.yPrice.ticks(3)
   const countTicks = s.yCount.ticks(2).filter(Number.isInteger)
   // 기준일 세로선 (P19): 그 뒤 구간은 거래를 받지 않았으므로 비어 있다
   const asOfX = asOf && s.months.includes(asOf.slice(0, 7)) ? s.xDate(asOf) : null
@@ -43,14 +45,14 @@ export default function AptChart({ data, until, asOf }: { data: Trades; until?: 
       <g data-testid="chart-as-of" data-as-of={asOf}>
         <rect x={asOfX} y={0} width={Math.max(0, W - RIGHT - asOfX)} height={h} fill={MUTED} fillOpacity={0.06} />
         <line x1={asOfX} x2={asOfX} y1={0} y2={h} stroke="var(--color-brand-indigo)" strokeWidth={1.5} />
-        {label && <text x={asOfX + 3} y={10} fontSize={9} fill="var(--color-brand-indigo)">{UI.time.chartAsOf}</text>}
+        {label && <text x={asOfX + 3} y={10} style={TICK_FONT} fill="var(--color-brand-indigo)">{UI.time.chartAsOf}</text>}
       </g>
     )
   const xAxis = (y: number) => (
     <g aria-hidden="true">
       <line x1={LEFT} x2={W - RIGHT} y1={y} y2={y} stroke={MUTED} strokeOpacity={0.4} />
       {xTicks.map((m) => (
-        <text key={m} x={s.x(m) ?? LEFT} y={y + 12} fontSize={9} fill={MUTED}>{m.endsWith('-01') ? m.slice(0, 4) : m.replace('-', '.')}</text>
+        <text key={m} x={s.x(m) ?? LEFT} y={y + 15} style={TICK_FONT} fill={MUTED}>{m.endsWith('-01') ? m.slice(0, 4) : m.replace('-', '.')}</text>
       ))}
     </g>
   )
@@ -63,7 +65,7 @@ export default function AptChart({ data, until, asOf }: { data: Trades; until?: 
             {priceTicks.map((t) => (
               <g key={t}>
                 <line x1={LEFT} x2={W - RIGHT} y1={s.yPrice(t)} y2={s.yPrice(t)} stroke={MUTED} strokeOpacity={0.15} />
-                <text x={LEFT - 4} y={s.yPrice(t) + 3} fontSize={9} textAnchor="end" fill={MUTED}>{formatAxisManwon(t)}</text>
+                <text x={LEFT - 4} y={s.yPrice(t) + 3} style={TICK_FONT} textAnchor="end" fill={MUTED}>{formatAxisManwon(t)}</text>
               </g>
             ))}
           </g>
@@ -93,7 +95,7 @@ export default function AptChart({ data, until, asOf }: { data: Trades; until?: 
         <svg viewBox={`0 0 ${W} ${COUNT_H + AXIS_H}`} width="100%" role="img" aria-label={UI.apartment.countChart} data-testid="count-chart">
           <g aria-hidden="true">
             {countTicks.map((t) => (
-              <text key={t} x={LEFT - 4} y={s.yCount(t) + 3} fontSize={9} textAnchor="end" fill={MUTED}>{t}</text>
+              <text key={t} x={LEFT - 4} y={s.yCount(t) + 3} style={TICK_FONT} textAnchor="end" fill={MUTED}>{t}</text>
             ))}
           </g>
           {data.monthly.map((d) => (

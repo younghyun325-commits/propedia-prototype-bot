@@ -13,6 +13,7 @@ import path from 'node:path';
 import { PRESETS, presetById, type PresetId } from '../../src/dev/presets';
 import { ANALYSIS_STORAGE_KEY, ANALYSIS_STORE_VERSION } from '../../src/store/analysis';
 import { SCREENS, type ScreenId } from '../../src/screens';
+import { PANEL_KEYS, PANEL_LIMITS, UI_PREFS_KEY, type PanelKey } from '../../src/store/uiPrefs';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
@@ -174,7 +175,9 @@ async function main(): Promise<void> {
     const evalJs = async <T>(expr: string): Promise<T> =>
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
 
-    const shots = shotList();
+    // P28: REVIEW_ONLY=p28이면 기존 83장은 건너뛰고 글자 배율·패널 검사만
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28';
+    const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
     for (const [n, shot] of shots.entries()) {
@@ -211,8 +214,60 @@ async function main(): Promise<void> {
       fs.writeFileSync(path.join(OUT, shot.file), Buffer.from(data, 'base64'));
       console.log(`[${n + 1}/${shots.length}] ${shot.file} (${shot.width}×${height})`);
     }
-    writeIndex(shots);
-    writeLayout(layout);
+    if (!onlyP28) {
+      writeIndex(shots);
+      writeLayout(layout);
+    }
+
+    // P28: 시나리오 1, 화면마다 폭 × 패널 상태로 들어가 글자 배율 3단계를 --font-scale로 바꿔 가며 검사
+    const p28: P28Row[] = [];
+    const base = presetById('baseline').build();
+    const fav = base.favorites.find((x) => x.kind === 'complex');
+    const s13Query = fav ? `?bjd=${fav.bjd_code}&sel=${encodeURIComponent(`cx:${fav.id}`)}` : '';
+    await s('Page.navigate', { url: `${origin}/sources` });
+    await sleep(600);
+    let k = 0;
+    const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
+    for (const screen of SCREENS) {
+      const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
+      for (const width of P28_WIDTHS) {
+        for (const panel of panels) {
+          k++;
+          await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(
+            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(p28Prefs(panel)))}); true`,
+          );
+          await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
+          const sel = READY[screen.id];
+          const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+          await sleep(screen.id === 'S13' ? 2000 : 400);
+          for (const scale of P28_SCALES) {
+            await evalJs(`document.documentElement.style.setProperty('--font-scale', '${scale}'); true`);
+            await sleep(screen.id === 'S13' ? 500 : 250);
+            const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+            const t = screen.id === 'S13' ? await evalJs<{ wrapped: string[]; count: number; scroll: boolean; legacyWrapped: string[] }>(TAB_PROBE) : { wrapped: [], count: 0, scroll: false, legacyWrapped: [] };
+            p28.push({ screen: screen.id, width, scale, panel, overflow: r.overflow, offenders: r.offenders, wrappedTabs: t.wrapped, tabCount: t.count, tabScroll: t.scroll, legacyWrapped: t.legacyWrapped });
+            const shot = screen.id === 'S13' ? P28_SHOTS.find((x) => x.width === width && x.scale === scale && x.panel === panel) : undefined;
+            if (shot) {
+              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+              fs.writeFileSync(path.join(OUT, p28ShotFile(shot)), Buffer.from(data, 'base64'));
+            }
+          }
+          const last = p28.slice(-3);
+          const bad = last.filter((x) => x.overflow || x.offenders.length || x.wrappedTabs.length).length;
+          console.log(`[P28 ${k}/${total}] ${screen.id} ${width} ${panel}${bad ? ` — 문제 ${bad}건` : ''}`);
+        }
+      }
+    }
+    fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
+    const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
+    if (p28Bad.length) {
+      process.exitCode = 1;
+      console.error(`P28 검사 실패 ${p28Bad.length}건(docs/review/LAYOUT_P28.md)`);
+    } else console.log(`P28 검사 ${p28.length}건 통과(가로 넘침 0, 지도 탭 한 줄)`);
   } finally {
     try {
       cdp?.close();
@@ -230,6 +285,108 @@ async function main(): Promise<void> {
   }
 }
 
+
+// ── P28 글자 배율 × 폭 × 패널 너비: 가로 넘침·탭 한 줄 ─────────────────
+export const P28_WIDTHS = [900, 1280, 1440] as const;
+export const P28_SCALES = [1, 1.125, 1.25] as const;
+export type P28Panel = 'default' | 'narrow' | 'wide' | 'inspector_collapsed';
+/** 패널 상태별 uiPrefs(localStorage propedia-ui). narrow = 모두 최솟값, wide = 모두 최댓값 */
+export function p28Prefs(panel: P28Panel): Record<string, unknown> {
+  const all = (v: Record<PanelKey, number>) => ({ widths: v });
+  const lim = (pick: 'min' | 'max') =>
+    Object.fromEntries(PANEL_KEYS.map((k) => [k, PANEL_LIMITS[k][pick]])) as Record<PanelKey, number>;
+  if (panel === 'narrow') return all(lim('min'));
+  if (panel === 'wide') return all(lim('max'));
+  if (panel === 'inspector_collapsed') return { collapsed: { mapRight: true } };
+  return {};
+}
+export interface P28Row {
+  screen: ScreenId;
+  width: number;
+  scale: number;
+  panel: P28Panel;
+  overflow: boolean;
+  offenders: LayoutCheck['offenders'];
+  /** 지도 탭 라벨 중 두 줄 이상인 것 */
+  wrappedTabs: string[];
+  tabCount: number;
+  /** P27 탭 모양(nowrap 없음)이었으면 두 줄이 되는 좌측 패널 탭(원인 확인) */
+  legacyWrapped: string[];
+  /** 탭 줄이 가로로 넘쳐 스크롤(흐린 가장자리)되는지 */
+  tabScroll: boolean;
+}
+/** 지도 화면 탭 라벨(좌측 패널·하단 시트·인스펙터)이 한 줄인지: 글자 줄 수(Range 사각형의 서로 다른 줄)와 높이 > 한 줄 높이 × 1.5.
+ *  원인 확인용으로 P27 탭 모양(nowrap·shrink-0·가로 스크롤 없음)으로 잠깐 되돌려 같은 검사를 한 번 더 하고 원래대로 둔다(legacyWrapped). */
+export const TAB_PROBE = `(() => {
+  const wrappedOf = (tabs) => {
+    const out = [];
+    for (const t of tabs) {
+      const r = document.createRange(); r.selectNodeContents(t);
+      const rects = [...r.getClientRects()].filter((x) => x.width > 0);
+      const tops = new Set(rects.map((x) => Math.round(x.top)));
+      const cs = getComputedStyle(t);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+      const textH = rects.length ? Math.max(...rects.map((x) => x.bottom)) - Math.min(...rects.map((x) => x.top)) : 0;
+      if (tops.size > 1 || textH > lh * 1.5) out.push((t.textContent || '').trim());
+    }
+    return out;
+  };
+  const tabs = [...document.querySelectorAll('[data-testid="map-screen"] [role="tab"]')];
+  const lists = [...document.querySelectorAll('[data-testid="map-screen"] [role="tablist"]')];
+  const wrapped = wrappedOf(tabs);
+  const scroll = lists.some((l) => l.scrollWidth > l.clientWidth + 1);
+  const left = [...document.querySelectorAll('[data-testid="left-panel"] [role="tab"]')];
+  const leftList = document.querySelector('[data-testid="left-tablist"]');
+  const TAB_CLS = ['whitespace-nowrap', 'shrink-0'];
+  const LIST_CLS = ['overflow-x-auto', 'min-w-0', 'flex-1'];
+  left.forEach((t) => TAB_CLS.forEach((c) => t.classList.remove(c)));
+  if (leftList) LIST_CLS.forEach((c) => leftList.classList.remove(c));
+  const legacyWrapped = wrappedOf(left);
+  left.forEach((t) => TAB_CLS.forEach((c) => t.classList.add(c)));
+  if (leftList) LIST_CLS.forEach((c) => leftList.classList.add(c));
+  return { wrapped, count: tabs.length, scroll, legacyWrapped };
+})()`;
+
+export function p28Markdown(rows: readonly P28Row[]): string {
+  const bad = rows.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
+  const s13 = rows.filter((r) => r.screen === 'S13');
+  return [
+    '# P28 글자 배율·패널 너비 검사',
+    '',
+    '`npm run review:screens`가 시나리오 1로 화면마다 폭 900·1280·1440 × 글자 배율 1·1.125·1.25 × 패널(기본·좁게·넓게, 지도는 인스펙터 접힘도)에서',
+    '문서 가로 넘침·창 밖으로 나간 요소(가로 스크롤 상자 안 제외)를, 지도(S13)에서는 탭 라벨이 한 줄인지(Range 줄 수·높이)를 본다. 지도는 단지를 하나 고른 상태(`?sel=cx:…`).',
+    '',
+    `검사 ${rows.length}건 · 넘침 또는 넘는 요소 ${rows.filter((r) => r.overflow || r.offenders.length).length}건 · 두 줄 탭 ${rows.filter((r) => r.wrappedTabs.length).length}건 · 지도 탭 줄이 가로로 넘침(흐린 가장자리) ${s13.filter((r) => r.tabScroll).length}/${s13.length}건`,
+    '',
+    '## 문제 있는 조합',
+    '',
+    bad.length ? '| 화면 | 폭 | 배율 | 패널 | 넘침 | 넘는 요소 | 두 줄 탭 |\n| --- | ---: | ---: | --- | --- | --- | --- |' : '없음',
+    ...bad.map(
+      (r) =>
+        `| ${r.screen} | ${r.width} | ${r.scale} | ${r.panel} | ${r.overflow ? '예' : '아니오'} | ${r.offenders.map((o) => `${o.tag} · ${o.cls.replace(/\|/g, '/') || '-'} · ${o.width}/${o.right}`).join('<br>') || '-'} | ${r.wrappedTabs.join(', ') || '-'} |`,
+    ),
+    '',
+    '## 지도(S13) 탭',
+    '',
+    '"P27 모양이면 두 줄" = 같은 화면에서 좌측 패널 탭을 P27 모양(nowrap·shrink-0·가로 스크롤 없음)으로 잠깐 되돌려 잰 결과(원인 확인용).',
+    '',
+    '| 폭 | 배율 | 패널 | 탭 수 | 두 줄 탭 | 탭 줄 가로 넘침 | P27 모양이면 두 줄 |',
+    '| ---: | ---: | --- | ---: | --- | --- | --- |',
+    ...s13.map((r) => `| ${r.width} | ${r.scale} | ${r.panel} | ${r.tabCount} | ${r.wrappedTabs.join(', ') || '-'} | ${r.tabScroll ? '예' : '아니오'} | ${r.legacyWrapped.join(', ') || '-'} |`),
+    '',
+  ].join('\n');
+}
+
+/** 검토용 캡처(지도 1280 보통·아주 크게, 패널 좁게·넓게·인스펙터 접힘) */
+const P28_SHOTS: { width: number; scale: number; panel: P28Panel }[] = [
+  { width: 1280, scale: 1, panel: 'default' },
+  { width: 1280, scale: 1.25, panel: 'default' },
+  { width: 1280, scale: 1, panel: 'narrow' },
+  { width: 1280, scale: 1, panel: 'wide' },
+  { width: 1280, scale: 1, panel: 'inspector_collapsed' },
+  { width: 1440, scale: 1.25, panel: 'default' },
+];
+export const p28ShotFile = (x: { width: number; scale: number; panel: P28Panel }) => `p28-S13-${x.width}-x${x.scale}-${x.panel}.png`;
 // ── P20 C-4 가로 넘침 ─────────────────────────────────────────
 export const LAYOUT_WIDTHS: readonly number[] = [900, 1280];
 export interface LayoutCheck {
@@ -238,11 +395,12 @@ export interface LayoutCheck {
   overflow: boolean;
   offenders: { tag: string; cls: string; width: number; right: number }[];
 }
-/** 브라우저에서 돌리는 검사(문자열). 가로 스크롤 상자(overflow-x auto·scroll) 안의 요소는 상자가 넘침을 받아 주므로 빼고 센다 */
+/** 브라우저에서 돌리는 검사(문자열). 가로 스크롤 상자(overflow-x auto·scroll) 안의 요소는 상자가 넘침을 받아 주므로 빼고 센다.
+ *  P28: 지도(.maplibregl-map, overflow hidden) 안의 마커·라벨은 지도 밖으로 나가도 잘려 보이지 않으므로 뺀다 */
 export const LAYOUT_PROBE = `(() => {
   const iw = window.innerWidth;
   const sw = document.documentElement.scrollWidth;
-  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const c = String(p.className && p.className.baseVal !== undefined ? p.className.baseVal : p.className); if (/(^|\\s)(overflow-x-auto|overflow-auto|overflow-x-scroll)(\\s|$)/.test(c) || p.tagName === 'svg') return true; } return false; };
+  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const c = String(p.className && p.className.baseVal !== undefined ? p.className.baseVal : p.className); if (/(^|\\s)(overflow-x-auto|overflow-auto|overflow-x-scroll|maplibregl-map)(\\s|$)/.test(c) || p.tagName === 'svg') return true; } return false; };
   const offs = [];
   for (const el of document.body.querySelectorAll('*')) {
     const r = el.getBoundingClientRect();

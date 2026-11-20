@@ -12,7 +12,7 @@ export const infraAsOf = (s: string) => (/^\d{6}$/.test(s) ? `${s.slice(0, 4)}.$
 
 function Row({ k, children, testId }: { k: string; children: React.ReactNode; testId?: string }) {
   return (
-    <div className="grid grid-cols-[96px_1fr] gap-2 py-1">
+    <div className="grid grid-cols-1 gap-x-2 py-1 @[420px]:grid-cols-[96px_1fr] @[420px]:gap-2">
       <dt className="text-xs text-ink-muted">{k}</dt>
       <dd className="text-sm" data-testid={testId}>{children}</dd>
     </div>

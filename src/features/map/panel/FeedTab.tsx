@@ -27,7 +27,7 @@ function Card({ it, selected }: { it: FeedItem; selected: boolean }) {
           {UI.feed.published} {dot(it.published_at)}
         </span>
       </div>
-      <p className="mt-1 text-[13px] leading-snug font-semibold" data-testid="feed-title">{it.short_title}</p>
+      <p className="mt-1 text-xs leading-snug font-semibold" data-testid="feed-title">{it.short_title}</p>
       {it.gosi_no && <p className="text-xs text-ink-muted">{it.gosi_no}</p>}
       {it.related.length > 0 && (
         <p className="mt-1 text-xs">

@@ -260,7 +260,7 @@ export default function EvidenceModal() {
 
           <section>
             <h3 className="text-xs font-semibold text-ink-muted">{UI.evidenceModal.evidence}</h3>
-            <blockquote className="mt-1 rounded-lg bg-white/70 p-2 text-[13px] leading-relaxed" data-testid="evidence-text">
+            <blockquote className="mt-1 rounded-lg bg-white/70 p-2 text-xs leading-relaxed" data-testid="evidence-text">
               {item.evidence ?? UI.evidenceModal.noEvidence}
             </blockquote>
           </section>

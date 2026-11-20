@@ -141,7 +141,7 @@ function DongPanel({
             }
           />
           {s.matches !== null && limitRules.length > 0 && s.asset === 'apartment' && (
-            <div className="text-[11px] text-ink-muted">
+            <div className="text-xs text-ink-muted">
               <dt className="inline">최대 매입가 기준</dt>
               <dd className="inline">
                 <RuleMark rules={limitRules} testId="dong-limit-mark" />
@@ -274,7 +274,7 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
   const line = (label: string, value: string, src: string, testId: string) => (
     <li data-testid={testId}>
       <span className="text-ink-muted">{label}</span> {value}
-      <span className="block text-[11px] text-ink-muted">{src}</span>
+      <span className="block text-xs text-ink-muted">{src}</span>
     </li>
   );
   return (
@@ -288,14 +288,14 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
           'card-edu-elem',
         )}
         {e.elem.zone && (
-          <li className="text-[11px] text-warn-text" data-testid="card-edu-zone-note">
+          <li className="text-xs text-warn-text" data-testid="card-edu-zone-note">
             통학구역 판정은 참고용이에요. {ZONE_REF_NOTE}
           </li>
         )}
         {line('중학교', middleText(e), eduSourceLine(f, 'schools'), 'card-edu-middle')}
         <li data-testid="card-edu-academy">
           <span className="text-ink-muted">학원</span> {academyText(e, academyExclude)}
-          <span className="block text-[11px] text-ink-muted">{eduSourceLine(f, 'academies')}</span>
+          <span className="block text-xs text-ink-muted">{eduSourceLine(f, 'academies')}</span>
           <AcademyBreakdown e={e} testId="card-academy-breakdown" />
         </li>
         {line('도서관', libraryText(e), eduSourceLine(f, 'libraries'), 'card-edu-library')}
@@ -306,7 +306,7 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
           'card-edu-childcare',
         )}
       </ul>
-      <p className="mt-1 text-[11px] text-ink-muted">
+      <p className="mt-1 text-xs text-ink-muted">
         위치 기준: {e.loc_basis === 'origin_point' ? '원본 단지 대표점' : 'GIS 건물 중심점'} ·
         걸어서 재는 거리가 아니에요
       </p>

@@ -89,7 +89,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
   if (collapsed) {
     return (
       <aside
-        className="flex w-16 shrink-0 flex-col items-center gap-4 border-r border-border bg-surface py-5"
+        className="flex h-full w-16 shrink-0 flex-col items-center gap-4 border-r border-border bg-surface py-5"
         aria-label="사이드바"
       >
         <button
@@ -109,13 +109,13 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
 
   return (
     <aside
-      className="flex w-sidebar shrink-0 flex-col border-r border-border bg-surface"
+      className="flex h-full w-full flex-col border-r border-border bg-surface"
       aria-label="사이드바"
     >
       <div className="flex items-center justify-between px-6 pb-4 pt-6">
         <Link
           to="/analyze/conditions"
-          className="bg-gradient-to-r from-[#5070C5] to-primary-to bg-clip-text text-[26px] font-semibold leading-none tracking-tight text-transparent"
+          className="bg-gradient-to-r from-[#5070C5] to-primary-to bg-clip-text text-2xl font-semibold leading-none tracking-tight text-transparent"
         >
           propedia
         </Link>
@@ -133,7 +133,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink hover:bg-white"
+          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-sm text-ink hover:bg-white"
         >
           <IconEdit className="text-ink-sub" /> 새 분석 시작
         </button>
@@ -153,10 +153,10 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
           type="button"
           onClick={() => openSearch('browse')}
           aria-keyshortcuts="Control+K"
-          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-[15px] text-ink-sub hover:bg-surface"
+          className="flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-sm text-ink-sub hover:bg-surface"
         >
           <IconSearch /> 지역·단지 검색
-          <kbd className="ml-auto rounded border border-border bg-white px-1.5 py-0.5 font-sans text-xs text-ink-muted">
+          <kbd className="ml-auto hidden whitespace-nowrap rounded border border-border bg-white px-1.5 py-0.5 font-sans text-xs text-ink-muted @[248px]:inline">
             Ctrl K
           </kbd>
         </button>
@@ -170,12 +170,16 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
               const label = (
                 <>
                   <StepMark state={state} />
-                  <span>
+                  {/* P28 사이드바를 좁히면(248px 미만) 번호 + 짧은 이름 */}
+                  <span className="hidden @[248px]:inline">
                     {st.step} {st.label}
+                  </span>
+                  <span className="@[248px]:hidden" title={st.label}>
+                    {st.step} {st.short}
                   </span>
                 </>
               );
-              const cls = `flex items-center gap-2.5 rounded-control px-2.5 py-2.5 text-[15px] ${
+              const cls = `flex items-center gap-2.5 rounded-control px-2.5 py-2.5 text-sm ${
                 state === 'active'
                   ? 'bg-white font-medium text-ink shadow-[0_1px_3px_rgba(31,35,40,0.08)] ring-1 ring-border'
                   : state === 'done'
@@ -234,12 +238,12 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
                               {sub.label}
                             </span>
                             {subState === 'skipped' && (
-                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border">
+                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs text-ink-muted ring-1 ring-border">
                                 건너뜀
                               </span>
                             )}
                             {subState === 'undecided' && (
-                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted">
+                              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs text-ink-muted">
                                 선택 전
                               </span>
                             )}
@@ -296,7 +300,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-gradient text-xs font-semibold text-white">
           내
         </span>
-        <span className="text-[15px] text-ink">내 분석</span>
+        <span className="text-sm text-ink">내 분석</span>
         <button
           type="button"
           disabled

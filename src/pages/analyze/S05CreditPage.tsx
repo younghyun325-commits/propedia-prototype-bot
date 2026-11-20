@@ -56,7 +56,7 @@ function FactorRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-medium text-ink">{title}</span>
+        <span className="block text-sm font-medium text-ink">{title}</span>
         <span className="block text-sm text-ink-muted">{sub}</span>
       </span>
       <span

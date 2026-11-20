@@ -16,7 +16,7 @@ export default function FormulaRow({
       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-surface px-5 py-4"
       data-testid={testId}
     >
-      <span className="text-[15px] text-ink-sub">{formula}</span>
+      <span className="text-sm text-ink-sub">{formula}</span>
       <IconArrowRight width={16} height={16} className="text-ink-muted" />
       <strong className="text-xl font-bold text-primary-ink">{result}</strong>
     </div>

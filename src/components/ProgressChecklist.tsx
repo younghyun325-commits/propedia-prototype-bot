@@ -45,7 +45,7 @@ export default function ProgressChecklist({
               {getScreen(id).navLabel}
             </span>
             {state !== 'todo' && state !== 'done' && state !== 'active' && (
-              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted ring-1 ring-border">
+              <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs text-ink-muted ring-1 ring-border">
                 {STATE_TEXT[state]}
               </span>
             )}

@@ -1,3 +1,4 @@
+import containerQueries from '@tailwindcss/container-queries';
 /** @type {import('tailwindcss').Config} */
 // 색·크기 값은 docs/mockups/S01·S02.png 픽셀을 직접 샘플링해 정했다. (목업에서 추출)
 // 목업 PNG는 5760×3240(= 1920×1080 화면의 3배)이라 px 값은 1920 폭 기준으로 환산했다.
@@ -75,10 +76,20 @@ export default {
           'sans-serif',
         ],
       },
+      // P28 글자 크기(요청 1): Tailwind 기본보다 한 단계 크게, 값마다 --font-scale(보통 1·크게 1.125·아주 크게 1.25, src/store/uiPrefs.ts)을 곱한다.
+      // 여백(spacing)은 바꾸지 않는다. 가장 작은 글자 13px(tests/p28-font-min). 3xl·4xl은 큰 숫자 자리(P27까지 text-[34px]·text-[40px]).
       fontSize: {
-        title: ['30px', { lineHeight: '40px', fontWeight: '700' }], // 화면 제목 (목업에서 추출, 추정)
-        lead: ['17px', { lineHeight: '26px' }], // 제목 아래 설명 (목업에서 추출, 추정)
-        badge: ['13px', { lineHeight: '18px' }], // STEP 배지 (목업에서 추출, 추정)
+        xs: ['calc(0.8125rem * var(--font-scale, 1))', { lineHeight: '1.5' }], // 13px (기본 12)
+        sm: ['calc(0.9375rem * var(--font-scale, 1))', { lineHeight: '1.55' }], // 15px (기본 14)
+        base: ['calc(1.0625rem * var(--font-scale, 1))', { lineHeight: '1.6' }], // 17px (기본 16)
+        lg: ['calc(1.1875rem * var(--font-scale, 1))', { lineHeight: '1.55' }], // 19px (기본 18)
+        xl: ['calc(1.3125rem * var(--font-scale, 1))', { lineHeight: '1.5' }], // 21px (기본 20)
+        '2xl': ['calc(1.625rem * var(--font-scale, 1))', { lineHeight: '1.4' }], // 26px (기본 24)
+        '3xl': ['calc(2.125rem * var(--font-scale, 1))', { lineHeight: '1.3' }], // 34px (기본 30)
+        '4xl': ['calc(2.5rem * var(--font-scale, 1))', { lineHeight: '1.25' }], // 40px (기본 36)
+        title: ['calc(2rem * var(--font-scale, 1))', { lineHeight: '1.3', fontWeight: '700' }], // 화면 제목 32px (P27까지 30px, 목업에서 추출)
+        lead: ['calc(1.1875rem * var(--font-scale, 1))', { lineHeight: '1.6' }], // 제목 아래 설명 19px (P27까지 17px)
+        badge: ['calc(0.8125rem * var(--font-scale, 1))', { lineHeight: '1.4' }], // STEP 배지 13px
       },
       // P13 지도 코드의 불투명도 /8·/12 (Tailwind v4는 임의 숫자, v3는 눈금만)
       opacity: { 8: '0.08', 12: '0.12', 62: '0.62' },
@@ -95,5 +106,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  // P28 패널 너비에 따른 배치(@container, Tailwind 3 호환 0.1.1)
+  plugins: [containerQueries],
 };

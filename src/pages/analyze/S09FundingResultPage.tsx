@@ -93,14 +93,14 @@ function Line({
       <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
       <span className="min-w-0 flex-1">
         <span
-          className={`block text-[15px] font-medium ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
+          className={`block text-sm font-medium ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
         >
           {label}
         </span>
         {sub && <span className="block text-sm text-ink-muted">{sub}</span>}
       </span>
       <span
-        className={`shrink-0 text-[17px] font-semibold ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
+        className={`shrink-0 text-base font-semibold ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
         data-testid={testId}
       >
         {value}
@@ -135,9 +135,9 @@ function RateEditor({ m }: { m: FundingModel }) {
           }
         }}
         onBlur={() => setDraft(null)}
-        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-[15px] ${focusRing}`}
+        className={`h-9 w-20 rounded-control border border-border px-2 text-right text-sm ${focusRing}`}
       />
-      <span className="text-[15px] text-ink">%</span>
+      <span className="text-sm text-ink">%</span>
       <RateSourceChip source={m.baseRate.source} month={m.baseRate.latest?.month} />
       {m.baseRate.source === 'override' && (
         <button
@@ -292,7 +292,7 @@ export default function S09FundingResultPage() {
     const cap2 = getRule(rules, 'dsr.cap.tier2', view.asOf);
     leftBody = (
       <>
-        <p className="text-[34px] font-bold leading-tight text-ink" data-testid="result-total">
+        <p className="text-3xl font-bold leading-tight text-ink" data-testid="result-total">
           {formatMan(t)} 마련 가능
         </p>
         <p className="mt-1 text-sm text-ink-muted">
@@ -406,7 +406,7 @@ export default function S09FundingResultPage() {
     maxSubtitle = '대출 없이 자기자본만';
     maxBody = (
       <>
-        <p className="text-[34px] font-bold text-primary-ink" data-testid="max-selected">
+        <p className="text-3xl font-bold text-primary-ink" data-testid="max-selected">
           {formatMan(m.equityMan)}
         </p>
         <p className="mt-1 text-sm text-ink-muted">
@@ -426,7 +426,7 @@ export default function S09FundingResultPage() {
     if (sel.binding) maxSubtitle = `${BINDING_LABEL[sel.binding]} 한도가 먼저 걸리는 금액`;
     maxBody = (
       <>
-        <p className="text-[34px] font-bold text-primary-ink" data-testid="max-selected">
+        <p className="text-3xl font-bold text-primary-ink" data-testid="max-selected">
           {formatMan(sel.priceMan)}
         </p>
         {mo && m.include.credit && (
@@ -554,8 +554,8 @@ export default function S09FundingResultPage() {
       <dl className="divide-y divide-border">
         {usesLoans && m.include.mortgage && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-            <dt className="w-24 shrink-0 text-[15px] text-ink-sub">주택담보대출</dt>
-            <dd className="flex flex-1 flex-wrap items-center gap-2 text-[15px] text-ink">
+            <dt className="w-24 shrink-0 text-sm text-ink-sub">주택담보대출</dt>
+            <dd className="flex flex-1 flex-wrap items-center gap-2 text-sm text-ink">
               <label htmlFor="term-select" className="sr-only">
                 만기
               </label>
@@ -580,8 +580,8 @@ export default function S09FundingResultPage() {
         )}
         {usesLoans && m.include.mortgage && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-            <dt className="w-24 shrink-0 text-[15px] text-ink-sub">스트레스 금리</dt>
-            <dd className="text-[15px] text-ink" data-testid="stress-assumption">
+            <dt className="w-24 shrink-0 text-sm text-ink-sub">스트레스 금리</dt>
+            <dd className="text-sm text-ink" data-testid="stress-assumption">
               {stressRule && stressRule.unit === 'pp' && stressRule.value
                 ? `+${stressRule.value.pp.toFixed(1)}%p (${stressRule.label})`
                 : `확인 전 (${stressRule?.label ?? stressKey})`}
@@ -591,8 +591,8 @@ export default function S09FundingResultPage() {
         )}
         {usesLoans && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-            <dt className="w-24 shrink-0 text-[15px] text-ink-sub">기존 대출</dt>
-            <dd className="flex flex-1 items-center justify-between gap-2 text-[15px] text-ink">
+            <dt className="w-24 shrink-0 text-sm text-ink-sub">기존 대출</dt>
+            <dd className="flex flex-1 items-center justify-between gap-2 text-sm text-ink">
               <span>
                 {existing?.value.source === 'override'
                   ? `직접 입력한 월 상환액 ${formatMan(view.sections.loanCommon.monthlyPaymentMan ?? 0)}`
@@ -615,8 +615,8 @@ export default function S09FundingResultPage() {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-          <dt className="w-24 shrink-0 text-[15px] text-ink-sub">부대비용</dt>
-          <dd className="text-[15px] text-ink">
+          <dt className="w-24 shrink-0 text-sm text-ink-sub">부대비용</dt>
+          <dd className="text-sm text-ink">
             포함하지 않음
             <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-xs text-ink-muted ring-1 ring-border">
               P7 이후

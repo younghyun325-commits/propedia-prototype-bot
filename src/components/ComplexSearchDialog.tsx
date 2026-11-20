@@ -176,7 +176,7 @@ function DialogBody({
                   setActive(0);
                 }}
                 onKeyDown={onInputKey}
-                className="w-full bg-transparent text-[15px] outline-none"
+                className="w-full bg-transparent text-sm outline-none"
               />
               <kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-ink-muted">
                 Esc

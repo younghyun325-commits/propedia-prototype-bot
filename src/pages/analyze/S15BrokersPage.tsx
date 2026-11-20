@@ -87,7 +87,7 @@ function BrokerRow({
           )}
         </p>
         {phoneHasMemo(b.phone) && (
-          <p className="text-[11px] text-ink-muted" data-testid="broker-phone-memo">
+          <p className="text-xs text-ink-muted" data-testid="broker-phone-memo">
             {PHONE_MEMO_NOTE}
           </p>
         )}

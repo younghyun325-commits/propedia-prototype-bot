@@ -22,7 +22,7 @@ export default function LimitTable({
 }) {
   return (
     <table
-      className="w-full overflow-hidden rounded-card text-[15px] ring-1 ring-border"
+      className="w-full overflow-hidden rounded-card text-sm ring-1 ring-border"
       data-testid={testId}
     >
       <caption className="sr-only">{caption}</caption>

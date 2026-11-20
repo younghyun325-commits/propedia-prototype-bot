@@ -17,7 +17,10 @@ import { useMapStore } from './state/useMapStore'
 import { useUrlSync } from './state/useUrlSync'
 import { useAppLayer } from './state/appLayer'
 import { GlassPanel } from './ui/GlassPanel'
-import type { Insets } from './map/insets'
+import { MAP_CHIPS_H, MAP_GAP, MAP_INSPECTOR_BAR_W, MAP_RAIL_W, mapLayout, type Insets } from './map/insets'
+import { PanelRightClose, PanelRightOpen } from 'lucide-react'
+import { ResizeHandle } from '../../components/ResizablePanel'
+import { PANEL_LIMITS, useUiPrefs } from '../../store/uiPrefs'
 
 const MapView = lazy(() => import('./map/MapView'))
 const Inspector = lazy(() => import('./inspector/Inspector'))
@@ -25,11 +28,10 @@ const EvidenceModal = lazy(() => import('./ui/EvidenceModal'))
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } })
 
-const GAP = 12
-const CHIPS_H = 40
-const LEFT_W = 320
-const RIGHT_W = 400
-const RAIL_W = 52
+const GAP = MAP_GAP
+const CHIPS_H = MAP_CHIPS_H
+// P28 좌측 패널·인스펙터 너비는 uiPrefs(기본 320·400, 220~480·300~640)
+const RAIL_W = MAP_RAIL_W
 
 /** 지도 화면 넓이 단계(P14 A-1): 지도 영역 폭(본문 폭) 하나로 정한다 */
 export function mapViewport(boxWidth: number): Viewport {
@@ -55,7 +57,7 @@ function DongChips() {
           aria-pressed={bjd === d.bjd_code}
           data-bjd={d.bjd_code}
           onClick={() => setBjd(d.bjd_code)}
-          className={`h-7 shrink-0 rounded-full px-3 text-xs ${bjd === d.bjd_code ? 'bg-brand-indigo font-semibold text-white' : 'text-ink hover:bg-white/80'}`}
+          className={`h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs ${bjd === d.bjd_code ? 'bg-brand-indigo font-semibold text-white' : 'text-ink hover:bg-white/80'}`}
         >
           {d.name}
         </button>
@@ -75,7 +77,8 @@ function Shell() {
   const narrow = vp === 'narrow'
   useEffect(() => {
     // P13: '이 동' 탭이 기본이라 mid에서도 펼쳐 둔다(접으면 아이콘 줄). narrow는 하단 시트
-    useMapStore.setState({ leftOpen: vp !== 'narrow' })
+    // P28: 접어 둔 좌측 패널(uiPrefs collapsed.mapLeft)은 접힌 채로
+    useMapStore.setState({ leftOpen: vp !== 'narrow' && !useUiPrefs.getState().collapsed.mapLeft })
   }, [vp])
   useEffect(() => {
     const el = rootRef.current
@@ -94,16 +97,37 @@ function Shell() {
   const sheetH = sheetHeight(sheet.snap, box.h - sideTop)
   const sideBottom = narrow ? sheetH : GAP
   const showInspector = !narrow && s.rightOpen && (!mid || !!selKey)
-  const leftW = s.leftOpen ? GAP + LEFT_W + GAP : mid ? GAP + RAIL_W + GAP : GAP
+
+  // P28 패널 너비(uiPrefs, 지도 화면 종류)·인스펙터 접힘. 끄는 동안은 live 너비로 그리고, 지도 여백(insets)은 놓을 때 저장된 너비로 한 번 바꾼다
+  const prefs = useUiPrefs()
+  const [live, setLive] = useState<{ mapLeft?: number; mapRight?: number }>({})
+  const inspectorCollapsed = prefs.collapsed.mapRight
+  // 새로 고르면 접힌 인스펙터를 편다(고른 것이 안 보이지 않게)
+  useEffect(() => {
+    if (selKey && useUiPrefs.getState().collapsed.mapRight) useUiPrefs.getState().setCollapsed('mapRight', false)
+  }, [selKey])
+  // 좌측 패널 접힘은 지도 store(leftOpen)가 그린다. 넓이 단계가 바뀔 때 저장된 접힘을 다시 맞추고, 바뀌면 저장한다
+  useEffect(() => {
+    if (!narrow) prefs.setCollapsed('mapLeft', !s.leftOpen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.leftOpen])
+  const layoutBase = { boxW: box.w, vp, leftOpen: s.leftOpen, inspectorShown: showInspector, inspectorCollapsed, sideTop, sideBottom }
+  const drawn = mapLayout({ ...layoutBase, leftW: live.mapLeft ?? prefs.widths.mapLeft, rightW: live.mapRight ?? prefs.widths.mapRight })
+  const committed = mapLayout({ ...layoutBase, leftW: prefs.widths.mapLeft, rightW: prefs.widths.mapRight })
+  const ci = committed.insets
   const insets: Insets = useMemo(
-    () => ({
-      top: sideTop,
-      bottom: narrow ? sideBottom + GAP : sideBottom + 36,
-      left: narrow ? GAP : leftW,
-      right: !narrow && !mid && s.rightOpen ? GAP + RIGHT_W + GAP : GAP,
-    }),
-    [sideTop, sideBottom, narrow, mid, leftW, s.rightOpen],
+    () => ({ top: ci.top, bottom: ci.bottom, left: ci.left, right: ci.right }),
+    [ci.top, ci.bottom, ci.left, ci.right],
   )
+  const onWidth = (k: 'mapLeft' | 'mapRight') => (w: number, final: boolean) => {
+    if (final) {
+      prefs.setWidth(k, w)
+      setLive((v) => ({ ...v, [k]: undefined }))
+    } else setLive((v) => ({ ...v, [k]: w }))
+  }
+  const LEFT_W = drawn.leftW
+  const RIGHT_W = drawn.rightW
+  const sideHeight = { top: sideTop, bottom: sideBottom, height: 'auto' }
 
   return (
     <div
@@ -116,17 +140,76 @@ function Shell() {
         <MapView insets={insets} />
       </Suspense>
       <DongChips />
-      {!narrow && s.leftOpen && <LeftPanel collapsible={mid} style={{ top: sideTop, bottom: sideBottom, left: GAP, width: LEFT_W }} />}
-      {mid && !s.leftOpen && <IconRail style={{ top: sideTop, left: GAP, width: RAIL_W }} />}
-      {showInspector && (
-        <Suspense
-          fallback={
-            <GlassPanel as="aside" data-testid="right-panel" aria-label={UI.inspector.title} aria-busy="true" className="absolute"
-              style={{ top: sideTop, bottom: sideBottom, right: GAP, width: RIGHT_W }} />
-          }
-        >
-          <Inspector style={{ top: sideTop, bottom: sideBottom, right: GAP, width: RIGHT_W }} />
-        </Suspense>
+      {!narrow && s.leftOpen && (
+        <>
+          <LeftPanel collapsible style={{ top: sideTop, bottom: sideBottom, left: GAP, width: LEFT_W }} />
+          <ResizeHandle
+            side="left"
+            width={LEFT_W}
+            min={PANEL_LIMITS.mapLeft.min}
+            max={PANEL_LIMITS.mapLeft.max}
+            defaultWidth={PANEL_LIMITS.mapLeft.def}
+            onWidth={onWidth('mapLeft')}
+            onCollapsedChange={() => useMapStore.getState().toggleLeft()}
+            label="왼쪽 패널 너비"
+            controls="map-left-panel"
+            testId="resize-map-left"
+            style={{ ...sideHeight, left: GAP + LEFT_W - 4 }}
+          />
+        </>
+      )}
+      {!narrow && !s.leftOpen && <IconRail style={{ top: sideTop, left: GAP, width: RAIL_W }} />}
+      {showInspector && inspectorCollapsed && (
+        <GlassPanel as="aside" data-testid="inspector-collapsed" aria-label={UI.inspector.title} className="absolute flex flex-col items-center py-2"
+          style={{ top: sideTop, bottom: sideBottom, right: GAP, width: MAP_INSPECTOR_BAR_W }}>
+          <button
+            type="button"
+            data-testid="inspector-expand"
+            onClick={() => prefs.setCollapsed('mapRight', false)}
+            aria-label="인스펙터 펼치기"
+            title="인스펙터 펼치기"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-white/80"
+          >
+            <PanelRightOpen size={18} aria-hidden="true" />
+          </button>
+        </GlassPanel>
+      )}
+      {showInspector && !inspectorCollapsed && (
+        <>
+          <Suspense
+            fallback={
+              <GlassPanel as="aside" id="map-inspector" data-testid="right-panel" aria-label={UI.inspector.title} aria-busy="true" className="absolute"
+                style={{ top: sideTop, bottom: sideBottom, right: GAP, width: RIGHT_W }} />
+            }
+          >
+            <Inspector style={{ top: sideTop, bottom: sideBottom, right: GAP, width: RIGHT_W }} />
+          </Suspense>
+          <ResizeHandle
+            side="right"
+            width={RIGHT_W}
+            min={PANEL_LIMITS.mapRight.min}
+            max={PANEL_LIMITS.mapRight.max}
+            defaultWidth={PANEL_LIMITS.mapRight.def}
+            collapsed={false}
+            onWidth={onWidth('mapRight')}
+            onCollapsedChange={(c) => prefs.setCollapsed('mapRight', c)}
+            label="인스펙터 너비"
+            controls="map-inspector"
+            testId="resize-map-right"
+            style={{ ...sideHeight, right: GAP + RIGHT_W - 4 }}
+          />
+          <button
+            type="button"
+            data-testid="inspector-collapse"
+            onClick={() => prefs.setCollapsed('mapRight', true)}
+            aria-label="인스펙터 접기"
+            title="인스펙터 접기"
+            className="glass absolute inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-white/80"
+            style={{ top: sideTop, right: GAP + RIGHT_W + 6 }}
+          >
+            <PanelRightClose size={16} aria-hidden="true" />
+          </button>
+        </>
       )}
       {narrow && (
         <BottomSheet

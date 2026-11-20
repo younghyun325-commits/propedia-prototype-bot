@@ -67,7 +67,7 @@ export default function ChipGroup<V extends string>(props: Props<V>) {
             aria-disabled={o.disabled || undefined}
             disabled={o.disabled}
             onClick={click}
-            className={`flex min-h-[48px] flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-control border px-3 py-2 text-[15px] transition-colors ${focusRing} ${
+            className={`flex min-h-[48px] flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-control border px-3 py-2 text-sm transition-colors ${focusRing} ${
               o.disabled
                 ? disabledBox
                 : on

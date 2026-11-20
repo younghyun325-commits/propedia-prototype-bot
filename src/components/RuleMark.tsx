@@ -7,7 +7,7 @@ import { NULL_MARK_TEXT, UNVERIFIED_MARK_TEXT, markFlags, markKeys, type MarkRul
 
 export function MarkBadges({ list, small = false }: { list: readonly MarkRule[]; small?: boolean }) {
   const f = markFlags(list);
-  const cls = small ? 'ml-1 rounded px-1 text-[10px] font-medium' : 'ml-1 rounded px-1.5 py-0.5 text-[11px] font-medium';
+  const cls = small ? 'ml-1 rounded px-1 text-xs font-medium' : 'ml-1 rounded px-1.5 py-0.5 text-xs font-medium';
   return (
     <>
       {f.unverified && (

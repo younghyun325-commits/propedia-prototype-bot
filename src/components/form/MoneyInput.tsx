@@ -40,7 +40,7 @@ export default function MoneyInput({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
+      <label htmlFor={id} className="mb-2 flex items-center gap-2 text-sm font-medium text-ink">
         {label}
         {optional && (
           <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-normal text-ink-muted ring-1 ring-border">
@@ -71,7 +71,7 @@ export default function MoneyInput({
             setError(null);
             onChange(n);
           }}
-          className={`min-w-0 flex-1 bg-transparent text-[17px] text-ink placeholder:text-ink-muted/60 ${focusRing} focus-visible:ring-0 focus-visible:ring-offset-0`}
+          className={`min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-muted/60 ${focusRing} focus-visible:ring-0 focus-visible:ring-offset-0`}
         />
         <span className="ml-3 shrink-0 text-sm text-ink-muted" aria-hidden>
           만 원

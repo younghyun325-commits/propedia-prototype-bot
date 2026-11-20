@@ -218,7 +218,7 @@ export default function S01ConditionsPage() {
         <div>
           <FieldLabel id="deal-label">거래 방식</FieldLabel>
           <p
-            className="flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-3 text-[15px] text-ink"
+            className="flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-3 text-sm text-ink"
             data-testid="deal-fixed"
           >
             <IconKey width={18} height={18} /> {DEAL_FIXED_TEXT}
@@ -253,7 +253,7 @@ export default function S01ConditionsPage() {
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p id="size-label" className="text-[15px] font-medium text-ink">
+            <p id="size-label" className="text-sm font-medium text-ink">
               평형 · 방 수
             </p>
             <Segmented

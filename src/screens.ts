@@ -41,15 +41,16 @@ export interface ScreenDef {
   substep?: FundingSubstep;
 }
 
+// P28 short = 사이드바를 좁혔을 때(컨테이너 248px 미만) 번호 옆에 보이는 짧은 이름
 export const STEPS = [
-  { step: 1, label: '매물 조건', crumb: '새 분석' },
-  { step: 2, label: '자금 조달', crumb: '새 분석 · 자금 조달' },
-  { step: 3, label: '기회비용 비교', crumb: '새 분석 · 기회비용 비교' },
-  { step: 4, label: '조건에 맞는 지역', crumb: '새 분석 · 지역 목록' },
-  { step: 5, label: '동네 지도', crumb: '새 분석 · 동네 지도' },
+  { step: 1, label: '매물 조건', short: '조건', crumb: '새 분석' },
+  { step: 2, label: '자금 조달', short: '자금', crumb: '새 분석 · 자금 조달' },
+  { step: 3, label: '기회비용 비교', short: '기회비용', crumb: '새 분석 · 기회비용 비교' },
+  { step: 4, label: '조건에 맞는 지역', short: '지역', crumb: '새 분석 · 지역 목록' },
+  { step: 5, label: '동네 지도', short: '지도', crumb: '새 분석 · 동네 지도' },
   // P14: S14 즐겨찾기 정리(기본형). P18: S15 중개사무소 찾기·S16 통화 준비·S17 통화 기록(연락 준비)
-  { step: 6, label: '즐겨찾기 정리', crumb: '새 분석 · 즐겨찾기 정리' },
-  { step: 7, label: '연락 준비', crumb: '새 분석 · 연락 준비' },
+  { step: 6, label: '즐겨찾기 정리', short: '즐겨찾기', crumb: '새 분석 · 즐겨찾기 정리' },
+  { step: 7, label: '연락 준비', short: '연락', crumb: '새 분석 · 연락 준비' },
 ] as const;
 
 export const FUNDING_SUBSTEPS: { key: FundingSubstep; label: string }[] = [

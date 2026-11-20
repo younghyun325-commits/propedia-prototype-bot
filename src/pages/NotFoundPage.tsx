@@ -8,7 +8,7 @@ export default function NotFoundPage() {
       <p className="mt-2 text-lead text-ink-sub">주소가 바뀌었거나 없는 페이지예요.</p>
       <Link
         to="/analyze/conditions"
-        className="mt-8 rounded-control bg-primary-gradient px-5 py-3 text-[15px] font-medium text-white"
+        className="mt-8 rounded-control bg-primary-gradient px-5 py-3 text-sm font-medium text-white"
       >
         처음으로
       </Link>

@@ -9,4 +9,4 @@ export const idleBox = 'border-border bg-white hover:border-ink-muted/40';
 export const disabledBox = 'cursor-not-allowed border-border bg-surface text-ink-muted';
 
 export const readyBadge =
-  'rounded bg-surface px-1.5 py-0.5 text-[11px] font-normal text-ink-muted ring-1 ring-border';
+  'rounded bg-surface px-1.5 py-0.5 text-xs font-normal text-ink-muted ring-1 ring-border';

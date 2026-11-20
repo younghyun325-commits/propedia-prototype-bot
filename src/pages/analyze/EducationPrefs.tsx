@@ -81,7 +81,7 @@ export default function EducationPrefs() {
                 aria-checked={!!cur}
                 disabled={off && !cur}
                 onClick={toggle}
-                className={`rounded-control border px-3 py-1.5 text-[15px] ${
+                className={`rounded-control border px-3 py-1.5 text-sm ${
                   cur
                     ? 'border-primary bg-primary-soft font-medium text-primary-ink'
                     : off
@@ -94,10 +94,10 @@ export default function EducationPrefs() {
                 {def.label}
               </button>
               {def.unit === 'm' && (
-                <span className="text-[11px] text-ink-muted">{STRAIGHT_LINE_NOTE}</span>
+                <span className="text-xs text-ink-muted">{STRAIGHT_LINE_NOTE}</span>
               )}
               {off && (
-                <span className="text-[11px] text-warn-text" data-testid="edu-unavailable">
+                <span className="text-xs text-warn-text" data-testid="edu-unavailable">
                   자료 확보 전 — 판정하지 않아요
                 </span>
               )}

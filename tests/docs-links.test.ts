@@ -47,7 +47,8 @@ describe('P19 I HUMAN_TODO 번호', () => {
     const files = [
       path.join(ROOT, 'REVIEW_CHECKLIST.md'),
       path.join(ROOT, 'CLAUDE.md'),
-      ...walk(path.join(ROOT, 'docs')),
+      // P28.1: docs/plan/V3_PLAN.md는 원본 계획 문서의 사본이라 H 번호가 "예정"(만들 때 최대값 다음 번호를 붙임)이다. 그 파일만 뺀다
+      ...walk(path.join(ROOT, 'docs')).filter((f) => path.relative(ROOT, f) !== path.join('docs', 'plan', 'V3_PLAN.md')),
       ...walk(path.join(ROOT, 'src')),
       ...walk(path.join(ROOT, 'scripts')),
       ...walk(path.join(ROOT, 'data-src')),
