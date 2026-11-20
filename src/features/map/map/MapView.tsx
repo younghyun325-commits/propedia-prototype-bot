@@ -64,6 +64,9 @@ import type { InfraProps } from '../infra/data'
 import { zoomEaseTarget } from './zoomTo'
 import { RouteChip } from '../infra/RouteChip'
 import { RadiusPanel } from '../infra/RadiusPanel'
+import { APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, fitClusterText } from './fitPins'
+import { fitStyle } from '../../../lib/fitView'
+import { FitLegend } from '../panel/FitLegend'
 import {
   POI_KEYS, clusterCount, clusterFilter, clusterProperties, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer,
   poiSelectedLayer, poiShown, poiSourceId, type PoiSel,
@@ -85,7 +88,7 @@ const LABEL_LIFT = 14 // .map-area-label translateY(-14px)
 type Propedia = Partial<Record<LayerKind, PropediaFC>>
 const KINDS = Object.keys(LAYER_FILES) as LayerKind[]
 // 클릭 대상은 Propedia 도형만 (참고 레이어는 클릭 대상 아님). 우선순위는 map/pick.ts
-const HIT_LAYERS = ['propedia-project-fill', 'propedia-regulation-fill', 'propedia-parcel-hit', 'apartments-fill', 'app-cx-circle'] as const
+const HIT_LAYERS = ['propedia-project-fill', 'propedia-regulation-fill', 'propedia-parcel-hit', 'apartments-fill', APP_CX_HIT_LAYER] as const
 const HOVER_ORDER: Record<string, number> = { cx: 0, parcel: 0, apartment: 1, regulation: 2, project: 3 } // 호버: 가장 작은 도형
 /** 선택 강조 레이어 → 선택 종류 (apartments-selected → apt) */
 const SELECTED_LAYERS: Record<string, string> = {
@@ -93,6 +96,7 @@ const SELECTED_LAYERS: Record<string, string> = {
   'propedia-parcel-selected': 'parcel', 'apartments-selected': 'apt',
   // P13 이 앱 단지 점: 원본 단지(apt)·이 앱만(cx) 어느 쪽이든 도형 id로 강조
   'app-cx-selected': '*',
+  'app-cx-halo': '*',
   ...INFRA_SELECTED,
 }
 const CLICK_SOURCE = 'click-parcel'
@@ -101,11 +105,8 @@ const SCOPE_SOURCE = 'scope-highlight'
 /** P13 동 강조 덮개·이 앱 단지 */
 const FOCUS_SOURCE = 'focus-mask'
 const FOCUS_DONG_SOURCE = 'focus-dong'
-const APP_CX_SOURCE = 'app-cx'
 /** P17 B-5 초등학교 통학구역(참고) 외곽선 */
 const APP_ZONE_SOURCE = 'app-zones'
-// P32a: 점 상태는 단지 조건 비교(green·yellow·red·gray). 신호등 핀 모양은 P32b
-const APP_CX_COLOR = { match: '#5d34a9', other: '#b9a3e0' } as const
 const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type RefData = Partial<Record<RefGeoId, FeatureCollection<Polygon | MultiPolygon, Record<string, unknown>>>>
@@ -279,18 +280,9 @@ function buildStyle(
     'line-opacity': ['match', ['get', 'role'], 'selected', 0.75, 0.4],
     'line-dasharray': [3, 2],
   } })
-  // P13 이 앱 단지: 조건 맞음 진하게 · 나머지 연하게 · 보증금 ≥ 추정 시세는 회색 테두리
-  sources[APP_CX_SOURCE] = { type: 'geojson', data: appCx, promoteId: 'id' }
-  layers.push({ id: 'app-cx-circle', type: 'circle', source: APP_CX_SOURCE, paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 8],
-    'circle-color': ['match', ['get', 'status'], 'green', APP_CX_COLOR.match, APP_CX_COLOR.other],
-    'circle-opacity': ['match', ['get', 'status'], 'green', 0.95, 0.75],
-    'circle-stroke-color': '#ffffff',
-    'circle-stroke-width': 1.5,
-    'circle-pitch-alignment': 'map',
-  } })
-  layers.push({ id: 'app-cx-selected', type: 'circle', source: APP_CX_SOURCE, filter: selectedFilterFor('app-cx-selected', snap.selected) as never,
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 7, 16, 12], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': hl.selected, 'circle-stroke-width': 3 } })
+  // P32 이 앱 단지: 신호등 핀(조건 비교 색) + 줌을 낮추면 색별 개수 묶음(fitPins.ts)
+  sources[APP_CX_SOURCE] = appCxSource(appCx)
+  layers.push(...appCxLayers(hl.selected, selectedFilterFor('app-cx-selected', snap.selected)))
   // 도형 없는 규제의 적용 범위 (P20): 선택 강조 색 점선
   sources[SCOPE_SOURCE] = { type: 'geojson', data: scopeData }
   layers.push({ id: 'scope-highlight-line', type: 'line', source: SCOPE_SOURCE,
@@ -322,7 +314,7 @@ type Hover = { x: number; y: number; text: string; id: string }
 type Pick = { x: number; y: number; items: { id: string; kind: string; name: string }[] }
 
 type HitProps = { id: string; kind: string; name: string; verified?: number } & Partial<Omit<PropediaProps, 'id' | 'kind' | 'name'>> & Partial<Omit<ApartmentProps, 'id' | 'kind' | 'name'>>
-type Cluster = { key: string; source: string; clusterId: number; lon: number; lat: number; n: number }
+type Cluster = { key: string; source: string; clusterId: number; lon: number; lat: number; n: number; fitText?: string }
 const INFRA_LABEL_LIMIT = 400
 function propsOf(f: MapGeoJSONFeature): HitProps {
   return f.properties as unknown as HitProps
@@ -539,14 +531,16 @@ export default function MapView({ insets }: { insets: Insets }) {
       pois: Object.fromEntries(Object.entries(iPois).map(([k, v]) => [k, fp(v as never)])) as typeof iPois,
     }
   }, [iSchools, iStations, iBus, iPois, dongF])
-  const appCx: FeatureCollection = useMemo(() => ({
-    type: 'FeatureCollection',
-    features: appPoints.filter((p) => !bjd || p.bjd === bjd).map((p: AppPoint) => {
-      const s = selectionFor(p)
-      return { type: 'Feature', properties: { id: `${s.kind}:${s.id}`, kind: 'cx', name: p.name, status: p.status, asset: p.assetType },
-        geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }
-    }),
-  }), [appPoints, bjd])
+  // P32 C-3·C-4: 범례 필터(고른 상태만) — 조건·필터가 바뀌면 스타일을 다시 만들지 않고 소스 데이터만 바꾼다(setData)
+  const fitFilter = useAppLayer((s) => s.fitFilter)
+  const appCx: FeatureCollection = useMemo(() => appCxFeatures(appPoints, bjd, fitFilter), [appPoints, bjd, fitFilter])
+  const appCxRef = useRef(appCx)
+  appCxRef.current = appCx
+  const relayoutRef = useRef<() => void>(() => {})
+  /** 지금 그려진(묶이지 않은) 핀 id — 아이콘 마커는 이 핀에만(줌과 상관없이 묶음 밖 핀은 늘 아이콘) */
+  const [pinIconIds, setPinIconIds] = useState<ReadonlySet<string>>(() => new Set())
+  const pinIconKey = useRef('')
+  const fitShown = useMemo(() => new Set(appCx.features.map((f) => String(f.properties?.id))), [appCx])
   const appById = useMemo(() => new globalThis.Map<string, AppPoint>(appPoints.map((p) => { const s = selectionFor(p); return [`${s.kind}:${s.id}`, p] as const })), [appPoints])
   const guBounds: Bounds | null = useMemo(() => (gu ? bboxOf(gu.features) : null), [gu])
   const dongBounds: Bounds | null = useMemo(() => (dongF ? bboxOf([dongF as Feature<Polygon | MultiPolygon>]) : null), [dongF])
@@ -580,8 +574,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCx, appZones ?? EMPTY_FC, permitOn)
-  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appCx, appZones, permitOn])
+    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn)
+  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appZones, permitOn])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
   const areaLabels = useMemo(
@@ -702,6 +696,14 @@ export default function MapView({ insets }: { insets: Insets }) {
   useEffect(() => {
     if (loaded) applyState()
   }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, radiusFC, poiSel, hidden, regDim, scope])
+  // P32 C-4: 핀 색·묶음 개수는 소스 데이터만 갈아 끼운다(지도 자료를 다시 받지 않음)
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map) return
+    const src = map.getSource(APP_CX_SOURCE) as maplibregl.GeoJSONSource | undefined
+    src?.setData(appCx as never)
+    map.once('idle', () => relayoutRef.current())
+  }, [loaded, appCx])
 
   // 새로고침: URL sel=parcel:{pnu}면 같은 필지를 다시 조회해 강조한다 (한 번)
   const restored = useRef(false)
@@ -865,7 +867,25 @@ export default function MapView({ insets }: { insets: Insets }) {
       const n = pk ? clusterCount(f.properties, pk, useMapStore.getState().poi[pk] ?? []) : Number(f.properties.point_count)
       if (n > 0) out.push({ key, source: f.source, clusterId: Number(f.properties.cluster_id), lon, lat, n })
     }
-    const k = out.map((c) => `${c.key}@${c.lon.toFixed(5)},${c.lat.toFixed(5)}#${c.n}`).sort().join('|')
+    // P32 C-1 묶이지 않고 그려진 핀(아이콘 마커 대상)
+    if (map.getLayer('app-cx-circle')) {
+      const ids = [...new Set(map.queryRenderedFeatures({ layers: ['app-cx-circle'] }).map((f) => String(f.properties.id)))].sort()
+      const k = ids.join('|')
+      if (k !== pinIconKey.current) {
+        pinIconKey.current = k
+        setPinIconIds(new Set(ids))
+      }
+    }
+    // P32 C-2 단지 묶음: 색별 개수
+    if (map.getLayer(APP_CX_CLUSTER_LAYER))
+      for (const f of map.queryRenderedFeatures({ layers: [APP_CX_CLUSTER_LAYER] })) {
+        const key = `${f.source}:${f.properties.cluster_id}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        const [lon = 0, lat = 0] = (f.geometry as Point).coordinates
+        out.push({ key, source: f.source, clusterId: Number(f.properties.cluster_id), lon, lat, n: Number(f.properties.point_count), fitText: fitClusterText(f.properties) })
+      }
+    const k = out.map((c) => `${c.key}@${c.lon.toFixed(5)},${c.lat.toFixed(5)}#${c.n}${c.fitText ?? ''}`).sort().join('|')
     if (k !== clusterKey.current) {
       clusterKey.current = k
       setClusters(out)
@@ -921,6 +941,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     setPlacements(placeLabels([...inputs, ...refInputs, ...aptInputs, ...infraInputs], zoom, [...obstacles, ...iconBoxes]))
     updateClusters()
   }, [labels, areaLabels, refLabels, aptLabels, infraLabels, updateClusters])
+  relayoutRef.current = relayout
   useEffect(() => {
     if (loaded) relayout()
   }, [loaded, relayout])
@@ -941,7 +962,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       const p = propsOf(f)
       if (p.kind === 'cx') {
         const ap = appById.get(p.id)
-        const tag = ap?.status === 'green' ? ' · 조건에 맞아요' : ''
+        const tag = ap ? ` · ${fitStyle(ap.status).label}` : ''
         return `${p.name}${ap?.assetType === 'officetel' ? ' (오피스텔)' : ''}${tag}`
       }
       if (p.kind === 'apartment') return UI.apartment.hover(p.name, (p as ApartmentProps).build_year)
@@ -1027,7 +1048,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     // 클러스터 원 → 그 묶음이 풀리는 줌으로 확대
     if (map) {
-      const cl = CLUSTER_LAYERS.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
+      const cl = [...CLUSTER_LAYERS, APP_CX_CLUSTER_LAYER].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
       const c = cl.length ? map.queryRenderedFeatures(e.point, { layers: [...cl] })[0] : undefined
       if (c) {
         const src = map.getSource(c.source) as maplibregl.GeoJSONSource
@@ -1207,13 +1228,45 @@ export default function MapView({ insets }: { insets: Insets }) {
             </Marker>
           )
         })}
-        {clusters.map((c) => (
-          <Marker key={c.key} longitude={c.lon} latitude={c.lat} anchor="center" style={{ pointerEvents: 'none' }}>
-            <span className="map-cluster-count" data-testid="cluster-count" data-source={c.source} aria-label={UI.infra.cluster(c.n)}>
-              {c.n.toLocaleString('ko-KR')}
-            </span>
-          </Marker>
-        ))}
+        {clusters.map((c) =>
+          c.fitText !== undefined ? (
+            <Marker key={c.key} longitude={c.lon} latitude={c.lat} anchor="center" style={{ pointerEvents: 'none' }}>
+              <span className="map-fit-cluster" data-testid="fit-cluster" aria-label={`단지 ${c.n}곳: ${c.fitText}`}>
+                {c.fitText}
+              </span>
+            </Marker>
+          ) : (
+            <Marker key={c.key} longitude={c.lon} latitude={c.lat} anchor="center" style={{ pointerEvents: 'none' }}>
+              <span className="map-cluster-count" data-testid="cluster-count" data-source={c.source} aria-label={UI.infra.cluster(c.n)}>
+                {c.n.toLocaleString('ko-KR')}
+              </span>
+            </Marker>
+          ),
+        )}
+        {/* P32 C-1 핀 아이콘(✓ ! ✕ ?): 묶음 밖으로 그려진 핀에만, 누르기는 지도 원이 받는다 */}
+        {appPoints
+            .filter((p) => {
+              const id = `${selectionFor(p).kind}:${selectionFor(p).id}`
+              return fitShown.has(id) && pinIconIds.has(id)
+            })
+            .map((p) => {
+              const st = fitStyle(p.status)
+              const id = `${selectionFor(p).kind}:${selectionFor(p).id}`
+              const sel = selected ? featureId(selected) === id : false
+              return (
+                <Marker key={`fit-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="center" style={{ pointerEvents: 'none' }}>
+                  <span
+                    className={`map-fit-icon${sel ? ' map-fit-icon--sel' : ''}`}
+                    data-testid="fit-pin-icon"
+                    data-status={p.status}
+                    style={{ color: st.ink }}
+                    aria-hidden="true"
+                  >
+                    {st.icon}
+                  </span>
+                </Marker>
+              )
+            })}
         {favPoints.map((p) => (
           <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
             <span className="map-fav-star" data-testid="fav-star-marker" aria-label={`즐겨찾기 ${p.name}`}>★</span>
@@ -1243,6 +1296,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
       <Callout getMap={getMap} loaded={loaded} insets={insets} />
 
+      <FitLegend insets={insets} />
       <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} />
       {MAP_FLAGS.busRoute && <RouteChip insets={insets} routes={infra.routes} />}
       {MAP_FLAGS.radius && <RadiusPanel insets={insets} infra={infra} apartments={apartments} projects={propedia.project ?? null} />}

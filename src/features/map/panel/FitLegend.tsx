@@ -1,0 +1,182 @@
+/**
+ * P32 C-3 지도 범례(왼쪽 위): "이 색은 지금 조건 기준이에요" + 조건 요약 한 줄 + 네 줄(색·아이콘·화면 말·개수).
+ * - 줄을 누르면 그 상태만 보이고 다시 누르면 해제(여러 개 가능, aria-pressed, 키보드 Enter·Space)
+ * - 예산이 없으면 맨 위에 "예산을 넣으면 가격도 비교해요 [넣기]"(보유 자산 칩 편집 창)
+ * - "판정 기준 보기": 판정 순서 표를 쉬운 말로 푼 창(Esc·바깥 누르기로 닫으면 버튼으로 포커스)
+ * 색·아이콘·말은 지도 핀과 같은 상수(lib/fitView fitStyle, config/colors fitStatus).
+ */
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { FIT_COLOR_NAME } from '../../../engine/fit'
+import {
+  FIT_CRITERIA,
+  FIT_CRITERIA_NOTE,
+  FIT_CRITERIA_TITLE,
+  FIT_LEGEND_HEAD,
+  FIT_LEGEND_SCOPE,
+  FIT_NO_BUDGET,
+  FIT_STATUSES,
+  fitStyle,
+} from '../../../lib/fitView'
+import { FitDot } from '../../../components/fit/FitBadge'
+import { requestChipEditor } from '../../../lib/chipEditorRequest'
+import { useAppLayer } from '../state/appLayer'
+import { fitCountsOf, toggleFitFilter } from './fitLegendModel'
+import type { Insets } from '../map/insets'
+import { GlassPanel } from '../ui/GlassPanel'
+
+export function CriteriaDialog({ onClose, anchor }: { onClose: () => void; anchor: HTMLElement | null }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    el?.querySelector<HTMLElement>('button')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab' && el) {
+        e.preventDefault()
+        el.querySelector<HTMLElement>('button')?.focus()
+      }
+    }
+    el?.addEventListener('keydown', onKey)
+    return () => {
+      el?.removeEventListener('keydown', onKey)
+      if (anchor?.isConnected) anchor.focus()
+    }
+  }, [onClose, anchor])
+  return createPortal(
+    <>
+      <div className="fixed inset-0 z-40 bg-ink/20" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fit-criteria-title"
+        data-testid="fit-criteria-dialog"
+        className="fixed left-1/2 top-16 z-50 max-h-[80vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-y-auto rounded-card bg-white p-5 text-sm shadow-xl"
+      >
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 id="fit-criteria-title" className="text-lg font-semibold text-ink">
+            {FIT_CRITERIA_TITLE}
+          </h2>
+          <button type="button" onClick={onClose} className="rounded-control px-2 py-1 text-sm text-ink-muted hover:bg-surface" data-testid="fit-criteria-close">
+            닫기
+          </button>
+        </div>
+        <p className="mb-3 text-ink-sub">위에서부터 차례로 정해져요.</p>
+        <ol className="space-y-3">
+          {FIT_CRITERIA.map((c, i) => (
+            <li key={c.status} data-testid={`fit-criteria-${c.status}`}>
+              <p className="flex items-center gap-1.5 font-semibold text-ink">
+                <span className="text-ink-muted">{i + 1}.</span>
+                <FitDot status={c.status} />
+                {FIT_COLOR_NAME[c.status]} · {fitStyle(c.status).label}
+              </p>
+              <ul className="mt-1 list-disc pl-6 text-ink-sub">
+                {c.when.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-xs text-ink-muted">{FIT_CRITERIA_NOTE}</p>
+      </div>
+    </>,
+    document.body,
+  )
+}
+
+export function FitLegend({ insets }: { insets: Insets }) {
+  const points = useAppLayer((s) => s.points)
+  const bjd = useAppLayer((s) => s.bjd)
+  const filter = useAppLayer((s) => s.fitFilter)
+  const noBudget = useAppLayer((s) => s.noBudget)
+  const line = useAppLayer((s) => s.conditionLine)
+  // 창이 1024px보다 좁으면(하단 시트 단계) 접힌 채로 시작해 시트와 겹치지 않게
+  const [open, setOpen] = useState(() => typeof window === 'undefined' || (window.innerWidth || 1280) >= 1024)
+  const [criteria, setCriteria] = useState<HTMLElement | null>(null)
+  if (!points.length) return null
+  const counts = fitCountsOf(points, bjd)
+  return (
+    <GlassPanel
+      className="absolute z-10 w-[min(260px,calc(100%-24px))] p-2 text-xs"
+      style={{ top: insets.top + 8, left: insets.left + 8, borderRadius: 12 }}
+      data-testid="fit-legend"
+      aria-label="단지 색 범례"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-semibold text-ink">{FIT_LEGEND_HEAD}</p>
+        <button
+          type="button"
+          className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-ink-sub hover:bg-white"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          data-testid="fit-legend-toggle"
+        >
+          {open ? '접기' : '펴기'}
+        </button>
+      </div>
+      {open && (
+        <>
+          {line && (
+            <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-line">
+              {line}
+            </p>
+          )}
+          {noBudget && (
+            <p className="mt-1 flex flex-wrap items-center gap-1 rounded-control bg-white/80 px-2 py-1 text-ink" data-testid="fit-legend-no-budget">
+              {FIT_NO_BUDGET}
+              <button
+                type="button"
+                className="whitespace-nowrap rounded-control border border-primary-border px-2 py-0.5 font-semibold text-primary-ink"
+                onClick={() => requestChipEditor('funding.totalAssetsMan')}
+                data-testid="fit-legend-budget"
+              >
+                넣기
+              </button>
+            </p>
+          )}
+          <ul className="mt-1 space-y-0.5" aria-label="색으로 거르기">
+            {FIT_STATUSES.map((s) => {
+              const on = filter.includes(s)
+              return (
+                <li key={s}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    className={`flex w-full items-center gap-1.5 rounded-control px-1.5 py-1 text-left ${on ? 'bg-white ring-1 ring-ink/40' : 'hover:bg-white/70'} ${filter.length && !on ? 'opacity-60' : ''}`}
+                    onClick={() => useAppLayer.setState({ fitFilter: toggleFitFilter(useAppLayer.getState().fitFilter, s) })}
+                    data-testid={`fit-legend-${s}`}
+                    data-count={counts[s]}
+                  >
+                    <FitDot status={s} />
+                    <span className="flex-1 text-ink">{fitStyle(s).label}</span>
+                    <span className="font-semibold text-ink">{counts[s]}곳</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-scope">
+            {FIT_LEGEND_SCOPE}
+          </p>
+          {filter.length > 0 && (
+            <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-filtered">
+              고른 색만 보여요. 줄을 다시 누르면 풀려요
+            </p>
+          )}
+          <button
+            type="button"
+            className="mt-1 whitespace-nowrap text-xs font-semibold text-primary-ink underline-offset-2 hover:underline"
+            aria-haspopup="dialog"
+            onClick={(e) => setCriteria(e.currentTarget)}
+            data-testid="fit-criteria-open"
+          >
+            판정 기준 보기
+          </button>
+        </>
+      )}
+      {criteria && <CriteriaDialog anchor={criteria} onClose={() => setCriteria(null)} />}
+    </GlassPanel>
+  )
+}

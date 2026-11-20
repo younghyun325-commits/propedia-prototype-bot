@@ -74,6 +74,8 @@ import { appPointFor } from '../../features/map/state/appLayer';
 import { pointInFeature } from '../../features/map/map/focus';
 import type { Feature, FeatureCollection } from 'geojson';
 import TermText from '../../components/TermText';
+import FitWhy from '../../components/fit/FitWhy';
+import { buildChips, chipLine } from '../../lib/conditionChips';
 import { FitDot } from '../../components/fit/FitBadge';
 import { useConditionCalc } from '../../lib/useConditionCalc';
 import { selectComplexFitMap, useFitStore } from '../../lib/fitStore';
@@ -355,6 +357,8 @@ function AppCard({
   band,
   edu,
   eduFile,
+  fit,
+  fitTrace,
 }: {
   /** P32 D 이 단지 조건 비교 결과(자료 전이면 undefined) */
   fit?: FitResult;
@@ -400,6 +404,7 @@ function AppCard({
         <span className="text-ink-muted">{ASSET_TEXT[p.assetType]}</span>
       </div>
       <p className="text-sm font-semibold">{p.name}</p>
+      {fit && <FitWhy result={fit} trace={fitTrace ?? null} />}
       {!row ? (
         <p className="text-ink-muted">고른 평형대에는 추정 시세가 없어요</p>
       ) : (
@@ -661,7 +666,7 @@ export default function S13MapPage() {
   }, [bjd]);
 
   // P32 단지 조건 비교: 칩 바와 같은 계산(조건이 바뀌면 300ms 뒤 한 번). 핀 색은 같은 결과를 선택자로 읽는다
-  useConditionCalc();
+  const cc = useConditionCalc();
   const fitAll = useFitStore((st) => st.fit);
   const fitMap = useFitStore(selectComplexFitMap);
   const fitCounts = useMemo(() => (fitAll && bjd ? countByStatus(fitAll.value, [bjd]) : null), [fitAll, bjd]);
@@ -862,6 +867,14 @@ export default function S13MapPage() {
     fitCounts,
     fitAll,
   ]);
+
+  // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)
+  const conditionLine = chipLine(buildChips(cc.profile, { dongName: cc.dongName, limitTarget: cc.limitTarget }));
+  const noBudget = !!view.model && !(view.model.equityMan > 0);
+  useEffect(() => {
+    useAppLayer.setState({ conditionLine, noBudget });
+  }, [conditionLine, noBudget]);
+  useEffect(() => () => useAppLayer.setState({ fitFilter: [], noBudget: false, conditionLine: '' }), []);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
   useEffect(() => {

@@ -205,3 +205,28 @@
   color: #f59e0b;
   text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 1px 2px rgb(31 35 40 / 0.4);
 }
+
+/* P32 C-1 단지 신호등 핀 아이콘(✓ ! ✕ ?): 원(28px)은 지도 레이어, 글자만 HTML 마커. 색은 fitStyle(colors.ts)이 인라인으로 */
+.map-scope .map-fit-icon {
+  display: block;
+  pointer-events: none;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 800;
+  line-height: 1;
+}
+.map-scope .map-fit-icon--sel {
+  font-size: calc(17px * var(--font-scale, 1));
+}
+/* P32 C-2 단지 묶음: "초록 3 · 노랑 5" */
+.map-scope .map-fit-cluster {
+  display: block;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 0 0 1px rgb(11 11 11 / 0.6);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 700;
+  color: var(--color-ink);
+}
