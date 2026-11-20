@@ -37,6 +37,7 @@ import { regulationIdForDoc } from '../../../config/regulationLinks'
 import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
 import { PERMIT_HIGHLIGHT_NOTE, RegulationInfoView } from './RegulationInfoView'
 import { RegulationImpactBlock } from './RegulationImpactBlock'
+import { linkLabelOf } from '../../../config/mapStyles'
 
 type HeadKind = FeatureKind | 'school' | 'station' | 'bus' | 'poi'
 const TABS: Record<HeadKind, string[]> = {
@@ -99,7 +100,8 @@ function Header({ h }: { h: Head }) {
         <span className="tabular-nums" data-testid="inspector-as-of">{UI.inspector.asOf} {dot(h.asOf)}</span>
         {h.dataAsOf && <span className="tabular-nums">· {UI.inspector.dataAsOf} {dot(h.dataAsOf)}</span>}
         {h.badges.filter((b) => b.text !== UI.inspector.kind[h.kind]).map((b) => (
-          <Badge key={b.text} text={b.text} tone={b.tone} />
+          // P33: 필지 판정 배지는 고시 연결 선 이름(범례와 같음)으로 — 지도 쪽 묶음에서만 바꿔 페이지 묶음이 mapStyles를 싣지 않게
+          <Badge key={b.text} text={b.inclusion ? linkLabelOf(b.inclusion, b.text) : b.text} tone={b.tone} />
         ))}
       </div>
       <p role="status" aria-live="polite" className="text-xs text-ink-muted" data-testid="inspector-copied">{copied ?? ''}</p>
@@ -262,7 +264,7 @@ function ClickParcel() {
     )
   const head: Head = {
     kind: 'parcel', title: d.jibun_address ?? d.pnu ?? '', subtitle: null, asOf: today, dataAsOf: d.as_of,
-    badges: d.project_banner.map((b) => ({ text: b.inclusion_label, tone: b.verified ? 'brand' : 'warn' })),
+    badges: d.project_banner.map((b) => ({ text: linkLabelOf(b.inclusion, b.inclusion_label), tone: b.verified ? 'brand' : 'warn' })),
     unverified: d.project_banner.some((b) => !b.verified),
   }
   return (

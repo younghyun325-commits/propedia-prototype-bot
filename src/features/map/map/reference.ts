@@ -3,7 +3,8 @@
  *
  * 1) 빌드 GeoJSON 2종 (pipeline/import_reference.py, 공공누리 4유형 — 도형 가공 없음):
  *    서울시 도시계획사업 현황(서울플랜+) · 의제처리구역. 행을 처음 켤 때만 불러온다(켤 때 불러오기).
- *    모양: 회색 점선 외곽선 + 면 8%. 종류별 색은 쓰지 않는다 (Propedia 레이어와 헷갈리지 않게).
+ *    모양(P33): 계획서 3-5 색 — 도시계획사업 주황 실선 + 면 15%, 의제처리구역 청록 실선 + 면 15% + 45° 빗금
+ *    (src/config/mapStyles.ts ZONE_STYLE, 범례와 같은 상수). P15까지는 두 레이어 모두 회색 점선이었다.
  *    라벨: 줌 15 이상에서 DGM_NM + '참고'.
  * 2) 브이월드 WMS 3종 — 이름은 GetCapabilities로 확인 (pipeline/check_wms.py, 2026-11-10).
  *    GetLegendGraphic·LegendURL이 없어 범례는 표시하지 않는다.
@@ -13,6 +14,7 @@
  */
 import type { LayerSpecification } from 'maplibre-gl'
 import type { PanelLayerId } from '../state/url'
+import { ZONE_STYLE, dashPaint, type ZoneKey } from '../../../config/mapStyles'
 
 export type RefGeoId = 'ref-seoulplan' | 'ref-uije'
 export type RefWmsId = 'ref-zoning' | 'ref-district' | 'ref-cadastral'
@@ -47,14 +49,22 @@ export function wmsTileUrl(layer: string, origin: string = typeof window !== 'un
   return `${origin}/api/v1/map/wms/${layer}/{z}/{x}/{y}.png`
 }
 
-export const REF_OPACITY = { fill: 0.08, line: 0.9, raster: 0.75 } as const
+export const REF_OPACITY = { line: 0.9, raster: 0.75 } as const
 
-/** GeoJSON 참고 레이어 스타일 (소스 id = 패널 id) */
-export function refGeoLayers(id: RefGeoId, color: string): LayerSpecification[] {
+/** 참고 레이어 → 구역 색(계획서 3-5). 지구단위계획구역은 WMS(그림)라 도형 스타일이 없다(범례 상수만 준비) */
+export const REF_ZONE: Record<RefGeoId, ZoneKey> = { 'ref-seoulplan': 'urbanProject', 'ref-uije': 'deemedZone' }
+
+/** GeoJSON 참고 레이어 스타일 (소스 id = 패널 id). 면 → (빗금) → 테두리 */
+export function refGeoLayers(id: RefGeoId): LayerSpecification[] {
+  const z = ZONE_STYLE[REF_ZONE[id]]
+  const dash = dashPaint(z.shape)
   return [
-    { id: `${id}-fill`, type: 'fill', source: id, paint: { 'fill-color': color, 'fill-opacity': REF_OPACITY.fill } },
+    { id: `${id}-fill`, type: 'fill', source: id, paint: { 'fill-color': z.fill ?? z.stroke, 'fill-opacity': z.fillOpacity } },
+    ...(z.hatch
+      ? [{ id: `${id}-hatch`, type: 'fill', source: id, paint: { 'fill-pattern': z.hatch.imageId, 'fill-opacity': 1 } } as LayerSpecification]
+      : []),
     { id: `${id}-line`, type: 'line', source: id,
-      paint: { 'line-color': color, 'line-width': 1.25, 'line-dasharray': [2, 2], 'line-opacity': REF_OPACITY.line } },
+      paint: { 'line-color': z.stroke, 'line-width': z.width, ...(dash ? { 'line-dasharray': dash } : {}), 'line-opacity': REF_OPACITY.line } },
   ]
 }
 

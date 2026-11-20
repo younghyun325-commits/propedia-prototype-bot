@@ -66,26 +66,35 @@ export function pickInk(fill: string): { ink: typeof INK_LIGHT | typeof INK_DARK
 }
 
 /*
- * ── 옮길 곳(F-3, 이번에는 바꾸지 않음) ─────────────────────────────
- * 보라 단지 핀(→ fitStatus, P32)
- *   - src/features/map/map/MapView.tsx `APP_CX_COLOR` { match '#5d34a9', other '#b9a3e0', deposit_ge '#ffffff' } + 'circle-stroke-color' '#8b9099'
- *   - 고른 단지 테두리 src/features/map/map/layers.ts `DEFAULT_HIGHLIGHT.selected` '#5d34a9'(선택·강조는 지금 색 유지 — 계획서 3-5)
- * 회색 사업 박스(서울시 도시계획사업 현황 참고 레이어 → zones.urbanProject, P33)
- *   - src/features/map/map/MapView.tsx `refGeoLayers(id, colors.ref)`(ref-seoulplan·ref-uije 둘 다 같은 회색)
- *   - src/features/map/map/layers.ts `DEFAULT_COLORS.ref` '#5b6270', src/features/map/map.css `--color-layer-ref`
- *   - src/features/map/map/reference.ts `refGeoLayers` 선 'line-dasharray' [2, 2]
- *   - src/features/map/panel/LayerSwatch.tsx `REF`
- * 의제처리구역 색(ref-uije → zones.deemedZone, P33): 위 회색과 같은 자리(MapView.tsx refGeoLayers, LayerSwatch REF)
- * 고시 범례 선(→ gosiLink, P33)
- *   - src/features/map/copy/ui.ts `legendSolid`·`legendDashed`(두 곳: map 범례·layers 범례)
- *   - src/features/map/map/layers.ts 'propedia-parcel-line-likely' 'line-dasharray' [2, 1.5]
- *   - src/features/map/panel/LayerSwatch.tsx kind 'parcel'·'parcel-likely'
- * Propedia 사업 구역(사업 2개)은 src/features/map/map.css `--color-layer-project` '#5d34a9'(보라, 고른 단지 색과 같음)
- *
- * ── 생활 인프라 시설 목록(F-4, P33 전 결정) ─────────────────────────
- * 지금 레이어 패널 순서(manifest 그대로, docs/plan/v3-inventory.md 17번):
- *   학교(초등학교·중학교·고등학교로 나누면 3) → 지하철역 → 버스정류장 → 편의시설 하위 6
- *   (슈퍼마켓 · 편의점 · 병원·의원 · 약국 · 카페 · 학원)
- *   = 학교를 나누면 11개, 나누지 않으면 9개. 11개는 9색 안을 넘어 이번에는 정하지 않는다.
- *   ('초등학교 통학구역'은 면 레이어라 아이콘 색 목록에 넣지 않았다)
+ * ── 옮긴 곳(P33) ─────────────────────────────
+ * 세 구역·고시 연결 선·선택 굵기 → src/config/mapStyles.ts(ZONE_STYLE·GOSI_LINK_STYLE·SELECT_STYLE). 지도(reference.ts refGeoLayers, layers.ts 필지 선)와
+ * 범례(panel/LayerSwatch.tsx ZoneSwatch·LinkSwatch, panel/MapMarksLegend.tsx)가 같은 상수를 쓴다(tests/p33-map-styles.test.ts).
+ * 생활 인프라 무지개 → src/config/infraColors.ts(목록 순서 = 색 순서). 신호등 핀(P32)·건물 나이(P34)는 그대로.
+ * Propedia 사업 구역(사업 2개)은 그대로 보라(--color-layer-project, 고른 단지 색과 같음) — 계획서 3-5의 '도시계획사업'은 서울시 참고 레이어.
  */
+
+// ── P33 B-5 3D 건물 색 자리(P35에서 씀, 지금 화면에는 쓰지 않음) ─────────────
+/**
+ * 후보와 색 차이 표는 docs/plan/P33-color-table.md(`npm run report:colors`가 이 값으로 다시 만들고 tests/p33-color-table.test.ts가 같은지 본다).
+ * alpha는 지도에 겹칠 때의 불투명도. 미래 건물 A(하늘색)·B(흰색) 중 하나를 D15(계획서 v3 D26)에서 고른다.
+ */
+export const building3d = {
+  base: { fill: '#d6d4cf', alpha: 1, label: '일반 건물' },
+  futureA: { fill: '#5fb4ea', alpha: 0.55, label: '미래 건물 후보 A(반투명 하늘색)' },
+  futureB: { fill: '#ffffff', alpha: 0.7, label: '미래 건물 후보 B(반투명 흰색)' },
+  demolish: { fill: '#d6d4cf', alpha: 0.35, label: '철거될 건물(흐리게)' },
+} as const;
+export type Building3dKey = keyof typeof building3d;
+
+/** 선택·강조 색(지금 쓰는 값, src/features/map/map.css --color-brand-indigo·--color-brand-sky) */
+export const highlight = { selected: '#5d34a9', search: '#4ab2e6' } as const;
+
+/**
+ * 배경 지도 바탕 색(브이월드 WMTS 강남구 줌 16 타일 4장에서 가장 많은 색, scripts/map/probe-basemap-colors.ts, 2026-11-20).
+ * 회색 지도는 'white' 레이어에 채도 −1·밝기 하한 0.2(basemaps.ts GRAY_PAINT)를 건 값: 바탕 #ffffff, 건물 블록 #dbdbdb → #e2e2e2.
+ */
+export const BASEMAP_SAMPLE = {
+  base: { label: '기본', bg: '#f4f2ed' },
+  gray: { label: '회색', bg: '#ffffff' },
+  grayBlock: { label: '회색(건물 블록)', bg: '#e2e2e2' },
+} as const;

@@ -85,8 +85,6 @@ export const UI = {
     pending: (phase: string) => `${phase} 준비 중`,
     count: (n: number) => `${n}건`,
     impactNote: '영향권 250m·500m는 Propedia 표시 기준이며 영향의 크기를 뜻하지 않습니다',
-    legendSolid: '실선 = 포함·포함될 수 있음 (대표 지번)',
-    legendDashed: '점선 = 포함된 것으로 보임 (지도 대조, 사람 확인 전)',
     infoSource: '원천',
     infoAsOf: '기준일',
     infoLicense: '라이선스',
@@ -278,8 +276,6 @@ export const UI = {
     parcelsEmpty: '사업 필지가 없습니다',
     review: (id: number) => `검수 ${id}`,
     humanUnchecked: '사람 확인 전',
-    legendSolid: '실선: 포함·포함될 수 있음',
-    legendDashed: '점선: 포함된 것으로 보임 (지도 대조)',
     history: '관련 고시 이력',
   },
   regulation: {

@@ -185,7 +185,7 @@ export async function parcelFeature(fid: string, signal?: AbortSignal): Promise<
     kind_label: '필지',
     title: r.jibun_address ?? pnu,
     subtitle: pnu,
-    badges: banner.map((b) => ({ text: b.inclusion_label, tone: b.verified ? 'brand' : 'warn' })),
+    badges: banner.map((b) => ({ text: b.inclusion_label, tone: b.verified ? 'brand' : 'warn', inclusion: b.inclusion })),
     unverified: banner.some((b) => !b.verified),
     as_of: (body.as_of ?? '') || new Date().toISOString().slice(0, 10),
     data_as_of: r.as_of,

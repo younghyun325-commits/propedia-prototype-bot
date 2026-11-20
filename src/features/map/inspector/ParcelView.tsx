@@ -18,6 +18,7 @@ import { regulationIdForItem } from '../../../config/regulationLinks'
 import { todaySeoulIso } from '../../../lib/regulationText'
 import RegulationSummary from '../../../components/RegulationSummary'
 import { LandPermitLine } from './LandPermitLine'
+import { linkLabelOf } from '../../../config/mapStyles'
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('ko-KR'))
 const LAYERS = ['city', 'gu', 'dong', 'parcel'] as const
@@ -29,7 +30,7 @@ function Banner({ d }: { d: ParcelAt }) {
       {d.project_banner.map((b) => (
         <div key={b.project_id} className={`rounded-xl px-3 py-2 text-xs ${b.verified ? 'bg-brand-indigo/10' : 'bg-layer-regulation/12'}`}>
           <p className="font-semibold" data-testid="parcel-banner-text">
-            {UI.parcelView.banner(b.short_name, b.inclusion_label, !b.verified, b.review_id)}
+            {UI.parcelView.banner(b.short_name, linkLabelOf(b.inclusion, b.inclusion_label), !b.verified, b.review_id)}
           </p>
           <p className="text-xs text-ink-muted">{b.basis_label}</p>
           <EvidenceLine source={b.source} items={d.evidence} label={b.basis_label} />

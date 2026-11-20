@@ -57,6 +57,7 @@
     "review:expected:check": "tsx scripts/review/expected.ts --check",
     "review:feasible": "tsx scripts/review/feasible.ts",
     "review:terms": "tsx scripts/review/terms.ts",
+    "report:colors": "tsx scripts/review/color-table.ts",
     "review:glossary": "tsx scripts/review/glossary.ts",
     "review:screens": "tsx scripts/review/screens.ts",
     "import:logos": "tsx scripts/logos/import.ts",

@@ -5,6 +5,9 @@
 import { useState } from 'react'
 import type { ProjectFeature } from '../api/feature'
 import { UI } from '../copy/ui'
+import { linkLabelOf } from '../../../config/mapStyles'
+import { LinkSwatch } from '../panel/LayerSwatch'
+import { GOSI_LINK_STYLE } from '../../../config/mapStyles'
 import { useMapStore } from '../state/useMapStore'
 import { EvidenceLine } from '../ui/EvidenceLine'
 import { Stepper } from '../ui/Stepper'
@@ -124,10 +127,16 @@ function Parcels({ f }: { f: ProjectFeature }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">{UI.project.parcelsHint}</p>
-      <p className="flex gap-3 text-xs text-ink-muted">
-        <span className="flex items-center gap-1"><span className="inline-block w-4 border-t-2 border-brand-indigo" aria-hidden="true" />{UI.project.legendSolid}</span>
-        <span className="flex items-center gap-1"><span className="inline-block w-4 border-t-2 border-dashed border-brand-indigo" aria-hidden="true" />{UI.project.legendDashed}</span>
+      {/* P33 고시 연결 선 3종(지도·레이어 범례와 같은 상수) */}
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted" data-testid="project-link-legend">
+        {(['included', 'maybe', 'reference'] as const).map((k) => (
+          <span key={k} className="flex items-center gap-1 whitespace-nowrap">
+            <LinkSwatch link={k} color="var(--color-brand-indigo)" />
+            {GOSI_LINK_STYLE[k].label}
+          </span>
+        ))}
       </p>
+      <p className="text-xs text-ink-muted">{GOSI_LINK_STYLE.maybe.note}</p>
       <ul className="space-y-1" data-testid="project-parcels">
         {rows.map((r) => (
           <li key={r.pnu}>
@@ -144,7 +153,7 @@ function Parcels({ f }: { f: ProjectFeature }) {
                 onClick={() => setSearchHit({ label: r.name, pnu: r.pnu, point: null })}
                 className="min-w-0 flex-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-brand-indigo"
               >
-                <span className="font-semibold">{r.name}</span> · {r.inclusion_label}
+                <span className="font-semibold">{r.name}</span> · {linkLabelOf(r.inclusion, r.inclusion_label)}
                 {!r.verified && (
                   <span className="ml-1 text-warn">
                     {UI.project.humanUnchecked}{r.review_id ? ` (${UI.project.review(r.review_id)})` : ''}

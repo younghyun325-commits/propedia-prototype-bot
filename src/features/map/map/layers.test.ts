@@ -128,7 +128,7 @@ describe('P14 겹침 보기·점선·강조 식', () => {
   it('패널 레이어마다 지도 레이어가 스타일에 있음', () => {
     const ids = new Set([
       ...propediaLayers(DEFAULT_COLORS),
-      ...REF_GEO_IDS.flatMap((id) => refGeoLayers(id, DEFAULT_COLORS.ref)),
+      ...REF_GEO_IDS.flatMap((id) => refGeoLayers(id)),
       ...REF_WMS_IDS.map(refWmsLayer),
       ...apartmentLayers(DEFAULT_COLORS),
       ...infraLayers({ schools: EMPTY as never, stations: EMPTY as never, bus: EMPTY as never, pois: Object.fromEntries(POI_KEYS.map((k) => [k, EMPTY])) as never }, '#5d34a9'),

@@ -18,6 +18,8 @@ import { ZoomHint } from './ZoomHint'
 import { POI_KEYS, clickAll, triAll } from '../infra/poiSelect'
 import type { InfraLayer } from '../infra/data'
 import { useAppLayer } from '../state/appLayer'
+import { GOSI_LINK_STYLE } from '../../../config/mapStyles'
+import { ZoningLegend } from './ZoningLegend'
 
 /** P17 B-5 이 앱이 더한 레이어: 초등학교 통학구역(참고, 기본 꺼짐) */
 function AppZoneRow() {
@@ -47,6 +49,10 @@ function swatchOf(l: ManifestLayer): SwatchKind {
   if (l.id === 'parcels') return 'parcel'
   if (l.id.startsWith('regulation')) return 'regulation'
   if (l.id === 'apartments' && l.status === 'ready') return 'apartment'
+  // P33 세 구역은 지도와 같은 상수 그림(지구단위계획구역은 WMS 준비 중이어도 모양을 먼저 보여 줌)
+  if (l.id === 'ref-seoulplan') return 'zone-urbanProject'
+  if (l.id === 'ref-uije') return 'zone-deemedZone'
+  if (l.id === 'ref-district') return 'zone-districtUnit'
   if (l.ref) return l.kind === 'raster' ? 'raster' : 'reference'
   if (l.status !== 'ready') return l.kind === 'symbol' ? 'symbol' : l.kind === 'raster' ? 'raster' : 'pending'
   return 'pending'
@@ -114,6 +120,8 @@ function LayerRow({ l }: { l: ManifestLayer }) {
   const zoom = useMapStore((s) => s.zoom)
   const asOf = useMapStore((s) => s.asOf)
   const [open, setOpen] = useState(false)
+  // P33 D 용도지역 색인: 레이어를 켜면 바로 아래에. 지도 그림(WMS)이 아직 준비 중이라 '색인 보기'로도 연다
+  const [zoningOpen, setZoningOpen] = useState(false)
   const enabled = l.status === 'ready' && panelId !== null
   const blockedAt = zoomBlocked(l.id, zoom)
   const inputId = `layer-${l.id}`
@@ -201,6 +209,18 @@ function LayerRow({ l }: { l: ManifestLayer }) {
           <span className="w-9 text-right tabular-nums">{state.opacity}%</span>
         </label>
       )}
+      {l.id === 'ref-zoning' && !state?.visible && (
+        <button
+          type="button"
+          className="mt-1 ml-6 whitespace-nowrap rounded-control px-1.5 py-0.5 text-xs font-semibold text-primary-ink hover:bg-white"
+          aria-expanded={zoningOpen}
+          onClick={() => setZoningOpen((v) => !v)}
+          data-testid="zoning-legend-toggle"
+        >
+          {zoningOpen ? '색인 접기' : '색인 보기'}
+        </button>
+      )}
+      {l.id === 'ref-zoning' && (state?.visible || zoningOpen) && <ZoningLegend />}
       {l.id === 'impact500' && <p className="mt-1 ml-6 text-xs text-ink-muted">{UI.layers.impactNote}</p>}
       {l.id === 'apartments' && l.status === 'ready' && (
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid="apartment-legend-note">
@@ -215,19 +235,22 @@ function LayerRow({ l }: { l: ManifestLayer }) {
       {l.group === 'infra' && l.status === 'ready' && <InfraZoomHint l={l as InfraLayer} />}
       {l.id === 'pois' && l.status === 'ready' && <PoiCategoryRows l={l as InfraLayer} />}
       {l.id === 'parcels' && l.count_by_judgment && (
+        // P33 고시 연결 선 3종(지도와 같은 상수): 포함 = 실선, 포함될 수 있음 = 점선, 참고 = 가는 점선
         <ul className="mt-1 ml-6 space-y-0.5 text-xs text-ink-muted" data-testid="parcel-legend">
-          <li className="flex items-center gap-1.5">
-            <LayerSwatch kind="parcel" />
-            <span className="flex-1">{UI.layers.legendSolid}</span>
-            <span className="tabular-nums">
-              {UI.layers.count(l.count_by_judgment.included + l.count_by_judgment.possible)}
-            </span>
-          </li>
-          <li className="flex items-center gap-1.5">
-            <LayerSwatch kind="parcel-likely" />
-            <span className="flex-1">{UI.layers.legendDashed}</span>
-            <span className="tabular-nums">{UI.layers.count(l.count_by_judgment.likely)}</span>
-          </li>
+          {(
+            [
+              ['included', 'parcel', l.count_by_judgment.included],
+              ['maybe', 'parcel-likely', l.count_by_judgment.likely],
+              ['reference', 'parcel-reference', l.count_by_judgment.possible],
+            ] as const
+          ).map(([k, kind, n]) => (
+            <li key={k} className="flex items-center gap-1.5" data-testid={`parcel-legend-${k}`}>
+              <LayerSwatch kind={kind} />
+              <span className="flex-1">{GOSI_LINK_STYLE[k].label}</span>
+              <span className="tabular-nums">{UI.layers.count(n)}</span>
+            </li>
+          ))}
+          <li>{GOSI_LINK_STYLE.maybe.note}</li>
         </ul>
       )}
     </li>

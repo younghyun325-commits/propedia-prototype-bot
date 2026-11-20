@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import manifestRaw from '../../../../public/data/map/layers/manifest.json?raw'
 import { LatestRequest, parcelAtUrl, parcelByPnuUrl } from '../api/parcel'
 import { defaultUrlState, isParcelLookup, parseSelected, parseUrl, toSearch } from '../state/url'
-import { DEFAULT_COLORS, PANEL_LAYERS, paintPlan } from './layers'
+import { PANEL_LAYERS, paintPlan } from './layers'
 import { decideClick } from './pick'
 import {
   REF_GEO_IDS, REF_OPACITY, WMS, refAttributions, refGeoLayers, refWmsLayer, wmsTileUrl, zoomBlocked,
@@ -83,16 +83,20 @@ describe('URL sel=parcel:{pnu} 복원', () => {
   })
 })
 
-describe('공식 참고 레이어 모양 (회색 점선 + 면 8%, 종류별 색 없음)', () => {
+// P33: 회색 점선 한 가지 → 계획서 3-5 구역 색(도시계획사업 주황 실선·의제처리구역 청록 빗금, tests/p33-map-styles.test.tsx가 상수와 대조)
+describe('공식 참고 레이어 모양 (P33 구역 색)', () => {
   const man = JSON.parse(manifestRaw).layers
-  it('빌드 GeoJSON 2종: 점선·면 8%, 색 하나', () => {
+  it('빌드 GeoJSON 2종: 종류별 색·면 15%, 의제처리구역만 빗금', () => {
+    const colors = new Set<unknown>()
     for (const id of REF_GEO_IDS) {
-      const [fill, line] = refGeoLayers(id, DEFAULT_COLORS.ref) as { paint: Record<string, unknown> }[]
-      expect(fill.paint['fill-opacity']).toBe(0.08)
-      expect(fill.paint['fill-color']).toBe(DEFAULT_COLORS.ref)
-      expect(line.paint['line-dasharray']).toBeTruthy()
-      expect(line.paint['line-color']).toBe(DEFAULT_COLORS.ref)
+      const ls = refGeoLayers(id) as { id: string; paint: Record<string, unknown> }[]
+      const fill = ls.find((l) => l.id === `${id}-fill`)!
+      const line = ls.find((l) => l.id === `${id}-line`)!
+      expect(fill.paint['fill-opacity']).toBe(0.15)
+      colors.add(line.paint['line-color'])
+      expect(ls.some((l) => l.id === `${id}-hatch`)).toBe(id === 'ref-uije')
     }
+    expect(colors.size).toBe(2)
     expect(man.ref_seoulplan.lazy && man.ref_uije.lazy).toBe(true)
   })
   it('WMS: 이름·줌 조건 (지적도 17 — 0.6m/px보다 거칠면 빈 그림, 나머지 14), 투명도 슬라이더 연결', () => {

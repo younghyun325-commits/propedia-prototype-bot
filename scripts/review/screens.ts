@@ -526,6 +526,99 @@ async function main(): Promise<void> {
       });
     }
 
+    // P33: 지도 위 표시 범례·세 구역 그림·용도지역 색인·생활 인프라 무지개·버스 노선 선(1280 보통 + 900 아주 크게) — 가로 넘침 검사 + 캡처
+    if (runs('p33')) {
+      const rows: P33ShotRow[] = [];
+      const go = async (url: string, width: number, scale: number, want: string, wait = 2200) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await sleep(wait);
+      };
+      const click = async (sel: string, wait = 700) => {
+        await evalJs(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        await sleep(wait);
+      };
+      const snap = async (file: string, note: string, want: string[]) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const found = await evalJs<boolean[]>(`[${want.map((w) => `!!document.querySelector('${w}')`).join(',')}]`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        const row: P33ShotRow = { file, note, overflow: r.overflow, offenders: r.offenders.map((o) => JSON.stringify(o)), missing: want.filter((_, i) => !found[i]) };
+        rows.push(row);
+        console.log(`[P33] ${file} — ${p33RowProblems(row).join('; ') || '문제 없음'}`);
+      };
+      const mapUrl = `/analyze/map${s13Query}`;
+      // 단지를 고르지 않은 지도(인스펙터 닫힘 — 지도·하단 시트의 탭이 보이게)
+      const dongUrl = `/analyze/map${fav ? `?bjd=${fav.bjd_code}` : ''}`;
+      await step('P33 세 구역 그림(레이어 패널)', async () => {
+        await go(mapUrl, 1280, 1, '[data-testid="left-tab-layers"]');
+        await click('[data-testid="left-tab-layers"]');
+        await evalJs(`document.querySelector('[data-testid="layer-row-ref-seoulplan"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(500);
+        await snap('p33-overlap-zones-1280.png', '참고 레이어(H-06 꺼짐)·지구단위(WMS 준비 중)라 지도에 겹친 곳을 그릴 수 없어 레이어 패널의 세 구역 그림(지도와 같은 상수)을 찍음', [
+          '[data-swatch="zone-urbanProject"]',
+          '[data-swatch="zone-deemedZone"]',
+          '[data-swatch="zone-districtUnit"]',
+        ]);
+      });
+      await step('P33 지도 위 표시 범례 펼침', async () => {
+        await go(mapUrl, 1280, 1, '[data-testid="map-marks-toggle"]');
+        await click('[data-testid="map-marks-toggle"]');
+        await snap('p33-legend-open-1280.png', '신호등 범례 아래 지도 위 표시(고시 연결 선 3종 + 설명)', ['[data-testid="map-marks-links"]', '[data-testid="fit-legend-scope"]']);
+      });
+      await step('P33 용도지역 색인', async () => {
+        await go(mapUrl, 1280, 1, '[data-testid="left-tab-layers"]');
+        await click('[data-testid="left-tab-layers"]');
+        await click('[data-testid="zoning-legend-toggle"]');
+        await evalJs(`document.querySelector('[data-testid="zoning-legend"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(500);
+        await snap('p33-zoning-legend-1280.png', '용도지역 행 아래 색인(지도 그림은 준비 중이라 "색인 보기"로 엶)', ['[data-testid="zoning-legend"]']);
+      });
+      await step('P33 생활 인프라 무지개', async () => {
+        await go(`${dongUrl}${fav ? '&' : '?'}z=16`, 1280, 1, '[data-testid="left-tab-layers"]');
+        await click('[data-testid="fit-legend-toggle"]');
+        await click('[data-testid="left-tab-layers"]');
+        await click('[data-testid="layer-toggle-pois"]', 1500);
+        await evalJs(`document.querySelector('[data-testid="school-level-rows"]')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(800);
+        await snap('p33-infra-1280.png', '목록(초·중·고 세 줄 + 무지개 칩) + 지도 아이콘(둥근 사각)', ['[data-testid="school-level-rows"]', '[data-chip="cafe"]']);
+      });
+      await step('P33 버스 노선 1개', async () => {
+        await go('/analyze/map?bjd=1168010100&sel=bus:22167&z=14', 1280, 1, '[data-testid="route-chip-button"]', 1500);
+        await click('[data-testid="route-chip-button"][data-route="100100025"]', 1500);
+        await click('[data-testid="left-collapse"]');
+        await click('[data-testid="map-marks-toggle"]');
+        await snap('p33-bus-route-1280.png', '146번(강남역9번출구 정류장에서 고름): 정류장 순서대로 직선 + 화살표 + 회차, 범례 "실제 도로와 다를 수 있어요"', [
+          '[data-testid="route-chip"]',
+          '[data-testid="map-marks-bus-straight"]',
+        ]);
+      });
+      await step('P33 900×1.25 범례·색인', async () => {
+        await go(mapUrl, 900, 1.25, '[data-testid="map-marks-toggle"]');
+        await click('[data-testid="map-marks-toggle"]');
+        await snap('p33-legend-900-x1.25.png', '900px·아주 크게: 지도 위 표시 범례 펼침(보이는 지도 높이 안에서 스크롤)', ['[data-testid="map-marks-list"]']);
+        // 900px는 하단 시트: 시트 '레이어' 탭 → 절반 높이로 펼침
+        await go(dongUrl, 900, 1.25, '[data-testid="sheet-tab-layers"]');
+        await click('[data-testid="sheet-tab-layers"]');
+        await click('[data-testid="sheet-snap-full"]');
+        await click('[data-testid="zoning-legend-toggle"]');
+        await evalJs(`document.querySelector('[data-testid="zoning-legend"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(500);
+        await snap('p33-zoning-legend-900-x1.25.png', '900px·아주 크게: 용도지역 색인', ['[data-testid="zoning-legend"]']);
+      });
+      writeReport(path.join(ROOT, 'docs', 'review', 'MAP_P33.md'), p33Markdown(rows), mode);
+      const bad = rows.filter((r) => p33RowProblems(r).length);
+      if (bad.length) {
+        process.exitCode = 1;
+        console.error(`P33 지도 표시 캡처 검사 실패 ${bad.length}건(docs/review/MAP_P33.md)`);
+      } else console.log(`P33 지도 표시 캡처 ${rows.length}건 통과(가로 넘침 0)`);
+    }
+
     // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처
     if (runs('p31')) {
       const rows: P31StackRow[] = [];
@@ -1236,3 +1329,32 @@ function p31Markdown(rows: readonly P31StackRow[]): string {
   ].join('\n');
 }
 
+// ── P33 지도 표시 캡처 ───────────────────────
+export interface P33ShotRow {
+  file: string;
+  note: string;
+  overflow: boolean;
+  offenders: string[];
+  /** 화면에 있어야 하는데 없던 요소(선택자) */
+  missing: string[];
+}
+export function p33RowProblems(r: P33ShotRow): string[] {
+  const out: string[] = [];
+  if (r.overflow || r.offenders.length) out.push(`가로 넘침(${r.offenders.join(', ') || '문서'})`);
+  if (r.missing.length) out.push(`없음: ${r.missing.join(', ')}`);
+  return out;
+}
+export function p33Markdown(rows: readonly P33ShotRow[]): string {
+  const bad = rows.filter((r) => p33RowProblems(r).length).length;
+  return [
+    '# P33 지도 표시 캡처(범례·구역·용도지역·생활 인프라·버스 노선)',
+    '',
+    '`npm run review:screens`(또는 `REVIEW_ONLY=p33`)가 시나리오 1 지도에서 찍는다. 캡처는 docs/screens/review/p33-*.png(git에 넣지 않음).',
+    `검사 ${rows.length}건 · 문제 ${bad}건(가로 넘침, 있어야 할 요소).`,
+    '',
+    '| 캡처 | 무엇 | 가로 넘침 | 없던 요소 | 문제 |',
+    '|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow || r.offenders.length ? '있음' : '없음'} | ${r.missing.join(', ') || '–'} | ${p33RowProblems(r).join('; ') || '없음'} |`),
+    '',
+  ].join('\n');
+}

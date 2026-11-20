@@ -4,14 +4,16 @@
  * - 사업 구역: 면 32% + 외곽선 2px (--color-layer-project)
  * - 영향권 250m·500m: 면 8% + 점선 1.5px (같은 색, '표시 기준' — 영향의 크기가 아님). P14: 250·500을 따로 켜고 끈다
  * - 규제 구역: 45° 빗금 + 외곽선 #B07A00 (--color-layer-regulation-line). 앰버는 흰 바탕 대비가 낮아 빗금·진한 외곽선을 같이 쓴다
- * - 포함 판정 필지: 외곽선만. 포함·포함될 수 있음은 실선, 포함된 것으로 보임(likely)은 점선
+ * - 포함 판정 필지(P33 고시 연결 선, src/config/mapStyles.ts GOSI_LINK_STYLE): 외곽선만. 포함(included) = 실선,
+ *   포함될 수 있음(likely, 지도 대조) = 점선, 참고(possible, 대표 지번만) = 가는 점선. 범례와 같은 상수
  * 라벨은 HTML 마커로 그린다 (스타일에 글꼴(glyphs)이 없고 외부 CDN을 쓰지 않는다). 사람 확인 전(verified=0)이면 '확인 전'을 붙인다.
  * P14: 패널 토글은 setLayoutProperty('visibility'), 투명도·겹침 보기는 setPaintProperty(opacity 식)로 — 다시 그리지 않는다.
  */
 import type { FeatureCollection, Geometry } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import type { PanelLayerId } from '../state/url'
-import { REF_OPACITY } from './reference'
+import { REF_OPACITY, REF_ZONE } from './reference'
+import { GOSI_LINK_STYLE, SELECT_STYLE, ZONE_STYLE, dashPaint } from '../../../config/mapStyles'
 import { FOCUS } from './focus'
 import { POI_KEYS, poiClusterLayer, poiIconLayer, poiSelectedLayer } from '../infra/poiSelect'
 
@@ -50,7 +52,8 @@ export const DEFAULT_COLORS: LayerColors = {
 export const OPACITY = { projectFill: 0.32, impactFill: 0.08 } as const
 /** 아파트 단지 (P17): 면 28% + 외곽선 */
 export const APARTMENT_OPACITY = { fill: 0.28, line: 0.9 } as const
-export const WIDTH = { project: 2, impact: 1.5, regulation: 2, parcel: 1.25 } as const
+/** parcel 굵기는 P33부터 고시 연결 선 상수(GOSI_LINK_STYLE)를 쓴다 */
+export const WIDTH = { project: 2, impact: 1.5, regulation: 2, parcel: GOSI_LINK_STYLE.included.width } as const
 export const HATCH_ID = 'propedia-hatch'
 export const UNVERIFIED = '확인 전'
 
@@ -115,6 +118,17 @@ export const PARCEL_MIN_ZOOM = 14
 export function likelyFilter(likely: boolean): unknown[] {
   return [likely ? '==' : '!=', ['get', 'inclusion'], 'likely']
 }
+/** P33 고시 연결 선 필터: 포함(likely·possible이 아닌 것) / 포함될 수 있음(likely) / 참고(possible) */
+export function linkFilter(link: 'included' | 'maybe' | 'reference'): unknown[] {
+  if (link === 'maybe') return likelyFilter(true)
+  if (link === 'reference') return ['==', ['get', 'inclusion'], 'possible']
+  return ['!', ['in', ['get', 'inclusion'], ['literal', ['likely', 'possible']]]]
+}
+const linkPaint = (k: 'included' | 'maybe' | 'reference', color: string) => {
+  const st = GOSI_LINK_STYLE[k]
+  const dash = dashPaint(st.shape)
+  return { 'line-color': color, 'line-width': st.width, ...(dash ? { 'line-dasharray': dash } : {}), 'line-opacity': 1 }
+}
 
 const NONE = '__none__'
 /** 선택·검색 강조 필터: 값이 없으면 아무것도 맞지 않는 값 */
@@ -158,11 +172,11 @@ export function propediaLayers(c: LayerColors, h: HighlightColors = DEFAULT_HIGH
     { id: 'propedia-parcel-hit', type: 'fill', source: 'propedia-parcel', minzoom: PARCEL_MIN_ZOOM,
       paint: { 'fill-color': c.project, 'fill-opacity': 0 } },
     { id: 'propedia-parcel-line', type: 'line', source: 'propedia-parcel', minzoom: PARCEL_MIN_ZOOM,
-      filter: likelyFilter(false) as never,
-      paint: { 'line-color': c.project, 'line-width': WIDTH.parcel, 'line-opacity': 1 } },
+      filter: linkFilter('included') as never, paint: linkPaint('included', c.project) },
     { id: 'propedia-parcel-line-likely', type: 'line', source: 'propedia-parcel', minzoom: PARCEL_MIN_ZOOM,
-      filter: likelyFilter(true) as never,
-      paint: { 'line-color': c.project, 'line-width': WIDTH.parcel, 'line-dasharray': [2, 1.5], 'line-opacity': 1 } },
+      filter: linkFilter('maybe') as never, paint: linkPaint('maybe', c.project) },
+    { id: 'propedia-parcel-line-reference', type: 'line', source: 'propedia-parcel', minzoom: PARCEL_MIN_ZOOM,
+      filter: linkFilter('reference') as never, paint: linkPaint('reference', c.project) },
     // 검색으로 찾은 필지 (pnu)
     { id: 'propedia-parcel-search', type: 'line', source: 'propedia-parcel', filter: idFilter('pnu', null) as never,
       paint: { 'line-color': h.search, 'line-width': 4 } },
@@ -170,7 +184,7 @@ export function propediaLayers(c: LayerColors, h: HighlightColors = DEFAULT_HIGH
     ...(['project', 'regulation', 'parcel'] as const).map(
       (k): LayerSpecification => ({
         id: `propedia-${k}-selected`, type: 'line', source: `propedia-${k}`, filter: idFilter('id', null) as never,
-        paint: { 'line-color': h.selected, 'line-width': 4, 'line-blur': 0.5 },
+        paint: { 'line-color': h.selected, 'line-width': SELECT_STYLE.width, 'line-blur': 0.5 },
       }),
     ),
   ]
@@ -215,10 +229,11 @@ export const PANEL_LAYERS: Record<PanelLayerId, { layers: string[]; paint: Paint
     ],
   },
   parcels: {
-    layers: ['propedia-parcel-hit', 'propedia-parcel-line', 'propedia-parcel-line-likely', 'propedia-parcel-selected'],
+    layers: ['propedia-parcel-hit', 'propedia-parcel-line', 'propedia-parcel-line-likely', 'propedia-parcel-line-reference', 'propedia-parcel-selected'],
     paint: [
       { layer: 'propedia-parcel-line', prop: 'line-opacity', base: 1 },
       { layer: 'propedia-parcel-line-likely', prop: 'line-opacity', base: 1 },
+      { layer: 'propedia-parcel-line-reference', prop: 'line-opacity', base: 1 },
     ],
   },
   regulations: {
@@ -300,8 +315,11 @@ export function permitHighlightLayers(c: LayerColors): LayerSpecification[] {
 }
 
 function refGeoPanel(id: 'ref-seoulplan' | 'ref-uije'): { layers: string[]; paint: PaintSlot[] } {
-  return { layers: [`${id}-fill`, `${id}-line`], paint: [
-    { layer: `${id}-fill`, prop: 'fill-opacity', base: REF_OPACITY.fill },
+  const z = ZONE_STYLE[REF_ZONE[id]]
+  const hatch = z.hatch ? [`${id}-hatch`] : []
+  return { layers: [`${id}-fill`, ...hatch, `${id}-line`], paint: [
+    { layer: `${id}-fill`, prop: 'fill-opacity', base: z.fillOpacity },
+    ...hatch.map((layer): PaintSlot => ({ layer, prop: 'fill-opacity', base: 1 })),
     { layer: `${id}-line`, prop: 'line-opacity', base: REF_OPACITY.line },
   ] }
 }
@@ -327,6 +345,7 @@ export const DATE_FILTER_LAYERS: Record<string, 'id' | 'project_id'> = {
   'propedia-impact250-fill': 'project_id', 'propedia-impact250-line': 'project_id',
   'propedia-impact500-fill': 'project_id', 'propedia-impact500-line': 'project_id',
   'propedia-parcel-hit': 'project_id', 'propedia-parcel-line': 'project_id', 'propedia-parcel-line-likely': 'project_id',
+  'propedia-parcel-line-reference': 'project_id',
   'propedia-parcel-search': 'project_id', 'propedia-parcel-selected': 'project_id',
 }
 

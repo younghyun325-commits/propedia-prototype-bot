@@ -67,6 +67,11 @@ import { RadiusPanel } from '../infra/RadiusPanel'
 import { APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, fitClusterText } from './fitPins'
 import { fitStyle } from '../../../lib/fitView'
 import { FitLegend } from '../panel/FitLegend'
+import { MapMarksLegend } from '../panel/MapMarksLegend'
+import { ZONE_STYLE } from '../../../config/mapStyles'
+
+/** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
+const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
 import {
   POI_KEYS, clusterCount, clusterFilter, clusterProperties, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer,
   poiSelectedLayer, poiShown, poiSourceId, type PoiSel,
@@ -246,7 +251,7 @@ function buildStyle(
   for (const id of REF_GEO_IDS) {
     if (!ref[id]) continue
     sources[id] = { type: 'geojson', data: ref[id]! }
-    layers.push(...withState(refGeoLayers(id, colors.ref), snap))
+    layers.push(...withState(refGeoLayers(id), snap))
   }
   // 아파트 단지 (P17, 불러온 것만): 참고 레이어 위, Propedia 레이어 아래
   if (apartments) {
@@ -1146,12 +1151,15 @@ export default function MapView({ insets }: { insets: Insets }) {
         onLoad={() => {
           const map = getMap()
           // 규제 구역 빗금: 스타일이 바뀌어도(배경 전환) 없으면 다시 넣는다
+          // P33: 의제처리구역 45° 빗금도 같은 방식(코드로 만든 작은 그림, src/config/mapStyles.ts ZONE_STYLE.deemedZone.hatch)
           const addHatch = () => {
             if (map && !map.hasImage(HATCH_ID)) map.addImage(HATCH_ID, hatchImage(colors.regulation))
+            for (const h of ZONE_HATCHES)
+              if (map && !map.hasImage(h.imageId)) map.addImage(h.imageId, hatchImage(h.color, h.size, h.lineWidth, h.alpha))
           }
           addHatch()
           map?.on('styleimagemissing', (e: { id: string }) => {
-            if (e.id === HATCH_ID) addHatch()
+            if (e.id === HATCH_ID || ZONE_HATCHES.some((h) => h.imageId === e.id)) addHatch()
             else if (map && CHIP_IDS.has(e.id) && chipsRef.current) addChips(map, chipsRef.current, e.id)
           })
           // 생활 인프라 칩 (P18): 한 번 만들어 두고, 스타일이 바뀌어 빠지면 위에서 다시 넣는다
@@ -1296,7 +1304,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
       <Callout getMap={getMap} loaded={loaded} insets={insets} />
 
-      <FitLegend insets={insets} />
+      <FitLegend insets={insets} extra={<MapMarksLegend />} />
       <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} />
       {MAP_FLAGS.busRoute && <RouteChip insets={insets} routes={infra.routes} />}
       {MAP_FLAGS.radius && <RadiusPanel insets={insets} infra={infra} apartments={apartments} projects={propedia.project ?? null} />}

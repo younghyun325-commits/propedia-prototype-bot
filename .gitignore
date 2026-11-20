@@ -19,3 +19,6 @@ docs/screens/review/*.png
 
 # P28.1 계획 참고 자료(PDF 등)는 재배포하지 않는다
 docs/plan/reference/
+
+# P33 D-1 브이월드 용도지역 범례 그림(개발 중 1회 확인용, 재배포 조건 확인 전이라 넣지 않음)
+docs/plan/P33-zoning-legend/

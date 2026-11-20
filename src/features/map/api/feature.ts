@@ -37,7 +37,8 @@ export type EvidenceItem = {
   label: string
 }
 
-export type Badge = { text: string; tone: 'brand' | 'info' | 'warn' | 'muted' }
+/** inclusion: 필지 판정 배지면 그 값(P33 — 화면에서 고시 연결 선 이름으로 바꿔 보인다, Inspector Header) */
+export type Badge = { text: string; tone: 'brand' | 'info' | 'warn' | 'muted'; inclusion?: string }
 
 export type Stage = {
   seq: number
