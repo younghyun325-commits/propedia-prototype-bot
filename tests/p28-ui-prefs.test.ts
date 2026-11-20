@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * P28 화면 설정 store(src/store/uiPrefs.ts, localStorage propedia-ui): 글자 배율·패널 너비·접힘의 저장과 복원,
  * 깨진 값이면 기본값(칸마다), 분석 store(propedia-analysis-v1)와 키가 다르다.

@@ -3,7 +3,10 @@
  * - 미리보기 서버(`vite preview`, dist)를 4180~4189 중 빈 포트로 띄우고, 헤드리스 Chrome을 DevTools 프로토콜(WebSocket)로 움직인다.
  *   끝나면(실패해도) 서버와 브라우저를 끈다. 새 패키지를 쓰지 않는다(Node 내장 WebSocket).
  * - 시나리오(src/dev/presets.ts)는 localStorage(propedia-analysis-v1, persist 형식)로 넣는다. dist에는 프리셋이 없으므로 이 스크립트가 직접 만든다.
- * - 먼저 `npm run build`가 끝나 있어야 한다(dist). 네트워크는 localhost만(S13 배경 타일 키는 미리보기에 없어 배경 없이 찍힌다).
+ * - 먼저 `npm run build:review`가 끝나 있어야 한다(P35 B-2: dist-review — 동별 건물 파일을 남긴 화면 검사용 빌드, git·배포 제외).
+ *   네트워크는 localhost만(S13 배경 타일 키는 미리보기에 없어 배경 없이 찍힌다).
+ * - P35 A-2: 지도 캡처는 지도 준비 표시(data-map-ready·data-color-mode·data-view·data-buildings-loaded)가 기대값과 같을 때까지
+ *   기다린다(최대 30초, waitMapReady). 다르면 그 화면을 실패로 적는다(버튼을 직접 눌러 덮지 않음).
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -22,6 +25,26 @@ import {
   CDP_TIMEOUT_MS, CHROME_PROFILE_PREFIX, SCREEN_TIMEOUT_MS, StepTimeout, cleanupLeftovers, cleanupTempProfiles, failuresMarkdown, killTree,
   reviewMode, withTimeout, writeReport, type StepFailure,
 } from './runner';
+import { READY_ATTR } from '../../src/features/map/three/ready';
+
+/** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
+export const REVIEW_DIST = 'dist-review';
+/** P35 A-2 지도 준비 표시를 기다리는 최대 시간 */
+export const MAP_READY_TIMEOUT_MS = 30_000;
+export interface MapReadyWant {
+  colorMode?: 'fit' | 'age';
+  view?: '2d' | '3d';
+  /** data-buildings-loaded에 이 동 코드가 들어 있어야 함 */
+  building?: string;
+}
+/** 준비 표시가 기대값과 같은지 보는 식(페이지 안에서 평가) */
+export function mapReadyExpr(want: MapReadyWant): string {
+  const conds = [`m.getAttribute('${READY_ATTR.ready}') === '1'`];
+  if (want.colorMode) conds.push(`m.getAttribute('${READY_ATTR.colorMode}') === '${want.colorMode}'`);
+  if (want.view) conds.push(`m.getAttribute('${READY_ATTR.view}') === '${want.view}'`);
+  if (want.building) conds.push(`(m.getAttribute('${READY_ATTR.buildings}') || '').split(',').includes('${want.building}')`);
+  return `(() => { const m = document.querySelector('[data-testid="map"]'); return !!m && ${conds.join(' && ')}; })()`;
+}
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
@@ -153,7 +176,7 @@ class Cdp {
 }
 
 async function main(): Promise<void> {
-  if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) throw new Error('dist가 없어요. 먼저 npm run build');
+  if (!fs.existsSync(path.join(ROOT, REVIEW_DIST, 'index.html'))) throw new Error(`${REVIEW_DIST}가 없어요. 먼저 npm run build:review`);
   fs.mkdirSync(OUT, { recursive: true });
   const mode = reviewMode(process.env.REVIEW_ONLY);
   // P33 A-2: 이전 실행이 남긴 미리보기 서버·Chrome·임시 프로필을 먼저 정리한다
@@ -167,7 +190,7 @@ async function main(): Promise<void> {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), CHROME_PROFILE_PREFIX));
   let cdp: Cdp | null = null;
   try {
-    const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(port), '--strictPort'], {
+    const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--outDir', REVIEW_DIST, '--port', String(port), '--strictPort'], {
       cwd: ROOT,
       stdio: 'ignore',
     });
@@ -226,6 +249,21 @@ async function main(): Promise<void> {
     };
     const evalJs = async <T>(expr: string): Promise<T> =>
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
+    /** P35 A-2 지도 준비 표시가 기대값과 같을 때까지(최대 30초). 아니면 오류 → 그 화면은 실패로 적힌다 */
+    const waitMapReady = async (want: MapReadyWant): Promise<void> => {
+      const expr = mapReadyExpr(want);
+      const t0 = Date.now();
+      while (Date.now() - t0 < MAP_READY_TIMEOUT_MS) {
+        if (await evalJs<boolean>(expr)) return;
+        await sleep(250);
+      }
+      const now = await evalJs<Record<string, string | number | boolean | null>>(
+        `(() => { const m = document.querySelector('[data-testid="map"]'); const g = window.__propediaMap;
+          const cam = g ? { pitch: Math.round(g.getPitch()), zoom: Math.round(g.getZoom() * 100) / 100, bld: !!g.getSource('bld'), toggle: document.querySelector('[data-testid="view-3d"]')?.getAttribute('aria-pressed') ?? null } : {};
+          return m ? { ...Object.fromEntries(${JSON.stringify(Object.values(READY_ATTR))}.map((k) => [k, m.getAttribute(k)])), ...cam } : {}; })()`,
+      );
+      throw new Error(`지도 준비 표시가 기대값과 달라요(기대 ${JSON.stringify(want)}, 지금 ${JSON.stringify(now)})`);
+    };
 
     // P28: REVIEW_ONLY=p28이면 기존 83장은 건너뛰고 글자 배율·패널 검사만
     // P28.2: REVIEW_ONLY=tabs이면 지도 좌측 탭 줄 검사만
@@ -650,8 +688,8 @@ async function main(): Promise<void> {
       const daechi = '/analyze/map?bjd=1168010600&c=127.06500,37.49800';
       await step('P34 색 기준 건물 나이 1280', async () => {
         await go(`${daechi}&z=14.5`, 1280, 1, '[data-testid="fit-legend"]', 'age');
-        // 저장된 색 기준이 늦게 읽히거나 범례가 접혀 있으면 직접 고른다
-        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="color-mode-age"][aria-pressed="true"]')`))) await click('[data-testid="color-mode-age"]', 1500);
+        // P35 A-2: 색 기준이 지도에 실제로 들어갈 때까지 기다린다(직접 누르지 않음). 범례가 접혀 있으면 펼친다
+        await waitMapReady({ colorMode: 'age' });
         if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="age-legend-rebuild"]')`))) await click('[data-testid="fit-legend-toggle"]', 1000);
         await snap('p34-age-mode-1280.png', "색 기준 '건물 나이': 핀 색·아이콘(1·2·3·?)·범례 줄·개수, 연한 '확인 전' 배지", [
           '[data-testid="color-mode-age"][aria-pressed="true"]',
@@ -661,6 +699,7 @@ async function main(): Promise<void> {
       });
       await step('P34 줌 16 나이 배지 1280', async () => {
         await go(`${daechi}&z=16`, 1280, 1, '[data-testid="fit-pin-icon"]', 'fit', 3500);
+        await waitMapReady({ colorMode: 'fit' });
         // 핀이 패널 뒤에 가리지 않게 좌측 패널·범례를 접는다
         await click('[data-testid="left-collapse"]');
         await click('[data-testid="fit-legend-toggle"]', 1500);
@@ -679,6 +718,7 @@ async function main(): Promise<void> {
       });
       await step('P34 900×1.25 범례', async () => {
         await go(`${daechi}&z=14.5`, 900, 1.25, '[data-testid="fit-legend"]', 'age');
+        await waitMapReady({ colorMode: 'age' });
         if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="age-legend-rebuild"]')`))) await click('[data-testid="fit-legend-toggle"]');
         await snap('p34-legend-age-900-x1.25.png', '900px·아주 크게: 색 기준 전환 + 건물 나이 범례(보이는 지도 높이 안에서 스크롤)', ['[data-testid="color-mode"]', '[data-testid="age-legend-rebuild"]']);
       });
@@ -691,7 +731,131 @@ async function main(): Promise<void> {
     }
 
     // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처
-    if (runs('p31')) {
+    // P35: 2D↔3D·3D 건물(조건 비교·건물 나이)·고른 단지·건물 카드(floors·none)·900×1.25 범례·회전+북쪽 버튼·자료 없는 빌드 모양 + 동 3곳 성능
+    if (runs('p35')) {
+      const rows: P33ShotRow[] = [];
+      const perf: P35PerfRow[] = [];
+      const go = async (url: string, width: number, scale: number, prefs: Record<string, unknown>, want: MapReadyWant) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, ...prefs }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="map"]')`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady(want);
+        await sleep(600);
+      };
+      const snap = async (file: string, note: string, want: string[], absent: string[] = []) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const found = await evalJs<boolean[]>(`[${[...want, ...absent].map((w) => `!!document.querySelector('${w}')`).join(',')}]`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        const row: P33ShotRow = {
+          file,
+          note,
+          overflow: r.overflow,
+          offenders: r.offenders.map((o) => JSON.stringify(o)),
+          missing: [...want.filter((_, i) => !found[i]), ...absent.filter((_, i) => found[want.length + i]).map((a) => `있으면 안 됨: ${a}`)],
+        };
+        rows.push(row);
+        console.log(`[P35] ${file} — ${p33RowProblems(row).join('; ') || '문제 없음'}`);
+      };
+      const clickAt = async (x: number, y: number) => {
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'] as const)
+          await s('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+        await sleep(800);
+      };
+      const DAECHI = '1168010600';
+      const eunma = 'kapt:A13583507';
+      const base = `/analyze/map?bjd=${DAECHI}&c=127.06509,37.49705&z=16.3&debug=1`;
+      await step('P35 2D 1280', async () => {
+        await go(base, 1280, 1, { mapView: '2d', mapColorMode: 'fit' }, { colorMode: 'fit', view: '2d' });
+        await snap('p35-2d-1280.png', '2D(기본): 오른쪽 위 [2D | 3D] 버튼(2D 눌림)', ['[data-testid="view-2d"][aria-pressed="true"]'], ['[data-testid="legend-3d"]']);
+      });
+      await step('P35 3D 조건 비교 1280', async () => {
+        await go(`${base}&v=3d`, 1280, 1, { mapColorMode: 'fit' }, { colorMode: 'fit', view: '3d', building: DAECHI });
+        await snap('p35-3d-fit-1280.png', '3D·조건 비교: 단지 건물 = 신호등 색, 일반 건물 밝은 회색, 옆 동 흐리게, 북쪽 버튼', [
+          '[data-testid="view-3d"][aria-pressed="true"]',
+          '[data-testid="north-up"]',
+        ]);
+      });
+      await step('P35 3D 건물 나이 1280', async () => {
+        await go(`${base}&v=3d`, 1280, 1, { mapColorMode: 'age' }, { colorMode: 'age', view: '3d', building: DAECHI });
+        await snap('p35-3d-age-1280.png', '3D·건물 나이: 단지 건물 = 나이 3색 + 회색(핀과 같은 색)', ['[data-testid="view-3d"][aria-pressed="true"]']);
+      });
+      await step('P35 3D 고른 단지 1280', async () => {
+        await go(`${base}&v=3d&sel=${encodeURIComponent(`cx:${eunma}`)}`, 1280, 1, { mapColorMode: 'fit' }, { colorMode: 'fit', view: '3d', building: DAECHI });
+        await snap('p35-3d-selected-1280.png', '3D + 은마 선택: 바닥 굵은 테두리(선택 색) + 핀 + 인스펙터', ['[data-testid="right-panel"]', '[data-testid="view-3d"][aria-pressed="true"]']);
+      });
+      for (const basis of ['floors', 'none'] as const) {
+        await step(`P35 건물 카드 ${basis} 1280`, async () => {
+          await go(`${base}&v=3d`, 1280, 1, { mapColorMode: 'fit' }, { colorMode: 'fit', view: '3d', building: DAECHI });
+          const pt = await evalJs<{ x: number; y: number } | null>(P35_BUILDING_TARGET(basis));
+          if (!pt) throw new Error(`눌러 볼 ${basis} 건물을 화면에서 찾지 못했어요`);
+          await clickAt(pt.x, pt.y);
+          await snap(`p35-popup-${basis}-1280.png`, basis === 'floors' ? '층수로 추정한 높이(층고 규칙 "확인 전" 배지)' : '높이 자료 없음(바닥 면만)', [
+            `[data-testid="building-popup"][data-basis="${basis}"]`,
+            ...(basis === 'floors' ? ['[data-testid="building-popup"] [data-rule-mark="unverified"]'] : []),
+          ]);
+        });
+      }
+      await step('P35 900×1.25 3D 범례', async () => {
+        await go(`${base}&v=3d`, 900, 1.25, { mapColorMode: 'fit' }, { colorMode: 'fit', view: '3d', building: DAECHI });
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="legend-3d"]')`))) {
+          await evalJs(`document.querySelector('[data-testid="fit-legend-toggle"]')?.click(); true`);
+          await sleep(800);
+        }
+        await evalJs(`document.querySelector('[data-testid="legend-3d"]')?.scrollIntoView({ block: 'end' }); true`);
+        await sleep(400);
+        await snap('p35-legend-3d-900-x1.25.png', "900px·아주 크게: 범례 '3D 건물' 줄(일반·단지·높이 자료 없음 + 안내)", ['[data-testid="legend-3d"]', '[data-testid="legend-3d-note"]']);
+      });
+      await step('P35 회전 1440', async () => {
+        await go(`${base}&v=3d`, 1440, 1, { mapColorMode: 'fit' }, { colorMode: 'fit', view: '3d', building: DAECHI });
+        await evalJs(`window.__propediaMap?.easeTo({ bearing: 55, pitch: 65, duration: 0 }); true`);
+        await sleep(300);
+        await waitMapReady({ view: '3d', building: DAECHI });
+        await snap('p35-rotated-1440.png', '3D 회전(방위 55°·기울기 65°) + "북쪽이 위로" 버튼', ['[data-testid="north-up"]']);
+      });
+      await step('P35 자료 없는 빌드 모양 1280', async () => {
+        await s('Network.enable', {});
+        await s('Network.setBlockedURLs', { urls: ['*buildings/manifest.json*'] });
+        try {
+          await go(base, 1280, 1, { mapView: '3d', mapColorMode: 'fit' }, { view: '2d' });
+          await evalJs(`document.querySelector('[data-testid="left-tab-layers"]')?.click(); true`);
+          await sleep(800);
+          await snap('p35-no-data-1280.png', '목록 파일 없음(배포 빌드 모양): 3D 버튼 숨김 + 레이어 패널 "3D 건물 자료 준비 중"', ['[data-testid="buildings-3d-preparing"]'], ['[data-testid="view-toggle"]']);
+        } finally {
+          await s('Network.setBlockedURLs', { urls: [] });
+        }
+      });
+      // F-1 성능: 동 3곳(가장 큰 역삼동, 자곡동, 압구정동) — 2D에서 3D 버튼 클릭 → 첫 idle
+      for (const [bjd, name] of [['1168010100', '역삼동'], ['1168011200', '자곡동'], ['1168011000', '압구정동']] as const) {
+        await step(`P35 성능 ${name}`, async () => {
+          await go(`/analyze/map?bjd=${bjd}`, 1280, 1, { mapView: '2d', mapColorMode: 'fit' }, { view: '2d' });
+          const before = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('/data/gangnam/buildings/') && e.name.endsWith('.geojson')).length`);
+          await evalJs(`document.querySelector('[data-testid="view-3d"]')?.click(); true`);
+          const t1 = Date.now();
+          let r: P35PerfRow['result'] = null;
+          while (Date.now() - t1 < 30_000 && !(r = await evalJs<P35PerfRow['result']>(`window.__propedia3d ?? null`))) await sleep(250);
+          if (!r) throw new Error('3D 첫 그림 시간을 받지 못했어요');
+          const transfer = await evalJs<number>(
+            `Math.round(performance.getEntriesByType('resource').filter((e) => e.name.includes('/data/gangnam/buildings/') && e.name.endsWith('.geojson')).reduce((s, e) => s + (e.encodedBodySize || e.transferSize || 0), 0) / 100) / 10`,
+          );
+          perf.push({ bjd, name, before2dRequests: before, transferKb: transfer, result: r, slow: await evalJs<string | null>(`document.querySelector('[data-testid="slow-3d"]')?.dataset.kind ?? null`) });
+          console.log(`[P35 성능] ${name}: 클릭 → 첫 idle ${r.ms}ms · 동 ${r.dongs.length}곳 · gzip ${r.kb.toFixed(1)}KB · 그린 건물 ${r.drawn}`);
+        });
+      }
+      writeReport(path.join(ROOT, 'docs', 'review', 'VIEW3D_P35.md'), p35Markdown(rows, perf), mode);
+      const bad = rows.filter((r) => p33RowProblems(r).length);
+      if (bad.length || perf.length < 3) {
+        process.exitCode = 1;
+        console.error(`P35 3D 캡처 검사 실패 ${bad.length}건, 성능 ${perf.length}/3(docs/review/VIEW3D_P35.md)`);
+      } else console.log(`P35 3D 캡처 ${rows.length}건 통과(가로 넘침 0), 성능 3곳`);
+    }
+
+    // P35: 3D 버튼([2D | 3D])이 배경 지도 버튼 위에 생겨 같은 조합을 3D 버튼까지 넣어 다시 잰다(REVIEW_ONLY=p35도 돈다)
+    if (runs('p31', 'p35')) {
       const rows: P31StackRow[] = [];
       for (const width of P31_WIDTHS)
         for (const scale of P31_SCALES)
@@ -1305,6 +1469,8 @@ export interface P31StackRow {
     inspector: Rect | null;
     collapseBtn: Rect | null;
     collapsedBar: Rect | null;
+    /** P35 [2D | 3D] 버튼 묶음(3D 자료가 있는 화면 검사용 빌드에서만 보인다) */
+    viewToggle?: Rect | null;
     pageOverflow: number;
   } | null;
 }
@@ -1328,6 +1494,7 @@ export const P31_STACK_PROBE = `(() => {
     merged: screen.dataset.topMerged === 'true',
     basemap: r('[data-testid="basemap-switch"]'), inspector: r('[data-testid="right-panel"]'), collapseBtn: r('[data-testid="inspector-collapse"]'),
     collapsedBar: r('[data-testid="inspector-collapsed"]'),
+    viewToggle: r('[data-testid="view-toggle-wrap"]'),
     pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 })()`;
@@ -1339,6 +1506,12 @@ export function p31StackProblems(r: P31StackRow): string[] {
   if (rectsOverlap(p.basemap, p.collapseBtn)) out.push('배경 지도 버튼 ↔ 인스펙터 접기 버튼 겹침');
   if (rectsOverlap(p.basemap, p.inspector)) out.push('배경 지도 버튼 ↔ 인스펙터 겹침');
   if (rectsOverlap(p.basemap, p.collapsedBar)) out.push('배경 지도 버튼 ↔ 접힌 인스펙터 막대 겹침');
+  // P35: 3D 버튼까지 넣은 조합
+  if (!p.viewToggle) out.push('3D 버튼 없음(화면 검사용 빌드 dist-review로 돌렸는지 확인)');
+  if (rectsOverlap(p.viewToggle ?? null, p.collapseBtn)) out.push('3D 버튼 ↔ 인스펙터 접기 버튼 겹침');
+  if (rectsOverlap(p.viewToggle ?? null, p.inspector)) out.push('3D 버튼 ↔ 인스펙터 겹침');
+  if (rectsOverlap(p.viewToggle ?? null, p.collapsedBar)) out.push('3D 버튼 ↔ 접힌 인스펙터 막대 겹침');
+  if (rectsOverlap(p.viewToggle ?? null, p.basemap)) out.push('3D 버튼 ↔ 배경 지도 버튼 겹침');
   if (p.pageOverflow > 0) out.push(`문서 가로 넘침 ${p.pageOverflow}px`);
   if (p.bar === 0) out.push('조건 칩 바 없음');
   return out;
@@ -1426,6 +1599,85 @@ export function p33Markdown(rows: readonly P33ShotRow[]): string {
     '| 캡처 | 무엇 | 가로 넘침 | 없던 요소 | 문제 |',
     '|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow || r.offenders.length ? '있음' : '없음'} | ${r.missing.join(', ') || '–'} | ${p33RowProblems(r).join('; ') || '없음'} |`),
+    '',
+  ].join('\n');
+}
+
+// ── P35 3D 건물 캡처·성능 ───────────────────────
+export interface P35PerfRow {
+  bjd: string;
+  name: string;
+  /** 2D에서 이미 받은 동별 건물 파일 수(0이어야 함) */
+  before2dRequests: number;
+  /** 받은 건물 파일 전송 크기(KB, 미리보기 서버는 압축하지 않아 원본 크기) */
+  transferKb: number;
+  result: {
+    ms: number;
+    dongs: string[];
+    kb: number;
+    drawn: number;
+    counts: { total: number; stale: number; byDong: Record<string, number> } | null;
+    layers: Record<'flat' | 'existing' | 'context' | 'complex' | 'stale', number> | null;
+  } | null;
+  slow: string | null;
+}
+
+/**
+ * 화면에서 눌러 볼 건물 하나(높이 근거 basis): 3D 건물 레이어에 그려져 있고, 그 점의 맨 위 요소가 지도 캔버스이며(패널에 가리지 않음),
+ * 그 점에 단지 핀·도형이 없는 건물의 바닥 중심. 지도 객체는 ?debug=1일 때만 window.__propediaMap.
+ */
+export const P35_BUILDING_TARGET = (basis: 'floors' | 'none') => `(() => {
+  const map = window.__propediaMap;
+  if (!map) return null;
+  const layer = ${JSON.stringify(basis === 'none' ? 'bld-flat' : 'bld-existing')};
+  const hits = ['app-cx-hit', 'propedia-project-fill', 'propedia-regulation-fill', 'propedia-parcel-hit', 'apartments-fill'].filter((l) => map.getLayer(l));
+  const feats = map.queryRenderedFeatures({ layers: [layer] }).filter((f) => f.properties.height_basis === ${JSON.stringify(basis)});
+  for (const f of feats) {
+    const ring = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+    let x = 0, y = 0;
+    for (const c of ring) { x += c[0]; y += c[1]; }
+    const p = map.project([x / ring.length, y / ring.length]);
+    const rect = map.getCanvas().getBoundingClientRect();
+    const sx = rect.left + p.x, sy = rect.top + p.y;
+    if (sx < rect.left + 40 || sy < rect.top + 40 || sx > rect.right - 40 || sy > rect.bottom - 40) continue;
+    const top = document.elementFromPoint(sx, sy);
+    if (!top || !top.classList.contains('maplibregl-canvas')) continue;
+    if (hits.length && map.queryRenderedFeatures([p.x, p.y], { layers: hits }).length) continue;
+    const under = map.queryRenderedFeatures([p.x, p.y], { layers: ['bld-complex', 'bld-existing', 'bld-flat'].filter((l) => map.getLayer(l)) })[0];
+    if (!under || under.properties.id !== f.properties.id) continue;
+    return { x: Math.round(sx), y: Math.round(sy) };
+  }
+  return null;
+})()`;
+
+export function p35Markdown(rows: readonly P33ShotRow[], perf: readonly P35PerfRow[]): string {
+  const bad = rows.filter((r) => p33RowProblems(r).length).length;
+  const L = (p: P35PerfRow) => p.result?.layers;
+  return [
+    '# P35 3D 건물 캡처·성능',
+    '',
+    '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p35`)가 화면 검사용 빌드(dist-review, 동별 건물 파일 포함)로 찍는다.',
+    '캡처 전에 지도 준비 표시(data-map-ready·data-color-mode·data-view·data-buildings-loaded)가 기대값과 같을 때까지 기다린다(최대 30초).',
+    `캡처는 docs/screens/review/p35-*.png(git에 넣지 않음). 검사 ${rows.length}건 · 문제 ${bad}건(가로 넘침, 있어야 할·없어야 할 요소).`,
+    '',
+    '| 캡처 | 무엇 | 가로 넘침 | 문제 요소 | 문제 |',
+    '|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow || r.offenders.length ? '있음' : '없음'} | ${r.missing.join(', ') || '–'} | ${p33RowProblems(r).join('; ') || '없음'} |`),
+    '',
+    '## 성능(F-1): 2D에서 3D 버튼 클릭 → 첫 idle(헤드리스 Chrome, 1280×900)',
+    '',
+    '| 동 | 클릭 → 첫 idle(ms) | 받은 동(고른 동 + 인접 동) | gzip 합(KB, 목록 파일 값) | 전송(KB) | 그린 건물 | stale로 뺀 건물 | 2D 때 건물 요청 | 느린 기기 안내 |',
+    '|---|---:|---|---:|---:|---:|---:|---:|---|',
+    ...perf.map(
+      (p) =>
+        `| ${p.name}(${p.bjd}) | ${p.result?.ms ?? '–'} | ${p.result?.dongs.length ?? 0}곳 | ${p.result?.kb.toFixed(1) ?? '–'} | ${p.transferKb} | ${p.result?.drawn ?? '–'} | ${p.result?.counts?.stale ?? '–'} | ${p.before2dRequests} | ${p.slow ?? '없음'} |`,
+    ),
+    '',
+    '## 레이어별 건물 수(고른 동 기준)',
+    '',
+    '| 고른 동 | bld-existing(고른 동 일반) | bld-complex(고른 동 단지) | bld-context(인접 동) | bld-flat(높이 자료 없음) | stale(그리지 않음) |',
+    '|---|---:|---:|---:|---:|---:|',
+    ...perf.map((p) => (L(p) ? `| ${p.name} | ${L(p)!.existing} | ${L(p)!.complex} | ${L(p)!.context} | ${L(p)!.flat} | ${L(p)!.stale} |` : `| ${p.name} | – | – | – | – | – |`)),
     '',
   ].join('\n');
 }

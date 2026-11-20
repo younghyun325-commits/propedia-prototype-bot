@@ -32,7 +32,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 }
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -51,9 +51,11 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'TABS_P28_2.md': ['p28', 'tabs'],
   'TERM_P29.md': ['p29'],
   'REG_P30.md': ['p30'],
-  'STACK_P31.md': ['p31'],
+  // P35: 3D 버튼이 생겨 지도 오른쪽 위 버튼 겹침을 3D 버튼까지 다시 잰다(p35 실행도 이 보고서를 쓴다)
+  'STACK_P31.md': ['p31', 'p35'],
   'MAP_P33.md': ['p33'],
   'AGE_P34.md': ['p34'],
+  'VIEW3D_P35.md': ['p35'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

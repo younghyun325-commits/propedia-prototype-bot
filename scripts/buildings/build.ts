@@ -22,8 +22,9 @@ import { getRule } from '../../src/engine/rules';
 import { readTargets } from '../register/targets';
 import { GIS_ATTRS, COMPLEX_BUILDINGS, type GisAttrsFile } from '../register/build';
 import type { ComplexBuildingsFile } from '../../src/data/buildings';
-import type { GisBuildingAttr } from '../register/compute';
-import { buildingProps, linkComplex, medianStoreyHeight, round6, simplifyRing, type ComplexPnuInfo, type RawBuilding } from './compute';
+import { referenceYear, type GisBuildingAttr } from '../register/compute';
+import { HEIGHT_BASES, type BuildingsManifest } from '../../src/data/buildingFiles';
+import { buildingProps, linkComplex, medianStoreyHeight, round6, simplifyRing, staleOnComplexPnu, type ComplexPnuInfo, type RawBuilding } from './compute';
 
 export const BUILDINGS_DIR = path.join(ROOT, 'public', 'data', 'gangnam', 'buildings');
 /** 단순화 기준(m). 한 동이 gzip 500KB를 넘으면 다음 단계로 */
@@ -39,6 +40,27 @@ export const GIS_BUILDING_FIELDS = {
   dongName: 'A25',
   groundFloors: 'A26',
 } as const;
+
+export const MANIFEST_FILE = 'manifest.json';
+
+/** 순수: 동별 결과 → 목록 파일(manifest.json) */
+export function buildManifest(
+  rows: readonly { bjd: string; n: number; gz: number; stale: number }[],
+  asOf: string,
+  generatedAt: string,
+): BuildingsManifest {
+  return {
+    generated_at: generatedAt,
+    as_of: asOf,
+    source: { title: GIS_BUILDING_SOURCE.title, url: GIS_BUILDING_SOURCE.url },
+    height_bases: [...HEIGHT_BASES],
+    dongs: Object.fromEntries(
+      [...rows]
+        .sort((a, b) => (a.bjd < b.bjd ? -1 : 1))
+        .map((r) => [r.bjd, { file: `${r.bjd}.geojson`, buildings: r.n, gzip_kb: Math.round(r.gz * 10) / 10, stale: r.stale, as_of: asOf }]),
+    ),
+  };
+}
 
 const num = (s: string): number | null => {
   const n = Number(s.trim());
@@ -146,7 +168,10 @@ async function main() {
 
   // 단지 PNU → 단지(대장 동 이름·높이가 있으면 함께)
   const targets = readTargets();
-  const cb = fs.existsSync(COMPLEX_BUILDINGS) ? (JSON.parse(fs.readFileSync(COMPLEX_BUILDINGS, 'utf8')) as ComplexBuildingsFile) : null;
+  // P35 B-1 철거 전 건물 판정 기준 연도(단지 정보 사용승인일 → 실거래 건축연도, P34 D24와 같은 referenceYear)
+  const refYears = new Map(targets.map((t) => [t.complexId, referenceYear(t)]));
+  const refYearOf = (id: string) => refYears.get(id) ?? null;
+  const cb =fs.existsSync(COMPLEX_BUILDINGS) ? (JSON.parse(fs.readFileSync(COMPLEX_BUILDINGS, 'utf8')) as ComplexBuildingsFile) : null;
   const regRows = new Map((cb?.complexes ?? []).filter((c) => c.dateBasis === 'register' || c.source.operation.includes('getBrTitleInfo')).map((c) => [c.complexId, c.buildings]));
   const byPnu = new Map<string, ComplexPnuInfo[]>();
   for (const t of targets) {
@@ -175,9 +200,11 @@ async function main() {
   const heightPairs = new Map<string, { reg: number[]; gis: number[] }>();
   let onComplexPnu = 0;
   let linked = 0;
+  let staleByDong = new Map<string, number>();
   for (const step of SIMPLIFY_STEPS_M) {
     tol = step;
     files = new Map();
+    staleByDong = new Map();
     ptsBefore = ptsAfter = onComplexPnu = linked = 0;
     for (const k of Object.keys(basis) as (keyof typeof basis)[]) basis[k] = 0;
     for (const bjd of dongs) {
@@ -195,7 +222,9 @@ async function main() {
           e.gis.push(b.heightM);
           heightPairs.set(link.complexId, e);
         }
-        const props = buildingProps(b, link, floorHeightM);
+        const stale = staleOnComplexPnu(b.approvedDate, link, cands, refYearOf);
+        if (stale) staleByDong.set(bjd, (staleByDong.get(bjd) ?? 0) + 1);
+        const props = buildingProps(b, link, floorHeightM, stale);
         basis[props.height_basis as keyof typeof basis]++;
         const rings = b.rings.map((r) => {
           ptsBefore += r.length;
@@ -217,12 +246,15 @@ async function main() {
   }
 
   fs.mkdirSync(BUILDINGS_DIR, { recursive: true });
-  for (const old of fs.readdirSync(BUILDINGS_DIR)) if (old.endsWith('.geojson')) fs.rmSync(path.join(BUILDINGS_DIR, old));
-  const rows: { bjd: string; n: number; raw: number; gz: number }[] = [];
+  for (const old of fs.readdirSync(BUILDINGS_DIR)) if (old.endsWith('.geojson') || old === MANIFEST_FILE) fs.rmSync(path.join(BUILDINGS_DIR, old));
+  const rows: { bjd: string; n: number; raw: number; gz: number; stale: number }[] = [];
   for (const [bjd, s] of files) {
     fs.writeFileSync(path.join(BUILDINGS_DIR, `${bjd}.geojson`), s + '\n');
-    rows.push({ bjd, n: raw.filter((b) => b.bjd === bjd).length, raw: Buffer.byteLength(s) / 1000, gz: zlib.gzipSync(s, { level: 9 }).length / 1000 });
+    rows.push({ bjd, n: raw.filter((b) => b.bjd === bjd).length, raw: Buffer.byteLength(s) / 1000, gz: zlib.gzipSync(s, { level: 9 }).length / 1000, stale: staleByDong.get(bjd) ?? 0 });
   }
+  // P35 B-1 목록 파일: 지도는 이것 하나를 먼저 받아 있으면 3D 버튼을 보이고 없으면 숨긴다
+  const manifest = buildManifest(rows, found.date, new Date().toISOString());
+  fs.writeFileSync(path.join(BUILDINGS_DIR, MANIFEST_FILE), JSON.stringify(manifest, null, 1) + '\n');
 
   // 단지 PNU 건물 속성(도형 없음) → build:register 대체 근거
   const complexPnus = new Set(byPnu.keys());
@@ -252,9 +284,9 @@ async function main() {
       : '대장 높이와 GIS 높이 비교: 건축물대장이 없어 비교할 단지가 없어요',
   );
   for (const x of diffs.slice(0, 20)) console.log(`  ${x.id}: 대장 ${x.reg}m · GIS ${x.gis}m (${(x.d * 100).toFixed(1)}%)`);
-  console.log('동별 파일(법정동 코드 · 건물 수 · 원본 KB · gzip KB):');
-  for (const r of rows) console.log(`  ${r.bjd} · ${r.n} · ${r.raw.toFixed(1)} · ${r.gz.toFixed(1)}`);
-  console.log(`  합계 · ${total} · ${rows.reduce((s, r) => s + r.raw, 0).toFixed(1)} · ${rows.reduce((s, r) => s + r.gz, 0).toFixed(1)}`);
+  console.log('동별 파일(법정동 코드 · 건물 수 · 원본 KB · gzip KB · 철거 전으로 보여 3D에서 뺄 건물):');
+  for (const r of rows) console.log(`  ${r.bjd} · ${r.n} · ${r.raw.toFixed(1)} · ${r.gz.toFixed(1)} · ${r.stale}`);
+  console.log(`  합계 · ${total} · ${rows.reduce((s, r) => s + r.raw, 0).toFixed(1)} · ${rows.reduce((s, r) => s + r.gz, 0).toFixed(1)} · ${rows.reduce((s, r) => s + r.stale, 0)}`);
   console.log(`단지 PNU 건물 속성 ${attrs.length}개 → ${relPath(GIS_ATTRS)}, 동별 파일 → ${relPath(BUILDINGS_DIR)}/ (git 제외) · ${((Date.now() - t0) / 1000).toFixed(1)}초`);
 }
 

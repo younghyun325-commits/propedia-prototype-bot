@@ -80,10 +80,16 @@ function devGoldset(): Plugin {
  */
 export const CHUNK_REPORT = path.join('.vite', 'chunk-report.json');
 function chunkReport(): Plugin {
+  let mode = 'production';
   return {
     name: 'propedia-chunk-report',
     apply: 'build',
+    configResolved(c) {
+      mode = c.mode;
+    },
     generateBundle(_opts, bundle) {
+      // P35 B-2 화면 검사용 빌드(dist-review)는 배포 빌드의 묶음 보고서를 덮지 않는다
+      if (mode === REVIEW_BUILD_MODE) return;
       const root = process.cwd();
       const rel = (id: string) => path.relative(root, id).split(path.sep).join('/');
       const chunks = Object.values(bundle)
@@ -106,17 +112,21 @@ function chunkReport(): Plugin {
  * P26 H-06 공식 참고 레이어 2종(공공누리 4유형)을 끈 빌드(FEATURES.refLayers false)에서는 public에서 복사된 두 파일을 dist에서 지운다.
  * public 원본(지도 스냅샷)은 그대로 둔다. check:dist가 dist에 남아 있으면 실패한다.
  */
+/** P35 B-2 화면 검사용 빌드(npm run build:review → dist-review/, git·배포 제외)만 동별 건물 파일을 남긴다 */
+export const REVIEW_BUILD_MODE = 'review';
 function dropRefLayers(): Plugin {
   let outDir = 'dist';
+  let mode = 'production';
   return {
     name: 'propedia-drop-ref-layers',
     apply: 'build',
     configResolved(c) {
       outDir = path.resolve(c.root, c.build.outDir);
+      mode = c.mode;
     },
     closeBundle() {
-      // P34 동별 건물 도형(H-54 확인 전)은 폴더째 지운다
-      if (!FEATURES.buildingFiles) fs.rmSync(path.join(outDir, ...BUILDING_FILES_DIST_DIR.split('/')), { recursive: true, force: true });
+      // P34 동별 건물 도형(H-54 확인 전)은 폴더째 지운다. 화면 검사용 빌드(mode review)만 남긴다
+      if (!FEATURES.buildingFiles && mode !== REVIEW_BUILD_MODE) fs.rmSync(path.join(outDir, ...BUILDING_FILES_DIST_DIR.split('/')), { recursive: true, force: true });
       if (FEATURES.refLayers) return;
       for (const f of REF_LAYER_DIST_FILES) fs.rmSync(path.join(outDir, ...f.split('/')), { force: true });
     },
@@ -137,6 +147,11 @@ export default defineConfig({
     // 기본값은 가장 느린 테스트가 8.7초 → 16.1초로 늘어 30초 제한에 가까워졌다(P32b 첫 verify의 시간 초과 12건). 절반이면 겹쳐도 8.3초,
     // 혼자 돌 때 전체 시간은 59초 → 65초. 시간 제한은 그대로 둔다(늘려서 덮지 않음).
     maxWorkers: '50%',
-    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    // P35 A-1: 화면이 없는 .ts 테스트(91개 파일)는 node 환경, 화면(.tsx)만 jsdom. 파일마다 jsdom을 만드는 데 테스트 시간의 41%가 들었다
+    // (P34 끝 test 122초). localStorage 등 브라우저가 필요한 .ts 파일은 맨 위에 `// @vitest-environment jsdom`을 적는다.
+    projects: [
+      { extends: true, test: { name: 'node', environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.test.tsx', 'tests/**/*.test.tsx'] } },
+    ],
   },
 });

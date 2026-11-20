@@ -99,9 +99,17 @@ export function referenceYear(t: RegisterTarget): number | null {
  * 대체 근거로 쓸 때만, 다른 자료의 준공 연도보다 1년 넘게 이른 날짜의 건물은 "철거 전 건물로 보이는 행"으로 뺀다(원자료는 그대로, 건수만 보고).
  */
 export function dropStaleGis(rows: readonly BuildingRow[], refYear: number | null): { kept: BuildingRow[]; stale: number } {
-  if (refYear === null) return { kept: [...rows], stale: 0 };
-  const kept = rows.filter((b) => !b.approvedDate || Number(b.approvedDate.slice(0, 4)) >= refYear - 1);
+  const kept = rows.filter((b) => !isStaleGisDate(b.approvedDate, refYear));
   return { kept, stale: rows.length - kept.length };
+}
+
+/**
+ * 철거 전 건물로 보이는가(한 곳에서만 정한다 — P34 나이 계산(dropStaleGis)과 P35 3D 건물 파일(stale 표시)이 같이 쓴다).
+ * 단지의 다른 자료 준공 연도(refYear)보다 1년 넘게 이른 사용승인일이면 참. 날짜나 기준 연도가 없으면 거짓.
+ */
+export function isStaleGisDate(approvedDate: string | null, refYear: number | null): boolean {
+  if (refYear === null || !approvedDate) return false;
+  return Number(approvedDate.slice(0, 4)) < refYear - 1;
 }
 
 export function complexBuildingsOf(t: RegisterTarget, inp: BuildInputs): ComplexBuildings & { staleGis: number } {

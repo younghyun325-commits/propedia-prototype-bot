@@ -113,14 +113,15 @@ describe('P34 GIS 철거 전 건물 빼기(대체 근거만)', () => {
   });
 });
 
-describe('P34 C-5·C-6 동별 건물 파일은 불러오지 않고 배포하지 않는다', () => {
+describe('P34 C-5·C-6 동별 건물 파일은 배포하지 않는다(P35부터 3D가 불러온다)', () => {
   const walk = (d: string): string[] =>
     fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-  it('src 어디에서도 buildings/ 동별 파일 주소를 쓰지 않는다', () => {
+  it('P35: 동별 파일 주소는 src/data/buildingFiles.ts 한 곳에만 있다(3D 불러오기는 그 상수를 쓴다)', () => {
     const hits = walk(path.join(ROOT, 'src'))
       .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(path.join('config', 'features.ts')))
-      .filter((f) => /gangnam\/buildings\//.test(fs.readFileSync(f, 'utf8')));
-    expect(hits).toEqual([]);
+      .filter((f) => /gangnam\/buildings/.test(fs.readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')))
+      .map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
+    expect(hits).toEqual(['src/data/buildingFiles.ts']);
   });
   it('기능 스위치는 꺼져 있고 .gitignore에 폴더가 있다', () => {
     expect(FEATURES.buildingFiles).toBe(false);

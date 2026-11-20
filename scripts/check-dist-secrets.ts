@@ -50,25 +50,33 @@ export function collectSecrets(envFile?: string): Record<string, string> {
   return out;
 }
 
+/** P35 B-2 검사할 빌드 폴더: 배포용 dist/ + 화면 검사용 dist-review/(npm run build:review). `--dir x`면 그 폴더만 */
+export const SECRET_SCAN_DIRS = ['dist', 'dist-review'] as const;
+
 function main(): void {
-  const dist = path.join(ROOT, 'dist');
+  const i = process.argv.indexOf('--dir');
+  const dirs = i > 0 && process.argv[i + 1] ? [process.argv[i + 1]!] : [...SECRET_SCAN_DIRS];
   const secrets = collectSecrets();
   if (Object.keys(secrets).length === 0) {
     console.log('check:secrets 통과: 확인할 키가 없어요(.env.local에 값 없음)');
     return;
   }
-  if (!fs.existsSync(dist)) {
-    console.log('check:secrets 통과: dist/가 없어요');
-    return;
+  let failed = false;
+  for (const d of dirs) {
+    const dist = path.join(ROOT, d);
+    if (!fs.existsSync(dist)) {
+      console.log(`check:secrets 통과: ${d}/가 없어요`);
+      continue;
+    }
+    const hits = findSecretsInDir(dist, secrets);
+    if (hits.length) {
+      failed = true;
+      console.error(`check:secrets 실패: ${d}/에 인증키가 들어 있어요 (${hits.length}건)`);
+      for (const h of hits) console.error(`  - ${h.key} → ${d}/${h.file.split(path.sep).join('/')}`);
+      console.error('  키를 src/에서 읽지 않았는지, VITE_ 접두사를 쓰지 않았는지 확인하세요.');
+    } else console.log(`check:secrets 통과: 키 ${Object.keys(secrets).length}개, ${d}/에서 발견 안 됨`);
   }
-  const hits = findSecretsInDir(dist, secrets);
-  if (hits.length) {
-    console.error(`check:secrets 실패: dist/에 인증키가 들어 있어요 (${hits.length}건)`);
-    for (const h of hits) console.error(`  - ${h.key} → dist/${h.file.split(path.sep).join('/')}`);
-    console.error('  키를 src/에서 읽지 않았는지, VITE_ 접두사를 쓰지 않았는지 확인하세요.');
-    process.exit(1);
-  }
-  console.log(`check:secrets 통과: 키 ${Object.keys(secrets).length}개, dist/에서 발견 안 됨`);
+  if (failed) process.exit(1);
 }
 
 const invokedDirectly =

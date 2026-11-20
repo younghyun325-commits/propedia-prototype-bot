@@ -64,8 +64,10 @@
     "review:glossary": "tsx scripts/review/glossary.ts",
     "review:screens": "tsx scripts/review/screens.ts",
     "import:logos": "tsx scripts/logos/import.ts",
-    "verify": "npm run lint && npm test && npm run build && npm run check:dist -- --strict && npm run check:secrets && npm run review:expected -- --check",
-    "verify:quick": "npm run lint && vitest run tests/docs-links.test.ts tests/rule-badges.test.tsx && npm run check:secrets"
+    "verify": "tsx scripts/verify.ts",
+    "verify:quick": "npm run check:eol && npm run lint && vitest run tests/docs-links.test.ts tests/rule-badges.test.tsx && npm run check:secrets",
+    "check:eol": "tsx scripts/check-eol.ts",
+    "build:review": "npm run prebuild && tsc && tsc -p tsconfig.map-tests.json && vite build --outDir dist-review --emptyOutDir --mode review && tsx scripts/check-dist-secrets.ts --dir dist-review"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

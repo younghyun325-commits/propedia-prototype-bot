@@ -73,6 +73,7 @@ import { fitStyle } from '../../../lib/fitView'
 import { FitLegend } from '../panel/FitLegend'
 import { MapMarksLegend } from '../panel/MapMarksLegend'
 import { ZONE_STYLE } from '../../../config/mapStyles'
+import { readyMarkers, READY_ATTR } from '../three/ready'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
@@ -685,6 +686,29 @@ export default function MapView({ insets }: { insets: Insets }) {
   const [loaded, setLoaded] = useState(false)
   const getMap = () => mapRef.current?.getMap()
 
+  // P35 A-2 준비 표시: idle 뒤 실제 레이어 상태에서 읽어 지도 컨테이너에 단다(다시 그리지 않고 속성만)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const appliedModeRef = useRef(colorMode)
+  const updateMarkers = useCallback(() => {
+    const map = mapRef.current?.getMap()
+    const el = containerRef.current
+    if (!map || !el) return
+    const styleLoaded = map.isStyleLoaded() === true
+    const pins = styleLoaded && map.getLayer('app-cx-circle') ? map.queryRenderedFeatures({ layers: ['app-cx-circle'] }) : []
+    const m = readyMarkers({
+      styleLoaded,
+      moving: map.isMoving(),
+      pitch: map.getPitch(),
+      buildingsVisible: false,
+      renderedCats: pins.map((f) => String(f.properties.cat ?? '')),
+      appliedMode: appliedModeRef.current,
+      loadedDongs: [],
+    })
+    for (const [k, v] of Object.entries(m)) el.setAttribute(k, v)
+  }, [])
+  const updateMarkersRef = useRef(updateMarkers)
+  updateMarkersRef.current = updateMarkers
+
   // ---- 패널 상태 → 지도 (setLayoutProperty·setPaintProperty·setFilter, 다시 그리지 않음)
   // 스타일을 다시 만드는 중(데이터를 나중에 받아 setStyle)에 상태가 바뀌면 건너뛴 것을 기억했다가 스타일이 다 들어오면 다시 건다
   const applyPending = useRef(false)
@@ -746,7 +770,13 @@ export default function MapView({ insets }: { insets: Insets }) {
     if (!loaded || !map) return
     const src = map.getSource(APP_CX_SOURCE) as maplibregl.GeoJSONSource | undefined
     src?.setData(appCx as never)
-    map.once('idle', () => relayoutRef.current())
+    const mode = colorMode
+    map.once('idle', () => {
+      appliedModeRef.current = mode
+      relayoutRef.current()
+      updateMarkersRef.current()
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, appCx])
 
   // 새로고침: URL sel=parcel:{pnu}면 같은 필지를 다시 조회해 강조한다 (한 번)
@@ -1158,8 +1188,10 @@ export default function MapView({ insets }: { insets: Insets }) {
 
   return (
     <div
+      ref={containerRef}
       className="absolute inset-0"
       data-testid="map"
+      {...{ [READY_ATTR.ready]: '0', [READY_ATTR.view]: '2d' }}
       role="region"
       aria-label="지도"
       data-basemap={basemap}
@@ -1190,6 +1222,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           setMapMoving(true)
           setHover(null)
           setPick(null)
+          containerRef.current?.setAttribute(READY_ATTR.ready, '0')
         }}
         onMoveEnd={(e) => {
           setMapMoving(false)
@@ -1229,6 +1262,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           map?.on('idle', () => {
             if (applyPending.current) applyState()
             updateClusters()
+            updateMarkersRef.current()
           })
           // 점검 스크립트(tests/ui_check_map.py)가 페인트·렌더된 도형을 확인할 수 있게: 개발 서버 또는 ?debug=1일 때만
           if (exposeMap()) (window as unknown as { __propediaMap?: unknown }).__propediaMap = map

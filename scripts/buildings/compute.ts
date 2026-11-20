@@ -6,9 +6,30 @@
  *   건축물대장이 있으면 동 이름이 대장에 있는 건물만 연결한다.
  */
 
-export type HeightBasis = 'register' | 'gis' | 'floors' | 'none';
-/** 동별 건물 파일 속성(이 목록만 남긴다 — 테스트로 고정) */
-export const BUILDING_PROPS = ['id', 'h', 'floors', 'height_basis', 'complex_id', 'pnu', 'approved_year'] as const;
+export { HEIGHT_BASES, type HeightBasis } from '../../src/data/buildingFiles';
+import type { HeightBasis } from '../../src/data/buildingFiles';
+import { isStaleGisDate } from '../register/compute';
+/**
+ * 동별 건물 파일 속성(이 목록만 남긴다 — 테스트로 고정).
+ * P35 B-1 stale: 단지 필지 위에서 그 단지 준공 연도보다 1년 넘게 이른 GIS 건물(철거 전 건물로 보임, P34 D24와 같은 함수 isStaleGisDate) → true. 아니면 속성 없음.
+ */
+export const BUILDING_PROPS = ['id', 'h', 'floors', 'height_basis', 'complex_id', 'pnu', 'approved_year', 'stale'] as const;
+
+/**
+ * P35 B-1 철거 전 건물로 보이는가. 이 PNU에 단지가 있을 때만 판단한다(단지가 아닌 필지의 옛 건물은 찾을 방법이 없어 그대로).
+ * 기준 연도: 연결된 단지가 있으면 그 단지, 없으면 같은 PNU 단지 중 가장 이른 준공 연도(덜 빼는 쪽).
+ */
+export function staleOnComplexPnu(
+  approvedDate: string | null,
+  link: { complexId: string } | null,
+  candidates: readonly { complexId: string }[],
+  refYearOf: (complexId: string) => number | null,
+): boolean {
+  if (!candidates.length) return false;
+  if (link) return isStaleGisDate(approvedDate, refYearOf(link.complexId));
+  const years = candidates.map((c) => refYearOf(c.complexId)).filter((y): y is number => y !== null);
+  return years.length ? isStaleGisDate(approvedDate, Math.min(...years)) : false;
+}
 
 export interface RawBuilding {
   id: string;
@@ -54,13 +75,14 @@ export function heightOf(b: RawBuilding, link: ComplexPnuInfo | null, floorHeigh
   return { h: null, basis: 'none' };
 }
 
-export function buildingProps(b: RawBuilding, link: ComplexPnuInfo | null, floorHeightM: number | null): Record<string, string | number> {
+export function buildingProps(b: RawBuilding, link: ComplexPnuInfo | null, floorHeightM: number | null, stale = false): Record<string, string | number | boolean> {
   const { h, basis } = heightOf(b, link, floorHeightM);
-  const out: Record<string, string | number> = { id: b.id, height_basis: basis, pnu: b.pnu };
+  const out: Record<string, string | number | boolean> = { id: b.id, height_basis: basis, pnu: b.pnu };
   if (h !== null) out.h = h;
   if (b.groundFloors !== null && b.groundFloors > 0) out.floors = b.groundFloors;
   if (link) out.complex_id = link.complexId;
   if (b.approvedDate) out.approved_year = Number(b.approvedDate.slice(0, 4));
+  if (stale) out.stale = true;
   return out;
 }
 

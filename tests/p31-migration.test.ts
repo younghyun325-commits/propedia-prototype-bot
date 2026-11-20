@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * P31 B persist v8 → v9. 시나리오 4개의 v8 저장본을 옮긴다.
  *  - v8 기본값과 같으면 default, 다르면 user_edited + 잠금 + 확인. 고른 선호 조건은 '꼭'. 보유 자산 세부가 있으면 합계는 derived.

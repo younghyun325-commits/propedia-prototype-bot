@@ -1,5 +1,21 @@
 * text=auto eol=lf
 
+# P35 A-3 소스 확장자는 자동 판별에 맡기지 않고 텍스트·LF로 고정(npm run check:eol이 CRLF를 막는다)
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.geojson text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.csv text eol=lf
+*.svg text eol=lf
+
 *.png binary
 *.jpg binary
 *.jpeg binary

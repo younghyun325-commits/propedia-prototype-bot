@@ -1,5 +1,7 @@
 node_modules
 dist
+# P35 B-2 화면 검사용 빌드(동별 건물 파일 포함, H-54 확인 전이라 배포·저장소에 넣지 않음)
+dist-review
 *.local
 .vite
 coverage
