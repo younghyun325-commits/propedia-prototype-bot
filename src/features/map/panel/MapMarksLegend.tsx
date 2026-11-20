@@ -2,6 +2,7 @@
  * P33 C-1 '지도 위 표시' 범례(요청 14·8): 신호등 범례 아래 접는 영역. 켜진 레이어만 보인다.
  * - 세 구역(도시계획사업·의제처리구역·지구단위계획구역): ZONE_STYLE 그림(지도와 같은 상수)
  * - 고시 연결 선 3종(포함·포함될 수 있음·참고) + "포함될 수 있음은 지도에서 겹쳐 본 결과라 확인이 필요해요"
+ * - 버스 노선 선(노선을 골랐을 때, P33 F)
  * 줌 때문에 안 보이는 줄에는 레이어 패널과 같은 안내(ZoomHint, 줌 숫자 없음)를 붙인다.
  */
 import { useState } from 'react'
@@ -13,14 +14,16 @@ import { PARCEL_MIN_ZOOM } from '../map/layers'
 import { useMapStore } from '../state/useMapStore'
 import { LinkSwatch, ZoneSwatch } from './LayerSwatch'
 import { ZoomHint } from './ZoomHint'
+import { BusRouteLegendRow } from './BusRouteLegendRow'
 
 export function MapMarksLegend() {
   const layers = useMapStore((s) => s.layers)
+  const route = useMapStore((s) => s.route)
   const manifest = useManifest()
   const [open, setOpen] = useState(false)
   const ready = (id: string) => manifest.data?.layers.some((l) => l.id === id && l.status === 'ready') ?? false
   const m = shownMarks(layers, ready)
-  const n = m.zones.length + (m.links ? 1 : 0)
+  const n = m.zones.length + (m.links ? 1 : 0) + (route ? 1 : 0)
   if (!n) return null
   return (
     <div className="mt-1.5 border-t border-ink/10 pt-1.5" data-testid="map-marks-legend">
@@ -58,6 +61,7 @@ export function MapMarksLegend() {
               <ZoomHint minZoom={PARCEL_MIN_ZOOM} testId="map-marks-zoomhint-links" />
             </li>
           )}
+          {route && <BusRouteLegendRow />}
         </ul>
       )}
     </div>

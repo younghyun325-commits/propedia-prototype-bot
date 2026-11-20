@@ -5,8 +5,8 @@
  * 개발 서버에서는 저장값 → 없으면 VITE_MAP_FOCUS_BLUR=1(측정용, 세기 4px).
  */
 export const MAP_FLAGS = {
-  /** 버스 노선 선택(정류장 인스펙터의 노선 버튼·노선 칩) */
-  busRoute: false,
+  /** 버스 노선 선택(정류장 인스펙터의 노선 버튼·노선 칩). P33 F: 켬 — 고른 노선을 정류장 순서대로 직선으로 잇는다(infra/routeLine.ts) */
+  busRoute: true,
   /** 반경 보기 도구 */
   radius: false,
   /** 3D 기울기 버튼 */

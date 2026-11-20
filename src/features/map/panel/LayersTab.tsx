@@ -13,7 +13,7 @@ import { useMapStore } from '../state/useMapStore'
 import { PANEL_LAYER_IDS, type PanelLayerId } from '../state/url'
 import { Tooltip } from '../ui/Floating'
 import { LayerSwatch, type SwatchKind } from './LayerSwatch'
-import { ChipSwatch, InfraZoomHint, infraSwatchIcon, PoiCategoryRows, TriCheckbox } from './InfraRows'
+import { ChipSwatch, InfraZoomHint, infraSwatchIcon, PoiCategoryRows, SchoolLevelRows, SchoolSwatch, TriCheckbox } from './InfraRows'
 import { ZoomHint } from './ZoomHint'
 import { POI_KEYS, clickAll, triAll } from '../infra/poiSelect'
 import type { InfraLayer } from '../infra/data'
@@ -155,6 +155,10 @@ function LayerRow({ l }: { l: ManifestLayer }) {
           <span className="flex shrink-0">
             {l.id === 'pois' && l.status === 'ready' ? (
               <PoiLegend opacity={state ? Math.max(0.15, state.opacity / 100) : 1} />
+            ) : l.id === 'schools' && l.status === 'ready' ? (
+              <span style={{ opacity: state ? Math.max(0.15, state.opacity / 100) : 1 }}>
+                <SchoolSwatch />
+              </span>
             ) : l.group === 'infra' && l.status === 'ready' && infraSwatchIcon(l.id) ? (
               <span className="flex w-7 justify-center" style={{ opacity: state ? Math.max(0.15, state.opacity / 100) : 1 }}>
                 <ChipSwatch icon={infraSwatchIcon(l.id)!} />
@@ -233,6 +237,7 @@ function LayerRow({ l }: { l: ManifestLayer }) {
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-static-${l.id}`}>{UI.time.staticNote(ymLabel(l.as_of))}</p>
       )}
       {l.group === 'infra' && l.status === 'ready' && <InfraZoomHint l={l as InfraLayer} />}
+      {l.id === 'schools' && l.status === 'ready' && <SchoolLevelRows />}
       {l.id === 'pois' && l.status === 'ready' && <PoiCategoryRows l={l as InfraLayer} />}
       {l.id === 'parcels' && l.count_by_judgment && (
         // P33 고시 연결 선 3종(지도와 같은 상수): 포함 = 실선, 포함될 수 있음 = 점선, 참고 = 가는 점선

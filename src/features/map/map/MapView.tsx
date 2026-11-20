@@ -63,6 +63,7 @@ import { iconHit, type IconAt } from '../infra/pick'
 import type { InfraProps } from '../infra/data'
 import { zoomEaseTarget } from './zoomTo'
 import { RouteChip } from '../infra/RouteChip'
+import { ROUTE_ARROW_IMAGE, ROUTE_LINE_SOURCE, ROUTE_TURN_SOURCE, arrowImage, routeGeometry, routeLineLayers } from '../infra/routeLine'
 import { RadiusPanel } from '../infra/RadiusPanel'
 import { APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, fitClusterText } from './fitPins'
 import { fitStyle } from '../../../lib/fitView'
@@ -208,6 +209,8 @@ function buildStyle(
   appCx: FeatureCollection = EMPTY_FC, appZones: FeatureCollection = EMPTY_FC,
   /** P30 E-5 토지거래허가 규제 화면을 연 동안 아파트 단지 옅게 강조 */
   permit = false,
+  /** P33 F 고른 버스 노선 선·회차 지점(없으면 빈 자료) */
+  route: { lines: FeatureCollection; turn: FeatureCollection } = { lines: EMPTY_FC, turn: EMPTY_FC },
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
@@ -307,6 +310,10 @@ function buildStyle(
   if (infra.schools) sources[IS.schools] = { type: 'geojson', data: infra.schools, promoteId: 'id', ...clustered }
   if (infra.bus) sources[IS.bus_stops] = { type: 'geojson', data: infra.bus, promoteId: 'id' }
   if (infra.stations) sources[IS.stations] = { type: 'geojson', data: infra.stations, promoteId: 'id' }
+  // P33 F 버스 노선 선(정류장 칩 아래): 고른 노선이 없으면 빈 자료
+  sources[ROUTE_LINE_SOURCE] = { type: 'geojson', data: route.lines }
+  sources[ROUTE_TURN_SOURCE] = { type: 'geojson', data: route.turn }
+  layers.push(...routeLineLayers())
   layers.push(...withState(infraLayers(infra, hl.selected, snap.poi ?? {}), snap))
   // 빈 곳 클릭으로 조회한 필지 강조 (브랜드 색 외곽선, P15)
   sources[CLICK_SOURCE] = { type: 'geojson', data: clickData }
@@ -445,6 +452,18 @@ export default function MapView({ insets }: { insets: Insets }) {
   const routeArs = useMemo(() => (route ? (infra.routes.get(route)?.gangnam_stop_ids ?? []) : []), [route, infra.routes])
   const routeArsRef = useRef(routeArs)
   routeArsRef.current = routeArs
+  // P33 F 고른 노선 선(정류장 순서대로 직선, 강남구 밖 구간은 끊음) — 정류장 좌표는 bus_stops.geojson
+  const routeGeo = useMemo(() => {
+    if (!route || !infra.bus) return { lines: EMPTY_FC, turn: EMPTY_FC }
+    const byArs = new globalThis.Map(infra.bus.features.map((f) => [f.properties.ars_no, f.geometry.coordinates]))
+    const g = routeGeometry(route, routeArs, (ars) => {
+      const c = byArs.get(ars)
+      return c ? { lon: c[0]!, lat: c[1]! } : null
+    })
+    return { lines: g.lines as FeatureCollection, turn: g.turn as FeatureCollection }
+  }, [route, routeArs, infra.bus])
+  const routeGeoRef = useRef(routeGeo)
+  routeGeoRef.current = routeGeo
   const poiSel = useMapStore((s) => s.poi)
   const radiusFC = useMemo(
     () => (radius ? ({ type: 'FeatureCollection', features: [circlePolygon(radius)] } as FeatureCollection) : EMPTY_FC),
@@ -579,7 +598,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn)
+    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn, routeGeoRef.current)
   }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appZones, permitOn])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
@@ -684,6 +703,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       map.setPaintProperty('bus-icon', 'icon-opacity', Math.round((s.layers.bus_stops.opacity / 100) * ROUTE_DIM * 1000) / 1000)
     const rs = map.getSource(RADIUS_SOURCE) as maplibregl.GeoJSONSource | undefined
     rs?.setData(radiusRef.current as never)
+    ;(map.getSource(ROUTE_LINE_SOURCE) as maplibregl.GeoJSONSource | undefined)?.setData(routeGeoRef.current.lines as never)
+    ;(map.getSource(ROUTE_TURN_SOURCE) as maplibregl.GeoJSONSource | undefined)?.setData(routeGeoRef.current.turn as never)
     const sc = map.getSource(SCOPE_SOURCE) as maplibregl.GeoJSONSource | undefined
     sc?.setData(scopeRef.current as never)
     // 편의시설 (P19-1): 분류는 visibility, 하위 분류는 setFilter·setPaintProperty만 (소스·레이어를 다시 만들지 않음)
@@ -700,7 +721,7 @@ export default function MapView({ insets }: { insets: Insets }) {
   }, [])
   useEffect(() => {
     if (loaded) applyState()
-  }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, radiusFC, poiSel, hidden, regDim, scope])
+  }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, routeGeo, radiusFC, poiSel, hidden, regDim, scope])
   // P32 C-4: 핀 색·묶음 개수는 소스 데이터만 갈아 끼운다(지도 자료를 다시 받지 않음)
   useEffect(() => {
     const map = getMap()
@@ -1156,10 +1177,12 @@ export default function MapView({ insets }: { insets: Insets }) {
             if (map && !map.hasImage(HATCH_ID)) map.addImage(HATCH_ID, hatchImage(colors.regulation))
             for (const h of ZONE_HATCHES)
               if (map && !map.hasImage(h.imageId)) map.addImage(h.imageId, hatchImage(h.color, h.size, h.lineWidth, h.alpha))
+            // P33 F 버스 노선 방향 화살표
+            if (map && !map.hasImage(ROUTE_ARROW_IMAGE)) map.addImage(ROUTE_ARROW_IMAGE, arrowImage())
           }
           addHatch()
           map?.on('styleimagemissing', (e: { id: string }) => {
-            if (e.id === HATCH_ID || ZONE_HATCHES.some((h) => h.imageId === e.id)) addHatch()
+            if (e.id === HATCH_ID || e.id === ROUTE_ARROW_IMAGE || ZONE_HATCHES.some((h) => h.imageId === e.id)) addHatch()
             else if (map && CHIP_IDS.has(e.id) && chipsRef.current) addChips(map, chipsRef.current, e.id)
           })
           // 생활 인프라 칩 (P18): 한 번 만들어 두고, 스타일이 바뀌어 빠지면 위에서 다시 넣는다

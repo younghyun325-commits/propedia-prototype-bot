@@ -11,6 +11,7 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import type { BusStopProps, PoiProps, SchoolProps, StationProps } from './data'
+import { SCHOOL_LEVEL_KEY } from '../../../config/infraColors'
 import {
   POI_KEYS, clusterFilter, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer, poiSelectedLayer, poiSourceId,
 } from './poiSelect'
@@ -47,6 +48,8 @@ export type InfraData = {
 }
 
 const HAS_COUNT = ['has', 'point_count']
+/** P33 E 학교 칩: level(초·중·고)마다 무지개 색 칩, 모르면 예전 흰 칩 */
+export const SCHOOL_ICON_EXPR = ['match', ['get', 'level'], ...Object.entries(SCHOOL_LEVEL_KEY).flatMap(([lv, k]) => [lv, `chip-${k}`]), 'chip-school']
 const cluster = (id: string, source: string): LayerSpecification => ({
   id, type: 'circle', source, filter: HAS_COUNT as never, maxzoom: CLUSTER_MAX_ZOOM + 1,
   paint: {
@@ -90,7 +93,7 @@ export function infraLayers(d: InfraData, hl: string, poiOn: Record<string, stri
   const out: LayerSpecification[] = []
   for (const k of POI_KEYS) if (d.pois[k]) out.push(...poiLayers(k, poiOn[k] ?? [], hl))
   if (d.schools)
-    out.push(cluster('schools-cluster', S.schools), icon('schools-icon', S.schools, 'chip-school'), ring('schools-selected', S.schools, hl, 15))
+    out.push(cluster('schools-cluster', S.schools), icon('schools-icon', S.schools, SCHOOL_ICON_EXPR), ring('schools-selected', S.schools, hl, 15))
   if (d.bus)
     out.push(
       icon('bus-icon', S.bus_stops, ['case', ['get', 'central_lane'], 'chip-bus-central', 'chip-bus'], { minzoom: BUS_MIN_ZOOM } as never),

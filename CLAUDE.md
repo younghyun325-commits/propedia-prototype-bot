@@ -461,10 +461,33 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   규제는 P30 `regulationImpact`(읽기만, D12). 규칙은 docs/plan/P32-fit-rules.md, 결정 D11~D14(DECISIONS.md).
 - (P32) `countMatchingComplexes`는 이름·인자·반환 모양 그대로 속만 초록 개수(`byStatus` 추가). 알림 `formatChangeNotice`("초록 +3 · 빨강 −2", 0 생략, 모두 0이면 "단지 색은 그대로예요"),
   조건 넓혀 보기는 초록 기준("…더하면 초록 n곳", 잠기지 않은 후보 0이면 잠긴 후보를 펼침 — D14). 칩 바 "초록 n곳 · 노랑 m곳".
-- (P32) S13 '이 동' 탭 "가격(추정 중심)·교육 조건은 맞는 단지×평형대"(assetRows matches)와 초록은 정의가 다르고 초록 ⊆ 그 수(동별 초록 ≤ 탭 숫자, cross-screen-numbers). 칩 바 초록(이 동) = '이 동' 초록.
+- (P32) S13 '이 동' 탭 "가격·교육 조건 맞음(추정 중심) 단지×평형대"(P33 이름, assetRows matches)와 초록은 정의가 다르고 초록 ⊆ 그 수(동별 초록 ≤ 탭 숫자, cross-screen-numbers). 칩 바 초록(이 동) = '이 동' 초록.
 - (P32) 지도 핀 = 같은 결과(lib/fitStore `selectComplexFitMap`, P35 3D도 이것만 읽음): 28px(+1px 진한 선)·누르는 영역 44px·고른 단지 36px+후광, 아이콘은 HTML 마커,
   줌 14 이하 묶음 clusterProperties "초록 3 · 노랑 5"(map/fitPins.ts). 조건이 바뀌면 300ms 뒤 `setData`만(스타일·지도 자료 다시 받지 않음). 범례(panel/FitLegend.tsx): 조건 한 줄(conditionChips `chipLine`),
   네 줄 필터(aria-pressed, 여러 개), 예산 없음 [넣기](lib/chipEditorRequest → 보유 자산 칩), 판정 기준 창. 인스펙터·S14 "왜 이 색이에요?"(components/fit/FitWhy.tsx), S12 상태 칸은 표 평형대 하나 기준(`statusForBand`).
+
+- (P33) **"조건 맞음"(가격·교육, 추정 중심 기준)은 늘 "가격·교육 조건 맞음(추정 중심)"으로 쓴다**(S12 열·정렬, S13 '이 동' 탭, 같은 뜻 문장은 "가격·교육 조건 맞는 …"). 신호등 초록 "조건에 맞아요"와 다른 말이다.
+  화면 문구(src, 주석 제외)에 "가격·교육"이 붙지 않은 "조건 맞음·조건 맞는"이 없게 tests/p33-terms가 막는다(D16 잠정). 범례 아래 "위치 정보가 없는 단지 n곳은 지도에 안 보여요"(fitView `fitNoLocationNote`).
+- (P33) **지도 레이어 색·선 모양은 src/config/mapStyles.ts 한 곳**(색 값은 colors.ts): 세 구역 `ZONE_STYLE`(도시계획사업 #eb6834 실선 2px + 면 15% / 의제처리구역 #13865f 실선 + #1baf7a 15% + 45° 빗금 /
+  지구단위계획구역 #6250d6 점선, 면 없음), 고시 연결 선 `GOSI_LINK_STYLE`(포함 실선 / 포함될 수 있음 점선 / 참고 가는 점선), 선택 굵기 `SELECT_STYLE`. 대시는 선 굵기 배수(`LINE_DASH`, SVG는 `dashPx`).
+  지도(reference.ts refGeoLayers·layers.ts 필지 선)와 범례(LayerSwatch `ZoneSwatch`·`LinkSwatch`, MapMarksLegend)가 같은 상수(tests/p33-map-styles). 빗금은 코드로 만든 그림(`hatchImage`, 이미지 파일 없음).
+  필지 판정 대응(D19 잠정): included → 포함, likely(지도 대조) → 포함될 수 있음, possible(대표 지번만) → 참고. 화면 이름은 `linkLabelOf`(자료 파일 문구는 고치지 않음, 지도 묶음에서만 바꿈).
+  참고 레이어 2종은 H-06으로 계속 꺼짐(스타일·범례만 준비), 지구단위계획구역은 WMS 준비 중이라 그림만.
+- (P33) '지도 위 표시' 범례(panel/MapMarksLegend.tsx, FitLegend `extra` 자리): 켜져 있고 manifest ready인 레이어만(세 구역·고시 연결 선·고른 버스 노선), 줌 안내는 ZoomHint 그대로.
+  FitLegend는 보이는 지도 높이(insets 위아래) 안에서 스크롤해 하단 시트·인스펙터를 가리지 않는다.
+- (P33) **용도지역 색인**(panel/ZoningLegend.tsx, src/config/zoningExplain.ts): 브이월드 범례이미지 API로 확인한 색(2026-11-20, 그림은 docs/plan/P33-zoning-legend/ — git 제외), 강남구에 있는 9종만
+  (브이월드 데이터 API 393개 도형), 한 줄 설명은 숫자 없이 40자 이하·검토 전(H-52 범위), 거의 같은 색(ΔE < 3)은 "지도에서 …과 거의 같은 색이에요". 지도 그림(WMS lt_c_uq111)은 프록시가 없어 '준비 중' →
+  '색인 보기'로 연다. 표본 5곳 WMS 화소(흰 바탕에 겹침) = 색인 색(scripts/map/probe-zoning-sample.ts). 확인 스크립트는 개발 중 1회용(probe-zoning-legend·count·sample, 결과를 저장하지 않음).
+- (P33) **생활 인프라 무지개**(src/config/infraColors.ts): 목록 위 → 아래 = 색 순서. 줄 11개(초·중·고(학교 level)·지하철역·버스정류장·슈퍼마켓·편의점·병원·의원·약국·카페·학원) → 색 묶음 9개
+  (장보기 = 슈퍼마켓·편의점, 병원·약국 = 병원·의원·약국, D20 잠정, infraRainbow9). 지도 칩은 둥근 사각(단지 핀은 원), 그림 색 pickInk(대비 3:1 이상), 노랑·주황 진한 테두리 1px.
+  지도 칩(infra/icons.ts CHIPS)·패널 칩(InfraRows `ChipSwatch`, 학교 세 줄 `SchoolLevelRows`)이 같은 상수(tests/p33-infra).
+- (P33) **버스 노선 선**(infra/routeLine.ts, D15 잠정 = 계획 D20 (a)): OA-1095는 지금 키로 401이라 받지 않고, 원본 스냅샷 bus_routes.json의 강남구 정류장 순서(배열 순서 = 순번)로 직선을 잇는다.
+  이웃 정류장 1.5km 넘으면 끊음(`ROUTE_GAP_M`), 회차 = 첫 정류장에서 가장 먼 정류장(뒤가 돌아오면, "강남구 안 정류장 기준"), 노선 색(버스 초록) 4px + 흰 외곽 + 화살표(symbol-placement line, 코드 그림) + 회차 흰 원.
+  범례에 "실제 도로와 다를 수 있어요". `MAP_FLAGS.busRoute` 켬(정류장 인스펙터에서 노선 번호를 눌러 고름). 새 자료를 받지 않아 새 관문 없음.
+- (P33) **3D 건물 색 자리**(colors.ts `building3d`, P35에서 씀): 일반 #d6d4cf · 미래 A 하늘색 #5fb4ea 0.55 · 미래 B 흰색 0.7 · 철거 일반 0.35. 표는 `npm run report:colors` → docs/plan/P33-color-table.md
+  (src/lib/colorTable.ts 결과 그대로, 손으로 고치지 않음 — tests/p33-color-table). 색 검사기는 src/lib/colorCheck.ts(OKLab ΔE×100, 색약 = Machado 2009 녹색약·적색약 중 작은 값). 권장 A(D18 잠정).
+- (P33) 테스트는 Vitest `maxWorkers: '50%'`(시간 제한 30초 그대로, skip 금지 — tests/p33-flaky). `review:screens`는 화면 60초·명령 30초 제한, 실패는 적고 다음 화면, 끝나면 프로세스 트리째 끔,
+  시작할 때 남은 미리보기·Chrome 정리, REVIEW_ONLY는 자기 보고서만 씀(scripts/review/runner.ts `REPORT_OWNERS`, tests/p33-review-runner). `REVIEW_ONLY=p33` → docs/review/MAP_P33.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -536,6 +559,10 @@ src/engine/conditions/     P31 조건 프로필(types·fields 필드 정의·mer
 src/lib/conditionProfileStore.ts P31 store 읽기·쓰기(ensureProfile·applyConditionChanges·되돌리기·자동값·제안), conditionProfileModel.ts(파생 후보·개수 입력·300ms), useConditionCalc.ts, conditionChips.ts, quickStart.ts
 src/engine/fit.ts          P32 단지 조건 비교(신호등) 판정. lib/fitView.ts(문구·색)·fitStore.ts(selectComplexFitMap)·chipEditorRequest.ts, components/fit/(FitBadge·FitWhy·FitCell)
 src/features/map/map/fitPins.ts P32 신호등 핀·묶음 레이어(순수), panel/FitLegend.tsx·fitLegendModel.ts 범례·필터·판정 기준 창. docs/plan/P32-fit-rules.md
+src/config/mapStyles.ts    P33 지도 레이어 색·선 모양(세 구역·고시 연결 선·선택), infraColors.ts(생활 인프라 무지개), zoningExplain.ts(용도지역 색인)
+src/features/map/panel/    P33 MapMarksLegend.tsx·mapMarksModel.ts(지도 위 표시), ZoningLegend.tsx, BusRouteLegendRow.tsx. infra/routeLine.ts(버스 노선 선, 순수)
+src/lib/colorCheck.ts      P33 색 검사기(OKLab ΔE·적록색약·겹친 색), colorTable.ts(3D 색 후보 표), zoningView.ts. docs/plan/P33-color-table.md
+scripts/review/runner.ts   P33 review:screens 시간 제한·정리·보고서 주인. scripts/map/probe-*.ts·scripts/transit/probe-bus-api.ts 개발 중 1회 확인용(저장 안 함)
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
 docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
 public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
@@ -688,6 +715,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
+| `npm run report:colors`             | P33 3D 건물 색 후보 표 → docs/plan/P33-color-table.md(colors.ts 값으로 계산, `-- --check`면 다르면 실패) |
 | `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
 | `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
@@ -894,6 +922,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P30 규제 표시 바로잡기(regulations.yaml·규제 칩 → 인스펙터·표기 통일·토지거래허가 판정·끝나는 날)** ← 완료(2026-11-20, 배포 없음, 관문 H-53 open)
 - **P31 조건 프로필·조건 칩 바·질문 3개로 시작(persist v9·countMatchingComplexes·조건 넓혀 보기·지도 위 줄·배경 지도 버튼 겹침)** ← 완료(2026-11-20, 배포 없음, 결정 D9·D10 잠정)
 - **P32 단지 신호등(fit.ts 판정·지도 핀·묶음·범례 필터·왜 이 색이에요?·S12/S14 상태 칸·3D용 선택자)** ← 완료(2026-11-20, 배포 없음, 결정 D11~D14 잠정)
+- **P33 범례·색 정리와 생활 인프라(색 상수 한 곳·세 구역·고시 연결 선·지도 위 표시·용도지역 색인·무지개 아이콘·버스 노선 선·3D 색 자리) + P32 후속(테스트 안정·검토 실행기·이름)** ← 완료(2026-11-20, 배포 없음, 결정 D15~D20 잠정)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1339,3 +1368,19 @@ I: 금지어 '적합' 추가(쓰인 곳 0), 용어 사전 '추정 등급'·'조�
 끝: 테스트 1,622개(+1 건너뜀, +49), lint 0 오류·경고 29, 첫 화면 JS 104.9KB(8파일, +0.1KB, fit.ts는 화면 묶음), review:screens(LAYOUT 넘침 0·P28 468·P31 겹침 18 통과, P32 캡처 11장), check:release --preview 막힘 그대로.
 해석: 어느 평형대도 거래 기록이 없는 단지는 "평형대 없음"(빨강)이 아니라 회색. 실거주 가격 기준은 고정한 가격 기준 → 고정한 검토 가격 → 최대 매입가. 판정하지 않는 선호 조건('꼭')은 노랑, 받을 보증금 ≥ 추정 시세는 노랑.
 범례 개수는 지도에 보이는 단지, '이 동' 탭은 위치 없는 단지 포함(문구로 구분). 창 1024px 미만에서는 범례를 접어 시작(하단 시트와 겹침). 세 커밋은 파일 묶음으로 나누고 각 커밋 상태에서 verify를 따로 돌렸다. review:screens에 REVIEW_ONLY=p32(캡처만, LAYOUT_P28·탭 보고서를 덮어쓰지 않음).
+
+**2026-11-20 · P33** — 범례·색 정리와 생활 인프라 + P32 후속. 배포 없음(push·vercel·remote 변경 안 함, vendor/map-origin·fit.ts·신호등 색·H-06 레이어 안 건드림). 시작: e45b825, git 깨끗(옛 stash P19 WIP 그대로),
+테스트 1,622개(+1 건너뜀)·lint 경고 29·첫 화면 JS 104.9KB(8파일)·verify 109초, check:release --preview 막힘 H-07·H-12·H-52·H-53.
+A-1: P32b 첫 verify의 시간 초과 12건은 기록이 없어 재현으로 찾았다 — verify·단독 테스트 3번 모두 시간 초과 0(가장 느린 테스트 8.7초·파일 26초). 테스트 두 벌을 동시에 돌리면(다른 무거운 작업과 겹친 상황)
+가장 느린 테스트 16.1초·파일 37.8초로 늘어 30초 제한에 가까워짐 → 원인은 Windows 16코어에서 기본 작업자 15개의 경합. `maxWorkers: '50%'`: 혼자 59 → 65초, 겹쳐도 가장 느린 테스트 8.3초·두 벌 합 115 → 106초.
+시간 제한은 그대로(30초), skip 없음. A-2: review:screens 화면 60초·DevTools 명령 30초 제한(넘으면 실패로 적고 탭을 새로 열어 다음 화면, 늦게 도는 명령은 세대 번호로 막음), finally에서 taskkill /T /F,
+시작할 때 남은 미리보기·Chrome·임시 프로필 정리(첫 실행에서 임시 프로필 1개 지움), 부분 실행은 자기 보고서만(REPORT_OWNERS). S16 멈춤은 재현 안 됨(앱에 confirm·alert·beforeunload 없음, 응답 없는 DevTools 명령이 원인일 것으로 추정 — 이제 30초 뒤 실패로 넘어감).
+A-3: "가격·교육 조건 맞음(추정 중심)"(S12 열·정렬·필터·빈 상태, S13 탭·범례, 기대값 표 이름 2개, 값 변화 0), TERMS.md "조건 맞음" 4 → 0. A-4: 범례 아래 위치 없는 단지 수.
+B: mapStyles.ts(세 구역·고시 연결 선·선택), 참고 레이어 2종 주황 실선·청록 빗금(H-06으로 꺼진 채 — 배포·미리보기에서 안 보임), 필지 선 3종(포함 0·포함될 수 있음 17·참고 2), 3D 색 자리와 표(권장 A 하늘색: 바탕·일반 건물과 색약 ΔE 5.3, B 흰색 0.0).
+C: 신호등 범례 아래 '지도 위 표시'(900×1.25에서 하단 시트를 가리던 것을 찾아 보이는 지도 높이 안 스크롤로 고침). D: 용도지역 레이어는 브이월드 WMS(프록시 없어 준비 중), 범례이미지 API로 색 확인, 강남구 9종(2종일반 155·1종일반 105·일반상업 62·3종일반 28·준주거 21·1종전용 10·자연녹지 9·생산녹지 1·근린상업 1),
+표본 5곳 지도 화소 = 색인 색(5/5). E: 학교 초 34·중 24·고 21(나누지 못한 0), 11줄 → 9색. F: OA-1095 401(두 키 모두) → 지금 자료로 직선, 288개 노선 중 끊긴 노선 23·회차 표시 159, 표본 146·340·472·3412·N13 모두 한 줄·빠진 정류장 0.
+첫 화면 JS: 같은 8파일, 엔트리 모듈 추가 없음. 측정값은 해시가 든 지연 묶음 이름 때문에 빌드마다 ±0.02KB 흔들린다(P32 코드를 오늘 다시 빌드해도 105.0KB, 엔트리 27.12 / P33a 27.11 / P33b 27.14KB) —
+P33b에서 페이지 묶음이 mapStyles를 싣지 않게 필지 배지 이름 바꾸기를 인스펙터로 옮겼다. 끝: 테스트 1,674개(+1 건너뜀, +52), lint 0 오류·경고 29, verify 3회 연속 통과(117·115·118초), review:screens 전체 715초(멈춤·실패 0, 가로 넘침 0·P28 468·탭 9·P29 6·P30 5·P31 겹침 18·P33 캡처 7 통과).
+결정 D15(계획 D20)·D16(새)·D17(새, P32 해석 5)·D18(계획 D26)·D19(새)·D20(새), 모두 잠정. 새 관문 없음(버스 자료를 받지 않음).
+해석: 범례 개수 범위(지도에 보이는 단지)와 '이 동' 탭(위치 없는 단지 포함)은 문구 그대로 두고 범례 아래 위치 없는 단지 수를 더했다. 지구단위계획구역은 자료(도형)가 없어 지도에 그릴 수 없고 상수·범례 그림만 준비했다.
+겹친 곳 캡처(p33-overlap-zones)는 지도에 세 구역을 그릴 수 없어 레이어 패널의 세 구역 그림으로 대신했다. 버스 노선 색은 새 색을 만들지 않고 생활 인프라 버스 색(초록)을 썼다.

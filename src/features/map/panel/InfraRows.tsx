@@ -8,24 +8,58 @@ import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { UI } from '../copy/ui'
 import type { InfraLayer, PoiCategory } from '../infra/data'
 import { ICON_OF, INK } from '../infra/icons'
+import { INFRA_KEY_GROUP, SCHOOL_LEVEL_KEY, infraColorOf } from '../../../config/infraColors'
 import { clickCat, clickSub, poiNode, solo, triCat, type PoiSel, type Tri } from '../infra/poiSelect'
 import { useMapStore } from '../state/useMapStore'
 import { Tooltip } from '../ui/Floating'
 import { ZoomHint } from './ZoomHint'
 
-const ICON_FOR_LAYER: Record<string, string> = { schools: 'school', stations: 'station', bus_stops: 'bus' }
+const ICON_FOR_LAYER: Record<string, string> = { schools: 'school-elementary', stations: 'station', bus_stops: 'bus' }
 
-/** 흰 원형 칩 + 아이콘 (지도와 같은 모양) */
+/**
+ * 색 칩 + 아이콘(지도와 같은 모양·색, P33 E: 둥근 사각 무지개 칩 — src/config/infraColors.ts).
+ * 노랑·주황은 진한 테두리, 그 밖은 옅은 회색 테두리(흰 패널 위에서 칩 모양이 보이게, 지도는 흰 테두리)
+ */
 export function ChipSwatch({ icon, small = false }: { icon: string; small?: boolean }) {
   const Icon = ICON_OF[icon]
   const s = small ? 16 : 20
+  const c = infraColorOf(icon)
+  const fill = c?.fill ?? '#ffffff'
+  const ink = c?.ink ?? INK
+  const border = c ? (c.border === '#ffffff' ? 'rgba(0,0,0,0.18)' : c.border) : INK
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-white"
-      style={{ width: s, height: s, border: `1.5px solid ${INK}` }}
+      className="inline-flex shrink-0 items-center justify-center"
+      style={{ width: s, height: s, borderRadius: Math.round(s * 0.25), backgroundColor: fill, border: `${c ? c.borderWidth : 1.5}px solid ${border}` }}
+      data-chip={icon}
+      data-fill={fill}
+      data-ink={ink}
     >
-      {Icon && <Icon size={Math.round(s * 0.6)} color={INK} strokeWidth={2} />}
+      {Icon && <Icon size={Math.round(s * 0.6)} color={ink} strokeWidth={2} />}
+    </span>
+  )
+}
+
+/** P33 E 학교 세 줄(초·중·고): 색 칩 + 그림 + 이름(색만으로 나누지 않음). 학교 자료 level 값으로 나눈다 */
+export function SchoolLevelRows() {
+  return (
+    <ul className="mt-1 ml-6 space-y-0.5 text-xs text-ink-muted" data-testid="school-level-rows" aria-label="학교 종류">
+      {Object.entries(SCHOOL_LEVEL_KEY).map(([level, key]) => (
+        <li key={key} className="flex items-center gap-1.5" data-testid="infra-row" data-key={key} data-group={INFRA_KEY_GROUP[key]}>
+          <ChipSwatch icon={key} small />
+          <span className="text-ink">{level}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** 학교 행 색 칩: 초·중·고 세 칩 겹침 */
+export function SchoolSwatch() {
+  return (
+    <span className="flex min-w-7 justify-center -space-x-1.5" data-testid="school-swatch">
+      {Object.values(SCHOOL_LEVEL_KEY).map((k) => <ChipSwatch key={k} icon={k} small />)}
     </span>
   )
 }
