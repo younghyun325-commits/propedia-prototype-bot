@@ -81,7 +81,7 @@ export const NOT_READY_RE = /Pending|TODO|준비 중/g;
  *   문구를 "지금은 쓰지 않아요 + 이유"로 바꾸는 일은 P19 범위(A만 화면 변경) 밖이라 남겼다.
  */
 export const NOT_READY_ALLOW: Partial<Record<ScreenId, string>> = {
-  S01: '매물 유형(빌라·단독·재건축)·선호 조건 카테고리: 자료·판정 기준 없음(H-44)',
+  S01: '매물 유형(빌라·단독·재건축)·선호 조건 카테고리: 자료·판정 기준 없음(H-44). P31 시작 카드 "AI 대화로 채우기"(P39에서 엶)',
 };
 
 /**
@@ -138,9 +138,14 @@ export async function renderReady(presetId: PresetId, id: ScreenId, mutate?: (s:
 }
 
 export async function smokeScreen(presetId: PresetId, id: ScreenId): Promise<ScreenResult> {
+  return smokeScreenWith(() => applyPresetState(presetById(presetId).build()), id);
+}
+
+/** P31 시작 상태를 직접 만드는 함수로 화면 하나를 검사(질문 3개만 답한 상태 등 테스트 전용 고정 자료) */
+export async function smokeScreenWith(setup: () => void, id: ScreenId): Promise<ScreenResult> {
   resetAllDataCaches();
   localStorage.clear();
-  applyPresetState(presetById(presetId).build());
+  setup();
   const screen = SCREENS.find((s) => s.id === id)!;
   const router = createMemoryRouter(routes, { initialEntries: [screen.path] });
   render(<RouterProvider router={router} />);

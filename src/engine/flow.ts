@@ -11,6 +11,7 @@
  * - P11: S13(P13부터 동네 지도)은 S09 미완료여도 들어간다(장소 탐색만 하는 경우).
  * - P14: S13 → S14(즐겨찾기 정리) → S15~S17(준비 중, NOT_READY). S14 완료 조건은 즐겨찾기 1개 이상(favoritesDone).
  *   S13의 '다음'은 지도 아래 바("다음 · 즐겨찾기 정리 (n개)", 0개면 비활성, P15 A-1). 마지막 화면은 S17.
+ * - P31: 질문 3개로 시작(quickStart)하면 S01을 완료로 보고 S02~S11 없이 S12~S14에 들어간다(QUICK_START_OPEN). 경로·진행률 계산은 그대로.
  * - P18: S15 중개사무소 찾기 → S16 통화 준비 → S17 통화 기록을 연다(준비 중 없음). 완료 조건:
  *   S15 담은 사무소 1곳 이상(contactsDone), S16 준비 화면을 연 적 있음(callPrepDone), S17 기록 1건 이상(callLogsDone).
  *   S15·S16은 완료 조건을 채워야 "다음"으로 간다. S17이 마지막 화면이고 progress 100%.
@@ -33,7 +34,12 @@ export interface FlowState {
   callPrepOpened?: boolean;
   /** P18 S17 통화 기록 수 */
   callLogs?: number;
+  /** P31 질문 3개로 시작했는지(S01 완료로 보고 S02~S11 없이 S12~S14에 들어간다) */
+  quickStart?: boolean;
 }
+
+/** P31 F-4 질문 3개로 시작하면 자세한 자금 조달(S02~S11) 없이 들어가는 화면 */
+export const QUICK_START_OPEN: readonly ScreenId[] = ['S12', 'S13', 'S14'];
 
 /** 아직 만들지 않은 화면(다음 버튼을 "준비 중"으로 막는다). P18: 없음(S15~S17을 열었다) */
 export const NOT_READY_SCREENS: readonly ScreenId[] = [];
@@ -65,6 +71,7 @@ export type EntryBlock = 'funding_incomplete' | 'not_ready';
 /** target 화면에 들어갈 수 없는 이유(없으면 null) */
 export function entryBlock(state: FlowState, target: ScreenId): EntryBlock | null {
   if (NOT_READY_SCREENS.includes(target)) return 'not_ready';
+  if (state.quickStart && QUICK_START_OPEN.includes(target)) return null;
   if (NEEDS_FUNDING.includes(target) && state.fundingReady === false) return 'funding_incomplete';
   return null;
 }

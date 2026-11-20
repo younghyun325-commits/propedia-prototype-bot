@@ -5,6 +5,7 @@ import { FUNDING_SUBSTEPS, SCREENS, STEPS, type ScreenDef } from '../screens';
 import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { useSearchDialog } from '../store/searchDialog';
+import { QUICK3_FLOW_NOTE } from '../lib/quickStart';
 import { DataDatesLazy } from '../lazyScreens';
 import { SOURCES_LINK_TEXT } from './Disclaimer';
 import { GLOSSARY_LINK_TEXT, GLOSSARY_PATH } from '../lib/termCopy';
@@ -74,6 +75,7 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
   const [now] = useState(() => Date.now());
   const closeConfirm = useCallback(() => setConfirmOpen(false), []);
   const flow = useFlowState();
+  const flowQuick = flow.quickStart === true;
   const skipped = new Set(skippedScreens(flow));
   const undecided = new Set(undecidedScreens(flow));
   /** 하위 항목의 화면이 모두 경로에서 빠졌으면 "건너뜀" */
@@ -163,6 +165,11 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         </button>
 
         <p className="mb-2 mt-6 px-2 text-xs text-ink-muted">투자 흐름</p>
+        {flowQuick && (
+          <p className="mb-2 px-2 text-xs leading-5 text-primary-ink" data-testid="quick-start-note">
+            {QUICK3_FLOW_NOTE}
+          </p>
+        )}
         <nav aria-label="투자 흐름">
           <ol className="space-y-1">
             {STEPS.map((st) => {

@@ -456,6 +456,21 @@ async function main(): Promise<void> {
         fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
         console.log(`[P31] ${file}`);
       }
+      // 질문 3개(1280·보통): 1·2·3 → 구간을 눌러 확인 화면
+      await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+      await evalJs(`localStorage.clear(); true`);
+      for (const step of ['1', '2', '3', 'confirm'] as const) {
+        if (step !== 'confirm') await s('Page.navigate', { url: `${origin}/analyze/conditions?quick=${step}` });
+        else await evalJs(`document.querySelector('[data-testid="quick3-range-r3"]')?.click(); true`);
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`document.querySelector('[data-testid="quick3"]')?.getAttribute('data-step') === '${step}'`)) && Date.now() - t1 < 25_000)
+          await sleep(250);
+        await sleep(step === 'confirm' ? 1800 : 700);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const file = `p31-quick3-${step}-1280-x1.png`;
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        console.log(`[P31] ${file}`);
+      }
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'STACK_P31.md'), p31Markdown(rows), 'utf8');
       const bad = rows.filter((r) => p31StackProblems(r).length);
       if (bad.length) {

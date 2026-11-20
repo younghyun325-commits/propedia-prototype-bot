@@ -733,6 +733,7 @@ export function useFlowState(): FlowState {
   const contacts = useAnalysisStore((st) => st.contactPlan.length);
   const callPrepOpened = useAnalysisStore((st) => Object.keys(st.callPrep).length > 0);
   const callLogs = useAnalysisStore((st) => st.callLogs.length);
+  const quickStart = useAnalysisStore((st) => !!st.conditionProfile?.quickStart);
   return {
     loanChoice: funding.loanChoice,
     loanTypes: funding.loanTypes,
@@ -740,6 +741,7 @@ export function useFlowState(): FlowState {
     contacts,
     callPrepOpened,
     callLogs,
+    quickStart,
   };
 }
 

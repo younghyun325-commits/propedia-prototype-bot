@@ -80,8 +80,8 @@ function ChipButton({
       data-locked={c.locked ? 'true' : 'false'}
       onClick={(e) => onOpen(c, e.currentTarget)}
       onKeyDown={onKey ? (e) => onKey(e, idx) : undefined}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-white text-left ${
-        compact ? 'px-2.5 py-1 text-xs' : 'min-h-9 px-3 py-1 text-sm'
+      className={`inline-flex items-center gap-1.5 rounded-full border bg-white text-left ${
+        compact ? 'max-w-full flex-wrap gap-y-0.5 break-keep px-2.5 py-1 text-xs' : 'min-h-9 shrink-0 whitespace-nowrap px-3 py-1 text-sm'
       } ${c.dashed ? 'border-dashed border-ink-muted/60' : 'border-solid border-primary-border'} hover:bg-surface`}
     >
       <span className="text-ink-muted">{c.label}</span>
@@ -320,7 +320,8 @@ function CountText({ calc }: { calc: ConditionCalc }) {
   );
 }
 
-export default function ConditionChipBar({ screen }: { screen: 'S12' | 'S13' | 'S14' | 'quick3' }) {
+/** wrap: 칩을 여러 줄로 모두 보임(질문 3개 확인 화면 — 요약 버튼으로 접지 않음) */
+export default function ConditionChipBar({ screen, wrap = false }: { screen: 'S12' | 'S13' | 'S14' | 'quick3'; wrap?: boolean }) {
   const calc = useConditionCalc();
   const navigate = useNavigate();
   const chips = buildChips(calc.profile, { dongName: calc.dongName, limitTarget: calc.limitTarget });
@@ -352,13 +353,13 @@ export default function ConditionChipBar({ screen }: { screen: 'S12' | 'S13' | '
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {/* 넓을 때: 칩 줄 */}
-        <div className="hidden min-w-0 flex-1 items-center gap-2 @[1100px]:flex">
+        <div className={wrap ? 'flex min-w-0 flex-1 items-center gap-2' : 'hidden min-w-0 flex-1 items-center gap-2 @[1100px]:flex'}>
           <div
             ref={rowRef}
             role="toolbar"
             aria-label="조건 칩"
             aria-orientation="horizontal"
-            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
+            className={`flex min-w-0 flex-1 items-center gap-1.5 ${wrap ? 'flex-wrap' : 'overflow-x-auto'}`}
             style={fadeStyle}
             data-testid="condition-chip-row"
           >
@@ -381,6 +382,7 @@ export default function ConditionChipBar({ screen }: { screen: 'S12' | 'S13' | '
           )}
         </div>
         {/* 좁을 때: 요약 버튼 */}
+        {!wrap && (
         <button
           type="button"
           aria-haspopup="dialog"
@@ -391,6 +393,7 @@ export default function ConditionChipBar({ screen }: { screen: 'S12' | 'S13' | '
           {chipSummary(chips)}
           <IconChevronDown width={14} height={14} />
         </button>
+        )}
         {loanChip && (
           <button
             type="button"

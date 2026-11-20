@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Accordion,
   Card,
@@ -57,6 +57,48 @@ import {
 import { getScreen } from '../../screens';
 import { listingAssetTypes, listingUse, useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import type { Quick3Step } from './Quick3Flow';
+import { IconChat, IconListCheck as IconDetail, IconArrowRight } from '../../components/Icons';
+
+/** P31 F 질문 3개로 시작(지연 로드) */
+const Quick3Flow = lazy(() => import('./Quick3Flow'));
+const QUICK_STEPS: readonly Quick3Step[] = ['1', '2', '3', 'confirm'];
+const AI_FILL_NOT_READY = '준비 중';
+
+/** P31 F-1 "어떻게 시작할까요?" 카드 3개 */
+function StartCards({ onQuick, onDetail }: { onQuick: () => void; onDetail: () => void }) {
+  const box = 'flex h-full w-full flex-col items-start gap-1 rounded-card border px-5 py-4 text-left';
+  return (
+    <section aria-labelledby="start-title" className="mb-6" data-testid="start-cards">
+      <h2 id="start-title" className="mb-3 text-lg font-semibold text-ink">
+        어떻게 시작할까요?
+      </h2>
+      <div className="grid gap-3 md:grid-cols-3">
+        <button type="button" className={`${box} border-primary-border bg-primary-soft-gradient hover:ring-1 hover:ring-primary-border`} onClick={onQuick} data-testid="start-quick3">
+          <span className="flex items-center gap-2 text-base font-semibold text-primary-ink">
+            질문 3개로 빠르게 <IconArrowRight width={16} height={16} />
+          </span>
+          <span className="text-sm text-ink-sub">활용 방식·집 종류·쓸 수 있는 돈만 답하고 지도부터 봐요</span>
+        </button>
+        <button type="button" className={`${box} cursor-not-allowed border-border bg-surface text-ink-muted`} disabled aria-disabled="true" data-testid="start-ai">
+          <span className="flex items-center gap-2 text-base font-semibold">
+            <IconChat width={16} height={16} />
+            AI 대화로 채우기
+            <span className="rounded bg-white px-1.5 py-0.5 text-xs font-normal ring-1 ring-border">{AI_FILL_NOT_READY}</span>
+          </span>
+          <span className="text-sm">AI와 나눈 대화를 붙여 넣어 조건을 채워요</span>
+        </button>
+        <button type="button" className={`${box} border-border bg-white hover:border-ink-muted/40`} onClick={onDetail} data-testid="start-detail">
+          <span className="flex items-center gap-2 text-base font-semibold text-ink">
+            <IconDetail width={16} height={16} />
+            하나씩 자세히
+          </span>
+          <span className="text-sm text-ink-sub">아래 화면에서 조건을 하나씩 골라요</span>
+        </button>
+      </div>
+    </section>
+  );
+}
 import EducationPrefs from './EducationPrefs';
 import { eduItem, normalizeEduPrefs } from '../../config/education';
 
@@ -194,6 +236,27 @@ function ReturnBanner() {
 }
 
 export default function S01ConditionsPage() {
+  const [search, setSearch] = useSearchParams();
+  const q = search.get('quick');
+  const quickStep = (QUICK_STEPS as readonly string[]).includes(q ?? '') ? (q as Quick3Step) : null;
+  const goQuick = (st: Quick3Step | null) => {
+    const next = new URLSearchParams(search);
+    if (st) next.set('quick', st);
+    else next.delete('quick');
+    setSearch(next);
+  };
+  if (quickStep)
+    return (
+      <ScreenLayout id="S01">
+        <Suspense fallback={<p className="text-sm text-ink-muted">불러오는 중…</p>}>
+          <Quick3Flow step={quickStep} go={goQuick} />
+        </Suspense>
+      </ScreenLayout>
+    );
+  return <S01Detail onQuick={() => goQuick('1')} />;
+}
+
+function S01Detail({ onQuick }: { onQuick: () => void }) {
   const c = useAnalysisStore((s) => s.conditions);
   const listing = useAnalysisStore((s) => s.listing);
   const prefSection = useAnalysisStore((s) => s.preferences);
@@ -418,8 +481,17 @@ export default function S01ConditionsPage() {
   return (
     <ScreenLayout
       id="S01"
+      top={
+        <StartCards
+          onQuick={onQuick}
+          onDetail={() => document.querySelector<HTMLElement>('[data-testid="s01-detail-start"]')?.focus()}
+        />
+      }
       left={
         <>
+          <span tabIndex={-1} data-testid="s01-detail-start" className="sr-only">
+            하나씩 자세히 고르기
+          </span>
           <ReturnBanner />
           {basic}
           {useCard}

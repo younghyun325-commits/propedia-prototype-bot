@@ -426,6 +426,34 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P30) src/lib/regulationImpact.ts는 P32 신호등용(이번에는 인스펙터 "나에게 무슨 뜻인가요?"에만). D21 기본값 (a) `LAND_PERMIT_RENTAL_SEVERITY = 'block'` 하나, 기간이 지나면 check.
   직접 거주 기간 숫자는 코드에 쓰지 않고 yaml obligations에서 읽는다.
 
+- (P31) **조건 프로필 = 값 + 출처 + 잠금(src/engine/conditions/). 계산 원본은 지금처럼 store 섹션이고, 프로필(store `conditionProfile`, persist v9)은 같은 값에 출처·잠금·확인·이력을 붙인다.**
+  값은 섹션과 늘 같게(칩·질문 3개는 `lib/conditionProfileStore applyConditionChanges`로 섹션에 쓰고, 자세히 입력(setSection)은 `reconcileProfile`이 via 'detail'로 따라감). 출처 우선순위
+  user_edited > user_stated > derived > llm_inferred > default, 합치기 `mergeField`·`applyChanges`(잠긴 값은 user_edited만, 그 밖은 제안 / 필수는 derived > llm_inferred / 선호는 llm_inferred 그대로 /
+  같거나 높으면 바꿈 / 바뀌면 잠기지 않은 파생만 다시 계산·zod·이력 한 줄, 되돌리기는 묶음 단위, 이력 최대 100묶음). 'ai'·'link'·llm_inferred는 P39에서 쓴다(타입·규칙·테스트만).
+  필드 대응표·마이그레이션 규칙은 docs/plan/P31-condition-fields.md. 새 섹션 키(모두 선택): `conditions.dongs`(관심 동, 비면 강남구 전체)·`conditions.moveIn`·`regions.bands`·`regions.officetelBands`
+  (여러 평형대, 2개 이상일 때만, `regions.band`는 S12 표 기준)·`regions.limitOverrideMan`(가격 기준 고정)·`preferences.levels`('있으면 좋음'만)·`funding.totalAssetsMan`(보유 자산 합계 직접 값, 있으면 세부의 합보다 먼저).
+- (P31) **v8 → v9 마이그레이션은 섹션을 바꾸지 않는다**(conditionProfile null = 옮기기 전, 처음 쓰는 화면이 섹션에서 만든다 — store·첫 화면 묶음에 엔진·zod를 넣지 않으려고).
+  기본값과 같으면 default, 다르면 user_edited + 잠금 + 확인, 선호 조건은 '꼭', S09 검토 가격 → user_edited, 보유 자산 세부가 있으면 합계 derived. 옮기기 전후 화면 숫자 같음(테스트).
+  손상 복구는 큰 틀만 store `salvageState`, 자세한 형식은 처음 쓸 때 zod(`ConditionProfileSchema`) — 틀리면 섹션에서 다시 만들고 백업 1개·안내 1회. 화면 설정은 프로필에 넣지 않는다(uiPrefs).
+- (P31) **`countMatchingComplexes(profile, data): Calc<{ total; byDong }>`(src/engine/matchCount.ts)는 P32에서 속을 fit.ts로 바꿔도 이름·인자·반환 모양을 유지한다.** 정의 = regions.ts `assetRows` `matches === true`
+  (가격·교육 모두 만족), 유형×평형대마다 세고 같은 단지는 한 번, '꼭'만 판정('있으면 좋음'은 세지 않음 — regionsModel `mustEduPrefsOf`도 같음), 관심 동이 있으면 그 동만, 기준 금액이 없으면 0 + `limit_unknown`.
+  평형대 하나면 S13 '이 동' 탭과 동별로 같다(테스트). S13은 평형대가 여러 개면 평형대마다 지역 입력을 만든다(지도 색·'이 동' 숫자).
+- (P31) **조건 칩 바(components/conditions/ConditionChipBar.tsx)**: S12·S14 맨 위(ScreenLayout sticky, 지연 로드)·S13 지도 맨 위(appLayer `conditionBar`), 다른 분석 화면은 요약 패널의 작은 칩 목록.
+  칩 순서 활용 방식·집 종류·평형대·관심 동·선호 조건("꼭 n · 있으면 좋음 m")·보유 자산(합계)·대출·가격 기준(최대 매입가 | 필요한 내 돈 기준)·입주 시기(값이 있을 때만).
+  출처는 아이콘 + 글자(lib/conditionChips `SOURCE_LABEL`, 질문 3개 구간은 "질문 3개에서 고름"), user_edited·confirmed는 실선·그 밖 점선, 잠기면 자물쇠 + "고정". 칩 = button + aria-haspopup="dialog",
+  ←/→·Home·End(roving), 편집 창 role="dialog"(body로 portal, 포커스 가두기, Esc → 칩으로 포커스), 칩을 열면 confirmed. 칩 바 폭 < 1100(@container)이면 "조건 n개 · 고정 m개 ▾".
+  P30 규제 칩과 섞지 않는다. 다시 계산은 300ms 뒤 한 번(`useDebounced`), 잠긴 파생 값은 제안 카드("보유 자산 기준 최대 매입가는 ○○이에요. 바꿀까요?"), 알림 문구는
+  engine/conditions/notice `formatChangeNotice` 한 곳(aria-live, 6초, [되돌리기]), 기록은 "조건 바뀐 기록"(상단바 '기록'과 다른 이름).
+- (P31) S13 지도 위 줄: ① 조건 칩 바 ② 동 칩 ③ 규제 칩, 좌측 패널·인스펙터는 위 줄 실제 높이(ResizeObserver, `--map-top-stack`) 아래. 세 줄 높이 합 > 150px(`MAP_TOP_STACK_MERGE_PX`)면 규제 칩을 동 칩 줄
+  오른쪽 끝으로 합친다. 배경 지도 버튼은 `mapControlShift`(insets.ts)만큼 비켜 인스펙터·접기 버튼과 겹치지 않는다(review:screens REVIEW_ONLY=p31 → docs/review/STACK_P31.md, 겹치면 실패).
+- (P31) 조건 넓혀 보기(engine/conditions/relax.ts): 0곳이면 잠기지 않은 조건을 한 칸씩(이웃 평형대 하나·'꼭' → '있으면 좋음'·관심 동 + 인접 동 bjd-adjacency.json) 넓혀 다시 세고,
+  1곳 이상만 많이 늘어나는 순 → 바꾸는 조건 적은 순 → 문장 가나다순 3개. 돈·가격 기준은 넓히지 않는다. 잠긴 조건은 접힌 "고정한 조건도 바꿔 보기". 적용하면 user_edited(via relax).
+- (P31) **질문 3개로 시작(S01 `?quick=1|2|3|confirm`, pages/analyze/Quick3Flow.tsx 지연 로드, lib/quickStart.ts)**: ① 활용 방식 ② 집 종류·평형대(㎡ 범위는 areaBand.ts 경계에서)
+  ③ 보유 자산(합계) 구간 5개(1·7·10·20·35억 — rules.yaml 규칙 숫자와 겹치지 않음, 예외 목록 없이 테스트) + 직접 입력 + "대출도 같이 볼까요?". 구간은 아래쪽 값 user_stated(점선), 직접 입력 user_edited.
+  대출은 먼저 대출 없이(loanChoice 'none'), "예"면 칩 "아직 안 넣음 [대출 넣기]"(→ S03). 확인 화면 "나머지는 이렇게 채웠어요" → [지도에서 보기] S13. flow.ts `quickStart`면 S12~S14는
+  S02~S11 없이 들어간다(`QUICK_START_OPEN`), 사이드바에 "질문 3개로 시작했어요 — …". "AI 대화로 채우기"는 준비 중(P39). 선호 조건 '꼭'/'있으면 좋음'(D9)·질문 3개 구성(D10)은 잠정 권장안.
+- (P31) `serializeForShare`(engine/conditions/share.ts)는 돈 필드(sensitive)를 늘 뺀다(P39 링크용, 이번에는 함수·테스트만). 상단바 '공유' 버튼은 지금 아무것도 내보내지 않는다(테스트).
+
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
 1. 한 문장 40자 안팎, 설명 하나는 3문장 이내.
@@ -492,6 +520,10 @@ data-src/complex-pnu-overrides.yaml P14 단지 대표 PNU·지도 연결 사람 
 data-src/regulations.yaml  P30 규제 지정 정보(유일한 원본) → scripts/build-regulations.ts → public/data/regulations.json(스키마 src/data/regulations.ts, 로더 loadRegulations.ts)
 src/lib/regulationText.ts  P30 규제 문구 한 곳(변형 3종·끝나는 날). landPermit.ts(필지 토지거래허가 판정)·regulationImpact.ts(P32 신호등용), config/regulationLinks.ts(자료 항목 → 규제)
 docs/plan/P30-regulation-sources.md P30 규제 문구 출처·표본 필지 조사(P30-overlap-pnus.md 아파트·오피스텔 겹침 47)
+src/engine/conditions/     P31 조건 프로필(types·fields 필드 정의·merge 합치기·profile 옮기기/맞추기·derive 파생·relax 조건 넓혀 보기·share·notice·schema), engine/matchCount.ts 개수 세기
+src/lib/conditionProfileStore.ts P31 store 읽기·쓰기(ensureProfile·applyConditionChanges·되돌리기·자동값·제안), conditionProfileModel.ts(파생 후보·개수 입력·300ms), useConditionCalc.ts, conditionChips.ts, quickStart.ts
+src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
+docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
 public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
 vendor/map-origin/         P13 원본 지도 web/src 사본(비교용, 빌드·린트·테스트 제외, ORIGIN.md)
 docs/map-inventory.md      P13 원본 지도 조사(스택·React 19 기능·서버 의존·데이터 출처·이식 판정)
@@ -638,7 +670,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:academies-seoul`     | P18 서울시 학원 교습소정보(OA-23036) → education-raw/academies-seoul.json(키 없으면 건너뜀, fetch:education 끝에 붙어 있음) |
 | `npm run report:data`               | P19 docs/DATA_ASOF.md(자료 파일·규칙 검증·꺼 둔 기능·추정 현황, 읽기만, 네트워크 없음) |
 | `npm run review:expected`           | P19 시나리오 1로 화면을 렌더해 핵심 숫자 → docs/review/expected.json + REVIEW_CHECKLIST.md 기대값 표 |
-| `npm run review:screens`            | P19 `npm run build` 뒤. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔 |
+| `npm run review:screens`            | P19 `npm run build` 뒤. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔. P31 `REVIEW_ONLY=p31`: 지도 위 줄 높이·배경 지도 버튼 겹침(docs/review/STACK_P31.md, 겹치면 exit 1)·칩 바·질문 3개 캡처 |
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
@@ -846,6 +878,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P26 관문 결정 기록·H-06 참고 레이어 끔·루트 vercel.json·보유 자산 이름·백업 bundle(push는 멈춤 조건으로 대기)** ← 완료(2026-11-16, 배포 없음)
 - **P29 쉬운 말·색 기반(용어 사전·<Term>·/glossary·colors.ts·줌 안내 말투·상단 바 넘침)** ← 완료(2026-11-20, 배포 없음, 관문 H-52 open)
 - **P30 규제 표시 바로잡기(regulations.yaml·규제 칩 → 인스펙터·표기 통일·토지거래허가 판정·끝나는 날)** ← 완료(2026-11-20, 배포 없음, 관문 H-53 open)
+- **P31 조건 프로필·조건 칩 바·질문 3개로 시작(persist v9·countMatchingComplexes·조건 넓혀 보기·지도 위 줄·배경 지도 버튼 겹침)** ← 완료(2026-11-20, 배포 없음, 결정 D9·D10 잠정)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1270,3 +1303,12 @@ E: 동 칩 줄 아래 규제 칩 줄(처음엔 좌측 패널과 인스펙터 사
 F: 필지 패널 토지거래허가 줄(판정 분포: 아파트 단지 713 중 적용 712·PNU 없음 1, 오피스텔 218 중 적용 47·적용 안 됨 171). H: regulationImpact(D21 (a) 기본값). I: /sources 카드, DATA_ASOF 줄, 관문 H-53(계획서 예정 번호와 다름).
 끝: 테스트 1,480개 통과·1개 건너뜀(+53), lint 경고 29, 첫 화면 JS 103.6KB(zustand가 따로 묶음이 되어 정적 import 8개, 내용 변화 없음), review:screens(P30 캡처 5장 포함) 통과, check:release --preview 막힘 H-07·H-12·H-52·H-53.
 해석: 토지이용계획 자료가 용도를 가리지 않아 아파트 밖 필지의 지정 문장을 단정하지 않게 바꿨다(지시 문구 "다른 토지거래허가구역에 들어 있어요"를 쓰지 않음). 칩은 S01 조건 칩처럼 S13에만 둔다.
+
+**2026-11-20 · P31** — 조건 프로필·조건 칩 바·질문 3개로 시작. 배포 없음(push·vercel·remote 변경 안 함, vendor/map-origin·regulations 안 고침). 시작: 03a8218, git 깨끗, 테스트 1,480개(+1 건너뜀)·lint 경고 29·첫 화면 JS 103.6KB(8파일)·store v8·check:release --preview 막힘 H-07·H-12·H-52·H-53.
+A·B(P31a d32e2f9): engine/conditions(필드 34개, 대응표 docs/plan/P31-condition-fields.md), mergeField·applyChanges·revertBatch, persist v9(섹션은 그대로, conditionProfile null → 처음 쓸 때 옮김), countMatchingComplexes(평형대 하나면 S13 '이 동' 탭과 동별로 같음).
+옮긴 출처(default/user_edited/derived): 기준 24/8/2 · 한양7 22/10/2 · 오피스텔 26/6/2 · 경계값 22/10/2, 전후 최대 매입가·필요한 내 돈·전세 중앙값·개수·대출 한도 같음. 개수: 기준 13 · 한양7 35 · 오피스텔 74 · 경계값 0(limit_unknown).
+C·D·E(P31b 94c0459): 조건 칩 바(S12·S14 위, S13 지도 맨 위, 다른 화면은 요약 패널 칩), 300ms 다시 계산(파생 + 개수 처음 3~5ms·같은 입력 0.02ms), 제안 카드·알림·조건 바뀐 기록·조건 넓혀 보기, 지도 위 줄 높이 ResizeObserver(세 줄 높이 합 127~133px라 합침 없음, STACK_P31.md),
+배경 지도 버튼 `mapControlShift`로 인스펙터 접기 버튼과 겹침 0(18조합). F(P31c): S01 시작 카드·질문 3개(?quick=)·확인 화면, 보유 자산 구간 1·7·10·20·35억(규칙 숫자와 겹침 0), 지도까지 6번, flow `quickStart`.
+결정 D9(계획서 D10)·D10(계획서 D15) 잠정 권장안. 끝: 테스트 1,573개(+1 건너뜀), lint 경고 29, 첫 화면 JS 104.8KB(8파일), review:screens(LAYOUT 0·P28 468 통과·P29·P30·P31 통과), review:expected 변화 0, check:release --preview 막힘 그대로.
+해석: 질문 3개 구간 값의 출처는 user_stated지만 'AI 대화에서 내가 말함'이 아니라 "질문 3개에서 고름"으로 보인다. 옮긴 값은 모두 '내가 입력'(잠김)이라 기존 사용자의 0곳 화면에서는 넓혀 보기 후보가 "고정한 조건도 바꿔 보기" 안에만 나온다.
+'세 줄 합'은 간격을 뺀 줄 높이 합으로 해석했다. 요약 패널의 작은 칩은 좁은 패널에서 줄을 바꾼다(가로 넘침 방지). 관심 동은 S12 표를 그 동으로 거르고, 바꾸면 S13 동이 관심 동 첫 곳으로 간다.

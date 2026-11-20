@@ -14,8 +14,11 @@ export default function ScreenLayout({
   description,
   left,
   right,
+  top,
   children,
 }: {
+  /** P31 머리 아래·두 열 위 전체 폭(S01 시작 카드) */
+  top?: ReactNode;
   id: ScreenId;
   /** 계산 결과로 바뀌는 제목(S09) */
   title?: string;
@@ -40,6 +43,7 @@ export default function ScreenLayout({
         title={title ?? s.title}
         description={description ?? s.description}
       />
+      {top}
       {(left || right) && (
         <div className="grid items-start gap-6 min-[1400px]:grid-cols-2">
           <div className="min-w-0 space-y-6">{left}</div>
