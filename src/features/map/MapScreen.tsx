@@ -5,7 +5,7 @@
  * - 반응형(P14 A-1, 지도 영역 폭): wide ≥ 1100 / mid 760~1099 좌측 접을 수 있음·인스펙터는 고를 때만 겹침 / narrow < 760 하단 시트
  * 지도 스타일은 .map-scope 아래에만(map.css). 상태는 store(useMapStore, URL sel·c·z·layers·base) + appLayer(화면 메모리).
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './map.css'
 import { UI } from './copy/ui'
@@ -17,7 +17,17 @@ import { useMapStore } from './state/useMapStore'
 import { useUrlSync } from './state/useUrlSync'
 import { useAppLayer } from './state/appLayer'
 import { GlassPanel } from './ui/GlassPanel'
-import { MAP_CHIPS_H, MAP_GAP, MAP_INSPECTOR_BAR_W, MAP_RAIL_W, MAP_REG_CHIPS_H, mapLayout, type Insets } from './map/insets'
+import {
+  MAP_CHIPS_H,
+  MAP_GAP,
+  MAP_INSPECTOR_BAR_W,
+  MAP_RAIL_W,
+  MAP_REG_CHIPS_H,
+  MAP_TOP_STACK_MERGE_PX,
+  mapControlShift,
+  mapLayout,
+  type Insets,
+} from './map/insets'
 import { RegulationChips } from './panel/RegulationChips'
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { ResizeHandle } from '../../components/ResizablePanel'
@@ -39,7 +49,17 @@ export function mapViewport(boxWidth: number): Viewport {
   return mapAreaViewport(boxWidth)
 }
 
-function DongChips() {
+/** 지도 여백(값이 같으면 같은 객체 — 지도가 여백 바뀔 때만 움직이게) */
+function useInsets(top: number, bottom: number, left: number, right: number): Insets {
+  return useMemo(() => ({ top, bottom, left, right }), [top, bottom, left, right])
+}
+
+/** P31 지도 위 줄 높이·배경 지도 버튼 비킴(CSS 변수) */
+function rootVars(stackH: number, ctrlShift: number): CSSProperties {
+  return { '--map-top-stack': `${stackH}px`, '--map-ctrl-shift': `${ctrlShift}px` } as CSSProperties
+}
+
+function DongChips({ style }: { style?: CSSProperties }) {
   const dongs = useAppLayer((s) => s.dongs)
   const bjd = useAppLayer((s) => s.bjd)
   const setBjd = useAppLayer((s) => s.setBjd)
@@ -48,8 +68,8 @@ function DongChips() {
       as="nav"
       aria-label="법정동 바꾸기"
       data-testid="dong-chips"
-      className="absolute flex items-center gap-1 overflow-x-auto px-2"
-      style={{ top: GAP, left: GAP, right: GAP, height: CHIPS_H }}
+      className="relative flex min-w-0 items-center gap-1 overflow-x-auto px-2"
+      style={{ height: CHIPS_H, ...style }}
     >
       {dongs.map((d) => (
         <button
@@ -94,9 +114,28 @@ function Shell() {
     if (narrow && selKey) setSheet((v) => ({ tab: 'info', snap: v.snap === 'collapsed' ? 'half' : v.snap }))
   }, [narrow, selKey])
 
-  // P30 E-1: 동 칩 줄 아래 규제 칩 줄(전체 폭) 한 줄을 더 두고, 좌측 패널·인스펙터는 그 아래에서 시작한다
-  const regTop = GAP + CHIPS_H + GAP
-  const sideTop = regTop + MAP_REG_CHIPS_H + GAP
+  // P31 C-6 지도 위 줄: ① 조건 칩 바 ② 동 칩 ③ 규제 칩(P30). 좌측 패널·인스펙터는 위 줄들의 실제 높이(ResizeObserver) 아래에서 시작한다.
+  // 세 줄 높이 합이 MAP_TOP_STACK_MERGE_PX(150)를 넘으면 규제 칩을 동 칩 줄 오른쪽 끝으로 합친다(한 번 클릭 → 인스펙터는 그대로)
+  const conditionBar = useAppLayer((st) => st.conditionBar)
+  const stackRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const [stack, setStack] = useState<{ h: number; bar: number }>({ h: CHIPS_H + GAP + MAP_REG_CHIPS_H, bar: 0 })
+  useEffect(() => {
+    const el = stackRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const on = () => {
+      const h = el.offsetHeight
+      const bar = barRef.current?.offsetHeight ?? 0
+      setStack((v) => (v.h === h && v.bar === bar ? v : { h, bar }))
+    }
+    on()
+    const ro = new ResizeObserver(on)
+    ro.observe(el)
+    if (barRef.current) ro.observe(barRef.current)
+    return () => ro.disconnect()
+  }, [conditionBar])
+  const merged = stack.bar + CHIPS_H + MAP_REG_CHIPS_H > MAP_TOP_STACK_MERGE_PX
+  const sideTop = GAP + stack.h + GAP
   const sheetH = sheetHeight(sheet.snap, box.h - sideTop)
   const sideBottom = narrow ? sheetH : GAP
   const showInspector = !narrow && s.rightOpen && (!mid || !!selKey)
@@ -117,11 +156,7 @@ function Shell() {
   const layoutBase = { boxW: box.w, vp, leftOpen: s.leftOpen, inspectorShown: showInspector, inspectorCollapsed, sideTop, sideBottom }
   const drawn = mapLayout({ ...layoutBase, leftW: live.mapLeft ?? prefs.widths.mapLeft, rightW: live.mapRight ?? prefs.widths.mapRight })
   const committed = mapLayout({ ...layoutBase, leftW: prefs.widths.mapLeft, rightW: prefs.widths.mapRight })
-  const ci = committed.insets
-  const insets: Insets = useMemo(
-    () => ({ top: ci.top, bottom: ci.bottom, left: ci.left, right: ci.right }),
-    [ci.top, ci.bottom, ci.left, ci.right],
-  )
+  const insets = useInsets(committed.insets.top, committed.insets.bottom, committed.insets.left, committed.insets.right)
   const onWidth = (k: 'mapLeft' | 'mapRight') => (w: number, final: boolean) => {
     if (final) {
       prefs.setWidth(k, w)
@@ -130,6 +165,8 @@ function Shell() {
   }
   const LEFT_W = drawn.leftW
   const RIGHT_W = drawn.rightW
+  // P31 C-7 배경 지도 버튼이 인스펙터·접기 버튼을 피한다(MapControls가 right에 더함)
+  const ctrlShift = mapControlShift({ vp, inspectorShown: showInspector, inspectorCollapsed, rightW: RIGHT_W })
   const sideHeight = { top: sideTop, bottom: sideBottom, height: 'auto' }
 
   return (
@@ -138,12 +175,39 @@ function Shell() {
       className={`map-scope relative h-full w-full overflow-hidden text-sm ${s.mapMoving ? 'map-moving' : ''}`}
       data-viewport={vp}
       data-testid="map-screen"
+      data-top-merged={merged ? 'true' : 'false'}
+      style={rootVars(stack.h, ctrlShift)}
     >
       <Suspense fallback={<div className="map-loading absolute inset-0" data-testid="map-loading" aria-hidden="true" />}>
         <MapView insets={insets} />
       </Suspense>
-      <DongChips />
-      <RegulationChips style={{ top: regTop, left: GAP, right: GAP, height: MAP_REG_CHIPS_H }} />
+      <div
+        ref={stackRef}
+        className="pointer-events-none absolute flex flex-col"
+        style={{ top: GAP, left: GAP, right: GAP, gap: GAP }}
+        data-testid="map-top-stack"
+      >
+        {conditionBar && (
+          <div ref={barRef} className="pointer-events-auto" data-testid="map-condition-bar">
+            {conditionBar}
+          </div>
+        )}
+        {merged ? (
+          <div className="pointer-events-auto flex min-w-0 items-stretch" style={{ gap: GAP }}>
+            <DongChips style={{ flex: '1 1 auto' }} />
+            <RegulationChips style={{ position: 'relative', height: CHIPS_H, flex: '0 1 50%', minWidth: 0 }} />
+          </div>
+        ) : (
+          <>
+            <div className="pointer-events-auto">
+              <DongChips />
+            </div>
+            <div className="pointer-events-auto">
+              <RegulationChips style={{ position: 'relative', height: MAP_REG_CHIPS_H }} />
+            </div>
+          </>
+        )}
+      </div>
       {!narrow && s.leftOpen && (
         <>
           <LeftPanel collapsible style={{ top: sideTop, bottom: sideBottom, left: GAP, width: LEFT_W }} />

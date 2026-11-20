@@ -23,7 +23,7 @@ export function MapControls({ insets, keyState }: { insets: Insets; keyState: 'l
     `flex h-7 items-center gap-1 rounded-control px-2 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
 
   return (
-    <div className="absolute flex flex-col items-end gap-2" style={{ top: insets.top, right: insets.right }} data-testid="map-controls">
+    <div className="absolute flex flex-col items-end gap-2" style={{ top: insets.top, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }} data-testid="map-controls">
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="배경 지도" data-testid="basemap-switch">
         {BASEMAP_ORDER.map((id) => (
           <button key={id} type="button" aria-pressed={basemap === id} data-basemap={id} onClick={() => setBasemap(id)} className={btn(basemap === id)}>

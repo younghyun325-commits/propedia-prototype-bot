@@ -9,7 +9,7 @@ import NumMark from '../../components/NumMark';
 import { maxPurchaseRules } from '../../lib/regionsModel';
 import RuleMark from '../../components/RuleMark';
 import AcademyBreakdown, { AcademyExcludeSwitch } from '../../components/AcademyBreakdown';
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import RentRangeTable from '../../components/RentRangeTable';
 import { gangnamLoaders } from '../../data/loadGangnam';
@@ -22,6 +22,7 @@ import { complexGosiLines } from '../../lib/gosiView';
 import { formatManShort } from '../../lib/money';
 import { officetelDisplayName } from '../../lib/officetelNotes';
 import { buildOfficetelRegionsInput, buildRegionsInput } from '../../lib/regionsModel';
+import { aptBandsOf, offiBandsOf } from '../../engine/conditions/fields';
 import {
   bjdFromSearch,
   S13_ALL_MATCH_LABEL,
@@ -74,6 +75,8 @@ import type { Feature, FeatureCollection } from 'geojson';
 import TermText from '../../components/TermText';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
+/** P31 C-6 지도 맨 위 조건 칩 바 */
+const ConditionChipBar = lazy(() => import('../../components/conditions/ConditionChipBar'));
 
 const ASSET_TEXT = { apartment: '아파트', officetel: '오피스텔' } as const;
 function Num({ label, value, testId }: { label: string; value: ReactNode; testId: string }) {
@@ -126,7 +129,7 @@ function DongPanel({
       {summaries.map((s) => (
         // P20 C-3 <dl> 안에는 dt·dd 묶음만(제목 줄은 dl 밖으로, 모양은 그대로)
         <div
-          key={s.asset}
+          key={`${s.asset}-${s.band}`}
           className="rounded-control bg-white/60 p-2 text-xs"
           data-testid={`dong-summary-${s.asset}`}
         >
@@ -540,21 +543,50 @@ export default function S13MapPage() {
         : null,
     [input, needOffi, sections, model, ctx, oComplexes.data, oEstimates.data, oRents.data],
   );
-  const parts: RegionsInput[] = useMemo(
-    () =>
-      !input
+  // P31 조건 평형대가 여러 개면 평형대마다 지역 입력을 만든다(지도 색·'이 동' 숫자 모두 같은 엔진, 평형대 하나면 지금과 같음)
+  const aptBandKey = aptBandsOf(sections).join(',');
+  const offiBandKey = offiBandsOf(sections).join(',');
+  const parts: RegionsInput[] = useMemo(() => {
+    if (!input) return [];
+    const apt =
+      assetView === 'officetel'
         ? []
-        : assetView === 'both'
-          ? offiInput
-            ? [input, offiInput]
-            : []
-          : assetView === 'officetel'
-            ? offiInput
-              ? [offiInput]
-              : []
-            : [input],
-    [input, offiInput, assetView],
-  );
+        : aptBandKey.split(',').map((b) =>
+            b === input.band
+              ? input
+              : buildRegionsInput({
+                  band: b as never,
+                  sections,
+                  model,
+                  ctx,
+                  complexes: complexes.data!,
+                  estimates: estimates.data!,
+                  rents: rents.data ?? null,
+                  index: index.data ?? null,
+                  gosi: gosi.data ?? null,
+                  today,
+                  education: eduFile.data ?? null,
+                }),
+          );
+    if (assetView === 'apartment') return apt;
+    if (!offiInput || !oComplexes.data || !oEstimates.data) return [];
+    const offi = offiBandKey.split(',').map((b) =>
+      b === offiInput.band
+        ? offiInput
+        : buildOfficetelRegionsInput({
+            band: b as never,
+            base: input,
+            sections,
+            model,
+            ctx,
+            complexes: oComplexes.data!,
+            estimates: oEstimates.data!,
+            rents: oRents.data ?? null,
+          }),
+    );
+    return [...apt, ...offi];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [input, offiInput, assetView, aptBandKey, offiBandKey]);
   const cur = parts[0] ?? null;
   const dongCodes = useMemo(() => new Set(input?.dongs.map((d) => d.bjd_code) ?? []), [input]);
   const valid = (c: string | null | undefined) => (c && dongCodes.has(c) ? c : null);
@@ -569,6 +601,26 @@ export default function S13MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const bjd = cur ? (valid(storedBjd) ?? firstSortedDong(cur, rv)) : null;
+  // P31 관심 동을 바꾸면 지금 동이 관심 동 밖일 때 관심 동 첫 곳으로(들어올 때 ?bjd는 그대로)
+  const interestKey = (sections.conditions.dongs ?? []).join(',');
+  const interestSeen = useRef(interestKey);
+  useEffect(() => {
+    if (interestKey === interestSeen.current) return;
+    interestSeen.current = interestKey;
+    const list = interestKey ? interestKey.split(',') : [];
+    if (list.length && bjd && !list.includes(bjd)) set('map', { bjd: list[0]! });
+  }, [interestKey, bjd, set]);
+  // P31 C-6 지도 맨 위 조건 칩 바(위에서부터 조건 칩 바 · 동 칩 · 규제 칩)
+  useEffect(() => {
+    useAppLayer.setState({
+      conditionBar: (
+        <Suspense fallback={<div className="h-12" aria-hidden="true" />}>
+          <ConditionChipBar screen="S13" />
+        </Suspense>
+      ),
+    });
+    return () => useAppLayer.setState({ conditionBar: null });
+  }, []);
   useEffect(() => {
     if (!bjd) return;
     // 같은 렌더에서 ?bjd가 먼저 store에 들어갔으면 그 값을 따른다(다음 렌더에서 bjd가 그 동으로 바뀐다)

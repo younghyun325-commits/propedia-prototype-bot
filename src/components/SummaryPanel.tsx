@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import NumMark from './NumMark';
 import RuleMark from './RuleMark';
 import { Link } from 'react-router-dom';
@@ -19,6 +19,12 @@ import { ASSETS_TOTAL_LABEL, s11SummaryNote } from '../config/glossary';
 import { usePrefetchScreen } from './usePrefetchScreen';
 import ProgressChecklist from './ProgressChecklist';
 import TermText, { TermNode } from './TermText';
+
+/** P31 C-1 요약 패널의 작은 조건 칩 목록(S12·S14는 화면 위 칩 바, S13은 지도 위) */
+const ConditionChipList = lazy(() =>
+  import('./conditions/ConditionChipBar').then((m) => ({ default: m.ConditionChipList })),
+);
+const CHIP_LIST_HIDDEN: readonly ScreenId[] = ['S12', 'S13', 'S14'];
 import {
   IconApartment,
   IconArrowRight,
@@ -226,6 +232,14 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
           </div>
         ))}
       </dl>
+
+      {!CHIP_LIST_HIDDEN.includes(screen.id) && (
+        <div className="border-b border-border py-4" data-testid="summary-condition-chips">
+          <Suspense fallback={null}>
+            <ConditionChipList />
+          </Suspense>
+        </div>
+      )}
 
       {screen.id === 'S01' && (
         <div className="border-b border-border pb-6">

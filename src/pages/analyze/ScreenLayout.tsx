@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import StepHeader from '../../components/StepHeader';
 import DataError from '../../components/DataError';
 import { getScreen, type ScreenId } from '../../screens';
+
+/** P31 C-1 조건 칩 바: S12·S14 맨 위에 고정(S13은 지도 위, MapScreen). 다른 화면은 요약 패널의 작은 칩 목록 */
+const ConditionChipBar = lazy(() => import('../../components/conditions/ConditionChipBar'));
+const CHIP_BAR_SCREENS: readonly ScreenId[] = ['S12', 'S14'];
 
 /** 화면 머리(STEP 배지·제목·설명) + 두 열(넓은 화면) 본문 */
 export default function ScreenLayout({
@@ -23,6 +27,13 @@ export default function ScreenLayout({
   const s = getScreen(id);
   return (
     <div className="mx-auto max-w-[1320px]">
+      {CHIP_BAR_SCREENS.includes(id) && (
+        <div className="sticky top-0 z-20 -mt-4 mb-4 pt-2" data-testid="condition-chip-bar-slot">
+          <Suspense fallback={<div className="h-12" aria-hidden="true" />}>
+            <ConditionChipBar screen={id as 'S12' | 'S14'} />
+          </Suspense>
+        </div>
+      )}
       <StepHeader
         step={s.step}
         badge={s.badge}

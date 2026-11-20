@@ -1073,7 +1073,11 @@ export default function S12RegionsPage() {
   const sortKey: RegionSortKey = rv.sortKey ?? (dep ? 'funds_needed' : 'matches');
   const sortDir: SortDir = rv.sortDir ?? defaultSortDir(sortKey);
   const filters = { gosiOnly: rv.gosiOnly ?? false, matchesOnly: rv.matchesOnly ?? true };
-  const shown = sortRegions(filterRegions(rows, filters), sortKey, sortDir);
+  // P31 관심 동(조건 칩)이 있으면 그 동만(없으면 강남구 전체 — 지금과 같음)
+  const interest = sections.conditions.dongs ?? [];
+  const shown = sortRegions(filterRegions(rows, filters), sortKey, sortDir).filter(
+    (r) => !interest.length || interest.includes(r.bjd_code),
+  );
   const shownInput = cur ?? input;
   const limit = dep || isOffi ? (input.equityMan ?? null) : input.maxPriceMan;
   const eduEmpty = !both && limit !== null && educationEmptied(rows, shownInput);
@@ -1082,9 +1086,16 @@ export default function S12RegionsPage() {
   const o = sections.opportunity;
   const s09 = getScreen('S09');
   const setBand = (band: string) =>
+    // P31 평형대 칩: 조건 평형대(여러 개) 안이면 표 기준만 바꾸고, 밖이면 그 평형대 하나로 바꾼다
     isOffi
-      ? set('regions', { officetelBand: band as never })
-      : set('regions', { band: band as RegionsInput['band'] as never });
+      ? set('regions', {
+          officetelBand: band as never,
+          ...(rv.officetelBands?.length && !(rv.officetelBands as string[]).includes(band) ? { officetelBands: undefined } : {}),
+        })
+      : set('regions', {
+          band: band as RegionsInput['band'] as never,
+          ...(rv.bands?.length && !(rv.bands as string[]).includes(band) ? { bands: undefined } : {}),
+        });
   const hasLoan = !isOffi && !!model && (model.include.mortgage || model.include.credit);
   const flatNote = both ? null : requiredGFlatNote(rows, mode, hasLoan);
   const official = shownInput.officialConfirmed ?? false;

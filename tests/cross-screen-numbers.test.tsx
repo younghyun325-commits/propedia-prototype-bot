@@ -99,3 +99,43 @@ describe('P20 C-1 화면 간 숫자 일치', () => {
       expect(bad, bad.join('\n')).toEqual([]);
     }, 300_000);
 });
+
+/** P31 칩의 최대 매입가 = S09 최대 시세, 칩의 개수(동별) = S13 '이 동' 탭 */
+describe('P31 조건 칩 숫자 = 다른 화면', () => {
+  const chipText = async (key: string) => {
+    const el = await waitFor(() => {
+      const e = document.querySelector<HTMLElement>(`[data-testid="condition-chip-row"] [data-testid="condition-chip-${key}"]`);
+      expect(e).not.toBeNull();
+      return e!;
+    }, { timeout: 15000 });
+    return el;
+  };
+  it('baseline: 칩 최대 매입가 = S09 최대 시세', async () => {
+    await renderReady('baseline', 'S09');
+    const s09 = document.querySelector('[data-testid="max-selected"]')!.textContent!.trim();
+    cleanup();
+    await renderReady('baseline', 'S12');
+    const chip = await chipText('price.limit');
+    await waitFor(() => expect(chip.textContent).toContain(s09), { timeout: 15000 });
+  }, 120_000);
+
+  for (const p of ['baseline', 'hanyang7_jeonse', 'officetel_wolse', 'boundary'] as const)
+    it(`${p}: 칩 개수(이 동) = S13 '이 동' 탭`, async () => {
+      await renderReady(p, 'S13');
+      if (p === 'boundary') {
+        // 보유 자산 0 → 가격 기준이 없어 칩도 '이 동' 탭도 판정하지 않는다
+        await waitFor(() => expect(document.querySelector('[data-testid="condition-count"]')?.textContent).toContain('가격 기준이 정해지면'), { timeout: 20000 });
+        expect(document.querySelector('[data-testid="dong-matches"]')!.textContent).toContain('판정 없음');
+        return;
+      }
+      const count = await waitFor(() => {
+        const e = document.querySelector<HTMLElement>('[data-testid="condition-count"][data-by-dong]');
+        expect(e).not.toBeNull();
+        return e!;
+      }, { timeout: 20000 });
+      const byDong = JSON.parse(count.dataset.byDong!) as Record<string, number>;
+      const bjd = useAppLayer.getState().bjd!;
+      const tab = [...document.querySelectorAll('[data-testid="dong-matches"]')].reduce((a, e) => a + (Number(/(\d+)곳/.exec(e.textContent ?? '')?.[1]) || 0), 0);
+      expect(byDong[bjd] ?? 0).toBe(tab);
+    }, 120_000);
+});

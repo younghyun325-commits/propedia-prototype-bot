@@ -48,6 +48,8 @@ export type AppLayerState = {
    */
   zoneLayer: { on: boolean; toggle: () => void; source: string } | null
   zones: FeatureCollection | null
+  /** P31 C-6 지도 맨 위 조건 칩 바(S13 화면이 채움). 위에서부터 조건 칩 바 · 동 칩 · 규제 칩 */
+  conditionBar: ReactNode
 }
 
 export const useAppLayer = create<AppLayerState>()(() => ({
@@ -62,6 +64,7 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   setBjd: () => {},
   zoneLayer: null,
   zones: null,
+  conditionBar: null,
 }))
 
 /** 선택 → 이 앱 단지(원본 단지 apt:{id}는 originId로, 이 앱에만 있는 단지는 cx:{complexId}) */

@@ -289,3 +289,29 @@ export const IconHelp = (p: P) => (
     <path d="M12 16.8h.01" />
   </svg>
 );
+/** P31 조건 칩: 고정(잠금) */
+export const IconLock = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+/** P31 조건 칩 출처: 내가 입력 */
+export const IconUser = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20a7 7 0 0 1 14 0" />
+  </svg>
+);
+/** P31 조건 칩 출처: AI 대화에서 내가 말함·질문 3개 */
+export const IconChat = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 5h16v11H9l-5 4Z" />
+  </svg>
+);
+/** P31 조건 칩 출처: AI가 추측 */
+export const IconSpark = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+  </svg>
+);

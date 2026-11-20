@@ -16,6 +16,20 @@ export const MAP_RAIL_W = 52
 export const MAP_INSPECTOR_BAR_W = 40
 /** 가려지지 않은 지도 영역의 최소 폭 */
 export const MAP_MIN_OPEN_W = 400
+/** P31 C-6 위 줄(조건 칩 바·동 칩·규제 칩) 높이 합이 이 값을 넘으면 규제 칩을 동 칩 줄 오른쪽 끝으로 합친다 */
+export const MAP_TOP_STACK_MERGE_PX = 150
+/** P31 C-7 인스펙터 접기 버튼(32px) + 간격(6px). 배경 지도 버튼이 이만큼 더 비킨다 */
+export const MAP_CTRL_AVOID_W = 38
+
+/**
+ * P31 C-7 배경 지도 버튼(MapControls, 오른쪽 위)이 인스펙터·접기 버튼과 겹치지 않게 오른쪽으로 더 비킬 폭(px, 순수 함수).
+ * wide: 인스펙터 폭은 이미 insets.right에 있어 접기 버튼만큼. mid: 인스펙터가 지도 위에 떠 있어(insets에 없음) 인스펙터 + 접기 버튼만큼.
+ */
+export function mapControlShift(x: { vp: Viewport; inspectorShown: boolean; inspectorCollapsed: boolean; rightW: number }): number {
+  if (x.vp === 'narrow' || !x.inspectorShown) return 0
+  if (x.inspectorCollapsed) return x.vp === 'mid' ? MAP_INSPECTOR_BAR_W + MAP_GAP : 0
+  return (x.vp === 'mid' ? x.rightW + MAP_GAP : 0) + MAP_CTRL_AVOID_W
+}
 
 export interface MapLayoutInput {
   /** 지도 영역(본문) 폭·높이 */

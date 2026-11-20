@@ -182,7 +182,9 @@ async function main(): Promise<void> {
     const onlyP29 = process.env.REVIEW_ONLY === 'p29';
     // P30: REVIEW_ONLY=p30이면 지도 규제 칩 줄·인스펙터 규제 화면 캡처·검사만
     const onlyP30 = process.env.REVIEW_ONLY === 'p30';
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30;
+    // P31: REVIEW_ONLY=p31이면 지도 위 줄 높이·배경 지도 버튼 겹침·칩 바 캡처만
+    const onlyP31 = process.env.REVIEW_ONLY === 'p31';
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30 || onlyP31;
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
@@ -234,7 +236,7 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of onlyTabs || onlyP29 || onlyP30 ? [] : SCREENS) {
+    for (const screen of onlyTabs || onlyP29 || onlyP30 || onlyP31 ? [] : SCREENS) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
@@ -268,7 +270,7 @@ async function main(): Promise<void> {
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    if (!onlyTabs && !onlyP29 && !onlyP30) {
+    if (!onlyTabs && !onlyP29 && !onlyP30 && !onlyP31) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
       if (p28Bad.length) {
@@ -280,7 +282,7 @@ async function main(): Promise<void> {
     // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
     const tabRows: TabFitRow[] = [];
     const s13 = SCREENS.find((x) => x.id === 'S13')!;
-    for (const panel of onlyP29 || onlyP30 ? [] : TAB_PANEL_WIDTHS) {
+    for (const panel of onlyP29 || onlyP30 || onlyP31 ? [] : TAB_PANEL_WIDTHS) {
       for (const scale of P28_SCALES) {
         await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
         await evalJs(
@@ -305,7 +307,7 @@ async function main(): Promise<void> {
         console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
       }
     }
-    if (!onlyP29 && !onlyP30) {
+    if (!onlyP29 && !onlyP30 && !onlyP31) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
       const tabBad = tabRows.filter((r) => r.problems.length);
       if (tabBad.length) {
@@ -393,6 +395,73 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P30 규제 칩·인스펙터 검사 실패 ${regBad.length}건(docs/review/REG_P30.md)`);
       } else console.log(`P30 규제 칩·인스펙터 ${regRows.length}건 통과`);
+    }
+
+    // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처
+    if (!onlyP28 || onlyP31) {
+      const rows: P31StackRow[] = [];
+      for (const width of P31_WIDTHS)
+        for (const scale of P31_SCALES)
+          for (const inspector of ['open', 'collapsed'] as const) {
+            await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+            await evalJs(
+              `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale }))}); true`,
+            );
+            await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
+            const t1 = Date.now();
+            while (
+              !(await evalJs<boolean>(
+                `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3`,
+              )) &&
+              Date.now() - t1 < 25_000
+            )
+              await sleep(250);
+            await sleep(1800);
+            if (inspector === 'collapsed') {
+              await evalJs(`document.querySelector('[data-testid="inspector-collapse"]')?.click(); true`);
+              await sleep(600);
+            }
+            const probe = await evalJs<P31StackRow['probe']>(P31_STACK_PROBE);
+            const row: P31StackRow = { width, scale, inspector, probe };
+            rows.push(row);
+            const file = p31ShotFile(row);
+            if (file) {
+              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+              fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+            }
+            console.log(
+              `[P31 지도 위 줄 ${rows.length}/${P31_WIDTHS.length * P31_SCALES.length * 2}] ${width}·${scale}·${inspector} — ${p31StackProblems(row).join('; ') || '문제 없음'}`,
+            );
+          }
+      // 칩 편집 창(1280) · 조건 넓혀 보기(0곳, 1280)
+      for (const extra of ['popover', 'relax'] as const) {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(extra === 'relax' ? p31ZeroJson() : persistedJson('baseline'))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/regions` });
+        const t1 = Date.now();
+        const want = extra === 'relax' ? '[data-testid="relax-panel"]' : '[data-testid="condition-chip-summary"]';
+        while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 25_000) await sleep(250);
+        await sleep(900);
+        if (extra === 'relax') await evalJs(`document.querySelector('[data-testid="relax-locked"]')?.setAttribute('open', ''); true`);
+        if (extra === 'popover') {
+          await evalJs(`document.querySelector('[data-testid="condition-chip-summary"]').click(); true`);
+          await sleep(400);
+          await evalJs(`document.querySelector('[data-testid="condition-chip-all-dialog"] [data-testid="condition-chip-band"]')?.click(); true`);
+          await sleep(600);
+        }
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const file = extra === 'popover' ? 'p31-chip-popover-1280.png' : 'p31-relax-1280.png';
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        console.log(`[P31] ${file}`);
+      }
+      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'STACK_P31.md'), p31Markdown(rows), 'utf8');
+      const bad = rows.filter((r) => p31StackProblems(r).length);
+      if (bad.length) {
+        process.exitCode = 1;
+        console.error(`P31 지도 위 줄·버튼 겹침 검사 실패 ${bad.length}건(docs/review/STACK_P31.md)`);
+      } else console.log(`P31 지도 위 줄·버튼 겹침 ${rows.length}건 통과`);
     }
   } finally {
     try {
@@ -877,4 +946,108 @@ if (process.argv[1] && /screens\.ts$/.test(process.argv[1])) {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   });
+}
+
+// ── P31 지도 위 줄 높이·배경 지도 버튼 겹침 ─────────────────────
+export const P31_WIDTHS = [900, 1280, 1440] as const;
+export const P31_SCALES = [1, 1.125, 1.25] as const;
+export interface Rect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+/** 두 사각형이 0.5px 넘게 겹치는지(순수 함수) */
+export function rectsOverlap(a: Rect | null, b: Rect | null): boolean {
+  if (!a || !b) return false;
+  const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return x > 0.5 && y > 0.5;
+}
+export interface P31StackRow {
+  width: number;
+  scale: number;
+  inspector: 'open' | 'collapsed';
+  probe: {
+    bar: number;
+    dong: number;
+    reg: number;
+    stack: number;
+    sideTop: number;
+    mapH: number;
+    mapVisibleH: number;
+    merged: boolean;
+    basemap: Rect | null;
+    inspector: Rect | null;
+    collapseBtn: Rect | null;
+    collapsedBar: Rect | null;
+    pageOverflow: number;
+  } | null;
+}
+export const P31_STACK_PROBE = `(() => {
+  const r = (sel) => {
+    const e = document.querySelector(sel);
+    if (!e) return null;
+    const o = e.getBoundingClientRect();
+    if (o.width === 0 || o.height === 0) return null;
+    return { left: Math.round(o.left), right: Math.round(o.right), top: Math.round(o.top), bottom: Math.round(o.bottom) };
+  };
+  const h = (sel) => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? 0);
+  const screen = document.querySelector('[data-testid="map-screen"]');
+  if (!screen) return null;
+  const sr = screen.getBoundingClientRect();
+  const stack = h('[data-testid="map-top-stack"]');
+  const sideTop = 12 + stack + 12;
+  return {
+    bar: h('[data-testid="map-condition-bar"]'), dong: h('[data-testid="dong-chips"]'), reg: h('[data-testid="regulation-chips"]'),
+    stack, sideTop, mapH: Math.round(sr.height), mapVisibleH: Math.round(sr.height - sideTop),
+    merged: screen.dataset.topMerged === 'true',
+    basemap: r('[data-testid="basemap-switch"]'), inspector: r('[data-testid="right-panel"]'), collapseBtn: r('[data-testid="inspector-collapse"]'),
+    collapsedBar: r('[data-testid="inspector-collapsed"]'),
+    pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+  };
+})()`;
+export function p31StackProblems(r: P31StackRow): string[] {
+  const p = r.probe;
+  if (!p) return ['지도 화면 없음'];
+  const out: string[] = [];
+  if (!p.basemap) out.push('배경 지도 버튼 없음');
+  if (rectsOverlap(p.basemap, p.collapseBtn)) out.push('배경 지도 버튼 ↔ 인스펙터 접기 버튼 겹침');
+  if (rectsOverlap(p.basemap, p.inspector)) out.push('배경 지도 버튼 ↔ 인스펙터 겹침');
+  if (rectsOverlap(p.basemap, p.collapsedBar)) out.push('배경 지도 버튼 ↔ 접힌 인스펙터 막대 겹침');
+  if (p.pageOverflow > 0) out.push(`문서 가로 넘침 ${p.pageOverflow}px`);
+  if (p.bar === 0) out.push('조건 칩 바 없음');
+  return out;
+}
+export function p31ShotFile(r: Pick<P31StackRow, 'width' | 'scale' | 'inspector'>): string | null {
+  if (r.inspector === 'open' && r.width === 900 && r.scale === 1.25) return 'p31-chipbar-s13-900-x1.25.png';
+  if (r.inspector === 'open' && r.width === 1280 && r.scale === 1) return 'p31-chipbar-s13-1280-x1.png';
+  if (r.inspector === 'open' && r.width === 1440 && r.scale === 1) return 'p31-overlap-fixed-1440-inspector-open.png';
+  if (r.inspector === 'collapsed' && r.width === 1440 && r.scale === 1) return 'p31-chipbar-s13-1440-x1.png';
+  return null;
+}
+/** 0곳 캡처용 저장값: 시나리오 1 + 관심 동 대치동만(시나리오 1 최대 매입가로 대치동 30평대 0곳) */
+function p31ZeroJson(): string {
+  const st = presetById('baseline').build();
+  const sections = { ...st.sections, conditions: { ...st.sections.conditions, dongs: ['1168010600'] } };
+  return JSON.stringify({ state: { ...sections, favorites: [], contactPlan: [], callPrep: {}, callLogs: [], recent: [], nav: {}, analysisId: 'review', updatedAt: null }, version: ANALYSIS_STORE_VERSION });
+}
+function p31Markdown(rows: readonly P31StackRow[]): string {
+  const bad = rows.filter((r) => p31StackProblems(r).length).length;
+  return [
+    '# P31 지도 위 줄 높이·배경 지도 버튼 겹침',
+    '',
+    '`npm run review:screens`(또는 `REVIEW_ONLY=p31`)가 시나리오 1 지도(단지 하나 고름)에서 잰다. 줄 높이는 px, 지도 보이는 높이 = 지도 영역 높이 − (위 여백 12 + 위 줄 합 + 12).',
+    `세 줄(조건 칩 바·동 칩·규제 칩) 높이 합이 150px를 넘으면 규제 칩을 동 칩 줄 오른쪽 끝으로 합친다. 검사 ${rows.length}건 · 문제 ${bad}건.`,
+    '',
+    '| 폭 | 글자 | 인스펙터 | 조건 칩 바 | 동 칩 | 규제 칩 | 위 줄 합(간격 포함) | 합침 | 지도 높이 | 지도 보이는 높이 | 문제 |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((r) => {
+      const p = r.probe;
+      return p
+        ? `| ${r.width} | ${r.scale} | ${r.inspector === 'open' ? '열림' : '접힘'} | ${p.bar} | ${p.dong} | ${p.reg} | ${p.stack} | ${p.merged ? '예' : '아니오'} | ${p.mapH} | ${p.mapVisibleH} | ${p31StackProblems(r).join('; ') || '없음'} |`
+        : `| ${r.width} | ${r.scale} | ${r.inspector} | – | – | – | – | – | – | – | 지도 없음 |`;
+    }),
+    '',
+  ].join('\n');
 }
