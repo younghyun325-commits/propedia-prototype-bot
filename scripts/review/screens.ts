@@ -176,7 +176,9 @@ async function main(): Promise<void> {
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
 
     // P28: REVIEW_ONLY=p28이면 기존 83장은 건너뛰고 글자 배율·패널 검사만
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28';
+    // P28.2: REVIEW_ONLY=tabs이면 지도 좌측 탭 줄 검사만
+    const onlyTabs = process.env.REVIEW_ONLY === 'tabs';
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs;
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
@@ -228,7 +230,7 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of SCREENS) {
+    for (const screen of onlyTabs ? [] : SCREENS) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
@@ -262,12 +264,49 @@ async function main(): Promise<void> {
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
-    const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
-    if (p28Bad.length) {
+    if (!onlyTabs) {
+      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
+      const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
+      if (p28Bad.length) {
+        process.exitCode = 1;
+        console.error(`P28 검사 실패 ${p28Bad.length}건(docs/review/LAYOUT_P28.md)`);
+      } else console.log(`P28 검사 ${p28.length}건 통과(가로 넘침 0, 지도 탭 한 줄)`);
+    }
+
+    // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
+    const tabRows: TabFitRow[] = [];
+    const s13 = SCREENS.find((x) => x.id === 'S13')!;
+    for (const panel of TAB_PANEL_WIDTHS) {
+      for (const scale of P28_SCALES) {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, widths: { mapLeft: panel } }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${s13.path}${s13Query}` });
+        const ready = `document.readyState === 'complete' && !!document.querySelector('[data-testid="dong-summary-panel"]') && !!document.querySelector('[data-testid="left-tablist"]')`;
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+        await sleep(2000);
+        const f = await evalJs<TabFit | null>(TAB_FIT_PROBE);
+        if (!f) throw new Error(`탭 줄을 찾지 못했어요(패널 ${panel}, 배율 ${scale})`);
+        const t = await evalJs<{ wrapped: string[] }>(TAB_PROBE);
+        const row: TabFitRow = { ...f, width: 1440, scale, panel, problems: tabFitProblems(panel, scale, f, t.wrapped) };
+        tabRows.push(row);
+        for (const shot of TAB_SHOTS.filter((x) => x.panel === panel && x.scale === scale)) {
+          await evalJs(`(() => { const l = document.querySelector('[data-testid="left-tablist"]'); l.scrollLeft = ${shot.end ? 'l.scrollWidth' : '0'}; return true; })()`);
+          await sleep(300);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, tabShotFile(panel, scale, shot.end)), Buffer.from(data, 'base64'));
+        }
+        console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
+      }
+    }
+    fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
+    const tabBad = tabRows.filter((r) => r.problems.length);
+    if (tabBad.length) {
       process.exitCode = 1;
-      console.error(`P28 검사 실패 ${p28Bad.length}건(docs/review/LAYOUT_P28.md)`);
-    } else console.log(`P28 검사 ${p28.length}건 통과(가로 넘침 0, 지도 탭 한 줄)`);
+      console.error(`P28.2 탭 검사 실패 ${tabBad.length}건(docs/review/TABS_P28_2.md)`);
+    } else console.log(`P28.2 탭 검사 ${tabRows.length}건 통과`);
   } finally {
     try {
       cdp?.close();
@@ -376,6 +415,133 @@ export function p28Markdown(rows: readonly P28Row[]): string {
     '',
   ].join('\n');
 }
+
+// ── P28.2 지도 좌측 패널 탭 줄: 패널 폭 220·320·480 × 글자 배율 3단계 ─────────────────
+export const TAB_PANEL_WIDTHS = [220, 320, 480] as const;
+/** 기본 폭·보통에서 남겨야 하는 여유(글꼴 렌더링 차이) */
+export const TAB_FIT_SLACK = 2;
+export interface TabFit {
+  panelWidth: number;
+  clientWidth: number;
+  scrollWidth: number;
+  /** 탭 내용 폭(첫 탭 왼쪽 ~ 마지막 탭 오른쪽). scrollWidth는 clientWidth보다 작아지지 않아 여유는 이 값으로 잰다 */
+  content: number;
+  /** 탭 사이 간격(column-gap) */
+  gap: number;
+  /** 탭 줄을 감싼 줄의 좌우 안쪽 여백, 줄 안 간격, 접기 버튼 폭 */
+  rowPadL: number;
+  rowPadR: number;
+  rowGap: number;
+  collapseWidth: number;
+  /** <html> 글자 크기(rem 기준) */
+  rootFont: number;
+  /** 흐린 가장자리 폭(--tab-fade, 없으면 마스크 기본 20) */
+  fadeWidth: number;
+  fadeLeft: boolean;
+  fadeRight: boolean;
+  tabs: { label: string; width: number; height: number; padL: number; padR: number; text: number; fontSize: number; visible: boolean }[];
+  /** 끝까지 스크롤한 뒤 */
+  end: { fadeLeft: boolean; fadeRight: boolean; lastRight: number; listRight: number; lastHidden: boolean };
+}
+/** 브라우저 검사(문자열). 흐린 가장자리는 data-fade-left/right(P28.2), 없으면 옛 data-fade(on이면 넘친 쪽) */
+export const TAB_FIT_PROBE = `(async () => {
+  const list = document.querySelector('[data-testid="left-tablist"]');
+  if (!list) return null;
+  const px = (v) => parseFloat(v) || 0;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const edges = () => {
+    if (list.dataset.fadeLeft !== undefined) return { left: list.dataset.fadeLeft === 'on', right: list.dataset.fadeRight === 'on' };
+    const on = list.dataset.fade === 'on';
+    return { left: on && list.scrollLeft > 1, right: on && list.scrollLeft + list.clientWidth < list.scrollWidth - 1 };
+  };
+  list.scrollLeft = 0;
+  await new Promise((r) => setTimeout(r, 150));
+  const ls = getComputedStyle(list);
+  const row = list.parentElement;
+  const rs = getComputedStyle(row);
+  const lr = list.getBoundingClientRect();
+  const fadeWidth = px(ls.getPropertyValue('--tab-fade')) || 20;
+  const e0 = edges();
+  const tabs = [...list.querySelectorAll('[role="tab"]')].map((t) => {
+    const cs = getComputedStyle(t);
+    const rg = document.createRange();
+    rg.selectNodeContents(t);
+    const b = t.getBoundingClientRect();
+    return { label: (t.textContent || '').trim(), width: r1(b.width), height: r1(b.height), padL: px(cs.paddingLeft), padR: px(cs.paddingRight), text: r1(rg.getBoundingClientRect().width), fontSize: px(cs.fontSize),
+      visible: b.left >= lr.left - 0.5 + (e0.left ? fadeWidth : 0) && b.right <= lr.right + 0.5 - (e0.right ? fadeWidth : 0) };
+  });
+  const all = [...list.querySelectorAll('[role="tab"]')].map((t) => t.getBoundingClientRect());
+  const content = all.length ? r1(all[all.length - 1].right - all[0].left) : 0;
+  const collapse = document.querySelector('[data-testid="left-collapse"]');
+  const panel = document.querySelector('[data-testid="left-panel"]');
+  const out = { panelWidth: r1(panel.getBoundingClientRect().width), clientWidth: list.clientWidth, scrollWidth: list.scrollWidth, content, gap: px(ls.columnGap), rowPadL: px(rs.paddingLeft), rowPadR: px(rs.paddingRight), rowGap: px(rs.columnGap),
+    collapseWidth: collapse ? r1(collapse.getBoundingClientRect().width) : 0, rootFont: px(getComputedStyle(document.documentElement).fontSize), fadeWidth, fadeLeft: e0.left, fadeRight: e0.right, tabs };
+  list.scrollLeft = list.scrollWidth;
+  await new Promise((r) => setTimeout(r, 200));
+  const e1 = edges();
+  const last = list.querySelector('[role="tab"]:last-of-type').getBoundingClientRect();
+  const lr2 = list.getBoundingClientRect();
+  out.end = { fadeLeft: e1.left, fadeRight: e1.right, lastRight: r1(last.right), listRight: r1(lr2.right), lastHidden: last.right > lr2.right + 0.5 - (e1.right ? fadeWidth : 0) };
+  list.scrollLeft = 0;
+  return out;
+})()`;
+export interface TabFitRow extends TabFit {
+  width: number;
+  scale: number;
+  panel: number;
+  problems: string[];
+}
+/** P28.2 기대: 320·보통은 넘침 0(여유 2px)·흐린 가장자리 없음·5개 모두 보임 / 그 밖은 넘침 허용, 끝까지 스크롤하면 마지막 탭이 가리지 않음 */
+export function tabFitProblems(panel: number, scale: number, f: TabFit, wrapped: string[]): string[] {
+  const out: string[] = [];
+  if (wrapped.length) out.push(`두 줄 탭: ${wrapped.join(', ')}`);
+  if (panel === 320 && scale === 1) {
+    if (f.content > f.clientWidth - TAB_FIT_SLACK) out.push(`넘침 또는 여유 부족(${f.content}/${f.clientWidth})`);
+    if (f.fadeLeft || f.fadeRight) out.push('흐린 가장자리 보임');
+    const hidden = f.tabs.filter((t) => !t.visible).map((t) => t.label);
+    if (hidden.length) out.push(`가려진 탭: ${hidden.join(', ')}`);
+  }
+  if (f.content <= f.clientWidth && (f.fadeLeft || f.fadeRight)) out.push('넘침 없는데 흐린 가장자리');
+  const low = f.tabs.filter((t) => t.height < 36).map((t) => `${t.label} ${t.height}`);
+  if (low.length) out.push(`누르는 높이 36px 미만: ${low.join(', ')}`);
+  if (f.end.lastHidden) out.push('끝까지 스크롤해도 마지막 탭이 가려짐');
+  if (f.end.fadeRight) out.push('끝에서 오른쪽 가장자리가 남음');
+  return out;
+}
+const r1 = (v: number) => Math.round(v * 10) / 10;
+export function tabFitMarkdown(rows: readonly TabFitRow[]): string {
+  const bad = rows.filter((r) => r.problems.length);
+  return [
+    '# P28.2 지도 좌측 패널 탭 줄',
+    '',
+    '`npm run review:screens`(또는 `REVIEW_ONLY=tabs`, 결과 파일 이름은 `TABS_OUT`)가 창 1440px, 시나리오 1 지도(단지 하나 고름)에서 좌측 패널 폭 220·320·480 × 글자 배율 1·1.125·1.25로 잰다.',
+    '기대: 320·보통은 탭 내용 폭 ≤ clientWidth − 2(넘침 0, 여유 2px 이상), 흐린 가장자리 없음, 탭 5개 모두 보임. 모든 조합에서 탭 높이 36px 이상, 넘침이 없으면 흐린 가장자리 없음. 그 밖은 넘침 허용, 끝까지 스크롤하면 마지막 탭("고시")이 가장자리에 가리지 않고 오른쪽 가장자리가 사라짐.',
+    '',
+    `검사 ${rows.length}건 · 문제 ${bad.length}건`,
+    '',
+    '| 패널 | 배율 | html 글자 | 탭 글자 | client | 탭 내용 | 넘침(내용−client) | 가장자리(처음) | 가장자리(끝) | 탭 간격 | 줄 여백 L/R | 접기 버튼 | 문제 |',
+    '| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | --- | ---: | --- |',
+    ...rows.map(
+      (r) =>
+        `| ${r.panel} | ${r.scale} | ${r.rootFont} | ${r.tabs[0]?.fontSize ?? '-'} | ${r.clientWidth} | ${r.content} | ${r1(r.content - r.clientWidth)} | ${[r.fadeLeft && '왼', r.fadeRight && '오'].filter(Boolean).join('·') || '없음'} | ${[r.end.fadeLeft && '왼', r.end.fadeRight && '오'].filter(Boolean).join('·') || '없음'} | ${r.gap} | ${r.rowPadL}/${r.rowPadR} | ${r.collapseWidth} | ${r.problems.join('; ') || '-'} |`,
+    ),
+    '',
+    '## 탭별(폭 · 좌우 padding · 글자 폭 · 높이)',
+    '',
+    '| 패널 | 배율 | ' + (rows[0]?.tabs.map((t) => t.label).join(' | ') ?? '') + ' |',
+    '| ---: | ---: |' + (rows[0]?.tabs.map(() => ' --- |').join('') ?? ''),
+    ...rows.map((r) => `| ${r.panel} | ${r.scale} | ${r.tabs.map((t) => `${t.width} · ${t.padL}/${t.padR} · ${t.text} · h${t.height}`).join(' | ')} |`),
+    '',
+  ].join('\n');
+}
+export const tabShotFile = (panel: number, scale: number, end = false) => `p28-2-tabs-${panel}-x${scale}${end ? '-end' : ''}.png`;
+const TAB_SHOTS: { panel: number; scale: number; end?: boolean }[] = [
+  { panel: 320, scale: 1 },
+  { panel: 320, scale: 1.125 },
+  { panel: 320, scale: 1.25 },
+  { panel: 220, scale: 1 },
+  { panel: 320, scale: 1.25, end: true },
+];
 
 /** 검토용 캡처(지도 1280 보통·아주 크게, 패널 좁게·넓게·인스펙터 접힘) */
 const P28_SHOTS: { width: number; scale: number; panel: P28Panel }[] = [

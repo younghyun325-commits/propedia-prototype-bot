@@ -391,6 +391,9 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   `src/features/map/map/insets.ts mapLayout`, 놓을 때 한 번)으로 알리고, 가려지지 않은 지도 영역 400px·분석 본문 480px보다 좁아지면 오른쪽부터 줄인다(lib/panelLayout.ts `fitPanels`).
   탭·칩·버튼 라벨은 `whitespace-nowrap shrink-0`, 탭 줄은 넘치면 가로 스크롤 + 흐린 가장자리. `review:screens`가 900·1280·1440 × 배율 3 × 패널 상태로 가로 넘침·지도 탭 한 줄을 검사
   (docs/review/LAYOUT_P28.md, 실패면 exit 1, `REVIEW_ONLY=p28`로 이 검사만).
+- (P28.2) S13 좌측 패널 탭 줄: 글자 크기·이름은 그대로, 여백만 고정 px(탭 좌우 8px 하한·간격 2px 하한·줄 왼쪽 12px, 배율이 커져도 여백은 안 커짐). 기본 폭 320·보통은 스크롤 없이 5개(여유 2px 이상),
+  크게·아주 크게·220px만 가로 스크롤. 탭 누르는 높이 36px 이상(줄 위 여백 6px를 탭 안으로). 흐린 가장자리는 가려진 쪽에만(src/features/map/panel/tabFade.ts `fadeEdges`, 1px 오차 허용,
+  탭 줄 mask라 덮는 층 없음), scroll-padding-inline = 가장자리 폭 20px, 고른 탭 scrollIntoView, ←/→·Home/End. `review:screens`(REVIEW_ONLY=tabs) → docs/review/TABS_P28_2.md.
 
 ## 2. 기술 스택
 
@@ -1187,3 +1190,10 @@ E: docs/deploy/VERCEL_PREVIEW.md(Vite·`npm run build`·`dist`·Node ≥20, 환�
 해석: Referrer-Policy 헤더는 지시 값(strict-origin-when-cross-origin)을 넣었고, 문서 요청에는 index.html meta `same-origin`이 우선한다. S02 대출 선택 설명 "자기자본 + 대출금"·"자기자본만으로"는 개념 설명이라 두었다. 지시의 "public/data/** 캐시"는 배포 경로 `/data/(.*)`로 옮겼다.
 
 **2026-11-20 · P28.1** — 작업 사본 'propedia-prototype-front - MCP'를 P19(b7a2f26)에서 origin/main(b7cfa84)으로 맞춤, 브랜치 v3-mcp. P19 진행 중 파일은 stash와 %USERPROFILE%\propedia-backups\mcp-p19-wip-20261120에 보관. 수정 계획 v3 시작.
+
+**2026-11-20 · P28.2** — 지도 좌측 패널 탭 5개를 기본 폭에 맞춤. 배포 없음(push·vercel·remote 변경 안 함). 시작: P28.1이 커밋 전이라 verify 통과 뒤 P28.1b(e87f779)로 커밋.
+그 사이 P28.1 세션이 탭을 px-1.5·gap-0.5로 바꾼 것이 P28.1b에 함께 들어갔다(영현님이 본 화면은 px-2·gap-1: 탭 내용 268.1px / 줄 266px, 2.1px 넘침). 시작 수치: 테스트 1,361개, lint 경고 29, 첫 화면 JS 99.7KB.
+바꾼 것: 탭 좌우 padding 6 → 8px(하한으로 되돌림), 간격 2px 유지, 줄 왼쪽 12px·접기 버튼 그대로 → 320·보통 탭 내용 260.1 / 266px(여유 5.9px, 가장자리 없음), 크게 281.6·아주 크게 303.2px(가로 스크롤).
+탭 높이 31.3 → 37.3px(줄 위 여백 12 → 6px, 탭 위 6px), fadeEdges·data-fade-left/right·탭 크기 ResizeObserver·scroll-padding-inline 20px·scrollIntoView·←/→·Home/End(roving tabIndex).
+review:screens에 탭 줄 검사(패널 220·320·480 × 배율 3, docs/review/TABS_P28_2.md, 고치기 전 TABS_P28_2_before.md) 9건 통과. 끝: 테스트 1,371개(+10, tests/p28-tab-fade), lint 경고 29, 첫 화면 JS 99.7KB.
+LAYOUT_P28 남은 1건(S08 900·1.25·넓은 패널, 상단 바 버튼 2px)은 P28.1b부터 있던 것이고 이번 범위 밖. check:release --preview 그대로(H-07·H-12).
