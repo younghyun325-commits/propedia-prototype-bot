@@ -78,6 +78,9 @@ import FitWhy from '../../components/fit/FitWhy';
 import { buildChips, chipLine } from '../../lib/conditionChips';
 import { FitDot } from '../../components/fit/FitBadge';
 import { useConditionCalc } from '../../lib/useConditionCalc';
+import AgeCard from '../../components/age/AgeCard';
+import { computeComplexAges, publishAges, type ComplexAge, type ComplexAges } from '../../lib/ageStore';
+import type { ComplexBuildings, ComplexUnits } from '../../data/buildings';
 import { selectComplexFitMap, useFitStore } from '../../lib/fitStore';
 import { countByStatus, FIT_COLOR_NAME, FIT_STATUSES, type FitResult, type FitStatus } from '../../engine/fit';
 import type { Trace } from '../../engine/types';
@@ -359,7 +362,16 @@ function AppCard({
   eduFile,
   fit,
   fitTrace,
+  building,
+  age,
+  ages,
+  units,
 }: {
+  /** P34 E-4 건물 나이(자료 전이면 undefined) */
+  building?: ComplexBuildings;
+  age?: ComplexAge;
+  ages?: ComplexAges | null;
+  units?: ComplexUnits;
   /** P32 D 이 단지 조건 비교 결과(자료 전이면 undefined) */
   fit?: FitResult;
   fitTrace?: Trace | null;
@@ -466,6 +478,7 @@ function AppCard({
           <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
         )}
       </div>
+      <AgeCard building={building} age={age} ages={ages ?? null} units={units} />
       <EduCard e={edu} f={eduFile} />
       <p className="text-ink-muted">
         위치:{' '}
@@ -499,11 +512,20 @@ export default function S13MapPage() {
   const oBuildings = gangnamLoaders.officetels.useData(needOffi);
   const origin = mapLoaders.originApartments.useData();
   const eduFile = gangnamLoaders.complexEducation.useData();
+  // P34 건물 나이: 단지 대표 사용승인일 + 연한 규칙 → 나이 구분(지도 핀·범례·배지·인스펙터가 같은 결과)
+  const cbFile = gangnamLoaders.complexBuildings.useData();
+  const unitsFile = gangnamLoaders.complexUnits.useData();
   const originApts = useMemo(
     () => origin.data?.features.map((f) => f.properties) ?? null,
     [origin.data],
   );
   const { model, rules, rates, indices, sections, asOf } = view;
+  const ages = useMemo(() => (cbFile.data && rules ? computeComplexAges(cbFile.data, rules) : null), [cbFile.data, rules]);
+  useEffect(() => {
+    publishAges(ages);
+  }, [ages]);
+  const cbById = useMemo(() => new Map((cbFile.data?.complexes ?? []).map((c) => [c.complexId, c])), [cbFile.data]);
+  const unitsById = useMemo(() => new Map((unitsFile.data?.complexes ?? []).map((c) => [c.complexId, c])), [unitsFile.data]);
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
   const ready =
@@ -716,10 +738,10 @@ export default function S13MapPage() {
     );
     return {
       ...j,
-      points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null })),
+      points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null, age: ages?.byId[p.complexId]?.cls ?? 'unknown' })),
       rows: st.rows,
     };
-  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data, fitMap]);
+  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data, fitMap, ages]);
 
   const summaries = useMemo(
     () =>
@@ -827,6 +849,10 @@ export default function S13MapPage() {
           eduFile={eduFile.data ?? null}
           fit={fitAll?.value.byId[p.complexId]}
           fitTrace={fitAll?.trace ?? null}
+          building={cbById.get(p.complexId)}
+          age={ages?.byId[p.complexId]}
+          ages={ages}
+          units={unitsById.get(p.complexId)}
         />
       ),
       setBjd: (code) => set('map', { bjd: code }),
@@ -866,6 +892,9 @@ export default function S13MapPage() {
     limitRules,
     fitCounts,
     fitAll,
+    cbById,
+    unitsById,
+    ages,
   ]);
 
   // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)
@@ -874,7 +903,7 @@ export default function S13MapPage() {
   useEffect(() => {
     useAppLayer.setState({ conditionLine, noBudget });
   }, [conditionLine, noBudget]);
-  useEffect(() => () => useAppLayer.setState({ fitFilter: [], noBudget: false, conditionLine: '' }), []);
+  useEffect(() => () => useAppLayer.setState({ fitFilter: [], ageFilter: [], noBudget: false, conditionLine: '' }), []);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
   useEffect(() => {

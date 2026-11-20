@@ -4,13 +4,17 @@
  * - 고른 단지: 36px(반지름 16 + 테두리 2) + 후광(브랜드 강조 색, 반지름 26)
  * - 아이콘(✓ ! ✕ ?)은 스타일에 글꼴(glyphs)이 없어 HTML 마커로 그린다(MapView, 묶음이 풀린 줌에서만)
  * - 줌을 낮추면 묶음(MapLibre cluster) + clusterProperties로 색별 합계 → "초록 3 · 노랑 5"(0인 색은 생략)
- * - P34 자리: 줌을 키웠을 때 건물 나이 배지("30년+")는 아직 그리지 않는다(BUILDING_AGE_BADGE_SLOT)
+ * - P34 색 기준 전환: 점마다 신호등 상태(status)와 건물 나이(age)를 함께 싣고, 지금 색 기준의 값을 cat에 넣어 칠한다(두 값의 이름이 겹치지 않음).
+ *   묶음은 8개 합계를 모두 세고 글자는 색 기준에 맞춰 고른다. 줌 16 이상 나이 배지("30년+")는 MapView가 HTML 마커로 그린다(AGE_BADGE_MIN_ZOOM).
  */
 import type { FeatureCollection } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import { INK_DARK } from '../../../config/colors'
 import { FIT_COLOR_NAME, FIT_STATUSES, type FitStatus } from '../../../engine/fit'
+import { AGE_CLASSES, type AgeClass, type AgeThresholds } from '../../../engine/age'
 import { fitStyle } from '../../../lib/fitView'
+import { ageClusterText, ageStyle } from '../../../lib/ageView'
+import type { MapColorMode } from '../../../store/uiPrefs'
 import { selectionFor, type AppPoint } from '../state/appLayer'
 
 export const FIT_PIN = {
@@ -28,25 +32,34 @@ export const FIT_PIN = {
   clusterRadius: 40,
 } as const
 
-/** P34에서 건물 나이 배지를 넣을 자리(이번에는 비워 둠) */
-export const BUILDING_AGE_BADGE_SLOT = null
+/** P34 E-3 나이 배지가 보이는 줌(이상). 색 기준과 관계없이 보인다 */
+export const AGE_BADGE_MIN_ZOOM = 16
 
 export const APP_CX_SOURCE = 'app-cx'
 export const APP_CX_LAYERS = ['app-cx-cluster', 'app-cx-outline', 'app-cx-circle', 'app-cx-hit', 'app-cx-halo', 'app-cx-selected'] as const
 export const APP_CX_HIT_LAYER = 'app-cx-hit'
 export const APP_CX_CLUSTER_LAYER = 'app-cx-cluster'
 
-/** 상태 → 채움 색 식(범례와 같은 fitStyle) */
+/** 지금 색 기준의 값(cat) → 채움 색 식(범례와 같은 fitStyle·ageStyle). 신호등 4개·나이 4개 이름이 겹치지 않는다 */
 export const fitColorExpr = (): unknown[] => [
   'match',
-  ['get', 'status'],
+  ['get', 'cat'],
   ...FIT_STATUSES.filter((s) => s !== 'gray').flatMap((s) => [s, fitStyle(s).fill]),
+  ...AGE_CLASSES.flatMap((c) => [c, ageStyle(c).fill]),
   fitStyle('gray').fill,
 ]
 
-/** 묶음 색별 합계 */
+/** 묶음 합계: 신호등 상태별(status)·나이 구분별(age) 모두 */
 export const fitClusterProperties = (): Record<string, unknown[]> =>
-  Object.fromEntries(FIT_STATUSES.map((s) => [s, ['+', ['case', ['==', ['get', 'status'], s], 1, 0]]]))
+  Object.fromEntries([
+    ...FIT_STATUSES.map((s) => [s, ['+', ['case', ['==', ['get', 'status'], s], 1, 0]]]),
+    ...AGE_CLASSES.map((c) => [c, ['+', ['case', ['==', ['get', 'age'], c], 1, 0]]]),
+  ])
+
+/** 색 기준에 맞는 묶음 글자 */
+export function pinClusterText(props: Record<string, unknown>, mode: MapColorMode, t: AgeThresholds | null): string {
+  return mode === 'age' ? ageClusterText(props as Partial<Record<AgeClass, unknown>>, t) : fitClusterText(props as Partial<Record<FitStatus, unknown>>)
+}
 
 /** 묶음 글자 "초록 3 · 노랑 5"(0인 색은 생략) */
 export function fitClusterText(props: Partial<Record<FitStatus, unknown>>): string {
@@ -56,18 +69,25 @@ export function fitClusterText(props: Partial<Record<FitStatus, unknown>>): stri
     .join(' · ')
 }
 
-/** 지도에 넣을 점(고른 동 안, 범례 필터가 있으면 그 상태만) */
-export function appCxFeatures(points: readonly AppPoint[], bjd: string | null, filter: readonly FitStatus[]): FeatureCollection {
-  const on = filter.length ? new Set(filter) : null
+/** 지도에 넣을 점(고른 동 안, 지금 색 기준의 범례 필터가 있으면 그 값만) */
+export function appCxFeatures(
+  points: readonly AppPoint[],
+  bjd: string | null,
+  filter: readonly FitStatus[],
+  mode: MapColorMode = 'fit',
+  ageFilter: readonly AgeClass[] = [],
+): FeatureCollection {
+  const on = mode === 'fit' && filter.length ? new Set<string>(filter) : mode === 'age' && ageFilter.length ? new Set<string>(ageFilter) : null
   return {
     type: 'FeatureCollection',
     features: points
-      .filter((p) => (!bjd || p.bjd === bjd) && (!on || on.has(p.status)))
+      .filter((p) => (!bjd || p.bjd === bjd) && (!on || on.has(mode === 'age' ? (p.age ?? 'unknown') : p.status)))
       .map((p) => {
         const s = selectionFor(p)
+        const age = p.age ?? 'unknown'
         return {
           type: 'Feature',
-          properties: { id: `${s.kind}:${s.id}`, kind: 'cx', name: p.name, status: p.status, asset: p.assetType },
+          properties: { id: `${s.kind}:${s.id}`, kind: 'cx', name: p.name, status: p.status, age, cat: mode === 'age' ? age : p.status, asset: p.assetType },
           geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         }
       }),

@@ -21,6 +21,19 @@ export const buildingAge = {
 } as const;
 export const BUILDING_AGE_DEFAULT: keyof typeof buildingAge = 'brown';
 
+/**
+ * P34 E-2 건물 나이 핀 색(D12 잠정: 갈색 3단계, 신호등 빨강과 겹치지 않게). 날짜 없음은 신호등 회색과 같은 회색.
+ * 아이콘은 단계 숫자(1·2·3)와 ?로 색 말고도 구분한다. 글자 색은 pickInk(대비가 큰 쪽).
+ * 신호등·3D 후보·바탕과의 색 차이는 docs/plan/P33-color-table.md(`npm run report:colors`).
+ */
+export const ageStatus = {
+  young: { fill: buildingAge.brown[0], icon: '1' },
+  remodel: { fill: buildingAge.brown[1], icon: '2' },
+  rebuild: { fill: buildingAge.brown[2], icon: '3' },
+  unknown: { fill: fitStatus.noData.fill, icon: '?' },
+} as const;
+export type AgeStatusKey = keyof typeof ageStatus;
+
 /** 구역 색: 도시계획사업(주황 실선) / 의제처리구역(청록 + 45° 빗금) / 지구단위계획구역(보라 점선) */
 export const zones = {
   urbanProject: { stroke: '#eb6834', fill: '#eb6834', fillOpacity: 0.15, line: 'solid' },

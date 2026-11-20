@@ -217,6 +217,18 @@
 .map-scope .map-fit-icon--sel {
   font-size: calc(17px * var(--font-scale, 1));
 }
+/* P34 E-3 줌 16 이상 건물 나이 배지("30년+"), 핀 오른쪽 작은 상자 */
+.map-scope .map-age-badge {
+  display: block;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 0 0 1px currentColor; /* 색은 MapView가 colors.ts ageStatus로 넣음 */
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 700;
+}
 /* P32 C-2 단지 묶음: "초록 3 · 노랑 5" */
 .map-scope .map-fit-cluster {
   display: block;

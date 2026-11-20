@@ -3,7 +3,7 @@
  * (`npm run report:colors`가 쓰고 tests/p33-color-table.test.ts가 파일 = 함수 결과인지 본다 — 표를 손으로 고치지 않게).
  * 화면에서는 쓰지 않는다(P35에서 3D를 그릴 때 colors.ts building3d를 쓴다).
  */
-import { BASEMAP_SAMPLE, building3d, buildingAge, fitStatus, highlight, type Building3dKey } from '../config/colors';
+import { BASEMAP_SAMPLE, ageStatus, building3d, buildingAge, fitStatus, highlight, pickInk, type AgeStatusKey, type Building3dKey } from '../config/colors';
 import { contrastRatio, deltaE, deltaECvd, over } from './colorCheck';
 
 const f1 = (n: number) => n.toFixed(1);
@@ -105,6 +105,31 @@ export function colorTableMarkdown(): string {
       '반투명 흰색은 회색 지도의 흰 바탕과 거의 같은 색이 되어 건물 모양이 사라져요. 하늘색은 신호등·건물 나이(빨강·갈색 계열)와 색상 자체가 달라 뜻이 겹치지 않아요.',
     '',
     '참고: 일반 건물(`building3d.base`)은 신호등 회색 `#898781`보다 훨씬 밝게 두어(위 표의 신호등 열) 회색 핀과 섞이지 않게 했어요. 철거될 건물은 일반 건물을 옅게(불투명도만 낮춤) 한 색이에요.',
+    '',
+  );
+  // P34 E-2 건물 나이 핀 색(D12 잠정 갈색 3단계 + 날짜 없음 = 신호등 회색)
+  const ageKeys = Object.keys(ageStatus) as AgeStatusKey[];
+  const fitNamed = Object.entries(fitStatus).map(([k, v]) => ({ k, fill: v.fill as string }));
+  const code = (s: string) => '`' + s + '`';
+  L.push(
+    '## 4. P34 건물 나이 핀 색(D12 잠정: 갈색 3단계)',
+    '',
+    '`colors.ts` `ageStatus`. 핀은 색 + 단계 숫자(1·2·3·?)로 구분한다. 날짜 없음(unknown)은 신호등 회색과 같은 색이라 신호등 열에서 0이 정상.',
+    '',
+    '| 키 | 색 | 아이콘 · 글자 색(대비) | 서로 가장 가까운 나이 색 | 신호등 4색 중 가장 가까운 색 | 기본 바탕과 | 회색 바탕과 | 일반 건물(3D)과 | 미래 건물 A(3D)와 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...ageKeys.map((k) => {
+      const c: string = ageStatus[k].fill;
+      const ink = pickInk(c);
+      const others = ageKeys.filter((x) => x !== k).map((x) => ageStatus[x].fill as string);
+      const self = minOver(c, others);
+      const fm = minOver(c, fitNamed.map((x) => x.fill));
+      const fk = fitNamed.find((x) => x.fill === fm.with)?.k ?? '';
+      return `| ${k} | ${code(c)} | ${ageStatus[k].icon} · ${code(ink.ink)}(${ink.contrast.toFixed(2)}) | ${f1(self.e)} / ${f1(self.cvd)} (${code(self.with)}) | ${f1(fm.e)} / ${f1(fm.cvd)} (${fk} ${code(fm.with)}) | ${pair(c, BASEMAP_SAMPLE.base.bg)} | ${pair(c, BASEMAP_SAMPLE.gray.bg)} | ${pair(c, on('base', 'base'))} | ${pair(c, on('futureA', 'base'))} |`;
+    }),
+    '',
+    '갈색은 보통 시력에서 신호등 빨강(`#d03b3b`)과 색상이 달라 "낡음 = 조건 밖"으로 덜 읽힌다(D12). 다만 색약 시뮬레이션에서는 리모델링 연한 색과 신호등 빨강의 차이가 작은 줄이 있다(위 표 신호등 열). ' +
+      '두 색 기준은 한 번에 하나만 보이고(D11 전환) 아이콘도 달라(2 / ✕) 같은 화면에서 섞이지 않는다. 지도 위 글자 색은 날짜 없음만 신호등 회색 핀과 같은 흰색을 쓴다.',
     '',
   );
   return L.join('\n');

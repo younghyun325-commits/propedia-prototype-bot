@@ -28,8 +28,13 @@ export const PANEL_LIMITS = {
 } as const;
 export type PanelKey = keyof typeof PANEL_LIMITS;
 
+/** P34 E-2 지도 단지 핀 색 기준: 조건 비교(신호등, 기본) / 건물 나이. 조건 프로필이 아니라 보기 설정이다 */
+export const MAP_COLOR_MODES = ['fit', 'age'] as const;
+export type MapColorMode = (typeof MAP_COLOR_MODES)[number];
+
 export interface UiPrefs {
   fontScale: FontScale;
+  mapColorMode: MapColorMode;
   /** P29 C-3 "쉬운 설명 항상 보기"(기본 끔): 켜면 <Term inline> 자리에서 한 줄 설명을 용어 밑에 */
   termInline: boolean;
   widths: Record<PanelKey, number>;
@@ -45,7 +50,7 @@ export function defaultUiPrefs(): UiPrefs {
     widths[k] = PANEL_LIMITS[k].def;
     collapsed[k] = false;
   }
-  return { fontScale: 1, termInline: false, widths, collapsed };
+  return { fontScale: 1, mapColorMode: 'fit', termInline: false, widths, collapsed };
 }
 
 export function clampPanelWidth(key: PanelKey, w: number): number {
@@ -62,6 +67,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   const fs = raw.fontScale;
   if (FONT_SCALES.some((f) => f.value === fs)) out.fontScale = fs as FontScale;
   if (typeof raw.termInline === 'boolean') out.termInline = raw.termInline;
+  if ((MAP_COLOR_MODES as readonly unknown[]).includes(raw.mapColorMode)) out.mapColorMode = raw.mapColorMode as MapColorMode;
   const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
@@ -106,6 +112,7 @@ export function applyFontScale(scale: number): void {
 interface UiPrefsState extends UiPrefs {
   setFontScale: (s: FontScale) => void;
   setTermInline: (v: boolean) => void;
+  setMapColorMode: (m: MapColorMode) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
@@ -113,7 +120,7 @@ interface UiPrefsState extends UiPrefs {
   reload: () => void;
 }
 
-const pick = (s: UiPrefsState): UiPrefs => ({ fontScale: s.fontScale, termInline: s.termInline, widths: s.widths, collapsed: s.collapsed });
+const pick = (s: UiPrefsState): UiPrefs => ({ fontScale: s.fontScale, mapColorMode: s.mapColorMode, termInline: s.termInline, widths: s.widths, collapsed: s.collapsed });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
   const commit = (patch: Partial<UiPrefs>) => {
@@ -127,6 +134,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
       applyFontScale(fontScale);
     },
     setTermInline: (termInline) => commit({ termInline }),
+    setMapColorMode: (mapColorMode) => commit({ mapColorMode }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),

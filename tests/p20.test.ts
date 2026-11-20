@@ -96,10 +96,11 @@ describe('P20 A-5 민감도 바꾸기', () => {
     expect(perturb(ruleOf('credit.over_100m'), 1)).toBeNull();
     expect((ltv.value as { ratio: number }).ratio).toBe(0.4);
   });
-  it('원문 대조 시트는 민감도 큰 순 카드 18개(P20 10개 + P23 D5로 되돌린 8개)와 대조 칸', () => {
+  it('원문 대조 시트는 민감도 큰 순 카드 21개(P20 10개 + P23 D5로 되돌린 8개 + P34 건물 3개)와 대조 칸', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs/RULE_VERIFICATION.md'), 'utf8');
-    expect(md.match(/^## /gm)).toHaveLength(18);
-    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(18);
+    expect(md.match(/^## /gm)).toHaveLength(21);
+    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(21);
+    for (const k of ['building.floor_height_m', 'building.remodel_age_years', 'building.rebuild_age_years']) expect(md, k).toContain(`## ${k} — `);
     for (const k of ['assumption.credit.dsr_calc', 'assumption.existing.credit', 'assumption.existing.mortgage', 'assumption.existing.other', 'assumption.mortgage.default', 'realization.apt.2026', 'realization.house.2026', 'realization.land.2026'])
       expect(md, k).toContain(`## ${k} — `);
   });

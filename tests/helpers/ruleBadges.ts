@@ -75,6 +75,9 @@ export const NOT_SHOWN: Partial<Record<ScreenId, Record<string, string>>> = {
   S13: {
     ...pick(FUNDING_KEYS, '조건 판정에 쓰는 최대 매입가 규칙은 "조건 맞는 단지×평형대" 아래에 표시(실거주·아파트). 전세·월세·오피스텔은 보유 자산 기준이라 규칙 숫자가 없음'),
     ...pick([...OPP_NULL_KEYS, 'tax.interest_income.rate'], 'S13은 지역 계산의 동별 필요 상승률을 계산하지만 보여 주지 않음'),
+    // P34 연한 숫자는 지도 범례(배지 안내 줄·색 기준 '건물 나이' 줄)와 인스펙터 건물 나이 칸에 "확인 전"과 함께 보인다(tests/p34-color-mode·p34-inspector가 확인).
+    // 이 감사는 지도(MapView)를 그리지 않고 단지도 고르지 않아 그 자리가 없다
+    ...pick(['building.remodel_age_years', 'building.rebuild_age_years'], '나이 연한은 지도 범례·인스펙터에 표시(이 감사는 지도를 그리지 않음, p34 테스트가 확인)'),
   },
   S14: {
     ...pick(FUNDING_KEYS, R_FUNDING),

@@ -4,6 +4,8 @@
  * - 예산이 없으면 맨 위에 "예산을 넣으면 가격도 비교해요 [넣기]"(보유 자산 칩 편집 창)
  * - "판정 기준 보기": 판정 순서 표를 쉬운 말로 푼 창(Esc·바깥 누르기로 닫으면 버튼으로 포커스)
  * 색·아이콘·말은 지도 핀과 같은 상수(lib/fitView fitStyle, config/colors fitStatus).
+ * P34 E-2 맨 위 "색 기준 [조건 비교 | 건물 나이]"(aria-pressed, uiPrefs mapColorMode). 건물 나이를 고르면 핀·묶음·범례 줄·개수·필터가 모두 나이 기준
+ * (lib/ageView ageStyle, config/colors ageStatus). 조건 비교로 돌아오면 P32 상태 그대로(다시 계산하지 않음).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -22,7 +24,14 @@ import {
 import { FitDot } from '../../../components/fit/FitBadge'
 import { requestChipEditor } from '../../../lib/chipEditorRequest'
 import { useAppLayer } from '../state/appLayer'
-import { fitCountsOf, noLocationCountOf, toggleFitFilter } from './fitLegendModel'
+import { ageCountsOf, fitCountsOf, noLocationCountOf, toggleAgeFilter, toggleFitFilter } from './fitLegendModel'
+import { MAP_COLOR_MODES, useUiPrefs } from '../../../store/uiPrefs'
+import { useAgeStore } from '../../../lib/ageStore'
+import { AGE_CLASSES } from '../../../engine/age'
+import { AGE_LEGEND_HEAD, AGE_LEGEND_NOTE, COLOR_MODE_GROUP, COLOR_MODE_LABEL, ageBadgeLegendText, ageLabel } from '../../../lib/ageView'
+import AgeDot from '../../../components/age/AgeDot'
+import RuleMark from '../../../components/RuleMark'
+import TermText from '../../../components/TermText'
 import type { Insets } from '../map/insets'
 import { GlassPanel } from '../ui/GlassPanel'
 
@@ -98,8 +107,13 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
   // 창이 1024px보다 좁으면(하단 시트 단계) 접힌 채로 시작해 시트와 겹치지 않게
   const [open, setOpen] = useState(() => typeof window === 'undefined' || (window.innerWidth || 1280) >= 1024)
   const [criteria, setCriteria] = useState<HTMLElement | null>(null)
+  const mode = useUiPrefs((s) => s.mapColorMode)
+  const setMode = useUiPrefs((s) => s.setMapColorMode)
+  const ages = useAgeStore((s) => s.ages)
+  const ageFilter = useAppLayer((s) => s.ageFilter)
   if (!points.length) return null
   const counts = fitCountsOf(points, bjd)
+  const aCounts = ageCountsOf(points, bjd)
   const unlocated = noLocationCountOf(noLocation, bjd)
   return (
     <GlassPanel
@@ -109,8 +123,23 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
       data-testid="fit-legend"
       aria-label="단지 색 범례"
     >
+      <div role="group" aria-label={COLOR_MODE_GROUP} className="mb-1.5 flex items-center gap-1" data-testid="color-mode">
+        <span className="shrink-0 whitespace-nowrap text-ink-muted">{COLOR_MODE_GROUP}</span>
+        {MAP_COLOR_MODES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+            className={`shrink-0 whitespace-nowrap rounded-control px-2 py-1 font-semibold ${mode === m ? 'bg-white text-ink ring-1 ring-ink/50' : 'text-ink-sub hover:bg-white/70'}`}
+            data-testid={`color-mode-${m}`}
+          >
+            {COLOR_MODE_LABEL[m]}
+          </button>
+        ))}
+      </div>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-semibold text-ink">{FIT_LEGEND_HEAD}</p>
+        <p className="font-semibold text-ink" data-testid="legend-head">{mode === 'age' ? AGE_LEGEND_HEAD : FIT_LEGEND_HEAD}</p>
         <button
           type="button"
           className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-ink-sub hover:bg-white"
@@ -121,7 +150,47 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           {open ? '접기' : '펴기'}
         </button>
       </div>
-      {open && (
+      {open && mode === 'age' && (
+        <>
+          <ul className="mt-1 space-y-0.5" aria-label="건물 나이로 거르기">
+            {AGE_CLASSES.map((c) => {
+              const on = ageFilter.includes(c)
+              return (
+                <li key={c}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    className={`flex w-full items-center gap-1.5 rounded-control px-1.5 py-1 text-left ${on ? 'bg-white ring-1 ring-ink/40' : 'hover:bg-white/70'} ${ageFilter.length && !on ? 'opacity-60' : ''}`}
+                    onClick={() => useAppLayer.setState({ ageFilter: toggleAgeFilter(useAppLayer.getState().ageFilter, c) })}
+                    data-testid={`age-legend-${c}`}
+                    data-count={aCounts[c]}
+                  >
+                    <AgeDot cls={c} />
+                    <span className="flex-1 text-ink">{ageLabel(c, ages?.thresholds ?? null)}</span>
+                    <span className="font-semibold text-ink">{aCounts[c]}곳</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-0.5 flex flex-wrap items-center text-ink-muted" data-testid="age-legend-rules">
+            연한은 사용승인일부터 센 해예요
+            <RuleMark rules={ages?.rules} testId="age-legend-rule-mark" />
+          </p>
+          <p className="mt-0.5 text-ink-muted" data-testid="age-legend-note">
+            <TermText text={AGE_LEGEND_NOTE} />
+          </p>
+          {ages && (
+            <p className="mt-0.5 text-ink-muted" data-testid="age-legend-source">
+              기준일 {ages.asOf} · 출처(건축물대장·GIS건물통합정보 등)는 단지를 누르면 보여요
+            </p>
+          )}
+          <p className="mt-0.5 text-ink-muted">{FIT_LEGEND_SCOPE}</p>
+          {unlocated > 0 && <p className="mt-0.5 text-xs text-ink-muted">{fitNoLocationNote(unlocated)}</p>}
+          {ageFilter.length > 0 && <p className="mt-0.5 text-ink-muted">고른 색만 보여요. 줄을 다시 누르면 풀려요</p>}
+        </>
+      )}
+      {open && mode === 'fit' && (
         <>
           {line && (
             <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-line">
@@ -173,6 +242,12 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           {filter.length > 0 && (
             <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-filtered">
               고른 색만 보여요. 줄을 다시 누르면 풀려요
+            </p>
+          )}
+          {ages?.thresholds && (
+            <p className="mt-0.5 flex flex-wrap items-center text-ink-muted" data-testid="age-badge-legend">
+              {ageBadgeLegendText(ages.thresholds)}
+              <RuleMark rules={ages.rules} testId="age-badge-rule-mark" />
             </p>
           )}
           <button

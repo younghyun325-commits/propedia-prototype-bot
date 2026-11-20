@@ -172,6 +172,7 @@ async function main() {
   let ptsBefore = 0;
   let ptsAfter = 0;
   const basis = { register: 0, gis: 0, floors: 0, none: 0 };
+  const heightPairs = new Map<string, { reg: number[]; gis: number[] }>();
   let onComplexPnu = 0;
   let linked = 0;
   for (const step of SIMPLIFY_STEPS_M) {
@@ -186,6 +187,14 @@ async function main() {
         if (cands.length) onComplexPnu++;
         const link = cands.length ? linkComplex(b, cands, (a) => purposesOf.get(b.pnu)?.has(a === 'apartment' ? '02' : '14') ?? false) : null;
         if (link) linked++;
+        // 보고 7: 대장 높이와 GIS 높이(같은 동 이름) 비교 — 대장을 받았을 때만 값이 생긴다
+        const rh = link?.registerHeights?.get(b.dongName) ?? null;
+        if (step === SIMPLIFY_STEPS_M[0] && link && rh && rh > 0 && b.heightM && b.heightM > 0) {
+          const e = heightPairs.get(link.complexId) ?? { reg: [], gis: [] };
+          e.reg.push(rh);
+          e.gis.push(b.heightM);
+          heightPairs.set(link.complexId, e);
+        }
         const props = buildingProps(b, link, floorHeightM);
         basis[props.height_basis as keyof typeof basis]++;
         const rings = b.rings.map((r) => {
@@ -232,6 +241,17 @@ async function main() {
   console.log(`높이 근거: 대장 ${pct(basis.register)} · GIS ${pct(basis.gis)} · 층수×층고 ${pct(basis.floors)} · 없음 ${pct(basis.none)} (층고 규칙 ${floorHeightM ?? '없음'}m, 확인 전)`);
   console.log(`단지 연결: 단지 PNU 위 건물 ${onComplexPnu}개 중 ${linked}개(${onComplexPnu ? ((linked / onComplexPnu) * 100).toFixed(1) : '0'}%) 연결`);
   console.log(`단순화 ${tol}m: 꼭짓점 ${ptsBefore.toLocaleString()} → ${ptsAfter.toLocaleString()} (${(((ptsBefore - ptsAfter) / ptsBefore) * 100).toFixed(1)}% 줄임)`);
+  const med = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+  const diffs = [...heightPairs]
+    .map(([id, e]) => ({ id, reg: med(e.reg), gis: med(e.gis), d: Math.abs(med(e.reg) - med(e.gis)) / med(e.reg) }))
+    .filter((x) => x.d > 0.1)
+    .sort((a, b) => b.d - a.d);
+  console.log(
+    heightPairs.size
+      ? `대장 높이와 GIS 높이가 10% 넘게 다른 단지 ${diffs.length}/${heightPairs.size}곳(상위 20, 동 높이 중앙값):`
+      : '대장 높이와 GIS 높이 비교: 건축물대장이 없어 비교할 단지가 없어요',
+  );
+  for (const x of diffs.slice(0, 20)) console.log(`  ${x.id}: 대장 ${x.reg}m · GIS ${x.gis}m (${(x.d * 100).toFixed(1)}%)`);
   console.log('동별 파일(법정동 코드 · 건물 수 · 원본 KB · gzip KB):');
   for (const r of rows) console.log(`  ${r.bjd} · ${r.n} · ${r.raw.toFixed(1)} · ${r.gz.toFixed(1)}`);
   console.log(`  합계 · ${total} · ${rows.reduce((s, r) => s + r.raw, 0).toFixed(1)} · ${rows.reduce((s, r) => s + r.gz, 0).toFixed(1)}`);

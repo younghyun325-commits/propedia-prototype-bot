@@ -32,7 +32,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 }
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -53,6 +53,7 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'REG_P30.md': ['p30'],
   'STACK_P31.md': ['p31'],
   'MAP_P33.md': ['p33'],
+  'AGE_P34.md': ['p34'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

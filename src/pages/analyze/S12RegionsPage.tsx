@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useConditionCalc } from '../../lib/useConditionCalc';
 import { FitCell, FitDongCounts } from '../../components/fit/FitCell';
+import BuiltYearCell, { BUILT_YEAR_HEAD } from '../../components/age/BuiltYearCell';
 import { FIT_CHIP_COUNT_NOTE } from '../../lib/fitView';
 import NumMark from '../../components/NumMark';
 import { maxPurchaseRules } from '../../lib/regionsModel';
@@ -728,6 +729,7 @@ function ComplexList({
             </button>
             <FitCell complexId={c.complex_id} band={String(c.row.area_band)} />
             <span className="text-ink-muted">{anyBandLabel(c.row.area_band as never)}</span>
+            <BuiltYearCell complexId={c.complex_id} prefix />
             <span>중심 {manS(c.row.mid_man!)}</span>
             <span className="text-ink-sub">
               범위 {formatRange(c.row.low_man!, c.row.high_man!)}
@@ -1831,6 +1833,7 @@ function CombinedView({
               <th className="px-3 py-2 font-normal">필요한 내 돈(범위)</th>
               <th className="px-3 py-2 font-normal">조건</th>
               <th className="px-3 py-2 font-normal">조건 비교</th>
+              <th className="px-3 py-2 font-normal">{BUILT_YEAR_HEAD}</th>
               <th className="px-3 py-2 font-normal">
                 <span className="sr-only">지도</span>
               </th>
@@ -1900,6 +1903,9 @@ function CombinedView({
                   </td>
                   <td className="px-3 py-2">
                     <FitCell complexId={r.complex_id} band={String(r.row.area_band)} />
+                  </td>
+                  <td className="px-3 py-2">
+                    <BuiltYearCell complexId={r.complex_id} />
                   </td>
                   <td className="px-3 py-2">
                     <FavoriteStar

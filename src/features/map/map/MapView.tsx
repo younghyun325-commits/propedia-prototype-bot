@@ -65,7 +65,10 @@ import { zoomEaseTarget } from './zoomTo'
 import { RouteChip } from '../infra/RouteChip'
 import { ROUTE_ARROW_IMAGE, ROUTE_LINE_SOURCE, ROUTE_TURN_SOURCE, arrowImage, routeGeometry, routeLineLayers } from '../infra/routeLine'
 import { RadiusPanel } from '../infra/RadiusPanel'
-import { APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, fitClusterText } from './fitPins'
+import { AGE_BADGE_MIN_ZOOM, APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, pinClusterText } from './fitPins'
+import { useUiPrefs } from '../../../store/uiPrefs'
+import { useAgeStore } from '../../../lib/ageStore'
+import { ageBadgeText, ageStyle, ageLabel } from '../../../lib/ageView'
 import { fitStyle } from '../../../lib/fitView'
 import { FitLegend } from '../panel/FitLegend'
 import { MapMarksLegend } from '../panel/MapMarksLegend'
@@ -557,7 +560,22 @@ export default function MapView({ insets }: { insets: Insets }) {
   }, [iSchools, iStations, iBus, iPois, dongF])
   // P32 C-3·C-4: 범례 필터(고른 상태만) — 조건·필터가 바뀌면 스타일을 다시 만들지 않고 소스 데이터만 바꾼다(setData)
   const fitFilter = useAppLayer((s) => s.fitFilter)
-  const appCx: FeatureCollection = useMemo(() => appCxFeatures(appPoints, bjd, fitFilter), [appPoints, bjd, fitFilter])
+  // P34 E-2 색 기준(조건 비교 | 건물 나이): 바뀌면 소스 데이터만 바꾼다(다시 계산하지 않음)
+  const colorMode = useUiPrefs((s) => s.mapColorMode)
+  const ageFilter = useAppLayer((s) => s.ageFilter)
+  const ageThresholds = useAgeStore((s) => s.ages?.thresholds ?? null)
+  const pinModeRef = useRef({ mode: colorMode, th: ageThresholds })
+  pinModeRef.current = { mode: colorMode, th: ageThresholds }
+  const ageBadgesRef = useRef<{ id: string; text: string; at: [number, number] }[]>([])
+  ageBadgesRef.current = appPoints.flatMap((p) => {
+    const text = ageBadgeText(p.age ?? 'unknown', ageThresholds)
+    const s = selectionFor(p)
+    return text ? [{ id: `${s.kind}:${s.id}`, text, at: [p.lon, p.lat] as [number, number] }] : []
+  })
+  const appCx: FeatureCollection = useMemo(
+    () => appCxFeatures(appPoints, bjd, fitFilter, colorMode, ageFilter),
+    [appPoints, bjd, fitFilter, colorMode, ageFilter],
+  )
   const appCxRef = useRef(appCx)
   appCxRef.current = appCx
   const relayoutRef = useRef<() => void>(() => {})
@@ -909,7 +927,7 @@ export default function MapView({ insets }: { insets: Insets }) {
         if (seen.has(key)) continue
         seen.add(key)
         const [lon = 0, lat = 0] = (f.geometry as Point).coordinates
-        out.push({ key, source: f.source, clusterId: Number(f.properties.cluster_id), lon, lat, n: Number(f.properties.point_count), fitText: fitClusterText(f.properties) })
+        out.push({ key, source: f.source, clusterId: Number(f.properties.cluster_id), lon, lat, n: Number(f.properties.point_count), fitText: pinClusterText(f.properties, pinModeRef.current.mode, pinModeRef.current.th) })
       }
     const k = out.map((c) => `${c.key}@${c.lon.toFixed(5)},${c.lat.toFixed(5)}#${c.n}${c.fitText ?? ''}`).sort().join('|')
     if (k !== clusterKey.current) {
@@ -964,7 +982,18 @@ export default function MapView({ insets }: { insets: Insets }) {
         iconBoxes.push({ x: p.x, y: p.y, w: 24, h: 24 })
         return { id: l.id, x: p.x, y: p.y + 20, w: estimateLabelWidth(l.text, 11, 6.5, 3), h: 16, minZoom: l.minZoom }
       })
-    setPlacements(placeLabels([...inputs, ...refInputs, ...aptInputs, ...infraInputs], zoom, [...obstacles, ...iconBoxes]))
+    // P34 E-3 나이 배지: 줌 16 이상, 화면 안 단지 핀 오른쪽(핀 자리는 장애물). 겹치면 숨긴다
+    const badgeInputs =
+      zoom < AGE_BADGE_MIN_ZOOM
+        ? []
+        : ageBadgesRef.current
+            .filter((b) => bounds.contains(b.at))
+            .map((b) => {
+              const p = map.project(b.at)
+              iconBoxes.push({ x: p.x, y: p.y, w: 30, h: 30 })
+              return { id: `age:${b.id}`, x: p.x + 30, y: p.y, w: estimateLabelWidth(b.text, 11, 7, 10), h: 18, minZoom: AGE_BADGE_MIN_ZOOM }
+            })
+    setPlacements(placeLabels([...inputs, ...refInputs, ...aptInputs, ...infraInputs, ...badgeInputs], zoom, [...obstacles, ...iconBoxes]))
     updateClusters()
   }, [labels, areaLabels, refLabels, aptLabels, infraLabels, updateClusters])
   relayoutRef.current = relayout
@@ -1281,7 +1310,7 @@ export default function MapView({ insets }: { insets: Insets }) {
               return fitShown.has(id) && pinIconIds.has(id)
             })
             .map((p) => {
-              const st = fitStyle(p.status)
+              const st = colorMode === 'age' ? ageStyle(p.age ?? 'unknown') : fitStyle(p.status)
               const id = `${selectionFor(p).kind}:${selectionFor(p).id}`
               const sel = selected ? featureId(selected) === id : false
               return (
@@ -1290,6 +1319,8 @@ export default function MapView({ insets }: { insets: Insets }) {
                     className={`map-fit-icon${sel ? ' map-fit-icon--sel' : ''}`}
                     data-testid="fit-pin-icon"
                     data-status={p.status}
+                    data-age={p.age ?? 'unknown'}
+                    data-mode={colorMode}
                     style={{ color: st.ink }}
                     aria-hidden="true"
                   >
@@ -1298,6 +1329,20 @@ export default function MapView({ insets }: { insets: Insets }) {
                 </Marker>
               )
             })}
+        {/* P34 E-3 줌 16 이상 나이 배지("30년+"): 색 기준과 관계없이, 겹치면 숨김(라벨 배치 placeLabels) */}
+        {appPoints.map((p) => {
+          const id = `${selectionFor(p).kind}:${selectionFor(p).id}`
+          const pl = placements[`age:${id}`]
+          const text = ageBadgeText(p.age ?? 'unknown', ageThresholds)
+          if (!pl || !pl.visible || !text || !fitShown.has(id) || !pinIconIds.has(id)) return null
+          return (
+            <Marker key={`age-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="center" offset={[pl.dx, pl.dy]} style={{ pointerEvents: 'none' }}>
+              <span className="map-age-badge" data-testid="age-badge" data-age={p.age} style={{ color: ageStyle(p.age ?? 'unknown').fill }} title={ageLabel(p.age ?? 'unknown', ageThresholds)}>
+                {text}
+              </span>
+            </Marker>
+          )
+        })}
         {favPoints.map((p) => (
           <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
             <span className="map-fav-star" data-testid="fav-star-marker" aria-label={`즐겨찾기 ${p.name}`}>★</span>

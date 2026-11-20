@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { create } from 'zustand'
+import type { AgeClass } from '../../../engine/age'
 
 /** P32 단지 조건 비교(신호등) 상태. engine/fit.ts FitStatus와 같다 */
 export type AppPointStatus = 'green' | 'yellow' | 'red' | 'gray'
@@ -27,6 +28,8 @@ export type AppPoint = {
   /** 원본 지도 단지 id(apt:11680-1). 없으면 이 앱에만 있는 단지 */
   originId: string | null
   status: AppPointStatus
+  /** P34 건물 나이 구분(색 기준 '건물 나이'·줌 16 배지). 없으면 'unknown' */
+  age?: AgeClass
 }
 export type NoLocation = { complexId: string; name: string; assetType: 'apartment' | 'officetel'; bjd: string }
 
@@ -45,6 +48,8 @@ export type AppLayerState = {
   setBjd: (code: string) => void
   /** P32 C-3 범례 필터: 고른 상태만 보이기(비면 모두). 화면 메모리만 */
   fitFilter: AppPointStatus[]
+  /** P34 E-2 색 기준 '건물 나이'일 때 범례 필터(비면 모두). 화면 메모리만 */
+  ageFilter: AgeClass[]
   /** P32 C-3 범례 "예산을 넣으면 가격도 비교해요"(예산 미입력일 때만 S13이 채움) */
   noBudget: boolean
   /** P32 C-3 범례 조건 요약 한 줄(칩 바와 같은 함수) */
@@ -70,6 +75,7 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   card: () => null,
   setBjd: () => {},
   fitFilter: [],
+  ageFilter: [],
   noBudget: false,
   conditionLine: '',
   zoneLayer: null,

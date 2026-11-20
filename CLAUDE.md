@@ -488,6 +488,23 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   (src/lib/colorTable.ts 결과 그대로, 손으로 고치지 않음 — tests/p33-color-table). 색 검사기는 src/lib/colorCheck.ts(OKLab ΔE×100, 색약 = Machado 2009 녹색약·적색약 중 작은 값). 권장 A(D18 잠정).
 - (P33) 테스트는 Vitest `maxWorkers: '50%'`(시간 제한 30초 그대로, skip 금지 — tests/p33-flaky). `review:screens`는 화면 60초·명령 30초 제한, 실패는 적고 다음 화면, 끝나면 프로세스 트리째 끔,
   시작할 때 남은 미리보기·Chrome 정리, REVIEW_ONLY는 자기 보고서만 씀(scripts/review/runner.ts `REPORT_OWNERS`, tests/p33-review-runner). `REVIEW_ONLY=p33` → docs/review/MAP_P33.md.
+- (P34) **건물 나이는 사실만 말한다**(준공 n년·연한이 지났는지). '재건축 가능'·'재건축 확정'·'투자 가치'는 금지어(wording.ts). 연한은 rules.yaml `building.remodel_age_years`·`building.rebuild_age_years`(확인 전),
+  층고 `building.floor_height_m`(확인 전, unit `years`·`meters`, category `building`). 나이 구분은 src/engine/age.ts(순수, Calc, 기준일 = complex-buildings.json `as_of` — 오늘 날짜를 쓰지 않음,
+  만 나이·연한 정각은 위 구간, 연도만 있으면 연도 차 + warning `year_only`, 연한 값이 없으면 Pending). 구분 young·remodel·rebuild·unknown.
+- (P34) 단지 건물 자료: `npm run fetch:register`(건축HUB 건축물대장 표제부·총괄표제부·전유공용면적, PNU만 보냄, 캐시 data-src/derived/building-register-cache/ git 제외, 초당 5건·2/4/8초 재시도,
+  호출량 제한(22)·키 문제(20·30·31·32)면 멈추고 다음 실행이 캐시부터 이어 받음 — scripts/register/fetchCore.ts) → `npm run build:register`(네트워크 없음) → public/data/gangnam/complex-buildings.json·complex-units.json
+  (스키마 src/data/buildings.ts). **2026-11-21 키가 이 서비스에 등록되지 않아(403) 대장 없이 만든다**(register.status 'unavailable', HUMAN_TODO H-54).
+  대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜, 세대수 없는 GIS는 동 수), 날짜가 여럿이면 approvedRange. 근거 순서 register → gis_building → kapt → build_year → none(`dateBasis`, D24 잠정).
+  GIS를 대체 근거로 쓸 때 다른 자료(단지 정보 → 건축연도) 준공 연도보다 1년 넘게 이른 건물은 철거 전 건물로 보고 뺀다(`dropStaleGis`, 원자료는 그대로·건수만). 단지 정보와 1년 넘게 다르면 `otherDate`(인스펙터 "자료마다 날짜가 달라요").
+  공급면적 = 같은 호 전유 + 지상 주거 공용(기타 공용 제외), 공용 줄 없는 호는 null. 평형대는 areaBand·officetelBand. 필드 대응·규칙은 docs/plan/P34-register-fields.md, 사전 점검은 P34-precheck.md.
+- (P34) 동별 건물 파일: `npm run build:buildings`(GIS건물통합정보 AL 파일, 열 A2·A3·A8·A13·A16·A25·A26은 값 분포로 판단, 층당 높이 중앙값 2.5~6m 검사) → public/data/gangnam/buildings/<bjd>.geojson
+  (속성 id·h·floors·height_basis·complex_id·pnu·approved_year만, 좌표 6자리, 1m 단순화 → 동 하나 gzip 500KB 넘으면 2·3m) + data-src/derived/gis-building-attrs.json(단지 PNU 건물 속성, build:register 대체 근거).
+  높이 순서 register → gis → floors(층수 × 층고 규칙) → none(`height_basis`에 계획서에 없던 'gis'를 더함). **동별 파일은 git 제외·`FEATURES.buildingFiles` false면 dist에서 지움(check:dist 검사), 이번에는 어디에서도 불러오지 않는다(P35, H-54).**
+- (P34) **지도 색 기준 전환**: 범례 맨 위 [조건 비교 | 건물 나이](aria-pressed, uiPrefs `mapColorMode` — 조건 프로필 아님). 점마다 status(신호등)·age(나이)를 싣고 지금 기준 값을 `cat`에 넣어 한 색 식으로 칠한다(fitPins.ts,
+  묶음 합계 8개, 글자 `pinClusterText`). 범례 줄·개수·필터(appLayer `ageFilter`, 신호등 `fitFilter`와 따로)도 같은 기준, 조건 비교로 돌아오면 P32 상태 그대로. 색은 colors.ts `ageStatus`(D22 잠정 갈색 3단계 + 날짜 없음 = 신호등 회색,
+  아이콘 1·2·3·?), 문구는 lib/ageView.ts 한 곳. 줌 16 이상 핀 옆 나이 배지("30년+"·"15년+", `AGE_BADGE_MIN_ZOOM`, 라벨 배치 placeLabels로 겹치면 숨김)는 색 기준과 관계없이 보이고, 그 연한 숫자는 범례 줄에 "확인 전"과 함께 적는다.
+  나이 결과는 lib/ageStore.ts(`computeComplexAges`·`publishAges`·P35용 `selectComplexAgeMap`). 인스펙터 "건물 나이"(components/age/AgeCard.tsx: 대표 사용승인일·범위·문장 + RuleMark·출처·동별 높이·층수 접힘·평형 한 줄),
+  S12 단지 줄·아파트·오피스텔 표와 S14 카드 "준공 연도"(BuiltYearCell, 정렬 그대로). `REVIEW_ONLY=p34` → docs/review/AGE_P34.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -562,6 +579,9 @@ src/features/map/map/fitPins.ts P32 신호등 핀·묶음 레이어(순수), pan
 src/config/mapStyles.ts    P33 지도 레이어 색·선 모양(세 구역·고시 연결 선·선택), infraColors.ts(생활 인프라 무지개), zoningExplain.ts(용도지역 색인)
 src/features/map/panel/    P33 MapMarksLegend.tsx·mapMarksModel.ts(지도 위 표시), ZoningLegend.tsx, BusRouteLegendRow.tsx. infra/routeLine.ts(버스 노선 선, 순수)
 src/lib/colorCheck.ts      P33 색 검사기(OKLab ΔE·적록색약·겹친 색), colorTable.ts(3D 색 후보 표), zoningView.ts. docs/plan/P33-color-table.md
+scripts/register/          P34 pnu.ts(PNU → 건축HUB 요청 변수)·hub.ts(주소·필드)·fetchCore.ts(캐시·속도·재시도·멈춤)·fetch.ts(fetch:register)·compute.ts(대표 사용승인일·평형 구성, 순수)·build.ts(build:register)·targets.ts
+scripts/buildings/         P34 compute.ts(높이 순서·단지 연결·단순화, 순수)·build.ts(build:buildings → 동별 건물 파일·gis-building-attrs.json)
+src/engine/age.ts          P34 건물 나이 구분(연한 규칙, Calc). src/data/buildings.ts(결과 스키마), lib/ageView.ts(문구·색)·ageStore.ts(selectComplexAgeMap), components/age/(AgeDot·AgeCard·BuiltYearCell)
 scripts/review/runner.ts   P33 review:screens 시간 제한·정리·보고서 주인. scripts/map/probe-*.ts·scripts/transit/probe-bus-api.ts 개발 중 1회 확인용(저장 안 함)
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
 docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
@@ -715,6 +735,9 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
+| `npm run fetch:register`            | P34 건축HUB 건축물대장(표제부·총괄표제부·전유공용면적) → data-src/derived/building-register-cache/(git 제외). 단지 PNU만 보냄, 캐시 있으면 안 부름(`-- --refresh`), 호출량 제한·키 문제면 멈추고 이어 받기 |
+| `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
+| `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run report:colors`             | P33 3D 건물 색 후보 표 → docs/plan/P33-color-table.md(colors.ts 값으로 계산, `-- --check`면 다르면 실패) |
 | `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
 | `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
@@ -923,6 +946,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P31 조건 프로필·조건 칩 바·질문 3개로 시작(persist v9·countMatchingComplexes·조건 넓혀 보기·지도 위 줄·배경 지도 버튼 겹침)** ← 완료(2026-11-20, 배포 없음, 결정 D9·D10 잠정)
 - **P32 단지 신호등(fit.ts 판정·지도 핀·묶음·범례 필터·왜 이 색이에요?·S12/S14 상태 칸·3D용 선택자)** ← 완료(2026-11-20, 배포 없음, 결정 D11~D14 잠정)
 - **P33 범례·색 정리와 생활 인프라(색 상수 한 곳·세 구역·고시 연결 선·지도 위 표시·용도지역 색인·무지개 아이콘·버스 노선 선·3D 색 자리) + P32 후속(테스트 안정·검토 실행기·이름)** ← 완료(2026-11-20, 배포 없음, 결정 D15~D20 잠정)
+- **P34 건축물대장 통합 수집 준비·동별 건물 파일·건물 나이 색 기준 전환·나이 배지·인스펙터 건물 나이·준공 연도 칸** ← 완료(2026-11-21, 배포 없음, 건축HUB 키 미등록, 관문 H-54 open, 결정 D21~D25 잠정)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1353,7 +1377,7 @@ A·B(P31a d32e2f9): engine/conditions(필드 34개, 대응표 docs/plan/P31-cond
 옮긴 출처(default/user_edited/derived): 기준 24/8/2 · 한양7 22/10/2 · 오피스텔 26/6/2 · 경계값 22/10/2, 전후 최대 매입가·필요한 내 돈·전세 중앙값·개수·대출 한도 같음. 개수: 기준 13 · 한양7 35 · 오피스텔 74 · 경계값 0(limit_unknown).
 C·D·E(P31b 94c0459): 조건 칩 바(S12·S14 위, S13 지도 맨 위, 다른 화면은 요약 패널 칩), 300ms 다시 계산(파생 + 개수 처음 3~5ms·같은 입력 0.02ms), 제안 카드·알림·조건 바뀐 기록·조건 넓혀 보기, 지도 위 줄 높이 ResizeObserver(세 줄 높이 합 127~133px라 합침 없음, STACK_P31.md),
 배경 지도 버튼 `mapControlShift`로 인스펙터 접기 버튼과 겹침 0(18조합). F(P31c): S01 시작 카드·질문 3개(?quick=)·확인 화면, 보유 자산 구간 1·7·10·20·35억(규칙 숫자와 겹침 0), 지도까지 6번, flow `quickStart`.
-결정 D9(계획서 D10)·D10(계획서 D15) 잠정 권장안. 끝: 테스트 1,573개(+1 건너뜀), lint 경고 29, 첫 화면 JS 104.8KB(8파일), review:screens(LAYOUT 0·P28 468 통과·P29·P30·P31 통과), review:expected 변화 0, check:release --preview 막힘 그대로.
+결정 D9(계획서 D10)·D10(계획서 D15) 잠정 권장안. 끝: 테스트 1,573개(+1 건너뜀), lint 경고 29, 첫 화면 JS 104.8KB(8파일), review:screens(LAYOUT 0·P28 468 통과·P29·P30·P31 통과), review:expected 변화 0, review:screens 전체 772초(가로 넘침 0·P28 468·탭 9·P29 6·P30 5·P31 겹침 18·P33 7 통과, P34 첫 캡처가 전체 실행에서만 색 기준이 적용되지 않아 실패 → 단계에서 직접 고르게 고친 뒤 REVIEW_ONLY=p34 4건 통과), check:release --preview 막힘 그대로.
 해석: 질문 3개 구간 값의 출처는 user_stated지만 'AI 대화에서 내가 말함'이 아니라 "질문 3개에서 고름"으로 보인다. 옮긴 값은 모두 '내가 입력'(잠김)이라 기존 사용자의 0곳 화면에서는 넓혀 보기 후보가 "고정한 조건도 바꿔 보기" 안에만 나온다.
 '세 줄 합'은 간격을 뺀 줄 높이 합으로 해석했다. 요약 패널의 작은 칩은 좁은 패널에서 줄을 바꾼다(가로 넘침 방지). 관심 동은 S12 표를 그 동으로 거르고, 바꾸면 S13 동이 관심 동 첫 곳으로 간다.
 
@@ -1384,3 +1408,18 @@ P33b에서 페이지 묶음이 mapStyles를 싣지 않게 필지 배지 이름 �
 결정 D15(계획 D20)·D16(새)·D17(새, P32 해석 5)·D18(계획 D26)·D19(새)·D20(새), 모두 잠정. 새 관문 없음(버스 자료를 받지 않음).
 해석: 범례 개수 범위(지도에 보이는 단지)와 '이 동' 탭(위치 없는 단지 포함)은 문구 그대로 두고 범례 아래 위치 없는 단지 수를 더했다. 지구단위계획구역은 자료(도형)가 없어 지도에 그릴 수 없고 상수·범례 그림만 준비했다.
 겹친 곳 캡처(p33-overlap-zones)는 지도에 세 구역을 그릴 수 없어 레이어 패널의 세 구역 그림으로 대신했다. 버스 노선 색은 새 색을 만들지 않고 생활 인프라 버스 색(초록)을 썼다.
+
+**2026-11-21 · P34** — 건축물대장 통합 수집 준비·동별 건물 파일·건물 나이. 배포 없음(push·vercel·remote 변경 안 함). 시작: 2c0b0d8(v3-mcp), git 깨끗(옛 stash P19 WIP 그대로), 테스트 1,674개(+1 건너뜀)·lint 경고 29·첫 화면 JS 105.0KB(8파일, 엔트리 gzip -9 27.13KB).
+A(사전 점검, docs/plan/P34-precheck.md): 건축HUB 표제부·총괄표제부·전유공용면적 모두 403 "등록되지 않은 서비스키"(키를 그대로·인코딩·디코딩 세 가지로 같음). 같은 키로 실거래는 200이라 **건축HUB 활용 신청이 안 된 상태**(H-54).
+GIS건물통합정보는 P5.2부터 있던 서울 AL 파일(2026-11-09)에 높이 A16·지상층수 A26·사용승인일 A13·건물동명 A25·용도 A8이 있어(값 분포로 판단) 그것을 썼다(data-src/raw/buildings/의 CH_D010은 변동분이라 쓰지 않음).
+B(P34a e29c855): PNU → 요청 변수, fetch:register(캐시·초당 5건·2/4/8초 재시도·호출량 제한/키 문제면 멈춤, 실제 실행은 첫 호출 1회 뒤 키 문제로 멈춤), build:register, 규칙 3개(층고 3m·리모델링 15년·재건축 30년, 모두 확인 전, 47개 규칙).
+대상 단지 931곳(아파트 713·오피스텔 218), PNU 899개(대표 PNU로 겹치는 아파트·오피스텔 45곳은 한 번만). 표본 응답은 받지 못해 필드 이름만 같은 합성 고정 자료로 테스트.
+C(P34b dbeeb41): build:buildings — 강남구 건물 28,228개(경계 밖 0), 층당 높이 중앙값 3.38m, 높이 근거 GIS 59.0%·층수×층고 19.8%·없음 21.2%(대장 0), 단지 PNU 위 건물 3,101개 중 1,923개(62.0%) 연결,
+1m 단순화 꼭짓점 30.0% 감소, 동별 gzip 12.6~228.7KB·합계 1,262.5KB(git 제외·dist에서 지움·어디에서도 불러오지 않음). **GIS 파일에 재건축으로 철거된 옛 건물이 남은 필지가 있어**(래미안 레벤투스 2026 준공 PNU에 1984년 건물 등)
+다른 자료 준공 연도보다 1년 넘게 이른 GIS 건물을 대체 근거에서 뺐다(단지 100곳·건물 255개). 날짜 근거: GIS 705·단지 정보 57·건축연도 167·없음 2(채움 99.8%), 높이 65.0%·층수 75.8%, 동마다 날짜 다름 27곳, 단지 정보와 1년 넘게 다름 2곳(대치미도맨션·압구정한양아파트제2단지), 평형 구성 0(대장 필요).
+관문 H-54(open·보류 가능), /sources 카드, DATA_ASOF·꺼 둔 기능 7개.
+D·E(P34c): engine/age.ts(기준일 = 파일 as_of 2026-11-09), 색 기준 전환·나이 핀·묶음·범례·필터, 줌 16 배지, 인스펙터 건물 나이, S12·S14 준공 연도, selectComplexAgeMap. 나이 분포(15년 미만·리모델링 연한 지남·재건축 연한 지남·날짜 없음):
+강남구 아파트 122·459·132·0, 오피스텔 102·88·26·2 / 시나리오 1 자곡동 10·0·0·0, 2 압구정동 0·1·25·0, 3 역삼동 오피스텔 37·34·14·0. 색: 갈색 3단계 — 색약 시뮬레이션에서 리모델링 색과 신호등 빨강 ΔE 3.6(두 기준은 한 번에 하나만 보임, D22).
+결정 D21(계획 D11)·D22(D12)·D23(D23)·D24(새, 대표 사용승인일·대체 순서)·D25(새, 건물 파일 배포), 모두 잠정. 금지어 '재건축 가능'·'재건축 확정'·'투자 가치'.
+끝: 테스트 1,742개(+1 건너뜀, +68), lint 0 오류·경고 29, 첫 화면 JS 105.0KB(8파일, 엔트리 27.20KB — uiPrefs에 색 기준 칸이 늘어 +0.07KB), review:expected 변화 0, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-54(H-54는 보류 가능·open).
+해석: 계획서의 height_basis 세 값에 GIS 높이 단계 'gis'를 더했다. 줌 16 배지는 연한 숫자를 보여 "확인 전"을 범례 줄(두 색 기준 모두)에 붙였다. 대장 높이와 GIS 높이 10% 넘게 다른 단지 목록은 대장이 없어 비어 있다(build:buildings가 대장을 받으면 동 높이 중앙값으로 상위 20개를 출력).

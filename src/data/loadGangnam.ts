@@ -15,6 +15,7 @@ import { GosiFileSchema } from './gosi';
 import { RentRangesFileSchema } from './rentRanges';
 import { ComplexEducationFileSchema, SchoolZonesFileSchema } from './education';
 import { BjdAdjacencyFileSchema, BrokerDetailsFileSchema, BrokersFileSchema } from './brokers';
+import { ComplexBuildingsFileSchema, ComplexUnitsFileSchema } from './buildings';
 import { z } from 'zod';
 
 /** P14 A-3 사람이 정한 단지 대표 PNU·지도 연결(결정된 것만, build:pnu-overrides) */
@@ -62,6 +63,9 @@ export const gangnamLoaders = {
   brokers: L('brokers.json', BrokersFileSchema),
   brokersDetail: L('brokers-detail.json', BrokerDetailsFileSchema),
   bjdAdjacency: L('bjd-adjacency.json', BjdAdjacencyFileSchema),
+  /** P34 단지 대표 사용승인일·동별 높이·층수(건물 나이) + 평형 구성(건축물대장에서만) */
+  complexBuildings: L('complex-buildings.json', ComplexBuildingsFileSchema),
+  complexUnits: L('complex-units.json', ComplexUnitsFileSchema),
 };
 
 export function resetGangnamCache(): void {

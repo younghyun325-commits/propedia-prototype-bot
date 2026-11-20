@@ -99,9 +99,10 @@ describe('P32 핀', () => {
 });
 
 describe('P32 묶음', () => {
-  it('색별 합계 속성 4개 + 글자 "초록 3 · 노랑 5"(0인 색은 생략)', () => {
+  it('색별 합계 속성 4개(P34: + 나이 구분 4개) + 글자 "초록 3 · 노랑 5"(0인 색은 생략)', () => {
     const cp = fitClusterProperties();
-    expect(Object.keys(cp)).toEqual(['green', 'yellow', 'red', 'gray']);
+    expect(Object.keys(cp)).toEqual(['green', 'yellow', 'red', 'gray', 'young', 'remodel', 'rebuild', 'unknown']);
+    expect(cp.rebuild).toEqual(['+', ['case', ['==', ['get', 'age'], 'rebuild'], 1, 0]]);
     expect(cp.green).toEqual(['+', ['case', ['==', ['get', 'status'], 'green'], 1, 0]]);
     expect(fitClusterText({ green: 3, yellow: 5, red: 0, gray: 0 })).toBe('초록 3 · 노랑 5');
     expect(fitClusterText({ red: 2 })).toBe('빨강 2');

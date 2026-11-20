@@ -234,6 +234,7 @@ async function main(): Promise<void> {
     // P31: REVIEW_ONLY=p31이면 지도 위 줄 높이·배경 지도 버튼 겹침·칩 바 캡처만
     // P32: REVIEW_ONLY=p32이면 신호등 핀·묶음·범례·판정 기준 창·인스펙터·S12·S14 캡처만
     // P33: REVIEW_ONLY=p33이면 지도 표시 범례·구역·용도지역·생활 인프라·버스 노선 캡처만
+    // P34: REVIEW_ONLY=p34이면 색 기준 '건물 나이' 지도·줌 16 나이 배지·인스펙터 건물 나이·900 범례 캡처만
     const onlyP28 = mode !== 'all';
     const runs = (...ms: string[]) => mode === 'all' || ms.includes(mode);
     const shots = onlyP28 ? [] : shotList();
@@ -617,6 +618,76 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P33 지도 표시 캡처 검사 실패 ${bad.length}건(docs/review/MAP_P33.md)`);
       } else console.log(`P33 지도 표시 캡처 ${rows.length}건 통과(가로 넘침 0)`);
+    }
+
+    // P34: 색 기준 '건물 나이'(핀·묶음·범례), 줌 16 나이 배지, 인스펙터 건물 나이(동마다 날짜가 다른 단지), 900×1.25 범례 — 가로 넘침 검사 + 캡처
+    if (runs('p34')) {
+      const rows: P33ShotRow[] = [];
+      const go = async (url: string, width: number, scale: number, want: string, colorMode: 'fit' | 'age', wait = 2500) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: colorMode }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await sleep(wait);
+      };
+      const click = async (sel: string, wait = 700) => {
+        await evalJs(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        await sleep(wait);
+      };
+      const snap = async (file: string, note: string, want: string[]) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const found = await evalJs<boolean[]>(`[${want.map((w) => `!!document.querySelector('${w}')`).join(',')}]`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        const row: P33ShotRow = { file, note, overflow: r.overflow, offenders: r.offenders.map((o) => JSON.stringify(o)), missing: want.filter((_, i) => !found[i]) };
+        rows.push(row);
+        console.log(`[P34] ${file} — ${p33RowProblems(row).join('; ') || '문제 없음'}`);
+      };
+      // 대치동(은마 근처): 오래된 단지가 많아 나이 색·배지가 고루 보인다
+      const daechi = '/analyze/map?bjd=1168010600&c=127.06500,37.49800';
+      await step('P34 색 기준 건물 나이 1280', async () => {
+        await go(`${daechi}&z=14.5`, 1280, 1, '[data-testid="fit-legend"]', 'age');
+        // 저장된 색 기준이 늦게 읽히거나 범례가 접혀 있으면 직접 고른다
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="color-mode-age"][aria-pressed="true"]')`))) await click('[data-testid="color-mode-age"]', 1500);
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="age-legend-rebuild"]')`))) await click('[data-testid="fit-legend-toggle"]', 1000);
+        await snap('p34-age-mode-1280.png', "색 기준 '건물 나이': 핀 색·아이콘(1·2·3·?)·범례 줄·개수, 연한 '확인 전' 배지", [
+          '[data-testid="color-mode-age"][aria-pressed="true"]',
+          '[data-testid="age-legend-rules"]',
+          '[data-testid="fit-pin-icon"][data-mode="age"]',
+        ]);
+      });
+      await step('P34 줌 16 나이 배지 1280', async () => {
+        await go(`${daechi}&z=16`, 1280, 1, '[data-testid="fit-pin-icon"]', 'fit', 3500);
+        // 핀이 패널 뒤에 가리지 않게 좌측 패널·범례를 접는다
+        await click('[data-testid="left-collapse"]');
+        await click('[data-testid="fit-legend-toggle"]', 1500);
+        await snap('p34-age-badges-z16-1280.png', "조건 비교 모드에서도 줌 16 이상이면 핀 옆 '30년+'·'15년+' 배지(겹치면 숨김)", ['[data-testid="age-badge"]']);
+      });
+      await step('P34 인스펙터 건물 나이 1440', async () => {
+        await go('/analyze/map?bjd=1168011000&sel=cx:kapt:A13511201', 1440, 1, '[data-testid="age-card"]', 'age', 3000);
+        await click('[data-testid="age-card-dongs"] summary', 500);
+        await evalJs(`document.querySelector('[data-testid="age-card"]')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(500);
+        await snap('p34-inspector-age-range-1440.png', '압구정현대8차: 대표 사용승인일·동마다 다른 날짜 범위·나이 문장(확인 전)·출처·동별 높이·층수(펼침)', [
+          '[data-testid="age-card-range"]',
+          '[data-testid="age-card-source"]',
+          '[data-testid="age-card-dongs"][open]',
+        ]);
+      });
+      await step('P34 900×1.25 범례', async () => {
+        await go(`${daechi}&z=14.5`, 900, 1.25, '[data-testid="fit-legend"]', 'age');
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="age-legend-rebuild"]')`))) await click('[data-testid="fit-legend-toggle"]');
+        await snap('p34-legend-age-900-x1.25.png', '900px·아주 크게: 색 기준 전환 + 건물 나이 범례(보이는 지도 높이 안에서 스크롤)', ['[data-testid="color-mode"]', '[data-testid="age-legend-rebuild"]']);
+      });
+      writeReport(path.join(ROOT, 'docs', 'review', 'AGE_P34.md'), p33Markdown(rows).replace('# P33 지도 표시 캡처(범례·구역·용도지역·생활 인프라·버스 노선)', '# P34 건물 나이 캡처(색 기준·배지·인스펙터·범례)').replaceAll('REVIEW_ONLY=p33', 'REVIEW_ONLY=p34').replaceAll('p33-*.png', 'p34-*.png'), mode);
+      const bad = rows.filter((r) => p33RowProblems(r).length);
+      if (bad.length) {
+        process.exitCode = 1;
+        console.error(`P34 건물 나이 캡처 검사 실패 ${bad.length}건(docs/review/AGE_P34.md)`);
+      } else console.log(`P34 건물 나이 캡처 ${rows.length}건 통과(가로 넘침 0)`);
     }
 
     // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처

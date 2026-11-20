@@ -7,6 +7,7 @@
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
 import FitWhy from '../../components/fit/FitWhy';
+import BuiltYearCell from '../../components/age/BuiltYearCell';
 import { useConditionCalc } from '../../lib/useConditionCalc';
 import { classifyAll, profileWithBand, type FitResult } from '../../engine/fit';
 import type { Trace } from '../../engine/types';
@@ -108,6 +109,11 @@ function FavoriteCard({
           <h2 className="text-base font-semibold" data-testid="fav-name">
             {name}
           </h2>
+          {f.kind !== 'parcel' && (
+            <p className="text-xs">
+              <BuiltYearCell complexId={f.id} prefix />
+            </p>
+          )}
         </div>
         {fit && (
           <div className="basis-full" data-testid="fav-fit">
