@@ -100,3 +100,14 @@ export function dashPaint(shape: LineShape): number[] | undefined {
   const d = LINE_DASH[shape];
   return d ? [...d] : undefined;
 }
+
+/**
+ * P35 D-4 3D 건물 조명(MapLibre light, 한 번 정함). 지도 스타일에 늘 넣어(2D에서는 영향 없음) 배경 전환으로 스타일을 다시 만들어도 같다.
+ * 위치 = [거리, 방위각°, 고도각°](빛이 오는 쪽, viewport 기준 — 지도를 돌려도 그림자 방향이 화면에 고정). 기본·회색 배경 캡처로 확인(docs/plan/P35-3d.md).
+ */
+export const BUILDING_LIGHT = {
+  anchor: 'viewport',
+  color: '#ffffff',
+  intensity: 0.4,
+  position: [1.15, 210, 30],
+} as const;

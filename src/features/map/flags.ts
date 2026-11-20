@@ -9,7 +9,7 @@ export const MAP_FLAGS = {
   busRoute: true,
   /** 반경 보기 도구 */
   radius: false,
-  /** 3D 기울기 버튼 */
+  /** P35 [2D | 3D] 건물 보기 버튼(자료·WebGL2가 없으면 이 값과 상관없이 숨김) */
   tilt3d: true,
 } as const
 

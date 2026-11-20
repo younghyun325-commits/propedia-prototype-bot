@@ -58,6 +58,8 @@ export type UrlState = {
   radius: Radius | null
   /** 기준일 'YYYY-MM-DD' (P19). null = 오늘 */
   asOf: string | null
+  /** P35 C-3 v=3d(3D 건물 보기). 없으면 null(화면 설정 uiPrefs.mapView를 따름). URL이 화면 설정보다 우선한다 */
+  view: '3d' | null
 }
 
 /** 강남구 주변만 받는다 (지도 이동 범위보다 넓게) */
@@ -73,7 +75,7 @@ export function defaultLayers(): LayerStates {
 
 export function defaultUrlState(): UrlState {
   return { layers: defaultLayers(), basemap: DEFAULT_BASEMAP, overlap: false, selected: null, leftTab: 'layers', camera: null,
-    poi: {}, route: null, radius: null, asOf: null }
+    poi: {}, route: null, radius: null, asOf: null, view: null }
 }
 
 /** sel=parcel:{19자리 PNU} = 지도 클릭 필지 조회 (P15). parcel:{사업}:{PNU}는 Propedia 사업 필지 */
@@ -143,6 +145,7 @@ export function parseUrl(search: string): UrlState {
   if (route && /^\d{1,12}$/.test(route)) s.route = route
   s.radius = parseRadius(q.get('r'))
   s.asOf = parseIsoDate(q.get('t'))
+  if (q.get('v') === '3d') s.view = '3d'
   return s
 }
 
@@ -169,10 +172,11 @@ export function toSearch(s: UrlState): string {
   if (s.route) q.set('route', s.route)
   if (s.radius) q.set('r', formatRadius(s.radius))
   if (s.asOf) q.set('t', s.asOf)
+  if (s.view === '3d') q.set('v', '3d')
   return q.toString()
 }
 
-export const URL_KEYS = ['layers', 'op', 'base', 'ov', 'sel', 'tab', 'c', 'z', 'poi', 'route', 'r', 't'] as const
+export const URL_KEYS = ['layers', 'op', 'base', 'ov', 'sel', 'tab', 'c', 'z', 'poi', 'route', 'r', 't', 'v'] as const
 
 /** 지금 주소의 다른 파라미터(debug 등)는 두고 우리 키만 바꾼 search 문자열 */
 export function mergeSearch(current: string, ours: string): string {
@@ -184,7 +188,8 @@ export function mergeSearch(current: string, ours: string): string {
 }
 
 // ---- P13 이 앱 S13 URL: bjd(화면이 관리)와 원본 지도 값 sel·c·z·layers·base만 둔다. 사용자 입력 값은 넣지 않는다.
-export const APP_URL_KEYS = ['layers', 'base', 'sel', 'c', 'z'] as const
+// P35 C-3: 보기 v(3d일 때만 v=3d)를 더했다(보기 설정이라 사용자 입력이 아님)
+export const APP_URL_KEYS = ['layers', 'base', 'sel', 'c', 'z', 'v'] as const
 /** S13이 쓰는 모든 쿼리 키(bjd 포함). 이 밖의 키는 S13 URL에 남기지 않는다 */
 export const S13_URL_KEYS = ['bjd', ...APP_URL_KEYS] as const
 

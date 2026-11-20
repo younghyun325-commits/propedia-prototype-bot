@@ -7,6 +7,8 @@ import { todayIso } from './dates'
 import { readBool, REDUCE_TRANSPARENCY_KEY, writeBool } from './prefs'
 import { parseIsoDate } from './url'
 import { poiAll, poiAny, poiNone, type PoiSel } from '../infra/poiSelect'
+import { useUiPrefs } from '../../../store/uiPrefs'
+import { resolveInitialView, type BuildingsAvailability } from '../three/viewState'
 import {
   defaultUrlState, isParcelLookup, parseAppUrl, type Camera, type LayerStates, type LeftTab, type MapLeftTab, type PanelLayerId, type Selected,
 } from './url'
@@ -44,8 +46,18 @@ export type MapState = {
   reduceTransparency: boolean
   /** 지도 이동 중 — html.map-moving (MapLibre movestart/moveend) */
   mapMoving: boolean
-  /** 3D 기울기 */
-  tilt3d: boolean
+  /** P35 3D 건물 보기(URL v=3d, 2D면 null). 실제로 3D를 그리는지는 자료·WebGL2(can3d)도 본다 */
+  view: '3d' | null
+  /** P35 3D 건물 자료(목록 파일) 확인 결과 */
+  buildings: BuildingsAvailability
+  /** P35 F-2 WebGL2 사용 가능(지도를 처음 열 때 한 번 확인, null = 확인 전) */
+  webgl2: boolean | null
+  /** P35 F-2 느린 기기 안내: 'fallback' = 3초 넘어 2D로 돌아옴 / 'ask' = v=3d로 들어왔지만 느린 기기로 기억됨 */
+  slow3d: 'fallback' | 'ask' | null
+  /** '그래도 3D로 보기'를 눌렀다(이번 화면에서는 다시 재지 않음) */
+  force3d: boolean
+  /** P35 A-2 지도에 실제로 들어간 동별 건물 파일(준비 표시 data-buildings-loaded) */
+  buildingsLoaded: string[]
   // ---- URL과 동기화하는 상태 (state/url.ts)
   layers: LayerStates
   basemap: BasemapId
@@ -84,7 +96,14 @@ export type MapState = {
   toggleReduceTransparency: () => void
   setMapMoving: (v: boolean) => void
   setBasemap: (b: BasemapId) => void
-  toggleTilt3d: () => void
+  /** P35 2D/3D 바꾸기. 화면 설정(uiPrefs.mapView)에도 남긴다. force = '그래도 3D로 보기'·'3D로 보기' */
+  setView: (v: '2d' | '3d', opts?: { force?: boolean }) => void
+  setBuildings: (b: BuildingsAvailability) => void
+  setWebgl2: (v: boolean) => void
+  /** 첫 3D 그림이 느렸다: 2D로 돌아가고 이 기기를 기억한다 */
+  fallbackSlow3d: () => void
+  dismissSlow3d: () => void
+  setBuildingsLoaded: (codes: string[]) => void
   setLayerVisible: (id: PanelLayerId, v: boolean) => void
   setLayersVisible: (ids: PanelLayerId[], v: boolean) => void
   setLayerOpacity: (id: PanelLayerId, pct: number) => void
@@ -121,6 +140,13 @@ function initialUrlState() {
   }
 }
 
+/** URL v=3d → 화면 설정 순서로 처음 보기를 정한다(느린 기기면 묻기) */
+function viewFields(urlView: '3d' | null): { view: '3d' | null; slow3d: 'ask' | null } {
+  const p = useUiPrefs.getState()
+  const r = resolveInitialView(urlView, { mapView: p.mapView, map3dSlow: p.map3dSlow })
+  return { view: r.view === '3d' ? '3d' : null, slow3d: r.askSlow ? 'ask' : null }
+}
+
 let nonce = 0
 
 function withPoi(layers: LayerStates, poi: PoiSel): { layers: LayerStates; poi: PoiSel } {
@@ -137,8 +163,12 @@ export const useMapStore = create<MapState>()((set) => {
     // P20: 설정 메뉴에서 고른 값은 이 브라우저에 남긴다 (state/prefs.ts)
     reduceTransparency: readBool(REDUCE_TRANSPARENCY_KEY),
     mapMoving: false,
-    tilt3d: false,
     ...u,
+    ...viewFields(u.view),
+    buildings: { status: 'checking' },
+    webgl2: null,
+    force3d: false,
+    buildingsLoaded: [],
     panelTab: 'dong',
     hovered: null,
     paletteOpen: false,
@@ -169,7 +199,19 @@ export const useMapStore = create<MapState>()((set) => {
       }),
     setMapMoving: (mapMoving) => set(mapMoving ? { mapMoving, hovered: null } : { mapMoving }),
     setBasemap: (basemap) => set({ basemap }),
-    toggleTilt3d: () => set((s) => ({ tilt3d: !s.tilt3d })),
+    setView: (v, opts) => {
+      useUiPrefs.getState().setMapView(v)
+      set((s) => ({ view: v === '3d' ? '3d' : null, slow3d: null, force3d: opts?.force ? true : s.force3d }))
+    },
+    setBuildings: (buildings) => set({ buildings }),
+    setWebgl2: (webgl2) => set({ webgl2 }),
+    fallbackSlow3d: () => {
+      useUiPrefs.getState().setMap3dSlow(true)
+      set({ view: null, slow3d: 'fallback' })
+    },
+    dismissSlow3d: () => set({ slow3d: null }),
+    setBuildingsLoaded: (codes) =>
+      set((s) => (s.buildingsLoaded.join(',') === codes.join(',') ? {} : { buildingsLoaded: codes })),
     // 편의시설 행·그룹 켜기는 '6분류 모두 켜기·끄기'와 같다 (P19-1)
     setLayerVisible: (id, v) =>
       set((s) =>
@@ -192,7 +234,7 @@ export const useMapStore = create<MapState>()((set) => {
     setPanelTab: (panelTab) => set({ panelTab }),
     resetFromUrl: (search) => {
       const v = parseAppUrl(search)
-      set({ ...v, zoom: v.camera?.zoom ?? null, parcel: { status: 'idle', reqId: 0 }, hovered: null, viewRequest: null, searchHit: null,
+      set({ ...v, ...viewFields(v.view), force3d: false, zoom: v.camera?.zoom ?? null, parcel: { status: 'idle', reqId: 0 }, hovered: null, viewRequest: null, searchHit: null,
         evidence: null, radiusTool: false, panelTab: 'dong' })
     },
     setCamera: (camera) => set({ camera }),

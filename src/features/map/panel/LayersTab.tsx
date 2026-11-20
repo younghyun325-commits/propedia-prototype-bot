@@ -20,6 +20,24 @@ import type { InfraLayer } from '../infra/data'
 import { useAppLayer } from '../state/appLayer'
 import { GOSI_LINK_STYLE } from '../../../config/mapStyles'
 import { ZoningLegend } from './ZoningLegend'
+import { showPreparing } from '../three/viewState'
+import { BUILDINGS_PREPARING } from '../three/ids'
+
+/**
+ * P35 C-1 3D 건물 자료가 없을 때(배포 미리보기 등 — 동별 건물 파일은 H-54 확인 전이라 배포하지 않음) 한 줄.
+ * 자료가 있으면 아무것도 그리지 않는다(지도 오른쪽 위 [2D | 3D] 버튼으로 바꾼다).
+ */
+export function Buildings3dRow() {
+  const av = useMapStore((s) => s.buildings)
+  const webgl2 = useMapStore((s) => s.webgl2)
+  const bjd = useAppLayer((s) => s.bjd)
+  if (!showPreparing(av, bjd, webgl2 === true)) return null
+  return (
+    <p className="rounded-xl bg-white/60 px-3 py-2 text-xs text-ink-muted" role="note" data-testid="buildings-3d-preparing">
+      {BUILDINGS_PREPARING}
+    </p>
+  )
+}
 
 /** P17 B-5 이 앱이 더한 레이어: 초등학교 통학구역(참고, 기본 꺼짐) */
 function AppZoneRow() {
@@ -348,6 +366,7 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
       </button>
 
       <AppZoneRow />
+      <Buildings3dRow />
       <ul role="tree" aria-label={UI.layers.treeLabel} data-testid="layer-tree" className="space-y-2">
         {TREE_GROUPS.map((g) => {
           const rows = manifest.layers.filter((l) => l.group === g)

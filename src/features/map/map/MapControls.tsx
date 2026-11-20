@@ -1,20 +1,121 @@
-import { Box, CircleDashed } from 'lucide-react'
+import { CircleDashed, Compass } from 'lucide-react'
+import { useRef, type KeyboardEvent } from 'react'
 import { UI } from '../copy/ui'
 import { MAP_FLAGS } from '../flags'
 import { useMapStore } from '../state/useMapStore'
+import { useAppLayer } from '../state/appLayer'
+import { can3d } from '../three/viewState'
+import {
+  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_LABEL, type MapView3d,
+} from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
 import type { Insets } from './insets'
 
 /** P13: 배경 지도를 못 불러왔을 때(키 없음·등록되지 않은 주소·타일 오류) */
 export const BASEMAP_MISSING = '배경 지도를 불러오지 못했어요'
 
+/** 3D 버튼을 누른 때(첫 3D 그림 시간 재기 시작, F-1) */
+function markStart3d(): void {
+  try {
+    performance.clearMarks(PERF_3D_START)
+    performance.mark(PERF_3D_START)
+  } catch {
+    /* 계측을 못 해도 바꾸기는 그대로 */
+  }
+}
+
 /**
- * 지도 오른쪽 위 작은 버튼(P13 D-1): 배경 지도 전환(기본·회색·위성·하이브리드, 원본 상단 바·레이어 패널에서 옮김) + 3D.
- * 반경 보기는 기능 플래그(MAP_FLAGS.radius)로 끔.
+ * P35 C-1 [2D | 3D] 두 칸 버튼(배경 지도 버튼 묶음 위). aria-pressed, ←/→·Home·End로 바꾼다.
+ * 3D 자료(목록 파일·고른 동 파일)가 없거나 WebGL2가 없으면 숨긴다(레이어 패널에 "3D 건물 자료 준비 중").
+ * 3D일 때 "북쪽이 위로" 버튼(회전만 되돌림, 기울기는 그대로).
  */
-export function MapControls({ insets, keyState }: { insets: Insets; keyState: 'loading' | 'ok' | 'none' }) {
-  const tilt3d = useMapStore((s) => s.tilt3d)
-  const toggleTilt3d = useMapStore((s) => s.toggleTilt3d)
+export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
+  const view = useMapStore((s) => s.view)
+  const setView = useMapStore((s) => s.setView)
+  const buildings = useMapStore((s) => s.buildings)
+  const webgl2 = useMapStore((s) => s.webgl2)
+  const bjd = useAppLayer((s) => s.bjd)
+  const refs = useRef<Record<MapView3d, HTMLButtonElement | null>>({ '2d': null, '3d': null })
+  if (!MAP_FLAGS.tilt3d || !can3d(buildings, bjd, webgl2 === true)) return null
+  const cur: MapView3d = view === '3d' ? '3d' : '2d'
+  const choose = (v: MapView3d) => {
+    if (v === cur) return
+    if (v === '3d') markStart3d()
+    setView(v)
+  }
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const next: MapView3d | null =
+      e.key === 'ArrowRight' || e.key === 'End' ? '3d' : e.key === 'ArrowLeft' || e.key === 'Home' ? '2d' : null
+    if (!next) return
+    e.preventDefault()
+    choose(next)
+    refs.current[next]?.focus()
+  }
+  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+  return (
+    <div className="flex items-center gap-1" data-testid="view-toggle-wrap">
+      {cur === '3d' && (
+        <button type="button" onClick={onNorthUp} className="glass flex h-9 items-center gap-1 px-2 text-xs" data-testid="north-up" aria-label={NORTH_UP_LABEL} title={NORTH_UP_LABEL}>
+          <Compass size={14} aria-hidden="true" />
+          {NORTH_UP_LABEL}
+        </button>
+      )}
+      <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="지도 보기" data-testid="view-toggle">
+        {(['2d', '3d'] as const).map((v) => (
+          <button
+            key={v}
+            ref={(el) => {
+              refs.current[v] = el
+            }}
+            type="button"
+            aria-pressed={cur === v}
+            tabIndex={cur === v ? 0 : -1}
+            data-view={v}
+            data-testid={`view-${v}`}
+            onClick={() => choose(v)}
+            onKeyDown={onKey}
+            className={btn(cur === v)}
+          >
+            {VIEW_LABEL[v]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** P35 F-2 느린 기기 안내(2D로 돌아옴 / v=3d로 들어왔지만 느린 기기로 기억됨) */
+export function Slow3dNotice() {
+  const slow = useMapStore((s) => s.slow3d)
+  const setView = useMapStore((s) => s.setView)
+  const dismiss = useMapStore((s) => s.dismissSlow3d)
+  if (!slow) return null
+  return (
+    <div className="glass flex items-center gap-2 px-3 py-1.5 text-xs" role="status" data-testid="slow-3d" data-kind={slow}>
+      <span>{slow === 'fallback' ? SLOW_FALLBACK_TEXT : SLOW_ASK_TEXT}</span>
+      <button
+        type="button"
+        className="rounded-control px-2 py-0.5 font-semibold underline"
+        data-testid="slow-3d-force"
+        onClick={() => {
+          markStart3d()
+          setView('3d', { force: true })
+        }}
+      >
+        {slow === 'fallback' ? SLOW_FORCE_TEXT : SLOW_ASK_YES}
+      </button>
+      <button type="button" className="rounded-control px-1 py-0.5" aria-label="안내 닫기" onClick={dismiss}>
+        ✕
+      </button>
+    </div>
+  )
+}
+
+/**
+ * 지도 오른쪽 위 작은 버튼(P13 D-1): 배경 지도 전환(기본·회색·위성·하이브리드, 원본 상단 바·레이어 패널에서 옮김).
+ * P35: 그 위에 [2D | 3D](ViewToggle). 반경 보기는 기능 플래그(MAP_FLAGS.radius)로 끔.
+ */
+export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; keyState: 'loading' | 'ok' | 'none'; onNorthUp?: () => void }) {
   const radiusTool = useMapStore((s) => s.radiusTool)
   const setRadiusTool = useMapStore((s) => s.setRadiusTool)
   const basemap = useMapStore((s) => s.basemap)
@@ -24,18 +125,13 @@ export function MapControls({ insets, keyState }: { insets: Insets; keyState: 'l
 
   return (
     <div className="absolute flex flex-col items-end gap-2" style={{ top: insets.top, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }} data-testid="map-controls">
+      <ViewToggle onNorthUp={onNorthUp} />
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="배경 지도" data-testid="basemap-switch">
         {BASEMAP_ORDER.map((id) => (
           <button key={id} type="button" aria-pressed={basemap === id} data-basemap={id} onClick={() => setBasemap(id)} className={btn(basemap === id)}>
             {BASEMAPS[id].label}
           </button>
         ))}
-        {MAP_FLAGS.tilt3d && (
-          <button type="button" onClick={toggleTilt3d} aria-pressed={tilt3d} data-testid="tilt-toggle" className={btn(tilt3d)}>
-            <Box size={14} aria-hidden="true" />
-            3D
-          </button>
-        )}
         {MAP_FLAGS.radius && (
           <button type="button" onClick={() => setRadiusTool(!radiusTool)} aria-pressed={radiusTool} data-testid="radius-tool" title={UI.radius.help} className={btn(radiusTool)}>
             <CircleDashed size={14} aria-hidden="true" />
@@ -43,6 +139,7 @@ export function MapControls({ insets, keyState }: { insets: Insets; keyState: 'l
           </button>
         )}
       </div>
+      <Slow3dNotice />
       {MAP_FLAGS.radius && radiusTool && (
         <p className="glass px-3 py-1 text-xs" role="status" data-testid="radius-help">
           {UI.radius.help}

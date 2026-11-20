@@ -11,7 +11,7 @@
  * (node_modules/maplibre-gl/build/readme.md). Vite는 라이브러리를 묶어 그 옆 파일이 없으므로
  * worker 파일을 ?url로 내보내고 setWorkerUrl()로 지정한다. react-map-gl에는 namespace import를 mapLib로 넘긴다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -22,7 +22,7 @@ import { MapPin } from 'lucide-react'
 import { getJson, useMapConfig, useMapProjects, useNotices } from '../api/map'
 import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
 import { FEATURES } from '../../../config/features'
-import { selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
+import { appPointFor, selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
 import {
   FOCUS, buildFocusMask, findDong, focusPoints, maxBoundsFor, polygonsOf, tagBjd, type Area as FocusArea,
 } from './focus'
@@ -72,11 +72,18 @@ import { ageBadgeText, ageStyle, ageLabel } from '../../../lib/ageView'
 import { fitStyle } from '../../../lib/fitView'
 import { FitLegend } from '../panel/FitLegend'
 import { MapMarksLegend } from '../panel/MapMarksLegend'
-import { ZONE_STYLE } from '../../../config/mapStyles'
+import { BUILDING_LIGHT, ZONE_STYLE } from '../../../config/mapStyles'
+import type { BuildingFeatureProps, BuildingsManifest } from '../../../data/buildingFiles'
+import { BLD_HIT_LAYERS, MAX_PITCH_3D, VIEW_3D_CAMERA } from '../three/ids'
+import { camera3d, can3d, detectWebGL2 } from '../three/viewState'
+import { loadManifest } from '../three/loader'
 import { readyMarkers, READY_ATTR } from '../three/ready'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
+
+/** P35 F-3 3D 건물 코드(레이어·불러오기·팝업·범례 줄)는 3D를 처음 켤 때만 받는다 */
+const Buildings3D = lazy(() => import('../three/Buildings3D'))
 import {
   POI_KEYS, clusterCount, clusterFilter, clusterProperties, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer,
   poiSelectedLayer, poiShown, poiSourceId, type PoiSel,
@@ -88,7 +95,6 @@ type Area = FeatureCollection<Polygon | MultiPolygon, { name: string; bjd_code?:
 
 const MIN_ZOOM = 11
 const MAX_ZOOM = 19
-const TILT = 60
 const PAD_M = 2000 // 이동 범위: 강남구 경계 + 약 2km (지도 중심 기준)
 const INK = '#1f2328' // --color-ink (MapLibre 페인트는 CSS 변수를 못 읽는다)
 const BG = '#e2e3e1' // 타일이 오기 전 바탕 (회색 배경 평균값과 비슷하게)
@@ -323,7 +329,8 @@ function buildStyle(
   sources[CLICK_SOURCE] = { type: 'geojson', data: clickData }
   layers.push({ id: 'click-parcel-line', type: 'line', source: CLICK_SOURCE,
     paint: { 'line-color': hl.selected, 'line-width': 3.5, 'line-blur': 0.5 } })
-  return { version: 8, sources, layers }
+  // P35 D-4 3D 건물 조명(늘 넣어 스타일을 다시 만들어도 같게, 2D에서는 영향 없음)
+  return { version: 8, sources, layers, light: { ...BUILDING_LIGHT, position: [...BUILDING_LIGHT.position] } as StyleSpecification['light'] }
 }
 
 type Hover = { x: number; y: number; text: string; id: string }
@@ -381,7 +388,11 @@ function FocusBlur({ getMap, loaded, dong, px }: { getMap: () => maplibregl.Map 
 export default function MapView({ insets }: { insets: Insets }) {
   const mapRef = useRef<MapRef>(null)
   const basemap = useMapStore((s) => s.basemap)
-  const tilt3d = useMapStore((s) => s.tilt3d)
+  // P35 2D/3D: 실제로 3D를 그리는 조건 = 3D를 골랐고 + 자료(목록·고른 동 파일)와 WebGL2가 있음
+  const view = useMapStore((s) => s.view)
+  const buildingsAv = useMapStore((s) => s.buildings)
+  const webgl2 = useMapStore((s) => s.webgl2)
+  const [manifest, setManifest] = useState<BuildingsManifest | null>(null)
   const layerStates = useMapStore((s) => s.layers)
   const overlap = useMapStore((s) => s.overlap)
   const selected = useMapStore((s) => s.selected)
@@ -441,6 +452,27 @@ export default function MapView({ insets }: { insets: Insets }) {
     return appPoints.filter((p) => ids.has(p.complexId) && (!bjd || p.bjd === bjd))
   }, [appPoints, favoriteIds, bjd])
   const [basemapError, setBasemapError] = useState(false)
+  const active3d = view === '3d' && can3d(buildingsAv, bjd, webgl2 === true)
+  const active3dRef = useRef(active3d)
+  active3dRef.current = active3d
+  /** 한 번이라도 3D를 켰다(2D로 돌아가도 건물 묶음·레이어를 남겨 두고 숨기기만) */
+  const shown3d = useRef(false)
+  if (active3d) shown3d.current = true
+  const selectedComplexId = useMemo(() => appPointFor(appPoints, selected)?.complexId ?? null, [appPoints, selected])
+  // P35 C-1·F-2: WebGL2와 3D 건물 목록 파일을 한 번 확인한다(없으면 3D 버튼을 숨김, 오류 안내 띠는 띄우지 않음)
+  useEffect(() => {
+    const st = useMapStore.getState()
+    if (st.webgl2 === null) st.setWebgl2(detectWebGL2())
+    let alive = true
+    void loadManifest().then((m) => {
+      if (!alive) return
+      setManifest(m)
+      useMapStore.getState().setBuildings(m ? { status: 'ready', dongs: Object.keys(m.dongs) } : { status: 'none' })
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
   useEffect(() => {
     if (aptQ.isError) setLoadError(`${UI.apartment.unavailable} (${aptQ.error.message})`)
   }, [aptQ.isError, aptQ.error])
@@ -685,6 +717,7 @@ export default function MapView({ insets }: { insets: Insets }) {
 
   const [loaded, setLoaded] = useState(false)
   const getMap = () => mapRef.current?.getMap()
+  const getMapStable = useCallback(() => mapRef.current?.getMap(), [])
 
   // P35 A-2 준비 표시: idle 뒤 실제 레이어 상태에서 읽어 지도 컨테이너에 단다(다시 그리지 않고 속성만)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -695,19 +728,25 @@ export default function MapView({ insets }: { insets: Insets }) {
     if (!map || !el) return
     const styleLoaded = map.isStyleLoaded() === true
     const pins = styleLoaded && map.getLayer('app-cx-circle') ? map.queryRenderedFeatures({ layers: ['app-cx-circle'] }) : []
+    const bldVisible = styleLoaded && BLD_HIT_LAYERS.some((l) => !!map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
     const m = readyMarkers({
       styleLoaded,
       moving: map.isMoving(),
       pitch: map.getPitch(),
-      buildingsVisible: false,
+      buildingsVisible: bldVisible,
       renderedCats: pins.map((f) => String(f.properties.cat ?? '')),
       appliedMode: appliedModeRef.current,
-      loadedDongs: [],
+      loadedDongs: map.getSource('bld') ? useMapStore.getState().buildingsLoaded : [],
     })
     for (const [k, v] of Object.entries(m)) el.setAttribute(k, v)
   }, [])
   const updateMarkersRef = useRef(updateMarkers)
   updateMarkersRef.current = updateMarkers
+  // 동별 건물 파일이 지도에 들어가면(idle 뒤) 표시를 다시 읽는다
+  const buildingsLoadedKey = useMapStore((s) => s.buildingsLoaded.join(','))
+  useEffect(() => {
+    if (loaded) updateMarkers()
+  }, [loaded, buildingsLoadedKey, updateMarkers])
 
   // ---- 패널 상태 → 지도 (setLayoutProperty·setPaintProperty·setFilter, 다시 그리지 않음)
   // 스타일을 다시 만드는 중(데이터를 나중에 받아 setStyle)에 상태가 바뀌면 건너뛴 것을 기억했다가 스타일이 다 들어오면 다시 건다
@@ -810,6 +849,30 @@ export default function MapView({ insets }: { insets: Insets }) {
     [insets],
   )
 
+  /**
+   * P35: 3D일 때 화면 이동(영역 맞추기·검색 이동)이 3D 기울기를 끊거나 0으로 되돌리지 않게 기울기 60°와 지금 방위를 함께 준다.
+   * 영역 맞추기는 3D면 줌이 15보다 작아지지 않게(건물이 줌 14.5 이상에서 보임) 같은 중심으로 기울여 맞춘다. 2D는 원래대로 fitBounds.
+   */
+  const keep3d = useCallback((): { pitch?: number; bearing?: number } => {
+    const m = mapRef.current?.getMap()
+    return active3dRef.current && m ? { pitch: VIEW_3D_CAMERA.pitch, bearing: m.getBearing() } : {}
+  }, [])
+  const fitArea = useCallback(
+    (b: maplibregl.LngLatBoundsLike, opts: { padding: number | maplibregl.PaddingOptions; maxZoom?: number; duration: number }) => {
+      const m = mapRef.current?.getMap()
+      if (!m) return
+      if (active3dRef.current) {
+        const cam = m.cameraForBounds(b, { padding: opts.padding, maxZoom: opts.maxZoom })
+        if (cam?.center) {
+          m.easeTo({ center: cam.center, zoom: Math.max(cam.zoom ?? VIEW_3D_CAMERA.minZoom, VIEW_3D_CAMERA.minZoom), ...keep3d(), duration: opts.duration })
+          return
+        }
+      }
+      m.fitBounds(b, opts)
+    },
+    [keep3d],
+  )
+
   // 첫 화면: URL에 카메라가 있으면 그대로. 없으면 sel 대상(사업·규제·사업 필지) bbox로, 그것도 없으면 강남구 전체를
   // 패널을 뺀 영역에 맞춘다 (한 번만). 19자리 필지 조회(sel=parcel:{PNU})는 조회 결과 경계로 따로 이동한다 (parcel.fit)
   const fitted = useRef(initialCamera.current !== null)
@@ -819,8 +882,8 @@ export default function MapView({ insets }: { insets: Insets }) {
     const map = mapRef.current
     if (!loaded || !map || !dongBounds || !fitted.current || fittedBjd.current === bjd) return
     fittedBjd.current = bjd
-    map.fitBounds(dongBounds, { padding: padding(24), duration: motionMs(600) })
-  }, [loaded, bjd, dongBounds, padding])
+    fitArea(dongBounds, { padding: padding(24), duration: motionMs(600) })
+  }, [loaded, bjd, dongBounds, padding, fitArea])
   const initialSel = useRef(useMapStore.getState().selected)
   useEffect(() => {
     const map = mapRef.current
@@ -836,10 +899,10 @@ export default function MapView({ insets }: { insets: Insets }) {
     if (target === 'wait') return
     fitted.current = true
     fittedBjd.current = bjd
-    if (target) map.fitBounds(target, { padding: padding(80), maxZoom: 18, duration: 0 })
-    else if (dongBounds) map.fitBounds(dongBounds, { padding: padding(24), duration: 0 })
-    else map.fitBounds(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: 0 })
-  }, [loaded, guBounds, dongBounds, bjd, insets, propedia, propediaDone, padding, apartments, aptQ.isFetched, infra.schools, infra.stations,
+    if (target) fitArea(target, { padding: padding(80), maxZoom: 18, duration: 0 })
+    else if (dongBounds) fitArea(dongBounds, { padding: padding(24), duration: 0 })
+    else fitArea(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: 0 })
+  }, [loaded, guBounds, dongBounds, bjd, insets, propedia, propediaDone, padding, fitArea, apartments, aptQ.isFetched, infra.schools, infra.stations,
     infra.bus, infra.poiFeatures, infra.error])
 
   // 도형 없는 규제 (P20): 고르면 그 범위(법정동 또는 강남구 전체)로 한 번 이동. URL에 카메라가 있으면 첫 복원은 그대로 둔다
@@ -848,10 +911,10 @@ export default function MapView({ insets }: { insets: Insets }) {
       const map = mapRef.current
       if (!map) return
       if (sc.level === 'city' && guBounds)
-        map.fitBounds(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
-      else map.fitBounds(sc.bounds, { padding: padding(60), maxZoom: 16, duration: motionMs(600) })
+        fitArea(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
+      else fitArea(sc.bounds, { padding: padding(60), maxZoom: 16, duration: motionMs(600) })
     },
-    [guBounds, insets, padding],
+    [guBounds, insets, padding, fitArea],
   )
   const scopeFitted = useRef<string | null>(null)
   const skipScopeFit = useRef(initialCamera.current !== null && useMapStore.getState().selected?.kind === 'regulation')
@@ -879,15 +942,15 @@ export default function MapView({ insets }: { insets: Insets }) {
       const to = zoomEaseTarget(map.getZoom(), viewRequest.zoom)
       if (to) map.easeTo({ ...to, duration: motionMs(600) })
     } else if (viewRequest.type === 'home') {
-      if (guBounds) map.fitBounds(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
+      if (guBounds) fitArea(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
     } else if (viewRequest.type === 'feature') {
       const kind = viewRequest.id.split(':')[0] as 'project' | 'regulation'
       const f = propedia[kind]?.features.find((x) => x.properties.id === viewRequest.id)
-      if (f) map.fitBounds(bboxOf([f as Feature<Polygon | MultiPolygon>]), { padding: padding(60), maxZoom: 17, duration: motionMs(600) })
+      if (f) fitArea(bboxOf([f as Feature<Polygon | MultiPolygon>]), { padding: padding(60), maxZoom: 17, duration: motionMs(600) })
       else if (scope && scope.key.startsWith(viewRequest.id + ':')) fitScope(scope)
     } else {
       const [w, s, e, n] = viewRequest.bbox
-      map.fitBounds([[w, s], [e, n]], { padding: padding(60), maxZoom: 17, duration: motionMs(600) })
+      fitArea([[w, s], [e, n]], { padding: padding(60), maxZoom: 17, duration: motionMs(600) })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, viewRequest?.nonce])
@@ -899,10 +962,10 @@ export default function MapView({ insets }: { insets: Insets }) {
     const f = searchHit.pnu ? propedia.parcel?.features.find((x) => x.properties.pnu === searchHit.pnu) : undefined
     if (f) {
       const b = bboxOf([f as Feature<Polygon | MultiPolygon>])
-      map.fitBounds(b, { padding: padding(80), maxZoom: 18, duration: motionMs(600) })
+      fitArea(b, { padding: padding(80), maxZoom: 18, duration: motionMs(600) })
     } else if (searchHit.point) {
-      if (motionMs(600) === 0) map.jumpTo({ center: searchHit.point, zoom: 17 })
-      else map.flyTo({ center: searchHit.point, zoom: 17, duration: 600 })
+      if (motionMs(600) === 0) map.jumpTo({ ...keep3d(), center: searchHit.point, zoom: 17 })
+      else map.flyTo({ ...keep3d(), center: searchHit.point, zoom: 17, duration: 600 })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, searchHit?.nonce])
@@ -916,13 +979,27 @@ export default function MapView({ insets }: { insets: Insets }) {
     const g = parcel.data.boundary
     if (parcel.data.status !== 'ok' || !g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return
     fittedReq.current = parcel.reqId
-    map.fitBounds(bboxOf([{ type: 'Feature', properties: {}, geometry: g }]), { padding: padding(80), maxZoom: 18, duration: 0 })
-  }, [loaded, parcel, padding])
+    fitArea(bboxOf([{ type: 'Feature', properties: {}, geometry: g }]), { padding: padding(80), maxZoom: 18, duration: 0 })
+  }, [loaded, parcel, padding, fitArea])
 
-  // 3D 기울기
+  // P35 C-2 2D ↔ 3D 카메라: 3D = 기울기 60°·방위 −20°(줌 15 미만이면 15로), 2D = 기울기·방위 0. 움직임 줄이기면 바로 바꾼다
+  const firstView = useRef(true)
   useEffect(() => {
-    mapRef.current?.easeTo({ pitch: tilt3d ? TILT : 0, duration: motionMs(600) })
-  }, [tilt3d])
+    const map = mapRef.current
+    if (!loaded || !map) return
+    const z = map.getZoom()
+    // 처음 들어올 때 2D면 카메라를 건드리지 않는다(URL 카메라 그대로)
+    if (firstView.current && !active3d) {
+      firstView.current = false
+      return
+    }
+    firstView.current = false
+    if (active3d) map.easeTo({ ...camera3d(z, VIEW_3D_CAMERA), duration: motionMs(VIEW_3D_CAMERA.duration) })
+    else map.easeTo({ pitch: 0, bearing: 0, duration: motionMs(VIEW_3D_CAMERA.duration) })
+  }, [loaded, active3d])
+  const northUp = useCallback(() => {
+    mapRef.current?.easeTo({ bearing: 0, duration: motionMs(400) })
+  }, [])
 
   // 클러스터 개수 (HTML 마커): 그려진 클러스터 원만
   const clusterKey = useRef('')
@@ -1147,6 +1224,18 @@ export default function MapView({ insets }: { insets: Insets }) {
     const ic = iconAt(e.point)
     const targets: { id: string; kind: string }[] = feats.map((f) => ({ id: propsOf(f).id, kind: propsOf(f).kind }))
     if (ic) targets.push({ id: ic.id, kind: ic.kind })
+    // P35 3D 건물: 핀·도형을 누르지 않았을 때만. 단지 건물 → 단지 인스펙터(2D와 같음). 일반 건물은 필지 조회 그대로
+    if (!targets.length && active3dRef.current && map) {
+      const ls = BLD_HIT_LAYERS.filter((l) => map.getLayer(l))
+      const b = ls.length ? map.queryRenderedFeatures(e.point, { layers: [...ls] })[0] : undefined
+      const p = b?.properties as unknown as BuildingFeatureProps | undefined
+      const ap = p?.complex_id ? appPoints.find((x) => x.complexId === p.complex_id) : undefined
+      if (ap) {
+        setPick(null)
+        useMapStore.getState().select(selectionFor(ap))
+        return
+      }
+    }
     const d = decideClick(targets)
     if (pick) {
       setPick(null) // 열린 선택 목록은 바깥을 누르면 닫기만 한다
@@ -1208,7 +1297,11 @@ export default function MapView({ insets }: { insets: Insets }) {
         }
         minZoom={MIN_ZOOM}
         maxZoom={MAX_ZOOM}
-        maxPitch={TILT}
+        maxPitch={MAX_PITCH_3D}
+        // P35 C-2: 3D에서만 Ctrl+끌기·오른쪽 끌기로 회전·기울이기(2D는 북쪽 위 고정)
+        dragRotate={active3d}
+        pitchWithRotate={active3d}
+        touchPitch={active3d}
         attributionControl={false}
         interactiveLayerIds={interactive}
         cursor={radiusTool ? 'crosshair' : hover ? 'pointer' : 'default'}
@@ -1406,8 +1499,22 @@ export default function MapView({ insets }: { insets: Insets }) {
       {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
       <Callout getMap={getMap} loaded={loaded} insets={insets} />
 
+      {/* P35 3D 건물(3D를 처음 켤 때 묶음을 받고, 2D로 돌아가도 남겨 둠 — 레이어만 숨김) */}
+      {manifest && (active3d || shown3d.current) && (
+        <Suspense fallback={null}>
+          <Buildings3D
+            getMap={getMapStable}
+            loaded={loaded}
+            active={active3d}
+            bjd={bjd}
+            manifest={manifest}
+            complexId={selectedComplexId}
+            onSlow={() => useMapStore.getState().fallbackSlow3d()}
+          />
+        </Suspense>
+      )}
       <FitLegend insets={insets} extra={<MapMarksLegend />} />
-      <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} />
+      <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} onNorthUp={northUp} />
       {MAP_FLAGS.busRoute && <RouteChip insets={insets} routes={infra.routes} />}
       {MAP_FLAGS.radius && <RadiusPanel insets={insets} infra={infra} apartments={apartments} projects={propedia.project ?? null} />}
 

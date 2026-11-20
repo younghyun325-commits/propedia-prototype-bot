@@ -32,9 +32,16 @@ export type PanelKey = keyof typeof PANEL_LIMITS;
 export const MAP_COLOR_MODES = ['fit', 'age'] as const;
 export type MapColorMode = (typeof MAP_COLOR_MODES)[number];
 
+/** P35 C-3 지도 보기: 2D(기본) / 3D 건물. URL v=3d가 이 값보다 우선한다 */
+export const MAP_VIEWS = ['2d', '3d'] as const;
+export type MapView = (typeof MAP_VIEWS)[number];
+
 export interface UiPrefs {
   fontScale: FontScale;
   mapColorMode: MapColorMode;
+  mapView: MapView;
+  /** P35 F-2 이 기기에서 첫 3D 그림이 3초를 넘었다 → 다음에는 3D를 자동으로 켜지 않는다 */
+  map3dSlow: boolean;
   /** P29 C-3 "쉬운 설명 항상 보기"(기본 끔): 켜면 <Term inline> 자리에서 한 줄 설명을 용어 밑에 */
   termInline: boolean;
   widths: Record<PanelKey, number>;
@@ -50,7 +57,7 @@ export function defaultUiPrefs(): UiPrefs {
     widths[k] = PANEL_LIMITS[k].def;
     collapsed[k] = false;
   }
-  return { fontScale: 1, mapColorMode: 'fit', termInline: false, widths, collapsed };
+  return { fontScale: 1, mapColorMode: 'fit', mapView: '2d', map3dSlow: false, termInline: false, widths, collapsed };
 }
 
 export function clampPanelWidth(key: PanelKey, w: number): number {
@@ -68,7 +75,9 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (FONT_SCALES.some((f) => f.value === fs)) out.fontScale = fs as FontScale;
   if (typeof raw.termInline === 'boolean') out.termInline = raw.termInline;
   if ((MAP_COLOR_MODES as readonly unknown[]).includes(raw.mapColorMode)) out.mapColorMode = raw.mapColorMode as MapColorMode;
-  const w = isRecord(raw.widths) ? raw.widths : {};
+  if ((MAP_VIEWS as readonly unknown[]).includes(raw.mapView)) out.mapView = raw.mapView as MapView;
+  if (typeof raw.map3dSlow === 'boolean') out.map3dSlow = raw.map3dSlow;
+  const w =isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
     const v = w[k];
@@ -113,6 +122,8 @@ interface UiPrefsState extends UiPrefs {
   setFontScale: (s: FontScale) => void;
   setTermInline: (v: boolean) => void;
   setMapColorMode: (m: MapColorMode) => void;
+  setMapView: (v: MapView) => void;
+  setMap3dSlow: (v: boolean) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
@@ -120,7 +131,15 @@ interface UiPrefsState extends UiPrefs {
   reload: () => void;
 }
 
-const pick = (s: UiPrefsState): UiPrefs => ({ fontScale: s.fontScale, mapColorMode: s.mapColorMode, termInline: s.termInline, widths: s.widths, collapsed: s.collapsed });
+const pick = (s: UiPrefsState): UiPrefs => ({
+  fontScale: s.fontScale,
+  mapColorMode: s.mapColorMode,
+  mapView: s.mapView,
+  map3dSlow: s.map3dSlow,
+  termInline: s.termInline,
+  widths: s.widths,
+  collapsed: s.collapsed,
+});
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
   const commit = (patch: Partial<UiPrefs>) => {
@@ -135,6 +154,8 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     },
     setTermInline: (termInline) => commit({ termInline }),
     setMapColorMode: (mapColorMode) => commit({ mapColorMode }),
+    setMapView: (mapView) => commit({ mapView }),
+    setMap3dSlow: (map3dSlow) => commit({ map3dSlow }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),

@@ -40,14 +40,27 @@ export const APP_CX_LAYERS = ['app-cx-cluster', 'app-cx-outline', 'app-cx-circle
 export const APP_CX_HIT_LAYER = 'app-cx-hit'
 export const APP_CX_CLUSTER_LAYER = 'app-cx-cluster'
 
-/** 지금 색 기준의 값(cat) → 채움 색 식(범례와 같은 fitStyle·ageStyle). 신호등 4개·나이 4개 이름이 겹치지 않는다 */
-export const fitColorExpr = (): unknown[] => [
+/** 색 기준에 따른 값(cat): 조건 비교면 신호등 상태, 건물 나이면 나이 구분. 핀·묶음·P35 3D 단지 건물이 같이 쓴다 */
+export function pinCat(mode: MapColorMode, status: FitStatus, age: AgeClass | undefined): FitStatus | AgeClass {
+  return mode === 'age' ? (age ?? 'unknown') : status
+}
+
+/** cat → 채움 색(범례와 같은 fitStyle·ageStyle). 식(catColorExpr)과 같은 표에서 나온다 */
+export function catFill(cat: FitStatus | AgeClass): string {
+  return (FIT_STATUSES as readonly string[]).includes(cat) ? fitStyle(cat as FitStatus).fill : ageStyle(cat as AgeClass).fill
+}
+
+/** cat 값을 읽는 식(점 속성 ['get','cat'] 또는 3D 건물 ['feature-state','cat']) → 채움 색 식. 신호등 4개·나이 4개 이름이 겹치지 않는다 */
+export const catColorExpr = (getter: unknown[]): unknown[] => [
   'match',
-  ['get', 'cat'],
-  ...FIT_STATUSES.filter((s) => s !== 'gray').flatMap((s) => [s, fitStyle(s).fill]),
-  ...AGE_CLASSES.flatMap((c) => [c, ageStyle(c).fill]),
-  fitStyle('gray').fill,
+  getter,
+  ...FIT_STATUSES.filter((s) => s !== 'gray').flatMap((s) => [s, catFill(s)]),
+  ...AGE_CLASSES.flatMap((c) => [c, catFill(c)]),
+  catFill('gray'),
 ]
+
+/** 지금 색 기준의 값(cat) → 채움 색 식(범례와 같은 fitStyle·ageStyle) */
+export const fitColorExpr = (): unknown[] => catColorExpr(['get', 'cat'])
 
 /** 묶음 합계: 신호등 상태별(status)·나이 구분별(age) 모두 */
 export const fitClusterProperties = (): Record<string, unknown[]> =>
@@ -87,7 +100,7 @@ export function appCxFeatures(
         const age = p.age ?? 'unknown'
         return {
           type: 'Feature',
-          properties: { id: `${s.kind}:${s.id}`, kind: 'cx', name: p.name, status: p.status, age, cat: mode === 'age' ? age : p.status, asset: p.assetType },
+          properties: { id: `${s.kind}:${s.id}`, kind: 'cx', name: p.name, status: p.status, age, cat: pinCat(mode, p.status, age), asset: p.assetType },
           geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         }
       }),

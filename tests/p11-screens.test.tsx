@@ -332,7 +332,11 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts']);
+    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/three/loader.ts']);
+    // P35 D-1: 3D 건물 불러오기도 같은 출처 정적 파일(/data/gangnam/buildings/)만 받는다(주소는 data/buildingFiles.ts 한 곳)
+    const loader = fs.readFileSync(path.resolve(__dirname, '../src/features/map/three/loader.ts'), 'utf8');
+    expect(loader).not.toMatch(/https?:\/\//);
+    expect(fs.readFileSync(path.resolve(__dirname, '../src/data/buildingFiles.ts'), 'utf8')).toMatch(/BUILDINGS_BASE_URL = '\/data\/gangnam\/buildings'/);
   });
 
   it('index.html referrer 기본값은 same-origin(다른 사이트로 보내지 않음)', () => {
