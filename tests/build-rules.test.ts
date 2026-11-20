@@ -38,10 +38,10 @@ describe('build-rules 검증', () => {
   it('실제 rules.yaml이 통과한다', () => {
     const r = parseRulesYaml(fs.readFileSync(RULES_YAML_PATH, 'utf8'));
     if (!r.ok) throw new Error(r.errors.join('\n'));
-    expect(r.rules.length).toBe(44);
+    expect(r.rules.length).toBe(47); // P34 건물 규칙 3개
     const file = toRulesFile(r.rules, '2026-11-14T00:00:00.000Z');
-    expect(file.rule_count).toBe(44);
-    expect(file.unverified_count).toBe(44); // P23 D5: 검증 기록 없던 8개를 확인 전으로 되돌림
+    expect(file.rule_count).toBe(47);
+    expect(file.unverified_count).toBe(47); // P23 D5: 검증 기록 없던 8개를 확인 전으로 되돌림
   });
 
   it('정상 행 하나는 통과한다', () => {

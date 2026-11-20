@@ -70,11 +70,11 @@ describe('P20 A-4 규칙 검증 필드', () => {
     const ok = { ...row, verified_on: '2026-11-20', source_url: 'https://example.org/a', verified_by: '영현' };
     expect(crossCheckRow(ok)).toEqual([]);
   });
-  it('숫자를 내는 미검증 10개(P23 D5로 되돌린 8개 제외)에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
+  it('숫자를 내는 미검증 13개(P20 10 + P34 3, P23 D5로 되돌린 8개 제외)에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
     const all = RULES.filter((r) => !r.verified && r.value !== null && r.effective_to === null);
-    expect(all).toHaveLength(18);
+    expect(all).toHaveLength(21); // P34 건물 규칙 3개(층고·리모델링·재건축 연한)
     const numeric = all.filter((r) => !(r as Rule & { verified_note?: string }).verified_note);
-    expect(numeric).toHaveLength(10);
+    expect(numeric).toHaveLength(13);
     for (const r of numeric) {
       const h = (r as Rule & { source_hint?: string }).source_hint;
       expect(h, r.rule_key).toBeTruthy();
@@ -82,7 +82,7 @@ describe('P20 A-4 규칙 검증 필드', () => {
       expect(h, r.rule_key).not.toMatch(/\d+(\.\d+)?\s*(%|％|억|만\s*원|원|퍼센트|%p)|제\s*\d+\s*조/);
     }
     const yaml = YAML.parse(fs.readFileSync(path.join(ROOT, 'data-src/rules.yaml'), 'utf8')) as { source_hint?: string }[];
-    expect(yaml.filter((r) => r.source_hint).length).toBe(10);
+    expect(yaml.filter((r) => r.source_hint).length).toBe(13);
   });
 });
 

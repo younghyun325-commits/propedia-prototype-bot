@@ -71,6 +71,10 @@ export function formatRuleValue(rule: Rule): string {
     }
     case 'text':
       return rule.value.text;
+    case 'years':
+      return `${rule.value.years}년`;
+    case 'meters':
+      return `${rule.value.m}m`;
   }
 }
 

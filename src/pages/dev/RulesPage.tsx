@@ -24,6 +24,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   loan: '대출 조건',
   officetel: '오피스텔',
   stock: '주식(비교 기준)',
+  building: '건물(나이·높이)',
 };
 
 /** 개발용: rules.json 확인 화면. 사이드바에 넣지 않는다. */

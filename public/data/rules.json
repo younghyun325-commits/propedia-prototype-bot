@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-16T11:55:41.673Z",
-  "rule_count": 44,
-  "unverified_count": 44,
+  "generated_at": "2026-11-20T15:35:57.572Z",
+  "rule_count": 47,
+  "unverified_count": 47,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -107,6 +107,68 @@
       "verified": false,
       "note": "",
       "verified_note": "P23: 검증 기록 없음으로 되돌림"
+    },
+    {
+      "rule_key": "building.floor_height_m",
+      "version": 1,
+      "category": "building",
+      "label": "층고 일반값(높이가 없는 건물의 높이 추정 = 지상층수 × 이 값)",
+      "condition": {},
+      "value": {
+        "m": 3
+      },
+      "unit": "meters",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": "Propedia 계산 가정(층고 일반값, 원문 확인 전)",
+      "source_url": null,
+      "checked_on": "2026-11-21",
+      "verified": false,
+      "note": "3D 지도(P35)에서 높이가 없는 건물만 이 값으로 추정. 화면에는 \"층수로 어림한 높이\"로 표시",
+      "source_hint": "기준: 건축법 시행령(층고·높이 산정) / 찾을 말: 층고"
+    },
+    {
+      "rule_key": "building.rebuild_age_years",
+      "version": 1,
+      "category": "building",
+      "label": "공동주택 재건축 검토 연한(준공부터)",
+      "condition": {
+        "property": "apartment",
+        "region": "seoul"
+      },
+      "value": {
+        "years": 30
+      },
+      "unit": "years",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": "서울특별시 도시 및 주거환경정비 조례(노후·불량건축물 기준)",
+      "source_url": null,
+      "checked_on": "2026-11-21",
+      "verified": false,
+      "note": "준공 연도별로 연한이 다를 수 있어 원문 대조 필요. 나이 구분 표시에만 쓰고 사업 가능 여부를 판단하지 않음",
+      "source_hint": "법령: 도시 및 주거환경정비법 시행령, 서울특별시 도시 및 주거환경정비 조례 / 찾을 말: 노후·불량건축물 준공"
+    },
+    {
+      "rule_key": "building.remodel_age_years",
+      "version": 1,
+      "category": "building",
+      "label": "공동주택 리모델링 검토 연한(사용승인일부터)",
+      "condition": {
+        "property": "apartment"
+      },
+      "value": {
+        "years": 15
+      },
+      "unit": "years",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": "주택법(리모델링, 사용검사일 또는 사용승인일부터 경과 연수) · 시·도 조례",
+      "source_url": null,
+      "checked_on": "2026-11-21",
+      "verified": false,
+      "note": "시·도 조례로 따로 정할 수 있어 서울 기준 원문 대조 필요. 나이 구분 표시에만 쓰고 사업 가능 여부를 판단하지 않음",
+      "source_hint": "법령: 주택법(리모델링 정의), 서울특별시 공동주택 리모델링 관련 조례 / 찾을 말: 리모델링 사용검사일"
     },
     {
       "rule_key": "cap.price_band",

@@ -76,6 +76,21 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     ],
   },
   {
+    id: 'molit-building-register',
+    name: '건축HUB 건축물대장정보(표제부·총괄표제부·전유공용면적)',
+    provider: '국토교통부(공공데이터포털)',
+    ids: ['15134735'],
+    used: '동별 사용승인일·높이·지상층수·세대수, 호별 전용·공용면적(건물 나이·평형 구성)',
+    asOf: '아직 받지 못함(서비스키 활용 신청 전, 2026-11-21 확인)',
+    terms: TERMS_PENDING,
+    url: 'https://www.data.go.kr/data/15134735/openapi.do',
+    processing: [
+      '단지 필지번호(PNU)만 보내 단지마다 한 번 받음(사용자 입력은 보내지 않음)',
+      '단지 대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜), 동마다 다르면 범위도 보임',
+      '받기 전에는 GIS건물통합정보 → 공동주택 단지 정보 → 실거래 건축연도 순서로 날짜를 채움',
+    ],
+  },
+  {
     id: 'bok-ecos',
     name: '한국은행 경제통계시스템(ECOS): 금리·KOSPI·원/달러',
     provider: '한국은행(KOSPI 작성기관 한국거래소)',

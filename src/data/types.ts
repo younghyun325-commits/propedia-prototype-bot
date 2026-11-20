@@ -43,6 +43,15 @@ export interface TextValue {
   text: string;
 }
 
+/** P34 연수(예: 리모델링·재건축 검토 연한) */
+export interface YearsValue {
+  years: number;
+}
+/** P34 길이 m(예: 층고 일반값) */
+export interface MetersValue {
+  m: number;
+}
+
 /** unit과 value 형식의 짝. unit이 value의 판별자 역할을 한다. */
 export interface UnitValueMap {
   ratio: RatioValue;
@@ -52,6 +61,8 @@ export interface UnitValueMap {
   assumption: AssumptionValue;
   region_codes: RegionValue;
   text: TextValue;
+  years: YearsValue;
+  meters: MetersValue;
 }
 export type RuleUnit = keyof UnitValueMap;
 export const RULE_UNITS = [
@@ -62,6 +73,8 @@ export const RULE_UNITS = [
   'assumption',
   'region_codes',
   'text',
+  'years',
+  'meters',
 ] as const satisfies readonly RuleUnit[];
 
 export const RULE_CATEGORIES = [
@@ -77,6 +90,7 @@ export const RULE_CATEGORIES = [
   'loan',
   'officetel',
   'stock',
+  'building',
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
@@ -210,6 +224,8 @@ export const VALUE_SCHEMAS: { [U in RuleUnit]: z.ZodType<UnitValueMap[U]> } = {
   assumption: AssumptionValueSchema,
   region_codes: RegionValueSchema,
   text: TextValueSchema,
+  years: z.strictObject({ years: z.number().positive({ error: 'years는 0보다 커야 합니다' }) }),
+  meters: z.strictObject({ m: z.number().positive({ error: 'm은 0보다 커야 합니다' }) }),
 };
 
 /** unit별로 기대하는 value 모양 (오류 안내용) */
@@ -221,6 +237,8 @@ export const VALUE_SHAPE_HINT: Record<RuleUnit, string> = {
   assumption: "{ term_months: 정수, rate: 숫자, repay: 'annuity' }",
   region_codes: '{ sido: [..], sgg_extra: [..] }',
   text: '{ text: 문자열 }',
+  years: '{ years: 숫자 }',
+  meters: '{ m: 숫자 }',
 };
 
 /** 한 행의 필드 형식만 검사하는 스키마(교차 검사 없음). */

@@ -22,3 +22,7 @@ docs/plan/reference/
 
 # P33 D-1 브이월드 용도지역 범례 그림(개발 중 1회 확인용, 재배포 조건 확인 전이라 넣지 않음)
 docs/plan/P33-zoning-legend/
+
+# P34 건축물대장 응답 캐시·응답 표본(이용 조건 H-54 확인 전)은 넣지 않는다
+data-src/derived/building-register-cache/
+data-src/samples/
