@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { FEATURES, REF_LAYER_DIST_FILES } from '../src/config/features';
+import { BUILDING_FILES_DIST_DIR, FEATURES, REF_LAYER_DIST_FILES } from '../src/config/features';
 
 const ROOT = process.cwd();
 
@@ -102,8 +102,11 @@ function walk(dir: string): string[] {
 }
 
 /** dir(보통 dist) 검사. 텍스트 파일(js·css·html·json·svg·map)만 내용 검색 */
-export function checkDist(dir: string, opts: { refLayers?: boolean } = {}): DistHit[] {
+export function checkDist(dir: string, opts: { refLayers?: boolean; buildingFiles?: boolean } = {}): DistHit[] {
   const hits: DistHit[] = [];
+  // P34 H-54: 동별 건물 도형은 재배포 조건 확인 전이라 dist에 없어야 한다
+  if (!(opts.buildingFiles ?? FEATURES.buildingFiles) && fs.existsSync(path.join(dir, ...BUILDING_FILES_DIST_DIR.split('/'))))
+    hits.push({ file: BUILDING_FILES_DIST_DIR, why: '동별 건물 도형(GIS건물통합정보, H-54 확인 전)이 dist에 있음(FEATURES.buildingFiles false)' });
   if (!(opts.refLayers ?? FEATURES.refLayers))
     for (const f of REF_LAYER_DIST_FILES)
       if (fs.existsSync(path.join(dir, ...f.split('/'))))

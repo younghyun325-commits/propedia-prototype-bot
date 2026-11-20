@@ -88,9 +88,26 @@ export interface BuildInputs {
   registerOps: string[];
 }
 
-export function complexBuildingsOf(t: RegisterTarget, inp: BuildInputs): ComplexBuildings {
+/** 이 단지의 다른 자료가 말하는 준공 연도(단지 정보 사용승인일 → 실거래 건축연도) */
+export function referenceYear(t: RegisterTarget): number | null {
+  if (t.kaptApprovedOn && /^\d{4}-\d{2}-\d{2}$/.test(t.kaptApprovedOn)) return Number(t.kaptApprovedOn.slice(0, 4));
+  return t.buildYear ?? null;
+}
+
+/**
+ * GIS건물통합정보에는 재건축으로 철거된 옛 건물이 남아 있는 필지가 있다(예: 2026년 사용승인 단지 PNU에 1984년 건물).
+ * 대체 근거로 쓸 때만, 다른 자료의 준공 연도보다 1년 넘게 이른 날짜의 건물은 "철거 전 건물로 보이는 행"으로 뺀다(원자료는 그대로, 건수만 보고).
+ */
+export function dropStaleGis(rows: readonly BuildingRow[], refYear: number | null): { kept: BuildingRow[]; stale: number } {
+  if (refYear === null) return { kept: [...rows], stale: 0 };
+  const kept = rows.filter((b) => !b.approvedDate || Number(b.approvedDate.slice(0, 4)) >= refYear - 1);
+  return { kept, stale: rows.length - kept.length };
+}
+
+export function complexBuildingsOf(t: RegisterTarget, inp: BuildInputs): ComplexBuildings & { staleGis: number } {
   const reg = inp.titles ? buildingsFromRegister(t, inp.titles) : [];
-  const gis = inp.gis ? buildingsFromGis(t, inp.gis) : [];
+  const g = dropStaleGis(inp.gis ? buildingsFromGis(t, inp.gis) : [], referenceYear(t));
+  const gis = g.kept;
   const regDated = reg.some((b) => b.approvedDate);
   const gisDated = gis.some((b) => b.approvedDate);
   // 동별 표는 건축물대장이 있으면 대장, 없으면 GIS(높이·층수 미리보기)
@@ -128,6 +145,7 @@ export function complexBuildingsOf(t: RegisterTarget, inp: BuildInputs): Complex
     otherDate,
     buildings: buildings.map((b) => ({ ...b, heightM: b.heightM === null ? null : Math.round(b.heightM * 100) / 100 })),
     source: { asOf: inp.asOf[basis] ?? inp.asOf.gis_building ?? inp.asOf.kapt ?? '1970-01-01', operation: ops },
+    staleGis: reg.length ? 0 : g.stale,
   };
 }
 

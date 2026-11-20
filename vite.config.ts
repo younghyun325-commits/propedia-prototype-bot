@@ -7,7 +7,7 @@ import { goldsetPageData } from './scripts/gangnam/goldset';
 import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
-import { FEATURES, REF_LAYER_DIST_FILES } from './src/config/features';
+import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -115,6 +115,8 @@ function dropRefLayers(): Plugin {
       outDir = path.resolve(c.root, c.build.outDir);
     },
     closeBundle() {
+      // P34 동별 건물 도형(H-54 확인 전)은 폴더째 지운다
+      if (!FEATURES.buildingFiles) fs.rmSync(path.join(outDir, ...BUILDING_FILES_DIST_DIR.split('/')), { recursive: true, force: true });
       if (FEATURES.refLayers) return;
       for (const f of REF_LAYER_DIST_FILES) fs.rmSync(path.join(outDir, ...f.split('/')), { force: true });
     },

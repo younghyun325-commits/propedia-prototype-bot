@@ -189,3 +189,12 @@
   confirmed_by: null
   note: "조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조, 12월 결정 반영 뒤 verified true·verifiedOn·verifiedBy. 확인 방법 docs/plan/P30-regulation-sources.md와 regulations.yaml 출처 링크. 미리보기 보류 근거: 규제 칩·인스펙터·필지 패널·지역 목록마다 '확인 전' 표시"
   affects: ["data-src/regulations.yaml", "public/data/regulations.json"]
+
+- id: H-54
+  title: 건축물대장(건축HUB)·GIS건물통합정보 이용 조건 원문 + 대표 사용승인일 기준 + 높이 추정 규칙·문구 + 동별 건물 파일 재배포
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P34. ① 건축HUB 건축물대장정보(data.go.kr 15134735)·GIS건물통합정보(15052097) 이용 조건 원문 ② 단지 대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜, 대장이 없으면 GIS → 단지 정보 → 건축연도, D24 잠정) ③ 높이 추정 = 지상층수 × building.floor_height_m(확인 전)과 표시 문구 ④ public/data/gangnam/buildings/(동별 건물 도형)를 git·배포에 넣어도 되는지. 미리보기 보류 근거: 규칙 숫자(연한·층고)에 '확인 전' 배지, 건물 파일은 git 제외·dist에서 지움(FEATURES.buildingFiles false). 확인 방법 docs/plan/P34-precheck.md·P34-register-fields.md"
+  affects: ["public/data/gangnam/complex-buildings.json", "public/data/gangnam/complex-units.json", "public/data/gangnam/buildings/", "data-src/rules.yaml"]

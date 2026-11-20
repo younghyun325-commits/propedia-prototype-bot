@@ -76,8 +76,16 @@ async function main() {
     build_year: complexesFile.generated_at.slice(0, 10),
   };
   const registerOps = [HUB_OPS.title, HUB_OPS.expos];
-  const rows = targets.map((t) => complexBuildingsOf(t, { titles: fetched ? titles : null, gis: gisFile ? gis : null, asOf, registerOps }));
+  const withStale = targets.map((t) => complexBuildingsOf(t, { titles: fetched ? titles : null, gis: gisFile ? gis : null, asOf, registerOps }));
+  const rows = withStale.map((r) => {
+    const out: Omit<typeof r, 'staleGis'> & { staleGis?: number } = { ...r };
+    delete out.staleGis;
+    return out;
+  });
+  const staleRows = withStale.filter((r) => r.staleGis > 0);
   const counts: Record<string, number> = { complexes: rows.length, apartments: 0, officetels: 0 };
+  counts.gis_stale_complexes = staleRows.length;
+  counts.gis_stale_buildings = staleRows.reduce((s, r) => s + r.staleGis, 0);
   for (const r of rows) {
     counts[r.assetType === 'apartment' ? 'apartments' : 'officetels']!++;
     counts[`basis_${r.dateBasis}`] = (counts[`basis_${r.dateBasis}`] ?? 0) + 1;
@@ -125,6 +133,11 @@ async function main() {
     `단지 ${rows.length}곳(아파트 ${counts.apartments}·오피스텔 ${counts.officetels}) · 날짜 근거 대장 ${counts.basis_register ?? 0} · GIS ${counts.basis_gis_building ?? 0} · 단지 정보 ${counts.basis_kapt ?? 0} · 건축연도 ${counts.basis_build_year ?? 0} · 없음 ${counts.basis_none ?? 0}`,
   );
   console.log(`날짜 채움 ${pct(rows.length - (counts.basis_none ?? 0))} · 높이 ${pct(counts.with_height)} · 층수 ${pct(counts.with_floors)} · 동마다 날짜 다름 ${counts.with_range ?? 0} · 평형 구성 ${unitRows.length}/${rows.length}`);
+  console.log(`GIS 철거 전 건물로 보이는 행(다른 자료 준공 연도보다 1년 넘게 이름, 대체 근거에서 뺌): 단지 ${staleRows.length}곳 · 건물 ${counts.gis_stale_buildings}개`);
+  for (const r of staleRows.slice(0, 5)) {
+    const t = targets.find((x) => x.complexId === r.complexId)!;
+    console.log(`  ${t.name}: 뺀 건물 ${r.staleGis}개, 대표 ${r.dateBasis} ${r.approvedDate ?? r.approvedYear}`);
+  }
   console.log(`단지 정보 사용승인일과 1년 넘게 다름: ${counts.date_mismatch_kapt ?? 0}곳`);
   for (const r of rows.filter((x) => x.otherDate).slice(0, 10)) {
     const t = targets.find((x) => x.complexId === r.complexId);

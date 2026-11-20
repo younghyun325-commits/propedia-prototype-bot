@@ -3,19 +3,19 @@
 P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 항목은 합쳤고 번호를 새로 매겼다(옛 P 단위 표기는 각 항목의 "출처"에 남김).
 다른 문서(REVIEW_CHECKLIST.md·docs/DEPLOY_PREP.md·CLAUDE.md·/dev/status)는 이 번호(`H-01` 형식)로 가리킨다. 번호를 바꾸면
 `tests/docs-links.test.ts`가 깨진 참조를 찾아 실패한다.
-**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-54**, P30에서 H-53을 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
+**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-55**, P34에서 H-54를 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
 문서 안 순서는 묶음(배포 전 필수·배포 후 가능·선택) 안에서 자유롭게 둔다(번호가 이어지지 않아도 된다).
 
 - **누가**: 영현님(제품 판단·검토) / 전문가(세무·대출·법률) / 디자이너(Figma) / 개발(코드 작업이 필요한 결정 뒤 실행)
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
-- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)는 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
+- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)는 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
 - **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
   `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53, H-54 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -82,6 +82,13 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       **날짜가 정해진 할 일: 2026년 12월 정부 결정(지정 유지·연장 여부) 발표 직후 regulations.yaml의 `validUntil`·`pending`·`verified`를 갱신한다.**
       갱신하지 않고 2027-01-01이 지나면 화면이 "지정 기간이 지났어요. 연장 여부 확인 전"으로 바뀐다. 세입자가 있는 집의 입주 유예 같은 예외는 원문 대조 뒤 넣는다(notes).
       미리보기 보류 가능(규제 문구마다 "확인 전" 표시). — 누가: 영현님 · 어디서: [docs/plan/P30-regulation-sources.md](docs/plan/P30-regulation-sources.md)·regulations.yaml의 출처 링크 · 대략 40분
+- [ ] **H-54 건축물대장·GIS건물통합정보 이용 조건 + 건물 나이·높이 기준.** (P34, 계획서 v3 8장의 예정 번호 H-52와 다름 — 실제 최대값 다음 번호) 네 가지를 본다.
+      ① 건축HUB 건축물대장정보(data.go.kr 15134735)는 **활용 신청부터** 해야 한다(2026-11-21 키가 등록되지 않아 403). 신청·승인 뒤 `npm run fetch:register` → `npm run build:register`.
+      이용 조건 원문(이용허락범위)도 그 페이지에서 확인한다. GIS건물통합정보(15052097)도 같이 확인.
+      ② 단지 대표 사용승인일 기준(세대수가 가장 많은 날짜, 같으면 이른 날짜. 대장이 없으면 GIS → 단지 정보 → 실거래 건축연도, D24 잠정)과 GIS에 남은 철거 전 건물을 빼는 규칙.
+      ③ 높이 추정(지상층수 × `building.floor_height_m` 3m, 확인 전)과 리모델링 15년·재건축 30년 연한 규칙(H-01과 함께 원문 대조). ④ 동별 건물 도형
+      `public/data/gangnam/buildings/`(지금 git 제외·dist에서 지움, `FEATURES.buildingFiles`)를 git·배포에 넣어도 되는지 — 되면 .gitignore 줄을 지우고 스위치를 켠다(P35).
+      미리보기 보류 가능(연한·층고에 "확인 전" 배지, 건물 파일은 배포에 없음). — 누가: 영현님 · 어디서: [docs/plan/P34-precheck.md](docs/plan/P34-precheck.md)·[docs/plan/P34-register-fields.md](docs/plan/P34-register-fields.md) · 대략 40분(신청 승인 대기 제외)
 
 ## 2. 배포 후 가능
 

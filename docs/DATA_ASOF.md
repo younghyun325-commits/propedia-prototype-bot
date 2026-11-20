@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-20T08:55:04.299Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-20T15:49:31.139Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -26,15 +26,16 @@
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
-| rules.json | 27.7KB | 3.6KB | 2026-11-16T11:55:41 | - | 44 (rules) | - |
+| rules.json | 30.4KB | 4.2KB | 2026-11-20T15:35:57 | - | 47 (rules) | - |
 | regulations.json | 4.8KB | 1.3KB | - | 2026-11-20 (regulations[].asOf(가장 늦은 날)) | 3 (regulations) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
 
 - `regulations.json`(원본 `data-src/regulations.yaml`, P30): 규제 지정 정보 3건, 출처는 언론 보도라 모두 확인 전. **다음 확인: 2026년 12월 정부 결정 발표 직후**(validUntil·pending·verified 갱신, HUMAN_TODO H-53).
+- `complex-buildings.json`·`complex-units.json`(P34, `npm run build:register`): 건축물대장은 서비스키 활용 신청 전이라 받지 못함(register.status unavailable). 대표 사용승인일은 GIS건물통합정보(2026-11-09 파일) → 공동주택 단지 정보 → 실거래 건축연도로 채움, 평형 구성은 비어 있음. 동별 건물 파일 `buildings/`는 git 제외·배포 안 함(HUMAN_TODO H-54).
 
 ## 2. 규칙
 
-**검증된 규칙 0 / 전체 44** (미검증 중 값 있음 18 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
+**검증된 규칙 0 / 전체 47** (미검증 중 값 있음 21 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
 
 | rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -43,6 +44,9 @@
 | assumption.existing.mortgage | assumption | 기존 주택담보대출 원리금 추정 가정 | 미검증 | 있음 | 2026-11-14 | - |
 | assumption.existing.other | assumption | 기존 기타 대출 원리금 추정 가정 | 미검증 | 있음 | 2026-11-14 | - |
 | assumption.mortgage.default | assumption | 신규 주택담보대출 기본 가정 | 미검증 | 있음 | 2026-11-14 | - |
+| building.floor_height_m | building | 층고 일반값(높이가 없는 건물의 높이 추정 = 지상층수 × 이 값) | 미검증 | 있음 | 2026-11-21 | - |
+| building.rebuild_age_years | building | 공동주택 재건축 검토 연한(준공부터) | 미검증 | 있음 | 2026-11-21 | - |
+| building.remodel_age_years | building | 공동주택 리모델링 검토 연한(사용승인일부터) | 미검증 | 있음 | 2026-11-21 | - |
 | cap.price_band | cap | 수도권·규제지역 주택 가격 구간별 최대 한도 | 미검증 | 있음 | 2026-11-14 | - |
 | cost.jeonse_guarantee | cost | 전세보증금 반환보증 비용 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
 | cost.purchase_brokerage.rate | cost | 매수 중개보수 요율(상한) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
@@ -93,6 +97,7 @@
 | 진짜 흐림(지도 동 강조 backdrop-filter) | S13 동네 지도 | 성능 확인 전, 운영 빌드는 늘 꺼짐 | 실제 브라우저 확인 뒤 결정 | H-24 |
 | 참고 WMS 3종·기준일 타임라인·버스 노선·반경 보기 | S13 레이어 패널 | 서버 프록시가 필요하거나 이식 범위 밖 | 다시 넣기로 결정 | H-43 |
 | 매물 유형 빌라·단독·재건축, 선호 조건 세대·주거 환경·가격·권리·입주 | S01 매물 조건 | 자료·판정 기준이 없음 | 항목 정의와 자료 출처 결정 | H-44 |
+| 건축물대장(동별 사용승인일·높이·평형 구성)·동별 건물 파일(3D 재료) | S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜), P35 3D | 건축HUB 서비스키 활용 신청 전(403), 건물 도형 재배포 조건 확인 전(FEATURES.buildingFiles false) | 활용 신청 승인·이용 조건 확인 | H-54 |
 
 ## 4. 추정 현황
 

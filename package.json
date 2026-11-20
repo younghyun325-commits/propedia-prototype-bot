@@ -53,6 +53,7 @@
     "build:brokers": "tsx scripts/brokers/build.ts",
     "fetch:register": "tsx scripts/register/fetch.ts",
     "build:register": "tsx scripts/register/build.ts",
+    "build:buildings": "tsx scripts/buildings/build.ts",
     "report:data": "tsx scripts/review/report-data.ts",
     "report:rules": "tsx scripts/review/rules-report.ts",
     "review:expected": "tsx scripts/review/expected.ts",

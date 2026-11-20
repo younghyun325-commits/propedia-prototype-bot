@@ -65,7 +65,7 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     name: 'GIS건물통합정보(건물 위치)',
     provider: '국토교통부(공공데이터포털)',
     ids: ['15052097'],
-    used: '건물 도형·필지번호(PNU)',
+    used: '건물 도형·필지번호(PNU), (P34) 사용승인일·높이·지상층수·건물동명·용도(건물 나이 대체 근거·3D 준비)',
     asOf: '2026-11-09 파일',
     asOfCheck: { file: 'gangnam/complexes.json', field: 'coord.base_date' },
     terms: '이용허락범위 제한 없음(데이터셋 페이지 표기)',
@@ -73,6 +73,8 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     processing: [
       '강남구 건물만, 필지마다 건물 면적 가중 중심점을 구해 좌표계(EPSG:5186)를 WGS84로 바꿈',
       '지오코더로 좌표를 만들지 않음',
+      '(P34) 건축물대장을 받기 전에는 단지 필지 건물의 사용승인일로 단지 준공 날짜를 채움. 다른 자료의 준공 연도보다 1년 넘게 이른 건물(철거 전 건물로 보임)은 뺌',
+      '(P34) 동별 건물 바닥 모양(1m 단순화)은 만들되 배포하지 않음(이용 조건 확인 전)',
     ],
   },
   {

@@ -26,3 +26,5 @@ docs/plan/P33-zoning-legend/
 # P34 건축물대장 응답 캐시·응답 표본(이용 조건 H-54 확인 전)은 넣지 않는다
 data-src/derived/building-register-cache/
 data-src/samples/
+# P34 C-6 강남구 동별 건물 파일(GIS건물통합정보 도형): 재배포 조건 확인 전(H-54)이라 넣지 않는다(npm run build:buildings로 만듦)
+public/data/gangnam/buildings/

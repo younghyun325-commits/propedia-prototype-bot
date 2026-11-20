@@ -717,7 +717,7 @@
   verified: false
   note: 매매 수수료·환전 비용은 금융사마다 달라 계산하지 않음
 
-# ── P34 건물 나이·높이(건축물대장·GIS건물통합정보). 모두 확인 전(관문 H-01, P34 새 관문) ──
+# ── P34 건물 나이·높이(건축물대장·GIS건물통합정보). 모두 확인 전(관문 H-01·H-54) ──
 - rule_key: building.floor_height_m
   version: 1
   category: building

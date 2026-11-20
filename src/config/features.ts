@@ -6,11 +6,17 @@
  *   원본 빌드가 좌표 변환 말고도 강남구에 걸친 행만 고르기·같은 행 빼기·'_' 메타 필드 덧붙이기를 해서 "가공"으로 보고 끈다.
  *   false면 레이어 목록에서 '준비 중', 필지 조회의 참고 구역 판정을 하지 않고, 빌드가 dist에서 두 파일을 지운다
  *   (vite.config.ts `dropRefLayers`, check:dist가 검사).
+ * - buildingFiles(P34, H-54): 강남구 동별 건물 도형 public/data/gangnam/buildings/(GIS건물통합정보, npm run build:buildings).
+ *   재배포 조건 확인 전이라 git에 넣지 않고(.gitignore) false면 빌드가 dist에서 폴더째 지운다(check:dist가 검사). 이번에는 어디에서도 불러오지 않는다(P35 3D).
  */
 export const FEATURES = {
   bankLogos: true,
   refLayers: false,
+  buildingFiles: false,
 } as const;
+
+/** buildingFiles가 false일 때 dist에 없어야 하는 폴더(dist 기준 경로) */
+export const BUILDING_FILES_DIST_DIR = 'data/gangnam/buildings';
 
 /** refLayers가 false일 때 dist에 없어야 하는 파일(dist 기준 경로, '/' 구분) */
 export const REF_LAYER_DIST_FILES = [

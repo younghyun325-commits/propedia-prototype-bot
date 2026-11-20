@@ -141,6 +141,13 @@ export const DISABLED_FEATURES: readonly DisabledFeature[] = [
     enable_when: '항목 정의와 자료 출처 결정',
     todo: 'H-44',
   },
+  {
+    feature: '건축물대장(동별 사용승인일·높이·평형 구성)·동별 건물 파일(3D 재료)',
+    where: 'S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜), P35 3D',
+    reason: '건축HUB 서비스키 활용 신청 전(403), 건물 도형 재배포 조건 확인 전(FEATURES.buildingFiles false)',
+    enable_when: '활용 신청 승인·이용 조건 확인',
+    todo: 'H-54',
+  },
 ];
 
 const readJson = (f: string): unknown => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -379,6 +386,7 @@ export function dataStatusMarkdown(s: DataStatus): string {
   if (s.files.some((f) => f.path === 'regulations.json')) {
     L.push('');
     L.push('- `regulations.json`(원본 `data-src/regulations.yaml`, P30): 규제 지정 정보 3건, 출처는 언론 보도라 모두 확인 전. **다음 확인: 2026년 12월 정부 결정 발표 직후**(validUntil·pending·verified 갱신, HUMAN_TODO H-53).');
+    L.push('- `complex-buildings.json`·`complex-units.json`(P34, `npm run build:register`): 건축물대장은 서비스키 활용 신청 전이라 받지 못함(register.status unavailable). 대표 사용승인일은 GIS건물통합정보(2026-11-09 파일) → 공동주택 단지 정보 → 실거래 건축연도로 채움, 평형 구성은 비어 있음. 동별 건물 파일 `buildings/`는 git 제외·배포 안 함(HUMAN_TODO H-54).');
   }
   L.push('');
   L.push('## 2. 규칙');
