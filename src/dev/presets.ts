@@ -136,7 +136,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'hanyang7_jeonse',
     name: '한양7 전세 놓기',
-    purpose: '전세 놓기·계획·사업 고시가 연결된 단지·교육 조건(초품아 + 학원 1km)을 본다',
+    purpose: '전세 놓기·계획·사업 고시가 연결된 단지·교육 조건(초품아 + 학원 1km)을 본다. 토지거래허가 대상이라 전세 놓기로 보면 아파트 단지 색이 빨강으로 나오는 예(P32)',
     start: 'S10',
     build: () => {
       const key = `complex:${HANYANG7.id}`;

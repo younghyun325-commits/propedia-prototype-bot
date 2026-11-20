@@ -454,6 +454,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   S02~S11 없이 들어간다(`QUICK_START_OPEN`), 사이드바에 "질문 3개로 시작했어요 — …". "AI 대화로 채우기"는 준비 중(P39). 선호 조건 '꼭'/'있으면 좋음'(D9)·질문 3개 구성(D10)은 잠정 권장안.
 - (P31) `serializeForShare`(engine/conditions/share.ts)는 돈 필드(sensitive)를 늘 뺀다(P39 링크용, 이번에는 함수·테스트만). 상단바 '공유' 버튼은 지금 아무것도 내보내지 않는다(테스트).
 
+- (P32) **단지 조건 비교(신호등)는 src/engine/fit.ts 한 곳**(`classifyComplex`·`classifyAll`, Calc, 순수·메모). 점수·순위·추천이 아니라 판정 기준을 그대로 보여 주는 분류이고 화면 말은 4가지만:
+  초록 "조건에 맞아요" ✓ / 노랑 "확인이 필요해요" ! / 빨강 "조건 밖이에요" ✕ / 회색 "판단할 자료가 없어요" ?(lib/fitView.ts, 색은 config/colors.ts `fitStatus`만). 판정 순서 빨강(가격 fail·'꼭' fail·고른 평형대 거래 없음·
+  규제 block) → 회색(추정 없음, 거래 기록이 아예 없는 단지 포함) → 노랑(가격 partial·unknown·'있으면 좋음' fail·C등급·'꼭' 자료 없음·규제 check·예산 없음) → 초록. 가격: 실거주 = 추정 범위 vs
+  가격 기준(고정한 가격 기준 → 고정한 검토 가격 → 최대 매입가), 전세·월세 = 추정 하한·상한으로 계산한 필요한 내 돈 vs 보유 자산. 상한 = 기준 → pass, 하한 = 기준 → partial. 평형대 여럿이면 가장 좋은 결과.
+  규제는 P30 `regulationImpact`(읽기만, D12). 규칙은 docs/plan/P32-fit-rules.md, 결정 D11~D14(DECISIONS.md).
+- (P32) `countMatchingComplexes`는 이름·인자·반환 모양 그대로 속만 초록 개수(`byStatus` 추가). 알림 `formatChangeNotice`("초록 +3 · 빨강 −2", 0 생략, 모두 0이면 "단지 색은 그대로예요"),
+  조건 넓혀 보기는 초록 기준("…더하면 초록 n곳", 잠기지 않은 후보 0이면 잠긴 후보를 펼침 — D14). 칩 바 "초록 n곳 · 노랑 m곳".
+- (P32) S13 '이 동' 탭 "가격(추정 중심)·교육 조건은 맞는 단지×평형대"(assetRows matches)와 초록은 정의가 다르고 초록 ⊆ 그 수(동별 초록 ≤ 탭 숫자, cross-screen-numbers). 칩 바 초록(이 동) = '이 동' 초록.
+- (P32) 지도 핀 = 같은 결과(lib/fitStore `selectComplexFitMap`, P35 3D도 이것만 읽음): 28px(+1px 진한 선)·누르는 영역 44px·고른 단지 36px+후광, 아이콘은 HTML 마커,
+  줌 14 이하 묶음 clusterProperties "초록 3 · 노랑 5"(map/fitPins.ts). 조건이 바뀌면 300ms 뒤 `setData`만(스타일·지도 자료 다시 받지 않음). 범례(panel/FitLegend.tsx): 조건 한 줄(conditionChips `chipLine`),
+  네 줄 필터(aria-pressed, 여러 개), 예산 없음 [넣기](lib/chipEditorRequest → 보유 자산 칩), 판정 기준 창. 인스펙터·S14 "왜 이 색이에요?"(components/fit/FitWhy.tsx), S12 상태 칸은 표 평형대 하나 기준(`statusForBand`).
+
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
 1. 한 문장 40자 안팎, 설명 하나는 3문장 이내.
@@ -522,6 +534,8 @@ src/lib/regulationText.ts  P30 규제 문구 한 곳(변형 3종·끝나는 날)
 docs/plan/P30-regulation-sources.md P30 규제 문구 출처·표본 필지 조사(P30-overlap-pnus.md 아파트·오피스텔 겹침 47)
 src/engine/conditions/     P31 조건 프로필(types·fields 필드 정의·merge 합치기·profile 옮기기/맞추기·derive 파생·relax 조건 넓혀 보기·share·notice·schema), engine/matchCount.ts 개수 세기
 src/lib/conditionProfileStore.ts P31 store 읽기·쓰기(ensureProfile·applyConditionChanges·되돌리기·자동값·제안), conditionProfileModel.ts(파생 후보·개수 입력·300ms), useConditionCalc.ts, conditionChips.ts, quickStart.ts
+src/engine/fit.ts          P32 단지 조건 비교(신호등) 판정. lib/fitView.ts(문구·색)·fitStore.ts(selectComplexFitMap)·chipEditorRequest.ts, components/fit/(FitBadge·FitWhy·FitCell)
+src/features/map/map/fitPins.ts P32 신호등 핀·묶음 레이어(순수), panel/FitLegend.tsx·fitLegendModel.ts 범례·필터·판정 기준 창. docs/plan/P32-fit-rules.md
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
 docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
 public/data/map/           P13 원본 지도 정적 스냅샷(manifest·notices·projects·feed·health·feature·apartments·base·layers·SNAPSHOT.json, P14 parcel-context.json)
@@ -879,6 +893,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P29 쉬운 말·색 기반(용어 사전·<Term>·/glossary·colors.ts·줌 안내 말투·상단 바 넘침)** ← 완료(2026-11-20, 배포 없음, 관문 H-52 open)
 - **P30 규제 표시 바로잡기(regulations.yaml·규제 칩 → 인스펙터·표기 통일·토지거래허가 판정·끝나는 날)** ← 완료(2026-11-20, 배포 없음, 관문 H-53 open)
 - **P31 조건 프로필·조건 칩 바·질문 3개로 시작(persist v9·countMatchingComplexes·조건 넓혀 보기·지도 위 줄·배경 지도 버튼 겹침)** ← 완료(2026-11-20, 배포 없음, 결정 D9·D10 잠정)
+- **P32 단지 신호등(fit.ts 판정·지도 핀·묶음·범례 필터·왜 이 색이에요?·S12/S14 상태 칸·3D용 선택자)** ← 완료(2026-11-20, 배포 없음, 결정 D11~D14 잠정)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1312,3 +1327,15 @@ C·D·E(P31b 94c0459): 조건 칩 바(S12·S14 위, S13 지도 맨 위, 다른 �
 결정 D9(계획서 D10)·D10(계획서 D15) 잠정 권장안. 끝: 테스트 1,573개(+1 건너뜀), lint 경고 29, 첫 화면 JS 104.8KB(8파일), review:screens(LAYOUT 0·P28 468 통과·P29·P30·P31 통과), review:expected 변화 0, check:release --preview 막힘 그대로.
 해석: 질문 3개 구간 값의 출처는 user_stated지만 'AI 대화에서 내가 말함'이 아니라 "질문 3개에서 고름"으로 보인다. 옮긴 값은 모두 '내가 입력'(잠김)이라 기존 사용자의 0곳 화면에서는 넓혀 보기 후보가 "고정한 조건도 바꿔 보기" 안에만 나온다.
 '세 줄 합'은 간격을 뺀 줄 높이 합으로 해석했다. 요약 패널의 작은 칩은 좁은 패널에서 줄을 바꾼다(가로 넘침 방지). 관심 동은 S12 표를 그 동으로 거르고, 바꾸면 S13 동이 관심 동 첫 곳으로 간다.
+
+**2026-11-20 · P32** — 단지 신호등. 배포 없음(push·vercel·remote 변경 안 함, vendor/map-origin·regulations·regulationImpact·추정 엔진 안 고침). 시작: c7a86f4, git 깨끗(옛 stash P19 WIP 그대로), 테스트 1,573개(+1 건너뜀)·lint 경고 29·첫 화면 JS 104.8KB(8파일)·store v9·check:release --preview 막힘 H-07·H-12·H-52·H-53.
+A: engine/fit.ts(`classifyComplex`·`classifyAll` 메모, 판정 순서 빨강 → 회색 → 노랑 → 초록, 상한 = 기준 pass·하한 = 기준 partial, 여러 평형대는 가장 좋은 결과). 색 분포(초록·노랑·빨강·회색): 기준 2·25·396·290, 한양7 전세 0·0·712·1(토지거래허가 712),
+오피스텔 월세 24·60·69·65, 경계값 0·183·240·290. classifyAll 첫 계산 4~18ms(목표 50ms), 같은 입력은 같은 객체. B: countMatchingComplexes 속만 초록(byStatus 추가), 알림 "초록 +3 · 빨강 −2", 조건 넓혀 보기 초록 기준,
+칩 바 "초록 n곳 · 노랑 m곳". B-5 정의가 달라(초록 ⊆ 추정 중심 기준 '가격·교육 조건은 맞는') '이 동' 탭 문구를 바꾸고 "이 동 단지 조건 비교" 칸을 더했다(칩 초록 = 탭 초록 ≤ 조건 맞는 수, cross-screen-numbers).
+C: 핀 28px·누르는 영역 44px·고른 단지 36px+후광, 아이콘 HTML 마커(묶음 밖 핀), 줌 14 이하 묶음 clusterProperties "초록 3 · 노랑 5", 조건이 바뀌면 300ms 뒤 setData만, 범례(조건 한 줄·네 줄 필터·예산 없음 [넣기]·판정 기준 창).
+D: 인스펙터 "왜 이 색이에요?"(배지·까닭 한 줄·항목·평형대별 표·근거 보기·규칙 배지). E: S12 표 위 평형대 기준 문구·동 행 색별 개수·단지 상태 칸, S14 카드 상태 + 접힌 "왜 이 색이에요?"(즐겨찾기 평형대로 다시 판정). F: lib/fitStore selectComplexFitMap.
+G: 잠기지 않은 후보 0이면 잠긴 후보 펼침(D14). H: 시나리오 2 설명 "토지거래허가 대상이라 전세 놓기로 보면 빨강", review:expected 숫자 변화 0(S13 이름 1개 바뀜 + "자곡동 단지 조건 비교 ✓초록 1곳!노랑 1곳✕빨강 4곳?회색 4곳" 행 추가).
+I: 금지어 '적합' 추가(쓰인 곳 0), 용어 사전 '추정 등급'·'조건 비교 색'(검토 전), TERMS.md에 단지 조건 비교 묶음. 결정 대응: 계획 D9 → D11, D21 → D12, D30 → D13, 새 결정 → D14(모두 잠정).
+끝: 테스트 1,622개(+1 건너뜀, +49), lint 0 오류·경고 29, 첫 화면 JS 104.9KB(8파일, +0.1KB, fit.ts는 화면 묶음), review:screens(LAYOUT 넘침 0·P28 468·P31 겹침 18 통과, P32 캡처 11장), check:release --preview 막힘 그대로.
+해석: 어느 평형대도 거래 기록이 없는 단지는 "평형대 없음"(빨강)이 아니라 회색. 실거주 가격 기준은 고정한 가격 기준 → 고정한 검토 가격 → 최대 매입가. 판정하지 않는 선호 조건('꼭')은 노랑, 받을 보증금 ≥ 추정 시세는 노랑.
+범례 개수는 지도에 보이는 단지, '이 동' 탭은 위치 없는 단지 포함(문구로 구분). 창 1024px 미만에서는 범례를 접어 시작(하단 시트와 겹침). 세 커밋은 파일 묶음으로 나누고 각 커밋 상태에서 verify를 따로 돌렸다. review:screens에 REVIEW_ONLY=p32(캡처만, LAYOUT_P28·탭 보고서를 덮어쓰지 않음).

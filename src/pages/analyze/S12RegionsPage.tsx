@@ -1,4 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
+import { useConditionCalc } from '../../lib/useConditionCalc';
+import { FitCell, FitDongCounts } from '../../components/fit/FitCell';
+import { FIT_CHIP_COUNT_NOTE } from '../../lib/fitView';
 import NumMark from '../../components/NumMark';
 import { maxPurchaseRules } from '../../lib/regionsModel';
 import RuleMark from '../../components/RuleMark';
@@ -723,6 +726,7 @@ function ComplexList({
             >
               {c.name}
             </button>
+            <FitCell complexId={c.complex_id} band={String(c.row.area_band)} />
             <span className="text-ink-muted">{anyBandLabel(c.row.area_band as never)}</span>
             <span>중심 {manS(c.row.mid_man!)}</span>
             <span className="text-ink-sub">
@@ -959,6 +963,8 @@ function withJeonseN(input: RegionsInput, list: ComplexMatch[]) {
 
 export default function S12RegionsPage() {
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
+  // P32 E 단지 조건 비교(칩 바와 같은 계산, 결과는 lib/fitStore)
+  useConditionCalc();
   const set = useAnalysisStore((s) => s.setSection);
   const rv = useAnalysisStore((s) => s.regions);
   const listing = useAnalysisStore((s) => s.listing);
@@ -1388,6 +1394,9 @@ export default function S12RegionsPage() {
                   {flatNote}
                 </p>
               )}
+              <p className="text-sm text-ink-sub" data-testid="s12-fit-basis">
+                단지 색(조건 비교)은 {anyBandLabel(shownInput.band as never)} 기준이에요 · {FIT_CHIP_COUNT_NOTE}
+              </p>
               <p className="text-sm font-medium text-ink" data-testid="sort-label">
                 {REGION_SORT_LABEL[sortKey]} 순으로 정렬 ·{' '}
                 {sortDir === 'asc' ? ascLabel : descLabel}{' '}
@@ -1460,6 +1469,7 @@ export default function S12RegionsPage() {
                                 setOpenRow((x) => (x === r.bjd_code ? null : r.bjd_code))
                               }
                             />
+                            {id === 'dong' && <FitDongCounts bjd={r.bjd_code} band={String(shownInput.band)} />}
                           </td>
                         ))}
                       </tr>
@@ -1495,6 +1505,9 @@ export default function S12RegionsPage() {
                   >
                     {r.dong_name}
                   </button>
+                  <div className="px-4">
+                    <FitDongCounts bjd={r.bjd_code} band={String(shownInput.band)} />
+                  </div>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 pb-3 text-sm">
                     {cols
                       .filter((id) => id !== 'dong')
@@ -1817,6 +1830,7 @@ function CombinedView({
               {dep && <th className="px-3 py-2 font-normal">받을 보증금</th>}
               <th className="px-3 py-2 font-normal">필요한 내 돈(범위)</th>
               <th className="px-3 py-2 font-normal">조건</th>
+              <th className="px-3 py-2 font-normal">조건 비교</th>
               <th className="px-3 py-2 font-normal">
                 <span className="sr-only">지도</span>
               </th>
@@ -1883,6 +1897,9 @@ function CombinedView({
                     {r.asset_type === 'officetel' && (
                       <span className="block text-xs text-ink-muted">대출 반영 안 됨</span>
                     )}
+                  </td>
+                  <td className="px-3 py-2">
+                    <FitCell complexId={r.complex_id} band={String(r.row.area_band)} />
                   </td>
                   <td className="px-3 py-2">
                     <FavoriteStar

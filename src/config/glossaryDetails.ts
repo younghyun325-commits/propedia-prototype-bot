@@ -150,6 +150,18 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
     long: '이 앱은 같은 단지·평형대의 최근 거래를 시점에 맞게 고쳐 계산해요. 거래가 적으면 범위가 넓어지고 신뢰도 등급이 낮아져요. 공식 가격이 아니에요.',
     related: ['actual-price', 'median'],
   },
+  'estimate-grade': {
+    whyItMatters: 'C등급이면 범위가 넓을 수 있어서, 단지 색이 노랑으로 나와요.',
+    long: '비슷한 거래가 많고 값이 고르면 A, 적거나 들쭉날쭉하면 C에 가까워요. 오피스텔은 공식 가격 자료가 없어 B까지만 나와요. 점수나 순위가 아니에요.',
+    example: '예를 들어 같은 평형대 거래가 몇 건뿐이면 C등급이 나올 수 있어요.',
+    related: ['estimate-range', 'fit-status'],
+  },
+  'fit-status': {
+    whyItMatters: '지도에서 내 조건에 맞는 단지와 다시 볼 단지를 한눈에 나눠 볼 수 있어요.',
+    long: '초록은 조건에 맞는 곳, 노랑은 확인이 필요한 곳이에요. 빨강은 조건 밖, 회색은 판단할 자료가 없는 곳이에요. 점수나 순위가 아니고, 조건을 바꾸면 색도 바뀌어요.',
+    example: '예를 들어 추정 범위 위쪽만 내 가격 기준을 넘으면 노랑이에요.',
+    related: ['estimate-range', 'estimate-grade'],
+  },
   median: {
     whyItMatters: '아주 크거나 작은 거래 하나에 덜 흔들려서, 흔한 값을 평균보다 잘 보여 줘요.',
     example: '예를 들어 7억·9억·20억 원이면 평균은 12억 원이지만 중앙값은 9억 원이에요.',

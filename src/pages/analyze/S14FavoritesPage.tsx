@@ -6,6 +6,10 @@
  * - 비교표는 만들지 않는다. P18: "다음 · 중개사무소 찾기"를 켰다(즐겨찾기 1개 이상, 보이면 다음 화면 묶음을 미리 받음).
  * 점수·순위 없음. 순서는 사용자가 정한 순서 그대로.
  */
+import FitWhy from '../../components/fit/FitWhy';
+import { useConditionCalc } from '../../lib/useConditionCalc';
+import { classifyAll, profileWithBand, type FitResult } from '../../engine/fit';
+import type { Trace } from '../../engine/types';
 import NumMark from '../../components/NumMark';
 import { educationSummaryLine } from '../../lib/educationView';
 import { useMemo } from 'react';
@@ -68,6 +72,7 @@ function FavoriteCard({
   mode,
   gosiLines,
   eduLine,
+  fit,
 }: {
   f: Favorite;
   index: number;
@@ -79,6 +84,8 @@ function FavoriteCard({
   gosiLines: { name: string; stage: string }[];
   /** P17 B-6 교육 요약 한 줄(교육 자료가 없으면 null) */
   eduLine: string | null;
+  /** P32 E 즐겨찾기한 평형대 기준 조건 비교 결과(필지·자료 전이면 undefined) */
+  fit?: { result: FitResult; trace: Trace } | undefined;
 }) {
   const remove = useAnalysisStore((s) => s.removeFavorite);
   const reorder = useAnalysisStore((s) => s.reorder);
@@ -102,6 +109,11 @@ function FavoriteCard({
             {name}
           </h2>
         </div>
+        {fit && (
+          <div className="basis-full" data-testid="fav-fit">
+            <FitWhy result={fit.result} trace={fit.trace} testId="fav-fit-why" fold />
+          </div>
+        )}
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -262,6 +274,20 @@ export default function S14FavoritesPage() {
   const { attach: prefetchRef, onMouseEnter: prefetchHover, onFocus: prefetchFocus } = usePrefetchScreen<HTMLAnchorElement>(favorites.length ? 'S15' : undefined);
   const sorted = useMemo(() => [...favorites].sort((a, b) => a.order - b.order), [favorites]);
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
+  // P32 E 즐겨찾기한 평형대 기준으로 단지 조건 비교(칩 바와 같은 자료·같은 엔진)
+  const cc = useConditionCalc();
+  const fitByKey = useMemo(() => {
+    const out = new Map<string, { result: FitResult; trace: Trace }>();
+    if (!cc.fitData) return out;
+    for (const f of favorites) {
+      if (f.kind === 'parcel' || !f.area_band) continue;
+      const type = f.kind === 'officetel' ? 'officetel' : 'apartment';
+      const all = classifyAll(profileWithBand(cc.profile, type, f.area_band), cc.fitData);
+      const r = all.value.byId[f.id];
+      if (r) out.set(f.key, { result: r, trace: all.trace });
+    }
+    return out;
+  }, [favorites, cc.fitData, cc.profile]);
   const needOffi = sorted.some((f) => f.kind === 'officetel');
   const complexes = gangnamLoaders.complexes.useData();
   const estimates = gangnamLoaders.estimates.useData();
@@ -409,6 +435,7 @@ export default function S14FavoritesPage() {
                 mode={mode}
                 gosiLines={f.kind === 'parcel' ? [] : complexGosiLines(gosi.data ?? null, f.id)}
                 eduLine={eduFile.data ? educationSummaryLine(eduById.get(f.id), academyExclude) : null}
+                fit={fitByKey.get(f.key)}
               />
             );
           })}

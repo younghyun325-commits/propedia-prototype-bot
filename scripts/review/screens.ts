@@ -14,6 +14,9 @@ import { PRESETS, presetById, type PresetId } from '../../src/dev/presets';
 import { ANALYSIS_STORAGE_KEY, ANALYSIS_STORE_VERSION } from '../../src/store/analysis';
 import { SCREENS, type ScreenId } from '../../src/screens';
 import { PANEL_KEYS, PANEL_LIMITS, UI_PREFS_KEY, type PanelKey } from '../../src/store/uiPrefs';
+import { classifyAll, type FitStatus } from '../../src/engine/fit';
+import { profileFromSections } from '../../src/engine/conditions/profile';
+import { countDataOf } from '../../tests/helpers/p31Data';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
@@ -184,7 +187,9 @@ async function main(): Promise<void> {
     const onlyP30 = process.env.REVIEW_ONLY === 'p30';
     // P31: REVIEW_ONLY=p31이면 지도 위 줄 높이·배경 지도 버튼 겹침·칩 바 캡처만
     const onlyP31 = process.env.REVIEW_ONLY === 'p31';
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30 || onlyP31;
+    // P32: REVIEW_ONLY=p32이면 신호등 핀·묶음·범례·판정 기준 창·인스펙터·S12·S14 캡처만
+    const onlyP32 = process.env.REVIEW_ONLY === 'p32';
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30 || onlyP31 || onlyP32;
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
@@ -236,7 +241,7 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of onlyTabs || onlyP29 || onlyP30 || onlyP31 ? [] : SCREENS) {
+    for (const screen of onlyTabs || onlyP29 || onlyP30 || onlyP31 || onlyP32 ? [] : SCREENS) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
@@ -270,7 +275,7 @@ async function main(): Promise<void> {
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    if (!onlyTabs && !onlyP29 && !onlyP30 && !onlyP31) {
+    if (!onlyTabs && !onlyP29 && !onlyP30 && !onlyP31 && !onlyP32) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
       if (p28Bad.length) {
@@ -282,7 +287,7 @@ async function main(): Promise<void> {
     // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
     const tabRows: TabFitRow[] = [];
     const s13 = SCREENS.find((x) => x.id === 'S13')!;
-    for (const panel of onlyP29 || onlyP30 || onlyP31 ? [] : TAB_PANEL_WIDTHS) {
+    for (const panel of onlyP29 || onlyP30 || onlyP31 || onlyP32 ? [] : TAB_PANEL_WIDTHS) {
       for (const scale of P28_SCALES) {
         await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
         await evalJs(
@@ -307,7 +312,7 @@ async function main(): Promise<void> {
         console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
       }
     }
-    if (!onlyP29 && !onlyP30 && !onlyP31) {
+    if (!onlyP29 && !onlyP30 && !onlyP31 && !onlyP32) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
       const tabBad = tabRows.filter((r) => r.problems.length);
       if (tabBad.length) {
@@ -395,6 +400,58 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P30 규제 칩·인스펙터 검사 실패 ${regBad.length}건(docs/review/REG_P30.md)`);
       } else console.log(`P30 규제 칩·인스펙터 ${regRows.length}건 통과`);
+    }
+
+    // P32: 신호등 캡처(핀·범례·묶음·필터·판정 기준 창·인스펙터 색마다·S12·S14·900×1.25)
+    if (!onlyP28 || onlyP32) {
+      const shot = async (file: string) => {
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        console.log(`[P32] ${file}`);
+      };
+      const open = async (preset: PresetId, url: string, width: number, scale: number, want: string, extraWait = 2200) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await sleep(extraWait);
+      };
+      const ex = p32Examples();
+      const legend = '[data-testid="fit-legend"]';
+      await open('baseline', `/analyze/map${s13Query}`, 1280, 1, legend);
+      await shot('p32-map-legend-1280-x1.png');
+      await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); true`);
+      await sleep(1200);
+      await shot('p32-legend-filter-red-1280.png');
+      await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); document.querySelector('[data-testid="fit-criteria-open"]')?.click(); true`);
+      await sleep(600);
+      await shot('p32-criteria-dialog-1280.png');
+      await open('baseline', `/analyze/map?bjd=${ex.clusterBjd}&z=13`, 1280, 1, legend, 3000);
+      await shot('p32-map-cluster-1280.png');
+      for (const st of ['green', 'yellow', 'red', 'gray'] as const) {
+        const e = ex.byStatus[st];
+        if (!e) {
+          console.log(`[P32] ${st} 예시 단지 없음(캡처 건너뜀)`);
+          continue;
+        }
+        await open(e.preset, `/analyze/map?bjd=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, 1440, 1, '[data-testid="fit-why"]');
+        await shot(`p32-inspector-${st}-1440.png`);
+      }
+      await open('baseline', '/analyze/regions', 1280, 1, '[data-testid="dong-fit-counts"]', 900);
+      await evalJs(`document.querySelector('[data-testid="region-row"] td[data-col="dong"] button')?.click(); true`);
+      await sleep(900);
+      await evalJs(`document.querySelector('[data-testid="s12-fit-basis"]')?.scrollIntoView({ block: 'start' }); true`);
+      await sleep(400);
+      await shot('p32-s12-1280.png');
+      await open('baseline', '/analyze/favorites', 1280, 1, '[data-testid="fav-fit"]', 900);
+      await evalJs(`document.querySelector('[data-testid="fav-fit-why-fold"]')?.setAttribute('open', ''); true`);
+      await sleep(400);
+      await shot('p32-s14-1280.png');
+      await open('baseline', `/analyze/map${s13Query}`, 900, 1.25, legend);
+      await shot('p32-map-900-x1.25.png');
     }
 
     // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처
@@ -1042,6 +1099,30 @@ export function p31ShotFile(r: Pick<P31StackRow, 'width' | 'scale' | 'inspector'
   return null;
 }
 /** 0곳 캡처용 저장값: 시나리오 1 + 관심 동 대치동만(시나리오 1 최대 매입가로 대치동 30평대 0곳) */
+/** P32 캡처용 예시 단지(색마다 하나, 위치가 있는 단지). 기준 시나리오에서 찾고, 빨강이 없으면 한양7 */
+function p32Examples(): { byStatus: Partial<Record<FitStatus, { preset: PresetId; id: string; bjd: string }>>; clusterBjd: string } {
+  const byStatus: Partial<Record<FitStatus, { preset: PresetId; id: string; bjd: string }>> = {};
+  const located = new Set(
+    (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complexes.json'), 'utf8')) as { complexes: { complex_id: string; lat: number | null }[] }).complexes
+      .filter((c) => c.lat !== null)
+      .map((c) => c.complex_id),
+  );
+  let clusterBjd = '1168010100';
+  for (const preset of ['baseline', 'hanyang7_jeonse'] as const) {
+    const sec = presetById(preset).build().sections;
+    const all = classifyAll(profileFromSections(sec, { now: new Date().toISOString(), batchId: 'review' }), countDataOf(sec)).value;
+    const n = new Map<string, number>();
+    for (const [id, r] of Object.entries(all.byId)) {
+      const m = all.meta[id]!;
+      if (preset === 'baseline') n.set(m.bjd, (n.get(m.bjd) ?? 0) + 1);
+      if (byStatus[r.status] || !located.has(id)) continue;
+      byStatus[r.status] = { preset, id, bjd: m.bjd };
+    }
+    if (preset === 'baseline') clusterBjd = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? clusterBjd;
+  }
+  return { byStatus, clusterBjd };
+}
+
 function p31ZeroJson(): string {
   const st = presetById('baseline').build();
   const sections = { ...st.sections, conditions: { ...st.sections.conditions, dongs: ['1168010600'] } };

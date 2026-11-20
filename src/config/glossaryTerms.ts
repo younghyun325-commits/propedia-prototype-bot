@@ -42,6 +42,8 @@ export const GLOSSARY_INDEX: readonly GlossaryIndexEntry[] = [
   { id: 'jeonse-ratio', term: '전세가율', category: 'home', short: '집값에서 전세 보증금이 차지하는 비율이에요.', review: 'draft' },
   { id: 'actual-price', term: '실거래가', aka: ['실거래'], category: 'home', short: '실제로 사고판 값으로, 나라에 신고된 거래 금액이에요.', review: 'draft' },
   { id: 'estimate-range', term: '추정 범위', category: 'home', short: '비슷한 거래들로 계산한 시세의 아래쪽·가운데·위쪽 값이에요.', review: 'draft' },
+  { id: 'estimate-grade', term: '추정 등급', aka: ['신뢰도 등급'], category: 'home', short: '추정 시세를 얼마나 믿을 수 있는지 A·B·C로 나눈 표시예요.', review: 'draft' },
+  { id: 'fit-status', term: '조건 비교 색', aka: ['신호등'], category: 'home', short: '단지를 내가 고른 조건과 비교해 초록·노랑·빨강·회색으로 나눈 표시예요.', review: 'draft' },
   { id: 'median', term: '중앙값', category: 'home', short: '값들을 크기 순서로 세웠을 때 한가운데 있는 값이에요.', review: 'draft' },
   { id: 'official-land-price', term: '공시지가', category: 'home', short: '나라가 해마다 정해 알리는 땅 1㎡의 가격이에요.', review: 'draft' },
   { id: 'individual-land-price', term: '개별공시지가', category: 'home', short: '필지 하나하나에 대해 시·군·구가 정해 알리는 땅 1㎡의 가격이에요.', review: 'draft' },
