@@ -249,6 +249,15 @@ async function main(): Promise<void> {
     };
     const evalJs = async <T>(expr: string): Promise<T> =>
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
+    /**
+     * P35 A-2(원인): 창 크기를 바꾸면 이전 화면(지도)이 패널 너비를 다시 맞추며 화면 설정(propedia-ui)을 통째로 다시 저장한다 —
+     * 그 저장이 우리가 막 넣은 저장값(색 기준 등)을 덮어 다음 화면이 옛 색 기준으로 열렸다(P34 캡처 1장이 색 기준 없이 찍힌 까닭).
+     * 크기를 바꾼 뒤에는 패널이 없는 /sources로 옮겨 이전 화면을 닫고 나서 저장값을 넣는다.
+     */
+    const settleTab = async (): Promise<void> => {
+      await s('Page.navigate', { url: `${origin}/sources` });
+      await sleep(600);
+    };
     /** P35 A-2 지도 준비 표시가 기대값과 같을 때까지(최대 30초). 아니면 오류 → 그 화면은 실패로 적힌다 */
     const waitMapReady = async (want: MapReadyWant): Promise<void> => {
       const expr = mapReadyExpr(want);
@@ -663,6 +672,7 @@ async function main(): Promise<void> {
       const rows: P33ShotRow[] = [];
       const go = async (url: string, width: number, scale: number, want: string, colorMode: 'fit' | 'age', wait = 2500) => {
         await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
         await evalJs(
           `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: colorMode }))}); true`,
         );
@@ -737,6 +747,7 @@ async function main(): Promise<void> {
       const perf: P35PerfRow[] = [];
       const go = async (url: string, width: number, scale: number, prefs: Record<string, unknown>, want: MapReadyWant) => {
         await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
         await evalJs(
           `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, ...prefs }))}); true`,
         );

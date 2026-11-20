@@ -78,12 +78,16 @@ import { BLD_HIT_LAYERS, MAX_PITCH_3D, VIEW_3D_CAMERA } from '../three/ids'
 import { camera3d, can3d, detectWebGL2 } from '../three/viewState'
 import { loadManifest } from '../three/loader'
 import { readyMarkers, READY_ATTR } from '../three/ready'
+import { buildingClickAction } from '../three/popup'
+import type { PopupState } from '../three/Buildings3D'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
 
 /** P35 F-3 3D 건물 코드(레이어·불러오기·팝업·범례 줄)는 3D를 처음 켤 때만 받는다 */
 const Buildings3D = lazy(() => import('../three/Buildings3D'))
+const BuildingPopup = lazy(() => import('../three/Buildings3D').then((m) => ({ default: m.BuildingPopup })))
+const Legend3DRow = lazy(() => import('../three/Buildings3D').then((m) => ({ default: m.Legend3DRow })))
 import {
   POI_KEYS, clusterCount, clusterFilter, clusterProperties, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer,
   poiSelectedLayer, poiShown, poiSourceId, type PoiSel,
@@ -393,6 +397,7 @@ export default function MapView({ insets }: { insets: Insets }) {
   const buildingsAv = useMapStore((s) => s.buildings)
   const webgl2 = useMapStore((s) => s.webgl2)
   const [manifest, setManifest] = useState<BuildingsManifest | null>(null)
+  const [bldPopup, setBldPopup] = useState<PopupState | null>(null)
   const layerStates = useMapStore((s) => s.layers)
   const overlap = useMapStore((s) => s.overlap)
   const selected = useMapStore((s) => s.selected)
@@ -995,7 +1000,10 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     firstView.current = false
     if (active3d) map.easeTo({ ...camera3d(z, VIEW_3D_CAMERA), duration: motionMs(VIEW_3D_CAMERA.duration) })
-    else map.easeTo({ pitch: 0, bearing: 0, duration: motionMs(VIEW_3D_CAMERA.duration) })
+    else {
+      map.easeTo({ pitch: 0, bearing: 0, duration: motionMs(VIEW_3D_CAMERA.duration) })
+      setBldPopup(null)
+    }
   }, [loaded, active3d])
   const northUp = useCallback(() => {
     mapRef.current?.easeTo({ bearing: 0, duration: motionMs(400) })
@@ -1224,15 +1232,17 @@ export default function MapView({ insets }: { insets: Insets }) {
     const ic = iconAt(e.point)
     const targets: { id: string; kind: string }[] = feats.map((f) => ({ id: propsOf(f).id, kind: propsOf(f).kind }))
     if (ic) targets.push({ id: ic.id, kind: ic.kind })
-    // P35 3D 건물: 핀·도형을 누르지 않았을 때만. 단지 건물 → 단지 인스펙터(2D와 같음). 일반 건물은 필지 조회 그대로
+    setBldPopup(null)
+    // P35 E-1 3D 건물: 핀·도형을 누르지 않았을 때만. 단지 건물 → 단지 인스펙터(2D와 같음), 일반 건물 → 작은 카드
     if (!targets.length && active3dRef.current && map) {
       const ls = BLD_HIT_LAYERS.filter((l) => map.getLayer(l))
       const b = ls.length ? map.queryRenderedFeatures(e.point, { layers: [...ls] })[0] : undefined
-      const p = b?.properties as unknown as BuildingFeatureProps | undefined
-      const ap = p?.complex_id ? appPoints.find((x) => x.complexId === p.complex_id) : undefined
-      if (ap) {
+      if (b) {
+        const p = b.properties as unknown as BuildingFeatureProps
+        const act = buildingClickAction(p, appPoints)
         setPick(null)
-        useMapStore.getState().select(selectionFor(ap))
+        if (act.type === 'inspector') useMapStore.getState().select(selectionFor(act.point))
+        else setBldPopup({ x: e.point.x, y: e.point.y, props: p })
         return
       }
     }
@@ -1315,6 +1325,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           setMapMoving(true)
           setHover(null)
           setPick(null)
+          setBldPopup(null)
           containerRef.current?.setAttribute(READY_ATTR.ready, '0')
         }}
         onMoveEnd={(e) => {
@@ -1513,8 +1524,31 @@ export default function MapView({ insets }: { insets: Insets }) {
           />
         </Suspense>
       )}
-      <FitLegend insets={insets} extra={<MapMarksLegend />} />
+      <FitLegend
+        insets={insets}
+        extra={
+          <>
+            <MapMarksLegend />
+            {active3d && (
+              <Suspense fallback={null}>
+                <Legend3DRow />
+              </Suspense>
+            )}
+          </>
+        }
+      />
       <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} onNorthUp={northUp} />
+      {/* P35 E-1 건물 정보 카드: 범례·버튼 위, 보이는 지도 영역 안으로 자리 맞춤 */}
+      {bldPopup && manifest && active3d && (
+        <Suspense fallback={null}>
+          <BuildingPopup
+            popup={bldPopup}
+            asOf={manifest.as_of}
+            onClose={() => setBldPopup(null)}
+            area={{ w: containerRef.current?.clientWidth ?? 0, h: containerRef.current?.clientHeight ?? 0, insets }}
+          />
+        </Suspense>
+      )}
       {MAP_FLAGS.busRoute && <RouteChip insets={insets} routes={infra.routes} />}
       {MAP_FLAGS.radius && <RadiusPanel insets={insets} infra={infra} apartments={apartments} projects={propedia.project ?? null} />}
 

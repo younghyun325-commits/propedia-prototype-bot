@@ -7,7 +7,7 @@
  *   false면 레이어 목록에서 '준비 중', 필지 조회의 참고 구역 판정을 하지 않고, 빌드가 dist에서 두 파일을 지운다
  *   (vite.config.ts `dropRefLayers`, check:dist가 검사).
  * - buildingFiles(P34, H-54): 강남구 동별 건물 도형 public/data/gangnam/buildings/(GIS건물통합정보, npm run build:buildings).
- *   재배포 조건 확인 전이라 git에 넣지 않고(.gitignore) false면 빌드가 dist에서 폴더째 지운다(check:dist가 검사). 이번에는 어디에서도 불러오지 않는다(P35 3D).
+ *   재배포 조건 확인 전이라 git에 넣지 않고(.gitignore) false면 빌드가 dist에서 폴더째 지운다(check:dist가 검사). P35부터 3D 지도가 목록 파일(manifest.json)을 보고 불러온다 — 파일이 없는 배포본에서는 3D 버튼을 숨긴다.
  */
 export const FEATURES = {
   bankLogos: true,

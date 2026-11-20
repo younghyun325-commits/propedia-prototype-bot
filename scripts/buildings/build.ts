@@ -3,7 +3,7 @@
  * 입력: data-src/manual/gis-building/AL_D010_11_YYYYMMDD/(서울 전체 GIS건물통합정보, build:coords와 같은 파일)
  * 출력:
  *   public/data/gangnam/buildings/<bjd_code>.geojson  — 바닥 모양 + 속성(id·h·floors·height_basis·complex_id·pnu·approved_year).
- *     **git 제외(.gitignore), 빌드 결과(dist)에서도 지운다**(재배포 조건 확인 전, 관문 H-54). 이번에는 어디에서도 불러오지 않는다(P35에서 3D를 켤 때).
+ *     **git 제외(.gitignore), 빌드 결과(dist)에서도 지운다**(재배포 조건 확인 전, 관문 H-54). P35 3D 지도가 불러온다(화면 검사용 빌드 dist-review·개발 서버).
  *   data-src/derived/gis-building-attrs.json — 단지 PNU에 있는 건물 속성만(도형 없음). build:register가 대표 사용승인일·높이 대체 근거로 쓴다.
  * 강남구 밖(법정동 코드가 gangnam-bjd.yaml 14개 밖이거나 중심점이 강남구 상자 밖)은 버린다. 좌표는 원자료 도형만(지오코더 없음).
  * 열(A0~A28) 해석은 값 분포로 정했다(docs/plan/P34-precheck.md). 높이 ÷ 층수 중앙값이 2.5~6m 밖이면 결과를 쓰지 않는다.

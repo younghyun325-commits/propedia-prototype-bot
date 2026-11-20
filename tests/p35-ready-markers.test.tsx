@@ -53,6 +53,8 @@ describe('P35 A-2 준비 표시 = 레이어 상태', () => {
     const s = fs.readFileSync(path.resolve(__dirname, '../scripts/review/screens.ts'), 'utf8');
     expect(s).toMatch(/waitMapReady/);
     expect(s).toMatch(/MAP_READY_TIMEOUT_MS = 30_000/);
+    // 원인: 창 크기를 바꾼 뒤 이전 화면이 화면 설정을 다시 저장해 덮어씀 → 크기를 바꾸면 /sources로 옮긴 뒤 저장값을 넣는다
+    expect(s).toMatch(/setDeviceMetricsOverride[^\n]*\n\s*await settleTab\(\);/);
     expect(s).not.toMatch(/저장된 색 기준이 늦게 읽히거나/);
   });
 });

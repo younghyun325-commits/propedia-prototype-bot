@@ -499,12 +499,32 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   공급면적 = 같은 호 전유 + 지상 주거 공용(기타 공용 제외), 공용 줄 없는 호는 null. 평형대는 areaBand·officetelBand. 필드 대응·규칙은 docs/plan/P34-register-fields.md, 사전 점검은 P34-precheck.md.
 - (P34) 동별 건물 파일: `npm run build:buildings`(GIS건물통합정보 AL 파일, 열 A2·A3·A8·A13·A16·A25·A26은 값 분포로 판단, 층당 높이 중앙값 2.5~6m 검사) → public/data/gangnam/buildings/<bjd>.geojson
   (속성 id·h·floors·height_basis·complex_id·pnu·approved_year만, 좌표 6자리, 1m 단순화 → 동 하나 gzip 500KB 넘으면 2·3m) + data-src/derived/gis-building-attrs.json(단지 PNU 건물 속성, build:register 대체 근거).
-  높이 순서 register → gis → floors(층수 × 층고 규칙) → none(`height_basis`에 계획서에 없던 'gis'를 더함). **동별 파일은 git 제외·`FEATURES.buildingFiles` false면 dist에서 지움(check:dist 검사), 이번에는 어디에서도 불러오지 않는다(P35, H-54).**
+  높이 순서 register → gis → floors(층수 × 층고 규칙) → none(`height_basis`에 계획서에 없던 'gis'를 더함). **동별 파일은 git 제외·`FEATURES.buildingFiles` false면 dist에서 지움(check:dist 검사). P35부터 3D가 화면 검사용 빌드·개발 서버에서 불러온다(H-54).**
 - (P34) **지도 색 기준 전환**: 범례 맨 위 [조건 비교 | 건물 나이](aria-pressed, uiPrefs `mapColorMode` — 조건 프로필 아님). 점마다 status(신호등)·age(나이)를 싣고 지금 기준 값을 `cat`에 넣어 한 색 식으로 칠한다(fitPins.ts,
   묶음 합계 8개, 글자 `pinClusterText`). 범례 줄·개수·필터(appLayer `ageFilter`, 신호등 `fitFilter`와 따로)도 같은 기준, 조건 비교로 돌아오면 P32 상태 그대로. 색은 colors.ts `ageStatus`(D22 잠정 갈색 3단계 + 날짜 없음 = 신호등 회색,
   아이콘 1·2·3·?), 문구는 lib/ageView.ts 한 곳. 줌 16 이상 핀 옆 나이 배지("30년+"·"15년+", `AGE_BADGE_MIN_ZOOM`, 라벨 배치 placeLabels로 겹치면 숨김)는 색 기준과 관계없이 보이고, 그 연한 숫자는 범례 줄에 "확인 전"과 함께 적는다.
   나이 결과는 lib/ageStore.ts(`computeComplexAges`·`publishAges`·P35용 `selectComplexAgeMap`). 인스펙터 "건물 나이"(components/age/AgeCard.tsx: 대표 사용승인일·범위·문장 + RuleMark·출처·동별 높이·층수 접힘·평형 한 줄),
   S12 단지 줄·아파트·오피스텔 표와 S14 카드 "준공 연도"(BuiltYearCell, 정렬 그대로). `REVIEW_ONLY=p34` → docs/review/AGE_P34.md.
+- (P35) **3D 건물은 MapLibre `fill-extrusion`만**(three.js·지형·다른 엔진 없음, D26). 지도 오른쪽 위 [2D | 3D](배경 지도 버튼 위, `MapControls` `ViewToggle`, 기본 2D, aria-pressed·←/→), 3D = 기울기 60°·방위 −20°
+  (줌 15 미만이면 15), 2D = 0·0, 줄인 움직임이면 0ms, 3D에서만 회전(`dragRotate`)·최대 기울기 70°·"북쪽이 위로". 저장 uiPrefs `mapView` + 주소 `v=3d`(S13 주소 키에 추가), **주소가 화면 설정보다 먼저**.
+  3D가 그려지는 조건 = 3D를 고름 + 목록 파일(manifest)에 고른 동 + WebGL2(`three/viewState.ts can3d`). 목록 파일이 없으면(배포 빌드 — 동별 파일은 계속 git·dist 제외, H-54·D25) 버튼을 숨기고 레이어 탭에 "3D 건물 자료 준비 중".
+  3D일 때 프로그램 화면 이동(동·사업 맞추기·검색)은 기울기 60°와 지금 방위를 함께 주고 영역 맞추기는 줌 15 밑으로 내려가지 않는다(MapView `keep3d`·`fitArea`).
+- (P35) 건물 레이어(src/features/map/three/layers.ts, 소스 하나 `bld`·`promoteId: 'id'`): `bld-flat`(높이 자료 없음 = 높이 0 바닥 면, D28) · `bld-context`(인접 동, 투명도 0.4) · `bld-existing`(고른 동 일반) ·
+  `bld-complex`(고른 동 단지, feature-state `cat` = 핀과 같은 `pinCat`·`catColorExpr` — 조건 비교 = `selectComplexFitMap`, 건물 나이 = `selectComplexAgeMap`) · `bld-selected-line`(고른 단지 바닥 테두리). 줌 14.5 이상,
+  **`stale: true`(단지 필지 위 단지 준공 연도보다 1년 넘게 이른 GIS 건물, P34 D24와 같은 함수 `isStaleGisDate`, D29)는 모든 레이어에서 뺀다.** 색은 colors.ts 상수만(3D 코드에 hex 없음). 조명 `BUILDING_LIGHT`(mapStyles.ts)를 스타일에 늘.
+  색 기준·조건이 바뀌면 feature-state만 다시 넣는다. 스타일을 다시 만들면 `styledata`에서 빠진 소스·레이어를 다시 넣는다. 레이어 자리는 동 흐림 덮개 위·선(`focus-dong-line`) 아래.
+- (P35) 불러오기(three/loader.ts): 목록 파일 `/data/gangnam/buildings/manifest.json`(주소는 src/data/buildingFiles.ts 한 곳, 오류 띠 없음) → **2D에서는 동별 파일 요청 0**, 3D를 처음 켤 때 고른 동 + 인접 동(bjd-adjacency.json)만,
+  동을 바꾸면 빠진 것만, 세션 메모리(저장 안 함). 3D 코드(레이어·불러오기·건물 카드·범례 줄)는 `three/Buildings3D.tsx` 한 묶음으로 3D를 처음 켤 때 받는다.
+- (P35) 건물 카드(three/popup.ts, `BuildingPopup`): 단지 건물 → 단지 인스펙터(2D와 같음), 그 밖 → 작은 카드 "높이 n m · 지상 n층 · 근거: GIS건물통합정보(기준일)" / floors "높이 약 n m · 층수로 추정한 높이(층고 n m)" + "확인 전"
+  (층고는 규칙 `building.floor_height_m`에서) / none "높이 자료가 없어요". 키보드로 건물을 고르는 방법은 없다(같은 정보는 인스펙터 동별 높이 표). 범례 맨 아래 '3D 건물' 줄(3D일 때만, 견본 = 지도 상수).
+- (P35) 대체(F-2): WebGL2 없음 → 버튼 숨김. 첫 3D 그림(클릭 → 첫 idle, performance.measure `propedia-3d-click-to-idle`)이 3초 넘으면 2D + "이 기기에서는 2D로 볼게요 · 그래도 3D로 보기", uiPrefs `map3dSlow`로 기억
+  (다음엔 자동으로 켜지 않음, 주소 v=3d면 묻고 켬). 계획서 v3.1 문서와 결정 D26~D29, 측정·접근성 메모는 docs/plan/P35-3d.md.
+- (P35) **지도 준비 표시**: `[data-testid="map"]`의 `data-map-ready`·`data-color-mode`·`data-view`·`data-buildings-loaded`를 idle 뒤 실제 레이어 상태에서 읽는다(three/ready.ts). `review:screens`는 캡처 전 기대값까지 최대 30초
+  기다리고(`waitMapReady`) 다르면 그 화면을 실패로 적는다. 화면 검사는 **`npm run build:review`(dist-review, 동별 건물 파일 포함, git·배포 제외, `--mode review`)** 위에서 돈다. `REVIEW_ONLY=p35` → docs/review/VIEW3D_P35.md(+ STACK_P31.md에 3D 버튼 겹침).
+- (P35) **줄바꿈**: 이 환경(Windows, git `core.autocrlf=true`)의 편집 도구는 파일을 CRLF로 저장한다. `npm run check:eol`(verify 첫 단계·pre-commit 훅)이 CRLF 텍스트 파일(색인·작업 트리·새 파일, -text 제외)이 있으면 실패하고,
+  `-- --fix`는 줄바꿈만 LF로 바꾼다. .gitattributes가 ts·tsx·js·mjs·cjs·json·geojson·yaml·yml·md·css·html·csv·svg를 `text eol=lf`로 고정.
+- (P35) **테스트 환경**: 화면 없는 `.ts` 테스트는 node, `.tsx`만 jsdom(vite.config.ts `projects`). 브라우저가 필요한 `.ts`는 맨 위 `// @vitest-environment jsdom`. 테스트는 큰 건물 파일·GIS 원본을 읽지 않는다(p35-verify-steps).
+  `npm run verify`(scripts/verify.ts)는 끝에 단계별 시간 표를 출력한다.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -582,6 +602,8 @@ src/lib/colorCheck.ts      P33 색 검사기(OKLab ΔE·적록색약·겹친 색
 scripts/register/          P34 pnu.ts(PNU → 건축HUB 요청 변수)·hub.ts(주소·필드)·fetchCore.ts(캐시·속도·재시도·멈춤)·fetch.ts(fetch:register)·compute.ts(대표 사용승인일·평형 구성, 순수)·build.ts(build:register)·targets.ts
 scripts/buildings/         P34 compute.ts(높이 순서·단지 연결·단순화, 순수)·build.ts(build:buildings → 동별 건물 파일·gis-building-attrs.json)
 src/engine/age.ts          P34 건물 나이 구분(연한 규칙, Calc). src/data/buildings.ts(결과 스키마), lib/ageView.ts(문구·색)·ageStore.ts(selectComplexAgeMap), components/age/(AgeDot·AgeCard·BuiltYearCell)
+src/features/map/three/    P35 3D 건물: ids.ts(상수)·viewState.ts(보기 정하기·WebGL2·느린 기기)·loader.ts(목록·동별 파일·합치기)·layers.ts(레이어·색)·popup.ts(건물 카드 문구·자리)·ready.ts(준비 표시)·Buildings3D.tsx(지연 로드 묶음)
+src/data/buildingFiles.ts  P35 동별 건물 파일 목록(manifest) 스키마·주소·건물 속성 형식. scripts/check-eol.ts(줄바꿈 검사)·scripts/verify.ts(verify 단계 + 시간 표). docs/plan/P35-3d.md
 scripts/review/runner.ts   P33 review:screens 시간 제한·정리·보고서 주인. scripts/map/probe-*.ts·scripts/transit/probe-bus-api.ts 개발 중 1회 확인용(저장 안 함)
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
 docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
@@ -731,7 +753,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:academies-seoul`     | P18 서울시 학원 교습소정보(OA-23036) → education-raw/academies-seoul.json(키 없으면 건너뜀, fetch:education 끝에 붙어 있음) |
 | `npm run report:data`               | P19 docs/DATA_ASOF.md(자료 파일·규칙 검증·꺼 둔 기능·추정 현황, 읽기만, 네트워크 없음) |
 | `npm run review:expected`           | P19 시나리오 1로 화면을 렌더해 핵심 숫자 → docs/review/expected.json + REVIEW_CHECKLIST.md 기대값 표 |
-| `npm run review:screens`            | P19 `npm run build` 뒤. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔. P31 `REVIEW_ONLY=p31`: 지도 위 줄 높이·배경 지도 버튼 겹침(docs/review/STACK_P31.md, 겹치면 exit 1)·칩 바·질문 3개 캡처 |
+| `npm run review:screens`            | P19 (P35부터 `npm run build:review` 뒤, dist-review). 지도 캡처는 준비 표시를 기다린다(최대 30초). P35 `REVIEW_ONLY=p35`: 3D 캡처·동 3곳 성능 → docs/review/VIEW3D_P35.md. 미리보기(4180~4189 빈 포트) + 헤드리스 Chrome으로 docs/screens/review/ 83장·INDEX.md, 끝나면 둘 다 끔. P31 `REVIEW_ONLY=p31`: 지도 위 줄 높이·배경 지도 버튼 겹침(docs/review/STACK_P31.md, 겹치면 exit 1)·칩 바·질문 3개 캡처 |
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
@@ -740,7 +762,9 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run report:colors`             | P33 3D 건물 색 후보 표 → docs/plan/P33-color-table.md(colors.ts 값으로 계산, `-- --check`면 다르면 실패) |
 | `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
-| `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
+| `npm run verify`                    | P24 커밋 전 검사(P35 scripts/verify.ts): check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check(하나라도 실패하면 멈춤, 끝에 단계별 시간 표). `verify:quick`은 pre-commit 훅용(check:eol·lint·docs-links·rule-badges·check:secrets) |
+| `npm run check:eol`                 | P35 CRLF 줄바꿈이 있는 텍스트 파일(색인·작업 트리·새 파일)이 있으면 실패. `-- --fix`면 줄바꿈만 LF로 |
+| `npm run build:review`              | P35 화면 검사용 빌드 → dist-review/(동별 건물 파일 포함, git·배포 제외, `vite build --mode review`, 묶음 보고서는 쓰지 않음), 끝에 check:secrets `--dir dist-review`. review:screens는 이 폴더로 돈다 |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
 | `npm run import:logos`             | P22 `~/Downloads/bank logo`(읽기만) → public/logos/banks/*.webp·manifest.json(selection.yaml대로, 20KB·300KB 상한). `-- --select`로 inventory·selection 다시 쓰기 |
 | `npm run fetch:all`                 | fetch:rates + fetch:products + build:deposit + build:rules                                                                                                     |
@@ -947,6 +971,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P32 단지 신호등(fit.ts 판정·지도 핀·묶음·범례 필터·왜 이 색이에요?·S12/S14 상태 칸·3D용 선택자)** ← 완료(2026-11-20, 배포 없음, 결정 D11~D14 잠정)
 - **P33 범례·색 정리와 생활 인프라(색 상수 한 곳·세 구역·고시 연결 선·지도 위 표시·용도지역 색인·무지개 아이콘·버스 노선 선·3D 색 자리) + P32 후속(테스트 안정·검토 실행기·이름)** ← 완료(2026-11-20, 배포 없음, 결정 D15~D20 잠정)
 - **P34 건축물대장 통합 수집 준비·동별 건물 파일·건물 나이 색 기준 전환·나이 배지·인스펙터 건물 나이·준공 연도 칸** ← 완료(2026-11-21, 배포 없음, 건축HUB 키 미등록, 관문 H-54 open, 결정 D21~D25 잠정)
+- **P35 3D 지도 기반(2D↔3D 전환·지금 건물 3D·단지 색) + P34 후속(verify 시간·준비 표시·줄바꿈)** ← 완료(2026-11-21, 배포 없음, 결정 D26~D29 잠정, 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1423,3 +1448,20 @@ D·E(P34c): engine/age.ts(기준일 = 파일 as_of 2026-11-09), 색 기준 전�
 결정 D21(계획 D11)·D22(D12)·D23(D23)·D24(새, 대표 사용승인일·대체 순서)·D25(새, 건물 파일 배포), 모두 잠정. 금지어 '재건축 가능'·'재건축 확정'·'투자 가치'.
 끝: 테스트 1,742개(+1 건너뜀, +68), lint 0 오류·경고 29, 첫 화면 JS 105.0KB(8파일, 엔트리 27.20KB — uiPrefs에 색 기준 칸이 늘어 +0.07KB), review:expected 변화 0, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-54(H-54는 보류 가능·open).
 해석: 계획서의 height_basis 세 값에 GIS 높이 단계 'gis'를 더했다. 줌 16 배지는 연한 숫자를 보여 "확인 전"을 범례 줄(두 색 기준 모두)에 붙였다. 대장 높이와 GIS 높이 10% 넘게 다른 단지 목록은 대장이 없어 비어 있다(build:buildings가 대장을 받으면 동 높이 중앙값으로 상위 20개를 출력).
+
+**2026-11-21 · P35** — 3D 지도 기반 + P34 후속. 배포 없음(push·vercel·remote 변경 안 함, fit.ts·신호등 색·나이 기준·fetch:register 안 건드림). 시작: a0d473e(v3-mcp), git 깨끗(옛 stash P19 WIP 그대로), 테스트 1,742개(+1 건너뜀)·lint 경고 29·
+첫 화면 JS 105.0KB(8파일), 단계별 시간 lint 26 · test 122 · build 34 · check:dist 2 · check:secrets 3 · review:expected 8 = 195초. 저장소의 V3_PLAN.md는 v3 사본이라 5-7(3D)이 없어 작업 지시를 기준으로 했다.
+A-1: 늘어난 것은 test(122초) — 환경 준비가 41%였다. 화면 없는 .ts 테스트 91개 파일도 jsdom을 만들고 있어 vite.config.ts `projects`로 .ts = node·.tsx = jsdom(브라우저가 필요한 .ts 4개는 `// @vitest-environment jsdom`).
+P34 테스트는 큰 건물 파일·GIS 원본을 읽지 않았다(그대로, p35-verify-steps가 고정). 시간 제한·skip 그대로. verify = scripts/verify.ts(단계별 시간 표): 115 · 111 · 110 · 113초(P35a·b·c 상태), test 57~60초.
+A-2: 지도 준비 표시(data-map-ready·data-color-mode·data-view·data-buildings-loaded, idle 뒤 실제 레이어 상태)와 review:screens `waitMapReady`(최대 30초). 표시가 P34 캡처 문제의 원인을 잡았다 — 창 크기를 바꾸면
+이전 지도 화면이 패널 너비를 맞추며 화면 설정(propedia-ui)을 통째로 다시 저장해 막 넣은 색 기준을 덮어썼다. 크기를 바꾼 뒤 /sources로 옮기고 저장값을 넣는다(`settleTab`), P34 "직접 누르기" 우회는 지움.
+A-3: 이 환경의 편집 도구가 파일을 CRLF로 저장한다(git core.autocrlf=true — P34 CRLF 사고의 실제 원인으로 보임). check:eol(verify 첫 단계·pre-commit 훅, `--fix`), .gitattributes에 ts·tsx·js·mjs·cjs·json·geojson·yaml·yml·md·css·html·csv·svg `text eol=lf`.
+작업 트리에 이미 CRLF였던 텍스트 파일 74개(색인은 모두 LF)를 LF로 맞췄다(내용 차이 없음).
+B: stale(`isStaleGisDate`, P34 dropStaleGis와 한 함수) 262개(역삼 23·개포 119·청담 13·삼성 24·대치 14·논현 15·압구정 2·일원 43·도곡 9), manifest.json, build:review(dist-review, git·배포 제외, 묶음 보고서 안 씀), check:secrets가 dist·dist-review 모두.
+C~F: [2D | 3D]·북쪽 버튼·v=3d·uiPrefs mapView·map3dSlow, 레이어 5개(flat·context·existing·complex·selected), feature-state 색 = 핀(색 기준 2 × 상태 전체 테스트), 고른 동 + 인접 동만·세션 메모리, 건물 카드·범례 줄·조명, WebGL2·3초 대체.
+작업 중 찾음: 고른 단지가 있는 주소로 들어오면 동 맞추기 fitBounds가 3D 기울기 애니메이션을 끊어 기울기 4°에서 멈추던 경쟁 조건 → 3D일 때 프로그램 화면 이동은 기울기·방위를 함께 주고 줌 15 하한(`keep3d`·`fitArea`).
+성능(헤드리스, 클릭 → 첫 idle): 역삼 1.12~1.25초(5개 동, gzip 758KB, 16,711동) · 자곡 1.01~1.04초(152KB, 3,510) · 압구정 1.01~1.09초(220KB, 4,633), 2D 때 건물 요청 0.
+역삼동 레이어: existing 4,253 · complex 221 · context 9,917 · flat 2,320 · stale 85. 묶음: 엔트리 gzip -9 27.88 → 27.96KB(+0.08), 지도 묶음 324.0 → 328.3KB(+4.3), 3D 묶음 3.1KB(지연), 첫 화면 105.2KB.
+끝: 테스트 1,814개(+1 건너뜀, +72), lint 0 오류·경고 29, review:screens 전체 853초(P28 468·탭 9·P29 6·P30 5·P33 7·P31 겹침 18(3D 버튼 포함) 통과, P34 1·P35 2가 위 저장값 덮어쓰기로 실패 → 고친 뒤 REVIEW_ONLY=p34·p35 통과),
+review:expected 변화 0, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-54(그대로). 결정 D26(계획 D22)·D27(계획 D26)·D28·D29(새), 모두 잠정. 새 관문 없음.
+해석: 조명은 레이어와 같이 P35b에 넣었다(P35c는 건물 카드·범례 줄·문서). height_basis는 4값(지시의 "5개"는 목록이 4개). p35-loading·p35-fallback은 화면을 그려 .tsx로 했다.
