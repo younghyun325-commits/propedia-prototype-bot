@@ -104,7 +104,8 @@ const FOCUS_DONG_SOURCE = 'focus-dong'
 const APP_CX_SOURCE = 'app-cx'
 /** P17 B-5 초등학교 통학구역(참고) 외곽선 */
 const APP_ZONE_SOURCE = 'app-zones'
-const APP_CX_COLOR = { match: '#5d34a9', other: '#b9a3e0', deposit_ge: '#ffffff' } as const
+// P32a: 점 상태는 단지 조건 비교(green·yellow·red·gray). 신호등 핀 모양은 P32b
+const APP_CX_COLOR = { match: '#5d34a9', other: '#b9a3e0' } as const
 const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type RefData = Partial<Record<RefGeoId, FeatureCollection<Polygon | MultiPolygon, Record<string, unknown>>>>
@@ -282,10 +283,10 @@ function buildStyle(
   sources[APP_CX_SOURCE] = { type: 'geojson', data: appCx, promoteId: 'id' }
   layers.push({ id: 'app-cx-circle', type: 'circle', source: APP_CX_SOURCE, paint: {
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 8],
-    'circle-color': ['match', ['get', 'status'], 'match', APP_CX_COLOR.match, 'deposit_ge', APP_CX_COLOR.deposit_ge, APP_CX_COLOR.other],
-    'circle-opacity': ['match', ['get', 'status'], 'match', 0.95, 'deposit_ge', 0.9, 0.75],
-    'circle-stroke-color': ['match', ['get', 'status'], 'deposit_ge', '#8b9099', '#ffffff'],
-    'circle-stroke-width': ['match', ['get', 'status'], 'deposit_ge', 2.5, 1.5],
+    'circle-color': ['match', ['get', 'status'], 'green', APP_CX_COLOR.match, APP_CX_COLOR.other],
+    'circle-opacity': ['match', ['get', 'status'], 'green', 0.95, 0.75],
+    'circle-stroke-color': '#ffffff',
+    'circle-stroke-width': 1.5,
     'circle-pitch-alignment': 'map',
   } })
   layers.push({ id: 'app-cx-selected', type: 'circle', source: APP_CX_SOURCE, filter: selectedFilterFor('app-cx-selected', snap.selected) as never,
@@ -940,7 +941,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       const p = propsOf(f)
       if (p.kind === 'cx') {
         const ap = appById.get(p.id)
-        const tag = ap?.status === 'match' ? ' · 조건 맞음' : ap?.status === 'deposit_ge' ? ' · 받을 보증금 ≥ 추정 시세' : ''
+        const tag = ap?.status === 'green' ? ' · 조건에 맞아요' : ''
         return `${p.name}${ap?.assetType === 'officetel' ? ' (오피스텔)' : ''}${tag}`
       }
       if (p.kind === 'apartment') return UI.apartment.hover(p.name, (p as ApartmentProps).build_year)

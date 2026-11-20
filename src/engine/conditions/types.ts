@@ -68,6 +68,8 @@ export interface Suggestion {
 export interface CountSnapshot {
   total: number;
   byDong: Record<string, number>;
+  /** P32 상태별 단지 수(P31 저장값에는 없음) */
+  byStatus?: { green: number; yellow: number; red: number; gray: number };
   at: string;
 }
 

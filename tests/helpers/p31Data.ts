@@ -18,10 +18,12 @@ import type { RegionsInput } from '../../src/engine/regions';
 import type { AnalysisSections } from '../../src/store/analysis';
 import { listingAssetTypes } from '../../src/store/analysis';
 import { aptBandsOf, offiBandsOf } from '../../src/engine/conditions/fields';
-import type { MatchCountData } from '../../src/engine/matchCount';
+import type { FitData } from '../../src/engine/fit';
 import type { OppCtx } from '../../src/lib/opportunityModel';
+import type { RegulationsFile } from '../../src/data/regulations';
 
-const ROOT = path.resolve(__dirname, '../..');
+// tsx(ESM, scripts/review/screens.ts)에서 부를 때는 __dirname이 없을 수 있어 작업 폴더를 쓴다
+const ROOT = typeof __dirname !== 'undefined' ? path.resolve(__dirname, '../..') : process.cwd();
 const cache = new Map<string, unknown>();
 export const readData = <T>(...p: string[]): T => {
   const k = p.join('/');
@@ -44,6 +46,7 @@ export function filesOf(): CountFiles {
       estimates: readData<OfficetelEstimatesFile>('gangnam', 'officetel-estimates.json'),
       rents: readData<OfficetelRentFile>('gangnam', 'officetel-rent-compare.json'),
     },
+    regulations: readData<RegulationsFile>('regulations.json'),
   };
 }
 
@@ -97,9 +100,9 @@ export function s13Parts(s: AnalysisSections): RegionsInput[] {
   return out;
 }
 
-export function countDataOf(s: AnalysisSections): MatchCountData {
+export function countDataOf(s: AnalysisSections, today = TODAY): FitData {
   const { model, ctx } = modelOf(s);
-  return matchCountDataOf({ sections: s, model, ctx, files: filesOf(), today: TODAY });
+  return matchCountDataOf({ sections: s, model, ctx, files: filesOf(), today });
 }
 
 export { maxPurchasePrice };

@@ -372,7 +372,7 @@ export function main(): void {
     })),
     ob.buildings,
   );
-  const join = joinComplexes(origin, apts, offi, () => 'other', forcedLinks(ov));
+  const join = joinComplexes(origin, apts, offi, () => 'gray', forcedLinks(ov));
 
   let overlapN = 0;
   const rows = join.points

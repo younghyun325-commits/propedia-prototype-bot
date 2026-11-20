@@ -120,7 +120,7 @@ describe('P18 B-1 S13 숫자 이름', () => {
   it('두 이름과 범례', () => {
     expect(`${S13_EDU_ONLY_LABEL} 3곳${S13_EDU_ONLY_SUFFIX}`).toBe('교육 조건만 만족한 단지 3곳(가격 무관)');
     expect(`${S13_ALL_MATCH_LABEL} 2곳${S13_ALL_MATCH_SUFFIX}`).toBe(
-      '가격·교육 조건을 모두 만족한 단지 2곳(지도에 진하게)',
+      '가격·교육 조건을 모두 만족한 단지 2곳(추정 중심 기준)',
     );
     expect(s13MatchLegend(true)).toBe(S13_ALL_MATCH_LABEL);
     expect(s13MatchLegend(false)).toBe(S13_MATCH_CHIP);

@@ -64,7 +64,7 @@ export function favoritePlaces(args: {
           oBuildings.buildings,
         )
       : [];
-  const join = joinComplexes(origin, apts, offi, () => 'other', forcedLinks(overrides));
+  const join = joinComplexes(origin, apts, offi, () => 'gray', forcedLinks(overrides));
   const pointById = new Map(join.points.map((p) => [p.complexId, p]));
   const originById = new Map(origin.map((o) => [o.id, o]));
   const appPnu = new Map<string, string | null>([

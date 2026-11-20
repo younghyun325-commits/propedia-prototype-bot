@@ -2,7 +2,7 @@
  * P13 S13 동네 지도 계산(순수 함수). 조건 판정은 S12와 같은 엔진(engine/regions.ts)을 그대로 쓴다.
  * - firstSortedDong: S12에서 맨 위에 오는 동(같은 정렬·필터 규칙)
  * - dongSummaryOf: '이 동' 탭 숫자 = S12 같은 동 행(computeRegions)의 값 그대로(테스트로 고정)
- * - complexStatuses: 단지별 지도 색(조건 맞음 / 그 밖 / 받을 보증금 ≥ 추정 시세)
+ * - complexStatuses: 단지별 대표 행(조건 맞음 / 그 밖 / 받을 보증금 ≥ 추정 시세). P32부터 지도 핀 색은 engine/fit.ts
  * 점수·순위를 만들지 않는다.
  */
 import {
@@ -19,7 +19,8 @@ import {
   type RegionsInput,
   type SortDir,
 } from '../engine/regions';
-import type { AppPointStatus } from '../features/map/state/appLayer';
+/** S12 엔진 행 상태(가격·교육, 추정 중심 기준). P32부터 지도 핀 색은 fit.ts가 정하고 이 값은 카드 행 고르기에만 쓴다 */
+export type RowMatchStatus = 'match' | 'other' | 'deposit_ge';
 import type { RegionsViewInput } from '../store/analysis';
 
 export function s12Order(input: RegionsInput, rv: RegionsViewInput): RegionRow[] {
@@ -91,17 +92,17 @@ export function dongSummaryOf(input: RegionsInput, bjd: string): DongSummary | n
   };
 }
 
-/** 단지 → 지도 색. 한 단지에 행이 여럿이면(평형대 하나라 보통 하나) 조건 맞음 > 보증금 ≥ 시세 > 그 밖 */
+/** 단지 → 대표 행(카드). 한 단지에 행이 여럿이면(평형대 하나라 보통 하나) 조건 맞음 > 보증금 ≥ 시세 > 그 밖 */
 export function complexStatuses(inputs: readonly RegionsInput[]): {
-  status: Map<string, AppPointStatus>;
+  status: Map<string, RowMatchStatus>;
   rows: Map<string, AssetRowItem>;
 } {
-  const status = new Map<string, AppPointStatus>();
+  const status = new Map<string, RowMatchStatus>();
   const rows = new Map<string, AssetRowItem>();
-  const rank: Record<AppPointStatus, number> = { match: 2, deposit_ge: 1, other: 0 };
+  const rank: Record<RowMatchStatus, number> = { match: 2, deposit_ge: 1, other: 0 };
   for (const x of inputs)
     for (const r of assetRows(x)) {
-      const s: AppPointStatus = r.deposit_ge ? 'deposit_ge' : r.matches === true ? 'match' : 'other';
+      const s: RowMatchStatus = r.deposit_ge ? 'deposit_ge' : r.matches === true ? 'match' : 'other';
       const prev = status.get(r.complex_id);
       if (!prev || rank[s] > rank[prev]) {
         status.set(r.complex_id, s);

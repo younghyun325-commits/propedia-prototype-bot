@@ -262,7 +262,7 @@ describe('P17 B-4 S12 교육 조건', () => {
 });
 
 describe('P17 B-5·B-6 S13·S14', () => {
-  it("S13: '이 동' 교육 요약·만족 단지 수, 카드 교육 칸(출처·통학구역 참고), 통학구역 레이어 기본 꺼짐, 교육 빠진 단지는 진하게 표시 안 함", async () => {
+  it("S13: '이 동' 교육 요약·만족 단지 수, 카드 교육 칸(출처·통학구역 참고), 통학구역 레이어 기본 꺼짐, 교육 빠진 단지는 초록 아님", async () => {
     setAll(
       S2({
         map: { bjd: '1168010600' },
@@ -284,7 +284,7 @@ describe('P17 B-5·B-6 S13·S14', () => {
     expect(ep).toHaveTextContent(/교육 조건\(초품아 200m\)/);
     // P18 B-1 숫자 이름 두 개
     expect(ep).toHaveTextContent(/교육 조건만 만족한 단지 \d+곳\(가격 무관\)/);
-    expect(ep).toHaveTextContent(/가격·교육 조건을 모두 만족한 단지 (\d+곳|자금 계획 전)\(지도에 진하게\)/);
+    expect(ep).toHaveTextContent(/가격·교육 조건을 모두 만족한 단지 (\d+곳|자금 계획 전)\(추정 중심 기준\)/);
     panel.unmount();
     // 초품아 200m을 넘는 단지는 '조건 맞음'이 아니다
     const byId = new Map(
@@ -297,7 +297,7 @@ describe('P17 B-5·B-6 S13·S14', () => {
         }
       ).complexes.map((c) => [c.id, c]),
     );
-    for (const p of points.filter((x) => x.status === 'match')) {
+    for (const p of points.filter((x) => x.status === 'green')) {
       const e = byId.get(p.complexId)!;
       expect((e.elem.zone ?? e.elem.nearest)!.dist_m).toBeLessThanOrEqual(200);
     }

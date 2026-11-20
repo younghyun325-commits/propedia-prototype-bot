@@ -199,6 +199,16 @@ export function buildChips(p: ConditionProfile, ctx: ChipCtx): ChipItem[] {
   return out;
 }
 
+/** P32 조건 요약 한 줄(지도 범례·칩 바 요약 버튼 title): 활용 방식 · 집 종류 · 평형대 · 관심 동 · 선호 조건 · 가격 기준 */
+export function chipLine(chips: readonly ChipItem[]): string {
+  const keys: ChipKey[] = ['listing.use', 'listing.assetTypes', 'band', 'conditions.dongs', 'prefs', 'price.limit'];
+  return keys
+    .map((k) => chips.find((c) => c.key === k))
+    .filter((c): c is ChipItem => !!c && !(c.key === 'prefs' && c.value === '없음'))
+    .map((c) => (c.key === 'prefs' ? `선호 조건 ${c.value}` : c.key === 'price.limit' ? `${c.label} ${c.value}` : c.value))
+    .join(' · ');
+}
+
 /** "조건 n개 · 고정 m개" */
 export function chipSummary(chips: readonly ChipItem[]): string {
   return `조건 ${chips.length}개 · ${LOCKED_TEXT} ${chips.filter((c) => c.locked).length}개`;

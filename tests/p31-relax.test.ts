@@ -1,6 +1,6 @@
 /**
  * P31 E 조건 넓혀 보기: 0곳일 때 잠기지 않은 조건을 한 칸씩 넓혀 다시 센다.
- * 정렬: 많이 늘어나는 순 → 바꾸는 조건 적은 순 → 문장 가나다순. 잠긴 값은 본 목록에서 빠짐, 적용하면 user_edited(via relax), 인접 동 사용, 금지어 없음.
+ * P32: 초록 개수 기준. 정렬: 많이 늘어나는 순 → 바꾸는 조건 적은 순 → 문장 가나다순. 잠긴 값은 본 목록에서 빠짐, 적용하면 user_edited(via relax), 인접 동 사용, 금지어 없음.
  */
 import { describe, expect, it } from 'vitest';
 import { relaxOptions, RELAX_SORT_TEXT } from '../src/engine/conditions/relax';
@@ -29,20 +29,30 @@ const ctxOf = (s: AnalysisSections) => {
 };
 
 /**
- * 일부러 만든 0곳: 시나리오 1(30평대) + 관심 동 대치동만 + 초품아 300m. 시나리오 1 최대 매입가로 대치동 30평대는 0곳(docs/review/FEASIBLE.md).
+ * 일부러 만든 0곳(P32: 초록 기준): 시나리오 3(오피스텔 월세) + 초품아 300m + 관심 동 하나. 관심 동은 초록이 0곳이고
+ * 맞닿은 동에는 초록이 있는 첫 동으로 고른다(자료가 바뀌어도 0곳 → 넓히면 1곳 이상이 되게).
  * 옮긴 값은 모두 '내가 입력'(잠김)이라, 질문 3개·AI처럼 잠기지 않은 값(user_stated)으로 바꿔 둔다.
  */
-const UNLOCK = ['regions.band', 'conditions.dongs', 'pref.elementary'];
+const UNLOCK = ['regions.officetelBand', 'conditions.dongs', 'pref.elementary'];
+let ZERO_DONG = '';
 function zeroCase(): { s: AnalysisSections; p: ConditionProfile } {
-  const base = PRESETS[0]!.build().sections;
-  const s: AnalysisSections = {
-    ...base,
-    preferences: { education: [{ key: 'elementary', threshold: 300 }] },
-    conditions: { ...base.conditions, dongs: [DAECHI] },
+  const base = PRESETS.find((x) => x.id === 'officetel_wolse')!.build().sections;
+  const pick = (dongs: string[] | undefined) => {
+    const s: AnalysisSections = {
+      ...base,
+      preferences: { education: [{ key: 'elementary', threshold: 300 }] },
+      conditions: { ...base.conditions, ...(dongs ? { dongs } : {}) },
+    };
+    const p = profileFromSections(s, { now: NOW, batchId: 'm' });
+    for (const k of UNLOCK) p.fields[k] = { ...p.fields[k]!, source: 'user_stated', locked: false, confirmed: false };
+    return { s, p };
   };
-  const p = profileFromSections(s, { now: NOW, batchId: 'm' });
-  for (const k of UNLOCK) p.fields[k] = { ...p.fields[k]!, source: 'user_stated', locked: false, confirmed: false };
-  return { s, p };
+  if (!ZERO_DONG) {
+    const all = pick(undefined);
+    const by = countMatchingComplexes(all.p, countDataOf(all.s)).value.byDong;
+    ZERO_DONG = [...names.keys()].sort().find((d) => !by[d] && (adj[d] ?? []).some((x) => (by[x] ?? 0) > 0)) ?? DAECHI;
+  }
+  return pick([ZERO_DONG]);
 }
 
 describe('P31 조건 넓혀 보기', () => {
@@ -56,7 +66,7 @@ describe('P31 조건 넓혀 보기', () => {
     expect(r.locked).toEqual([]);
     for (const o of [...r.options, ...r.locked]) {
       expect(o.count).toBeGreaterThan(0);
-      expect(o.sentence).toMatch(/조건에 맞는 단지 \d+곳$/);
+      expect(o.sentence).toMatch(/초록 \d+곳$/);
       expect(forbiddenIn(o.sentence)).toEqual([]);
     }
     for (let i = 1; i < r.options.length; i++) {
@@ -73,8 +83,8 @@ describe('P31 조건 넓혀 보기', () => {
       ...ctxOf(s),
       count: (q) => (((q.fields['conditions.dongs']?.value as string[] | null)?.length ?? 0) > 1 ? 99 : 0),
     });
-    expect(dongCand.options[0]?.sentence).toMatch(/^관심 동에 대치동과 맞닿은 동 \d+곳\(/);
-    expect(dongCand.options[0]?.changes[0]?.value).toEqual(expect.arrayContaining([DAECHI, ...(adj[DAECHI] ?? [])]));
+    expect(dongCand.options[0]?.sentence).toMatch(/^관심 동에 \S+[과와] 맞닿은 동 \d+곳\(/);
+    expect(dongCand.options[0]?.changes[0]?.value).toEqual(expect.arrayContaining([ZERO_DONG, ...(adj[ZERO_DONG] ?? [])]));
   });
 
   it('정렬: 같은 수면 바꾸는 조건 수 → 문장 가나다순', () => {
@@ -89,7 +99,7 @@ describe('P31 조건 넓혀 보기', () => {
     const locked = applyChanges(
       p,
       [
-        { key: 'regions.band', value: ['30'], source: 'user_edited' },
+        { key: 'regions.officetelBand', value: ['O2'], source: 'user_edited' },
         { key: 'pref.elementary', value: { selected: true, level: 'must' }, source: 'user_edited' },
       ],
       'chip',

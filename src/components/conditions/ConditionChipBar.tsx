@@ -14,6 +14,7 @@ import {
   LOCKED_TEXT,
   VIA_LABEL,
   buildChips,
+  chipLine,
   chipSummary,
   fieldValueText,
   type ChipItem,
@@ -25,7 +26,14 @@ import {
   dismissSuggestion,
   revertConditionBatch,
 } from '../../lib/conditionProfileStore';
-import { RELAX_SORT_TEXT, type RelaxOption } from '../../engine/conditions/relax';
+import {
+  RELAX_LOCKED_CLOSED_TITLE,
+  RELAX_LOCKED_LINE,
+  RELAX_LOCKED_OPEN_TITLE,
+  RELAX_SORT_TEXT,
+  lockedOpenByDefault,
+  type RelaxOption,
+} from '../../engine/conditions/relax';
 import { MATCH_COUNT_LABEL } from '../../engine/conditions/notice';
 import { fieldDef } from '../../engine/conditions/fields';
 import type { Source } from '../../engine/conditions/types';
@@ -34,6 +42,7 @@ import ConditionEditor from './ConditionEditor';
 import { getScreen } from '../../screens';
 import { useEdgeFade } from '../../features/map/panel/useEdgeFade';
 import RuleMark from '../RuleMark';
+import { useChipEditorRequest } from '../../lib/chipEditorRequest';
 
 export function SourceIcon({ source }: { source: Source }) {
   const p = { width: 13, height: 13, className: 'shrink-0' };
@@ -181,9 +190,18 @@ function Suggestions({ calc }: { calc: ConditionCalc }) {
 }
 
 export function RelaxPanel({ relax }: { relax: { options: RelaxOption[]; locked: RelaxOption[] } }) {
+  const openLocked = lockedOpenByDefault(relax);
   const item = (o: RelaxOption) => (
     <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-white px-3 py-2 ring-1 ring-border">
-      <span className="text-ink">{o.sentence}</span>
+      <span className="text-ink">
+        {o.sentence}
+        {o.locked && (
+          <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-medium text-ink-sub" data-testid="relax-locked-line">
+            <IconLock width={12} height={12} />
+            {RELAX_LOCKED_LINE}
+          </span>
+        )}
+      </span>
       <button
         type="button"
         className="shrink-0 rounded-control border border-primary-border px-3 py-1 text-sm font-medium text-primary-ink hover:bg-primary-soft-gradient"
@@ -196,7 +214,7 @@ export function RelaxPanel({ relax }: { relax: { options: RelaxOption[]; locked:
   );
   return (
     <section className="mt-2 rounded-card border border-border bg-surface p-3 text-sm" aria-label="조건 넓혀 보기" data-testid="relax-panel">
-      <h3 className="font-semibold text-ink">조건에 맞는 단지가 0곳이에요 · 조건 넓혀 보기</h3>
+      <h3 className="font-semibold text-ink">초록(조건에 맞아요) 단지가 0곳이에요 · 조건 넓혀 보기</h3>
       {relax.options.length ? (
         <>
           <p className="mt-1 text-xs text-ink-muted">{RELAX_SORT_TEXT}. 고정하지 않은 조건을 한 칸씩 넓혀 다시 셌어요.</p>
@@ -205,12 +223,18 @@ export function RelaxPanel({ relax }: { relax: { options: RelaxOption[]; locked:
       ) : (
         <p className="mt-1 text-xs text-ink-muted">고정하지 않은 조건을 한 칸 넓혀도 0곳이에요. 가격 기준은 자동으로 넓히지 않아요.</p>
       )}
-      {relax.locked.length > 0 && (
-        <details className="mt-2" data-testid="relax-locked">
-          <summary className="cursor-pointer text-xs font-medium text-ink-sub">고정한 조건도 바꿔 보기</summary>
-          <ul className="mt-2 space-y-2">{relax.locked.map(item)}</ul>
-        </details>
-      )}
+      {relax.locked.length > 0 &&
+        (openLocked ? (
+          <div className="mt-2" data-testid="relax-locked" data-open="true">
+            <h4 className="text-xs font-semibold text-ink-sub">{RELAX_LOCKED_OPEN_TITLE}</h4>
+            <ul className="mt-2 space-y-2">{relax.locked.map(item)}</ul>
+          </div>
+        ) : (
+          <details className="mt-2" data-testid="relax-locked" data-open="false">
+            <summary className="cursor-pointer text-xs font-medium text-ink-sub">{RELAX_LOCKED_CLOSED_TITLE}</summary>
+            <ul className="mt-2 space-y-2">{relax.locked.map(item)}</ul>
+          </details>
+        ))}
     </section>
   );
 }
@@ -314,8 +338,10 @@ function CountText({ calc }: { calc: ConditionCalc }) {
       data-testid="condition-count"
       data-count={calc.count.value.total}
       data-by-dong={JSON.stringify(calc.count.value.byDong)}
+      data-by-status={JSON.stringify(calc.count.value.byStatus)}
     >
       {MATCH_COUNT_LABEL} <strong>{calc.count.value.total}곳</strong>
+      <span className="ml-1 text-xs text-ink-muted" data-testid="condition-count-yellow">· 노랑 {calc.count.value.byStatus.yellow}곳</span>
     </span>
   );
 }
@@ -341,6 +367,17 @@ export default function ConditionChipBar({ screen, wrap = false }: { screen: 'S1
     setActive(to);
     rowRef.current?.querySelector<HTMLElement>(`[data-chip-index="${to}"]`)?.focus();
   };
+  // P32 C-3 범례 [넣기] 같은 바깥 요청: 그 칩(좁으면 요약 버튼)을 기준으로 편집 창을 연다
+  const reqKey = useChipEditorRequest((st) => st.key);
+  useEffect(() => {
+    if (!reqKey) return;
+    const el =
+      rowRef.current?.querySelector<HTMLElement>(`[data-testid="condition-chip-${reqKey}"]`) ??
+      document.querySelector<HTMLElement>('[data-testid="condition-chip-summary"]');
+    if (el && chips.some((c) => c.key === reqKey)) ed.setOpen({ key: reqKey, el });
+    useChipEditorRequest.setState({ key: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reqKey]);
   const loanChip = chips.find((c) => c.key === 'loan' && c.loanPending);
   const open = (c: ChipItem, el: HTMLElement) => ed.setOpen({ key: c.key, el });
 
@@ -389,6 +426,7 @@ export default function ConditionChipBar({ screen, wrap = false }: { screen: 'S1
           className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full border border-border px-3 py-1 text-sm font-medium text-ink hover:bg-surface @[1100px]:hidden"
           onClick={(e) => setAllOpen(e.currentTarget)}
           data-testid="condition-chip-summary"
+          title={chipLine(chips)}
         >
           {chipSummary(chips)}
           <IconChevronDown width={14} height={14} />

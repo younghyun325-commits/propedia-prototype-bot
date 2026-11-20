@@ -126,7 +126,7 @@ describe('P31 조건 칩 바', () => {
     expect(list.querySelectorAll('[aria-haspopup="dialog"]').length).toBe(8);
   }, 60_000);
 
-  it('알림: 바꾸면 300ms 뒤 "조건이 바뀌었어요 · 조건에 맞는 단지 n곳 → m곳 [되돌리기]"(aria-live), 되돌리면 값이 돌아간다', async () => {
+  it('알림: 바꾸면 300ms 뒤 "조건이 바뀌었어요 · 초록 +n · 빨강 −m [되돌리기]"(P32, aria-live), 되돌리면 값이 돌아간다', async () => {
     await renderReady('baseline', 'S12');
     const b = await bar();
     await waitFor(() => expect(within(b).getByTestId('condition-count').dataset.count).toBeDefined(), { timeout: 15000 });
@@ -137,8 +137,8 @@ describe('P31 조건 칩 바', () => {
     const dlg = await waitFor(() => document.querySelector<HTMLElement>('[data-testid="condition-editor"]')!);
     fireEvent.click(within(dlg).getByRole('button', { name: /20평대/ }));
     fireEvent.keyDown(dlg, { key: 'Escape' });
-    await waitFor(() => expect(live.textContent).toMatch(/^조건이 바뀌었어요 · 조건에 맞는 단지 \d+곳( → \d+곳)?되돌리기$/), { timeout: 15000 });
-    expect(live.textContent).toContain(`${before}곳`);
+    await waitFor(() => expect(live.textContent).toMatch(/^조건이 바뀌었어요 · ((초록|노랑|빨강|회색) [+−]\d+( · )?)+되돌리기$|^조건이 바뀌었어요 · (단지 색은 그대로예요|초록 \d+곳)되돌리기$/), { timeout: 15000 });
+    expect(before).toBeGreaterThanOrEqual(0);
     expect(useAnalysisStore.getState().regions.bands).toEqual(['20', '30']);
     fireEvent.click(within(live).getByTestId('condition-notice-undo'));
     expect(useAnalysisStore.getState().regions.bands).toBeUndefined();

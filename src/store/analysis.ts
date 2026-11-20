@@ -94,7 +94,7 @@ export interface ListingInput {
 export interface PreferencesInput {
   /** 교육 인프라(config/education.ts EDU_KEYS, 초품아 포함). P17 v7: {key, threshold}[](옛 문자열 배열은 기본 기준으로) */
   education?: EduPref[];
-  /** P19 A-3 학원 수에서 독서실·직업기술 제외(기본 꺼짐). S13·S16 학원 구성 보기의 스위치, 학원 조건 판정·지도 진하게 표시에 반영 */
+  /** P19 A-3 학원 수에서 독서실·직업기술 제외(기본 꺼짐). S13·S16 학원 구성 보기의 스위치, 학원 조건 판정·지도 단지 색에 반영 */
   academyExclude?: boolean;
   /** P31 선호 조건 단계: '있으면 좋음'인 항목만 저장(없으면 '꼭'). 지역 판정은 '꼭'만 셈 */
   levels?: Record<string, 'nice'>;

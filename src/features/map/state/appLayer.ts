@@ -10,7 +10,8 @@ import type { ReactNode } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { create } from 'zustand'
 
-export type AppPointStatus = 'match' | 'other' | 'deposit_ge'
+/** P32 단지 조건 비교(신호등) 상태. engine/fit.ts FitStatus와 같다 */
+export type AppPointStatus = 'green' | 'yellow' | 'red' | 'gray'
 export type AppPoint = {
   /** 이 앱 complex_id(kapt:…, aptseq:…) 또는 officetel_id(OF-…) */
   complexId: string
@@ -42,6 +43,12 @@ export type AppLayerState = {
   /** 고른 단지의 이 앱 카드(없으면 null) */
   card: (p: AppPoint) => ReactNode
   setBjd: (code: string) => void
+  /** P32 C-3 범례 필터: 고른 상태만 보이기(비면 모두). 화면 메모리만 */
+  fitFilter: AppPointStatus[]
+  /** P32 C-3 범례 "예산을 넣으면 가격도 비교해요"(예산 미입력일 때만 S13이 채움) */
+  noBudget: boolean
+  /** P32 C-3 범례 조건 요약 한 줄(칩 바와 같은 함수) */
+  conditionLine: string
   /**
    * P17 B-5 초등학교 통학구역(참고): 레이어(기본 꺼짐)와 그릴 도형. 자료가 없으면 zoneLayer null(레이어 패널에 행 없음).
    * zones = 레이어를 켜면 이 동과 겹치는 구역 전체(all) + 고른 단지가 들어간 구역(selected, 레이어와 상관없이 옅게)
@@ -62,6 +69,9 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   favoriteIds: [],
   card: () => null,
   setBjd: () => {},
+  fitFilter: [],
+  noBudget: false,
+  conditionLine: '',
   zoneLayer: null,
   zones: null,
   conditionBar: null,

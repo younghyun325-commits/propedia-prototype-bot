@@ -40,7 +40,7 @@ export function joinComplexes(
   origin: readonly OriginApt[],
   apts: readonly AppApt[],
   officetels: readonly AppOfficetel[],
-  statusOf: (complexId: string) => AppPointStatus = () => 'other',
+  statusOf: (complexId: string) => AppPointStatus = () => 'gray',
   forced: ReadonlyMap<string, string | null> = new Map(),
 ): JoinResult {
   const byPnu = new Map<string, OriginApt[]>()

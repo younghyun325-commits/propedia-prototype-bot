@@ -21,14 +21,20 @@ import {
   computedMaxPurchase,
   eduPrefsOf,
   limitTargetOf,
+  maxPurchaseRules,
 } from './regionsModel';
 import { educationDataOf } from '../engine/education';
 import type { RegionsInput } from '../engine/regions';
 import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
 import { assetDetailSum } from '../engine/conditions/fields';
 import type { DerivedCandidate } from '../engine/conditions/derive';
-import type { MatchCountData } from '../engine/matchCount';
+import type { FitData, FitRegulationInput } from '../engine/fit';
 import { formatMan } from './money';
+import type { RegulationsFile } from '../data/regulations';
+import { regulationById } from '../data/regulations';
+import { regulationImpact } from './regulationImpact';
+import { landPermitStatus } from './landPermit';
+import { listingUse } from '../store/analysis';
 
 export const RECALC_DELAY_MS = 300;
 
@@ -81,6 +87,35 @@ export interface CountFiles {
     estimates: OfficetelEstimatesFile;
     rents: OfficetelRentFile | null;
   } | null;
+  /** P32 규제 영향(토지거래허가 × 활용 방식). 없으면 규제 항목 없이 판정 */
+  regulations?: RegulationsFile | null;
+}
+
+/**
+ * P32 단지의 규제 영향(신호등 규제 항목). 아파트 단지는 대표 PNU가 있으면 토지거래허가 적용(P30 landPermit ② 아파트 단지 목록),
+ * 없으면 모름. 오피스텔은 대상 아님. 판정·문구는 P30 regulationImpact 그대로(읽기만).
+ */
+export function regulationOfFor(args: {
+  sections: AnalysisSections;
+  regulations: RegulationsFile | null | undefined;
+  aptPnu: ReadonlySet<string>;
+  today: string;
+}): FitData['regulationOf'] {
+  const reg = regulationById(args.regulations, 'land-permit-seoul-apt');
+  if (!reg) return null;
+  const usage = listingUse(args.sections);
+  const memo = new Map<string, FitRegulationInput>();
+  return (complexId, assetType) => {
+    const k = `${assetType}|${complexId}`;
+    const hit = memo.get(k);
+    if (hit) return hit;
+    const apt = assetType === 'apartment' && args.aptPnu.has(complexId);
+    const lp = landPermitStatus({ pnu: '', isApartmentComplexPnu: apt, isOfficetelPnu: assetType === 'officetel' }, reg, args.today);
+    const imp = regulationImpact({ usage, propertyType: assetType, landPermit: lp }, reg, args.today);
+    const out: FitRegulationInput = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id };
+    memo.set(k, out);
+    return out;
+  };
 }
 
 /** 개수 세기 입력(유형·평형대별 지역 입력을 그때그때 만들고 기억한다) */
@@ -90,7 +125,7 @@ export function matchCountDataOf(args: {
   ctx: OppCtx | null;
   files: CountFiles;
   today: string;
-}): MatchCountData {
+}): FitData {
   const { sections: s, model, ctx, files, today } = args;
   const memo = new Map<string, RegionsInput | null>();
   const apt = (band: string): RegionsInput =>
@@ -127,7 +162,7 @@ export function matchCountDataOf(args: {
     return v;
   };
   const eduFile = files.education;
-  let education: MatchCountData['education'] = null;
+  let education: FitData['education'] = null;
   if (eduFile) {
     const base = educationDataOf(eduFile);
     const data = s.preferences?.academyExclude ? { ...base, academyExclude: true } : base;
@@ -135,7 +170,15 @@ export function matchCountDataOf(args: {
     for (const p of eduPrefsOf(s)) thresholds[p.key] = p.threshold;
     education = { data, thresholds };
   }
-  return { inputFor, education };
+  const aptPnu = new Set(files.complexes.complexes.filter((c) => c.pnu).map((c) => c.complex_id));
+  return {
+    inputFor,
+    education,
+    regulationOf: regulationOfFor({ sections: s, regulations: files.regulations, aptPnu, today }),
+    limitRules: maxPurchaseRules(s, model),
+    budgetKnown: !!model && model.equityMan > 0,
+    estimateAsOf: files.estimates.base_month,
+  };
 }
 
 /**

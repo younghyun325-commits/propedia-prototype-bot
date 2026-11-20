@@ -1,7 +1,7 @@
 /**
  * P13 S13 동네 지도(흐름의 마지막 화면). 원본 지도 대시보드를 이 앱 안으로 옮겼다(src/features/map).
  * - 고른 법정동만 또렷하게(덮개·다른 동 도형 숨김·이동 범위), 동은 ?bjd → store map.bjd → S12 맨 위 동 순서로 정한다.
- * - 단지 점: 조건 맞음 진하게 / 그 밖 연하게 / 받을 보증금 ≥ 추정 시세 회색 테두리(S12와 같은 엔진, lib/s13Map.ts).
+ * - 단지 점: P32 신호등 핀(engine/fit.ts classifyAll — 칩 바 개수와 같은 결과, lib/fitStore selectComplexFitMap).
  * - URL에는 bjd와 지도 값(sel·c·z·layers·base)만. 사용자 입력 값은 넣지 않는다.
  * 점수·순위 없음.
  */
@@ -26,10 +26,11 @@ import { aptBandsOf, offiBandsOf } from '../../engine/conditions/fields';
 import {
   bjdFromSearch,
   S13_ALL_MATCH_LABEL,
+  S13_GREEN_NOTE,
+  S13_PRICE_EDU_LABEL,
   S13_ALL_MATCH_SUFFIX,
   S13_EDU_ONLY_LABEL,
   S13_EDU_ONLY_SUFFIX,
-  S13_MATCH_CHIP,
   s13MatchLegend,
 } from '../../lib/s13Model';
 import {
@@ -73,6 +74,11 @@ import { appPointFor } from '../../features/map/state/appLayer';
 import { pointInFeature } from '../../features/map/map/focus';
 import type { Feature, FeatureCollection } from 'geojson';
 import TermText from '../../components/TermText';
+import { FitDot } from '../../components/fit/FitBadge';
+import { useConditionCalc } from '../../lib/useConditionCalc';
+import { selectComplexFitMap, useFitStore } from '../../lib/fitStore';
+import { countByStatus, FIT_COLOR_NAME, FIT_STATUSES, type FitResult, type FitStatus } from '../../engine/fit';
+import type { Trace } from '../../engine/types';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -103,7 +109,10 @@ function DongPanel({
   noLocation,
   eduFile,
   eduChips,
+  fitCounts,
 }: {
+  /** P32 B-5 이 동 단지 조건 비교 색별 수(자료 전이면 null) */
+  fitCounts: Record<FitStatus, number> | null;
   summaries: DongSummary[];
   limitKnown: boolean;
   /** P20 A-2 조건 맞는 수의 기준인 최대 매입가를 만든 규칙(실거주·아파트일 때) */
@@ -126,6 +135,22 @@ function DongPanel({
           <TermText text={`매수 후 ${mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요`} />
         </p>
       </div>
+      {fitCounts && (
+        <section className="rounded-control bg-white/60 p-2 text-xs" data-testid="dong-fit">
+          <p className="mb-1 font-semibold">이 동 단지 조건 비교</p>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {FIT_STATUSES.map((st) => (
+              <li key={st} className="inline-flex items-center gap-1" data-testid={`dong-fit-${st}`} data-count={fitCounts[st]}>
+                <FitDot status={st} size={18} />
+                {FIT_COLOR_NAME[st]} {fitCounts[st]}곳
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-ink-muted" data-testid="dong-fit-note">
+            <TermText text={S13_GREEN_NOTE} />
+          </p>
+        </section>
+      )}
       {summaries.map((s) => (
         // P20 C-3 <dl> 안에는 dt·dd 묶음만(제목 줄은 dl 밖으로, 모양은 그대로)
         <div
@@ -138,7 +163,7 @@ function DongPanel({
           </p>
           <dl>
           <Num
-            label="조건 맞는 단지×평형대"
+            label={S13_PRICE_EDU_LABEL}
             testId="dong-matches"
             value={
               s.matches === null
@@ -180,7 +205,7 @@ function DongPanel({
       ))}
       {!limitKnown && (
         <p className="text-xs text-ink-muted">
-          자금 계획(S09)을 마치면 조건 맞는 단지를 진하게 보여 줘요
+          자금 계획(S09)을 마치면 가격까지 비교해 단지 색을 칠해요
         </p>
       )}
       <section className="rounded-control bg-white/60 p-2 text-xs" data-testid="dong-edu-panel">
@@ -222,7 +247,7 @@ function DongPanel({
         {eduChips.length > 0 && (
           <p className="mt-1" data-testid="dong-academy-exclude">
             <AcademyExcludeSwitch testId="dong-academy-exclude-switch" />
-            <span className="ml-1 text-ink-muted">(켜면 학원 조건 판정과 지도 진하게 표시에 반영돼요)</span>
+            <span className="ml-1 text-ink-muted">(켜면 학원 조건 판정과 지도 단지 색에 반영돼요)</span>
           </p>
         )}
         <p className="mt-1 text-ink-muted">
@@ -331,6 +356,9 @@ function AppCard({
   edu,
   eduFile,
 }: {
+  /** P32 D 이 단지 조건 비교 결과(자료 전이면 undefined) */
+  fit?: FitResult;
+  fitTrace?: Trace | null;
   p: AppPoint;
   row: AssetRowItem | undefined;
   gosi: GosiFile | null;
@@ -370,14 +398,6 @@ function AppCard({
           이 앱 분석
         </span>
         <span className="text-ink-muted">{ASSET_TEXT[p.assetType]}</span>
-        {p.status === 'match' && (
-          <span
-            className="rounded-full bg-brand-indigo px-2 py-0.5 text-white"
-            data-testid="match-chip"
-          >
-            {S13_MATCH_CHIP}
-          </span>
-        )}
       </div>
       <p className="text-sm font-semibold">{p.name}</p>
       {!row ? (
@@ -422,7 +442,7 @@ function AppCard({
           )}
         </dl>
       )}
-      {p.status === 'deposit_ge' && (
+      {row?.deposit_ge && (
         <p className="text-warn" data-testid="card-deposit-ge">
           {DEPOSIT_GE_NOTES[0]}
         </p>
@@ -640,6 +660,12 @@ export default function S13MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bjd]);
 
+  // P32 단지 조건 비교: 칩 바와 같은 계산(조건이 바뀌면 300ms 뒤 한 번). 핀 색은 같은 결과를 선택자로 읽는다
+  useConditionCalc();
+  const fitAll = useFitStore((st) => st.fit);
+  const fitMap = useFitStore(selectComplexFitMap);
+  const fitCounts = useMemo(() => (fitAll && bjd ? countByStatus(fitAll.value, [bjd]) : null), [fitAll, bjd]);
+
   const join = useMemo(() => {
     if (!originApts || !complexes.data) return null;
     const ov = pnuOv.data?.overrides ?? [];
@@ -670,6 +696,7 @@ export default function S13MapPage() {
           )
         : [];
     const st = complexStatuses(parts);
+    // P32 핀 색 = 단지 조건 비교(fit.ts classifyAll, selectComplexFitMap — 3D와 같은 선택자)
     // P14: "필지 보기"용 대표 PNU(사람 결정 반영)
     const pnuOf = new Map<string, string | null>([
       ...apts.map((a) => [a.complex_id, a.pnu] as const),
@@ -679,7 +706,7 @@ export default function S13MapPage() {
       originApts,
       apts,
       offi,
-      (id) => st.status.get(id) ?? 'other',
+      (id) => fitMap[id]?.status ?? 'gray',
       forcedLinks(pnuOv.data?.overrides ?? []),
     );
     return {
@@ -687,7 +714,7 @@ export default function S13MapPage() {
       points: j.points.map((p) => ({ ...p, pnu: pnuOf.get(p.complexId) ?? null })),
       rows: st.rows,
     };
-  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data]);
+  }, [originApts, complexes.data, oComplexes.data, oBuildings.data, types, parts, pnuOv.data, fitMap]);
 
   const summaries = useMemo(
     () =>
@@ -781,6 +808,7 @@ export default function S13MapPage() {
           noLocation={noLoc}
           eduFile={eduFile.data ?? null}
           eduChips={eduChips}
+          fitCounts={fitCounts}
         />
       ),
       card: (p) => (
@@ -792,6 +820,8 @@ export default function S13MapPage() {
           band={band}
           edu={eduById.get(p.complexId)}
           eduFile={eduFile.data ?? null}
+          fit={fitAll?.value.byId[p.complexId]}
+          fitTrace={fitAll?.trace ?? null}
         />
       ),
       setBjd: (code) => set('map', { bjd: code }),
@@ -829,6 +859,8 @@ export default function S13MapPage() {
     eduFile.data,
     eduChips,
     limitRules,
+    fitCounts,
+    fitAll,
   ]);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다

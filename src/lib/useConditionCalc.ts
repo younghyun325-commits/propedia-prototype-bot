@@ -1,17 +1,20 @@
 /**
  * P31 D 조건 칩 바·질문 3개 확인 화면이 같이 쓰는 계산 훅.
  * 값이 바뀌면 300ms 뒤(useDebounced) deriveProfile + countMatchingComplexes를 한 번 부른다(빠르게 여러 번 바꾸면 마지막만).
- * 개수가 바뀌면 알림("조건이 바뀌었어요 · 조건에 맞는 단지 12곳 → 9곳 [되돌리기]", 6초) — 문구는 engine/conditions/notice formatChangeNotice 한 곳.
+ * 개수가 바뀌면 알림("조건이 바뀌었어요 · 초록 +3 · 빨강 −2 [되돌리기]", 6초) — 문구는 engine/conditions/notice formatChangeNotice 한 곳.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { useAnalysisStore, useSections, listingAssetTypes, type AnalysisSections } from '../store/analysis';
 import { useFundingView } from './useFundingModel';
 import { gangnamLoaders } from '../data/loadGangnam';
+import { regulationsLoader } from '../data/loadRegulations';
 import { deriveCandidates, matchCountDataOf, useDebounced } from './conditionProfileModel';
 import { deriveProfile } from '../engine/conditions/derive';
 import { countMatchingComplexes, countUnknown, type MatchCount } from '../engine/matchCount';
 import { relaxOptions, type RelaxOption } from '../engine/conditions/relax';
+import { classifyAll, type FitAll, type FitData } from '../engine/fit';
+import { publishFit } from './fitStore';
 import { formatChangeNotice } from '../engine/conditions/notice';
 import type { Calc } from '../engine/types';
 import type { ConditionProfile } from '../engine/conditions/types';
@@ -43,6 +46,10 @@ export interface ConditionCalc {
   sections: AnalysisSections;
   /** 개수(자료를 받기 전이면 null) */
   count: Calc<MatchCount> | null;
+  /** P32 단지별 조건 비교 결과(자료를 받기 전이면 null) */
+  fit: Calc<FitAll> | null;
+  /** P32 판정 자료 묶음(S14가 즐겨찾기 평형대로 다시 판정할 때) */
+  fitData: FitData | null;
   /** 기준 금액이 없어 세지 못함 */
   unknown: boolean;
   /** 0곳일 때 조건 넓혀 보기 후보 */
@@ -73,6 +80,7 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
   const gosi = gangnamLoaders.gosi.useData(wantCount);
   const edu = gangnamLoaders.complexEducation.useData(wantCount);
   const adj = gangnamLoaders.bjdAdjacency.useData(wantCount);
+  const regs = regulationsLoader.useData(wantCount);
   const oc = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oe = gangnamLoaders.officetelEstimates.useData(needOffi);
   const or = gangnamLoaders.officetelRentCompare.useData(needOffi);
@@ -85,6 +93,7 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
     settled(index.status) &&
     settled(gosi.status) &&
     settled(edu.status) &&
+    settled(regs.status) &&
     view.status !== 'loading' &&
     (!needOffi || (oc.status === 'ready' && oe.status === 'ready' && settled(or.status)));
 
@@ -131,12 +140,18 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
               gosi: gosi.data ?? null,
               education: edu.data ?? null,
               officetel: needOffi && oc.data && oe.data ? { complexes: oc.data, estimates: oe.data, rents: or.data ?? null } : null,
+              regulations: regs.data ?? null,
             },
           })
         : null,
-    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data],
+    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data, regs.data],
   );
   const count = useMemo(() => (data ? countMatchingComplexes(profile, data) : null), [data, profile]);
+  // P32 단지 상태(같은 classifyAll 결과 — countMatchingComplexes 안에서 이미 계산해 메모에 있음)
+  const fit = useMemo(() => (data ? classifyAll(profile, data) : null), [data, profile]);
+  useEffect(() => {
+    if (wantCount && fit) publishFit(fit);
+  }, [wantCount, fit]);
   const unknown = count ? countUnknown(count) : true;
 
   // 알림: 사용자가 바꾼 묶음 뒤 개수가 정해지면 "n곳 → m곳"
@@ -144,16 +159,16 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
   useEffect(() => {
     if (!count || unknown) return;
     const p = useAnalysisStore.getState().conditionProfile ?? profile;
-    const prev = p.lastCount?.total ?? null;
+    const prev = p.lastCount?.byStatus ?? null;
     const last = [...p.history].reverse().find((b) => b.via !== 'migration' && b.lines.length > 0);
     const seen = useConditionNotice.getState().seenBatch;
     if (last && last.id !== seen && Date.parse(last.at) >= mountedAt - 1000) {
       useConditionNotice.setState({
         seenBatch: last.id,
-        notice: { id: `${last.id}:${count.value.total}`, message: formatChangeNotice(prev, count.value.total), batchId: last.revertOf ? null : last.id },
+        notice: { id: `${last.id}:${count.value.total}`, message: formatChangeNotice(prev, count.value.byStatus), batchId: last.revertOf ? null : last.id },
       });
     }
-    setLastCount({ total: count.value.total, byDong: count.value.byDong });
+    setLastCount({ total: count.value.total, byDong: count.value.byDong, byStatus: count.value.byStatus });
   }, [count, unknown, profile, mountedAt]);
 
   const relax = useMemo(() => {
@@ -172,6 +187,8 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
     profile,
     sections,
     count,
+    fit,
+    fitData: data,
     unknown,
     relax,
     dongName,

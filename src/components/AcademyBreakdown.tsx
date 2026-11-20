@@ -1,6 +1,6 @@
 /**
  * P19 A-3 학원 수 구성 보기(S13 카드·S16 참고 정보). 접으면 "학원·교습소 n곳", 펼치면 1km 안 분야별 건수(독서실·직업기술 포함).
- * "독서실·직업기술 제외" 스위치는 store preferences.academyExclude(기본 꺼짐 = P17·P18 숫자). 켜면 학원 조건 판정과 지도 진하게 표시에 반영된다.
+ * "독서실·직업기술 제외" 스위치는 store preferences.academyExclude(기본 꺼짐 = P17·P18 숫자). 켜면 학원 조건 판정과 지도 단지 색(P32 신호등)에 반영된다.
  * 숫자는 complex-education.json 값을 그대로 더하고 빼기만 한다(새 계산 없음).
  */
 import type { ComplexEducation } from '../data/education';

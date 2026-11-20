@@ -6,7 +6,7 @@
  *  - '꼭' 선호 조건 하나를 '있으면 좋음'으로(항목마다 따로)
  *  - 관심 동이 '전체'가 아니면: 고른 동마다 인접 동(bjd-adjacency.json)을 더하기
  *  - 돈·가격 기준은 자동으로 넓히지 않는다.
- * 1곳 이상인 것만, 많이 늘어나는 순 → 바꾸는 조건이 적은 순 → 문장 가나다순으로 3개까지.
+ * P32부터 초록 개수(countMatchingComplexes). 1곳 이상인 것만, 초록이 많이 늘어나는 순 → 바꾸는 조건이 적은 순 → 문장 가나다순으로 3개까지.
  * 잠긴 조건은 locked 목록에 같은 형식으로만(사용자가 고를 때만 바꾼다).
  */
 import { AREA_BANDS, AREA_BAND_LABEL, OFFICETEL_BANDS, OFFICETEL_BAND_LABEL } from '../areaBand';
@@ -15,13 +15,20 @@ import { prefKey, type PrefValue } from './fields';
 import type { Change, ConditionProfile } from './types';
 
 export const RELAX_MAX = 3;
-export const RELAX_SORT_TEXT = '단지가 많이 늘어나는 순으로 보여 줘요';
+export const RELAX_SORT_TEXT = '초록이 많이 늘어나는 순으로 보여 줘요';
+/** P32 G: 잠기지 않은 후보가 없고 잠긴 후보만 있을 때 펼친 영역 제목·줄 표시 */
+export const RELAX_LOCKED_OPEN_TITLE = '고정한 조건을 바꾸면 이렇게 돼요';
+export const RELAX_LOCKED_CLOSED_TITLE = '고정한 조건도 바꿔 보기';
+export const RELAX_LOCKED_LINE = '고정한 값이에요';
+/** 잠긴 후보 영역을 펼친 채로 보일지(잠기지 않은 후보 0개 + 잠긴 후보 1개 이상) */
+export const lockedOpenByDefault = (r: { options: readonly unknown[]; locked: readonly unknown[] }): boolean =>
+  r.options.length === 0 && r.locked.length > 0;
 
 export interface RelaxOption {
   id: string;
   /** 적용하면 user_edited로 바꿀 값 */
   changes: Change[];
-  /** 사실 문장: "평형대에 20평대를 더하면 조건에 맞는 단지 8곳" */
+  /** 사실 문장: "평형대에 20평대를 더하면 초록 8곳" */
   sentence: string;
   count: number;
   /** 바꾸는 조건 수 */
@@ -31,7 +38,7 @@ export interface RelaxOption {
 }
 
 export interface RelaxCtx {
-  /** 다시 세기(프로필 → 조건에 맞는 단지 수) */
+  /** 다시 세기(프로필 → 초록 단지 수) */
   count: (p: ConditionProfile) => number;
   /** 법정동 → 맞닿은 법정동 */
   adjacency: Readonly<Record<string, readonly string[]>>;
@@ -119,7 +126,7 @@ export function relaxOptions(p: ConditionProfile, ctx: RelaxCtx): { options: Rel
     all.push({
       id: c.id,
       changes: [{ key: c.key, value: c.value, source: 'user_edited' }],
-      sentence: `${c.sentenceHead} 조건에 맞는 단지 ${n}곳`,
+      sentence: `${c.sentenceHead} 초록 ${n}곳`,
       count: n,
       changed: 1,
       locked: !!p.fields[c.key]?.locked,

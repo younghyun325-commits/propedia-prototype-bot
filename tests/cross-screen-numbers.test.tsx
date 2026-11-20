@@ -120,7 +120,7 @@ describe('P31 조건 칩 숫자 = 다른 화면', () => {
   }, 120_000);
 
   for (const p of ['baseline', 'hanyang7_jeonse', 'officetel_wolse', 'boundary'] as const)
-    it(`${p}: 칩 개수(이 동) = S13 '이 동' 탭`, async () => {
+    it(`${p}: 칩 초록(이 동) = S13 '이 동' 초록 ≤ '가격·교육 조건은 맞는' 수(P32 B-5)`, async () => {
       await renderReady(p, 'S13');
       if (p === 'boundary') {
         // 보유 자산 0 → 가격 기준이 없어 칩도 '이 동' 탭도 판정하지 않는다
@@ -136,6 +136,13 @@ describe('P31 조건 칩 숫자 = 다른 화면', () => {
       const byDong = JSON.parse(count.dataset.byDong!) as Record<string, number>;
       const bjd = useAppLayer.getState().bjd!;
       const tab = [...document.querySelectorAll('[data-testid="dong-matches"]')].reduce((a, e) => a + (Number(/(\d+)곳/.exec(e.textContent ?? '')?.[1]) || 0), 0);
-      expect(byDong[bjd] ?? 0).toBe(tab);
+      // 초록(단지 조건 비교)은 '가격(추정 중심)·교육 조건은 맞는' 단지의 부분집합 — 범위 전체·등급·규제까지 본다
+      const green = await waitFor(() => {
+        const e = document.querySelector<HTMLElement>('[data-testid="dong-fit-green"]');
+        expect(e).not.toBeNull();
+        return Number(e!.dataset.count);
+      }, { timeout: 20000 });
+      expect(byDong[bjd] ?? 0).toBe(green);
+      expect(green).toBeLessThanOrEqual(tab);
     }, 120_000);
 });
