@@ -64,9 +64,8 @@ describe('P29 B 용어 사전 모양', () => {
       for (const s of exampleSentences(e)) for (const n of numbersIn(s)) if (RULE_NUMS.has(n) && !allow.has(n)) bad.push(`${e.id}: ${n} (${s})`);
     }
     expect(bad).toEqual([]);
-    // 예외는 지시 문장(LTV B-5)뿐이고 이유가 있다
-    expect(Object.keys(KNOWN_RULE_NUMBER_OVERLAP)).toEqual(['ltv']);
-    expect(KNOWN_RULE_NUMBER_OVERLAP.ltv!.reason.length).toBeGreaterThan(5);
+    // P30 A: 예외 0건(LTV 예시를 가상 숫자로 바꿈)
+    expect(Object.keys(KNOWN_RULE_NUMBER_OVERLAP)).toEqual([]);
   });
 
   it('날짜 표기(20xx년, n월 n일, YYYY-MM-DD)가 없다', () => {
@@ -100,7 +99,7 @@ describe('P29 B 용어 사전 모양', () => {
   it('B-5 말투 기준 문장 그대로', () => {
     const by = (id: string) => ENTRIES.find((e) => e.id === id)!;
     expect(by('ltv').short).toBe('집값 중에서 은행이 빌려줄 수 있는 몫의 비율이에요.');
-    expect(by('ltv').whyItMatters).toBe('비율이 낮을수록 내 돈이 더 필요해요. 예를 들어 비율이 60%라면 10억 원 집에 6억 원까지 빌릴 수 있어요.');
+    expect(by('ltv').whyItMatters).toBe('비율이 낮을수록 내 돈이 더 필요해요. 예를 들어 비율이 55%라면 20억 원 집에 11억 원까지 빌릴 수 있어요.');
     expect(by('land-permit-zone').short).toBe('이 구역에서 아파트를 사려면 먼저 구청의 허가를 받아야 해요.');
     expect(by('land-permit-zone').whyItMatters).toBe('허가를 받아 사면 정해진 기간 동안 직접 살아야 해서, 사자마자 전세나 월세를 줄 수 없어요.');
     expect(by('district-unit-plan').short).toBe('동네를 계획적으로 가꾸려고 건물의 쓰임·높이·모양 규칙을 따로 정해 둔 구역이에요.');

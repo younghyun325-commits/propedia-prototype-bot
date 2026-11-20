@@ -10,8 +10,8 @@ const LAW = (name: string, article: string) => `https://www.law.go.kr/법령/${n
 export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
   // ── 돈·대출 ─────────────────────────────────────────
   ltv: {
-    // B-5 말투 기준 문장 그대로(예시 숫자 6억은 규칙 cap.price_band 값과 같음 — 보고서·검토표에 표시)
-    whyItMatters: '비율이 낮을수록 내 돈이 더 필요해요. 예를 들어 비율이 60%라면 10억 원 집에 6억 원까지 빌릴 수 있어요.',
+    // P30 A: 예시 숫자는 규칙 값과 겹치지 않는 가상 숫자(70·5는 규칙 값과 같아 55%·20억·11억)
+    whyItMatters: '비율이 낮을수록 내 돈이 더 필요해요. 예를 들어 비율이 55%라면 20억 원 집에 11억 원까지 빌릴 수 있어요.',
     long: 'LTV(집값 대비 대출 비율)는 집을 담보로 빌릴 수 있는 최대 몫을 정해요. 비율은 지역, 가진 집 수, 처음 사는지에 따라 달라질 수 있어요. 이 앱은 규칙 표에 있는 값으로만 계산해요.',
     related: ['dsr', 'mortgage', 'regulated-area'],
   },

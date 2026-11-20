@@ -14,11 +14,9 @@ export const DATE_RES: readonly RegExp[] = [/20\d\d년/, /\d+월\s*\d+일/, /\b\
 
 /**
  * 지시로 정해진 문장이라 규칙 값과 같은 숫자를 그대로 둔 곳(영현 확인 필요). 여기 없는 겹침은 실패.
- * - ltv: P29 B-5 말투 기준 문장("비율이 60%라면 10억 원 집에 6억 원까지") — 6억은 cap.price_band 한도 값, 60은 assumption 개월 수와 같은 숫자
+ * P30 A: ltv 예시를 가상 숫자로 바꿔 예외는 0건이다. 새로 넣을 때는 이유를 함께 적는다.
  */
-export const KNOWN_RULE_NUMBER_OVERLAP: Readonly<Record<string, { numbers: readonly number[]; reason: string }>> = {
-  ltv: { numbers: [60, 6], reason: 'B-5 지시 문장 그대로(6억 = 가격 구간 한도 cap.price_band 값과 같음). 영현 확인 필요' },
-};
+export const KNOWN_RULE_NUMBER_OVERLAP: Readonly<Record<string, { numbers: readonly number[]; reason: string }>> = {};
 
 /** 문장 수: 마침표·물음표·느낌표 뒤가 공백이거나 끝일 때 한 문장(3.3㎡ 같은 소수점은 세지 않음) */
 export function sentenceCount(s: string): number {
