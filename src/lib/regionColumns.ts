@@ -26,7 +26,7 @@ export type RegionColumnId = (typeof REGION_COLUMN_IDS)[number];
 
 export const REGION_COLUMN_LABEL: Record<RegionColumnId, string> = {
   dong: '동',
-  matches: '조건 맞는 단지 수',
+  matches: '가격·교육 조건 맞음(추정 중심)',
   median_price: '추정 시세 중앙값',
   funds: '필요한 내 돈',
   jeonse_ratio: '전세가율',

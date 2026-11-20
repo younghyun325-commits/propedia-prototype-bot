@@ -5,7 +5,7 @@
  */
 import { getScreen } from '../screens';
 
-export const S13_MATCH_CHIP = '조건 맞음';
+export const S13_MATCH_CHIP = '가격·교육 조건 맞음(추정 중심)';
 /** P18 B-1 '이 동' 탭 교육 숫자 이름(지도 범례도 같은 이름) */
 export const S13_EDU_ONLY_LABEL = '교육 조건만 만족한 단지';
 export const S13_EDU_ONLY_SUFFIX = '(가격 무관)';
@@ -15,7 +15,7 @@ export const S13_ALL_MATCH_SUFFIX = '(추정 중심 기준)';
  * P32 B-5 '이 동' 탭: "가격·교육 조건은 맞는 단지"(추정 중심 기준, S12 같은 동 행)와 초록(단지 조건 비교)은 정의가 다르다.
  * 초록은 그 부분집합(추정 범위 전체가 기준 안 + 등급 A·B + 규제·있으면 좋음까지 봄)이라 숫자가 같거나 작다.
  */
-export const S13_PRICE_EDU_LABEL = '가격(추정 중심)·교육 조건은 맞는 단지×평형대';
+export const S13_PRICE_EDU_LABEL = '가격·교육 조건 맞음(추정 중심) 단지×평형대';
 export const S13_GREEN_NOTE = '초록은 그중 추정 범위 전체·등급·규제까지 맞는 곳이에요. 위치 없는 단지도 셌어요(지도 범례는 지도에 보이는 단지만)';
 /** 범례·칩 문구: 교육 조건이 있으면 '가격·교육 조건을 모두 만족한 단지', 없으면 '조건 맞음' */
 export function s13MatchLegend(hasEdu: boolean): string {

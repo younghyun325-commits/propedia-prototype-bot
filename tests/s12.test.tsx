@@ -101,7 +101,7 @@ describe('S12 지역 목록', () => {
     renderAt('/analyze/regions');
     await waitFor(() => expect(screen.getByTestId('s12-max-price')).toHaveTextContent('35억 원'));
     expect(screen.getByTestId('sort-label')).toHaveTextContent(
-      '조건 맞는 단지 수 순으로 정렬 · 높은 순',
+      '가격·교육 조건 맞음(추정 중심) 순으로 정렬 · 높은 순',
     );
     expect(screen.getByTestId('regions-table')).toHaveTextContent('과거 기록');
     expect(tableRows().length).toBeGreaterThan(0);

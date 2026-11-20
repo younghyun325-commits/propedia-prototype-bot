@@ -5,6 +5,7 @@
  * - 시나리오(src/dev/presets.ts)는 localStorage(propedia-analysis-v1, persist 형식)로 넣는다. dist에는 프리셋이 없으므로 이 스크립트가 직접 만든다.
  * - 먼저 `npm run build`가 끝나 있어야 한다(dist). 네트워크는 localhost만(S13 배경 타일 키는 미리보기에 없어 배경 없이 찍힌다).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -17,6 +18,10 @@ import { PANEL_KEYS, PANEL_LIMITS, UI_PREFS_KEY, type PanelKey } from '../../src
 import { classifyAll, type FitStatus } from '../../src/engine/fit';
 import { profileFromSections } from '../../src/engine/conditions/profile';
 import { countDataOf } from '../../tests/helpers/p31Data';
+import {
+  CDP_TIMEOUT_MS, CHROME_PROFILE_PREFIX, SCREEN_TIMEOUT_MS, StepTimeout, cleanupLeftovers, cleanupTempProfiles, failuresMarkdown, killTree,
+  reviewMode, withTimeout, writeReport, type StepFailure,
+} from './runner';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
@@ -135,7 +140,12 @@ class Cdp {
   send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> {
     const id = ++this.id;
     this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    return new Promise<T>((res, rej) => this.pending.set(id, { res: res as (v: unknown) => void, rej }));
+    const p = new Promise<T>((res, rej) => this.pending.set(id, { res: res as (v: unknown) => void, rej }));
+    // P33 A-2: 응답이 오지 않는 명령(렌더러 멈춤 등)이 실행 전체를 붙잡지 않게
+    return withTimeout(p, CDP_TIMEOUT_MS, `DevTools ${method}`).catch((e: unknown) => {
+      this.pending.delete(id);
+      throw e;
+    });
   }
   close() {
     this.ws.close();
@@ -145,10 +155,16 @@ class Cdp {
 async function main(): Promise<void> {
   if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) throw new Error('dist가 없어요. 먼저 npm run build');
   fs.mkdirSync(OUT, { recursive: true });
+  const mode = reviewMode(process.env.REVIEW_ONLY);
+  // P33 A-2: 이전 실행이 남긴 미리보기 서버·Chrome·임시 프로필을 먼저 정리한다
+  const left = cleanupLeftovers(ROOT);
+  const tmpGone = cleanupTempProfiles(os.tmpdir());
+  if (left.length || tmpGone) console.log(`이전 실행이 남긴 것 정리: 프로세스 ${left.length}개${left.length ? `(${left.map((x) => x.pid).join(', ')})` : ''}, 임시 프로필 ${tmpGone}개`);
+  const failures: StepFailure[] = [];
   const port = await freePort();
   const origin = `http://localhost:${port}`;
   const procs: ChildProcess[] = [];
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'propedia-review-chrome-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), CHROME_PROFILE_PREFIX));
   let cdp: Cdp | null = null;
   try {
     const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(port), '--strictPort'], {
@@ -170,62 +186,94 @@ async function main(): Promise<void> {
     while (!fs.existsSync(portFile) && Date.now() - t0 < 20_000) await sleep(200);
     const [dport, dpath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
     cdp = await Cdp.connect(`ws://127.0.0.1:${dport}${dpath}`);
-    const { targetId } = await cdp.send<{ targetId: string }>('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await cdp.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true });
-    const s = (m: string, p: Record<string, unknown> = {}) => cdp!.send<Record<string, unknown>>(m, p, sessionId);
-    await s('Page.enable');
-    await s('Runtime.enable');
+    // P33 A-2: 화면(단계)마다 세대 번호. 시간 제한을 넘긴 단계의 남은 명령은 새 탭에 닿지 않게 거절한다
+    const als = new AsyncLocalStorage<{ gen: number }>();
+    let liveGen = 0;
+    let targetId = '';
+    let sessionId = '';
+    const s = (m: string, p: Record<string, unknown> = {}) => {
+      const g = als.getStore()?.gen;
+      if (g !== undefined && g !== liveGen) return Promise.reject(new Error('시간 제한으로 그만둔 화면이에요'));
+      return cdp!.send<Record<string, unknown>>(m, p, sessionId);
+    };
+    const openTarget = async () => {
+      ({ targetId } = await cdp!.send<{ targetId: string }>('Target.createTarget', { url: 'about:blank' }));
+      ({ sessionId } = await cdp!.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }));
+      await cdp!.send('Page.enable', {}, sessionId);
+      await cdp!.send('Runtime.enable', {}, sessionId);
+    };
+    await openTarget();
+    /** 화면 하나: SCREEN_TIMEOUT_MS 안에 끝나지 않거나 오류면 실패로 적고 탭을 새로 열어 다음으로. 성공하면 true */
+    const step = async (label: string, fn: () => Promise<void>): Promise<boolean> => {
+      const gen = ++liveGen;
+      try {
+        await withTimeout(als.run({ gen }, fn), SCREEN_TIMEOUT_MS, label);
+        return true;
+      } catch (e) {
+        liveGen++;
+        const reason = e instanceof StepTimeout ? e.message : e instanceof Error ? e.message : String(e);
+        failures.push({ label, reason });
+        process.exitCode = 1;
+        console.error(`[실패] ${label}: ${reason} — 다음 화면으로 가요`);
+        try {
+          await cdp!.send('Target.closeTarget', { targetId }).catch(() => undefined);
+          await openTarget();
+        } catch (e2) {
+          console.error(`탭을 새로 열지 못했어요: ${e2 instanceof Error ? e2.message : String(e2)}`);
+        }
+        return false;
+      }
+    };
     const evalJs = async <T>(expr: string): Promise<T> =>
       ((await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T } }).result.value;
 
     // P28: REVIEW_ONLY=p28이면 기존 83장은 건너뛰고 글자 배율·패널 검사만
     // P28.2: REVIEW_ONLY=tabs이면 지도 좌측 탭 줄 검사만
-    const onlyTabs = process.env.REVIEW_ONLY === 'tabs';
     // P29: REVIEW_ONLY=p29이면 쉬운 설명 창 캡처·위치 검사만
-    const onlyP29 = process.env.REVIEW_ONLY === 'p29';
     // P30: REVIEW_ONLY=p30이면 지도 규제 칩 줄·인스펙터 규제 화면 캡처·검사만
-    const onlyP30 = process.env.REVIEW_ONLY === 'p30';
     // P31: REVIEW_ONLY=p31이면 지도 위 줄 높이·배경 지도 버튼 겹침·칩 바 캡처만
-    const onlyP31 = process.env.REVIEW_ONLY === 'p31';
     // P32: REVIEW_ONLY=p32이면 신호등 핀·묶음·범례·판정 기준 창·인스펙터·S12·S14 캡처만
-    const onlyP32 = process.env.REVIEW_ONLY === 'p32';
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29 || onlyP30 || onlyP31 || onlyP32;
+    // P33: REVIEW_ONLY=p33이면 지도 표시 범례·구역·용도지역·생활 인프라·버스 노선 캡처만
+    const onlyP28 = mode !== 'all';
+    const runs = (...ms: string[]) => mode === 'all' || ms.includes(mode);
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
     for (const [n, shot] of shots.entries()) {
-      const screen = SCREENS.find((x) => x.id === shot.screen)!;
-      await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
-      if (lastPreset !== shot.preset) {
-        await s('Page.navigate', { url: `${origin}/sources` });
-        await sleep(600);
-        await evalJs(`localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(shot.preset))}); true`);
-        lastPreset = shot.preset;
-      } else {
-        // 화면을 오가며 바뀐 값(자동 저장 등)을 지우고 시나리오 값으로 되돌린다
-        await evalJs(`localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(shot.preset))}); true`);
-      }
-      await s('Page.navigate', { url: `${origin}${screen.path}` });
-      const sel = READY[shot.screen];
-      const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
-      const t1 = Date.now();
-      while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
-      await sleep(shot.screen === 'S13' ? 2500 : 700);
-      // P20 C-4 가로 넘침(900·1280): 문서 전체가 창보다 넓으면 넘침, 창 오른쪽을 넘는 요소 상위 3개(폭 큰 순)
-      if (LAYOUT_WIDTHS.includes(shot.width)) {
-        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
-        layout.push({ ...shot, ...r });
-      }
-      // 안쪽 스크롤 영역(본문·요약 패널)까지 보이게 높이를 늘린다
-      const h = await evalJs<number>(
-        `Math.min(${MAX_HEIGHT}, Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('main, aside, [class*="overflow-y-auto"]')].map((e) => e.scrollHeight + e.getBoundingClientRect().top)))`,
-      );
-      const height = shot.screen === 'S13' ? 900 : Math.max(900, Math.ceil(h));
-      await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height, deviceScaleFactor: 1, mobile: false });
-      await sleep(400);
-      const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-      fs.writeFileSync(path.join(OUT, shot.file), Buffer.from(data, 'base64'));
-      console.log(`[${n + 1}/${shots.length}] ${shot.file} (${shot.width}×${height})`);
+      if (!(await step(shot.file, async () => {
+        const screen = SCREENS.find((x) => x.id === shot.screen)!;
+        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
+        if (lastPreset !== shot.preset) {
+          await s('Page.navigate', { url: `${origin}/sources` });
+          await sleep(600);
+          await evalJs(`localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(shot.preset))}); true`);
+          lastPreset = shot.preset;
+        } else {
+          // 화면을 오가며 바뀐 값(자동 저장 등)을 지우고 시나리오 값으로 되돌린다
+          await evalJs(`localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(shot.preset))}); true`);
+        }
+        await s('Page.navigate', { url: `${origin}${screen.path}` });
+        const sel = READY[shot.screen];
+        const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+        await sleep(shot.screen === 'S13' ? 2500 : 700);
+        // P20 C-4 가로 넘침(900·1280): 문서 전체가 창보다 넓으면 넘침, 창 오른쪽을 넘는 요소 상위 3개(폭 큰 순)
+        if (LAYOUT_WIDTHS.includes(shot.width)) {
+          const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+          layout.push({ ...shot, ...r });
+        }
+        // 안쪽 스크롤 영역(본문·요약 패널)까지 보이게 높이를 늘린다
+        const h = await evalJs<number>(
+          `Math.min(${MAX_HEIGHT}, Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('main, aside, [class*="overflow-y-auto"]')].map((e) => e.scrollHeight + e.getBoundingClientRect().top)))`,
+        );
+        const height = shot.screen === 'S13' ? 900 : Math.max(900, Math.ceil(h));
+        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height, deviceScaleFactor: 1, mobile: false });
+        await sleep(400);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, shot.file), Buffer.from(data, 'base64'));
+        console.log(`[${n + 1}/${shots.length}] ${shot.file} (${shot.width}×${height})`);
+      }))) lastPreset = null;
     }
     if (!onlyP28) {
       writeIndex(shots);
@@ -241,42 +289,44 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of onlyTabs || onlyP29 || onlyP30 || onlyP31 || onlyP32 ? [] : SCREENS) {
+    for (const screen of runs('p28') ? SCREENS : []) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
-          k++;
-          await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
-          await evalJs(
-            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(p28Prefs(panel)))}); true`,
-          );
-          await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
-          const sel = READY[screen.id];
-          const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
-          const t1 = Date.now();
-          while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
-          await sleep(screen.id === 'S13' ? 2000 : 400);
-          for (const scale of P28_SCALES) {
-            await evalJs(`document.documentElement.style.setProperty('--font-scale', '${scale}'); true`);
-            await sleep(screen.id === 'S13' ? 500 : 250);
-            const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
-            const t = screen.id === 'S13' ? await evalJs<{ wrapped: string[]; count: number; scroll: boolean; legacyWrapped: string[] }>(TAB_PROBE) : { wrapped: [], count: 0, scroll: false, legacyWrapped: [] };
-            p28.push({ screen: screen.id, width, scale, panel, overflow: r.overflow, offenders: r.offenders, wrappedTabs: t.wrapped, tabCount: t.count, tabScroll: t.scroll, legacyWrapped: t.legacyWrapped });
-            const shot = screen.id === 'S13' ? P28_SHOTS.find((x) => x.width === width && x.scale === scale && x.panel === panel) : undefined;
-            if (shot) {
-              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-              fs.writeFileSync(path.join(OUT, p28ShotFile(shot)), Buffer.from(data, 'base64'));
+          await step(`P28 ${screen.id} ${width} ${panel}`, async () => {
+            k++;
+            await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+            await evalJs(
+              `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(p28Prefs(panel)))}); true`,
+            );
+            await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
+            const sel = READY[screen.id];
+            const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
+            const t1 = Date.now();
+            while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+            await sleep(screen.id === 'S13' ? 2000 : 400);
+            for (const scale of P28_SCALES) {
+              await evalJs(`document.documentElement.style.setProperty('--font-scale', '${scale}'); true`);
+              await sleep(screen.id === 'S13' ? 500 : 250);
+              const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+              const t = screen.id === 'S13' ? await evalJs<{ wrapped: string[]; count: number; scroll: boolean; legacyWrapped: string[] }>(TAB_PROBE) : { wrapped: [], count: 0, scroll: false, legacyWrapped: [] };
+              p28.push({ screen: screen.id, width, scale, panel, overflow: r.overflow, offenders: r.offenders, wrappedTabs: t.wrapped, tabCount: t.count, tabScroll: t.scroll, legacyWrapped: t.legacyWrapped });
+              const shot = screen.id === 'S13' ? P28_SHOTS.find((x) => x.width === width && x.scale === scale && x.panel === panel) : undefined;
+              if (shot) {
+                const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+                fs.writeFileSync(path.join(OUT, p28ShotFile(shot)), Buffer.from(data, 'base64'));
+              }
             }
-          }
-          const last = p28.slice(-3);
-          const bad = last.filter((x) => x.overflow || x.offenders.length || x.wrappedTabs.length).length;
-          console.log(`[P28 ${k}/${total}] ${screen.id} ${width} ${panel}${bad ? ` — 문제 ${bad}건` : ''}`);
+            const last = p28.slice(-3);
+            const bad = last.filter((x) => x.overflow || x.offenders.length || x.wrappedTabs.length).length;
+            console.log(`[P28 ${k}/${total}] ${screen.id} ${width} ${panel}${bad ? ` — 문제 ${bad}건` : ''}`);
+          });
         }
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    if (!onlyTabs && !onlyP29 && !onlyP30 && !onlyP31 && !onlyP32) {
-      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
+    if (runs('p28')) {
+      writeReport(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), mode);
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
       if (p28Bad.length) {
         process.exitCode = 1;
@@ -287,33 +337,37 @@ async function main(): Promise<void> {
     // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
     const tabRows: TabFitRow[] = [];
     const s13 = SCREENS.find((x) => x.id === 'S13')!;
-    for (const panel of onlyP29 || onlyP30 || onlyP31 || onlyP32 ? [] : TAB_PANEL_WIDTHS) {
+    for (const panel of runs('p28', 'tabs') ? TAB_PANEL_WIDTHS : []) {
       for (const scale of P28_SCALES) {
-        await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-        await evalJs(
-          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, widths: { mapLeft: panel } }))}); true`,
-        );
-        await s('Page.navigate', { url: `${origin}${s13.path}${s13Query}` });
-        const ready = `document.readyState === 'complete' && !!document.querySelector('[data-testid="dong-summary-panel"]') && !!document.querySelector('[data-testid="left-tablist"]')`;
-        const t1 = Date.now();
-        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
-        await sleep(2000);
-        const f = await evalJs<TabFit | null>(TAB_FIT_PROBE);
-        if (!f) throw new Error(`탭 줄을 찾지 못했어요(패널 ${panel}, 배율 ${scale})`);
-        const t = await evalJs<{ wrapped: string[] }>(TAB_PROBE);
-        const row: TabFitRow = { ...f, width: 1440, scale, panel, problems: tabFitProblems(panel, scale, f, t.wrapped) };
-        tabRows.push(row);
-        for (const shot of TAB_SHOTS.filter((x) => x.panel === panel && x.scale === scale)) {
-          await evalJs(`(() => { const l = document.querySelector('[data-testid="left-tablist"]'); l.scrollLeft = ${shot.end ? 'l.scrollWidth' : '0'}; return true; })()`);
-          await sleep(300);
-          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-          fs.writeFileSync(path.join(OUT, tabShotFile(panel, scale, shot.end)), Buffer.from(data, 'base64'));
-        }
-        console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
+        await step(`탭 ${panel}×${scale}`, async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(
+            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, widths: { mapLeft: panel } }))}); true`,
+          );
+          await s('Page.navigate', { url: `${origin}${s13.path}${s13Query}` });
+          const ready = `document.readyState === 'complete' && !!document.querySelector('[data-testid="dong-summary-panel"]') && !!document.querySelector('[data-testid="left-tablist"]')`;
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+          await sleep(2000);
+          const f = await evalJs<TabFit | null>(TAB_FIT_PROBE);
+          if (!f) throw new Error(`탭 줄을 찾지 못했어요(패널 ${panel}, 배율 ${scale})`);
+          const t = await evalJs<{ wrapped: string[] }>(TAB_PROBE);
+          const row: TabFitRow = { ...f, width: 1440, scale, panel, problems: tabFitProblems(panel, scale, f, t.wrapped) };
+          tabRows.push(row);
+          for (const shot of TAB_SHOTS.filter((x) => x.panel === panel && x.scale === scale)) {
+            await evalJs(`(() => { const l = document.querySelector('[data-testid="left-tablist"]'); l.scrollLeft = ${shot.end ? 'l.scrollWidth' : '0'}; return true; })()`);
+            await sleep(300);
+            const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+            fs.writeFileSync(path.join(OUT, tabShotFile(panel, scale, shot.end)), Buffer.from(data, 'base64'));
+          }
+          console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
+        });
       }
     }
-    if (!onlyP29 && !onlyP30 && !onlyP31 && !onlyP32) {
-      fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
+    if (runs('p28', 'tabs')) {
+      // TABS_OUT(다른 이름으로 남기기)는 같은 주인(TABS_P28_2.md)의 권한을 따른다
+      if (writeReport(path.join(ROOT, 'docs', 'review', 'TABS_P28_2.md'), '', mode, () => undefined))
+        fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
       const tabBad = tabRows.filter((r) => r.problems.length);
       if (tabBad.length) {
         process.exitCode = 1;
@@ -322,41 +376,45 @@ async function main(): Promise<void> {
     }
 
     // P29: 쉬운 설명 창을 연 상태(지도·S01·S06, 아주 크게·좁은 패널 포함) — 창이 화면 안에 다 들어오는지 + 캡처, 용어 사전 화면 캡처
-    if (!onlyP28 || onlyP29) {
+    if (runs('p29')) {
       const termRows: TermShotRow[] = [];
       for (const shot of P29_TERM_SHOTS) {
-        const screen = SCREENS.find((x) => x.id === shot.screen)!;
-        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
-        await evalJs(
-          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ ...p28Prefs(shot.panel), fontScale: shot.scale }))}); true`,
-        );
-        await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
-        const sel = screen.id === 'S13' ? '[data-testid="app-card-body"]' : 'main [data-term]';
-        const ready = `document.readyState === 'complete' && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText) && !!document.querySelector('${sel}')`;
-        const t1 = Date.now();
-        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
-        await sleep(screen.id === 'S13' ? 2000 : 600);
-        const r = await evalJs<TermShotRow['probe']>(TERM_DIALOG_PROBE);
-        await sleep(800);
-        const m = await evalJs<TermShotRow['probe']>(TERM_DIALOG_MEASURE);
-        const row: TermShotRow = { ...shot, probe: m ?? (r ? { ...r, id: null } : null) };
-        termRows.push(row);
-        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-        fs.writeFileSync(path.join(OUT, termShotFile(shot)), Buffer.from(data, 'base64'));
-        console.log(`[쉬운 설명 ${termRows.length}/${P29_TERM_SHOTS.length}] ${termShotFile(shot)} — ${termRowProblem(row) ?? '화면 안'}`);
+        await step(`P29 ${termShotFile(shot)}`, async () => {
+          const screen = SCREENS.find((x) => x.id === shot.screen)!;
+          await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(
+            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ ...p28Prefs(shot.panel), fontScale: shot.scale }))}); true`,
+          );
+          await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
+          const sel = screen.id === 'S13' ? '[data-testid="app-card-body"]' : 'main [data-term]';
+          const ready = `document.readyState === 'complete' && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText) && !!document.querySelector('${sel}')`;
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+          await sleep(screen.id === 'S13' ? 2000 : 600);
+          const r = await evalJs<TermShotRow['probe']>(TERM_DIALOG_PROBE);
+          await sleep(800);
+          const m = await evalJs<TermShotRow['probe']>(TERM_DIALOG_MEASURE);
+          const row: TermShotRow = { ...shot, probe: m ?? (r ? { ...r, id: null } : null) };
+          termRows.push(row);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, termShotFile(shot)), Buffer.from(data, 'base64'));
+          console.log(`[쉬운 설명 ${termRows.length}/${P29_TERM_SHOTS.length}] ${termShotFile(shot)} — ${termRowProblem(row) ?? '화면 안'}`);
+        });
       }
       for (const g of P29_GLOSSARY_SHOTS) {
-        await s('Emulation.setDeviceMetricsOverride', { width: g.width, height: 900, deviceScaleFactor: 1, mobile: false });
-        await evalJs(`localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: g.scale }))}); true`);
-        await s('Page.navigate', { url: `${origin}/glossary${g.hash}` });
-        const t1 = Date.now();
-        while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="glossary-entry"]')`)) && Date.now() - t1 < 25_000) await sleep(250);
-        await sleep(600);
-        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-        fs.writeFileSync(path.join(OUT, g.file), Buffer.from(data, 'base64'));
-        console.log(`[용어 사전] ${g.file}`);
+        await step(`용어 사전 ${g.file}`, async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: g.width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(`localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: g.scale }))}); true`);
+          await s('Page.navigate', { url: `${origin}/glossary${g.hash}` });
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="glossary-entry"]')`)) && Date.now() - t1 < 25_000) await sleep(250);
+          await sleep(600);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, g.file), Buffer.from(data, 'base64'));
+          console.log(`[용어 사전] ${g.file}`);
+        });
       }
-      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'TERM_P29.md'), termMarkdown(termRows), 'utf8');
+      writeReport(path.join(ROOT, 'docs', 'review', 'TERM_P29.md'), termMarkdown(termRows), mode);
       const termBad = termRows.filter((x) => termRowProblem(x));
       if (termBad.length) {
         process.exitCode = 1;
@@ -365,36 +423,38 @@ async function main(): Promise<void> {
     }
 
     // P30: 지도 위 규제 칩 줄(1280 보통·900 아주 크게) — 한 줄·패널과 겹치지 않음·가로 넘침 없음 + 칩을 눌러 인스펙터 규제 화면 3장
-    if (!onlyP28 || onlyP30) {
+    if (runs('p30')) {
       const regRows: RegShotRow[] = [];
       for (const shot of P30_REG_SHOTS) {
-        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
-        await evalJs(
-          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: shot.scale }))}); true`,
-        );
-        await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
-        const t1 = Date.now();
-        while (
-          !(await evalJs<boolean>(`document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="app-card-body"]')`)) &&
-          Date.now() - t1 < 25_000
-        )
-          await sleep(250);
-        await sleep(2000);
-        if (shot.open) {
-          await evalJs(`document.querySelector('[data-testid="regulation-chip"][data-regulation="${shot.open}"]').click(); true`);
-          const t2 = Date.now();
-          while (!(await evalJs<boolean>(`document.querySelector('[data-testid="regulation-info"]')?.getAttribute('data-regulation') === '${shot.open}'`)) && Date.now() - t2 < 10_000)
-            await sleep(200);
-          await sleep(800);
-        }
-        const probe = await evalJs<RegShotRow['probe']>(REG_CHIPS_PROBE);
-        const row: RegShotRow = { ...shot, probe };
-        regRows.push(row);
-        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-        fs.writeFileSync(path.join(OUT, regShotFile(shot)), Buffer.from(data, 'base64'));
-        console.log(`[규제 ${regRows.length}/${P30_REG_SHOTS.length}] ${regShotFile(shot)} — ${regRowProblems(row).join('; ') || '문제 없음'}`);
+        await step(`P30 ${regShotFile(shot)}`, async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(
+            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: shot.scale }))}); true`,
+          );
+          await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
+          const t1 = Date.now();
+          while (
+            !(await evalJs<boolean>(`document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="app-card-body"]')`)) &&
+            Date.now() - t1 < 25_000
+          )
+            await sleep(250);
+          await sleep(2000);
+          if (shot.open) {
+            await evalJs(`document.querySelector('[data-testid="regulation-chip"][data-regulation="${shot.open}"]').click(); true`);
+            const t2 = Date.now();
+            while (!(await evalJs<boolean>(`document.querySelector('[data-testid="regulation-info"]')?.getAttribute('data-regulation') === '${shot.open}'`)) && Date.now() - t2 < 10_000)
+              await sleep(200);
+            await sleep(800);
+          }
+          const probe = await evalJs<RegShotRow['probe']>(REG_CHIPS_PROBE);
+          const row: RegShotRow = { ...shot, probe };
+          regRows.push(row);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, regShotFile(shot)), Buffer.from(data, 'base64'));
+          console.log(`[규제 ${regRows.length}/${P30_REG_SHOTS.length}] ${regShotFile(shot)} — ${regRowProblems(row).join('; ') || '문제 없음'}`);
+        });
       }
-      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'REG_P30.md'), regMarkdown(regRows), 'utf8');
+      writeReport(path.join(ROOT, 'docs', 'review', 'REG_P30.md'), regMarkdown(regRows), mode);
       const regBad = regRows.filter((x) => regRowProblems(x).length);
       if (regBad.length) {
         process.exitCode = 1;
@@ -403,7 +463,7 @@ async function main(): Promise<void> {
     }
 
     // P32: 신호등 캡처(핀·범례·묶음·필터·판정 기준 창·인스펙터 색마다·S12·S14·900×1.25)
-    if (!onlyP28 || onlyP32) {
+    if (runs('p32')) {
       const shot = async (file: string) => {
         const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
         fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
@@ -421,114 +481,132 @@ async function main(): Promise<void> {
       };
       const ex = p32Examples();
       const legend = '[data-testid="fit-legend"]';
-      await open('baseline', `/analyze/map${s13Query}`, 1280, 1, legend);
-      await shot('p32-map-legend-1280-x1.png');
-      await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); true`);
-      await sleep(1200);
-      await shot('p32-legend-filter-red-1280.png');
-      await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); document.querySelector('[data-testid="fit-criteria-open"]')?.click(); true`);
-      await sleep(600);
-      await shot('p32-criteria-dialog-1280.png');
-      await open('baseline', `/analyze/map?bjd=${ex.clusterBjd}&z=13`, 1280, 1, legend, 3000);
-      await shot('p32-map-cluster-1280.png');
+      await step('P32 범례·필터·판정 기준', async () => {
+        await open('baseline', `/analyze/map${s13Query}`, 1280, 1, legend);
+        await shot('p32-map-legend-1280-x1.png');
+        await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); true`);
+        await sleep(1200);
+        await shot('p32-legend-filter-red-1280.png');
+        await evalJs(`document.querySelector('[data-testid="fit-legend-red"]')?.click(); document.querySelector('[data-testid="fit-criteria-open"]')?.click(); true`);
+        await sleep(600);
+        await shot('p32-criteria-dialog-1280.png');
+      });
+      await step('P32 묶음', async () => {
+        await open('baseline', `/analyze/map?bjd=${ex.clusterBjd}&z=13`, 1280, 1, legend, 3000);
+        await shot('p32-map-cluster-1280.png');
+      });
       for (const st of ['green', 'yellow', 'red', 'gray'] as const) {
         const e = ex.byStatus[st];
         if (!e) {
           console.log(`[P32] ${st} 예시 단지 없음(캡처 건너뜀)`);
           continue;
         }
-        await open(e.preset, `/analyze/map?bjd=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, 1440, 1, '[data-testid="fit-why"]');
-        await shot(`p32-inspector-${st}-1440.png`);
+        await step(`P32 인스펙터 ${st}`, async () => {
+          await open(e.preset, `/analyze/map?bjd=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, 1440, 1, '[data-testid="fit-why"]');
+          await shot(`p32-inspector-${st}-1440.png`);
+        });
       }
-      await open('baseline', '/analyze/regions', 1280, 1, '[data-testid="dong-fit-counts"]', 900);
-      await evalJs(`document.querySelector('[data-testid="region-row"] td[data-col="dong"] button')?.click(); true`);
-      await sleep(900);
-      await evalJs(`document.querySelector('[data-testid="s12-fit-basis"]')?.scrollIntoView({ block: 'start' }); true`);
-      await sleep(400);
-      await shot('p32-s12-1280.png');
-      await open('baseline', '/analyze/favorites', 1280, 1, '[data-testid="fav-fit"]', 900);
-      await evalJs(`document.querySelector('[data-testid="fav-fit-why-fold"]')?.setAttribute('open', ''); true`);
-      await sleep(400);
-      await shot('p32-s14-1280.png');
-      await open('baseline', `/analyze/map${s13Query}`, 900, 1.25, legend);
-      await shot('p32-map-900-x1.25.png');
+      await step('P32 S12', async () => {
+        await open('baseline', '/analyze/regions', 1280, 1, '[data-testid="dong-fit-counts"]', 900);
+        await evalJs(`document.querySelector('[data-testid="region-row"] td[data-col="dong"] button')?.click(); true`);
+        await sleep(900);
+        await evalJs(`document.querySelector('[data-testid="s12-fit-basis"]')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(400);
+        await shot('p32-s12-1280.png');
+      });
+      await step('P32 S14', async () => {
+        await open('baseline', '/analyze/favorites', 1280, 1, '[data-testid="fav-fit"]', 900);
+        await evalJs(`document.querySelector('[data-testid="fav-fit-why-fold"]')?.setAttribute('open', ''); true`);
+        await sleep(400);
+        await shot('p32-s14-1280.png');
+      });
+      await step('P32 900×1.25', async () => {
+        await open('baseline', `/analyze/map${s13Query}`, 900, 1.25, legend);
+        await shot('p32-map-900-x1.25.png');
+      });
     }
 
     // P31: S13 지도 위 줄(조건 칩 바·동 칩·규제 칩) 높이 표(3폭 × 글자 3단계) + 배경 지도 버튼과 인스펙터·접기 버튼 겹침(열림·접힘) + 캡처
-    if (!onlyP28 || onlyP31) {
+    if (runs('p31')) {
       const rows: P31StackRow[] = [];
       for (const width of P31_WIDTHS)
         for (const scale of P31_SCALES)
           for (const inspector of ['open', 'collapsed'] as const) {
-            await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
-            await evalJs(
-              `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale }))}); true`,
-            );
-            await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
-            const t1 = Date.now();
-            while (
-              !(await evalJs<boolean>(
-                `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3`,
-              )) &&
-              Date.now() - t1 < 25_000
-            )
-              await sleep(250);
-            await sleep(1800);
-            if (inspector === 'collapsed') {
-              await evalJs(`document.querySelector('[data-testid="inspector-collapse"]')?.click(); true`);
-              await sleep(600);
-            }
-            const probe = await evalJs<P31StackRow['probe']>(P31_STACK_PROBE);
-            const row: P31StackRow = { width, scale, inspector, probe };
-            rows.push(row);
-            const file = p31ShotFile(row);
-            if (file) {
-              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-              fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
-            }
-            console.log(
-              `[P31 지도 위 줄 ${rows.length}/${P31_WIDTHS.length * P31_SCALES.length * 2}] ${width}·${scale}·${inspector} — ${p31StackProblems(row).join('; ') || '문제 없음'}`,
-            );
+            await step(`P31 ${width}·${scale}·${inspector}`, async () => {
+              await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+              await evalJs(
+                `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale }))}); true`,
+              );
+              await s('Page.navigate', { url: `${origin}/analyze/map${s13Query}` });
+              const t1 = Date.now();
+              while (
+                !(await evalJs<boolean>(
+                  `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3`,
+                )) &&
+                Date.now() - t1 < 25_000
+              )
+                await sleep(250);
+              await sleep(1800);
+              if (inspector === 'collapsed') {
+                await evalJs(`document.querySelector('[data-testid="inspector-collapse"]')?.click(); true`);
+                await sleep(600);
+              }
+              const probe = await evalJs<P31StackRow['probe']>(P31_STACK_PROBE);
+              const row: P31StackRow = { width, scale, inspector, probe };
+              rows.push(row);
+              const file = p31ShotFile(row);
+              if (file) {
+                const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+                fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+              }
+              console.log(
+                `[P31 지도 위 줄 ${rows.length}/${P31_WIDTHS.length * P31_SCALES.length * 2}] ${width}·${scale}·${inspector} — ${p31StackProblems(row).join('; ') || '문제 없음'}`,
+              );
+            });
           }
       // 칩 편집 창(1280) · 조건 넓혀 보기(0곳, 1280)
       for (const extra of ['popover', 'relax'] as const) {
-        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-        await evalJs(
-          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(extra === 'relax' ? p31ZeroJson() : persistedJson('baseline'))}); true`,
-        );
-        await s('Page.navigate', { url: `${origin}/analyze/regions` });
-        const t1 = Date.now();
-        const want = extra === 'relax' ? '[data-testid="relax-panel"]' : '[data-testid="condition-chip-summary"]';
-        while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 25_000) await sleep(250);
-        await sleep(900);
-        if (extra === 'relax') await evalJs(`document.querySelector('[data-testid="relax-locked"]')?.setAttribute('open', ''); true`);
-        if (extra === 'popover') {
-          await evalJs(`document.querySelector('[data-testid="condition-chip-summary"]').click(); true`);
-          await sleep(400);
-          await evalJs(`document.querySelector('[data-testid="condition-chip-all-dialog"] [data-testid="condition-chip-band"]')?.click(); true`);
-          await sleep(600);
-        }
-        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-        const file = extra === 'popover' ? 'p31-chip-popover-1280.png' : 'p31-relax-1280.png';
-        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
-        console.log(`[P31] ${file}`);
+        await step(`P31 ${extra}`, async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+          await evalJs(
+            `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(extra === 'relax' ? p31ZeroJson() : persistedJson('baseline'))}); true`,
+          );
+          await s('Page.navigate', { url: `${origin}/analyze/regions` });
+          const t1 = Date.now();
+          const want = extra === 'relax' ? '[data-testid="relax-panel"]' : '[data-testid="condition-chip-summary"]';
+          while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 25_000) await sleep(250);
+          await sleep(900);
+          if (extra === 'relax') await evalJs(`document.querySelector('[data-testid="relax-locked"]')?.setAttribute('open', ''); true`);
+          if (extra === 'popover') {
+            await evalJs(`document.querySelector('[data-testid="condition-chip-summary"]').click(); true`);
+            await sleep(400);
+            await evalJs(`document.querySelector('[data-testid="condition-chip-all-dialog"] [data-testid="condition-chip-band"]')?.click(); true`);
+            await sleep(600);
+          }
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          const file = extra === 'popover' ? 'p31-chip-popover-1280.png' : 'p31-relax-1280.png';
+          fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+          console.log(`[P31] ${file}`);
+        });
       }
       // 질문 3개(1280·보통): 1·2·3 → 구간을 눌러 확인 화면
-      await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-      await evalJs(`localStorage.clear(); true`);
-      for (const step of ['1', '2', '3', 'confirm'] as const) {
-        if (step !== 'confirm') await s('Page.navigate', { url: `${origin}/analyze/conditions?quick=${step}` });
-        else await evalJs(`document.querySelector('[data-testid="quick3-range-r3"]')?.click(); true`);
-        const t1 = Date.now();
-        while (!(await evalJs<boolean>(`document.querySelector('[data-testid="quick3"]')?.getAttribute('data-step') === '${step}'`)) && Date.now() - t1 < 25_000)
-          await sleep(250);
-        await sleep(step === 'confirm' ? 1800 : 700);
-        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
-        const file = `p31-quick3-${step}-1280-x1.png`;
-        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
-        console.log(`[P31] ${file}`);
-      }
-      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'STACK_P31.md'), p31Markdown(rows), 'utf8');
+      await step('P31 질문 3개', async () => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(`localStorage.clear(); true`);
+        for (const q of ['1', '2', '3', 'confirm'] as const) {
+          if (q !== 'confirm') await s('Page.navigate', { url: `${origin}/analyze/conditions?quick=${q}` });
+          else await evalJs(`document.querySelector('[data-testid="quick3-range-r3"]')?.click(); true`);
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(`document.querySelector('[data-testid="quick3"]')?.getAttribute('data-step') === '${q}'`)) && Date.now() - t1 < 25_000)
+            await sleep(250);
+          await sleep(q === 'confirm' ? 1800 : 700);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          const file = `p31-quick3-${q}-1280-x1.png`;
+          fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+          console.log(`[P31] ${file}`);
+        }
+      });
+      writeReport(path.join(ROOT, 'docs', 'review', 'STACK_P31.md'), p31Markdown(rows), mode);
       const bad = rows.filter((r) => p31StackProblems(r).length);
       if (bad.length) {
         process.exitCode = 1;
@@ -541,7 +619,15 @@ async function main(): Promise<void> {
     } catch {
       /* 이미 닫힘 */
     }
-    for (const p of procs.reverse()) p.kill();
+    // P33 A-2: 프로세스 트리째 끈다(Windows는 vite·Chrome 자식이 남지 않게 taskkill /T /F)
+    for (const p of procs.reverse()) {
+      killTree(p.pid);
+      try {
+        p.kill();
+      } catch {
+        /* 이미 꺼짐 */
+      }
+    }
     await sleep(500);
     try {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -549,6 +635,8 @@ async function main(): Promise<void> {
       /* 브라우저가 늦게 닫혀도 무시 */
     }
     console.log('미리보기 서버와 브라우저를 껐어요');
+    if (failures.length) console.error(`시간 제한·오류로 실패한 화면 ${failures.length}개:\n${failuresMarkdown(failures)}`);
+    else console.log('시간 제한·오류로 실패한 화면 없음');
   }
 }
 
@@ -1147,3 +1235,4 @@ function p31Markdown(rows: readonly P31StackRow[]): string {
     '',
   ].join('\n');
 }
+

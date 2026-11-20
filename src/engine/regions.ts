@@ -896,7 +896,7 @@ export function requiredGFlatNote(
 export const REQUIRED_G_HEAD_NOTE = '활용 방식과 대출에 따라 동마다 달라져요.';
 /** P10 A-4 열 머리·근거 */
 export const REQUIRED_G_BASIS_TEXT = '조건을 만족한 단지들의 중앙 시세 기준';
-export const NO_MATCHES_TEXT = '조건 맞는 단지 없음';
+export const NO_MATCHES_TEXT = '가격·교육 조건 맞는 단지 없음';
 /** P10 A-5 */
 export const JEONSE_CHANGE_NULL_TEXT = '거래가 적어 계산하지 않았어요';
 
@@ -915,7 +915,7 @@ export type RegionSortKey = (typeof REGION_SORT_KEYS)[number];
 export type SortDir = 'asc' | 'desc';
 
 export const REGION_SORT_LABEL: Record<RegionSortKey, string> = {
-  matches: '조건 맞는 단지 수',
+  matches: '가격·교육 조건 맞음(추정 중심)',
   median_price: '추정 시세 중앙값',
   jeonse_ratio: '전세가율',
   change_3y: '3년 변동률',

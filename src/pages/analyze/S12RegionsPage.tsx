@@ -708,7 +708,7 @@ function ComplexList({
   const gosi = gangnamLoaders.gosi.useData();
   const links = gosi.data?.complex_links ?? [];
   const dep = isDepositMode(mode);
-  if (!list.length) return <p className="text-sm text-ink-muted">조건 맞는 단지가 없어요</p>;
+  if (!list.length) return <p className="text-sm text-ink-muted">가격·교육 조건 맞는 단지가 없어요</p>;
   return (
     <ul className="divide-y divide-border text-sm" data-testid="dong-complexes">
       {list.map((c) => {
@@ -851,7 +851,7 @@ function RowDetail({
     <div className="space-y-4 bg-surface p-4" data-testid="row-detail">
       <section>
         <h4 className="text-sm font-semibold text-ink">
-          조건 맞는 단지 ({anyBandLabel(input.band as never)},{' '}
+          가격·교육 조건 맞는 단지 ({anyBandLabel(input.band as never)},{' '}
           {dep ? '필요한 내 돈 적은 순' : '추정 시세 낮은 순'})
         </h4>
         {eduFile && <EduColumnPicker prefs={eduPrefs} />}
@@ -1333,7 +1333,7 @@ export default function S12RegionsPage() {
               />
               <Toggle
                 id="f-matches"
-                label="조건 맞는 단지가 있는 동만"
+                label="가격·교육 조건 맞는 단지가 있는 동만"
                 checked={filters.matchesOnly}
                 onChange={(v) => set('regions', { matchesOnly: v })}
               />
@@ -1671,7 +1671,7 @@ function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
   const unit = REGION_COLUMN_UNIT[id];
   const label =
     id === 'matches'
-      ? '조건 맞는 단지(중심 기준, 괄호 하한 기준)'
+      ? '가격·교육 조건 맞음(추정 중심, 괄호 하한 기준)'
       : id === 'funds'
         ? '필요한 내 돈(괄호 범위)'
         : id === 'change_3y'
@@ -1762,7 +1762,7 @@ function CombinedView({
   );
   const subtotal = (t: AssetType) => {
     const x = res.subtotals[t];
-    return x.matches === null ? `${x.rows}행` : `조건 맞는 행 ${x.matches} / ${x.rows}행`;
+    return x.matches === null ? `${x.rows}행` : `가격·교육 조건 맞는 행 ${x.matches} / ${x.rows}행`;
   };
   const rowLimit = (r: AssetRowItem) =>
     (dep || r.asset_type === 'officetel' ? apartment.equityMan : apartment.maxPriceMan) ?? null;
@@ -1793,7 +1793,7 @@ function CombinedView({
         )}
         <Toggle
           id="f-matches-combined"
-          label="조건 맞는 행만"
+          label="가격·교육 조건 맞는 행만"
           checked={rv.matchesOnly ?? true}
           onChange={(v) => onChange({ matchesOnly: v })}
         />

@@ -5,7 +5,7 @@
  * - "판정 기준 보기": 판정 순서 표를 쉬운 말로 푼 창(Esc·바깥 누르기로 닫으면 버튼으로 포커스)
  * 색·아이콘·말은 지도 핀과 같은 상수(lib/fitView fitStyle, config/colors fitStatus).
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FIT_COLOR_NAME } from '../../../engine/fit'
 import {
@@ -14,6 +14,7 @@ import {
   FIT_CRITERIA_TITLE,
   FIT_LEGEND_HEAD,
   FIT_LEGEND_SCOPE,
+  fitNoLocationNote,
   FIT_NO_BUDGET,
   FIT_STATUSES,
   fitStyle,
@@ -21,7 +22,7 @@ import {
 import { FitDot } from '../../../components/fit/FitBadge'
 import { requestChipEditor } from '../../../lib/chipEditorRequest'
 import { useAppLayer } from '../state/appLayer'
-import { fitCountsOf, toggleFitFilter } from './fitLegendModel'
+import { fitCountsOf, noLocationCountOf, toggleFitFilter } from './fitLegendModel'
 import type { Insets } from '../map/insets'
 import { GlassPanel } from '../ui/GlassPanel'
 
@@ -86,21 +87,25 @@ export function CriteriaDialog({ onClose, anchor }: { onClose: () => void; ancho
   )
 }
 
-export function FitLegend({ insets }: { insets: Insets }) {
+/** extra: 신호등 범례 아래 접는 영역(P33 '지도 위 표시', MapView가 넣음) */
+export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode }) {
   const points = useAppLayer((s) => s.points)
   const bjd = useAppLayer((s) => s.bjd)
   const filter = useAppLayer((s) => s.fitFilter)
   const noBudget = useAppLayer((s) => s.noBudget)
   const line = useAppLayer((s) => s.conditionLine)
+  const noLocation = useAppLayer((s) => s.noLocation)
   // 창이 1024px보다 좁으면(하단 시트 단계) 접힌 채로 시작해 시트와 겹치지 않게
   const [open, setOpen] = useState(() => typeof window === 'undefined' || (window.innerWidth || 1280) >= 1024)
   const [criteria, setCriteria] = useState<HTMLElement | null>(null)
   if (!points.length) return null
   const counts = fitCountsOf(points, bjd)
+  const unlocated = noLocationCountOf(noLocation, bjd)
   return (
     <GlassPanel
       className="absolute z-10 w-[min(260px,calc(100%-24px))] p-2 text-xs"
-      style={{ top: insets.top + 8, left: insets.left + 8, borderRadius: 12 }}
+      // P33: 지도 위 표시까지 펼쳐도 아래 패널(하단 시트·인스펙터)과 겹치지 않게 보이는 지도 높이 안에서 스크롤
+      style={{ top: insets.top + 8, left: insets.left + 8, borderRadius: 12, maxHeight: `calc(100% - ${insets.top + insets.bottom + 16}px)`, overflowY: 'auto' }}
       data-testid="fit-legend"
       aria-label="단지 색 범례"
     >
@@ -160,6 +165,11 @@ export function FitLegend({ insets }: { insets: Insets }) {
           <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-scope">
             {FIT_LEGEND_SCOPE}
           </p>
+          {unlocated > 0 && (
+            <p className="mt-0.5 text-xs text-ink-muted" data-testid="fit-legend-unlocated" data-count={unlocated}>
+              {fitNoLocationNote(unlocated)}
+            </p>
+          )}
           {filter.length > 0 && (
             <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-filtered">
               고른 색만 보여요. 줄을 다시 누르면 풀려요
@@ -176,6 +186,7 @@ export function FitLegend({ insets }: { insets: Insets }) {
           </button>
         </>
       )}
+      {extra}
       {criteria && <CriteriaDialog anchor={criteria} onClose={() => setCriteria(null)} />}
     </GlassPanel>
   )

@@ -64,7 +64,7 @@ export function EduConditionLine({
         {prefs.some((p) => p.key === 'elementary')
           ? ` 초품아 통학구역 판정은 참고용 — ${ZONE_REF_NOTE}.`
           : ''}{' '}
-        위치·자료가 없는 단지는 조건 맞음에 넣지 않고 따로 세요.
+        위치·자료가 없는 단지는 가격·교육 조건 맞음에 넣지 않고 따로 세요.
       </p>
       {status === 'error' && (
         <p className="mt-1 text-xs text-warn-text" data-testid="s12-edu-error">
@@ -160,7 +160,7 @@ export function DongEducationSection({
           </h4>
           {r.matches.education_unknown > 0 && (
             <p className="text-xs text-ink-muted" data-testid="dong-edu-unknown">
-              위치·자료가 없어 판정하지 않은 단지 {r.matches.education_unknown}곳(조건 맞음에 넣지
+              위치·자료가 없어 판정하지 않은 단지 {r.matches.education_unknown}곳(가격·교육 조건 맞음에 넣지
               않음)
             </p>
           )}

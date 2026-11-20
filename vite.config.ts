@@ -131,6 +131,10 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     // P18 A: 화면 테스트 파일마다 모든 화면 묶음을 미리 받아(tests/setup.ts) 병렬 실행 때 파일 검사 테스트가 느려진다
     testTimeout: 30_000,
+    // P33 A-1: 작업자 수를 코어 절반으로(기본은 코어 − 1 = 15). Windows 16코어에서 다른 무거운 작업(빌드·미리보기·두 번째 테스트)과 겹치면
+    // 기본값은 가장 느린 테스트가 8.7초 → 16.1초로 늘어 30초 제한에 가까워졌다(P32b 첫 verify의 시간 초과 12건). 절반이면 겹쳐도 8.3초,
+    // 혼자 돌 때 전체 시간은 59초 → 65초. 시간 제한은 그대로 둔다(늘려서 덮지 않음).
+    maxWorkers: '50%',
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
   },
 });
