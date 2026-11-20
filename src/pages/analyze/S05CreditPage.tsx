@@ -29,6 +29,7 @@ import { formatMan } from '../../lib/money';
 import { useFundingView } from '../../lib/useFundingModel';
 import { useAnalysisStore, type CreditInfoInput } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
+import TermText from '../../components/TermText';
 
 const JOB_ICON: Record<Job, JSX.Element> = {
   employee_large: <IconApartment />,
@@ -56,8 +57,12 @@ function FactorRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-ink">{title}</span>
-        <span className="block text-sm text-ink-muted">{sub}</span>
+        <span className="block text-sm font-medium text-ink">
+          <TermText text={title} inline />
+        </span>
+        <span className="block text-sm text-ink-muted">
+          <TermText text={sub} />
+        </span>
       </span>
       <span
         className="shrink-0 rounded bg-surface px-2 py-1 text-sm text-ink-sub ring-1 ring-border"
@@ -186,9 +191,9 @@ export default function S05CreditPage() {
           title={over.label}
           source={<RuleChip rule={toChipRule(over)} />}
         >
-          {over.value ? `${over.value.message}. ` : '규칙 내용은 원문 확인 필요. '}
-          지금 가진 신용대출·마이너스통장 한도 {formatMan(existingLimit)}과 새 신용대출을 합쳐서
-          확인해요.
+          <TermText text={over.value ? `${over.value.message}. ` : '규칙 내용은 원문 확인 필요. '} />
+          <TermText text="지금 가진 신용대출·마이너스통장 한도 " />
+          {formatMan(existingLimit)}과 새 신용대출을 합쳐서 확인해요.
         </WarningBox>
       ) : (
         <p className="text-sm text-ink-muted">

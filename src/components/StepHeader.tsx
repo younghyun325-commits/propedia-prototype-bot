@@ -1,4 +1,5 @@
 import { STEPS } from '../screens';
+import TermText from './TermText';
 interface Props {
   step: number;
   totalSteps?: number;
@@ -12,10 +13,16 @@ export default function StepHeader({ step, totalSteps = STEPS.length, badge, tit
   return (
     <div className="mb-10">
       <span className="inline-block rounded bg-primary-soft px-2 py-0.5 text-badge font-medium text-primary-ink">
-        STEP {step} / {totalSteps} · {badge}
+        STEP {step} / {totalSteps} · <TermText text={badge} />
       </span>
-      <h1 className="mt-3 text-title text-ink">{title}</h1>
-      {description && <p className="mt-2 text-lead text-ink-sub">{description}</p>}
+      <h1 className="mt-3 text-title text-ink">
+        <TermText text={title} />
+      </h1>
+      {description && (
+        <p className="mt-2 text-lead text-ink-sub">
+          <TermText text={description} />
+        </p>
+      )}
     </div>
   );
 }

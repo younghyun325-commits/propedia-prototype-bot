@@ -14,6 +14,7 @@ import { formatMan } from '../../lib/money';
 import { useAnalysisStore, type FundingInput } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
+import TermText from '../../components/TermText';
 
 const LOAN_TYPES: { value: LoanType; label: string; exclusive?: boolean }[] = [
   { value: 'mortgage', label: '주택담보대출' },
@@ -61,7 +62,9 @@ export default function S02FundingPage() {
           hint="들어오는 날짜가 정해져 있을 때만 적어요"
         />
         <div className="flex items-center justify-between rounded-card bg-primary-soft-gradient px-6 py-5">
-          <span className="text-sm font-medium text-primary-ink">{ASSETS_TOTAL_LABEL}</span>
+          <span className="text-sm font-medium text-primary-ink">
+            <TermText text={ASSETS_TOTAL_LABEL} inline />
+          </span>
           <strong className="text-2xl font-bold text-primary-ink" data-testid="equity-total">
             {formatMan(equity)}
           </strong>
@@ -128,7 +131,7 @@ export default function S02FundingPage() {
           {skipped.map((id) => (
             <li key={id} className="flex items-center gap-3 text-sm text-ink-muted">
               <span className="h-2 w-2 rounded-full bg-ink-muted/30" />
-              {STEP_INFO[id]?.label}
+              <TermText text={STEP_INFO[id]?.label ?? ''} />
               <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs ring-1 ring-border">
                 건너뜀
               </span>
@@ -136,7 +139,7 @@ export default function S02FundingPage() {
           ))}
         </ol>
         <p className="mt-4 text-sm text-ink-muted">
-          이어서: {after.map((id) => STEP_INFO[id]?.label).join(' → ')}
+          이어서: <TermText text={after.map((id) => STEP_INFO[id]?.label).join(' → ')} />
         </p>
       </Card>
     ) : (
@@ -161,9 +164,11 @@ export default function S02FundingPage() {
                 </span>
                 <span>
                   <span className="block text-sm font-medium text-ink">
-                    {STEP_INFO[id]?.label}
+                    <TermText text={STEP_INFO[id]?.label ?? ''} />
                   </span>
-                  <span className="block text-sm text-ink-muted">{STEP_INFO[id]?.detail}</span>
+                  <span className="block text-sm text-ink-muted">
+                    <TermText text={STEP_INFO[id]?.detail ?? ''} />
+                  </span>
                 </span>
               </li>
             ))}

@@ -452,8 +452,10 @@ describe('A-6 금지어 검사 범위', () => {
     expect(
       scanDescriptionFields({ name: '추천타워', dong_name: '유망동', reasons: ['주 방법'] }),
     ).toEqual([]);
+    // P29 I: '추천 단지'도 금지어(계획서 1장)라 두 말이 함께 걸린다
     expect(scanDescriptionFields({ rows: [{ reasons: ['추천 단지'] }] })).toEqual([
       'rows[0].reasons[0]: "추천"',
+      'rows[0].reasons[0]: "추천 단지"',
     ]);
     const input = smallInput();
     const r = buildEstimates(input)!;

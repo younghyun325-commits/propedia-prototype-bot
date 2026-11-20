@@ -52,6 +52,7 @@ import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FundingFirstNote } from './parts';
 import { ChosenFundingLine } from './FundingMixSection';
 import MoneyTermsNote from '../../components/MoneyTermsNote';
+import TermText from '../../components/TermText';
 
 const fmtPct = (x: number) => x.toFixed(2);
 
@@ -382,7 +383,10 @@ function UseCard({ use }: { use: UseKind }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
         <p className="text-sm text-ink" data-testid="use-readonly">
-          활용 방식: <span className="font-semibold">{USE_MODE_LABEL[use]}</span>
+          활용 방식:{' '}
+          <span className="font-semibold">
+            <TermText text={USE_MODE_LABEL[use]} />
+          </span>
         </p>
         <ChangeConditionsLink from="S10" />
       </div>

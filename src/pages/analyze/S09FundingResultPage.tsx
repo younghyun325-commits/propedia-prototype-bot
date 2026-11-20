@@ -35,6 +35,7 @@ import { S09_DEPOSIT_NO_LOAN, S09_DEPOSIT_RETURN, S09_DEPOSIT_TITLE } from '../.
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { KV, KVBox, RateSourceChip, WarningsList } from './parts';
 import { ASSETS_TOTAL_AS_EQUITY_NOTE, ASSETS_TOTAL_LABEL } from '../../config/glossary';
+import TermText from '../../components/TermText';
 
 const BINDING_LABEL = { ltv: 'LTV', price_band: '가격 구간', dsr: 'DSR' } as const;
 
@@ -95,9 +96,13 @@ function Line({
         <span
           className={`block text-sm font-medium ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
         >
-          {label}
+          <TermText text={label} />
         </span>
-        {sub && <span className="block text-sm text-ink-muted">{sub}</span>}
+        {sub && (
+          <span className="block text-sm text-ink-muted">
+            <TermText text={sub} />
+          </span>
+        )}
       </span>
       <span
         className={`shrink-0 text-base font-semibold ${tone === 'warn' ? 'text-warn-dot' : 'text-ink'}`}
@@ -193,14 +198,18 @@ function DepositAux({
       <summary className="cursor-pointer text-sm font-medium text-ink">{S09_DEPOSIT_TITLE}</summary>
       <div className="mt-3 space-y-2 text-sm">
         <p className="font-semibold text-ink" data-testid="deposit-aux-text">
-          {aux.text}
+          <TermText text={aux.text} />
         </p>
         <p className="text-xs text-ink-muted" data-testid="deposit-aux-source">
-          보증금: {AUX_SOURCE_TEXT[aux.source]}
+          보증금: <TermText text={AUX_SOURCE_TEXT[aux.source]} />
           {aux.source === 'complex' && sel ? ` (${sel.name})` : ''} · {aux.calc.trace.formula}
         </p>
-        <p className="text-ink-sub">{S09_DEPOSIT_RETURN}</p>
-        <p className="text-ink-sub">{S09_DEPOSIT_NO_LOAN}</p>
+        <p className="text-ink-sub">
+          <TermText text={S09_DEPOSIT_RETURN} />
+        </p>
+        <p className="text-ink-sub">
+          <TermText text={S09_DEPOSIT_NO_LOAN} />
+        </p>
         {aux.calc.value.excluded.map((e) => (
           <p key={e.key} className="text-xs text-ink-muted">
             반영 안 됨: {e.label}
@@ -299,7 +308,8 @@ export default function S09FundingResultPage() {
           {price
             ? `필요 금액 ${formatMan(price)} 중 ${share ?? 0}%`
             : '시세를 넣지 않아 필요 금액과 비교하지 않았어요'}
-          {' · 부대비용 제외'}
+          {' · '}
+          <TermText text="부대비용 제외" />
         </p>
         <Bar
           total={denom}
@@ -438,7 +448,7 @@ export default function S09FundingResultPage() {
           {m.maxPrice.value.withSelectedLoans.trace.formula}
         </p>
         <p className="mt-1 text-xs text-ink-muted" data-testid="max-equity-note">
-          {ASSETS_TOTAL_AS_EQUITY_NOTE} ({ASSETS_TOTAL_LABEL} {formatMan(m.equityMan)})
+          <TermText text={ASSETS_TOTAL_AS_EQUITY_NOTE} /> ({ASSETS_TOTAL_LABEL} {formatMan(m.equityMan)})
         </p>
         <div className="mt-4">
           <KVBox>
@@ -573,7 +583,9 @@ export default function S09FundingResultPage() {
                     </option>
                   ))}
               </select>
-              <span>· 원리금균등 · 금리</span>
+              <span>
+                · <TermText text="원리금균등" /> · 금리
+              </span>
               <RateEditor m={m} />
             </dd>
           </div>
@@ -582,9 +594,13 @@ export default function S09FundingResultPage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
             <dt className="w-24 shrink-0 text-sm text-ink-sub">스트레스 금리</dt>
             <dd className="text-sm text-ink" data-testid="stress-assumption">
-              {stressRule && stressRule.unit === 'pp' && stressRule.value
-                ? `+${stressRule.value.pp.toFixed(1)}%p (${stressRule.label})`
-                : `확인 전 (${stressRule?.label ?? stressKey})`}
+              <TermText
+                text={
+                  stressRule && stressRule.unit === 'pp' && stressRule.value
+                    ? `+${stressRule.value.pp.toFixed(1)}%p (${stressRule.label})`
+                    : `확인 전 (${stressRule?.label ?? stressKey})`
+                }
+              />
               <span className="ml-2 text-xs text-ink-muted">규칙 값 · 편집 불가</span>
             </dd>
           </div>

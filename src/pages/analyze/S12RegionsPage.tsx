@@ -121,6 +121,7 @@ import {
 } from './S12Education';
 import type { ComplexEducation, ComplexEducationFile } from '../../data/education';
 import { visibleEduColumns, type EduColumnId } from '../../lib/educationView';
+import TermText from '../../components/TermText';
 
 export const S12_DISCLAIMER =
   '추정 시세는 실거래 기반 추정치이며, 계획·사업 고시는 공개된 고시 원문을 정리한 것이에요. 사업 일정·결과는 바뀔 수 있어요. 추정 없음 단지는 표에서 세지 않았어요.';
@@ -174,7 +175,7 @@ function FlagMark({ flags, testId }: { flags: FlagNote[]; testId?: string }) {
       <ul className="mt-1 max-w-sm list-disc space-y-1 rounded-control border border-border bg-white p-3 pl-6 text-left text-ink-sub shadow-sm">
         {flags.map((f) => (
           <li key={f.flag} data-flag={f.flag}>
-            {f.reason} <span className="text-ink-muted">(쓰인 건수 {f.n})</span>
+            <TermText text={f.reason} /> <span className="text-ink-muted">(쓰인 건수 {f.n})</span>
           </li>
         ))}
       </ul>
@@ -406,7 +407,7 @@ function ItemLine({ i, gosi }: { i: GosiItem; gosi: GosiFile }) {
       data-testid="gosi-item"
     >
       <p className="font-medium text-ink">
-        {i.title}
+        <span data-quote="gosi-title">{i.title}</span>
         {i.tier_class && (
           <span className="ml-2 rounded border border-border px-1.5 text-xs font-normal text-ink-sub">
             {TIER_CLASS_LABEL[i.tier_class]}
@@ -419,11 +420,11 @@ function ItemLine({ i, gosi }: { i: GosiItem; gosi: GosiFile }) {
         </p>
       )}
       {scope && <p className="text-xs text-ink-sub">{scope}</p>}
-      <blockquote className="mt-1 border-l-2 border-border pl-2 text-xs text-ink-sub">
+      <blockquote className="mt-1 border-l-2 border-border pl-2 text-xs text-ink-sub" data-quote="gosi-evidence">
         “{i.evidence}”
       </blockquote>
       <p className="mt-1 text-xs text-ink-muted">
-        {doc?.short_title ?? doc?.title ?? i.doc_id}
+        <span data-proper-noun="gosi-doc">{doc?.short_title ?? doc?.title ?? i.doc_id}</span>
         {doc?.gosi_no ? ` · ${doc.gosi_no}` : ''} · {i.pdf_page}쪽
         {doc?.source_url && (
           <>
@@ -1089,7 +1090,8 @@ export default function S12RegionsPage() {
         <Card icon={<IconInfo />} title="지금 조건" testId="s12-conditions">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-3">
             <p className="text-sm font-medium text-ink" data-testid="s12-condition-line">
-              {[
+              <TermText
+                text={[
                 ASSET_VIEW_LABEL[assetView],
                 USE_MODE_LABEL[mode],
                 both
@@ -1101,6 +1103,7 @@ export default function S12RegionsPage() {
               ]
                 .filter(Boolean)
                 .join(' · ')}
+              />
             </p>
             <ChangeConditionsLink from="S12" label="조건 바꾸기" />
           </div>
@@ -1129,7 +1132,7 @@ export default function S12RegionsPage() {
           <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             <div>
               <dt className="text-ink-muted">
-                {dep || isOffi ? '보유 자산(대출 없이)' : '최대 매입가(고른 대출 포함)'}
+                <TermText text={dep || isOffi ? '보유 자산(대출 없이)' : '최대 매입가(고른 대출 포함)'} />
               </dt>
               <dd className="font-semibold" data-testid="s12-max-price">
                 {limit === null ? '자금 계획 전' : manS(limit)}
@@ -1140,7 +1143,7 @@ export default function S12RegionsPage() {
             </div>
             <div>
               <dt className="text-ink-muted">
-                {both ? '평형대·면적' : isOffi ? '면적 구간' : '평형대'}
+                <TermText text={both ? '평형대·면적' : isOffi ? '면적 구간' : '평형대'} />
               </dt>
               <dd className="font-semibold">
                 {both
@@ -1337,7 +1340,7 @@ export default function S12RegionsPage() {
 
             <div className="space-y-1">
               <p className="text-sm text-ink-sub" data-testid="coverage-line">
-                {coverageLine(rows, official)}
+                <TermText text={coverageLine(rows, official)} />
               </p>
               {flatNote && (
                 <p
@@ -1499,8 +1502,12 @@ export default function S12RegionsPage() {
         )}
 
         <InfoNote testId="s12-disclaimer" className="text-xs">
-          {S12_DISCLAIMER}
-          {covLine && <span className="mt-1 block">{covLine}</span>}
+          <TermText text={S12_DISCLAIMER} />
+          {covLine && (
+            <span className="mt-1 block">
+              <TermText text={covLine} />
+            </span>
+          )}
         </InfoNote>
       </div>
     </ScreenLayout>
@@ -1621,7 +1628,7 @@ function ColumnHead({ id, isOffi }: { id: RegionColumnId; isOffi: boolean }) {
           : REGION_COLUMN_LABEL[id];
   return (
     <>
-      {label}
+      <TermText text={label} />
       {unit && <span className="ml-1 text-xs">({unit})</span>}
       {id === 'matches' && isOffi && (
         <span className="block text-xs" data-testid="grade-cap-head">

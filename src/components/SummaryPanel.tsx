@@ -18,6 +18,7 @@ import Disclaimer from './Disclaimer';
 import { ASSETS_TOTAL_LABEL, s11SummaryNote } from '../config/glossary';
 import { usePrefetchScreen } from './usePrefetchScreen';
 import ProgressChecklist from './ProgressChecklist';
+import TermText, { TermNode } from './TermText';
 import {
   IconApartment,
   IconArrowRight,
@@ -199,7 +200,9 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
           <div key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-key={it.key} data-testid={`summary-item-${it.key}`}>
             <dt className="flex w-32 shrink-0 items-center gap-2 text-ink-muted">
               {ICONS[it.icon]}
-              {it.label}
+              <span>
+                <TermText text={it.label} inline />
+              </span>
             </dt>
             <dd
               className={`flex min-w-0 max-w-full flex-wrap items-center font-medium ${
@@ -212,7 +215,9 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
               title={it.value}
             >
               {/* P20 C-4 값만 줄이고(…), 확인 전 배지는 줄이지 않는다(1280px에서 배지가 잘리던 문제). P28: 패널이 좁거나 글자가 크면 줄을 바꾼다 */}
-              <span className="min-w-0 truncate">{it.value}</span>
+              <span className="min-w-0 truncate">
+                <TermText text={it.value} />
+              </span>
               <span className="shrink-0">
                 <RuleMark rules={it.rules} />
               </span>
@@ -243,7 +248,9 @@ export default function SummaryPanel({ screen }: { screen: ScreenDef }) {
       <div className="mt-auto pt-8">
         <div className="flex gap-2 rounded-card border border-border bg-surface px-4 py-3 text-xs leading-5 text-ink-sub">
           <IconCalc width={16} height={16} className="mt-0.5 shrink-0 text-primary" />
-          <p>{note}</p>
+          <p>
+            <TermNode>{note}</TermNode>
+          </p>
         </div>
 
         <div className="mt-6 flex gap-2">

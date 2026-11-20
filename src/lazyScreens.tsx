@@ -7,6 +7,7 @@
  */
 import { lazy, type ComponentType } from 'react';
 import type { ScreenId } from './screens';
+import { loadGlossaryIndex } from './lib/glossaryIndexStore';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loader<P = any> = () => Promise<{ default: ComponentType<P> }>;
@@ -63,13 +64,18 @@ export const SCREEN_LOADERS: Record<ScreenId, Loader> = {
   S17: () => import('./pages/analyze/S17CallLogPage'),
 };
 
+/** P29 B-8 화면 묶음과 용어 목록(glossaryTerms·termMatch)을 함께 받는다 — 화면이 그려질 때 쉬운 설명 ? 버튼이 이미 붙어 있게(첫 화면 묶음에는 넣지 않음) */
+const withGlossary = (loader: Loader): Loader => () => Promise.all([loader(), loadGlossaryIndex()]).then(([m]) => m);
+
 export const SCREEN_COMPONENTS = Object.fromEntries(
-  Object.entries(SCREEN_LOADERS).map(([id, loader]) => [id, lazyWithPreload(loader)]),
+  Object.entries(SCREEN_LOADERS).map(([id, loader]) => [id, lazyWithPreload(withGlossary(loader))]),
 ) as Record<ScreenId, PreloadableComponent>;
 
 export const NotFound = lazyWithPreload(() => import('./pages/NotFoundPage'));
 /** P19 F 자료 출처 화면(/sources, 공개). 첫 화면 묶음에 넣지 않는다 */
 export const SourcesLazy = lazyWithPreload(() => import('./pages/SourcesPage'));
+/** P29 D 용어 사전 화면(/glossary, 공개). 첫 화면 묶음에 넣지 않는다 */
+export const GlossaryLazy = lazyWithPreload(() => import('./pages/GlossaryPage'));
 /** 요약 패널(엔진 계산을 써서 무겁다. 화면과 함께 받는다) */
 export const SummaryPanelLazy = lazyWithPreload(() => import('./components/SummaryPanel'));
 /** Ctrl K 검색 대화상자 본문(열 때만 받는다) */

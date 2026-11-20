@@ -26,6 +26,7 @@ import { useAnalysisStore, type FundingMixInputs } from '../../store/analysis';
 import { WarningsList } from './parts';
 import MoneyTermsNote from '../../components/MoneyTermsNote';
 import { ASSETS_LEFT_HEAD, ASSETS_LEFT_NOTE } from '../../config/glossary';
+import TermText from '../../components/TermText';
 
 const pct1 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(1)}%`);
 const pct2 = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)}%`);
@@ -127,6 +128,7 @@ function MixChart({ v }: { v: FundingMixValue }) {
       <ul
         className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-sub"
         data-testid="mix-legend"
+        data-chart-axis="legend"
       >
         <li className="flex items-center gap-1.5">
           <svg width="22" height="10" aria-hidden="true" className="text-primary">
@@ -456,7 +458,7 @@ function MixTable({
                 scope="col"
                 className={`px-2 py-2 font-normal ${i <= 1 ? 'text-left' : ''} ${i === 10 ? 'text-left' : ''}`}
               >
-                {h || <span className="sr-only">고르기</span>}
+                {h ? <TermText text={h} /> : <span className="sr-only">고르기</span>}
                 {i === 9 && (
                   <span className="block text-xs" data-testid="mix-g-basis">
                     {gLabel}
@@ -787,7 +789,7 @@ export default function FundingMixSection({
             <ul data-testid="mix-excluded">
               {v.excluded.map((e) => (
                 <li key={e.key}>
-                  반영 안 됨: {e.label} — {e.reason}
+                  반영 안 됨: <TermText text={e.label} /> — <TermText text={e.reason} />
                 </li>
               ))}
             </ul>

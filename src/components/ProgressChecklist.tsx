@@ -2,6 +2,7 @@ import { STATE_TEXT, checklist } from '../lib/checklist';
 import { getScreen, type ScreenId } from '../screens';
 import type { AnalysisSections } from '../store/analysis';
 import { IconCircleCheck, IconCircleDashed, IconProgress, IconSkip } from './Icons';
+import TermText from './TermText';
 
 export default function ProgressChecklist({
   current,
@@ -42,7 +43,7 @@ export default function ProgressChecklist({
                     : 'text-ink-sub'
               }
             >
-              {getScreen(id).navLabel}
+              <TermText text={getScreen(id).navLabel} />
             </span>
             {state !== 'todo' && state !== 'done' && state !== 'active' && (
               <span className="ml-auto rounded bg-surface px-1.5 py-0.5 text-xs text-ink-muted ring-1 ring-border">
@@ -54,7 +55,9 @@ export default function ProgressChecklist({
         ))}
         <li className="flex items-center gap-3 py-1.5 text-sm" data-state="todo">
           <IconCircleDashed width={20} height={20} className="text-ink-muted/60" />
-          <span className="text-ink-sub">기회비용 비교와 지역 목록</span>
+          <span className="text-ink-sub">
+            <TermText text="기회비용 비교와 지역 목록" />
+          </span>
           <span className="sr-only">(예정)</span>
         </li>
       </ol>

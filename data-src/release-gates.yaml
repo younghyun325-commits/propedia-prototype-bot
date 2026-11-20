@@ -169,3 +169,13 @@
   reason: "미리보기 한정 보류 — 비영리 비공개 미리보기, 출처 화면 있음(H-04와 같은 이유)"
   note: "P24에서 H-03(대표자 성명 표시 범위, 결정됨)과 나눔. 공공누리 1유형(출처표시) 조건을 원문 페이지에서 다시 확인하고 화면 출처 문구(S15 위·/sources)가 충분한지 본다"
   affects: ["public/data/gangnam/brokers.json", "public/data/gangnam/brokers-detail.json"]
+
+# P29 H: 쉬운 설명 원고 검토(계획서 v3 8장의 예정 번호와 다름 — 실제 최대값 다음 번호, 대응표는 P29 보고서). 화면에 "쉬운 설명(검토 전)"이 붙어 있으면 미리보기에서 보류 가능.
+- id: H-52
+  title: 쉬운 설명 원고 검토(용어 사전, 이후 고시·구역·용도지역 설명 포함)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "정확성과 말투(쉬운 말 규칙, CLAUDE.md) 검토. 확인 방법 docs/review/GLOSSARY_REVIEW.md(npm run review:glossary). 검토한 항목은 src/config/glossaryTerms.ts review를 'reviewed'로. 미리보기 보류 근거: 설명 창마다 '쉬운 설명(검토 전)' 표시"
+  affects: ["src/config/glossaryTerms.ts", "src/config/glossaryDetails.ts", "docs/review/GLOSSARY_REVIEW.md"]

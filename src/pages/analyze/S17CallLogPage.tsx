@@ -26,6 +26,7 @@ import { todaySeoul } from '../../lib/depositNotes';
 import { CALL_MEMO_MAX, callPrepKey, type CallLog } from '../../store/contacts';
 import { useAnalysisStore } from '../../store/analysis';
 import type { FavoritePlace } from '../../lib/contactPlaces';
+import TermText from '../../components/TermText';
 
 export const S17_STORAGE_NOTE = '기록은 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라져요';
 export const S17_FULL_TITLE = '기록이 300건이에요';
@@ -237,8 +238,8 @@ export default function S17CallLogPage() {
                 <input inputMode="numeric" className={`${input} mt-1 w-full`} value={form.askingMan ?? ''} onChange={(e) => set({ askingMan: num(e.target.value) })} data-testid="log-asking" />
               </label>
               <label>
-                전용면적(㎡)
-                <input inputMode="decimal" className={`${input} mt-1 w-full`} value={form.areaM2 ?? ''} onChange={(e) => set({ areaM2: num(e.target.value) })} data-testid="log-area" />
+                <TermText text="전용면적(㎡)" />
+                <input aria-label="전용면적(㎡)" inputMode="decimal" className={`${input} mt-1 w-full`} value={form.areaM2 ?? ''} onChange={(e) => set({ areaM2: num(e.target.value) })} data-testid="log-area" />
               </label>
             </div>
             <div className="grid grid-cols-3 gap-2">

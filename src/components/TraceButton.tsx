@@ -1,6 +1,7 @@
 import type { Trace } from '../engine/types';
 import { MarkBadges } from './RuleMark';
 import { markKeys } from '../lib/ruleMark';
+import TermText from './TermText';
 
 /**
  * 숫자 옆 '근거' 버튼: 누르면 계산식·규칙(출처·확인일)·가정·경고를 펼친다(P2 trace 형식).
@@ -28,12 +29,14 @@ export default function TraceButton({
         <MarkBadges list={keys} small />
       </summary>
       <div className="mt-1 max-w-md space-y-1 rounded-control border border-border bg-white p-3 text-left text-ink-sub shadow-sm">
-        <p className="break-words text-ink">{trace.formula}</p>
+        <p className="break-words text-ink">
+          <TermText text={trace.formula} />
+        </p>
         {trace.rules.length > 0 && (
           <ul className="list-disc pl-4">
             {trace.rules.map((r) => (
               <li key={`${r.rule_key}-${r.version}`}>
-                {r.label} · {r.source_title} · 확인 {r.checked_on}
+                <TermText text={r.label} /> · {r.source_title} · 확인 {r.checked_on}
                 {r.verified ? '' : ' · 원문 대조 전'}
               </li>
             ))}
@@ -43,7 +46,7 @@ export default function TraceButton({
           <ul className="list-disc pl-4">
             {trace.assumptions.map((a) => (
               <li key={a.key}>
-                가정 · {a.label}: {a.value}
+                가정 · <TermText text={a.label} />: <TermText text={String(a.value)} />
               </li>
             ))}
           </ul>
@@ -51,7 +54,9 @@ export default function TraceButton({
         {trace.warnings.length > 0 && (
           <ul className="list-disc pl-4 text-warn-text">
             {trace.warnings.map((w) => (
-              <li key={w.code}>{w.message}</li>
+              <li key={w.code}>
+                <TermText text={w.message} />
+              </li>
             ))}
           </ul>
         )}

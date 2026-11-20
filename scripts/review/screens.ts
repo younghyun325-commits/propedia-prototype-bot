@@ -178,7 +178,9 @@ async function main(): Promise<void> {
     // P28: REVIEW_ONLY=p28이면 기존 83장은 건너뛰고 글자 배율·패널 검사만
     // P28.2: REVIEW_ONLY=tabs이면 지도 좌측 탭 줄 검사만
     const onlyTabs = process.env.REVIEW_ONLY === 'tabs';
-    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs;
+    // P29: REVIEW_ONLY=p29이면 쉬운 설명 창 캡처·위치 검사만
+    const onlyP29 = process.env.REVIEW_ONLY === 'p29';
+    const onlyP28 = process.env.REVIEW_ONLY === 'p28' || onlyTabs || onlyP29;
     const shots = onlyP28 ? [] : shotList();
     const layout: (Shot & LayoutCheck)[] = [];
     let lastPreset: PresetId | null = null;
@@ -230,7 +232,7 @@ async function main(): Promise<void> {
     await sleep(600);
     let k = 0;
     const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of onlyTabs ? [] : SCREENS) {
+    for (const screen of onlyTabs || onlyP29 ? [] : SCREENS) {
       const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
@@ -264,7 +266,7 @@ async function main(): Promise<void> {
       }
     }
     fs.mkdirSync(path.join(ROOT, 'docs', 'review'), { recursive: true });
-    if (!onlyTabs) {
+    if (!onlyTabs && !onlyP29) {
       fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), 'utf8');
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
       if (p28Bad.length) {
@@ -276,7 +278,7 @@ async function main(): Promise<void> {
     // P28.2: 지도 좌측 패널 탭 줄(창 1440, 패널 폭 × 글자 배율)
     const tabRows: TabFitRow[] = [];
     const s13 = SCREENS.find((x) => x.id === 'S13')!;
-    for (const panel of TAB_PANEL_WIDTHS) {
+    for (const panel of onlyP29 ? [] : TAB_PANEL_WIDTHS) {
       for (const scale of P28_SCALES) {
         await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
         await evalJs(
@@ -301,12 +303,57 @@ async function main(): Promise<void> {
         console.log(`[탭 ${tabRows.length}/9] 패널 ${panel} × ${scale}: 내용 ${f.content}/${f.clientWidth}${row.problems.length ? ` — ${row.problems.join('; ')}` : ''}`);
       }
     }
-    fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
-    const tabBad = tabRows.filter((r) => r.problems.length);
-    if (tabBad.length) {
-      process.exitCode = 1;
-      console.error(`P28.2 탭 검사 실패 ${tabBad.length}건(docs/review/TABS_P28_2.md)`);
-    } else console.log(`P28.2 탭 검사 ${tabRows.length}건 통과`);
+    if (!onlyP29) {
+      fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
+      const tabBad = tabRows.filter((r) => r.problems.length);
+      if (tabBad.length) {
+        process.exitCode = 1;
+        console.error(`P28.2 탭 검사 실패 ${tabBad.length}건(docs/review/TABS_P28_2.md)`);
+      } else console.log(`P28.2 탭 검사 ${tabRows.length}건 통과`);
+    }
+
+    // P29: 쉬운 설명 창을 연 상태(지도·S01·S06, 아주 크게·좁은 패널 포함) — 창이 화면 안에 다 들어오는지 + 캡처, 용어 사전 화면 캡처
+    if (!onlyP28 || onlyP29) {
+      const termRows: TermShotRow[] = [];
+      for (const shot of P29_TERM_SHOTS) {
+        const screen = SCREENS.find((x) => x.id === shot.screen)!;
+        await s('Emulation.setDeviceMetricsOverride', { width: shot.width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ ...p28Prefs(shot.panel), fontScale: shot.scale }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
+        const sel = screen.id === 'S13' ? '[data-testid="app-card-body"]' : 'main [data-term]';
+        const ready = `document.readyState === 'complete' && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText) && !!document.querySelector('${sel}')`;
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
+        await sleep(screen.id === 'S13' ? 2000 : 600);
+        const r = await evalJs<TermShotRow['probe']>(TERM_DIALOG_PROBE);
+        await sleep(800);
+        const m = await evalJs<TermShotRow['probe']>(TERM_DIALOG_MEASURE);
+        const row: TermShotRow = { ...shot, probe: m ?? (r ? { ...r, id: null } : null) };
+        termRows.push(row);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, termShotFile(shot)), Buffer.from(data, 'base64'));
+        console.log(`[쉬운 설명 ${termRows.length}/${P29_TERM_SHOTS.length}] ${termShotFile(shot)} — ${termRowProblem(row) ?? '화면 안'}`);
+      }
+      for (const g of P29_GLOSSARY_SHOTS) {
+        await s('Emulation.setDeviceMetricsOverride', { width: g.width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await evalJs(`localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: g.scale }))}); true`);
+        await s('Page.navigate', { url: `${origin}/glossary${g.hash}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="glossary-entry"]')`)) && Date.now() - t1 < 25_000) await sleep(250);
+        await sleep(600);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, g.file), Buffer.from(data, 'base64'));
+        console.log(`[용어 사전] ${g.file}`);
+      }
+      fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'TERM_P29.md'), termMarkdown(termRows), 'utf8');
+      const termBad = termRows.filter((x) => termRowProblem(x));
+      if (termBad.length) {
+        process.exitCode = 1;
+        console.error(`P29 쉬운 설명 창 검사 실패 ${termBad.length}건(docs/review/TERM_P29.md)`);
+      } else console.log(`P29 쉬운 설명 창 ${termRows.length}건 통과(창이 화면 안)`);
+    }
   } finally {
     try {
       cdp?.close();
@@ -324,6 +371,67 @@ async function main(): Promise<void> {
   }
 }
 
+
+// ── P29 쉬운 설명 창(지도·S01·S06) ───────────────────────────────
+export interface TermShot {
+  screen: ScreenId;
+  width: number;
+  scale: number;
+  panel: P28Panel;
+}
+/** 아주 크게(1.25)·좁은 패널(모두 최솟값)을 꼭 넣는다 */
+export const P29_TERM_SHOTS: readonly TermShot[] = [
+  { screen: 'S01', width: 1440, scale: 1, panel: 'default' },
+  { screen: 'S01', width: 900, scale: 1.25, panel: 'narrow' },
+  { screen: 'S06', width: 1280, scale: 1, panel: 'default' },
+  { screen: 'S06', width: 900, scale: 1.25, panel: 'narrow' },
+  { screen: 'S13', width: 1440, scale: 1, panel: 'default' },
+  { screen: 'S13', width: 1280, scale: 1.25, panel: 'narrow' },
+];
+export const P29_GLOSSARY_SHOTS = [
+  { file: 'p29-glossary-1280.png', width: 1280, scale: 1, hash: '' },
+  { file: 'p29-glossary-900-x1.25-district-unit-plan.png', width: 900, scale: 1.25, hash: '#district-unit-plan' },
+] as const;
+export const termShotFile = (x: TermShot) => `p29-term-${x.screen}-${x.width}-x${x.scale}-${x.panel}.png`;
+export interface TermShotRow extends TermShot {
+  probe: { id: string | null; left: number; right: number; top: number; bottom: number; iw: number; ih: number } | null;
+}
+/** 본문(지도는 왼쪽 패널·인스펙터 포함)의 첫 ? 버튼을 눌러 설명 창을 연다 */
+export const TERM_DIALOG_PROBE = `(() => {
+  const b = document.querySelector('main [data-testid^="term-btn-"]');
+  if (!b) return null;
+  b.scrollIntoView({ block: 'center', inline: 'nearest' });
+  b.click();
+  return { id: b.getAttribute('data-testid'), left: 0, right: 0, top: 0, bottom: 0, iw: innerWidth, ih: innerHeight };
+})()`;
+export const TERM_DIALOG_MEASURE = `(() => {
+  const d = document.querySelector('[role="dialog"][data-testid^="term-dialog-"]');
+  if (!d) return null;
+  const r = d.getBoundingClientRect();
+  return { id: d.getAttribute('data-testid'), left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), iw: innerWidth, ih: innerHeight };
+})()`;
+export function termRowProblem(r: TermShotRow): string | null {
+  const p = r.probe;
+  if (!p || !p.id) return '설명 창을 열지 못함';
+  if (p.left < 0 || p.top < 0 || p.right > p.iw || p.bottom > p.ih) return `창이 화면 밖(${p.left},${p.top}~${p.right},${p.bottom} / ${p.iw}×${p.ih})`;
+  return null;
+}
+export function termMarkdown(rows: readonly TermShotRow[]): string {
+  return [
+    '# P29 쉬운 설명 창 검사',
+    '',
+    '`npm run review:screens`(또는 `REVIEW_ONLY=p29`)가 시나리오 1에서 본문(지도는 왼쪽 패널·인스펙터)의 첫 ? 버튼을 눌러 설명 창을 열고,',
+    '창이 화면 안에 다 들어오는지 잰다. 캡처는 docs/screens/review/p29-term-*.png(git에 넣지 않음), 용어 사전 화면은 p29-glossary-*.png.',
+    '',
+    '| 화면 | 폭 | 배율 | 패널 | 연 용어 | 창 위치(왼·위~오른·아래) | 결과 |',
+    '| --- | ---: | ---: | --- | --- | --- | --- |',
+    ...rows.map((r) => {
+      const p = r.probe;
+      return `| ${r.screen} | ${r.width} | ${r.scale} | ${r.panel} | ${p?.id?.replace('term-dialog-', '') ?? '-'} | ${p ? `${p.left},${p.top}~${p.right},${p.bottom}` : '-'} | ${termRowProblem(r) ?? '화면 안'} |`;
+    }),
+    '',
+  ].join('\n');
+}
 
 // ── P28 글자 배율 × 폭 × 패널 너비: 가로 넘침·탭 한 줄 ─────────────────
 export const P28_WIDTHS = [900, 1280, 1440] as const;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import TermText, { TermNode } from '../TermText';
 
 interface Props {
   icon?: ReactNode;
@@ -31,7 +32,7 @@ export default function Card({
   return (
     <section
       className={`rounded-card border border-border bg-white px-6 py-6 ${className}`}
-      aria-labelledby={titleId}
+      aria-label={title}
       data-testid={testId}
     >
       <header className="mb-5 flex items-start gap-3">
@@ -41,10 +42,15 @@ export default function Card({
           </span>
         )}
         <div className="min-w-0 flex-1">
+          {/* P29 E: 제목의 사전 용어는 쉬운 설명(inline 자리). 영역 이름은 aria-label로 제목 글만(? 버튼 이름이 섞이지 않게) */}
           <h2 id={titleId} className="text-base font-semibold text-ink">
-            {title}
+            <TermText text={title} inline />
           </h2>
-          {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+          {subtitle && (
+            <p className="mt-0.5 text-sm text-ink-muted">
+              <TermNode>{subtitle}</TermNode>
+            </p>
+          )}
           {source && (
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="card-source">
               {source}

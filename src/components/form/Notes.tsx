@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { IconAlert, IconInfo } from '../Icons';
+import { TermNode } from '../TermText';
 
 /** ⓘ + 회색 안내 문구 */
 export function InfoNote({
@@ -14,7 +15,9 @@ export function InfoNote({
   return (
     <p className={`flex gap-2 text-sm leading-6 text-ink-muted ${className}`} data-testid={testId}>
       <IconInfo width={16} height={16} className="mt-1 shrink-0" />
-      <span>{children}</span>
+      <span>
+        <TermNode>{children}</TermNode>
+      </span>
     </p>
   );
 }
@@ -39,7 +42,7 @@ export function WarningBox({
     >
       <p className="flex items-center gap-2 text-sm font-medium text-warn-text">
         <IconAlert width={18} height={18} className="shrink-0" />
-        {title}
+        <TermNode>{title}</TermNode>
       </p>
       {children && (
         <div className="mt-1.5 pl-[26px] text-sm leading-6 text-ink-sub">{children}</div>

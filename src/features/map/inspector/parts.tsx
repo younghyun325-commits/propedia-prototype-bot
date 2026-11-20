@@ -1,6 +1,7 @@
 /** 인스펙터 공용 조각 (P16): 배지·섹션·키값 줄·스켈레톤·값 표기. 색은 토큰만. */
 import type { ReactNode } from 'react'
 import type { Badge as BadgeT } from '../api/feature'
+import TermText from '../../../components/TermText'
 
 const TONE: Record<BadgeT['tone'], string> = {
   brand: 'bg-brand-indigo/12 text-brand-indigo',
@@ -21,7 +22,9 @@ export function Section({ title, children, testId, aside }: { title: string; chi
   return (
     <section className="space-y-1.5" data-testid={testId}>
       <div className="flex items-center gap-2">
-        <h3 className="text-xs font-semibold text-ink-muted">{title}</h3>
+        <h3 className="text-xs font-semibold text-ink-muted">
+          <TermText text={title} />
+        </h3>
         {aside && <div className="ml-auto">{aside}</div>}
       </div>
       {children}

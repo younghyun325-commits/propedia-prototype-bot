@@ -69,3 +69,46 @@ export const MONEY_TERM_FORBIDDEN = ['내 자본', '투입금', '자기 자금',
 export function formulaDeductsDeposit(formula: string): boolean {
   return /−\s*(받을|받는|받은)?\s*보증금/.test(formula);
 }
+
+// ── P29 B 용어 사전 ────────────────────────────────────────────────
+// 목록(이름·한 줄 설명)은 glossaryTerms.ts, 자세한 글은 glossaryDetails.ts(설명 창을 열 때 받는 묶음).
+// 위 '내 돈' 세 개념과 보유 자산(합계)은 키·이름·정의를 그대로 두고 사전 항목(cash·equity·net-out-of-pocket·assets-total)이 이 값을 가져다 쓴다.
+
+export type GlossaryCategory = 'money' | 'home' | 'regulation' | 'planning' | 'map';
+export const GLOSSARY_CATEGORIES: readonly GlossaryCategory[] = ['money', 'home', 'regulation', 'planning', 'map'];
+export const GLOSSARY_CATEGORY_LABEL: Record<GlossaryCategory, string> = {
+  money: '돈·대출',
+  home: '집과 거래',
+  regulation: '규제',
+  planning: '도시계획',
+  map: '지도',
+};
+
+export interface GlossaryEntry {
+  /** 영문 소문자·하이픈. 예: 'ltv', 'land-permit-zone' */
+  id: string;
+  /** 화면에 쓰는 이름. 예: 'LTV' */
+  term: string;
+  /** 같은 뜻의 다른 표기. 예: ['주택담보인정비율'], ['토허제', '토허구역'] */
+  aka?: string[];
+  category: GlossaryCategory;
+  /** 한 줄 설명. 45자 안팎, 최대 60자 */
+  short: string;
+  /** 자세히. 3문장 이내 */
+  long?: string;
+  /** 반드시 '예를 들어'로 시작. 가상 숫자만 */
+  example?: string;
+  /** '나에게 왜 중요한가' 한 문장 */
+  whyItMatters?: string;
+  /** 다른 항목 id */
+  related?: string[];
+  /** 법령·공식 안내 링크(있을 때만) */
+  sourceUrl?: string;
+  /** 이번에 새로 쓴 항목은 모두 'draft' */
+  review: 'draft' | 'reviewed';
+}
+
+/** 가벼운 목록 칸(첫 묶음·<Term>이 쓰는 것) */
+export type GlossaryIndexEntry = Pick<GlossaryEntry, 'id' | 'term' | 'aka' | 'category' | 'short' | 'review'>;
+/** 설명 창을 열 때 받는 칸 */
+export type GlossaryDetail = Pick<GlossaryEntry, 'long' | 'example' | 'whyItMatters' | 'related' | 'sourceUrl'>;

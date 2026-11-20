@@ -109,6 +109,7 @@ npm run check:release
 - [x] **H-13** 첫 push 전 백업 브랜치 삭제 — **끝남(P26, 결정 (a) 그대로 push + 백업 bundle, confirmed)**(6절).
 - [ ] **H-14** (미리보기 보류) 금융회사 로고(상표) 표시 범위 확인 — 확인 전 배포라면 `bankLogos=false`도 선택지.
 - [ ] **H-51** (미리보기 보류) 서울 열린데이터 OA-23037 이용 조건 원문 확인(P24에서 H-03과 나눔, brokers.json·brokers-detail.json).
+- [ ] **H-52** (P29, 보류 가능·아직 open) 쉬운 설명 원고 검토 — 용어 사전 58개, docs/review/GLOSSARY_REVIEW.md. 설명 창마다 "쉬운 설명(검토 전)" 표시.
 
 ## 6. 배포 직전 정리 (명령은 적기만, 실행하지 않음)
 

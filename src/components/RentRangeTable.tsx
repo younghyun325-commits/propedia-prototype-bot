@@ -12,6 +12,7 @@ import {
   quartileCell,
 } from '../lib/rentRangeView';
 import { formatManShort } from '../lib/money';
+import TermText from './TermText';
 
 function Q({ q }: { q: RentRangeRow['jeonse']['deposit'] }) {
   const c = quartileCell(q);
@@ -38,9 +39,11 @@ function OneType({ rows, asset, bjd }: { rows: RentRangeRow[]; asset: AssetType;
         <thead className="text-xs text-ink-muted">
           <tr>
             <th className="px-2 py-1.5 font-normal">
-              {asset === 'officetel' ? '면적 구간' : '평형대'}
+              <TermText text={asset === 'officetel' ? '면적 구간' : '평형대'} />
             </th>
-            <th className="px-2 py-1.5 font-normal">전세 보증금</th>
+            <th className="px-2 py-1.5 font-normal">
+              <TermText text="전세 보증금" />
+            </th>
             <th className="px-2 py-1.5 text-right font-normal">전세 건수</th>
             <th className="px-2 py-1.5 font-normal">월세 보증금</th>
             <th className="px-2 py-1.5 font-normal">월세</th>
@@ -135,11 +138,13 @@ export default function RentRangeTable({
   const H = headingLevel === 3 ? 'h3' : 'h4';
   return (
     <section data-testid="dong-rent-ranges">
-      <H className="text-sm font-semibold text-ink">{title}</H>
+      <H className="text-sm font-semibold text-ink">
+        <TermText text={title} />
+      </H>
       <p className="text-xs text-ink-muted" data-testid="rent-range-basis">
-        {RANGE_BASIS_TEXT}
-        {file ? ` · ${file.period.from}~${file.period.to}` : ''}. {RANGE_MIDDLE_NOTE}. 거래 5건
-        미만은 ‘{RANGE_THIN_TEXT}’로 보여 줘요. 월세 칸을 누르면 보증금 구간별 월세를 볼 수 있어요.
+        <TermText text={RANGE_BASIS_TEXT} />
+        {file ? ` · ${file.period.from}~${file.period.to}` : ''}. <TermText text={RANGE_MIDDLE_NOTE} />. 거래 5건
+        미만은 ‘{RANGE_THIN_TEXT}’로 보여 줘요. <TermText text="월세 칸을 누르면 보증금 구간별 월세를 볼 수 있어요." />
       </p>
       {!file ? (
         <p className="mt-1 text-sm text-ink-muted">전월세 범위 자료 없음</p>

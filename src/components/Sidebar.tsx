@@ -7,6 +7,7 @@ import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { useSearchDialog } from '../store/searchDialog';
 import { DataDatesLazy } from '../lazyScreens';
 import { SOURCES_LINK_TEXT } from './Disclaimer';
+import { GLOSSARY_LINK_TEXT, GLOSSARY_PATH } from '../lib/termCopy';
 import {
   IconCheck,
   IconEdit,
@@ -292,6 +293,11 @@ export default function Sidebar({ current, collapsed, onToggle }: Props) {
         {!collapsed && (
           <Link to="/sources" className="mt-1 block text-xs text-ink-muted underline" data-testid="sidebar-sources-link">
             {SOURCES_LINK_TEXT}
+          </Link>
+        )}
+        {!collapsed && (
+          <Link to={GLOSSARY_PATH} className="mt-1 block text-xs text-ink-muted underline" data-testid="sidebar-glossary-link">
+            {GLOSSARY_LINK_TEXT}
           </Link>
         )}
       </div>

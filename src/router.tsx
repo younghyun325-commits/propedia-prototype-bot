@@ -4,7 +4,8 @@ import { Suspense } from 'react';
 import AppShell from './components/AppShell';
 import { SCREENS } from './screens';
 // P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
-import { NotFound, SCREEN_COMPONENTS, SourcesLazy } from './lazyScreens';
+import { GlossaryLazy, NotFound, SCREEN_COMPONENTS, SourcesLazy } from './lazyScreens';
+import { GLOSSARY_PATH } from './lib/termCopy';
 
 /** P19 F 자료 출처 화면(공개, 지연 로드) */
 export const SOURCES_PATH = '/sources';
@@ -96,6 +97,15 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
       element: (
         <Suspense fallback={null}>
           <SourcesLazy.Component />
+        </Suspense>
+      ),
+    },
+    {
+      // P29 D 용어 사전(공개, 지연 로드)
+      path: GLOSSARY_PATH,
+      element: (
+        <Suspense fallback={null}>
+          <GlossaryLazy.Component />
         </Suspense>
       ),
     },

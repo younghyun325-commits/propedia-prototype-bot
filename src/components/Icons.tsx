@@ -281,3 +281,11 @@ export const IconSkip = (p: P) => (
     <path d="M8 12h8" />
   </svg>
 );
+/** P29 C-3 쉬운 설명(물음표 말풍선) */
+export const IconHelp = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4" />
+    <path d="M12 16.8h.01" />
+  </svg>
+);

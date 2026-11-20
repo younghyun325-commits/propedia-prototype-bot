@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { TermNode } from '../TermText';
 import {
   MONEY_INPUT_MAX_MAN,
   formatInputNumber,
@@ -41,7 +42,10 @@ export default function MoneyInput({
   return (
     <div>
       <label htmlFor={id} className="mb-2 flex items-center gap-2 text-sm font-medium text-ink">
-        {label}
+        {/* P29 E: 이름표 글의 사전 용어는 쉬운 설명. 입력 칸 이름은 aria-label로 글만(? 버튼 이름이 섞이지 않게) */}
+        <span>
+          <TermNode inline>{label}</TermNode>
+        </span>
         {optional && (
           <span className="rounded bg-surface px-1.5 py-0.5 text-xs font-normal text-ink-muted ring-1 ring-border">
             선택
@@ -61,6 +65,7 @@ export default function MoneyInput({
           value={text}
           placeholder={placeholder}
           aria-describedby={descId}
+          aria-label={typeof label === 'string' ? label : undefined}
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             const n = parseMoneyInput(e.target.value);

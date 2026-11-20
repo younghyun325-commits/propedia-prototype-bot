@@ -30,6 +30,7 @@ import { getScreen, nextButtonLabel } from '../../screens';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FAV_KIND_TEXT } from './S13Favorites';
 import { usePrefetchScreen } from '../../components/usePrefetchScreen';
+import TermText from '../../components/TermText';
 
 export const S14_EMPTY = '아직 별표한 단지가 없어요';
 export const S14_GO_MAP = '지도로 가기';
@@ -47,7 +48,9 @@ export function favoriteMapUrl(f: Favorite): string {
 function Row({ label, value, testId }: { label: string; value: React.ReactNode; testId: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5 text-sm">
-      <dt className="text-ink-muted">{label}</dt>
+      <dt className="text-ink-muted">
+        <TermText text={label} />
+      </dt>
       <dd className="text-right font-medium" data-testid={testId}>
         {value}
       </dd>
@@ -203,14 +206,16 @@ function FavoriteCard({
           <div className="mt-2 text-sm text-ink-sub">
             <dt className="sr-only">교육 시설</dt>
             <dd data-testid="fav-edu">
-              {eduLine}
+              <TermText text={eduLine} />
               <span className="ml-1 text-xs text-ink-muted">(직선거리)</span>
             </dd>
           </div>
         )}
         {f.kind !== 'parcel' && (
           <div className="mt-2 text-sm">
-            <dt className="text-ink-muted">연결된 계획·사업 고시</dt>
+            <dt className="text-ink-muted">
+              <TermText text="연결된 계획·사업 고시" />
+            </dt>
             <dd data-testid="fav-gosi">
               {gosiLines.length ? (
                 <ul className="list-disc pl-5">

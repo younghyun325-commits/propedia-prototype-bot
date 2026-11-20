@@ -10,6 +10,8 @@ beforeAll(async () => {
   const path = expect.getState().testPath ?? '';
   if (path.includes('p18-lazy')) return;
   if (!/\.tsx$/.test(path)) return;
-  const { preloadAllScreens } = await import('../src/lazyScreens');
-  await preloadAllScreens();
+  const { preloadAllScreens, GlossaryLazy } = await import('../src/lazyScreens');
+  // P29: 용어 사전 화면과 쉬운 설명 자세한 글 묶음도 미리 받는다(설명 창이 바로 열리게)
+  const { loadTermDetails } = await import('../src/lib/termDetails');
+  await Promise.all([preloadAllScreens(), GlossaryLazy.load(), loadTermDetails()]);
 }, 60_000);

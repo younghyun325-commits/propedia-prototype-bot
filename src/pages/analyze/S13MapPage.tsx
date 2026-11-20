@@ -71,6 +71,7 @@ import { ZONE_REF_NOTE, prefChipText } from '../../config/education';
 import { appPointFor } from '../../features/map/state/appLayer';
 import { pointInFeature } from '../../features/map/map/focus';
 import type { Feature, FeatureCollection } from 'geojson';
+import TermText from '../../components/TermText';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 
@@ -78,7 +79,9 @@ const ASSET_TEXT = { apartment: '아파트', officetel: '오피스텔' } as cons
 function Num({ label, value, testId }: { label: string; value: ReactNode; testId: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-0.5">
-      <dt className="text-ink-muted">{label}</dt>
+      <dt className="text-ink-muted">
+        <TermText text={label} />
+      </dt>
       <dd className="font-semibold" data-testid={testId}>
         {value}
       </dd>
@@ -117,7 +120,7 @@ function DongPanel({
       <div>
         <h2 className="text-base font-semibold">{first.dong_name}</h2>
         <p className="text-xs text-ink-muted">
-          매수 후 {mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요
+          <TermText text={`매수 후 ${mode} · 조건은 매물 조건(S01)·지역 목록(S12)과 같아요`} />
         </p>
       </div>
       {summaries.map((s) => (
@@ -273,8 +276,10 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
     );
   const line = (label: string, value: string, src: string, testId: string) => (
     <li data-testid={testId}>
-      <span className="text-ink-muted">{label}</span> {value}
-      <span className="block text-xs text-ink-muted">{src}</span>
+      <span className="text-ink-muted">{label}</span> <TermText text={value} />
+      <span className="block text-xs text-ink-muted">
+        <TermText text={src} />
+      </span>
     </li>
   );
   return (
@@ -289,7 +294,7 @@ function EduCard({ e, f }: { e: ComplexEducation | undefined; f: ComplexEducatio
         )}
         {e.elem.zone && (
           <li className="text-xs text-warn-text" data-testid="card-edu-zone-note">
-            통학구역 판정은 참고용이에요. {ZONE_REF_NOTE}
+            <TermText text={`통학구역 판정은 참고용이에요. ${ZONE_REF_NOTE}`} />
           </li>
         )}
         {line('중학교', middleText(e), eduSourceLine(f, 'schools'), 'card-edu-middle')}
@@ -436,7 +441,7 @@ function AppCard({
       <EduCard e={edu} f={eduFile} />
       <p className="text-ink-muted">
         위치:{' '}
-        {p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'}
+        <TermText text={p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'} />
       </p>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TermNode } from '../TermText';
 
 export interface LimitRow {
   key: string;
@@ -41,7 +42,7 @@ export default function LimitTable({
                 scope="row"
                 className={`px-5 py-3.5 text-left font-normal ${hl ? 'text-primary-ink' : 'text-ink-sub'}`}
               >
-                {r.label}
+                <TermNode>{r.label}</TermNode>
               </th>
               <td className="px-5 py-3.5 text-right">
                 <span className="inline-flex items-center gap-3">

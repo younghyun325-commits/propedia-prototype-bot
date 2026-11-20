@@ -1,4 +1,5 @@
 /** 화면끼리 같이 쓰는 작은 조각 */
+import TermText, { TermNode } from '../../components/TermText';
 import { useState, type ReactNode } from 'react';
 import { FEATURES } from '../../config/features';
 import { bankLogoFit, bankLogoUrl } from '../../config/bankLogos';
@@ -19,7 +20,7 @@ export function AssumptionChips({ assumptions }: { assumptions: readonly TraceAs
           className="rounded border border-border bg-surface px-2 py-0.5 text-xs text-ink-sub"
           title={a.key}
         >
-          가정 · {a.label} {a.value}
+          가정 · <TermText text={a.label} /> <TermText text={a.value} />
         </span>
       ))}
     </span>
@@ -40,7 +41,9 @@ export function WarningsList({
       {warnings.map((w) => (
         <li key={w.code} className="flex gap-2 text-sm leading-6 text-warn-text" data-code={w.code}>
           <IconAlert width={16} height={16} className="mt-1 shrink-0" />
-          <span>{w.message}</span>
+          <span>
+            <TermText text={w.message} />
+          </span>
         </li>
       ))}
     </ul>
@@ -144,9 +147,13 @@ export function KV({
     <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5 last:border-b-0">
       <div className="min-w-0">
         <p className={`text-sm ${tone === 'warn' ? 'text-warn-dot' : 'text-ink-sub'}`}>
-          {label}
+          <TermNode inline>{label}</TermNode>
         </p>
-        {sub && <p className="mt-0.5 text-sm text-ink-muted">{sub}</p>}
+        {sub && (
+          <p className="mt-0.5 text-sm text-ink-muted">
+            <TermNode>{sub}</TermNode>
+          </p>
+        )}
       </div>
       <p
         className={`shrink-0 text-right text-sm font-medium ${
@@ -154,7 +161,7 @@ export function KV({
         }`}
         data-testid={testId}
       >
-        {value}
+        <TermNode>{value}</TermNode>
       </p>
     </div>
   );

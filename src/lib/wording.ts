@@ -55,6 +55,9 @@ export const FORBIDDEN_WORDS = [
   '협상 팁',
   // P24 B-1: '내 돈'은 현금·자기자본·필요한 내 돈 세 이름만(config/glossary.ts)
   ...MONEY_TERM_FORBIDDEN,
+  // P29 I(계획서 1장): 신호등은 평가가 아니라 "내가 고른 조건과 비교한 분류". '적합'은 '적합성' 같은 낱말과 겹쳐 넣지 않음
+  '부적합',
+  '추천 단지',
 ] as const;
 
 /**

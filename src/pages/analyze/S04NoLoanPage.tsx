@@ -7,6 +7,7 @@ import { formatMan } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
 import ScreenLayout from './ScreenLayout';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
+import TermText from '../../components/TermText';
 
 /** 대출 함께 보기 경로에서만 나오는 단계를 목업처럼 3개 묶음으로 보여 준다(대출 없음이면 건너뜀) */
 const SKIP_GROUPS = [
@@ -32,7 +33,9 @@ export default function S04NoLoanPage() {
       <p className="text-4xl font-bold leading-tight text-ink" data-testid="equity-big">
         {formatMan(equity)}
       </p>
-      <p className="mt-1 text-sm text-ink-muted">{ASSETS_TOTAL_LABEL} · 대출 0원</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        <TermText text={ASSETS_TOTAL_LABEL} /> · 대출 0원
+      </p>
       <table className="mt-5 w-full overflow-hidden rounded-card text-sm ring-1 ring-border">
         <caption className="sr-only">보유 자산 구성</caption>
         <tbody>
@@ -43,7 +46,7 @@ export default function S04NoLoanPage() {
           ].map(([label, v]) => (
             <tr key={label as string} className="border-b border-border last:border-b-0">
               <th scope="row" className="px-5 py-3.5 text-left font-normal text-ink-sub">
-                {label}
+                <TermText text={label as string} />
               </th>
               <td className="px-5 py-3.5 text-right font-medium text-ink">
                 {formatMan(v as number)}
@@ -71,7 +74,7 @@ export default function S04NoLoanPage() {
         {['취득세 등 세금', '중개보수', '등기·법무 비용'].map((x) => (
           <li key={x} className="flex items-center gap-2">
             <span className="h-3.5 w-3.5 rounded-full border border-ink-muted/60" />
-            {x}
+            <TermText text={x} />
           </li>
         ))}
       </ul>

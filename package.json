@@ -56,6 +56,7 @@
     "review:expected:check": "tsx scripts/review/expected.ts --check",
     "review:feasible": "tsx scripts/review/feasible.ts",
     "review:terms": "tsx scripts/review/terms.ts",
+    "review:glossary": "tsx scripts/review/glossary.ts",
     "review:screens": "tsx scripts/review/screens.ts",
     "import:logos": "tsx scripts/logos/import.ts",
     "verify": "npm run lint && npm test && npm run build && npm run check:dist -- --strict && npm run check:secrets && npm run review:expected -- --check",

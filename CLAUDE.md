@@ -394,6 +394,32 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P28.2) S13 좌측 패널 탭 줄: 글자 크기·이름은 그대로, 여백만 고정 px(탭 좌우 8px 하한·간격 2px 하한·줄 왼쪽 12px, 배율이 커져도 여백은 안 커짐). 기본 폭 320·보통은 스크롤 없이 5개(여유 2px 이상),
   크게·아주 크게·220px만 가로 스크롤. 탭 누르는 높이 36px 이상(줄 위 여백 6px를 탭 안으로). 흐린 가장자리는 가려진 쪽에만(src/features/map/panel/tabFade.ts `fadeEdges`, 1px 오차 허용,
   탭 줄 mask라 덮는 층 없음), scroll-padding-inline = 가장자리 폭 20px, 고른 탭 scrollIntoView, ←/→·Home/End. `review:screens`(REVIEW_ONLY=tabs) → docs/review/TABS_P28_2.md.
+- (P29 A) 상단 바: 자리가 모자라면 빵부스러기가 먼저 준다(`min-w-0 flex-1`, 잘린 글은 `title`), 오른쪽 버튼 묶음은 줄지 않는다(`shrink-0`). 상단 바 폭(@container)
+  720px 미만이면 자동 저장 글은 화면에서 숨기고(읽기 프로그램용 글은 남김) 아이콘만, 600px 미만이면 "쉬운 설명" 버튼 글을 숨기고 아이콘만(aria-label 유지).
+- (P29 B·C) **용어 사전은 src/config/glossaryTerms.ts(이름·다른 이름·분류·한 줄 설명·검토 상태)와 glossaryDetails.ts(자세히·예시·나에게 왜 중요한가·관련 용어·출처) 두 파일**,
+  타입은 glossary.ts `GlossaryEntry`(옛 '내 돈' 세 개념 키·이름·정의는 그대로, 사전 항목 cash·equity·net-out-of-pocket·assets-total이 그 값을 가져다 씀). 새로 쓴 항목은 `review: 'draft'`,
+  검토는 `npm run review:glossary` → docs/review/GLOSSARY_REVIEW.md(관문 H-52). 원고 검사는 src/lib/glossaryCheck.ts 한 곳(테스트·검토표 공용).
+  `<Term id>`(components/Term.tsx): 점선 밑줄 + ? 버튼(글자 없는 아이콘, aria-label "{이름} 쉬운 설명"), 누르기·Enter·Space로만 열고(마우스 올리기로는 안 열림) Esc·바깥 누르기로 닫으면
+  ? 버튼으로 포커스. 설명 창 role="dialog"·aria-labelledby, 화면 밖이면 위로 뒤집고 좌우는 화면 안. 검토 전이면 "쉬운 설명(검토 전)"(규칙 배지 '확인 전'과 다른 말, lib/termCopy.ts).
+  "쉬운 설명 항상 보기"(상단바, uiPrefs `termInline`, 기본 끔)는 `<Term inline>` 자리(입력 카드 제목·요약 이름)만. 표 칸·칩·지도 라벨에는 inline을 붙이지 않는다.
+- (P29 B-8) 용어 목록·찾기(glossaryTerms·termMatch)는 첫 화면 묶음에 넣지 않고 화면 묶음과 함께 받는다(lazyScreens `withGlossary`, lib/glossaryIndexStore.ts), 자세한 글은 설명 창을 열 때(lib/termDetails.ts).
+- (P29 E) **첫 등장 규칙**: 사전 용어(이름·다른 이름, 긴 이름 먼저)가 한 화면에 처음 나오는 자리는 `<Term>`. 글은 `<TermText text>`(components/TermText.tsx)로 감싸면 되고,
+  같은 용어의 두 번째부터는 lib/termRegistry.ts가 글자만 보인다(문서 순서로 맨 앞 하나만 설명). 누르는 요소(버튼·링크·탭·선택지·summary) 안에는 넣지 않는다. 입력 칸 이름표에 넣으면
+  입력 칸에 aria-label로 글만 준다(MoneyInput). 예외는 src/config/termExceptions.ts 한 곳(고유명사·누르는 요소·차트 축/범례/svg 글·법정 문구 인용 4가지, `data-proper-noun`·`data-quote`·
+  `data-chart-axis`). 검사 범위는 화면 본문(main)과 요약 패널, 시나리오 1, S13은 단지를 고른 기본 상태(tests/p29-term-coverage.test.tsx).
+- (P29 F) 색은 의미별로 src/config/colors.ts 한 곳(fitStatus·buildingAge·zones·gosiLink·infraRainbow7/9, `pickInk`)에 정의만. 화면 적용은 P32·P33, 옮길 곳 목록은 파일 맨 아래 주석.
+- (P29 G) 지도에 줌 숫자를 쓰지 않는다: "지도를 조금 더 확대하면 보여요" + [여기까지 확대](panel/ZoomHint.tsx, 그 레이어의 최소 줌으로 easeTo, 중심 유지). 숫자는 /dev/map에서만.
+- (P29 I) 금지어 '부적합'·'추천 단지'. '적합'은 넣지 않음('적합성'과 겹침).
+
+## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
+
+1. 한 문장 40자 안팎, 설명 하나는 3문장 이내.
+2. 정의 → 예시 → "나에게 왜 중요한가" 순서.
+3. 한자어·영어 약어는 풀어 쓴다. 예: LTV(집값 대비 대출 비율).
+4. 예시 숫자는 "예를 들어"를 붙인 **가상 숫자만** 쓴다. **`rules.yaml`에 있는 실제 규칙 값(비율·금액·연수)과 같은 숫자는 예시에 쓰지 않는다.** 실제 값이 필요하면 화면에서 규칙 배지와 함께 보여 줄 일이고, 사전에는 넣지 않는다.
+5. 확실하지 않은 영향은 "~할 수 있어요"로 쓴다. 법에 적힌 효과만 단정한다.
+6. 금지어 목록과 D1 용어 통일을 따른다('확인 전', '추정 범위', '보증금', '중개사무소' 등).
+7. **날짜·지역 범위·기간은 사전에 쓰지 않는다.** 예: "서울은 2026년 말까지" 같은 문장 금지. 규제의 실제 범위·기간은 P30의 `regulations.yaml`이 맡는다.
 
 ## 2. 기술 스택
 
@@ -476,6 +502,7 @@ src/dev/presets.ts         P19 검토용 시나리오 4개(개발 전용, /dev/p
 src/store/schema.ts        P19 store 상태 zod 스키마(프리셋·테스트용)
 src/config/dataSources.ts  P19 자료 출처 카드(/sources, src/pages/SourcesPage.tsx)
 scripts/review/            P19 dataStatus.ts(/dev/status·report:data)·report-data.ts·expected.ts(review:expected)·screens.ts(review:screens, CDP 헤드리스 Chrome, P20 가로 넘침 → docs/review/LAYOUT.md)
+                           P29 glossary.ts(review:glossary → docs/review/GLOSSARY_REVIEW.md), screens.ts 쉬운 설명 창 캡처(REVIEW_ONLY=p29 → docs/review/TERM_P29.md)
                            P20 rules-report.ts(report:rules)·feasible.ts(review:feasible)·terms.ts(review:terms)
 scripts/check-release.ts   P20 배포 관문·dist·키·H-03 대표자 점검(check:release). 관문은 data-src/release-gates.yaml
 src/engine/ruleSpy.ts      P20 규칙 사용 기록(테스트·감사용, 평소 아무것도 안 함)
@@ -528,6 +555,9 @@ src/lib/                   money.ts(금액 표기), fundingModel.ts(store→엔�
                            P16 benchmark.ts(비교 기준 이름·고지 문구·지수 선택지),
                            P18 contactPlaces.ts(즐겨찾기 장소·PNU·위치)·callScript.ts(통화 대본)·callLog.ts(기록 검증·호가 위치·CSV)
 src/config/                options.ts(선택지), preferences.ts(선호 조건·judgeable), stepInfo.ts, P18 wordingAllowlist.ts(금지어 고유명사 예외)
+                           P29 glossary.ts(타입·'내 돈' 개념)·glossaryTerms.ts·glossaryDetails.ts(용어 사전), termExceptions.ts(첫 등장 예외), colors.ts(의미별 색 정의)
+src/components/Term.tsx    P29 쉬운 설명(TermText.tsx 글 감싸기, TermInlineToggle.tsx 상단바 설정), src/pages/GlossaryPage.tsx(/glossary)
+src/lib/                   P29 termMatch.ts(용어 찾기)·termRegistry.ts(첫 등장)·glossaryIndexStore.ts·termDetails.ts(지연 로드)·glossaryCheck.ts(원고 검사)·termCopy.ts(문구)
 src/components/            AppShell, Sidebar, TopBar, StepHeader, SummaryPanel, ProgressChecklist, ConfirmDialog, SourceChip, Disclaimer, Icons,
                            ComplexSearchDialog(Ctrl K 지역·단지 검색, 열림 상태는 src/store/searchDialog.ts)
 src/components/form/       Card, OptionCardGroup, TileGroup, ChipGroup, Segmented, MoneyInput, Toggle, Accordion, Notes, FormulaRow, LimitTable, RuleChip
@@ -593,6 +623,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run report:rules`              | P20 rule-badges 테스트를 돌려 docs/RULE_USAGE.md·docs/RULE_VERIFICATION.md(민감도는 엔진 재계산). `-- --skip-render`면 지난 화면 결과 재사용 |
 | `npm run review:feasible`           | P20 시나리오 1 입력으로 조건 안 단지(동별) → docs/review/FEASIBLE.md, 즐겨찾기 1번 고르는 규칙 |
 | `npm run review:terms`              | P20 시나리오 4 × 17화면 렌더 텍스트의 용어 사용 현황 → docs/review/TERMS.md(보고만) |
+| `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
 | `npm run verify`                    | P24 커밋 전 검사: lint → test → build → check:dist --strict → check:secrets → review:expected --check(`&&`, 하나라도 실패하면 멈춤). `verify:quick`은 pre-commit 훅용(lint·docs-links·rule-badges·check:secrets) |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
 | `npm run import:logos`             | P22 `~/Downloads/bank logo`(읽기만) → public/logos/banks/*.webp·manifest.json(selection.yaml대로, 20KB·300KB 상한). `-- --select`로 inventory·selection 다시 쓰기 |
@@ -794,6 +825,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P24 검토 시작 전 마무리('내 돈' 세 개념·커밋 전 검사 verify·H-03 분리(H-51)·docs/review/START_HERE.md)** ← 완료(2026-11-16, 배포 없음)
 - **P25 검토 완료 기록(H-11)·남은 '내 돈' 문구·관문 결정 시트(GATES.md)·미리보기 배포 기준(check:release --preview)** ← 완료(2026-11-16, 배포 없음)
 - **P26 관문 결정 기록·H-06 참고 레이어 끔·루트 vercel.json·보유 자산 이름·백업 bundle(push는 멈춤 조건으로 대기)** ← 완료(2026-11-16, 배포 없음)
+- **P29 쉬운 말·색 기반(용어 사전·<Term>·/glossary·colors.ts·줌 안내 말투·상단 바 넘침)** ← 완료(2026-11-20, 배포 없음, 관문 H-52 open)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1197,3 +1229,14 @@ E: docs/deploy/VERCEL_PREVIEW.md(Vite·`npm run build`·`dist`·Node ≥20, 환�
 탭 높이 31.3 → 37.3px(줄 위 여백 12 → 6px, 탭 위 6px), fadeEdges·data-fade-left/right·탭 크기 ResizeObserver·scroll-padding-inline 20px·scrollIntoView·←/→·Home/End(roving tabIndex).
 review:screens에 탭 줄 검사(패널 220·320·480 × 배율 3, docs/review/TABS_P28_2.md, 고치기 전 TABS_P28_2_before.md) 9건 통과. 끝: 테스트 1,371개(+10, tests/p28-tab-fade), lint 경고 29, 첫 화면 JS 99.7KB.
 LAYOUT_P28 남은 1건(S08 900·1.25·넓은 패널, 상단 바 버튼 2px)은 P28.1b부터 있던 것이고 이번 범위 밖. check:release --preview 그대로(H-07·H-12).
+
+**2026-11-20 · P29** — 쉬운 말·색 기반. 배포 없음(push·vercel·remote 변경 안 함). 시작: cc2d98b, git 깨끗·다른 node 프로세스 없음, 테스트 1,371개·lint 경고 29·첫 화면 JS 99.7KB·review:screens 실패 1건(S08).
+A(P29a 298f1ab): S08 900px·1.25·넓은 패널에서 오른쪽 버튼 묶음(min-w-0)이 내용보다 좁게 줄어 '더 보기'가 창 밖 5px(scrollWidth 905) — 빵부스러기 `min-w-0 flex-1`+truncate+title, 버튼 묶음 shrink-0(1단계)로 해결,
+LAYOUT_P28 넘침 1 → 0. P29b에서 "쉬운 설명" 버튼을 더하며 3단계(@container: 720px 미만 저장 글 숨김·600px 미만 버튼 글 숨김)를 함께 넣음. G: 줌 문구 2곳(참고 레이어·버스정류장)을 쉬운 말 + [여기까지 확대]로.
+B: 용어 사전 58개(돈·대출 20·집과 거래 18·규제 5·도시계획 9·지도 6), 모두 draft, 출처 링크 21개(국가법령정보센터 조문)·빈 37개, 검사 문제 0(LTV B-5 문장의 60·6억만 규칙 값과 같아 이유와 함께 예외).
+C·D: <Term>·TermText·첫 등장 등록(termRegistry), 상단바 "쉬운 설명 항상 보기"(기본 끔), /glossary(검색·분류 탭·가나다순·#id). E: 시나리오 1에서 화면별 활성 Term S01 5·S02 7·S03 8·S04 9·S05 7·S06 8·S07 6·S08 8·
+S09 21·S10 12·S11 15·S12 21·S13 13·S14 9·S15 4·S16 15·S17 6(합 174). F: colors.ts(정의만), noData 흰 아이콘 대비 3.59:1이라 그대로. H: 새 관문 H-52(계획서 8장의 예정 번호와 다름, 대응표는 보고서). I: 금지어 '부적합'·'추천 단지', '적합'은 화면·자료 0곳.
+끝: 테스트 1,427개(+56), lint 0 오류·경고 29, 첫 화면 JS 103.3KB(+3.6KB, 용어 목록은 화면 묶음과 함께 받음), check:release --preview 막힘 H-07·H-12·H-52(새 관문, open).
+해석: 첫 등장 검사 범위는 화면 본문(main)+요약 패널(사이드바·상단 바는 모든 화면에 같은 껍데기라 밖). 출처 칩(규칙·출처 제목)은 고유명사, 고시 항목 제목·원문 인용은 법정 문구 인용, 차트 범례·svg 막대 설명은
+차트 글로 예외. 입력 칸 이름표에 Term을 넣은 곳은 입력 칸 aria-label로 글만. Card 영역 이름은 aria-labelledby 대신 aria-label(제목 글). docs/review/TERMS.md 숫자 변화(자기자본 179→173)는 P26 뒤 표를
+다시 만들지 않았던 것(HEAD 코드도 173)이고 이번 변경과 무관.

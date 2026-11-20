@@ -21,13 +21,18 @@ export default function SourceChip({ title, url, checkedOn }: Props) {
         className={`${cls} hover:border-primary-border hover:text-primary-ink`}
         title={url}
       >
-        <span className="truncate">{text}</span>
+        <span className="truncate" data-proper-noun="source-title">
+          {text}
+        </span>
       </a>
     );
   }
   return (
     <span className={`${cls} ${title ? '' : 'text-warn-text'}`}>
-      <span className="truncate">{text}</span>
+      {/* P29 E-3 출처 제목(고유명사, PROPER_NOUN_FIELDS)이라 쉬운 설명을 달지 않는다(config/termExceptions.ts) */}
+      <span className="truncate" data-proper-noun="source-title">
+        {text}
+      </span>
     </span>
   );
 }

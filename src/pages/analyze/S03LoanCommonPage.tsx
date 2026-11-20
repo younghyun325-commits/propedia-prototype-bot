@@ -22,6 +22,7 @@ import { useFundingView } from '../../lib/useFundingModel';
 import { useAnalysisStore, type LoanCommonInput } from '../../store/analysis';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { AssumptionChips } from './parts';
+import TermText from '../../components/TermText';
 
 export default function S03LoanCommonPage() {
   const l = useAnalysisStore((s) => s.loanCommon);
@@ -142,7 +143,7 @@ export default function S03LoanCommonPage() {
           result={`연 ${formatMan(h.value.capAnnualRaw)}까지`}
         />
         <p className="text-sm text-ink-sub" data-testid="dsr-headroom">
-          기존 대출 연 원리금 {ex ? formatMan(ex.value.totalMan) : '-'} · DSR 여유{' '}
+          기존 대출 연 원리금 {ex ? formatMan(ex.value.totalMan) : '-'} · <TermText text="DSR 여유" />{' '}
           <strong className="text-primary-ink">연 {formatMan(h.value.headroomMan)}</strong>
         </p>
         {ex && ex.trace.formula && <p className="text-xs text-ink-muted">{ex.trace.formula}</p>}
@@ -162,8 +163,8 @@ export default function S03LoanCommonPage() {
       <InfoNote className="mt-4">
         DSR(모든 대출의 연간 원리금 ÷ 연 소득)은 1금융권 {ratioText(tier1)}, 2금융권{' '}
         {ratioText(tier2)} 이하로 정해져요.
-        <RuleMark rules={[tier1, tier2].filter((r) => !!r).map((r) => toChipRule(r!))} testId="s03-dsr-note-mark" /> 스트레스 DSR 가산금리는 대출 종류·지역에 따라 다음
-        단계에서 반영해요.
+        <RuleMark rules={[tier1, tier2].filter((r) => !!r).map((r) => toChipRule(r!))} testId="s03-dsr-note-mark" />{' '}
+        <TermText text="스트레스 DSR 가산금리는 대출 종류·지역에 따라 다음 단계에서 반영해요." />
       </InfoNote>
     </Card>
   );

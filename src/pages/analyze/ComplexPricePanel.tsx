@@ -18,6 +18,7 @@ import { formatManShort } from '../../lib/money';
 import { occurrenceKeys, tradeKeyBase } from '../../lib/rowKeys';
 import { useAnalysisStore } from '../../store/analysis';
 import { focusRing } from '../../components/form/styles';
+import TermText from '../../components/TermText';
 
 const pctOfLog = (e: number) =>
   `${e >= 0 ? '+' : '−'}${Math.abs((Math.exp(e) - 1) * 100).toFixed(1)}%`;
@@ -290,7 +291,9 @@ function ApartmentPricePanel() {
       )}
       {recent.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs text-ink-muted">최근 실거래(눌러서 그 가격으로 채우기)</p>
+          <p className="text-xs text-ink-muted">
+            <TermText text="최근 실거래(눌러서 그 가격으로 채우기)" />
+          </p>
           <ul className="mt-1 space-y-1">
             {recent.map((t, i, all) => (
               <li key={occurrenceKeys(all, tradeKeyBase)[i]}>

@@ -56,6 +56,7 @@ import { useAnalysisStore } from '../../store/analysis';
 import ScreenLayout, { LoadingNote } from './ScreenLayout';
 import { FundingFirstNote, WarningsList } from './parts';
 import { ChosenFundingLine } from './FundingMixSection';
+import TermText from '../../components/TermText';
 
 type Ready = Extract<OpportunityModel, { ready: true }>;
 
@@ -97,7 +98,7 @@ function CoreCard({
     >
       <p className="mb-2 text-xs text-ink-sub" data-testid="core-mode">
         <span className="rounded border border-border px-1.5 py-0.5 font-medium text-ink">
-          활용 방식 {USE_MODE_LABEL[opp.use]}
+          활용 방식 <TermText text={USE_MODE_LABEL[opp.use]} />
         </span>{' '}
         활용 방식(매물 조건에서 고름)을 바꾸면 이 값이 달라져요.
       </p>
@@ -380,8 +381,7 @@ function BenchmarkTableCard({
         </p>
       )}
       <p className="mb-1 text-xs text-ink-muted">
-        단위 %. 기준 연 수익률 = 예금 세후 금리 또는 지수 연평균, 최대 하락 = 같은 기간 월말 값
-        기준.
+        <TermText text="단위 %. 기준 연 수익률 = 예금 세후 금리 또는 지수 연평균, 최대 하락 = 같은 기간 월말 값 기준." />
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs tabular-nums" data-testid="benchmark-table">
@@ -396,7 +396,7 @@ function BenchmarkTableCard({
                 '보유기간 총 필요 상승률',
               ].map((h) => (
                 <th key={h} className="px-1 py-1 font-normal first:text-left">
-                  {h}
+                  <TermText text={h} />
                 </th>
               ))}
             </tr>
@@ -410,7 +410,7 @@ function BenchmarkTableCard({
                 className={`border-t border-border ${r.current ? 'bg-primary-soft font-semibold text-primary-ink' : ''}`}
               >
                 <th className="px-1 py-1 text-left font-normal">
-                  {r.label}
+                  <TermText text={r.label} />
                   {r.current ? ' (지금)' : ''}
                   {r.note && (
                     <span className="block text-xs font-normal text-ink-muted">{r.note}</span>

@@ -90,7 +90,8 @@ describe('S12 지역 목록', () => {
     );
     await waitFor(() => expect(tableRows()).toHaveLength(14));
     expect(screen.getByTestId('s12-max-price')).toHaveTextContent('자금 계획 전');
-    expect(screen.getByText(S12_DISCLAIMER)).toBeInTheDocument();
+    // P29: 고지 글의 사전 용어(실거래 등)가 쉬운 설명(<Term>)으로 나뉘어 글 전체로 본다
+    expect(screen.getByTestId('s12-disclaimer').textContent).toContain(S12_DISCLAIMER);
     expect(requested.every((u) => u.startsWith('/data/'))).toBe(true);
   });
 

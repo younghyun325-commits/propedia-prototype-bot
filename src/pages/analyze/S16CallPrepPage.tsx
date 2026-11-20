@@ -42,6 +42,7 @@ import { getScreen, nextButtonLabel } from '../../screens';
 import { usePrefetchScreen } from '../../components/usePrefetchScreen';
 import type { FavoritePlace } from '../../lib/contactPlaces';
 import type { Broker } from '../../data/brokers';
+import TermText from '../../components/TermText';
 
 export const S16_STORAGE_NOTE = '켠 항목만 통화 대본에 들어가요. 이 내용은 이 기기에만 저장돼요';
 export const S16_REFERENCE_NOTE = '나만 보는 정보예요. 통화 대본에 들어가지 않아요';
@@ -50,7 +51,7 @@ export const S16_PICK = '위에서 중개사무소를 하나 골라 주세요';
 function RefLine({ text, asOf, testId, mark }: { text: string; asOf: string | null; testId: string; mark?: React.ReactNode }) {
   return (
     <li className="py-0.5" data-testid={testId}>
-      {text}
+      <TermText text={text} />
       {mark}
       {asOf && <span className="ml-1 text-xs text-ink-muted">(기준 {asOf})</span>}
     </li>
@@ -229,7 +230,9 @@ function PrepScreen({ item, place, broker }: { item: ContactPlanItem; place: Fav
         <ul className="mt-2 divide-y divide-border">
           {items.map((c) => (
             <li key={c.key} className="flex flex-wrap items-center gap-3 py-2 text-sm" data-testid={`cond-${c.key}`}>
-              <span className="w-36 text-ink-muted">{c.label}</span>
+              <span className="w-36 text-ink-muted">
+                <TermText text={c.label} />
+              </span>
               <span className="min-w-0 flex-1">
                 {c.key === 'moveIn' ? (
                   <input
@@ -249,7 +252,7 @@ function PrepScreen({ item, place, broker }: { item: ContactPlanItem; place: Fav
                     data-testid="budget-input"
                   />
                 ) : (
-                  (c.value ?? <span className="text-ink-muted">없음</span>)
+                  (c.value !== null && c.value !== undefined ? <TermText text={String(c.value)} /> : <span className="text-ink-muted">없음</span>)
                 )}
               </span>
               <label className="flex items-center gap-1.5 text-xs">
@@ -284,7 +287,9 @@ function PrepScreen({ item, place, broker }: { item: ContactPlanItem; place: Fav
                   put({ questions: entry.questions.map((x) => (x.id === q.id ? { ...x, checked: e.target.checked } : x)) })
                 }
               />
-              <span className="min-w-0 flex-1">{q.text}</span>
+              <span className="min-w-0 flex-1">
+                <TermText text={q.text} />
+              </span>
               <button type="button" className="text-xs disabled:opacity-30" disabled={i === 0} aria-label={`${q.text} 위로`} onClick={() => put({ questions: moveQuestion(entry.questions, q.id, -1) })}>
                 ↑
               </button>

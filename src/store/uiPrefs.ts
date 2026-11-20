@@ -30,6 +30,8 @@ export type PanelKey = keyof typeof PANEL_LIMITS;
 
 export interface UiPrefs {
   fontScale: FontScale;
+  /** P29 C-3 "쉬운 설명 항상 보기"(기본 끔): 켜면 <Term inline> 자리에서 한 줄 설명을 용어 밑에 */
+  termInline: boolean;
   widths: Record<PanelKey, number>;
   collapsed: Record<PanelKey, boolean>;
 }
@@ -43,7 +45,7 @@ export function defaultUiPrefs(): UiPrefs {
     widths[k] = PANEL_LIMITS[k].def;
     collapsed[k] = false;
   }
-  return { fontScale: 1, widths, collapsed };
+  return { fontScale: 1, termInline: false, widths, collapsed };
 }
 
 export function clampPanelWidth(key: PanelKey, w: number): number {
@@ -59,6 +61,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (!isRecord(raw)) return out;
   const fs = raw.fontScale;
   if (FONT_SCALES.some((f) => f.value === fs)) out.fontScale = fs as FontScale;
+  if (typeof raw.termInline === 'boolean') out.termInline = raw.termInline;
   const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
@@ -102,6 +105,7 @@ export function applyFontScale(scale: number): void {
 
 interface UiPrefsState extends UiPrefs {
   setFontScale: (s: FontScale) => void;
+  setTermInline: (v: boolean) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
@@ -109,7 +113,7 @@ interface UiPrefsState extends UiPrefs {
   reload: () => void;
 }
 
-const pick = (s: UiPrefsState): UiPrefs => ({ fontScale: s.fontScale, widths: s.widths, collapsed: s.collapsed });
+const pick = (s: UiPrefsState): UiPrefs => ({ fontScale: s.fontScale, termInline: s.termInline, widths: s.widths, collapsed: s.collapsed });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
   const commit = (patch: Partial<UiPrefs>) => {
@@ -122,6 +126,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
       commit({ fontScale });
       applyFontScale(fontScale);
     },
+    setTermInline: (termInline) => commit({ termInline }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),
