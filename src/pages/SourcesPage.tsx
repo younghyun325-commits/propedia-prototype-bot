@@ -51,6 +51,22 @@ export default function SourcesPage() {
                     {c.url}
                   </a>
                 </dd>
+                {c.links && c.links.length > 0 && (
+                  <>
+                    <dt className="text-ink-muted">근거 링크</dt>
+                    <dd>
+                      <ul className="space-y-0.5">
+                        {c.links.map((l) => (
+                          <li key={l.url}>
+                            <a href={l.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="break-all text-primary-ink underline" data-testid="source-link">
+                              {l.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </>
+                )}
                 <dt className="text-ink-muted">이 앱에서 한 가공</dt>
                 <dd>
                   <ul className="list-disc pl-4">

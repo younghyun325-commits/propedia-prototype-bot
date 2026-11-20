@@ -64,7 +64,7 @@ export type Manifest = {
   market?: MarketStatus
 }
 
-export type Source = { doc_id: string; short_title: string; pdf_page: number | null; page_image: string | null }
+export type Source = { doc_id: string; short_title: string; pdf_page: number | null; page_image: string | null; /** P30: 공고 원문 주소(자료에 있을 때, 인스펙터 "원문 보기") */ source_url?: string | null }
 export type Notice = {
   doc_id: string
   item_key: string

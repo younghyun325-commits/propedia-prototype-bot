@@ -179,3 +179,13 @@
   confirmed_by: null
   note: "정확성과 말투(쉬운 말 규칙, CLAUDE.md) 검토. 확인 방법 docs/review/GLOSSARY_REVIEW.md(npm run review:glossary). 검토한 항목은 src/config/glossaryTerms.ts review를 'reviewed'로. 미리보기 보류 근거: 설명 창마다 '쉬운 설명(검토 전)' 표시"
   affects: ["src/config/glossaryTerms.ts", "src/config/glossaryDetails.ts", "docs/review/GLOSSARY_REVIEW.md"]
+
+# P30 I-3: 규제 정보 원문 대조(계획서 v3 8장의 규제 관문 예정 번호와 다름 — 실제 최대값 다음 번호, 대응표는 P30 보고서). 화면 규제 문구마다 "확인 전"이 붙어 있으면 미리보기에서 보류 가능.
+- id: H-53
+  title: 규제 정보 원문 대조(regulations.yaml 3건) + 2026년 12월 정부 결정 반영
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조, 12월 결정 반영 뒤 verified true·verifiedOn·verifiedBy. 확인 방법 docs/plan/P30-regulation-sources.md와 regulations.yaml 출처 링크. 미리보기 보류 근거: 규제 칩·인스펙터·필지 패널·지역 목록마다 '확인 전' 표시"
+  affects: ["data-src/regulations.yaml", "public/data/regulations.json"]

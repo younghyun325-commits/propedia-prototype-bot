@@ -3,19 +3,19 @@
 P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 항목은 합쳤고 번호를 새로 매겼다(옛 P 단위 표기는 각 항목의 "출처"에 남김).
 다른 문서(REVIEW_CHECKLIST.md·docs/DEPLOY_PREP.md·CLAUDE.md·/dev/status)는 이 번호(`H-01` 형식)로 가리킨다. 번호를 바꾸면
 `tests/docs-links.test.ts`가 깨진 참조를 찾아 실패한다.
-**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-53**, P29에서 H-52를 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
+**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-54**, P30에서 H-53을 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
 문서 안 순서는 묶음(배포 전 필수·배포 후 가능·선택) 안에서 자유롭게 둔다(번호가 이어지지 않아도 된다).
 
 - **누가**: 영현님(제품 판단·검토) / 전문가(세무·대출·법률) / 디자이너(Figma) / 개발(코드 작업이 필요한 결정 뒤 실행)
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
-- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)는 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
+- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)는 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
 - **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
   `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -74,8 +74,14 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       확인 뒤 release-gates.yaml H-51을 confirmed로. — 누가: 영현님 · 어디서: data.seoul.go.kr OA-23037 페이지, data-src/broker-sources.md · 대략 20분
 - [ ] **H-52 쉬운 설명 원고 검토.** (P29, 계획서 v3 8장의 예정 번호와 다름 — 실제 최대값 다음 번호) 용어 사전 58개 항목(이후 P33·P36의 고시·구역·참고구역·용도지역 설명도 이 관문)의
       정확성과 말투를 본다. 고칠 문장은 `src/config/glossaryTerms.ts`(이름·한 줄 설명)·`glossaryDetails.ts`(나에게 왜 중요한가·예시·자세히·출처)에서 고치고, 다 본 항목은
-      `review: 'reviewed'`로 바꾼다. 출처 링크가 빈 항목(37개)과 국가법령정보센터 조문 링크가 맞는지도 본다. LTV 예시의 6억은 규칙 값(가격 구간 한도)과 같은 숫자라 바꿀지 정한다.
+      `review: 'reviewed'`로 바꾼다. 출처 링크가 빈 항목(37개)과 국가법령정보센터 조문 링크가 맞는지도 본다. LTV 예시는 P30에서 규칙 값과 겹치지 않는 가상 숫자(55%·20억·11억)로 바꿨다.
       미리보기 보류 가능(설명 창마다 "쉬운 설명(검토 전)" 표시). — 누가: 영현님 · 어디서: [docs/review/GLOSSARY_REVIEW.md](docs/review/GLOSSARY_REVIEW.md) · 대략 60분
+- [ ] **H-53 규제 정보 원문 대조 + 2026년 12월 정부 결정 반영.** (P30, 계획서 v3 8장의 예정 번호 H-54와 다름 — 실제 최대값 다음 번호) `data-src/regulations.yaml` 3건
+      (조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역)의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조한다. 지금 출처는 언론 보도 4건이라
+      화면마다 "확인 전" 배지가 붙어 있다. 맞으면 `verified: true`·`verifiedOn`·`verifiedBy`를 채우고(`npm run build:regulations`가 세 칸을 검사), release-gates.yaml H-53을 confirmed로.
+      **날짜가 정해진 할 일: 2026년 12월 정부 결정(지정 유지·연장 여부) 발표 직후 regulations.yaml의 `validUntil`·`pending`·`verified`를 갱신한다.**
+      갱신하지 않고 2027-01-01이 지나면 화면이 "지정 기간이 지났어요. 연장 여부 확인 전"으로 바뀐다. 세입자가 있는 집의 입주 유예 같은 예외는 원문 대조 뒤 넣는다(notes).
+      미리보기 보류 가능(규제 문구마다 "확인 전" 표시). — 누가: 영현님 · 어디서: [docs/plan/P30-regulation-sources.md](docs/plan/P30-regulation-sources.md)·regulations.yaml의 출처 링크 · 대략 40분
 
 ## 2. 배포 후 가능
 

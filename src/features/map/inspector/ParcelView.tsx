@@ -12,6 +12,11 @@ import { useMapStore } from '../state/useMapStore'
 import { EvidenceLine } from '../ui/EvidenceLine'
 import { Badge, Card, KV, Section, dot } from './parts'
 import { FEATURES } from '../../../config/features'
+import { regulationsLoader } from '../../../data/loadRegulations'
+import { regulationById } from '../../../data/regulations'
+import { regulationIdForItem } from '../../../config/regulationLinks'
+import { todaySeoulIso } from '../../../lib/regulationText'
+import RegulationSummary from '../../../components/RegulationSummary'
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('ko-KR'))
 const LAYERS = ['city', 'gu', 'dong', 'parcel'] as const
@@ -35,6 +40,8 @@ function Banner({ d }: { d: ParcelAt }) {
 
 function LayerNotices({ d }: { d: ParcelAt }) {
   const [open, setOpen] = useState<string | null>(null)
+  const regs = regulationsLoader.useData()
+  const today = todaySeoulIso()
   const counts = d.layer_counts
   if (!counts) return null
   return (
@@ -61,7 +68,18 @@ function LayerNotices({ d }: { d: ParcelAt }) {
           {(d.layer_items?.[open as (typeof LAYERS)[number]] ?? []).length === 0 ? (
             <p className="text-xs text-ink-muted">{UI.parcelView.itemsNone}</p>
           ) : (
-            d.layer_items![open as (typeof LAYERS)[number]].map((it) => (
+            d.layer_items![open as (typeof LAYERS)[number]].map((it) => {
+              // P30 D-2: 세 규제 항목은 regulations.yaml 문구(자료 파일 제목·기간 글은 쓰지 않음). 이 필지 판정은 위 토지거래허가 칸
+              const rid = regulationIdForItem(it.item_key)
+              if (rid) {
+                const reg = regulationById(regs.data, rid)
+                return (
+                  <Card key={it.item_key} className="!p-2">
+                    {reg ? <RegulationSummary reg={reg} variant="panel" today={today} /> : <p className="text-xs text-ink-muted">{UI.parcel.loading}</p>}
+                  </Card>
+                )
+              }
+              return (
               <Card key={it.item_key} className="!p-2">
                 <p className="text-xs font-semibold">{it.title}</p>
                 {it.effective_label && (
@@ -71,7 +89,8 @@ function LayerNotices({ d }: { d: ParcelAt }) {
                 )}
                 <EvidenceLine source={it.source} evidence={it.evidence} items={d.evidence} label={it.title} />
               </Card>
-            ))
+              )
+            })
           )}
         </div>
       )}

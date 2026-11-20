@@ -145,8 +145,10 @@ describe('P25 D 판정 조합', () => {
     const gates = readGates();
     const blocked = gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id);
     // P29 H: H-52(쉬운 설명 원고 검토)는 보류 가능이지만 아직 open이라 미리보기도 막는다(영현님이 보류 여부를 정할 때까지)
-    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52'].includes(id))).toEqual([]);
+    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53'].includes(id))).toEqual([]);
     expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
+    // P30 I-3: 규제 정보 원문 대조도 보류 가능·open
+    expect(gates.find((g) => g.id === 'H-53')).toMatchObject({ status: 'open', preview_waivable: true });
     expect(blocked).toEqual(expect.arrayContaining(['H-07', 'H-12']));
     expect(gates.filter((g) => !gatePasses(g, 'release')).map((g) => g.id)).toEqual(gates.filter((g) => g.status !== 'confirmed').map((g) => g.id));
     expect(gates.filter((g) => g.status === 'waived_preview').map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-09', 'H-10', 'H-14', 'H-51']);

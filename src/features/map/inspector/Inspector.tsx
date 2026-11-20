@@ -7,7 +7,7 @@
  * P17 아파트 단지: sel=apt:{단지키} → /api/v1/map/feature/apartment/apt:{단지키} (탭 하나)
  * P18 생활 인프라: sel=school:·station:·bus:·poi: → 불러온 레이어의 원자료 값 (API 없음, 탭 하나)
  */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link2, X } from 'lucide-react'
 import { useFeature, type Badge as BadgeT, type EvidenceItem, type Feature, type FeatureKind } from '../api/feature'
 import type { ParcelAt } from '../api/parcel'
@@ -28,6 +28,14 @@ import { ProjectView } from './ProjectView'
 import { RegulationView } from './RegulationView'
 import { switchDongAndRetry } from '../parcel/useParcelLookup'
 import FavoriteStar from '../../../components/FavoriteStar'
+import Term from '../../../components/Term'
+import { RegulationBadge } from '../../../components/RegulationSummary'
+import { useNotices } from '../api/map'
+import { regulationsLoader } from '../../../data/loadRegulations'
+import { regulationById, type RegulationId } from '../../../data/regulations'
+import { regulationIdForDoc } from '../../../config/regulationLinks'
+import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
+import { RegulationInfoView } from './RegulationInfoView'
 
 type HeadKind = FeatureKind | 'school' | 'station' | 'bus' | 'poi'
 const TABS: Record<HeadKind, string[]> = {
@@ -42,7 +50,7 @@ const TABS: Record<HeadKind, string[]> = {
 }
 
 type Head = { kind: HeadKind; title: string; subtitle: string | null; asOf: string; dataAsOf: string | null;
-  badges: BadgeT[]; unverified: boolean }
+  badges: BadgeT[]; unverified: boolean; /** P30: 이름 자리를 글 대신 요소로(규제 이름 <Term> + 확인 전 배지) */ titleNode?: ReactNode }
 
 function Header({ h }: { h: Head }) {
   const clear = useMapStore((s) => s.clearSelection)
@@ -66,7 +74,7 @@ function Header({ h }: { h: Head }) {
             <Badge text={UI.inspector.kind[h.kind] ?? h.kind} tone="brand" testId="inspector-kind" />
             {h.unverified && <Badge text={UI.inspector.unverified} tone="warn" testId="inspector-unverified" />}
           </div>
-          <h2 className="mt-1 text-base leading-snug font-semibold" data-testid="inspector-title">{h.title}</h2>
+          <h2 className="mt-1 text-base leading-snug font-semibold" data-testid="inspector-title">{h.titleNode ?? h.title}</h2>
           {h.subtitle && h.subtitle !== h.title && <p className="text-xs text-ink-muted">{h.subtitle}</p>}
         </div>
         <button type="button" className={btn} onClick={copy} aria-label={UI.inspector.copyLink} title={UI.inspector.copyLink} data-testid="inspector-copy">
@@ -323,6 +331,34 @@ function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
   )
 }
 
+/** P30 E-4 세 규제(config/regulationLinks.ts)는 regulations.yaml 화면. 자료 파일 문구는 쓰지 않고 원문은 링크로만 */
+function RegulationSelected({ docId, regId }: { docId: string; regId: RegulationId }) {
+  const regs = regulationsLoader.useData()
+  const notices = useNotices()
+  const today = todaySeoulIso()
+  if (regs.status === 'loading') return <Shell head={null} kind={null}>{() => <Skeleton />}</Shell>
+  const reg = regulationById(regs.data, regId)
+  if (!reg) return <Shell head={null} kind={null}>{() => <Message text={UI.inspector.error} testId="inspector-error" />}</Shell>
+  const t = regulationText(reg, 'inspector', today)
+  const originalUrl = notices.data?.items.find((n) => n.doc_id === docId)?.source.source_url ?? null
+  const head: Head = {
+    kind: 'regulation', title: reg.name, subtitle: null, asOf: today, dataAsOf: reg.asOf, badges: [], unverified: false,
+    titleNode: (
+      <>
+        <Term id={reg.glossaryId}>{reg.name}</Term>
+        <RegulationBadge text={t.badge} />
+      </>
+    ),
+  }
+  return (
+    <Shell key={`regulation:${docId}`} head={head} kind={null}>
+      {() => (
+        <RegulationInfoView reg={reg} today={today} originalUrl={originalUrl} />
+      )}
+    </Shell>
+  )
+}
+
 /** 생활 인프라 (P18): 학교·역·정류장·편의시설 — 불러온 레이어에서 찾는다 */
 const INFRA_LAYER: Record<string, 'schools' | 'stations' | 'bus_stops' | 'pois'> = {
   school: 'schools', station: 'stations', bus: 'bus_stops', poi: 'pois',
@@ -404,6 +440,8 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
             <AppCard sel={selected} />
             <p className="px-4 pb-4 text-xs text-ink-muted">원본 지도에 없는 단지라 실거래 차트는 없어요(이 앱 자료만 보여요)</p>
           </div>
+        ) : selected.kind === 'regulation' && regulationIdForDoc(selected.id) ? (
+          <RegulationSelected docId={selected.id} regId={regulationIdForDoc(selected.id)!} />
         ) : (INFRA_SELECT_KINDS as readonly string[]).includes(selected.kind) ? (
           <InfraSelected kind={selected.kind as 'school' | 'station' | 'bus' | 'poi'} fid={featureId(selected)} />
         ) : (

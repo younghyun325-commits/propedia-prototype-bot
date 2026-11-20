@@ -93,6 +93,8 @@ export const STATUS_FILES = [
   'rates.json',
   'indices.json',
   'rules.json',
+  // P30 규제 지정 정보(data-src/regulations.yaml)
+  'regulations.json',
 ] as const;
 
 /** 꺼 둔 기능(화면에서 "지금은 쓰지 않아요 + 이유"로만 보이는 것). 켜는 조건은 HUMAN_TODO 번호 */
@@ -158,6 +160,11 @@ function asOfOf(j: Record<string, unknown>): { v: string | null; field: string |
     ['coord.base_date', obj(j.coord).base_date],
   ];
   for (const [f, v] of cands) if (str(v)) return { v: str(v), field: f };
+  // P30 regulations.json: 항목별 asOf(확인한 날) 중 가장 늦은 날
+  if (Array.isArray(j.regulations)) {
+    const last = (j.regulations as unknown[]).map((r) => str(obj(r).asOf)).filter((x): x is string => !!x).sort().at(-1);
+    if (last) return { v: last, field: 'regulations[].asOf(가장 늦은 날)' };
+  }
   // rates.json: 시계열 마지막 달 중 가장 늦은 달
   if (Array.isArray(j.series)) {
     const last = (j.series as unknown[])
@@ -190,7 +197,7 @@ function asOfOf(j: Record<string, unknown>): { v: string | null; field: string |
   return { v: null, field: null };
 }
 
-const COUNT_FIELDS = ['rows', 'complexes', 'brokers', 'groups', 'features', 'buildings', 'documents', 'rules', 'series'];
+const COUNT_FIELDS = ['rows', 'complexes', 'brokers', 'groups', 'features', 'buildings', 'documents', 'rules', 'series', 'regulations'];
 
 function countOf(j: Record<string, unknown>): { n: number | null; field: string | null } {
   for (const k of COUNT_FIELDS) if (Array.isArray(j[k])) return { n: (j[k] as unknown[]).length, field: k };
@@ -369,6 +376,10 @@ export function dataStatusMarkdown(s: DataStatus): string {
     L.push(
       `| ${f.path} | ${kb(f.bytes)} | ${kb(f.gzip)} | ${cell(f.generated_at?.slice(0, 19))} | ${cell(f.source_as_of)}${f.as_of_field ? ` (${f.as_of_field})` : ''} | ${cell(f.count?.toLocaleString('en-US'))}${f.count_field ? ` (${f.count_field})` : ''} | ${f.excluded === null ? cell(f.excluded_detail) : `${f.excluded.toLocaleString('en-US')}: ${cell(f.excluded_detail)}`} |`,
     );
+  if (s.files.some((f) => f.path === 'regulations.json')) {
+    L.push('');
+    L.push('- `regulations.json`(원본 `data-src/regulations.yaml`, P30): 규제 지정 정보 3건, 출처는 언론 보도라 모두 확인 전. **다음 확인: 2026년 12월 정부 결정 발표 직후**(validUntil·pending·verified 갱신, HUMAN_TODO H-53).');
+  }
   L.push('');
   L.push('## 2. 규칙');
   L.push('');

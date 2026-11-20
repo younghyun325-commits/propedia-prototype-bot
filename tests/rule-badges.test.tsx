@@ -5,6 +5,8 @@
  *     - 값이 없는(null) 규칙 → 보이는 "반영 안 됨"류 문구(이유)
  *  2) 빠짐 검사: 그 화면에서 읽힌 미검증·null 규칙은 화면 어딘가에 표식이 있거나, NOT_SHOWN 허용 목록(이유)에 있어야 한다.
  *     "읽혔지만 그 규칙으로 만든 숫자가 이 화면에 없음"만 허용 목록에 둔다.
+ *  3) P30 규제 문구: regulations.yaml 문구가 보이는 칸([data-regulation] — 칩·요약·인스펙터·필지 패널 판정)마다, 그 규제가 확인 전(verified false)이면
+ *     같은 칸(칩·고시 항목·인스펙터 패널·카드) 안에 보이는 "확인 전"이 있어야 한다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +20,21 @@ import type { ScreenId } from '../src/screens';
 import { NOT_SHOWN, visibleText, CARD_SELECTOR, NULL_TEXT_RE, UNVERIFIED_TEXT_RE } from './helpers/ruleBadges';
 
 vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
+
+const REGULATIONS = new Map(
+  (JSON.parse(fs.readFileSync(path.resolve(__dirname, '../public/data/regulations.json'), 'utf8')) as {
+    regulations: { id: string; verified: boolean }[];
+  }).regulations.map((r) => [r.id, r]),
+);
+/** 규제 문구 칸 → 배지를 찾을 범위(가장 가까운 것) */
+const REGULATION_SCOPE = [
+  '[data-testid="regulation-chip"]',
+  '[data-testid="notice-chip"]',
+  '[data-testid="feed-card"]',
+  '[data-testid="gosi-item"]',
+  '[data-testid="parcel-land-permit"]',
+  '[data-testid="right-panel"]',
+].join(', ');
 
 const RULES = new Map(
   (JSON.parse(fs.readFileSync(path.resolve(__dirname, '../public/data/rules.json'), 'utf8')) as {
@@ -58,6 +75,14 @@ export async function auditScreen(p: PresetId, id: ScreenId): Promise<string[]> 
         problems.push(`${id} ${k}: 같은 카드에 "확인 전" 표시 없음 — …${vis.slice(0, 80)}…`);
       }
     }
+  }
+  // 3) P30 규제 문구 칸의 확인 전 배지
+  for (const el of document.querySelectorAll<HTMLElement>('[data-regulation]')) {
+    const reg = REGULATIONS.get(el.getAttribute('data-regulation') ?? '');
+    if (!reg || reg.verified) continue;
+    const box = (el.closest(REGULATION_SCOPE) as HTMLElement | null) ?? (el.closest(CARD_SELECTOR) as HTMLElement | null) ?? el;
+    const vis = visibleText(box);
+    if (!UNVERIFIED_TEXT_RE.test(vis)) problems.push(`${id} 규제 ${reg.id}: 같은 칸에 "확인 전" 표시 없음 — …${vis.slice(0, 80)}…`);
   }
   const allow = NOT_SHOWN[id] ?? {};
   for (const u of used.values()) {

@@ -122,6 +122,11 @@ import {
 import type { ComplexEducation, ComplexEducationFile } from '../../data/education';
 import { visibleEduColumns, type EduColumnId } from '../../lib/educationView';
 import TermText from '../../components/TermText';
+import RegulationSummary from '../../components/RegulationSummary';
+import { regulationsLoader } from '../../data/loadRegulations';
+import { regulationById } from '../../data/regulations';
+import { regulationIdForItem } from '../../config/regulationLinks';
+import { todaySeoulIso } from '../../lib/regulationText';
 
 export const S12_DISCLAIMER =
   '추정 시세는 실거래 기반 추정치이며, 계획·사업 고시는 공개된 고시 원문을 정리한 것이에요. 사업 일정·결과는 바뀔 수 있어요. 추정 없음 단지는 표에서 세지 않았어요.';
@@ -401,6 +406,28 @@ const SCOPE_TEXT = (i: GosiItem, saenghwal: string | null) =>
 function ItemLine({ i, gosi }: { i: GosiItem; gosi: GosiFile }) {
   const doc = gosi.documents.find((d) => d.doc_id === i.doc_id);
   const scope = SCOPE_TEXT(i, i.scope_ref[0] ?? null);
+  const regs = regulationsLoader.useData();
+  // P30 D-2: 세 규제 항목은 regulations.yaml 문구로(자료 파일 제목·근거 문장은 쓰지 않고 원문은 링크로만)
+  const rid = regulationIdForItem(i.item_key);
+  if (rid) {
+    const reg = regulationById(regs.data, rid);
+    return (
+      <li className="rounded-control border border-border bg-white p-3 text-sm" data-testid="gosi-item" data-item={i.item_key}>
+        {reg ? (
+          <RegulationSummary reg={reg} variant="panel" today={todaySeoulIso()} className="!text-sm" />
+        ) : (
+          <p className="text-xs text-ink-muted">불러오는 중</p>
+        )}
+        {doc?.source_url && (
+          <p className="mt-1 text-xs text-ink-muted">
+            <a href={doc.source_url} target="_blank" rel="noreferrer" className="underline">
+              원문 보기
+            </a>
+          </p>
+        )}
+      </li>
+    );
+  }
   return (
     <li
       className="rounded-control border border-border bg-white p-3 text-sm"

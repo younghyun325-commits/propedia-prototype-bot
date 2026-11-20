@@ -1,0 +1,93 @@
+# P30 규제 지정 정보(유일한 원본). 화면의 규제 이름·범위·기간 문구는 모두 이 파일에서 만든다
+# (src/lib/regulationText.ts). 상단 칩·고시 탭·필지 패널·인스펙터·S12가 같은 문구를 쓴다.
+#
+# - npm run build:regulations → public/data/regulations.json(zod 검사, 실패하면 빌드 실패). predev·prebuild에서 자동.
+# - 출처는 계획서 v3 부록의 언론 페이지라 3건 모두 verified: false("확인 전" 배지).
+#   원문(국토교통부 보도자료·관보·서울시 공고) 대조와 12월 결정 반영은 관문 H-53(HUMAN_TODO).
+# - 이 표에 없는 사실(입주 기한, 세입자가 있는 집의 예외, 4개 구의 처음 지정일 등)은 넣지 않는다.
+#   필요하면 notes에 "원문 확인 필요: …"로 할 일만 적는다.
+# - 날짜는 YYYY-MM-DD. 끝나는 날(validUntil)이 지나면 화면이 "지정 기간이 지났어요. 연장 여부 확인 전"으로 바꾼다.
+# - plain(쉬운 설명)은 용어 사전 한 줄 설명과 같은 문장이다(날짜·지역 범위를 넣지 않는다).
+
+- id: adjusted-area
+  name: 조정대상지역
+  glossaryId: adjusted-area
+  plain: 나라가 집값 흐름을 보고 대출·세금 규칙을 더 엄격하게 적용하는 지역이에요.
+  scope:
+    label: 서울 25개 구 전체
+    detail: 강남·서초·송파·용산 4개 구는 그 전부터 지정, 나머지 21개 구는 2025-10-16 새로 지정
+    gangnamIncluded: true
+  effectiveFrom: 2025-10-16
+  validUntil: null
+  pending: 정부가 지정 유지 여부를 연말까지 검토해 2026년 12월에 결론 낼 예정
+  sources:
+    - title: 주간경향 — 서울 전체 토지거래허가구역 지정
+      url: https://weekly.khan.co.kr/article/202510151031001
+    - title: 데일리안 — 10·15 대책 Q&A
+      url: https://www.dailian.co.kr/news/view/1559585/
+    - title: 뉴스핌 — 국토교통부 "지정 연장 12월 결론"
+      url: https://www.newspim.com/news/view/20261113001166
+      publishedOn: 2026-11-13
+  asOf: 2026-11-20
+  verified: false
+  notes:
+    - "원문 확인 필요: 4개 구의 처음 지정일과 이번 지정 공고 번호"
+
+- id: overheated-district
+  name: 투기과열지구
+  glossaryId: speculation-zone
+  plain: 투기가 몰릴 수 있다고 보고 조정대상지역보다 더 강한 규칙을 적용하는 지역이에요.
+  scope:
+    label: 서울 25개 구 전체
+    detail: 강남·서초·송파·용산 4개 구는 그 전부터 지정, 나머지 21개 구는 2025-10-16 새로 지정
+    gangnamIncluded: true
+  effectiveFrom: 2025-10-16
+  validUntil: null
+  pending: 정부가 지정 유지 여부를 연말까지 검토해 2026년 12월에 결론 낼 예정
+  sources:
+    - title: 주간경향 — 서울 전체 토지거래허가구역 지정
+      url: https://weekly.khan.co.kr/article/202510151031001
+    - title: 데일리안 — 10·15 대책 Q&A
+      url: https://www.dailian.co.kr/news/view/1559585/
+    - title: 뉴스핌 — 국토교통부 "지정 연장 12월 결론"
+      url: https://www.newspim.com/news/view/20261113001166
+      publishedOn: 2026-11-13
+  asOf: 2026-11-20
+  verified: false
+  notes:
+    - "원문 확인 필요: 4개 구의 처음 지정일과 이번 지정 공고 번호"
+
+- id: land-permit-seoul-apt
+  name: 서울 전역 아파트 토지거래허가구역
+  glossaryId: land-permit-zone
+  plain: 이 구역에서 아파트를 사려면 먼저 구청의 허가를 받아야 해요.
+  scope:
+    label: 서울 전역 아파트
+    detail: 서울 25개 구의 아파트와, 같은 단지 안에 아파트가 1개 동 이상 있는 연립·다세대
+    gangnamIncluded: true
+  target:
+    includes:
+      - 아파트
+      - 같은 단지 안에 아파트가 1개 동 이상 있는 연립·다세대
+    excludes:
+      - 오피스텔
+      - 아파트 단지 밖의 단독·다가구·연립·다세대
+  obligations:
+    - 허가받아 사면 2년 동안 직접 살아야 함
+  effectiveFrom: 2025-10-20
+  validUntil: 2026-12-31
+  pending: 정부가 연장 여부를 2026년 12월에 결론 낼 예정
+  sources:
+    - title: 주간경향 — 서울 전체 토지거래허가구역 지정
+      url: https://weekly.khan.co.kr/article/202510151031001
+    - title: 데일리안 — 10·15 대책 Q&A
+      url: https://www.dailian.co.kr/news/view/1559585/
+    - title: 이코노미스트 — 오피스텔 제외, 단지 안 연립·다세대 포함
+      url: https://economist.co.kr/article/view/ecn202510180019
+    - title: 뉴스핌 — 국토교통부 "지정 연장 12월 결론"
+      url: https://www.newspim.com/news/view/20261113001166
+      publishedOn: 2026-11-13
+  asOf: 2026-11-20
+  verified: false
+  notes:
+    - "원문 확인 필요: 세입자가 있는 집의 입주 유예 같은 예외, 입주 기한"

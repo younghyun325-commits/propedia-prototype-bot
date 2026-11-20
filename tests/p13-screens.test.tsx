@@ -21,7 +21,7 @@ vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-tes
 
 const DATA = path.resolve(__dirname, '../public/data');
 const read = (...p: string[]) => fs.readFileSync(path.join(DATA, ...p), 'utf8');
-const files: Record<string, string> = { '/data/rules.json': read('rules.json'), '/data/rates.json': read('rates.json') };
+const files: Record<string, string> = { '/data/rules.json': read('rules.json'), '/data/rates.json': read('rates.json'), '/data/regulations.json': read('regulations.json') };
 for (const k of ['mortgage', 'credit', 'deposit', 'savings']) files[`/data/products/${k}.json`] = read('products', `${k}.json`);
 for (const k of ['rent-compare', 'complexes', 'index', 'estimates', 'gosi', 'trades', 'officetels', 'officetels-complexes', 'officetel-estimates', 'officetel-rent-compare', 'rent-ranges'])
   files[`/data/gangnam/${k}.json`] = read('gangnam', `${k}.json`);
@@ -125,7 +125,9 @@ describe('P13 S13 동네 지도', () => {
     expect(await screen.findByTestId('notice-list')).toBeInTheDocument();
     // 원문 쪽 이미지 링크는 없다
     expect(document.querySelector('a[href^="/pages/"]')).toBeNull();
-    expect((await screen.findAllByText(/원문 이미지는 이 앱에 없음/, {}, { timeout: 8000 })).length).toBeGreaterThan(0);
+    // P30: 서울 전역 규제 3건은 regulations.yaml 문구(규제 요약)로 보이고, 자료 파일 제목("21개 구 신규")은 보이지 않는다
+    await waitFor(() => expect(screen.getByTestId('notice-list').querySelectorAll('[data-testid="regulation-summary"]').length).toBe(3), { timeout: 8000 });
+    expect(screen.getByTestId('notice-list').textContent).not.toMatch(/21개 구 신규/);
     // 같은 출처 /data/만 불러왔다(배경 키 /api/map-config는 지도(가짜)에서만)
     expect(requested.every((u) => u.startsWith('/data/'))).toBe(true);
   });

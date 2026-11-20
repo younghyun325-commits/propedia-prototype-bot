@@ -27,6 +27,8 @@ export interface DataSourceCard {
   url: string;
   /** 이 앱에서 한 가공 */
   processing: string[];
+  /** P30 근거 링크(여러 건일 때, 검색어 없는 주소만) */
+  links?: { title: string; url: string }[];
 }
 
 export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
@@ -222,6 +224,29 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     processing: [
       '좌표계 변환(EPSG:5174 → WGS84)·소수 6자리 반올림, 도형 자르기·단순화 없음',
       '강남구에 걸친 도형만 고르고 완전히 같은 행은 하나만 남김, 출처 표시용 필드를 덧붙임',
+    ],
+  },
+  {
+    // P30 I-1 data-src/regulations.yaml(출처는 계획서 v3 부록, 원문 대조는 관문 H-53)
+    id: 'regulations',
+    name: '규제 지정 정보(조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역)',
+    provider: '언론 보도 4건(주간경향·데일리안·이코노미스트·뉴스핌) — 원문은 국토교통부·서울특별시 공고',
+    ids: [],
+    used: '규제 이름·적용 범위·대상·기간·예정된 결정(지도 규제 칩·인스펙터·필지 패널·지역 목록)',
+    asOf: '2026-11-20 확인',
+    asOfCheck: { file: 'regulations.json', field: 'regulations.0.asOf' },
+    terms: '기사 본문을 옮기지 않고 사실(범위·대상·기간)만 적음. 원문(국토교통부 보도자료·관보·서울시 공고) 대조 전',
+    url: 'https://www.molit.go.kr',
+    links: [
+      { title: '주간경향 — 서울 전체 토지거래허가구역 지정', url: 'https://weekly.khan.co.kr/article/202510151031001' },
+      { title: '데일리안 — 10·15 대책 Q&A', url: 'https://www.dailian.co.kr/news/view/1559585/' },
+      { title: '이코노미스트 — 오피스텔 제외, 단지 안 연립·다세대 포함', url: 'https://economist.co.kr/article/view/ecn202510180019' },
+      { title: '뉴스핌 — 국토교통부 "지정 연장 12월 결론"', url: 'https://www.newspim.com/news/view/20261113001166' },
+    ],
+    processing: [
+      '확인 상태: 3건 모두 원문 대조 전이라 화면에 "확인 전" 배지를 붙임',
+      '끝나는 날이 지나면 "지정 기간이 지났어요. 연장 여부 확인 전"으로 바꿈(자동)',
+      '2026년 12월 정부 결정이 나오면 이 자료만 고치면 지도·필지 패널·지역 목록 문구가 함께 바뀜',
     ],
   },
 ];

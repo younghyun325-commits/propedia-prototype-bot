@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-16T12:02:17.590Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-20T08:55:04.299Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -19,15 +19,18 @@
 | gangnam/officetels-complexes.json | 93.4KB | 13.7KB | 2026-11-15T04:04:06 | 2026-11 (period.to) | 218 (complexes) | - |
 | gangnam/complex-education.json | 609.0KB | 45.7KB | 2026-11-16T03:10:43 | 2026-11-15 (sources.*.as_of(가장 늦은 날)) | 862 (complexes) | 20,079: schools_not_operating 0, schools_no_coord 0, libraries_no_coord_nationwide 111, academies_outside_area 19968, zones_without_school_link 0, complexes_in_two_or_more_zones 0 |
 | gangnam/school-zones.geojson | 49.0KB | 11.8KB | - | - | 41 (features) | - |
-| gangnam/brokers.json | 535.1KB | 80.5KB | 2026-11-16T11:04:32 | 2026-11-16 (source_as_of) | 2,947 (brokers) | 36: not_open 16, disposition 0, outside_sgg 19, no_address 0, duplicate_reg_no 1 |
-| gangnam/brokers-detail.json | 335.9KB | 40.8KB | 2026-11-16T11:04:32 | - | 2,947 (details) | - |
-| gangnam/bjd-adjacency.json | 1.0KB | 0.3KB | 2026-11-16T11:04:32 | - | 14 (adjacency) | - |
+| gangnam/brokers.json | 535.1KB | 80.5KB | 2026-11-16T12:24:58 | 2026-11-16 (source_as_of) | 2,947 (brokers) | 36: not_open 16, disposition 0, outside_sgg 19, no_address 0, duplicate_reg_no 1 |
+| gangnam/brokers-detail.json | 335.9KB | 40.8KB | 2026-11-16T12:24:58 | - | 2,947 (details) | - |
+| gangnam/bjd-adjacency.json | 1.0KB | 0.3KB | 2026-11-16T12:24:58 | - | 14 (adjacency) | - |
 | gangnam/complexes.json | 376.9KB | 34.9KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 713 (complexes) | - |
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
 | rules.json | 27.7KB | 3.6KB | 2026-11-16T11:55:41 | - | 44 (rules) | - |
+| regulations.json | 4.8KB | 1.3KB | - | 2026-11-20 (regulations[].asOf(가장 늦은 날)) | 3 (regulations) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
+
+- `regulations.json`(원본 `data-src/regulations.yaml`, P30): 규제 지정 정보 3건, 출처는 언론 보도라 모두 확인 전. **다음 확인: 2026년 12월 정부 결정 발표 직후**(validUntil·pending·verified 갱신, HUMAN_TODO H-53).
 
 ## 2. 규칙
 
