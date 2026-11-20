@@ -135,7 +135,11 @@ export function computeFunding(s: AnalysisSections, ctx: FundingContext): Fundin
     disposableMan: n0(f.disposableAssetsMan),
     returningMan: n0(f.returningDepositMan),
   };
-  const equityMan = equityParts.cashMan + equityParts.disposableMan + equityParts.returningMan;
+  // P31 보유 자산(합계) 직접 값(질문 3개·조건 칩)이 있으면 그 값, 없으면 세부의 합(기존과 같음)
+  const equityMan =
+    f.totalAssetsMan !== undefined && f.totalAssetsMan !== null
+      ? f.totalAssetsMan
+      : equityParts.cashMan + equityParts.disposableMan + equityParts.returningMan;
   const include = includedLoans(s);
 
   const products = ctx.products ?? [];

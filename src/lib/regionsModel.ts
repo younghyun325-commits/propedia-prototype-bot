@@ -32,13 +32,19 @@ export function eduPrefsOf(s: Pick<AnalysisSections, 'preferences'>): EduPref[] 
   return normalizeEduPrefs(s.preferences?.education ?? []);
 }
 
+/** P31 판정에 넣는 교육 항목: '꼭'만('있으면 좋음'은 세지 않음 — P32 신호등 노랑에서 씀) */
+export function mustEduPrefsOf(s: Pick<AnalysisSections, 'preferences'>): EduPref[] {
+  const lv = s.preferences?.levels ?? {};
+  return eduPrefsOf(s).filter((p) => lv[p.key] !== 'nice');
+}
+
 /** 교육 자료 캐시(같은 파일이면 같은 묶음) */
 const eduDataCache = new WeakMap<ComplexEducationFile, ReturnType<typeof educationDataOf>>();
 export function educationInput(
   s: Pick<AnalysisSections, 'preferences'>,
   file: ComplexEducationFile | null | undefined,
 ): RegionsInput['education'] {
-  const prefs = eduPrefsOf(s);
+  const prefs = mustEduPrefsOf(s);
   if (!prefs.length || !file) return null;
   let data = eduDataCache.get(file);
   if (!data) {
@@ -63,6 +69,12 @@ export const REGION_BAND_CHIPS: { band: AreaBand; label: string }[] = [
  * 대출 여부를 고르기 전이거나 계산이 끝나지 않았으면 null(S12 상단 안내, 조건 필터 없이 표).
  */
 export function maxPurchasePrice(s: AnalysisSections, m: FundingModel | null): number | null {
+  if (!m || s.funding.loanChoice === undefined) return null;
+  return computedMaxPurchase(s, m);
+}
+
+/** 자료로 계산한 최대 매입가(가격 기준 고정값과 상관없이). P31 칩의 자동값·제안 */
+export function computedMaxPurchase(s: AnalysisSections, m: FundingModel | null): number | null {
   if (!m || s.funding.loanChoice === undefined) return null;
   if (!(m.include.mortgage || m.include.credit)) return m.equityMan > 0 ? m.equityMan : null;
   if (!m.maxPrice || isPending(m.maxPrice)) return null;
@@ -106,7 +118,24 @@ export function officetelRegionBand(s: AnalysisSections): OfficetelBand {
   return s.regions.officetelBand ?? selBand ?? DEFAULT_OFFICETEL_BAND;
 }
 
+/**
+ * P31 가격 기준(price.limit)이 무엇을 가리키는지: 아파트를 실거주로 보면 최대 매입가, 그 밖(전세·월세·오피스텔만)은 보유 자산.
+ * 조건 칩에서 고정한 값(regions.limitOverrideMan)은 이 자리에 들어간다(없으면 자료로 계산한 값 그대로 — 기존 숫자 그대로).
+ */
+export type LimitTarget = 'max_purchase' | 'assets';
+export function limitTargetOf(s: AnalysisSections): LimitTarget {
+  return listingUse(s) === 'live' && (s.listing?.assetTypes ?? ['apartment']).includes('apartment')
+    ? 'max_purchase'
+    : 'assets';
+}
+const limitOverride = (s: AnalysisSections): number | null => {
+  const v = s.regions?.limitOverrideMan;
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+};
+
 export function buildRegionsInput(args: {
+  /** P31 평형대 바꿔 계산(여러 평형대·조건 넓혀 보기). 없으면 regionBand */
+  band?: AreaBand;
   sections: AnalysisSections;
   model: FundingModel | null;
   ctx: OppCtx | null;
@@ -126,11 +155,13 @@ export function buildRegionsInput(args: {
   ]
     .map(([bjd_code, dong_name]) => ({ bjd_code, dong_name }))
     .sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
-  const maxPriceMan = maxPurchasePrice(s, m);
+  const ov = limitOverride(s);
+  const target = limitTargetOf(s);
+  const maxPriceMan = ov !== null && target === 'max_purchase' ? ov : maxPurchasePrice(s, m);
   const months = args.index?.months ?? [];
   const mode = listingUse(s);
   const dep = isDepositMode(mode);
-  const equityMan = m && m.equityMan > 0 ? m.equityMan : null;
+  const equityMan = ov !== null && target === 'assets' ? ov : m && m.equityMan > 0 ? m.equityMan : null;
   const requiredGrowth =
     m && ctx && (dep ? equityMan !== null : maxPriceMan !== null)
       ? (a: {
@@ -162,7 +193,7 @@ export function buildRegionsInput(args: {
     assetType: 'apartment',
     changeWindow: months.length ? { from: months[0]!.month, to: args.index!.base_month } : null,
     gosi: args.gosi,
-    band: regionBand(s),
+    band: args.band ?? regionBand(s),
     maxPriceMan,
     gradeABOnly: s.regions.gradeABOnly ?? false,
     requiredGrowth,
@@ -182,6 +213,8 @@ export function buildRegionsInput(args: {
  * 전세·월세는 필요한 내 돈 ≤ 보유 자산. 필요 상승률도 대출 없이 계산한다. 3년 변동률(아파트 지수)은 쓰지 않는다.
  */
 export function buildOfficetelRegionsInput(args: {
+  /** P31 면적 구간 바꿔 계산. 없으면 officetelRegionBand */
+  band?: OfficetelBand;
   base: RegionsInput;
   sections: AnalysisSections;
   model: FundingModel | null;
@@ -220,7 +253,7 @@ export function buildOfficetelRegionsInput(args: {
     dongChange: [],
     jeonseDongChange: [],
     assetType: 'officetel',
-    band: officetelRegionBand(s),
+    band: args.band ?? officetelRegionBand(s),
     maxPriceMan: equityMan,
     requiredGrowth,
     officialConfirmed: false,

@@ -1,0 +1,57 @@
+/**
+ * P31 조건 프로필 저장 형식(zod, persist v9). 손상 복구: 형식이 틀리면 섹션에서 다시 만든다(lib/conditionProfileStore).
+ * 첫 화면 묶음에 넣지 않는다(store는 큰 틀만 보고, 이 검사는 처음 쓸 때).
+ */
+import { z } from 'zod';
+import { HISTORY_MAX } from './types';
+
+const SOURCE = z.enum(['user_edited', 'user_stated', 'derived', 'llm_inferred', 'default']);
+const VIA = z.enum(['quick3', 'chip', 'detail', 'relax', 'migration', 'ai', 'link']);
+
+export const ConditionFieldSchema = z.strictObject({
+  value: z.unknown(),
+  source: SOURCE,
+  locked: z.boolean(),
+  confirmed: z.boolean(),
+  basis: z.string().max(300).optional(),
+  calcRef: z.string().max(100).optional(),
+  derivedFrom: z.array(z.string()).optional(),
+  updatedAt: z.string(),
+});
+
+const LINE = z.strictObject({
+  key: z.string(),
+  before: ConditionFieldSchema.nullable(),
+  after: ConditionFieldSchema,
+});
+
+export const ConditionProfileSchema = z.strictObject({
+  fields: z.record(z.string(), ConditionFieldSchema),
+  history: z
+    .array(
+      z.strictObject({
+        id: z.string(),
+        at: z.string(),
+        via: VIA,
+        lines: z.array(LINE),
+        note: z.string().optional(),
+        revertOf: z.string().optional(),
+      }),
+    )
+    .max(HISTORY_MAX),
+  suggestions: z.array(
+    z.strictObject({
+      id: z.string(),
+      key: z.string(),
+      value: z.unknown(),
+      source: SOURCE,
+      message: z.string(),
+      at: z.string(),
+      via: VIA,
+    }),
+  ),
+  lastCount: z
+    .strictObject({ total: z.number().int().min(0), byDong: z.record(z.string(), z.number().int().min(0)), at: z.string() })
+    .nullable(),
+  quickStart: z.strictObject({ at: z.string(), loanWanted: z.boolean() }).nullable().optional(),
+});

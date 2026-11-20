@@ -5,6 +5,7 @@ import { COMPARE_WITH } from '../../config/options';
 import { buildPath } from '../../engine/flow';
 import { formatMan } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
+import { assetsTotalOf } from '../../engine/conditions/fields';
 import ScreenLayout from './ScreenLayout';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 import TermText from '../../components/TermText';
@@ -24,7 +25,8 @@ export default function S04NoLoanPage() {
   const cash = f.cashMan ?? 0;
   const disp = f.disposableAssetsMan ?? 0;
   const ret = f.returningDepositMan ?? 0;
-  const equity = cash + disp + ret;
+  // P31 계산에 쓰는 보유 자산(합계)(질문 3개 합계가 있으면 그 값)
+  const equity = assetsTotalOf({ funding: f }) ?? cash + disp + ret;
   const path = buildPath({ loanChoice: f.loanChoice, loanTypes: f.loanTypes });
   const skipped = SKIP_GROUPS.filter((g) => g.screens.every((id) => !path.screens.includes(id)));
 

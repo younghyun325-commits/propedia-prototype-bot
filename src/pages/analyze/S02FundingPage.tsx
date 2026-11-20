@@ -12,6 +12,8 @@ import type { LoanType } from '../../engine/flow';
 import { STEP_INFO } from '../../config/stepInfo';
 import { formatMan } from '../../lib/money';
 import { useAnalysisStore, type FundingInput } from '../../store/analysis';
+import { assetsTotalOf } from '../../engine/conditions/fields';
+import { fundingDetailPatch } from '../../lib/conditionProfileStore';
 import ScreenLayout from './ScreenLayout';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 import TermText from '../../components/TermText';
@@ -25,8 +27,10 @@ const LOAN_TYPES: { value: LoanType; label: string; exclusive?: boolean }[] = [
 export default function S02FundingPage() {
   const f = useAnalysisStore((s) => s.funding);
   const set = useAnalysisStore((s) => s.setSection);
-  const setF = (patch: Partial<FundingInput>) => set('funding', patch);
-  const equity = (f.cashMan ?? 0) + (f.disposableAssetsMan ?? 0) + (f.returningDepositMan ?? 0);
+  // P31 세부를 고치면 질문 3개에서 고른 합계(고정 안 함)는 지우고 세부의 합을 쓴다
+  const setF = (patch: Partial<FundingInput>) => set('funding', fundingDetailPatch(patch));
+  // 계산에 쓰는 보유 자산(합계): 합계 직접 값(질문 3개·조건 칩) → 세부의 합
+  const equity = assetsTotalOf({ funding: f }) ?? 0;
 
   const flow = { loanChoice: f.loanChoice, loanTypes: f.loanTypes };
   const path = buildPath(flow);

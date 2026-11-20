@@ -21,6 +21,8 @@ export const SectionsSchema = z.strictObject({
     rooms: z.enum(['1', '2', '3', '4+']).optional(),
     regions: z.array(z.string().regex(/^\d{5}$/)).optional(),
     preferences: z.array(z.string()).optional(),
+    dongs: z.array(z.string().regex(/^\d{10}$/)).optional(),
+    moveIn: z.enum(['within_3m', 'within_6m', 'within_1y', 'after_1y']).optional(),
   }),
   listing: z.strictObject({
     assetTypes: z.array(z.enum(['apartment', 'officetel'])).min(1).optional(),
@@ -31,8 +33,10 @@ export const SectionsSchema = z.strictObject({
       .array(z.strictObject({ key: z.enum(EDU_KEYS), threshold: z.number().positive() }))
       .optional(),
     academyExclude: z.boolean().optional(),
+    levels: z.record(z.string(), z.literal('nice')).optional(),
   }),
   funding: z.strictObject({
+    totalAssetsMan: man,
     cashMan: man,
     disposableAssetsMan: man,
     returningDepositMan: man,
@@ -136,6 +140,9 @@ export const SectionsSchema = z.strictObject({
   assumptions: z.strictObject({ mortgageRatePct: man, mortgageTermMonths: man }),
   regions: z.strictObject({
     band: z.enum(AREA_BANDS).optional(),
+    bands: z.array(z.enum(AREA_BANDS)).optional(),
+    officetelBands: z.array(z.enum(OFFICETEL_BANDS)).optional(),
+    limitOverrideMan: man,
     sortKey: z.enum(REGION_SORT_KEYS).optional(),
     sortDir: z.enum(['asc', 'desc']).optional(),
     gosiOnly: z.boolean().optional(),

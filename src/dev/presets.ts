@@ -7,7 +7,7 @@
  * - 시각은 고정 문자열(검토 결과가 날마다 바뀌지 않게).
  */
 import { defaultQuestions } from '../lib/callScript';
-import { emptySections, newAnalysisId, useAnalysisStore, type AnalysisSections } from '../store/analysis';
+import { emptySections, freshConditionProfile, newAnalysisId, useAnalysisStore, type AnalysisSections } from '../store/analysis';
 import { DEFAULT_SPEAK, callPrepKey, type CallLog, type CallPrepEntry, type ContactPlanItem } from '../store/contacts';
 import type { Favorite } from '../store/favorites';
 import type { ScreenId } from '../screens';
@@ -242,6 +242,8 @@ export function applyPresetState(p: PresetState): void {
     nav: {},
     analysisId: newAnalysisId(),
     updatedAt: Date.now(),
+    // P31 조건 프로필은 v8 저장값처럼 섹션에서 옮긴다(처음 쓰는 화면이 만든다)
+    conditionProfile: null,
   });
 }
 
@@ -257,5 +259,6 @@ export function clearAllState(): void {
     nav: {},
     analysisId: newAnalysisId(),
     updatedAt: null,
+    conditionProfile: freshConditionProfile(),
   });
 }

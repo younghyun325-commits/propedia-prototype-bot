@@ -13,6 +13,8 @@ import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
 import type { Grade } from '../data/estimates';
 import type { RegionSortKey, SortDir } from '../engine/regions';
 import type { ScreenId } from '../screens';
+import type { MoveIn } from '../engine/conditions/fields';
+import type { ConditionProfile } from '../engine/conditions/types';
 import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
 import {
@@ -71,6 +73,10 @@ export interface ConditionsInput {
   regions?: string[];
   /** config/preferences.ts의 id(교육 항목 제외, 교육은 preferences.education) */
   preferences?: string[];
+  /** P31 관심 동(법정동 10자리). 비어 있으면 강남구 전체 */
+  dongs?: string[];
+  /** P31 입주·매입 시기(참고, 계산에 안 씀) */
+  moveIn?: MoveIn;
 }
 
 /**
@@ -90,6 +96,8 @@ export interface PreferencesInput {
   education?: EduPref[];
   /** P19 A-3 학원 수에서 독서실·직업기술 제외(기본 꺼짐). S13·S16 학원 구성 보기의 스위치, 학원 조건 판정·지도 진하게 표시에 반영 */
   academyExclude?: boolean;
+  /** P31 선호 조건 단계: '있으면 좋음'인 항목만 저장(없으면 '꼭'). 지역 판정은 '꼭'만 셈 */
+  levels?: Record<string, 'nice'>;
 }
 
 /** P12 A-3 화면 이동 보조: "매물 조건에서 바꾸기"로 S01에 간 뒤 돌아갈 화면 */
@@ -99,6 +107,8 @@ export interface NavState {
 
 /** S02 투자 가능 재산·대출 여부 */
 export interface FundingInput {
+  /** P31 보유 자산(합계) 직접 값(질문 3개·조건 칩). 있으면 세부의 합보다 먼저 쓴다(engine/conditions/fields assetsTotalOf) */
+  totalAssetsMan?: number | null;
   cashMan?: number | null;
   disposableAssetsMan?: number | null;
   returningDepositMan?: number | null;
@@ -261,8 +271,14 @@ export interface AssumptionsInput {
 
 /** P8 S12 지역 목록 화면 선택(평형대·정렬·필터). 저장은 이 브라우저(localStorage)에만 */
 export interface RegionsViewInput {
-  /** 평형대 칩. 비우면 S06 고른 단지 평형대 → 30평대 */
+  /** 평형대 칩. 비우면 S06 고른 단지 평형대 → 30평대. P31: 여러 개면 bands에 두고 band는 S12 표 기준(첫 값) */
   band?: AreaBand;
+  /** P31 조건 평형대 여러 개(2개 이상일 때만) */
+  bands?: AreaBand[];
+  /** P31 오피스텔 면적 구간 여러 개(2개 이상일 때만) */
+  officetelBands?: OfficetelBand[];
+  /** P31 가격 기준(최대 매입가·보유 자산)을 고정한 값. 없으면 자료로 계산 */
+  limitOverrideMan?: number | null;
   sortKey?: RegionSortKey;
   sortDir?: SortDir;
   /** 계획·사업 고시가 있는 동만 */
@@ -351,6 +367,12 @@ export interface AnalysisState extends AnalysisSections {
   removeCallLog: (id: string) => void;
   /** P18 F-3 전부 지우기: callLogs·callPrep·contactPlan(즐겨찾기는 남김) */
   clearContacts: () => void;
+  /**
+   * P31 조건 프로필(값 + 출처 + 잠금 + 이력). 값은 섹션과 같게 맞춘다(계산 원본은 섹션).
+   * null = 아직 옮기기 전(v8 저장값·프리셋): 처음 쓰는 화면이 lib/conditionProfileStore ensureProfile로 섹션에서 만든다
+   * (첫 화면 묶음에 엔진·zod를 넣지 않으려고 store는 저장만 한다).
+   */
+  conditionProfile: ConditionProfile | null;
 }
 
 /** P12 A-1 listing 기본값 */
@@ -421,8 +443,17 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값) */
-export const ANALYSIS_STORE_VERSION = 8;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전) */
+export const ANALYSIS_STORE_VERSION = 9;
+
+/** P31 새로 시작한 분석의 빈 프로필(옮김 기록 없이 섹션에서 채운다). 엔진 import 없이 모양만 */
+export const freshConditionProfile = (): ConditionProfile => ({
+  fields: {},
+  history: [],
+  suggestions: [],
+  lastCount: null,
+  quickStart: null,
+});
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (x && typeof x === 'object' ? { ...(x as Loose) } : {});
@@ -500,7 +531,11 @@ export function migrateSectionsV6(old: unknown): AnalysisSections {
   return { ...o, preferences: prefs } as unknown as AnalysisSections;
 }
 
-/** persist migrate(순수 함수): v1 버림, v2 → … → v7, v8은 연락 준비 필드만 더한다(지금 상태와 최근 분석 스냅샷 모두) */
+/**
+ * persist migrate(순수 함수): v1 버림, v2 → … → v7, v8은 연락 준비 필드만 더한다(지금 상태와 최근 분석 스냅샷 모두).
+ * v9(P31): 섹션은 그대로 두고 conditionProfile을 null로(= 옮기기 전). 처음 쓰는 화면이 섹션에서 프로필을 만든다
+ * (lib/conditionProfileStore ensureProfile → engine/conditions/profile profileFromSections, 이력 "이전 저장값을 새 형식으로 옮겼어요" 한 묶음).
+ */
 export function migrateAnalysisState(
   persisted: unknown,
   version: number,
@@ -512,6 +547,7 @@ export function migrateAnalysisState(
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
+    conditionProfile: version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null,
   };
 }
 
@@ -588,6 +624,7 @@ export const useAnalysisStore = create<AnalysisState>()(
       contactPlan: [],
       callPrep: {},
       callLogs: [],
+      conditionProfile: freshConditionProfile(),
       toggleContact: (complexKey, brokerId) =>
         set((s) => ({
           contactPlan: toggleContactIn(s.contactPlan, complexKey, brokerId, new Date().toISOString()),
@@ -628,7 +665,13 @@ export const useAnalysisStore = create<AnalysisState>()(
           updatedAt: Date.now(),
         })),
       reset: () =>
-        set({ ...emptySections(), analysisId: newAnalysisId(), updatedAt: Date.now(), nav: {} }),
+        set({
+          ...emptySections(),
+          analysisId: newAnalysisId(),
+          updatedAt: Date.now(),
+          nav: {},
+          conditionProfile: freshConditionProfile(),
+        }),
       saveRecent: (now = Date.now()) => {
         const s = get();
         const entry: RecentAnalysis = {
@@ -643,7 +686,14 @@ export const useAnalysisStore = create<AnalysisState>()(
       restoreRecent: (id) => {
         const r = get().recent.find((x) => x.id === id);
         if (!r) return false;
-        set({ ...pickSections(r.sections), analysisId: r.id, updatedAt: Date.now(), nav: {} });
+        // P31 복원한 분석의 조건 출처는 섹션 값으로 다시 정한다(넣은 값 = 내가 입력)
+        set({
+          ...pickSections(r.sections),
+          analysisId: r.id,
+          updatedAt: Date.now(),
+          nav: {},
+          conditionProfile: freshConditionProfile(),
+        });
         return true;
       },
     }),
@@ -667,6 +717,7 @@ export const useAnalysisStore = create<AnalysisState>()(
         contactPlan: s.contactPlan,
         callPrep: s.callPrep,
         callLogs: s.callLogs,
+        conditionProfile: s.conditionProfile,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>
