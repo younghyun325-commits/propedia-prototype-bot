@@ -23,4 +23,9 @@ export const DASH = {
   bodyText: 'text-xs',
   /** 작은 패널(지도 버튼 묶음·첫 방문 카드) 안쪽 여백(px) */
   compactPad: 8,
+  /**
+   * P39 F-1 동 배지 크기(px). 숫자와 상관없이 같은 크기(많고 적음을 크기로 나타내지 않음). 겹치면 이름을 뺀 숫자만 폭(compactW).
+   * 높이는 이름 줄 + 숫자 줄. 글자는 P28 단계(xs) — 배율이 커지면 CSS calc로 같이 커진다.
+   */
+  badge: { w: 104, h: 40, compactW: 56, compactH: 22, dot: 8 },
 } as const;

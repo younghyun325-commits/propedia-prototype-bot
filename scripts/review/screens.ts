@@ -43,6 +43,10 @@ export interface MapReadyWant {
   futureView?: 'now' | 'plan';
   /** P37 C-4 그려진 미래 사업 수 */
   futureCount?: number;
+  /** P39 F-3 지도 범위('gu' | 'dong:<코드>') */
+  scope?: string;
+  /** P39 F-3 그려진 동 배지 수 */
+  dongBadges?: number;
 }
 /** 준비 표시가 기대값과 같은지 보는 식(페이지 안에서 평가) */
 export function mapReadyExpr(want: MapReadyWant): string {
@@ -52,6 +56,8 @@ export function mapReadyExpr(want: MapReadyWant): string {
   if (want.building) conds.push(`(m.getAttribute('${READY_ATTR.buildings}') || '').split(',').includes('${want.building}')`);
   if (want.futureView) conds.push(`m.getAttribute('${READY_ATTR.futureView}') === '${want.futureView}'`);
   if (want.futureCount !== undefined) conds.push(`m.getAttribute('${READY_ATTR.futureCount}') === '${want.futureCount}'`);
+  if (want.scope) conds.push(`m.getAttribute('data-scope') === '${want.scope}'`);
+  if (want.dongBadges !== undefined) conds.push(`m.getAttribute('data-dong-badges') === '${want.dongBadges}'`);
   return `(() => { const m = document.querySelector('[data-testid="map"]'); return !!m && ${conds.join(' && ')}; })()`;
 }
 
@@ -1460,6 +1466,147 @@ async function main(): Promise<void> {
         } else console.log(`P38 대시보드 캡처 ${shotRows.length}장·글자 예산 ${budgets.length}개 영역 통과`);
       }
     }
+    // P39 I-3 강남구 전체·동별·동 범위 캡처(대시보드 빌드만). 지도 준비 표시 data-scope·data-dong-badges를 기다린다
+    if (runs('p39') && DASHBOARD) {
+      const rows: { file: string; note: string; overflow: boolean; overlaps: string[]; badgeOverlaps: number }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number, preset: PresetId | null, prefs: Record<string, unknown> = {}, real = false) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear();${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true, ...prefs }))});${real ? ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` : ''} true`,
+        );
+      };
+      const open = async (url: string, want: MapReadyWant | string, extra = 900) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        if (typeof want === 'string') {
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(`!!document.querySelector('${want}')`)) && Date.now() - t1 < 30_000) await sleep(250);
+          if (!(await evalJs<boolean>(`!!document.querySelector('${want}')`))) throw new Error(`기다린 요소가 없어요: ${want}`);
+        } else await waitMapReady(want);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 700) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const measure = async (state: string, area?: string) => {
+        for (const m of await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)) if (!area || m.area === area) budgets.push({ state, ...m });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ov = await evalJs<P38Overlap>(P38_OVERLAP_PROBE);
+        const badgeOverlaps = await evalJs<number>(`Number(document.querySelector('[data-testid="map"]')?.getAttribute('data-dong-badge-overlaps') ?? 0)`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        rows.push({ file, note, overflow: r.overflow, overlaps: ov.overlaps, badgeOverlaps });
+        console.log(`[P39] ${file} — ${[r.overflow ? '가로 넘침' : '', ...ov.overlaps, badgeOverlaps ? `동 배지 겹침 ${badgeOverlaps}쌍` : ''].filter(Boolean).join('; ') || '문제 없음'}`);
+      };
+      const YS = '1168010100';
+      const GU14: MapReadyWant = { scope: 'gu', dongBadges: 14 };
+      await step('P39 구 전체 조건 없음', async () => {
+        await prep(1280, 1, null);
+        await open('/', GU14, 1200);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await snap('p39-gu-nocond-1280.png', '조건 없음: 동 배지 "단지 n", 동별 탭 안내 + [질문으로 채우기]');
+      });
+      await step('P39 구 전체 조건 있음', async () => {
+        await prep(1280, 1, 'baseline');
+        await open('/', GU14, 1200);
+        await measure('구 전체(동별 탭)', 'left-panel');
+        await snap('p39-gu-cond-1280.png', '조건 있음: 동 배지 초록·노랑, 동별 탭(가나다)');
+        await click('[data-testid="dong-sort-most"]');
+        await snap('p39-gu-sort-green-1280.png', '동별 탭 [초록 많은 순](같은 수는 가나다)');
+        await click('[data-testid="view-3d"]', 500);
+        await snap('p39-gu-3d-disabled-1280.png', '구 전체 3D 비활성 + "동을 고르면 3D로 볼 수 있어요"');
+      });
+      await step('P39 구 전체 줌 14', async () => {
+        await prep(1280, 1, 'baseline');
+        await open('/?c=127.05500,37.50000&z=14.20', { scope: 'gu', dongBadges: 0 }, 1200);
+        await snap('p39-gu-zoom14-1280.png', '구 전체 줌 14 이상: 배지 대신 단지 핀');
+      });
+      await step('P39 동 범위 역삼동', async () => {
+        await prep(1280, 1, 'baseline');
+        await open(`/?d=${YS}`, { scope: `dong:${YS}`, dongBadges: 0 }, 1500);
+        await measure('동 범위(역삼동)', 'left-panel');
+        await snap('p39-dong-yeoksam-1280.png', '동 범위: 경로 "강남구 전체 › 역삼동", 색별 단지 묶음, 동 덮개');
+      });
+      await step('P39 동 범위 3D', async () => {
+        await prep(1280, 1, 'baseline');
+        if (process.env.P39_DEBUG)
+          await s('Page.addScriptToEvaluateOnNewDocument', {
+            source: `window.__errs=[];const ce=console.error;console.error=function(){try{window.__errs.push([].map.call(arguments,function(a){return a&&a.stack?a.stack:String(a)}).join(' | ').slice(0,1500))}catch(e){};return ce.apply(console,arguments)};`,
+          });
+        try {
+          await open(`/?d=${YS}&v=3d`, { scope: `dong:${YS}`, view: '3d', building: YS }, 1200);
+        } catch (e) {
+          // 원인을 볼 수 있게 화면과 글을 남긴다
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, 'p39-dong-3d-debug.png'), Buffer.from(data, 'base64'));
+          console.error((await evalJs<string>(`location.href + ' :: ' + document.body.innerText.slice(0, 500)`)).replace(/\n+/g, ' / '));
+          if (process.env.P39_DEBUG) console.error(await evalJs<string>(`JSON.stringify(window.__errs || [])`));
+          throw e;
+        }
+        await snap('p39-dong-3d-1280.png', '동 범위 3D(역삼동 + 이웃 동 건물)');
+      });
+      await step('P39 구 전체 계획 보기(한양7차 실제)', async () => {
+        await prep(1280, 1, 'baseline', {}, true);
+        await open('/?fv=plan', { scope: 'gu', futureView: 'plan', futureCount: 1 }, 1200);
+        await snap('p39-gu-plan-hanyang7-1280.png', '구 전체 계획 보기(2D): 한양7차 점선·라벨');
+      });
+      await step('P39 건물 나이 기준', async () => {
+        await prep(1280, 1, 'baseline', { mapColorMode: 'age' });
+        await open('/', { scope: 'gu', dongBadges: 14, colorMode: 'age' }, 1200);
+        await measure('구 전체(건물 나이)', 'left-panel');
+        await snap('p39-age-mode-1280.png', '건물 나이 기준: 동별 탭 나이 3단계·새 건물 많은 순');
+      });
+      await step('P39 대청마을 사업 카드', async () => {
+        await prep(1280, 1, 'baseline');
+        await open('/?sel=project:2', '[data-testid="dash-project-card"]', 1500);
+        await measure('사업 카드(대청마을, 기본)', 'inspector');
+        await click('[data-testid="dash-project-sec-overview-head"]', 600);
+        await snap('p39-project-card-daecheong-1280.png', '대청마을 사업 카드(개요 펼침): 고시 수치 2열 세로 목록, 페이지 가로 넘침 없음');
+      });
+      await step('P39 설정 조달', async () => {
+        await prep(1280, 1, 'baseline');
+        await open('/settings/funding', '[data-testid="settings-how-calc"]', 2500);
+        await measure('설정 조달(기본)', 'settings-content');
+        await snap('p39-settings-funding-1280.png', '설정 조달: 결과 숫자 + 접힌 "어떻게 계산했나요?"');
+      });
+      await step('P39 동 범위 900 아주 크게', async () => {
+        await prep(900, 1.25, 'baseline');
+        await open(`/?d=${YS}`, { scope: `dong:${YS}` }, 1500);
+        await snap('p39-dong-900-x1.25.png', '900px × 글자 아주 크게, 동 범위');
+      });
+      const probs = budgetProblems(budgets.filter((b) => b.area === 'left-panel' || b.area === 'inspector'));
+      const md = [
+        '# P39 강남구 전체·동별·동 범위 캡처',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p39`)가 찍는다. 캡처는 docs/screens/review/p39-*.png(git에 넣지 않음).',
+        '지도는 준비 표시(data-map-ready·data-scope·data-dong-badges)를 기다린 뒤 찍는다. 동 배지 겹침 = 이름을 빼고 숫자만으로 줄여도 겹친 쌍 수(실패가 아니라 보고).',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 | 겹침 | 동 배지 겹침 |',
+        '|---|---|---|---|---:|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} | ${r.overlaps.join('; ') || '없음'} | ${r.badgeOverlaps} |`),
+        '',
+        '## 글자 예산(공백 제외, 데이터 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 | 항목 수 | 한도 |',
+        '|---|---|---:|---:|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} | ${b.items} | ${b.area === 'left-panel' ? 250 : b.area === 'inspector' ? 160 : '—'} |`),
+        '',
+        probs.length ? `넘은 곳: ${probs.map((p) => `${p.area} ${p.detail}`).join('; ')}` : '넘은 곳 없음.',
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'DONG_P39.md'), md, mode);
+      // 동 배지 겹침은 실패가 아니라 보고(F-1 "그래도 겹치면 보고한다") — 이름을 뺀 숫자만으로도 겹친 쌍 수를 표에 적는다
+      const bad = rows.filter((r) => r.overflow || r.overlaps.length);
+      if (probs.length || bad.length) {
+        process.exitCode = 1;
+        console.error(`P39 글자 예산 문제 ${probs.length}건, 넘침·겹침 ${bad.length}건(docs/review/DONG_P39.md)`);
+      } else console.log(`P39 캡처 ${rows.length}장·글자 예산 ${budgets.length}개 영역 통과`);
+    }
   } finally {
     try {
       cdp?.close();
@@ -1663,11 +1810,15 @@ export function p28Prefs(panel: P28Panel): Record<string, unknown> {
 /** P38 A-1 단계별 시간(라벨 → 페이지 열기·준비 기다림·검사 ms) */
 const phaseByLabel = new Map<string, Record<string, number>>();
 
-/** P38 J-2 P28 검사 대상: 대시보드 모드 = 지도 대시보드 + 설정 4화면 + 그대로 둔 S14~S17, P37 구조 = S01~S17 */
+/**
+ * P38 J-2 P28 검사 대상: 대시보드 모드 = 지도 대시보드 + 설정 4화면 + 그대로 둔 S14~S17, P37 구조 = S01~S17.
+ * P39 I-2 대시보드는 두 범위: 동 범위(DASH — 즐겨찾기 단지의 동, 옛 bjd=가 d=로) + 강남구 전체(DASH-GU — 동 배지·'동별' 목록)
+ */
 export function p28Targets(dashboard: boolean, s13Query: string): { id: string; path: string; map: boolean }[] {
   if (!dashboard) return SCREENS.map((s) => ({ id: s.id, path: `${s.path}${s.id === 'S13' ? s13Query : ''}`, map: s.id === 'S13' }));
   return [
     { id: 'DASH', path: `/${s13Query}`, map: true },
+    { id: 'DASH-GU', path: '/', map: true },
     ...SETTINGS_MENUS.map((m) => ({ id: `SET-${m.key}`, path: settingsPath(m.key), map: false })),
     ...SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep').map((s) => ({ id: s.id, path: s.path, map: false })),
   ];

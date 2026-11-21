@@ -24,6 +24,14 @@ import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
 import { FEATURES } from '../../../config/features'
 import { appPointFor, selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
 import { useDashMode } from '../../../lib/dashMode'
+import { useDongCounts } from '../../../lib/dongCountsStore'
+import { badgeModeOn, dongBadgeView, placeDongBadges } from './dongBadges'
+import { DongBadge } from './DongBadge'
+import { DASH } from '../../../config/dash'
+import type { FitStatus } from '../../../engine/fit'
+import type { AgeClass } from '../../../engine/age'
+
+const NO_POINTS: AppPoint[] = []
 import {
   FOCUS, buildFocusMask, findDong, focusPoints, maxBoundsFor, polygonsOf, tagBjd, type Area as FocusArea,
 } from './focus'
@@ -633,11 +641,20 @@ export default function MapView({ insets }: { insets: Insets }) {
   // 옛 흐름(S13)은 그 동만(P13 그대로)
   const dash = useDashMode()
   const adjacency = useAppLayer((s) => s.adjacency)
+  // P39 F-1·F-2 강남구 전체 + 줌 14 미만 = 동 배지만(핀 없음), 14 이상 = 핀만. 줌 값이 기준선을 넘을 때만 바뀐다(불린)
+  const zoomNow = useMapStore((s) => s.zoom)
+  const badgeOn = badgeModeOn(dash, bjd, zoomNow)
   const pinPoints = useMemo(() => {
+    if (badgeOn) return NO_POINTS
     if (!bjd) return appPoints
     const allowed = new Set<string>([bjd, ...(dash ? (adjacency[bjd] ?? []) : [])])
     return appPoints.filter((p) => allowed.has(p.bjd) || (dash && p.complexId === selectedComplexId))
-  }, [appPoints, bjd, dash, adjacency, selectedComplexId])
+  }, [appPoints, bjd, dash, adjacency, selectedComplexId, badgeOn])
+  // P39 F-1 동 배지 숫자 = '동별' 탭과 같은 결과(domain/dongCounts selectDongCounts, lib/dongCountsStore)
+  const dongCounts = useDongCounts()
+  const condFilled = useAppLayer((s) => s.conditionsFilled)
+  const hoverDong = useAppLayer((s) => s.hoverDong)
+  const [badgeCompact, setBadgeCompact] = useState<{ compact: ReadonlySet<string>; overlaps: number }>({ compact: new Set(), overlaps: 0 })
   const appCx: FeatureCollection = useMemo(
     () => appCxFeatures(pinPoints, null, fitFilter, colorMode, ageFilter),
     [pinPoints, fitFilter, colorMode, ageFilter],
@@ -666,6 +683,32 @@ export default function MapView({ insets }: { insets: Insets }) {
       })),
     [dongs],
   )
+  // P39 F-1 동 배지 내용(동 안쪽 대표점 = 동 이름 라벨과 같은 labelPoint)
+  const badges = useMemo(
+    () =>
+      badgeOn && dongCounts
+        ? labels.map((l) => ({ ...dongBadgeView(l.id, l.name, dongCounts.byDong[l.id], dongCounts.mode, condFilled || dongCounts.mode === 'age', ageThresholds), at: l.at }))
+        : [],
+    [badgeOn, dongCounts, labels, condFilled, ageThresholds],
+  )
+  const badgesRef = useRef(badges)
+  badgesRef.current = badges
+  const fontScale = useUiPrefs((s) => s.fontScale)
+  /** 배지 겹침 정리(이동이 끝날 때·배지가 바뀔 때): 겹친 배지만 숫자만으로 */
+  const layoutBadges = useCallback(() => {
+    const map = mapRef.current?.getMap()
+    const list = badgesRef.current
+    if (!map || !list.length) return
+    const boxes = list.map((b) => {
+      const p = map.project(b.at as [number, number])
+      return { code: b.code, x: p.x, y: p.y, w: DASH.badge.w * fontScale, h: DASH.badge.h * fontScale }
+    })
+    const r = placeDongBadges(boxes, DASH.badge.compactW * fontScale, DASH.badge.compactH * fontScale)
+    setBadgeCompact((v) => {
+      const same = v.overlaps === r.overlaps.length && v.compact.size === r.compact.size && [...r.compact].every((c) => v.compact.has(c))
+      return same ? v : { compact: r.compact, overlaps: r.overlaps.length }
+    })
+  }, [fontScale])
   // 도형 없는 규제 (P20): 적용 범위로 법정동·구 경계를 대신 강조한다
   const regFeatureIds = useMemo(() => new Set((propedia.regulation?.features ?? []).map((f) => f.properties.id)), [propedia])
   const scope: ScopeArea | null = useMemo(
@@ -872,6 +915,20 @@ export default function MapView({ insets }: { insets: Insets }) {
   useEffect(() => {
     if (loaded) applyState()
   }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, routeGeo, radiusFC, poiSel, hidden, regDim, scope])
+  // P39 F-1 배지가 생기거나 바뀌면 겹침을 다시 본다(이동이 끝날 때도 onMoveEnd에서)
+  useEffect(() => {
+    if (loaded && badges.length) layoutBadges()
+  }, [loaded, badges, layoutBadges])
+  // P39 E-1 목록 ↔ 지도 강조: 마우스를 올린 동의 경계선만 진하게(색 채우기·덮개 없음)
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map || !map.getLayer('bjd-line')) return
+    const on = hoverDong ? ['==', ['get', 'bjd_code'], hoverDong] : false
+    map.setPaintProperty('bjd-line', 'line-width', ['case', on, 2.5, 0.75] as never)
+    map.setPaintProperty('bjd-line', 'line-opacity', ['case', on, 0.9, 0.45] as never)
+    map.setPaintProperty('bjd-line', 'line-color', ['case', on, hl.selected, INK] as never)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, hoverDong, style])
   // P32 C-4: 핀 색·묶음 개수는 소스 데이터만 갈아 끼운다(지도 자료를 다시 받지 않음)
   useEffect(() => {
     const map = getMap()
@@ -931,13 +988,25 @@ export default function MapView({ insets }: { insets: Insets }) {
       const m = mapRef.current?.getMap()
       if (!m) return
       if (active3dRef.current) {
-        const cam = m.cameraForBounds(b, { padding: opts.padding, maxZoom: opts.maxZoom })
-        if (cam?.center) {
-          m.easeTo({ center: cam.center, zoom: Math.max(cam.zoom ?? VIEW_3D_CAMERA.minZoom, VIEW_3D_CAMERA.minZoom), ...keep3d(), duration: opts.duration })
+        // P39: 3D로 들어오며 동 경계에 맞출 때(지도가 아직 기울기 전·패널 여백이 큰 경우) MapLibre가 NaN 좌표로 오류를 낸다
+        // ('Invalid LngLat (NaN, NaN)'). 맞추기 계산이 실패하면 일반 맞추기로 넘어가고, 기울기는 2D↔3D 카메라 효과가 준다
+        let cam: ReturnType<typeof m.cameraForBounds> | undefined
+        try {
+          cam = m.cameraForBounds(b, { padding: opts.padding, maxZoom: opts.maxZoom })
+        } catch {
+          cam = undefined
+        }
+        const c = cam?.center ? maplibregl.LngLat.convert(cam.center) : null
+        if (c && Number.isFinite(c.lng) && Number.isFinite(c.lat)) {
+          m.easeTo({ center: c, zoom: Math.max(cam?.zoom ?? VIEW_3D_CAMERA.minZoom, VIEW_3D_CAMERA.minZoom), ...keep3d(), duration: opts.duration })
           return
         }
       }
-      m.fitBounds(b, opts)
+      try {
+        m.fitBounds(b, opts)
+      } catch {
+        /* 맞출 수 없는 여백이면 지금 화면 그대로 */
+      }
     },
     [keep3d],
   )
@@ -1021,6 +1090,9 @@ export default function MapView({ insets }: { insets: Insets }) {
       // P29 G [여기까지 확대]: 중심은 그대로, 줌만(이미 그 이상이면 움직이지 않음)
       const to = zoomEaseTarget(map.getZoom(), viewRequest.zoom)
       if (to) map.easeTo({ ...to, duration: motionMs(600) })
+    } else if (viewRequest.type === 'point') {
+      // P39 E-2 동 안 단지 줄: 그 단지를 가운데로, 줌 유지(15 미만이면 15). 3D면 기울기·방위 그대로
+      map.easeTo({ ...keep3d(), center: [viewRequest.lon, viewRequest.lat], zoom: Math.max(map.getZoom(), viewRequest.minZoom), duration: motionMs(600) })
     } else if (viewRequest.type === 'home') {
       if (guBounds) fitArea(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
     } else if (viewRequest.type === 'feature') {
@@ -1264,6 +1336,11 @@ export default function MapView({ insets }: { insets: Insets }) {
   const onMouseMove = (e: MapLayerMouseEvent) => {
     const dongF = e.features?.find((f) => f.layer.id === 'bjd-fill')
     setCursor({ lat: e.lngLat.lat, lon: e.lngLat.lng, dong: (dongF?.properties?.name as string | undefined) ?? null })
+    // P39 E-1 강남구 전체에서 지도 위 동 → 목록의 그 줄 강조(지도 쪽은 동 경계선만 진하게)
+    if (dash && !bjd) {
+      const code = (dongF?.properties?.bjd_code as string | undefined) ?? null
+      if (useAppLayer.getState().hoverDong !== code) useAppLayer.setState({ hoverDong: code })
+    }
     const st = useMapStore.getState()
     // 아이콘은 면 위에 있으므로 호버는 아이콘 먼저 (P18)
     const ic = st.mapMoving ? null : iconAt(e.point)
@@ -1285,6 +1362,8 @@ export default function MapView({ insets }: { insets: Insets }) {
   }
 
   const onClick = (e: MapLayerMouseEvent) => {
+    // P39 동 배지(HTML 마커 button)를 누른 것은 지도 클릭(필지 조회)으로 치지 않는다
+    if ((e.originalEvent?.target as Element | null)?.closest?.('.map-dong-badge')) return
     const st = useMapStore.getState()
     const map = getMap()
     // 반경 보기 도구 (P18): 누른 지점에 원
@@ -1384,6 +1463,9 @@ export default function MapView({ insets }: { insets: Insets }) {
       data-layers={style.layers.map((l) => l.id).join(',')}
       // P39 F-3 준비 표시: 지도 범위(gu | dong:<코드>) — 캡처는 이 값을 기다린다
       data-scope={bjd ? `dong:${bjd}` : 'gu'}
+      // P39 F-3 그려진 동 배지 수(구 전체·줌 14 미만이면 14, 그 밖 0)와 숫자만으로도 겹친 쌍 수
+      data-dong-badges={badges.length}
+      data-dong-badge-overlaps={badges.length ? badgeCompact.overlaps : 0}
     >
       <Map
         ref={mapRef}
@@ -1423,6 +1505,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           useMapStore.getState().setCamera({ lon: c.lng, lat: c.lat, zoom: e.target.getZoom() })
           useMapStore.getState().setZoom(e.target.getZoom())
           relayout()
+          layoutBadges()
         }}
         onLoad={() => {
           const map = getMap()
@@ -1580,13 +1663,28 @@ export default function MapView({ insets }: { insets: Insets }) {
             <span className="map-area-label" role="status" data-testid="parcel-loading-marker">{UI.parcel.loading}</span>
           </Marker>
         )}
-        {labels.map((l) => (
-          <Marker key={l.id} longitude={l.at[0]} latitude={l.at[1]} anchor="center">
-            <span className="map-dong-label" data-testid="dong-label" data-focus={bjd ? (l.id === bjd ? 'on' : 'off') : undefined}>
-              {l.name}
-            </span>
-          </Marker>
-        ))}
+        {/* P39 F-1 강남구 전체·줌 14 미만: 동 이름 라벨 대신 동 배지(button, 누르면 동 들어가기). 그 밖에는 동 이름 라벨 그대로 */}
+        {badges.length
+          ? badges.map((b) => {
+              const compact = badgeCompact.compact.has(b.code)
+              return (
+                <Marker key={`badge-${b.code}`} longitude={b.at[0]} latitude={b.at[1]} anchor="center">
+                  <DongBadge
+                    b={b}
+                    compact={compact}
+                    hovered={hoverDong === b.code}
+                    colorOf={(cat) => (dongCounts?.mode === 'age' ? ageStyle(cat as AgeClass).fill : fitStyle(cat as FitStatus).fill)}
+                  />
+                </Marker>
+              )
+            })
+          : labels.map((l) => (
+              <Marker key={l.id} longitude={l.at[0]} latitude={l.at[1]} anchor="center">
+                <span className="map-dong-label" data-testid="dong-label" data-focus={bjd ? (l.id === bjd ? 'on' : 'off') : undefined}>
+                  {l.name}
+                </span>
+              </Marker>
+            ))}
         {searchHit?.point && !searchHasParcel && (
           <Marker longitude={searchHit.point[0]} latitude={searchHit.point[1]} anchor="bottom">
             <span className="map-search-pin" data-testid="search-pin" aria-label={`${UI.map.searchPin}: ${searchHit.label}`}>

@@ -12,6 +12,7 @@ import { NoticesTab } from './NoticesTab'
 import { ProjectsTab } from './ProjectsTab'
 import { useEdgeFade } from './useEdgeFade'
 import { DashProjectsTab } from './DashProjectsTab'
+import { DongTab } from './DongTab'
 import { useDashMode } from '../../../lib/dashMode'
 import { DASH_LEFT_TABS, DASH_TAB_LABEL, dashTabOf } from '../../../lib/dashCopy'
 
@@ -32,6 +33,8 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
   const favoritesPanel = useAppLayer((s) => s.favoritesPanel)
   const dash = useDashMode()
   if (dash) {
+    // P39 E '동별'(기본 탭)
+    if (dashTabOf(t) === 'dong') return <DongTab />
     if (dashTabOf(t) === 'projects') return <DashProjectsTab />
     return manifest.data ? <LayersTab manifest={manifest.data} /> : <Pending error={manifest.error} />
   }

@@ -9,7 +9,13 @@ const marks = new Map<string, Set<Element>>();
 const listeners = new Map<string, Set<Listener>>();
 
 function notify(id: string): void {
-  for (const l of [...(listeners.get(id) ?? [])]) l();
+  const outer = hiddenCache;
+  hiddenCache = outer ?? new WeakMap();
+  try {
+    for (const l of [...(listeners.get(id) ?? [])]) l();
+  } finally {
+    hiddenCache = outer;
+  }
 }
 
 export function registerTerm(id: string, el: Element): () => void {
@@ -32,9 +38,20 @@ export function subscribeTerm(id: string, l: Listener): () => void {
   };
 }
 
-/** P39 A-5 접혀 있어 보이지 않는 자리(hidden 조상 — 표식 자신의 hidden span은 빼고) */
+/**
+ * P39 A-5 접혀 있어 보이지 않는 자리(hidden 조상 — 표식 자신의 hidden span은 빼고).
+ * 알림 한 번(notify — 같은 용어 표식들이 한꺼번에 다시 판정) 동안만 표식마다 한 번 계산한다. 큰 화면을 정리할 때 표식 수백 개가
+ * 서로를 다시 판정하며 비교마다 DOM을 거슬러 올라가면 느려졌다(p31-chipbar 정리 훅 10초 초과). 알림 밖(등록 때 자기 판정)은 바로 계산.
+ */
+let hiddenCache: WeakMap<Element, boolean> | null = null;
 function inHidden(el: Element): boolean {
-  return !!el.parentElement?.closest('[hidden]');
+  if (!hiddenCache) return !!el.parentElement?.closest('[hidden]');
+  let v = hiddenCache.get(el);
+  if (v === undefined) {
+    v = !!el.parentElement?.closest('[hidden]');
+    hiddenCache.set(el, v);
+  }
+  return v;
 }
 
 /**

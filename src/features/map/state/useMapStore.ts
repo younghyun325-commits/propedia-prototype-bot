@@ -28,6 +28,8 @@ export type ViewTarget =
   | { type: 'feature'; id: string }
   /** P29 G: 지금 중심을 두고 이 줌까지 부드럽게 확대([여기까지 확대]) */
   | { type: 'zoom'; zoom: number }
+  /** P39 E-2 동 안 단지 목록에서 고른 단지로: 그 점을 가운데로, 줌은 그대로(minZoom보다 작으면 minZoom) */
+  | { type: 'point'; lon: number; lat: number; minZoom: number }
 export type ViewRequest = ViewTarget & { nonce: number }
 
 /** 검색으로 찾은 곳: 필지 경계가 있으면 pnu로 강조, 없으면 임시 핀 (좌표는 화면 메모리에만, 저장하지 않음) */

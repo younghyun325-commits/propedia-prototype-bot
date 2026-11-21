@@ -107,6 +107,11 @@ export default function DashboardPage() {
     });
   }, [showCard]);
   useEffect(() => () => useAppLayer.setState({ dashOverlay: null }), []);
+  // P39 D-2 '동별' 탭 [질문으로 채우기]는 첫 방문 카드와 같은 모달
+  useEffect(() => {
+    useAppLayer.setState({ openQuestions: () => setModal(true) });
+    return () => useAppLayer.setState({ openQuestions: null });
+  }, []);
 
   return (
     <DashModeContext.Provider value={true}>

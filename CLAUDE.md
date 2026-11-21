@@ -572,6 +572,20 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P38) review:screens: 지도 준비 = `data-map-ready="1"`(옛 '이 동' 패널 기준은 900px 하단 시트에서 안 그려져 조합마다 25초를 기다렸다), P28 대상은 대시보드 + 설정 4 + S14~S17(`p28Targets`), 단계별 시간은 screens-timing.json `phases`.
   P37 구조 빌드(`VITE_LEGACY_HOME=1 npm run build:review`)로 REVIEW_ONLY=p38을 돌리면 '전' 글자 수(docs/review/text-budget-before.json).
 - (P38) `npm run check:eol`이 package.json 형식(2칸·끝 줄바꿈 1개 = JSON.stringify(값, null, 2) + '\n')도 검사한다(sed 흔적 막기, 맨 위 작업 규칙).
+- (P39) **대시보드 지도 범위는 `mapScope`(src/features/map/state/mapScope.ts) 하나: `{kind:'gu'} | {kind:'dong', code}`, 값은 appLayer.bjd(null = 강남구 전체).** 첫 화면은 늘 구 전체(store `map.bjd`·S12 맨 위 동을
+  대시보드는 쓰지 않음, uiPrefs에 저장 안 함). 주소 `d=<동 코드>`(S13_URL_KEYS), 동 들어가기·구 전체로 = history push, 지도 이동 = replace, 뒤로·앞으로 가기로 범위가 바뀐다(popstate). 옛 `bjd=`는 들어올 때 `d=`로.
+  단지·사업을 골라도 범위는 그대로(3D에서 다른 동 단지 → 그 동, `followSelectionIn3d`). 구 전체로 나가면 3D를 끈다. 옛 흐름 S13은 P37 그대로(늘 동 범위).
+- (P39) **동별 숫자는 `selectDongCounts`(src/domain/dongCounts.ts) 하나** — 신호등(selectComplexFitMap과 같은 classifyAll 결과) 또는 나이(selectComplexAgeMap)를 동별로 세기만 한다. 세는 단지 = classifyAll meta(위치 없는 단지 포함,
+  countMatchingComplexes와 같은 집합), 동 코드 없음 = unknown, 구 전체 = 동별 합 + unknown. 동 배지·'동별' 탭·동 안 목록이 같은 결과(lib/dongCountsStore `useDongCounts`). 판정·색·규칙 숫자는 바꾸지 않는다.
+- (P39) 대시보드 왼쪽 탭 = 동별(기본, MapLeftTab 'dong') / 사업·고시 / 레이어(lib/dashCopy). '동별'(panel/DongTab.tsx): 구 전체 = StatTile(조건에 맞아요·확인이 필요해요 — "조건 맞음"은 P33 D16 때문에 쓰지 않음, D51) + "그 밖 n곳" +
+  정렬 [가나다 | 초록 많은 순](나이 기준 '새 건물 많은 순', 같은 수는 가나다) + 14개 동 줄(줄 = 들어가기, 끝 ⌄ = 빨강·회색, 동 목록은 7항목 한도 밖), 동 범위 = 경로 "강남구 전체 › ○○동" + 색별 묶음(초록만 열림, 7곳 + 더 보기, 가나다).
+  조건이 없으면 "단지 n" + [질문으로 채우기](appLayer.openQuestions = 첫 방문 카드 모달). 문구는 lib/dongCopy.ts 한 곳.
+- (P39) 동 배지(map/dongBadges.ts·DongBadge.tsx): 강남구 전체 + 줌 14 미만만(`DONG_BADGE_MAX_ZOOM`, 14 이상 핀), 동 안쪽 대표점(labelPoint), 크기 고정(config/dash.ts `DASH.badge`, 크기·색 진하기로 많고 적음을 나타내지 않음),
+  겹치면 숫자만, 그래도 겹치면 `data-dong-badge-overlaps`로 보고. 지도 준비 표시 `data-scope`·`data-dong-badges`. 목록 ↔ 지도 강조 = appLayer.hoverDong → bjd-line 굵기·색만. 동 범위 핀 = 그 동 + 이웃 동(bjd-adjacency) + 고른 단지.
+- (P39) 3D는 동 범위에서만(`can3d` — 동이 없으면 false). 구 전체는 비활성 3D 버튼 + "동을 고르면 3D로 볼 수 있어요"(D52 = D42 예외), `v=3d` + `d=` 없음 → 2D + 안내 한 번.
+- (P39 A) 테스트 setup은 화면을 그리지 않는 부품 테스트 파일에 화면 묶음을 받지 않는다(용어 목록만), 작업자는 스레드(vite.config `pool: 'threads'`). 지금 지도 사업 카드(대시보드) = 머리 · '미래 모습' · StatTile 3(단계·구역 면적·고시 날짜) ·
+  접힌 섹션(inspector/ProjectView `DashProjectBody`, 숫자 규칙 projectCardModel.ts), 고시 수치는 2열 세로 목록. 설정의 계산 화면 설명(StepHeader 설명·InfoNote)은 맨 위 접힌 "어떻게 계산했나요?"로(lib/settingsEmbed + HowCalcSlot portal).
+  조건 칩 출처·잠금 = SourceBadge, 출처 이름은 SOURCE_BADGE_LABEL 하나, 활용 방식 이름은 USE_MODE_LABEL("매수 후 …") 하나. 쉬운 설명 첫 등장은 접힌 곳(hidden)보다 보이는 곳이 먼저(termRegistry `isFirstTerm`, 펼침·접힘 때 다시 판정).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -653,6 +667,8 @@ src/features/map/three/    P35 3D 건물: ids.ts(상수)·viewState.ts(보기 �
 src/data/buildingFiles.ts  P35 동별 건물 파일 목록(manifest) 스키마·주소·건물 속성 형식. scripts/check-eol.ts(줄바꿈 검사)·scripts/verify.ts(verify 단계 + 시간 표). docs/plan/P35-3d.md
 scripts/future/            P36 schema.ts(zod)·validate.ts(검사)·geo.ts(도형)·io.ts(경로·읽기)·build-core.ts·build.ts(future:build)·gosiFeed.ts(고시 피드)·pdfText.ts·extract-rules.ts·fill.ts·gosi-extract.ts·fetchPdf.ts·gosi-fetch.ts·check.ts(future:check)
 data-src/future/           P36 미래 사업 파일(<id>.yaml, geometry/, 추출 후보·철거 후보). data-src/manual/gosi-inbox.yaml·renderings.yaml. src/domain/projectStages.ts·src/data/future.ts(타입)
+src/features/map/state/mapScope.ts P39 지도 범위 상태(gu|dong, d= 주소, push/replace, 3D 예외). src/domain/dongCounts.ts 동별 집계 하나, lib/dongCountsStore.ts·dongCopy.ts
+src/features/map/panel/DongTab.tsx P39 '동별' 탭(구 전체·동 범위), map/dongBadges.ts·DongBadge.tsx 동 배지. docs/plan/P39-dong.md·P39-dong-survey.md
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
@@ -1033,6 +1049,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P36 미래 건물 자료 체계(사업 파일·조감도 권리·고시 등록함·pdfjs 초안 추출·future:build·고시 피드) + P35 후속(철거 건물 대조·건물 id 안정화·review:screens 전체)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D38 잠정, 관문 H-55·H-56 open(미리보기 조건부 통과), 등록된 사업·고시 0건)
 - **P37 미래 건물 3D·보기 시점·사업 카드·조감도 카드 + P36 후속(lint 캐시·화면별 시간·지금 사업 2곳 자료 체계로·가상 예시 모드)** ← 완료(2026-11-21, 배포 없음, 결정 D39~D46 잠정, 새 관문 없음, 그릴 사업 0건·자료 대기 2건)
 - **P38 지도 대시보드로 뼈대 전환(첫 화면 = 지도·설정 페이지·상단 바·첫 방문 카드·대시보드 부품·사이드바·인스펙터·글자 예산) + P37 후속(900px 검사 속도·편집 규칙 장치·가상 예시 구도)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D46 확정·D47~D50 V1~V4 확정, 새 관문 없음)
+- **P39 강남구 전체에서 시작·동별 집계·동 지도로 들어가기 + P38 후속(테스트 시간·사업 카드·설정 설명 접기·SourceBadge·펼친 상태 쉬운 설명)** ← 완료(2026-11-21, 배포 없음, 결정 D51~D53 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1567,3 +1584,21 @@ review:screens 전체 단계 합 665.4초(P28 157→159초, P37 때 378초), 실
 해석: '내 조건 n'·빈 조건은 사람(·AI)이 채운 칩만 센다(가격 기준은 입력이 없어도 늘 '자료로 계산'이라). 글자 예산 합계는 데이터 이름을 뺀 값. 팝오버가 지도 위 요소를 잠시 덮는 것은 실패가 아니라 정보로 적었고,
 계획 보기 고지 ↔ 범례 겹침(P37부터 의도)은 뺐다. 대시보드 900px(지도 mid)에서 인스펙터가 펼쳐지면 좌측 패널을 화면에서만 아이콘 줄로(지도 버튼 묶음 자리). `#c=` 여는 흐름은 아직 없어(P39) 해시를 지키는 것만 고정했다.
 S14~S17은 P43까지 그대로 둔다. 지금 지도 사업 카드(ProjectView)를 P37 카드 모양으로 맞추는 일, 설정 안 긴 설명을 접힌 섹션으로 옮기는 일, 조건 칩 출처를 SourceBadge로 바꾸는 일은 남겼다.
+
+**2026-11-21 · P39** — 강남구 전체에서 시작·동별 집계·동 지도로 들어가기 + P38 후속. 배포 없음(push·vercel·remote 변경 안 함). 시작: 9650ef3(v3-mcp), git 깨끗(영현 자료 커밋 없음, 옛 stash P19 WIP 그대로),
+테스트 2,068개(+1 건너뜀)·lint 경고 29·첫 화면 107.7KB. **영현님이 띄워 둔 `npm run dev` 두 개가 작업 내내 각각 CPU 약 2코어를 쓰고 있어(10초에 20~23 CPU초, 건드리지 않음) 시간 측정이 흔들렸다.**
+A-1: 파일별 시간은 P37 대비 고르게 늘었고 전체의 절반 이상이 준비 비용(jsdom 환경 29%·setup 15%·import 13%). setup이 화면을 그리지 않는 부품 테스트 23개 파일에도 화면 묶음 전체를 받던 것을 용어 목록만으로,
+작업자를 스레드로(pool threads, 같은 시간대 전체 121.9초 → 105.8초). 작업 중 찾음: A-5에서 바꾼 첫 등장 판정이 비교마다 DOM을 거슬러 올라가 큰 화면 정리가 느려졌다(p31-chipbar 정리 훅 10초 초과) → 알림 한 번 동안만 숨김 여부를 캐시.
+A-2: 대시보드 지금 지도 사업 카드 = 머리 · '미래 모습' · StatTile 3(단계·구역 면적·고시 날짜, 없으면 "자료 없음") · 접힌 섹션 5(개요·근거·사업 필지·주변 단지·이력). 대청마을 넘침 원인 = 고시 수치 표의 줄바꿈 없는 값 칸
+("제1종/제2종(7층)일반주거지역 → 제2종일반주거지역 종상향") → 2열 세로 목록(정보를 숨기지 않고 넘침 0), 주변 단지 표는 섹션 안 가로 스크롤 상자. P37에서도 같은 표·같은 인스펙터 폭이라 같은 넘침(코드 대조 — 3ac2b26~9650ef3 ProjectView·parts·EvidenceLine 변화 0, P37 빌드는 다시 하지 않음).
+사업 카드 기본 73자(160). A-3: 설정 계산 화면의 단계 설명·ⓘ 안내를 맨 위 접힌 "어떻게 계산했나요?"로(portal), 기회비용 결과 StatTile(필요 연 상승률·보유 기간). settings-content 기본 글자 S09 4,610 → 4,486 · S10 827 → 746 · S11 1,799 → 1,772(설명이 대부분 카드·표라 줄어든 양이 작음), 숫자 표식 = 옮기기 전(p38-settings 4시나리오 + p39 시나리오 1).
+A-4: 섞여 있던 이름 — 출처 'AI가 추측'↔'AI가 채움', 'AI 대화에서 내가 말함'↔'내가 말함', 활용 방식 '전세 놓기'↔'매수 후 전세 놓기'(칩·편집 창·기록) → SourceBadge 표·USE_MODE_LABEL 하나. A-5: 펼친 상태 검사에서 새로 잡힌 용어 —
+사업 카드 머리 배지 '고시', 펼친 사업 카드 재건축·용도지역·연속지적도·필지·레이어, 펼친 단지 카드 '고시', 설정 ⓘ 안내(글·요소가 섞인 문단) 주택담보대출·DSR·신용대출 → TermText·TermNode deep.
+B: docs/plan/P39-dong-survey.md(동이 정해지던 길 10가지, 동 경계 = 브이월드 2D lt_c_ademd_info 공공누리 1유형, 14개 동, 동 코드 없는 단지 0, 3D `can3d(av, null)`가 구 전체에서도 참이던 것).
+C~F: mapScope(appLayer.bjd 하나, d= 주소 push/replace, popstate, 옛 bjd= → d=, v=3d·d= 없음 → 2D + 안내), selectDongCounts(시나리오 1 = 2·25·396·290 = 713 — P32와 같음, countMatchingComplexes와 4시나리오 같음, 다시 계산 1.2ms),
+'동별' 탭(구 전체·동 범위), 동 배지(줌 14, 크기 고정, 겹치면 숫자만 — 1280·900 숫자만으로도 겹침 0쌍), 목록 ↔ 지도 강조, 3D 범위 규칙. 작업 중 찾음: 3D로 동 범위를 열 때 영역 맞추기(cameraForBounds)가 NaN 좌표 오류로 화면이 깨짐(P38은 단지 선택 주소라 안 탐) → 실패하면 일반 맞추기.
+글자 예산 left-panel 구 전체 68 · 동 범위 103 · 나이 기준 107자(250). 테스트 2,146개(+1 건너뜀, +78), lint 0 오류·경고 29, 첫 화면 107.7 → 108.2KB(+0.5KB), 지도 묶음 vite gzip 328.1 → 335.2KB(배지·집계 코드 — 지연 묶음),
+review:screens 전체 778.6초(P28 288·탭 9·P29 6·P33 7·P34 4·P35 9·P37 9·P31 겹침 18·P38 19장·P39 12장, 실패 0, 가로 넘침 0), review:expected 변화 0, check:release --preview 막힘 그대로. 결정 D51~D53(확정, 영현 위임), 새 관문 없음.
+verify 3회(커밋 직전 포함): 210.5 · 200.2초 · (보고서) — 위 dev 서버 부하 때문에 목표 140초를 넘었다(같은 부하에서 P39b 커밋 직전 144.3초·test 99.3초).
+해석: 계획서의 "조건 맞음 n · 확인 필요 n"은 P33 D16과 겹쳐 신호등 이름 "조건에 맞아요 · 확인이 필요해요"로. 조건이 없으면 신호등은 판정 규칙대로 노랑(예산 없음)·회색이라 "모두 회색"이 아님 — 동별 탭·배지는 "단지 n"만.
+동별 수는 위치 없는 단지까지 센 수(countMatchingComplexes와 같은 집합)라 그 동 핀 + 위치 없는 단지 = 동별 수. 동 범위 핀은 그 동 + 이웃 동 + 고른 단지. 동 상세는 색별 묶음이 빨강·회색을 보여 "그 밖" 접기를 두지 않았다. 지도 위 동 칩 줄은 그대로 두었다(누르면 동 들어가기).
