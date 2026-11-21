@@ -2,9 +2,12 @@ import { Navigate, createBrowserRouter, type RouteObject } from 'react-router-do
 import RouteError from './components/RouteError';
 import { Suspense } from 'react';
 import AppShell from './components/AppShell';
+import DashboardShell from './components/DashboardShell';
+import HiddenRedirect from './components/HiddenRedirect';
 import { SCREENS } from './screens';
+import { DASHBOARD_PATH, LEGACY_HOME, SCREEN_HANDLING, settingsPath } from './config/home';
 // P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
-import { GlossaryLazy, NotFound, SCREEN_COMPONENTS, SourcesLazy } from './lazyScreens';
+import { DashboardLazy, GlossaryLazy, NotFound, SCREEN_COMPONENTS, SettingsLazy, SourcesLazy } from './lazyScreens';
 import { GLOSSARY_PATH } from './lib/termCopy';
 
 /** P19 F 자료 출처 화면(공개, 지연 로드) */
@@ -79,8 +82,34 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-/** 라우트 목록. dev = 개발 확인 화면을 넣을지(기본: 개발 서버일 때만) */
-export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
+/** P38 대시보드 모드 라우트(기본): `/` 지도 대시보드, `/settings/*` 설정, 숨긴 주소는 보냄, S14~S17은 그대로 */
+function dashboardRoutes(): RouteObject[] {
+  const keep = SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep');
+  const moved = SCREENS.filter((s) => SCREEN_HANDLING[s.id] !== 'keep');
+  return [
+    {
+      element: <DashboardShell />,
+      errorElement: <RouteError />,
+      children: [
+        { path: DASHBOARD_PATH, element: <DashboardLazy.Component /> },
+        { path: '/settings', element: <Navigate to={settingsPath('funding')} replace /> },
+        { path: '/settings/:menu', element: <SettingsLazy.Component /> },
+      ],
+    },
+    {
+      element: <AppShell />,
+      errorElement: <RouteError />,
+      children: keep.map((s) => {
+        const Page = SCREEN_COMPONENTS[s.id].Component;
+        return { path: s.path, element: <Page /> };
+      }),
+    },
+    ...moved.map((s) => ({ path: s.path, element: <HiddenRedirect id={s.id} /> })),
+  ];
+}
+
+/** P37까지의 라우트(VITE_LEGACY_HOME=1, 테스트의 화면 내용 검사): `/` → S01, 모든 분석 화면이 AppShell 안 */
+function legacyAppRoutes(): RouteObject[] {
   return [
     { path: '/', element: <Navigate to="/analyze/conditions" replace /> },
     {
@@ -92,6 +121,13 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
         return { path: s.path, element: <Page /> };
       }),
     },
+  ];
+}
+
+/** 라우트 목록. dev = 개발 확인 화면을 넣을지(기본: 개발 서버일 때만), legacy = P37 구조(기본: VITE_LEGACY_HOME) */
+export function buildRoutes(dev: boolean = import.meta.env.DEV, legacy: boolean = LEGACY_HOME): RouteObject[] {
+  return [
+    ...(legacy ? legacyAppRoutes() : dashboardRoutes()),
     {
       path: SOURCES_PATH,
       element: (
@@ -122,6 +158,8 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV): RouteObject[] {
 }
 
 export const routes: RouteObject[] = buildRoutes();
+/** P38 기존 분석 흐름 라우트(S01~S17이 모두 AppShell 안). 화면 내용 검사 테스트가 쓴다 */
+export const legacyRoutes: RouteObject[] = buildRoutes(import.meta.env.DEV, true);
 
 export function createAppRouter() {
   return createBrowserRouter(routes);

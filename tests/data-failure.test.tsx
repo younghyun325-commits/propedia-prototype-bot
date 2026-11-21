@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { FLOW_ORDER, failing, installFetch, requested, type FailMode } from './helpers/smokeHarness';
 import { useAppLayer } from '../src/features/map/state/appLayer';

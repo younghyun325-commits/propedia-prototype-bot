@@ -62,9 +62,15 @@ export type AppLayerState = {
   zones: FeatureCollection | null
   /** P31 C-6 지도 맨 위 조건 칩 바(S13 화면이 채움). 위에서부터 조건 칩 바 · 동 칩 · 규제 칩 */
   conditionBar: ReactNode
+  /** P38 C-2 대시보드 지도 위 왼쪽 위(보이는 지도 영역 왼쪽 위) 작은 카드 자리 — 첫 방문 안내 */
+  dashOverlay: ReactNode
+  /** 그 카드의 실제 높이(px, MapScreen ResizeObserver). 신호등 범례가 그만큼 아래에서 시작해 겹치지 않는다 */
+  dashOverlayH: number
 }
 
 export const useAppLayer = create<AppLayerState>()(() => ({
+  dashOverlay: null,
+  dashOverlayH: 0,
   bjd: null,
   dongs: [],
   points: [],

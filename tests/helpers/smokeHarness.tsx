@@ -9,7 +9,8 @@ import path from 'node:path';
 import { expect, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../../src/router';
+// P38: 분석 화면 내용 검사는 기존 흐름 라우트(S01~S17이 AppShell 안)로. 대시보드 모드의 숨긴 주소 보내기는 tests/p38-routing
+import { legacyRoutes as routes } from '../../src/router';
 import { resetAllDataCaches } from '../../src/data/resetData';
 import { SCREENS, type ScreenId } from '../../src/screens';
 import { applyPresetState, presetById, type PresetId, type PresetState } from '../../src/dev/presets';

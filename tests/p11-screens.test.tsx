@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createBrowserRouter, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { resetAllDataCaches } from '../src/data/resetData';
 import {
   ANALYSIS_STORAGE_KEY,

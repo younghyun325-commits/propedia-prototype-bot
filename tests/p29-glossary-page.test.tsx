@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { GLOSSARY_CATEGORY_LABEL } from '../src/config/glossary';
 import { GLOSSARY_INDEX } from '../src/config/glossaryTerms';
 import { GLOSSARY_WHAT } from '../src/lib/termCopy';

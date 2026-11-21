@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { SCREENS } from '../src/screens';
 import { buildPath } from '../src/engine/flow';
 import { resetRulesCache } from '../src/data/loadRules';

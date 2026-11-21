@@ -9,7 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { SCREEN_COMPONENTS, SCREEN_LOADERS, prefetchScreen } from '../src/lazyScreens';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { emptySections, useAnalysisStore } from '../src/store/analysis';

@@ -49,6 +49,10 @@ export interface UiPrefs {
   map3dSlow: boolean;
   /** P29 C-3 "쉬운 설명 항상 보기"(기본 끔): 켜면 <Term inline> 자리에서 한 줄 설명을 용어 밑에 */
   termInline: boolean;
+  /** P38 C-1 숨긴 주소로 들어와 대시보드로 보냈을 때 안내("화면이 지도 중심으로 바뀌었어요…")를 닫았는지(한 번만) */
+  movedNoticeSeen: boolean;
+  /** P38 C-2 첫 방문 안내 카드를 [나중에]로 닫았는지(설정 > 화면 설정에서 다시 보기) */
+  firstVisitDismissed: boolean;
   widths: Record<PanelKey, number>;
   collapsed: Record<PanelKey, boolean>;
 }
@@ -62,7 +66,18 @@ export function defaultUiPrefs(): UiPrefs {
     widths[k] = PANEL_LIMITS[k].def;
     collapsed[k] = false;
   }
-  return { fontScale: 1, mapColorMode: 'fit', mapView: '2d', futureView: 'now', map3dSlow: false, termInline: false, widths, collapsed };
+  return {
+    fontScale: 1,
+    mapColorMode: 'fit',
+    mapView: '2d',
+    futureView: 'now',
+    map3dSlow: false,
+    termInline: false,
+    movedNoticeSeen: false,
+    firstVisitDismissed: false,
+    widths,
+    collapsed,
+  };
 }
 
 export function clampPanelWidth(key: PanelKey, w: number): number {
@@ -83,7 +98,9 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if ((MAP_VIEWS as readonly unknown[]).includes(raw.mapView)) out.mapView = raw.mapView as MapView;
   if ((FUTURE_VIEW_PREFS as readonly unknown[]).includes(raw.futureView)) out.futureView = raw.futureView as FutureViewPref;
   if (typeof raw.map3dSlow === 'boolean') out.map3dSlow = raw.map3dSlow;
-  const w =isRecord(raw.widths) ? raw.widths : {};
+  if (typeof raw.movedNoticeSeen === 'boolean') out.movedNoticeSeen = raw.movedNoticeSeen;
+  if (typeof raw.firstVisitDismissed === 'boolean') out.firstVisitDismissed = raw.firstVisitDismissed;
+  const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
     const v = w[k];
@@ -131,6 +148,8 @@ interface UiPrefsState extends UiPrefs {
   setMapView: (v: MapView) => void;
   setFutureView: (v: FutureViewPref) => void;
   setMap3dSlow: (v: boolean) => void;
+  setMovedNoticeSeen: (v: boolean) => void;
+  setFirstVisitDismissed: (v: boolean) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
@@ -145,6 +164,8 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   futureView: s.futureView,
   map3dSlow: s.map3dSlow,
   termInline: s.termInline,
+  movedNoticeSeen: s.movedNoticeSeen,
+  firstVisitDismissed: s.firstVisitDismissed,
   widths: s.widths,
   collapsed: s.collapsed,
 });
@@ -165,6 +186,8 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setMapView: (mapView) => commit({ mapView }),
     setFutureView: (futureView) => commit({ futureView }),
     setMap3dSlow: (map3dSlow) => commit({ map3dSlow }),
+    setMovedNoticeSeen: (movedNoticeSeen) => commit({ movedNoticeSeen }),
+    setFirstVisitDismissed: (firstVisitDismissed) => commit({ firstVisitDismissed }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),

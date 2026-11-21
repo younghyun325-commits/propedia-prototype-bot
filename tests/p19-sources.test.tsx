@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes, SOURCES_PATH } from '../src/router';
+import { legacyRoutes as routes, SOURCES_PATH } from '../src/router';
 import { installFetch } from './helpers/smokeHarness';
 import { DATA_SOURCE_CARDS, KOGL_TYPE1, SOURCES_DISCLAIMER, TERMS_PENDING } from '../src/config/dataSources';
 import { forbiddenIn } from '../src/lib/wording';

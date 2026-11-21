@@ -17,6 +17,16 @@ export const REGULATION_DOC_LINKS: Readonly<Record<string, RegulationId>> = {
   // D10(대치동 개발행위허가 제한). 이 둘은 원래 화면 그대로.
 };
 
+/**
+ * P38 C-3 대시보드 상단 바 규제 칩 짧은 이름(합계 20자 예산, D49). 긴 이름·범위·기간·출처·기준일은 누르면 나오는 팝오버에서 regulationText로.
+ * 이름표일 뿐 규제 사실(범위·기간)을 담지 않는다. 용어 사전의 다른 이름(토허구역)·TERMS.md 짧은 이름 표와 같다.
+ */
+export const REGULATION_SHORT_NAME: Readonly<Record<RegulationId, string>> = {
+  'land-permit-seoul-apt': '토허구역',
+  'adjusted-area': '조정대상',
+  'overheated-district': '투기과열',
+};
+
 /** S13 지도 위 규제 칩 순서(E-1) */
 export const REGULATION_CHIP_ORDER: readonly RegulationId[] = ['land-permit-seoul-apt', 'adjusted-area', 'overheated-district'];
 

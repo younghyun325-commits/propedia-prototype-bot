@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { resetRulesCache } from '../src/data/loadRules';
 import { resetRatesCache } from '../src/data/loadRates';
 import { resetProductsCache } from '../src/data/loadProducts';

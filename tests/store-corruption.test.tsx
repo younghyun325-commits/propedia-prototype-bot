@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { installFetch } from './helpers/smokeHarness';
 import { ANALYSIS_STORAGE_KEY, ANALYSIS_STORE_VERSION, emptySections, useAnalysisStore } from '../src/store/analysis';
 import { RECOVERY_BACKUP_PREFIX, recoveryMessage, salvageState, useRecoveryNotice } from '../src/store/recovery';

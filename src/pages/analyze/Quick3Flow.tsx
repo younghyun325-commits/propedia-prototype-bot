@@ -33,7 +33,19 @@ const chip = (on: boolean) =>
 const primary = 'rounded-control bg-primary-gradient px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40';
 const secondary = 'rounded-control border border-border bg-white px-4 py-2.5 text-sm text-ink hover:bg-surface';
 
-export default function Quick3Flow({ step, go }: { step: Quick3Step; go: (s: Quick3Step | null) => void }) {
+export default function Quick3Flow({
+  step,
+  go,
+  exitLabel = '처음 화면으로',
+  onFinish,
+}: {
+  step: Quick3Step;
+  go: (s: Quick3Step | null) => void;
+  /** P38 C-2 지도 위 모달: 첫 화면이 지도라 돌아갈 '처음 화면'이 없어 "나중에 할게요" */
+  exitLabel?: string;
+  /** P38 C-2 지도 위 모달: 다 답하면 확인 화면 대신 모달을 닫는다(이동하는 화면 없음, 질문·합치기 규칙은 그대로) */
+  onFinish?: () => void;
+}) {
   const navigate = useNavigate();
   const listing = useAnalysisStore((s) => s.listing);
   const [a, setA] = useState<Quick3Answers>({ loanWanted: false });
@@ -43,7 +55,8 @@ export default function Quick3Flow({ step, go }: { step: Quick3Step; go: (s: Qui
   const finish = (answers: Quick3Answers) => {
     applyConditionChanges(quick3Changes(answers), 'quick3', { extraSections: (s) => quick3Sections(s, answers) });
     markQuickStart(answers.loanWanted === true);
-    go('confirm');
+    if (onFinish) onFinish();
+    else go('confirm');
   };
 
   if (step === 'confirm') return <Confirm onMap={() => navigate(mapUrl())} />;
@@ -55,8 +68,8 @@ export default function Quick3Flow({ step, go }: { step: Quick3Step; go: (s: Qui
         <p className="text-sm font-semibold text-primary-ink" data-testid="quick3-progress">
           {n}/3
         </p>
-        <button type="button" className="text-sm text-ink-muted underline-offset-2 hover:underline" onClick={() => go(null)}>
-          처음 화면으로
+        <button type="button" className="text-sm text-ink-muted underline-offset-2 hover:underline" onClick={() => go(null)} data-testid="quick3-exit">
+          {exitLabel}
         </button>
       </div>
       {step === '1' && (

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { emptySections, pickSections, useAnalysisStore, type AnalysisSections } from '../src/store/analysis';
 import type { Favorite } from '../src/store/favorites';

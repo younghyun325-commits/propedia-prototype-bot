@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { resetRulesCache } from '../src/data/loadRules';
 import { resetRatesCache } from '../src/data/loadRates';
 import { resetProductsCache } from '../src/data/loadProducts';

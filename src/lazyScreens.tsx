@@ -83,6 +83,13 @@ export const SearchDialogLazy = lazyWithPreload(() => import('./components/Compl
 /** 사이드바 데이터 기준일(데이터 로더·zod 스키마를 써서 따로 받는다) */
 export const DataDatesLazy = lazyWithPreload(() => import('./components/DataDates'));
 
+/** P38 지도 대시보드(`/`) — S13 지도 화면 + 첫 방문 카드·질문 모달. 용어 목록과 함께 받는다 */
+export const DashboardLazy = lazyWithPreload(withGlossary(() => import('./pages/dashboard/DashboardPage')));
+/** P38 설정 페이지(`/settings/*`) */
+export const SettingsLazy = lazyWithPreload(withGlossary(() => import('./pages/settings/SettingsPage')));
+/** P38 상단 바의 무거운 부분(규제 짧은 칩·내 조건 버튼 — 규칙·조건 계산을 쓴다) */
+export const DashTopBarExtrasLazy = lazyWithPreload(() => import('./components/DashTopBarExtras'));
+
 /** 다음 화면 미리 받기(버튼이 보이거나 마우스를 올릴 때). 실패해도 화면은 나중에 다시 받는다 */
 export function prefetchScreen(id: ScreenId | undefined): void {
   if (!id) return;
@@ -94,6 +101,9 @@ export function preloadAllScreens(): Promise<unknown[]> {
   return Promise.all([
     ...Object.values(SCREEN_COMPONENTS).map((c) => c.load()),
     NotFound.load(),
+    DashboardLazy.load(),
+    SettingsLazy.load(),
+    DashTopBarExtrasLazy.load(),
     SummaryPanelLazy.load(),
     SearchDialogLazy.load(),
     DataDatesLazy.load(),

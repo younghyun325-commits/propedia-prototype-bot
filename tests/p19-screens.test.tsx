@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { routes } from '../src/router';
+import { legacyRoutes as routes } from '../src/router';
 import { installFetch } from './helpers/smokeHarness';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { applyPresetState, presetById, PRESETS } from '../src/dev/presets';
