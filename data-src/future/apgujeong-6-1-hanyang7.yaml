@@ -8,7 +8,7 @@ name: 한양7차아파트 재건축
 kind: 재건축
 stage: 정비계획 입안·주민공람
 precision: A
-dong_codes: ["1168011000"]
+dong_codes: [ "1168011000" ]
 sources:
   - id: s1
     type: notice
@@ -22,13 +22,13 @@ geometry:
   rights: 공공누리 1유형
   traced_by: null
 envelope:
-  max_floors: null
+  max_floors: { value: 49, source: s1, page: 7 }
   height_m: null
-  far_percent: null
-  bcr_percent: null
+  far_percent: { value: 264.9, source: s1, page: 7 }
+  bcr_percent: { value: 50, source: s1, page: 7 }
   households: { value: 268, source: s1, page: 7 }
   area_m2: { value: 22123.6, source: s1, page: 4 }
 buildings: []
 demolish: []
 renderings: []
-review: { status: 검토 전, by: null, on: null }
+review: { status: 검토 끝, by: 영현, on: 2026-11-21 }

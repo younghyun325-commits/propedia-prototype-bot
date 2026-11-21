@@ -6,20 +6,12 @@
   "verified": false
  },
  "counts": {
-  "projects": 0,
-  "pending": 2,
+  "projects": 1,
+  "pending": 1,
   "review_pending": 0,
   "rights_hold": 0
  },
  "pending": [
-  {
-   "id": "apgujeong-6-1-hanyang7",
-   "missing": [
-    "최고 층수(envelope.max_floors)"
-   ],
-   "name": "한양7차아파트 재건축",
-   "geometry_source": "existing-layer:propedia_projects"
-  },
   {
    "id": "ilwon-daecheong-north-moatown",
    "missing": [
@@ -29,5 +21,118 @@
    "geometry_source": "existing-layer:propedia_projects"
   }
  ],
- "projects": []
+ "projects": [
+  {
+   "id": "apgujeong-6-1-hanyang7",
+   "name": "한양7차아파트 재건축",
+   "kind": "재건축",
+   "stage": "정비계획 입안·주민공람",
+   "stage_index": 1,
+   "precision": "A",
+   "dong_codes": [
+    "1168011000"
+   ],
+   "numbers": {
+    "max_floors": {
+     "value": 49,
+     "source": "s1",
+     "page": 7,
+     "url": null
+    },
+    "height_m": null,
+    "far_percent": {
+     "value": 264.9,
+     "source": "s1",
+     "page": 7,
+     "url": null
+    },
+    "bcr_percent": {
+     "value": 50,
+     "source": "s1",
+     "page": 7,
+     "url": null
+    },
+    "households": {
+     "value": 268,
+     "source": "s1",
+     "page": 7,
+     "url": null
+    },
+    "area_m2": {
+     "value": 22123.6,
+     "source": "s1",
+     "page": 4,
+     "url": null
+    }
+   },
+   "sources": [
+    {
+     "id": "s1",
+     "type": "notice",
+     "title": "도시관리계획(압구정 아파트지구 개발기본계획, 지구단위계획구역 및 지구단위계획) 결정(변경), 압구정 아파트지구 특별계획구역⑥-1 한양7차아파트 재건축 정비구역·정비계획 결정(변경)(안) 공람·공고",
+     "date": "2026-10-06",
+     "url": null,
+     "gosi_no": "강남구 공고 제2026-2347호"
+    }
+   ],
+   "review": {
+    "status": "검토 끝",
+    "by": "영현",
+    "on": "2026-11-21"
+   },
+   "renderings": [],
+   "demolish": [],
+   "heights": [
+    {
+     "building_id": null,
+     "floors": {
+      "value": 49,
+      "source": "s1",
+      "page": 7,
+      "url": null
+     },
+     "height_m": 147,
+     "height_basis": "floors_x_rule"
+    }
+   ],
+   "zone": [
+    [
+     [
+      [
+       127.043418,
+       37.530356
+      ],
+      [
+       127.044808,
+       37.529914
+      ],
+      [
+       127.044677,
+       37.529543
+      ],
+      [
+       127.044617,
+       37.529546
+      ],
+      [
+       127.04425,
+       37.528497
+      ],
+      [
+       127.042868,
+       37.528805
+      ],
+      [
+       127.043418,
+       37.530356
+      ]
+     ]
+    ]
+   ],
+   "geometry_source": "existing-layer:propedia_projects",
+   "geometry_rights": "공공누리 1유형",
+   "rights_hold": false,
+   "as_of": "2026-10-06"
+  }
+ ]
 }

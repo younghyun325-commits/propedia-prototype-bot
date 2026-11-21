@@ -10,7 +10,7 @@ name: 대청마을 북측 모아타운
 kind: 기타
 stage: 주민공람
 precision: A
-dong_codes: ["1168011400"]
+dong_codes: [ "1168011400" ]
 sources:
   - id: s1
     type: notice
@@ -27,7 +27,7 @@ envelope:
   max_floors: null
   height_m: null
   far_percent: null
-  bcr_percent: null
+  bcr_percent: { value: 60, source: s1, page: 8 }
   households: null
   area_m2: { value: 90992, source: s1, page: 2 }
 buildings: []

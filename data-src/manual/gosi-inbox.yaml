@@ -30,9 +30,9 @@
   url: null
   pdf_url: null
   pdf_file: data-src/raw/gosi/gn-2026-2347.pdf
-  pdf_sha256: null
-  projects: [apgujeong-6-1-hanyang7]
-  dong_codes: ["1168011000"]
+  pdf_sha256: f5167f8be9f722a967c555833fd313d19b8061d6e5770d27217fdff33c12abc1
+  projects: [ apgujeong-6-1-hanyang7 ]
+  dong_codes: [ "1168011000" ]
   added: { by: P37 작업(gosi.json D1 기록 옮김), on: 2026-11-21 }
 - id: gn-2026-1034
   gosi_no: 강남구 공고 제2026-1034호
@@ -43,7 +43,7 @@
   url: null
   pdf_url: null
   pdf_file: data-src/raw/gosi/gn-2026-1034.pdf
-  pdf_sha256: null
-  projects: [ilwon-daecheong-north-moatown]
-  dong_codes: ["1168011400"]
+  pdf_sha256: 892021e31a44e9432071ec91de749ddf18ad4f774cc80f8db25564923a73dc70
+  projects: [ ilwon-daecheong-north-moatown ]
+  dong_codes: [ "1168011400" ]
   added: { by: P37 작업(gosi.json D9 기록 옮김), on: 2026-11-21 }

@@ -1,0 +1,171 @@
+{
+ "gosi_id": "gn-2026-1034",
+ "gosi_no": "강남구 공고 제2026-1034호",
+ "pdf_sha256": "892021e31a44e9432071ec91de749ddf18ad4f774cc80f8db25564923a73dc70",
+ "pages": 17,
+ "scanned_pages": [],
+ "patterns": [
+  "mf-choego",
+  "mf-label",
+  "mf-jisang",
+  "mf-iha",
+  "hm-choego",
+  "hm-label",
+  "far-kind",
+  "far-label",
+  "bcr-label",
+  "hh-label",
+  "hh-unit",
+  "am-label",
+  "am-unit"
+ ],
+ "fields": {
+  "max_floors": {
+   "found": 3,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "max_floors",
+     "value": 4,
+     "page": 8,
+     "context": "률 기준 150%/허용 165% (제1종일반) 높 이 4층 이하 건폐율 60% 이하 주택용지 등 2 용적률 기준 15",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 7,
+     "page": 8,
+     "context": "200%/허용 220% (제2종일반(7층)) 높 이 7층 이하 건폐율 60% 이하 주택용지 등 5 용적률 기준 20",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 12,
+     "page": 8,
+     "context": "률 기준 200%/허용 220% (제2종일반) 높 이 12층 이하 건폐율 60% 이하 주택용지 등 9 용적률 기준 20",
+     "pattern": "mf-iha",
+     "priority": 2
+    }
+   ]
+  },
+  "height_m": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "far_percent": {
+   "found": 2,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "far_percent",
+     "value": 150,
+     "page": 8,
+     "context": "도지역 층수 적용 건폐율 60% 이하 주택용지 등 1 용적률 기준 150%/허용 165% (제1종일반) 높 이 4층 이하 건폐율",
+     "pattern": "far-label",
+     "priority": 1,
+     "kind": "기준"
+    },
+    {
+     "field": "far_percent",
+     "value": 200,
+     "page": 8,
+     "context": "높 이 4층 이하 건폐율 60% 이하 주택용지 등 4 용적률 기준 200%/허용 220% (제2종일반(7층)) 높 이 7층 이하",
+     "pattern": "far-label",
+     "priority": 1,
+     "kind": "기준"
+    }
+   ]
+  },
+  "bcr_percent": {
+   "found": 1,
+   "decided": {
+    "value": 60,
+    "page": 8
+   },
+   "candidates": [
+    {
+     "field": "bcr_percent",
+     "value": 60,
+     "page": 8,
+     "context": "건축물의 밀도계획(안) 구 분 도면표시 내 용 비 고 건폐율 60% 이하 공동주택용지 기준 200% 이하 1구역 용적률",
+     "pattern": "bcr-label",
+     "priority": 1
+    }
+   ]
+  },
+  "households": {
+   "found": 4,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "households",
+     "value": 419,
+     "page": 6,
+     "context": "분 세대수 기준면적 설치기준 비 고 사업가능구역 1구역 419세대 1,309㎡ 이상 ž 서울시 주택조례 제8조의4(주민",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 100,
+     "page": 6,
+     "context": "9㎡ 이상 ž 서울시 주택조례 제8조의4(주민공동시설) 100세대이상 ~ 1,000세대미만 기준으로 - (세대당 2.5",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 1000,
+     "page": 6,
+     "context": "시 주택조례 제8조의4(주민공동시설) 100세대이상 ~ 1,000세대미만 기준으로 - (세대당 2.5㎡) X 1.25 이상",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 337,
+     "page": 6,
+     "context": "2.5㎡) X 1.25 이상 설치 사업가능구역 2구역 337세대 1,053㎡ 이상 ※ 관리지역 내 개별 소규모주택정비",
+     "pattern": "hh-unit",
+     "priority": 2
+    }
+   ]
+  },
+  "area_m2": {
+   "found": 3,
+   "decided": {
+    "value": 90992,
+    "page": 2
+   },
+   "candidates": [
+    {
+     "field": "area_m2",
+     "value": 90992,
+     "page": 2,
+     "context": "위해 - 소규모주택정비 ž 소규모주택정비 관리지역 지정 면적 : 90,992.0㎡ 소규모주택 정비사업의 관리지역 계획적·효율적 추진을",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 1309,
+     "page": 6,
+     "context": "준면적 설치기준 비 고 사업가능구역 1구역 419세대 1,309㎡ 이상 ž 서울시 주택조례 제8조의4(주민공동시설) 1",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1053,
+     "page": 6,
+     "context": "X 1.25 이상 설치 사업가능구역 2구역 337세대 1,053㎡ 이상 ※ 관리지역 내 개별 소규모주택정비사업의 사업시",
+     "pattern": "am-unit",
+     "priority": 2
+    }
+   ]
+  }
+ }
+}

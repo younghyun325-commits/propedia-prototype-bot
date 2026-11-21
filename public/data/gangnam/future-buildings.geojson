@@ -1,1 +1,1 @@
-{"type":"FeatureCollection","features":[]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"fid":"apgujeong-6-1-hanyang7","project_id":"apgujeong-6-1-hanyang7","review_status":"검토 끝","rights_hold":false,"precision":"A","floors":49,"height_m":147,"height_basis":"floors_x_rule"},"geometry":{"type":"Polygon","coordinates":[[[127.043418,37.530356],[127.044808,37.529914],[127.044677,37.529543],[127.044617,37.529546],[127.04425,37.528497],[127.042868,37.528805],[127.043418,37.530356]]]}}]}

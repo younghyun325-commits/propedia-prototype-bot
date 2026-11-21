@@ -1,0 +1,196 @@
+{
+ "gosi_id": "gn-2026-2347",
+ "gosi_no": "강남구 공고 제2026-2347호",
+ "pdf_sha256": "f5167f8be9f722a967c555833fd313d19b8061d6e5770d27217fdff33c12abc1",
+ "pages": 21,
+ "scanned_pages": [
+  21
+ ],
+ "patterns": [
+  "mf-choego",
+  "mf-label",
+  "mf-jisang",
+  "mf-iha",
+  "hm-choego",
+  "hm-label",
+  "far-kind",
+  "far-label",
+  "bcr-label",
+  "hh-label",
+  "hh-unit",
+  "am-label",
+  "am-unit"
+ ],
+ "fields": {
+  "max_floors": {
+   "found": 1,
+   "decided": {
+    "value": 2,
+    "page": 7
+   },
+   "candidates": [
+    {
+     "field": "max_floors",
+     "value": 2,
+     "page": 7,
+     "context": "구간 로서 상징성을 나타낼수 있는 주동배치 - 저층부(2층 이하) 부대 및 복리시설 등 공공개방커뮤니티시설 배치 Ÿ",
+     "pattern": "mf-iha",
+     "priority": 2
+    }
+   ]
+  },
+  "height_m": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "far_percent": {
+   "found": 4,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "far_percent",
+     "value": 300,
+     "page": 7,
+     "context": ".9% (상한용적률 인센티브 순부담 10.44%) Ÿ 법정상한 용적률 : 300% Ÿ 건축한계선 - 한강변 연접부(중로 2-109) :",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "법정상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 230,
+     "page": 7,
+     "context": "모 및 세대수는 건축심의를 통해 확정 Ÿ 기준(허용) 용적률 : 230% (허용용적률 인센티브 20%p) 심의완화 사항 Ÿ 정",
+     "pattern": "far-label",
+     "priority": 1
+    },
+    {
+     "field": "far_percent",
+     "value": 264.9,
+     "page": 7,
+     "context": "용적률 인센티브 20%p) 심의완화 사항 Ÿ 정비계획 용적률 : 264.9% (상한용적률 인센티브 순부담 10.44%) Ÿ 법정상",
+     "pattern": "far-label",
+     "priority": 1
+    },
+    {
+     "field": "far_percent",
+     "value": 20,
+     "page": 8,
+     "context": "10% 충족) Ÿ 기준(허용)용적률 = 230% 이하(허용용적률 20%p 상응하는 계획유도 포함) 항 목 인센티브 적 용 ·",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "허용"
+    }
+   ]
+  },
+  "bcr_percent": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "households": {
+   "found": 8,
+   "decided": {
+    "value": 239,
+    "page": 15
+   },
+   "candidates": [
+    {
+     "field": "households",
+     "value": 50,
+     "page": 6,
+     "context": "㎡) 합계 - - 2,520 - 20.9 관리사무소 (50세대 이상, 10m² + (세대수-50) X 100 지하",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 100,
+     "page": 6,
+     "context": "m²) 경비실 - 60 지하 837.5 공동이용시설 (100세대 이상 1,000세대 미만, 세대당 2.5㎡를 2,36",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 1000,
+     "page": 6,
+     "context": "- 60 지하 837.5 공동이용시설 (100세대 이상 1,000세대 미만, 세대당 2.5㎡를 2,360 - 더한 면적X1",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 500,
+     "page": 6,
+     "context": "2,360 - 더한 면적X1.25배) 어린이집 300~500세대 미만: 198㎡ 이상 200 지상 압구정동 신설 경로",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 150,
+     "page": 6,
+     "context": "주민운동 500세대 이상시 설치 500 - 어린이놀이터 150세대, 단지 특성을 고려하여 적정 설치 500 - ※ 향후",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 268,
+     "page": 7,
+     "context": "설 이하 이하 이하 재건축 정비구역 Ÿ 주택공급계획 : 268세대 Ÿ 전체건립규모(※세대수는 건축위원회 심의에서 최종",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 1,
+     "page": 11,
+     "context": "157 544 187 357 ※ 주택호수 : 공동주택은 1세대를 1호로 산정하고, 다가구주택은 가구수별 1호로 산정",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 239,
+     "page": 15,
+     "context": "x 2.27인 기준 ※ 강남통계연보 2024년 기준 세대수 239 268 증) 29 - 21) 주거환경관리를 위한 주민",
+     "pattern": "hh-label",
+     "priority": 1
+    }
+   ]
+  },
+  "area_m2": {
+   "found": 3,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "area_m2",
+     "value": 1636.1,
+     "page": 4,
+     "context": "고려하여, 한강변 접근성 및 개방감 확대를 위한 - 1,636.1㎡ 보행자전용도로 신설 2) 주차장 결정조서(변경없음)",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1636.1,
+     "page": 6,
+     "context": "고려하여, 한강변 접근성 및 개방감 확대를 위한 - 1,636.1㎡ 보행자전용도로 신설 나) 녹지 ■ 녹지 결정조서(변경",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1716.8,
+     "page": 8,
+     "context": "- 획지 내 용도폐지되는 국․공유지 공공시설부지 = 1,716.8㎡ 제공면적(순부담) Ÿ 순부담률 = (순부담면적 ÷ 현",
+     "pattern": "am-unit",
+     "priority": 2
+    }
+   ]
+  }
+ }
+}
