@@ -2186,7 +2186,8 @@ export const P31_STACK_PROBE = `(() => {
   if (!screen) return null;
   const sr = screen.getBoundingClientRect();
   const stack = h('[data-testid="map-top-stack"]');
-  const sideTop = 12 + stack + 12;
+  // P40 A-2: 대시보드는 지도 위 줄이 비어 패널이 12px에서 시작(동 칩 줄 없음)
+  const sideTop = stack ? 12 + stack + 12 : 12;
   return {
     bar: h('[data-testid="map-condition-bar"]'), dong: h('[data-testid="dong-chips"]'), reg: h('[data-testid="regulation-chips"]'),
     stack, sideTop, mapH: Math.round(sr.height), mapVisibleH: Math.round(sr.height - sideTop),

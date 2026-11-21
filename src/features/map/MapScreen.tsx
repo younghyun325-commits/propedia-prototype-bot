@@ -140,6 +140,7 @@ function Shell() {
   // P31 C-6 지도 위 줄: ① 조건 칩 바 ② 동 칩 ③ 규제 칩(P30). 좌측 패널·인스펙터는 위 줄들의 실제 높이(ResizeObserver) 아래에서 시작한다.
   // 세 줄 높이 합이 MAP_TOP_STACK_MERGE_PX(150)를 넘으면 규제 칩을 동 칩 줄 오른쪽 끝으로 합친다(한 번 클릭 → 인스펙터는 그대로)
   // P38 대시보드: 조건 칩 바는 상단 바 '내 조건'으로, 규제 칩은 상단 바 짧은 칩으로 옮겨 지도 위에는 동 칩 한 줄만
+  // P40 A-2(0-C 3): 대시보드는 동 칩 줄도 그리지 않는다(동은 '동별' 탭 줄·동 배지로 고른다). 지도 위 줄이 비어 패널은 GAP에서 시작
   const dash = useDashMode()
   const conditionBar = useAppLayer((st) => (dash ? null : st.conditionBar))
   const dashOverlay = useAppLayer((st) => st.dashOverlay)
@@ -161,7 +162,7 @@ function Shell() {
     return () => ro.disconnect()
   }, [conditionBar])
   const merged = !dash && stack.bar + CHIPS_H + MAP_REG_CHIPS_H > MAP_TOP_STACK_MERGE_PX
-  const sideTop = GAP + stack.h + GAP
+  const sideTop = dash ? GAP : GAP + stack.h + GAP
   const sheetH = sheetHeight(sheet.snap, box.h - sideTop)
   const sideBottom = narrow ? sheetH : GAP
   const showInspector = !narrow && s.rightOpen && (!mid || !!selKey)
@@ -228,9 +229,11 @@ function Shell() {
           </div>
         ) : (
           <>
-            <div className="pointer-events-auto">
-              <DongChips />
-            </div>
+            {!dash && (
+              <div className="pointer-events-auto">
+                <DongChips />
+              </div>
+            )}
             {!dash && (
               <div className="pointer-events-auto">
                 <RegulationChips style={{ position: 'relative', height: MAP_REG_CHIPS_H }} />

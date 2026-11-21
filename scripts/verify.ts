@@ -3,10 +3,98 @@
  * 단계를 차례로 돌리고(하나라도 실패하면 거기서 멈춤) 끝에 단계별 시간 표를 출력한다(P35 A-1 시간 기록용).
  * 단계: check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check → future:check
  * 각 단계는 npm 스크립트를 그대로 부른다(OS 상관없이 npm 실행 파일을 shell로 찾음).
+ *
+ * P40 A-1 기기 부하 한 줄: 단계를 시작하기 직전 LOAD_WINDOW_SEC(10초) 동안 이 verify는 기다리기만 하고, 그동안 기기 전체가 쓴 CPU(코어·초)를
+ * os.cpus() 시간 차이로 잰다(= verify와 상관없는 프로세스가 쓴 CPU). 논리 코어 수와 node 프로세스 수(그중 명령줄에 vite가 든 것)를 함께 적고,
+ * 코어 1개분(10코어·초)을 넘으면 "부하 있음". 목표 시간 판정은 "부하 없음" 측정으로만 한다(부하 있음이면 "판정 보류").
  */
 import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+/** 부하를 재는 시간(초) */
+export const LOAD_WINDOW_SEC = 10;
+/** 부하 있음 기준: 재는 동안 평균 코어 1개분 넘게 쓰면 */
+export const LOAD_BUSY_CORES = 1;
+
+export interface CpuTimes {
+  idle: number;
+  total: number;
+}
+export interface LoadSample {
+  /** 재는 동안 기기 전체가 쓴 CPU(코어·초) */
+  busyCoreSec: number;
+  windowSec: number;
+  cores: number;
+  /** node 프로세스 수(이 verify 실행 포함). 못 세면 null */
+  nodeCount: number | null;
+  /** 그중 명령줄에 vite가 든 프로세스 수. 못 세면 null */
+  viteCount: number | null;
+}
+
+export function cpuSnapshot(cpus: readonly { times: Record<string, number> }[] = os.cpus()): CpuTimes[] {
+  return cpus.map((c) => {
+    const t = c.times;
+    const total = Object.values(t).reduce((a, x) => a + x, 0);
+    return { idle: t.idle ?? 0, total };
+  });
+}
+
+/** 두 스냅샷 사이에 쓴 CPU(코어·초, ms → 초) */
+export function busyCoreSec(before: readonly CpuTimes[], after: readonly CpuTimes[]): number {
+  let busy = 0;
+  for (let i = 0; i < Math.min(before.length, after.length); i++) {
+    const dt = after[i]!.total - before[i]!.total;
+    const di = after[i]!.idle - before[i]!.idle;
+    busy += Math.max(0, dt - di);
+  }
+  return busy / 1000;
+}
+
+export const isLoaded = (s: Pick<LoadSample, 'busyCoreSec' | 'windowSec'>): boolean =>
+  s.busyCoreSec > s.windowSec * LOAD_BUSY_CORES;
+
+/** 시간표 맨 위 한 줄 */
+export function loadLine(s: LoadSample): string {
+  const avg = s.windowSec > 0 ? s.busyCoreSec / s.windowSec : 0;
+  const pct = s.cores > 0 ? (avg / s.cores) * 100 : 0;
+  const procs =
+    s.nodeCount === null ? 'node 프로세스 수 모름' : `node 프로세스 ${s.nodeCount}개(이 verify 포함, 그중 vite ${s.viteCount ?? '?'}개)`;
+  return `기기 부하: 시작 전 ${s.windowSec}초 동안 CPU ${s.busyCoreSec.toFixed(1)}코어·초(평균 ${avg.toFixed(2)}코어, 전체의 ${pct.toFixed(1)}%) · 논리 코어 ${s.cores}개 · ${procs} · ${isLoaded(s) ? '부하 있음' : '부하 없음'}`;
+}
+
+/** node 프로세스 수와 그중 vite(명령줄) 수. Windows는 PowerShell CIM, 그 밖은 ps */
+export function countNodeProcs(): { node: number; vite: number } | null {
+  try {
+    if (process.platform === 'win32') {
+      const r = spawnSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          "$p = @(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\"); \"$($p.Count) $(@($p | Where-Object { $_.CommandLine -match 'vite' }).Count)\"",
+        ],
+        { encoding: 'utf8' },
+      );
+      const m = /(\d+)\s+(\d+)/.exec(r.stdout ?? '');
+      return m ? { node: Number(m[1]), vite: Number(m[2]) } : null;
+    }
+    const r = spawnSync('ps', ['-eo', 'comm=,args='], { encoding: 'utf8' });
+    const lines = (r.stdout ?? '').split('\n').filter((l) => /^node\b/.test(l.trim()));
+    return { node: lines.length, vite: lines.filter((l) => l.includes('vite')).length };
+  } catch {
+    return null;
+  }
+}
+
+async function sampleLoad(windowSec = LOAD_WINDOW_SEC): Promise<LoadSample> {
+  const procs = countNodeProcs();
+  const a = cpuSnapshot();
+  await new Promise((r) => setTimeout(r, windowSec * 1000));
+  const b = cpuSnapshot();
+  return { busyCoreSec: busyCoreSec(a, b), windowSec, cores: a.length, nodeCount: procs?.node ?? null, viteCount: procs?.vite ?? null };
+}
 
 export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:eol', args: ['run', 'check:eol'] },
@@ -30,7 +118,10 @@ export function timingTable(rows: readonly { name: string; sec: number; ok: bool
   ].join('\n');
 }
 
-function main(): void {
+async function main(): Promise<void> {
+  console.log(`[verify] 기기 부하를 ${LOAD_WINDOW_SEC}초 동안 재요(이 동안은 아무것도 돌리지 않음)`);
+  const load = loadLine(await sampleLoad());
+  console.log(`[verify] ${load}`);
   const rows: { name: string; sec: number; ok: boolean }[] = [];
   for (const s of VERIFY_STEPS) {
     console.log(`\n[verify] ${s.name}`);
@@ -40,13 +131,13 @@ function main(): void {
     const ok = r.status === 0;
     rows.push({ name: s.name, sec: (Date.now() - t0) / 1000, ok });
     if (!ok) {
-      console.log(`\n${timingTable(rows)}`);
+      console.log(`\n${load}\n${timingTable(rows)}`);
       console.error(`\n[verify] ${s.name} 실패 — 여기서 멈춰요`);
       process.exit(r.status ?? 1);
     }
   }
-  console.log(`\n[verify] 모두 통과\n${timingTable(rows)}`);
+  console.log(`\n[verify] 모두 통과\n${load}\n${timingTable(rows)}`);
 }
 
 const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (invokedDirectly) main();
+if (invokedDirectly) void main();

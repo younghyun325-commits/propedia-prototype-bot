@@ -58,7 +58,7 @@
   url: null
   pdf_url: null
   pdf_file: data-src/raw/gosi/seoul-2025-655.pdf
-  pdf_sha256: null
+  pdf_sha256: 89a77966537357eb3ca523208fdc9efc60a4823f4bd1a58667c8612b8a749095
   projects: [ daechi-eunma ]
   dong_codes: [ "1168010600" ]
   added: { by: P38 작업(영현 지시 값), on: 2026-11-21 }

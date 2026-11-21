@@ -15,8 +15,7 @@
   {
    "id": "daechi-eunma",
    "missing": [
-    "구역 도형(geometry.file)",
-    "최고 층수(envelope.max_floors)"
+    "구역 도형(geometry.file)"
    ],
    "name": "은마아파트 재건축",
    "geometry_source": "s1"

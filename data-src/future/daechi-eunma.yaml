@@ -27,13 +27,18 @@ geometry:
   # 도형이 아직 없어 고시 원문 도면을 출처로 적어 둠. QGIS로 직접 그리면 '직접 작성' + traced_by를 채운다(검사가 traced_by를 요구)
   rights: 고시 원문
   traced_by: null
+# P40 A-3: 숫자 6개는 영현님이 고시 원문에서 확인해 준 값이고, gosi:extract 글자에서 같은 쪽에 있는지 대조했다(쪽 = PDF 쪽 번호).
+#   10쪽 "8. 건축물에 관한 계획(변경)" 변경 표: 183.0m 이하(49층이하) · 용적률 331.94 · 건폐율 50 · "주택공급계획 : 5,893세대"
+#   1쪽 "Ⅰ-1. 정비구역 지정 조서(변경없음)": 243,552.6㎡
+#   세대수 원문 메모: "※ 세대수는 건축위원회 심의에서 최종 결정"(스키마에 메모 칸이 없어 여기에만 적음).
+#   9쪽 118.4m 이하(35층이하)·299.9%·5,778세대는 바뀌기 전(기정) 값이라 넣지 않았다. 추출기가 처음 채운 households 4(2쪽)는 다른 숫자라 바꿨다.
 envelope:
-  max_floors: null
-  height_m: null
-  far_percent: null
-  bcr_percent: null
-  households: null
-  area_m2: null
+  max_floors: { value: 49, source: s1, page: 10 }
+  height_m: { value: 183.0, source: s1, page: 10 }
+  far_percent: { value: 331.94, source: s1, page: 10 }
+  bcr_percent: { value: 50, source: s1, page: 10 }
+  households: { value: 5893, source: s1, page: 10 }
+  area_m2: { value: 243552.6, source: s1, page: 1 }
 buildings: []
 demolish: []
 renderings: []

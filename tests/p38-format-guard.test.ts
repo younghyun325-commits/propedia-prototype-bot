@@ -51,6 +51,7 @@ describe('P38 A-2 verify 시간 표', () => {
     ]);
     expect(t).toMatch(/\| lint \| 2\.0 \| 실패 \|/);
     const src = fs.readFileSync(path.join(process.cwd(), 'scripts', 'verify.ts'), 'utf8');
-    expect(src).toMatch(/if \(!ok\) \{\s*console\.log\(`\\n\$\{timingTable\(rows\)\}`\)/);
+    // P40 A-1: 표 앞에 기기 부하 한 줄(${load})이 붙는다
+    expect(src).toMatch(/if \(!ok\) \{\s*console\.log\(`\\n(\$\{load\}\\n)?\$\{timingTable\(rows\)\}`\)/);
   });
 });
