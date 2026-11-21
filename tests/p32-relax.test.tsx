@@ -18,7 +18,7 @@ import type { RelaxOption } from '../src/engine/conditions/relax';
 
 const opt = (id: string, count: number, locked: boolean): RelaxOption => ({
   id,
-  changes: [{ key: 'regions.band', value: ['20', '30'], source: 'user_edited' }],
+  changes: [{ key: 'regions.band', value: ['20', '30'], source: 'user' }],
   sentence: `평형대에 20평대를 더하면 초록 ${count}곳`,
   count,
   changed: 1,

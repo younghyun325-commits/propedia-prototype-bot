@@ -39,7 +39,7 @@ describe('P31 D-2 연쇄 재계산', () => {
     const { s, p } = start('baseline');
     const before = p.fields['price.limit']!.value as number;
     expect(p.fields['price.limit']).toMatchObject({ source: 'derived', locked: false, calcRef: 'maxPrice.withSelectedLoans' });
-    const r = step(s, p, [{ key: 'funding.totalAssetsMan', value: 200000, source: 'user_edited' }]);
+    const r = step(s, p, [{ key: 'funding.totalAssetsMan', value: 200000, source: 'user' }]);
     expect(r.d.updated).toContain('price.limit');
     expect(r.p.fields['price.limit']!.value as number).toBeGreaterThan(before);
     const c0 = countMatchingComplexes(p, countDataOf(s)).value.total;
@@ -49,9 +49,9 @@ describe('P31 D-2 연쇄 재계산', () => {
 
   it('보유 자산 → 가격 기준(잠김): 값 유지 + "보유 자산 기준 최대 매입가는 ○○이에요. 바꿀까요?"', () => {
     const { s, p } = start('baseline');
-    const locked = step(s, p, [{ key: 'price.limit', value: 100000, source: 'user_edited' }]);
+    const locked = step(s, p, [{ key: 'price.limit', value: 100000, source: 'user' }]);
     expect(locked.p.fields['price.limit']).toMatchObject({ value: 100000, locked: true });
-    const r = step(locked.s, locked.p, [{ key: 'funding.totalAssetsMan', value: 200000, source: 'user_edited' }]);
+    const r = step(locked.s, locked.p, [{ key: 'funding.totalAssetsMan', value: 200000, source: 'user' }]);
     expect(r.p.fields['price.limit']!.value).toBe(100000);
     // 가격 기준 제안 하나(잠근 합계가 S02 세부의 합과 달라 보유 자산 제안도 하나 더 생긴다)
     expect(r.d.suggestions.map((x) => x.key).sort()).toEqual(['funding.totalAssetsMan', 'price.limit']);
@@ -64,18 +64,18 @@ describe('P31 D-2 연쇄 재계산', () => {
   it('활용 방식 → 가격 기준 종류(최대 매입가 ↔ 필요한 내 돈): 잠기지 않으면 다시 계산, 잠기면 제안', () => {
     const { s, p } = start('baseline');
     expect(limitTargetOf(s)).toBe('max_purchase');
-    const r = step(s, p, [{ key: 'listing.use', value: 'jeonse', source: 'user_edited' }]);
+    const r = step(s, p, [{ key: 'listing.use', value: 'jeonse', source: 'user' }]);
     expect(limitTargetOf(r.s)).toBe('assets');
     expect(r.p.fields['price.limit']).toMatchObject({ source: 'derived', calcRef: 'funding.equity', value: 120000 });
-    const lockedStart = step(s, p, [{ key: 'price.limit', value: 150000, source: 'user_edited' }]);
-    const r2 = step(lockedStart.s, lockedStart.p, [{ key: 'listing.use', value: 'jeonse', source: 'user_edited' }]);
+    const lockedStart = step(s, p, [{ key: 'price.limit', value: 150000, source: 'user' }]);
+    const r2 = step(lockedStart.s, lockedStart.p, [{ key: 'listing.use', value: 'jeonse', source: 'user' }]);
     expect(r2.p.fields['price.limit']!.value).toBe(150000);
     expect(r2.d.suggestions[0]!.message).toBe(`보유 자산(합계)은 ${formatMan(120000)}이에요. 가격 기준을 바꿀까요?`);
   });
 
   it('평형대 → 개수·전세 중앙값(단지·평형대) 기준 평형대가 바뀜', () => {
     const { s, p } = start('hanyang7_jeonse');
-    const r = step(s, p, [{ key: 'regions.band', value: ['20'], source: 'user_edited' }]);
+    const r = step(s, p, [{ key: 'regions.band', value: ['20'], source: 'user' }]);
     const d0 = countDataOf(s);
     const d1 = countDataOf(r.s);
     expect(d1.inputFor('apartment', '20')!.band).toBe('20');
@@ -88,7 +88,7 @@ describe('P31 D-2 연쇄 재계산', () => {
     const { s, p } = start('baseline');
     const all = countMatchingComplexes(p, countDataOf(s)).value;
     const dong = Object.keys(all.byDong)[0]!;
-    const r = step(s, p, [{ key: 'conditions.dongs', value: [dong], source: 'user_edited' }]);
+    const r = step(s, p, [{ key: 'conditions.dongs', value: [dong], source: 'user' }]);
     expect(r.s.conditions.dongs).toEqual([dong]);
     expect(countMatchingComplexes(r.p, countDataOf(r.s)).value.total).toBe(all.byDong[dong]);
   });
@@ -96,7 +96,7 @@ describe('P31 D-2 연쇄 재계산', () => {
   it("선호 조건 '꼭' ↔ '있으면 좋음' → 개수", () => {
     const { s, p } = start('hanyang7_jeonse');
     const c0 = countMatchingComplexes(p, countDataOf(s)).value.total;
-    const r = step(s, p, [{ key: 'pref.elementary', value: { selected: true, level: 'nice' }, source: 'user_edited' }]);
+    const r = step(s, p, [{ key: 'pref.elementary', value: { selected: true, level: 'nice' }, source: 'user' }]);
     expect(r.s.preferences.levels).toEqual({ elementary: 'nice' });
     const c1 = countMatchingComplexes(r.p, countDataOf(r.s)).value.total;
     expect(c1).toBeGreaterThanOrEqual(c0);

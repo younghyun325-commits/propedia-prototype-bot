@@ -96,12 +96,12 @@ export default function ConditionEditor({
         .sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
   const p = calc.profile;
   const val = <T,>(k: string): T | null => (p.fields[k]?.value ?? null) as T | null;
-  const set = (key: string, value: unknown) => applyConditionChanges([{ key, value, source: 'user_edited' }], 'chip');
+  const set = (key: string, value: unknown) => applyConditionChanges([{ key, value, source: 'user' }], 'chip');
   const canAuto =
     chip.key !== 'prefs' &&
     chip.fields.some((k) => {
       const s = p.fields[k]?.source;
-      return s === 'user_edited' || s === 'user_stated' || s === 'llm_inferred';
+      return s === 'user' || s === 'said' || s === 'llm';
     });
 
   let body: ReactNode = null;
@@ -382,7 +382,7 @@ function MoneyEditor({
         disabled={v === null}
         data-testid="condition-money-apply"
         onClick={() => {
-          applyConditionChanges([{ key: fieldKey, value: v, source: 'user_edited' }], 'chip');
+          applyConditionChanges([{ key: fieldKey, value: v, source: 'user' }], 'chip');
           onClose();
         }}
       >

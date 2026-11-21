@@ -117,7 +117,7 @@ describe('P38 D-3 [조건에 반영]', () => {
   it('화면: 잠긴 칸은 바꾸지 않고 "잠겨 있어 바꾸지 않았어요"', async () => {
     applyPresetState(presetById('baseline').build());
     ensureProfile();
-    applyConditionChanges([{ key: 'price.limit', value: 100000, source: 'user_edited' }], 'chip');
+    applyConditionChanges([{ key: 'price.limit', value: 100000, source: 'user' }], 'chip');
     expect(useAnalysisStore.getState().conditionProfile!.fields['price.limit']!.locked).toBe(true);
     const r = createMemoryRouter(dashRoutes, { initialEntries: ['/settings/funding'] });
     render(<RouterProvider router={r} />);

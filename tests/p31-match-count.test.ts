@@ -49,8 +49,8 @@ describe('P31 countMatchingComplexes', () => {
     const p1 = applyChanges(
       p0,
       [
-        { key: 'pref.elementary', value: { selected: true, level: 'nice' }, source: 'user_edited' },
-        { key: 'pref.academy', value: { selected: true, level: 'nice' }, source: 'user_edited' },
+        { key: 'pref.elementary', value: { selected: true, level: 'nice' }, source: 'user' },
+        { key: 'pref.academy', value: { selected: true, level: 'nice' }, source: 'user' },
       ],
       'chip',
       { now: NOW, batchId: 'b' },
@@ -68,7 +68,7 @@ describe('P31 countMatchingComplexes', () => {
     const p0 = profileFromSections(s, { now: NOW, batchId: 'm' });
     const all = countMatchingComplexes(p0, data).value;
     const one = Object.keys(all.byDong)[0]!;
-    const p1 = applyChanges(p0, [{ key: 'conditions.dongs', value: [one], source: 'user_edited' }], 'chip', { now: NOW, batchId: 'b' }).profile;
+    const p1 = applyChanges(p0, [{ key: 'conditions.dongs', value: [one], source: 'user' }], 'chip', { now: NOW, batchId: 'b' }).profile;
     const c = countMatchingComplexes(p1, data).value;
     expect(c.total).toBe(all.byDong[one]);
     expect(Object.keys(c.byDong)).toEqual([one]);

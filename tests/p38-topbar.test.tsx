@@ -63,7 +63,7 @@ describe('P38 C-3 내 조건', () => {
     const btn = await screen.findByTestId('my-conditions');
     expect(btn.textContent).toBe('내 조건 0');
     act(() => {
-      applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user_edited' }], 'chip');
+      applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user' }], 'chip');
     });
     await waitFor(() => expect(screen.getByTestId('my-conditions').textContent).toBe('내 조건 1'));
     fireEvent.click(screen.getByTestId('my-conditions'));

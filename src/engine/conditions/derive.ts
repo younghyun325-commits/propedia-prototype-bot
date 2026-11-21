@@ -45,7 +45,7 @@ export function deriveProfile(profile: ConditionProfile, data: DeriveData): Deri
   for (const [key, c] of Object.entries(data.candidates)) {
     const cur = fields[key];
     if (!cur) continue;
-    // 사용자가 직접 말한 값(user_stated: 질문 3개 구간 등)은 파생 값으로 덮지 않는다
+    // 사용자·AI 값(said·llm)은 파생 값으로 덮지 않는다(0-C 덮어쓰기 표: derived는 default만)
     if (!cur.locked && (cur.source === 'derived' || cur.source === 'default')) {
       calcs.push({ key, value: c.value, calcRef: c.calcRef });
       if (sameValue(cur.value, c.value) && cur.source === 'derived' && cur.basis === c.basis) continue;

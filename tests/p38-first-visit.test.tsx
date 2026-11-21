@@ -64,8 +64,8 @@ describe('P38 C-2 질문 모달', () => {
     fireEvent.click(screen.getByTestId('quick3-skip'));
     expect(close).toHaveBeenCalledTimes(1);
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
-    // P31 합치기 규칙 그대로(활용 방식을 고르면 '내가 입력')
-    expect(useAnalysisStore.getState().conditionProfile?.fields['listing.use']?.source).toBe('user_edited');
+    // P31 합치기 규칙 그대로(활용 방식을 고르면 P40 '내가 고름')
+    expect(useAnalysisStore.getState().conditionProfile?.fields['listing.use']?.source).toBe('user');
     cleanup();
     const close2 = vi.fn();
     render(

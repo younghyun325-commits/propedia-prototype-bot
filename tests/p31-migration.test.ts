@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * P31 B persist v8 → v9. 시나리오 4개의 v8 저장본을 옮긴다.
- *  - v8 기본값과 같으면 default, 다르면 user_edited + 잠금 + 확인. 고른 선호 조건은 '꼭'. 보유 자산 세부가 있으면 합계는 derived.
+ *  - v8 기본값과 같으면 default, 다르면 user(P40 '내가 고름') + 잠금 + 확인. 고른 선호 조건은 '꼭'. 보유 자산 세부가 있으면 합계는 derived.
  *  - 옮기기 전후의 최대 매입가·필요한 내 돈·전세 중앙값·조건에 맞는 단지 수·대출 한도가 같다(프로필 값을 섹션에 다시 써도 같음).
  *  - 손상 5종(깨진 JSON·모르는 필드·필수 누락·미래 버전·타입 오류)에서 하얗게 되지 않고 원본 백업 1개·안내 1회.
  */
@@ -66,8 +66,8 @@ function numbers(s: AnalysisSections) {
 }
 
 describe('P31 v8 → v9 마이그레이션', () => {
-  it('버전은 9, v8 저장본은 conditionProfile null(옮기기 전)로 읽히고 섹션은 그대로', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(9);
+  it('버전은 10(P40), v8 저장본은 conditionProfile null(옮기기 전)로 읽히고 섹션은 그대로', () => {
+    expect(ANALYSIS_STORE_VERSION).toBe(10);
     const v8 = v8Of('baseline');
     const out = migrateAnalysisState(structuredClone(v8), 8);
     expect(out.conditionProfile).toBeNull();
@@ -83,11 +83,11 @@ describe('P31 v8 → v9 마이그레이션', () => {
       for (const d of FIELD_DEFS) {
         const f = p.fields[d.key]!;
         expect(f, d.key).toBeDefined();
-        if (f.source === 'user_edited') expect([d.key, f.locked, f.confirmed]).toEqual([d.key, true, true]);
+        if (f.source === 'user') expect([d.key, f.locked, f.confirmed]).toEqual([d.key, true, true]);
         else expect([d.key, f.locked, f.confirmed]).toEqual([d.key, false, false]);
       }
       // 기본값과 같으면 default
-      expect(p.fields['listing.use']!.source).toBe(s.listing.use === 'live' ? 'default' : 'user_edited');
+      expect(p.fields['listing.use']!.source).toBe(s.listing.use === 'live' ? 'default' : 'user');
       // 고른 선호 조건 → '꼭'
       for (const e of s.preferences.education ?? []) expect(p.fields[`pref.${e.key}`]!.value).toEqual({ selected: true, level: 'must' });
       // 보유 자산 세부가 있으면 합계는 derived(세부의 합)
@@ -105,7 +105,7 @@ describe('P31 v8 → v9 마이그레이션', () => {
     const s = PRESETS[0]!.build().sections;
     s.funding = { ...s.funding, chosen: { mortgage: 1000, credit: 0, priceBasis: 's09_max', price: 150000, chosenAt: NOW } };
     const p = profileFromSections(s, { now: NOW, batchId: 'm' });
-    expect(p.fields['funding.chosen']).toMatchObject({ value: 150000, source: 'user_edited', locked: true });
+    expect(p.fields['funding.chosen']).toMatchObject({ value: 150000, source: 'user', locked: true });
   });
 
   it('S06에서 고른 단지 평형대(저장값 없음) → derived', () => {
@@ -122,7 +122,7 @@ describe('P31 v8 → v9 마이그레이션', () => {
     expect(p.history[0]!.note).toBe(MIGRATION_NOTE);
     const s2 = { ...s, listing: { ...s.listing, use: 'jeonse' as const } };
     const p2 = resolveProfile(p, s2, { now: NOW });
-    expect(p2.fields['listing.use']).toMatchObject({ value: 'jeonse', source: 'user_edited', locked: true });
+    expect(p2.fields['listing.use']).toMatchObject({ value: 'jeonse', source: 'user', locked: true });
     expect(p2.history.at(-1)).toMatchObject({ via: 'detail', lines: [{ key: 'listing.use' }] });
     // 새 분석(빈 프로필)은 옮김 기록 없이 채운다
     expect(resolveProfile(freshConditionProfile(), s, { now: NOW }).history).toEqual([]);
@@ -161,8 +161,8 @@ describe('P31 v9 손상 복구', () => {
     expect(() => ensureProfile()).not.toThrow();
   });
 
-  it('(2) 모르는 필드 → 버림·안내 한 번', async () => {
-    await rehydrate(JSON.stringify({ state: { ...v9(), extra: 1 }, version: 9 }));
+  it('(2) 모르는 필드 → 버림·안내 한 번(지금 버전 저장값 — 옛 버전은 필드가 달라 세지 않음, recovery)', async () => {
+    await rehydrate(JSON.stringify({ state: { ...v9(), extra: 1 }, version: ANALYSIS_STORE_VERSION }));
     expect((useAnalysisStore.getState() as unknown as Record<string, unknown>).extra).toBeUndefined();
     expect(backups()).toHaveLength(1);
     expect(useRecoveryNotice.getState().message).not.toBeNull();
@@ -185,10 +185,21 @@ describe('P31 v9 손상 복구', () => {
     expect(useAnalysisStore.getState().funding.cashMan).toBe(80000);
   });
 
-  it('(5) 타입 오류(출처 값이 틀림) → 처음 쓸 때 zod로 걸러 섹션에서 다시 만들고 백업 1개·안내 한 번', async () => {
+  it('(5-a) P40 v9 저장값의 알 수 없는 출처 → 값은 그대로 두고 출처만 AI가 채움(llm), 안내 없음', async () => {
     const s = v9();
     (s.conditionProfile.fields['listing.use'] as unknown as Record<string, unknown>).source = 'hacker';
     await rehydrate(JSON.stringify({ state: s, version: 9 }));
+    expect(useRecoveryNotice.getState().message).toBeNull();
+    const p = ensureProfile();
+    expect(p.fields['listing.use']).toMatchObject({ value: 'live', source: 'llm', locked: false });
+    expect(useRecoveryNotice.getState().message).toBeNull();
+    expect(backups()).toHaveLength(0);
+  });
+
+  it('(5) 타입 오류(v10 저장값의 출처 값이 틀림) → 처음 쓸 때 zod로 걸러 섹션에서 다시 만들고 백업 1개·안내 한 번', async () => {
+    const s = v9();
+    (s.conditionProfile.fields['listing.use'] as unknown as Record<string, unknown>).source = 'hacker';
+    await rehydrate(JSON.stringify({ state: s, version: 10 }));
     expect(useRecoveryNotice.getState().message).toBeNull();
     const p = ensureProfile();
     expect(p.fields['listing.use']!.source).toBe('default');

@@ -31,7 +31,7 @@ const ctxOf = (s: AnalysisSections) => {
 /**
  * 일부러 만든 0곳(P32: 초록 기준): 시나리오 3(오피스텔 월세) + 초품아 300m + 관심 동 하나. 관심 동은 초록이 0곳이고
  * 맞닿은 동에는 초록이 있는 첫 동으로 고른다(자료가 바뀌어도 0곳 → 넓히면 1곳 이상이 되게).
- * 옮긴 값은 모두 '내가 입력'(잠김)이라, 질문 3개·AI처럼 잠기지 않은 값(user_stated)으로 바꿔 둔다.
+ * 옮긴 값은 모두 '내가 고름'(잠김)이라, AI 대화처럼 잠기지 않은 값(said — P40 '내가 말함')으로 바꿔 둔다.
  */
 const UNLOCK = ['regions.officetelBand', 'conditions.dongs', 'pref.elementary'];
 let ZERO_DONG = '';
@@ -44,7 +44,7 @@ function zeroCase(): { s: AnalysisSections; p: ConditionProfile } {
       conditions: { ...base.conditions, ...(dongs ? { dongs } : {}) },
     };
     const p = profileFromSections(s, { now: NOW, batchId: 'm' });
-    for (const k of UNLOCK) p.fields[k] = { ...p.fields[k]!, source: 'user_stated', locked: false, confirmed: false };
+    for (const k of UNLOCK) p.fields[k] = { ...p.fields[k]!, source: 'said', locked: false, confirmed: false };
     return { s, p };
   };
   if (!ZERO_DONG) {
@@ -99,15 +99,15 @@ describe('P31 조건 넓혀 보기', () => {
     const locked = applyChanges(
       p,
       [
-        { key: 'regions.officetelBand', value: ['O2'], source: 'user_edited' },
-        { key: 'pref.elementary', value: { selected: true, level: 'must' }, source: 'user_edited' },
+        { key: 'regions.officetelBand', value: ['O2'], source: 'user' },
+        { key: 'pref.elementary', value: { selected: true, level: 'must' }, source: 'user' },
       ],
       'chip',
       { now: NOW, batchId: 'b' },
     ).profile;
     const q: ConditionProfile = {
       ...locked,
-      fields: { ...locked.fields, 'conditions.dongs': { ...locked.fields['conditions.dongs']!, locked: false, source: 'user_stated' } },
+      fields: { ...locked.fields, 'conditions.dongs': { ...locked.fields['conditions.dongs']!, locked: false, source: 'said' } },
     };
     const r = relaxOptions(q, { ...ctxOf(s), count: () => 5 });
     expect(r.options.length).toBeGreaterThan(0);
@@ -124,7 +124,7 @@ describe('P31 조건 넓혀 보기', () => {
     expect(o).toBeDefined();
     const out = applyChanges(p, o!.changes, 'relax', { now: NOW, batchId: 'r' });
     expect(out.batch?.via).toBe('relax');
-    for (const c of o!.changes) expect(out.profile.fields[c.key]).toMatchObject({ source: 'user_edited', locked: true });
+    for (const c of o!.changes) expect(out.profile.fields[c.key]).toMatchObject({ source: 'user', locked: true });
     expect(ctx.count(out.profile)).toBe(o!.count);
   });
 

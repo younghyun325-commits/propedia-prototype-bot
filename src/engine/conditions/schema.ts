@@ -4,8 +4,10 @@
  */
 import { z } from 'zod';
 import { HISTORY_MAX } from './types';
+import { SOURCES } from '../../domain/conditionSources';
 
-const SOURCE = z.enum(['user_edited', 'user_stated', 'derived', 'llm_inferred', 'default']);
+// P40 출처 5가지(persist v10). 옛 값은 store 마이그레이션·resolveProfile이 먼저 옮긴다(domain/conditionSources)
+const SOURCE = z.enum(SOURCES);
 const VIA = z.enum(['quick3', 'chip', 'detail', 'relax', 'migration', 'ai', 'link']);
 
 export const ConditionFieldSchema = z.strictObject({
@@ -13,6 +15,7 @@ export const ConditionFieldSchema = z.strictObject({
   source: SOURCE,
   locked: z.boolean(),
   confirmed: z.boolean(),
+  na: z.boolean().optional(),
   basis: z.string().max(300).optional(),
   calcRef: z.string().max(100).optional(),
   derivedFrom: z.array(z.string()).optional(),

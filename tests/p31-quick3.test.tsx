@@ -1,6 +1,6 @@
 /**
  * P31 F 질문 3개로 시작: S01 시작 카드 3개(AI 대화로 채우기는 준비 중) → ① 활용 방식 ② 집 종류·평형대 ③ 보유 자산 구간 → 확인 화면 → S13.
- * 구간을 고르면 아래쪽 값 + user_stated(점선), 대출 "예"면 칩 "아직 안 넣음 [넣기]". S01 첫 화면에서 지도까지 누르는 횟수 6번 이하.
+ * 구간을 고르면 아래쪽 값 + user(P40 '내가 고름', 실선), 대출 "예"면 칩 "아직 안 넣음 [넣기]". S01 첫 화면에서 지도까지 누르는 횟수 6번 이하.
  * 보유 자산 구간 경계는 rules.yaml 규칙 숫자와 겹치지 않는다(lib/glossaryCheck ruleNumberSet, 예외 목록 없음).
  * smoke: "질문 3개만 답한 상태"(테스트 전용 고정 자료)로 17화면.
  */
@@ -114,14 +114,15 @@ describe('P31 질문 3개 화면', () => {
     expect(st.funding.loanChoice).toBe('none');
     expect(st.conditions.sizeBand).toBe('20');
     const f = st.conditionProfile!.fields['funding.totalAssetsMan']!;
-    expect(f).toMatchObject({ source: 'user_stated', locked: false, basis: QUICK3_RANGE_BASIS, value: 100000 });
+    // P40 0-C: 질문에 직접 답한 값은 '내가 고름'(user, 고정)
+    expect(f).toMatchObject({ source: 'user', locked: true, basis: QUICK3_RANGE_BASIS, value: 100000 });
     expect(st.conditionProfile!.history.at(-1)!.via).toBe('quick3');
-    // 확인 화면: 아래쪽 값 안내 + 모든 칩(출처 표시) — 보유 자산은 점선
+    // 확인 화면: 아래쪽 값 안내 + 모든 칩(출처 표시) — 보유 자산은 실선(내가 고름)
     expect(document.querySelector('[data-testid="quick3-range-note"]')!.textContent).toBe(`계산에는 아래쪽 값 ${formatMan(100000)}을 썼어요. 칩에서 고칠 수 있어요`);
     const bar = await waitFor(() => document.querySelector<HTMLElement>('[data-testid="condition-chip-bar"][data-screen="quick3"]')!);
     const assets = within(bar).getByTestId('condition-chip-funding.totalAssetsMan');
-    expect(assets.dataset.dashed).toBe('true');
-    expect(within(assets).getByTestId('chip-source').textContent).toBe('질문 3개에서 고름');
+    expect(assets.dataset.dashed).toBe('false');
+    expect(within(assets).getByTestId('chip-source').textContent).toBe('내가 고름');
     // 지도에서 보기
     click(document.querySelector('[data-testid="quick3-to-map"]')!);
     await waitFor(() => expect(router.state.location.pathname).toBe(getScreen('S13').path));

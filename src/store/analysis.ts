@@ -15,6 +15,7 @@ import type { RegionSortKey, SortDir } from '../engine/regions';
 import type { ScreenId } from '../screens';
 import type { MoveIn } from '../engine/conditions/fields';
 import type { ConditionProfile } from '../engine/conditions/types';
+import { migrateProfileSources, type SourceMigration } from '../domain/conditionSources';
 import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
 import {
@@ -443,8 +444,11 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전) */
-export const ANALYSIS_STORE_VERSION = 9;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로) */
+export const ANALYSIS_STORE_VERSION = 10;
+
+/** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
+export let lastSourceMigration: SourceMigration | null = null;
 
 /** P31 새로 시작한 분석의 빈 프로필(옮김 기록 없이 섹션에서 채운다). 엔진 import 없이 모양만 */
 export const freshConditionProfile = (): ConditionProfile => ({
@@ -547,8 +551,21 @@ export function migrateAnalysisState(
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
-    conditionProfile: version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null,
+    conditionProfile: migrateProfileV10(
+      version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null,
+      version,
+    ),
   };
+}
+
+/** P40 v9 → v10: 옛 출처 값(user_edited 등)을 0-C 5가지로. v8 이하는 null(섹션에서 처음 만들 때 새 출처로 만든다) */
+function migrateProfileV10(profile: unknown, version: number): unknown {
+  if (profile === null || version >= 10) return profile;
+  const r = migrateProfileSources(profile);
+  lastSourceMigration = r.tally;
+  if (r.tally.unknown > 0 && import.meta.env?.DEV)
+    console.info(`[P40 v10] 알 수 없는 조건 출처 ${r.tally.unknown}개를 'AI가 채움'으로 옮겼어요(값은 그대로)`);
+  return r.profile;
 }
 
 function migrateToV7(

@@ -26,7 +26,7 @@ export const lockedOpenByDefault = (r: { options: readonly unknown[]; locked: re
 
 export interface RelaxOption {
   id: string;
-  /** 적용하면 user_edited로 바꿀 값 */
+  /** 적용하면 user(내가 고름)로 바꿀 값 */
   changes: Change[];
   /** 사실 문장: "평형대에 20평대를 더하면 초록 8곳" */
   sentence: string;
@@ -125,7 +125,7 @@ export function relaxOptions(p: ConditionProfile, ctx: RelaxCtx): { options: Rel
     if (n < 1) continue;
     all.push({
       id: c.id,
-      changes: [{ key: c.key, value: c.value, source: 'user_edited' }],
+      changes: [{ key: c.key, value: c.value, source: 'user' }],
       sentence: `${c.sentenceHead} 초록 ${n}곳`,
       count: n,
       changed: 1,

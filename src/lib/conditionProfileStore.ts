@@ -5,6 +5,10 @@
  *   자세히 입력(setSection)으로 바뀐 값을 맞춘다(reconcileProfile, via 'detail').
  * - applyConditionChanges: 여러 필드를 한 묶음으로(engine/conditions/merge applyChanges) → 받은 값을 섹션에 쓴다.
  * - revertConditionBatch·resetFieldToAuto·acceptSuggestion·dismissSuggestion·confirmField.
+ * - P40 setCondition(key, value, source): 값 하나 쓰기(0-C 덮어쓰기 표 — 덮을 수 없으면 아무것도 바꾸지 않고 false).
+ *   프로필을 바꾸는 곳은 이 파일뿐이다(store 초기화 제외, tests/p40-sources).
+ * - P40 규칙표(domain/deriveConditions applyDerive)는 resolveProfile(옮기기·마이그레이션·화면 맞추기 뒤)과 값을 바꿀 때마다 돈다.
+ * - P40 AI 붙여넣기 입구 applyPastedConditions(앱이 외부 AI를 부르지 않는다 — 붙여 넣은 글을 읽은 결과를 받기만).
  * 값은 섹션과 늘 같게 둔다(계산 원본은 섹션 — 기존 화면 숫자가 바뀌지 않는다).
  */
 import { useEffect, useMemo } from 'react';
@@ -27,8 +31,12 @@ import type {
   ConditionProfile,
   CountSnapshot,
   HistoryBatch,
+  Source,
   Via,
 } from '../engine/conditions/types';
+import { canOverwrite, migrateProfileSources, needsSourceMigration } from '../domain/conditionSources';
+import { applyDerive, type Patch } from '../domain/deriveConditions';
+import { conditionDef } from '../domain/conditionForm';
 
 let seq = 0;
 export const newBatchId = (): string => {
@@ -71,15 +79,23 @@ export function resolveProfile(
 ): ConditionProfile {
   const now = opts.now ?? nowIso();
   const nowMs = opts.nowMs ?? Date.parse(now);
+  // P40 옛 출처(v9 형식 — 프리셋·테스트 저장값 등 persist 마이그레이션을 거치지 않은 값)는 먼저 새 5가지로
+  const src = needsSourceMigration(stored) ? (migrateProfileSources(stored).profile as ConditionProfile) : stored;
   let p: ConditionProfile;
-  if (stored === null) p = profileFromSections(s, { now, batchId: newBatchId() });
-  else if (!ConditionProfileSchema.safeParse(stored).success) {
+  if (src === null) p = profileFromSections(s, { now, batchId: newBatchId() });
+  else if (!ConditionProfileSchema.safeParse(src).success) {
     opts.onDamaged?.(stored);
     p = profileFromSections(s, { now, batchId: newBatchId(), note: false });
-  } else p = stored;
+  } else p = src;
   const done = completeProfile(p, s, now);
-  return reconcileProfile(done, s, { now, nowMs, batchId: newBatchId(), via: 'detail' });
+  const rec = reconcileProfile(done, s, { now, nowMs, batchId: newBatchId(), via: 'detail' });
+  const d = applyDerive(rec, { now, blank: blankOf(s, now) });
+  // 바뀐 것이 없으면 각 단계가 같은 객체를 돌려줘 저장값 그대로다(렌더마다 새 객체를 만들지 않게)
+  return d.profile;
 }
+
+/** 규칙표가 빈 칸으로 되돌릴 때 값: 섹션으로 다시 만든 처음 값(앱 기본값이 있는 칸은 기본값, 그 밖은 null) */
+const blankOf = (s: AnalysisSections, now: string) => (key: string) => (fieldDef(key) ? initialField(key, s, now).value : null);
 
 const damaged = (raw: unknown) => {
   try {
@@ -107,7 +123,8 @@ export function useConditionProfile(): ConditionProfile {
     if (profile !== useAnalysisStore.getState().conditionProfile) {
       // 손상이면 안내는 여기서 한 번(렌더 중 부수 효과를 피함)
       const cur = useAnalysisStore.getState().conditionProfile;
-      if (cur !== null && !ConditionProfileSchema.safeParse(cur).success) damaged(cur);
+      const curNew = needsSourceMigration(cur) ? migrateProfileSources(cur).profile : cur;
+      if (cur !== null && !ConditionProfileSchema.safeParse(curNew).success) damaged(cur);
       useAnalysisStore.setState({ conditionProfile: profile });
     }
   }, [profile]);
@@ -138,9 +155,11 @@ export interface ApplyOutcome {
   batch: HistoryBatch | null;
   appliedKeys: string[];
   suggestionKeys: string[];
+  /** P40 이 변경 뒤 규칙표가 정하거나 되돌린 칸 */
+  derived: Patch[];
 }
 
-/** 여러 조건을 한 묶음으로 바꾼다(칩·질문 3개·조건 넓혀 보기). 받은 값은 섹션에 쓴다 */
+/** 여러 조건을 한 묶음으로 바꾼다(칩·질문 3개·조건 넓혀 보기·빈 칸 팝업·내 조건 패널·AI 붙여넣기). 받은 값은 섹션에 쓰고 규칙표를 돌린다 */
 export function applyConditionChanges(
   changes: readonly Change[],
   via: Via,
@@ -156,9 +175,70 @@ export function applyConditionChanges(
   );
   if (opts.extraSections) s = opts.extraSections(s);
   const keys = r.applied.map((c) => c.key);
-  const profile = normalize(r.profile, s, keys);
-  useAnalysisStore.setState({ ...s, conditionProfile: profile, updatedAt: Date.now() });
-  return { batch: r.batch, appliedKeys: keys, suggestionKeys: r.suggestions.map((x) => x.key) };
+  const normalized = normalize(r.profile, s, keys);
+  // P40 규칙표: '해당 없음'·되돌림은 섹션 저장값이 없는 칸만 건드려(빈 칸 = 섹션 자동값) 섹션에는 쓸 것이 없다
+  const d = applyDerive(normalized, { now, blank: blankOf(s, now) });
+  useAnalysisStore.setState({ ...s, conditionProfile: d.profile, updatedAt: Date.now() });
+  return { batch: r.batch, appliedKeys: keys, suggestionKeys: r.suggestions.map((x) => x.key), derived: d.patches };
+}
+
+/**
+ * P40 C-2 값 하나 쓰기. 0-C 덮어쓰기 표(user > said > llm > derived > default, 잠긴 값은 user만)로 덮을 수 없거나 형식이 틀리면
+ * 아무것도 바꾸지 않고 false. 덮을 수 있으면 true(값이 같아 바뀐 것이 없어도 true).
+ */
+export function setCondition(key: string, value: unknown, source: Source, via: Via = 'chip'): boolean {
+  const d = fieldDef(key);
+  if (!d) return false;
+  const cur = ensureProfile().fields[key];
+  if (cur) {
+    if (cur.locked && source !== 'user') return false;
+    if (!canOverwrite(cur.source, source)) return false;
+  }
+  if (!d.schema.safeParse(value ?? null).success) return false;
+  applyConditionChanges([{ key, value, source }], via);
+  return true;
+}
+
+// ── P40 F AI 붙여넣기 결과 입구 ──────────────────────────────
+
+export interface PastedCondition {
+  key: string;
+  value: unknown;
+  /** 사용자가 대화에서 직접 말한 값이면 true(said), AI가 대화를 보고 채운 값이면 false(llm) */
+  said: boolean;
+}
+export interface PasteOutcome {
+  /** AI가 채운 칸 수(said·llm으로 받아들인 수) */
+  filled: number;
+  /** 규칙표가 정한 칸 수 */
+  derived: number;
+  /** 받지 않은 칸(돈·대출처럼 AI로 받지 않는 칸, 덮을 수 없는 칸, 형식이 틀린 칸) */
+  rejected: string[];
+}
+
+/**
+ * 붙여 넣은 대화를 앱 안에서 읽은 결과(키·값·말했는지)를 받는다. 출처는 said(내가 말함) 또는 llm(AI가 채움)만,
+ * AI로 받지 않는 칸(conditionForm aiFill false — 돈·대출)은 받지 않는다. 한 묶음(via 'ai')으로 넣고 규칙표를 돌린다.
+ * 이 함수는 외부 AI를 부르지 않는다(P41의 붙여넣기 화면이 이 함수를 부른다).
+ */
+export function applyPastedConditions(entries: readonly PastedCondition[]): PasteOutcome {
+  const p0 = ensureProfile();
+  const changes: Change[] = [];
+  const rejected: string[] = [];
+  for (const e of entries) {
+    const def = conditionDef(e.key);
+    const fd = fieldDef(e.key);
+    const source: Source = e.said ? 'said' : 'llm';
+    const cur = p0.fields[e.key];
+    if (!def?.aiFill || !fd?.allowAi || !fd.schema.safeParse(e.value ?? null).success || (cur && (cur.locked || !canOverwrite(cur.source, source)))) {
+      rejected.push(e.key);
+      continue;
+    }
+    changes.push({ key: e.key, value: e.value, source });
+  }
+  const out = changes.length ? applyConditionChanges(changes, 'ai') : { appliedKeys: [], derived: [] as Patch[] };
+  const accepted = new Set(changes.map((c) => c.key));
+  return { filled: accepted.size, derived: out.derived.filter((x) => !x.clear).length, rejected };
 }
 
 /** 묶음 되돌리기(값·출처·잠금 함께) */
@@ -171,7 +251,8 @@ export function revertConditionBatch(batchId: string, via: Via = 'chip'): Histor
     sectionsOf(st),
     r.restored.map((x) => ({ key: x.key, field: r.profile.fields[x.key]! })),
   );
-  const profile = normalize(r.profile, s, r.restored.map((x) => x.key));
+  const now = nowIso();
+  const profile = applyDerive(normalize(r.profile, s, r.restored.map((x) => x.key)), { now, blank: blankOf(s, now) }).profile;
   useAnalysisStore.setState({ ...s, conditionProfile: profile, updatedAt: Date.now() });
   return r.batch;
 }
@@ -214,7 +295,7 @@ export function acceptSuggestion(id: string): ApplyOutcome | null {
   const p = ensureProfile();
   const sg = p.suggestions.find((x) => x.id === id);
   if (!sg) return null;
-  return applyConditionChanges([{ key: sg.key, value: sg.value, source: 'user_edited' }], 'chip');
+  return applyConditionChanges([{ key: sg.key, value: sg.value, source: 'user' }], 'chip');
 }
 
 export const SUGGESTION_KEPT_NOTE = '제안을 받지 않고 그대로 두었어요';

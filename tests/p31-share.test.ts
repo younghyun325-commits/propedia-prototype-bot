@@ -38,7 +38,7 @@ describe('P31 serializeForShare', () => {
       const s = preset.build().sections;
       const p = profileFromSections(s, { now: NOW, batchId: 'm' });
       // 돈 필드를 모두 잠근 값으로 채워도 빠진다
-      for (const k of SENSITIVE_KEYS) p.fields[k] = { ...p.fields[k]!, value: 123456789, source: 'user_edited', locked: true };
+      for (const k of SENSITIVE_KEYS) p.fields[k] = { ...p.fields[k]!, value: 123456789, source: 'user', locked: true };
       const out = serializeForShare(p);
       for (const k of SENSITIVE_KEYS) expect(out.fields).not.toHaveProperty(k);
       const json = JSON.stringify(out);

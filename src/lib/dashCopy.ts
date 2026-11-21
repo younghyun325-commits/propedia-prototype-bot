@@ -3,19 +3,27 @@
  * 문구는 쉬운 말 규칙(1-2)·금지어 검사(wording.ts) 대상이다.
  */
 import type { MapLeftTab } from '../features/map/state/url';
+import type { Source } from '../domain/conditionSources';
 
 /**
- * E SourceBadge 출처 종류·화면 이름(쉬운 말). 'AI가 채움'·'답에서 정함'은 P40·P41에서 쓴다. user_stated는 label로 덮어쓴다("질문 3개에서 고름").
- * P39 A-4 출처 이름은 이 표 하나 — 조건 칩(lib/conditionChips SOURCE_LABEL)도 이 값을 그대로 쓴다(옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰).
+ * E SourceBadge 출처 종류·화면 이름(쉬운 말). P40 0-C 출처 5가지만(domain/conditionSources) — 조건 칩·내 조건 패널·빈 칸 팝업이 이 표 하나를 쓴다.
+ * (P39까지의 '내가 입력'·'자료로 계산'·'질문 3개에서 고름'은 없앴다: 사용자가 고른 값은 '내가 고름', 다른 답·자료로 정한 값은 '답에서 정함')
  */
-export type SourceBadgeKind = 'user_edited' | 'llm_inferred' | 'answer_rule' | 'derived' | 'default' | 'user_stated';
+export type SourceBadgeKind = Source;
 export const SOURCE_BADGE_LABEL: Record<SourceBadgeKind, string> = {
-  user_edited: '내가 입력',
-  llm_inferred: 'AI가 채움',
-  answer_rule: '답에서 정함',
-  derived: '자료로 계산',
+  user: '내가 고름',
+  said: '내가 말함',
+  llm: 'AI가 채움',
+  derived: '답에서 정함',
   default: '기본값',
-  user_stated: '내가 말함',
+};
+/** 출처 설명(SourceBadge를 누르거나 포커스하면). derived는 그 칸의 근거 문장(reason)을 먼저 쓴다 */
+export const SOURCE_EXPLAIN: Record<SourceBadgeKind, string> = {
+  user: '내가 직접 고르거나 바꾼 값이에요. 자동으로 바뀌지 않아요.',
+  said: 'AI 대화에서 내가 말한 값이에요. 바꾸면 내가 고른 값이 돼요.',
+  llm: 'AI가 대화를 보고 채운 값이에요. 맞는지 확인해 주세요.',
+  derived: '내가 넣은 다른 답으로 정한 값이에요. 그 답이 바뀌면 다시 정해요.',
+  default: '처음 정해 둔 값이에요. 바꾸면 그 값으로 계산해요.',
 };
 /** 잠금 표시(조건 칩·SourceBadge 같은 이름) */
 export const LOCKED_LABEL = '고정';
@@ -47,15 +55,15 @@ export function dashTabOf(t: MapLeftTab): DashLeftTab {
 }
 
 /**
- * C-3 채운 조건 수 = 사람이(또는 P41부터 AI가) 채운 조건 칩 수(P31 칩 바와 같은 칩 목록).
- * 기본값·자료로 계산(derived — 가격 기준은 입력이 없어도 늘 계산된다)은 세지 않는다. 0이면 '조건이 비었음'(첫 방문 카드).
+ * C-3 사람(·AI)이 채운 조건 칩 수(P31 칩 바와 같은 칩 목록). 0이면 '조건이 하나도 없음'(첫 방문 — P40부터 빈 칸 팝업이 저절로 열리는 조건).
+ * 기본값·답에서 정함(derived — 가격 기준은 입력이 없어도 늘 계산된다)은 세지 않는다.
  */
-export const FILLED_SOURCES: readonly string[] = ['user_edited', 'user_stated', 'llm_inferred'];
+export const FILLED_SOURCES: readonly string[] = ['user', 'said', 'llm'];
 export function filledConditionCount(chips: readonly { source: string }[]): number {
   return chips.filter((c) => FILLED_SOURCES.includes(c.source)).length;
 }
 
-/** D-3 [조건에 반영] 대응표: 조달 결과 → '내 조건' 칸(같은 뜻). 출처 '자료로 계산'(derived), 근거 "조달 가능한 금액 조회 결과" */
+/** D-3 [조건에 반영] 대응표: 조달 결과 → '내 조건' 칸(같은 뜻). 출처 '답에서 정함'(derived), 근거 "조달 가능한 금액 조회 결과" */
 export const APPLY_FIELD_MAP = [
   { key: 'funding.totalAssetsMan', from: '보유 자산(합계)(자금 모델 equityMan)' },
   { key: 'price.limit', from: '최대 매입가(고른 대출 포함, S09)' },

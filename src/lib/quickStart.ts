@@ -2,7 +2,7 @@
  * P31 F 질문 3개로 시작(D15 (a): ① 활용 방식 ② 집 종류·평형대 ③ 보유 자산(합계)).
  * - 보유 자산 구간 경계는 rules.yaml 규칙 값(비율 ×100·만 원 ÷10,000 포함)과 겹치지 않게 1·7·10·20·35억으로 정했다
  *   (tests/p31-quick3가 lib/glossaryCheck ruleNumberSet으로 검사, 예외 목록에 넣지 않음).
- * - 구간을 고르면 계산에는 구간 아래쪽 값(source user_stated, 점선). 직접 입력은 user_edited.
+ * - 구간을 고르면 계산에는 구간 아래쪽 값, 직접 입력은 그 값. P40부터 둘 다 출처 user(내가 고름 — 질문에 직접 답함, 0-C).
  * - 답하지 않은 질문은 기본값(default)으로 둔다.
  * - "대출도 같이 볼까요?" 예 → 칩 "대출: 아직 안 넣음 [넣기]"(계산은 대출 없이), 아니오 → 대출 없이.
  */
@@ -48,17 +48,17 @@ export interface Quick3Answers {
 /** 답 → 조건 변경(via quick3). 답하지 않은 질문은 넣지 않는다(기본값 그대로) */
 export function quick3Changes(a: Quick3Answers): Change[] {
   const out: Change[] = [];
-  if (a.use) out.push({ key: 'listing.use', value: a.use, source: 'user_edited' });
-  if (a.assetTypes?.length) out.push({ key: 'listing.assetTypes', value: a.assetTypes, source: 'user_edited' });
-  if (a.aptBands?.length) out.push({ key: 'regions.band', value: a.aptBands, source: 'user_edited' });
-  if (a.offiBands?.length) out.push({ key: 'regions.officetelBand', value: a.offiBands, source: 'user_edited' });
+  if (a.use) out.push({ key: 'listing.use', value: a.use, source: 'user' });
+  if (a.assetTypes?.length) out.push({ key: 'listing.assetTypes', value: a.assetTypes, source: 'user' });
+  if (a.aptBands?.length) out.push({ key: 'regions.band', value: a.aptBands, source: 'user' });
+  if (a.offiBands?.length) out.push({ key: 'regions.officetelBand', value: a.offiBands, source: 'user' });
   if (a.assets && 'rangeId' in a.assets) {
     const r = ASSET_RANGES.find((x) => x.id === (a.assets as { rangeId: string }).rangeId);
-    if (r) out.push({ key: 'funding.totalAssetsMan', value: r.lowMan, source: 'user_stated', basis: QUICK3_RANGE_BASIS });
+    if (r) out.push({ key: 'funding.totalAssetsMan', value: r.lowMan, source: 'user', basis: QUICK3_RANGE_BASIS });
   } else if (a.assets && 'manualMan' in a.assets)
-    out.push({ key: 'funding.totalAssetsMan', value: a.assets.manualMan, source: 'user_edited' });
+    out.push({ key: 'funding.totalAssetsMan', value: a.assets.manualMan, source: 'user' });
   // 대출: 질문 3개만으로는 소득(DSR)이 없어 먼저 대출 없이 본다. "예"면 칩에 "아직 안 넣음 [넣기]"
-  if (a.loanWanted !== undefined) out.push({ key: 'funding.loanChoice', value: 'none', source: 'user_edited' });
+  if (a.loanWanted !== undefined) out.push({ key: 'funding.loanChoice', value: 'none', source: 'user' });
   return out;
 }
 

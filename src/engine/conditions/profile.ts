@@ -2,11 +2,12 @@
  * P31 섹션 ↔ 조건 프로필. 순수 함수.
  *
  * - profileFromSections: v8 저장본(섹션)으로 프로필을 만든다(persist v9 마이그레이션·프리셋·최근 분석 복원).
- *   v8 기본값과 같으면 default, 다르면 user_edited + 잠금 + 확인. 고른 선호 조건은 '꼭'.
- *   검토 가격(S09에서 고름) → user_edited + 잠금. 보유 자산 세부가 있으면 합계는 derived(세부의 합).
+ *   v8 기본값과 같으면 default, 다르면 user(내가 고름) + 잠금 + 확인. 고른 선호 조건은 '꼭'.
+ *   검토 가격(S09에서 고름) → user + 잠금. 보유 자산 세부가 있으면 합계는 derived(세부의 합).
  *   평형대를 비워 두었고 S06에서 단지를 골랐으면 derived(그 단지 평형대). 가격 기준은 derived(값은 deriveProfile이 채움).
  *   이력은 "이전 저장값을 새 형식으로 옮겼어요" 한 묶음만(via 'migration', 줄 없음).
- * - reconcileProfile: 자세히 입력(S01~S09 setSection)으로 섹션 값이 바뀌었으면 그 필드를 user_edited로(이력 via 'detail').
+ * - reconcileProfile: 자세히 입력(S01~S09 setSection)으로 섹션 값이 바뀌었으면 그 필드를 user로(이력 via 'detail').
+ *   P40: 규칙표가 '해당 없음'(na)으로 정한 칸은 섹션에 저장값이 없으면 건너뛴다(빈 칸이라 섹션 계산값과 달라도 같은 상태).
  * - sectionValueFor: 필드를 섹션에 쓸 값(자동값 출처면 저장값을 지워 자동으로 돌아가게 null).
  */
 import { FIELD_DEFS, assetDetailSum, fieldDef, s06AptBand, s06OffiBand, sameValue, type Sections } from './fields';
@@ -28,7 +29,7 @@ export function emptyProfile(): ConditionProfile {
 }
 
 const field = (value: unknown, source: Source, now: string, basis?: string, extra: Partial<ConditionField> = {}): ConditionField => {
-  const locked = source === 'user_edited';
+  const locked = source === 'user';
   return {
     value: value ?? null,
     source,
@@ -46,7 +47,7 @@ export function initialField(key: string, s: Sections, now: string): ConditionFi
   const eff = def.effective(s);
   if (key === 'funding.totalAssetsMan') {
     const raw = def.raw(s);
-    if (raw !== undefined && raw !== null) return field(raw, 'user_edited', now, BASIS.migrated);
+    if (raw !== undefined && raw !== null) return field(raw, 'user', now, BASIS.migrated);
     const sum = assetDetailSum(s);
     if (sum !== null)
       return field(sum, 'derived', now, BASIS.detailSum, { derivedFrom: def.derivedFrom, calcRef: 'assets.detail_sum' });
@@ -54,12 +55,12 @@ export function initialField(key: string, s: Sections, now: string): ConditionFi
   }
   if (key === 'price.limit') {
     const raw = def.raw(s);
-    if (raw !== undefined && raw !== null) return field(raw, 'user_edited', now, BASIS.migrated);
+    if (raw !== undefined && raw !== null) return field(raw, 'user', now, BASIS.migrated);
     return field(null, 'derived', now, BASIS.limitPending, { derivedFrom: def.derivedFrom });
   }
   const raw = def.raw(s);
   const isDefault = raw === undefined || raw === null || sameValue(raw, def.v8Default);
-  if (!isDefault) return field(eff, 'user_edited', now, BASIS.migrated);
+  if (!isDefault) return field(eff, 'user', now, BASIS.migrated);
   if (key === 'regions.band' && s06AptBand(s)) return field(eff, 'derived', now, BASIS.s06Band, { calcRef: 's06.selected_complex' });
   if (key === 'regions.officetelBand' && s06OffiBand(s))
     return field(eff, 'derived', now, BASIS.s06Band, { calcRef: 's06.selected_complex' });
@@ -95,10 +96,10 @@ export const DETAIL_COALESCE_MS = 5000;
 
 /**
  * 섹션과 프로필을 맞춘다(자세히 입력 = S01~S09 화면의 setSection으로 바뀐 값). 프로필 값과 섹션 계산값(effective)이 다른 필드만:
- *  - 보유 자산(합계): 합계 입력값이 없으면 derived(세부의 합), 있으면 그 출처 그대로(질문 3개 user_stated) 또는 user_edited.
- *  - 평형대: 저장값이 없으면 S06 고른 단지(derived) 또는 기본값, 있으면 user_edited.
+ *  - 보유 자산(합계): 합계 입력값이 없으면 derived(세부의 합), 있으면 그 출처 그대로(AI 대화에서 말함 said·AI가 채움 llm) 또는 user.
+ *  - 평형대: 저장값이 없으면 S06 고른 단지(derived) 또는 기본값, 있으면 user.
  *  - 가격 기준(price.limit)은 deriveProfile이 맡는다(여기서 건너뜀).
- *  - 그 밖: user_edited + 잠금 + 확인.
+ *  - 그 밖: user + 잠금 + 확인.
  * 바뀐 줄은 한 묶음(via). 직전 묶음이 같은 via·같은 키이고 DETAIL_COALESCE_MS 안이면 그 묶음의 after만 고친다.
  */
 export function reconcileProfile(
@@ -111,12 +112,16 @@ export function reconcileProfile(
   for (const d of FIELD_DEFS) {
     if (d.key === 'price.limit') continue;
     const cur = fields[d.key] ?? initialField(d.key, s, opts.now);
+    if (cur.na) {
+      const r = d.raw(s);
+      if (r === undefined || r === null) continue;
+    }
     const b = d.effective(s);
     let after: ConditionField;
     if (d.key === 'funding.totalAssetsMan') {
       const raw = d.raw(s);
       const rawSet = raw !== undefined && raw !== null;
-      const want: Source = rawSet ? (cur.source === 'user_stated' ? 'user_stated' : 'user_edited') : b === null ? 'default' : 'derived';
+      const want: Source = rawSet ? (cur.source === 'said' || cur.source === 'llm' ? cur.source : 'user') : b === null ? 'default' : 'derived';
       if (sameValue(cur.value, b) && cur.source === want) continue;
       after =
         want === 'derived'
@@ -129,13 +134,13 @@ export function reconcileProfile(
       if (rawSet && sameValue(cur.value, b) && !auto) continue;
       if (!rawSet && sameValue(cur.value, b) && cur.source === (fromS06 ? 'derived' : 'default')) continue;
       after = rawSet
-        ? field(b, 'user_edited', opts.now)
+        ? field(b, 'user', opts.now)
         : fromS06
           ? field(b, 'derived', opts.now, BASIS.s06Band, { calcRef: 's06.selected_complex' })
           : field(b, 'default', opts.now, BASIS.default);
     } else {
       if (sameValue(cur.value, b)) continue;
-      after = field(b, 'user_edited', opts.now);
+      after = field(b, 'user', opts.now);
     }
     if (sameValue(cur.value, after.value) && cur.source === after.source && cur.locked === after.locked) continue;
     fields[d.key] = after;

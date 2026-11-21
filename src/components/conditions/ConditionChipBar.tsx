@@ -47,13 +47,13 @@ import { useChipEditorRequest } from '../../lib/chipEditorRequest';
 export function SourceIcon({ source }: { source: Source }) {
   const p = { width: 13, height: 13, className: 'shrink-0' };
   switch (source) {
-    case 'user_edited':
+    case 'user':
       return <IconUser {...p} />;
-    case 'user_stated':
+    case 'said':
       return <IconChat {...p} />;
     case 'derived':
       return <IconCalc {...p} />;
-    case 'llm_inferred':
+    case 'llm':
       return <IconSpark {...p} />;
     default:
       return <IconCircleDashed {...p} />;
@@ -438,7 +438,7 @@ export default function ConditionChipBar({ screen, wrap = false }: { screen: 'S1
             className="shrink-0 whitespace-nowrap rounded-full border border-primary-border px-2.5 py-1 text-xs font-semibold text-primary-ink hover:bg-primary-soft-gradient"
             data-testid="condition-loan-add"
             onClick={() => {
-              applyConditionChanges([{ key: 'funding.loanChoice', value: 'use', source: 'user_edited' }], 'chip');
+              applyConditionChanges([{ key: 'funding.loanChoice', value: 'use', source: 'user' }], 'chip');
               navigate(getScreen('S03').path);
             }}
           >

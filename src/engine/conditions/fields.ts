@@ -13,6 +13,7 @@ import { AREA_BANDS, OFFICETEL_BANDS, type AreaBand, type OfficetelBand } from '
 import { PREFERENCES } from '../../config/preferences';
 import { EDU_ITEMS, isEduKey, type EduKey } from '../../config/education';
 import type { FieldKind } from './types';
+import { MOVE_IN_OPTIONS, conditionLabel, type MoveIn } from '../../domain/conditionForm';
 
 export type Sections = AnalysisSections;
 
@@ -22,17 +23,12 @@ export interface PrefValue {
   level: PrefLevel;
 }
 
-/** 입주·매입 시기(참고). 계산에는 쓰지 않는다 */
-export const MOVE_IN_OPTIONS = [
-  { value: 'within_3m', label: '3개월 안' },
-  { value: 'within_6m', label: '6개월 안' },
-  { value: 'within_1y', label: '1년 안' },
-  { value: 'after_1y', label: '1년 뒤' },
-] as const;
-export type MoveIn = (typeof MOVE_IN_OPTIONS)[number]['value'];
+/** 입주·매입 시기(참고). P40부터 정의는 domain/conditionForm 한 곳 */
+export { MOVE_IN_OPTIONS, type MoveIn };
 
 export interface FieldDef {
   key: string;
+  /** 화면 이름 = domain/conditionForm conditionLabel(key)(P40 C-1, 이 파일에 이름 글자를 두지 않음) */
   label: string;
   kind: FieldKind;
   allowAi: boolean;
@@ -144,11 +140,13 @@ function prefWrite(s: Sections, id: string, v: PrefValue | null): Sections {
   return out;
 }
 
+type RawFieldDef = Omit<FieldDef, 'label'>;
+
 const simple = <K extends keyof Sections>(
   sec: K,
   field: string,
-  o: Omit<FieldDef, 'key' | 'raw' | 'effective' | 'write' | 'v8Default'> & { v8Default?: unknown },
-): FieldDef => ({
+  o: Omit<FieldDef, 'key' | 'label' | 'raw' | 'effective' | 'write' | 'v8Default'> & { v8Default?: unknown },
+): RawFieldDef => ({
   key: `${String(sec)}.${field}`,
   v8Default: o.v8Default,
   raw: (s) => (s[sec] as Record<string, unknown> | undefined)?.[field],
@@ -164,10 +162,9 @@ export const PREF_FIELD_PREFIX = 'pref.';
 export const prefKey = (id: string) => `${PREF_FIELD_PREFIX}${id}`;
 export const isPrefKey = (k: string) => k.startsWith(PREF_FIELD_PREFIX);
 
-export const FIELD_DEFS: readonly FieldDef[] = [
+const RAW_DEFS: readonly RawFieldDef[] = [
   {
     key: 'listing.use',
-    label: '활용 방식',
     kind: 'required',
     allowAi: true,
     allowLink: true,
@@ -180,7 +177,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   {
     key: 'listing.assetTypes',
-    label: '집 종류',
     kind: 'required',
     allowAi: true,
     allowLink: true,
@@ -203,7 +199,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   {
     key: 'regions.band',
-    label: '평형대',
     kind: 'required',
     allowAi: true,
     allowLink: true,
@@ -222,7 +217,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   {
     key: 'regions.officetelBand',
-    label: '면적 구간(오피스텔)',
     kind: 'required',
     allowAi: true,
     allowLink: true,
@@ -249,7 +243,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   {
     key: 'conditions.dongs',
-    label: '관심 동',
     kind: 'required',
     allowAi: true,
     allowLink: true,
@@ -264,9 +257,8 @@ export const FIELD_DEFS: readonly FieldDef[] = [
         : drop(s, 'conditions', ['dongs']),
   },
   ...PREFERENCES.map(
-    (p): FieldDef => ({
+    (p): RawFieldDef => ({
       key: prefKey(p.id),
-      label: p.label,
       kind: 'preference',
       allowAi: true,
       allowLink: true,
@@ -279,7 +271,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
     }),
   ),
   simple('conditions', 'moveIn', {
-    label: '입주 시기',
     kind: 'reference',
     allowAi: true,
     allowLink: true,
@@ -288,7 +279,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   }),
   {
     key: 'funding.totalAssetsMan',
-    label: '보유 자산(합계)',
     kind: 'money',
     allowAi: false,
     allowLink: false,
@@ -305,7 +295,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   ...(['cashMan', 'disposableAssetsMan', 'returningDepositMan'] as const).map((f) =>
     simple('funding', f, {
-      label: { cashMan: '보유 현금·예금', disposableAssetsMan: '처분할 자산', returningDepositMan: '돌려받을 보증금' }[f],
       kind: 'money',
       allowAi: false,
       allowLink: false,
@@ -314,7 +303,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
     }),
   ),
   simple('funding', 'loanChoice', {
-    label: '대출',
     kind: 'money',
     allowAi: false,
     allowLink: false,
@@ -322,7 +310,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
     schema: z.enum(['use', 'none']).nullable(),
   }),
   simple('funding', 'loanTypes', {
-    label: '대출 종류',
     kind: 'money',
     allowAi: false,
     allowLink: false,
@@ -331,12 +318,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   }),
   ...(['annualIncomeMan', 'existingMortgageMan', 'existingCreditLimitMan', 'existingOtherMan'] as const).map((f) =>
     simple('loanCommon', f, {
-      label: {
-        annualIncomeMan: '연소득',
-        existingMortgageMan: '기존 주택담보대출',
-        existingCreditLimitMan: '기존 신용대출 한도',
-        existingOtherMan: '기타 대출',
-      }[f],
       kind: 'money',
       allowAi: false,
       allowLink: false,
@@ -345,7 +326,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
     }),
   ),
   simple('loanCommon', 'creditScoreBand', {
-    label: '신용점수 구간',
     kind: 'money',
     allowAi: false,
     allowLink: false,
@@ -354,7 +334,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   }),
   {
     key: 'price.limit',
-    label: '가격 기준',
     kind: 'computed',
     allowAi: false,
     allowLink: false,
@@ -372,7 +351,6 @@ export const FIELD_DEFS: readonly FieldDef[] = [
   },
   {
     key: 'funding.chosen',
-    label: '검토 가격',
     kind: 'choice',
     allowAi: false,
     allowLink: false,
@@ -385,6 +363,8 @@ export const FIELD_DEFS: readonly FieldDef[] = [
     write: (s, v) => (v === null || v === undefined ? patch(s, 'funding', { chosen: null }) : s),
   },
 ];
+
+export const FIELD_DEFS: readonly FieldDef[] = RAW_DEFS.map((d) => ({ ...d, label: conditionLabel(d.key) }));
 
 const BY_KEY = new Map(FIELD_DEFS.map((d) => [d.key, d]));
 export function fieldDef(key: string): FieldDef | undefined {

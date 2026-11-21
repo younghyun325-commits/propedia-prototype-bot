@@ -1,14 +1,15 @@
 /**
  * P31 조건 합치기 규칙(설계서 7.1). 순수 함수 — 시각(now)·묶음 id는 부르는 쪽이 넘긴다.
  *
- *  1. 잠긴 값은 user_edited만 바꾼다. 다른 출처의 값은 덮지 않고 suggestion("바꿀까요?")으로 돌려준다.
- *  2. 필수 조건에서는 derived가 llm_inferred보다 우선한다. 선호 조건에서는 llm_inferred를 그대로 쓴다.
- *  3. 우선순위가 같거나 높은 출처가 오면 바꾼다.
+ *  1. 잠긴 값(user)은 user만 바꾼다. 다른 출처의 값은 덮지 않고 suggestion("바꿀까요?")으로 돌려준다.
+ *  2·3. P40 0-C 덮어쓰기 표(domain/conditionSources canOverwrite): user > said > llm > derived > default, 같은 출처는 새 값.
+ *     (P31의 "필수 조건은 derived > llm_inferred, 선호 조건은 AI 값 그대로" 예외는 없앴다 — D55)
  *  4. 값이 바뀌면 잠기지 않은 파생 값만 다시 계산 대상으로 표시하고(recompute), 형식(zod)을 검사하고, 이력에 한 줄 남긴다.
  *
  * P39(AI 붙여 넣기·#c= 링크)도 이 함수를 그대로 쓴다. 모양(인자·반환)을 바꾸지 않는다.
  */
 import { dependentsOf, fieldDef, sameValue } from './fields';
+import { SOURCE_RANK, canOverwrite, isLockedSource } from '../../domain/conditionSources';
 import {
   HISTORY_MAX,
   type Change,
@@ -22,13 +23,7 @@ import {
   type Via,
 } from './types';
 
-export const SOURCE_RANK: Record<Source, number> = {
-  user_edited: 4,
-  user_stated: 3,
-  derived: 2,
-  llm_inferred: 1,
-  default: 0,
-};
+export { SOURCE_RANK };
 
 export interface MergeCtx {
   key: string;
@@ -58,12 +53,10 @@ export function blankField(now: string, value: unknown = null): ConditionField {
   return { value, source: 'default', locked: false, confirmed: false, updatedAt: now };
 }
 
-function accepts(current: ConditionField, incoming: Source, kind: FieldKind): boolean {
-  if (current.locked) return incoming === 'user_edited';
-  // 규칙 2: 선호 조건은 AI 추측을 그대로 쓴다(잠기지 않았으면)
-  if (kind === 'preference' && incoming === 'llm_inferred') return true;
-  // 규칙 2·3: 필수 조건은 순위대로(derived > llm_inferred)
-  return SOURCE_RANK[incoming] >= SOURCE_RANK[current.source];
+// MergeCtx.kind는 P31 모양을 지키려고 남겨 둔다(P40부터 종류별 예외 없음 — 판정에 쓰지 않음)
+function accepts(current: ConditionField, incoming: Source): boolean {
+  if (current.locked) return incoming === 'user';
+  return canOverwrite(current.source, incoming);
 }
 
 export function mergeField(
@@ -73,7 +66,7 @@ export function mergeField(
 ): MergeResult {
   const cur = current ?? blankField(ctx.now);
   const def = fieldDef(ctx.key);
-  if (!accepts(cur, incoming.source, ctx.kind)) {
+  if (!accepts(cur, incoming.source)) {
     if (cur.locked && !sameValue(cur.value, incoming.value))
       return {
         field: cur,
@@ -91,7 +84,7 @@ export function mergeField(
     return { field: cur, rejected: cur.locked ? 'locked' : 'lower_rank' };
   }
   if (def && !def.schema.safeParse(incoming.value ?? null).success) return { field: cur, rejected: 'invalid' };
-  const locked = incoming.source === 'user_edited';
+  const locked = isLockedSource(incoming.source);
   const next: ConditionField = {
     ...cur,
     value: incoming.value ?? null,
@@ -102,9 +95,11 @@ export function mergeField(
     ...(incoming.basis !== undefined ? { basis: incoming.basis } : {}),
   };
   if (incoming.basis === undefined) delete next.basis;
+  // 값을 새로 받으면 규칙표의 '해당 없음'은 풀린다
+  delete next.na;
   if (!locked && incoming.source !== 'derived') delete next.calcRef;
   const changed =
-    !sameValue(cur.value, next.value) || cur.source !== next.source || cur.locked !== next.locked;
+    !sameValue(cur.value, next.value) || cur.source !== next.source || cur.locked !== next.locked || !!cur.na !== !!next.na;
   if (!changed) return { field: cur };
   return {
     field: next,

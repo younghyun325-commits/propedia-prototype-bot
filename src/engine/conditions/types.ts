@@ -3,16 +3,19 @@
  * 프로필은 같은 값에 출처·잠금·확인 여부·이력을 붙인다(값은 섹션과 늘 같게 맞춘다, store/analysis.ts).
  */
 
-/** 출처. 우선순위: user_edited > user_stated > derived > llm_inferred > default */
-export type Source = 'user_edited' | 'user_stated' | 'derived' | 'llm_inferred' | 'default';
+/** 출처 5가지(P40 0-C, domain/conditionSources). 우선순위: user > said > llm > derived > default */
+import type { Source } from '../../domain/conditionSources';
+export type { Source };
 /** 어디서 바꿨는지(이력). 'ai'·'link'는 P39에서 쓴다(이번에는 타입·합치기 규칙만) */
 export type Via = 'quick3' | 'chip' | 'detail' | 'relax' | 'migration' | 'ai' | 'link';
 
 export interface ConditionField<T = unknown> {
   value: T | null;
   source: Source;
-  /** user_edited면 true. 자동 계산·AI·링크가 덮지 못한다 */
+  /** user면 true. 자동 계산·AI·링크가 덮지 못한다 */
   locked: boolean;
+  /** P40 규칙표(domain/deriveConditions)가 '해당 없음'으로 정함(값은 null, 빈 칸이 아님) */
+  na?: boolean;
   /** 사용자가 칩을 열어 확인했는지(점선 → 실선) */
   confirmed: boolean;
   /** 화면 근거 문구(쉬운 말) */

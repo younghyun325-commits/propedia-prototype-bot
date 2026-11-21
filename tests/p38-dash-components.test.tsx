@@ -67,19 +67,19 @@ describe('P38 E ListRow', () => {
 });
 
 describe('P38 E SourceBadge', () => {
-  it('출처 5종 + 잠금, 아이콘과 글자를 함께', () => {
+  it('출처 5종(P40 0-C) + 잠금, 아이콘과 글자를 함께', () => {
     render(
       <>
-        {(['user_edited', 'llm_inferred', 'answer_rule', 'derived', 'default'] as const).map((s) => (
+        {(['user', 'said', 'llm', 'derived', 'default'] as const).map((s) => (
           <SourceBadge key={s} source={s} testId={`b-${s}`} />
         ))}
-        <SourceBadge source="user_edited" locked testId="b-locked" />
+        <SourceBadge source="user" locked testId="b-locked" />
       </>,
     );
-    expect(screen.getByTestId('b-llm_inferred').textContent).toBe('AI가 채움');
-    expect(screen.getByTestId('b-answer_rule').textContent).toBe('답에서 정함');
-    expect(screen.getByTestId('b-derived').textContent).toBe(SOURCE_BADGE_LABEL.derived);
-    expect(screen.getByTestId('b-locked').textContent).toBe('내가 입력고정');
+    expect(screen.getByTestId('b-llm').textContent).toBe('AI가 채움');
+    expect(screen.getByTestId('b-derived').textContent).toBe('답에서 정함');
+    expect(screen.getByTestId('b-said').textContent).toBe(SOURCE_BADGE_LABEL.said);
+    expect(screen.getByTestId('b-locked').textContent).toBe('내가 고름고정');
     expect(screen.getByTestId('b-locked').querySelectorAll('svg')).toHaveLength(2);
   });
 });

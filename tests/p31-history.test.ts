@@ -27,7 +27,7 @@ describe('P31 이력 상한', () => {
   it(`${HISTORY_MAX}묶음을 넘으면 오래된 것부터 지운다`, () => {
     let p = emptyProfile();
     for (let i = 0; i < HISTORY_MAX + 7; i++)
-      p = applyChanges(p, [{ key: 'conditions.moveIn', value: i % 2 ? 'within_1y' : 'within_3m', source: 'user_edited' }], 'chip', {
+      p = applyChanges(p, [{ key: 'conditions.moveIn', value: i % 2 ? 'within_1y' : 'within_3m', source: 'user' }], 'chip', {
         now: NOW,
         batchId: `b${i}`,
       }).profile;
@@ -43,8 +43,8 @@ describe('P31 store 되돌리기', () => {
     const before = ensureProfile().fields['regions.band']!;
     const o = applyConditionChanges(
       [
-        { key: 'regions.band', value: ['20', '30'], source: 'user_edited' },
-        { key: 'listing.use', value: 'jeonse', source: 'user_edited' },
+        { key: 'regions.band', value: ['20', '30'], source: 'user' },
+        { key: 'listing.use', value: 'jeonse', source: 'user' },
       ],
       'chip',
     );
@@ -63,7 +63,7 @@ describe('P31 store 되돌리기', () => {
 
   it('자동값으로 되돌리기: 잠금을 풀고 자동값(S06 단지 평형대 → 30평대)', () => {
     applyPresetState(PRESETS[0]!.build());
-    applyConditionChanges([{ key: 'regions.band', value: ['40+'], source: 'user_edited' }], 'chip');
+    applyConditionChanges([{ key: 'regions.band', value: ['40+'], source: 'user' }], 'chip');
     resetFieldToAuto('regions.band');
     const f = ensureProfile().fields['regions.band']!;
     expect(f).toMatchObject({ value: ['30'], locked: false });
@@ -73,8 +73,8 @@ describe('P31 store 되돌리기', () => {
 
   it('잠긴 값에 온 제안을 그대로 두면 이력에 남는다', () => {
     applyPresetState(PRESETS[0]!.build());
-    applyConditionChanges([{ key: 'listing.use', value: 'live', source: 'user_edited' }], 'chip');
-    applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'llm_inferred' }], 'ai');
+    applyConditionChanges([{ key: 'listing.use', value: 'live', source: 'user' }], 'chip');
+    applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'llm' }], 'ai');
     const p = ensureProfile();
     expect(p.suggestions).toHaveLength(1);
     dismissSuggestion(p.suggestions[0]!.id);

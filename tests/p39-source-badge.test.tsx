@@ -49,7 +49,7 @@ describe('P39 A-4 팝오버 칩 = SourceBadge', () => {
     );
     await screen.findByTestId('my-conditions');
     act(() => {
-      applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user_edited' }], 'chip');
+      applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user' }], 'chip');
     });
     fireEvent.click(screen.getByTestId('my-conditions'));
     const pop = await screen.findByTestId('my-conditions-popover');
@@ -70,6 +70,6 @@ describe('P39 A-4 팝오버 칩 = SourceBadge', () => {
     }
     const use = within(pop).getByTestId('condition-chip-listing.use');
     expect(use.textContent).toContain('매수 후 전세 놓기');
-    expect(within(use).getByTestId('chip-source').textContent).toBe(SOURCE_BADGE_LABEL.user_edited);
+    expect(within(use).getByTestId('chip-source').textContent).toBe(SOURCE_BADGE_LABEL.user);
   });
 });

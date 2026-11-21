@@ -17,6 +17,7 @@ import { formatMan } from '../../lib/money';
 import { useAnalysisStore } from '../../store/analysis';
 import { getScreen } from '../../screens';
 import { s13Url } from '../../lib/s13Model';
+import { SOURCE_BADGE_LABEL } from '../../lib/dashCopy';
 
 export type Quick3Step = '1' | '2' | '3' | 'confirm';
 
@@ -247,14 +248,14 @@ function mapUrl(): string {
 function Confirm({ onMap }: { onMap: () => void }) {
   const p = useConditionProfile();
   const total = p.fields['funding.totalAssetsMan'];
-  const stated = total?.source === 'user_stated' && total.basis === QUICK3_RANGE_BASIS && typeof total.value === 'number';
+  const stated = total?.source === 'user' && total.basis === QUICK3_RANGE_BASIS && typeof total.value === 'number';
   return (
     <section className="mx-auto max-w-[960px] space-y-5" aria-labelledby="quick3-title" data-testid="quick3" data-step="confirm">
       <h2 id="quick3-title" className="text-2xl font-bold text-ink">
         나머지는 이렇게 채웠어요
       </h2>
       <p className="text-sm text-ink-sub">
-        칩마다 값이 어디서 왔는지 보여 줘요. 누르면 고칠 수 있어요. 고친 값은 &lsquo;내가 입력&rsquo;으로 고정돼요.
+        칩마다 값이 어디서 왔는지 보여 줘요. 누르면 고칠 수 있어요. 고친 값은 &lsquo;{SOURCE_BADGE_LABEL.user}&rsquo;으로 고정돼요.
       </p>
       {stated && (
         <p className="rounded-control bg-surface px-4 py-3 text-sm text-ink" data-testid="quick3-range-note">

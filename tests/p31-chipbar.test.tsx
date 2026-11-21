@@ -55,7 +55,7 @@ describe('P31 조건 칩 바', () => {
       const band = within(row).getByTestId('condition-chip-band');
       expect(band.dataset.dashed).toBe('false');
       expect(within(band).getByTestId('chip-locked').textContent).toContain('고정');
-      // 보유 자산(합계)은 세부의 합 → 자료로 계산
+      // 보유 자산(합계)은 세부의 합 → 답에서 정함(P40)
       expect(within(row).getByTestId('condition-chip-funding.totalAssetsMan').dataset.source).toBe('derived');
       // 요약 버튼(좁을 때)
       expect(within(b).getByTestId('condition-chip-summary').textContent).toMatch(/^조건 8개 · 고정 \d+개/);
@@ -99,7 +99,7 @@ describe('P31 조건 칩 바', () => {
     await waitFor(() => expect(document.activeElement).toBe(chips[0]));
   }, 60_000);
 
-  it('편집 창에서 값을 바꾸면 내가 입력 + 고정, 바뀐 기록에 남고 axe 0(칩 바 전체)', async () => {
+  it('편집 창에서 값을 바꾸면 내가 고름 + 고정, 바뀐 기록에 남고 axe 0(칩 바 전체)', async () => {
     await renderReady('baseline', 'S12');
     const b = await bar();
     fireEvent.click(within(b).getByTestId('condition-chip-listing.use').closest('button')!);
@@ -108,7 +108,7 @@ describe('P31 조건 칩 바', () => {
     fireEvent.click(within(dlg).getByRole('button', { name: '매수 후 전세 놓기' }));
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
     const f = useAnalysisStore.getState().conditionProfile!.fields['listing.use']!;
-    expect(f).toMatchObject({ source: 'user_edited', locked: true });
+    expect(f).toMatchObject({ source: 'user', locked: true });
     fireEvent.keyDown(dlg, { key: 'Escape' });
     await waitFor(() => expect(within(b).getByTestId('condition-chip-listing.use').dataset.locked).toBe('true'));
     fireEvent.click(within(b).getByTestId('condition-history-open'));
