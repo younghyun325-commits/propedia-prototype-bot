@@ -67,7 +67,8 @@ describe('P36 future-projects.json·future-buildings.geojson', () => {
     const vp = validateFuture(fixtureInput({ edit: { [S]: (t) => t.replace('max_floors: { value: 35, source: s1, page: 4 }', 'max_floors: null') } }));
     const f = futureProjectsFile(vp, OPTS);
     expect(f.projects.map((p) => p.id)).toEqual(['fixture-dongs']);
-    expect(f.pending).toEqual([{ id: 'fixture-sample', missing: ['최고 층수(envelope.max_floors)'] }]);
+    // P37: 자료 대기에 이름·도형 출처를 함께 남긴다(지금 지도 사업 카드의 "자료 준비 중" 한 줄)
+    expect(f.pending).toEqual([{ id: 'fixture-sample', missing: ['최고 층수(envelope.max_floors)'], name: '가상 시험 단지 재건축', geometry_source: 's1' }]);
   });
 });
 
@@ -126,9 +127,11 @@ describe('P36 future:build(임시 폴더)', () => {
       expect(JSON.parse(fs.readFileSync(FUTURE_OUT(root).projects, 'utf8'))).toMatchObject({ counts: { projects: 0 }, projects: [] });
       expect(JSON.parse(fs.readFileSync(FUTURE_OUT(root).buildings, 'utf8'))).toEqual({ type: 'FeatureCollection', features: [] });
       expect(fs.readFileSync(FUTURE_OUT(root).gosi, 'utf8')).toBe(before);
-      // 저장소에 커밋된 결과도 빈 결과와 같다(등록된 사업 0건)
-      for (const k of ['projects', 'buildings', 'inboxFeed'] as const)
+      // 저장소에 커밋된 결과: 도형·피드는 빈 결과와 같다. P37 A-3부터 사업 목록에는 자료 대기 2곳(화면에 세울 사업 0)
+      for (const k of ['buildings', 'inboxFeed'] as const)
         expect(fs.readFileSync(FUTURE_OUT(root)[k], 'utf8'), k).toBe(fs.readFileSync(FUTURE_OUT(process.cwd())[k], 'utf8'));
+      const committed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).projects, 'utf8')) as { counts: unknown; projects: unknown[] };
+      expect(committed).toMatchObject({ counts: { projects: 0, pending: 2 }, projects: [] });
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

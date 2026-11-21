@@ -1,0 +1,255 @@
+{
+ "source": "data-src/future",
+ "floor_height_rule": {
+  "rule_key": "future.floor_height_m",
+  "m": 3,
+  "verified": false
+ },
+ "counts": {
+  "projects": 2,
+  "pending": 0,
+  "review_pending": 1,
+  "rights_hold": 0
+ },
+ "pending": [],
+ "projects": [
+  {
+   "id": "fixture-view-a",
+   "name": "[가상] 시험 재건축 A",
+   "kind": "재건축",
+   "stage": "정비구역 지정·정비계획 결정",
+   "stage_index": 2,
+   "precision": "A",
+   "dong_codes": [
+    "1168010100"
+   ],
+   "numbers": {
+    "max_floors": {
+     "value": 35,
+     "source": "s1",
+     "page": 4,
+     "url": "https://example.invalid/fixture-view/g-a.pdf"
+    },
+    "height_m": null,
+    "far_percent": {
+     "value": 300,
+     "source": "s1",
+     "page": 4,
+     "url": "https://example.invalid/fixture-view/g-a.pdf",
+     "kind": "상한"
+    },
+    "bcr_percent": null,
+    "households": {
+     "value": 1200,
+     "source": "s1",
+     "page": 5,
+     "url": "https://example.invalid/fixture-view/g-a.pdf"
+    },
+    "area_m2": {
+     "value": 9400,
+     "source": "s1",
+     "page": 3,
+     "url": "https://example.invalid/fixture-view/g-a.pdf"
+    }
+   },
+   "sources": [
+    {
+     "id": "s1",
+     "type": "gosi",
+     "title": "[가상] 시험 고시 제0000-101호",
+     "date": "2026-09-01",
+     "url": "https://example.invalid/fixture-view/g-a.pdf",
+     "gosi_no": "[가상] 시험 고시 제0000-101호"
+    }
+   ],
+   "review": {
+    "status": "검토 전",
+    "by": null,
+    "on": null
+   },
+   "renderings": [
+    {
+     "id": "fixture-view-r-a",
+     "title": "[가상] 시험 재건축 A 조감도",
+     "publisher": "[가상] 시험 기관",
+     "url": "https://example.invalid/fixture-view/press",
+     "date": "2026-09-03",
+     "rights": "link_only",
+     "image": null,
+     "permission_scope": null,
+     "caption_note": "용역사가 그린 초안이라 실제와 다를 수 있어요"
+    }
+   ],
+   "demolish": [
+    "b1981202639084448712200000000",
+    "b1983202628614448146200000000",
+    "b1994202652954448233100000000"
+   ],
+   "heights": [
+    {
+     "building_id": null,
+     "floors": {
+      "value": 35,
+      "source": "s1",
+      "page": 4,
+      "url": "https://example.invalid/fixture-view/g-a.pdf"
+     },
+     "height_m": 105,
+     "height_basis": "floors_x_rule"
+    }
+   ],
+   "zone": [
+    [
+     [
+      [
+       127.0304,
+       37.50545
+      ],
+      [
+       127.0316,
+       37.50545
+      ],
+      [
+       127.0316,
+       37.50625
+      ],
+      [
+       127.0304,
+       37.50625
+      ],
+      [
+       127.0304,
+       37.50545
+      ]
+     ]
+    ]
+   ],
+   "geometry_source": "s1",
+   "geometry_rights": "고시 원문",
+   "rights_hold": false,
+   "as_of": "2026-09-01"
+  },
+  {
+   "id": "fixture-view-b",
+   "name": "[가상] 시험 재개발 B",
+   "kind": "재개발",
+   "stage": "사업시행인가",
+   "stage_index": 3,
+   "precision": "B",
+   "dong_codes": [
+    "1168010100"
+   ],
+   "numbers": {
+    "max_floors": {
+     "value": 25,
+     "source": "s1",
+     "page": 2,
+     "url": "https://example.invalid/fixture-view/g-b"
+    },
+    "height_m": null,
+    "far_percent": {
+     "value": 250,
+     "source": "s1",
+     "page": 2,
+     "url": "https://example.invalid/fixture-view/g-b",
+     "kind": "계획"
+    },
+    "bcr_percent": {
+     "value": 30,
+     "source": "s1",
+     "page": 2,
+     "url": "https://example.invalid/fixture-view/g-b"
+    },
+    "households": {
+     "value": 640,
+     "source": "s1",
+     "page": 3,
+     "url": "https://example.invalid/fixture-view/g-b"
+    },
+    "area_m2": null
+   },
+   "sources": [
+    {
+     "id": "s1",
+     "type": "permit",
+     "title": "[가상] 시험 인가 고시 제0000-102호",
+     "date": "2026-10-01",
+     "url": "https://example.invalid/fixture-view/g-b",
+     "gosi_no": "[가상] 시험 인가 고시 제0000-102호"
+    }
+   ],
+   "review": {
+    "status": "검토 끝",
+    "by": "시험",
+    "on": "2026-10-05"
+   },
+   "renderings": [],
+   "demolish": [],
+   "heights": [
+    {
+     "building_id": "d101",
+     "floors": {
+      "value": 25,
+      "source": "s1",
+      "page": 7,
+      "url": "https://example.invalid/fixture-view/g-b"
+     },
+     "height_m": 78,
+     "height_basis": "gosi_m"
+    },
+    {
+     "building_id": "d102",
+     "floors": {
+      "value": 18,
+      "source": "s1",
+      "page": 7,
+      "url": "https://example.invalid/fixture-view/g-b"
+     },
+     "height_m": 54,
+     "height_basis": "floors_x_rule"
+    },
+    {
+     "building_id": "d103",
+     "floors": {
+      "value": 12,
+      "source": "s1",
+      "page": 8,
+      "url": "https://example.invalid/fixture-view/g-b"
+     },
+     "height_m": 36,
+     "height_basis": "floors_x_rule"
+    }
+   ],
+   "zone": [
+    [
+     [
+      [
+       127.0288,
+       37.4959
+      ],
+      [
+       127.0301,
+       37.4959
+      ],
+      [
+       127.0301,
+       37.4969
+      ],
+      [
+       127.0288,
+       37.4969
+      ],
+      [
+       127.0288,
+       37.4959
+      ]
+     ]
+    ]
+   ],
+   "geometry_source": "s1",
+   "geometry_rights": "직접 작성",
+   "rights_hold": false,
+   "as_of": "2026-10-01"
+  }
+ ]
+}

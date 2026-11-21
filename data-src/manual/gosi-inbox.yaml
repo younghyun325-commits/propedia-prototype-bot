@@ -18,4 +18,32 @@
 #   projects: [sample-reconstruction]
 #   dong_codes: ["1168010600"]
 #   added: { by: 영현, on: 0000-00-00 }
-[]
+#
+# P37 A-3: 지금 지도 사업 2곳의 고시를 저장소 기록(public/data/gangnam/gosi.json D1·D9, public/data/map/feed.json)에서 옮겼다.
+# 웹에서 새로 찾거나 받지 않았다. 원문 게시 페이지 주소는 기록에 없어 null(지어내지 않음), PDF는 영현님이 넣는다.
+- id: gn-2026-2347
+  gosi_no: 강남구 공고 제2026-2347호
+  date: 2026-10-06
+  issuer: 강남구
+  kind: 열람공고
+  title: 도시관리계획(압구정 아파트지구 개발기본계획, 지구단위계획구역 및 지구단위계획) 결정(변경), 압구정 아파트지구 특별계획구역⑥-1 한양7차아파트 재건축 정비구역·정비계획 결정(변경)(안) 공람·공고
+  url: null
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/gn-2026-2347.pdf
+  pdf_sha256: null
+  projects: [apgujeong-6-1-hanyang7]
+  dong_codes: ["1168011000"]
+  added: { by: P37 작업(gosi.json D1 기록 옮김), on: 2026-11-21 }
+- id: gn-2026-1034
+  gosi_no: 강남구 공고 제2026-1034호
+  date: 2026-04-17
+  issuer: 강남구
+  kind: 열람공고
+  title: 대청마을 북측구역(일원동 619번지 일원) 소규모주택정비 관리계획(모아타운 관리계획) 수립(안) 주민공람 공고
+  url: null
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/gn-2026-1034.pdf
+  pdf_sha256: null
+  projects: [ilwon-daecheong-north-moatown]
+  dong_codes: ["1168011400"]
+  added: { by: P37 작업(gosi.json D9 기록 옮김), on: 2026-11-21 }

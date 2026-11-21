@@ -2,6 +2,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { snapshotPaths } from '../infra/snapshotPath'
 import { FEATURES } from '../../../config/features'
+import { FUTURE_URLS, futureUrls } from '../future/ids'
 
 export type LayerStatus = 'ready' | 'pending' | 'not_adopted'
 export type ManifestLayer = {
@@ -246,12 +247,12 @@ export type FeedItem = {
   recent_30d: boolean
   source: TlSource | null
   /** P36 D-3 고시 등록함에서 온 항목(gosi-feed-inbox.json)만: 원문 게시 페이지·연결된 미래 사업(화면에서 쓰는 것은 P37) */
-  source_url?: string
+  source_url?: string | null
   project_ids?: string[]
   origin?: 'inbox'
 }
-/** P36 D-3 고시 등록함 항목(scripts/future/build.ts가 만듦, 지도 스냅샷 feed.json은 고치지 않음) */
-export const GOSI_INBOX_FEED_URL = '/data/gangnam/gosi-feed-inbox.json'
+/** P36 D-3 고시 등록함 항목(scripts/future/build.ts가 만듦, 지도 스냅샷 feed.json은 고치지 않음). P37 F 가상 예시 모드면 가상 고시 파일 */
+export const GOSI_INBOX_FEED_URL = FUTURE_URLS.feed
 type FeedFile = { as_of: string; total: number; items: FeedItem[] }
 /** 지도 피드 + 등록함 항목. 등록함 항목이 없으면 원래 피드 그대로(순서도 같음), 있으면 고시 번호가 겹치지 않는 것만 더해 날짜 최신순 */
 export function mergeInboxFeed(base: FeedFile, extra: readonly FeedItem[]): FeedFile {
@@ -269,7 +270,7 @@ export const useFeed = () => {
     queryFn: async ({ signal }) => {
       const base = await getJson<FeedFile>(snapshotPaths.feed, signal)
       // 등록함 파일이 없거나 못 읽으면 원래 피드만(오류 띠를 띄우지 않음)
-      const extra = await getJson<{ items: FeedItem[] }>(GOSI_INBOX_FEED_URL, signal).then((x) => (Array.isArray(x?.items) ? x.items : []), () => [])
+      const extra = await getJson<{ items: FeedItem[] }>(futureUrls().feed, signal).then((x) => (Array.isArray(x?.items) ? x.items : []), () => [])
       return mergeInboxFeed(base, extra)
     },
     placeholderData: keepPreviousData,

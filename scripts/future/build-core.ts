@@ -5,7 +5,9 @@
  *  - demolishCandidates: 구역 안에 바닥 중심이 들어가는 지금 건물(stale 제외). 겹친 비율 20~80%는 경계에 걸친 건물로 따로 표시. yaml에는 넣지 않는다.
  */
 import { canonicalStage, stageIndex } from '../../src/domain/projectStages';
-import type { FutureBuildingProps, FutureNumber, FutureProjectOut, FutureProjectsFile, FutureReviewStatus } from '../../src/data/future';
+import {
+  futureFid, type FutureBuildingProps, type FutureHeightOut, type FutureNumber, type FutureProjectOut, type FutureProjectsFile, type FutureReviewStatus,
+} from '../../src/data/future';
 import { bbox, centroid, inPolys, overlapRatio, roundPolys, type Poly } from './geo';
 import { ENVELOPE_FIELDS, type FutureProject, type InboxEntry, type Rendering } from './schema';
 import type { ValidateResult } from './validate';
@@ -37,9 +39,29 @@ function numberOut(p: FutureProject, n: { value: number; source: string; page: n
   return n.kind ? { value: n.value, source: n.source, page: n.page, url: s.url, kind: n.kind } : { value: n.value, source: n.source, page: n.page, url: s.url };
 }
 
-export function futureProjectsFile(v: Pick<ValidateResult, 'ready' | 'pending' | 'inbox' | 'renderings'>, o: BuildOptions): FutureProjectsFile {
+/** P37 높이 목록(A = 구역 하나, B = 동마다). 정할 수 없는 것은 뺀다(도형 파일 쪽에서 실패로 잡힘) */
+export function heightsOf(p: FutureProject, o: BuildOptions): FutureHeightOut[] {
+  const out: FutureHeightOut[] = [];
+  if (p.precision === 'A') {
+    const f = numberOut(p, p.envelope.max_floors);
+    const h = f ? heightOf(f.value, p.envelope.height_m?.value ?? null, o.floorHeightM) : null;
+    if (f && h) out.push({ building_id: null, floors: f, ...h });
+  } else
+    for (const b of p.buildings) {
+      const f = numberOut(p, b.floors)!;
+      const h = heightOf(f.value, b.height_m?.value ?? null, o.floorHeightM);
+      if (h) out.push({ building_id: b.id, floors: f, ...h });
+    }
+  return out;
+}
+
+export function futureProjectsFile(
+  v: Pick<ValidateResult, 'ready' | 'pending' | 'inbox' | 'renderings'> & Partial<Pick<ValidateResult, 'parsed' | 'zones'>>,
+  o: BuildOptions,
+): FutureProjectsFile {
   const inboxById = new Map<string, InboxEntry>(v.inbox.map((g) => [g.id, g]));
   const rendById = new Map<string, Rendering>(v.renderings.map((r) => [r.id, r]));
+  const parsedById = new Map<string, FutureProject>((v.parsed ?? v.ready).map((p) => [p.id, p]));
   const projects: FutureProjectOut[] = [...v.ready]
     .sort((a, b) => (a.id < b.id ? -1 : 1))
     .map((p) => ({
@@ -68,6 +90,9 @@ export function futureProjectsFile(v: Pick<ValidateResult, 'ready' | 'pending' |
         };
       }),
       demolish: [...p.demolish].sort(),
+      heights: heightsOf(p, o),
+      zone: v.zones?.get(p.id) ? roundPolys(v.zones.get(p.id)!) : [],
+      geometry_source: p.geometry.source,
       geometry_rights: p.geometry.rights,
       rights_hold: rightsHold(p, o),
       as_of: p.sources.map((s) => s.date).sort().at(-1)!,
@@ -81,7 +106,10 @@ export function futureProjectsFile(v: Pick<ValidateResult, 'ready' | 'pending' |
       review_pending: projects.filter((p) => p.review.status === '검토 전').length,
       rights_hold: projects.filter((p) => p.rights_hold).length,
     },
-    pending: v.pending.map((x) => ({ id: x.id, missing: [...x.missing] })),
+    pending: v.pending.map((x) => {
+      const p = parsedById.get(x.id);
+      return { id: x.id, missing: [...x.missing], name: p?.name ?? x.id, geometry_source: p?.geometry.source ?? '' };
+    }),
     projects,
   };
 }
@@ -111,13 +139,14 @@ export function futureBuildingsGeojson(
       const h = heightOf(floors, p.envelope.height_m?.value ?? null, o.floorHeightM);
       const z = v.zones.get(p.id);
       if (!h) errors.push(`future/${p.id}.yaml: 고시 높이도 future.floor_height_m 규칙 값도 없어 높이를 정할 수 없어요`);
-      else if (z) features.push({ type: 'Feature', properties: { ...common, precision: 'A', floors, ...h }, geometry: geomOf(z) });
+      else if (z) features.push({ type: 'Feature', properties: { fid: futureFid(p.id), ...common, precision: 'A', floors, ...h }, geometry: geomOf(z) });
     } else {
       for (const b of p.buildings) {
         const h = heightOf(b.floors.value, b.height_m?.value ?? null, o.floorHeightM);
         const fp = v.footprints.get(`${p.id}/${b.id}`);
         if (!h) errors.push(`future/${p.id}.yaml ${b.id}: 높이를 정할 수 없어요(규칙 값 없음)`);
-        else if (fp) features.push({ type: 'Feature', properties: { ...common, precision: 'B', building_id: b.id, floors: b.floors.value, ...h }, geometry: geomOf(fp) });
+        else if (fp)
+          features.push({ type: 'Feature', properties: { fid: futureFid(p.id, b.id), ...common, precision: 'B', building_id: b.id, floors: b.floors.value, ...h }, geometry: geomOf(fp) });
       }
     }
   }

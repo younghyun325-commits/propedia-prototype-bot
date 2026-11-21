@@ -22,6 +22,20 @@ import { BUILDING_FILES_DIST_DIR, FEATURES, REF_LAYER_DIST_FILES } from '../src/
 
 const ROOT = process.cwd();
 
+/**
+ * P37 F 가상 예시 모드 표식: 가상 자료 파일 이름, 가상 사업 이름 접두, 가상 분기 코드에만 있는 말(카드 띠·화면 검사 키·환경 변수 이름).
+ * 배포 빌드는 __FUTURE_FIXTURE__ = false라 이 말들이 묶음에서 빠진다(남아 있으면 가상 분기가 켜진 채 빌드된 것).
+ */
+export const FUTURE_FIXTURE_NEEDLES = [
+  'future-projects.fixture',
+  'future-buildings.fixture',
+  'gosi-feed-inbox.fixture',
+  '[가상]',
+  '가상 예시 — 화면 검사용',
+  'propedia-review-real-future',
+  'VITE_FUTURE_FIXTURE',
+] as const;
+
 /** dist 파일 내용에 있으면 안 되는 문자열 */
 export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[] }[] = [
   ...[
@@ -68,6 +82,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'fixture-sample', why: '가상 미래 사업(테스트 전용)' },
   { needle: 'example.invalid/fixture', why: '가상 고시 주소(테스트 전용)' },
   { needle: 'data-src/raw/gosi', why: '고시 PDF 원본 경로' },
+  // P37 F 가상 예시 모드(화면 검사용 빌드 dist-review만): 가상 자료·가상 분기 코드가 배포 묶음에 남으면 실패
+  ...FUTURE_FIXTURE_NEEDLES.map((needle) => ({ needle, why: '가상 예시 모드(화면 검사 전용, build:review만)' })),
   { needle: 'gosi-text/', why: '고시 PDF에서 뽑은 글자 전체(data-src/derived/gosi-text)' },
   { needle: 'VWORLD_WMTS_KEY', why: '배경 지도 키 이름(키는 개발 미들웨어만 읽는다)' },
   { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
@@ -89,6 +105,8 @@ export const FORBIDDEN_FILES: { re: RegExp; why: string }[] = [
   { re: /(^|[\\/])pages[\\/]D\d+/, why: '원본 원문 쪽 이미지' },
   // P36 고시 PDF 원본은 data-src/raw/gosi/(git 제외)에만 — 배포 묶음에 섞이면 안 된다
   { re: /\.pdf$/i, why: '고시 PDF 원본(data-src/raw/gosi, git·배포 제외)' },
+  // P37 F 가상 예시 모드 자료(화면 검사용 빌드 dist-review만)
+  { re: /\.fixture\.(json|geojson)$/i, why: '가상 예시 모드 자료(build:review만)' },
 ];
 
 export interface DistHit {

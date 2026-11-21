@@ -24,6 +24,7 @@ import { countDataOf } from '../../tests/helpers/p31Data';
 import {
   CDP_TIMEOUT_MS, CHROME_PROFILE_PREFIX, SCREEN_TIMEOUT_MS, StepTimeout, cleanupLeftovers, cleanupTempProfiles, failuresMarkdown, killTree,
   reviewMode, withTimeout, writeReport, type StepFailure,
+  TIMING_FILE, p28Breakdown, timingGroup, timingSummary, type StepTiming,
 } from './runner';
 import { READY_ATTR } from '../../src/features/map/three/ready';
 
@@ -184,6 +185,7 @@ async function main(): Promise<void> {
   const tmpGone = cleanupTempProfiles(os.tmpdir());
   if (left.length || tmpGone) console.log(`이전 실행이 남긴 것 정리: 프로세스 ${left.length}개${left.length ? `(${left.map((x) => x.pid).join(', ')})` : ''}, 임시 프로필 ${tmpGone}개`);
   const failures: StepFailure[] = [];
+  const timings: StepTiming[] = [];
   const port = await freePort();
   const origin = `http://localhost:${port}`;
   const procs: ChildProcess[] = [];
@@ -229,10 +231,15 @@ async function main(): Promise<void> {
     /** 화면 하나: SCREEN_TIMEOUT_MS 안에 끝나지 않거나 오류면 실패로 적고 탭을 새로 열어 다음으로. 성공하면 true */
     const step = async (label: string, fn: () => Promise<void>): Promise<boolean> => {
       const gen = ++liveGen;
+      // P37 A-2 화면별 시간(성공·실패 모두 기록)
+      const t0 = Date.now();
+      const rec = (ok: boolean) => timings.push({ label, group: timingGroup(label), start: new Date(t0).toISOString(), ms: Date.now() - t0, ok });
       try {
         await withTimeout(als.run({ gen }, fn), SCREEN_TIMEOUT_MS, label);
+        rec(true);
         return true;
       } catch (e) {
+        rec(false);
         liveGen++;
         const reason = e instanceof StepTimeout ? e.message : e instanceof Error ? e.message : String(e);
         failures.push({ label, reason });
@@ -974,6 +981,19 @@ async function main(): Promise<void> {
       /* 브라우저가 늦게 닫혀도 무시 */
     }
     console.log('미리보기 서버와 브라우저를 껐어요');
+    // P37 A-2: 화면별 시간(git 제외 파일) + 오래 걸린 10개·묶음별 합계·P28 내역
+    try {
+      fs.mkdirSync(path.dirname(path.join(ROOT, TIMING_FILE)), { recursive: true });
+      fs.writeFileSync(path.join(ROOT, TIMING_FILE), `${JSON.stringify({ mode, steps: timings, p28: p28Breakdown(timings) }, null, 1)}\n`, 'utf8');
+      console.log(`\n화면별 시간 → ${TIMING_FILE}\n${timingSummary(timings)}`);
+      const b = p28Breakdown(timings);
+      if (b.screen.length) {
+        const line = (xs: { key: string; count: number; ms: number }[]) => xs.map((x) => `${x.key} ${(x.ms / 1000).toFixed(1)}초(${x.count})`).join(' · ');
+        console.log(`\nP28 내역\n화면: ${line(b.screen)}\n폭: ${line(b.width)}\n패널: ${line(b.panel)}`);
+      }
+    } catch (e) {
+      console.error(`화면별 시간을 쓰지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
+    }
     if (failures.length) console.error(`시간 제한·오류로 실패한 화면 ${failures.length}개:\n${failuresMarkdown(failures)}`);
     else console.log('시간 제한·오류로 실패한 화면 없음');
   }

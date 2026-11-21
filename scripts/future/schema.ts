@@ -51,7 +51,8 @@ export const ProjectSourceSchema = z.strictObject({
   gosi_ref: z.string().min(1).nullable().optional(),
   title: z.string().min(1),
   date: DateStr,
-  url: z.url(),
+  /** P37 A-3: 저장소 기록에 원문 주소가 없으면 null(지어내지 않음 — validate가 경고, 카드는 쪽 번호를 글로만) */
+  url: z.url().nullable(),
 });
 
 const nullableNum = SourcedNumberSchema.nullable().optional();
@@ -98,8 +99,8 @@ export const InboxEntrySchema = z.strictObject({
   issuer: z.enum(INBOX_ISSUERS),
   kind: z.enum(INBOX_KINDS),
   title: z.string().min(1),
-  /** 원문이 있는 게시 페이지 */
-  url: z.url(),
+  /** 원문이 있는 게시 페이지(P37 A-3: 저장소 기록에 주소가 없으면 null — 지어내지 않고 future:check가 경고) */
+  url: z.url().nullable(),
   /** (선택) 파일 직링크 — gosi:fetch가 이 주소 하나만 받는다 */
   pdf_url: z.url().nullable(),
   pdf_file: z.string().regex(/^data-src\/raw\/gosi\/[a-z0-9-]+\.pdf$/, 'pdf_file은 data-src/raw/gosi/<id>.pdf'),

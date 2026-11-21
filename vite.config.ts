@@ -1,13 +1,14 @@
 /// <reference types="vitest/config" />
 import fs from 'node:fs';
 import path from 'node:path';
-import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { goldsetPageData } from './scripts/gangnam/goldset';
 import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
 import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
+import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -133,10 +134,36 @@ function dropRefLayers(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * P37 F 가상 예시 모드(화면 검사 전용): 화면 검사용 빌드(mode review) + VITE_FUTURE_FIXTURE=1(.env.review)일 때만 켠다.
+ * 켜지면 tests/fixtures/future-view/out/의 가상 사업 결과를 dist-review/data/gangnam/에 넣고 앱은 그 파일만 읽는다(실제 사업과 섞지 않음).
+ * 배포 빌드에서는 __FUTURE_FIXTURE__ = false라 가상 분기 코드가 묶음에서 빠지고, 파일·"[가상]" 글자가 dist에 있으면 check:dist --strict가 실패한다.
+ */
+function futureFixtureFiles(on: boolean): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'propedia-future-fixture',
+    apply: 'build',
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      if (!on) return;
+      const to = path.join(outDir, 'data', 'gangnam');
+      fs.mkdirSync(to, { recursive: true });
+      for (const f of FUTURE_FIXTURE_FILES) fs.copyFileSync(path.join(FUTURE_FIXTURE_SRC_DIR, f), path.join(to, f));
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const fixture = futureFixtureOn(mode, { ...process.env, ...loadEnv(mode, process.cwd(), 'VITE_') });
+  return {
+  // P37 F: 가상 예시 모드 표식(배포 빌드는 늘 false — 가상 분기는 묶음에서 빠진다)
+  define: { __FUTURE_FIXTURE__: JSON.stringify(fixture) },
   // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport(), dropRefLayers()],
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
   test: {
     globals: true,
     environment: 'jsdom',
@@ -154,4 +181,5 @@ export default defineConfig({
       { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.test.tsx', 'tests/**/*.test.tsx'] } },
     ],
   },
+  };
 });

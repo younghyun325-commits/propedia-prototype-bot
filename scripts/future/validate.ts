@@ -122,6 +122,7 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
   for (const g of inbox) {
     if (inboxIds.has(g.id)) errors.push(`gosi-inbox.yaml: id ${g.id}가 겹쳐요`);
     inboxIds.add(g.id);
+    if (g.url === null) warnings.push(`gosi-inbox.yaml ${g.id}: 원문 게시 페이지 주소(url)가 없어요(저장소 기록에 없음 — 지어내지 않음)`);
     const k = g.gosi_no.replace(/\s+/g, '');
     if (gosiNos.has(k)) warnings.push(`gosi-inbox.yaml: ${g.id}의 고시 번호가 ${gosiNos.get(k)}와 같아요(고시 피드에는 한 번만)`);
     else gosiNos.set(k, g.id);
@@ -185,6 +186,7 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
     const srcIds = new Set(x.sources.map((s) => s.id));
     if (srcIds.size !== x.sources.length) errors.push(`${l}: sources id가 겹쳐요`);
     for (const s of x.sources) {
+      if (s.url === null) warnings.push(`${l}: 출처 ${s.id}에 원문 주소(url)가 없어요(카드에는 쪽 번호만 글로 보여요)`);
       if ((SOURCE_TYPES_NEED_INBOX as readonly string[]).includes(s.type)) {
         if (!s.gosi_ref) errors.push(`${l}: 출처 ${s.id}(${s.type})에 gosi_ref가 없어요`);
         else if (!inboxIds.has(s.gosi_ref)) errors.push(`${l}: 출처 ${s.id}의 gosi_ref ${s.gosi_ref}가 등록함(gosi-inbox.yaml)에 없어요`);

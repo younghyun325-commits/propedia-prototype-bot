@@ -1,0 +1,27 @@
+# P37 F 화면 검사 전용 가상 고시 등록함(번호·주소는 지어낸 값)
+- id: fixture-view-g-a
+  gosi_no: "[가상] 시험 고시 제0000-101호"
+  date: 2026-09-01
+  issuer: 서울특별시
+  kind: 결정고시
+  title: "[가상] 시험 재건축 A 정비구역 지정 및 정비계획 결정"
+  url: https://example.invalid/fixture-view/g-a.pdf
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/fixture-view-g-a.pdf
+  pdf_sha256: null
+  projects: [fixture-view-a]
+  dong_codes: ["1168010100"]
+  added: { by: 시험, on: 2026-09-02 }
+- id: fixture-view-g-b
+  gosi_no: "[가상] 시험 인가 고시 제0000-102호"
+  date: 2026-10-01
+  issuer: 강남구
+  kind: 인가고시
+  title: "[가상] 시험 재개발 B 사업시행인가"
+  url: https://example.invalid/fixture-view/g-b
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/fixture-view-g-b.pdf
+  pdf_sha256: null
+  projects: [fixture-view-b]
+  dong_codes: ["1168010100"]
+  added: { by: 시험, on: 2026-10-02 }

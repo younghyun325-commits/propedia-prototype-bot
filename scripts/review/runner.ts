@@ -194,6 +194,66 @@ export function cleanupTempProfiles(tmpdir: string): number {
   return n;
 }
 
+// ── P37 A-2 화면별 시간 ─────────────────────────────────────────
+
+/** 캡처·검사 하나의 시간 기록(docs/review/screens-timing.json, git 제외) */
+export interface StepTiming {
+  label: string;
+  group: string;
+  /** 시작 시각(ISO) */
+  start: string;
+  ms: number;
+  ok: boolean;
+}
+export const TIMING_FILE = path.join('docs', 'review', 'screens-timing.json');
+
+/** 단계 이름 → 묶음(P28·P29… / 기본 캡처). 단계 이름 규칙은 screens.ts의 step() 호출 */
+export function timingGroup(label: string): string {
+  const m = /^(P\d+(?:\.\d+)?)\b/.exec(label);
+  if (m) return m[1]!;
+  if (label.startsWith('탭 ')) return 'P28.2 탭';
+  if (label.startsWith('용어 사전')) return 'P29';
+  return '기본 캡처(S01~S17)';
+}
+
+/** 오래 걸린 n개 + 묶음별 합계(콘솔 표) */
+export function timingSummary(rows: readonly StepTiming[], n = 10): string {
+  const top = [...rows].sort((a, b) => b.ms - a.ms).slice(0, n);
+  const groups = new Map<string, { ms: number; count: number }>();
+  for (const r of rows) {
+    const g = groups.get(r.group) ?? { ms: 0, count: 0 };
+    g.ms += r.ms;
+    g.count++;
+    groups.set(r.group, g);
+  }
+  const sec = (ms: number) => (ms / 1000).toFixed(1);
+  return [
+    `오래 걸린 ${top.length}개`,
+    '| 단계 | 초 | 결과 |',
+    '|---|---:|---|',
+    ...top.map((r) => `| ${r.label} | ${sec(r.ms)} | ${r.ok ? '통과' : '실패'} |`),
+    '',
+    '묶음별 합계',
+    '| 묶음 | 단계 수 | 초 |',
+    '|---|---:|---:|',
+    ...[...groups].sort((a, b) => b[1].ms - a[1].ms).map(([g, v]) => `| ${g} | ${v.count} | ${sec(v.ms)} |`),
+    `| 합계 | ${rows.length} | ${sec(rows.reduce((s, r) => s + r.ms, 0))} |`,
+  ].join('\n');
+}
+
+/** P28 묶음 안 내역: 화면별·폭별·패널 상태별 합계(라벨 'P28 {화면} {폭} {패널}') */
+export function p28Breakdown(rows: readonly StepTiming[]): Record<'screen' | 'width' | 'panel', { key: string; count: number; ms: number }[]> {
+  const out = { screen: new Map<string, number[]>(), width: new Map<string, number[]>(), panel: new Map<string, number[]>() };
+  for (const r of rows) {
+    const m = /^P28 (\S+) (\d+) (\S+)$/.exec(r.label);
+    if (!m) continue;
+    for (const [k, v] of [['screen', m[1]!], ['width', m[2]!], ['panel', m[3]!]] as const) out[k].set(v, [...(out[k].get(v) ?? []), r.ms]);
+  }
+  const rowsOf = (mp: Map<string, number[]>) =>
+    [...mp].map(([key, ms]) => ({ key, count: ms.length, ms: ms.reduce((s, x) => s + x, 0) })).sort((a, b) => b.ms - a.ms);
+  return { screen: rowsOf(out.screen), width: rowsOf(out.width), panel: rowsOf(out.panel) };
+}
+
 export type StepFailure = { label: string; reason: string };
 export function failuresMarkdown(fails: readonly StepFailure[]): string {
   return fails.length ? fails.map((f) => `- ${f.label}: ${f.reason}`).join('\n') : '- 없음';

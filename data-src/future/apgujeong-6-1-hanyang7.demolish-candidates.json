@@ -1,0 +1,36 @@
+{
+ "project_id": "apgujeong-6-1-hanyang7",
+ "rule": "바닥 중심이 구역 안 · stale 제외 · 겹친 비율은 12×12 표본(20~80%면 경계에 걸침)",
+ "candidates": [
+  {
+   "id": "b0000203761424474440400000000",
+   "bjd": "1168011000",
+   "h": null,
+   "floors": null,
+   "approved_year": null,
+   "complex_id": null,
+   "overlap": 1,
+   "boundary": false
+  },
+  {
+   "id": "b1981203808724474836800000000",
+   "bjd": "1168011000",
+   "h": 36,
+   "floors": 12,
+   "approved_year": 1981,
+   "complex_id": "aptseq:11680-384",
+   "overlap": 1,
+   "boundary": false
+  },
+  {
+   "id": "b1981203811084474176100000000",
+   "bjd": "1168011000",
+   "h": 36,
+   "floors": 12,
+   "approved_year": 1981,
+   "complex_id": "aptseq:11680-384",
+   "overlap": 1,
+   "boundary": false
+  }
+ ]
+}

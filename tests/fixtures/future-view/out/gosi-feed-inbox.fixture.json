@@ -1,0 +1,59 @@
+{
+ "source": "data-src/manual/gosi-inbox.yaml",
+ "items": [
+  {
+   "doc_id": "DI-fixture-view-g-b",
+   "title": "[가상] 시험 재개발 B 사업시행인가",
+   "short_title": "[가상] 시험 재개발 B 사업시행인가",
+   "doc_kind": "approval",
+   "kind_label": "인가 고시",
+   "gosi_no": "[가상] 시험 인가 고시 제0000-102호",
+   "issuer": "강남구",
+   "published_at": "2026-10-01",
+   "related": [],
+   "deadline": null,
+   "sel": null,
+   "recent_30d": false,
+   "source": {
+    "doc_id": "DI-fixture-view-g-b",
+    "short_title": "[가상] 시험 재개발 B 사업시행인가",
+    "pdf_page": null,
+    "page_label": null,
+    "page_image": null,
+    "published_at": "2026-10-01"
+   },
+   "source_url": "https://example.invalid/fixture-view/g-b",
+   "project_ids": [
+    "fixture-view-b"
+   ],
+   "origin": "inbox"
+  },
+  {
+   "doc_id": "DI-fixture-view-g-a",
+   "title": "[가상] 시험 재건축 A 정비구역 지정 및 정비계획 결정",
+   "short_title": "[가상] 시험 재건축 A 정비구역 지정 및 정비계획 결정",
+   "doc_kind": "decision",
+   "kind_label": "결정 고시",
+   "gosi_no": "[가상] 시험 고시 제0000-101호",
+   "issuer": "서울특별시",
+   "published_at": "2026-09-01",
+   "related": [],
+   "deadline": null,
+   "sel": null,
+   "recent_30d": false,
+   "source": {
+    "doc_id": "DI-fixture-view-g-a",
+    "short_title": "[가상] 시험 재건축 A 정비구역 지정 및 정비계획 결정",
+    "pdf_page": null,
+    "page_label": null,
+    "page_image": null,
+    "published_at": "2026-09-01"
+   },
+   "source_url": "https://example.invalid/fixture-view/g-a.pdf",
+   "project_ids": [
+    "fixture-view-a"
+   ],
+   "origin": "inbox"
+  }
+ ]
+}

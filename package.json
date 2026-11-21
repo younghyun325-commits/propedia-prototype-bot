@@ -25,7 +25,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc && tsc -p tsconfig.map-tests.json",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
     "format": "prettier --write .",
     "build:coords": "tsx scripts/build-coords.ts",
     "load:official": "tsx scripts/fetch-official-prices.ts",
@@ -43,6 +43,7 @@
     "gosi:extract": "tsx scripts/future/gosi-extract.ts",
     "future:check": "tsx scripts/future/check.ts",
     "future:build": "tsx scripts/future/build.ts",
+    "future:fixture": "tsx scripts/future/build-fixture.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",
@@ -72,7 +73,7 @@
     "verify": "tsx scripts/verify.ts",
     "verify:quick": "npm run check:eol && npm run lint && vitest run tests/docs-links.test.ts tests/rule-badges.test.tsx && npm run check:secrets",
     "check:eol": "tsx scripts/check-eol.ts",
-    "build:review": "npm run prebuild && tsc && tsc -p tsconfig.map-tests.json && vite build --outDir dist-review --emptyOutDir --mode review && tsx scripts/check-dist-secrets.ts --dir dist-review"
+    "build:review": "npm run prebuild && npm run future:fixture && tsc && tsc -p tsconfig.map-tests.json && vite build --outDir dist-review --emptyOutDir --mode review && tsx scripts/check-dist-secrets.ts --dir dist-review"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",

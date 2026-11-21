@@ -19,8 +19,8 @@ export interface FutureNumber {
   source: string;
   /** 원문 쪽 */
   page: number;
-  /** 원문 주소(출처의 url) */
-  url: string;
+  /** 원문 주소(출처의 url). 저장소 기록에 주소가 없으면 null(P37 A-3) — 카드는 쪽 번호를 글로만 */
+  url: string | null;
   kind?: string;
 }
 
@@ -29,7 +29,7 @@ export interface FutureSourceOut {
   type: 'gosi' | 'notice' | 'permit' | 'press';
   title: string;
   date: string;
-  url: string;
+  url: string | null;
   /** 등록함 고시 번호(gosi·notice·permit) */
   gosi_no: string | null;
 }
@@ -62,6 +62,12 @@ export interface FutureProjectOut {
   renderings: FutureRenderingOut[];
   /** 사람이 확인한 철거 건물 id(지금 건물 id, P36 A-2) */
   demolish: string[];
+  /** P37 높이(A = 구역 하나 building_id null·floors = 최고 층수, B = 동마다). 빌드 결과 그대로 — 화면에서 다시 계산하지 않는다 */
+  heights: FutureHeightOut[];
+  /** P37 구역 도형(MultiPolygon 좌표, 소수 6자리) — "1km 안" 거리·라벨 자리에 쓴다(future-buildings.geojson 없이) */
+  zone: number[][][][];
+  /** P37 도형 출처(사업 파일 geometry.source). existing-layer:propedia_projects면 지금 지도 사업과 같은 곳(id = project_key, 새 결정 4) */
+  geometry_source: string;
   geometry_rights: string;
   /** 도형이 공공누리 4유형이고 H-06이 확인 전 — P37은 그리지 않는다 */
   rights_hold: boolean;
@@ -73,12 +79,31 @@ export interface FutureProjectsFile {
   source: 'data-src/future';
   floor_height_rule: { rule_key: 'future.floor_height_m'; m: number | null; verified: boolean };
   counts: { projects: number; pending: number; review_pending: number; rights_hold: number };
-  /** 자료 대기(결과에서 뺀 사업과 빠진 자료) */
-  pending: { id: string; missing: string[] }[];
+  /** 자료 대기(결과에서 뺀 사업과 빠진 자료). P37: 이름·도형 출처(지금 지도 사업 카드에 "자료 준비 중" 한 줄) */
+  pending: FuturePendingOut[];
   projects: FutureProjectOut[];
 }
 
+export interface FutureHeightOut {
+  building_id: string | null;
+  floors: FutureNumber;
+  height_m: number;
+  height_basis: FutureHeightBasis;
+}
+
+export interface FuturePendingOut {
+  id: string;
+  missing: string[];
+  name: string;
+  geometry_source: string;
+}
+
+/** P37 지도 도형 id(promoteId): A = 사업 id, B = 사업 id/동 id — 숫자만 있는 id를 쓰지 않는다 */
+export const futureFid = (projectId: string, buildingId?: string | null): string => (buildingId ? `${projectId}/${buildingId}` : projectId);
+
 export interface FutureBuildingProps {
+  /** P37 짧은 글자 id(futureFid) */
+  fid: string;
   project_id: string;
   precision: FuturePrecision;
   /** B 수준 동 id(A면 없음) */

@@ -1,0 +1,31 @@
+# P37 F 화면 검사 전용 가상 사업(A 수준, 검토 전, link_only 조감도 1, 확인된 철거 3). 이름·숫자·고시 번호·주소는 모두 지어낸 값이다.
+# data-src/·dist에 넣지 않는다. npm run future:fixture가 tests/fixtures/future-view/out/에 결과를 만들고 build:review(VITE_FUTURE_FIXTURE=1)만 읽는다.
+id: fixture-view-a
+name: "[가상] 시험 재건축 A"
+kind: 재건축
+stage: 정비계획 결정
+precision: A
+dong_codes: ["1168010100"]
+sources:
+  - id: s1
+    type: gosi
+    gosi_ref: fixture-view-g-a
+    title: "[가상] 시험 고시 제0000-101호"
+    date: 2026-09-01
+    url: https://example.invalid/fixture-view/g-a.pdf
+geometry:
+  file: geometry/fixture-view-a.geojson
+  source: s1
+  rights: 고시 원문
+  traced_by: null
+envelope:
+  max_floors: { value: 35, source: s1, page: 4 }
+  height_m: null
+  far_percent: { value: 300, source: s1, page: 4, kind: 상한 }
+  bcr_percent: null
+  households: { value: 1200, source: s1, page: 5 }
+  area_m2: { value: 9400, source: s1, page: 3 }
+buildings: []
+demolish: [b1981202639084448712200000000, b1983202628614448146200000000, b1994202652954448233100000000]
+renderings: [fixture-view-r-a]
+review: { status: 검토 전, by: null, on: null }

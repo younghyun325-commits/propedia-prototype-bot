@@ -1,0 +1,40 @@
+# P37 F 화면 검사 전용 가상 사업(B 수준 동 3개, 검토 끝). 이름·숫자·고시 번호·주소는 모두 지어낸 값이다.
+id: fixture-view-b
+name: "[가상] 시험 재개발 B"
+kind: 재개발
+stage: 사업시행인가
+precision: B
+dong_codes: ["1168010100"]
+sources:
+  - id: s1
+    type: permit
+    gosi_ref: fixture-view-g-b
+    title: "[가상] 시험 인가 고시 제0000-102호"
+    date: 2026-10-01
+    url: https://example.invalid/fixture-view/g-b
+geometry:
+  file: geometry/fixture-view-b.geojson
+  source: s1
+  rights: 직접 작성
+  traced_by: { by: 시험, on: 2026-10-02 }
+envelope:
+  max_floors: { value: 25, source: s1, page: 2 }
+  height_m: null
+  far_percent: { value: 250, source: s1, page: 2, kind: 계획 }
+  bcr_percent: { value: 30, source: s1, page: 2 }
+  households: { value: 640, source: s1, page: 3 }
+  area_m2: null
+buildings:
+  - id: d101
+    footprint_file: geometry/fixture-view-b-101.geojson
+    floors: { value: 25, source: s1, page: 7 }
+    height_m: { value: 78, source: s1, page: 7 }
+  - id: d102
+    footprint_file: geometry/fixture-view-b-102.geojson
+    floors: { value: 18, source: s1, page: 7 }
+  - id: d103
+    footprint_file: geometry/fixture-view-b-103.geojson
+    floors: { value: 12, source: s1, page: 8 }
+demolish: []
+renderings: []
+review: { status: 검토 끝, by: 시험, on: 2026-10-05 }
