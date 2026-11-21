@@ -14,6 +14,7 @@ import { regulationById } from '../../../data/regulations'
 import { regulationIdForDoc } from '../../../config/regulationLinks'
 import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
 import { RegulationBadge } from '../../../components/RegulationSummary'
+import { numberNoteLine } from '../future/cardModel'
 
 const dot = (iso: string | null | undefined) => (iso ? iso.replaceAll('-', '.') : '—')
 
@@ -52,6 +53,11 @@ function Card({ it, selected, reg }: { it: FeedItem; selected: boolean; reg: Reg
         </div>
       )}
       {it.gosi_no && <p className="text-xs text-ink-muted">{it.gosi_no}</p>}
+      {it.number_notes?.map((n) => (
+        <p key={`${n.field}-${n.page}`} className="text-xs text-ink-muted" data-testid="feed-number-note" data-field={n.field}>
+          {numberNoteLine(n)}
+        </p>
+      ))}
       {!rt && it.related.length > 0 && (
         <p className="mt-1 text-xs">
           <span className="text-ink-muted">{UI.feed.related}</span>{' '}

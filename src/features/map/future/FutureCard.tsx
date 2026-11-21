@@ -111,6 +111,11 @@ function NumbersTable({ p, rule }: { p: FutureProjectOut; rule: FloorRule }) {
               ) : (
                 r.text
               )}
+              {r.n?.note && (
+                <span className="block text-xs text-ink-muted" data-testid="future-number-note">
+                  {r.n.note}
+                </span>
+              )}
             </td>
             <td className="max-w-[9rem] py-1 pr-2">
               <SourceLink p={p} n={r.n} />

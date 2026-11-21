@@ -4,6 +4,7 @@
  *
  * 우선순위(priority): 1 = 이름표가 붙은 표현("최고 35층", "구역면적 50,000㎡"), 2 = 단위만 있는 넓은 표현("35층 이하", "50,000㎡").
  * 자동 채우기(fill.ts)는 가장 높은 우선순위 후보들의 서로 다른 값이 하나일 때만 채운다(D34).
+ * P41 A-2(D63): 세대수는 "세대"가 붙은 숫자만 후보, 이름표 후보가 없으면 정하지 않는다(tests/p41-gosi-households, 고정 글자 3개).
  */
 import type { EnvelopeField } from './schema';
 
@@ -17,6 +18,8 @@ export interface ExtractPattern {
 
 const NUM = String.raw`(?<v>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)`;
 const SEP = String.raw`\s*[:：]?\s*`;
+/** 세대수 뒤 문턱 말(설치 기준 "100세대 이상" 등)이면 세대수 후보가 아니다 */
+const HH_TAIL = String.raw`(?!\s*(?:이상|미만|이하|초과))`;
 
 /** 패턴 표(docs/plan/P36-future.md 3절과 같음) */
 export const EXTRACT_PATTERNS: readonly ExtractPattern[] = [
@@ -39,8 +42,22 @@ export const EXTRACT_PATTERNS: readonly ExtractPattern[] = [
     re: new RegExp(String.raw`(?<!기준\s*|허용\s*|상한\s*)용적률${SEP}(?:(?<k>기준|허용|상한|법정상한)${SEP})?${NUM}\s*%`, 'g'),
   },
   { id: 'bcr-label', field: 'bcr_percent', priority: 1, re: new RegExp(String.raw`건폐율${SEP}${NUM}\s*%`, 'g') },
-  { id: 'hh-label', field: 'households', priority: 1, re: new RegExp(String.raw`세대\s*수${SEP}${NUM}(?:\s*세대)?`, 'g') },
-  { id: 'hh-unit', field: 'households', priority: 2, re: new RegExp(String.raw`(?<k>임대|분양|공공)?\s*${NUM}\s*세대(?!\s*수)`, 'g') },
+  // P41 A-2: 세대수는 숫자 바로 뒤에 "세대"가 붙은 것만 받는다. 표 머리("구분 세대수 4개 …", "세대수 239 268")·쪽 번호·표 번호처럼
+  // "세대"가 붙지 않은 숫자는 뺀다. "100세대 이상"·"1,000세대미만" 같은 설치 기준 문턱도 뺀다(HH_TAIL).
+  {
+    id: 'hh-label',
+    field: 'households',
+    priority: 1,
+    re: new RegExp(String.raw`(?:주택\s*공급\s*계획|계획\s*세대\s*수?|건립\s*세대\s*수?|총\s*세대\s*수?|세대\s*수)${SEP}(?<![\d.,])${NUM}\s*세대${HH_TAIL}`, 'g'),
+  },
+  // 이름표와 값이 쌍점으로 이어진 "세대수 : 1,234"(같은 칸)만 "세대"가 뒤에 없어도 받는다. 쌍점이 없는 표 머리 옆 숫자는 뺀다
+  {
+    id: 'hh-colon',
+    field: 'households',
+    priority: 1,
+    re: new RegExp(String.raw`세대\s*수\s*[:：]\s*(?<![\d.,])${NUM}(?![\d.,]|\s*(?:개|%|세대|\d))`, 'g'),
+  },
+  { id: 'hh-unit', field: 'households', priority: 2, re: new RegExp(String.raw`(?<k>임대|분양|공공)?\s*(?<![\d.,])${NUM}\s*세대(?!\s*수)${HH_TAIL}`, 'g') },
   {
     id: 'am-label',
     field: 'area_m2',
@@ -120,6 +137,9 @@ export function findCandidates(page: number, lines: readonly string[]): Candidat
 export function decide(cands: readonly Candidate[]): { value: number; page: number; kind?: string } | null {
   if (!cands.length) return null;
   const best = Math.min(...cands.map((c) => c.priority));
+  // P41 A-2: 세대수는 이름표가 붙은 후보(priority 1, "주택공급계획 : 268세대")가 있을 때만 정한다.
+  // "628세대 포함"처럼 단위만 있는 숫자는 공공주택·임대 같은 부분 세대수가 많아 자동으로 채우지 않는다(후보 목록만).
+  if (best !== 1 && cands.every((c) => c.field === 'households')) return null;
   const top = cands.filter((c) => c.priority === best);
   const values = new Set(top.map((c) => c.value));
   if (values.size !== 1) return null;

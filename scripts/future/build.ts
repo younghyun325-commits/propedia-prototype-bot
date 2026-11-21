@@ -15,7 +15,7 @@ import { GosiFileSchema } from '../../src/data/gosi';
 import { RulesFileSchema } from '../../src/data/types';
 import { getRule } from '../../src/engine/rules';
 import { readGates } from '../check-release';
-import { demolishCandidates, futureBuildingsGeojson, futureProjectsFile, type ExistingBuilding } from './build-core';
+import { demolishCandidates, futureBuildingsGeojson, futureProjectsFile, numberNotesByGosi, type ExistingBuilding } from './build-core';
 import { polygonsOf } from './geo';
 import { inboxFeedFile, mergeInboxIntoGosi } from './gosiFeed';
 import { futurePaths, readValidateInput, todaySeoul } from './io';
@@ -113,7 +113,7 @@ export function runFutureBuild(root: string, today = todaySeoul()): FutureBuildR
     ...gosi.documents.filter((d) => d.origin !== 'inbox').map((d) => ({ label: d.doc_id, gosi_no: d.gosi_no })),
     ...mapFeed.map((i) => ({ label: `지도 피드 ${i.doc_id}`, gosi_no: i.gosi_no })),
   ];
-  const feed = inboxFeedFile(inbox, existing);
+  const feed = inboxFeedFile(inbox, existing, numberNotesByGosi(v.parsed));
   const w4 = writeIfChanged(out.inboxFeed, `${JSON.stringify(feed.file, null, 1)}\n`);
   const lb = gosi.complex_links.reduce<Record<string, number>>((m, l) => ((m[l.link_basis] = (m[l.link_basis] ?? 0) + 1), m), {});
   lines.push(

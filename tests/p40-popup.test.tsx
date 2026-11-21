@@ -1,5 +1,5 @@
 /**
- * P40 D 빈 칸 팝업: 첫 방문 저절로 열림·[나중에] 뒤 다시 안 열림, 진행 표시 "1/2"·분모는 줄기만 함, [이전], 끝 화면(내가 답함·답에서 정함·이유 목록),
+ * P40 D 빈 칸 팝업: 첫 방문 저절로 열림·[나중에] 뒤 다시 안 열림, 진행 표시 "1/3"(P41 A-1: 활용 방식 먼저)·분모는 줄기만 함, [이전], 끝 화면(내가 답함·답에서 정함·이유 목록),
  * 빈 칸이 남으면 [나중에 채우기]만, 4번째 문항 없음, role="dialog"·aria-modal·제목 연결·포커스 가두기·Esc·연 단추로 포커스.
  * 지도(S13) 그리기는 무거워 대시보드 화면 자리에 빈 화면을 둔다(DashboardPage의 첫 방문 규칙만 본다).
  */
@@ -46,15 +46,21 @@ const renderDash = () =>
   );
 const popup = () => screen.findByTestId('question-popup', {}, { timeout: 10_000 });
 
+// P41 A-1(D62): 첫 방문은 활용 방식 → 보유 자산 → 대출 3문항. 아래 P40 검사는 활용 방식을 먼저 답한 뒤 이어서 본다.
+const answerUse = async () => {
+  fireEvent.click(screen.getByTestId('question-option-live'));
+  await waitFor(() => expect(screen.getByTestId('question-title').textContent).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question));
+};
+
 describe('P40 D-3 저절로 열리는 때', () => {
-  it('첫 방문(조건 없음): 저절로 열림, 1/2(보유 자산 → 대출), 질문·선택지 = conditionForm', async () => {
+  it('첫 방문(조건 없음): 저절로 열림, 1/3(활용 방식 → 보유 자산 → 대출), 질문·선택지 = conditionForm', async () => {
     renderDash();
     const p = await popup();
     expect(p.dataset.reason).toBe('first');
     expect(p.getAttribute('role')).toBe('dialog');
     expect(p.getAttribute('aria-modal')).toBe('true');
-    expect(screen.getByTestId('question-progress').textContent).toBe('1/2');
-    const ask = conditionDef('funding.totalAssetsMan')!.ask!;
+    expect(screen.getByTestId('question-progress').textContent).toBe('1/3');
+    const ask = conditionDef('listing.use')!.ask!;
     const title = screen.getByTestId('question-title');
     expect(title.textContent).toBe(ask.question);
     expect(p.getAttribute('aria-labelledby')).toBe(title.id);
@@ -84,21 +90,22 @@ describe('P40 D-3 저절로 열리는 때', () => {
 });
 
 describe('P40 D-1·D-2 문항과 끝 화면', () => {
-  it('답 → 다음 문항 → 끝 화면: 내가 답함 2 · 답에서 정함 6(대출 없이 → 대출 칸), 이유 목록, [지도 보기]·[내 조건 전부 보기]', async () => {
+  it('답 → 다음 문항 → 끝 화면: 내가 답함 3 · 답에서 정함 6(대출 없이 → 대출 칸), 이유 목록, [지도 보기]·[내 조건 전부 보기]', async () => {
     renderDash();
     await popup();
+    await answerUse();
     fireEvent.click(screen.getByTestId('question-option-r3'));
-    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/2'));
+    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('3/3'));
     expect(screen.getByTestId('question-title').textContent).toBe(conditionDef('funding.loanChoice')!.ask!.question);
     // [이전]으로 돌아갔다가 다시
     fireEvent.click(screen.getByTestId('question-prev'));
-    expect(screen.getByTestId('question-progress').textContent).toBe('1/2');
+    expect(screen.getByTestId('question-progress').textContent).toBe('2/3');
     fireEvent.click(screen.getByTestId('question-option-r3'));
     fireEvent.click(screen.getByTestId('question-option-none'));
     const done = await screen.findByTestId('question-done');
     expect(screen.getByTestId('question-popup').dataset.step).toBe('done');
-    expect(screen.getByTestId('question-done-title').textContent).toBe(POPUP_COPY.doneTitle(2 + NO_LOAN_KEYS.length));
-    expect(screen.getByTestId('question-done-answered-value').textContent).toBe('2');
+    expect(screen.getByTestId('question-done-title').textContent).toBe(POPUP_COPY.doneTitle(3 + NO_LOAN_KEYS.length));
+    expect(screen.getByTestId('question-done-answered-value').textContent).toBe('3');
     expect(screen.getByTestId('question-done-derived-value').textContent).toBe(String(NO_LOAN_KEYS.length));
     const reasons = within(done).getByTestId('question-done-reasons');
     expect(reasons.dataset.open).toBe('0');
@@ -112,22 +119,24 @@ describe('P40 D-1·D-2 문항과 끝 화면', () => {
     fireEvent.click(screen.getByTestId('question-to-panel'));
     await screen.findByTestId('condition-panel', {}, { timeout: 10_000 });
   });
-  it('분모는 줄기만 한다: 문항이 열린 사이 다른 곳에서 대출을 정하면 2 → 1로 끝', async () => {
+  it('분모는 줄기만 한다: 문항이 열린 사이 다른 곳에서 대출을 정하면 3 → 2로 끝', async () => {
     renderDash();
     await popup();
-    expect(screen.getByTestId('question-popup').dataset.total).toBe('2');
+    expect(screen.getByTestId('question-popup').dataset.total).toBe('3');
     act(() => {
       setCondition('funding.loanChoice', 'none', 'user');
     });
+    await answerUse();
     fireEvent.click(screen.getByTestId('question-option-r1'));
     await screen.findByTestId('question-done');
-    expect(screen.getByTestId('question-popup').dataset.total).toBe('1');
+    expect(screen.getByTestId('question-popup').dataset.total).toBe('2');
   });
   it("'잘 모르겠어요'는 넘기고(다음 문항), 판정에 필요한 빈 칸이 남으면 끝 화면은 [나중에 채우기]만", async () => {
     renderDash();
     await popup();
+    await answerUse();
     fireEvent.click(screen.getByTestId('question-unknown'));
-    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/2'));
+    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('3/3'));
     fireEvent.click(screen.getByTestId('question-option-none'));
     await screen.findByTestId('question-done');
     // 보유 자산을 넘겨 판정에 필요한 빈 칸 1개(대출 없이 → 연소득은 해당 없음)

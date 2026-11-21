@@ -32,6 +32,11 @@ export interface ConditionAsk {
   /** 5개 이하, 각 12자 이하 */
   options: AskOption[];
   allowUnknown: true;
+  /**
+   * P41 A-1(D62): 기본값(default)이어도 첫 방문 자동 팝업에서는 빈 칸처럼 묻는다. 결과를 가장 크게 바꾸는데
+   * 사용자가 고른 적 없는 기본값으로 판정되는 항목에만(지금은 활용 방식 하나). 수동·붙여넣기 뒤 팝업에서는 묻지 않는다.
+   */
+  askWhenDefault?: true;
 }
 
 export interface ConditionDef {
@@ -102,6 +107,7 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
         { value: 'wolse', label: '월세를 줄 거예요' },
       ],
       allowUnknown: true,
+      askWhenDefault: true,
     },
     aiFill: true,
     llmHint: '사서 직접 살지, 전세나 월세를 줄지예요.',

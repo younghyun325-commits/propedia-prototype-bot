@@ -19,6 +19,9 @@ export const POPUP_COPY = {
   remaining: (k: number) => `아직 비어 있는 조건 ${k}개`,
   fillLater: '나중에 채우기',
   nothing: '채울 빈 칸이 없어요',
+  /** P41 A-1 끝 화면 한 줄(뒤에 값 이름, 오른쪽 [바꾸기]) */
+  defaultsKept: '기본값으로 둔 조건:',
+  change: '바꾸기',
 } as const;
 
 export const PANEL_COPY = {

@@ -26,7 +26,8 @@ describe('P40 A-3 은마 사업 파일', () => {
     expect(e.height_m).toEqual({ value: 183.0, source: 's1', page: 10 });
     expect(e.far_percent).toEqual({ value: 331.94, source: 's1', page: 10 });
     expect(e.bcr_percent).toEqual({ value: 50, source: 's1', page: 10 });
-    expect(e.households).toEqual({ value: 5893, source: 's1', page: 10 });
+    // P41 A-3: 세대수에 메모 칸(note)이 더해졌다 — 값·출처·쪽은 그대로
+    expect(e.households).toEqual({ value: 5893, source: 's1', page: 10, note: '건축위원회 심의에서 최종 결정' });
     expect(e.area_m2).toEqual({ value: 243552.6, source: 's1', page: 1 });
     expect(project.sources.find((s) => s.id === 's1')?.gosi_ref).toBe('seoul-2025-655');
   });

@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { snapshotPaths } from '../infra/snapshotPath'
 import { FEATURES } from '../../../config/features'
 import { FUTURE_URLS, futureUrls } from '../future/ids'
+import type { FutureNumberNote } from '../../../data/future'
 
 export type LayerStatus = 'ready' | 'pending' | 'not_adopted'
 export type ManifestLayer = {
@@ -250,6 +251,8 @@ export type FeedItem = {
   source_url?: string | null
   project_ids?: string[]
   origin?: 'inbox'
+  /** P41 A-3 이 고시를 출처로 쓰는 미래 사업 숫자 중 메모가 있는 것(사업 파일 값·쪽·메모 그대로) */
+  number_notes?: FutureNumberNote[]
 }
 /** P36 D-3 고시 등록함 항목(scripts/future/build.ts가 만듦, 지도 스냅샷 feed.json은 고치지 않음). P37 F 가상 예시 모드면 가상 고시 파일 */
 export const GOSI_INBOX_FEED_URL = FUTURE_URLS.feed

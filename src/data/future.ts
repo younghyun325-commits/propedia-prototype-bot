@@ -22,6 +22,16 @@ export interface FutureNumber {
   /** 원문 주소(출처의 url). 저장소 기록에 주소가 없으면 null(P37 A-3) — 카드는 쪽 번호를 글로만 */
   url: string | null;
   kind?: string;
+  /** P41 A-3 숫자 옆 짧은 메모(40자 이하, 사업 파일 그대로). 카드는 숫자 아래 작은 글씨 */
+  note?: string;
+}
+
+/** P41 A-3 고시 피드 항목에 붙이는 숫자 메모(등록함 고시를 출처로 쓰는 숫자 중 메모가 있는 것만) */
+export interface FutureNumberNote {
+  field: 'max_floors' | 'height_m' | 'far_percent' | 'bcr_percent' | 'households' | 'area_m2';
+  value: number;
+  page: number;
+  note: string;
 }
 
 export interface FutureSourceOut {

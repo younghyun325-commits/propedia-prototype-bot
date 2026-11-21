@@ -2,7 +2,7 @@
  * P37 D 사업 카드 문구·표 행(순수, tests/p37-project-card·p37-merge-card·p37-renderings-ui). 화면은 FutureCard.tsx.
  * 숫자는 빌드 결과 그대로(높이를 다시 계산하지 않음). 가격·시세 영향·판단 말을 쓰지 않는다.
  */
-import type { FutureNumber, FutureProjectOut, FutureProjectsFile, FutureRenderingOut } from '../../../data/future'
+import type { FutureNumber, FutureNumberNote, FutureProjectOut, FutureProjectsFile, FutureRenderingOut } from '../../../data/future'
 import type { FeedItem } from '../api/map'
 import { PENDING_LABEL, PRECISION_LABEL } from './ids'
 import { futureForExisting, labelText, pageLink, topFloors } from './model'
@@ -23,6 +23,9 @@ export const PENDING_LINE = '미래 모습 자료 준비 중(고시 숫자 대�
 export const DRAFT_NOTE_FALLBACK = '용역사가 그린 초안이라 실제와 다를 수 있어요'
 
 export const fmtNum = (v: number, unit: string) => `${v.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}${unit}`
+
+/** P41 A-3 고시 피드 항목의 숫자 메모 한 줄: "세대수 5,893세대 · 건축위원회 심의에서 최종 결정(10쪽)" */
+export const numberNoteLine = (n: FutureNumberNote) => `${NUMBER_LABEL[n.field]} ${fmtNum(n.value, NUMBER_UNIT[n.field])} · ${n.note}(${n.page}쪽)`
 export type FloorRule = FutureProjectsFile['floor_height_rule']
 
 /** 핵심 숫자 3개: 계획 최고 층수(B면 최고 동 층수) · 용적률(종류) · 세대수. 값이 없으면 n null → "고시에 없음" */

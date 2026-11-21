@@ -13,7 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { UNKNOWN_OPTION_LABEL, askAnswerValue, conditionDef, type ConditionDef } from '../../domain/conditionForm';
-import { emptyNeeded, pickQuestions, MAX_QUESTIONS } from '../../domain/pickQuestions';
+import { defaultsKept, emptyNeeded, pickQuestions, MAX_QUESTIONS } from '../../domain/pickQuestions';
 import type { Patch } from '../../domain/deriveConditions';
 import { applyConditionChanges, ensureProfile, markQuickStart, useConditionProfile } from '../../lib/conditionProfileStore';
 import { closeQuestionPopup, openConditionPanel, skipQuestion, useConditionUi, type PopupReason } from '../../lib/conditionUiStore';
@@ -38,10 +38,12 @@ export interface QuestionPopupProps {
 
 export default function QuestionPopup({ reason }: QuestionPopupProps) {
   const auto = reason !== 'manual';
+  // P41 A-1: 첫 방문 자동 팝업만 기본값인 활용 방식도 묻는다(활용 방식 → 보유 자산 → 대출)
+  const firstVisit = reason === 'first';
   const profile = useConditionProfile();
   // 처음 연 순간의 빈 칸(이후 답마다 다시 고른다)
   const [steps, setSteps] = useState<string[]>(() =>
-    pickQuestions(ensureProfile(), MAX_QUESTIONS, { auto, skipped: useConditionUi.getState().skipped }).map((d) => d.key),
+    pickQuestions(ensureProfile(), MAX_QUESTIONS, { auto, firstVisit, skipped: useConditionUi.getState().skipped }).map((d) => d.key),
   );
   const [denom, setDenom] = useState(steps.length);
   const [idx, setIdx] = useState(0);
@@ -71,7 +73,7 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
     const skipped = new Set(useConditionUi.getState().skipped);
     if (skippedKey) skipped.add(skippedKey);
     // 이번 팝업에서 이미 물은 항목은 빼고, '잘 모르겠어요'로 넘긴 항목은 수동 팝업이어도 이번 팝업에서는 다시 묻지 않는다
-    const rest = pickQuestions(ensureProfile(), MAX_QUESTIONS, { auto: true, skipped })
+    const rest = pickQuestions(ensureProfile(), MAX_QUESTIONS, { auto: true, firstVisit, skipped })
       .map((d) => d.key)
       .filter((k) => !asked.includes(k));
     const total = Math.min(denom, asked.length + rest.length);
@@ -127,9 +129,20 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
   };
 
   const remaining = useMemo(() => emptyNeeded(profile).length, [profile]);
+  // P41 A-1 끝 화면 "기본값으로 둔 조건: 아파트 · 30평대 [바꾸기]"(없으면 줄 없음)
+  const kept = useMemo(() => defaultsKept(profile), [profile]);
+  const keptText = kept
+    .map((d) => {
+      const v = profile.fields[d.key]?.value;
+      const vs = Array.isArray(v) ? v.map(String) : [String(v)];
+      return vs.map((x) => d.valueLabels?.[x] ?? x).join(' · ');
+    })
+    .join(' · ');
   const derivedList = Object.values(derived);
   const reasons = [...new Set(derivedList.map((p) => p.reason))];
-  const current = def ? pickedOf(def, profile.fields[def.key]?.value) : [];
+  // 기본값 그대로인 칸(첫 방문의 활용 방식)은 고른 것처럼 보이지 않게 비워 둔다
+  const curField = def ? profile.fields[def.key] : undefined;
+  const current = def && curField?.source !== 'default' ? pickedOf(def, curField?.value) : [];
 
   const body = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" data-testid="question-popup-backdrop">
@@ -245,6 +258,24 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
                   </div>
                 )}
               </>
+            )}
+            {kept.length > 0 && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-control bg-surface px-3 py-2" data-testid="question-done-defaults">
+                <p className="min-w-0 text-sm text-ink-sub">
+                  {POPUP_COPY.defaultsKept} <span data-role="name">{keptText}</span>
+                </p>
+                <button
+                  type="button"
+                  className="shrink-0 whitespace-nowrap rounded-control border border-border bg-white px-2 py-1 text-sm"
+                  onClick={() => {
+                    close();
+                    openConditionPanel(null, kept[0]!.group);
+                  }}
+                  data-testid="question-done-defaults-change"
+                >
+                  {POPUP_COPY.change}
+                </button>
+              </div>
             )}
             {remaining > 0 ? (
               <div className="mt-4 flex items-center justify-between gap-2" data-testid="question-done-remaining">

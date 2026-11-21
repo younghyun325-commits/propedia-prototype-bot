@@ -9,6 +9,7 @@
  *  - 단지 연결(complex_links·link_basis)은 만들지 않는다 — 미래 사업 도형으로 단지를 잇는 일은 P37에서 정한다(새 link_basis 값 없음).
  */
 import type { GosiDocument, GosiFile } from '../../src/data/gosi';
+import type { FutureNumberNote } from '../../src/data/future';
 import type { FeedItem } from '../../src/features/map/api/map';
 import type { InboxEntry } from './schema';
 
@@ -81,8 +82,16 @@ export interface InboxFeedFile {
   items: FeedItem[];
 }
 
-/** 지도 피드에 더할 항목(지도 피드·gosi.json에 이미 있는 번호는 뺌) */
-export function inboxFeedFile(inbox: readonly InboxEntry[], existing: readonly { label: string; gosi_no: string | null }[]): { file: InboxFeedFile; merge: InboxMerge } {
+/**
+ * 지도 피드에 더할 항목(지도 피드·gosi.json에 이미 있는 번호는 뺌).
+ * P41 A-3: notes(등록함 id → 그 고시를 출처로 쓰는 숫자 메모, build-core numberNotesByGosi)가 있으면 항목에 number_notes로 붙인다
+ * (자료 대기라 지도·사업 목록에 없는 사업도 피드에서 메모가 보이게). 없으면 칸을 두지 않는다(모양 그대로).
+ */
+export function inboxFeedFile(
+  inbox: readonly InboxEntry[],
+  existing: readonly { label: string; gosi_no: string | null }[],
+  notes: ReadonlyMap<string, FutureNumberNote[]> = new Map(),
+): { file: InboxFeedFile; merge: InboxMerge } {
   const merge = dedupeInbox(inbox, existing);
   const items: FeedItem[] = [...merge.entries]
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : 1))
@@ -102,7 +111,8 @@ export function inboxFeedFile(inbox: readonly InboxEntry[], existing: readonly {
       source: { doc_id: inboxDocId(g.id), short_title: g.title, pdf_page: null, page_label: null, page_image: null, published_at: g.date },
       source_url: g.url,
       project_ids: [...g.projects],
-      origin: 'inbox',
+      origin: 'inbox' as const,
+      ...(notes.get(g.id)?.length ? { number_notes: notes.get(g.id)!.map((n) => ({ ...n })) } : {}),
     }));
   return { file: { source: 'data-src/manual/gosi-inbox.yaml', items }, merge };
 }

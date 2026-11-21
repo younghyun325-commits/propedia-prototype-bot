@@ -6,7 +6,7 @@
  */
 import { canonicalStage, stageIndex } from '../../src/domain/projectStages';
 import {
-  futureFid, type FutureBuildingProps, type FutureHeightOut, type FutureNumber, type FutureProjectOut, type FutureProjectsFile, type FutureReviewStatus,
+  futureFid, type FutureBuildingProps, type FutureHeightOut, type FutureNumber, type FutureNumberNote, type FutureProjectOut, type FutureProjectsFile, type FutureReviewStatus,
 } from '../../src/data/future';
 import { bbox, centroid, inPolys, overlapRatio, roundPolys, type Poly } from './geo';
 import { ENVELOPE_FIELDS, type FutureProject, type InboxEntry, type Rendering } from './schema';
@@ -33,10 +33,33 @@ export function heightOf(floors: number, gosiHeight: number | null, floorHeightM
 
 export const rightsHold = (p: FutureProject, o: BuildOptions) => p.geometry.rights === '공공누리 4유형' && !o.h06Confirmed;
 
-function numberOut(p: FutureProject, n: { value: number; source: string; page: number; kind?: string } | null | undefined): FutureNumber | null {
+function numberOut(p: FutureProject, n: { value: number; source: string; page: number; kind?: string; note?: string } | null | undefined): FutureNumber | null {
   if (!n) return null;
   const s = p.sources.find((x) => x.id === n.source)!;
-  return n.kind ? { value: n.value, source: n.source, page: n.page, url: s.url, kind: n.kind } : { value: n.value, source: n.source, page: n.page, url: s.url };
+  const out: FutureNumber = { value: n.value, source: n.source, page: n.page, url: s.url };
+  if (n.kind) out.kind = n.kind;
+  // P41 A-3 메모는 있을 때만(없으면 결과 파일 모양 그대로)
+  if (n.note) out.note = n.note;
+  return out;
+}
+
+/**
+ * P41 A-3 등록함 고시 id → 그 고시를 출처로 쓰는 숫자 중 메모가 있는 것(고시 피드 항목에 붙인다 — 자료 대기 사업도 포함).
+ * 사업 파일의 값·쪽·메모 그대로, 새 숫자를 만들지 않는다.
+ */
+export function numberNotesByGosi(projects: readonly FutureProject[]): Map<string, FutureNumberNote[]> {
+  const out = new Map<string, FutureNumberNote[]>();
+  for (const p of [...projects].sort((a, b) => (a.id < b.id ? -1 : 1)))
+    for (const f of ENVELOPE_FIELDS) {
+      const n = p.envelope[f];
+      if (!n?.note) continue;
+      const g = p.sources.find((s) => s.id === n.source)?.gosi_ref;
+      if (!g) continue;
+      const list = out.get(g) ?? [];
+      list.push({ field: f, value: n.value, page: n.page, note: n.note });
+      out.set(g, list);
+    }
+  return out;
 }
 
 /** P37 높이 목록(A = 구역 하나, B = 동마다). 정할 수 없는 것은 뺀다(도형 파일 쪽에서 실패로 잡힘) */

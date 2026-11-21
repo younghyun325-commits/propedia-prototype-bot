@@ -25,12 +25,17 @@ export const GEOMETRY_RIGHTS = ['공공누리 1유형', '공공누리 4유형', 
 export const ENVELOPE_FIELDS = ['max_floors', 'height_m', 'far_percent', 'bcr_percent', 'households', 'area_m2'] as const;
 export type EnvelopeField = (typeof ENVELOPE_FIELDS)[number];
 
+/** P41 A-3 숫자 메모 글자 수 상한 */
+export const NUMBER_NOTE_MAX = 40;
+
 /** 출처가 붙은 숫자. kind는 용적률의 기준·허용·상한처럼 같은 숫자의 종류(사람이 고른 것) */
 export const SourcedNumberSchema = z.strictObject({
   value: z.number({ error: '숫자 값(value)이 없어요' }).positive('값은 0보다 커야 해요'),
   source: z.string({ error: '숫자에 출처(source)가 없어요' }).min(1, '숫자에 출처(source)가 없어요'),
   page: z.number({ error: '숫자에 원문 쪽(page)이 없어요' }).int().positive('숫자에 원문 쪽(page)이 없어요'),
   kind: z.string().min(1).optional(),
+  /** P41 A-3(D64): 숫자 옆 짧은 메모(쉬운 말, 40자 이하). 예: 은마 세대수 "건축위원회 심의에서 최종 결정" */
+  note: z.string().trim().min(1, '메모(note)가 비어 있어요').max(NUMBER_NOTE_MAX, `메모(note)는 ${NUMBER_NOTE_MAX}자 이하로 써 주세요`).optional(),
 });
 export type SourcedNumber = z.infer<typeof SourcedNumberSchema>;
 
