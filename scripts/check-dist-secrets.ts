@@ -53,15 +53,39 @@ export function collectSecrets(envFile?: string): Record<string, string> {
 /** P35 B-2 검사할 빌드 폴더: 배포용 dist/ + 화면 검사용 dist-review/(npm run build:review). `--dir x`면 그 폴더만 */
 export const SECRET_SCAN_DIRS = ['dist', 'dist-review'] as const;
 
+/** P36 빌드 폴더 안 PDF(고시 원본이 섞였는지). 상대 경로 목록 */
+export function findPdfsInDir(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  const walkDir = (d: string) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walkDir(f);
+      else if (/\.pdf$/i.test(e.name)) out.push(path.relative(dir, f).split(path.sep).join('/'));
+    }
+  };
+  walkDir(dir);
+  return out;
+}
+
 function main(): void {
   const i = process.argv.indexOf('--dir');
   const dirs = i > 0 && process.argv[i + 1] ? [process.argv[i + 1]!] : [...SECRET_SCAN_DIRS];
+  let failed = false;
+  // P36 고시 PDF 원본이 배포·화면 검사용 빌드에 섞이지 않았는지(키가 없어도 늘 검사)
+  for (const d of dirs) {
+    const pdfs = findPdfsInDir(path.join(ROOT, d));
+    if (pdfs.length) {
+      failed = true;
+      console.error(`check:secrets 실패: ${d}/에 PDF가 있어요(고시 원본은 data-src/raw/gosi에만): ${pdfs.join(', ')}`);
+    }
+  }
   const secrets = collectSecrets();
   if (Object.keys(secrets).length === 0) {
     console.log('check:secrets 통과: 확인할 키가 없어요(.env.local에 값 없음)');
+    if (failed) process.exit(1);
     return;
   }
-  let failed = false;
   for (const d of dirs) {
     const dist = path.join(ROOT, d);
     if (!fs.existsSync(dist)) {

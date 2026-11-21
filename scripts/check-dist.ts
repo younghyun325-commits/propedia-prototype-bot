@@ -64,6 +64,11 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
     why: '원본 /pages/ 원문 쪽 이미지 경로',
     except: ['data/gangnam/gosi.json'],
   },
+  // P36 테스트 전용 가상 사업(tests/fixtures/future/)·고시 PDF 경로·뽑은 글자 전체는 배포 자료에 없어야 한다
+  { needle: 'fixture-sample', why: '가상 미래 사업(테스트 전용)' },
+  { needle: 'example.invalid/fixture', why: '가상 고시 주소(테스트 전용)' },
+  { needle: 'data-src/raw/gosi', why: '고시 PDF 원본 경로' },
+  { needle: 'gosi-text/', why: '고시 PDF에서 뽑은 글자 전체(data-src/derived/gosi-text)' },
   { needle: 'VWORLD_WMTS_KEY', why: '배경 지도 키 이름(키는 개발 미들웨어만 읽는다)' },
   { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
   // P14 필지 조회 서버 함수: 개발 미들웨어·서버 코드·키 이름은 dist(브라우저 번들)에 없어야 한다
@@ -82,6 +87,8 @@ export const FORBIDDEN_FILES: { re: RegExp; why: string }[] = [
   { re: /(price_backtest|estimate_selection_log|goldset|gosi-review)/i, why: '검수·평가 파일' },
   { re: /(^|[\\/])vendor([\\/]|$)/, why: 'vendor 폴더' },
   { re: /(^|[\\/])pages[\\/]D\d+/, why: '원본 원문 쪽 이미지' },
+  // P36 고시 PDF 원본은 data-src/raw/gosi/(git 제외)에만 — 배포 묶음에 섞이면 안 된다
+  { re: /\.pdf$/i, why: '고시 PDF 원본(data-src/raw/gosi, git·배포 제외)' },
 ];
 
 export interface DistHit {

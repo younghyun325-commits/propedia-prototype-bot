@@ -1,7 +1,7 @@
 /**
  * P24·P35 커밋 전 검사: npm run verify
  * 단계를 차례로 돌리고(하나라도 실패하면 거기서 멈춤) 끝에 단계별 시간 표를 출력한다(P35 A-1 시간 기록용).
- * 단계: check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check
+ * 단계: check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check → future:check
  * 각 단계는 npm 스크립트를 그대로 부른다(OS 상관없이 npm 실행 파일을 shell로 찾음).
  */
 import { spawnSync } from 'node:child_process';
@@ -16,6 +16,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:dist --strict', args: ['run', 'check:dist', '--', '--strict'] },
   { name: 'check:secrets', args: ['run', 'check:secrets'] },
   { name: 'review:expected --check', args: ['run', 'review:expected', '--', '--check'] },
+  // P36 C-3 미래 사업·고시 등록함 검사(사업 0개면 바로 통과)
+  { name: 'future:check', args: ['run', 'future:check'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {
