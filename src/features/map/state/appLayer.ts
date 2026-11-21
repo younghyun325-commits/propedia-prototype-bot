@@ -1,6 +1,6 @@
 /**
  * P13 이 앱 → 지도 연결 상태(화면 메모리만, 저장·URL 없음). S13 화면이 채우고 MapView·좌측 패널·인스펙터가 읽는다.
- * - bjd: 고른 법정동(덮개·필터·이동 범위)
+ * - bjd: 고른 법정동(덮개·필터·이동 범위). P39: 지도 범위 상태(state/mapScope.ts) 그 자체 — null = 강남구 전체, 코드 = 그 동
  * - points: 이 앱 단지(아파트·오피스텔) 위치와 조건 상태(joinComplexes 결과)
  * - dongPanel: 좌측 '이 동' 탭 내용, card: 인스펙터 맨 위 이 앱 카드
  * - P14 favoritesPanel: 좌측 '즐겨찾기' 탭, favoriteIds: 지도 위 별(즐겨찾기 자체는 앱 store, URL·네트워크로 나가지 않음)
@@ -66,11 +66,26 @@ export type AppLayerState = {
   dashOverlay: ReactNode
   /** 그 카드의 실제 높이(px, MapScreen ResizeObserver). 신호등 범례가 그만큼 아래에서 시작해 겹치지 않는다 */
   dashOverlayH: number
+  /** P39 F-3 구 전체에서 3D 버튼 안내("동을 고르면 3D로 볼 수 있어요")를 보이는 중(v=3d로 구 전체를 열었거나 비활성 3D를 누름) */
+  hint3d: boolean
+  /** P39 D-2 사람이 채운 조건이 있는가(없으면 동별 탭·동 배지는 "단지 n"만) */
+  conditionsFilled: boolean
+  /** P39 D-2 [질문으로 채우기](대시보드가 첫 방문 카드와 같은 모달을 연다). 없으면 버튼을 그리지 않음 */
+  openQuestions: (() => void) | null
+  /** P39 E-1 지도 ↔ 동 목록 강조(마우스를 올린 동 코드) */
+  hoverDong: string | null
+  /** P39 동 이웃(bjd-adjacency.json). 동 범위에서 그 동과 이웃 동의 단지 핀을 보인다 */
+  adjacency: Record<string, readonly string[]>
 }
 
 export const useAppLayer = create<AppLayerState>()(() => ({
   dashOverlay: null,
   dashOverlayH: 0,
+  hint3d: false,
+  conditionsFilled: false,
+  openQuestions: null,
+  hoverDong: null,
+  adjacency: {},
   bjd: null,
   dongs: [],
   points: [],

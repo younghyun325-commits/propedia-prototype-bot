@@ -82,19 +82,23 @@ export function fitClusterText(props: Partial<Record<FitStatus, unknown>>): stri
     .join(' · ')
 }
 
-/** 지도에 넣을 점(고른 동 안, 지금 색 기준의 범례 필터가 있으면 그 값만) */
+/**
+ * 지도에 넣을 점(고른 동 안, 지금 색 기준의 범례 필터가 있으면 그 값만).
+ * P39: 동 자리에 동 코드 묶음(Set)을 주면 그 동들(동 범위 = 그 동 + 이웃 동)의 단지를 넣는다. null = 모든 동(강남구 전체).
+ */
 export function appCxFeatures(
   points: readonly AppPoint[],
-  bjd: string | null,
+  bjd: string | null | ReadonlySet<string>,
   filter: readonly FitStatus[],
   mode: MapColorMode = 'fit',
   ageFilter: readonly AgeClass[] = [],
 ): FeatureCollection {
   const on = mode === 'fit' && filter.length ? new Set<string>(filter) : mode === 'age' && ageFilter.length ? new Set<string>(ageFilter) : null
+  const inScope = (b: string) => (bjd === null ? true : typeof bjd === 'string' ? b === bjd : bjd.has(b))
   return {
     type: 'FeatureCollection',
     features: points
-      .filter((p) => (!bjd || p.bjd === bjd) && (!on || on.has(mode === 'age' ? (p.age ?? 'unknown') : p.status)))
+      .filter((p) => inScope(p.bjd) && (!on || on.has(mode === 'age' ? (p.age ?? 'unknown') : p.status)))
       .map((p) => {
         const s = selectionFor(p)
         const age = p.age ?? 'unknown'

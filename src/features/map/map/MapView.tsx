@@ -23,6 +23,7 @@ import { getJson, useMapConfig, useMapProjects, useNotices } from '../api/map'
 import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
 import { FEATURES } from '../../../config/features'
 import { appPointFor, selectionFor, useAppLayer, type AppPoint } from '../state/appLayer'
+import { useDashMode } from '../../../lib/dashMode'
 import {
   FOCUS, buildFocusMask, findDong, focusPoints, maxBoundsFor, polygonsOf, tagBjd, type Area as FocusArea,
 } from './focus'
@@ -628,9 +629,18 @@ export default function MapView({ insets }: { insets: Insets }) {
     const s = selectionFor(p)
     return text ? [{ id: `${s.kind}:${s.id}`, text, at: [p.lon, p.lat] as [number, number] }] : []
   })
+  // P39 F-2 대시보드 동 범위: 그 동 + 이웃 동(bjd-adjacency) 단지 핀, 고른 단지는 늘(검색 등으로 다른 동 단지를 골랐을 때). 구 전체 = 모든 동.
+  // 옛 흐름(S13)은 그 동만(P13 그대로)
+  const dash = useDashMode()
+  const adjacency = useAppLayer((s) => s.adjacency)
+  const pinPoints = useMemo(() => {
+    if (!bjd) return appPoints
+    const allowed = new Set<string>([bjd, ...(dash ? (adjacency[bjd] ?? []) : [])])
+    return appPoints.filter((p) => allowed.has(p.bjd) || (dash && p.complexId === selectedComplexId))
+  }, [appPoints, bjd, dash, adjacency, selectedComplexId])
   const appCx: FeatureCollection = useMemo(
-    () => appCxFeatures(appPoints, bjd, fitFilter, colorMode, ageFilter),
-    [appPoints, bjd, fitFilter, colorMode, ageFilter],
+    () => appCxFeatures(pinPoints, null, fitFilter, colorMode, ageFilter),
+    [pinPoints, fitFilter, colorMode, ageFilter],
   )
   const appCxRef = useRef(appCx)
   appCxRef.current = appCx
@@ -937,12 +947,23 @@ export default function MapView({ insets }: { insets: Insets }) {
   const fitted = useRef(initialCamera.current !== null)
   // P13: 고른 동이 바뀌면 그 동에 맞춘다(패널 inset 반영). 처음 화면은 위 effect가 맞춘다
   const fittedBjd = useRef<string | null>(initialCamera.current !== null ? bjd : null)
+  /** P39 C-3 구 전체로 나가며 맞추는 중(같은 커밋의 3D → 2D 기울기 되돌리기가 이 이동을 끊지 않게 한 번 건너뜀) */
+  const scopeFitting = useRef(false)
   useEffect(() => {
     const map = mapRef.current
-    if (!loaded || !map || !dongBounds || !fitted.current || fittedBjd.current === bjd) return
+    if (!loaded || !map || !fitted.current || fittedBjd.current === bjd) return
+    if (bjd && !dongBounds) return
     fittedBjd.current = bjd
-    fitArea(dongBounds, { padding: padding(24), duration: motionMs(600) })
-  }, [loaded, bjd, dongBounds, padding, fitArea])
+    // 동 들어가기: 그 동 경계로(패널 폭을 뺀 영역, 줄인 움직임이면 바로). P39 구 전체로 나가기: 강남구 경계로, 기울기·방위 0
+    if (bjd && dongBounds) fitArea(dongBounds, { padding: padding(24), duration: motionMs(600) })
+    else if (guBounds) {
+      scopeFitting.current = true
+      setTimeout(() => {
+        scopeFitting.current = false
+      }, 0)
+      map.getMap().fitBounds(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, pitch: 0, bearing: 0, duration: motionMs(600) })
+    }
+  }, [loaded, bjd, dongBounds, guBounds, insets, padding, fitArea])
   const initialSel = useRef(useMapStore.getState().selected)
   useEffect(() => {
     const map = mapRef.current
@@ -1055,7 +1076,9 @@ export default function MapView({ insets }: { insets: Insets }) {
     firstView.current = false
     if (active3d) map.easeTo({ ...camera3d(z, VIEW_3D_CAMERA), duration: motionMs(VIEW_3D_CAMERA.duration) })
     else {
-      map.easeTo({ pitch: 0, bearing: 0, duration: motionMs(VIEW_3D_CAMERA.duration) })
+      // P39 구 전체로 나가며 이미 기울기 0으로 맞추는 중이면 그 이동을 끊지 않는다
+      if (scopeFitting.current) scopeFitting.current = false
+      else map.easeTo({ pitch: 0, bearing: 0, duration: motionMs(VIEW_3D_CAMERA.duration) })
       setBldPopup(null)
     }
   }, [loaded, active3d])
@@ -1359,6 +1382,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       aria-label="지도"
       data-basemap={basemap}
       data-layers={style.layers.map((l) => l.id).join(',')}
+      // P39 F-3 준비 표시: 지도 범위(gu | dong:<코드>) — 캡처는 이 값을 기다린다
+      data-scope={bjd ? `dong:${bjd}` : 'gu'}
     >
       <Map
         ref={mapRef}

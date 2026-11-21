@@ -24,15 +24,24 @@ export type BuildingsAvailability =
   /** 목록 파일이 없거나 읽지 못함(배포 미리보기 등) */
   | { status: 'none' }
 
-/** 3D 버튼을 보이는가: 자료 있음 + 고른 동 파일 있음 + WebGL2 */
+/**
+ * 3D를 켤 수 있는가: 자료 있음 + 고른 동 파일 있음 + WebGL2.
+ * P39 F-3 3D는 동 범위에서만 — 동이 없으면(강남구 전체) false(버튼은 숨기지 않고 비활성 + 안내, can3dSomewhere).
+ */
 export function can3d(av: BuildingsAvailability, bjd: string | null, webgl2: boolean): boolean {
-  if (!webgl2 || av.status !== 'ready') return false
-  return bjd ? av.dongs.includes(bjd) : av.dongs.length > 0
+  if (!webgl2 || av.status !== 'ready' || !bjd) return false
+  return av.dongs.includes(bjd)
 }
 
-/** 레이어 패널 "3D 건물 자료 준비 중" 한 줄을 보이는가(자료를 확인했는데 없을 때만) */
+/** P39 이 기기·자료로 어느 동에서든 3D가 되는가(구 전체에서 비활성 3D 버튼을 보일지) */
+export function can3dSomewhere(av: BuildingsAvailability, webgl2: boolean): boolean {
+  return webgl2 && av.status === 'ready' && av.dongs.length > 0
+}
+
+/** 레이어 패널 "3D 건물 자료 준비 중" 한 줄을 보이는가(자료를 확인했는데 없을 때만 — 구 전체는 어느 동에든 자료가 있으면 숨김) */
 export function showPreparing(av: BuildingsAvailability, bjd: string | null, webgl2: boolean): boolean {
-  return av.status !== 'checking' && !can3d(av, bjd, webgl2)
+  if (av.status === 'checking') return false
+  return bjd ? !can3d(av, bjd, webgl2) : !can3dSomewhere(av, webgl2)
 }
 
 /** WebGL2를 쓸 수 있는가(캔버스를 하나 만들어 본다). 실패하면 false */

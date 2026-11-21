@@ -46,6 +46,8 @@ export const FIT_WHY_TITLE = '왜 이 색이에요?';
 export const FIT_LEGEND_HEAD = '이 색은 지금 조건 기준이에요';
 /** 범례 개수 = 지도에 보이는 이 동 단지(위치 없는 단지는 '이 동' 탭 숫자에만) */
 export const FIT_LEGEND_SCOPE = '개수는 지도에 보이는 이 동 단지예요';
+/** P39 강남구 전체(동을 고르기 전) 범례 개수 범위 */
+export const FIT_LEGEND_SCOPE_GU = '개수는 강남구 전체에서 위치가 있는 단지예요';
 /** P33 A-4 범례 아래: 위치가 없어 지도에 없는 이 동 단지 수('이 동' 탭은 셈) */
 export const fitNoLocationNote = (n: number): string => `위치 정보가 없는 단지 ${n}곳은 지도에 안 보여요`;
 export const FIT_NO_BUDGET = '예산을 넣으면 가격도 비교해요';

@@ -1,12 +1,12 @@
 import { CircleDashed, Compass } from 'lucide-react'
-import { useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { UI } from '../copy/ui'
 import { MAP_FLAGS } from '../flags'
 import { useMapStore } from '../state/useMapStore'
 import { useAppLayer } from '../state/appLayer'
-import { can3d } from '../three/viewState'
+import { can3d, can3dSomewhere } from '../three/viewState'
 import {
-  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_LABEL, type MapView3d,
+  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_SCOPE_HINT, VIEW_LABEL, type MapView3d,
 } from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
 import { FUTURE_VIEWS, FUTURE_VIEW_LABEL, type FutureView } from '../future/ids'
@@ -38,8 +38,12 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
   const buildings = useMapStore((s) => s.buildings)
   const webgl2 = useMapStore((s) => s.webgl2)
   const bjd = useAppLayer((s) => s.bjd)
+  const dash = useDashMode()
   const refs = useRef<Record<MapView3d, HTMLButtonElement | null>>({ '2d': null, '3d': null })
-  if (!MAP_FLAGS.tilt3d || !can3d(buildings, bjd, webgl2 === true)) return null
+  if (!MAP_FLAGS.tilt3d) return null
+  // P39 F-3 대시보드 강남구 전체: 3D 버튼을 숨기지 않고 비활성(aria-disabled) + 안내(D42 예외 — 안내가 있는 비활성 버튼, D52)
+  if (dash && !bjd && can3dSomewhere(buildings, webgl2 === true)) return <ViewToggleGu />
+  if (!can3d(buildings, bjd, webgl2 === true)) return null
   const cur: MapView3d = view === '3d' ? '3d' : '2d'
   const choose = (v: MapView3d) => {
     if (v === cur) return
@@ -83,6 +87,48 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
           </button>
         ))}
       </div>
+    </div>
+  )
+}
+
+/**
+ * P39 F-3 강남구 전체의 [2D | 3D]: 2D 눌림, 3D는 aria-disabled. 3D를 누르거나 포커스하면 "동을 고르면 3D로 볼 수 있어요"(role=status, 6초).
+ * v=3d로 구 전체를 열었을 때도 같은 안내를 한 번(appLayer.hint3d). 3D는 동 범위에서만 켜진다.
+ */
+function ViewToggleGu() {
+  const hint = useAppLayer((s) => s.hint3d)
+  useEffect(() => {
+    if (!hint) return
+    const t = setTimeout(() => useAppLayer.setState({ hint3d: false }), 6000)
+    return () => clearTimeout(t)
+  }, [hint])
+  const show = () => useAppLayer.setState({ hint3d: true })
+  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'text-ink-muted'}`
+  return (
+    <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-scope="gu">
+      <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="지도 보기" data-testid="view-toggle">
+        <button type="button" aria-pressed={true} data-view="2d" data-testid="view-2d" className={btn(true)}>
+          {VIEW_LABEL['2d']}
+        </button>
+        <button
+          type="button"
+          aria-pressed={false}
+          aria-disabled="true"
+          aria-describedby={hint ? 'view-3d-hint' : undefined}
+          data-view="3d"
+          data-testid="view-3d"
+          onClick={show}
+          onFocus={show}
+          className={`${btn(false)} cursor-not-allowed opacity-60`}
+        >
+          {VIEW_LABEL['3d']}
+        </button>
+      </div>
+      {hint && (
+        <p id="view-3d-hint" role="status" className="glass max-w-[180px] px-2 py-1 text-xs" data-testid="view-3d-hint">
+          {VIEW_3D_SCOPE_HINT}
+        </p>
+      )}
     </div>
   )
 }

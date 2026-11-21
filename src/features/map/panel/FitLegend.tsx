@@ -16,6 +16,7 @@ import {
   FIT_CRITERIA_TITLE,
   FIT_LEGEND_HEAD,
   FIT_LEGEND_SCOPE,
+  FIT_LEGEND_SCOPE_GU,
   fitNoLocationNote,
   FIT_NO_BUDGET,
   FIT_STATUSES,
@@ -188,7 +189,7 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
               기준일 {ages.asOf} · 출처(건축물대장·GIS건물통합정보 등)는 단지를 누르면 보여요
             </p>
           )}
-          <p className="mt-0.5 text-ink-muted">{FIT_LEGEND_SCOPE}</p>
+          <p className="mt-0.5 text-ink-muted">{bjd ? FIT_LEGEND_SCOPE : FIT_LEGEND_SCOPE_GU}</p>
           {unlocated > 0 && <p className="mt-0.5 text-xs text-ink-muted">{fitNoLocationNote(unlocated)}</p>}
           {ageFilter.length > 0 && <p className="mt-0.5 text-ink-muted">고른 색만 보여요. 줄을 다시 누르면 풀려요</p>}
         </>
@@ -235,7 +236,7 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
             })}
           </ul>
           <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-scope">
-            {FIT_LEGEND_SCOPE}
+            {bjd ? FIT_LEGEND_SCOPE : FIT_LEGEND_SCOPE_GU}
           </p>
           {unlocated > 0 && (
             <p className="mt-0.5 text-xs text-ink-muted" data-testid="fit-legend-unlocated" data-count={unlocated}>

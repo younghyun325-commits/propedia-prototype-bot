@@ -9,7 +9,9 @@ import NumMark from '../../components/NumMark';
 import { maxPurchaseRules } from '../../lib/regionsModel';
 import RuleMark from '../../components/RuleMark';
 import AcademyBreakdown, { AcademyExcludeSwitch } from '../../components/AcademyBreakdown';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { dashEntryOf, enterDong, followSelectionIn3d, parseScope, setMapScope, setScopeUrlSync } from '../../features/map/state/mapScope';
+import { filledConditionCount } from '../../lib/dashCopy';
 import { useLocation } from 'react-router-dom';
 import RentRangeTable from '../../components/RentRangeTable';
 import { gangnamLoaders } from '../../data/loadGangnam';
@@ -818,25 +820,59 @@ export default function S13MapPage() {
 
   // 들어올 때: ?bjd → 저장된 동 → S12 맨 위 동. 고른 동은 store map.bjd에 남긴다
   const [initialSearch] = useState(location.search);
+  const dash = useDashMode();
+  // P39 C-1·C-2 대시보드: 지도 범위 상태(state/mapScope.ts) 하나. 들어올 때 주소 d=(없으면 옛 bjd=, 그것도 없으면 강남구 전체) —
+  // store map.bjd·S12 맨 위 동은 쓰지 않는다(새로 열면 늘 구 전체). 옛 bjd=는 d=로 바꿔 둔다(replace). 뒤로·앞으로 가기로 범위가 바뀐다.
+  // 지도 store가 들어올 때 읽을 주소(MapScreen resetFromUrl): 대시보드는 옛 bjd= → d=, 구 전체인데 v=3d면 v를 뺀 주소(순수 계산)
+  const [entry] = useState(() => (dash ? dashEntryOf(initialSearch) : { search: initialSearch, scope: null, dropped3d: false }));
+  const mapSearch = entry.search;
+  useLayoutEffect(() => {
+    if (!dash || !entry.scope) return;
+    setScopeUrlSync(true);
+    setMapScope(entry.scope, 'replace');
+    // v=3d인데 동이 없으면 2D로 열고 3D 버튼 안내를 한 번(F-3)
+    if (entry.dropped3d) {
+      useMapStore.setState({ view: null });
+      useAppLayer.setState({ hint3d: true });
+      try {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${entry.search}${window.location.hash}`);
+      } catch {
+        /* 주소를 못 바꿔도 화면은 그대로 */
+      }
+    }
+    // 들어올 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!dash) return;
+    const onPop = () => setMapScope(parseScope(window.location.search), 'none');
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      setScopeUrlSync(false);
+    };
+  }, [dash]);
+  const scopeBjdNow = useAppLayer((s) => s.bjd);
   // URL 값(?bjd)은 들어올 때 한 번 store에 넣는다(그 뒤에는 동 칩이 store map.bjd를 바꾼다). 데이터를 받기 전이라 먼저 반영된다
   useEffect(() => {
+    if (dash) return;
     const u = bjdFromSearch(initialSearch);
     if (u) set('map', { bjd: u });
     // 들어올 때 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const bjd = cur ? (valid(storedBjd) ?? firstSortedDong(cur, rv)) : null;
-  // P31 관심 동을 바꾸면 지금 동이 관심 동 밖일 때 관심 동 첫 곳으로(들어올 때 ?bjd는 그대로)
+  const bjd = dash ? valid(scopeBjdNow) : cur ? (valid(storedBjd) ?? firstSortedDong(cur, rv)) : null;
+  // P31 관심 동을 바꾸면 지금 동이 관심 동 밖일 때 관심 동 첫 곳으로(들어올 때 ?bjd는 그대로). P39 대시보드는 범위를 자동으로 바꾸지 않는다
   const interestKey = (sections.conditions.dongs ?? []).join(',');
   const interestSeen = useRef(interestKey);
   useEffect(() => {
     if (interestKey === interestSeen.current) return;
     interestSeen.current = interestKey;
+    if (dash) return;
     const list = interestKey ? interestKey.split(',') : [];
     if (list.length && bjd && !list.includes(bjd)) set('map', { bjd: list[0]! });
-  }, [interestKey, bjd, set]);
+  }, [interestKey, bjd, set, dash]);
   // P31 C-6 지도 맨 위 조건 칩 바(위에서부터 조건 칩 바 · 동 칩 · 규제 칩). P38 대시보드는 상단 바 '내 조건' 버튼으로 합쳐 지도 위에 두지 않는다
-  const dash = useDashMode();
   useEffect(() => {
     if (dash) return;
     useAppLayer.setState({
@@ -848,8 +884,14 @@ export default function S13MapPage() {
     });
     return () => useAppLayer.setState({ conditionBar: null });
   }, [dash]);
+  // P39 F-3 3D는 동 범위에서만: 구 전체인데 3D(화면 설정에서 온 값)면 2D로(화면 설정은 그대로)
+  const view3d = useMapStore((s) => s.view === '3d');
   useEffect(() => {
-    if (!bjd) return;
+    // 범위는 store에서 바로 읽는다(들어올 때 맞춘 값이 이 렌더의 값보다 먼저일 수 있음)
+    if (dash && !useAppLayer.getState().bjd && view3d) useMapStore.setState({ view: null });
+  }, [dash, scopeBjdNow, view3d]);
+  useEffect(() => {
+    if (!bjd || dash) return;
     // 같은 렌더에서 ?bjd가 먼저 store에 들어갔으면 그 값을 따른다(다음 렌더에서 bjd가 그 동으로 바뀐다)
     const now = useAnalysisStore.getState().map.bjd;
     if (now && now !== bjd && dongCodes.has(now)) return;
@@ -997,10 +1039,11 @@ export default function S13MapPage() {
 
   // 지도에 넘길 값(화면 메모리, URL·저장 없음)
   useEffect(() => {
-    if (!input || !join || !bjd) return;
+    if (!input || !join || (!bjd && !dash)) return;
     const noLoc = join.noLocation.filter((n) => n.bjd === bjd);
     useAppLayer.setState({
-      bjd,
+      // P39 대시보드는 범위(appLayer.bjd)를 mapScope가 정한다 — 여기서 덮어쓰지 않는다
+      ...(dash ? {} : { bjd }),
       dongs: input.dongs.map((d) => ({ bjd_code: d.bjd_code, name: d.dong_name })),
       points: join.points,
       noLocation: join.noLocation,
@@ -1044,12 +1087,13 @@ export default function S13MapPage() {
           );
         return <AppCard {...cardProps} />;
       },
-      setBjd: (code) => set('map', { bjd: code }),
+      // P39 대시보드: 동 바꾸기 = 동 들어가기(history push). 옛 흐름은 store map.bjd
+      setBjd: (code) => (dash ? enterDong(code) : set('map', { bjd: code })),
       favoriteIds: favorites.filter((f) => f.kind !== 'parcel').map((f) => f.id),
       favoritesPanel: (
         <FavoritesPanel
           favorites={favorites}
-          bjd={bjd}
+          bjd={bjd ?? ''}
           names={
             new Map([
               ...join.points.map((p) => [p.complexId, p.name] as const),
@@ -1089,11 +1133,23 @@ export default function S13MapPage() {
   ]);
 
   // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)
-  const conditionLine = chipLine(buildChips(cc.profile, { dongName: cc.dongName, limitTarget: cc.limitTarget }));
+  const chips = buildChips(cc.profile, { dongName: cc.dongName, limitTarget: cc.limitTarget });
+  const conditionLine = chipLine(chips);
+  // P39 D-2 사람이 채운 조건이 있는가(첫 방문 카드·'내 조건 n'과 같은 셈, lib/dashCopy filledConditionCount)
+  const conditionsFilled = filledConditionCount(chips) > 0;
   const noBudget = !!view.model && !(view.model.equityMan > 0);
   useEffect(() => {
-    useAppLayer.setState({ conditionLine, noBudget });
-  }, [conditionLine, noBudget]);
+    useAppLayer.setState({ conditionLine, noBudget, conditionsFilled });
+  }, [conditionLine, noBudget, conditionsFilled]);
+  // P39 동 범위에서 그 동 + 이웃 동 단지 핀(bjd-adjacency.json, 경계 5m 안으로 닿는 동)
+  const adjFile = gangnamLoaders.bjdAdjacency.useData(dash);
+  useEffect(() => {
+    if (adjFile.data) useAppLayer.setState({ adjacency: adjFile.data.adjacency });
+  }, [adjFile.data]);
+  // P39 C-1 예외: 3D가 켜진 상태에서 다른 동의 단지를 고르면 그 동으로 범위를 바꾼다(3D는 동 범위에서만)
+  useEffect(() => {
+    if (dash && selPoint) followSelectionIn3d(selPoint.bjd);
+  }, [dash, selPoint]);
   useEffect(() => () => useAppLayer.setState({ fitFilter: [], ageFilter: [], noBudget: false, conditionLine: '' }), []);
 
   // ?sel=cx:{id}로 들어왔는데 원본 단지와 이어진 단지면 원본 인스펙터(apt)로 바꾼다
@@ -1111,7 +1167,7 @@ export default function S13MapPage() {
     view.error ??
     origin.error ??
     (needOffi ? (oComplexes.error ?? oEstimates.error) : undefined);
-  if (!input || !cur || !join || !bjd) {
+  if (!input || !cur || !join || (!bjd && !dash)) {
     return (
       <div className="p-8">
         <h1 className="sr-only">{getScreen('S13').title}</h1>
@@ -1126,7 +1182,7 @@ export default function S13MapPage() {
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0">
           <Suspense fallback={<div className="h-full bg-surface" data-testid="map-loading" />}>
-            <MapScreen initialSearch={initialSearch} />
+            <MapScreen initialSearch={mapSearch} />
           </Suspense>
         </div>
       </div>
