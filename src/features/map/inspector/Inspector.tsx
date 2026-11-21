@@ -24,7 +24,7 @@ import { Badge, Skeleton, dot } from './parts'
 import { ApartmentView } from './ApartmentView'
 import { appPointFor, useAppLayer } from '../state/appLayer'
 import { ParcelView } from './ParcelView'
-import { ProjectView } from './ProjectView'
+import { DashProjectBody, ProjectView } from './ProjectView'
 import { RegulationView } from './RegulationView'
 import { switchDongAndRetry } from '../parcel/useParcelLookup'
 import FavoriteStar from '../../../components/FavoriteStar'
@@ -135,7 +135,7 @@ function Header({ h }: { h: Head }) {
         {h.dataAsOf && <span className="tabular-nums">· {UI.inspector.dataAsOf} {dot(h.dataAsOf)}</span>}
         {h.badges.filter((b) => b.text !== UI.inspector.kind[h.kind]).map((b) => (
           // P33: 필지 판정 배지는 고시 연결 선 이름(범례와 같음)으로 — 지도 쪽 묶음에서만 바꿔 페이지 묶음이 mapStyles를 싣지 않게
-          <Badge key={b.text} text={b.inclusion ? linkLabelOf(b.inclusion, b.text) : b.text} tone={b.tone} />
+          <Badge key={b.text} text={b.inclusion ? linkLabelOf(b.inclusion, b.text) : b.text} tone={b.tone} terms />
         ))}
       </div>
       <p role="status" aria-live="polite" className="text-xs text-ink-muted" data-testid="inspector-copied">{copied ?? ''}</p>
@@ -326,6 +326,7 @@ function ClickParcel() {
 }
 
 function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
+  const dash = useDashMode()
   const q = useFeature(kind, id)
   if (q.isPending) return <Shell head={null} kind={null}>{() => <Skeleton />}</Shell>
   if (q.isError) {
@@ -352,6 +353,21 @@ function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
       </Shell>
     )
   const parcel = f.kind === 'parcel' ? f.sections.parcel : null
+  // P39 A-2 대시보드: 지금 지도 사업 카드도 P37 사업 카드 구조(머리 · '미래 모습' · 숫자 3칸 · 접힌 섹션). 탭은 섹션으로 바뀐다
+  if (dash && f.kind === 'project')
+    return (
+      <Shell key={`${kind}:${id}:dash`} head={head} kind={null}>
+        {() => (
+          <div data-text-budget="inspector">
+            <DashProjectBody
+              f={f}
+              futureSlot={<FutureSectionSlot featureId={`project:${id}`} />}
+              evidence={<EvidenceTab items={f.evidence} />}
+            />
+          </div>
+        )}
+      </Shell>
+    )
   return (
     <Shell key={`${kind}:${id}`} head={head} kind={kind}>
       {(tab) => (

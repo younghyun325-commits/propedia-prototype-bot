@@ -3,7 +3,8 @@
  * 머리는 button이라 Enter·Space로 연다(aria-expanded·aria-controls). 본문은 접히면 hidden(읽기 프로그램에도 숨김).
  * 모양 상수는 config/dash.ts, 색은 Tailwind 토큰만.
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { recheckAllTerms } from '../../lib/termRegistry';
 import { ChevronRight } from 'lucide-react';
 import { DASH } from '../../config/dash';
 
@@ -14,11 +15,19 @@ export interface AccordionProps {
   defaultOpen?: boolean;
   children: ReactNode;
   testId?: string;
+  /** P39 A-3 접혀 있어도 본문을 DOM에 둔다(hidden만) — 설명 문단을 portal로 옮겨 넣는 자리(설정 "어떻게 계산했나요?") */
+  keepMounted?: boolean;
+  /** 본문 요소를 받는다(keepMounted일 때 portal 대상) */
+  bodyRef?: (el: HTMLDivElement | null) => void;
 }
 
-export default function Accordion({ title, summary, defaultOpen = false, children, testId }: AccordionProps) {
+export default function Accordion({ title, summary, defaultOpen = false, children, testId, keepMounted = false, bodyRef }: AccordionProps) {
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
+  // P39 A-5 본문을 DOM에 둔 채 접고 펴면 쉬운 설명 첫 등장(보이는 쪽 우선)을 다시 판정한다
+  useEffect(() => {
+    if (keepMounted) recheckAllTerms();
+  }, [open, keepMounted]);
   return (
     <section className="bg-white/60" style={{ borderRadius: DASH.radius }} data-testid={testId} data-open={open ? '1' : '0'}>
       <button
@@ -40,8 +49,14 @@ export default function Accordion({ title, summary, defaultOpen = false, childre
           </span>
         )}
       </button>
-      <div id={bodyId} hidden={!open} style={{ padding: `0 ${DASH.bodyPad}px ${DASH.bodyPad}px` }}>
-        {open && children}
+      <div
+        id={bodyId}
+        ref={bodyRef}
+        hidden={!open}
+        style={{ padding: `0 ${DASH.bodyPad}px ${DASH.bodyPad}px` }}
+        data-testid={testId ? `${testId}-body` : undefined}
+      >
+        {(open || keepMounted) && children}
       </div>
     </section>
   );

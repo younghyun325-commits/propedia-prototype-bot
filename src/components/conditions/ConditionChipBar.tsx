@@ -11,7 +11,6 @@ import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import {
   HISTORY_TITLE,
-  LOCKED_TEXT,
   VIA_LABEL,
   buildChips,
   chipLine,
@@ -39,6 +38,7 @@ import { fieldDef } from '../../engine/conditions/fields';
 import type { Source } from '../../engine/conditions/types';
 import { IconCalc, IconChat, IconChevronDown, IconCircleDashed, IconHistory, IconLock, IconSpark, IconUser } from '../Icons';
 import ConditionEditor from './ConditionEditor';
+import SourceBadge from '../dash/SourceBadge';
 import { getScreen } from '../../screens';
 import { useEdgeFade } from '../../features/map/panel/useEdgeFade';
 import RuleMark from '../RuleMark';
@@ -96,16 +96,16 @@ function ChipButton({
       <span className="text-ink-muted">{c.label}</span>
       <span className="font-semibold text-ink">{c.value}</span>
       {rules}
-      <span className="inline-flex items-center gap-0.5 text-xs text-ink-muted" data-testid="chip-source">
-        <SourceIcon source={c.source} />
-        {c.sourceText}
-      </span>
-      {c.locked && (
-        <span className="inline-flex items-center gap-0.5 text-xs font-medium text-ink-sub" data-testid="chip-locked">
-          <IconLock width={12} height={12} />
-          {LOCKED_TEXT}
-        </span>
-      )}
+      {/* P39 A-4 출처·잠금은 SourceBadge 하나(이름 표 lib/dashCopy SOURCE_BADGE_LABEL, 질문 3개 값은 "질문 3개에서 고름") */}
+      <SourceBadge
+        source={c.source}
+        label={c.sourceText}
+        solid={!c.dashed}
+        locked={c.locked}
+        lockTestId="chip-locked"
+        labelTestId="chip-source"
+        testId="chip-source-badge"
+      />
     </button>
   );
 }

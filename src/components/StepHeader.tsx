@@ -1,5 +1,6 @@
 import { STEPS } from '../screens';
 import TermText from './TermText';
+import HowCalcSlot from './HowCalcSlot';
 interface Props {
   step: number;
   totalSteps?: number;
@@ -19,9 +20,12 @@ export default function StepHeader({ step, totalSteps = STEPS.length, badge, tit
         <TermText text={title} />
       </h1>
       {description && (
-        <p className="mt-2 text-lead text-ink-sub">
-          <TermText text={description} />
-        </p>
+        // P39 A-3 설정 안에서는 접힌 "어떻게 계산했나요?"로 옮긴다(HowCalcSlot)
+        <HowCalcSlot>
+          <p className="mt-2 text-lead text-ink-sub">
+            <TermText text={description} />
+          </p>
+        </HowCalcSlot>
       )}
     </div>
   );

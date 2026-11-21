@@ -32,12 +32,31 @@ export function subscribeTerm(id: string, l: Listener): () => void {
   };
 }
 
-/** 이 표식이 같은 용어 중 문서 순서로 맨 앞인가(문서에 붙어 있는 것만 비교) */
+/** P39 A-5 접혀 있어 보이지 않는 자리(hidden 조상 — 표식 자신의 hidden span은 빼고) */
+function inHidden(el: Element): boolean {
+  return !!el.parentElement?.closest('[hidden]');
+}
+
+/**
+ * 이 표식이 같은 용어 중 첫 등장인가(문서에 붙어 있는 것만 비교).
+ * P39 A-5: 접힌 곳(hidden)과 보이는 곳 양쪽에 있으면 보이는 쪽이 첫 등장. 같은 쪽끼리는 문서 순서로 맨 앞.
+ */
 export function isFirstTerm(id: string, el: Element): boolean {
   if (!el.isConnected) return false;
+  const hidden = inHidden(el);
   for (const other of marks.get(id) ?? []) {
     if (other === el || !other.isConnected) continue;
+    const oh = inHidden(other);
+    if (oh !== hidden) {
+      if (hidden) return false; // 나는 접혔고 다른 것이 보임
+      continue; // 나는 보이고 다른 것이 접힘
+    }
     if (other.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) return false;
   }
   return true;
+}
+
+/** P39 A-5 접힌 섹션을 펴거나 접으면(본문을 DOM에 둔 채 hidden만 바뀜) 모든 용어를 다시 판정한다 */
+export function recheckAllTerms(): void {
+  for (const id of [...listeners.keys()]) notify(id);
 }

@@ -26,7 +26,19 @@ export default function TermText({ text, inline }: { text: string; inline?: bool
   return <>{out}</>;
 }
 
-/** 글이면 TermText로 감싸고, 이미 요소면 그대로(공용 컴포넌트의 title·subtitle·label 자리용) */
-export function TermNode({ children, inline }: { children: ReactNode; inline?: boolean }) {
-  return typeof children === 'string' ? <TermText text={children} inline={inline} /> : <>{children}</>;
+/**
+ * 글이면 TermText로 감싸고, 이미 요소면 그대로(공용 컴포넌트의 title·subtitle·label 자리용).
+ * P39 A-5 deep: 글과 요소가 섞인 배열이면 글 조각만 감싼다(ⓘ 안내 InfoNote — 누르는 요소가 아닌 문단에서만 쓴다).
+ */
+export function TermNode({ children, inline, deep = false }: { children: ReactNode; inline?: boolean; deep?: boolean }) {
+  if (typeof children === 'string') return <TermText text={children} inline={inline} />;
+  if (deep && Array.isArray(children))
+    return (
+      <>
+        {children.map((c, i) =>
+          typeof c === 'string' ? <TermText key={`s${i}`} text={c} inline={inline} /> : <Fragment key={`n${i}`}>{c as ReactNode}</Fragment>,
+        )}
+      </>
+    );
+  return <>{children}</>;
 }

@@ -10,10 +10,11 @@ const TONE: Record<BadgeT['tone'], string> = {
   muted: 'bg-ink/8 text-ink-muted',
 }
 
-export function Badge({ text, tone = 'muted', testId }: { text: string; tone?: BadgeT['tone']; testId?: string }) {
+/** terms: 사전 용어를 쉬운 설명으로 감싼다(P39 A-5, 인스펙터 머리 배지 — 누르는 요소 안이 아닐 때만) */
+export function Badge({ text, tone = 'muted', testId, terms = false }: { text: string; tone?: BadgeT['tone']; testId?: string; terms?: boolean }) {
   return (
     <span data-testid={testId} className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[tone]}`}>
-      {text}
+      {terms ? <TermText text={text} /> : text}
     </span>
   )
 }

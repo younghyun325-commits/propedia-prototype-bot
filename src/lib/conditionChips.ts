@@ -1,6 +1,6 @@
 /**
  * P31 C 조건 칩 목록(순수 함수). 순서: 활용 방식 · 집 종류 · 평형대 · 관심 동 · 선호 조건 · 보유 자산(합계) · 대출 · 가격 기준 · 입주 시기(값이 있을 때만).
- * 출처 글자: 내가 입력 / AI 대화에서 내가 말함 / 자료로 계산 / AI가 추측 / 기본값(아이콘과 함께 — 색만으로 나누지 않음).
+ * 출처 글자: 내가 입력 / 내가 말함 / 자료로 계산 / AI가 채움 / 기본값(아이콘과 함께 — 색만으로 나누지 않음, P39 SourceBadge 하나로 그림).
  * 테두리: user_edited이거나 confirmed면 실선, 그 밖은 점선. 잠기면 "고정".
  * P30 규제 칩(RegulationChips)과 섞지 않는다(조건 칩에는 늘 출처 표시가 있고, 규제 칩에는 없다).
  */
@@ -9,13 +9,16 @@ import { PREFERENCES } from '../config/preferences';
 import { MOVE_IN_OPTIONS, prefKey, type PrefValue } from '../engine/conditions/fields';
 import type { ConditionField, ConditionProfile, Source, Via } from '../engine/conditions/types';
 import { formatMan } from './money';
+import { LOCKED_LABEL, SOURCE_BADGE_LABEL } from './dashCopy';
+import { USE_MODE_LABEL } from './depositNotes';
 
+/** P39 A-4 출처 이름은 SourceBadge 표(lib/dashCopy SOURCE_BADGE_LABEL) 하나를 쓴다 */
 export const SOURCE_LABEL: Record<Source, string> = {
-  user_edited: '내가 입력',
-  user_stated: 'AI 대화에서 내가 말함',
-  derived: '자료로 계산',
-  llm_inferred: 'AI가 추측',
-  default: '기본값',
+  user_edited: SOURCE_BADGE_LABEL.user_edited,
+  user_stated: SOURCE_BADGE_LABEL.user_stated,
+  derived: SOURCE_BADGE_LABEL.derived,
+  llm_inferred: SOURCE_BADGE_LABEL.llm_inferred,
+  default: SOURCE_BADGE_LABEL.default,
 };
 /** 질문 3개 구간에서 고른 값은 'AI 대화'가 아니라 질문 3개에서 말한 값(같은 user_stated) */
 export const QUICK3_STATED_LABEL = '질문 3개에서 고름';
@@ -30,10 +33,11 @@ export const VIA_LABEL: Record<Via, string> = {
   link: '링크',
 };
 
-export const LOCKED_TEXT = '고정';
+export const LOCKED_TEXT = LOCKED_LABEL;
 export const HISTORY_TITLE = '조건 바뀐 기록';
 
-export const USE_LABEL: Record<string, string> = { live: '실거주', jeonse: '전세 놓기', wolse: '월세 놓기' };
+/** P39 A-4 활용 방식 이름은 USE_MODE_LABEL("매수 후 …", lib/depositNotes) 하나 — 옛 짧은 이름('전세 놓기')과 섞이지 않게 */
+export const USE_LABEL: Record<string, string> = { ...USE_MODE_LABEL };
 export const ASSET_LABEL: Record<string, string> = { apartment: '아파트', officetel: '오피스텔' };
 
 export type ChipKey =

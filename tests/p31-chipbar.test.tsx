@@ -44,8 +44,8 @@ describe('P31 조건 칩 바', () => {
       for (const chip of row.querySelectorAll<HTMLElement>('[data-testid^="condition-chip-"]')) {
         expect(chip.getAttribute('aria-haspopup')).toBe('dialog');
         const src = within(chip).getByTestId('chip-source');
-        // 아이콘 + 글자(색만으로 나누지 않음)
-        expect(src.querySelector('svg')).not.toBeNull();
+        // 아이콘 + 글자(색만으로 나누지 않음) — P39 A-4 둘 다 SourceBadge 하나 안
+        expect(src.closest('[data-testid="chip-source-badge"]')!.querySelector('svg')).not.toBeNull();
         expect(Object.values(SOURCE_LABEL)).toContain(src.textContent);
       }
       // 활용 방식 = 실거주(기본값) → 점선, 평형대 30평대(직접 넣은 값) → 실선 + 고정
@@ -104,7 +104,8 @@ describe('P31 조건 칩 바', () => {
     const b = await bar();
     fireEvent.click(within(b).getByTestId('condition-chip-listing.use').closest('button')!);
     const dlg = await waitFor(() => document.querySelector<HTMLElement>('[data-testid="condition-editor"]')!);
-    fireEvent.click(within(dlg).getByRole('button', { name: '전세 놓기' }));
+    // P39 A-4 활용 방식 이름은 USE_MODE_LABEL("매수 후 …") 하나
+    fireEvent.click(within(dlg).getByRole('button', { name: '매수 후 전세 놓기' }));
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
     const f = useAnalysisStore.getState().conditionProfile!.fields['listing.use']!;
     expect(f).toMatchObject({ source: 'user_edited', locked: true });
@@ -112,7 +113,7 @@ describe('P31 조건 칩 바', () => {
     await waitFor(() => expect(within(b).getByTestId('condition-chip-listing.use').dataset.locked).toBe('true'));
     fireEvent.click(within(b).getByTestId('condition-history-open'));
     const hist = await waitFor(() => document.querySelector<HTMLElement>('[data-testid="condition-history"]')!);
-    expect(hist.textContent).toContain('활용 방식: 실거주 → 전세 놓기');
+    expect(hist.textContent).toContain('활용 방식: 매수 후 실거주 → 매수 후 전세 놓기');
     expect(hist.textContent).toContain('칩');
     const res = await axe(document.body, { rules: Object.fromEntries(Object.keys(EXCLUDED_RULES).map((k) => [k, { enabled: false }])) });
     expect(res.violations.map((v) => v.id)).toEqual([]);

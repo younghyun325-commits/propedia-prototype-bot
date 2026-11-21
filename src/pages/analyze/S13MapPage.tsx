@@ -482,7 +482,9 @@ function AppCard({
             ))}
           </ul>
         ) : (
-          <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
+          <p className="text-ink-muted">
+            <TermText text="연결된 계획·사업 고시 없음" />
+          </p>
         )}
       </div>
       <AgeCard building={building} age={age} ages={ages ?? null} units={units} />
@@ -628,7 +630,9 @@ export function DashAppCard({
               ))}
             </ul>
           ) : (
-            <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
+            <p className="text-ink-muted">
+            <TermText text="연결된 계획·사업 고시 없음" />
+          </p>
           )}
         </Accordion>
         <Accordion title="건물·높이" summary={year ? `${year}년 사용승인` : '날짜 없음'} testId="dash-sec-building">

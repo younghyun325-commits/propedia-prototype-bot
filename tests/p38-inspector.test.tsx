@@ -109,7 +109,8 @@ describe('P38 F-2 단지 카드', () => {
     fireEvent.click(screen.getByTestId('dash-sec-price-head'));
     expect(screen.getByText('고른 평형대에는 추정 시세가 없어요')).toBeTruthy();
     fireEvent.click(screen.getByTestId('dash-sec-gosi-head'));
-    expect(screen.getByText('연결된 계획·사업 고시 없음')).toBeTruthy();
+    // P39 A-5 '고시'가 쉬운 설명(<Term>)으로 감싸여 글이 요소로 나뉜다 — 섹션 글로 본다
+    expect(screen.getByTestId('dash-sec-gosi').textContent).toContain('연결된 계획·사업 고시 없음');
     fireEvent.click(screen.getByTestId('dash-sec-loc-head'));
     expect(screen.getByTestId('card-parcel')).toBeTruthy();
   });

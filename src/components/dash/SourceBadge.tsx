@@ -5,7 +5,7 @@
  */
 import { Lock, Pencil, Sparkles, MessageSquare, Calculator, Circle, type LucideIcon } from 'lucide-react';
 
-import { SOURCE_BADGE_LABEL, type SourceBadgeKind } from '../../lib/dashCopy';
+import { LOCKED_LABEL, SOURCE_BADGE_LABEL, type SourceBadgeKind } from '../../lib/dashCopy';
 
 const ICON: Record<SourceBadgeKind, LucideIcon> = {
   user_edited: Pencil,
@@ -24,9 +24,13 @@ export interface SourceBadgeProps {
   /** 실선(사용자가 정했거나 확인함) */
   solid?: boolean;
   testId?: string;
+  /** P39 A-4 잠금 표시 부분 테스트 id(조건 칩 'chip-locked') */
+  lockTestId?: string;
+  /** 출처 이름 글자 부분 테스트 id(조건 칩 'chip-source') */
+  labelTestId?: string;
 }
 
-export default function SourceBadge({ source, locked = false, label, solid, testId }: SourceBadgeProps) {
+export default function SourceBadge({ source, locked = false, label, solid, testId, lockTestId, labelTestId }: SourceBadgeProps) {
   const Icon = ICON[source];
   const isSolid = solid ?? source === 'user_edited';
   return (
@@ -37,12 +41,12 @@ export default function SourceBadge({ source, locked = false, label, solid, test
       data-locked={locked ? '1' : '0'}
     >
       <Icon size={12} aria-hidden={true} className="shrink-0" />
-      <span>{label ?? SOURCE_BADGE_LABEL[source]}</span>
+      <span data-testid={labelTestId}>{label ?? SOURCE_BADGE_LABEL[source]}</span>
       {locked && (
-        <>
+        <span className="inline-flex items-center gap-0.5 font-medium text-ink-sub" data-testid={lockTestId}>
           <Lock size={12} aria-hidden={true} className="shrink-0" />
-          <span>고정</span>
-        </>
+          <span>{LOCKED_LABEL}</span>
+        </span>
       )}
     </span>
   );

@@ -41,6 +41,10 @@ import { StatusTab } from '../../features/map/panel/StatusTab';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 import { APPLY_BASIS, APPLY_LOCKED_TEXT, applyPlan } from '../../lib/dashCopy';
 import '../../features/map/map.css';
+import Accordion from '../../components/dash/Accordion';
+import { HOW_CALC_TITLE, SettingsEmbedContext } from '../../lib/settingsEmbed';
+import { useOpportunity } from '../../lib/useOpportunity';
+import { isPending } from '../../engine/types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } });
 
@@ -74,13 +78,35 @@ function EmbeddedSteps({ all, fallback }: { all: readonly ScreenId[]; fallback: 
   const want = params.get('step') as ScreenId | null;
   const cur: ScreenId = want && all.includes(want) ? want : steps.includes(fallback) ? fallback : (steps[0] ?? fallback);
   const Page = SCREEN_COMPONENTS[cur].Component;
+  // P39 A-3 설명 문단(단계 설명·ⓘ 안내)은 화면 맨 위 접힌 "어떻게 계산했나요?" 본문으로 옮겨 그린다(HowCalcSlot portal)
+  const [howTarget, setHowTarget] = useState<HTMLElement | null>(null);
   return (
     <div className="space-y-3">
       <StepTabs steps={steps.includes(cur) ? steps : [...steps, cur]} cur={cur} onPick={(s) => setParams({ step: s }, { replace: true })} />
-      <div className="rounded-card border border-border bg-white p-4" data-testid="settings-embedded" data-step={cur}>
-        <Page />
+      <div className="space-y-3 rounded-card border border-border bg-white p-4" data-testid="settings-embedded" data-step={cur} data-text-budget="settings-content">
+        <Accordion key={cur} title={HOW_CALC_TITLE} keepMounted bodyRef={setHowTarget} testId="settings-how-calc">
+          {null}
+        </Accordion>
+        <SettingsEmbedContext.Provider value={howTarget}>
+          <Page />
+        </SettingsEmbedContext.Provider>
       </div>
     </div>
+  );
+}
+
+/** P39 A-3 기회비용 비교 결과 숫자(위 StatTile): 지금 비교 기준의 필요 연 상승률·보유 기간. 값은 S11과 같은 계산(useOpportunity), 표기도 S11과 같음(소수 둘째 자리) */
+function OpportunitySummary() {
+  const { opp } = useOpportunity();
+  const r = opp && opp.ready && opp.result && !isPending(opp.result) ? opp.result.value : null;
+  const g = r?.g ?? null;
+  return (
+    <DashPanel title="비교 결과" textBudget="settings-content" testId="settings-opportunity-summary">
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile label="필요 연 상승률" value={g !== null ? `${(g * 100).toFixed(2)}%` : '—'} tone={g !== null ? 'default' : 'muted'} testId="settings-stat-g" />
+        <StatTile label="보유 기간" value={opp && opp.ready ? `${opp.years}년` : '—'} tone={opp && opp.ready ? 'default' : 'muted'} testId="settings-stat-years" />
+      </div>
+    </DashPanel>
   );
 }
 
@@ -216,7 +242,12 @@ const CONTENT: Record<SettingsMenu, () => ReactNode> = {
       <EmbeddedSteps all={FUNDING_SETTING_SCREENS} fallback="S09" />
     </div>
   ),
-  opportunity: () => <EmbeddedSteps all={OPPORTUNITY_SETTING_SCREENS} fallback="S10" />,
+  opportunity: () => (
+    <div className="space-y-3">
+      <OpportunitySummary />
+      <EmbeddedSteps all={OPPORTUNITY_SETTING_SCREENS} fallback="S10" />
+    </div>
+  ),
   display: () => <DisplaySettings />,
   data: () => <DataSettings />,
 };

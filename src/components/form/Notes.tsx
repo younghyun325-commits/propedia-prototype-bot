@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { IconAlert, IconInfo } from '../Icons';
 import { TermNode } from '../TermText';
+import HowCalcSlot from '../HowCalcSlot';
 
 /** ⓘ + 회색 안내 문구 */
 export function InfoNote({
@@ -12,13 +13,16 @@ export function InfoNote({
   className?: string;
   testId?: string;
 }) {
+  // P39 A-3 설정 안에서는 접힌 "어떻게 계산했나요?"로 옮긴다(HowCalcSlot, 그 밖에서는 제자리)
   return (
-    <p className={`flex gap-2 text-sm leading-6 text-ink-muted ${className}`} data-testid={testId}>
-      <IconInfo width={16} height={16} className="mt-1 shrink-0" />
-      <span>
-        <TermNode>{children}</TermNode>
-      </span>
-    </p>
+    <HowCalcSlot>
+      <p className={`flex gap-2 text-sm leading-6 text-ink-muted ${className}`} data-testid={testId}>
+        <IconInfo width={16} height={16} className="mt-1 shrink-0" />
+        <span>
+          <TermNode deep>{children}</TermNode>
+        </span>
+      </p>
+    </HowCalcSlot>
   );
 }
 

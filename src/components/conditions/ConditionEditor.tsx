@@ -16,11 +16,11 @@ import {
 } from '../../lib/conditionProfileStore';
 import {
   ASSET_LABEL,
-  LOCKED_TEXT,
   USE_LABEL,
   sourceSentence,
   type ChipItem,
 } from '../../lib/conditionChips';
+import SourceBadge from '../dash/SourceBadge';
 import { ASSET_RANGES, assetRangeLabel } from '../../lib/quickStart';
 import { bandM2Text, popoverPos } from '../../lib/conditionChips';
 import type { ConditionCalc } from '../../lib/useConditionCalc';
@@ -317,8 +317,9 @@ export default function ConditionEditor({
         <div className="mb-3 flex items-start justify-between gap-2">
           <h2 id={titleId} className="text-base font-semibold text-ink">
             <TermText text={chip.label} />
-            {chip.locked && <span className="ml-2 text-xs font-medium text-ink-muted">· {LOCKED_TEXT}</span>}
           </h2>
+          {/* P39 A-4 출처·잠금은 칩과 같은 SourceBadge */}
+          <SourceBadge source={chip.source} label={chip.sourceText} solid={!chip.dashed} locked={chip.locked} testId="condition-editor-source" />
           <button type="button" onClick={onClose} className="shrink-0 rounded-control px-2 py-1 text-sm text-ink-muted hover:bg-surface" data-testid="condition-editor-close">
             닫기
           </button>
@@ -329,9 +330,7 @@ export default function ConditionEditor({
         {body}
         <details className="mt-4 rounded-control bg-surface px-3 py-2 text-sm" data-testid="condition-source">
           <summary className="cursor-pointer font-medium text-ink">이 값은 어디서 왔나요?</summary>
-          <p className="mt-2 text-ink-sub">
-            {chip.sourceText} · {sourceSentence(chip)}
-          </p>
+          <p className="mt-2 text-ink-sub">{sourceSentence(chip)}</p>
           {basis && <p className="mt-1 text-ink-sub">{basis}</p>}
         </details>
         {canAuto && (

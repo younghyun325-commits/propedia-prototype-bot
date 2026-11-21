@@ -34,7 +34,8 @@ export function scanTermCoverage(roots: Element[]): { misses: TermMiss[]; covere
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
       const t = n.textContent ?? '';
-      if (!el || !t.trim() || el.closest(TERM_SCAN_IGNORE)) continue;
+      // P39 A-5 접혀 보이지 않는 글(hidden)은 첫 등장으로 치지 않는다(펼친 상태 검사는 섹션을 다 연 뒤 다시 잰다)
+      if (!el || !t.trim() || el.closest(TERM_SCAN_IGNORE) || el.closest('[hidden]')) continue;
       const hits = findTerms(t);
       if (!hits.length) continue;
       const active = el.closest('[data-term]');

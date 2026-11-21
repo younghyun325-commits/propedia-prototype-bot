@@ -4,7 +4,10 @@
  */
 import type { MapLeftTab } from '../features/map/state/url';
 
-/** E SourceBadge 출처 종류·화면 이름(쉬운 말). 'AI가 채움'·'답에서 정함'은 P40·P41에서 쓴다. user_stated는 label로 덮어쓴다("질문 3개에서 고름") */
+/**
+ * E SourceBadge 출처 종류·화면 이름(쉬운 말). 'AI가 채움'·'답에서 정함'은 P40·P41에서 쓴다. user_stated는 label로 덮어쓴다("질문 3개에서 고름").
+ * P39 A-4 출처 이름은 이 표 하나 — 조건 칩(lib/conditionChips SOURCE_LABEL)도 이 값을 그대로 쓴다(옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰).
+ */
 export type SourceBadgeKind = 'user_edited' | 'llm_inferred' | 'answer_rule' | 'derived' | 'default' | 'user_stated';
 export const SOURCE_BADGE_LABEL: Record<SourceBadgeKind, string> = {
   user_edited: '내가 입력',
@@ -14,6 +17,8 @@ export const SOURCE_BADGE_LABEL: Record<SourceBadgeKind, string> = {
   default: '기본값',
   user_stated: '내가 말함',
 };
+/** 잠금 표시(조건 칩·SourceBadge 같은 이름) */
+export const LOCKED_LABEL = '고정';
 
 /** C-2 첫 방문 안내 카드 */
 export const FIRST_VISIT_TITLE = '내게 맞는 단지를 색으로 보기';
