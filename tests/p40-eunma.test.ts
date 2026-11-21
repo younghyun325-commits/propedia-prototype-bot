@@ -1,6 +1,6 @@
 /**
  * P40 A-3 은마 고시 숫자(영현님이 원문에서 확인한 값, PDF 쪽 번호): 사업 파일 형식 통과, 숫자 6개와 쪽, 출처 = 등록함 seoul-2025-655(s1),
- * 검토 전, 구역 도형이 없어 결과 파일에는 "자료 대기"(구역 도형만 빠짐), 두 고시(결정 변경·경미한 변경)가 같은 사업에 이어짐.
+ * 검토 상태(검토 전 또는 영현님이 끝낸 검토 끝), 구역 도형이 없어 결과 파일에는 "자료 대기"(구역 도형만 빠짐), 두 고시(결정 변경·경미한 변경)가 같은 사업에 이어짐.
  * 큰 PDF·글자 파일은 읽지 않는다(사업 파일·등록함·결과 파일만).
  */
 import fs from 'node:fs';
@@ -30,8 +30,13 @@ describe('P40 A-3 은마 사업 파일', () => {
     expect(e.area_m2).toEqual({ value: 243552.6, source: 's1', page: 1 });
     expect(project.sources.find((s) => s.id === 's1')?.gosi_ref).toBe('seoul-2025-655');
   });
-  it('검토 전(검토 끝은 영현님이 바꿈)', () => {
-    expect(project.review).toEqual({ status: '검토 전', by: null, on: null });
+  // P41-0: 영현님이 검토를 끝냄(4d4d231). 검토 상태는 사람이 바꾸는 값이라 '검토 전'·'검토 끝' 둘 다 받고, 검토 끝이면 누가·언제를 요구한다.
+  it('검토 상태: 검토 전 또는 검토 끝(검토 끝이면 by·on(YYYY-MM-DD) 있음)', () => {
+    expect(['검토 전', '검토 끝']).toContain(project.review.status);
+    if (project.review.status === '검토 끝') {
+      expect(project.review.by ?? '').not.toBe('');
+      expect(String(project.review.on ?? '')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
   });
   it('구역 도형 없음 → 결과 파일에 그리지 않고 자료 대기(빠진 것은 구역 도형 하나)', () => {
     expect(project.geometry.file).toBeNull();
