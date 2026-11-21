@@ -111,15 +111,18 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
   const setMode = useUiPrefs((s) => s.setMapColorMode)
   const ages = useAgeStore((s) => s.ages)
   const ageFilter = useAppLayer((s) => s.ageFilter)
+  // P38 C-2 첫 방문 카드가 같은 자리(보이는 지도 왼쪽 위)에 있으면 그 높이만큼 아래에서 시작(겹치지 않게)
+  const overlayH = useAppLayer((s) => (s.dashOverlay ? s.dashOverlayH : 0))
   if (!points.length) return null
   const counts = fitCountsOf(points, bjd)
   const aCounts = ageCountsOf(points, bjd)
   const unlocated = noLocationCountOf(noLocation, bjd)
+  const top = insets.top + 8 + (overlayH ? overlayH + 8 : 0)
   return (
     <GlassPanel
       className="absolute z-10 w-[min(260px,calc(100%-24px))] p-2 text-xs"
       // P33: 지도 위 표시까지 펼쳐도 아래 패널(하단 시트·인스펙터)과 겹치지 않게 보이는 지도 높이 안에서 스크롤
-      style={{ top: insets.top + 8, left: insets.left + 8, borderRadius: 12, maxHeight: `calc(100% - ${insets.top + insets.bottom + 16}px)`, overflowY: 'auto' }}
+      style={{ top, left: insets.left + 8, borderRadius: 12, maxHeight: `calc(100% - ${top + insets.bottom + 8}px)`, overflowY: 'auto' }}
       data-testid="fit-legend"
       aria-label="단지 색 범례"
     >

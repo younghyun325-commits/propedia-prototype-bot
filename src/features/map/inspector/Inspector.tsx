@@ -38,7 +38,11 @@ import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
 import { PERMIT_HIGHLIGHT_NOTE, RegulationInfoView } from './RegulationInfoView'
 import { RegulationImpactBlock } from './RegulationImpactBlock'
 import { linkLabelOf } from '../../../config/mapStyles'
-import { futureForExisting } from '../future/model'
+import { drawableProjects, futureForExisting, nearbyFutureProjects } from '../future/model'
+import { Info } from 'lucide-react'
+import Accordion from '../../../components/dash/Accordion'
+import { useDashMode } from '../../../lib/dashMode'
+import { DASH_EMPTY_LINES } from '../../../lib/dashCopy'
 
 // P37 미래 사업 카드·'미래 모습' 섹션·"1km 안" 줄(미래 자료가 있을 때만 묶음을 받는다)
 const FutureProjectCard = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureProjectCard })))
@@ -440,7 +444,39 @@ function AppCard({ sel }: { sel: { kind: string; id: string } }) {
   return <div data-testid="app-card" className="border-b border-ink/10 p-4">{card(p)}</div>
 }
 
+/** P38 F-2 대시보드 단지 카드 아래 "1km 안 미래 사업 n곳"(접힌 섹션, 0건 숨김 규칙 P37 그대로 — 그릴 사업이 없으면 숨김) */
+function DashFutureNearby({ sel }: { sel: { kind: string; id: string } }) {
+  const status = useMapStore((s) => s.future.status)
+  const file = useMapStore((s) => s.future.file)
+  const p = appPointFor(useAppLayer((s) => s.points), sel)
+  if (status !== 'ready' || !p) return null
+  const n = nearbyFutureProjects([p.lon, p.lat], drawableProjects(file)).length
+  return (
+    <div className="px-4 pb-2">
+      <Accordion title="주변 미래 사업" summary={`1km 안 ${n}곳`} testId="dash-sec-future">
+        <Suspense fallback={null}>
+          <FutureNearby point={[p.lon, p.lat]} />
+        </Suspense>
+      </Accordion>
+    </div>
+  )
+}
+
+/** P38 F-2 대시보드: 원본 단지 화면(실거래·단지 정보, 머리·탭 포함)을 접힌 섹션 하나로 */
+function DashOriginSection({ id }: { id: string }) {
+  return (
+    <div className="px-4 pb-4">
+      <Accordion title="실거래·단지 정보" summary="원본 지도 자료" testId="dash-sec-origin">
+        <div className="flex max-h-[60vh] min-h-0 flex-col overflow-hidden">
+          <Selected kind="apartment" id={id} />
+        </div>
+      </Accordion>
+    </div>
+  )
+}
+
 export default function Inspector({ style, bare = false }: { style: CSSProperties; bare?: boolean }) {
+  const dash = useDashMode()
   const selected = useMapStore((s) => s.selected)
   const parcelStatus = useMapStore((s) => s.parcel.status)
   // 빈 곳 클릭·URL 복원 필지(sel=parcel:{PNU})는 /map/parcel-at 결과(store.parcel)로 보여 준다
@@ -466,7 +502,18 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
       {clickMode ? (
         <ClickParcel />
       ) : selected ? (
-        selected.kind === 'apt' ? (
+        selected.kind === 'apt' && dash ? (
+          <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
+            <AppCard sel={selected} />
+            <DashFutureNearby sel={selected} />
+            <DashOriginSection id={featureId(selected)} />
+          </div>
+        ) : selected.kind === 'cx' && dash ? (
+          <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
+            <AppCard sel={selected} />
+            <DashFutureNearby sel={selected} />
+          </div>
+        ) : selected.kind === 'apt' ? (
           <>
             <AppCard sel={selected} />
             <FutureNearbySlot sel={selected} />
@@ -479,9 +526,11 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
             <p className="px-4 pb-4 text-xs text-ink-muted">원본 지도에 없는 단지라 실거래 차트는 없어요(이 앱 자료만 보여요)</p>
           </div>
         ) : selected.kind === 'future' ? (
-          <Suspense fallback={<Skeleton />}>
-            <FutureProjectCard id={selected.id} />
-          </Suspense>
+          <div className="contents" data-text-budget={dash ? 'inspector' : undefined}>
+            <Suspense fallback={<Skeleton />}>
+              <FutureProjectCard id={selected.id} />
+            </Suspense>
+          </div>
         ) : selected.kind === 'regulation' && regulationIdForDoc(selected.id) ? (
           <RegulationSelected docId={selected.id} regId={regulationIdForDoc(selected.id)!} />
         ) : (INFRA_SELECT_KINDS as readonly string[]).includes(selected.kind) ? (
@@ -489,6 +538,23 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
         ) : (
           <Selected kind={selected.kind as FeatureKind} id={selected.id} />
         )
+      ) : dash ? (
+        // P38 F-2 대시보드 빈 상태 2줄(40자 예산). 옛 긴 안내(UI.inspector.none·noneHelp·parcel.clickHint·hint)는 (i) 안
+        <div className="space-y-1 p-4" data-testid="inspector-empty" data-text-budget="inspector-empty">
+          <h2 className="sr-only">{UI.inspector.title}</h2>
+          <p className="flex items-center gap-1">
+            {DASH_EMPTY_LINES[0]}
+            <span
+              className="text-ink-muted"
+              title={[UI.inspector.none, UI.inspector.noneHelp, UI.parcel.clickHint, UI.inspector.hint].join(' ')}
+              aria-label={[UI.inspector.none, UI.inspector.noneHelp, UI.parcel.clickHint, UI.inspector.hint].join(' ')}
+              data-testid="inspector-empty-info"
+            >
+              <Info size={13} aria-hidden="true" />
+            </span>
+          </p>
+          <p className="text-xs text-ink-muted">{DASH_EMPTY_LINES[1]}</p>
+        </div>
       ) : (
         <div className="space-y-2 p-4" data-testid="inspector-empty">
           <h2 className="font-semibold">{UI.inspector.title}</h2>

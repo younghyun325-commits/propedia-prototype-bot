@@ -11,6 +11,8 @@ import {
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
 import { FUTURE_VIEWS, FUTURE_VIEW_LABEL, type FutureView } from '../future/ids'
 import type { Insets } from './insets'
+import DashPanel from '../../../components/dash/DashPanel'
+import { useDashMode } from '../../../lib/dashMode'
 
 /** P13: 배경 지도를 못 불러왔을 때(키 없음·등록되지 않은 주소·타일 오류) */
 export const BASEMAP_MISSING = '배경 지도를 불러오지 못했어요'
@@ -168,6 +170,50 @@ export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; k
   const setBasemap = useMapStore((s) => s.setBasemap)
   const btn = (on: boolean) =>
     `flex h-7 items-center gap-1 rounded-control px-2 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+  const dash = useDashMode()
+
+  // P38 F-3 대시보드: 오른쪽 위 버튼(지금/계획 · 2D/3D · 배경 지도 · 반경)을 세로 한 줄짜리 작은 패널 하나로 묶는다.
+  // P37 "빈 폭 안에서 두 줄로 접힘"을 대신한다. 인스펙터 왼쪽 끝(insets.right + 비킴) 기준이라 인스펙터를 열고 닫아도 같은 자리에 붙는다
+  if (dash)
+    return (
+      <div
+        className="absolute flex flex-col items-end gap-2"
+        style={{ top: insets.top, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }}
+        data-testid="map-controls"
+        data-dash="1"
+      >
+        <DashPanel size="compact" as="div" ariaLabel="지도 버튼" textBudget="map-controls" testId="map-controls-panel">
+          <div className="flex flex-col items-stretch gap-1.5" data-testid="view-row">
+            <FutureViewToggle />
+            <ViewToggle onNorthUp={onNorthUp} />
+            <div className="flex flex-col gap-0.5 text-xs" role="group" aria-label="배경 지도" data-testid="basemap-switch">
+              {BASEMAP_ORDER.map((id) => (
+                <button key={id} type="button" aria-pressed={basemap === id} data-basemap={id} onClick={() => setBasemap(id)} className={btn(basemap === id)}>
+                  {BASEMAPS[id].label}
+                </button>
+              ))}
+              {MAP_FLAGS.radius && (
+                <button type="button" onClick={() => setRadiusTool(!radiusTool)} aria-pressed={radiusTool} data-testid="radius-tool" title={UI.radius.help} className={btn(radiusTool)}>
+                  <CircleDashed size={14} aria-hidden="true" />
+                  {UI.radius.tool}
+                </button>
+              )}
+            </div>
+          </div>
+        </DashPanel>
+        <Slow3dNotice />
+        {MAP_FLAGS.radius && radiusTool && (
+          <p className="glass px-3 py-1 text-xs" role="status" data-testid="radius-help">
+            {UI.radius.help}
+          </p>
+        )}
+        {keyState === 'none' && (
+          <p className="glass max-w-[220px] px-3 py-1 text-xs" role="status" data-testid="basemap-missing">
+            {BASEMAP_MISSING} · 동 경계와 레이어만 보여요
+          </p>
+        )}
+      </div>
+    )
 
   return (
     <div

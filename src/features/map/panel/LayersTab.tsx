@@ -22,6 +22,8 @@ import { GOSI_LINK_STYLE } from '../../../config/mapStyles'
 import { ZoningLegend } from './ZoningLegend'
 import { showPreparing } from '../three/viewState'
 import { BUILDINGS_PREPARING } from '../three/ids'
+import { useDashMode } from '../../../lib/dashMode'
+import { DASH_OVERLAP_LABEL } from '../../../lib/dashCopy'
 
 /**
  * P35 C-1 3D 건물 자료가 없을 때(배포 미리보기 등 — 동별 건물 파일은 H-54 확인 전이라 배포하지 않음) 한 줄.
@@ -337,10 +339,25 @@ function BasemapRows() {
   )
 }
 
+
+/** 그룹 줄 '켜진 수'(대시보드) */
+function GroupOnCount({ ids, basemap }: { ids: PanelLayerId[]; basemap: boolean }) {
+  const layers = useMapStore((s) => s.layers)
+  if (basemap) return null
+  const on = ids.filter((id) => layers[id].visible).length
+  return (
+    <span className="ml-auto text-xs font-normal text-ink-muted tabular-nums" data-testid="layer-group-on" data-budget-item>
+      {on}
+    </span>
+  )
+}
+
 export function LayersTab({ manifest }: { manifest: Manifest }) {
+  const dash = useDashMode()
   const overlap = useMapStore((s) => s.overlap)
   const setOverlap = useMapStore((s) => s.setOverlap)
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  // P38 F-1 대시보드: 상위 그룹만 보이고 모두 접힌 채 시작(그룹을 펼쳐야 세부 레이어·설명)
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => (dash ? Object.fromEntries(TREE_GROUPS.map((g) => [g, true])) : {}))
   const groupName = Object.fromEntries(manifest.groups.map((g) => [g.id, g.name]))
 
   return (
@@ -354,7 +371,14 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
         onClick={() => setOverlap(!overlap)}
         className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/60 px-3 py-2 text-left"
       >
-        <span>{UI.layers.overlap}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          {dash ? DASH_OVERLAP_LABEL : UI.layers.overlap}
+          {dash && (
+            <span className="text-ink-muted" aria-label={UI.layers.overlapHelp} title={UI.layers.overlapHelp} data-testid="overlap-info">
+              <Info size={13} aria-hidden="true" />
+            </span>
+          )}
+        </span>
         <span
           aria-hidden="true"
           className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${overlap ? 'bg-brand-indigo' : 'bg-ink/25'}`}
@@ -386,7 +410,11 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
                   {isOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                 </button>
                 {g !== 'basemap' && <GroupCheckbox ids={toggleable} name={name} />}
-                <span>{name}</span>
+                {/* P38 대시보드 그룹 줄 제목 12자 예산: 'Propedia ' 접두는 떼고(전체 이름은 title) */}
+                <span data-role={dash ? 'title' : undefined} title={dash ? name : undefined}>
+                  {dash ? name.replace(/^Propedia\s+/, '') : name}
+                </span>
+                {dash && <GroupOnCount ids={toggleable} basemap={g === 'basemap'} />}
               </div>
               {isOpen && (
                 <ul role="group" className="mt-1 ml-5">

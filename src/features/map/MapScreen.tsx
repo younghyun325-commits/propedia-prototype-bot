@@ -32,6 +32,7 @@ import { RegulationChips } from './panel/RegulationChips'
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { ResizeHandle } from '../../components/ResizablePanel'
 import { PANEL_LIMITS, useUiPrefs } from '../../store/uiPrefs'
+import { useDashMode } from '../../lib/dashMode'
 
 const MapView = lazy(() => import('./map/MapView'))
 const Inspector = lazy(() => import('./inspector/Inspector'))
@@ -87,6 +88,28 @@ function DongChips({ style }: { style?: CSSProperties }) {
   )
 }
 
+/** P38 C-2 대시보드 지도 위 왼쪽 위 작은 카드(첫 방문 안내). 높이를 재서 신호등 범례가 그 아래에서 시작하게 한다(겹침 0) */
+function DashOverlay({ top, left, children }: { top: number; left: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const on = () => useAppLayer.setState({ dashOverlayH: el.offsetHeight })
+    on()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(on)
+    ro?.observe(el)
+    return () => {
+      ro?.disconnect()
+      useAppLayer.setState({ dashOverlayH: 0 })
+    }
+  }, [])
+  return (
+    <div ref={ref} className="absolute z-10 w-[260px] max-w-[calc(100%-16px)]" style={{ top, left }} data-testid="dash-overlay">
+      {children}
+    </div>
+  )
+}
+
 function Shell() {
   useUrlSync()
   const s = useMapStore()
@@ -116,7 +139,10 @@ function Shell() {
 
   // P31 C-6 지도 위 줄: ① 조건 칩 바 ② 동 칩 ③ 규제 칩(P30). 좌측 패널·인스펙터는 위 줄들의 실제 높이(ResizeObserver) 아래에서 시작한다.
   // 세 줄 높이 합이 MAP_TOP_STACK_MERGE_PX(150)를 넘으면 규제 칩을 동 칩 줄 오른쪽 끝으로 합친다(한 번 클릭 → 인스펙터는 그대로)
-  const conditionBar = useAppLayer((st) => st.conditionBar)
+  // P38 대시보드: 조건 칩 바는 상단 바 '내 조건'으로, 규제 칩은 상단 바 짧은 칩으로 옮겨 지도 위에는 동 칩 한 줄만
+  const dash = useDashMode()
+  const conditionBar = useAppLayer((st) => (dash ? null : st.conditionBar))
+  const dashOverlay = useAppLayer((st) => st.dashOverlay)
   const stackRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [stack, setStack] = useState<{ h: number; bar: number }>({ h: CHIPS_H + GAP + MAP_REG_CHIPS_H, bar: 0 })
@@ -134,7 +160,7 @@ function Shell() {
     if (barRef.current) ro.observe(barRef.current)
     return () => ro.disconnect()
   }, [conditionBar])
-  const merged = stack.bar + CHIPS_H + MAP_REG_CHIPS_H > MAP_TOP_STACK_MERGE_PX
+  const merged = !dash && stack.bar + CHIPS_H + MAP_REG_CHIPS_H > MAP_TOP_STACK_MERGE_PX
   const sideTop = GAP + stack.h + GAP
   const sheetH = sheetHeight(sheet.snap, box.h - sideTop)
   const sideBottom = narrow ? sheetH : GAP
@@ -153,7 +179,10 @@ function Shell() {
     if (!narrow) prefs.setCollapsed('mapLeft', !s.leftOpen)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.leftOpen])
-  const layoutBase = { boxW: box.w, vp, leftOpen: s.leftOpen, inspectorShown: showInspector, inspectorCollapsed, sideTop, sideBottom }
+  // P38 F-3 대시보드 mid(지도 760~1099px, 900px 창)에서 인스펙터가 펼쳐지면 좌측 패널은 아이콘 줄로(지도 버튼 묶음이 들어갈 자리를 만든다).
+  // 화면에서만 바꾸고 저장된 접힘(uiPrefs)은 그대로 — 인스펙터를 닫으면 다시 펼쳐진다
+  const leftShown = s.leftOpen && !(dash && mid && showInspector && !inspectorCollapsed)
+  const layoutBase = { boxW: box.w, vp, leftOpen: leftShown, inspectorShown: showInspector, inspectorCollapsed, sideTop, sideBottom }
   const drawn = mapLayout({ ...layoutBase, leftW: live.mapLeft ?? prefs.widths.mapLeft, rightW: live.mapRight ?? prefs.widths.mapRight })
   const committed = mapLayout({ ...layoutBase, leftW: prefs.widths.mapLeft, rightW: prefs.widths.mapRight })
   const insets = useInsets(committed.insets.top, committed.insets.bottom, committed.insets.left, committed.insets.right)
@@ -202,13 +231,16 @@ function Shell() {
             <div className="pointer-events-auto">
               <DongChips />
             </div>
-            <div className="pointer-events-auto">
-              <RegulationChips style={{ position: 'relative', height: MAP_REG_CHIPS_H }} />
-            </div>
+            {!dash && (
+              <div className="pointer-events-auto">
+                <RegulationChips style={{ position: 'relative', height: MAP_REG_CHIPS_H }} />
+              </div>
+            )}
           </>
         )}
       </div>
-      {!narrow && s.leftOpen && (
+      {dash && dashOverlay && <DashOverlay top={committed.insets.top + 8} left={committed.insets.left + 8}>{dashOverlay}</DashOverlay>}
+      {!narrow && leftShown && (
         <>
           <LeftPanel collapsible style={{ top: sideTop, bottom: sideBottom, left: GAP, width: LEFT_W }} />
           <ResizeHandle
@@ -226,7 +258,7 @@ function Shell() {
           />
         </>
       )}
-      {!narrow && !s.leftOpen && <IconRail style={{ top: sideTop, left: GAP, width: RAIL_W }} />}
+      {!narrow && !leftShown && <IconRail style={{ top: sideTop, left: GAP, width: RAIL_W }} />}
       {showInspector && inspectorCollapsed && (
         <GlassPanel as="aside" data-testid="inspector-collapsed" aria-label={UI.inspector.title} className="absolute flex flex-col items-center py-2"
           style={{ top: sideTop, bottom: sideBottom, right: GAP, width: MAP_INSPECTOR_BAR_W }}>

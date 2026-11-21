@@ -84,6 +84,13 @@ import type { ComplexBuildings, ComplexUnits } from '../../data/buildings';
 import { selectComplexFitMap, useFitStore } from '../../lib/fitStore';
 import { countByStatus, FIT_COLOR_NAME, FIT_STATUSES, type FitResult, type FitStatus } from '../../engine/fit';
 import type { Trace } from '../../engine/types';
+import { useDashMode } from '../../lib/dashMode';
+import { useUiPrefs } from '../../store/uiPrefs';
+import Accordion from '../../components/dash/Accordion';
+import StatTile from '../../components/dash/StatTile';
+import { FIT_TEXT } from '../../engine/fit';
+import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
+import { TEXT_BUDGET } from '../../config/textBudget';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -488,6 +495,168 @@ function AppCard({
   );
 }
 
+/** 접힌 섹션 요약 한 줄(글자 예산 28자, D49): 넘치면 자르고 전체는 펼친 본문에 그대로 있다 */
+function fitLine(s: string | null | undefined, max = TEXT_BUDGET.summaryMax): string {
+  const t = (s ?? '').trim();
+  return t.replace(/\s+/g, '').length <= max ? t : `${t.slice(0, max - 1)}…`;
+}
+
+/**
+ * P38 F-2 대시보드 단지 카드: 머리(이름·동·색 배지·별) · 숫자 3개(준공 연도·세대수·지금 색 기준 상태) · 접힌 섹션 묶음.
+ * "왜 이 색이에요?"가 맨 위(요약은 접혀도 보임). 문구·숫자는 P37 카드(AppCard)와 같고 기본 상태에서 보이는 양만 줄였다(펼치면 그대로).
+ */
+export function DashAppCard({
+  p,
+  row,
+  gosi,
+  mode,
+  band,
+  edu,
+  eduFile,
+  fit,
+  fitTrace,
+  building,
+  age,
+  ages,
+  units,
+  households,
+  dongName,
+}: Parameters<typeof AppCard>[0] & { households: number | null; dongName: string | null }) {
+  const colorMode = useUiPrefs((s) => s.mapColorMode);
+  const dep = isDepositMode(mode);
+  const lines = complexGosiLines(gosi, p.complexId);
+  const year = building?.approvedYear ?? (building?.approvedDate ? Number(building.approvedDate.slice(0, 4)) : null);
+  const statusText =
+    colorMode === 'age'
+      ? age?.years !== null && age?.years !== undefined
+        ? `준공 ${age.years}년`
+        : '날짜 없음'
+      : fit
+        ? FIT_TEXT[fit.status]
+        : '—';
+  const range =
+    row && row.row.low_man !== null && row.row.high_man !== null
+      ? `${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)}`
+      : '추정 없음';
+  return (
+    <div className="space-y-2 text-xs" data-testid="app-card-body" data-dash="1">
+      <div className="flex items-start gap-2" data-testid="dash-card-head">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold" title={p.name} data-role="name">
+            {p.name}
+          </p>
+          <p className="truncate text-ink-muted">
+            {dongName && <span data-role="name">{dongName}</span>}
+            {dongName ? ' · ' : ''}
+            {ASSET_TEXT[p.assetType]}
+          </p>
+        </div>
+        {colorMode === 'fit' && fit && <FitDot status={fit.status} size={18} />}
+        <FavoriteStar
+          input={{
+            kind: p.assetType === 'officetel' ? 'officetel' : 'complex',
+            id: p.complexId,
+            bjd_code: p.bjd,
+            area_band: row?.row.area_band ?? band,
+          }}
+          name={p.name}
+        />
+      </div>
+      <div className="grid grid-cols-3 gap-1.5" data-testid="dash-card-stats">
+        <StatTile label="준공 연도" value={year ?? '—'} tone={year ? 'default' : 'muted'} testId="dash-stat-year" />
+        <StatTile label="세대수" value={households !== null ? households.toLocaleString('ko-KR') : '—'} tone={households !== null ? 'default' : 'muted'} testId="dash-stat-households" />
+        <StatTile label={colorMode === 'age' ? '건물 나이' : '조건 비교'} value={statusText} testId="dash-stat-status" />
+      </div>
+      <div className="space-y-1" data-testid="dash-card-sections">
+        {fit && (
+          <Accordion title={FIT_WHY_TITLE} summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])} testId="dash-sec-fit">
+            <FitWhy result={fit} trace={fitTrace ?? null} />
+          </Accordion>
+        )}
+        <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price">
+          {!row ? (
+            <p className="text-ink-muted">고른 평형대에는 추정 시세가 없어요</p>
+          ) : (
+            <dl>
+              <Num
+                label={`추정 범위(${anyBandLabel(row.row.area_band as never)})`}
+                testId="card-range"
+                value={
+                  row.row.low_man !== null && row.row.high_man !== null && row.row.mid_man !== null ? (
+                    <>
+                      {`${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)} (중심 ${formatManShort(row.row.mid_man)})`}
+                      <NumMark kind="est-range" k={`${row.complex_id}|${row.row.area_band}`} lo={row.row.low_man} hi={row.row.high_man} complex={row.complex_id} area={row.row.area_band} />
+                    </>
+                  ) : (
+                    '—'
+                  )
+                }
+              />
+              <Num label="신뢰도" testId="card-grade" value={row.row.grade ?? '—'} />
+              <Num label="전세가율" testId="card-jeonse" value={row.jeonse_ratio === null ? '자료 없음' : formatRatio(row.jeonse_ratio)} />
+              {dep && (
+                <Num
+                  label="필요한 내 돈(중심값 기준)"
+                  testId="card-funds"
+                  value={
+                    row.funds_needed === null ? (
+                      '보증금 자료 없음'
+                    ) : (
+                      <>
+                        {formatManShort(row.funds_needed)}
+                        <NumMark kind="funds" k={`${row.complex_id}|${row.row.area_band}`} lo={row.funds_needed} />
+                      </>
+                    )
+                  }
+                />
+              )}
+            </dl>
+          )}
+          {row?.deposit_ge && (
+            <p className="text-warn" data-testid="card-deposit-ge">
+              {DEPOSIT_GE_NOTES[0]}
+            </p>
+          )}
+        </Accordion>
+        <Accordion title="관련 사업" summary={lines.length ? `${lines.length}건` : '없음'} testId="dash-sec-gosi">
+          {lines.length ? (
+            <ul className="list-disc pl-4">
+              {lines.map((g) => (
+                <li key={`${g.name}-${g.stage}`}>
+                  {g.name} · {g.stage}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-ink-muted">연결된 계획·사업 고시 없음</p>
+          )}
+        </Accordion>
+        <Accordion title="건물·높이" summary={year ? `${year}년 사용승인` : '날짜 없음'} testId="dash-sec-building">
+          <AgeCard building={building} age={age} ages={ages ?? null} units={units} />
+        </Accordion>
+        <Accordion title="교육" summary={edu ? '학교·학원·도서관' : '자료 없음'} testId="dash-sec-edu">
+          <EduCard e={edu} f={eduFile} />
+        </Accordion>
+        <Accordion title="위치·필지" summary={p.coord === 'origin' ? '필지 대표점' : '건물 중심점'} testId="dash-sec-loc">
+          <p className="text-ink-muted">
+            위치: <TermText text={p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'} />
+          </p>
+          {p.pnu && (
+            <button
+              type="button"
+              data-testid="card-parcel"
+              onClick={() => void lookupParcelByPnu(p.pnu!)}
+              className="mt-1 rounded-control border border-border px-2 py-1 text-xs hover:bg-white"
+            >
+              {MAP_UI.parcel.view}
+            </button>
+          )}
+        </Accordion>
+      </div>
+    </div>
+  );
+}
+
 export default function S13MapPage() {
   const location = useLocation();
   const view = useFundingView({ productKinds: ['mortgage', 'credit'] });
@@ -525,6 +694,11 @@ export default function S13MapPage() {
     publishAges(ages);
   }, [ages]);
   const cbById = useMemo(() => new Map((cbFile.data?.complexes ?? []).map((c) => [c.complexId, c])), [cbFile.data]);
+  // P38 F-2 대시보드 카드 숫자 칸 '세대수'(complexes.json households, K-apt 기본 정보)
+  const householdsById = useMemo(
+    () => new Map((complexes.data?.complexes ?? []).map((c) => [c.complex_id, c.households ?? null] as const)),
+    [complexes.data],
+  );
   const unitsById = useMemo(() => new Map((unitsFile.data?.complexes ?? []).map((c) => [c.complexId, c])), [unitsFile.data]);
   const today = useMemo(() => todaySeoul(), []);
   const settled = (s: string) => s !== 'loading';
@@ -657,8 +831,10 @@ export default function S13MapPage() {
     const list = interestKey ? interestKey.split(',') : [];
     if (list.length && bjd && !list.includes(bjd)) set('map', { bjd: list[0]! });
   }, [interestKey, bjd, set]);
-  // P31 C-6 지도 맨 위 조건 칩 바(위에서부터 조건 칩 바 · 동 칩 · 규제 칩)
+  // P31 C-6 지도 맨 위 조건 칩 바(위에서부터 조건 칩 바 · 동 칩 · 규제 칩). P38 대시보드는 상단 바 '내 조건' 버튼으로 합쳐 지도 위에 두지 않는다
+  const dash = useDashMode();
   useEffect(() => {
+    if (dash) return;
     useAppLayer.setState({
       conditionBar: (
         <Suspense fallback={<div className="h-12" aria-hidden="true" />}>
@@ -667,7 +843,7 @@ export default function S13MapPage() {
       ),
     });
     return () => useAppLayer.setState({ conditionBar: null });
-  }, []);
+  }, [dash]);
   useEffect(() => {
     if (!bjd) return;
     // 같은 렌더에서 ?bjd가 먼저 store에 들어갔으면 그 값을 따른다(다음 렌더에서 bjd가 그 동으로 바뀐다)
@@ -838,23 +1014,32 @@ export default function S13MapPage() {
           fitCounts={fitCounts}
         />
       ),
-      card: (p) => (
-        <AppCard
-          p={p}
-          row={join.rows.get(p.complexId)}
-          gosi={gosi.data ?? null}
-          mode={mode}
-          band={band}
-          edu={eduById.get(p.complexId)}
-          eduFile={eduFile.data ?? null}
-          fit={fitAll?.value.byId[p.complexId]}
-          fitTrace={fitAll?.trace ?? null}
-          building={cbById.get(p.complexId)}
-          age={ages?.byId[p.complexId]}
-          ages={ages}
-          units={unitsById.get(p.complexId)}
-        />
-      ),
+      card: (p) => {
+        const cardProps = {
+          p,
+          row: join.rows.get(p.complexId),
+          gosi: gosi.data ?? null,
+          mode,
+          band,
+          edu: eduById.get(p.complexId),
+          eduFile: eduFile.data ?? null,
+          fit: fitAll?.value.byId[p.complexId],
+          fitTrace: fitAll?.trace ?? null,
+          building: cbById.get(p.complexId),
+          age: ages?.byId[p.complexId],
+          ages,
+          units: unitsById.get(p.complexId),
+        };
+        if (dash)
+          return (
+            <DashAppCard
+              {...cardProps}
+              households={householdsById.get(p.complexId) ?? null}
+              dongName={input.dongs.find((d) => d.bjd_code === p.bjd)?.dong_name ?? null}
+            />
+          );
+        return <AppCard {...cardProps} />;
+      },
       setBjd: (code) => set('map', { bjd: code }),
       favoriteIds: favorites.filter((f) => f.kind !== 'parcel').map((f) => f.id),
       favoritesPanel: (
@@ -895,6 +1080,8 @@ export default function S13MapPage() {
     cbById,
     unitsById,
     ages,
+    dash,
+    householdsById,
   ]);
 
   // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)

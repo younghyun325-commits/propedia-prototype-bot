@@ -11,9 +11,11 @@ import { LayersTab } from './LayersTab'
 import { NoticesTab } from './NoticesTab'
 import { ProjectsTab } from './ProjectsTab'
 import { useEdgeFade } from './useEdgeFade'
+import { DashProjectsTab } from './DashProjectsTab'
+import { useDashMode } from '../../../lib/dashMode'
+import { DASH_LEFT_TABS, DASH_TAB_LABEL, dashTabOf } from '../../../lib/dashCopy'
 
 export const TAB_LABEL: Record<MapLeftTab, string> = { dong: '이 동', favorites: '즐겨찾기', layers: '레이어', projects: '사업', notices: '고시' }
-
 function Pending({ error }: { error?: unknown }) {
   return (
     <p className="text-ink-muted" role={error ? 'alert' : 'status'}>
@@ -28,6 +30,11 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
   const projects = useMapProjects()
   const dongPanel = useAppLayer((s) => s.dongPanel)
   const favoritesPanel = useAppLayer((s) => s.favoritesPanel)
+  const dash = useDashMode()
+  if (dash) {
+    if (dashTabOf(t) === 'projects') return <DashProjectsTab />
+    return manifest.data ? <LayersTab manifest={manifest.data} /> : <Pending error={manifest.error} />
+  }
   if (t === 'dong') return <div data-testid="dong-tab">{dongPanel}</div>
   if (t === 'favorites') return <div data-testid="favorites-tab">{favoritesPanel}</div>
   if (t === 'notices') return <NoticesTab />
@@ -41,9 +48,13 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
  *  P28.2: 탭 좌우 padding 8px·간격 2px(고정 px, 배율이 커져도 여백은 그대로) — 기본 폭 320·보통에서 5개가 스크롤 없이 들어간다.
  *  ←/→·Home/End로 탭을 옮기고(고른 탭만 Tab 순서에), 고른 탭이 가려져 있으면 보이게 넘긴다. */
 export function LeftPanel({ style, collapsible = false }: { style: CSSProperties; collapsible?: boolean }) {
-  const tab = useMapStore((s) => s.panelTab)
+  const dash = useDashMode()
+  const rawTab = useMapStore((s) => s.panelTab)
   const setTab = useMapStore((s) => s.setPanelTab)
   const fade = useEdgeFade<HTMLDivElement>()
+  const TABS: readonly MapLeftTab[] = dash ? DASH_LEFT_TABS : MAP_LEFT_TABS
+  const tab: MapLeftTab = dash ? dashTabOf(rawTab) : rawTab
+  const labelOf = (t: MapLeftTab) => (dash ? DASH_TAB_LABEL[dashTabOf(t)] : TAB_LABEL[t])
 
   useEffect(() => {
     const el = document.getElementById(`left-tab-${tab}`)
@@ -51,10 +62,10 @@ export function LeftPanel({ style, collapsible = false }: { style: CSSProperties
   }, [tab])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = MAP_LEFT_TABS.indexOf(tab)
-    const n = MAP_LEFT_TABS.length
+    const i = TABS.indexOf(tab)
+    const n = TABS.length
     const next =
-      e.key === 'ArrowRight' ? MAP_LEFT_TABS[(i + 1) % n] : e.key === 'ArrowLeft' ? MAP_LEFT_TABS[(i - 1 + n) % n] : e.key === 'Home' ? MAP_LEFT_TABS[0] : e.key === 'End' ? MAP_LEFT_TABS[n - 1] : undefined
+      e.key === 'ArrowRight' ? TABS[(i + 1) % n] : e.key === 'ArrowLeft' ? TABS[(i - 1 + n) % n] : e.key === 'Home' ? TABS[0] : e.key === 'End' ? TABS[n - 1] : undefined
     if (!next) return
     e.preventDefault()
     setTab(next)
@@ -62,7 +73,15 @@ export function LeftPanel({ style, collapsible = false }: { style: CSSProperties
   }
 
   return (
-    <GlassPanel as="aside" id="map-left-panel" data-testid="left-panel" aria-label={UI.left.panelLabel} className="absolute flex flex-col text-sm" style={style}>
+    <GlassPanel
+      as="aside"
+      id="map-left-panel"
+      data-testid="left-panel"
+      data-text-budget={dash ? 'left-panel' : undefined}
+      aria-label={UI.left.panelLabel}
+      className="absolute flex flex-col text-sm"
+      style={style}
+    >
       <div className="flex items-end gap-1 border-b border-ink/10 pl-3 pr-2 pt-1.5">
         <div
           ref={fade.ref}
@@ -76,7 +95,7 @@ export function LeftPanel({ style, collapsible = false }: { style: CSSProperties
           className="no-scrollbar flex min-w-0 flex-1 gap-0.5 overflow-x-auto"
           style={fade.style}
         >
-          {MAP_LEFT_TABS.map((t) => (
+          {TABS.map((t) => (
             <button
               key={t}
               type="button"
@@ -89,7 +108,7 @@ export function LeftPanel({ style, collapsible = false }: { style: CSSProperties
               onClick={() => setTab(t)}
               className={`left-tab shrink-0 whitespace-nowrap rounded-t-lg px-2 pb-2 pt-1.5 text-sm ${tab === t ? 'font-semibold' : 'text-ink-muted'}`}
             >
-              {TAB_LABEL[t]}
+              {labelOf(t)}
             </button>
           ))}
         </div>
