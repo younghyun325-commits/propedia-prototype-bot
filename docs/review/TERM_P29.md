@@ -9,5 +9,5 @@
 | S01 | 900 | 1.25 | narrow | cash | 333,498~685,773 | 화면 안 |
 | S06 | 1280 | 1 | default | dsr | 8,8~360,296 | 화면 안 |
 | S06 | 900 | 1.25 | narrow | dsr | 8,8~360,382 | 화면 안 |
-| S13 | 1440 | 1 | default | estimate-range | 1080,430~1432,661 | 화면 안 |
-| S13 | 1280 | 1.25 | narrow | estimate-range | 920,471~1272,746 | 화면 안 |
+| S13 | 1440 | 1 | default | estimate-range | 1080,378~1432,609 | 화면 안 |
+| S13 | 1280 | 1.25 | narrow | estimate-range | 920,445~1272,720 | 화면 안 |

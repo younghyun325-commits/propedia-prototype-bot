@@ -59,6 +59,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'propedia-dev-preset-v1', why: '검토용 프리셋(src/dev/presets.ts)' },
   { needle: 'preset-baseline-1', why: '검토용 프리셋 통화 기록 id' },
   { needle: 'data-status.json', why: '데이터 현황(개발 전용)' },
+  // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(components/conditions/ConditionOverlays)
+  { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
   { needle: 'buildDataStatus', why: '데이터 현황 모듈(scripts/review/dataStatus.ts)' },
   { needle: 'price_backtest', why: 'evals 백테스트 결과' },
   { needle: 'estimate_selection_log', why: 'evals 설정 선택 기록' },

@@ -1,6 +1,6 @@
 /**
- * P38 C-3 대시보드 상단 바: 규제 칩 짧은 이름(합계 20자 이하)·팝오버 긴 문구·출처·기준일, '내 조건 n'(n = 채운 조건 수),
- * 팝오버 안 P31 칩 바의 고치기·잠금·기록이 그대로. 톱니 → /settings/funding, 지금 지도 주소 기억.
+ * P38 C-3 대시보드 상단 바: 규제 칩 짧은 이름(합계 20자 이하)·팝오버 긴 문구·출처·기준일, P40부터 '내 조건 n/m' → 내 조건 패널,
+ * 톱니 → /settings/funding, 지금 지도 주소 기억.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -15,12 +15,15 @@ import { useAnalysisStore, emptySections } from '../src/store/analysis';
 import { applyConditionChanges } from '../src/lib/conditionProfileStore';
 import { dashboardReturnTo } from '../src/lib/dashReturn';
 import { preloadAllScreens } from '../src/lazyScreens';
+import { CONDITION_DEFS } from '../src/domain/conditionForm';
+import { closeConditionPanel, resetConditionUi } from '../src/lib/conditionUiStore';
 
 beforeEach(async () => {
   resetAllDataCaches();
   localStorage.clear();
   installFetch();
   useAnalysisStore.setState({ ...emptySections(), conditionProfile: null });
+  resetConditionUi();
   await preloadAllScreens();
 });
 afterEach(() => {
@@ -53,27 +56,26 @@ describe('P38 C-3 규제 칩', () => {
   });
 });
 
-describe('P38 C-3 내 조건', () => {
-  it('n = 채운 조건 수, 팝오버 안 칩 바(칩 고치기·기록) 그대로', async () => {
+describe('P38 C-3 → P40 E-4 내 조건', () => {
+  it('"내 조건 n/m"(n = 채운 조건, m = 전체 항목), 누르면 내 조건 패널(P38 칩 바 팝오버 대신), 바뀐 기록은 패널 아래 접힌 섹션', async () => {
     render(
       <MemoryRouter>
         <DashTopBarExtras />
       </MemoryRouter>,
     );
     const btn = await screen.findByTestId('my-conditions');
-    expect(btn.textContent).toBe('내 조건 0');
+    const m = CONDITION_DEFS.length;
+    expect(btn.textContent).toBe(`내 조건 0/${m}`);
     act(() => {
       applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user' }], 'chip');
     });
-    await waitFor(() => expect(screen.getByTestId('my-conditions').textContent).toBe('내 조건 1'));
+    await waitFor(() => expect(screen.getByTestId('my-conditions').textContent).toBe(`내 조건 1/${m}`));
     fireEvent.click(screen.getByTestId('my-conditions'));
-    const pop = await screen.findByTestId('my-conditions-popover');
-    const bar = await within(pop).findByTestId('condition-chip-bar', {}, { timeout: 10_000 });
-    expect(within(bar).getByTestId('condition-history-open')).toBeTruthy();
-    const chip = within(bar).getByTestId('condition-chip-listing.use');
-    fireEvent.click(chip);
-    // 칩 편집 창(P31 ConditionEditor, body로 portal)
-    await waitFor(() => expect(document.querySelectorAll('[role="dialog"]').length).toBeGreaterThanOrEqual(2));
+    const panel = await screen.findByTestId('condition-panel', {}, { timeout: 10_000 });
+    expect(screen.queryByTestId('my-conditions-popover')).toBeNull();
+    fireEvent.click(within(panel).getByTestId('panel-tools').querySelector('button')!);
+    await within(panel).findByTestId('condition-history-open', {}, { timeout: 10_000 });
+    act(() => closeConditionPanel());
   });
 });
 

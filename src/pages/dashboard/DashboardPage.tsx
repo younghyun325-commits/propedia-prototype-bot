@@ -1,7 +1,9 @@
 /**
  * P38 지도 대시보드(`/`): S13 지도 화면을 대시보드 모드(DashModeContext)로 감싼다. 계산·판정은 S13과 같다(같은 화면 코드).
  * - C-1 숨긴 주소에서 보내져 왔으면(state.moved) 안내 한 줄을 한 번(닫으면 uiPrefs movedNoticeSeen).
- * - C-2 첫 방문 카드(조건이 비었고 [나중에]로 닫지 않았을 때): [질문으로 채우기] = P31 질문 3개를 지도 위 모달로. 자동으로 뜨는 팝업은 없다.
+ * - P40 D-3(0-C, D59 — V4·D50 "자동 팝업 없음"을 바꿈): 첫 방문(조건이 하나도 없고 [나중에]로 닫지 않음)이면 빈 칸 팝업(최대 3문항)이
+ *   저절로 열린다. 옛 첫 방문 카드·질문 3개 모달(FirstVisitCard·QuestionModal)은 지우지 않고 대시보드에서 쓰지 않는다(숨긴 기존 홈은 S01 질문 3개 그대로).
+ *   '동별' 탭 [질문으로 채우기]도 같은 팝업(수동으로 연 팝업). 팝업·패널은 상단 바 묶음의 ConditionOverlays가 그린다.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -17,6 +19,7 @@ import { buildChips } from '../../lib/conditionChips';
 import { limitTargetOf } from '../../lib/regionsModel';
 import { useSections } from '../../store/analysis';
 import { FIRST_VISIT_DESC, FIRST_VISIT_TITLE, filledConditionCount } from '../../lib/dashCopy';
+import { openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
 
 /** 질문 3개 모달(지도 위). Esc → 닫기. 다 답하면 닫히고 지도 색이 바뀐다 */
 export function QuestionModal({ onClose }: { onClose: () => void }) {
@@ -95,21 +98,22 @@ export default function DashboardPage() {
   const moved = (loc.state as { moved?: boolean } | null)?.moved === true;
   const dismissed = useUiPrefs((s) => s.firstVisitDismissed);
   const empty = useConditionsEmpty();
-  const [modal, setModal] = useState(false);
-  const showCard = empty && !dismissed && !modal;
+  const popupOpen = useConditionUi((s) => !!s.popup);
+  const autoOpened = useConditionUi((s) => s.firstAutoOpened);
   const Map = SCREEN_COMPONENTS.S13.Component;
 
+  // P40 0-C 저절로 열리는 때 1: 첫 방문(조건이 하나도 없음). [나중에]·닫기로 닫으면 uiPrefs에 기억해 다시 저절로 열지 않는다.
+  // 같은 실행에서 화면을 다시 그려도 한 번만(firstAutoOpened)
   useEffect(() => {
-    useAppLayer.setState({
-      dashOverlay: showCard ? (
-        <FirstVisitCard onFill={() => setModal(true)} onLater={() => useUiPrefs.getState().setFirstVisitDismissed(true)} />
-      ) : null,
-    });
-  }, [showCard]);
+    if (empty && !dismissed && !popupOpen && !autoOpened) {
+      useConditionUi.setState({ firstAutoOpened: true });
+      openQuestionPopup('first', null);
+    }
+  }, [empty, dismissed, popupOpen, autoOpened]);
   useEffect(() => () => useAppLayer.setState({ dashOverlay: null }), []);
-  // P39 D-2 '동별' 탭 [질문으로 채우기]는 첫 방문 카드와 같은 모달
+  // P39 D-2 '동별' 탭 [질문으로 채우기] = 빈 칸 팝업(수동)
   useEffect(() => {
-    useAppLayer.setState({ openQuestions: () => setModal(true) });
+    useAppLayer.setState({ openQuestions: () => openQuestionPopup('manual') });
     return () => useAppLayer.setState({ openQuestions: null });
   }, []);
 
@@ -119,7 +123,6 @@ export default function DashboardPage() {
       <div className="relative flex min-h-0 flex-1 flex-col" data-testid="dashboard">
         <Map />
       </div>
-      {modal && <QuestionModal onClose={() => setModal(false)} />}
     </DashModeContext.Provider>
   );
 }

@@ -2,11 +2,12 @@
  * P38 C-3 대시보드 상단 바의 무거운 부분(지연 묶음): 규제 짧은 칩 + '내 조건 n' 버튼.
  * - 규제 칩: 짧은 이름만(합계 20자 예산, config/regulationLinks REGULATION_SHORT_NAME). 누르면 팝오버에 긴 문구(regulationText 'inspector')·출처·기준일,
  *   [지도에서 자세히 보기]는 지금 지도 인스펙터 규제 화면(P30)을 연다. 확인 전 표시는 팝오버 안(칩에는 읽기 프로그램용 글).
- * - 내 조건: 채운 조건 수(출처가 기본값이 아닌 칩 수). 누르면 P31 조건 칩 바를 팝오버로 연다(칩 고치기·잠금·기록·조건 넓혀 보기 모두 그대로).
- *   지도 위 칩 바(P31 C-6)는 대시보드에서 이 버튼으로 합쳤다(지도를 가리지 않게).
+ * - 내 조건 n/m(P40 E-4): n = 채운 조건 수(기본값·빈 칸이 아닌 항목), m = 전체 항목 수(domain/conditionForm), 판정에 필요한 빈 칸이 있으면 작은 점.
+ *   누르면 내 조건 패널(components/conditions/ConditionPanel, 주소 cp=1 push). P38의 칩 바 팝오버는 패널로 바꿨다(같은 항목을 두 곳에 두지 않음 —
+ *   바뀐 기록·조건 넓혀 보기는 패널 아래 접힌 섹션). 빈 칸 팝업·패널·붙여넣기 안내는 이 묶음의 ConditionOverlays가 그린다(대시보드·설정 공용).
  * 팝오버는 role="dialog", Esc·바깥 누르기로 닫고 연 버튼으로 포커스를 돌려준다.
  */
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { regulationsLoader } from '../data/loadRegulations';
 import { REGULATION_IDS, regulationById, type Regulation } from '../data/regulations';
 import { REGULATION_CHIP_ORDER, REGULATION_SHORT_NAME, docIdForRegulation } from '../config/regulationLinks';
@@ -15,12 +16,10 @@ import { RegulationBadge } from './RegulationSummary';
 import Term from './Term';
 import { openRegulationInspector } from '../features/map/state/regulationNav';
 import { useConditionProfile } from '../lib/conditionProfileStore';
-import { buildChips } from '../lib/conditionChips';
-import { limitTargetOf } from '../lib/regionsModel';
-import { useSections } from '../store/analysis';
-import { filledConditionCount } from '../lib/dashCopy';
-
-const ConditionChipBar = lazy(() => import('./conditions/ConditionChipBar'));
+import { panelCounts } from '../lib/conditionPanelModel';
+import { openConditionPanel, useConditionUi } from '../lib/conditionUiStore';
+import { TOPBAR_EMPTY_DOT_LABEL, topbarConditionsLabel } from '../lib/conditionCopy';
+import ConditionOverlays from './conditions/ConditionOverlays';
 
 /** 버튼 아래에 붙는 팝오버(role=dialog). Esc·바깥 누르기 → 닫고 버튼으로 포커스 */
 function Popover({ anchor, label, onClose, testId, wide = false, children }: {
@@ -161,31 +160,24 @@ export function TopRegulationChips() {
 
 export function MyConditionsButton() {
   const profile = useConditionProfile();
-  const sections = useSections();
-  const chips = buildChips(profile, { dongName: (b) => b, limitTarget: limitTargetOf(sections) });
-  const n = filledConditionCount(chips);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const c = panelCounts(profile);
+  const open = useConditionUi((s) => !!s.panel);
   return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={!!anchor}
-        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-primary-border px-2.5 text-xs font-semibold text-primary-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo"
-        data-testid="my-conditions"
-        data-count={n}
-      >
-        내 조건 {n}
-      </button>
-      {anchor && (
-        <Popover anchor={anchor} label="내 조건" onClose={() => setAnchor(null)} testId="my-conditions-popover" wide>
-          <Suspense fallback={<div className="h-12" aria-hidden="true" />}>
-            <ConditionChipBar screen="S13" wrap />
-          </Suspense>
-        </Popover>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={(e) => openConditionPanel(null, null, e.currentTarget)}
+      className="relative inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-primary-border px-2.5 text-xs font-semibold text-primary-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo"
+      data-testid="my-conditions"
+      data-count={c.filled}
+      data-total={c.total}
+    >
+      {topbarConditionsLabel(c.filled, c.total)}
+      {c.emptyNeeded > 0 && (
+        <span className="h-1.5 w-1.5 rounded-full bg-warn-dot" role="img" aria-label={TOPBAR_EMPTY_DOT_LABEL} data-testid="my-conditions-dot" />
       )}
-    </>
+    </button>
   );
 }
 
@@ -194,6 +186,7 @@ export default function DashTopBarExtras() {
     <>
       <TopRegulationChips />
       <MyConditionsButton />
+      <ConditionOverlays />
     </>
   );
 }

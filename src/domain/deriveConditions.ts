@@ -6,6 +6,7 @@
  *  1. 확실히 정해지는 관계만(짐작 없음). 2. 새 규칙 숫자를 만들지 않는다(지금 규칙은 숫자를 정하지 않고 '해당 없음'만 정한다).
  *  3. 판정 결과(신호등 색)를 보고 거꾸로 정하지 않는다(이 파일은 fit.ts를 읽지 않는다).
  * 적용:
+ *  - 근거는 채워진 답(출처가 기본값이 아닌 칸)만 본다 — 앱 기본값(예: 집 종류 '아파트')으로는 정하지 않는다.
  *  - derived는 default와 빈 칸(값 없음), 그리고 같은 규칙이 정했던 칸만 채운다. user·said·llm 값은 바꾸지 않는다.
  *  - 근거(from)가 바뀌어 규칙 조건이 더는 맞지 않으면 그 규칙이 정했던 칸을 빈 칸(blank — 앱 기본값이 있는 칸은 기본값)으로 돌린다.
  *  - 규칙은 표 순서로 한 바퀴씩, 최대 2바퀴(2바퀴 뒤에도 바뀌면 테스트 실패). 같은 칸을 두 규칙이 다르게 정하면 넣지 않는다.
@@ -113,7 +114,11 @@ function writable(f: ConditionField | undefined, ruleId: string): boolean {
 
 /** 바꿀 것 목록(순수). 같은 칸을 두 규칙이 다르게 정하면 둘 다 빼고 conflicts에 남긴다 */
 export function derive(profile: ConditionProfile): Patch[] {
-  const val = (k: ConditionKey) => profile.fields[k]?.value ?? null;
+  // 근거는 '채워진 답'만(기본값은 사용자가 답한 값이 아니라 근거로 쓰지 않는다 — 처음 상태에서는 규칙이 돌지 않음)
+  const val = (k: ConditionKey) => {
+    const f = profile.fields[k];
+    return !f || f.source === 'default' ? null : (f.value ?? null);
+  };
   const out = new Map<ConditionKey, Patch>();
   const conflicts = new Set<ConditionKey>();
   for (const r of DERIVE_RULES) {

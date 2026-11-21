@@ -1,0 +1,103 @@
+/**
+ * P40 빈 칸 팝업·내 조건 패널의 열림 상태(메모리만, 저장하지 않음). 가벼운 store — 대시보드·상단 바가 import해도 엔진을 끌어오지 않는다.
+ *
+ * - 팝업이 저절로 열리는 때는 둘뿐(0-C): 첫 방문(조건이 하나도 없음, uiPrefs firstVisitDismissed가 아님) · AI 붙여넣기 뒤 판정에 필요한 빈 칸이 남음.
+ *   그 밖에는 [질문으로 채우기]·[빈 칸 질문으로 채우기]로만 연다(reason 'manual').
+ * - '잘 모르겠어요'로 넘긴 항목은 이번 세션 동안 자동 팝업에서 묻지 않는다(skipped, 새로 고침하면 비워짐).
+ * - 내 조건 패널: 열면 주소에 cp=1을 push, 닫으면 뒤로 가기와 같다(우리가 push했으면 history.back, 아니면 cp만 지움).
+ */
+import { create } from 'zustand';
+import type { ConditionGroup } from '../domain/conditionForm';
+
+export type PopupReason = 'first' | 'paste' | 'manual';
+
+export interface ConditionUiState {
+  popup: { reason: PopupReason; opener: HTMLElement | null; at: number } | null;
+  skipped: ReadonlySet<string>;
+  /** 붙여넣기 결과 한 줄(6초 뒤 지움) */
+  pasteNotice: { id: number; text: string } | null;
+  panel: { focusKey: string | null; group: ConditionGroup | null; pushed: boolean; opener: HTMLElement | null; seq: number } | null;
+  /** 이번 실행에서 첫 방문 팝업을 이미 저절로 열었는지(대시보드를 다시 그려도 한 번만) */
+  firstAutoOpened: boolean;
+}
+
+export const useConditionUi = create<ConditionUiState>()(() => ({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false }));
+
+/** 테스트·새 분석용: 메모리 상태 처음으로 */
+export function resetConditionUi(): void {
+  useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false });
+}
+
+const activeEl = (): HTMLElement | null => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
+
+export function openQuestionPopup(reason: PopupReason, opener: HTMLElement | null = activeEl()): void {
+  useConditionUi.setState({ popup: { reason, opener, at: Date.now() } });
+}
+export function closeQuestionPopup(): void {
+  const op = useConditionUi.getState().popup?.opener;
+  useConditionUi.setState({ popup: null });
+  // 닫으면 연 단추로 포커스를 돌려준다
+  if (op && op.isConnected) setTimeout(() => op.isConnected && op.focus(), 0);
+}
+export function skipQuestion(key: string): void {
+  const next = new Set(useConditionUi.getState().skipped);
+  next.add(key);
+  useConditionUi.setState({ skipped: next });
+}
+
+let noticeSeq = 0;
+export function showPasteNotice(text: string): void {
+  noticeSeq += 1;
+  useConditionUi.setState({ pasteNotice: { id: noticeSeq, text } });
+}
+
+// ── 내 조건 패널 + 주소 cp=1 ──────────────────────────────
+
+const PANEL_KEY = 'cp';
+
+export function urlHasPanel(search: string = typeof window === 'undefined' ? '' : window.location.search): boolean {
+  return new URLSearchParams(search).get(PANEL_KEY) === '1';
+}
+function searchWith(search: string, on: boolean): string {
+  const q = new URLSearchParams(search);
+  if (on) q.set(PANEL_KEY, '1');
+  else q.delete(PANEL_KEY);
+  const s = q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
+  return s ? `?${s}` : '';
+}
+
+/** 패널 열기(이미 열렸으면 고를 항목만 바꿈). 주소에 cp=1 push */
+let panelSeq = 0;
+export function openConditionPanel(focusKey: string | null = null, group: ConditionGroup | null = null, opener: HTMLElement | null = activeEl()): void {
+  const cur = useConditionUi.getState().panel;
+  let pushed = cur?.pushed ?? false;
+  if (!cur && typeof window !== 'undefined' && !urlHasPanel()) {
+    window.history.pushState(window.history.state, '', `${window.location.pathname}${searchWith(window.location.search, true)}${window.location.hash}`);
+    pushed = true;
+  }
+  panelSeq += 1;
+  useConditionUi.setState({ panel: { focusKey, group, pushed, opener: cur?.opener ?? opener, seq: panelSeq } });
+}
+
+/** 패널 닫기 = 뒤로 가기와 같은 동작. 연 단추로 포커스를 돌려준다 */
+export function closeConditionPanel(): void {
+  const cur = useConditionUi.getState().panel;
+  if (!cur) return;
+  useConditionUi.setState({ panel: null });
+  const op = cur.opener;
+  if (op && op.isConnected) setTimeout(() => op.isConnected && op.focus(), 0);
+  if (typeof window === 'undefined' || !urlHasPanel()) return;
+  if (cur.pushed) window.history.back();
+  else window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWith(window.location.search, false)}${window.location.hash}`);
+}
+
+/** 뒤로 가기로 cp=1이 사라지면 닫는다(popstate) */
+export function syncPanelWithUrl(): void {
+  if (!urlHasPanel() && useConditionUi.getState().panel) useConditionUi.setState({ panel: null });
+}
+
+/** 새로 고침(처음 들어옴)에 cp=1이 있으면 닫힌 채 시작하고 주소에서 지운다 */
+export function dropPanelFromUrlOnLoad(): void {
+  if (typeof window === 'undefined' || !urlHasPanel()) return;
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWith(window.location.search, false)}${window.location.hash}`);
+}

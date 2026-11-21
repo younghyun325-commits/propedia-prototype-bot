@@ -586,6 +586,26 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P39 A) 테스트 setup은 화면을 그리지 않는 부품 테스트 파일에 화면 묶음을 받지 않는다(용어 목록만), 작업자는 스레드(vite.config `pool: 'threads'`). 지금 지도 사업 카드(대시보드) = 머리 · '미래 모습' · StatTile 3(단계·구역 면적·고시 날짜) ·
   접힌 섹션(inspector/ProjectView `DashProjectBody`, 숫자 규칙 projectCardModel.ts), 고시 수치는 2열 세로 목록. 설정의 계산 화면 설명(StepHeader 설명·InfoNote)은 맨 위 접힌 "어떻게 계산했나요?"로(lib/settingsEmbed + HowCalcSlot portal).
   조건 칩 출처·잠금 = SourceBadge, 출처 이름은 SOURCE_BADGE_LABEL 하나, 활용 방식 이름은 USE_MODE_LABEL("매수 후 …") 하나. 쉬운 설명 첫 등장은 접힌 곳(hidden)보다 보이는 곳이 먼저(termRegistry `isFirstTerm`, 펼침·접힘 때 다시 판정).
+- (P40) **조건 항목(프로필 키 34개)의 이름·묶음·단위·선택지·질문·묻는 순서는 `src/domain/conditionForm.ts` 한 곳**(D54). 프로필 필드 이름(fields.ts `FIELD_DEFS.label`)·칩·패널·팝업·P42 MCP 양식(`toFormSchema`, 화면에서 부르지 않음)이
+  이 파일만 읽는다. 화면 코드에 조건 이름 글자를 박지 않는다(tests/p40-labels-single-source). 묶음 5개(활용·집·입지·교육·자산·대출 정보). 판정에 필요한 항목(`neededForFit`) = 보유 자산(합계)·대출·연소득(실제 자료로 잼).
+  숫자 질문은 이미 있는 구간(lib/quickStart ASSET_RANGES)만, 알맞은 구간이 없으면 `ask`를 두지 않는다(연소득은 패널에서만).
+- (P40) **출처 5가지 = user(내가 고름)·said(내가 말함)·llm(AI가 채움)·derived(답에서 정함)·default(기본값)**(`src/domain/conditionSources.ts`, D55). 덮어쓰기 user > said > llm > derived > default, 같은 출처는 새 값, user는 잠금.
+  P31의 종류별 예외(필수 derived > AI·선호는 AI 그대로)는 없앴다. persist v10(`migrateProfileSources`): user_edited → user, user_stated(질문 3개 구간) → user, user_stated → said, llm_inferred → llm, 알 수 없는 값 → 값 그대로 + llm(v9 → v10에서만).
+  **쓰기 함수 하나 `setCondition(key, value, source, via)`**(덮을 수 없거나 형식이 틀리면 false·아무것도 안 바꿈). 프로필을 바꾸는 곳은 lib/conditionProfileStore뿐(store 초기화 제외, tests/p40-sources). `#c=` 형식은 그대로(출처를 담지 않음).
+- (P40) **자동 채움 규칙표 `src/domain/deriveConditions.ts`**(D56): 집 종류에 아파트 없음 → 평형대 해당 없음 / 오피스텔 없음 → 오피스텔 면적 해당 없음 / 대출 없이 봄 → 대출 종류·연소득·기존 대출 3칸·신용점수 해당 없음.
+  '해당 없음' = 값 null + 필드 `na: true`(빈 칸이 아님, 섹션에는 쓰지 않음 — reconcileProfile이 na 칸은 건너뜀). 근거는 채워진 답(출처가 default가 아닌 칸)만, default·빈 칸·같은 규칙이 정한 칸만 채우고 user·said·llm은 안 바꿈,
+  근거가 바뀌면 다시·사라지면 빈 칸(앱 기본값이 있는 칸은 기본값), 최대 2바퀴, 새 숫자 없음, 신호등 결과를 보지 않음. 보유 자산 합계·가격 기준은 P31 파생 계산(deriveProfile)이 그대로(같은 칸을 두 곳이 정하지 않음).
+  도는 때: resolveProfile(옮기기·맞추기 뒤)·applyConditionChanges·되돌리기·붙여넣기 뒤.
+- (P40) **빈 칸 팝업(components/conditions/QuestionPopup.tsx, 최대 3문항, D57)**: 묻는 항목 = `neededForFit && ask && 빈 칸`(domain/pickQuestions, 순서 ask.order → 같은 order면 비었을 때 노랑·회색 단지 수 → 키), 기본값이 있는 칸은 묻지 않음
+  (첫 방문 = 보유 자산 → 대출 2문항). 답마다 규칙표·빈 칸 다시 고르기, 분모는 줄기만, 4번째 문항 없음, '잘 모르겠어요'는 그 세션 자동 팝업에서 다시 안 물음(lib/conditionUiStore skipped). 끝 화면 내가 답함·답에서 정함·이유 목록.
+  **저절로 열리는 때는 첫 방문(사람·AI가 채운 조건 0개, uiPrefs firstVisitDismissed 아님)과 AI 붙여넣기 뒤 빈 칸이 남을 때뿐**(D59 — V4·D50 "자동 팝업 없음"을 바꿈). 닫기·Esc·[나중에] → firstVisitDismissed.
+  옛 첫 방문 카드·질문 3개 모달(DashboardPage FirstVisitCard·QuestionModal)은 지우지 않고 대시보드에서 안 씀. '동별' 탭 [질문으로 채우기]도 이 팝업.
+- (P40) **내 조건 패널(components/conditions/ConditionPanel.tsx, D58)**: 지도 위 큰 시트, 주소 `cp=1`(열 때 push·닫으면 뒤로 가기·새로 고침하면 지움, S13_URL_KEYS·mergeAppSearch가 cp를 남김). 상단 바 "내 조건 n/m"(n = 기본값·빈 칸이 아닌 항목, lib/conditionPanelModel)이 연다
+  — P38 칩 바 팝오버를 대신함(바뀐 기록·조건 넓혀 보기는 패널 아래 접힌 섹션 `ConditionChipTools`). 창 1100px 이상 두 칸·그보다 좁으면 한 칸. 줄 안 편집 저장 = user, 근거 안내 "'답에서 정함' k개도 다시 정해져요", 저장 뒤 다시 정해진 칸 강조.
+  팝업·패널·붙여넣기 안내는 상단 바 묶음 `ConditionOverlays`(대시보드·설정 공용)가 그리고, 대시보드의 칩 편집 요청(chipEditorRequest)은 패널 그 줄로 연다. 문구는 lib/conditionCopy.ts 한 곳. 글자 예산 question-popup 120·condition-panel 200.
+- (P40) **AI 붙여넣기 입구는 함수뿐(lib/pasteFlow.ts `runPasteFlow` → `applyPastedConditions`, D61)**: said·llm만, 돈·대출(conditionForm aiFill false)은 받지 않음, 규칙표 → 빈 칸 → 팝업 + "AI가 n개를 채웠어요 · 답에서 m개를 정했어요 · 남은 질문 k개".
+  화면 입구는 P41. 앱은 외부 AI를 부르지 않는다. 화면 검사용 빌드에서만 `window.__propediaPaste`(check:dist가 운영 빌드에서 막음).
+- (P40) 대시보드 지도 위 동 칩 줄 없음(D60, 동은 '동별' 탭·동 배지). verify 시간표 맨 위에 기기 부하 한 줄(시작 전 10초 CPU 코어·초·논리 코어·node·vite 수, 코어 1개분 초과면 "부하 있음") — 목표 시간 판정은 부하 없음 측정으로만.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -669,6 +689,9 @@ scripts/future/            P36 schema.ts(zod)·validate.ts(검사)·geo.ts(도�
 data-src/future/           P36 미래 사업 파일(<id>.yaml, geometry/, 추출 후보·철거 후보). data-src/manual/gosi-inbox.yaml·renderings.yaml. src/domain/projectStages.ts·src/data/future.ts(타입)
 src/features/map/state/mapScope.ts P39 지도 범위 상태(gu|dong, d= 주소, push/replace, 3D 예외). src/domain/dongCounts.ts 동별 집계 하나, lib/dongCountsStore.ts·dongCopy.ts
 src/features/map/panel/DongTab.tsx P39 '동별' 탭(구 전체·동 범위), map/dongBadges.ts·DongBadge.tsx 동 배지. docs/plan/P39-dong.md·P39-dong-survey.md
+src/domain/conditionForm.ts P40 조건 항목 한 파일(이름·묶음·질문·toFormSchema), conditionSources.ts(출처 5가지·v10 옮기기), deriveConditions.ts(규칙표), pickQuestions.ts(빈 칸 고르기)
+src/components/conditions/ P40 QuestionPopup.tsx(빈 칸 팝업)·ConditionPanel.tsx(내 조건 패널)·ConditionOverlays.tsx(그리는 자리). lib/conditionUiStore.ts(열림·cp=1)·conditionPanelModel.ts·conditionCopy.ts·pasteFlow.ts
+docs/plan/P40-conditions.md·P40-condition-survey.md P40 항목 표·출처·규칙표·팝업·패널, 고치기 전 조사
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
@@ -1050,6 +1073,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P37 미래 건물 3D·보기 시점·사업 카드·조감도 카드 + P36 후속(lint 캐시·화면별 시간·지금 사업 2곳 자료 체계로·가상 예시 모드)** ← 완료(2026-11-21, 배포 없음, 결정 D39~D46 잠정, 새 관문 없음, 그릴 사업 0건·자료 대기 2건)
 - **P38 지도 대시보드로 뼈대 전환(첫 화면 = 지도·설정 페이지·상단 바·첫 방문 카드·대시보드 부품·사이드바·인스펙터·글자 예산) + P37 후속(900px 검사 속도·편집 규칙 장치·가상 예시 구도)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D46 확정·D47~D50 V1~V4 확정, 새 관문 없음)
 - **P39 강남구 전체에서 시작·동별 집계·동 지도로 들어가기 + P38 후속(테스트 시간·사업 카드·설정 설명 접기·SourceBadge·펼친 상태 쉬운 설명)** ← 완료(2026-11-21, 배포 없음, 결정 D51~D53 확정(영현 위임), 새 관문 없음)
+- **P40 조건 항목 한 파일·출처 5가지(v10)·자동 채움 규칙표·빈 칸 팝업(최대 3문항)·내 조건 패널 + P39 후속(verify 부하 줄·동 칩 줄 제거·은마 고시 숫자)** ← 완료(2026-11-21, 배포 없음, 결정 D54~D61 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1602,3 +1626,20 @@ review:screens 전체 778.6초(P28 288·탭 9·P29 6·P33 7·P34 4·P35 9·P37 9
 verify 3회(커밋 직전 포함): 210.5 · 200.2초 · (보고서) — 위 dev 서버 부하 때문에 목표 140초를 넘었다(같은 부하에서 P39b 커밋 직전 144.3초·test 99.3초).
 해석: 계획서의 "조건 맞음 n · 확인 필요 n"은 P33 D16과 겹쳐 신호등 이름 "조건에 맞아요 · 확인이 필요해요"로. 조건이 없으면 신호등은 판정 규칙대로 노랑(예산 없음)·회색이라 "모두 회색"이 아님 — 동별 탭·배지는 "단지 n"만.
 동별 수는 위치 없는 단지까지 센 수(countMatchingComplexes와 같은 집합)라 그 동 핀 + 위치 없는 단지 = 동별 수. 동 범위 핀은 그 동 + 이웃 동 + 고른 단지. 동 상세는 색별 묶음이 빨강·회색을 보여 "그 밖" 접기를 두지 않았다. 지도 위 동 칩 줄은 그대로 두었다(누르면 동 들어가기).
+
+**2026-11-21 · P40** — 조건 항목 한 파일·출처 5가지·자동 채움 규칙표·빈 칸 팝업·내 조건 패널 + P39 후속. 배포 없음(push·vercel·remote 변경 안 함). 시작: f9a7ef9, git 깨끗(영현 자료 커밋 없음, data-src/raw/gosi/에 은마 PDF가 들어 있음, 옛 stash 그대로),
+테스트 2,146개(+1 건너뜀)·lint 경고 29·첫 화면 108.2KB·엔트리 gzip -9 28.01KB. **작업 내내 다른 Claude 세션 4개가 코어 약 5개분을 써(node 아님) verify가 모두 "부하 있음"으로 찍혔다.**
+A-1: verify 시간표 맨 위 기기 부하 한 줄(시작 전 10초 os.cpus() 코어·초·논리 코어 16·node·vite 수, 코어 1개분 초과면 부하 있음). test 단계는 같은 부하에서 91~100초(P39 끝 135초). 한 번 353초가 나왔지만 같은 코드로 다시 재면 92초(부하 흔들림).
+A-2: 대시보드 지도 위 동 칩 줄 제거(숨긴 기존 홈 S13은 그대로). 동은 '동별' 탭 줄(키보드로 닿는 버튼)·동 배지로 고른다. 대시보드에서 동 칩에 기대던 검사 항목은 STACK_P31.md '동 칩' 높이 열(18행, 대시보드는 0)뿐이고 P30 규제 칩 겹침의 동 칩 대상은 숨긴 기존 홈에만 있다(검사 수 변화 0).
+A-3: 은마(seoul-2025-655) gosi:extract(44쪽, 해시 기록) → 영현님 확인값 6개를 쪽 글자로 대조해 모두 찾음(10쪽 49층·183.0m·331.94%·50%·5,893세대, 1쪽 243,552.6㎡) → 사업 파일, 검토 전, 도형 없어 자료 대기(구역 도형만). 세대수 메모("건축위원회 심의에서 최종 결정")는 스키마에 칸이 없어 파일 주석에만.
+**추출기가 세대수 후보 22개 중 2쪽의 '4'를 자동으로 채웠다**(후보 하나일 때만 채우는 규칙인데 종류 필터 뒤 하나로 본 듯 — 바꿨고, 추출기는 고치지 않음).
+B: docs/plan/P40-condition-survey.md(항목 34개·이름 섞인 곳·출처 대응·쓰는 곳·판정 필요 항목 영향 — 시나리오 1 대출·연소득을 비우면 158곳, 시나리오 3 보유 자산을 비우면 38곳이 노랑으로·확실한 관계).
+C(P40b 33d6ef4): domain/conditionForm(묶음 5개, 이름 정리 — 가격 기준 하나·오피스텔 면적·대출도 봄/대출 없이 봄·비어 있어요), conditionSources(5가지·v10), setCondition, deriveConditions(규칙 3개 '해당 없음', 근거는 채워진 답만),
+pickQuestions(첫 방문 = 보유 자산 → 대출 2문항, 시나리오 1~4는 0문항). 판정 변경 없음(시나리오 4개 수 = P39, tests/p40-counts-unchanged).
+D·E·F(P40c): 빈 칸 팝업(첫 방문 저절로, D59), 내 조건 패널(cp=1, 1100px 두 칸), 상단 바 "내 조건 n/m"(P38 칩 바 팝오버 대신), 붙여넣기 입구 함수(화면 없음, D61), 범례 [넣기] → 패널 그 줄.
+끝: 테스트 2,245개(+1 건너뜀, +99), lint 0 오류·경고 29, 첫 화면 108.8KB·엔트리 gzip -9 28.91KB(+0.90 — store의 v10 출처 옮기기), 지도 묶음 335.2KB 그대로, 지연 묶음 대시보드 1.64·설정 4.24·상단 바 3.86(+0.96, 패널·팝업 자리)·
+팝업 2.65·패널 3.63·미래 레이어 1.45KB. review:screens 전체 816.8초 실패 0(가로 넘침 0·P28 288·탭 9·P31 겹침 18·P33 7·P34 4·P35 9·P38 18장·P39 12장·P40 27건 + 캡처 10장), 글자 예산 question-popup·condition-panel 통과,
+left-panel 68·103·107자 그대로. verify 4회 145.0·139.0·(3회째 패널 폭 테스트 흔들림으로 test 실패 → 고침)·145.5초 — 모두 부하 있음이라 목표 140초 판정 보류. review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54).
+결정 D54~D61 확정(영현 위임). 새 관문 없음. **편집 도구 밖 방법으로 고친 저장소 파일 1개**(tests/p40-eunma.test.ts 한 줄을 sed로 — 내용은 의도대로, 이후 편집 도구만).
+해석: 기본값이 있는 칸(활용 방식·집 종류·평형대)은 빈 칸이 아니라 첫 방문에 묻지 않는다(지시 C-4 그대로, D57 — 영현 판단 대기). 규칙표 근거에서 기본값을 뺐다(앱 기본값 '아파트'로 오피스텔 면적을 해당 없음으로 정하지 않게).
+옛 질문 3개 구간 값(user_stated)은 사용자가 질문에 답한 것이라 user로 옮겼다(잠금이 생겨 S02 세부 입력이 합계를 바로 덮지 않고 제안이 됨). 은마는 도형이 없어 지도·사업 목록에 없고 등록 고시 피드 항목으로만 보인다(캡처 p40-eunma-card).

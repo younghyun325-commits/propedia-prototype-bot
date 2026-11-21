@@ -21,6 +21,10 @@ export const TEXT_BUDGET_AREAS = [
   'first-visit-card',
   'settings-content',
   'map-controls',
+  /** P40 D-4 빈 칸 팝업(질문 40자·선택지 12자는 conditionForm 검사, 끝 화면 기본 상태 120자) */
+  'question-popup',
+  /** P40 E-5 내 조건 패널 기본 상태 */
+  'condition-panel',
 ] as const;
 export type TextBudgetArea = (typeof TEXT_BUDGET_AREAS)[number];
 
@@ -36,4 +40,8 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'first-visit-card': null,
   'settings-content': null,
   'map-controls': null,
+  /** 이름·숫자(data-role="name")를 뺀 글자. 질문 화면(질문 + 선택지 5개 + 잘 모르겠어요)도 이 안 */
+  'question-popup': 120,
+  /** 이름·값·숫자(data-role="name")를 뺀 글자 */
+  'condition-panel': 200,
 };

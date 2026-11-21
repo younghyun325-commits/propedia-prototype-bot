@@ -1357,17 +1357,16 @@ async function main(): Promise<void> {
         };
         const bjdOnly = `/?bjd=${fav?.bjd_code ?? ''}`;
         const dashSel = s13Query ? `/${s13Query}` : '/';
+        // P40 D-3(D59): 첫 방문은 첫 방문 카드·질문 3개 모달 대신 빈 칸 팝업이 저절로 열린다(팝업 캡처·글자 예산은 P40 절)
         await step('P38 첫 화면(조건 없음)', async () => {
           await prep(1280, 1, null);
-          await goto('/', '[data-testid="first-visit-card"]', 2000);
+          await goto('/', '[data-testid="question-popup"]', 2000);
           // 검사 탭이 저장소를 비우는 사이 앞 화면이 남긴 값 때문에 뜨는 복구 안내(실제 첫 방문에는 없음)는 닫고 찍는다
           await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
           await sleep(400);
-          await measure('조건 없음·첫 방문 카드');
-          await snap('p38-dashboard-first-1280.png', '조건 없음: 첫 방문 카드(질문 팝업 자동으로 안 뜸)');
-          await click('[data-testid="first-visit-fill"]');
-          await waitSel('[data-testid="question-modal"]', 500);
-          await snap('p38-question-modal-1280.png', '[질문으로 채우기] → 지도 위 질문 3개 모달');
+          await snap('p38-dashboard-first-1280.png', '조건 없음: 빈 칸 팝업이 저절로 열림(P40, 옛 첫 방문 카드 대신)');
+          await click('[data-testid="question-later"]');
+          await measure('조건 없음·팝업 닫은 뒤');
         });
         await step('P38 조건 있음', async () => {
           await prep(1280, 1, 'baseline');
@@ -1383,7 +1382,8 @@ async function main(): Promise<void> {
           await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
           await sleep(300);
           await click('[data-testid="my-conditions"]', 1500);
-          await snap('p38-mycond-popover-1280.png', "'내 조건' → P31 칩 바 팝오버");
+          await waitSel('[data-testid="condition-panel"]', 500);
+          await snap('p38-mycond-panel-1280.png', "'내 조건 n/m' → 내 조건 패널(P40, 옛 칩 바 팝오버 대신)");
         });
         await step('P38 단지 선택', async () => {
           await prep(1280, 1, 'baseline');
@@ -1606,6 +1606,162 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P39 글자 예산 문제 ${probs.length}건, 넘침·겹침 ${bad.length}건(docs/review/DONG_P39.md)`);
       } else console.log(`P39 캡처 ${rows.length}장·글자 예산 ${budgets.length}개 영역 통과`);
+    }
+    // P40 I-2·I-3 빈 칸 팝업(문항·끝 화면)·내 조건 패널(두 칸·한 칸) × 900·1280·1440 × 글자 3단계: 가로 넘침·패널 모양·글자 예산 + 캡처 10장
+    if (runs('p40') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; layout: string | null; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number, preset: PresetId | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear();${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', ...prefs }))}); true`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const open = async (url: string, sel: string, extra = 900) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitFor(sel);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const measure = async (state: string, area: string) => {
+        const ms = (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area);
+        for (const m of ms) budgets.push({ state, ...m });
+        return ms;
+      };
+      const combo = async (state: string, width: number, scale: number, area: string, wantLayout?: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const layout = await evalJs<string | null>(`document.querySelector('[data-testid="condition-panel"]')?.getAttribute('data-layout') ?? null`);
+        const ms = await measure(`${state} ${width}×${scale}`, area);
+        const problems = [
+          ...(r.overflow ? ['가로 넘침'] : []),
+          ...(ms.length ? [] : [`${area} 영역 없음`]),
+          ...budgetProblems(ms).map((p) => `${p.area} ${p.detail}`),
+          ...(wantLayout && layout !== wantLayout ? [`패널 모양 ${layout} ≠ ${wantLayout}`] : []),
+        ];
+        combos.push({ state, width, scale, overflow: r.overflow, layout, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P40] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25]) {
+          await step(`P40 팝업 ${width}×${scale}`, async () => {
+            await prep(width, scale, null);
+            await open('/', '[data-testid="question-popup"]', 700);
+            await combo('팝업 문항', width, scale, 'question-popup');
+            if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/2');
+            await click('[data-testid="question-option-r3"]');
+            await click('[data-testid="question-option-none"]');
+            await waitFor('[data-testid="question-done"]', 5000);
+            await combo('팝업 끝 화면', width, scale, 'question-popup');
+          });
+          await step(`P40 패널 ${width}×${scale}`, async () => {
+            await prep(width, scale, 'baseline', { firstVisitDismissed: true });
+            await open('/', MAP, 600);
+            await click('[data-testid="my-conditions"]', 900);
+            await waitFor('[data-testid="condition-panel"]', 10_000);
+            await combo('패널', width, scale, 'condition-panel', width >= 1100 ? 'two' : 'one');
+            if (width === 900 && scale === 1) await snap('p40-panel-900.png', '900px: 한 칸(위 묶음 탭)');
+          });
+        }
+      await step('P40 첫 방문 팝업 캡처', async () => {
+        await prep(1280, 1, null);
+        await open('/', '[data-testid="question-popup"]', 900);
+        await snap('p40-popup-first-q1-1280.png', '첫 방문 1/2(보유 자산 구간)');
+        await click('[data-testid="question-option-r3"]');
+        await click('[data-testid="question-option-none"]');
+        await waitFor('[data-testid="question-done"]', 5000);
+        await click('[data-testid="question-done-reasons"] button', 500);
+        await snap('p40-popup-first-done-1280.png', '끝 화면: 내가 답함 2 · 답에서 정함 6, "답에서 정한 것 보기" 펼침');
+      });
+      await step('P40 붙여넣기 뒤 팝업', async () => {
+        await prep(1280, 1, null, { firstVisitDismissed: true });
+        await open('/', MAP, 800);
+        await evalJs(`window.__propediaPaste([{ key: 'listing.use', value: 'jeonse', said: true }, { key: 'listing.assetTypes', value: ['apartment'], said: false }]); true`);
+        await waitFor('[data-testid="question-popup"][data-reason="paste"]', 10_000);
+        await sleep(600);
+        await snap('p40-popup-after-paste-1280.png', 'AI 붙여넣기 뒤 남은 질문(1/2) + 안내 "AI가 2개를 채웠어요 · 답에서 1개를 정했어요 · 남은 질문 2개"');
+      });
+      await step('P40 패널·상단 바·동 칩 없음 캡처', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
+        await open('/', MAP, 1000);
+        const chips = await evalJs<boolean>(`!!document.querySelector('[data-testid="dong-chips"]')`);
+        if (chips) throw new Error('대시보드에 동 칩 줄이 있어요');
+        await snap('p40-gu-no-dong-chips-1280.png', '강남구 전체: 지도 위 동 칩 줄 없음(동별 탭·동 배지로 고름)');
+        await snap('p40-topbar-conditions-1280.png', '상단 바 "내 조건 n/m"');
+        await click('[data-testid="my-conditions"]', 900);
+        await waitFor('[data-testid="condition-panel"]', 10_000);
+        await click('[data-testid="panel-group-money"]', 500);
+        await snap('p40-panel-money-1280.png', '두 칸, 자산 묶음: 출처 배지 내가 고름·답에서 정함·기본값');
+        await click('[data-testid="panel-group-loan"]', 400);
+        await click('[data-testid="condition-row-funding.loanChoice"] [data-testid="condition-row-edit"]', 400);
+        await evalJs(`(() => { const b = [...document.querySelectorAll('[data-testid="panel-editor-funding.loanChoice"] button')].find((x) => x.textContent === '대출 없이 봄'); b && b.click(); return true; })()`);
+        await click('[data-testid="panel-editor-save"]', 600);
+        await click('[data-testid="condition-row-funding.loanChoice"] [data-testid="condition-row-edit"]', 600);
+        await snap('p40-panel-edit-derived-hint-1280.png', "[바꾸기] + \"이 값을 바꾸면 '답에서 정함' k개도 다시 정해져요\"(시나리오 1은 연소득 등을 넣어 두어 비어 있던 2칸), 다시 정해진 칸 강조");
+      });
+      await step('P40 은마 고시(자료 대기)', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
+        // 화면 검사용 빌드는 가상 예시 자료를 읽는다 — 실제 미래 사업·등록함 고시를 보려면 검사 키(P37)
+        await evalJs(`localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`);
+        await open('/', MAP, 800);
+        await click('#left-tab-projects', 500);
+        await click('[data-testid="dash-projects-view-notices"]', 600);
+        // 피드는 7개까지 보이고 나머지는 [더 보기] 안(은마 고시는 날짜가 이른 편)
+        await evalJs(`document.querySelector('[data-testid="feed-list-more"]')?.click(); true`);
+        await sleep(500);
+        await waitFor('[data-testid="feed-card"][data-doc*="seoul-2025-655"]', 5000);
+        await evalJs(`document.querySelector('[data-testid="feed-card"][data-doc*="seoul-2025-655"]').scrollIntoView({ block: 'center' }); true`);
+        await sleep(400);
+        await snap('p40-eunma-card-1280.png', '은마: 구역 도형이 없어 지도·사업 목록에는 없고(자료 대기) 등록한 고시 두 건이 고시 피드 항목으로만 보임');
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P40 빈 칸 팝업·내 조건 패널',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p40`)가 잰다. 캡처는 docs/screens/review/p40-*.png(git에 넣지 않음).',
+        `검사: 팝업(문항·끝 화면)·패널 × 900·1280·1440 × 글자 3단계 = ${combos.length}건. 가로 넘침 없음, 글자 예산(question-popup 120자·condition-panel 200자, 이름·숫자 제외), 패널은 1100px 이상 두 칸·그보다 좁으면 한 칸.`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 패널 모양 | 문제 |',
+        '|---|---:|---:|---|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.layout ?? '-'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름·숫자 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 | 한도 |',
+        '|---|---|---:|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} | ${b.area === 'question-popup' ? 120 : 200} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'COND_P40.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P40 팝업·패널 문제 ${bad.length}건(docs/review/COND_P40.md)`);
+      } else console.log(`P40 팝업·패널 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
   } finally {
     try {

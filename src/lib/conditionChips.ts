@@ -26,6 +26,8 @@ export const VIA_LABEL: Record<Via, string> = {
   migration: '옮김',
   ai: 'AI 대화',
   link: '링크',
+  popup: '빈 칸 질문',
+  panel: '내 조건',
 };
 
 export const LOCKED_TEXT = LOCKED_LABEL;

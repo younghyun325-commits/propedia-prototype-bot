@@ -60,8 +60,13 @@ describe('P40 C-3 규칙표', () => {
 });
 
 describe('P40 C-3 규칙마다', () => {
-  it('집 종류 = 아파트만 → 오피스텔 면적 해당 없음(처음 상태부터)', () => {
+  it('처음 상태(모두 기본값)에서는 규칙이 돌지 않는다(기본값은 답이 아님)', () => {
     const r = applyDerive(fresh(), { now: NOW });
+    expect(r.patches).toEqual([]);
+    expect(r.profile.fields['regions.officetelBand']!.na).toBeUndefined();
+  });
+  it('집 종류 = 아파트만(답함) → 오피스텔 면적 해당 없음', () => {
+    const r = applyDerive(withF(fresh(), 'listing.assetTypes', ['apartment'], 'user'), { now: NOW });
     const f = r.profile.fields['regions.officetelBand']!;
     expect(f).toMatchObject({ value: null, na: true, source: 'derived' });
     expect(ruleOf(f)).toBe('no-officetel');
@@ -117,7 +122,10 @@ describe('P40 C-3 규칙마다', () => {
   it('근거 칸에 기댄 답에서 정함 칸 목록(패널 "다시 정해져요" 안내)', () => {
     const p = applyDerive(withF(fresh(), 'funding.loanChoice', 'none', 'user'), { now: NOW }).profile;
     expect(dependentsByRule(p, 'funding.loanChoice').sort()).toEqual([...NO_LOAN_KEYS].sort());
-    expect(dependentsByRule(p, 'listing.assetTypes')).toEqual(['regions.officetelBand']);
+    // 집 종류는 기본값이라 근거가 아니다
+    expect(dependentsByRule(p, 'listing.assetTypes')).toEqual([]);
+    const q = applyDerive(withF(p, 'listing.assetTypes', ['apartment'], 'user'), { now: NOW }).profile;
+    expect(dependentsByRule(q, 'listing.assetTypes')).toEqual(['regions.officetelBand']);
   });
 });
 
@@ -126,8 +134,11 @@ describe('P40 C-3 store에서 도는 때(setCondition·붙여넣기·마이그�
     localStorage.clear();
     useAnalysisStore.setState({ ...emptySections(), conditionProfile: null });
   });
-  it('처음 만들 때(마이그레이션·옮기기 뒤) 돈다', () => {
-    expect(ensureProfile().fields['regions.officetelBand']!.na).toBe(true);
+  it('처음 만들 때(마이그레이션·옮기기 뒤) 돈다: 옮긴 답(내가 고름)이 근거면 정한다', () => {
+    expect(ensureProfile().fields['regions.officetelBand']!.na).toBeUndefined();
+    localStorage.clear();
+    useAnalysisStore.setState({ ...emptySections(), funding: { loanChoice: 'none' }, conditionProfile: null });
+    expect(ensureProfile().fields['loanCommon.annualIncomeMan']!.na).toBe(true);
   });
   it('setCondition 뒤 돌고, 섹션 계산 숫자는 바뀌지 않는다', () => {
     const before = JSON.stringify({ ...useAnalysisStore.getState().loanCommon, ...useAnalysisStore.getState().funding });
@@ -143,13 +154,15 @@ describe('P40 C-3 store에서 도는 때(setCondition·붙여넣기·마이그�
   });
   it('묶음 바꾸기(applyConditionChanges)의 결과에 규칙표가 정한 칸이 담긴다', () => {
     const out = applyConditionChanges([{ key: 'listing.assetTypes', value: ['officetel'], source: 'user' }], 'chip');
-    // 아파트 평형대는 해당 없음(새로 정함), 오피스텔 면적은 해당 없음을 풀어 빈 칸으로(되돌림)
-    expect(out.derived.map((x) => [x.key, x.ruleId, !!x.clear]).sort()).toEqual([
-      ['regions.band', 'no-apartment', false],
-      ['regions.officetelBand', 'no-officetel', true],
-    ]);
+    // 아파트 평형대는 해당 없음(새로 정함)
+    expect(out.derived.map((x) => [x.key, x.ruleId, !!x.clear])).toEqual([['regions.band', 'no-apartment', false]]);
     expect(useAnalysisStore.getState().conditionProfile!.fields['regions.band']!.na).toBe(true);
-    // 오피스텔 면적은 해당 없음에서 기본값으로 돌아간다
-    expect(useAnalysisStore.getState().conditionProfile!.fields['regions.officetelBand']).toMatchObject({ source: 'default', value: ['O2'] });
+    // 아파트만으로 바꾸면 아파트 평형대는 기본값으로 돌아가고 오피스텔 면적이 해당 없음
+    const back = applyConditionChanges([{ key: 'listing.assetTypes', value: ['apartment'], source: 'user' }], 'chip');
+    expect(back.derived.map((x) => [x.key, x.ruleId, !!x.clear]).sort()).toEqual([
+      ['regions.band', 'no-apartment', true],
+      ['regions.officetelBand', 'no-officetel', false],
+    ]);
+    expect(useAnalysisStore.getState().conditionProfile!.fields['regions.band']).toMatchObject({ source: 'default', value: ['30'] });
   });
 });

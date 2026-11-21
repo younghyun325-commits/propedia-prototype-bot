@@ -3,9 +3,9 @@
  * (출처 이름은 SOURCE_BADGE_LABEL 하나, 활용 방식은 USE_MODE_LABEL "매수 후 …" 하나 — 옛 'AI가 추측'·'AI 대화에서 내가 말함'·'전세 놓기' 없음).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import DashTopBarExtras from '../src/components/DashTopBarExtras';
+import ConditionChipBar from '../src/components/conditions/ConditionChipBar';
 import { installFetch } from './helpers/smokeHarness';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { useAnalysisStore, emptySections } from '../src/store/analysis';
@@ -40,19 +40,17 @@ describe('P39 A-4 이름 하나', () => {
   });
 });
 
-describe('P39 A-4 팝오버 칩 = SourceBadge', () => {
+describe('P39 A-4 조건 칩 = SourceBadge(P40부터 대시보드는 패널, 칩 바는 S12·S14·질문 3개 확인 화면)', () => {
   it('출처·잠금이 SourceBadge 안에, 고치기 그대로', async () => {
     render(
       <MemoryRouter>
-        <DashTopBarExtras />
+        <ConditionChipBar screen="S14" wrap />
       </MemoryRouter>,
     );
-    await screen.findByTestId('my-conditions');
     act(() => {
       applyConditionChanges([{ key: 'listing.use', value: 'jeonse', source: 'user' }], 'chip');
     });
-    fireEvent.click(screen.getByTestId('my-conditions'));
-    const pop = await screen.findByTestId('my-conditions-popover');
+    const pop = await screen.findByTestId('condition-chip-bar');
     await waitFor(() => expect(within(pop).getByTestId('condition-chip-listing.use')).toBeTruthy(), { timeout: 10_000 });
     const chips = [...pop.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"][data-testid^="condition-chip-"]')];
     expect(chips.length).toBeGreaterThan(3);

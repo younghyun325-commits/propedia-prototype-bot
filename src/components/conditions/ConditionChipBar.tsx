@@ -346,6 +346,37 @@ function CountText({ calc }: { calc: ConditionCalc }) {
   );
 }
 
+/**
+ * P40 내 조건 패널 아래 접힌 섹션: 칩 없이 개수·바뀐 기록·알림(되돌리기)·제안·조건 넓혀 보기(P31·P32 그대로).
+ * 대시보드에서는 상단 바 '내 조건'이 이 칩 바 팝오버 대신 패널을 연다(같은 항목을 두 번 보이지 않게).
+ */
+export function ConditionChipTools() {
+  const calc = useConditionCalc();
+  const [hist, setHist] = useState<HTMLElement | null>(null);
+  const historyN = calc.profile.history.filter((b) => b.lines.length > 0).length;
+  return (
+    <div data-testid="condition-tools" className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CountText calc={calc} />
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded-control px-2 py-1 text-xs font-medium text-ink-sub hover:bg-surface"
+          onClick={(e) => setHist(e.currentTarget)}
+          data-testid="condition-history-open"
+        >
+          <IconHistory width={14} height={14} />
+          기록 {historyN}
+        </button>
+      </div>
+      <NoticeLine />
+      <Suggestions calc={calc} />
+      {calc.relax && <RelaxPanel relax={calc.relax} />}
+      {hist && <HistoryDialog calc={calc} anchor={hist} onClose={() => setHist(null)} />}
+    </div>
+  );
+}
+
 /** wrap: 칩을 여러 줄로 모두 보임(질문 3개 확인 화면 — 요약 버튼으로 접지 않음) */
 export default function ConditionChipBar({ screen, wrap = false }: { screen: 'S12' | 'S13' | 'S14' | 'quick3'; wrap?: boolean }) {
   const calc = useConditionCalc();

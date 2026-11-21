@@ -345,6 +345,20 @@ export function fundingDetailPatch(patch: Partial<FundingInput>): Partial<Fundin
   return { ...patch, totalAssetsMan: undefined };
 }
 
+/**
+ * P40 E-1 [모두 지우기](확인 대화상자 뒤): 모든 조건 칸을 섹션에서 지우고(자동값으로) 프로필을 새로 만든다.
+ * 보유 자산·대출 정보도 지운다. 즐겨찾기·연락 준비는 그대로.
+ */
+export function clearAllConditions(): void {
+  const st = useAnalysisStore.getState();
+  let s = sectionsOf(st);
+  for (const d of FIELD_DEFS) s = d.write(s, null);
+  s = { ...s, funding: { ...s.funding, chosen: null } };
+  const now = nowIso();
+  const fresh = profileFromSections(s, { now, batchId: newBatchId(), note: false });
+  useAnalysisStore.setState({ ...s, conditionProfile: applyDerive(fresh, { now, blank: blankOf(s, now) }).profile, updatedAt: Date.now() });
+}
+
 /** 필드 목록(칩·기록 화면) */
 export const CONDITION_FIELD_DEFS = FIELD_DEFS;
 export type { Change };

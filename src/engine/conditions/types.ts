@@ -7,7 +7,7 @@
 import type { Source } from '../../domain/conditionSources';
 export type { Source };
 /** 어디서 바꿨는지(이력). 'ai'·'link'는 P39에서 쓴다(이번에는 타입·합치기 규칙만) */
-export type Via = 'quick3' | 'chip' | 'detail' | 'relax' | 'migration' | 'ai' | 'link';
+export type Via = 'quick3' | 'chip' | 'detail' | 'relax' | 'migration' | 'ai' | 'link' | 'popup' | 'panel';
 
 export interface ConditionField<T = unknown> {
   value: T | null;

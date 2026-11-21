@@ -40,10 +40,12 @@ describe('P38 C-2 첫 방문 카드', () => {
     const chips = buildChips(p, { dongName: (b) => b, limitTarget: 'max_purchase' });
     expect(filledConditionCount(chips), JSON.stringify(chips.map((c) => [c.key, c.source]))).toBe(0);
   });
-  it('자동 팝업 없음: 대시보드는 모달 상태를 false로 시작하고, 첫 화면 주소에서 질문 화면으로 보내지 않는다', () => {
+  it('P40(D59)로 바뀜: 첫 방문은 옛 모달 대신 빈 칸 팝업을 저절로 연다(질문 화면 주소로 보내지 않음, 카드·옛 모달은 대시보드에서 안 씀)', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'dashboard', 'DashboardPage.tsx'), 'utf8');
-    expect(src).toMatch(/const \[modal, setModal\] = useState\(false\)/);
+    expect(src).toMatch(/openQuestionPopup\('first', null\)/);
     expect(src).not.toMatch(/quick=/);
+    expect(src).not.toMatch(/<QuestionModal /);
+    expect(src).not.toMatch(/<FirstVisitCard /);
   });
 });
 
