@@ -4,6 +4,7 @@
  */
 import type { Rule } from '../data/types';
 import { isBlocked, priceBandCap } from './rules';
+import { withJosa } from '../lib/josa';
 import {
   annualPayment,
   floorTo100,
@@ -212,7 +213,7 @@ function stressRateOf(
       // §3-4: 고정형·혼합형·주기형 적용 비율이 확인 전이면 변동금리와 같은 1.0으로 계산(한도가 줄어드는 쪽)
       t.warn(
         'stress_factor_unverified',
-        `${f.rule.label}을 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
+        `${withJosa(f.rule.label, '을/를')} 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
         f.rule.rule_key,
       );
     } else {

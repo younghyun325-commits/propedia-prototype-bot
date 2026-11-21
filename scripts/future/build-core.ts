@@ -113,6 +113,7 @@ export function futureProjectsFile(
         };
       }),
       demolish: [...p.demolish].sort(),
+      demolish_basis: p.demolish_basis ? { source: p.demolish_basis.source, page: p.demolish_basis.page } : null,
       heights: heightsOf(p, o),
       zone: v.zones?.get(p.id) ? roundPolys(v.zones.get(p.id)!) : [],
       geometry_source: p.geometry.source,

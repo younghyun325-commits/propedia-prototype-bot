@@ -72,6 +72,8 @@ export interface FutureProjectOut {
   renderings: FutureRenderingOut[];
   /** 사람이 확인한 철거 건물 id(지금 건물 id, P36 A-2) */
   demolish: string[];
+  /** P42 A-0 철거 목록 근거(출처 id·쪽). 없으면 null */
+  demolish_basis: { source: string; page: number } | null;
   /** P37 높이(A = 구역 하나 building_id null·floors = 최고 층수, B = 동마다). 빌드 결과 그대로 — 화면에서 다시 계산하지 않는다 */
   heights: FutureHeightOut[];
   /** P37 구역 도형(MultiPolygon 좌표, 소수 6자리) — "1km 안" 거리·라벨 자리에 쓴다(future-buildings.geojson 없이) */

@@ -46,6 +46,8 @@
     "future:fixture": "tsx scripts/future/build-fixture.ts",
     "build:mcp": "tsx scripts/mcp/bundle.ts",
     "mcp:smoke": "tsx scripts/mcp/smoke.ts",
+    "mcp:check-remote": "tsx scripts/mcp/checkRemote.ts",
+    "size:report": "tsx scripts/review/size-report.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",
@@ -89,6 +91,7 @@
     "react-dom": "18.3.1",
     "react-map-gl": "8.1.3",
     "react-router-dom": "7.18.5",
+    "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {
@@ -127,8 +130,7 @@
     "vite": "8.3.8",
     "vitest": "5.1.0",
     "vitest-axe": "0.1.0",
-    "yaml": "2.9.1",
-    "zod": "4.6.7"
+    "yaml": "2.9.1"
   },
   "engines": {
     "node": ">=20"

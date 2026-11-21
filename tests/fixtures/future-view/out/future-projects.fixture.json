@@ -85,6 +85,7 @@
     "b1983202628614448146200000000",
     "b1994202652954448233100000000"
    ],
+   "demolish_basis": null,
    "heights": [
     {
      "building_id": null,
@@ -185,6 +186,7 @@
    },
    "renderings": [],
    "demolish": [],
+   "demolish_basis": null,
    "heights": [
     {
      "building_id": "d101",

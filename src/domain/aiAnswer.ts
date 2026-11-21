@@ -8,7 +8,7 @@
  *  앞뒤 글(AI의 설명)은 무시한다. 받는 항목·값 검사는 링크와 같다(돈·대출·모르는 키·틀린 값은 버린 목록). said가 없으면 AI가 채움(llm).
  * 붙여 넣은 글은 저장하지 않는다 — 이 함수는 읽기만 하고, 읽은 조건 값만 돌려준다.
  */
-import { DROP_REASON_TEXT, extractLinkPayload, formToProfileValue, isLinkableKey, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
+import { DROP_REASON_TEXT, extractLinkPayload, formToProfileValueDetailed, isLinkableKey, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
 import { conditionDef } from './conditionForm';
 
 export const AI_ANSWER_MAX = 20_000;
@@ -76,9 +76,10 @@ export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver }
     }
     const f = raw && typeof raw === 'object' && !Array.isArray(raw) && 'value' in (raw as object) ? (raw as { value: unknown; said?: unknown }) : { value: raw };
     if (f.value === null || f.value === undefined || f.value === '') continue;
-    const v = formToProfileValue(key, f.value, opts);
-    if (!v) {
-      out.dropped.push({ key, reason: 'bad_value' });
+    const v = formToProfileValueDetailed(key, f.value, opts);
+    if (v.outside.length) out.dropped.push({ key, reason: 'outside_gangnam' });
+    if (!v.ok) {
+      if (v.reason !== 'outside_gangnam') out.dropped.push({ key, reason: v.reason });
       continue;
     }
     out.entries[key] = { value: v.value, s: f.said === true ? 'said' : 'llm' };

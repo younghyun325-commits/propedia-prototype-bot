@@ -13,6 +13,7 @@ import { CONDITION_DEFS, conditionDef } from './conditionForm';
 import { fieldDef } from '../engine/conditions/fields';
 import type { ConditionProfile, Source } from '../engine/conditions/types';
 import { PREFERENCES } from '../config/preferences';
+import { dongCodeOf, dongNameOf, resolveDong } from './dongNames';
 
 export const LINK_HASH_KEY = 'c';
 export const LINK_VERSION = 2;
@@ -28,12 +29,13 @@ export interface LinkEntry {
   value: unknown;
   s: LinkSource;
 }
-export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source';
+export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source' | 'outside_gangnam';
 export const DROP_REASON_TEXT: Record<DropReason, string> = {
   unknown_key: '모르는 항목이에요',
   not_allowed: '돈·대출 정보는 링크로 받지 않아요',
   bad_value: '값의 형식이 맞지 않아요',
   bad_source: '누가 정한 값인지 알 수 없어요',
+  outside_gangnam: '강남구 동이 아니에요',
 };
 export interface DroppedEntry {
   key: string;
@@ -72,6 +74,35 @@ const isPrefKey = (k: string) => k.startsWith('pref.');
 
 export type DongResolver = (nameOrCode: string) => string | null;
 
+/** 양식 값 → 프로필 값, 못 받으면 까닭. 관심 동은 강남구 밖 이름만 따로 버리고 나머지는 받는다(outside: 버린 동 이름) */
+export function formToProfileValueDetailed(
+  key: string,
+  form: unknown,
+  opts: { dongCode?: DongResolver } = {},
+): { ok: true; value: unknown; outside: string[] } | { ok: false; reason: DropReason; outside: string[] } {
+  if (key === 'conditions.dongs') {
+    const arr = Array.isArray(form) ? form : typeof form === 'string' ? [form] : null;
+    if (!arr) return { ok: false, reason: 'bad_value', outside: [] };
+    const codes: string[] = [];
+    const outside: string[] = [];
+    for (const x of arr) {
+      if (typeof x !== 'string') return { ok: false, reason: 'bad_value', outside: [] };
+      // P42 A-4: 동 이름 표(domain/dongNames)로 바꾼다 — 지도 자료를 기다리지 않는다
+      const r = resolveDong(x);
+      const c = r.ok ? r.code : (opts.dongCode?.(x.trim()) ?? null);
+      if (c && dongNameOf(c)) {
+        if (!codes.includes(c)) codes.push(c);
+      } else if (!r.ok && r.reason === 'outside') outside.push(x.trim());
+      else return { ok: false, reason: 'bad_value', outside };
+    }
+    if (!codes.length) return outside.length ? { ok: false, reason: 'outside_gangnam', outside } : { ok: false, reason: 'bad_value', outside };
+    const v = formToProfileValue(key, codes);
+    return v ? { ok: true, value: v.value, outside } : { ok: false, reason: 'bad_value', outside };
+  }
+  const v = formToProfileValue(key, form, opts);
+  return v ? { ok: true, value: v.value, outside: [] } : { ok: false, reason: 'bad_value', outside: [] };
+}
+
 /** 양식 값(AI·붙여넣기·MCP가 보내는 값) → 프로필 값. 틀리면 null */
 export function formToProfileValue(key: string, form: unknown, opts: { dongCode?: DongResolver } = {}): { value: unknown } | null {
   const f = fieldDef(key);
@@ -88,8 +119,8 @@ export function formToProfileValue(key: string, form: unknown, opts: { dongCode?
     const codes: string[] = [];
     for (const x of arr) {
       if (typeof x !== 'string') return null;
-      const c = /^\d{10}$/.test(x.trim()) ? x.trim() : (opts.dongCode?.(x.trim()) ?? null);
-      if (!c) return null;
+      const c = dongCodeOf(x) ?? opts.dongCode?.(x.trim()) ?? null;
+      if (!c || !dongNameOf(c)) return null;
       if (!codes.includes(c)) codes.push(c);
     }
     v = codes;
@@ -192,9 +223,10 @@ function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink): 
     out.dropped.push({ key, reason: 'bad_source' });
     return;
   }
-  const v = formToProfileValue(key, value);
-  if (!v) {
-    out.dropped.push({ key, reason: 'bad_value' });
+  const v = formToProfileValueDetailed(key, value);
+  if (v.outside.length) out.dropped.push({ key, reason: 'outside_gangnam' });
+  if (!v.ok) {
+    if (v.reason !== 'outside_gangnam') out.dropped.push({ key, reason: v.reason });
     return;
   }
   out.entries[key] = { value: v.value, s: s as LinkSource };

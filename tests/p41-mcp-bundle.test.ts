@@ -7,19 +7,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { transformSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
-import { MCP_BUNDLE_OUT, bundleMcp } from '../scripts/mcp/bundle';
+import { MCP_BUNDLE_OUT, inputsHash, readBundleStamp, readRepoFile } from '../scripts/mcp/bundle';
 import { MCP_TOOL_NAMES } from '../src/mcp/tools';
 
 const ROOT = process.cwd();
 
 describe('P41 D-1 묶음', () => {
-  it('저장소의 묶음 = 지금 코드로 묶은 결과(줄바꿈 LF, 생성 파일 머리말)', async () => {
-    const { code } = await bundleMcp(ROOT);
+  // P42 A-6: 묶음을 다시 만들지 않고 머리의 원본 해시만 비교한다(실제 다시 묶기 비교는 verify의 build:mcp --check)
+  it('저장소의 묶음 머리 해시 = 지금 원본 해시(줄바꿈 LF, 생성 파일 머리말)', () => {
     const cur = fs.readFileSync(path.join(ROOT, MCP_BUNDLE_OUT), 'utf8');
     expect(cur.includes('\r\n')).toBe(false);
     expect(cur.startsWith('// 생성 파일: npm run build:mcp')).toBe(true);
-    expect(cur === code, 'npm run build:mcp를 돌려 주세요').toBe(true);
-  }, 60_000);
+    const stamp = readBundleStamp(cur)!;
+    expect(stamp, '머리에 해시가 없어요 — npm run build:mcp').not.toBeNull();
+    expect(inputsHash(stamp.inputs, readRepoFile(ROOT)) === stamp.hash, 'npm run build:mcp를 돌려 주세요').toBe(true);
+  });
 
   it('Vercel처럼 파일마다 바꾼 api/mcp.ts가 묶음을 불러 답한다(저장소 안 임시 폴더 — node_modules를 찾게)', () => {
     const out = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.p41-api-'));

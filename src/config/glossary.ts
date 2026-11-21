@@ -4,6 +4,8 @@
  * - 이 표 밖의 이름(내 자본·투입금·자기 자금 등)은 쓰지 않는다(`MONEY_TERM_FORBIDDEN`, wording.ts 금지어에 들어감).
  * - 숨은 표식 components/ConceptMark.tsx가 숫자 옆에 개념 키와 계산식(trace)을 남기고 tests/glossary.test.tsx가 대조한다.
  */
+import { withJosa } from '../lib/josa';
+
 export type MoneyConceptKey = 'cash' | 'equity' | 'netOutOfPocket';
 
 export interface MoneyConcept {
@@ -53,7 +55,7 @@ export const ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(', '
  */
 export const ASSETS_TOTAL_LABEL = '보유 자산(합계)';
 /** P26 B-2 S09 최대 시세 근거: 보유 자산 합계가 계산식의 '자기자본' 자리에 들어가는 이유 */
-export const ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${ASSETS_TOTAL_LABEL}을 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
+export const ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${withJosa(ASSETS_TOTAL_LABEL, '을/를')} 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
 
 /** P25 B-2 요약 패널 같은 자리: 계산 전(자금 모델 없음)에는 입력값 '현금', 계산 뒤에는 '보유 자산(합계)'(P26, 값은 그대로) */
 export function equitySlotLabel(computed: boolean): string {

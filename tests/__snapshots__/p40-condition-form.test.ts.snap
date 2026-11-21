@@ -251,7 +251,7 @@ exports[`P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음)
     },
     {
       "group": "place",
-      "hint": "'초품아'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "hint": "'초품아'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
       "key": "pref.elementary",
       "kind": "choice",
       "label": "초품아",
@@ -419,7 +419,7 @@ exports[`P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음)
     },
     {
       "group": "home",
-      "hint": "'대단지(1,000세대 이상)'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "hint": "'대단지(1,000세대 이상)'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
       "key": "pref.large_complex",
       "kind": "choice",
       "label": "대단지(1,000세대 이상)",

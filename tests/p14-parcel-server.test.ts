@@ -283,7 +283,9 @@ describe('P14 B-2 배치', () => {
       fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk(path.join(root, 'src')).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f));
     for (const f of files) {
-      const t = fs.readFileSync(f, 'utf8');
+      let t = fs.readFileSync(f, 'utf8');
+      // P42 C-1: 서버 전용 src/mcp/(api/_lib/mcpBundle.js로만 묶임, check:dist가 dist에서 막음)만 연결 코드 저장소(api/_lib/connectStore)를 가져온다
+      if (/[\\/]src[\\/]mcp[\\/]/.test(f)) t = t.replace(/from ['"](\.\.\/)+api\/_lib\/connectStore['"]/g, '');
       expect(t, f).not.toMatch(/from ['"][./]*api\/_lib|VWORLD_API_KEY|VWORLD_DOMAIN/);
     }
   });

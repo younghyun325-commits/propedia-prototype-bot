@@ -30,7 +30,7 @@ import TermText from '../TermText';
 import TraceButton from '../TraceButton';
 import { getScreen } from '../../screens';
 import { USE_OPTIONS } from '../../config/options';
-import { gangnamLoaders } from '../../data/loadGangnam';
+import { GANGNAM_DONGS } from '../../domain/dongNames';
 
 const btn = (on: boolean) =>
   `inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-control border px-3 text-sm ${
@@ -87,13 +87,8 @@ export default function ConditionEditor({
     return () => el.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // 관심 동 목록(요약 패널 칩은 개수를 세지 않아 자료를 따로 받는다)
-  const cx = gangnamLoaders.complexes.useData(chip.key === 'conditions.dongs' && calc.dongs.length === 0);
-  const dongList = calc.dongs.length
-    ? calc.dongs
-    : [...new Map((cx.data?.complexes ?? []).map((c) => [c.bjd_code, c.dong_name])).entries()]
-        .map(([bjd_code, dong_name]) => ({ bjd_code, dong_name }))
-        .sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
+  // 관심 동 목록: P42 A-4 동 이름 표(domain/dongNames) — 자료를 따로 받지 않는다
+  const dongList = calc.dongs.length ? calc.dongs : GANGNAM_DONGS.map((d) => ({ bjd_code: d.code, dong_name: d.name }));
   const p = calc.profile;
   const val = <T,>(k: string): T | null => (p.fields[k]?.value ?? null) as T | null;
   const set = (key: string, value: unknown) => applyConditionChanges([{ key, value, source: 'user' }], 'chip');

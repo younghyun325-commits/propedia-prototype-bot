@@ -211,6 +211,9 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
     if (x.precision === 'B' && !x.buildings.length) errors.push(`${l}: 근거 수준 B인데 동 배치(buildings)가 비었어요`);
     for (const r of x.renderings) if (!rendIds.has(r)) errors.push(`${l}: 조감도 ${r}가 renderings.yaml에 없어요`);
     if (inp.buildingIds) for (const d of x.demolish) if (!inp.buildingIds.has(d)) errors.push(`${l}: 철거 목록의 건물 ${d}가 건물 파일에 없어요`);
+    if (new Set(x.demolish).size !== x.demolish.length) errors.push(`${l}: 철거 목록에 같은 건물이 두 번 있어요`);
+    if (x.demolish_basis && !srcIds.has(x.demolish_basis.source)) errors.push(`${l}: demolish_basis의 출처 ${x.demolish_basis.source}가 sources에 없어요`);
+    if (x.demolish.length && !x.demolish_basis) warnings.push(`${l}: 철거 목록의 근거(demolish_basis: 출처·쪽)가 없어요`);
     const latest = x.sources.map((s) => s.date).sort().at(-1)!;
     if (latest < yearsBefore(inp.today, STALE_SOURCE_YEARS))
       warnings.push(`${l}: 가장 최근 출처 날짜(${latest})가 ${STALE_SOURCE_YEARS}년 넘게 지났어요(단계가 바뀌었을 수 있음)`);

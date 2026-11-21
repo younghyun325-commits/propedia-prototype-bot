@@ -161,7 +161,8 @@ describe('P41 D-2 count_matching = 앱 숫자', () => {
         expect(r.becauseOfEmpty.gray).toBe(0);
         expect(r.becauseOfEmpty.yellow).toBeLessThanOrEqual(r.counts.yellow!);
         // 점수·순위·단지 목록 칸이 없다
-        expect(Object.keys(r).sort()).toEqual(['becauseOfEmpty', 'counts', 'dropped', 'labels', 'note', 'scope', 'scopeName', 'total']);
+        // P42 0-C 1: 맨 앞 message(고정 첫 문장 + 빈 칸 때문에 노랑이 된 수)를 더함
+        expect(Object.keys(r).sort()).toEqual(['becauseOfEmpty', 'counts', 'dropped', 'labels', 'message', 'note', 'scope', 'scopeName', 'total']);
         await c.close();
       }, 30_000);
 });

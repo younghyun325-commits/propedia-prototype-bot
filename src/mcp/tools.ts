@@ -10,15 +10,17 @@ import { CONDITION_GROUPS, conditionDef, conditionLabel, toFormSchema, type Form
 import {
   DROP_REASON_TEXT,
   conditionLinkUrl,
-  formToProfileValue,
+  formToProfileValueDetailed,
   isLinkableKey,
   type DropReason,
   type LinkEntry,
 } from '../domain/conditionLink';
-import { complexFacts, countForEntries, dongOptions, dongResolverOf, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
+import { complexFacts, countForEntries, dongOptions, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex'] as const;
+/** 배포 자료(/data/)가 필요한 도구 — 나머지는 자료 없이 답한다(P42 A-2) */
+export const MCP_DATA_TOOLS: readonly McpToolName[] = ['count_matching', 'get_complex'];
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
 /** 요청 본문 상한(바이트) */
@@ -80,11 +82,13 @@ export interface DroppedOut {
   text: string;
 }
 
-/** AI가 보낸 칸 → 링크 항목(said 없으면 llm). 돈·대출·모르는 키·틀린 값은 버림 */
-export function fieldsToEntries(fields: FieldsInput, data: LinkCountData): { entries: Record<string, LinkEntry>; dropped: DroppedOut[] } {
+/**
+ * AI가 보낸 칸 → 링크 항목(said 없으면 llm). 돈·대출·모르는 키·틀린 값은 버림. 관심 동은 동 이름 표(domain/dongNames)로 — 자료가 필요 없다.
+ * build_condition_link·count_matching·send_conditions가 같은 함수를 쓴다.
+ */
+export function fieldsToEntries(fields: FieldsInput): { entries: Record<string, LinkEntry>; dropped: DroppedOut[] } {
   const entries: Record<string, LinkEntry> = {};
   const dropped: DroppedOut[] = [];
-  const dongCode = dongResolverOf(data.files);
   const drop = (key: string, reason: DropReason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
   for (const [key, f] of Object.entries(fields)) {
     if (!conditionDef(key)) {
@@ -97,9 +101,10 @@ export function fieldsToEntries(fields: FieldsInput, data: LinkCountData): { ent
     }
     // 비워 둔 칸(값 없음)은 링크에 넣지 않는다(버림 목록에도 넣지 않음)
     if (f.value === null || f.value === undefined || f.value === '') continue;
-    const v = formToProfileValue(key, f.value, { dongCode });
-    if (!v) {
-      drop(key, 'bad_value');
+    const v = formToProfileValueDetailed(key, f.value);
+    if (v.outside.length) drop(key, 'outside_gangnam');
+    if (!v.ok) {
+      if (v.reason !== 'outside_gangnam') drop(key, v.reason);
       continue;
     }
     entries[key] = { value: v.value, s: f.said === true ? 'said' : 'llm' };
@@ -112,10 +117,10 @@ export function fieldsToEntries(fields: FieldsInput, data: LinkCountData): { ent
 export interface ConditionFormOut extends FormSchema {
   guide: readonly string[];
 }
-export function getConditionForm(data: LinkCountData): ConditionFormOut {
+/** 자료 없이 답한다(P42 A-2) — 관심 동 선택지는 동 이름 표(동 경계 자료와 같은 14개 동) */
+export function getConditionForm(): ConditionFormOut {
   const f = toFormSchema();
-  // 관심 동 선택지는 단지 자료의 법정동(앱 화면과 같은 자료)
-  const fields = f.fields.map((x) => (x.key === 'conditions.dongs' ? { ...x, options: dongOptions(data.files) } : x));
+  const fields = f.fields.map((x) => (x.key === 'conditions.dongs' ? { ...x, options: dongOptions() } : x));
   return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
 }
 
@@ -128,22 +133,30 @@ export interface BuildLinkOut {
   note: string;
 }
 export const LINK_NOTE = '이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.';
-export function buildConditionLink(fields: FieldsInput, origin: string, data: LinkCountData): BuildLinkOut {
-  const { entries, dropped } = fieldsToEntries(fields, data);
+/** 자료 없이 답한다(P42 A-2) */
+export function buildConditionLink(fields: FieldsInput, origin: string): BuildLinkOut {
+  const { entries, dropped } = fieldsToEntries(fields);
   return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
 }
 
 // ── 도구 3: 단지 수 ──────────────────────────────
 
 export interface CountOut extends LinkCountResult {
+  /** 첫 문장(P42 0-C 1, 고정) + 빈 칸 때문에 노랑이 된 수 */
+  message: string;
   dropped: DroppedOut[];
   note: string;
 }
-export const COUNT_NOTE =
-  '신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요. 보유 자산 같은 돈 정보는 받지 않아, 앱에서 넣기 전에는 예산을 모르는 단지가 노랑으로 보여요.';
+/** count_matching 결과 첫 문장(고정, P42 0-C 1) */
+export const COUNT_FIRST_SENTENCE =
+  "돈 정보는 앱에서 직접 넣어야 해서, 지금은 예산을 모르는 단지가 '확인이 필요해요'로 나와요. 앱에서 보유 자산·대출을 넣으면 달라져요.";
+export const countMessage = (yellowByEmpty: number): string => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString('ko-KR')}곳.`;
+export const COUNT_NOTE = '신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요.';
 export function countMatching(fields: FieldsInput, dong: string | null, data: LinkCountData): CountOut {
-  const { entries, dropped } = fieldsToEntries(fields, data);
-  return { ...countForEntries(entries, data, { dong }), dropped, note: COUNT_NOTE };
+  const { entries, dropped } = fieldsToEntries(fields);
+  const r = countForEntries(entries, data, { dong });
+  // message를 맨 앞에(도구 결과 글은 JSON 그대로라 첫 문장이 된다)
+  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
 
 // ── 도구 4: 단지 한 곳 ──────────────────────────────

@@ -90,6 +90,8 @@ export const FutureProjectSchema = z.strictObject({
     z.strictObject({ id: SlugId, footprint_file: z.string().min(1), floors: SourcedNumberSchema, height_m: nullableNum }),
   ),
   demolish: z.array(z.string().min(1)),
+  /** P42 A-0 철거 목록의 근거(출처 id·쪽). 없으면 null(옛 사업 파일은 칸이 없음) */
+  demolish_basis: z.strictObject({ source: z.string().min(1), page: z.number().int().positive() }).nullable().optional(),
   renderings: z.array(z.string().min(1)),
   review: ReviewSchema,
 });

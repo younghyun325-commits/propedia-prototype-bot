@@ -18,7 +18,7 @@ import { buildAiGuide } from '../../lib/aiFillGuide';
 import { AI_FILL_COPY } from '../../lib/conditionCopy';
 import { closeAiSheet } from '../../lib/conditionUiStore';
 import { settingsPath } from '../../config/home';
-import { useAppLayer } from '../../features/map/state/appLayer';
+import { dongNameOf } from '../../domain/dongNames';
 import Accordion from '../dash/Accordion';
 
 const LinkPreview = lazy(() => import('./LinkPreview'));
@@ -29,7 +29,6 @@ export default function AiFillSheet() {
   const titleId = useId();
   const pasteId = useId();
   const guide = useMemo(() => buildAiGuide(), []);
-  const dongs = useAppLayer((s) => s.dongs);
   const [text, setText] = useState('');
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const [fail, setFail] = useState<{ reason: AiAnswerFail; dropped: DroppedEntry[] } | null>(null);
@@ -39,13 +38,8 @@ export default function AiFillSheet() {
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
 
-  // 동 이름 → 코드(지도가 이미 받아 둔 동 목록 — 새로 받지 않는다)
-  const dongCode = (x: string): string | null => {
-    const t = x.replace(/\s+/g, '');
-    const hit = dongs.find((d) => d.bjd_code === t || d.name === t || d.name.replace(/동$/, '') === t.replace(/동$/, ''));
-    return hit?.bjd_code ?? null;
-  };
-  const dongName = (b: string) => dongs.find((d) => d.bjd_code === b)?.name ?? b;
+  // P42 A-4: 동 이름 ↔ 코드는 동 이름 표(domain/dongNames) — 지도 자료를 기다리지 않는다
+  const dongName = (b: string) => dongNameOf(b) ?? b;
 
   const copy = async () => {
     try {
@@ -57,7 +51,7 @@ export default function AiFillSheet() {
   };
 
   const read = () => {
-    const r = parseAiAnswer(text, { dongCode });
+    const r = parseAiAnswer(text);
     if (!r.ok) {
       setFail({ reason: r.reason, dropped: [] });
       return;

@@ -1,10 +1,14 @@
 /**
  * P41 D-1 npm run build:mcp — 서버 함수 묶음(api/_lib/mcpBundle.js) 만들기.
  * Vercel은 api/*.ts를 파일마다 바꿔 실행해(묶지 않음) src/의 확장자 없는 import를 찾지 못한다(P27). 그래서 src/mcp/entry.ts와 그 import(domain·engine·lib)를
- * esbuild로 한 파일에 묶어 저장소에 넣는다. MCP SDK·zod는 묶지 않는다(node_modules). 같은 코드면 같은 결과(테스트 p41-mcp-bundle가 다시 묶어 비교).
- * `-- --check`: 파일을 쓰지 않고 저장소의 묶음과 같은지만 본다(다르면 exit 1).
+ * esbuild로 한 파일에 묶어 저장소에 넣는다. MCP SDK·zod는 묶지 않는다 — P42 A-1: 묶으면 1.68MB(1MB 넘음)라 둘 다 package.json dependencies에 둔다.
+ * `-- --check`: 파일을 쓰지 않고 저장소의 묶음과 같은지만 본다(다르면 exit 1). verify의 별도 단계(build:mcp --check).
  * 묶음에 브라우저 전용 코드(store/analysis·zustand·react·react-dom)가 들어가면 실패한다.
+ *
+ * P42 A-6: 묶음 머리에 묶은 원본 파일 목록과 그 내용의 해시(sha256, 줄바꿈 LF로 맞춤)를 적는다. 테스트(p42-mcp-bundle-hash)는 묶음을 다시 만들지 않고
+ * 해시만 다시 계산해 비교한다(원본을 고치고 build:mcp를 잊으면 실패). 실제로 다시 묶어 같은지는 verify의 build:mcp --check가 본다.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +20,26 @@ export const MCP_EXTERNAL = ['@modelcontextprotocol/sdk', 'zod'];
 /** 묶음에 들어가면 안 되는 것(브라우저 전용) */
 export const BROWSER_ONLY = [/src[\\/]store[\\/]analysis\.ts$/, /node_modules[\\/]zustand[\\/]/, /node_modules[\\/]react(-dom)?[\\/]/, /src[\\/]components[\\/]/, /src[\\/]pages[\\/]/];
 
-const BANNER = '// 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.\n// eslint-disable\n';
+const BANNER_HEAD = '// 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.';
+export const HASH_PREFIX = '// inputs-sha256: ';
+export const INPUTS_PREFIX = '// inputs: ';
+
+/** 원본 파일들(저장소 기준 경로, '/'로) 내용의 해시 — 경로 순서대로 "경로\0내용\0"을 이어 sha256 */
+export function inputsHash(files: readonly string[], read: (rel: string) => string): string {
+  const h = crypto.createHash('sha256');
+  for (const f of [...files].sort()) h.update(`${f}\0${read(f).replace(/\r\n/g, '\n')}\0`);
+  return h.digest('hex');
+}
+export const readRepoFile = (root: string) => (rel: string) => fs.readFileSync(path.join(root, ...rel.split('/')), 'utf8');
+
+/** 묶음 머리에서 해시·원본 목록 읽기 */
+export function readBundleStamp(code: string): { hash: string; inputs: string[] } | null {
+  const lines = code.split('\n', 6);
+  const h = lines.find((l) => l.startsWith(HASH_PREFIX));
+  const i = lines.find((l) => l.startsWith(INPUTS_PREFIX));
+  if (!h || !i) return null;
+  return { hash: h.slice(HASH_PREFIX.length).trim(), inputs: i.slice(INPUTS_PREFIX.length).split(',').filter(Boolean) };
+}
 
 export async function bundleMcp(root: string): Promise<{ code: string; inputs: string[] }> {
   const r = await build({
@@ -31,13 +54,16 @@ export async function bundleMcp(root: string): Promise<{ code: string; inputs: s
     metafile: true,
     legalComments: 'none',
     charset: 'utf8',
-    banner: { js: BANNER },
     logLevel: 'silent',
   });
-  const inputs = Object.keys(r.metafile!.inputs).sort();
+  const inputs = Object.keys(r.metafile!.inputs)
+    .map((p) => p.split(path.sep).join('/'))
+    .sort();
   const bad = inputs.filter((p) => BROWSER_ONLY.some((re) => re.test(p)));
   if (bad.length) throw new Error(`서버 함수 묶음에 브라우저 전용 코드가 들어갔어요: ${bad.join(', ')}`);
-  return { code: r.outputFiles[0]!.text.replace(/\r\n/g, '\n'), inputs };
+  const hash = inputsHash(inputs, readRepoFile(root));
+  const banner = `${BANNER_HEAD}\n// eslint-disable\n${HASH_PREFIX}${hash}\n${INPUTS_PREFIX}${inputs.join(',')}\n`;
+  return { code: banner + r.outputFiles[0]!.text.replace(/\r\n/g, '\n'), inputs };
 }
 
 const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

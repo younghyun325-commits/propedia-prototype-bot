@@ -8,6 +8,7 @@
  */
 import type { CallQuestion, SpeakKey } from '../store/contacts';
 import type { UseKind } from '../store/analysis';
+import { withJosa } from './josa';
 
 /** 말하기 쉬운 금액: 천만 원 단위로 반올림해 "2억 4천만 원 안팎". 1천만 원 미만은 백만 원 단위 */
 export function speakMan(man: number): string {
@@ -192,7 +193,7 @@ export function conditionalQuestions(c: Pick<ScriptContext, 'use' | 'hasProject'
     const kind = c.use === 'jeonse' ? '전세' : '월세';
     out.push({ id: 'tenant', text: '지금 세입자가 있나요?' });
     out.push({ id: 'tenant_terms', text: '세입자가 있으면 보증금과 만기는 어떻게 되나요?' });
-    out.push({ id: 'tenant_after', text: `사고 나서 바로 ${kind}를 놓을 수 있을까요?` });
+    out.push({ id: 'tenant_after', text: `사고 나서 바로 ${withJosa(kind, '을/를')} 놓을 수 있을까요?` });
     out.push({ id: 'rent_demand', text: `이 단지 요즘 ${kind} 수요는 어떤가요?` });
   }
   if (c.hasProject)

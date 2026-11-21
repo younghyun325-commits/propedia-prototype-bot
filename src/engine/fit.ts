@@ -26,6 +26,7 @@ import { PREFERENCES } from '../config/preferences';
 import { prefKey, type PrefValue } from './conditions/fields';
 import type { ConditionProfile } from './conditions/types';
 import type { MatchCountData } from './matchCount';
+import { withJosa } from '../lib/josa';
 
 export type FitStatus = 'green' | 'yellow' | 'red' | 'gray';
 /** 범례·묶음·개수의 표시 순서 */
@@ -216,7 +217,7 @@ function classifyBand(x: ClassifyInput, b: FitBandInput): Omit<FitResult, 'perBa
             key: 'band',
             verdict: 'fail',
             severity: 'red',
-            fact: `최근 3년 거래 기록에 ${bandLabel(b.band)}가 없어요`,
+            fact: `최근 3년 거래 기록에 ${withJosa(bandLabel(b.band), '이/가')} 없어요`,
           },
   );
   if (x.regulation) {
@@ -371,7 +372,7 @@ export function eduFact(
   if (!e) return '단지 위치가 없어 확인하지 못했어요';
   if (!data.available.has(key)) return '자료를 확보하기 전이라 확인하지 못했어요';
   const school = (s: { name: string; dist_m: number } | null | undefined, kind: string) =>
-    s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${kind}가 없어요`;
+    s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${withJosa(kind, '이/가')} 없어요`;
   const tail =
     verdict === 'pass' ? '' : ` (기준 ${key === 'academy' ? `${threshold}곳` : m(threshold)})`;
   switch (key) {

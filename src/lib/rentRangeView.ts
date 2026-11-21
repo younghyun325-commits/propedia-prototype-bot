@@ -13,6 +13,7 @@ import {
 } from '../engine/areaBand';
 import { REGIONS, labelOf } from '../config/options';
 import { formatManShort } from './money';
+import { withJosa } from './josa';
 
 export const RANGE_BASIS_TEXT = '최근 12개월 신규 계약 실거래 기준(시점 보정 없음)';
 /** P13 E: S01 기준치 상자 기준 문구 끝(국토교통부 전월세 자료 전체라 단지 목록에 없는 단지 거래도 들어간다) */
@@ -30,7 +31,7 @@ export const BASELINE_DEFAULT_BAND: { apartment: AreaBand; officetel: OfficetelB
 };
 
 export function noDataSggText(name: string): string {
-  return `${name}는 아직 자료가 없어요(지금은 강남구만 있어요).`;
+  return `${withJosa(name, '은/는')} 아직 자료가 없어요(지금은 강남구만 있어요).`;
 }
 
 const short = (man: number) => formatManShort(man);

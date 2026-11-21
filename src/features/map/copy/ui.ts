@@ -1,5 +1,7 @@
 // 지도 화면 문구 (P14). tests/test_wording.py가 검사한다 (금지어 목록: agents.md §9-6과 test_wording.WEB_BANNED, 예외 아님).
 // 사실 문장만 둔다. 점수·등급·예측 같은 판단 문구를 만들지 않는다. 건수는 여기 적지 않고 API(manifest)에서 읽는다.
+import { withJosa } from '../../../lib/josa';
+
 export const UI = {
   topbar: {
     tabsLabel: '작업 탭',
@@ -152,7 +154,7 @@ export const UI = {
     /** P14: 고른 동 밖을 누르면 조회하지 않는다 */
     outsideDong: '고른 동 밖이에요. 동을 바꾸면 볼 수 있어요',
     outsideGu: '강남구 밖이에요. 지금은 강남구 필지만 볼 수 있어요',
-    switchDong: (name: string) => `${name}으로 바꾸기`,
+    switchDong: (name: string) => `${withJosa(name, '으로/로')} 바꾸기`,
     view: '필지 보기',
     title: '필지 조회',
     loading: '필지를 조회하는 중',

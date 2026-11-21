@@ -15,6 +15,7 @@ import { PREFERENCES } from '../config/preferences';
 import { SCORE_BAND_OPTIONS } from '../config/options';
 import { USE_MODE_LABEL } from '../lib/depositNotes';
 import { ASSET_RANGES, assetRangeLabel } from '../lib/quickStart';
+import { withJosa } from '../lib/josa';
 
 export type ConditionKey = string;
 export type ConditionGroup = 'use' | 'home' | 'place' | 'money' | 'loan';
@@ -181,7 +182,7 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
       kind: 'choice',
       neededForFit: false,
       aiFill: true,
-      llmHint: `'${p.label}'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.`,
+      llmHint: `${withJosa(`'${p.label}'`, '을/를')} 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.`,
     }),
   ),
   {

@@ -47,6 +47,7 @@ describe('P35 A-1 verify 단계별 시간 표', () => {
       'check:eol',
       'lint',
       'test',
+      'build:mcp --check', // P42 A-6
       'build',
       'check:dist --strict',
       'check:secrets',

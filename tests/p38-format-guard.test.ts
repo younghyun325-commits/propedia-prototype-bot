@@ -28,11 +28,12 @@ describe('P38 A-3 package.json 형식', () => {
 });
 
 describe('P38 A-2 verify 시간 표', () => {
-  it('8단계 모두 이름이 있고, 표에 단계마다 한 줄 + 합계', () => {
+  it('9단계(P42 build:mcp --check 더함) 모두 이름이 있고, 표에 단계마다 한 줄 + 합계', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toEqual([
       'check:eol',
       'lint',
       'test',
+      'build:mcp --check',
       'build',
       'check:dist --strict',
       'check:secrets',
@@ -42,7 +43,7 @@ describe('P38 A-2 verify 시간 표', () => {
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    expect(t).toMatch(/\| 합계 \| 32\.0 \|/);
+    expect(t).toMatch(/\| 합계 \| 40\.5 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

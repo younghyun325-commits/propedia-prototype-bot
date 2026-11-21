@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-
-
+// inputs-sha256: c688fc2d25072c3642ce8fda0a345b6fb6663dc176634ab1472afee5b30d16ed
+// inputs: src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -149,6 +149,73 @@ function assetRangeLabel(r) {
   return r.highMan === null ? `${eok(r.lowMan)} 이상` : `${eok(r.lowMan)}~${eok(r.highMan)}`;
 }
 
+// src/lib/josa.ts
+var NONE = { batchim: false, rieul: false };
+var DIGIT_TAIL = {
+  "0": { batchim: true, rieul: false },
+  // 영
+  "1": { batchim: true, rieul: true },
+  // 일
+  "2": NONE,
+  // 이
+  "3": { batchim: true, rieul: false },
+  // 삼
+  "4": NONE,
+  // 사
+  "5": NONE,
+  // 오
+  "6": { batchim: true, rieul: false },
+  // 육
+  "7": { batchim: true, rieul: true },
+  // 칠
+  "8": { batchim: true, rieul: true },
+  // 팔
+  "9": NONE
+  // 구
+};
+var ZERO_TAIL = [{ batchim: true, rieul: false }, { batchim: true, rieul: false }, { batchim: true, rieul: false }, { batchim: true, rieul: false }];
+var QUOTE_CLOSE = /['"’”」』]$/;
+var QUOTE_OPEN = /['"‘“「『]/;
+var HANGUL = /[가-힣]/;
+function tailOf(word) {
+  let w = word.trim();
+  while (QUOTE_CLOSE.test(w)) w = w.slice(0, -1).trimEnd();
+  if (QUOTE_OPEN.test(w.at(-1) ?? "")) w = w.slice(0, -1);
+  while (/\)$/.test(w) && w.includes("(")) w = w.slice(0, w.lastIndexOf("(")).trimEnd();
+  for (let i = w.length - 1; i >= 0; i--) {
+    const c = w[i];
+    if (HANGUL.test(c)) {
+      const jong = (c.charCodeAt(0) - 44032) % 28;
+      return { batchim: jong !== 0, rieul: jong === 8 };
+    }
+    if (/[0-9]/.test(c)) {
+      const digits = /[0-9,]*$/.exec(w.slice(0, i + 1))[0].replace(/,/g, "");
+      const zeros = /0*$/.exec(digits)[0].length;
+      if (zeros > 0 && digits.length > zeros) return ZERO_TAIL[Math.min(zeros, ZERO_TAIL.length) - 1];
+      return DIGIT_TAIL[c];
+    }
+    if (/[A-Za-z]/.test(c)) return NONE;
+    if (c === "%" || c === "㎡") return NONE;
+  }
+  return NONE;
+}
+function josa(word, pair) {
+  const t = tailOf(word);
+  switch (pair) {
+    case "을/를":
+      return t.batchim ? "을" : "를";
+    case "이/가":
+      return t.batchim ? "이" : "가";
+    case "은/는":
+      return t.batchim ? "은" : "는";
+    case "와/과":
+      return t.batchim ? "과" : "와";
+    case "으로/로":
+      return t.batchim && !t.rieul ? "으로" : "로";
+  }
+}
+var withJosa = (word, pair) => `${word}${josa(word, pair)}`;
+
 // src/domain/conditionForm.ts
 var CONDITION_GROUPS = [
   { id: "use", label: "활용" },
@@ -258,7 +325,7 @@ var CONDITION_DEFS = [
       kind: "choice",
       neededForFit: false,
       aiFill: true,
-      llmHint: `'${p.label}'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.`
+      llmHint: `${withJosa(`'${p.label}'`, "을/를")} 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.`
     })
   ),
   {
@@ -780,6 +847,48 @@ function sameValue(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+// src/domain/dongNames.ts
+var GANGNAM_DONGS = [
+  { code: "1168010100", name: "역삼동" },
+  { code: "1168010300", name: "개포동" },
+  { code: "1168010400", name: "청담동" },
+  { code: "1168010500", name: "삼성동" },
+  { code: "1168010600", name: "대치동" },
+  { code: "1168010700", name: "신사동" },
+  { code: "1168010800", name: "논현동" },
+  { code: "1168011000", name: "압구정동" },
+  { code: "1168011100", name: "세곡동" },
+  { code: "1168011200", name: "자곡동" },
+  { code: "1168011300", name: "율현동" },
+  { code: "1168011400", name: "일원동" },
+  { code: "1168011500", name: "수서동" },
+  { code: "1168011800", name: "도곡동" }
+];
+var GANGNAM_SGG = "11680";
+var BY_CODE = new Map(GANGNAM_DONGS.map((d) => [d.code, d]));
+var BY_STEM = new Map(GANGNAM_DONGS.map((d) => [d.name.replace(/동$/, ""), d]));
+var dongNameOf = (code) => BY_CODE.get(code)?.name ?? null;
+var dongOptionList = () => GANGNAM_DONGS.map((d) => ({ value: d.code, label: d.name }));
+function resolveDong(input) {
+  let t = input.normalize("NFC").replace(/\s+/g, "");
+  if (!t) return { ok: false, reason: "unknown" };
+  if (/^\d{10}$/.test(t)) return BY_CODE.has(t) ? { ok: true, code: t } : { ok: false, reason: t.startsWith(GANGNAM_SGG) ? "unknown" : "outside" };
+  t = t.replace(/^(서울특별시|서울시|서울)/, "");
+  const stemOf = (x) => BY_STEM.get(x.replace(/(본동|제?\d+동|동)$/, ""));
+  const direct = stemOf(t);
+  if (direct) return { ok: true, code: direct.code };
+  if (t.startsWith("강남구")) {
+    const hit = stemOf(t.slice(3));
+    return hit ? { ok: true, code: hit.code } : { ok: false, reason: t.length > 3 && /동$/.test(t) ? "outside" : "unknown" };
+  }
+  if (/^[가-힣]{1,3}구[가-힣]+/.test(t)) return { ok: false, reason: "outside" };
+  return { ok: false, reason: /동$/.test(t) ? "outside" : "unknown" };
+}
+var dongCodeOf = (input) => {
+  const r = resolveDong(input);
+  return r.ok ? r.code : null;
+};
+
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
@@ -788,7 +897,8 @@ var DROP_REASON_TEXT = {
   unknown_key: "모르는 항목이에요",
   not_allowed: "돈·대출 정보는 링크로 받지 않아요",
   bad_value: "값의 형식이 맞지 않아요",
-  bad_source: "누가 정한 값인지 알 수 없어요"
+  bad_source: "누가 정한 값인지 알 수 없어요",
+  outside_gangnam: "강남구 동이 아니에요"
 };
 var SHORT_KEYS = {
   "listing.use": "u",
@@ -807,6 +917,28 @@ function isLinkableKey(key) {
 }
 var LINKABLE_KEYS = CONDITION_DEFS.map((d) => d.key).filter(isLinkableKey);
 var isPrefKey = (k) => k.startsWith("pref.");
+function formToProfileValueDetailed(key, form, opts2 = {}) {
+  if (key === "conditions.dongs") {
+    const arr2 = Array.isArray(form) ? form : typeof form === "string" ? [form] : null;
+    if (!arr2) return { ok: false, reason: "bad_value", outside: [] };
+    const codes = [];
+    const outside = [];
+    for (const x of arr2) {
+      if (typeof x !== "string") return { ok: false, reason: "bad_value", outside: [] };
+      const r = resolveDong(x);
+      const c = r.ok ? r.code : opts2.dongCode?.(x.trim()) ?? null;
+      if (c && dongNameOf(c)) {
+        if (!codes.includes(c)) codes.push(c);
+      } else if (!r.ok && r.reason === "outside") outside.push(x.trim());
+      else return { ok: false, reason: "bad_value", outside };
+    }
+    if (!codes.length) return outside.length ? { ok: false, reason: "outside_gangnam", outside } : { ok: false, reason: "bad_value", outside };
+    const v2 = formToProfileValue(key, codes);
+    return v2 ? { ok: true, value: v2.value, outside } : { ok: false, reason: "bad_value", outside };
+  }
+  const v = formToProfileValue(key, form, opts2);
+  return v ? { ok: true, value: v.value, outside: [] } : { ok: false, reason: "bad_value", outside: [] };
+}
 function formToProfileValue(key, form, opts2 = {}) {
   const f = fieldDef(key);
   if (!f) return null;
@@ -817,13 +949,13 @@ function formToProfileValue(key, form, opts2 = {}) {
     else if (form && typeof form === "object") v = form;
     else return null;
   } else if (key === "conditions.dongs") {
-    const arr = Array.isArray(form) ? form : typeof form === "string" ? [form] : null;
-    if (!arr) return null;
+    const arr2 = Array.isArray(form) ? form : typeof form === "string" ? [form] : null;
+    if (!arr2) return null;
     const codes = [];
-    for (const x of arr) {
+    for (const x of arr2) {
       if (typeof x !== "string") return null;
-      const c = /^\d{10}$/.test(x.trim()) ? x.trim() : opts2.dongCode?.(x.trim()) ?? null;
-      if (!c) return null;
+      const c = dongCodeOf(x) ?? opts2.dongCode?.(x.trim()) ?? null;
+      if (!c || !dongNameOf(c)) return null;
       if (!codes.includes(c)) codes.push(c);
     }
     v = codes;
@@ -1431,7 +1563,7 @@ function stressRateOf(t, region, rateType, baseRate) {
     if (f.value === null) {
       t.warn(
         "stress_factor_unverified",
-        `${f.rule.label}을 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
+        `${withJosa(f.rule.label, "을/를")} 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
         f.rule.rule_key
       );
     } else {
@@ -3308,7 +3440,7 @@ function regulationImpact(input, reg, today) {
 // src/lib/landPermit.ts
 var PERMIT_ZONE_RE = /토지거래(계약에\s*관한)?\s*허가/;
 function hasPermitZone(zones) {
-  return (zones ?? []).some((z6) => PERMIT_ZONE_RE.test(z6));
+  return (zones ?? []).some((z7) => PERMIT_ZONE_RE.test(z7));
 }
 var OTHER_PERMIT_TEXT = "토지이용계획 자료에도 토지거래허가구역 표시가 있어요. 이 자료만으로는 서울 전역 아파트 지정인지 다른 지정인지 알 수 없어요.";
 var UNKNOWN_TEXT = "이 필지의 건물 종류를 확인하지 못했어요. 아파트, 그리고 아파트 단지 안의 연립·다세대는 대상이고, 단지 밖의 단독·다세대·상가·빈 땅은 대상이 아니에요.";
@@ -3494,7 +3626,7 @@ function classifyBand(x, b) {
       key: "band",
       verdict: "fail",
       severity: "red",
-      fact: `최근 3년 거래 기록에 ${bandLabel(b.band)}가 없어요`
+      fact: `최근 3년 거래 기록에 ${withJosa(bandLabel(b.band), "이/가")} 없어요`
     }
   );
   if (x.regulation) {
@@ -3593,7 +3725,7 @@ var m = (d) => `${Math.round(d).toLocaleString("ko-KR")}m`;
 function eduFact(key, e, threshold, data, verdict) {
   if (!e) return "단지 위치가 없어 확인하지 못했어요";
   if (!data.available.has(key)) return "자료를 확보하기 전이라 확인하지 못했어요";
-  const school = (s, kind) => s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${kind}가 없어요`;
+  const school = (s, kind) => s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${withJosa(kind, "이/가")} 없어요`;
   const tail = verdict === "pass" ? "" : ` (기준 ${key === "academy" ? `${threshold}곳` : m(threshold)})`;
   switch (key) {
     case "elementary":
@@ -3887,29 +4019,17 @@ function countForEntries(entries, data, opts2 = {}) {
     if (interestSet && !interestSet.has(b)) continue;
     if (r.status === "yellow" && YELLOW_BY_BUDGET(r.items)) yellow++;
   }
-  const names = /* @__PURE__ */ new Map();
-  for (const c of data.files.complexes.complexes) names.set(c.bjd_code, c.dong_name);
   return {
     scope: dong ?? "gu",
-    scopeName: dong ? names.get(dong) ?? dong : "강남구 전체",
+    scopeName: dong ? dongNameOf(dong) ?? dong : "강남구 전체",
     counts,
     labels: { ...FIT_TEXT },
     becauseOfEmpty: { yellow, gray: 0, fields: yellow ? [conditionLabel("funding.totalAssetsMan")] : [] },
     total: FIT_STATUSES.reduce((a, k) => a + counts[k], 0)
   };
 }
-function dongOptions(files) {
-  const m2 = /* @__PURE__ */ new Map();
-  for (const c of files.complexes.complexes) m2.set(c.bjd_code, c.dong_name);
-  return [...m2.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([value, label]) => ({ value, label }));
-}
-function dongResolverOf(files) {
-  const opts2 = dongOptions(files);
-  return (x) => {
-    const t = x.replace(/\s+/g, "");
-    const hit = opts2.find((o) => o.value === t || o.label === t || o.label.replace(/동$/, "") === t.replace(/동$/, ""));
-    return hit?.value ?? null;
-  };
+function dongOptions() {
+  return dongOptionList();
 }
 function complexFacts(id, data) {
   const b = data.buildings?.complexes.find((x) => x.complexId === id) ?? null;
@@ -3953,7 +4073,7 @@ function complexFacts(id, data) {
 var S02_ASSET_PART_LABELS = ["보유 현금·예금", "처분할 자산", "기존 집을 팔거나 보증금을 돌려받을 금액"];
 var ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(", ")})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
 var ASSETS_TOTAL_LABEL = "보유 자산(합계)";
-var ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${ASSETS_TOTAL_LABEL}을 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
+var ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${withJosa(ASSETS_TOTAL_LABEL, "을/를")} 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
 var MONEY_TERM_FORBIDDEN = ["내 자본", "투입금", "자기 자금", "자기자금"];
 
 // src/lib/wording.ts
@@ -4047,10 +4167,9 @@ var FieldInput = z5.strictObject({ value: z5.unknown(), said: z5.boolean().optio
 var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
 var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
 var ComplexIdInputSchema = z5.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
-function fieldsToEntries(fields, data) {
+function fieldsToEntries(fields) {
   const entries = {};
   const dropped = [];
-  const dongCode = dongResolverOf(data.files);
   const drop2 = (key, reason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
   for (const [key, f] of Object.entries(fields)) {
     if (!conditionDef(key)) {
@@ -4062,29 +4181,33 @@ function fieldsToEntries(fields, data) {
       continue;
     }
     if (f.value === null || f.value === void 0 || f.value === "") continue;
-    const v = formToProfileValue(key, f.value, { dongCode });
-    if (!v) {
-      drop2(key, "bad_value");
+    const v = formToProfileValueDetailed(key, f.value);
+    if (v.outside.length) drop2(key, "outside_gangnam");
+    if (!v.ok) {
+      if (v.reason !== "outside_gangnam") drop2(key, v.reason);
       continue;
     }
     entries[key] = { value: v.value, s: f.said === true ? "said" : "llm" };
   }
   return { entries, dropped };
 }
-function getConditionForm(data) {
+function getConditionForm() {
   const f = toFormSchema();
-  const fields = f.fields.map((x) => x.key === "conditions.dongs" ? { ...x, options: dongOptions(data.files) } : x);
+  const fields = f.fields.map((x) => x.key === "conditions.dongs" ? { ...x, options: dongOptions() } : x);
   return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
 }
 var LINK_NOTE = "이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.";
-function buildConditionLink(fields, origin, data) {
-  const { entries, dropped } = fieldsToEntries(fields, data);
+function buildConditionLink(fields, origin) {
+  const { entries, dropped } = fieldsToEntries(fields);
   return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
 }
-var COUNT_NOTE = "신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요. 보유 자산 같은 돈 정보는 받지 않아, 앱에서 넣기 전에는 예산을 모르는 단지가 노랑으로 보여요.";
+var COUNT_FIRST_SENTENCE = "돈 정보는 앱에서 직접 넣어야 해서, 지금은 예산을 모르는 단지가 '확인이 필요해요'로 나와요. 앱에서 보유 자산·대출을 넣으면 달라져요.";
+var countMessage = (yellowByEmpty) => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString("ko-KR")}곳.`;
+var COUNT_NOTE = "신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요.";
 function countMatching(fields, dong, data) {
-  const { entries, dropped } = fieldsToEntries(fields, data);
-  return { ...countForEntries(entries, data, { dong }), dropped, note: COUNT_NOTE };
+  const { entries, dropped } = fieldsToEntries(fields);
+  const r = countForEntries(entries, data, { dong });
+  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
 function getComplex(id, data) {
   return complexFacts(id, data) ?? { found: false, text: "이 id의 단지를 찾지 못했어요" };
@@ -4092,6 +4215,135 @@ function getComplex(id, data) {
 
 // src/config/publicOrigin.ts
 var DEFAULT_PUBLIC_ORIGIN = "https://propedia-prototype.vercel.app";
+
+// src/mcp/data.ts
+import { z as z6 } from "zod";
+var MCP_DATA_FILES = {
+  rules: "rules.json",
+  rates: "rates.json",
+  mortgage: "products/mortgage.json",
+  credit: "products/credit.json",
+  indices: "indices.json",
+  regulations: "regulations.json",
+  complexes: "gangnam/complexes.json",
+  estimates: "gangnam/estimates.json",
+  rents: "gangnam/rent-compare.json",
+  index: "gangnam/index.json",
+  gosi: "gangnam/gosi.json",
+  education: "gangnam/complex-education.json",
+  offComplexes: "gangnam/officetels-complexes.json",
+  offEstimates: "gangnam/officetel-estimates.json",
+  offRents: "gangnam/officetel-rent-compare.json",
+  buildings: "gangnam/complex-buildings.json"
+};
+var DATA_FETCH_TIMEOUT_MS = 5e3;
+var DATA_FETCH_RETRIES = 1;
+var DATA_FAIL_TEXT = "자료를 받지 못했어요. 잠시 뒤 다시 해 주세요.";
+var McpDataError = class extends Error {
+  constructor(file, detail) {
+    super(DATA_FAIL_TEXT);
+    this.file = file;
+    this.detail = detail;
+    this.name = "McpDataError";
+  }
+  file;
+  detail;
+};
+var arr = z6.array(z6.unknown());
+var srcs = z6.array(z6.unknown());
+var MCP_DATA_SCHEMAS = {
+  rules: z6.looseObject({ rules: z6.array(z6.looseObject({ rule_key: z6.string() })).min(1) }),
+  rates: z6.looseObject({ series: arr }),
+  mortgage: z6.looseObject({ products: arr }),
+  credit: z6.looseObject({ products: arr }),
+  indices: z6.looseObject({ base_month: z6.string(), series: z6.record(z6.string(), z6.unknown()) }),
+  regulations: z6.looseObject({ regulations: arr }),
+  complexes: z6.looseObject({ sources: srcs, complexes: z6.array(z6.looseObject({ complex_id: z6.string(), bjd_code: z6.string() })).min(1) }),
+  estimates: z6.looseObject({ base_month: z6.string(), rows: arr }),
+  rents: z6.looseObject({ rows: arr }),
+  index: z6.looseObject({ base_month: z6.string(), months: arr }),
+  gosi: z6.looseObject({ documents: arr, items: arr, by_bjd: z6.record(z6.string(), z6.unknown()) }),
+  education: z6.looseObject({ complexes: arr }),
+  offComplexes: z6.looseObject({ sources: srcs, complexes: z6.array(z6.looseObject({ officetel_id: z6.string(), bjd_code: z6.string() })) }),
+  offEstimates: z6.looseObject({ rows: arr }),
+  offRents: z6.looseObject({ rows: arr }),
+  buildings: z6.looseObject({ as_of: z6.string(), complexes: arr })
+};
+var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
+async function assembleData(read, today = todaySeoul()) {
+  const keys = Object.keys(MCP_DATA_FILES);
+  const got = await Promise.all(
+    keys.map(async (k) => {
+      const rel = MCP_DATA_FILES[k];
+      let raw;
+      try {
+        raw = await read(rel);
+      } catch (e) {
+        throw e instanceof McpDataError ? e : new McpDataError(rel, e instanceof Error ? e.message : String(e));
+      }
+      const r = MCP_DATA_SCHEMAS[k].safeParse(raw);
+      if (!r.success) throw new McpDataError(rel, "모양이 맞지 않아요");
+      return [k, raw];
+    })
+  );
+  const d = Object.fromEntries(got);
+  const offC = d.offComplexes;
+  const offE = d.offEstimates;
+  return {
+    rules: d.rules.rules,
+    rates: d.rates,
+    products: [...d.mortgage.products, ...d.credit.products],
+    indices: d.indices,
+    files: {
+      complexes: d.complexes,
+      estimates: d.estimates,
+      rents: d.rents,
+      index: d.index,
+      gosi: d.gosi,
+      education: d.education,
+      officetel: { complexes: offC, estimates: offE, rents: d.offRents },
+      regulations: d.regulations
+    },
+    buildings: d.buildings,
+    today
+  };
+}
+async function fetchJsonWithRetry(url, fetchFn = fetch, opts2 = {}) {
+  const timeoutMs = opts2.timeoutMs ?? DATA_FETCH_TIMEOUT_MS;
+  const retries = opts2.retries ?? DATA_FETCH_RETRIES;
+  let last = "";
+  for (let i = 0; i <= retries; i++) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const r = await fetchFn(url, { signal: ac.signal, headers: { accept: "application/json" } });
+      if (!r.ok) {
+        last = `HTTP ${r.status}`;
+        continue;
+      }
+      return await r.json();
+    } catch (e) {
+      last = ac.signal.aborted ? `${timeoutMs}ms 안에 받지 못함` : e instanceof Error ? e.message : String(e);
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  throw new McpDataError(url, last);
+}
+function httpDataLoader(fetchFn = fetch, opts2 = {}) {
+  const cache2 = /* @__PURE__ */ new Map();
+  return (origin) => {
+    const key = `${origin}|${todaySeoul()}`;
+    let p = cache2.get(key);
+    if (!p) {
+      const base = origin.replace(/\/+$/, "");
+      p = assembleData((rel) => fetchJsonWithRetry(`${base}/data/${rel}`, fetchFn, opts2));
+      cache2.set(key, p);
+      p.catch(() => cache2.delete(key));
+    }
+    return p;
+  };
+}
 
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
@@ -4132,35 +4384,51 @@ var withCors = (res) => {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
 var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
+var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 function createMcpServer(data, origin, log) {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
   const timed = async (tool, run2) => {
     const t0 = Date.now();
     try {
-      return asText(run2(await data()));
+      return asText(await run2());
+    } finally {
+      log({ tool, ms: Date.now() - t0 });
+    }
+  };
+  const withData = async (tool, run2) => {
+    const t0 = Date.now();
+    try {
+      let d;
+      try {
+        d = await data();
+      } catch {
+        return dataFail();
+      }
+      return asText(run2(d));
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-  server.registerTool("get_condition_form", { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed("get_condition_form", (d) => getConditionForm(d)));
+  server.registerTool("get_condition_form", { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed("get_condition_form", () => getConditionForm()));
   server.registerTool(
     "build_condition_link",
     { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
-    ({ fields }) => timed("build_condition_link", (d) => buildConditionLink(fields, origin, d))
+    ({ fields }) => timed("build_condition_link", () => buildConditionLink(fields, origin))
   );
   server.registerTool(
     "count_matching",
     { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
-    ({ fields, dong }) => timed("count_matching", (d) => countMatching(fields, dong ?? null, d))
+    ({ fields, dong }) => withData("count_matching", (d) => countMatching(fields, dong ?? null, d))
   );
   server.registerTool(
     "get_complex",
     { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
-    ({ id }) => timed("get_complex", (d) => getComplex(id, d))
+    ({ id }) => withData("get_complex", (d) => getComplex(id, d))
   );
   return server;
 }
+var dataOriginOf = (publicOrigin) => (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, "");
 async function handleMcpRequest(req, deps) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS_HEADERS } });
   if (req.method !== "POST") return jsonRpcError(405, -32e3, "이 서버는 상태 없이 POST만 받아요");
@@ -4176,7 +4444,8 @@ async function handleMcpRequest(req, deps) {
   }
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
-  const server = createMcpServer(() => deps.loadData(origin), origin, log);
+  const dataOrigin = dataOriginOf(deps.publicOrigin);
+  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);
@@ -4190,90 +4459,6 @@ async function handleMcpRequest(req, deps) {
   }
 }
 var parseAllowedOrigins = (v) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-
-// src/mcp/data.ts
-var MCP_DATA_FILES = {
-  rules: "rules.json",
-  rates: "rates.json",
-  mortgage: "products/mortgage.json",
-  credit: "products/credit.json",
-  indices: "indices.json",
-  regulations: "regulations.json",
-  complexes: "gangnam/complexes.json",
-  estimates: "gangnam/estimates.json",
-  rents: "gangnam/rent-compare.json",
-  index: "gangnam/index.json",
-  gosi: "gangnam/gosi.json",
-  education: "gangnam/complex-education.json",
-  offComplexes: "gangnam/officetels-complexes.json",
-  offEstimates: "gangnam/officetel-estimates.json",
-  offRents: "gangnam/officetel-rent-compare.json",
-  buildings: "gangnam/complex-buildings.json"
-};
-var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
-async function assembleData(read, today = todaySeoul()) {
-  const F = MCP_DATA_FILES;
-  const opt = async (rel) => {
-    try {
-      return await read(rel);
-    } catch {
-      return null;
-    }
-  };
-  const [rules, rates, mortgage, credit, indices, regulations, complexes, estimates, rents, index, gosi, education, offC, offE, offR, buildings] = await Promise.all([
-    read(F.rules),
-    opt(F.rates),
-    opt(F.mortgage),
-    opt(F.credit),
-    opt(F.indices),
-    opt(F.regulations),
-    read(F.complexes),
-    read(F.estimates),
-    opt(F.rents),
-    opt(F.index),
-    opt(F.gosi),
-    opt(F.education),
-    opt(F.offComplexes),
-    opt(F.offEstimates),
-    opt(F.offRents),
-    opt(F.buildings)
-  ]);
-  return {
-    rules: rules.rules,
-    rates,
-    products: [...mortgage?.products ?? [], ...credit?.products ?? []],
-    indices,
-    files: {
-      complexes,
-      estimates,
-      rents,
-      index,
-      gosi,
-      education,
-      officetel: offC && offE ? { complexes: offC, estimates: offE, rents: offR } : null,
-      regulations
-    },
-    buildings,
-    today
-  };
-}
-function httpDataLoader(fetchFn = fetch) {
-  const cache2 = /* @__PURE__ */ new Map();
-  return (origin) => {
-    const key = `${origin}|${todaySeoul()}`;
-    let p = cache2.get(key);
-    if (!p) {
-      p = assembleData(async (rel) => {
-        const r = await fetchFn(`${origin.replace(/\/+$/, "")}/data/${rel}`);
-        if (!r.ok) throw new Error(`자료를 받지 못했어요: ${rel}`);
-        return r.json();
-      });
-      cache2.set(key, p);
-      p.catch(() => cache2.delete(key));
-    }
-    return p;
-  };
-}
 
 // src/mcp/entry.ts
 var loader = httpDataLoader();

@@ -11,6 +11,7 @@
  */
 import { CONDITION_DEFS, conditionDef, conditionLabel } from '../domain/conditionForm';
 import { readConditionLink, type LinkEntry, type LinkSource, type ParsedLink } from '../domain/conditionLink';
+import { dongNameOf } from '../domain/dongNames';
 import { LINK_COPY } from './conditionCopy';
 import { canOverwrite } from '../domain/conditionSources';
 import { isEmptyField } from '../domain/deriveConditions';
@@ -44,7 +45,7 @@ function canTake(profile: ConditionProfile, key: string, s: LinkSource): boolean
 }
 
 /** 미리보기 줄(항목 순서 = conditionForm 순서) */
-export function previewRows(link: ParsedLink, profile: ConditionProfile, dongName: (b: string) => string = (b) => b): PreviewRow[] {
+export function previewRows(link: ParsedLink, profile: ConditionProfile, dongName: (b: string) => string = (b) => dongNameOf(b) ?? b): PreviewRow[] {
   const rows: PreviewRow[] = [];
   for (const [key, e] of Object.entries(link.entries)) {
     const def = conditionDef(key);

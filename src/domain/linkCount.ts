@@ -22,6 +22,7 @@ import { classifyAll, countByStatus, FIT_STATUSES, FIT_TEXT, type FitData, type 
 import { countMatchingComplexes } from '../engine/matchCount';
 import { conditionLabel } from './conditionForm';
 import type { LinkEntry } from './conditionLink';
+import { dongCodeOf, dongNameOf, dongOptionList } from './dongNames';
 
 /** 서버가 읽는 배포 자료(public/data — 앱이 받는 파일과 같다) */
 export interface LinkCountData {
@@ -110,11 +111,9 @@ export function countForEntries(
     if (interestSet && !interestSet.has(b)) continue;
     if (r.status === 'yellow' && YELLOW_BY_BUDGET(r.items)) yellow++;
   }
-  const names = new Map<string, string>();
-  for (const c of data.files.complexes.complexes) names.set(c.bjd_code, c.dong_name);
   return {
     scope: dong ?? 'gu',
-    scopeName: dong ? (names.get(dong) ?? dong) : '강남구 전체',
+    scopeName: dong ? (dongNameOf(dong) ?? dong) : '강남구 전체',
     counts,
     labels: { ...FIT_TEXT },
     becauseOfEmpty: { yellow, gray: 0, fields: yellow ? [conditionLabel('funding.totalAssetsMan')] : [] },
@@ -122,21 +121,14 @@ export function countForEntries(
   };
 }
 
-/** 법정동 이름·코드 목록(관심 동 선택지 — 단지 자료에서) */
-export function dongOptions(files: CountFiles): { value: string; label: string }[] {
-  const m = new Map<string, string>();
-  for (const c of files.complexes.complexes) m.set(c.bjd_code, c.dong_name);
-  return [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([value, label]) => ({ value, label }));
+/** 법정동 이름·코드 목록(관심 동 선택지). P42 A-4: 자료를 기다리지 않고 동 이름 표(domain/dongNames)에서 */
+export function dongOptions(): { value: string; label: string }[] {
+  return dongOptionList();
 }
 
-/** 동 이름("역삼동"·"역삼") 또는 코드 → 코드 */
-export function dongResolverOf(files: CountFiles): (x: string) => string | null {
-  const opts = dongOptions(files);
-  return (x) => {
-    const t = x.replace(/\s+/g, '');
-    const hit = opts.find((o) => o.value === t || o.label === t || o.label.replace(/동$/, '') === t.replace(/동$/, ''));
-    return hit?.value ?? null;
-  };
+/** 동 이름("역삼동"·"역삼"·"역삼 1동") 또는 코드 → 코드. P42 A-4: 동 이름 표 하나 */
+export function dongResolverOf(): (x: string) => string | null {
+  return dongCodeOf;
 }
 
 export interface ComplexFacts {

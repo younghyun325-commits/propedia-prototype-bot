@@ -23,12 +23,13 @@ import {
   type McpToolName,
 } from './tools';
 import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
+import { DATA_FAIL_TEXT } from './data';
 
 export const MCP_SERVER_NAME = 'propedia-conditions';
 export const MCP_SERVER_VERSION = '0.41.0';
 
 export interface McpDeps {
-  /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌) */
+  /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌). origin은 늘 PUBLIC_ORIGIN(dataOriginOf) */
   loadData: (origin: string) => Promise<LinkCountData>;
   /** ALLOWED_ORIGINS(쉼표로 나눈 origin). 없으면 운영 주소 하나와 localhost */
   allowedOrigins?: readonly string[] | null;
@@ -82,36 +83,56 @@ const withCors = (res: Response): Response => {
 
 const asText = (out: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> });
 
-/** 도구를 등록한 서버 하나(요청마다 새로) */
+const dataFail = () => ({ content: [{ type: 'text' as const, text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
+
+/** 도구를 등록한 서버 하나(요청마다 새로). 자료가 필요한 도구(count_matching·get_complex)만 자료를 받는다(P42 A-2) */
 export function createMcpServer(data: () => Promise<LinkCountData>, origin: string, log: (e: { tool: McpToolName; ms: number }) => void): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
-  const timed = async <T>(tool: McpToolName, run: (d: LinkCountData) => T) => {
+  const timed = async (tool: McpToolName, run: () => unknown) => {
     const t0 = Date.now();
     try {
-      return asText(run(await data()));
+      return asText(await run());
+    } finally {
+      log({ tool, ms: Date.now() - t0 });
+    }
+  };
+  /** 자료가 필요한 도구: 못 받거나 모양이 틀리면 계산하지 않고 DATA_FAIL_TEXT */
+  const withData = async (tool: McpToolName, run: (d: LinkCountData) => unknown) => {
+    const t0 = Date.now();
+    try {
+      let d: LinkCountData;
+      try {
+        d = await data();
+      } catch {
+        return dataFail();
+      }
+      return asText(run(d));
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-  server.registerTool('get_condition_form', { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed('get_condition_form', (d) => getConditionForm(d)));
+  server.registerTool('get_condition_form', { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed('get_condition_form', () => getConditionForm()));
   server.registerTool(
     'build_condition_link',
     { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
-    ({ fields }) => timed('build_condition_link', (d) => buildConditionLink(fields, origin, d)),
+    ({ fields }) => timed('build_condition_link', () => buildConditionLink(fields, origin)),
   );
   server.registerTool(
     'count_matching',
     { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
-    ({ fields, dong }) => timed('count_matching', (d) => countMatching(fields, dong ?? null, d)),
+    ({ fields, dong }) => withData('count_matching', (d) => countMatching(fields, dong ?? null, d)),
   );
   server.registerTool(
     'get_complex',
     { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
-    ({ id }) => timed('get_complex', (d) => getComplex(id, d)),
+    ({ id }) => withData('get_complex', (d) => getComplex(id, d)),
   );
   return server;
 }
+
+/** 배포 자료를 받는 origin: PUBLIC_ORIGIN(없으면 운영 주소) 하나 — 요청 host로 정하지 않는다(P42 A-2) */
+export const dataOriginOf = (publicOrigin?: string | null): string => (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
 
 /** 원격 MCP 요청 하나 처리(웹 표준 Request → Response). 아무것도 저장하지 않는다 */
 export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response> {
@@ -129,7 +150,8 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   }
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
-  const server = createMcpServer(() => deps.loadData(origin), origin, log);
+  const dataOrigin = dataOriginOf(deps.publicOrigin);
+  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);

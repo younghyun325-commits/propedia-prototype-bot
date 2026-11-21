@@ -17,7 +17,7 @@ import { clearAllConditions, ensureProfile, resetFieldToAuto, setCondition, useC
 import { changedDerivedKeys, groupRows, itemRows, panelCounts, type ItemRow } from '../../lib/conditionPanelModel';
 import { closeConditionPanel, openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
 import { AI_FILL_COPY, PANEL_COPY } from '../../lib/conditionCopy';
-import { useAppLayer } from '../../features/map/state/appLayer';
+import { GANGNAM_DONGS } from '../../domain/dongNames';
 import StatTile from '../dash/StatTile';
 import Accordion from '../dash/Accordion';
 import SourceBadge from '../dash/SourceBadge';
@@ -27,6 +27,7 @@ import { ConditionChipTools } from './ConditionChipBar';
 import type { PrefValue } from '../../engine/conditions/fields';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const PANEL_DONGS = GANGNAM_DONGS.map((d) => ({ bjd_code: d.code, name: d.name }));
 /** 두 칸으로 보이는 창 폭(1280·1440은 두 칸, 900은 한 칸) */
 export const PANEL_TWO_COL_MIN = 1100;
 const HIGHLIGHT_MS = 2500;
@@ -189,7 +190,8 @@ function Row({ row, open, highlight, onOpen, onClose, dongs, depCount }: {
 export default function ConditionPanel() {
   const panel = useConditionUi((s) => s.panel);
   const profile = useConditionProfile();
-  const dongs = useAppLayer((s) => s.dongs);
+  // P42 A-4 동 이름 표 — 지도 자료를 기다리지 않는다(동 경계 자료와 같은 14개 동, 테스트로 고정)
+  const dongs = PANEL_DONGS;
   const width = useWindowWidth();
   const two = width >= PANEL_TWO_COL_MIN;
   const focusDef = panel?.focusKey ? conditionDef(panel.focusKey) : undefined;
