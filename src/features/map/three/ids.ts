@@ -47,8 +47,9 @@ export const SLOW_FORCE_TEXT = '그래도 3D로 보기'
 export const SLOW_ASK_TEXT = '이 기기에서는 3D가 느렸어요. 3D로 볼까요?'
 export const SLOW_ASK_YES = '3D로 보기'
 
-/** 건물 레이어를 넣을 자리: 동 흐림 덮개 위, 선(동 경계·통학구역·핀·라벨) 아래(D-2 레이어 순서) */
-export const BLD_BEFORE = ['focus-dong-line', 'app-zone-line'] as const
+/** 건물 레이어를 넣을 자리: 동 흐림 덮개 위, 선(동 경계·통학구역·핀·라벨) 아래(D-2 레이어 순서).
+ *  P37: 미래 덩어리(future-fill)가 먼저 들어가 있으면 그 아래(지금 건물 → 철거 표시 → 미래 덩어리 → 선 순서) */
+export const BLD_BEFORE = ['future-fill', 'focus-dong-line', 'app-zone-line'] as const
 
 /** E-2 범례 '3D 건물' 줄 */
 export const LEGEND_3D_TITLE = '3D 건물'

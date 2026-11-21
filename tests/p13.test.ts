@@ -48,7 +48,7 @@ describe('P13 D-2 S13 주소', () => {
 
 describe('P13 D-2 지도 URL 키', () => {
   it('허용 키는 bjd·sel·c·z·layers·base (+ P35 보기 v)', () => {
-    expect([...S13_URL_KEYS]).toEqual(['bjd', 'layers', 'base', 'sel', 'c', 'z', 'v']);
+    expect([...S13_URL_KEYS]).toEqual(['bjd', 'layers', 'base', 'sel', 'c', 'z', 'v', 'fv']);
   });
   it('원본의 다른 키(op·ov·tab·poi·route·r·t)는 읽지도 쓰지도 않는다', () => {
     const s = parseAppUrl(

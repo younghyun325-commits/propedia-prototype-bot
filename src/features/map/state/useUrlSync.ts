@@ -8,7 +8,9 @@ function pick(s: MapState): UrlState {
   return { layers: s.layers, basemap: s.basemap, overlap: s.overlap, selected: s.selected, leftTab: s.leftTab, camera: s.camera,
     poi: s.poi, route: s.route, radius: s.radius, asOf: s.asOf,
     // P35: 3D 자료를 확인하기 전(checking)에는 들어온 값 그대로, 자료가 없으면 v=3d를 쓰지 않는다
-    view: s.view && s.buildings.status !== 'none' ? '3d' : null }
+    view: s.view && s.buildings.status !== 'none' ? '3d' : null,
+    // P37: 미래 사업이 0건으로 확인되면 fv=plan을 쓰지 않는다(확인 전에는 들어온 값 그대로)
+    futureView: s.futureView === 'plan' && s.future.status !== 'none' ? 'plan' : null }
 }
 
 /**

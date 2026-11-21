@@ -332,10 +332,15 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/future/loader.ts', 'features/map/three/loader.ts']);
     // P35 D-1: 3D 건물 불러오기도 같은 출처 정적 파일(/data/gangnam/buildings/)만 받는다(주소는 data/buildingFiles.ts 한 곳)
     const loader = fs.readFileSync(path.resolve(__dirname, '../src/features/map/three/loader.ts'), 'utf8');
     expect(loader).not.toMatch(/https?:\/\//);
+    // P37 B-1: 미래 사업 불러오기도 같은 출처 정적 파일(/data/gangnam/future-*)만(주소는 future/ids.ts 한 곳)
+    expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/future/loader.ts'), 'utf8')).not.toMatch(/https?:\/\//);
+    const futureIds = fs.readFileSync(path.resolve(__dirname, '../src/features/map/future/ids.ts'), 'utf8');
+    expect(futureIds).not.toMatch(/https?:\/\//);
+    expect([...futureIds.matchAll(/'(\/data\/[^']+)'/g)].map((m) => m[1]).every((u) => u!.startsWith('/data/gangnam/'))).toBe(true);
     expect(fs.readFileSync(path.resolve(__dirname, '../src/data/buildingFiles.ts'), 'utf8')).toMatch(/BUILDINGS_BASE_URL = '\/data\/gangnam\/buildings'/);
   });
 

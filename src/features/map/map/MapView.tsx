@@ -80,6 +80,10 @@ import { loadManifest } from '../three/loader'
 import { readyMarkers, READY_ATTR } from '../three/ready'
 import { buildingClickAction } from '../three/popup'
 import type { PopupState } from '../three/Buildings3D'
+import { loadFutureProjects } from '../future/loader'
+import { demolishIds, drawableProjects, isExistingLayerProject, projectLabels } from '../future/model'
+import { FUTURE_LAYERS } from '../future/ids'
+import { FutureNotice } from '../future/Notice'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
@@ -88,6 +92,11 @@ const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatc
 const Buildings3D = lazy(() => import('../three/Buildings3D'))
 const BuildingPopup = lazy(() => import('../three/Buildings3D').then((m) => ({ default: m.BuildingPopup })))
 const Legend3DRow = lazy(() => import('../three/Buildings3D').then((m) => ({ default: m.Legend3DRow })))
+// P37 미래 건물(그릴 미래 사업이 있을 때만 묶음을 받는다)
+const FutureLayer = lazy(() => import('../future/FutureLayer'))
+const FutureLabels = lazy(() => import('../future/FutureLayer').then((m) => ({ default: m.FutureLabels })))
+const FutureLegendRows = lazy(() => import('../future/FutureLayer').then((m) => ({ default: m.FutureLegendRows })))
+const NO_IDS: readonly string[] = []
 import {
   POI_KEYS, clusterCount, clusterFilter, clusterProperties, clusterRadiusExpr, iconFilter, poiClusterLayer, poiIconLayer,
   poiSelectedLayer, poiShown, poiSourceId, type PoiSel,
@@ -464,6 +473,14 @@ export default function MapView({ insets }: { insets: Insets }) {
   const shown3d = useRef(false)
   if (active3d) shown3d.current = true
   const selectedComplexId = useMemo(() => appPointFor(appPoints, selected)?.complexId ?? null, [appPoints, selected])
+  // P37 보기 시점: 그릴 미래 사업이 있을 때만 계획 보기(점선·라벨, 3D면 덩어리 + 철거 흐리게)
+  const futureView = useMapStore((s) => s.futureView)
+  const future = useMapStore((s) => s.future)
+  const futureDrawn = useMapStore((s) => s.futureDrawn)
+  const futureProjects = useMemo(() => (future.status === 'ready' ? drawableProjects(future.file) : []), [future])
+  const planOn = futureView === 'plan' && future.status === 'ready'
+  const demolish = useMemo(() => (planOn && active3d ? demolishIds(futureProjects) : NO_IDS), [planOn, active3d, futureProjects])
+  const futureLabels = useMemo(() => (planOn ? projectLabels(futureProjects) : []), [planOn, futureProjects])
   // P35 C-1·F-2: WebGL2와 3D 건물 목록 파일을 한 번 확인한다(없으면 3D 버튼을 숨김, 오류 안내 띠는 띄우지 않음)
   useEffect(() => {
     const st = useMapStore.getState()
@@ -742,6 +759,9 @@ export default function MapView({ insets }: { insets: Insets }) {
       renderedCats: pins.map((f) => String(f.properties.cat ?? '')),
       appliedMode: appliedModeRef.current,
       loadedDongs: map.getSource('bld') ? useMapStore.getState().buildingsLoaded : [],
+      // P37 C-4: 미래 점선이 실제로 보이면 계획 보기, 그려진 사업 수
+      futureVisible: styleLoaded && !!map.getLayer(FUTURE_LAYERS.outline) && map.getLayoutProperty(FUTURE_LAYERS.outline, 'visibility') !== 'none',
+      futureProjects: useMapStore.getState().futureDrawn,
     })
     for (const [k, v] of Object.entries(m)) el.setAttribute(k, v)
   }, [])
@@ -751,7 +771,40 @@ export default function MapView({ insets }: { insets: Insets }) {
   const buildingsLoadedKey = useMapStore((s) => s.buildingsLoaded.join(','))
   useEffect(() => {
     if (loaded) updateMarkers()
-  }, [loaded, buildingsLoadedKey, updateMarkers])
+  }, [loaded, buildingsLoadedKey, futureDrawn, futureView, updateMarkers])
+
+  // P37 B-1: 지도가 처음 idle이 된 뒤 미래 사업 목록만 받는다(앱 시작 때 받지 않음). 그릴 사업이 0건이면 이후 요청 없음
+  useEffect(() => {
+    const map = mapRef.current?.getMap()
+    if (!loaded || !map || useMapStore.getState().future.status !== 'checking') return
+    let alive = true
+    map.once('idle', () => {
+      void loadFutureProjects().then((file) => {
+        if (alive) useMapStore.getState().setFuture({ status: drawableProjects(file).length ? 'ready' : 'none', file })
+      })
+    })
+    // 이미 멈춰 있으면 idle이 다시 오지 않으므로 한 번 다시 그려 idle을 부른다
+    map.triggerRepaint()
+    return () => {
+      alive = false
+    }
+  }, [loaded])
+
+  // P37 B-4: 미래 사업 고르기. 지금 지도 사업과 같은 곳(도형 출처 propedia_projects, id = project_key)이면 그 사업 카드의 '미래 모습' 섹션을 펼쳐 연다(새 결정 4)
+  const propediaRef = useRef(propedia)
+  propediaRef.current = propedia
+  const selectFuture = useCallback((id: string) => {
+    const st = useMapStore.getState()
+    const p = drawableProjects(st.future.file).find((x) => x.id === id)
+    const existing = p && isExistingLayerProject(p)
+      ? propediaRef.current.project?.features.find((f) => (f.properties as { project_key?: string }).project_key === id)
+      : undefined
+    setPick(null)
+    if (existing) {
+      st.select(parseSelected(String(existing.properties.id)))
+      st.setFutureSectionOpen(true)
+    } else st.select({ kind: 'future', id })
+  }, [setPick])
 
   // ---- 패널 상태 → 지도 (setLayoutProperty·setPaintProperty·setFilter, 다시 그리지 않음)
   // 스타일을 다시 만드는 중(데이터를 나중에 받아 setStyle)에 상태가 바뀌면 건너뛴 것을 기억했다가 스타일이 다 들어오면 다시 건다
@@ -1233,6 +1286,16 @@ export default function MapView({ insets }: { insets: Insets }) {
     const targets: { id: string; kind: string }[] = feats.map((f) => ({ id: propsOf(f).id, kind: propsOf(f).kind }))
     if (ic) targets.push({ id: ic.id, kind: ic.kind })
     setBldPopup(null)
+    // P37 B-4 미래 덩어리·점선: 핀·도형을 누르지 않았을 때만(핀이 먼저). 점선은 가늘어 둘레 6px 안을 본다
+    if (!targets.length && map && useMapStore.getState().futureView === 'plan') {
+      const fl = [FUTURE_LAYERS.fill, FUTURE_LAYERS.outline].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
+      const box: [[number, number], [number, number]] = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]]
+      const fh = fl.length ? map.queryRenderedFeatures(box, { layers: fl })[0] : undefined
+      if (fh) {
+        selectFuture(String(fh.properties.project_id))
+        return
+      }
+    }
     // P35 E-1 3D 건물: 핀·도형을 누르지 않았을 때만. 단지 건물 → 단지 인스펙터(2D와 같음), 일반 건물 → 작은 카드
     if (!targets.length && active3dRef.current && map) {
       const ls = BLD_HIT_LAYERS.filter((l) => map.getLayer(l))
@@ -1505,6 +1568,12 @@ export default function MapView({ insets }: { insets: Insets }) {
             </span>
           </Marker>
         )}
+        {/* P37 미래 사업 라벨(계획 보기, HTML 마커) */}
+        {planOn && futureLabels.length > 0 && (
+          <Suspense fallback={null}>
+            <FutureLabels labels={futureLabels} onSelect={selectFuture} />
+          </Suspense>
+        )}
       </Map>
       {/* 진짜 흐림은 지도 바로 위, 콜아웃·버튼·패널 아래 */}
       {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
@@ -1521,6 +1590,19 @@ export default function MapView({ insets }: { insets: Insets }) {
             manifest={manifest}
             complexId={selectedComplexId}
             onSlow={() => useMapStore.getState().fallbackSlow3d()}
+            demolish={demolish}
+          />
+        </Suspense>
+      )}
+      {/* P37 미래 건물 레이어(그릴 미래 사업이 있을 때만 묶음을 받고, 도형 파일은 계획 보기를 처음 켤 때) */}
+      {future.status === 'ready' && (
+        <Suspense fallback={null}>
+          <FutureLayer
+            getMap={getMapStable}
+            loaded={loaded}
+            view={planOn ? 'plan' : 'now'}
+            is3d={active3d}
+            onDrawn={(n) => useMapStore.getState().setFutureDrawn(n)}
           />
         </Suspense>
       )}
@@ -1534,9 +1616,16 @@ export default function MapView({ insets }: { insets: Insets }) {
                 <Legend3DRow />
               </Suspense>
             )}
+            {planOn && future.file && (
+              <Suspense fallback={null}>
+                <FutureLegendRows floorRule={future.file.floor_height_rule} />
+              </Suspense>
+            )}
           </>
         }
       />
+      {/* P37 C-2 계획 보기 고지(닫기 없음) + 검토 전 사업이 보이면 배지(H-56 미리보기 조건) */}
+      {planOn && <FutureNotice projects={futureProjects} insets={insets} />}
       <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} onNorthUp={northUp} />
       {/* P35 E-1 건물 정보 카드: 범례·버튼 위, 보이는 지도 영역 안으로 자리 맞춤 */}
       {bldPopup && manifest && active3d && (

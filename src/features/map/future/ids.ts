@@ -35,7 +35,10 @@ export const NEARBY_BASIS = '단지 중심에서 구역 경계까지'
 /** 범례 줄 */
 export const LEGEND_FUTURE = '미래(계획)'
 export const LEGEND_DEMOLISH = '철거 예정(확인된 것만)'
-export const LEGEND_FUTURE_NOTE = '계획 숫자는 고시 기준이에요. 층수만 있으면 층고 3m로 높이를 정했어요(확인 전).'
+/** 층고 숫자는 코드에 쓰지 않고 빌드 결과(future-projects.json floor_height_rule = rules.yaml future.floor_height_m)에서 읽는다 */
+export const legendFutureNote = (floorHeightM: number | null): string =>
+  `계획 숫자는 고시 기준이에요. 층수만 있으면 층고 ${floorHeightM ?? '(규칙 값 없음)'}m로 높이를 정했어요(확인 전).`
+export const FLOOR_HEIGHT_RULE_KEY = 'future.floor_height_m'
 
 /** 가상 예시 모드 카드 띠 */
 export const FIXTURE_BANNER = '가상 예시 — 화면 검사용'

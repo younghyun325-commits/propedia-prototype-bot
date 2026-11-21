@@ -42,6 +42,9 @@ describe('P35 A-2 준비 표시 = 레이어 상태', () => {
       colorMode: 'data-color-mode',
       view: 'data-view',
       buildings: 'data-buildings-loaded',
+      // P37 C-4 보기 시점·그려진 미래 사업 수
+      futureView: 'data-future-view',
+      futureCount: 'data-future-count',
     });
   });
   it('MapView: idle 뒤에 표시를 읽고, 움직이기 시작하면 ready 0', () => {

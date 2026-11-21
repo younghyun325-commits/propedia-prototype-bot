@@ -36,10 +36,15 @@ export type MapColorMode = (typeof MAP_COLOR_MODES)[number];
 export const MAP_VIEWS = ['2d', '3d'] as const;
 export type MapView = (typeof MAP_VIEWS)[number];
 
+/** P37 C-3 지도 보기 시점: 지금(기본) / 계획대로 지어지면. URL fv=plan이 이 값보다 우선한다 */
+export const FUTURE_VIEW_PREFS = ['now', 'plan'] as const;
+export type FutureViewPref = (typeof FUTURE_VIEW_PREFS)[number];
+
 export interface UiPrefs {
   fontScale: FontScale;
   mapColorMode: MapColorMode;
   mapView: MapView;
+  futureView: FutureViewPref;
   /** P35 F-2 이 기기에서 첫 3D 그림이 3초를 넘었다 → 다음에는 3D를 자동으로 켜지 않는다 */
   map3dSlow: boolean;
   /** P29 C-3 "쉬운 설명 항상 보기"(기본 끔): 켜면 <Term inline> 자리에서 한 줄 설명을 용어 밑에 */
@@ -57,7 +62,7 @@ export function defaultUiPrefs(): UiPrefs {
     widths[k] = PANEL_LIMITS[k].def;
     collapsed[k] = false;
   }
-  return { fontScale: 1, mapColorMode: 'fit', mapView: '2d', map3dSlow: false, termInline: false, widths, collapsed };
+  return { fontScale: 1, mapColorMode: 'fit', mapView: '2d', futureView: 'now', map3dSlow: false, termInline: false, widths, collapsed };
 }
 
 export function clampPanelWidth(key: PanelKey, w: number): number {
@@ -76,6 +81,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (typeof raw.termInline === 'boolean') out.termInline = raw.termInline;
   if ((MAP_COLOR_MODES as readonly unknown[]).includes(raw.mapColorMode)) out.mapColorMode = raw.mapColorMode as MapColorMode;
   if ((MAP_VIEWS as readonly unknown[]).includes(raw.mapView)) out.mapView = raw.mapView as MapView;
+  if ((FUTURE_VIEW_PREFS as readonly unknown[]).includes(raw.futureView)) out.futureView = raw.futureView as FutureViewPref;
   if (typeof raw.map3dSlow === 'boolean') out.map3dSlow = raw.map3dSlow;
   const w =isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
@@ -123,6 +129,7 @@ interface UiPrefsState extends UiPrefs {
   setTermInline: (v: boolean) => void;
   setMapColorMode: (m: MapColorMode) => void;
   setMapView: (v: MapView) => void;
+  setFutureView: (v: FutureViewPref) => void;
   setMap3dSlow: (v: boolean) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
@@ -135,6 +142,7 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   fontScale: s.fontScale,
   mapColorMode: s.mapColorMode,
   mapView: s.mapView,
+  futureView: s.futureView,
   map3dSlow: s.map3dSlow,
   termInline: s.termInline,
   widths: s.widths,
@@ -155,6 +163,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setTermInline: (termInline) => commit({ termInline }),
     setMapColorMode: (mapColorMode) => commit({ mapColorMode }),
     setMapView: (mapView) => commit({ mapView }),
+    setFutureView: (futureView) => commit({ futureView }),
     setMap3dSlow: (map3dSlow) => commit({ map3dSlow }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),

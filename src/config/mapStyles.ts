@@ -4,7 +4,7 @@
  *
  * 선 모양 단위: MapLibre `line-dasharray`는 선 굵기의 배수라, 상수도 배수로 둔다. SVG 범례는 `dashPx`(배수 × 굵기 = px)로 그린다.
  */
-import { gosiLink, zones } from './colors';
+import { building3d, futurePlan, gosiLink, zones } from './colors';
 
 export type LineShape = 'solid' | 'dashed' | 'dotted-thin';
 /** 선 모양 → 대시 배열(선 굵기 배수). 실선은 null */
@@ -86,6 +86,20 @@ export function linkLabelOf(inclusion: string | null | undefined, original: stri
   const k = INCLUSION_TO_LINK[inclusion ?? ''];
   return k ? GOSI_LINK_STYLE[k].label : original;
 }
+
+/**
+ * P37 미래 건물(D18·D26 잠정: 반투명 하늘색 하나, A·B는 색이 아니라 라벨·바닥선으로 구분)과 철거될 건물(D27: 흐리게, 숨기지 않음).
+ * 지도(future/model.ts·three/layers.ts)와 범례(future/FutureLayer.tsx FutureLegendRows)가 이 상수만 쓴다(tests/p37-legend).
+ */
+export const FUTURE_STYLE = {
+  fill: building3d.futureA.fill,
+  fillOpacity: 0.45,
+  line: futurePlan.line,
+  lineWidth: 2,
+  shape: 'dashed' as LineShape,
+  demolishFill: building3d.demolish.fill,
+  demolishOpacity: 0.25,
+} as const;
 
 /** 선택·강조: 지금 쓰는 파랑(브랜드 색) 굵은 테두리 */
 export const SELECT_STYLE = { width: 4 } as const;

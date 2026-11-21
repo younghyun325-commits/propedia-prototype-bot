@@ -9,6 +9,11 @@ import { parseIsoDate } from './url'
 import { poiAll, poiAny, poiNone, type PoiSel } from '../infra/poiSelect'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { resolveInitialView, type BuildingsAvailability } from '../three/viewState'
+import type { FutureView } from '../future/ids'
+import type { FutureProjectsFile } from '../../../data/future'
+
+/** P37 B-1 미래 사업 목록 확인 결과(checking = 지도 첫 idle 전, ready = 그릴 사업 1건 이상, none = 0건 또는 파일 없음) */
+export type FutureAvailability = { status: 'checking' | 'ready' | 'none'; file: FutureProjectsFile | null }
 import {
   defaultUrlState, isParcelLookup, parseAppUrl, type Camera, type LayerStates, type LeftTab, type MapLeftTab, type PanelLayerId, type Selected,
 } from './url'
@@ -58,6 +63,14 @@ export type MapState = {
   force3d: boolean
   /** P35 A-2 지도에 실제로 들어간 동별 건물 파일(준비 표시 data-buildings-loaded) */
   buildingsLoaded: string[]
+  /** P37 C 보기 시점(지금 | 계획대로 지어지면). URL fv=plan → 화면 설정 순서. 미래 사업이 0건이면 늘 '지금' */
+  futureView: FutureView
+  /** P37 B-1 미래 사업 목록(지도 첫 idle 뒤 한 번). ready = 그릴 사업 1건 이상, none = 0건(파일은 자료 대기 줄에 씀) */
+  future: FutureAvailability
+  /** P37 C-4 지도에 실제로 그려진 미래 사업 수(준비 표시 data-future-count) */
+  futureDrawn: number
+  /** P37 B-4 지도에서 미래 덩어리를 눌러 연 지금 사업 카드: '미래 모습' 섹션을 펼쳐 둔다 */
+  futureSectionOpen: boolean
   // ---- URL과 동기화하는 상태 (state/url.ts)
   layers: LayerStates
   basemap: BasemapId
@@ -104,6 +117,12 @@ export type MapState = {
   fallbackSlow3d: () => void
   dismissSlow3d: () => void
   setBuildingsLoaded: (codes: string[]) => void
+  /** P37 보기 시점 바꾸기. 화면 설정(uiPrefs.futureView)에도 남긴다 */
+  setFutureView: (v: FutureView) => void
+  /** P37 미래 사업 목록 확인 결과. 0건이면 보기 시점을 조용히 '지금'으로(화면 설정은 그대로) */
+  setFuture: (a: FutureAvailability) => void
+  setFutureDrawn: (n: number) => void
+  setFutureSectionOpen: (v: boolean) => void
   setLayerVisible: (id: PanelLayerId, v: boolean) => void
   setLayersVisible: (ids: PanelLayerId[], v: boolean) => void
   setLayerOpacity: (id: PanelLayerId, pct: number) => void
@@ -140,6 +159,12 @@ function initialUrlState() {
   }
 }
 
+/** P37 C-3 보기 시점: URL fv=plan → 화면 설정. 미래 사업이 0건으로 확인됐으면 '지금' */
+export function resolveFutureView(urlFv: 'plan' | null, pref: FutureView, available: FutureAvailability['status']): FutureView {
+  if (available === 'none') return 'now'
+  return urlFv === 'plan' ? 'plan' : pref
+}
+
 /** URL v=3d → 화면 설정 순서로 처음 보기를 정한다(느린 기기면 묻기) */
 function viewFields(urlView: '3d' | null): { view: '3d' | null; slow3d: 'ask' | null } {
   const p = useUiPrefs.getState()
@@ -169,6 +194,10 @@ export const useMapStore = create<MapState>()((set) => {
     webgl2: null,
     force3d: false,
     buildingsLoaded: [],
+    futureView: resolveFutureView(u.futureView, useUiPrefs.getState().futureView, 'checking'),
+    future: { status: 'checking', file: null },
+    futureDrawn: 0,
+    futureSectionOpen: false,
     panelTab: 'dong',
     hovered: null,
     paletteOpen: false,
@@ -185,8 +214,10 @@ export const useMapStore = create<MapState>()((set) => {
     toggleTimeline: () => set((s) => ({ timelineOpen: !s.timelineOpen })),
     // 고르면 인스펙터를 연다 (내용은 P16)
     // 필지 조회가 아닌 대상을 고르면 필지 조회 결과를 내린다
+    // P37: 고를 때마다 '미래 모습' 섹션 펼침 표시를 내린다(지도에서 미래 덩어리를 눌렀을 때만 MapView가 다시 켬)
     select: (selected) =>
       set((s) => ({
+        futureSectionOpen: false,
         ...(selected ? { selected, rightOpen: true } : { selected: null }),
         ...(isParcelLookup(selected) ? {} : { parcel: { status: 'idle' as const, reqId: s.parcel.reqId + 1 } }),
       })),
@@ -212,6 +243,13 @@ export const useMapStore = create<MapState>()((set) => {
     dismissSlow3d: () => set({ slow3d: null }),
     setBuildingsLoaded: (codes) =>
       set((s) => (s.buildingsLoaded.join(',') === codes.join(',') ? {} : { buildingsLoaded: codes })),
+    setFutureView: (futureView) => {
+      useUiPrefs.getState().setFutureView(futureView)
+      set({ futureView })
+    },
+    setFuture: (future) => set((s) => ({ future, ...(future.status === 'none' && s.futureView === 'plan' ? { futureView: 'now' as const } : {}) })),
+    setFutureDrawn: (futureDrawn) => set((s) => (s.futureDrawn === futureDrawn ? {} : { futureDrawn })),
+    setFutureSectionOpen: (futureSectionOpen) => set({ futureSectionOpen }),
     // 편의시설 행·그룹 켜기는 '6분류 모두 켜기·끄기'와 같다 (P19-1)
     setLayerVisible: (id, v) =>
       set((s) =>
@@ -234,8 +272,8 @@ export const useMapStore = create<MapState>()((set) => {
     setPanelTab: (panelTab) => set({ panelTab }),
     resetFromUrl: (search) => {
       const v = parseAppUrl(search)
-      set({ ...v, ...viewFields(v.view), force3d: false, zoom: v.camera?.zoom ?? null, parcel: { status: 'idle', reqId: 0 }, hovered: null, viewRequest: null, searchHit: null,
-        evidence: null, radiusTool: false, panelTab: 'dong' })
+      set((s) => ({ ...v, ...viewFields(v.view), futureView: resolveFutureView(v.futureView, useUiPrefs.getState().futureView, s.future.status), force3d: false, zoom: v.camera?.zoom ?? null, parcel: { status: 'idle', reqId: 0 }, hovered: null, viewRequest: null, searchHit: null,
+        evidence: null, radiusTool: false, panelTab: 'dong', futureSectionOpen: false }))
     },
     setCamera: (camera) => set({ camera }),
     setHovered: (hovered) => set({ hovered }),

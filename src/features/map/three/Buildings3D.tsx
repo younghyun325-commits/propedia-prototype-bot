@@ -26,7 +26,10 @@ import { useMapStore } from '../state/useMapStore'
 import {
   BLD_BEFORE, BLD_LAYERS, BLD_LAYER_IDS, BLD_SOURCE, LEGEND_3D_NOTE, LEGEND_3D_TITLE, PERF_3D_IDLE, PERF_3D_MEASURE, PERF_3D_START, SLOW_3D_MS,
 } from './ids'
-import { buildingCat, buildingLayers, CONTEXT_OPACITY, dongFilters, layerCounts, LEGEND_SWATCH, selectedFilter } from './layers'
+import {
+  buildingCat, buildingLayers, CONTEXT_OPACITY, demolishFilter, demolishLayer, dongFilters, layerCounts, LEGEND_SWATCH, selectedFilter,
+} from './layers'
+import { BLD_DEMOLISH } from '../future/ids'
 import { loadDongFile, mergeBuildings, missingDongs, wantedDongs, type BuildingFC, type MergedBuildings } from './loader'
 import { buildingPopupText, popupPosition } from './popup'
 import { isSlow3d } from './viewState'
@@ -41,14 +44,19 @@ export interface Buildings3DProps {
   /** 고른 단지 id(테두리) */
   complexId: string | null
   onSlow: () => void
+  /** P37 B-3 계획 보기의 철거 건물 id(사람이 확인한 demolish만, 지금 보기면 빈 목록). 지금 건물 레이어 4개에서 빼고 bld-demolish로 흐리게 */
+  demolish?: readonly string[]
 }
 
-export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow }: Buildings3DProps) {
+const NO_IDS: readonly string[] = []
+
+export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow, demolish = NO_IDS }: Buildings3DProps) {
   const byDong = useRef(new Map<string, BuildingFC>())
   const merged = useRef<MergedBuildings | null>(null)
   const timing = useRef(false)
-  const stateRef = useRef({ active, bjd, complexId })
-  stateRef.current = { active, bjd, complexId }
+  const stateRef = useRef({ active, bjd, complexId, demolish })
+  stateRef.current = { active, bjd, complexId, demolish }
+  const demolishKey = demolish.join(',')
   const colorMode = useUiPrefs((s) => s.mapColorMode)
   const fitMap = useFitStore(selectComplexFitMap)
   const ageMap = useAgeStore(selectComplexAgeMap)
@@ -79,9 +87,13 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
       added = true
     }
     const before = BLD_BEFORE.find((id) => map.getLayer(id))
-    for (const spec of buildingLayers(st.bjd, st.complexId)) {
+    // P37: 지금 건물 → 철거 표시(bld-demolish) → 미래 덩어리 순서. 철거 id가 있으면 지금 건물 레이어 필터에서 뺀다
+    const filters = dongFilters(st.bjd, st.demolish)
+    for (const spec of [...buildingLayers(st.bjd, st.complexId), demolishLayer(st.demolish)]) {
       if (map.getLayer(spec.id)) continue
-      map.addLayer({ ...spec, layout: { visibility: st.active ? 'visible' : 'none' } } as never, before)
+      const f = filters[spec.id]
+      const vis = st.active && (spec.id !== BLD_DEMOLISH || st.demolish.length > 0) ? 'visible' : 'none'
+      map.addLayer({ ...spec, ...(f ? { filter: f } : {}), layout: { visibility: vis } } as never, before)
       added = true
     }
     if (added) applyStates()
@@ -93,7 +105,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     if (!loaded || !map) return
     const onStyle = () => {
       if (merged.current && !map.getSource(BLD_SOURCE)) ensure()
-      else if (merged.current && BLD_LAYER_IDS.some((id) => !map.getLayer(id))) ensure()
+      else if (merged.current && [...BLD_LAYER_IDS, BLD_DEMOLISH].some((id) => !map.getLayer(id))) ensure()
     }
     map.on('styledata', onStyle)
     return () => {
@@ -168,12 +180,18 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, active])
 
-  // 동이 바뀌면 필터만
+  // 동이 바뀌거나 보기 시점(철거 목록)이 바뀌면 필터만(건물 파일을 다시 받지 않음)
   useEffect(() => {
     const map = getMap()
     if (!loaded || !map || !bjd || !map.isStyleLoaded()) return
-    for (const [id, f] of Object.entries(dongFilters(bjd))) if (map.getLayer(id)) map.setFilter(id, f as never)
-  }, [loaded, bjd, getMap])
+    const ids = stateRef.current.demolish
+    for (const [id, f] of Object.entries(dongFilters(bjd, ids))) if (map.getLayer(id)) map.setFilter(id, f as never)
+    if (map.getLayer(BLD_DEMOLISH)) {
+      map.setFilter(BLD_DEMOLISH, demolishFilter(ids) as never)
+      // 철거 표시는 3D + 계획 보기(철거 id가 있을 때)만
+      map.setLayoutProperty(BLD_DEMOLISH, 'visibility', active && ids.length ? 'visible' : 'none')
+    }
+  }, [loaded, active, bjd, getMap, demolishKey])
 
   // 고른 단지 테두리
   useEffect(() => {

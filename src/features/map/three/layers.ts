@@ -11,7 +11,8 @@
  */
 import type { LayerSpecification } from 'maplibre-gl'
 import { building3d, highlight } from '../../../config/colors'
-import { SELECT_STYLE } from '../../../config/mapStyles'
+import { FUTURE_STYLE, SELECT_STYLE } from '../../../config/mapStyles'
+import { BLD_DEMOLISH } from '../future/ids'
 import type { FitStatus } from '../../../engine/fit'
 import type { AgeClass } from '../../../engine/age'
 import type { MapColorMode } from '../../../store/uiPrefs'
@@ -79,14 +80,33 @@ export function buildingLayers(bjd: string, complexId: string | null): LayerSpec
   ]
 }
 
-/** 동이 바뀌면 필터만 다시 건다(레이어·소스를 다시 만들지 않음) */
-export function dongFilters(bjd: string): Record<string, unknown[]> {
+/** P37 B-3: 철거될 건물 id(계획 보기에서만, 사람이 확인한 demolish)를 뺀다 */
+export const notIn = (ids: readonly string[]): unknown[] => ['!', ['in', ['get', 'id'], ['literal', [...ids]]]]
+export const isIn = (ids: readonly string[]): unknown[] => ['in', ['get', 'id'], ['literal', [...ids]]]
+
+/**
+ * 동이 바뀌면 필터만 다시 건다(레이어·소스를 다시 만들지 않음).
+ * P37 B-3: demolish(계획 보기의 철거 건물 id)가 있으면 지금 건물 레이어 4개에서 그 id를 뺀다(없으면 P35와 같은 필터).
+ */
+export function dongFilters(bjd: string, demolish: readonly string[] = []): Record<string, unknown[]> {
+  const extra = demolish.length ? [notIn(demolish)] : []
   return {
-    [BLD_LAYERS.flat]: ['all', NOT_STALE, NO_HEIGHT],
-    [BLD_LAYERS.context]: ['all', NOT_STALE, HAS_HEIGHT, notInDong(bjd)],
-    [BLD_LAYERS.existing]: ['all', NOT_STALE, HAS_HEIGHT, inDong(bjd), NO_COMPLEX],
-    [BLD_LAYERS.complex]: ['all', NOT_STALE, HAS_HEIGHT, inDong(bjd), HAS_COMPLEX],
+    [BLD_LAYERS.flat]: ['all', NOT_STALE, NO_HEIGHT, ...extra],
+    [BLD_LAYERS.context]: ['all', NOT_STALE, HAS_HEIGHT, notInDong(bjd), ...extra],
+    [BLD_LAYERS.existing]: ['all', NOT_STALE, HAS_HEIGHT, inDong(bjd), NO_COMPLEX, ...extra],
+    [BLD_LAYERS.complex]: ['all', NOT_STALE, HAS_HEIGHT, inDong(bjd), HAS_COMPLEX, ...extra],
   }
+}
+
+/**
+ * P37 B-3 철거될 지금 건물(계획 보기 + 3D). MapLibre는 3D 투명도를 레이어 단위로만 주므로 레이어를 하나 더 둔다.
+ * 대상 = 사람이 확인한 demolish id(자동 후보 demolish-candidates.json은 쓰지 않음), 색 building3d.demolish, 투명도 0.25.
+ */
+export function demolishFilter(ids: readonly string[]): unknown[] {
+  return ['all', NOT_STALE, isIn(ids)]
+}
+export function demolishLayer(ids: readonly string[]): LayerSpecification {
+  return extrusion(BLD_DEMOLISH, demolishFilter(ids), FUTURE_STYLE.demolishFill, FUTURE_STYLE.demolishOpacity, H)
 }
 
 export function selectedFilter(complexId: string | null): unknown[] {

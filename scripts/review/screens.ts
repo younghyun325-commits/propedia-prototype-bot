@@ -37,6 +37,10 @@ export interface MapReadyWant {
   view?: '2d' | '3d';
   /** data-buildings-loaded에 이 동 코드가 들어 있어야 함 */
   building?: string;
+  /** P37 C-4 보기 시점 */
+  futureView?: 'now' | 'plan';
+  /** P37 C-4 그려진 미래 사업 수 */
+  futureCount?: number;
 }
 /** 준비 표시가 기대값과 같은지 보는 식(페이지 안에서 평가) */
 export function mapReadyExpr(want: MapReadyWant): string {
@@ -44,6 +48,8 @@ export function mapReadyExpr(want: MapReadyWant): string {
   if (want.colorMode) conds.push(`m.getAttribute('${READY_ATTR.colorMode}') === '${want.colorMode}'`);
   if (want.view) conds.push(`m.getAttribute('${READY_ATTR.view}') === '${want.view}'`);
   if (want.building) conds.push(`(m.getAttribute('${READY_ATTR.buildings}') || '').split(',').includes('${want.building}')`);
+  if (want.futureView) conds.push(`m.getAttribute('${READY_ATTR.futureView}') === '${want.futureView}'`);
+  if (want.futureCount !== undefined) conds.push(`m.getAttribute('${READY_ATTR.futureCount}') === '${want.futureCount}'`);
   return `(() => { const m = document.querySelector('[data-testid="map"]'); return !!m && ${conds.join(' && ')}; })()`;
 }
 

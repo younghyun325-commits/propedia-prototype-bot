@@ -36,7 +36,8 @@ export type MapLeftTab = (typeof MAP_LEFT_TABS)[number]
 // apt = 아파트 단지 (P17): sel=apt:11680-218 → 도형 id apt:11680-218, 인스펙터 /map/feature/apartment/apt:11680-218
 // P18: school:{학교ID} · station:{역사_ID} · bus:{정류장 번호(ARS)} · poi:{상가업소번호} (도형 id와 같다)
 // P13: cx = 이 앱에만 있는 단지(complex_id·officetel_id). 원본 단지와 이어진 단지는 apt로 고른다(state/appLayer.ts)
-export const SELECT_KINDS = ['project', 'parcel', 'regulation', 'apt', 'cx', 'school', 'station', 'bus', 'poi'] as const
+// P37: future = 미래 사업(지금 지도 사업과 같은 곳이 아닌 것, sel=future:{사업 id}). 같은 곳이면 project:{n}의 '미래 모습' 섹션
+export const SELECT_KINDS = ['project', 'parcel', 'regulation', 'apt', 'cx', 'school', 'station', 'bus', 'poi', 'future'] as const
 export const INFRA_SELECT_KINDS = ['school', 'station', 'bus', 'poi'] as const
 export type SelectKind = (typeof SELECT_KINDS)[number]
 /** id는 도형 id에서 kind를 뺀 나머지 (예: project:1 → '1', parcel:1:1168011000105280000 → '1:1168011000105280000') */
@@ -60,6 +61,8 @@ export type UrlState = {
   asOf: string | null
   /** P35 C-3 v=3d(3D 건물 보기). 없으면 null(화면 설정 uiPrefs.mapView를 따름). URL이 화면 설정보다 우선한다 */
   view: '3d' | null
+  /** P37 C-3 fv=plan(계획대로 지어지면). 없으면 null(화면 설정 uiPrefs.futureView를 따름). URL이 화면 설정보다 우선한다 */
+  futureView: 'plan' | null
 }
 
 /** 강남구 주변만 받는다 (지도 이동 범위보다 넓게) */
@@ -75,7 +78,7 @@ export function defaultLayers(): LayerStates {
 
 export function defaultUrlState(): UrlState {
   return { layers: defaultLayers(), basemap: DEFAULT_BASEMAP, overlap: false, selected: null, leftTab: 'layers', camera: null,
-    poi: {}, route: null, radius: null, asOf: null, view: null }
+    poi: {}, route: null, radius: null, asOf: null, view: null, futureView: null }
 }
 
 /** sel=parcel:{19자리 PNU} = 지도 클릭 필지 조회 (P15). parcel:{사업}:{PNU}는 Propedia 사업 필지 */
@@ -146,6 +149,7 @@ export function parseUrl(search: string): UrlState {
   s.radius = parseRadius(q.get('r'))
   s.asOf = parseIsoDate(q.get('t'))
   if (q.get('v') === '3d') s.view = '3d'
+  if (q.get('fv') === 'plan') s.futureView = 'plan'
   return s
 }
 
@@ -173,10 +177,11 @@ export function toSearch(s: UrlState): string {
   if (s.radius) q.set('r', formatRadius(s.radius))
   if (s.asOf) q.set('t', s.asOf)
   if (s.view === '3d') q.set('v', '3d')
+  if (s.futureView === 'plan') q.set('fv', 'plan')
   return q.toString()
 }
 
-export const URL_KEYS = ['layers', 'op', 'base', 'ov', 'sel', 'tab', 'c', 'z', 'poi', 'route', 'r', 't', 'v'] as const
+export const URL_KEYS = ['layers', 'op', 'base', 'ov', 'sel', 'tab', 'c', 'z', 'poi', 'route', 'r', 't', 'v', 'fv'] as const
 
 /** 지금 주소의 다른 파라미터(debug 등)는 두고 우리 키만 바꾼 search 문자열 */
 export function mergeSearch(current: string, ours: string): string {
@@ -189,7 +194,8 @@ export function mergeSearch(current: string, ours: string): string {
 
 // ---- P13 이 앱 S13 URL: bjd(화면이 관리)와 원본 지도 값 sel·c·z·layers·base만 둔다. 사용자 입력 값은 넣지 않는다.
 // P35 C-3: 보기 v(3d일 때만 v=3d)를 더했다(보기 설정이라 사용자 입력이 아님)
-export const APP_URL_KEYS = ['layers', 'base', 'sel', 'c', 'z', 'v'] as const
+// P37 C-3: 보기 시점 fv(계획일 때만 fv=plan, 보기 설정)
+export const APP_URL_KEYS = ['layers', 'base', 'sel', 'c', 'z', 'v', 'fv'] as const
 /** S13이 쓰는 모든 쿼리 키(bjd 포함). 이 밖의 키는 S13 URL에 남기지 않는다 */
 export const S13_URL_KEYS = ['bjd', ...APP_URL_KEYS] as const
 

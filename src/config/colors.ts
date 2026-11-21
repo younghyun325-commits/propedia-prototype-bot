@@ -99,6 +99,9 @@ export const building3d = {
 } as const;
 export type Building3dKey = keyof typeof building3d;
 
+/** P37 미래 건물 점선(바닥선·구역 경계)과 라벨 테두리: futureA 하늘색의 진한 단계(흰 바탕 대비 3:1 이상) */
+export const futurePlan = { line: '#1f6ea8', label: '미래(계획) 점선' } as const;
+
 /** 선택·강조 색(지금 쓰는 값, src/features/map/map.css --color-brand-indigo·--color-brand-sky) */
 export const highlight = { selected: '#5d34a9', search: '#4ab2e6' } as const;
 

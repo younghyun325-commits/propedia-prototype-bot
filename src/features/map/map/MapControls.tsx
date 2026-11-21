@@ -9,6 +9,7 @@ import {
   NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_LABEL, type MapView3d,
 } from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
+import { FUTURE_VIEWS, FUTURE_VIEW_LABEL, type FutureView } from '../future/ids'
 import type { Insets } from './insets'
 
 /** P13: 배경 지도를 못 불러왔을 때(키 없음·등록되지 않은 주소·타일 오류) */
@@ -84,6 +85,51 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
   )
 }
 
+/**
+ * P37 C-1 보기 시점 [지금 | 계획대로 지어지면] 두 칸 버튼([2D | 3D] 옆). aria-pressed, ←/→·Home·End로 바꾼다.
+ * 그릴 미래 사업이 0건이면 숨긴다(새 결정 1 — 쓸 수 없는 버튼은 보이지 않음). 3D 자료가 없어도 2D 계획 보기(점선·라벨)는 된다.
+ */
+export function FutureViewToggle() {
+  const futureView = useMapStore((s) => s.futureView)
+  const setFutureView = useMapStore((s) => s.setFutureView)
+  const status = useMapStore((s) => s.future.status)
+  const refs = useRef<Record<FutureView, HTMLButtonElement | null>>({ now: null, plan: null })
+  if (status !== 'ready') return null
+  const choose = (v: FutureView) => {
+    if (v !== futureView) setFutureView(v)
+  }
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const next: FutureView | null = e.key === 'ArrowRight' || e.key === 'End' ? 'plan' : e.key === 'ArrowLeft' || e.key === 'Home' ? 'now' : null
+    if (!next) return
+    e.preventDefault()
+    choose(next)
+    refs.current[next]?.focus()
+  }
+  const btn = (on: boolean) => `flex h-7 items-center whitespace-nowrap rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+  return (
+    <div className="glass flex shrink-0 items-center gap-0.5 p-1 text-xs" role="group" aria-label="보기 시점" data-testid="future-view-toggle">
+      {FUTURE_VIEWS.map((v) => (
+        <button
+          key={v}
+          ref={(el) => {
+            refs.current[v] = el
+          }}
+          type="button"
+          aria-pressed={futureView === v}
+          tabIndex={futureView === v ? 0 : -1}
+          data-future-view={v}
+          data-testid={`future-view-${v}`}
+          onClick={() => choose(v)}
+          onKeyDown={onKey}
+          className={btn(futureView === v)}
+        >
+          {FUTURE_VIEW_LABEL[v]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** P35 F-2 느린 기기 안내(2D로 돌아옴 / v=3d로 들어왔지만 느린 기기로 기억됨) */
 export function Slow3dNotice() {
   const slow = useMapStore((s) => s.slow3d)
@@ -125,7 +171,11 @@ export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; k
 
   return (
     <div className="absolute flex flex-col items-end gap-2" style={{ top: insets.top, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }} data-testid="map-controls">
-      <ViewToggle onNorthUp={onNorthUp} />
+      {/* P37: [지금 | 계획대로 지어지면] + [2D | 3D] 한 줄(둘 다 없으면 빈 줄을 그리지 않음) */}
+      <div className="flex items-center gap-1 empty:hidden" data-testid="view-row">
+        <FutureViewToggle />
+        <ViewToggle onNorthUp={onNorthUp} />
+      </div>
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="배경 지도" data-testid="basemap-switch">
         {BASEMAP_ORDER.map((id) => (
           <button key={id} type="button" aria-pressed={basemap === id} data-basemap={id} onClick={() => setBasemap(id)} className={btn(basemap === id)}>

@@ -14,6 +14,10 @@ export const READY_ATTR = {
   colorMode: 'data-color-mode',
   view: 'data-view',
   buildings: 'data-buildings-loaded',
+  /** P37 C-4 'now' | 'plan' — 미래 점선 레이어가 실제로 보이면 plan */
+  futureView: 'data-future-view',
+  /** P37 C-4 지도에 그려진 미래 사업 수(계획 보기가 아니면 0) */
+  futureCount: 'data-future-count',
 } as const
 
 export interface MapProbe {
@@ -28,6 +32,10 @@ export interface MapProbe {
   appliedMode: MapColorMode
   /** 지도 소스에 들어간 동 코드 */
   loadedDongs: readonly string[]
+  /** P37 미래 점선 레이어(future-outline)가 visible인가 */
+  futureVisible?: boolean
+  /** P37 미래 소스에 들어간 사업 수 */
+  futureProjects?: number
 }
 
 const AGE = new Set<string>(AGE_CLASSES)
@@ -41,5 +49,7 @@ export function readyMarkers(p: MapProbe): Record<(typeof READY_ATTR)[keyof type
     [READY_ATTR.colorMode]: mode,
     [READY_ATTR.view]: view,
     [READY_ATTR.buildings]: view === '3d' ? [...p.loadedDongs].sort().join(',') : '',
+    [READY_ATTR.futureView]: p.futureVisible ? 'plan' : 'now',
+    [READY_ATTR.futureCount]: String(p.futureVisible ? (p.futureProjects ?? 0) : 0),
   }
 }
