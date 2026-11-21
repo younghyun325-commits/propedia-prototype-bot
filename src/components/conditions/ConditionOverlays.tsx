@@ -3,30 +3,54 @@
  * - 팝업·패널 본문은 열 때 받는다(React.lazy — 첫 화면 묶음에 넣지 않음).
  * - 뒤로 가기로 cp=1이 사라지면 패널을 닫고, 처음 들어올 때 cp=1이 있으면 지운다(새로 고침하면 닫힌 채 시작).
  * - 지도 범례 "[넣기]" 같은 칩 편집 요청(lib/chipEditorRequest)은 대시보드에서 패널의 그 항목 줄로 연다(칩 줄이 따로 편집 화면을 갖지 않음).
+ * - P41 C-3: 주소의 `#c=` 조건 링크를 읽어 미리보기(LinkPreview) → 적용·그만두기 뒤 주소에서 replace로 지움, 못 읽으면 안내 한 줄.
+ *   적용 뒤 10초 [되돌리기](link-undo-notice).
  */
 import { lazy, Suspense, useEffect } from 'react';
 import { useChipEditorRequest } from '../../lib/chipEditorRequest';
 import { chipToField } from '../../lib/conditionPanelModel';
-import { dropPanelFromUrlOnLoad, openConditionPanel, syncPanelWithUrl, useConditionUi } from '../../lib/conditionUiStore';
+import { dropLinkHash, dropPanelFromUrlOnLoad, openConditionPanel, showUndo, syncPanelWithUrl, useConditionUi } from '../../lib/conditionUiStore';
 import { NOTICE_MS } from '../../lib/useConditionCalc';
 import { runPasteFlow } from '../../lib/pasteFlow';
+import type { ParsedLink } from '../../domain/conditionLink';
+import { LINK_UNDO_MS, readLinkFromHash } from '../../lib/linkApply';
+import { LINK_COPY } from '../../lib/conditionCopy';
+import { revertConditionBatch } from '../../lib/conditionProfileStore';
 
 const QuestionPopup = lazy(() => import('./QuestionPopup'));
 const ConditionPanel = lazy(() => import('./ConditionPanel'));
+const LinkPreview = lazy(() => import('./LinkPreview'));
 
 export default function ConditionOverlays() {
   const popup = useConditionUi((s) => s.popup);
   const panel = useConditionUi((s) => s.panel);
   const notice = useConditionUi((s) => s.pasteNotice);
+  const linkPreview = useConditionUi((s) => s.linkPreview);
+  const undo = useConditionUi((s) => s.undo);
 
   useEffect(() => {
     dropPanelFromUrlOnLoad();
+    readLinkFromHash();
+    const onHash = () => readLinkFromHash();
+    window.addEventListener('hashchange', onHash);
     const on = () => syncPanelWithUrl();
     window.addEventListener('popstate', on);
     // 화면 검사용 빌드(build:review)에서만: 붙여넣기 흐름 캡처(p40-popup-after-paste)를 위해 결과 입구를 연다. 운영 빌드에는 없다(check:dist)
     if (import.meta.env.MODE === 'review') (window as unknown as { __propediaPaste?: typeof runPasteFlow }).__propediaPaste = runPasteFlow;
-    return () => window.removeEventListener('popstate', on);
+    return () => {
+      window.removeEventListener('popstate', on);
+      window.removeEventListener('hashchange', onHash);
+    };
   }, []);
+
+  // P41 적용 뒤 10초 [되돌리기]
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => {
+      if (useConditionUi.getState().undo?.id === undo.id) useConditionUi.setState({ undo: null });
+    }, LINK_UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
 
   const req = useChipEditorRequest((s) => s.key);
   useEffect(() => {
@@ -50,7 +74,41 @@ export default function ConditionOverlays() {
           {notice.text}
         </div>
       )}
+      {undo && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 top-16 z-40 flex -translate-x-1/2 items-center gap-3 rounded-control bg-primary-soft-gradient px-4 py-2 text-sm text-primary-ink shadow"
+          data-testid="link-undo-notice"
+        >
+          <span>{undo.text}</span>
+          {undo.batchId && (
+            <button
+              type="button"
+              className="shrink-0 whitespace-nowrap rounded-control border border-primary-border bg-white px-2 py-0.5 text-sm font-semibold"
+              onClick={() => {
+                revertConditionBatch(undo.batchId!, 'link');
+                showUndo(LINK_COPY.undone, null);
+              }}
+              data-testid="link-undo"
+            >
+              {LINK_COPY.undo}
+            </button>
+          )}
+        </div>
+      )}
       <Suspense fallback={null}>
+        {linkPreview && (
+          <LinkPreview
+            key={linkPreview.seq}
+            link={linkPreview.link as ParsedLink}
+            variant="link"
+            onDone={() => {
+              useConditionUi.setState({ linkPreview: null });
+              dropLinkHash();
+            }}
+          />
+        )}
         {popup && <QuestionPopup key={popup.at} reason={popup.reason} />}
         {panel && <ConditionPanel />}
       </Suspense>

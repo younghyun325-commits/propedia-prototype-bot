@@ -1,0 +1,171 @@
+/**
+ * P41 D-2 원격 MCP 도구 4개(읽기 전용)의 처리(순수 — 자료 묶음을 받아 결과 객체를 돌려준다). 서버 연결은 src/mcp/server.ts.
+ * 이 파일은 앱 화면 묶음에 들어가지 않는다(api/mcp 함수 묶음에만, check:dist가 dist에서 검사).
+ *
+ * 지키는 것(H): 아무것도 저장하지 않는다 · 사용자가 링크를 눌러야 앱에 들어간다 · 점수·순위·추천 단지 목록을 내지 않는다 ·
+ * 카드에 없는 숫자·확인 안 된 숫자를 내지 않는다 · 돈·대출 정보는 받지 않는다(원칙 1) · 결과 문장은 금지어 검사를 거친다.
+ */
+import { z } from 'zod';
+import { CONDITION_GROUPS, conditionDef, conditionLabel, toFormSchema, type FormSchema } from '../domain/conditionForm';
+import {
+  DROP_REASON_TEXT,
+  conditionLinkUrl,
+  formToProfileValue,
+  isLinkableKey,
+  type DropReason,
+  type LinkEntry,
+} from '../domain/conditionLink';
+import { complexFacts, countForEntries, dongOptions, dongResolverOf, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
+import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
+
+export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex'] as const;
+export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
+
+/** 요청 본문 상한(바이트) */
+export const MCP_MAX_BODY = 32 * 1024;
+
+/** 도구 결과 문장에 쓰면 안 되는 말: 앱 금지어 + 순위·인기 같은 말(MCP 결과는 대화에 그대로 옮겨지므로 더 넓게) */
+export const MCP_FORBIDDEN_WORDS: readonly string[] = [...FORBIDDEN_WORDS, '순위', '인기', '랭킹'];
+export function mcpForbiddenIn(text: string): string[] {
+  const base = forbiddenIn(text);
+  const extra = ['순위', '인기', '랭킹'].filter((w) => text.includes(w));
+  return [...new Set([...base, ...extra])];
+}
+
+/** 사용 안내(쉬운 말 5줄 이하) */
+export const FORM_GUIDE: readonly string[] = [
+  '사용자가 대화에서 직접 말한 값만 said: true로 표시해 주세요.',
+  '모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.',
+  '값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).',
+  '보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.',
+  'build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요.',
+];
+
+/** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
+export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
+  get_condition_form: {
+    title: '조건 양식 보기',
+    description:
+      '프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지를 알려 줘요. 대화에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요.',
+  },
+  build_condition_link: {
+    title: '조건 링크 만들기',
+    description:
+      '채운 조건으로 프로피디아 조건 링크를 만들어요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 이 서버는 아무것도 저장하지 않아요.',
+  },
+  count_matching: {
+    title: '조건으로 단지 수 세기',
+    description:
+      '채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요.',
+  },
+  get_complex: {
+    title: '단지 한 곳 보기',
+    description:
+      '단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요.',
+  },
+};
+
+// ── 입력 형식 ──────────────────────────────
+
+const FieldInput = z.strictObject({ value: z.unknown(), said: z.boolean().optional() });
+export const FieldsInputSchema = z.record(z.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, '항목이 너무 많아요');
+export const BjdInputSchema = z.string().regex(/^\d{10}$/, '법정동 코드는 숫자 10자리예요');
+export const ComplexIdInputSchema = z.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, '단지 id 형식이 아니에요');
+
+export type FieldsInput = z.infer<typeof FieldsInputSchema>;
+
+export interface DroppedOut {
+  key: string;
+  reason: DropReason;
+  text: string;
+}
+
+/** AI가 보낸 칸 → 링크 항목(said 없으면 llm). 돈·대출·모르는 키·틀린 값은 버림 */
+export function fieldsToEntries(fields: FieldsInput, data: LinkCountData): { entries: Record<string, LinkEntry>; dropped: DroppedOut[] } {
+  const entries: Record<string, LinkEntry> = {};
+  const dropped: DroppedOut[] = [];
+  const dongCode = dongResolverOf(data.files);
+  const drop = (key: string, reason: DropReason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
+  for (const [key, f] of Object.entries(fields)) {
+    if (!conditionDef(key)) {
+      drop(key, 'unknown_key');
+      continue;
+    }
+    if (!isLinkableKey(key)) {
+      drop(key, 'not_allowed');
+      continue;
+    }
+    // 비워 둔 칸(값 없음)은 링크에 넣지 않는다(버림 목록에도 넣지 않음)
+    if (f.value === null || f.value === undefined || f.value === '') continue;
+    const v = formToProfileValue(key, f.value, { dongCode });
+    if (!v) {
+      drop(key, 'bad_value');
+      continue;
+    }
+    entries[key] = { value: v.value, s: f.said === true ? 'said' : 'llm' };
+  }
+  return { entries, dropped };
+}
+
+// ── 도구 1: 조건 양식 ──────────────────────────────
+
+export interface ConditionFormOut extends FormSchema {
+  guide: readonly string[];
+}
+export function getConditionForm(data: LinkCountData): ConditionFormOut {
+  const f = toFormSchema();
+  // 관심 동 선택지는 단지 자료의 법정동(앱 화면과 같은 자료)
+  const fields = f.fields.map((x) => (x.key === 'conditions.dongs' ? { ...x, options: dongOptions(data.files) } : x));
+  return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
+}
+
+// ── 도구 2: 조건 링크 ──────────────────────────────
+
+export interface BuildLinkOut {
+  link: string;
+  filled: number;
+  dropped: DroppedOut[];
+  note: string;
+}
+export const LINK_NOTE = '이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.';
+export function buildConditionLink(fields: FieldsInput, origin: string, data: LinkCountData): BuildLinkOut {
+  const { entries, dropped } = fieldsToEntries(fields, data);
+  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
+}
+
+// ── 도구 3: 단지 수 ──────────────────────────────
+
+export interface CountOut extends LinkCountResult {
+  dropped: DroppedOut[];
+  note: string;
+}
+export const COUNT_NOTE =
+  '신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요. 보유 자산 같은 돈 정보는 받지 않아, 앱에서 넣기 전에는 예산을 모르는 단지가 노랑으로 보여요.';
+export function countMatching(fields: FieldsInput, dong: string | null, data: LinkCountData): CountOut {
+  const { entries, dropped } = fieldsToEntries(fields, data);
+  return { ...countForEntries(entries, data, { dong }), dropped, note: COUNT_NOTE };
+}
+
+// ── 도구 4: 단지 한 곳 ──────────────────────────────
+
+export type ComplexOut = ComplexFacts | { found: false; text: string };
+export function getComplex(id: string, data: LinkCountData): ComplexOut {
+  return complexFacts(id, data) ?? { found: false, text: '이 id의 단지를 찾지 못했어요' };
+}
+
+/** 결과 객체의 모든 글에서 금지어 찾기(단지 이름·출처 제목 같은 고유명사 칸은 뺀다) */
+export function forbiddenInResult(value: unknown): string[] {
+  const skip = new Set(['name', 'title', 'dong', 'label', 'url', 'link']);
+  const out: string[] = [];
+  const walk = (v: unknown, key: string) => {
+    if (typeof v === 'string') {
+      if (!skip.has(key)) out.push(...mcpForbiddenIn(v));
+    } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  walk(value, '');
+  return [...new Set(out)];
+}
+
+/** 버린 항목 이름(사람이 읽는 말) */
+export const droppedLabel = (d: DroppedOut): string => `${conditionLabel(d.key)}: ${d.text}`;

@@ -6,6 +6,15 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createRecoveringStorage, recoveringMerge } from './recovery';
+import {
+  DEFAULT_ASSET_TYPES,
+  DEFAULT_USE,
+  LEGACY_RATE_SOURCE,
+  assetViewOf,
+  emptySections,
+  listingAssetTypes,
+  listingUse,
+} from './sections';
 import type { FlowState, LoanChoice, LoanType } from '../engine/flow';
 import type { ScoreBand } from '../data/types';
 import type { Homes, Region, Tier } from '../engine/types';
@@ -216,11 +225,6 @@ export interface SelectedProductsInput {
 
 /** S10 예금 금리 선택: ECOS 저축성수신 / 은행 정기예금 12개월 중앙값 / 상위 5개 / 직접 입력(P8 A-3 은행권만) */
 export type DepositRateSource = 'ecos' | 'finlife_median_bank' | 'finlife_top5_bank' | 'manual';
-/** P7 때 저장된 선택 값(1·2금융권) → 은행권 값으로 읽는다 */
-export const LEGACY_RATE_SOURCE: Record<string, DepositRateSource> = {
-  finlife_median: 'finlife_median_bank',
-  finlife_top5: 'finlife_top5_bank',
-};
 /**
  * P16 S10 비교 기준 선택(값이 아니라 선택만 저장한다. 금리·연평균은 화면을 열 때 rates.json·indices.json에서 읽는다).
  * 예금 탭: 위 네 가지 / 주가지수 탭: 지수 × 기간(3·5·10년, 기본 5년)
@@ -376,24 +380,8 @@ export interface AnalysisState extends AnalysisSections {
   conditionProfile: ConditionProfile | null;
 }
 
-/** P12 A-1 listing 기본값 */
-export const DEFAULT_ASSET_TYPES: readonly AssetType[] = ['apartment'];
-export const DEFAULT_USE: UseKind = 'live';
-
-export const emptySections = (): AnalysisSections => ({
-  conditions: {},
-  listing: { assetTypes: [...DEFAULT_ASSET_TYPES], use: DEFAULT_USE },
-  preferences: {},
-  funding: {},
-  loanCommon: {},
-  credit: {},
-  mortgage: {},
-  selectedProducts: {},
-  opportunity: {},
-  assumptions: {},
-  regions: {},
-  map: {},
-});
+// P41 B-3: 기본값·읽기 도우미는 store/sections.ts(순수, 서버 함수도 씀)에 두고 여기서 다시 내보낸다
+export { DEFAULT_ASSET_TYPES, DEFAULT_USE, LEGACY_RATE_SOURCE, emptySections, listingAssetTypes, listingUse, assetViewOf };
 
 const SECTION_KEYS = Object.keys(emptySections()) as SectionKey[];
 
@@ -407,24 +395,6 @@ export function pickSections(s: AnalysisSections): AnalysisSections {
   for (const k of SECTION_KEYS)
     (out as unknown as Record<string, unknown>)[k] = structuredClone(s[k] ?? {});
   return out;
-}
-
-/** 고른 매물 유형(표시·계산용, 아파트 → 오피스텔 순). 비어 있거나 없으면 기본값(아파트) */
-export function listingAssetTypes(s: Pick<AnalysisSections, 'listing'>): AssetType[] {
-  const t = s.listing?.assetTypes ?? [];
-  const out = (['apartment', 'officetel'] as const).filter((x) => t.includes(x));
-  return out.length ? out : [...DEFAULT_ASSET_TYPES];
-}
-
-/** 활용 방식. 없으면 매수 후 실거주 */
-export function listingUse(s: Pick<AnalysisSections, 'listing'>): UseKind {
-  return s.listing?.use ?? DEFAULT_USE;
-}
-
-/** S12·S13 표시 방식(유형 하나 → 그 유형, 둘 → 'both') */
-export function assetViewOf(s: Pick<AnalysisSections, 'listing'>): RegionsAssetView {
-  const t = listingAssetTypes(s);
-  return t.length === 2 ? 'both' : t[0]!;
 }
 
 const isDefaultListing = (l: ListingInput | undefined) =>

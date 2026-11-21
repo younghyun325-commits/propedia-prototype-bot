@@ -49,6 +49,31 @@ export const PANEL_COPY = {
   tools: '바뀐 기록·조건 넓혀 보기',
 } as const;
 
+/** P41 C-3 조건 링크·AI 답 미리보기 */
+export const LINK_COPY = {
+  aiTitle: 'AI가 만든 조건 링크예요',
+  sharedTitle: '공유받은 조건 링크예요',
+  pasteTitle: 'AI 답에서 읽은 조건이에요',
+  statNew: '새로 채움',
+  statChanged: '바뀜',
+  statKept: '그대로 둠',
+  keptWhy: '내가 고른 값이라',
+  fill: '빈 칸만 채우기',
+  replace: '링크 조건으로 바꾸기',
+  replacePaste: '읽은 조건으로 바꾸기',
+  cancel: '그만두기',
+  more: (n: number) => `더 보기(${n}개)`,
+  less: '접기',
+  dropped: (n: number) => `읽지 않은 항목 ${n}개`,
+  nothing: '넣을 수 있는 조건이 없어요',
+  bad: '링크를 읽지 못했어요. 지금 조건은 그대로예요.',
+  undo: '되돌리기',
+  undone: '되돌렸어요',
+  arrow: '→',
+} as const;
+/** 미리보기 목록 기본 줄 수(넘으면 [더 보기]) */
+export const LINK_PREVIEW_ROWS = 7;
+
 /** 상단 바 "내 조건 n/m" */
 export const topbarConditionsLabel = (n: number, m: number): string => `내 조건 ${n}/${m}`;
 export const TOPBAR_EMPTY_DOT_LABEL = '판정에 필요한 빈 칸이 있어요';

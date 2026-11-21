@@ -106,7 +106,9 @@ describe('P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음
   it('스냅숏', () => {
     expect(toFormSchema()).toMatchSnapshot();
   });
-  it('화면 코드(src)에서 부르지 않는다', () => {
+  // P41: 원격 MCP(src/mcp — 서버 함수 묶음)와 '내 AI로 채우기' 안내문(lib/aiFillGuide)만 부른다. 그 밖의 화면 코드는 부르지 않는다
+  it('부르는 곳은 src/mcp와 lib/aiFillGuide뿐', () => {
+    const allowed = [path.join('src', 'mcp') + path.sep, path.join('src', 'lib', 'aiFillGuide.ts')];
     const hits: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -116,6 +118,6 @@ describe('P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음
       }
     };
     walk(path.join(process.cwd(), 'src'));
-    expect(hits).toEqual([]);
+    expect(hits.filter((h) => !allowed.some((a) => h.includes(a)))).toEqual([]);
   });
 });

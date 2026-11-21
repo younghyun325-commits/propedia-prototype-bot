@@ -16,6 +16,8 @@ export interface PasteFlowResult {
   rejected: string[];
   notice: string;
   popupOpened: boolean;
+  /** P41 넣은 묶음 id(10초 [되돌리기]) */
+  batchId: string | null;
 }
 
 export function runPasteFlow(entries: readonly PastedCondition[]): PasteFlowResult {

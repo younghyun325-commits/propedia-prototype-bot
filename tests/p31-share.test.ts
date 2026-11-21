@@ -49,12 +49,17 @@ describe('P31 serializeForShare', () => {
     });
 });
 
-describe('P31 B-5 상단바 공유', () => {
-  it('공유 버튼은 아무 값도 내보내지 않는다(클릭 처리·주소·클립보드·파일 없음)', () => {
+describe('P31 B-5 → P41 C-2 상단바 공유', () => {
+  it('공유 버튼은 조건 링크 v2를 클립보드에만 복사한다(누를 때 lib/shareLink를 받음 — 주소·네트워크·파일 없음, 돈·대출 칸 없음)', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/components/TopBar.tsx'), 'utf8');
-    const btn = /<button[^>]*aria-label="공유"[^>]*>/.exec(src)?.[0] ?? '';
+    const btn = /<button[\s\S]*?aria-label="공유"[\s\S]*?>/.exec(src)?.[0] ?? '';
     expect(btn).not.toBe('');
-    expect(btn).not.toMatch(/onClick/);
+    expect(src).toMatch(/import\('\.\.\/lib\/shareLink'\)/);
+    // TopBar 자체는 클립보드·주소를 만지지 않는다(첫 화면 묶음)
     expect(src).not.toMatch(/clipboard|navigator\.share|location\.hash|URLSearchParams|createObjectURL/);
+    const share = fs.readFileSync(path.resolve(__dirname, '../src/lib/shareLink.ts'), 'utf8');
+    expect(share).toMatch(/navigator\.clipboard\.writeText/);
+    expect(share).not.toMatch(/fetch\(|navigator\.share|location\.hash\s*=|sendBeacon|createObjectURL/);
+    expect(share).toMatch(/profileToLinkEntries/);
   });
 });

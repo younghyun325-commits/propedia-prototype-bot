@@ -1,7 +1,7 @@
 /**
  * P40 C-1 조건 항목 한 파일(D54). 항목마다 이름·묶음·단위·선택지·질문 문장·묻는 순서를 여기서만 정한다.
  * 첫 방문·빈 칸 팝업(components/conditions/QuestionPopup), 조건 칩(lib/conditionChips), 내 조건 패널(ConditionPanel),
- * 프로필 필드 정의(engine/conditions/fields FIELD_DEFS.label)와 나중의 MCP(P42, toFormSchema)가 모두 이 파일을 읽는다.
+ * 프로필 필드 정의(engine/conditions/fields FIELD_DEFS.label)와 원격 MCP·'내 AI로 채우기'(P41, toFormSchema)가 모두 이 파일을 읽는다.
  *
  * - 키는 지금 프로필 키 그대로(engine/conditions/fields FIELD_KEYS와 같은 집합 — tests/p40-condition-form).
  * - label·valueLabels는 화면 어디서나 이것만 쓴다. 쉬운 말 규칙(1-2)·금지어 검사 대상.
@@ -363,7 +363,7 @@ export function askAnswerValue(key: ConditionKey, picked: readonly string[]): { 
   return { value: ok[0] };
 }
 
-// ── P42 MCP용 양식 설명(이번에는 함수와 테스트만, 화면·주소에 노출하지 않음) ──────────
+// ── MCP용 양식 설명(P41: 원격 MCP get_condition_form·'내 AI로 채우기' 안내문이 쓴다 — 사용자의 지금 값은 넣지 않음) ──────────
 
 export interface FormSchemaField {
   key: string;

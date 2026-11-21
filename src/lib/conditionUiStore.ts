@@ -19,13 +19,51 @@ export interface ConditionUiState {
   panel: { focusKey: string | null; group: ConditionGroup | null; pushed: boolean; opener: HTMLElement | null; seq: number } | null;
   /** 이번 실행에서 첫 방문 팝업을 이미 저절로 열었는지(대시보드를 다시 그려도 한 번만) */
   firstAutoOpened: boolean;
+  /**
+   * P41 C-3 주소의 `#c=` 링크 미리보기(읽은 결과만 — 링크 글은 저장하지 않음). 'bad'면 "링크를 읽지 못했어요" 안내.
+   * 값은 domain/conditionLink ParsedLink(이 store는 엔진을 import하지 않으려고 unknown으로 둔다).
+   */
+  linkPreview: { link: unknown; seq: number } | null;
+  /** P41 적용 뒤 10초 [되돌리기](묶음 id가 없으면 안내만) */
+  undo: { id: number; text: string; batchId: string | null } | null;
+  /** P41 E '내 AI로 채우기' 시트(주소 ai=1, 열 때 push) */
+  aiSheet: { pushed: boolean; opener: HTMLElement | null; seq: number } | null;
 }
 
-export const useConditionUi = create<ConditionUiState>()(() => ({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false }));
+export const useConditionUi = create<ConditionUiState>()(() => ({
+  popup: null,
+  skipped: new Set<string>(),
+  pasteNotice: null,
+  panel: null,
+  firstAutoOpened: false,
+  linkPreview: null,
+  undo: null,
+  aiSheet: null,
+}));
 
 /** 테스트·새 분석용: 메모리 상태 처음으로 */
 export function resetConditionUi(): void {
-  useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false });
+  useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false, linkPreview: null, undo: null, aiSheet: null });
+}
+
+let undoSeq = 0;
+/** 적용 뒤 안내 + [되돌리기](10초, ConditionOverlays가 지움) */
+export function showUndo(text: string, batchId: string | null): void {
+  undoSeq += 1;
+  useConditionUi.setState({ undo: { id: undoSeq, text, batchId } });
+}
+
+let linkSeq = 0;
+export function openLinkPreview(link: unknown): void {
+  linkSeq += 1;
+  useConditionUi.setState({ linkPreview: { link, seq: linkSeq } });
+}
+
+/** 주소에서 `#c=…`를 지운다(replace — 뒤로 가기 기록을 남기지 않음) */
+export function dropLinkHash(): void {
+  if (typeof window === 'undefined') return;
+  if (!/(^#|&)c=/.test(window.location.hash)) return;
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
 }
 
 const activeEl = (): HTMLElement | null => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));

@@ -1,0 +1,152 @@
+/**
+ * P41 D-1 원격 MCP 서버(읽기 전용, Streamable HTTP, 상태 없음). 요청마다 서버·전송을 새로 만들고 세션을 저장하지 않는다.
+ * api/mcp.ts(Vercel 함수)는 이 파일을 묶은 api/_lib/mcpBundle.js(npm run build:mcp)를 부른다. 테스트·mcp:smoke는 이 파일을 바로 부른다(포트 없음).
+ *
+ * - 저장하지 않는다: 요청 본문·조건 값·세션·연결 코드 없음. 로그는 도구 이름과 걸린 시간만(deps.log).
+ * - 입력 상한 32KB(넘으면 413), 모든 입력은 zod로 검사(SDK inputSchema + tools.ts 형식).
+ * - CORS: MCP 클라이언트가 부를 수 있게 모든 출처에 열되 쿠키·인증 정보는 받지 않는다(Access-Control-Allow-Credentials 없음).
+ * - 링크 주소 앞부분(origin)은 요청의 host가 허용 목록(ALLOWED_ORIGINS, 없으면 운영 주소 하나와 localhost)에 있을 때만 그 host, 아니면 운영 주소.
+ */
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import type { LinkCountData } from '../domain/linkCount';
+import {
+  BjdInputSchema,
+  ComplexIdInputSchema,
+  FieldsInputSchema,
+  MCP_MAX_BODY,
+  TOOL_TEXT,
+  buildConditionLink,
+  countMatching,
+  getComplex,
+  getConditionForm,
+  type McpToolName,
+} from './tools';
+import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
+
+export const MCP_SERVER_NAME = 'propedia-conditions';
+export const MCP_SERVER_VERSION = '0.41.0';
+
+export interface McpDeps {
+  /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌) */
+  loadData: (origin: string) => Promise<LinkCountData>;
+  /** ALLOWED_ORIGINS(쉼표로 나눈 origin). 없으면 운영 주소 하나와 localhost */
+  allowedOrigins?: readonly string[] | null;
+  /** 운영 주소(없으면 DEFAULT_PUBLIC_ORIGIN) */
+  publicOrigin?: string | null;
+  /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
+  log?: (entry: { tool: McpToolName; ms: number }) => void;
+}
+
+export const CORS_HEADERS: Readonly<Record<string, string>> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID',
+  'Access-Control-Expose-Headers': 'Mcp-Session-Id, Mcp-Protocol-Version',
+  'Access-Control-Max-Age': '600',
+};
+
+const isLocal = (u: URL) => u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+
+/** 요청 host → 링크 앞부분(허용 목록 밖이면 운영 주소) */
+export function originFor(req: Request, allowed: readonly string[] | null | undefined, publicOrigin?: string | null): string {
+  const prod = (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
+  let reqOrigin: URL;
+  try {
+    const host = req.headers.get('host');
+    const u = new URL(req.url);
+    reqOrigin = new URL(host ? `${u.protocol}//${host}` : u.origin);
+    if (req.headers.get('x-forwarded-proto') === 'https') reqOrigin.protocol = 'https:';
+  } catch {
+    return prod;
+  }
+  const o = reqOrigin.origin;
+  const list = allowed && allowed.length ? allowed.map((x) => x.trim().replace(/\/+$/, '')).filter(Boolean) : [prod];
+  if (list.includes(o)) return o;
+  if ((!allowed || !allowed.length) && isLocal(reqOrigin)) return o;
+  return prod;
+}
+
+const jsonRpcError = (status: number, code: number, message: string) =>
+  new Response(JSON.stringify({ jsonrpc: '2.0', error: { code, message }, id: null }), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS_HEADERS },
+  });
+
+const withCors = (res: Response): Response => {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS_HEADERS)) h.set(k, v);
+  h.set('Cache-Control', 'no-store');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
+
+const asText = (out: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> });
+
+/** 도구를 등록한 서버 하나(요청마다 새로) */
+export function createMcpServer(data: () => Promise<LinkCountData>, origin: string, log: (e: { tool: McpToolName; ms: number }) => void): McpServer {
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
+  const timed = async <T>(tool: McpToolName, run: (d: LinkCountData) => T) => {
+    const t0 = Date.now();
+    try {
+      return asText(run(await data()));
+    } finally {
+      log({ tool, ms: Date.now() - t0 });
+    }
+  };
+  const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+  server.registerTool('get_condition_form', { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed('get_condition_form', (d) => getConditionForm(d)));
+  server.registerTool(
+    'build_condition_link',
+    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
+    ({ fields }) => timed('build_condition_link', (d) => buildConditionLink(fields, origin, d)),
+  );
+  server.registerTool(
+    'count_matching',
+    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
+    ({ fields, dong }) => timed('count_matching', (d) => countMatching(fields, dong ?? null, d)),
+  );
+  server.registerTool(
+    'get_complex',
+    { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
+    ({ id }) => timed('get_complex', (d) => getComplex(id, d)),
+  );
+  return server;
+}
+
+/** 원격 MCP 요청 하나 처리(웹 표준 Request → Response). 아무것도 저장하지 않는다 */
+export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS_HEADERS } });
+  if (req.method !== 'POST') return jsonRpcError(405, -32000, '이 서버는 상태 없이 POST만 받아요');
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > MCP_MAX_BODY) return jsonRpcError(413, -32000, '요청이 너무 커요(32KB 이하)');
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > MCP_MAX_BODY) return jsonRpcError(413, -32000, '요청이 너무 커요(32KB 이하)');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return jsonRpcError(400, -32700, '요청을 읽지 못했어요(JSON 형식이 아니에요)');
+  }
+  const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
+  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
+  const server = createMcpServer(() => deps.loadData(origin), origin, log);
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
+  try {
+    await server.connect(transport);
+    // 본문을 이미 읽었으므로 같은 내용의 새 Request를 넘긴다(쿠키 등 헤더는 쓰지 않음)
+    const fwd = new Request(req.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: req.headers.get('accept') ?? 'application/json, text/event-stream' }, body: raw });
+    const res = await transport.handleRequest(fwd, { parsedBody: parsed });
+    return withCors(res);
+  } catch {
+    return jsonRpcError(500, -32603, '처리하지 못했어요');
+  } finally {
+    void server.close().catch(() => undefined);
+  }
+}
+
+/** ALLOWED_ORIGINS 글 → 목록 */
+export const parseAllowedOrigins = (v: string | undefined | null): string[] =>
+  (v ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);

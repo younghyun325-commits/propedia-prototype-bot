@@ -1,0 +1,4290 @@
+// 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
+// eslint-disable
+
+
+// src/mcp/server.ts
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+
+// src/mcp/tools.ts
+import { z as z5 } from "zod";
+
+// src/engine/areaBand.ts
+var AREA_BANDS = ["10", "20", "30", "40+"];
+var AREA_BAND_LABEL = {
+  "10": "10평대",
+  "20": "20평대",
+  "30": "30평대",
+  "40+": "40평대+"
+};
+var OFFICETEL_BANDS = ["O1", "O2", "O3", "O4"];
+var OFFICETEL_BAND_LABEL = {
+  O1: "전용 25㎡ 미만",
+  O2: "전용 25~40㎡",
+  O3: "전용 40~60㎡",
+  O4: "전용 60㎡ 이상"
+};
+
+// src/config/preferences.ts
+var PREFERENCES = [
+  { id: "station_5min", label: "초역세권(5분)", category: "location", judgeable: true },
+  { id: "station_10min", label: "역세권(10분)", category: "location", judgeable: true },
+  { id: "gtx", label: "GTX 인접", category: "location", judgeable: false },
+  { id: "express_bus", label: "광역버스 정류장", category: "location", judgeable: false },
+  { id: "near_work", label: "직주근접", category: "location", judgeable: false },
+  { id: "highway", label: "IC·고속도로 인접", category: "location", judgeable: false },
+  // P12 C-1·P17 B-3 교육 인프라: preferences.education에 기준(칩)과 함께 저장하고 지역 목록(S12)·지도(S13)에 반영한다.
+  // 기준·판정은 config/education.ts·engine/education.ts. 어린이집·유치원은 자료 확보 전(판정 안 함)
+  { id: "elementary", label: "초품아", category: "education", judgeable: true },
+  { id: "elementary_walk", label: "초등학교 가까움", category: "education", judgeable: true },
+  { id: "middle_walk", label: "중학교 가까움", category: "education", judgeable: true },
+  { id: "academy", label: "학원가 가까움", category: "education", judgeable: true },
+  { id: "library", label: "도서관 가까움", category: "education", judgeable: true },
+  { id: "childcare", label: "어린이집·유치원 가까움", category: "education", judgeable: false },
+  { id: "new_5y", label: "신축(5년 이내)", category: "complex", judgeable: true },
+  { id: "semi_new_10y", label: "준신축(10년 이내)", category: "complex", judgeable: true },
+  { id: "large_complex", label: "대단지(1,000세대 이상)", category: "complex", judgeable: true }
+];
+var EDUCATION_IDS = PREFERENCES.filter(
+  (p) => p.category === "education"
+).map((p) => p.id);
+
+// src/config/options.ts
+var SCORE_BAND_OPTIONS = [
+  { value: "900+", label: "900점 이상" },
+  { value: "800-899", label: "800~899점" },
+  { value: "700-799", label: "700~799점" },
+  { value: "<700", label: "700점 미만" }
+];
+
+// src/engine/regionFlags.ts
+var FLAG_PARAMS = {
+  /** 전세가율 < 25%면 jeonse_ratio_low */
+  jeonse_low: 0.25,
+  /** 전세가율 > 75%면 jeonse_ratio_high */
+  jeonse_high: 0.75,
+  /** 전환율 < 3% 또는 > 8%면 conv_rate_odd */
+  conv_low: 0.03,
+  conv_high: 0.08,
+  /** 계산에 쓴 행(또는 거래) 수 < 3이면 thin_data */
+  min_n: 3,
+  /** 전세·매매 전용면적 중앙값 차이 > 3㎡면 area_mismatch */
+  area_diff_m2: 3,
+  /** 같은 동·평형대 전세 거래가 상위 1개 단지에 70% 넘게 몰리면 concentrated */
+  concentrated_share: 0.7,
+  /** P11 A-1 받을 보증금 ÷ 추정 중심 ≥ 1.0이면 deposit_ge_estimate(조건 맞음에서 빼고 따로 센다) */
+  deposit_ge: 1,
+  /** P11 A-1 0.8 ≤ 비율 < 1.0이면 목록에 두되 "보증금이 추정 시세의 n%예요" */
+  deposit_near: 0.8
+};
+function depositRatio(deposit, mid) {
+  if (deposit === null || mid === null || !(mid > 0)) return null;
+  return deposit / mid;
+}
+function isDepositGe(ratio) {
+  return ratio !== null && ratio >= FLAG_PARAMS.deposit_ge;
+}
+
+// src/engine/rentAdjust.ts
+var RENT_ADJUST_PARAMS = {
+  /** 대상 면적과 전세 거래 면적 중앙값 차이가 이보다 크면 area_gap_large(표시 규칙, 규제 값 아님) */
+  area_gap_large_m2: 10
+};
+function adjustedJeonse(row, targetAreaM2) {
+  if (!row) return { value_man: null, basis: "none", area_gap_m2: null, warnings: [] };
+  const gap = row.jeonse_area_median_m2 === null ? null : targetAreaM2 - row.jeonse_area_median_m2;
+  const warnings = gap !== null && Math.abs(gap) > RENT_ADJUST_PARAMS.area_gap_large_m2 ? ["area_gap_large"] : [];
+  const pm = row.jeonse_per_m2_median ?? null;
+  if (pm !== null)
+    return { value_man: pm * targetAreaM2, basis: "per_m2", area_gap_m2: gap, warnings };
+  if (row.jeonse_median_man !== null)
+    return {
+      value_man: row.jeonse_median_man,
+      basis: "median_fallback",
+      area_gap_m2: gap,
+      warnings
+    };
+  return { value_man: null, basis: "none", area_gap_m2: gap, warnings: [] };
+}
+function adjustedJeonseRange(row, targetAreaM2) {
+  const a = adjustedJeonse(row, targetAreaM2);
+  if (a.value_man === null || !row) return null;
+  const mid = a.value_man;
+  if (a.basis === "per_m2") {
+    const p25 = row.jeonse_per_m2_p25 ?? null;
+    const p75 = row.jeonse_per_m2_p75 ?? null;
+    return {
+      low: p25 === null ? mid : Math.min(mid, p25 * targetAreaM2),
+      mid,
+      high: p75 === null ? mid : Math.max(mid, p75 * targetAreaM2),
+      basis: a.basis
+    };
+  }
+  return {
+    low: row.jeonse_p25_man === null ? mid : Math.min(mid, row.jeonse_p25_man),
+    mid,
+    high: row.jeonse_p75_man === null ? mid : Math.max(mid, row.jeonse_p75_man),
+    basis: a.basis
+  };
+}
+
+// src/lib/depositNotes.ts
+var USE_MODE_LABEL = {
+  live: "매수 후 실거주",
+  jeonse: "매수 후 전세 놓기",
+  wolse: "매수 후 월세 놓기"
+};
+
+// src/lib/quickStart.ts
+var EOK = 1e4;
+var ASSET_RANGES = [
+  { id: "r1", lowMan: 1 * EOK, highMan: 7 * EOK },
+  { id: "r2", lowMan: 7 * EOK, highMan: 10 * EOK },
+  { id: "r3", lowMan: 10 * EOK, highMan: 20 * EOK },
+  { id: "r4", lowMan: 20 * EOK, highMan: 35 * EOK },
+  { id: "r5", lowMan: 35 * EOK, highMan: null }
+];
+var eok = (man3) => `${man3 / EOK}억`;
+function assetRangeLabel(r) {
+  return r.highMan === null ? `${eok(r.lowMan)} 이상` : `${eok(r.lowMan)}~${eok(r.highMan)}`;
+}
+
+// src/domain/conditionForm.ts
+var CONDITION_GROUPS = [
+  { id: "use", label: "활용" },
+  { id: "home", label: "집" },
+  { id: "place", label: "입지·교육" },
+  { id: "money", label: "자산" },
+  { id: "loan", label: "대출 정보" }
+];
+var MOVE_IN_OPTIONS = [
+  { value: "within_3m", label: "3개월 안" },
+  { value: "within_6m", label: "6개월 안" },
+  { value: "within_1y", label: "1년 안" },
+  { value: "after_1y", label: "1년 뒤" }
+];
+var PREF_LEVEL_LABEL = { must: "꼭", nice: "있으면 좋음", off: "고르지 않음" };
+var LOAN_LATER = "later";
+var opts = (rec, order) => (order ?? Object.keys(rec)).map((value) => ({ value, label: rec[value] }));
+var ASSET_OPTIONS = ASSET_RANGES.map((r) => ({ value: r.id, label: assetRangeLabel(r) }));
+var CONDITION_DEFS = [
+  {
+    key: "listing.use",
+    group: "use",
+    label: "활용 방식",
+    valueLabels: { ...USE_MODE_LABEL },
+    kind: "choice",
+    neededForFit: false,
+    ask: {
+      order: 10,
+      question: "이 집을 어떻게 쓸 건가요?",
+      options: [
+        { value: "live", label: "직접 살 거예요" },
+        { value: "jeonse", label: "전세를 줄 거예요" },
+        { value: "wolse", label: "월세를 줄 거예요" }
+      ],
+      allowUnknown: true,
+      askWhenDefault: true
+    },
+    aiFill: true,
+    llmHint: "사서 직접 살지, 전세나 월세를 줄지예요."
+  },
+  {
+    key: "conditions.moveIn",
+    group: "use",
+    label: "입주 시기",
+    valueLabels: Object.fromEntries(MOVE_IN_OPTIONS.map((o) => [o.value, o.label])),
+    kind: "choice",
+    neededForFit: false,
+    aiFill: true,
+    llmHint: "언제쯤 들어가 살거나 사고 싶은지예요. 계산에는 쓰지 않아요."
+  },
+  {
+    key: "listing.assetTypes",
+    group: "home",
+    label: "집 종류",
+    valueLabels: { apartment: "아파트", officetel: "오피스텔" },
+    kind: "multi",
+    neededForFit: false,
+    ask: {
+      order: 20,
+      question: "어떤 집을 찾나요?",
+      options: [
+        { value: "apartment", label: "아파트" },
+        { value: "officetel", label: "오피스텔" }
+      ],
+      allowUnknown: true
+    },
+    aiFill: true,
+    llmHint: "아파트와 오피스텔 중 하나 이상이에요."
+  },
+  {
+    key: "regions.band",
+    group: "home",
+    label: "평형대",
+    valueLabels: { ...AREA_BAND_LABEL },
+    kind: "multi",
+    neededForFit: false,
+    ask: { order: 30, question: "아파트는 몇 평대를 찾나요?", options: opts(AREA_BAND_LABEL, AREA_BANDS), allowUnknown: true },
+    aiFill: true,
+    llmHint: "아파트 전용면적으로 나눈 평형대예요. 여러 개를 고를 수 있어요."
+  },
+  {
+    key: "regions.officetelBand",
+    group: "home",
+    label: "오피스텔 면적",
+    valueLabels: { ...OFFICETEL_BAND_LABEL },
+    kind: "multi",
+    neededForFit: false,
+    ask: { order: 31, question: "오피스텔은 어느 면적을 찾나요?", options: opts(OFFICETEL_BAND_LABEL, OFFICETEL_BANDS), allowUnknown: true },
+    aiFill: true,
+    llmHint: "오피스텔 전용면적 구간이에요. 여러 개를 고를 수 있어요."
+  },
+  {
+    key: "conditions.dongs",
+    group: "home",
+    label: "관심 동",
+    kind: "multi",
+    neededForFit: false,
+    aiFill: true,
+    llmHint: "강남구 안에서 보고 싶은 법정동이에요. 비우면 강남구 전체예요."
+  },
+  ...PREFERENCES.map(
+    (p) => ({
+      key: `pref.${p.id}`,
+      group: p.category === "complex" ? "home" : "place",
+      label: p.label,
+      valueLabels: { ...PREF_LEVEL_LABEL },
+      kind: "choice",
+      neededForFit: false,
+      aiFill: true,
+      llmHint: `'${p.label}'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.`
+    })
+  ),
+  {
+    key: "funding.totalAssetsMan",
+    group: "money",
+    label: "보유 자산(합계)",
+    unit: "만원",
+    kind: "number",
+    neededForFit: true,
+    ask: { order: 40, question: "지금 쓸 수 있는 돈은 얼마쯤인가요?", options: ASSET_OPTIONS, allowUnknown: true },
+    aiFill: false,
+    llmHint: "현금·예금, 팔 자산, 돌려받을 보증금을 더한 금액이에요."
+  },
+  {
+    key: "funding.cashMan",
+    group: "money",
+    label: "보유 현금·예금",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "지금 가진 현금과 예금이에요."
+  },
+  {
+    key: "funding.disposableAssetsMan",
+    group: "money",
+    label: "처분할 자산",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "집을 사려고 팔 주식·채권 같은 자산이에요."
+  },
+  {
+    key: "funding.returningDepositMan",
+    group: "money",
+    label: "돌려받을 보증금",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "기존 집을 팔거나 보증금을 돌려받아 쓸 금액이에요."
+  },
+  {
+    key: "price.limit",
+    group: "money",
+    label: "가격 기준",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "단지 가격과 비교하는 금액이에요. 보통은 다른 답으로 정해져요."
+  },
+  {
+    key: "funding.chosen",
+    group: "money",
+    label: "검토 가격",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "자금 구성 도우미에서 고른 가격이에요."
+  },
+  {
+    key: "funding.loanChoice",
+    group: "loan",
+    label: "대출",
+    valueLabels: { use: "대출도 봄", none: "대출 없이 봄" },
+    kind: "choice",
+    neededForFit: true,
+    ask: {
+      order: 50,
+      question: "대출도 같이 볼까요?",
+      options: [
+        { value: "none", label: "대출 없이 볼래요" },
+        { value: LOAN_LATER, label: "대출도 볼래요" }
+      ],
+      allowUnknown: true
+    },
+    aiFill: false,
+    llmHint: "대출을 함께 볼지예요."
+  },
+  {
+    key: "funding.loanTypes",
+    group: "loan",
+    label: "대출 종류",
+    valueLabels: { mortgage: "주택담보대출", credit: "신용대출", unknown: "아직 모름" },
+    kind: "multi",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "함께 볼 대출의 종류예요."
+  },
+  {
+    key: "loanCommon.annualIncomeMan",
+    group: "loan",
+    label: "연소득",
+    unit: "만원",
+    kind: "number",
+    // 대출을 볼 때 비면 대출 한도를 못 구해 최대 매입가가 없다(노랑). 알맞은 구간이 config에 없어 팝업에서 묻지 않는다
+    neededForFit: true,
+    aiFill: false,
+    llmHint: "세금을 떼기 전 1년 소득이에요."
+  },
+  {
+    key: "loanCommon.existingMortgageMan",
+    group: "loan",
+    label: "기존 주택담보대출",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "지금 갚고 있는 주택담보대출 잔액이에요."
+  },
+  {
+    key: "loanCommon.existingCreditLimitMan",
+    group: "loan",
+    label: "기존 신용대출 한도",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "지금 있는 신용대출과 마이너스통장 한도의 합이에요."
+  },
+  {
+    key: "loanCommon.existingOtherMan",
+    group: "loan",
+    label: "기타 대출",
+    unit: "만원",
+    kind: "number",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "카드론·할부·학자금 같은 다른 대출 잔액이에요."
+  },
+  {
+    key: "loanCommon.creditScoreBand",
+    group: "loan",
+    label: "신용점수 구간",
+    valueLabels: Object.fromEntries(SCORE_BAND_OPTIONS.map((o) => [o.value, o.label])),
+    kind: "choice",
+    neededForFit: false,
+    aiFill: false,
+    llmHint: "신용점수가 들어가는 구간이에요."
+  }
+];
+var BY_KEY = new Map(CONDITION_DEFS.map((d) => [d.key, d]));
+function conditionDef(key) {
+  return BY_KEY.get(key);
+}
+function conditionLabel(key) {
+  return BY_KEY.get(key)?.label ?? key;
+}
+function toFormSchema() {
+  const fields = CONDITION_DEFS.filter((d) => d.aiFill).map((d) => {
+    const f = { key: d.key, label: d.label, group: d.group, kind: d.kind, hint: d.llmHint };
+    if (d.unit) f.unit = d.unit;
+    if (d.valueLabels) f.options = Object.entries(d.valueLabels).map(([value, label]) => ({ value, label }));
+    return f;
+  });
+  const used = new Set(fields.map((f) => f.group));
+  return { version: 1, groups: CONDITION_GROUPS.filter((g) => used.has(g.id)).map((g) => ({ ...g })), fields };
+}
+
+// src/engine/conditions/fields.ts
+import { z } from "zod";
+
+// src/config/education.ts
+var EDU_KEYS = [
+  "elementary",
+  "elementary_walk",
+  "middle_walk",
+  "academy",
+  "library",
+  "childcare"
+];
+var EDU_ITEMS = [
+  {
+    key: "elementary",
+    label: "초품아",
+    unit: "m",
+    chips: [200, 300, 400],
+    defaultThreshold: 300,
+    short: "초품아"
+  },
+  {
+    key: "elementary_walk",
+    label: "초등학교 가까움",
+    unit: "m",
+    chips: [300, 500, 800, 1e3],
+    defaultThreshold: 500,
+    short: "초등학교"
+  },
+  {
+    key: "middle_walk",
+    label: "중학교 가까움",
+    unit: "m",
+    chips: [500, 800, 1e3, 1500],
+    defaultThreshold: 800,
+    short: "중학교"
+  },
+  {
+    key: "academy",
+    label: "학원가 가까움",
+    unit: "count",
+    chips: [30, 50, 100, 200],
+    defaultThreshold: 100,
+    short: "학원"
+  },
+  {
+    key: "library",
+    label: "도서관 가까움",
+    unit: "m",
+    chips: [500, 800, 1e3],
+    defaultThreshold: 800,
+    short: "도서관"
+  },
+  {
+    key: "childcare",
+    label: "어린이집·유치원 가까움",
+    unit: "m",
+    chips: [300, 500, 800],
+    defaultThreshold: 500,
+    short: "어린이집·유치원"
+  }
+];
+var eduItem = (k) => EDU_ITEMS.find((i) => i.key === k);
+var isEduKey = (k) => typeof k === "string" && EDU_KEYS.includes(k);
+function normalizeEduPrefs(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const x of raw) {
+    const key = typeof x === "string" ? x : x?.key;
+    if (!isEduKey(key) || out.some((o) => o.key === key)) continue;
+    const def = eduItem(key);
+    const t = typeof x === "object" && x ? x.threshold : void 0;
+    out.push({
+      key,
+      threshold: typeof t === "number" && def.chips.includes(t) ? t : def.defaultThreshold
+    });
+  }
+  return out;
+}
+
+// src/engine/conditions/fields.ts
+var man = z.number().finite().min(0).max(1e7).nullable();
+var bjd = z.string().regex(/^\d{10}$/);
+var patch = (s, k, p) => ({
+  ...s,
+  [k]: { ...s[k], ...p }
+});
+var drop = (s, k, keys) => {
+  const o = { ...s[k] };
+  for (const x of keys) delete o[x];
+  return { ...s, [k]: o };
+};
+var uniqSorted = (v, order) => order.filter((x) => v.includes(x));
+var DEFAULT_APT_BAND = "30";
+var DEFAULT_OFFI_BAND = "O2";
+function s06AptBand(s) {
+  const sel = s.mortgage?.selectedComplex;
+  return sel && sel.assetType !== "officetel" && AREA_BANDS.includes(sel.band) ? sel.band : null;
+}
+function s06OffiBand(s) {
+  const sel = s.mortgage?.selectedComplex;
+  return sel?.assetType === "officetel" && OFFICETEL_BANDS.includes(sel.band) ? sel.band : null;
+}
+function aptBandsOf(s) {
+  const r = s.regions ?? {};
+  if (Array.isArray(r.bands) && r.bands.length) return uniqSorted(r.bands, AREA_BANDS);
+  return [r.band ?? s06AptBand(s) ?? DEFAULT_APT_BAND];
+}
+function offiBandsOf(s) {
+  const r = s.regions ?? {};
+  if (Array.isArray(r.officetelBands) && r.officetelBands.length) return uniqSorted(r.officetelBands, OFFICETEL_BANDS);
+  return [r.officetelBand ?? s06OffiBand(s) ?? DEFAULT_OFFI_BAND];
+}
+function assetDetailSum(s) {
+  const f = s.funding ?? {};
+  const parts = [f.cashMan, f.disposableAssetsMan, f.returningDepositMan];
+  if (parts.every((x) => x === void 0 || x === null)) return null;
+  return parts.reduce((a, x) => a + (x ?? 0), 0);
+}
+function assetsTotalOf(s) {
+  const f = s.funding ?? {};
+  if (f.totalAssetsMan !== void 0 && f.totalAssetsMan !== null) return f.totalAssetsMan;
+  return assetDetailSum(s);
+}
+var eduKeys = new Set(EDU_ITEMS.map((i) => i.key));
+function prefRead(s, id) {
+  const selected = eduKeys.has(id) ? (s.preferences?.education ?? []).some((e) => e.key === id) : (s.conditions?.preferences ?? []).includes(id);
+  const level = s.preferences?.levels?.[id] === "nice" ? "nice" : "must";
+  return { selected, level };
+}
+function prefWrite(s, id, v) {
+  const val3 = v ?? { selected: false, level: "must" };
+  let out = s;
+  if (isEduKey(id)) {
+    const cur = out.preferences?.education ?? [];
+    const has2 = cur.some((e) => e.key === id);
+    const def = EDU_ITEMS.find((i) => i.key === id);
+    const next = val3.selected ? has2 ? cur : [...cur, { key: id, threshold: def.defaultThreshold }] : cur.filter((e) => e.key !== id);
+    if (next !== cur) out = patch(out, "preferences", { education: next });
+  } else {
+    const cur = out.conditions?.preferences ?? [];
+    const has2 = cur.includes(id);
+    if (val3.selected && !has2) out = patch(out, "conditions", { preferences: [...cur, id] });
+    if (!val3.selected && has2) out = patch(out, "conditions", { preferences: cur.filter((x) => x !== id) });
+  }
+  const levels = { ...out.preferences?.levels ?? {} };
+  if (val3.level === "nice" && val3.selected) levels[id] = "nice";
+  else delete levels[id];
+  const hadLevels = out.preferences?.levels !== void 0;
+  if (Object.keys(levels).length) out = patch(out, "preferences", { levels });
+  else if (hadLevels) out = drop(out, "preferences", ["levels"]);
+  return out;
+}
+var simple = (sec, field2, o) => ({
+  key: `${String(sec)}.${field2}`,
+  v8Default: o.v8Default,
+  raw: (s) => s[sec]?.[field2],
+  effective: (s) => s[sec]?.[field2] ?? null,
+  write: (s, v) => v === null || v === void 0 ? drop(s, sec, [field2]) : patch(s, sec, { [field2]: v }),
+  ...o
+});
+var SCORE = z.enum(["900+", "800-899", "700-799", "<700"]).nullable();
+var PREF_FIELD_PREFIX = "pref.";
+var prefKey = (id) => `${PREF_FIELD_PREFIX}${id}`;
+var RAW_DEFS = [
+  {
+    key: "listing.use",
+    kind: "required",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.enum(["live", "jeonse", "wolse"]).nullable(),
+    v8Default: "live",
+    raw: (s) => s.listing?.use,
+    effective: (s) => s.listing?.use ?? "live",
+    write: (s, v) => patch(s, "listing", { use: v ?? "live" })
+  },
+  {
+    key: "listing.assetTypes",
+    kind: "required",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.array(z.enum(["apartment", "officetel"])).min(1).nullable(),
+    v8Default: ["apartment"],
+    raw: (s) => s.listing?.assetTypes,
+    effective: (s) => {
+      const t = s.listing?.assetTypes ?? [];
+      const out = ["apartment", "officetel"].filter((x) => t.includes(x));
+      return out.length ? out : ["apartment"];
+    },
+    write: (s, v) => patch(s, "listing", {
+      assetTypes: uniqSorted(v ?? ["apartment"], [
+        "apartment",
+        "officetel"
+      ])
+    })
+  },
+  {
+    key: "regions.band",
+    kind: "required",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.array(z.enum(AREA_BANDS)).min(1).nullable(),
+    v8Default: void 0,
+    raw: (s) => s.regions?.bands?.length ? s.regions.bands : s.regions?.band ? [s.regions.band] : void 0,
+    effective: (s) => aptBandsOf(s),
+    write: (s, v) => {
+      const list = v ? uniqSorted(v, AREA_BANDS) : [];
+      if (!list.length) return drop(s, "regions", ["band", "bands"]);
+      const keep = s.regions?.band && list.includes(s.regions.band) ? s.regions.band : list[0];
+      const out = patch(s, "regions", { band: keep });
+      return list.length > 1 ? patch(out, "regions", { bands: list }) : drop(out, "regions", ["bands"]);
+    }
+  },
+  {
+    key: "regions.officetelBand",
+    kind: "required",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.array(z.enum(OFFICETEL_BANDS)).min(1).nullable(),
+    v8Default: void 0,
+    raw: (s) => s.regions?.officetelBands?.length ? s.regions.officetelBands : s.regions?.officetelBand ? [s.regions.officetelBand] : void 0,
+    effective: (s) => offiBandsOf(s),
+    write: (s, v) => {
+      const list = v ? uniqSorted(v, OFFICETEL_BANDS) : [];
+      if (!list.length) return drop(s, "regions", ["officetelBand", "officetelBands"]);
+      const keep = s.regions?.officetelBand && list.includes(s.regions.officetelBand) ? s.regions.officetelBand : list[0];
+      const out = patch(s, "regions", { officetelBand: keep });
+      return list.length > 1 ? patch(out, "regions", { officetelBands: list }) : drop(out, "regions", ["officetelBands"]);
+    }
+  },
+  {
+    key: "conditions.dongs",
+    kind: "required",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.array(bjd).nullable(),
+    v8Default: void 0,
+    raw: (s) => s.conditions?.dongs?.length ? s.conditions.dongs : void 0,
+    effective: (s) => s.conditions?.dongs?.length ? [...s.conditions.dongs].sort() : null,
+    write: (s, v) => v && v.length ? patch(s, "conditions", { dongs: [...new Set(v)].sort() }) : drop(s, "conditions", ["dongs"])
+  },
+  ...PREFERENCES.map(
+    (p) => ({
+      key: prefKey(p.id),
+      kind: "preference",
+      allowAi: true,
+      allowLink: true,
+      sensitive: false,
+      schema: z.object({ selected: z.boolean(), level: z.enum(["must", "nice"]) }).nullable(),
+      v8Default: { selected: false, level: "must" },
+      raw: (s) => prefRead(s, p.id),
+      effective: (s) => prefRead(s, p.id),
+      write: (s, v) => prefWrite(s, p.id, v)
+    })
+  ),
+  simple("conditions", "moveIn", {
+    kind: "reference",
+    allowAi: true,
+    allowLink: true,
+    sensitive: false,
+    schema: z.enum(MOVE_IN_OPTIONS.map((o) => o.value)).nullable()
+  }),
+  {
+    key: "funding.totalAssetsMan",
+    kind: "money",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: man,
+    v8Default: void 0,
+    raw: (s) => s.funding?.totalAssetsMan ?? void 0,
+    effective: (s) => assetsTotalOf(s),
+    write: (s, v) => v === null || v === void 0 ? drop(s, "funding", ["totalAssetsMan"]) : patch(s, "funding", { totalAssetsMan: v }),
+    derivedFrom: ["funding.cashMan", "funding.disposableAssetsMan", "funding.returningDepositMan"]
+  },
+  ...["cashMan", "disposableAssetsMan", "returningDepositMan"].map(
+    (f) => simple("funding", f, {
+      kind: "money",
+      allowAi: false,
+      allowLink: false,
+      sensitive: true,
+      schema: man
+    })
+  ),
+  simple("funding", "loanChoice", {
+    kind: "money",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: z.enum(["use", "none"]).nullable()
+  }),
+  simple("funding", "loanTypes", {
+    kind: "money",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: z.array(z.enum(["mortgage", "credit", "unknown"])).nullable()
+  }),
+  ...["annualIncomeMan", "existingMortgageMan", "existingCreditLimitMan", "existingOtherMan"].map(
+    (f) => simple("loanCommon", f, {
+      kind: "money",
+      allowAi: false,
+      allowLink: false,
+      sensitive: true,
+      schema: man
+    })
+  ),
+  simple("loanCommon", "creditScoreBand", {
+    kind: "money",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: SCORE
+  }),
+  {
+    key: "price.limit",
+    kind: "computed",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: man,
+    v8Default: void 0,
+    raw: (s) => s.regions?.limitOverrideMan ?? void 0,
+    // 자료로 계산한 값은 deriveProfile이 채운다. 섹션에는 고정했을 때만 남는다
+    effective: (s) => s.regions?.limitOverrideMan ?? null,
+    write: (s, v) => v === null || v === void 0 ? drop(s, "regions", ["limitOverrideMan"]) : patch(s, "regions", { limitOverrideMan: v }),
+    derivedFrom: ["funding.totalAssetsMan", "listing.use", "funding.loanChoice", "loanCommon.annualIncomeMan"]
+  },
+  {
+    key: "funding.chosen",
+    kind: "choice",
+    allowAi: false,
+    allowLink: false,
+    sensitive: true,
+    schema: man,
+    v8Default: void 0,
+    raw: (s) => s.funding?.chosen?.price ?? void 0,
+    effective: (s) => s.funding?.chosen?.price ?? null,
+    // 검토 가격은 S09 도우미 표에서만 고른다. 여기서는 지우기(자동값으로 되돌리기)만
+    write: (s, v) => v === null || v === void 0 ? patch(s, "funding", { chosen: null }) : s
+  }
+];
+var FIELD_DEFS = RAW_DEFS.map((d) => ({ ...d, label: conditionLabel(d.key) }));
+var BY_KEY2 = new Map(FIELD_DEFS.map((d) => [d.key, d]));
+function fieldDef(key) {
+  return BY_KEY2.get(key);
+}
+var FIELD_KEYS = FIELD_DEFS.map((d) => d.key);
+function sameValue(a, b) {
+  if (a === b) return true;
+  if (a === void 0 || b === void 0 || a === null || b === null) return (a ?? null) === (b ?? null);
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// src/domain/conditionLink.ts
+var LINK_HASH_KEY = "c";
+var LINK_VERSION = 2;
+var SRC_CODE = { said: "s", llm: "l", user: "u" };
+var DROP_REASON_TEXT = {
+  unknown_key: "모르는 항목이에요",
+  not_allowed: "돈·대출 정보는 링크로 받지 않아요",
+  bad_value: "값의 형식이 맞지 않아요",
+  bad_source: "누가 정한 값인지 알 수 없어요"
+};
+var SHORT_KEYS = {
+  "listing.use": "u",
+  "conditions.moveIn": "m",
+  "listing.assetTypes": "t",
+  "regions.band": "b",
+  "regions.officetelBand": "o",
+  "conditions.dongs": "d",
+  ...Object.fromEntries(PREFERENCES.map((p) => [`pref.${p.id}`, `p${p.id}`]))
+};
+var LONG_KEYS = Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k]));
+function isLinkableKey(key) {
+  const d = conditionDef(key);
+  const f = fieldDef(key);
+  return !!d && !!f && d.aiFill && f.allowLink && f.allowAi && !f.sensitive;
+}
+var LINKABLE_KEYS = CONDITION_DEFS.map((d) => d.key).filter(isLinkableKey);
+var isPrefKey = (k) => k.startsWith("pref.");
+function formToProfileValue(key, form, opts2 = {}) {
+  const f = fieldDef(key);
+  if (!f) return null;
+  let v = form;
+  if (isPrefKey(key)) {
+    if (form === "must" || form === "nice") v = { selected: true, level: form };
+    else if (form === "off") v = { selected: false, level: "must" };
+    else if (form && typeof form === "object") v = form;
+    else return null;
+  } else if (key === "conditions.dongs") {
+    const arr = Array.isArray(form) ? form : typeof form === "string" ? [form] : null;
+    if (!arr) return null;
+    const codes = [];
+    for (const x of arr) {
+      if (typeof x !== "string") return null;
+      const c = /^\d{10}$/.test(x.trim()) ? x.trim() : opts2.dongCode?.(x.trim()) ?? null;
+      if (!c) return null;
+      if (!codes.includes(c)) codes.push(c);
+    }
+    v = codes;
+  } else {
+    const d = conditionDef(key);
+    if (d?.kind === "multi" && typeof form === "string") v = [form];
+    if (d?.kind === "multi" && Array.isArray(v)) v = [...new Set(v)];
+  }
+  return f.schema.safeParse(v).success && v !== null && !(Array.isArray(v) && v.length === 0) ? { value: v } : null;
+}
+function profileToFormValue(key, value) {
+  if (isPrefKey(key) && value && typeof value === "object") {
+    const p = value;
+    return p.selected ? p.level : "off";
+  }
+  return value;
+}
+function b64urlEncode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+var PREF_CODE = { must: "m", nice: "n", off: "x" };
+function encodeLink(entries) {
+  const obj = {};
+  for (const key of Object.keys(SHORT_KEYS)) {
+    const e = entries[key];
+    if (!e || !isLinkableKey(key)) continue;
+    const v = isPrefKey(key) ? PREF_CODE[String(profileToFormValue(key, e.value))] : e.value;
+    if (v === void 0) continue;
+    obj[SHORT_KEYS[key]] = [v, SRC_CODE[e.s]];
+  }
+  return `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+}
+function conditionLinkUrl(origin, entries) {
+  return `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=${encodeLink(entries)}`;
+}
+
+// src/store/sections.ts
+var DEFAULT_ASSET_TYPES = ["apartment"];
+var DEFAULT_USE = "live";
+var LEGACY_RATE_SOURCE = {
+  finlife_median: "finlife_median_bank",
+  finlife_top5: "finlife_top5_bank"
+};
+var emptySections = () => ({
+  conditions: {},
+  listing: { assetTypes: [...DEFAULT_ASSET_TYPES], use: DEFAULT_USE },
+  preferences: {},
+  funding: {},
+  loanCommon: {},
+  credit: {},
+  mortgage: {},
+  selectedProducts: {},
+  opportunity: {},
+  assumptions: {},
+  regions: {},
+  map: {}
+});
+function listingUse(s) {
+  return s.listing?.use ?? DEFAULT_USE;
+}
+
+// src/engine/conditions/profile.ts
+var MIGRATION_NOTE = "이전 저장값을 새 형식으로 옮겼어요";
+var BASIS = {
+  default: "처음 정해 둔 값이에요",
+  migrated: "이전에 직접 넣은 값이에요",
+  detailSum: "보유 현금·처분할 자산·돌려받을 보증금을 더한 값이에요",
+  s06Band: "주택담보대출 화면에서 고른 단지의 평형대예요",
+  limitPending: "자금 계산이 끝나면 채워져요"
+};
+function emptyProfile() {
+  return { fields: {}, history: [], suggestions: [], lastCount: null, quickStart: null };
+}
+var field = (value, source, now, basis, extra = {}) => {
+  const locked = source === "user";
+  return {
+    value: value ?? null,
+    source,
+    locked,
+    confirmed: locked,
+    ...basis ? { basis } : {},
+    updatedAt: now,
+    ...extra
+  };
+};
+function initialField(key, s, now) {
+  const def = fieldDef(key);
+  const eff = def.effective(s);
+  if (key === "funding.totalAssetsMan") {
+    const raw2 = def.raw(s);
+    if (raw2 !== void 0 && raw2 !== null) return field(raw2, "user", now, BASIS.migrated);
+    const sum = assetDetailSum(s);
+    if (sum !== null)
+      return field(sum, "derived", now, BASIS.detailSum, { derivedFrom: def.derivedFrom, calcRef: "assets.detail_sum" });
+    return field(null, "default", now, BASIS.default);
+  }
+  if (key === "price.limit") {
+    const raw2 = def.raw(s);
+    if (raw2 !== void 0 && raw2 !== null) return field(raw2, "user", now, BASIS.migrated);
+    return field(null, "derived", now, BASIS.limitPending, { derivedFrom: def.derivedFrom });
+  }
+  const raw = def.raw(s);
+  const isDefault = raw === void 0 || raw === null || sameValue(raw, def.v8Default);
+  if (!isDefault) return field(eff, "user", now, BASIS.migrated);
+  if (key === "regions.band" && s06AptBand(s)) return field(eff, "derived", now, BASIS.s06Band, { calcRef: "s06.selected_complex" });
+  if (key === "regions.officetelBand" && s06OffiBand(s))
+    return field(eff, "derived", now, BASIS.s06Band, { calcRef: "s06.selected_complex" });
+  return field(eff, "default", now, BASIS.default);
+}
+function profileFromSections(s, opts2) {
+  const fields = {};
+  for (const d of FIELD_DEFS) fields[d.key] = initialField(d.key, s, opts2.now);
+  const history = opts2.note === false ? [] : [{ id: opts2.batchId, at: opts2.now, via: "migration", lines: [], note: MIGRATION_NOTE }];
+  return { ...emptyProfile(), fields, history };
+}
+
+// src/domain/deriveConditions.ts
+var NOT_APPLICABLE = "not_applicable";
+var has = (v, x) => Array.isArray(v) && v.includes(x);
+var set = (v) => v !== null && v !== void 0 && !(Array.isArray(v) && v.length === 0);
+var NO_LOAN_KEYS = [
+  "funding.loanTypes",
+  "loanCommon.annualIncomeMan",
+  "loanCommon.existingMortgageMan",
+  "loanCommon.existingCreditLimitMan",
+  "loanCommon.existingOtherMan",
+  "loanCommon.creditScoreBand"
+];
+var DERIVE_RULES = [
+  {
+    id: "no-apartment",
+    from: ["listing.assetTypes"],
+    to: ["regions.band"],
+    when: (val3) => set(val3("listing.assetTypes")) && !has(val3("listing.assetTypes"), "apartment"),
+    value: NOT_APPLICABLE,
+    reason: "집 종류에 아파트가 없어 아파트 평형대는 쓰지 않아요."
+  },
+  {
+    id: "no-officetel",
+    from: ["listing.assetTypes"],
+    to: ["regions.officetelBand"],
+    when: (val3) => set(val3("listing.assetTypes")) && !has(val3("listing.assetTypes"), "officetel"),
+    value: NOT_APPLICABLE,
+    reason: "집 종류에 오피스텔이 없어 오피스텔 면적은 쓰지 않아요."
+  },
+  {
+    id: "no-loan",
+    from: ["funding.loanChoice"],
+    to: [...NO_LOAN_KEYS],
+    when: (val3) => val3("funding.loanChoice") === "none",
+    value: NOT_APPLICABLE,
+    reason: "'대출 없이 봄'을 고르셔서 대출 한도에 쓰는 칸은 묻지 않아요."
+  }
+];
+var MAX_PASSES = 2;
+var ruleRef = (id) => `rule:${id}`;
+function ruleOf(f) {
+  return f?.source === "derived" && f.calcRef?.startsWith("rule:") ? f.calcRef.slice(5) : null;
+}
+function isEmptyField(f) {
+  if (!f) return true;
+  if (f.na) return false;
+  const v = f.value;
+  return v === null || v === void 0;
+}
+function writable(f, ruleId) {
+  if (!f) return true;
+  if (f.locked) return false;
+  if (f.source === "default") return true;
+  if (f.source === "derived") return ruleOf(f) === ruleId || isEmptyField(f) && !f.calcRef;
+  return false;
+}
+function derive(profile) {
+  const val3 = (k) => {
+    const f = profile.fields[k];
+    return !f || f.source === "default" ? null : f.value ?? null;
+  };
+  const out = /* @__PURE__ */ new Map();
+  const conflicts = /* @__PURE__ */ new Set();
+  for (const r of DERIVE_RULES) {
+    const on = r.when(val3);
+    for (const key of r.to) {
+      const f = profile.fields[key];
+      if (on) {
+        if (!writable(f, r.id)) continue;
+        if (ruleOf(f) === r.id && f?.na) continue;
+        const p = { key, value: r.value, ruleId: r.id, from: r.from, reason: r.reason };
+        const prev = out.get(key);
+        if (prev && (prev.value !== p.value || prev.clear)) conflicts.add(key);
+        else out.set(key, p);
+      } else if (ruleOf(f) === r.id) {
+        const p = { key, value: null, ruleId: r.id, from: r.from, reason: r.reason, clear: true };
+        if (!out.has(key)) out.set(key, p);
+      }
+    }
+  }
+  for (const k of conflicts) out.delete(k);
+  return [...out.values()];
+}
+function applyPatch(f, p, opts2) {
+  const base = f ?? { value: null, source: "default", locked: false, confirmed: false, updatedAt: opts2.now };
+  if (p.clear) {
+    const next = { ...base, value: opts2.blank ? opts2.blank(p.key) ?? null : null, source: "default", locked: false, confirmed: false, updatedAt: opts2.now };
+    delete next.na;
+    delete next.calcRef;
+    delete next.derivedFrom;
+    delete next.basis;
+    return next;
+  }
+  return {
+    ...base,
+    value: null,
+    na: true,
+    source: "derived",
+    locked: false,
+    confirmed: false,
+    basis: p.reason,
+    calcRef: ruleRef(p.ruleId),
+    derivedFrom: [...p.from],
+    updatedAt: opts2.now
+  };
+}
+function applyDerive(profile, opts2) {
+  let p = profile;
+  const all = [];
+  for (let pass = 1; pass <= MAX_PASSES + 1; pass++) {
+    const patches = derive(p);
+    if (!patches.length) return { profile: p, patches: all, passes: pass - 1, stable: true };
+    if (pass > MAX_PASSES) return { profile: p, patches: all, passes: MAX_PASSES, stable: false };
+    const fields = { ...p.fields };
+    for (const x of patches) fields[x.key] = applyPatch(fields[x.key], x, opts2);
+    p = { ...p, fields };
+    all.push(...patches);
+  }
+  return { profile: p, patches: all, passes: MAX_PASSES, stable: false };
+}
+
+// src/engine/ruleSpy.ts
+var spy = null;
+function noteRuleUse(r) {
+  if (spy) spy({ rule_key: r.rule_key, verified: r.verified, valueNull: r.value === null });
+}
+
+// src/engine/rules.ts
+function isEffective(rule, asOf) {
+  return rule.effective_from <= asOf && (rule.effective_to === null || rule.effective_to >= asOf);
+}
+function getRule(rules, ruleKey, asOf) {
+  let found;
+  for (const r of rules) {
+    if (r.rule_key !== ruleKey || !isEffective(r, asOf)) continue;
+    if (!found || r.version > found.version) found = r;
+  }
+  return found;
+}
+function priceBandCap(bands, priceMan) {
+  for (const b of bands) {
+    if (b.max_price_man === null || priceMan <= b.max_price_man) return b.cap_man;
+  }
+  throw new RangeError("가격 구간에 상한 없는 마지막 구간(max_price_man: null)이 없습니다");
+}
+function isBlocked(rule) {
+  return rule.unit === "blocked" && rule.value !== null && rule.value.blocked === true;
+}
+
+// src/engine/finance.ts
+function checkMonths(months) {
+  if (!Number.isFinite(months) || months <= 0) {
+    throw new RangeError(`상환 개월 수는 0보다 커야 합니다: ${months}`);
+  }
+}
+function annualPayment(principalMan, annualRate, months) {
+  checkMonths(months);
+  if (principalMan <= 0) return 0;
+  const r = annualRate / 12;
+  if (r === 0) return principalMan / months * 12;
+  const monthly = principalMan * r / (1 - Math.pow(1 + r, -months));
+  return monthly * 12;
+}
+function principalFromAnnualPayment(annualMan, annualRate, months) {
+  checkMonths(months);
+  if (annualMan <= 0) return 0;
+  const monthly = annualMan / 12;
+  const r = annualRate / 12;
+  if (r === 0) return monthly * months;
+  return monthly * (1 - Math.pow(1 + r, -months)) / r;
+}
+var EPS = 1e-6;
+function roundMan(x) {
+  return Math.round(x);
+}
+function floorTo100(x) {
+  if (!(x > 0)) return 0;
+  return Math.floor((x + EPS) / 100) * 100;
+}
+function roundMonthly(x) {
+  return Math.round(x);
+}
+function monthlyPayment(principalMan, annualRate, months) {
+  return annualPayment(principalMan, annualRate, months) / 12;
+}
+function amortizationSchedule(principalMan, annualRate, months, horizon) {
+  checkMonths(months);
+  const r = annualRate / 12;
+  const pay = principalMan > 0 ? monthlyPayment(principalMan, annualRate, months) : 0;
+  const out = [];
+  let bal = Math.max(0, principalMan);
+  for (let m2 = 1; m2 <= horizon; m2++) {
+    if (m2 > months || bal <= 0) {
+      out.push({ payment: 0, interest: 0, balance: 0 });
+      continue;
+    }
+    const interest = bal * r;
+    const p = m2 === months ? bal + interest : pay;
+    bal = m2 === months ? 0 : bal + interest - p;
+    out.push({ payment: p, interest, balance: bal });
+  }
+  return out;
+}
+function repaymentSchedule(kind, principalMan, annualRate, months, horizon) {
+  if (kind === "annuity") return amortizationSchedule(principalMan, annualRate, months, horizon);
+  checkMonths(months);
+  const r = annualRate / 12;
+  const out = [];
+  const P = Math.max(0, principalMan);
+  let bal = P;
+  for (let m2 = 1; m2 <= horizon; m2++) {
+    if (m2 > months || bal <= 0) {
+      out.push({ payment: 0, interest: 0, balance: 0 });
+      continue;
+    }
+    const interest = bal * r;
+    const principalPart = m2 === months ? bal : kind === "equal_principal" ? P / months : 0;
+    bal = m2 === months ? 0 : bal - principalPart;
+    out.push({ payment: principalPart + interest, interest, balance: bal });
+  }
+  return out;
+}
+
+// src/data/format.ts
+function formatManWon(man3) {
+  const eok2 = Math.floor(man3 / 1e4);
+  const rest = man3 % 1e4;
+  const parts = [];
+  if (eok2 > 0) parts.push(`${eok2.toLocaleString("ko-KR")}억`);
+  if (rest > 0 || eok2 === 0) parts.push(`${rest.toLocaleString("ko-KR")}만`);
+  return parts.join(" ");
+}
+
+// src/engine/trace.ts
+var PendingSignal = class extends Error {
+  pending;
+  constructor(pending) {
+    super(pending.message);
+    this.name = "PendingSignal";
+    this.pending = pending;
+  }
+};
+function toTraceRule(r) {
+  return {
+    rule_key: r.rule_key,
+    version: r.version,
+    label: r.label,
+    verified: r.verified,
+    source_title: r.source_title ?? "출처 원문 확인 필요",
+    checked_on: r.checked_on,
+    ...r.value === null ? { value_null: true } : {}
+  };
+}
+var TraceBuilder = class {
+  constructor(rules, asOf) {
+    this.rules = rules;
+    this.asOf = asOf;
+  }
+  rules;
+  asOf;
+  ruleList = [];
+  assumptionList = [];
+  warningList = [];
+  record(r) {
+    noteRuleUse(r);
+    if (!this.ruleList.some((x) => x.rule_key === r.rule_key && x.version === r.version)) {
+      this.ruleList.push(toTraceRule(r));
+    }
+  }
+  /** 기준일에 효력 있는 규칙. 없으면 Pending. */
+  rule(key) {
+    const r = getRule(this.rules, key, this.asOf);
+    if (!r) {
+      throw new PendingSignal({
+        status: "rule_not_ready",
+        rule_key: key,
+        message: `기준일(${this.asOf})에 효력이 있는 규칙이 없어요: ${key}`
+      });
+    }
+    this.record(r);
+    return r;
+  }
+  notReady(r) {
+    throw new PendingSignal({
+      status: "rule_not_ready",
+      rule_key: r.rule_key,
+      message: `아직 확인되지 않은 규칙: ${r.label}`
+    });
+  }
+  /** ratio 규칙. 값이 null이면 null(호출하는 쪽이 대체 여부를 정한다). */
+  ratioOrNull(key) {
+    const r = this.rule(key);
+    if (r.unit !== "ratio") throw new TypeError(`ratio 규칙이 아닙니다: ${key}`);
+    return { rule: r, value: r.value === null ? null : r.value.ratio };
+  }
+  ratio(key) {
+    const { rule, value } = this.ratioOrNull(key);
+    if (value === null) this.notReady(rule);
+    return value;
+  }
+  pp(key) {
+    const r = this.rule(key);
+    if (r.unit !== "pp") throw new TypeError(`pp 규칙이 아닙니다: ${key}`);
+    if (r.value === null) this.notReady(r);
+    return r.value.pp;
+  }
+  bands(key) {
+    const r = this.rule(key);
+    if (r.unit !== "man_won") throw new TypeError(`가격 구간 규칙이 아닙니다: ${key}`);
+    if (r.value === null) this.notReady(r);
+    return r.value.bands;
+  }
+  assumption(key) {
+    const r = this.rule(key);
+    if (r.unit !== "assumption") throw new TypeError(`가정 규칙이 아닙니다: ${key}`);
+    if (r.value === null) this.notReady(r);
+    return r.value;
+  }
+  assume(key, label, value) {
+    if (!this.assumptionList.some((a) => a.key === key)) {
+      this.assumptionList.push({ key, label, value });
+    }
+  }
+  warn(code, message, source) {
+    if (!this.warningList.some((w) => w.code === code)) {
+      this.warningList.push(source === void 0 ? { code, message } : { code, message, source });
+    }
+  }
+  /**
+   * fn이 PendingSignal을 던지면 sink에 모으고 undefined를 돌려준다.
+   * 확인 전 규칙 여러 개를 한 번에 알리고 싶을 때 쓴다. 끝에 throwCollected(sink)를 부른다.
+   */
+  attempt(sink, fn) {
+    try {
+      return fn();
+    } catch (e) {
+      if (e instanceof PendingSignal) {
+        sink.push(e.pending);
+        return void 0;
+      }
+      throw e;
+    }
+  }
+  /** 모은 Pending이 있으면 첫 번째를 대표로, 나머지는 also에 넣어 던진다. */
+  throwCollected(sink) {
+    const [first, ...rest] = sink;
+    if (!first) return;
+    if (rest.length === 0) throw new PendingSignal(first);
+    throw new PendingSignal({
+      ...first,
+      message: [first.message, ...rest.map((p) => p.message)].join(" / "),
+      also: rest.map((p) => p.rule_key)
+    });
+  }
+  /** 하위 계산의 규칙·가정·경고를 합친다(식은 합치지 않는다). */
+  merge(t) {
+    for (const r of t.rules) {
+      if (!this.ruleList.some((x) => x.rule_key === r.rule_key && x.version === r.version)) {
+        this.ruleList.push(r);
+      }
+    }
+    for (const a of t.assumptions) this.assume(a.key, a.label, a.value);
+    for (const w of t.warnings) this.warn(w.code, w.message, w.source);
+  }
+  build(formula) {
+    return {
+      formula,
+      rules: [...this.ruleList],
+      assumptions: [...this.assumptionList],
+      warnings: [...this.warningList]
+    };
+  }
+};
+function run(rules, asOf, body) {
+  const t = new TraceBuilder(rules, asOf);
+  try {
+    const { value, formula } = body(t);
+    return { value, trace: t.build(formula) };
+  } catch (e) {
+    if (e instanceof PendingSignal) return e.pending;
+    throw e;
+  }
+}
+function unwrap(r) {
+  if ("status" in r) throw new PendingSignal(r);
+  return r;
+}
+function man2(n) {
+  const v = Math.round(n);
+  if (v === 0) return "0원";
+  return v < 0 ? `−${formatManWon(-v)}` : formatManWon(v);
+}
+function pct(ratio) {
+  const v = Math.round(ratio * 1e4) / 100;
+  return `${v}%`;
+}
+function term(months) {
+  return months % 12 === 0 ? `${months / 12}년` : `${months}개월`;
+}
+
+// src/engine/loan.ts
+var EXISTING_PARTS = [
+  { k: "mortgage", field: "mortgageBalanceMan", name: "주담대", label: "기존 주택담보대출" },
+  { k: "credit", field: "creditLimitTotalMan", name: "신용", label: "기존 신용대출(한도 전액)" },
+  { k: "other", field: "otherBalanceMan", name: "기타", label: "기존 기타 대출" }
+];
+function existingAnnualDebtService(input, rules, asOf) {
+  return run(rules, asOf, (t) => {
+    const override = input.monthlyPaymentOverrideMan;
+    if (override !== void 0 && override !== null) {
+      const raw = Math.max(0, override) * 12;
+      return {
+        value: { source: "override", totalRaw: raw, totalMan: roundMan(raw), parts: null },
+        formula: `직접 입력한 월 상환액 ${man2(override)} × 12 = ${man2(raw)}`
+      };
+    }
+    const parts = {};
+    const terms = [];
+    let total = 0;
+    for (const p of EXISTING_PARTS) {
+      const balance = Math.max(0, input[p.field]);
+      let raw = 0;
+      if (balance > 0) {
+        const a = t.assumption(`assumption.existing.${p.k}`);
+        t.assume(
+          `assumption.existing.${p.k}`,
+          p.label,
+          `${term(a.term_months)}·${pct(a.rate)} 원리금균등`
+        );
+        raw = annualPayment(balance, a.rate, a.term_months);
+        terms.push(`${p.name} ${man2(balance)}(${term(a.term_months)}·${pct(a.rate)}) ${man2(raw)}`);
+      }
+      parts[p.k] = { balanceMan: balance, raw, man: roundMan(raw) };
+      total += raw;
+    }
+    return {
+      value: { source: "assumption", totalRaw: total, totalMan: roundMan(total), parts },
+      formula: terms.length ? `${terms.join(" + ")} = ${man2(total)}` : "기존 대출 없음 = 0원"
+    };
+  });
+}
+function headroomBody(t, input) {
+  const ratio = t.ratio(`dsr.cap.tier${input.tier}`);
+  const income = Math.max(0, input.incomeMan);
+  const cap = income * ratio;
+  const left = cap - input.existingAnnualMan;
+  if (left < 0) {
+    t.warn(
+      "dsr_exceeded",
+      `기존 대출 연 원리금(${man2(input.existingAnnualMan)})이 DSR 한도(${man2(cap)})를 넘어 새 대출 여유가 없어요`
+    );
+  }
+  const headroom = Math.max(0, left);
+  return {
+    value: {
+      capRatio: ratio,
+      capAnnualRaw: cap,
+      headroomRaw: headroom,
+      headroomMan: roundMan(headroom)
+    },
+    formula: `${man2(income)} × ${pct(ratio)} − ${man2(input.existingAnnualMan)} = ${man2(headroom)}`
+  };
+}
+function dsrHeadroom(input, rules, asOf) {
+  return run(rules, asOf, (t) => headroomBody(t, input));
+}
+var HOMES_KEY = {
+  none_or_disposal: "no_home",
+  first_buyer: "first_buyer",
+  keep_one_or_more: "multi_home"
+};
+function ltvRuleKey(region, homes, propertyType = "apt") {
+  if (propertyType === "officetel") {
+    return region === "regulated" ? "ltv.non_housing.regulated" : "ltv.non_housing.other";
+  }
+  if (region === "regulated") return `ltv.regulated.${HOMES_KEY[homes]}`;
+  return region === "capital_nonregulated" ? "ltv.capital_nonregulated" : "ltv.non_capital";
+}
+function stressRateOf(t, region, rateType, baseRate) {
+  const pp2 = t.pp(
+    region === "non_capital" ? "dsr.stress.non_capital" : "dsr.stress.capital_variable"
+  );
+  let factor = 1;
+  if (rateType !== "variable") {
+    const f = t.ratioOrNull(`dsr.stress.factor.${rateType}`);
+    if (f.value === null) {
+      t.warn(
+        "stress_factor_unverified",
+        `${f.rule.label}을 아직 확인하지 못해 변동금리 기준(가산금리 그대로)으로 보수적으로 계산했어요`,
+        f.rule.rule_key
+      );
+    } else {
+      factor = f.value;
+    }
+  }
+  const rate = baseRate + pp2 / 100 * factor;
+  const formula = factor === 1 ? `${pct(baseRate)} + ${pp2}%p = ${pct(rate)}` : `${pct(baseRate)} + ${pp2}%p × ${pct(factor)} = ${pct(rate)}`;
+  return { rate, formula };
+}
+function mortgageBody(t, input) {
+  const price = Math.max(0, input.priceMan);
+  const ltvRule = t.rule(ltvRuleKey(input.region, input.homes, input.propertyType));
+  if (isBlocked(ltvRule)) {
+    t.warn("mortgage_blocked", ltvRule.value.message, ltvRule.rule_key);
+    return {
+      value: {
+        limitMan: 0,
+        binding: "ltv",
+        candidates: { ltv: 0, priceBand: null, dsr: 0 },
+        ltvRatio: 0,
+        blocked: true,
+        stressRate: input.baseRate,
+        annualStressRaw: 0,
+        monthlyPaymentMan: 0
+      },
+      formula: `${ltvRule.label}: ${ltvRule.value.message} → 0원`
+    };
+  }
+  const pending = [];
+  const ltvRatioOrU = t.attempt(pending, () => t.ratio(ltvRule.rule_key));
+  const stressOrU = t.attempt(
+    pending,
+    () => stressRateOf(t, input.region, input.rateType, input.baseRate)
+  );
+  t.throwCollected(pending);
+  const ltvRatio = ltvRatioOrU;
+  const stress = stressOrU;
+  const ltvCand = price * ltvRatio;
+  const bandApplies = input.region === "regulated" || input.region === "capital_nonregulated";
+  const bandCand = bandApplies ? priceBandCap(t.bands("cap.price_band"), price) : null;
+  const dsrCand = principalFromAnnualPayment(input.headroomMan, stress.rate, input.termMonths);
+  const cands = [["ltv", ltvCand]];
+  if (bandCand !== null) cands.push(["price_band", bandCand]);
+  cands.push(["dsr", dsrCand]);
+  let [binding, min] = cands[0];
+  for (const [k, v] of cands) {
+    if (v < min) [binding, min] = [k, v];
+  }
+  const limit = floorTo100(min);
+  const parts = [
+    `LTV ${man2(price)} × ${pct(ltvRatio)} = ${man2(ltvCand)}`,
+    ...bandCand !== null ? [`가격 구간 ${man2(bandCand)}`] : [],
+    `DSR 여유 ${man2(input.headroomMan)}·${stress.formula}·${term(input.termMonths)} = ${man2(dsrCand)}`
+  ];
+  return {
+    value: {
+      limitMan: limit,
+      binding,
+      candidates: { ltv: ltvCand, priceBand: bandCand, dsr: dsrCand },
+      ltvRatio,
+      blocked: false,
+      stressRate: stress.rate,
+      annualStressRaw: annualPayment(limit, stress.rate, input.termMonths),
+      monthlyPaymentMan: roundMonthly(annualPayment(limit, input.baseRate, input.termMonths) / 12)
+    },
+    formula: `min(${parts.join(", ")}) → 100만 원 단위 내림 ${man2(limit)}`
+  };
+}
+function mortgageLimit(input, rules, asOf) {
+  return run(rules, asOf, (t) => mortgageBody(t, input));
+}
+function ltvPreview(input, rules, asOf) {
+  return run(rules, asOf, (t) => {
+    const price = Math.max(0, input.priceMan);
+    const r = t.rule(ltvRuleKey(input.region, input.homes, input.propertyType));
+    if (isBlocked(r)) {
+      return {
+        value: {
+          ratio: 0,
+          amountRaw: 0,
+          blocked: true,
+          blockedMessage: r.value.message,
+          ruleKey: r.rule_key
+        },
+        formula: `${r.label}: ${r.value.message}`
+      };
+    }
+    const ratio = t.ratio(r.rule_key);
+    const amount = price * ratio;
+    return {
+      value: {
+        ratio,
+        amountRaw: amount,
+        blocked: false,
+        blockedMessage: null,
+        ruleKey: r.rule_key
+      },
+      formula: `${man2(price)} × ${pct(ratio)} = ${man2(amount)}`
+    };
+  });
+}
+function creditBody(t, input) {
+  const a = t.assumption("assumption.credit.dsr_calc");
+  t.assume(
+    "assumption.credit.dsr_calc",
+    "신규 신용대출 DSR 계산",
+    `${term(a.term_months)}·${pct(a.rate)} 원리금균등`
+  );
+  const dsrCand = principalFromAnnualPayment(input.headroomAfterMortgageMan, a.rate, a.term_months);
+  const mult = t.ratioOrNull("credit.income_multiple");
+  let incomeCand = null;
+  if (mult.value === null || input.incomeMan === void 0) {
+    if (mult.value === null) {
+      t.warn(
+        "income_multiple_unverified",
+        "연소득 기준 신용대출 한도는 아직 반영하지 않았어요",
+        mult.rule.rule_key
+      );
+    }
+  } else {
+    incomeCand = Math.max(0, input.incomeMan) * mult.value;
+  }
+  const productMax = input.productMaxMan === null ? null : Math.max(0, input.productMaxMan);
+  if (productMax === null) {
+    t.warn(
+      "product_max_unknown",
+      "상품 최대 한도는 공시에 숫자가 없어(상품 설명 참고) 계산에 넣지 않았어요"
+    );
+  }
+  const min = Math.min(productMax ?? Infinity, dsrCand, incomeCand ?? Infinity);
+  const limit = floorTo100(min);
+  const over = t.rule("credit.over_100m");
+  const threshold = over.condition.credit_total_over_man;
+  if (typeof threshold !== "number") {
+    throw new TypeError("credit.over_100m의 condition.credit_total_over_man이 숫자가 아닙니다");
+  }
+  const totalCredit = Math.max(0, input.existingCreditLimitMan) + limit;
+  if (totalCredit > threshold && over.unit === "blocked" && over.value !== null) {
+    t.warn(
+      "credit_over_100m",
+      `신용대출 합계 ${man2(totalCredit)}이 ${man2(threshold)}을 넘어요: ${over.value.message}`,
+      over.rule_key
+    );
+  }
+  const parts = [
+    ...productMax !== null ? [`상품 최대 ${man2(productMax)}`] : [],
+    `남은 여유 ${man2(input.headroomAfterMortgageMan)}·${term(a.term_months)}·${pct(a.rate)} = ${man2(dsrCand)}`,
+    ...incomeCand !== null ? [`연소득 기준 ${man2(incomeCand)}`] : []
+  ];
+  return {
+    value: { limitMan: limit, dsrCand, productMaxMan: productMax, incomeCand },
+    formula: `min(${parts.join(", ")}) → 100만 원 단위 내림 ${man2(limit)}`
+  };
+}
+function creditLimit(input, rules, asOf) {
+  return run(rules, asOf, (t) => creditBody(t, input));
+}
+function fundingPlan(input, rules, asOf) {
+  return run(rules, asOf, (t) => {
+    const existing = unwrap(existingAnnualDebtService(input.existing, rules, asOf));
+    t.merge(existing.trace);
+    const headroom = unwrap(
+      dsrHeadroom(
+        {
+          incomeMan: input.incomeMan,
+          tier: input.tier,
+          existingAnnualMan: existing.value.totalRaw
+        },
+        rules,
+        asOf
+      )
+    );
+    t.merge(headroom.trace);
+    let mortgage = null;
+    if (input.include.mortgage) {
+      mortgage = unwrap(
+        mortgageLimit(
+          {
+            ...input.mortgage,
+            tier: input.tier,
+            headroomMan: headroom.value.headroomRaw
+          },
+          rules,
+          asOf
+        )
+      );
+      t.merge(mortgage.trace);
+    }
+    const mortgageMan = mortgage?.value.limitMan ?? 0;
+    const mortgageAnnual = mortgage?.value.annualStressRaw ?? 0;
+    let creditHeadroom = null;
+    let credit = null;
+    if (input.include.credit) {
+      creditHeadroom = unwrap(
+        dsrHeadroom(
+          {
+            incomeMan: input.incomeMan,
+            tier: input.creditTier,
+            existingAnnualMan: existing.value.totalRaw + mortgageAnnual
+          },
+          rules,
+          asOf
+        )
+      );
+      t.merge(creditHeadroom.trace);
+      credit = unwrap(
+        creditLimit(
+          {
+            productMaxMan: input.credit.productMaxMan,
+            headroomAfterMortgageMan: creditHeadroom.value.headroomRaw,
+            existingCreditLimitMan: input.existing.creditLimitTotalMan,
+            incomeMan: input.incomeMan
+          },
+          rules,
+          asOf
+        )
+      );
+      t.merge(credit.trace);
+    }
+    const creditMan = credit?.value.limitMan ?? 0;
+    const equity = Math.max(0, input.equityMan);
+    const total = equity + mortgageMan + creditMan;
+    const price = Math.max(0, input.mortgage.priceMan);
+    const shortfall = Math.max(0, price - total);
+    return {
+      value: {
+        equityMan: equity,
+        priceMan: price,
+        existing,
+        headroom,
+        mortgage,
+        creditHeadroom,
+        credit,
+        mortgageMan,
+        creditMan,
+        totalMan: total,
+        shortfallMan: shortfall,
+        mortgageMonthlyMan: mortgage?.value.monthlyPaymentMan ?? 0
+      },
+      formula: `자기자본 ${man2(equity)} + 주담대 ${man2(mortgageMan)} + 신용대출 ${man2(creditMan)} = ${man2(total)}`
+    };
+  });
+}
+
+// src/engine/maxPrice.ts
+var MAX_PRICE_SEARCH_UPPER_MAN = 5e5;
+var STEP = 100;
+var zeroCosts = () => 0;
+function searchMaxPrice(input, rules, asOf, costs = zeroCosts) {
+  return run(rules, asOf, (t) => {
+    const planAt = (v) => unwrap(fundingPlan({ ...input, mortgage: { ...input.mortgage, priceMan: v } }, rules, asOf));
+    const feasible = (v) => v + costs(v) <= planAt(v).value.totalMan;
+    const equity = Math.max(0, input.equityMan);
+    let lo = Math.floor(equity / STEP);
+    let hi = Math.floor(MAX_PRICE_SEARCH_UPPER_MAN / STEP);
+    let found;
+    if (lo >= hi) {
+      found = lo * STEP;
+    } else if (feasible(hi * STEP)) {
+      found = hi * STEP;
+    } else {
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (feasible(mid * STEP)) lo = mid;
+        else hi = mid;
+      }
+      found = lo * STEP;
+    }
+    const price = Math.max(found, equity);
+    const plan = planAt(price);
+    t.merge(plan.trace);
+    const p = plan.value;
+    const m2 = p.mortgage?.value ?? null;
+    const annualStress = m2 ? m2.annualStressRaw : 0;
+    const headroomRaw = p.headroom.value.headroomRaw;
+    const costsMan = costs(price);
+    return {
+      value: {
+        priceMan: price,
+        binding: m2 ? m2.binding : null,
+        mortgageMan: p.mortgageMan,
+        creditMan: p.creditMan,
+        totalMan: p.totalMan,
+        costsMan,
+        mortgageAnnualStressMan: roundMan(annualStress),
+        headroomMan: roundMan(headroomRaw),
+        withinDsr: annualStress <= headroomRaw + 1e-9,
+        plan
+      },
+      formula: `V + 부대비용 ≤ 자기자본 + 주담대(V) + 신용대출(V)를 만족하는 가장 큰 V: ${man2(price)}${costsMan ? ` + ${man2(costsMan)}` : ""} ≤ ${man2(equity)} + ${man2(p.mortgageMan)} + ${man2(p.creditMan)} = ${man2(p.totalMan)}`
+    };
+  });
+}
+function maxAffordablePrice(input, rules, asOf, costs = zeroCosts) {
+  return run(rules, asOf, (t) => {
+    const selected = unwrap(searchMaxPrice(input, rules, asOf, costs));
+    t.merge(selected.trace);
+    const mortgageOnly = input.include.mortgage ? unwrap(
+      searchMaxPrice(
+        { ...input, include: { mortgage: true, credit: false } },
+        rules,
+        asOf,
+        costs
+      )
+    ) : null;
+    return {
+      value: { withSelectedLoans: selected, mortgageOnly },
+      formula: selected.trace.formula
+    };
+  });
+}
+
+// src/engine/products.ts
+function creditRateForScore(product, band) {
+  return product.rate_by_score[band];
+}
+function latestRate(rates, key) {
+  const s = rates.series.find((x) => x.key === key);
+  if (!s) return null;
+  return { value: s.latest.value, month: s.latest.month, label: s.label, source: rates.source };
+}
+function formatMonthKo(month) {
+  const [y, m2] = month.split("-");
+  return `${y}년 ${Number(m2)}월`;
+}
+
+// src/engine/types.ts
+function isPending(r) {
+  return "status" in r && r.status === "rule_not_ready";
+}
+
+// src/lib/fundingModel.ts
+var n0 = (v) => v === void 0 || v === null ? 0 : Math.max(0, v);
+function assumptionOf(rules, key, asOf) {
+  const r = getRule(rules, key, asOf);
+  if (r) noteRuleUse(r);
+  return r && r.unit === "assumption" && r.value !== null ? r.value : null;
+}
+function traceWith(trace, extra) {
+  const add = extra.filter((e) => !trace.rules.some((x) => x.rule_key === e.rule_key && x.version === e.version));
+  return add.length ? { ...trace, rules: [...trace.rules, ...add] } : trace;
+}
+function withRules(r, extra) {
+  if (!r || isPending(r) || extra.length === 0) return r;
+  return { ...r, trace: traceWith(r.trace, extra) };
+}
+function engineRateType(p) {
+  if (!p) return "variable";
+  return p.rate_type === "fixed" ? "fixed" : "variable";
+}
+function includedLoans(s) {
+  if (s.funding.loanChoice !== "use") return { mortgage: false, credit: false };
+  const types = s.funding.loanTypes ?? [];
+  const both = types.length === 0 || types.includes("unknown");
+  return {
+    mortgage: both || types.includes("mortgage"),
+    credit: both || types.includes("credit")
+  };
+}
+function computeFunding(s, ctx) {
+  const { rules, asOf } = ctx;
+  const f = s.funding;
+  const equityParts = {
+    cashMan: n0(f.cashMan),
+    disposableMan: n0(f.disposableAssetsMan),
+    returningMan: n0(f.returningDepositMan)
+  };
+  const equityMan = f.totalAssetsMan !== void 0 && f.totalAssetsMan !== null ? f.totalAssetsMan : equityParts.cashMan + equityParts.disposableMan + equityParts.returningMan;
+  const include = includedLoans(s);
+  const products = ctx.products ?? [];
+  const sp = s.selectedProducts;
+  const creditProduct = products.find((p) => p.kind === "credit" && p.product_id === sp.credit) ?? null;
+  const mortgageProduct = products.find((p) => p.kind === "mortgage" && p.product_id === sp.mortgage) ?? null;
+  const mortgageTier = mortgageProduct?.tier ?? sp.mortgageTier ?? 1;
+  const creditTier = creditProduct?.tier ?? sp.creditTier ?? 1;
+  const mortgageDefault = assumptionOf(rules, "assumption.mortgage.default", asOf);
+  const creditDsrCalc = assumptionOf(rules, "assumption.credit.dsr_calc", asOf);
+  const latest = ctx.rates ? latestRate(ctx.rates, "loan.mortgage") : null;
+  const overridePct = s.assumptions.mortgageRatePct;
+  const baseRate = overridePct !== void 0 && overridePct !== null ? { rate: overridePct / 100, source: "override", latest } : latest ? { rate: latest.value / 100, source: "latest", latest } : { rate: mortgageDefault?.rate ?? 0, source: "assumption", latest: null };
+  const termOverride = s.assumptions.mortgageTermMonths;
+  const termMonths = termOverride !== void 0 && termOverride !== null && termOverride > 0 ? termOverride : mortgageDefault?.term_months ?? 360;
+  const termSource = termOverride ? "override" : "assumption";
+  const rateType = engineRateType(mortgageProduct);
+  const l = s.loanCommon;
+  const existingInput = {
+    mortgageBalanceMan: n0(l.existingMortgageMan),
+    creditLimitTotalMan: n0(l.existingCreditLimitMan),
+    otherBalanceMan: n0(l.existingOtherMan),
+    monthlyPaymentOverrideMan: l.monthlyOverrideOn ? l.monthlyPaymentMan ?? null : null
+  };
+  const existingTotalMan = existingInput.mortgageBalanceMan + existingInput.creditLimitTotalMan + existingInput.otherBalanceMan;
+  const existing = existingAnnualDebtService(existingInput, rules, asOf);
+  const income = l.annualIncomeMan;
+  const hasIncome = income !== void 0 && income !== null;
+  const existingRaw = isPending(existing) ? null : existing.value.totalRaw;
+  const existingRefs = isPending(existing) ? [] : existing.trace.rules;
+  const mortgageDefaultRule = getRule(rules, "assumption.mortgage.default", asOf);
+  const mortgageRefs = mortgageDefaultRule && (termSource === "assumption" || baseRate.source === "assumption") ? [toTraceRule(mortgageDefaultRule)] : [];
+  const headroomAt = (tier) => hasIncome && existingRaw !== null ? withRules(dsrHeadroom({ incomeMan: income, tier, existingAnnualMan: existingRaw }, rules, asOf), existingRefs) : null;
+  const headroomTier1 = headroomAt(1);
+  const headroomCredit = headroomAt(creditTier);
+  const m2 = s.mortgage;
+  const priceMan = m2.priceMan === void 0 || m2.priceMan === null ? null : m2.priceMan;
+  const ltv = priceMan !== null && m2.region && m2.homes ? ltvPreview({ priceMan, region: m2.region, homes: m2.homes }, rules, asOf) : null;
+  const creditAlone = headroomCredit && !isPending(headroomCredit) ? withRules(
+    creditLimit(
+      {
+        productMaxMan: creditProduct ? creditProduct.max_amount_man : null,
+        headroomAfterMortgageMan: headroomCredit.value.headroomRaw,
+        existingCreditLimitMan: existingInput.creditLimitTotalMan,
+        incomeMan: income ?? void 0
+      },
+      rules,
+      asOf
+    ),
+    existingRefs
+  ) : null;
+  const planMissing = [];
+  const usesLoans = include.mortgage || include.credit;
+  if (usesLoans && !hasIncome) planMissing.push("세전 연 소득");
+  if (include.mortgage) {
+    if (priceMan === null) planMissing.push("주택 시세");
+    if (!m2.region) planMissing.push("집이 있는 곳");
+    if (!m2.homes) planMissing.push("지금 가진 집");
+  }
+  const planInput = usesLoans && planMissing.length === 0 ? {
+    equityMan,
+    incomeMan: income ?? 0,
+    existing: existingInput,
+    include,
+    tier: mortgageTier,
+    creditTier,
+    mortgage: {
+      priceMan: priceMan ?? 0,
+      // 주담대를 보지 않으면 쓰이지 않는 자리 채움 값
+      region: m2.region ?? "regulated",
+      homes: m2.homes ?? "none_or_disposal",
+      rateType,
+      termMonths,
+      baseRate: baseRate.rate
+    },
+    credit: { productMaxMan: creditProduct ? creditProduct.max_amount_man : null }
+  } : null;
+  const planRefs = include.mortgage ? mortgageRefs : [];
+  const plan = planInput ? withRules(fundingPlan(planInput, rules, asOf), planRefs) : null;
+  const maxPriceRaw = planInput ? maxAffordablePrice(planInput, rules, asOf) : null;
+  const maxPrice = maxPriceRaw && !isPending(maxPriceRaw) && planRefs.length ? {
+    value: {
+      withSelectedLoans: {
+        ...maxPriceRaw.value.withSelectedLoans,
+        trace: traceWith(maxPriceRaw.value.withSelectedLoans.trace, planRefs)
+      },
+      mortgageOnly: maxPriceRaw.value.mortgageOnly ? { ...maxPriceRaw.value.mortgageOnly, trace: traceWith(maxPriceRaw.value.mortgageOnly.trace, planRefs) } : null
+    },
+    trace: traceWith(maxPriceRaw.trace, planRefs)
+  } : maxPriceRaw;
+  const tier2Plan = planInput && include.mortgage && mortgageTier === 1 ? withRules(fundingPlan({ ...planInput, tier: 2, creditTier: 1 }, rules, asOf), planRefs) : null;
+  const cache2 = /* @__PURE__ */ new Map();
+  const mortgageFor = (rt, tier) => {
+    const key = `${rt}|${tier}`;
+    if (cache2.has(key)) return cache2.get(key);
+    let r = null;
+    if (priceMan !== null && m2.region && m2.homes && hasIncome && existingRaw !== null) {
+      const h = dsrHeadroom(
+        { incomeMan: income, tier, existingAnnualMan: existingRaw },
+        rules,
+        asOf
+      );
+      r = isPending(h) ? h : mortgageLimit(
+        {
+          priceMan,
+          region: m2.region,
+          homes: m2.homes,
+          tier,
+          rateType: rt,
+          termMonths,
+          baseRate: baseRate.rate,
+          headroomMan: h.value.headroomRaw
+        },
+        rules,
+        asOf
+      );
+    }
+    r = withRules(r, [...existingRefs, ...mortgageRefs]);
+    cache2.set(key, r);
+    return r;
+  };
+  return {
+    equityMan,
+    equityParts,
+    loanChoice: f.loanChoice,
+    include,
+    mortgageTier,
+    creditTier,
+    creditProduct,
+    mortgageProduct,
+    baseRate,
+    termMonths,
+    termSource,
+    mortgageDefault,
+    creditDsrCalc,
+    rateType,
+    priceMan,
+    existingInput,
+    existingTotalMan,
+    existing,
+    headroomTier1,
+    headroomCredit,
+    ltv,
+    creditAlone,
+    planInput,
+    planMissing,
+    plan,
+    maxPrice,
+    tier2Plan,
+    mortgageFor
+  };
+}
+
+// src/engine/funding.ts
+var ACQ_EXCLUDED = {
+  key: "acq_cost",
+  label: "취득 부대비용(규칙 확인 전)",
+  reason: "취득세·매수 중개보수 규칙 값이 확인 전이라 0으로 계산"
+};
+var LOAN_WARN = {
+  code: "loan_rule_unverified",
+  message: "전세·월세를 놓은 상태의 대출 조건(loan.with_tenant_deposit)은 확인하지 못했어요. 직접 넣은 추가 대출을 그대로 더했어요",
+  source: "loan.with_tenant_deposit"
+};
+function prep(x) {
+  const excluded = [];
+  const warnings = [];
+  const rate = x.acqCostRate === null ? 0 : Math.max(0, x.acqCostRate);
+  if (x.acqCostRate === null) excluded.push(ACQ_EXCLUDED);
+  const extra = Math.max(0, x.extraLoanMan);
+  if (extra > 0) warnings.push(LOAN_WARN);
+  return { rate, extra, excluded, warnings };
+}
+var tr = (formula, warnings, excluded) => ({
+  formula,
+  rules: [],
+  assumptions: excluded.map((e) => ({ key: e.key, label: e.label, value: e.reason })),
+  warnings
+});
+function fundsNeeded(x) {
+  const { rate, extra, excluded, warnings } = prep(x);
+  const price = Math.max(0, x.price);
+  const deposit = Math.max(0, x.depositReceived);
+  const acq = price * rate;
+  const raw = price + acq - deposit - extra;
+  if (raw < 0)
+    warnings.push({
+      code: "deposit_exceeds_price",
+      message: `받을 보증금${extra > 0 ? "과 추가 대출" : ""}이 매입가와 취득비용보다 커서 필요한 내 돈을 0으로 두었어요`
+    });
+  const value = Math.max(0, raw);
+  return {
+    value: {
+      fundsNeeded: value,
+      breakdown: { price, acqCost: acq, deposit, extraLoan: extra },
+      excluded,
+      warnings
+    },
+    trace: tr(
+      `매입가 ${man2(price)} + 취득비용 ${rate === 0 && x.acqCostRate === null ? "반영 안 됨" : man2(acq)} − 받을 보증금 ${man2(deposit)}${extra > 0 ? ` − 추가 대출 ${man2(extra)}` : ""} = ${man2(value)}`,
+      warnings,
+      excluded
+    )
+  };
+}
+function depositForRow(row, mode, userDeposit, targetAreaM2) {
+  if (mode === "live") return { deposit: 0, deposit_basis: "none" };
+  if (mode === "jeonse") {
+    const v = targetAreaM2 !== void 0 && targetAreaM2 !== null && row ? adjustedJeonse(fullJeonse(row), targetAreaM2).value_man : row?.jeonse_median_man ?? null;
+    return v === null ? { deposit: null, deposit_basis: "none" } : { deposit: v, deposit_basis: "row_jeonse" };
+  }
+  if (userDeposit !== void 0 && userDeposit !== null)
+    return { deposit: userDeposit, deposit_basis: "user_input" };
+  const w = row?.wolse_deposit_median_man ?? null;
+  return w === null ? { deposit: null, deposit_basis: "none" } : { deposit: w, deposit_basis: "row_wolse" };
+}
+var fullJeonse = (row) => ({
+  jeonse_median_man: row.jeonse_median_man,
+  jeonse_area_median_m2: row.jeonse_area_median_m2 ?? null,
+  jeonse_p25_man: row.jeonse_p25_man ?? null,
+  jeonse_p75_man: row.jeonse_p75_man ?? null,
+  jeonse_per_m2_median: row.jeonse_per_m2_median ?? null,
+  jeonse_per_m2_p25: row.jeonse_per_m2_p25 ?? null,
+  jeonse_per_m2_p75: row.jeonse_per_m2_p75 ?? null
+});
+function depositRangeForRow(row, mode, userDeposit, targetAreaM2) {
+  if (mode === "jeonse") {
+    const r = row ? adjustedJeonseRange(fullJeonse(row), targetAreaM2) : null;
+    return r ? { low: r.low, mid: r.mid, high: r.high } : null;
+  }
+  const d = depositForRow(row, mode, userDeposit, targetAreaM2).deposit;
+  return d === null ? null : { low: d, mid: d, high: d };
+}
+function fundsNeededRange(price, deposit, acqCostRate) {
+  const f = (p, d) => fundsNeeded({ price: p, acqCostRate, depositReceived: d, extraLoanMan: 0 }).value.fundsNeeded;
+  return {
+    low: f(price.low, deposit.high),
+    mid: f(price.mid, deposit.mid),
+    high: f(price.high, deposit.low)
+  };
+}
+function acqCostRateFromRules(rules, asOf) {
+  let sum = 0;
+  for (const k of ["tax.acquisition.rate", "cost.purchase_brokerage.rate"]) {
+    const r = getRule(rules, k, asOf);
+    if (r) noteRuleUse(r);
+    if (!r || r.unit !== "ratio" || r.value === null) return null;
+    sum += r.value.ratio;
+  }
+  return sum;
+}
+
+// src/data/gosi.ts
+import { z as z3 } from "zod";
+
+// src/data/gangnam.ts
+import { z as z2 } from "zod";
+var DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+var DateStr = z2.string().regex(DATE_RE, { error: "날짜 형식이 YYYY-MM-DD가 아닙니다" });
+var MonthStr = z2.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: "월 형식이 YYYY-MM이 아닙니다" });
+var GangnamSourceSchema = z2.strictObject({
+  title: z2.string().min(1),
+  url: z2.url(),
+  fetched_at: z2.string().min(1)
+});
+var Header = {
+  generated_at: z2.string().min(1),
+  sources: z2.array(GangnamSourceSchema).min(1, { error: "출처가 비어 있습니다" })
+};
+var Period = z2.strictObject({ from: MonthStr, to: MonthStr });
+var AreaBandSchema = z2.enum(AREA_BANDS);
+var BjdCodeSchema = z2.string().regex(/^\d{10}$/, { error: "법정동 코드는 10자리입니다" });
+var PnuSchema = z2.string().regex(/^\d{19}$/, { error: "PNU는 19자리입니다" });
+var MatchMethodSchema = z2.enum(["pnu_name", "pnu_only", "pnu_buildyear", "bjd_name"]);
+var Lat = z2.number().min(-90).max(90).nullable();
+var Lon = z2.number().min(-180).max(180).nullable();
+var CoordSourceSchema = z2.literal("gis_building").nullable();
+var coordConsistent = (v) => v.lat === null === (v.lon === null) && v.lat === null === (v.coord_source === null);
+var COORD_MSG = { error: "좌표(lat·lon)와 coord_source는 함께 있거나 함께 없어야 합니다" };
+var CoordMetaSchema = z2.strictObject({
+  source: z2.literal("gis_building"),
+  title: z2.string().min(1),
+  url: z2.url(),
+  /** 원본 파일 기준일 */
+  base_date: DateStr,
+  method: z2.string().min(1)
+});
+var Man = z2.number().positive({ error: "금액은 0보다 커야 합니다" });
+var Area = z2.number().min(10, { error: "면적이 10㎡보다 작습니다" }).max(400, { error: "면적이 400㎡보다 큽니다" });
+var Floor = z2.number().int().min(-5, { error: "층이 -5보다 낮습니다" }).max(80, { error: "층이 80보다 높습니다" });
+var ComplexSourceSchema = z2.enum(["kapt", "rtms_only"]);
+var ComplexSchema = z2.strictObject({
+  /** K-apt 단지는 kapt:{코드}, K-apt에 없는 실거래 단지는 aptseq:{aptSeq} */
+  complex_id: z2.string().regex(/^(kapt:|aptseq:)/),
+  /** kapt = K-apt 단지 목록, rtms_only = 실거래에만 있는 단지(세대수·사용승인일 없음) */
+  source: ComplexSourceSchema,
+  name: z2.string().min(1),
+  kapt_code: z2.string().min(1).nullable(),
+  /** K-apt 단지 분류 원문(아파트·주상복합). rtms_only는 null */
+  kapt_type: z2.string().nullable(),
+  bjd_code: BjdCodeSchema,
+  dong_name: z2.string().min(1),
+  road_address: z2.string(),
+  jibun_address: z2.string(),
+  pnu: PnuSchema.nullable(),
+  households: z2.number().int().nonnegative().nullable(),
+  buildings: z2.number().int().nonnegative().nullable(),
+  /** K-apt 최고층(kaptTopFloor, P6.1 층 보정). rtms_only·값 없음은 null */
+  top_floor: z2.number().int().positive().nullable().optional(),
+  approved_on: DateStr.nullable(),
+  build_year: z2.number().int().nullable(),
+  lat: Lat,
+  lon: Lon,
+  coord_source: CoordSourceSchema,
+  trade_count_36m: z2.number().int().nonnegative(),
+  area_bands: z2.array(AreaBandSchema),
+  /** 실거래 aptSeq와 묶인 방법(거래가 없거나 rtms_only면 빈 배열) */
+  match_methods: z2.array(MatchMethodSchema),
+  apt_seqs: z2.array(z2.string())
+}).refine(coordConsistent, COORD_MSG).refine((c) => c.source === "kapt" === (c.kapt_code !== null), {
+  error: "K-apt 단지만 kapt_code가 있습니다"
+});
+var ComplexesFileSchema = z2.strictObject({
+  ...Header,
+  basis: z2.literal("exclusive_area"),
+  period: Period,
+  coord: CoordMetaSchema.nullable(),
+  complexes: z2.array(ComplexSchema)
+});
+var OfficetelSchema = z2.strictObject({
+  building_id: z2.string().regex(/^offi:\d{19}(:.+)?$/),
+  name: z2.string().min(1),
+  /** 실거래에 나온 이름 변형 */
+  name_variants: z2.array(z2.string()),
+  bjd_code: BjdCodeSchema,
+  dong_name: z2.string().min(1),
+  jibun_address: z2.string().min(1),
+  pnu: PnuSchema,
+  build_year: z2.number().int().nullable(),
+  lat: Lat,
+  lon: Lon,
+  coord_source: CoordSourceSchema,
+  trade_count_36m: z2.number().int().nonnegative(),
+  area_bands: z2.array(AreaBandSchema)
+}).refine(coordConsistent, COORD_MSG);
+var OfficetelsFileSchema = z2.strictObject({
+  ...Header,
+  basis: z2.literal("exclusive_area"),
+  period: Period,
+  coord: CoordMetaSchema.nullable(),
+  buildings: z2.array(OfficetelSchema)
+});
+var SaleRowSchema = z2.strictObject({
+  contract_date: DateStr,
+  area_m2: Area,
+  floor: Floor,
+  price_man: Man,
+  /** 중개거래·직거래 원문 */
+  deal_type: z2.string()
+});
+var SaleGroupSchema = z2.strictObject({
+  id: z2.string().min(1),
+  band: AreaBandSchema,
+  /** 12개월 전체 건수(목록은 최대 30건) */
+  count_12m: z2.number().int().nonnegative(),
+  trades: z2.array(SaleRowSchema).max(30)
+});
+var SalesFileSchema = z2.strictObject({
+  ...Header,
+  basis: z2.literal("exclusive_area"),
+  property_type: z2.enum(["apt", "officetel"]),
+  trade_kind: z2.literal("sale"),
+  period: Period,
+  /** 해제 거래는 빼고 건수만 남긴다 */
+  cancelled_excluded_12m: z2.number().int().nonnegative(),
+  groups: z2.array(SaleGroupSchema)
+});
+var RentGroupSchema = z2.strictObject({
+  id: z2.string().min(1),
+  band: AreaBandSchema,
+  jeonse: z2.strictObject({
+    count: z2.number().int().positive(),
+    deposit_median: Man,
+    deposit_p25: Man,
+    deposit_p75: Man
+  }).nullable(),
+  monthly: z2.strictObject({
+    count: z2.number().int().positive(),
+    deposit_median: z2.number().nonnegative(),
+    rent_median: Man
+  }).nullable()
+});
+var RentsFileSchema = z2.strictObject({
+  ...Header,
+  basis: z2.literal("exclusive_area"),
+  property_type: z2.enum(["apt", "officetel"]),
+  period: Period,
+  groups: z2.array(RentGroupSchema)
+});
+var PresaleTradeKindSchema = z2.enum(["presale_right", "occupancy_right"]);
+var PresaleComplexSchema = z2.strictObject({
+  /** K-apt에 연결되면 kapt:{코드}, 아니면 presale:{bjd_code}:{정규화 이름} */
+  id: z2.string().regex(/^(kapt:|presale:\d{10}:)/),
+  name: z2.string().min(1),
+  linked: z2.boolean(),
+  bjd_code: BjdCodeSchema,
+  dong_name: z2.string().min(1),
+  trade_count_36m: z2.number().int().nonnegative()
+});
+var PresaleRowSchema = z2.strictObject({
+  contract_date: DateStr,
+  area_m2: Area,
+  floor: Floor,
+  price_man: Man,
+  trade_kind: PresaleTradeKindSchema
+});
+var PresaleFileSchema = z2.strictObject({
+  ...Header,
+  basis: z2.literal("exclusive_area"),
+  period: Period,
+  cancelled_excluded_12m: z2.number().int().nonnegative(),
+  complexes: z2.array(PresaleComplexSchema),
+  groups: z2.array(
+    z2.strictObject({
+      id: z2.string().min(1),
+      band: AreaBandSchema,
+      count_12m: z2.number().int().nonnegative(),
+      trades: z2.array(PresaleRowSchema).max(30)
+    })
+  )
+});
+var MonthCount = z2.strictObject({
+  month: MonthStr,
+  count: z2.number().int().nonnegative(),
+  cancelled: z2.number().int().nonnegative()
+});
+var GangnamStatsSchema = z2.strictObject({
+  ...Header,
+  period_36m: Period,
+  monthly: z2.record(z2.string(), z2.array(MonthCount)),
+  complexes: z2.strictObject({
+    kapt_total: z2.number().int(),
+    /** K-apt 분류별 단지 수(원문) */
+    kapt_by_type: z2.record(z2.string(), z2.number().int()),
+    /** complexes.json에 넣은 K-apt 분류 */
+    included_kapt_types: z2.array(z2.string()),
+    /** 넣지 않은 K-apt 단지(분류가 아파트·주상복합이 아님) */
+    excluded: z2.array(
+      z2.strictObject({ kapt_code: z2.string(), name: z2.string(), kapt_type: z2.string() })
+    ),
+    apt_seq_total: z2.number().int(),
+    apt_seq_matched: z2.number().int(),
+    published: z2.number().int(),
+    published_by_source: z2.record(z2.string(), z2.number().int()),
+    trade_weighted_rate: z2.number().min(0).max(1),
+    /** 실거래 단지(aptSeq) 중 K-apt와 연결된 비율 */
+    complex_rate: z2.number().min(0).max(1),
+    /** K-apt 단지 중 실거래와 연결된 비율 */
+    kapt_rate: z2.number().min(0).max(1),
+    by_method: z2.record(z2.string(), z2.number().int()),
+    /** P5.1 규칙(브랜드 표기·pnu_buildyear 없음)으로 계산한 값 */
+    baseline: z2.strictObject({
+      trade_weighted_rate: z2.number().min(0).max(1),
+      complex_rate: z2.number().min(0).max(1),
+      kapt_rate: z2.number().min(0).max(1),
+      by_method: z2.record(z2.string(), z2.number().int())
+    }),
+    newly_linked: z2.array(
+      z2.strictObject({
+        apt_seq: z2.string(),
+        trade_name: z2.string(),
+        kapt_code: z2.string(),
+        kapt_name: z2.string(),
+        match_method: z2.string(),
+        trade_count: z2.number().int()
+      })
+    ),
+    unmatched_top: z2.array(
+      z2.strictObject({
+        apt_seq: z2.string(),
+        apt_name: z2.string(),
+        bjd_code: z2.string(),
+        jibun: z2.string(),
+        trade_count: z2.number().int(),
+        candidates: z2.array(z2.string())
+      })
+    )
+  }),
+  coords: z2.strictObject({
+    source: z2.literal("gis_building"),
+    base_date: DateStr.nullable(),
+    complexes_ok: z2.number().int(),
+    complexes_total: z2.number().int(),
+    officetels_ok: z2.number().int(),
+    officetels_total: z2.number().int(),
+    suspects: z2.array(
+      z2.strictObject({
+        id: z2.string(),
+        name: z2.string(),
+        address: z2.string(),
+        lat: z2.number().nullable(),
+        lon: z2.number().nullable(),
+        reason: z2.string()
+      })
+    )
+  }),
+  officetels: z2.strictObject({ buildings: z2.number().int() }),
+  presale: z2.strictObject({
+    complexes: z2.number().int(),
+    linked: z2.number().int(),
+    unlinked: z2.number().int(),
+    trade_kind_field: z2.boolean()
+  }),
+  official_prices: z2.strictObject({
+    status: z2.enum(["collected", "not_collected", "layout_unconfirmed"]),
+    method: z2.string(),
+    units: z2.number().int(),
+    complexes_with_price: z2.number().int(),
+    note: z2.string()
+  }),
+  sanity_warnings: z2.array(z2.string())
+});
+
+// src/data/gosi.ts
+var DateStr2 = z3.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+var ScopeTypeSchema = z3.enum(["SIDO", "SGG", "SAENGHWAL", "BJD", "PARCEL"]);
+var ScopeBasisSchema = z3.enum([
+  "sgg_all",
+  "saenghwal",
+  "bjd",
+  "parcel_prefix",
+  "city_wide"
+]);
+var LinkBasisSchema = z3.enum(["parcel_table", "map_reading", "representative_only"]);
+var GosiDocumentSchema = z3.strictObject({
+  /** 프로토타입 문서 D<n>, P36 고시 등록함 문서 DI-<등록함 id> */
+  doc_id: z3.string().regex(/^D\d+$|^DI-[a-z0-9]+(-[a-z0-9]+)*$/),
+  title: z3.string().min(1),
+  short_title: z3.string().nullable(),
+  doc_kind: z3.string().nullable(),
+  issuer: z3.string().nullable(),
+  gosi_no: z3.string().nullable(),
+  published_at: DateStr2.nullable(),
+  /** 문서를 받은 곳 이름(강남구 구보 등) */
+  source_name: z3.string().nullable(),
+  /** 원문 링크. 프로토타입에 없으면 null */
+  source_url: z3.string().url().nullable(),
+  extracted_at: z3.string(),
+  /** P36 D-3 고시 등록함(data-src/manual/gosi-inbox.yaml)에서 온 문서. 프로토타입 문서에는 없다 */
+  origin: z3.literal("inbox").optional(),
+  /** P36 D-3 연결된 미래 사업 id(data-src/future/<id>.yaml). 화면에서 쓰는 것은 P37 */
+  project_ids: z3.array(z3.string()).optional()
+});
+var GosiItemSchema = z3.strictObject({
+  item_key: z3.string().min(1),
+  doc_id: z3.string(),
+  item_type: z3.string(),
+  /** 원문 제목(고유 원문, 금지어 검사 제외) */
+  title: z3.string().min(1),
+  /** 프로토타입이 쓴 요약. 쓰면 안 되는 말이 있으면 null */
+  summary: z3.string().nullable(),
+  tier: z3.enum(["applies", "background"]),
+  /** a 효력 고시 / b 수치 기준 / c 구·권역 방향 (background는 null) */
+  tier_class: z3.enum(["a", "b", "c"]).nullable(),
+  effective_from: DateStr2.nullable(),
+  effective_to: DateStr2.nullable(),
+  target_note: z3.string().nullable(),
+  pdf_page: z3.number().int().positive(),
+  /** 원문 근거 문장(그대로) */
+  evidence: z3.string().min(1),
+  scope_type: ScopeTypeSchema,
+  scope_ref: z3.array(z3.string()),
+  scope_note: z3.string().nullable(),
+  scope_basis: ScopeBasisSchema,
+  /** 펼친 법정동(city_wide면 빈 배열) */
+  bjd_codes: z3.array(BjdCodeSchema),
+  /** P9 A-3 사람 검수로 올린 항목이면 그 기록. 프로토타입 검증만 거친 항목은 null */
+  review: z3.strictObject({
+    state: z3.literal("manual_accepted"),
+    checked_on: DateStr2,
+    note: z3.string(),
+    fixed: z3.boolean()
+  }).nullable()
+});
+var GosiDeadlineSchema = z3.strictObject({
+  kind: z3.string(),
+  title: z3.string(),
+  starts_on: DateStr2.nullable(),
+  due_on: DateStr2,
+  how_to_submit: z3.string().nullable(),
+  places: z3.array(z3.string()),
+  evidence: z3.string().nullable(),
+  pdf_page: z3.number().int().nullable()
+});
+var GosiProjectSchema = z3.strictObject({
+  project_key: z3.string().min(1),
+  name: z3.string().min(1),
+  aliases: z3.array(z3.string()),
+  project_type: z3.string(),
+  track: z3.string(),
+  bjd_code: BjdCodeSchema,
+  sub_stage_code: z3.string(),
+  /** 단계 이름표(stage_templates). 없으면 null(화면은 코드만) */
+  stage_label: z3.string().nullable(),
+  /** 단계 근거 문서 날짜 */
+  stage_as_of: DateStr2,
+  sub_status: z3.string().nullable(),
+  stage_note: z3.string().nullable(),
+  area_m2: z3.number().positive().nullable(),
+  location_text: z3.string().nullable(),
+  land_use: z3.string().nullable(),
+  deadlines: z3.array(GosiDeadlineSchema),
+  related_history: z3.array(
+    z3.strictObject({
+      label: z3.string(),
+      date: DateStr2.nullable(),
+      gosi_no: z3.string().nullable(),
+      evidence: z3.string().nullable(),
+      pdf_page: z3.number().int().nullable()
+    })
+  ),
+  /** 고시에 적힌 수치(근거 확인된 것만) */
+  facts: z3.array(
+    z3.strictObject({
+      label: z3.string(),
+      value: z3.union([z3.string(), z3.number()]).nullable(),
+      unit: z3.string().nullable(),
+      evidence: z3.string(),
+      pdf_page: z3.number().int().nullable()
+    })
+  ),
+  /** 단계 근거 문서 */
+  doc_id: z3.string()
+});
+var PendingReviewSchema = z3.strictObject({
+  /** item_key(applicability_rules) */
+  key: z3.string().min(1),
+  /** 프로토타입 항목 유형(policy·plan·notice·stat) */
+  item_type: z3.string(),
+  /** 검수 목록 유형(review_queue.item_type: vision_item·scope_uncertain 등). 없으면 null */
+  review_kind: z3.string().nullable(),
+  /** 원문 제목(그대로) */
+  title: z3.string().min(1),
+  /** 검수가 필요한 사유(프로토타입 review_queue.reason) */
+  reason: z3.string(),
+  /** 원문 근거 문장(그대로) */
+  evidence: z3.string().min(1),
+  doc_id: z3.string(),
+  doc_title: z3.string().nullable(),
+  gosi_no: z3.string().nullable(),
+  published_at: DateStr2.nullable(),
+  pdf_page: z3.number().int().positive(),
+  /** 프로토타입 쪽 이미지 경로 문자열(예: /pages/D2/p012.jpg). 이미지는 가져오지 않는다 */
+  page_path: z3.string().nullable(),
+  /** 프로토타입 review_queue.proposed(현재 값·고칠 수 있는 칸). 없으면 null */
+  proposed: z3.record(z3.string(), z3.unknown()).nullable(),
+  tier: z3.enum(["applies", "background"]),
+  scope_type: ScopeTypeSchema,
+  scope_ref: z3.array(z3.string())
+});
+var ComplexLinkSchema = z3.strictObject({
+  complex_id: z3.string().min(1),
+  project_key: z3.string().min(1),
+  link_basis: LinkBasisSchema,
+  pnu: PnuSchema,
+  /** P9 A-8 프로토타입 필지 검수(project_parcels.verified). 대표 지번만이면 false */
+  verified: z3.boolean()
+});
+var GosiCoverageSchema = z3.strictObject({
+  documents: z3.number().int().nonnegative(),
+  items_applies: z3.number().int().nonnegative(),
+  dongs_with_items: z3.number().int().nonnegative(),
+  dongs_total: z3.number().int().nonnegative(),
+  projects: z3.number().int().nonnegative(),
+  pending_review: z3.number().int().nonnegative()
+});
+var GosiFileSchema = z3.strictObject({
+  generated_at: z3.string().min(1),
+  /** 가져온 날짜(서울). 기한 상태는 이 날짜가 아니라 화면을 보는 날짜로 계산한다(deadlineState) */
+  built_on: DateStr2,
+  source: z3.strictObject({
+    repo: z3.string(),
+    commit: z3.string().nullable(),
+    extracted_at: z3.strictObject({ from: z3.string(), to: z3.string() }),
+    db_build_at: z3.string().nullable(),
+    /** 단계 이름표를 찾은 곳(없으면 null) */
+    stage_labels_from: z3.string().nullable()
+  }),
+  documents: z3.array(GosiDocumentSchema),
+  items: z3.array(GosiItemSchema),
+  projects: z3.array(GosiProjectSchema),
+  by_bjd: z3.record(
+    BjdCodeSchema,
+    z3.strictObject({ item_keys: z3.array(z3.string()), project_keys: z3.array(z3.string()) })
+  ),
+  city_wide: z3.array(z3.string()),
+  complex_links: z3.array(ComplexLinkSchema),
+  /** P9 A-3 검수 대기(items[]에 넣지 않음) */
+  pending_review: z3.array(PendingReviewSchema),
+  /** P10 A-6 (없으면 화면이 gosiCoverage로 계산) */
+  coverage: GosiCoverageSchema.optional(),
+  excluded: z3.strictObject({
+    evidence_fail: z3.number().int().nonnegative(),
+    /** 검수 대기로 남은 항목 수(= pending_review 길이) */
+    needs_review: z3.number().int().nonnegative(),
+    background_unranked: z3.number().int().nonnegative(),
+    /** gosi-review.yaml에서 reject한 항목 */
+    manual_rejected: z3.number().int().nonnegative()
+  }),
+  /** 검수 양식 반영 결과 */
+  review: z3.strictObject({
+    /** 양식 파일 경로(없으면 null) */
+    file: z3.string().nullable(),
+    accepted: z3.number().int().nonnegative(),
+    rejected: z3.number().int().nonnegative(),
+    skipped: z3.number().int().nonnegative()
+  })
+});
+
+// src/engine/opportunity.ts
+function stockRuleKeys(series) {
+  return [
+    series === "kospi" ? "tax.stock.domestic_capital_gains" : "tax.stock.overseas_capital_gains",
+    "tax.stock.dividend",
+    "cost.stock.trading"
+  ];
+}
+function breakEvenRent(x) {
+  const raw = (x.W0 - x.price * (1 - x.s) + x.bal + x.D) / (12 * x.annuity);
+  return { value: Math.max(0, raw), raw, clamped: raw < 0 };
+}
+function requiredGrowth(Pstar, price, years) {
+  if (!(Pstar > 0) || !(price > 0)) return null;
+  return Math.pow(Pstar / price, 1 / years) - 1;
+}
+var SENSITIVITY_YEARS = [3, 5, 10];
+var SENSITIVITY_DELTAS = [-0.01, 0, 0.01];
+function loanCashflows(loans, years) {
+  const months = years * 12;
+  const pay = Array.from({ length: years }, () => 0);
+  let balance = 0;
+  for (const l of loans) {
+    if (!(l.principalMan > 0)) continue;
+    const s = repaymentSchedule(l.repay, l.principalMan, l.annualRate, l.termMonths, months);
+    s.forEach((m2, k) => pay[Math.floor(k / 12)] += m2.payment);
+    balance += s[months - 1]?.balance ?? 0;
+  }
+  return { pay, balance };
+}
+function core(x, equity, i, years, rentMonthly) {
+  const { pay, balance } = loanCashflows(x.loans, years);
+  const tax = x.holdingTaxAnnualMan ?? 0;
+  const other = x.otherCostAnnualMan ?? 0;
+  const D = x.use === "live" ? 0 : x.depositReceivedMan;
+  let B = equity - D;
+  let W0 = equity - D;
+  let annuity = 0;
+  const yearly = [];
+  for (let t = 1; t <= years; t++) {
+    const rent = 12 * rentMonthly;
+    const c = pay[t - 1] + tax + other - rent;
+    B = B * (1 + i) + c;
+    W0 = W0 * (1 + i) + pay[t - 1] + tax + other;
+    annuity = annuity * (1 + i) + 1;
+    yearly.push({ t, pay: pay[t - 1], tax, other, rent, c_t: c, deposit_path_balance: B });
+  }
+  return { W: B, W0, annuity, bal: balance, yearly };
+}
+var pp = (r) => `${(Math.round(r * 1e4) / 100).toFixed(2)}%`;
+function readRatioOrExclude(t, key, excluded, reason) {
+  const { rule, value } = t.ratioOrNull(key);
+  if (value === null) {
+    excluded.push({ key, label: rule.label, reason });
+    return 0;
+  }
+  return value;
+}
+function opportunityCost(x, rules, asOf) {
+  return run(rules, asOf, (t) => {
+    const bm = x.benchmark ?? {
+      kind: "deposit",
+      source: "manual",
+      ratePre: x.depositRatePre
+    };
+    const isIndex = bm.kind === "index";
+    const taxRate = isIndex ? 0 : t.ratio("tax.interest_income.rate");
+    const excluded = [];
+    const acqRate = readRatioOrExclude(t, "tax.acquisition.rate", excluded, "규칙 확인 전이라 0으로 계산") + readRatioOrExclude(t, "cost.purchase_brokerage.rate", excluded, "규칙 확인 전이라 0으로 계산");
+    const s = readRatioOrExclude(
+      t,
+      "cost.sale_brokerage.rate",
+      excluded,
+      "규칙 확인 전이라 매도 비용 0으로 계산"
+    );
+    const cg = t.rule("tax.capital_gains");
+    excluded.push({
+      key: cg.rule_key,
+      label: cg.label,
+      reason: cg.note || "이번 범위에서 계산하지 않음"
+    });
+    if (x.holdingTaxAnnualMan === null) {
+      const h = t.rule("tax.holding");
+      excluded.push({ key: h.rule_key, label: h.label, reason: "입력하지 않아 반영 안 함" });
+    }
+    if (x.otherCostAnnualMan === null)
+      excluded.push({
+        key: "input.other_cost",
+        label: "기타 연 비용",
+        reason: "입력하지 않아 반영 안 함"
+      });
+    const price = Math.max(0, x.priceMan);
+    const acq = price * acqRate;
+    const loanTotal = x.loans.reduce((a, l) => a + Math.max(0, l.principalMan), 0);
+    const equity = price + acq - loanTotal;
+    const years = Math.max(1, Math.round(x.years));
+    const ratePre = bm.kind === "index" ? bm.rate : Math.max(0, bm.ratePre);
+    const i = bm.kind === "index" ? bm.rate : ratePre * (1 - taxRate);
+    if (bm.kind === "index") {
+      for (const k of stockRuleKeys(bm.series)) {
+        const r = t.rule(k);
+        excluded.push({
+          key: k,
+          label: r.label,
+          reason: `주식 세금·수수료(반영 안 됨) — ${r.note || "확인 전"}`
+        });
+      }
+      if (bm.rate < 0)
+        t.warn(
+          "benchmark_negative",
+          `비교 기준 연평균 상승률이 음수(${pp(bm.rate)})라 그대로 계산했어요. 필요 연 상승률이 음수일 수 있어요`
+        );
+    }
+    const D = x.use === "live" ? 0 : Math.max(0, x.depositReceivedMan);
+    const Ruser = x.use === "wolse" ? Math.max(0, x.rentMonthlyMan ?? 0) : 0;
+    if (D > equity)
+      t.warn(
+        "equity_negative",
+        `받는 보증금(${man2(D)})이 자기자본(${man2(equity)})보다 커서 예금 경로 시작 금액이 음수예요`
+      );
+    for (const l of x.loans)
+      if (l.principalMan > 0 && l.termMonths < years * 12)
+        t.warn(
+          "loan_term_shorter_than_N",
+          `${l.label} 만기(${l.termMonths}개월)가 보유기간보다 짧아 중간에 다 갚는 것으로 계산했어요`
+        );
+    if (x.use === "wolse" && x.rentMonthlyMan === null)
+      t.assume("rent", "월세", "입력하지 않아 0원으로 계산(손익분기 월세만 봄)");
+    const c = core({ ...x, depositReceivedMan: D }, equity, i, years, Ruser);
+    const W = c.W;
+    const Pstar = (W + c.bal + D) / (1 - s);
+    const g = requiredGrowth(Pstar, price, years);
+    if (g === null)
+      t.warn(
+        "break_even_nonpositive",
+        "손익분기 매도가가 0원 이하라 필요 상승률을 계산하지 않았어요(받는 보증금이 매입가에 비해 커요)"
+      );
+    let Rstar = null;
+    let clamped = false;
+    if (x.use === "wolse") {
+      const be = breakEvenRent({ W0: c.W0, annuity: c.annuity, price, s, bal: c.bal, D });
+      Rstar = be.value;
+      clamped = be.clamped;
+    }
+    const sensitivity = [];
+    const cell = (rPre, rAfter, N, periodYears) => {
+      const cc = core({ ...x, depositReceivedMan: D }, equity, rAfter, N, Ruser);
+      const P = (cc.W + cc.bal + D) / (1 - s);
+      sensitivity.push({
+        ratePre: rPre,
+        years: N,
+        g: requiredGrowth(P, price, N),
+        ...periodYears ? { periodYears } : {}
+      });
+    };
+    if (bm.kind === "index") {
+      const rows = x.indexSensitivity?.length ? x.indexSensitivity : [{ years: bm.years, rate: bm.rate }];
+      for (const r of rows) for (const N of SENSITIVITY_YEARS) cell(r.rate, r.rate, N, r.years);
+    } else {
+      for (const d of SENSITIVITY_DELTAS) {
+        const rp = Math.max(0, ratePre + d);
+        for (const N of SENSITIVITY_YEARS) cell(rp, rp * (1 - taxRate), N);
+      }
+    }
+    t.assume("years", "보유기간", `${years}년`);
+    if (bm.kind === "index")
+      t.assume(
+        "benchmark",
+        "비교 기준(주가지수 과거 연평균)",
+        `${INDEX_SERIES_NAME[bm.series]} ${bm.years}년 연평균 ${pp(bm.rate)}${bm.mdd !== null ? ` · 같은 기간 최대 하락 ${pp(bm.mdd)}` : ""} — 과거 기록이며 앞으로의 수익을 뜻하지 않음, 세금·수수료 반영 안 함`
+      );
+    else t.assume("deposit_rate", "예금 금리(세전 → 세후)", `${pp(ratePre)} → ${pp(i)}`);
+    t.assume(
+      "equity",
+      "자기자본",
+      `${man2(price)} + 취득 부대비용 ${man2(acq)} − 대출 ${man2(loanTotal)} = ${man2(equity)}`
+    );
+    const short = Math.min(Math.max(0, x.shortfallMan ?? 0), Math.max(0, equity));
+    t.assume("equity_own", "자기자본 중 보유 자산", man2(equity - short));
+    if (short > 0) t.assume("equity_shortfall", "자기자본 중 따로 마련(S09 부족액)", man2(short));
+    if (D > 0) {
+      t.assume("deposit_received", "받는 보증금", man2(D));
+      t.assume(
+        "equity_net_of_deposit",
+        "받은 보증금 차감 → 필요한 내 돈(예금 경로 시작 금액)",
+        `${man2(equity)} − ${man2(D)} = ${man2(equity - D)}`
+      );
+    }
+    t.assume("timing", "현금 흐름 시점", "대출 상환·보유세·임대수입은 연말에 생긴다고 봄");
+    return {
+      value: {
+        benchmark: bm,
+        i_pre: ratePre,
+        i_after: i,
+        equity,
+        acq_cost: acq,
+        loan_total: loanTotal,
+        sell_cost_rate: s,
+        W,
+        bal_N: c.bal,
+        P_N_star: Pstar,
+        g,
+        g_total: g === null ? null : Pstar / price - 1,
+        R_star: Rstar,
+        r_star_clamped: clamped,
+        yearly: c.yearly,
+        sensitivity,
+        excluded
+      },
+      formula: `(예금 경로 ${man2(W)} + ${years}년 뒤 대출 잔액 ${man2(c.bal)}${D > 0 ? ` + 보증금 ${man2(D)}` : ""}) ÷ (1 − ${pct(s)}) = ${man2(Pstar)} → ${g === null ? "0 이하라 상승률 계산 안 함" : `(${man2(Pstar)} ÷ ${man2(price)})^(1/${years}) − 1 = ${pp(g)}`}`
+    };
+  });
+}
+var INDEX_SERIES_NAME = {
+  kospi: "KOSPI",
+  sp500_krw: "S&P500(원화 환산)",
+  sp500_usd: "S&P500(달러 기준)"
+};
+
+// src/engine/education.ts
+var ACADEMY_EXCLUDABLE_FIELDS = ["독서실", "직업기술"];
+function academyCount(e, exclude = false) {
+  const a = e.academies;
+  if (!exclude || a.basis === "dong_count" || !a.r1000_fields) return a.r1000;
+  let n = a.r1000;
+  for (const f of ACADEMY_EXCLUDABLE_FIELDS) n -= a.r1000_fields[f] ?? 0;
+  return Math.max(0, n);
+}
+function educationDataOf(f) {
+  const s = f.sources;
+  const available = /* @__PURE__ */ new Set();
+  if (s.schools.status === "ok") {
+    available.add("elementary");
+    available.add("elementary_walk");
+    available.add("middle_walk");
+  }
+  if (s.academies.status === "ok") available.add("academy");
+  if (s.libraries.status === "ok") available.add("library");
+  if (s.daycare.status === "ok" && s.kindergarten.status === "ok") available.add("childcare");
+  return {
+    byId: new Map(f.complexes.map((c) => [c.id, c])),
+    dongAcademies: new Map(f.dong_education.map((d) => [d.bjd_code, d.academies])),
+    available
+  };
+}
+function judgeEduItem(e, p, data) {
+  if (!e) return "unknown";
+  if (data && !data.available.has(p.key)) return "unknown";
+  const le = (d) => d === null || d === void 0 ? "fail" : d <= p.threshold ? "pass" : "fail";
+  switch (p.key) {
+    case "elementary": {
+      if (e.elem.zone_basis === "school_zone" && e.elem.zone) return le(e.elem.zone.dist_m);
+      return le(e.elem.nearest?.dist_m);
+    }
+    case "elementary_walk":
+      return le(e.elem.nearest?.dist_m);
+    case "middle_walk":
+      return le(e.middle.nearest?.dist_m);
+    case "academy": {
+      const n = e.academies.basis === "dong_count" ? data?.dongAcademies?.get(e.bjd_code) ?? null : academyCount(e, data?.academyExclude === true);
+      if (n === null) return "unknown";
+      return n >= p.threshold ? "pass" : "fail";
+    }
+    case "library":
+      return le(e.library.nearest?.dist_m);
+    case "childcare": {
+      if (!e.childcare) return "unknown";
+      const ds = [e.childcare.nearest_daycare_m, e.childcare.nearest_kindergarten_m].filter(
+        (x) => x !== null
+      );
+      return le(ds.length ? Math.min(...ds) : null);
+    }
+  }
+}
+
+// src/engine/regions.ts
+var isDepositMode = (m2) => m2 === "jeonse" || m2 === "wolse";
+function rowDeposit(r, rc, x) {
+  const mode = x.mode ?? "live";
+  const d = depositForRow(rc, mode, x.wolseUserDepositMan, r.target_area_m2);
+  const none = {
+    ...d,
+    deposit_range: null,
+    funds_mid: null,
+    funds_low: null,
+    funds_range: null,
+    deposit_ratio: null,
+    deposit_ge: false
+  };
+  if (d.deposit === null || r.mid_man === null) return none;
+  const ratio = mode === "live" ? null : depositRatio(d.deposit, r.mid_man);
+  const dr = mode === "live" ? { low: 0, mid: 0, high: 0 } : depositRangeForRow(rc, mode, x.wolseUserDepositMan, r.target_area_m2) ?? {
+    low: d.deposit,
+    mid: d.deposit,
+    high: d.deposit
+  };
+  const acq = x.acqCostRate ?? null;
+  const f = (price2) => fundsNeeded({ price: price2, acqCostRate: acq, depositReceived: d.deposit, extraLoanMan: 0 }).value.fundsNeeded;
+  const price = { low: r.low_man ?? r.mid_man, mid: r.mid_man, high: r.high_man ?? r.mid_man };
+  return {
+    ...d,
+    deposit_range: dr,
+    funds_mid: f(r.mid_man),
+    funds_low: r.low_man === null ? null : f(r.low_man),
+    funds_range: fundsNeededRange(price, dr, acq),
+    deposit_ratio: ratio,
+    deposit_ge: isDepositGe(ratio)
+  };
+}
+
+// src/lib/benchmark.ts
+var DEFAULT_BENCHMARK = { kind: "deposit", source: "ecos" };
+var INDEX_LABEL = {
+  kospi: "KOSPI",
+  sp500_krw: "S&P500(원화 환산)",
+  sp500_usd: "S&P500(달러 기준)"
+};
+var INDEX_NOTES = {
+  past: "과거 기록이며 앞으로의 수익을 뜻하지 않아요.",
+  priceIndex: "배당을 뺀 가격 지수 기준이에요. 주식 세금·수수료는 반영하지 않았어요.",
+  usd: "S&P500(달러 기준)은 환율 변동을 뺀 참고값이에요. 원화 자산과 나란히 볼 때는 원화 환산 값을 써요.",
+  unavailable: "자료 출처 확인 중",
+  name: "주가지수(KOSPI·S&P500)"
+};
+function indexSeries(indices, key) {
+  const s = indices?.series[key];
+  return s && s.status === "ok" ? s : null;
+}
+function indexBenchmarkOf(indices, key, years) {
+  const s = indexSeries(indices, key);
+  const rate = s?.cagr[String(years)] ?? null;
+  if (!s || rate === null) return null;
+  return { kind: "index", series: key, years, rate, mdd: s.mdd[String(years)] ?? null };
+}
+function medianBenchmarkOf(indices, key = "kospi") {
+  const s = indexSeries(indices, key);
+  const m2 = s?.rolling5?.median;
+  if (!s || m2 === void 0 || m2 === null) return null;
+  return { kind: "index", series: key, years: 5, rate: m2, mdd: null, basis: "rolling5_median" };
+}
+function indexChoiceBenchmark(indices, c) {
+  return c.basis === "rolling5_median" ? medianBenchmarkOf(indices, c.series) : indexBenchmarkOf(indices, c.series, c.years);
+}
+function indexSensitivityRows(indices, key) {
+  return [3, 5, 10].flatMap((y) => {
+    const b = indexBenchmarkOf(indices, key, y);
+    return b ? [{ years: y, rate: b.rate }] : [];
+  });
+}
+function benchmarkShortName(c) {
+  if (c.kind !== "index") return "예금 기준";
+  return c.basis === "rolling5_median" ? `${INDEX_LABEL[c.series]} 과거 중앙값 기준` : `${INDEX_LABEL[c.series]} ${c.years}년 기준`;
+}
+
+// src/lib/opportunityModel.ts
+var DEFAULT_HOLD_YEARS = 5;
+function benchmarkChoiceOf(s) {
+  return s.opportunity.benchmark ?? DEFAULT_BENCHMARK;
+}
+function resolveBenchmark(s, rates, indices) {
+  const choice = benchmarkChoiceOf(s);
+  const deposit = selectedDepositRate(s, rates);
+  const shortName = benchmarkShortName(choice);
+  if (choice.kind === "deposit") {
+    return {
+      choice,
+      benchmark: deposit.ratePct === null ? null : { kind: "deposit", source: deposit.key, ratePre: deposit.ratePct / 100 },
+      deposit,
+      shortName,
+      missing: deposit.ratePct === null ? "비교할 예금 금리" : null,
+      indexSensitivity: []
+    };
+  }
+  const b = indexChoiceBenchmark(indices, choice);
+  const unavailable = indices?.series[choice.series]?.status === "unavailable";
+  return {
+    choice,
+    benchmark: b,
+    deposit,
+    shortName,
+    missing: b ? null : unavailable ? `${INDEX_LABEL[choice.series]}: ${INDEX_NOTES.unavailable}` : indices ? choice.basis === "rolling5_median" ? `${INDEX_LABEL[choice.series]} 5년 연평균의 과거 중앙값(자료 없음)` : `${INDEX_LABEL[choice.series]} ${choice.years}년 연평균(자료 기간이 짧음)` : "주가지수 통계(불러오는 중이거나 없음)",
+    indexSensitivity: indexSensitivityRows(indices, choice.series)
+  };
+}
+function depositRateOptions(rates, manualPct) {
+  const d = rates?.deposit;
+  const e = d?.ecos_savings_new ?? null;
+  const f = d?.finlife_12m_bank ?? null;
+  return [
+    {
+      key: "ecos",
+      label: "예금은행 저축성수신 평균(신규)",
+      ratePct: e?.rate ?? null,
+      basis: e ? `${formatMonthKo(e.month)} 기준` : "데이터 없음",
+      source: "한국은행 ECOS 금융기관 가중평균금리(121Y002 저축성수신)"
+    },
+    {
+      key: "finlife_median_bank",
+      label: "은행 정기예금 12개월 중앙값",
+      ratePct: f?.median ?? null,
+      basis: f ? `${formatMonthKo(f.disclosed_month)} 공시 · 은행 ${f.n}개 상품` : "데이터 없음",
+      source: "금융감독원 금융상품통합비교공시(은행권, 기본금리, 우대 전)"
+    },
+    {
+      key: "finlife_top5_bank",
+      label: "은행 정기예금 12개월 상위 5개",
+      ratePct: f?.top5_median ?? null,
+      basis: f ? `${formatMonthKo(f.disclosed_month)} 공시 · 상위 5개 중앙값` : "데이터 없음",
+      source: "금융감독원 금융상품통합비교공시(은행권, 기본금리, 우대 전)"
+    },
+    {
+      key: "manual",
+      label: "직접 입력",
+      ratePct: manualPct ?? null,
+      basis: "직접 입력",
+      source: "사용자 입력"
+    }
+  ];
+}
+function mortgageRepayOf(p) {
+  return p?.repay_type?.includes("만기일시") ? "bullet" : "annuity";
+}
+function creditRepayOf(p) {
+  return p?.credit_type === "overdraft" ? "bullet" : "annuity";
+}
+function selectedDepositRate(s, rates) {
+  const o = s.opportunity;
+  const rateOptions = depositRateOptions(rates, o.manualRatePct);
+  const src = depositSourceOf(s);
+  return rateOptions.find((r) => r.key === src) ?? rateOptions[0];
+}
+function depositSourceOf(s) {
+  const o = s.opportunity;
+  const raw = o.benchmark?.kind === "deposit" ? o.benchmark.source : o.depositSource ?? "ecos";
+  return LEGACY_RATE_SOURCE[raw] ?? raw;
+}
+function creditLoanTerms(s, m2, rates) {
+  const band = s.loanCommon.creditScoreBand;
+  const p = m2.creditProduct;
+  const term2 = m2.creditDsrCalc?.term_months ?? 60;
+  const own = p && band ? creditRateForScore(p, band) : null;
+  if (own !== null) return { rate: own / 100, termMonths: term2, rateLabel: `${p.bank} 공시 금리` };
+  const ecos = rates ? latestRate(rates, "loan.credit") : null;
+  if (ecos)
+    return {
+      rate: ecos.value / 100,
+      termMonths: term2,
+      rateLabel: `한국은행 일반신용대출 평균(${formatMonthKo(ecos.month)})`
+    };
+  return { rate: m2.creditDsrCalc?.rate ?? 0, termMonths: term2, rateLabel: "규칙 가정" };
+}
+function loansFor(mortgageMan, creditMan, s, m2, rates, productRepay = false) {
+  const out = [];
+  if (mortgageMan > 0)
+    out.push({
+      kind: "mortgage",
+      label: "주택담보대출",
+      principalMan: mortgageMan,
+      annualRate: m2.baseRate.rate,
+      termMonths: m2.termMonths,
+      repay: productRepay ? mortgageRepayOf(m2.mortgageProduct) : "annuity"
+    });
+  if (creditMan > 0) {
+    const c = creditLoanTerms(s, m2, rates);
+    out.push({
+      kind: "credit",
+      label: "신용대출",
+      principalMan: creditMan,
+      annualRate: c.rate,
+      termMonths: c.termMonths,
+      repay: productRepay ? creditRepayOf(m2.creditProduct) : "annuity"
+    });
+  }
+  return out;
+}
+function benchmarkInput(b, indexSensitivity = []) {
+  return b.kind === "deposit" ? { depositRatePre: b.ratePre, benchmark: b } : { depositRatePre: 0, benchmark: b, indexSensitivity };
+}
+function requiredGrowthAt(s, m2, ctx, priceMan, override) {
+  const o = s.opportunity;
+  const bench = resolveBenchmark(s, ctx.rates, ctx.indices);
+  const years = o.holdYears ?? DEFAULT_HOLD_YEARS;
+  const use = listingUse(s);
+  const missing = [];
+  if (bench.missing) missing.push(`${bench.missing}(S10)`);
+  if (!(Number.isInteger(years) && years >= 1 && years <= 30)) missing.push("보유기간(S10)");
+  const D = override?.depositMan ?? (use === "jeonse" ? o.jeonseDepositMan : use === "wolse" ? o.wolseDepositMan : 0);
+  if (use !== "live" && (D === void 0 || D === null))
+    missing.push(use === "jeonse" ? "받을 전세 보증금(S10)" : "월세 보증금(S10)");
+  const rent = use === "wolse" ? override?.rentMonthlyMan !== void 0 && override.rentMonthlyMan !== null ? override.rentMonthlyMan : o.wolseRentMan ?? null : null;
+  let loans = [];
+  let shortfall;
+  if (override?.depositMan !== void 0 && use !== "live") {
+    shortfall = Math.max(0, priceMan - override.depositMan - m2.equityMan);
+  } else if (override?.noLoans) {
+    shortfall = Math.max(0, priceMan - m2.equityMan);
+  } else if (m2.include.mortgage || m2.include.credit) {
+    if (!m2.planInput) return { status: "missing", missing: [...m2.planMissing, ...missing] };
+    const plan = fundingPlan(
+      { ...m2.planInput, mortgage: { ...m2.planInput.mortgage, priceMan } },
+      ctx.rules,
+      ctx.asOf
+    );
+    if (isPending(plan))
+      return { status: "pending", ruleKeys: [plan.rule_key, ...plan.also ?? []] };
+    const mort = Math.min(plan.value.mortgageMan, priceMan);
+    const cred = Math.min(plan.value.creditMan, Math.max(0, priceMan - mort));
+    loans = loansFor(mort, cred, s, m2, ctx.rates);
+    shortfall = plan.value.shortfallMan;
+  } else {
+    shortfall = Math.max(0, priceMan - m2.equityMan);
+  }
+  if (missing.length) return { status: "missing", missing };
+  const r = opportunityCost(
+    {
+      priceMan,
+      loans,
+      years,
+      ...benchmarkInput(bench.benchmark, bench.indexSensitivity),
+      holdingTaxAnnualMan: o.holdingTaxMan ?? null,
+      otherCostAnnualMan: o.otherCostMan ?? null,
+      use,
+      depositReceivedMan: D ?? 0,
+      rentMonthlyMan: rent,
+      shortfallMan: shortfall
+    },
+    ctx.rules,
+    ctx.asOf
+  );
+  if (isPending(r)) return { status: "pending", ruleKeys: [r.rule_key, ...r.also ?? []] };
+  return {
+    status: "ok",
+    g: r.value.g,
+    priceMan,
+    loanTotalMan: r.value.loan_total,
+    trace: r.trace
+  };
+}
+
+// src/lib/officetelNotes.ts
+function isJibunOnlyName(o) {
+  return /^지번[0-9-]+$/.test(o.name_norm);
+}
+function officetelDisplayName(o) {
+  return isJibunOnlyName(o) ? `이름 없음 · 지번 ${o.name_norm.slice(2)}` : o.name;
+}
+
+// src/lib/regionsModel.ts
+function eduPrefsOf(s) {
+  return normalizeEduPrefs(s.preferences?.education ?? []);
+}
+function mustEduPrefsOf(s) {
+  const lv = s.preferences?.levels ?? {};
+  return eduPrefsOf(s).filter((p) => lv[p.key] !== "nice");
+}
+var eduDataCache = /* @__PURE__ */ new WeakMap();
+function educationInput(s, file) {
+  const prefs = mustEduPrefsOf(s);
+  if (!prefs.length || !file) return null;
+  let data = eduDataCache.get(file);
+  if (!data) {
+    data = educationDataOf(file);
+    eduDataCache.set(file, data);
+  }
+  return { prefs, data: s.preferences?.academyExclude ? { ...data, academyExclude: true } : data };
+}
+var DEFAULT_REGION_BAND = "30";
+function maxPurchasePrice(s, m2) {
+  if (!m2 || s.funding.loanChoice === void 0) return null;
+  return computedMaxPurchase(s, m2);
+}
+function computedMaxPurchase(s, m2) {
+  if (!m2 || s.funding.loanChoice === void 0) return null;
+  if (!(m2.include.mortgage || m2.include.credit)) return m2.equityMan > 0 ? m2.equityMan : null;
+  if (!m2.maxPrice || isPending(m2.maxPrice)) return null;
+  const v = m2.maxPrice.value.withSelectedLoans.value.priceMan;
+  return v > 0 ? v : null;
+}
+function maxPurchaseRules(s, m2) {
+  if (!m2 || s.funding.loanChoice === void 0) return [];
+  if (!(m2.include.mortgage || m2.include.credit)) return [];
+  if (!m2.maxPrice || isPending(m2.maxPrice)) return [];
+  return m2.maxPrice.value.withSelectedLoans.trace.rules;
+}
+function regionBand(s) {
+  const sel = s.mortgage.selectedComplex;
+  const selBand = sel && sel.assetType !== "officetel" && AREA_BANDS.includes(sel.band) ? sel.band : void 0;
+  return s.regions.band ?? selBand ?? DEFAULT_REGION_BAND;
+}
+var DEFAULT_OFFICETEL_BAND = "O2";
+var OFFICETEL_BAND_CHIPS = OFFICETEL_BANDS.map(
+  (band) => ({ band, label: OFFICETEL_BAND_LABEL[band] })
+);
+function officetelRegionBand(s) {
+  const sel = s.mortgage.selectedComplex;
+  const selBand = sel?.assetType === "officetel" && OFFICETEL_BANDS.includes(sel.band) ? sel.band : void 0;
+  return s.regions.officetelBand ?? selBand ?? DEFAULT_OFFICETEL_BAND;
+}
+function limitTargetOf(s) {
+  return listingUse(s) === "live" && (s.listing?.assetTypes ?? ["apartment"]).includes("apartment") ? "max_purchase" : "assets";
+}
+var limitOverride = (s) => {
+  const v = s.regions?.limitOverrideMan;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+};
+function buildRegionsInput(args) {
+  const { sections: s, model: m2, ctx } = args;
+  const dongs = [
+    ...new Map(args.complexes.complexes.map((c) => [c.bjd_code, c.dong_name])).entries()
+  ].map(([bjd_code, dong_name]) => ({ bjd_code, dong_name })).sort((a, b) => a.bjd_code.localeCompare(b.bjd_code));
+  const ov = limitOverride(s);
+  const target = limitTargetOf(s);
+  const maxPriceMan = ov !== null && target === "max_purchase" ? ov : maxPurchasePrice(s, m2);
+  const months = args.index?.months ?? [];
+  const mode = listingUse(s);
+  const dep = isDepositMode(mode);
+  const equityMan = ov !== null && target === "assets" ? ov : m2 && m2.equityMan > 0 ? m2.equityMan : null;
+  const requiredGrowth2 = m2 && ctx && (dep ? equityMan !== null : maxPriceMan !== null) ? (a) => {
+    const r = requiredGrowthAt(
+      s,
+      m2,
+      ctx,
+      a.priceMan,
+      dep ? { depositMan: a.depositMan, rentMonthlyMan: a.rentMonthlyMan } : void 0
+    );
+    return r.status === "ok" ? { status: "ok", g: r.g, trace: r.trace } : r;
+  } : null;
+  return {
+    dongs,
+    complexes: args.complexes.complexes.map((c) => ({
+      complex_id: c.complex_id,
+      name: c.name,
+      bjd_code: c.bjd_code
+    })),
+    estimates: args.estimates.rows,
+    rents: args.rents?.rows ?? [],
+    dongChange: args.index?.dong_change_3y ?? [],
+    jeonseDongChange: args.index?.jeonse?.dong_change_3y ?? [],
+    assetType: "apartment",
+    changeWindow: months.length ? { from: months[0].month, to: args.index.base_month } : null,
+    gosi: args.gosi,
+    band: args.band ?? regionBand(s),
+    maxPriceMan,
+    gradeABOnly: s.regions.gradeABOnly ?? false,
+    requiredGrowth: requiredGrowth2,
+    today: args.today,
+    mode,
+    equityMan,
+    acqCostRate: ctx ? acqCostRateFromRules(ctx.rules, ctx.asOf) : null,
+    wolseUserDepositMan: s.opportunity.wolseDepositMan ?? null,
+    wolseUserRentMan: s.opportunity.wolseRentMan ?? null,
+    officialConfirmed: args.estimates.official_status === "confirmed",
+    education: educationInput(s, args.education)
+  };
+}
+function buildOfficetelRegionsInput(args) {
+  const { sections: s, model: m2, ctx, base } = args;
+  const mode = listingUse(s);
+  const dep = isDepositMode(mode);
+  const equityMan = base.equityMan ?? null;
+  const requiredGrowth2 = m2 && ctx && equityMan !== null ? (a) => {
+    const r = requiredGrowthAt(s, m2, ctx, a.priceMan, {
+      ...dep ? { depositMan: a.depositMan, rentMonthlyMan: a.rentMonthlyMan } : {},
+      noLoans: true
+    });
+    return r.status === "ok" ? { status: "ok", g: r.g, trace: r.trace } : r;
+  } : null;
+  return {
+    ...base,
+    complexes: args.complexes.complexes.map((c) => ({
+      complex_id: c.officetel_id,
+      name: officetelDisplayName(c),
+      bjd_code: c.bjd_code
+    })),
+    estimates: args.estimates.rows,
+    rents: args.rents?.rows ?? [],
+    dongChange: [],
+    jeonseDongChange: [],
+    assetType: "officetel",
+    band: args.band ?? officetelRegionBand(s),
+    maxPriceMan: equityMan,
+    requiredGrowth: requiredGrowth2,
+    officialConfirmed: false
+  };
+}
+
+// src/data/regulations.ts
+import { z as z4 } from "zod";
+var DateStr3 = z4.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜는 YYYY-MM-DD");
+var REGULATION_IDS = ["adjusted-area", "overheated-district", "land-permit-seoul-apt"];
+var RegulationSchema = z4.strictObject({
+  id: z4.enum(REGULATION_IDS),
+  /** 화면 이름. 예: '조정대상지역' */
+  name: z4.string().min(1),
+  /** P29 용어 사전 id */
+  glossaryId: z4.string().min(1),
+  /** 한 줄 쉬운 설명(쉬운 말 규칙, 날짜 넣지 않음) */
+  plain: z4.string().min(1),
+  scope: z4.strictObject({
+    /** 화면 표기 한 줄. 예: '서울 25개 구 전체' */
+    label: z4.string().min(1),
+    detail: z4.string().min(1).optional(),
+    gangnamIncluded: z4.boolean()
+  }),
+  target: z4.strictObject({
+    includes: z4.array(z4.string().min(1)),
+    excludes: z4.array(z4.string().min(1))
+  }).optional(),
+  obligations: z4.array(z4.string().min(1)).optional(),
+  effectiveFrom: DateStr3.nullable(),
+  /** 정해진 끝이 없으면 null */
+  validUntil: DateStr3.nullable(),
+  /** 예정된 결정 */
+  pending: z4.string().min(1).optional(),
+  sources: z4.array(z4.strictObject({ title: z4.string().min(1), url: z4.url(), publishedOn: DateStr3.optional() })).min(1),
+  /** 이 내용을 확인한 날 */
+  asOf: DateStr3,
+  /** 원문(관보·국토교통부·서울시 공고) 대조가 끝나면 true */
+  verified: z4.boolean(),
+  verifiedOn: DateStr3.optional(),
+  verifiedBy: z4.string().min(1).optional(),
+  /** 원문 확인이 필요한 할 일만(사실을 적지 않는다) */
+  notes: z4.array(z4.string().min(1)).optional()
+}).superRefine((r, ctx) => {
+  if (r.verified && (!r.verifiedOn || !r.verifiedBy))
+    ctx.addIssue({ code: "custom", message: `${r.id}: verified true면 verifiedOn·verifiedBy가 필요해요` });
+  if (!r.verified && (r.verifiedOn || r.verifiedBy))
+    ctx.addIssue({ code: "custom", message: `${r.id}: verified false인데 verifiedOn·verifiedBy가 있어요` });
+  if (r.effectiveFrom && r.validUntil && r.validUntil < r.effectiveFrom)
+    ctx.addIssue({ code: "custom", message: `${r.id}: validUntil이 effectiveFrom보다 앞이에요` });
+  for (const n of r.notes ?? [])
+    if (!n.startsWith("원문 확인 필요"))
+      ctx.addIssue({ code: "custom", message: `${r.id}: notes는 "원문 확인 필요: …" 할 일만 적어요` });
+});
+var RegulationsListSchema = z4.array(RegulationSchema).superRefine((list, ctx) => {
+  for (const id of REGULATION_IDS)
+    if (list.filter((r) => r.id === id).length !== 1)
+      ctx.addIssue({ code: "custom", message: `${id}: 정확히 한 번 있어야 해요` });
+});
+var RegulationsFileSchema = z4.strictObject({
+  source: z4.literal("data-src/regulations.yaml"),
+  regulations: RegulationsListSchema
+});
+function regulationById(file, id) {
+  return file?.regulations.find((r) => r.id === id) ?? null;
+}
+
+// src/lib/regulationText.ts
+var UNVERIFIED_BADGE = "확인 전";
+var EXPIRED_SUFFIX = "(기간이 지나 다시 확인이 필요해요)";
+function regulationStatus(reg, today) {
+  if (reg.effectiveFrom && today < reg.effectiveFrom) return "not-started";
+  if (reg.validUntil && today > reg.validUntil) return "expired-unconfirmed";
+  return "active";
+}
+function withExpirySuffix(text, status) {
+  return status === "expired-unconfirmed" ? `${text} ${EXPIRED_SUFFIX}` : text;
+}
+
+// src/lib/regulationImpact.ts
+var LAND_PERMIT_RENTAL_SEVERITY = "block";
+function rentalBlockText(reg) {
+  const years = (reg.obligations ?? []).map((o) => /(\d+\s*년)\s*동안\s*직접\s*살/.exec(o)?.[1]).find(Boolean);
+  return `토지거래허가구역 아파트는 사면 ${years ? `${years} 동안 ` : ""}직접 살아야 해서, 바로 전세·월세를 줄 수 없어요.`;
+}
+var RENTAL_UNKNOWN_TEXT = "토지거래허가 대상인지 확인하지 못했어요.";
+var LIVE_APARTMENT_TEXT = "직접 살 집으로 산다면, 사기 전에 구청 허가를 받아야 해요.";
+var officetelText = (reg) => `오피스텔은 ${reg.name} 대상이 아니에요.`;
+var AREA_RULES_TEXT = "대출·세금 규칙이 더 엄격하게 적용될 수 있어요. 대출 한도 숫자는 대출 화면의 규칙 배지와 함께 보세요.";
+function regulationImpact(input, reg, today) {
+  const badge = reg.verified ? null : UNVERIFIED_BADGE;
+  if (reg.id !== "land-permit-seoul-apt") return { severity: "none", reasonCode: null, text: AREA_RULES_TEXT, badge };
+  if (input.propertyType === "officetel") return { severity: "none", reasonCode: null, text: officetelText(reg), badge };
+  const rental = input.usage === "jeonse" || input.usage === "wolse";
+  if (!rental)
+    return { severity: "none", reasonCode: null, text: input.landPermit.status === "not-applies" ? officetelText(reg) : LIVE_APARTMENT_TEXT, badge };
+  const status = regulationStatus(reg, today);
+  if (input.landPermit.status === "applies") {
+    if (status === "expired-unconfirmed") return { severity: "check", reasonCode: "expired", text: `${rentalBlockText(reg)} ${EXPIRED_SUFFIX}`, badge };
+    if (status === "not-started") return { severity: "check", reasonCode: "land-permit-rental", text: rentalBlockText(reg), badge };
+    return { severity: LAND_PERMIT_RENTAL_SEVERITY, reasonCode: "land-permit-rental", text: rentalBlockText(reg), badge };
+  }
+  if (input.landPermit.status === "unknown") return { severity: "check", reasonCode: "land-permit-unknown", text: RENTAL_UNKNOWN_TEXT, badge };
+  return { severity: "none", reasonCode: null, text: officetelText(reg), badge };
+}
+
+// src/lib/landPermit.ts
+var PERMIT_ZONE_RE = /토지거래(계약에\s*관한)?\s*허가/;
+function hasPermitZone(zones) {
+  return (zones ?? []).some((z6) => PERMIT_ZONE_RE.test(z6));
+}
+var OTHER_PERMIT_TEXT = "토지이용계획 자료에도 토지거래허가구역 표시가 있어요. 이 자료만으로는 서울 전역 아파트 지정인지 다른 지정인지 알 수 없어요.";
+var UNKNOWN_TEXT = "이 필지의 건물 종류를 확인하지 못했어요. 아파트, 그리고 아파트 단지 안의 연립·다세대는 대상이고, 단지 밖의 단독·다세대·상가·빈 땅은 대상이 아니에요.";
+function politeObligation(s) {
+  return s.replace(/함$/, "해요").replace(/됨$/, "돼요");
+}
+function appliesText(reg) {
+  const ob = reg.obligations?.[0];
+  return `이 필지의 아파트는 ${reg.name} 대상이에요. 사려면 먼저 구청 허가가 필요하고${ob ? `, ${politeObligation(ob)}` : "요"}.`;
+}
+function officetelText2(reg) {
+  return `오피스텔은 ${reg.name} 대상이 아니에요.`;
+}
+function landPermitStatus(input, reg, today) {
+  const regStatus = regulationStatus(reg, today);
+  const fin = (status, basis, base, other = false) => ({
+    status,
+    basis,
+    otherPermitZone: other,
+    text: withExpirySuffix(base, regStatus),
+    ...other ? { otherText: OTHER_PERMIT_TEXT } : {},
+    regStatus
+  });
+  const planned = hasPermitZone(input.landUseZones);
+  if (planned && input.isApartmentComplexPnu) return fin("applies", "land-use-plan", appliesText(reg));
+  if (input.isApartmentComplexPnu) return fin("applies", "complex-list", appliesText(reg));
+  if (input.isOfficetelPnu) return fin("not-applies", "officetel-list", officetelText2(reg), planned);
+  return fin("unknown", "none", UNKNOWN_TEXT, planned);
+}
+
+// src/domain/countData.ts
+function regulationOfFor(args) {
+  const reg = regulationById(args.regulations, "land-permit-seoul-apt");
+  if (!reg) return null;
+  const usage = listingUse(args.sections);
+  const memo = /* @__PURE__ */ new Map();
+  return (complexId, assetType) => {
+    const k = `${assetType}|${complexId}`;
+    const hit = memo.get(k);
+    if (hit) return hit;
+    const apt = assetType === "apartment" && args.aptPnu.has(complexId);
+    const lp = landPermitStatus({ pnu: "", isApartmentComplexPnu: apt, isOfficetelPnu: assetType === "officetel" }, reg, args.today);
+    const imp = regulationImpact({ usage, propertyType: assetType, landPermit: lp }, reg, args.today);
+    const out = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id };
+    memo.set(k, out);
+    return out;
+  };
+}
+function matchCountDataOf(args) {
+  const { sections: s, model, ctx, files, today } = args;
+  const memo = /* @__PURE__ */ new Map();
+  const apt = (band) => buildRegionsInput({
+    band,
+    sections: s,
+    model,
+    ctx,
+    complexes: files.complexes,
+    estimates: files.estimates,
+    rents: files.rents,
+    index: files.index,
+    gosi: files.gosi,
+    today,
+    education: files.education
+  });
+  const inputFor = (t, band) => {
+    const k = `${t}|${band}`;
+    if (memo.has(k)) return memo.get(k);
+    let v = null;
+    if (t === "apartment") v = apt(band);
+    else if (files.officetel)
+      v = buildOfficetelRegionsInput({
+        band,
+        base: apt("30"),
+        sections: s,
+        model,
+        ctx,
+        complexes: files.officetel.complexes,
+        estimates: files.officetel.estimates,
+        rents: files.officetel.rents
+      });
+    memo.set(k, v);
+    return v;
+  };
+  const eduFile = files.education;
+  let education = null;
+  if (eduFile) {
+    const base = educationDataOf(eduFile);
+    const data = s.preferences?.academyExclude ? { ...base, academyExclude: true } : base;
+    const thresholds = {};
+    for (const p of eduPrefsOf(s)) thresholds[p.key] = p.threshold;
+    education = { data, thresholds };
+  }
+  const aptPnu = new Set(files.complexes.complexes.filter((c) => c.pnu).map((c) => c.complex_id));
+  return {
+    inputFor,
+    education,
+    regulationOf: regulationOfFor({ sections: s, regulations: files.regulations, aptPnu, today }),
+    limitRules: maxPurchaseRules(s, model),
+    budgetKnown: !!model && model.equityMan > 0,
+    estimateAsOf: files.estimates.base_month
+  };
+}
+
+// src/engine/fit.ts
+var FIT_STATUSES = ["green", "yellow", "red", "gray"];
+var FIT_RANK = { green: 3, yellow: 2, gray: 1, red: 0 };
+var FIT_TEXT = {
+  green: "조건에 맞아요",
+  yellow: "확인이 필요해요",
+  red: "조건 밖이에요",
+  gray: "판단할 자료가 없어요"
+};
+var bandLabel = (band) => AREA_BAND_LABEL[band] ?? OFFICETEL_BAND_LABEL[band] ?? band;
+var SEVERITY_OF = {
+  pass: "none",
+  fail: "red",
+  partial: "yellow",
+  unknown: "yellow"
+};
+var NO_ESTIMATE_FACT = "추정 시세가 없어 가격을 비교하지 못했어요";
+var NO_BUDGET_FACT = "보유 자산을 아직 넣지 않았어요. 넣으면 가격도 비교해요";
+function priceItem(x, b) {
+  const rules = x.limitRules.map((r) => r.rule_key);
+  const base = { key: "price", ...rules.length ? { ruleIds: rules } : {} };
+  if (!b.estimate)
+    return { ...base, verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT };
+  const lim = x.priceLimitMan;
+  const e = b.estimate;
+  const range = `${man2(e.low)}~${man2(e.high)}`;
+  if (lim === null)
+    return {
+      ...base,
+      verdict: "unknown",
+      severity: "yellow",
+      fact: `가격 기준이 아직 없어 추정 범위 ${range}을 비교하지 않았어요`
+    };
+  if (x.priceBasis === "maxPrice") {
+    const v2 = e.high <= lim ? "pass" : e.low > lim ? "fail" : "partial";
+    const fact2 = v2 === "pass" ? `추정 범위 ${range}이 내 가격 기준 ${man2(lim)} 안에 있어요` : v2 === "fail" ? `추정 범위 아래쪽 ${man2(e.low)}도 내 가격 기준 ${man2(lim)}보다 높아요` : `추정 범위 위쪽이 내 가격 기준 ${man2(lim)}보다 높아요(추정 범위 ${range})`;
+    return { ...base, verdict: v2, severity: SEVERITY_OF[v2], fact: fact2 };
+  }
+  const f = b.funds;
+  if (!f)
+    return {
+      ...base,
+      verdict: "unknown",
+      severity: "yellow",
+      fact: "받을 보증금 자료가 없어 필요한 내 돈을 계산하지 못했어요"
+    };
+  if (f.depositGe)
+    return {
+      ...base,
+      verdict: "partial",
+      severity: "yellow",
+      fact: "받을 보증금이 추정 시세 이상이라 다시 확인이 필요해요"
+    };
+  const fr = `${man2(f.low)}~${man2(f.high)}`;
+  const v = f.high <= lim ? "pass" : f.low > lim ? "fail" : "partial";
+  const fact = v === "pass" ? `추정 범위로 계산한 필요한 내 돈 ${fr}이 보유 자산 ${man2(lim)} 안에 있어요` : v === "fail" ? `필요한 내 돈이 가장 적게 잡아도 ${man2(f.low)}으로 보유 자산 ${man2(lim)}보다 많아요` : `필요한 내 돈 범위 위쪽이 보유 자산 ${man2(lim)}보다 많아요(필요한 내 돈 ${fr})`;
+  return { ...base, verdict: v, severity: SEVERITY_OF[v], fact };
+}
+function classifyBand(x, b) {
+  const items = [];
+  if (b.exists) {
+    const p = priceItem(x, b);
+    if (p) items.push(p);
+  } else if (b.anyBand === false)
+    items.push({ key: "price", verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT });
+  if (!x.budgetKnown)
+    items.push({ key: "budget", verdict: "unknown", severity: "yellow", fact: NO_BUDGET_FACT });
+  items.push(
+    b.exists ? {
+      key: "band",
+      verdict: "pass",
+      severity: "none",
+      fact: `이 단지에 ${bandLabel(b.band)} 거래 기록이 있어요`
+    } : b.anyBand === false ? {
+      key: "band",
+      verdict: "unknown",
+      severity: "none",
+      fact: "최근 3년 이 단지 거래 기록이 없어 평형대를 확인하지 못했어요"
+    } : {
+      key: "band",
+      verdict: "fail",
+      severity: "red",
+      fact: `최근 3년 거래 기록에 ${bandLabel(b.band)}가 없어요`
+    }
+  );
+  if (x.regulation) {
+    const r = x.regulation;
+    const v = r.severity === "block" ? "fail" : r.severity === "check" ? "partial" : "pass";
+    items.push({
+      key: "regulation",
+      verdict: v,
+      severity: SEVERITY_OF[v],
+      fact: r.badge ? `${r.text.replace(/\.$/, "")}(${r.badge})` : r.text,
+      ruleIds: [`regulation:${r.regId}`]
+    });
+  }
+  for (const level of ["must", "nice"])
+    for (const p of x.prefs.filter((q) => q.level === level)) {
+      const severity = level === "must" ? p.verdict === "fail" ? "red" : p.verdict === "unknown" ? "yellow" : "none" : p.verdict === "fail" ? "yellow" : "none";
+      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level });
+    }
+  if (b.exists && b.estimate) {
+    const g = b.estimate.grade;
+    const asOf = x.estimateAsOf ? ` · 기준일 ${x.estimateAsOf}` : "";
+    items.push(
+      g === "A" || g === "B" ? { key: "grade", verdict: "pass", severity: "none", fact: `추정 ${g}등급${asOf}` } : g === "C" ? {
+        key: "grade",
+        verdict: "partial",
+        severity: "yellow",
+        fact: `추정 C등급이라 범위가 넓을 수 있어요${asOf}`
+      } : {
+        key: "grade",
+        verdict: "unknown",
+        severity: "yellow",
+        fact: `추정 등급이 없어요${asOf}`
+      }
+    );
+  }
+  const noEstimate = !b.exists || !b.estimate;
+  const status = items.some((i) => i.severity === "red") ? "red" : noEstimate ? "gray" : items.some((i) => i.severity === "yellow") ? "yellow" : "green";
+  return { status, band: b.band, items, priceBasis: x.priceBasis, priceLimitMan: x.priceLimitMan };
+}
+function classifyComplex(x) {
+  const results = x.bands.map((b) => classifyBand(x, b));
+  let best = results[0] ?? null;
+  for (const r of results) if (best && FIT_RANK[r.status] > FIT_RANK[best.status]) best = r;
+  const value = best ? {
+    ...best,
+    perBand: results.length > 1 ? results.map((r) => ({ band: r.band, status: r.status })) : []
+  } : {
+    status: "gray",
+    band: null,
+    items: [],
+    priceBasis: x.priceBasis,
+    priceLimitMan: x.priceLimitMan,
+    perBand: []
+  };
+  return {
+    value,
+    trace: {
+      formula: "빨강 사유(가격 아래쪽도 기준 밖·꼭 조건 못 채움·평형대 없음·규제) → 회색(추정 없음) → 노랑(걸침·C등급·자료 없음·있으면 좋음 못 채움·예산 없음) → 초록",
+      rules: [...x.limitRules],
+      assumptions: [
+        {
+          key: "price_basis",
+          label: "가격 기준",
+          value: x.priceBasis === "maxPrice" ? "최대 매입가(실거주)" : "필요한 내 돈 ≤ 보유 자산(합계)"
+        },
+        {
+          key: "price_limit",
+          label: "기준 금액",
+          value: x.priceLimitMan === null ? "없음" : man2(x.priceLimitMan)
+        },
+        {
+          key: "bands",
+          label: "판정한 평형대",
+          value: x.bands.map((b) => bandLabel(b.band)).join("·") || "없음"
+        }
+      ],
+      warnings: []
+    }
+  };
+}
+var val = (p, k) => p.fields[k]?.value ?? null;
+function selectedPrefs(p) {
+  return PREFERENCES.flatMap((item) => {
+    const v = val(p, prefKey(item.id));
+    return v && v.selected ? [
+      {
+        id: item.id,
+        label: item.label,
+        level: v.level === "nice" ? "nice" : "must"
+      }
+    ] : [];
+  });
+}
+var LEVEL_TEXT = { must: "꼭", nice: "있으면 좋음" };
+var m = (d) => `${Math.round(d).toLocaleString("ko-KR")}m`;
+function eduFact(key, e, threshold, data, verdict) {
+  if (!e) return "단지 위치가 없어 확인하지 못했어요";
+  if (!data.available.has(key)) return "자료를 확보하기 전이라 확인하지 못했어요";
+  const school = (s, kind) => s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${kind}가 없어요`;
+  const tail = verdict === "pass" ? "" : ` (기준 ${key === "academy" ? `${threshold}곳` : m(threshold)})`;
+  switch (key) {
+    case "elementary":
+      return school(
+        e.elem.zone_basis === "school_zone" && e.elem.zone ? e.elem.zone : e.elem.nearest,
+        "초등학교"
+      ) + tail;
+    case "elementary_walk":
+      return school(e.elem.nearest, "초등학교") + tail;
+    case "middle_walk":
+      return school(e.middle.nearest, "중학교") + tail;
+    case "library":
+      return school(e.library.nearest, "도서관") + tail;
+    case "academy": {
+      const n = e.academies.basis === "dong_count" ? data.dongAcademies?.get(e.bjd_code) : null;
+      return e.academies.basis === "dong_count" ? `법정동 학원 ${(n ?? 0).toLocaleString("ko-KR")}곳${tail}` : `1km 안 학원 ${e.academies.r1000.toLocaleString("ko-KR")}곳${tail}`;
+    }
+    case "childcare":
+      return "자료를 확보하기 전이라 확인하지 못했어요";
+  }
+}
+function prefInputs(p, data, complexId) {
+  return selectedPrefs(p).map((s) => {
+    const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (!isEduKey(s.id))
+      return { ...s, verdict: "unknown", fact: `${head}: 이 조건은 아직 판정하지 않아요` };
+    const ed = data.education;
+    if (!ed)
+      return {
+        ...s,
+        verdict: "unknown",
+        fact: `${head}: 교육 자료를 받지 못해 확인하지 못했어요`
+      };
+    const threshold = ed.thresholds[s.id] ?? eduItem(s.id).defaultThreshold;
+    const e = ed.data.byId.get(complexId);
+    const v = judgeEduItem(e, { key: s.id, threshold }, ed.data);
+    return { ...s, verdict: v, fact: `${head}: ${eduFact(s.id, e, threshold, ed.data, v)}` };
+  });
+}
+function fitBandsOf(p) {
+  const types = (val(p, "listing.assetTypes") ?? ["apartment"]).filter(
+    (t) => t === "apartment" || t === "officetel"
+  );
+  return types.map((t) => ({
+    type: t,
+    bands: (t === "apartment" ? val(p, "regions.band") : val(p, "regions.officetelBand")) ?? []
+  }));
+}
+function liveLimit(p, input) {
+  if (p.fields["price.limit"]?.locked) return input.maxPriceMan;
+  const ch = p.fields["funding.chosen"];
+  const cv = ch?.value;
+  if (ch?.locked && typeof cv === "number" && cv > 0) return cv;
+  return input.maxPriceMan;
+}
+var allCache = /* @__PURE__ */ new WeakMap();
+function classifyAll(profile, data) {
+  const use = val(profile, "listing.use") ?? "live";
+  const sets = fitBandsOf(profile);
+  const prefs = selectedPrefs(profile);
+  const chosen = profile.fields["funding.chosen"];
+  const key = JSON.stringify([
+    use,
+    sets,
+    prefs,
+    profile.fields["price.limit"]?.locked ?? false,
+    chosen?.locked ? chosen.value : null
+  ]);
+  let mm = allCache.get(data);
+  if (!mm) {
+    mm = /* @__PURE__ */ new Map();
+    allCache.set(data, mm);
+  }
+  const hit = mm.get(key);
+  if (hit) return hit;
+  const byId = {};
+  const meta = {};
+  const rules = /* @__PURE__ */ new Map();
+  for (const { type, bands } of sets) {
+    if (!bands.length) continue;
+    const inputs = bands.map((b) => ({ band: b, input: data.inputFor(type, b) }));
+    const first = inputs.find((i) => i.input)?.input;
+    if (!first) continue;
+    const rental = use === "jeonse" || use === "wolse";
+    const priceBasis = rental ? "fundsNeeded" : "maxPrice";
+    const limit = rental ? first.equityMan ?? null : type === "apartment" ? liveLimit(profile, first) : first.maxPriceMan;
+    const limitRules = [...data.limitRules ?? []];
+    const budgetKnown = data.budgetKnown ?? (first.equityMan != null && first.equityMan > 0);
+    const idx = inputs.map(({ band, input }) => ({
+      band,
+      input,
+      rows: new Map(
+        (input?.estimates ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
+      ),
+      rents: new Map(
+        (input?.rents ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
+      )
+    }));
+    let acqRulesNoted = false;
+    const anyRow = new Set(first.estimates.map((r) => r.complex_id));
+    for (const c of first.complexes) {
+      const anyBand = anyRow.has(c.complex_id);
+      const bandInputs = idx.map(({ band, input, rows, rents }) => {
+        const r = rows.get(c.complex_id);
+        if (!r || !input) return { band, exists: false, estimate: null, anyBand };
+        const mid = r.mid_man;
+        const estimate = mid === null ? null : { low: r.low_man ?? mid, mid, high: r.high_man ?? mid, grade: r.grade };
+        if (!rental || !estimate) return { band, exists: true, estimate };
+        const d = rowDeposit(r, rents.get(c.complex_id), input);
+        if (d.deposit === null) return { band, exists: true, estimate, funds: null };
+        const f = (price) => fundsNeeded({
+          price,
+          acqCostRate: input.acqCostRate ?? null,
+          depositReceived: d.deposit,
+          extraLoanMan: 0
+        });
+        const lo = f(estimate.low);
+        if (!acqRulesNoted) {
+          acqRulesNoted = true;
+          for (const rr of lo.trace.rules) rules.set(rr.rule_key, rr);
+        }
+        return {
+          band,
+          exists: true,
+          estimate,
+          funds: {
+            low: lo.value.fundsNeeded,
+            high: f(estimate.high).value.fundsNeeded,
+            depositMan: d.deposit,
+            depositGe: d.deposit_ge
+          }
+        };
+      });
+      const res = classifyComplex({
+        complexId: c.complex_id,
+        assetType: type,
+        usage: use,
+        bands: bandInputs,
+        priceBasis,
+        priceLimitMan: limit,
+        budgetKnown,
+        limitRules,
+        prefs: prefInputs(profile, data, c.complex_id),
+        regulation: data.regulationOf ? data.regulationOf(c.complex_id, type) : null,
+        estimateAsOf: data.estimateAsOf ?? null
+      });
+      byId[c.complex_id] = res.value;
+      meta[c.complex_id] = { bjd: c.bjd_code, assetType: type, name: c.name };
+    }
+    for (const r of limitRules) rules.set(r.rule_key, r);
+  }
+  const out = {
+    value: { byId, meta },
+    trace: {
+      formula: "단지마다 고른 평형대별로 판정해 가장 좋은 결과(초록 > 노랑 > 회색 > 빨강)",
+      rules: [...rules.values()],
+      assumptions: [{ key: "use", label: "활용 방식", value: use }],
+      warnings: []
+    }
+  };
+  mm.set(key, out);
+  return out;
+}
+function countByStatus(all, dongs) {
+  const set2 = dongs && dongs.length ? new Set(dongs) : null;
+  const out = { green: 0, yellow: 0, red: 0, gray: 0 };
+  for (const [id, r] of Object.entries(all.byId)) {
+    if (set2 && !set2.has(all.meta[id]?.bjd ?? "")) continue;
+    out[r.status]++;
+  }
+  return out;
+}
+
+// src/engine/matchCount.ts
+var val2 = (p, k) => p.fields[k]?.value ?? null;
+function mustEduKeys(p) {
+  return PREFERENCES.filter((x) => isEduKey(x.id)).map((x) => x.id).filter((id) => {
+    const v = val2(p, prefKey(id));
+    return !!v && v.selected && v.level === "must";
+  });
+}
+var cache = /* @__PURE__ */ new WeakMap();
+function countMatchingComplexes(profile, data) {
+  const types = (val2(profile, "listing.assetTypes") ?? ["apartment"]).filter(
+    (t) => t === "apartment" || t === "officetel"
+  );
+  const apt = val2(profile, "regions.band") ?? [];
+  const offi = val2(profile, "regions.officetelBand") ?? [];
+  const dongs = val2(profile, "conditions.dongs");
+  const must = mustEduKeys(profile);
+  const prefs = selectedPrefs(profile);
+  const chosen = profile.fields["funding.chosen"];
+  const key = JSON.stringify([types, apt, offi, dongs, prefs, val2(profile, "listing.use"), profile.fields["price.limit"]?.locked ?? false, chosen?.locked ? chosen.value : null]);
+  let m2 = cache.get(data);
+  if (!m2) {
+    m2 = /* @__PURE__ */ new Map();
+    cache.set(data, m2);
+  }
+  const hit = m2.get(key);
+  if (hit) return hit;
+  let limitKnown = false;
+  let parts = 0;
+  for (const t of types)
+    for (const band of t === "apartment" ? apt : offi) {
+      const input = data.inputFor(t, band);
+      if (!input) continue;
+      parts++;
+      const dep = input.mode === "jeonse" || input.mode === "wolse" || t === "officetel";
+      if ((dep ? input.equityMan ?? null : input.maxPriceMan) !== null) limitKnown = true;
+    }
+  const all = classifyAll(profile, data);
+  const dongSet = dongs && dongs.length ? new Set(dongs) : null;
+  const byDongMap = /* @__PURE__ */ new Map();
+  const byStatus = countByStatus(all.value, dongs);
+  for (const [id, r] of Object.entries(all.value.byId)) {
+    if (r.status !== "green") continue;
+    const b = all.value.meta[id]?.bjd ?? "";
+    if (dongSet && !dongSet.has(b)) continue;
+    byDongMap.set(b, (byDongMap.get(b) ?? 0) + 1);
+  }
+  const byDong = {};
+  let total = 0;
+  for (const [b, n] of [...byDongMap.entries()].sort(([a], [c]) => a.localeCompare(c))) {
+    byDong[b] = n;
+    total += n;
+  }
+  const out = {
+    value: { total, byDong, byStatus },
+    trace: {
+      formula: "단지 조건 비교(신호등)가 초록인 단지 수(평형대마다 판정해 가장 좋은 결과, 같은 단지는 한 번)",
+      rules: all.trace.rules,
+      assumptions: [
+        { key: "types", label: "집 종류", value: types.join("·") },
+        { key: "bands", label: "평형대", value: [...types.includes("apartment") ? apt : [], ...types.includes("officetel") ? offi : []].join("·") },
+        { key: "dongs", label: "관심 동", value: dongSet ? `${dongSet.size}개 동` : "강남구 전체" },
+        { key: "must", label: "선호 조건 '꼭'", value: must.length ? must.join("·") : "없음" }
+      ],
+      warnings: parts > 0 && !limitKnown ? [{ code: "limit_unknown", message: "가격 기준(최대 매입가·보유 자산)이 없어 조건에 맞는 단지를 세지 않았어요" }] : parts === 0 ? [{ code: "no_data", message: "지역 자료를 아직 받지 않았어요" }] : []
+    }
+  };
+  m2.set(key, out);
+  return out;
+}
+
+// src/domain/linkCount.ts
+function sectionsFromEntries(entries) {
+  let s = emptySections();
+  for (const [key, e] of Object.entries(entries)) {
+    const d = fieldDef(key);
+    if (d) s = d.write(s, e.value);
+  }
+  return s;
+}
+function profileFromEntries(entries, s, now) {
+  const p = profileFromSections(s, { now, batchId: "mcp", note: false });
+  const fields = { ...p.fields };
+  for (const [key, e] of Object.entries(entries)) {
+    const f = fields[key];
+    if (!f) continue;
+    fields[key] = { ...f, source: e.s, locked: e.s === "user", confirmed: e.s === "user" };
+  }
+  return applyDerive({ ...p, fields }, { now }).profile;
+}
+function fitDataOf(s, data) {
+  const model = computeFunding(s, { rules: data.rules, asOf: data.today, rates: data.rates, products: data.products });
+  return matchCountDataOf({
+    sections: s,
+    model,
+    ctx: { rules: data.rules, asOf: data.today, rates: data.rates, indices: data.indices },
+    files: data.files,
+    today: data.today
+  });
+}
+var YELLOW_BY_BUDGET = (items) => items.some((i) => i.key === "budget" && i.verdict === "unknown");
+function countForEntries(entries, data, opts2 = {}) {
+  const now = opts2.now ?? `${data.today}T00:00:00.000Z`;
+  const s = sectionsFromEntries(entries);
+  const profile = profileFromEntries(entries, s, now);
+  const fit = fitDataOf(s, data);
+  const all = classifyAll(profile, fit).value;
+  const dong = opts2.dong ?? null;
+  const mc = countMatchingComplexes(profile, fit).value;
+  const counts = dong ? countByStatus(all, [dong]) : mc.byStatus;
+  let yellow = 0;
+  const dongSet = dong ? /* @__PURE__ */ new Set([dong]) : null;
+  const interest = profile.fields["conditions.dongs"]?.value ?? null;
+  const interestSet = !dong && interest && interest.length ? new Set(interest) : null;
+  for (const [id, r] of Object.entries(all.byId)) {
+    const b = all.meta[id]?.bjd ?? "";
+    if (dongSet && !dongSet.has(b)) continue;
+    if (interestSet && !interestSet.has(b)) continue;
+    if (r.status === "yellow" && YELLOW_BY_BUDGET(r.items)) yellow++;
+  }
+  const names = /* @__PURE__ */ new Map();
+  for (const c of data.files.complexes.complexes) names.set(c.bjd_code, c.dong_name);
+  return {
+    scope: dong ?? "gu",
+    scopeName: dong ? names.get(dong) ?? dong : "강남구 전체",
+    counts,
+    labels: { ...FIT_TEXT },
+    becauseOfEmpty: { yellow, gray: 0, fields: yellow ? [conditionLabel("funding.totalAssetsMan")] : [] },
+    total: FIT_STATUSES.reduce((a, k) => a + counts[k], 0)
+  };
+}
+function dongOptions(files) {
+  const m2 = /* @__PURE__ */ new Map();
+  for (const c of files.complexes.complexes) m2.set(c.bjd_code, c.dong_name);
+  return [...m2.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([value, label]) => ({ value, label }));
+}
+function dongResolverOf(files) {
+  const opts2 = dongOptions(files);
+  return (x) => {
+    const t = x.replace(/\s+/g, "");
+    const hit = opts2.find((o) => o.value === t || o.label === t || o.label.replace(/동$/, "") === t.replace(/동$/, ""));
+    return hit?.value ?? null;
+  };
+}
+function complexFacts(id, data) {
+  const b = data.buildings?.complexes.find((x) => x.complexId === id) ?? null;
+  const bSrc = data.buildings ? [{ title: "건물 나이(complex-buildings.json)", url: null, asOf: data.buildings.as_of }] : [];
+  const apt = data.files.complexes.complexes.find((c) => c.complex_id === id);
+  if (apt) {
+    const year = b?.approvedYear ?? apt.build_year ?? null;
+    return {
+      id,
+      name: apt.name,
+      dong: apt.dong_name,
+      dongCode: apt.bjd_code,
+      kind: "아파트",
+      builtYear: year,
+      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : apt.build_year ? "실거래 건축연도" : null,
+      households: apt.households,
+      buildings: apt.buildings,
+      sources: [...data.files.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
+    };
+  }
+  const off = data.files.officetel?.complexes.complexes.find((c) => c.officetel_id === id);
+  if (off) {
+    const year = b?.approvedYear ?? off.build_year ?? null;
+    return {
+      id,
+      name: off.name,
+      dong: off.dong_name,
+      dongCode: off.bjd_code,
+      kind: "오피스텔",
+      builtYear: year,
+      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : off.build_year ? "실거래 건축연도 최빈값" : null,
+      households: null,
+      buildings: null,
+      sources: [...data.files.officetel.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
+    };
+  }
+  return null;
+}
+
+// src/config/glossary.ts
+var S02_ASSET_PART_LABELS = ["보유 현금·예금", "처분할 자산", "기존 집을 팔거나 보증금을 돌려받을 금액"];
+var ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(", ")})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
+var ASSETS_TOTAL_LABEL = "보유 자산(합계)";
+var ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${ASSETS_TOTAL_LABEL}을 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
+var MONEY_TERM_FORBIDDEN = ["내 자본", "투입금", "자기 자금", "자기자금"];
+
+// src/lib/wording.ts
+var FORBIDDEN_WORDS = [
+  "적정가",
+  "감정가",
+  "평가액",
+  "추천",
+  "저평가",
+  "고평가",
+  "유망",
+  "유리",
+  "불리",
+  "사세요",
+  "사야",
+  "보장",
+  "확실",
+  // P8: 계획·사업 고시를 보여 주는 화면(S12)
+  "호재",
+  "수혜",
+  "살 만한",
+  // P9: 받는 보증금(전세·월세를 놓고 사는 경우) — "전세를 놓고 사는 경우"로 쓴다
+  "갭투자",
+  "효율적",
+  // P10: 오피스텔 — '전용 n㎡대 오피스텔'로 쓴다
+  "아파텔",
+  // P12: 전월세 기준치(S01)·동네 전월세 범위 — 숫자와 건수만, 가격 판단 문구 없이
+  "적당",
+  "싸다",
+  "비싸다",
+  // P15: 자금 구성 도우미(대출 액수별 비교) — 행에 판단 표시를 붙이지 않는다
+  "안전",
+  "무리",
+  // P16: 주가지수 비교 기준 — 과거 연평균은 앞으로의 수익이 아니다
+  "우량주",
+  "수익 보장",
+  "더 낫다",
+  // P17: 교육 인프라 — 숫자(직선거리·개수)와 이름만
+  "학군 좋은",
+  "명문",
+  "선호 학군",
+  "교육 특구",
+  // P18: 중개사무소·통화 준비 — 사무소에 점수·순위를 매기지 않고, 협상 요령을 넣지 않는다
+  "추천 중개사",
+  "우수",
+  "최저 수수료",
+  "협상 팁",
+  // P24 B-1: '내 돈'은 현금·자기자본·필요한 내 돈 세 이름만(config/glossary.ts)
+  ...MONEY_TERM_FORBIDDEN,
+  // P29 I(계획서 1장): 신호등은 평가가 아니라 "내가 고른 조건과 비교한 분류"
+  "부적합",
+  "추천 단지",
+  // P32 I: '적합'도 금지(화면·결과 파일에 '적합성'을 포함해 쓰인 곳이 없음을 확인, 2026-11-20). 신호등 화면 말은 lib/fitView 4가지만
+  "적합",
+  // P34 E-1: 건물 나이는 사실(준공 n년·연한)만. 사업 가능 여부·가치 해석 금지
+  "재건축 가능",
+  "재건축 확정",
+  "투자 가치"
+];
+var FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "적정"];
+
+// src/mcp/tools.ts
+var MCP_MAX_BODY = 32 * 1024;
+var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
+var FORM_GUIDE = [
+  "사용자가 대화에서 직접 말한 값만 said: true로 표시해 주세요.",
+  "모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.",
+  "값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).",
+  "보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.",
+  "build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요."
+];
+var TOOL_TEXT = {
+  get_condition_form: {
+    title: "조건 양식 보기",
+    description: "프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지를 알려 줘요. 대화에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요."
+  },
+  build_condition_link: {
+    title: "조건 링크 만들기",
+    description: "채운 조건으로 프로피디아 조건 링크를 만들어요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 이 서버는 아무것도 저장하지 않아요."
+  },
+  count_matching: {
+    title: "조건으로 단지 수 세기",
+    description: "채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요."
+  },
+  get_complex: {
+    title: "단지 한 곳 보기",
+    description: "단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요."
+  }
+};
+var FieldInput = z5.strictObject({ value: z5.unknown(), said: z5.boolean().optional() });
+var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
+var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
+var ComplexIdInputSchema = z5.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
+function fieldsToEntries(fields, data) {
+  const entries = {};
+  const dropped = [];
+  const dongCode = dongResolverOf(data.files);
+  const drop2 = (key, reason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
+  for (const [key, f] of Object.entries(fields)) {
+    if (!conditionDef(key)) {
+      drop2(key, "unknown_key");
+      continue;
+    }
+    if (!isLinkableKey(key)) {
+      drop2(key, "not_allowed");
+      continue;
+    }
+    if (f.value === null || f.value === void 0 || f.value === "") continue;
+    const v = formToProfileValue(key, f.value, { dongCode });
+    if (!v) {
+      drop2(key, "bad_value");
+      continue;
+    }
+    entries[key] = { value: v.value, s: f.said === true ? "said" : "llm" };
+  }
+  return { entries, dropped };
+}
+function getConditionForm(data) {
+  const f = toFormSchema();
+  const fields = f.fields.map((x) => x.key === "conditions.dongs" ? { ...x, options: dongOptions(data.files) } : x);
+  return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
+}
+var LINK_NOTE = "이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.";
+function buildConditionLink(fields, origin, data) {
+  const { entries, dropped } = fieldsToEntries(fields, data);
+  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
+}
+var COUNT_NOTE = "신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요. 보유 자산 같은 돈 정보는 받지 않아, 앱에서 넣기 전에는 예산을 모르는 단지가 노랑으로 보여요.";
+function countMatching(fields, dong, data) {
+  const { entries, dropped } = fieldsToEntries(fields, data);
+  return { ...countForEntries(entries, data, { dong }), dropped, note: COUNT_NOTE };
+}
+function getComplex(id, data) {
+  return complexFacts(id, data) ?? { found: false, text: "이 id의 단지를 찾지 못했어요" };
+}
+
+// src/config/publicOrigin.ts
+var DEFAULT_PUBLIC_ORIGIN = "https://propedia-prototype.vercel.app";
+
+// src/mcp/server.ts
+var MCP_SERVER_NAME = "propedia-conditions";
+var MCP_SERVER_VERSION = "0.41.0";
+var CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Max-Age": "600"
+};
+var isLocal = (u) => u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1");
+function originFor(req, allowed, publicOrigin) {
+  const prod = (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, "");
+  let reqOrigin;
+  try {
+    const host = req.headers.get("host");
+    const u = new URL(req.url);
+    reqOrigin = new URL(host ? `${u.protocol}//${host}` : u.origin);
+    if (req.headers.get("x-forwarded-proto") === "https") reqOrigin.protocol = "https:";
+  } catch {
+    return prod;
+  }
+  const o = reqOrigin.origin;
+  const list = allowed && allowed.length ? allowed.map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean) : [prod];
+  if (list.includes(o)) return o;
+  if ((!allowed || !allowed.length) && isLocal(reqOrigin)) return o;
+  return prod;
+}
+var jsonRpcError = (status, code, message) => new Response(JSON.stringify({ jsonrpc: "2.0", error: { code, message }, id: null }), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS }
+});
+var withCors = (res) => {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS_HEADERS)) h.set(k, v);
+  h.set("Cache-Control", "no-store");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
+var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
+function createMcpServer(data, origin, log) {
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
+  const timed = async (tool, run2) => {
+    const t0 = Date.now();
+    try {
+      return asText(run2(await data()));
+    } finally {
+      log({ tool, ms: Date.now() - t0 });
+    }
+  };
+  const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+  server.registerTool("get_condition_form", { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed("get_condition_form", (d) => getConditionForm(d)));
+  server.registerTool(
+    "build_condition_link",
+    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
+    ({ fields }) => timed("build_condition_link", (d) => buildConditionLink(fields, origin, d))
+  );
+  server.registerTool(
+    "count_matching",
+    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
+    ({ fields, dong }) => timed("count_matching", (d) => countMatching(fields, dong ?? null, d))
+  );
+  server.registerTool(
+    "get_complex",
+    { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
+    ({ id }) => timed("get_complex", (d) => getComplex(id, d))
+  );
+  return server;
+}
+async function handleMcpRequest(req, deps) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS_HEADERS } });
+  if (req.method !== "POST") return jsonRpcError(405, -32e3, "이 서버는 상태 없이 POST만 받아요");
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > MCP_MAX_BODY) return jsonRpcError(413, -32e3, "요청이 너무 커요(32KB 이하)");
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > MCP_MAX_BODY) return jsonRpcError(413, -32e3, "요청이 너무 커요(32KB 이하)");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return jsonRpcError(400, -32700, "요청을 읽지 못했어요(JSON 형식이 아니에요)");
+  }
+  const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
+  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
+  const server = createMcpServer(() => deps.loadData(origin), origin, log);
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
+  try {
+    await server.connect(transport);
+    const fwd = new Request(req.url, { method: "POST", headers: { "content-type": "application/json", accept: req.headers.get("accept") ?? "application/json, text/event-stream" }, body: raw });
+    const res = await transport.handleRequest(fwd, { parsedBody: parsed });
+    return withCors(res);
+  } catch {
+    return jsonRpcError(500, -32603, "처리하지 못했어요");
+  } finally {
+    void server.close().catch(() => void 0);
+  }
+}
+var parseAllowedOrigins = (v) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+// src/mcp/data.ts
+var MCP_DATA_FILES = {
+  rules: "rules.json",
+  rates: "rates.json",
+  mortgage: "products/mortgage.json",
+  credit: "products/credit.json",
+  indices: "indices.json",
+  regulations: "regulations.json",
+  complexes: "gangnam/complexes.json",
+  estimates: "gangnam/estimates.json",
+  rents: "gangnam/rent-compare.json",
+  index: "gangnam/index.json",
+  gosi: "gangnam/gosi.json",
+  education: "gangnam/complex-education.json",
+  offComplexes: "gangnam/officetels-complexes.json",
+  offEstimates: "gangnam/officetel-estimates.json",
+  offRents: "gangnam/officetel-rent-compare.json",
+  buildings: "gangnam/complex-buildings.json"
+};
+var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
+async function assembleData(read, today = todaySeoul()) {
+  const F = MCP_DATA_FILES;
+  const opt = async (rel) => {
+    try {
+      return await read(rel);
+    } catch {
+      return null;
+    }
+  };
+  const [rules, rates, mortgage, credit, indices, regulations, complexes, estimates, rents, index, gosi, education, offC, offE, offR, buildings] = await Promise.all([
+    read(F.rules),
+    opt(F.rates),
+    opt(F.mortgage),
+    opt(F.credit),
+    opt(F.indices),
+    opt(F.regulations),
+    read(F.complexes),
+    read(F.estimates),
+    opt(F.rents),
+    opt(F.index),
+    opt(F.gosi),
+    opt(F.education),
+    opt(F.offComplexes),
+    opt(F.offEstimates),
+    opt(F.offRents),
+    opt(F.buildings)
+  ]);
+  return {
+    rules: rules.rules,
+    rates,
+    products: [...mortgage?.products ?? [], ...credit?.products ?? []],
+    indices,
+    files: {
+      complexes,
+      estimates,
+      rents,
+      index,
+      gosi,
+      education,
+      officetel: offC && offE ? { complexes: offC, estimates: offE, rents: offR } : null,
+      regulations
+    },
+    buildings,
+    today
+  };
+}
+function httpDataLoader(fetchFn = fetch) {
+  const cache2 = /* @__PURE__ */ new Map();
+  return (origin) => {
+    const key = `${origin}|${todaySeoul()}`;
+    let p = cache2.get(key);
+    if (!p) {
+      p = assembleData(async (rel) => {
+        const r = await fetchFn(`${origin.replace(/\/+$/, "")}/data/${rel}`);
+        if (!r.ok) throw new Error(`자료를 받지 못했어요: ${rel}`);
+        return r.json();
+      });
+      cache2.set(key, p);
+      p.catch(() => cache2.delete(key));
+    }
+    return p;
+  };
+}
+
+// src/mcp/entry.ts
+var loader = httpDataLoader();
+function handleRequestFromEnv(req, env) {
+  const deps = {
+    loadData: loader,
+    allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
+    publicOrigin: env.PUBLIC_ORIGIN ?? null
+  };
+  return handleMcpRequest(req, deps);
+}
+export {
+  handleRequestFromEnv
+};

@@ -44,6 +44,8 @@
     "future:check": "tsx scripts/future/check.ts",
     "future:build": "tsx scripts/future/build.ts",
     "future:fixture": "tsx scripts/future/build-fixture.ts",
+    "build:mcp": "tsx scripts/mcp/bundle.ts",
+    "mcp:smoke": "tsx scripts/mcp/smoke.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",
@@ -76,6 +78,7 @@
     "build:review": "npm run prebuild && npm run future:fixture && tsc && tsc -p tsconfig.map-tests.json && vite build --outDir dist-review --emptyOutDir --mode review && tsx scripts/check-dist-secrets.ts --dir dist-review"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@tanstack/react-query": "5.107.1",
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",

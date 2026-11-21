@@ -24,12 +24,14 @@ function apiFiles(dir = API): string[] {
   });
 }
 const rel = (p: string) => path.relative(ROOT, p).split(path.sep).join('/');
+/** P41 생성 파일(api/ 밖을 import하지 않는 한 파일 묶음) */
+const GENERATED_JS = ['api/_lib/mcpBundle.js'];
 const topLevel = () => apiFiles().filter((p) => path.dirname(p) === API);
 const importSpecs = (src: string) => [...src.matchAll(/^\s*(?:import|export)\b[^'"]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
 
 describe('P27 서버 함수 형식', () => {
-  it('함수 파일은 api/ 바로 아래 두 개, 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
-    expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/parcel-at.ts']);
+  it('함수 파일은 api/ 바로 아래 세 개(P41 api/mcp.ts 더함), 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
+    expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/mcp.ts', 'api/parcel-at.ts']);
     for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/_lib\//);
   });
 
@@ -39,7 +41,9 @@ describe('P27 서버 함수 형식', () => {
       for (const spec of importSpecs(src)) {
         if (!spec.startsWith('.')) continue;
         expect(spec, `${rel(p)}: ${spec}`).toMatch(/\.js$/);
-        const target = path.resolve(path.dirname(p), spec.replace(/\.js$/, '.ts'));
+        // P41: api/_lib/mcpBundle.js는 npm run build:mcp가 만든 생성 파일(.js 그대로, 타입은 .d.ts) — 그 밖은 같은 이름의 .ts가 있어야 한다
+        const asJs = path.resolve(path.dirname(p), spec);
+        const target = GENERATED_JS.includes(rel(asJs)) ? asJs : path.resolve(path.dirname(p), spec.replace(/\.js$/, '.ts'));
         expect(fs.existsSync(target), `${rel(p)}: ${spec}`).toBe(true);
         expect(target.startsWith(API + path.sep), `${rel(p)}: ${spec}`).toBe(true);
       }
@@ -59,6 +63,7 @@ describe('P27 서버 함수 형식', () => {
     try {
       fs.writeFileSync(path.join(out, 'package.json'), '{"type":"module"}');
       for (const p of apiFiles()) {
+        if (p.endsWith('.d.ts')) continue;
         const js = transformSync(fs.readFileSync(p, 'utf8'), { loader: 'ts', format: 'esm', target: 'node20' }).code;
         const dest = path.join(out, path.relative(API, p).replace(/\.ts$/, '.js'));
         fs.mkdirSync(path.dirname(dest), { recursive: true });

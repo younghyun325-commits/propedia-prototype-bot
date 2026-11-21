@@ -100,16 +100,19 @@ export default function DashboardPage() {
   const empty = useConditionsEmpty();
   const popupOpen = useConditionUi((s) => !!s.popup);
   const autoOpened = useConditionUi((s) => s.firstAutoOpened);
+  // P41 C-3: 조건 링크(#c=)로 들어오면 미리보기가 먼저다 — 첫 방문 팝업을 그 위에 띄우지 않는다
+  const linkOpen = useConditionUi((s) => !!s.linkPreview || !!s.aiSheet);
   const Map = SCREEN_COMPONENTS.S13.Component;
 
   // P40 0-C 저절로 열리는 때 1: 첫 방문(조건이 하나도 없음). [나중에]·닫기로 닫으면 uiPrefs에 기억해 다시 저절로 열지 않는다.
   // 같은 실행에서 화면을 다시 그려도 한 번만(firstAutoOpened)
   useEffect(() => {
-    if (empty && !dismissed && !popupOpen && !autoOpened) {
+    const hasLink = typeof window !== 'undefined' && /(^#|&)c=/.test(window.location.hash);
+    if (empty && !dismissed && !popupOpen && !autoOpened && !linkOpen && !hasLink) {
       useConditionUi.setState({ firstAutoOpened: true });
       openQuestionPopup('first', null);
     }
-  }, [empty, dismissed, popupOpen, autoOpened]);
+  }, [empty, dismissed, popupOpen, autoOpened, linkOpen]);
   useEffect(() => () => useAppLayer.setState({ dashOverlay: null }), []);
   // P39 D-2 '동별' 탭 [질문으로 채우기] = 빈 칸 팝업(수동)
   useEffect(() => {

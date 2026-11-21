@@ -214,6 +214,8 @@ export interface PasteOutcome {
   derived: number;
   /** 받지 않은 칸(돈·대출처럼 AI로 받지 않는 칸, 덮을 수 없는 칸, 형식이 틀린 칸) */
   rejected: string[];
+  /** P41 넣은 묶음 id(10초 [되돌리기]). 넣은 것이 없으면 null */
+  batchId: string | null;
 }
 
 /**
@@ -236,9 +238,9 @@ export function applyPastedConditions(entries: readonly PastedCondition[]): Past
     }
     changes.push({ key: e.key, value: e.value, source });
   }
-  const out = changes.length ? applyConditionChanges(changes, 'ai') : { appliedKeys: [], derived: [] as Patch[] };
+  const out = changes.length ? applyConditionChanges(changes, 'ai') : { appliedKeys: [], derived: [] as Patch[], batch: null };
   const accepted = new Set(changes.map((c) => c.key));
-  return { filled: accepted.size, derived: out.derived.filter((x) => !x.clear).length, rejected };
+  return { filled: accepted.size, derived: out.derived.filter((x) => !x.clear).length, rejected, batchId: out.batch?.id ?? null };
 }
 
 /** 묶음 되돌리기(값·출처·잠금 함께) */

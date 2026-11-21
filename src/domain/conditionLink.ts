@@ -1,0 +1,259 @@
+/**
+ * P41 C 조건 링크(`#c=`) 읽기·쓰기 한 곳(D65). 브라우저 전용 코드(window·DOM·zustand)를 쓰지 않는다 — 앱과 서버 함수(api/mcp)가 같은 함수를 쓴다.
+ *
+ * - v2: `#c=2.<payload>`. payload = base64url(UTF-8 JSON) — 짧은 키 → [값, 출처 글자]. 출처는 said(s)·llm(l)·user(u)만 담는다
+ *   (derived·default는 담지 않음 — 받는 쪽 규칙표가 다시 정한다). 선호 조건 값은 m(꼭)·n(있으면 좋음)·x(고르지 않음).
+ * - v1: `#c=<base64url(JSON {v:1, fields:{키: 값}})>`(P31 serializeForShare 모양, 출처 없음). 읽을 때 출처는 llm('AI가 채움' — 사용자가
+ *   고른 것처럼 보이지 않게, P40 D55의 '알 수 없으면 llm'과 같은 원칙, D66). 화면 머리 문구는 v1이면 늘 "공유받은 조건 링크예요".
+ * - 받는 항목: conditionForm에서 aiFill이고 링크로 받을 수 있는 항목(engine/conditions/fields allowLink, 돈·대출 아님)만.
+ *   모르는 키·형식이 틀린 값·돈·대출 칸은 버리고 버린 목록(dropped)을 돌려준다. 이름·연락처 같은 개인정보 칸은 없다(조건 값만).
+ * - 짧은 키 표(SHORT_KEYS)는 한 번 정하면 바꾸지 않는다(옛 링크가 열려야 하므로). 선호 조건은 'p' + 선호 id.
+ */
+import { CONDITION_DEFS, conditionDef } from './conditionForm';
+import { fieldDef } from '../engine/conditions/fields';
+import type { ConditionProfile, Source } from '../engine/conditions/types';
+import { PREFERENCES } from '../config/preferences';
+
+export const LINK_HASH_KEY = 'c';
+export const LINK_VERSION = 2;
+export const LINK_MAX_INPUT = 20_000;
+
+export type LinkSource = 'said' | 'llm' | 'user';
+export const LINK_SOURCES: readonly LinkSource[] = ['said', 'llm', 'user'];
+const SRC_CODE: Record<LinkSource, string> = { said: 's', llm: 'l', user: 'u' };
+const CODE_SRC: Record<string, LinkSource> = { s: 'said', l: 'llm', u: 'user' };
+
+/** 프로필 값으로 바꾼 링크 항목 */
+export interface LinkEntry {
+  value: unknown;
+  s: LinkSource;
+}
+export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source';
+export const DROP_REASON_TEXT: Record<DropReason, string> = {
+  unknown_key: '모르는 항목이에요',
+  not_allowed: '돈·대출 정보는 링크로 받지 않아요',
+  bad_value: '값의 형식이 맞지 않아요',
+  bad_source: '누가 정한 값인지 알 수 없어요',
+};
+export interface DroppedEntry {
+  key: string;
+  reason: DropReason;
+}
+export interface ParsedLink {
+  version: 1 | 2;
+  entries: Record<string, LinkEntry>;
+  dropped: DroppedEntry[];
+}
+export type LinkReadResult = { ok: true; link: ParsedLink } | { ok: false; reason: 'empty' | 'bad_format' | 'too_long' };
+
+/** 짧은 키(바꾸지 않음) */
+export const SHORT_KEYS: Readonly<Record<string, string>> = {
+  'listing.use': 'u',
+  'conditions.moveIn': 'm',
+  'listing.assetTypes': 't',
+  'regions.band': 'b',
+  'regions.officetelBand': 'o',
+  'conditions.dongs': 'd',
+  ...Object.fromEntries(PREFERENCES.map((p) => [`pref.${p.id}`, `p${p.id}`])),
+};
+const LONG_KEYS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k]));
+
+/** 링크·AI로 받을 수 있는 항목(돈·대출 아님) */
+export function isLinkableKey(key: string): boolean {
+  const d = conditionDef(key);
+  const f = fieldDef(key);
+  return !!d && !!f && d.aiFill && f.allowLink && f.allowAi && !f.sensitive;
+}
+export const LINKABLE_KEYS: readonly string[] = CONDITION_DEFS.map((d) => d.key).filter(isLinkableKey);
+
+const isPrefKey = (k: string) => k.startsWith('pref.');
+
+// ── 양식 값(conditionForm 선택지 값) ↔ 프로필 값 ────────────────────
+
+export type DongResolver = (nameOrCode: string) => string | null;
+
+/** 양식 값(AI·붙여넣기·MCP가 보내는 값) → 프로필 값. 틀리면 null */
+export function formToProfileValue(key: string, form: unknown, opts: { dongCode?: DongResolver } = {}): { value: unknown } | null {
+  const f = fieldDef(key);
+  if (!f) return null;
+  let v: unknown = form;
+  if (isPrefKey(key)) {
+    if (form === 'must' || form === 'nice') v = { selected: true, level: form };
+    else if (form === 'off') v = { selected: false, level: 'must' };
+    else if (form && typeof form === 'object') v = form; // 이미 프로필 모양이면 그대로 검사
+    else return null;
+  } else if (key === 'conditions.dongs') {
+    const arr = Array.isArray(form) ? form : typeof form === 'string' ? [form] : null;
+    if (!arr) return null;
+    const codes: string[] = [];
+    for (const x of arr) {
+      if (typeof x !== 'string') return null;
+      const c = /^\d{10}$/.test(x.trim()) ? x.trim() : (opts.dongCode?.(x.trim()) ?? null);
+      if (!c) return null;
+      if (!codes.includes(c)) codes.push(c);
+    }
+    v = codes;
+  } else {
+    const d = conditionDef(key);
+    if (d?.kind === 'multi' && typeof form === 'string') v = [form];
+    if (d?.kind === 'multi' && Array.isArray(v)) v = [...new Set(v as unknown[])];
+  }
+  return f.schema.safeParse(v).success && v !== null && !(Array.isArray(v) && v.length === 0) ? { value: v } : null;
+}
+
+/** 프로필 값 → 양식 값(안내·표시용) */
+export function profileToFormValue(key: string, value: unknown): unknown {
+  if (isPrefKey(key) && value && typeof value === 'object') {
+    const p = value as { selected?: boolean; level?: string };
+    return p.selected ? p.level : 'off';
+  }
+  return value;
+}
+
+// ── 프로필 → 링크 항목 ──────────────────────────────
+
+/** 프로필에서 링크에 담을 항목: 받을 수 있는 칸 중 출처가 user·said·llm이고 값이 있는 것('해당 없음' 제외) */
+export function profileToLinkEntries(profile: ConditionProfile): Record<string, LinkEntry> {
+  const out: Record<string, LinkEntry> = {};
+  for (const key of LINKABLE_KEYS) {
+    const f = profile.fields[key];
+    if (!f || f.na || f.value === null || f.value === undefined) continue;
+    if (!(LINK_SOURCES as readonly string[]).includes(f.source)) continue;
+    if (Array.isArray(f.value) && f.value.length === 0) continue;
+    out[key] = { value: f.value, s: f.source as LinkSource };
+  }
+  return out;
+}
+
+// ── 인코딩(UTF-8 → base64url, node·브라우저 공통 btoa/atob) ────────────────
+
+function b64urlEncode(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(s: string): string | null {
+  try {
+    const norm = s.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(norm + '='.repeat((4 - (norm.length % 4)) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+const PREF_CODE: Record<string, string> = { must: 'm', nice: 'n', off: 'x' };
+const CODE_PREF: Record<string, string> = { m: 'must', n: 'nice', x: 'off' };
+
+/** 링크 항목 → `2.<payload>`(키 순서는 SHORT_KEYS 순서로 고정 — 같은 조건이면 같은 링크) */
+export function encodeLink(entries: Readonly<Record<string, LinkEntry>>): string {
+  const obj: Record<string, [unknown, string]> = {};
+  for (const key of Object.keys(SHORT_KEYS)) {
+    const e = entries[key];
+    if (!e || !isLinkableKey(key)) continue;
+    const v = isPrefKey(key) ? PREF_CODE[String(profileToFormValue(key, e.value))] : e.value;
+    if (v === undefined) continue;
+    obj[SHORT_KEYS[key]!] = [v, SRC_CODE[e.s]];
+  }
+  return `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+}
+
+/** 절대 주소 조건 링크(대시보드 `/`에 해시) */
+export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>): string {
+  return `${origin.replace(/\/+$/, '')}/#${LINK_HASH_KEY}=${encodeLink(entries)}`;
+}
+
+/** 붙여 넣은 글·주소·해시에서 `c=` 값만(없으면 null) */
+export function extractLinkPayload(input: string): string | null {
+  const m = /(?:^|[#&?\s])c=([A-Za-z0-9._~%-]+)/.exec(input.trim());
+  if (m) {
+    try {
+      return decodeURIComponent(m[1]!);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** 링크 하나 받기: 프로필 값 검사, 틀린 것은 버린 목록 */
+function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink): void {
+  if (!fieldDef(key) || !conditionDef(key)) {
+    out.dropped.push({ key, reason: 'unknown_key' });
+    return;
+  }
+  if (!isLinkableKey(key)) {
+    out.dropped.push({ key, reason: 'not_allowed' });
+    return;
+  }
+  if (typeof s !== 'string' || !(LINK_SOURCES as readonly string[]).includes(s)) {
+    out.dropped.push({ key, reason: 'bad_source' });
+    return;
+  }
+  const v = formToProfileValue(key, value);
+  if (!v) {
+    out.dropped.push({ key, reason: 'bad_value' });
+    return;
+  }
+  out.entries[key] = { value: v.value, s: s as LinkSource };
+}
+
+/**
+ * 조건 링크 읽기(v1·v2). input은 절대 주소·`#c=…`·`c=…`·payload 그대로 모두 받는다.
+ * 읽지 못하면 { ok: false } — 부르는 쪽은 지금 조건을 그대로 둔다.
+ */
+export function readConditionLink(input: string): LinkReadResult {
+  if (!input || !input.trim()) return { ok: false, reason: 'empty' };
+  if (input.length > LINK_MAX_INPUT) return { ok: false, reason: 'too_long' };
+  const payload = extractLinkPayload(input) ?? input.trim();
+  if (payload.startsWith(`${LINK_VERSION}.`)) {
+    const json = b64urlDecode(payload.slice(2));
+    if (json === null) return { ok: false, reason: 'bad_format' };
+    let obj: unknown;
+    try {
+      obj = JSON.parse(json);
+    } catch {
+      return { ok: false, reason: 'bad_format' };
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, reason: 'bad_format' };
+    const out: ParsedLink = { version: 2, entries: {}, dropped: [] };
+    for (const [short, pair] of Object.entries(obj as Record<string, unknown>)) {
+      const key = LONG_KEYS[short];
+      if (!key) {
+        out.dropped.push({ key: short, reason: 'unknown_key' });
+        continue;
+      }
+      if (!Array.isArray(pair) || pair.length !== 2) {
+        out.dropped.push({ key, reason: 'bad_value' });
+        continue;
+      }
+      const [raw, code] = pair as [unknown, unknown];
+      const value = isPrefKey(key) ? (typeof raw === 'string' ? CODE_PREF[raw] : undefined) : raw;
+      acceptEntry(key, value, typeof code === 'string' ? CODE_SRC[code] : undefined, out);
+    }
+    return { ok: true, link: out };
+  }
+  // v1: base64url(JSON {v:1, fields})
+  const json = b64urlDecode(payload);
+  if (json === null) return { ok: false, reason: 'bad_format' };
+  let obj: unknown;
+  try {
+    obj = JSON.parse(json);
+  } catch {
+    return { ok: false, reason: 'bad_format' };
+  }
+  const o = obj as { v?: unknown; fields?: unknown };
+  if (!o || typeof o !== 'object' || o.v !== 1) return { ok: false, reason: 'bad_format' };
+  const out: ParsedLink = { version: 1, entries: {}, dropped: [] };
+  if (o.fields && typeof o.fields === 'object' && !Array.isArray(o.fields))
+    for (const [key, value] of Object.entries(o.fields as Record<string, unknown>)) acceptEntry(key, value, 'llm', out);
+  return { ok: true, link: out };
+}
+
+/** "AI가 만든 조건 링크"인가(v2이고 AI가 채움·내가 말함 항목이 하나라도 있음) */
+export const isAiLink = (l: ParsedLink): boolean => l.version === 2 && Object.values(l.entries).some((e) => e.s === 'llm' || e.s === 'said');
+
+/** 링크 출처 → 프로필 출처(같은 이름) */
+export const linkSourceToProfile = (s: LinkSource): Source => s;

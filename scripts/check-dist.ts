@@ -7,6 +7,7 @@
  *   - 사람 검수 파일(*.yaml·*.csv)과 원자료 표식
  *   - P13: vendor/ 원본 지도 코드(옮기지 않은 TopBar·타임라인 표식), 원본 서버 경로(/api/v1/), 원문 쪽 이미지 경로(/pages/D),
  *     배경 지도 키 이름·개발 미들웨어(vite.config.ts, 개발 서버 전용)
+ * P41: 원격 MCP 서버 코드(MCP_DIST_NEEDLES — SDK·서버 처리·api/_lib 묶음)가 dist에 없어야 한다.
  * P26 H-06: FEATURES.refLayers가 false면 공식 참고 레이어 2종(REF_LAYER_DIST_FILES)이 dist에 없어야 한다.
  * 문자열 검색만 한다(파일을 고치지 않는다).
  * P15 A-4: 첫 화면 JS(index.html 엔트리 + 정적 import, 동적 import 제외) gzip 합계를 출력하고
@@ -37,6 +38,23 @@ export const FUTURE_FIXTURE_NEEDLES = [
 ] as const;
 
 /** dist 파일 내용에 있으면 안 되는 문자열 */
+/**
+ * P41 D-1 서버 함수 코드가 앱 묶음(dist)에 들어가면 안 된다: MCP SDK·서버 처리·api/ 도움 파일 표식.
+ * 앱 화면(설정 '내 AI 연결')은 MCP 주소 `/api/mcp` 글자만 보이므로 그 글자는 표식에 넣지 않는다.
+ */
+export const MCP_DIST_NEEDLES = [
+  '@modelcontextprotocol',
+  'WebStandardStreamableHTTPServerTransport',
+  'McpServer',
+  'registerTool',
+  'handleMcpRequest',
+  'handleRequestFromEnv',
+  'mcpBundle',
+  'api/_lib',
+  'propedia-conditions',
+  'build_condition_link',
+];
+
 export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[] }[] = [
   ...[
     '/dev/rules',
@@ -95,6 +113,7 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'VWORLD_DOMAIN', why: '브이월드 서비스 URL 환경 변수 이름(서버 전용)' },
   { needle: 'getLandUseAttr', why: '브이월드 토지 API 호출 코드(서버 전용)' },
   { needle: 'api.vworld.kr/ned', why: '브이월드 데이터 API 주소(서버 전용)' },
+  ...MCP_DIST_NEEDLES.map((needle) => ({ needle, why: 'P41 원격 MCP 서버 코드(api/·src/mcp — 서버 함수 묶음에만)' })),
 ];
 
 /** dist에 있으면 안 되는 파일 이름 패턴 */

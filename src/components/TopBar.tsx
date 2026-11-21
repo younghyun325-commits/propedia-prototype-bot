@@ -20,6 +20,7 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
   const updatedAt = useAnalysisStore((s) => s.updatedAt);
   const now = useNow(30_000);
   const saved = formatSavedAgo(updatedAt, now);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
 
   const flow = useFlowState();
   const pathLength = progressLength(flow);
@@ -62,9 +63,28 @@ export default function TopBar({ current }: { current: ScreenDef | undefined }) 
         <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="기록">
           <IconHistory />
         </button>
-        <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="공유">
+        <button
+          type="button"
+          className="rounded-control p-2 hover:bg-surface"
+          aria-label="공유"
+          title="조건 링크 복사"
+          onClick={() => {
+            // P41 C-2: 누를 때만 받는다(첫 화면 묶음에 엔진을 넣지 않음). 클립보드에 조건 링크 v2만, 돈·대출 정보는 넣지 않는다
+            void import('../lib/shareLink').then(async (m) => {
+              const r = await m.copyConditionLink();
+              setShareMsg(r.text);
+              setTimeout(() => setShareMsg(null), 3000);
+            });
+          }}
+          data-testid="topbar-share"
+        >
           <IconShare />
         </button>
+        {shareMsg && (
+          <span role="status" className="hidden whitespace-nowrap text-xs text-ink-muted @[720px]:inline" data-testid="topbar-share-status">
+            {shareMsg}
+          </span>
+        )}
         <button type="button" className="rounded-control p-2 hover:bg-surface" aria-label="더 보기">
           <IconMore />
         </button>

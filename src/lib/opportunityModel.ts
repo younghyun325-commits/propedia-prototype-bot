@@ -36,15 +36,8 @@ import {
 import { getRule } from '../engine/rules';
 import { fundingPlan } from '../engine/loan';
 import { isPending, type Result, type Trace } from '../engine/types';
-import {
-  LEGACY_RATE_SOURCE,
-  listingUse,
-  type AnalysisSections,
-  type BenchmarkChoice,
-  type DepositRateSource,
-  type PriceBasis,
-  type UseKind,
-} from '../store/analysis';
+import type { AnalysisSections, BenchmarkChoice, DepositRateSource, PriceBasis, UseKind } from '../store/analysis';
+import { LEGACY_RATE_SOURCE, listingUse } from '../store/sections';
 import type { FundingModel } from './fundingModel';
 import { formatManShort } from './money';
 
