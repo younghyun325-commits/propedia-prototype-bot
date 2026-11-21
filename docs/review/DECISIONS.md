@@ -590,3 +590,18 @@ GIS 파일에는 재건축으로 철거된 옛 건물이 남은 필지가 있어
 **권장**: 지금처럼.
 
 **영현님 답**:
+
+## D38 등록함 고시를 고시 자료·지도 피드에 잇는 방법 (P36 D-3 새 결정)
+
+**상태: 잠정 — 권장안으로 진행했어요. 영현님 확인 필요.**
+
+**현황**: gosi.json은 프로토타입에서 옮겨 오는 파일(import:gosi)이고, 지도 고시 피드는 원본 지도 스냅샷(public/data/map/feed.json, map:export가 만듦)이다. 둘 다 손으로 쓴 파일이 아니다.
+- gosi.json: documents 뒤에 `DI-<등록함 id>` 문서(origin 'inbox', project_ids)를 덧붙인다. future:build와 import:gosi가 같은 함수(`mergeInboxIntoGosi`)를 부른다. 기존 10건은 바꾸지 않는다.
+- 지도 피드: 스냅샷을 고치지 않고 `public/data/gangnam/gosi-feed-inbox.json`을 따로 두어 지도(useFeed)가 합쳐 보인다(날짜 최신순, 같은 고시 번호는 한 번만).
+- 연결 사업은 `project_ids`(배열 — 고시 하나가 사업 여럿을 다룰 수 있어 작업 지시의 `project_id`를 배열로 둠). 화면에서 쓰는 것은 P37.
+- 단지 연결(complex_links·link_basis)은 만들지 않았다. 미래 사업 도형으로 단지를 이으면 근거가 기존 세 값(필지 목록·도면 판독·대표 지번) 어디에도 딱 맞지 않아 P37에서 정한다.
+- 등록함 피드 항목에는 기한(deadline)·선택 대상(sel)이 없고 "최근 30일" 표시는 끈다(recent_30d false).
+
+**권장**: 지금처럼.
+
+**영현님 답**:

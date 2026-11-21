@@ -1,0 +1,171 @@
+/**
+ * P36 D 미래 자료 결과 만들기(순수 함수, tests/p36-future-build). 읽기·쓰기는 build.ts.
+ *  - futureProjectsFile: 사업 목록(숫자마다 값·출처·쪽·원문 주소, 검토 상태, 조감도 기록, 확인된 철거 id, 자료 기준일)
+ *  - futureBuildingsGeojson: A = 구역 도형 하나, B = 동마다 하나. 높이 = 고시 높이(m) → 없으면 층수 × future.floor_height_m(코드에 숫자를 쓰지 않음)
+ *  - demolishCandidates: 구역 안에 바닥 중심이 들어가는 지금 건물(stale 제외). 겹친 비율 20~80%는 경계에 걸친 건물로 따로 표시. yaml에는 넣지 않는다.
+ */
+import { canonicalStage, stageIndex } from '../../src/domain/projectStages';
+import type { FutureBuildingProps, FutureNumber, FutureProjectOut, FutureProjectsFile, FutureReviewStatus } from '../../src/data/future';
+import { bbox, centroid, inPolys, overlapRatio, roundPolys, type Poly } from './geo';
+import { ENVELOPE_FIELDS, type FutureProject, type InboxEntry, type Rendering } from './schema';
+import type { ValidateResult } from './validate';
+
+/** 경계에 걸친 건물(겹친 비율이 이 범위 안) */
+export const BOUNDARY_OVERLAP: readonly [number, number] = [0.2, 0.8];
+
+export interface BuildOptions {
+  /** future.floor_height_m 값(m). 규칙 값이 없으면 null — 고시 높이가 없는 사업은 실패 */
+  floorHeightM: number | null;
+  floorHeightVerified: boolean;
+  /** H-06(공식 참고 레이어 이용 조건)이 confirmed인가 */
+  h06Confirmed: boolean;
+}
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+export function heightOf(floors: number, gosiHeight: number | null, floorHeightM: number | null): { height_m: number; height_basis: FutureBuildingProps['height_basis'] } | null {
+  if (gosiHeight !== null) return { height_m: r1(gosiHeight), height_basis: 'gosi_m' };
+  if (floorHeightM === null) return null;
+  return { height_m: r1(floors * floorHeightM), height_basis: 'floors_x_rule' };
+}
+
+export const rightsHold = (p: FutureProject, o: BuildOptions) => p.geometry.rights === '공공누리 4유형' && !o.h06Confirmed;
+
+function numberOut(p: FutureProject, n: { value: number; source: string; page: number; kind?: string } | null | undefined): FutureNumber | null {
+  if (!n) return null;
+  const s = p.sources.find((x) => x.id === n.source)!;
+  return n.kind ? { value: n.value, source: n.source, page: n.page, url: s.url, kind: n.kind } : { value: n.value, source: n.source, page: n.page, url: s.url };
+}
+
+export function futureProjectsFile(v: Pick<ValidateResult, 'ready' | 'pending' | 'inbox' | 'renderings'>, o: BuildOptions): FutureProjectsFile {
+  const inboxById = new Map<string, InboxEntry>(v.inbox.map((g) => [g.id, g]));
+  const rendById = new Map<string, Rendering>(v.renderings.map((r) => [r.id, r]));
+  const projects: FutureProjectOut[] = [...v.ready]
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      stage: canonicalStage(p.kind, p.stage)!,
+      stage_index: stageIndex(p.kind, p.stage)!,
+      precision: p.precision as 'A' | 'B',
+      dong_codes: [...p.dong_codes],
+      numbers: Object.fromEntries(ENVELOPE_FIELDS.map((f) => [f, numberOut(p, p.envelope[f])])) as FutureProjectOut['numbers'],
+      sources: p.sources.map((s) => ({ id: s.id, type: s.type, title: s.title, date: s.date, url: s.url, gosi_no: s.gosi_ref ? (inboxById.get(s.gosi_ref)?.gosi_no ?? null) : null })),
+      review: { status: p.review.status, by: p.review.by, on: p.review.on },
+      renderings: p.renderings.map((id) => {
+        const r = rendById.get(id)!;
+        return {
+          id: r.id,
+          title: r.title,
+          publisher: r.publisher,
+          url: r.url,
+          date: r.date,
+          rights: r.rights,
+          image: r.rights === 'link_only' ? null : r.image,
+          permission_scope: r.permission?.scope ?? null,
+          caption_note: r.caption_note,
+        };
+      }),
+      demolish: [...p.demolish].sort(),
+      geometry_rights: p.geometry.rights,
+      rights_hold: rightsHold(p, o),
+      as_of: p.sources.map((s) => s.date).sort().at(-1)!,
+    }));
+  return {
+    source: 'data-src/future',
+    floor_height_rule: { rule_key: 'future.floor_height_m', m: o.floorHeightM, verified: o.floorHeightVerified },
+    counts: {
+      projects: projects.length,
+      pending: v.pending.length,
+      review_pending: projects.filter((p) => p.review.status === '검토 전').length,
+      rights_hold: projects.filter((p) => p.rights_hold).length,
+    },
+    pending: v.pending.map((x) => ({ id: x.id, missing: [...x.missing] })),
+    projects,
+  };
+}
+
+export interface FutureFeature {
+  type: 'Feature';
+  properties: FutureBuildingProps;
+  geometry: { type: 'Polygon'; coordinates: number[][][] } | { type: 'MultiPolygon'; coordinates: number[][][][] };
+}
+
+const geomOf = (polys: Poly[]): FutureFeature['geometry'] => {
+  const r = roundPolys(polys);
+  return r.length === 1 ? { type: 'Polygon', coordinates: r[0]! } : { type: 'MultiPolygon', coordinates: r };
+};
+
+/** 결과 도형. 높이를 정할 수 없으면(규칙 값 없음 + 고시 높이 없음) errors에 적고 그 도형은 뺀다 */
+export function futureBuildingsGeojson(
+  v: Pick<ValidateResult, 'ready' | 'zones' | 'footprints'>,
+  o: BuildOptions,
+  errors: string[],
+): { type: 'FeatureCollection'; features: FutureFeature[] } {
+  const features: FutureFeature[] = [];
+  for (const p of [...v.ready].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const common = { project_id: p.id, review_status: p.review.status as FutureReviewStatus, rights_hold: rightsHold(p, o) };
+    if (p.precision === 'A') {
+      const floors = p.envelope.max_floors!.value;
+      const h = heightOf(floors, p.envelope.height_m?.value ?? null, o.floorHeightM);
+      const z = v.zones.get(p.id);
+      if (!h) errors.push(`future/${p.id}.yaml: 고시 높이도 future.floor_height_m 규칙 값도 없어 높이를 정할 수 없어요`);
+      else if (z) features.push({ type: 'Feature', properties: { ...common, precision: 'A', floors, ...h }, geometry: geomOf(z) });
+    } else {
+      for (const b of p.buildings) {
+        const h = heightOf(b.floors.value, b.height_m?.value ?? null, o.floorHeightM);
+        const fp = v.footprints.get(`${p.id}/${b.id}`);
+        if (!h) errors.push(`future/${p.id}.yaml ${b.id}: 높이를 정할 수 없어요(규칙 값 없음)`);
+        else if (fp) features.push({ type: 'Feature', properties: { ...common, precision: 'B', building_id: b.id, floors: b.floors.value, ...h }, geometry: geomOf(fp) });
+      }
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+export interface ExistingBuilding {
+  id: string;
+  bjd: string;
+  h: number | null;
+  floors: number | null;
+  approved_year: number | null;
+  complex_id: string | null;
+  stale: boolean;
+  polys: Poly[];
+}
+
+export interface DemolishCandidate {
+  id: string;
+  bjd: string;
+  h: number | null;
+  floors: number | null;
+  approved_year: number | null;
+  complex_id: string | null;
+  /** 건물 바닥이 구역과 겹친 비율(0~1, 소수 둘째 자리, 12×12 표본) */
+  overlap: number;
+  /** 겹친 비율 20~80%: 구역 경계에 걸친 건물 */
+  boundary: boolean;
+}
+
+export function demolishCandidates(zone: readonly Poly[], buildings: readonly ExistingBuilding[]): DemolishCandidate[] {
+  const [x0, y0, x1, y1] = bbox(zone);
+  const out: DemolishCandidate[] = [];
+  for (const b of buildings) {
+    if (b.stale) continue;
+    const c = centroid(b.polys);
+    if (c[0] < x0 || c[0] > x1 || c[1] < y0 || c[1] > y1 || !inPolys(c, zone)) continue;
+    const overlap = Math.round(overlapRatio(b.polys, zone) * 100) / 100;
+    out.push({
+      id: b.id,
+      bjd: b.bjd,
+      h: b.h,
+      floors: b.floors,
+      approved_year: b.approved_year,
+      complex_id: b.complex_id,
+      overlap,
+      boundary: overlap >= BOUNDARY_OVERLAP[0] && overlap <= BOUNDARY_OVERLAP[1],
+    });
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+}

@@ -23,6 +23,9 @@ import YAML from 'yaml';
 import { GosiFileSchema, deadlineState } from '../src/data/gosi';
 import { ComplexesFileSchema } from '../src/data/gangnam';
 import { commitOutputs } from './lib/atomic';
+import { mergeInboxIntoGosi } from './future/gosiFeed';
+import { futurePaths } from './future/io';
+import { InboxSchema } from './future/schema';
 import {
   findCoordKeys,
   transformGosi,
@@ -34,6 +37,7 @@ import {
 
 const ROOT = process.cwd();
 export const GOSI_OUT = path.join(ROOT, 'public', 'data', 'gangnam', 'gosi.json');
+const INBOX_FILE = futurePaths(ROOT).inbox;
 export const GOSI_GZIP_MAX = 150 * 1024;
 
 /** 프로토타입 저장소 찾기: PRETOTYPE_DIR → ../propedia-pretotype-main → ../propedia-pretotype. 없으면 null */
@@ -265,7 +269,9 @@ async function main() {
     repo: path.basename(dir),
     commit: gitCommit(dir),
   });
-  const content = JSON.stringify(res.file) + '\n';
+  // P36 D-3 고시 등록함(data-src/manual/gosi-inbox.yaml) 문서를 덧붙인다(future:build와 같은 함수, 프로토타입 문서는 그대로)
+  const inbox = fs.existsSync(INBOX_FILE) ? InboxSchema.parse(YAML.parse(fs.readFileSync(INBOX_FILE, 'utf8'))) : [];
+  const content = JSON.stringify(mergeInboxIntoGosi(res.file, inbox).file) + '\n';
   commitOutputs([{ file: GOSI_OUT, content }], (tmp) => {
     const v: unknown = JSON.parse(fs.readFileSync(tmp.get(GOSI_OUT)!, 'utf8'));
     const p = GosiFileSchema.safeParse(v);

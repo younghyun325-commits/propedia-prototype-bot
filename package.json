@@ -42,6 +42,7 @@
     "gosi:fetch": "tsx scripts/future/gosi-fetch.ts",
     "gosi:extract": "tsx scripts/future/gosi-extract.ts",
     "future:check": "tsx scripts/future/check.ts",
+    "future:build": "tsx scripts/future/build.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
     "map:export": "tsx scripts/map/export-snapshot.ts",

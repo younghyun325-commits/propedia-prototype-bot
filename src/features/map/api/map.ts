@@ -245,13 +245,33 @@ export type FeedItem = {
   sel: string | null
   recent_30d: boolean
   source: TlSource | null
+  /** P36 D-3 고시 등록함에서 온 항목(gosi-feed-inbox.json)만: 원문 게시 페이지·연결된 미래 사업(화면에서 쓰는 것은 P37) */
+  source_url?: string
+  project_ids?: string[]
+  origin?: 'inbox'
+}
+/** P36 D-3 고시 등록함 항목(scripts/future/build.ts가 만듦, 지도 스냅샷 feed.json은 고치지 않음) */
+export const GOSI_INBOX_FEED_URL = '/data/gangnam/gosi-feed-inbox.json'
+type FeedFile = { as_of: string; total: number; items: FeedItem[] }
+/** 지도 피드 + 등록함 항목. 등록함 항목이 없으면 원래 피드 그대로(순서도 같음), 있으면 고시 번호가 겹치지 않는 것만 더해 날짜 최신순 */
+export function mergeInboxFeed(base: FeedFile, extra: readonly FeedItem[]): FeedFile {
+  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, '')
+  const have = new Set(base.items.map((i) => norm(i.gosi_no)).filter(Boolean))
+  const add = extra.filter((i) => !have.has(norm(i.gosi_no)))
+  if (!add.length) return base
+  const items = [...base.items, ...add].sort((a, b) => (a.published_at < b.published_at ? 1 : a.published_at > b.published_at ? -1 : 0))
+  return { ...base, total: base.total + add.length, items }
 }
 export const useFeed = () => {
   const asOf = useAsOf()
   return useQuery({
     queryKey: ['feed', asOf],
-    queryFn: ({ signal }) =>
-      getJson<{ as_of: string; total: number; items: FeedItem[] }>(snapshotPaths.feed, signal),
+    queryFn: async ({ signal }) => {
+      const base = await getJson<FeedFile>(snapshotPaths.feed, signal)
+      // 등록함 파일이 없거나 못 읽으면 원래 피드만(오류 띠를 띄우지 않음)
+      const extra = await getJson<{ items: FeedItem[] }>(GOSI_INBOX_FEED_URL, signal).then((x) => (Array.isArray(x?.items) ? x.items : []), () => [])
+      return mergeInboxFeed(base, extra)
+    },
     placeholderData: keepPreviousData,
   })
 }

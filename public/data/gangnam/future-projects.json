@@ -1,0 +1,16 @@
+{
+ "source": "data-src/future",
+ "floor_height_rule": {
+  "rule_key": "future.floor_height_m",
+  "m": 3,
+  "verified": false
+ },
+ "counts": {
+  "projects": 0,
+  "pending": 0,
+  "review_pending": 0,
+  "rights_hold": 0
+ },
+ "pending": [],
+ "projects": []
+}

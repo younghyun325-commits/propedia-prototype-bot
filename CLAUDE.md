@@ -525,6 +525,19 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   `-- --fix`는 줄바꿈만 LF로 바꾼다. .gitattributes가 ts·tsx·js·mjs·cjs·json·geojson·yaml·yml·md·css·html·csv·svg를 `text eol=lf`로 고정.
 - (P35) **테스트 환경**: 화면 없는 `.ts` 테스트는 node, `.tsx`만 jsdom(vite.config.ts `projects`). 브라우저가 필요한 `.ts`는 맨 위 `// @vitest-environment jsdom`. 테스트는 큰 건물 파일·GIS 원본을 읽지 않는다(p35-verify-steps).
   `npm run verify`(scripts/verify.ts)는 끝에 단계별 시간 표를 출력한다.
+- (P36) **미래 사업은 `data-src/future/<id>.yaml` 하나씩**(zod는 scripts/future/schema.ts — 앱은 src/data/future.ts 타입만, pdfjs·zod 스키마가 앱 묶음에 없음 tests/p36-bundle). 숫자마다 `{ value, source, page }`(D30),
+  검토는 사업 단위 `review { status: 검토 전 | 검토 끝, by, on }`(D31, 검토 끝이면 by·on 필수). 검사(scripts/future/validate.ts)는 실패 · 자료 대기(A인데 구역 도형이나 최고 층수 없음 → 결과에서 빼고 보고) · 경고(면적 10%·검토 전·출처 3년).
+  단계 이름은 src/domain/projectStages.ts 한 곳(용어 확인 전, H-56). 근거 수준 A·B만(C는 P43). **화면에 그리지 않는다(P37).** 원칙 5: 고시는 사람이 등록하고 포털을 자동으로 긁지 않는다.
+- (P36) `npm run future:build`(scripts/future/build.ts, 순수 build-core.ts) → public/data/gangnam/future-projects.json·future-buildings.geojson(git·배포 포함, 시각 칸 없음). A = 구역 하나, B = 동마다 하나,
+  `height_basis` gosi_m(고시 높이) | floors_x_rule(층수 × rules.yaml `future.floor_height_m` 3.0 — parked·확인 전, 코드에 숫자 없음, D32). 공공누리 4유형 도형 + H-06 확인 전이면 `rights_hold`(D33).
+  실패가 하나라도 있으면 아무 파일도 쓰지 않는다. 철거 후보는 동별 건물 파일이 있을 때만 `data-src/future/<id>.demolish-candidates.json`(바닥 중심이 구역 안·stale 제외, 겹친 비율 20~80%면 boundary) — `demolish`에는 사람이 옮긴다.
+- (P36) 고시 등록함 `data-src/manual/gosi-inbox.yaml`(.gitignore 예외), PDF는 `data-src/raw/gosi/`(git 제외), 해시 `pdf_sha256`이 다르면 추출을 멈춘다. `gosi:fetch`는 `pdf_url` 하나만(3xx 따라가지 않음, PDF가 아니면 저장 안 함, D35).
+  `gosi:extract`(pdfjs-dist legacy + cMap, scripts/future/pdfText.ts) → data-src/derived/gosi-text/(git 제외) → `data-src/future/<등록함 id>.extract.json`(후보·쪽·앞뒤 60자·패턴 id, 패턴 표 extract-rules.ts) →
+  후보 하나면 사업 yaml에 채움(사람 값 유지·검토 끝 사업은 안 채움, D34). OCR·외부 AI 없음. 조감도 권리 `data-src/manual/renderings.yaml`(link_only + 이미지·목록 밖 이미지 파일 → 실패, 이번에 이미지 0개).
+- (P36) 고시 피드: 등록함 고시를 gosi.json documents 뒤에 `DI-<id>`(origin 'inbox', project_ids)로 덧붙이고(기존 10건 그대로, import:gosi도 같은 `mergeInboxIntoGosi`) 지도 피드는 원본 스냅샷을 고치지 않고
+  `public/data/gangnam/gosi-feed-inbox.json`을 useFeed가 합친다(고시 번호 중복 제거, D38). 단지 연결·link_basis는 새로 만들지 않는다.
+- (P36 A-2) 지금 건물 id = `b{GIS건물통합식별번호(A1)}`(겹치는 1쌍만 `-{원천도형ID}`, scripts/buildings/compute.ts `stableBuildingIds`, D36 — 철거 목록이 이 id를 쓴다). `npm run diag:stale`: P34 나이 계산에서 뺀 건물 ⊆ 3D stale(255는 행 수, 건물 242 + 비주거 20 = 262).
+- (P36) release-gates.yaml `preview_condition`(no_rendering_images · future_review_marked): 열린 H-55·H-56도 조건을 기계로 확인하면 미리보기를 막지 않는다(정식은 confirmed만, D37). verify 마지막 단계 `future:check`(사업 0개면 바로 통과).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -604,6 +617,9 @@ scripts/buildings/         P34 compute.ts(높이 순서·단지 연결·단순�
 src/engine/age.ts          P34 건물 나이 구분(연한 규칙, Calc). src/data/buildings.ts(결과 스키마), lib/ageView.ts(문구·색)·ageStore.ts(selectComplexAgeMap), components/age/(AgeDot·AgeCard·BuiltYearCell)
 src/features/map/three/    P35 3D 건물: ids.ts(상수)·viewState.ts(보기 정하기·WebGL2·느린 기기)·loader.ts(목록·동별 파일·합치기)·layers.ts(레이어·색)·popup.ts(건물 카드 문구·자리)·ready.ts(준비 표시)·Buildings3D.tsx(지연 로드 묶음)
 src/data/buildingFiles.ts  P35 동별 건물 파일 목록(manifest) 스키마·주소·건물 속성 형식. scripts/check-eol.ts(줄바꿈 검사)·scripts/verify.ts(verify 단계 + 시간 표). docs/plan/P35-3d.md
+scripts/future/            P36 schema.ts(zod)·validate.ts(검사)·geo.ts(도형)·io.ts(경로·읽기)·build-core.ts·build.ts(future:build)·gosiFeed.ts(고시 피드)·pdfText.ts·extract-rules.ts·fill.ts·gosi-extract.ts·fetchPdf.ts·gosi-fetch.ts·check.ts(future:check)
+data-src/future/           P36 미래 사업 파일(<id>.yaml, geometry/, 추출 후보·철거 후보). data-src/manual/gosi-inbox.yaml·renderings.yaml. src/domain/projectStages.ts·src/data/future.ts(타입)
+scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
 scripts/review/runner.ts   P33 review:screens 시간 제한·정리·보고서 주인. scripts/map/probe-*.ts·scripts/transit/probe-bus-api.ts 개발 중 1회 확인용(저장 안 함)
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
 docs/plan/P31-condition-fields.md P31 필드 대응표·마이그레이션 규칙·countMatchingComplexes 정의
@@ -760,9 +776,14 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:register`            | P34 건축HUB 건축물대장(표제부·총괄표제부·전유공용면적) → data-src/derived/building-register-cache/(git 제외). 단지 PNU만 보냄, 캐시 있으면 안 부름(`-- --refresh`), 호출량 제한·키 문제면 멈추고 이어 받기 |
 | `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
+| `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
+| `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
+| `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
+| `npm run gosi:fetch`                | P36 (선택) `-- <등록함 id>`: pdf_url 하나만 받아 data-src/raw/gosi/에 저장(PDF가 아니면 저장 안 함) |
+| `npm run diag:stale`                | P36 A-1 나이 계산(P34)과 3D(P35)에서 뺀 철거 전 건물을 건물 id로 대조(읽기만, GIS 원본 필요) |
 | `npm run report:colors`             | P33 3D 건물 색 후보 표 → docs/plan/P33-color-table.md(colors.ts 값으로 계산, `-- --check`면 다르면 실패) |
 | `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
-| `npm run verify`                    | P24 커밋 전 검사(P35 scripts/verify.ts): check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check(하나라도 실패하면 멈춤, 끝에 단계별 시간 표). `verify:quick`은 pre-commit 훅용(check:eol·lint·docs-links·rule-badges·check:secrets) |
+| `npm run verify`                    | P24 커밋 전 검사(P35 scripts/verify.ts): check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check → future:check(P36)(하나라도 실패하면 멈춤, 끝에 단계별 시간 표). `verify:quick`은 pre-commit 훅용(check:eol·lint·docs-links·rule-badges·check:secrets) |
 | `npm run check:eol`                 | P35 CRLF 줄바꿈이 있는 텍스트 파일(색인·작업 트리·새 파일)이 있으면 실패. `-- --fix`면 줄바꿈만 LF로 |
 | `npm run build:review`              | P35 화면 검사용 빌드 → dist-review/(동별 건물 파일 포함, git·배포 제외, `vite build --mode review`, 묶음 보고서는 쓰지 않음), 끝에 check:secrets `--dir dist-review`. review:screens는 이 폴더로 돈다 |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
@@ -972,6 +993,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P33 범례·색 정리와 생활 인프라(색 상수 한 곳·세 구역·고시 연결 선·지도 위 표시·용도지역 색인·무지개 아이콘·버스 노선 선·3D 색 자리) + P32 후속(테스트 안정·검토 실행기·이름)** ← 완료(2026-11-20, 배포 없음, 결정 D15~D20 잠정)
 - **P34 건축물대장 통합 수집 준비·동별 건물 파일·건물 나이 색 기준 전환·나이 배지·인스펙터 건물 나이·준공 연도 칸** ← 완료(2026-11-21, 배포 없음, 건축HUB 키 미등록, 관문 H-54 open, 결정 D21~D25 잠정)
 - **P35 3D 지도 기반(2D↔3D 전환·지금 건물 3D·단지 색) + P34 후속(verify 시간·준비 표시·줄바꿈)** ← 완료(2026-11-21, 배포 없음, 결정 D26~D29 잠정, 새 관문 없음)
+- **P36 미래 건물 자료 체계(사업 파일·조감도 권리·고시 등록함·pdfjs 초안 추출·future:build·고시 피드) + P35 후속(철거 건물 대조·건물 id 안정화·review:screens 전체)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D38 잠정, 관문 H-55·H-56 open(미리보기 조건부 통과), 등록된 사업·고시 0건)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.

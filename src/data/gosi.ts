@@ -38,7 +38,8 @@ export const LinkBasisSchema = z.enum(['parcel_table', 'map_reading', 'represent
 export type LinkBasis = z.infer<typeof LinkBasisSchema>;
 
 export const GosiDocumentSchema = z.strictObject({
-  doc_id: z.string().regex(/^D\d+$/),
+  /** 프로토타입 문서 D<n>, P36 고시 등록함 문서 DI-<등록함 id> */
+  doc_id: z.string().regex(/^D\d+$|^DI-[a-z0-9]+(-[a-z0-9]+)*$/),
   title: z.string().min(1),
   short_title: z.string().nullable(),
   doc_kind: z.string().nullable(),
@@ -50,6 +51,10 @@ export const GosiDocumentSchema = z.strictObject({
   /** 원문 링크. 프로토타입에 없으면 null */
   source_url: z.string().url().nullable(),
   extracted_at: z.string(),
+  /** P36 D-3 고시 등록함(data-src/manual/gosi-inbox.yaml)에서 온 문서. 프로토타입 문서에는 없다 */
+  origin: z.literal('inbox').optional(),
+  /** P36 D-3 연결된 미래 사업 id(data-src/future/<id>.yaml). 화면에서 쓰는 것은 P37 */
+  project_ids: z.array(z.string()).optional(),
 });
 export type GosiDocument = z.infer<typeof GosiDocumentSchema>;
 
