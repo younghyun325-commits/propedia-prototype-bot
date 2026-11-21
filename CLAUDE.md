@@ -1688,3 +1688,9 @@ verify 165.4·162.2초(부하 약 5.5코어 — 판정 보류), review:expected 
 해석: 원칙 1 때문에 MCP·붙여넣기는 돈·대출 칸을 받지 않아 count_matching은 예산이 비어 대부분 노랑이다("빈 칸 때문에 노랑이 된 수"를 따로 냄). Vercel이 api/*.ts를 파일마다 바꿔 실행해 src/를 import할 수 없어
 서버 코드를 한 파일로 묶어 저장소에 넣었다(테스트가 지금 코드와 같은지 확인). v1 링크는 출처가 없어 'AI가 채움'으로 읽는다(D66). [링크 조건으로 바꾸기]에서 덮을 수 없는 칸은 '내가 고름'으로 넣는다(D68).
 대시보드 고시 목록은 FeedTab 카드가 아니라 ListRow 줄이라 두 곳 모두 메모를 넣었다. 운영 주소 기본값은 저장소의 배포 주소 기본값(https://propedia-prototype.vercel.app)을 그대로 썼다(정해지면 PUBLIC_ORIGIN·ALLOWED_ORIGINS·VITE_PUBLIC_ORIGIN).
+
+**2026-11-22 · P41-B** — 은마 구역 도형. 배포 없음(push·vercel 안 함). 시작: c7f965e, git 깨끗, 은마 review 검토 끝·영현(그대로 둠).
+고시 결정도에서 따라 그린 모양(꼭짓점 9개, 면적 242,760㎡)을 늘리거나 줄이지 않고 연속지적도 대치동 316 필지(원본 지도 apartments 레이어 — LP_PA_CBND_BUBUN, 공공누리 1유형)와 GIS 건물(PNU 316, 48동)에 맞춤(방법 1).
+GIS 건물 외곽선이 필지 경계 밖으로도 나와 "건물 모두 안"은 어느 자리에서도 안 돼 경계 평균 거리 최소 + 밖으로 나온 꼭짓점 벌점으로 골랐다(D71 잠정): 필지 중심에서 3.7m·회전 −0.1°·IoU 0.977·평균 거리 2.45m·경계 5m 안 91%,
+구역 밖 건물 꼭짓점 10/377(최대 4.6m), 도형 면적 242,769㎡(고시와 −0.32%). data-src/future/geometry/daechi-eunma.geojson(rights 직접 작성·traced_by), future:build → 그리는 사업 2곳(한양7차·은마, 은마 높이 근거 gosi_m)·자료 대기 2곳, 철거 후보 59개(파일만).
+review:screens `REVIEW_ONLY=p41b`(캡처 2장, 3D 계획 보기에서 미래 덩어리만 숨기고 위에서 본 지금 건물 + 점선 / 2D 계획 보기). 테스트 tests/p41b-eunma-geometry, 결과 수가 바뀐 테스트 4개(p36-future-build·p37-existing-projects·p37-loading·p40-eunma)와 review 'P37 실제 자료' 기대 수 1 → 2.

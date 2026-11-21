@@ -32,7 +32,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 }
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';

@@ -6,20 +6,12 @@
   "verified": false
  },
  "counts": {
-  "projects": 1,
-  "pending": 3,
+  "projects": 2,
+  "pending": 2,
   "review_pending": 0,
   "rights_hold": 0
  },
  "pending": [
-  {
-   "id": "daechi-eunma",
-   "missing": [
-    "구역 도형(geometry.file)"
-   ],
-   "name": "은마아파트 재건축",
-   "geometry_source": "s1"
-  },
   {
    "id": "dogok-gaepo-hanshin",
    "missing": [
@@ -150,6 +142,144 @@
    "geometry_rights": "공공누리 1유형",
    "rights_hold": false,
    "as_of": "2026-10-06"
+  },
+  {
+   "id": "daechi-eunma",
+   "name": "은마아파트 재건축",
+   "kind": "재건축",
+   "stage": "정비구역 지정·정비계획 결정",
+   "stage_index": 2,
+   "precision": "A",
+   "dong_codes": [
+    "1168010600"
+   ],
+   "numbers": {
+    "max_floors": {
+     "value": 49,
+     "source": "s1",
+     "page": 10,
+     "url": null
+    },
+    "height_m": {
+     "value": 183,
+     "source": "s1",
+     "page": 10,
+     "url": null
+    },
+    "far_percent": {
+     "value": 331.94,
+     "source": "s1",
+     "page": 10,
+     "url": null
+    },
+    "bcr_percent": {
+     "value": 50,
+     "source": "s1",
+     "page": 10,
+     "url": null
+    },
+    "households": {
+     "value": 5893,
+     "source": "s1",
+     "page": 10,
+     "url": null,
+     "note": "건축위원회 심의에서 최종 결정"
+    },
+    "area_m2": {
+     "value": 243552.6,
+     "source": "s1",
+     "page": 1,
+     "url": null
+    }
+   },
+   "sources": [
+    {
+     "id": "s1",
+     "type": "gosi",
+     "title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+     "date": "2025-11-27",
+     "url": null,
+     "gosi_no": "서울특별시고시 제2025-655호"
+    },
+    {
+     "id": "s2",
+     "type": "gosi",
+     "title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+     "date": "2026-04-24",
+     "url": null,
+     "gosi_no": "강남구고시 제2026-80호"
+    }
+   ],
+   "review": {
+    "status": "검토 끝",
+    "by": "영현",
+    "on": "2026-11-21"
+   },
+   "renderings": [],
+   "demolish": [],
+   "heights": [
+    {
+     "building_id": null,
+     "floors": {
+      "value": 49,
+      "source": "s1",
+      "page": 10,
+      "url": null
+     },
+     "height_m": 183,
+     "height_basis": "gosi_m"
+    }
+   ],
+   "zone": [
+    [
+     [
+      [
+       127.066705,
+       37.500076
+      ],
+      [
+       127.061387,
+       37.498356
+      ],
+      [
+       127.063141,
+       37.495073
+      ],
+      [
+       127.063494,
+       37.494794
+      ],
+      [
+       127.069285,
+       37.49651
+      ],
+      [
+       127.069371,
+       37.496685
+      ],
+      [
+       127.069008,
+       37.497353
+      ],
+      [
+       127.068863,
+       37.497396
+      ],
+      [
+       127.067835,
+       37.49874
+      ],
+      [
+       127.066705,
+       37.500076
+      ]
+     ]
+    ]
+   ],
+   "geometry_source": "s1",
+   "geometry_rights": "직접 작성",
+   "rights_hold": false,
+   "as_of": "2026-04-24"
   }
  ]
 }

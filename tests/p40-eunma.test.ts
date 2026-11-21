@@ -39,10 +39,11 @@ describe('P40 A-3 은마 사업 파일', () => {
       expect(String(project.review.on ?? '')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
-  it('구역 도형 없음 → 결과 파일에 그리지 않고 자료 대기(빠진 것은 구역 도형 하나)', () => {
-    expect(project.geometry.file).toBeNull();
-    expect(built.projects.map((p) => p.id)).not.toContain('daechi-eunma');
-    expect(built.pending.find((w) => w.id === 'daechi-eunma')?.missing).toEqual(['구역 도형(geometry.file)']);
+  // P41-B: 구역 도형이 들어가 자료 대기에서 빠짐(도형 자체 검사는 tests/p41b-eunma-geometry)
+  it('구역 도형 있음 → 결과 파일에 그려지는 사업, 자료 대기에 없음', () => {
+    expect(project.geometry.file).toBe('geometry/daechi-eunma.geojson');
+    expect(built.projects.map((p) => p.id)).toContain('daechi-eunma');
+    expect(built.pending.find((w) => w.id === 'daechi-eunma')).toBeUndefined();
   });
   it('등록함: 서울특별시고시 제2025-655호 해시 기록, 경미한 변경(강남구고시 제2026-80호)도 같은 사업', () => {
     const a = inbox.find((x) => x.gosi_no === '서울특별시고시 제2025-655호')!;

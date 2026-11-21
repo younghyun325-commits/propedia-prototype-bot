@@ -1171,12 +1171,12 @@ async function main(): Promise<void> {
         await sleep(400);
         await snap('p37-legend-plan-900-x1.25.png', "900px·아주 크게: 범례 '미래(계획)'·'철거 예정' 두 줄 + 층고 확인 전", ['[data-testid="legend-future-plan"]', '[data-testid="legend-future-demolish"]', '[data-testid="legend-future-rule"]']);
       });
-      // P38: 실제 자료가 0건 → 1건(한양7차 검토 끝)으로 바뀌어 "0건 모양" 캡처 대신 실제 자료 1건 계획 보기를 본다(0건 모양은 tests/p37-*가 고정)
-      await step('P37 실제 자료 1건 1280', async () => {
-        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'plan', futureCount: 1 }, { real: true });
+      // P38: 실제 자료가 0건 → 1건(한양7차 검토 끝)으로 바뀌어 "0건 모양" 캡처 대신 실제 자료 계획 보기를 본다(0건 모양은 tests/p37-*가 고정). P41-B: 은마가 더해져 2건
+      await step('P37 실제 자료 2건 1280', async () => {
+        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'plan', futureCount: 2 }, { real: true });
         await sleep(1500);
         const geo = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('future-buildings')).length`);
-        await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 1건 — 한양7차): 보기 시점 버튼 있음, fv=plan이면 계획, 미래 도형 요청 ${geo}건`, ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
+        await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 2건 — 한양7차·은마): 보기 시점 버튼 있음, fv=plan이면 계획, 미래 도형 요청 ${geo}건`, ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
         if (!geo) rows[rows.length - 1]!.missing.push('미래 도형 요청 0건(계획 보기면 1건 이상)');
       });
       // H 3D 첫 그림 시간: 동 3곳 × 지금/계획(가상 예시). 2D에서 3D 버튼 클릭 → 첫 idle(P35 측정과 같음)
@@ -1292,6 +1292,57 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P31 지도 위 줄·버튼 겹침 검사 실패 ${bad.length}건(docs/review/STACK_P31.md)`);
       } else console.log(`P31 지도 위 줄·버튼 겹침 ${rows.length}건 통과`);
+    }
+
+    // P41-B: 은마 구역 도형(고시 결정도를 따라 그려 316 필지에 맞춤) 위치 확인 — 실제 자료(가상 예시 끔), 대치동.
+    //   ① 3D 계획 보기에서 미래 덩어리(future-fill)만 숨기고 바로 위(기울기 0)에서: 지금 건물 위에 계획 점선 ② 사용자가 보는 2D 계획 보기. 캡처만(보고서 없음)
+    if (runs('p41b')) {
+      const DAECHI = '1168010600';
+      const EUNMA_BOUNDS: [[number, number], [number, number]] = [[127.061387, 37.494794], [127.069371, 37.500076]];
+      const go = async (url: string, want: MapReadyWant) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit' }))}); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="map"]') && !!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady(want);
+        await evalJs(`document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(700);
+      };
+      const shot = async (file: string, note: string) => {
+        const has = await evalJs<boolean>(`!!window.__propediaMap?.getLayer('future-outline')`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        console.log(`[P41-B] ${file} — ${note}${has ? '' : ' · 계획 점선 레이어 없음'}`);
+        if (!has) process.exitCode = 1;
+      };
+      // 좌측 패널·인스펙터를 접고(앱이 들어올 때 하는 영역 맞추기가 끝난 뒤) 은마 구역 중심으로 옮긴다 — 앱 움직임이 덮으면 한 번 더
+      const CENTER: [number, number] = [(EUNMA_BOUNDS[0][0] + EUNMA_BOUNDS[1][0]) / 2, (EUNMA_BOUNDS[0][1] + EUNMA_BOUNDS[1][1]) / 2];
+      const frame = async (hideFill: boolean) => {
+        await sleep(1500);
+        await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); true`);
+        await sleep(800);
+        const jump = `(() => { const m = window.__propediaMap; if (!m) return false;${hideFill ? ` if (m.getLayer('future-fill')) m.setLayoutProperty('future-fill', 'visibility', 'none');` : ''} m.jumpTo({ center: ${JSON.stringify(CENTER)}, zoom: 15.4, pitch: 0, bearing: 0 }); return true; })()`;
+        for (let i = 0; i < 2; i++) {
+          await evalJs(jump);
+          await sleep(2000);
+        }
+        console.log(`[P41-B] 지도 줌 ${await evalJs<string>(`String(window.__propediaMap?.getZoom()?.toFixed(2))`)} · 기울기 ${await evalJs<string>(`String(window.__propediaMap?.getPitch()?.toFixed(1))`)}`);
+      };
+      const at = `&c=${CENTER[0].toFixed(5)},${CENTER[1].toFixed(5)}&z=15.40`;
+      await step('P41-B 은마 지금 건물 위 계획 점선 1280', async () => {
+        await go(`/analyze/map?bjd=${DAECHI}&v=3d&fv=plan${at}&debug=1`, { view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await frame(true);
+        await shot('p41b-eunma-overlay-1280.png', '은마: 지금 건물(3D 레이어, 위에서) 위에 계획 구역 점선, 미래 덩어리는 숨김');
+      });
+      await step('P41-B 은마 2D 계획 보기 1280', async () => {
+        await go(`/analyze/map?bjd=${DAECHI}&fv=plan${at}&debug=1`, { view: '2d', futureView: 'plan', futureCount: 2 });
+        await frame(false);
+        await shot('p41b-eunma-plan-2d-1280.png', '은마: 2D 계획 보기(사용자 화면 그대로, 패널만 접음)');
+      });
     }
 
     // P38: 지도 대시보드·설정 — 캡처, 글자 예산(기본 상태), 겹침(지도 버튼 묶음·첫 방문 카드·팝오버·계획 보기 고지·패널).
