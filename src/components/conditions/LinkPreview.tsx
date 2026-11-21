@@ -23,7 +23,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textar
 
 export interface LinkPreviewProps {
   link: ParsedLink;
-  variant: 'link' | 'paste';
+  /** P42 'connect' = 연결 코드로 받은 조건(적용은 링크와 같음, 머리만 다름) */
+  variant: 'link' | 'paste' | 'connect';
   /** 적용(true)·그만두기(false) 뒤 */
   onDone: (applied: boolean) => void;
   /** 시트 안에 그림(대화상자 틀 없이) */
@@ -40,7 +41,8 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
   const [all, setAll] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const title = variant === 'paste' ? LINK_COPY.pasteTitle : isAiLink(link) ? LINK_COPY.aiTitle : LINK_COPY.sharedTitle;
+  const title =
+    variant === 'paste' ? LINK_COPY.pasteTitle : variant === 'connect' ? LINK_COPY.connectTitle : isAiLink(link) ? LINK_COPY.aiTitle : LINK_COPY.sharedTitle;
   const lockedKept = rows.some((r) => r.outcome === 'kept' && r.locked);
 
   useEffect(() => {
@@ -149,7 +151,7 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
           {LINK_COPY.cancel}
         </button>
         <button type="button" className="rounded-control border border-border px-3 py-1.5 text-sm" disabled={none} onClick={() => apply('replace')} data-testid="link-replace">
-          {variant === 'paste' ? LINK_COPY.replacePaste : LINK_COPY.replace}
+          {variant === 'paste' ? LINK_COPY.replacePaste : variant === 'connect' ? LINK_COPY.replaceConnect : LINK_COPY.replace}
         </button>
         <button
           type="button"

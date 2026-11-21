@@ -625,6 +625,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   안내문 lib/aiFillGuide.ts(toFormSchema에서, **지금 조건 값을 넣지 않음**), 읽기 src/domain/aiAnswer.ts(링크 → ```propedia 묶음 → 맨 처음 {…} JSON, said 없으면 llm), 같은 미리보기 → [빈 칸만 채우기] = runPasteFlow.
   붙여 넣은 글은 저장·전송하지 않는다(닫으면 비움, 네트워크 요청 0). 관심 동 이름은 지도가 받은 동 목록으로 코드로(새로 받지 않음). toFormSchema를 부르는 곳은 src/mcp·lib/aiFillGuide뿐(tests/p40-condition-form).
   설정 `/settings/ai`: MCP 주소(`VITE_PUBLIC_ORIGIN` 없으면 창 origin + /api/mcp, lib/mcpUrl)·[복사]·읽기 전용 두 줄·접힌 "AI 앱별 연결 방법"(앱 이름 + 일반 문장만, 메뉴·단계는 P42). 글자 예산 `ai-fill` 180자, `link-preview`(제목만).
+- (P42) **6자리 연결 코드(D79)**: 앱 POST `/api/connect` → 코드 + 읽기 비밀값(32바이트, 화면 상태에만) → 사용자가 AI에게 코드를 말함 → MCP `send_conditions(code, fields)`가 `fieldsToEntries`(build_condition_link와 같은 검사, 돈·대출 버림)로
+  v2 payload(값·출처만)를 **한 번만** 넣음 → 앱이 3초마다 POST `/api/connect/take {code, secret}`(코드 + 비밀값 둘 다 맞아야, ready면 서버에서 바로 지움) → "조건이 왔어요" [받은 조건 보기] → 미리보기(variant 'connect',
+  머리 "AI가 연결 코드로 보낸 조건이에요", 바로 적용하지 않음). 10분, 비밀값은 SHA-256 해시만, 로그는 경로·상태·시간만. 횟수: 발급 IP당 1분 5회, 보내기(맞든 틀리든) IP당 1분 10회·하루 100회.
+  저장소는 어댑터 `api/_lib/connectStore.ts`(Memory·Upstash REST fetch만, 키 `pc:s:`·`pc:c:`·`pc:r:`) — **환경 변수 `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`이 없으면 `/api/connect/status` = `{enabled:false}`이고 탭·설정 줄을 보이지 않는다**(D80).
+  처리는 src/mcp/connect.ts(묶음에 들어감), 함수 파일 api/connect/index·status·take.ts, 앱 쪽은 lib/connectClient.ts·components/conditions/ConnectCodeTab.tsx(지연 묶음). CORS는 앱 origin만, 본문 8KB, no-store.
+  개발·미리보기는 `PROPEDIA_CONNECT_DEV=memory`일 때만 /api/mcp·/api/connect*(scripts/mcp/devServer.ts, 메모리 저장소 — review:screens가 켠다). check:dist가 dist의 서버 코드·저장소 토큰 이름을 막는다.
+- (P42 A) 서버 런타임 의존성(SDK·zod)은 package.json `dependencies`(묶으면 1.68MB라 묶지 않음, tests/p42-api-deps). 서버의 배포 자료 받기는 **PUBLIC_ORIGIN(없으면 운영 주소)에서만**, 파일마다 5초·한 번 다시, 동시 요청은 한 번 받기,
+  모양(zod) 검사 실패면 "자료를 받지 못했어요. 잠시 뒤 다시 해 주세요."(계산 안 함). 자료가 필요한 도구는 count_matching·get_complex뿐. 묶음 머리에 원본 해시(테스트는 해시만, 다시 묶기 비교는 verify `build:mcp --check`).
+  배포 뒤 확인 `npm run mcp:check-remote -- <주소>`(verify 밖). 크기는 `npm run size:report`(gzip -9) 값만 보고한다.
+- (P42 A-4) **강남구 동 이름 ↔ 코드는 src/domain/dongNames.ts 한 곳**(동 경계 자료와 같은 14개, 테스트). 지도 자료를 기다리지 않는다. 강남구 밖 이름은 버린 목록 `outside_gangnam` "강남구 동이 아니에요".
+- (P42 A-5) **조건 이름 뒤 조사는 src/lib/josa.ts `withJosa`로 붙인다**(따옴표 안·괄호 앞·숫자 읽는 소리·영문 받침 없음).
+- (P42 A-0) 사업 파일 `demolish_basis: { source, page }`(선택) = 철거 목록 근거. 은마는 고시 8쪽 근거 35개(바닥 50% 이상 구역 안).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -717,6 +729,9 @@ src/mcp/                   P41 원격 MCP: tools.ts(도구 4개 처리·금지�
 api/mcp.ts·api/_lib/mcpBundle.js(.d.ts) P41 Vercel 함수 + build:mcp 생성 묶음(손으로 고치지 않음). scripts/mcp/bundle.ts(build:mcp)·smoke.ts(mcp:smoke)·inProcess.ts(포트 없이 부르기)·appCount.ts(앱 숫자)
 src/lib/linkApply.ts·shareLink.ts·aiFillGuide.ts·mcpUrl.ts P41 링크 미리보기 줄·적용, 공유 단추 복사, 안내문, 설정 MCP 주소. components/conditions/LinkPreview.tsx·AiFillSheet.tsx. config/publicOrigin.ts(운영 주소·/api/mcp)
 docs/plan/P41-mcp.md·P41-mcp-survey.md P41 링크 v2·도구 표·저장하지 않는 것·안내문 전문·읽기 순서·Vercel 확인, 고치기 전 조사
+api/_lib/connectStore.ts·api/connect/(index·status·take).ts P42 연결 코드 저장소 어댑터(Memory·Upstash REST)·함수. src/mcp/connect.ts(발급·받기·send_conditions·HTTP), src/lib/connectClient.ts(앱 쪽), components/conditions/ConnectCodeTab.tsx
+src/domain/dongNames.ts·src/lib/josa.ts P42 동 이름 표·조사. scripts/mcp/checkRemote.ts(mcp:check-remote)·devServer.ts(개발·미리보기 /api/mcp·/api/connect*), scripts/review/size-report.ts(size:report)
+docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 법·흐름·저장·횟수·결과 문장, 고치기 전 조사
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
@@ -879,14 +894,16 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
 | `npm run future:fixture`            | P37 가상 예시 모드 자료(tests/fixtures/future-view → out/*.fixture.*, future:build와 같은 검사). build:review가 먼저 돌린다 |
 | `npm run build:mcp`                 | P41 src/mcp/entry.ts를 esbuild로 묶어 api/_lib/mcpBundle.js(저장소에 넣음, SDK·zod 제외, 브라우저 전용 코드가 묶이면 실패). `-- --check`면 쓰지 않고 같은지만 |
-| `npm run mcp:smoke`                 | P41 원격 MCP를 포트 없이 SDK 클라이언트로 한 바퀴(도구 목록·양식·링크·다시 읽기·count_matching = 앱 숫자·get_complex). verify에 넣지 않음 |
+| `npm run mcp:smoke`                 | P41 원격 MCP를 포트 없이 SDK 클라이언트로 한 바퀴(도구 목록·양식·링크·다시 읽기·count_matching = 앱 숫자·get_complex, P42 연결 코드 발급 → send_conditions → 받기). verify에 넣지 않음 |
+| `npm run mcp:check-remote -- <주소>` | P42 배포 뒤 확인: initialize → 도구 목록 → send_conditions(조건 0개) → 양식 → 링크 → count_matching = 로컬 → get_complex → /api/connect/status 표(까닭 포함). 네트워크, verify에 넣지 않음 |
+| `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
 | `npm run gosi:fetch`                | P36 (선택) `-- <등록함 id>`: pdf_url 하나만 받아 data-src/raw/gosi/에 저장(PDF가 아니면 저장 안 함) |
 | `npm run diag:stale`                | P36 A-1 나이 계산(P34)과 3D(P35)에서 뺀 철거 전 건물을 건물 id로 대조(읽기만, GIS 원본 필요) |
 | `npm run report:colors`             | P33 3D 건물 색 후보 표 → docs/plan/P33-color-table.md(colors.ts 값으로 계산, `-- --check`면 다르면 실패) |
 | `npm run review:glossary`           | P29 용어 사전 검토표 → docs/review/GLOSSARY_REVIEW.md(분류별, 길이·금지어·날짜·규칙 숫자 검사, 문제가 있으면 exit 1) |
-| `npm run verify`                    | P24 커밋 전 검사(P35 scripts/verify.ts): check:eol → lint → test → build → check:dist --strict → check:secrets → review:expected --check → future:check(P36)(하나라도 실패하면 멈춤, 끝에 단계별 시간 표). `verify:quick`은 pre-commit 훅용(check:eol·lint·docs-links·rule-badges·check:secrets) |
+| `npm run verify`                    | P24 커밋 전 검사(P35 scripts/verify.ts): check:eol → lint → test → build:mcp --check(P42) → build → check:dist --strict → check:secrets → review:expected --check → future:check(P36)(하나라도 실패하면 멈춤, 끝에 단계별 시간 표). `verify:quick`은 pre-commit 훅용(check:eol·lint·docs-links·rule-badges·check:secrets) |
 | `npm run check:eol`                 | P35 CRLF 줄바꿈이 있는 텍스트 파일(색인·작업 트리·새 파일)이 있으면 실패. `-- --fix`면 줄바꿈만 LF로 |
 | `npm run build:review`              | P35 화면 검사용 빌드 → dist-review/(동별 건물 파일 포함, git·배포 제외, `vite build --mode review`, 묶음 보고서는 쓰지 않음), 끝에 check:secrets `--dir dist-review`. review:screens는 이 폴더로 돈다 |
 | `npm run check:release`             | P20 배포 관문(release-gates.yaml) 표 + dist /dev·프리셋·vendor·키 값·H-03 대표자 점검. 열린 관문이 있으면 실패(배포 직전에만, test·CI에 넣지 않음). P25 `-- --preview`: 미리보기 배포 기준(보류 가능 관문의 waived_preview 허용, noindex 헤더 검사) |
@@ -1102,6 +1119,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P39 강남구 전체에서 시작·동별 집계·동 지도로 들어가기 + P38 후속(테스트 시간·사업 카드·설정 설명 접기·SourceBadge·펼친 상태 쉬운 설명)** ← 완료(2026-11-21, 배포 없음, 결정 D51~D53 확정(영현 위임), 새 관문 없음)
 - **P40 조건 항목 한 파일·출처 5가지(v10)·자동 채움 규칙표·빈 칸 팝업(최대 3문항)·내 조건 패널 + P39 후속(verify 부하 줄·동 칩 줄 제거·은마 고시 숫자)** ← 완료(2026-11-21, 배포 없음, 결정 D54~D61 확정(영현 위임), 새 관문 없음)
 - **P41 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속(첫 방문 3문항·고시 세대수 후보·사업 숫자 메모)** ← 완료(2026-11-21, 배포 없음, 결정 D62~D70 확정(영현 위임), 새 관문 없음)
+- **P42 내 AI로 채우기 ②(6자리 연결 코드·send_conditions·저장소 어댑터) + 은마 도형 후속(D71 확정·고시 8쪽 철거 35동) + P41 후속(의존성·자료 받기·배포 뒤 확인·동 이름 표·조사·묶음 해시·크기 보고)** ← 완료(2026-11-22, 배포 없음, 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1694,3 +1712,19 @@ verify 165.4·162.2초(부하 약 5.5코어 — 판정 보류), review:expected 
 GIS 건물 외곽선이 필지 경계 밖으로도 나와 "건물 모두 안"은 어느 자리에서도 안 돼 경계 평균 거리 최소 + 밖으로 나온 꼭짓점 벌점으로 골랐다(D71 잠정): 필지 중심에서 3.7m·회전 −0.1°·IoU 0.977·평균 거리 2.45m·경계 5m 안 91%,
 구역 밖 건물 꼭짓점 10/377(최대 4.6m), 도형 면적 242,769㎡(고시와 −0.32%). data-src/future/geometry/daechi-eunma.geojson(rights 직접 작성·traced_by), future:build → 그리는 사업 2곳(한양7차·은마, 은마 높이 근거 gosi_m)·자료 대기 2곳, 철거 후보 59개(파일만).
 review:screens `REVIEW_ONLY=p41b`(캡처 2장, 3D 계획 보기에서 미래 덩어리만 숨기고 위에서 본 지금 건물 + 점선 / 2D 계획 보기). 테스트 tests/p41b-eunma-geometry, 결과 수가 바뀐 테스트 4개(p36-future-build·p37-existing-projects·p37-loading·p40-eunma)와 review 'P37 실제 자료' 기대 수 1 → 2.
+
+**2026-11-22 · P42** — 내 AI로 채우기 ②(6자리 연결 코드·send_conditions) + 은마 도형 후속 + P41 후속. 배포 없음(push·vercel·Vercel 설정·vercel.json·저장소 연결·환경 변수 안 건드림). 시작: 25a57c9, git 깨끗(영현 자료 커밋 없음, 옛 stash 그대로),
+테스트 2,344개(+1 건너뜀)·lint 경고 29. 크기는 새 `size:report`(gzip -9)로 HEAD dist를 다시 잼: 엔트리 29.90·첫 화면 109.10·지도 331.52·시트 4.70·미리보기 2.09·설정 4.73·상단 바 2.09·오버레이 3.55·팝업 2.89·패널 3.71KB, mcpBundle 163.43KB(gzip -9 47.69).
+A-0(P42a 5b597fe): D71 확정. 고시 8쪽(계 31동·존치 0·철거 후 신축 31동) → 철거 후보 59개 중 바닥 50% 이상 구역 안(120×120 표본) 35개(은마 28동 + 부속·상가 7)를 `demolish`, 근거 칸 `demolish_basis {s1, 8}`(스키마·결과 파일에 더함). 경계 1개(1.6%) 뺌.
+지도 계획 보기 3D bld-demolish 화면 도형 39개. 배경 지도 겹쳐 보기는 내가 띄운 개발 서버(개발 전용 /api/map-config, 설정 그대로)에서 `REVIEW_ONLY=p42map REVIEW_ORIGIN=…`로 찍음 — 점선이 단지 둘레 도로를 따라감.
+발견(안 고침): future:build 철거 후보 중심점이 작은 건물에서 틀려 후보에 겹침 0인 건물 23개가 섞이고 구역 안 작은 건물 13개가 빠짐(D73).
+A-1 SDK·zod 묶음 1.68MB > 1MB → zod를 dependencies로(npm install --package-lock-only). A-2 자료 받기 PUBLIC_ORIGIN만·5초·한 번 다시·한 번 받기·zod 모양 검사. A-3 `mcp:check-remote`(로컬 미리보기 8단계 통과).
+A-4 dongNames.ts(동 경계 자료 = 14개, '압구정'을 구 이름으로 읽던 첫 구현의 버그를 테스트가 잡음). A-5 josa.ts — 고친 문장: 선호 조건 설명 18개('초품아'를·'대단지(…)'를 등), fit "1.5km 안에 도서관이 없어요"(전: 도서관가), 평형대 없음, loan 스트레스 규칙 이름, glossary 보유 자산(합계), 지도 "…으로 바꾸기", 자료 없는 구, 통화 대본 전세·월세.
+A-6 P41 테스트 파일 합계 5.6파일·초(전체 334) — 묶음 테스트(60ms)가 원인 아님, 해시 비교로 바꾸고 verify에 `build:mcp --check` 단계. A-7 size:report.
+B·C(P42b 1d183ca): 저장소 어댑터(Memory·Upstash REST fetch), /api/connect·status·take, send_conditions(도구 5개), 개발·미리보기 미들웨어(PROPEDIA_CONNECT_DEV=memory). mcp:smoke 10단계(발급 → 보내기 → 받기 = 링크 경로) 통과.
+D(P42c): 시트 탭 [연결 코드]·[링크·붙여넣기](켜져 있을 때만), 연결 코드 탭(지연 1.58KB), 미리보기 variant connect, 설정 한 줄. 글자 connect-tab 코드 표시 60 · 만료 12 · 오류 29자(/120), ai-fill 최대 78자(/180).
+끝: 테스트 2,475개(+1 건너뜀, +131), lint 0 오류·경고 29, 크기 엔트리 29.98·첫 화면 109.19·지도 331.54·시트 5.21·미리보기 2.11·설정 4.83·상단 바 2.09·오버레이 3.60·팝업 2.89·패널 3.72·연결 코드 탭 1.58KB, mcpBundle 187.69KB(gzip -9 54.61).
+review:screens 전체 1,311.7초(376단계) — P28 315·탭 9·P31 겹침 18·P38·P39·P40 27·P41 54·P42 27 + 캡처 통과, P38·P39 '실제 자료' 기대 사업 수가 P41-B 뒤 1 → 2인데 그대로라 2건 실패 → 고쳐 REVIEW_ONLY=p38·p39 다시 통과.
+verify 157.8초(부하 4.6코어 — 판정 보류), review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54). 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+해석: 보내기 횟수는 맞든 틀리든 모든 시도를 셈(틀린 것만 세면 막힌 뒤 맞는 코드가 들어가 맞히기를 못 막음). 조건이 오면 바로 미리보기로 가지 않고 [받은 조건 보기] 단추(AI 문장과 같은 이름). 미리보기 둘째 단추 "받은 조건으로 바꾸기".
+src/mcp가 api/_lib/connectStore를 가져오도록 P14 'src는 api/_lib를 안 가져옴' 테스트에 src/mcp 예외, P27 함수 위치 테스트에 api/connect/ 허용, P41-B 테스트의 demolish [] → 35.

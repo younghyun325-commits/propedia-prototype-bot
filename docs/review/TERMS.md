@@ -131,6 +131,22 @@
 | 조건 칩 출처(P39 A-4, **P40에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움 · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
 
+## P42 연결 코드 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+문구는 `lib/conditionCopy.ts`(`CONNECT_COPY`·`AI_CONNECT_COPY.connectLine`·`LINK_COPY.connectTitle`) 한 곳, MCP 결과 문장은 `src/mcp/connect.ts SEND_TEXT`.
+
+| 자리 | 이름 | 쉬운 말 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 시트 탭 | 연결 코드 · 링크·붙여넣기 | 연결 코드 탭은 연결 코드 기능이 켜져 있을 때만 보여요(꺼져 있으면 탭 없이 P41 화면) | `CONNECT_COPY.tabCode`·`tabPaste` |
+| 시트 | 연결 코드 | 앱에서 받는 6자리 숫자. AI에게 말하면 AI가 조건을 보내요. 10분 동안 한 번만 쓸 수 있어요 | `CONNECT_COPY.codeLabel` |
+| 시트 단추 | 코드 받기 · 복사 · 새 코드 | | 〃 |
+| 시트 | 남은 시간 m:ss | 코드가 사라지기까지 남은 시간 | `CONNECT_COPY.remain` |
+| 시트 | 받은 조건 보기 | AI가 보낸 조건이 오면 보이는 단추. 누르면 미리보기로 가요(AI 결과 문장이 이 이름을 말해요) | `CONNECT_COPY.view` |
+| 시트 | 코드 시간이 지났어요 · 연결이 잠시 안 돼요 | 만료·오류 안내 | `CONNECT_COPY.expired`·`error` |
+| 미리보기 | AI가 연결 코드로 보낸 조건이에요 · 받은 조건으로 바꾸기 | 머리 문구·두 번째 단추 | `LINK_COPY.connectTitle`·`replaceConnect` |
+| 설정 | (켜져 있을 때 한 줄) MCP를 연결한 AI에게는 앱에서 받은 6자리 코드를 말하면 조건이 바로 와요 | | `AI_CONNECT_COPY.connectLine` |
+| 버린 까닭 | 강남구 동이 아니에요 | 관심 동에 강남구 밖 동 이름이 왔을 때 | `DROP_REASON_TEXT.outside_gangnam` |
+
 ## P41 내 AI로 채우기·조건 링크·MCP 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
 문구는 `lib/conditionCopy.ts`(`AI_FILL_COPY`·`AI_CONNECT_COPY`·`LINK_COPY`) 한 곳, 안내문은 `lib/aiFillGuide.ts`, MCP 도구 설명은 `src/mcp/tools.ts TOOL_TEXT`.

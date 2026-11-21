@@ -29,6 +29,8 @@ export const TEXT_BUDGET_AREAS = [
   'ai-fill',
   /** P41 C-3 조건 링크 미리보기(제목 12자·합계 한도 없음 — 목록 길이는 링크마다 다름) */
   'link-preview',
+  /** P42 D-3 '내 AI로 채우기' 시트의 연결 코드 탭(상태별: 코드 받기 전·코드 표시·만료·오류) */
+  'connect-tab',
 ] as const;
 export type TextBudgetArea = (typeof TEXT_BUDGET_AREAS)[number];
 
@@ -51,4 +53,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   /** 안내문 본문·단추 이름(data-role="name")을 뺀 글자 */
   'ai-fill': 180,
   'link-preview': null,
+  /** 코드 숫자·남은 시간(data-role="name")을 뺀 글자, 상태마다 */
+  'connect-tab': 120,
 };

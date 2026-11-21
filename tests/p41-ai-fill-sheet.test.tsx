@@ -225,6 +225,8 @@ describe('P41 E-2 시트 흐름', () => {
     const sent = fetchSpy.mock.calls.slice(before).map((c) => String(c[0]));
     expect(sent.filter((u) => !u.startsWith('/data/') && !u.includes('/assets/'))).toEqual([]);
     for (const c of fetchSpy.mock.calls) expect(JSON.stringify(c[1] ?? {})).not.toContain('jeonse');
-    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/api/'))).toBe(false);
+    // P42 D-1: 시트를 열 때 연결 코드가 켜져 있는지(GET /api/connect/status, 본문 없음)만 묻는다 — 그 밖의 /api/ 요청은 없다
+    const api = fetchSpy.mock.calls.filter((c) => String(c[0]).includes('/api/'));
+    expect(api.every((c) => String(c[0]) === '/api/connect/status' && !(c[1] as RequestInit | undefined)?.body)).toBe(true);
   });
 });

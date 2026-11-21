@@ -30,6 +30,7 @@ import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
 import { encodeLink } from '../../src/domain/conditionLink';
+import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
 export const REVIEW_DIST = 'dist-review';
@@ -337,19 +338,26 @@ async function main(): Promise<void> {
   if (left.length || tmpGone) console.log(`이전 실행이 남긴 것 정리: 프로세스 ${left.length}개${left.length ? `(${left.map((x) => x.pid).join(', ')})` : ''}, 임시 프로필 ${tmpGone}개`);
   const failures: StepFailure[] = [];
   const timings: StepTiming[] = [];
-  const port = await freePort();
-  const origin = `http://localhost:${port}`;
+  // P42 p42map: 배경 지도 키가 있는 서버(내가 띄운 npm run dev — 개발 전용 /api/map-config, 빌드·키 관리는 그대로)를 REVIEW_ORIGIN으로 받는다
+  const external = mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null;
+  if (mode === 'p42map' && !external) throw new Error('REVIEW_ONLY=p42map은 REVIEW_ORIGIN(배경 지도가 있는 서버 주소)이 필요해요');
+  const port = external ? 0 : await freePort();
+  const origin = external ?? `http://localhost:${port}`;
   const procs: ChildProcess[] = [];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), CHROME_PROFILE_PREFIX));
   let cdp: Cdp | null = null;
   try {
-    const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--outDir', REVIEW_DIST, '--port', String(port), '--strictPort'], {
-      cwd: ROOT,
-      stdio: 'ignore',
-    });
-    procs.push(server);
+    if (!external) {
+      // P42: 미리보기에 연결 코드 메모리 저장소(/api/mcp·/api/connect*, scripts/mcp/devServer.ts)를 붙여 연결 코드 탭을 찍는다
+      const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--outDir', REVIEW_DIST, '--port', String(port), '--strictPort'], {
+        cwd: ROOT,
+        stdio: 'ignore',
+        env: { ...process.env, [CONNECT_DEV_ENV]: 'memory' },
+      });
+      procs.push(server);
+    }
     await waitHttp(`${origin}/`);
-    console.log(`미리보기 서버 ${origin}`);
+    console.log(`${external ? '받은 서버' : '미리보기 서버'} ${origin}`);
 
     const chrome = spawn(
       chromePath(),
@@ -1491,7 +1499,8 @@ async function main(): Promise<void> {
           const c = `${((x0 + x1) / 2).toFixed(5)},${((y0 + y1) / 2).toFixed(5)}`;
           await s('Page.navigate', { url: `${origin}/?bjd=1168011000&c=${c}&z=15.80&debug=1&v=3d&fv=plan` });
           try {
-            await waitMapReady({ view: '3d', building: '1168011000', futureView: 'plan', futureCount: 1 });
+            // P42: P41-B부터 그리는 실제 사업이 2곳(한양7차·은마)
+            await waitMapReady({ view: '3d', building: '1168011000', futureView: 'plan', futureCount: 2 });
           } catch (e) {
             // 원인을 볼 수 있게 화면과 글을 남긴다
             const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
@@ -1501,7 +1510,7 @@ async function main(): Promise<void> {
           }
           await evalJs(fitFixtureExpr(realFutureBounds()));
           await sleep(500);
-          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: 1 });
+          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: 2 });
           await sleep(700);
           await snap('p38-real-hanyang7-plan-1280.png', '실제 자료: 한양7차 계획 보기(압구정동, 3D)');
         });
@@ -1604,7 +1613,7 @@ async function main(): Promise<void> {
       });
       await step('P39 구 전체 계획 보기(한양7차 실제)', async () => {
         await prep(1280, 1, 'baseline', {}, true);
-        await open('/?fv=plan', { scope: 'gu', futureView: 'plan', futureCount: 1 }, 1200);
+        await open('/?fv=plan', { scope: 'gu', futureView: 'plan', futureCount: 2 }, 1200);
         await snap('p39-gu-plan-hanyang7-1280.png', '구 전체 계획 보기(2D): 한양7차 점선·라벨');
       });
       await step('P39 건물 나이 기준', async () => {
@@ -1880,6 +1889,10 @@ async function main(): Promise<void> {
         await waitFor('[data-testid="condition-panel"]', 10_000);
         await click('[data-testid="panel-ai-fill"]', 700);
         await waitFor('[data-testid="ai-fill-sheet"]', 10_000);
+        // P42: 연결 코드가 켜진 미리보기 서버에서는 기본 탭이 [연결 코드] — P41 검사는 [링크·붙여넣기] 탭에서
+        await sleep(400);
+        await evalJs(`document.querySelector('[data-testid="ai-fill-tab-paste"]')?.click(); true`);
+        await sleep(300);
       };
       for (const width of [900, 1280, 1440])
         for (const scale of [1, 1.125, 1.25]) {
@@ -1984,6 +1997,238 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P41 시트·미리보기·설정 문제 ${bad.length}건(docs/review/AIFILL_P41.md)`);
       } else console.log(`P41 시트·미리보기·설정 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P42: '내 AI로 채우기' 연결 코드 탭(코드 표시·만료·오류) × 900·1280·1440 × 글자 3단계 — 가로 넘침·글자 예산(connect-tab 120자)
+    //      + 캡처(연결 코드·받은 조건 미리보기·만료·오류·900×1.25·저장소 없음·설정·은마 철거). 미리보기 서버는 메모리 저장소(PROPEDIA_CONNECT_DEV=memory).
+    //      만료·오류는 페이지의 fetch를 바꿔 만든다(만료 = 받기가 gone, 오류 = 코드 받기 네 번 실패). AI 보내기는 이 스크립트가 /api/mcp에 send_conditions.
+    if (runs('p42') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number, preset: PresetId | null = 'baseline') => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); document.cookie = '${REVIEW_CONNECT_OFF_COOKIE}; max-age=0; path=/';${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true }))}); true`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      /** 지도 → 내 조건 → [내 AI로 채우기] 시트(연결 코드 탭이 기본) */
+      const openSheet = async () => {
+        await s('Page.navigate', { url: `${origin}/` });
+        await waitFor(MAP);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(600);
+        await click('[data-testid="my-conditions"]', 900);
+        await waitFor('[data-testid="condition-panel"]', 10_000);
+        await click('[data-testid="panel-ai-fill"]', 700);
+        await waitFor('[data-testid="ai-fill-sheet"]', 10_000);
+      };
+      /**
+       * 페이지 fetch 바꾸기(배치 검사용 — 서버의 코드 발급 횟수 제한(IP당 1분 5회)을 쓰지 않게 발급도 가짜로):
+       * 'wait' = 가짜 코드 + 받기 waiting · 'gone' = 가짜 코드 + 받기 gone(만료) · 'fail' = 코드 받기가 늘 실패(오류)
+       */
+      const fakeFetch = (kind: 'wait' | 'gone' | 'fail') =>
+        evalJs(
+          `(() => { const f = window.fetch; const j = (o) => Promise.resolve(new Response(JSON.stringify(o), { status: 200 })); window.fetch = (u, i) => { const p = String(u); ${
+            kind === 'fail'
+              ? `if (p === '/api/connect') return Promise.reject(new TypeError('network'));`
+              : `if (p === '/api/connect') return j({ code: '482915', secret: '${'A'.repeat(43)}', expiresAt: new Date(Date.now() + 600000).toISOString() }); if (p === '/api/connect/take') return j({ status: '${kind === 'gone' ? 'gone' : 'waiting'}' });`
+          } return f(u, i); }; return true; })()`,
+        );
+      const toState = async (state: 'code' | 'expired' | 'error', real = false) => {
+        await waitFor('[data-testid="connect-get"]', 15_000);
+        if (!real) await fakeFetch(state === 'error' ? 'fail' : state === 'expired' ? 'gone' : 'wait');
+        await click('[data-testid="connect-get"]', 700);
+        await waitFor(state === 'code' ? '[data-testid="connect-code"]' : state === 'expired' ? '[data-testid="connect-expired"]' : '[data-testid="connect-error"]', 15_000);
+        await sleep(300);
+      };
+      const combo = async (state: string, width: number, scale: number) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ms = (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === 'connect-tab' || m.area === 'ai-fill');
+        for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+        const problems = [
+          ...(r.overflow ? ['가로 넘침'] : []),
+          ...(ms.some((m) => m.area === 'connect-tab') ? [] : ['connect-tab 영역 없음']),
+          ...budgetProblems(ms).map((p) => `${p.area} ${p.detail}`),
+        ];
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P42] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      /** AI 자리: 화면의 코드로 /api/mcp send_conditions(메모리 저장소) */
+      const aiSend = async () => {
+        const code = (await evalJs<string>(`document.querySelector('[data-testid="connect-code"]').textContent`)).replace(/\s/g, '');
+        const body = {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'send_conditions',
+            arguments: {
+              code,
+              fields: {
+                'listing.use': { value: 'jeonse', said: true },
+                'regions.band': { value: ['20', '30'] },
+                'conditions.dongs': { value: ['역삼동', '대치'], said: true },
+                'pref.elementary': { value: 'nice' },
+              },
+            },
+          },
+        };
+        const r = await fetch(`${origin}/api/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify(body) });
+        const j = (await r.json()) as { result?: { structuredContent?: { status?: string } } };
+        if (j.result?.structuredContent?.status !== 'ok') throw new Error(`send_conditions가 실패했어요: ${JSON.stringify(j).slice(0, 200)}`);
+      };
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25])
+          for (const state of ['code', 'expired', 'error'] as const)
+            await step(`P42 연결 코드 ${state} ${width}×${scale}`, async () => {
+              await prep(width, scale);
+              await openSheet();
+              await toState(state);
+              await combo(state === 'code' ? '코드 표시' : state === 'expired' ? '만료' : '오류', width, scale);
+            });
+      await step('P42 연결 코드 캡처', async () => {
+        await prep(1280, 1);
+        await openSheet();
+        // 진짜 서버로 발급(메모리 저장소) — 아래 AI 보내기가 이 코드로 간다
+        await toState('code', true);
+        await snap('p42-connect-code-1280.png', '연결 코드 탭: 큰 글씨 코드·남은 시간·[복사]·[새 코드]·안내 한 줄');
+        await aiSend();
+        await waitFor('[data-testid="connect-arrived"]', 10_000);
+        await click('[data-testid="connect-view"]', 900);
+        await waitFor('[data-testid="link-preview"][data-variant="connect"]', 10_000);
+        await snap('p42-connect-preview-1280.png', '연결 코드로 받은 조건 미리보기: "AI가 연결 코드로 보낸 조건이에요"');
+        await prep(1280, 1);
+        await openSheet();
+        await toState('expired');
+        await snap('p42-connect-expired-1280.png', '"코드 시간이 지났어요" + [새 코드]');
+        await prep(1280, 1);
+        await openSheet();
+        await toState('error');
+        await snap('p42-connect-error-1280.png', '"연결이 잠시 안 돼요. 링크·붙여넣기를 써 주세요" + [링크·붙여넣기로]');
+        await prep(900, 1.25);
+        await openSheet();
+        await toState('code');
+        await snap('p42-connect-code-900-x1.25.png', '연결 코드 탭 900px · 글자 아주 크게');
+      });
+      await step('P42 저장소 없음·설정 캡처', async () => {
+        await prep(1280, 1);
+        await evalJs(`document.cookie = '${REVIEW_CONNECT_OFF_COOKIE}; path=/'; true`);
+        await openSheet();
+        await sleep(800);
+        if (await evalJs<boolean>(`!!document.querySelector('[data-testid="ai-fill-tabs"]')`)) throw new Error('저장소가 없는데 탭이 보여요');
+        await snap('p42-ai-fill-disabled-1280.png', '저장소 없음(/api/connect/status enabled false): 탭 없이 P41 화면 그대로');
+        await evalJs(`document.cookie = '${REVIEW_CONNECT_OFF_COOKIE}; max-age=0; path=/'; true`);
+        await prep(1280, 1);
+        await s('Page.navigate', { url: `${origin}/settings/ai` });
+        await waitFor('[data-testid="settings-ai-connect-line"]', 15_000);
+        await sleep(600);
+        await snap('p42-settings-ai-1280.png', "설정 '내 AI 연결': 연결 코드가 켜져 있을 때 한 줄 더");
+      });
+      await step('P42 은마 철거 건물 캡처', async () => {
+        const DAECHI = '1168010600';
+        const CENTER: [number, number] = [127.065379, 37.497435];
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true }))}); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await sleep(1500);
+        await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(800);
+        for (let i = 0; i < 2; i++) {
+          await evalJs(`window.__propediaMap.jumpTo({ center: ${JSON.stringify(CENTER)}, zoom: 15.6, pitch: 55, bearing: -20 }); true`);
+          await sleep(2500);
+        }
+        const n = await evalJs<number>(`(() => { const m = window.__propediaMap; return m.getLayer('bld-demolish') ? m.queryRenderedFeatures({ layers: ['bld-demolish'] }).length : -1; })()`);
+        await snap('p42-eunma-demolish-1280.png', `계획 보기 3D: 은마 철거 건물(사람이 확인한 demolish, 흐리게) 위 미래 덩어리 — bld-demolish 화면 도형 ${n}개`);
+        if (n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${n})`);
+        console.log(`[P42] bld-demolish 화면 도형 ${n}개`);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P42 연결 코드 탭·받은 조건 미리보기·저장소 없음·설정·은마 철거',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p42`)가 잰다. 미리보기 서버는 연결 코드 메모리 저장소로 띄운다(PROPEDIA_CONNECT_DEV=memory). 캡처는 docs/screens/review/p42-*.png(git에 넣지 않음).',
+        `검사: 연결 코드 탭(코드 표시·만료·오류) × 900·1280·1440 × 글자 3단계 = ${combos.length}건. 가로 넘침 없음, 글자 예산 connect-tab 120자(코드 숫자·남은 시간 제외)·ai-fill 180자.`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 | 한도 |',
+        '|---|---|---:|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} | ${b.area === 'connect-tab' ? 120 : 180} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'CONNECT_P42.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P42 연결 코드 문제 ${bad.length}건(docs/review/CONNECT_P42.md)`);
+      } else console.log(`P42 연결 코드 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
+    if (mode === 'p42map') {
+      await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {
+        const DAECHI = '1168010600';
+        const CENTER: [number, number] = [127.065379, 37.497435];
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true }))}); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=16.00&debug=1` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 60_000) await sleep(250);
+        await waitMapReady({ view: '2d', futureView: 'plan', futureCount: 2 });
+        await sleep(1500);
+        await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(800);
+        for (let i = 0; i < 2; i++) {
+          await evalJs(`window.__propediaMap.jumpTo({ center: ${JSON.stringify(CENTER)}, zoom: 16, pitch: 0, bearing: 0 }); true`);
+          await sleep(3000);
+        }
+        // 배경 지도 = 불러온 래스터 소스가 하나 이상(키 값은 읽지도 적지도 않는다)
+        const raster = await evalJs<number>(
+          `(() => { const m = window.__propediaMap; const src = m.getStyle().sources; return Object.keys(src).filter((id) => src[id].type === 'raster' && m.isSourceLoaded(id)).length; })()`,
+        );
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, 'p42-eunma-overlay-basemap-1280.png'), Buffer.from(data, 'base64'));
+        console.log(`[P42] p42-eunma-overlay-basemap-1280.png — 불러온 배경 지도 래스터 소스 ${raster}개`);
+        if (raster === 0) throw new Error('배경 지도를 불러오지 못했어요(키 없음?)');
+      });
     }
   } finally {
     try {

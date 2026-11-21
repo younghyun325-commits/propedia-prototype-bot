@@ -4,7 +4,9 @@
  * 2단계: 글 상자(최대 20,000자)에 AI 답(또는 조건 링크)을 통째로 붙여 넣고 [읽기] → 같은 미리보기(LinkPreview, 머리 "AI 답에서 읽은 조건이에요")
  *        → 적용 = lib/pasteFlow runPasteFlow(said·llm) → 규칙표 → 빈 칸 팝업 → 안내 한 줄 + 10초 되돌리기.
  *        읽지 못하면 쉬운 말로 까닭 한 줄과 버린 항목 목록.
- * 붙여 넣은 글은 저장하지 않는다(이 컴포넌트 상태에만, 닫으면 사라짐). 어디로도 보내지 않는다(네트워크 요청 0 — 테스트).
+ * 붙여 넣은 글은 저장하지 않는다(이 컴포넌트 상태에만, 닫으면 사라짐). 어디로도 보내지 않는다(붙여넣기 쪽 네트워크 요청 0 — 테스트).
+ * P42 D-1: 연결 코드 저장소가 켜져 있으면(/api/connect/status — 조건 값 없이 같은 출처) 탭 두 개 [연결 코드](기본, ConnectCodeTab) · [링크·붙여넣기](위 화면 그대로).
+ *   꺼져 있거나 모르면 탭 없이 P41 화면만. 연결 코드로 받은 조건은 같은 미리보기(variant 'connect', 머리 "AI가 연결 코드로 보낸 조건이에요").
  * 문구는 lib/conditionCopy AI_FILL_COPY, 읽기는 domain/aiAnswer parseAiAnswer.
  */
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -15,13 +17,16 @@ import { AI_ANSWER_FAIL_TEXT, AI_ANSWER_MAX, parseAiAnswer, type AiAnswerFail } 
 import { DROP_REASON_TEXT, type DroppedEntry, type ParsedLink } from '../../domain/conditionLink';
 import { conditionLabel } from '../../domain/conditionForm';
 import { buildAiGuide } from '../../lib/aiFillGuide';
-import { AI_FILL_COPY } from '../../lib/conditionCopy';
+import { AI_FILL_COPY, CONNECT_COPY } from '../../lib/conditionCopy';
+import { fetchConnectStatus } from '../../lib/connectClient';
 import { closeAiSheet } from '../../lib/conditionUiStore';
 import { settingsPath } from '../../config/home';
 import { dongNameOf } from '../../domain/dongNames';
 import Accordion from '../dash/Accordion';
 
 const LinkPreview = lazy(() => import('./LinkPreview'));
+// P42 연결 코드 탭은 저장소가 켜져 있을 때만 받는다(따로 묶음)
+const ConnectCodeTab = lazy(() => import('./ConnectCodeTab'));
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function AiFillSheet() {
@@ -33,6 +38,21 @@ export default function AiFillSheet() {
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const [fail, setFail] = useState<{ reason: AiAnswerFail; dropped: DroppedEntry[] } | null>(null);
   const [link, setLink] = useState<ParsedLink | null>(null);
+  // P42 D-1 연결 코드: 저장소가 켜져 있을 때만 탭 두 개(기본 = 연결 코드). 모르는 동안·꺼짐이면 P41 화면 그대로
+  const [connectOn, setConnectOn] = useState(false);
+  const [tab, setTab] = useState<'code' | 'paste'>('code');
+  const [connectLink, setConnectLink] = useState<ParsedLink | null>(null);
+  const tabIds = { code: `${titleId}-tab-code`, paste: `${titleId}-tab-paste` };
+
+  useEffect(() => {
+    let live = true;
+    void fetchConnectStatus().then((on) => {
+      if (live) setConnectOn(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
@@ -100,7 +120,8 @@ export default function AiFillSheet() {
         onKeyDown={onKeyDown}
         className="max-h-[90vh] w-full max-w-[640px] overflow-y-auto rounded-card bg-white p-5 shadow-lg focus:outline-none"
         data-testid="ai-fill-sheet"
-        data-step={link ? 'preview' : fail ? 'error' : 'paste'}
+        data-step={link ? 'preview' : connectLink ? 'connect-preview' : connectOn && tab === 'code' ? 'connect' : fail ? 'error' : 'paste'}
+        data-connect={connectOn ? 'on' : 'off'}
         data-text-budget="ai-fill"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
@@ -127,8 +148,63 @@ export default function AiFillSheet() {
               />
             </Suspense>
           </div>
+        ) : connectLink ? (
+          <div data-testid="ai-fill-connect-preview">
+            <Suspense fallback={null}>
+              <LinkPreview
+                link={connectLink}
+                variant="connect"
+                embedded
+                dongName={dongName}
+                onDone={(applied) => {
+                  if (applied) close();
+                  else setConnectLink(null);
+                }}
+              />
+            </Suspense>
+          </div>
         ) : (
           <>
+            {connectOn && (
+              <div
+                role="tablist"
+                aria-label={CONNECT_COPY.tabsLabel}
+                className="mb-3 flex gap-1 border-b border-border"
+                data-testid="ai-fill-tabs"
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+                  e.preventDefault();
+                  const next = e.key === 'Home' ? 'code' : e.key === 'End' ? 'paste' : tab === 'code' ? 'paste' : 'code';
+                  setTab(next);
+                  document.getElementById(tabIds[next])?.focus();
+                }}
+              >
+                {(['code', 'paste'] as const).map((t) => (
+                  <button
+                    key={t}
+                    id={tabIds[t]}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t}
+                    aria-controls={`${tabIds[t]}-panel`}
+                    tabIndex={tab === t ? 0 : -1}
+                    onClick={() => setTab(t)}
+                    className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t ? 'border-brand-indigo font-semibold text-ink' : 'border-transparent text-ink-sub'}`}
+                    data-testid={`ai-fill-tab-${t}`}
+                  >
+                    {t === 'code' ? CONNECT_COPY.tabCode : CONNECT_COPY.tabPaste}
+                  </button>
+                ))}
+              </div>
+            )}
+            {connectOn && (
+              <div id={`${tabIds.code}-panel`} role="tabpanel" aria-labelledby={tabIds.code} hidden={tab !== 'code'}>
+                <Suspense fallback={null}>
+                  <ConnectCodeTab onView={(l) => setConnectLink(l)} onGoPaste={() => setTab('paste')} />
+                </Suspense>
+              </div>
+            )}
+            <div id={`${tabIds.paste}-panel`} role={connectOn ? 'tabpanel' : undefined} aria-labelledby={connectOn ? tabIds.paste : undefined} hidden={connectOn && tab !== 'paste'}>
             <section className="space-y-2" aria-labelledby={`${titleId}-s1`} data-testid="ai-fill-step1">
               <h3 id={`${titleId}-s1`} className="text-sm font-semibold text-ink">
                 {AI_FILL_COPY.step1}
@@ -201,6 +277,7 @@ export default function AiFillSheet() {
                 </button>
               </div>
             </section>
+            </div>
           </>
         )}
       </div>

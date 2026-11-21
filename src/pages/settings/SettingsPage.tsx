@@ -6,7 +6,8 @@
  * - P41 F 내 AI 연결: MCP 주소 + [복사] · 읽기 전용 안내 두 줄 · 접힌 "AI 앱별 연결 방법"(앱 이름과 일반 문장만) · MCP가 없는 AI는 [내 AI로 채우기].
  * 맨 위 [← 지도로 돌아가기]는 설정으로 오기 전 지도 주소(선택·줌·2D/3D)로 돌아간다(dashReturn).
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { fetchConnectStatus } from '../../lib/connectClient';
 import { Link, NavLink, useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
@@ -242,6 +243,17 @@ function DataSettings() {
 function AiSettings() {
   const url = mcpUrl();
   const [msg, setMsg] = useState<string | null>(null);
+  // P42 D-2 연결 코드 기능이 켜져 있을 때만 한 줄 더(꺼져 있으면 줄 없음)
+  const [connectOn, setConnectOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetchConnectStatus().then((on) => {
+      if (live) setConnectOn(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <div className="space-y-3" data-testid="settings-ai">
       <DashPanel title={AI_CONNECT_COPY.urlTitle} textBudget="settings-content">
@@ -276,6 +288,11 @@ function AiSettings() {
         <p className="mt-1 text-sm text-ink-sub" data-testid="settings-ai-line2">
           {AI_CONNECT_COPY.line2}
         </p>
+        {connectOn && (
+          <p className="mt-1 text-sm text-ink-sub" data-testid="settings-ai-connect-line">
+            {AI_CONNECT_COPY.connectLine}
+          </p>
+        )}
         <div className="mt-2">
           <Accordion title={AI_CONNECT_COPY.appsTitle} testId="settings-ai-apps">
             <ul className="space-y-1 text-sm text-ink-sub">

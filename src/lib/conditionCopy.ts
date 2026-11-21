@@ -2,6 +2,7 @@
  * P40 빈 칸 팝업·내 조건 패널·AI 붙여넣기 안내 문구 한 곳(쉬운 말 규칙 1-2·금지어 검사 대상, tests/p40-banned-words).
  * 항목 이름·값 이름은 여기 두지 않는다(domain/conditionForm 하나), 출처 이름은 lib/dashCopy SOURCE_BADGE_LABEL 하나.
  */
+import { withJosa } from './josa';
 
 export const POPUP_COPY = {
   dialogLabel: '빈 칸 질문',
@@ -54,6 +55,9 @@ export const LINK_COPY = {
   aiTitle: 'AI가 만든 조건 링크예요',
   sharedTitle: '공유받은 조건 링크예요',
   pasteTitle: 'AI 답에서 읽은 조건이에요',
+  /** P42 연결 코드로 받은 조건 */
+  connectTitle: 'AI가 연결 코드로 보낸 조건이에요',
+  replaceConnect: '받은 조건으로 바꾸기',
   statNew: '새로 채움',
   statChanged: '바뀜',
   statKept: '그대로 둠',
@@ -109,6 +113,31 @@ export const AI_CONNECT_COPY = {
   noMcpTitle: 'MCP가 없는 AI',
   noMcpLine: "MCP를 쓸 수 없는 AI는 '내 AI로 채우기'로 안내문을 주고 답을 붙여 넣어요.",
   noMcpButton: '내 AI로 채우기',
+  /** P42 D-2 연결 코드 기능이 켜져 있을 때만 */
+  connectLine: 'MCP를 연결한 AI에게는 앱에서 받은 6자리 코드를 말하면 조건이 바로 와요. 앱에서 확인한 뒤 들어가요.',
+} as const;
+
+/** P42 D-1 '내 AI로 채우기' 시트의 연결 코드 탭(저장소가 켜져 있을 때만 보인다) */
+export const CONNECT_COPY = {
+  tabCode: '연결 코드',
+  tabPaste: '링크·붙여넣기',
+  tabsLabel: '채우는 방법',
+  intro: '코드를 받아 AI에게 말하면 조건이 와요. 앱에서 확인한 뒤 들어가요.',
+  get: '코드 받기',
+  getting: '코드를 받는 중이에요',
+  codeLabel: '연결 코드',
+  remain: (t: string) => `남은 시간 ${t}`,
+  copy: '복사',
+  copied: '복사했어요',
+  copyFailed: '복사하지 못했어요',
+  renew: '새 코드',
+  say: (code: string) => `AI에게 '프로피디아 연결 코드 ${withJosa(code, '으로/로')} 내 조건 보내 줘'라고 말해 주세요.`,
+  waiting: 'AI가 보내기를 기다리는 중이에요',
+  arrived: '조건이 왔어요',
+  view: '받은 조건 보기',
+  expired: '코드 시간이 지났어요',
+  error: '연결이 잠시 안 돼요. 링크·붙여넣기를 써 주세요',
+  toPaste: '링크·붙여넣기로',
 } as const;
 
 /** 상단 바 "내 조건 n/m" */

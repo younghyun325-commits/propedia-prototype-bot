@@ -36,7 +36,7 @@
 | 설정 자료 상태 | settings-content | — | 73 | 0 | 0 | 6 | 0 |
 | 설정 자료 상태 | settings-content | — | 1697 | 0 | 0 | 4 | 0 |
 | 설정 내 AI 연결 | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
-| 설정 내 AI 연결 | settings-content | — | 90 | 29 | 0 | 8 | 0 |
+| 설정 내 AI 연결 | settings-content | — | 136 | 29 | 0 | 8 | 0 |
 | 설정 내 AI 연결 | settings-content | — | 50 | 0 | 0 | 8 | 0 |
 | 사업 선택(가상 예시) | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
 | 사업 선택(가상 예시) | map-controls | 50 | 25 | 0 | 0 | 0 | 0 |
