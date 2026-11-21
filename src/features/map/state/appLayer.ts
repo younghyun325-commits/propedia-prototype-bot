@@ -72,6 +72,8 @@ export type AppLayerState = {
   conditionsFilled: boolean
   /** P39 D-2 [질문으로 채우기](대시보드가 첫 방문 카드와 같은 모달을 연다). 없으면 버튼을 그리지 않음 */
   openQuestions: (() => void) | null
+  /** P41 E-1 [내 AI로 채우기](대시보드가 '내 AI로 채우기' 시트를 연다). 없으면 버튼을 그리지 않음 */
+  openAiFill: (() => void) | null
   /** P39 E-1 지도 ↔ 동 목록 강조(마우스를 올린 동 코드) */
   hoverDong: string | null
   /** P39 동 이웃(bjd-adjacency.json). 동 범위에서 그 동과 이웃 동의 단지 핀을 보인다 */
@@ -84,6 +86,7 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   hint3d: false,
   conditionsFilled: false,
   openQuestions: null,
+  openAiFill: null,
   hoverDong: null,
   adjacency: {},
   bjd: null,

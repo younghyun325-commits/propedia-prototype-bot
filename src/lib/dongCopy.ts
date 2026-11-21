@@ -20,6 +20,8 @@ export const DONG_COPY = {
   fold: '접기',
   noConditions: '조건을 채우면 동별로 맞는 단지 수가 보여요',
   fill: '질문으로 채우기',
+  /** P41 E-1 (이름은 lib/conditionCopy AI_FILL_COPY.entry와 같다 — tests/p41-ai-fill-sheet) */
+  aiFill: '내 AI로 채우기',
   unknown: (n: number) => `동을 알 수 없는 단지 ${n}곳`,
   expandAria: (name: string) => `${name} 그 밖 수 보기`,
   noLocation: '위치 없음',

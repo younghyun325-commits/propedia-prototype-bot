@@ -200,8 +200,9 @@ export const APP_URL_KEYS = ['layers', 'base', 'sel', 'c', 'z', 'v', 'fv'] as co
  * S13이 쓰는 모든 쿼리 키(bjd 포함). 이 밖의 키는 S13 URL에 남기지 않는다.
  * P39 C-2: d = 대시보드 지도 범위(동 코드, state/mapScope.ts가 쓰고 읽는다 — 동 들어가기는 push). bjd는 옛 흐름 S13의 동.
  * P40 E-4: cp=1 = 내 조건 패널이 열림(화면 상태, 사용자 입력 아님 — 열 때 push, 뒤로 가기로 닫힘, 새로 고침하면 지움).
+ * P41 E-1: ai=1 = '내 AI로 채우기' 시트(cp와 같은 규칙). 붙여 넣은 글은 주소에 넣지 않는다.
  */
-export const S13_URL_KEYS = ['bjd', 'd', 'cp', ...APP_URL_KEYS] as const
+export const S13_URL_KEYS = ['bjd', 'd', 'cp', 'ai', ...APP_URL_KEYS] as const
 
 /** 허용한 키만 읽는다(op·ov·tab·poi·route·r·t 등 원본 값은 무시) */
 export function parseAppUrl(search: string): UrlState {
@@ -234,6 +235,8 @@ export function mergeAppSearch(current: string, ours: string): string {
   const d = q.get('d')
   if (d) out.set('d', d)
   if (q.get('cp') === '1') out.set('cp', '1')
+  // P41 E-1: ai=1 = '내 AI로 채우기' 시트가 열림(cp와 같은 화면 상태)
+  if (q.get('ai') === '1') out.set('ai', '1')
   for (const [k, v] of new URLSearchParams(ours)) out.set(k, v)
   const s = out.toString().replaceAll('%2C', ',').replaceAll('%3A', ':')
   return s ? `?${s}` : ''

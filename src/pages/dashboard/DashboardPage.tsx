@@ -19,7 +19,7 @@ import { buildChips } from '../../lib/conditionChips';
 import { limitTargetOf } from '../../lib/regionsModel';
 import { useSections } from '../../store/analysis';
 import { FIRST_VISIT_DESC, FIRST_VISIT_TITLE, filledConditionCount } from '../../lib/dashCopy';
-import { openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
+import { openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
 
 /** 질문 3개 모달(지도 위). Esc → 닫기. 다 답하면 닫히고 지도 색이 바뀐다 */
 export function QuestionModal({ onClose }: { onClose: () => void }) {
@@ -116,8 +116,9 @@ export default function DashboardPage() {
   useEffect(() => () => useAppLayer.setState({ dashOverlay: null }), []);
   // P39 D-2 '동별' 탭 [질문으로 채우기] = 빈 칸 팝업(수동)
   useEffect(() => {
-    useAppLayer.setState({ openQuestions: () => openQuestionPopup('manual') });
-    return () => useAppLayer.setState({ openQuestions: null });
+    // P41 E-1 [내 AI로 채우기] = 붙여넣기 시트
+    useAppLayer.setState({ openQuestions: () => openQuestionPopup('manual'), openAiFill: () => openAiSheet() });
+    return () => useAppLayer.setState({ openQuestions: null, openAiFill: null });
   }, []);
 
   return (

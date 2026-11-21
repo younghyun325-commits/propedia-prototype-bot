@@ -13,7 +13,7 @@ import { focusSel, selectProject } from '../state/actions'
 import { useMapStore } from '../state/useMapStore'
 import { openRegulationInspector } from '../state/regulationNav'
 import { drawableProjects, futureForExisting, isExistingLayerProject } from '../future/model'
-import { precisionOrPending } from '../future/cardModel'
+import { numberNoteLine, precisionOrPending } from '../future/cardModel'
 import { existingFeatureFor, selectFutureProject } from '../future/select'
 import { PENDING_LABEL, PRECISION_LABEL } from '../future/ids'
 import { FUTURE_FILTER_LABEL } from './ProjectsTab'
@@ -112,7 +112,21 @@ function NoticeRows() {
     const open = rid ? () => openRegulationInspector(it.doc_id) : it.sel ? () => focusSel(it.sel) : undefined
     return (
       <li key={it.doc_id} data-budget-item data-testid="feed-card" data-doc={it.doc_id}>
-        <ListRow title={title} meta={dot(it.published_at)} onSelect={open} expandable={!!open} current={!!it.sel && it.sel === selected} />
+        <ListRow
+          title={title}
+          meta={dot(it.published_at)}
+          // P41 A-3 숫자 메모(은마 세대수 등 — 자료 대기 사업도 고시 피드에서 보이게)
+          sub={
+            it.number_notes?.length ? (
+              <span data-testid="feed-number-note" title={it.number_notes.map(numberNoteLine).join(' / ')}>
+                {it.number_notes.map(numberNoteLine).join(' / ')}
+              </span>
+            ) : undefined
+          }
+          onSelect={open}
+          expandable={!!open}
+          current={!!it.sel && it.sel === selected}
+        />
       </li>
     )
   })

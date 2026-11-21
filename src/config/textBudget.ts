@@ -25,6 +25,10 @@ export const TEXT_BUDGET_AREAS = [
   'question-popup',
   /** P40 E-5 내 조건 패널 기본 상태 */
   'condition-panel',
+  /** P41 E-3 '내 AI로 채우기' 시트 기본 상태(안내문 본문·단추 이름은 data-role="name"으로 뺌) */
+  'ai-fill',
+  /** P41 C-3 조건 링크 미리보기(제목 12자·합계 한도 없음 — 목록 길이는 링크마다 다름) */
+  'link-preview',
 ] as const;
 export type TextBudgetArea = (typeof TEXT_BUDGET_AREAS)[number];
 
@@ -44,4 +48,7 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'question-popup': 120,
   /** 이름·값·숫자(data-role="name")를 뺀 글자 */
   'condition-panel': 200,
+  /** 안내문 본문·단추 이름(data-role="name")을 뺀 글자 */
+  'ai-fill': 180,
+  'link-preview': null,
 };

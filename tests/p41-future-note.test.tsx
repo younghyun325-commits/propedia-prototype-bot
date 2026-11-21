@@ -14,6 +14,7 @@ import { inboxFeedFile } from '../scripts/future/gosiFeed';
 import { FutureProjectCard } from '../src/features/map/future/FutureCard';
 import { numberNoteLine } from '../src/features/map/future/cardModel';
 import { FeedTab } from '../src/features/map/panel/FeedTab';
+import { DashProjectsTab } from '../src/features/map/panel/DashProjectsTab';
 import { FIXTURE_FILE, projectOf, renderQ, setFuture } from './helpers/futureView';
 
 const MAP_FEED = () => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'map', 'feed.json'), 'utf8'));
@@ -85,6 +86,20 @@ describe('P41 A-3 화면', () => {
   it('고시 피드: 은마 결정 고시 항목에 세대수 메모', async () => {
     setFuture(null, 'none');
     renderQ(<FeedTab />);
+    await waitFor(() => expect(screen.getAllByTestId('feed-card').length).toBeGreaterThan(0), { timeout: 10_000 });
+    const more = screen.queryByTestId('feed-list-more');
+    if (more) act(() => fireEvent.click(more));
+    const card = await waitFor(() => {
+      const c = screen.getAllByTestId('feed-card').find((x) => x.dataset.doc === 'DI-seoul-2025-655');
+      expect(c).toBeTruthy();
+      return c!;
+    });
+    expect(card.querySelector('[data-testid="feed-number-note"]')?.textContent).toBe(`세대수 5,893세대 · ${NOTE}(10쪽)`);
+  });
+  it('대시보드 사업·고시 탭의 고시 줄에도 같은 메모', async () => {
+    setFuture(null, 'none');
+    renderQ(<DashProjectsTab />);
+    fireEvent.click(screen.getByTestId('dash-projects-view-notices'));
     await waitFor(() => expect(screen.getAllByTestId('feed-card').length).toBeGreaterThan(0), { timeout: 10_000 });
     const more = screen.queryByTestId('feed-list-more');
     if (more) act(() => fireEvent.click(more));

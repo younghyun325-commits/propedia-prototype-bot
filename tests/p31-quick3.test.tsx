@@ -1,5 +1,5 @@
 /**
- * P31 F 질문 3개로 시작: S01 시작 카드 3개(AI 대화로 채우기는 준비 중) → ① 활용 방식 ② 집 종류·평형대 ③ 보유 자산 구간 → 확인 화면 → S13.
+ * P31 F 질문 3개로 시작: S01 시작 카드 3개(P41: 세 번째 카드 '내 AI로 채우기'는 붙여넣기 시트를 연다) → ① 활용 방식 ② 집 종류·평형대 ③ 보유 자산 구간 → 확인 화면 → S13.
  * 구간을 고르면 아래쪽 값 + user(P40 '내가 고름', 실선), 대출 "예"면 칩 "아직 안 넣음 [넣기]". S01 첫 화면에서 지도까지 누르는 횟수 6번 이하.
  * 보유 자산 구간 경계는 rules.yaml 규칙 숫자와 겹치지 않는다(lib/glossaryCheck ruleNumberSet, 예외 목록 없음).
  * smoke: "질문 3개만 답한 상태"(테스트 전용 고정 자료)로 17화면.
@@ -90,10 +90,11 @@ describe('P31 질문 3개 화면', () => {
       fireEvent.click(el);
     };
     const start = await waitFor(() => document.querySelector('[data-testid="start-cards"]')!, { timeout: 15000 });
-    // AI 대화로 채우기는 준비 중(누를 수 없음)
+    // P41 E-1: '내 AI로 채우기'로 바뀌어 누를 수 있다(붙여넣기 시트 — tests/p41-ai-fill-sheet)
     const ai = within(start as HTMLElement).getByTestId('start-ai');
-    expect(ai.hasAttribute('disabled')).toBe(true);
-    expect(ai.textContent).toContain('준비 중');
+    expect(ai.hasAttribute('disabled')).toBe(false);
+    expect(ai.textContent).toContain('내 AI로 채우기');
+    expect(ai.textContent).not.toContain('준비 중');
     expect(within(start as HTMLElement).getByTestId('start-detail')).toBeTruthy();
     click(within(start as HTMLElement).getByTestId('start-quick3'));
     await waitFor(() => expect(document.querySelector('[data-testid="quick3"]')?.getAttribute('data-step')).toBe('1'), { timeout: 15000 });

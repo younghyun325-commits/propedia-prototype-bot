@@ -15,6 +15,8 @@ export const SETTINGS_MENUS = [
   { key: 'opportunity', label: '기회비용 비교' },
   { key: 'display', label: '화면 설정' },
   { key: 'data', label: '자료 상태' },
+  // P41 F 원격 MCP 주소·연결 안내
+  { key: 'ai', label: '내 AI 연결' },
 ] as const;
 export type SettingsMenu = (typeof SETTINGS_MENUS)[number]['key'];
 export const settingsPath = (m: SettingsMenu): string => `/settings/${m}`;

@@ -15,8 +15,8 @@ import { dependentsByRule } from '../../domain/deriveConditions';
 import { pickQuestions } from '../../domain/pickQuestions';
 import { clearAllConditions, ensureProfile, resetFieldToAuto, setCondition, useConditionProfile } from '../../lib/conditionProfileStore';
 import { changedDerivedKeys, groupRows, itemRows, panelCounts, type ItemRow } from '../../lib/conditionPanelModel';
-import { closeConditionPanel, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
-import { PANEL_COPY } from '../../lib/conditionCopy';
+import { closeConditionPanel, openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
+import { AI_FILL_COPY, PANEL_COPY } from '../../lib/conditionCopy';
 import { useAppLayer } from '../../features/map/state/appLayer';
 import StatTile from '../dash/StatTile';
 import Accordion from '../dash/Accordion';
@@ -321,6 +321,14 @@ export default function ConditionPanel() {
               {PANEL_COPY.askEmpty}
             </button>
           )}
+          <button
+            type="button"
+            className="rounded-control border border-primary-border bg-white px-3 py-1.5 text-sm font-semibold text-primary-ink"
+            onClick={(e) => openAiSheet(e.currentTarget)}
+            data-testid="panel-ai-fill"
+          >
+            {AI_FILL_COPY.entry}
+          </button>
           <button type="button" className="rounded-control border border-border px-3 py-1.5 text-sm" onClick={() => setConfirm(true)} data-testid="panel-clear-all">
             {PANEL_COPY.clearAll}
           </button>

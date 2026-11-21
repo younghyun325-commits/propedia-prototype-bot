@@ -131,6 +131,24 @@
 | 조건 칩 출처(P39 A-4, **P40에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움 · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
 
+## P41 내 AI로 채우기·조건 링크·MCP 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+문구는 `lib/conditionCopy.ts`(`AI_FILL_COPY`·`AI_CONNECT_COPY`·`LINK_COPY`) 한 곳, 안내문은 `lib/aiFillGuide.ts`, MCP 도구 설명은 `src/mcp/tools.ts TOOL_TEXT`.
+
+| 자리 | 이름 | 쉬운 말 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 입구·시트 | 내 AI로 채우기 | 내가 쓰던 AI 대화에서 조건을 찾아 붙여 넣는 화면. 옛 'AI 대화로 채우기(준비 중)' | `AI_FILL_COPY.entry` |
+| 시트 | 안내문 | AI에게 복사해 주는 글. 조건 항목과 답 형식만 있고 내 조건 값은 없어요 | `buildAiGuide` |
+| 시트 | 조건 묶음 | AI 답 안의 ```propedia 코드 묶음(조건 값과 '내가 말했는지') | domain/aiAnswer.ts |
+| 링크 | 조건 링크 | 조건만 담은 주소(`/#c=2.…`). 누르면 앱에서 미리 보고 적용할지 정해요. 돈·대출·이름·연락처는 없어요 | domain/conditionLink.ts |
+| 링크 미리보기 | AI가 만든 조건 링크예요 · 공유받은 조건 링크예요 · AI 답에서 읽은 조건이에요 | 머리 문구 세 가지 | `LINK_COPY` |
+| 링크 미리보기 | 새로 채움 · 바뀜 · 그대로 둠(내가 고른 값이라) | 적용하면 바뀌는 칸 수(빈 칸만 채우기 기준) | 〃 |
+| 링크 미리보기 단추 | 빈 칸만 채우기 · 링크 조건으로 바꾸기 · 그만두기 · 되돌리기 | | 〃 |
+| 설정 | 내 AI 연결 | AI 앱에 MCP 주소를 넣는 안내 | `AI_CONNECT_COPY` |
+| 설정 | MCP | AI 앱이 다른 서비스의 도구를 쓰게 하는 연결 방법(커넥터). 이 앱의 MCP는 읽기만 해요 | `MCP_PATH` /api/mcp |
+| 첫 방문 끝 화면 | 기본값으로 둔 조건: … [바꾸기] | 묻지 않고 앱 기본값으로 둔 조건 | `POPUP_COPY.defaultsKept` |
+| 고시 피드 | 세대수 n세대 · (메모)(n쪽) | 사업 숫자 옆 짧은 메모 | cardModel `numberNoteLine` |
+
 ## P40 조건 항목·출처·팝업·패널 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
 조건 항목 이름·값 이름은 `src/domain/conditionForm.ts` 한 곳(표: docs/plan/P40-conditions.md 1절), 출처 이름은 `lib/dashCopy.ts SOURCE_BADGE_LABEL` 하나, 팝업·패널 문구는 `lib/conditionCopy.ts` 하나다.

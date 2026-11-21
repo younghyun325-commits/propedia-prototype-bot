@@ -74,6 +74,43 @@ export const LINK_COPY = {
 /** 미리보기 목록 기본 줄 수(넘으면 [더 보기]) */
 export const LINK_PREVIEW_ROWS = 7;
 
+/** P41 E '내 AI로 채우기' 시트(입구 단추 이름도 여기 하나) */
+export const AI_FILL_COPY = {
+  entry: '내 AI로 채우기',
+  title: '내 AI로 채우기',
+  close: '닫기',
+  step1: '1. AI에게 줄 안내문',
+  step1Desc: '안내문을 복사해 쓰던 AI 대화에 붙여 넣어 주세요.',
+  copy: '안내문 복사',
+  copied: '복사했어요',
+  copyFailed: '복사하지 못했어요. 안내문 보기에서 직접 골라 복사해 주세요.',
+  guideToggle: '안내문 보기',
+  mcpLine: "MCP를 연결했다면 AI에게 '프로피디아 조건 링크 만들어 줘'라고만 말하면 돼요.",
+  toSettings: '내 AI 연결',
+  step2: '2. AI 답 붙여넣기',
+  pasteLabel: 'AI 답(조건 묶음이나 조건 링크)',
+  read: '읽기',
+  back: '다시 붙여넣기',
+  failDropped: (n: number) => `읽지 않은 항목 ${n}개`,
+} as const;
+
+/** P41 F 설정 '내 AI 연결' */
+export const AI_CONNECT_COPY = {
+  menu: '내 AI 연결',
+  urlTitle: 'MCP 주소',
+  copy: '복사',
+  copied: '복사했어요',
+  line1: 'AI 앱의 커넥터(MCP) 설정에 이 주소를 넣으면, AI가 대화를 보고 조건 링크를 만들어 줘요.',
+  line2: '이 연결은 읽기만 해요. 링크를 누르기 전에는 앱에 아무것도 들어오지 않아요.',
+  appsTitle: 'AI 앱별 연결 방법',
+  /** 앱 이름과 일반 문장만(각 앱의 메뉴 이름·단계는 확인 전이라 쓰지 않음, P42에서 채움) */
+  apps: ['Claude', 'ChatGPT', '그 밖의 AI 앱'],
+  appsLine: '커넥터·MCP 설정에서 원격 서버 주소를 추가해요.',
+  noMcpTitle: 'MCP가 없는 AI',
+  noMcpLine: "MCP를 쓸 수 없는 AI는 '내 AI로 채우기'로 안내문을 주고 답을 붙여 넣어요.",
+  noMcpButton: '내 AI로 채우기',
+} as const;
+
 /** 상단 바 "내 조건 n/m" */
 export const topbarConditionsLabel = (n: number, m: number): string => `내 조건 ${n}/${m}`;
 export const TOPBAR_EMPTY_DOT_LABEL = '판정에 필요한 빈 칸이 있어요';

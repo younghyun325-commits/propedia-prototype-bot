@@ -59,6 +59,51 @@ export function openLinkPreview(link: unknown): void {
   useConditionUi.setState({ linkPreview: { link, seq: linkSeq } });
 }
 
+// ── P41 E '내 AI로 채우기' 시트 + 주소 ai=1(cp=1과 같은 규칙: 열 때 push, 뒤로 가기로 닫힘, 새로 고침하면 닫힌 채 시작) ──
+
+const AI_KEY = 'ai';
+export function urlHasAiSheet(search: string = typeof window === 'undefined' ? '' : window.location.search): boolean {
+  return new URLSearchParams(search).get(AI_KEY) === '1';
+}
+function searchWithAi(search: string, on: boolean): string {
+  const q = new URLSearchParams(search);
+  if (on) q.set(AI_KEY, '1');
+  else q.delete(AI_KEY);
+  const s = q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
+  return s ? `?${s}` : '';
+}
+let aiSeq = 0;
+export function openAiSheet(opener: HTMLElement | null = activeEl()): void {
+  const cur = useConditionUi.getState().aiSheet;
+  let pushed = cur?.pushed ?? false;
+  if (!cur && typeof window !== 'undefined' && !urlHasAiSheet()) {
+    window.history.pushState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, true)}${window.location.hash}`);
+    pushed = true;
+  }
+  aiSeq += 1;
+  // 내 조건 패널에서 열면 패널 위에 겹친다(닫으면 뒤로 가기 한 번 = 패널로 돌아감)
+  useConditionUi.setState({ aiSheet: { pushed, opener: cur?.opener ?? opener, seq: aiSeq } });
+}
+export function closeAiSheet(): void {
+  const cur = useConditionUi.getState().aiSheet;
+  if (!cur) return;
+  useConditionUi.setState({ aiSheet: null });
+  const op = cur.opener;
+  if (op && op.isConnected) setTimeout(() => op.isConnected && op.focus(), 0);
+  if (typeof window === 'undefined' || !urlHasAiSheet()) return;
+  if (cur.pushed) window.history.back();
+  else window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, false)}${window.location.hash}`);
+}
+/** 뒤로 가기로 ai=1이 사라지면 닫는다(popstate) */
+export function syncAiSheetWithUrl(): void {
+  if (!urlHasAiSheet() && useConditionUi.getState().aiSheet) useConditionUi.setState({ aiSheet: null });
+}
+/** 새로 고침(처음 들어옴)에 ai=1이 있으면 닫힌 채 시작하고 주소에서 지운다 */
+export function dropAiSheetFromUrlOnLoad(): void {
+  if (typeof window === 'undefined' || !urlHasAiSheet()) return;
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, false)}${window.location.hash}`);
+}
+
 /** 주소에서 `#c=…`를 지운다(replace — 뒤로 가기 기록을 남기지 않음) */
 export function dropLinkHash(): void {
   if (typeof window === 'undefined') return;

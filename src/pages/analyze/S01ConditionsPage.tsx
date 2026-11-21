@@ -59,11 +59,14 @@ import { listingAssetTypes, listingUse, useAnalysisStore } from '../../store/ana
 import ScreenLayout from './ScreenLayout';
 import type { Quick3Step } from './Quick3Flow';
 import { IconChat, IconListCheck as IconDetail, IconArrowRight } from '../../components/Icons';
+import { openAiSheet, useConditionUi } from '../../lib/conditionUiStore';
+import { AI_FILL_COPY } from '../../lib/conditionCopy';
 
 /** P31 F 질문 3개로 시작(지연 로드) */
 const Quick3Flow = lazy(() => import('./Quick3Flow'));
 const QUICK_STEPS: readonly Quick3Step[] = ['1', '2', '3', 'confirm'];
-const AI_FILL_NOT_READY = '준비 중';
+/** P41 E-1 '내 AI로 채우기' 시트·미리보기·빈 칸 팝업(옛 흐름 S01에는 상단 바 묶음이 없어 여기서 그린다, 지연 로드) */
+const ConditionOverlays = lazy(() => import('../../components/conditions/ConditionOverlays'));
 
 /** P31 F-1 "어떻게 시작할까요?" 카드 3개 */
 function StartCards({ onQuick, onDetail }: { onQuick: () => void; onDetail: () => void }) {
@@ -80,13 +83,12 @@ function StartCards({ onQuick, onDetail }: { onQuick: () => void; onDetail: () =
           </span>
           <span className="text-sm text-ink-sub">활용 방식·집 종류·쓸 수 있는 돈만 답하고 지도부터 봐요</span>
         </button>
-        <button type="button" className={`${box} cursor-not-allowed border-border bg-surface text-ink-muted`} disabled aria-disabled="true" data-testid="start-ai">
-          <span className="flex items-center gap-2 text-base font-semibold">
+        <button type="button" className={`${box} border-border bg-white hover:border-ink-muted/40`} onClick={(e) => openAiSheet(e.currentTarget)} data-testid="start-ai">
+          <span className="flex items-center gap-2 text-base font-semibold text-ink">
             <IconChat width={16} height={16} />
-            AI 대화로 채우기
-            <span className="rounded bg-white px-1.5 py-0.5 text-xs font-normal ring-1 ring-border">{AI_FILL_NOT_READY}</span>
+            {AI_FILL_COPY.entry}
           </span>
-          <span className="text-sm">AI와 나눈 대화를 붙여 넣어 조건을 채워요</span>
+          <span className="text-sm text-ink-sub">쓰던 AI 대화에서 조건을 찾아 붙여 넣어요</span>
         </button>
         <button type="button" className={`${box} border-border bg-white hover:border-ink-muted/40`} onClick={onDetail} data-testid="start-detail">
           <span className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -257,6 +259,10 @@ export default function S01ConditionsPage() {
 }
 
 function S01Detail({ onQuick }: { onQuick: () => void }) {
+  // P41 E-1 시트를 처음 연 뒤부터 그리는 자리(닫아도 남겨 적용 뒤 빈 칸 팝업·되돌리기 안내가 보이게)
+  const aiSheetOpen = useConditionUi((s) => !!s.aiSheet);
+  const [aiOpen, setAiOpen] = useState(false);
+  if (aiSheetOpen && !aiOpen) setAiOpen(true);
   const c = useAnalysisStore((s) => s.conditions);
   const listing = useAnalysisStore((s) => s.listing);
   const prefSection = useAnalysisStore((s) => s.preferences);
@@ -482,10 +488,17 @@ function S01Detail({ onQuick }: { onQuick: () => void }) {
     <ScreenLayout
       id="S01"
       top={
-        <StartCards
-          onQuick={onQuick}
-          onDetail={() => document.querySelector<HTMLElement>('[data-testid="s01-detail-start"]')?.focus()}
-        />
+        <>
+          <StartCards
+            onQuick={onQuick}
+            onDetail={() => document.querySelector<HTMLElement>('[data-testid="s01-detail-start"]')?.focus()}
+          />
+          {aiOpen && (
+            <Suspense fallback={null}>
+              <ConditionOverlays />
+            </Suspense>
+          )}
+        </>
       }
       left={
         <>

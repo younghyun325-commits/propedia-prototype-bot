@@ -32,7 +32,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 }
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -67,6 +67,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'DONG_P39.md': ['p39'],
   // P40: 빈 칸 팝업·내 조건 패널 캡처, 3폭 × 글자 3단계 넘침·글자 예산
   'COND_P40.md': ['p40'],
+  // P41: 첫 방문 3문항·'내 AI로 채우기' 시트·조건 링크 미리보기·설정 '내 AI 연결' 캡처, 3폭 × 글자 3단계 넘침·글자 예산
+  'AIFILL_P41.md': ['p41'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

@@ -82,7 +82,7 @@ export const NOT_READY_RE = /Pending|TODO|준비 중/g;
  *   문구를 "지금은 쓰지 않아요 + 이유"로 바꾸는 일은 P19 범위(A만 화면 변경) 밖이라 남겼다.
  */
 export const NOT_READY_ALLOW: Partial<Record<ScreenId, string>> = {
-  S01: '매물 유형(빌라·단독·재건축)·선호 조건 카테고리: 자료·판정 기준 없음(H-44). P31 시작 카드 "AI 대화로 채우기"(P39에서 엶)',
+  S01: '매물 유형(빌라·단독·재건축)·선호 조건 카테고리: 자료·판정 기준 없음(H-44). (P41에서 시작 카드 "내 AI로 채우기"를 엶)',
 };
 
 /**

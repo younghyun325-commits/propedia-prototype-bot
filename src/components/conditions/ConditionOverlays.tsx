@@ -5,11 +5,21 @@
  * - 지도 범례 "[넣기]" 같은 칩 편집 요청(lib/chipEditorRequest)은 대시보드에서 패널의 그 항목 줄로 연다(칩 줄이 따로 편집 화면을 갖지 않음).
  * - P41 C-3: 주소의 `#c=` 조건 링크를 읽어 미리보기(LinkPreview) → 적용·그만두기 뒤 주소에서 replace로 지움, 못 읽으면 안내 한 줄.
  *   적용 뒤 10초 [되돌리기](link-undo-notice).
+ * - P41 E: '내 AI로 채우기' 시트(AiFillSheet, 주소 ai=1 — 뒤로 가기로 닫힘, 새로 고침하면 닫힌 채 시작).
  */
 import { lazy, Suspense, useEffect } from 'react';
 import { useChipEditorRequest } from '../../lib/chipEditorRequest';
 import { chipToField } from '../../lib/conditionPanelModel';
-import { dropLinkHash, dropPanelFromUrlOnLoad, openConditionPanel, showUndo, syncPanelWithUrl, useConditionUi } from '../../lib/conditionUiStore';
+import {
+  dropAiSheetFromUrlOnLoad,
+  dropLinkHash,
+  dropPanelFromUrlOnLoad,
+  openConditionPanel,
+  showUndo,
+  syncAiSheetWithUrl,
+  syncPanelWithUrl,
+  useConditionUi,
+} from '../../lib/conditionUiStore';
 import { NOTICE_MS } from '../../lib/useConditionCalc';
 import { runPasteFlow } from '../../lib/pasteFlow';
 import type { ParsedLink } from '../../domain/conditionLink';
@@ -20,6 +30,7 @@ import { revertConditionBatch } from '../../lib/conditionProfileStore';
 const QuestionPopup = lazy(() => import('./QuestionPopup'));
 const ConditionPanel = lazy(() => import('./ConditionPanel'));
 const LinkPreview = lazy(() => import('./LinkPreview'));
+const AiFillSheet = lazy(() => import('./AiFillSheet'));
 
 export default function ConditionOverlays() {
   const popup = useConditionUi((s) => s.popup);
@@ -27,13 +38,18 @@ export default function ConditionOverlays() {
   const notice = useConditionUi((s) => s.pasteNotice);
   const linkPreview = useConditionUi((s) => s.linkPreview);
   const undo = useConditionUi((s) => s.undo);
+  const aiSheet = useConditionUi((s) => s.aiSheet);
 
   useEffect(() => {
     dropPanelFromUrlOnLoad();
+    dropAiSheetFromUrlOnLoad();
     readLinkFromHash();
     const onHash = () => readLinkFromHash();
     window.addEventListener('hashchange', onHash);
-    const on = () => syncPanelWithUrl();
+    const on = () => {
+      syncPanelWithUrl();
+      syncAiSheetWithUrl();
+    };
     window.addEventListener('popstate', on);
     // 화면 검사용 빌드(build:review)에서만: 붙여넣기 흐름 캡처(p40-popup-after-paste)를 위해 결과 입구를 연다. 운영 빌드에는 없다(check:dist)
     if (import.meta.env.MODE === 'review') (window as unknown as { __propediaPaste?: typeof runPasteFlow }).__propediaPaste = runPasteFlow;
@@ -111,6 +127,7 @@ export default function ConditionOverlays() {
         )}
         {popup && <QuestionPopup key={popup.at} reason={popup.reason} />}
         {panel && <ConditionPanel />}
+        {aiSheet && <AiFillSheet key={aiSheet.seq} />}
       </Suspense>
     </>
   );

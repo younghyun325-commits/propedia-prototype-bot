@@ -37,42 +37,42 @@
 
 | 상태 | 영역 | 글자 | 이름 글자 | 한도 |
 |---|---|---:|---:|---:|
-| 팝업 문항 900×1 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 900×1 | question-popup | 36 | 3 | 120 |
-| 패널 900×1 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 900×1.125 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 900×1.125 | question-popup | 36 | 3 | 120 |
-| 패널 900×1.125 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 900×1.25 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 900×1.25 | question-popup | 36 | 3 | 120 |
-| 패널 900×1.25 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1280×1 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1280×1 | question-popup | 36 | 3 | 120 |
-| 패널 1280×1 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1280×1.125 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1280×1.125 | question-popup | 36 | 3 | 120 |
-| 패널 1280×1.125 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1280×1.25 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1280×1.25 | question-popup | 36 | 3 | 120 |
-| 패널 1280×1.25 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1440×1 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1440×1 | question-popup | 36 | 3 | 120 |
-| 패널 1440×1 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1440×1.125 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1440×1.125 | question-popup | 36 | 3 | 120 |
-| 패널 1440×1.125 | condition-panel | 54 | 57 | 200 |
-| 팝업 문항 1440×1.25 | question-popup | 54 | 3 | 120 |
-| 팝업 끝 화면 1440×1.25 | question-popup | 36 | 3 | 120 |
-| 패널 1440×1.25 | condition-panel | 54 | 57 | 200 |
+| 팝업 문항 900×1 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 900×1 | question-popup | 48 | 20 | 120 |
+| 패널 900×1 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 900×1.125 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 900×1.125 | question-popup | 48 | 20 | 120 |
+| 패널 900×1.125 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 900×1.25 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 900×1.25 | question-popup | 48 | 20 | 120 |
+| 패널 900×1.25 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1280×1 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1280×1 | question-popup | 48 | 20 | 120 |
+| 패널 1280×1 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1280×1.125 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1280×1.125 | question-popup | 48 | 20 | 120 |
+| 패널 1280×1.125 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1280×1.25 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1280×1.25 | question-popup | 48 | 20 | 120 |
+| 패널 1280×1.25 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1440×1 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1440×1 | question-popup | 48 | 20 | 120 |
+| 패널 1440×1 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1440×1.125 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1440×1.125 | question-popup | 48 | 20 | 120 |
+| 패널 1440×1.125 | condition-panel | 61 | 57 | 200 |
+| 팝업 문항 1440×1.25 | question-popup | 40 | 3 | 120 |
+| 팝업 끝 화면 1440×1.25 | question-popup | 48 | 20 | 120 |
+| 패널 1440×1.25 | condition-panel | 61 | 57 | 200 |
 
 ## 캡처
 
 | 캡처 | 내용 | 가로 넘침 |
 |---|---|---|
 | p40-panel-900.png | 900px: 한 칸(위 묶음 탭) | 없음 |
-| p40-popup-900-x1.25.png | 900px × 글자 아주 크게, 첫 방문 1/2 | 없음 |
-| p40-popup-first-q1-1280.png | 첫 방문 1/2(보유 자산 구간) | 없음 |
-| p40-popup-first-done-1280.png | 끝 화면: 내가 답함 2 · 답에서 정함 6, "답에서 정한 것 보기" 펼침 | 없음 |
+| p40-popup-900-x1.25.png | 900px × 글자 아주 크게, 첫 방문 1/3(P41: 활용 방식 먼저) | 없음 |
+| p40-popup-first-q1-1280.png | 첫 방문 2/3(보유 자산 구간, P41: 1/3은 활용 방식) | 없음 |
+| p40-popup-first-done-1280.png | 끝 화면: 내가 답함 3 · 답에서 정함 6, "답에서 정한 것 보기" 펼침 | 없음 |
 | p40-popup-after-paste-1280.png | AI 붙여넣기 뒤 남은 질문(1/2) + 안내 "AI가 2개를 채웠어요 · 답에서 1개를 정했어요 · 남은 질문 2개" | 없음 |
 | p40-gu-no-dong-chips-1280.png | 강남구 전체: 지도 위 동 칩 줄 없음(동별 탭·동 배지로 고름) | 없음 |
 | p40-topbar-conditions-1280.png | 상단 바 "내 조건 n/m" | 없음 |

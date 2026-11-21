@@ -29,6 +29,7 @@ import {
 import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
+import { encodeLink } from '../../src/domain/conditionLink';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
 export const REVIEW_DIST = 'dist-review';
@@ -1667,7 +1668,9 @@ async function main(): Promise<void> {
             await prep(width, scale, null);
             await open('/', '[data-testid="question-popup"]', 700);
             await combo('팝업 문항', width, scale, 'question-popup');
-            if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/2');
+            if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/3(P41: 활용 방식 먼저)');
+            // P41 A-1: 첫 방문은 활용 방식 → 보유 자산 → 대출
+            await click('[data-testid="question-option-live"]');
             await click('[data-testid="question-option-r3"]');
             await click('[data-testid="question-option-none"]');
             await waitFor('[data-testid="question-done"]', 5000);
@@ -1685,12 +1688,13 @@ async function main(): Promise<void> {
       await step('P40 첫 방문 팝업 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 900);
-        await snap('p40-popup-first-q1-1280.png', '첫 방문 1/2(보유 자산 구간)');
+        await click('[data-testid="question-option-live"]');
+        await snap('p40-popup-first-q1-1280.png', '첫 방문 2/3(보유 자산 구간, P41: 1/3은 활용 방식)');
         await click('[data-testid="question-option-r3"]');
         await click('[data-testid="question-option-none"]');
         await waitFor('[data-testid="question-done"]', 5000);
         await click('[data-testid="question-done-reasons"] button', 500);
-        await snap('p40-popup-first-done-1280.png', '끝 화면: 내가 답함 2 · 답에서 정함 6, "답에서 정한 것 보기" 펼침');
+        await snap('p40-popup-first-done-1280.png', '끝 화면: 내가 답함 3 · 답에서 정함 6, "답에서 정한 것 보기" 펼침');
       });
       await step('P40 붙여넣기 뒤 팝업', async () => {
         await prep(1280, 1, null, { firstVisitDismissed: true });
@@ -1762,6 +1766,173 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P40 팝업·패널 문제 ${bad.length}건(docs/review/COND_P40.md)`);
       } else console.log(`P40 팝업·패널 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P41: 첫 방문 3문항, '내 AI로 채우기' 시트(1단계·붙여넣기·못 읽음·미리보기), 조건 링크 미리보기(AI·공유), 설정 '내 AI 연결'
+    //      × 900·1280·1440 × 글자 3단계: 가로 넘침·글자 예산(ai-fill 180자, 제목 12자) + 캡처 9장(docs/review/AIFILL_P41.md)
+    if (runs('p41') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number, preset: PresetId | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear();${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', ...prefs }))}); true`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const open = async (url: string, sel: string, extra = 900) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitFor(sel);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      /** React가 받는 방식으로 글 상자에 글 넣기 */
+      const paste = async (text: string) => {
+        await evalJs(
+          `(() => { const t = document.querySelector('[data-testid="ai-fill-text"]'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, ${JSON.stringify(text)}); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`,
+        );
+        await sleep(300);
+      };
+      const combo = async (state: string, width: number, scale: number, area: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ms = (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area);
+        for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+        const problems = [...(r.overflow ? ['가로 넘침'] : []), ...(ms.length ? [] : [`${area} 영역 없음`]), ...budgetProblems(ms).map((p) => `${p.area} ${p.detail}`)];
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P41] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      const ANSWER = '네, 대화에서 찾은 조건이에요.\n\n```propedia\n{"v":1,"fields":{"listing.use":{"value":"jeonse","said":true},"regions.band":{"value":["20","30"]},"conditions.dongs":{"value":["역삼동"],"said":true},"pref.elementary":{"value":"nice"}}}\n```\n\n더 궁금한 점이 있으면 말해 주세요.';
+      const AI_LINK = `/#c=${encodeLink({ 'listing.use': { value: 'jeonse', s: 'said' }, 'regions.band': { value: ['20'], s: 'llm' }, 'conditions.moveIn': { value: 'within_6m', s: 'llm' } })}`;
+      const SHARED_LINK = `/#c=${encodeLink({ 'listing.use': { value: 'wolse', s: 'user' }, 'listing.assetTypes': { value: ['officetel'], s: 'user' }, 'regions.officetelBand': { value: ['O2'], s: 'user' } })}`;
+      const openSheet = async () => {
+        await open('/', MAP, 600);
+        await click('[data-testid="my-conditions"]', 900);
+        await waitFor('[data-testid="condition-panel"]', 10_000);
+        await click('[data-testid="panel-ai-fill"]', 700);
+        await waitFor('[data-testid="ai-fill-sheet"]', 10_000);
+      };
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25]) {
+          await step(`P41 시트 ${width}×${scale}`, async () => {
+            await prep(width, scale, 'baseline', { firstVisitDismissed: true });
+            await openSheet();
+            await combo('시트 1단계', width, scale, 'ai-fill');
+            await paste('조건이 없는 글');
+            await click('[data-testid="ai-fill-read"]', 500);
+            await waitFor('[data-testid="ai-fill-error"]', 5000);
+            await combo('시트 못 읽음', width, scale, 'ai-fill');
+            await paste(ANSWER);
+            await click('[data-testid="ai-fill-read"]', 700);
+            await waitFor('[data-testid="link-preview"]', 10_000);
+            await combo('시트 미리보기', width, scale, 'link-preview');
+          });
+          await step(`P41 링크 미리보기 ${width}×${scale}`, async () => {
+            await prep(width, scale, 'baseline', { firstVisitDismissed: true });
+            await open(AI_LINK, '[data-testid="link-preview"]', 700);
+            await combo('AI 링크 미리보기', width, scale, 'link-preview');
+            await prep(width, scale, null, { firstVisitDismissed: true });
+            await open(SHARED_LINK, '[data-testid="link-preview"]', 700);
+            await combo('공유 링크 미리보기', width, scale, 'link-preview');
+          });
+          await step(`P41 설정 내 AI 연결 ${width}×${scale}`, async () => {
+            await prep(width, scale, 'baseline', { firstVisitDismissed: true });
+            await open('/settings/ai', '[data-testid="settings-ai"]', 600);
+            await combo('설정 내 AI 연결', width, scale, 'settings-content');
+          });
+        }
+      await step('P41 첫 방문 3문항 캡처', async () => {
+        await prep(1280, 1, null);
+        await open('/', '[data-testid="question-popup"]', 900);
+        await snap('p41-first-visit-q1-1280.png', '첫 방문 1/3: 활용 방식(기본값이어도 첫 방문에는 묻는다, D62)');
+        await click('[data-testid="question-option-jeonse"]');
+        await click('[data-testid="question-option-r3"]');
+        await click('[data-testid="question-option-none"]');
+        await waitFor('[data-testid="question-done-defaults"]', 5000);
+        await snap('p41-first-visit-done-defaults-1280.png', '끝 화면: "기본값으로 둔 조건: 아파트 · 30평대 [바꾸기]"');
+      });
+      await step('P41 내 AI로 채우기 캡처', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
+        await openSheet();
+        await snap('p41-ai-fill-step1-1280.png', '1단계 [안내문 복사] · MCP 한 줄 + [내 AI 연결]');
+        await paste(ANSWER);
+        await snap('p41-ai-fill-step2-1280.png', '2단계: AI 답을 통째로 붙여 넣음(앞뒤 글 섞임)');
+        await paste('```propedia\n{"v":1,"fields":{"listing.use":\n```');
+        await click('[data-testid="ai-fill-read"]', 500);
+        await waitFor('[data-testid="ai-fill-error"]', 5000);
+        await snap('p41-ai-fill-error-1280.png', '못 읽음: "조건 묶음을 찾지 못했어요. AI에게 안내문을 다시 주고 답을 통째로 붙여 넣어 주세요."');
+      });
+      await step('P41 조건 링크 미리보기 캡처', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
+        await open(AI_LINK, '[data-testid="link-preview"]', 900);
+        await snap('p41-link-preview-ai-1280.png', 'AI가 만든 조건 링크: StatTile 새로 채움·바뀜·그대로 둠, 목록·출처 배지');
+        await prep(900, 1, null, { firstVisitDismissed: true });
+        await open(SHARED_LINK, '[data-testid="link-preview"]', 900);
+        await snap('p41-link-preview-shared-900.png', '공유받은 조건 링크(900px)');
+      });
+      await step('P41 설정·은마 캡처', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
+        await open('/settings/ai', '[data-testid="settings-ai"]', 900);
+        await click('[data-testid="settings-ai-apps"] button', 400);
+        await snap('p41-settings-ai-1280.png', "설정 '내 AI 연결': MCP 주소·[복사]·읽기 전용 두 줄·AI 앱별 연결 방법(앱 이름 + 일반 문장만)");
+        await evalJs(`localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`);
+        await open('/', MAP, 800);
+        await click('#left-tab-projects', 500);
+        await click('[data-testid="dash-projects-view-notices"]', 600);
+        await evalJs(`document.querySelector('[data-testid="feed-list-more"]')?.click(); true`);
+        await sleep(500);
+        await waitFor('[data-testid="feed-card"][data-doc*="seoul-2025-655"] [data-testid="feed-number-note"]', 5000);
+        await evalJs(`document.querySelector('[data-testid="feed-card"][data-doc*="seoul-2025-655"]').scrollIntoView({ block: 'center' }); true`);
+        await sleep(400);
+        await snap('p41-eunma-feed-note-1280.png', '은마 결정 고시 피드 항목: "세대수 5,893세대 · 건축위원회 심의에서 최종 결정(10쪽)"');
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P41 내 AI로 채우기·조건 링크·설정 내 AI 연결',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p41`)가 잰다. 캡처는 docs/screens/review/p41-*.png(git에 넣지 않음).',
+        `검사: 시트(1단계·못 읽음·미리보기)·조건 링크 미리보기(AI·공유)·설정 '내 AI 연결' × 900·1280·1440 × 글자 3단계 = ${combos.length}건. 가로 넘침 없음, 글자 예산(ai-fill 180자 — 안내문 본문·단추 이름 제외, 제목 12자).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름·단추 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 | 한도 |',
+        '|---|---|---:|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} | ${b.area === 'ai-fill' ? 180 : '-'} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'AIFILL_P41.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P41 시트·미리보기·설정 문제 ${bad.length}건(docs/review/AIFILL_P41.md)`);
+      } else console.log(`P41 시트·미리보기·설정 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
   } finally {
     try {

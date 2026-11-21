@@ -19,6 +19,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    (P13 예외) S13 배경 지도 타일(브이월드 WMTS `api.vworld.kr/req/wmts`)만 실행 중 바깥으로 요청한다. 타일 좌표만 실리고 사용자 입력은
    싣지 않는다. 키는 빌드에 넣지 않고 /api/map-config(개발 미들웨어·배포 전 Vercel 함수)에서 받는다(HUMAN_TODO H-07·H-08).
    (P14 예외) 필지 조회 서버 함수 /api/parcel-at(같은 출처)에는 **필지번호(PNU) 또는 누른 좌표 하나**만 보낸다. 서버 함수가 브이월드를 대신 부른다(1-1 P14).
+   (P41) 원격 MCP 서버 함수 /api/mcp는 **앱이 부르지 않는다** — 사용자가 연결한 자기 AI가 부른다. 돈·대출 칸은 받지 않고(조건 항목만), 아무것도 저장하지 않으며,
+   결과는 조건 링크(`#c=`, 해시라 서버로 가지 않음)로 돌아와 사용자가 눌러야 앱에 들어간다(1-1 P41).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -606,6 +608,23 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P40) **AI 붙여넣기 입구는 함수뿐(lib/pasteFlow.ts `runPasteFlow` → `applyPastedConditions`, D61)**: said·llm만, 돈·대출(conditionForm aiFill false)은 받지 않음, 규칙표 → 빈 칸 → 팝업 + "AI가 n개를 채웠어요 · 답에서 m개를 정했어요 · 남은 질문 k개".
   화면 입구는 P41. 앱은 외부 AI를 부르지 않는다. 화면 검사용 빌드에서만 `window.__propediaPaste`(check:dist가 운영 빌드에서 막음).
 - (P40) 대시보드 지도 위 동 칩 줄 없음(D60, 동은 '동별' 탭·동 배지). verify 시간표 맨 위에 기기 부하 한 줄(시작 전 10초 CPU 코어·초·논리 코어·node·vite 수, 코어 1개분 초과면 "부하 있음") — 목표 시간 판정은 부하 없음 측정으로만.
+- (P41) **첫 방문 팝업은 활용 방식 → 보유 자산 → 대출 3문항**(D62): conditionForm `ask.askWhenDefault`(활용 방식만) + `pickQuestions(…, { firstVisit })` — 첫 방문 자동 팝업만 기본값인 활용 방식을 묻는다.
+  끝 화면 "기본값으로 둔 조건: … [바꾸기]"(기본값 항목이 없으면 줄 없음). 고시 추출기 세대수는 "세대"가 붙은 숫자(또는 "세대수 : n")만, 이름표 후보가 없거나 여럿이면 자동 채움 없음(D63, 고정 글자 tests/fixtures/gosi-text).
+  사업 숫자 선택 칸 `note`(40자, D64) → 결과 `FutureNumber.note`·카드 숫자 아래·고시 피드 `number_notes`(그 고시를 출처로 쓰는 숫자만, 자료 대기 사업 포함).
+- (P41) **조건 링크 v2 = `#c=2.<base64url>`(src/domain/conditionLink.ts 한 곳, 브라우저 전용 코드 없음 — 서버도 씀, D65)**: 짧은 키(SHORT_KEYS, 바꾸지 않음) → `[값, 출처 s|l|u]`, said·llm·user만(답에서 정함·기본값 안 담음),
+  받는 칸 = conditionForm `aiFill`(돈·대출 아님), 모르는 키·값·출처는 버린 목록. v1(`#c=` + base64url {v:1, fields})도 읽고 출처는 llm(D66). 상단 바 '공유' = v2 링크를 클립보드에(lib/shareLink, 누를 때 받음).
+  미리보기(components/conditions/LinkPreview.tsx, lib/linkApply.ts, D68): 머리 "AI가 만든 조건 링크예요"/"공유받은 조건 링크예요", StatTile 새로 채움·바뀜·그대로 둠, [빈 칸만 채우기](덮어쓰기 표)·[링크 조건으로 바꾸기](못 덮는 칸은 '내가 고름')·[그만두기],
+  적용 뒤 규칙표 → 빈 칸 팝업 → 10초 [되돌리기], `#c=`는 replace로 지움, 못 읽으면 안내 한 줄. 링크로 들어오면 첫 방문 팝업을 띄우지 않는다.
+- (P41) **원격 MCP `api/mcp`(읽기 전용, 상태 없음, D67)**: 도구 4개 get_condition_form·build_condition_link·count_matching·get_complex(src/mcp/tools.ts·server.ts). 앱과 같은 함수·같은 public/data
+  (src/domain/linkCount.ts·countData.ts — 함수는 자기 배포 `/data/`를 HTTP로 한 번 받음), 서버만의 숫자 없음, 돈·대출 칸 받지 않음, 점수·순위·단지 목록 없음, 결과 글 금지어(+순위·인기·랭킹) 검사.
+  저장 없음(세션·본문·조건 값), 로그는 `mcp tool=<이름> ms=<시간>`만, 본문 32KB, zod, CORS는 열되 인증 정보 없음, 링크 앞부분 = 허용 목록(`ALLOWED_ORIGINS`, 없으면 운영 주소와 localhost)의 요청 host.
+  **Vercel은 api/*.ts를 파일마다 바꿔 실행해 src/를 import할 수 없어 `npm run build:mcp`가 src/mcp/entry.ts를 묶은 api/_lib/mcpBundle.js를 저장소에 넣는다**(SDK·zod는 node_modules, 브라우저 전용 코드가 묶이면 실패,
+  tests/p41-mcp-bundle가 지금 코드와 같은지 확인 — src/domain·engine·lib를 고치면 build:mcp를 다시 돌린다). check:dist가 dist의 서버 코드 표식(MCP_DIST_NEEDLES)을 막는다. `npm run mcp:smoke`(포트 없음, verify에 넣지 않음).
+  서버 경로가 store를 import하지 않게 순수 도움 함수는 src/store/sections.ts(store/analysis가 다시 내보냄), 개수 세기 입력은 src/domain/countData.ts(lib/conditionProfileModel이 다시 내보냄).
+- (P41) **붙여넣기 '내 AI로 채우기'(components/conditions/AiFillSheet.tsx, 주소 `ai=1` — cp=1과 같은 규칙, D69)**: 입구 S01 시작 카드(옛 흐름)·내 조건 패널 맨 위·'동별' 탭 조건 없음 안내·설정 '내 AI 연결'.
+  안내문 lib/aiFillGuide.ts(toFormSchema에서, **지금 조건 값을 넣지 않음**), 읽기 src/domain/aiAnswer.ts(링크 → ```propedia 묶음 → 맨 처음 {…} JSON, said 없으면 llm), 같은 미리보기 → [빈 칸만 채우기] = runPasteFlow.
+  붙여 넣은 글은 저장·전송하지 않는다(닫으면 비움, 네트워크 요청 0). 관심 동 이름은 지도가 받은 동 목록으로 코드로(새로 받지 않음). toFormSchema를 부르는 곳은 src/mcp·lib/aiFillGuide뿐(tests/p40-condition-form).
+  설정 `/settings/ai`: MCP 주소(`VITE_PUBLIC_ORIGIN` 없으면 창 origin + /api/mcp, lib/mcpUrl)·[복사]·읽기 전용 두 줄·접힌 "AI 앱별 연결 방법"(앱 이름 + 일반 문장만, 메뉴·단계는 P42). 글자 예산 `ai-fill` 180자, `link-preview`(제목만).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -692,6 +711,12 @@ src/features/map/panel/DongTab.tsx P39 '동별' 탭(구 전체·동 범위), map
 src/domain/conditionForm.ts P40 조건 항목 한 파일(이름·묶음·질문·toFormSchema), conditionSources.ts(출처 5가지·v10 옮기기), deriveConditions.ts(규칙표), pickQuestions.ts(빈 칸 고르기)
 src/components/conditions/ P40 QuestionPopup.tsx(빈 칸 팝업)·ConditionPanel.tsx(내 조건 패널)·ConditionOverlays.tsx(그리는 자리). lib/conditionUiStore.ts(열림·cp=1)·conditionPanelModel.ts·conditionCopy.ts·pasteFlow.ts
 docs/plan/P40-conditions.md·P40-condition-survey.md P40 항목 표·출처·규칙표·팝업·패널, 고치기 전 조사
+src/domain/conditionLink.ts P41 조건 링크 v1·v2 읽기·쓰기(서버 공용), aiAnswer.ts(AI 답 읽기), linkCount.ts(링크 조건 개수·단지 사실), countData.ts(개수 세기 입력, 옛 lib/conditionProfileModel)
+src/store/sections.ts      P41 섹션 기본값·읽기 도우미(순수, store/analysis가 다시 내보냄)
+src/mcp/                   P41 원격 MCP: tools.ts(도구 4개 처리·금지어)·server.ts(SDK·상태 없음·CORS·origin)·data.ts(배포 자료 읽기)·dataFs.ts(디스크, 테스트용)·entry.ts(묶음 입구)
+api/mcp.ts·api/_lib/mcpBundle.js(.d.ts) P41 Vercel 함수 + build:mcp 생성 묶음(손으로 고치지 않음). scripts/mcp/bundle.ts(build:mcp)·smoke.ts(mcp:smoke)·inProcess.ts(포트 없이 부르기)·appCount.ts(앱 숫자)
+src/lib/linkApply.ts·shareLink.ts·aiFillGuide.ts·mcpUrl.ts P41 링크 미리보기 줄·적용, 공유 단추 복사, 안내문, 설정 MCP 주소. components/conditions/LinkPreview.tsx·AiFillSheet.tsx. config/publicOrigin.ts(운영 주소·/api/mcp)
+docs/plan/P41-mcp.md·P41-mcp-survey.md P41 링크 v2·도구 표·저장하지 않는 것·안내문 전문·읽기 순서·Vercel 확인, 고치기 전 조사
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
@@ -853,6 +878,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
 | `npm run future:fixture`            | P37 가상 예시 모드 자료(tests/fixtures/future-view → out/*.fixture.*, future:build와 같은 검사). build:review가 먼저 돌린다 |
+| `npm run build:mcp`                 | P41 src/mcp/entry.ts를 esbuild로 묶어 api/_lib/mcpBundle.js(저장소에 넣음, SDK·zod 제외, 브라우저 전용 코드가 묶이면 실패). `-- --check`면 쓰지 않고 같은지만 |
+| `npm run mcp:smoke`                 | P41 원격 MCP를 포트 없이 SDK 클라이언트로 한 바퀴(도구 목록·양식·링크·다시 읽기·count_matching = 앱 숫자·get_complex). verify에 넣지 않음 |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
 | `npm run gosi:fetch`                | P36 (선택) `-- <등록함 id>`: pdf_url 하나만 받아 data-src/raw/gosi/에 저장(PDF가 아니면 저장 안 함) |
@@ -1074,6 +1101,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P38 지도 대시보드로 뼈대 전환(첫 화면 = 지도·설정 페이지·상단 바·첫 방문 카드·대시보드 부품·사이드바·인스펙터·글자 예산) + P37 후속(900px 검사 속도·편집 규칙 장치·가상 예시 구도)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D46 확정·D47~D50 V1~V4 확정, 새 관문 없음)
 - **P39 강남구 전체에서 시작·동별 집계·동 지도로 들어가기 + P38 후속(테스트 시간·사업 카드·설정 설명 접기·SourceBadge·펼친 상태 쉬운 설명)** ← 완료(2026-11-21, 배포 없음, 결정 D51~D53 확정(영현 위임), 새 관문 없음)
 - **P40 조건 항목 한 파일·출처 5가지(v10)·자동 채움 규칙표·빈 칸 팝업(최대 3문항)·내 조건 패널 + P39 후속(verify 부하 줄·동 칩 줄 제거·은마 고시 숫자)** ← 완료(2026-11-21, 배포 없음, 결정 D54~D61 확정(영현 위임), 새 관문 없음)
+- **P41 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속(첫 방문 3문항·고시 세대수 후보·사업 숫자 메모)** ← 완료(2026-11-21, 배포 없음, 결정 D62~D70 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1643,3 +1671,20 @@ left-panel 68·103·107자 그대로. verify 4회 145.0·139.0·(3회째 패널 
 결정 D54~D61 확정(영현 위임). 새 관문 없음. **편집 도구 밖 방법으로 고친 저장소 파일 1개**(tests/p40-eunma.test.ts 한 줄을 sed로 — 내용은 의도대로, 이후 편집 도구만).
 해석: 기본값이 있는 칸(활용 방식·집 종류·평형대)은 빈 칸이 아니라 첫 방문에 묻지 않는다(지시 C-4 그대로, D57 — 영현 판단 대기). 규칙표 근거에서 기본값을 뺐다(앱 기본값 '아파트'로 오피스텔 면적을 해당 없음으로 정하지 않게).
 옛 질문 3개 구간 값(user_stated)은 사용자가 질문에 답한 것이라 user로 옮겼다(잠금이 생겨 S02 세부 입력이 합계를 바로 덮지 않고 제안이 됨). 은마는 도형이 없어 지도·사업 목록에 없고 등록 고시 피드 항목으로만 보인다(캡처 p40-eunma-card).
+
+**2026-11-21 · P41** — 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속. 배포 없음(push·vercel·Vercel 설정·vercel.json 변경 안 함).
+0: 처음 시작 때 `data-src/future/daechi-eunma.yaml`에 커밋되지 않은 변경(영현 은마 검토 끝)이 있어 멈췄고(파일 수정 0), P41R 지시로 자료 커밋 4d4d231(future:build 결과 파일 변화 없음)·
+P41-0 1849b34(tests/p40-eunma가 검토 전·검토 끝 둘 다 받음)을 먼저 했다. 시작: 테스트 2,245개(+1 건너뜀, P40 끝과 같음)·lint 경고 29·첫 화면 108.8KB.
+A(P41a 9eab774): 첫 방문 3문항(활용 방식 → 보유 자산 → 대출, 시나리오 1~4는 판정에 필요한 빈 칸이 없어 0문항, 빈 프로필 3문항), 끝 화면 "기본값으로 둔 조건: 아파트 · 30평대 [바꾸기]"(1280 끝 화면 question-popup 48자/120).
+고시 세대수 후보 전 → 후: 은마 4(2쪽 표 머리, 오답 자동 채움) → 정하지 않음(5,778·5,893) · 한양7차 239(15쪽 통계표, 오답) → 268(7쪽) · 대청마을 없음 → 없음(추출을 다시 돌리지 않아 저장소 파일은 그대로).
+숫자 메모 note → 은마 세대수 "건축위원회 심의에서 최종 결정"(카드 숫자 표·고시 피드 FeedTab·대시보드 사업·고시 줄).
+B·C·D(P41b c1e5ce5): 조사 docs/plan/P41-mcp-survey.md(v1은 화면 흐름 없이 직렬화 함수뿐·1,244자, Node를 막던 것은 store/analysis 값 import·React 훅 파일 → store/sections·domain/countData로 뗌, 서버 자료 16개 4.5MB·gzip 325KB).
+링크 v2 시나리오 1~4 = 67·153·123·46자(v1 1,244자), 미리보기·적용 방식·10초 되돌리기·상단 바 공유(v2 복사). MCP SDK 1.32.2, 도구 4개, api/_lib/mcpBundle.js 159.6KB(gzip 46.0KB, 묶은 파일 55개, SDK·zod 제외).
+mcp:smoke 7단계 통과(count_matching = 앱 숫자: 강남구 0·183·240·290, 역삼동 0·21·45·53 — 돈 칸을 받지 않아 예산 없음 노랑), 시나리오 1~4 × 구 전체·역삼동 대조 테스트 8건 같음.
+E·F(P41c): '내 AI로 채우기' 시트(입구 4곳, ai=1), 안내문(지금 값 없음), 읽기 시험 코드 묶음·앞뒤 글·JSON만·링크 통과·깨진 JSON 안내, 설정 '내 AI 연결'.
+끝: 테스트 2,344개(+1 건너뜀, +99), lint 0 오류·경고 29, 첫 화면 109.1KB(+0.3 — 상단 바 공유 단추)·엔트리 gzip -9 28.94KB, 지도 묶음 321.9KB, 지연 묶음 시트 4.56·미리보기 2.06·설정 4.65·상단 바 2.07·오버레이 3.49·팝업 2.84·패널 3.63KB.
+review:screens 전체 988.3초 실패 0(가로 넘침 0·P28 315(설정 '내 AI 연결' 더함)·탭 9·P31 겹침 18·P38 19장·P39 12장·P40 27건·P41 54건 + 캡처 9장), 글자 예산 ai-fill 105자(못 읽음 148자)/180·설정 내 AI 연결 90자.
+verify 165.4·162.2초(부하 약 5.5코어 — 판정 보류), review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54). 결정 D62~D70 확정(영현 위임), 새 관문 없음. 편집 도구 외 방법으로 고친 저장소 파일 0개.
+해석: 원칙 1 때문에 MCP·붙여넣기는 돈·대출 칸을 받지 않아 count_matching은 예산이 비어 대부분 노랑이다("빈 칸 때문에 노랑이 된 수"를 따로 냄). Vercel이 api/*.ts를 파일마다 바꿔 실행해 src/를 import할 수 없어
+서버 코드를 한 파일로 묶어 저장소에 넣었다(테스트가 지금 코드와 같은지 확인). v1 링크는 출처가 없어 'AI가 채움'으로 읽는다(D66). [링크 조건으로 바꾸기]에서 덮을 수 없는 칸은 '내가 고름'으로 넣는다(D68).
+대시보드 고시 목록은 FeedTab 카드가 아니라 ListRow 줄이라 두 곳 모두 메모를 넣었다. 운영 주소 기본값은 저장소의 배포 주소 기본값(https://propedia-prototype.vercel.app)을 그대로 썼다(정해지면 PUBLIC_ORIGIN·ALLOWED_ORIGINS·VITE_PUBLIC_ORIGIN).

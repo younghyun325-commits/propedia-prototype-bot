@@ -3,6 +3,7 @@
  * - 조달 가능한 금액 조회: 기존 자금 조달 화면(S02~S09)을 그대로 가져와 감싼다(계산·입력 검사·숫자 형식 그대로). 단계는 `?step=Sxx`.
  *   위에 결과 숫자 칸(보유 자산(합계)·최대 매입가) + [조건에 반영](잠긴 칸은 바꾸지 않음, 변경 알림은 formatChangeNotice).
  * - 기회비용 비교: S10·S11을 그대로 감싼다. - 화면 설정: 글자 크기·색 기준·쉬운 설명·첫 방문 카드 다시 보기. - 자료 상태: 지도 자료 상태(옛 '상태' 탭) + 데이터 기준일.
+ * - P41 F 내 AI 연결: MCP 주소 + [복사] · 읽기 전용 안내 두 줄 · 접힌 "AI 앱별 연결 방법"(앱 이름과 일반 문장만) · MCP가 없는 AI는 [내 AI로 채우기].
  * 맨 위 [← 지도로 돌아가기]는 설정으로 오기 전 지도 주소(선택·줌·2D/3D)로 돌아간다(dashReturn).
  */
 import { useState, type ReactNode } from 'react';
@@ -45,6 +46,9 @@ import Accordion from '../../components/dash/Accordion';
 import { HOW_CALC_TITLE, SettingsEmbedContext } from '../../lib/settingsEmbed';
 import { useOpportunity } from '../../lib/useOpportunity';
 import { isPending } from '../../engine/types';
+import { mcpUrl } from '../../lib/mcpUrl';
+import { AI_CONNECT_COPY } from '../../lib/conditionCopy';
+import { openAiSheet } from '../../lib/conditionUiStore';
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } });
 
@@ -235,6 +239,70 @@ function DataSettings() {
   );
 }
 
+function AiSettings() {
+  const url = mcpUrl();
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="space-y-3" data-testid="settings-ai">
+      <DashPanel title={AI_CONNECT_COPY.urlTitle} textBudget="settings-content">
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="min-w-0 break-all rounded-control bg-surface px-2 py-1 text-sm" data-role="name" data-testid="settings-ai-url">
+            {url}
+          </code>
+          <button
+            type="button"
+            className="shrink-0 rounded-control border border-border px-3 py-1 text-xs"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                setMsg(AI_CONNECT_COPY.copied);
+              } catch {
+                setMsg(null);
+              }
+            }}
+            data-testid="settings-ai-copy"
+          >
+            {AI_CONNECT_COPY.copy}
+          </button>
+          {msg && (
+            <span role="status" className="text-xs text-ink-muted" data-testid="settings-ai-copy-status">
+              {msg}
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-ink-sub" data-testid="settings-ai-line1">
+          {AI_CONNECT_COPY.line1}
+        </p>
+        <p className="mt-1 text-sm text-ink-sub" data-testid="settings-ai-line2">
+          {AI_CONNECT_COPY.line2}
+        </p>
+        <div className="mt-2">
+          <Accordion title={AI_CONNECT_COPY.appsTitle} testId="settings-ai-apps">
+            <ul className="space-y-1 text-sm text-ink-sub">
+              {AI_CONNECT_COPY.apps.map((a) => (
+                <li key={a} data-testid="settings-ai-app">
+                  <span className="font-medium text-ink">{a}</span> · {AI_CONNECT_COPY.appsLine}
+                </li>
+              ))}
+            </ul>
+          </Accordion>
+        </div>
+      </DashPanel>
+      <DashPanel title={AI_CONNECT_COPY.noMcpTitle} textBudget="settings-content">
+        <p className="text-sm text-ink-sub">{AI_CONNECT_COPY.noMcpLine}</p>
+        <button
+          type="button"
+          className="mt-2 rounded-control bg-brand-indigo px-3 py-1.5 text-sm font-semibold text-white"
+          onClick={(e) => openAiSheet(e.currentTarget)}
+          data-testid="settings-ai-open-sheet"
+        >
+          {AI_CONNECT_COPY.noMcpButton}
+        </button>
+      </DashPanel>
+    </div>
+  );
+}
+
 const CONTENT: Record<SettingsMenu, () => ReactNode> = {
   funding: () => (
     <div className="space-y-3">
@@ -250,6 +318,7 @@ const CONTENT: Record<SettingsMenu, () => ReactNode> = {
   ),
   display: () => <DisplaySettings />,
   data: () => <DataSettings />,
+  ai: () => <AiSettings />,
 };
 
 export default function SettingsPage() {

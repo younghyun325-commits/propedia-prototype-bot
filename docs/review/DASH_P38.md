@@ -17,6 +17,7 @@
 | p38-settings-funding-1280.png | 설정 > 조달 가능한 금액 조회 | 없음 | 없음 | — |
 | p38-settings-opportunity-1280.png | 설정 > 기회비용 비교 | 없음 | 없음 | — |
 | p38-settings-data-1280.png | 설정 > 자료 상태 | 없음 | 없음 | — |
+| p38-settings-ai-1280.png | 설정 > 내 AI 연결 | 없음 | 없음 | — |
 | p38-dashboard-900-x1.25.png | 900px × 글자 아주 크게: 인스펙터 기본 접힘, 가로 넘침 없음 | 없음 | 없음 | — |
 | p38-map-controls-900.png | 900px 지도 버튼 묶음 | 없음 | 없음 | — |
 | p38-3d-1280.png | 대시보드에서 3D | 없음 | 없음 | — |

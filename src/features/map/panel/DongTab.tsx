@@ -146,6 +146,7 @@ function GuView({ counts, filled }: { counts: DongCounts; filled: boolean }) {
   const dongs = useAppLayer((s) => s.dongs)
   const hover = useAppLayer((s) => s.hoverDong)
   const openQuestions = useAppLayer((s) => s.openQuestions)
+  const openAiFill = useAppLayer((s) => s.openAiFill)
   const [sort, setSort] = useState<DongSort>('name')
   const list = useMemo(() => sortDongs(dongs.map((d) => ({ code: d.bjd_code, name: d.name })), counts, sort), [dongs, counts, sort])
   const showSort = filled || counts.mode === 'age'
@@ -154,11 +155,23 @@ function GuView({ counts, filled }: { counts: DongCounts; filled: boolean }) {
       {!filled && counts.mode === 'fit' && (
         <div className="space-y-1 rounded-control bg-white/60 p-2 text-xs" data-testid="dong-nocond">
           <p>{DONG_COPY.noConditions}</p>
-          {openQuestions && (
-            <button type="button" onClick={openQuestions} className="rounded-control bg-brand-indigo px-2.5 py-1 font-semibold text-white" data-testid="dong-nocond-fill">
-              {DONG_COPY.fill}
-            </button>
-          )}
+          <div className="flex flex-wrap gap-1">
+            {openQuestions && (
+              <button type="button" onClick={openQuestions} className="shrink-0 whitespace-nowrap rounded-control bg-brand-indigo px-2.5 py-1 font-semibold text-white" data-testid="dong-nocond-fill">
+                {DONG_COPY.fill}
+              </button>
+            )}
+            {openAiFill && (
+              <button
+                type="button"
+                onClick={openAiFill}
+                className="shrink-0 whitespace-nowrap rounded-control border border-primary-border bg-white px-2.5 py-1 font-semibold text-primary-ink"
+                data-testid="dong-nocond-ai"
+              >
+                {DONG_COPY.aiFill}
+              </button>
+            )}
+          </div>
         </div>
       )}
       <Tiles counts={counts} c={counts.total} filled={filled} testId="dong-gu" />
