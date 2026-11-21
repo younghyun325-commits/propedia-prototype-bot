@@ -42,8 +42,9 @@ describe('P42 C-3 send_conditions 문장', () => {
     const r = await send(code, FIELDS);
     expect(r.status).toBe('ok');
     expect(r.filled).toBe(3);
-    expect(r.message).toBe(SEND_TEXT.ok(3, r.dropped.length));
-    expect(r.message.startsWith("보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 3개, 버린 항목 ")).toBe(true);
+    // P42d: 결과 문장에 "AI가 추론한 항목 n개"(regions.band는 said가 없어 추론)
+    expect(r.message).toBe(SEND_TEXT.ok(3, r.dropped.length, 1));
+    expect(r.message.startsWith("보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 3개(AI가 추론한 항목 1개), 버린 항목 ")).toBe(true);
     expect(r.dropped.map((d) => [d.key, d.reason]).sort()).toEqual(
       [
         ['conditions.dongs', 'outside_gangnam'],
@@ -84,7 +85,7 @@ describe('P42 C-3 send_conditions 문장', () => {
     expect(took.fields!['listing.use']!.value).toBe('live');
     await c.close();
   });
-  it('보내기 시도 IP당 1분 10회 넘으면 "잠시 뒤 다시 해 주세요."(맞는 코드도 기다림)', async () => {
+  it('보내기 시도 IP당 1분 RATE.sendPerMin회(P42d 60회) 넘으면 "잠시 뒤 다시 해 주세요."(맞는 코드도 기다림)', async () => {
     const { c, store, send } = await setup({ now: () => 0 });
     const out: string[] = [];
     for (let i = 0; i < RATE.sendPerMin; i++) out.push((await send('999999', FIELDS)).status);

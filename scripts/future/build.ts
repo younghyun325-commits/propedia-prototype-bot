@@ -15,7 +15,7 @@ import { GosiFileSchema } from '../../src/data/gosi';
 import { RulesFileSchema } from '../../src/data/types';
 import { getRule } from '../../src/engine/rules';
 import { readGates } from '../check-release';
-import { demolishCandidates, futureBuildingsGeojson, futureProjectsFile, numberNotesByGosi, type ExistingBuilding } from './build-core';
+import { DEMOLISH_RULE, demolishCandidates, futureBuildingsGeojson, futureProjectsFile, numberNotesByGosi, type ExistingBuilding } from './build-core';
 import { polygonsOf } from './geo';
 import { inboxFeedFile, mergeInboxIntoGosi } from './gosiFeed';
 import { futurePaths, readValidateInput, todaySeoul } from './io';
@@ -128,9 +128,11 @@ export function runFutureBuild(root: string, today = todaySeoul()): FutureBuildR
   if (existingB)
     for (const [id, zone] of v.zones) {
       const c = demolishCandidates(zone, existingB);
-      const body = { project_id: id, rule: '바닥 중심이 구역 안 · stale 제외 · 겹친 비율은 12×12 표본(20~80%면 경계에 걸침)', candidates: c };
+      const body = { project_id: id, rule: DEMOLISH_RULE, candidates: c };
       writeIfChanged(path.join(p.futureDir, `${id}.demolish-candidates.json`), `${JSON.stringify(body, null, 1)}\n`);
-      lines.push(`철거 후보 ${id}: ${c.length}개(경계에 걸침 ${c.filter((x) => x.boundary).length}) — yaml demolish에는 사람이 옮겨요`);
+      lines.push(
+        `철거 후보 ${id}: ${c.length}개(경계에 걸침 ${c.filter((x) => x.boundary).length} · 철거 제안 ${c.filter((x) => x.suggest).length}) — yaml demolish에는 사람이 옮겨요`,
+      );
     }
   if (v.warnings.length) lines.push(`경고 ${v.warnings.length}건:`, ...v.warnings.map((w) => `- ${w}`));
   return { ok: true, lines };

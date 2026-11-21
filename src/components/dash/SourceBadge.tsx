@@ -1,7 +1,7 @@
 /**
- * P38 E 조건 값의 출처 표시(대시보드 부품). P40 0-C 출처 5가지만 받는다: 내가 고름 / 내가 말함 / AI가 채움 / 답에서 정함 / 기본값 (+ 잠금 아이콘 "고정").
+ * P38 E 조건 값의 출처 표시(대시보드 부품). P40 0-C 출처 5가지만 받는다: 내가 고름 / 내가 말함 / AI가 추론(P42d, 옛 이름 'AI가 채움') / 답에서 정함 / 기본값 (+ 잠금 아이콘 "고정").
  * 아이콘 + 글자를 함께 둔다(색만으로 구분하지 않음). 실선 = 사용자가 정함(내가 고름·확인함), 점선 = 그 밖(P31 규칙).
- * explain을 주면 누르거나 포커스할 때 출처 설명이 보인다(E-2: 답에서 정함은 그 칸의 근거 문장, AI가 채움은 "확인해 주세요").
+ * explain을 주면 누르거나 포커스할 때 출처 설명이 보인다(E-2: 답에서 정함은 그 칸의 근거 문장, AI가 추론은 추론한 까닭 why — 없으면 "확인해 주세요").
  */
 import { useId, useState } from 'react';
 import { Lock, Pencil, Sparkles, MessageSquare, Calculator, Circle, type LucideIcon } from 'lucide-react';
@@ -30,9 +30,11 @@ export interface SourceBadgeProps {
   labelTestId?: string;
   /** P40 E-2 누르거나 포커스하면 보이는 설명(주면 배지가 버튼이 된다) */
   explain?: string;
+  /** P42d 설명이 데이터(AI가 추론한 까닭 why)면 true — 글자 예산에서 뺀다(data-role="name") */
+  explainIsData?: boolean;
 }
 
-export default function SourceBadge({ source, locked = false, label, solid, testId, lockTestId, labelTestId, explain }: SourceBadgeProps) {
+export default function SourceBadge({ source, locked = false, label, solid, testId, lockTestId, labelTestId, explain, explainIsData = false }: SourceBadgeProps) {
   const Icon = ICON[source];
   const isSolid = solid ?? source === 'user';
   const [open, setOpen] = useState(false);
@@ -81,6 +83,7 @@ export default function SourceBadge({ source, locked = false, label, solid, test
           role="tooltip"
           className="absolute right-0 top-full z-20 mt-1 w-56 whitespace-normal rounded-control border border-border bg-white p-2 text-xs text-ink shadow-md"
           data-testid={testId ? `${testId}-explain` : 'source-explain'}
+          data-role={explainIsData ? 'name' : undefined}
         >
           {explain}
         </span>

@@ -50,10 +50,11 @@ describe('P41 D-2 도구 목록·설명', () => {
     expect(t.find((x) => x.name === 'build_condition_link')!.description).toContain('눌러야');
     await c.close();
   });
-  it('안내 6줄 이하(P42 연결 코드 한 줄): said·비워 두기·짐작 금지', async () => {
-    expect(FORM_GUIDE.length).toBeLessThanOrEqual(6);
+  it('안내 7줄 이하(P42d D81): said·inferred·why·근거 없으면 비움, "짐작해서 채우지" 없음', async () => {
+    expect(FORM_GUIDE.length).toBeLessThanOrEqual(7);
     const g = FORM_GUIDE.join(' ');
-    for (const w of ['said: true', '비워 두세요', '짐작']) expect(g).toContain(w);
+    for (const w of ['basis: "said"', 'basis: "inferred"', 'why', '비워 두세요']) expect(g).toContain(w);
+    expect(g).not.toContain('짐작');
     const c = await inProcessClient(deps());
     const f = structured<{ fields: { key: string; options?: { value: string; label: string }[] }[]; guide: string[] }>(await c.callTool({ name: 'get_condition_form', arguments: {} }));
     expect(f.guide).toEqual([...FORM_GUIDE]);

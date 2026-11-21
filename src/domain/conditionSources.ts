@@ -5,7 +5,7 @@
  * |---|---|---|---|
  * | user | 내가 고름 | 화면에서 직접 고르거나 바꿈 | 모두 |
  * | said | 내가 말함 | AI 대화에서 사용자가 직접 말한 값 | llm·derived·default |
- * | llm | AI가 채움 | AI가 대화를 보고 채운 값(사용자가 말하지 않음) | derived·default |
+ * | llm | AI가 추론 | AI가 대화·이전 대화·기억에서 추론한 값(사용자가 말하지 않음, 까닭 why, P42d) | derived·default |
  * | derived | 답에서 정함 | 규칙표·파생 계산이 다른 답으로 정한 값 | default |
  * | default | 기본값 | 앱 기본값(있는 항목만)·빈 칸 | 없음 |
  *

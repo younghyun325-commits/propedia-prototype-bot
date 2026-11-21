@@ -11,6 +11,7 @@ import { pasteNoticeText } from './conditionCopy';
 
 export interface PasteFlowResult {
   filled: number;
+  inferred: number;
   derived: number;
   remaining: number;
   rejected: string[];
@@ -23,7 +24,7 @@ export interface PasteFlowResult {
 export function runPasteFlow(entries: readonly PastedCondition[]): PasteFlowResult {
   const out = applyPastedConditions(entries);
   const remaining = pickQuestions(ensureProfile(), 3, { auto: true, skipped: useConditionUi.getState().skipped }).length;
-  const notice = pasteNoticeText(out.filled, out.derived, remaining);
+  const notice = pasteNoticeText(out.filled, out.derived, remaining, out.inferred);
   showPasteNotice(notice);
   const popupOpened = remaining > 0;
   if (popupOpened) openQuestionPopup('paste', null);

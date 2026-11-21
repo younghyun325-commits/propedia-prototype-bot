@@ -96,7 +96,7 @@ export const DETAIL_COALESCE_MS = 5000;
 
 /**
  * 섹션과 프로필을 맞춘다(자세히 입력 = S01~S09 화면의 setSection으로 바뀐 값). 프로필 값과 섹션 계산값(effective)이 다른 필드만:
- *  - 보유 자산(합계): 합계 입력값이 없으면 derived(세부의 합), 있으면 그 출처 그대로(AI 대화에서 말함 said·AI가 채움 llm) 또는 user.
+ *  - 보유 자산(합계): 합계 입력값이 없으면 derived(세부의 합), 있으면 그 출처 그대로(AI 대화에서 말함 said·AI가 추론 llm) 또는 user.
  *  - 평형대: 저장값이 없으면 S06 고른 단지(derived) 또는 기본값, 있으면 user.
  *  - 가격 기준(price.limit)은 deriveProfile이 맡는다(여기서 건너뜀).
  *  - 그 밖: user + 잠금 + 확인.

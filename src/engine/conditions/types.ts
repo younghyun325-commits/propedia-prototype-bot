@@ -20,6 +20,8 @@ export interface ConditionField<T = unknown> {
   confirmed: boolean;
   /** 화면 근거 문구(쉬운 말) */
   basis?: string;
+  /** P42d AI가 추론·받아 적은 까닭 한 줄(said·llm만, 60자 이하). 사용자가 바꾸면(user) 지운다. derived는 basis(규칙 reason)를 쓴다 */
+  why?: string;
   /** derived면 계산 근거 id(Calc trace 연결) */
   calcRef?: string;
   /** 의존 필드 키(연쇄 재계산) */
@@ -91,6 +93,8 @@ export interface Change {
   value: unknown;
   source: Source;
   basis?: string;
+  /** P42d AI 추론 까닭(said·llm일 때만 저장) */
+  why?: string;
 }
 
 export const HISTORY_MAX = 100;

@@ -96,7 +96,8 @@ describe('P36 철거 후보', () => {
       ['b-edge', true],
       ['b-in', false],
     ]);
-    expect(c.find((x) => x.id === 'b-in')!.overlap).toBe(1);
+    // P42d: 겹친 비율 이름이 inside_ratio(소수 셋째 자리)로 바뀌었다
+    expect(c.find((x) => x.id === 'b-in')!.inside_ratio).toBe(1);
   });
 });
 

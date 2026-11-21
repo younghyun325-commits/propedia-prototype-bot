@@ -3,7 +3,7 @@
  *
  * - v2: `#c=2.<payload>`. payload = base64url(UTF-8 JSON) — 짧은 키 → [값, 출처 글자]. 출처는 said(s)·llm(l)·user(u)만 담는다
  *   (derived·default는 담지 않음 — 받는 쪽 규칙표가 다시 정한다). 선호 조건 값은 m(꼭)·n(있으면 좋음)·x(고르지 않음).
- * - v1: `#c=<base64url(JSON {v:1, fields:{키: 값}})>`(P31 serializeForShare 모양, 출처 없음). 읽을 때 출처는 llm('AI가 채움' — 사용자가
+ * - v1: `#c=<base64url(JSON {v:1, fields:{키: 값}})>`(P31 serializeForShare 모양, 출처 없음). 읽을 때 출처는 llm('AI가 추론' — 사용자가
  *   고른 것처럼 보이지 않게, P40 D55의 '알 수 없으면 llm'과 같은 원칙, D66). 화면 머리 문구는 v1이면 늘 "공유받은 조건 링크예요".
  * - 받는 항목: conditionForm에서 aiFill이고 링크로 받을 수 있는 항목(engine/conditions/fields allowLink, 돈·대출 아님)만.
  *   모르는 키·형식이 틀린 값·돈·대출 칸은 버리고 버린 목록(dropped)을 돌려준다. 이름·연락처 같은 개인정보 칸은 없다(조건 값만).
@@ -14,6 +14,7 @@ import { fieldDef } from '../engine/conditions/fields';
 import type { ConditionProfile, Source } from '../engine/conditions/types';
 import { PREFERENCES } from '../config/preferences';
 import { dongCodeOf, dongNameOf, resolveDong } from './dongNames';
+import { cleanWhy } from './conditionWhy';
 
 export const LINK_HASH_KEY = 'c';
 export const LINK_VERSION = 2;
@@ -28,7 +29,12 @@ const CODE_SRC: Record<string, LinkSource> = { s: 'said', l: 'llm', u: 'user' };
 export interface LinkEntry {
   value: unknown;
   s: LinkSource;
+  /** P42d AI가 추론한 까닭 한 줄(60자 이하, domain/conditionWhy cleanWhy를 거친 값) */
+  why?: string;
 }
+
+/** P42d 링크 전체 길이 상한(넘으면 긴 why부터 뺀다 — 값은 빼지 않음) */
+export const LINK_MAX_LEN = 1500;
 export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source' | 'outside_gangnam';
 export const DROP_REASON_TEXT: Record<DropReason, string> = {
   unknown_key: '모르는 항목이에요',
@@ -151,7 +157,7 @@ export function profileToLinkEntries(profile: ConditionProfile): Record<string, 
     if (!f || f.na || f.value === null || f.value === undefined) continue;
     if (!(LINK_SOURCES as readonly string[]).includes(f.source)) continue;
     if (Array.isArray(f.value) && f.value.length === 0) continue;
-    out[key] = { value: f.value, s: f.source as LinkSource };
+    out[key] = f.why && f.source !== 'user' ? { value: f.value, s: f.source as LinkSource, why: f.why } : { value: f.value, s: f.source as LinkSource };
   }
   return out;
 }
@@ -178,22 +184,40 @@ function b64urlDecode(s: string): string | null {
 const PREF_CODE: Record<string, string> = { must: 'm', nice: 'n', off: 'x' };
 const CODE_PREF: Record<string, string> = { m: 'must', n: 'nice', x: 'off' };
 
-/** 링크 항목 → `2.<payload>`(키 순서는 SHORT_KEYS 순서로 고정 — 같은 조건이면 같은 링크) */
-export function encodeLink(entries: Readonly<Record<string, LinkEntry>>): string {
-  const obj: Record<string, [unknown, string]> = {};
+/**
+ * 링크 항목 → `2.<payload>`(키 순서는 SHORT_KEYS 순서로 고정 — 같은 조건이면 같은 링크).
+ * 항목 = [값, 출처 글자] 또는 P42d [값, 출처 글자, why]. maxLen(기본 LINK_MAX_LEN)을 넘으면 긴 why부터 하나씩 뺀다(값은 빼지 않음).
+ */
+export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen: number = LINK_MAX_LEN): string {
+  const obj: Record<string, [unknown, string] | [unknown, string, string]> = {};
+  const whys: { short: string; len: number }[] = [];
   for (const key of Object.keys(SHORT_KEYS)) {
     const e = entries[key];
     if (!e || !isLinkableKey(key)) continue;
     const v = isPrefKey(key) ? PREF_CODE[String(profileToFormValue(key, e.value))] : e.value;
     if (v === undefined) continue;
-    obj[SHORT_KEYS[key]!] = [v, SRC_CODE[e.s]];
+    const short = SHORT_KEYS[key]!;
+    const why = e.s !== 'user' ? cleanWhy(e.why) : undefined;
+    obj[short] = why ? [v, SRC_CODE[e.s], why] : [v, SRC_CODE[e.s]];
+    if (why) whys.push({ short, len: why.length });
   }
-  return `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+  const enc = () => `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+  let out = enc();
+  // 긴 why부터(같으면 키 순서 뒤쪽부터) 뺀다
+  whys.sort((a, b) => b.len - a.len);
+  for (const w of whys) {
+    if (out.length <= maxLen) break;
+    const pair = obj[w.short]!;
+    obj[w.short] = [pair[0], pair[1]];
+    out = enc();
+  }
+  return out;
 }
 
-/** 절대 주소 조건 링크(대시보드 `/`에 해시) */
+/** 절대 주소 조건 링크(대시보드 `/`에 해시). 링크 전체가 LINK_MAX_LEN자를 넘지 않게 why를 줄인다 */
 export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>): string {
-  return `${origin.replace(/\/+$/, '')}/#${LINK_HASH_KEY}=${encodeLink(entries)}`;
+  const head = `${origin.replace(/\/+$/, '')}/#${LINK_HASH_KEY}=`;
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length)}`;
 }
 
 /** 붙여 넣은 글·주소·해시에서 `c=` 값만(없으면 null) */
@@ -209,8 +233,8 @@ export function extractLinkPayload(input: string): string | null {
   return null;
 }
 
-/** 링크 하나 받기: 프로필 값 검사, 틀린 것은 버린 목록 */
-function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink): void {
+/** 링크 하나 받기: 프로필 값 검사, 틀린 것은 버린 목록. P42d why는 cleanWhy(금지어·개인정보 꼴이면 why만 버림) */
+function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink, rawWhy?: unknown): void {
   if (!fieldDef(key) || !conditionDef(key)) {
     out.dropped.push({ key, reason: 'unknown_key' });
     return;
@@ -229,7 +253,8 @@ function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink): 
     if (v.reason !== 'outside_gangnam') out.dropped.push({ key, reason: v.reason });
     return;
   }
-  out.entries[key] = { value: v.value, s: s as LinkSource };
+  const why = s !== 'user' ? cleanWhy(rawWhy) : undefined;
+  out.entries[key] = why ? { value: v.value, s: s as LinkSource, why } : { value: v.value, s: s as LinkSource };
 }
 
 /**
@@ -257,13 +282,14 @@ export function readConditionLink(input: string): LinkReadResult {
         out.dropped.push({ key: short, reason: 'unknown_key' });
         continue;
       }
-      if (!Array.isArray(pair) || pair.length !== 2) {
+      // P42d: [값, 출처] 또는 [값, 출처, why]
+      if (!Array.isArray(pair) || pair.length < 2 || pair.length > 3) {
         out.dropped.push({ key, reason: 'bad_value' });
         continue;
       }
-      const [raw, code] = pair as [unknown, unknown];
+      const [raw, code, why] = pair as [unknown, unknown, unknown];
       const value = isPrefKey(key) ? (typeof raw === 'string' ? CODE_PREF[raw] : undefined) : raw;
-      acceptEntry(key, value, typeof code === 'string' ? CODE_SRC[code] : undefined, out);
+      acceptEntry(key, value, typeof code === 'string' ? CODE_SRC[code] : undefined, out, why);
     }
     return { ok: true, link: out };
   }
@@ -284,7 +310,7 @@ export function readConditionLink(input: string): LinkReadResult {
   return { ok: true, link: out };
 }
 
-/** "AI가 만든 조건 링크"인가(v2이고 AI가 채움·내가 말함 항목이 하나라도 있음) */
+/** "AI가 만든 조건 링크"인가(v2이고 AI가 추론·내가 말함 항목이 하나라도 있음) */
 export const isAiLink = (l: ParsedLink): boolean => l.version === 2 && Object.values(l.entries).some((e) => e.s === 'llm' || e.s === 'said');
 
 /** 링크 출처 → 프로필 출처(같은 이름) */

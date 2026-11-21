@@ -3,13 +3,14 @@
  *
  * 읽는 순서(D69):
  *  1) 조건 링크(`#c=` / `c=`)가 있으면 링크로 읽는다(domain/conditionLink readConditionLink — v1·v2).
- *  2) ```propedia 코드 묶음 안의 JSON {"v":1,"fields":{키:{value,said}}}.
+ *  2) ```propedia 코드 묶음 안의 JSON {"v":2,"fields":{키:{value,basis,why}}}(P42d) 또는 옛 {"v":1,"fields":{키:{value,said}}}.
  *  3) 묶음이 없으면 글에서 맨 처음 나오는 `{` … 짝이 맞는 `}` JSON을 한 번 더 시도한다.
- *  앞뒤 글(AI의 설명)은 무시한다. 받는 항목·값 검사는 링크와 같다(돈·대출·모르는 키·틀린 값은 버린 목록). said가 없으면 AI가 채움(llm).
+ *  앞뒤 글(AI의 설명)은 무시한다. 받는 항목·값 검사는 domain/conditionEntry acceptAiField 한 곳(MCP와 같음 — 돈·대출·모르는 키·틀린 값은 버린 목록).
+ *  basis "said"(또는 옛 said: true)면 내가 말함, 그 밖은 AI가 추론(llm) + 까닭 why.
  * 붙여 넣은 글은 저장하지 않는다 — 이 함수는 읽기만 하고, 읽은 조건 값만 돌려준다.
  */
-import { DROP_REASON_TEXT, extractLinkPayload, formToProfileValueDetailed, isLinkableKey, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
-import { conditionDef } from './conditionForm';
+import { DROP_REASON_TEXT, extractLinkPayload, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
+import { acceptAiField } from './conditionEntry';
 
 export const AI_ANSWER_MAX = 20_000;
 export const AI_FENCE = 'propedia';
@@ -57,7 +58,7 @@ export function firstJsonObject(text: string): string | null {
   return null;
 }
 
-/** {"v":1,"fields":{키:{value,said}}} → 링크 항목(링크와 같은 검사) */
+/** {"v":2|1,"fields":{키:{value,basis?,said?,why?}}} → 링크 항목(MCP와 같은 검사) */
 export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver } = {}): ParsedLink | null {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
   const o = obj as { fields?: unknown };
@@ -66,23 +67,10 @@ export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver }
   const out: ParsedLink = { version: 2, entries: {}, dropped: [] };
   for (const [key, raw] of Object.entries(fields)) {
     if (key === 'v') continue;
-    if (!conditionDef(key)) {
-      out.dropped.push({ key, reason: 'unknown_key' });
-      continue;
-    }
-    if (!isLinkableKey(key)) {
-      out.dropped.push({ key, reason: 'not_allowed' });
-      continue;
-    }
-    const f = raw && typeof raw === 'object' && !Array.isArray(raw) && 'value' in (raw as object) ? (raw as { value: unknown; said?: unknown }) : { value: raw };
-    if (f.value === null || f.value === undefined || f.value === '') continue;
-    const v = formToProfileValueDetailed(key, f.value, opts);
-    if (v.outside.length) out.dropped.push({ key, reason: 'outside_gangnam' });
-    if (!v.ok) {
-      if (v.reason !== 'outside_gangnam') out.dropped.push({ key, reason: v.reason });
-      continue;
-    }
-    out.entries[key] = { value: v.value, s: f.said === true ? 'said' : 'llm' };
+    // P42d 공통 검사(domain/conditionEntry acceptAiField — MCP와 같은 함수): basis·옛 said·why
+    const r = acceptAiField(key, raw, opts);
+    for (const reason of r.dropped) out.dropped.push({ key, reason });
+    if (r.entry) out.entries[key] = r.entry;
   }
   return out;
 }

@@ -29,7 +29,11 @@ export const PANEL_COPY = {
   title: '내 조건',
   dialogLabel: '내 조건 보기·바꾸기',
   filled: '채운 조건',
-  llm: 'AI가 채움',
+  /** P42d 이름 'AI가 채움' → 'AI가 추론'(출처 이름은 lib/dashCopy SOURCE_BADGE_LABEL과 같음) */
+  llm: 'AI가 추론',
+  /** P42d 'AI가 추론' 배지를 누르거나 포커스했을 때 why가 없으면 */
+  whyFallback: 'AI가 대화를 보고 추론한 값이에요. 맞는지 확인해 주세요.',
+  whyLabel: '추론한 까닭',
   derived: '답에서 정함',
   empty: '빈 칸',
   askEmpty: '빈 칸 질문으로 채우기',
@@ -61,6 +65,13 @@ export const LINK_COPY = {
   statNew: '새로 채움',
   statChanged: '바뀜',
   statKept: '그대로 둠',
+  /** P42d 네 번째 칸 */
+  statInferred: 'AI가 추론',
+  /** P42d 맨 위 한 줄(추론 0개면 없음) */
+  inferredHead: (n: number) => `AI가 추론한 값이 ${n}개 있어요. 맞는지 확인해 주세요.`,
+  /** P42d why 줄 펼치기·접기(읽기 프로그램용 이름) */
+  whyExpand: '추론한 까닭 전부 보기',
+  whyCollapse: '추론한 까닭 접기',
   keptWhy: '내가 고른 값이라',
   fill: '빈 칸만 채우기',
   replace: '링크 조건으로 바꾸기',
@@ -144,9 +155,9 @@ export const CONNECT_COPY = {
 export const topbarConditionsLabel = (n: number, m: number): string => `내 조건 ${n}/${m}`;
 export const TOPBAR_EMPTY_DOT_LABEL = '판정에 필요한 빈 칸이 있어요';
 
-/** F AI 붙여넣기 결과 한 줄(남은 질문이 0이면 마지막 부분을 뺀다) */
-export function pasteNoticeText(filled: number, derived: number, remaining: number): string {
-  const parts = [`AI가 ${filled}개를 채웠어요`, `답에서 ${derived}개를 정했어요`];
+/** F AI 붙여넣기 결과 한 줄(남은 질문이 0이면 마지막 부분을 뺀다). P42d 추론이 있으면 "(추론 m개)" */
+export function pasteNoticeText(filled: number, derived: number, remaining: number, inferred = 0): string {
+  const parts = [`AI가 ${filled}개를 채웠어요${inferred > 0 ? `(추론 ${inferred}개)` : ''}`, `답에서 ${derived}개를 정했어요`];
   if (remaining > 0) parts.push(`남은 질문 ${remaining}개`);
   return parts.join(' · ');
 }

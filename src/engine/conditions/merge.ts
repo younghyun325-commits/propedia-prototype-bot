@@ -95,11 +95,18 @@ export function mergeField(
     ...(incoming.basis !== undefined ? { basis: incoming.basis } : {}),
   };
   if (incoming.basis === undefined) delete next.basis;
+  // P42d why는 AI가 보낸 값(said·llm)에만 남긴다 — 사용자가 바꾸면(user) 지우고, 답에서 정함(derived)은 basis(규칙 reason)를 쓴다
+  if (incoming.why && (incoming.source === 'said' || incoming.source === 'llm')) next.why = incoming.why;
+  else delete next.why;
   // 값을 새로 받으면 규칙표의 '해당 없음'은 풀린다
   delete next.na;
   if (!locked && incoming.source !== 'derived') delete next.calcRef;
   const changed =
-    !sameValue(cur.value, next.value) || cur.source !== next.source || cur.locked !== next.locked || !!cur.na !== !!next.na;
+    !sameValue(cur.value, next.value) ||
+    cur.source !== next.source ||
+    cur.locked !== next.locked ||
+    !!cur.na !== !!next.na ||
+    (cur.why ?? '') !== (next.why ?? '');
   if (!changed) return { field: cur };
   return {
     field: next,

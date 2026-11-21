@@ -70,7 +70,8 @@
 1. `npm run future:build`를 실행해요. 결과 파일 2개(`future-projects.json`, `future-buildings.geojson`)가 생겨요.
    출처나 쪽 번호가 없는 숫자, 검토 상태가 없는 사업이 있으면 실패하고 아무 파일도 쓰지 않아요.
 2. 동별 건물 파일이 있는 컴퓨터(`npm run build:buildings`를 돌린 곳)면 `data-src/future/<사업 id>.demolish-candidates.json`도 생겨요.
-   구역 안에 바닥 중심이 들어가는 지금 건물이에요. 구역 경계에 걸친 건물(20~80% 겹침)은 `boundary: true`예요.
+   바닥이 구역과 실제로 겹치는 지금 건물이에요(P42d — 바닥 중심만으로 고르지 않아요). 건물마다 바닥 면적 중 구역 안 비율 `inside_ratio`(0~1)가 있고,
+   50% 이상이면 `suggest: true`(철거 제안), 20~80%는 `boundary: true`(구역 경계에 걸침)예요. 사업 파일 `demolish`에는 사람이 옮겨요.
 3. 후보를 지도와 원문으로 확인하고, 철거될 건물 id만 사업 파일 `demolish`에 옮겨 적어요. 자동으로 옮기지 않아요.
 
 ## 7. 조감도

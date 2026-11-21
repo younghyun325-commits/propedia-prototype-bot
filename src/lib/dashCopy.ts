@@ -13,7 +13,8 @@ export type SourceBadgeKind = Source;
 export const SOURCE_BADGE_LABEL: Record<SourceBadgeKind, string> = {
   user: '내가 고름',
   said: '내가 말함',
-  llm: 'AI가 채움',
+  // P42d(D82) 'AI가 채움' → 'AI가 추론'(저장 값은 llm 그대로)
+  llm: 'AI가 추론',
   derived: '답에서 정함',
   default: '기본값',
 };
@@ -21,7 +22,8 @@ export const SOURCE_BADGE_LABEL: Record<SourceBadgeKind, string> = {
 export const SOURCE_EXPLAIN: Record<SourceBadgeKind, string> = {
   user: '내가 직접 고르거나 바꾼 값이에요. 자동으로 바뀌지 않아요.',
   said: 'AI 대화에서 내가 말한 값이에요. 바꾸면 내가 고른 값이 돼요.',
-  llm: 'AI가 대화를 보고 채운 값이에요. 맞는지 확인해 주세요.',
+  // P42d why가 없을 때 문장(lib/conditionCopy PANEL_COPY.whyFallback과 같음)
+  llm: 'AI가 대화를 보고 추론한 값이에요. 맞는지 확인해 주세요.',
   derived: '내가 넣은 다른 답으로 정한 값이에요. 그 답이 바뀌면 다시 정해요.',
   default: '처음 정해 둔 값이에요. 바꾸면 그 값으로 계산해요.',
 };

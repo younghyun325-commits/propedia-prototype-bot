@@ -6,15 +6,9 @@
  * 카드에 없는 숫자·확인 안 된 숫자를 내지 않는다 · 돈·대출 정보는 받지 않는다(원칙 1) · 결과 문장은 금지어 검사를 거친다.
  */
 import { z } from 'zod';
-import { CONDITION_GROUPS, conditionDef, conditionLabel, toFormSchema, type FormSchema } from '../domain/conditionForm';
-import {
-  DROP_REASON_TEXT,
-  conditionLinkUrl,
-  formToProfileValueDetailed,
-  isLinkableKey,
-  type DropReason,
-  type LinkEntry,
-} from '../domain/conditionLink';
+import { CONDITION_GROUPS, conditionLabel, toFormSchema, type FormSchema } from '../domain/conditionForm';
+import { DROP_REASON_TEXT, conditionLinkUrl, type DropReason, type LinkEntry } from '../domain/conditionLink';
+import { acceptAiField } from '../domain/conditionEntry';
 import { complexFacts, countForEntries, dongOptions, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 
@@ -36,14 +30,18 @@ export function mcpForbiddenIn(text: string): string[] {
   return [...new Set([...base, ...extra])];
 }
 
-/** 사용 안내(쉬운 말 6줄 이하 — P42에서 연결 코드 한 줄을 더함) */
+/**
+ * 사용 안내(쉬운 말 7줄 이하). P42d(D81): 직접 말한 값 → 대화·기억에서 추론한 값 → 근거가 없으면 비움.
+ * 추론한 값은 basis "inferred" + why. 돈 정보는 추론이어도 받지 않는다(D67).
+ */
 export const FORM_GUIDE: readonly string[] = [
-  '사용자가 대화에서 직접 말한 값만 said: true로 표시해 주세요.',
-  '모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.',
+  '사용자가 직접 말한 값은 basis: "said"로 채워 주세요.',
+  '말하지 않았어도 지금·이전 대화나 기억하는 사용자 정보(가족, 직장, 생활 방식, 성향 등)로 추론할 수 있으면 최대한 채우고, basis: "inferred"와 까닭 why(한 줄)를 적어 주세요.',
+  '근거가 전혀 없는 항목만 비워 두세요. 채울 항목이 거의 없으면 활용 방식·관심 동·집 종류를 사용자에게 먼저 짧게 물어봐 주세요.',
   '값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).',
-  '보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.',
-  'build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요.',
+  '보유 자산·소득·대출 같은 돈 정보는 추론이어도 넣지 마세요. 사용자가 앱에서 직접 넣어요.',
   '사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요.',
+  '사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요.',
 ];
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
@@ -51,12 +49,12 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_condition_form: {
     title: '조건 양식 보기',
     description:
-      '프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지를 알려 줘요. 대화에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요.',
+      '프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지, 채우는 원칙을 알려 줘요. 대화와 기억에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요.',
   },
   build_condition_link: {
     title: '조건 링크 만들기',
     description:
-      '채운 조건으로 프로피디아 조건 링크를 만들어요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 이 서버는 아무것도 저장하지 않아요.',
+      '채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요.',
   },
   count_matching: {
     title: '조건으로 단지 수 세기',
@@ -71,7 +69,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   send_conditions: {
     title: '연결 코드로 조건 보내기',
     description:
-      '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.',
+      '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.',
   },
 };
 
@@ -80,7 +78,13 @@ export const ConnectCodeInputSchema = z.string().min(6).max(20).regex(/^[\d\s-]+
 
 // ── 입력 형식 ──────────────────────────────
 
-const FieldInput = z.strictObject({ value: z.unknown(), said: z.boolean().optional() });
+// P42d basis("said" | "inferred")·why(추론 까닭 한 줄, 60자 넘으면 잘라 받음). 옛 said도 받는다. 모르는 basis 글은 inferred로 본다(도구 호출 전체를 막지 않게)
+const FieldInput = z.strictObject({
+  value: z.unknown(),
+  said: z.boolean().optional(),
+  basis: z.string().max(20).optional().describe('"said" = 사용자가 직접 말함, "inferred" = 대화·기억에서 추론'),
+  why: z.string().max(1000).optional().describe('inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)'),
+});
 export const FieldsInputSchema = z.record(z.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, '항목이 너무 많아요');
 export const BjdInputSchema = z.string().regex(/^\d{10}$/, '법정동 코드는 숫자 10자리예요');
 export const ComplexIdInputSchema = z.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, '단지 id 형식이 아니에요');
@@ -102,23 +106,10 @@ export function fieldsToEntries(fields: FieldsInput): { entries: Record<string, 
   const dropped: DroppedOut[] = [];
   const drop = (key: string, reason: DropReason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
   for (const [key, f] of Object.entries(fields)) {
-    if (!conditionDef(key)) {
-      drop(key, 'unknown_key');
-      continue;
-    }
-    if (!isLinkableKey(key)) {
-      drop(key, 'not_allowed');
-      continue;
-    }
-    // 비워 둔 칸(값 없음)은 링크에 넣지 않는다(버림 목록에도 넣지 않음)
-    if (f.value === null || f.value === undefined || f.value === '') continue;
-    const v = formToProfileValueDetailed(key, f.value);
-    if (v.outside.length) drop(key, 'outside_gangnam');
-    if (!v.ok) {
-      if (v.reason !== 'outside_gangnam') drop(key, v.reason);
-      continue;
-    }
-    entries[key] = { value: v.value, s: f.said === true ? 'said' : 'llm' };
+    // P42d 공통 검사(domain/conditionEntry acceptAiField — 붙여넣기와 같은 함수): basis·옛 said·why, 비워 둔 칸은 넣지 않음
+    const r = acceptAiField(key, f);
+    for (const reason of r.dropped) drop(key, reason);
+    if (r.entry) entries[key] = r.entry;
   }
   return { entries, dropped };
 }
@@ -140,14 +131,20 @@ export function getConditionForm(): ConditionFormOut {
 export interface BuildLinkOut {
   link: string;
   filled: number;
+  /** P42d AI가 추론한 항목 수(basis inferred) */
+  inferred: number;
   dropped: DroppedOut[];
   note: string;
 }
 export const LINK_NOTE = '이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.';
+/** P42d 결과 문장 "AI가 추론한 항목 n개" */
+export const inferredText = (n: number): string => `AI가 추론한 항목 ${n}개(사용자가 앱에서 확인해요).`;
+export const countInferred = (entries: Readonly<Record<string, LinkEntry>>): number => Object.values(entries).filter((e) => e.s === 'llm').length;
 /** 자료 없이 답한다(P42 A-2) */
 export function buildConditionLink(fields: FieldsInput, origin: string): BuildLinkOut {
   const { entries, dropped } = fieldsToEntries(fields);
-  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
+  const inferred = countInferred(entries);
+  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 
 // ── 도구 3: 단지 수 ──────────────────────────────

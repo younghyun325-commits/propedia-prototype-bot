@@ -18,7 +18,8 @@ import type { FutureProjectsFile } from '../src/data/future';
 const ROOT = process.cwd();
 const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const y = FutureProjectSchema.parse(parse(read('data-src/future/daechi-eunma.yaml')));
-const cand = JSON.parse(read('data-src/future/daechi-eunma.demolish-candidates.json')) as { candidates: { id: string; overlap: number; complex_id: string | null }[] };
+// P42d A-2: 겹친 비율 이름 overlap → inside_ratio(후보는 실제 겹침 + 구역 안 비율로 고른다)
+const cand = JSON.parse(read('data-src/future/daechi-eunma.demolish-candidates.json')) as { candidates: { id: string; inside_ratio: number; complex_id: string | null }[] };
 const out = JSON.parse(read('public/data/gangnam/future-projects.json')) as FutureProjectsFile;
 
 describe('P42 A-0 은마 철거 건물', () => {
@@ -32,7 +33,7 @@ describe('P42 A-0 은마 철거 건물', () => {
     for (const id of y.demolish) {
       const c = byId.get(id);
       expect(c, id).toBeTruthy();
-      expect(c!.overlap, id).toBeGreaterThanOrEqual(0.5);
+      expect(c!.inside_ratio, id).toBeGreaterThanOrEqual(0.5);
     }
     // 경계에 걸쳐 1.6%만 안인 건물은 넣지 않았다
     expect(y.demolish).not.toContain('b2006206014404439305200000000');

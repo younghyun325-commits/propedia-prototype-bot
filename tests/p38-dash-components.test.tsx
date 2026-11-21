@@ -76,7 +76,7 @@ describe('P38 E SourceBadge', () => {
         <SourceBadge source="user" locked testId="b-locked" />
       </>,
     );
-    expect(screen.getByTestId('b-llm').textContent).toBe('AI가 채움');
+    expect(screen.getByTestId('b-llm').textContent).toBe('AI가 추론');
     expect(screen.getByTestId('b-derived').textContent).toBe('답에서 정함');
     expect(screen.getByTestId('b-said').textContent).toBe(SOURCE_BADGE_LABEL.said);
     expect(screen.getByTestId('b-locked').textContent).toBe('내가 고름고정');

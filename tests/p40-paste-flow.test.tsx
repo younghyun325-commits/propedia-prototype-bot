@@ -53,7 +53,8 @@ describe('P40 F 붙여넣기 → 출처 → 규칙표 → 팝업', () => {
     // 집 종류(아파트만)로 오피스텔 면적은 해당 없음
     expect(field('regions.officetelBand')).toMatchObject({ na: true, source: 'derived' });
     expect(r).toMatchObject({ filled: 2, derived: 1, remaining: 2, popupOpened: true });
-    expect(r.notice).toBe('AI가 2개를 채웠어요 · 답에서 1개를 정했어요 · 남은 질문 2개');
+    // P42d: 추론(said가 아닌 값)이 있으면 "(추론 m개)"
+    expect(r.notice).toBe('AI가 2개를 채웠어요(추론 1개) · 답에서 1개를 정했어요 · 남은 질문 2개');
     expect(useConditionUi.getState().popup?.reason).toBe('paste');
     expect((await screen.findByTestId('paste-notice')).textContent).toBe(r.notice);
     const p = await screen.findByTestId('question-popup', {}, { timeout: 10_000 });
@@ -67,8 +68,10 @@ describe('P40 F 붙여넣기 → 출처 → 규칙표 → 팝업', () => {
     act(() => {
       r = runPasteFlow([{ key: 'listing.use', value: 'wolse', said: false }]);
     });
-    expect(r.notice).toBe('AI가 1개를 채웠어요 · 답에서 0개를 정했어요');
-    expect(r.notice).toBe(pasteNoticeText(1, 0, 0));
+    expect(r.notice).toBe('AI가 1개를 채웠어요(추론 1개) · 답에서 0개를 정했어요');
+    expect(r.notice).toBe(pasteNoticeText(1, 0, 0, 1));
+    // 추론이 0개면 괄호를 뺀다
+    expect(pasteNoticeText(1, 0, 0, 0)).toBe('AI가 1개를 채웠어요 · 답에서 0개를 정했어요');
     expect(useConditionUi.getState().popup).toBeNull();
   });
   it('사람 값(user)은 AI 값으로 덮지 않는다', () => {

@@ -157,15 +157,19 @@ function applyPatch(f: ConditionField | undefined, p: Patch, opts: ApplyDeriveOp
     delete next.calcRef;
     delete next.derivedFrom;
     delete next.basis;
+    delete next.why;
     return next;
   }
+  const rest: ConditionField = { ...base };
+  delete rest.why;
   return {
-    ...base,
+    ...rest,
     value: null,
     na: true,
     source: 'derived',
     locked: false,
     confirmed: false,
+    // 답에서 정함은 why 대신 규칙 reason
     basis: p.reason,
     calcRef: ruleRef(p.ruleId),
     derivedFrom: [...p.from],

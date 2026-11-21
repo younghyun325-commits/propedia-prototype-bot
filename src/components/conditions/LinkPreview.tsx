@@ -1,7 +1,9 @@
 /**
  * P41 C-3 조건 링크(또는 AI 답) 미리보기·적용. 링크로 열면 지도 위 대화상자, 붙여넣기 시트에서는 시트 안에 같은 내용(embedded).
- * - 맨 위: "AI가 만든 조건 링크예요"(v2에 AI가 채움·내가 말함이 하나라도) / "공유받은 조건 링크예요" / 붙여넣기는 "AI 답에서 읽은 조건이에요"
- * - StatTile 3개: 새로 채움 · 바뀜 · 그대로 둠(내가 고른 값이라) — [빈 칸만 채우기] 기준
+ * - 맨 위: "AI가 만든 조건 링크예요"(v2에 AI가 추론·내가 말함이 하나라도) / "공유받은 조건 링크예요" / 붙여넣기는 "AI 답에서 읽은 조건이에요"
+ *   P42d 추론 항목이 있으면 아래 한 줄 "AI가 추론한 값이 n개 있어요. 맞는지 확인해 주세요."
+ * - StatTile 4개: 새로 채움 · 바뀜 · 그대로 둠(내가 고른 값이라) — [빈 칸만 채우기] 기준 · P42d AI가 추론(창 1000px 미만이면 2×2)
+ * - 추론 항목 줄: 'AI가 추론' 배지 + 까닭(why) 작은 글씨 한 줄(말줄임, 누르면 전체)
  * - 목록: 항목 이름 · 지금 값 → 링크 값 · SourceBadge, 7줄 넘으면 [더 보기]. 읽지 않은 항목(버린 목록)은 접힌 칸.
  * - 단추: [빈 칸만 채우기](기본) · [링크 조건으로 바꾸기] · [그만두기]. 적용 = lib/linkApply(붙여넣기 '빈 칸만'은 lib/pasteFlow runPasteFlow).
  * 링크 글은 저장하지 않는다. 문구는 lib/conditionCopy LINK_COPY, 항목 이름은 domain/conditionForm.
@@ -32,6 +34,23 @@ export interface LinkPreviewProps {
   dongName?: (b: string) => string;
 }
 
+/** P42d 추론 까닭 한 줄(작은 글씨, 말줄임 — 누르면 전체). 데이터라 글자 예산에서 뺀다(data-role="name") */
+function WhyLine({ why }: { why: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`w-full text-left text-xs text-ink-sub ${open ? 'whitespace-normal break-words' : 'truncate'}`}
+      aria-expanded={open}
+      aria-label={`${open ? LINK_COPY.whyCollapse : LINK_COPY.whyExpand}: ${why}`}
+      onClick={() => setOpen((x) => !x)}
+      data-testid="link-preview-why"
+    >
+      <span data-role="name">{why}</span>
+    </button>
+  );
+}
+
 export default function LinkPreview({ link, variant, onDone, embedded = false, dongName }: LinkPreviewProps) {
   const profile = useConditionProfile();
   // 처음 연 순간의 프로필로 줄을 정한다(적용 뒤 다시 그려도 바뀌지 않게)
@@ -52,7 +71,7 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
   const apply = (mode: ApplyMode) => {
     if (variant === 'paste' && mode === 'fill' && Object.values(link.entries).every((e) => e.s !== 'user')) {
       // P40 runPasteFlow(said·llm, 덮어쓰기 표 그대로) → 규칙표 → 빈 칸 팝업 → 안내 한 줄(+ 10초 되돌리기)
-      const r = runPasteFlow(Object.entries(link.entries).map(([key, e]) => ({ key, value: e.value, said: e.s === 'said' })));
+      const r = runPasteFlow(Object.entries(link.entries).map(([key, e]) => ({ key, value: e.value, said: e.s === 'said', ...(e.why ? { why: e.why } : {}) })));
       // 안내 한 줄은 10초 [되돌리기]와 함께 한 번만 보인다
       useConditionUi.setState({ pasteNotice: null });
       showUndo(r.notice, r.batchId);
@@ -100,7 +119,13 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
       <h2 id={titleId} className="text-lg font-bold text-ink" data-testid="link-preview-title" data-role="title">
         {title}
       </h2>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      {counts.inferred > 0 && (
+        <p className="mt-1 text-sm text-ink-sub" data-testid="link-preview-inferred-head" data-role="summary">
+          {LINK_COPY.inferredHead(counts.inferred)}
+        </p>
+      )}
+      {/* P42d 4칸: 넓으면 한 줄, 좁으면(창 1000px 미만 — 900px 포함) 2×2 */}
+      <div className="mt-3 grid grid-cols-2 gap-2 min-[1000px]:grid-cols-4" data-testid="link-stats">
         <StatTile label={LINK_COPY.statNew} value={<span data-role="name">{counts.new}</span>} testId="link-stat-new" />
         <StatTile label={LINK_COPY.statChanged} value={<span data-role="name">{counts.changed}</span>} testId="link-stat-changed" />
         <StatTile
@@ -109,6 +134,7 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
           sub={lockedKept ? LINK_COPY.keptWhy : undefined}
           testId="link-stat-kept"
         />
+        <StatTile label={LINK_COPY.statInferred} value={<span data-role="name">{counts.inferred}</span>} testId="link-stat-inferred" />
       </div>
       {none ? (
         <p className="mt-3 text-sm text-ink-sub" data-testid="link-preview-nothing">
@@ -124,6 +150,7 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
                 <span className="sr-only">에서</span> <span className="text-ink">{r.linkText}</span>
               </span>
               <SourceBadge source={r.source} testId="link-preview-source" />
+              {r.why && <WhyLine why={r.why} />}
             </li>
           ))}
         </ul>

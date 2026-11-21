@@ -2199,6 +2199,164 @@ async function main(): Promise<void> {
       } else console.log(`P42 연결 코드 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P42d: 추론 항목(AI가 추론 + why)이 있는 조건 링크 미리보기·내 조건 패널(배지 → why) × 900·1280·1440 × 글자 3단계 —
+    //       가로 넘침·글자 예산(link-preview 제목·condition-panel 200자, why는 데이터라 뺌) + 캡처 5장(docs/review/INFER_P42D.md)
+    if (runs('p42d') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number, preset: PresetId | null) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear();${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true }))}); true`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const combo = async (state: string, width: number, scale: number, area: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ms = (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area);
+        for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+        const problems = [...(r.overflow ? ['가로 넘침'] : []), ...(ms.length ? [] : [`${area} 영역 없음`]), ...budgetProblems(ms).map((p) => `${p.area} ${p.detail}`)];
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P42d] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      // 추론 4개(+ why 3개) + 내가 말함 1개 — 빈 프로필에서 열어 모두 '새로 채움'
+      const INFER_LINK = `/#c=${encodeLink({
+        'listing.use': { value: 'live', s: 'llm', why: '아이가 곧 초등학교에 들어간다고 해서 학교 가까운 곳에서 실제로 살 집을 찾는 것으로 봤어요' },
+        'listing.assetTypes': { value: ['apartment'], s: 'llm', why: '오피스텔 이야기는 한 번도 없었어요' },
+        'regions.band': { value: ['30'], s: 'llm', why: '네 식구라고 해서 방 세 개쯤으로 봤어요' },
+        'conditions.moveIn': { value: 'within_1y', s: 'llm' },
+        'conditions.dongs': { value: ['1168010100'], s: 'said' },
+      })}`;
+      const openPreview = async () => {
+        await s('Page.navigate', { url: `${origin}${INFER_LINK}` });
+        await waitFor('[data-testid="link-preview"]');
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(700);
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="link-preview-inferred-head"]')`))) throw new Error('추론 머리 줄이 없어요');
+      };
+      /** 미리보기 [빈 칸만 채우기] → 빈 칸 팝업 닫기 → 내 조건 패널 → 활용 방식 줄 'AI가 추론' 배지 포커스(why) */
+      const openPanelWhy = async () => {
+        await click('[data-testid="link-fill"]', 900);
+        await evalJs(`document.querySelector('[data-testid="question-close"]')?.click(); true`);
+        await sleep(500);
+        await waitFor(MAP);
+        await click('[data-testid="my-conditions"]', 900);
+        await waitFor('[data-testid="condition-panel"]', 10_000);
+        await evalJs(`document.querySelector('[data-testid="condition-row-listing.use"] [data-testid="condition-row-source"]')?.focus(); true`);
+        await waitFor('[data-testid="condition-row-listing.use"] [data-testid="condition-row-source-explain"]', 5000);
+        await sleep(300);
+      };
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25])
+          await step(`P42d 추론 미리보기·패널 ${width}×${scale}`, async () => {
+            await prep(width, scale, null);
+            await openPreview();
+            await combo('추론 미리보기', width, scale, 'link-preview');
+            await openPanelWhy();
+            await combo('패널 추론 까닭', width, scale, 'condition-panel');
+          });
+      await step('P42d 캡처', async () => {
+        await prep(1280, 1, null);
+        await openPreview();
+        await evalJs(`document.querySelector('[data-testid="link-preview-why"]')?.click(); true`);
+        await sleep(300);
+        await snap('p42d-preview-inferred-1280.png', "추론 4개 미리보기: 맨 위 한 줄·StatTile 4칸(한 줄)·'AI가 추론' 배지·why 줄(첫 줄은 눌러 전체)");
+        await openPanelWhy();
+        await snap('p42d-panel-inferred-why-1280.png', "내 조건 패널: 활용 방식 'AI가 추론' 배지 → 추론한 까닭");
+        await prep(900, 1, null);
+        await openPreview();
+        const cols = await evalJs<string>(`getComputedStyle(document.querySelector('[data-testid="link-stats"]')).gridTemplateColumns.split(' ').length`);
+        await snap('p42d-preview-inferred-900.png', `900px 미리보기: StatTile 2×2(열 ${cols}개)`);
+        if (String(cols) !== '2') throw new Error(`900px StatTile 열이 2가 아니에요(${cols})`);
+        await prep(1280, 1, 'baseline');
+        await s('Page.navigate', { url: `${origin}/` });
+        await waitFor(MAP);
+        await click('[data-testid="my-conditions"]', 900);
+        await waitFor('[data-testid="condition-panel"]', 10_000);
+        await click('[data-testid="panel-ai-fill"]', 700);
+        await waitFor('[data-testid="ai-fill-sheet"]', 10_000);
+        await sleep(400);
+        await evalJs(`document.querySelector('[data-testid="ai-fill-tab-paste"]')?.click(); true`);
+        await sleep(300);
+        await evalJs(`(() => { const b = document.querySelector('[data-testid="ai-fill-guide"] button'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); return true; })()`);
+        await sleep(500);
+        await evalJs(`document.querySelector('[data-testid="ai-fill-guide-text"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(300);
+        await snap('p42d-ai-fill-guide-1280.png', "'내 AI로 채우기' 안내문 보기: 새 '지켜 주세요'(말함 → 추론 + why → 근거 없으면 비움)");
+      });
+      await step('P42d 은마 철거 후보 캡처', async () => {
+        const DAECHI = '1168010600';
+        const CENTER: [number, number] = [127.065379, 37.497435];
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true }))}); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await sleep(1500);
+        await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(800);
+        for (let i = 0; i < 2; i++) {
+          await evalJs(`window.__propediaMap.jumpTo({ center: ${JSON.stringify(CENTER)}, zoom: 15.6, pitch: 55, bearing: -20 }); true`);
+          await sleep(2500);
+        }
+        const n = await evalJs<number>(`(() => { const m = window.__propediaMap; return m.getLayer('bld-demolish') ? m.queryRenderedFeatures({ layers: ['bld-demolish'] }).length : -1; })()`);
+        await snap('p42d-eunma-candidates-1280.png', `계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish 35동)는 그대로 — bld-demolish 화면 도형 ${n}개`);
+        if (n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${n})`);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P42d 추론 항목 미리보기·내 조건 패널(배지 → 까닭)·새 안내문·은마 후보',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p42d`)가 잰다. 캡처는 docs/screens/review/p42d-*.png(git에 넣지 않음).',
+        `검사: 추론 4개(why 3개) 조건 링크 미리보기 + 적용 뒤 내 조건 패널 'AI가 추론' 배지 까닭 × 900·1280·1440 × 글자 3단계 = ${combos.length}건. 가로 넘침 없음, 글자 예산(why는 데이터라 뺌).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'INFER_P42D.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P42d 추론 화면 문제 ${bad.length}건(docs/review/INFER_P42D.md)`);
+      } else console.log(`P42d 추론 화면 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

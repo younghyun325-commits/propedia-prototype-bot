@@ -23,7 +23,7 @@ const TABLE: Record<Source, Source[]> = {
 describe('P40 C-2 출처 5가지', () => {
   it('값·순서·화면 이름', () => {
     expect([...SOURCES]).toEqual(['user', 'said', 'llm', 'derived', 'default']);
-    expect(SOURCE_BADGE_LABEL).toEqual({ user: '내가 고름', said: '내가 말함', llm: 'AI가 채움', derived: '답에서 정함', default: '기본값' });
+    expect(SOURCE_BADGE_LABEL).toEqual({ user: '내가 고름', said: '내가 말함', llm: 'AI가 추론', derived: '답에서 정함', default: '기본값' });
     expect([...SOURCES].sort((a, b) => SOURCE_RANK[b] - SOURCE_RANK[a])).toEqual([...SOURCES]);
     expect(SOURCES.filter(isLockedSource)).toEqual(['user']);
   });

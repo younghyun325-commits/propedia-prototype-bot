@@ -1,86 +1,39 @@
 {
  "project_id": "ilwon-daecheong-north-moatown",
- "rule": "바닥 중심이 구역 안 · stale 제외 · 겹친 비율은 12×12 표본(20~80%면 경계에 걸침)",
+ "rule": "바닥과 구역이 실제로 겹치는 건물 · stale 제외 · 구역 안 비율(inside_ratio, 60×60 표본) > 0 · 20~80%면 경계에 걸침 · 50% 이상이면 철거 제안",
  "candidates": [
   {
-   "id": "b0000205827714430216000000000",
-   "bjd": "1168010300",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000206254124431144600000000",
-   "bjd": "1168010300",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000206538634432814900000000",
+   "id": "b0000207148784434603900000000",
    "bjd": "1168011400",
    "h": null,
    "floors": null,
    "approved_year": null,
    "complex_id": null,
-   "overlap": 0,
-   "boundary": false
+   "inside_ratio": 0.645,
+   "boundary": true,
+   "suggest": true
   },
   {
-   "id": "b0000206840844433074400000000",
+   "id": "b0000207226834434560500000000",
    "bjd": "1168011400",
    "h": null,
    "floors": null,
    "approved_year": null,
    "complex_id": null,
-   "overlap": 0,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
-   "id": "b0000206870364433400200000000",
+   "id": "b0000207382864436463900000000",
    "bjd": "1168011400",
    "h": null,
    "floors": null,
    "approved_year": null,
    "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000206915424432176900000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207187614434113300000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207302754433697400000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b0000207538034435876100000000",
@@ -89,68 +42,20 @@
    "floors": null,
    "approved_year": null,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
-   "id": "b0000207599994436380900000000",
+   "id": "b1985207145244434946900000000",
    "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
+   "h": 6.5,
+   "floors": 2,
+   "approved_year": 1985,
    "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207614304437302900000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207619294435904200000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207732954437782900000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207773974435887900000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
-  },
-  {
-   "id": "b0000207817054436010800000000",
-   "bjd": "1168011400",
-   "h": null,
-   "floors": null,
-   "approved_year": null,
-   "complex_id": null,
-   "overlap": 0,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207158864435000300000000",
@@ -159,8 +64,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207200234435047500000000",
@@ -169,8 +75,20 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207209634435506700000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207236264435247900000000",
@@ -179,8 +97,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207238654434789300000000",
@@ -189,8 +108,20 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207264944435695500000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207276524435743800000000",
@@ -199,8 +130,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207294774435256000000000",
@@ -209,8 +141,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207299964435446700000000",
@@ -219,8 +152,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207373174435053900000000",
@@ -229,8 +163,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207373374435707500000000",
@@ -239,8 +174,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207391714435661200000000",
@@ -249,8 +185,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207400174436088600000000",
@@ -259,8 +196,31 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207407654435015600000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207417654435063800000000",
+   "bjd": "1168011400",
+   "h": 5.6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207422504435917900000000",
@@ -269,8 +229,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207423554434615900000000",
@@ -279,8 +240,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207427294435797700000000",
@@ -289,8 +251,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207448724436287300000000",
@@ -299,8 +262,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207451974435418400000000",
@@ -309,8 +273,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207452054434736200000000",
@@ -319,8 +284,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207464584434981200000000",
@@ -329,8 +295,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207470204435267900000000",
@@ -339,8 +306,20 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207480844434851000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207490704434890600000000",
@@ -349,8 +328,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207491234435889400000000",
@@ -359,8 +339,31 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207491244435358800000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207498714436153400000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207502054436052100000000",
@@ -369,8 +372,20 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207503174435584400000000",
+   "bjd": "1168011400",
+   "h": 5.6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207519214436334400000000",
@@ -379,8 +394,20 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207521494435139600000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207528234434591900000000",
@@ -389,8 +416,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207528264436094200000000",
@@ -399,8 +427,9 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1985207531794434792700000000",
@@ -409,8 +438,53 @@
    "floors": 2,
    "approved_year": 1985,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985207552504435488600000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207136774435168300000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207141104435052200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207149674435232900000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207155344435111600000000",
@@ -419,8 +493,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207157764434613500000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207171884434674000000000",
@@ -429,8 +515,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207172784435317000000000",
@@ -439,8 +526,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207176074434563000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207180854434448500000000",
@@ -449,8 +548,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207181914435096900000000",
@@ -459,8 +559,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207186964435384700000000",
@@ -469,8 +570,31 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207187324434986200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207189844434876900000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207191684435271200000000",
@@ -479,8 +603,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207194584434760100000000",
@@ -489,8 +614,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207198684434654000000000",
@@ -499,8 +625,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207203034434548100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207204934434936100000000",
@@ -509,8 +647,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207207634434442900000000",
@@ -519,8 +658,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207220814434489900000000",
@@ -529,8 +669,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 0.9,
-   "boundary": false
+   "inside_ratio": 0.914,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207222834435192300000000",
@@ -539,8 +680,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207230484434988000000000",
@@ -549,8 +691,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207233904434882000000000",
@@ -559,8 +702,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207242214434687200000000",
@@ -569,8 +713,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207245604435046300000000",
@@ -579,8 +724,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207246294434587400000000",
@@ -589,8 +735,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 0.999,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207248814434939000000000",
@@ -599,8 +746,31 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207253974434846000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207262074434645000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 0.934,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207278114435354400000000",
@@ -609,8 +779,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207284254435209100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207289354434783800000000",
@@ -619,8 +801,9 @@
    "floors": 3,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207292434434992700000000",
@@ -629,8 +812,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207293064435651900000000",
@@ -639,8 +823,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207310044434870400000000",
@@ -649,8 +834,20 @@
    "floors": 3,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207310404434171200000000",
+   "bjd": "1168011400",
+   "h": null,
+   "floors": null,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207319914434588800000000",
@@ -659,8 +856,9 @@
    "floors": 5,
    "approved_year": 1986,
    "complex_id": "aptseq:11680-302",
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207322524435902200000000",
@@ -669,8 +867,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207323704435140100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207329934434341800000000",
@@ -679,8 +889,9 @@
    "floors": 5,
    "approved_year": 1986,
    "complex_id": "aptseq:11680-302",
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207332174434954400000000",
@@ -689,8 +900,9 @@
    "floors": 4,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207336684435985000000000",
@@ -699,8 +911,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207340454434096600000000",
+   "bjd": "1168011400",
+   "h": 15,
+   "floors": 5,
+   "approved_year": 1986,
+   "complex_id": "aptseq:11680-302",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207342314435868000000000",
@@ -709,8 +933,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207347754433847400000000",
@@ -719,8 +944,9 @@
    "floors": 5,
    "approved_year": 1986,
    "complex_id": "aptseq:11680-302",
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207352544435088700000000",
@@ -729,8 +955,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207353664435559600000000",
@@ -739,8 +966,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207364844435949600000000",
@@ -749,8 +977,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207365644435253100000000",
@@ -759,8 +988,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207368504435150700000000",
@@ -769,8 +999,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207370634434640800000000",
@@ -779,8 +1010,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207377404435595900000000",
@@ -789,8 +1021,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207378894436001600000000",
@@ -799,8 +1032,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207382484434802700000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207382504435474100000000",
@@ -809,8 +1054,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207384284434164200000000",
@@ -819,8 +1065,9 @@
    "floors": 4,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207387294435775100000000",
@@ -829,8 +1076,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207389694435164500000000",
@@ -839,8 +1087,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207390204434601000000000",
@@ -849,8 +1098,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207392134433964600000000",
+   "bjd": "1168011400",
+   "h": 10.6,
+   "floors": 3,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207395284436201200000000",
@@ -859,8 +1120,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207395934434193300000000",
+   "bjd": "1168011400",
+   "h": 12,
+   "floors": 4,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207399524435212800000000",
@@ -869,8 +1142,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207400834435432100000000",
@@ -879,8 +1153,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207408614435861800000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207410194435255000000000",
@@ -889,8 +1175,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207412654434070400000000",
@@ -899,8 +1186,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207413434435744100000000",
@@ -909,8 +1197,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207414084434573800000000",
@@ -919,8 +1208,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207414944434285500000000",
@@ -929,8 +1219,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207418934435631400000000",
@@ -939,8 +1230,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207420224435296200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207422394435509800000000",
@@ -949,8 +1252,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207422854434121200000000",
@@ -959,8 +1263,31 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207427634434809000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207428534435096200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207431034436358800000000",
@@ -969,8 +1296,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207433004434162000000000",
+   "bjd": "1168011400",
+   "h": 12.4,
+   "floors": 4,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207435294436234900000000",
@@ -979,8 +1318,31 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207435784435567100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207442804434199600000000",
+   "bjd": "1168011400",
+   "h": 9,
+   "floors": 3,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207443904436407100000000",
@@ -989,8 +1351,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207444314436007100000000",
@@ -999,8 +1362,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207449064435892100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207453394434238000000000",
@@ -1009,8 +1384,9 @@
    "floors": 3,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207454034436177400000000",
@@ -1019,8 +1395,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207454084435774500000000",
@@ -1029,8 +1406,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207457634435659300000000",
@@ -1039,8 +1417,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207459614435229300000000",
@@ -1049,8 +1428,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207461554434773600000000",
@@ -1059,8 +1439,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207462004435470500000000",
@@ -1069,8 +1450,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207471144434517300000000",
@@ -1079,8 +1461,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207472394436287800000000",
@@ -1089,8 +1472,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207472984435511200000000",
@@ -1099,8 +1483,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207473864435030800000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207480584434560300000000",
@@ -1109,8 +1505,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207480604435313300000000",
@@ -1119,8 +1516,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207481224436570800000000",
@@ -1129,8 +1527,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207483354435556900000000",
@@ -1139,8 +1538,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207486224436458200000000",
@@ -1149,8 +1549,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207489884434615900000000",
@@ -1159,8 +1560,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207489904436353700000000",
@@ -1169,8 +1571,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207495444435782600000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207497614434455700000000",
@@ -1179,8 +1593,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207499854434661600000000",
@@ -1189,8 +1604,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207506674435947900000000",
@@ -1199,8 +1615,31 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207514184436444900000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207514404435739700000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207517074435233400000000",
@@ -1209,8 +1648,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207522484435503900000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207525524435030100000000",
@@ -1219,8 +1670,20 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1986207532314435296900000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1986,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207535394435190300000000",
@@ -1229,8 +1692,9 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1986207571664435021800000000",
@@ -1239,8 +1703,42 @@
    "floors": 2,
    "approved_year": 1986,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207148724434829100000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207153764434725800000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207161264434499000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207163744434892900000000",
@@ -1249,8 +1747,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207177424435207500000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207195734435158400000000",
@@ -1259,8 +1769,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207208734434822600000000",
@@ -1269,8 +1780,31 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207214224435389300000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207214254434711600000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207218104435289700000000",
@@ -1279,8 +1813,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207225454435564000000000",
@@ -1289,8 +1824,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207226594435091500000000",
@@ -1299,8 +1835,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207228994435447400000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207233224435353500000000",
@@ -1309,8 +1857,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207241254435145200000000",
@@ -1319,8 +1868,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207253864435673800000000",
@@ -1329,8 +1879,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207257634434756300000000",
@@ -1339,8 +1890,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207260514435502500000000",
@@ -1349,8 +1901,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207270454435547800000000",
@@ -1359,8 +1912,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207281424435610400000000",
@@ -1369,8 +1923,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207282724434944600000000",
@@ -1379,8 +1934,9 @@
    "floors": 4,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207303124435031100000000",
@@ -1389,8 +1945,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207305754435292600000000",
@@ -1399,8 +1956,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207326534435810000000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207331804435709400000000",
@@ -1409,8 +1978,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207335224435604800000000",
@@ -1419,8 +1989,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207339474435507900000000",
@@ -1429,8 +2000,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207343524435398400000000",
@@ -1439,8 +2011,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207346734435766200000000",
@@ -1449,8 +2022,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207347304435298500000000",
@@ -1459,8 +2033,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207348994435665900000000",
@@ -1469,8 +2044,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207351234435201900000000",
@@ -1479,8 +2055,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207356604434979900000000",
@@ -1489,8 +2066,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207357834435460900000000",
@@ -1499,8 +2077,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207362134434850700000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207367904434746500000000",
@@ -1509,8 +2099,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207370134435834600000000",
@@ -1519,8 +2110,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207373114436126300000000",
@@ -1529,8 +2121,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207378914434916500000000",
@@ -1539,8 +2132,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207382834435886900000000",
@@ -1549,8 +2143,31 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207386604435369500000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207396084435543300000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207397244434974200000000",
@@ -1559,8 +2176,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207402224434029200000000",
@@ -1569,8 +2187,20 @@
    "floors": 3,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207404444435974800000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207404944434252100000000",
@@ -1579,8 +2209,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207408074434747000000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207410594436271700000000",
@@ -1589,8 +2231,42 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207413414436139600000000",
+   "bjd": "1168011400",
+   "h": 7.3,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207416574434791200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207417984436027700000000",
+   "bjd": "1168011400",
+   "h": 3,
+   "floors": 1,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207424534434346000000000",
@@ -1599,8 +2275,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207431374435338800000000",
+   "bjd": "1168011400",
+   "h": 8,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207431854435685800000000",
@@ -1609,8 +2297,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207433484434649300000000",
@@ -1619,8 +2308,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207435404434870200000000",
@@ -1629,8 +2319,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207435644434392900000000",
@@ -1639,8 +2330,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207439974436122800000000",
@@ -1649,8 +2341,31 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207441704435386200000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207442144434693700000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207445804434911000000000",
@@ -1659,8 +2374,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207448984435182800000000",
@@ -1669,8 +2385,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207455114434948900000000",
@@ -1679,8 +2396,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207457984436064600000000",
@@ -1689,8 +2407,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207462534435942700000000",
+   "bjd": "1168011400",
+   "h": 7.1,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207464414434281200000000",
@@ -1699,8 +2429,20 @@
    "floors": 3,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207467544435837800000000",
+   "bjd": "1168011400",
+   "h": 6.9,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207467844436512500000000",
@@ -1709,8 +2451,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207470844434813600000000",
+   "bjd": "1168011400",
+   "h": 7.7,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207477604434340400000000",
@@ -1719,8 +2473,9 @@
    "floors": 3,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207487344435992800000000",
@@ -1729,8 +2484,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207487674434384600000000",
@@ -1739,8 +2495,9 @@
    "floors": 4,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207493434436253100000000",
@@ -1749,8 +2506,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207498944435683500000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207504444436701100000000",
@@ -1759,8 +2528,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207508174434476400000000",
@@ -1769,8 +2539,20 @@
    "floors": 3,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207510614434708500000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207510724436552400000000",
@@ -1779,8 +2561,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207513774435343200000000",
@@ -1789,8 +2572,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207517444435641900000000",
@@ -1799,8 +2583,31 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207518404434518600000000",
+   "bjd": "1168011400",
+   "h": 9,
+   "floors": 3,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207521434434757900000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207522124436216600000000",
@@ -1809,8 +2616,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207527804435399600000000",
@@ -1819,8 +2627,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207539724434606000000000",
+   "bjd": "1168011400",
+   "h": 12,
+   "floors": 4,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207542224434836600000000",
@@ -1829,8 +2649,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207549904434648600000000",
+   "bjd": "1168011400",
+   "h": 8.7,
+   "floors": 3,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207553704434870000000000",
@@ -1839,8 +2671,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207556994435369900000000",
@@ -1849,8 +2682,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207561144434689300000000",
@@ -1859,8 +2693,9 @@
    "floors": 4,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207561914435256600000000",
@@ -1869,8 +2704,20 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1987207566684435143000000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1987,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1987207576124434910500000000",
@@ -1879,8 +2726,9 @@
    "floors": 2,
    "approved_year": 1987,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207162854435549900000000",
@@ -1889,8 +2737,31 @@
    "floors": 5,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207167564434779800000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207177384435591100000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207216524435761300000000",
@@ -1899,8 +2770,9 @@
    "floors": 5,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207268024435311800000000",
@@ -1909,8 +2781,9 @@
    "floors": 3,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207275104435131400000000",
@@ -1919,8 +2792,9 @@
    "floors": 4,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207288664435405600000000",
@@ -1929,8 +2803,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207299794434825200000000",
@@ -1939,8 +2814,9 @@
    "floors": 3,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207314184435069500000000",
@@ -1949,8 +2825,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207320714434920300000000",
@@ -1959,8 +2836,9 @@
    "floors": 3,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207360144436067800000000",
@@ -1969,8 +2847,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207361374435355600000000",
@@ -1979,8 +2858,31 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207379934434373800000000",
+   "bjd": "1168011400",
+   "h": 12,
+   "floors": 4,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207386384434705700000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207401654436527800000000",
@@ -1989,8 +2891,9 @@
    "floors": 5,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207471174436402500000000",
@@ -1999,8 +2902,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207471914435719000000000",
@@ -2009,8 +2913,20 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207480474436197200000000",
+   "bjd": "1168011400",
+   "h": 7.8,
+   "floors": 2,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207499354435011900000000",
@@ -2019,8 +2935,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207503874434906200000000",
@@ -2029,8 +2946,9 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207510334435842200000000",
@@ -2039,8 +2957,20 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207533534435986700000000",
+   "bjd": "1168011400",
+   "h": 6,
+   "floors": 2,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1988207540354435085000000000",
@@ -2049,8 +2979,64 @@
    "floors": 2,
    "approved_year": 1988,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207551684435912900000000",
+   "bjd": "1168011400",
+   "h": 15,
+   "floors": 5,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207557064435804400000000",
+   "bjd": "1168011400",
+   "h": 14.8,
+   "floors": 5,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207572044435422600000000",
+   "bjd": "1168011400",
+   "h": 15.2,
+   "floors": 5,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1988207580394434754700000000",
+   "bjd": "1168011400",
+   "h": 13.4,
+   "floors": 3,
+   "approved_year": 1988,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1989207127874435406800000000",
+   "bjd": "1168011400",
+   "h": 17.2,
+   "floors": 5,
+   "approved_year": 1989,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207145314435476700000000",
@@ -2059,8 +3045,20 @@
    "floors": 6,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1989207190114435642700000000",
+   "bjd": "1168011400",
+   "h": 7.9,
+   "floors": 2,
+   "approved_year": 1989,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207283494436001400000000",
@@ -2069,8 +3067,9 @@
    "floors": 6,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207300364436077100000000",
@@ -2079,8 +3078,9 @@
    "floors": 6,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207332764436232700000000",
@@ -2089,8 +3089,9 @@
    "floors": 5,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207349424436300800000000",
@@ -2099,8 +3100,20 @@
    "floors": 5,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1989207521574436709200000000",
+   "bjd": "1168011400",
+   "h": 15,
+   "floors": 5,
+   "approved_year": 1989,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207527424436487400000000",
@@ -2109,8 +3122,9 @@
    "floors": 5,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207576704435307300000000",
@@ -2119,8 +3133,9 @@
    "floors": 5,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1989207581164435190300000000",
@@ -2129,8 +3144,20 @@
    "floors": 5,
    "approved_year": 1989,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1989207585674435076800000000",
+   "bjd": "1168011400",
+   "h": 15.1,
+   "floors": 5,
+   "approved_year": 1989,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1990207438434435143700000000",
@@ -2139,8 +3166,20 @@
    "floors": 2,
    "approved_year": 1990,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1990207447944436718900000000",
+   "bjd": "1168011400",
+   "h": 24.5,
+   "floors": 6,
+   "approved_year": 1990,
+   "complex_id": null,
+   "inside_ratio": 0.999,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1990207483094436090600000000",
@@ -2149,8 +3188,9 @@
    "floors": 2,
    "approved_year": 1990,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1991207478154436841300000000",
@@ -2159,8 +3199,20 @@
    "floors": 6,
    "approved_year": 1991,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1991207493444436903700000000",
+   "bjd": "1168011400",
+   "h": 20.7,
+   "floors": 6,
+   "approved_year": 1991,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1991207508724436963600000000",
@@ -2169,8 +3221,9 @@
    "floors": 6,
    "approved_year": 1991,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1991207540214436286700000000",
@@ -2179,8 +3232,9 @@
    "floors": 6,
    "approved_year": 1991,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1992207217984434604700000000",
@@ -2189,8 +3243,9 @@
    "floors": 2,
    "approved_year": 1992,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1992207383904436364500000000",
@@ -2199,8 +3254,9 @@
    "floors": 4,
    "approved_year": 1992,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1992207462934436772100000000",
@@ -2209,8 +3265,20 @@
    "floors": 5,
    "approved_year": 1992,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1992207590974434915800000000",
+   "bjd": "1168011400",
+   "h": 15,
+   "floors": 5,
+   "approved_year": 1992,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1993207315824436165300000000",
@@ -2219,8 +3287,9 @@
    "floors": 6,
    "approved_year": 1993,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1993207432444436648500000000",
@@ -2229,8 +3298,31 @@
    "floors": 5,
    "approved_year": 1993,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1993207548044436087300000000",
+   "bjd": "1168011400",
+   "h": 19.8,
+   "floors": 6,
+   "approved_year": 1993,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1994207567934435603800000000",
+   "bjd": "1168011400",
+   "h": 19.1,
+   "floors": 5,
+   "approved_year": 1994,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1996207417254436587000000000",
@@ -2239,8 +3331,9 @@
    "floors": 5,
    "approved_year": 1996,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b1997207185354434329600000000",
@@ -2249,18 +3342,20 @@
    "floors": 3,
    "approved_year": 1997,
    "complex_id": null,
-   "overlap": 0.83,
-   "boundary": false
+   "inside_ratio": 0.82,
+   "boundary": false,
+   "suggest": true
   },
   {
-   "id": "b2002207270544434500300000000",
+   "id": "b2002207318244435320200000000",
    "bjd": "1168011400",
-   "h": 4.5,
-   "floors": 1,
+   "h": 14.3,
+   "floors": 5,
    "approved_year": 2002,
    "complex_id": null,
-   "overlap": 0,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2002207396704434456400000000",
@@ -2269,8 +3364,9 @@
    "floors": 5,
    "approved_year": 2002,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2002207455034434477300000000",
@@ -2279,8 +3375,9 @@
    "floors": 4,
    "approved_year": 2002,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2003207169794434271800000000",
@@ -2289,8 +3386,9 @@
    "floors": 4,
    "approved_year": 2003,
    "complex_id": null,
-   "overlap": 0.86,
-   "boundary": false
+   "inside_ratio": 0.847,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2003207311874435474800000000",
@@ -2299,8 +3397,9 @@
    "floors": 6,
    "approved_year": 2003,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2004207200384435685800000000",
@@ -2309,8 +3408,9 @@
    "floors": 6,
    "approved_year": 2004,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2004207299274435831700000000",
@@ -2319,8 +3419,9 @@
    "floors": 5,
    "approved_year": 2004,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2004207374154434526700000000",
@@ -2329,8 +3430,9 @@
    "floors": 5,
    "approved_year": 2004,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2004207548204435607900000000",
@@ -2339,8 +3441,9 @@
    "floors": 5,
    "approved_year": 2004,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2005207365264436348800000000",
@@ -2349,8 +3452,9 @@
    "floors": 5,
    "approved_year": 2005,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 0.999,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2006207287464435786000000000",
@@ -2359,8 +3463,9 @@
    "floors": 5,
    "approved_year": 2006,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2006207446394434404200000000",
@@ -2369,8 +3474,9 @@
    "floors": 3,
    "approved_year": 2006,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   },
   {
    "id": "b2006207485724435036600000000",
@@ -2379,8 +3485,20 @@
    "floors": 3,
    "approved_year": 2006,
    "complex_id": null,
-   "overlap": 1,
-   "boundary": false
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b2006207507644435434200000000",
+   "bjd": "1168011400",
+   "h": 9.2,
+   "floors": 3,
+   "approved_year": 2006,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
   }
  ]
 }

@@ -128,8 +128,24 @@
 | 조건이 없을 때 | 단지 n | 동마다 단지 수만(신호등 숫자 대신) | 〃 |
 | 3D 비활성 안내 | 동을 고르면 3D로 볼 수 있어요 | 구 전체에서 3D 버튼(D52) | features/map/three/ids.ts |
 | 범례 범위 | 개수는 강남구 전체에서 위치가 있는 단지예요 | 구 전체일 때 신호등 범례 개수 범위(동 범위는 "이 동 단지") | lib/fitView.ts |
-| 조건 칩 출처(P39 A-4, **P40에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움 · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
+| 조건 칩 출처(P39 A-4, **P40·P42d에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움(P42d부터 'AI가 추론') · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
+
+## P42d AI 추론 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+출처 이름은 `lib/dashCopy.ts SOURCE_BADGE_LABEL` 하나, 미리보기·패널 문구는 `lib/conditionCopy.ts` 하나다(D81·D82).
+
+| 자리 | 이름 | 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 출처 | AI가 추론 | 옛 'AI가 채움'. 저장 값 `llm` 그대로 | `SOURCE_BADGE_LABEL.llm` |
+| 추론 까닭 | 추론한 까닭: … | AI가 적은 한 줄(why, 60자). 배지를 누르거나 포커스하면 보임 | `PANEL_COPY.whyLabel` |
+| 추론 까닭 없음 | AI가 대화를 보고 추론한 값이에요. 맞는지 확인해 주세요. | why가 없는 'AI가 추론' 칸 | `PANEL_COPY.whyFallback` = `SOURCE_EXPLAIN.llm` |
+| 미리보기 머리 아래 | AI가 추론한 값이 n개 있어요. 맞는지 확인해 주세요. | 추론이 0개면 없음 | `LINK_COPY.inferredHead` |
+| 미리보기 숫자 칸 | 새로 채움 · 바뀜 · 그대로 둠 · AI가 추론 | 넓으면 한 줄, 창 1000px 미만 2×2 | `LINK_COPY` |
+| 붙여넣기 안내 | AI가 n개를 채웠어요(추론 m개) · 답에서 k개를 정했어요 · 남은 질문 j개 | m = 0이면 괄호를 뺌 | `pasteNoticeText` |
+| 링크 적용 안내 | 조건 n개를 넣었어요(추론 m개) · 답에서 k개를 정했어요 | | lib/linkApply `linkAppliedText` |
+| MCP 결과 | AI가 추론한 항목 n개 | build_condition_link note · send_conditions 성공 문장 | src/mcp/tools·connect |
+| 답 형식 칸 | basis "said"(직접 말함) · "inferred"(추론) · why(까닭 한 줄) | 옛 said: true/false도 받음 | domain/conditionEntry |
 
 ## P42 연결 코드 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
@@ -173,7 +189,7 @@
 | --- | --- | --- | --- |
 | 출처 | 내가 고름 | 화면에서 직접 고르거나 바꾼 값(고정). 옛 '내가 입력'·'질문 3개에서 고름' | domain/conditionSources.ts `user` |
 | 출처 | 내가 말함 | AI 대화에서 사용자가 직접 말한 값 | `said` |
-| 출처 | AI가 채움 | AI가 대화를 보고 채운 값(사용자가 말하지 않음) — "맞는지 확인해 주세요" | `llm` |
+| 출처 | AI가 추론(P42d D82, 옛 'AI가 채움') | AI가 대화·이전 대화·기억에서 추론한 값(사용자가 말하지 않음) + 까닭 why — "맞는지 확인해 주세요" | `llm` |
 | 출처 | 답에서 정함 | 규칙표·파생 계산이 다른 답으로 정한 값. 옛 '자료로 계산' | `derived` |
 | 출처 | 기본값 | 앱 기본값(활용 방식 실거주·집 종류 아파트·평형대 30평대 등) | `default` |
 | 값 | 해당 없음 | 규칙표가 정한 값(예: 대출 없이 봄 → 연소득). 빈 칸이 아님 | conditionForm `NOT_APPLICABLE_TEXT` |
@@ -182,9 +198,9 @@
 | 항목 이름 | 오피스텔 면적 | 옛 '면적 구간(오피스텔)' | conditionForm |
 | 값 이름 | 대출도 봄 · 대출 없이 봄 | 옛 '함께 봄'·'없이 봄'·'대출 함께 봄' | conditionForm `valueLabels` |
 | 상단 바 | 내 조건 n/m | n = 채운 조건(기본값·빈 칸이 아닌 항목), m = 항목 수(34) | lib/conditionCopy.ts `topbarConditionsLabel` |
-| 패널 | 내 조건 · 채운 조건 · AI가 채움 · 답에서 정함 · 빈 칸 | 내 조건 패널 제목·숫자 칸 | `PANEL_COPY` |
+| 패널 | 내 조건 · 채운 조건 · AI가 추론(P42d) · 답에서 정함 · 빈 칸 | 내 조건 패널 제목·숫자 칸 | `PANEL_COPY` |
 | 패널 단추 | 빈 칸 질문으로 채우기 · 모두 지우기 · 바꾸기 · 채우기 | | 〃 |
 | 패널 안내 | 이 값을 바꾸면 '답에서 정함' k개도 다시 정해져요 | 근거가 되는 값을 바꿀 때 | 〃 |
 | 팝업 단추 | 잘 모르겠어요 · 이전 · 다음 · 나중에 | 빈 칸 팝업 문항 | `POPUP_COPY`, conditionForm `UNKNOWN_OPTION_LABEL` |
 | 팝업 끝 화면 | 조건 n개를 채웠어요 · 내가 답함 · 답에서 정함 · 답에서 정한 것 보기 · 지도 보기 · 내 조건 전부 보기 · 아직 비어 있는 조건 k개 · 나중에 채우기 | | `POPUP_COPY` |
-| 붙여넣기 안내 | AI가 n개를 채웠어요 · 답에서 m개를 정했어요 · 남은 질문 k개 | k = 0이면 마지막 부분을 뺀다 | `pasteNoticeText` |
+| 붙여넣기 안내 | AI가 n개를 채웠어요 · 답에서 m개를 정했어요 · 남은 질문 k개 | k = 0이면 마지막 부분을 뺀다(P42d: 추론이 있으면 "(추론 m개)" — 위 P42d 절) | `pasteNoticeText` |

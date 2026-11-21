@@ -114,20 +114,29 @@ export function ensureProfile(): ConditionProfile {
   return p;
 }
 
+/**
+ * P42d A-1 맞춘 프로필을 저장해도 되는가: 렌더 때 본 저장값(storedAtRender)이 지금도 그대로일 때만.
+ * 렌더와 effect 사이에 다른 곳(클릭 처리의 applyConditionChanges 등)이 더 새 프로필을 저장했으면 옛 결과로 덮지 않는다
+ * — 부하가 있을 때 effect가 늦게 돌아 붙여넣기로 넣은 '내가 말함'을 처음 프로필로 되돌리던 흔들림(p41-ai-fill-sheet)의 원인.
+ */
+export function shouldSaveResolved(storedAtRender: ConditionProfile | null, resolved: ConditionProfile, current: ConditionProfile | null): boolean {
+  return current === storedAtRender && resolved !== current;
+}
+
 /** 화면용: 맞춘 프로필(렌더 중에는 계산만, 저장은 effect) */
 export function useConditionProfile(): ConditionProfile {
   const stored = useAnalysisStore((s) => s.conditionProfile);
   const sections = useSections();
   const profile = useMemo(() => resolveProfile(stored, sections), [stored, sections]);
   useEffect(() => {
-    if (profile !== useAnalysisStore.getState().conditionProfile) {
+    if (shouldSaveResolved(stored, profile, useAnalysisStore.getState().conditionProfile)) {
       // 손상이면 안내는 여기서 한 번(렌더 중 부수 효과를 피함)
       const cur = useAnalysisStore.getState().conditionProfile;
       const curNew = needsSourceMigration(cur) ? migrateProfileSources(cur).profile : cur;
       if (cur !== null && !ConditionProfileSchema.safeParse(curNew).success) damaged(cur);
       useAnalysisStore.setState({ conditionProfile: profile });
     }
-  }, [profile]);
+  }, [profile, stored]);
   return profile;
 }
 
@@ -204,12 +213,16 @@ export function setCondition(key: string, value: unknown, source: Source, via: V
 export interface PastedCondition {
   key: string;
   value: unknown;
-  /** 사용자가 대화에서 직접 말한 값이면 true(said), AI가 대화를 보고 채운 값이면 false(llm) */
+  /** 사용자가 대화에서 직접 말한 값이면 true(said), AI가 대화·기억에서 추론한 값이면 false(llm, 'AI가 추론') */
   said: boolean;
+  /** P42d 추론 까닭 한 줄(domain/conditionWhy cleanWhy를 거친 값) */
+  why?: string;
 }
 export interface PasteOutcome {
   /** AI가 채운 칸 수(said·llm으로 받아들인 수) */
   filled: number;
+  /** P42d 그중 AI가 추론한 칸 수(llm) */
+  inferred: number;
   /** 규칙표가 정한 칸 수 */
   derived: number;
   /** 받지 않은 칸(돈·대출처럼 AI로 받지 않는 칸, 덮을 수 없는 칸, 형식이 틀린 칸) */
@@ -219,7 +232,7 @@ export interface PasteOutcome {
 }
 
 /**
- * 붙여 넣은 대화를 앱 안에서 읽은 결과(키·값·말했는지)를 받는다. 출처는 said(내가 말함) 또는 llm(AI가 채움)만,
+ * 붙여 넣은 대화를 앱 안에서 읽은 결과(키·값·말했는지·추론 까닭)를 받는다. 출처는 said(내가 말함) 또는 llm(AI가 추론)만,
  * AI로 받지 않는 칸(conditionForm aiFill false — 돈·대출)은 받지 않는다. 한 묶음(via 'ai')으로 넣고 규칙표를 돌린다.
  * 이 함수는 외부 AI를 부르지 않는다(P41의 붙여넣기 화면이 이 함수를 부른다).
  */
@@ -236,11 +249,12 @@ export function applyPastedConditions(entries: readonly PastedCondition[]): Past
       rejected.push(e.key);
       continue;
     }
-    changes.push({ key: e.key, value: e.value, source });
+    changes.push(e.why ? { key: e.key, value: e.value, source, why: e.why } : { key: e.key, value: e.value, source });
   }
   const out = changes.length ? applyConditionChanges(changes, 'ai') : { appliedKeys: [], derived: [] as Patch[], batch: null };
   const accepted = new Set(changes.map((c) => c.key));
-  return { filled: accepted.size, derived: out.derived.filter((x) => !x.clear).length, rejected, batchId: out.batch?.id ?? null };
+  const inferred = new Set(changes.filter((c) => c.source === 'llm').map((c) => c.key)).size;
+  return { filled: accepted.size, inferred, derived: out.derived.filter((x) => !x.clear).length, rejected, batchId: out.batch?.id ?? null };
 }
 
 /** 묶음 되돌리기(값·출처·잠금 함께) */

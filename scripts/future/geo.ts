@@ -93,17 +93,42 @@ export function centroid(polys: readonly Poly[]): Pos {
     if (a > bestA) [best, bestA] = [p, a];
   }
   const r = best[0]!;
+  // P42d A-2: 첫 꼭짓점을 원점으로 옮겨 계산한다(경위도 큰 값끼리 곱하면 작은 건물에서 자릿수가 상쇄돼 중심이 틀렸다 — D73)
+  const [ox, oy] = r[0]!;
   let cx = 0;
   let cy = 0;
   let a2 = 0;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const f = r[j]![0] * r[i]![1] - r[i]![0] * r[j]![1];
-    cx += (r[j]![0] + r[i]![0]) * f;
-    cy += (r[j]![1] + r[i]![1]) * f;
+    const xj = r[j]![0] - ox;
+    const yj = r[j]![1] - oy;
+    const xi = r[i]![0] - ox;
+    const yi = r[i]![1] - oy;
+    const f = xj * yi - xi * yj;
+    cx += (xj + xi) * f;
+    cy += (yj + yi) * f;
     a2 += f;
   }
-  if (!a2) return [r[0]![0], r[0]![1]];
-  return [cx / (3 * a2), cy / (3 * a2)];
+  if (!a2) return [ox, oy];
+  return [ox + cx / (3 * a2), oy + cy / (3 * a2)];
+}
+
+/** 두 상자가 겹치는가 */
+export const bboxOverlap = (a: readonly number[], b: readonly number[]): boolean => a[0]! <= b[2]! && b[0]! <= a[2]! && a[1]! <= b[3]! && b[1]! <= a[3]!;
+
+/**
+ * P42d A-2 두 다각형 묶음이 실제로 겹치는가(넓이가 있는 겹침): 한쪽 꼭짓점이 다른 쪽 안 · 다른 쪽 꼭짓점이 이쪽 안 · 변이 엇갈림.
+ * 변이 맞닿기만 한 경우는 겹침으로 보지 않는다(엇갈림 판정이 엄격).
+ */
+export function polysIntersect(a: readonly Poly[], b: readonly Poly[]): boolean {
+  if (!bboxOverlap(bbox(a), bbox(b))) return false;
+  if (a.some((p) => p[0]!.some((q) => inPolys(q, b)))) return true;
+  if (b.some((p) => p[0]!.some((q) => inPolys(q, a)))) return true;
+  for (const pa of a)
+    for (const ra of pa)
+      for (const pb of b)
+        for (const rb of pb)
+          for (let i = 0; i + 1 < ra.length; i++) for (let j = 0; j + 1 < rb.length; j++) if (segCross(ra[i]!, ra[i + 1]!, rb[j]!, rb[j + 1]!)) return true;
+  return false;
 }
 
 export function bbox(polys: readonly Poly[]): [number, number, number, number] {

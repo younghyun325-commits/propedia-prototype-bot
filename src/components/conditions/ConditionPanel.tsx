@@ -1,7 +1,7 @@
 /**
  * P40 E 내 조건 조회·변경 패널(지도 위에 겹쳐 뜨는 큰 시트, 0-C·D58). 주소 cp=1(열 때 push, 닫으면 뒤로 가기, lib/conditionUiStore).
  * - 창 1100px 이상: 두 칸(왼쪽 묶음 목록 "채움 n/m" + 빈 칸 점, 오른쪽 고른 묶음의 항목 줄). 그보다 좁으면 한 칸(위 묶음 탭, 아래 항목).
- * - 맨 위 StatTile 4개(채운 조건 n/전체 · AI가 채움 · 답에서 정함 · 빈 칸) + [빈 칸 질문으로 채우기](물을 빈 칸이 있을 때만) · [모두 지우기](확인).
+ * - 맨 위 StatTile 4개(채운 조건 n/전체 · AI가 추론 · 답에서 정함 · 빈 칸) + [빈 칸 질문으로 채우기](물을 빈 칸이 있을 때만) · [모두 지우기](확인).
  * - 줄 = 항목 이름 · 값(conditionForm valueLabels) · SourceBadge(누르면 출처 설명) · [바꾸기](빈 칸은 "비어 있어요" + [채우기]).
  *   [바꾸기]는 줄 안에서 펼치는 편집 칸이다. 저장하면 출처는 내가 고름(user). 이 값이 '답에서 정함'의 근거면 "다시 정해져요" 안내, 저장 뒤 바뀐 칸을 잠깐 강조.
  * - 항목은 conditionForm에 있는 것만 한 번씩(같은 키가 두 묶음에 없다). 화면 표시 설정(색 기준·3D)은 넣지 않는다.
@@ -162,7 +162,9 @@ function Row({ row, open, highlight, onOpen, onClose, dongs, depCount }: {
             {row.empty ? EMPTY_TEXT : row.valueText}
           </span>
         </span>
-        {!row.empty && <SourceBadge source={row.source} locked={row.locked} explain={row.explain} testId="condition-row-source" />}
+        {!row.empty && (
+          <SourceBadge source={row.source} locked={row.locked} explain={row.explain} explainIsData={!!row.why} testId="condition-row-source" />
+        )}
         <button
           type="button"
           aria-expanded={open}

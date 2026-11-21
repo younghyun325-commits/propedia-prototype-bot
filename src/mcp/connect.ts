@@ -5,9 +5,9 @@
  * 지키는 것:
  * - 코드 6자리 숫자·10분·한 번만(첫 send가 성공하면 잠김). 앱은 코드와 함께 읽기 비밀값(32바이트, 화면에 보이지 않음)을 받는다 — 코드 + 비밀값이 둘 다 맞아야 읽는다.
  * - 앱이 받아 가면 서버에서 바로 지운다. 받지 않아도 10분 뒤 사라진다.
- * - 저장하는 것: 비밀값 해시, 조건 값과 출처(v2 링크 payload)만. 요청 본문·조건 값을 로그에 남기지 않는다.
+ * - 저장하는 것: 비밀값 해시, 조건 값과 출처·추론 까닭 why(v2 링크 payload, P42d)만. 요청 본문·조건 값·why를 로그에 남기지 않는다.
  * - 돈·대출 칸은 받지 않는다(build_condition_link와 같은 검사 함수 fieldsToEntries).
- * - 횟수: 코드 발급 IP당 1분 5회 · 보내기 시도 IP당 1분 10회·하루 100회.
+ * - 횟수: 코드 발급 IP당 1분 5회 · 보내기 시도 IP당 1분 60회·하루 2,000회(P42d D84).
  */
 import { z } from 'zod';
 import { CONNECT_TTL_SEC, sha256Hex, type ConnectStore } from '../../api/_lib/connectStore';
@@ -17,16 +17,21 @@ import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
 export const CONNECT_CODE_LEN = 6;
 export const ISSUE_RETRIES = 5;
 export const CONNECT_MAX_BODY = 8 * 1024;
+/**
+ * P42d(D84): send_conditions는 AI 앱 서버가 부르고 여러 사용자가 같은 서버 IP를 함께 쓰므로 IP당 1분 60회·하루 2,000회.
+ * 코드 발급(사용자 브라우저가 부름)은 그대로 1분 5회. 무작위로 코드를 맞히는 위험은 낮다 — 코드는 한 번만 쓰이고(첫 보내기에서 잠김),
+ * 읽으려면 앱이 가진 비밀값이 필요하고, 사용자가 미리보기에서 받아들여야 들어간다.
+ */
 export const RATE = {
   issuePerMin: 5,
-  sendPerMin: 10,
-  sendPerDay: 100,
+  sendPerMin: 60,
+  sendPerDay: 2000,
 } as const;
 
 /** send_conditions 결과 문장(쉬운 말) */
 export const SEND_TEXT = {
-  ok: (filled: number, dropped: number) =>
-    `보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 ${filled}개, 버린 항목 ${dropped}개.`,
+  ok: (filled: number, dropped: number, inferred = 0) =>
+    `보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 ${filled}개(AI가 추론한 항목 ${inferred}개), 버린 항목 ${dropped}개.`,
   notFound: '코드를 찾지 못했어요. 앱에서 새 코드를 받아 다시 알려 주세요.',
   used: '이 코드는 이미 쓰였어요. 앱에서 새 코드를 받아 주세요.',
   rateLimited: '잠시 뒤 다시 해 주세요.',
@@ -127,7 +132,7 @@ export async function sendToCode(
   const r = await store.putConditions(code, encodeLink(entries));
   if (r === 'no-session') return out('not_found', SEND_TEXT.notFound);
   if (r === 'locked') return out('used', SEND_TEXT.used);
-  return out('ok', SEND_TEXT.ok(n, dropped.length), n);
+  return out('ok', SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === 'llm').length), n);
 }
 
 // ── HTTP(/api/connect, /api/connect/status, /api/connect/take) ──────────────────

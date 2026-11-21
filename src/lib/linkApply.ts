@@ -31,6 +31,8 @@ export interface PreviewRow {
   currentText: string;
   linkText: string;
   source: LinkSource;
+  /** P42d AI가 추론한 까닭(있을 때만) */
+  why?: string;
   /** [빈 칸만 채우기] 기준 결과 */
   outcome: RowOutcome;
   /** 지금 값이 내가 고른 값(잠김)이라 [빈 칸만 채우기]로는 바뀌지 않음 */
@@ -61,6 +63,7 @@ export function previewRows(link: ParsedLink, profile: ConditionProfile, dongNam
       currentText: fieldValueText(key, cur?.value ?? null, dongName, { na: !!cur?.na }),
       linkText: fieldValueText(key, e.value, dongName),
       source: e.s,
+      ...(e.why ? { why: e.why } : {}),
       outcome,
       locked: !!cur?.locked,
     });
@@ -71,11 +74,17 @@ export function previewRows(link: ParsedLink, profile: ConditionProfile, dongNam
 /** 줄 순서 = conditionForm 항목 순서 */
 const ORDER = new Map<string, number>(CONDITION_DEFS.map((d, i) => [d.key, i]));
 
-export function previewCounts(rows: readonly PreviewRow[]): Record<RowOutcome, number> {
-  const out: Record<RowOutcome, number> = { new: 0, changed: 0, kept: 0 };
-  for (const r of rows) out[r.outcome]++;
+export function previewCounts(rows: readonly PreviewRow[]): Record<RowOutcome, number> & { inferred: number } {
+  const out: Record<RowOutcome, number> & { inferred: number } = { new: 0, changed: 0, kept: 0, inferred: 0 };
+  for (const r of rows) {
+    out[r.outcome]++;
+    // P42d AI가 추론한 항목 수(받는 쪽 결과와 상관없이 링크에 추론으로 온 줄)
+    if (r.source === 'llm') out.inferred++;
+  }
   return out;
 }
+
+const withWhy = (c: Change, why: string | undefined): Change => (why ? { ...c, why } : c);
 
 /** 적용할 변경(방식별) */
 export function changesFor(link: ParsedLink, profile: ConditionProfile, mode: ApplyMode): Change[] {
@@ -87,10 +96,11 @@ export function changesFor(link: ParsedLink, profile: ConditionProfile, mode: Ap
     if (mode === 'fill') {
       if (!take) continue;
       if (same && cur && cur.source !== 'default') continue;
-      out.push({ key, value: e.value, source: e.s });
+      out.push(withWhy({ key, value: e.value, source: e.s }, e.why));
     } else {
       if (same && cur && (cur.source === e.s || cur.locked)) continue;
-      out.push({ key, value: e.value, source: take ? e.s : 'user' });
+      // 덮을 수 없어 '내가 고름'으로 넣는 칸은 why를 붙이지 않는다(merge가 user면 지움)
+      out.push(withWhy({ key, value: e.value, source: take ? e.s : 'user' }, take ? e.why : undefined));
     }
   }
   return out;
@@ -105,8 +115,11 @@ export interface LinkApplyResult {
 }
 
 export const LINK_UNDO_MS = 10_000;
-export const linkAppliedText = (n: number, derived: number): string =>
-  n === 0 ? '바뀐 조건이 없어요' : derived > 0 ? `조건 ${n}개를 넣었어요 · 답에서 ${derived}개를 정했어요` : `조건 ${n}개를 넣었어요`;
+export const linkAppliedText = (n: number, derived: number, inferred = 0): string => {
+  if (n === 0) return '바뀐 조건이 없어요';
+  const head = `조건 ${n}개를 넣었어요${inferred > 0 ? `(추론 ${inferred}개)` : ''}`;
+  return derived > 0 ? `${head} · 답에서 ${derived}개를 정했어요` : head;
+};
 
 /** 주소의 `#c=`를 읽는다: 읽으면 미리보기, 못 읽으면 안내 한 줄 + 주소에서 지움(지금 조건 그대로) */
 export function readLinkFromHash(hash: string = typeof window === 'undefined' ? '' : window.location.hash): void {
@@ -127,7 +140,8 @@ export function applyLinkConditions(link: ParsedLink, mode: ApplyMode): LinkAppl
   const derived = out ? out.derived.filter((x) => !x.clear).length : 0;
   const remaining = pickQuestions(ensureProfile(), 3, { auto: true, skipped: useConditionUi.getState().skipped }).length;
   const batchId = out?.batch?.id ?? null;
-  showUndo(linkAppliedText(out?.appliedKeys.length ?? 0, derived), batchId);
+  const inferred = changes.filter((c) => c.source === 'llm' && out?.appliedKeys.includes(c.key)).length;
+  showUndo(linkAppliedText(out?.appliedKeys.length ?? 0, derived, inferred), batchId);
   const popupOpened = remaining > 0;
   if (popupOpened) openQuestionPopup('paste', null);
   return { batchId, applied: out?.appliedKeys.length ?? 0, derived, remaining, popupOpened };

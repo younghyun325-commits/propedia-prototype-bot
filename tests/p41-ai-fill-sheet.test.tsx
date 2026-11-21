@@ -14,7 +14,7 @@ import { openAiSheet, openConditionPanel, resetConditionUi, urlHasAiSheet } from
 import { ensureProfile, setCondition } from '../src/lib/conditionProfileStore';
 import { AI_FILL_COPY } from '../src/lib/conditionCopy';
 import { DONG_COPY } from '../src/lib/dongCopy';
-import { buildAiGuide } from '../src/lib/aiFillGuide';
+import { AI_ANSWER_FORMAT, buildAiGuide } from '../src/lib/aiFillGuide';
 import { AI_ANSWER_FAIL_TEXT, parseAiAnswer } from '../src/domain/aiAnswer';
 import { conditionLinkUrl } from '../src/domain/conditionLink';
 import { useAppLayer } from '../src/features/map/state/appLayer';
@@ -85,7 +85,7 @@ describe('P41 E-2 읽기(순수)', () => {
     expect(parseAiAnswer('#c=2.@@@')).toEqual({ ok: false, reason: 'bad_link' });
     if (fence.ok) {
       expect(fence.link.entries['listing.use']).toEqual({ value: 'jeonse', s: 'said' });
-      // said가 없으면 AI가 채움
+      // said가 없으면 AI가 추론(P42d 이름)
       expect(fence.link.entries['regions.band']).toEqual({ value: ['20'], s: 'llm' });
       expect(fence.link.entries['conditions.dongs']).toEqual({ value: ['1168010100'], s: 'said' });
     }
@@ -100,7 +100,9 @@ describe('P41 E-2 안내문', () => {
     const g = buildAiGuide();
     expect(g).not.toContain('987654');
     expect(g).not.toMatch(/"value":\s*"(wolse|after_1y)"/);
-    for (const w of ['비워 두세요', '짐작', '"said": true', '```propedia', '{"v":1,"fields":{"<key>":{"value":...,"said":true}}}']) expect(g).toContain(w);
+    // P42d(D81): 직접 말한 값 → 추론(basis inferred + why) → 근거 없으면 비움. "짐작해서 채우지"는 없앴다
+    for (const w of ['비워 두세요', '"basis": "said"', '"basis": "inferred"', '"why"', '```propedia', AI_ANSWER_FORMAT]) expect(g).toContain(w);
+    expect(g).not.toContain('짐작');
     for (const k of ['funding.totalAssetsMan', 'funding.loanChoice', 'loanCommon.annualIncomeMan']) expect(g).not.toContain(k);
   });
 });

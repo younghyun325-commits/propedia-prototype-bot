@@ -627,7 +627,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   설정 `/settings/ai`: MCP 주소(`VITE_PUBLIC_ORIGIN` 없으면 창 origin + /api/mcp, lib/mcpUrl)·[복사]·읽기 전용 두 줄·접힌 "AI 앱별 연결 방법"(앱 이름 + 일반 문장만, 메뉴·단계는 P42). 글자 예산 `ai-fill` 180자, `link-preview`(제목만).
 - (P42) **6자리 연결 코드(D79)**: 앱 POST `/api/connect` → 코드 + 읽기 비밀값(32바이트, 화면 상태에만) → 사용자가 AI에게 코드를 말함 → MCP `send_conditions(code, fields)`가 `fieldsToEntries`(build_condition_link와 같은 검사, 돈·대출 버림)로
   v2 payload(값·출처만)를 **한 번만** 넣음 → 앱이 3초마다 POST `/api/connect/take {code, secret}`(코드 + 비밀값 둘 다 맞아야, ready면 서버에서 바로 지움) → "조건이 왔어요" [받은 조건 보기] → 미리보기(variant 'connect',
-  머리 "AI가 연결 코드로 보낸 조건이에요", 바로 적용하지 않음). 10분, 비밀값은 SHA-256 해시만, 로그는 경로·상태·시간만. 횟수: 발급 IP당 1분 5회, 보내기(맞든 틀리든) IP당 1분 10회·하루 100회.
+  머리 "AI가 연결 코드로 보낸 조건이에요", 바로 적용하지 않음). 10분, 비밀값은 SHA-256 해시만, 로그는 경로·상태·시간만. 횟수: 발급 IP당 1분 5회, 보내기(맞든 틀리든) IP당 1분 10회·하루 100회(→ P42d 60회·2,000회).
   저장소는 어댑터 `api/_lib/connectStore.ts`(Memory·Upstash REST fetch만, 키 `pc:s:`·`pc:c:`·`pc:r:`) — **환경 변수 `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`이 없으면 `/api/connect/status` = `{enabled:false}`이고 탭·설정 줄을 보이지 않는다**(D80).
   처리는 src/mcp/connect.ts(묶음에 들어감), 함수 파일 api/connect/index·status·take.ts, 앱 쪽은 lib/connectClient.ts·components/conditions/ConnectCodeTab.tsx(지연 묶음). CORS는 앱 origin만, 본문 8KB, no-store.
   개발·미리보기는 `PROPEDIA_CONNECT_DEV=memory`일 때만 /api/mcp·/api/connect*(scripts/mcp/devServer.ts, 메모리 저장소 — review:screens가 켠다). check:dist가 dist의 서버 코드·저장소 토큰 이름을 막는다.
@@ -637,6 +637,17 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P42 A-4) **강남구 동 이름 ↔ 코드는 src/domain/dongNames.ts 한 곳**(동 경계 자료와 같은 14개, 테스트). 지도 자료를 기다리지 않는다. 강남구 밖 이름은 버린 목록 `outside_gangnam` "강남구 동이 아니에요".
 - (P42 A-5) **조건 이름 뒤 조사는 src/lib/josa.ts `withJosa`로 붙인다**(따옴표 안·괄호 앞·숫자 읽는 소리·영문 받침 없음).
 - (P42 A-0) 사업 파일 `demolish_basis: { source, page }`(선택) = 철거 목록 근거. 은마는 고시 8쪽 근거 35개(바닥 50% 이상 구역 안).
+- (P42d) **AI는 조건을 ① 직접 말한 값(basis "said") → ② 지금·이전 대화·AI가 기억하는 사용자 정보에서 추론한 값(basis "inferred" + 까닭 `why`) → ③ 근거가 없으면 비움 순서로 최대한 채운다**(D81 — 안내문의 "짐작해서 채우지 마세요"를 없앰,
+  send_conditions의 "코드를 짐작하지 마세요"는 남김). 돈·대출 칸은 추론이어도 받지 않는다(D67), 받은 조건은 미리보기를 거치고, user·said 값을 AI 값이 덮지 못한다.
+  **검사 함수 하나 `src/domain/conditionEntry.ts acceptAiField`**(붙여넣기·build_condition_link·send_conditions), why 정리는 `domain/conditionWhy.ts cleanWhy`(링크 읽기도): 옛 said true → said, false·없음 → inferred,
+  basis와 said가 다르면 inferred, 저장 출처 said → said · inferred → llm. why 60자(59자 + "…"), 금지어·개인정보 꼴(전화·이메일·주민번호)이면 why만 버림. why는 로그에 남기지 않는다.
+- (P42d) 출처 화면 이름 **'AI가 채움' → 'AI가 추론'**(저장 값 llm 그대로, D82, SOURCE_BADGE_LABEL 하나). 조건 필드 `why`(said·llm만, user로 바꾸면 지움, derived는 basis) — **persist v11**(`migrateProfileV11`: 형식이 틀린 why만 지움).
+  링크 v2 항목 `[값, 출처, why]`(user에는 why 없음), 링크 전체 1,500자(`LINK_MAX_LEN`) 넘으면 긴 why부터 뺀다(D83). 미리보기 StatTile 4칸(+ AI가 추론, 창 1000px 미만 2×2)·머리 아래 "AI가 추론한 값이 n개 있어요…"·줄마다 why(말줄임, 누르면 전체),
+  패널 'AI가 추론' 배지 → "추론한 까닭: …"(없으면 기본 문장). why는 데이터라 글자 예산에서 뺀다(data-role="name"). 붙여넣기 안내 "AI가 n개를 채웠어요(추론 m개) · …".
+- (P42d) send_conditions 횟수 IP당 **1분 60회·하루 2,000회**(AI 앱 서버 IP를 여러 사용자가 함께 씀, D84). 코드 발급은 1분 5회 그대로.
+- (P42d) 철거 후보(future:build) = 상자 겹침 → **실제 겹침**(`geo.ts polysIntersect`) → 바닥 면적 중 구역 안 비율 `inside_ratio`(60×60 표본, 0이면 240×240), 후보 > 0 · `suggest` ≥ 0.5 · `boundary` 20~80%(D85).
+  중심점만으로 고르지 않는다(중심점 계산도 첫 꼭짓점 원점으로 고침). 사업 파일 demolish는 사람이 옮긴다(은마 새 작은 건물 13개는 넣지 않음).
+- (P42d A-1) `useConditionProfile` 저장 effect는 렌더 때 본 저장값이 지금도 그대로일 때만 저장한다(`shouldSaveResolved`) — 늦게 도는 effect가 더 새 프로필(붙여넣기 said)을 덮던 흔들림의 원인.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1120,6 +1131,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P40 조건 항목 한 파일·출처 5가지(v10)·자동 채움 규칙표·빈 칸 팝업(최대 3문항)·내 조건 패널 + P39 후속(verify 부하 줄·동 칩 줄 제거·은마 고시 숫자)** ← 완료(2026-11-21, 배포 없음, 결정 D54~D61 확정(영현 위임), 새 관문 없음)
 - **P41 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속(첫 방문 3문항·고시 세대수 후보·사업 숫자 메모)** ← 완료(2026-11-21, 배포 없음, 결정 D62~D70 확정(영현 위임), 새 관문 없음)
 - **P42 내 AI로 채우기 ②(6자리 연결 코드·send_conditions·저장소 어댑터) + 은마 도형 후속(D71 확정·고시 8쪽 철거 35동) + P41 후속(의존성·자료 받기·배포 뒤 확인·동 이름 표·조사·묶음 해시·크기 보고)** ← 완료(2026-11-22, 배포 없음, 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음)
+- **P42d AI가 맥락에서 추론해 조건을 최대한 채우기(basis·why·persist v11·'AI가 추론'·새 안내문·보내기 60회) + P42 후속(흔들리는 테스트 원인·철거 후보 실제 겹침)** ← 완료(2026-11-22, 배포 없음, 결정 D81~D85 확정, 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1728,3 +1740,20 @@ review:screens 전체 1,311.7초(376단계) — P28 315·탭 9·P31 겹침 18·P
 verify 157.8초(부하 4.6코어 — 판정 보류), review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54). 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개.
 해석: 보내기 횟수는 맞든 틀리든 모든 시도를 셈(틀린 것만 세면 막힌 뒤 맞는 코드가 들어가 맞히기를 못 막음). 조건이 오면 바로 미리보기로 가지 않고 [받은 조건 보기] 단추(AI 문장과 같은 이름). 미리보기 둘째 단추 "받은 조건으로 바꾸기".
 src/mcp가 api/_lib/connectStore를 가져오도록 P14 'src는 api/_lib를 안 가져옴' 테스트에 src/mcp 예외, P27 함수 위치 테스트에 api/connect/ 허용, P41-B 테스트의 demolish [] → 35.
+
+**2026-11-22 · P42d** — AI가 맥락에서 추론해 조건을 최대한 채우기(영현 방향 변경) + P42 후속. 배포 없음(push·vercel·Vercel 설정·저장소 연결 안 건드림). 시작: ba1c8b8, git 깨끗(영현 자료 커밋 없음, 옛 stash 그대로),
+테스트 2,475개(+1 건너뜀)·lint 경고 29, 크기(P42 끝) 엔트리 29.98·첫 화면 109.19·지도 331.54·시트 5.21·미리보기 2.11·설정 4.83·상단 바 2.09·오버레이 3.60·팝업 2.89·패널 3.72·연결 코드 탭 1.58KB, mcpBundle 187.69KB(gzip 54.61).
+A-1: 흔들림 원인 = `useConditionProfile` 저장 effect가 "맞춘 결과 ≠ 지금 저장값"이면 저장해, 렌더 뒤 클릭 처리(붙여넣기 applyConditionChanges)가 저장한 '내가 말함' 프로필을 늦게 도는 effect가 옛 결과로 덮었다
+(부하가 있으면 effect가 클릭 뒤로 밀림). 렌더 때 본 저장값이 그대로일 때만 저장(`shouldSaveResolved`). 재현 테스트는 자식 layout effect로 순서를 고정(tests/p42d-flaky-fix). p41-ai-fill-sheet + 재현 파일 20번 연속 20/20 통과(다른 세션 부하 아래).
+고치는 중 한 번 "닫으면 글 상자를 비운다"가 이름 있이 실패했으나 단독 12회·동시 6벌 12회·20회 연속에서 다시 나오지 않았다(동시 부하 실행은 기기가 무거워 중단).
+A-2: 철거 후보 = 상자 겹침 → 실제 겹침(polysIntersect) → inside_ratio(60×60 표본, 0이면 240×240) > 0, suggest ≥ 0.5, boundary 20~80%. 중심점 계산도 첫 꼭짓점 원점으로(작은 건물 자릿수 상쇄).
+후보 전 → 후: 한양7차 3 → 5 · 은마 59 → 49(겹침 0인 23개 빠짐 · 작은 건물 13개 새로, 2~125㎡ — 사업 파일에 넣지 않음) · 모아타운 238 → 318. 은마 demolish 35동은 모두 새 후보의 제안(≥ 0.5) 안, 사업 파일 그대로.
+B: 검사 함수 하나 domain/conditionEntry acceptAiField(붙여넣기·build_condition_link·send_conditions) + conditionWhy cleanWhy(링크 읽기도). 링크 v2 `[값, 출처, why]`, 1,500자 넘으면 긴 why부터 뺌, persist v11.
+C: 안내문 '지켜 주세요' 6줄(D81), MCP 안내 7줄, 도구 설명에 basis·why, 결과 문장 "AI가 추론한 항목 n개", 보내기 1분 60회·하루 2,000회(D84). D: 미리보기 StatTile 4칸(1000px 미만 2×2)·머리 아래 한 줄·why 줄, 패널 배지 → 까닭, 이름 'AI가 추론'.
+붙여넣기 시험: basis·why 묶음 → llm + why / said · 옛 said 묶음 → said·llm · why 없는 추론 → llm(why 없음) · 돈 칸 섞임 → 돈·소득 not_allowed로 버리고 나머지 받음 · 긴 why → 60자("…").
+끝: 테스트 2,525개(+1 건너뜀, +50), lint 0 오류·경고 29, 크기 엔트리 30.14·첫 화면 109.35·지도 331.55·시트 5.76·미리보기 2.35·설정 4.82·상단 바 2.09·오버레이 3.80·팝업 2.89·패널 3.74·연결 코드 탭 1.58KB, mcpBundle 191.70KB(gzip -9 55.99).
+verify 157.1·157.4·160.5초(부하 4.6~4.9코어 — 판정 보류), mcp:smoke 10단계 통과(why 왕복), review:screens 전체 387단계 1,265.5초 실패 0(P28 315·탭 9·P31 겹침 18·P38·P39·P40 27·P41 54·P42 27·P42d 18 + 캡처 5),
+review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54), 신호등 수(시나리오 1~4) 그대로. 결정 D81~D85, 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+명령이 바꾼 파일: api/_lib/mcpBundle.js(build:mcp), data-src/future/*.demolish-candidates.json 3개(future:build), docs/review/AIFILL_P41.md·VIEW3D_P35.md·VIEW_P37.md·INFER_P42D.md(review:screens).
+고친 기존 테스트: p12·p13·p14·p17·p31-migration·p40-persist-v10(버전 11) · p40-sources·p38-dash-components(이름) · p40-paste-flow·p42-send-conditions(문장에 추론 수) · p41-mcp-tools·p41-ai-fill-sheet(안내문) · p36-future-build·p42-eunma-demolish(overlap → inside_ratio).
+해석: 링크 적용 안내에도 "(추론 m개)"를 붙였다. 같은 값·출처여도 why가 바뀌면 새 까닭으로(이력 한 줄). [링크 조건으로 바꾸기]로 '내가 고름'이 되는 칸에는 why를 붙이지 않는다. 모르는 basis 글은 inferred.

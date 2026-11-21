@@ -2,13 +2,13 @@
  * P36 D 미래 자료 결과 만들기(순수 함수, tests/p36-future-build). 읽기·쓰기는 build.ts.
  *  - futureProjectsFile: 사업 목록(숫자마다 값·출처·쪽·원문 주소, 검토 상태, 조감도 기록, 확인된 철거 id, 자료 기준일)
  *  - futureBuildingsGeojson: A = 구역 도형 하나, B = 동마다 하나. 높이 = 고시 높이(m) → 없으면 층수 × future.floor_height_m(코드에 숫자를 쓰지 않음)
- *  - demolishCandidates: 구역 안에 바닥 중심이 들어가는 지금 건물(stale 제외). 겹친 비율 20~80%는 경계에 걸친 건물로 따로 표시. yaml에는 넣지 않는다.
+ *  - demolishCandidates: 바닥이 구역과 실제로 겹치는 지금 건물(stale 제외), 건물마다 구역 안 비율 inside_ratio(P42d). 20~80%는 경계에 걸친 건물, 50% 이상은 철거 제안. yaml에는 넣지 않는다.
  */
 import { canonicalStage, stageIndex } from '../../src/domain/projectStages';
 import {
   futureFid, type FutureBuildingProps, type FutureHeightOut, type FutureNumber, type FutureNumberNote, type FutureProjectOut, type FutureProjectsFile, type FutureReviewStatus,
 } from '../../src/data/future';
-import { bbox, centroid, inPolys, overlapRatio, roundPolys, type Poly } from './geo';
+import { bbox, bboxOverlap, overlapRatio, polysIntersect, roundPolys, type Poly } from './geo';
 import { ENVELOPE_FIELDS, type FutureProject, type InboxEntry, type Rendering } from './schema';
 import type { ValidateResult } from './validate';
 
@@ -195,20 +195,37 @@ export interface DemolishCandidate {
   floors: number | null;
   approved_year: number | null;
   complex_id: string | null;
-  /** 건물 바닥이 구역과 겹친 비율(0~1, 소수 둘째 자리, 12×12 표본) */
-  overlap: number;
-  /** 겹친 비율 20~80%: 구역 경계에 걸친 건물 */
+  /** P42d 건물 바닥 면적 중 구역 안 비율(0~1, 소수 셋째 자리, 60×60 표본 — 0보다 크면 0.001 이상) */
+  inside_ratio: number;
+  /** 구역 안 비율 20~80%: 구역 경계에 걸친 건물 */
   boundary: boolean;
+  /** 구역 안 비율 50% 이상: 자동 철거 제안(사업 파일 demolish에는 사람이 옮긴다) */
+  suggest: boolean;
 }
 
+/** P42d 자동 철거 제안 기준(P42 은마 기준과 같음) */
+export const DEMOLISH_SUGGEST_RATIO = 0.5;
+/** 구역 안 비율 표본(한 변 점 수) */
+export const INSIDE_SAMPLES = 60;
+/** 겹치는데 표본에 안 잡힌 아주 얇은 겹침을 다시 재는 표본 */
+const INSIDE_SAMPLES_FINE = 240;
+
+export const DEMOLISH_RULE = '바닥과 구역이 실제로 겹치는 건물 · stale 제외 · 구역 안 비율(inside_ratio, 60×60 표본) > 0 · 20~80%면 경계에 걸침 · 50% 이상이면 철거 제안';
+
+/**
+ * P42d A-2 철거 후보: 상자가 겹치는 건물 → 바닥과 구역이 실제로 겹치는지 → 바닥 면적 중 구역 안 비율(inside_ratio)로 정한다.
+ * 중심점만으로 고르지 않는다(D73 — 작은 건물의 중심이 틀려 겹치지 않는 건물이 들어가고 구역 안 작은 건물이 빠졌다).
+ */
 export function demolishCandidates(zone: readonly Poly[], buildings: readonly ExistingBuilding[]): DemolishCandidate[] {
-  const [x0, y0, x1, y1] = bbox(zone);
+  const zb = bbox(zone);
   const out: DemolishCandidate[] = [];
   for (const b of buildings) {
     if (b.stale) continue;
-    const c = centroid(b.polys);
-    if (c[0] < x0 || c[0] > x1 || c[1] < y0 || c[1] > y1 || !inPolys(c, zone)) continue;
-    const overlap = Math.round(overlapRatio(b.polys, zone) * 100) / 100;
+    if (!bboxOverlap(bbox(b.polys), zb) || !polysIntersect(b.polys, zone)) continue;
+    let ratio = overlapRatio(b.polys, zone, INSIDE_SAMPLES);
+    if (ratio <= 0) ratio = overlapRatio(b.polys, zone, INSIDE_SAMPLES_FINE);
+    if (ratio <= 0) continue;
+    const inside_ratio = Math.max(0.001, Math.round(ratio * 1000) / 1000);
     out.push({
       id: b.id,
       bjd: b.bjd,
@@ -216,8 +233,9 @@ export function demolishCandidates(zone: readonly Poly[], buildings: readonly Ex
       floors: b.floors,
       approved_year: b.approved_year,
       complex_id: b.complex_id,
-      overlap,
-      boundary: overlap >= BOUNDARY_OVERLAP[0] && overlap <= BOUNDARY_OVERLAP[1],
+      inside_ratio,
+      boundary: inside_ratio >= BOUNDARY_OVERLAP[0] && inside_ratio <= BOUNDARY_OVERLAP[1],
+      suggest: inside_ratio >= DEMOLISH_SUGGEST_RATIO,
     });
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));

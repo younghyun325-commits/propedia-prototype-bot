@@ -39,13 +39,22 @@ async function main() {
   push('도구 목록', JSON.stringify(names) === JSON.stringify([...MCP_TOOL_NAMES].sort()), names.join(', '));
 
   const form = structured<{ fields: unknown[]; guide: string[] }>(await client.callTool({ name: 'get_condition_form', arguments: {} }));
-  push('get_condition_form', form.fields.length > 0 && form.guide.length <= 6, `항목 ${form.fields.length}개 · 안내 ${form.guide.length}줄`);
+  // P42d: 안내 7줄 이하(추론 원칙)
+  push('get_condition_form', form.fields.length > 0 && form.guide.length <= 7, `항목 ${form.fields.length}개 · 안내 ${form.guide.length}줄`);
 
   const s1 = PRESETS[0]!.build().sections;
   const entries = profileToLinkEntries(profileFromSections(s1, { now: `${TODAY}T00:00:00.000Z`, batchId: 'smoke' }));
-  const fields = Object.fromEntries(Object.entries(entries).map(([k, e]) => [k, { value: profileToFormValue(k, e.value), said: e.s === 'said' }]));
-  const built = structured<{ link: string; filled: number; dropped: unknown[] }>(await client.callTool({ name: 'build_condition_link', arguments: { fields } }));
-  push('build_condition_link(시나리오 1)', built.filled === Object.keys(entries).length && built.dropped.length === 0, `채움 ${built.filled}개 · 링크 ${built.link.length}자`);
+  // P42d: basis("said" | "inferred") + 추론 항목에는 까닭 why
+  const SMOKE_WHY = '대화에서 아이 학교 이야기를 해서 추론했어요';
+  const fields = Object.fromEntries(
+    Object.entries(entries).map(([k, e]) => [k, e.s === 'said' ? { value: profileToFormValue(k, e.value), basis: 'said' } : { value: profileToFormValue(k, e.value), basis: 'inferred', why: SMOKE_WHY }]),
+  );
+  const built = structured<{ link: string; filled: number; inferred: number; dropped: unknown[] }>(await client.callTool({ name: 'build_condition_link', arguments: { fields } }));
+  push(
+    'build_condition_link(시나리오 1)',
+    built.filled === Object.keys(entries).length && built.dropped.length === 0,
+    `채움 ${built.filled}개 · AI가 추론 ${built.inferred}개 · 링크 ${built.link.length}자`,
+  );
 
   const back = readConditionLink(built.link);
   const same =
@@ -56,7 +65,7 @@ async function main() {
 
   for (const dong of [null, YEOKSAM] as const) {
     const c = structured<{ counts: Record<string, number> }>(await client.callTool({ name: 'count_matching', arguments: dong ? { fields, dong } : { fields } }));
-    // MCP는 said가 아닌 값을 'AI가 채움'으로 넣는다 — 앱 쪽도 같은 출처로 적용해 비교
+    // MCP는 said가 아닌 값을 'AI가 추론'으로 넣는다 — 앱 쪽도 같은 출처로 적용해 비교
     const appEntries = back.ok ? back.link.entries : entries;
     const app = appCountForEntries(appEntries, data, dong);
     const eq = JSON.stringify(c.counts) === JSON.stringify(app);
@@ -78,7 +87,12 @@ async function main() {
     const took = await takeCode(store, issued.out.code, issued.out.secret);
     const sameAsLink =
       took.status === 'ready' && back.ok && JSON.stringify(took.fields) === JSON.stringify(back.link.entries);
-    push('앱이 받아 감(take) = 링크 경로', waitingBefore.status === 'gone' && sameAsLink, `비밀값 틀림 → ${waitingBefore.status} · 맞음 → ${took.status} · 링크와 같은 값 ${sameAsLink ? '예' : '아니요'}`);
+    const whyBack = Object.values(took.fields ?? {}).filter((e) => e.why === SMOKE_WHY).length;
+    push(
+      '앱이 받아 감(take) = 링크 경로',
+      waitingBefore.status === 'gone' && sameAsLink && whyBack === built.inferred,
+      `비밀값 틀림 → ${waitingBefore.status} · 맞음 → ${took.status} · 링크와 같은 값 ${sameAsLink ? '예' : '아니요'} · why ${whyBack}개`,
+    );
     const again = structured<{ status: string }>(await client.callTool({ name: 'send_conditions', arguments: { code: issued.out.code, fields } }));
     push('받아 간 뒤 다시 보내기', again.status === 'not_found', again.status);
   }

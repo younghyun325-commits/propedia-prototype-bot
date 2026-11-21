@@ -1,7 +1,7 @@
 /**
  * P40 E 내 조건 패널·상단 바 "내 조건 n/m"의 숫자와 줄(순수 함수). 항목·묶음은 domain/conditionForm, 빈 칸 판정은 domain/deriveConditions 하나.
  *
- * - 채운 조건 = 출처가 기본값이 아니고 빈 칸이 아닌 항목(내가 고름·내가 말함·AI가 채움·답에서 정함, '해당 없음' 포함). 전체 = 항목 수.
+ * - 채운 조건 = 출처가 기본값이 아니고 빈 칸이 아닌 항목(내가 고름·내가 말함·AI가 추론·답에서 정함, '해당 없음' 포함). 전체 = 항목 수.
  * - 빈 칸 = 값이 없고 '해당 없음'도 아닌 항목. 판정에 필요한 빈 칸이 있으면 상단 바·묶음에 작은 점.
  */
 import { CONDITION_DEFS, CONDITION_GROUPS, conditionDef, type ConditionDef, type ConditionGroup } from '../domain/conditionForm';
@@ -10,6 +10,7 @@ import { emptyNeeded } from '../domain/pickQuestions';
 import type { ConditionField, ConditionProfile, Source } from '../engine/conditions/types';
 import { SOURCE_EXPLAIN } from './dashCopy';
 import { fieldValueText } from './conditionChips';
+import { PANEL_COPY } from './conditionCopy';
 
 export const isFilled = (f: ConditionField | undefined): boolean => !!f && f.source !== 'default' && !isEmptyField(f);
 
@@ -68,8 +69,10 @@ export interface ItemRow {
   locked: boolean;
   na: boolean;
   empty: boolean;
-  /** SourceBadge 설명(답에서 정함은 그 칸의 이유 문장) */
+  /** SourceBadge 설명(답에서 정함은 그 칸의 이유 문장, AI가 추론은 why) */
   explain: string;
+  /** P42d AI가 추론한 까닭(있을 때만) */
+  why?: string;
 }
 
 export function itemRows(p: ConditionProfile, group: ConditionGroup, dongName: (b: string) => string): ItemRow[] {
@@ -83,9 +86,19 @@ export function itemRows(p: ConditionProfile, group: ConditionGroup, dongName: (
       locked: !!f?.locked,
       na: !!f?.na,
       empty: isEmptyField(f),
-      explain: source === 'derived' ? (derivedReason(f) ?? SOURCE_EXPLAIN.derived) : SOURCE_EXPLAIN[source],
+      explain: explainOf(f, source),
+      ...(source === 'llm' && f?.why ? { why: f.why } : {}),
     };
   });
+}
+
+/**
+ * SourceBadge 설명: 답에서 정함은 그 칸의 이유 문장, P42d AI가 추론은 추론한 까닭(why) — 없으면 "AI가 대화를 보고 추론한 값이에요. 맞는지 확인해 주세요."
+ */
+export function explainOf(f: ConditionField | undefined, source: Source): string {
+  if (source === 'derived') return derivedReason(f) ?? SOURCE_EXPLAIN.derived;
+  if (source === 'llm') return f?.why ? `${PANEL_COPY.whyLabel}: ${f.why}` : PANEL_COPY.whyFallback;
+  return SOURCE_EXPLAIN[source];
 }
 
 /** 저장 전·후 프로필에서 규칙표가 다시 정한 칸(저장한 칸 빼고) — 저장 뒤 잠깐 강조 */

@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: b335aa4ec044b0932f0d06c878fcfb53dff0bd0d96fb5ab5129a79d988bed7d9
-// inputs: api/_lib/connectStore.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: bac233997468cd1b72317cff43a8c4a2522a87564b1e8ec77e9624af0fdccb28
+// inputs: api/_lib/connectStore.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -889,6 +889,105 @@ var dongCodeOf = (input) => {
   return r.ok ? r.code : null;
 };
 
+// src/config/wordingAllowlist.ts
+var PROPER_NOUN_TEXT_ALLOW = ["한국교육시설안전원"];
+function stripAllowedNouns(text) {
+  let out = text;
+  for (const w of PROPER_NOUN_TEXT_ALLOW) out = out.replaceAll(w, "");
+  return out;
+}
+
+// src/config/glossary.ts
+var S02_ASSET_PART_LABELS = ["보유 현금·예금", "처분할 자산", "기존 집을 팔거나 보증금을 돌려받을 금액"];
+var ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(", ")})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
+var ASSETS_TOTAL_LABEL = "보유 자산(합계)";
+var ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${withJosa(ASSETS_TOTAL_LABEL, "을/를")} 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
+var MONEY_TERM_FORBIDDEN = ["내 자본", "투입금", "자기 자금", "자기자금"];
+
+// src/lib/wording.ts
+var FORBIDDEN_WORDS = [
+  "적정가",
+  "감정가",
+  "평가액",
+  "추천",
+  "저평가",
+  "고평가",
+  "유망",
+  "유리",
+  "불리",
+  "사세요",
+  "사야",
+  "보장",
+  "확실",
+  // P8: 계획·사업 고시를 보여 주는 화면(S12)
+  "호재",
+  "수혜",
+  "살 만한",
+  // P9: 받는 보증금(전세·월세를 놓고 사는 경우) — "전세를 놓고 사는 경우"로 쓴다
+  "갭투자",
+  "효율적",
+  // P10: 오피스텔 — '전용 n㎡대 오피스텔'로 쓴다
+  "아파텔",
+  // P12: 전월세 기준치(S01)·동네 전월세 범위 — 숫자와 건수만, 가격 판단 문구 없이
+  "적당",
+  "싸다",
+  "비싸다",
+  // P15: 자금 구성 도우미(대출 액수별 비교) — 행에 판단 표시를 붙이지 않는다
+  "안전",
+  "무리",
+  // P16: 주가지수 비교 기준 — 과거 연평균은 앞으로의 수익이 아니다
+  "우량주",
+  "수익 보장",
+  "더 낫다",
+  // P17: 교육 인프라 — 숫자(직선거리·개수)와 이름만
+  "학군 좋은",
+  "명문",
+  "선호 학군",
+  "교육 특구",
+  // P18: 중개사무소·통화 준비 — 사무소에 점수·순위를 매기지 않고, 협상 요령을 넣지 않는다
+  "추천 중개사",
+  "우수",
+  "최저 수수료",
+  "협상 팁",
+  // P24 B-1: '내 돈'은 현금·자기자본·필요한 내 돈 세 이름만(config/glossary.ts)
+  ...MONEY_TERM_FORBIDDEN,
+  // P29 I(계획서 1장): 신호등은 평가가 아니라 "내가 고른 조건과 비교한 분류"
+  "부적합",
+  "추천 단지",
+  // P32 I: '적합'도 금지(화면·결과 파일에 '적합성'을 포함해 쓰인 곳이 없음을 확인, 2026-11-20). 신호등 화면 말은 lib/fitView 4가지만
+  "적합",
+  // P34 E-1: 건물 나이는 사실(준공 n년·연한)만. 사업 가능 여부·가치 해석 금지
+  "재건축 가능",
+  "재건축 확정",
+  "투자 가치"
+];
+var FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "적정"];
+function forbiddenIn(text) {
+  const t = stripAllowedNouns(text);
+  return FORBIDDEN_WORDS.filter((w) => t.includes(w));
+}
+
+// src/domain/conditionWhy.ts
+var WHY_MAX = 60;
+var WHY_ELLIPSIS = "…";
+var PII_PATTERNS = [
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,
+  // 이메일
+  /\d{6}\s*-\s*[1-8]\d{6}/,
+  // 주민등록번호 꼴
+  /(?:\+?82[\s-]?)?0\d{1,2}[\s.-]?\d{3,4}[\s.-]?\d{4}/
+  // 전화번호 꼴
+];
+var looksLikePii = (text) => PII_PATTERNS.some((r) => r.test(text));
+function cleanWhy(raw) {
+  if (typeof raw !== "string") return void 0;
+  const t = raw.replace(/\s+/g, " ").trim();
+  if (!t) return void 0;
+  if (looksLikePii(t) || forbiddenIn(t).length) return void 0;
+  const chars = [...t];
+  return chars.length > WHY_MAX ? chars.slice(0, WHY_MAX - 1).join("") + WHY_ELLIPSIS : t;
+}
+
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
@@ -896,6 +995,7 @@ var LINK_MAX_INPUT = 2e4;
 var LINK_SOURCES = ["said", "llm", "user"];
 var SRC_CODE = { said: "s", llm: "l", user: "u" };
 var CODE_SRC = { s: "said", l: "llm", u: "user" };
+var LINK_MAX_LEN = 1500;
 var DROP_REASON_TEXT = {
   unknown_key: "모르는 항목이에요",
   not_allowed: "돈·대출 정보는 링크로 받지 않아요",
@@ -994,19 +1094,33 @@ function b64urlDecode(s) {
 }
 var PREF_CODE = { must: "m", nice: "n", off: "x" };
 var CODE_PREF = { m: "must", n: "nice", x: "off" };
-function encodeLink(entries) {
+function encodeLink(entries, maxLen = LINK_MAX_LEN) {
   const obj = {};
+  const whys = [];
   for (const key of Object.keys(SHORT_KEYS)) {
     const e = entries[key];
     if (!e || !isLinkableKey(key)) continue;
     const v = isPrefKey(key) ? PREF_CODE[String(profileToFormValue(key, e.value))] : e.value;
     if (v === void 0) continue;
-    obj[SHORT_KEYS[key]] = [v, SRC_CODE[e.s]];
+    const short = SHORT_KEYS[key];
+    const why = e.s !== "user" ? cleanWhy(e.why) : void 0;
+    obj[short] = why ? [v, SRC_CODE[e.s], why] : [v, SRC_CODE[e.s]];
+    if (why) whys.push({ short, len: why.length });
   }
-  return `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+  const enc = () => `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
+  let out = enc();
+  whys.sort((a, b) => b.len - a.len);
+  for (const w of whys) {
+    if (out.length <= maxLen) break;
+    const pair = obj[w.short];
+    obj[w.short] = [pair[0], pair[1]];
+    out = enc();
+  }
+  return out;
 }
 function conditionLinkUrl(origin, entries) {
-  return `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=${encodeLink(entries)}`;
+  const head = `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=`;
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length)}`;
 }
 function extractLinkPayload(input) {
   const m2 = /(?:^|[#&?\s])c=([A-Za-z0-9._~%-]+)/.exec(input.trim());
@@ -1019,7 +1133,7 @@ function extractLinkPayload(input) {
   }
   return null;
 }
-function acceptEntry(key, value, s, out) {
+function acceptEntry(key, value, s, out, rawWhy) {
   if (!fieldDef(key) || !conditionDef(key)) {
     out.dropped.push({ key, reason: "unknown_key" });
     return;
@@ -1038,7 +1152,8 @@ function acceptEntry(key, value, s, out) {
     if (v.reason !== "outside_gangnam") out.dropped.push({ key, reason: v.reason });
     return;
   }
-  out.entries[key] = { value: v.value, s };
+  const why = s !== "user" ? cleanWhy(rawWhy) : void 0;
+  out.entries[key] = why ? { value: v.value, s, why } : { value: v.value, s };
 }
 function readConditionLink(input) {
   if (!input || !input.trim()) return { ok: false, reason: "empty" };
@@ -1061,13 +1176,13 @@ function readConditionLink(input) {
         out2.dropped.push({ key: short, reason: "unknown_key" });
         continue;
       }
-      if (!Array.isArray(pair) || pair.length !== 2) {
+      if (!Array.isArray(pair) || pair.length < 2 || pair.length > 3) {
         out2.dropped.push({ key, reason: "bad_value" });
         continue;
       }
-      const [raw, code] = pair;
+      const [raw, code, why] = pair;
       const value = isPrefKey(key) ? typeof raw === "string" ? CODE_PREF[raw] : void 0 : raw;
-      acceptEntry(key, value, typeof code === "string" ? CODE_SRC[code] : void 0, out2);
+      acceptEntry(key, value, typeof code === "string" ? CODE_SRC[code] : void 0, out2, why);
     }
     return { ok: true, link: out2 };
   }
@@ -1085,6 +1200,30 @@ function readConditionLink(input) {
   if (o.fields && typeof o.fields === "object" && !Array.isArray(o.fields))
     for (const [key, value] of Object.entries(o.fields)) acceptEntry(key, value, "llm", out);
   return { ok: true, link: out };
+}
+
+// src/domain/conditionEntry.ts
+function basisOf(raw) {
+  const fromBasis = raw.basis === "said" ? "said" : raw.basis === "inferred" ? "inferred" : null;
+  const fromSaid = raw.said === true ? "said" : raw.said === false ? "inferred" : null;
+  if (fromBasis && fromSaid && fromBasis !== fromSaid) return "inferred";
+  return fromBasis ?? fromSaid ?? "inferred";
+}
+var sourceOfBasis = (b) => b === "said" ? "said" : "llm";
+function acceptAiField(key, raw, opts2 = {}) {
+  if (!conditionDef(key)) return { entry: null, dropped: ["unknown_key"] };
+  if (!isLinkableKey(key)) return { entry: null, dropped: ["not_allowed"] };
+  const f = raw && typeof raw === "object" && !Array.isArray(raw) && "value" in raw ? raw : { value: raw };
+  if (f.value === null || f.value === void 0 || f.value === "") return { entry: null, dropped: [] };
+  const v = formToProfileValueDetailed(key, f.value, opts2);
+  const dropped = v.outside.length ? ["outside_gangnam"] : [];
+  if (!v.ok) {
+    if (v.reason !== "outside_gangnam") dropped.push(v.reason);
+    return { entry: null, dropped };
+  }
+  const s = sourceOfBasis(basisOf(f));
+  const why = cleanWhy(f.why);
+  return { entry: why ? { value: v.value, s, why } : { value: v.value, s }, dropped };
 }
 
 // src/store/sections.ts
@@ -1258,15 +1397,19 @@ function applyPatch(f, p, opts2) {
     delete next.calcRef;
     delete next.derivedFrom;
     delete next.basis;
+    delete next.why;
     return next;
   }
+  const rest = { ...base };
+  delete rest.why;
   return {
-    ...base,
+    ...rest,
     value: null,
     na: true,
     source: "derived",
     locked: false,
     confirmed: false,
+    // 답에서 정함은 why 대신 규칙 reason
     basis: p.reason,
     calcRef: ruleRef(p.ruleId),
     derivedFrom: [...p.from],
@@ -4161,91 +4304,26 @@ function complexFacts(id, data) {
   return null;
 }
 
-// src/config/glossary.ts
-var S02_ASSET_PART_LABELS = ["보유 현금·예금", "처분할 자산", "기존 집을 팔거나 보증금을 돌려받을 금액"];
-var ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(", ")})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
-var ASSETS_TOTAL_LABEL = "보유 자산(합계)";
-var ASSETS_TOTAL_AS_EQUITY_NOTE = `계산식의 자기자본 자리에는 ${withJosa(ASSETS_TOTAL_LABEL, "을/를")} 넣어요. 보유 자산을 모두 자기자본으로 쓸 때의 최대치예요.`;
-var MONEY_TERM_FORBIDDEN = ["내 자본", "투입금", "자기 자금", "자기자금"];
-
-// src/lib/wording.ts
-var FORBIDDEN_WORDS = [
-  "적정가",
-  "감정가",
-  "평가액",
-  "추천",
-  "저평가",
-  "고평가",
-  "유망",
-  "유리",
-  "불리",
-  "사세요",
-  "사야",
-  "보장",
-  "확실",
-  // P8: 계획·사업 고시를 보여 주는 화면(S12)
-  "호재",
-  "수혜",
-  "살 만한",
-  // P9: 받는 보증금(전세·월세를 놓고 사는 경우) — "전세를 놓고 사는 경우"로 쓴다
-  "갭투자",
-  "효율적",
-  // P10: 오피스텔 — '전용 n㎡대 오피스텔'로 쓴다
-  "아파텔",
-  // P12: 전월세 기준치(S01)·동네 전월세 범위 — 숫자와 건수만, 가격 판단 문구 없이
-  "적당",
-  "싸다",
-  "비싸다",
-  // P15: 자금 구성 도우미(대출 액수별 비교) — 행에 판단 표시를 붙이지 않는다
-  "안전",
-  "무리",
-  // P16: 주가지수 비교 기준 — 과거 연평균은 앞으로의 수익이 아니다
-  "우량주",
-  "수익 보장",
-  "더 낫다",
-  // P17: 교육 인프라 — 숫자(직선거리·개수)와 이름만
-  "학군 좋은",
-  "명문",
-  "선호 학군",
-  "교육 특구",
-  // P18: 중개사무소·통화 준비 — 사무소에 점수·순위를 매기지 않고, 협상 요령을 넣지 않는다
-  "추천 중개사",
-  "우수",
-  "최저 수수료",
-  "협상 팁",
-  // P24 B-1: '내 돈'은 현금·자기자본·필요한 내 돈 세 이름만(config/glossary.ts)
-  ...MONEY_TERM_FORBIDDEN,
-  // P29 I(계획서 1장): 신호등은 평가가 아니라 "내가 고른 조건과 비교한 분류"
-  "부적합",
-  "추천 단지",
-  // P32 I: '적합'도 금지(화면·결과 파일에 '적합성'을 포함해 쓰인 곳이 없음을 확인, 2026-11-20). 신호등 화면 말은 lib/fitView 4가지만
-  "적합",
-  // P34 E-1: 건물 나이는 사실(준공 n년·연한)만. 사업 가능 여부·가치 해석 금지
-  "재건축 가능",
-  "재건축 확정",
-  "투자 가치"
-];
-var FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "적정"];
-
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
 var FORM_GUIDE = [
-  "사용자가 대화에서 직접 말한 값만 said: true로 표시해 주세요.",
-  "모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.",
+  '사용자가 직접 말한 값은 basis: "said"로 채워 주세요.',
+  '말하지 않았어도 지금·이전 대화나 기억하는 사용자 정보(가족, 직장, 생활 방식, 성향 등)로 추론할 수 있으면 최대한 채우고, basis: "inferred"와 까닭 why(한 줄)를 적어 주세요.',
+  "근거가 전혀 없는 항목만 비워 두세요. 채울 항목이 거의 없으면 활용 방식·관심 동·집 종류를 사용자에게 먼저 짧게 물어봐 주세요.",
   "값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).",
-  "보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.",
-  "build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요.",
-  "사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요."
+  "보유 자산·소득·대출 같은 돈 정보는 추론이어도 넣지 마세요. 사용자가 앱에서 직접 넣어요.",
+  "사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요.",
+  "사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요."
 ];
 var TOOL_TEXT = {
   get_condition_form: {
     title: "조건 양식 보기",
-    description: "프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지를 알려 줘요. 대화에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요."
+    description: "프로피디아(강남구 아파트·오피스텔 조건 비교)에 넣을 수 있는 조건 항목과 선택지, 채우는 원칙을 알려 줘요. 대화와 기억에서 조건을 찾아 채울 때 먼저 불러 주세요. 앱에 아무것도 저장하지 않아요."
   },
   build_condition_link: {
     title: "조건 링크 만들기",
-    description: "채운 조건으로 프로피디아 조건 링크를 만들어요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 이 서버는 아무것도 저장하지 않아요."
+    description: '채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요.'
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
@@ -4257,11 +4335,16 @@ var TOOL_TEXT = {
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
-    description: "사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요."
+    description: '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.'
   }
 };
 var ConnectCodeInputSchema = z5.string().min(6).max(20).regex(/^[\d\s-]+$/, "숫자 6자리 코드예요");
-var FieldInput = z5.strictObject({ value: z5.unknown(), said: z5.boolean().optional() });
+var FieldInput = z5.strictObject({
+  value: z5.unknown(),
+  said: z5.boolean().optional(),
+  basis: z5.string().max(20).optional().describe('"said" = 사용자가 직접 말함, "inferred" = 대화·기억에서 추론'),
+  why: z5.string().max(1e3).optional().describe("inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)")
+});
 var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
 var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
 var ComplexIdInputSchema = z5.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
@@ -4270,22 +4353,9 @@ function fieldsToEntries(fields) {
   const dropped = [];
   const drop2 = (key, reason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
   for (const [key, f] of Object.entries(fields)) {
-    if (!conditionDef(key)) {
-      drop2(key, "unknown_key");
-      continue;
-    }
-    if (!isLinkableKey(key)) {
-      drop2(key, "not_allowed");
-      continue;
-    }
-    if (f.value === null || f.value === void 0 || f.value === "") continue;
-    const v = formToProfileValueDetailed(key, f.value);
-    if (v.outside.length) drop2(key, "outside_gangnam");
-    if (!v.ok) {
-      if (v.reason !== "outside_gangnam") drop2(key, v.reason);
-      continue;
-    }
-    entries[key] = { value: v.value, s: f.said === true ? "said" : "llm" };
+    const r = acceptAiField(key, f);
+    for (const reason of r.dropped) drop2(key, reason);
+    if (r.entry) entries[key] = r.entry;
   }
   return { entries, dropped };
 }
@@ -4295,9 +4365,12 @@ function getConditionForm() {
   return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
 }
 var LINK_NOTE = "이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.";
+var inferredText = (n) => `AI가 추론한 항목 ${n}개(사용자가 앱에서 확인해요).`;
+var countInferred = (entries) => Object.values(entries).filter((e) => e.s === "llm").length;
 function buildConditionLink(fields, origin) {
   const { entries, dropped } = fieldsToEntries(fields);
-  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, dropped, note: LINK_NOTE };
+  const inferred = countInferred(entries);
+  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 var COUNT_FIRST_SENTENCE = "돈 정보는 앱에서 직접 넣어야 해서, 지금은 예산을 모르는 단지가 '확인이 필요해요'로 나와요. 앱에서 보유 자산·대출을 넣으면 달라져요.";
 var countMessage = (yellowByEmpty) => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString("ko-KR")}곳.`;
@@ -4522,11 +4595,11 @@ var ISSUE_RETRIES = 5;
 var CONNECT_MAX_BODY = 8 * 1024;
 var RATE = {
   issuePerMin: 5,
-  sendPerMin: 10,
-  sendPerDay: 100
+  sendPerMin: 60,
+  sendPerDay: 2e3
 };
 var SEND_TEXT = {
-  ok: (filled, dropped) => `보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 ${filled}개, 버린 항목 ${dropped}개.`,
+  ok: (filled, dropped, inferred = 0) => `보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 ${filled}개(AI가 추론한 항목 ${inferred}개), 버린 항목 ${dropped}개.`,
   notFound: "코드를 찾지 못했어요. 앱에서 새 코드를 받아 다시 알려 주세요.",
   used: "이 코드는 이미 쓰였어요. 앱에서 새 코드를 받아 주세요.",
   rateLimited: "잠시 뒤 다시 해 주세요.",
@@ -4584,7 +4657,7 @@ async function sendToCode(store2, rawCode, entries, dropped, ip, now) {
   const r = await store2.putConditions(code, encodeLink(entries));
   if (r === "no-session") return out("not_found", SEND_TEXT.notFound);
   if (r === "locked") return out("used", SEND_TEXT.used);
-  return out("ok", SEND_TEXT.ok(n, dropped.length), n);
+  return out("ok", SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === "llm").length), n);
 }
 var TakeBodySchema = z7.strictObject({
   code: z7.string().regex(/^\d{6}$/),

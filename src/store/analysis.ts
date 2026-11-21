@@ -414,8 +414,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로) */
-export const ANALYSIS_STORE_VERSION = 10;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움) */
+export const ANALYSIS_STORE_VERSION = 11;
 
 /** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
 export let lastSourceMigration: SourceMigration | null = null;
@@ -521,11 +521,31 @@ export function migrateAnalysisState(
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
-    conditionProfile: migrateProfileV10(
-      version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null,
+    conditionProfile: migrateProfileV11(
+      migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
       version,
     ),
   };
+}
+
+/**
+ * P42d v10 → v11: 조건 값 옆 why(AI 추론 까닭). 옛 값에는 why가 없어 값·출처는 그대로이고, 형식이 틀린 why(문자열 아님·60자 넘음·
+ * 사용자가 고른 값·답에서 정함·기본값에 붙은 것)만 지운다. v8 이하는 v9 단계에서 null이라 그대로 null.
+ */
+export function migrateProfileV11(profile: unknown, version: number): unknown {
+  if (profile === null || version >= 11 || typeof profile !== 'object') return profile;
+  const p = profile as Loose;
+  const fix = (f: unknown): unknown => {
+    if (!f || typeof f !== 'object' || !('why' in (f as Loose))) return f;
+    const x = f as Loose;
+    const ok = typeof x.why === 'string' && x.why.length > 0 && x.why.length <= 60 && (x.source === 'said' || x.source === 'llm');
+    if (ok) return f;
+    const rest: Loose = { ...x };
+    delete rest.why;
+    return rest;
+  };
+  const fields = p.fields && typeof p.fields === 'object' ? Object.fromEntries(Object.entries(p.fields as Loose).map(([k, f]) => [k, fix(f)])) : p.fields;
+  return { ...p, fields };
 }
 
 /** P40 v9 → v10: 옛 출처 값(user_edited 등)을 0-C 5가지로. v8 이하는 null(섹션에서 처음 만들 때 새 출처로 만든다) */
@@ -534,7 +554,7 @@ function migrateProfileV10(profile: unknown, version: number): unknown {
   const r = migrateProfileSources(profile);
   lastSourceMigration = r.tally;
   if (r.tally.unknown > 0 && import.meta.env?.DEV)
-    console.info(`[P40 v10] 알 수 없는 조건 출처 ${r.tally.unknown}개를 'AI가 채움'으로 옮겼어요(값은 그대로)`);
+    console.info(`[P40 v10] 알 수 없는 조건 출처 ${r.tally.unknown}개를 'AI가 추론'으로 옮겼어요(값은 그대로)`);
   return r.profile;
 }
 

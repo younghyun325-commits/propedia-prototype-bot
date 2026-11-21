@@ -18,6 +18,8 @@ export const ConditionFieldSchema = z.strictObject({
   confirmed: z.boolean(),
   na: z.boolean().optional(),
   basis: z.string().max(300).optional(),
+  // P42d(persist v11) AI 추론 까닭 한 줄
+  why: z.string().max(60).optional(),
   calcRef: z.string().max(100).optional(),
   derivedFrom: z.array(z.string()).optional(),
   updatedAt: z.string(),
