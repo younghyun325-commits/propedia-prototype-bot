@@ -143,7 +143,8 @@ describe('P25 D 판정 조합', () => {
   // 실제 저장소에 releaseReport를 돌리면 dist 전체(1,600여 파일)·키 값 검사까지 해서 병렬 테스트에서 30초를 넘는다 → 관문 판정만 본다
   it('실제 관문(P26 결정 반영): 미리보기에서 막는 관문은 보류 불가 기술 관문(H-07·H-12, H-13은 백업 정리 전)뿐, 정식은 confirmed 아닌 것 모두', () => {
     const gates = readGates();
-    const blocked = gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id);
+    // P36 B-5: H-55·H-56은 기계로 확인한 조건(이미지 0개·검토 상태 있음)이면 열려 있어도 미리보기를 막지 않는다
+    const blocked = gates.filter((g) => !gatePasses(g, 'preview', new Set(['no_rendering_images', 'future_review_marked']))).map((g) => g.id);
     // P29 H: H-52(쉬운 설명 원고 검토)는 보류 가능이지만 아직 open이라 미리보기도 막는다(영현님이 보류 여부를 정할 때까지)
     expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54'].includes(id))).toEqual([]);
     expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
@@ -152,6 +153,11 @@ describe('P25 D 판정 조합', () => {
     // P34 F-1: 건축물대장·GIS 건물 자료도 보류 가능·open(보류 여부는 영현님)
     expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'open', preview_waivable: true });
     expect(blocked).toEqual(expect.arrayContaining(['H-07', 'H-12']));
+    expect(blocked).not.toContain('H-55');
+    expect(blocked).not.toContain('H-56');
+    // 조건을 확인하지 못하면(이미지가 있거나 검토 상태가 없으면) 막는다
+    const none = gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id);
+    expect(none).toEqual(expect.arrayContaining(['H-55', 'H-56']));
     expect(gates.filter((g) => !gatePasses(g, 'release')).map((g) => g.id)).toEqual(gates.filter((g) => g.status !== 'confirmed').map((g) => g.id));
     expect(gates.filter((g) => g.status === 'waived_preview').map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-09', 'H-10', 'H-14', 'H-51']);
   });

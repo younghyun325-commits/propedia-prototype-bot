@@ -22,7 +22,8 @@ describe('P20 E-1 release-gates.yaml', () => {
   const gates = readGates();
   it('H-01~H-14·H-51, H-03(P24 D7-a)·H-11(P25 검토 완료)·H-08(P26)·H-13(P26 실행 뒤)만 confirmed, 나머지 open 또는 미리보기 보류(P26), HUMAN_TODO 배포 전 필수와 같은 번호', () => {
     // P29 H: H-52(쉬운 설명 원고 검토, open·보류 가능)를 더함. P30 I-3: H-53(규제 정보 원문 대조, open·보류 가능). P34 F-1: H-54(건축물대장·GIS 건물 자료, open·보류 가능)
-    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54']);
+    // P36 B-5: H-55(조감도·이미지 권리)·H-56(미래 건물 검토), open·미리보기 조건부 통과
+    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54', 'H-55', 'H-56']);
     expect(gates.find((g) => g.id === 'H-11')).toMatchObject({
       status: 'confirmed',
       confirmed_on: '2026-11-16',

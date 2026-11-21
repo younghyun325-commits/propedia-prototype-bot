@@ -13,7 +13,9 @@ const ROOT = path.resolve(__dirname, '..');
 type RuleX = Rule & { status?: string; status_note?: string; verified_note?: string };
 const RULES = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/rules.json'), 'utf8')) as { rules: RuleX[] }).rules;
 
+// P36 B: future.floor_height_m(미래 건물 층고, 화면 연결은 P37)도 보류
 export const PARKED = [
+  'future.floor_height_m',
   'housing_count.officetel_residential',
   'officetel.housing_count',
   'officetel.jeonse_loan',
@@ -24,14 +26,15 @@ export const PARKED = [
 ];
 
 describe('P23 D4 보류 규칙', () => {
-  it('7개만 status: parked + 사유 "화면 미연결", 값은 그대로', () => {
+  it('8개(P23 7개 + P36 미래 층고)만 status: parked + 사유 "화면 미연결", 값은 그대로', () => {
     const parked = RULES.filter((r) => r.status === 'parked');
     expect(parked.map((r) => r.rule_key).sort()).toEqual(PARKED);
     for (const r of parked) expect(r.status_note).toBe('화면 미연결');
     const v = Object.fromEntries(parked.map((r) => [r.rule_key, r.value]));
     expect(v['realization.house.2026']).toEqual({ ratio: 0.536 });
     expect(v['realization.land.2026']).toEqual({ ratio: 0.655 });
-    for (const k of PARKED.slice(0, 5)) expect(v[k]).toBeNull();
+    expect(v['future.floor_height_m']).toEqual({ m: 3 });
+    for (const k of PARKED.filter((x) => /^(housing_count|officetel)\./.test(x))) expect(v[k]).toBeNull();
   });
   it('status는 parked만 받는다', () => {
     const row = RULES.find((r) => r.rule_key === 'officetel.loan.ltv')!;
@@ -44,6 +47,6 @@ describe('P23 D4 보류 규칙', () => {
     expect(s.rules.rows.find((r) => r.rule_key === 'officetel.loan.ltv')!.parked).toBe('화면 미연결');
     const md = dataStatusMarkdown(s);
     expect(md).toContain('| rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |');
-    expect(md.match(/보류\(화면 미연결\)/g)).toHaveLength(7);
+    expect(md.match(/보류\(화면 미연결\)/g)).toHaveLength(PARKED.length);
   });
 });

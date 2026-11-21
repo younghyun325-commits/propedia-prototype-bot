@@ -3,19 +3,19 @@
 P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 항목은 합쳤고 번호를 새로 매겼다(옛 P 단위 표기는 각 항목의 "출처"에 남김).
 다른 문서(REVIEW_CHECKLIST.md·docs/DEPLOY_PREP.md·CLAUDE.md·/dev/status)는 이 번호(`H-01` 형식)로 가리킨다. 번호를 바꾸면
 `tests/docs-links.test.ts`가 깨진 참조를 찾아 실패한다.
-**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-55**, P34에서 H-54를 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
+**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-57**, P36에서 H-55·H-56을 씀)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
 문서 안 순서는 묶음(배포 전 필수·배포 후 가능·선택) 안에서 자유롭게 둔다(번호가 이어지지 않아도 된다).
 
 - **누가**: 영현님(제품 판단·검토) / 전문가(세무·대출·법률) / 디자이너(Figma) / 개발(코드 작업이 필요한 결정 뒤 실행)
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
-- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)는 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
+- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)·H-55·H-56(P36)은 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
 - **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
   `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53, H-54 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53, H-54, H-55, H-56 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35)
 3. 선택 (H-36 ~ H-50)
 4. 부록 A. 규칙 원문 대조 표
@@ -89,6 +89,13 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       ③ 높이 추정(지상층수 × `building.floor_height_m` 3m, 확인 전)과 리모델링 15년·재건축 30년 연한 규칙(H-01과 함께 원문 대조). ④ 동별 건물 도형
       `public/data/gangnam/buildings/`(지금 git 제외·dist에서 지움, `FEATURES.buildingFiles`)를 git·배포에 넣어도 되는지 — 되면 .gitignore 줄을 지우고 스위치를 켠다(P35).
       미리보기 보류 가능(연한·층고에 "확인 전" 배지, 건물 파일은 배포에 없음). — 누가: 영현님 · 어디서: [docs/plan/P34-precheck.md](docs/plan/P34-precheck.md)·[docs/plan/P34-register-fields.md](docs/plan/P34-register-fields.md) · 대략 40분(신청 승인 대기 제외)
+- [ ] **H-55 조감도·이미지 권리.** (P36, 계획서 v3.1 관문 표의 60번) `data-src/manual/renderings.yaml` 건마다 권리 상태(link_only·kogl_1·permission), permission이면 허락 기록(누가·언제·범위·증빙 파일),
+      link_only에 이미지 없음(빌드가 막음), 화면 이미지 아래 출처·"용역사가 그린 초안이라 실제와 다를 수 있어요"(P37). 미리보기는 `public/renderings/`에 이미지가 0개면 막지 않는다(`check:release -- --preview`가 확인).
+      — 누가: 영현님 · 어디서: [docs/data/FUTURE_PIPELINE.md](docs/data/FUTURE_PIPELINE.md) 7절 · 대략 10분(조감도 한 건, 허락 답장 대기 제외)
+- [ ] **H-56 미래 건물 검토.** (P36, 계획서 v3.1 관문 표의 61번) `data-src/future/<id>.yaml` 숫자마다 원문 쪽과 대조해 `review: { status: 검토 끝, by, on }`, 근거 수준(A·B)과 화면 고지 문구(P37),
+      철거 목록(`demolish`, 철거 후보에서 사람이 옮김), 사업 단계 용어(`src/domain/projectStages.ts` — 법 개정으로 바뀔 수 있음), 고시 수집 절차가 원칙 5(자동 수집 없음)를 지키는지.
+      미리보기는 결과 파일 모든 사업·도형에 검토 상태가 들어 있으면 막지 않는다("검토 전" 표시). 정식 공개 전 모두 검토 끝. `npm run future:check`가 남은 일을 보여 준다.
+      — 누가: 영현님 · 어디서: [docs/data/FUTURE_PIPELINE.md](docs/data/FUTURE_PIPELINE.md)·[docs/plan/P36-future.md](docs/plan/P36-future.md) · 대략 30분(사업 하나)
 
 ## 2. 배포 후 가능
 

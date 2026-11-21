@@ -1,0 +1,30 @@
+# P36 테스트 전용 가상 사업(A 수준). data-src/와 배포 자료에 넣지 않는다. 숫자·고시 번호·주소는 모두 지어낸 값이다.
+id: fixture-sample
+name: 가상 시험 단지 재건축
+kind: 재건축
+stage: 정비계획 결정
+precision: A
+dong_codes: ["1168010600"]
+sources:
+  - id: s1
+    type: gosi
+    gosi_ref: fixture-g-001
+    title: 가상 고시 제0000-001호
+    date: 2026-01-15
+    url: https://example.invalid/fixture/g-001
+geometry:
+  file: geometry/fixture-sample.geojson
+  source: s1
+  rights: 고시 원문
+  traced_by: null
+envelope:
+  max_floors: { value: 35, source: s1, page: 4 }
+  height_m: null
+  far_percent: { value: 300, source: s1, page: 4, kind: 상한 }
+  bcr_percent: null
+  households: { value: 1200, source: s1, page: 5 }
+  area_m2: { value: 9800, source: s1, page: 3 }
+buildings: []
+demolish: []
+renderings: [fixture-r-1]
+review: { status: 검토 전, by: null, on: null }

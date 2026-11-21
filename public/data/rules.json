@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-20T15:35:57.572Z",
-  "rule_count": 47,
-  "unverified_count": 47,
+  "generated_at": "2026-11-21T03:10:45.641Z",
+  "rule_count": 48,
+  "unverified_count": 48,
   "rules": [
     {
       "rule_key": "assumption.credit.dsr_calc",
@@ -169,6 +169,27 @@
       "verified": false,
       "note": "시·도 조례로 따로 정할 수 있어 서울 기준 원문 대조 필요. 나이 구분 표시에만 쓰고 사업 가능 여부를 판단하지 않음",
       "source_hint": "법령: 주택법(리모델링 정의), 서울특별시 공동주택 리모델링 관련 조례 / 찾을 말: 리모델링 사용검사일"
+    },
+    {
+      "rule_key": "future.floor_height_m",
+      "version": 1,
+      "category": "building",
+      "label": "미래 건물 층고 가정값(고시에 높이가 없을 때만 높이 = 최고 층수 × 이 값)",
+      "condition": {},
+      "value": {
+        "m": 3
+      },
+      "unit": "meters",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "source_title": "Propedia 계산 가정(고시에 높이가 없을 때만 쓰는 가정값, 원문 확인 전)",
+      "source_url": null,
+      "checked_on": "2026-11-21",
+      "verified": false,
+      "note": "고시에 높이가 없을 때만 쓰는 가정값. scripts/future/build.ts가 future-buildings.geojson height_basis floors_x_rule 높이에 쓴다(화면 연결은 P37 미래 건물 3D)",
+      "source_hint": "기준: 정비계획 결정 고시의 건축물 높이 계획 / 찾을 말: 최고높이",
+      "status": "parked",
+      "status_note": "화면 미연결"
     },
     {
       "rule_key": "cap.price_band",

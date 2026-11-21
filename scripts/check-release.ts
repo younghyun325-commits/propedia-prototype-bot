@@ -36,10 +36,18 @@ export const GateSchema = z
     waived_on: Day.nullable().optional(),
     waived_by: z.string().min(1).nullable().optional(),
     reason: z.string().min(1).nullable().optional(),
+    /**
+     * P36 B-5 열려 있어도 이 조건을 기계로 확인하면 미리보기를 막지 않는다(정식 공개는 그대로 막음). preview_waivable true인 관문만.
+     *  - no_rendering_images: public/renderings/에 이미지 파일이 0개(H-55 조감도·이미지 권리)
+     *  - future_review_marked: future-projects.json의 모든 사업과 future-buildings.geojson의 모든 도형에 검토 상태가 들어 있음(H-56 미래 건물 검토 — 화면이 "검토 전"을 붙일 수 있게)
+     */
+    preview_condition: z.enum(['no_rendering_images', 'future_review_marked']).optional(),
     note: z.string(),
     affects: z.array(z.string()),
   })
   .superRefine((g, ctx) => {
+    if (g.preview_condition && !g.preview_waivable)
+      ctx.addIssue({ code: 'custom', message: `${g.id}: preview_condition은 preview_waivable true인 관문만 쓸 수 있어요` });
     if (g.status === 'confirmed' && (!g.confirmed_on || !g.confirmed_by))
       ctx.addIssue({ code: 'custom', message: `${g.id}: confirmed면 confirmed_on·confirmed_by가 필요해요` });
     if (g.status === 'waived_preview') {
@@ -67,10 +75,40 @@ export function distHasRepName(distDir: string): boolean {
 
 export type ReleaseMode = 'release' | 'preview';
 
-/** 관문이 이 모드에서 통과인가. 정식: confirmed만. 미리보기: confirmed 또는 (waived_preview + preview_waivable) */
-export function gatePasses(g: Gate, mode: ReleaseMode): boolean {
+export type PreviewCondition = NonNullable<Gate['preview_condition']>;
+
+/**
+ * 관문이 이 모드에서 통과인가. 정식: confirmed만. 미리보기: confirmed 또는 (waived_preview + preview_waivable)
+ * 또는 (P36 B-5) preview_condition이 있고 그 조건을 기계로 확인함(conditionsMet).
+ */
+export function gatePasses(g: Gate, mode: ReleaseMode, conditionsMet: ReadonlySet<PreviewCondition> = new Set()): boolean {
   if (g.status === 'confirmed') return true;
-  return mode === 'preview' && g.status === 'waived_preview' && g.preview_waivable;
+  if (mode !== 'preview' || !g.preview_waivable) return false;
+  if (g.status === 'waived_preview') return true;
+  return !!g.preview_condition && conditionsMet.has(g.preview_condition);
+}
+
+/** P36 B-5 미리보기 조건 확인(파일만 읽음) */
+export function previewConditions(root = ROOT): { met: Set<PreviewCondition>; notes: string[] } {
+  const met = new Set<PreviewCondition>();
+  const notes: string[] = [];
+  const rdir = path.join(root, 'public', 'renderings');
+  const images = fs.existsSync(rdir) ? fs.readdirSync(rdir).filter((f) => !f.startsWith('.')) : [];
+  if (images.length === 0) met.add('no_rendering_images');
+  else notes.push(`조감도·이미지 파일 ${images.length}개(H-55가 열려 있으면 미리보기도 막음)`);
+  const pj = path.join(root, 'public', 'data', 'gangnam', 'future-projects.json');
+  const bj = path.join(root, 'public', 'data', 'gangnam', 'future-buildings.geojson');
+  const STATUSES = ['검토 전', '검토 끝'];
+  if (!fs.existsSync(pj) || !fs.existsSync(bj)) notes.push('미래 자료 결과 파일이 없어요(npm run future:build)');
+  else {
+    const p = JSON.parse(fs.readFileSync(pj, 'utf8')) as { projects: { review?: { status?: string } }[] };
+    const b = JSON.parse(fs.readFileSync(bj, 'utf8')) as { features: { properties: { review_status?: string } }[] };
+    const ok =
+      p.projects.every((x) => STATUSES.includes(x.review?.status ?? '')) && b.features.every((f) => STATUSES.includes(f.properties.review_status ?? ''));
+    if (ok) met.add('future_review_marked');
+    else notes.push('미래 자료 결과 파일에 검토 상태가 빠진 사업·도형이 있어요');
+  }
+  return { met, notes };
 }
 
 /** 미리보기 필수 설정: 응답 헤더에 X-Robots-Tag noindex. P26부터 루트 vercel.json만 본다(초안은 배포에 쓰이지 않음) */
@@ -96,11 +134,14 @@ export interface ReleaseReport {
   open: Gate[];
   problems: string[];
   ok: boolean;
+  /** P36 B-5 미리보기 조건 확인 결과 */
+  conditions: { met: Set<PreviewCondition>; notes: string[] };
 }
 
 export function releaseReport(root = ROOT, mode: ReleaseMode = 'release'): ReleaseReport {
   const gates = readGates(path.join(root, 'data-src', 'release-gates.yaml'));
-  const open = gates.filter((g) => !gatePasses(g, mode));
+  const conds = previewConditions(root);
+  const open = gates.filter((g) => !gatePasses(g, mode, conds.met));
   const problems: string[] = [];
   if (mode === 'preview' && !NOINDEX_FILES.some((f) => hasNoindexHeader(path.join(root, f))))
     problems.push('미리보기 필수 설정: 루트 vercel.json에 X-Robots-Tag noindex 헤더가 없어요(docs/vercel.json.draft는 배포에 쓰이지 않아 인정하지 않아요, 파일은 고치지 않았어요)');
@@ -118,7 +159,7 @@ export function releaseReport(root = ROOT, mode: ReleaseMode = 'release'): Relea
   for (const dir of [dist, path.join(root, 'public', 'data')])
     for (const h of findSecretsInDir(dir, secrets)) problems.push(`키 값 발견: ${path.relative(root, dir)}/${h.file} (${h.key})`);
   if (fs.existsSync(path.join(dist, 'vendor'))) problems.push('dist에 vendor 폴더가 있어요');
-  return { mode, gates, open, problems, ok: open.length === 0 && problems.length === 0 };
+  return { mode, gates, open, problems, ok: open.length === 0 && problems.length === 0, conditions: conds };
 }
 
 const STATUS_TEXT: Record<Gate['status'], string> = { open: '열림', confirmed: '확인', waived_preview: '미리보기 보류' };
@@ -137,13 +178,16 @@ function main(): void {
           ? `미리보기 보류 ${g.waived_on}`
           : STATUS_TEXT[g.status];
     if (mode === 'preview')
-      console.log(`${g.id} | ${st} | ${g.preview_waivable ? '가능' : '불가'} | ${gatePasses(g, mode) ? '통과' : '막음'} | ${g.title}`);
+      console.log(
+        `${g.id} | ${st} | ${g.preview_waivable ? '가능' : '불가'} | ${r.open.includes(g) ? '막음' : g.status === 'open' ? `통과(조건 ${g.preview_condition} 확인)` : '통과'} | ${g.title}`,
+      );
     else console.log(`${g.id} | ${st} | ${g.title} | ${g.affects.join(', ')}`);
   }
   if (mode === 'preview') {
     const hard = r.open.filter((g) => !g.preview_waivable);
     const soft = r.open.filter((g) => g.preview_waivable);
     console.log(`\n미리보기에서 막는 관문 ${r.open.length}/${r.gates.length}`);
+    for (const n of r.conditions.notes) console.log(`- 미리보기 조건: ${n}`);
     if (hard.length) console.log(`- 보류 불가(confirmed 필요): ${hard.map((g) => g.id).join(', ')}`);
     if (soft.length) console.log(`- 보류 가능, 아직 확인·보류 안 함(docs/review/GATES.md 답 필요): ${soft.map((g) => g.id).join(', ')}`);
   } else console.log(`\n열린 관문 ${r.open.length}/${r.gates.length}`);

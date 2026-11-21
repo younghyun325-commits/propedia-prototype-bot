@@ -24,7 +24,7 @@ import { GIS_ATTRS, COMPLEX_BUILDINGS, type GisAttrsFile } from '../register/bui
 import type { ComplexBuildingsFile } from '../../src/data/buildings';
 import { referenceYear, type GisBuildingAttr } from '../register/compute';
 import { HEIGHT_BASES, type BuildingsManifest } from '../../src/data/buildingFiles';
-import { buildingProps, linkComplex, medianStoreyHeight, round6, simplifyRing, staleOnComplexPnu, type ComplexPnuInfo, type RawBuilding } from './compute';
+import { buildingProps, linkComplex, stableBuildingIds, medianStoreyHeight, round6, simplifyRing, staleOnComplexPnu, type ComplexPnuInfo, type RawBuilding } from './compute';
 
 export const BUILDINGS_DIR = path.join(ROOT, 'public', 'data', 'gangnam', 'buildings');
 /** 단순화 기준(m). 한 동이 gzip 500KB를 넘으면 다음 단계로 */
@@ -32,6 +32,10 @@ export const SIMPLIFY_STEPS_M = [1, 2, 3] as const;
 export const DONG_GZIP_LIMIT_KB = 500;
 /** GIS DBF 열(값 분포로 확인) */
 export const GIS_BUILDING_FIELDS = {
+  /** 원천도형ID */
+  srcId: 'A0',
+  /** GIS건물통합식별번호(28자리) — 건물 id(P36 A-2) */
+  gisId: 'A1',
   pnu: 'A2',
   bjd: 'A3',
   purposeCode: 'A8',
@@ -85,13 +89,22 @@ function toGeometry(rings: Ring[]): { type: 'Polygon'; coordinates: number[][][]
   return polys.length === 1 ? { type: 'Polygon', coordinates: polys[0]! } : { type: 'MultiPolygon', coordinates: polys };
 }
 
-async function main() {
-  const t0 = Date.now();
+export type GangnamRawBuilding = RawBuilding & { rings: Ring[] };
+export interface GangnamRead {
+  found: NonNullable<ReturnType<typeof findSeoulDir>>;
+  toWgs84: (x: number, y: number) => [number, number];
+  raw: GangnamRawBuilding[];
+  outside: number;
+  noGeom: number;
+}
+
+/**
+ * GIS건물통합정보 서울 파일에서 강남구 건물을 읽는다(build:buildings·diag:stale이 같이 쓴다). 파일이 없으면 null.
+ * id는 stableBuildingIds(GIS건물통합식별번호 기반, P36 A-2).
+ */
+export function readGangnamBuildings(): GangnamRead | null {
   const found = findSeoulDir();
-  if (!found) {
-    console.warn('GIS건물통합정보 서울 파일(AL_D010_11_YYYYMMDD)이 없어 건너뜁니다');
-    return;
-  }
+  if (!found) return null;
   const f = (ext: string) => path.join(found.dir, `${found.base}.${ext}`);
   const prj = fs.readFileSync(f('prj'), 'utf8');
   const toWgs84 = makeToWgs84(prj);
@@ -113,7 +126,8 @@ async function main() {
   const text = (buf: Buffer, at: number, x: ReturnType<typeof fld>) => iconv.decode(buf.subarray(at + x.offset, at + x.offset + x.length), cpg).trim();
   const bjdSet = new Set(readBjdYaml().map((b) => b.code));
 
-  const raw: (RawBuilding & { rings: Ring[] })[] = [];
+  const raw: GangnamRawBuilding[] = [];
+  const keys: { gisId: string; srcId: string }[] = [];
   let outside = 0;
   let noGeom = 0;
   const CHUNK = 4096;
@@ -140,8 +154,9 @@ async function main() {
       }
       const ad = text(buf, at, F.approvedDate);
       const floors = num(text(buf, at, F.groundFloors));
+      keys.push({ gisId: dbfAscii(buf, at, F.gisId), srcId: dbfAscii(buf, at, F.srcId) });
       raw.push({
-        id: `g${start + i}`,
+        id: '',
         pnu,
         bjd,
         purposeCode: text(buf, at, F.purposeCode),
@@ -154,6 +169,19 @@ async function main() {
     }
   }
   fs.closeSync(fd);
+  const ids = stableBuildingIds(keys);
+  raw.forEach((b, k) => (b.id = ids[k]!));
+  return { found, toWgs84, raw, outside, noGeom };
+}
+
+async function main() {
+  const t0 = Date.now();
+  const read = readGangnamBuildings();
+  if (!read) {
+    console.warn('GIS건물통합정보 서울 파일(AL_D010_11_YYYYMMDD)이 없어 건너뜁니다');
+    return;
+  }
+  const { found, toWgs84, raw, outside, noGeom } = read;
 
   const storey = medianStoreyHeight(raw);
   if (storey === null || storey < 2.5 || storey > 6) {

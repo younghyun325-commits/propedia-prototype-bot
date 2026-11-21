@@ -1,0 +1,27 @@
+# P36 테스트 전용 가상 고시 등록함(번호·주소는 지어낸 값)
+- id: fixture-g-001
+  gosi_no: 가상 고시 제0000-001호
+  date: 2026-01-15
+  issuer: 서울특별시
+  kind: 결정고시
+  title: 가상 시험 단지 정비구역 지정 및 정비계획 결정
+  url: https://example.invalid/fixture/g-001
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/fixture-g-001.pdf
+  pdf_sha256: null
+  projects: [fixture-sample]
+  dong_codes: ["1168010600"]
+  added: { by: 시험, on: 2026-01-20 }
+- id: fixture-g-002
+  gosi_no: 가상 인가 고시 제0000-002호
+  date: 2026-03-02
+  issuer: 강남구
+  kind: 인가고시
+  title: 가상 시험 동 배치 사업시행인가
+  url: https://example.invalid/fixture/g-002
+  pdf_url: https://example.invalid/fixture/g-002.pdf
+  pdf_file: data-src/raw/gosi/fixture-g-002.pdf
+  pdf_sha256: null
+  projects: [fixture-dongs]
+  dong_codes: ["1168010600"]
+  added: { by: 시험, on: 2026-03-05 }

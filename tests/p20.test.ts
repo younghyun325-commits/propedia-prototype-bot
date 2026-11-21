@@ -70,11 +70,11 @@ describe('P20 A-4 규칙 검증 필드', () => {
     const ok = { ...row, verified_on: '2026-11-20', source_url: 'https://example.org/a', verified_by: '영현' };
     expect(crossCheckRow(ok)).toEqual([]);
   });
-  it('숫자를 내는 미검증 13개(P20 10 + P34 3, P23 D5로 되돌린 8개 제외)에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
+  it('숫자를 내는 미검증 14개(P20 10 + P34 3 + P36 1, P23 D5로 되돌린 8개 제외)에 source_hint가 있고, 조문 번호·숫자를 담지 않는다', () => {
     const all = RULES.filter((r) => !r.verified && r.value !== null && r.effective_to === null);
-    expect(all).toHaveLength(21); // P34 건물 규칙 3개(층고·리모델링·재건축 연한)
+    expect(all).toHaveLength(22); // P34 건물 규칙 3개(층고·리모델링·재건축 연한), P36 미래 층고 1개
     const numeric = all.filter((r) => !(r as Rule & { verified_note?: string }).verified_note);
-    expect(numeric).toHaveLength(13);
+    expect(numeric).toHaveLength(14);
     for (const r of numeric) {
       const h = (r as Rule & { source_hint?: string }).source_hint;
       expect(h, r.rule_key).toBeTruthy();
@@ -82,7 +82,7 @@ describe('P20 A-4 규칙 검증 필드', () => {
       expect(h, r.rule_key).not.toMatch(/\d+(\.\d+)?\s*(%|％|억|만\s*원|원|퍼센트|%p)|제\s*\d+\s*조/);
     }
     const yaml = YAML.parse(fs.readFileSync(path.join(ROOT, 'data-src/rules.yaml'), 'utf8')) as { source_hint?: string }[];
-    expect(yaml.filter((r) => r.source_hint).length).toBe(13);
+    expect(yaml.filter((r) => r.source_hint).length).toBe(14);
   });
 });
 
@@ -96,11 +96,11 @@ describe('P20 A-5 민감도 바꾸기', () => {
     expect(perturb(ruleOf('credit.over_100m'), 1)).toBeNull();
     expect((ltv.value as { ratio: number }).ratio).toBe(0.4);
   });
-  it('원문 대조 시트는 민감도 큰 순 카드 21개(P20 10개 + P23 D5로 되돌린 8개 + P34 건물 3개)와 대조 칸', () => {
+  it('원문 대조 시트는 민감도 큰 순 카드 22개(P20 10개 + P23 D5로 되돌린 8개 + P34 건물 3개 + P36 미래 층고 1개)와 대조 칸', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs/RULE_VERIFICATION.md'), 'utf8');
-    expect(md.match(/^## /gm)).toHaveLength(21);
-    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(21);
-    for (const k of ['building.floor_height_m', 'building.remodel_age_years', 'building.rebuild_age_years']) expect(md, k).toContain(`## ${k} — `);
+    expect(md.match(/^## /gm)).toHaveLength(22);
+    expect(md.match(/\| 원문 값 \| 확인한 날짜 \| 확인한 사람 \| 원문 주소 \| 값이 같은가 \|/g)).toHaveLength(22);
+    for (const k of ['building.floor_height_m', 'building.remodel_age_years', 'building.rebuild_age_years', 'future.floor_height_m']) expect(md, k).toContain(`## ${k} — `);
     for (const k of ['assumption.credit.dsr_calc', 'assumption.existing.credit', 'assumption.existing.mortgage', 'assumption.existing.other', 'assumption.mortgage.default', 'realization.apt.2026', 'realization.house.2026', 'realization.land.2026'])
       expect(md, k).toContain(`## ${k} — `);
   });

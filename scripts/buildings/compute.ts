@@ -31,6 +31,23 @@ export function staleOnComplexPnu(
   return years.length ? isStaleGisDate(approvedDate, Math.min(...years)) : false;
 }
 
+/**
+ * P36 A-2 건물 id: GIS건물통합식별번호(A1, 28자리)에 'b'를 붙인다(숫자만 있는 문자열은 MapLibre promoteId에서 숫자로 바뀔 수 있어 접두사).
+ * 파일 안 순번(옛 `g{n}`)과 달리 원본 판이 바뀌어도 같은 건물이면 같은 값이다. 같은 식별번호가 강남구 안에 둘 이상이면(2026-11-09 파일 1쌍,
+ * 한 건물의 도형 둘) 그 행들만 `-{원천도형ID(A0)}`를 더 붙인다. 식별번호가 비면 `s{A0}`. 미래 사업 철거 목록(demolish)이 이 id를 쓴다.
+ */
+export function stableBuildingIds(rows: readonly { gisId: string; srcId: string }[]): string[] {
+  const count = new Map<string, number>();
+  for (const r of rows) if (r.gisId) count.set(r.gisId, (count.get(r.gisId) ?? 0) + 1);
+  const ids = rows.map((r) => (!r.gisId ? `s${r.srcId}` : (count.get(r.gisId) ?? 0) > 1 ? `b${r.gisId}-${r.srcId}` : `b${r.gisId}`));
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) throw new Error(`건물 id가 겹쳐요: ${id}`);
+    seen.add(id);
+  }
+  return ids;
+}
+
 export interface RawBuilding {
   id: string;
   pnu: string;

@@ -71,8 +71,10 @@ describe('P35 B-1 height_basis 값·feature id', () => {
     const ids = Array.from({ length: 500 }, (_, i) => buildingProps(raw(i, null), null, 3).id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^g\d{1,8}$/);
-    // 실제 빌드 코드도 원본 레코드 번호로 id를 만든다(한 파일 안·파일 사이 모두 고유)
-    expect(fs.readFileSync(path.join(ROOT, 'scripts', 'buildings', 'build.ts'), 'utf8')).toMatch(/id: `g\$\{start \+ i\}`/);
+    // P36 A-2: 실제 빌드 코드는 파일 안 순번이 아니라 GIS건물통합식별번호로 id를 만든다(stableBuildingIds, tests/p36-stale-ids)
+    const src = fs.readFileSync(path.join(ROOT, 'scripts', 'buildings', 'build.ts'), 'utf8');
+    expect(src).toMatch(/stableBuildingIds\(keys\)/);
+    expect(src).not.toMatch(/id: `g\$\{start \+ i\}`/);
   });
 });
 

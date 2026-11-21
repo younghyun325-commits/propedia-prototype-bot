@@ -65,14 +65,25 @@ export function buildingsFromRegister(t: RegisterTarget, titles: ReadonlyMap<str
   return out;
 }
 
-export function buildingsFromGis(t: RegisterTarget, gis: ReadonlyMap<string, readonly GisBuildingAttr[]>): BuildingRow[] {
-  const out: BuildingRow[] = [];
+/** 단지 하나가 대체 근거로 보는 GIS 건물(PNU마다 단지 용도 건물, 없으면 그 PNU 전부). P36 A-1 대조(diag:stale)도 같은 고르기를 쓴다 */
+export function gisRowsForTarget<T extends { purposeCode: string }>(t: RegisterTarget, gis: ReadonlyMap<string, readonly T[]>): { pnu: string; row: T }[] {
+  const out: { pnu: string; row: T }[] = [];
   for (const pnu of t.pnus) {
     const rows = gis.get(pnu) ?? [];
-    for (const r of pickByPurpose(rows, (x) => x.purposeCode.startsWith(GIS_PURPOSE_PREFIX[t.assetType])))
-      out.push({ dongName: r.dongName, pnu, approvedDate: r.approvedDate, heightM: r.heightM, groundFloors: r.groundFloors, householdCount: null });
+    for (const r of pickByPurpose(rows, (x) => x.purposeCode.startsWith(GIS_PURPOSE_PREFIX[t.assetType]))) out.push({ pnu, row: r });
   }
   return out;
+}
+
+export function buildingsFromGis(t: RegisterTarget, gis: ReadonlyMap<string, readonly GisBuildingAttr[]>): BuildingRow[] {
+  return gisRowsForTarget(t, gis).map(({ pnu, row: r }) => ({
+    dongName: r.dongName,
+    pnu,
+    approvedDate: r.approvedDate,
+    heightM: r.heightM,
+    groundFloors: r.groundFloors,
+    householdCount: null,
+  }));
 }
 
 const dayNum = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86_400_000;

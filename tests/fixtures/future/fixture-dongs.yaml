@@ -1,0 +1,36 @@
+# P36 테스트 전용 가상 사업(B 수준, 고시에 높이 m가 있는 경우). 숫자는 모두 지어낸 값이다.
+id: fixture-dongs
+name: 가상 시험 동 배치
+kind: 재개발
+stage: 사업시행인가
+precision: B
+dong_codes: ["1168010600"]
+sources:
+  - id: s1
+    type: permit
+    gosi_ref: fixture-g-002
+    title: 가상 인가 고시 제0000-002호
+    date: 2026-03-02
+    url: https://example.invalid/fixture/g-002
+geometry:
+  file: geometry/fixture-dongs.geojson
+  source: s1
+  rights: 직접 작성
+  traced_by: { by: 시험, on: 2026-03-10 }
+envelope:
+  max_floors: { value: 20, source: s1, page: 2 }
+  height_m: { value: 66, source: s1, page: 2 }
+  far_percent: null
+  bcr_percent: null
+  households: null
+  area_m2: null
+buildings:
+  - id: d101
+    footprint_file: geometry/fixture-dongs-101.geojson
+    floors: { value: 20, source: s1, page: 7 }
+  - id: d102
+    footprint_file: geometry/fixture-dongs-102.geojson
+    floors: { value: 15, source: s1, page: 7 }
+demolish: []
+renderings: []
+review: { status: 검토 끝, by: 시험, on: 2026-03-12 }

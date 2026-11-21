@@ -1,0 +1,11 @@
+# P36 테스트 전용 가상 조감도 기록(이미지 없음)
+- id: fixture-r-1
+  project: fixture-sample
+  title: 가상 시험 단지 조감도
+  publisher: 가상 기관
+  url: https://example.invalid/fixture/press
+  date: 2026-01-16
+  rights: link_only
+  permission: null
+  image: null
+  caption_note: 용역사가 그린 초안이라 실제와 다를 수 있어요

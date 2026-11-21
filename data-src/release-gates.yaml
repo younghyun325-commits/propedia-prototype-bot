@@ -198,3 +198,25 @@
   confirmed_by: null
   note: "P34. ① 건축HUB 건축물대장정보(data.go.kr 15134735)·GIS건물통합정보(15052097) 이용 조건 원문 ② 단지 대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜, 대장이 없으면 GIS → 단지 정보 → 건축연도, D24 잠정) ③ 높이 추정 = 지상층수 × building.floor_height_m(확인 전)과 표시 문구 ④ public/data/gangnam/buildings/(동별 건물 도형)를 git·배포에 넣어도 되는지. 미리보기 보류 근거: 규칙 숫자(연한·층고)에 '확인 전' 배지, 건물 파일은 git 제외·dist에서 지움(FEATURES.buildingFiles false). 확인 방법 docs/plan/P34-precheck.md·P34-register-fields.md"
   affects: ["public/data/gangnam/complex-buildings.json", "public/data/gangnam/complex-units.json", "public/data/gangnam/buildings/", "data-src/rules.yaml"]
+
+# P36 B-5: 계획서 v3.1 관문 표의 60번(조감도·이미지 권리)·61번(미래 건물 검토)에 해당(실제 최대값 다음 번호, 대응표는 P36 보고서).
+# 열려 있어도 preview_condition을 기계로 확인하면 미리보기를 막지 않는다(check:release -- --preview). 정식 공개는 confirmed만.
+- id: H-55
+  title: 조감도·이미지 권리(건별 권리 상태·허락 기록·link_only 지키기·이미지 아래 출처·초안 안내)
+  preview_waivable: true
+  preview_condition: no_rendering_images
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P36. data-src/manual/renderings.yaml의 건마다 rights(link_only | kogl_1 | permission)가 맞는지, permission이면 허락 기록(누가·언제·범위·증빙)이 있는지, link_only에 이미지가 없는지(빌드가 막음), 화면 이미지 아래 출처·'용역사가 그린 초안이라 실제와 다를 수 있어요'(P37). 미리보기 조건: public/renderings/에 이미지 파일 0개. 확인 방법 docs/data/FUTURE_PIPELINE.md 7절"
+  affects: ["data-src/manual/renderings.yaml", "public/renderings/", "public/data/gangnam/future-projects.json"]
+
+- id: H-56
+  title: 미래 건물 검토(숫자 원문 대조·근거 수준·고지 문구·철거 목록·사업 단계 용어·고시 수집 절차)
+  preview_waivable: true
+  preview_condition: future_review_marked
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P36. ① data-src/future/<id>.yaml의 숫자마다 원문 쪽과 대조해 review를 '검토 끝'(by·on)으로 ② 근거 수준 A·B와 화면 고지 문구(P37) ③ demolish 목록(철거 후보에서 사람이 옮긴 건물) ④ 사업 단계 용어(src/domain/projectStages.ts, 법 개정으로 바뀔 수 있음) ⑤ 고시 수집 절차가 원칙 5(자동 수집 없음)를 지키는지. 미리보기 조건: 결과 파일의 모든 사업·도형에 검토 상태가 들어 있음(화면 '검토 전' 표시용). 정식 공개 전 모든 사업 '검토 끝'. 확인 방법 npm run future:check, docs/data/FUTURE_PIPELINE.md"
+  affects: ["data-src/future/", "data-src/manual/gosi-inbox.yaml", "src/domain/projectStages.ts", "public/data/gangnam/future-projects.json", "public/data/gangnam/future-buildings.geojson"]

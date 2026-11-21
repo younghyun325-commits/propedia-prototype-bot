@@ -11,9 +11,10 @@
 | assumption.existing.mortgage | 기존 주택담보대출 원리금 추정 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 아니오 | src/engine/loan.ts existingAnnualDebtService | - | - |
 | assumption.existing.other | 기존 기타 대출 원리금 추정 가정 | {"term_months":36,"rate":0.08,"repay":"annuity"} | assumption | 아니오 | src/engine/loan.ts existingAnnualDebtService | - | - |
 | assumption.mortgage.default | 신규 주택담보대출 기본 가정 | {"term_months":360,"rate":0.045,"repay":"annuity"} | assumption | 아니오 | src/lib/fundingModel.ts computeFunding | S08, S09, S10, S11, S12, S13, S14 | - |
-| building.floor_height_m | 층고 일반값(높이가 없는 건물의 높이 추정 = 지상층수 × 이 값) | {"m":3} | meters | 아니오 | scripts/buildings/build.ts text | - | - |
+| building.floor_height_m | 층고 일반값(높이가 없는 건물의 높이 추정 = 지상층수 × 이 값) | {"m":3} | meters | 아니오 | scripts/buildings/build.ts main<br>src/features/map/three/popup.ts (파일 최상위) | - | - |
 | building.rebuild_age_years | 공동주택 재건축 검토 연한(준공부터) | {"years":30} | years | 아니오 | src/engine/age.ts (파일 최상위) | - | - |
 | building.remodel_age_years | 공동주택 리모델링 검토 연한(사용승인일부터) | {"years":15} | years | 아니오 | src/engine/age.ts (파일 최상위) | - | - |
+| future.floor_height_m | 미래 건물 층고 가정값(고시에 높이가 없을 때만 높이 = 최고 층수 × 이 값) | {"m":3} | meters | 아니오 | (코드에서 직접 읽지 않음) | - | 보류(화면 미연결) |
 | cap.price_band | 수도권·규제지역 주택 가격 구간별 최대 한도 | {"bands":[{"max_price_man":150000,"cap_man":60000},{"max_price_man":250000,"cap_man":40000},{"max_price_man":null,"cap_man":20000}]} | man_won | 아니오 | src/engine/loan.ts mortgageBody<br>src/pages/analyze/S06MortgagePage.tsx setM | S06, S08, S09, S10, S11, S12, S13, S14 | - |
 | cost.jeonse_guarantee | 전세보증금 반환보증 비용 | null | ratio | 아니오 | src/engine/funding.ts acqCostRateFromRules | - | - |
 | cost.purchase_brokerage.rate | 매수 중개보수 요율(상한) | null | ratio | 아니오 | src/engine/funding.ts acqCostRateFromRules<br>src/engine/fundingMix.ts fundingMix<br>src/engine/opportunity.ts opportunityCost | S09, S10, S11, S12 | - |

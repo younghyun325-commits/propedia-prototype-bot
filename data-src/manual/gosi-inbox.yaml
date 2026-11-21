@@ -1,0 +1,21 @@
+# P36 고시 등록함(영현님이 한 줄씩 등록). 절차는 docs/data/FUTURE_PIPELINE.md.
+# - PDF는 data-src/raw/gosi/<id>.pdf에 넣는다(git 제외). 해시(pdf_sha256)는 npm run gosi:extract -- <id>가 처음 읽을 때 채운다.
+# - 이미 해시가 있는데 파일이 바뀌면 추출을 멈춘다(원본이 바뀐 것).
+# - pdf_url(파일 직링크)이 있으면 npm run gosi:fetch -- <id>로 그 파일 하나만 받을 수 있다(링크를 따라가거나 목록을 읽지 않음).
+# - 형식 검사: scripts/future/schema.ts InboxEntrySchema(npm run future:check).
+#
+# 예(가상 값 — 지우지 말고 아래에 새 항목을 적어요):
+# - id: g-2026-001                  # 영문 소문자·숫자·하이픈, 등록함 안에서 고유
+#   gosi_no: 서울특별시고시 제0000-000호
+#   date: 0000-00-00
+#   issuer: 서울특별시                # 서울특별시 | 강남구 | 국토교통부 | 기타
+#   kind: 결정고시                    # 결정고시 | 열람공고 | 인가고시 | 기타
+#   title: ○○ 정비구역 지정 및 정비계획 결정
+#   url: https://...                 # 원문이 있는 게시 페이지
+#   pdf_url: null
+#   pdf_file: data-src/raw/gosi/g-2026-001.pdf
+#   pdf_sha256: null
+#   projects: [sample-reconstruction]
+#   dong_codes: ["1168010600"]
+#   added: { by: 영현, on: 0000-00-00 }
+[]
