@@ -170,9 +170,18 @@ export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; k
     `flex h-7 items-center gap-1 rounded-control px-2 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
 
   return (
-    <div className="absolute flex flex-col items-end gap-2" style={{ top: insets.top, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }} data-testid="map-controls">
-      {/* P37: [지금 | 계획대로 지어지면] + [2D | 3D] 한 줄(둘 다 없으면 빈 줄을 그리지 않음) */}
-      <div className="flex items-center gap-1 empty:hidden" data-testid="view-row">
+    <div
+      className="absolute flex flex-col items-end gap-2"
+      // P37: 좌측 패널·인스펙터 사이 빈 폭 안에서만(넘치면 아래 보기 줄이 두 줄로 접힌다 — 좌측 패널과 겹치지 않게)
+      style={{
+        top: insets.top,
+        right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))`,
+        maxWidth: `calc(100% - ${insets.left + insets.right + 16}px - var(--map-ctrl-shift, 0px))`,
+      }}
+      data-testid="map-controls"
+    >
+      {/* P37: [지금 | 계획대로 지어지면] + [2D | 3D] 한 줄, 자리가 모자라면 두 줄(둘 다 없으면 빈 줄을 그리지 않음) */}
+      <div className="flex flex-wrap items-center justify-end gap-1 empty:hidden" data-testid="view-row">
         <FutureViewToggle />
         <ViewToggle onNorthUp={onNorthUp} />
       </div>

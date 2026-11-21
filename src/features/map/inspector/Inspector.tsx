@@ -7,7 +7,7 @@
  * P17 아파트 단지: sel=apt:{단지키} → /api/v1/map/feature/apartment/apt:{단지키} (탭 하나)
  * P18 생활 인프라: sel=school:·station:·bus:·poi: → 불러온 레이어의 원자료 값 (API 없음, 탭 하나)
  */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link2, X } from 'lucide-react'
 import { useFeature, type Badge as BadgeT, type EvidenceItem, type Feature, type FeatureKind } from '../api/feature'
 import type { ParcelAt } from '../api/parcel'
@@ -38,6 +38,36 @@ import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
 import { PERMIT_HIGHLIGHT_NOTE, RegulationInfoView } from './RegulationInfoView'
 import { RegulationImpactBlock } from './RegulationImpactBlock'
 import { linkLabelOf } from '../../../config/mapStyles'
+import { futureForExisting } from '../future/model'
+
+// P37 미래 사업 카드·'미래 모습' 섹션·"1km 안" 줄(미래 자료가 있을 때만 묶음을 받는다)
+const FutureProjectCard = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureProjectCard })))
+const FutureSection = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureSection })))
+const FutureNearby = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureNearby })))
+
+/** P37 D-2 지금 사업 카드 맨 위: 같은 곳 미래 사업이 있거나 자료 대기일 때만 */
+function FutureSectionSlot({ featureId }: { featureId: string }) {
+  const key = useMapStore((s) => s.projectKeys[featureId])
+  const file = useMapStore((s) => s.future.file)
+  if (!futureForExisting(file, key)) return null
+  return (
+    <Suspense fallback={null}>
+      <FutureSection featureId={featureId} />
+    </Suspense>
+  )
+}
+
+/** P37 E-2 단지 인스펙터 "1km 안의 미래 사업"(그릴 미래 사업이 0건이면 숨김) */
+function FutureNearbySlot({ sel }: { sel: { kind: string; id: string } }) {
+  const status = useMapStore((s) => s.future.status)
+  const p = appPointFor(useAppLayer((s) => s.points), sel)
+  if (status !== 'ready' || !p) return null
+  return (
+    <Suspense fallback={null}>
+      <FutureNearby point={[p.lon, p.lat]} />
+    </Suspense>
+  )
+}
 
 type HeadKind = FeatureKind | 'school' | 'station' | 'bus' | 'poi'
 const TABS: Record<HeadKind, string[]> = {
@@ -327,6 +357,7 @@ function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
               {f.note ?? UI.time.regNotPublished}
             </p>
           )}
+          {kind === 'project' && tab === 'overview' && <FutureSectionSlot featureId={`project:${id}`} />}
           <Body kind={kind} tab={tab} feature={f} parcel={parcel} boundaryNote={parcel?.boundary_note} />
         </>
       )}
@@ -438,13 +469,19 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
         selected.kind === 'apt' ? (
           <>
             <AppCard sel={selected} />
+            <FutureNearbySlot sel={selected} />
             <Selected kind="apartment" id={featureId(selected)} />
           </>
         ) : selected.kind === 'cx' ? (
           <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body">
             <AppCard sel={selected} />
+            <FutureNearbySlot sel={selected} />
             <p className="px-4 pb-4 text-xs text-ink-muted">원본 지도에 없는 단지라 실거래 차트는 없어요(이 앱 자료만 보여요)</p>
           </div>
+        ) : selected.kind === 'future' ? (
+          <Suspense fallback={<Skeleton />}>
+            <FutureProjectCard id={selected.id} />
+          </Suspense>
         ) : selected.kind === 'regulation' && regulationIdForDoc(selected.id) ? (
           <RegulationSelected docId={selected.id} regId={regulationIdForDoc(selected.id)!} />
         ) : (INFRA_SELECT_KINDS as readonly string[]).includes(selected.kind) ? (

@@ -538,6 +538,19 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   `public/data/gangnam/gosi-feed-inbox.json`을 useFeed가 합친다(고시 번호 중복 제거, D38). 단지 연결·link_basis는 새로 만들지 않는다.
 - (P36 A-2) 지금 건물 id = `b{GIS건물통합식별번호(A1)}`(겹치는 1쌍만 `-{원천도형ID}`, scripts/buildings/compute.ts `stableBuildingIds`, D36 — 철거 목록이 이 id를 쓴다). `npm run diag:stale`: P34 나이 계산에서 뺀 건물 ⊆ 3D stale(255는 행 수, 건물 242 + 비주거 20 = 262).
 - (P36) release-gates.yaml `preview_condition`(no_rendering_images · future_review_marked): 열린 H-55·H-56도 조건을 기계로 확인하면 미리보기를 막지 않는다(정식은 confirmed만, D37). verify 마지막 단계 `future:check`(사업 0개면 바로 통과).
+- (P37) **미래 건물 화면은 src/features/map/future/ 한 곳**(ids.ts 상수·주소, model.ts 순수 규칙, loader.ts, FutureLayer.tsx 레이어·HTML 라벨·범례 두 줄, FutureCard.tsx 카드·섹션·1km 줄, cardModel.ts 문구·표 행, select.ts 고르기, Notice.tsx 고지).
+  레이어 `future-fill`(fill-extrusion, 3D + 계획 보기, 높이 = 빌드 결과 `height_m` — 화면에서 다시 계산하지 않음)·`future-outline`(점선, 계획 보기 2D·3D)·라벨(HTML 마커 `future-label`)·`bld-demolish`(사람이 확인한 `demolish`만, 0.25 — 자동 후보는 화면에 쓰지 않음,
+  지금 건물 레이어 4개는 계획 보기에서 그 id를 filter로 뺌 — three/layers.ts `dongFilters(bjd, demolish)`). 색·투명도는 mapStyles.ts `FUTURE_STYLE`(colors.ts futureA·futurePlan·demolish)만. `rights_hold` 사업은 그리지 않는다.
+- (P37) 보기 시점 [지금 | 계획대로 지어지면]: [2D | 3D] 옆(`view-row`), uiPrefs `futureView` + 주소 `fv=plan`(S13 주소 키에 더함, 주소가 먼저). **그릴 미래 사업이 0건이면 버튼·범례 '미래' 줄·'미래 모습 있음' 칩·"1km 안" 줄을 숨기고 fv=plan도 '지금'**(D42).
+  계획 보기 고지(닫기 없음) "계획은 바뀔 수 있어요. 정확한 내용은 원문에서 확인하세요." + 검토 전이면 "검토 전 자료 포함"(H-56 미리보기 조건). 준비 표시 `data-future-view`·`data-future-count`.
+  불러오기: `future-projects.json`은 지도 첫 idle 뒤 한 번(앱 시작 때 아님), `future-buildings.geojson`은 계획 보기를 처음 켤 때(2D·지금 보기에서 요청 0).
+- (P37) 사업 카드 = 머리 / 핵심 숫자 3개(없으면 "고시에 없음", 누르면 원문 쪽 새 창 — PDF면 #page=n, 아니면 쪽 번호 글) / 접히는 섹션(단계·숫자·조감도·관련 고시, 기본 접힘 + 요약 줄) / 고지. 부품 `src/components/dash/Accordion.tsx`·`StatTile.tsx`, 모양 `src/config/dash.ts`(이번에는 사업 카드·'미래 모습' 섹션에만, 나머지는 P38).
+  **지금 지도 사업과 같은 곳(도형 출처 `existing-layer:propedia_projects` + id = project_key)이면 새 카드 대신 그 사업 카드 맨 위 '미래 모습' 섹션**, 자료 대기면 "미래 모습 자료 준비 중(고시 숫자 대기)"(D45, store `projectKeys`).
+  조감도는 link_only = 출처 카드만(이미지·썸네일 요청 없음), kogl_1·permission만 이미지(D39). 단지 인스펙터 "1km 안의 미래 사업 n곳"(단지 대표점 → 구역 경계 최단 거리, 안이면 0m, D43). 가격·시세 영향·호재 같은 말 금지.
+- (P37) **가상 예시 모드(화면 검사 전용)는 `npm run build:review`(mode review + `.env.review` VITE_FUTURE_FIXTURE=1)에서만** — `__FUTURE_FIXTURE__`(vite define), 자료는 tests/fixtures/future-view(`npm run future:fixture` → out/*.fixture.*),
+  dist-review/data/gangnam/에만 복사. 켜지면 가상만 읽는다(실제와 섞지 않음, 이름 "[가상]" 접두). dist에 가상 파일·"[가상]"·가상 분기 표식이 있으면 check:dist 실패(D44). "실제 자료" 모양 캡처는 같은 빌드의 검사 키(localStorage `propedia-review-real-future`).
+- (P37) 원문 주소가 저장소 기록에 없으면 등록함·사업 파일 출처 `url: null`(지어내지 않음, future:check 경고, D46). 결과 파일에 `heights`·`zone`·`geometry_source`, 자료 대기에 `name`·`geometry_source`, 도형 `fid`.
+  `npm run lint`는 캐시(`node_modules/.cache/eslint/`, 설정·규칙이 바뀌면 다시 검사). review:screens는 화면별 시간을 docs/review/screens-timing.json(git 제외)에 남기고 오래 걸린 10개·묶음별 합계·P28 내역을 출력한다.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -619,6 +632,8 @@ src/features/map/three/    P35 3D 건물: ids.ts(상수)·viewState.ts(보기 �
 src/data/buildingFiles.ts  P35 동별 건물 파일 목록(manifest) 스키마·주소·건물 속성 형식. scripts/check-eol.ts(줄바꿈 검사)·scripts/verify.ts(verify 단계 + 시간 표). docs/plan/P35-3d.md
 scripts/future/            P36 schema.ts(zod)·validate.ts(검사)·geo.ts(도형)·io.ts(경로·읽기)·build-core.ts·build.ts(future:build)·gosiFeed.ts(고시 피드)·pdfText.ts·extract-rules.ts·fill.ts·gosi-extract.ts·fetchPdf.ts·gosi-fetch.ts·check.ts(future:check)
 data-src/future/           P36 미래 사업 파일(<id>.yaml, geometry/, 추출 후보·철거 후보). data-src/manual/gosi-inbox.yaml·renderings.yaml. src/domain/projectStages.ts·src/data/future.ts(타입)
+src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
+scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
 scripts/review/runner.ts   P33 review:screens 시간 제한·정리·보고서 주인. scripts/map/probe-*.ts·scripts/transit/probe-bus-api.ts 개발 중 1회 확인용(저장 안 함)
 src/components/conditions/ P31 ConditionChipBar(칩 바·요약 패널 칩 목록·알림·기록·조건 넓혀 보기)·ConditionEditor(편집 창). pages/analyze/Quick3Flow.tsx(질문 3개)
@@ -777,6 +792,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
+| `npm run future:fixture`            | P37 가상 예시 모드 자료(tests/fixtures/future-view → out/*.fixture.*, future:build와 같은 검사). build:review가 먼저 돌린다 |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
 | `npm run gosi:fetch`                | P36 (선택) `-- <등록함 id>`: pdf_url 하나만 받아 data-src/raw/gosi/에 저장(PDF가 아니면 저장 안 함) |
@@ -994,6 +1010,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P34 건축물대장 통합 수집 준비·동별 건물 파일·건물 나이 색 기준 전환·나이 배지·인스펙터 건물 나이·준공 연도 칸** ← 완료(2026-11-21, 배포 없음, 건축HUB 키 미등록, 관문 H-54 open, 결정 D21~D25 잠정)
 - **P35 3D 지도 기반(2D↔3D 전환·지금 건물 3D·단지 색) + P34 후속(verify 시간·준비 표시·줄바꿈)** ← 완료(2026-11-21, 배포 없음, 결정 D26~D29 잠정, 새 관문 없음)
 - **P36 미래 건물 자료 체계(사업 파일·조감도 권리·고시 등록함·pdfjs 초안 추출·future:build·고시 피드) + P35 후속(철거 건물 대조·건물 id 안정화·review:screens 전체)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D38 잠정, 관문 H-55·H-56 open(미리보기 조건부 통과), 등록된 사업·고시 0건)
+- **P37 미래 건물 3D·보기 시점·사업 카드·조감도 카드 + P36 후속(lint 캐시·화면별 시간·지금 사업 2곳 자료 체계로·가상 예시 모드)** ← 완료(2026-11-21, 배포 없음, 결정 D39~D46 잠정, 새 관문 없음, 그릴 사업 0건·자료 대기 2건)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1497,3 +1514,19 @@ B~D: 사업 파일 형식·검사(zod)·단계 목록·등록함·조감도 기�
 끝: 테스트 1,923개(+1 건너뜀, +109), lint 0 오류·경고 29, 엔트리 gzip -9 27.95KB(−0.01), 지도 묶음 328.3KB·3D 묶음 3.1KB 그대로, verify 136·200·159초(test 72~122초, 같은 시각 다른 프로세스 부하로 흔들림 — 목표 150초를 두 번 넘음),
 check:release --preview 막힘 H-07·H-12·H-52·H-53·H-54(그대로, H-55·H-56은 조건 확인으로 통과). 결정 D30~D38 잠정.
 해석: 금지어 '안전' 때문에 단계 이름은 '재건축진단'만(옛 이름을 다른 이름에 넣지 않음, 예외 목록은 늘리지 않음). 연결 사업 칸은 배열 `project_ids`. 철거 후보 겹친 비율은 정확한 자르기 대신 12×12 표본. gosi:fetch는 3xx를 따라가지 않는다. 등록함 피드 항목은 원본 스냅샷을 고치지 않고 별도 파일로 합친다.
+
+**2026-11-21 · P37** — 미래 건물 3D·보기 시점·사업 카드·조감도 카드 + P36 후속. 배포 없음(push·vercel·remote 변경 안 함). 시작: 41fb965(v3-mcp), git 깨끗(옛 stash P19 WIP 그대로), 테스트 1,923개(+1 건너뜀)·lint 경고 29·첫 화면 105.1KB·엔트리 gzip -9 27.95KB.
+A-1: lint 캐시(`node_modules/.cache/eslint/`) 22초 → 3초(규칙을 바꾸면 23초로 다시 검사 — 설정 변경 시 무효 확인). verify 3회 129.0 · 122.7 · 132.1초(중앙값 129.0초, 목표 150초 안; 2회차 첫 시도는 P11 fetch 허용 목록 검사에 걸려 test에서 멈춤 83.5초 — 고친 뒤 다시).
+테스트 파일 상위(시작 시점): data-failure 18.9 · cross-screen-numbers 18.7 · rule-badges 14.8 · p11-screens 10.5 · p29-term-coverage 9.7 · p31-chipbar 9.1 · a11y 8.7 · s12 8.5 · glossary 8.4 · flow-integration 8.3초.
+A-2: review:screens 단계마다 시간 → docs/review/screens-timing.json(git 제외) + 오래 걸린 10개·묶음별 합계·P28 내역. 전체 883초(단계 328개, 실패 0): P28 378초(그중 S13 153초 — 900px S13 네 패널이 각 28.7초로 상위 4개, 폭 900이 190초로 1280·1440의 두 배).
+A-3: 지금 지도 사업 2곳(한양7차 `apgujeong-6-1-hanyang7`·대청마을 모아타운 `ilwon-daecheong-north-moatown`)을 등록함(gn-2026-2347·gn-2026-1034, gosi.json D1·D9 기록에서)·사업 파일 초안·도형(레이어 그대로)으로 옮김.
+숫자는 gosi.json facts의 값·쪽만: 한양7차 구역 면적 22,123.6㎡(4쪽)·계획 세대수 268(7쪽), 모아타운 관리지역 면적 90,992㎡(2쪽). 넣지 않음: 용적률(종류 셋/둘), 구역별 세대수·면적, 현황 세대수. 최고 층수가 없어 둘 다 자료 대기, 원문 주소가 기록에 없어 url null(D46, 스키마 변경).
+고시 피드는 번호 중복으로 더하지 않음(gosi.json 그대로). 철거 후보 3·238개. B~E(P37b·c): future 폴더·레이어·보기 시점·철거 흐리게·고지·준비 표시·범례·카드·'미래 모습' 섹션·1km·사업 목록. F: 가상 예시 모드(build:review만) + check:dist 막는 장치.
+작업 중 찾음: 3D 건물(Buildings3D)·미래 레이어가 `isStyleLoaded()`로 막혀, 다른 소스를 받는 동안이면 레이어가 영영 안 들어가는 경쟁(계획 보기 + 3D에서 재현) → 넣어 보고 실패하면 다음 idle에 다시(P35 동작은 같음). 1280px·인스펙터 열림에서 보기 시점 버튼이 좌측 패널과 겹침 → 오른쪽 위 버튼 묶음 최대 폭 + 줄바꿈.
+가상 예시(역삼동 3D 계획): 덩어리 A 1·B 3(동)·철거 흐리게 3·라벨 2. 3D 첫 그림(지금/계획 ms): 역삼 1,193/1,170 · 자곡 1,007/1,011 · 압구정 1,026/1,015(늘어난 시간 없음), 지금 보기 미래 도형 요청 0.
+카드 기본 글자 수(공백 제외): 사업 카드 150자, '미래 모습' 섹션 접힘 20자. 금지어 추가 없음(호재·유망·수혜는 P8부터).
+끝: 테스트 2,013개(+1 건너뜀, +90), lint 0 오류·경고 29, 첫 화면 105.2KB·엔트리 gzip -9 28.02KB(+0.07, uiPrefs 칸), 지도 묶음 328.3 → 329.8KB, 3D 묶음 3.35KB, 미래 레이어 1.45KB·카드 4.07KB(지연).
+review:screens 전체 실패 0(가로 넘침 0·P28 468·탭 9·P29 6·P30 5·P31 겹침 18(보기 시점 버튼 포함)·P33 7·P34 4·P35 9·P37 9 + 성능 6), review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53·H-54, H-55·H-56 조건 통과).
+결정 D39(계획 D25)·D40(D26)·D41(D27)·D42~D45(새 결정 1~4)·D46(새), 모두 잠정. 새 관문 없음.
+해석: 지도 라벨은 P28 규칙대로 HTML 마커(`future-label`은 레이어가 아니라 마커). 범례·카드 층고 숫자는 코드에 쓰지 않고 빌드 결과 `floor_height_rule`에서. B 사업의 "구역 경계까지" 거리를 위해 결과 파일에 구역 도형(zone)을 넣었다. 모아타운은 단계 목록에 종류가 없어 '기타·계획 공람'.
+package.json lint 줄 한 곳은 작업 초기에 sed로 고쳤다(편집 도구 규칙 위반, 내용은 같음 — 이후 모두 편집 도구).

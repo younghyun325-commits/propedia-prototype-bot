@@ -878,8 +878,150 @@ async function main(): Promise<void> {
       } else console.log(`P35 3D 캡처 ${rows.length}건 통과(가로 넘침 0), 성능 3곳`);
     }
 
+    // P37: 미래 건물(가상 예시 모드 — build:review는 VITE_FUTURE_FIXTURE=1): 보기 시점·사업 카드·'미래 모습' 섹션·1km 안·범례·자료 0건 모양·3D 첫 그림(지금/계획)
+    if (runs('p37')) {
+      const rows: P33ShotRow[] = [];
+      const perf: P37PerfRow[] = [];
+      let drawn: P37Drawn | null = null;
+      const go = async (url: string, width: number, scale: number, want: MapReadyWant, opts: { real?: boolean; prefs?: Record<string, unknown>; ready?: string; legend?: boolean } = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', ...(opts.prefs ?? {}) }))});${opts.real ? ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` : ''} true`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        const ready = `!!document.querySelector('[data-testid="map"]')${opts.ready ? ` && !!document.querySelector('${opts.ready}')` : ''}`;
+        while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady(want);
+        // 지도 캡처는 펼친 신호등 범례가 구역을 가리지 않게 접는다(범례 캡처만 펼친 채)
+        if (opts.legend !== true) await evalJs(`document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(700);
+      };
+      const snap = async (file: string, note: string, want: string[], absent: string[] = []) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const found = await evalJs<boolean[]>(`[${[...want, ...absent].map((w) => `!!document.querySelector('${w}')`).join(',')}]`);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        const row: P33ShotRow = {
+          file,
+          note,
+          overflow: r.overflow,
+          offenders: r.offenders.map((o) => JSON.stringify(o)),
+          missing: [...want.filter((_, i) => !found[i]), ...absent.filter((_, i) => found[want.length + i]).map((a) => `있으면 안 됨: ${a}`)],
+        };
+        rows.push(row);
+        console.log(`[P37] ${file} — ${p33RowProblems(row).join('; ') || '문제 없음'}`);
+      };
+      /** 가상 사업 A·B 구역이 범례·패널 오른쪽 보이는 지도 안에 함께 들어오게(기울기·방위는 그대로) */
+      const fitZones = async (want: MapReadyWant) => {
+        await evalJs(`(() => {
+          const m = window.__propediaMap; if (!m) return false;
+          const lg = document.querySelector('[data-testid="fit-legend"]')?.getBoundingClientRect();
+          const mp = m.getCanvas().getBoundingClientRect();
+          const left = Math.max(40, (lg ? lg.right - mp.left : 360) + 24);
+          const padding = { left, right: 40, top: 280, bottom: 110 };
+          // 3D는 건물 최소 줌(14.5) 아래로 내려가지 않게 줌을 정해 두 구역 가운데로(fitBounds는 기울기 때문에 너무 멀리 줄인다)
+          if (m.getPitch() > 1) m.jumpTo({ center: [127.0302, 37.5013], zoom: 15.3, pitch: m.getPitch(), bearing: m.getBearing(), padding });
+          else m.fitBounds([[127.0286, 37.4957], [127.0318, 37.5065]], { padding, duration: 0 });
+          return true;
+        })()`);
+        await sleep(400);
+        await waitMapReady(want);
+        await sleep(600);
+      };
+      const clickAll = async (sels: string[]) => {
+        for (const sel of sels) await evalJs(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        await sleep(700);
+      };
+      const Y = '1168010100';
+      // 가상 사업 A(북)·B(남)가 좌측 패널 오른쪽 보이는 지도 안에 함께 들어오는 자리
+      const base = `/analyze/map?bjd=${Y}&c=127.03350,37.50250&z=15.20&debug=1`;
+      await step('P37 3D 지금 1280', async () => {
+        await go(`${base}&v=3d`, 1280, 1, { view: '3d', building: Y, futureView: 'now', futureCount: 0 }, { ready: '[data-testid="future-view-toggle"]' });
+        await fitZones({ view: '3d', futureView: 'now' });
+        await snap('p37-3d-now-1280.png', '3D·지금 보기: [지금 | 계획대로 지어지면] 버튼(지금 눌림), 미래 덩어리·고지 없음', ['[data-testid="future-view-now"][aria-pressed="true"]'], ['[data-testid="future-notice"]', '[data-testid="future-label"]']);
+      });
+      await step('P37 3D 계획 1280', async () => {
+        await go(`${base}&v=3d&fv=plan`, 1280, 1, { view: '3d', building: Y, futureView: 'plan', futureCount: 2 });
+        await fitZones({ view: '3d', futureView: 'plan', futureCount: 2 });
+        await sleep(800);
+        drawn = await evalJs<P37Drawn>(P37_DRAWN_PROBE);
+        await snap('p37-3d-plan-1280.png', '3D·계획 보기: 덩어리 A·B, 점선, 라벨 2개, 철거 흐리게, 고지 + "검토 전 자료 포함"', [
+          '[data-testid="future-view-plan"][aria-pressed="true"]',
+          '[data-testid="future-notice"]',
+          '[data-testid="future-review-badge"]',
+          '[data-testid="future-label"]',
+        ]);
+      });
+      await step('P37 2D 계획 1280', async () => {
+        await go(`${base}&fv=plan`, 1280, 1, { view: '2d', futureView: 'plan', futureCount: 2 });
+        await fitZones({ view: '2d', futureView: 'plan', futureCount: 2 });
+        const fillHidden = await evalJs<boolean>(`(() => { const m = window.__propediaMap; return !!m && m.getLayer('future-fill') && m.getLayoutProperty('future-fill', 'visibility') === 'none'; })()`);
+        await snap('p37-2d-plan-1280.png', `2D·계획 보기: 점선·라벨만(덩어리 숨김 ${fillHidden ? '확인' : '확인 못 함'})`, ['[data-testid="future-label"]', '[data-testid="future-notice"]']);
+        if (!fillHidden) rows[rows.length - 1]!.missing.push('2D에서 future-fill 숨김');
+      });
+      await step('P37 사업 카드 A 1280', async () => {
+        await go(`${base}&fv=plan&sel=${encodeURIComponent('future:fixture-view-a')}`, 1280, 1, { futureView: 'plan', futureCount: 2 }, { ready: '[data-testid="future-card"]' });
+        await snap('p37-card-A-1280.png', '사업 카드 기본 상태(머리·숫자 3개·접힌 섹션 요약, 가상 예시 띠)', ['[data-testid="future-card"]', '[data-testid="future-fixture-banner"]', '[data-testid="future-acc-gosi-summary"]']);
+      });
+      await step('P37 사업 카드 B 펼침 1280', async () => {
+        await go(`${base}&fv=plan&sel=${encodeURIComponent('future:fixture-view-b')}`, 1280, 1, { futureView: 'plan', futureCount: 2 }, { ready: '[data-testid="future-card"]' });
+        await clickAll(['[data-testid="future-acc-stage-head"]', '[data-testid="future-acc-numbers-head"]', '[data-testid="future-acc-gosi-head"]']);
+        await snap('p37-card-B-open-1280.png', '사업 카드 B: 단계 줄·숫자 표(동별 층수·규칙 높이 확인 전)·관련 고시 펼침', ['[data-testid="future-stages"]', '[data-testid="future-numbers"]', '[data-testid="future-height-rule-mark"]']);
+      });
+      await step('P37 지금 사업 카드 + 자료 대기 1280', async () => {
+        await go(`/analyze/map?bjd=1168011000&sel=${encodeURIComponent('project:1')}`, 1280, 1, { futureView: 'now', futureCount: 0 }, { real: true, ready: '[data-testid="future-pending-line"]' });
+        await snap('p37-merge-card-1280.png', '실제 자료: 한양7차 사업 카드 맨 위 "미래 모습 자료 준비 중(고시 숫자 대기)"', ['[data-testid="future-pending-line"]'], ['[data-testid="future-view-toggle"]']);
+      });
+      await step('P37 단지 1km 안 1280', async () => {
+        await go(`${base}&sel=${encodeURIComponent('cx:kapt:A13508001')}`, 1280, 1, { futureView: 'now' }, { ready: '[data-testid="future-nearby"]' });
+        await evalJs(`(() => { const d = document.querySelector('[data-testid="future-nearby-list"]'); if (d) d.open = true; document.querySelector('[data-testid="future-nearby"]')?.scrollIntoView({ block: 'start' }); return true; })()`);
+        await sleep(400);
+        await snap('p37-nearby-1280.png', '단지 인스펙터 "1km 안의 미래 사업 n곳"(단지 중심에서 구역 경계까지) + 목록', ['[data-testid="future-nearby-item"]']);
+      });
+      await step('P37 900×1.25 계획 범례', async () => {
+        await go(`${base}&fv=plan`, 900, 1.25, { futureView: 'plan', futureCount: 2 }, { legend: true });
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="legend-future"]')`))) {
+          await evalJs(`document.querySelector('[data-testid="fit-legend-toggle"]')?.click(); true`);
+          await sleep(800);
+        }
+        await evalJs(`document.querySelector('[data-testid="legend-future"]')?.scrollIntoView({ block: 'end' }); true`);
+        await sleep(400);
+        await snap('p37-legend-plan-900-x1.25.png', "900px·아주 크게: 범례 '미래(계획)'·'철거 예정' 두 줄 + 층고 확인 전", ['[data-testid="legend-future-plan"]', '[data-testid="legend-future-demolish"]', '[data-testid="legend-future-rule"]']);
+      });
+      await step('P37 실제 자료 0건 1280', async () => {
+        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'now', futureCount: 0 }, { real: true });
+        await sleep(1500);
+        const geo = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('future-buildings')).length`);
+        await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 0건): 보기 시점 버튼 없음, fv=plan이어도 지금, 미래 도형 요청 ${geo}건`, [], ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
+        if (geo) rows[rows.length - 1]!.missing.push(`미래 도형 요청 ${geo}건(0이어야 함)`);
+      });
+      // H 3D 첫 그림 시간: 동 3곳 × 지금/계획(가상 예시). 2D에서 3D 버튼 클릭 → 첫 idle(P35 측정과 같음)
+      for (const [bjd, name] of [['1168010100', '역삼동'], ['1168011200', '자곡동'], ['1168011000', '압구정동']] as const)
+        for (const fv of ['now', 'plan'] as const)
+          await step(`P37 성능 ${name} ${fv}`, async () => {
+            await go(`/analyze/map?bjd=${bjd}${fv === 'plan' ? '&fv=plan' : ''}`, 1280, 1, { view: '2d', futureView: fv }, { prefs: { mapView: '2d' } });
+            const geoBefore = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('future-buildings')).length`);
+            await evalJs(`document.querySelector('[data-testid="view-3d"]')?.click(); true`);
+            const t1 = Date.now();
+            let r: { ms: number; dongs: string[] } | null = null;
+            while (Date.now() - t1 < 30_000 && !(r = await evalJs<{ ms: number; dongs: string[] } | null>(`window.__propedia3d ?? null`))) await sleep(250);
+            if (!r) throw new Error('3D 첫 그림 시간을 받지 못했어요');
+            perf.push({ name, view: fv, ms: r.ms, dongs: r.dongs.length, futureGeoBefore3d: geoBefore });
+            console.log(`[P37 성능] ${name} ${fv}: 클릭 → 첫 idle ${r.ms}ms · 동 ${r.dongs.length}곳 · 3D 전 미래 도형 요청 ${geoBefore}`);
+          });
+      writeReport(path.join(ROOT, 'docs', 'review', 'VIEW_P37.md'), p37Markdown(rows, perf, drawn), mode);
+      const bad = rows.filter((r) => p33RowProblems(r).length);
+      if (bad.length || perf.length < 6) {
+        process.exitCode = 1;
+        console.error(`P37 캡처 검사 실패 ${bad.length}건, 성능 ${perf.length}/6(docs/review/VIEW_P37.md)`);
+      } else console.log(`P37 미래 건물 캡처 ${rows.length}건 통과, 성능 6건`);
+    }
+
     // P35: 3D 버튼([2D | 3D])이 배경 지도 버튼 위에 생겨 같은 조합을 3D 버튼까지 넣어 다시 잰다(REVIEW_ONLY=p35도 돈다)
-    if (runs('p31', 'p35')) {
+    // P37: 보기 시점 버튼([지금 | 계획대로 지어지면], 가상 예시 모드라 늘 보임)까지 넣어 다시 잰다(REVIEW_ONLY=p37도 돈다)
+    if (runs('p31', 'p35', 'p37')) {
       const rows: P31StackRow[] = [];
       for (const width of P31_WIDTHS)
         for (const scale of P31_SCALES)
@@ -893,7 +1035,7 @@ async function main(): Promise<void> {
               const t1 = Date.now();
               while (
                 !(await evalJs<boolean>(
-                  `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3`,
+                  `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="future-view-toggle"]')`,
                 )) &&
                 Date.now() - t1 < 25_000
               )
@@ -1508,6 +1650,9 @@ export interface P31StackRow {
     collapsedBar: Rect | null;
     /** P35 [2D | 3D] 버튼 묶음(3D 자료가 있는 화면 검사용 빌드에서만 보인다) */
     viewToggle?: Rect | null;
+    /** P37 보기 시점 버튼([지금 | 계획대로 지어지면])·좌측 패널 */
+    futureToggle?: Rect | null;
+    leftPanel?: Rect | null;
     pageOverflow: number;
   } | null;
 }
@@ -1532,6 +1677,7 @@ export const P31_STACK_PROBE = `(() => {
     basemap: r('[data-testid="basemap-switch"]'), inspector: r('[data-testid="right-panel"]'), collapseBtn: r('[data-testid="inspector-collapse"]'),
     collapsedBar: r('[data-testid="inspector-collapsed"]'),
     viewToggle: r('[data-testid="view-toggle-wrap"]'),
+    futureToggle: r('[data-testid="future-view-toggle"]'), leftPanel: r('[data-testid="left-panel"]'),
     pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 })()`;
@@ -1549,6 +1695,12 @@ export function p31StackProblems(r: P31StackRow): string[] {
   if (rectsOverlap(p.viewToggle ?? null, p.inspector)) out.push('3D 버튼 ↔ 인스펙터 겹침');
   if (rectsOverlap(p.viewToggle ?? null, p.collapsedBar)) out.push('3D 버튼 ↔ 접힌 인스펙터 막대 겹침');
   if (rectsOverlap(p.viewToggle ?? null, p.basemap)) out.push('3D 버튼 ↔ 배경 지도 버튼 겹침');
+  // P37: 보기 시점 버튼(가상 예시 모드 빌드에서 늘 보임)
+  if (p.futureToggle !== undefined) {
+    if (!p.futureToggle) out.push('보기 시점 버튼 없음(가상 예시 모드 빌드 dist-review로 돌렸는지 확인)');
+    for (const [k, label] of [['collapseBtn', '인스펙터 접기 버튼'], ['inspector', '인스펙터'], ['collapsedBar', '접힌 인스펙터 막대'], ['basemap', '배경 지도 버튼'], ['viewToggle', '3D 버튼'], ['leftPanel', '좌측 패널']] as const)
+      if (rectsOverlap(p.futureToggle ?? null, (p[k] as Rect | null | undefined) ?? null)) out.push(`보기 시점 버튼 ↔ ${label} 겹침`);
+  }
   if (p.pageOverflow > 0) out.push(`문서 가로 넘침 ${p.pageOverflow}px`);
   if (p.bar === 0) out.push('조건 칩 바 없음');
   return out;
@@ -1636,6 +1788,70 @@ export function p33Markdown(rows: readonly P33ShotRow[]): string {
     '| 캡처 | 무엇 | 가로 넘침 | 없던 요소 | 문제 |',
     '|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow || r.offenders.length ? '있음' : '없음'} | ${r.missing.join(', ') || '–'} | ${p33RowProblems(r).join('; ') || '없음'} |`),
+    '',
+  ].join('\n');
+}
+
+// ── P37 미래 건물(가상 예시 모드) 캡처·성능 ───────────────────────
+/** 화면 검사에서 "실제 자료" 모양을 찍을 때 넣는 키(가상 예시 모드 빌드 안에서만 읽음, src/features/map/future/ids.ts와 같은 값) */
+export const P37_REAL_KEY = 'propedia-review-real-future';
+export interface P37PerfRow {
+  name: string;
+  view: 'now' | 'plan';
+  ms: number;
+  dongs: number;
+  /** 3D를 켜기 전(2D) 미래 도형 파일 요청 수 — 지금 보기면 0이어야 함 */
+  futureGeoBefore3d: number;
+}
+export interface P37Drawn {
+  fillA: number;
+  fillB: number;
+  /** 화면에 그려진 철거 흐리게 건물 수(같은 건물이 타일 경계로 둘로 나뉠 수 있어 id로 셈) */
+  demolish: number;
+  labels: number;
+}
+/** 지금 화면에 그려진 미래 덩어리(A·B)·철거 흐리게 건물·라벨 수(?debug=1의 window.__propediaMap) */
+export const P37_DRAWN_PROBE = `(() => {
+  const m = window.__propediaMap;
+  const ids = (layer, key) => m && m.getLayer(layer) ? new Set(m.queryRenderedFeatures({ layers: [layer] }).map((f) => f.properties[key])) : new Set();
+  const fill = m && m.getLayer('future-fill') ? m.queryRenderedFeatures({ layers: ['future-fill'] }) : [];
+  return {
+    fillA: new Set(fill.filter((f) => f.properties.precision === 'A').map((f) => f.properties.fid)).size,
+    fillB: new Set(fill.filter((f) => f.properties.precision === 'B').map((f) => f.properties.fid)).size,
+    demolish: ids('bld-demolish', 'id').size,
+    labels: document.querySelectorAll('[data-testid="future-label"]').length,
+  };
+})()`;
+export function p37Markdown(rows: readonly P33ShotRow[], perf: readonly P37PerfRow[], drawn: P37Drawn | null): string {
+  const bad = rows.filter((r) => p33RowProblems(r).length).length;
+  const byName = [...new Set(perf.map((p) => p.name))];
+  const ms = (n: string, v: 'now' | 'plan') => perf.find((p) => p.name === n && p.view === v)?.ms;
+  return [
+    '# P37 미래 건물 캡처·3D 첫 그림 시간',
+    '',
+    '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p37`)가 화면 검사용 빌드(가상 예시 모드, tests/fixtures/future-view)로 찍는다.',
+    '자료 대기·자료 0건 모양은 같은 빌드에서 실제 자료로 바꿔(검사 키) 찍는다. 캡처는 docs/screens/review/p37-*.png(git에 넣지 않음).',
+    `검사 ${rows.length}건 · 문제 ${bad}건.`,
+    '',
+    '| 캡처 | 무엇 | 가로 넘침 | 문제 요소 | 문제 |',
+    '|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow || r.offenders.length ? '있음' : '없음'} | ${r.missing.join(', ') || '–'} | ${p33RowProblems(r).join('; ') || '없음'} |`),
+    '',
+    '## 가상 예시에서 그린 수(역삼동, 3D 계획 보기)',
+    '',
+    drawn ? `덩어리 A ${drawn.fillA} · B ${drawn.fillB}(동) · 철거 흐리게 건물 ${drawn.demolish} · 라벨 ${drawn.labels}` : '측정 못 함',
+    '',
+    '## 3D 첫 그림 시간(클릭 → 첫 idle, ms)',
+    '',
+    '| 동 | 지금 | 계획 | 차이 |',
+    '|---|---:|---:|---:|',
+    ...byName.map((n) => {
+      const a = ms(n, 'now');
+      const b = ms(n, 'plan');
+      return `| ${n} | ${a ?? '–'} | ${b ?? '–'} | ${a !== undefined && b !== undefined ? b - a : '–'} |`;
+    }),
+    '',
+    `3D를 켜기 전 미래 도형 요청: 지금 보기 ${perf.filter((p) => p.view === 'now').map((p) => p.futureGeoBefore3d).join('·') || '–'}(0이어야 함), 계획 보기 ${perf.filter((p) => p.view === 'plan').map((p) => p.futureGeoBefore3d).join('·') || '–'}.`,
     '',
   ].join('\n');
 }

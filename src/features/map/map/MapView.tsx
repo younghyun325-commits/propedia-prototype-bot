@@ -81,7 +81,8 @@ import { readyMarkers, READY_ATTR } from '../three/ready'
 import { buildingClickAction } from '../three/popup'
 import type { PopupState } from '../three/Buildings3D'
 import { loadFutureProjects } from '../future/loader'
-import { demolishIds, drawableProjects, isExistingLayerProject, projectLabels } from '../future/model'
+import { demolishIds, drawableProjects, projectLabels } from '../future/model'
+import { selectFutureProject } from '../future/select'
 import { FUTURE_LAYERS } from '../future/ids'
 import { FutureNotice } from '../future/Notice'
 
@@ -791,20 +792,20 @@ export default function MapView({ insets }: { insets: Insets }) {
   }, [loaded])
 
   // P37 B-4: 미래 사업 고르기. 지금 지도 사업과 같은 곳(도형 출처 propedia_projects, id = project_key)이면 그 사업 카드의 '미래 모습' 섹션을 펼쳐 연다(새 결정 4)
-  const propediaRef = useRef(propedia)
-  propediaRef.current = propedia
   const selectFuture = useCallback((id: string) => {
-    const st = useMapStore.getState()
-    const p = drawableProjects(st.future.file).find((x) => x.id === id)
-    const existing = p && isExistingLayerProject(p)
-      ? propediaRef.current.project?.features.find((f) => (f.properties as { project_key?: string }).project_key === id)
-      : undefined
     setPick(null)
-    if (existing) {
-      st.select(parseSelected(String(existing.properties.id)))
-      st.setFutureSectionOpen(true)
-    } else st.select({ kind: 'future', id })
+    selectFutureProject(id)
   }, [setPick])
+  // 지금 지도 사업 도형 id → project_key(같은 곳 판정·카드 '미래 모습' 섹션용)
+  const projectFeatures = propedia.project?.features
+  useEffect(() => {
+    const m: Record<string, string> = {}
+    for (const f of projectFeatures ?? []) {
+      const k = (f.properties as { project_key?: string }).project_key
+      if (k) m[String(f.properties.id)] = k
+    }
+    useMapStore.getState().setProjectKeys(m)
+  }, [projectFeatures])
 
   // ---- 패널 상태 → 지도 (setLayoutProperty·setPaintProperty·setFilter, 다시 그리지 않음)
   // 스타일을 다시 만드는 중(데이터를 나중에 받아 setStyle)에 상태가 바뀌면 건너뛴 것을 기억했다가 스타일이 다 들어오면 다시 건다

@@ -12,7 +12,8 @@ export function FutureNotice({ projects, insets }: { projects: readonly Pick<Fut
     <div
       role="note"
       data-testid="future-notice"
-      className="glass pointer-events-none absolute flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-xs"
+      // 범례(z-10)가 길게 펼쳐져도 고지가 가려지지 않게 그 위(z-20). 누르는 요소가 없어 지도 조작을 막지 않음(pointer-events-none)
+      className="glass pointer-events-none absolute z-20 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-xs"
       style={{
         bottom: insets.bottom + 40,
         left: `calc(${insets.left}px + (100% - ${insets.left + insets.right}px) / 2)`,

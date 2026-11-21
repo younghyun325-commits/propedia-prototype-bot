@@ -32,26 +32,32 @@ export default function FutureLayer({ getMap, loaded, view, is3d, onDrawn }: Fut
   const stateRef = useRef({ view, is3d })
   stateRef.current = { view, is3d }
 
+  // isStyleLoaded()는 소스(3D 건물 등)를 받는 동안 false라 그것으로 막지 않는다 — 레이어가 있으면 보이기만 바꾼다
   const applyVisibility = () => {
     const map = getMap()
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
     const v = futureVisibility(stateRef.current.view, stateRef.current.is3d)
     if (map.getLayer(FUTURE_LAYERS.fill)) map.setLayoutProperty(FUTURE_LAYERS.fill, 'visibility', v.fill ? 'visible' : 'none')
     if (map.getLayer(FUTURE_LAYERS.outline)) map.setLayoutProperty(FUTURE_LAYERS.outline, 'visibility', v.outline ? 'visible' : 'none')
     onDrawn(v.outline && map.getSource(FUTURE_SOURCE) ? distinctProjects(data.current) : 0)
   }
 
-  /** 소스·레이어가 없으면 넣는다(스타일을 다시 만든 뒤에도) */
+  /** 소스·레이어가 없으면 넣는다(스타일을 다시 만든 뒤에도). 스타일을 아직 바꾸는 중이라 넣지 못하면 다음 idle에 한 번 더 */
   const ensure = () => {
     const map = getMap()
-    if (!map || !map.isStyleLoaded() || !data.current) return
-    if (!map.getSource(FUTURE_SOURCE)) map.addSource(FUTURE_SOURCE, { type: 'geojson', data: data.current as never, promoteId: 'fid' })
-    const v = futureVisibility(stateRef.current.view, stateRef.current.is3d)
-    for (const spec of futureLayers()) {
-      if (map.getLayer(spec.id)) continue
-      const before = (spec.id === FUTURE_LAYERS.fill ? FUTURE_FILL_BEFORE : FUTURE_OUTLINE_BEFORE).find((id) => map.getLayer(id))
-      const on = spec.id === FUTURE_LAYERS.fill ? v.fill : v.outline
-      map.addLayer({ ...spec, layout: { visibility: on ? 'visible' : 'none' } } as never, before)
+    if (!map || !data.current) return
+    try {
+      if (!map.getSource(FUTURE_SOURCE)) map.addSource(FUTURE_SOURCE, { type: 'geojson', data: data.current as never, promoteId: 'fid' })
+      const v = futureVisibility(stateRef.current.view, stateRef.current.is3d)
+      for (const spec of futureLayers()) {
+        if (map.getLayer(spec.id)) continue
+        const before = (spec.id === FUTURE_LAYERS.fill ? FUTURE_FILL_BEFORE : FUTURE_OUTLINE_BEFORE).find((id) => map.getLayer(id))
+        const on = spec.id === FUTURE_LAYERS.fill ? v.fill : v.outline
+        map.addLayer({ ...spec, layout: { visibility: on ? 'visible' : 'none' } } as never, before)
+      }
+    } catch {
+      map.once('idle', ensure)
+      return
     }
     applyVisibility()
   }

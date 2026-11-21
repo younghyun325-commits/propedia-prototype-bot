@@ -71,6 +71,8 @@ export type MapState = {
   futureDrawn: number
   /** P37 B-4 지도에서 미래 덩어리를 눌러 연 지금 사업 카드: '미래 모습' 섹션을 펼쳐 둔다 */
   futureSectionOpen: boolean
+  /** P37 새 결정 4: 지금 지도 사업 도형 id(project:1) → project_key(propedia_projects.geojson). MapView가 레이어를 받으면 채운다 */
+  projectKeys: Record<string, string>
   // ---- URL과 동기화하는 상태 (state/url.ts)
   layers: LayerStates
   basemap: BasemapId
@@ -123,6 +125,7 @@ export type MapState = {
   setFuture: (a: FutureAvailability) => void
   setFutureDrawn: (n: number) => void
   setFutureSectionOpen: (v: boolean) => void
+  setProjectKeys: (m: Record<string, string>) => void
   setLayerVisible: (id: PanelLayerId, v: boolean) => void
   setLayersVisible: (ids: PanelLayerId[], v: boolean) => void
   setLayerOpacity: (id: PanelLayerId, pct: number) => void
@@ -198,6 +201,7 @@ export const useMapStore = create<MapState>()((set) => {
     future: { status: 'checking', file: null },
     futureDrawn: 0,
     futureSectionOpen: false,
+    projectKeys: {},
     panelTab: 'dong',
     hovered: null,
     paletteOpen: false,
@@ -250,6 +254,8 @@ export const useMapStore = create<MapState>()((set) => {
     setFuture: (future) => set((s) => ({ future, ...(future.status === 'none' && s.futureView === 'plan' ? { futureView: 'now' as const } : {}) })),
     setFutureDrawn: (futureDrawn) => set((s) => (s.futureDrawn === futureDrawn ? {} : { futureDrawn })),
     setFutureSectionOpen: (futureSectionOpen) => set({ futureSectionOpen }),
+    setProjectKeys: (projectKeys) =>
+      set((s) => (JSON.stringify(s.projectKeys) === JSON.stringify(projectKeys) ? {} : { projectKeys })),
     // 편의시설 행·그룹 켜기는 '6분류 모두 켜기·끄기'와 같다 (P19-1)
     setLayerVisible: (id, v) =>
       set((s) =>

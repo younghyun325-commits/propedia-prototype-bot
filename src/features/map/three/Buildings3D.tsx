@@ -76,25 +76,34 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     }
   }
 
-  /** 소스·레이어가 없으면 넣는다(스타일을 다시 만든 뒤에도). 있으면 그대로 */
+  /**
+   * 소스·레이어가 없으면 넣는다(스타일을 다시 만든 뒤에도). 있으면 그대로.
+   * P37: isStyleLoaded()는 다른 소스(미래 도형 등)를 받는 동안에도 false라 그것으로 막으면 3D 건물이 영영 들어가지 않을 수 있다 —
+   * 넣어 보고, 스타일을 아직 바꾸는 중이라 넣지 못하면 다음 idle에 한 번 더.
+   */
   const ensure = () => {
     const map = getMap()
     const st = stateRef.current
-    if (!map || !map.isStyleLoaded() || !merged.current || !st.bjd) return
+    if (!map || !merged.current || !st.bjd) return
     let added = false
-    if (!map.getSource(BLD_SOURCE)) {
-      map.addSource(BLD_SOURCE, { type: 'geojson', data: merged.current.fc as never, promoteId: 'id' })
-      added = true
-    }
-    const before = BLD_BEFORE.find((id) => map.getLayer(id))
-    // P37: 지금 건물 → 철거 표시(bld-demolish) → 미래 덩어리 순서. 철거 id가 있으면 지금 건물 레이어 필터에서 뺀다
-    const filters = dongFilters(st.bjd, st.demolish)
-    for (const spec of [...buildingLayers(st.bjd, st.complexId), demolishLayer(st.demolish)]) {
-      if (map.getLayer(spec.id)) continue
-      const f = filters[spec.id]
-      const vis = st.active && (spec.id !== BLD_DEMOLISH || st.demolish.length > 0) ? 'visible' : 'none'
-      map.addLayer({ ...spec, ...(f ? { filter: f } : {}), layout: { visibility: vis } } as never, before)
-      added = true
+    try {
+      if (!map.getSource(BLD_SOURCE)) {
+        map.addSource(BLD_SOURCE, { type: 'geojson', data: merged.current.fc as never, promoteId: 'id' })
+        added = true
+      }
+      const before = BLD_BEFORE.find((id) => map.getLayer(id))
+      // P37: 지금 건물 → 철거 표시(bld-demolish) → 미래 덩어리 순서. 철거 id가 있으면 지금 건물 레이어 필터에서 뺀다
+      const filters = dongFilters(st.bjd, st.demolish)
+      for (const spec of [...buildingLayers(st.bjd, st.complexId), demolishLayer(st.demolish)]) {
+        if (map.getLayer(spec.id)) continue
+        const f = filters[spec.id]
+        const vis = st.active && (spec.id !== BLD_DEMOLISH || st.demolish.length > 0) ? 'visible' : 'none'
+        map.addLayer({ ...spec, ...(f ? { filter: f } : {}), layout: { visibility: vis } } as never, before)
+        added = true
+      }
+    } catch {
+      map.once('idle', ensure)
+      return
     }
     if (added) applyStates()
   }
@@ -171,19 +180,20 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, active, bjd, manifest])
 
-  // 보이기·숨기기(2D로 돌아가면 숨김, 파일은 메모리에 남김)
+  // 보이기·숨기기(2D로 돌아가면 숨김, 파일은 메모리에 남김). P37: 다른 소스를 받는 중이어도 레이어가 있으면 바꾼다(isStyleLoaded로 막지 않음)
   useEffect(() => {
     const map = getMap()
-    if (!loaded || !map || !map.isStyleLoaded()) return
+    if (!loaded || !map) return
     for (const id of BLD_LAYER_IDS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', active ? 'visible' : 'none')
     if (!active) setBuildingsLoaded([])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, active])
 
-  // 동이 바뀌거나 보기 시점(철거 목록)이 바뀌면 필터만(건물 파일을 다시 받지 않음)
+  // 동이 바뀌거나 보기 시점(철거 목록)이 바뀌면 필터만(건물 파일을 다시 받지 않음).
+  // P37: isStyleLoaded()는 건물 소스를 받는 동안 false라 그것으로 막지 않는다(레이어가 있으면 필터만 바꾼다)
   useEffect(() => {
     const map = getMap()
-    if (!loaded || !map || !bjd || !map.isStyleLoaded()) return
+    if (!loaded || !map || !bjd) return
     const ids = stateRef.current.demolish
     for (const [id, f] of Object.entries(dongFilters(bjd, ids))) if (map.getLayer(id)) map.setFilter(id, f as never)
     if (map.getLayer(BLD_DEMOLISH)) {
@@ -196,7 +206,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
   // 고른 단지 테두리
   useEffect(() => {
     const map = getMap()
-    if (!loaded || !map || !map.isStyleLoaded() || !map.getLayer(BLD_LAYERS.selected)) return
+    if (!loaded || !map || !map.getLayer(BLD_LAYERS.selected)) return
     map.setFilter(BLD_LAYERS.selected, selectedFilter(complexId) as never)
   }, [loaded, complexId, getMap])
 
