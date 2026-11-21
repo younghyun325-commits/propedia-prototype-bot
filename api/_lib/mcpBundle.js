@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: c688fc2d25072c3642ce8fda0a345b6fb6663dc176634ab1472afee5b30d16ed
-// inputs: src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: b335aa4ec044b0932f0d06c878fcfb53dff0bd0d96fb5ab5129a79d988bed7d9
+// inputs: api/_lib/connectStore.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -892,7 +892,10 @@ var dongCodeOf = (input) => {
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
+var LINK_MAX_INPUT = 2e4;
+var LINK_SOURCES = ["said", "llm", "user"];
 var SRC_CODE = { said: "s", llm: "l", user: "u" };
+var CODE_SRC = { s: "said", l: "llm", u: "user" };
 var DROP_REASON_TEXT = {
   unknown_key: "모르는 항목이에요",
   not_allowed: "돈·대출 정보는 링크로 받지 않아요",
@@ -979,7 +982,18 @@ function b64urlEncode(text) {
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+function b64urlDecode(s) {
+  try {
+    const norm = s.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(norm + "=".repeat((4 - norm.length % 4) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
 var PREF_CODE = { must: "m", nice: "n", off: "x" };
+var CODE_PREF = { m: "must", n: "nice", x: "off" };
 function encodeLink(entries) {
   const obj = {};
   for (const key of Object.keys(SHORT_KEYS)) {
@@ -993,6 +1007,84 @@ function encodeLink(entries) {
 }
 function conditionLinkUrl(origin, entries) {
   return `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=${encodeLink(entries)}`;
+}
+function extractLinkPayload(input) {
+  const m2 = /(?:^|[#&?\s])c=([A-Za-z0-9._~%-]+)/.exec(input.trim());
+  if (m2) {
+    try {
+      return decodeURIComponent(m2[1]);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+function acceptEntry(key, value, s, out) {
+  if (!fieldDef(key) || !conditionDef(key)) {
+    out.dropped.push({ key, reason: "unknown_key" });
+    return;
+  }
+  if (!isLinkableKey(key)) {
+    out.dropped.push({ key, reason: "not_allowed" });
+    return;
+  }
+  if (typeof s !== "string" || !LINK_SOURCES.includes(s)) {
+    out.dropped.push({ key, reason: "bad_source" });
+    return;
+  }
+  const v = formToProfileValueDetailed(key, value);
+  if (v.outside.length) out.dropped.push({ key, reason: "outside_gangnam" });
+  if (!v.ok) {
+    if (v.reason !== "outside_gangnam") out.dropped.push({ key, reason: v.reason });
+    return;
+  }
+  out.entries[key] = { value: v.value, s };
+}
+function readConditionLink(input) {
+  if (!input || !input.trim()) return { ok: false, reason: "empty" };
+  if (input.length > LINK_MAX_INPUT) return { ok: false, reason: "too_long" };
+  const payload = extractLinkPayload(input) ?? input.trim();
+  if (payload.startsWith(`${LINK_VERSION}.`)) {
+    const json3 = b64urlDecode(payload.slice(2));
+    if (json3 === null) return { ok: false, reason: "bad_format" };
+    let obj2;
+    try {
+      obj2 = JSON.parse(json3);
+    } catch {
+      return { ok: false, reason: "bad_format" };
+    }
+    if (!obj2 || typeof obj2 !== "object" || Array.isArray(obj2)) return { ok: false, reason: "bad_format" };
+    const out2 = { version: 2, entries: {}, dropped: [] };
+    for (const [short, pair] of Object.entries(obj2)) {
+      const key = LONG_KEYS[short];
+      if (!key) {
+        out2.dropped.push({ key: short, reason: "unknown_key" });
+        continue;
+      }
+      if (!Array.isArray(pair) || pair.length !== 2) {
+        out2.dropped.push({ key, reason: "bad_value" });
+        continue;
+      }
+      const [raw, code] = pair;
+      const value = isPrefKey(key) ? typeof raw === "string" ? CODE_PREF[raw] : void 0 : raw;
+      acceptEntry(key, value, typeof code === "string" ? CODE_SRC[code] : void 0, out2);
+    }
+    return { ok: true, link: out2 };
+  }
+  const json2 = b64urlDecode(payload);
+  if (json2 === null) return { ok: false, reason: "bad_format" };
+  let obj;
+  try {
+    obj = JSON.parse(json2);
+  } catch {
+    return { ok: false, reason: "bad_format" };
+  }
+  const o = obj;
+  if (!o || typeof o !== "object" || o.v !== 1) return { ok: false, reason: "bad_format" };
+  const out = { version: 1, entries: {}, dropped: [] };
+  if (o.fields && typeof o.fields === "object" && !Array.isArray(o.fields))
+    for (const [key, value] of Object.entries(o.fields)) acceptEntry(key, value, "llm", out);
+  return { ok: true, link: out };
 }
 
 // src/store/sections.ts
@@ -3440,7 +3532,7 @@ function regulationImpact(input, reg, today) {
 // src/lib/landPermit.ts
 var PERMIT_ZONE_RE = /토지거래(계약에\s*관한)?\s*허가/;
 function hasPermitZone(zones) {
-  return (zones ?? []).some((z7) => PERMIT_ZONE_RE.test(z7));
+  return (zones ?? []).some((z8) => PERMIT_ZONE_RE.test(z8));
 }
 var OTHER_PERMIT_TEXT = "토지이용계획 자료에도 토지거래허가구역 표시가 있어요. 이 자료만으로는 서울 전역 아파트 지정인지 다른 지정인지 알 수 없어요.";
 var UNKNOWN_TEXT = "이 필지의 건물 종류를 확인하지 못했어요. 아파트, 그리고 아파트 단지 안의 연립·다세대는 대상이고, 단지 밖의 단독·다세대·상가·빈 땅은 대상이 아니에요.";
@@ -4143,7 +4235,8 @@ var FORM_GUIDE = [
   "모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.",
   "값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).",
   "보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.",
-  "build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요."
+  "build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요.",
+  "사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요."
 ];
 var TOOL_TEXT = {
   get_condition_form: {
@@ -4161,8 +4254,13 @@ var TOOL_TEXT = {
   get_complex: {
     title: "단지 한 곳 보기",
     description: "단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요."
+  },
+  send_conditions: {
+    title: "연결 코드로 조건 보내기",
+    description: "사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요."
   }
 };
+var ConnectCodeInputSchema = z5.string().min(6).max(20).regex(/^[\d\s-]+$/, "숫자 6자리 코드예요");
 var FieldInput = z5.strictObject({ value: z5.unknown(), said: z5.boolean().optional() });
 var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
 var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
@@ -4345,9 +4443,222 @@ function httpDataLoader(fetchFn = fetch, opts2 = {}) {
   };
 }
 
+// src/mcp/connect.ts
+import { z as z7 } from "zod";
+
+// api/_lib/connectStore.ts
+var CONNECT_TTL_SEC = 600;
+var KEY_SESSION = (code) => `pc:s:${code}`;
+var KEY_CONDITIONS = (code) => `pc:c:${code}`;
+var KEY_RATE = (scope) => `pc:r:${scope}`;
+async function sha256Hex(text) {
+  const buf = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+var UpstashError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "UpstashError";
+  }
+};
+var UpstashConnectStore = class {
+  constructor(url, token, fetchFn = fetch) {
+    this.token = token;
+    this.fetchFn = fetchFn;
+    this.url = url.replace(/\/+$/, "");
+  }
+  token;
+  fetchFn;
+  url;
+  async cmd(...args) {
+    const r = await this.fetchFn(this.url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      body: JSON.stringify(args.map(String))
+    });
+    let body = {};
+    try {
+      body = await r.json();
+    } catch {
+      throw new UpstashError(`저장소 응답을 읽지 못했어요(HTTP ${r.status})`);
+    }
+    if (!r.ok || body.error !== void 0) throw new UpstashError(`저장소 명령(${String(args[0])})이 실패했어요(HTTP ${r.status})`);
+    return body.result ?? null;
+  }
+  async createSession(code, secretHash, ttlSec) {
+    return await this.cmd("SET", KEY_SESSION(code), secretHash, "EX", ttlSec, "NX") === "OK";
+  }
+  async putConditions(code, payload) {
+    const ttl = Number(await this.cmd("TTL", KEY_SESSION(code)));
+    if (!(ttl > 0)) return "no-session";
+    const ok = await this.cmd("SET", KEY_CONDITIONS(code), payload, "EX", ttl, "NX");
+    return ok === "OK" ? "ok" : "locked";
+  }
+  async takeConditions(code, secretHash) {
+    const h = await this.cmd("GET", KEY_SESSION(code));
+    if (typeof h !== "string" || h !== secretHash) return { status: "gone" };
+    const payload = await this.cmd("GETDEL", KEY_CONDITIONS(code));
+    if (typeof payload !== "string") return { status: "waiting" };
+    await this.cmd("DEL", KEY_SESSION(code));
+    return { status: "ready", payload };
+  }
+  async hit(key, limit, windowSec) {
+    const k = KEY_RATE(key);
+    const n = Number(await this.cmd("INCR", k));
+    if (n === 1) await this.cmd("EXPIRE", k, windowSec);
+    return n <= limit;
+  }
+};
+function connectStoreFromEnv(env, fetchFn = fetch) {
+  const url = env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) return null;
+  return new UpstashConnectStore(url, token, fetchFn);
+}
+
+// src/mcp/connect.ts
+var CONNECT_CODE_LEN = 6;
+var ISSUE_RETRIES = 5;
+var CONNECT_MAX_BODY = 8 * 1024;
+var RATE = {
+  issuePerMin: 5,
+  sendPerMin: 10,
+  sendPerDay: 100
+};
+var SEND_TEXT = {
+  ok: (filled, dropped) => `보냈어요. 앱 화면에서 '받은 조건 보기'를 눌러 확인해 주세요. 채운 항목 ${filled}개, 버린 항목 ${dropped}개.`,
+  notFound: "코드를 찾지 못했어요. 앱에서 새 코드를 받아 다시 알려 주세요.",
+  used: "이 코드는 이미 쓰였어요. 앱에서 새 코드를 받아 주세요.",
+  rateLimited: "잠시 뒤 다시 해 주세요.",
+  disabled: "연결 코드 기능이 아직 켜지지 않았어요. 조건 링크(build_condition_link)를 써 주세요.",
+  empty: "보낼 수 있는 조건이 하나도 없어요. 버린 항목을 확인해 주세요."
+};
+function normalizeCode(input) {
+  const t = input.replace(/[\s-]/g, "");
+  return new RegExp(`^\\d{${CONNECT_CODE_LEN}}$`).test(t) ? t : null;
+}
+function randomCode(rand = (n) => globalThis.crypto.getRandomValues(new Uint32Array(n))) {
+  const max = 10 ** CONNECT_CODE_LEN;
+  const limit = Math.floor(4294967296 / max) * max;
+  for (; ; ) {
+    const v = rand(1)[0];
+    if (v < limit) return String(v % max).padStart(CONNECT_CODE_LEN, "0");
+  }
+}
+function randomSecret() {
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+var minuteOf = (ms) => Math.floor(ms / 6e4);
+var dayOf = (ms) => Math.floor(ms / 864e5);
+async function issueCode(store2, ip, now, opts2 = {}) {
+  if (!await store2.hit(`${ip}:issue:${minuteOf(now)}`, RATE.issuePerMin, 60)) return { ok: false, reason: "rate_limited" };
+  const secret = randomSecret();
+  const hash = await sha256Hex(secret);
+  for (let i = 0; i < ISSUE_RETRIES; i++) {
+    const code = (opts2.code ?? randomCode)();
+    if (await store2.createSession(code, hash, CONNECT_TTL_SEC))
+      return { ok: true, out: { code, secret, expiresAt: new Date(now + CONNECT_TTL_SEC * 1e3).toISOString() } };
+  }
+  return { ok: false, reason: "busy" };
+}
+async function takeCode(store2, code, secret) {
+  const r = await store2.takeConditions(code, await sha256Hex(secret));
+  if (r.status !== "ready" || !r.payload) return { status: r.status === "ready" ? "gone" : r.status };
+  const link = readConditionLink(r.payload);
+  if (!link.ok) return { status: "gone" };
+  return { status: "ready", fields: link.link.entries, dropped: link.link.dropped };
+}
+async function sendToCode(store2, rawCode, entries, dropped, ip, now) {
+  const out = (status, message, filled = 0) => ({ status, message, filled, dropped });
+  if (!store2) return out("disabled", SEND_TEXT.disabled);
+  const okMin = await store2.hit(`${ip}:send:${minuteOf(now)}`, RATE.sendPerMin, 60);
+  const okDay = await store2.hit(`${ip}:send:d${dayOf(now)}`, RATE.sendPerDay, 86400);
+  if (!okMin || !okDay) return out("rate_limited", SEND_TEXT.rateLimited);
+  const code = normalizeCode(rawCode);
+  if (!code) return out("not_found", SEND_TEXT.notFound);
+  const n = Object.keys(entries).length;
+  if (!n) return out("empty", SEND_TEXT.empty);
+  const r = await store2.putConditions(code, encodeLink(entries));
+  if (r === "no-session") return out("not_found", SEND_TEXT.notFound);
+  if (r === "locked") return out("used", SEND_TEXT.used);
+  return out("ok", SEND_TEXT.ok(n, dropped.length), n);
+}
+var TakeBodySchema = z7.strictObject({
+  code: z7.string().regex(/^\d{6}$/),
+  secret: z7.string().regex(/^[A-Za-z0-9_-]{43}$/)
+});
+function clientIp(req) {
+  const real = req.headers.get("x-real-ip")?.trim();
+  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return fwd || real || "unknown";
+}
+var isLocalOrigin = (o) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+function allowedAppOrigin(origin, deps) {
+  if (!origin) return true;
+  const prod = (deps.publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, "");
+  const list = deps.allowedOrigins && deps.allowedOrigins.length ? deps.allowedOrigins.map((x) => x.trim().replace(/\/+$/, "")) : [prod];
+  return list.includes(origin) || (!deps.allowedOrigins || !deps.allowedOrigins.length) && isLocalOrigin(origin);
+}
+var json = (status, body, origin) => {
+  const h = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", Vary: "Origin" };
+  if (origin) {
+    h["Access-Control-Allow-Origin"] = origin;
+    h["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    h["Access-Control-Allow-Headers"] = "Content-Type";
+    h["Access-Control-Max-Age"] = "600";
+  }
+  return new Response(body === null ? null : JSON.stringify(body), { status, headers: h });
+};
+async function readBody(req) {
+  if (Number(req.headers.get("content-length") ?? "0") > CONNECT_MAX_BODY) return { ok: false, status: 413 };
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > CONNECT_MAX_BODY) return { ok: false, status: 413 };
+  if (!raw.trim()) return { ok: true, value: {} };
+  try {
+    return { ok: true, value: JSON.parse(raw) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+async function handleConnectRequest(req, route, deps) {
+  const t0 = Date.now();
+  const now = (deps.now ?? Date.now)();
+  const origin = req.headers.get("origin");
+  const done = (status, body2) => {
+    deps.log?.({ route, status, ms: Date.now() - t0 });
+    return json(status, body2, origin && allowedAppOrigin(origin, deps) ? origin : null);
+  };
+  if (!allowedAppOrigin(origin, deps)) return done(403, { error: "이 주소에서는 부를 수 없어요" });
+  if (req.method === "OPTIONS") return done(204, null);
+  if (route === "status") {
+    if (req.method !== "GET") return done(405, { error: "GET만 받아요" });
+    return done(200, { enabled: !!deps.store });
+  }
+  if (req.method !== "POST") return done(405, { error: "POST만 받아요" });
+  const body = await readBody(req);
+  if (!body.ok) return done(body.status, { error: body.status === 413 ? "요청이 너무 커요(8KB 이하)" : "요청을 읽지 못했어요" });
+  if (!deps.store) return done(404, { error: "연결 코드 기능이 꺼져 있어요", enabled: false });
+  try {
+    if (route === "issue") {
+      if (Object.keys(body.value ?? {}).length) return done(400, { error: "본문 없이 보내 주세요" });
+      const r = await issueCode(deps.store, clientIp(req), now);
+      if (!r.ok) return done(r.reason === "rate_limited" ? 429 : 503, { error: "잠시 뒤 다시 해 주세요" });
+      return done(200, r.out);
+    }
+    const p = TakeBodySchema.safeParse(body.value);
+    if (!p.success) return done(400, { error: "코드 형식이 맞지 않아요" });
+    return done(200, await takeCode(deps.store, p.data.code, p.data.secret));
+  } catch {
+    return done(503, { error: "잠시 뒤 다시 해 주세요" });
+  }
+}
+
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
-var MCP_SERVER_VERSION = "0.41.0";
+var MCP_SERVER_VERSION = "0.42.0";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -4385,7 +4696,7 @@ var withCors = (res) => {
 };
 var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
 var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
-function createMcpServer(data, origin, log) {
+function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }) {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
   const timed = async (tool, run2) => {
     const t0 = Date.now();
@@ -4426,6 +4737,18 @@ function createMcpServer(data, origin, log) {
     { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
     ({ id }) => withData("get_complex", (d) => getComplex(id, d))
   );
+  server.registerTool(
+    "send_conditions",
+    {
+      ...TOOL_TEXT.send_conditions,
+      inputSchema: { code: ConnectCodeInputSchema, fields: FieldsInputSchema },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+    },
+    ({ code, fields }) => timed("send_conditions", async () => {
+      const { entries, dropped } = fieldsToEntries(fields);
+      return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now());
+    })
+  );
   return server;
 }
 var dataOriginOf = (publicOrigin) => (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, "");
@@ -4445,7 +4768,11 @@ async function handleMcpRequest(req, deps) {
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin);
-  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log);
+  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log, {
+    store: deps.connectStore ?? null,
+    ip: clientIp(req),
+    now: deps.now ?? (() => Date.now())
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);
@@ -4462,14 +4789,34 @@ var parseAllowedOrigins = (v) => (v ?? "").split(",").map((x) => x.trim()).filte
 
 // src/mcp/entry.ts
 var loader = httpDataLoader();
+var storeKey = null;
+var store = null;
+function storeFromEnv(env) {
+  const key = `${env.UPSTASH_REDIS_REST_URL ?? ""}|${env.UPSTASH_REDIS_REST_TOKEN ? "set" : ""}`;
+  if (key !== storeKey) {
+    storeKey = key;
+    store = connectStoreFromEnv(env);
+  }
+  return store;
+}
 function handleRequestFromEnv(req, env) {
   const deps = {
     loadData: loader,
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
-    publicOrigin: env.PUBLIC_ORIGIN ?? null
+    publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    connectStore: storeFromEnv(env)
   };
   return handleMcpRequest(req, deps);
 }
+function handleConnectFromEnv(req, env, route) {
+  return handleConnectRequest(req, route, {
+    store: storeFromEnv(env),
+    allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
+    publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    log: (e) => console.log(`connect route=${e.route} status=${e.status} ms=${e.ms}`)
+  });
+}
 export {
+  handleConnectFromEnv,
   handleRequestFromEnv
 };

@@ -10,6 +10,8 @@ import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../
 import { MCP_TOOL_NAMES } from '../../src/mcp/tools';
 import type { LinkCountData } from '../../src/domain/linkCount';
 import { appCountForEntries, readLocalData } from './appCount';
+import { MemoryConnectStore } from '../../api/_lib/connectStore';
+import { issueCode, takeCode } from '../../src/mcp/connect';
 import { inProcessClient, structured } from './inProcess';
 
 const TODAY = '2026-11-20';
@@ -26,7 +28,9 @@ async function main() {
   const root = process.cwd();
   const data: LinkCountData = await readLocalData(root, TODAY);
   const logs: string[] = [];
-  const client = await inProcessClient({ loadData: async () => data, log: (e) => logs.push(`${e.tool} ${e.ms}ms`) });
+  // P42: 연결 코드는 메모리 저장소로(포트·바깥 저장소 없음)
+  const store = new MemoryConnectStore();
+  const client = await inProcessClient({ loadData: async () => data, log: (e) => logs.push(`${e.tool} ${e.ms}ms`), connectStore: store });
   const rows: Row[] = [];
   const push = (step: string, ok: boolean, detail: string) => rows.push({ step, ok, detail });
 
@@ -35,7 +39,7 @@ async function main() {
   push('도구 목록', JSON.stringify(names) === JSON.stringify([...MCP_TOOL_NAMES].sort()), names.join(', '));
 
   const form = structured<{ fields: unknown[]; guide: string[] }>(await client.callTool({ name: 'get_condition_form', arguments: {} }));
-  push('get_condition_form', form.fields.length > 0 && form.guide.length <= 5, `항목 ${form.fields.length}개 · 안내 ${form.guide.length}줄`);
+  push('get_condition_form', form.fields.length > 0 && form.guide.length <= 6, `항목 ${form.fields.length}개 · 안내 ${form.guide.length}줄`);
 
   const s1 = PRESETS[0]!.build().sections;
   const entries = profileToLinkEntries(profileFromSections(s1, { now: `${TODAY}T00:00:00.000Z`, batchId: 'smoke' }));
@@ -62,6 +66,22 @@ async function main() {
 
   const cx = structured<{ name?: string; dong?: string; builtYear?: number | null; households?: number | null }>(await client.callTool({ name: 'get_complex', arguments: { id: EUNMA } }));
   push('get_complex(은마)', !!cx.name, `${cx.name} · ${cx.dong} · 준공 ${cx.builtYear ?? '모름'} · 세대수 ${cx.households ?? '모름'}`);
+
+  // P42 연결 코드 한 바퀴: 발급 → send_conditions(띄어쓴 코드) → 앱이 받아 감(take) = 링크 경로와 같은 값 → 두 번째 보내기는 '찾지 못했어요'
+  const issued = await issueCode(store, '127.0.0.1', Date.now());
+  if (!issued.ok) push('연결 코드 발급', false, issued.reason);
+  else {
+    const spaced = `${issued.out.code.slice(0, 3)} ${issued.out.code.slice(3)}`;
+    const sent = structured<{ status: string; filled: number; message: string }>(await client.callTool({ name: 'send_conditions', arguments: { code: spaced, fields } }));
+    push('send_conditions(연결 코드)', sent.status === 'ok' && sent.filled === Object.keys(entries).length, `${sent.status} · 채움 ${sent.filled}개`);
+    const waitingBefore = await takeCode(store, issued.out.code, 'x'.repeat(43));
+    const took = await takeCode(store, issued.out.code, issued.out.secret);
+    const sameAsLink =
+      took.status === 'ready' && back.ok && JSON.stringify(took.fields) === JSON.stringify(back.link.entries);
+    push('앱이 받아 감(take) = 링크 경로', waitingBefore.status === 'gone' && sameAsLink, `비밀값 틀림 → ${waitingBefore.status} · 맞음 → ${took.status} · 링크와 같은 값 ${sameAsLink ? '예' : '아니요'}`);
+    const again = structured<{ status: string }>(await client.callTool({ name: 'send_conditions', arguments: { code: issued.out.code, fields } }));
+    push('받아 간 뒤 다시 보내기', again.status === 'not_found', again.status);
+  }
   await client.close();
 
   console.log('| 단계 | 결과 | 내용 |\n|---|---|---|');

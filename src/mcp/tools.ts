@@ -18,7 +18,9 @@ import {
 import { complexFacts, countForEntries, dongOptions, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 
-export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex'] as const;
+export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
+/** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
+export const MCP_READONLY_TOOLS: readonly McpToolName[] = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex'];
 /** 배포 자료(/data/)가 필요한 도구 — 나머지는 자료 없이 답한다(P42 A-2) */
 export const MCP_DATA_TOOLS: readonly McpToolName[] = ['count_matching', 'get_complex'];
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -34,13 +36,14 @@ export function mcpForbiddenIn(text: string): string[] {
   return [...new Set([...base, ...extra])];
 }
 
-/** 사용 안내(쉬운 말 5줄 이하) */
+/** 사용 안내(쉬운 말 6줄 이하 — P42에서 연결 코드 한 줄을 더함) */
 export const FORM_GUIDE: readonly string[] = [
   '사용자가 대화에서 직접 말한 값만 said: true로 표시해 주세요.',
   '모르는 항목은 비워 두세요. 짐작해서 채우지 마세요.',
   '값은 options에 있는 value만 써 주세요(관심 동은 동 이름도 돼요).',
   '보유 자산·소득·대출 같은 돈 정보는 받지 않아요. 사용자가 앱에서 직접 넣어요.',
   'build_condition_link로 만든 링크를 사용자에게 주세요. 사용자가 눌러야 앱에 들어가요.',
+  '사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요.',
 ];
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
@@ -65,7 +68,15 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
     description:
       '단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요.',
   },
+  send_conditions: {
+    title: '연결 코드로 조건 보내기',
+    description:
+      '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.',
+  },
 };
+
+/** 연결 코드 입력("123456"·"123 456"·"123-456" — 띄어쓰기·하이픈은 정리) */
+export const ConnectCodeInputSchema = z.string().min(6).max(20).regex(/^[\d\s-]+$/, '숫자 6자리 코드예요');
 
 // ── 입력 형식 ──────────────────────────────
 

@@ -42,15 +42,16 @@ describe('P41 D-2 도구 목록·설명', () => {
     const c = await inProcessClient(deps());
     const t = (await c.listTools()).tools;
     expect(t.map((x) => x.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
-    for (const x of t) {
+    // P42: send_conditions(연결 코드 저장소에 10분)만 읽기 전용이 아니다 — tests/p42-send-conditions
+    for (const x of t.filter((y) => y.name !== 'send_conditions')) {
       expect(x.description, x.name).toContain('저장하지 않아요');
       expect(x.annotations?.readOnlyHint).toBe(true);
     }
     expect(t.find((x) => x.name === 'build_condition_link')!.description).toContain('눌러야');
     await c.close();
   });
-  it('안내 5줄 이하: said·비워 두기·짐작 금지', async () => {
-    expect(FORM_GUIDE.length).toBeLessThanOrEqual(5);
+  it('안내 6줄 이하(P42 연결 코드 한 줄): said·비워 두기·짐작 금지', async () => {
+    expect(FORM_GUIDE.length).toBeLessThanOrEqual(6);
     const g = FORM_GUIDE.join(' ');
     for (const w of ['said: true', '비워 두세요', '짐작']) expect(g).toContain(w);
     const c = await inProcessClient(deps());

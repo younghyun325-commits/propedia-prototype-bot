@@ -53,6 +53,14 @@ export const MCP_DIST_NEEDLES = [
   'api/_lib',
   'propedia-conditions',
   'build_condition_link',
+  // P42 연결 코드 서버 코드·저장소 토큰 이름(앱은 /api/connect 주소만 부른다)
+  'send_conditions',
+  'handleConnectRequest',
+  'handleConnectFromEnv',
+  'UPSTASH_REDIS_REST',
+  'UpstashConnectStore',
+  'MemoryConnectStore',
+  'propedia-connect-dev-middleware',
 ];
 
 export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[] }[] = [

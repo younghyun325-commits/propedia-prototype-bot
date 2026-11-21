@@ -9,6 +9,7 @@ import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
 import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
 import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
+import { connectDevPlugin } from './scripts/mcp/devServer';
 
 /**
  * 개발·미리보기 서버에서만 /data/dev/goldset.json을 만들어 준다(evals/goldset/complexes.yaml + 맥락).
@@ -163,7 +164,8 @@ export default defineConfig(({ mode }) => {
   define: { __FUTURE_FIXTURE__: JSON.stringify(fixture) },
   // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
+  // P42 connectDevPlugin: PROPEDIA_CONNECT_DEV=memory일 때만 /api/mcp·/api/connect*(메모리 저장소, 개발·미리보기 전용 — review:screens·로컬 mcp:check-remote)
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), connectDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
   test: {
     globals: true,
     environment: 'jsdom',

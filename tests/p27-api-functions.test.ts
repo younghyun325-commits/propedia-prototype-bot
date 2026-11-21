@@ -32,7 +32,8 @@ const importSpecs = (src: string) => [...src.matchAll(/^\s*(?:import|export)\b[^
 describe('P27 서버 함수 형식', () => {
   it('함수 파일은 api/ 바로 아래 세 개(P41 api/mcp.ts 더함), 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
     expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/mcp.ts', 'api/parcel-at.ts']);
-    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/_lib\//);
+    // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙)
+    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$)/);
   });
 
   it('상대 import는 모두 .js 확장자, api/ 밖은 가져오지 않는다', () => {

@@ -6,6 +6,9 @@
  * - 입력 상한 32KB(넘으면 413), 모든 입력은 zod로 검사(SDK inputSchema + tools.ts 형식).
  * - CORS: MCP 클라이언트가 부를 수 있게 모든 출처에 열되 쿠키·인증 정보는 받지 않는다(Access-Control-Allow-Credentials 없음).
  * - 링크 주소 앞부분(origin)은 요청의 host가 허용 목록(ALLOWED_ORIGINS, 없으면 운영 주소 하나와 localhost)에 있을 때만 그 host, 아니면 운영 주소.
+ * - P42 A-2 배포 자료는 PUBLIC_ORIGIN(없으면 운영 주소)에서만 받고, 자료가 필요한 도구(count_matching·get_complex)만 받는다.
+ * - P42 C-3 send_conditions: 연결 코드 저장소(deps.connectStore, 없으면 "아직 켜지지 않았어요")에 조건 값·출처만 10분 넣는다(src/mcp/connect.ts).
+ *   이 도구만 읽기 전용이 아니다. 로그는 여전히 도구 이름·시간만(코드·조건 값 없음).
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
@@ -13,20 +16,31 @@ import type { LinkCountData } from '../domain/linkCount';
 import {
   BjdInputSchema,
   ComplexIdInputSchema,
+  ConnectCodeInputSchema,
   FieldsInputSchema,
   MCP_MAX_BODY,
   TOOL_TEXT,
   buildConditionLink,
   countMatching,
+  fieldsToEntries,
   getComplex,
   getConditionForm,
   type McpToolName,
 } from './tools';
 import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
 import { DATA_FAIL_TEXT } from './data';
+import { clientIp, sendToCode } from './connect';
+import type { ConnectStore } from '../../api/_lib/connectStore';
 
 export const MCP_SERVER_NAME = 'propedia-conditions';
-export const MCP_SERVER_VERSION = '0.41.0';
+export const MCP_SERVER_VERSION = '0.42.0';
+
+/** send_conditions가 쓰는 것(저장소가 없으면 기능 꺼짐) */
+export interface McpConnectCtx {
+  store: ConnectStore | null;
+  ip: string;
+  now: () => number;
+}
 
 export interface McpDeps {
   /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌). origin은 늘 PUBLIC_ORIGIN(dataOriginOf) */
@@ -37,6 +51,10 @@ export interface McpDeps {
   publicOrigin?: string | null;
   /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
   log?: (entry: { tool: McpToolName; ms: number }) => void;
+  /** P42 연결 코드 저장소(없거나 null이면 send_conditions = "아직 켜지지 않았어요") */
+  connectStore?: ConnectStore | null;
+  /** 시계(테스트용) */
+  now?: () => number;
 }
 
 export const CORS_HEADERS: Readonly<Record<string, string>> = {
@@ -86,7 +104,12 @@ const asText = (out: unknown) => ({ content: [{ type: 'text' as const, text: JSO
 const dataFail = () => ({ content: [{ type: 'text' as const, text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 
 /** 도구를 등록한 서버 하나(요청마다 새로). 자료가 필요한 도구(count_matching·get_complex)만 자료를 받는다(P42 A-2) */
-export function createMcpServer(data: () => Promise<LinkCountData>, origin: string, log: (e: { tool: McpToolName; ms: number }) => void): McpServer {
+export function createMcpServer(
+  data: () => Promise<LinkCountData>,
+  origin: string,
+  log: (e: { tool: McpToolName; ms: number }) => void,
+  connect: McpConnectCtx = { store: null, ip: 'unknown', now: () => Date.now() },
+): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
   const timed = async (tool: McpToolName, run: () => unknown) => {
     const t0 = Date.now();
@@ -128,6 +151,20 @@ export function createMcpServer(data: () => Promise<LinkCountData>, origin: stri
     { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema }, annotations: ro },
     ({ id }) => withData('get_complex', (d) => getComplex(id, d)),
   );
+  // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
+  server.registerTool(
+    'send_conditions',
+    {
+      ...TOOL_TEXT.send_conditions,
+      inputSchema: { code: ConnectCodeInputSchema, fields: FieldsInputSchema },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ code, fields }) =>
+      timed('send_conditions', async () => {
+        const { entries, dropped } = fieldsToEntries(fields);
+        return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now());
+      }),
+  );
   return server;
 }
 
@@ -151,7 +188,11 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin);
-  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log);
+  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log, {
+    store: deps.connectStore ?? null,
+    ip: clientIp(req),
+    now: deps.now ?? (() => Date.now()),
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);
