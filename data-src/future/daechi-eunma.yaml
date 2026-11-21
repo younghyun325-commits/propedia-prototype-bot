@@ -42,4 +42,4 @@ envelope:
 buildings: []
 demolish: []
 renderings: []
-review: { status: 검토 전, by: null, on: null }
+review: { status: 검토 끝, by: 영현, on: 2026-11-21 }
