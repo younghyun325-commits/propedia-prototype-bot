@@ -1,0 +1,40 @@
+# P38 0-E 대표 사업 초안(계획 D24, 영현 위임). 고시는 등록함 seoul-2025-655(결정 변경)·gn-2026-80(경미한 변경).
+# - 구역 도형: 지금 지도 자료(공공누리 1유형 판독 경계)에 은마아파트 구역이 없다. 서울플랜+ 정비사업(공공누리 4유형, H-06)에는 있지만 쓰면 rights_hold라
+#   "자료 대기"로 둔다(영현님이 QGIS로 그림 → geometry/daechi-eunma.geojson, rights '직접 작성', traced_by 채움).
+# - 숫자는 gosi:extract 후보 중 하나뿐인 값만 채운다(P36 규칙). 검토는 사람이 한다(검토 전 그대로).
+id: daechi-eunma
+name: 은마아파트 재건축
+kind: 재건축
+stage: 정비구역 지정·정비계획 결정
+precision: A
+dong_codes: [ "1168010600" ]
+sources:
+  - id: s1
+    type: gosi
+    gosi_ref: seoul-2025-655
+    title: 대치동 은마아파트 재건축 정비계획 결정(변경)
+    date: 2025-11-27
+    url: null
+  - id: s2
+    type: gosi
+    gosi_ref: gn-2026-80
+    title: 대치동 은마아파트 재건축 정비계획 경미한 변경
+    date: 2026-04-24
+    url: null
+geometry:
+  file: null
+  source: s1
+  # 도형이 아직 없어 고시 원문 도면을 출처로 적어 둠. QGIS로 직접 그리면 '직접 작성' + traced_by를 채운다(검사가 traced_by를 요구)
+  rights: 고시 원문
+  traced_by: null
+envelope:
+  max_floors: null
+  height_m: null
+  far_percent: null
+  bcr_percent: null
+  households: null
+  area_m2: null
+buildings: []
+demolish: []
+renderings: []
+review: { status: 검토 전, by: null, on: null }

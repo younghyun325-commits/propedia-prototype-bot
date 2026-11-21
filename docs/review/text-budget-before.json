@@ -1,0 +1,110 @@
+[
+  {
+    "state": "조건 있음·빈 인스펙터",
+    "area": "top-bar",
+    "chars": 18,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "조건 있음·빈 인스펙터",
+    "area": "map-controls",
+    "chars": 50,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "조건 있음·빈 인스펙터",
+    "area": "chip-bar",
+    "chars": 22,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "조건 있음·빈 인스펙터",
+    "area": "top-regulation",
+    "chars": 52,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "조건 있음·빈 인스펙터",
+    "area": "left-panel",
+    "chars": 774,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "top-bar",
+    "chars": 18,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "map-controls",
+    "chars": 50,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "chip-bar",
+    "chars": 22,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "top-regulation",
+    "chars": 52,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "left-panel",
+    "chars": 774,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "inspector",
+    "chars": 4646,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  },
+  {
+    "state": "단지 선택",
+    "area": "top-bar",
+    "chars": 70,
+    "nameChars": 0,
+    "items": 0,
+    "titles": [],
+    "summaries": []
+  }
+]

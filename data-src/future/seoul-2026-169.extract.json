@@ -1,0 +1,508 @@
+{
+ "gosi_id": "seoul-2026-169",
+ "gosi_no": "서울특별시고시 제2026-169호",
+ "pdf_sha256": "c055bc7f989dd1effab1f9feed1fbdc6ca8cac4561656a010ffeee80c699b351",
+ "pages": 26,
+ "scanned_pages": [],
+ "patterns": [
+  "mf-choego",
+  "mf-label",
+  "mf-jisang",
+  "mf-iha",
+  "hm-choego",
+  "hm-label",
+  "far-kind",
+  "far-label",
+  "bcr-label",
+  "hh-label",
+  "hh-unit",
+  "am-label",
+  "am-unit"
+ ],
+ "fields": {
+  "max_floors": {
+   "found": 15,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 1,
+     "context": "공동 이하 229.7 248.32 299.56 이하 49층 이하 (지구단위 변경 21 강남구 464 3.19 이하 이",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 35,
+     "page": 3,
+     "context": "획 : 변경 제3종일반주거지역 구 분 기 정 변 경 •최고층수 : 35층이하 •최고층수 : 35층이하 (특별계획구역19-1 :",
+     "pattern": "mf-choego",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 35,
+     "page": 3,
+     "context": ": 변경 제3종일반주거지역 구 분 기 정 변 경 •최고층수 : 35층이하 •최고층수 : 35층이하 (특별계획구역19-1 :",
+     "pattern": "mf-label",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 3,
+     "context": "하 •최고층수 : 35층이하 (특별계획구역19-1 : 49층이하) •평균층수 : 제한없음 •평균층수 : 제한없음 •특",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 10,
+     "page": 3,
+     "context": "주공 6단지변 통경구간 동측 폭 30m) 최고층 저층 10층이하 - 개포로110길변(양측 폭 30m 구간) - 개포로",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 7,
+     "page": 3,
+     "context": "주택지에만 해당 •특별계획구역 중 공동주택지에만 해당 7층 이하 - 개원길변 : 양측 폭 25m 구간 - 개원길변 :",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 30,
+     "page": 3,
+     "context": "의 40%) (블록 전체 계획대지면적의 40%) 구간 30층이하 •현대 2차, 현대 200동, 현대 220동 블록 •",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 35,
+     "page": 4,
+     "context": "250% 이하 ∙ 250% 이하 - 용적률 높 이 ∙ 최고층수 35층 이하 ∙ 최저층수 3층 이상 - 건축한계선 ∙ 남부순",
+     "pattern": "mf-choego",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 35,
+     "page": 4,
+     "context": "0% 이하 ∙ 250% 이하 - 용적률 높 이 ∙ 최고층수 35층 이하 ∙ 최저층수 3층 이상 - 건축한계선 ∙ 남부순",
+     "pattern": "mf-label",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 3,
+     "page": 4,
+     "context": "하 - 용적률 높 이 ∙ 최고층수 35층 이하 ∙ 최저층수 3층 이상 - 건축한계선 ∙ 남부순환로 : 8m / 이면도",
+     "pattern": "mf-label",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 6,
+     "context": "적률 률 상한 ∙ 250% 이하 - 용적률 높 이 ∙ 최고층수 49층 이하 - 건축한계선 ∙ 남부순환로 : 8m / 이면도",
+     "pattern": "mf-choego",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 6,
+     "context": "률 상한 ∙ 250% 이하 - 용적률 높 이 ∙ 최고층수 49층 이하 - 건축한계선 ∙ 남부순환로 : 8m / 이면도",
+     "pattern": "mf-label",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 3,
+     "page": 7,
+     "context": "률 상한 ∙ 250% 이하 - 용적률 높 이 ∙ 최저층수 3층 이상 - 건축한계선 ∙ 남부순환로 : 8m / 이면도",
+     "pattern": "mf-label",
+     "priority": 1
+    },
+    {
+     "field": "max_floors",
+     "value": 35,
+     "page": 12,
+     "context": ".5 50이하 250이하 도곡개포 부대복리시설 이하 /35층 이하 강남구 기 한신아파트 36,473 도곡동 정 재건축",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 13,
+     "context": "47 도곡동 50이하 재건축 부대복리시설 이하 이하 /49층 이하 464번지 정비사업 ∙ 건립규모 및 비율 기준 - 전",
+     "pattern": "mf-iha",
+     "priority": 2
+    }
+   ]
+  },
+  "height_m": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "far_percent": {
+   "found": 4,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "far_percent",
+     "value": 20,
+     "page": 16,
+     "context": "※ 「2030 서울특별시 도시·주거환경정비기본계획」상 허용용적률 20% 확보 (공공보행통로 6.7%, 열린단지 5%, 층간소",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "허용"
+    },
+    {
+     "field": "far_percent",
+     "value": 229.7,
+     "page": 18,
+     "context": "- 「2030 서울특별시 도시·주거환경정비기본계획」의 허용용적률 229.7% - 허용용적률 완화항목 정비계획용적률 기부채납을 통한",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "허용"
+    },
+    {
+     "field": "far_percent",
+     "value": 28.63,
+     "page": 18,
+     "context": "계획용적률) × 50% 「도시 및 주거환경정비법」 증가용적률 28.63% 제54조 (299.56% - 242.30%) × 50",
+     "pattern": "far-label",
+     "priority": 1
+    },
+    {
+     "field": "far_percent",
+     "value": 25.62,
+     "page": 18,
+     "context": "계획용적률) × 50% 「도시 및 주거환경정비법」 증가용적률 25.62% 제54조 (299.56% - 248.32%) × 50",
+     "pattern": "far-label",
+     "priority": 1
+    }
+   ]
+  },
+  "bcr_percent": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "households": {
+   "found": 7,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "households",
+     "value": 816,
+     "page": 12,
+     "context": "총세대수의 60%이상, 전체연면적의 50% 이상 ∙ 총세대수 : 816세대 전용면적 세대수(세대) 연면적 구분 비율(%) 비율(",
+     "pattern": "hh-label",
+     "priority": 1
+    },
+    {
+     "field": "households",
+     "value": 792,
+     "page": 13,
+     "context": "- 전용면적 85㎡이하 : 총세대수의 60%이상 ∙ 총세대수 : 792세대 세대수(세대) 전용면적 연면적 구분 비율(%) 비율(",
+     "pattern": "hh-label",
+     "priority": 1
+    },
+    {
+     "field": "households",
+     "value": 620,
+     "page": 18,
+     "context": "비고 예정시기 예정자 예상세대수 검토결과 ∙ 기정 : 620세대 기정 ∙ 변경 : 816세대 - 정비구역지정 주택 ∙",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 816,
+     "page": 18,
+     "context": "대수 검토결과 ∙ 기정 : 620세대 기정 ∙ 변경 : 816세대 - 정비구역지정 주택 ∙ 증) : 196세대 고시일부",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 196,
+     "page": 18,
+     "context": "변경 : 816세대 - 정비구역지정 주택 ∙ 증) : 196세대 고시일부터 도곡개포한신아파트 재건축 이상없음 6년이내",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 792,
+     "page": 18,
+     "context": "∙ 기정 : 620세대 사업시행인가 변경 ∙ 변경 : 792세대 - ∙ 증) : 172세대 - 106 -",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 172,
+     "page": 18,
+     "context": "업시행인가 변경 ∙ 변경 : 792세대 - ∙ 증) : 172세대 - 106 -",
+     "pattern": "hh-unit",
+     "priority": 2
+    }
+   ]
+  },
+  "area_m2": {
+   "found": 30,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "area_m2",
+     "value": 1904.56,
+     "page": 4,
+     "context": "용도지역 ∙ 제3종일반주거지역 - ∙ 기부채납(순부담) 면적 : 1,904.56㎡(약 6%) 지침도에 따름 : - 연결녹지 폭 12m(",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 1443.56,
+     "page": 4,
+     "context": "지침도에 따름 : - 연결녹지 폭 12m(언주로변)(면적 : 1,443.56㎡) 계 ∙ 기부채납(순부담) 면적 : 269.44㎡(약",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 269.44,
+     "page": 4,
+     "context": "(면적 : 1,443.56㎡) 계 ∙ 기부채납(순부담) 면적 : 269.44㎡(약 6%) 향후 세부개발계획 공공․기반시설 계획 획",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 461,
+     "page": 4,
+     "context": "재건축정비계획) - 도로 폭 2m확폭(보행자우선도로)(면적 : 461㎡)계 획 수립 시 도시계획시설 획 결정 ∙ 학교환경 위",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 36473,
+     "page": 4,
+     "context": "치 ∙ 강남구 도곡동 464 - 특별계획구역 면적 ∙ 36,473.0㎡ - 획지(계획대지) 면적 ∙ 30,048.5㎡ ∙ 4",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30048.5,
+     "page": 4,
+     "context": "적 ∙ 36,473.0㎡ - 획지(계획대지) 면적 ∙ 30,048.5㎡ ∙ 4,250.5㎡ - 공공시설 면적 ∙ 1,904.",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4250.5,
+     "page": 4,
+     "context": "㎡ - 획지(계획대지) 면적 ∙ 30,048.5㎡ ∙ 4,250.5㎡ - 공공시설 면적 ∙ 1,904.56㎡ ∙ 269.4",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1875.59,
+     "page": 5,
+     "context": "일반주거지역 - 지침도에 따름 : ∙ 기부채납(순부담) 면적 : 1,875.59㎡(약 5.9%) 향후 세부개발계획 - 연결녹지 폭 10",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 1217.8,
+     "page": 5,
+     "context": "향후 세부개발계획 - 연결녹지 폭 10m(언주로변) (면적 : 1,217.80㎡) 계획 공공․기반시설 계획 (재건축정비계획) - 도로",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 196.79,
+     "page": 5,
+     "context": "획 (재건축정비계획) - 도로 폭 2m확폭(언주로변)(면적 : 196.79㎡)계획 수립 시 도시계획시설 - 도로 폭 2m확폭(보행",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 461,
+     "page": 5,
+     "context": "시 도시계획시설 - 도로 폭 2m확폭(보행자우선도로)(면적 : 461㎡)계획 결정 불허 ∙ 학교환경 위생정화구역내 용도제한규",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 31953.06,
+     "page": 5,
+     "context": "치 ∙ 강남구 도곡동 464 - 특별계획구역 면적 ∙ 31,953.06㎡ - 획지(계획대지) 면적 ∙ 30,077.47㎡ -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30077.47,
+     "page": 5,
+     "context": "∙ 31,953.06㎡ - 획지(계획대지) 면적 ∙ 30,077.47㎡ - 공공시설 면적 ∙ 1,875.59㎡ - 공공시설",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 269.44,
+     "page": 7,
+     "context": "침도에 따름 : 향후 세부개발계획 ∙ 기부채납(순부담) 면적 : 269.44㎡(약 6%) 공공․기반시설 계획 (재건축정비계획) -",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 4519.94,
+     "page": 7,
+     "context": "치 ∙ 강남구 도곡동 464 - 특별계획구역 면적 ∙ 4,519.94㎡ - 획지(계획대지) 면적 ∙ 4,250.5㎡ - 공공",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4250.5,
+     "page": 7,
+     "context": "적 ∙ 4,519.94㎡ - 획지(계획대지) 면적 ∙ 4,250.5㎡ - 공공시설 면적 ∙ 269.44㎡ - 공공시설 비율",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 31953.06,
+     "page": 14,
+     "context": "반시설 기존 국․공유지 기존 기반시설 국․공유지 계획 31,953.06㎡ 30,048.5㎡ 1,904.56㎡ - - 공공시설",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30048.5,
+     "page": 14,
+     "context": "지 기존 기반시설 국․공유지 계획 31,953.06㎡ 30,048.5㎡ 1,904.56㎡ - - 공공시설 ∙ 순부담면적 =",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1904.56,
+     "page": 14,
+     "context": "국․공유지 계획 31,953.06㎡ 30,048.5㎡ 1,904.56㎡ - - 공공시설 ∙ 순부담면적 = 새로이 설치하는 기",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1904.56,
+     "page": 15,
+     "context": "면적 / 공공시설부지로 제공한 후 나머지 대지면적 = 1,904.56㎡ / 30,048.50㎡ = 0.0634 ∙ 정비계획용",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30048.5,
+     "page": 15,
+     "context": "제공한 후 나머지 대지면적 = 1,904.56㎡ / 30,048.50㎡ = 0.0634 ∙ 정비계획용적률 = 242.3% 예",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 31953.06,
+     "page": 16,
+     "context": "반시설 기존 국․공유지 기존 기반시설 국․공유지 계획 31,953.06㎡ 30,077.47㎡ 1,875.59㎡ - - 공공시설",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30077.47,
+     "page": 16,
+     "context": "지 기존 기반시설 국․공유지 계획 31,953.06㎡ 30,077.47㎡ 1,875.59㎡ - - 공공시설 ∙ 순부담면적 =",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1875.59,
+     "page": 16,
+     "context": "․공유지 계획 31,953.06㎡ 30,077.47㎡ 1,875.59㎡ - - 공공시설 ∙ 순부담면적 = 새로이 설치하는 기",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4519.94,
+     "page": 17,
+     "context": "반시설 기존 국․공유지 기존 기반시설 국․공유지 계획 4,519.94㎡ 4,250.5㎡ 269.44㎡ - - 공공시설 ∙ 순",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4250.5,
+     "page": 17,
+     "context": "유지 기존 기반시설 국․공유지 계획 4,519.94㎡ 4,250.5㎡ 269.44㎡ - - 공공시설 ∙ 순부담면적 = 새로",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 8602.88,
+     "page": 18,
+     "context": "× (증가용적률의 1/2이상) 국민주택규모 주택 건설 8,602.88㎡ 면적산출 30,048.50㎡ × 28.63% 최소면적",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30048.5,
+     "page": 18,
+     "context": ") 국민주택규모 주택 건설 8,602.88㎡ 면적산출 30,048.50㎡ × 28.63% 최소면적 기준용적률 개포택지지구 지구",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 7705.84,
+     "page": 18,
+     "context": "× (증가용적률의 1/2이상) 국민주택규모 주택 건설 7,705.84㎡ 면적산출 30,077.47㎡ × 25.62% 최소면적",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 30077.47,
+     "page": 18,
+     "context": ") 국민주택규모 주택 건설 7,705.84㎡ 면적산출 30,077.47㎡ × 25.62% 최소면적 사. 정비사업 시행계획(변경",
+     "pattern": "am-unit",
+     "priority": 2
+    }
+   ]
+  }
+ }
+}

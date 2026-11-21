@@ -47,3 +47,44 @@
   projects: [ ilwon-daecheong-north-moatown ]
   dong_codes: [ "1168011400" ]
   added: { by: P37 작업(gosi.json D9 기록 옮김), on: 2026-11-21 }
+# P38 0-E 대표 사업(계획 D24, 영현 위임): 은마아파트·도곡개포한신 고시 3건. 고시 번호·날짜·파일 직링크는 P38 작업 지시(영현)에 적힌 값만 옮겼다.
+# 제목은 지시의 고시 종류를 그대로 적은 것이라 원문 제목과 다를 수 있다(PDF를 받으면 원문 제목으로 고침). 게시 페이지 주소(url)는 지시에 없어 null.
+- id: seoul-2025-655
+  gosi_no: 서울특별시고시 제2025-655호
+  date: 2025-11-27
+  issuer: 서울특별시
+  kind: 결정고시
+  title: 대치동 은마아파트 재건축 정비계획 결정(변경)
+  url: null
+  pdf_url: null
+  pdf_file: data-src/raw/gosi/seoul-2025-655.pdf
+  pdf_sha256: null
+  projects: [ daechi-eunma ]
+  dong_codes: [ "1168010600" ]
+  added: { by: P38 작업(영현 지시 값), on: 2026-11-21 }
+- id: gn-2026-80
+  gosi_no: 강남구고시 제2026-80호
+  date: 2026-04-24
+  issuer: 강남구
+  kind: 결정고시
+  title: 대치동 은마아파트 재건축 정비계획 경미한 변경
+  url: null
+  pdf_url: https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202609290006/1.%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EA%B2%BD%EB%AF%B8%ED%95%9C%EB%B3%80%EA%B2%BD%29.pdf
+  pdf_file: data-src/raw/gosi/gn-2026-80.pdf
+  pdf_sha256: 4962f29812f2f835babe5e740c202506218944309330f7843b893513f2954ea6
+  projects: [ daechi-eunma ]
+  dong_codes: [ "1168010600" ]
+  added: { by: P38 작업(영현 지시 값), on: 2026-11-21 }
+- id: seoul-2026-169
+  gosi_no: 서울특별시고시 제2026-169호
+  date: 2026-04-02
+  issuer: 서울특별시
+  kind: 결정고시
+  title: 도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)
+  url: null
+  pdf_url: https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf
+  pdf_file: data-src/raw/gosi/seoul-2026-169.pdf
+  pdf_sha256: c055bc7f989dd1effab1f9feed1fbdc6ca8cac4561656a010ffeee80c699b351
+  projects: [ dogok-gaepo-hanshin ]
+  dong_codes: [ "1168011800" ]
+  added: { by: P38 작업(영현 지시 값), on: 2026-11-21 }

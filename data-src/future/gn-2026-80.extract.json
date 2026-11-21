@@ -1,0 +1,1210 @@
+{
+ "gosi_id": "gn-2026-80",
+ "gosi_no": "강남구고시 제2026-80호",
+ "pdf_sha256": "4962f29812f2f835babe5e740c202506218944309330f7843b893513f2954ea6",
+ "pages": 34,
+ "scanned_pages": [
+  34
+ ],
+ "patterns": [
+  "mf-choego",
+  "mf-label",
+  "mf-jisang",
+  "mf-iha",
+  "hm-choego",
+  "hm-label",
+  "far-kind",
+  "far-label",
+  "bcr-label",
+  "hh-label",
+  "hh-unit",
+  "am-label",
+  "am-unit"
+ ],
+ "fields": {
+  "max_floors": {
+   "found": 5,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "max_floors",
+     "value": 4,
+     "page": 6,
+     "context": "%) 높이(층) 비고 기정 50% 이하 250% 이하 4층 이하 •연면적 496.0㎡ 이상의 공공청사(파출소) 기부채",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 7,
+     "context": "16번지 이하 부대복리시설 이하 이하 정비구역 일대 (49층이하) • 주택공급계획 : 5,893세대 • 전체 건립규모",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 8,
+     "context": "16번지 이하 부대복리시설 이하 이하 정비구역 일대 (49층이하) • 주택공급계획 : 5,893세대 • 전체 건립규모",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 4,
+     "page": 25,
+     "context": "%) 높이(층) 비고 기정 50% 이하 250% 이하 4층 이하 • 연면적 496.0㎡ 이상의 공공청사(파출소) 기부",
+     "pattern": "mf-iha",
+     "priority": 2
+    },
+    {
+     "field": "max_floors",
+     "value": 49,
+     "page": 26,
+     "context": "고 기정 획지1 제3종일반주거지역 183.0m 이하(49층 이하) 공동주택 및 부대복리시설 - 26 -",
+     "pattern": "mf-iha",
+     "priority": 2
+    }
+   ]
+  },
+  "height_m": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "far_percent": {
+   "found": 16,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "far_percent",
+     "value": 210,
+     "page": 7,
+     "context": "도시·환경정비기본계획 변경에 따른 허용용적률 완화 - 기준용적률 210% → 허용용적률 223% • 공공주택 건설에 따른 상한",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "기준"
+    },
+    {
+     "field": "far_percent",
+     "value": 223,
+     "page": 7,
+     "context": "경에 따른 허용용적률 완화 - 기준용적률 210% → 허용용적률 223% • 공공주택 건설에 따른 상한용적률 완화(「도시 및",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "허용"
+    },
+    {
+     "field": "far_percent",
+     "value": 250,
+     "page": 7,
+     "context": "도시 및 주거환경정비법」 제54조) 심의완화 사항 - 상한용적률 250.0% → 법적상한용적률 300.0% • 역세권 등에 따른",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 300,
+     "page": 7,
+     "context": "조) 심의완화 사항 - 상한용적률 250.0% → 법적상한용적률 300.0% • 역세권 등에 따른 법적상한용적률 완화 적용(「도시",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 331.94,
+     "page": 7,
+     "context": "2항) - 법적상한용적률 300.0% → 추가완화 법적상한용적률 331.94% • 특별건축구역 지정을 통한 일조기준 완화(건축위원회",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 210,
+     "page": 8,
+     "context": "도시·환경정비기본계획 변경에 따른 허용용적률 완화 - 기준용적률 210% → 허용용적률 223% • 공공주택 건설에 따른 상한",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "기준"
+    },
+    {
+     "field": "far_percent",
+     "value": 223,
+     "page": 8,
+     "context": "경에 따른 허용용적률 완화 - 기준용적률 210% → 허용용적률 223% • 공공주택 건설에 따른 상한용적률 완화(「도시 및",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "허용"
+    },
+    {
+     "field": "far_percent",
+     "value": 250,
+     "page": 8,
+     "context": "도시 및 주거환경정비법」 제54조) 심의완화 사항 - 상한용적률 250.0% → 법적상한용적률 300.0% • 역세권 등에 따른",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 300,
+     "page": 8,
+     "context": "조) 심의완화 사항 - 상한용적률 250.0% → 법적상한용적률 300.0% • 역세권 등에 따른 법적상한용적률 완화 적용(「도시",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 331.92,
+     "page": 8,
+     "context": "2항) - 법적상한용적률 300.0% → 추가완화 법적상한용적률 331.92% • 특별건축구역 지정을 통한 일조기준 완화(건축위원회",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 250,
+     "page": 10,
+     "context": "0036 • 공공주택 건설에 따른 상한용적률 완화 ⇒ 상한용적률250% → 법적상한용적률300% • 역세권 등에 따른 법적상",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 300,
+     "page": 10,
+     "context": "에 따른 상한용적률 완화 ⇒ 상한용적률250% → 법적상한용적률300% • 역세권 등에 따른 법적상한용적률 완화 적용(100",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 360,
+     "page": 10,
+     "context": "화) ⇒ 예정법적상한용적률300.0% → 추가완화 법적상한용적률 360% 법적 상한용적률 •「도시 및 주거환경정비법」 제66조",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 250,
+     "page": 12,
+     "context": "0036 • 공공주택 건설에 따른 상한용적률 완화 ⇒ 상한용적률250% → 법적상한용적률300% • 역세권 등에 따른 법적상",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 300,
+     "page": 12,
+     "context": "에 따른 상한용적률 완화 ⇒ 상한용적률250% → 법적상한용적률300% • 역세권 등에 따른 법적상한용적률 완화 적용(100",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    },
+    {
+     "field": "far_percent",
+     "value": 360,
+     "page": 12,
+     "context": "화) ⇒ 예정법적상한용적률300.0% → 추가완화 법적상한용적률 360% 법적 상한용적률 •「도시 및 주거환경정비법」 제66조",
+     "pattern": "far-kind",
+     "priority": 1,
+     "kind": "상한"
+    }
+   ]
+  },
+  "bcr_percent": {
+   "found": 0,
+   "decided": null,
+   "candidates": []
+  },
+  "households": {
+   "found": 19,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "households",
+     "value": 5893,
+     "page": 7,
+     "context": "이하 정비구역 일대 (49층이하) • 주택공급계획 : 5,893세대 • 전체 건립규모(전용면적 기준) ※ 세대수는 건축위",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 813,
+     "page": 7,
+     "context": "대) 비율(%) 비고 계 5,893 100.0 - 공공임대 813세대 포함 60㎡이하 1,116 18.9 주택의 규모 및",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 25,
+     "page": 7,
+     "context": "함 60㎡이하 1,116 18.9 주택의 규모 및 공공분양 25세대 포함 85㎡이하 규모별 건설비율 60㎡~85㎡이하 2",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 96,
+     "page": 7,
+     "context": "별 건설비율 60㎡~85㎡이하 2,869 48.7 공공임대 96세대 포함 공공분양 170세대 포함 85㎡초과 1,908",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 170,
+     "page": 7,
+     "context": "㎡이하 2,869 48.7 공공임대 96세대 포함 공공분양 170세대 포함 85㎡초과 1,908 32.4 - ※ 공공주택(",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 676,
+     "page": 7,
+     "context": "적상한용적률 이하 구간 : 완화 용적률의 50% 이상(임대 676세대) - 법적상한용적률 초과 구간 : 완화 용적률의 60",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 233,
+     "page": 7,
+     "context": "적상한용적률 초과 구간 : 완화 용적률의 60% 이상(임대 233세대, 공공분양 195세대) • 2030 서울시 도시·환경",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 195,
+     "page": 7,
+     "context": ": 완화 용적률의 60% 이상(임대 233세대, 공공분양 195세대) • 2030 서울시 도시·환경정비기본계획 변경에 따",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 5893,
+     "page": 8,
+     "context": "이하 정비구역 일대 (49층이하) • 주택공급계획 : 5,893세대 • 전체 건립규모(전용면적 기준) ※ 세대수는 건축위",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 813,
+     "page": 8,
+     "context": "대) 비율(%) 비고 계 5,893 100.0 - 공공임대 813세대 포함 60㎡이하 1,116 18.9 주택의 규모 및",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 25,
+     "page": 8,
+     "context": "함 60㎡이하 1,116 18.9 주택의 규모 및 공공분양 25세대 포함 85㎡이하 규모별 건설비율 60㎡~85㎡이하 2",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 96,
+     "page": 8,
+     "context": "별 건설비율 60㎡~85㎡이하 2,869 48.7 공공임대 96세대 포함 공공분양 170세대 포함 85㎡초과 1,908",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 170,
+     "page": 8,
+     "context": "㎡이하 2,869 48.7 공공임대 96세대 포함 공공분양 170세대 포함 85㎡초과 1,908 32.4 - ※ 공공주택(",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 676,
+     "page": 8,
+     "context": "적상한용적률 이하 구간 : 완화 용적률의 50% 이상(임대 676세대) - 법적상한용적률 초과 구간 : 완화 용적률의 60",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 233,
+     "page": 8,
+     "context": "적상한용적률 초과 구간 : 완화 용적률의 60% 이상(임대 233세대, 공공분양 195세대) • 2030 서울시 도시·환경",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "임대"
+    },
+    {
+     "field": "households",
+     "value": 195,
+     "page": 8,
+     "context": ": 완화 용적률의 60% 이상(임대 233세대, 공공분양 195세대) • 2030 서울시 도시·환경정비기본계획 변경에 따",
+     "pattern": "hh-unit",
+     "priority": 2,
+     "kind": "분양"
+    },
+    {
+     "field": "households",
+     "value": 838,
+     "page": 20,
+     "context": "립위치 부지면적(㎡) 동수 세대수 세대규모(전용) 비고 838세대 59㎡ 은마아파트 재건축 별도 획지로 - 136세대",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 136,
+     "page": 20,
+     "context": "고 838세대 59㎡ 은마아파트 재건축 별도 획지로 - 136세대 76㎡ 연면적 : 98,149.04㎡ 정비구역 내 구",
+     "pattern": "hh-unit",
+     "priority": 2
+    },
+    {
+     "field": "households",
+     "value": 130,
+     "page": 20,
+     "context": "면적 : 98,149.04㎡ 정비구역 내 구분하지 않음 130세대 84㎡ - 변경 건립위치 부지면적(㎡) 동수 세대수",
+     "pattern": "hh-unit",
+     "priority": 2
+    }
+   ]
+  },
+  "area_m2": {
+   "found": 100,
+   "decided": null,
+   "candidates": [
+    {
+     "field": "area_m2",
+     "value": 1096,
+     "page": 4,
+     "context": "0,536.9) (23.12.27.) - 광로2류21:1,096㎡ - 도시철도(신분당선):314㎡ 주) ( )는 구역",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 6278.3,
+     "page": 5,
+     "context": "도구간을 제척하고 소공원의 면적이 확대되어 소공원과 - 면적 : 6,278.3㎡ → 6,814.5㎡ ① 주차장 중복결정되어 있는 주차",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 6814.5,
+     "page": 5,
+     "context": "시설 선형 • 공원 중복결정 및 면적 변경 - 소공원① 면적 : 6,814.5㎡ • 통합심의에 따른 관련부서 협의결과 연면적 변경 5",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 12556.6,
+     "page": 5,
+     "context": "대치동 1020-1 일대 지하1층 ~ 지하2층 - 연면적 : 12,556.6㎡ 부지면적 : 6,814.5㎡ 변경 ➀ 주차장 대치동",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 11399.9,
+     "page": 5,
+     "context": "차장 대치동 1020-1 일대 지하1층 ~ 지하2층 연면적 : 11,399.9㎡ 나. 공간시설(변경) 1) 공원 결정(변경)조서 도면",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 11400.7,
+     "page": 5,
+     "context": "간을 공원에서 제척하여 근린공원 선형 및 면적 변경 - 면적 : 11,400.7㎡ → 10,864.5㎡ ① 근린공원 감) 536.2㎡",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 4000,
+     "page": 5,
+     "context": "원 감) 536.2㎡ • 유수지 중복결정 - 저류시설① 면적 : 4,000.0㎡ • 공원 선형 및 면적변경 • 통합심의 결과에 따라",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 10864.5,
+     "page": 5,
+     "context": "선형 및 면적 변경 - 면적 : 11,400.7㎡ → 10,864.5㎡ ① 근린공원 감) 536.2㎡ • 유수지 중복결정 -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 496,
+     "page": 6,
+     "context": "비고 기정 50% 이하 250% 이하 4층 이하 •연면적 496.0㎡ 이상의 공공청사(파출소) 기부채납 라. 방재시설(변경",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 1503.6,
+     "page": 6,
+     "context": "53.96 증) 81.63 1,735.59 법적기준: 1,503.60㎡이상 어린이집 2,014.82 감) 9.98 2,004",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4625.1,
+     "page": 6,
+     "context": "7.61 감) 363.31 4,724.30 법적기준: 4,625.10㎡이상 시설 주민운동시설 2,104.32 - 2,104.",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 22536.7,
+     "page": 9,
+     "context": "0㎡ 48.9㎡ 809.4㎡ 278.1㎡ - • 순부담면적 : 22,536.7㎡ (9.25%) = 새로 설치하는 기반시설 면적 – 새",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 21400.3,
+     "page": 9,
+     "context": "0㎡ - 0㎡ = 22,536.7㎡ ① 토지 기부채납 면적 : 21,400.3㎡ 토지 공공 (도로) 3,481.3㎡, (근린공원) 1",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 243552.6,
+     "page": 9,
+     "context": "내 공영 이용계획 청사 (공공청사) 저류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 11,400.7㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 9,
+     "context": "청사 (공공청사) 저류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 11,400.7㎡ 6,278.3㎡ 2",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 3481.3,
+     "page": 9,
+     "context": "류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 11,400.7㎡ 6,278.3㎡ 240.0㎡ 48.",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 11400.7,
+     "page": 9,
+     "context": "43,552.6㎡ 222,152.3㎡ 3,481.3㎡ 11,400.7㎡ 6,278.3㎡ 240.0㎡ 48.9㎡ 809.4㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 6278.3,
+     "page": 9,
+     "context": "222,152.3㎡ 3,481.3㎡ 11,400.7㎡ 6,278.3㎡ 240.0㎡ 48.9㎡ 809.4㎡ 278.1㎡ -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1136.4,
+     "page": 9,
+     "context": "기반시설 국공유지 = (① 21,400.3㎡ + ② 1,136.4㎡) - 0㎡ - 0㎡ = 22,536.7㎡ ① 토지 기",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 40000,
+     "page": 9,
+     "context": "2. 저류시설 = 809.4㎡ (888,287원 x 40,000.0㎡ / 21,950,000 x 2) 건축물 3. 공영주차",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 12556.6,
+     "page": 9,
+     "context": "3. 공영주차장 = 278.1㎡ (972,437원 x 12,556.6㎡ / 21,950,000 x 2) ※ 주1) 공공청사",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21400.3,
+     "page": 10,
+     "context": "공시설등 부지(토지) 제공 후 대지면적 상한용적률 = 21,400.3㎡ / 222,152.3㎡ = 0.0963 ※ ɑ건축물(",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 10,
+     "context": "제공 후 대지면적 상한용적률 = 21,400.3㎡ / 222,152.3㎡ = 0.0963 ※ ɑ건축물(공공청사, 주차장) =",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 22511.1,
+     "page": 11,
+     "context": "0㎡ 48.9㎡ 809.4㎡ 252.5㎡ - • 순부담면적 : 22,511.1㎡ (9.24%) = 새로 설치하는 기반시설 면적 – 새",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 21400.3,
+     "page": 11,
+     "context": "0㎡ - 0㎡ = 22,511.1㎡ ① 토지 기부채납 면적 : 21,400.3㎡ 토지 (도로) 3,481.3㎡, (근린공원) 10,8",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 243552.6,
+     "page": 11,
+     "context": "사 건축물 내 공영 면적 (공공청사) 저류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 10,864.5㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 11,
+     "context": "면적 (공공청사) 저류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 10,864.5㎡ 6,814.5㎡ 2",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 3481.3,
+     "page": 11,
+     "context": "류시설 주차장 243,552.6㎡ 222,152.3㎡ 3,481.3㎡ 10,864.5㎡ 6,814.5㎡ 240.0㎡ 48.",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 10864.5,
+     "page": 11,
+     "context": "43,552.6㎡ 222,152.3㎡ 3,481.3㎡ 10,864.5㎡ 6,814.5㎡ 240.0㎡ 48.9㎡ 809.4㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 6814.5,
+     "page": 11,
+     "context": "222,152.3㎡ 3,481.3㎡ 10,864.5㎡ 6,814.5㎡ 240.0㎡ 48.9㎡ 809.4㎡ 252.5㎡ -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1110.8,
+     "page": 11,
+     "context": "기반시설 국공유지 = (① 21,400.3㎡ + ② 1,110.8㎡) - 0㎡ - 0㎡ = 22,511.1㎡ ① 토지 기",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 40000,
+     "page": 11,
+     "context": "2. 저류시설 = 809.4㎡ (888,287원 x 40,000.0㎡ / 21,950,000 x 2) 시설 3. 공영주차장",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 11399.9,
+     "page": 11,
+     "context": "3. 공영주차장 = 252.5㎡ (972,437원 x 11,399.9㎡ / 21,950,000 x 2) 제공 ※ 주1) 공공",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21400.3,
+     "page": 12,
+     "context": "면적 / 공공시설등 부지(토지) 제공 후 대지면적 = 21,400.3㎡ / 222,152.3㎡ = 0.0963 ※ ɑ건축물(",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 12,
+     "context": "지(토지) 제공 후 대지면적 = 21,400.3㎡ / 222,152.3㎡ = 0.0963 ※ ɑ건축물(공공청사, 주차장) =",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 13,
+     "context": ".5 = 25.0% 산출근거 의무 연면적(지상층) • 222,152.3㎡(대지면적) × 25.0% = 55,538.08㎡ 이상",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 55538.08,
+     "page": 13,
+     "context": "• 222,152.3㎡(대지면적) × 25.0% = 55,538.08㎡ 이상 전용면적 공급면적 세대수 연면적 비고 공공주택",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 55543.12,
+     "page": 13,
+     "context": "비고 공공주택 확보계획 59㎡ 82.164㎡ 676 55,543.12㎡ 획지1 (법적상한용적률 완화) 합 계 676 55,5",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 22843.43,
+     "page": 13,
+     "context": "적 공급면적 세대수 연면적 비고 83.067㎡ 275 22,843.43㎡ 82.697㎡ 162 13,396.91㎡ 공공주택 확",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 13396.91,
+     "page": 13,
+     "context": "7㎡ 275 22,843.43㎡ 82.697㎡ 162 13,396.91㎡ 공공주택 확보계획 59㎡ 83.610㎡ 169 14,",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 14130.09,
+     "page": 13,
+     "context": "91㎡ 공공주택 확보계획 59㎡ 83.610㎡ 169 14,130.09㎡ (법적상한용적률 완화) 81.367㎡ 18 1,464",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1464.61,
+     "page": 13,
+     "context": "0.09㎡ (법적상한용적률 완화) 81.367㎡ 18 1,464.61㎡ 82.998㎡ 52 4,315.90㎡ 획지1 합 계",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4315.9,
+     "page": 13,
+     "context": ".367㎡ 18 1,464.61㎡ 82.998㎡ 52 4,315.90㎡ 획지1 합 계 676 56,150.93㎡ > 55,5",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 56150.93,
+     "page": 13,
+     "context": "998㎡ 52 4,315.90㎡ 획지1 합 계 676 56,150.93㎡ > 55,538.08㎡ 2) 용적률 특례(법적상한용적",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 221152.3,
+     "page": 14,
+     "context": "% = 31.94% 공공임대주택 및 연면적 증가분 • 221,152.3㎡(대지면적) × 31.94%= 70,955.44㎡ 공공",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 70955.44,
+     "page": 14,
+     "context": "• 221,152.3㎡(대지면적) × 31.94%= 70,955.44㎡ 공공분양주택 공공임대주택 + 산출근거 공공분양주택 연",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 42573.27,
+     "page": 14,
+     "context": "분양주택 연면적 • 70,955.44㎡ × 60% = 42,573.27㎡ 공공임대주택 연면적 • 42,573.27㎡ × 60분",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21286.63,
+     "page": 14,
+     "context": "택 연면적 • 42,573.27㎡ × 60분의30 = 21,286.63㎡ 공공분양주택 연면적 • 42,573.27㎡ × 60분",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 11256.52,
+     "page": 14,
+     "context": "면적 세대수 연면적 비고 59㎡ 82.164㎡ 137 11,256.52㎡ 획지1 공공임대주택 확보계획 76㎡ 104.603㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 10041.86,
+     "page": 14,
+     "context": "1 공공임대주택 확보계획 76㎡ 104.603㎡ 96 10,041.86㎡ 획지1 합 계 233 21,298.38㎡ > 21,2",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21298.38,
+     "page": 14,
+     "context": "03㎡ 96 10,041.86㎡ 획지1 합 계 233 21,298.38㎡ > 21,286.63㎡ 전용면적 공급면적 세대수 연면",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2054.11,
+     "page": 14,
+     "context": "급면적 세대수 연면적 비고 59㎡ 82.164㎡ 25 2,054.11㎡ 획지1 공공분양주택 확보계획 76㎡ 104.603㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4184.11,
+     "page": 14,
+     "context": "1 공공분양주택 확보계획 76㎡ 104.603㎡ 40 4,184.11㎡ 획지1 84㎡ 115.918㎡ 130 15,069.3",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 15069.32,
+     "page": 14,
+     "context": ",184.11㎡ 획지1 84㎡ 115.918㎡ 130 15,069.32㎡ 획지1 합 계 195 21,307.54㎡ > 21,2",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21307.54,
+     "page": 14,
+     "context": "8㎡ 130 15,069.32㎡ 획지1 합 계 195 21,307.54㎡ > 21,286.63㎡ - 변경 • 서울시 도시 및",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 14,
+     "context": "% - 300.0% = 31.92% 연면적 증가분 • 222,152.3㎡(대지면적) × 31.92%= 70,911.02㎡ 공공",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 70911.02,
+     "page": 14,
+     "context": "• 222,152.3㎡(대지면적) × 31.92%= 70,911.02㎡ 공공임대주택 및 공공분양주택 공공임대주택 + • 70",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 42546.61,
+     "page": 14,
+     "context": "공공임대주택 + • 70,911.02㎡ × 60% = 42,546.61㎡ 산출근거 공공분양주택 연면적 공공임대주택 연면적 •",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21273.31,
+     "page": 14,
+     "context": "택 연면적 • 42,546.61㎡ × 60분의30 = 21,273.31㎡ 공공분양주택 연면적 • 42,546.61㎡ × 60분",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 4651.75,
+     "page": 15,
+     "context": "면적 공급면적 세대수 연면적 비고 83.067㎡ 56 4,651.75㎡ 82.697㎡ 33 2,729.00㎡ 59㎡ 83.6",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2729,
+     "page": 15,
+     "context": ".067㎡ 56 4,651.75㎡ 82.697㎡ 33 2,729.00㎡ 59㎡ 83.610㎡ 34 2,842.74㎡ 81.3",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2842.74,
+     "page": 15,
+     "context": "㎡ 33 2,729.00㎡ 59㎡ 83.610㎡ 34 2,842.74㎡ 81.367㎡ 4 325.46㎡ 82.998㎡ 10",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 6703.23,
+     "page": 15,
+     "context": "㎡ 공공임대주택 확보계획 획지1 104.739㎡ 64 6,703.23㎡ 104.446㎡ 7 731.12㎡ 76㎡ 104.34",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1472.83,
+     "page": 15,
+     "context": "04.342㎡ 8 834.74㎡ 105.203㎡ 14 1,472.83㎡ 105.573㎡ 3 316.72㎡ 합 계 89 7,3",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 7380.75,
+     "page": 15,
+     "context": "83㎡ 105.573㎡ 3 316.72㎡ 합 계 89 7,380.75㎡ > 21,273.31㎡ 전용면적 공급면적 세대수 연면",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21273.31,
+     "page": 15,
+     "context": "3 316.72㎡ 합 계 89 7,380.75㎡ > 21,273.31㎡ 전용면적 공급면적 세대수 연면적 비고 83.067㎡",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2827.93,
+     "page": 15,
+     "context": "82.998㎡ 1 83.00㎡ 104.738㎡ 27 2,827.93㎡ 104.446㎡ 3 313.34㎡ 76㎡ 104.34",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 5868.98,
+     "page": 15,
+     "context": "05.572㎡ 1 105.57㎡ 115.078㎡ 51 5,868.98㎡ 116.157㎡ 23 2,671.61㎡ 116.289",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2671.61,
+     "page": 15,
+     "context": "078㎡ 51 5,868.98㎡ 116.157㎡ 23 2,671.61㎡ 116.289㎡ 12 1,395.47㎡ 84㎡ 116",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1395.47,
+     "page": 15,
+     "context": "157㎡ 23 2,671.61㎡ 116.289㎡ 12 1,395.47㎡ 84㎡ 116.822㎡ 11 1,285.04㎡ 113",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1285.04,
+     "page": 15,
+     "context": "12 1,395.47㎡ 84㎡ 116.822㎡ 11 1,285.04㎡ 113.889㎡ 11 1,252.78㎡ 116.782",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1252.78,
+     "page": 15,
+     "context": "822㎡ 11 1,285.04㎡ 113.889㎡ 11 1,252.78㎡ 116.782㎡ 22 2,569.20㎡ 합 계 253",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2569.2,
+     "page": 15,
+     "context": "889㎡ 11 1,252.78㎡ 116.782㎡ 22 2,569.20㎡ 합 계 253 21,310.64㎡ > 21,273.3",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21310.64,
+     "page": 15,
+     "context": "116.782㎡ 22 2,569.20㎡ 합 계 253 21,310.64㎡ > 21,273.31㎡ - 15 -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 222152.3,
+     "page": 16,
+     "context": "률초과 • 331.92% 법적상한용적률완화에 따른 • 222,152.3㎡(대지면적) × 50.0% × 0.5 = 55,538.",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 55538.07,
+     "page": 16,
+     "context": ",152.3㎡(대지면적) × 50.0% × 0.5 = 55,538.07㎡ 이상 공공주택건설 연면적 공공임대주택 법적상한용적률초",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 42546.61,
+     "page": 16,
+     "context": "152.3㎡(대지면적) × 31.92% × 60% = 42,546.61㎡ 이상 및 공공주택건설 연면적 공공분양주택 공급받는 공",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 98084.68,
+     "page": 16,
+     "context": "적 • 55,538.07㎡ + 42,546.61㎡ = 98,084.68㎡ 이상 산출근거 의무 공공분양주택비율(20%) • 98",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 19616.94,
+     "page": 16,
+     "context": "택비율(20%) • 98,084.68㎡ × 20% = 19,616.94㎡ 이상 연면적 전용면적 공급면적 세대수 연면적 비고 8",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2827.93,
+     "page": 16,
+     "context": "82.998㎡ 1 83.00㎡ 104.738㎡ 27 2,827.93㎡ 104.446㎡ 3 313.34㎡ 76㎡ 104.34",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 5868.98,
+     "page": 16,
+     "context": "05.572㎡ 1 105.57㎡ 115.078㎡ 51 5,868.98㎡ 116.157㎡ 23 2,671.61㎡ 116.289",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2671.61,
+     "page": 16,
+     "context": "078㎡ 51 5,868.98㎡ 116.157㎡ 23 2,671.61㎡ 116.289㎡ 12 1,395.47㎡ 84㎡ 116",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1395.47,
+     "page": 16,
+     "context": "157㎡ 23 2,671.61㎡ 116.289㎡ 12 1,395.47㎡ 84㎡ 116.822㎡ 11 1,285.04㎡ 113",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1285.04,
+     "page": 16,
+     "context": "12 1,395.47㎡ 84㎡ 116.822㎡ 11 1,285.04㎡ 113.889㎡ 11 1,252.78㎡ 116.782",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 1252.78,
+     "page": 16,
+     "context": "822㎡ 11 1,285.04㎡ 113.889㎡ 11 1,252.78㎡ 116.782㎡ 22 2,569.20㎡ 합 계 195",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 2569.2,
+     "page": 16,
+     "context": "889㎡ 11 1,252.78㎡ 116.782㎡ 22 2,569.20㎡ 합 계 195 21,310.64㎡ > 19,616.9",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 21310.64,
+     "page": 16,
+     "context": "116.782㎡ 22 2,569.20㎡ 합 계 195 21,310.64㎡ > 19,616.94㎡ 3) 사업대상지 공공주택건설",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 98149.04,
+     "page": 20,
+     "context": "은마아파트 재건축 별도 획지로 - 136세대 76㎡ 연면적 : 98,149.04㎡ 정비구역 내 구분하지 않음 130세대 84㎡ - 변경",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 98899.46,
+     "page": 20,
+     "context": "은마아파트 재건축 별도 획지로 - 136세대 76㎡ 연면적 : 98,899.46㎡ 정비구역 내 구분하지 않음 130세대 84㎡ 18.",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 6278.3,
+     "page": 23,
+     "context": "도구간을 제척하고 소공원의 면적이 확대되어 소공원과 - 면적 : 6,278.3㎡ → 6,814.5㎡ ① 주차장 중복결정되어 있는 주차",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 6814.5,
+     "page": 23,
+     "context": "시설 선형 • 공원 중복결정 및 면적 변경 - 소공원① 면적 : 6,814.5㎡ • 통합심의에 따른 관련부서 협의결과 연면적 변경 -",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 1096,
+     "page": 23,
+     "context": "0,536.9) (23.12.27.) - 광로2류21:1,096㎡ - 도시철도(신분당선):314㎡ 주) ( )는 구역",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 6278.3,
+     "page": 24,
+     "context": "면표시 구분 시설명 위치 층 면적(㎡) 비고 번호 부지면적 : 6,278.3㎡ 기정 ➀ 주차장 대치동 1020-1 일대 지하1층 ~",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 12556.6,
+     "page": 24,
+     "context": "대치동 1020-1 일대 지하1층 ~ 지하2층 - 연면적 : 12,556.6㎡ 부지면적 : 6,814.5㎡ 변경 ➀ 주차장 대치동",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 6814.5,
+     "page": 24,
+     "context": "1층 ~ 지하2층 - 연면적 : 12,556.6㎡ 부지면적 : 6,814.5㎡ 변경 ➀ 주차장 대치동 1020-1 일대 지하1층 ~",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 11399.9,
+     "page": 24,
+     "context": "차장 대치동 1020-1 일대 지하1층 ~ 지하2층 연면적 : 11,399.9㎡ 나. 공간시설(변경) 1) 공원 결정(변경)조서 도면",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 11400.7,
+     "page": 24,
+     "context": "간을 공원에서 제척하여 근린공원 선형 및 면적 변경 - 면적 : 11,400.7㎡ → 10,864.5㎡ ① 근린공원 감) 536.2㎡",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 4000,
+     "page": 24,
+     "context": "원 감) 536.2㎡ • 유수지 중복결정 - 저류시설① 면적 : 4,000.0㎡ • 공원 선형 및 면적변경 • 통합심의 결과에 따라",
+     "pattern": "am-label",
+     "priority": 1
+    },
+    {
+     "field": "area_m2",
+     "value": 10864.5,
+     "page": 24,
+     "context": "선형 및 면적 변경 - 면적 : 11,400.7㎡ → 10,864.5㎡ ① 근린공원 감) 536.2㎡ • 유수지 중복결정 -",
+     "pattern": "am-unit",
+     "priority": 2
+    },
+    {
+     "field": "area_m2",
+     "value": 496,
+     "page": 25,
+     "context": "비고 기정 50% 이하 250% 이하 4층 이하 • 연면적 496.0㎡ 이상의 공공청사(파출소) 기부채납 라. 방재시설(변경",
+     "pattern": "am-label",
+     "priority": 1
+    }
+   ]
+  }
+ }
+}

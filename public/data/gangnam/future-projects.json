@@ -7,11 +7,29 @@
  },
  "counts": {
   "projects": 1,
-  "pending": 1,
+  "pending": 3,
   "review_pending": 0,
   "rights_hold": 0
  },
  "pending": [
+  {
+   "id": "daechi-eunma",
+   "missing": [
+    "구역 도형(geometry.file)",
+    "최고 층수(envelope.max_floors)"
+   ],
+   "name": "은마아파트 재건축",
+   "geometry_source": "s1"
+  },
+  {
+   "id": "dogok-gaepo-hanshin",
+   "missing": [
+    "구역 도형(geometry.file)",
+    "최고 층수(envelope.max_floors)"
+   ],
+   "name": "도곡개포한신 재건축",
+   "geometry_source": "s1"
+  },
   {
    "id": "ilwon-daecheong-north-moatown",
    "missing": [

@@ -1,5 +1,9 @@
 # CLAUDE.md — Propedia Front 작업 지침
 
+## 작업 규칙
+
+- **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
+
 Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타깃: 수도권 투자를 원하는 지방 자산가)가
 매물 조건·보유 재산·소득과 기존 대출을 입력하면 대출 한도와 상품 비교, 마련 가능 금액과 최대 시세,
 기회비용 대비 필요 수익률, 조건에 맞는 지역 목록을 보여 준다. 지도(S13 동네 지도)는 P13부터 원본 지도 대시보드를
@@ -552,6 +556,23 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P37) 원문 주소가 저장소 기록에 없으면 등록함·사업 파일 출처 `url: null`(지어내지 않음, future:check 경고, D46). 결과 파일에 `heights`·`zone`·`geometry_source`, 자료 대기에 `name`·`geometry_source`, 도형 `fid`.
   `npm run lint`는 캐시(`node_modules/.cache/eslint/`, 설정·규칙이 바뀌면 다시 검사). review:screens는 화면별 시간을 docs/review/screens-timing.json(git 제외)에 남기고 오래 걸린 10개·묶음별 합계·P28 내역을 출력한다.
 
+- (P38) **첫 화면은 지도 대시보드(`/`)다. 분석 흐름 화면은 지우지 않고 숨긴다**(계획서 v4, docs/plan/V4_PLAN-excerpt.md가 기준, 결정 D47~D50). 처리는 src/config/home.ts `SCREEN_HANDLING` 한 곳:
+  S01·S12·S13 주소 → `/`(쿼리·해시 유지, 안내 한 번 uiPrefs `movedNoticeSeen`), S02~S09 → `/settings/funding?step=Sxx`, S10·S11 → `/settings/opportunity?step=Sxx`, S14~S17 그대로(P43까지).
+  `VITE_LEGACY_HOME=1`로 빌드하면 P37 구조(router `buildRoutes(dev, legacy)`). **분석 화면 내용 테스트는 `legacyRoutes`**, 대시보드 주소 테스트는 tests/p38-*. 대시보드 모드는 `DashModeContext`(src/lib/dashMode.ts) 하나 —
+  같은 지도 코드(MapScreen·LeftPanel·LayersTab·Inspector·MapControls·S13MapPage)가 대시보드일 때만 모양을 바꾸고 기존 흐름은 P37 그대로.
+- (P38) 상단 바(components/DashTopBar.tsx, 무거운 부분은 DashTopBarExtras 지연 묶음): 규제 칩은 짧은 이름(config/regulationLinks `REGULATION_SHORT_NAME`, 이름표일 뿐 범위·기간은 regulationText 팝오버), '내 조건 n'(n = 사람·AI가 채운 칩 수,
+  lib/dashCopy `filledConditionCount` — 기본값·자료로 계산은 안 셈) = P31 칩 바 팝오버(지도 위 칩 바·규제 칩 줄은 대시보드에서 없앰), 톱니 → 설정(지금 지도 주소를 lib/dashReturn에 기억, [← 지도로 돌아가기]가 되살림).
+- (P38) 첫 방문 카드(V4): 채운 조건 0개이고 [나중에](uiPrefs `firstVisitDismissed`)를 누르지 않았으면 보이는 지도 왼쪽 위(범례는 그 높이만큼 아래 `dashOverlayH`). [질문으로 채우기] = P31 질문 3개를 지도 위 모달로
+  (Quick3Flow `exitLabel` "나중에 할게요"·`onFinish` = 닫기, 질문·합치기 규칙 그대로). 자동으로 뜨는 팝업 없음. 안 쓰는 버튼('내 AI로 채우기' 등)은 두지 않는다(P41).
+- (P38) 설정(pages/settings/SettingsPage.tsx, `/settings/<funding|opportunity|display|data>`): 기존 화면을 그대로 감싼다(계산·검사·형식 그대로, 숫자 = 옮기기 전 — tests/p38-settings가 시나리오 4개 NumMark 대조).
+  [조건에 반영] = 보유 자산(합계) → `funding.totalAssetsMan`, 최대 매입가(고른 대출 포함) → `price.limit`, 출처 derived·via 'detail'·근거 "조달 가능한 금액 조회 결과", 잠긴 칸은 안 바꿈(lib/dashCopy `applyPlan`).
+- (P38) 대시보드 부품 src/components/dash/(DashPanel·StatTile·ListRow·Accordion·SourceBadge·ActionCard), 모양 상수 config/dash.ts, **부품 안 hex·px 직접 사용 금지**(tests/p38-dash-components). SourceBadge 'AI가 채움'·'답에서 정함'은 P40·P41, ActionCard는 P43.
+- (P38) **글자 예산은 src/config/textBudget.ts 한 곳**(제목 12·요약 28·패널 7항목·인스펙터 빈 40·선택 160·규제 칩 20·왼쪽 250, 공백 제외, 데이터 이름 data-role="name"은 뺌). 영역 `data-text-budget`, 제목 `data-role="title"`,
+  요약 `data-role="summary"`, 항목 `data-budget-item`. 측정은 scripts/review/text-budget.ts(브라우저·jsdom 공용 문자열), `review:screens` P38 절(REVIEW_ONLY=p38)이 넘으면 실패 → docs/review/TEXT_BUDGET_P38.md·DASH_P38.md.
+- (P38) review:screens: 지도 준비 = `data-map-ready="1"`(옛 '이 동' 패널 기준은 900px 하단 시트에서 안 그려져 조합마다 25초를 기다렸다), P28 대상은 대시보드 + 설정 4 + S14~S17(`p28Targets`), 단계별 시간은 screens-timing.json `phases`.
+  P37 구조 빌드(`VITE_LEGACY_HOME=1 npm run build:review`)로 REVIEW_ONLY=p38을 돌리면 '전' 글자 수(docs/review/text-budget-before.json).
+- (P38) `npm run check:eol`이 package.json 형식(2칸·끝 줄바꿈 1개 = JSON.stringify(값, null, 2) + '\n')도 검사한다(sed 흔적 막기, 맨 위 작업 규칙).
+
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
 1. 한 문장 40자 안팎, 설명 하나는 3문장 이내.
@@ -1011,6 +1032,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P35 3D 지도 기반(2D↔3D 전환·지금 건물 3D·단지 색) + P34 후속(verify 시간·준비 표시·줄바꿈)** ← 완료(2026-11-21, 배포 없음, 결정 D26~D29 잠정, 새 관문 없음)
 - **P36 미래 건물 자료 체계(사업 파일·조감도 권리·고시 등록함·pdfjs 초안 추출·future:build·고시 피드) + P35 후속(철거 건물 대조·건물 id 안정화·review:screens 전체)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D38 잠정, 관문 H-55·H-56 open(미리보기 조건부 통과), 등록된 사업·고시 0건)
 - **P37 미래 건물 3D·보기 시점·사업 카드·조감도 카드 + P36 후속(lint 캐시·화면별 시간·지금 사업 2곳 자료 체계로·가상 예시 모드)** ← 완료(2026-11-21, 배포 없음, 결정 D39~D46 잠정, 새 관문 없음, 그릴 사업 0건·자료 대기 2건)
+- **P38 지도 대시보드로 뼈대 전환(첫 화면 = 지도·설정 페이지·상단 바·첫 방문 카드·대시보드 부품·사이드바·인스펙터·글자 예산) + P37 후속(900px 검사 속도·편집 규칙 장치·가상 예시 구도)** ← 완료(2026-11-21, 배포 없음, 결정 D30~D46 확정·D47~D50 V1~V4 확정, 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.

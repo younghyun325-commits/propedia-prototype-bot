@@ -27,7 +27,9 @@ export interface StatTileProps {
 export default function StatTile({ value, label, tone = 'default', onClick, sub, ariaLabel, testId }: StatTileProps) {
   const body = (
     <>
-      <span className="block text-xs text-ink-muted">{label}</span>
+      <span className="block text-xs text-ink-muted" data-role="title">
+        {label}
+      </span>
       <span className={`block text-base font-semibold tabular-nums ${TONE[tone]}`} data-testid={testId ? `${testId}-value` : undefined}>
         {value}
       </span>

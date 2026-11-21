@@ -1,4 +1,86 @@
 {
  "source": "data-src/manual/gosi-inbox.yaml",
- "items": []
+ "items": [
+  {
+   "doc_id": "DI-gn-2026-80",
+   "title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+   "short_title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+   "doc_kind": "decision",
+   "kind_label": "결정 고시",
+   "gosi_no": "강남구고시 제2026-80호",
+   "issuer": "강남구",
+   "published_at": "2026-04-24",
+   "related": [],
+   "deadline": null,
+   "sel": null,
+   "recent_30d": false,
+   "source": {
+    "doc_id": "DI-gn-2026-80",
+    "short_title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+    "pdf_page": null,
+    "page_label": null,
+    "page_image": null,
+    "published_at": "2026-04-24"
+   },
+   "source_url": null,
+   "project_ids": [
+    "daechi-eunma"
+   ],
+   "origin": "inbox"
+  },
+  {
+   "doc_id": "DI-seoul-2026-169",
+   "title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+   "short_title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+   "doc_kind": "decision",
+   "kind_label": "결정 고시",
+   "gosi_no": "서울특별시고시 제2026-169호",
+   "issuer": "서울특별시",
+   "published_at": "2026-04-02",
+   "related": [],
+   "deadline": null,
+   "sel": null,
+   "recent_30d": false,
+   "source": {
+    "doc_id": "DI-seoul-2026-169",
+    "short_title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+    "pdf_page": null,
+    "page_label": null,
+    "page_image": null,
+    "published_at": "2026-04-02"
+   },
+   "source_url": null,
+   "project_ids": [
+    "dogok-gaepo-hanshin"
+   ],
+   "origin": "inbox"
+  },
+  {
+   "doc_id": "DI-seoul-2025-655",
+   "title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+   "short_title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+   "doc_kind": "decision",
+   "kind_label": "결정 고시",
+   "gosi_no": "서울특별시고시 제2025-655호",
+   "issuer": "서울특별시",
+   "published_at": "2025-11-27",
+   "related": [],
+   "deadline": null,
+   "sel": null,
+   "recent_30d": false,
+   "source": {
+    "doc_id": "DI-seoul-2025-655",
+    "short_title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+    "pdf_page": null,
+    "page_label": null,
+    "page_image": null,
+    "published_at": "2025-11-27"
+   },
+   "source_url": null,
+   "project_ids": [
+    "daechi-eunma"
+   ],
+   "origin": "inbox"
+  }
+ ]
 }

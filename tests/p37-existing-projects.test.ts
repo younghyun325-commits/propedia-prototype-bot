@@ -31,33 +31,41 @@ describe('P37 A-3 지금 사업 2곳 초안', () => {
     it(`${id}: 형식 통과, 도형은 지금 레이어에서 그대로(existing-layer:propedia_projects)`, () => {
       expect(feature).toBeTruthy();
       expect(p.geometry.source).toBe('existing-layer:propedia_projects');
-      expect(p.review.status).toBe('검토 전');
+      // P38: 한양7차는 영현님이 원문 대조를 끝냄(cd6c877 "한양7차 고시 숫자 검토 끝"), 모아타운은 검토 전
+      expect(p.review.status).toBe(id === 'apgujeong-6-1-hanyang7' ? '검토 끝' : '검토 전');
+      if (p.review.status === '검토 끝') expect(p.review.by && p.review.on).toBeTruthy();
       const geo = JSON.parse(read(`data-src/future/${p.geometry.file!}`)) as { type: string; coordinates: unknown };
       expect(geo.type).toBe('Polygon');
       expect(geo.coordinates).toEqual(feature.geometry.coordinates);
       // 좌표 소수 6자리 이하
       for (const c of JSON.stringify(geo.coordinates).match(/\d+\.\d+/g) ?? []) expect(c.split('.')[1]!.length).toBeLessThanOrEqual(6);
     });
-    it(`${id}: 숫자는 저장소 기록(gosi.json facts)의 값·쪽 그대로, 쪽 번호 없는 숫자 없음`, () => {
-      const nums = ENVELOPE_FIELDS.map((k) => p.envelope[k]).filter((n): n is NonNullable<typeof n> => !!n);
+    it(`${id}: 숫자는 저장소 기록(gosi.json facts)·PDF 추출 후보의 값·쪽, 또는 사람이 원문과 대조(검토 끝), 쪽 번호 없는 숫자 없음`, () => {
+      const nums = ENVELOPE_FIELDS.map((k) => [k, p.envelope[k]] as const).filter((x): x is readonly [typeof x[0], NonNullable<typeof x[1]>] => !!x[1]);
       expect(nums.length).toBeGreaterThan(0);
-      for (const n of nums) {
+      // P38: 영현님이 PDF를 넣고 gosi:extract를 돌려 후보 파일(<등록함 id>.extract.json)이 생겼다
+      const ext = JSON.parse(read(`data-src/future/${p.sources[0]!.gosi_ref}.extract.json`)) as { fields: Record<string, { candidates: { value: number; page: number }[] }> };
+      for (const [k, n] of nums) {
         expect(n.page).toBeGreaterThan(0);
-        expect(rec.facts.some((f) => f.value === n.value && f.pdf_page === n.page), `${n.value} p${n.page}`).toBe(true);
+        const inFacts = rec.facts.some((f) => f.value === n.value && f.pdf_page === n.page);
+        const inExtract = (ext.fields[k]?.candidates ?? []).some((c) => c.value === n.value && c.page === n.page);
+        expect(inFacts || inExtract || p.review.status === '검토 끝', `${n.value} p${n.page}`).toBe(true);
       }
       // 원문 주소가 기록에 없으면 지어내지 않는다
       const doc = gosi.documents.find((d) => d.doc_id === rec.doc_id)!;
       expect(p.sources[0]!.url).toBe(doc.source_url);
     });
   }
-  it('최고 층수가 없어 둘 다 자료 대기(결과 파일에 세우지 않음)', () => {
+  it('한양7차는 최고 층수가 채워져 결과 파일에 세우고, 모아타운은 최고 층수가 없어 자료 대기(P38: 은마·도곡개포한신도 자료 대기)', () => {
     const v = validateFuture(readValidateInput(futurePaths(ROOT), '2026-11-21', { buildings: false }));
     expect(v.errors).toEqual([]);
-    expect(v.ready.map((x) => x.id)).toEqual([]);
-    expect(v.pending.map((x) => [x.id, x.missing])).toEqual(IDS.map((id) => [id, ['최고 층수(envelope.max_floors)']]));
+    expect(v.ready.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7']);
+    expect(v.pending.filter((x) => (IDS as readonly string[]).includes(x.id)).map((x) => [x.id, x.missing])).toEqual([
+      ['ilwon-daecheong-north-moatown', ['최고 층수(envelope.max_floors)']],
+    ]);
     const out = JSON.parse(read('public/data/gangnam/future-projects.json')) as { counts: { projects: number; pending: number }; pending: { id: string; geometry_source: string }[] };
-    expect(out.counts).toMatchObject({ projects: 0, pending: 2 });
-    expect(out.pending.every((x) => x.geometry_source === 'existing-layer:propedia_projects')).toBe(true);
+    expect(out.counts).toMatchObject({ projects: 1, pending: 3 });
+    expect(out.pending.find((x) => x.id === 'ilwon-daecheong-north-moatown')?.geometry_source).toBe('existing-layer:propedia_projects');
   });
   it('등록함 고시는 저장소 기록(gosi.json 문서)과 번호·날짜·제목이 같다', () => {
     const inbox = InboxSchema.parse(YAML.parse(read('data-src/manual/gosi-inbox.yaml')));

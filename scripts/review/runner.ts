@@ -32,7 +32,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 }
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -58,6 +58,11 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'AGE_P34.md': ['p34'],
   'VIEW3D_P35.md': ['p35'],
   'VIEW_P37.md': ['p37'],
+  // P38: 대시보드·설정 캡처·겹침(DASH_P38.md), 글자 예산(TEXT_BUDGET_P38.md)
+  'DASH_P38.md': ['p38'],
+  'TEXT_BUDGET_P38.md': ['p38'],
+  // P37 구조 빌드(VITE_LEGACY_HOME=1)로 REVIEW_ONLY=p38을 돌리면 쓰는 '전' 글자 수
+  'text-budget-before.json': ['p38'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {
@@ -206,6 +211,8 @@ export interface StepTiming {
   start: string;
   ms: number;
   ok: boolean;
+  /** P38 A-1 한 조합 안 단계별 시간(ms): open(페이지 열기) · wait(준비 기다림) · check(검사·캡처) */
+  phases?: Record<string, number>;
 }
 export const TIMING_FILE = path.join('docs', 'review', 'screens-timing.json');
 

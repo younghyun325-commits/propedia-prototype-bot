@@ -22,10 +22,16 @@ const res = (status: number, body: string | Uint8Array, ct: string | null = 'app
 const PDF = '%PDF-1.4\n%fake\n';
 
 describe('P36 등록함 형식', () => {
-  it('가상 등록함 통과, 실제 등록함은 P37 A-3에서 옮긴 2건', () => {
+  it('가상 등록함 통과, 실제 등록함은 P37 A-3에서 옮긴 2건 + P38 0-E 대표 사업 고시 3건', () => {
     expect(InboxSchema.parse(YAML.parse(fixtureText('gosi-inbox.yaml'))).map((x) => x.id)).toEqual(['fixture-g-001', 'fixture-g-002']);
-    const real = futurePaths(process.cwd()).inbox; // 사람이 쓰는 작은 등록함(P37: 지금 지도 사업 2곳의 고시를 저장소 기록에서 옮김)
-    expect(InboxSchema.parse(YAML.parse(fs.readFileSync(real, 'utf8'))).map((x) => x.id)).toEqual(['gn-2026-2347', 'gn-2026-1034']);
+    const real = futurePaths(process.cwd()).inbox; // 사람이 쓰는 작은 등록함(P37: 지금 지도 사업 2곳, P38: 은마 2·도곡개포한신 1)
+    expect(InboxSchema.parse(YAML.parse(fs.readFileSync(real, 'utf8'))).map((x) => x.id)).toEqual([
+      'gn-2026-2347',
+      'gn-2026-1034',
+      'seoul-2025-655',
+      'gn-2026-80',
+      'seoul-2026-169',
+    ]);
   });
   it('pdf_file은 data-src/raw/gosi/ 아래, issuer·kind는 목록 안, id 겹침은 실패', () => {
     const bad = (f: (t: string) => string) => validateFuture(fixtureInput({ edit: { 'gosi-inbox.yaml': f } })).errors.join('\n');

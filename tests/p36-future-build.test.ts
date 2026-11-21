@@ -10,6 +10,7 @@ import { polygonsOf } from '../scripts/future/geo';
 import { futurePaths } from '../scripts/future/io';
 import { validateFuture } from '../scripts/future/validate';
 import { FIXTURE_DIR, fixtureInput } from './helpers/futureFixture';
+import { GosiFileSchema } from '../src/data/gosi';
 
 const OPTS = { floorHeightM: 3, floorHeightVerified: false, h06Confirmed: false };
 const S = 'fixture-sample.yaml';
@@ -126,12 +127,15 @@ describe('P36 future:build(임시 폴더)', () => {
       expect(r.ok).toBe(true);
       expect(JSON.parse(fs.readFileSync(FUTURE_OUT(root).projects, 'utf8'))).toMatchObject({ counts: { projects: 0 }, projects: [] });
       expect(JSON.parse(fs.readFileSync(FUTURE_OUT(root).buildings, 'utf8'))).toEqual({ type: 'FeatureCollection', features: [] });
-      expect(fs.readFileSync(FUTURE_OUT(root).gosi, 'utf8')).toBe(before);
-      // 저장소에 커밋된 결과: 도형·피드는 빈 결과와 같다. P37 A-3부터 사업 목록에는 자료 대기 2곳(화면에 세울 사업 0)
-      for (const k of ['buildings', 'inboxFeed'] as const)
-        expect(fs.readFileSync(FUTURE_OUT(root)[k], 'utf8'), k).toBe(fs.readFileSync(FUTURE_OUT(process.cwd())[k], 'utf8'));
-      const committed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).projects, 'utf8')) as { counts: unknown; projects: unknown[] };
-      expect(committed).toMatchObject({ counts: { projects: 0, pending: 2 }, projects: [] });
+      // P38: 커밋된 gosi.json에는 등록함 고시 3건(DI-)이 붙어 있다. 등록함이 없는 이 임시 폴더에서는 그 3건만 빠지고 원래 10건은 그대로
+      const after = GosiFileSchema.parse(JSON.parse(fs.readFileSync(FUTURE_OUT(root).gosi, 'utf8')));
+      expect(after.documents).toEqual(GosiFileSchema.parse(JSON.parse(before)).documents.filter((d) => d.origin !== 'inbox'));
+      // 저장소에 커밋된 결과: P38부터 한양7차 1곳을 세우고 자료 대기 3곳(모아타운·은마·도곡개포한신), 등록함 피드 3건
+      const committed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).projects, 'utf8')) as { counts: unknown; projects: { id: string }[] };
+      expect(committed).toMatchObject({ counts: { projects: 1, pending: 3 } });
+      expect(committed.projects.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7']);
+      const feed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).inboxFeed, 'utf8')) as { items: unknown[] };
+      expect(feed.items).toHaveLength(3);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

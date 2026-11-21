@@ -15,20 +15,29 @@ const gosi = GosiFileSchema.parse(JSON.parse(gosiText));
 const inbox = InboxSchema.parse(YAML.parse(fixtureText('gosi-inbox.yaml')));
 const mapFeed = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'map', 'feed.json'), 'utf8')) as { as_of: string; total: number; items: FeedItem[] };
 
+// P38 0-E: 실제 등록함에 고시 3건(은마 2·도곡개포한신 1)이 들어가 커밋된 gosi.json 뒤에 DI- 문서 3건이 붙었다(기존 2건은 고시 번호가 D1·D9와 같아 넣지 않음).
+// 아래 검사는 등록함 문서를 뺀 원래 10건(base)을 기준으로 한다.
+const realInbox = InboxSchema.parse(YAML.parse(fs.readFileSync(path.join(process.cwd(), 'data-src', 'manual', 'gosi-inbox.yaml'), 'utf8')));
+const base = mergeInboxIntoGosi(gosi, []).file;
+
 describe('P36 gosi.json에 등록함 고시 덧붙이기', () => {
-  it('지금 gosi.json은 기존 10건뿐(등록함 0건)', () => {
-    expect(gosi.documents).toHaveLength(10);
-    expect(gosi.documents.map((d) => d.doc_id).sort()).toEqual(['D1', 'D10', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']);
-    expect(gosi.documents.every((d) => d.origin === undefined && d.project_ids === undefined)).toBe(true);
+  it('지금 gosi.json = 기존 10건 + 등록함 3건(P38 0-E)', () => {
+    const orig = gosi.documents.filter((d) => d.origin !== 'inbox');
+    expect(orig).toHaveLength(10);
+    expect(orig.map((d) => d.doc_id).sort()).toEqual(['D1', 'D10', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']);
+    expect(orig.every((d) => d.origin === undefined && d.project_ids === undefined)).toBe(true);
+    expect(gosi.documents.filter((d) => d.origin === 'inbox').map((d) => d.doc_id)).toEqual(['DI-seoul-2025-655', 'DI-gn-2026-80', 'DI-seoul-2026-169']);
+    expect(base.documents).toEqual(orig);
   });
-  it('등록함이 비면 같은 객체 → 파일이 한 글자도 바뀌지 않는다', () => {
-    const r = mergeInboxIntoGosi(gosi, []);
+  it('실제 등록함으로 다시 합쳐도 파일이 한 글자도 바뀌지 않는다', () => {
+    const r = mergeInboxIntoGosi(gosi, realInbox);
     expect(r.file).toBe(gosi);
     expect(`${JSON.stringify(r.file)}\n`).toBe(gosiText);
+    expect(mergeInboxIntoGosi(base, []).file).toBe(base);
   });
   it('기존 10건 내용은 그대로, 등록함 문서는 뒤에 DI-<id>·origin·project_ids', () => {
-    const r = mergeInboxIntoGosi(gosi, inbox);
-    expect(r.file.documents.slice(0, 10)).toEqual(gosi.documents);
+    const r = mergeInboxIntoGosi(base, inbox);
+    expect(r.file.documents.slice(0, 10)).toEqual(base.documents);
     const added = r.file.documents.slice(10);
     expect(added.map((d) => [d.doc_id, d.origin, d.project_ids, d.gosi_no])).toEqual([
       ['DI-fixture-g-001', 'inbox', ['fixture-sample'], '가상 고시 제0000-001호'],
@@ -36,14 +45,14 @@ describe('P36 gosi.json에 등록함 고시 덧붙이기', () => {
     ]);
     expect(GosiFileSchema.safeParse(r.file).success).toBe(true);
     // 그 밖의 칸(항목·사업·단지 연결·link_basis)은 그대로
-    expect({ ...r.file, documents: [] }).toEqual({ ...gosi, documents: [] });
-    expect(r.file.complex_links.map((l) => l.link_basis)).toEqual(gosi.complex_links.map((l) => l.link_basis));
+    expect({ ...r.file, documents: [] }).toEqual({ ...base, documents: [] });
+    expect(r.file.complex_links.map((l) => l.link_basis)).toEqual(base.complex_links.map((l) => l.link_basis));
   });
   it('여러 번 돌려도 같다(이전 등록함 문서를 지우고 다시 넣음)', () => {
-    const once = mergeInboxIntoGosi(gosi, inbox).file;
+    const once = mergeInboxIntoGosi(base, inbox).file;
     const twice = mergeInboxIntoGosi(once, inbox).file;
     expect(twice).toBe(once);
-    expect(mergeInboxIntoGosi(once, []).file.documents).toEqual(gosi.documents);
+    expect(mergeInboxIntoGosi(once, []).file.documents).toEqual(base.documents);
   });
   it('고시 번호(공백 무시)가 기존 문서·등록함 앞 항목과 같으면 넣지 않고 센다', () => {
     const existing = gosi.documents.find((d) => d.gosi_no)!;
@@ -85,8 +94,8 @@ describe('P36 지도 고시 피드에 등록함 항목', () => {
     const same = { ...extra[0]!, gosi_no: mapFeed.items.find((i) => i.gosi_no)!.gosi_no };
     expect(mergeInboxFeed(mapFeed, [same])).toBe(mapFeed);
   });
-  it('커밋된 등록함 피드 파일은 지금 빈 목록', () => {
-    const f = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'gangnam', 'gosi-feed-inbox.json'), 'utf8')) as { items: unknown[] };
-    expect(f.items).toEqual([]);
+  it('커밋된 등록함 피드 파일은 P38 0-E 고시 3건(지도 피드·gosi.json과 고시 번호가 겹치는 2건은 뺌)', () => {
+    const f = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'gangnam', 'gosi-feed-inbox.json'), 'utf8')) as { items: { doc_id: string }[] };
+    expect(f.items.map((i) => i.doc_id).sort()).toEqual(['DI-gn-2026-80', 'DI-seoul-2025-655', 'DI-seoul-2026-169']);
   });
 });

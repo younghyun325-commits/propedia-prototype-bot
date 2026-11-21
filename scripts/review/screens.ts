@@ -27,6 +27,8 @@ import {
   TIMING_FILE, p28Breakdown, timingGroup, timingSummary, type StepTiming,
 } from './runner';
 import { READY_ATTR } from '../../src/features/map/three/ready';
+import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
+import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
 export const REVIEW_DIST = 'dist-review';
@@ -57,7 +59,143 @@ const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
 const WIDTHS = [1440, 1280, 900] as const;
 const MAX_HEIGHT = 7000;
-const READY: Partial<Record<ScreenId, string>> = { S13: '[data-testid="dong-summary-panel"]' };
+/**
+ * P38 A-1: 지도 화면 준비 = 지도 준비 표시(data-map-ready="1"). 옛 기준('이 동' 패널)은 지도 영역이 좁은(narrow, 900px 창) 하단 시트 배치에서
+ * 그려지지 않아 900px S13 조합마다 25초 시간 제한까지 기다렸다(P37 화면별 시간: 900 S13 네 패널 각 28.7초). 대시보드에는 '이 동' 탭도 없다.
+ */
+const MAP_READY_SEL = `[data-testid="map"][${READY_ATTR.ready}="1"]`;
+const READY: Partial<Record<ScreenId, string>> = { S13: MAP_READY_SEL };
+/** P38 화면 검사 빌드가 대시보드 모드인지(기본). VITE_LEGACY_HOME=1로 만든 dist-review면 P37 구조 */
+const DASHBOARD = process.env.VITE_LEGACY_HOME !== '1';
+
+/** P38 A-4 가상 예시 사업 전체 범위(가상 결과 파일의 구역 도형에서) — 3D 계획 캡처 구도 */
+function fixtureBounds(): [[number, number], [number, number]] {
+  const f = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'future-view', 'out', 'future-projects.fixture.json'), 'utf8')) as {
+    projects: { zone: number[][][][] | null }[];
+  };
+  return boundsOfZones(f.projects.map((p) => p.zone));
+}
+
+/** 구역 도형(Polygon·MultiPolygon 좌표, 깊이와 상관없이) → [[서, 남], [동, 북]] */
+export function boundsOfZones(zones: readonly unknown[]): [[number, number], [number, number]] {
+  const nums = (zones.filter(Boolean) as unknown[]).flat(Infinity as 1) as unknown as number[];
+  const xs = nums.filter((_, i) => i % 2 === 0);
+  const ys = nums.filter((_, i) => i % 2 === 1);
+  if (!xs.length) throw new Error('구역 도형 좌표가 없어요');
+  return [
+    [Math.min(...xs), Math.min(...ys)],
+    [Math.max(...xs), Math.max(...ys)],
+  ];
+}
+
+/** P38 실제 자료(public/data/gangnam/future-projects.json) 그릴 사업 전체 범위 — 한양7차 캡처 구도 */
+function realFutureBounds(): [[number, number], [number, number]] {
+  const f = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { zone: unknown }[] };
+  return boundsOfZones(f.projects.map((p) => p.zone));
+}
+
+export interface P38Overlap {
+  /** 늘 떠 있는 요소끼리 겹친 쌍(실패) */
+  overlaps: string[];
+  /** 잠시 열린 팝오버가 지도 위 요소를 덮은 쌍(정보 — 닫으면 사라짐) */
+  covers: string[];
+}
+export interface P38ShotRow {
+  file: string;
+  note: string;
+  overflow: boolean;
+  overlaps: string[];
+  covers: string[];
+}
+
+/** P38 F-3 겹침 검사(브라우저 식): 지도 버튼 묶음·첫 방문 카드·계획 보기 고지·좌측 패널·인스펙터·접기 버튼·팝오버 두 개 */
+export const P38_OVERLAP_PROBE = `(() => {
+  const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const o = e.getBoundingClientRect(); return o.width && o.height ? o : null; };
+  const hit = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const fixed = {
+    '지도 버튼 묶음': r('[data-testid="map-controls-panel"]'),
+    '첫 방문 카드': r('[data-testid="first-visit-card"]'),
+    '계획 보기 고지': r('[data-testid="future-notice"]'),
+    '좌측 패널': r('[data-testid="left-panel"]'),
+    '인스펙터': r('[data-testid="right-panel"]'),
+    '인스펙터 접기 버튼': r('[data-testid="inspector-collapse"]'),
+    '접힌 인스펙터': r('[data-testid="inspector-collapsed"]'),
+    '신호등 범례': r('[data-testid="fit-legend"]'),
+  };
+  const pops = { '규제 팝오버': r('[data-testid="regulation-popover"]'), '내 조건 팝오버': r('[data-testid="my-conditions-popover"]') };
+  const watch = ['지도 버튼 묶음', '첫 방문 카드', '계획 보기 고지'];
+  // 계획 보기 고지는 P37부터 범례 위(z-20, 누르는 요소 없음)에 일부러 겹쳐 둔다 — 그 한 쌍만 뺀다
+  const allowed = (a, b) => (a === '계획 보기 고지' && b === '신호등 범례');
+  const overlaps = [], covers = [];
+  const names = Object.keys(fixed);
+  for (const a of watch) for (const b of names) if (a !== b && !allowed(a, b) && (watch.indexOf(b) < 0 || watch.indexOf(b) > watch.indexOf(a)) && hit(fixed[a], fixed[b])) overlaps.push(a + ' ↔ ' + b);
+  if (hit(pops['규제 팝오버'], pops['내 조건 팝오버'])) overlaps.push('규제 팝오버 ↔ 내 조건 팝오버');
+  for (const p of Object.keys(pops)) for (const a of watch) if (hit(pops[p], fixed[a])) covers.push(p + ' 아래 ' + a);
+  return { overlaps, covers };
+})()`;
+
+/** P38 글자 예산 보고서(영역별 전 → 후) */
+export function textBudgetMarkdown(rows: readonly (AreaMeasure & { state: string })[], before: readonly (AreaMeasure & { state: string })[]): string {
+  const probs = budgetProblems(rows);
+  const beforeOf = (area: string) => {
+    const b = before.filter((x) => x.area === area);
+    return b.length ? Math.max(...b.map((x) => netChars(x))) : null;
+  };
+  return [
+    '# P38 글자 예산(기본 상태)',
+    '',
+    '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p38`)가 대시보드 1280px·설정 4화면에서 기본 상태(펼치지 않음)로 잰다.',
+    '글자 수 = 공백 제외, 데이터 이름(단지·사업·동) 뺀 값. 예산은 src/config/textBudget.ts(DECISIONS D49). "전"은 P37 구조 빌드(VITE_LEGACY_HOME=1)에서 같은 도구로 잰 값(같은 영역의 가장 큰 값).',
+    '',
+    '| 상태 | 영역 | 전 | 후 | 이름 글자 | 항목 수 | 제목 최대 | 요약 최대 |',
+    '|---|---|---:|---:|---:|---:|---:|---:|',
+    ...rows.map((r) => {
+      const b = beforeOf(r.area);
+      return `| ${r.state} | ${r.area} | ${b ?? '—'} | ${netChars(r)} | ${r.nameChars} | ${r.items} | ${Math.max(0, ...r.titles.map((t) => t.chars))} | ${Math.max(0, ...r.summaries.map((t) => t.chars))} |`;
+    }),
+    '',
+    probs.length ? `## 넘은 곳 ${probs.length}건\n\n${probs.map((p) => `- ${p.area} ${p.kind}: ${p.detail}`).join('\n')}` : '넘은 곳 없음.',
+    '',
+  ].join('\n');
+}
+
+/** P38 캡처·겹침 보고서 */
+export function dashMarkdown(rows: readonly P38ShotRow[]): string {
+  return [
+    '# P38 지도 대시보드·설정 캡처',
+    '',
+    '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p38`)가 찍는다. 캡처는 docs/screens/review/p38-*.png(git에 넣지 않음).',
+    '겹침: 늘 떠 있는 요소(지도 버튼 묶음·첫 방문 카드·계획 보기 고지 ↔ 패널·인스펙터·서로)가 겹치면 실패. 팝오버가 잠시 덮는 것은 정보로만 적는다(닫으면 사라짐).',
+    '',
+    '| 캡처 | 내용 | 가로 넘침 | 겹침 | 팝오버가 덮음 |',
+    '|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} | ${r.overlaps.join('; ') || '없음'} | ${r.covers.join('; ') || '—'} |`),
+    '',
+  ].join('\n');
+}
+
+/**
+ * P38 A-4 브라우저 식: 가상 사업 전체 범위를 보이는 지도(좌측 패널·범례 오른쪽, 인스펙터 왼쪽) 안에 여백을 두고 맞춘 뒤 지금 기울기·방위를 그대로 적용.
+ * cameraForBounds가 기울기·방위를 넣어 줌·중심을 정한다(fitBounds는 기울기를 0으로 되돌림). 3D는 건물 최소 줌 14.5 아래로 내려가지 않게.
+ */
+export function fitFixtureExpr(b: [[number, number], [number, number]]): string {
+  return `(() => {
+    const m = window.__propediaMap; if (!m) return false;
+    const mp = m.getCanvas().getBoundingClientRect();
+    const lp = document.querySelector('[data-testid="left-panel"]')?.getBoundingClientRect();
+    const lg = document.querySelector('[data-testid="fit-legend"]')?.getBoundingClientRect();
+    const rp = document.querySelector('[data-testid="right-panel"]')?.getBoundingClientRect();
+    const left = Math.max(40, Math.max(lp ? lp.right : 0, lg ? lg.right : 0) - mp.left + 24);
+    const right = Math.max(40, rp ? mp.right - rp.left + 24 : 40);
+    const padding = { left, right, top: 140, bottom: 110 };
+    const pitch = m.getPitch(), bearing = m.getBearing();
+    const cam = m.cameraForBounds(${JSON.stringify(b)}, { padding, bearing, pitch });
+    if (!cam) return false;
+    const zoom = pitch > 1 ? Math.max(14.5, cam.zoom) : cam.zoom;
+    m.jumpTo({ center: cam.center, zoom, pitch, bearing });
+    return true;
+  })()`;
+}
 
 export interface Shot {
   file: string;
@@ -239,7 +377,10 @@ async function main(): Promise<void> {
       const gen = ++liveGen;
       // P37 A-2 화면별 시간(성공·실패 모두 기록)
       const t0 = Date.now();
-      const rec = (ok: boolean) => timings.push({ label, group: timingGroup(label), start: new Date(t0).toISOString(), ms: Date.now() - t0, ok });
+      const rec = (ok: boolean) => {
+        const phases = phaseByLabel.get(label);
+        timings.push({ label, group: timingGroup(label), start: new Date(t0).toISOString(), ms: Date.now() - t0, ok, ...(phases ? { phases } : {}) });
+      };
       try {
         await withTimeout(als.run({ gen }, fn), SCREEN_TIMEOUT_MS, label);
         rec(true);
@@ -349,30 +490,35 @@ async function main(): Promise<void> {
     await s('Page.navigate', { url: `${origin}/sources` });
     await sleep(600);
     let k = 0;
-    const total = SCREENS.length * P28_WIDTHS.length * 3 + P28_WIDTHS.length;
-    for (const screen of runs('p28') ? SCREENS : []) {
-      const panels: P28Panel[] = screen.id === 'S13' ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
+    // P38 J-2: 대시보드 모드는 지도 대시보드(`/`) + 설정 4화면 + 그대로 둔 S14~S17. P37 구조(VITE_LEGACY_HOME=1)는 S01~S17
+    const targets = p28Targets(DASHBOARD, s13Query);
+    const total = targets.reduce((n, t) => n + (t.map ? 4 : 3), 0) * P28_WIDTHS.length;
+    for (const screen of runs('p28') ? targets : []) {
+      const panels: P28Panel[] = screen.map ? ['default', 'narrow', 'wide', 'inspector_collapsed'] : ['default', 'narrow', 'wide'];
       for (const width of P28_WIDTHS) {
         for (const panel of panels) {
           await step(`P28 ${screen.id} ${width} ${panel}`, async () => {
             k++;
+            const tA = Date.now();
             await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
             await evalJs(
               `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(p28Prefs(panel)))}); true`,
             );
-            await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
-            const sel = READY[screen.id];
+            await s('Page.navigate', { url: `${origin}${screen.path}` });
+            const tB = Date.now();
+            const sel = screen.map ? MAP_READY_SEL : undefined;
             const ready = `document.readyState === 'complete' && document.body.innerText.length > 80 && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)${sel ? ` && !!document.querySelector('${sel}')` : ''}`;
             const t1 = Date.now();
             while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
-            await sleep(screen.id === 'S13' ? 2000 : 400);
+            const tC = Date.now();
+            await sleep(screen.map ? 1200 : 400);
             for (const scale of P28_SCALES) {
               await evalJs(`document.documentElement.style.setProperty('--font-scale', '${scale}'); true`);
-              await sleep(screen.id === 'S13' ? 500 : 250);
+              await sleep(screen.map ? 500 : 250);
               const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
-              const t = screen.id === 'S13' ? await evalJs<{ wrapped: string[]; count: number; scroll: boolean; legacyWrapped: string[] }>(TAB_PROBE) : { wrapped: [], count: 0, scroll: false, legacyWrapped: [] };
+              const t = screen.map ? await evalJs<{ wrapped: string[]; count: number; scroll: boolean; legacyWrapped: string[] }>(TAB_PROBE) : { wrapped: [], count: 0, scroll: false, legacyWrapped: [] };
               p28.push({ screen: screen.id, width, scale, panel, overflow: r.overflow, offenders: r.offenders, wrappedTabs: t.wrapped, tabCount: t.count, tabScroll: t.scroll, legacyWrapped: t.legacyWrapped });
-              const shot = screen.id === 'S13' ? P28_SHOTS.find((x) => x.width === width && x.scale === scale && x.panel === panel) : undefined;
+              const shot = screen.map ? P28_SHOTS.find((x) => x.width === width && x.scale === scale && x.panel === panel) : undefined;
               if (shot) {
                 const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
                 fs.writeFileSync(path.join(OUT, p28ShotFile(shot)), Buffer.from(data, 'base64'));
@@ -380,6 +526,8 @@ async function main(): Promise<void> {
             }
             const last = p28.slice(-3);
             const bad = last.filter((x) => x.overflow || x.offenders.length || x.wrappedTabs.length).length;
+            // P38 A-1 한 조합 안 단계별 시간(페이지 열기 / 준비 기다림 / 검사·캡처) → screens-timing.json phases
+            phaseByLabel.set(`P28 ${screen.id} ${width} ${panel}`, { open: tB - tA, wait: tC - tB, check: Date.now() - tC });
             console.log(`[P28 ${k}/${total}] ${screen.id} ${width} ${panel}${bad ? ` — 문제 ${bad}건` : ''}`);
           });
         }
@@ -406,7 +554,8 @@ async function main(): Promise<void> {
             `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, widths: { mapLeft: panel } }))}); true`,
           );
           await s('Page.navigate', { url: `${origin}${s13.path}${s13Query}` });
-          const ready = `document.readyState === 'complete' && !!document.querySelector('[data-testid="dong-summary-panel"]') && !!document.querySelector('[data-testid="left-tablist"]')`;
+          // P38: 대시보드에는 '이 동' 패널이 없어 지도 준비 표시로 기다린다(옛 기준은 25초 시간 제한까지 기다렸다)
+          const ready = `document.readyState === 'complete' && !!document.querySelector('${DASHBOARD ? MAP_READY_SEL : '[data-testid="dong-summary-panel"]'}') && !!document.querySelector('[data-testid="left-tablist"]')`;
           const t1 = Date.now();
           while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
           await sleep(2000);
@@ -446,12 +595,18 @@ async function main(): Promise<void> {
           await evalJs(
             `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ ...p28Prefs(shot.panel), fontScale: shot.scale }))}); true`,
           );
-          await s('Page.navigate', { url: `${origin}${screen.path}${screen.id === 'S13' ? s13Query : ''}` });
+          // P38 대시보드: S01은 지도로 보내지므로 같은 입력 화면 묶음인 설정 > 조달(S02)에서, S13은 접힌 섹션을 하나 펼친 뒤 연다(용어는 펼쳐야 보임)
+          const url = DASHBOARD && screen.id === 'S01' ? '/settings/funding?step=S02' : `${screen.path}${screen.id === 'S13' ? s13Query : ''}`;
+          await s('Page.navigate', { url: `${origin}${url}` });
           const sel = screen.id === 'S13' ? '[data-testid="app-card-body"]' : 'main [data-term]';
           const ready = `document.readyState === 'complete' && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText) && !!document.querySelector('${sel}')`;
           const t1 = Date.now();
           while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
           await sleep(screen.id === 'S13' ? 2000 : 600);
+          if (DASHBOARD && screen.id === 'S13') {
+            await evalJs(`document.querySelector('[data-testid="dash-sec-price-head"]')?.click(); true`);
+            await sleep(500);
+          }
           const r = await evalJs<TermShotRow['probe']>(TERM_DIALOG_PROBE);
           await sleep(800);
           const m = await evalJs<TermShotRow['probe']>(TERM_DIALOG_MEASURE);
@@ -484,7 +639,9 @@ async function main(): Promise<void> {
     }
 
     // P30: 지도 위 규제 칩 줄(1280 보통·900 아주 크게) — 한 줄·패널과 겹치지 않음·가로 넘침 없음 + 칩을 눌러 인스펙터 규제 화면 3장
-    if (runs('p30')) {
+    // P38: 대시보드에서는 규제 칩이 상단 바 짧은 칩으로 옮겨 지도 위 줄이 없다 — P38 절(상단 칩·팝오버·인스펙터 규제 화면)이 대신 본다
+    if (runs('p30') && DASHBOARD) console.log('P30 지도 위 규제 칩 줄: 대시보드에는 없음(상단 바로 옮김) — P38 절에서 검사');
+    if (runs('p30') && !DASHBOARD) {
       const regRows: RegShotRow[] = [];
       for (const shot of P30_REG_SHOTS) {
         await step(`P30 ${regShotFile(shot)}`, async () => {
@@ -563,11 +720,17 @@ async function main(): Promise<void> {
           continue;
         }
         await step(`P32 인스펙터 ${st}`, async () => {
-          await open(e.preset, `/analyze/map?bjd=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, 1440, 1, '[data-testid="fit-why"]');
+          // P38 대시보드: "왜 이 색이에요?"는 접힌 섹션 — 머리를 기다렸다가 펼친다
+          await open(e.preset, `/analyze/map?bjd=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, 1440, 1, DASHBOARD ? '[data-testid="dash-sec-fit-head"]' : '[data-testid="fit-why"]');
+          if (DASHBOARD) {
+            await evalJs(`document.querySelector('[data-testid="dash-sec-fit-head"]')?.click(); true`);
+            await sleep(500);
+          }
           await shot(`p32-inspector-${st}-1440.png`);
         });
       }
-      await step('P32 S12', async () => {
+      // P38: 대시보드 모드에서는 S12(지역 목록)를 숨겨 대시보드로 보낸다(동별 집계는 P39) — S12 캡처는 P37 구조 빌드에서만
+      if (!DASHBOARD) await step('P32 S12', async () => {
         await open('baseline', '/analyze/regions', 1280, 1, '[data-testid="dong-fit-counts"]', 900);
         await evalJs(`document.querySelector('[data-testid="region-row"] td[data-col="dong"] button')?.click(); true`);
         await sleep(900);
@@ -603,6 +766,11 @@ async function main(): Promise<void> {
       const click = async (sel: string, wait = 700) => {
         await evalJs(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
         await sleep(wait);
+        // P38 대시보드: 레이어 그룹이 접힌 채 시작하므로 레이어 탭을 열면 그룹을 모두 펼친 뒤 찍는다
+        if (DASHBOARD && sel === '[data-testid="left-tab-layers"]') {
+          await evalJs(`document.querySelectorAll('[data-testid^="layer-group-"][aria-expanded="false"] > div > button').forEach((b) => b.click()); true`);
+          await sleep(500);
+        }
       };
       const snap = async (file: string, note: string, want: string[]) => {
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
@@ -664,9 +832,15 @@ async function main(): Promise<void> {
         await click('[data-testid="map-marks-toggle"]');
         await snap('p33-legend-900-x1.25.png', '900px·아주 크게: 지도 위 표시 범례 펼침(보이는 지도 높이 안에서 스크롤)', ['[data-testid="map-marks-list"]']);
         // 900px는 하단 시트: 시트 '레이어' 탭 → 절반 높이로 펼침
-        await go(dongUrl, 900, 1.25, '[data-testid="sheet-tab-layers"]');
-        await click('[data-testid="sheet-tab-layers"]');
-        await click('[data-testid="sheet-snap-full"]');
+        // P38 대시보드: 900px 창이면 지도 영역이 900px(mid)라 하단 시트 대신 좌측 패널 '레이어' 탭
+        if (DASHBOARD) {
+          await go(dongUrl, 900, 1.25, '[data-testid="left-tab-layers"]');
+          await click('[data-testid="left-tab-layers"]');
+        } else {
+          await go(dongUrl, 900, 1.25, '[data-testid="sheet-tab-layers"]');
+          await click('[data-testid="sheet-tab-layers"]');
+          await click('[data-testid="sheet-snap-full"]');
+        }
         await click('[data-testid="zoning-legend-toggle"]');
         await evalJs(`document.querySelector('[data-testid="zoning-legend"]')?.scrollIntoView({ block: 'center' }); true`);
         await sleep(500);
@@ -697,6 +871,11 @@ async function main(): Promise<void> {
       const click = async (sel: string, wait = 700) => {
         await evalJs(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
         await sleep(wait);
+        // P38 대시보드: 레이어 그룹이 접힌 채 시작하므로 레이어 탭을 열면 그룹을 모두 펼친 뒤 찍는다
+        if (DASHBOARD && sel === '[data-testid="left-tab-layers"]') {
+          await evalJs(`document.querySelectorAll('[data-testid^="layer-group-"][aria-expanded="false"] > div > button').forEach((b) => b.click()); true`);
+          await sleep(500);
+        }
       };
       const snap = async (file: string, note: string, want: string[]) => {
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
@@ -729,7 +908,9 @@ async function main(): Promise<void> {
         await snap('p34-age-badges-z16-1280.png', "조건 비교 모드에서도 줌 16 이상이면 핀 옆 '30년+'·'15년+' 배지(겹치면 숨김)", ['[data-testid="age-badge"]']);
       });
       await step('P34 인스펙터 건물 나이 1440', async () => {
-        await go('/analyze/map?bjd=1168011000&sel=cx:kapt:A13511201', 1440, 1, '[data-testid="age-card"]', 'age', 3000);
+        await go('/analyze/map?bjd=1168011000&sel=cx:kapt:A13511201', 1440, 1, DASHBOARD ? '[data-testid="dash-sec-building-head"]' : '[data-testid="age-card"]', 'age', 3000);
+        // P38 대시보드: 건물 나이 카드는 '건물·높이' 접힌 섹션 안
+        if (DASHBOARD) await click('[data-testid="dash-sec-building-head"]', 600);
         await click('[data-testid="age-card-dongs"] summary', 500);
         await evalJs(`document.querySelector('[data-testid="age-card"]')?.scrollIntoView({ block: 'start' }); true`);
         await sleep(500);
@@ -913,19 +1094,9 @@ async function main(): Promise<void> {
         rows.push(row);
         console.log(`[P37] ${file} — ${p33RowProblems(row).join('; ') || '문제 없음'}`);
       };
-      /** 가상 사업 A·B 구역이 범례·패널 오른쪽 보이는 지도 안에 함께 들어오게(기울기·방위는 그대로) */
+      /** P38 A-4: 가상 사업 전체 범위(가상 결과 파일 구역 도형)를 보이는 지도 안에 여백을 두고 맞춘 뒤 기울기·방위 적용(옛 고정 중심은 A가 오른쪽 위 멀리 보였다) */
       const fitZones = async (want: MapReadyWant) => {
-        await evalJs(`(() => {
-          const m = window.__propediaMap; if (!m) return false;
-          const lg = document.querySelector('[data-testid="fit-legend"]')?.getBoundingClientRect();
-          const mp = m.getCanvas().getBoundingClientRect();
-          const left = Math.max(40, (lg ? lg.right - mp.left : 360) + 24);
-          const padding = { left, right: 40, top: 280, bottom: 110 };
-          // 3D는 건물 최소 줌(14.5) 아래로 내려가지 않게 줌을 정해 두 구역 가운데로(fitBounds는 기울기 때문에 너무 멀리 줄인다)
-          if (m.getPitch() > 1) m.jumpTo({ center: [127.0302, 37.5013], zoom: 15.3, pitch: m.getPitch(), bearing: m.getBearing(), padding });
-          else m.fitBounds([[127.0286, 37.4957], [127.0318, 37.5065]], { padding, duration: 0 });
-          return true;
-        })()`);
+        await evalJs(fitFixtureExpr(fixtureBounds()));
         await sleep(400);
         await waitMapReady(want);
         await sleep(600);
@@ -971,11 +1142,14 @@ async function main(): Promise<void> {
         await snap('p37-card-B-open-1280.png', '사업 카드 B: 단계 줄·숫자 표(동별 층수·규칙 높이 확인 전)·관련 고시 펼침', ['[data-testid="future-stages"]', '[data-testid="future-numbers"]', '[data-testid="future-height-rule-mark"]']);
       });
       await step('P37 지금 사업 카드 + 자료 대기 1280', async () => {
-        await go(`/analyze/map?bjd=1168011000&sel=${encodeURIComponent('project:1')}`, 1280, 1, { futureView: 'now', futureCount: 0 }, { real: true, ready: '[data-testid="future-pending-line"]' });
-        await snap('p37-merge-card-1280.png', '실제 자료: 한양7차 사업 카드 맨 위 "미래 모습 자료 준비 중(고시 숫자 대기)"', ['[data-testid="future-pending-line"]'], ['[data-testid="future-view-toggle"]']);
+        // P38: 한양7차가 검토 끝(그려짐)이 되어 사업 카드 맨 위가 "자료 준비 중" 줄 대신 '미래 모습' 섹션이다(자료 대기 줄은 tests/p37-merge-card가 모아타운으로 고정)
+        await go(`/analyze/map?bjd=1168011000&sel=${encodeURIComponent('project:1')}`, 1280, 1, { futureView: 'now', futureCount: 0 }, { real: true, ready: '[data-testid="future-section-wrap"]' });
+        await snap('p37-merge-card-1280.png', "실제 자료: 한양7차 사업 카드 맨 위 '미래 모습' 섹션(같은 곳이라 카드 하나)", ['[data-testid="future-section-wrap"]']);
       });
       await step('P37 단지 1km 안 1280', async () => {
-        await go(`${base}&sel=${encodeURIComponent('cx:kapt:A13508001')}`, 1280, 1, { futureView: 'now' }, { ready: '[data-testid="future-nearby"]' });
+        await go(`${base}&sel=${encodeURIComponent('cx:kapt:A13508001')}`, 1280, 1, { futureView: 'now' }, { ready: DASHBOARD ? '[data-testid="dash-sec-future-head"]' : '[data-testid="future-nearby"]' });
+        // P38 대시보드: "1km 안" 줄은 '주변 미래 사업' 접힌 섹션 안
+        if (DASHBOARD) await clickAll(['[data-testid="dash-sec-future-head"]']);
         await evalJs(`(() => { const d = document.querySelector('[data-testid="future-nearby-list"]'); if (d) d.open = true; document.querySelector('[data-testid="future-nearby"]')?.scrollIntoView({ block: 'start' }); return true; })()`);
         await sleep(400);
         await snap('p37-nearby-1280.png', '단지 인스펙터 "1km 안의 미래 사업 n곳"(단지 중심에서 구역 경계까지) + 목록', ['[data-testid="future-nearby-item"]']);
@@ -990,12 +1164,13 @@ async function main(): Promise<void> {
         await sleep(400);
         await snap('p37-legend-plan-900-x1.25.png', "900px·아주 크게: 범례 '미래(계획)'·'철거 예정' 두 줄 + 층고 확인 전", ['[data-testid="legend-future-plan"]', '[data-testid="legend-future-demolish"]', '[data-testid="legend-future-rule"]']);
       });
-      await step('P37 실제 자료 0건 1280', async () => {
-        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'now', futureCount: 0 }, { real: true });
+      // P38: 실제 자료가 0건 → 1건(한양7차 검토 끝)으로 바뀌어 "0건 모양" 캡처 대신 실제 자료 1건 계획 보기를 본다(0건 모양은 tests/p37-*가 고정)
+      await step('P37 실제 자료 1건 1280', async () => {
+        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'plan', futureCount: 1 }, { real: true });
         await sleep(1500);
         const geo = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('future-buildings')).length`);
-        await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 0건): 보기 시점 버튼 없음, fv=plan이어도 지금, 미래 도형 요청 ${geo}건`, [], ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
-        if (geo) rows[rows.length - 1]!.missing.push(`미래 도형 요청 ${geo}건(0이어야 함)`);
+        await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 1건 — 한양7차): 보기 시점 버튼 있음, fv=plan이면 계획, 미래 도형 요청 ${geo}건`, ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
+        if (!geo) rows[rows.length - 1]!.missing.push('미래 도형 요청 0건(계획 보기면 1건 이상)');
       });
       // H 3D 첫 그림 시간: 동 3곳 × 지금/계획(가상 예시). 2D에서 3D 버튼 클릭 → 첫 idle(P35 측정과 같음)
       for (const [bjd, name] of [['1168010100', '역삼동'], ['1168011200', '자곡동'], ['1168011000', '압구정동']] as const)
@@ -1035,7 +1210,10 @@ async function main(): Promise<void> {
               const t1 = Date.now();
               while (
                 !(await evalJs<boolean>(
-                  `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="future-view-toggle"]')`,
+                  DASHBOARD
+                    ? // P38 대시보드: 조건 칩 바·규제 칩 줄은 상단 바로 옮겨 지도 위에 없다
+                      `!!document.querySelector('${MAP_READY_SEL}') && !!document.querySelector('[data-testid="map-controls"]') && !!document.querySelector('[data-testid="future-view-toggle"]')`
+                    : `!!document.querySelector('[data-testid="condition-chip-bar"]') && !!document.querySelector('[data-testid="map-controls"]') && document.querySelectorAll('[data-testid="regulation-chip"]').length === 3 && !!document.querySelector('[data-testid="future-view-toggle"]')`,
                 )) &&
                 Date.now() - t1 < 25_000
               )
@@ -1059,7 +1237,8 @@ async function main(): Promise<void> {
             });
           }
       // 칩 편집 창(1280) · 조건 넓혀 보기(0곳, 1280)
-      for (const extra of ['popover', 'relax'] as const) {
+      // P38: S12(지역 목록)·S01(질문 3개 화면)은 대시보드 모드에서 숨겼다 — 칩 편집 창·질문은 P38 절(내 조건 팝오버·질문 모달)이 찍는다
+      for (const extra of DASHBOARD ? [] : (['popover', 'relax'] as const)) {
         await step(`P31 ${extra}`, async () => {
           await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
           await evalJs(
@@ -1084,7 +1263,7 @@ async function main(): Promise<void> {
         });
       }
       // 질문 3개(1280·보통): 1·2·3 → 구간을 눌러 확인 화면
-      await step('P31 질문 3개', async () => {
+      if (!DASHBOARD) await step('P31 질문 3개', async () => {
         await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
         await evalJs(`localStorage.clear(); true`);
         for (const q of ['1', '2', '3', 'confirm'] as const) {
@@ -1106,6 +1285,180 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P31 지도 위 줄·버튼 겹침 검사 실패 ${bad.length}건(docs/review/STACK_P31.md)`);
       } else console.log(`P31 지도 위 줄·버튼 겹침 ${rows.length}건 통과`);
+    }
+
+    // P38: 지도 대시보드·설정 — 캡처, 글자 예산(기본 상태), 겹침(지도 버튼 묶음·첫 방문 카드·팝오버·계획 보기 고지·패널).
+    // P37 구조 빌드(VITE_LEGACY_HOME=1)로 돌리면 같은 측정 도구로 '전' 글자 수만 잰다(docs/review/text-budget-before.json).
+    if (runs('p38')) {
+      const prep = async (width: number, scale: number, preset: PresetId | null, prefs: Record<string, unknown> = {}, real = false) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear();${preset ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson(preset))});` : ''} localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', ...prefs }))});${real ? ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` : ''} true`,
+        );
+      };
+      const goto = async (url: string, want: string, extra = 900) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${want}') && !/불러오는 중|화면을 불러오는 중이에요/.test(document.body.innerText)`)) && Date.now() - t1 < 30_000) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${want}')`))) throw new Error(`기다린 요소가 없어요: ${want}`);
+        await sleep(extra);
+      };
+      const waitSel = async (sel: string, extra = 600) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < 15_000) await sleep(200);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 700) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      if (!DASHBOARD) {
+        // '전' 값: P37 화면 요소에 영역 이름을 붙여 같은 도구로 잰다(왼쪽 패널·인스펙터·지도 위 규제 칩 줄·지도 버튼·조건 칩 바·상단 바)
+        const before: (AreaMeasure & { state: string })[] = [];
+        const tag = `(() => { const t = (s, n) => document.querySelectorAll(s).forEach((e) => e.setAttribute('data-text-budget', n));
+          t('[data-testid="left-panel"]', 'left-panel'); t('[data-testid="inspector-empty"]', 'inspector-empty');
+          t('[data-testid="right-panel"][data-selected]:not([data-selected=""])', 'inspector'); t('[data-testid="regulation-chips"]', 'top-regulation');
+          t('[data-testid="map-controls"]', 'map-controls'); t('[data-testid="condition-chip-bar"]', 'chip-bar'); t('header', 'top-bar'); return true; })()`;
+        for (const [state, url, want] of [
+          ['조건 있음·빈 인스펙터', `/analyze/map?bjd=${fav?.bjd_code ?? ''}`, MAP_READY_SEL],
+          ['단지 선택', `/analyze/map${s13Query}`, '[data-testid="app-card-body"]'],
+        ] as const) {
+          await step(`P38 전 ${state}`, async () => {
+            await prep(1280, 1, 'baseline');
+            await goto(url, want, 2000);
+            await evalJs(tag);
+            for (const m of await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)) before.push({ state, ...m });
+          });
+        }
+        writeReport(path.join(ROOT, 'docs', 'review', 'text-budget-before.json'), `${JSON.stringify(before, null, 2)}\n`, mode);
+        console.log(`P38 '전' 글자 수 ${before.length}개 영역 → docs/review/text-budget-before.json`);
+      } else {
+        const shotRows: P38ShotRow[] = [];
+        const budgets: (AreaMeasure & { state: string })[] = [];
+        const measure = async (state: string) => {
+          for (const m of await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)) budgets.push({ state, ...m });
+        };
+        const snap = async (file: string, note: string) => {
+          const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+          const ov = await evalJs<P38Overlap>(P38_OVERLAP_PROBE);
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+          shotRows.push({ file, note, overflow: r.overflow, overlaps: ov.overlaps, covers: ov.covers });
+          console.log(`[P38] ${file} — ${[r.overflow ? '가로 넘침' : '', ...ov.overlaps].filter(Boolean).join('; ') || '문제 없음'}`);
+        };
+        const bjdOnly = `/?bjd=${fav?.bjd_code ?? ''}`;
+        const dashSel = s13Query ? `/${s13Query}` : '/';
+        await step('P38 첫 화면(조건 없음)', async () => {
+          await prep(1280, 1, null);
+          await goto('/', '[data-testid="first-visit-card"]', 2000);
+          // 검사 탭이 저장소를 비우는 사이 앞 화면이 남긴 값 때문에 뜨는 복구 안내(실제 첫 방문에는 없음)는 닫고 찍는다
+          await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+          await sleep(400);
+          await measure('조건 없음·첫 방문 카드');
+          await snap('p38-dashboard-first-1280.png', '조건 없음: 첫 방문 카드(질문 팝업 자동으로 안 뜸)');
+          await click('[data-testid="first-visit-fill"]');
+          await waitSel('[data-testid="question-modal"]', 500);
+          await snap('p38-question-modal-1280.png', '[질문으로 채우기] → 지도 위 질문 3개 모달');
+        });
+        await step('P38 조건 있음', async () => {
+          await prep(1280, 1, 'baseline');
+          await goto(bjdOnly, MAP_READY_SEL, 2000);
+          await measure('조건 있음·빈 인스펙터');
+          await snap('p38-dashboard-cond-1280.png', '조건 있음: 신호등 핀, 첫 방문 카드 없음');
+          await snap('p38-inspector-empty-1280.png', '인스펙터 빈 상태 2줄');
+          await click('[data-testid="left-tab-layers"]');
+          await measure('레이어 탭');
+          await snap('p38-layers-1280.png', '레이어 탭: 그룹만, 모두 접힘, 켜진 수');
+          await click('[data-testid="top-regulation-chip"]');
+          await snap('p38-regulation-popover-1280.png', '규제 칩 → 팝오버(긴 문구·출처·기준일)');
+          await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
+          await sleep(300);
+          await click('[data-testid="my-conditions"]', 1500);
+          await snap('p38-mycond-popover-1280.png', "'내 조건' → P31 칩 바 팝오버");
+        });
+        await step('P38 단지 선택', async () => {
+          await prep(1280, 1, 'baseline');
+          await goto(dashSel, '[data-testid="app-card-body"]', 2200);
+          await measure('단지 선택(접힌 상태)');
+          await snap('p38-inspector-complex-1280.png', '단지 카드: 머리 + 숫자 3개 + 접힌 섹션');
+          await snap('p38-map-controls-inspector-open-1280.png', '인스펙터 열림: 지도 버튼 묶음은 인스펙터 왼쪽 끝 기준');
+          await click('[data-testid="dash-sec-fit-head"]');
+          await snap('p38-inspector-complex-open-1280.png', '"왜 이 색이에요?" 펼침');
+        });
+        for (const m of SETTINGS_MENUS) {
+          await step(`P38 설정 ${m.key}`, async () => {
+            await prep(1280, 1, 'baseline');
+            await goto(settingsPath(m.key), '[data-testid="settings-page"]', m.key === 'display' ? 600 : 2500);
+            await measure(`설정 ${m.label}`);
+            if (m.key !== 'display') await snap(`p38-settings-${m.key}-1280.png`, `설정 > ${m.label}`);
+          });
+        }
+        await step('P38 900 아주 크게', async () => {
+          await prep(900, 1.25, 'baseline');
+          await goto(bjdOnly, MAP_READY_SEL, 2000);
+          await snap('p38-dashboard-900-x1.25.png', '900px × 글자 아주 크게: 인스펙터 기본 접힘, 가로 넘침 없음');
+          await snap('p38-map-controls-900.png', '900px 지도 버튼 묶음');
+        });
+        await step('P38 3D', async () => {
+          await prep(1280, 1, 'baseline');
+          await goto(`${dashSel}&v=3d`, MAP_READY_SEL, 600);
+          await waitMapReady({ view: '3d' });
+          await sleep(800);
+          await snap('p38-3d-1280.png', '대시보드에서 3D');
+        });
+        const Y = '1168010100';
+        await step('P38 3D 계획(가상 예시)', async () => {
+          await prep(1280, 1, 'baseline');
+          // P37과 같은 시작 자리(c·z)에서 3D·계획 보기 → 가상 사업 전체 범위에 맞춤(A-4)
+          await s('Page.navigate', { url: `${origin}/?bjd=${Y}&c=127.03350,37.50250&z=15.20&debug=1&v=3d&fv=plan` });
+          await waitMapReady({ view: '3d', building: Y, futureView: 'plan', futureCount: 2 });
+          await evalJs(fitFixtureExpr(fixtureBounds()));
+          await sleep(500);
+          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: 2 });
+          await sleep(700);
+          await snap('p38-3d-plan-1280.png', '가상 예시 계획 보기(A-4 구도: 가상 사업 전체 범위에 맞춤)');
+        });
+        await step('P38 사업 카드(가상 예시)', async () => {
+          await prep(1280, 1, 'baseline');
+          await goto(`/?bjd=${Y}&sel=${encodeURIComponent('future:fixture-view-a')}`, '[data-testid="future-card"], [data-testid="future-project-card"]', 1500);
+          await measure('사업 선택(가상 예시)');
+          await snap('p38-inspector-project-1280.png', '가상 예시 사업 카드(대시보드 레이아웃)');
+        });
+        await step('P38 한양7차 실제 자료 계획', async () => {
+          await prep(1280, 1, 'baseline', {}, true);
+          const [[x0, y0], [x1, y1]] = realFutureBounds();
+          const c = `${((x0 + x1) / 2).toFixed(5)},${((y0 + y1) / 2).toFixed(5)}`;
+          await s('Page.navigate', { url: `${origin}/?bjd=1168011000&c=${c}&z=15.80&debug=1&v=3d&fv=plan` });
+          try {
+            await waitMapReady({ view: '3d', building: '1168011000', futureView: 'plan', futureCount: 1 });
+          } catch (e) {
+            // 원인을 볼 수 있게 화면과 글을 남긴다
+            const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+            fs.writeFileSync(path.join(OUT, 'p38-real-hanyang7-debug.png'), Buffer.from(data, 'base64'));
+            console.error((await evalJs<string>(`document.body.innerText.slice(0, 600)`)).replace(/\n+/g, ' / '));
+            throw e;
+          }
+          await evalJs(fitFixtureExpr(realFutureBounds()));
+          await sleep(500);
+          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: 1 });
+          await sleep(700);
+          await snap('p38-real-hanyang7-plan-1280.png', '실제 자료: 한양7차 계획 보기(압구정동, 3D)');
+        });
+        const probs = budgetProblems(budgets);
+        const before = fs.existsSync(path.join(ROOT, 'docs', 'review', 'text-budget-before.json'))
+          ? (JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'review', 'text-budget-before.json'), 'utf8')) as (AreaMeasure & { state: string })[])
+          : [];
+        writeReport(path.join(ROOT, 'docs', 'review', 'TEXT_BUDGET_P38.md'), textBudgetMarkdown(budgets, before), mode);
+        writeReport(path.join(ROOT, 'docs', 'review', 'DASH_P38.md'), dashMarkdown(shotRows), mode);
+        const ovBad = shotRows.filter((r) => r.overflow || r.overlaps.length);
+        if (probs.length || ovBad.length) {
+          process.exitCode = 1;
+          console.error(`P38 글자 예산 문제 ${probs.length}건, 넘침·겹침 ${ovBad.length}건(docs/review/TEXT_BUDGET_P38.md·DASH_P38.md)`);
+        } else console.log(`P38 대시보드 캡처 ${shotRows.length}장·글자 예산 ${budgets.length}개 영역 통과`);
+      }
     }
   } finally {
     try {
@@ -1307,8 +1660,21 @@ export function p28Prefs(panel: P28Panel): Record<string, unknown> {
   if (panel === 'inspector_collapsed') return { collapsed: { mapRight: true } };
   return {};
 }
+/** P38 A-1 단계별 시간(라벨 → 페이지 열기·준비 기다림·검사 ms) */
+const phaseByLabel = new Map<string, Record<string, number>>();
+
+/** P38 J-2 P28 검사 대상: 대시보드 모드 = 지도 대시보드 + 설정 4화면 + 그대로 둔 S14~S17, P37 구조 = S01~S17 */
+export function p28Targets(dashboard: boolean, s13Query: string): { id: string; path: string; map: boolean }[] {
+  if (!dashboard) return SCREENS.map((s) => ({ id: s.id, path: `${s.path}${s.id === 'S13' ? s13Query : ''}`, map: s.id === 'S13' }));
+  return [
+    { id: 'DASH', path: `/${s13Query}`, map: true },
+    ...SETTINGS_MENUS.map((m) => ({ id: `SET-${m.key}`, path: settingsPath(m.key), map: false })),
+    ...SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep').map((s) => ({ id: s.id, path: s.path, map: false })),
+  ];
+}
+
 export interface P28Row {
-  screen: ScreenId;
+  screen: string;
   width: number;
   scale: number;
   panel: P28Panel;
@@ -1702,7 +2068,8 @@ export function p31StackProblems(r: P31StackRow): string[] {
       if (rectsOverlap(p.futureToggle ?? null, (p[k] as Rect | null | undefined) ?? null)) out.push(`보기 시점 버튼 ↔ ${label} 겹침`);
   }
   if (p.pageOverflow > 0) out.push(`문서 가로 넘침 ${p.pageOverflow}px`);
-  if (p.bar === 0) out.push('조건 칩 바 없음');
+  // P38 대시보드는 조건 칩 바를 상단 바 '내 조건'으로 옮겼다(지도 위에 없음이 맞음)
+  if (p.bar === 0 && !DASHBOARD) out.push('조건 칩 바 없음');
   return out;
 }
 export function p31ShotFile(r: Pick<P31StackRow, 'width' | 'scale' | 'inspector'>): string | null {

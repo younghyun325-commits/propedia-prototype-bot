@@ -29,14 +29,14 @@ afterEach(() => {
 });
 
 describe('P37 D-2 자료 대기(실제 자료)', () => {
-  it('지금 사업 2곳은 자료 대기 → "미래 모습 자료 준비 중(고시 숫자 대기)" 한 줄(그릴 사업 0건 = 상태 none이어도)', () => {
+  it('자료 대기 사업(모아타운) → "미래 모습 자료 준비 중(고시 숫자 대기)" 한 줄, 그릴 수 있는 사업(P38: 한양7차)은 한 줄 대신 섹션', () => {
     setFuture(REAL_FILE(), 'none', { projectKeys: KEYS });
-    renderQ(<FutureSection featureId="project:1" />);
+    renderQ(<FutureSection featureId="project:2" />);
     expect(screen.getByTestId('future-pending-line').textContent).toBe(PENDING_LINE);
+    expect(screen.getByTestId('future-pending-line').dataset.project).toBe('ilwon-daecheong-north-moatown');
     expect(screen.queryByTestId('future-section')).toBeNull();
     cleanup();
-    renderQ(<FutureSection featureId="project:2" />);
-    expect(screen.getByTestId('future-pending-line').dataset.project).toBe('ilwon-daecheong-north-moatown');
+    expect(futureForExisting(REAL_FILE(), KEYS['project:1'])?.kind).toBe('ready');
   });
   it('미래 자료가 없는 사업이면 아무것도 그리지 않는다', () => {
     setFuture(REAL_FILE(), 'none', { projectKeys: { 'project:9': 'other-key' } });

@@ -68,12 +68,38 @@ export function findCrlf(root: string): { file: string; where: string[] }[] {
   return out;
 }
 
+/**
+ * P38 A-3 package.json 형식(sed·스크립트 수정의 흔한 흔적을 막는다): 2칸 들여쓰기, 탭 없음, 끝 줄바꿈 정확히 1개,
+ * JSON.stringify(값, null, 2) + '\n'과 글자 그대로 같아야 한다(npm이 쓰는 형식). 문제 목록을 돌려준다(빈 배열 = 통과).
+ */
+export function packageJsonFormatProblems(text: string): string[] {
+  const out: string[] = [];
+  if (text.includes('\r')) out.push('CR(\\r) 줄바꿈이 있어요');
+  if (text.includes('\t')) out.push('탭 들여쓰기가 있어요(2칸 공백만)');
+  if (!text.endsWith('\n')) out.push('끝 줄바꿈이 없어요');
+  else if (text.endsWith('\n\n')) out.push('끝 줄바꿈이 2개 이상이에요');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    out.push('JSON으로 읽을 수 없어요');
+    return out;
+  }
+  if (!out.length && text !== `${JSON.stringify(parsed, null, 2)}\n`) out.push('2칸 들여쓰기 형식(JSON.stringify(값, null, 2))과 달라요');
+  return out;
+}
+
 function main(): void {
   const root = process.cwd();
   const fix = process.argv.includes('--fix');
+  const pkgProblems = packageJsonFormatProblems(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  if (pkgProblems.length) {
+    console.error(`package.json 형식 문제(편집 도구로 고쳐 주세요 — 스크립트 치환 금지):\n${pkgProblems.map((p) => `  ${p}`).join('\n')}`);
+    process.exit(1);
+  }
   const bad = findCrlf(root);
   if (!bad.length) {
-    console.log('줄바꿈 검사: CRLF 텍스트 파일 없음');
+    console.log('줄바꿈 검사: CRLF 텍스트 파일 없음 · package.json 형식 통과');
     return;
   }
   if (fix) {

@@ -31,9 +31,11 @@ export default function Accordion({ title, summary, defaultOpen = false, childre
         data-testid={testId ? `${testId}-head` : undefined}
       >
         <ChevronRight size={14} aria-hidden="true" className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
-        <span className="shrink-0 text-xs font-semibold">{title}</span>
+        <span className="shrink-0 text-xs font-semibold" data-role="title">
+          {title}
+        </span>
         {summary !== undefined && (
-          <span className="ml-auto min-w-0 truncate text-xs text-ink-muted" data-testid={testId ? `${testId}-summary` : undefined}>
+          <span className="ml-auto min-w-0 truncate text-xs text-ink-muted" data-role="summary" data-testid={testId ? `${testId}-summary` : undefined}>
             {summary}
           </span>
         )}
