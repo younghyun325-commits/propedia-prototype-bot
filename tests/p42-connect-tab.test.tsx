@@ -104,11 +104,17 @@ describe('P42 D-1 연결 코드 탭', () => {
     render(<ConnectCodeTab onView={onView} onGoPaste={onGoPaste} fetchFn={serverFetch} />);
     return { onView, onGoPaste };
   };
+  // P42e-fix: 코드 발급은 서버 처리에서 crypto.subtle.digest(SHA-256)를 거쳐, 기기 부하가 있으면 act 두 번 안에 끝나지 않았다(흔들림).
+  // 코드가 보일 때까지 실제 이벤트 루프를 한 바퀴씩 돌린다(setImmediate는 가짜 시간 대상이 아님, 최대 200바퀴)
   const getCode = async () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('connect-get'));
     });
-    await act(async () => {});
+    for (let i = 0; i < 200 && !screen.queryByTestId('connect-code'); i++) {
+      await act(async () => {
+        await new Promise<void>((r) => setImmediate(r));
+      });
+    }
     return screen.getByTestId('connect-code').textContent!.replace(/\s/g, '');
   };
 

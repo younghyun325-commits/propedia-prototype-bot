@@ -43,7 +43,11 @@ P42까지 서버 함수는 자료 16개를 `PUBLIC_ORIGIN`(없으면 운영 주�
 
 ## 3. 고친 방법: 자료를 HTTP로 받지 않고 함수 안 파일을 읽는다
 
-1. `vercel.json`에 `functions["api/mcp.ts"].includeFiles` = 서버가 읽는 16개 파일만(`public/data/{…}`). 다른 설정은 그대로.
+1. `vercel.json`에 `functions["api/mcp.ts"].includeFiles`. 다른 설정은 그대로.
+   처음(8077154)에는 16개 파일 목록(383자)이었으나 Vercel 스키마 검사가 256자 넘는 값을 막아 빌드 실패 →
+   **P42e-fix: `public/data/{*.json,products/*.json,gangnam/*.json}`(51자)**. 한 단계 아래 .json만 들어가 16개를 모두 덮고,
+   `gangnam/buildings/`(H-54, 로컬 9.6MB — git 제외라 배포에도 없음)와 `map/`(원본 지도 스냅샷)은 안 들어간다. 들어가는 git 파일 33개·7.07MB.
+   `public/data/gangnam/**`는 16개 중 6개(rules·rates·indices·regulations·products 2개)를 빼서 쓰지 않았다.
 2. 서버 자료 읽기는 **파일이 먼저**(`src/mcp/dataFile.ts publicDataReader` → `process.cwd()/public/data/…`), 파일이 없을 때만 HTTP(`src/mcp/data.ts makeDataLoader`).
 3. HTTP로 넘어갈 때 주소: `PUBLIC_ORIGIN` → `VERCEL_URL`(https:// 붙임, 이 배포) → 운영 주소(`server.ts dataOriginOf`).
 4. 진단: 파일마다 방법(file·http)·주소·상태·Content-Type·크기·HTML 여부·까닭(ok·not_found·protected·html·http_error·timeout·network·not_json·shape).
@@ -58,7 +62,7 @@ P42까지 서버 함수는 자료 16개를 `PUBLIC_ORIGIN`(없으면 운영 주�
 
 | 들어가는 것 | 크기 |
 |---|---|
-| 자료 16개 | 4.47MB(gzip 0.34MB) |
+| 자료(P42e-fix 패턴, git 파일 33개 — 서버가 읽는 16개 4.47MB 포함) | 7.07MB |
 | `api/_lib/mcpBundle.js` | 약 192KB |
 | `@modelcontextprotocol/sdk`·`zod`(node_modules 폴더 전체, 실제로 넣는 것은 Vercel이 쓰는 파일만) | 7.9MB · 7.7MB 이하 |
 

@@ -634,8 +634,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P42 A) 서버 런타임 의존성(SDK·zod)은 package.json `dependencies`(묶으면 1.68MB라 묶지 않음, tests/p42-api-deps). 서버의 배포 자료 받기는 **PUBLIC_ORIGIN(없으면 운영 주소)에서만**, 파일마다 5초·한 번 다시, 동시 요청은 한 번 받기,
   모양(zod) 검사 실패면 "자료를 받지 못했어요. 잠시 뒤 다시 해 주세요."(계산 안 함). 자료가 필요한 도구는 count_matching·get_complex뿐. 묶음 머리에 원본 해시(테스트는 해시만, 다시 묶기 비교는 verify `build:mcp --check`).
   배포 뒤 확인 `npm run mcp:check-remote -- <주소>`(verify 밖). 크기는 `npm run size:report`(gzip -9) 값만 보고한다.
-- (P42e) **서버 함수는 자료를 함수 안 파일에서 먼저 읽는다**: vercel.json `functions["api/mcp.ts"].includeFiles` = 서버가 읽는 16개 파일(MCP_DATA_FILES)만(tests/p42e-vercel-config가 같은 목록인지 본다 —
-  읽는 파일을 바꾸면 둘 다 고친다), `src/mcp/dataFile.ts`가 `process.cwd()/public/data`를 읽고 없을 때만 HTTP(PUBLIC_ORIGIN → VERCEL_URL → 운영 주소). 운영 기본 주소 propedia-prototype.vercel.app은
+- (P42e) **서버 함수는 자료를 함수 안 파일에서 먼저 읽는다**: vercel.json `functions["api/mcp.ts"].includeFiles` = `public/data/{*.json,products/*.json,gangnam/*.json}`(P42e-fix: Vercel이 256자 넘는 패턴을 막아
+  파일 목록 대신 짧은 패턴, 한 단계 아래 .json만이라 gangnam/buildings/·map/은 안 들어감, tests/p42e-vercel-config가 256자·16개 파일을 모두 덮는지·건물 파일 제외·50MB 이하를 본다), `src/mcp/dataFile.ts`가 `process.cwd()/public/data`를 읽고 없을 때만 HTTP(PUBLIC_ORIGIN → VERCEL_URL → 운영 주소). 운영 기본 주소 propedia-prototype.vercel.app은
   원본 지도 배포라 /data가 404였다(docs/plan/P42e-data-fetch.md). 진단은 `PROPEDIA_DIAG=1`일 때만 `GET /api/mcp?diag=1`(파일·방법·상태·까닭, 조건 값 없음), 도구 결과는 늘 DATA_FAIL_TEXT 한 줄.
 - (P42 A-4) **강남구 동 이름 ↔ 코드는 src/domain/dongNames.ts 한 곳**(동 경계 자료와 같은 14개, 테스트). 지도 자료를 기다리지 않는다. 강남구 밖 이름은 버린 목록 `outside_gangnam` "강남구 동이 아니에요".
 - (P42 A-5) **조건 이름 뒤 조사는 src/lib/josa.ts `withJosa`로 붙인다**(따옴표 안·괄호 앞·숫자 읽는 소리·영문 받침 없음).
@@ -1766,3 +1766,5 @@ review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H
 (나) 401·로그인 HTML 아님, (다) 16개 모두 git에 있음, (라) 검사까지 안 감. 묶음을 빈 작업 폴더에서 불러 (가)(404 JSON)·(나)(401 HTML)·실제 기본 주소를 재현(16개 모두 실패), 저장소 폴더에서는 16개 모두 파일로 읽어 통과.
 고침: vercel.json `functions["api/mcp.ts"].includeFiles`(16개만), 파일 읽기 먼저(dataFile.ts) → 없을 때만 HTTP(PUBLIC_ORIGIN → VERCEL_URL → 운영 주소), 진단(PROPEDIA_DIAG=1일 때 `?diag=1`·실패 파일 로그, 16개 끝까지 읽음),
 mcp:check-remote 자료 진단 줄 + 원인 (가)~(라). 함수 크기: 자료 4.47MB(gzip 0.34) + 묶음 192KB + SDK·zod(폴더 7.9·7.7MB 이하) — 250MB 한도 안. 테스트 p42e-data-read·p42e-vercel-config, 고친 기존 테스트 p42-data-fetch(설명 한 줄만).
+P42e-fix: 8077154 배포가 "includeFiles should NOT be longer than 256 characters"(파일 16개 목록 383자)로 빌드 실패 → `public/data/{*.json,products/*.json,gangnam/*.json}`(51자).
+제안안 `public/data/gangnam/**`는 서버가 읽는 16개 중 6개(rules·rates·indices·regulations·products 2개)를 빼서 쓰지 않았다. 들어가는 git 파일 33개·7.07MB(건물 파일 0 — git에 없어 배포에도 없음).

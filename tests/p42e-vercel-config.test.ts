@@ -1,10 +1,13 @@
 /**
- * P42e vercel.json: api/mcp.ts 함수에 서버가 읽는 16개 파일(MCP_DATA_FILES)만 넣는다(includeFiles). 그 밖 설정(rewrites·headers)은 P26 그대로.
+ * P42e vercel.json: api/mcp.ts 함수에 서버가 읽는 16개 파일(MCP_DATA_FILES)이 들어가게 한다(includeFiles). 그 밖 설정(rewrites·headers)은 P26 그대로.
+ * P42e-fix: Vercel이 256자 넘는 패턴을 막아 파일 목록 대신 짧은 패턴 `public/data/{*.json,products/*.json,gangnam/*.json}`(한 단계 아래 .json만 —
+ * gangnam/buildings/·map/ 하위 폴더는 들어가지 않음). 패턴 맞추기는 minimatch(Vercel glob과 같은 규칙).
  * 넣는 파일은 모두 git에 들어 있어야 배포에 있다(H-54 건물 파일처럼 git·배포에서 뺀 파일은 넣지 않음).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { minimatch } from 'minimatch';
 import { describe, expect, it } from 'vitest';
 import { MCP_DATA_FILES } from '../src/mcp/data';
 
@@ -16,12 +19,11 @@ const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as
 };
 const rels = Object.values(MCP_DATA_FILES) as string[];
 
-/** `public/data/{a,b,…}` 한 단계 중괄호만 펼친다(중첩·다른 glob 문자는 쓰지 않는다 — 테스트가 막음) */
-function expandInclude(glob: string): string[] {
-  const m = /^public\/data\/\{([^{}]+)\}$/.exec(glob);
-  if (!m) throw new Error(`includeFiles 모양이 달라요: ${glob}`);
-  return m[1]!.split(',').map((x) => `public/data/${x}`);
-}
+const glob = () => v.functions!['api/mcp.ts']!.includeFiles!;
+const tracked = (): string[] =>
+  execFileSync('git', ['ls-files', '--', 'public/data'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean);
 
 describe('P42e vercel.json includeFiles', () => {
   it('functions에는 api/mcp.ts 하나, includeFiles가 있다', () => {
@@ -29,17 +31,26 @@ describe('P42e vercel.json includeFiles', () => {
     expect(typeof v.functions!['api/mcp.ts']!.includeFiles).toBe('string');
     expect(Object.keys(v.functions!['api/mcp.ts']!)).toEqual(['includeFiles']);
   });
-  it('서버가 읽는 파일 목록과 정확히 같다(빠짐·남음 없음, *·** 없음)', () => {
-    const glob = v.functions!['api/mcp.ts']!.includeFiles!;
-    expect(glob).not.toMatch(/\*/);
-    expect(new Set(expandInclude(glob))).toEqual(new Set(rels.map((r) => `public/data/${r}`)));
-    expect(expandInclude(glob).length).toBe(rels.length);
+  // P42e-fix: Vercel 스키마 검사가 256자를 넘는 includeFiles를 막는다(8077154 배포가 이것으로 빌드 실패)
+  it('includeFiles는 256자 이하', () => {
+    expect(glob().length).toBeLessThanOrEqual(256);
   });
-  it('넣는 파일은 모두 git에 있다(배포에 올라감)', () => {
-    const tracked = execFileSync('git', ['ls-files', '--', ...rels.map((r) => `public/data/${r}`)], { cwd: ROOT, encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean);
-    expect(new Set(tracked)).toEqual(new Set(rels.map((r) => `public/data/${r}`)));
+  it('서버가 읽는 16개 파일을 모두 덮는다', () => {
+    for (const r of rels) expect(minimatch(`public/data/${r}`, glob()), r).toBe(true);
+  });
+  it('H-54 건물 파일(gangnam/buildings/)·원본 지도 스냅샷(map/)은 넣지 않는다', () => {
+    for (const p of ['public/data/gangnam/buildings/1168010100.geojson', 'public/data/gangnam/buildings/manifest.json', 'public/data/map/manifest.json', 'public/data/map/SNAPSHOT.json']) {
+      expect(minimatch(p, glob()), p).toBe(false);
+    }
+  });
+  it('함수에 들어가는 자료는 50MB 이하(Vercel 한도 압축 전 250MB)', () => {
+    const files = tracked().filter((p) => minimatch(p, glob()));
+    const bytes = files.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0);
+    expect(bytes).toBeLessThan(50 * 1024 * 1024);
+  });
+  it('서버가 읽는 16개 파일은 모두 git에 있다(배포에 올라감)', () => {
+    const all = new Set(tracked());
+    for (const r of rels) expect(all.has(`public/data/${r}`), r).toBe(true);
     for (const r of rels) expect(r.startsWith('gangnam/buildings/'), r).toBe(false);
   });
   it('기존 설정(rewrites·headers)은 그대로', () => {
