@@ -388,7 +388,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   (참고 구역 칸은 "꺼 두어 판정하지 않았어요"), vite.config.ts `dropRefLayers`가 dist에서 두 파일을 지우고 check:dist가 검사한다(public 원본은 그대로).
 - (P26) 루트 `vercel.json`: SPA rewrite + 모든 경로 `X-Robots-Tag: noindex, nofollow`·nosniff·`Referrer-Policy: strict-origin-when-cross-origin`, `/data/*` 캐시(초안 값). **CSP는 넣지 않는다**(초안에만, P27에서 실제 요청 보고 결정).
   `check:release -- --preview`의 noindex 검사는 루트 vercel.json만 본다. 배포 관문: H-03·H-08·H-11·H-13 confirmed, 보류 9건 waived_preview(2026-11-16 영현님 결정), 미리보기 막힘 H-07·H-12.
-  Vercel 연결 안내는 docs/deploy/VERCEL_PREVIEW.md. 원격 작업은 지시가 있을 때 `main` 하나만 push(force·태그·다른 브랜치 금지).
+  Vercel 연결 안내는 docs/deploy/VERCEL_PREVIEW.md. 원격 작업 규칙은 P42h(아래 6-1)로 바뀌었다.
 - (P28) **글자 크기는 Tailwind fontSize 단계로만 쓴다**(xs 13·sm 15·base 17·lg 19·xl 21·2xl 26·3xl 34·4xl 40px, 모두 `calc(… * var(--font-scale, 1))`). 임의 크기 `text-[Npx]`·인라인 fontSize를
   새로 쓰지 않고, 13px 미만 금지(tests/p28-font-min). 지도 라벨은 MapLibre text-size가 아니라 HTML 마커(map.css `calc(13px * var(--font-scale, 1))`), SVG 글자도 같은 배율.
   배율(보통 1·크게 1.125·아주 크게 1.25)과 패널 너비·접힘은 분석 store와 따로 `src/store/uiPrefs.ts`(localStorage `propedia-ui`, 깨진 칸만 기본값). 상단바 '글자 크기'.
@@ -656,6 +656,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P42f) **배경 지도 키는 빌드가 아니라 실행 중 `/api/map-config`(서버 환경 변수 VWORLD_WMTS_KEY)에서 받는다.** 키가 비면 브이월드 주소를 만들지 않고 회색 바탕 + 우리 레이어만, 새 외부 지도 없음(D87).
   안내는 키 없음 / 배경 타일 연속 5번 실패(`BASEMAP_FAIL_THRESHOLD`) 두 가지, 닫으면 같은 세션에서 안 뜸, 콘솔 `[basemap]` 한 줄(src/features/map/map/basemapStatus.ts). 진단 `npm run basemap:check -- <주소>`(verify 밖).
 - (P42d A-1) `useConditionProfile` 저장 effect는 렌더 때 본 저장값이 지금도 그대로일 때만 저장한다(`shouldSaveResolved`) — 늦게 도는 effect가 더 새 프로필(붙여넣기 said)을 덮던 흔들림의 원인.
+- (P42h, D89) **[2D | 3D] 버튼 모양은 `getTilt3dState`(three/viewState.ts) 하나**: hidden(MAP_FLAGS.tilt3d 꺼짐·WebGL2 없음·목록 확인 중) / disabled-no-data(목록 파일 404·네트워크·모양 틀림, 고른 동이 목록에 없음 →
+  비활성 + "입체 건물 자료를 준비 중이에요.") / disabled-no-dong(자료는 있고 동 미선택, D52) / enabled. 자료 없음 > 동 미선택. 대시보드·옛 흐름 같은 규칙(P35 "자료가 없으면 숨김"을 바꿈).
+  목록 파일은 세션에 한 번만 요청하고 실패도 기억, 콘솔 `[3d]` 한 줄. **H-54 확정 전에는 건물 파일을 올리지 않고 `FEATURES.buildingFiles`를 바꾸지 않는다**(확정 뒤 할 일은 GATES.md H-54).
+  basemap:check '3D 조건' = 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1149,6 +1153,9 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - 스크린샷·확인용 미리보기는 `npm run preview -- --port 4180 --strictPort`로 새로 띄운다. 4180이 차 있으면 4181~4189 중 빈 포트를 쓴다.
   이미 떠 있는 서버를 쓰지 않는다. 작업이 끝나면 내가 띄운 미리보기 서버(와 대시보드 등 다른 서버)를 끈다.
 - 사람이 정하기 전에는 배포하지 않는다: `vercel` 명령, `git push`, 원격·Vercel 설정 변경, 백업 브랜치 삭제를 하지 않는다(REVIEW_CHECKLIST.md 7).
+- (P42h, D88) **운영 배포 = Vercel 프로젝트 `propedia-prototype-mcp`, 연결 저장소 = `origin`(propedia-prototype-front), 운영 브랜치 = `main`,
+  운영 주소 = `https://propedia-prototype-mcp.vercel.app`.** `origin`의 `main`에 push하면 운영에 배포된다.
+- (P42h) **push는 영현 지시가 있을 때 `origin`의 `main`과 `v3-mcp`에(force·태그 금지). 원격 `mcp`(GitHub propedia-prototype-mcp)에는 push하지 않는다**(지우기·보관은 영현이 직접).
 
 ## 7. 멈추고 사람에게 물어야 하는 경우
 
@@ -1783,3 +1790,11 @@ P42e-fix: 8077154 배포가 "includeFiles should NOT be longer than 256 characte
 d506d83은 `origin`(propedia-prototype-front)에만 push됐다. 운영 JS에 P42f 문구가 없고 initialize에 websiteUrl이 없어(P42f 코드면 운영 도메인 변수가 있을 때 들어감) 확인. 커밋된 묶음은 최신(`build:mcp --check` 통과)이고 소스에 옛 주소 없음.
 진단: `getPublicOriginInfo`(출처), 묶음 버전 = 원본 해시 앞 12자리(build:mcp define `__MCP_BUNDLE_VERSION__` — 커밋 해시는 묶음을 커밋할 때마다 바뀌어 쓰지 않음), get_condition_form 결과 `_meta.propedia`
 {origin, originSource, bundleVersion}, mcp:check-remote initialize 줄(없거나 다르면 "번들이 옛 코드"), basemap:check '3D 조건' 단계(건물 목록 파일 manifest — 운영 404, D25·H-54로 의도된 제외라 고치지 않음). tests/p42g-bundle-fresh.
+
+**2026-11-23 · P42h** — 배포 정리 마무리. 시작: ddd2300(main = v3-mcp = origin 둘 다), git 깨끗. 영현이 Vercel 연결 저장소를 `origin`으로 바꿈(ddd2300 배포 뒤 mcp:check-remote 8단계 통과, basemap:check 배경 정상·3D 조건만 실패).
+A: CLAUDE.md 원격 규칙 — P26 "원격 작업은 지시가 있을 때 `main` 하나만 push(force·태그·다른 브랜치 금지)" → 6-1 "push는 영현 지시가 있을 때 `origin`의 `main`과 `v3-mcp`에, 원격 `mcp`에는 push하지 않는다" + 운영 배포 사실 한 줄, D88. `git remote mcp`는 지우지 않음.
+B: `getTilt3dState`(hidden · disabled-no-data · disabled-no-dong · enabled, D89) — 목록 404면 비활성 + "입체 건물 자료를 준비 중이에요."(누르기·포커스·마우스), WebGL2 없음·확인 중은 숨김 그대로, 자료 없음 > 동 미선택, 고른 동이 목록에 없을 때도 disabled-no-data(전에는 숨김),
+옛 흐름에서 동이 없을 때도 같은 규칙(전에는 숨김). 목록 파일 실패도 세션 기억(원래 그랬음) + 콘솔 `[3d]` 한 줄. basemap:check '3D 조건' 보류/실패(FEATURES.buildingFiles를 글자로 읽음). GATES.md H-54에 확정 뒤 할 일·확인 항목. 건물 파일·buildingFiles·vercel.json 안 건드림.
+C: 옛 주소 — 바꿈: tests/p41-link-v2·p42d-link-why(링크 앞부분), docs/deploy/VERCEL_PREVIEW.md·plan/P41-mcp.md·P42-connect.md(현재 기본값 설명). 남김: tests/p11-screens(없어야 함 검사)·p42-connect-api(옛 주소 403 검사), CLAUDE.md 175·638·작업 기록, docs/map-inventory.md(원본 서버 설명)·P41-mcp-survey·P42e-data-fetch·v3-inventory·DECISIONS D86 앞 기록.
+D: p42-connect-tab 단독 30번 중 5번 실패 재현(모두 142줄 — [새 코드] 뒤 act 한 번만 기다려 SHA-256 발급 전 코드 칸이 비어 있음). 앱 버그가 아니라 P42e-fix getCode와 같은 테스트 기다림 문제(P42d shouldSaveResolved는 앱 effect 순서 문제라 종류가 다름) → 같은 기다림(waitCode), 고친 뒤 30/30, p42h 새 테스트 30/30.
+끝: 테스트 2,600개(+1 건너뜀, +18 — 시작 2,582), verify 2번 연속 통과(142.1·139.7초, 부하 2.8코어). 편집 도구 밖 방법으로 고친 저장소 파일 0개.

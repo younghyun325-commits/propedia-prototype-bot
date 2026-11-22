@@ -36,8 +36,8 @@ Vercel → 새 프로젝트 → GitHub 저장소 `younghyun325-commits/propedia-
 | `VWORLD_DOMAIN` | `api/parcel-at.ts`(브이월드 요청의 `domain` 파라미터) | 데이터 API 키에 서비스 URL로 등록한 주소와 **같은 값** | Preview(정식 공개 때 Production도) |
 
 - `VWORLD_DOMAIN` 형식: **`https://`를 포함한 주소**로 넣는다(예: `https://<Vercel이 준 이름>.vercel.app`, 끝에 `/` 없이).
-  코드의 기본값이 `https://propedia-prototype.vercel.app`(scheme 포함, `api/_lib/vworld.ts DEFAULT_DOMAIN`)이고, 지금 로컬 값도 `http://localhost:3000`처럼 scheme을 포함한다.
-  값을 비우면 그 기본값(다른 사이트 주소)이 쓰이므로 꼭 넣는다.
+  값을 비우면 `api/_lib/origin.ts getPublicOrigin('link')`(PUBLIC_ORIGIN → VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 운영 주소 `https://propedia-prototype-mcp.vercel.app`, scheme 포함, P42f)가 쓰인다.
+  지금 로컬 값도 `http://localhost:3000`처럼 scheme을 포함한다. 브이월드에 등록한 주소와 맞추려면 직접 넣는 편이 확실하다.
 - **넣지 않는 것**(빌드·수집 스크립트 전용): `ECOS_API_KEY`·`FINLIFE_API_KEY`·`DATA_GO_KR_API_KEY`·`SEOUL_OPEN_DATA_KEY`. `VITE_`로 시작하는 이름도 넣지 않는다.
 - 미리보기 배포(Preview) 주소가 바뀌면(브랜치·커밋마다 주소가 다를 수 있음) 브이월드 등록 주소와 `VWORLD_DOMAIN`이 맞지 않게 된다. 고정 주소(프로젝트 기본 도메인)를 기준으로 등록하는 편이 단순하다 — 어떤 주소가 고정인지는 Vercel 프로젝트 화면에서 확인한다.
 

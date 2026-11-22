@@ -10,7 +10,7 @@
  * P42f 운영에서 실제로 난 일: 키 줄 뒤에 다른 변수 줄이 붙어 저장됨) 판정과 영현님이 할 일 한 줄.
  */
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const KEY_ENV = 'VWORLD_WMTS_KEY';
 export const VERCEL_PROJECT = 'propedia-prototype-mcp';
@@ -130,35 +130,60 @@ export async function checkBasemap(base, fetchFn = fetch) {
   } else {
     push('타일', false, '키가 없어 요청하지 않음', '');
   }
-  // 4) P42g 3D 조건: [2D | 3D] 버튼은 건물 목록 파일(manifest)이 있고 고른 동이 그 안에 있고 WebGL2가 될 때만 보인다
-  //    (src/features/map/map/MapControls.tsx ViewToggle · three/viewState.ts can3d). /api/map-config에는 3D 관련 값이 없다.
+  // 4) P42g 3D 조건: [2D | 3D] 버튼은 건물 목록 파일(manifest)이 있고 고른 동이 그 안에 있고 WebGL2가 될 때 켜진다
+  //    (src/features/map/three/viewState.ts getTilt3dState). /api/map-config에는 3D 관련 값이 없다.
+  //    P42h: 목록 404인데 FEATURES.buildingFiles=false면 예상된 상태라 '보류'(버튼은 비활성 + 준비 중 안내), true인데 404면 실패.
   const d3 = await check3d(origin, fetchFn);
-  push('3D 조건', d3.ok, d3.detail, d3.why);
+  rows.push({ step: '3D 조건', ok: d3.ok, hold: d3.hold, detail: d3.detail, why: d3.why });
   return { rows, verdict: verdict(origin, config, tile), view3d: d3 };
 }
 
 export const BUILDINGS_MANIFEST_PATH = '/data/gangnam/buildings/manifest.json';
+const FEATURES_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/config/features.ts');
 
-/** 3D 버튼이 보일 조건인지: 목록 파일 HTTP 상태·동 수(WebGL2는 기기 조건이라 여기서 못 봄) */
-export async function check3d(origin, fetchFn = fetch) {
+/** 이 저장소의 FEATURES.buildingFiles 값(.ts라 import하지 않고 글자로 읽음, 못 읽으면 false) */
+export async function readBuildingFilesFlag() {
+  try {
+    const { readFile } = await import('node:fs/promises');
+    const m = /buildingFiles:\s*(true|false)/.exec(await readFile(FEATURES_PATH, 'utf8'));
+    return m?.[1] === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 3D 버튼이 켜질 조건인지: 목록 파일 HTTP 상태·동 수(WebGL2는 기기 조건이라 여기서 못 봄).
+ * 결과 ok(통과) · hold(보류 = 예상된 상태) · 둘 다 false(실패).
+ */
+export async function check3d(origin, fetchFn = fetch, buildingFiles) {
+  const flag = buildingFiles ?? (await readBuildingFilesFlag());
   try {
     const r = await fetchFn(`${origin}${BUILDINGS_MANIFEST_PATH}`, { headers: { accept: 'application/json' } });
     const j = r.ok ? await r.json().catch(() => null) : null;
     const dongs = Array.isArray(j?.dongs) ? j.dongs.length : j?.dongs && typeof j.dongs === 'object' ? Object.keys(j.dongs).length : 0;
-    if (r.ok && j && dongs > 0) return { ok: true, detail: `HTTP ${r.status} · 건물 목록 파일 있음 · 동 ${dongs}개 → 그 동에서 3D 버튼이 보여요(기기에 WebGL2가 있을 때)`, why: '' };
+    if (r.ok && j && dongs > 0) return { ok: true, hold: false, detail: `HTTP ${r.status} · 건물 목록 파일 있음 · 동 ${dongs}개 → 그 동에서 3D 버튼이 켜져요(기기에 WebGL2가 있을 때)`, why: '' };
+    if (!r.ok && !flag)
+      return {
+        ok: false,
+        hold: true,
+        detail: `HTTP ${r.status} · 건물 목록 없음 → 3D 버튼 비활성(준비 중 안내)`,
+        why: '동별 건물 파일은 git·배포에서 빠져 있어요(D25·FEATURES.buildingFiles false). H-54 확정 후 선택지 1로 진행',
+      };
     return {
       ok: false,
-      detail: `HTTP ${r.status} · 건물 목록 파일 ${r.ok ? '모양이 달라요' : '없음'} → 3D 버튼을 숨겨요`,
-      why: '동별 건물 파일(public/data/gangnam/buildings/)은 git·배포에서 빠져 있어요(D25·관문 H-54, FEATURES.buildingFiles false)',
+      hold: false,
+      detail: `HTTP ${r.status} · 건물 목록 파일 ${r.ok ? '모양이 달라요' : '없음'} → 3D 버튼 비활성(준비 중 안내)`,
+      why: flag ? 'FEATURES.buildingFiles=true인데 배포에 목록 파일이 없어요(파일 커밋·빌드 확인)' : '목록 파일 모양이 달라요(build:buildings 결과 확인)',
     };
   } catch (e) {
-    return { ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '목록 파일 주소에 닿지 못했어요' };
+    return { ok: false, hold: false, detail: String(e?.message ?? e).slice(0, 120), why: '목록 파일 주소에 닿지 못했어요' };
   }
 }
 
 export function formatTable(rows) {
   const lines = ['| 단계 | 결과 | 내용 | 까닭 |', '| --- | --- | --- | --- |'];
-  for (const r of rows) lines.push(`| ${r.step} | ${r.ok ? '통과' : '실패'} | ${r.detail.replaceAll('|', '/')} | ${r.why ?? ''} |`);
+  for (const r of rows) lines.push(`| ${r.step} | ${r.ok ? '통과' : r.hold ? '보류' : '실패'} | ${r.detail.replaceAll('|', '/')} | ${r.why ?? ''} |`);
   return lines.join('\n');
 }
 
@@ -175,7 +200,7 @@ if (invokedDirectly) {
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
-      console.log(`3D 버튼: ${view3d.ok ? '보일 조건이에요' : `숨겨져요 — ${view3d.why}`} (배경 지도 판정과 따로)`);
+      console.log(`3D 버튼: ${view3d.ok ? '켜질 조건이에요' : `${view3d.hold ? '보류' : '실패'} — 비활성(준비 중 안내) · ${view3d.why}`} (배경 지도 판정과 따로)`);
       process.exit(v.cause === '정상' ? 0 : 1);
     })
     .catch((e) => {

@@ -2,7 +2,8 @@
  * P35 C-3·F-2 2D/3D 보기 정하기(순수 함수, tests/p35-view-toggle·p35-fallback).
  * - URL v=3d가 화면 설정(uiPrefs.mapView)보다 우선한다.
  * - '이 기기 3D 느림'을 기억했으면 자동으로 켜지 않는다. URL v=3d로 들어왔으면 묻고(ask) 켠다.
- * - 3D를 보이려면 목록 파일(manifest)이 있고, 고른 동의 파일이 있고, WebGL2가 되어야 한다(아니면 버튼을 숨김).
+ * - 3D를 켜려면 목록 파일(manifest)이 있고, 고른 동의 파일이 있고, WebGL2가 되어야 한다.
+ *   버튼 모양(숨김·비활성·켬)은 getTilt3dState 하나가 정한다(P42h — 자료가 없으면 숨기지 않고 비활성 + 안내).
  */
 import type { MapView } from '../../../store/uiPrefs'
 
@@ -36,6 +37,41 @@ export function can3d(av: BuildingsAvailability, bjd: string | null, webgl2: boo
 /** P39 이 기기·자료로 어느 동에서든 3D가 되는가(구 전체에서 비활성 3D 버튼을 보일지) */
 export function can3dSomewhere(av: BuildingsAvailability, webgl2: boolean): boolean {
   return webgl2 && av.status === 'ready' && av.dongs.length > 0
+}
+
+/**
+ * P42h B-2 [2D | 3D] 버튼 상태 하나(버튼은 이 결과만 본다, tests/p42h-tilt3d-state).
+ * - hidden: 기능 꺼짐(MAP_FLAGS.tilt3d) · WebGL2 없음(기기 문제) · 목록 파일 확인 중(P35 그대로 — 확인이 끝나면 한 번에 보임)
+ * - disabled-no-data: 목록 파일을 못 읽음(404·네트워크) 또는 고른 동이 목록에 없음 → 비활성 + "입체 건물 자료를 준비 중이에요."
+ *   (동을 안 골랐어도 자료 없음이 먼저 — 자료 없음 > 동 미선택)
+ * - disabled-no-dong: 자료는 있는데 동을 안 고름(강남구 전체, P39 D52) → 비활성 + "동을 고르면 3D로 볼 수 있어요"
+ * - enabled: 켤 수 있음
+ */
+export type Tilt3dState = 'hidden' | 'disabled-no-data' | 'disabled-no-dong' | 'enabled'
+export interface Tilt3dInput {
+  flag: boolean
+  manifest: 'ok' | 'missing' | 'loading'
+  /** 고른 동이 목록 파일에 있는가(동을 안 골랐으면 false) */
+  dongInManifest: boolean
+  webgl2: boolean
+  dongSelected: boolean
+}
+export function getTilt3dState(i: Tilt3dInput): Tilt3dState {
+  if (!i.flag || !i.webgl2 || i.manifest === 'loading') return 'hidden'
+  if (i.manifest === 'missing') return 'disabled-no-data'
+  if (!i.dongSelected) return 'disabled-no-dong'
+  return i.dongInManifest ? 'enabled' : 'disabled-no-data'
+}
+
+/** 화면 상태(store) → getTilt3dState 입력 */
+export function tilt3dInput(flag: boolean, av: BuildingsAvailability, bjd: string | null, webgl2: boolean): Tilt3dInput {
+  return {
+    flag,
+    manifest: av.status === 'checking' ? 'loading' : av.status === 'ready' && av.dongs.length > 0 ? 'ok' : 'missing',
+    dongInManifest: av.status === 'ready' && !!bjd && av.dongs.includes(bjd),
+    webgl2,
+    dongSelected: !!bjd,
+  }
 }
 
 /** 레이어 패널 "3D 건물 자료 준비 중" 한 줄을 보이는가(자료를 확인했는데 없을 때만 — 구 전체는 어느 동에든 자료가 있으면 숨김) */

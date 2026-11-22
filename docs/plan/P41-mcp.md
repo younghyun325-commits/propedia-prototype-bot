@@ -113,5 +113,5 @@ POST `/api/mcp`(Streamable HTTP, 상태 없음, JSON 응답). 요청마다 서�
 
 - vercel.json·Vercel 설정은 바꾸지 않았다. 지금 rewrite가 `/api/`를 건드리지 않고 api/ 함수는 zero-config로 올라가는 구조라 **다음 push·배포 때 api/mcp가 함께 공개된다.**
 - 로컬 확인: Vercel과 같은 방식(파일 하나씩 바꿈)으로 api/mcp.ts를 node가 가져와 initialize·tools/list·OPTIONS(204, `*`, 인증 정보 없음)·GET(405)에 답한다(tests/p41-mcp-bundle). `npm run mcp:smoke`는 SDK 클라이언트로 한 바퀴(포트 없음).
-- 환경 변수(선택, 비밀 값 아님): 서버 `PUBLIC_ORIGIN`(운영 주소)·`ALLOWED_ORIGINS`(쉼표로 나눈 origin), 앱 `VITE_PUBLIC_ORIGIN`(설정 '내 AI 연결'의 MCP 주소, 없으면 지금 창의 origin). 넣지 않으면 운영 주소 기본값 `https://propedia-prototype.vercel.app`.
+- 환경 변수(선택, 비밀 값 아님): 서버 `PUBLIC_ORIGIN`(운영 주소)·`ALLOWED_ORIGINS`(쉼표로 나눈 origin), 앱 `VITE_PUBLIC_ORIGIN`(설정 '내 AI 연결'의 MCP 주소, 없으면 지금 창의 origin). 넣지 않으면 운영 주소 기본값 — P42f부터 `api/_lib/origin.ts getPublicOrigin` 한 곳, 운영 주소 `https://propedia-prototype-mcp.vercel.app`(P41 당시 기본값은 원본 지도 배포 주소였다, P42e).
 - 배포 뒤 확인할 것: `/api/mcp`에 initialize 한 번(MCP SDK·zod를 node_modules에서 찾는지), `/data/` 정적 파일을 함수가 받는지.

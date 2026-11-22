@@ -89,9 +89,10 @@ describe('P39 F-3 3D 버튼', () => {
     expect(useAppLayer.getState().bjd).toBe(SAMSUNG);
   });
 
-  it('옛 흐름(대시보드 아님): 동이 없으면 버튼 없음(P35 그대로), 레이어 패널 준비 중 줄 없음', () => {
+  it('옛 흐름(대시보드 아님): 동이 없으면 대시보드와 같은 비활성 버튼(P42h getTilt3dState 하나), 레이어 패널 준비 중 줄 없음', () => {
     render(<ViewToggle />);
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('view-toggle-wrap').getAttribute('data-tilt3d')).toBe('disabled-no-dong');
     cleanup();
     render(<Buildings3dRow />);
     expect(document.body.textContent).not.toContain('준비 중');

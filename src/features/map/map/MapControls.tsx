@@ -4,9 +4,10 @@ import { UI } from '../copy/ui'
 import { MAP_FLAGS } from '../flags'
 import { useMapStore } from '../state/useMapStore'
 import { useAppLayer } from '../state/appLayer'
-import { can3d, can3dSomewhere } from '../three/viewState'
+import { getTilt3dState, tilt3dInput } from '../three/viewState'
 import {
-  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_SCOPE_HINT, VIEW_LABEL, type MapView3d,
+  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_NO_DATA_HINT, VIEW_3D_SCOPE_HINT, VIEW_LABEL,
+  type MapView3d,
 } from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
 import { BASEMAP_NOTICE_TEXT, type BasemapNoticeKind } from './basemapStatus'
@@ -39,7 +40,8 @@ function markStart3d(): void {
 
 /**
  * P35 C-1 [2D | 3D] 두 칸 버튼(배경 지도 버튼 묶음 위). aria-pressed, ←/→·Home·End로 바꾼다.
- * 3D 자료(목록 파일·고른 동 파일)가 없거나 WebGL2가 없으면 숨긴다(레이어 패널에 "3D 건물 자료 준비 중").
+ * 버튼 모양은 getTilt3dState(P42h): WebGL2가 없으면 숨기고, 3D 자료(목록 파일·고른 동 파일)가 없으면 비활성 + "입체 건물 자료를 준비 중이에요."
+ * (레이어 패널에도 "3D 건물 자료 준비 중").
  * 3D일 때 "북쪽이 위로" 버튼(회전만 되돌림, 기울기는 그대로).
  */
 export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
@@ -48,12 +50,12 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
   const buildings = useMapStore((s) => s.buildings)
   const webgl2 = useMapStore((s) => s.webgl2)
   const bjd = useAppLayer((s) => s.bjd)
-  const dash = useDashMode()
   const refs = useRef<Record<MapView3d, HTMLButtonElement | null>>({ '2d': null, '3d': null })
-  if (!MAP_FLAGS.tilt3d) return null
-  // P39 F-3 대시보드 강남구 전체: 3D 버튼을 숨기지 않고 비활성(aria-disabled) + 안내(D42 예외 — 안내가 있는 비활성 버튼, D52)
-  if (dash && !bjd && can3dSomewhere(buildings, webgl2 === true)) return <ViewToggleGu />
-  if (!can3d(buildings, bjd, webgl2 === true)) return null
+  // P42h B-2 버튼 상태는 getTilt3dState 하나가 정한다(숨김 · 자료 없음 비활성 · 동 미선택 비활성 · 켬)
+  const state = getTilt3dState(tilt3dInput(MAP_FLAGS.tilt3d, buildings, bjd, webgl2 === true))
+  if (state === 'hidden') return null
+  // P39 F-3 강남구 전체(D52) · P42h 자료 없음: 숨기지 않고 비활성(aria-disabled) + 안내
+  if (state !== 'enabled') return <ViewToggleDisabled reason={state} />
   const cur: MapView3d = view === '3d' ? '3d' : '2d'
   const choose = (v: MapView3d) => {
     if (v === cur) return
@@ -102,11 +104,13 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
 }
 
 /**
- * P39 F-3 강남구 전체의 [2D | 3D]: 2D 눌림, 3D는 aria-disabled. 3D를 누르거나 포커스하면 "동을 고르면 3D로 볼 수 있어요"(role=status, 6초).
- * v=3d로 구 전체를 열었을 때도 같은 안내를 한 번(appLayer.hint3d). 3D는 동 범위에서만 켜진다.
+ * 비활성 [2D | 3D]: 2D 눌림, 3D는 aria-disabled. 3D를 누르거나 포커스하거나 마우스를 올리면 안내(role=status, 6초, appLayer.hint3d).
+ * - disabled-no-dong(P39 F-3 강남구 전체): "동을 고르면 3D로 볼 수 있어요". v=3d로 구 전체를 열었을 때도 같은 안내를 한 번.
+ * - disabled-no-data(P42h 건물 목록 파일 없음 — 배포본, H-54 확인 전): "입체 건물 자료를 준비 중이에요." 동을 골라도 이 안내.
  */
-function ViewToggleGu() {
+function ViewToggleDisabled({ reason }: { reason: 'disabled-no-data' | 'disabled-no-dong' }) {
   const hint = useAppLayer((s) => s.hint3d)
+  const noData = reason === 'disabled-no-data'
   useEffect(() => {
     if (!hint) return
     const t = setTimeout(() => useAppLayer.setState({ hint3d: false }), 6000)
@@ -115,7 +119,7 @@ function ViewToggleGu() {
   const show = () => useAppLayer.setState({ hint3d: true })
   const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'text-ink-muted'}`
   return (
-    <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-scope="gu">
+    <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-scope={noData ? undefined : 'gu'} data-tilt3d={reason}>
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="지도 보기" data-testid="view-toggle">
         <button type="button" aria-pressed={true} data-view="2d" data-testid="view-2d" className={btn(true)}>
           {VIEW_LABEL['2d']}
@@ -129,14 +133,15 @@ function ViewToggleGu() {
           data-testid="view-3d"
           onClick={show}
           onFocus={show}
+          onMouseEnter={show}
           className={`${btn(false)} cursor-not-allowed opacity-60`}
         >
           {VIEW_LABEL['3d']}
         </button>
       </div>
       {hint && (
-        <p id="view-3d-hint" role="status" className="glass max-w-[180px] px-2 py-1 text-xs" data-testid="view-3d-hint">
-          {VIEW_3D_SCOPE_HINT}
+        <p id="view-3d-hint" role="status" className="glass max-w-[180px] px-2 py-1 text-xs" data-testid="view-3d-hint" data-reason={reason}>
+          {noData ? VIEW_3D_NO_DATA_HINT : VIEW_3D_SCOPE_HINT}
         </p>
       )}
     </div>

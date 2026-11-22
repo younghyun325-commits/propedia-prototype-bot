@@ -1035,3 +1035,20 @@ Vercel이 api/*.ts를 파일마다 바꿔 실행해(P27) src/ 코드를 그대�
 안내: 키 없음 "배경 지도를 불러오지 못했어요. 지도 열쇠가 설정되지 않았어요." / 키는 있는데 배경 타일이 **연속 5번**(`BASEMAP_FAIL_THRESHOLD`, 표시 규칙 상수) 실패 "배경 지도를 불러오지 못했어요. 이 주소가 지도 서비스에 등록됐는지 확인해 주세요."
 타일 하나라도 성공하면 연속 수는 0. 안내는 닫을 수 있고 같은 세션(sessionStorage)에서 다시 뜨지 않는다. 콘솔은 `[basemap]` 접두어로 원인 한 줄(키 값 없음). 코드 src/features/map/map/basemapStatus.ts.
 진단 명령 `npm run basemap:check -- <주소>`(네트워크, verify 밖): 가 = 키 환경 변수 없음 · 나 = 키에 도메인 미등록 · 다 = 미리보기 주소.
+
+## D88 배포 저장소를 origin으로 일원화 (P42h)
+
+**상태: 확정(2026-11-23, 영현 결정)**
+
+**내용**: 운영 배포 = Vercel 프로젝트 `propedia-prototype-mcp`, 연결 저장소 = `origin`(GitHub propedia-prototype-front), 운영 브랜치 `main`, 운영 주소 `https://propedia-prototype-mcp.vercel.app`.
+영현이 Vercel → Settings → Git의 연결 저장소를 `origin`으로 바꿨다. push는 영현 지시가 있을 때 `origin`의 `main`·`v3-mcp`에만. **원격 `mcp`(GitHub propedia-prototype-mcp)는 더 쓰지 않는다**(push 안 함, 지우기·보관은 영현이 직접 — `git remote`에서도 지우지 않음).
+**근거**: P42g에서 운영이 옛 코드였던 원인 — Vercel이 `mcp` 저장소를 배포하는데 새 커밋은 `origin`에만 push돼 `mcp`의 main이 54757f1에 머물러 있었다. 이 결정으로 P26의 "원격 작업은 `main` 하나만 push"를 바꾼다(CLAUDE.md 6-1).
+
+## D89 3D 자료가 없을 때 버튼을 숨기지 않고 비활성 + 안내 (P42h)
+
+**상태: 확정(2026-11-23, 영현 결정 — Claude 추천 채택)**
+
+**내용**: 건물 목록 파일을 못 읽으면(404·네트워크, 고른 동이 목록에 없을 때 포함) [2D | 3D]를 숨기지 않고 3D를 비활성(`aria-disabled`) + 누르기·포커스·마우스 올리기에 "입체 건물 자료를 준비 중이에요."
+WebGL2 없음(기기 문제)·기능 꺼짐·목록 확인 중은 지금처럼 숨김. 자료 없음 > 동 미선택(D52 안내보다 먼저). 상태는 `getTilt3dState` 하나(three/viewState.ts). P35 "자료가 없으면 숨김"·D42 '안 쓰는 단추 숨김'의 3D 예외.
+**H-54가 확정될 때까지 건물 파일은 올리지 않는다.** 확정되면 선택지 1(파일 커밋 + `FEATURES.buildingFiles=true`, 할 일은 GATES.md H-54). 선택지 2·3(P42g 보고의 다른 방법)은 하지 않는다.
+basemap:check '3D 조건'은 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'.

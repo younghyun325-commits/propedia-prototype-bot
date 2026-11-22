@@ -46,7 +46,7 @@ describe('P42d 링크 v2 why', () => {
       // 한글 why 50~60자 6개 → 링크가 1,500자를 넘는다
       if (values[k] !== undefined) e[k] = { value: values[k], s: 'llm', why: W(50 + i * 2) };
     });
-    const url = conditionLinkUrl('https://propedia-prototype.vercel.app', e);
+    const url = conditionLinkUrl('https://propedia-prototype-mcp.vercel.app', e);
     expect(url.length).toBeLessThanOrEqual(LINK_MAX_LEN);
     const r = readConditionLink(url);
     expect(r.ok).toBe(true);

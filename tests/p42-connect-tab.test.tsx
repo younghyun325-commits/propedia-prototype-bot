@@ -106,16 +106,19 @@ describe('P42 D-1 연결 코드 탭', () => {
   };
   // P42e-fix: 코드 발급은 서버 처리에서 crypto.subtle.digest(SHA-256)를 거쳐, 기기 부하가 있으면 act 두 번 안에 끝나지 않았다(흔들림).
   // 코드가 보일 때까지 실제 이벤트 루프를 한 바퀴씩 돌린다(setImmediate는 가짜 시간 대상이 아님, 최대 200바퀴)
-  const getCode = async () => {
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('connect-get'));
-    });
+  const waitCode = async () => {
     for (let i = 0; i < 200 && !screen.queryByTestId('connect-code'); i++) {
       await act(async () => {
         await new Promise<void>((r) => setImmediate(r));
       });
     }
     return screen.getByTestId('connect-code').textContent!.replace(/\s/g, '');
+  };
+  const getCode = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('connect-get'));
+    });
+    return waitCode();
   };
 
   it('코드 받기 → "123 456" 큰 글씨·남은 시간 10:00·안내 한 줄·복사·새 코드', async () => {
@@ -135,11 +138,11 @@ describe('P42 D-1 연결 코드 탭', () => {
       await vi.advanceTimersByTimeAsync(61_000);
     });
     expect(screen.getByTestId('connect-remain').textContent).toBe(CONNECT_COPY.remain('8:59'));
+    // P42h D: [새 코드]도 발급과 같은 길(setIssued(null) → SHA-256)이라 act 한 번으로는 30번 중 5번 코드가 아직 없었다 — 같은 기다림
     await act(async () => {
       fireEvent.click(screen.getByTestId('connect-renew'));
     });
-    await act(async () => {});
-    expect(screen.getByTestId('connect-code').textContent!.replace(/\s/g, '')).toMatch(/^\d{6}$/);
+    expect(await waitCode()).toMatch(/^\d{6}$/);
   });
 
   it('3초마다 받기, 화면이 숨으면 멈추고 다시 보이면 이어서, 조건이 오면 [받은 조건 보기] → 미리보기 입력', async () => {

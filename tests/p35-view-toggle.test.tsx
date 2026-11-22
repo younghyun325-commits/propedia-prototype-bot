@@ -1,6 +1,6 @@
 /**
  * P35 C 2D↔3D 전환: [2D | 3D] aria-pressed·키보드, URL v=3d가 화면 설정보다 우선, uiPrefs 복원, 줄인 움직임, 3D 카메라,
- * 자료(목록 파일)가 없으면 버튼을 숨기고 레이어 패널에 "3D 건물 자료 준비 중".
+ * 자료(목록 파일)가 없으면 버튼을 비활성(P42h — 전에는 숨김)으로 두고 레이어 패널에 "3D 건물 자료 준비 중".
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,7 +61,7 @@ describe('P35 C-1 버튼', () => {
     fireEvent.keyDown(screen.getByTestId('view-3d'), { key: 'ArrowLeft' });
     expect(useMapStore.getState().view).toBeNull();
   });
-  it('목록 파일이 없으면(배포 빌드 모양) 버튼을 숨기고 레이어 패널에 "3D 건물 자료 준비 중"', () => {
+  it('목록 파일이 없으면(배포 빌드 모양) 버튼은 비활성(P42h)이고 레이어 패널에 "3D 건물 자료 준비 중"', () => {
     useMapStore.setState({ buildings: { status: 'none' } });
     render(
       <>
@@ -69,13 +69,15 @@ describe('P35 C-1 버튼', () => {
         <Buildings3dRow />
       </>,
     );
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByTestId('buildings-3d-preparing')).toHaveTextContent(BUILDINGS_PREPARING);
   });
-  it('고른 동 파일이 목록에 없어도 숨긴다. 자료가 있으면 준비 중 줄은 없다', () => {
+  it('고른 동 파일이 목록에 없으면 비활성(P42h). 자료가 있으면 준비 중 줄은 없다', () => {
     useAppLayer.setState({ bjd: '1168011300' });
     render(<ViewToggle />);
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByTestId('view-3d'));
+    expect(useMapStore.getState().view).toBeNull();
     cleanup();
     useAppLayer.setState({ bjd: BJD });
     render(<Buildings3dRow />);

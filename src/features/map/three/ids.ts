@@ -43,6 +43,8 @@ export const VIEW_LABEL: Record<MapView3d, string> = { '2d': '2D', '3d': '3D' }
 export const NORTH_UP_LABEL = '북쪽이 위로'
 /** P39 F-3 강남구 전체에서 비활성 3D 버튼 안내(3D는 동 범위에서만) */
 export const VIEW_3D_SCOPE_HINT = '동을 고르면 3D로 볼 수 있어요'
+/** P42h 건물 목록 파일이 없을 때(배포본, H-54 확인 전) 비활성 3D 버튼 안내 */
+export const VIEW_3D_NO_DATA_HINT = '입체 건물 자료를 준비 중이에요.'
 export const BUILDINGS_PREPARING = '3D 건물 자료 준비 중'
 export const SLOW_FALLBACK_TEXT = '이 기기에서는 2D로 볼게요'
 export const SLOW_FORCE_TEXT = '그래도 3D로 보기'

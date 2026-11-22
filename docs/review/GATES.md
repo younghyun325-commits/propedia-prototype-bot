@@ -395,6 +395,17 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   ```
 - 미리보기 보류: 가능(연한·층고 숫자마다 "확인 전" 배지, 건물 파일은 git 제외·dist에서 지움).
 - 걸리는 시간: 약 40분(활용 신청 승인 대기 제외)
+- (P42h) 지금 운영 모습: 건물 목록 파일이 없어(404) [2D | 3D]의 3D가 **비활성 + "입체 건물 자료를 준비 중이에요."**(`getTilt3dState` disabled-no-data). `npm run basemap:check`의 '3D 조건'은 '보류'.
+- (P42h) 건물 파일 이용 조건에서 볼 것 — 저장소 기록 근거:
+  1. 자료 출처 이름: 국토교통부_일별GIS건물통합정보(data.go.kr 15052097, SHP 파일). 페이지 표기 "이용허락범위 제한 없음"·저장·가공 제한 문구 없음·공공누리 유형 표기 없음(2026-11-14 페이지 확인, CLAUDE.md 4-2) — **원문 확인은 아직**.
+  2. 재배포·가공 허용: 동별 파일은 원자료를 강남구만 고르고 1m 단순화·속성 줄이기를 한 **가공물**이다(P34 C). 그 가공물을 공개 배포해도 되는지는 기록 없음.
+  3. 출처 표시 방식: 기록 없음(지금 /sources 카드와 화면 하단 출처 문구에 "국토교통부 GIS건물통합정보(건물 위치)"가 있음).
+- (P42h) **확정되면 할 일**(선택지 1 — 영현 결정 2026-11-23, 확정 전에는 하지 않음):
+  - [ ] `npm run build:buildings`로 동별 파일 14개 + manifest.json(15개) 만들기, 크기 확인(지시 기준 약 9.6MB, P36 기록 gzip 합 1,461.7KB·가장 큰 역삼동 264.7KB)
+  - [ ] `.gitignore`의 `public/data/gangnam/buildings/` 줄 지우고 파일 커밋
+  - [ ] `src/config/features.ts` `FEATURES.buildingFiles = true`(check:dist가 dist의 건물 폴더를 막지 않게 됨)
+  - [ ] `vercel.json` `functions["api/mcp.ts"].includeFiles`에 건물 파일이 들어가지 않는지 확인(지금 패턴은 `gangnam/*.json` 한 단계라 `buildings/`는 안 들어감 — tests/p42e-vercel-config). MCP는 건물 파일이 필요 없다
+  - [ ] 배포 뒤 `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app`에서 '3D 조건'이 통과(보류 아님)인지, 운영에서 동을 고르면 3D가 켜지는지
 
 ## H-55 조감도·이미지 권리(P36)
 

@@ -19,7 +19,7 @@ import {
 import { CONDITION_DEFS } from '../src/domain/conditionForm';
 
 const NOW = '2026-11-20T00:00:00.000Z';
-const ORIGIN = 'https://propedia-prototype.vercel.app';
+const ORIGIN = 'https://propedia-prototype-mcp.vercel.app';
 const b64url = (s: string) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** 출처가 섞이고 거의 모든 항목이 찬 링크(길이 상한 확인용) */

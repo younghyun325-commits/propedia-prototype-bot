@@ -12,7 +12,7 @@ import { getPublicOriginInfo } from '../api/_lib/origin';
 import { bundleVersionOf, inputsHash, readBundleStamp, readRepoFile, MCP_BUNDLE_OUT } from '../scripts/mcp/bundle';
 import { initDetail } from '../scripts/mcp/checkRemote';
 // @ts-expect-error — .mjs 스크립트(타입 선언 없음)
-import { check3d } from '../scripts/check-basemap.mjs';
+import { check3d, formatTable } from '../scripts/check-basemap.mjs';
 import { handleMcpRequest, MCP_BUNDLE_VERSION } from '../src/mcp/server';
 
 const ROOT = process.cwd();
@@ -118,10 +118,19 @@ describe('P42g check-remote initialize 줄', () => {
 
 describe('P42g basemap:check 3D 조건', () => {
   const res = (status: number, body: unknown) => async () => new Response(body === null ? 'nf' : JSON.stringify(body), { status });
-  it('목록 파일 404 → 숨김 + D25·H-54', async () => {
+  it('목록 파일 404 + buildingFiles false(이 저장소 값) → 보류 + H-54(P42h)', async () => {
     const r = await check3d(NEW, res(404, null));
     expect(r.ok).toBe(false);
+    expect(r.hold).toBe(true);
     expect(r.why).toContain('H-54');
+    expect(r.detail).toContain('3D 버튼 비활성(준비 중 안내)');
+    expect(formatTable([{ step: '3D 조건', ...r }])).toContain('| 3D 조건 | 보류 |');
+  });
+  it('목록 파일 404 + buildingFiles true → 실패(P42h)', async () => {
+    const r = await check3d(NEW, res(404, null), true);
+    expect(r.ok).toBe(false);
+    expect(r.hold).toBe(false);
+    expect(formatTable([{ step: '3D 조건', ...r }])).toContain('| 3D 조건 | 실패 |');
   });
   it('목록 파일 있음 → 동 수', async () => {
     const r = await check3d(NEW, res(200, { dongs: { '1168010100': {}, '1168010300': {} } }));

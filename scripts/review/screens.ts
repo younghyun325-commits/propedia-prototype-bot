@@ -1044,7 +1044,8 @@ async function main(): Promise<void> {
           await go(base, 1280, 1, { mapView: '3d', mapColorMode: 'fit' }, { view: '2d' });
           await evalJs(`document.querySelector('[data-testid="left-tab-layers"]')?.click(); true`);
           await sleep(800);
-          await snap('p35-no-data-1280.png', '목록 파일 없음(배포 빌드 모양): 3D 버튼 숨김 + 레이어 패널 "3D 건물 자료 준비 중"', ['[data-testid="buildings-3d-preparing"]'], ['[data-testid="view-toggle"]']);
+          // P42h: 숨기지 않고 비활성 + "입체 건물 자료를 준비 중이에요."(getTilt3dState disabled-no-data)
+          await snap('p35-no-data-1280.png', '목록 파일 없음(배포 빌드 모양): 3D 버튼 비활성(준비 중 안내) + 레이어 패널 "3D 건물 자료 준비 중"', ['[data-testid="buildings-3d-preparing"]', '[data-testid="view-3d"][aria-disabled="true"]']);
         } finally {
           await s('Network.setBlockedURLs', { urls: [] });
         }

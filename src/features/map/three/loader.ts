@@ -1,6 +1,6 @@
 /**
  * P35 D-1 3D 건물 파일 불러오기(tests/p35-loading).
- * - 목록 파일(manifest.json) 하나를 먼저 받는다. 없거나 형식이 틀리면 3D를 숨긴다(오류 안내 띠를 띄우지 않음 — 배포본에는 원래 없다).
+ * - 목록 파일(manifest.json) 하나를 먼저 받는다. 없거나 형식이 틀리면 3D 버튼을 비활성 + 준비 중 안내로 보인다(P42h, 오류 안내 띠를 띄우지 않음 — 배포본에는 원래 없다).
  * - 3D를 처음 켤 때만 고른 동 + 인접 동(bjd-adjacency.json) 파일을 받고, 동을 바꾸면 새로 필요한 파일만 더 받는다.
  * - 받은 파일은 이 모듈의 메모리에만 둔다(localStorage·IndexedDB에 저장하지 않음). 2D에서는 아무것도 요청하지 않는다.
  * 모두 같은 출처 정적 파일(/data/gangnam/buildings/)이다.
@@ -10,7 +10,7 @@ import {
   BUILDINGS_MANIFEST_URL, BuildingsManifestSchema, buildingFileUrl, type BuildingFeatureProps, type BuildingsManifest,
 } from '../../../data/buildingFiles'
 
-export type FetchFn = (url: string) => Promise<{ ok: boolean; json: () => Promise<unknown> }>
+export type FetchFn = (url: string) => Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }>
 export type BuildingFC = FeatureCollection<Geometry, BuildingFeatureProps>
 
 const defaultFetch: FetchFn = (url) => fetch(url)
@@ -20,19 +20,33 @@ const files = new Map<string, Promise<BuildingFC>>()
 /** 테스트·계측: 지금까지 보낸 요청 주소 */
 export const requestLog: string[] = []
 
-/** 목록 파일(한 번만). 없거나 틀리면 null */
+/**
+ * 목록 파일(세션에 한 번만 요청). 없거나 틀리면 null — 실패 결과도 이 약속에 남아 동을 바꿔도 다시 요청하지 않는다(P42h).
+ * 못 읽으면 콘솔에 `[3d]` 한 줄(약속이 한 번만 만들어져 세션당 1번).
+ */
 export function loadManifest(fetchFn: FetchFn = defaultFetch): Promise<BuildingsManifest | null> {
   if (!manifestPromise) {
     requestLog.push(BUILDINGS_MANIFEST_URL)
     manifestPromise = fetchFn(BUILDINGS_MANIFEST_URL)
       .then(async (r) => {
-        if (!r.ok) return null
+        if (!r.ok) {
+          note3dMissing(`HTTP ${r.status ?? '?'}`)
+          return null
+        }
         const p = BuildingsManifestSchema.safeParse(await r.json())
+        if (!p.success) note3dMissing('모양이 달라요')
         return p.success ? p.data : null
       })
-      .catch(() => null)
+      .catch(() => {
+        note3dMissing('네트워크 실패')
+        return null
+      })
   }
   return manifestPromise
+}
+
+function note3dMissing(why: string): void {
+  console.info(`[3d] 건물 목록 파일을 읽지 못했어요(${why}) — 3D 버튼을 비활성으로 보여요`)
 }
 
 /** 순수: 받아야 할 동(고른 동 먼저, 그다음 인접 동) — 목록 파일에 있는 동만 */

@@ -54,7 +54,7 @@ npm run mcp:check-remote -- https://<배포 주소>
 |---|---|---|---|
 | `UPSTASH_REDIS_REST_URL` | Vercel 서버 | 아니요 | 연결 코드 꺼짐 |
 | `UPSTASH_REDIS_REST_TOKEN` | Vercel 서버 | **예** | 연결 코드 꺼짐 |
-| `PUBLIC_ORIGIN` | Vercel 서버 | 아니요 | 자료(/data/)를 운영 주소 `https://propedia-prototype.vercel.app`에서 받음 — 미리보기 배포에서는 이 배포 주소로 넣어야 숫자가 그 배포 자료로 나옴 |
+| `PUBLIC_ORIGIN` | Vercel 서버 | 아니요 | (P42e·P42f 뒤) 자료는 함수 안 파일을 먼저 읽고, 링크 앞부분은 `getPublicOrigin` 순서(VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 운영 주소 `https://propedia-prototype-mcp.vercel.app`) |
 | `ALLOWED_ORIGINS` | Vercel 서버 | 아니요 | 링크 앞부분·연결 코드 CORS = 운영 주소와 localhost |
 | `VITE_PUBLIC_ORIGIN` | 빌드(앱) | 아니요 | 설정 '내 AI 연결'의 MCP 주소 = 지금 창 origin |
 | `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN` | Vercel 서버(P26) | 키는 예 | 배경 지도·필지 조회 없음(이번에 바꾸지 않음) |
