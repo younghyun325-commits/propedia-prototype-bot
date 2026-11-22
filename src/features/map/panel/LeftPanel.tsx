@@ -1,5 +1,5 @@
 /** 좌측 패널 320px (원본 P14 → P13): 이 동 · 즐겨찾기(P14) · 레이어 · 사업 · 고시. 스크롤은 패널 안에서만. '상태'는 /dev/map-status. */
-import { useEffect, type CSSProperties, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useEffect, type CSSProperties, type KeyboardEvent } from 'react'
 import { PanelLeftClose } from 'lucide-react'
 import { useManifest, useMapProjects } from '../api/map'
 import { UI } from '../copy/ui'
@@ -15,6 +15,8 @@ import { DashProjectsTab } from './DashProjectsTab'
 import { DongTab } from './DongTab'
 import { useDashMode } from '../../../lib/dashMode'
 import { DASH_LEFT_TABS, DASH_TAB_LABEL, dashTabOf } from '../../../lib/dashCopy'
+
+const InterestTab = lazy(() => import('../../interest/InterestTab'))
 
 export const TAB_LABEL: Record<MapLeftTab, string> = { dong: '이 동', favorites: '즐겨찾기', layers: '레이어', projects: '사업', notices: '고시' }
 function Pending({ error }: { error?: unknown }) {
@@ -35,6 +37,13 @@ export function LeftPanelBody({ tab: t }: { tab: MapLeftTab }) {
   if (dash) {
     // P39 E '동별'(기본 탭)
     if (dashTabOf(t) === 'dong') return <DongTab />
+    // P43 C '관심'(동별 다음): 관심 단지를 모아 보기(지연 묶음)
+    if (dashTabOf(t) === 'favorites')
+      return (
+        <Suspense fallback={<Pending />}>
+          <InterestTab />
+        </Suspense>
+      )
     if (dashTabOf(t) === 'projects') return <DashProjectsTab />
     return manifest.data ? <LayersTab manifest={manifest.data} /> : <Pending error={manifest.error} />
   }

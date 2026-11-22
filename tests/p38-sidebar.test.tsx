@@ -1,5 +1,5 @@
 /**
- * P38 F-1 대시보드 왼쪽 패널(P39부터 탭 3개 — 동별(기본) / 사업·고시 / 레이어), 데이터 상태 탭 없음, [사업 | 고시] 전환·ListRow,
+ * P38 F-1 대시보드 왼쪽 패널(P39 탭 3개 → P43 탭 4개 — 동별(기본) / 관심 / 사업·고시 / 레이어), 데이터 상태 탭 없음, [사업 | 고시] 전환·ListRow,
  * 레이어 그룹 기본 접힘·켜진 수·겹침 스위치 짧은 이름. 기존 흐름(대시보드 아님)은 P37 탭 5개 그대로.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,10 +36,10 @@ function renderPanel(dash: boolean) {
 
 describe('P38 F-1 탭', () => {
   // P39 E-1: 대시보드 탭은 동별(기본) / 사업·고시 / 레이어 — 옛 '이 동' 자리(MapLeftTab 'dong')가 '동별'
-  it('대시보드: 탭 3개(동별 · 사업·고시 · 레이어), 기본은 동별, 상태 탭 없음', async () => {
+  it('대시보드: 탭 4개(동별 · 관심(P43) · 사업·고시 · 레이어), 기본은 동별, 상태 탭 없음', async () => {
     renderPanel(true);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual([DASH_TAB_LABEL.dong, DASH_TAB_LABEL.projects, DASH_TAB_LABEL.layers]);
+    expect(tabs.map((t) => t.textContent)).toEqual([DASH_TAB_LABEL.dong, DASH_TAB_LABEL.favorites, DASH_TAB_LABEL.projects, DASH_TAB_LABEL.layers]);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByText('상태')).toBeNull();
     fireEvent.click(screen.getByTestId('left-tab-projects'));

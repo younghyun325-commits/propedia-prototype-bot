@@ -31,7 +31,13 @@ export const TEXT_BUDGET_AREAS = [
   'link-preview',
   /** P42 D-3 '내 AI로 채우기' 시트의 연결 코드 탭(상태별: 코드 받기 전·코드 표시·만료·오류) */
   'connect-tab',
+  /** P43 C-4 왼쪽 '관심' 탭(비었을 때 80자·목록이 있을 때 120자, 단지 이름·동·숫자 data-role="name"은 뺌) */
+  'interest-tab',
+  /** P43 D-4 관심 단지 흐름 카드 3장 기본 상태 합계(이름·숫자·목록 데이터는 뺌) */
+  'interest-flow',
 ] as const;
+/** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
+export const INTEREST_TAB_EMPTY_MAX = 80;
 export type TextBudgetArea = (typeof TEXT_BUDGET_AREAS)[number];
 
 /** 영역별 합계 한도(공백 제외 글자). null = 합계 한도 없음(제목·요약·항목 수 검사만) */
@@ -55,4 +61,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'link-preview': null,
   /** 코드 숫자·남은 시간(data-role="name")을 뺀 글자, 상태마다 */
   'connect-tab': 120,
+  'interest-tab': 120,
+  'interest-flow': 200,
 };

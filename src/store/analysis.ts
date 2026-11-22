@@ -32,9 +32,12 @@ import {
   removeFavoriteFrom,
   reorderIn,
   sanitizeFavorites,
+  sanitizeInterestAsked,
   setMemoIn,
+  toggleAskedIn,
   toggleFavoriteIn,
   type AddResult,
+  type InterestAskedMap,
   type Favorite,
   type FavoriteInput,
   type ToggleResult,
@@ -370,8 +373,11 @@ export interface AnalysisState extends AnalysisSections {
   addCallLog: (log: CallLog, dropOldest?: boolean) => 'added' | 'full';
   updateCallLog: (log: CallLog) => void;
   removeCallLog: (id: string) => void;
-  /** P18 F-3 전부 지우기: callLogs·callPrep·contactPlan(즐겨찾기는 남김) */
+  /** P18 F-3 전부 지우기: callLogs·callPrep·contactPlan·(P43) interestAsked(즐겨찾기는 남김) */
   clearContacts: () => void;
+  /** P43 E 대화 준비 카드 "물어봤음"(관심 단지 key → 질문 id). 즐겨찾기처럼 새 분석과 상관없이 남는다 */
+  interestAsked: InterestAskedMap;
+  toggleInterestAsked: (complexKey: string, questionId: string) => void;
   /**
    * P31 조건 프로필(값 + 출처 + 잠금 + 이력). 값은 섹션과 같게 맞춘다(계산 원본은 섹션).
    * null = 아직 옮기기 전(v8 저장값·프리셋): 처음 쓰는 화면이 lib/conditionProfileStore ensureProfile로 섹션에서 만든다
@@ -414,8 +420,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움) */
-export const ANALYSIS_STORE_VERSION = 11;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로) */
+export const ANALYSIS_STORE_VERSION = 12;
 
 /** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
 export let lastSourceMigration: SourceMigration | null = null;
@@ -521,6 +527,7 @@ export function migrateAnalysisState(
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
+    interestAsked: sanitizeInterestAsked(out.interestAsked),
     conditionProfile: migrateProfileV11(
       migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
       version,
@@ -631,6 +638,8 @@ export const useAnalysisStore = create<AnalysisState>()(
       contactPlan: [],
       callPrep: {},
       callLogs: [],
+      interestAsked: {},
+      toggleInterestAsked: (complexKey, questionId) => set((s) => ({ interestAsked: toggleAskedIn(s.interestAsked, complexKey, questionId) })),
       conditionProfile: freshConditionProfile(),
       toggleContact: (complexKey, brokerId) =>
         set((s) => ({
@@ -651,7 +660,7 @@ export const useAnalysisStore = create<AnalysisState>()(
       updateCallLog: (log) =>
         set((s) => ({ callLogs: s.callLogs.map((l) => (l.id === log.id ? log : l)) })),
       removeCallLog: (id) => set((s) => ({ callLogs: s.callLogs.filter((l) => l.id !== id) })),
-      clearContacts: () => set({ callLogs: [], callPrep: {}, contactPlan: [] }),
+      clearContacts: () => set({ callLogs: [], callPrep: {}, contactPlan: [], interestAsked: {} }),
       addFavorite: (input) => {
         const r = addFavoriteTo(get().favorites, input, new Date().toISOString());
         if (r.result !== 'full') set({ favorites: r.list });
@@ -724,6 +733,7 @@ export const useAnalysisStore = create<AnalysisState>()(
         contactPlan: s.contactPlan,
         callPrep: s.callPrep,
         callLogs: s.callLogs,
+        interestAsked: s.interestAsked,
         conditionProfile: s.conditionProfile,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState

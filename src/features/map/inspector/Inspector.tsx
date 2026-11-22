@@ -43,11 +43,79 @@ import { Info } from 'lucide-react'
 import Accordion from '../../../components/dash/Accordion'
 import { useDashMode } from '../../../lib/dashMode'
 import { DASH_EMPTY_LINES } from '../../../lib/dashCopy'
+import ActionCard from '../../../components/dash/ActionCard'
+import { useAnalysisStore } from '../../../store/analysis'
+import { FLOW_COPY } from '../../../lib/interestCopy'
+import { selectFutureProject } from '../future/select'
 
 // P37 미래 사업 카드·'미래 모습' 섹션·"1km 안" 줄(미래 자료가 있을 때만 묶음을 받는다)
 const FutureProjectCard = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureProjectCard })))
 const FutureSection = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureSection })))
 const FutureNearby = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureNearby })))
+
+// P43 D 관심 단지 흐름 카드(① 단지 확인 ② 근처 중개사 ③ 대화 준비) — 관심 단지를 고를 때만 받는다
+const InterestFlow = lazy(() => import('../../interest/InterestFlow'))
+
+/** P43 D-1 ① 단지 확인 "계획된 사업": 단지 대표점이 그릴 미래 사업 구역 안(거리 0)일 때만 한 줄 + [사업 카드 보기] */
+function PlannedProject({ p }: { p: { lon: number; lat: number } }) {
+  const status = useMapStore((s) => s.future.status)
+  const file = useMapStore((s) => s.future.file)
+  if (status !== 'ready') return null
+  const inside = nearbyFutureProjects([p.lon, p.lat], drawableProjects(file)).filter((x) => x.distanceM === 0)
+  if (!inside.length) return null
+  return (
+    <div data-testid="flow-planned">
+      {inside.map(({ project }) => (
+        <ActionCard
+          key={project.id}
+          title={FLOW_COPY.planned}
+          desc={FLOW_COPY.plannedInside(project.name)}
+          action={{ label: FLOW_COPY.plannedOpen, onClick: () => selectFutureProject(project.id) }}
+          testId={`flow-planned-${project.id}`}
+        />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * P38 F-2 대시보드 단지 인스펙터 + P43 D: 관심 단지면 흐름 카드 3장(① = 같은 카드의 flow 모양, 주변 미래 사업·실거래는 "더 보기" 안으로),
+ * 아니면 지금 카드 그대로. 카드 머리 ☆로 담으면 그 자리에서 흐름 카드로 바뀐다(store favorites를 읽음).
+ */
+function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; origin: boolean }) {
+  const points = useAppLayer((s) => s.points)
+  const card = useAppLayer((s) => s.card)
+  const p = appPointFor(points, sel)
+  const favKey = p ? `${p.assetType === 'officetel' ? 'officetel' : 'complex'}:${p.complexId}` : ''
+  const isFav = useAnalysisStore((s) => !!favKey && s.favorites.some((f) => f.key === favKey))
+  if (p && isFav) {
+    const step1 = card(p, {
+      flow: {
+        planned: <PlannedProject p={p} />,
+        more: (
+          <>
+            <DashFutureNearby sel={sel} />
+            {origin && <DashOriginSection id={featureId(sel as never)} />}
+          </>
+        ),
+      },
+    })
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="interest-flow">
+        <Suspense fallback={<Skeleton />}>
+          <InterestFlow p={p} step1={step1} />
+        </Suspense>
+      </div>
+    )
+  }
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
+      <AppCard sel={sel} />
+      <DashFutureNearby sel={sel} />
+      {origin && <DashOriginSection id={featureId(sel as never)} />}
+    </div>
+  )
+}
 
 /** P37 D-2 지금 사업 카드 맨 위: 같은 곳 미래 사업이 있거나 자료 대기일 때만 */
 function FutureSectionSlot({ featureId }: { featureId: string }) {
@@ -519,16 +587,9 @@ export default function Inspector({ style, bare = false }: { style: CSSPropertie
         <ClickParcel />
       ) : selected ? (
         selected.kind === 'apt' && dash ? (
-          <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
-            <AppCard sel={selected} />
-            <DashFutureNearby sel={selected} />
-            <DashOriginSection id={featureId(selected)} />
-          </div>
+          <DashComplexBody sel={selected} origin />
         ) : selected.kind === 'cx' && dash ? (
-          <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
-            <AppCard sel={selected} />
-            <DashFutureNearby sel={selected} />
-          </div>
+          <DashComplexBody sel={selected} origin={false} />
         ) : selected.kind === 'apt' ? (
           <>
             <AppCard sel={selected} />

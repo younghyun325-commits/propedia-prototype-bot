@@ -62,6 +62,41 @@ export function removeFavoriteFrom(list: readonly Favorite[], key: string): Favo
   return renumber(list.filter((f) => f.key !== key));
 }
 
+/** P43 C-2 관심에서 뺀 것을 [되돌리기]: 원래 자리(order)·담은 시각·메모 그대로 다시 넣는다(이미 있거나 30개면 그대로) */
+export function restoreFavoriteIn(list: readonly Favorite[], fav: Favorite): Favorite[] {
+  if (list.some((f) => f.key === fav.key) || list.length >= FAVORITES_MAX) return [...list];
+  const sorted = [...list].sort((a, b) => a.order - b.order);
+  const at = Math.max(0, Math.min(fav.order, sorted.length));
+  sorted.splice(at, 0, fav);
+  return renumber(sorted);
+}
+
+/**
+ * P43 E 대화 준비 카드 "물어봤음" 체크: 관심 단지 key('complex:<id>' 등) → 물어본 질문 id 목록(lib/callScript 질문 id).
+ * S16의 callPrep 질문 checked는 "대본에 넣기" 뜻이라 따로 둔다(persist v12). 이 브라우저에만, 요청·링크로 나가지 않는다.
+ */
+export type InterestAskedMap = Record<string, string[]>;
+export const INTEREST_ASKED_MAX_IDS = 50;
+export function toggleAskedIn(map: Readonly<InterestAskedMap>, key: string, qid: string): InterestAskedMap {
+  const cur = map[key] ?? [];
+  const next = cur.includes(qid) ? cur.filter((x) => x !== qid) : [...cur, qid].slice(-INTEREST_ASKED_MAX_IDS);
+  const out: InterestAskedMap = { ...map };
+  if (next.length) out[key] = next;
+  else delete out[key];
+  return out;
+}
+/** persist에서 읽은 값 정리(형식이 맞지 않는 칸은 버린다) */
+export function sanitizeInterestAsked(raw: unknown): InterestAskedMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: InterestAskedMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^(complex|officetel|parcel):.+/.test(k) || !Array.isArray(v)) continue;
+    const ids = [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 80))].slice(0, INTEREST_ASKED_MAX_IDS);
+    if (ids.length) out[k] = ids;
+  }
+  return out;
+}
+
 export type ToggleResult = 'added' | 'removed' | 'full';
 export function toggleFavoriteIn(list: readonly Favorite[], input: FavoriteInput, nowIso: string): { list: Favorite[]; result: ToggleResult } {
   const key = favoriteKey(input.kind, input.id);

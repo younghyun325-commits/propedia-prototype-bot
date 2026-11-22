@@ -45,15 +45,15 @@ export type DashProjectsView = 'projects' | 'notices';
 export const DASH_PROJECTS_VIEW_LABEL: Record<DashProjectsView, string> = { projects: '사업', notices: '고시' };
 
 /**
- * F-1 대시보드 왼쪽 탭: 동별(P39, 기본) / 사업·고시 / 레이어. 관심(P43)은 그때 더한다 — 빈 탭은 두지 않는다.
- * '동별'은 옛 '이 동' 탭 자리(MapLeftTab 'dong')를 쓴다 — 지도 store 기본 탭이 'dong'이라 대시보드 기본이 동별.
+ * F-1 대시보드 왼쪽 탭: 동별(P39, 기본) / 관심(P43) / 사업·고시 / 레이어. 관심 단지가 0개여도 '관심' 탭은 보인다(비었을 때 안내가 기능 설명, D90).
+ * '동별'은 옛 '이 동' 탭 자리(MapLeftTab 'dong'), '관심'은 옛 '즐겨찾기' 탭 자리(MapLeftTab 'favorites')를 쓴다.
  */
-export const DASH_LEFT_TABS = ['dong', 'projects', 'layers'] as const satisfies readonly MapLeftTab[];
+export const DASH_LEFT_TABS = ['dong', 'favorites', 'projects', 'layers'] as const satisfies readonly MapLeftTab[];
 export type DashLeftTab = (typeof DASH_LEFT_TABS)[number];
-export const DASH_TAB_LABEL: Record<DashLeftTab, string> = { dong: '동별', projects: '사업·고시', layers: '레이어' };
-/** 대시보드에 없는 탭(즐겨찾기·고시)을 고르면 보이는 탭(고시 → 사업·고시의 [고시]) */
+export const DASH_TAB_LABEL: Record<DashLeftTab, string> = { dong: '동별', favorites: '관심', projects: '사업·고시', layers: '레이어' };
+/** 대시보드에 없는 탭(고시)을 고르면 보이는 탭(고시 → 사업·고시의 [고시]) */
 export function dashTabOf(t: MapLeftTab): DashLeftTab {
-  return t === 'layers' ? 'layers' : t === 'dong' ? 'dong' : 'projects';
+  return t === 'layers' ? 'layers' : t === 'dong' ? 'dong' : t === 'favorites' ? 'favorites' : 'projects';
 }
 
 /**

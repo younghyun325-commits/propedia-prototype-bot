@@ -82,7 +82,8 @@ import { ageBadgeText, ageStyle, ageLabel } from '../../../lib/ageView'
 import { fitStyle } from '../../../lib/fitView'
 import { FitLegend } from '../panel/FitLegend'
 import { MapMarksLegend } from '../panel/MapMarksLegend'
-import { BUILDING_LIGHT, ZONE_STYLE } from '../../../config/mapStyles'
+import { BROKER_DOT_STYLE, BUILDING_LIGHT, ZONE_STYLE } from '../../../config/mapStyles'
+import { interestPinFilter, starsOnShownPins } from './interestPins'
 import type { BuildingFeatureProps, BuildingsManifest } from '../../../data/buildingFiles'
 import { BLD_HIT_LAYERS, MAX_PITCH_3D, VIEW_3D_CAMERA } from '../three/ids'
 import { camera3d, can3d, detectWebGL2 } from '../three/viewState'
@@ -653,12 +654,17 @@ export default function MapView({ insets }: { insets: Insets }) {
   // P39 F-1·F-2 강남구 전체 + 줌 14 미만 = 동 배지만(핀 없음), 14 이상 = 핀만. 줌 값이 기준선을 넘을 때만 바뀐다(불린)
   const zoomNow = useMapStore((s) => s.zoom)
   const badgeOn = badgeModeOn(dash, bjd, zoomNow)
+  // P43 C-3 레이어 탭 "관심 단지만 보기"(대시보드, 기본 끔): 핀을 관심 단지(favoriteIds)와 고른 단지만
+  const interestOnly = useAppLayer((s) => s.interestOnly) && dash
   const pinPoints = useMemo(() => {
     if (badgeOn) return NO_POINTS
-    if (!bjd) return appPoints
+    const pts = interestOnly ? interestPinFilter(appPoints, { on: true, favoriteIds, selectedId: selectedComplexId }) : appPoints
+    if (!bjd) return pts
     const allowed = new Set<string>([bjd, ...(dash ? (adjacency[bjd] ?? []) : [])])
-    return appPoints.filter((p) => allowed.has(p.bjd) || (dash && p.complexId === selectedComplexId))
-  }, [appPoints, bjd, dash, adjacency, selectedComplexId, badgeOn])
+    return pts.filter((p) => allowed.has(p.bjd) || (dash && p.complexId === selectedComplexId))
+  }, [appPoints, bjd, dash, adjacency, selectedComplexId, badgeOn, interestOnly, favoriteIds])
+  // P43 D-2 '근처 중개사' 카드가 펼쳐진 동안만 사무소 점(작은 회색, 번호 없음)
+  const brokerDots = useAppLayer((s) => s.brokerDots)
   // P39 F-1 동 배지 숫자 = '동별' 탭과 같은 결과(domain/dongCounts selectDongCounts, lib/dongCountsStore)
   const dongCounts = useDongCounts()
   const condFilled = useAppLayer((s) => s.conditionsFilled)
@@ -1666,9 +1672,16 @@ export default function MapView({ insets }: { insets: Insets }) {
             </Marker>
           )
         })}
-        {favPoints.map((p) => (
-          <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
-            <span className="map-fav-star" data-testid="fav-star-marker" aria-label={`즐겨찾기 ${p.name}`}>★</span>
+        {/* P14 관심(즐겨찾기) 별. P43 C-3: 대시보드에서는 핀이 그려진 단지에만(구 전체·줌 14 미만 동 배지 화면에서 별만 떠 있지 않게), 핀 크기는 그대로 */}
+        {starsOnShownPins(favPoints, (p) => `${selectionFor(p).kind}:${selectionFor(p).id}`, fitShown, dash)
+          .map((p) => (
+            <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
+              <span className="map-fav-star" data-testid="fav-star-marker" data-id={p.complexId} aria-label={`${dash ? '관심 단지' : '즐겨찾기'} ${p.name}`}>★</span>
+            </Marker>
+          ))}
+        {brokerDots.map((b) => (
+          <Marker key={`broker-${b.id}`} longitude={b.lon} latitude={b.lat} anchor="center" style={{ pointerEvents: 'none' }}>
+            <span className="map-broker-dot" data-testid="broker-dot" aria-hidden="true" style={{ background: BROKER_DOT_STYLE.fill, borderColor: BROKER_DOT_STYLE.ring }} />
           </Marker>
         ))}
         {parcel.status === 'loading' && parcel.point && (

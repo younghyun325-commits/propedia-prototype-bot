@@ -45,10 +45,10 @@ const wrap = (node: React.ReactNode) =>
 const rowOrder = () => [...screen.getByTestId('dong-list').querySelectorAll<HTMLElement>(':scope > li')].map((li) => li.dataset.testid!.replace('dong-row-', ''));
 
 describe('P39 E-1 기본 탭·구성', () => {
-  it('대시보드 탭: 동별 / 사업·고시 / 레이어, 기본 동별', () => {
+  it('대시보드 탭: 동별 / 관심(P43) / 사업·고시 / 레이어, 기본 동별', () => {
     wrap(<LeftPanel style={{}} />);
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual([DASH_TAB_LABEL.dong, DASH_TAB_LABEL.projects, DASH_TAB_LABEL.layers]);
+    expect(tabs).toEqual([DASH_TAB_LABEL.dong, DASH_TAB_LABEL.favorites, DASH_TAB_LABEL.projects, DASH_TAB_LABEL.layers]);
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('동별');
     expect(screen.getByTestId('dong-tab').dataset.scope).toBe('gu');
   });

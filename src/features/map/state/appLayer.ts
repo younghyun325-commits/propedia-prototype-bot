@@ -31,7 +31,9 @@ export type AppPoint = {
   /** P34 건물 나이 구분(색 기준 '건물 나이'·줌 16 배지). 없으면 'unknown' */
   age?: AgeClass
 }
-export type NoLocation = { complexId: string; name: string; assetType: 'apartment' | 'officetel'; bjd: string }
+/** P43 D-1 흐름 카드 ① 단지 확인: 계획된 사업(구역 안일 때만) · "더 보기"에 함께 넣을 인스펙터 섹션(주변 미래 사업·실거래) */
+export type AppCardOpts = { flow?: { planned: ReactNode; more: ReactNode } }
+export type NoLocation ={ complexId: string; name: string; assetType: 'apartment' | 'officetel'; bjd: string }
 
 export type AppLayerState = {
   bjd: string | null
@@ -43,8 +45,8 @@ export type AppLayerState = {
   favoritesPanel: ReactNode
   /** P14 C-2 즐겨찾기한 단지 id(지도 위 작은 별) */
   favoriteIds: string[]
-  /** 고른 단지의 이 앱 카드(없으면 null) */
-  card: (p: AppPoint) => ReactNode
+  /** 고른 단지의 이 앱 카드(없으면 null). P43 opts.flow = 관심 단지 흐름 카드 ① 단지 확인 모양(계획된 사업 자리 + "더 보기" 안에 넣을 것) */
+  card: (p: AppPoint, opts?: AppCardOpts) => ReactNode
   setBjd: (code: string) => void
   /** P32 C-3 범례 필터: 고른 상태만 보이기(비면 모두). 화면 메모리만 */
   fitFilter: AppPointStatus[]
@@ -78,6 +80,10 @@ export type AppLayerState = {
   hoverDong: string | null
   /** P39 동 이웃(bjd-adjacency.json). 동 범위에서 그 동과 이웃 동의 단지 핀을 보인다 */
   adjacency: Record<string, readonly string[]>
+  /** P43 C-3 레이어 탭 "관심 단지만 보기"(기본 끔, 화면 메모리만): 켜면 지도 핀을 관심 단지(favoriteIds)만 */
+  interestOnly: boolean
+  /** P43 D-2 '근처 중개사' 카드가 펼쳐져 있는 동안만 지도에 그릴 사무소 위치(작은 회색 점, 번호 없음). 접거나 다른 단지를 고르면 빈 배열 */
+  brokerDots: { id: string; lon: number; lat: number }[]
 }
 
 export const useAppLayer = create<AppLayerState>()(() => ({
@@ -89,6 +95,8 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   openAiFill: null,
   hoverDong: null,
   adjacency: {},
+  interestOnly: false,
+  brokerDots: [],
   bjd: null,
   dongs: [],
   points: [],

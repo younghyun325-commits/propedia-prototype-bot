@@ -9,7 +9,7 @@
  */
 import { create } from 'zustand';
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
-import { sanitizeFavorites } from './favorites';
+import { sanitizeFavorites, sanitizeInterestAsked } from './favorites';
 import { sanitizeCallLogs, sanitizeCallPrep, sanitizeContactPlan } from './contacts';
 
 export const RECOVERY_BACKUP_PREFIX = 'propedia-backup-손상-';
@@ -83,6 +83,7 @@ export function salvageState(
   state.contactPlan = sanitizeContactPlan(p.contactPlan);
   state.callPrep = sanitizeCallPrep(p.callPrep);
   state.callLogs = callLogs;
+  state.interestAsked = sanitizeInterestAsked(p.interestAsked);
   // P31 조건 프로필: 큰 틀(fields 객체·history 배열)만 여기서 본다(첫 화면에 zod를 넣지 않음). 자세한 형식은 처음 쓸 때
   // lib/conditionProfileStore ensureProfile이 zod로 검사하고, 틀리면 섹션에서 다시 만든다(원본 백업·안내 한 번).
   if ('conditionProfile' in p) {
@@ -97,7 +98,7 @@ export function salvageState(
   ] as const)
     if (Array.isArray(p[k]) && (p[k] as unknown[]).length !== arr.length) dropped.push(`${k}(일부)`);
   if (opts.countUnknown) {
-    const known = new Set([...opts.sectionKeys, 'analysisId', 'updatedAt', 'recent', 'nav', 'favorites', 'contactPlan', 'callPrep', 'callLogs', 'conditionProfile']);
+    const known = new Set([...opts.sectionKeys, 'analysisId', 'updatedAt', 'recent', 'nav', 'favorites', 'contactPlan', 'callPrep', 'callLogs', 'interestAsked', 'conditionProfile']);
     for (const k of Object.keys(p)) if (!known.has(k)) dropped.push(k);
   }
   return { state, dropped, kept: { favorites: favorites.length, callLogs: callLogs.length } };

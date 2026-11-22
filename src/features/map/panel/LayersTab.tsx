@@ -24,6 +24,7 @@ import { showPreparing } from '../three/viewState'
 import { BUILDINGS_PREPARING } from '../three/ids'
 import { useDashMode } from '../../../lib/dashMode'
 import { DASH_OVERLAP_LABEL } from '../../../lib/dashCopy'
+import { INTEREST_COPY } from '../../../lib/interestCopy'
 
 /**
  * P35 C-1 3D 건물 자료가 없을 때(배포 미리보기 등 — 동별 건물 파일은 H-54 확인 전이라 배포하지 않음) 한 줄.
@@ -352,6 +353,27 @@ function GroupOnCount({ ids, basemap }: { ids: PanelLayerId[]; basemap: boolean 
   )
 }
 
+/** P43 C-3 "관심 단지만 보기"(대시보드, 기본 끔, 화면 메모리만): 켜면 지도 핀을 관심 단지만 */
+function InterestOnlySwitch() {
+  const on = useAppLayer((s) => s.interestOnly)
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-testid="interest-only-switch"
+      title={INTEREST_COPY.onlyLayerHelp}
+      onClick={() => useAppLayer.setState({ interestOnly: !on })}
+      className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/60 px-3 py-2 text-left"
+    >
+      <span className="min-w-0">{INTEREST_COPY.onlyLayer}</span>
+      <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-indigo' : 'bg-ink/25'}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-4.5' : 'left-0.5'}`} />
+      </span>
+    </button>
+  )
+}
+
 export function LayersTab({ manifest }: { manifest: Manifest }) {
   const dash = useDashMode()
   const overlap = useMapStore((s) => s.overlap)
@@ -388,6 +410,7 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
           />
         </span>
       </button>
+      {dash && <InterestOnlySwitch />}
 
       <AppZoneRow />
       <Buildings3dRow />

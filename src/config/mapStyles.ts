@@ -4,7 +4,7 @@
  *
  * 선 모양 단위: MapLibre `line-dasharray`는 선 굵기의 배수라, 상수도 배수로 둔다. SVG 범례는 `dashPx`(배수 × 굵기 = px)로 그린다.
  */
-import { building3d, futurePlan, gosiLink, zones } from './colors';
+import { brokerDot, building3d, futurePlan, gosiLink, zones } from './colors';
 
 export type LineShape = 'solid' | 'dashed' | 'dotted-thin';
 /** 선 모양 → 대시 배열(선 굵기 배수). 실선은 null */
@@ -100,6 +100,9 @@ export const FUTURE_STYLE = {
   demolishFill: building3d.demolish.fill,
   demolishOpacity: 0.25,
 } as const;
+
+/** P43 D-2 근처 중개사무소 점(색 값은 colors.ts brokerDot, 크기는 map.css .map-broker-dot) */
+export const BROKER_DOT_STYLE = { fill: brokerDot.fill, ring: brokerDot.ring } as const;
 
 /** 선택·강조: 지금 쓰는 파랑(브랜드 색) 굵은 테두리 */
 export const SELECT_STYLE = { width: 4 } as const;

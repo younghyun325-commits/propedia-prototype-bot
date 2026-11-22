@@ -55,6 +55,21 @@ export interface UiPrefs {
   firstVisitDismissed: boolean;
   widths: Record<PanelKey, number>;
   collapsed: Record<PanelKey, boolean>;
+  /** P43 D-4 관심 단지 흐름 카드 3장의 펼침(단지 id → [단지 확인, 근처 중개사, 대화 준비]). 없으면 기본 [펼침, 접힘, 접힘]. 최근 30곳만 */
+  interestOpen: Record<string, InterestOpen>;
+}
+export type InterestOpen = [boolean, boolean, boolean];
+export const INTEREST_OPEN_DEFAULT: InterestOpen = [true, false, false];
+export const INTEREST_OPEN_MAX = 30;
+export function interestOpenOf(map: Readonly<Record<string, InterestOpen>>, complexId: string): InterestOpen {
+  return map[complexId] ?? INTEREST_OPEN_DEFAULT;
+}
+/** 순수: 한 칸 바꾸고, 최근에 바꾼 단지를 맨 뒤로(30곳 넘으면 오래된 것부터 버림) */
+export function withInterestOpen(map: Readonly<Record<string, InterestOpen>>, complexId: string, step: number, open: boolean): Record<string, InterestOpen> {
+  const cur = [...interestOpenOf(map, complexId)] as InterestOpen;
+  if (step >= 0 && step < 3) cur[step] = open;
+  const rest = Object.entries(map).filter(([k]) => k !== complexId);
+  return Object.fromEntries([...rest, [complexId, cur] as const].slice(-INTEREST_OPEN_MAX));
 }
 
 export const PANEL_KEYS = Object.keys(PANEL_LIMITS) as PanelKey[];
@@ -77,6 +92,7 @@ export function defaultUiPrefs(): UiPrefs {
     firstVisitDismissed: false,
     widths,
     collapsed,
+    interestOpen: {},
   };
 }
 
@@ -107,6 +123,12 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
     if (typeof v === 'number' && Number.isFinite(v)) out.widths[k] = clampPanelWidth(k, v);
     if (typeof c[k] === 'boolean') out.collapsed[k] = c[k] as boolean;
   }
+  if (isRecord(raw.interestOpen))
+    out.interestOpen = Object.fromEntries(
+      Object.entries(raw.interestOpen)
+        .filter((e): e is [string, InterestOpen] => Array.isArray(e[1]) && e[1].length === 3 && e[1].every((x) => typeof x === 'boolean'))
+        .slice(-INTEREST_OPEN_MAX),
+    );
   return out;
 }
 
@@ -152,6 +174,8 @@ interface UiPrefsState extends UiPrefs {
   setFirstVisitDismissed: (v: boolean) => void;
   setWidth: (k: PanelKey, w: number) => void;
   setCollapsed: (k: PanelKey, v: boolean) => void;
+  /** P43 D-4 흐름 카드 펼침(단지별, step 0·1·2) */
+  setInterestOpen: (complexId: string, step: number, open: boolean) => void;
   resetWidth: (k: PanelKey) => void;
   /** 테스트·다른 탭: 저장소에서 다시 읽기 */
   reload: () => void;
@@ -168,6 +192,7 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   firstVisitDismissed: s.firstVisitDismissed,
   widths: s.widths,
   collapsed: s.collapsed,
+  interestOpen: s.interestOpen,
 });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
@@ -190,6 +215,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setFirstVisitDismissed: (firstVisitDismissed) => commit({ firstVisitDismissed }),
     setWidth: (k, w) => commit({ widths: { ...get().widths, [k]: clampPanelWidth(k, w) } }),
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
+    setInterestOpen: (complexId, step, open) => commit({ interestOpen: withInterestOpen(get().interestOpen, complexId, step, open) }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),
     reload: () => {
       const p = loadUiPrefs();

@@ -105,6 +105,9 @@ export const futurePlan = { line: '#1f6ea8', label: '미래(계획) 점선' } as
 /** 선택·강조 색(지금 쓰는 값, src/features/map/map.css --color-brand-indigo·--color-brand-sky) */
 export const highlight = { selected: '#5d34a9', search: '#4ab2e6' } as const;
 
+/** P43 D-2 근처 중개사무소 지도 점(카드를 펼친 동안만): 신호등 색과 겹치지 않는 진한 회색 + 흰 테두리. 번호 라벨 없음 */
+export const brokerDot = { fill: '#55534e', ring: INK_LIGHT } as const;
+
 /**
  * 배경 지도 바탕 색(브이월드 WMTS 강남구 줌 16 타일 4장에서 가장 많은 색, scripts/map/probe-basemap-colors.ts, 2026-11-20).
  * 회색 지도는 'white' 레이어에 채도 −1·밝기 하한 0.2(basemaps.ts GRAY_PAINT)를 건 값: 바탕 #ffffff, 건물 블록 #dbdbdb → #e2e2e2.

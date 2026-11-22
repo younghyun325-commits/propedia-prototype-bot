@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 11(P42d)', () => expect(ANALYSIS_STORE_VERSION).toBe(11));
+  it('버전은 12(P43)', () => expect(ANALYSIS_STORE_VERSION).toBe(12));
 
   it.each([
     ['apartment', ['apartment']],
@@ -126,7 +126,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
     const s = migrateAnalysisState({ foo: 1 }, 1) as Record<string, unknown>;
     expect(s).not.toHaveProperty('foo');
     const v7 = { listing: { assetTypes: ['officetel'], use: 'wolse' }, favorites: [] };
-    expect(migrateAnalysisState(v7, 7)).toEqual({ ...v7, contactPlan: [], callPrep: {}, callLogs: [], conditionProfile: null });
+    expect(migrateAnalysisState(v7, 7)).toEqual({ ...v7, contactPlan: [], callPrep: {}, callLogs: [], interestAsked: {}, conditionProfile: null });
   });
 
   it('읽기 함수: 비어 있으면 기본값, 순서는 아파트 → 오피스텔, 둘이면 both', () => {

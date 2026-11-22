@@ -23,6 +23,11 @@ export interface DashPanelProps {
   style?: CSSProperties;
   testId?: string;
   children?: ReactNode;
+  /** P43 D-4 펼침을 밖에서 정할 때(단지별로 기억): open + onOpenChange. 없으면 지금처럼 defaultOpen으로 혼자 */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** 제목 앞 작은 표시(예: 단계 "1/3") */
+  badge?: ReactNode;
 }
 
 export default function DashPanel({
@@ -38,8 +43,17 @@ export default function DashPanel({
   style,
   testId,
   children,
+  open: openProp,
+  onOpenChange,
+  badge,
 }: DashPanelProps) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openSelf, setOpenSelf] = useState(defaultOpen);
+  const open = openProp ?? openSelf;
+  const setOpen = (f: (v: boolean) => boolean) => {
+    const next = f(open);
+    if (openProp === undefined) setOpenSelf(next);
+    onOpenChange?.(next);
+  };
   const bodyId = useId();
   const pad = size === 'compact' ? DASH.compactPad : DASH.space.md;
   const shown = !collapsible || open;
@@ -64,6 +78,11 @@ export default function DashPanel({
               data-testid={testId ? `${testId}-toggle` : undefined}
             >
               <ChevronDown size={14} aria-hidden="true" className={`shrink-0 transition-transform ${open ? '' : '-rotate-90'}`} />
+              {badge !== undefined && (
+                <span className={`shrink-0 font-normal text-ink-muted ${DASH.bodyText}`} data-testid={testId ? `${testId}-badge` : undefined}>
+                  {badge}
+                </span>
+              )}
               <span className="min-w-0 truncate" data-role="title">
                 {title}
               </span>

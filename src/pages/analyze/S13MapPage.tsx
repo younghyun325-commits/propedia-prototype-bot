@@ -45,7 +45,8 @@ import { useFundingView } from '../../lib/useFundingModel';
 import { joinComplexes, officetelCoords } from '../../features/map/joinComplexes';
 import { applyPnuOverrides, forcedLinks } from '../../lib/pnuOverrides';
 import { mapLoaders } from '../../data/mapData';
-import { useAppLayer, type AppPoint } from '../../features/map/state/appLayer';
+import { useAppLayer, type AppCardOpts, type AppPoint } from '../../features/map/state/appLayer';
+import { FLOW_COPY } from '../../lib/interestCopy';
 import { useMapStore } from '../../features/map/state/useMapStore';
 import { selectionFor } from '../../features/map/state/appLayer';
 import {
@@ -525,7 +526,8 @@ export function DashAppCard({
   units,
   households,
   dongName,
-}: Parameters<typeof AppCard>[0] & { households: number | null; dongName: string | null }) {
+  flow,
+}: Parameters<typeof AppCard>[0] & { households: number | null; dongName: string | null; flow?: AppCardOpts['flow'] }) {
   const colorMode = useUiPrefs((s) => s.mapColorMode);
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
@@ -577,6 +579,8 @@ export function DashAppCard({
             <FitWhy result={fit} trace={fitTrace ?? null} />
           </Accordion>
         )}
+        {flow?.planned}
+        <MoreWrap flow={!!flow} extra={flow?.more}>
         <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price">
           {!row ? (
             <p className="text-ink-muted">고른 평형대에는 추정 시세가 없어요</p>
@@ -658,8 +662,25 @@ export function DashAppCard({
             </button>
           )}
         </Accordion>
+        </MoreWrap>
       </div>
     </div>
+  );
+}
+
+/**
+ * P43 D-1 관심 단지 흐름 카드 ① 단지 확인: 기존 카드의 나머지 섹션(추정 시세·관련 사업·건물·교육·위치)과
+ * 인스펙터 섹션(주변 미래 사업·실거래)을 지우지 않고 접힌 "더 보기" 하나 안으로. 흐름 카드가 아니면 그대로.
+ */
+function MoreWrap({ flow, extra, children }: { flow: boolean; extra?: ReactNode; children: ReactNode }) {
+  if (!flow) return <>{children}</>;
+  return (
+    <Accordion title={FLOW_COPY.more} summary={FLOW_COPY.moreSummary} testId="flow-more">
+      <div className="space-y-1">
+        {children}
+        {extra}
+      </div>
+    </Accordion>
   );
 }
 
@@ -1061,7 +1082,7 @@ export default function S13MapPage() {
           fitCounts={fitCounts}
         />
       ),
-      card: (p) => {
+      card: (p, opts) => {
         const cardProps = {
           p,
           row: join.rows.get(p.complexId),
@@ -1083,6 +1104,7 @@ export default function S13MapPage() {
               {...cardProps}
               households={householdsById.get(p.complexId) ?? null}
               dongName={input.dongs.find((d) => d.bjd_code === p.bjd)?.dong_name ?? null}
+              flow={opts?.flow}
             />
           );
         return <AppCard {...cardProps} />;
