@@ -6,7 +6,8 @@
  * https://api.vworld.kr/req/wmts/1.0.0/{키}/{레이어}/{z}/{y}/{x}.png 를 만든다(src/features/map/map/basemaps.ts tileUrl).
  * 그래서 1) index.html이 부르는 JS에 타일 주소 틀이 있는지·빈 키가 박혀 있지 않은지, 2) /api/map-config가 키를 주는지,
  * 3) 키가 있으면 대표 타일 하나를 그 사이트 주소를 Referer·Origin으로 붙여 받아 본다(도메인이 등록 안 됐으면 이미지 대신 오류 문서).
- * 마지막 줄: 가(키 환경 변수 없음) / 나(키에 이 도메인이 등록 안 됨) / 다(미리보기 주소로 접속) 판정과 영현님이 할 일 한 줄.
+ * 마지막 줄: 가(키 환경 변수 없음) / 나(키에 이 도메인이 등록 안 됨) / 다(미리보기 주소로 접속) / 라(키 값에 줄바꿈·공백 등이 섞임 —
+ * P42f 운영에서 실제로 난 일: 키 줄 뒤에 다른 변수 줄이 붙어 저장됨) 판정과 영현님이 할 일 한 줄.
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,13 +27,24 @@ export function tileXY(lon = 127.05, lat = 37.5, z = 12) {
 export function looksLikePreview(origin) {
   try {
     const h = new URL(origin).hostname;
-    return /\.vercel\.app$/.test(h) && (/-git-/.test(h) || /-[a-z0-9]{9}-/.test(h));
+    // 미리보기 = -git-브랜치- 또는 숫자가 섞인 9자리 배포 해시(예: -a1b2c3d4e-). 'prototype' 같은 글자만 9자는 아님(P42f 고침)
+    return /\.vercel\.app$/.test(h) && (/-git-/.test(h) || /-(?=[a-z0-9]*\d)[a-z0-9]{9}-/.test(h));
   } catch {
     return false;
   }
 }
 
-export const maskKey = (k) => (k ? `있음(${k.slice(0, 4)}…)` : '없음');
+export const maskKey = (k) => (k ? `있음(${k.slice(0, 4)}…, ${k.length}자${keyProblem(k) ? `, ${keyProblem(k)} 섞임` : ''})` : '없음');
+
+/** 키 값 모양 문제(값은 내보내지 않음): 줄바꿈·공백·따옴표·'='(다른 변수 줄이 붙음) */
+export function keyProblem(k) {
+  if (!k) return null;
+  if (/[\r\n]/.test(k)) return '줄바꿈';
+  if (/\s/.test(k)) return '공백';
+  if (/["']/.test(k)) return '따옴표';
+  if (k.includes('=')) return "'=' 글자";
+  return null;
+}
 
 /**
  * 결과 → 판정. config: {ok, configured, key} | null(못 받음), tile: {image} | null(안 받아 봄)
@@ -41,6 +53,7 @@ export function verdict(origin, config, tile) {
   const preview = looksLikePreview(origin);
   if (!config || !config.ok) return { cause: '?', text: '판정 못 함: /api/map-config를 받지 못했어요(함수가 배포에 없거나 주소가 틀림)', todo: '배포에 api/map-config.ts 함수가 올라갔는지 Vercel → Deployments → 이 배포 → Functions에서 확인' };
   if (!config.configured) return { cause: '가', text: '가: 이 배포에 배경 지도 키 환경 변수가 없어요', todo: `Vercel \`${VERCEL_PROJECT}\` → Settings → Environment Variables에 \`${KEY_ENV}\`를 Production으로 넣고 Redeploy` };
+  if (keyProblem(config.key)) return { cause: '라', text: `라: 키 값에 ${keyProblem(config.key)}이 섞여 있어요(여러 줄을 한 칸에 붙여 넣은 경우 등) — 타일 주소가 깨져요`, todo: `Vercel \`${VERCEL_PROJECT}\` → Settings → Environment Variables에서 \`${KEY_ENV}\` 값을 키 한 줄만 남기고 저장한 뒤 Redeploy` };
   if (tile && tile.image) return { cause: '정상', text: '정상: 키가 있고 이 주소로 타일이 이미지로 와요', todo: '할 일 없음(그래도 안 보이면 브라우저 개발자 도구 네트워크 탭에서 api.vworld.kr 요청을 확인)' };
   if (preview) return { cause: '다', text: '다: 미리보기 주소로 접속했어요(도메인이 배포마다 달라 브이월드 등록과 맞지 않음)', todo: '운영 주소(Production 도메인)로 접속해서 다시 확인' };
   return { cause: '나', text: '나: 키는 있지만 브이월드가 이 도메인의 타일 요청을 거절해요', todo: `브이월드 오픈API 인증키 관리에서 이 키의 서비스 URL에 \`${new URL(origin).origin}\`를 추가` };
@@ -92,7 +105,8 @@ export async function checkBasemap(base, fetchFn = fetch) {
     const j = await r.json().catch(() => null);
     const key = typeof j?.basemap?.key === 'string' ? j.basemap.key.trim() : '';
     config = { ok: r.ok && !!j?.basemap, configured: !!key, key };
-    push('/api/map-config', config.ok && config.configured, `HTTP ${r.status} · 키 ${maskKey(key)}`, config.ok ? (key ? '' : `서버 환경 변수 ${KEY_ENV}가 비어 있어요`) : '함수 응답이 아니에요');
+    const bad = keyProblem(key);
+    push('/api/map-config', config.ok && config.configured && !bad, `HTTP ${r.status} · 키 ${maskKey(key)}`, config.ok ? (key ? (bad ? `키 값에 ${bad}이 섞여 있어요` : '') : `서버 환경 변수 ${KEY_ENV}가 비어 있어요`) : '함수 응답이 아니에요');
   } catch (e) {
     push('/api/map-config', false, String(e?.message ?? e).slice(0, 120), '함수에 닿지 못했어요');
   }
