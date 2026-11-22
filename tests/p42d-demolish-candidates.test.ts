@@ -3,7 +3,7 @@
  * - 겹치지 않는 건물은 후보에 없다(작은 건물의 중심이 틀려 들어가던 것)
  * - 구역 안 작은 건물(2~125㎡)도 후보에 있다
  * - inside_ratio 계산(표본 도형) · 50% 이상이면 철거 제안(suggest)
- * - 은마 사업 파일 demolish 35동은 그대로이고 모두 새 후보의 철거 제안 안에 있다. 사업 파일은 바뀌지 않는다.
+ * - 은마 사업 파일 demolish는 모두 새 후보의 철거 제안 안에 있다(P43 A-1에서 작은 건물 13개를 더해 48동).
  * 큰 건물 파일은 읽지 않는다(후보 파일·사업 파일만).
  */
 import fs from 'node:fs';
@@ -95,14 +95,14 @@ describe('P42d A-2 은마 후보 파일·사업 파일', () => {
       expect(c.suggest).toBe(c.inside_ratio >= 0.5);
     }
   });
-  it('demolish 35동은 그대로이고 모두 철거 제안(≥ 0.5) 안에 있다', () => {
-    expect(y.demolish).toHaveLength(35);
+  it('demolish는 모두 철거 제안(≥ 0.5) 안에 있다(P43 A-1: 35동 + 작은 건물 13개 = 48동)', () => {
+    expect(y.demolish).toHaveLength(48);
     const sug = new Set(cand.candidates.filter((c) => c.suggest).map((c) => c.id));
     for (const id of y.demolish) expect(sug.has(id), id).toBe(true);
   });
-  it('새로 잡힌 작은 건물은 사업 파일에 넣지 않았다(넣을지는 사람이 정함), 다른 사업 파일의 demolish도 그대로(빈 목록)', () => {
+  it('P43 A-1(D90): 철거 제안은 모두 사업 파일에 들어갔다(남은 제안 0), 모아타운·한양7차 demolish는 그대로(빈 목록)', () => {
     const extra = cand.candidates.filter((c) => c.suggest && !y.demolish.includes(c.id));
-    expect(extra.length).toBe(13);
+    expect(extra.length).toBe(0);
     for (const id of ['apgujeong-6-1-hanyang7', 'ilwon-daecheong-north-moatown'])
       expect(FutureProjectSchema.parse(parse(read(`data-src/future/${id}.yaml`))).demolish).toEqual([]);
   });

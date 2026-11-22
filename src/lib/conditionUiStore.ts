@@ -43,6 +43,7 @@ export const useConditionUi = create<ConditionUiState>()(() => ({
 
 /** 테스트·새 분석용: 메모리 상태 처음으로 */
 export function resetConditionUi(): void {
+  aiBackPendingSeq = null;
   useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false, linkPreview: null, undo: null, aiSheet: null });
 }
 
@@ -73,10 +74,15 @@ function searchWithAi(search: string, on: boolean): string {
   return s ? `?${s}` : '';
 }
 let aiSeq = 0;
+/**
+ * P43 A-2: 닫기의 history.back()은 popstate가 **나중에** 온다. 그 사이에 다시 열면 주소에 아직 ai=1이 남아 있어 push를 건너뛰고,
+ * 늦게 온 popstate가 새로 연 시트를 닫았다(tests/p43-flaky-close). back()을 부른 때의 seq를 기억해, 그 뒤에 연 시트는 popstate에 닫지 않고 ai=1을 다시 쌓는다.
+ */
+let aiBackPendingSeq: number | null = null;
 export function openAiSheet(opener: HTMLElement | null = activeEl()): void {
   const cur = useConditionUi.getState().aiSheet;
   let pushed = cur?.pushed ?? false;
-  if (!cur && typeof window !== 'undefined' && !urlHasAiSheet()) {
+  if (!cur && typeof window !== 'undefined' && !urlHasAiSheet() && aiBackPendingSeq === null) {
     window.history.pushState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, true)}${window.location.hash}`);
     pushed = true;
   }
@@ -91,12 +97,24 @@ export function closeAiSheet(): void {
   const op = cur.opener;
   if (op && op.isConnected) setTimeout(() => op.isConnected && op.focus(), 0);
   if (typeof window === 'undefined' || !urlHasAiSheet()) return;
-  if (cur.pushed) window.history.back();
-  else window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, false)}${window.location.hash}`);
+  if (cur.pushed) {
+    aiBackPendingSeq = cur.seq;
+    window.history.back();
+  } else window.history.replaceState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, false)}${window.location.hash}`);
 }
-/** 뒤로 가기로 ai=1이 사라지면 닫는다(popstate) */
+/** 뒤로 가기로 ai=1이 사라지면 닫는다(popstate). 닫기가 부른 back()의 popstate면 그 뒤에 다시 연 시트는 닫지 않는다(P43 A-2) */
 export function syncAiSheetWithUrl(): void {
-  if (!urlHasAiSheet() && useConditionUi.getState().aiSheet) useConditionUi.setState({ aiSheet: null });
+  const pending = aiBackPendingSeq;
+  aiBackPendingSeq = null;
+  const cur = useConditionUi.getState().aiSheet;
+  if (pending !== null && cur && cur.seq > pending) {
+    if (typeof window !== 'undefined' && !urlHasAiSheet()) {
+      window.history.pushState(window.history.state, '', `${window.location.pathname}${searchWithAi(window.location.search, true)}${window.location.hash}`);
+      useConditionUi.setState({ aiSheet: { ...cur, pushed: true } });
+    }
+    return;
+  }
+  if (!urlHasAiSheet() && cur) useConditionUi.setState({ aiSheet: null });
 }
 /** 새로 고침(처음 들어옴)에 ai=1이 있으면 닫힌 채 시작하고 주소에서 지운다 */
 export function dropAiSheetFromUrlOnLoad(): void {

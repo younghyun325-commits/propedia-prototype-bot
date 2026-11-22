@@ -25,7 +25,8 @@ const out = JSON.parse(read('public/data/gangnam/future-projects.json')) as Futu
 describe('P42 A-0 은마 철거 건물', () => {
   it('고른 수 ≥ 31(고시 31동), 같은 건물 두 번 없음', () => {
     expect(y.demolish.length).toBeGreaterThanOrEqual(31);
-    expect(y.demolish.length).toBe(35);
+    // P43 A-1(D90): 35동 + 구역 안 작은 건물 13개 = 48동(tests/p43-eunma-demolish-48)
+    expect(y.demolish.length).toBe(48);
     expect(new Set(y.demolish).size).toBe(y.demolish.length);
   });
   it('모두 철거 후보 안에 있고, 바닥 면적 50% 이상이 구역 안', () => {

@@ -96,7 +96,8 @@ describe('P41-B 은마 구역 도형', () => {
     expect(e.area_m2).toEqual({ value: 243552.6, source: 's1', page: 1 });
     expect(project.review).toEqual({ status: '검토 끝', by: '영현', on: '2026-11-21' });
     // P42 A-0: 철거 목록은 고시 8쪽(존치 0·철거 후 신축 31동) 근거로 35개를 채웠다(자세한 검사는 tests/p42-eunma-demolish)
-    expect(project.demolish.length).toBe(35);
+    // P43 A-1(D90): 구역 안 작은 건물 13개를 더해 48개
+    expect(project.demolish.length).toBe(48);
   });
   it('결과 파일: 은마가 그려지는 사업(자료 대기에서 빠짐)', () => {
     expect(built.projects.map((p) => p.id)).toContain('daechi-eunma');
