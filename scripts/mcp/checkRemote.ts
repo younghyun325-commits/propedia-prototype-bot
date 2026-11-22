@@ -1,5 +1,6 @@
 /**
- * P42 A-3 배포 뒤 확인: npm run mcp:check-remote -- <주소>   (예: https://propedia-prototype.vercel.app)
+ * P42 A-3 배포 뒤 확인: npm run mcp:check-remote -- <주소>   (예: https://propedia-prototype-mcp.vercel.app)
+ * P42f: build_condition_link의 링크 앞부분이 확인한 주소 또는 서버가 알려 준 운영 도메인(serverInfo.websiteUrl)과 같아야 통과(linkOriginVerdict).
  * 영현님이 push·배포한 뒤 한 줄로 돌린다. 네트워크를 쓰므로 verify에는 넣지 않는다.
  *
  * 순서: initialize → tools/list(도구 목록 = 이 저장소의 MCP_TOOL_NAMES) → send_conditions(있으면, 없는 코드로 한 번 — 꺼져 있으면 "아직 켜지지 않았어요",
@@ -16,11 +17,34 @@ import { profileFromSections } from '../../src/engine/conditions/profile';
 import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../../src/domain/conditionLink';
 import { MCP_TOOL_NAMES, countMatching, type FieldsInput } from '../../src/mcp/tools';
 import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDiagRow } from '../../src/mcp/data';
-import { DEFAULT_PUBLIC_ORIGIN } from '../../src/config/publicOrigin';
+import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
 import { readLocalData } from './appCount';
 import { structured } from './inProcess';
 
 const EUNMA = 'kapt:A13583507';
+
+/**
+ * P42f 링크 앞부분 판정: 링크 origin이 확인한 주소의 origin 또는 서버 운영 도메인(serverInfo.websiteUrl, 없으면 비교 안 함)과 같아야 통과.
+ */
+export function linkOriginVerdict(link: string, checkedOrigin: string, serverWebsite?: string | null): { ok: boolean; linkOrigin: string; hint?: string } {
+  let linkOrigin: string;
+  try {
+    linkOrigin = new URL(link).origin;
+  } catch {
+    return { ok: false, linkOrigin: '(읽지 못함)', hint: '링크를 읽지 못했어요' };
+  }
+  const originOf = (s: string | null | undefined) => {
+    try {
+      return s ? new URL(s).origin : null;
+    } catch {
+      return null;
+    }
+  };
+  const ok = linkOrigin === originOf(checkedOrigin) || (!!originOf(serverWebsite) && linkOrigin === originOf(serverWebsite));
+  return ok
+    ? { ok, linkOrigin }
+    : { ok, linkOrigin, hint: `링크가 다른 사이트(${linkOrigin})를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요.` };
+}
 
 export interface CheckRow {
   step: string;
@@ -182,7 +206,14 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   try {
     const b = structured<{ link: string; filled: number; dropped: unknown[] }>(await call('build_condition_link', { fields }));
     const back = readConditionLink(b.link);
-    push('build_condition_link(시나리오 1)', back.ok && b.filled === Object.keys(fields).length, `채움 ${b.filled}개 · 버림 ${b.dropped.length}개 · 링크 앞부분 ${new URL(b.link).origin}`);
+    const v = linkOriginVerdict(b.link, origin, client.getServerVersion()?.websiteUrl ?? null);
+    const okRead = back.ok && b.filled === Object.keys(fields).length;
+    rows.push({
+      step: 'build_condition_link(시나리오 1)',
+      ok: okRead && v.ok,
+      detail: `채움 ${b.filled}개 · 버림 ${b.dropped.length}개 · 링크 앞부분 ${v.linkOrigin}`,
+      hint: !v.ok ? v.hint : okRead ? undefined : hintFor('build_condition_link', '링크를 다시 읽지 못했어요'),
+    });
   } catch (e) {
     push('build_condition_link(시나리오 1)', false, errText(e).slice(0, 160), errText(e));
   }

@@ -108,7 +108,9 @@ describe('P42 C-2 CORS·캐시·로그', () => {
     // 허용 목록이 없으면 localhost와 운영 주소
     const d2: ConnectDeps = { store: new MemoryConnectStore() };
     expect((await handleConnectRequest(req('status', { origin: 'http://localhost:4180' }), 'status', d2)).status).toBe(200);
-    expect((await handleConnectRequest(req('status', { origin: 'https://propedia-prototype.vercel.app' }), 'status', d2)).status).toBe(200);
+    expect((await handleConnectRequest(req('status', { origin: 'https://propedia-prototype-mcp.vercel.app' }), 'status', d2)).status).toBe(200);
+    // P42f: 옛 기본 주소는 더 이상 운영 주소가 아니다
+    expect((await handleConnectRequest(req('status', { origin: 'https://propedia-prototype.vercel.app' }), 'status', d2)).status).toBe(403);
     expect((await handleConnectRequest(req('status', { origin: 'https://other.vercel.app' }), 'status', d2)).status).toBe(403);
     // 같은 출처(Origin 머리 없음)는 허용
     expect((await handleConnectRequest(req('status', { origin: null }), 'status', d2)).status).toBe(200);

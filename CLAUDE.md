@@ -650,6 +650,11 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P42d) send_conditions 횟수 IP당 **1분 60회·하루 2,000회**(AI 앱 서버 IP를 여러 사용자가 함께 씀, D84). 코드 발급은 1분 5회 그대로.
 - (P42d) 철거 후보(future:build) = 상자 겹침 → **실제 겹침**(`geo.ts polysIntersect`) → 바닥 면적 중 구역 안 비율 `inside_ratio`(60×60 표본, 0이면 240×240), 후보 > 0 · `suggest` ≥ 0.5 · `boundary` 20~80%(D85).
   중심점만으로 고르지 않는다(중심점 계산도 첫 꼭짓점 원점으로 고침). 사업 파일 demolish는 사람이 옮긴다(은마 새 작은 건물 13개는 넣지 않음).
+- (P42f) **기준 주소는 api/_lib/origin.ts `getPublicOrigin(purpose)` 하나**(D86): 링크 = PUBLIC_ORIGIN → VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 기본값 `https://propedia-prototype-mcp.vercel.app`,
+  자료 받기(`'data'`)는 VERCEL_URL이 운영 도메인보다 먼저. 조건 링크·연결 코드 앱 origin·서버 자료 받기·브이월드 domain 기본값이 모두 이것. 옛 기본 주소(원본 지도 배포)는 소스에 쓰지 않는다(tests/p42f-origin).
+  서버 정보 websiteUrl = Vercel 운영 도메인(있을 때만), mcp:check-remote는 링크 앞부분이 확인한 주소 또는 그 도메인과 다르면 실패. src/mcp만 api/_lib/origin을 가져온다(P14 검사 예외).
+- (P42f) **배경 지도 키는 빌드가 아니라 실행 중 `/api/map-config`(서버 환경 변수 VWORLD_WMTS_KEY)에서 받는다.** 키가 비면 브이월드 주소를 만들지 않고 회색 바탕 + 우리 레이어만, 새 외부 지도 없음(D87).
+  안내는 키 없음 / 배경 타일 연속 5번 실패(`BASEMAP_FAIL_THRESHOLD`) 두 가지, 닫으면 같은 세션에서 안 뜸, 콘솔 `[basemap]` 한 줄(src/features/map/map/basemapStatus.ts). 진단 `npm run basemap:check -- <주소>`(verify 밖).
 - (P42d A-1) `useConditionProfile` 저장 effect는 렌더 때 본 저장값이 지금도 그대로일 때만 저장한다(`shouldSaveResolved`) — 늦게 도는 effect가 더 새 프로필(붙여넣기 said)을 덮던 흔들림의 원인.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
@@ -1768,3 +1773,8 @@ review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H
 mcp:check-remote 자료 진단 줄 + 원인 (가)~(라). 함수 크기: 자료 4.47MB(gzip 0.34) + 묶음 192KB + SDK·zod(폴더 7.9·7.7MB 이하) — 250MB 한도 안. 테스트 p42e-data-read·p42e-vercel-config, 고친 기존 테스트 p42-data-fetch(설명 한 줄만).
 P42e-fix: 8077154 배포가 "includeFiles should NOT be longer than 256 characters"(파일 16개 목록 383자)로 빌드 실패 → `public/data/{*.json,products/*.json,gangnam/*.json}`(51자).
 제안안 `public/data/gangnam/**`는 서버가 읽는 16개 중 6개(rules·rates·indices·regulations·products 2개)를 빼서 쓰지 않았다. 들어가는 git 파일 33개·7.07MB(건물 파일 0 — git에 없어 배포에도 없음).
+
+**2026-11-22 · P42f** — 새 배포 주소 정리(Vercel `propedia-prototype-mcp`). 시작: 54757f1(main = v3-mcp), git 깨끗. 배경 지도: 키는 VITE_ 변수가 아니라 실행 중 /api/map-config(VWORLD_WMTS_KEY)에서 받는다.
+운영 /api/map-config = `configured: false`(키 없음) → 원인 가(새 프로젝트에 환경 변수 없음), 나·다는 키가 없어 판정 전. 키가 비면 원래도 배경 소스를 넣지 않았고(회색 바탕) 첫 타일 오류에 안내를 띄웠다 → basemapStatus.ts(주소 함수·연속 5번·닫기·세션)·`basemap:check`.
+링크 앞부분: originFor가 요청 host(propedia-prototype-mcp…)를 허용 목록(기본 = 옛 운영 주소 하나)에 없다고 보고 옛 하드코딩 기본값으로 돌렸다. 연결 코드 앱 origin 검사(allowedAppOrigin)도 같은 옛 값이라 새 주소의 POST /api/connect가 403이었을 것.
+옛 주소 하드코딩 4곳(src/config/publicOrigin.ts·api/_lib/vworld.ts DEFAULT_DOMAIN·src/mcp/data.ts 주석·scripts/mcp/checkRemote.ts 예시) → api/_lib/origin.ts 하나(D86). 결정 D86·D87(잠정). 편집 도구 밖 방법으로 고친 파일 0개(DECISIONS.md를 한 번 셸로 덧붙였다가 되돌리고 편집 도구로 다시).

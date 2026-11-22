@@ -285,7 +285,8 @@ describe('P14 B-2 배치', () => {
     for (const f of files) {
       let t = fs.readFileSync(f, 'utf8');
       // P42 C-1: 서버 전용 src/mcp/(api/_lib/mcpBundle.js로만 묶임, check:dist가 dist에서 막음)만 연결 코드 저장소(api/_lib/connectStore)를 가져온다
-      if (/[\\/]src[\\/]mcp[\\/]/.test(f)) t = t.replace(/from ['"](\.\.\/)+api\/_lib\/connectStore['"]/g, '');
+      // P42f: 같은 src/mcp/만 기준 주소 한 곳(api/_lib/origin — 의존 없음·비밀 값 없음)도 가져온다
+      if (/[\\/]src[\\/]mcp[\\/]/.test(f)) t = t.replace(/from ['"](\.\.\/)+api\/_lib\/(connectStore|origin)['"]/g, '');
       expect(t, f).not.toMatch(/from ['"][./]*api\/_lib|VWORLD_API_KEY|VWORLD_DOMAIN/);
     }
   });

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { DATA_FAIL_TEXT, MCP_DATA_FILES, assembleData, fetchJsonWithRetry, httpDataLoader } from '../src/mcp/data';
 import { dataOriginOf, handleMcpRequest, type McpDeps } from '../src/mcp/server';
-import { DEFAULT_PUBLIC_ORIGIN } from '../src/config/publicOrigin';
+import { DEFAULT_PUBLIC_ORIGIN } from '../api/_lib/origin';
 import { inProcessClient, structured } from '../scripts/mcp/inProcess';
 
 const ROOT = process.cwd();

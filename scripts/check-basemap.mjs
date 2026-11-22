@@ -1,0 +1,147 @@
+/**
+ * P42f A-3 배경 지도(브이월드) 진단: npm run basemap:check -- https://<사이트 주소>
+ * 네트워크를 쓰므로 verify에는 넣지 않는다. 키 값은 출력하지 않는다(있으면 앞 4자리만).
+ *
+ * 이 앱은 키를 빌드에 넣지 않는다 — 브라우저가 실행 중에 /api/map-config(서버 환경 변수 VWORLD_WMTS_KEY)에서 받아
+ * https://api.vworld.kr/req/wmts/1.0.0/{키}/{레이어}/{z}/{y}/{x}.png 를 만든다(src/features/map/map/basemaps.ts tileUrl).
+ * 그래서 1) index.html이 부르는 JS에 타일 주소 틀이 있는지·빈 키가 박혀 있지 않은지, 2) /api/map-config가 키를 주는지,
+ * 3) 키가 있으면 대표 타일 하나를 그 사이트 주소를 Referer·Origin으로 붙여 받아 본다(도메인이 등록 안 됐으면 이미지 대신 오류 문서).
+ * 마지막 줄: 가(키 환경 변수 없음) / 나(키에 이 도메인이 등록 안 됨) / 다(미리보기 주소로 접속) 판정과 영현님이 할 일 한 줄.
+ */
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const KEY_ENV = 'VWORLD_WMTS_KEY';
+export const VERCEL_PROJECT = 'propedia-prototype-mcp';
+const TILE_RE = /api\.vworld\.kr\/req\/wmts\/1\.0\.0\//;
+const EMPTY_KEY_RE = /api\.vworld\.kr\/req\/wmts\/1\.0\.0\/(\/|undefined\/|null\/)/;
+/** 서울 강남 근처(경도 127.05·위도 37.50) z=12 타일 좌표 */
+export function tileXY(lon = 127.05, lat = 37.5, z = 12) {
+  const n = 2 ** z;
+  const r = (lat * Math.PI) / 180;
+  return { z, x: Math.floor(((lon + 180) / 360) * n), y: Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n) };
+}
+
+/** 미리보기 배포 주소처럼 보이는지(-git-브랜치- 또는 해시가 붙은 vercel.app) */
+export function looksLikePreview(origin) {
+  try {
+    const h = new URL(origin).hostname;
+    return /\.vercel\.app$/.test(h) && (/-git-/.test(h) || /-[a-z0-9]{9}-/.test(h));
+  } catch {
+    return false;
+  }
+}
+
+export const maskKey = (k) => (k ? `있음(${k.slice(0, 4)}…)` : '없음');
+
+/**
+ * 결과 → 판정. config: {ok, configured, key} | null(못 받음), tile: {image} | null(안 받아 봄)
+ */
+export function verdict(origin, config, tile) {
+  const preview = looksLikePreview(origin);
+  if (!config || !config.ok) return { cause: '?', text: '판정 못 함: /api/map-config를 받지 못했어요(함수가 배포에 없거나 주소가 틀림)', todo: '배포에 api/map-config.ts 함수가 올라갔는지 Vercel → Deployments → 이 배포 → Functions에서 확인' };
+  if (!config.configured) return { cause: '가', text: '가: 이 배포에 배경 지도 키 환경 변수가 없어요', todo: `Vercel \`${VERCEL_PROJECT}\` → Settings → Environment Variables에 \`${KEY_ENV}\`를 Production으로 넣고 Redeploy` };
+  if (tile && tile.image) return { cause: '정상', text: '정상: 키가 있고 이 주소로 타일이 이미지로 와요', todo: '할 일 없음(그래도 안 보이면 브라우저 개발자 도구 네트워크 탭에서 api.vworld.kr 요청을 확인)' };
+  if (preview) return { cause: '다', text: '다: 미리보기 주소로 접속했어요(도메인이 배포마다 달라 브이월드 등록과 맞지 않음)', todo: '운영 주소(Production 도메인)로 접속해서 다시 확인' };
+  return { cause: '나', text: '나: 키는 있지만 브이월드가 이 도메인의 타일 요청을 거절해요', todo: `브이월드 오픈API 인증키 관리에서 이 키의 서비스 URL에 \`${new URL(origin).origin}\`를 추가` };
+}
+
+export async function checkBasemap(base, fetchFn = fetch) {
+  const origin = new URL(base).origin;
+  const rows = [];
+  const push = (step, ok, detail, why = '') => rows.push({ step, ok, detail, why });
+  // 1) index.html → JS 파일들
+  let scripts = [];
+  try {
+    const r = await fetchFn(`${origin}/`, { headers: { accept: 'text/html' } });
+    const html = await r.text();
+    scripts = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map((m) => new URL(m[1], `${origin}/`).href);
+    push('index.html', r.ok, `HTTP ${r.status} · JS ${scripts.length}개`, r.ok ? '' : '사이트 첫 화면을 받지 못했어요');
+  } catch (e) {
+    push('index.html', false, String(e?.message ?? e).slice(0, 120), '주소에 닿지 못했어요');
+  }
+  // 엔트리 JS가 부르는 지연 묶음까지 한 단계 더(지도 묶음에 타일 주소 틀이 있다)
+  let found = false;
+  let emptyKey = false;
+  const seen = new Set();
+  const queue = [...scripts];
+  while (queue.length && seen.size < 200) {
+    const u = queue.shift();
+    if (seen.has(u)) continue;
+    seen.add(u);
+    try {
+      const t = await (await fetchFn(u)).text();
+      if (TILE_RE.test(t)) found = true;
+      if (EMPTY_KEY_RE.test(t)) emptyKey = true;
+      for (const m of t.matchAll(/["'`](\.{0,2}\/?assets\/[^"'`]+?\.js)["'`]/g)) {
+        try {
+          queue.push(new URL(m[1].startsWith('assets/') ? `/${m[1]}` : m[1], u).href);
+        } catch {
+          /* 무시 */
+        }
+      }
+    } catch {
+      /* 다음 파일 */
+    }
+  }
+  push('JS 타일 주소 틀', found && !emptyKey, `JS ${seen.size}개 확인 · 브이월드 타일 주소 틀 ${found ? '있음' : '없음'} · 빈 키 박힘 ${emptyKey ? '있음' : '없음'}`, found ? (emptyKey ? '빈 키가 코드에 박혀 있어요' : '') : '지도 묶음을 찾지 못했어요(지도 화면이 지연 묶음이라 못 찾을 수 있음 — 참고만)');
+  // 2) /api/map-config
+  let config = null;
+  try {
+    const r = await fetchFn(`${origin}/api/map-config`, { headers: { accept: 'application/json' } });
+    const j = await r.json().catch(() => null);
+    const key = typeof j?.basemap?.key === 'string' ? j.basemap.key.trim() : '';
+    config = { ok: r.ok && !!j?.basemap, configured: !!key, key };
+    push('/api/map-config', config.ok && config.configured, `HTTP ${r.status} · 키 ${maskKey(key)}`, config.ok ? (key ? '' : `서버 환경 변수 ${KEY_ENV}가 비어 있어요`) : '함수 응답이 아니에요');
+  } catch (e) {
+    push('/api/map-config', false, String(e?.message ?? e).slice(0, 120), '함수에 닿지 못했어요');
+  }
+  // 3) 대표 타일
+  let tile = null;
+  if (config?.configured) {
+    const { z, x, y } = tileXY();
+    const url = `https://api.vworld.kr/req/wmts/1.0.0/${config.key}/white/${z}/${y}/${x}.png`;
+    try {
+      const r = await fetchFn(url, { headers: { Referer: `${origin}/`, Origin: origin } });
+      const ct = r.headers.get('content-type') ?? '';
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+      const image = r.ok && (png || ct.startsWith('image/'));
+      tile = { image };
+      const head = image ? '' : new TextDecoder().decode(buf.slice(0, 600)).replaceAll(config.key, '***').replace(/\s+/g, ' ').slice(0, 200);
+      push(`타일 z${z}/${y}/${x}`, image, `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${image ? `이미지 ${buf.length}B` : `앞부분: ${head}`}`, image ? '' : '이미지가 아니라 오류 문서가 왔어요');
+    } catch (e) {
+      push('타일', false, String(e?.message ?? e).slice(0, 120), '브이월드에 닿지 못했어요');
+    }
+  } else {
+    push('타일', false, '키가 없어 요청하지 않음', '');
+  }
+  return { rows, verdict: verdict(origin, config, tile) };
+}
+
+export function formatTable(rows) {
+  const lines = ['| 단계 | 결과 | 내용 | 까닭 |', '| --- | --- | --- | --- |'];
+  for (const r of rows) lines.push(`| ${r.step} | ${r.ok ? '통과' : '실패'} | ${r.detail.replaceAll('|', '/')} | ${r.why ?? ''} |`);
+  return lines.join('\n');
+}
+
+const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (invokedDirectly) {
+  const base = process.argv.slice(2).find((a) => /^https?:\/\//.test(a));
+  if (!base) {
+    console.error('사용법: npm run basemap:check -- https://<사이트 주소>');
+    process.exit(2);
+  }
+  checkBasemap(base)
+    .then(({ rows, verdict: v }) => {
+      console.log(`basemap:check ${base}\n`);
+      console.log(formatTable(rows));
+      console.log(`\n판정: ${v.text}`);
+      console.log(`영현이 할 일: ${v.todo}`);
+      process.exit(v.cause === '정상' ? 0 : 1);
+    })
+    .catch((e) => {
+      console.error(`실행 불가: ${e?.message ?? e}`);
+      process.exit(1);
+    });
+}

@@ -10,8 +10,8 @@
  * - 호출 제한: 같은 IP 1초 1회·1분 30회. 넘으면 429 "잠시 뒤 다시 눌러 주세요".
  * - 응답·오류에 키·요청 주소를 넣지 않는다. land.errors에는 오류 종류(HTTP 코드·결과 코드)만.
  */
+import { getPublicOrigin } from './origin.js';
 import {
-  DEFAULT_DOMAIN,
   GANGNAM_BJD,
   getLand,
   kstIso,
@@ -153,8 +153,8 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
     if (hit) return { status: 200, body: hit.land ? { ...hit, land: { ...hit.land, from_cache: true, cache: 'memory' } } : hit, headers: HEADERS };
 
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
-    // domain = 키에 등록한 서비스 URL(원본과 같이 VWORLD_DOMAIN, 없으면 원본 운영 주소)
-    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: cleanEnv(deps.domain()) || DEFAULT_DOMAIN, signal: deadline };
+    // domain = 키에 등록한 서비스 URL(원본과 같이 VWORLD_DOMAIN, 없으면 운영 주소 — P42f getPublicOrigin('link'))
+    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: cleanEnv(deps.domain()) || getPublicOrigin('link'), signal: deadline };
     let parcel: ParcelResult;
     try {
       parcel = c.kind === 'pnu' ? await parcelByPnu(c.pnu, vctx, allowed) : await parcelAt(c.lat, c.lon, vctx, allowed);

@@ -1,4 +1,4 @@
-import { CircleDashed, Compass } from 'lucide-react'
+import { CircleDashed, Compass, X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { UI } from '../copy/ui'
 import { MAP_FLAGS } from '../flags'
@@ -9,13 +9,23 @@ import {
   NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_SCOPE_HINT, VIEW_LABEL, type MapView3d,
 } from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
+import { BASEMAP_NOTICE_TEXT, type BasemapNoticeKind } from './basemapStatus'
 import { FUTURE_VIEWS, FUTURE_VIEW_LABEL, type FutureView } from '../future/ids'
 import type { Insets } from './insets'
 import DashPanel from '../../../components/dash/DashPanel'
 import { useDashMode } from '../../../lib/dashMode'
 
-/** P13: 배경 지도를 못 불러왔을 때(키 없음·등록되지 않은 주소·타일 오류) */
-export const BASEMAP_MISSING = '배경 지도를 불러오지 못했어요'
+/** P13·P42f: 배경 지도를 못 불러왔을 때 안내(키 없음 / 타일 연속 실패, 문구는 basemapStatus.ts). 닫을 수 있다 */
+function BasemapNotice({ kind, onDismiss, className }: { kind: BasemapNoticeKind; onDismiss: () => void; className: string }) {
+  return (
+    <div className={`glass flex items-start gap-1 px-3 py-1 text-xs ${className}`} role="status" data-testid="basemap-missing" data-kind={kind}>
+      <p className="min-w-0">{BASEMAP_NOTICE_TEXT[kind]}</p>
+      <button type="button" onClick={onDismiss} aria-label="배경 지도 안내 닫기" className="shrink-0 rounded-control p-0.5 hover:bg-white/70" data-testid="basemap-missing-close">
+        <X size={14} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
 
 /** 3D 버튼을 누른 때(첫 3D 그림 시간 재기 시작, F-1) */
 function markStart3d(): void {
@@ -209,7 +219,17 @@ export function Slow3dNotice() {
  * 지도 오른쪽 위 작은 버튼(P13 D-1): 배경 지도 전환(기본·회색·위성·하이브리드, 원본 상단 바·레이어 패널에서 옮김).
  * P35: 그 위에 [2D | 3D](ViewToggle). 반경 보기는 기능 플래그(MAP_FLAGS.radius)로 끔.
  */
-export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; keyState: 'loading' | 'ok' | 'none'; onNorthUp?: () => void }) {
+export function MapControls({
+  insets,
+  basemapNotice,
+  onDismissBasemapNotice,
+  onNorthUp,
+}: {
+  insets: Insets
+  basemapNotice: BasemapNoticeKind | null
+  onDismissBasemapNotice: () => void
+  onNorthUp?: () => void
+}) {
   const radiusTool = useMapStore((s) => s.radiusTool)
   const setRadiusTool = useMapStore((s) => s.setRadiusTool)
   const basemap = useMapStore((s) => s.basemap)
@@ -253,11 +273,7 @@ export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; k
             {UI.radius.help}
           </p>
         )}
-        {keyState === 'none' && (
-          <p className="glass max-w-[220px] px-3 py-1 text-xs" role="status" data-testid="basemap-missing">
-            {BASEMAP_MISSING} · 동 경계와 레이어만 보여요
-          </p>
-        )}
+        {basemapNotice && <BasemapNotice kind={basemapNotice} onDismiss={onDismissBasemapNotice} className="max-w-[220px]" />}
       </div>
     )
 
@@ -296,11 +312,7 @@ export function MapControls({ insets, keyState, onNorthUp }: { insets: Insets; k
           {UI.radius.help}
         </p>
       )}
-      {keyState === 'none' && (
-        <p className="glass px-3 py-1 text-xs" role="status" data-testid="basemap-missing">
-          {BASEMAP_MISSING} · 동 경계와 레이어만 보여요
-        </p>
-      )}
+      {basemapNotice && <BasemapNotice kind={basemapNotice} onDismiss={onDismissBasemapNotice} className="max-w-[280px]" />}
     </div>
   )
 }

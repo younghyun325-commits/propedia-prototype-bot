@@ -10,8 +10,7 @@ export const NED = 'https://api.vworld.kr/ned/data';
 export const DATA_URL = 'https://api.vworld.kr/req/data';
 export const PARCEL_DATA = 'LP_PA_CBND_BUBUN';
 export const PARCEL_COORD_SOURCE = 'vworld-2d:LP_PA_CBND_BUBUN centroid';
-/** 원본 DEFAULT_DOMAIN(VWORLD_DOMAIN이 없을 때 domain 파라미터) */
-export const DEFAULT_DOMAIN = 'https://propedia-prototype.vercel.app';
+// P42f: VWORLD_DOMAIN이 없을 때 domain 파라미터는 parcelAt.ts가 api/_lib/origin.ts getPublicOrigin('link')로 정한다(옛 DEFAULT_DOMAIN 삭제)
 export const SOURCE = '브이월드(국토교통부 공간정보 오픈플랫폼)';
 export const NOTE = '토지이음 토지이용계획확인서와 같은 원천 자료이며 참고용입니다';
 export const UNAVAILABLE_NOTE = '토지 정보를 지금 불러오지 못했습니다';

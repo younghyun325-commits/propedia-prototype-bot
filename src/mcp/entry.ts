@@ -25,7 +25,7 @@ function storeFromEnv(env: Record<string, string | undefined>): ConnectStore | n
   return store;
 }
 
-/** 환경 변수(ALLOWED_ORIGINS·PUBLIC_ORIGIN·VERCEL_URL·PROPEDIA_DIAG·UPSTASH_*)를 읽어 MCP 요청 하나 처리 */
+/** 환경 변수(ALLOWED_ORIGINS·PUBLIC_ORIGIN·VERCEL_PROJECT_PRODUCTION_URL·VERCEL_URL·PROPEDIA_DIAG·UPSTASH_*)를 읽어 MCP 요청 하나 처리 */
 export function handleRequestFromEnv(req: Request, env: Record<string, string | undefined>): Promise<Response> {
   const deps: McpDeps = {
     loadData: loader.load,
@@ -33,6 +33,7 @@ export function handleRequestFromEnv(req: Request, env: Record<string, string | 
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
     publicOrigin: env.PUBLIC_ORIGIN ?? null,
     vercelUrl: env.VERCEL_URL ?? null,
+    productionUrl: env.VERCEL_PROJECT_PRODUCTION_URL ?? null,
     connectStore: storeFromEnv(env),
   };
   return handleMcpRequest(req, deps);
@@ -44,6 +45,8 @@ export function handleConnectFromEnv(req: Request, env: Record<string, string | 
     store: storeFromEnv(env),
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
     publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    vercelUrl: env.VERCEL_URL ?? null,
+    productionUrl: env.VERCEL_PROJECT_PRODUCTION_URL ?? null,
     log: (e) => console.log(`connect route=${e.route} status=${e.status} ms=${e.ms}`),
   });
 }

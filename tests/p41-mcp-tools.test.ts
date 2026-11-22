@@ -11,7 +11,7 @@ import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../
 import type { LinkCountData } from '../src/domain/linkCount';
 import { handleMcpRequest, originFor, parseAllowedOrigins, type McpDeps } from '../src/mcp/server';
 import { FORM_GUIDE, MCP_MAX_BODY, MCP_TOOL_NAMES, TOOL_TEXT, forbiddenInResult, mcpForbiddenIn } from '../src/mcp/tools';
-import { DEFAULT_PUBLIC_ORIGIN } from '../src/config/publicOrigin';
+import { DEFAULT_PUBLIC_ORIGIN } from '../api/_lib/origin';
 import { appCountForEntries, readLocalData } from '../scripts/mcp/appCount';
 import { inProcessClient, structured } from '../scripts/mcp/inProcess';
 
@@ -132,7 +132,7 @@ describe('P41 D-2 build_condition_link', () => {
 describe('P41 D-1 origin 허용 목록', () => {
   const req = (host: string, proto = 'https') => new Request(`${proto}://${host}/api/mcp`, { method: 'POST', headers: { host } });
   it('ALLOWED_ORIGINS가 없으면 운영 주소와 localhost만, 그 밖은 운영 주소', () => {
-    expect(originFor(req('propedia-prototype.vercel.app'), null)).toBe(DEFAULT_PUBLIC_ORIGIN);
+    expect(originFor(req('propedia-prototype-mcp.vercel.app'), null)).toBe(DEFAULT_PUBLIC_ORIGIN);
     expect(originFor(req('localhost:5173', 'http'), null)).toBe('http://localhost:5173');
     expect(originFor(req('evil.example'), null)).toBe(DEFAULT_PUBLIC_ORIGIN);
   });

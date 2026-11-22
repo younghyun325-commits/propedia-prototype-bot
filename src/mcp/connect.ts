@@ -12,7 +12,7 @@
 import { z } from 'zod';
 import { CONNECT_TTL_SEC, sha256Hex, type ConnectStore } from '../../api/_lib/connectStore';
 import { encodeLink, readConditionLink, type LinkEntry } from '../domain/conditionLink';
-import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
+import { getPublicOrigin, normalizeOrigin } from '../../api/_lib/origin';
 
 export const CONNECT_CODE_LEN = 6;
 export const ISSUE_RETRIES = 5;
@@ -143,6 +143,9 @@ export interface ConnectDeps {
   /** ALLOWED_ORIGINS(앱 origin). 없으면 운영 주소 하나와 localhost */
   allowedOrigins?: readonly string[] | null;
   publicOrigin?: string | null;
+  /** P42f VERCEL_URL(지금 배포)·VERCEL_PROJECT_PRODUCTION_URL(운영 도메인). 허용 목록이 없을 때 둘 다 앱 origin으로 받는다 */
+  vercelUrl?: string | null;
+  productionUrl?: string | null;
   now?: () => number;
   /** 로그 한 줄(경로·상태·시간만 — 코드·비밀값·조건 값 없음) */
   log?: (e: { route: ConnectRoute; status: number; ms: number }) => void;
@@ -162,10 +165,16 @@ export function clientIp(req: Request): string {
 
 const isLocalOrigin = (o: string) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 /** 앱 origin만 허용(MCP 주소와 달리 이 주소는 앱만 부른다) */
-export function allowedAppOrigin(origin: string | null, deps: Pick<ConnectDeps, 'allowedOrigins' | 'publicOrigin'>): boolean {
+export function allowedAppOrigin(
+  origin: string | null,
+  deps: Pick<ConnectDeps, 'allowedOrigins' | 'publicOrigin' | 'vercelUrl' | 'productionUrl'>,
+): boolean {
   if (!origin) return true; // 같은 출처 요청(Origin 머리 없음)
-  const prod = (deps.publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
-  const list = deps.allowedOrigins && deps.allowedOrigins.length ? deps.allowedOrigins.map((x) => x.trim().replace(/\/+$/, '')) : [prod];
+  // P42f: 운영 주소 = getPublicOrigin('link'), 이 배포 주소(VERCEL_URL)도 같은 앱이라 받는다
+  const prod = getPublicOrigin('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const here = normalizeOrigin(deps.vercelUrl);
+  const list =
+    deps.allowedOrigins && deps.allowedOrigins.length ? deps.allowedOrigins.map((x) => x.trim().replace(/\/+$/, '')) : here ? [prod, here] : [prod];
   return list.includes(origin) || ((!deps.allowedOrigins || !deps.allowedOrigins.length) && isLocalOrigin(origin));
 }
 

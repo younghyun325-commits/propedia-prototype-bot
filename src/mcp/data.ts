@@ -3,11 +3,11 @@
  *
  * P42e: **파일 읽기가 먼저다.** vercel.json `functions["api/mcp.ts"].includeFiles`가 이 16개 파일을 함수에 넣고, 함수는 `process.cwd()/public/data/…`를
  * 읽는다(dataFile.ts, makeDataLoader의 readLocal). 그 파일이 없을 때만 배포의 정적 파일 `/data/…`를 HTTP로 받는다(P42 이전 방식).
- * (P42까지는 HTTP만이었고, 기본 주소 propedia-prototype.vercel.app이 이 앱이 아닌 원본 지도 배포라 16개 모두 404였다 — docs/plan/P42e-data-fetch.md)
+ * (P42까지는 HTTP만이었고, 옛 기본 주소가 이 앱이 아닌 원본 지도 배포라 16개 모두 404였다 — docs/plan/P42e-data-fetch.md)
  * 어느 쪽으로 읽었는지·HTTP 상태는 진단(DataDiagRow)에만 남긴다 — 도구 결과에는 늘 DATA_FAIL_TEXT 한 줄.
  *
  * P42 A-2 단단히:
- * - HTTP로 받을 때의 origin은 PUBLIC_ORIGIN → VERCEL_URL(https://) → 운영 주소 하나(server.ts dataOriginOf). 요청 host로 정하지 않는다
+ * - HTTP로 받을 때의 origin은 PUBLIC_ORIGIN → VERCEL_URL(https://) → VERCEL_PROJECT_PRODUCTION_URL → 기본값 하나(api/_lib/origin.ts getPublicOrigin('data')). 요청 host로 정하지 않는다
  *   (남의 주소에서 자료를 받지 않게).
  * - 파일마다 시간 제한 5초, 실패하면 한 번 다시 받는다.
  * - 함수 인스턴스 안에서 한 번 받으면 메모리에 둔다. 받는 중에 온 요청은 같은 받기를 기다린다(Promise 하나).

@@ -14,7 +14,7 @@ const insets = (right: number) => ({ top: 60, bottom: 8, left: 340, right });
 function renderControls(right = 416) {
   return render(
     <DashModeContext.Provider value={true}>
-      <MapControls insets={insets(right)} keyState="ok" />
+      <MapControls insets={insets(right)} basemapNotice={null} onDismissBasemapNotice={() => undefined} />
     </DashModeContext.Provider>,
   );
 }

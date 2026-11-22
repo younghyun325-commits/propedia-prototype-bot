@@ -10,7 +10,7 @@ import { DATA_FAIL_TEXT, MCP_DATA_FILES, makeDataLoader, type DataDiagRow } from
 import { publicDataReader } from '../src/mcp/dataFile';
 import { dataOriginOf, handleMcpRequest, type McpDeps } from '../src/mcp/server';
 import { handleRequestFromEnv } from '../src/mcp/entry';
-import { DEFAULT_PUBLIC_ORIGIN } from '../src/config/publicOrigin';
+import { DEFAULT_PUBLIC_ORIGIN } from '../api/_lib/origin';
 import { inProcessClient } from '../scripts/mcp/inProcess';
 import { classifyDataCause, dataDiagRows } from '../scripts/mcp/checkRemote';
 

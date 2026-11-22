@@ -5,9 +5,11 @@
  * - 저장하지 않는다: 요청 본문·조건 값·세션·연결 코드 없음. 로그는 도구 이름과 걸린 시간만(deps.log).
  * - 입력 상한 32KB(넘으면 413), 모든 입력은 zod로 검사(SDK inputSchema + tools.ts 형식).
  * - CORS: MCP 클라이언트가 부를 수 있게 모든 출처에 열되 쿠키·인증 정보는 받지 않는다(Access-Control-Allow-Credentials 없음).
- * - 링크 주소 앞부분(origin)은 요청의 host가 허용 목록(ALLOWED_ORIGINS, 없으면 운영 주소 하나와 localhost)에 있을 때만 그 host, 아니면 운영 주소.
+ * - 링크 주소 앞부분(origin)은 요청의 host가 허용 목록(ALLOWED_ORIGINS, 없으면 운영 주소 하나와 localhost)에 있을 때만 그 host, 아니면 운영 주소
+ *   (P42f: 운영 주소 = api/_lib/origin.ts getPublicOrigin('link') — PUBLIC_ORIGIN → VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 기본값).
+ *   서버 정보 websiteUrl에는 Vercel이 준 운영 도메인(있을 때만)을 넣어 mcp:check-remote가 링크 앞부분과 대조한다.
  * - P42 A-2 자료가 필요한 도구(count_matching·get_complex)만 자료를 읽는다. P42e: 함수에 넣은 public/data 파일이 먼저,
- *   없을 때만 PUBLIC_ORIGIN → VERCEL_URL → 운영 주소에서 HTTP로 받는다.
+ *   없을 때만 getPublicOrigin('data')(PUBLIC_ORIGIN → VERCEL_URL → VERCEL_PROJECT_PRODUCTION_URL → 기본값)에서 HTTP로 받는다.
  * - P42 C-3 send_conditions: 연결 코드 저장소(deps.connectStore, 없으면 "아직 켜지지 않았어요")에 조건 값·출처만 10분 넣는다(src/mcp/connect.ts).
  *   이 도구만 읽기 전용이 아니다. 로그는 여전히 도구 이름·시간만(코드·조건 값 없음).
  */
@@ -28,7 +30,7 @@ import {
   getConditionForm,
   type McpToolName,
 } from './tools';
-import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
+import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, normalizeOrigin } from '../../api/_lib/origin';
 import { DATA_FAIL_TEXT, type DataDiagReport } from './data';
 import { clientIp, sendToCode } from './connect';
 import type { ConnectStore } from '../../api/_lib/connectStore';
@@ -52,6 +54,8 @@ export interface McpDeps {
   publicOrigin?: string | null;
   /** P42e Vercel이 주는 이 배포의 주소(VERCEL_URL, https:// 없음). 자료를 HTTP로 받을 때 PUBLIC_ORIGIN 다음 */
   vercelUrl?: string | null;
+  /** P42f Vercel이 주는 운영 도메인(VERCEL_PROJECT_PRODUCTION_URL, https:// 없음). 링크는 PUBLIC_ORIGIN 다음 */
+  productionUrl?: string | null;
   /** P42e 진단(PROPEDIA_DIAG=1일 때만 있음): GET ?diag=1이 마지막 자료 읽기의 파일·방법·상태를 돌려준다 */
   dataDiag?: (() => DataDiagReport | null) | null;
   /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
@@ -114,8 +118,9 @@ export function createMcpServer(
   origin: string,
   log: (e: { tool: McpToolName; ms: number }) => void,
   connect: McpConnectCtx = { store: null, ip: 'unknown', now: () => Date.now() },
+  websiteUrl: string | null = null,
 ): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...(websiteUrl ? { websiteUrl } : {}) });
   const timed = async (tool: McpToolName, run: () => unknown) => {
     const t0 = Date.now();
     try {
@@ -174,22 +179,22 @@ export function createMcpServer(
 }
 
 /**
- * 배포 자료를 HTTP로 받을 때의 origin(함수에 넣은 파일이 없을 때만 씀, P42e): PUBLIC_ORIGIN → VERCEL_URL(https:// 붙임) → 운영 주소.
- * 요청 host로 정하지 않는다(P42 A-2).
+ * 배포 자료를 HTTP로 받을 때의 origin(함수에 넣은 파일이 없을 때만 씀, P42e): getPublicOrigin('data') —
+ * PUBLIC_ORIGIN → VERCEL_URL(https:// 붙임) → VERCEL_PROJECT_PRODUCTION_URL → 기본값. 요청 host로 정하지 않는다(P42 A-2).
  */
-export const dataOriginOf = (publicOrigin?: string | null, vercelUrl?: string | null): string => {
-  const strip = (s: string) => s.trim().replace(/\/+$/, '');
-  if (publicOrigin && publicOrigin.trim()) return strip(publicOrigin);
-  if (vercelUrl && vercelUrl.trim()) return strip(/^https?:\/\//i.test(vercelUrl.trim()) ? vercelUrl : `https://${vercelUrl.trim()}`);
-  return strip(DEFAULT_PUBLIC_ORIGIN);
-};
+export const dataOriginOf = (publicOrigin?: string | null, vercelUrl?: string | null, productionUrl?: string | null): string =>
+  getPublicOrigin('data', { PUBLIC_ORIGIN: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
+
+/** P42f 링크 앞부분의 운영 주소: getPublicOrigin('link') — PUBLIC_ORIGIN → VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 기본값 */
+export const linkOriginOf = (deps: Pick<McpDeps, 'publicOrigin' | 'vercelUrl' | 'productionUrl'>): string =>
+  getPublicOrigin('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
 
 /**
  * P42e 진단 응답(GET /api/mcp?diag=1, PROPEDIA_DIAG=1일 때만): 자료를 한 번 읽어 보고 파일마다 방법·주소·상태·Content-Type·크기·HTML 여부·까닭.
  * 조건 값·요청 본문·키는 없다. 진단이 꺼져 있으면 이 경로는 없다(GET은 405 그대로).
  */
 async function diagResponse(deps: McpDeps, diag: () => DataDiagReport | null): Promise<Response> {
-  const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
+  const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   try {
     await deps.loadData(origin);
   } catch {
@@ -220,14 +225,16 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   } catch {
     return jsonRpcError(400, -32700, '요청을 읽지 못했어요(JSON 형식이 아니에요)');
   }
-  const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
+  const origin = originFor(req, deps.allowedOrigins, linkOriginOf(deps));
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
-  const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
-  const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log, {
-    store: deps.connectStore ?? null,
-    ip: clientIp(req),
-    now: deps.now ?? (() => Date.now()),
-  });
+  const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
+  const server = createMcpServer(
+    () => deps.loadData(dataOrigin),
+    origin,
+    log,
+    { store: deps.connectStore ?? null, ip: clientIp(req), now: deps.now ?? (() => Date.now()) },
+    normalizeOrigin(deps.productionUrl),
+  );
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);

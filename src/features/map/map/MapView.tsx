@@ -45,7 +45,8 @@ import {
   REF_GEO_IDS, REF_GEOJSON, REF_LABEL_MIN_ZOOM, refAttributions, refGeoLayers, type RefGeoId,
 } from './reference'
 import { GlassPanel } from '../ui/GlassPanel'
-import { ATTRIBUTION, BASEMAPS, TILE_MAX_ZOOM, TILE_MIN_ZOOM, tileUrl } from './basemaps'
+import { ATTRIBUTION, BASEMAPS, TILE_MAX_ZOOM, TILE_MIN_ZOOM } from './basemaps'
+import { basemapTileSources, createBasemapTracker, isBasemapSource, type BasemapNoticeKind } from './basemapStatus'
 import { Callout } from './Callout'
 import { bboxOf, initialFitTarget, labelPoint, outsideMask, padBounds, type Bounds } from './geo'
 import { MapControls } from './MapControls'
@@ -247,19 +248,17 @@ function buildStyle(
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
-  if (key) {
-    BASEMAPS[basemap].layers.forEach((l, i) => {
-      const id = `basemap-${basemap}-${i}`
-      sources[id] = {
-        type: 'raster',
-        tiles: [tileUrl(key, l)],
-        tileSize: 256,
-        minzoom: TILE_MIN_ZOOM,
-        maxzoom: TILE_MAX_ZOOM,
-      }
-      const paint = BASEMAPS[basemap].paint
-      layers.push(paint ? { id, type: 'raster', source: id, paint } : { id, type: 'raster', source: id })
-    })
+  // P42f: 키가 비면 브이월드 주소를 만들지 않는다(회색 바탕 + 우리 레이어만, basemapStatus.ts)
+  for (const { id, url } of basemapTileSources(key, basemap)) {
+    sources[id] = {
+      type: 'raster',
+      tiles: [url],
+      tileSize: 256,
+      minzoom: TILE_MIN_ZOOM,
+      maxzoom: TILE_MAX_ZOOM,
+    }
+    const paint = BASEMAPS[basemap].paint
+    layers.push(paint ? { id, type: 'raster', source: id, paint } : { id, type: 'raster', source: id })
   }
   if (gu) {
     sources.gu = { type: 'geojson', data: gu }
@@ -428,7 +427,6 @@ export default function MapView({ insets }: { insets: Insets }) {
   // 배경지도 키는 빌드에 넣지 않고 실행 중에 받는다 (P20: 커밋된 public/map에 키가 남지 않게)
   const mapConfigQ = useMapConfig()
   const mapConfig = mapConfigQ.data
-  const mapConfigError = mapConfigQ.isError
   const basemapKey = (mapConfig?.basemap.key ?? '').trim()
   const projects = projectsQ?.projects
   // P19 '그날 기준': 숨긴 사업(첫 근거 문서 발행 전)과 효력 중이 아닌 규제 — 식(setFilter·setPaintProperty)으로만 바꾼다
@@ -475,7 +473,18 @@ export default function MapView({ insets }: { insets: Insets }) {
     const ids = new Set(favoriteIds)
     return appPoints.filter((p) => ids.has(p.complexId) && (!bjd || p.bjd === bjd))
   }, [appPoints, favoriteIds, bjd])
-  const [basemapError, setBasemapError] = useState(false)
+  // P42f: 배경 지도 안내 — 키 없음은 바로, 키가 있는데 타일이 연속 BASEMAP_FAIL_THRESHOLD번 실패하면 한 번(닫으면 이 세션에서 다시 안 뜸)
+  const basemapTracker = useRef<ReturnType<typeof createBasemapTracker> | null>(null)
+  if (!basemapTracker.current) basemapTracker.current = createBasemapTracker()
+  const [basemapNotice, setBasemapNotice] = useState<BasemapNoticeKind | null>(null)
+  useEffect(() => {
+    if (mapConfigQ.isPending) return
+    if (!basemapKey) setBasemapNotice(basemapTracker.current!.noKey())
+  }, [mapConfigQ.isPending, basemapKey])
+  const dismissBasemapNotice = useCallback(() => {
+    basemapTracker.current!.dismiss()
+    setBasemapNotice(null)
+  }, [setBasemapNotice])
   const active3d = view === '3d' && can3d(buildingsAv, bjd, webgl2 === true)
   const active3dRef = useRef(active3d)
   active3dRef.current = active3d
@@ -1530,10 +1539,14 @@ export default function MapView({ insets }: { insets: Insets }) {
               if (map) addChips(map, imgs)
             })
             .catch((err: Error) => setLoadError(`${UI.infra.loadError} (${err.message})`))
-          // P13: 배경 타일을 못 받으면(키 미등록 주소 등) 배경 없이 그리고 안내
+          // P13·P42f: 배경 타일을 못 받으면(키 미등록 주소 등) 배경 없이 그리고, 연속 실패가 기준에 닿으면 안내 한 번
           map?.on('error', (ev) => {
             const sid = (ev as unknown as { sourceId?: string }).sourceId
-            if (sid?.startsWith('basemap-')) setBasemapError(true)
+            if (isBasemapSource(sid)) setBasemapNotice(basemapTracker.current!.failure())
+          })
+          map?.on('sourcedata', (ev) => {
+            const e = ev as unknown as { sourceId?: string; tile?: unknown }
+            if (e.tile && isBasemapSource(e.sourceId)) basemapTracker.current!.success()
           })
           map?.on('idle', () => {
             if (applyPending.current) applyState()
@@ -1750,7 +1763,7 @@ export default function MapView({ insets }: { insets: Insets }) {
       />
       {/* P37 C-2 계획 보기 고지(닫기 없음) + 검토 전 사업이 보이면 배지(H-56 미리보기 조건) */}
       {planOn && <FutureNotice projects={futureProjects} insets={insets} />}
-      <MapControls insets={insets} keyState={!mapConfig && !mapConfigError ? 'loading' : basemapKey && !basemapError ? 'ok' : 'none'} onNorthUp={northUp} />
+      <MapControls insets={insets} basemapNotice={basemapNotice} onDismissBasemapNotice={dismissBasemapNotice} onNorthUp={northUp} />
       {/* P35 E-1 건물 정보 카드: 범례·버튼 위, 보이는 지도 영역 안으로 자리 맞춤 */}
       {bldPopup && manifest && active3d && (
         <Suspense fallback={null}>
