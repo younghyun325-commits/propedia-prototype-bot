@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/mcp.ts": {
+      "includeFiles": "public/data/{rules.json,rates.json,products/mortgage.json,products/credit.json,indices.json,regulations.json,gangnam/complexes.json,gangnam/estimates.json,gangnam/rent-compare.json,gangnam/index.json,gangnam/gosi.json,gangnam/complex-education.json,gangnam/officetels-complexes.json,gangnam/officetel-estimates.json,gangnam/officetel-rent-compare.json,gangnam/complex-buildings.json}"
+    }
+  },
   "rewrites": [{ "source": "/((?!data/|assets/|api/).*)", "destination": "/index.html" }],
   "headers": [
     {

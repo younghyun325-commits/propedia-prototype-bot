@@ -33,6 +33,7 @@ function fakeFetch(opts: { fail?: (url: string, n: number) => 'timeout' | 500 | 
 }
 
 describe('P42 A-2 자료 받는 origin', () => {
+  // P42e: 그 사이에 VERCEL_URL이 들어갔다(p42e-data-read). 여기서는 VERCEL_URL 없이 본다
   it('PUBLIC_ORIGIN만(요청 host가 아님), 없으면 운영 주소', async () => {
     expect(dataOriginOf(null)).toBe(DEFAULT_PUBLIC_ORIGIN);
     expect(dataOriginOf('https://example.test/')).toBe('https://example.test');

@@ -15,7 +15,8 @@ import { PRESETS } from '../../src/dev/presets';
 import { profileFromSections } from '../../src/engine/conditions/profile';
 import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../../src/domain/conditionLink';
 import { MCP_TOOL_NAMES, countMatching, type FieldsInput } from '../../src/mcp/tools';
-import { DATA_FAIL_TEXT, todaySeoul } from '../../src/mcp/data';
+import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDiagRow } from '../../src/mcp/data';
+import { DEFAULT_PUBLIC_ORIGIN } from '../../src/config/publicOrigin';
 import { readLocalData } from './appCount';
 import { structured } from './inProcess';
 
@@ -27,6 +28,85 @@ export interface CheckRow {
   detail: string;
   /** 실패했을 때 쉬운 말 까닭·볼 곳 */
   hint?: string;
+  /** P42e 진단 줄(통과·실패를 세지 않음) */
+  info?: boolean;
+}
+
+/** P42e 원인 (가)~(라) */
+export type DataCause = '가' | '나' | '다' | '라';
+export const DATA_CAUSE_TEXT: Record<DataCause, string> = {
+  가: '(가) 자료를 받는 주소가 이 배포가 아니에요(다른 배포·예전 코드) → 404',
+  나: '(나) 배포 보호(로그인) 때문에 401/403 또는 로그인 HTML',
+  다: '(다) 배포에 그 파일이 없어요 → 404',
+  라: '(라) 받았지만 모양 검사 실패(배포 자료와 묶음 코드 버전 차이)',
+};
+
+/**
+ * 진단 줄들로 원인 가리기. deployOrigin = 확인하는 배포 주소, httpOrigin = 서버가 HTTP로 받은 주소(서버 진단이 없으면 null).
+ * defaultRows = 확인기가 직접 운영 기본 주소에서 받아 본 결과(서버 진단이 없을 때만).
+ */
+export function classifyDataCause(rows: readonly DataDiagRow[], deployOrigin: string, httpOrigin: string | null, defaultRows: readonly DataDiagRow[] = []): DataCause | null {
+  if (rows.some((r) => r.reason === 'shape')) return '라';
+  if (rows.some((r) => r.reason === 'protected' || r.reason === 'html')) return '나';
+  const notFound = rows.some((r) => r.reason === 'not_found');
+  if (httpOrigin !== null) {
+    if (notFound) return httpOrigin.replace(/\/+$/, '') === deployOrigin.replace(/\/+$/, '') ? '다' : '가';
+    return null;
+  }
+  // 서버 진단 없음: rows = 확인기가 이 배포에서 받아 본 결과
+  if (notFound) return '다';
+  if (rows.length && rows.every((r) => r.reason === 'ok') && defaultRows.some((r) => r.reason !== 'ok')) return '가';
+  return null;
+}
+
+const diagLine = (r: DataDiagRow) =>
+  `${r.via === 'file' ? '파일' : 'HTTP'} ${r.target} · 상태 ${r.status ?? '-'} · ${r.contentType ?? '-'} · ${r.bytes ?? '-'}B · HTML ${r.html ? '예' : '아니요'} · ${r.reason}`;
+
+/** 확인기가 직접 /data/ 파일을 받아 본다(서버 진단이 꺼져 있을 때) */
+async function probeFiles(origin: string, fetchFn: typeof fetch): Promise<DataDiagRow[]> {
+  const rels = Object.values(MCP_DATA_FILES) as string[];
+  return Promise.all(
+    rels.map(async (rel) => {
+      const r = await fetchJsonDiag(`${origin}/data/${rel}`, fetchFn, { retries: 0, timeoutMs: 15_000 });
+      return { file: rel, ...r.diag };
+    }),
+  );
+}
+
+/**
+ * P42e 자료가 필요한 도구가 실패했을 때 진단 줄: ① 서버 진단(GET /api/mcp?diag=1 — PROPEDIA_DIAG=1일 때만 있음) ② 없으면 확인기가 이 배포와
+ * 운영 기본 주소의 /data/ 16개를 직접 받아 본다. 마지막 줄에 원인 (가)~(라).
+ */
+export async function dataDiagRows(origin: string, fetchFn: typeof fetch): Promise<CheckRow[]> {
+  const out: CheckRow[] = [];
+  const info = (step: string, detail: string) => out.push({ step, ok: true, info: true, detail });
+  let server: { http_origin: string; ok: boolean; rows: DataDiagRow[] } | null = null;
+  try {
+    const r = await fetchFn(`${origin}/api/mcp?diag=1`, { headers: { accept: 'application/json' } });
+    const body = (await r.json().catch(() => null)) as { diag?: string; http_origin?: string; ok?: boolean; rows?: DataDiagRow[] } | null;
+    if (r.ok && body?.diag === 'p42e' && Array.isArray(body.rows) && typeof body.http_origin === 'string') server = { http_origin: body.http_origin, ok: !!body.ok, rows: body.rows };
+  } catch {
+    server = null;
+  }
+  let cause: DataCause | null;
+  if (server) {
+    info('자료 진단(서버)', `HTTP로 받을 때 주소 ${server.http_origin} · 읽기 ${server.ok ? '성공' : '실패'} · 파일 ${server.rows.length}개`);
+    for (const r of server.rows) info(`자료 진단 ${r.file}`, diagLine(r));
+    cause = classifyDataCause(server.rows, origin, server.http_origin);
+  } else {
+    info('자료 진단', '서버 진단이 꺼져 있어(PROPEDIA_DIAG=1 아님) 이 확인기가 직접 /data/ 파일을 받아 봤어요');
+    const mine = await probeFiles(origin, fetchFn);
+    for (const r of mine) info(`자료 진단(이 배포) ${r.file}`, diagLine(r));
+    const def = DEFAULT_PUBLIC_ORIGIN.replace(/\/+$/, '');
+    let defRows: DataDiagRow[] = [];
+    if (def !== origin) {
+      defRows = await probeFiles(def, fetchFn);
+      for (const r of defRows) info(`자료 진단(운영 기본 주소) ${r.file}`, diagLine(r));
+    }
+    cause = classifyDataCause(mine, origin, null, defRows);
+  }
+  info('자료 진단 원인', cause ? DATA_CAUSE_TEXT[cause] : '가리지 못했어요(진단 줄을 그대로 보고해 주세요)');
+  return out;
 }
 
 /** 오류 → 쉬운 말 까닭 */
@@ -35,7 +115,7 @@ export function hintFor(step: string, err: string): string {
   if (/50\d|Internal|FUNCTION_INVOCATION_FAILED/i.test(err))
     return '함수가 실행 중 멈췄어요 → Vercel 함수 로그에서 "Cannot find package"(zod·@modelcontextprotocol/sdk)가 보이면 A-1(dependencies) 확인';
   if (/401|403|Authentication|Protection/i.test(err)) return '배포 보호(로그인)가 켜져 있어요 → 공개 주소로 다시 시도하거나 보호 설정 확인';
-  if (err.includes(DATA_FAIL_TEXT) || /data/.test(step)) return '/data/ 받기 실패 → PUBLIC_ORIGIN 환경 변수가 이 배포 주소인지 확인';
+  if (err.includes(DATA_FAIL_TEXT) || /data/.test(step)) return '/data/ 받기 실패 → 아래 "자료 진단" 줄과 원인 (가)~(라) 확인';
   if (/fetch failed|ENOTFOUND|ECONNREFUSED/i.test(err)) return '주소에 닿지 못했어요 → 주소 철자·배포 완료 여부 확인';
   return '오류 글을 그대로 보고해 주세요';
 }
@@ -48,7 +128,7 @@ export function fieldsOfScenario1(today: string): FieldsInput {
 
 export function formatTable(rows: readonly CheckRow[]): string {
   const lines = ['| 단계 | 결과 | 내용 | 까닭(실패일 때) |', '|---|---|---|---|'];
-  for (const r of rows) lines.push(`| ${r.step} | ${r.ok ? '통과' : '실패'} | ${r.detail.replace(/\|/g, '/')} | ${r.ok ? '' : (r.hint ?? '')} |`);
+  for (const r of rows) lines.push(`| ${r.step} | ${r.info ? '진단' : r.ok ? '통과' : '실패'} | ${r.detail.replace(/\|/g, '/')} | ${r.ok ? '' : (r.hint ?? '')} |`);
   return lines.join('\n');
 }
 
@@ -127,7 +207,9 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('get_complex(은마) /data', false, errText(e).slice(0, 160), errText(e));
   }
   await client.close().catch(() => undefined);
-  return rows.concat(await statusRow(origin, fetchFn));
+  const status = await statusRow(origin, fetchFn);
+  const dataFailed = rows.some((r) => !r.ok && r.step.endsWith('/data'));
+  return rows.concat(status, dataFailed ? await dataDiagRows(origin, fetchFn) : []);
 }
 
 async function statusRow(origin: string, fetchFn: typeof fetch): Promise<CheckRow[]> {
@@ -155,7 +237,7 @@ if (invokedDirectly) {
     .then((rows) => {
       console.log(`mcp:check-remote ${base}\n`);
       console.log(formatTable(rows));
-      const bad = rows.filter((r) => !r.ok).length;
+      const bad = rows.filter((r) => !r.ok && !r.info).length;
       console.log(`\n${bad ? `실패 ${bad}단계` : '모든 단계 통과'}`);
       if (bad) process.exit(1);
     })

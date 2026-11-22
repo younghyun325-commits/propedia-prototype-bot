@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: bac233997468cd1b72317cff43a8c4a2522a87564b1e8ec77e9624af0fdccb28
-// inputs: api/_lib/connectStore.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 3fdb0d9846c0122d273b461a0a57db5bdb04bd7e58a3cc16fff85c0c4e785597
+// inputs: api/_lib/connectStore.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/publicOrigin.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -4441,7 +4441,7 @@ var MCP_DATA_SCHEMAS = {
   buildings: z6.looseObject({ as_of: z6.string(), complexes: arr })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
-async function assembleData(read, today = todaySeoul()) {
+async function assembleData(read, today = todaySeoul(), onShapeFail) {
   const keys = Object.keys(MCP_DATA_FILES);
   const got = await Promise.all(
     keys.map(async (k) => {
@@ -4453,7 +4453,10 @@ async function assembleData(read, today = todaySeoul()) {
         throw e instanceof McpDataError ? e : new McpDataError(rel, e instanceof Error ? e.message : String(e));
       }
       const r = MCP_DATA_SCHEMAS[k].safeParse(raw);
-      if (!r.success) throw new McpDataError(rel, "모양이 맞지 않아요");
+      if (!r.success) {
+        onShapeFail?.(rel);
+        throw new McpDataError(rel, "모양이 맞지 않아요");
+      }
       return [k, raw];
     })
   );
@@ -4479,41 +4482,118 @@ async function assembleData(read, today = todaySeoul()) {
     today
   };
 }
-async function fetchJsonWithRetry(url, fetchFn = fetch, opts2 = {}) {
+var looksHtml = (contentType, head) => /text\/html/i.test(contentType ?? "") || head.trimStart().startsWith("<");
+async function fetchJsonDiag(url, fetchFn = fetch, opts2 = {}) {
   const timeoutMs = opts2.timeoutMs ?? DATA_FETCH_TIMEOUT_MS;
   const retries = opts2.retries ?? DATA_FETCH_RETRIES;
-  let last = "";
+  let diag = { via: "http", target: url, status: null, contentType: null, bytes: null, html: false, reason: "network" };
+  let detail = "";
   for (let i = 0; i <= retries; i++) {
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), timeoutMs);
     try {
       const r = await fetchFn(url, { signal: ac.signal, headers: { accept: "application/json" } });
+      const contentType = r.headers.get("content-type");
+      const text = await r.text();
+      const html = looksHtml(contentType, text.slice(0, 200));
+      const base = { via: "http", target: url, status: r.status, contentType, bytes: new TextEncoder().encode(text).length, html };
       if (!r.ok) {
-        last = `HTTP ${r.status}`;
+        const reason = r.status === 404 ? "not_found" : r.status === 401 || r.status === 403 ? "protected" : "http_error";
+        diag = { ...base, reason };
+        detail = `HTTP ${r.status}`;
         continue;
       }
-      return await r.json();
+      if (html) {
+        diag = { ...base, reason: "html" };
+        detail = "HTML 응답";
+        continue;
+      }
+      try {
+        const value = JSON.parse(text);
+        return { ok: true, value, diag: { ...base, reason: "ok" } };
+      } catch {
+        diag = { ...base, reason: "not_json" };
+        detail = "JSON이 아님";
+      }
     } catch (e) {
-      last = ac.signal.aborted ? `${timeoutMs}ms 안에 받지 못함` : e instanceof Error ? e.message : String(e);
+      const timedOut = ac.signal.aborted;
+      diag = { via: "http", target: url, status: null, contentType: null, bytes: null, html: false, reason: timedOut ? "timeout" : "network" };
+      detail = timedOut ? `${timeoutMs}ms 안에 받지 못함` : e instanceof Error ? e.message : String(e);
     } finally {
       clearTimeout(t);
     }
   }
-  throw new McpDataError(url, last);
+  return { ok: false, diag, detail };
 }
-function httpDataLoader(fetchFn = fetch, opts2 = {}) {
+function makeDataLoader(opts2 = {}) {
+  const fetchFn = opts2.fetchFn ?? fetch;
+  const httpOpts = { timeoutMs: opts2.timeoutMs, retries: opts2.retries };
   const cache2 = /* @__PURE__ */ new Map();
-  return (origin) => {
+  let last = null;
+  const order = Object.values(MCP_DATA_FILES);
+  const load = (origin) => {
     const key = `${origin}|${todaySeoul()}`;
     let p = cache2.get(key);
     if (!p) {
       const base = origin.replace(/\/+$/, "");
-      p = assembleData((rel) => fetchJsonWithRetry(`${base}/data/${rel}`, fetchFn, opts2));
+      const run2 = { origin: base, ok: false, rows: /* @__PURE__ */ new Map() };
+      last = run2;
+      const readOne = async (rel) => {
+        const local = opts2.readLocal ? opts2.readLocal(rel) : null;
+        if (local !== null) {
+          const row = { file: rel, via: "file", target: `public/data/${rel}`, status: null, contentType: "application/json", bytes: new TextEncoder().encode(local).length, html: false, reason: "ok" };
+          try {
+            const v = JSON.parse(local);
+            run2.rows.set(rel, row);
+            return v;
+          } catch {
+            run2.rows.set(rel, { ...row, reason: "not_json", html: looksHtml(null, local.slice(0, 200)) });
+            throw new McpDataError(rel, "JSON이 아님");
+          }
+        }
+        const r = await fetchJsonDiag(`${base}/data/${rel}`, fetchFn, httpOpts);
+        run2.rows.set(rel, { file: rel, ...r.diag });
+        if (!r.ok) throw new McpDataError(rel, r.detail);
+        return r.value;
+      };
+      const settled = Promise.all(order.map((rel) => readOne(rel).then((v) => ({ ok: true, v }), (e) => ({ ok: false, e }))));
+      p = settled.then((res) => {
+        const byRel = new Map(order.map((rel, i) => [rel, res[i]]));
+        return assembleData(
+          async (rel) => {
+            const s = byRel.get(rel);
+            if (!s.ok) throw s.e;
+            return s.v;
+          },
+          todaySeoul(),
+          (rel) => {
+            const row = run2.rows.get(rel);
+            if (row) run2.rows.set(rel, { ...row, reason: "shape" });
+          }
+        );
+      });
       cache2.set(key, p);
-      p.catch(() => cache2.delete(key));
+      p.then(
+        () => {
+          run2.ok = true;
+        },
+        () => {
+          cache2.delete(key);
+          for (const rel of order) {
+            const row = run2.rows.get(rel);
+            if (row && row.reason !== "ok") opts2.log?.(`mcp data file=${rel} via=${row.via} status=${row.status ?? "-"} reason=${row.reason}`);
+          }
+        }
+      );
     }
     return p;
   };
+  const diag = () => {
+    if (!last) return null;
+    const run2 = last;
+    return { origin: run2.origin, ok: run2.ok, rows: order.flatMap((rel) => run2.rows.has(rel) ? [run2.rows.get(rel)] : []) };
+  };
+  return { load, diag };
 }
 
 // src/mcp/connect.ts
@@ -4824,9 +4904,30 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   );
   return server;
 }
-var dataOriginOf = (publicOrigin) => (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, "");
+var dataOriginOf = (publicOrigin, vercelUrl) => {
+  const strip = (s) => s.trim().replace(/\/+$/, "");
+  if (publicOrigin && publicOrigin.trim()) return strip(publicOrigin);
+  if (vercelUrl && vercelUrl.trim()) return strip(/^https?:\/\//i.test(vercelUrl.trim()) ? vercelUrl : `https://${vercelUrl.trim()}`);
+  return strip(DEFAULT_PUBLIC_ORIGIN);
+};
+async function diagResponse(deps, diag) {
+  const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
+  try {
+    await deps.loadData(origin);
+  } catch {
+  }
+  const rep = diag();
+  return new Response(JSON.stringify({ diag: "p42e", http_origin: origin, ok: rep?.ok ?? false, rows: rep?.rows ?? [] }), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS_HEADERS }
+  });
+}
 async function handleMcpRequest(req, deps) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS_HEADERS } });
+  if (req.method === "GET" && deps.dataDiag) {
+    const wantsDiag = URL.canParse(req.url) && new URL(req.url).searchParams.get("diag") === "1";
+    if (wantsDiag) return diagResponse(deps, deps.dataDiag);
+  }
   if (req.method !== "POST") return jsonRpcError(405, -32e3, "이 서버는 상태 없이 POST만 받아요");
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MCP_MAX_BODY) return jsonRpcError(413, -32e3, "요청이 너무 커요(32KB 이하)");
@@ -4840,7 +4941,7 @@ async function handleMcpRequest(req, deps) {
   }
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
-  const dataOrigin = dataOriginOf(deps.publicOrigin);
+  const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
   const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log, {
     store: deps.connectStore ?? null,
     ip: clientIp(req),
@@ -4860,8 +4961,22 @@ async function handleMcpRequest(req, deps) {
 }
 var parseAllowedOrigins = (v) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
+// src/mcp/dataFile.ts
+import fs from "node:fs";
+import path from "node:path";
+function publicDataReader(root = process.cwd()) {
+  return (rel) => {
+    const p = path.join(root, "public", "data", ...rel.split("/"));
+    try {
+      return fs.readFileSync(p, "utf8");
+    } catch {
+      return null;
+    }
+  };
+}
+
 // src/mcp/entry.ts
-var loader = httpDataLoader();
+var loader = makeDataLoader({ readLocal: publicDataReader(), log: (line) => console.log(line) });
 var storeKey = null;
 var store = null;
 function storeFromEnv(env) {
@@ -4874,9 +4989,11 @@ function storeFromEnv(env) {
 }
 function handleRequestFromEnv(req, env) {
   const deps = {
-    loadData: loader,
+    loadData: loader.load,
+    dataDiag: env.PROPEDIA_DIAG === "1" ? loader.diag : null,
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
     publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    vercelUrl: env.VERCEL_URL ?? null,
     connectStore: storeFromEnv(env)
   };
   return handleMcpRequest(req, deps);

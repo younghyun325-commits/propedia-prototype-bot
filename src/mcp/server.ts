@@ -6,7 +6,8 @@
  * - 입력 상한 32KB(넘으면 413), 모든 입력은 zod로 검사(SDK inputSchema + tools.ts 형식).
  * - CORS: MCP 클라이언트가 부를 수 있게 모든 출처에 열되 쿠키·인증 정보는 받지 않는다(Access-Control-Allow-Credentials 없음).
  * - 링크 주소 앞부분(origin)은 요청의 host가 허용 목록(ALLOWED_ORIGINS, 없으면 운영 주소 하나와 localhost)에 있을 때만 그 host, 아니면 운영 주소.
- * - P42 A-2 배포 자료는 PUBLIC_ORIGIN(없으면 운영 주소)에서만 받고, 자료가 필요한 도구(count_matching·get_complex)만 받는다.
+ * - P42 A-2 자료가 필요한 도구(count_matching·get_complex)만 자료를 읽는다. P42e: 함수에 넣은 public/data 파일이 먼저,
+ *   없을 때만 PUBLIC_ORIGIN → VERCEL_URL → 운영 주소에서 HTTP로 받는다.
  * - P42 C-3 send_conditions: 연결 코드 저장소(deps.connectStore, 없으면 "아직 켜지지 않았어요")에 조건 값·출처만 10분 넣는다(src/mcp/connect.ts).
  *   이 도구만 읽기 전용이 아니다. 로그는 여전히 도구 이름·시간만(코드·조건 값 없음).
  */
@@ -28,7 +29,7 @@ import {
   type McpToolName,
 } from './tools';
 import { DEFAULT_PUBLIC_ORIGIN } from '../config/publicOrigin';
-import { DATA_FAIL_TEXT } from './data';
+import { DATA_FAIL_TEXT, type DataDiagReport } from './data';
 import { clientIp, sendToCode } from './connect';
 import type { ConnectStore } from '../../api/_lib/connectStore';
 
@@ -43,12 +44,16 @@ export interface McpConnectCtx {
 }
 
 export interface McpDeps {
-  /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌). origin은 늘 PUBLIC_ORIGIN(dataOriginOf) */
+  /** 배포 자료(한 번 읽고 메모리에 둔다 — 부르는 쪽이 같은 Promise를 돌려줌). origin은 HTTP로 받을 때 쓰는 주소(dataOriginOf) */
   loadData: (origin: string) => Promise<LinkCountData>;
   /** ALLOWED_ORIGINS(쉼표로 나눈 origin). 없으면 운영 주소 하나와 localhost */
   allowedOrigins?: readonly string[] | null;
   /** 운영 주소(없으면 DEFAULT_PUBLIC_ORIGIN) */
   publicOrigin?: string | null;
+  /** P42e Vercel이 주는 이 배포의 주소(VERCEL_URL, https:// 없음). 자료를 HTTP로 받을 때 PUBLIC_ORIGIN 다음 */
+  vercelUrl?: string | null;
+  /** P42e 진단(PROPEDIA_DIAG=1일 때만 있음): GET ?diag=1이 마지막 자료 읽기의 파일·방법·상태를 돌려준다 */
+  dataDiag?: (() => DataDiagReport | null) | null;
   /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
   log?: (entry: { tool: McpToolName; ms: number }) => void;
   /** P42 연결 코드 저장소(없거나 null이면 send_conditions = "아직 켜지지 않았어요") */
@@ -168,12 +173,42 @@ export function createMcpServer(
   return server;
 }
 
-/** 배포 자료를 받는 origin: PUBLIC_ORIGIN(없으면 운영 주소) 하나 — 요청 host로 정하지 않는다(P42 A-2) */
-export const dataOriginOf = (publicOrigin?: string | null): string => (publicOrigin || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
+/**
+ * 배포 자료를 HTTP로 받을 때의 origin(함수에 넣은 파일이 없을 때만 씀, P42e): PUBLIC_ORIGIN → VERCEL_URL(https:// 붙임) → 운영 주소.
+ * 요청 host로 정하지 않는다(P42 A-2).
+ */
+export const dataOriginOf = (publicOrigin?: string | null, vercelUrl?: string | null): string => {
+  const strip = (s: string) => s.trim().replace(/\/+$/, '');
+  if (publicOrigin && publicOrigin.trim()) return strip(publicOrigin);
+  if (vercelUrl && vercelUrl.trim()) return strip(/^https?:\/\//i.test(vercelUrl.trim()) ? vercelUrl : `https://${vercelUrl.trim()}`);
+  return strip(DEFAULT_PUBLIC_ORIGIN);
+};
+
+/**
+ * P42e 진단 응답(GET /api/mcp?diag=1, PROPEDIA_DIAG=1일 때만): 자료를 한 번 읽어 보고 파일마다 방법·주소·상태·Content-Type·크기·HTML 여부·까닭.
+ * 조건 값·요청 본문·키는 없다. 진단이 꺼져 있으면 이 경로는 없다(GET은 405 그대로).
+ */
+async function diagResponse(deps: McpDeps, diag: () => DataDiagReport | null): Promise<Response> {
+  const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
+  try {
+    await deps.loadData(origin);
+  } catch {
+    // 진단에 남는다
+  }
+  const rep = diag();
+  return new Response(JSON.stringify({ diag: 'p42e', http_origin: origin, ok: rep?.ok ?? false, rows: rep?.rows ?? [] }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS },
+  });
+}
 
 /** 원격 MCP 요청 하나 처리(웹 표준 Request → Response). 아무것도 저장하지 않는다 */
 export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS_HEADERS } });
+  if (req.method === 'GET' && deps.dataDiag) {
+    const wantsDiag = URL.canParse(req.url) && new URL(req.url).searchParams.get('diag') === '1';
+    if (wantsDiag) return diagResponse(deps, deps.dataDiag);
+  }
   if (req.method !== 'POST') return jsonRpcError(405, -32000, '이 서버는 상태 없이 POST만 받아요');
   const declared = Number(req.headers.get('content-length') ?? '0');
   if (declared > MCP_MAX_BODY) return jsonRpcError(413, -32000, '요청이 너무 커요(32KB 이하)');
@@ -187,7 +222,7 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   }
   const origin = originFor(req, deps.allowedOrigins, deps.publicOrigin);
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
-  const dataOrigin = dataOriginOf(deps.publicOrigin);
+  const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl);
   const server = createMcpServer(() => deps.loadData(dataOrigin), origin, log, {
     store: deps.connectStore ?? null,
     ip: clientIp(req),

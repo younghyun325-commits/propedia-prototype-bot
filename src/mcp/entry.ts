@@ -5,11 +5,13 @@
  * P42: 연결 코드 저장소는 환경 변수 UPSTASH_REDIS_REST_URL·UPSTASH_REDIS_REST_TOKEN이 있을 때만(없으면 기능 꺼짐 — status enabled false).
  */
 import { handleMcpRequest, parseAllowedOrigins, type McpDeps } from './server';
-import { httpDataLoader } from './data';
+import { makeDataLoader } from './data';
+import { publicDataReader } from './dataFile';
 import { handleConnectRequest, type ConnectRoute } from './connect';
 import { connectStoreFromEnv, type ConnectStore } from '../../api/_lib/connectStore';
 
-const loader = httpDataLoader();
+// P42e: 함수에 넣은 public/data 파일을 먼저 읽고(vercel.json includeFiles), 없을 때만 HTTP. 실패한 파일만 로그 한 줄(파일·방법·상태·까닭)
+const loader = makeDataLoader({ readLocal: publicDataReader(), log: (line) => console.log(line) });
 let storeKey: string | null = null;
 let store: ConnectStore | null = null;
 
@@ -23,12 +25,14 @@ function storeFromEnv(env: Record<string, string | undefined>): ConnectStore | n
   return store;
 }
 
-/** 환경 변수(ALLOWED_ORIGINS·PUBLIC_ORIGIN·UPSTASH_*)를 읽어 MCP 요청 하나 처리 */
+/** 환경 변수(ALLOWED_ORIGINS·PUBLIC_ORIGIN·VERCEL_URL·PROPEDIA_DIAG·UPSTASH_*)를 읽어 MCP 요청 하나 처리 */
 export function handleRequestFromEnv(req: Request, env: Record<string, string | undefined>): Promise<Response> {
   const deps: McpDeps = {
-    loadData: loader,
+    loadData: loader.load,
+    dataDiag: env.PROPEDIA_DIAG === '1' ? loader.diag : null,
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
     publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    vercelUrl: env.VERCEL_URL ?? null,
     connectStore: storeFromEnv(env),
   };
   return handleMcpRequest(req, deps);
