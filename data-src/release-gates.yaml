@@ -193,10 +193,10 @@
 - id: H-54
   title: 건축물대장(건축HUB)·GIS건물통합정보 이용 조건 원문 + 대표 사용승인일 기준 + 높이 추정 규칙·문구 + 동별 건물 파일 재배포
   preview_waivable: true
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "P34. ① 건축HUB 건축물대장정보(data.go.kr 15134735)·GIS건물통합정보(15052097) 이용 조건 원문 ② 단지 대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜, 대장이 없으면 GIS → 단지 정보 → 건축연도, D24 잠정) ③ 높이 추정 = 지상층수 × building.floor_height_m(확인 전)과 표시 문구 ④ public/data/gangnam/buildings/(동별 건물 도형)를 git·배포에 넣어도 되는지. 미리보기 보류 근거: 규칙 숫자(연한·층고)에 '확인 전' 배지, 건물 파일은 git 제외·dist에서 지움(FEATURES.buildingFiles false). 확인 방법 docs/plan/P34-precheck.md·P34-register-fields.md"
+  status: confirmed
+  confirmed_on: 2026-11-23
+  confirmed_by: "영현(대화로 결정)"
+  note: "P42h-2 영현 결정 '전부 허용한 것으로 진행'(2026-11-23): ①~④ 모두 허용으로 보고 동별 건물 파일을 git·배포에 넣음(FEATURES.buildingFiles true). 규칙 숫자(연한·층고)의 rules.yaml verified는 원문 대조 기록이 없어 그대로 '확인 전'. 이전 내용: P34. ① 건축HUB 건축물대장정보(data.go.kr 15134735)·GIS건물통합정보(15052097) 이용 조건 원문 ② 단지 대표 사용승인일 = 세대수가 가장 많은 날짜(같으면 이른 날짜, 대장이 없으면 GIS → 단지 정보 → 건축연도, D24 잠정) ③ 높이 추정 = 지상층수 × building.floor_height_m(확인 전)과 표시 문구 ④ public/data/gangnam/buildings/(동별 건물 도형)를 git·배포에 넣어도 되는지. 미리보기 보류 근거: 규칙 숫자(연한·층고)에 '확인 전' 배지, 건물 파일은 git 제외·dist에서 지움(FEATURES.buildingFiles false). 확인 방법 docs/plan/P34-precheck.md·P34-register-fields.md"
   affects: ["public/data/gangnam/complex-buildings.json", "public/data/gangnam/complex-units.json", "public/data/gangnam/buildings/", "data-src/rules.yaml"]
 
 # P36 B-5: 계획서 v3.1 관문 표의 60번(조감도·이미지 권리)·61번(미래 건물 검토)에 해당(실제 최대값 다음 번호, 대응표는 P36 보고서).

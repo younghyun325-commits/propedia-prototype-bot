@@ -660,6 +660,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   비활성 + "입체 건물 자료를 준비 중이에요.") / disabled-no-dong(자료는 있고 동 미선택, D52) / enabled. 자료 없음 > 동 미선택. 대시보드·옛 흐름 같은 규칙(P35 "자료가 없으면 숨김"을 바꿈).
   목록 파일은 세션에 한 번만 요청하고 실패도 기억, 콘솔 `[3d]` 한 줄. **H-54 확정 전에는 건물 파일을 올리지 않고 `FEATURES.buildingFiles`를 바꾸지 않는다**(확정 뒤 할 일은 GATES.md H-54).
   basemap:check '3D 조건' = 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'.
+- (P42h-2) **H-54 confirmed(2026-11-23, 영현 결정 "전부 허용한 것으로 진행")**: 동별 건물 파일 `public/data/gangnam/buildings/`(14개 + manifest.json, 원본 10.0MB·gzip 1,461.8KB)를
+  git·배포에 넣고 `FEATURES.buildingFiles = true`(위 P34·P35의 "git 제외·dist에서 지움"을 바꿈). 운영에서 3D가 켜진다. MCP 함수 includeFiles에는 여전히 안 들어감. 규칙 숫자(연한·층고)는 원문 대조 기록이 없어 '확인 전' 그대로, 건축HUB 활용 신청도 아직.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1798,3 +1800,7 @@ B: `getTilt3dState`(hidden · disabled-no-data · disabled-no-dong · enabled, D
 C: 옛 주소 — 바꿈: tests/p41-link-v2·p42d-link-why(링크 앞부분), docs/deploy/VERCEL_PREVIEW.md·plan/P41-mcp.md·P42-connect.md(현재 기본값 설명). 남김: tests/p11-screens(없어야 함 검사)·p42-connect-api(옛 주소 403 검사), CLAUDE.md 175·638·작업 기록, docs/map-inventory.md(원본 서버 설명)·P41-mcp-survey·P42e-data-fetch·v3-inventory·DECISIONS D86 앞 기록.
 D: p42-connect-tab 단독 30번 중 5번 실패 재현(모두 142줄 — [새 코드] 뒤 act 한 번만 기다려 SHA-256 발급 전 코드 칸이 비어 있음). 앱 버그가 아니라 P42e-fix getCode와 같은 테스트 기다림 문제(P42d shouldSaveResolved는 앱 effect 순서 문제라 종류가 다름) → 같은 기다림(waitCode), 고친 뒤 30/30, p42h 새 테스트 30/30.
 끝: 테스트 2,600개(+1 건너뜀, +18 — 시작 2,582), verify 2번 연속 통과(142.1·139.7초, 부하 2.8코어). 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+
+**2026-11-23 · P42h-2** — 영현이 운영에서 "입체 건물 자료를 준비 중이에요." 확인, basemap:check 3D 조건 '보류' 확인 뒤 "H-54 그냥 전부 허용한 것으로 진행". release-gates.yaml H-54 confirmed(영현(대화로 결정)),
+`npm run build:buildings` 다시(건물 28,228개·원본 10,008.8KB·gzip 1,461.8KB·stale 262, P36과 같음) → 동별 14개 + manifest.json 커밋, .gitignore 줄 삭제, `FEATURES.buildingFiles = true`. dist에 15개(dist 1,719파일, 첫 화면 JS 109.3KB 그대로),
+MCP includeFiles에는 안 들어감(p42e-vercel-config). 고친 테스트: p20-release·p25-release-preview(H-54 confirmed)·p34·p35-buildings-build(.gitignore·스위치)·p42g(check3d에 false를 직접 넘김). 규칙 숫자 '확인 전'·건축HUB 활용 신청은 그대로. verify 통과(141.4초).

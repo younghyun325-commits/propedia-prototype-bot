@@ -123,16 +123,16 @@ describe('P34 C-5·C-6 동별 건물 파일은 배포하지 않는다(P35부터 
       .map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
     expect(hits).toEqual(['src/data/buildingFiles.ts']);
   });
-  it('기능 스위치는 꺼져 있고 .gitignore에 폴더가 있다', () => {
-    expect(FEATURES.buildingFiles).toBe(false);
-    expect(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')).toMatch(/^public\/data\/gangnam\/buildings\/$/m);
+  it('P42h-2(H-54 확정): 기능 스위치가 켜져 있고 .gitignore에 폴더가 없다(저장소·배포에 들어감)', () => {
+    expect(FEATURES.buildingFiles).toBe(true);
+    expect(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')).not.toMatch(/^public\/data\/gangnam\/buildings\/$/m);
   });
   it('check:dist는 dist에 폴더가 있으면 실패로 잡는다', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p34-dist-'));
     try {
-      expect(checkDist(dir).some((h) => h.file === BUILDING_FILES_DIST_DIR)).toBe(false);
+      expect(checkDist(dir, { buildingFiles: false }).some((h) => h.file === BUILDING_FILES_DIST_DIR)).toBe(false);
       fs.mkdirSync(path.join(dir, ...BUILDING_FILES_DIST_DIR.split('/')), { recursive: true });
-      expect(checkDist(dir).some((h) => h.file === BUILDING_FILES_DIST_DIR)).toBe(true);
+      expect(checkDist(dir, { buildingFiles: false }).some((h) => h.file === BUILDING_FILES_DIST_DIR)).toBe(true);
       expect(checkDist(dir, { buildingFiles: true }).some((h) => h.file === BUILDING_FILES_DIST_DIR)).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

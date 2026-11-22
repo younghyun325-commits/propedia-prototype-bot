@@ -118,8 +118,8 @@ describe('P42g check-remote initialize 줄', () => {
 
 describe('P42g basemap:check 3D 조건', () => {
   const res = (status: number, body: unknown) => async () => new Response(body === null ? 'nf' : JSON.stringify(body), { status });
-  it('목록 파일 404 + buildingFiles false(이 저장소 값) → 보류 + H-54(P42h)', async () => {
-    const r = await check3d(NEW, res(404, null));
+  it('목록 파일 404 + buildingFiles false → 보류 + H-54(P42h)', async () => {
+    const r = await check3d(NEW, res(404, null), false);
     expect(r.ok).toBe(false);
     expect(r.hold).toBe(true);
     expect(r.why).toContain('H-54');

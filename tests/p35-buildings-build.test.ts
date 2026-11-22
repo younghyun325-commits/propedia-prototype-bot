@@ -99,8 +99,8 @@ describe('P35 B-1 목록 파일(manifest.json)', () => {
     expect(BUILDINGS_MANIFEST_URL).toBe('/data/gangnam/buildings/manifest.json');
     expect(buildingFileUrl('1168010100.geojson')).toBe('/data/gangnam/buildings/1168010100.geojson');
   });
-  it('목록 파일도 git·배포에서 빠진다(폴더째 .gitignore, dist에서 폴더째 지움)', () => {
-    expect(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')).toMatch(/^public\/data\/gangnam\/buildings\/$/m);
+  it('P42h-2(H-54 확정): 목록 파일·동별 파일이 git·배포에 들어간다(폴더를 .gitignore에서 뺌), 화면 검사용 빌드는 계속 git 제외', () => {
+    expect(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')).not.toMatch(/^public\/data\/gangnam\/buildings\/$/m);
     expect(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')).toMatch(/^dist-review$/m);
   });
 });

@@ -7,13 +7,13 @@
  *   false면 레이어 목록에서 '준비 중', 필지 조회의 참고 구역 판정을 하지 않고, 빌드가 dist에서 두 파일을 지운다
  *   (vite.config.ts `dropRefLayers`, check:dist가 검사).
  * - buildingFiles(P34, H-54): 강남구 동별 건물 도형 public/data/gangnam/buildings/(GIS건물통합정보, npm run build:buildings).
- *   재배포 조건 확인 전이라 git에 넣지 않고(.gitignore) false면 빌드가 dist에서 폴더째 지운다(check:dist가 검사). P35부터 3D 지도가 목록 파일(manifest.json)을 보고 불러온다 — 파일이 없는 배포본에서는 3D 버튼을 비활성 + "입체 건물 자료를 준비 중이에요."로 보인다(P42h).
- *   H-54가 확정되면 docs/review/GATES.md H-54 "확정되면 할 일"대로 파일을 커밋하고 true로 바꾼다.
+ *   P42h-2(2026-11-23 H-54 확정, 영현 결정): 파일을 git에 넣고 true — 배포본에도 들어가 3D가 켜진다.
+ *   false로 되돌리면 빌드가 dist에서 폴더째 지우고(check:dist가 검사) 3D 버튼은 비활성 + "입체 건물 자료를 준비 중이에요."(P42h).
  */
 export const FEATURES = {
   bankLogos: true,
   refLayers: false,
-  buildingFiles: false,
+  buildingFiles: true,
 } as const;
 
 /** buildingFiles가 false일 때 dist에 없어야 하는 폴더(dist 기준 경로) */

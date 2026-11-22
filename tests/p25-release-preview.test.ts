@@ -150,8 +150,9 @@ describe('P25 D 판정 조합', () => {
     expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
     // P30 I-3: 규제 정보 원문 대조도 보류 가능·open
     expect(gates.find((g) => g.id === 'H-53')).toMatchObject({ status: 'open', preview_waivable: true });
-    // P34 F-1: 건축물대장·GIS 건물 자료도 보류 가능·open(보류 여부는 영현님)
-    expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'open', preview_waivable: true });
+    // P34 F-1 → P42h-2: 건축물대장·GIS 건물 자료는 영현 결정으로 confirmed(2026-11-23) — 미리보기도 막지 않는다
+    expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-23' });
+    expect(blocked).not.toContain('H-54');
     expect(blocked).toEqual(expect.arrayContaining(['H-07', 'H-12']));
     expect(blocked).not.toContain('H-55');
     expect(blocked).not.toContain('H-56');

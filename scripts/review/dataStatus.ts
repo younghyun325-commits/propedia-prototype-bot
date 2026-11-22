@@ -142,10 +142,10 @@ export const DISABLED_FEATURES: readonly DisabledFeature[] = [
     todo: 'H-44',
   },
   {
-    feature: '건축물대장(동별 사용승인일·높이·평형 구성)·동별 건물 파일(3D 재료)',
-    where: 'S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜), P35 3D',
-    reason: '건축HUB 서비스키 활용 신청 전(403), 건물 도형 재배포 조건 확인 전(FEATURES.buildingFiles false)',
-    enable_when: '활용 신청 승인·이용 조건 확인',
+    feature: '건축물대장(동별 사용승인일·높이·평형 구성)',
+    where: 'S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜)',
+    reason: '건축HUB 서비스키 활용 신청 전(403). 동별 건물 파일(3D)은 P42h-2에 H-54 확정으로 켬(FEATURES.buildingFiles true)',
+    enable_when: '활용 신청 승인',
     todo: 'H-54',
   },
 ];

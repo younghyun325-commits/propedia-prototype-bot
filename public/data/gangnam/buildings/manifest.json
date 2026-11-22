@@ -1,0 +1,114 @@
+{
+ "generated_at": "2026-11-22T16:22:56.983Z",
+ "as_of": "2026-11-09",
+ "source": {
+  "title": "국토교통부_일별GIS건물통합정보(AL_D010 서울)",
+  "url": "https://www.data.go.kr/data/15052097/fileData.do"
+ },
+ "height_bases": [
+  "register",
+  "gis",
+  "floors",
+  "none"
+ ],
+ "dongs": {
+  "1168010100": {
+   "file": "1168010100.geojson",
+   "buildings": 5083,
+   "gzip_kb": 264.7,
+   "stale": 23,
+   "as_of": "2026-11-09"
+  },
+  "1168010300": {
+   "file": "1168010300.geojson",
+   "buildings": 3231,
+   "gzip_kb": 155.2,
+   "stale": 119,
+   "as_of": "2026-11-09"
+  },
+  "1168010400": {
+   "file": "1168010400.geojson",
+   "buildings": 1869,
+   "gzip_kb": 103.2,
+   "stale": 13,
+   "as_of": "2026-11-09"
+  },
+  "1168010500": {
+   "file": "1168010500.geojson",
+   "buildings": 2829,
+   "gzip_kb": 149.3,
+   "stale": 24,
+   "as_of": "2026-11-09"
+  },
+  "1168010600": {
+   "file": "1168010600.geojson",
+   "buildings": 2941,
+   "gzip_kb": 152.6,
+   "stale": 14,
+   "as_of": "2026-11-09"
+  },
+  "1168010700": {
+   "file": "1168010700.geojson",
+   "buildings": 2441,
+   "gzip_kb": 125.2,
+   "stale": 0,
+   "as_of": "2026-11-09"
+  },
+  "1168010800": {
+   "file": "1168010800.geojson",
+   "buildings": 4562,
+   "gzip_kb": 233.8,
+   "stale": 15,
+   "as_of": "2026-11-09"
+  },
+  "1168011000": {
+   "file": "1168011000.geojson",
+   "buildings": 338,
+   "gzip_kb": 25.3,
+   "stale": 2,
+   "as_of": "2026-11-09"
+  },
+  "1168011100": {
+   "file": "1168011100.geojson",
+   "buildings": 686,
+   "gzip_kb": 30.4,
+   "stale": 0,
+   "as_of": "2026-11-09"
+  },
+  "1168011200": {
+   "file": "1168011200.geojson",
+   "buildings": 536,
+   "gzip_kb": 24.9,
+   "stale": 0,
+   "as_of": "2026-11-09"
+  },
+  "1168011300": {
+   "file": "1168011300.geojson",
+   "buildings": 263,
+   "gzip_kb": 14.4,
+   "stale": 0,
+   "as_of": "2026-11-09"
+  },
+  "1168011400": {
+   "file": "1168011400.geojson",
+   "buildings": 1429,
+   "gzip_kb": 72.8,
+   "stale": 43,
+   "as_of": "2026-11-09"
+  },
+  "1168011500": {
+   "file": "1168011500.geojson",
+   "buildings": 639,
+   "gzip_kb": 32.8,
+   "stale": 0,
+   "as_of": "2026-11-09"
+  },
+  "1168011800": {
+   "file": "1168011800.geojson",
+   "buildings": 1381,
+   "gzip_kb": 77.1,
+   "stale": 9,
+   "as_of": "2026-11-09"
+  }
+ }
+}

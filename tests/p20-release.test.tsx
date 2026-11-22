@@ -32,7 +32,9 @@ describe('P20 E-1 release-gates.yaml', () => {
     });
     const confirmed = gates.filter((g) => g.status === 'confirmed').map((g) => g.id);
     expect(confirmed).toEqual(expect.arrayContaining(['H-03', 'H-08', 'H-11']));
-    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13'].includes(id))).toEqual([]);
+    // P42h-2: H-54(영현 결정 "전부 허용", 2026-11-23)
+    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13', 'H-54'].includes(id))).toEqual([]);
+    expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-23', confirmed_by: '영현(대화로 결정)' });
     const others = gates.filter((g) => g.status !== 'confirmed');
     expect(others.every((g) => (g.status === 'open' || g.status === 'waived_preview') && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
     expect(gates.find((g) => g.id === 'H-03')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-16', confirmed_by: '영현(D7-a, 대화로 결정)' });
