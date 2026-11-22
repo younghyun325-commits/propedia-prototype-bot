@@ -30,13 +30,24 @@ import {
   getConditionForm,
   type McpToolName,
 } from './tools';
-import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, normalizeOrigin } from '../../api/_lib/origin';
+import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, getPublicOriginInfo, normalizeOrigin, type OriginSource } from '../../api/_lib/origin';
 import { DATA_FAIL_TEXT, type DataDiagReport } from './data';
 import { clientIp, sendToCode } from './connect';
 import type { ConnectStore } from '../../api/_lib/connectStore';
 
 export const MCP_SERVER_NAME = 'propedia-conditions';
 export const MCP_SERVER_VERSION = '0.42.0';
+
+/** P42g build:mcp가 묶을 때 넣는 묶음 버전(묶은 원본 해시 앞 12자리). 묶지 않고 돌면(테스트·개발 서버) 'dev' */
+declare const __MCP_BUNDLE_VERSION__: string | undefined;
+export const MCP_BUNDLE_VERSION: string = typeof __MCP_BUNDLE_VERSION__ === 'string' ? __MCP_BUNDLE_VERSION__ : 'dev';
+
+/** P42g 진단(비밀 아님): 링크 기준 주소·어디서 왔는지·묶음 버전. get_condition_form 결과 `_meta.propedia`에 실린다 */
+export interface ServerDiag {
+  origin: string;
+  originSource: OriginSource | 'request_host';
+  bundleVersion: string;
+}
 
 /** send_conditions가 쓰는 것(저장소가 없으면 기능 꺼짐) */
 export interface McpConnectCtx {
@@ -119,6 +130,7 @@ export function createMcpServer(
   log: (e: { tool: McpToolName; ms: number }) => void,
   connect: McpConnectCtx = { store: null, ip: 'unknown', now: () => Date.now() },
   websiteUrl: string | null = null,
+  serverDiag: ServerDiag | null = null,
 ): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...(websiteUrl ? { websiteUrl } : {}) });
   const timed = async (tool: McpToolName, run: () => unknown) => {
@@ -145,7 +157,10 @@ export function createMcpServer(
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-  server.registerTool('get_condition_form', { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed('get_condition_form', () => getConditionForm()));
+  server.registerTool('get_condition_form', { ...TOOL_TEXT.get_condition_form, annotations: ro }, async () => {
+    const out = await timed('get_condition_form', () => getConditionForm());
+    return serverDiag ? { ...out, _meta: { propedia: serverDiag } } : out;
+  });
   server.registerTool(
     'build_condition_link',
     { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
@@ -225,7 +240,9 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   } catch {
     return jsonRpcError(400, -32700, '요청을 읽지 못했어요(JSON 형식이 아니에요)');
   }
-  const origin = originFor(req, deps.allowedOrigins, linkOriginOf(deps));
+  const linkInfo = getPublicOriginInfo('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
+  const serverDiag: ServerDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : 'request_host', bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   const server = createMcpServer(
@@ -234,6 +251,7 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
     log,
     { store: deps.connectStore ?? null, ip: clientIp(req), now: deps.now ?? (() => Date.now()) },
     normalizeOrigin(deps.productionUrl),
+    serverDiag,
   );
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {

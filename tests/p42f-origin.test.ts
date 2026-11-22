@@ -81,7 +81,8 @@ describe('P42f mcp:check-remote 링크 앞부분 판정', () => {
     expect(linkOriginVerdict('https://prod.example/#c=2.x', 'https://a.example', 'https://prod.example').ok).toBe(true);
     const bad = linkOriginVerdict('https://old.example/#c=2.x', 'https://a.example', null);
     expect(bad.ok).toBe(false);
-    expect(bad.hint).toBe('링크가 다른 사이트(https://old.example)를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요.');
+    expect(bad.hint).toContain('링크가 다른 사이트(https://old.example)를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요.');
+    expect(bad.hint).toContain('번들이 옛 코드');
     expect(linkOriginVerdict('not a url', 'https://a.example').ok).toBe(false);
   });
 });

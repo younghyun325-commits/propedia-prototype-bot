@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: ee0981872fb158337cf9041821f25deafd104c5616caba7130122631cde2eddb
+// inputs-sha256: 0788dbc6edd0606a8a0fc21ff037df8b54dd5068bc63b3ec8a6f7c4e5b2304b2
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -4395,12 +4395,16 @@ var procEnv = () => {
   const p = globalThis.process;
   return p?.env ?? {};
 };
-function getPublicOrigin(purpose, env = procEnv()) {
-  const pub = normalizeOrigin(env.PUBLIC_ORIGIN);
-  const prod = normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL);
-  const here = normalizeOrigin(env.VERCEL_URL);
+function getPublicOriginInfo(purpose, env = procEnv()) {
+  const pub = ["PUBLIC_ORIGIN", normalizeOrigin(env.PUBLIC_ORIGIN)];
+  const prod = ["VERCEL_PROJECT_PRODUCTION_URL", normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL)];
+  const here = ["VERCEL_URL", normalizeOrigin(env.VERCEL_URL)];
   const order = purpose === "link" ? [pub, prod, here] : [pub, here, prod];
-  return order.find((o) => !!o) ?? DEFAULT_PUBLIC_ORIGIN;
+  const hit = order.find(([, o]) => !!o);
+  return hit ? { origin: hit[1], source: hit[0] } : { origin: DEFAULT_PUBLIC_ORIGIN, source: "default" };
+}
+function getPublicOrigin(purpose, env = procEnv()) {
+  return getPublicOriginInfo(purpose, env).origin;
 }
 
 // src/mcp/data.ts
@@ -4829,6 +4833,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
+var MCP_BUNDLE_VERSION = true ? "0788dbc6edd0" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -4866,7 +4871,7 @@ var withCors = (res) => {
 };
 var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
 var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
-function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }, websiteUrl = null) {
+function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }, websiteUrl = null, serverDiag = null) {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...websiteUrl ? { websiteUrl } : {} });
   const timed = async (tool, run2) => {
     const t0 = Date.now();
@@ -4891,7 +4896,10 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-  server.registerTool("get_condition_form", { ...TOOL_TEXT.get_condition_form, annotations: ro }, () => timed("get_condition_form", () => getConditionForm()));
+  server.registerTool("get_condition_form", { ...TOOL_TEXT.get_condition_form, annotations: ro }, async () => {
+    const out = await timed("get_condition_form", () => getConditionForm());
+    return serverDiag ? { ...out, _meta: { propedia: serverDiag } } : out;
+  });
   server.registerTool(
     "build_condition_link",
     { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
@@ -4922,7 +4930,6 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   return server;
 }
 var dataOriginOf = (publicOrigin, vercelUrl, productionUrl) => getPublicOrigin("data", { PUBLIC_ORIGIN: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
-var linkOriginOf = (deps) => getPublicOrigin("link", { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
 async function diagResponse(deps, diag) {
   const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   try {
@@ -4952,7 +4959,9 @@ async function handleMcpRequest(req, deps) {
   } catch {
     return jsonRpcError(400, -32700, "요청을 읽지 못했어요(JSON 형식이 아니에요)");
   }
-  const origin = originFor(req, deps.allowedOrigins, linkOriginOf(deps));
+  const linkInfo = getPublicOriginInfo("link", { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
+  const serverDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : "request_host", bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   const server = createMcpServer(
@@ -4960,7 +4969,8 @@ async function handleMcpRequest(req, deps) {
     origin,
     log,
     { store: deps.connectStore ?? null, ip: clientIp(req), now: deps.now ?? (() => Date.now()) },
-    normalizeOrigin(deps.productionUrl)
+    normalizeOrigin(deps.productionUrl),
+    serverDiag
   );
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {

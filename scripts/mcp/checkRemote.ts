@@ -20,6 +20,8 @@ import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDia
 import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
 import { readLocalData } from './appCount';
 import { structured } from './inProcess';
+import fs from 'node:fs';
+import { MCP_BUNDLE_OUT, bundleVersionOf, readBundleStamp } from './bundle';
 
 const EUNMA = 'kapt:A13583507';
 
@@ -43,7 +45,31 @@ export function linkOriginVerdict(link: string, checkedOrigin: string, serverWeb
   const ok = linkOrigin === originOf(checkedOrigin) || (!!originOf(serverWebsite) && linkOrigin === originOf(serverWebsite));
   return ok
     ? { ok, linkOrigin }
-    : { ok, linkOrigin, hint: `링크가 다른 사이트(${linkOrigin})를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요.` };
+    : { ok, linkOrigin, hint: `링크가 다른 사이트(${linkOrigin})를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요. initialize 줄에 '번들이 옛 코드'가 있으면 배포가 이 저장소 최신 커밋이 아니에요(Vercel이 연결한 저장소·브랜치 확인).` };
+}
+
+/** P42g get_condition_form 결과 `_meta.propedia`(서버 진단) */
+export interface RemoteServerDiag {
+  origin?: string;
+  originSource?: string;
+  bundleVersion?: string;
+}
+
+/** 이 저장소 묶음(api/_lib/mcpBundle.js)의 버전(원본 해시 앞 12자리). 못 읽으면 null */
+export function localBundleVersion(root: string): string | null {
+  try {
+    const stamp = readBundleStamp(fs.readFileSync(path.join(root, MCP_BUNDLE_OUT), 'utf8'));
+    return stamp ? bundleVersionOf(stamp.hash) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** P42g initialize 줄 내용: 이름·버전 + origin·originSource·bundleVersion, 묶음이 이 저장소와 다르면 경고 */
+export function initDetail(head: string, diag: RemoteServerDiag | null, localVersion: string | null): string {
+  if (!diag || !diag.bundleVersion) return `${head} · 진단 정보 없음 ⚠ 번들이 옛 코드(P42g 전 — 배포가 이 저장소 최신 커밋이 아니에요)`;
+  const stale = localVersion && diag.bundleVersion !== localVersion ? ` ⚠ 번들이 옛 코드(배포 ${diag.bundleVersion} / 이 저장소 ${localVersion})` : '';
+  return `${head} · origin ${diag.origin ?? '?'} · originSource ${diag.originSource ?? '?'} · bundleVersion ${diag.bundleVersion}${stale}`;
 }
 
 export interface CheckRow {
@@ -170,7 +196,15 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   const transport = new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), { fetch: fetchFn });
   try {
     await client.connect(transport);
-    push('initialize', true, `${client.getServerVersion()?.name ?? '?'} ${client.getServerVersion()?.version ?? ''}`.trim());
+    const head = `${client.getServerVersion()?.name ?? '?'} ${client.getServerVersion()?.version ?? ''}`.trim();
+    let diag: RemoteServerDiag | null = null;
+    try {
+      const f = (await client.callTool({ name: 'get_condition_form', arguments: {} })) as { _meta?: { propedia?: RemoteServerDiag } };
+      diag = f._meta?.propedia ?? null;
+    } catch {
+      // 아래 get_condition_form 단계가 실패로 적는다
+    }
+    push('initialize', true, initDetail(head, diag, localBundleVersion(root)));
   } catch (e) {
     push('initialize', false, errText(e).slice(0, 160), errText(e));
     return rows.concat(await statusRow(origin, fetchFn));

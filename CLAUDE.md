@@ -1778,3 +1778,8 @@ P42e-fix: 8077154 배포가 "includeFiles should NOT be longer than 256 characte
 운영 /api/map-config = `configured: false`(키 없음) → 원인 가(새 프로젝트에 환경 변수 없음), 나·다는 키가 없어 판정 전. 키가 비면 원래도 배경 소스를 넣지 않았고(회색 바탕) 첫 타일 오류에 안내를 띄웠다 → basemapStatus.ts(주소 함수·연속 5번·닫기·세션)·`basemap:check`.
 링크 앞부분: originFor가 요청 host(propedia-prototype-mcp…)를 허용 목록(기본 = 옛 운영 주소 하나)에 없다고 보고 옛 하드코딩 기본값으로 돌렸다. 연결 코드 앱 origin 검사(allowedAppOrigin)도 같은 옛 값이라 새 주소의 POST /api/connect가 403이었을 것.
 옛 주소 하드코딩 4곳(src/config/publicOrigin.ts·api/_lib/vworld.ts DEFAULT_DOMAIN·src/mcp/data.ts 주석·scripts/mcp/checkRemote.ts 예시) → api/_lib/origin.ts 하나(D86). 결정 D86·D87(잠정). 편집 도구 밖 방법으로 고친 파일 0개(DECISIONS.md를 한 번 셸로 덧붙였다가 되돌리고 편집 도구로 다시).
+
+**2026-11-23 · P42g** — 운영 링크가 옛 주소인 원인: Vercel 프로젝트 `propedia-prototype-mcp`는 원격 `mcp`(GitHub propedia-prototype-mcp) 저장소를 배포하는데 그 main은 54757f1(P42e-fix)에 머물러 있고,
+d506d83은 `origin`(propedia-prototype-front)에만 push됐다. 운영 JS에 P42f 문구가 없고 initialize에 websiteUrl이 없어(P42f 코드면 운영 도메인 변수가 있을 때 들어감) 확인. 커밋된 묶음은 최신(`build:mcp --check` 통과)이고 소스에 옛 주소 없음.
+진단: `getPublicOriginInfo`(출처), 묶음 버전 = 원본 해시 앞 12자리(build:mcp define `__MCP_BUNDLE_VERSION__` — 커밋 해시는 묶음을 커밋할 때마다 바뀌어 쓰지 않음), get_condition_form 결과 `_meta.propedia`
+{origin, originSource, bundleVersion}, mcp:check-remote initialize 줄(없거나 다르면 "번들이 옛 코드"), basemap:check '3D 조건' 단계(건물 목록 파일 manifest — 운영 404, D25·H-54로 의도된 제외라 고치지 않음). tests/p42g-bundle-fresh.

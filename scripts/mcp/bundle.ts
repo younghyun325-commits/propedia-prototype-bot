@@ -41,8 +41,21 @@ export function readBundleStamp(code: string): { hash: string; inputs: string[] 
   return { hash: h.slice(HASH_PREFIX.length).trim(), inputs: i.slice(INPUTS_PREFIX.length).split(',').filter(Boolean) };
 }
 
+/** P42g 묶음 버전 = 원본 해시 앞 12자리(커밋 해시는 묶음을 커밋할 때마다 바뀌어 --check가 늘 달라지므로 쓰지 않음) */
+export const bundleVersionOf = (hash: string): string => hash.slice(0, 12);
+export const BUNDLE_VERSION_DEFINE = '__MCP_BUNDLE_VERSION__';
+
 export async function bundleMcp(root: string): Promise<{ code: string; inputs: string[] }> {
-  const r = await build({
+  // 1차: 원본 목록만 얻어 해시 → 2차: 그 해시를 묶음 버전으로 넣어 다시 묶는다(define은 원본 파일을 바꾸지 않아 목록·해시가 같다)
+  const first = await esbuildOnce(root, 'dev');
+  const inputs0 = Object.keys(first.metafile!.inputs).map((p) => p.split(path.sep).join('/'));
+  const version = bundleVersionOf(inputsHash(inputs0, readRepoFile(root)));
+  const r = await esbuildOnce(root, version);
+  return finish(root, r);
+}
+
+function esbuildOnce(root: string, version: string) {
+  return build({
     absWorkingDir: root,
     entryPoints: [MCP_BUNDLE_ENTRY],
     bundle: true,
@@ -55,7 +68,11 @@ export async function bundleMcp(root: string): Promise<{ code: string; inputs: s
     legalComments: 'none',
     charset: 'utf8',
     logLevel: 'silent',
+    define: { [BUNDLE_VERSION_DEFINE]: JSON.stringify(version) },
   });
+}
+
+function finish(root: string, r: Awaited<ReturnType<typeof esbuildOnce>>): { code: string; inputs: string[] } {
   const inputs = Object.keys(r.metafile!.inputs)
     .map((p) => p.split(path.sep).join('/'))
     .sort();

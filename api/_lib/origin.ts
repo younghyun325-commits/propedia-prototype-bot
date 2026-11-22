@@ -33,10 +33,18 @@ const procEnv = (): OriginEnv => {
   return p?.env ?? {};
 };
 
-export function getPublicOrigin(purpose: OriginPurpose, env: OriginEnv = procEnv()): string {
-  const pub = normalizeOrigin(env.PUBLIC_ORIGIN);
-  const prod = normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL);
-  const here = normalizeOrigin(env.VERCEL_URL);
+/** P42g 어느 값에서 왔는지(진단용, 비밀 아님) */
+export type OriginSource = 'PUBLIC_ORIGIN' | 'VERCEL_PROJECT_PRODUCTION_URL' | 'VERCEL_URL' | 'default';
+
+export function getPublicOriginInfo(purpose: OriginPurpose, env: OriginEnv = procEnv()): { origin: string; source: OriginSource } {
+  const pub: [OriginSource, string | null] = ['PUBLIC_ORIGIN', normalizeOrigin(env.PUBLIC_ORIGIN)];
+  const prod: [OriginSource, string | null] = ['VERCEL_PROJECT_PRODUCTION_URL', normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL)];
+  const here: [OriginSource, string | null] = ['VERCEL_URL', normalizeOrigin(env.VERCEL_URL)];
   const order = purpose === 'link' ? [pub, prod, here] : [pub, here, prod];
-  return order.find((o): o is string => !!o) ?? DEFAULT_PUBLIC_ORIGIN;
+  const hit = order.find(([, o]) => !!o);
+  return hit ? { origin: hit[1]!, source: hit[0] } : { origin: DEFAULT_PUBLIC_ORIGIN, source: 'default' };
+}
+
+export function getPublicOrigin(purpose: OriginPurpose, env: OriginEnv = procEnv()): string {
+  return getPublicOriginInfo(purpose, env).origin;
 }

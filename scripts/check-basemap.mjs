@@ -130,7 +130,30 @@ export async function checkBasemap(base, fetchFn = fetch) {
   } else {
     push('타일', false, '키가 없어 요청하지 않음', '');
   }
-  return { rows, verdict: verdict(origin, config, tile) };
+  // 4) P42g 3D 조건: [2D | 3D] 버튼은 건물 목록 파일(manifest)이 있고 고른 동이 그 안에 있고 WebGL2가 될 때만 보인다
+  //    (src/features/map/map/MapControls.tsx ViewToggle · three/viewState.ts can3d). /api/map-config에는 3D 관련 값이 없다.
+  const d3 = await check3d(origin, fetchFn);
+  push('3D 조건', d3.ok, d3.detail, d3.why);
+  return { rows, verdict: verdict(origin, config, tile), view3d: d3 };
+}
+
+export const BUILDINGS_MANIFEST_PATH = '/data/gangnam/buildings/manifest.json';
+
+/** 3D 버튼이 보일 조건인지: 목록 파일 HTTP 상태·동 수(WebGL2는 기기 조건이라 여기서 못 봄) */
+export async function check3d(origin, fetchFn = fetch) {
+  try {
+    const r = await fetchFn(`${origin}${BUILDINGS_MANIFEST_PATH}`, { headers: { accept: 'application/json' } });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    const dongs = Array.isArray(j?.dongs) ? j.dongs.length : j?.dongs && typeof j.dongs === 'object' ? Object.keys(j.dongs).length : 0;
+    if (r.ok && j && dongs > 0) return { ok: true, detail: `HTTP ${r.status} · 건물 목록 파일 있음 · 동 ${dongs}개 → 그 동에서 3D 버튼이 보여요(기기에 WebGL2가 있을 때)`, why: '' };
+    return {
+      ok: false,
+      detail: `HTTP ${r.status} · 건물 목록 파일 ${r.ok ? '모양이 달라요' : '없음'} → 3D 버튼을 숨겨요`,
+      why: '동별 건물 파일(public/data/gangnam/buildings/)은 git·배포에서 빠져 있어요(D25·관문 H-54, FEATURES.buildingFiles false)',
+    };
+  } catch (e) {
+    return { ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '목록 파일 주소에 닿지 못했어요' };
+  }
 }
 
 export function formatTable(rows) {
@@ -147,11 +170,12 @@ if (invokedDirectly) {
     process.exit(2);
   }
   checkBasemap(base)
-    .then(({ rows, verdict: v }) => {
+    .then(({ rows, verdict: v, view3d }) => {
       console.log(`basemap:check ${base}\n`);
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
+      console.log(`3D 버튼: ${view3d.ok ? '보일 조건이에요' : `숨겨져요 — ${view3d.why}`} (배경 지도 판정과 따로)`);
       process.exit(v.cause === '정상' ? 0 : 1);
     })
     .catch((e) => {
