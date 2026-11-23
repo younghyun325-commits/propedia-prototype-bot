@@ -35,6 +35,8 @@ export const TEXT_BUDGET_AREAS = [
   'interest-tab',
   /** P43 D-4 관심 단지 흐름 카드 3장 기본 상태 합계(이름·숫자·목록 데이터는 뺌) */
   'interest-flow',
+  /** P44 D-3 단지 카드 '평형 정보' 펼친 내용(이름·숫자·목록 데이터 data-role="name"은 뺌) */
+  'area-info',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -63,4 +65,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'connect-tab': 120,
   'interest-tab': 120,
   'interest-flow': 200,
+  /** P44 D-3 펼친 상태(목록 줄·날짜는 data-role="name"으로 뺌) */
+  'area-info': 120,
 };

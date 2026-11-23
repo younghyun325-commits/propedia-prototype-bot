@@ -131,6 +131,19 @@
 | 조건 칩 출처(P39 A-4, **P40·P42d에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움(P42d부터 'AI가 추론') · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
 
+## P44 평형 정보 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+문구는 `src/lib/areaInfoCopy.ts` 하나, K-apt 구간 이름은 `src/config/areaInfo.ts` 하나다(D98~D103). 평 환산 숫자·"인기 평형"·"많이 팔린"·순위는 쓰지 않는다.
+
+| 자리 | 이름 | 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 단지 카드 접힌 섹션 | 평형 정보 | "왜 이 색이에요?" 아래. 거래된 전용면적 · 전용면적별 세대수 · 공급면적 안내 | `AREA_INFO_COPY.title` |
+| 접힌 요약 | 매매된 평형대 … / 최근 3년 매매 없음 | complexes.json `area_bands`(매매 기준)만으로 만든 한 줄 | `areaSummary` |
+| 펼친 내용 1 | 거래된 전용면적 | 최근 36개월 매매·전월세에 나온 전용면적(소수 둘째 자리)마다 평형대·건수·마지막 달 | `AREA_INFO_COPY.tradedHead` |
+| 펼친 내용 2 | 전용면적별 세대수 | 공동주택 기본 정보(K-apt) 네 구간 그대로(평형대와 경계가 다름, 원문 확인 전) | `AREA_INFO_COPY.kaptHead`·`KAPT_BUCKETS` |
+| 줄 끝 글자 | 내 평형대 | 조건 평형대 칸(사람·AI가 채운 값, 아파트)과 같은 평형대 줄 | `AREA_INFO_COPY.myBand` |
+| 공급면적 | 공급면적 | 건축물대장 자료가 들어오면 보임(지금은 안내 한 줄) | `AREA_INFO_COPY.supplyPending` |
+
 ## P43 관심·근처 중개사·대화 준비 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
 대시보드 문구는 `src/lib/interestCopy.ts` 하나다(D90~D97). 코드·저장 이름(favorites·callPrep·callLogs)과 옛 흐름 S14~S17 문구는 그대로다.

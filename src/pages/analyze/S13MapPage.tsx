@@ -94,6 +94,7 @@ import StatTile from '../../components/dash/StatTile';
 import { FIT_TEXT } from '../../engine/fit';
 import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
 import { TEXT_BUDGET } from '../../config/textBudget';
+import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -527,7 +528,14 @@ export function DashAppCard({
   households,
   dongName,
   flow,
-}: Parameters<typeof AppCard>[0] & { households: number | null; dongName: string | null; flow?: AppCardOpts['flow'] }) {
+  areaHead,
+}: Parameters<typeof AppCard>[0] & {
+  households: number | null;
+  dongName: string | null;
+  flow?: AppCardOpts['flow'];
+  /** P44 평형 정보 머리(complexes.json area_bands·K-apt 여부). 아파트 단지만 */
+  areaHead?: AreaHead | null;
+}) {
   const colorMode = useUiPrefs((s) => s.mapColorMode);
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
@@ -579,6 +587,8 @@ export function DashAppCard({
             <FitWhy result={fit} trace={fitTrace ?? null} />
           </Accordion>
         )}
+        {/* P44 D-1 평형 정보: "왜 이 색이에요?" 바로 아래(흐름 카드 ①도 같은 자리, "더 보기" 안에는 넣지 않음). 오피스텔은 없음 */}
+        {p.assetType !== 'officetel' && <AreaInfoSection complexId={p.complexId} head={areaHead ?? null} />}
         {flow?.planned}
         <MoreWrap flow={!!flow} extra={flow?.more}>
         <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price">
@@ -724,6 +734,14 @@ export default function S13MapPage() {
   // P38 F-2 대시보드 카드 숫자 칸 '세대수'(complexes.json households, K-apt 기본 정보)
   const householdsById = useMemo(
     () => new Map((complexes.data?.complexes ?? []).map((c) => [c.complex_id, c.households ?? null] as const)),
+    [complexes.data],
+  );
+  // P44 평형 정보 접힌 머리: 자료 파일을 받기 전에도 complexes.json 값만으로
+  const areaHeadById = useMemo(
+    () =>
+      new Map(
+        (complexes.data?.complexes ?? []).map((c) => [c.complex_id, { bands: c.area_bands, kapt: c.source === 'kapt' } satisfies AreaHead] as const),
+      ),
     [complexes.data],
   );
   const unitsById = useMemo(() => new Map((unitsFile.data?.complexes ?? []).map((c) => [c.complexId, c])), [unitsFile.data]);
@@ -1105,6 +1123,7 @@ export default function S13MapPage() {
               households={householdsById.get(p.complexId) ?? null}
               dongName={input.dongs.find((d) => d.bjd_code === p.bjd)?.dong_name ?? null}
               flow={opts?.flow}
+              areaHead={areaHeadById.get(p.complexId) ?? null}
             />
           );
         return <AppCard {...cardProps} />;
@@ -1152,6 +1171,7 @@ export default function S13MapPage() {
     ages,
     dash,
     householdsById,
+    areaHeadById,
   ]);
 
   // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)

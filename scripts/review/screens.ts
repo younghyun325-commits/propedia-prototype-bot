@@ -2572,6 +2572,159 @@ async function main(): Promise<void> {
       } else console.log(`P43 관심·흐름 카드 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P44: 단지 카드 '평형 정보'(접힘·펼침) × 단지 3곳(은마·래미안 레벤투스·실거래만 단지) × 900·1280·1440 × 글자 3단계 —
+    //      가로 넘침·글자 예산(접힘 = inspector 160, 펼침 = area-info 120), 흐름 카드 ① 펼침 1280 + 캡처 7장(docs/review/AREA_P44.md)
+    if (runs('p44') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      // 실거래만 단지: 거래된 면적 3가지 이상·위치 있음 중 id 순 첫 곳(파일에서 고름)
+      const cxFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complexes.json'), 'utf8')) as { complexes: { complex_id: string; source: string; name: string; lat: number | null }[] };
+      const areaFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-areas.json'), 'utf8')) as { complexes: Record<string, { areas: unknown[] }> };
+      const rtms = cxFile.complexes
+        .filter((c) => c.source === 'rtms_only' && c.lat !== null && (areaFile.complexes[c.complex_id]?.areas.length ?? 0) >= 3)
+        .sort((a, b) => (a.complex_id < b.complex_id ? -1 : 1))[0]!;
+      const SAMPLES = [
+        { id: 'kapt:A13583507', label: '은마' },
+        { id: 'kapt:A10019854', label: '래미안 레벤투스' },
+        { id: rtms.complex_id, label: `${rtms.name}(실거래만)` },
+      ];
+      const prep = async (width: number, scale: number, favs: boolean) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const ui = { fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); const st = JSON.parse(${JSON.stringify(persistedJson('baseline'))}); ${favs ? '' : 'st.state.favorites = [];'}` +
+            `localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, JSON.stringify(st)); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(ui))}); return true; })()`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const combo = async (state: string, width: number, scale: number, area: string, max: number) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ms = (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area);
+        for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+        const problems = [
+          ...(r.overflow ? ['가로 넘침'] : []),
+          ...(!ms.length ? [`${area} 영역 없음`] : []),
+          ...ms.filter((m) => netChars(m) > max).map((m) => `${m.area} ${netChars(m)}자 > ${max}`),
+          ...budgetProblems(ms).filter((p) => p.kind !== 'total').map((p) => `${p.area} ${p.detail}`),
+        ];
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P44] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      const openCard = async (id: string) => {
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(`cx:${id}`)}` });
+        await waitFor(MAP);
+        await waitFor('[data-testid="dash-sec-area"]', 20_000);
+        await sleep(600);
+      };
+      const expand = async () => {
+        await click('[data-testid="dash-sec-area-head"]', 400);
+        await waitFor('[data-testid="area-info-body"]', 15_000);
+        await evalJs(`document.querySelector('[data-testid="dash-sec-area"]')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(400);
+      };
+      for (const smp of SAMPLES)
+        for (const width of [900, 1280, 1440])
+          for (const scale of [1, 1.125, 1.25])
+            await step(`P44 평형 정보 ${smp.label} ${width}×${scale}`, async () => {
+              await prep(width, scale, false);
+              await openCard(smp.id);
+              await combo(`${smp.label} 접힘`, width, scale, 'inspector', TEXT_BUDGET_AREA_MAX.inspector!);
+              await expand();
+              await combo(`${smp.label} 펼침`, width, scale, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+            });
+      const FAV1 = presetById('baseline').build().favorites.find((f) => f.kind === 'complex')!;
+      const openFlow = async () => {
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(`cx:${FAV1.id}`)}` });
+        await waitFor(MAP);
+        await waitFor('[data-testid="interest-flow"] [data-testid="dash-sec-area"]', 20_000);
+        await sleep(600);
+      };
+      await step('P44 흐름 카드 ① 평형 정보 1280', async () => {
+        await prep(1280, 1, true);
+        await openFlow();
+        await combo('흐름 카드 ① 기본', 1280, 1, 'interest-flow', TEXT_BUDGET_AREA_MAX['interest-flow']!);
+        await expand();
+        await combo('흐름 카드 ① 평형 정보 펼침', 1280, 1, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+      });
+      await step('P44 캡처', async () => {
+        await prep(1280, 1, false);
+        await openCard(SAMPLES[0]!.id);
+        await evalJs(`document.querySelector('[data-testid="dash-sec-area"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(300);
+        await snap('p44-area-closed-1280.png', '은마 단지 카드: "왜 이 색이에요?" 아래 접힌 \'평형 정보\' 머리 줄(매매된 평형대 요약)');
+        await expand();
+        await snap('p44-area-open-eunma-1280.png', '은마 펼침: 거래된 전용면적 2줄 · 전용면적별 세대수 네 구간 · 공급면적 안내 · 전용면적 기준');
+        const my = await evalJs<number>(`document.querySelectorAll('[data-testid="area-my-band"]').length`);
+        await snap('p44-area-my-band-1280.png', `조건 평형대 30평대(기준 시나리오): 30평대 줄에만 글자 "내 평형대" ${my}곳(색·별 없음)`);
+        if (my <= 0) throw new Error('"내 평형대" 표시가 없어요(기준 시나리오 평형대 30평대)');
+        await prep(1280, 1, false);
+        await openCard(SAMPLES[1]!.id);
+        await expand();
+        await snap('p44-area-open-kapt-only-1280.png', '래미안 레벤투스: 최근 3년 거래 없음 · K-apt 세대 구성만');
+        await prep(1280, 1, false);
+        await openCard(SAMPLES[2]!.id);
+        await expand();
+        await snap('p44-area-open-rtms-1280.png', `${SAMPLES[2]!.label}: 거래 줄 7 + [더 보기], K-apt 칸 없음`);
+        await prep(1280, 1, true);
+        await openFlow();
+        await expand();
+        await snap('p44-area-flow-1280.png', '관심 단지 흐름 카드 ①: 같은 자리의 \'평형 정보\' 펼침("더 보기" 안에는 없음)');
+        await prep(900, 1.25, false);
+        await openCard(SAMPLES[0]!.id);
+        await expand();
+        await snap('p44-area-900-x1.25.png', '900px·아주 크게: 은마 평형 정보 펼침');
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        "# P44 단지 카드 '평형 정보'",
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p44`)가 잰다. 캡처는 docs/screens/review/p44-*.png(git에 넣지 않음).',
+        `검사: 단지 3곳(${SAMPLES.map((x) => `${x.label} \`${x.id}\``).join(' · ')}) × 접힘·펼침 × 900·1280·1440 × 글자 3단계 + 흐름 카드 ① 1280 = ${combos.length}건.`,
+        `가로 넘침 없음, 글자 예산(접힘 = 인스펙터 ${TEXT_BUDGET_AREA_MAX.inspector}자, 펼침 = area-info ${TEXT_BUDGET_AREA_MAX['area-info']}자, 흐름 카드 기본 ${TEXT_BUDGET_AREA_MAX['interest-flow']}자 — 이름·숫자·목록 데이터 제외).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'AREA_P44.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P44 평형 정보 문제 ${bad.length}건(docs/review/AREA_P44.md)`);
+      } else console.log(`P44 평형 정보 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {
