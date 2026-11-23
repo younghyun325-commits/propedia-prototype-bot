@@ -665,10 +665,17 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P43) **관심 단지 → 근처 중개사 → 대화 준비는 대시보드 카드다(D90~D97, docs/plan/P43-interest.md). 자료·계산은 P14·P18 것을 그대로 쓰고 화면만 바꾼다.** 문구는 src/lib/interestCopy.ts 한 곳.
   왼쪽 탭 동별 → **관심**(MapLeftTab 'favorites' 자리, 0개여도 보임) → 사업·고시 → 레이어. 관심 탭 숫자 = `selectComplexFitMap` 그대로, 정렬 담은 순 | 가나다, 빨강·회색도 남김, 빼기는 10초 되돌리기(`restoreFavoriteIn`).
   관심 단지를 고르면 인스펙터(`DashComplexBody`)가 흐름 카드 3장(src/features/interest/InterestFlow, 지연 묶음): ① 단지 확인 = DashAppCard `flow`(나머지 섹션은 지우지 않고 접힌 "더 보기") ② 근처 중개사 = P18 brokersNear(단지 안 → 같은 법정동,
-  **반경 규칙 없음 — 숫자를 만들지 않음**, D97 잠정), 가까운 순 하나(같은 거리 가나다), 7곳 + 더 보기, 펼친 동안만 지도 회색 점(`appLayer.brokerDots`, 번호 없음) ③ 대화 준비 = P18 defaultQuestions·buildCallScript 그대로,
+  **반경 규칙 없음 — 숫자를 만들지 않음**, D97 확정(P44)), 가까운 순 하나(같은 거리 가나다), 7곳 + 더 보기, 펼친 동안만 지도 회색 점(`appLayer.brokerDots`, 번호 없음) ③ 대화 준비 = P18 defaultQuestions·buildCallScript 그대로,
   체크 = 물어봤음(store `interestAsked`, **persist v12**), **돈 정보 기본 끔**(켜면 보유 자산을 quickStart ASSET_RANGES 구간으로만, 저장 안 함). 단계 표시 "n/3"만, 잠금 없음, 펼침은 uiPrefs `interestOpen`(단지별).
   지도 ★는 대시보드에서 핀이 그려진 단지에만, 레이어 탭 "관심 단지만 보기"(appLayer.interestOnly, 기본 끔). 중개사에 점수·평점·순위·추천·번호 라벨 없음. 관심 단지·체크는 링크·연결 코드·요청에 담지 않는다.
   은마 `demolish` 48동(D90, 높이 없는 건물은 바닥만), 모아타운은 비움(D91). AI 시트 닫기의 늦은 popstate가 다시 연 시트를 닫던 흔들림은 conditionUiStore가 back()의 seq를 기억해 막는다(tests/p43-flaky-close).
+- (P44) **평형 정보는 사실만 보여 준다(D98~D103, docs/plan/P44-area.md).** 자료 = `npm run build:areas`(네트워크 없음, 계산은 src/engine/areaInfo.ts 순수) → public/data/gangnam/complex-areas.json:
+  ① 거래된 전용면적(trades-matched·rents-matched, complexes.json `period`, 해제 제외, 원자료 ㎡를 **소수 둘째 자리로만** 합침 — 허용 오차를 만들지 않음, D99) ② K-apt 전용면적별 세대수 4칸(src/config/areaInfo.ts `KAPT_BUCKETS`,
+  평형대와 섞지 않음, 구간 뜻은 명세 원문 대조 전, D101) ③ 공급면적은 건축물대장이 available일 때만(지금 비움). 실행 시각 없음(멱등), gzip 40KB 이하, 검사 4가지(매매 합 = `trade_count_36m`, 평형대 ⊇ `area_bands`,
+  세대수 = `households`, areaBand(m2) = band)가 하나라도 다르면 쓰지 않는다. 가격·층은 넣지 않는다. **평 환산 숫자(㎡ ÷ 3.3)·"인기 평형"·"많이 팔린"·순위를 쓰지 않는다**(D100, tests/p44-area-words).
+  화면 = 대시보드 단지 카드 "왜 이 색이에요?" 아래 접힌 '평형 정보'(components/area/AreaInfoSection — 흐름 카드 ①도 같은 자리, 오피스텔·사업·필지 카드에는 없음), 머리 요약은 complexes.json `area_bands`(매매 기준)만으로
+  ("매매된 평형대 …"·"최근 3년 매매 없음"), 펼친 내용(AreaInfoBody, 지연 묶음)이 처음 펼칠 때 자료를 한 번 받는다(data/loadComplexAreas.ts = createJsonLoader, 세션 메모리, 새 fetch 자리 없음). '내 평형대'는 조건 평형대 칸이 사람·AI가 채운 값이고 아파트일 때만 글자로(D103).
+  문구는 src/lib/areaInfoCopy.ts 한 곳, 글자 예산 `area-info` 펼친 상태 120자(목록 줄·날짜는 data-role="name"). 판정·평형대 경계는 바꾸지 않는다(tests/p44-counts-unchanged).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -764,6 +771,9 @@ docs/plan/P41-mcp.md·P41-mcp-survey.md P41 링크 v2·도구 표·저장하지 
 api/_lib/connectStore.ts·api/connect/(index·status·take).ts P42 연결 코드 저장소 어댑터(Memory·Upstash REST)·함수. src/mcp/connect.ts(발급·받기·send_conditions·HTTP), src/lib/connectClient.ts(앱 쪽), components/conditions/ConnectCodeTab.tsx
 src/domain/dongNames.ts·src/lib/josa.ts P42 동 이름 표·조사. scripts/mcp/checkRemote.ts(mcp:check-remote)·devServer.ts(개발·미리보기 /api/mcp·/api/connect*), scripts/review/size-report.ts(size:report)
 docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 법·흐름·저장·횟수·결과 문장, 고치기 전 조사
+scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
+src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
+src/components/area/       P44 단지 카드 '평형 정보'(AreaInfoSection 접힌 머리 · AreaInfoBody 펼친 내용, 지연 묶음). docs/plan/P44-area.md·P44-area-survey.md
 src/features/interest/     P43 관심 탭(InterestTab)·흐름 카드(InterestFlow)·자료(useInterestData)·대화 준비 계산(talkModel)·줄 누르기(interestNav). src/lib/interestCopy.ts 문구. docs/plan/P43-interest.md·P43-interest-survey.md
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
@@ -907,7 +917,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:rent-ranges`         | P12 동네 전월세 범위(최근 12개월 신규, 시점 보정 없음) → gangnam/rent-ranges.json(gzip 30KB 이하)                                                              |
 | `npm run build:officetels`          | 오피스텔 단지 묶기 → officetels-complexes.json(면적 구간 분포 출력)                                                                                            |
 | `npm run build:officetel-estimates` | 오피스텔 지수 선택·추정·범위 보정 → officetel-estimates.json, index.json officetel                                                                             |
-| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges → fetch:education → build:education |
+| `npm run fetch:gangnam`             | 수집 → build:coords → match → load:official → build:gangnam → build:estimates → build:officetels → build:officetel-estimates → build:rents → build:rent-ranges → fetch:education → build:education → build:areas(P44) |
 | `npm run fetch:indices`             | P16 ECOS KOSPI 월말 종가·원/달러 말일 → data-src/manual/indices-raw/(gitignore), 공표값·일 표 대조 실패 시 쓰지 않음 |
 | `npm run build:indices`             | P16 원자료 → public/data/indices.json(통계·출처만, gzip 5KB 이하). `fetch:rates` 끝에 fetch:indices·build:indices가 붙어 있다 |
 | `npm run fetch:education`           | P17 학교·통학구역·도서관(data.go.kr 내려받기, 키 없음)·학원(상가정보, DATA_GO_KR_API_KEY) → data-src/manual/education-raw/(gitignore) |
@@ -924,6 +934,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:register`            | P34 건축HUB 건축물대장(표제부·총괄표제부·전유공용면적) → data-src/derived/building-register-cache/(git 제외). 단지 PNU만 보냄, 캐시 있으면 안 부름(`-- --refresh`), 호출량 제한·키 문제면 멈추고 이어 받기 |
 | `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
+| `npm run build:areas`               | P44 거래 매칭 파일·K-apt 기본 정보 캐시·complexes.json·complex-units.json → gangnam/complex-areas.json(네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 sha256). 맞춰 볼 숫자 4가지가 다르거나 gzip 40KB 넘으면 쓰지 않고 exit 1. `fetch:gangnam` 맨 끝에 붙어 있다 |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
 | `npm run future:fixture`            | P37 가상 예시 모드 자료(tests/fixtures/future-view → out/*.fixture.*, future:build와 같은 검사). build:review가 먼저 돌린다 |
 | `npm run build:mcp`                 | P41 src/mcp/entry.ts를 esbuild로 묶어 api/_lib/mcpBundle.js(저장소에 넣음, SDK·zod 제외, 브라우저 전용 코드가 묶이면 실패). `-- --check`면 쓰지 않고 같은지만 |
@@ -1154,7 +1165,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P41 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속(첫 방문 3문항·고시 세대수 후보·사업 숫자 메모)** ← 완료(2026-11-21, 배포 없음, 결정 D62~D70 확정(영현 위임), 새 관문 없음)
 - **P42 내 AI로 채우기 ②(6자리 연결 코드·send_conditions·저장소 어댑터) + 은마 도형 후속(D71 확정·고시 8쪽 철거 35동) + P41 후속(의존성·자료 받기·배포 뒤 확인·동 이름 표·조사·묶음 해시·크기 보고)** ← 완료(2026-11-22, 배포 없음, 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음)
 - **P42d AI가 맥락에서 추론해 조건을 최대한 채우기(basis·why·persist v11·'AI가 추론'·새 안내문·보내기 60회) + P42 후속(흔들리는 테스트 원인·철거 후보 실제 겹침)** ← 완료(2026-11-22, 배포 없음, 결정 D81~D85 확정, 새 관문 없음)
-- **P43 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드(관심 탭·흐름 카드 3장·persist v12) + P42d 후속(은마 철거 48동·흔들리는 닫기 테스트)** ← 완료(2026-11-23, 결정 D90~D96 확정(영현 위임)·D97 잠정, 새 관문 없음)
+- **P43 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드(관심 탭·흐름 카드 3장·persist v12) + P42d 후속(은마 철거 48동·흔들리는 닫기 테스트)** ← 완료(2026-11-23, 결정 D90~D96 확정(영현 위임)·D97 확정(P44), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
