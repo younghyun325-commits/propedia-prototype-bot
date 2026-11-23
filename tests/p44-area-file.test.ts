@@ -28,7 +28,7 @@ describe('P44 complex-areas.json', () => {
     expect(zlib.gzipSync(Buffer.from(raw), { level: 9 }).length).toBeLessThanOrEqual(40_000);
   });
   it('역삼자이 K-apt 104·156·148·0·408, 은마 평형대 ⊇ 20·30', () => {
-    expect(file.complexes['kapt:A10027474']!.kapt).toEqual({ le60: 104, le85: 156, le135: 148, gt135: 0, households: 408, sum_mismatch: false });
+    expect(file.complexes['kapt:A10027474']!.kapt).toEqual({ le60: 104, le85: 156, le135: 148, gt135: 0, households: 408, sum_mismatch: false, check: 'match' });
     const eunma = new Set(file.complexes['kapt:A13583507']!.areas.map((a) => a.band));
     expect(eunma.has('20') && eunma.has('30')).toBe(true);
   });

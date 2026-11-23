@@ -27,6 +27,10 @@ export const KaptAreasSchema = z.strictObject({
   households: z.number().int().nonnegative(),
   /** 네 칸 합 ≠ 세대수(값은 그대로) */
   sum_mismatch: z.boolean(),
+  /** P44R D104 네 칸이 거래된 전용면적과 맞는지(값은 그대로, 보여 주는 방식만 바뀜) */
+  check: z.enum(['match', 'mismatch', 'unchecked', 'empty']),
+  /** check가 mismatch일 때만: zero_bucket(거래된 면적이 0세대 칸에) · largest_bucket_untraded(가장 많은 칸에 거래 없음) */
+  reason: z.enum(['zero_bucket', 'largest_bucket_untraded']).optional(),
 });
 export type KaptAreas = z.infer<typeof KaptAreasSchema>;
 
@@ -50,6 +54,12 @@ export const ComplexAreasFileSchema = z.strictObject({
     complexes_with_kapt: z.number().int(),
     kapt_sum_mismatch: z.number().int(),
     kapt_all_zero: z.number().int(),
+    kapt_check: z.strictObject({
+      match: z.number().int(),
+      mismatch: z.number().int(),
+      unchecked: z.number().int(),
+      empty: z.number().int(),
+    }),
     rows: z.number().int(),
     cancelled_excluded: z.strictObject({ sale: z.number().int(), rent: z.number().int() }),
   }),

@@ -620,7 +620,9 @@ async function main(): Promise<void> {
           while (!(await evalJs<boolean>(ready)) && Date.now() - t1 < 25_000) await sleep(250);
           await sleep(screen.id === 'S13' ? 2000 : 600);
           if (DASHBOARD && screen.id === 'S13') {
-            await evalJs(`document.querySelector('[data-testid="dash-sec-price-head"]')?.click(); true`);
+            // P44R: 시나리오 1의 선택 단지는 관심 단지라 P43부터 흐름 카드 ①이고, '추정 시세'는 접힌 "더 보기"(flow-more) 안에 있다.
+            // 예전에는 dash-sec-price-head만 눌러 아무것도 펼치지 못해 ? 버튼이 0개였다(TERM_P29 S13 "열지 못함"). 열린 것은 다시 누르지 않는다.
+            await evalJs(TERM_S13_EXPAND);
             await sleep(500);
           }
           const r = await evalJs<TermShotRow['probe']>(TERM_DIALOG_PROBE);
@@ -2672,7 +2674,7 @@ async function main(): Promise<void> {
         await sleep(300);
         await snap('p44-area-closed-1280.png', '은마 단지 카드: "왜 이 색이에요?" 아래 접힌 \'평형 정보\' 머리 줄(매매된 평형대 요약)');
         await expand();
-        await snap('p44-area-open-eunma-1280.png', '은마 펼침: 거래된 전용면적 2줄 · 전용면적별 세대수 네 구간 · 공급면적 안내 · 전용면적 기준');
+        await snap('p44-area-open-eunma-1280.png', '은마 펼침: 거래된 전용면적 2줄 · 전용면적별 세대수(P44R: 맞지 않아 접힘) · 공급면적 안내 · 전용면적 기준');
         const my = await evalJs<number>(`document.querySelectorAll('[data-testid="area-my-band"]').length`);
         await snap('p44-area-my-band-1280.png', `조건 평형대 30평대(기준 시나리오): 30평대 줄에만 글자 "내 평형대" ${my}곳(색·별 없음)`);
         if (my <= 0) throw new Error('"내 평형대" 표시가 없어요(기준 시나리오 평형대 30평대)');
@@ -2692,6 +2694,41 @@ async function main(): Promise<void> {
         await openCard(SAMPLES[0]!.id);
         await expand();
         await snap('p44-area-900-x1.25.png', '900px·아주 크게: 은마 평형 정보 펼침');
+      });
+      // P44R D104 전용면적별 세대수 네 상태(1280 × 보통): 은마 mismatch 기본·[자료 그대로 보기] 펼침, empty(id 순 첫 곳), 래미안 레벤투스 unchecked
+      const kaptFile = areaFile as unknown as { complexes: Record<string, { kapt?: { check: string } }> };
+      const emptyId = Object.keys(kaptFile.complexes)
+        .filter((id) => kaptFile.complexes[id]!.kapt?.check === 'empty')
+        .sort()[0]!;
+      const kaptState = async (want: string) => {
+        const got = await evalJs<string | null>(`document.querySelector('[data-testid="area-info-kapt"]')?.getAttribute('data-kapt-check') ?? null`);
+        if (got !== want) throw new Error(`세대 구성 상태가 ${want}가 아니에요(${got})`);
+        await evalJs(`document.querySelector('[data-testid="area-info-kapt"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(300);
+      };
+      await step('P44R 세대 구성 네 상태 1280', async () => {
+        await prep(1280, 1, false);
+        await openCard(SAMPLES[0]!.id);
+        await expand();
+        await kaptState('mismatch');
+        await combo('P44R 은마 mismatch 기본', 1280, 1, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+        await snap('p44r-area-eunma-mismatch-1280.png', '은마(mismatch): 세대 구성 네 줄을 접고 "면적 구간이 거래된 전용면적과 맞지 않아요" + [자료 그대로 보기]');
+        await click('[data-testid="area-kapt-show-raw"]', 400);
+        await kaptState('mismatch');
+        await combo('P44R 은마 자료 그대로 보기 펼침', 1280, 1, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+        await snap('p44r-area-eunma-raw-1280.png', '은마 [자료 그대로 보기] 펼침: 네 줄(자료 그대로) + "자료 값 그대로예요."');
+        await prep(1280, 1, false);
+        await openCard(emptyId);
+        await expand();
+        await kaptState('empty');
+        await combo(`P44R empty \`${emptyId}\``, 1280, 1, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+        await snap('p44r-area-empty-1280.png', `세대 구성 값이 빈 단지(empty, \`${emptyId}\`): 0세대 네 줄 없이 한 줄`);
+        await prep(1280, 1, false);
+        await openCard(SAMPLES[1]!.id);
+        await expand();
+        await kaptState('unchecked');
+        await combo('P44R 래미안 레벤투스 unchecked', 1280, 1, 'area-info', TEXT_BUDGET_AREA_MAX['area-info']!);
+        await snap('p44r-area-unchecked-1280.png', '래미안 레벤투스(unchecked): 네 줄 + "거래 자료가 없어 면적 기준을 맞춰 보지 못했어요."');
       });
       const bad = combos.filter((c) => c.problems.length);
       const md = [
@@ -2905,11 +2942,38 @@ export const termShotFile = (x: TermShot) => `p29-term-${x.screen}-${x.width}-x$
 export interface TermShotRow extends TermShot {
   probe: { id: string | null; left: number; right: number; top: number; bottom: number; iw: number; ih: number } | null;
 }
-/** 본문(지도는 왼쪽 패널·인스펙터 포함)의 첫 ? 버튼을 눌러 설명 창을 연다 */
+/**
+ * P44R S13 대시보드 단지 카드: 접힌 "더 보기"(흐름 카드, flow-more)와 '추정 시세'(dash-sec-price)를 차례로 펼친다(이미 열린 것은 그대로).
+ * Accordion 머리 = `${testId}-head`, 열림 = 섹션의 data-open="1".
+ */
+export const TERM_S13_EXPAND = `(async () => {
+  for (const id of ['flow-more', 'dash-sec-price']) {
+    const sec = document.querySelector('[data-testid="' + id + '"]');
+    const head = document.querySelector('[data-testid="' + id + '-head"]');
+    if (head && !(sec && sec.getAttribute('data-open') === '1')) {
+      head.click();
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+  return true;
+})()`;
+/**
+ * 본문(지도는 왼쪽 패널·인스펙터 포함)에서 **화면 안에 보이고 누를 수 있는 첫 ? 버튼**을 눌러 설명 창을 연다(P44R: 접힌 곳·가려진 버튼은 건너뜀).
+ * 누를 수 있음 = 가운데 점의 맨 위 요소가 그 버튼(또는 그 안)이다.
+ */
 export const TERM_DIALOG_PROBE = `(() => {
-  const b = document.querySelector('main [data-testid^="term-btn-"]');
+  const all = [...document.querySelectorAll('main [data-testid^="term-btn-"]')];
+  const usable = (b) => {
+    b.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = b.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+    const top = document.elementFromPoint(x, y);
+    return !!top && (top === b || b.contains(top));
+  };
+  const b = all.find(usable);
   if (!b) return null;
-  b.scrollIntoView({ block: 'center', inline: 'nearest' });
   b.click();
   return { id: b.getAttribute('data-testid'), left: 0, right: 0, top: 0, bottom: 0, iw: innerWidth, ih: innerHeight };
 })()`;

@@ -43,9 +43,10 @@ describe('P44 엔진: 평형 자료 만들기', () => {
   });
 
   it('K-apt 네 칸 그대로, 합 불일치 표시, 네 칸 모두 0, 칸이 비면 세대 구성 없음', () => {
-    expect(f.complexes['kapt:A']!.kapt).toEqual({ le60: 104, le85: 156, le135: 148, gt135: 0, households: 408, sum_mismatch: false });
+    // P44R: check 칸이 더해짐(값은 그대로)
+    expect(f.complexes['kapt:A']!.kapt).toEqual({ le60: 104, le85: 156, le135: 148, gt135: 0, households: 408, sum_mismatch: false, check: 'match' });
     expect(f.complexes['kapt:B']!.kapt!.sum_mismatch).toBe(true);
-    expect(f.complexes['kapt:D']).toEqual({ areas: [], kapt: { le60: 0, le85: 0, le135: 0, gt135: 0, households: 0, sum_mismatch: false } });
+    expect(f.complexes['kapt:D']).toEqual({ areas: [], kapt: { le60: 0, le85: 0, le135: 0, gt135: 0, households: 0, sum_mismatch: false, check: 'empty' } });
     expect(f.complexes['kapt:E']).toBeUndefined(); // 거래 없음 + 세대 구성 없음 → 파일에 없음
     expect(kaptAreasOf(undefined)).toBeNull();
     expect(f.stats).toMatchObject({ complexes_with_areas: 3, complexes_with_kapt: 3, kapt_sum_mismatch: 1, kapt_all_zero: 1, rows: 6 });

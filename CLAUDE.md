@@ -353,7 +353,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P20 C) 화면 간 숫자 일치는 숨은 표식 components/NumMark.tsx(est-range·funds·jeonse-median·wolse-range·loan-limit, 원 단위)를 같은 값이 보이는 모든 곳에 두고
   tests/cross-screen-numbers.test.tsx가 대조한다. 자료 불러오기 실패는 로더가 src/store/dataErrors.ts에 남기고 AppShell DataErrorBanner가 "자료를 불러오지 못했어요 + 자료 이름 + 다시 시도",
   라우트 오류는 components/RouteError.tsx(errorElement). 저장값 손상은 src/store/recovery.ts(깨진 JSON·모르는 필드·누락·미래 버전 → 형식이 맞는 부분만, 원본은
-  `propedia-backup-손상-<시각>` 키 하나, 안내 한 번). 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
+  `propedia-backup-손상-<시각>` 키 하나, 안내 한 번, 콘솔 `[recovery] reason=…` 한 줄 — 키 이름·버전만). **저장값이 없으면(처음 방문) 안내하지 않는다**(zustand persist가 merge(undefined)를 부름, P44R B2).
+  store 최상위 키를 더하면 `salvageState`의 `known`도 — tests/p44r-recovery. 접근성은 tests/a11y.test.tsx(axe, 색 대비는 jsdom이라 끔). 용어는 `npm run review:terms`(보고만, 자동으로 바꾸지 않음).
 - (P20 D·E) docs/screens/review/*.png는 git에 넣지 않는다(INDEX.md만). 배포 관문은 data-src/release-gates.yaml(H-01~H-14 + P24 H-51, 영현님만 confirmed로 바꿈. P24에 H-03 confirmed) + `npm run check:release`
   (열린 관문이면 실패, 일반 test·CI에 넣지 않음). (P21 A) `npm run build:brokers`는 H-03이 open(또는 관문 파일을 못 읽음)이면 기본으로 대표자 필드를 뺀다(`repModeFor`, 넣으려면 `--with-rep`), confirmed면 넣는다(`--no-rep`으로 뺄 수 있음). 공개 brokers-detail.json은 지금 [주소, 상태]만.
   (P24 C) H-03 note의 결정이 '표시하지 않음'(D7-a)이면 confirmed여도 늘 뺀다(`--with-rep`도 무시, `REP_HIDDEN_DECISION`). 자료 이용 조건은 H-51로 나눴다.
@@ -676,6 +677,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   화면 = 대시보드 단지 카드 "왜 이 색이에요?" 아래 접힌 '평형 정보'(components/area/AreaInfoSection — 흐름 카드 ①도 같은 자리, 오피스텔·사업·필지 카드에는 없음), 머리 요약은 complexes.json `area_bands`(매매 기준)만으로
   ("매매된 평형대 …"·"최근 3년 매매 없음"), 펼친 내용(AreaInfoBody, 지연 묶음)이 처음 펼칠 때 자료를 한 번 받는다(data/loadComplexAreas.ts = createJsonLoader, 세션 메모리, 새 fetch 자리 없음). '내 평형대'는 조건 평형대 칸이 사람·AI가 채운 값이고 아파트일 때만 글자로(D103).
   문구는 src/lib/areaInfoCopy.ts 한 곳, 글자 예산 `area-info` 펼친 상태 120자(목록 줄·날짜는 data-role="name"). 판정·평형대 경계는 바꾸지 않는다(tests/p44-counts-unchanged).
+- (P44R D104) **K-apt 세대 구성은 거래된 전용면적과 맞는지 단지마다 `kapt.check`로 본다**(engine/areaInfo `kaptCheck`, 칸 경계 `KAPT_BUCKETS.max` — 숫자 문턱 없음): empty(합 0) → 한 줄 / unchecked(거래 없음) → 네 줄 + 안내 /
+  mismatch((가) 거래 면적이 0세대 칸에 · (나) 가장 많은 칸에 거래 없음) → 네 줄을 접고 안내 + [자료 그대로 보기](펼침 저장 안 함) / match → 그대로. 원자료 네 칸 값은 바꾸지 않는다(tests/p44r-kapt-file).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1167,6 +1170,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P42d AI가 맥락에서 추론해 조건을 최대한 채우기(basis·why·persist v11·'AI가 추론'·새 안내문·보내기 60회) + P42 후속(흔들리는 테스트 원인·철거 후보 실제 겹침)** ← 완료(2026-11-22, 배포 없음, 결정 D81~D85 확정, 새 관문 없음)
 - **P43 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드(관심 탭·흐름 카드 3장·persist v12) + P42d 후속(은마 철거 48동·흔들리는 닫기 테스트)** ← 완료(2026-11-23, 결정 D90~D96 확정(영현 위임)·D97 확정(P44), 새 관문 없음)
 - **P44 단지 카드 '평형 정보'(거래된 전용면적·전용면적별 세대수, build:areas 네트워크 없음) + P43 후속(D97 확정)** ← 완료(2026-11-24, 결정 D98~D103 확정(영현 위임), 새 관문 없음, 공급면적은 건축물대장 대기)
+- **P44R K-apt 세대 구성 맞춰 보기(D104) + P29 S13 쉬운 설명 창 검사 고침 + 처음 방문 저장 복구 안내 고침** ← 완료(2026-11-24, 결정 D104 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1856,3 +1860,14 @@ D(P44b): 대시보드 단지 카드 "왜 이 색이에요?" 아래 '평형 정�
 해석: 접힌 요약은 complexes.json `area_bands`(매매 기준)만 쓸 수 있어 지시 문구 "거래된 평형대"·"최근 3년 거래 없음"을 "매매된 평형대"·"최근 3년 매매 없음"으로 바꿨다(전월세만 있는 K-apt 18곳에서 틀린 말이 돼서).
 K-apt 안내는 글자 예산 때문에 "이 구간은 평형대와 경계가 달라요(원문 확인 전)."(자료 이름은 바로 아래 출처 줄). **은마는 거래된 전용 76.79·84.43㎡인데 K-apt 85~135㎡ 4,400세대** — 칸 기준이 단지마다 다를 수 있어 영현 확인(D101).
 '내 평형대'는 기본값·답에서 정함(derived)이면 표시하지 않는다. 편집 도구 밖 방법으로 고친 저장소 파일 0개, 임시 파일 없음(확인용 stash 두 번 — P44a 상태 검증·415b700 P29 확인, 모두 되돌림).
+
+**2026-11-24 · P44R** — K-apt 세대 구성 맞춰 보기 + P29 S13 검사 + 운영 저장 복구 안내. 시작: 7aa1aa4(= origin/main = origin/v3-mcp), git 깨끗(영현 자료 커밋 없음).
+A(D104): `kaptBucketOf`·`kaptCheck`(engine/areaInfo, 경계 `KAPT_BUCKETS.max` 60·85·135·null), build:areas가 `kapt.check`·`reason`·`stats.kapt_check`. match 205 · mismatch 3(은마 (나) 85~135 · 압구정 현대(10,13,14차) (나) 60~85 ·
+역삼동월드메르디앙 (가) 60~85) · unchecked 7 · empty 12 = 지시 기대값 표와 같음. 원자료 네 칸 합계 그대로, 두 번 돌려 sha256 7339abfb…fa2f 같음, gzip 30.2 → 30.4KB. 카드: mismatch 접힘 + [자료 그대로 보기], unchecked 안내, empty 한 줄.
+글자 area-info 은마 접힘 114 · 펼침 118 · empty 100 · unchecked 114(/120) — 지시 문장 "자료에 적힌 값 그대로예요."는 121자라 "자료 값 그대로예요."로 줄임.
+B: **날짜가 아니라 P43b 코드 변화**가 원인 — TERM_P29.md 이력에서 P40c(926d65a)까지 통과, P43c(415b700) 커밋 보고서부터 이미 "열지 못함"(P43 "실패 0"은 단계 예외 수만 본 것). 시나리오 1 선택 단지가 관심 단지라 흐름 카드 ①이고 '추정 시세'가
+접힌 "더 보기"(flow-more) 안이라, 검사가 누르던 dash-sec-price-head가 없어 본문 ? 버튼이 0개였다. 검사 쪽 고침: "더 보기" → '추정 시세' 차례로 펼침(TERM_S13_EXPAND), "화면 안에 보이고 누를 수 있는 첫 ? 버튼"(elementFromPoint). S06도 크기 0 버튼(dsr, 창 8,8) 대신 보이는 mortgage를 연다.
+B2: 운영 노란 띠 원인 = zustand 5.1.0 persist가 저장값이 없을 때(처음 방문·저장소 빈 브라우저)도 merge(undefined)를 부르고 salvageState가 '(전체)'를 버린 것으로 세어 **처음 방문마다** "살릴 수 있는 기록은 없었어요"(P20부터, 테스트는 늘 저장값을 미리 넣어 놓침, 옛 코드로 재현).
+recoveringMerge가 undefined면 그대로, known 키·v9·v10·v11 옮기기·프로필 zod는 원인 아님(테스트). 안내가 뜰 때 콘솔 `[recovery] reason=… backup=…` 한 줄(키 이름·버전만). persist 버전 그대로 v12.
+끝: 테스트 2,721 + 1 건너뜀(+30, 새 5파일 30번 반복 실패 0), lint 0/29, verify 158.1·153.7·146.0초(부하 1.6~2.7코어), review:screens 438단계 1,483.2초 실패 0, 엔트리 30.60·첫 화면 110.01·지도 332.79KB, mcpBundle 198.25KB 그대로,
+check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53). 결정 D104 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개, stash 1회(B2 재현, 되돌림).

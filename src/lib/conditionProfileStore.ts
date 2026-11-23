@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import { useAnalysisStore, useSections, type AnalysisSections, type FundingInput } from '../store/analysis';
-import { backupRaw, useRecoveryNotice } from '../store/recovery';
+import { backupRaw, logRecovery, useRecoveryNotice } from '../store/recovery';
 import { applyChanges, capHistory, revertBatch } from '../engine/conditions/merge';
 import {
   BASIS,
@@ -99,7 +99,7 @@ const blankOf = (s: AnalysisSections, now: string) => (key: string) => (fieldDef
 
 const damaged = (raw: unknown) => {
   try {
-    backupRaw(JSON.stringify({ conditionProfile: raw }));
+    logRecovery('condition-profile-schema', backupRaw(JSON.stringify({ conditionProfile: raw })));
   } catch {
     /* 백업 실패해도 화면은 그대로 */
   }

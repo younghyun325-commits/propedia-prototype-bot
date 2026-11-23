@@ -6,11 +6,13 @@
  * 저장소 안 자료에서 명세를 찾지 못해 **명세 원문 대조 전**이다(docs/plan/P44-area-survey.md 3절). 웹 검색으로 채우지 않는다.
  */
 export const KAPT_BUCKETS = [
-  { key: 'le60', field: 'kaptMparea60', label: '60㎡ 이하' },
-  { key: 'le85', field: 'kaptMparea85', label: '60~85㎡' },
-  { key: 'le135', field: 'kaptMparea135', label: '85~135㎡' },
-  { key: 'gt135', field: 'kaptMparea136', label: '135㎡ 초과' },
+  { key: 'le60', field: 'kaptMparea60', label: '60㎡ 이하', max: 60 },
+  { key: 'le85', field: 'kaptMparea85', label: '60~85㎡', max: 85 },
+  { key: 'le135', field: 'kaptMparea135', label: '85~135㎡', max: 135 },
+  { key: 'gt135', field: 'kaptMparea136', label: '135㎡ 초과', max: null },
 ] as const;
+// P44R D104: max = 구간 위 경계(이 값은 아래 구간에 넣는다 — 60 이하 · 60 초과 85 이하 · 85 초과 135 이하 · 135 초과, null = 위 끝 없음).
+// 거래된 전용면적이 어느 칸에 들어가는지 맞춰 볼 때만 쓴다(engine/areaInfo kaptBucketOf). 숫자를 다른 곳에 다시 쓰지 않는다.
 
 export type KaptBucketKey = (typeof KAPT_BUCKETS)[number]['key'];
 

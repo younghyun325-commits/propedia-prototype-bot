@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './lib/env';
 import { P, derivedFile, readJson, relPath, writeJsonAtomic } from './gangnam/common';
-import { areaStatsTable, buildComplexAreas, checkComplexAreas, type AreaTradeIn, type KaptBasisIn } from '../src/engine/areaInfo';
+import { areaStatsTable, buildComplexAreas, checkComplexAreas, kaptCheck, type AreaTradeIn, type KaptBasisIn } from '../src/engine/areaInfo';
 import { ComplexAreasFileSchema } from '../src/data/complexAreas';
 
 export const COMPLEX_AREAS = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-areas.json');
@@ -36,6 +36,7 @@ interface ComplexRow {
   households: number | null;
   trade_count_36m: number;
   area_bands: string[];
+  name?: string;
 }
 interface ComplexesFileIn {
   sources: Src[];
@@ -120,6 +121,20 @@ function main() {
   console.log(`| K-apt 캐시 없음 | ${kaptMissing} |`);
   console.log(`| 해제 제외(매매 · 전월세) | ${file.stats.cancelled_excluded.sale} · ${file.stats.cancelled_excluded.rent} |`);
   console.log(`| 크기 원본 · gzip -9 | ${(Buffer.byteLength(body) / 1000).toFixed(1)}KB · ${(gz / 1000).toFixed(1)}KB |`);
+  const kc = file.stats.kapt_check;
+  console.log(`| K-apt 맞춰 보기 match · mismatch · unchecked · empty (D104) | ${kc.match} · ${kc.mismatch} · ${kc.unchecked} · ${kc.empty} |`);
+  const names = new Map(cx.complexes.map((c) => [c.complex_id, c.name ?? c.complex_id]));
+  const mism = Object.entries(file.complexes).filter(([, e]) => e.kapt?.check === 'mismatch');
+  if (mism.length) {
+    console.log('\nK-apt 세대 구성이 거래된 전용면적과 맞지 않는 단지(D104, 값은 그대로)');
+    console.log('| 단지 | 세대수 | 60 이하 · 60~85 · 85~135 · 135 초과 | 거래된 전용면적(㎡) | 까닭 · 칸 |\n|---|---:|---|---|---|');
+    for (const [id, e] of mism) {
+      const k = e.kapt!;
+      const r = kaptCheck(k, e.areas);
+      const traded = e.areas.filter((a) => a.sale + a.rent > 0).map((a) => a.m2).join(' · ');
+      console.log(`| ${names.get(id)} \`${id}\` | ${k.households} | ${k.le60} · ${k.le85} · ${k.le135} · ${k.gt135} | ${traded} | ${k.reason} · ${r.buckets.join(',')} |`);
+    }
+  }
 
   if (problems.length) {
     console.error(`\n맞춰 볼 숫자가 달라 쓰지 않았어요(${problems.length}건):`);

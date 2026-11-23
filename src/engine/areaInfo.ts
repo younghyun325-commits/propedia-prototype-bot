@@ -8,7 +8,7 @@
  * 가격·층·거래 방식은 넣지 않는다. 실행 시각을 넣지 않아 같은 입력이면 같은 결과(키 순서 고정).
  */
 import { areaBand, AREA_BANDS, type AreaBand } from './areaBand';
-import { KAPT_BUCKETS } from '../config/areaInfo';
+import { KAPT_BUCKETS, type KaptBucketKey } from '../config/areaInfo';
 import type { AreaRow, ComplexAreasEntry, ComplexAreasFile, KaptAreas } from '../data/complexAreas';
 
 export interface AreaTradeIn {
@@ -63,7 +63,7 @@ interface Acc {
 }
 
 /** K-apt 네 칸 → 결과 칸(하나라도 숫자가 아니면 null — 지어내지 않는다) */
-export function kaptAreasOf(item: KaptBasisIn | undefined): KaptAreas | null {
+export function kaptAreasOf(item: KaptBasisIn | undefined): KaptAreasRaw | null {
   if (!item) return null;
   const vals = KAPT_BUCKETS.map((b) => item[b.field]);
   const hh = item.kaptdaCnt;
@@ -74,8 +74,48 @@ export function kaptAreasOf(item: KaptBasisIn | undefined): KaptAreas | null {
   return { le60: le60!, le85: le85!, le135: le135!, gt135: gt135!, households: hh, sum_mismatch: sum !== hh };
 }
 
+/** K-apt 네 칸 원자료(맞춰 보기 전) */
+export type KaptAreasRaw = Omit<KaptAreas, 'check' | 'reason'>;
+
 /** 네 칸이 모두 0인지(세대수도 0으로 오는 자료 — 화면은 값 그대로 + 안내) */
-export const kaptAllZero = (k: KaptAreas): boolean => k.le60 + k.le85 + k.le135 + k.gt135 === 0;
+export const kaptAllZero = (k: Pick<KaptAreas, KaptBucketKey>): boolean => k.le60 + k.le85 + k.le135 + k.gt135 === 0;
+
+/** P44R D104 전용면적이 들어가는 K-apt 칸(경계값은 아래 칸, KAPT_BUCKETS.max만 읽는다) */
+export function kaptBucketOf(m2: number): KaptBucketKey {
+  for (const b of KAPT_BUCKETS) if (b.max === null || m2 <= b.max) return b.key;
+  return KAPT_BUCKETS[KAPT_BUCKETS.length - 1]!.key;
+}
+
+export type KaptCheck = 'match' | 'mismatch' | 'unchecked' | 'empty';
+export type KaptCheckReason = 'zero_bucket' | 'largest_bucket_untraded';
+export interface KaptCheckResult {
+  check: KaptCheck;
+  /** mismatch일 때만 */
+  reason?: KaptCheckReason;
+  /** mismatch일 때 문제 칸: zero_bucket = 거래가 있는데 0세대인 칸, largest_bucket_untraded = 세대수가 가장 많은 칸(같으면 모두) */
+  buckets: KaptBucketKey[];
+}
+
+/**
+ * P44R D104 K-apt 네 칸이 거래된 전용면적과 맞는지(순수). 숫자 문턱을 새로 만들지 않고 두 가지 사실만 본다.
+ *  empty: 네 칸 합 0 · unchecked: 거래된 전용면적이 없음(매매·전월세 합쳐 1건 이상인 줄)
+ *  mismatch (가) 거래된 면적이 0세대 칸에 들어감 → zero_bucket(둘 다면 이쪽)
+ *           (나) 세대수가 가장 많은 칸(같으면 그 칸들 어느 것에도)에 거래된 면적이 없음 → largest_bucket_untraded
+ *  match: 그 밖
+ */
+export function kaptCheck(kapt: Pick<KaptAreas, KaptBucketKey>, areas: readonly Pick<AreaRow, 'm2' | 'sale' | 'rent'>[]): KaptCheckResult {
+  if (kaptAllZero(kapt)) return { check: 'empty', buckets: [] };
+  const traded = areas.filter((a) => a.sale + a.rent > 0);
+  if (!traded.length) return { check: 'unchecked', buckets: [] };
+  const used = new Set(traded.map((a) => kaptBucketOf(a.m2)));
+  const keys = KAPT_BUCKETS.map((b) => b.key);
+  const zero = keys.filter((k) => used.has(k) && kapt[k] === 0);
+  if (zero.length) return { check: 'mismatch', reason: 'zero_bucket', buckets: zero };
+  const max = Math.max(...keys.map((k) => kapt[k]));
+  const top = keys.filter((k) => kapt[k] === max);
+  if (!top.some((k) => used.has(k))) return { check: 'mismatch', reason: 'largest_bucket_untraded', buckets: top };
+  return { check: 'match', buckets: [] };
+}
 
 export function buildComplexAreas(inp: BuildAreasInput): ComplexAreasFile {
   const ids = new Set(inp.complexIds);
@@ -117,6 +157,7 @@ export function buildComplexAreas(inp: BuildAreasInput): ComplexAreasFile {
   let mismatch = 0;
   let allZero = 0;
   let rows = 0;
+  const kaptChecks: Record<KaptCheck, number> = { match: 0, mismatch: 0, unchecked: 0, empty: 0 };
   for (const id of [...ids].sort()) {
     const byArea = per.get(id);
     const areas: AreaRow[] = byArea
@@ -124,7 +165,13 @@ export function buildComplexAreas(inp: BuildAreasInput): ComplexAreasFile {
           .sort((x, y) => x[0] - y[0])
           .map(([m2, a]) => ({ m2, band: areaBand(m2), sale: a.sale, rent: a.rent, last_sale: a.last_sale, last_rent: a.last_rent }))
       : [];
-    const kapt = kaptAreasOf(inp.kapt.get(id));
+    const kaptRaw = kaptAreasOf(inp.kapt.get(id));
+    let kapt: KaptAreas | null = null;
+    if (kaptRaw) {
+      const r = kaptCheck(kaptRaw, areas);
+      kapt = r.reason ? { ...kaptRaw, check: r.check, reason: r.reason } : { ...kaptRaw, check: r.check };
+      kaptChecks[r.check] += 1;
+    }
     if (!areas.length && !kapt) continue;
     const entry: ComplexAreasEntry = kapt ? { areas, kapt } : { areas };
     complexes[id] = entry;
@@ -148,6 +195,7 @@ export function buildComplexAreas(inp: BuildAreasInput): ComplexAreasFile {
       complexes_with_kapt: withKapt,
       kapt_sum_mismatch: mismatch,
       kapt_all_zero: allZero,
+      kapt_check: kaptChecks,
       rows,
       cancelled_excluded: cancelled,
     },

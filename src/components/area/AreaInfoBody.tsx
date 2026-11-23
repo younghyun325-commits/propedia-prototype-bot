@@ -2,7 +2,7 @@
  * P44 D-2 단지 카드 '평형 정보' 펼친 내용(지연 묶음 — 섹션을 처음 펼칠 때 받는다, D102).
  *  1. 거래된 전용면적(최근 36개월): 줄마다 "전용 84.97㎡ · 30평대 / 매매 n · 전월세 m · 마지막 YYYY.MM", 처음 7줄 + 더 보기
  *     (거래가 없으면 한 줄 안내만)
- *  2. 전용면적별 세대수(K-apt 단지만): 네 구간 + 안내(+ 합 불일치·값 비어 있음)
+ *  2. 전용면적별 세대수(K-apt 단지만): kapt.check(D104)에 따라 네 구간 + 안내 / 접힘 + [자료 그대로 보기] / 한 줄(+ 합 불일치)
  *  3. 공급면적: 건축물대장 자료가 들어오면(지금은 늘 안내 한 줄)
  *  4. "평형대는 전용면적 기준이에요."
  * 색·별·순위 표시는 쓰지 않는다. 줄의 이름·숫자·'내 평형대' 표시는 목록 데이터(data-role="name")라 글자 예산에서 뺀다.
@@ -13,9 +13,8 @@ import ListRow from '../dash/ListRow';
 import TermText from '../TermText';
 import { AREA_ROWS_VISIBLE, KAPT_BUCKETS } from '../../config/areaInfo';
 import { AREA_BAND_LABEL, type AreaBand } from '../../engine/areaBand';
-import { kaptAllZero } from '../../engine/areaInfo';
 import { complexAreasLoader } from '../../data/loadComplexAreas';
-import type { ComplexAreasFile } from '../../data/complexAreas';
+import type { ComplexAreasFile, KaptAreas } from '../../data/complexAreas';
 import {
   AREA_INFO_COPY as C,
   areaRowCounts,
@@ -67,6 +66,80 @@ function AreaInfoLoaded({ complexId, myBands, onRetry }: { complexId: string; my
       </div>
     );
   return <AreaInfoView file={state.data} complexId={complexId} myBands={myBands} />;
+}
+
+/**
+ * P44R D104 전용면적별 세대수: kapt.check에 따라 보여 주는 방식만 바꾼다(값은 늘 자료 그대로).
+ *  match = 네 줄 · unchecked = 네 줄 + 안내 · mismatch = 안내 + [자료 그대로 보기](기본 접힘, 펼침은 저장 안 함) · empty = 한 줄
+ */
+function KaptSection({ kapt, source }: { kapt: KaptAreas; source: { before: string; data: string } }) {
+  const [showRaw, setShowRaw] = useState(false);
+  const check = kapt.check;
+  const rowsVisible = check === 'match' || check === 'unchecked' || (check === 'mismatch' && showRaw);
+  return (
+    <section data-testid="area-info-kapt" data-kapt-check={check} className="grid gap-1">
+      <h4 className="font-semibold">
+        <TermText text={C.kaptHead} />
+      </h4>
+      {check === 'empty' && (
+        <p className="text-ink-muted" data-testid="area-kapt-empty">
+          <TermText text={C.kaptEmpty} />
+        </p>
+      )}
+      {check === 'mismatch' && (
+        <>
+          <p className="text-ink-muted" data-testid="area-kapt-bucket-mismatch">
+            <TermText text={C.kaptBucketMismatch} />
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowRaw((v) => !v)}
+            aria-expanded={showRaw}
+            aria-controls="area-kapt-raw"
+            className="justify-self-start text-xs text-brand-indigo underline"
+            data-testid="area-kapt-show-raw"
+          >
+            {showRaw ? C.less : C.kaptShowRaw}
+          </button>
+        </>
+      )}
+      {rowsVisible && (
+        <div id={check === 'mismatch' ? 'area-kapt-raw' : undefined} className="grid gap-1">
+          <ul data-role="name">
+            {KAPT_BUCKETS.map((b) => (
+              <li key={b.key} className="flex justify-between tabular-nums" data-testid={`area-kapt-${b.key}`}>
+                <span>{b.label}</span>
+                <span>{householdsText(kapt[b.key])}</span>
+              </li>
+            ))}
+          </ul>
+          {check === 'mismatch' ? (
+            <p className="text-ink-muted" data-testid="area-kapt-raw-note">
+              <TermText text={C.kaptRawNote} />
+            </p>
+          ) : (
+            <p className="text-ink-muted">
+              <TermText text={C.kaptNote} />
+            </p>
+          )}
+          {check === 'unchecked' && (
+            <p className="text-ink-muted" data-testid="area-kapt-unchecked">
+              <TermText text={C.kaptUnchecked} />
+            </p>
+          )}
+        </div>
+      )}
+      {kapt.sum_mismatch && (
+        <p className="text-ink-muted" data-testid="area-kapt-mismatch">
+          <TermText text={C.kaptMismatch} />
+        </p>
+      )}
+      <p className="text-ink-muted" data-testid="area-info-kapt-source">
+        <TermText text={source.before} />
+        <span data-role="name">{source.data}</span>
+      </p>
+    </section>
+  );
 }
 
 function AreaInfoView({ file, complexId, myBands }: { file: ComplexAreasFile; complexId: string; myBands: readonly AreaBand[] }) {
@@ -145,38 +218,7 @@ function AreaInfoView({ file, complexId, myBands }: { file: ComplexAreasFile; co
               </p>
             </section>
           )}
-          {e.kapt && (
-            <section data-testid="area-info-kapt" className="grid gap-1">
-              <h4 className="font-semibold">
-                <TermText text={C.kaptHead} />
-              </h4>
-              <ul data-role="name">
-                {KAPT_BUCKETS.map((b) => (
-                  <li key={b.key} className="flex justify-between tabular-nums" data-testid={`area-kapt-${b.key}`}>
-                    <span>{b.label}</span>
-                    <span>{householdsText(e.kapt![b.key])}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-ink-muted">
-                <TermText text={C.kaptNote} />
-              </p>
-              {e.kapt.sum_mismatch && (
-                <p className="text-ink-muted" data-testid="area-kapt-mismatch">
-                  <TermText text={C.kaptMismatch} />
-                </p>
-              )}
-              {kaptAllZero(e.kapt) && (
-                <p className="text-ink-muted" data-testid="area-kapt-zero">
-                  <TermText text={C.kaptAllZero} />
-                </p>
-              )}
-              <p className="text-ink-muted" data-testid="area-info-kapt-source">
-                <TermText text={ks.before} />
-                <span data-role="name">{ks.data}</span>
-              </p>
-            </section>
-          )}
+          {e.kapt && <KaptSection kapt={e.kapt} source={ks} />}
         </>
       )}
       {file.supply.status !== 'available' && (

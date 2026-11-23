@@ -104,10 +104,13 @@ describe('P44 D-2 펼친 내용', () => {
     for (const r of rows) expect(!!within(r).queryByTestId('area-my-band')).toBe(mine.has(r.dataset.band!));
     expect(within(body).queryByTestId('area-info-more')).toBeNull();
     expect(within(body).getByTestId('area-info-trade-source').textContent).toBe('국토교통부 실거래가 · 2023.12~2026.11 · 해제 거래 제외');
+    // P44R D104: 은마는 K-apt 칸이 거래 면적과 맞지 않아(mismatch) 네 줄이 기본으로 접힘 → [자료 그대로 보기]
+    expect(within(body).queryByTestId('area-kapt-le60')).toBeNull();
+    fireEvent.click(within(body).getByTestId('area-kapt-show-raw'));
     expect(within(body).getByTestId('area-kapt-le60').textContent).toContain('60㎡ 이하');
     expect(within(body).getByTestId('area-kapt-le135').textContent).toContain('4,400세대');
     expect(within(body).getByTestId('area-kapt-gt135').textContent).toContain('0세대');
-    expect(body.textContent).toContain(AREA_INFO_COPY.kaptNote);
+    expect(body.textContent).toContain(AREA_INFO_COPY.kaptRawNote);
     expect(within(body).queryByTestId('area-kapt-mismatch')).toBeNull();
     expect(within(body).getByTestId('area-info-kapt-source').textContent).toBe('공동주택 기본 정보 · 받은 날 2026.11.14');
     expect(within(body).getByTestId('area-info-supply').textContent).toBe('공급면적은 건축물대장 자료가 들어오면 보여 드려요.');
@@ -158,12 +161,14 @@ describe('P44 D-2 펼친 내용', () => {
 
   it('합 불일치·네 칸 모두 0 안내(자료 그대로)', async () => {
     const mod = structuredClone(AREAS);
-    mod.complexes[EUNMA].kapt = { le60: 0, le85: 0, le135: 0, gt135: 0, households: 4424, sum_mismatch: true };
+    mod.complexes[EUNMA].kapt = { le60: 0, le85: 0, le135: 0, gt135: 0, households: 4424, sum_mismatch: true, check: 'empty' };
     overrideBody.set(URL_AREAS, JSON.stringify(mod));
     await openCard(EUNMA);
     const body = await expand();
     expect(within(body).getByTestId('area-kapt-mismatch').textContent).toBe(AREA_INFO_COPY.kaptMismatch);
-    expect(within(body).getByTestId('area-kapt-zero').textContent).toBe(AREA_INFO_COPY.kaptAllZero);
+    // P44R D104 empty: 0세대 네 줄 없이 한 줄
+    expect(within(body).getByTestId('area-kapt-empty').textContent).toBe(AREA_INFO_COPY.kaptEmpty);
+    expect(within(body).queryByTestId('area-kapt-le60')).toBeNull();
   });
 
   it('파일에 없는 단지: 빈 안내', async () => {

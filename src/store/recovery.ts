@@ -105,10 +105,18 @@ export function salvageState(
 }
 
 /** persist storage: 깨진 JSON·미래 버전을 잡아 백업하고 알린다. 마지막으로 읽은 원본·버전은 merge가 쓴다 */
-export function createRecoveringStorage<S>(currentVersion: number): PersistStorage<S> & { last: { raw: string | null; version: number | null; future: boolean } } {
-  const last = { raw: null as string | null, version: null as number | null, future: false };
-  const fail = (raw: string, kept = { favorites: 0, callLogs: 0 }) => {
-    backupRaw(raw);
+/** 마지막으로 읽은 원본·버전(merge가 쓴다). backupKey = getItem이 이미 만든 백업 키(미래 버전) */
+export interface RecoveryLast {
+  raw: string | null;
+  version: number | null;
+  future: boolean;
+  backupKey: string | null;
+}
+
+export function createRecoveringStorage<S>(currentVersion: number): PersistStorage<S> & { last: RecoveryLast } {
+  const last: RecoveryLast = { raw: null, version: null, future: false, backupKey: null };
+  const fail = (raw: string, reason: string, kept = { favorites: 0, callLogs: 0 }) => {
+    logRecovery(reason, backupRaw(raw));
     useRecoveryNotice.setState({ message: recoveryMessage(kept) });
   };
   return {
@@ -118,23 +126,24 @@ export function createRecoveringStorage<S>(currentVersion: number): PersistStora
       last.raw = raw;
       last.version = null;
       last.future = false;
+      last.backupKey = null;
       if (raw === null) return null;
       let parsed: unknown;
       try {
         parsed = JSON.parse(raw);
       } catch {
-        fail(raw);
+        fail(raw, 'broken-json');
         return null;
       }
       if (!isObj(parsed) || !isObj(parsed.state)) {
-        fail(raw);
+        fail(raw, 'not-object');
         return null;
       }
       const version = typeof parsed.version === 'number' ? parsed.version : 0;
       last.version = version;
       if (version > currentVersion) {
         // 미래 버전: 마이그레이션을 거치지 않게 지금 버전으로 표시하고 merge가 살릴 부분만 고른다
-        backupRaw(raw);
+        last.backupKey = backupRaw(raw);
         last.raw = null;
         last.future = true;
         return { state: parsed.state as S, version: currentVersion } as StorageValue<S>;
@@ -154,16 +163,32 @@ export function createRecoveringStorage<S>(currentVersion: number): PersistStora
  * persist merge: 형식이 맞는 부분만 지금 상태 위에 얹는다. 버린 것이 있거나 미래 버전이면 원본을 백업하고 한 번 알린다.
  */
 export function recoveringMerge<T extends object>(
-  storage: { last: { raw: string | null; version: number | null; future: boolean } },
+  storage: { last: RecoveryLast },
   opts: { currentVersion: number; sectionKeys: readonly string[]; defaults: Record<string, unknown> },
 ) {
   return (persisted: unknown, current: T): T => {
+    // P44R B2: zustand persist는 저장값이 없을 때도(처음 방문·저장소를 비운 브라우저) merge(undefined, …)를 부른다.
+    // 그때는 버린 것이 없으니 안내하지 않는다. getItem이 깨진 JSON으로 null을 돌려준 경우도 여기로 오는데, 그 안내·백업은 getItem이 이미 했다.
+    if (persisted === undefined && !storage.last.future) return current;
     const countUnknown = storage.last.future || storage.last.version === opts.currentVersion;
     const r = salvageState(persisted, { sectionKeys: opts.sectionKeys, defaults: opts.defaults, countUnknown });
     if (r.dropped.length || storage.last.future) {
-      if (storage.last.raw) backupRaw(storage.last.raw);
+      const key = storage.last.raw ? backupRaw(storage.last.raw) : storage.last.backupKey;
+      logRecovery(
+        storage.last.future ? `future-version v${storage.last.version}>v${opts.currentVersion}` : `dropped=${r.dropped.join(',')}`,
+        key,
+      );
       useRecoveryNotice.setState({ message: recoveryMessage(r.kept) });
     }
     return { ...current, ...r.state } as T;
   };
+}
+
+/** 안내가 뜬 까닭을 콘솔에 한 줄(키 이름·버전만, 저장된 값은 찍지 않는다). 다음에 원인을 알 수 있게 */
+export function logRecovery(reason: string, backupKey: string | null): void {
+  try {
+    console.info(`[recovery] reason=${reason}${backupKey ? ` backup=${backupKey}` : ''}`);
+  } catch {
+    /* 콘솔이 없어도 그대로 */
+  }
 }
