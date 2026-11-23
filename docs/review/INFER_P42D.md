@@ -55,4 +55,4 @@
 | p42d-panel-inferred-why-1280.png | 내 조건 패널: 활용 방식 'AI가 추론' 배지 → 추론한 까닭 | 없음 |
 | p42d-preview-inferred-900.png | 900px 미리보기: StatTile 2×2(열 2개) | 없음 |
 | p42d-ai-fill-guide-1280.png | '내 AI로 채우기' 안내문 보기: 새 '지켜 주세요'(말함 → 추론 + why → 근거 없으면 비움) | 없음 |
-| p42d-eunma-candidates-1280.png | 계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish 35동)는 그대로 — bld-demolish 화면 도형 39개 | 없음 |
+| p42d-eunma-candidates-1280.png | 계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish — P43부터 48동)는 사람이 확인한 목록 그대로 — bld-demolish 화면 도형 52개 | 없음 |

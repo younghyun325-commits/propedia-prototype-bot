@@ -27,7 +27,9 @@ export function talkSummary(profile: ConditionProfile, opts: { moneyOn: boolean;
     if (k === 'regions.band' && !types.includes('apartment')) continue;
     if (k === 'regions.officetelBand' && !types.includes('officetel')) continue;
     const f = profile.fields[k];
-    out.push({ label: conditionLabel(k), value: fieldValueText(k, f?.value ?? null, dong, { na: f?.na }) });
+    // 관심 동이 비면 강남구 전체(칩과 같은 글 — conditionForm llmHint "비우면 강남구 전체")
+    const value = k === 'conditions.dongs' && (f?.value === null || f?.value === undefined) ? [] : (f?.value ?? null);
+    out.push({ label: conditionLabel(k), value: fieldValueText(k, value, dong, { na: f?.na }) });
   }
   const must = Object.entries(profile.fields)
     .filter(([k, f]) => k.startsWith('pref.') && (f?.value as PrefValue | null)?.selected && (f?.value as PrefValue).level !== 'nice')

@@ -103,4 +103,4 @@
 | p42-connect-code-900-x1.25.png | 연결 코드 탭 900px · 글자 아주 크게 | 없음 |
 | p42-ai-fill-disabled-1280.png | 저장소 없음(/api/connect/status enabled false): 탭 없이 P41 화면 그대로 | 없음 |
 | p42-settings-ai-1280.png | 설정 '내 AI 연결': 연결 코드가 켜져 있을 때 한 줄 더 | 없음 |
-| p42-eunma-demolish-1280.png | 계획 보기 3D: 은마 철거 건물(사람이 확인한 demolish, 흐리게) 위 미래 덩어리 — bld-demolish 화면 도형 39개 | 없음 |
+| p42-eunma-demolish-1280.png | 계획 보기 3D: 은마 철거 건물(사람이 확인한 demolish, 흐리게) 위 미래 덩어리 — bld-demolish 화면 도형 52개 | 없음 |

@@ -29,6 +29,7 @@ import {
 import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
+import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/textBudget';
 import { encodeLink } from '../../src/domain/conditionLink';
 import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 
@@ -2324,7 +2325,7 @@ async function main(): Promise<void> {
           await sleep(2500);
         }
         const n = await evalJs<number>(`(() => { const m = window.__propediaMap; return m.getLayer('bld-demolish') ? m.queryRenderedFeatures({ layers: ['bld-demolish'] }).length : -1; })()`);
-        await snap('p42d-eunma-candidates-1280.png', `계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish 35동)는 그대로 — bld-demolish 화면 도형 ${n}개`);
+        await snap('p42d-eunma-candidates-1280.png', `계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish — P43부터 48동)는 사람이 확인한 목록 그대로 — bld-demolish 화면 도형 ${n}개`);
         if (n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${n})`);
       });
       const bad = combos.filter((c) => c.problems.length);
@@ -2356,6 +2357,219 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P42d 추론 화면 문제 ${bad.length}건(docs/review/INFER_P42D.md)`);
       } else console.log(`P42d 추론 화면 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P43: 왼쪽 '관심' 탭(빈·있음)·흐름 카드 3장(기본·② 펼침·③ 펼침)·중개사 0곳 × 900·1280·1440 × 글자 3단계 —
+    //      가로 넘침·글자 예산(interest-tab 비었을 때 80·목록 120, interest-flow 기본 200) + 캡처 9장(docs/review/INTEREST_P43.md)
+    if (runs('p43') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      // 관심 5곳(색 섞임): 기준 시나리오 2곳(노랑·빨강) + 초록·노랑·회색 1곳씩(2026-11-23 자료로 고른 id — 캡처용)
+      const EXTRA_FAVS = [
+        { id: 'aptseq:11680-141', bjd_code: '1168010800' },
+        { id: 'kapt:A10019883', bjd_code: '1168010100' },
+        { id: 'kapt:A10019854', bjd_code: '1168011800' },
+      ];
+      const FAV1 = presetById('baseline').build().favorites.find((f) => f.kind === 'complex')!;
+      type FavMode = 'none' | 'preset' | 'five';
+      const prep = async (width: number, scale: number, fav: FavMode, open?: [boolean, boolean, boolean]) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const ui: Record<string, unknown> = { fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true };
+        if (open) ui.interestOpen = { [FAV1.id]: open };
+        const extra = fav === 'five' ? EXTRA_FAVS : [];
+        await evalJs(
+          `(() => { localStorage.clear(); const st = JSON.parse(${JSON.stringify(persistedJson('baseline'))}); ` +
+            `${fav === 'none' ? 'st.state.favorites = [];' : ''}` +
+            `for (const [i, e] of ${JSON.stringify(extra)}.entries()) st.state.favorites.push({ key: 'complex:' + e.id, kind: 'complex', id: e.id, bjd_code: e.bjd_code, added_at: '2026-11-2' + (i + 1) + 'T00:00:00.000Z', order: st.state.favorites.length });` +
+            `localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, JSON.stringify(st)); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(ui))}); return true; })()`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) e.click(); return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      /** area = 글자 예산을 잴 영역(펼친 상태는 기본 상태 예산 대상이 아니라 null — 넘침만) */
+      const combo = async (state: string, width: number, scale: number, area: string | null, max?: number) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const ms = area ? (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area) : [];
+        for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+        const over = max !== undefined ? ms.filter((m) => netChars(m) > max).map((m) => `${m.area} ${netChars(m)}자 > ${max}`) : [];
+        const problems = [
+          ...(r.overflow ? ['가로 넘침'] : []),
+          ...(area && !ms.length ? [`${area} 영역 없음`] : []),
+          ...(max === undefined ? budgetProblems(ms).map((p) => `${p.area} ${p.detail}`) : over),
+        ];
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P43] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      const openTab = async () => {
+        await s('Page.navigate', { url: `${origin}/` });
+        await waitFor(MAP);
+        await click('[data-testid="left-tab-favorites"]', 800);
+        await waitFor('[data-testid="interest-tab"]', 15_000);
+        await sleep(600);
+      };
+      const openFlow = async (ready = '[data-testid="interest-flow"] [data-testid="dash-card-stats"]') => {
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(`cx:${FAV1.id}`)}` });
+        await waitFor(MAP);
+        await waitFor(ready, 20_000);
+        await sleep(600);
+      };
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25])
+          await step(`P43 관심 탭·흐름 카드 ${width}×${scale}`, async () => {
+            await prep(width, scale, 'none');
+            await openTab();
+            await combo('관심 탭(빈)', width, scale, 'interest-tab', INTEREST_TAB_EMPTY_MAX);
+            await prep(width, scale, 'five');
+            await openTab();
+            await combo('관심 탭(5곳)', width, scale, 'interest-tab');
+            await prep(width, scale, 'preset');
+            await openFlow();
+            await combo('흐름 카드 기본(①만 펼침)', width, scale, 'interest-flow');
+            await click('[data-testid="flow-card-2-toggle"]', 900);
+            await waitFor('[data-testid="agents-body"]', 15_000);
+            await combo('② 근처 중개사 펼침', width, scale, null);
+            await click('[data-testid="flow-card-3-toggle"]', 900);
+            await waitFor('[data-testid="talk-body"]', 15_000);
+            await combo('③ 대화 준비 펼침', width, scale, null);
+          });
+      // 중개사 0곳: 실제 자료에는 같은 동에 등록된 사무소가 0곳인 단지가 없다(14개 동 모두 9곳 이상). 검사·캡처용으로만
+      // 이 탭의 브라우저에서 자곡동(관심 1번 단지의 동) 사무소를 brokers.json 응답에서 빼서 그린다(파일·배포 자료는 그대로).
+      const HIDE_DONG = FAV1.bjd_code;
+      const hideScript = `(() => { const of = window.fetch; window.fetch = async (i, o) => { const r = await of(i, o); if (String(typeof i === 'string' ? i : i.url).includes('/data/gangnam/brokers.json')) { const j = await r.clone().json(); j.brokers = j.brokers.filter((b) => b.bjd_code !== '${HIDE_DONG}'); return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json' } }); } return r; }; })();`;
+      const withNoAgents = async (fn: () => Promise<void>) => {
+        const { identifier } = (await s('Page.addScriptToEvaluateOnNewDocument', { source: hideScript })) as { identifier: string };
+        try {
+          await fn();
+        } finally {
+          await s('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+        }
+      };
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25])
+          await step(`P43 중개사 0곳 ${width}×${scale}`, async () => {
+            await withNoAgents(async () => {
+              await prep(width, scale, 'preset', [true, true, false]);
+              await openFlow();
+              await waitFor('[data-testid="agents-none"]', 15_000);
+              await combo('② 중개사 0곳(검사용)', width, scale, null);
+            });
+          });
+      await step('P43 캡처', async () => {
+        await prep(1280, 1, 'none');
+        await openTab();
+        await snap('p43-interest-empty-1280.png', "왼쪽 '관심' 탭 비었을 때: 두 줄 안내(단추 없음)");
+        await prep(1280, 1, 'five');
+        await openTab();
+        await snap('p43-interest-list-1280.png', '관심 5곳(초록·노랑·빨강·회색 섞임): StatTile 3 · 정렬 [담은 순 | 가나다] · 목록');
+        await prep(1280, 1, 'preset');
+        await openFlow();
+        await snap('p43-flow-step1-1280.png', '흐름 카드 ① 단지 확인(기본 펼침) · ② ③ 머리만, 단계 표시 1/3·2/3·3/3');
+        await click('[data-testid="flow-card-2-toggle"]', 1200);
+        await waitFor('[data-testid="agents-body"]', 15_000);
+        const dots = await evalJs<number>(`document.querySelectorAll('[data-testid="broker-dot"]').length`);
+        await snap('p43-flow-agents-1280.png', `② 근처 중개사 펼침: 가까운 순 7곳 + [더 보기], 지도 회색 점 ${dots}개(번호 없음)`);
+        if (dots <= 0) throw new Error('지도 중개사 점이 없어요');
+        await click('[data-testid="flow-card-2-toggle"]', 600);
+        const after = await evalJs<number>(`document.querySelectorAll('[data-testid="broker-dot"]').length`);
+        if (after !== 0) throw new Error(`카드를 접었는데 지도 점이 남았어요(${after})`);
+        await click('[data-testid="flow-card-3-toggle"]', 1000);
+        await waitFor('[data-testid="talk-body"]', 15_000);
+        await evalJs(`(() => { const b = [...document.querySelectorAll('[data-testid="talk-asked"]')]; b[0]?.click(); b[2]?.click(); return true; })()`);
+        await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="flow-card-3"]')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(300);
+        await snap('p43-flow-talk-1280.png', '③ 대화 준비 펼침: 물어볼 것 7개 + [더 보기](2개 물어봤음 체크) · 내 조건 요약 · 예산 범위 끔 · 대본 접힘');
+        await prep(900, 1.25, 'preset');
+        await openFlow();
+        await snap('p43-flow-900-x1.25.png', '900px·아주 크게: 흐름 카드(인스펙터가 펼쳐지면 왼쪽 패널은 아이콘 줄)');
+        await prep(1280, 1, 'five');
+        await s('Page.navigate', { url: `${origin}/?d=1168010800&z=15.2&c=127.0335,37.5170` });
+        await waitFor(MAP);
+        await sleep(1500);
+        const stars = await evalJs<number>(`document.querySelectorAll('[data-testid="fav-star-marker"]').length`);
+        await snap('p43-interest-map-star-1280.png', `논현동 범위: 관심 단지 핀 위 ★(핀 크기·색 그대로) — 별 ${stars}개`);
+      });
+      await step('P43 중개사 0곳 캡처', async () => {
+        await withNoAgents(async () => {
+          await prep(1280, 1, 'preset', [false, true, false]);
+          await openFlow('[data-testid="interest-flow"] [data-testid="agents-body"]');
+          await waitFor('[data-testid="agents-none"]', 15_000);
+          await snap('p43-flow-agents-none-1280.png', `② 중개사 0곳 안내(검사용: 이 탭에서만 ${HIDE_DONG} 사무소를 뺌 — 실제 자료에는 0곳인 단지가 없음)`);
+        });
+      });
+      await step('P43 은마 철거 48동 캡처', async () => {
+        const DAECHI = '1168010600';
+        const CENTER: [number, number] = [127.065379, 37.497435];
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true }))}); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`,
+        );
+        await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await sleep(1500);
+        await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
+        await sleep(800);
+        for (let i = 0; i < 2; i++) {
+          await evalJs(`window.__propediaMap.jumpTo({ center: ${JSON.stringify(CENTER)}, zoom: 15.6, pitch: 55, bearing: -20 }); true`);
+          await sleep(2500);
+        }
+        const r = await evalJs<{ n: number; ids: number; flat: number }>(
+          `(() => { const m = window.__propediaMap; if (!m.getLayer('bld-demolish')) return { n: -1, ids: 0, flat: 0 }; const f = m.queryRenderedFeatures({ layers: ['bld-demolish'] }); const ids = new Set(f.map((x) => x.properties.id)); const flat = new Set(f.filter((x) => x.properties.height_basis === 'none').map((x) => x.properties.id)); return { n: f.length, ids: ids.size, flat: flat.size }; })()`,
+        );
+        await snap('p43-eunma-demolish-48-1280.png', `계획 보기 3D: 은마 철거 48동(흐리게) — 화면 도형 ${r.n}개·건물 ${r.ids}동, 높이 없는 작은 건물 ${r.flat}동은 바닥만`);
+        if (r.n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${r.n})`);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        "# P43 관심 탭·흐름 카드(단지 확인·근처 중개사·대화 준비)",
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p43`)가 잰다. 캡처는 docs/screens/review/p43-*.png(git에 넣지 않음).',
+        `검사: 관심 탭(빈·5곳)·흐름 카드(기본·② 펼침·③ 펼침)·중개사 0곳 × 900·1280·1440 × 글자 3단계 = ${combos.length}건. 가로 넘침 없음, 글자 예산(관심 탭 비었을 때 ${INTEREST_TAB_EMPTY_MAX}자·목록 ${TEXT_BUDGET_AREA_MAX['interest-tab']}자, 흐름 카드 기본 ${TEXT_BUDGET_AREA_MAX['interest-flow']}자 — 이름·숫자 제외).`,
+        '중개사 0곳은 실제 자료에 없는 경우라 그 동 사무소를 브라우저 한 탭에서만 빼고 잰다(파일·배포 자료는 그대로).',
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 예산(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'INTEREST_P43.md'), md, mode);
+      if (bad.length || shots.some((x) => x.overflow)) {
+        process.exitCode = 1;
+        console.error(`P43 관심·흐름 카드 문제 ${bad.length}건(docs/review/INTEREST_P43.md)`);
+      } else console.log(`P43 관심·흐름 카드 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

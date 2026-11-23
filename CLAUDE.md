@@ -662,6 +662,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   basemap:check '3D 조건' = 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'.
 - (P42h-2) **H-54 confirmed(2026-11-23, 영현 결정 "전부 허용한 것으로 진행")**: 동별 건물 파일 `public/data/gangnam/buildings/`(14개 + manifest.json, 원본 10.0MB·gzip 1,461.8KB)를
   git·배포에 넣고 `FEATURES.buildingFiles = true`(위 P34·P35의 "git 제외·dist에서 지움"을 바꿈). 운영에서 3D가 켜진다. MCP 함수 includeFiles에는 여전히 안 들어감. 규칙 숫자(연한·층고)는 원문 대조 기록이 없어 '확인 전' 그대로, 건축HUB 활용 신청도 아직.
+- (P43) **관심 단지 → 근처 중개사 → 대화 준비는 대시보드 카드다(D90~D97, docs/plan/P43-interest.md). 자료·계산은 P14·P18 것을 그대로 쓰고 화면만 바꾼다.** 문구는 src/lib/interestCopy.ts 한 곳.
+  왼쪽 탭 동별 → **관심**(MapLeftTab 'favorites' 자리, 0개여도 보임) → 사업·고시 → 레이어. 관심 탭 숫자 = `selectComplexFitMap` 그대로, 정렬 담은 순 | 가나다, 빨강·회색도 남김, 빼기는 10초 되돌리기(`restoreFavoriteIn`).
+  관심 단지를 고르면 인스펙터(`DashComplexBody`)가 흐름 카드 3장(src/features/interest/InterestFlow, 지연 묶음): ① 단지 확인 = DashAppCard `flow`(나머지 섹션은 지우지 않고 접힌 "더 보기") ② 근처 중개사 = P18 brokersNear(단지 안 → 같은 법정동,
+  **반경 규칙 없음 — 숫자를 만들지 않음**, D97 잠정), 가까운 순 하나(같은 거리 가나다), 7곳 + 더 보기, 펼친 동안만 지도 회색 점(`appLayer.brokerDots`, 번호 없음) ③ 대화 준비 = P18 defaultQuestions·buildCallScript 그대로,
+  체크 = 물어봤음(store `interestAsked`, **persist v12**), **돈 정보 기본 끔**(켜면 보유 자산을 quickStart ASSET_RANGES 구간으로만, 저장 안 함). 단계 표시 "n/3"만, 잠금 없음, 펼침은 uiPrefs `interestOpen`(단지별).
+  지도 ★는 대시보드에서 핀이 그려진 단지에만, 레이어 탭 "관심 단지만 보기"(appLayer.interestOnly, 기본 끔). 중개사에 점수·평점·순위·추천·번호 라벨 없음. 관심 단지·체크는 링크·연결 코드·요청에 담지 않는다.
+  은마 `demolish` 48동(D90, 높이 없는 건물은 바닥만), 모아타운은 비움(D91). AI 시트 닫기의 늦은 popstate가 다시 연 시트를 닫던 흔들림은 conditionUiStore가 back()의 seq를 기억해 막는다(tests/p43-flaky-close).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -757,6 +764,7 @@ docs/plan/P41-mcp.md·P41-mcp-survey.md P41 링크 v2·도구 표·저장하지 
 api/_lib/connectStore.ts·api/connect/(index·status·take).ts P42 연결 코드 저장소 어댑터(Memory·Upstash REST)·함수. src/mcp/connect.ts(발급·받기·send_conditions·HTTP), src/lib/connectClient.ts(앱 쪽), components/conditions/ConnectCodeTab.tsx
 src/domain/dongNames.ts·src/lib/josa.ts P42 동 이름 표·조사. scripts/mcp/checkRemote.ts(mcp:check-remote)·devServer.ts(개발·미리보기 /api/mcp·/api/connect*), scripts/review/size-report.ts(size:report)
 docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 법·흐름·저장·횟수·결과 문장, 고치기 전 조사
+src/features/interest/     P43 관심 탭(InterestTab)·흐름 카드(InterestFlow)·자료(useInterestData)·대화 준비 계산(talkModel)·줄 누르기(interestNav). src/lib/interestCopy.ts 문구. docs/plan/P43-interest.md·P43-interest-survey.md
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
 scripts/diag/stale-compare.ts P36 A-1 diag:stale(staleCompare.ts 순수). docs/data/FUTURE_PIPELINE.md(영현님 절차)·docs/plan/P36-future.md·P36-candidates.md·V3_1-future-excerpt.md(계획서 5-8·5-9 기준)
@@ -1146,6 +1154,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P41 내 AI로 조건 채우기 ①(원격 MCP 읽기 전용·조건 링크 v2·붙여넣기 화면·설정 내 AI 연결) + P40 후속(첫 방문 3문항·고시 세대수 후보·사업 숫자 메모)** ← 완료(2026-11-21, 배포 없음, 결정 D62~D70 확정(영현 위임), 새 관문 없음)
 - **P42 내 AI로 채우기 ②(6자리 연결 코드·send_conditions·저장소 어댑터) + 은마 도형 후속(D71 확정·고시 8쪽 철거 35동) + P41 후속(의존성·자료 받기·배포 뒤 확인·동 이름 표·조사·묶음 해시·크기 보고)** ← 완료(2026-11-22, 배포 없음, 결정 D71 확정·D72~D80 확정(영현 위임), 새 관문 없음)
 - **P42d AI가 맥락에서 추론해 조건을 최대한 채우기(basis·why·persist v11·'AI가 추론'·새 안내문·보내기 60회) + P42 후속(흔들리는 테스트 원인·철거 후보 실제 겹침)** ← 완료(2026-11-22, 배포 없음, 결정 D81~D85 확정, 새 관문 없음)
+- **P43 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드(관심 탭·흐름 카드 3장·persist v12) + P42d 후속(은마 철거 48동·흔들리는 닫기 테스트)** ← 완료(2026-11-23, 결정 D90~D96 확정(영현 위임)·D97 잠정, 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1804,3 +1813,20 @@ D: p42-connect-tab 단독 30번 중 5번 실패 재현(모두 142줄 — [새 �
 **2026-11-23 · P42h-2** — 영현이 운영에서 "입체 건물 자료를 준비 중이에요." 확인, basemap:check 3D 조건 '보류' 확인 뒤 "H-54 그냥 전부 허용한 것으로 진행". release-gates.yaml H-54 confirmed(영현(대화로 결정)),
 `npm run build:buildings` 다시(건물 28,228개·원본 10,008.8KB·gzip 1,461.8KB·stale 262, P36과 같음) → 동별 14개 + manifest.json 커밋, .gitignore 줄 삭제, `FEATURES.buildingFiles = true`. dist에 15개(dist 1,719파일, 첫 화면 JS 109.3KB 그대로),
 MCP includeFiles에는 안 들어감(p42e-vercel-config). 고친 테스트: p20-release·p25-release-preview(H-54 confirmed)·p34·p35-buildings-build(.gitignore·스위치)·p42g(check3d에 false를 직접 넘김). 규칙 숫자 '확인 전'·건축HUB 활용 신청은 그대로. verify 통과(141.4초).
+
+**2026-11-23 · P43** — 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드 + P42d 후속. 시작: 391b7d7(P42h-2, 영현 지시로 기준 커밋 — buildingFiles true·H-54 confirmed가 정상), git 깨끗,
+테스트 2,600개(+1 건너뜀)·lint 경고 29·verify 130.5초(부하 1.42코어), 크기 엔트리 30.13·첫 화면 109.34·지도 332.53KB, mcpBundle 198.25KB(gzip -9 57.76). 중간에 영현 요청으로 한 번 멈췄다가 이어서 했다.
+A-1(P43a 6c7d016, D90): 은마 `demolish` 35 → 48동(구역 안 작은 건물 13개, inside_ratio ≥ 0.97, 대치동 1020-1번지 포함, 근거 8쪽 그대로). bld-demolish 높이 식 coalesce(h, 0)이라 높이 없는 건물은 바닥만 — 3D 계획 보기 화면 도형 52·건물 48동·높이 없음 18동.
+A-2: "닫으면 글 상자를 비운다" 흔들림 원인 = 닫기의 history.back() popstate가 **나중에** 와서, 그 사이 다시 연 시트(주소에 ai=1이 남아 push를 건너뜀)를 닫음. conditionUiStore가 back()의 seq를 기억해 그 뒤에 연 시트는 닫지 않고 ai=1을 다시 쌓는다.
+back()을 붙잡는 재현 테스트(p43-flaky-close)가 고치기 전 실패·뒤 통과, 부하(전체 테스트 동시 실행) 아래 p41-ai-fill-sheet 30/30. P42h p42-connect-tab(테스트 기다림 문제)과는 다른 원인(앱 동작).
+B: docs/plan/P43-interest-survey.md — 관심 = favorites(added_at 있음, 30개), 중개사 2,947곳(OA-23037, 기준일 2026-11-16, 공공누리 1유형), **반경 규칙 없음**(단지 안 → 같은 동 묶음), 대화 준비 = P18 callScript·callPrep(체크 = 대본에 넣기)·callLogs, 인쇄 기능 없음.
+C·D(P43b 90b48dc): 왼쪽 탭 동별 → 관심 → 사업·고시 → 레이어, 관심 탭(StatTile·정렬·되돌리기·사라진 단지 줄), 흐름 카드 3장(① DashAppCard flow + "더 보기"·계획된 사업 ActionCard ② 가까운 순 7곳·지도 점 ③ 물어볼 것·요약·대본·기록·전체 복사),
+지도 ★는 그려진 핀에만(구 전체·동 배지 화면에서 별만 뜨던 것), "관심 단지만 보기", persist v12 `interestAsked`, uiPrefs `interestOpen`, DashPanel open·onOpenChange·badge. 판정·규칙 숫자 변화 0(p43-counts-unchanged).
+E(P43c): review:screens P43 절(REVIEW_ONLY=p43, docs/review/INTEREST_P43.md) — 관심 탭 빈·5곳 × 흐름 카드 기본·② ③ 펼침·중개사 0곳 × 3폭 × 글자 3단계 54건 + 캡처 9장. 글자 예산 interest-tab 41/80·85/120, interest-flow 88/200.
+중개사 0곳은 실제 자료에 없어(14개 동 모두 9곳 이상) 검사 탭에서만 자곡동 사무소를 brokers.json 응답에서 빼고 잰다. 문서 DECISIONS D90~D97·TERMS·REVIEW_CHECKLIST·P43-interest.md.
+끝: 테스트 2,648개(+1 건너뜀, +48), lint 0 오류·경고 29, 크기 엔트리 30.44·첫 화면 109.84(+0.5 — store v12·uiPrefs)·지도 332.77KB, 지연 InterestTab 2.50·InterestFlow 3.75KB, mcpBundle 그대로(198.25KB, build:mcp --check 통과).
+verify 152.7·140.4·143.8초(중앙값 143.8, 앞 둘 부하 있음), review:screens 전체 408단계 1,370.5초 실패 0(P28 315·탭 9·P31 18·P38·P39·P40 27·P41 54·P42 27·P42d 18·P43 54 + 캡처), review:expected 변화 0,
+mcp:smoke 10단계 통과(count_matching 0·183·240·290 그대로), check:release --preview 막힘 H-07·H-12·H-52·H-53. MCP includeFiles는 이미 buildings/를 빼는 패턴이라 vercel.json 안 고침(33파일 7.41MB, 건물 10.0MB 제외).
+결정 D90~D96 확정(영현 위임)·D97 잠정(반경 대신 단지 안 + 같은 동). 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개(sed 한 번이 /dev/null만 건드림, 임시 테스트 파일 하나를 만들었다 지움).
+해석: SourceBadge는 조건 출처 5가지 전용이라 중개사 출처는 글 한 줄. "왜 이 색인가요?"는 기존 이름 "왜 이 색이에요?" 그대로. 관심 목록 한 줄은 대화 기록 → 물어본 것 → 중개사 수 순. 대본은 사무소 이름 없이 "안녕하세요."로 시작.
+필지 즐겨찾기는 관심 목록 밖(수 한 줄). 카드 머리 "단지 안·같은 동 중개사무소 n곳" — 반경으로 바꾸려면 영현님이 숫자와 근거를 정해야 한다.

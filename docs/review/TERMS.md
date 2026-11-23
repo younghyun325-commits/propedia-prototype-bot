@@ -131,6 +131,22 @@
 | 조건 칩 출처(P39 A-4, **P40·P42d에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움(P42d부터 'AI가 추론') · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
 
+## P43 관심·근처 중개사·대화 준비 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+대시보드 문구는 `src/lib/interestCopy.ts` 하나다(D90~D97). 코드·저장 이름(favorites·callPrep·callLogs)과 옛 흐름 S14~S17 문구는 그대로다.
+
+| 자리 | 이름 | 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 왼쪽 탭 | 관심 | 옛 흐름의 '즐겨찾기' 탭 자리(MapLeftTab 'favorites'), 동별 다음 | `DASH_TAB_LABEL.favorites` |
+| 관심 단지 | 관심 단지 | 단지 카드 ☆로 담은 단지(코드 이름 즐겨찾기·favorites). 대시보드에서는 '관심 단지' | `INTEREST_COPY.tileTotal` |
+| 흐름 카드 ① | 단지 확인 | 기존 대시보드 단지 카드 + 계획된 사업 + 접힌 "더 보기" | `FLOW_STEPS[0]` |
+| 흐름 카드 ② | 근처 중개사 | 단지 안·같은 법정동에 등록된 중개사무소(P18 brokersNear). **반경 아님** | `FLOW_STEPS[1]`·`AGENTS_COPY` |
+| 흐름 카드 ③ | 대화 준비 | 물어볼 것 · 내 조건 요약 · 통화 대본 · 대화 기록. 옛 S16 '통화 준비'와 같은 규칙 | `FLOW_STEPS[2]`·`TALK_COPY` |
+| 대화 준비 안 | 물어볼 것 | P18 `defaultQuestions` 목록, 옆 체크 = **물어봤음**(옛 S16 체크 = 대본에 넣기와 다름) | `TALK_COPY.questions`·`askedLabel` |
+| 대화 준비 안 | 대화 기록 | 옛 S17 '통화 기록'(callLogs) 그대로 보임 | `TALK_COPY.logs` |
+| 돈 정보 | 내 예산 범위 넣기 | 기본 끔, 켜면 보유 자산(합계)을 구간(1·7·10·20·35억 경계)으로만 | `TALK_COPY.moneyToggle` |
+| 레이어 탭 | 관심 단지만 보기 | 기본 끔, 핀을 관심 단지만 | `INTEREST_COPY.onlyLayer` |
+
 ## P42d AI 추론 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
 출처 이름은 `lib/dashCopy.ts SOURCE_BADGE_LABEL` 하나, 미리보기·패널 문구는 `lib/conditionCopy.ts` 하나다(D81·D82).

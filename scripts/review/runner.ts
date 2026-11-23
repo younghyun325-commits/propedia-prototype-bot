@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -74,6 +74,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'CONNECT_P42.md': ['p42'],
   // P42d: 추론 항목이 있는 미리보기·내 조건 패널(배지 → why) 3폭 × 글자 3단계 넘침·글자 예산, 캡처(미리보기 1280·900, 패널 why, 새 안내문, 은마 후보)
   'INFER_P42D.md': ['p42d'],
+  // P43: 관심 탭(빈·5곳)·흐름 카드(기본·② ③ 펼침)·중개사 0곳 3폭 × 글자 3단계 넘침·글자 예산, 캡처 9장
+  'INTEREST_P43.md': ['p43'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {
