@@ -973,6 +973,8 @@ export default function S13MapPage() {
             apt_seqs: c.apt_seqs,
             lat: c.lat,
             lon: c.lon,
+            // P49 A-2 같은 자리 이전 단지 기록 판정(K-apt 사용승인 연도 → 실거래 건축연도)
+            build_year: c.approved_on ? Number(c.approved_on.slice(0, 4)) : (c.build_year ?? null),
           })),
           ov,
         )

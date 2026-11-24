@@ -4,18 +4,18 @@
  * 범위 = 관심 동(비면 강남구 전체), 범례 신호등 필터를 그대로 적용, 묶음마다 처음 50줄 + [더 보기](50줄씩, 데이터 목록이라 7항목 한도 밖 — D51).
  * P48 D128 본 목록은 가격 결과로 세 묶음: "가격이 맞아요"(펼침) · "가격 확인이 필요해요"(펼침) · "가격이 안 맞아요"(접힘). 묶음 안 정렬은 D126 그대로,
  * 필터 뒤 0곳인 묶음은 머리를 숨긴다. 묶음 접힘은 저장하지 않는다.
- * 신호등 회색("판단할 자료가 없어요") 단지는 본 목록에서 빼 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"(같은 정렬)으로 —
- * 범례에서 회색만 켜면 묶음을 펼친 채로 보인다.
+ * 가격 세 묶음 밖 단지(신호등 회색 + 가격 줄이 없는 단지)는 맨 아래 까닭 묶음 셋(P49 D135: 고른 평형대 거래 없음 → 시세 추정 없음 → 판단할 자료 없음,
+ * 모두 기본 접힘, 0곳은 숨김, 같은 정렬)으로 — 범례에서 회색만 켜면 ③을 펼친 채로 보인다.
  * 줄 누르기 = 단지 고르는 길 하나(P48 focusComplex: 그 동으로 들어가고 단지 선택·지도 이동). 보는 줄 수는 탭을 다시 열어도 그대로.
  */
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { FitDot } from '../../../components/fit/FitBadge'
 import { useFitStore } from '../../../lib/fitStore'
-import { coverageList, groupByPrice, PRICE_GROUPS, type CoverageRow, type PriceGroup } from '../../../engine/fitCoverage'
+import { BOTTOM_REASONS, coverageList, groupByPrice, PRICE_GROUPS, type BottomReason, type CoverageRow, type PriceGroup } from '../../../engine/fitCoverage'
 import { useConditionProfile } from '../../../lib/conditionProfileStore'
 import { budgetEmpty } from '../../../domain/pickQuestions'
-import { COVERAGE_COPY, PRICE_GROUP_TEXT, COVERAGE_RESULT_ICON, COVERAGE_RESULT_TEXT, coverageRowLabel, coverageUnknownText, coverageValueText } from '../../../lib/coverageCopy'
+import { BOTTOM_GROUP_TEXT, COVERAGE_COPY, PRICE_GROUP_TEXT, COVERAGE_RESULT_ICON, COVERAGE_RESULT_TEXT, coverageRowLabel, coverageUnknownText, coverageValueText } from '../../../lib/coverageCopy'
 import { useAppLayer, selectionFor } from '../state/appLayer'
 import { useMapStore } from '../state/useMapStore'
 import { focusComplex } from '../state/focusComplex'
@@ -120,14 +120,46 @@ function PriceGroupBlock({ g, rows, nameOf }: { g: PriceGroup; rows: CoverageRow
   )
 }
 
+/**
+ * P49 D135 맨 아래 까닭 묶음 하나(기본 접힘, 펼침은 저장하지 않음). 범례에서 회색만 켜면 ③ "판단할 자료가 없는 단지"는 펼친 채로 시작
+ * (사용자가 누르면 그 값). 머리 = 이름 + "n곳"(숫자는 data-role="name").
+ */
+function BottomGroupBlock({ r, rows, nameOf, autoOpen }: { r: BottomReason; rows: CoverageRow[]; nameOf: Map<string, string>; autoOpen: boolean }) {
+  const [pick, setPick] = useState<boolean | null>(null)
+  const [shown, setShown] = useState(COVERAGE_PAGE)
+  const open = pick ?? autoOpen
+  const listId = `coverage-bottom-${r}-list`
+  return (
+    <div data-testid={`coverage-bottom-${r}`} data-count={rows.length} data-open={open ? '1' : '0'}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setPick(!open)}
+        className="flex w-full items-center gap-1 rounded-control px-1 py-1 text-left text-xs text-ink-sub hover:bg-white"
+        data-testid={`coverage-bottom-${r}-head`}
+      >
+        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+        <span>{BOTTOM_GROUP_TEXT[r]}</span>
+        <span className="tabular-nums" data-role="name">
+          {COVERAGE_COPY.priceGroupCount(rows.length)}
+        </span>
+      </button>
+      {open && (
+        <div id={listId}>
+          <Rows rows={rows.slice(0, shown)} nameOf={nameOf} testId={listId} />
+          <More total={rows.length} shown={shown} onMore={() => setShown(shown + COVERAGE_PAGE)} testId={`coverage-bottom-${r}-more`} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function CoverageView() {
   const fit = useFitStore((s) => s.fit)
   const profile = useConditionProfile()
   const dongs = useAppLayer((s) => s.dongs)
   const filter = useAppLayer((s) => s.fitFilter)
-  const [grayShown, setGrayShown] = useState(COVERAGE_PAGE)
-  // 회색 묶음 펼침: 사용자가 누른 값이 있으면 그것, 없으면 회색 필터만 켰을 때 펼침
-  const [grayOpenPick, setGrayOpenPick] = useState<boolean | null>(null)
   const interest = (profile.fields['conditions.dongs']?.value as string[] | null | undefined) ?? null
   const rows = useMemo(() => (fit ? coverageList(fit.value, interest) : []), [fit, interest])
   const shownRows = useMemo(() => rows.filter((r) => !filter.length || filter.includes(r.status)), [rows, filter])
@@ -141,7 +173,6 @@ export function CoverageView() {
       </p>
     )
   const grayOnly = filter.length === 1 && filter[0] === 'gray'
-  const grayOpen = grayOpenPick ?? grayOnly
   const scope = interest && interest.length ? COVERAGE_COPY.scopeDongs(interest.length, rows.length) : COVERAGE_COPY.scopeGu(rows.length)
   const mainCount = groups.met.length + groups.check.length + groups.unmet.length
   return (
@@ -176,23 +207,9 @@ export function CoverageView() {
         </p>
       ) : (
         groups.gray.length > 0 && (
-          <div className="border-t border-border pt-1" data-testid="coverage-gray">
-            <button
-              type="button"
-              aria-expanded={grayOpen}
-              aria-controls="coverage-gray-list"
-              onClick={() => setGrayOpenPick(!grayOpen)}
-              className="flex w-full items-center gap-1 rounded-control px-1 py-1 text-left text-xs text-ink-sub hover:bg-white"
-              data-testid="coverage-gray-head"
-            >
-              {grayOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-              {COVERAGE_COPY.grayGroup(groups.gray.length)}
-            </button>
-            {grayOpen && (
-              <div id="coverage-gray-list">
-                <Rows rows={groups.gray.slice(0, grayShown)} nameOf={nameOf} testId="coverage-gray-list" />
-                <More total={groups.gray.length} shown={grayShown} onMore={() => setGrayShown(grayShown + COVERAGE_PAGE)} testId="coverage-gray-more" />
-              </div>
+          <div className="space-y-0.5 border-t border-border pt-1" role="group" aria-label={COVERAGE_COPY.bottomGroupsLabel} data-testid="coverage-bottom">
+            {BOTTOM_REASONS.map((r) =>
+              groups.bottom[r].length ? <BottomGroupBlock key={r} r={r} rows={groups.bottom[r]} nameOf={nameOf} autoOpen={grayOnly && r === 'no_data'} /> : null,
             )}
           </div>
         )

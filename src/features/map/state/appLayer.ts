@@ -27,6 +27,8 @@ export type AppPoint = {
   coord: 'origin' | 'gis_building'
   /** 원본 지도 단지 id(apt:11680-1). 없으면 이 앱에만 있는 단지 */
   originId: string | null
+  /** P49 A-2 원본 기록이 같은 자리의 이전 단지(재건축 전)면 그 이름·건축연도. 카드는 그 기록을 접힌 줄로만 보인다 */
+  originPrevious?: { name: string; year: number }
   status: AppPointStatus
   /** P34 건물 나이 구분(색 기준 '건물 나이'·줌 16 배지). 없으면 'unknown' */
   age?: AgeClass

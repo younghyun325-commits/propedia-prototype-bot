@@ -38,6 +38,8 @@ export interface CoverageRow extends Coverage {
   status: FitStatus;
   /** P48 D128 가격 결과(신호등 가격 줄 그대로) — 묶음 나누기에 쓴다 */
   price?: PriceResult;
+  /** P49 D135 맨 아래 까닭(가격 묶음 단지면 없음) */
+  bottom?: BottomReason | null;
 }
 
 export const COVERAGE_LABELS = {
@@ -110,7 +112,7 @@ export function coverageList(all: FitAll, dongs?: readonly string[] | null): Cov
     const meta = all.meta[id];
     if (!meta) continue;
     if (set && !set.has(meta.bjd)) continue;
-    rows.push({ complexId: id, name: meta.name, bjd: meta.bjd, assetType: meta.assetType, status: r.status, price: priceResultOfFit(r), ...coverageOf(r, meta.assetType) });
+    rows.push({ complexId: id, name: meta.name, bjd: meta.bjd, assetType: meta.assetType, status: r.status, price: priceResultOfFit(r), bottom: bottomReasonOfFit(r), ...coverageOf(r, meta.assetType) });
   }
   rows.sort(compareCoverage);
   m.set(key, rows);
@@ -165,21 +167,51 @@ export function priceGroup(all: FitAll, complexId: string): PriceResult | null {
   return r ? priceResultOfFit(r) : null;
 }
 
+/**
+ * P49 D135 맨 아래 까닭 묶음(D128 보완). 가격 세 묶음 밖으로 보낸 단지를 까닭별로 나눈다(신호등 결과를 그대로 읽음 — 다시 판정하지 않음).
+ * 한 단지는 한 묶음에만, 우선순위는 이 순서:
+ *   no_band_trades "고른 평형대 거래가 없는 단지" = 평형대 줄 fail(최근 3년 거래 기록에 고른 평형대가 없음 — 평형대 조건의 사실)
+ *   no_estimate    "시세 추정이 없는 단지"       = 고른 평형대 거래는 있는데 추정 시세가 없음(가격 줄 = 추정 없음)
+ *   no_data        "판단할 자료가 없는 단지"     = 그 밖 신호등 회색(최근 3년 이 단지 거래 기록이 아예 없음 등)
+ */
+export type BottomReason = 'no_band_trades' | 'no_estimate' | 'no_data';
+export const BOTTOM_REASONS: readonly BottomReason[] = ['no_band_trades', 'no_estimate', 'no_data'];
+
+/** 신호등 결과 → 맨 아래 까닭(가격 세 묶음에 들어가는 단지면 null) */
+export function bottomReasonOfFit(r: FitResult): BottomReason | null {
+  const p = priceResultOfFit(r);
+  if (r.status !== 'gray' && p !== 'nodata') return null;
+  const band = r.items.find((i) => i.key === 'band');
+  if (band?.verdict === 'fail') return 'no_band_trades';
+  if (band?.verdict === 'pass' && r.items.find((i) => i.key === 'price')?.fact === NO_ESTIMATE_FACT) return 'no_estimate';
+  return 'no_data';
+}
+
+/** 단지 하나의 맨 아래 까닭(신호등 결과에서). 없는 단지·가격 묶음 단지면 null */
+export function bottomReason(all: FitAll, complexId: string): BottomReason | null {
+  const r = all.byId[complexId];
+  return r ? bottomReasonOfFit(r) : null;
+}
+
 export interface CoverageGroups {
   met: CoverageRow[];
   check: CoverageRow[];
   unmet: CoverageRow[];
-  /** 가격을 판정할 자료가 없는 단지(신호등 회색 + 가격 줄이 없는 단지) — 맨 아래 접힌 묶음 */
+  /** P49 D135 맨 아래 까닭 묶음(각 기본 접힘) */
+  bottom: Record<BottomReason, CoverageRow[]>;
+  /** 맨 아래 묶음 셋을 순서대로 합친 것(옛 "가격을 판정할 자료가 없는 단지" — 합계 확인용) */
   gray: CoverageRow[];
 }
 
-/** 목록을 가격 묶음으로. 각 묶음 안 순서는 D126 정렬 그대로 */
+/** 목록을 가격 묶음 + 까닭 묶음으로. 각 묶음 안 순서는 D126 정렬 그대로 */
 export function groupByPrice(rows: readonly CoverageRow[]): CoverageGroups {
-  const out: CoverageGroups = { met: [], check: [], unmet: [], gray: [] };
+  const out: CoverageGroups = { met: [], check: [], unmet: [], bottom: { no_band_trades: [], no_estimate: [], no_data: [] }, gray: [] };
   for (const r of rows) {
     const g = priceGroupOf(r);
-    (r.status === 'gray' || g === 'nodata' ? out.gray : out[g]).push(r);
+    if (r.status === 'gray' || g === 'nodata') out.bottom[r.bottom ?? 'no_data'].push(r);
+    else out[g].push(r);
   }
+  out.gray = BOTTOM_REASONS.flatMap((k) => out.bottom[k]);
   return out;
 }
 

@@ -50,6 +50,7 @@ import ActionCard from '../../../components/dash/ActionCard'
 import { useAnalysisStore } from '../../../store/analysis'
 import { FLOW_COPY } from '../../../lib/interestCopy'
 import { selectFutureProject } from '../future/select'
+import { ORIGIN_PREVIOUS_COPY } from '../copy/originPrevious'
 
 // P37 미래 사업 카드·'미래 모습' 섹션·"1km 안" 줄(미래 자료가 있을 때만 묶음을 받는다)
 const FutureProjectCard = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureProjectCard })))
@@ -98,7 +99,7 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
         more: (
           <>
             <DashFutureNearby sel={sel} />
-            {origin && <DashOriginSection id={featureId(sel as never)} />}
+            {origin && <DashOriginSection id={featureId(sel as never)} previous={p.originPrevious} />}
           </>
         ),
       },
@@ -117,7 +118,7 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
       <PromoteScope key={`${sel.kind}:${sel.id}`}>
         <AppCard sel={sel} />
         <DashFutureNearby sel={sel} />
-        {origin && <DashOriginSection id={featureId(sel as never)} />}
+        {origin && <DashOriginSection id={featureId(sel as never)} previous={p?.originPrevious} />}
       </PromoteScope>
     </div>
   )
@@ -573,7 +574,27 @@ function DashFutureNearby({ sel }: { sel: { kind: string; id: string } }) {
 }
 
 /** P38 F-2 대시보드: 원본 단지 화면(실거래·단지 정보, 머리·탭 포함)을 접힌 섹션 하나로 */
-function DashOriginSection({ id }: { id: string }) {
+function DashOriginSection({ id, previous }: { id: string; previous?: { name: string; year: number } }) {
+  // P49 A-2 원본 지도 기록이 같은 자리의 이전 단지(재건축 전)면 새 단지 기록으로 보이지 않고, 지우지 않은 채 접힌 줄 하나로만 남긴다
+  if (previous)
+    return (
+      <div className="px-4 pb-4">
+        <Accordion title="실거래·단지 정보" summary={ORIGIN_PREVIOUS_COPY.summary} testId="dash-sec-origin" promote>
+          <p className="text-xs text-ink-muted" data-testid="origin-none">
+            {ORIGIN_PREVIOUS_COPY.none}
+          </p>
+          <details className="mt-1 text-xs" data-testid="origin-previous">
+            <summary className="cursor-pointer text-ink-sub" data-testid="origin-previous-head">
+              {ORIGIN_PREVIOUS_COPY.head(previous.name, previous.year)}
+            </summary>
+            <p className="mt-1 text-ink-muted">{ORIGIN_PREVIOUS_COPY.note}</p>
+            <div className="mt-1 flex max-h-[60vh] min-h-0 flex-col overflow-hidden">
+              <Selected kind="apartment" id={id} />
+            </div>
+          </details>
+        </Accordion>
+      </div>
+    )
   return (
     <div className="px-4 pb-4">
       <Accordion title="실거래·단지 정보" summary="원본 지도 자료" testId="dash-sec-origin" promote>
@@ -584,7 +605,6 @@ function DashOriginSection({ id }: { id: string }) {
     </div>
   )
 }
-
 export default function Inspector({ style, bare = false }: { style: CSSProperties; bare?: boolean }) {
   const dash = useDashMode()
   const selected = useMapStore((s) => s.selected)

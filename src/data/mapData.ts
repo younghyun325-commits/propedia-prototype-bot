@@ -15,6 +15,9 @@ const OriginAptSchema = z.object({
   lat: z.number().nullable(),
   lon: z.number().nullable(),
   bjd_code: z.string().nullable(),
+  // P49 A-2 같은 자리 이전 단지 기록 판정(이름·건축연도)
+  name: z.string().nullable().optional(),
+  build_year: z.number().nullable().optional(),
 });
 export const OriginApartmentsSchema = z.object({
   features: z.array(z.object({ properties: OriginAptSchema })),

@@ -12,8 +12,37 @@
  */
 import type { AppPoint, AppPointStatus, NoLocation } from './state/appLayer'
 
-export type OriginApt = { id: string; apt_seq: string | null; pnus: string[]; lat: number | null; lon: number | null; bjd_code: string | null }
-export type AppApt = { complex_id: string; name: string; bjd_code: string; pnu: string | null; apt_seqs: string[]; lat: number | null; lon: number | null }
+export type OriginApt = {
+  id: string
+  apt_seq: string | null
+  pnus: string[]
+  lat: number | null
+  lon: number | null
+  bjd_code: string | null
+  /** P49 A-2 원본 단지 이름·건축연도(실거래 신고) — 같은 자리 이전 단지 기록 판정에만 */
+  name?: string | null
+  build_year?: number | null
+}
+export type AppApt = {
+  complex_id: string
+  name: string
+  bjd_code: string
+  pnu: string | null
+  apt_seqs: string[]
+  lat: number | null
+  lon: number | null
+  /** P49 A-2 이 앱 단지 준공 연도(K-apt 사용승인·실거래 건축연도) — 같은 자리 이전 단지 기록 판정에만 */
+  build_year?: number | null
+}
+
+/**
+ * P49 A-2 같은 자리의 이전 단지 기록인가: 원본 단지 건축연도가 이 앱 단지 준공 연도보다 1년 넘게 이르면(재건축 전 옛 단지 — P34 D24
+ * isStaleGisDate와 같은 1년 문턱). 둘 중 하나라도 모르면 false. 연결(위치·필지 대표점)은 그대로 두고 화면에서 그 기록을 새 단지 기록으로 쓰지 않는다.
+ */
+export function isPreviousOriginRecord(appYear: number | null | undefined, originYear: number | null | undefined): boolean {
+  if (appYear == null || originYear == null) return false
+  return originYear < appYear - 1
+}
 export type AppOfficetel = { officetel_id: string; name: string; bjd_code: string; pnu: string | null; lat: number | null; lon: number | null }
 
 export type JoinRule = 'pnu' | 'pnu_aptseq' | 'override'
@@ -103,11 +132,14 @@ export function joinComplexes(
     const link = links.get(a.complex_id) ?? null
     const o = link ? originById.get(link.originId) : undefined
     const base = { complexId: a.complex_id, assetType: 'apartment' as const, name: a.name, bjd: a.bjd_code }
+    // P49 A-2 원본 기록이 같은 자리의 이전 단지면 표시만 붙인다(연결·위치는 그대로 — 판정 입력이 바뀌지 않게)
+    const prev =
+      o && isPreviousOriginRecord(a.build_year, o.build_year) ? { originPrevious: { name: o.name ?? o.id, year: o.build_year! } } : {}
     if (o && o.lat !== null && o.lon !== null) {
-      points.push({ ...base, lon: o.lon, lat: o.lat, coord: 'origin', originId: o.id, status: statusOf(a.complex_id) })
+      points.push({ ...base, lon: o.lon, lat: o.lat, coord: 'origin', originId: o.id, status: statusOf(a.complex_id), ...prev })
       stats.coord.origin++
     } else if (a.lat !== null && a.lon !== null) {
-      points.push({ ...base, lon: a.lon, lat: a.lat, coord: 'gis_building', originId: link?.originId ?? null, status: statusOf(a.complex_id) })
+      points.push({ ...base, lon: a.lon, lat: a.lat, coord: 'gis_building', originId: link?.originId ?? null, status: statusOf(a.complex_id), ...prev })
       stats.coord.gis_building++
     } else {
       noLocation.push(base)

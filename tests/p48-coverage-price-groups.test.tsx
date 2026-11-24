@@ -32,7 +32,7 @@ import { useMapStore } from '../src/features/map/state/useMapStore';
 import { useAppLayer, type AppPoint } from '../src/features/map/state/appLayer';
 import { useFitStore } from '../src/lib/fitStore';
 import { useUiPrefs } from '../src/store/uiPrefs';
-import { COVERAGE_COPY, PRICE_GROUP_TEXT } from '../src/lib/coverageCopy';
+import { BOTTOM_GROUP_TEXT, COVERAGE_COPY, PRICE_GROUP_TEXT } from '../src/lib/coverageCopy';
 import { resetCoverageShown } from '../src/features/map/panel/coverageShown';
 import { installFetch } from './helpers/smokeHarness';
 import { forbiddenIn } from '../src/lib/wording';
@@ -210,10 +210,11 @@ describe('P48 화면: 가격 묶음', () => {
     expect(screen.getByTestId('coverage-list-unmet').querySelectorAll('[data-testid^="coverage-row-"]').length).toBe(2);
     // 회색은 묶음 셋에 없고 맨 아래 접힌 묶음에만
     expect(screen.getByTestId('coverage-groups').querySelector('[data-status="gray"]')).toBeNull();
-    expect(screen.getByTestId('coverage-gray-head').textContent).toBe(COVERAGE_COPY.grayGroup(1));
-    // 순서: 묶음 셋 → 회색
-    const all = [...document.querySelectorAll('[data-testid^="coverage-group-"][data-count], [data-testid="coverage-gray"]')].map((e) => e.getAttribute('data-testid'));
-    expect(all).toEqual(['coverage-group-met', 'coverage-group-check', 'coverage-group-unmet', 'coverage-gray']);
+    // P49 D135: 맨 아래는 까닭 묶음(이 회색은 평형대 거래·추정 줄이 있어 ③)
+    expect(screen.getByTestId('coverage-bottom-no_data-head').textContent).toBe(`${BOTTOM_GROUP_TEXT.no_data}${COVERAGE_COPY.priceGroupCount(1)}`);
+    // 순서: 묶음 셋 → 맨 아래 까닭 묶음
+    const all = [...document.querySelectorAll('[data-testid^="coverage-group-"][data-count], [data-testid="coverage-bottom"]')].map((e) => e.getAttribute('data-testid'));
+    expect(all).toEqual(['coverage-group-met', 'coverage-group-check', 'coverage-group-unmet', 'coverage-bottom']);
   });
   it('0곳 묶음은 머리를 보이지 않는다', () => {
     seedFit([mk(1, 'green', 'pass'), mk(3, 'red', 'fail')]);

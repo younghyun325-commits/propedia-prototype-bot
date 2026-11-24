@@ -3268,7 +3268,8 @@ async function main(): Promise<void> {
       await step('P47 회색 묶음 1280', async () => {
         await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
         await open('/', LIST, 900);
-        const head = '[data-testid="coverage-gray-head"]';
+        // P49 D135: 맨 아래는 까닭 묶음 셋 — 회색 단지만 모인 ③ "판단할 자료가 없는 단지"를 편다
+        const head = '[data-testid="coverage-bottom-no_data-head"]';
         await waitFor(head, 10_000);
         const before = await evalJs<string>(`document.querySelector('${head}')?.getAttribute('aria-expanded') || ''`);
         await click(head, 600);
@@ -3276,14 +3277,13 @@ async function main(): Promise<void> {
         await sleep(300);
         await combo('회색 묶음 펼침', 1280, 1, AREAS, async () => {
           const main = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-groups"] [data-coverage-list] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
-          const g = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-gray-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+          const g = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-bottom-no_data-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
           const after = await evalJs<string>(`document.querySelector('${head}')?.getAttribute('aria-expanded') || ''`);
           if (before !== 'false' || after !== 'true') return `묶음 펼침 ${before} → ${after}(false → true여야 함)`;
           if (main.includes('gray')) return '본 목록에 회색이 있어요';
-          // P48 D128: 맨 아래 묶음 = 신호등 회색 + 가격 줄이 없는(추정 없음·고른 평형대 거래 없음) 빨강 단지
-          return g.length && g.includes('gray') && g.every((x) => x === 'gray' || x === 'red') ? null : `묶음 줄이 회색·가격 자료 없음이 아니에요(${g.length}줄)`;
+          return g.length && g.every((x) => x === 'gray') ? null : `③ 묶음 줄이 회색이 아니에요(${g.length}줄)`;
         });
-        await snap('p47-coverage-gray-group-1280.png', '조건 맞춤순 맨 아래 "가격을 판정할 자료가 없는 단지 n곳" 묶음을 펼친 모습(기본 접힘, 묶음 안도 같은 정렬)');
+        await snap('p47-coverage-gray-group-1280.png', '조건 맞춤순 맨 아래 까닭 묶음 ③ "판단할 자료가 없는 단지 n곳"을 펼친 모습(기본 접힘, 묶음 안도 같은 정렬)');
       });
       const why = async (key: string, e: { id: string; bjd: string } | null, file?: string, note?: string) => {
         if (!e) throw new Error(`${key} 예시 단지가 없어요`);

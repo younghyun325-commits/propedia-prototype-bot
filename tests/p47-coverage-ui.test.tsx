@@ -13,7 +13,7 @@ import { useAppLayer, type AppPoint } from '../src/features/map/state/appLayer';
 import { useFitStore } from '../src/lib/fitStore';
 import { useUiPrefs } from '../src/store/uiPrefs';
 import { useAnalysisStore, emptySections } from '../src/store/analysis';
-import { COVERAGE_COPY } from '../src/lib/coverageCopy';
+import { BOTTOM_GROUP_TEXT, COVERAGE_COPY } from '../src/lib/coverageCopy';
 import { resetCoverageShown } from '../src/features/map/panel/coverageShown';
 import type { FitAll, FitItem, FitResult, FitStatus } from '../src/engine/fit';
 import { TEXT_BUDGET_AREA_MAX } from '../src/config/textBudget';
@@ -135,25 +135,27 @@ describe('P47 조건 맞춤순 목록', () => {
     fireEvent.click(screen.getByTestId('coverage-group-unmet-head'));
     expect(groupRows('unmet').length).toBe(MAIN - MET);
   });
-  it('회색은 본 목록에 없고 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"에만', () => {
+  // P49 D135: 맨 아래 묶음이 까닭별 셋으로 — 이 자료의 회색(평형대 거래 있음·추정 줄이 "추정 없음"이 아님)은 모두 ③ "판단할 자료가 없는 단지"
+  it('회색은 본 목록에 없고 맨 아래 접힌 묶음 "판단할 자료가 없는 단지 n곳"에만', () => {
     wrap();
     expect(listRows().some((x) => x.dataset.status === 'gray')).toBe(false);
-    const head = screen.getByTestId('coverage-gray-head');
-    expect(head.textContent).toContain(COVERAGE_COPY.grayGroup(GRAY));
+    const head = screen.getByTestId('coverage-bottom-no_data-head');
+    expect(head.textContent).toContain(BOTTOM_GROUP_TEXT.no_data);
+    expect(head.textContent).toContain(COVERAGE_COPY.priceGroupCount(GRAY));
     expect(head).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('coverage-gray-list')).toBeNull();
+    expect(screen.queryByTestId('coverage-bottom-no_data-list')).toBeNull();
     fireEvent.click(head);
     expect(head).toHaveAttribute('aria-expanded', 'true');
-    const g = [...screen.getByTestId('coverage-gray-list').querySelectorAll<HTMLElement>('[data-testid^="coverage-row-"]')];
+    const g = [...screen.getByTestId('coverage-bottom-no_data-list').querySelectorAll<HTMLElement>('[data-testid^="coverage-row-"]')];
     expect(g.length).toBe(GRAY);
     expect(g.every((x) => x.dataset.status === 'gray')).toBe(true);
   });
-  it('범례에서 회색만 켜면 묶음이 펼쳐진 채로(본 목록은 비어 있음)', () => {
+  it('범례에서 회색만 켜면 ③ 묶음이 펼쳐진 채로(본 목록은 비어 있음)', () => {
     useAppLayer.setState({ fitFilter: ['gray'] });
     wrap();
     expect(screen.queryByTestId('coverage-groups')).toBeNull();
-    expect(screen.getByTestId('coverage-gray-head')).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('coverage-gray-list')).toBeInTheDocument();
+    expect(screen.getByTestId('coverage-bottom-no_data-head')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('coverage-bottom-no_data-list')).toBeInTheDocument();
   });
   it('머리 둘째 줄 "자료가 없어 판정 못 한 조건은 빼고 셌어요."', () => {
     wrap();
