@@ -96,6 +96,8 @@ import { FIT_TEXT } from '../../engine/fit';
 import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
 import { TEXT_BUDGET } from '../../config/textBudget';
 import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
+import ProsConsSection from '../../features/map/inspector/ProsConsSection';
+import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -530,14 +532,18 @@ export function DashAppCard({
   dongName,
   flow,
   areaHead,
+  estimateAsOf,
 }: Parameters<typeof AppCard>[0] & {
   households: number | null;
   dongName: string | null;
+  /** P49 좋은 점·아쉬운 점 가격 줄 기준월(estimates.json base_month) */
+  estimateAsOf?: string | null;
   flow?: AppCardOpts['flow'];
   /** P44 평형 정보 머리(complexes.json area_bands·K-apt 여부). 아파트 단지만 */
   areaHead?: AreaHead | null;
 }) {
   const colorMode = useUiPrefs((s) => s.mapColorMode);
+  const point = useMemo(() => [p.lon, p.lat] as const, [p.lon, p.lat]);
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
   const year = building?.approvedYear ?? (building?.approvedDate ? Number(building.approvedDate.slice(0, 4)) : null);
@@ -587,6 +593,18 @@ export function DashAppCard({
         <StatTile label={colorMode === 'age' ? '건물 나이' : '조건 비교'} value={statusText} testId="dash-stat-status" />
       </div>
       <div className="space-y-1" data-testid="dash-card-sections">
+        {/* P49 B-2·C-2 "왜 이 색이에요?" 바로 위: 좋은 점·아쉬운 점(늘) → 계획대로 되면(관련 사업이 있을 때만). 둘 다 기본 접힘·섹션 올리기 대상 */}
+        {fit && (
+          <ProsConsSection
+            result={fit}
+            trace={fitTrace ?? null}
+            facts={{ assetType: p.assetType, estimateAsOf: estimateAsOf ?? null, educationSources: eduFile?.sources ?? null }}
+            complexId={p.complexId}
+            name={p.name}
+            dongName={dongName}
+          />
+        )}
+        <PlanOutlookSection point={point} />
         {fit && (
           <Accordion title={FIT_WHY_TITLE} summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])} testId="dash-sec-fit" promote>
             <FitWhy result={fit} trace={fitTrace ?? null} />
@@ -1132,6 +1150,7 @@ export default function S13MapPage() {
               dongName={input.dongs.find((d) => d.bjd_code === p.bjd)?.dong_name ?? null}
               flow={opts?.flow}
               areaHead={areaHeadById.get(p.complexId) ?? null}
+              estimateAsOf={estimates.data?.base_month ?? null}
             />
           );
         return <AppCard {...cardProps} />;
@@ -1180,6 +1199,7 @@ export default function S13MapPage() {
     dash,
     householdsById,
     areaHeadById,
+    estimates.data,
   ]);
 
   // P32 C-3 범례: 예산 없음 안내·조건 요약 한 줄(칩 바와 같은 함수)

@@ -75,6 +75,8 @@ export type MapState = {
   futureSectionOpen: boolean
   /** P37 새 결정 4: 지금 지도 사업 도형 id(project:1) → project_key(propedia_projects.geojson). MapView가 레이어를 받으면 채운다 */
   projectKeys: Record<string, string>
+  /** P49 C-1 지금 지도 사업 project_key → 구역 도형(MultiPolygon 좌표). 자료 대기 미래 사업의 "계획대로 되면" 거리에만(같은 레이어 도형 그대로) */
+  projectZones: Record<string, number[][][][]>
   // ---- URL과 동기화하는 상태 (state/url.ts)
   layers: LayerStates
   basemap: BasemapId
@@ -128,6 +130,7 @@ export type MapState = {
   setFutureDrawn: (n: number) => void
   setFutureSectionOpen: (v: boolean) => void
   setProjectKeys: (m: Record<string, string>) => void
+  setProjectZones: (m: Record<string, number[][][][]>) => void
   setLayerVisible: (id: PanelLayerId, v: boolean) => void
   setLayersVisible: (ids: PanelLayerId[], v: boolean) => void
   setLayerOpacity: (id: PanelLayerId, pct: number) => void
@@ -204,6 +207,7 @@ export const useMapStore = create<MapState>()((set) => {
     futureDrawn: 0,
     futureSectionOpen: false,
     projectKeys: {},
+    projectZones: {},
     panelTab: 'dong',
     hovered: null,
     paletteOpen: false,
@@ -258,6 +262,8 @@ export const useMapStore = create<MapState>()((set) => {
     setFutureSectionOpen: (futureSectionOpen) => set({ futureSectionOpen }),
     setProjectKeys: (projectKeys) =>
       set((s) => (JSON.stringify(s.projectKeys) === JSON.stringify(projectKeys) ? {} : { projectKeys })),
+    setProjectZones: (projectZones) =>
+      set((s) => (JSON.stringify(s.projectZones) === JSON.stringify(projectZones) ? {} : { projectZones })),
     // 편의시설 행·그룹 켜기는 '6분류 모두 켜기·끄기'와 같다 (P19-1)
     setLayerVisible: (id, v) =>
       set((s) =>

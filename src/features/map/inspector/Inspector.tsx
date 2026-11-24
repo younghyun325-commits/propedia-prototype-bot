@@ -113,7 +113,7 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
     )
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
+    <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector-complex">
       {/* P48 D133 카드 + 카드 밖 섹션(주변 미래 사업·실거래)을 한 묶음으로: 한 번에 하나만 펼치고 펼친 섹션은 카드 머리 아래로. 단지를 바꾸면 처음부터 */}
       <PromoteScope key={`${sel.kind}:${sel.id}`}>
         <AppCard sel={sel} />

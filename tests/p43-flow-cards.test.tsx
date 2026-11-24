@@ -87,7 +87,8 @@ describe('P43 D 흐름 카드', () => {
     await openWith(`cx:${fav.id}`, 'none');
     await waitFor(() => expect(document.querySelector('[data-testid="app-card-body"]')).not.toBeNull(), { timeout: 20_000 });
     expect(screen.queryByTestId('interest-flow')).toBeNull();
-    expect(document.querySelector('[data-testid="inspector-body"]')!.getAttribute('data-text-budget')).toBe('inspector');
+    // P49 D140 단지 카드는 inspector-complex(200자)
+    expect(document.querySelector('[data-testid="inspector-body"]')!.getAttribute('data-text-budget')).toBe('inspector-complex');
     const star = within(document.querySelector('[data-testid="dash-card-head"]') as HTMLElement).getByTestId('favorite-star');
     act(() => fireEvent.click(star));
     expect(useAnalysisStore.getState().favorites.some((f) => f.id === fav.id)).toBe(true);

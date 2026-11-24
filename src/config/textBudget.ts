@@ -16,6 +16,8 @@ export const TEXT_BUDGET = {
 export const TEXT_BUDGET_AREAS = [
   'left-panel',
   'inspector',
+  /** P49 D140 대시보드 단지 카드(흐름 카드가 아닌 것) 선택 상태 — 새 섹션 둘(좋은 점·아쉬운 점·계획대로 되면) 머리만큼 늘림. 사업·필지 카드는 'inspector' 그대로 */
+  'inspector-complex',
   'inspector-empty',
   'top-regulation',
   'first-visit-card',
@@ -43,6 +45,10 @@ export const TEXT_BUDGET_AREAS = [
   'budget-banner',
   /** P47 B-2 '동별' 탭 조건 맞춤순 머리(고정 문구·범위 줄·안내, 단지 이름·숫자 data-role="name"은 뺌) */
   'coverage-list',
+  /** P49 B-2 단지 카드 "좋은 점·아쉬운 점" 펼친 내용(숫자·이름·출처 줄 data-role="name"은 뺌) */
+  'pros-cons',
+  /** P49 C-2 단지 카드 "계획대로 되면" 펼친 내용(숫자·이름 data-role="name"은 뺌) */
+  'plan-outlook',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -53,6 +59,8 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'left-panel': 250,
   /** 인스펙터 선택 상태: 머리 + 숫자 3개 + 섹션 요약 줄(P37 사업 카드 150자 기준) */
   inspector: 160,
+  /** P49 D140(영현 결정 11-25): 단지 카드만 200자 */
+  'inspector-complex': 200,
   /** 인스펙터 빈 상태 2줄 */
   'inspector-empty': 40,
   /** 상단 규제 칩 합계 */
@@ -79,4 +87,8 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'budget-banner': 40,
   /** P47 B-2 머리 영역 */
   'coverage-list': 80,
+  /** P49 B-2 펼친 상태 */
+  'pros-cons': 160,
+  /** P49 C-2 펼친 상태 */
+  'plan-outlook': 120,
 };

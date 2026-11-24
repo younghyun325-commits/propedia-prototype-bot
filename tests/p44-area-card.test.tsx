@@ -233,11 +233,12 @@ describe('P44 D 섹션이 없는 카드', () => {
 });
 
 describe('P44 D-3 글자 예산', () => {
-  it('펼친 area-info ≤ 120자, 접힌 인스펙터 ≤ 160자', async () => {
+  // P49 D140: 단지 카드 인스펙터는 inspector-complex(200자)
+  it('펼친 area-info ≤ 120자, 접힌 단지 카드 인스펙터 ≤ 200자', async () => {
     await openCard(EUNMA);
     await new Promise((res) => setTimeout(res, 50));
-    const closed = measureTextBudget(document).find((m) => m.area === 'inspector')!;
-    expect(netChars(closed)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX.inspector!);
+    const closed = measureTextBudget(document).find((m) => m.area === 'inspector-complex')!;
+    expect(netChars(closed)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX['inspector-complex']!);
     await expand();
     const open = measureTextBudget(document).find((m) => m.area === 'area-info')!;
     expect(netChars(open)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX['area-info']!);

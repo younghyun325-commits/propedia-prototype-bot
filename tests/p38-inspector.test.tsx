@@ -81,10 +81,11 @@ const fit: FitResult = {
 };
 
 describe('P38 F-2 단지 카드', () => {
-  it('머리 + 숫자 3개 + 접힌 섹션(왜 이 색이에요? 맨 위), 펼치면 P37 문구 그대로, 선택 상태 160자 이하', () => {
+  // P49: "왜 이 색이에요?" 위에 좋은 점·아쉬운 점(D136), 단지 카드 글자 예산 200자(D140)
+  it('머리 + 숫자 3개 + 접힌 섹션(좋은 점·아쉬운 점 → 왜 이 색이에요?), 펼치면 P37 문구 그대로, 선택 상태 200자 이하', () => {
     render(
       <MemoryRouter>
-        <div data-text-budget="inspector">
+        <div data-text-budget="inspector-complex">
           <DashAppCard p={point} row={undefined} gosi={null} mode="live" band="30" edu={undefined} eduFile={null} fit={fit} fitTrace={null} households={1234} dongName="자곡동" />
         </div>
       </MemoryRouter>,
@@ -96,12 +97,13 @@ describe('P38 F-2 단지 카드', () => {
     expect(stats.getByTestId('dash-stat-status-value').textContent).toBe('확인이 필요해요');
     expect(stats.getByTestId('dash-stat-year-value').textContent).toBe('—');
     const secs = screen.getByTestId('dash-card-sections').querySelectorAll(':scope > section');
-    expect(secs[0]!.getAttribute('data-testid')).toBe('dash-sec-fit');
+    expect(secs[0]!.getAttribute('data-testid')).toBe('dash-sec-proscons');
+    expect(secs[1]!.getAttribute('data-testid')).toBe('dash-sec-fit');
     for (const s of secs) expect(s.getAttribute('data-open')).toBe('0');
     expect(screen.getByTestId('dash-sec-fit-head').textContent).toContain(FIT_WHY_TITLE);
     expect(screen.getByTestId('dash-sec-fit-summary').textContent!.length).toBeGreaterThan(0);
-    const m = measureTextBudget(document).find((x) => x.area === 'inspector')!;
-    expect(netChars(m)).toBeLessThanOrEqual(160);
+    const m = measureTextBudget(document).find((x) => x.area === 'inspector-complex')!;
+    expect(netChars(m)).toBeLessThanOrEqual(200);
     expect(budgetProblems([m])).toEqual([]);
     // 펼치면 P37 문구 그대로
     fireEvent.click(screen.getByTestId('dash-sec-fit-head'));

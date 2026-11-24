@@ -869,11 +869,17 @@ export default function MapView({ insets }: { insets: Insets }) {
   const projectFeatures = propedia.project?.features
   useEffect(() => {
     const m: Record<string, string> = {}
+    // P49 C-1 project_key → 구역 도형(자료 대기 미래 사업의 "계획대로 되면" 거리, 레이어 도형 그대로)
+    const zones: Record<string, number[][][][]> = {}
     for (const f of projectFeatures ?? []) {
       const k = (f.properties as { project_key?: string }).project_key
       if (k) m[String(f.properties.id)] = k
+      const g = f.geometry as { type: string; coordinates: unknown } | null
+      if (k && g?.type === 'Polygon') zones[k] = [g.coordinates as number[][][]]
+      else if (k && g?.type === 'MultiPolygon') zones[k] = g.coordinates as number[][][][]
     }
     useMapStore.getState().setProjectKeys(m)
+    useMapStore.getState().setProjectZones(zones)
   }, [projectFeatures])
 
   // ---- 패널 상태 → 지도 (setLayoutProperty·setPaintProperty·setFilter, 다시 그리지 않음)
