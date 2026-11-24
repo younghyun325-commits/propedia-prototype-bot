@@ -9,5 +9,5 @@
 | S01 | 900 | 1.25 | narrow | cash | 333,498~685,773 | 화면 안 |
 | S06 | 1280 | 1 | default | mortgage | 443,466~795,673 | 화면 안 |
 | S06 | 900 | 1.25 | narrow | mortgage | 492,496~844,771 | 화면 안 |
-| S13 | 1440 | 1 | default | estimate-range | 1080,454~1432,685 | 화면 안 |
-| S13 | 1280 | 1.25 | narrow | estimate-range | 920,445~1272,720 | 화면 안 |
+| S13 | 1440 | 1 | default | estimate-range | 1080,284~1432,516 | 화면 안 |
+| S13 | 1280 | 1.25 | narrow | estimate-range | 920,339~1272,613 | 화면 안 |

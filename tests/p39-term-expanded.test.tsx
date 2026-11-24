@@ -38,7 +38,8 @@ afterEach(() => {
 function expandAll(root: Element): number {
   let opened = 0;
   for (let round = 0; round < 4; round++) {
-    const heads = [...root.querySelectorAll<HTMLElement>('button[aria-expanded="false"]')];
+    // P48: 섹션 올리기 머리(한 번에 하나만)는 따로 하나씩 연다
+    const heads = [...root.querySelectorAll<HTMLElement>('button[aria-expanded="false"]:not([data-promote-head])')];
     if (!heads.length) break;
     for (const h of heads) {
       act(() => {
@@ -86,9 +87,21 @@ describe('P39 A-5 대시보드 인스펙터 단지 카드: 기본 · 펼침', ()
     await new Promise((res) => setTimeout(res, 200));
     const panel = document.querySelector('[data-testid="right-panel"]')!;
     expect(misses([panel], '기본')).toEqual([]);
-    expect(expandAll(panel)).toBeGreaterThan(2);
-    await new Promise((res) => setTimeout(res, 200));
-    expect(misses([panel], '펼침')).toEqual([]);
+    // P48 D133 단지 카드 섹션은 한 번에 하나만 펼친다 — 나머지(더 보기·흐름 카드 ②③ 등)를 모두 연 뒤, 섹션마다 하나씩 펼쳐 그 상태를 검사한다
+    expect(expandAll(panel)).toBeGreaterThan(0);
+    const keys = [...panel.querySelectorAll<HTMLElement>('[data-promote-head]')].map((h) => h.getAttribute('data-testid')!);
+    expect(keys.length).toBeGreaterThan(2);
+    const out: string[] = [];
+    for (const k of keys) {
+      const h = panel.querySelector<HTMLElement>(`[data-testid="${k}"]`)!;
+      act(() => {
+        fireEvent.click(h);
+      });
+      expandAll(panel);
+      await new Promise((res) => setTimeout(res, 50));
+      out.push(...misses([panel], `펼침 ${k}`));
+    }
+    expect([...new Set(out)]).toEqual([]);
   });
 });
 

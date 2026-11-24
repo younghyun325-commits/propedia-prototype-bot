@@ -16,7 +16,7 @@
 | 조건 있음·빈 인스펙터 | inspector-empty | — | 23 | 0 | 0 | 0 | 0 |
 | 레이어 탭 | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
 | 레이어 탭 | map-controls | 50 | 25 | 0 | 0 | 0 | 0 |
-| 레이어 탭 | left-panel | 774 | 142 | 0 | 4 | 5 | 0 |
+| 레이어 탭 | left-panel | 774 | 186 | 0 | 4 | 5 | 0 |
 | 레이어 탭 | inspector-empty | — | 23 | 0 | 0 | 0 | 0 |
 | 단지 선택(접힌 상태) | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
 | 단지 선택(접힌 상태) | map-controls | 50 | 25 | 0 | 0 | 0 | 0 |

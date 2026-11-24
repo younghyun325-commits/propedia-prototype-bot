@@ -41,6 +41,8 @@ import { linkLabelOf } from '../../../config/mapStyles'
 import { drawableProjects, futureForExisting, nearbyFutureProjects } from '../future/model'
 import { Info } from 'lucide-react'
 import Accordion from '../../../components/dash/Accordion'
+import { PromoteScope } from '../../../components/dash/PromotableSections'
+import TermText from '../../../components/TermText'
 import { useDashMode } from '../../../lib/dashMode'
 import { GosiPlainBox } from '../ui/GosiPlainBox'
 import { DASH_EMPTY_LINES } from '../../../lib/dashCopy'
@@ -111,9 +113,12 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto" data-testid="inspector-body" data-text-budget="inspector">
-      <AppCard sel={sel} />
-      <DashFutureNearby sel={sel} />
-      {origin && <DashOriginSection id={featureId(sel as never)} />}
+      {/* P48 D133 카드 + 카드 밖 섹션(주변 미래 사업·실거래)을 한 묶음으로: 한 번에 하나만 펼치고 펼친 섹션은 카드 머리 아래로. 단지를 바꾸면 처음부터 */}
+      <PromoteScope key={`${sel.kind}:${sel.id}`}>
+        <AppCard sel={sel} />
+        <DashFutureNearby sel={sel} />
+        {origin && <DashOriginSection id={featureId(sel as never)} />}
+      </PromoteScope>
     </div>
   )
 }
@@ -180,7 +185,12 @@ function Header({ h }: { h: Head }) {
             {h.unverified && <Badge text={UI.inspector.unverified} tone="warn" testId="inspector-unverified" />}
           </div>
           <h2 className="mt-1 text-base leading-snug font-semibold" data-testid="inspector-title">{h.titleNode ?? h.title}</h2>
-          {h.subtitle && h.subtitle !== h.title && <p className="text-xs text-ink-muted">{h.subtitle}</p>}
+          {/* P48 첫 등장 규칙(P29): 머리 부제의 용어(예: 실거래)도 화면 첫 자리면 쉬운 설명 */}
+          {h.subtitle && h.subtitle !== h.title && (
+            <p className="text-xs text-ink-muted">
+              <TermText text={h.subtitle} />
+            </p>
+          )}
         </div>
         <button type="button" className={btn} onClick={copy} aria-label={UI.inspector.copyLink} title={UI.inspector.copyLink} data-testid="inspector-copy">
           <Link2 size={16} aria-hidden="true" />
@@ -553,7 +563,7 @@ function DashFutureNearby({ sel }: { sel: { kind: string; id: string } }) {
   const n = nearbyFutureProjects([p.lon, p.lat], drawableProjects(file)).length
   return (
     <div className="px-4 pb-2">
-      <Accordion title="주변 미래 사업" summary={`1km 안 ${n}곳`} testId="dash-sec-future">
+      <Accordion title="주변 미래 사업" summary={`1km 안 ${n}곳`} testId="dash-sec-future" promote>
         <Suspense fallback={null}>
           <FutureNearby point={[p.lon, p.lat]} />
         </Suspense>
@@ -566,7 +576,7 @@ function DashFutureNearby({ sel }: { sel: { kind: string; id: string } }) {
 function DashOriginSection({ id }: { id: string }) {
   return (
     <div className="px-4 pb-4">
-      <Accordion title="실거래·단지 정보" summary="원본 지도 자료" testId="dash-sec-origin">
+      <Accordion title="실거래·단지 정보" summary="원본 지도 자료" testId="dash-sec-origin" promote>
         <div className="flex max-h-[60vh] min-h-0 flex-col overflow-hidden">
           <Selected kind="apartment" id={id} />
         </div>

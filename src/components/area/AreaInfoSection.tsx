@@ -23,7 +23,7 @@ export default function AreaInfoSection({ complexId, head }: { complexId: string
   const listing = useAnalysisStore((s) => s.listing);
   const myBands = myAreaBands(bandField, listingAssetTypes({ listing }));
   return (
-    <Accordion title={AREA_INFO_COPY.title} summary={areaSummary(head)} testId="dash-sec-area">
+    <Accordion title={AREA_INFO_COPY.title} summary={areaSummary(head)} testId="dash-sec-area" promote>
       <Suspense
         fallback={
           <p className="text-ink-muted" role="status">

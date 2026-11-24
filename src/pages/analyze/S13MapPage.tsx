@@ -90,6 +90,7 @@ import type { Trace } from '../../engine/types';
 import { useDashMode } from '../../lib/dashMode';
 import { useUiPrefs } from '../../store/uiPrefs';
 import Accordion from '../../components/dash/Accordion';
+import { PromoteScope, PromoteSlot } from '../../components/dash/PromotableSections';
 import StatTile from '../../components/dash/StatTile';
 import { FIT_TEXT } from '../../engine/fit';
 import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
@@ -553,6 +554,8 @@ export function DashAppCard({
       ? `${formatManShort(row.row.low_man)} ~ ${formatManShort(row.row.high_man)}`
       : '추정 없음';
   return (
+    // P48 D133 섹션 묶음(인스펙터가 바깥 묶음을 두면 그대로 지나감 — 흐름 카드 ①은 이 카드가 묶음). 단지를 바꾸면 처음부터
+    <PromoteScope key={p.complexId}>
     <div className="space-y-2 text-xs" data-testid="app-card-body" data-dash="1">
       <div className="flex items-start gap-2" data-testid="dash-card-head">
         <div className="min-w-0 flex-1">
@@ -576,6 +579,8 @@ export function DashAppCard({
           name={p.name}
         />
       </div>
+      {/* P48 D133 펼친 섹션이 올라오는 자리(카드 머리 바로 아래) */}
+      <PromoteSlot />
       <div className="grid grid-cols-3 gap-1.5" data-testid="dash-card-stats">
         <StatTile label="준공 연도" value={year ?? '—'} tone={year ? 'default' : 'muted'} testId="dash-stat-year" />
         <StatTile label="세대수" value={households !== null ? households.toLocaleString('ko-KR') : '—'} tone={households !== null ? 'default' : 'muted'} testId="dash-stat-households" />
@@ -583,7 +588,7 @@ export function DashAppCard({
       </div>
       <div className="space-y-1" data-testid="dash-card-sections">
         {fit && (
-          <Accordion title={FIT_WHY_TITLE} summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])} testId="dash-sec-fit">
+          <Accordion title={FIT_WHY_TITLE} summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])} testId="dash-sec-fit" promote>
             <FitWhy result={fit} trace={fitTrace ?? null} />
           </Accordion>
         )}
@@ -591,7 +596,7 @@ export function DashAppCard({
         {p.assetType !== 'officetel' && <AreaInfoSection complexId={p.complexId} head={areaHead ?? null} />}
         {flow?.planned}
         <MoreWrap flow={!!flow} extra={flow?.more}>
-        <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price">
+        <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price" promote>
           {!row ? (
             <p className="text-ink-muted">고른 평형대에는 추정 시세가 없어요</p>
           ) : (
@@ -636,7 +641,7 @@ export function DashAppCard({
             </p>
           )}
         </Accordion>
-        <Accordion title="관련 사업" summary={lines.length ? `${lines.length}건` : '없음'} testId="dash-sec-gosi">
+        <Accordion title="관련 사업" summary={lines.length ? `${lines.length}건` : '없음'} testId="dash-sec-gosi" promote>
           {lines.length ? (
             <ul className="list-disc pl-4">
               {lines.map((g) => (
@@ -651,13 +656,13 @@ export function DashAppCard({
           </p>
           )}
         </Accordion>
-        <Accordion title="건물·높이" summary={year ? `${year}년 사용승인` : '날짜 없음'} testId="dash-sec-building">
+        <Accordion title="건물·높이" summary={year ? `${year}년 사용승인` : '날짜 없음'} testId="dash-sec-building" promote>
           <AgeCard building={building} age={age} ages={ages ?? null} units={units} />
         </Accordion>
-        <Accordion title="교육" summary={edu ? '학교·학원·도서관' : '자료 없음'} testId="dash-sec-edu">
+        <Accordion title="교육" summary={edu ? '학교·학원·도서관' : '자료 없음'} testId="dash-sec-edu" promote>
           <EduCard e={edu} f={eduFile} />
         </Accordion>
-        <Accordion title="위치·필지" summary={p.coord === 'origin' ? '필지 대표점' : '건물 중심점'} testId="dash-sec-loc">
+        <Accordion title="위치·필지" summary={p.coord === 'origin' ? '필지 대표점' : '건물 중심점'} testId="dash-sec-loc" promote>
           <p className="text-ink-muted">
             위치: <TermText text={p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'} />
           </p>
@@ -675,6 +680,7 @@ export function DashAppCard({
         </MoreWrap>
       </div>
     </div>
+    </PromoteScope>
   );
 }
 

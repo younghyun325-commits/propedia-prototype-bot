@@ -667,6 +667,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   git·배포에 넣고 `FEATURES.buildingFiles = true`(위 P34·P35의 "git 제외·dist에서 지움"을 바꿈). 운영에서 3D가 켜진다. MCP 함수 includeFiles에는 여전히 안 들어감. 규칙 숫자(연한·층고)는 원문 대조 기록이 없어 '확인 전' 그대로, 건축HUB 활용 신청도 아직.
 - (P43) **관심 단지 → 근처 중개사 → 대화 준비는 대시보드 카드다(D90~D97, docs/plan/P43-interest.md). 자료·계산은 P14·P18 것을 그대로 쓰고 화면만 바꾼다.** 문구는 src/lib/interestCopy.ts 한 곳.
   왼쪽 탭 동별 → **관심**(MapLeftTab 'favorites' 자리, 0개여도 보임) → 사업·고시 → 레이어. 관심 탭 숫자 = `selectComplexFitMap` 그대로, 정렬 담은 순 | 가나다, 빨강·회색도 남김, 빼기는 10초 되돌리기(`restoreFavoriteIn`).
+  관심 탭 줄 누르기 = 다른 동 범위면 그 동 → 선택 → 지도 이동(줌 15 → **(P48) 17**, 단지 고르는 길 하나 `focusComplex`).
   관심 단지를 고르면 인스펙터(`DashComplexBody`)가 흐름 카드 3장(src/features/interest/InterestFlow, 지연 묶음): ① 단지 확인 = DashAppCard `flow`(나머지 섹션은 지우지 않고 접힌 "더 보기") ② 근처 중개사 = P18 brokersNear(단지 안 → 같은 법정동,
   **반경 규칙 없음 — 숫자를 만들지 않음**, D97 확정(P44)), 가까운 순 하나(같은 거리 가나다), 7곳 + 더 보기, 펼친 동안만 지도 회색 점(`appLayer.brokerDots`, 번호 없음) ③ 대화 준비 = P18 defaultQuestions·buildCallScript 그대로,
   체크 = 물어봤음(store `interestAsked`, **persist v12**), **돈 정보 기본 끔**(켜면 보유 자산을 quickStart ASSET_RANGES 구간으로만, 저장 안 함). 단계 표시 "n/3"만, 잠금 없음, 펼침은 uiPrefs `interestOpen`(단지별).
@@ -714,6 +715,26 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **번호·순위·추천 표시 없음**(원칙 4 — 사용자가 고른 조건의 맞음 개수라는 사실 정렬), **신호등 회색 단지는 본 목록에서 빼 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"**(같은 정렬, 범례 회색만 켜면 펼침, `splitCoverage`),
   머리 고정 문구 "내가 고른 조건 중 맞는 개수 순이에요. 모든 조건을 같게 셌어요." + "자료가 없어 판정 못 한 조건은 빼고 셌어요.", 줄 = 신호등 점 · 단지명 · 법정동 · "맞음 a/b · n%" · "판정 못함 n", 처음 50줄 + 더 보기, 범례 신호등 필터 적용, 줄 누르기 = 그 동 + 단지 선택.
   화면 features/map/panel/CoverageView.tsx, 문구 lib/coverageCopy.ts, 글자 예산 `coverage-list` 80자. 4시나리오 기준값은 네 항목을 고르지 않아 P46 그대로(`FIT_BASELINE_P46` 기록).
+  **(P48) 가격 묶음**: 본 목록은 가격 결과로 세 묶음 — 아래 P48 D128.
+- (P48, D128~D133, docs/plan/P48-focus.md) **조건 맞춤순 가격 묶음(D128)**: 본 목록을 신호등 **가격 결과 그대로**(engine/fitCoverage `priceResultOfFit`·`groupByPrice`·`coverageGroups`, 다시 계산하지 않음)
+  "가격이 맞아요"(가격 pass = 초록·파랑의 가격 결과, 다른 조건 때문에 노랑·빨강이어도) · "가격 확인이 필요해요"(걸침 + 예산·가격 기준이 없는 판정 못함) · "가격이 안 맞아요"(fail, 기본 접힘)로 나눈다.
+  머리 "가격이 맞아요 n곳"(lib/coverageCopy `PRICE_GROUP_TEXT`, 숫자는 글자 예산 밖), 0곳(필터 뒤 포함)이면 머리 숨김, 접힘 저장 안 함, 묶음 안 정렬 D126·분모 D125 그대로, 더 보기는 묶음마다 50줄.
+  맨 아래 접힌 "가격을 판정할 자료가 없는 단지 n곳" = 신호등 회색 + 가격 줄이 없는(추정 시세 없음·고른 평형대 거래 없음) 단지. 가중치·점수·순위 말이 아니라 사실 묶음(원칙 4).
+- (P48 D129) **역 기준(m)을 조건 링크 선택 칸 `sm`·붙여넣기·연결 코드·MCP 칸 `preferences.stationM`에 싣는다**(src/domain/stationLink.ts, conditionLink `LinkExtra`·`acceptStation`). 형식 버전 그대로(해석기는 모르는 짧은 키를 버리고 나머지를 읽음),
+  없으면 받는 쪽 그대로(개수 세기 500m), 칩 목록 밖이면 500m + "역 기준 값이 목록에 없어 500m로 봤어요". MCP `get_condition_form` 역 가까움 바로 뒤 칸, build_condition_link·count_matching·send_conditions가 받고 설명에 "역 기준은 직선거리".
+  앱은 섹션 preferences.stationM에 넣는다(lib/linkApply `applyLinkStation`, 되돌리기 묶음 밖). 공유 링크는 역 가까움을 담았을 때만 싣는다.
+- (P48 D130) **단지를 고르는 길 다섯(지도 핀·동 목록 단지 줄·조건 맞춤순 줄·관심 탭 줄·검색 "지도에서 보기")은 `focusComplex(id, { from })`(src/features/map/state/focusComplex.ts) 하나**:
+  다른 동 범위면 그 동으로(조건 맞춤순은 구 전체에서도) → 선택 → 줌 17(지금 더 크면 그대로), 단지 대표점을 **보이는 지도 영역 가운데**(MapView point 요청 `offset: pointOffset(insets)` — 지도 padding은 바꾸지 않음),
+  3D 기울기·방위 그대로, 600ms·움직임 줄이기면 0ms. 검색은 대시보드 지도가 떠 있을 때만 주소 이동 대신(lib/mapFocusBridge — MapLink가 지도 store를 싣지 않게 작은 다리).
+- (P48 D131·D132) **자동 레이어**: 레이어 탭 스위치 "단지를 고르면 관련 레이어 켜기"(대시보드, 기본 켬, uiPrefs `autoLayers`). 대상은 src/config/autoLayers.ts 한 곳 — 공식 참고 5개 중 manifest ready만(지금 0개: H-06·P50)
+  + 사용자 조건에 있는 생활 인프라만(초품아·초등·중학교 → `schools`, 학원가 → 편의시설 `academy`, 역 가까움 → `stations`, 광역버스 → `bus_stops`, 도서관은 레이어 없음). 이미 켠 레이어는 그대로.
+  되돌리기 src/lib/autoLayerSession.ts(순수) + src/features/map/state/useAutoLayers.ts(store 구독): 처음 고를 때 기억 → 해제(✕·**Esc**·빈 곳 필지 조회·다른 동으로 나가기·뒤로 가기 = 범위가 그 동 밖)면 기억대로,
+  **선택 중 사용자가 직접 바꾼 레이어는 사용자 값**, 다른 단지로 바로 옮기면 기억 그대로·자동만 다시, 학교·역 같은 다른 대상 고르기는 해제 아님. **자동 레이어는 주소 layers=에 넣지 않는다**(useUrlSync `urlLayers`).
+  새로 고침 sel=이면 다시 켜고 기억 = 주소 상태, 스위치를 끄면 바로 되돌림. 표시 "단지 선택으로 켬"(줄 아래)·"지금 켤 수 있는 공식 참고 레이어가 없어요"(묶음 머리 아래). 화면 검사 빌드만 `window.__propediaAutoLayers`(check:dist가 막음).
+- (P48 D133) **단지 카드 섹션 맨 위로**: Accordion `promote`(키 = testId) + src/components/dash/PromotableSections.tsx(PromoteScope·PromoteSlot)·promoteContext.ts. 카드 안 한 번에 하나만 펼치고 펼친 섹션은 카드 머리 바로 아래로(portal),
+  접거나 다른 섹션이면 제자리. 대상 = 일반 카드 7 + 카드 밖 주변 미래 사업·실거래(인스펙터가 한 묶음), 흐름 카드 ①(+ "더 보기" 세부 — "더 보기"는 펼친 채, 올리기 대상 아님), ②③ 아님.
+  FLIP transform 200ms·본문 opacity·transform 150ms(Web Animations, layout 속성 없음), OS 움직임 줄이기면 없음(앱 설정 칸 없음). 포커스는 누른 머리, aria-expanded, 읽기 알림 없음, 펼치면 인스펙터 스크롤 카드 맨 위, 열린 섹션 저장 안 함.
+  자리를 옮기면 쉬운 설명 첫 등장 다시 판정(recheckAllTerms). 맨 아래 섹션 펼침의 설명 첫 줄 위 끝 ≤ 200px(1280·900 × 글자 3단계 86~102px, docs/review/FOCUS_P48.md).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -811,6 +832,8 @@ src/domain/dongNames.ts·src/lib/josa.ts P42 동 이름 표·조사. scripts/mcp
 docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 법·흐름·저장·횟수·결과 문장, 고치기 전 조사
 scripts/build-station.ts   P47 단지 → 가장 가까운 지하철역 직선거리(build:station, 네트워크 없음) → public/data/gangnam/complex-station.json. 계산 scripts/station/compute.ts(순수), 단지 위치 scripts/lib/complexPoints.ts, 형식 src/data/station.ts
 src/engine/preferenceJudge.ts P47 역 가까움·신축·준신축·대단지 판정(순수). config/station.ts(기준 칩·문구), domain/legacyPrefs.ts(옛 역 id 옮기기), engine/fitCoverage.ts(조건 맞춤순), lib/coverageCopy.ts
+src/features/map/state/focusComplex.ts P48 단지 고르는 길 하나(줌 17), useAutoLayers.ts 자동 레이어 store 연결. src/lib/autoLayerSession.ts(되돌리기 순수)·mapFocusBridge.ts(검색 → 지도), src/config/autoLayers.ts(대응표)
+src/components/dash/PromotableSections.tsx·promoteContext.ts P48 섹션 맨 위로(Accordion promote). src/domain/stationLink.ts 역 기준 링크·MCP 칸. docs/plan/P48-focus.md
 src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
@@ -1219,6 +1242,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P45 고시 원문 쪽 이미지 되살리기·고시 "쉽게 말하면"·화면 검사 실패 세기 바로잡기** ← 완료(2026-11-24, 결정 D105~D110 확정(영현 위임), 새 관문 없음 — 원고는 H-52)
 - **P46 예산 필수·대출 질문 없앰·5색(파랑 = 대출을 더하면 맞아요)·색 기준 패널 접기와 대출 더해 보기(V5_PLAN 기준)** ← 완료(2026-11-24, 결정 D111~D118 확정(영현 위임), 새 관문 없음, persist v13)
 - **P47 역 가까움·신축·준신축·대단지 판정(build:station·persist v14)·'동별' 탭 조건 맞춤순** ← 완료(2026-11-24, 결정 D119~D127 확정(영현 위임), 새 관문 없음)
+- **P48 단지 고르면 줌 17·자동 레이어 켜기/되돌리기·단지 카드 섹션 맨 위로 + P47 후속(조건 맞춤순 가격 묶음·역 기준을 링크·MCP에)** ← 완료(2026-11-25, 결정 D128~D133 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1948,3 +1972,14 @@ B(P47b): fitCoverage(classifyAll 조건별 결과를 셈)·CoverageView·[동별
 보완 뒤 REVIEW_ONLY=p47 29건·캡처 9장 통과, 엔트리 31.32 · 첫 화면 110.82 · 지도 333.33KB, mcpBundle 214.1KB(gzip -9 62.3), mcp:smoke 통과(강남구 0·183·240·290 그대로), check:release --preview 막힘 H-07·H-12·H-52·H-53 그대로.
 결정 D119~D127 확정(영현 위임), 새 관문 없음. stash 1회(P47a·b 나누기, 되돌림). 편집 도구 밖 방법으로 고친 저장소 파일 0개.
 해석: MCP·링크는 역 기준(m)을 담지 않아 기본 500m로 센다(돈 칸처럼 섹션 값). 레거시 S01 안내 문장의 '역세권(10분)' 예시를 '역 가까움'으로 바꿨다(동작 변경 없음).
+
+**2026-11-25 · P48** — 단지 고르면 줌 17·자동 레이어 켜기/되돌리기·단지 카드 섹션 맨 위로 + P47 후속(가격 묶음·역 기준 링크·MCP). 시작: 37fe90d(= origin/main = origin/v3-mcp), 시작 수치 = P47 끝 값(직접 잼: 테스트 2,916 + 1 건너뜀 · 엔트리 31.32 · 첫 화면 110.82 · 지도 333.33KB).
+A-1(P48a cf1ff71, D128): 시나리오 1 + 역·신축·대단지 '꼭'의 P47 앞 10줄 중 가격 때문에 빨강은 1곳(대치더클래스)뿐, 8곳 '신축 꼭'·1곳 '역 가까움 꼭'. 가격 묶음(맞아요 · 확인 필요 · 안 맞아요): 시나리오 1 7·17·159 + 맨 아래 530, 1+3항목 7·17·159 + 530, 시나리오 3 65·19·14 + 120.
+지시서의 ②(걸침 + 예산 없음)에 가격 줄이 없는 단지(고른 평형대 거래 없음 240·추정 없음 빨강 280)를 넣으면 실제 걸침 17곳보다 많아져, 이들은 맨 아래 "가격을 판정할 자료가 없는 단지" 묶음으로 보냈다(영현 확인 필요).
+A-2(D129): 링크 선택 칸 `sm`·`preferences.stationM`(붙여넣기·연결 코드·MCP), 형식 버전 그대로, 목록 밖이면 500m + 보고 줄, MCP 양식 20 → 21칸, bundleVersion 9ba3b5fdc18f → 67a9aa633a23(mcpBundle 217.1KB, gzip -9 63.3).
+B(P48b e4c10ab, D130~D132): focusComplex(다섯 길), 보이는 영역 가운데(offset), 자동 레이어(공식 참고 ready 0개 — H-06·P50, 조건 인프라만), 되돌리기(✕·Esc 새로·빈 곳·동 밖·뒤로), 주소에 자동 레이어 없음, 레이어 탭 스위치·표시. 도서관은 지도 레이어가 없어 켤 것 없음.
+C(P48c, D133): Accordion promote·PromotableSections, 섹션 9개 단지 맨 아래 섹션 펼침 설명 첫 줄 86~102px(1280·900 × 글자 3단계, 기준 200), 움직임 줄이기 89px. 위로 올라오며 드러난 첫 등장 용어 2곳(평형 정보 "내 평형대", 인스펙터 머리 부제 "실거래")을 TermText로.
+끝: 테스트 2,996 + 1 건너뜀(+80, 새 7파일 30번 반복 실패 0), lint 0/29, 엔트리 31.38 · 첫 화면 110.91(+0.09) · 지도 333.42KB, review:screens 전체 566단계 2,099.8초 단계 예외 0 · 검사 실패 0(P48 11건·캡처 8장),
+mcp:smoke 통과(강남구 0·183·240·290 그대로), 신호등 기준값 4시나리오 P47 그대로, check:release --preview 막힘 H-07·H-12·H-52·H-53 그대로. 결정 D128~D133 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+고친 기존 테스트: p47-coverage-ui(가격 묶음 목록·묶음별 더 보기·예산 없음 글자 예산), p43-interest-tab·p39-dong-detail(줌 15 → 17), p39-term-expanded(한 번에 하나만 펼침 — 섹션마다 펼쳐 검사), review-terms(가격 묶음·자동 레이어 개념). 명령이 만든 파일: mcpBundle.js·TERMS.md·review 보고서.
+해석: 학교·역·버스 같은 다른 대상을 고르는 것은 해제로 보지 않았다(자동으로 켠 점을 누를 수 있게). 다른 동으로 나가면 선택은 남고 자동 레이어만 끝난다. Esc 해제는 이번에 새로 넣었다(창·메뉴가 열려 있으면 안 함). 앱에 '움직임 줄이기' 설정이 없어 OS 설정만 따른다.

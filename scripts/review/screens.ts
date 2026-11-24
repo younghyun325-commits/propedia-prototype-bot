@@ -3193,7 +3193,8 @@ async function main(): Promise<void> {
         if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
         await sleep(wait);
       };
-      const rowCount = () => evalJs<number>(`document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]').length`);
+      // P48 D128 본 목록은 가격 묶음(met·check·unmet) 목록 여럿 — 펼친 묶음의 줄
+      const rowCount = () => evalJs<number>(`document.querySelectorAll('[data-testid="coverage-groups"] [data-coverage-list] [data-testid^="coverage-row-"]').length`);
       const combo = async (state: string, width: number, scale: number, areas: { area: string; max: number | null }[], extraCheck?: () => Promise<string | null>) => {
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
         const all = await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`);
@@ -3219,7 +3220,7 @@ async function main(): Promise<void> {
       const CL = TEXT_BUDGET_AREA_MAX['coverage-list']!;
       const LP = TEXT_BUDGET_AREA_MAX['left-panel']!;
       const AREAS = [{ area: 'coverage-list', max: CL }];
-      const LIST = '[data-testid="coverage-list"]';
+      const LIST = '[data-testid="coverage-groups"]';
       const noRank = async () => {
         const t = await evalJs<string>(`document.querySelector('[data-testid="coverage-view"]')?.textContent || ''`);
         return /1위|TOP|추천|베스트|순위|랭킹/.test(t) ? '순위 느낌 말이 있어요' : null;
@@ -3244,10 +3245,13 @@ async function main(): Promise<void> {
         await step(`P47 조건 맞춤순 더 보기 ${width}`, async () => {
           await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
           await open('/', LIST, 900);
-          const before = await rowCount();
-          await click('[data-testid="coverage-more"]', 600);
-          const after = await rowCount();
-          await combo('더 보기 한 번', width, 1, AREAS, async () => (before === 50 && after === 100 ? null : `줄 수 ${before} → ${after}(50 → 100이어야 함)`));
+          // P48: 더 보기는 가격 묶음마다 — 가장 큰 "가격이 안 맞아요"(기본 접힘)를 펼쳐 잰다
+          const unmet = () => evalJs<number>(`document.querySelectorAll('[data-testid="coverage-list-unmet"] [data-testid^="coverage-row-"]').length`);
+          await click('[data-testid="coverage-group-unmet-head"]', 600);
+          const before = await unmet();
+          await click('[data-testid="coverage-more-unmet"]', 600);
+          const after = await unmet();
+          await combo('더 보기 한 번(가격이 안 맞아요 묶음)', width, 1, AREAS, async () => (before === 50 && after === 100 ? null : `줄 수 ${before} → ${after}(50 → 100이어야 함)`));
         });
         await step(`P47 조건 맞춤순 신호등 필터 ${width}`, async () => {
           await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage', fitLegendCollapsed: false });
@@ -3255,7 +3259,7 @@ async function main(): Promise<void> {
           await waitFor('[data-testid="fit-legend-red"]', 15_000);
           await click('[data-testid="fit-legend-red"]', 700);
           await combo('신호등 필터(빨강)', width, 1, AREAS, async () => {
-            const st = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+            const st = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-groups"] [data-coverage-list] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
             return st.length && st.every((x) => x === 'red') ? null : `빨강만이어야 함(${[...new Set(st)].join(',') || '0줄'})`;
           });
           if (width === 1280) await snap('p47-coverage-filter-1280.png', '범례 신호등 필터(빨강)를 켠 조건 맞춤순: 빨강 줄만(필터 말고는 숨기지 않음)');
@@ -3271,12 +3275,13 @@ async function main(): Promise<void> {
         await evalJs(`document.querySelector('${head}')?.scrollIntoView({ block: 'start' }); true`);
         await sleep(300);
         await combo('회색 묶음 펼침', 1280, 1, AREAS, async () => {
-          const main = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+          const main = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-groups"] [data-coverage-list] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
           const g = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-gray-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
           const after = await evalJs<string>(`document.querySelector('${head}')?.getAttribute('aria-expanded') || ''`);
           if (before !== 'false' || after !== 'true') return `묶음 펼침 ${before} → ${after}(false → true여야 함)`;
           if (main.includes('gray')) return '본 목록에 회색이 있어요';
-          return g.length && g.every((x) => x === 'gray') ? null : `묶음 줄이 회색만이 아니에요(${g.length}줄)`;
+          // P48 D128: 맨 아래 묶음 = 신호등 회색 + 가격 줄이 없는(추정 없음·고른 평형대 거래 없음) 빨강 단지
+          return g.length && g.includes('gray') && g.every((x) => x === 'gray' || x === 'red') ? null : `묶음 줄이 회색·가격 자료 없음이 아니에요(${g.length}줄)`;
         });
         await snap('p47-coverage-gray-group-1280.png', '조건 맞춤순 맨 아래 "가격을 판정할 자료가 없는 단지 n곳" 묶음을 펼친 모습(기본 접힘, 묶음 안도 같은 정렬)');
       });
@@ -3340,6 +3345,228 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P47 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/COVERAGE_P47.md)`);
       } else console.log(`P47 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P48 단지 고르면 줌 17·자동 레이어 켜기·되돌리기(은마 × 1280·900), 선택 중 사용자 레이어는 남음, 섹션 맨 위로 올리기
+    //     (맨 아래 섹션 펼침 위치 × 1280·900 × 글자 3단계 + 움직임 줄이기 1회), 조건 맞춤순 가격 묶음 1280, 캡처 8장
+    if (runs('p48') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[]; value?: string };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const positions: { width: number; scale: number; motion: string; section: string; top: number }[] = [];
+      const EUNMA = 'kapt:A13583507';
+      const ex = p48Example();
+      const prep = async (width: number, scale: number, state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true, ...prefs }))}); return true; })()`,
+        );
+      };
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector('${sel}')`);
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await has(sel)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await has(sel))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const open = async (url: string, sel: string, extra = 800) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitFor(sel);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 500) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const combo = async (state: string, width: number, scale: number, check: () => Promise<string[]>, value?: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const problems = [...(r.overflow ? ['가로 넘침'] : []), ...(await check())];
+        combos.push({ state, width, scale, overflow: r.overflow, problems, ...(value ? { value } : {}) });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P48] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const zoomNow = () => evalJs<number>(`Number(new URLSearchParams(location.search).get('z') || 0)`);
+      const urlLayers = () => evalJs<string>(`new URLSearchParams(location.search).get('layers') || ''`);
+      const checked = (id: string) => evalJs<boolean | null>(`(() => { const e = document.querySelector('[data-testid="layer-toggle-${id}"]'); return e ? e.checked : null; })()`);
+      const openLayers = async () => {
+        // 900px(지도 mid): 인스펙터가 펼쳐지면 왼쪽 패널이 아이콘 줄이 된다(P38 F-3) — 인스펙터를 접어 레이어 탭을 연다(선택은 그대로)
+        if (!(await has('[data-testid="left-tab-layers"]')) && (await has('[data-testid="inspector-collapse"]'))) await click('[data-testid="inspector-collapse"]', 600);
+        await click('[data-testid="left-tab-layers"]', 500);
+        // 대시보드 레이어 탭은 묶음이 접힌 채 시작 — 생활 인프라 묶음을 편다
+        if (!(await has('[data-testid="layer-toggle-stations"]'))) await click('[data-testid="layer-group-infra"] button', 500);
+      };
+      // 지하철역·학교를 끈 주소로 연다(자동으로 켜지는 것을 보려고). 조건 = 시나리오 1 + 역 가까움 꼭 + 초품아 꼭
+      const START = '/?layers=projects,impact250,impact500,parcels';
+      for (const width of [1280, 900])
+        await step(`P48 은마 고르기·자동 레이어·되돌리기 ${width}`, async () => {
+          await prep(width, 1, p48PersistedJson(), { autoLayers: true });
+          await open(START, '[data-testid="left-tab-favorites"]', 900);
+          await click('[data-testid="left-tab-favorites"]', 600);
+          await waitFor(`[data-testid="interest-open-${EUNMA}"]`, 20_000);
+          await click(`[data-testid="interest-open-${EUNMA}"]`, 2200);
+          const z = await zoomNow();
+          const layersUrl = await urlLayers();
+          if (width === 1280) await snap('p48-focus-zoom17-1280.png', '관심 탭에서 은마를 고른 직후: 줌 17, 은마 대표점이 보이는 지도 영역 가운데(인스펙터·왼쪽 패널 제외)');
+          await openLayers();
+          const on = { stations: await checked('stations'), schools: await checked('schools') };
+          const marks = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid^="layer-auto-"]')].map((e) => e.getAttribute('data-testid'))`);
+          const noOfficial = await has('[data-testid="auto-layers-no-official"]');
+          const diag = await evalJs<string>(`JSON.stringify(window.__propediaAutoLayers ? window.__propediaAutoLayers() : null)`);
+          if (width === 1280) {
+            await snap('p48-auto-layers-on-1280.png', '자동으로 켠 지하철역·학교(레이어 탭 "단지 선택으로 켬"), 공식 참고 묶음 머리 옆 "지금 켤 수 있는 공식 참고 레이어가 없어요"');
+            await evalJs(`document.querySelector('[data-testid="auto-layers"]')?.scrollIntoView({ block: 'start' }); true`);
+            await sleep(200);
+            await snap('p48-layer-tab-switch-1280.png', '레이어 탭 스위치 "단지를 고르면 관련 레이어 켜기"(기본 켬) + 설명 한 줄');
+          }
+          // 선택 중 사용자가 버스정류장을 직접 켬 → 해제(Esc) 뒤에도 남아야 함
+          await click('[data-testid="layer-toggle-bus_stops"]', 400);
+          await evalJs(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
+          await sleep(800);
+          const after = { stations: await checked('stations'), schools: await checked('schools'), bus: await checked('bus_stops') };
+          const marksAfter = await evalJs<number>(`document.querySelectorAll('[data-testid^="layer-auto-"]').length`);
+          const selGone = !(await has('[data-testid="app-card-body"]'));
+          if (width === 1280) await snap('p48-auto-layers-restored-1280.png', 'Esc로 선택을 푼 뒤: 지하철역·학교는 원래대로 꺼짐, 선택 중 직접 켠 버스정류장은 남음');
+          await combo(
+            '은마 고르기 → 자동 레이어 → 해제',
+            width,
+            1,
+            async () => [
+              ...(z >= 17 ? [] : [`줌 ${z}(17 이상이어야 함)`]),
+              ...(/stations|schools/.test(layersUrl) ? [`주소 layers=에 자동 레이어(${layersUrl})`] : []),
+              ...(on.stations && on.schools ? [] : [`자동으로 켜지지 않음(역 ${on.stations}·학교 ${on.schools}, 상태 ${diag})`]),
+              ...(marks.includes('layer-auto-stations') && marks.includes('layer-auto-schools') ? [] : ['"단지 선택으로 켬" 표시 없음']),
+              ...(noOfficial ? [] : ['공식 참고 안내 글 없음']),
+              ...(selGone ? [] : ['Esc로 선택이 풀리지 않음']),
+              ...(after.stations === false && after.schools === false ? [] : [`해제 뒤 원래대로가 아님(역 ${after.stations}·학교 ${after.schools})`]),
+              ...(after.bus === true ? [] : ['선택 중 직접 켠 버스정류장이 꺼짐']),
+              ...(marksAfter === 0 ? [] : ['해제 뒤에도 "단지 선택으로 켬" 표시']),
+            ],
+            `줌 ${z}`,
+          );
+        });
+      const SECTION_MAX = 200;
+      const promote = async (width: number, scale: number, reduced: boolean) => {
+        if (!ex) throw new Error('섹션 7개 이상 예시 단지가 없어요');
+        await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
+        try {
+          await prep(width, scale, p48PersistedJson());
+          await open(`/?d=${ex.bjd}&sel=${encodeURIComponent(`cx:${ex.id}`)}`, '[data-promote-head]', 1200);
+          const heads = await evalJs<string[]>(`[...document.querySelectorAll('[data-promote-head]')].map((e) => e.getAttribute('data-testid'))`);
+          const last = heads[heads.length - 1]!;
+          const key = last.replace(/-head$/, '');
+          await click(`[data-testid="${last}"]`, reduced ? 300 : 900);
+          const m = await evalJs<{ top: number; promoted: string | null; inSlot: boolean; motion: string | null; focus: string | null; expanded: string | null }>(`(() => {
+            const sec = document.querySelector('[data-testid="${key}"]');
+            const body = document.querySelector('[data-testid="${key}-body"]');
+            const first = (body && (body.firstElementChild || body)) || null;
+            const sc = document.querySelector('[data-testid="inspector-body"]');
+            const slot = document.querySelector('[data-testid="promote-slot"]');
+            return { top: first && sc ? Math.round(first.getBoundingClientRect().top - sc.getBoundingClientRect().top) : 9999,
+              promoted: sec ? sec.getAttribute('data-promoted') : null, inSlot: !!(slot && sec && slot.contains(sec)),
+              motion: slot ? slot.getAttribute('data-motion') : null,
+              focus: document.activeElement ? document.activeElement.getAttribute('data-testid') : null,
+              expanded: document.querySelector('[data-testid="${last}"]')?.getAttribute('aria-expanded') ?? null };
+          })()`);
+          positions.push({ width, scale, motion: reduced ? '줄이기' : '보통', section: `${key}(섹션 ${heads.length}개 중 맨 아래)`, top: m.top });
+          if (width === 1280 && scale === 1 && !reduced) await snap('p48-promote-bottom-section-1280.png', `맨 아래 섹션(${key})을 펼친 모습: 카드 머리 바로 아래로 올라옴, 설명 첫 줄 위 끝 ${m.top}px`);
+          if (width === 900 && scale === 1.25 && !reduced) await snap('p48-promote-900-x1.25.png', `900px·아주 크게: 맨 아래 섹션 펼침, 설명 첫 줄 위 끝 ${m.top}px`);
+          await combo(
+            `섹션 올리기${reduced ? '(움직임 줄이기)' : ''}`,
+            width,
+            scale,
+            async () => [
+              ...(heads.length >= 7 ? [] : [`섹션 ${heads.length}개(7개 이상이어야 함)`]),
+              ...(m.top <= SECTION_MAX ? [] : [`설명 첫 줄 위 끝 ${m.top}px > ${SECTION_MAX}px`]),
+              ...(m.promoted === '1' && m.inSlot ? [] : ['카드 머리 아래 자리로 올라가지 않음']),
+              ...(m.expanded === 'true' ? [] : ['aria-expanded가 true가 아님']),
+              ...(m.focus === last ? [] : [`포커스가 누른 머리에 없음(${m.focus})`]),
+              ...(m.motion === (reduced ? 'reduced' : 'on') ? [] : [`움직임 표시 ${m.motion}`]),
+            ],
+            `${m.top}px`,
+          );
+        } finally {
+          await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+        }
+      };
+      for (const width of [1280, 900]) for (const scale of [1, 1.125, 1.25]) await step(`P48 섹션 올리기 ${width}×${scale}`, () => promote(width, scale, false));
+      await step('P48 섹션 올리기 움직임 줄이기 1280', () => promote(1280, 1, true));
+      await step('P48 "더 보기" 세부 섹션 1280', async () => {
+        await prep(1280, 1, p48PersistedJson());
+        await open(`/?sel=${encodeURIComponent(`cx:${EUNMA}`)}`, '[data-testid="flow-more-head"]', 1200);
+        await click('[data-testid="flow-more-head"]', 500);
+        await click('[data-testid="dash-sec-price-head"]', 900);
+        await combo('흐름 카드 ① "더 보기" 안 추정 시세', 1280, 1, async () => {
+          const inSlot = await evalJs<boolean>(`!!document.querySelector('[data-testid="promote-slot"] [data-testid="dash-sec-price"]')`);
+          const more = await evalJs<string | null>(`document.querySelector('[data-testid="flow-more-head"]')?.getAttribute('aria-expanded') ?? null`);
+          return [...(inSlot ? [] : ['추정 시세가 카드 머리 아래로 올라가지 않음']), ...(more === 'true' ? [] : ['"더 보기"가 접힘'])];
+        });
+        await snap('p48-promote-more-subsection-1280.png', '흐름 카드 ①: "더 보기" 안 추정 시세를 펼치면 카드 머리 아래로 올라오고 "더 보기"는 펼친 채 제자리');
+      });
+      await step('P48 조건 맞춤순 가격 묶음 1280', async () => {
+        await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
+        await open('/', '[data-testid="coverage-groups"]', 900);
+        const g = await evalJs<{ id: string; text: string; expanded: string | null; count: string | null }[]>(
+          `[...document.querySelectorAll('[data-testid^="coverage-group-"][data-count]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.querySelector('button')?.textContent || '', expanded: e.querySelector('button')?.getAttribute('aria-expanded') ?? null, count: e.getAttribute('data-count') }))`,
+        );
+        await snap('p48-coverage-price-groups-1280.png', `시나리오 1 + 역 가까움·신축·대단지(꼭): 조건 맞춤순 가격 묶음 ${g.map((x) => x.text).join(' · ')}(③ 기본 접힘, 맨 아래 가격 자료 없음 묶음)`);
+        await combo(
+          '조건 맞춤순 가격 묶음',
+          1280,
+          1,
+          async () => {
+            const ids = g.map((x) => x.id);
+            const unmet = g.find((x) => x.id === 'coverage-group-unmet');
+            const noRank = g.every((x) => !/1위|TOP|추천|순위|점수/.test(x.text));
+            return [
+              ...(ids.join(',') === 'coverage-group-met,coverage-group-check,coverage-group-unmet' ? [] : [`묶음 순서·수가 다름(${ids.join(',')})`]),
+              ...(unmet?.expanded === 'false' ? [] : ['"가격이 안 맞아요"가 펼쳐져 시작']),
+              ...(g.filter((x) => x.id !== 'coverage-group-unmet').every((x) => x.expanded === 'true') ? [] : ['①·② 묶음이 접혀 시작']),
+              ...(noRank ? [] : ['묶음 머리에 순위 말']),
+            ];
+          },
+          g.map((x) => `${x.id.replace('coverage-group-', '')} ${x.count}`).join(' · '),
+        );
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const planned = 2 + 6 + 1 + 1 + 1;
+      const md = [
+        '# P48 단지 고르기 줌·자동 레이어·섹션 올리기·가격 묶음',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p48`)가 잰다. 캡처는 docs/screens/review/p48-*.png(git에 넣지 않음).',
+        `검사: 은마 고르기 → 줌 17·자동 레이어(시나리오 1 + 역 가까움·초품아 '꼭', 지하철역·학교를 끈 주소로 시작) → 선택 중 버스정류장 직접 켬 → Esc 해제 × 1280·900 = 2건 + 섹션 올리기(맨 아래 섹션) × 1280·900 × 글자 3단계 = 6건 + 움직임 줄이기 1건 + 흐름 카드 "더 보기" 세부 1건 + 조건 맞춤순 가격 묶음 1건, 모두 ${planned}건.`,
+        `섹션 올리기 완료 기준: 맨 아래 섹션을 펼쳤을 때 설명 첫 줄 위 끝이 인스펙터 보이는 영역 위에서 ${SECTION_MAX}px 안. 예시 단지 ${ex ? `\`${ex.id}\`` : '없음'}.`,
+        '',
+        '| 상태 | 폭 | 글자 | 값 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.value ?? '-'} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 섹션 올리기 위치(설명 첫 줄 위 끝 − 인스펙터 보이는 영역 위, px)',
+        '',
+        '| 폭 | 글자 | 움직임 | 섹션 | 위치 |',
+        '|---:|---:|---|---|---:|',
+        ...positions.map((p) => `| ${p.width} | ${p.scale} | ${p.motion} | ${p.section} | ${p.top} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'FOCUS_P48.md'), md, mode);
+      tally.add('FOCUS_P48.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+        process.exitCode = 1;
+        console.error(`P48 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/FOCUS_P48.md)`);
+      } else console.log(`P48 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
@@ -4066,6 +4293,23 @@ function p47PersistedJson(preset: PresetId): string {
   const st = JSON.parse(persistedJson(preset)) as { state: Record<string, unknown>; version: number };
   const conditions = { ...(st.state.conditions as Record<string, unknown>), preferences: p47Sections(preset).conditions.preferences };
   return JSON.stringify({ ...st, state: { ...st.state, conditions, conditionProfile: null } });
+}
+/** P48 검사용: 시나리오 1 + 역 가까움·초품아('꼭') — 단지를 고르면 지하철역·학교가 자동으로 켜진다 */
+function p48PersistedJson(): string {
+  const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown>; version: number };
+  const prev = ((st.state.conditions as { preferences?: string[] }).preferences ?? []).filter((x) => x !== 'station_near');
+  const conditions = { ...(st.state.conditions as Record<string, unknown>), preferences: [...prev, 'station_near'] };
+  // 초품아는 교육 항목이라 섹션 preferences.education({key, threshold})에 둔다(P17)
+  const preferences = { ...((st.state.preferences as Record<string, unknown>) ?? {}), education: [{ key: 'elementary', threshold: 300 }] };
+  return JSON.stringify({ ...st, state: { ...st.state, conditions, preferences, conditionProfile: null } });
+}
+/** P48 섹션 올리기 예시: 관심 단지가 아닌(흐름 카드가 아닌) 위치 있는 아파트 단지 — 원본 지도와 이어진 단지면 섹션 9개 */
+function p48Example(): { id: string; bjd: string } | null {
+  const favs = new Set(presetById('baseline').build().favorites.map((f) => f.id));
+  const located = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complexes.json'), 'utf8')) as { complexes: { complex_id: string; lat: number | null; bjd_code: string }[] }).complexes
+    .filter((c) => c.lat !== null && !favs.has(c.complex_id));
+  const c = located.find((x) => x.complex_id.startsWith('kapt:')) ?? located[0];
+  return c ? { id: c.complex_id, bjd: c.bjd_code } : null;
 }
 /** P47 옛 역 조건 저장값(persist v13, '역세권(10분)' 꼭) — 열면 v14 옮기기 + 안내 한 번 */
 function p47LegacyPersistedJson(): string {

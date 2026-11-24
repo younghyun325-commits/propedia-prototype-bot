@@ -184,7 +184,8 @@ function AreaInfoView({ file, complexId, myBands }: { file: ComplexAreasFile; co
                             {areaRowLast(r)}
                             {my.has(r.band) && (
                               <span className="ml-1 font-semibold text-ink" data-testid="area-my-band">
-                                {C.myBand}
+                                {/* P48 섹션이 맨 위로 올라오면 이 글이 화면 첫 '평형대'일 수 있다 — 첫 등장 규칙(P29)에 맡긴다 */}
+                                <TermText text={C.myBand} />
                               </span>
                             )}
                           </span>
