@@ -172,9 +172,10 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
   }, [count, unknown, profile, mountedAt]);
 
   const relax = useMemo(() => {
-    if (!data || !count || unknown || count.value.total > 0 || !adj.data) return null;
+    // P46 D117: 조건 넓혀 보기는 초록 + 파랑(대출을 더하면 맞는 단지 포함) 기준
+    if (!data || !count || unknown || count.value.countWithLoan > 0 || !adj.data) return null;
     return relaxOptions(profile, {
-      count: (q) => countMatchingComplexes(q, data).value.total,
+      count: (q) => countMatchingComplexes(q, data).value.countWithLoan,
       adjacency: adj.data.adjacency,
       dongName,
     });

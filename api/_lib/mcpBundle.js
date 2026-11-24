@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: d13d6c1531d0eabcd17d9ea145a413c5e4195f4aec9cd953d4ac5333d55c82c0
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 59bf43facc980ce820b2e1a20e4bff574294c0b7dc5d7e1bf1414bc84b47a893
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -1811,20 +1811,17 @@ function mortgageBody(t, input) {
   }
   const pending = [];
   const ltvRatioOrU = t.attempt(pending, () => t.ratio(ltvRule.rule_key));
-  const stressOrU = t.attempt(
-    pending,
-    () => stressRateOf(t, input.region, input.rateType, input.baseRate)
-  );
+  const stressOrU = input.dsrSkipped ? { rate: input.baseRate, formula: `${pct(input.baseRate)}` } : t.attempt(pending, () => stressRateOf(t, input.region, input.rateType, input.baseRate));
   t.throwCollected(pending);
   const ltvRatio = ltvRatioOrU;
   const stress = stressOrU;
   const ltvCand = price * ltvRatio;
   const bandApplies = input.region === "regulated" || input.region === "capital_nonregulated";
   const bandCand = bandApplies ? priceBandCap(t.bands("cap.price_band"), price) : null;
-  const dsrCand = principalFromAnnualPayment(input.headroomMan, stress.rate, input.termMonths);
+  const dsrCand = input.dsrSkipped ? Infinity : principalFromAnnualPayment(input.headroomMan, stress.rate, input.termMonths);
   const cands = [["ltv", ltvCand]];
   if (bandCand !== null) cands.push(["price_band", bandCand]);
-  cands.push(["dsr", dsrCand]);
+  if (!input.dsrSkipped) cands.push(["dsr", dsrCand]);
   let [binding, min] = cands[0];
   for (const [k, v] of cands) {
     if (v < min) [binding, min] = [k, v];
@@ -1833,7 +1830,7 @@ function mortgageBody(t, input) {
   const parts = [
     `LTV ${man2(price)} × ${pct(ltvRatio)} = ${man2(ltvCand)}`,
     ...bandCand !== null ? [`가격 구간 ${man2(bandCand)}`] : [],
-    `DSR 여유 ${man2(input.headroomMan)}·${stress.formula}·${term(input.termMonths)} = ${man2(dsrCand)}`
+    input.dsrSkipped ? "DSR(소득 미입력이라 뺌)" : `DSR 여유 ${man2(input.headroomMan)}·${stress.formula}·${term(input.termMonths)} = ${man2(dsrCand)}`
   ];
   return {
     value: {
@@ -3553,6 +3550,498 @@ function buildOfficetelRegionsInput(args) {
   };
 }
 
+// src/engine/fit.ts
+var FIT_STATUSES = ["green", "blue", "yellow", "red", "gray"];
+var FIT_RANK = { green: 4, blue: 3, yellow: 2, gray: 1, red: 0 };
+var FIT_TEXT = {
+  green: "내 돈으로 맞아요",
+  blue: "대출을 더하면 맞아요",
+  yellow: "확인이 필요해요",
+  red: "조건 밖이에요",
+  gray: "판단할 자료가 없어요"
+};
+var emptyFitCounts = () => ({ green: 0, blue: 0, yellow: 0, red: 0, gray: 0 });
+var LOAN_NOT_READY_TEXT = "대출 규칙이 확인 전이라 대출을 더한 계산을 못 했어요";
+var bandLabel = (band) => AREA_BAND_LABEL[band] ?? OFFICETEL_BAND_LABEL[band] ?? band;
+var SEVERITY_OF = {
+  pass: "none",
+  fail: "red",
+  partial: "yellow",
+  unknown: "yellow"
+};
+var NO_ESTIMATE_FACT = "추정 시세가 없어 가격을 비교하지 못했어요";
+var NO_BUDGET_FACT = "보유 자산을 아직 넣지 않았어요. 넣으면 가격도 비교해요";
+function priceItem(x, b) {
+  const rules = x.limitRules.map((r) => r.rule_key);
+  const base = { key: "price", ...rules.length ? { ruleIds: rules } : {} };
+  if (!b.estimate)
+    return { ...base, verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT };
+  const lim = x.priceLimitMan;
+  const e = b.estimate;
+  const range = `${man2(e.low)}~${man2(e.high)}`;
+  if (lim === null)
+    return {
+      ...base,
+      verdict: "unknown",
+      severity: "yellow",
+      fact: `가격 기준이 아직 없어 추정 범위 ${range}을 비교하지 않았어요`
+    };
+  const judge = (l) => e.high <= l ? "pass" : e.low > l ? "fail" : "partial";
+  if (x.priceBasis === "maxPrice" && x.loan) {
+    const v0 = judge(lim);
+    if (v0 === "pass")
+      return { ...base, verdict: "pass", severity: "none", fact: `추정 범위 ${range}이 내 돈 ${man2(lim)} 안에 있어요` };
+    const info = x.loan.info;
+    if (!info)
+      return {
+        ...base,
+        verdict: "partial",
+        severity: "yellow",
+        fact: `추정 범위 ${range}이 내 돈 ${man2(lim)}보다 높아요. ${x.loan.notReady ?? LOAN_NOT_READY_TEXT}`
+      };
+    const loanRules = info.rules.map((r) => r.rule_key);
+    const lb = { key: "price", ...loanRules.length ? { ruleIds: loanRules } : {} };
+    const with_ = `내 돈 ${man2(info.cashMan)} + 대출 추정 ${man2(info.loanMan)} = ${man2(info.limitMan)}`;
+    const v1 = judge(info.limitMan);
+    if (v1 === "pass")
+      return { ...lb, verdict: "pass", severity: "none", viaLoan: true, fact: `${with_} 안에 추정 범위 ${range}이 있어요` };
+    return {
+      ...lb,
+      verdict: v1,
+      severity: SEVERITY_OF[v1],
+      fact: v1 === "fail" ? `추정 범위 아래쪽 ${man2(e.low)}도 ${with_}보다 높아요` : `추정 범위 위쪽이 ${with_}보다 높아요(추정 범위 ${range})`
+    };
+  }
+  if (x.priceBasis === "maxPrice") {
+    const v2 = judge(lim);
+    const fact2 = v2 === "pass" ? `추정 범위 ${range}이 내 가격 기준 ${man2(lim)} 안에 있어요` : v2 === "fail" ? `추정 범위 아래쪽 ${man2(e.low)}도 내 가격 기준 ${man2(lim)}보다 높아요` : `추정 범위 위쪽이 내 가격 기준 ${man2(lim)}보다 높아요(추정 범위 ${range})`;
+    return { ...base, verdict: v2, severity: SEVERITY_OF[v2], fact: fact2 };
+  }
+  const f = b.funds;
+  if (!f)
+    return {
+      ...base,
+      verdict: "unknown",
+      severity: "yellow",
+      fact: "받을 보증금 자료가 없어 필요한 내 돈을 계산하지 못했어요"
+    };
+  if (f.depositGe)
+    return {
+      ...base,
+      verdict: "partial",
+      severity: "yellow",
+      fact: "받을 보증금이 추정 시세 이상이라 다시 확인이 필요해요"
+    };
+  const fr = `${man2(f.low)}~${man2(f.high)}`;
+  const v = f.high <= lim ? "pass" : f.low > lim ? "fail" : "partial";
+  const fact = v === "pass" ? `추정 범위로 계산한 필요한 내 돈 ${fr}이 보유 자산 ${man2(lim)} 안에 있어요` : v === "fail" ? `필요한 내 돈이 가장 적게 잡아도 ${man2(f.low)}으로 보유 자산 ${man2(lim)}보다 많아요` : `필요한 내 돈 범위 위쪽이 보유 자산 ${man2(lim)}보다 많아요(필요한 내 돈 ${fr})`;
+  return { ...base, verdict: v, severity: SEVERITY_OF[v], fact };
+}
+function classifyBand(x, b) {
+  const items = [];
+  if (b.exists) {
+    const p = priceItem(x, b);
+    if (p) items.push(p);
+  } else if (b.anyBand === false)
+    items.push({ key: "price", verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT });
+  if (!x.budgetKnown)
+    items.push({ key: "budget", verdict: "unknown", severity: "yellow", fact: NO_BUDGET_FACT });
+  items.push(
+    b.exists ? {
+      key: "band",
+      verdict: "pass",
+      severity: "none",
+      fact: `이 단지에 ${bandLabel(b.band)} 거래 기록이 있어요`
+    } : b.anyBand === false ? {
+      key: "band",
+      verdict: "unknown",
+      severity: "none",
+      fact: "최근 3년 이 단지 거래 기록이 없어 평형대를 확인하지 못했어요"
+    } : {
+      key: "band",
+      verdict: "fail",
+      severity: "red",
+      fact: `최근 3년 거래 기록에 ${withJosa(bandLabel(b.band), "이/가")} 없어요`
+    }
+  );
+  if (x.regulation) {
+    const r = x.regulation;
+    const v = r.severity === "block" ? "fail" : r.severity === "check" ? "partial" : "pass";
+    items.push({
+      key: "regulation",
+      verdict: v,
+      severity: SEVERITY_OF[v],
+      fact: r.badge ? `${r.text.replace(/\.$/, "")}(${r.badge})` : r.text,
+      ruleIds: [`regulation:${r.regId}`]
+    });
+  }
+  for (const level of ["must", "nice"])
+    for (const p of x.prefs.filter((q) => q.level === level)) {
+      const severity = level === "must" ? p.verdict === "fail" ? "red" : p.verdict === "unknown" ? "yellow" : "none" : p.verdict === "fail" ? "yellow" : "none";
+      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level });
+    }
+  if (b.exists && b.estimate) {
+    const g = b.estimate.grade;
+    const asOf = x.estimateAsOf ? ` · 기준일 ${x.estimateAsOf}` : "";
+    items.push(
+      g === "A" || g === "B" ? { key: "grade", verdict: "pass", severity: "none", fact: `추정 ${g}등급${asOf}` } : g === "C" ? {
+        key: "grade",
+        verdict: "partial",
+        severity: "yellow",
+        fact: `추정 C등급이라 범위가 넓을 수 있어요${asOf}`
+      } : {
+        key: "grade",
+        verdict: "unknown",
+        severity: "yellow",
+        fact: `추정 등급이 없어요${asOf}`
+      }
+    );
+  }
+  const noEstimate = !b.exists || !b.estimate;
+  const status = items.some((i) => i.severity === "red") ? "red" : noEstimate ? "gray" : items.some((i) => i.severity === "yellow") ? "yellow" : items.some((i) => i.viaLoan) ? "blue" : "green";
+  return {
+    status,
+    band: b.band,
+    items,
+    priceBasis: x.priceBasis,
+    priceLimitMan: x.priceLimitMan,
+    ...x.loan ? { loan: x.loan.info, loanNote: x.loan.info ? null : x.loan.notReady ?? LOAN_NOT_READY_TEXT } : {}
+  };
+}
+function classifyComplex(x) {
+  const results = x.bands.map((b) => classifyBand(x, b));
+  let best = results[0] ?? null;
+  for (const r of results) if (best && FIT_RANK[r.status] > FIT_RANK[best.status]) best = r;
+  const value = best ? {
+    ...best,
+    perBand: results.length > 1 ? results.map((r) => ({ band: r.band, status: r.status })) : []
+  } : {
+    status: "gray",
+    band: null,
+    items: [],
+    priceBasis: x.priceBasis,
+    priceLimitMan: x.priceLimitMan,
+    perBand: []
+  };
+  return {
+    value,
+    trace: {
+      formula: "빨강 사유(대출을 더해도 가격 아래쪽이 기준 밖·꼭 조건 못 채움·평형대 없음·규제) → 회색(추정 없음) → 노랑(걸침·C등급·자료 없음·있으면 좋음 못 채움·예산 없음) → 초록(내 돈으로) → 파랑(대출을 더하면)",
+      rules: [...x.limitRules, ...x.loan?.info?.rules ?? []],
+      assumptions: [
+        {
+          key: "price_basis",
+          label: "가격 기준",
+          value: x.priceBasis === "maxPrice" ? x.loan ? "내 돈(대출 0) → 내 돈 + 대출 추정(실거주)" : "최대 매입가(실거주)" : "필요한 내 돈 ≤ 보유 자산(합계)"
+        },
+        {
+          key: "price_limit",
+          label: "기준 금액",
+          value: x.priceLimitMan === null ? "없음" : man2(x.priceLimitMan)
+        },
+        ...x.loan?.info ? [
+          {
+            key: "loan_fit",
+            label: "대출 추정",
+            value: `내 돈 ${man2(x.loan.info.cashMan)} + 대출 추정 ${man2(x.loan.info.loanMan)} = ${man2(x.loan.info.limitMan)}`
+          }
+        ] : [],
+        {
+          key: "bands",
+          label: "판정한 평형대",
+          value: x.bands.map((b) => bandLabel(b.band)).join("·") || "없음"
+        }
+      ],
+      warnings: []
+    }
+  };
+}
+var val = (p, k) => p.fields[k]?.value ?? null;
+function selectedPrefs(p) {
+  return PREFERENCES.flatMap((item) => {
+    const v = val(p, prefKey(item.id));
+    return v && v.selected ? [
+      {
+        id: item.id,
+        label: item.label,
+        level: v.level === "nice" ? "nice" : "must"
+      }
+    ] : [];
+  });
+}
+var LEVEL_TEXT = { must: "꼭", nice: "있으면 좋음" };
+var m = (d) => `${Math.round(d).toLocaleString("ko-KR")}m`;
+function eduFact(key, e, threshold, data, verdict) {
+  if (!e) return "단지 위치가 없어 확인하지 못했어요";
+  if (!data.available.has(key)) return "자료를 확보하기 전이라 확인하지 못했어요";
+  const school = (s, kind) => s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${withJosa(kind, "이/가")} 없어요`;
+  const tail = verdict === "pass" ? "" : ` (기준 ${key === "academy" ? `${threshold}곳` : m(threshold)})`;
+  switch (key) {
+    case "elementary":
+      return school(
+        e.elem.zone_basis === "school_zone" && e.elem.zone ? e.elem.zone : e.elem.nearest,
+        "초등학교"
+      ) + tail;
+    case "elementary_walk":
+      return school(e.elem.nearest, "초등학교") + tail;
+    case "middle_walk":
+      return school(e.middle.nearest, "중학교") + tail;
+    case "library":
+      return school(e.library.nearest, "도서관") + tail;
+    case "academy": {
+      const n = e.academies.basis === "dong_count" ? data.dongAcademies?.get(e.bjd_code) : null;
+      return e.academies.basis === "dong_count" ? `법정동 학원 ${(n ?? 0).toLocaleString("ko-KR")}곳${tail}` : `1km 안 학원 ${e.academies.r1000.toLocaleString("ko-KR")}곳${tail}`;
+    }
+    case "childcare":
+      return "자료를 확보하기 전이라 확인하지 못했어요";
+  }
+}
+function prefInputs(p, data, complexId) {
+  return selectedPrefs(p).map((s) => {
+    const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (!isEduKey(s.id))
+      return { ...s, verdict: "unknown", fact: `${head}: 이 조건은 아직 판정하지 않아요` };
+    const ed = data.education;
+    if (!ed)
+      return {
+        ...s,
+        verdict: "unknown",
+        fact: `${head}: 교육 자료를 받지 못해 확인하지 못했어요`
+      };
+    const threshold = ed.thresholds[s.id] ?? eduItem(s.id).defaultThreshold;
+    const e = ed.data.byId.get(complexId);
+    const v = judgeEduItem(e, { key: s.id, threshold }, ed.data);
+    return { ...s, verdict: v, fact: `${head}: ${eduFact(s.id, e, threshold, ed.data, v)}` };
+  });
+}
+function fitBandsOf(p) {
+  const types = (val(p, "listing.assetTypes") ?? ["apartment"]).filter(
+    (t) => t === "apartment" || t === "officetel"
+  );
+  return types.map((t) => ({
+    type: t,
+    bands: (t === "apartment" ? val(p, "regions.band") : val(p, "regions.officetelBand")) ?? []
+  }));
+}
+function priceBasisFixed(p) {
+  if (p.fields["price.limit"]?.locked) return true;
+  const ch = p.fields["funding.chosen"];
+  return !!ch?.locked && typeof ch.value === "number" && ch.value > 0;
+}
+function liveLimit(p, input) {
+  if (p.fields["price.limit"]?.locked) return input.maxPriceMan;
+  const ch = p.fields["funding.chosen"];
+  const cv = ch?.value;
+  if (ch?.locked && typeof cv === "number" && cv > 0) return cv;
+  return input.maxPriceMan;
+}
+var allCache = /* @__PURE__ */ new WeakMap();
+function classifyAll(profile, data) {
+  const use = val(profile, "listing.use") ?? "live";
+  const sets = fitBandsOf(profile);
+  const prefs = selectedPrefs(profile);
+  const chosen = profile.fields["funding.chosen"];
+  const lf = data.loanFit ?? null;
+  const key = JSON.stringify([
+    use,
+    sets,
+    prefs,
+    profile.fields["price.limit"]?.locked ?? false,
+    chosen?.locked ? chosen.value : null,
+    // P46: 대출 설정(방법·금액·소득)이 바뀌면 다시 계산
+    lf ? [lf.info?.method ?? null, lf.info?.limitMan ?? null, lf.info?.loanMan ?? null, lf.notReady] : null
+  ]);
+  let mm = allCache.get(data);
+  if (!mm) {
+    mm = /* @__PURE__ */ new Map();
+    allCache.set(data, mm);
+  }
+  const hit = mm.get(key);
+  if (hit) return hit;
+  const byId = {};
+  const meta = {};
+  const rules = /* @__PURE__ */ new Map();
+  for (const { type, bands } of sets) {
+    if (!bands.length) continue;
+    const inputs = bands.map((b) => ({ band: b, input: data.inputFor(type, b) }));
+    const first = inputs.find((i) => i.input)?.input;
+    if (!first) continue;
+    const rental = use === "jeonse" || use === "wolse";
+    const priceBasis = rental ? "fundsNeeded" : "maxPrice";
+    const blueMode = !rental && type === "apartment" && !priceBasisFixed(profile);
+    const limit = rental ? first.equityMan ?? null : type === "apartment" ? blueMode ? first.equityMan ?? null : liveLimit(profile, first) : first.maxPriceMan;
+    const limitRules = blueMode ? [] : [...data.limitRules ?? []];
+    const budgetKnown = data.budgetKnown ?? (first.equityMan != null && first.equityMan > 0);
+    const loan = blueMode ? lf ?? { info: null, notReady: LOAN_NOT_READY_TEXT } : null;
+    const idx = inputs.map(({ band, input }) => ({
+      band,
+      input,
+      rows: new Map(
+        (input?.estimates ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
+      ),
+      rents: new Map(
+        (input?.rents ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
+      )
+    }));
+    let acqRulesNoted = false;
+    const anyRow = new Set(first.estimates.map((r) => r.complex_id));
+    for (const c of first.complexes) {
+      const anyBand = anyRow.has(c.complex_id);
+      const bandInputs = idx.map(({ band, input, rows, rents }) => {
+        const r = rows.get(c.complex_id);
+        if (!r || !input) return { band, exists: false, estimate: null, anyBand };
+        const mid = r.mid_man;
+        const estimate = mid === null ? null : { low: r.low_man ?? mid, mid, high: r.high_man ?? mid, grade: r.grade };
+        if (!rental || !estimate) return { band, exists: true, estimate };
+        const d = rowDeposit(r, rents.get(c.complex_id), input);
+        if (d.deposit === null) return { band, exists: true, estimate, funds: null };
+        const f = (price) => fundsNeeded({
+          price,
+          acqCostRate: input.acqCostRate ?? null,
+          depositReceived: d.deposit,
+          extraLoanMan: 0
+        });
+        const lo = f(estimate.low);
+        if (!acqRulesNoted) {
+          acqRulesNoted = true;
+          for (const rr of lo.trace.rules) rules.set(rr.rule_key, rr);
+        }
+        return {
+          band,
+          exists: true,
+          estimate,
+          funds: {
+            low: lo.value.fundsNeeded,
+            high: f(estimate.high).value.fundsNeeded,
+            depositMan: d.deposit,
+            depositGe: d.deposit_ge
+          }
+        };
+      });
+      const res = classifyComplex({
+        complexId: c.complex_id,
+        assetType: type,
+        usage: use,
+        bands: bandInputs,
+        priceBasis,
+        priceLimitMan: limit,
+        budgetKnown,
+        limitRules,
+        prefs: prefInputs(profile, data, c.complex_id),
+        regulation: data.regulationOf ? data.regulationOf(c.complex_id, type) : null,
+        estimateAsOf: data.estimateAsOf ?? null,
+        loan
+      });
+      byId[c.complex_id] = res.value;
+      meta[c.complex_id] = { bjd: c.bjd_code, assetType: type, name: c.name };
+    }
+    for (const r of limitRules) rules.set(r.rule_key, r);
+    for (const r of loan?.info?.rules ?? []) rules.set(r.rule_key, r);
+  }
+  const out = {
+    value: { byId, meta },
+    trace: {
+      formula: "단지마다 고른 평형대별로 판정해 가장 좋은 결과(초록 > 파랑 > 노랑 > 회색 > 빨강)",
+      rules: [...rules.values()],
+      assumptions: [{ key: "use", label: "활용 방식", value: use }],
+      warnings: []
+    }
+  };
+  mm.set(key, out);
+  return out;
+}
+function countByStatus(all, dongs) {
+  const set2 = dongs && dongs.length ? new Set(dongs) : null;
+  const out = emptyFitCounts();
+  for (const [id, r] of Object.entries(all.byId)) {
+    if (set2 && !set2.has(all.meta[id]?.bjd ?? "")) continue;
+    out[r.status]++;
+  }
+  return out;
+}
+
+// src/engine/loanFit.ts
+var LOAN_FIT_METHOD_TEXT = {
+  ltv_only: "집값 기준",
+  with_income: "소득 반영",
+  fixed: "직접 고정"
+};
+var NO_INCOME_ASSUMPTION = "소득 미입력 — 소득에 따른 한도(DSR)는 빼고 계산";
+function loanFitLimit(input, rules, asOf) {
+  return run(rules, asOf, (t) => {
+    const equity = Math.max(0, input.equityMan);
+    const noIncome = input.incomeMan === null || !(input.incomeMan > 0);
+    t.assume("loan_fit.scope", "더한 대출", "주택담보대출만(신용대출은 더하지 않음)");
+    if (noIncome) t.assume("loan_fit.income", "연소득", NO_INCOME_ASSUMPTION);
+    for (const n of input.notes ?? []) t.assume(n.key, n.label, n.value);
+    const mortgage = {
+      region: input.region,
+      homes: input.homes,
+      rateType: input.rateType,
+      termMonths: input.termMonths,
+      baseRate: input.baseRate,
+      ...noIncome ? { dsrSkipped: true } : {}
+    };
+    if (input.fixedLoanMan !== null) {
+      const loan2 = Math.max(0, input.fixedLoanMan);
+      const price = equity + loan2;
+      t.assume("loan_fit.fixed", "대출 금액", `직접 고정 ${man2(loan2)}`);
+      let ruleLoan = null;
+      const r = noIncome ? mortgageLimit({ ...mortgage, priceMan: price, tier: input.tier, headroomMan: 0 }, rules, asOf) : null;
+      const p = noIncome ? null : fundingPlan(
+        {
+          equityMan: equity,
+          incomeMan: input.incomeMan ?? 0,
+          existing: input.existing,
+          include: { mortgage: true, credit: false },
+          tier: input.tier,
+          creditTier: input.tier,
+          mortgage: { ...mortgage, priceMan: price },
+          credit: { productMaxMan: null }
+        },
+        rules,
+        asOf
+      );
+      if (r && !isPending(r)) {
+        t.merge(r.trace);
+        ruleLoan = r.value.limitMan;
+      } else if (p && !isPending(p)) {
+        t.merge(p.trace);
+        ruleLoan = p.value.mortgageMan;
+      }
+      const overRule = ruleLoan !== null && loan2 > ruleLoan;
+      if (overRule) t.warn("loan_over_rule", `직접 넣은 대출 ${man2(loan2)}이 규칙 한도(확인 전) ${man2(ruleLoan)}보다 커요`);
+      return {
+        value: { method: "fixed", cashLimitMan: equity, loanMan: loan2, limitMan: price, overRule, ruleLoanMan: ruleLoan },
+        formula: `내 돈 ${man2(equity)} + 대출(직접 고정) ${man2(loan2)} = ${man2(price)}`
+      };
+    }
+    const s = unwrap(
+      searchMaxPrice(
+        {
+          equityMan: equity,
+          incomeMan: noIncome ? 0 : input.incomeMan ?? 0,
+          existing: input.existing,
+          include: { mortgage: true, credit: false },
+          tier: input.tier,
+          creditTier: input.tier,
+          mortgage,
+          credit: { productMaxMan: null }
+        },
+        rules,
+        asOf
+      )
+    );
+    t.merge(s.trace);
+    const method = noIncome ? "ltv_only" : "with_income";
+    const loan = Math.max(0, s.value.priceMan - equity);
+    return {
+      value: { method, cashLimitMan: equity, loanMan: loan, limitMan: s.value.priceMan, overRule: false, ruleLoanMan: null },
+      formula: `내 돈 ${man2(equity)} + 대출 추정 ${man2(loan)}(${LOAN_FIT_METHOD_TEXT[method]}) = ${man2(s.value.priceMan)}`
+    };
+  });
+}
+
 // src/data/regulations.ts
 import { z as z4 } from "zod";
 var DateStr3 = z4.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜는 YYYY-MM-DD");
@@ -3756,363 +4245,52 @@ function matchCountDataOf(args) {
     regulationOf: regulationOfFor({ sections: s, regulations: files.regulations, aptPnu, today }),
     limitRules: maxPurchaseRules(s, model),
     budgetKnown: !!model && model.equityMan > 0,
-    estimateAsOf: files.estimates.base_month
+    estimateAsOf: files.estimates.base_month,
+    loanFit: loanFitStateOf(s, model, ctx)
   };
 }
-
-// src/engine/fit.ts
-var FIT_STATUSES = ["green", "yellow", "red", "gray"];
-var FIT_RANK = { green: 3, yellow: 2, gray: 1, red: 0 };
-var FIT_TEXT = {
-  green: "조건에 맞아요",
-  yellow: "확인이 필요해요",
-  red: "조건 밖이에요",
-  gray: "판단할 자료가 없어요"
-};
-var bandLabel = (band) => AREA_BAND_LABEL[band] ?? OFFICETEL_BAND_LABEL[band] ?? band;
-var SEVERITY_OF = {
-  pass: "none",
-  fail: "red",
-  partial: "yellow",
-  unknown: "yellow"
-};
-var NO_ESTIMATE_FACT = "추정 시세가 없어 가격을 비교하지 못했어요";
-var NO_BUDGET_FACT = "보유 자산을 아직 넣지 않았어요. 넣으면 가격도 비교해요";
-function priceItem(x, b) {
-  const rules = x.limitRules.map((r) => r.rule_key);
-  const base = { key: "price", ...rules.length ? { ruleIds: rules } : {} };
-  if (!b.estimate)
-    return { ...base, verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT };
-  const lim = x.priceLimitMan;
-  const e = b.estimate;
-  const range = `${man2(e.low)}~${man2(e.high)}`;
-  if (lim === null)
-    return {
-      ...base,
-      verdict: "unknown",
-      severity: "yellow",
-      fact: `가격 기준이 아직 없어 추정 범위 ${range}을 비교하지 않았어요`
-    };
-  if (x.priceBasis === "maxPrice") {
-    const v2 = e.high <= lim ? "pass" : e.low > lim ? "fail" : "partial";
-    const fact2 = v2 === "pass" ? `추정 범위 ${range}이 내 가격 기준 ${man2(lim)} 안에 있어요` : v2 === "fail" ? `추정 범위 아래쪽 ${man2(e.low)}도 내 가격 기준 ${man2(lim)}보다 높아요` : `추정 범위 위쪽이 내 가격 기준 ${man2(lim)}보다 높아요(추정 범위 ${range})`;
-    return { ...base, verdict: v2, severity: SEVERITY_OF[v2], fact: fact2 };
-  }
-  const f = b.funds;
-  if (!f)
-    return {
-      ...base,
-      verdict: "unknown",
-      severity: "yellow",
-      fact: "받을 보증금 자료가 없어 필요한 내 돈을 계산하지 못했어요"
-    };
-  if (f.depositGe)
-    return {
-      ...base,
-      verdict: "partial",
-      severity: "yellow",
-      fact: "받을 보증금이 추정 시세 이상이라 다시 확인이 필요해요"
-    };
-  const fr = `${man2(f.low)}~${man2(f.high)}`;
-  const v = f.high <= lim ? "pass" : f.low > lim ? "fail" : "partial";
-  const fact = v === "pass" ? `추정 범위로 계산한 필요한 내 돈 ${fr}이 보유 자산 ${man2(lim)} 안에 있어요` : v === "fail" ? `필요한 내 돈이 가장 적게 잡아도 ${man2(f.low)}으로 보유 자산 ${man2(lim)}보다 많아요` : `필요한 내 돈 범위 위쪽이 보유 자산 ${man2(lim)}보다 많아요(필요한 내 돈 ${fr})`;
-  return { ...base, verdict: v, severity: SEVERITY_OF[v], fact };
+function loanFixedOf(s) {
+  const le = s.funding.loanEstimate;
+  if (le?.mode !== "fixed") return null;
+  const v = le.fixedMan;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 }
-function classifyBand(x, b) {
-  const items = [];
-  if (b.exists) {
-    const p = priceItem(x, b);
-    if (p) items.push(p);
-  } else if (b.anyBand === false)
-    items.push({ key: "price", verdict: "unknown", severity: "yellow", fact: NO_ESTIMATE_FACT });
-  if (!x.budgetKnown)
-    items.push({ key: "budget", verdict: "unknown", severity: "yellow", fact: NO_BUDGET_FACT });
-  items.push(
-    b.exists ? {
-      key: "band",
-      verdict: "pass",
-      severity: "none",
-      fact: `이 단지에 ${bandLabel(b.band)} 거래 기록이 있어요`
-    } : b.anyBand === false ? {
-      key: "band",
-      verdict: "unknown",
-      severity: "none",
-      fact: "최근 3년 이 단지 거래 기록이 없어 평형대를 확인하지 못했어요"
-    } : {
-      key: "band",
-      verdict: "fail",
-      severity: "red",
-      fact: `최근 3년 거래 기록에 ${withJosa(bandLabel(b.band), "이/가")} 없어요`
-    }
+function loanFitStateOf(s, model, ctx) {
+  if (!model || !ctx || !(model.equityMan > 0)) return null;
+  const income = s.loanCommon.annualIncomeMan;
+  const r = loanFitLimit(
+    {
+      equityMan: model.equityMan,
+      incomeMan: typeof income === "number" && income > 0 ? income : null,
+      existing: model.existingInput,
+      region: s.mortgage.region ?? "regulated",
+      homes: s.mortgage.homes ?? "none_or_disposal",
+      rateType: model.rateType,
+      termMonths: model.termMonths,
+      baseRate: model.baseRate.rate,
+      tier: model.mortgageTier,
+      fixedLoanMan: loanFixedOf(s),
+      notes: [
+        ...s.mortgage.region ? [] : [{ key: "loan_fit.region", label: "집이 있는 곳", value: "입력 없음 → 강남구 규제지역(조정대상지역·투기과열지구)" }],
+        ...s.mortgage.homes ? [] : [{ key: "loan_fit.homes", label: "지금 가진 집", value: "입력 없음 → 무주택(처분 조건 포함)" }]
+      ]
+    },
+    ctx.rules,
+    ctx.asOf
   );
-  if (x.regulation) {
-    const r = x.regulation;
-    const v = r.severity === "block" ? "fail" : r.severity === "check" ? "partial" : "pass";
-    items.push({
-      key: "regulation",
-      verdict: v,
-      severity: SEVERITY_OF[v],
-      fact: r.badge ? `${r.text.replace(/\.$/, "")}(${r.badge})` : r.text,
-      ruleIds: [`regulation:${r.regId}`]
-    });
-  }
-  for (const level of ["must", "nice"])
-    for (const p of x.prefs.filter((q) => q.level === level)) {
-      const severity = level === "must" ? p.verdict === "fail" ? "red" : p.verdict === "unknown" ? "yellow" : "none" : p.verdict === "fail" ? "yellow" : "none";
-      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level });
-    }
-  if (b.exists && b.estimate) {
-    const g = b.estimate.grade;
-    const asOf = x.estimateAsOf ? ` · 기준일 ${x.estimateAsOf}` : "";
-    items.push(
-      g === "A" || g === "B" ? { key: "grade", verdict: "pass", severity: "none", fact: `추정 ${g}등급${asOf}` } : g === "C" ? {
-        key: "grade",
-        verdict: "partial",
-        severity: "yellow",
-        fact: `추정 C등급이라 범위가 넓을 수 있어요${asOf}`
-      } : {
-        key: "grade",
-        verdict: "unknown",
-        severity: "yellow",
-        fact: `추정 등급이 없어요${asOf}`
-      }
-    );
-  }
-  const noEstimate = !b.exists || !b.estimate;
-  const status = items.some((i) => i.severity === "red") ? "red" : noEstimate ? "gray" : items.some((i) => i.severity === "yellow") ? "yellow" : "green";
-  return { status, band: b.band, items, priceBasis: x.priceBasis, priceLimitMan: x.priceLimitMan };
-}
-function classifyComplex(x) {
-  const results = x.bands.map((b) => classifyBand(x, b));
-  let best = results[0] ?? null;
-  for (const r of results) if (best && FIT_RANK[r.status] > FIT_RANK[best.status]) best = r;
-  const value = best ? {
-    ...best,
-    perBand: results.length > 1 ? results.map((r) => ({ band: r.band, status: r.status })) : []
-  } : {
-    status: "gray",
-    band: null,
-    items: [],
-    priceBasis: x.priceBasis,
-    priceLimitMan: x.priceLimitMan,
-    perBand: []
-  };
+  if (isPending(r)) return { info: null, notReady: LOAN_NOT_READY_TEXT };
   return {
-    value,
-    trace: {
-      formula: "빨강 사유(가격 아래쪽도 기준 밖·꼭 조건 못 채움·평형대 없음·규제) → 회색(추정 없음) → 노랑(걸침·C등급·자료 없음·있으면 좋음 못 채움·예산 없음) → 초록",
-      rules: [...x.limitRules],
-      assumptions: [
-        {
-          key: "price_basis",
-          label: "가격 기준",
-          value: x.priceBasis === "maxPrice" ? "최대 매입가(실거주)" : "필요한 내 돈 ≤ 보유 자산(합계)"
-        },
-        {
-          key: "price_limit",
-          label: "기준 금액",
-          value: x.priceLimitMan === null ? "없음" : man2(x.priceLimitMan)
-        },
-        {
-          key: "bands",
-          label: "판정한 평형대",
-          value: x.bands.map((b) => bandLabel(b.band)).join("·") || "없음"
-        }
-      ],
-      warnings: []
-    }
+    info: {
+      method: r.value.method,
+      cashMan: r.value.cashLimitMan,
+      loanMan: r.value.loanMan,
+      limitMan: r.value.limitMan,
+      overRule: r.value.overRule,
+      ruleLoanMan: r.value.ruleLoanMan,
+      rules: r.trace.rules
+    },
+    notReady: null
   };
-}
-var val = (p, k) => p.fields[k]?.value ?? null;
-function selectedPrefs(p) {
-  return PREFERENCES.flatMap((item) => {
-    const v = val(p, prefKey(item.id));
-    return v && v.selected ? [
-      {
-        id: item.id,
-        label: item.label,
-        level: v.level === "nice" ? "nice" : "must"
-      }
-    ] : [];
-  });
-}
-var LEVEL_TEXT = { must: "꼭", nice: "있으면 좋음" };
-var m = (d) => `${Math.round(d).toLocaleString("ko-KR")}m`;
-function eduFact(key, e, threshold, data, verdict) {
-  if (!e) return "단지 위치가 없어 확인하지 못했어요";
-  if (!data.available.has(key)) return "자료를 확보하기 전이라 확인하지 못했어요";
-  const school = (s, kind) => s ? `${s.name}까지 직선거리 ${m(s.dist_m)}` : `1.5km 안에 ${withJosa(kind, "이/가")} 없어요`;
-  const tail = verdict === "pass" ? "" : ` (기준 ${key === "academy" ? `${threshold}곳` : m(threshold)})`;
-  switch (key) {
-    case "elementary":
-      return school(
-        e.elem.zone_basis === "school_zone" && e.elem.zone ? e.elem.zone : e.elem.nearest,
-        "초등학교"
-      ) + tail;
-    case "elementary_walk":
-      return school(e.elem.nearest, "초등학교") + tail;
-    case "middle_walk":
-      return school(e.middle.nearest, "중학교") + tail;
-    case "library":
-      return school(e.library.nearest, "도서관") + tail;
-    case "academy": {
-      const n = e.academies.basis === "dong_count" ? data.dongAcademies?.get(e.bjd_code) : null;
-      return e.academies.basis === "dong_count" ? `법정동 학원 ${(n ?? 0).toLocaleString("ko-KR")}곳${tail}` : `1km 안 학원 ${e.academies.r1000.toLocaleString("ko-KR")}곳${tail}`;
-    }
-    case "childcare":
-      return "자료를 확보하기 전이라 확인하지 못했어요";
-  }
-}
-function prefInputs(p, data, complexId) {
-  return selectedPrefs(p).map((s) => {
-    const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
-    if (!isEduKey(s.id))
-      return { ...s, verdict: "unknown", fact: `${head}: 이 조건은 아직 판정하지 않아요` };
-    const ed = data.education;
-    if (!ed)
-      return {
-        ...s,
-        verdict: "unknown",
-        fact: `${head}: 교육 자료를 받지 못해 확인하지 못했어요`
-      };
-    const threshold = ed.thresholds[s.id] ?? eduItem(s.id).defaultThreshold;
-    const e = ed.data.byId.get(complexId);
-    const v = judgeEduItem(e, { key: s.id, threshold }, ed.data);
-    return { ...s, verdict: v, fact: `${head}: ${eduFact(s.id, e, threshold, ed.data, v)}` };
-  });
-}
-function fitBandsOf(p) {
-  const types = (val(p, "listing.assetTypes") ?? ["apartment"]).filter(
-    (t) => t === "apartment" || t === "officetel"
-  );
-  return types.map((t) => ({
-    type: t,
-    bands: (t === "apartment" ? val(p, "regions.band") : val(p, "regions.officetelBand")) ?? []
-  }));
-}
-function liveLimit(p, input) {
-  if (p.fields["price.limit"]?.locked) return input.maxPriceMan;
-  const ch = p.fields["funding.chosen"];
-  const cv = ch?.value;
-  if (ch?.locked && typeof cv === "number" && cv > 0) return cv;
-  return input.maxPriceMan;
-}
-var allCache = /* @__PURE__ */ new WeakMap();
-function classifyAll(profile, data) {
-  const use = val(profile, "listing.use") ?? "live";
-  const sets = fitBandsOf(profile);
-  const prefs = selectedPrefs(profile);
-  const chosen = profile.fields["funding.chosen"];
-  const key = JSON.stringify([
-    use,
-    sets,
-    prefs,
-    profile.fields["price.limit"]?.locked ?? false,
-    chosen?.locked ? chosen.value : null
-  ]);
-  let mm = allCache.get(data);
-  if (!mm) {
-    mm = /* @__PURE__ */ new Map();
-    allCache.set(data, mm);
-  }
-  const hit = mm.get(key);
-  if (hit) return hit;
-  const byId = {};
-  const meta = {};
-  const rules = /* @__PURE__ */ new Map();
-  for (const { type, bands } of sets) {
-    if (!bands.length) continue;
-    const inputs = bands.map((b) => ({ band: b, input: data.inputFor(type, b) }));
-    const first = inputs.find((i) => i.input)?.input;
-    if (!first) continue;
-    const rental = use === "jeonse" || use === "wolse";
-    const priceBasis = rental ? "fundsNeeded" : "maxPrice";
-    const limit = rental ? first.equityMan ?? null : type === "apartment" ? liveLimit(profile, first) : first.maxPriceMan;
-    const limitRules = [...data.limitRules ?? []];
-    const budgetKnown = data.budgetKnown ?? (first.equityMan != null && first.equityMan > 0);
-    const idx = inputs.map(({ band, input }) => ({
-      band,
-      input,
-      rows: new Map(
-        (input?.estimates ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
-      ),
-      rents: new Map(
-        (input?.rents ?? []).filter((r) => r.area_band === band).map((r) => [r.complex_id, r])
-      )
-    }));
-    let acqRulesNoted = false;
-    const anyRow = new Set(first.estimates.map((r) => r.complex_id));
-    for (const c of first.complexes) {
-      const anyBand = anyRow.has(c.complex_id);
-      const bandInputs = idx.map(({ band, input, rows, rents }) => {
-        const r = rows.get(c.complex_id);
-        if (!r || !input) return { band, exists: false, estimate: null, anyBand };
-        const mid = r.mid_man;
-        const estimate = mid === null ? null : { low: r.low_man ?? mid, mid, high: r.high_man ?? mid, grade: r.grade };
-        if (!rental || !estimate) return { band, exists: true, estimate };
-        const d = rowDeposit(r, rents.get(c.complex_id), input);
-        if (d.deposit === null) return { band, exists: true, estimate, funds: null };
-        const f = (price) => fundsNeeded({
-          price,
-          acqCostRate: input.acqCostRate ?? null,
-          depositReceived: d.deposit,
-          extraLoanMan: 0
-        });
-        const lo = f(estimate.low);
-        if (!acqRulesNoted) {
-          acqRulesNoted = true;
-          for (const rr of lo.trace.rules) rules.set(rr.rule_key, rr);
-        }
-        return {
-          band,
-          exists: true,
-          estimate,
-          funds: {
-            low: lo.value.fundsNeeded,
-            high: f(estimate.high).value.fundsNeeded,
-            depositMan: d.deposit,
-            depositGe: d.deposit_ge
-          }
-        };
-      });
-      const res = classifyComplex({
-        complexId: c.complex_id,
-        assetType: type,
-        usage: use,
-        bands: bandInputs,
-        priceBasis,
-        priceLimitMan: limit,
-        budgetKnown,
-        limitRules,
-        prefs: prefInputs(profile, data, c.complex_id),
-        regulation: data.regulationOf ? data.regulationOf(c.complex_id, type) : null,
-        estimateAsOf: data.estimateAsOf ?? null
-      });
-      byId[c.complex_id] = res.value;
-      meta[c.complex_id] = { bjd: c.bjd_code, assetType: type, name: c.name };
-    }
-    for (const r of limitRules) rules.set(r.rule_key, r);
-  }
-  const out = {
-    value: { byId, meta },
-    trace: {
-      formula: "단지마다 고른 평형대별로 판정해 가장 좋은 결과(초록 > 노랑 > 회색 > 빨강)",
-      rules: [...rules.values()],
-      assumptions: [{ key: "use", label: "활용 방식", value: use }],
-      warnings: []
-    }
-  };
-  mm.set(key, out);
-  return out;
-}
-function countByStatus(all, dongs) {
-  const set2 = dongs && dongs.length ? new Set(dongs) : null;
-  const out = { green: 0, yellow: 0, red: 0, gray: 0 };
-  for (const [id, r] of Object.entries(all.byId)) {
-    if (set2 && !set2.has(all.meta[id]?.bjd ?? "")) continue;
-    out[r.status]++;
-  }
-  return out;
 }
 
 // src/engine/matchCount.ts
@@ -4134,7 +4312,8 @@ function countMatchingComplexes(profile, data) {
   const must = mustEduKeys(profile);
   const prefs = selectedPrefs(profile);
   const chosen = profile.fields["funding.chosen"];
-  const key = JSON.stringify([types, apt, offi, dongs, prefs, val2(profile, "listing.use"), profile.fields["price.limit"]?.locked ?? false, chosen?.locked ? chosen.value : null]);
+  const lf = data.loanFit ?? null;
+  const key = JSON.stringify([types, apt, offi, dongs, prefs, val2(profile, "listing.use"), profile.fields["price.limit"]?.locked ?? false, chosen?.locked ? chosen.value : null, lf ? [lf.info?.limitMan ?? null, lf.info?.method ?? null, lf.notReady] : null]);
   let m2 = cache.get(data);
   if (!m2) {
     m2 = /* @__PURE__ */ new Map();
@@ -4150,7 +4329,7 @@ function countMatchingComplexes(profile, data) {
       if (!input) continue;
       parts++;
       const dep = input.mode === "jeonse" || input.mode === "wolse" || t === "officetel";
-      if ((dep ? input.equityMan ?? null : input.maxPriceMan) !== null) limitKnown = true;
+      if ((dep ? input.equityMan ?? null : input.maxPriceMan ?? input.equityMan ?? null) !== null) limitKnown = true;
     }
   const all = classifyAll(profile, data);
   const dongSet = dongs && dongs.length ? new Set(dongs) : null;
@@ -4169,7 +4348,7 @@ function countMatchingComplexes(profile, data) {
     total += n;
   }
   const out = {
-    value: { total, byDong, byStatus },
+    value: { total, byDong, byStatus, countWithLoan: byStatus.green + byStatus.blue },
     trace: {
       formula: "단지 조건 비교(신호등)가 초록인 단지 수(평형대마다 판정해 가장 좋은 결과, 같은 단지는 한 번)",
       rules: all.trace.rules,
@@ -4241,7 +4420,8 @@ function countForEntries(entries, data, opts2 = {}) {
     counts,
     labels: { ...FIT_TEXT },
     becauseOfEmpty: { yellow, gray: 0, fields: yellow ? [conditionLabel("funding.totalAssetsMan")] : [] },
-    total: FIT_STATUSES.reduce((a, k) => a + counts[k], 0)
+    total: FIT_STATUSES.reduce((a, k) => a + counts[k], 0),
+    countWithLoan: counts.green + counts.blue
   };
 }
 function dongOptions() {
@@ -4308,7 +4488,7 @@ var TOOL_TEXT = {
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
-    description: "채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요."
+    description: "채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요."
   },
   get_complex: {
     title: "단지 한 곳 보기",
@@ -4814,7 +4994,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "d13d6c1531d0" : "dev";
+var MCP_BUNDLE_VERSION = true ? "59bf43facc98" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

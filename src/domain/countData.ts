@@ -16,7 +16,9 @@ import { buildOfficetelRegionsInput, buildRegionsInput, eduPrefsOf, maxPurchaseR
 import { educationDataOf } from '../engine/education';
 import type { RegionsInput } from '../engine/regions';
 import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
-import type { FitData, FitRegulationInput } from '../engine/fit';
+import { LOAN_NOT_READY_TEXT, type FitData, type FitLoanState, type FitRegulationInput } from '../engine/fit';
+import { loanFitLimit } from '../engine/loanFit';
+import { isPending } from '../engine/types';
 import type { RegulationsFile } from '../data/regulations';
 import { regulationById } from '../data/regulations';
 import { regulationImpact } from '../lib/regulationImpact';
@@ -126,5 +128,57 @@ export function matchCountDataOf(args: {
     limitRules: maxPurchaseRules(s, model),
     budgetKnown: !!model && model.equityMan > 0,
     estimateAsOf: files.estimates.base_month,
+    loanFit: loanFitStateOf(s, model, ctx),
+  };
+}
+
+/** P46 "대출 더해 보기" 설정(funding.loanEstimate): 자동 | 금액 고정. 고정 금액이 없으면 자동 */
+export function loanFixedOf(s: AnalysisSections): number | null {
+  const le = s.funding.loanEstimate;
+  if (le?.mode !== 'fixed') return null;
+  const v = le.fixedMan;
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+/**
+ * P46 D114 파랑에 쓰는 대출 추정(engine/loanFit). 보유 자산이 없으면 null(예산 없음 노랑이 먼저).
+ * 지역·주택 수는 S06 입력, 없으면 규제지역(강남구 — regulations.json 조정대상지역·투기과열지구)·무주택(처분 조건 포함)으로 보고 가정에 적는다.
+ * 금리·기간·금리 유형·금융권·기존 대출은 자금 모델(lib/fundingModel)과 같은 값.
+ */
+export function loanFitStateOf(s: AnalysisSections, model: FundingModel | null, ctx: OppCtx | null): FitLoanState | null {
+  if (!model || !ctx || !(model.equityMan > 0)) return null;
+  const income = s.loanCommon.annualIncomeMan;
+  const r = loanFitLimit(
+    {
+      equityMan: model.equityMan,
+      incomeMan: typeof income === 'number' && income > 0 ? income : null,
+      existing: model.existingInput,
+      region: s.mortgage.region ?? 'regulated',
+      homes: s.mortgage.homes ?? 'none_or_disposal',
+      rateType: model.rateType,
+      termMonths: model.termMonths,
+      baseRate: model.baseRate.rate,
+      tier: model.mortgageTier,
+      fixedLoanMan: loanFixedOf(s),
+      notes: [
+        ...(s.mortgage.region ? [] : [{ key: 'loan_fit.region', label: '집이 있는 곳', value: '입력 없음 → 강남구 규제지역(조정대상지역·투기과열지구)' }]),
+        ...(s.mortgage.homes ? [] : [{ key: 'loan_fit.homes', label: '지금 가진 집', value: '입력 없음 → 무주택(처분 조건 포함)' }]),
+      ],
+    },
+    ctx.rules,
+    ctx.asOf,
+  );
+  if (isPending(r)) return { info: null, notReady: LOAN_NOT_READY_TEXT };
+  return {
+    info: {
+      method: r.value.method,
+      cashMan: r.value.cashLimitMan,
+      loanMan: r.value.loanMan,
+      limitMan: r.value.limitMan,
+      overRule: r.value.overRule,
+      ruleLoanMan: r.value.ruleLoanMan,
+      rules: r.trace.rules,
+    },
+    notReady: null,
   };
 }

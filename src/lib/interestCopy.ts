@@ -17,6 +17,9 @@ export const INTEREST_COPY = {
   empty1: '단지 카드의 ☆을 누르면 여기에 모여요.',
   empty2: '관심 단지마다 근처 중개사와 물어볼 것을 정리해 드려요.',
   tileTotal: '관심 단지',
+  /** P46 D117: 초록 + 파랑(대출을 더하면 맞는 단지 포함), 아래 작은 글 "대출 포함 m" */
+  tileMatch: '조건에 맞아요',
+  tileMatchLoan: (n: number) => `대출 포함 ${n}`,
   sortGroup: '관심 단지 정렬',
   listLabel: '관심 단지 목록',
   menu: (name: string) => `${name} 메뉴`,

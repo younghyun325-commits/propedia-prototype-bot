@@ -66,7 +66,8 @@ describe('P31 조건 넓혀 보기', () => {
     expect(r.locked).toEqual([]);
     for (const o of [...r.options, ...r.locked]) {
       expect(o.count).toBeGreaterThan(0);
-      expect(o.sentence).toMatch(/초록 \d+곳$/);
+      // P46 D117 넓혀 보기는 초록 + 파랑 기준
+      expect(o.sentence).toMatch(/초록·파랑 \d+곳$/);
       expect(forbiddenIn(o.sentence)).toEqual([]);
     }
     for (let i = 1; i < r.options.length; i++) {

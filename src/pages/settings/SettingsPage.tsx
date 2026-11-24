@@ -129,7 +129,7 @@ function FundingSummary() {
     const bs = p.lastCount?.byStatus;
     const before =
       bs && bs.green !== undefined && bs.yellow !== undefined && bs.red !== undefined && bs.gray !== undefined
-        ? { green: bs.green, yellow: bs.yellow, red: bs.red, gray: bs.gray }
+        ? { green: bs.green, blue: bs.blue ?? 0, yellow: bs.yellow, red: bs.red, gray: bs.gray }
         : null;
     if (plan.changes.length) applyConditionChanges(plan.changes, 'detail', { messages: Object.fromEntries(plan.changes.map((c) => [c.key, APPLY_BASIS])) });
     const msgs = [plan.changes.length ? formatChangeNotice(before, null) : null, plan.lockedKeys.length ? APPLY_LOCKED_TEXT : null].filter(Boolean);

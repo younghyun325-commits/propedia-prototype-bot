@@ -1,10 +1,10 @@
 /** P32 C-3 범례 계산(순수 함수): 고른 동의 색별 단지 수, 필터 토글 */
-import { FIT_STATUSES, type FitStatus } from '../../../engine/fit'
+import { FIT_STATUSES, emptyFitCounts, type FitStatus } from '../../../engine/fit'
 import { AGE_CLASSES, type AgeClass } from '../../../engine/age'
 import type { AppPoint, NoLocation } from '../state/appLayer'
 
 export function fitCountsOf(points: readonly AppPoint[], bjd: string | null): Record<FitStatus, number> {
-  const out: Record<FitStatus, number> = { green: 0, yellow: 0, red: 0, gray: 0 }
+  const out: Record<FitStatus, number> = emptyFitCounts()
   for (const p of points) if (!bjd || p.bjd === bjd) out[p.status]++
   return out
 }

@@ -27,11 +27,12 @@ const opt = (id: string, count: number, locked: boolean): RelaxOption => ({
 
 describe('P32 조건 넓혀 보기(초록 기준)', () => {
   it('문장·정렬 문구는 초록 기준', () => {
-    expect(RELAX_SORT_TEXT).toBe('초록이 많이 늘어나는 순으로 보여 줘요');
+    // P46 D117 초록 + 파랑 기준
+    expect(RELAX_SORT_TEXT).toBe('초록·파랑이 많이 늘어나는 순으로 보여 줘요');
     const s = PRESETS[0]!.build().sections;
     const p = profileFromSections(s, { now: '2026-11-20T00:00:00.000Z', batchId: 'm' });
     const r = relaxOptions(p, { count: () => 8, adjacency: {}, dongName: (b) => b });
-    for (const o of [...r.options, ...r.locked]) expect(o.sentence).toMatch(/ 초록 8곳$/);
+    for (const o of [...r.options, ...r.locked]) expect(o.sentence).toMatch(/ 초록·파랑 8곳$/);
     // 옮긴 값은 잠겨 있어 잠긴 후보만 → 펼침
     expect(r.options).toHaveLength(0);
     expect(r.locked.length).toBeGreaterThan(0);

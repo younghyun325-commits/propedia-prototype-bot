@@ -95,7 +95,8 @@ describe('P39 E-1 줄: 들어가기 ≠ 펼침', () => {
     expect(enter.tagName).toBe('BUTTON');
     expect(expand.tagName).toBe('BUTTON');
     expect(enter).not.toBe(expand);
-    expect(enter.getAttribute('aria-label')).toBe('개포동, 조건에 맞아요 0곳, 확인이 필요해요 2곳');
+    // P46 D117 동별 탭은 동마다 초록·파랑·노랑 수
+    expect(enter.getAttribute('aria-label')).toBe('개포동, 내 돈으로 맞아요 0곳, 대출을 더하면 맞아요 0곳, 확인이 필요해요 2곳');
     fireEvent.click(expand);
     expect(expand).toHaveAttribute('aria-expanded', 'true');
     expect(useAppLayer.getState().bjd).toBeNull();

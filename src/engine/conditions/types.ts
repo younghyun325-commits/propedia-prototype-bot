@@ -74,7 +74,8 @@ export interface CountSnapshot {
   total: number;
   byDong: Record<string, number>;
   /** P32 상태별 단지 수(P31 저장값에는 없음) */
-  byStatus?: { green: number; yellow: number; red: number; gray: number };
+  /** P46 파랑(blue)은 P46 전 저장값에 없어 선택 칸 */
+  byStatus?: { green: number; blue?: number; yellow: number; red: number; gray: number };
   at: string;
 }
 

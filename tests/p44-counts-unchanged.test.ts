@@ -10,14 +10,11 @@ import { classifyAll, countByStatus } from '../src/engine/fit';
 import { countMatchingComplexes } from '../src/engine/matchCount';
 import { AREA_BAND_LOWER_M2, areaBand } from '../src/engine/areaBand';
 import { countDataOf } from './helpers/p31Data';
+import { FIT_BASELINE } from './helpers/fitBaseline';
 
 const NOW = '2026-11-24T00:00:00.000Z';
-const P43: Record<string, { green: number; yellow: number; red: number; gray: number }> = {
-  baseline: { green: 2, yellow: 25, red: 396, gray: 290 },
-  hanyang7_jeonse: { green: 0, yellow: 0, red: 712, gray: 1 },
-  officetel_wolse: { green: 24, yellow: 60, red: 69, gray: 65 },
-  boundary: { green: 0, yellow: 183, red: 240, gray: 290 },
-};
+// P46 D118: 기준값은 tests/helpers/fitBaseline.ts 한 곳(5색으로 바뀜)
+const P43 = FIT_BASELINE;
 
 describe('P44 판정 변경 없음(시나리오 4개)', () => {
   for (const preset of PRESETS)

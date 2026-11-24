@@ -158,7 +158,7 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
   },
   'fit-status': {
     whyItMatters: '지도에서 내 조건에 맞는 단지와 다시 볼 단지를 한눈에 나눠 볼 수 있어요.',
-    long: '초록은 조건에 맞는 곳, 노랑은 확인이 필요한 곳이에요. 빨강은 조건 밖, 회색은 판단할 자료가 없는 곳이에요. 점수나 순위가 아니고, 조건을 바꾸면 색도 바뀌어요.',
+    long: '초록은 내 돈으로 맞는 곳, 파랑은 대출을 더하면 맞는 곳이에요. 노랑은 확인 필요, 빨강은 조건 밖, 회색은 자료 없음이에요. 점수나 순위가 아니고, 조건을 바꾸면 색도 바뀌어요.',
     example: '예를 들어 추정 범위 위쪽만 내 가격 기준을 넘으면 노랑이에요.',
     related: ['estimate-range', 'estimate-grade'],
   },

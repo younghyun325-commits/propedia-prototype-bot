@@ -60,8 +60,9 @@ describe('P39 E-2 색별 묶음', () => {
     seedP39({ bjd: D.yeoksam });
     wrap(<DongTab />);
     const groups = [...screen.getByTestId('dong-groups').querySelectorAll<HTMLElement>(':scope > section')];
-    expect(groups.map((g) => g.dataset.testid)).toEqual(['dong-group-green', 'dong-group-yellow', 'dong-group-red', 'dong-group-gray']);
-    expect(groups.map((g) => g.dataset.open)).toEqual(['1', '0', '0', '0']);
+    // P46: 초록 → 파랑 → 노랑 → 빨강 → 회색
+    expect(groups.map((g) => g.dataset.testid)).toEqual(['dong-group-green', 'dong-group-blue', 'dong-group-yellow', 'dong-group-red', 'dong-group-gray']);
+    expect(groups.map((g) => g.dataset.open)).toEqual(['1', '0', '0', '0', '0']);
     expect(screen.getByTestId('dong-group-green-summary').textContent).toBe(DONG_COPY.groupSummary(9));
   });
   it('초록이 0이면 노랑을 연다, 둘 다 0이면 모두 접힘', () => {

@@ -3,7 +3,7 @@
  * FitDongCounts: S12 동 행 색별 개수(그 평형대).
  */
 import { useFitStore } from '../../lib/fitStore';
-import { FIT_COLOR_NAME } from '../../engine/fit';
+import { FIT_COLOR_NAME, emptyFitCounts } from '../../engine/fit';
 import { FIT_STATUSES, fitStyle, statusForBand, type FitStatus } from '../../lib/fitView';
 import { FitDot } from './FitBadge';
 
@@ -34,7 +34,7 @@ export function FitCell({
 export function FitDongCounts({ bjd, band }: { bjd: string; band: string }) {
   const all = useFitStore((s) => s.fit?.value);
   if (!all) return null;
-  const n: Record<FitStatus, number> = { green: 0, yellow: 0, red: 0, gray: 0 };
+  const n: Record<FitStatus, number> = emptyFitCounts();
   let any = false;
   for (const [id, m] of Object.entries(all.meta)) {
     if (m.bjd !== bjd) continue;

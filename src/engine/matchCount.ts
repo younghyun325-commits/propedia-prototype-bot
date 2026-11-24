@@ -3,6 +3,7 @@
  *
  * **P31 약속 그대로: 함수 이름·인자·반환 모양(`countMatchingComplexes(profile, data): Calc<{ total; byDong }>`)을 바꾸지 않는다.**
  * P32에서 `byStatus`(초록·노랑·빨강·회색 단지 수)를 더했다(기존 필드는 그대로).
+ * P46(D117): byStatus에 파랑(blue) 추가, `countWithLoan` = 초록 + 파랑. total은 그대로 초록(P46부터 초록 = 내 돈으로 맞음).
  *
  * 정의(P32): engine/fit.ts `classifyAll`의 단지 상태가 초록(green)인 단지 수.
  *   = 가격(추정 범위 전체가 기준 안) + '꼭' 선호 조건 모두 충족 + 추정 A·B등급 + 규제 영향 없음(빨강·노랑 사유 없음).
@@ -26,8 +27,10 @@ export interface MatchCount {
   total: number;
   /** 동별 초록 단지 수 */
   byDong: Record<string, number>;
-  /** P32 상태별 단지 수(관심 동 안). 합 = 판정한 단지 수 */
+  /** P32 상태별 단지 수(관심 동 안). 합 = 판정한 단지 수. P46 blue(대출을 더하면 맞아요) 추가 */
   byStatus: Record<FitStatus, number>;
+  /** P46 D117 초록 + 파랑(대출을 더하면 맞는 단지 포함) — 조건 넓혀 보기·관심 탭 '조건에 맞아요'가 쓴다. total(초록)은 그대로 */
+  countWithLoan: number;
 }
 
 export interface MatchCountData {
@@ -61,7 +64,8 @@ export function countMatchingComplexes(profile: ConditionProfile, data: MatchCou
   const must = mustEduKeys(profile);
   const prefs = selectedPrefs(profile);
   const chosen = profile.fields['funding.chosen'];
-  const key = JSON.stringify([types, apt, offi, dongs, prefs, val(profile, 'listing.use'), profile.fields['price.limit']?.locked ?? false, chosen?.locked ? chosen.value : null]);
+  const lf = (data as FitData).loanFit ?? null;
+  const key = JSON.stringify([types, apt, offi, dongs, prefs, val(profile, 'listing.use'), profile.fields['price.limit']?.locked ?? false, chosen?.locked ? chosen.value : null, lf ? [lf.info?.limitMan ?? null, lf.info?.method ?? null, lf.notReady] : null]);
   let m = cache.get(data);
   if (!m) {
     m = new Map();
@@ -78,7 +82,8 @@ export function countMatchingComplexes(profile: ConditionProfile, data: MatchCou
       if (!input) continue;
       parts++;
       const dep = input.mode === 'jeonse' || input.mode === 'wolse' || t === 'officetel';
-      if ((dep ? (input.equityMan ?? null) : input.maxPriceMan) !== null) limitKnown = true;
+      // P46: 실거주 아파트는 내 돈(보유 자산)만 있어도 판정한다(대출 선택을 묻지 않음)
+      if ((dep ? (input.equityMan ?? null) : (input.maxPriceMan ?? input.equityMan ?? null)) !== null) limitKnown = true;
     }
   const all = classifyAll(profile, data as FitData);
   const dongSet = dongs && dongs.length ? new Set(dongs) : null;
@@ -97,7 +102,7 @@ export function countMatchingComplexes(profile: ConditionProfile, data: MatchCou
     total += n;
   }
   const out: Calc<MatchCount> = {
-    value: { total, byDong, byStatus },
+    value: { total, byDong, byStatus, countWithLoan: byStatus.green + byStatus.blue },
     trace: {
       formula: '단지 조건 비교(신호등)가 초록인 단지 수(평형대마다 판정해 가장 좋은 결과, 같은 단지는 한 번)',
       rules: all.trace.rules,

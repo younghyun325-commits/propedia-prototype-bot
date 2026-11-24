@@ -61,7 +61,7 @@ export const ConditionProfileSchema = z.strictObject({
       total: z.number().int().min(0),
       byDong: z.record(z.string(), z.number().int().min(0)),
       // P32 상태별 단지 수(알림 "초록 +3 · 빨강 −2"). P31 저장값에는 없다
-      byStatus: z.strictObject({ green: z.number().int().min(0), yellow: z.number().int().min(0), red: z.number().int().min(0), gray: z.number().int().min(0) }).optional(),
+      byStatus: z.strictObject({ green: z.number().int().min(0), blue: z.number().int().min(0).optional(), yellow: z.number().int().min(0), red: z.number().int().min(0), gray: z.number().int().min(0) }).optional(),
       at: z.string(),
     })
     .nullable(),

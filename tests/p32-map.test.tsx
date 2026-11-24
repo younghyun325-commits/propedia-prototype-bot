@@ -81,9 +81,11 @@ describe('P32 핀', () => {
       expect(fitStyle(s).label).toBe(FIT_TEXT[s]);
     }
     expect(fitStyle('yellow').ink).toBe('#0b0b0b');
-    for (const s of ['green', 'red', 'gray'] as const) expect(fitStyle(s).ink).toBe('#ffffff');
+    for (const s of ['green', 'blue', 'red', 'gray'] as const) expect(fitStyle(s).ink).toBe('#ffffff');
+    // P46 D113 5색(초록 이름 바뀜 + 파랑)
     expect(Object.values(FIT_TEXT)).toEqual([
-      '조건에 맞아요',
+      '내 돈으로 맞아요',
+      '대출을 더하면 맞아요',
       '확인이 필요해요',
       '조건 밖이에요',
       '판단할 자료가 없어요',
@@ -101,7 +103,8 @@ describe('P32 핀', () => {
 describe('P32 묶음', () => {
   it('색별 합계 속성 4개(P34: + 나이 구분 4개) + 글자 "초록 3 · 노랑 5"(0인 색은 생략)', () => {
     const cp = fitClusterProperties();
-    expect(Object.keys(cp)).toEqual(['green', 'yellow', 'red', 'gray', 'young', 'remodel', 'rebuild', 'unknown']);
+    expect(Object.keys(cp)).toEqual(['green', 'blue', 'yellow', 'red', 'gray', 'young', 'remodel', 'rebuild', 'unknown']);
+    expect(fitClusterText({ green: 3, blue: 2, yellow: 5 })).toBe('초록 3 · 파랑 2 · 노랑 5');
     expect(cp.rebuild).toEqual(['+', ['case', ['==', ['get', 'age'], 'rebuild'], 1, 0]]);
     expect(cp.green).toEqual(['+', ['case', ['==', ['get', 'status'], 'green'], 1, 0]]);
     expect(fitClusterText({ green: 3, yellow: 5, red: 0, gray: 0 })).toBe('초록 3 · 노랑 5');
@@ -132,7 +135,7 @@ describe('P32 범례', () => {
       expect(dot.textContent).toBe(fitStyle(s).icon);
       expect(dot.style.background).toBe(hexToRgb(fitStyle(s).fill));
     }
-    expect(counts).toEqual({ green: 2, yellow: 1, red: 1, gray: 1 });
+    expect(counts).toEqual({ green: 2, blue: 0, yellow: 1, red: 1, gray: 1 });
     expect(forbiddenIn(lg.textContent ?? '')).toEqual([]);
   });
 
@@ -180,7 +183,7 @@ describe('P32 범례', () => {
     const order = [...dlg.querySelectorAll<HTMLElement>('[data-testid^="fit-criteria-"]')]
       .map((e) => e.dataset.testid!.replace('fit-criteria-', ''))
       .filter((x) => FIT_STATUSES.includes(x as never));
-    expect(order).toEqual(['red', 'gray', 'yellow', 'green']);
+    expect(order).toEqual(['red', 'gray', 'yellow', 'green', 'blue']);
     expect(forbiddenIn(dlg.textContent ?? '')).toEqual([]);
     await user.keyboard('{Escape}');
     expect(document.querySelector('[data-testid="fit-criteria-dialog"]')).toBeNull();

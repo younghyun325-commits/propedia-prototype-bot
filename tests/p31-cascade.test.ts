@@ -87,10 +87,11 @@ describe('P31 D-2 연쇄 재계산', () => {
   it('관심 동 → 개수(그 동만)', () => {
     const { s, p } = start('baseline');
     const all = countMatchingComplexes(p, countDataOf(s)).value;
-    const dong = Object.keys(all.byDong)[0]!;
+    // P46: 시나리오 1은 초록 0곳(대출을 더하면 맞는 파랑 2곳)이라 초록이 없으면 대치동으로 — 그 동 초록 수(없으면 0)와 같다
+    const dong = Object.keys(all.byDong)[0] ?? '1168010600';
     const r = step(s, p, [{ key: 'conditions.dongs', value: [dong], source: 'user' }]);
     expect(r.s.conditions.dongs).toEqual([dong]);
-    expect(countMatchingComplexes(r.p, countDataOf(r.s)).value.total).toBe(all.byDong[dong]);
+    expect(countMatchingComplexes(r.p, countDataOf(r.s)).value.total).toBe(all.byDong[dong] ?? 0);
   });
 
   it("선호 조건 '꼭' ↔ '있으면 좋음' → 개수", () => {

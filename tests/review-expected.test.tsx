@@ -50,7 +50,8 @@ const PICKS: { screen: ScreenId; key: string; label: string; re: RegExp }[] = [
   { screen: 'S12', key: 'dongs', label: '가격·교육 조건 맞는 단지가 있는 동', re: /\((?:순위나 점수가 아니에요\. )?(\d+\/14)개 동\)/ },
   { screen: 'S12', key: 'first_row', label: '정렬 첫 행(중심·하한 기준 단지×평형대)', re: /계획·사업 고시([가-힣]+동)(?:[✓!✕?](?:초록|노랑|빨강|회색) \d+곳)*(\d+) \(하한 기준 (\d+)\)/ },
   { screen: 'S13', key: 'dong_matches', label: '자곡동 가격·교육 조건 맞음(추정 중심) 단지×평형대', re: /교육 조건 맞음\(추정 중심\) 단지×평형대(\d+곳)/ },
-  { screen: 'S13', key: 'dong_fit', label: '자곡동 단지 조건 비교(초록·노랑·빨강·회색)', re: /이 동 단지 조건 비교(✓초록 \d+곳!노랑 \d+곳✕빨강 \d+곳\?회색 \d+곳)/ },
+  // P46 D113 5색(파랑 추가)
+  { screen: 'S13', key: 'dong_fit', label: '자곡동 단지 조건 비교(초록·파랑·노랑·빨강·회색)', re: /이 동 단지 조건 비교(✓초록 \d+곳₩파랑 \d+곳!노랑 \d+곳✕빨강 \d+곳\?회색 \d+곳)/ },
   { screen: 'S13', key: 'dong_median', label: '자곡동 추정 시세 중앙값(단지 수)', re: new RegExp(`추정 시세 중앙값(${M} \\(\\d+곳\\))`) },
   { screen: 'S14', key: 'feasible_range', label: '강남자곡힐스테이트아파트 30평대 추정 범위(S14 첫 카드)', re: /추정 범위([^(]+?) \(중심/ },
   { screen: 'S15', key: 'feasible_brokers', label: '강남자곡힐스테이트아파트 근처 중개사무소(단지 안 · 같은 동)', re: /단지 안 (\d+) · 같은 동 (\d+)/ },

@@ -23,7 +23,8 @@ describe('P31 countMatchingComplexes', () => {
       const c = countMatchingComplexes(profile, countDataOf(s));
       // 반환 모양 고정(P32 약속)
       expect(Object.keys(c).sort()).toEqual(['trace', 'value']);
-      expect(Object.keys(c.value).sort()).toEqual(['byDong', 'byStatus', 'total']);
+      // P46 D117 countWithLoan(초록 + 파랑)을 더했다(기존 칸은 그대로)
+      expect(Object.keys(c.value).sort()).toEqual(['byDong', 'byStatus', 'countWithLoan', 'total']);
       expect(Object.keys(c.trace).sort()).toEqual(['assumptions', 'formula', 'rules', 'warnings']);
 
       const parts = s13Parts(s);
@@ -75,7 +76,8 @@ describe('P31 countMatchingComplexes', () => {
   });
 
   it('기준 금액이 없으면 0곳 + limit_unknown', () => {
-    const s = { ...PRESETS[0]!.build().sections, funding: { cashMan: 50000 } };
+    // P46: 실거주 아파트는 보유 자산만 있어도 판정한다(대출 선택을 묻지 않음) → 돈을 하나도 넣지 않은 경우
+    const s = { ...PRESETS[0]!.build().sections, funding: {} };
     const c = countMatchingComplexes(profileFromSections(s, { now: NOW, batchId: 'm' }), countDataOf(s));
     expect(c.value.total).toBe(0);
     expect(countUnknown(c)).toBe(true);

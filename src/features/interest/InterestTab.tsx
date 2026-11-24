@@ -137,10 +137,12 @@ export default function InterestTab() {
     );
 
   let green = 0;
+  let blue = 0;
   let yellow = 0;
   for (const f of complexFavs) {
     const st = fitMap[f.id]?.status;
     if (st === 'green') green += 1;
+    else if (st === 'blue') blue += 1;
     else if (st === 'yellow') yellow += 1;
   }
 
@@ -148,7 +150,12 @@ export default function InterestTab() {
     <div className="space-y-2" data-testid="interest-tab" data-state="list" data-text-budget="interest-tab">
       <div className="grid grid-cols-3 gap-1.5" data-testid="interest-tiles">
         <StatTile label={INTEREST_COPY.tileTotal} value={complexFavs.length} testId="interest-tile-total" />
-        <StatTile label={FIT_TEXT.green} value={green} testId="interest-tile-green" />
+        <StatTile
+          label={INTEREST_COPY.tileMatch}
+          value={green + blue}
+          sub={blue > 0 ? <span data-testid="interest-tile-green-loan">{INTEREST_COPY.tileMatchLoan(blue)}</span> : undefined}
+          testId="interest-tile-green"
+        />
         <StatTile label={FIT_TEXT.yellow} value={yellow} testId="interest-tile-yellow" />
       </div>
       <div role="group" aria-label={INTEREST_COPY.sortGroup} className="flex gap-1 text-xs" data-testid="interest-sort">

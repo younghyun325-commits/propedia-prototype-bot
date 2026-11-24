@@ -15,7 +15,9 @@ import { prefKey, type PrefValue } from './fields';
 import type { Change, ConditionProfile } from './types';
 
 export const RELAX_MAX = 3;
-export const RELAX_SORT_TEXT = '초록이 많이 늘어나는 순으로 보여 줘요';
+/** P46 D117: 넓혀 보기 개수 = 초록 + 파랑(대출을 더하면 맞는 단지 포함) */
+export const RELAX_COUNT_NAME = '초록·파랑';
+export const RELAX_SORT_TEXT = '초록·파랑이 많이 늘어나는 순으로 보여 줘요';
 /** P32 G: 잠기지 않은 후보가 없고 잠긴 후보만 있을 때 펼친 영역 제목·줄 표시 */
 export const RELAX_LOCKED_OPEN_TITLE = '고정한 조건을 바꾸면 이렇게 돼요';
 export const RELAX_LOCKED_CLOSED_TITLE = '고정한 조건도 바꿔 보기';
@@ -126,7 +128,7 @@ export function relaxOptions(p: ConditionProfile, ctx: RelaxCtx): { options: Rel
     all.push({
       id: c.id,
       changes: [{ key: c.key, value: c.value, source: 'user' }],
-      sentence: `${c.sentenceHead} 초록 ${n}곳`,
+      sentence: `${c.sentenceHead} ${RELAX_COUNT_NAME} ${n}곳`,
       count: n,
       changed: 1,
       locked: !!p.fields[c.key]?.locked,

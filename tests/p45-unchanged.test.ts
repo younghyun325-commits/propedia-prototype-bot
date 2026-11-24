@@ -11,6 +11,7 @@ import { profileFromSections } from '../src/engine/conditions/profile';
 import { applyDerive } from '../src/domain/deriveConditions';
 import { classifyAll, countByStatus } from '../src/engine/fit';
 import { countDataOf } from './helpers/p31Data';
+import { FIT_BASELINE } from './helpers/fitBaseline';
 import { MCP_BUNDLE_VERSION } from './helpers/mcpBundleVersion';
 
 const ROOT = process.cwd();
@@ -41,12 +42,8 @@ function mapTree(): { n: number; hash: string } {
 }
 
 const NOW = '2026-11-24T00:00:00.000Z';
-const P44 = {
-  baseline: { green: 2, yellow: 25, red: 396, gray: 290 },
-  hanyang7_jeonse: { green: 0, yellow: 0, red: 712, gray: 1 },
-  officetel_wolse: { green: 24, yellow: 60, red: 69, gray: 65 },
-  boundary: { green: 0, yellow: 183, red: 240, gray: 290 },
-} as const;
+// P46 D118: 기준값은 tests/helpers/fitBaseline.ts 한 곳(5색으로 바뀜)
+const P44 = FIT_BASELINE;
 
 describe('P45 바꾸지 않은 것', () => {
   it('gosi.json sha256 그대로', () => {

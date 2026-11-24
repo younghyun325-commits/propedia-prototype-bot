@@ -138,7 +138,7 @@ describe('P31 조건 칩 바', () => {
     const dlg = await waitFor(() => document.querySelector<HTMLElement>('[data-testid="condition-editor"]')!);
     fireEvent.click(within(dlg).getByRole('button', { name: /20평대/ }));
     fireEvent.keyDown(dlg, { key: 'Escape' });
-    await waitFor(() => expect(live.textContent).toMatch(/^조건이 바뀌었어요 · ((초록|노랑|빨강|회색) [+−]\d+( · )?)+되돌리기$|^조건이 바뀌었어요 · (단지 색은 그대로예요|초록 \d+곳)되돌리기$/), { timeout: 15000 });
+    await waitFor(() => expect(live.textContent).toMatch(/^조건이 바뀌었어요 · ((초록|파랑|노랑|빨강|회색) [+−]\d+( · )?)+되돌리기$|^조건이 바뀌었어요 · (단지 색은 그대로예요|초록 \d+곳)되돌리기$/), { timeout: 15000 });
     expect(before).toBeGreaterThanOrEqual(0);
     expect(useAnalysisStore.getState().regions.bands).toEqual(['20', '30']);
     fireEvent.click(within(live).getByTestId('condition-notice-undo'));

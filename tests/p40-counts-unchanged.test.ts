@@ -9,16 +9,13 @@ import { applyDerive } from '../src/domain/deriveConditions';
 import { classifyAll, countByStatus } from '../src/engine/fit';
 import { countMatchingComplexes } from '../src/engine/matchCount';
 import { countDataOf } from './helpers/p31Data';
+import { FIT_BASELINE } from './helpers/fitBaseline';
 
 const NOW = '2026-11-20T00:00:00.000Z';
 
 /** P32·P39 보고 값(시나리오 1 = 2·25·396·290 = 713, 시나리오 2 = 0·0·712·1, 시나리오 3 = 24·60·69·65, 시나리오 4 = 0·183·240·290) */
-const P39: Record<string, { green: number; yellow: number; red: number; gray: number }> = {
-  baseline: { green: 2, yellow: 25, red: 396, gray: 290 },
-  hanyang7_jeonse: { green: 0, yellow: 0, red: 712, gray: 1 },
-  officetel_wolse: { green: 24, yellow: 60, red: 69, gray: 65 },
-  boundary: { green: 0, yellow: 183, red: 240, gray: 290 },
-};
+// P46 D118: 기준값은 tests/helpers/fitBaseline.ts 한 곳(5색으로 바뀜)
+const P39 = FIT_BASELINE;
 
 describe('P40 판정 변경 없음(시나리오 4개)', () => {
   for (const preset of PRESETS)

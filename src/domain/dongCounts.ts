@@ -113,10 +113,9 @@ function ageVersion(a: object): number {
 
 /** 동 안 색별 묶음의 기본 열림(E-2): 초록만(0이면 노랑, 둘 다 0이면 모두 접힘). 나이 기준은 새 건물 → 리모델링 연한 순서로 같은 규칙 */
 export function defaultOpenCat(mode: DongColorMode, c: Readonly<Record<string, number>>): string | null {
-  const [a, b] = mode === 'age' ? ['young', 'remodel'] : ['green', 'yellow']
-  if ((c[a!] ?? 0) > 0) return a!
-  if ((c[b!] ?? 0) > 0) return b!
-  return null
+  // P46: 조건 비교는 초록 → 파랑 → 노랑 순으로 처음 0이 아닌 묶음
+  const order = mode === 'age' ? ['young', 'remodel'] : ['green', 'blue', 'yellow']
+  return order.find((k) => (c[k] ?? 0) > 0) ?? null
 }
 
 /** 정렬(V6 D51): 가나다 | 초록 많은 순(나이 기준이면 '새 건물 많은 순' = young). 같은 수면 가나다순 */

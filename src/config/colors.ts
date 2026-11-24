@@ -6,7 +6,13 @@
 
 /** 단지 조건 비교(신호등). 점수·순위가 아니라 "내가 고른 조건과 비교한 분류"(계획서 1장, D9 결정 전 4색안) */
 export const fitStatus = {
-  match: { fill: '#0ca30c', icon: '✓', ink: '#ffffff', label: '조건에 맞아요' },
+  match: { fill: '#0ca30c', icon: '✓', ink: '#ffffff', label: '내 돈으로 맞아요' },
+  /**
+   * P46 D116 파랑 "대출을 더하면 맞아요". 흰 바탕 대비 5.1:1, 신호등 4색·사업 구역 #5d34a9·지구단위계획구역 #6250d6·
+   * 브랜드 하늘색 #4ab2e6과 ΔE2000 15 이상(가장 가까운 지구단위계획구역 17.1), 적록색약 모의에서 초록과 ΔE 28.7(tests/p46-colors).
+   * 아이콘 ₩(대출 = 돈)으로 색 말고도 구분한다.
+   */
+  blue: { fill: '#0b6fc6', icon: '₩', ink: '#ffffff', label: '대출을 더하면 맞아요' },
   check: { fill: '#fab219', icon: '!', ink: '#0b0b0b', label: '확인이 필요해요' },
   outside: { fill: '#d03b3b', icon: '✕', ink: '#ffffff', label: '조건 밖이에요' },
   // F-1: 흰 아이콘(#ffffff)은 #898781 위에서 대비 3.6:1로 3:1을 넘어 그대로 둔다(pickInk는 #0b0b0b가 더 큼 — 보고서 표)

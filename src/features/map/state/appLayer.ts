@@ -12,7 +12,7 @@ import { create } from 'zustand'
 import type { AgeClass } from '../../../engine/age'
 
 /** P32 단지 조건 비교(신호등) 상태. engine/fit.ts FitStatus와 같다 */
-export type AppPointStatus = 'green' | 'yellow' | 'red' | 'gray'
+export type AppPointStatus = 'green' | 'blue' | 'yellow' | 'red' | 'gray'
 export type AppPoint = {
   /** 이 앱 complex_id(kapt:…, aptseq:…) 또는 officetel_id(OF-…) */
   complexId: string

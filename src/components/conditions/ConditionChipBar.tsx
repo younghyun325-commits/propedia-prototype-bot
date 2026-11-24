@@ -214,7 +214,7 @@ export function RelaxPanel({ relax }: { relax: { options: RelaxOption[]; locked:
   );
   return (
     <section className="mt-2 rounded-card border border-border bg-surface p-3 text-sm" aria-label="조건 넓혀 보기" data-testid="relax-panel">
-      <h3 className="font-semibold text-ink">초록(조건에 맞아요) 단지가 0곳이에요 · 조건 넓혀 보기</h3>
+      <h3 className="font-semibold text-ink">초록·파랑 단지가 0곳이에요 · 조건 넓혀 보기</h3>
       {relax.options.length ? (
         <>
           <p className="mt-1 text-xs text-ink-muted">{RELAX_SORT_TEXT}. 고정하지 않은 조건을 한 칸씩 넓혀 다시 셌어요.</p>
@@ -341,7 +341,13 @@ function CountText({ calc }: { calc: ConditionCalc }) {
       data-by-status={JSON.stringify(calc.count.value.byStatus)}
     >
       {MATCH_COUNT_LABEL} <strong>{calc.count.value.total}곳</strong>
-      <span className="ml-1 text-xs text-ink-muted" data-testid="condition-count-yellow">· 노랑 {calc.count.value.byStatus.yellow}곳</span>
+      {/* P46 D117 "초록 n곳 · 파랑 m곳 · 노랑 k곳"(파랑·노랑은 0이면 생략) */}
+      {calc.count.value.byStatus.blue > 0 && (
+        <span className="ml-1 text-xs text-ink-muted" data-testid="condition-count-blue">· 파랑 {calc.count.value.byStatus.blue}곳</span>
+      )}
+      {calc.count.value.byStatus.yellow > 0 && (
+        <span className="ml-1 text-xs text-ink-muted" data-testid="condition-count-yellow">· 노랑 {calc.count.value.byStatus.yellow}곳</span>
+      )}
     </span>
   );
 }

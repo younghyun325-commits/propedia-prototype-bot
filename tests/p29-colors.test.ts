@@ -49,7 +49,8 @@ describe('P29 F colors.ts', () => {
       expect(s.icon.length, k).toBeGreaterThan(0);
       expect(s.label.length, k).toBeGreaterThan(0);
     }
-    expect(Object.keys(fitStatus)).toEqual(['match', 'check', 'outside', 'noData']);
+    // P46 D116 파랑(blue) 추가 — 5색
+    expect(Object.keys(fitStatus)).toEqual(['match', 'blue', 'check', 'outside', 'noData']);
   });
 
   it('생활 인프라 무지개: 이웃 색 OKLab 거리 15 이상, 그림 색 대비 3:1 이상', () => {

@@ -59,7 +59,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   count_matching: {
     title: '조건으로 단지 수 세기',
     description:
-      '채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요.',
+      '채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요.',
   },
   get_complex: {
     title: '단지 한 곳 보기',

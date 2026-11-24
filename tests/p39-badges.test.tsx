@@ -60,7 +60,8 @@ describe('P39 F-1 내용·접근성', () => {
       { cat: 'green', n: 9 },
       { cat: 'yellow', n: 1 },
     ]);
-    expect(v.aria).toBe('역삼동, 조건에 맞아요 9곳, 확인이 필요해요 1곳');
+    // P46: 파랑은 0이면 배지에서 뺀다, 초록 이름은 '내 돈으로 맞아요'
+    expect(v.aria).toBe('역삼동, 내 돈으로 맞아요 9곳, 확인이 필요해요 1곳');
   });
   it('조건이 없으면 "단지 n"', () => {
     const v = dongBadgeView(D.yeoksam, '역삼동', COUNTS().byDong[D.yeoksam], 'fit', false, null);
@@ -72,7 +73,7 @@ describe('P39 F-1 내용·접근성', () => {
   it('button + aria-label, 누르면 동 들어가기', () => {
     const v = dongBadgeView(D.gaepo, '개포동', COUNTS().byDong[D.gaepo], 'fit', true, null);
     render(<DongBadge b={v} compact={false} hovered={false} colorOf={() => '#2a7'} />);
-    const b = screen.getByRole('button', { name: '개포동, 조건에 맞아요 0곳, 확인이 필요해요 2곳' });
+    const b = screen.getByRole('button', { name: '개포동, 내 돈으로 맞아요 0곳, 확인이 필요해요 2곳' });
     fireEvent.click(b);
     expect(useAppLayer.getState().bjd).toBe(D.gaepo);
   });

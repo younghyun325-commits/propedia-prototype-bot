@@ -163,6 +163,11 @@ export interface MortgageInput {
   baseRate: number;
   /** DSR 여유(반올림 전 값을 넣는다) */
   headroomMan: number;
+  /**
+   * P46 D114: 소득을 넣지 않아 DSR(소득에 따른 한도) 단계만 건너뛴다(집값 기준 한도 = LTV·가격 구간만).
+   * 이 단계만 빼고 나머지 계산은 그대로라 숫자가 바뀌지 않는다(넣지 않으면 지금과 같음).
+   */
+  dsrSkipped?: boolean;
 }
 
 export interface MortgageValue {
@@ -251,9 +256,10 @@ function mortgageBody(t: TraceBuilder, input: MortgageInput) {
   // LTV와 스트레스 가산금리가 모두 확인 전이면 둘 다 알린다(대표는 LTV).
   const pending: Pending[] = [];
   const ltvRatioOrU = t.attempt(pending, () => t.ratio(ltvRule.rule_key));
-  const stressOrU = t.attempt(pending, () =>
-    stressRateOf(t, input.region, input.rateType, input.baseRate),
-  );
+  // P46 D114: DSR을 건너뛰면 스트레스 가산금리 규칙도 읽지 않는다(DSR 계산에만 쓰임)
+  const stressOrU = input.dsrSkipped
+    ? { rate: input.baseRate, formula: `${pct(input.baseRate)}` }
+    : t.attempt(pending, () => stressRateOf(t, input.region, input.rateType, input.baseRate));
   t.throwCollected(pending);
   const ltvRatio = ltvRatioOrU as number;
   const stress = stressOrU as { rate: number; formula: string };
@@ -262,11 +268,13 @@ function mortgageBody(t: TraceBuilder, input: MortgageInput) {
   const bandApplies = input.region === 'regulated' || input.region === 'capital_nonregulated';
   const bandCand = bandApplies ? priceBandCap(t.bands('cap.price_band'), price) : null;
 
-  const dsrCand = principalFromAnnualPayment(input.headroomMan, stress.rate, input.termMonths);
+  const dsrCand = input.dsrSkipped
+    ? Infinity
+    : principalFromAnnualPayment(input.headroomMan, stress.rate, input.termMonths);
 
   const cands: [Binding, number][] = [['ltv', ltvCand]];
   if (bandCand !== null) cands.push(['price_band', bandCand]);
-  cands.push(['dsr', dsrCand]);
+  if (!input.dsrSkipped) cands.push(['dsr', dsrCand]);
   let [binding, min] = cands[0]!;
   for (const [k, v] of cands) {
     if (v < min) [binding, min] = [k, v];
@@ -276,7 +284,9 @@ function mortgageBody(t: TraceBuilder, input: MortgageInput) {
   const parts = [
     `LTV ${man(price)} × ${pct(ltvRatio)} = ${man(ltvCand)}`,
     ...(bandCand !== null ? [`가격 구간 ${man(bandCand)}`] : []),
-    `DSR 여유 ${man(input.headroomMan)}·${stress.formula}·${term(input.termMonths)} = ${man(dsrCand)}`,
+    input.dsrSkipped
+      ? 'DSR(소득 미입력이라 뺌)'
+      : `DSR 여유 ${man(input.headroomMan)}·${stress.formula}·${term(input.termMonths)} = ${man(dsrCand)}`,
   ];
   return {
     value: {

@@ -16,12 +16,14 @@ describe('P32 countMatchingComplexes(초록 기준)', () => {
       const data = countDataOf(s);
       const c = countMatchingComplexes(p, data);
       expect(Object.keys(c).sort()).toEqual(['trace', 'value']);
-      expect(Object.keys(c.value).sort()).toEqual(['byDong', 'byStatus', 'total']);
-      expect(Object.keys(c.value.byStatus).sort()).toEqual(['gray', 'green', 'red', 'yellow']);
+      // P46 D117 파랑·countWithLoan 추가
+      expect(Object.keys(c.value).sort()).toEqual(['byDong', 'byStatus', 'countWithLoan', 'total']);
+      expect(Object.keys(c.value.byStatus).sort()).toEqual(['blue', 'gray', 'green', 'red', 'yellow']);
+      expect(c.value.countWithLoan).toBe(c.value.byStatus.green + c.value.byStatus.blue);
       const all = classifyAll(p, data).value;
       const n = Object.keys(all.byId).length;
       const b = c.value.byStatus;
-      expect(b.green + b.yellow + b.red + b.gray).toBe(n);
+      expect(b.green + b.blue + b.yellow + b.red + b.gray).toBe(n);
       expect(c.value.total).toBe(b.green);
       expect(Object.values(c.value.byDong).reduce((x, y) => x + y, 0)).toBe(c.value.total);
       expect(c.value.total).toBe(

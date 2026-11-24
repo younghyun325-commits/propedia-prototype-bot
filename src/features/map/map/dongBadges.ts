@@ -18,9 +18,9 @@ export function badgeModeOn(dash: boolean, bjd: string | null, zoom: number | nu
   return dash && !bjd && (zoom ?? 0) < DONG_BADGE_MAX_ZOOM
 }
 
-/** 배지·목록에 보이는 색(조건 비교: 초록·노랑 / 건물 나이: 나이 3단계) */
+/** 배지·목록에 보이는 색(조건 비교: 초록·파랑·노랑(P46 D117) / 건물 나이: 나이 3단계) */
 export function shownCats(mode: DongCounts['mode']): string[] {
-  return mode === 'age' ? ['young', 'remodel', 'rebuild'] : ['green', 'yellow']
+  return mode === 'age' ? ['young', 'remodel', 'rebuild'] : ['green', 'blue', 'yellow']
 }
 
 /** 색 이름(범례·용어 사전 표기 그대로 — 조건 비교 FIT_TEXT, 건물 나이 ageShort) */
@@ -48,7 +48,10 @@ export function dongBadgeView(
 ): DongBadgeView {
   const total = c?.total ?? 0
   if (!filled) return { code, name, parts: [], total, aria: `${name}, 단지 ${total}곳` }
-  const parts = shownCats(mode).map((cat) => ({ cat, n: c?.[cat] ?? 0 }))
+  // P46 파랑은 0이면 배지에서 뺀다(배지 크기 고정 — 동별 탭 칸에는 늘 보임)
+  const parts = shownCats(mode)
+    .map((cat) => ({ cat, n: c?.[cat] ?? 0 }))
+    .filter((p) => p.cat !== 'blue' || p.n > 0)
   return { code, name, parts, total, aria: [name, ...parts.map((p) => `${catName(p.cat, mode, th)} ${p.n}곳`)].join(', ') }
 }
 

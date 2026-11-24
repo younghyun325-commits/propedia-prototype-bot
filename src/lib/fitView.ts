@@ -18,6 +18,7 @@ import {
 /** 엔진 상태 → colors.ts 키 */
 export const FIT_COLOR_KEY: Record<FitStatus, FitStatusKey> = {
   green: 'match',
+  blue: 'blue',
   yellow: 'check',
   red: 'outside',
   gray: 'noData',
@@ -71,7 +72,7 @@ export const FIT_CRITERIA: { status: FitStatus; when: string[] }[] = [
   {
     status: 'red',
     when: [
-      '추정 범위의 아래쪽 값도 내 가격 기준을 넘어요',
+      '추정 범위의 아래쪽 값도 내 가격 기준을 넘어요(실거주 아파트는 대출을 더해도)',
       "'꼭' 고른 선호 조건을 채우지 못해요",
       '고른 평형대가 이 단지 거래 기록에 없어요',
       '고른 활용 방식이 규제와 맞지 않아요(예: 토지거래허가 대상 아파트를 바로 전세·월세로 놓기)',
@@ -91,9 +92,20 @@ export const FIT_CRITERIA: { status: FitStatus; when: string[] }[] = [
   },
   {
     status: 'green',
-    when: ["추정 범위 전체가 가격 기준 안이고, '꼭' 조건을 모두 채우고, 추정 A·B등급이에요"],
+    when: ["추정 범위 전체가 내 돈(대출 없이) 안이고, '꼭' 조건을 모두 채우고, 추정 A·B등급이에요"],
+  },
+  {
+    status: 'blue',
+    when: ['초록과 같은데, 내 돈만으로는 모자라고 대출 추정을 더하면 추정 범위 전체가 들어와요(실거주 아파트만)'],
   },
 ];
+/** P46 "왜 이 색이에요?" 계산 줄(초록·파랑) */
+export const fitCashLine = (cashMan: string): string => `내 돈 ${cashMan}까지 볼 수 있어요`;
+export const fitLoanLine = (cashMan: string, loanMan: string, limitMan: string): string =>
+  `내 돈 ${cashMan} + 대출 추정 ${loanMan} = ${limitMan}까지 볼 수 있어요`;
+export const FIT_LOAN_METHOD_PREFIX = '대출 추정 방법:';
+/** 범례 파랑 줄 아래: 대출 규칙 확인 전 배지 앞 글 */
+export const FIT_BLUE_RULE_NOTE = '대출 규칙';
 export const FIT_CRITERIA_NOTE =
   '빨강 사유가 하나라도 있으면 다른 조건과 상관없이 빨강이에요. 평형대를 여러 개 고르면 평형대마다 판정해 가장 나은 결과로 칠해요. 점수나 순위가 아니라 내가 고른 조건과 비교한 결과예요.';
 

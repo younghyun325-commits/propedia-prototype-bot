@@ -82,6 +82,8 @@ export interface LinkCountResult {
   becauseOfEmpty: { yellow: number; gray: number; fields: string[] };
   /** 판정한 단지 수 */
   total: number;
+  /** P46 D117 초록 + 파랑. MCP·링크에는 돈 정보가 없어 파랑은 늘 0 */
+  countWithLoan: number;
 }
 
 const YELLOW_BY_BUDGET = (items: { key: string; verdict: string }[]) => items.some((i) => i.key === 'budget' && i.verdict === 'unknown');
@@ -118,6 +120,7 @@ export function countForEntries(
     labels: { ...FIT_TEXT },
     becauseOfEmpty: { yellow, gray: 0, fields: yellow ? [conditionLabel('funding.totalAssetsMan')] : [] },
     total: FIT_STATUSES.reduce((a, k) => a + counts[k], 0),
+    countWithLoan: counts.green + counts.blue,
   };
 }
 

@@ -4,9 +4,14 @@
  * fold: S14처럼 "왜 이 색이에요?"를 접어 둘 때.
  */
 import type { Trace } from '../../engine/types';
-import { bandLabel } from '../../engine/fit';
+import { LOAN_BANK_NOTE, bandLabel } from '../../engine/fit';
+import { LOAN_FIT_METHOD_TEXT, NO_INCOME_ASSUMPTION } from '../../engine/loanFit';
+import { man } from '../../engine/trace';
 import {
+  FIT_LOAN_METHOD_PREFIX,
   FIT_WHY_TITLE,
+  fitCashLine,
+  fitLoanLine,
   VERDICT_ICON,
   VERDICT_SR,
   fitSummaryLine,
@@ -30,8 +35,40 @@ export default function FitWhy({
   fold?: boolean;
 }) {
   const summary = fitSummaryLine(result);
+  const loan = result.loan ?? null;
+  // P46 계산 줄: 파랑 = "내 돈 ○ + 대출 추정 ○ = ○까지", 초록(파랑 계산을 한 경우) = "내 돈 ○까지"
+  const calcLine =
+    result.status === 'blue' && loan ? (
+      <div className="mt-1 rounded-control bg-surface px-2 py-1 text-xs" data-testid={`${testId}-loan`}>
+        <p className="flex flex-wrap items-center gap-1 font-semibold text-ink">
+          <TermText text={fitLoanLine(man(loan.cashMan), man(loan.loanMan), man(loan.limitMan))} />
+          <RuleMark rules={loan.rules} testId={`${testId}-loan-rules`} />
+        </p>
+        <p className="text-ink-sub" data-testid={`${testId}-loan-method`}>
+          {FIT_LOAN_METHOD_PREFIX} {LOAN_FIT_METHOD_TEXT[loan.method]}
+          {loan.method === 'ltv_only' ? ` (${NO_INCOME_ASSUMPTION})` : ''}
+        </p>
+        {loan.overRule && loan.ruleLoanMan !== null && (
+          <p className="text-ink-sub" data-testid={`${testId}-loan-over`}>
+            규칙 한도(확인 전) {man(loan.ruleLoanMan)}보다 커요
+          </p>
+        )}
+        <p className="text-ink-muted" data-testid={`${testId}-bank-note`}>
+          {LOAN_BANK_NOTE}
+        </p>
+      </div>
+    ) : result.status === 'green' && result.loan !== undefined && result.priceLimitMan !== null ? (
+      <p className="mt-1 text-xs font-semibold text-ink" data-testid={`${testId}-cash`}>
+        {fitCashLine(man(result.priceLimitMan))}
+      </p>
+    ) : result.loanNote ? (
+      <p className="mt-1 text-xs text-ink-sub" data-testid={`${testId}-loan-note`}>
+        {result.loanNote}
+      </p>
+    ) : null;
   const body = (
     <>
+      {calcLine}
       {summary && (
         <p className="mt-1 text-xs font-semibold text-ink" data-testid={`${testId}-summary`}>
           <TermText text={summary} />

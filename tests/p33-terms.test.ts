@@ -44,9 +44,10 @@ describe('P33 A-3 "조건 맞음" 단독 사용 0', () => {
     expect(S13_PRICE_EDU_LABEL.startsWith(PRICE_EDU_MATCH)).toBe(true);
     expect(NO_MATCHES_TEXT.startsWith('가격·교육 ')).toBe(true);
   });
-  it('신호등 초록 이름은 "조건에 맞아요" 그대로(다른 말)', () => {
-    expect(fitStyle('green').label).toBe('조건에 맞아요');
-    expect(PRICE_EDU_MATCH).not.toContain('조건에 맞아요');
+  it('신호등 초록 이름은 "내 돈으로 맞아요"(P46 D113 — 가격·교육 조건 맞음과 다른 말)', () => {
+    expect(fitStyle('green').label).toBe('내 돈으로 맞아요');
+    expect(fitStyle('blue').label).toBe('대출을 더하면 맞아요');
+    expect(PRICE_EDU_MATCH).not.toContain('맞아요');
   });
 });
 
