@@ -25,6 +25,9 @@ import type { FitStatus } from '../../../engine/fit'
 import { catName, shownCats } from '../map/dongBadges'
 import { DONG_COPY, dongSortLabel } from '../../../lib/dongCopy'
 import { gangnamLoaders } from '../../../data/loadGangnam'
+import { useUiPrefs } from '../../../store/uiPrefs'
+import { COVERAGE_COPY } from '../../../lib/coverageCopy'
+import { CoverageView } from './CoverageView'
 
 const colorOf = (mode: DongCounts['mode'], cat: string): string => (mode === 'age' ? ageStyle(cat as AgeClass).fill : fitStyle(cat as FitStatus).fill)
 
@@ -307,7 +310,29 @@ function DongView({ counts, code, filled }: { counts: DongCounts; code: string; 
   )
 }
 
-export function DongTab() {
+/** P47 B-2 보기 전환 [동별 | 조건 맞춤순](uiPrefs dongTabView, 주소에 넣지 않음) */
+function ViewToggle() {
+  const view = useUiPrefs((s) => s.dongTabView)
+  const setView = useUiPrefs((s) => s.setDongTabView)
+  return (
+    <div role="group" aria-label={COVERAGE_COPY.viewGroup} className="flex gap-1 text-xs" data-testid="dong-view-toggle">
+      {(['dong', 'coverage'] as const).map((k) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={view === k}
+          onClick={() => setView(k)}
+          className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 ${view === k ? 'border-brand-indigo bg-brand-indigo/10 font-semibold' : 'border-border'}`}
+          data-testid={`dong-view-${k}`}
+        >
+          {k === 'dong' ? COVERAGE_COPY.viewDong : COVERAGE_COPY.viewCoverage}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function DongTabBody() {
   const counts = useDongCounts()
   const bjd = useAppLayer((s) => s.bjd)
   const filled = useAppLayer((s) => s.conditionsFilled)
@@ -318,4 +343,14 @@ export function DongTab() {
       </p>
     )
   return bjd && counts.byDong[bjd] ? <DongView counts={counts} code={bjd} filled={filled} /> : <GuView counts={counts} filled={filled} />
+}
+
+export function DongTab() {
+  const view = useUiPrefs((s) => s.dongTabView)
+  return (
+    <div className="space-y-2">
+      <ViewToggle />
+      {view === 'coverage' ? <CoverageView /> : <DongTabBody />}
+    </div>
+  )
 }

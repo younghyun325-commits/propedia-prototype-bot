@@ -3161,6 +3161,187 @@ async function main(): Promise<void> {
       } else console.log(`P46 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P47 '동별' 탭 조건 맞춤순(시나리오 1·3 + 역 가까움·신축·대단지) × 900·1280·1440 × 글자 3단계, 더 보기·신호등 필터 × 3폭,
+    //     "왜 이 색이에요?" 역 가까움·신축·대단지 줄 × 1280, 옛 역 조건 저장값 안내 × 1280, 캡처 8장
+    if (runs('p47') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const ex = p47Examples();
+      const prep = async (width: number, scale: number, state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true, ...prefs }))}); return true; })()`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const open = async (url: string, sel: string, extra = 800) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitFor(sel);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 500) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const rowCount = () => evalJs<number>(`document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]').length`);
+      const combo = async (state: string, width: number, scale: number, areas: { area: string; max: number | null }[], extraCheck?: () => Promise<string | null>) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const all = await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`);
+        const problems: string[] = [...(r.overflow ? ['가로 넘침'] : [])];
+        for (const a of areas) {
+          const ms = all.filter((m) => m.area === a.area);
+          for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+          if (!ms.length) problems.push(`${a.area} 영역 없음`);
+          if (a.max !== null) problems.push(...ms.filter((m) => netChars(m) > a.max!).map((m) => `${m.area} ${netChars(m)}자 > ${a.max}`));
+          problems.push(...budgetProblems(ms).filter((p) => p.kind !== 'total').map((p) => `${p.area} ${p.detail}`));
+        }
+        const w = extraCheck ? await extraCheck() : null;
+        if (w) problems.push(w);
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P47] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const CL = TEXT_BUDGET_AREA_MAX['coverage-list']!;
+      const LP = TEXT_BUDGET_AREA_MAX['left-panel']!;
+      const AREAS = [{ area: 'coverage-list', max: CL }];
+      const LIST = '[data-testid="coverage-list"]';
+      const noRank = async () => {
+        const t = await evalJs<string>(`document.querySelector('[data-testid="coverage-view"]')?.textContent || ''`);
+        return /1위|TOP|추천|베스트|순위|랭킹/.test(t) ? '순위 느낌 말이 있어요' : null;
+      };
+      const SC = [
+        { id: 'baseline' as const, name: '시나리오 1', file: 'p47-coverage-s1-1280.png' },
+        { id: 'officetel_wolse' as const, name: '시나리오 3', file: 'p47-coverage-s3-1280.png' },
+      ];
+      for (const sc of SC)
+        for (const width of [900, 1280, 1440])
+          for (const scale of [1, 1.125, 1.25])
+            await step(`P47 조건 맞춤순 ${sc.name} ${width}×${scale}`, async () => {
+              await prep(width, scale, p47PersistedJson(sc.id), { dongTabView: 'coverage' });
+              await open('/', LIST, 900);
+              await combo(`조건 맞춤순 ${sc.name}`, width, scale, width >= 1280 ? [...AREAS, { area: 'left-panel', max: LP }] : AREAS, async () =>
+                (await noRank()) ?? ((await rowCount()) > 0 ? null : '줄이 없어요'),
+              );
+              if (width === 1280 && scale === 1) await snap(sc.file, `${sc.name} + 역 가까움·신축·대단지(꼭): 조건 맞춤순 — 고정 문구·범위 줄, 줄마다 신호등 점 · 단지명 · 법정동 · 맞음 a/b · n%`);
+              if (sc.id === 'baseline' && width === 900 && scale === 1.25) await snap('p47-coverage-900-x1.25.png', '900px·아주 크게: 조건 맞춤순');
+            });
+      for (const width of [900, 1280, 1440]) {
+        await step(`P47 조건 맞춤순 더 보기 ${width}`, async () => {
+          await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
+          await open('/', LIST, 900);
+          const before = await rowCount();
+          await click('[data-testid="coverage-more"]', 600);
+          const after = await rowCount();
+          await combo('더 보기 한 번', width, 1, AREAS, async () => (before === 50 && after === 100 ? null : `줄 수 ${before} → ${after}(50 → 100이어야 함)`));
+        });
+        await step(`P47 조건 맞춤순 신호등 필터 ${width}`, async () => {
+          await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage', fitLegendCollapsed: false });
+          await open('/', LIST, 900);
+          await waitFor('[data-testid="fit-legend-red"]', 15_000);
+          await click('[data-testid="fit-legend-red"]', 700);
+          await combo('신호등 필터(빨강)', width, 1, AREAS, async () => {
+            const st = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+            return st.length && st.every((x) => x === 'red') ? null : `빨강만이어야 함(${[...new Set(st)].join(',') || '0줄'})`;
+          });
+          if (width === 1280) await snap('p47-coverage-filter-1280.png', '범례 신호등 필터(빨강)를 켠 조건 맞춤순: 빨강 줄만(필터 말고는 숨기지 않음)');
+        });
+      }
+      await step('P47 회색 묶음 1280', async () => {
+        await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
+        await open('/', LIST, 900);
+        const head = '[data-testid="coverage-gray-head"]';
+        await waitFor(head, 10_000);
+        const before = await evalJs<string>(`document.querySelector('${head}')?.getAttribute('aria-expanded') || ''`);
+        await click(head, 600);
+        await evalJs(`document.querySelector('${head}')?.scrollIntoView({ block: 'start' }); true`);
+        await sleep(300);
+        await combo('회색 묶음 펼침', 1280, 1, AREAS, async () => {
+          const main = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+          const g = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid="coverage-gray-list"] [data-testid^="coverage-row-"]')].map((e) => e.getAttribute('data-status'))`);
+          const after = await evalJs<string>(`document.querySelector('${head}')?.getAttribute('aria-expanded') || ''`);
+          if (before !== 'false' || after !== 'true') return `묶음 펼침 ${before} → ${after}(false → true여야 함)`;
+          if (main.includes('gray')) return '본 목록에 회색이 있어요';
+          return g.length && g.every((x) => x === 'gray') ? null : `묶음 줄이 회색만이 아니에요(${g.length}줄)`;
+        });
+        await snap('p47-coverage-gray-group-1280.png', '조건 맞춤순 맨 아래 "가격을 판정할 자료가 없는 단지 n곳" 묶음을 펼친 모습(기본 접힘, 묶음 안도 같은 정렬)');
+      });
+      const why = async (key: string, e: { id: string; bjd: string } | null, file?: string, note?: string) => {
+        if (!e) throw new Error(`${key} 예시 단지가 없어요`);
+        await prep(1280, 1, p47PersistedJson('baseline'));
+        await open(`/?d=${e.bjd}&sel=${encodeURIComponent(`cx:${e.id}`)}`, '[data-testid="dash-sec-fit-head"]', 900);
+        await click('[data-testid="dash-sec-fit-head"]', 600);
+        await combo(`왜 이 색이에요? ${key}`, 1280, 1, [], async () => {
+          const ok = await evalJs<boolean>(`!!document.querySelector('[data-testid="fit-item"][data-key="pref.${key}"] [data-testid="fit-item-source"]')`);
+          return ok ? null : `pref.${key} 줄·출처 줄이 없어요`;
+        });
+        if (file) await snap(file, note!);
+      };
+      await step('P47 왜 이 색이에요? 역 가까움', async () => why('station_near', ex.station, 'p47-why-station-1280.png', '"역까지 직선 n m(○○역) — 기준 500m 안(걸어서 재는 거리가 아니에요)" + 출처 줄(역 대표점·강남구 밖 역 포함)'));
+      await step('P47 왜 이 색이에요? 신축', async () => why('new_5y', ex.newBuild, 'p47-why-newbuild-1280.png', '"사용승인 YYYY.MM — 5년 이내" + 출처(건물 사용승인일·기준일)'));
+      await step('P47 왜 이 색이에요? 대단지', async () => why('large_complex', ex.large));
+      await step('P47 옛 역 조건 저장값 안내', async () => {
+        await prep(1280, 1, p47LegacyPersistedJson());
+        await open('/', '[data-testid="station-migrated-notice"]', 800);
+        await combo('옛 역 조건 안내', 1280, 1, [], async () => {
+          const t = await evalJs<string>(`document.querySelector('[data-testid="station-migrated-notice"]')?.textContent || ''`);
+          return t.includes("역 조건을 '역 가까움 500m'로 바꿨어요") ? null : '안내 문구가 달라요';
+        });
+        await snap('p47-station-migrate-notice-1280.png', "옛 역 조건(역세권 10분) 저장값으로 연 화면: \"역 조건을 '역 가까움 500m'로 바꿨어요. 기준을 확인해 주세요. [바꾸기]\"(한 번)");
+        await click('[data-testid="station-migrated-change"]', 900);
+        await waitFor('[data-testid="condition-row-pref.station_near"]', 10_000);
+        await click('[data-testid="condition-row-pref.station_near"] [data-testid="condition-row-edit"]', 600);
+        await waitFor('[data-testid="panel-station-chips"]', 5000);
+        await snap('p47-condition-panel-station-1280.png', '내 조건 패널 역 가까움 줄: 꼭 · 있으면 좋음 · 고르지 않음 + 기준 300·500(기본)·700·1,000m 칩, 직선거리 안내');
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const planned = 18 + 6 + 1 + 3 + 1;
+      const md = [
+        '# P47 조건 맞춤순·역 가까움·신축·대단지',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p47`)가 잰다. 캡처는 docs/screens/review/p47-*.png(git에 넣지 않음).',
+        `검사: 조건 맞춤순(시나리오 1·3 + 역 가까움·신축·대단지 '꼭') × 900·1280·1440 × 글자 3단계 = 18건 + 더 보기·신호등 필터 × 3폭 = 6건 + 회색 묶음 1건 + "왜 이 색이에요?" 역 가까움·신축·대단지 × 1280 = 3건 + 옛 역 조건 안내 1건, 모두 ${planned}건.`,
+        `예시 단지: 역 가까움 ${ex.station ? `\`${ex.station.id}\`` : '없음'} · 신축 ${ex.newBuild ? `\`${ex.newBuild.id}\`` : '없음'} · 대단지 ${ex.large ? `\`${ex.large.id}\`` : '없음'}. 글자 예산 coverage-list ${CL}자 · left-panel ${LP}자(1280·1440, 이름 제외).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 수(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'COVERAGE_P47.md'), md, mode);
+      tally.add('COVERAGE_P47.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+        process.exitCode = 1;
+        console.error(`P47 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/COVERAGE_P47.md)`);
+      } else console.log(`P47 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {
@@ -3873,6 +4054,39 @@ function p46Examples(): { blue: { id: string; bjd: string } | null; green: { id:
     return id ? { id, bjd: all.meta[id]!.bjd } : null;
   };
   return { blue: pick(presetById('baseline').build().sections, 'blue'), green: pick(richSections(), 'green') };
+}
+
+/** P47 캡처·검사용: 시나리오 + 역 가까움·신축·대단지('꼭') */
+const P47_PREFS = ['station_near', 'new_5y', 'large_complex'];
+function p47Sections(preset: PresetId) {
+  const sec = presetById(preset).build().sections;
+  return { ...sec, conditions: { ...sec.conditions, preferences: [...(sec.conditions.preferences ?? []), ...P47_PREFS] } };
+}
+function p47PersistedJson(preset: PresetId): string {
+  const st = JSON.parse(persistedJson(preset)) as { state: Record<string, unknown>; version: number };
+  const conditions = { ...(st.state.conditions as Record<string, unknown>), preferences: p47Sections(preset).conditions.preferences };
+  return JSON.stringify({ ...st, state: { ...st.state, conditions, conditionProfile: null } });
+}
+/** P47 옛 역 조건 저장값(persist v13, '역세권(10분)' 꼭) — 열면 v14 옮기기 + 안내 한 번 */
+function p47LegacyPersistedJson(): string {
+  const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown>; version: number };
+  const conditions = { ...(st.state.conditions as Record<string, unknown>), preferences: ['station_10min'] };
+  return JSON.stringify({ ...st, version: 13, state: { ...st.state, conditions, conditionProfile: null } });
+}
+/** P47 "왜 이 색이에요?" 예시(위치가 있는 아파트 단지): 역 가까움 줄·신축 맞음·대단지 맞음 */
+function p47Examples(): { station: { id: string; bjd: string } | null; newBuild: { id: string; bjd: string } | null; large: { id: string; bjd: string } | null } {
+  const located = new Set(
+    (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complexes.json'), 'utf8')) as { complexes: { complex_id: string; lat: number | null }[] }).complexes
+      .filter((c) => c.lat !== null)
+      .map((c) => c.complex_id),
+  );
+  const sec = p47Sections('baseline');
+  const all = classifyAll(profileFromSections(sec, { now: new Date().toISOString(), batchId: 'review' }), countDataOf(sec)).value;
+  const pick = (key: string) => {
+    const id = Object.keys(all.byId).find((k) => located.has(k) && all.byId[k]!.items.some((i) => i.key === `pref.${key}` && i.verdict === 'pass'));
+    return id ? { id, bjd: all.meta[id]!.bjd } : null;
+  };
+  return { station: pick('station_near'), newBuild: pick('new_5y'), large: pick('large_complex') };
 }
 
 /** P32 캡처용 예시 단지(색마다 하나, 위치가 있는 단지). 기준 시나리오에서 찾고, 빨강이 없으면 한양7 */

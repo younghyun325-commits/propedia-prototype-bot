@@ -61,7 +61,11 @@ export interface UiPrefs {
    * P46 D-1 지도 색 기준 패널(범례)을 접었는지. null = 사용자가 아직 정하지 않음 → 지도 영역 폭이 narrow(< 760)면 접힘, 그 밖 펼침.
    */
   fitLegendCollapsed: boolean | null;
+  /** P47 B-2 '동별' 탭 보기(동별 | 조건 맞춤순). 화면 설정이라 주소에 넣지 않는다 */
+  dongTabView: DongTabView;
 }
+export const DONG_TAB_VIEWS = ['dong', 'coverage'] as const;
+export type DongTabView = (typeof DONG_TAB_VIEWS)[number];
 export type InterestOpen = [boolean, boolean, boolean];
 export const INTEREST_OPEN_DEFAULT: InterestOpen = [true, false, false];
 export const INTEREST_OPEN_MAX = 30;
@@ -98,6 +102,7 @@ export function defaultUiPrefs(): UiPrefs {
     collapsed,
     interestOpen: {},
     fitLegendCollapsed: null,
+    dongTabView: 'dong',
   };
 }
 
@@ -122,6 +127,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (typeof raw.movedNoticeSeen === 'boolean') out.movedNoticeSeen = raw.movedNoticeSeen;
   if (typeof raw.firstVisitDismissed === 'boolean') out.firstVisitDismissed = raw.firstVisitDismissed;
   if (typeof raw.fitLegendCollapsed === 'boolean') out.fitLegendCollapsed = raw.fitLegendCollapsed;
+  if ((DONG_TAB_VIEWS as readonly unknown[]).includes(raw.dongTabView)) out.dongTabView = raw.dongTabView as DongTabView;
   const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
@@ -184,6 +190,8 @@ interface UiPrefsState extends UiPrefs {
   setInterestOpen: (complexId: string, step: number, open: boolean) => void;
   /** P46 D-1 색 기준 패널 접기 */
   setFitLegendCollapsed: (v: boolean) => void;
+  /** P47 '동별' 탭 보기 */
+  setDongTabView: (v: DongTabView) => void;
   resetWidth: (k: PanelKey) => void;
   /** 테스트·다른 탭: 저장소에서 다시 읽기 */
   reload: () => void;
@@ -202,6 +210,7 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   collapsed: s.collapsed,
   interestOpen: s.interestOpen,
   fitLegendCollapsed: s.fitLegendCollapsed,
+  dongTabView: s.dongTabView,
 });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
@@ -226,6 +235,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setCollapsed: (k, v) => commit({ collapsed: { ...get().collapsed, [k]: v } }),
     setInterestOpen: (complexId, step, open) => commit({ interestOpen: withInterestOpen(get().interestOpen, complexId, step, open) }),
     setFitLegendCollapsed: (fitLegendCollapsed) => commit({ fitLegendCollapsed }),
+    setDongTabView: (dongTabView) => commit({ dongTabView }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),
     reload: () => {
       const p = loadUiPrefs();

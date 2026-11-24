@@ -11,6 +11,13 @@ import { FLOW_ORDER, installFetch, renderReady } from './helpers/smokeHarness';
 import { useAppLayer } from '../src/features/map/state/appLayer';
 import { presetById, type PresetId } from '../src/dev/presets';
 import type { ScreenId } from '../src/screens';
+import { render } from '@testing-library/react';
+import FitWhy from '../src/components/fit/FitWhy';
+import { classifyAll } from '../src/engine/fit';
+import { coverageList } from '../src/engine/fitCoverage';
+import { profileFromSections } from '../src/engine/conditions/profile';
+import { countDataOf } from './helpers/p31Data';
+import type { AnalysisSections } from '../src/store/analysis';
 
 vi.mock('../src/features/map/map/MapView', () => ({ default: () => <div data-testid="map-mock" /> }));
 
@@ -145,4 +152,26 @@ describe('P31 조건 칩 숫자 = 다른 화면', () => {
       expect(byDong[bjd] ?? 0).toBe(green);
       expect(green).toBeLessThanOrEqual(tab);
     }, 120_000);
+});
+
+/** P47 B-3 조건 맞춤순 줄 "맞음 a/b" = 같은 단지 "왜 이 색이에요?" 조건 줄(가격·평형대·선호 + 집 종류)에서 센 수 — 단지 5곳 */
+describe('P47 조건 맞춤순 = 왜 이 색이에요?', () => {
+  it('시나리오 1 + 역 가까움·신축·대단지: 단지 5곳', () => {
+    const s0 = presetById('baseline').build().sections;
+    const s = { ...s0, conditions: { ...s0.conditions, preferences: ['station_near', 'new_5y', 'large_complex'] } } as AnalysisSections;
+    const all = classifyAll(profileFromSections(s, { now: '2026-11-24T00:00:00.000Z', batchId: 'x' }), countDataOf(s)).value;
+    const list = coverageList(all);
+    const picks = [0, 1, Math.floor(list.length / 2), list.length - 2, list.length - 1].map((i) => list[i]!);
+    for (const row of picks) {
+      render(<FitWhy result={all.byId[row.complexId]!} trace={null} />);
+      const lis = [...document.querySelectorAll<HTMLElement>('[data-testid="fit-item"]')];
+      const noBudget = lis.some((li) => li.dataset.key === 'budget');
+      const counted = lis.filter((li) => li.dataset.key === 'band' || li.dataset.key!.startsWith('pref.') || (li.dataset.key === 'price' && !noBudget));
+      const met = 1 + counted.filter((li) => li.dataset.verdict === 'pass').length;
+      const judged = 1 + counted.filter((li) => li.dataset.verdict !== 'unknown').length;
+      expect(met, row.name).toBe(row.met);
+      expect(judged, row.name).toBe(row.total);
+      cleanup();
+    }
+  }, 120_000);
 });

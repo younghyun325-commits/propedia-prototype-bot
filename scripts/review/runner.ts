@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -82,6 +82,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'GOSI_P45.md': ['p45'],
   // P46: 예산 팝업(첫 방문·AI 링크 뒤)·지도 위 띠 3폭 × 글자 3단계, 5색 범례 펼침·접힘·대출 더해 보기, "왜 이 색이에요?" 초록·파랑, 파랑 지도 2D·3D 캡처
   'FIT_P46.md': ['p46'],
+  // P47: 조건 맞춤순 시나리오 1·3 × 3폭 × 글자 3단계, 더 보기·신호등 필터, "왜 이 색이에요?" 역·신축·대단지, 옛 역 조건 안내, 캡처 8장
+  'COVERAGE_P47.md': ['p47'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

@@ -290,6 +290,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   도서관 500·800·1,000m(800), 어린이집·유치원 300·500·800m(500) — config/education.ts `EDU_ITEMS`. "도보권 = n m" 같은 단정을 쓰지 않는다.
   통학구역 판정은 참고용("실제 배정은 교육지원청에 확인해야 해요"를 판정 옆에). '학군 좋은'·'명문'·'선호 학군'·'교육 특구'·'추천' 금지(wording.ts).
   위치 없는 단지는 판정하지 않고 "위치 없음(판정 안 함)", 필터에서는 모름(`education_unknown`)으로 따로 센다. 학교·학원에 점수·순위를 매기지 않는다.
+  (P47) 역 가까움도 같은 방식(단지 위치 → 가장 가까운 역 직선거리, 사용자가 고르는 기준 칩, "걸어서 재는 거리가 아니에요").
 - (P17 B-1) 교육 원자료는 data-src/manual/education-raw/(gitignore, fetch:education), 출처 결정은 data-src/education-sources.md. 이용 조건을 확인 못했거나 4유형이면
   public에 넣지 않는다(`termsAllowPublic`). 학교 = 전국초중등학교위치표준데이터(운영·초중만), 통학구역 = 한국교육시설안전원 학구도 SHP + 연계 CSV, 학원 = 상가(상권)정보
   6개 소분류(지도 편의시설 '학원'과 같음, 서울시 학원 교습소정보는 키 필요), 도서관 = 전국도서관표준데이터. **어린이집·유치원은 자료 확보 전**(sources status
@@ -701,6 +702,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   입력은 domain/countData `loanFitStateOf`(FitData `loanFit`, 앱·MCP 공용). "대출 더해 보기"(store `funding.loanEstimate`, 색 기준 패널·내 조건 패널 같은 칸 — components/conditions/LoanWhatIf)는 링크·연결 코드·MCP로 나가지 않는다.
   `countMatchingComplexes` total = 초록 그대로, `byStatus.blue`·`countWithLoan`(초록 + 파랑 — 조건 넓혀 보기·관심 탭 '조건에 맞아요'). 기준값은 tests/helpers/fitBaseline.ts 한 곳(`FIT_BASELINE`·`MCP_GU_BASELINE`·`MCP_BUNDLE_VERSION`).
   색 기준 패널(FitLegend) 접기 = uiPrefs `fitLegendCollapsed`(null이면 지도 영역 narrow일 때 접힘), 접힌 칩 "색 기준 ▸ 초록 n · 파랑 m · 노랑 k". 문구는 lib/fitView·fitLegendCopy·conditionCopy.
+- (P47, D119~D127, docs/plan/P47-coverage.md) **역 가까움·신축·준신축·대단지를 판정한다**(src/engine/preferenceJudge.ts 순수, fit.ts `prefInputs`가 교육과 같은 자리·같은 규칙 — '꼭' fail 빨강, '있으면 좋음' fail 노랑,
+  자료 없음은 '꼭'이면 노랑 "자료가 없어 판정 못했어요", 조건 줄 아래 출처 줄). `judgeable: true` 항목은 모두 판정 함수가 있다(tests/p47-preferences). 옛 `station_5min`·`station_10min` → **`station_near` "역 가까움"**
+  (기준 칩 300·500·700·1,000m, 기본 500 — 화면 기본값, src/config/station.ts 한 곳, 저장 섹션 `preferences.stationM`). 거리 = 단지 대표점(S13 지도 위치) → 가장 가까운 지하철역 점 **직선거리**(교육 거리 함수·반올림),
+  표기 "역까지 직선 n m(○○역)(걸어서 재는 거리가 아니에요)" — "도보 n분"·"역세권" 단정 금지. 역 자료 = 원본 지도 스냅샷 지하철역(OA-21232, 역 대표점, 강남구 밖 4역 포함)만, `npm run build:station` → public/data/gangnam/complex-station.json
+  (네트워크 없음·실행 시각 없음, predev·prebuild, gzip 7.6KB라 신호등 자료와 같이 받음, MCP includeFiles·MCP_DATA_FILES에도). 신축·준신축 = 대표 사용승인일 + n년 ≥ complex-buildings.json as_of(날짜 단위, 연도만 있으면 연도 차),
+  대단지 = households ≥ 1,000(5·10년·1,000세대는 항목 이름 기준, `PREF_JUDGE_PARAMS` 한 곳 — rules.yaml에 넣지 않음). **persist v14**(`migrateStationSectionsV14`·`migrateProfileV14`): 옛 역 id → station_near, '꼭'/'있으면 좋음' 보존·둘 다면 '꼭',
+  분 → 미터 대응표 없음, 지금 상태만 한 번 안내(대시보드 띠 components/conditions/StationMigratedNotice, `preferences.stationMigrated`). 링크(옛 짧은 키 pstation_5min·pstation_10min)·붙여넣기·연결 코드·MCP도 같은 규칙(src/domain/legacyPrefs.ts 한 곳, 거부하지 않음).
+  **조건 맞춤순**: 왼쪽 '동별' 탭 [동별 | 조건 맞춤순](uiPrefs `dongTabView`, 주소 밖). 계산 src/engine/fitCoverage.ts(이름에 '점수' 없음) = classifyAll 조건별 결과를 그대로 센다 — 셀 조건 가격·집 종류·평형대(오피스텔 면적)·선호 조건,
+  관심 동은 범위·규제·등급·예산 줄은 분모 밖, 분모 = 맞음 + 확인 필요 + 안 맞음(판정 못함 따로), 백분율 내림, 같은 무게. 정렬 백분율 → 판정 못함 적은 순 → 신호등 순서 → 맞음 수 → 가나다,
+  **번호·순위·추천 표시 없음**(원칙 4 — 사용자가 고른 조건의 맞음 개수라는 사실 정렬), **신호등 회색 단지는 본 목록에서 빼 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"**(같은 정렬, 범례 회색만 켜면 펼침, `splitCoverage`),
+  머리 고정 문구 "내가 고른 조건 중 맞는 개수 순이에요. 모든 조건을 같게 셌어요." + "자료가 없어 판정 못 한 조건은 빼고 셌어요.", 줄 = 신호등 점 · 단지명 · 법정동 · "맞음 a/b · n%" · "판정 못함 n", 처음 50줄 + 더 보기, 범례 신호등 필터 적용, 줄 누르기 = 그 동 + 단지 선택.
+  화면 features/map/panel/CoverageView.tsx, 문구 lib/coverageCopy.ts, 글자 예산 `coverage-list` 80자. 4시나리오 기준값은 네 항목을 고르지 않아 P46 그대로(`FIT_BASELINE_P46` 기록).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -796,6 +809,9 @@ docs/plan/P41-mcp.md·P41-mcp-survey.md P41 링크 v2·도구 표·저장하지 
 api/_lib/connectStore.ts·api/connect/(index·status·take).ts P42 연결 코드 저장소 어댑터(Memory·Upstash REST)·함수. src/mcp/connect.ts(발급·받기·send_conditions·HTTP), src/lib/connectClient.ts(앱 쪽), components/conditions/ConnectCodeTab.tsx
 src/domain/dongNames.ts·src/lib/josa.ts P42 동 이름 표·조사. scripts/mcp/checkRemote.ts(mcp:check-remote)·devServer.ts(개발·미리보기 /api/mcp·/api/connect*), scripts/review/size-report.ts(size:report)
 docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 법·흐름·저장·횟수·결과 문장, 고치기 전 조사
+scripts/build-station.ts   P47 단지 → 가장 가까운 지하철역 직선거리(build:station, 네트워크 없음) → public/data/gangnam/complex-station.json. 계산 scripts/station/compute.ts(순수), 단지 위치 scripts/lib/complexPoints.ts, 형식 src/data/station.ts
+src/engine/preferenceJudge.ts P47 역 가까움·신축·준신축·대단지 판정(순수). config/station.ts(기준 칩·문구), domain/legacyPrefs.ts(옛 역 id 옮기기), engine/fitCoverage.ts(조건 맞춤순), lib/coverageCopy.ts
+src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
 src/components/area/       P44 단지 카드 '평형 정보'(AreaInfoSection 접힌 머리 · AreaInfoBody 펼친 내용, 지연 묶음). docs/plan/P44-area.md·P44-area-survey.md
@@ -964,6 +980,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run build:areas`               | P44 거래 매칭 파일·K-apt 기본 정보 캐시·complexes.json·complex-units.json → gangnam/complex-areas.json(네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 sha256). 맞춰 볼 숫자 4가지가 다르거나 gzip 40KB 넘으면 쓰지 않고 exit 1. `fetch:gangnam` 맨 끝에 붙어 있다 |
+| `npm run build:station`             | P47 원본 지도 지하철역 점 + 단지 위치(S13과 같은 joinComplexes) → gangnam/complex-station.json(직선거리·역 대표점, 네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동). 결과 표(단지 수·거리·기준별 안 단지 수·강남구 밖 역), `-- --border`면 가장 가까운 역이 강남구 밖인 단지 목록 |
 | `npm run import:pages`              | P45 원본 프로토타입(PRETOTYPE_DIR, 읽기만)의 원문 쪽 이미지 중 이 앱이 가리키는 고시·공고 쪽만 public/data/pages/로 바이트 그대로 + manifest.json(실행 시각 없음, 파일 1MB·합계 12MB 상한, 계획서·보도자료 제외). 원본 public/pages에 커밋 안 된 변경이 있으면 쓰지 않음 |
 | `npm run build:gosi-plain`          | P45 data-src/manual/gosi-plain.yaml 검사 5가지 → public/data/gangnam/gosi-plain.json(네트워크 없음, 실행 시각 없음, 실패면 아무것도 안 씀, predev·prebuild에서 자동) |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
@@ -1201,6 +1218,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P44R K-apt 세대 구성 맞춰 보기(D104) + P29 S13 쉬운 설명 창 검사 고침 + 처음 방문 저장 복구 안내 고침** ← 완료(2026-11-24, 결정 D104 확정(영현 위임), 새 관문 없음)
 - **P45 고시 원문 쪽 이미지 되살리기·고시 "쉽게 말하면"·화면 검사 실패 세기 바로잡기** ← 완료(2026-11-24, 결정 D105~D110 확정(영현 위임), 새 관문 없음 — 원고는 H-52)
 - **P46 예산 필수·대출 질문 없앰·5색(파랑 = 대출을 더하면 맞아요)·색 기준 패널 접기와 대출 더해 보기(V5_PLAN 기준)** ← 완료(2026-11-24, 결정 D111~D118 확정(영현 위임), 새 관문 없음, persist v13)
+- **P47 역 가까움·신축·준신축·대단지 판정(build:station·persist v14)·'동별' 탭 조건 맞춤순** ← 완료(2026-11-24, 결정 D119~D127 확정(영현 위임), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1918,3 +1936,15 @@ D(V5 2-3): FitLegend 접기(uiPrefs fitLegendCollapsed, narrow면 처음 접힘)
 끝: 테스트 2,846 + 1 건너뜀(새 P46 9파일, 30번 반복 실패 0), lint 0/29, 엔트리 30.59 → 30.79 · 첫 화면 110.00 → 110.24 · 지도 332.79 → 333.30KB, mcpBundle bundleVersion 0788dbc6edd0 → 59bf43facc98(P46a 단계 d13d6c1531d0),
 classifyAll 첫 계산 5~24ms. review:screens P46 절 39건·캡처 10장. 커밋은 stash 1회로 셋으로 나눔(P46a 340bf23 · P46b 5afe1a6 · P46c, 셋 다 verify 통과). 편집 도구 밖 방법으로 고친 저장소 파일 0개.
 해석: 대출 추정에 신용대출은 넣지 않음(상품 선택 필요). 대출 규칙이 확인 전이라 대출을 더하지 못하면 내 돈만으로 부족한 단지는 노랑. 오피스텔은 P10 B-0대로 파랑 없음. 범례 조건 줄의 "최대 매입가"(S09 값)는 그대로 둠(영현 판단 대기).
+
+**2026-11-24 · P47** — 역 가까움·신축·준신축·대단지 판정 + '동별' 탭 조건 맞춤순(V5_PLAN 2-4·2-5). 시작: 3a76c3f(P46c, = origin/main = origin/v3-mcp), 시작 수치 = P46 끝 값.
+A(P47a 3b27d11): build:station — 원본 지도 지하철역 31곳(강남구 밖 4: 종합운동장·양재·한남·복정, 역 대표점), 위치 있는 단지 862 · 없음 69, 직선거리 최소 36 · 중앙 428 · 최대 2,496m,
+300·500·700·1,000m 안 244·531·738·834, 가장 가까운 역이 강남구 밖 44곳(양재 39·복정 5), 86.3KB · gzip -9 7.6KB, 두 번 sha256 같음. 판정 분포(931곳, 맞음·안 맞음·판정 못함): 역 500m 531·331·69 · 신축 85·844·2 · 준신축 156·773·2 ·
+대단지 31·196·704(오피스텔 218 + 실거래만 있는 아파트 486). persist v14(옛 역 id 옮기기 + 안내 한 번), 링크·붙여넣기·연결 코드·MCP 옛 id 받기, MCP 묶음 bundleVersion 59bf43facc98 → 9ba3b5fdc18f.
+기준값은 4시나리오 모두 네 항목을 고르지 않아 P46 그대로(시나리오 4 + 역 가까움 꼭 = 0·0·115·428·170 참고). classifyAll ≤ 21ms · coverageList ≤ 6ms.
+B(P47b): fitCoverage(classifyAll 조건별 결과를 셈)·CoverageView·[동별 | 조건 맞춤순], 영현 보완 — 정렬 ② 판정 못함 적은 순, 신호등 회색은 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"(회색만 켜면 펼침), 머리 둘째 줄
+"자료가 없어 판정 못 한 조건은 빼고 셌어요."(coverage-list 최대 54자/80, 줄이지 않음). 시나리오 1 + 세 항목 꼭: 본 목록 703 · 회색 묶음 10, 시나리오 3: 205 · 13.
+끝: 테스트 2,916 + 1 건너뜀(새 P47 11파일 70개 30번 반복 실패 0), lint 0/29, verify 165.2·158.9·159.5초(부하 2.1~2.4코어), review:screens 전체 554단계 1,895.2초 단계 예외 0·검사 실패 0(보완 전 빌드) +
+보완 뒤 REVIEW_ONLY=p47 29건·캡처 9장 통과, 엔트리 31.32 · 첫 화면 110.82 · 지도 333.33KB, mcpBundle 214.1KB(gzip -9 62.3), mcp:smoke 통과(강남구 0·183·240·290 그대로), check:release --preview 막힘 H-07·H-12·H-52·H-53 그대로.
+결정 D119~D127 확정(영현 위임), 새 관문 없음. stash 1회(P47a·b 나누기, 되돌림). 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+해석: MCP·링크는 역 기준(m)을 담지 않아 기본 500m로 센다(돈 칸처럼 섹션 값). 레거시 S01 안내 문장의 '역세권(10분)' 예시를 '역 가까움'으로 바꿨다(동작 변경 없음).

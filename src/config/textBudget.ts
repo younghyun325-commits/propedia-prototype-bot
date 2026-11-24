@@ -41,6 +41,8 @@ export const TEXT_BUDGET_AREAS = [
   'gosi-plain',
   /** P46 A-3 예산이 비었을 때 지도 위 고정 띠(문구 + [넣기]) */
   'budget-banner',
+  /** P47 B-2 '동별' 탭 조건 맞춤순 머리(고정 문구·범위 줄·안내, 단지 이름·숫자 data-role="name"은 뺌) */
+  'coverage-list',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -75,4 +77,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'gosi-plain': 120,
   /** P46 A-3 띠 한 줄 */
   'budget-banner': 40,
+  /** P47 B-2 머리 영역 */
+  'coverage-list': 80,
 };
