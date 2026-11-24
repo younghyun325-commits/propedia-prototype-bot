@@ -21,6 +21,7 @@ import type { Change, ConditionProfile } from '../engine/conditions/types';
 import { applyConditionChanges, ensureProfile } from './conditionProfileStore';
 import { fieldValueText } from './conditionChips';
 import { dropLinkHash, openLinkPreview, openQuestionPopup, showUndo, useConditionUi } from './conditionUiStore';
+import { useAnalysisStore } from '../store/analysis';
 
 export type ApplyMode = 'fill' | 'replace';
 export type RowOutcome = 'new' | 'changed' | 'kept';
@@ -132,8 +133,21 @@ export function readLinkFromHash(hash: string = typeof window === 'undefined' ? 
   }
 }
 
+/**
+ * P48 D129 링크·붙여넣기·연결 코드에 '역 가까움' 기준(m)이 있으면 섹션 preferences.stationM에 넣는다(칩 목록 값만 — 읽을 때 이미 거름).
+ * 없으면 지금 기준 그대로. 조건 프로필 항목이 아니라 [되돌리기] 묶음에는 들어가지 않는다. 넣었으면 true.
+ */
+export function applyLinkStation(link: Pick<ParsedLink, 'stationM'>): boolean {
+  if (typeof link.stationM !== 'number') return false;
+  const s = useAnalysisStore.getState();
+  if (s.preferences.stationM === link.stationM) return false;
+  s.setSection('preferences', { stationM: link.stationM, stationMigrated: undefined });
+  return true;
+}
+
 /** 링크 조건 적용 → 규칙표 → 빈 칸 팝업 → 10초 되돌리기 */
 export function applyLinkConditions(link: ParsedLink, mode: ApplyMode): LinkApplyResult {
+  applyLinkStation(link);
   const p0 = ensureProfile();
   const changes = changesFor(link, p0, mode);
   const out = changes.length ? applyConditionChanges(changes, 'link') : null;

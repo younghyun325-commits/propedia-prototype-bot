@@ -9,7 +9,7 @@
  * 분자 = 맞음, 분모 = 맞음 + 확인 필요 + 안 맞음(판정 못함은 따로). 백분율은 내림 정수, 분모 0이면 null.
  * 모든 조건 같은 무게(가중치·'꼭' 가산 없음).
  */
-import { FIT_STATUSES, type FitAll, type FitResult, type FitStatus, type FitVerdict } from './fit';
+import { FIT_STATUSES, NO_ESTIMATE_FACT, type FitAll, type FitResult, type FitStatus, type FitVerdict } from './fit';
 import { PREFERENCES } from '../config/preferences';
 import type { AssetType } from './areaBand';
 
@@ -36,6 +36,8 @@ export interface CoverageRow extends Coverage {
   bjd: string;
   assetType: AssetType;
   status: FitStatus;
+  /** P48 D128 가격 결과(신호등 가격 줄 그대로) — 묶음 나누기에 쓴다 */
+  price?: PriceResult;
 }
 
 export const COVERAGE_LABELS = {
@@ -108,7 +110,7 @@ export function coverageList(all: FitAll, dongs?: readonly string[] | null): Cov
     const meta = all.meta[id];
     if (!meta) continue;
     if (set && !set.has(meta.bjd)) continue;
-    rows.push({ complexId: id, name: meta.name, bjd: meta.bjd, assetType: meta.assetType, status: r.status, ...coverageOf(r, meta.assetType) });
+    rows.push({ complexId: id, name: meta.name, bjd: meta.bjd, assetType: meta.assetType, status: r.status, price: priceResultOfFit(r), ...coverageOf(r, meta.assetType) });
   }
   rows.sort(compareCoverage);
   m.set(key, rows);
@@ -121,6 +123,69 @@ export function splitCoverage(rows: readonly CoverageRow[]): { main: CoverageRow
   const gray: CoverageRow[] = [];
   for (const r of rows) (r.status === 'gray' ? gray : main).push(r);
   return { main, gray };
+}
+
+/**
+ * P48 D128 가격 묶음. 영현 원칙 "가격이 가장 중요"(V5 F1)에 따라 본 목록을 신호등 판정의 **가격 결과 그대로** 세 묶음으로 나눈다
+ * (다시 계산하지 않음 — 가중치·점수가 아니라 사용자가 가장 중요하다고 한 조건으로 나눈 사실 묶음).
+ *   met   "가격이 맞아요"        = 가격 pass(내 돈으로 맞음 + 대출을 더하면 맞음 — 초록·파랑의 가격 결과)
+ *   check "가격 확인이 필요해요" = 가격 partial + 판정 못함(예산 없음 등)
+ *   unmet "가격이 안 맞아요"      = 가격 fail
+ * 충족률 분모·계산(D125)은 그대로(가격도 분모의 한 조건). 묶음 안 정렬은 D126 그대로.
+ */
+export type PriceGroup = 'met' | 'check' | 'unmet';
+export const PRICE_GROUPS: readonly PriceGroup[] = ['met', 'check', 'unmet'];
+/**
+ * 가격 결과 넷: 세 묶음 + 'nodata'(가격을 판정할 자료가 없음 — 추정 시세가 없거나 고른 평형대에 거래가 없어 신호등에 가격 줄이 없음).
+ * 'nodata'는 맨 아래 접힌 "가격을 판정할 자료가 없는 단지" 묶음(신호등 회색과 같은 묶음)으로 간다. 예산이 비었거나 가격 기준이 아직 없는
+ * 판정 못함은 사용자가 채우면 판정되므로 '확인이 필요해요'(check).
+ */
+export type PriceResult = PriceGroup | 'nodata';
+
+/** 신호등 결과 → 가격 결과(가격 줄 그대로, 다시 계산하지 않음) */
+export function priceResultOfFit(r: FitResult): PriceResult {
+  const price = r.items.find((i) => i.key === 'price');
+  if (!price) return 'nodata';
+  if (price.verdict === 'pass') return 'met';
+  if (price.verdict === 'fail') return 'unmet';
+  if (price.verdict === 'partial') return 'check';
+  return price.fact === NO_ESTIMATE_FACT ? 'nodata' : 'check';
+}
+
+/** 한 줄의 가격 결과(줄에 담긴 값, 없으면 조건별 결과의 '가격' 줄로 — 그때는 판정 못함을 '확인 필요'로 본다) */
+export function priceGroupOf(c: Pick<Coverage, 'items'> & { price?: PriceResult }): PriceResult {
+  if (c.price) return c.price;
+  const r = c.items.find((i) => i.key === 'price')?.result ?? 'unknown';
+  return r === 'met' ? 'met' : r === 'unmet' ? 'unmet' : 'check';
+}
+
+/** 단지 하나의 가격 결과(신호등 결과에서). 없는 단지면 null */
+export function priceGroup(all: FitAll, complexId: string): PriceResult | null {
+  const r = all.byId[complexId];
+  return r ? priceResultOfFit(r) : null;
+}
+
+export interface CoverageGroups {
+  met: CoverageRow[];
+  check: CoverageRow[];
+  unmet: CoverageRow[];
+  /** 가격을 판정할 자료가 없는 단지(신호등 회색 + 가격 줄이 없는 단지) — 맨 아래 접힌 묶음 */
+  gray: CoverageRow[];
+}
+
+/** 목록을 가격 묶음으로. 각 묶음 안 순서는 D126 정렬 그대로 */
+export function groupByPrice(rows: readonly CoverageRow[]): CoverageGroups {
+  const out: CoverageGroups = { met: [], check: [], unmet: [], gray: [] };
+  for (const r of rows) {
+    const g = priceGroupOf(r);
+    (r.status === 'gray' || g === 'nodata' ? out.gray : out[g]).push(r);
+  }
+  return out;
+}
+
+/** 범위의 단지를 가격 묶음별 배열로(coverageList + groupByPrice) */
+export function coverageGroups(all: FitAll, dongs?: readonly string[] | null): CoverageGroups {
+  return groupByPrice(coverageList(all, dongs));
 }
 
 /** 단지 하나(목록과 같은 계산) */

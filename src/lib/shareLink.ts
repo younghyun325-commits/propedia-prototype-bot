@@ -5,13 +5,19 @@
  */
 import { conditionLinkUrl, profileToLinkEntries } from '../domain/conditionLink';
 import { ensureProfile } from './conditionProfileStore';
+import { useAnalysisStore } from '../store/analysis';
+import { STATION_PREF_ID } from '../config/station';
 
 export const SHARE_COPIED_TEXT = '조건 링크를 복사했어요(돈·대출 정보는 넣지 않아요)';
 export const SHARE_FAILED_TEXT = '복사하지 못했어요';
 
 /** 지금 조건의 링크(복사하지 않고 주소만) */
 export function currentConditionLink(origin: string = window.location.origin): string {
-  return conditionLinkUrl(origin, profileToLinkEntries(ensureProfile()));
+  const entries = profileToLinkEntries(ensureProfile());
+  // P48 D129 '역 가까움'을 담았으면 기준(m)도 함께(섹션 preferences.stationM — 칩 목록 값만, 없으면 받는 쪽 기본 500m)
+  const m = useAnalysisStore.getState().preferences.stationM;
+  const station = (entries[`pref.${STATION_PREF_ID}`]?.value as { selected?: boolean } | undefined)?.selected === true;
+  return conditionLinkUrl(origin, entries, station && typeof m === 'number' ? { stationM: m } : {});
 }
 
 export async function copyConditionLink(): Promise<{ ok: boolean; url: string; text: string }> {

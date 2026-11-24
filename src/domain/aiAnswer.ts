@@ -9,7 +9,8 @@
  *  basis "said"(또는 옛 said: true)면 내가 말함, 그 밖은 AI가 추론(llm) + 까닭 why.
  * 붙여 넣은 글은 저장하지 않는다 — 이 함수는 읽기만 하고, 읽은 조건 값만 돌려준다.
  */
-import { DROP_REASON_TEXT, extractLinkPayload, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
+import { DROP_REASON_TEXT, acceptStation, extractLinkPayload, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
+import { STATION_LINK_KEY } from './stationLink';
 import { acceptAiField, putEntry } from './conditionEntry';
 
 export const AI_ANSWER_MAX = 20_000;
@@ -67,6 +68,11 @@ export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver }
   const out: ParsedLink = { version: 2, entries: {}, dropped: [] };
   for (const [key, raw] of Object.entries(fields)) {
     if (key === 'v') continue;
+    // P48 D129 역 가까움 기준(m) — 조건 항목이 아니라 선택 칸
+    if (key === STATION_LINK_KEY) {
+      acceptStation(out, raw);
+      continue;
+    }
     // P42d 공통 검사(domain/conditionEntry acceptAiField — MCP와 같은 함수): basis·옛 said·why
     const r = acceptAiField(key, raw, opts);
     for (const reason of r.dropped) out.dropped.push({ key: r.key, reason });

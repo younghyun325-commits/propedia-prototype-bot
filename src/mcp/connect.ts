@@ -11,7 +11,7 @@
  */
 import { z } from 'zod';
 import { CONNECT_TTL_SEC, sha256Hex, type ConnectStore } from '../../api/_lib/connectStore';
-import { encodeLink, readConditionLink, type LinkEntry } from '../domain/conditionLink';
+import { encodeLink, readConditionLink, type LinkEntry, type LinkExtra } from '../domain/conditionLink';
 import { getPublicOrigin, normalizeOrigin } from '../../api/_lib/origin';
 
 export const CONNECT_CODE_LEN = 6;
@@ -94,13 +94,20 @@ export interface TakeOut {
   /** ready: 받은 조건(링크와 같은 검사를 거친 값·출처) */
   fields?: Record<string, LinkEntry>;
   dropped?: { key: string; reason: string }[];
+  /** P48 D129 역 가까움 기준(m) — 보낸 조건에 있을 때만 */
+  stationM?: number;
 }
 export async function takeCode(store: ConnectStore, code: string, secret: string): Promise<TakeOut> {
   const r = await store.takeConditions(code, await sha256Hex(secret));
   if (r.status !== 'ready' || !r.payload) return { status: r.status === 'ready' ? 'gone' : r.status };
   const link = readConditionLink(r.payload);
   if (!link.ok) return { status: 'gone' };
-  return { status: 'ready', fields: link.link.entries, dropped: link.link.dropped };
+  return {
+    status: 'ready',
+    fields: link.link.entries,
+    dropped: link.link.dropped,
+    ...(typeof link.link.stationM === 'number' ? { stationM: link.link.stationM } : {}),
+  };
 }
 
 export interface SendResultOut {
@@ -118,6 +125,8 @@ export async function sendToCode(
   dropped: SendResultOut['dropped'],
   ip: string,
   now: number,
+  /** P48 D129 역 가까움 기준(m, 선택) */
+  extra: LinkExtra = {},
 ): Promise<SendResultOut> {
   const out = (status: SendStatus, message: string, filled = 0): SendResultOut => ({ status, message, filled, dropped });
   if (!store) return out('disabled', SEND_TEXT.disabled);
@@ -129,7 +138,7 @@ export async function sendToCode(
   if (!code) return out('not_found', SEND_TEXT.notFound);
   const n = Object.keys(entries).length;
   if (!n) return out('empty', SEND_TEXT.empty);
-  const r = await store.putConditions(code, encodeLink(entries));
+  const r = await store.putConditions(code, encodeLink(entries, undefined, extra));
   if (r === 'no-session') return out('not_found', SEND_TEXT.notFound);
   if (r === 'locked') return out('used', SEND_TEXT.used);
   return out('ok', SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === 'llm').length), n);

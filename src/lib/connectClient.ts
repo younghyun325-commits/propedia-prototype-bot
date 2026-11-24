@@ -21,9 +21,11 @@ export interface TakeResponse {
   status: 'waiting' | 'ready' | 'gone';
   fields?: Record<string, LinkEntry>;
   dropped?: { key: string; reason: string }[];
+  /** P48 D129 역 가까움 기준(m) — 보낸 조건에 있을 때만 */
+  stationM?: number;
 }
 
-const DROP_REASONS: readonly DropReason[] = ['unknown_key', 'not_allowed', 'bad_value', 'bad_source', 'outside_gangnam'];
+const DROP_REASONS: readonly DropReason[] = ['unknown_key', 'not_allowed', 'bad_value', 'bad_source', 'outside_gangnam', 'station_off_list'];
 
 /** 켜져 있는가(어떤 실패든 false) */
 export async function fetchConnectStatus(fetchFn: typeof fetch = fetch): Promise<boolean> {
@@ -61,7 +63,7 @@ export async function takeConnect(code: string, secret: string, fetchFn: typeof 
 /** 받은 값 → 미리보기 입력(링크와 같은 검사로 다시 읽는다 — 서버가 보낸 값을 그대로 믿지 않음) */
 export function takeToLink(t: TakeResponse): ParsedLink | null {
   if (t.status !== 'ready' || !t.fields) return null;
-  const r = readConditionLink(encodeLink(t.fields));
+  const r = readConditionLink(encodeLink(t.fields, undefined, { stationM: t.stationM }));
   if (!r.ok) return null;
   const extra = (t.dropped ?? [])
     .filter((d) => (DROP_REASONS as readonly string[]).includes(d.reason))

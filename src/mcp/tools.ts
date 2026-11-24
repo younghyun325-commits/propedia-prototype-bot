@@ -9,6 +9,9 @@ import { z } from 'zod';
 import { CONDITION_GROUPS, conditionLabel, toFormSchema, type FormSchema } from '../domain/conditionForm';
 import { DROP_REASON_TEXT, conditionLinkUrl, type DropReason, type LinkEntry } from '../domain/conditionLink';
 import { acceptAiField, putEntry } from '../domain/conditionEntry';
+import { acceptStation } from '../domain/conditionLink';
+import { STATION_FORM_FIELD, STATION_LINK_KEY } from '../domain/stationLink';
+import { STATION_PREF_ID } from '../config/station';
 import { complexFacts, countForEntries, dongOptions, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 
@@ -44,6 +47,9 @@ export const FORM_GUIDE: readonly string[] = [
   '사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요.',
 ];
 
+/** P48 D129 역 기준 칸 설명 한 줄(링크·수 세기·보내기 도구) */
+export const STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
+
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
 export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
   get_condition_form: {
@@ -54,12 +60,12 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   build_condition_link: {
     title: '조건 링크 만들기',
     description:
-      '채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요.',
+      `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE}`,
   },
   count_matching: {
     title: '조건으로 단지 수 세기',
     description:
-      '채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요.',
+      `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE}`,
   },
   get_complex: {
     title: '단지 한 곳 보기',
@@ -69,7 +75,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   send_conditions: {
     title: '연결 코드로 조건 보내기',
     description:
-      '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.',
+      `사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요. ${STATION_TOOL_LINE}`,
   },
 };
 
@@ -101,18 +107,25 @@ export interface DroppedOut {
  * AI가 보낸 칸 → 링크 항목(said 없으면 llm). 돈·대출·모르는 키·틀린 값은 버림. 관심 동은 동 이름 표(domain/dongNames)로 — 자료가 필요 없다.
  * build_condition_link·count_matching·send_conditions가 같은 함수를 쓴다.
  */
-export function fieldsToEntries(fields: FieldsInput): { entries: Record<string, LinkEntry>; dropped: DroppedOut[] } {
+export function fieldsToEntries(fields: FieldsInput): { entries: Record<string, LinkEntry>; dropped: DroppedOut[]; stationM?: number } {
   const entries: Record<string, LinkEntry> = {};
   const dropped: DroppedOut[] = [];
   const drop = (key: string, reason: DropReason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
+  // P48 D129 역 가까움 기준(m) — 조건 항목이 아닌 선택 칸(링크·붙여넣기와 같은 함수)
+  const station: { stationM?: number; dropped: { key: string; reason: DropReason }[] } = { dropped: [] };
   for (const [key, f] of Object.entries(fields)) {
+    if (key === STATION_LINK_KEY) {
+      acceptStation(station, f);
+      for (const d of station.dropped.splice(0)) drop(d.key, d.reason);
+      continue;
+    }
     // P42d 공통 검사(domain/conditionEntry acceptAiField — 붙여넣기와 같은 함수): basis·옛 said·why, 비워 둔 칸은 넣지 않음
     const r = acceptAiField(key, f);
     for (const reason of r.dropped) drop(r.key, reason);
     // P47 D121 옛 선호 id(역세권 5분·10분)도 받아 '역 가까움'으로, 둘이면 더 강한 쪽
     if (r.entry) putEntry(entries, r.key, r.entry);
   }
-  return { entries, dropped };
+  return typeof station.stationM === 'number' ? { entries, dropped, stationM: station.stationM } : { entries, dropped };
 }
 
 // ── 도구 1: 조건 양식 ──────────────────────────────
@@ -123,7 +136,14 @@ export interface ConditionFormOut extends FormSchema {
 /** 자료 없이 답한다(P42 A-2) — 관심 동 선택지는 동 이름 표(동 경계 자료와 같은 14개 동) */
 export function getConditionForm(): ConditionFormOut {
   const f = toFormSchema();
-  const fields = f.fields.map((x) => (x.key === 'conditions.dongs' ? { ...x, options: dongOptions() } : x));
+  const fields = f.fields.flatMap((x) =>
+    x.key === 'conditions.dongs'
+      ? [{ ...x, options: dongOptions() }]
+      : // P48 D129 역 가까움 바로 뒤에 기준(m) 칸(돈 칸이 아님 — AI가 보낼 수 있음)
+        x.key === `pref.${STATION_PREF_ID}`
+        ? [x, { ...STATION_FORM_FIELD, options: STATION_FORM_FIELD.options.map((o) => ({ ...o })) }]
+        : [x],
+  );
   return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
 }
 
@@ -143,9 +163,9 @@ export const inferredText = (n: number): string => `AI가 추론한 항목 ${n}�
 export const countInferred = (entries: Readonly<Record<string, LinkEntry>>): number => Object.values(entries).filter((e) => e.s === 'llm').length;
 /** 자료 없이 답한다(P42 A-2) */
 export function buildConditionLink(fields: FieldsInput, origin: string): BuildLinkOut {
-  const { entries, dropped } = fieldsToEntries(fields);
+  const { entries, dropped, stationM } = fieldsToEntries(fields);
   const inferred = countInferred(entries);
-  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
+  return { link: conditionLinkUrl(origin, entries, { stationM }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 
 // ── 도구 3: 단지 수 ──────────────────────────────
@@ -162,8 +182,8 @@ export const COUNT_FIRST_SENTENCE =
 export const countMessage = (yellowByEmpty: number): string => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString('ko-KR')}곳.`;
 export const COUNT_NOTE = '신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요.';
 export function countMatching(fields: FieldsInput, dong: string | null, data: LinkCountData): CountOut {
-  const { entries, dropped } = fieldsToEntries(fields);
-  const r = countForEntries(entries, data, { dong });
+  const { entries, dropped, stationM } = fieldsToEntries(fields);
+  const r = countForEntries(entries, data, { dong, stationM });
   // message를 맨 앞에(도구 결과 글은 JSON 그대로라 첫 문장이 된다)
   return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }

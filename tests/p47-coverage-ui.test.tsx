@@ -62,7 +62,11 @@ const wrap = () =>
       </DashModeContext.Provider>
     </MemoryRouter>,
   );
-const listRows = () => [...screen.getByTestId('coverage-list').querySelectorAll<HTMLElement>('[data-testid^="coverage-row-"]')];
+// P48 D128: 본 목록은 가격 묶음 셋(met·check·unmet, unmet은 기본 접힘)으로 나뉜다 — 보이는(펼친) 묶음의 줄
+const listRows = () => [...document.querySelectorAll<HTMLElement>('[data-testid="coverage-groups"] [data-testid^="coverage-row-"]')];
+const groupRows = (g: string) => [...(screen.queryByTestId(`coverage-list-${g}`)?.querySelectorAll<HTMLElement>('[data-testid^="coverage-row-"]') ?? [])];
+// 이 자료의 가격: i % 3 ? pass : fail → 가격이 맞아요 80곳, 안 맞아요 40곳(회색 30곳 제외)
+const MET = rows.filter((r) => r.status !== 'gray' && r.items[0]!.verdict === 'pass').length;
 
 beforeEach(() => {
   localStorage.clear();
@@ -105,7 +109,7 @@ describe('P47 조건 맞춤순 목록', () => {
   });
   it('줄: 신호등 점·이름·오피스텔 작은 글·법정동·맞음 a/b · n%·판정 못함, 정렬은 백분율 높은 순', () => {
     wrap();
-    const r = listRows();
+    const r = groupRows('met');
     expect(r.length).toBe(50);
     const pct = r.map((x) => Math.floor((Number(x.dataset.met) * 100) / Number(x.dataset.total)));
     expect([...pct].sort((a, b) => b - a)).toEqual(pct);
@@ -120,14 +124,16 @@ describe('P47 조건 맞춤순 목록', () => {
   });
   it('더 보기는 50줄씩, 탭을 다시 열어도 보던 줄 수 그대로', () => {
     wrap();
-    fireEvent.click(screen.getByTestId('coverage-more'));
-    expect(listRows().length).toBe(100);
+    // P48: 묶음마다 50줄씩(가격이 맞아요 80곳)
+    expect(MET).toBe(80);
+    fireEvent.click(screen.getByTestId('coverage-more-met'));
+    expect(groupRows('met').length).toBe(MET);
+    expect(screen.queryByTestId('coverage-more-met')).toBeNull();
     fireEvent.click(screen.getByTestId('dong-view-dong'));
     fireEvent.click(screen.getByTestId('dong-view-coverage'));
-    expect(listRows().length).toBe(100);
-    fireEvent.click(screen.getByTestId('coverage-more'));
-    expect(listRows().length).toBe(MAIN);
-    expect(screen.queryByTestId('coverage-more')).toBeNull();
+    expect(groupRows('met').length).toBe(MET);
+    fireEvent.click(screen.getByTestId('coverage-group-unmet-head'));
+    expect(groupRows('unmet').length).toBe(MAIN - MET);
   });
   it('회색은 본 목록에 없고 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"에만', () => {
     wrap();
@@ -145,7 +151,7 @@ describe('P47 조건 맞춤순 목록', () => {
   it('범례에서 회색만 켜면 묶음이 펼쳐진 채로(본 목록은 비어 있음)', () => {
     useAppLayer.setState({ fitFilter: ['gray'] });
     wrap();
-    expect(screen.queryByTestId('coverage-list')).toBeNull();
+    expect(screen.queryByTestId('coverage-groups')).toBeNull();
     expect(screen.getByTestId('coverage-gray-head')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('coverage-gray-list')).toBeInTheDocument();
   });
@@ -156,6 +162,8 @@ describe('P47 조건 맞춤순 목록', () => {
   it('범례 신호등 필터를 그대로 적용, 0줄이면 안내', () => {
     useAppLayer.setState({ fitFilter: ['red'] });
     wrap();
+    fireEvent.click(screen.getByTestId('coverage-group-unmet-head'));
+    expect(listRows().length).toBeGreaterThan(0);
     expect(listRows().every((x) => x.dataset.status === 'red')).toBe(true);
     cleanup();
     useAppLayer.setState({ fitFilter: [] });
@@ -180,10 +188,25 @@ describe('P47 조건 맞춤순 목록', () => {
     expect(screen.getByTestId('coverage-no-budget').textContent).toBe(COVERAGE_COPY.noBudget);
   });
   it('글자 예산: 머리 80자 이하, 왼쪽 패널 250자 이하(단지 이름·숫자 제외)', () => {
-    seed(false);
+    // 예산이 있을 때: 가격 묶음 머리 둘(맞아요·안 맞아요)이 보인다
     wrap();
+    let head = measureTextBudget(document).find((x) => x.area === 'coverage-list')!;
+    expect(netChars(head)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX['coverage-list']!);
+    cleanup();
+    // P48: 예산이 비면 실제 판정처럼 가격이 '판정 못함'(예산 줄) → 모두 "가격 확인이 필요해요" 한 묶음
+    seed(false);
+    const noBudgetFit: FitAll = {
+      byId: Object.fromEntries(
+        Object.entries(FIT.byId).map(([id, r]) => [id, { ...r, items: [item('price', 'unknown'), item('budget', 'unknown'), ...r.items.slice(1)] }]),
+      ),
+      meta: FIT.meta,
+    };
+    useFitStore.setState({ fit: { value: noBudgetFit, trace: { formula: '', rules: [], assumptions: [], warnings: [] } } });
+    wrap();
+    expect(screen.queryByTestId('coverage-group-met')).toBeNull();
+    expect(screen.getByTestId('coverage-group-check')).toBeInTheDocument();
     const m = measureTextBudget(document);
-    const head = m.find((x) => x.area === 'coverage-list')!;
+    head = m.find((x) => x.area === 'coverage-list')!;
     expect(netChars(head)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX['coverage-list']!);
     const left = m.find((x) => x.area === 'left-panel')!;
     expect(netChars(left)).toBeLessThanOrEqual(TEXT_BUDGET_AREA_MAX['left-panel']!);

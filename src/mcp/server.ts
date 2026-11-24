@@ -186,8 +186,8 @@ export function createMcpServer(
     },
     ({ code, fields }) =>
       timed('send_conditions', async () => {
-        const { entries, dropped } = fieldsToEntries(fields);
-        return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now());
+        const { entries, dropped, stationM } = fieldsToEntries(fields);
+        return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now(), { stationM });
       }),
   );
   return server;

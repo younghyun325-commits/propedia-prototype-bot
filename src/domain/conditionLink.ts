@@ -16,6 +16,8 @@ import { PREFERENCES } from '../config/preferences';
 import { dongCodeOf, dongNameOf, resolveDong } from './dongNames';
 import { cleanWhy } from './conditionWhy';
 import { LEGACY_PREF_IDS, currentPrefKey, strongerPrefEntry } from './legacyPrefs';
+import { STATION_LINK_KEY, STATION_LINK_SHORT, STATION_OFF_LIST_TEXT, readStationValue } from './stationLink';
+import { STATION_CHIPS } from '../config/station';
 
 export const LINK_HASH_KEY = 'c';
 export const LINK_VERSION = 2;
@@ -36,19 +38,26 @@ export interface LinkEntry {
 
 /** P42d 링크 전체 길이 상한(넘으면 긴 why부터 뺀다 — 값은 빼지 않음) */
 export const LINK_MAX_LEN = 1500;
-export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source' | 'outside_gangnam';
+export type DropReason = 'unknown_key' | 'not_allowed' | 'bad_value' | 'bad_source' | 'outside_gangnam' | 'station_off_list';
 export const DROP_REASON_TEXT: Record<DropReason, string> = {
   unknown_key: '모르는 항목이에요',
   not_allowed: '돈·대출 정보는 링크로 받지 않아요',
   bad_value: '값의 형식이 맞지 않아요',
   bad_source: '누가 정한 값인지 알 수 없어요',
   outside_gangnam: '강남구 동이 아니에요',
+  // P48 D129 역 기준 값이 칩 목록 밖 → 기본 500m로 받았다(버린 것이 아니라 바꿔 받은 보고 줄)
+  station_off_list: STATION_OFF_LIST_TEXT,
 };
 export interface DroppedEntry {
   key: string;
   reason: DropReason;
 }
-export interface ParsedLink {
+/** P48 D129 링크 항목 밖의 선택 칸(조건 프로필 항목이 아닌 섹션 값) */
+export interface LinkExtra {
+  /** '역 가까움' 기준(m, 칩 목록 값). 없으면 받는 쪽 그대로(개수 세기는 기본 500m) */
+  stationM?: number;
+}
+export interface ParsedLink extends LinkExtra {
   version: 1 | 2;
   entries: Record<string, LinkEntry>;
   dropped: DroppedEntry[];
@@ -193,8 +202,8 @@ const CODE_PREF: Record<string, string> = { m: 'must', n: 'nice', x: 'off' };
  * 링크 항목 → `2.<payload>`(키 순서는 SHORT_KEYS 순서로 고정 — 같은 조건이면 같은 링크).
  * 항목 = [값, 출처 글자] 또는 P42d [값, 출처 글자, why]. maxLen(기본 LINK_MAX_LEN)을 넘으면 긴 why부터 하나씩 뺀다(값은 빼지 않음).
  */
-export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen: number = LINK_MAX_LEN): string {
-  const obj: Record<string, [unknown, string] | [unknown, string, string]> = {};
+export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen: number = LINK_MAX_LEN, extra: LinkExtra = {}): string {
+  const obj: Record<string, [unknown, string] | [unknown, string, string] | number> = {};
   const whys: { short: string; len: number }[] = [];
   for (const key of Object.keys(SHORT_KEYS)) {
     const e = entries[key];
@@ -206,13 +215,15 @@ export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen:
     obj[short] = why ? [v, SRC_CODE[e.s], why] : [v, SRC_CODE[e.s]];
     if (why) whys.push({ short, len: why.length });
   }
+  // P48 D129 선택 칸: 역 가까움 기준(m). 칩 목록 값만 싣는다
+  if (typeof extra.stationM === 'number' && STATION_CHIPS.includes(extra.stationM)) obj[STATION_LINK_SHORT] = extra.stationM;
   const enc = () => `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
   let out = enc();
   // 긴 why부터(같으면 키 순서 뒤쪽부터) 뺀다
   whys.sort((a, b) => b.len - a.len);
   for (const w of whys) {
     if (out.length <= maxLen) break;
-    const pair = obj[w.short]!;
+    const pair = obj[w.short] as [unknown, string, string];
     obj[w.short] = [pair[0], pair[1]];
     out = enc();
   }
@@ -220,9 +231,17 @@ export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen:
 }
 
 /** 절대 주소 조건 링크(대시보드 `/`에 해시). 링크 전체가 LINK_MAX_LEN자를 넘지 않게 why를 줄인다 */
-export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>): string {
+export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>, extra: LinkExtra = {}): string {
   const head = `${origin.replace(/\/+$/, '')}/#${LINK_HASH_KEY}=`;
-  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length)}`;
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length, extra)}`;
+}
+
+/** P48 D129 역 기준 값 하나를 받는다(링크·붙여넣기·MCP 공통). 목록 밖이면 500m + 보고 줄 */
+export function acceptStation(out: { stationM?: number; dropped: DroppedEntry[] }, raw: unknown): void {
+  const r = readStationValue(raw);
+  if (!r) return;
+  out.stationM = r.stationM;
+  if (r.offList) out.dropped.push({ key: STATION_LINK_KEY, reason: 'station_off_list' });
 }
 
 /** 붙여 넣은 글·주소·해시에서 `c=` 값만(없으면 null) */
@@ -285,6 +304,11 @@ export function readConditionLink(input: string): LinkReadResult {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, reason: 'bad_format' };
     const out: ParsedLink = { version: 2, entries: {}, dropped: [] };
     for (const [short, pair] of Object.entries(obj as Record<string, unknown>)) {
+      // P48 D129 선택 칸: 역 가까움 기준(m)
+      if (short === STATION_LINK_SHORT) {
+        acceptStation(out, pair);
+        continue;
+      }
       const key = LONG_KEYS[short];
       if (!key) {
         out.dropped.push({ key: short, reason: 'unknown_key' });
@@ -314,7 +338,9 @@ export function readConditionLink(input: string): LinkReadResult {
   if (!o || typeof o !== 'object' || o.v !== 1) return { ok: false, reason: 'bad_format' };
   const out: ParsedLink = { version: 1, entries: {}, dropped: [] };
   if (o.fields && typeof o.fields === 'object' && !Array.isArray(o.fields))
-    for (const [key, value] of Object.entries(o.fields as Record<string, unknown>)) acceptEntry(key, value, 'llm', out);
+    for (const [key, value] of Object.entries(o.fields as Record<string, unknown>))
+      if (key === STATION_LINK_KEY) acceptStation(out, value);
+      else acceptEntry(key, value, 'llm', out);
   return { ok: true, link: out };
 }
 

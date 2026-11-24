@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 9ba3b5fdc18ff682c227a5f0271bd81cdfd421c8a4bcf820af4c0991e927c1c6
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 67a9aa633a2378667d9519cc2b19cd69be368b1833cb8f1075de074ab6ae47c4
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -1001,6 +1001,35 @@ function strongerPrefEntry(a, b) {
   return strength(b.value) > strength(a.value) ? b : a;
 }
 
+// src/config/station.ts
+var STATION_PREF_ID = "station_near";
+var STATION_CHIPS = [300, 500, 700, 1e3];
+var STATION_DEFAULT_M = 500;
+var normalizeStationM = (v) => typeof v === "number" && STATION_CHIPS.includes(v) ? v : STATION_DEFAULT_M;
+var STATION_NOT_WALK = "걸어서 재는 거리가 아니에요";
+var stationDistanceText = (m2, name) => `역까지 직선 ${m2.toLocaleString("ko-KR")}m(${name}역)`;
+
+// src/domain/stationLink.ts
+var STATION_LINK_KEY = "preferences.stationM";
+var STATION_LINK_SHORT = "sm";
+var STATION_LABEL = "역 가까움 기준(직선거리)";
+var STATION_OFF_LIST_TEXT = "역 기준 값이 목록에 없어 500m로 봤어요";
+function readStationValue(raw) {
+  const v = raw && typeof raw === "object" && !Array.isArray(raw) && "value" in raw ? raw.value : raw;
+  if (v === null || v === void 0 || v === "") return null;
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.trim().replace(/\s*m$/i, "").replace(/,/g, "")) : NaN;
+  return STATION_CHIPS.includes(n) ? { stationM: n, offList: false } : { stationM: STATION_DEFAULT_M, offList: true };
+}
+var STATION_FORM_FIELD = {
+  key: STATION_LINK_KEY,
+  label: STATION_LABEL,
+  group: "place",
+  kind: "choice",
+  unit: "m",
+  options: STATION_CHIPS.map((m2) => ({ value: String(m2), label: `${m2.toLocaleString("ko-KR")}m 안` })),
+  hint: `'역 가까움'(pref.station_near)을 고를 때 역까지 기준 거리예요. 역 기준은 직선거리예요(걸어서 재는 거리가 아님). 비우면 ${STATION_DEFAULT_M}m로 봐요.`
+};
+
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
@@ -1014,7 +1043,9 @@ var DROP_REASON_TEXT = {
   not_allowed: "돈·대출 정보는 링크로 받지 않아요",
   bad_value: "값의 형식이 맞지 않아요",
   bad_source: "누가 정한 값인지 알 수 없어요",
-  outside_gangnam: "강남구 동이 아니에요"
+  outside_gangnam: "강남구 동이 아니에요",
+  // P48 D129 역 기준 값이 칩 목록 밖 → 기본 500m로 받았다(버린 것이 아니라 바꿔 받은 보고 줄)
+  station_off_list: STATION_OFF_LIST_TEXT
 };
 var SHORT_KEYS = {
   "listing.use": "u",
@@ -1111,7 +1142,7 @@ function b64urlDecode(s) {
 }
 var PREF_CODE = { must: "m", nice: "n", off: "x" };
 var CODE_PREF = { m: "must", n: "nice", x: "off" };
-function encodeLink(entries, maxLen = LINK_MAX_LEN) {
+function encodeLink(entries, maxLen = LINK_MAX_LEN, extra = {}) {
   const obj = {};
   const whys = [];
   for (const key of Object.keys(SHORT_KEYS)) {
@@ -1124,6 +1155,7 @@ function encodeLink(entries, maxLen = LINK_MAX_LEN) {
     obj[short] = why ? [v, SRC_CODE[e.s], why] : [v, SRC_CODE[e.s]];
     if (why) whys.push({ short, len: why.length });
   }
+  if (typeof extra.stationM === "number" && STATION_CHIPS.includes(extra.stationM)) obj[STATION_LINK_SHORT] = extra.stationM;
   const enc = () => `${LINK_VERSION}.${b64urlEncode(JSON.stringify(obj))}`;
   let out = enc();
   whys.sort((a, b) => b.len - a.len);
@@ -1135,9 +1167,15 @@ function encodeLink(entries, maxLen = LINK_MAX_LEN) {
   }
   return out;
 }
-function conditionLinkUrl(origin, entries) {
+function conditionLinkUrl(origin, entries, extra = {}) {
   const head = `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=`;
-  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length)}`;
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length, extra)}`;
+}
+function acceptStation(out, raw) {
+  const r = readStationValue(raw);
+  if (!r) return;
+  out.stationM = r.stationM;
+  if (r.offList) out.dropped.push({ key: STATION_LINK_KEY, reason: "station_off_list" });
 }
 function extractLinkPayload(input) {
   const m2 = /(?:^|[#&?\s])c=([A-Za-z0-9._~%-]+)/.exec(input.trim());
@@ -1190,6 +1228,10 @@ function readConditionLink(input) {
     if (!obj2 || typeof obj2 !== "object" || Array.isArray(obj2)) return { ok: false, reason: "bad_format" };
     const out2 = { version: 2, entries: {}, dropped: [] };
     for (const [short, pair] of Object.entries(obj2)) {
+      if (short === STATION_LINK_SHORT) {
+        acceptStation(out2, pair);
+        continue;
+      }
       const key = LONG_KEYS[short];
       if (!key) {
         out2.dropped.push({ key: short, reason: "unknown_key" });
@@ -1217,7 +1259,9 @@ function readConditionLink(input) {
   if (!o || typeof o !== "object" || o.v !== 1) return { ok: false, reason: "bad_format" };
   const out = { version: 1, entries: {}, dropped: [] };
   if (o.fields && typeof o.fields === "object" && !Array.isArray(o.fields))
-    for (const [key, value] of Object.entries(o.fields)) acceptEntry(key, value, "llm", out);
+    for (const [key, value] of Object.entries(o.fields))
+      if (key === STATION_LINK_KEY) acceptStation(out, value);
+      else acceptEntry(key, value, "llm", out);
   return { ok: true, link: out };
 }
 
@@ -3578,13 +3622,6 @@ function buildOfficetelRegionsInput(args) {
   };
 }
 
-// src/config/station.ts
-var STATION_CHIPS = [300, 500, 700, 1e3];
-var STATION_DEFAULT_M = 500;
-var normalizeStationM = (v) => typeof v === "number" && STATION_CHIPS.includes(v) ? v : STATION_DEFAULT_M;
-var STATION_NOT_WALK = "걸어서 재는 거리가 아니에요";
-var stationDistanceText = (m2, name) => `역까지 직선 ${m2.toLocaleString("ko-KR")}m(${name}역)`;
-
 // src/engine/preferenceJudge.ts
 var PREF_JUDGE_PARAMS = {
   new_5y: 5,
@@ -4556,7 +4593,8 @@ function fitDataOf(s, data) {
 var YELLOW_BY_BUDGET = (items) => items.some((i) => i.key === "budget" && i.verdict === "unknown");
 function countForEntries(entries, data, opts2 = {}) {
   const now = opts2.now ?? `${data.today}T00:00:00.000Z`;
-  const s = sectionsFromEntries(entries);
+  const s0 = sectionsFromEntries(entries);
+  const s = typeof opts2.stationM === "number" ? { ...s0, preferences: { ...s0.preferences, stationM: opts2.stationM } } : s0;
   const profile = profileFromEntries(entries, s, now);
   const fit = fitDataOf(s, data);
   const all = classifyAll(profile, fit).value;
@@ -4636,6 +4674,7 @@ var FORM_GUIDE = [
   "사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요.",
   "사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요."
 ];
+var STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 var TOOL_TEXT = {
   get_condition_form: {
     title: "조건 양식 보기",
@@ -4643,11 +4682,11 @@ var TOOL_TEXT = {
   },
   build_condition_link: {
     title: "조건 링크 만들기",
-    description: '채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요.'
+    description: `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE}`
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
-    description: "채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요."
+    description: `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE}`
   },
   get_complex: {
     title: "단지 한 곳 보기",
@@ -4655,7 +4694,7 @@ var TOOL_TEXT = {
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
-    description: '사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요.'
+    description: `사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요. ${STATION_TOOL_LINE}`
   }
 };
 var ConnectCodeInputSchema = z5.string().min(6).max(20).regex(/^[\d\s-]+$/, "숫자 6자리 코드예요");
@@ -4672,32 +4711,43 @@ function fieldsToEntries(fields) {
   const entries = {};
   const dropped = [];
   const drop2 = (key, reason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
+  const station = { dropped: [] };
   for (const [key, f] of Object.entries(fields)) {
+    if (key === STATION_LINK_KEY) {
+      acceptStation(station, f);
+      for (const d of station.dropped.splice(0)) drop2(d.key, d.reason);
+      continue;
+    }
     const r = acceptAiField(key, f);
     for (const reason of r.dropped) drop2(r.key, reason);
     if (r.entry) putEntry(entries, r.key, r.entry);
   }
-  return { entries, dropped };
+  return typeof station.stationM === "number" ? { entries, dropped, stationM: station.stationM } : { entries, dropped };
 }
 function getConditionForm() {
   const f = toFormSchema();
-  const fields = f.fields.map((x) => x.key === "conditions.dongs" ? { ...x, options: dongOptions() } : x);
+  const fields = f.fields.flatMap(
+    (x) => x.key === "conditions.dongs" ? [{ ...x, options: dongOptions() }] : (
+      // P48 D129 역 가까움 바로 뒤에 기준(m) 칸(돈 칸이 아님 — AI가 보낼 수 있음)
+      x.key === `pref.${STATION_PREF_ID}` ? [x, { ...STATION_FORM_FIELD, options: STATION_FORM_FIELD.options.map((o) => ({ ...o })) }] : [x]
+    )
+  );
   return { ...f, groups: f.groups.filter((g) => CONDITION_GROUPS.some((c) => c.id === g.id)), fields, guide: FORM_GUIDE };
 }
 var LINK_NOTE = "이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.";
 var inferredText = (n) => `AI가 추론한 항목 ${n}개(사용자가 앱에서 확인해요).`;
 var countInferred = (entries) => Object.values(entries).filter((e) => e.s === "llm").length;
 function buildConditionLink(fields, origin) {
-  const { entries, dropped } = fieldsToEntries(fields);
+  const { entries, dropped, stationM } = fieldsToEntries(fields);
   const inferred = countInferred(entries);
-  return { link: conditionLinkUrl(origin, entries), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
+  return { link: conditionLinkUrl(origin, entries, { stationM }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 var COUNT_FIRST_SENTENCE = "돈 정보는 앱에서 직접 넣어야 해서, 지금은 예산을 모르는 단지가 '확인이 필요해요'로 나와요. 앱에서 보유 자산·대출을 넣으면 달라져요.";
 var countMessage = (yellowByEmpty) => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString("ko-KR")}곳.`;
 var COUNT_NOTE = "신호등 색은 점수가 아니라 고른 조건과 비교한 분류예요.";
 function countMatching(fields, dong, data) {
-  const { entries, dropped } = fieldsToEntries(fields);
-  const r = countForEntries(entries, data, { dong });
+  const { entries, dropped, stationM } = fieldsToEntries(fields);
+  const r = countForEntries(entries, data, { dong, stationM });
   return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
 function getComplex(id, data) {
@@ -5067,9 +5117,14 @@ async function takeCode(store2, code, secret) {
   if (r.status !== "ready" || !r.payload) return { status: r.status === "ready" ? "gone" : r.status };
   const link = readConditionLink(r.payload);
   if (!link.ok) return { status: "gone" };
-  return { status: "ready", fields: link.link.entries, dropped: link.link.dropped };
+  return {
+    status: "ready",
+    fields: link.link.entries,
+    dropped: link.link.dropped,
+    ...typeof link.link.stationM === "number" ? { stationM: link.link.stationM } : {}
+  };
 }
-async function sendToCode(store2, rawCode, entries, dropped, ip, now) {
+async function sendToCode(store2, rawCode, entries, dropped, ip, now, extra = {}) {
   const out = (status, message, filled = 0) => ({ status, message, filled, dropped });
   if (!store2) return out("disabled", SEND_TEXT.disabled);
   const okMin = await store2.hit(`${ip}:send:${minuteOf(now)}`, RATE.sendPerMin, 60);
@@ -5079,7 +5134,7 @@ async function sendToCode(store2, rawCode, entries, dropped, ip, now) {
   if (!code) return out("not_found", SEND_TEXT.notFound);
   const n = Object.keys(entries).length;
   if (!n) return out("empty", SEND_TEXT.empty);
-  const r = await store2.putConditions(code, encodeLink(entries));
+  const r = await store2.putConditions(code, encodeLink(entries, void 0, extra));
   if (r === "no-session") return out("not_found", SEND_TEXT.notFound);
   if (r === "locked") return out("used", SEND_TEXT.used);
   return out("ok", SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === "llm").length), n);
@@ -5158,7 +5213,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "9ba3b5fdc18f" : "dev";
+var MCP_BUNDLE_VERSION = true ? "67a9aa633a23" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -5248,8 +5303,8 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
     },
     ({ code, fields }) => timed("send_conditions", async () => {
-      const { entries, dropped } = fieldsToEntries(fields);
-      return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now());
+      const { entries, dropped, stationM } = fieldsToEntries(fields);
+      return sendToCode(connect.store, code, entries, dropped, connect.ip, connect.now(), { stationM });
     })
   );
   return server;

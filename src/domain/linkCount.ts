@@ -92,10 +92,12 @@ const YELLOW_BY_BUDGET = (items: { key: string; verdict: string }[]) => items.so
 export function countForEntries(
   entries: Readonly<Record<string, LinkEntry>>,
   data: LinkCountData,
-  opts: { dong?: string | null; now?: string } = {},
+  opts: { dong?: string | null; now?: string; stationM?: number } = {},
 ): LinkCountResult {
   const now = opts.now ?? `${data.today}T00:00:00.000Z`;
-  const s = sectionsFromEntries(entries);
+  const s0 = sectionsFromEntries(entries);
+  // P48 D129 역 가까움 기준(m): 받았으면 그 값, 없으면 섹션 기본(500m — countData normalizeStationM)
+  const s = typeof opts.stationM === 'number' ? { ...s0, preferences: { ...s0.preferences, stationM: opts.stationM } } : s0;
   const profile = profileFromEntries(entries, s, now);
   const fit = fitDataOf(s, data);
   const all = classifyAll(profile, fit).value;

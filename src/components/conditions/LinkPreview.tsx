@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { DROP_REASON_TEXT, isAiLink, type ParsedLink } from '../../domain/conditionLink';
 import { conditionLabel } from '../../domain/conditionForm';
 import { useConditionProfile } from '../../lib/conditionProfileStore';
-import { applyLinkConditions, previewCounts, previewRows, type ApplyMode } from '../../lib/linkApply';
+import { applyLinkConditions, applyLinkStation, previewCounts, previewRows, type ApplyMode } from '../../lib/linkApply';
 import { runPasteFlow } from '../../lib/pasteFlow';
 import { LINK_COPY, LINK_PREVIEW_ROWS } from '../../lib/conditionCopy';
 import { showUndo, useConditionUi } from '../../lib/conditionUiStore';
@@ -71,6 +71,8 @@ export default function LinkPreview({ link, variant, onDone, embedded = false, d
   const apply = (mode: ApplyMode) => {
     if (variant === 'paste' && mode === 'fill' && Object.values(link.entries).every((e) => e.s !== 'user')) {
       // P40 runPasteFlow(said·llm, 덮어쓰기 표 그대로) → 규칙표 → 빈 칸 팝업 → 안내 한 줄(+ 10초 되돌리기)
+      // P48 D129 역 가까움 기준(m)이 있으면 함께(링크 경로 applyLinkConditions와 같은 함수)
+      applyLinkStation(link);
       const r = runPasteFlow(Object.entries(link.entries).map(([key, e]) => ({ key, value: e.value, said: e.s === 'said', ...(e.why ? { why: e.why } : {}) })));
       // 안내 한 줄은 10초 [되돌리기]와 함께 한 번만 보인다
       useConditionUi.setState({ pasteNotice: null });
