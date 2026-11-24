@@ -16,6 +16,8 @@ data-src/manual/*
 # P36 고시 등록함·조감도 권리 기록(사람이 쓰는 목록, PDF 원본은 data-src/raw/gosi/ — 위 data-src/raw/로 제외)
 !data-src/manual/gosi-inbox.yaml
 !data-src/manual/renderings.yaml
+# P45 고시 "쉽게 말하면" 건별 원고(사람이 고치는 파일)
+!data-src/manual/gosi-plain.yaml
 # P36 고시 PDF에서 뽑은 글자 전체(쪽별 줄)는 넣지 않는다. 후보(<id>.extract.json)만 data-src/future/에 넣는다
 data-src/derived/gosi-text/
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋

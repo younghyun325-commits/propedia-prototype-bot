@@ -349,12 +349,14 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 말투(중학생 기준, 한 문장 40자 안팎)
   - [ ] 출처 링크(국가법령정보센터 조문)가 맞는가, 빈 37개 중 넣을 것
   - [x] LTV 예시 숫자 — P30에서 규칙 값과 겹치지 않는 가상 숫자(55%·20억·11억)로 바꿈
+  - [ ] (P45) 고시 "쉽게 말하면" 문서 종류 한 줄 6개 — `src/config/gosiExplain.ts`(다 보면 `review: 'reviewed'`, 근거 조문 주소를 알면 `basis`)
+  - [ ] (P45) 고시 "쉽게 말하면" 건별 원고 10건 — `data-src/manual/gosi-plain.yaml`(D1·D2·D3·D4·D5·D9·D10·DI 3건, 다 보면 `review_status: reviewed`·`reviewed_by`·`reviewed_on`, 고친 뒤 `npm run build:gosi-plain`이 검사)
 - 확인 뒤 적을 것:
   ```yaml
   status: confirmed
   confirmed_on: 2026-MM-DD
   confirmed_by: "영현"
-  note: "용어 사전 58개 검토 끝(reviewed)"
+  note: "용어 사전 58개·고시 쉬운 설명 16줄(종류 6·건별 10) 검토 끝(reviewed)"
   ```
 - 미리보기 보류: 가능(설명 창마다 "쉬운 설명(검토 전)"이 붙어 있음). 이후 P33·P36 설명 원고도 이 관문에 들어온다.
 - 걸리는 시간: 약 60분

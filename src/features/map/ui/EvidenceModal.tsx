@@ -13,6 +13,10 @@ import { useMapStore } from '../state/useMapStore'
 import { FOCUSABLE, modalKey, nextFocusIndex } from './focusTrap'
 import { GlassPanel } from './GlassPanel'
 import { IDENTITY, PAN_STEP, STEP, clampPan, panBy, pinchFactor, wheelFactor, zoomAt, type View } from './zoom'
+import { evidenceImage, excludedDoc, pagesManifestLoader } from '../../../lib/pageImage'
+import { PAGE_EXCLUDED_LINK, PAGE_EXCLUDED_NOTE, pageImageAlt } from '../../../lib/gosiPlainCopy'
+import { useDashMode } from '../../../lib/dashMode'
+import { GosiPlainBox } from './GosiPlainBox'
 
 function portalRoot(): HTMLElement {
   return document.getElementById('portal-root') ?? document.body
@@ -36,6 +40,11 @@ export default function EvidenceModal() {
   const item = ev ? ev.items[ev.index] : null
   const n = ev?.items.length ?? 0
   const i = ev?.index ?? 0
+  // P45 C-3: 그림 = 자료의 page_image(지금은 늘 null) → 원문 쪽 이미지 목록(manifest, 근거 창을 처음 열 때 한 번 받음) → 없음
+  const manifest = pagesManifestLoader.useData()
+  const dash = useDashMode()
+  const image = item ? evidenceImage(item, manifest.data) : null
+  const excluded = item && !image ? excludedDoc(manifest.data, item.doc_id) : null
 
   // 열 때 포커스 기억, 닫을 때 돌려주기
   useLayoutEffect(() => {
@@ -51,7 +60,7 @@ export default function EvidenceModal() {
   useEffect(() => {
     setView(IDENTITY)
     setImgState('loading')
-  }, [item?.page_image, i])
+  }, [image, i])
 
   const size = () => {
     const r = boxRef.current?.getBoundingClientRect()
@@ -120,7 +129,7 @@ export default function EvidenceModal() {
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [item?.page_image])
+  }, [image])
 
   // 끌기·두 손가락 핀치 (pointer events)
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
@@ -182,11 +191,12 @@ export default function EvidenceModal() {
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
-            {item.page_image ? (
+            {image ? (
               <img
-                key={item.page_image}
-                src={item.page_image}
-                alt={UI.evidenceModal.imageAlt(item.doc_id, item.pdf_page ?? 0)}
+                key={image}
+                src={image}
+                alt={pageImageAlt(item.short_title, item.pdf_page ?? 0)}
+                loading="lazy"
                 data-testid="evidence-image"
                 data-state={imgState}
                 draggable={false}
@@ -196,8 +206,31 @@ export default function EvidenceModal() {
                 style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: 'center' }}
               />
             ) : null}
-            {(!item.page_image || imgState === 'error') && (
-              <p className="absolute inset-0 flex items-center justify-center text-ink-muted">{UI.evidenceModal.noImage}</p>
+            {(!image || imgState === 'error') && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center text-ink-muted" data-testid="evidence-no-image">
+                <p>{UI.evidenceModal.noImage}</p>
+                {excluded && (
+                  <p className="text-xs" data-testid="evidence-excluded">
+                    {PAGE_EXCLUDED_NOTE}
+                    {excluded.source_url && (
+                      <>
+                        {' '}
+                        <a
+                          href={excluded.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          referrerPolicy="no-referrer"
+                          className="inline-flex items-center gap-0.5 text-brand-indigo underline"
+                          data-testid="evidence-source-url"
+                        >
+                          {PAGE_EXCLUDED_LINK}
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
             )}
           </div>
           <div className="flex items-center gap-1.5" role="toolbar" aria-label={UI.evidenceModal.label}>
@@ -230,6 +263,9 @@ export default function EvidenceModal() {
               <X size={16} aria-hidden="true" />
             </button>
           </div>
+
+          {/* P45 D-2 "쉽게 말하면"(대시보드, 근거 창 오른쪽 위). 근거 창 안이라 [원문 보기] 단추는 없다 */}
+          {dash && <GosiPlainBox docId={item.doc_id} inEvidence />}
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
             {item.title && item.title !== item.short_title && (

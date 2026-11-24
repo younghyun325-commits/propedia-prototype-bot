@@ -131,6 +131,19 @@
 | 조건 칩 출처(P39 A-4, **P40·P42d에서 바뀜 — 아래 절**) | 내가 입력 · 내가 말함 · 자료로 계산 · AI가 채움(P42d부터 'AI가 추론') · 기본값 | 출처 이름 하나(SourceBadge 표). 옛 'AI가 추측'·'AI 대화에서 내가 말함'은 없앰 | lib/dashCopy.ts `SOURCE_BADGE_LABEL` |
 | 조건 칩 활용 방식(P39 A-4) | 매수 후 실거주 · 매수 후 전세 놓기 · 매수 후 월세 놓기 | 옛 짧은 이름('실거주'·'전세 놓기')과 섞이지 않게 USE_MODE_LABEL 하나 | lib/depositNotes.ts |
 
+## P45 고시 쉬운 설명·원문 쪽 이미지 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
+
+문구는 `src/lib/gosiPlainCopy.ts` 하나, 문서 종류 한 줄은 `src/config/gosiExplain.ts`, 건별 원고는 `data-src/manual/gosi-plain.yaml`(D105~D110).
+
+| 자리 | 이름 | 뜻 | 코드 |
+| --- | --- | --- | --- |
+| 고시 상세 자리 상자 | 쉽게 말하면 | 문서 종류 한 줄 + 이 문서 핵심 1~2줄 + 원문 안내(최대 4줄). 규제 연결(D6·D7·D8)은 regulations.yaml 문구 한 줄 | `GOSI_PLAIN_HEAD` |
+| 상자 머리 표시 | 쉬운 설명(검토 전) | 용어 설명 창과 같은 말(검토 끝이면 없음, H-52) | `GOSI_PLAIN_DRAFT` = `TERM_DRAFT_NOTE` |
+| 상자 끝 줄 | 자세한 내용은 원문에서 확인할 수 있어요. · 원문 보기 | [원문 보기] = 근거 창을 그 문서 첫 쪽으로(근거 창 안에서는 단추 없음) | `GOSI_PLAIN_MORE`·`GOSI_PLAIN_OPEN` |
+| 상자 아래 | 참고용 설명이며 투자나 법률 판단의 근거가 아니에요. | 화면 바닥 고지(Disclaimer)가 상자 자리에서 보이지 않아 한 줄 | `GOSI_PLAIN_CAUTION` |
+| 근거 창 왼쪽 | 원문 쪽 이미지 | 원본 프로토타입의 고시·공고 쪽 이미지 복사본(/data/pages/, 가공 없음). alt "짧은 제목 n쪽 원문" | `pageImageAlt` |
+| 근거 창 왼쪽(이미지 없음) | 원문 이미지는 이 앱에 없음 · 계획서·보도자료는 원문 주소에서 볼 수 있어요. · 원문 주소 열기 | 계획서(D2·D3·D4)·보도자료(D8)는 이미지를 넣지 않음(D106) | `UI.evidenceModal.noImage`·`PAGE_EXCLUDED_NOTE` |
+
 ## P44 평형 정보 이름(손으로 적음 — `npm run review:terms`를 다시 돌리면 이 절을 다시 붙여 주세요)
 
 문구는 `src/lib/areaInfoCopy.ts` 하나, K-apt 구간 이름은 `src/config/areaInfo.ts` 하나다(D98~D103). 평 환산 숫자·"인기 평형"·"많이 팔린"·순위는 쓰지 않는다.

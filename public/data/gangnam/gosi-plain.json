@@ -1,0 +1,305 @@
+{
+  "rule": "D108",
+  "source": "data-src/manual/gosi-plain.yaml",
+  "docs": [
+    {
+      "doc_id": "D1",
+      "doc_kind": "gongram",
+      "short_title": "한양7차 재건축 정비계획(안) 공람",
+      "title": "도시관리계획(압구정 아파트지구 개발기본계획, 지구단위계획구역 및 지구단위계획) 결정(변경), 압구정 아파트지구 특별계획구역⑥-1 한양7차아파트 재건축 정비구역·정비계획 결정(변경)(안) 공람·공고",
+      "gosi_no": "강남구 공고 제2026-2347호",
+      "issuer": "강남구청장",
+      "published_at": "2026-10-06",
+      "source_url": null,
+      "first_page": 1
+    },
+    {
+      "doc_id": "D2",
+      "doc_kind": "plan",
+      "short_title": "2030 생활권계획 강남구",
+      "title": "2030 서울생활권계획 (강남구)",
+      "gosi_no": null,
+      "issuer": "서울특별시",
+      "published_at": "2018-03-08",
+      "source_url": "https://urban.seoul.go.kr/view/html/PMNU3040000001",
+      "first_page": 12
+    },
+    {
+      "doc_id": "D3",
+      "doc_kind": "plan",
+      "short_title": "2030 정비기본계획",
+      "title": "2030 서울특별시 도시·주거환경정비기본계획 (2025.6.26 변경)",
+      "gosi_no": "서울특별시고시 제2025-348호",
+      "issuer": "서울특별시",
+      "published_at": "2025-06-26",
+      "source_url": "https://news.seoul.go.kr/citybuild/?p=528131",
+      "first_page": 263
+    },
+    {
+      "doc_id": "D4",
+      "doc_kind": "plan",
+      "short_title": "2040 서울도시기본계획",
+      "title": "2040 서울도시기본계획",
+      "gosi_no": null,
+      "issuer": "서울특별시",
+      "published_at": "2023-01-05",
+      "source_url": "https://urban.seoul.go.kr/view/html/PMNU2020000000",
+      "first_page": 77
+    },
+    {
+      "doc_id": "D5",
+      "doc_kind": "designation",
+      "short_title": "압구정 아파트지구 토지거래허가구역 재지정",
+      "title": "토지거래허가구역 재지정 및 조정 공고",
+      "gosi_no": "서울특별시 공고 제2026-1141호",
+      "issuer": "서울특별시장",
+      "published_at": "2026-04-09",
+      "source_url": "https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410",
+      "first_page": 1
+    },
+    {
+      "doc_id": "D6",
+      "doc_kind": "designation",
+      "short_title": "서울 전역 아파트 토지거래허가구역 지정",
+      "title": "토지거래허가구역 지정 공고문",
+      "gosi_no": "국토교통부공고 제2025-1219호",
+      "issuer": "국토교통부장관",
+      "published_at": "2025-10-15",
+      "source_url": "https://www.sdm.go.kr/news/notice/notice.do?mode=view&sdmBoardSeq=305997",
+      "first_page": 1
+    },
+    {
+      "doc_id": "D7",
+      "doc_kind": "designation",
+      "short_title": "조정대상지역 지정 (서울 21개 구 신규)",
+      "title": "조정대상지역 지정",
+      "gosi_no": "국토교통부공고 제2025-1223호",
+      "issuer": "국토교통부장관",
+      "published_at": "2025-10-16",
+      "source_url": "https://law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000265026&chrClsCd=010201",
+      "first_page": 2
+    },
+    {
+      "doc_id": "D8",
+      "doc_kind": "press",
+      "short_title": "투기과열지구 현황 (국토부 보도참고자료)",
+      "title": "투기과열지구 및 조정대상지역 추가 지정 (보도참고자료)",
+      "gosi_no": null,
+      "issuer": "국토교통부",
+      "published_at": "2026-06-30",
+      "source_url": null,
+      "first_page": 5
+    },
+    {
+      "doc_id": "D9",
+      "doc_kind": "gongram",
+      "short_title": "대청마을 북측 모아타운 관리계획(안) 공람",
+      "title": "대청마을 북측구역(일원동 619번지 일원) 소규모주택정비 관리계획(모아타운 관리계획) 수립(안) 주민공람 공고",
+      "gosi_no": "강남구 공고 제2026-1034호",
+      "issuer": "강남구청장",
+      "published_at": "2026-04-17",
+      "source_url": null,
+      "first_page": 1
+    },
+    {
+      "doc_id": "D10",
+      "doc_kind": "restriction",
+      "short_title": "대치동 506 일대 개발행위허가 제한 연장",
+      "title": "개발행위허가 제한 연장 및 지형도면 고시",
+      "gosi_no": "강남구 고시 제2026-69호",
+      "issuer": "강남구청장",
+      "published_at": "2026-04-10",
+      "source_url": null,
+      "first_page": 1
+    },
+    {
+      "doc_id": "DI-gn-2026-80",
+      "doc_kind": "decision",
+      "short_title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+      "title": "대치동 은마아파트 재건축 정비계획 경미한 변경",
+      "gosi_no": "강남구고시 제2026-80호",
+      "issuer": "강남구",
+      "published_at": "2026-04-24",
+      "source_url": null,
+      "first_page": null
+    },
+    {
+      "doc_id": "DI-seoul-2025-655",
+      "doc_kind": "decision",
+      "short_title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+      "title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+      "gosi_no": "서울특별시고시 제2025-655호",
+      "issuer": "서울특별시",
+      "published_at": "2025-11-27",
+      "source_url": null,
+      "first_page": null
+    },
+    {
+      "doc_id": "DI-seoul-2026-169",
+      "doc_kind": "decision",
+      "short_title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+      "title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+      "gosi_no": "서울특별시고시 제2026-169호",
+      "issuer": "서울특별시",
+      "published_at": "2026-04-02",
+      "source_url": null,
+      "first_page": null
+    }
+  ],
+  "plain": [
+    {
+      "doc_id": "D1",
+      "lines": [
+        {
+          "text": "한양7차 아파트를 다시 짓기 위한 정비구역과 정비계획의 안이에요.",
+          "basis": {
+            "projects": [
+              "apgujeong-6-1-hanyang7"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D2",
+      "lines": [
+        {
+          "text": "강남구 생활권의 발전 방향을 정리한 서울시 계획이에요.",
+          "basis": {
+            "doc": true
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D3",
+      "lines": [
+        {
+          "text": "정비사업에서 용적률 기준을 어떻게 정할지 적은 서울시 계획이에요.",
+          "basis": {
+            "item_keys": [
+              "D3-06",
+              "D3-07",
+              "D3-08"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D4",
+      "lines": [
+        {
+          "text": "공동주택을 다시 지을 때 경관과 높이를 살피도록 한 서울시 계획이에요.",
+          "basis": {
+            "item_keys": [
+              "D4-03"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D5",
+      "lines": [
+        {
+          "text": "압구정 아파트지구를 토지거래허가구역으로 다시 정한 공고예요.",
+          "basis": {
+            "item_keys": [
+              "D5-01"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D9",
+      "lines": [
+        {
+          "text": "대청마을 북측을 모아타운으로 함께 정비하려는 관리계획의 안이에요.",
+          "basis": {
+            "projects": [
+              "ilwon-daecheong-north-moatown"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "D10",
+      "lines": [
+        {
+          "text": "대치동 506번지 일대의 개발행위허가 제한을 연장한 고시예요.",
+          "basis": {
+            "item_keys": [
+              "D10-01"
+            ]
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "DI-gn-2026-80",
+      "lines": [
+        {
+          "text": "은마아파트 재건축 정비계획의 작은 부분을 바꾼 강남구 고시예요.",
+          "basis": {
+            "doc": true
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "DI-seoul-2025-655",
+      "lines": [
+        {
+          "text": "은마아파트 재건축 정비계획을 바꿔 정한 서울시 고시예요.",
+          "basis": {
+            "doc": true
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    },
+    {
+      "doc_id": "DI-seoul-2026-169",
+      "lines": [
+        {
+          "text": "도곡개포한신 재건축 정비계획을 바꿔 정한 서울시 고시예요.",
+          "basis": {
+            "doc": true
+          }
+        }
+      ],
+      "review_status": "draft",
+      "reviewed_by": null,
+      "reviewed_on": null
+    }
+  ]
+}

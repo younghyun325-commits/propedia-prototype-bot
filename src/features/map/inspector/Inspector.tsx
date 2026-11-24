@@ -42,6 +42,7 @@ import { drawableProjects, futureForExisting, nearbyFutureProjects } from '../fu
 import { Info } from 'lucide-react'
 import Accordion from '../../../components/dash/Accordion'
 import { useDashMode } from '../../../lib/dashMode'
+import { GosiPlainBox } from '../ui/GosiPlainBox'
 import { DASH_EMPTY_LINES } from '../../../lib/dashCopy'
 import ActionCard from '../../../components/dash/ActionCard'
 import { useAnalysisStore } from '../../../store/analysis'
@@ -446,6 +447,12 @@ function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
             </p>
           )}
           {kind === 'project' && tab === 'overview' && <FutureSectionSlot featureId={`project:${id}`} />}
+          {/* P45 D-2 대시보드 고시 상세(D5·D10 등 규제에 이어지지 않은 고시): 제목 바로 아래 "쉽게 말하면" */}
+          {dash && f.kind === 'regulation' && tab === 'overview' && (
+            <div className="mb-3">
+              <GosiPlainBox docId={id} />
+            </div>
+          )}
           <Body kind={kind} tab={tab} feature={f} parcel={parcel} boundaryNote={parcel?.boundary_note} />
         </>
       )}
@@ -455,6 +462,7 @@ function Selected({ kind, id }: { kind: FeatureKind; id: string }) {
 
 /** P30 E-4 세 규제(config/regulationLinks.ts)는 regulations.yaml 화면. 자료 파일 문구는 쓰지 않고 원문은 링크로만 */
 function RegulationSelected({ docId, regId }: { docId: string; regId: RegulationId }) {
+  const dash = useDashMode()
   const regs = regulationsLoader.useData()
   const notices = useNotices()
   const today = todaySeoulIso()
@@ -475,9 +483,17 @@ function RegulationSelected({ docId, regId }: { docId: string; regId: Regulation
   return (
     <Shell key={`regulation:${docId}`} head={head} kind={null}>
       {() => (
-        <RegulationInfoView reg={reg} today={today} originalUrl={originalUrl}
+        <>
+          {/* P45 D-2·D109 규제 칩 → 인스펙터: "쉽게 말하면" 자리에 regulationText 한 줄(대시보드) */}
+          {dash && (
+            <div className="mb-3">
+              <GosiPlainBox docId={docId} />
+            </div>
+          )}
+          <RegulationInfoView reg={reg} today={today} originalUrl={originalUrl}
           highlightNote={reg.id === 'land-permit-seoul-apt' ? PERMIT_HIGHLIGHT_NOTE : null}
           impact={<RegulationImpactBlock reg={reg} today={today} />} />
+        </>
       )}
     </Shell>
   )

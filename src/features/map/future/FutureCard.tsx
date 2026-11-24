@@ -14,6 +14,7 @@ import type { FutureNumber, FutureProjectOut, FutureRenderingOut } from '../../.
 import { useFeed, type FeedItem } from '../api/map'
 import { useMapStore } from '../state/useMapStore'
 import { Badge } from '../inspector/parts'
+import { docByGosiNo, evidenceItemForDoc, gosiPlainLoader, pageImageUrl, pagesManifestLoader } from '../../../lib/pageImage'
 import { FIXTURE_BANNER, FLOOR_HEIGHT_RULE_KEY, FUTURE_NOTICE, NEARBY_BASIS, NEARBY_M, PRECISION_HELP, PRECISION_LABEL, futureFixtureMode } from './ids'
 import { drawableProjects, futureForExisting, nearbyFutureProjects, pageLink, stageLine } from './model'
 import {
@@ -44,14 +45,27 @@ function SourceLink({ p, n }: { p: Pick<FutureProjectOut, 'sources'>; n: FutureN
   )
 }
 
-/** 핵심 숫자 3개. 누르면 원문 쪽이 새 창으로(주소가 없으면 쪽 번호 글만) */
+/**
+ * 핵심 숫자 3개. P45 C-3: 그 쪽의 원문 이미지가 있으면(출처 고시 번호 → 문서 → manifest) 근거 창으로 연다.
+ * 이미지가 없을 때만 지금처럼 원문 쪽 새 창(주소가 없으면 쪽 번호 글만).
+ */
 function CoreStats({ p }: { p: FutureProjectOut }) {
+  const manifest = pagesManifestLoader.useData()
+  const plain = gosiPlainLoader.useData()
+  const open = useMapStore((s) => s.openEvidence)
   return (
     <div className="grid grid-cols-3 gap-2" data-testid="future-core">
       {coreStats(p).map((t) => {
         if (!t.n) return <StatTile key={t.key} testId={`future-stat-${t.key}`} label={t.label} value={NOT_IN_GOSI} tone="muted" />
         const s = statSub(t.n)
         const v = fmtNum(t.n.value, t.unit)
+        const doc = docByGosiNo(plain.data, p.sources.find((x) => x.id === t.n!.source)?.gosi_no)
+        const img = doc ? pageImageUrl(manifest.data, doc.doc_id, t.n.page) : null
+        const onClick = img && doc
+          ? () => open([evidenceItemForDoc(doc, t.n!.page, t.label)], 0)
+          : s.href
+            ? () => void window.open(s.href!, '_blank', 'noopener,noreferrer')
+            : undefined
         return (
           <StatTile
             key={t.key}
@@ -59,8 +73,8 @@ function CoreStats({ p }: { p: FutureProjectOut }) {
             label={t.label}
             value={v}
             sub={s.pageText}
-            onClick={s.href ? () => void window.open(s.href!, '_blank', 'noopener,noreferrer') : undefined}
-            ariaLabel={s.href ? `${t.label} ${v}, ${s.pageText} 새 창으로 열기` : undefined}
+            onClick={onClick}
+            ariaLabel={img ? `${t.label} ${v}, ${s.pageText} 원문 보기` : s.href ? `${t.label} ${v}, ${s.pageText} 새 창으로 열기` : undefined}
           />
         )
       })}

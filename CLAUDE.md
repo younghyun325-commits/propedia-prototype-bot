@@ -202,6 +202,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   테스트에서 뺀다(ORIGIN.md에 sha256). 원본 저장소는 읽기만 한다(작업 앞뒤 `git status --porcelain` 같음). 원본 서버 API는 `npm run map:export`가
   오늘 기준으로 public/data/map/에 정적 JSON으로 저장한다(src/features/map/infra/snapshotPath.ts가 경로 한 곳, id의 ':'는 '__'). config(키)·timeline·
   필지 조회(parcel-at·parcel·feature/parcel)·참고 WMS는 저장하지 않는다. 원본 전용 링크(/pages/·/docs.html·/api/)는 null, `source_url`은 그대로.
+  (P45) 고시·공고 쪽 이미지는 /data/pages/ 복사본으로(스냅샷의 page_image null은 그대로, 근거 창이 manifest로 찾는다).
   지오코더 흔적이 있으면 실패. SNAPSHOT.json(원본 커밋·추출 시각·기준일·sha256·제외 사유)이 사이드바 데이터 기준일 "지도 데이터"(60일 경고)에 쓰인다.
 - (P13) **public/data/map의 좌표는 원본 지도 데이터**(필지 경계 대표점·원자료 좌표, 지오코더 아님, docs/map-inventory.md 4절)라
   P5.2 'gis_building만' 검사에서 이 폴더만 뺀다. 이 앱 단지 좌표(complexes.json 등)는 계속 gis_building만.
@@ -679,6 +680,17 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   문구는 src/lib/areaInfoCopy.ts 한 곳, 글자 예산 `area-info` 펼친 상태 120자(목록 줄·날짜는 data-role="name"). 판정·평형대 경계는 바꾸지 않는다(tests/p44-counts-unchanged).
 - (P44R D104) **K-apt 세대 구성은 거래된 전용면적과 맞는지 단지마다 `kapt.check`로 본다**(engine/areaInfo `kaptCheck`, 칸 경계 `KAPT_BUCKETS.max` — 숫자 문턱 없음): empty(합 0) → 한 줄 / unchecked(거래 없음) → 네 줄 + 안내 /
   mismatch((가) 거래 면적이 0세대 칸에 · (나) 가장 많은 칸에 거래 없음) → 네 줄을 접고 안내 + [자료 그대로 보기](펼침 저장 안 함) / match → 그대로. 원자료 네 칸 값은 바꾸지 않는다(tests/p44r-kapt-file).
+- (P45 D105) **`review:screens` 실패 = 단계 예외 + 보고서 안 검사 실패.** 절마다 통과·실패 수를 넘기고(`CheckTally`) 끝에 이번에 쓴 보고서를 다시 읽어 결과 칸·실패 글로 맞춰 본다(scripts/review/failMarkers.ts 한 곳).
+  끝 줄 `단계 n · 단계 예외 a · 검사 실패 b · 시간 s초`, a + b > 0이면 종료 코드 1. 실패 문구를 목록에서 빼서 0으로 만들지 않는다. 새 보고서는 결과 칸 이름을 `FAIL_COLUMNS`(문제·결과·가로 넘침·넘침·겹침·두 줄 탭)에 맞춘다.
+- (P45 D106·D107) **원문 쪽 이미지는 고시·공고 원문(gongram·designation·restriction·decision)만, 원본 바이트 그대로.** `npm run import:pages`가 원본 프로토타입(읽기만)에서 이 앱이 가리키는 쪽만
+  public/data/pages/<doc>/p###.jpg + manifest.json(sha256, skipped, excluded_docs)으로 복사한다(가공·폴더 통째 복사 없음, 파일 1MB·합계 12MB 상한, 실행 시각 없음). 계획서(plan)·보도자료(press)는 넣지 않고
+  근거 창에 "계획서·보도자료는 원문 주소에서 볼 수 있어요." + 원문 주소. 그림 순서 = page_image → manifest(src/lib/pageImage.ts `pageImageUrl`) → 없음, manifest는 근거 창을 처음 열 때 받는다.
+  check:dist는 옛 `/pages/D…`를 계속 막고 `data/pages/`는 manifest 목록 파일만 허용. MCP includeFiles에는 안 들어간다.
+- (P45 D108·D109) **고시 "쉽게 말하면" = ① 문서 종류 한 줄(src/config/gosiExplain.ts) + ② 건별 1~2줄(data-src/manual/gosi-plain.yaml, 사람이 고침) + ③ 관계(link_basis 문구, 있을 때) + ④ 원문 안내·[원문 보기], 최대 4줄.**
+  `npm run build:gosi-plain`(predev·prebuild)이 대상 10건·줄 45자·숫자는 근거 항목·사업 사실·문서 제목에 있을 것·금지어(+호재·유망·오를·예정·전망)와 날짜 없음·근거 참조를 검사한다. 원문에 없는 사유·효과·앞일은 쓰지 않는다.
+  규제 연결 D6·D7·D8은 regulationText 한 줄(새 원고 없음). 상세 자리만(근거 창·고시 상세·규제 인스펙터·사업 카드 '개요' 안 "현재 단계 근거" 아래), 대시보드만, 목록 줄에는 없음. 글자 예산 `gosi-plain` 120자.
+  모두 "쉬운 설명(검토 전)"(H-52). 문구는 src/lib/gosiPlainCopy.ts. 지도 선택이 없던 고시(D2·D3·D4·DI) 줄은 누르면 근거 창(openDocEvidence).
+- (P45 D110) '이 구역은?' 카드·주변 1km 계획 목록·DI PDF 쪽 이미지는 보류(H-06·WMS 꺼짐, 사람 요약 필요, Node 캔버스 새 패키지 필요).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -777,6 +789,10 @@ docs/plan/P42-connect.md·P42-connect-survey.md P42 배포 뒤 확인·켜는 �
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
 src/components/area/       P44 단지 카드 '평형 정보'(AreaInfoSection 접힌 머리 · AreaInfoBody 펼친 내용, 지연 묶음). docs/plan/P44-area.md·P44-area-survey.md
+scripts/import-pages.ts    P45 원문 쪽 이미지 복사(import:pages, 계획은 scripts/pages/plan.ts 순수) → public/data/pages/<doc>/p###.jpg·manifest.json
+scripts/build-gosi-plain.ts P45 고시 "쉽게 말하면" 원고 검사(scripts/gosiPlain/check.ts 순수) → public/data/gangnam/gosi-plain.json. 원고 data-src/manual/gosi-plain.yaml, 종류 한 줄 src/config/gosiExplain.ts
+src/lib/pageImage.ts·gosiPlainCopy.ts P45 쪽 이미지·문서 머리 로더와 조회, 상자 문구. src/features/map/ui/GosiPlainBox.tsx(상자)·openDocEvidence.ts, src/data/gosiPlain.ts(형식)
+scripts/review/failMarkers.ts P45 review:screens 실패 세기(CheckTally·scanReport·finalSummary). docs/plan/P45-gosi.md·P45-gosi-survey.md
 src/features/interest/     P43 관심 탭(InterestTab)·흐름 카드(InterestFlow)·자료(useInterestData)·대화 준비 계산(talkModel)·줄 누르기(interestNav). src/lib/interestCopy.ts 문구. docs/plan/P43-interest.md·P43-interest-survey.md
 src/features/map/future/    P37 미래 건물 화면(ids·model·loader·FutureLayer·FutureCard·cardModel·select·Notice). src/components/dash/(Accordion·StatTile)·src/config/dash.ts. docs/plan/P37-future-view.md
 scripts/future/build-fixture.ts·fixtureMode.ts P37 가상 예시 모드(future:fixture, 켜는 조건). tests/fixtures/future-view/(가상 사업·out/*.fixture.*). .env.review(VITE_FUTURE_FIXTURE=1)
@@ -938,6 +954,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:register`            | P34 캐시 + gis-building-attrs.json → gangnam/complex-buildings.json·complex-units.json(네트워크 없음). 대장이 없으면 GIS → 단지 정보 → 건축연도로 날짜만 |
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run build:areas`               | P44 거래 매칭 파일·K-apt 기본 정보 캐시·complexes.json·complex-units.json → gangnam/complex-areas.json(네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 sha256). 맞춰 볼 숫자 4가지가 다르거나 gzip 40KB 넘으면 쓰지 않고 exit 1. `fetch:gangnam` 맨 끝에 붙어 있다 |
+| `npm run import:pages`              | P45 원본 프로토타입(PRETOTYPE_DIR, 읽기만)의 원문 쪽 이미지 중 이 앱이 가리키는 고시·공고 쪽만 public/data/pages/로 바이트 그대로 + manifest.json(실행 시각 없음, 파일 1MB·합계 12MB 상한, 계획서·보도자료 제외). 원본 public/pages에 커밋 안 된 변경이 있으면 쓰지 않음 |
+| `npm run build:gosi-plain`          | P45 data-src/manual/gosi-plain.yaml 검사 5가지 → public/data/gangnam/gosi-plain.json(네트워크 없음, 실행 시각 없음, 실패면 아무것도 안 씀, predev·prebuild에서 자동) |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
 | `npm run future:fixture`            | P37 가상 예시 모드 자료(tests/fixtures/future-view → out/*.fixture.*, future:build와 같은 검사). build:review가 먼저 돌린다 |
 | `npm run build:mcp`                 | P41 src/mcp/entry.ts를 esbuild로 묶어 api/_lib/mcpBundle.js(저장소에 넣음, SDK·zod 제외, 브라우저 전용 코드가 묶이면 실패). `-- --check`면 쓰지 않고 같은지만 |
@@ -1171,6 +1189,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P43 관심 단지 → 근처 중개사 → 대화 준비 대시보드 카드(관심 탭·흐름 카드 3장·persist v12) + P42d 후속(은마 철거 48동·흔들리는 닫기 테스트)** ← 완료(2026-11-23, 결정 D90~D96 확정(영현 위임)·D97 확정(P44), 새 관문 없음)
 - **P44 단지 카드 '평형 정보'(거래된 전용면적·전용면적별 세대수, build:areas 네트워크 없음) + P43 후속(D97 확정)** ← 완료(2026-11-24, 결정 D98~D103 확정(영현 위임), 새 관문 없음, 공급면적은 건축물대장 대기)
 - **P44R K-apt 세대 구성 맞춰 보기(D104) + P29 S13 쉬운 설명 창 검사 고침 + 처음 방문 저장 복구 안내 고침** ← 완료(2026-11-24, 결정 D104 확정(영현 위임), 새 관문 없음)
+- **P45 고시 원문 쪽 이미지 되살리기·고시 "쉽게 말하면"·화면 검사 실패 세기 바로잡기** ← 완료(2026-11-24, 결정 D105~D110 확정(영현 위임), 새 관문 없음 — 원고는 H-52)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1871,3 +1890,10 @@ B2: 운영 노란 띠 원인 = zustand 5.1.0 persist가 저장값이 없을 때(
 recoveringMerge가 undefined면 그대로, known 키·v9·v10·v11 옮기기·프로필 zod는 원인 아님(테스트). 안내가 뜰 때 콘솔 `[recovery] reason=… backup=…` 한 줄(키 이름·버전만). persist 버전 그대로 v12.
 끝: 테스트 2,721 + 1 건너뜀(+30, 새 5파일 30번 반복 실패 0), lint 0/29, verify 158.1·153.7·146.0초(부하 1.6~2.7코어), review:screens 438단계 1,483.2초 실패 0, 엔트리 30.60·첫 화면 110.01·지도 332.79KB, mcpBundle 198.25KB 그대로,
 check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53). 결정 D104 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개, stash 1회(B2 재현, 되돌림).
+
+**2026-11-24 · P45** — 고시 원문 쪽 이미지·고시 "쉽게 말하면"·화면 검사 실패 세기. 시작: bbfdb6a(P44R). P45a d550ac7(실패 세기 failMarkers·조사·import:pages), P45b(쉬운 설명 상자·근거 창 이미지·문서).
+A(D105): review:screens 끝 줄 `단계 n · 단계 예외 a · 검사 실패 b`, 보고서 결과 칸을 다시 읽어 셈. B(D106·D107): 원문 쪽 이미지 6문서 22쪽 2,723,802바이트(D1·D5·D6·D7·D9·D10, 계획서 D2·D3·D4·보도자료 D8 22쪽 건너뜀, DI 3건은 이미지 없음),
+근거 창 그림 순서 page_image → manifest → 없음, manifest는 근거 창을 처음 열 때. C(D108·D109): 종류 6줄 + 건별 원고 10건(검토 전, H-52), build:gosi-plain 검사 5가지, 규제 D6·D7·D8은 regulationText,
+자리 근거 창·고시 상세·규제 인스펙터·사업 카드 '개요' 안(기본 상태에 두면 대청마을 카드 180자 > 160자라서). 글자 gosi-plain 최대 84/120, 한양7차 사업 카드 기본 101/160. D110 '이 구역은?' 카드 등은 보류.
+끝: 테스트 2,789 + 1 건너뜀(+68), lint 0/29, verify 148.9초(부하 1.24코어), review:screens 491단계 1,692.3초 · 단계 예외 0 · 검사 실패 0, 엔트리 30.59·첫 화면 110.00·지도 332.79KB, mcpBundle 198.25KB 그대로(build:mcp --check·mcp:smoke 통과),
+review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53). 결정 D105~D110 확정(영현 위임), 새 관문 없음. 영현이 넣은 docs/plan/V5_PLAN.md는 P45b 커밋에 넣지 않음(P46a에서).

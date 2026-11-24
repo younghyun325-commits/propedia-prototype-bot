@@ -59,7 +59,7 @@
 | `/api/v1/health`                             | 상태 탭·상단 바                      | (가) | 1                                     | `health.json`(keys·key_notes 지움) → /dev/map-status |
 | `/data/base/bjd.geojson`·`gangnam.geojson`   | 경계                                 | (가) | 2                                     | `data/map/base/`                                   |
 | `/data/layers/*`                             | 레이어                               | (가) | 18                                    | `data/map/layers/`(4절 허용분)                     |
-| `/pages/...`(원문 쪽 이미지, 응답 안 링크)   | 근거 모달                            | —    | 31개 링크                             | null로 바꾸고 "원문 이미지는 이 앱에 없음"         |
+| `/pages/...`(원문 쪽 이미지, 응답 안 링크)   | 근거 모달                            | —    | 31개 링크                             | null로 바꾸고 "원문 이미지는 이 앱에 없음" — (P45) 고시·공고는 /data/pages/로 되살림(가리키는 22쪽, 스냅샷은 그대로) |
 | `https://api.vworld.kr/req/wmts/...`         | 배경 타일(브라우저 직접)             | (다) | —                                     | 그대로(키는 실행 중 받음). 사용자 입력은 안 실림   |
 
 ## 4. 데이터 파일 출처와 이용 조건

@@ -1,0 +1,90 @@
+# P45 D-1(D108·D109) 고시 "쉽게 말하면" 건별 원고 — 사람이 고치는 파일. `npm run build:gosi-plain`이 검사해 public/data/gangnam/gosi-plain.json으로 낸다.
+# 대상: 규제에 이어지지 않은 10건(D1·D2·D3·D4·D5·D9·D10과 등록함 DI 3건). D6·D7·D8은 regulations.yaml 문구(regulationText)를 쓰므로 여기에 없다.
+# 규칙(빌드가 막음):
+#   - lines 1~2줄, 줄마다 공백 뺀 글자 45자 이하
+#   - 줄 안 숫자는 basis가 가리키는 gosi.json 항목(summary·evidence)·사업 사실(이름·다른 이름·위치·facts)·문서 제목(doc: true)에 같은 숫자가 있어야 한다
+#   - 금지어(앱 공통 + 호재·유망·오를·예정·전망)·날짜 모양(연도·월.일) 없음
+#   - basis의 item_keys·projects는 gosi.json에 있어야 한다. doc: true = 그 문서의 제목·짧은 제목을 근거로 쓴다
+#   - 원문·추출 자료에 없는 지정 사유·효과·앞으로의 일은 쓰지 않는다(화면이 "자세한 내용은 원문에서 확인할 수 있어요."를 붙인다)
+# 초안은 Claude Code가 gosi.json의 title·short_title·items[].summary·사업 사실에서만 썼다(P22 쉬운 설명 원고는 두 사본 모두 없음, 2026-11-24 확인).
+# review_status: draft(검토 전) | reviewed(검토 끝, reviewed_by·reviewed_on 필수) — 관문 H-52.
+
+- doc_id: D1
+  lines:
+    - text: "한양7차 아파트를 다시 짓기 위한 정비구역과 정비계획의 안이에요."
+      basis: { projects: [apgujeong-6-1-hanyang7] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D2
+  lines:
+    - text: "강남구 생활권의 발전 방향을 정리한 서울시 계획이에요."
+      basis: { doc: true }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D3
+  lines:
+    - text: "정비사업에서 용적률 기준을 어떻게 정할지 적은 서울시 계획이에요."
+      basis: { item_keys: [D3-06, D3-07, D3-08] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D4
+  lines:
+    - text: "공동주택을 다시 지을 때 경관과 높이를 살피도록 한 서울시 계획이에요."
+      basis: { item_keys: [D4-03] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D5
+  lines:
+    - text: "압구정 아파트지구를 토지거래허가구역으로 다시 정한 공고예요."
+      basis: { item_keys: [D5-01] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D9
+  lines:
+    - text: "대청마을 북측을 모아타운으로 함께 정비하려는 관리계획의 안이에요."
+      basis: { projects: [ilwon-daecheong-north-moatown] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: D10
+  lines:
+    - text: "대치동 506번지 일대의 개발행위허가 제한을 연장한 고시예요."
+      basis: { item_keys: [D10-01] }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: DI-seoul-2025-655
+  lines:
+    - text: "은마아파트 재건축 정비계획을 바꿔 정한 서울시 고시예요."
+      basis: { doc: true }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: DI-gn-2026-80
+  lines:
+    - text: "은마아파트 재건축 정비계획의 작은 부분을 바꾼 강남구 고시예요."
+      basis: { doc: true }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null
+
+- doc_id: DI-seoul-2026-169
+  lines:
+    - text: "도곡개포한신 재건축 정비계획을 바꿔 정한 서울시 고시예요."
+      basis: { doc: true }
+  review_status: draft
+  reviewed_by: null
+  reviewed_on: null

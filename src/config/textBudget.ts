@@ -37,6 +37,8 @@ export const TEXT_BUDGET_AREAS = [
   'interest-flow',
   /** P44 D-3 단지 카드 '평형 정보' 펼친 내용(이름·숫자·목록 데이터 data-role="name"은 뺌) */
   'area-info',
+  /** P45 D-3 고시 "쉽게 말하면" 상자 하나(문서 이름·숫자·링크 이름 data-role="name"은 뺌, 줄마다 45자는 build:gosi-plain이 검사) */
+  'gosi-plain',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -67,4 +69,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'interest-flow': 200,
   /** P44 D-3 펼친 상태(목록 줄·날짜는 data-role="name"으로 뺌) */
   'area-info': 120,
+  /** P45 D-3 상자 하나 */
+  'gosi-plain': 120,
 };

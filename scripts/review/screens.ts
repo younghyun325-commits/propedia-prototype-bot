@@ -2787,6 +2787,186 @@ async function main(): Promise<void> {
       } else console.log(`P44 평형 정보 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P45 근거 창 원문 쪽 이미지(D1·D9 이미지, D2 계획서·은마 DI 없음) × 1280·900 × 글자 보통·크게,
+    //     "쉽게 말하면"(고시 탭 D1 → 사업 카드 개요·D10 고시 상세·D7 규제 화면·한양7차 사업 카드 기본) × 900·1280·1440 × 글자 3단계, 캡처 8장
+    if (runs('p45') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; image: string; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const prep = async (width: number, scale: number) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const ui = { fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); const st = JSON.parse(${JSON.stringify(persistedJson('baseline'))}); st.state.favorites = [];` +
+            `localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, JSON.stringify(st)); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(ui))});` +
+            // 화면 검사용 빌드는 가상 예시(P37)라 등록함 고시가 가상 — 실제 고시(은마 DI)를 보려고 실제 자료 키
+            ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); return true; })()`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const click = async (sel: string, wait = 600) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      const imageState = () =>
+        evalJs<string>(
+          `(() => { const i = document.querySelector('[data-testid="evidence-image"]'); if (i) return 'img:' + (i.getAttribute('data-state') || '') + ':' + (i.getAttribute('src') || ''); if (document.querySelector('[data-testid="evidence-excluded"]')) return 'none+원문 주소'; if (document.querySelector('[data-testid="evidence-no-image"]')) return 'none'; return 'modal 없음'; })()`,
+        );
+      const combo = async (state: string, width: number, scale: number, image: string, want: (img: string) => string | null, areas: { area: string; max: number }[]) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const all = await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`);
+        const problems: string[] = [...(r.overflow ? ['가로 넘침'] : [])];
+        const w = want(image);
+        if (w) problems.push(w);
+        for (const a of areas) {
+          const ms = all.filter((m) => m.area === a.area);
+          for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+          if (!ms.length) problems.push(`${a.area} 영역 없음`);
+          problems.push(...ms.filter((m) => netChars(m) > a.max).map((m) => `${m.area} ${netChars(m)}자 > ${a.max}`));
+          problems.push(...budgetProblems(ms).filter((p) => p.kind !== 'total').map((p) => `${p.area} ${p.detail}`));
+        }
+        combos.push({ state, width, scale, overflow: r.overflow, image, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P45] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const PLAIN_MAX = TEXT_BUDGET_AREA_MAX['gosi-plain']!;
+      /** 사업 카드 열고 개요 펼치기(상자는 "현재 단계 근거" 아래) */
+      const openProjectOverview = async (id: string) => {
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(`project:${id}`)}` });
+        await waitFor(MAP);
+        await waitFor('[data-testid="dash-project-card"]', 20_000);
+        await sleep(500);
+        await click('[data-testid="dash-project-sec-overview"] button', 500);
+        await waitFor('[data-testid="dash-project-card"] [data-testid="gosi-plain"]', 15_000);
+      };
+      /** 고시 탭 목록에서 줄 누르기(8번째 뒤면 [더 보기]) */
+      const openNoticeRow = async (doc: string) => {
+        await s('Page.navigate', { url: `${origin}/` });
+        await waitFor(MAP);
+        await click('[data-testid="left-tab-projects"]', 400);
+        await click('[data-testid="dash-projects-view-notices"]', 400);
+        await waitFor('[data-testid="feed-list"]', 15_000);
+        if (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="feed-card"][data-doc="${doc}"]')`))) await click('[data-testid="feed-list-more"]', 400);
+        await click(`[data-testid="feed-card"][data-doc="${doc}"] button`, 600);
+      };
+      const openEvidenceFor = async (doc: string) => {
+        if (doc === 'D1' || doc === 'D9') {
+          await openProjectOverview(doc === 'D1' ? '1' : '2');
+          await click('[data-testid="dash-project-card"] [data-testid="gosi-plain-open"]', 600);
+        } else await openNoticeRow(doc);
+        await waitFor('[data-testid="evidence-modal"]', 15_000);
+        // 이미지가 오는 쪽은 다 그려질 때까지
+        const t1 = Date.now();
+        while (Date.now() - t1 < 10_000 && (await imageState()).startsWith('img:loading')) await sleep(200);
+        await sleep(400);
+      };
+      const EVIDENCE = [
+        { doc: 'D1', label: '한양7차 공람(D1)', want: (i: string) => (i.startsWith('img:ok:/data/pages/D1/') ? null : `이미지가 아니에요(${i})`) },
+        { doc: 'D9', label: '모아타운 공람(D9)', want: (i: string) => (i.startsWith('img:ok:/data/pages/D9/') ? null : `이미지가 아니에요(${i})`) },
+        { doc: 'D2', label: '계획서(D2)', want: (i: string) => (i === 'none+원문 주소' ? null : `계획서 안내가 아니에요(${i})`) },
+        { doc: 'DI-seoul-2025-655', label: '은마 등록함 고시(DI)', want: (i: string) => (i === 'none' ? null : `이미지 없음 문구가 아니에요(${i})`) },
+      ];
+      for (const e of EVIDENCE)
+        for (const width of [1280, 900])
+          for (const scale of [1, 1.125])
+            await step(`P45 근거 창 ${e.label} ${width}×${scale}`, async () => {
+              await prep(width, scale);
+              await openEvidenceFor(e.doc);
+              await combo(`근거 창 ${e.label}`, width, scale, await imageState(), e.want, [{ area: 'gosi-plain', max: PLAIN_MAX }]);
+            });
+      const noModal = () => null;
+      const PLAIN = [
+        { key: 'd1', label: '고시 탭 D1 → 사업 카드 개요', open: async () => { await openNoticeRow('D1'); await waitFor('[data-testid="dash-project-card"]', 20_000); await sleep(500); await click('[data-testid="dash-project-sec-overview"] button', 500); await waitFor('[data-testid="dash-project-card"] [data-testid="gosi-plain"]', 15_000); }, areas: [{ area: 'gosi-plain', max: PLAIN_MAX }] },
+        { key: 'd10', label: '고시 탭 D10 상세', open: async () => { await openNoticeRow('D10'); await waitFor('[data-testid="gosi-plain"][data-doc="D10"]', 20_000); }, areas: [{ area: 'gosi-plain', max: PLAIN_MAX }] },
+        { key: 'd7', label: '규제 D7 인스펙터', open: async () => { await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent('regulation:D7')}` }); await waitFor(MAP); await waitFor('[data-testid="gosi-plain"][data-doc="D7"]', 20_000); }, areas: [{ area: 'gosi-plain', max: PLAIN_MAX }] },
+        { key: 'project', label: '한양7차 사업 카드 기본', open: async () => { await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent('project:1')}` }); await waitFor(MAP); await waitFor('[data-testid="dash-project-card"]', 20_000); await sleep(600); }, areas: [{ area: 'inspector', max: TEXT_BUDGET_AREA_MAX.inspector! }] },
+      ];
+      for (const p of PLAIN)
+        for (const width of [900, 1280, 1440])
+          for (const scale of [1, 1.125, 1.25])
+            await step(`P45 쉽게 말하면 ${p.label} ${width}×${scale}`, async () => {
+              await prep(width, scale);
+              await p.open();
+              await sleep(400);
+              await combo(`쉽게 말하면 ${p.label}`, width, scale, '-', noModal, p.areas);
+            });
+      await step('P45 캡처', async () => {
+        await prep(1280, 1);
+        await openEvidenceFor('D1');
+        await snap('p45-evidence-d1-1280.png', '근거 창: 한양7차 공람(D1) 1쪽 원문 이미지(원본 바이트 그대로) + 오른쪽 위 "쉽게 말하면"');
+        await prep(1280, 1);
+        await openEvidenceFor('D2');
+        await snap('p45-evidence-d2-plan-1280.png', '근거 창: 계획서(D2)는 이미지 없이 "계획서·보도자료는 원문 주소에서 볼 수 있어요." + 원문 주소');
+        await prep(1280, 1);
+        await openEvidenceFor('DI-seoul-2025-655');
+        await snap('p45-evidence-di-none-1280.png', '근거 창: 은마 등록함 고시(DI) — 원본에 쪽 이미지가 없어 "원문 이미지는 이 앱에 없음"');
+        await prep(1280, 1);
+        await PLAIN[0]!.open();
+        await evalJs(`document.querySelector('[data-testid="dash-project-card"] [data-testid="gosi-plain"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(300);
+        await snap('p45-plain-d1-1280.png', '고시 탭 D1 줄 → 사업 카드 "현재 단계 근거" 아래 "쉽게 말하면"(종류 한 줄 · 건별 한 줄 · 원문 안내 + [원문 보기])');
+        await prep(1280, 1);
+        await PLAIN[1]!.open();
+        await snap('p45-plain-d10-1280.png', '고시 탭 D10 줄 → 고시 상세 인스펙터 제목 아래 "쉽게 말하면"');
+        await prep(1280, 1);
+        await PLAIN[2]!.open();
+        await snap('p45-plain-d7-reg-1280.png', '규제 D7(조정대상지역) 인스펙터: "쉽게 말하면" 자리에 regulations.yaml 문구(새 원고 없음)');
+        await prep(1280, 1);
+        await openProjectOverview('1');
+        await evalJs(`document.querySelector('[data-testid="dash-project-card"] [data-testid="gosi-plain"]')?.scrollIntoView({ block: 'center' }); true`);
+        await sleep(300);
+        await snap('p45-plain-project-1280.png', '한양7차 사업 카드: 개요 펼침 — "현재 단계 근거" 줄 바로 아래 상자(카드 기본 상태 160자 예산 때문에 접힌 개요 안)');
+        await prep(900, 1.25);
+        await openEvidenceFor('D9');
+        await snap('p45-plain-900-x1.25.png', '900px·아주 크게: 근거 창(D9 이미지) + "쉽게 말하면"');
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P45 근거 창 원문 쪽 이미지·고시 "쉽게 말하면"',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p45`)가 잰다. 캡처는 docs/screens/review/p45-*.png(git에 넣지 않음).',
+        `검사: 근거 창 4문서 × 1280·900 × 글자 보통·크게 = 16건(이미지 = 원문 쪽 이미지가 다 그려짐, 계획서는 "원문 주소" 줄, 등록함은 "이미지 없음") + "쉽게 말하면" 4자리 × 900·1280·1440 × 글자 3단계 = 36건.`,
+        `가로 넘침 없음, 글자 예산(상자 gosi-plain ${PLAIN_MAX}자, 사업 카드 기본 inspector ${TEXT_BUDGET_AREA_MAX.inspector}자 — 이름·숫자·링크 이름 제외).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 이미지 | 문제 |',
+        '|---|---:|---:|---|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.image.replace(/\|/g, '/')} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 수(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'GOSI_P45.md'), md, mode);
+      // 계획한 52건 중 단계 예외로 행이 없는 것도 실패로 센다
+      tally.add('GOSI_P45.md', 52 + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, 52 - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < 52) {
+        process.exitCode = 1;
+        console.error(`P45 근거 창·쉽게 말하면 문제 ${bad.length}건, 검사 ${combos.length}/52(docs/review/GOSI_P45.md)`);
+      } else console.log(`P45 근거 창·쉽게 말하면 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

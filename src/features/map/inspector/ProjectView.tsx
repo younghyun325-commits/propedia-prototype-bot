@@ -17,6 +17,7 @@ import { LinkSwatch } from '../panel/LayerSwatch'
 import { GOSI_LINK_STYLE } from '../../../config/mapStyles'
 import { useMapStore } from '../state/useMapStore'
 import { EvidenceLine } from '../ui/EvidenceLine'
+import { GosiPlainBox } from '../ui/GosiPlainBox'
 import { Stepper } from '../ui/Stepper'
 import { Badge, Card, KV, Section, dot, fmtValue } from './parts'
 import { HistoryList } from './HistoryList'
@@ -53,6 +54,9 @@ export function Overview({ f, compact = false }: { f: ProjectFeature; compact?: 
           remaining={stepper.remaining_stages} nextTitle={stepper.next_title} />
         <EvidenceLine source={p.stage_basis.source} evidence={p.stage_basis.evidence} items={ev} label={UI.project.stageBasis} className="mt-1" />
       </Card>
+      {/* P45 D-2 대시보드 사업 카드(compact): "현재 단계 근거" 아래 그 문서의 "쉽게 말하면". 카드 기본 상태(접힌 '개요')에 넣으면
+          인스펙터 160자 예산을 넘어(180자) 근거 줄과 같은 접힌 섹션 안에 둔다 */}
+      {compact && p.stage_basis.source?.doc_id && <GosiPlainBox docId={p.stage_basis.source.doc_id} />}
 
       {(status_badges.length > 0 || p.sub_status || p.stage_note) && (
         <Section title={UI.project.status}>

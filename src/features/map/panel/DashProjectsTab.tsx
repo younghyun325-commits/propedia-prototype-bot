@@ -21,6 +21,7 @@ import { regulationsLoader } from '../../../data/loadRegulations'
 import { regulationById } from '../../../data/regulations'
 import { regulationIdForDoc } from '../../../config/regulationLinks'
 import { regulationText, todaySeoulIso } from '../../../lib/regulationText'
+import { openDocEvidence } from '../ui/openDocEvidence'
 
 import { DASH_PROJECTS_VIEW_LABEL, type DashProjectsView } from '../../../lib/dashCopy'
 
@@ -109,7 +110,12 @@ function NoticeRows() {
     const rid = regulationIdForDoc(it.doc_id)
     const reg = rid ? regulationById(regs.data, rid) : null
     const title = reg ? regulationText(reg, 'chip', today).title : rid ? UI.feed.loading : it.short_title
-    const open = rid ? () => openRegulationInspector(it.doc_id) : it.sel ? () => focusSel(it.sel) : undefined
+    // P45 D-2: 지도 선택이 없는 고시(계획서·등록함)는 근거 창이 상세 자리("쉽게 말하면" + 원문)
+    const open = rid
+      ? () => openRegulationInspector(it.doc_id)
+      : it.sel
+        ? () => focusSel(it.sel)
+        : () => void openDocEvidence(it.doc_id, it.source?.pdf_page ?? null, it.short_title)
     return (
       <li key={it.doc_id} data-budget-item data-testid="feed-card" data-doc={it.doc_id}>
         <ListRow
