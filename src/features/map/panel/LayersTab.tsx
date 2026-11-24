@@ -25,6 +25,9 @@ import { BUILDINGS_PREPARING } from '../three/ids'
 import { useDashMode } from '../../../lib/dashMode'
 import { DASH_OVERLAP_LABEL } from '../../../lib/dashCopy'
 import { INTEREST_COPY } from '../../../lib/interestCopy'
+import { useUiPrefs } from '../../../store/uiPrefs'
+import { useAutoLayerState } from '../../../lib/autoLayerSession'
+import { AUTO_LAYERS_COPY } from '../../../config/autoLayers'
 
 /**
  * P35 C-1 3D 건물 자료가 없을 때(배포 미리보기 등 — 동별 건물 파일은 H-54 확인 전이라 배포하지 않음) 한 줄.
@@ -143,6 +146,8 @@ function LayerRow({ l }: { l: ManifestLayer }) {
   const [open, setOpen] = useState(false)
   // P33 D 용도지역 색인: 레이어를 켜면 바로 아래에. 지도 그림(WMS)이 아직 준비 중이라 '색인 보기'로도 연다
   const [zoningOpen, setZoningOpen] = useState(false)
+  // P48 D131 단지를 골라 자동으로 켠 레이어 표시(글자)
+  const autoOn = useAutoLayerState((s) => s.active && (s.autoLayers.includes(l.id) || (l.id === 'pois' && s.autoPoi.length > 0)))
   const enabled = l.status === 'ready' && panelId !== null
   const blockedAt = zoomBlocked(l.id, zoom)
   const inputId = `layer-${l.id}`
@@ -218,6 +223,11 @@ function LayerRow({ l }: { l: ManifestLayer }) {
           </button>
         )}
       </div>
+      {autoOn && (
+        <p className="mt-0.5 ml-6 text-xs text-brand-indigo" data-testid={`layer-auto-${l.id}`}>
+          {AUTO_LAYERS_COPY.autoMark}
+        </p>
+      )}
       {enabled && open && state && panelId && (
         <label className="mt-1 ml-6 flex items-center gap-2 text-xs text-ink-muted">
           {UI.layers.opacity}
@@ -353,6 +363,44 @@ function GroupOnCount({ ids, basemap }: { ids: PanelLayerId[]; basemap: boolean 
   )
 }
 
+/** P48 D131 "단지를 고르면 관련 레이어 켜기"(대시보드, 기본 켬, uiPrefs autoLayers) + 설명 한 줄 */
+function AutoLayersSwitch() {
+  const on = useUiPrefs((s) => s.autoLayers)
+  return (
+    <div className="rounded-xl bg-white/60 px-3 py-2" data-testid="auto-layers">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-describedby="auto-layers-help"
+        data-testid="auto-layers-switch"
+        onClick={() => useUiPrefs.getState().setAutoLayers(!on)}
+        className="flex w-full items-center justify-between gap-2 text-left"
+      >
+        <span className="min-w-0">{AUTO_LAYERS_COPY.switch}</span>
+        <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-indigo' : 'bg-ink/25'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-4.5' : 'left-0.5'}`} />
+        </span>
+      </button>
+      <p id="auto-layers-help" className="mt-1 text-xs text-ink-muted" data-testid="auto-layers-help">
+        {AUTO_LAYERS_COPY.help}
+      </p>
+    </div>
+  )
+}
+
+/** P48 단지 선택 중 공식 참고 레이어를 하나도 켜지 못했을 때(지금은 늘): 묶음 머리 바로 아래 작은 글. 준비 중 레이어를 켜는 척하지 않는다 */
+function NoOfficialNote() {
+  const show = useAutoLayerState((s) => s.active && s.officialReady === 0)
+  const on = useUiPrefs((s) => s.autoLayers)
+  if (!show || !on) return null
+  return (
+    <p className="mt-0.5 ml-7 text-xs font-normal text-ink-muted" data-testid="auto-layers-no-official">
+      {AUTO_LAYERS_COPY.noOfficial}
+    </p>
+  )
+}
+
 /** P43 C-3 "관심 단지만 보기"(대시보드, 기본 끔, 화면 메모리만): 켜면 지도 핀을 관심 단지만 */
 function InterestOnlySwitch() {
   const on = useAppLayer((s) => s.interestOnly)
@@ -411,6 +459,7 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
         </span>
       </button>
       {dash && <InterestOnlySwitch />}
+      {dash && <AutoLayersSwitch />}
 
       <AppZoneRow />
       <Buildings3dRow />
@@ -439,6 +488,7 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
                 </span>
                 {dash && <GroupOnCount ids={toggleable} basemap={g === 'basemap'} />}
               </div>
+              {dash && g === 'reference' && <NoOfficialNote />}
               {isOpen && (
                 <ul role="group" className="mt-1 ml-5">
                   {g === 'basemap' ? <BasemapRows /> : rows.map((l) => <LayerRow key={l.id} l={l} />)}

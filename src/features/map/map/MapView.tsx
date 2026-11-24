@@ -61,7 +61,8 @@ import {
   readHighlightColors, readLayerColors, type HighlightColors, type LayerColors, type LayerKind, type PropediaFC,
   type PropediaProps,
 } from './layers'
-import type { Insets } from './insets'
+import { pointOffset, type Insets } from './insets'
+import { focusComplex } from '../state/focusComplex'
 import { useInfra } from '../infra/useInfra'
 import { addChips, CHIP_IDS, chipImages } from '../infra/icons'
 import {
@@ -1107,7 +1108,14 @@ export default function MapView({ insets }: { insets: Insets }) {
       if (to) map.easeTo({ ...to, duration: motionMs(600) })
     } else if (viewRequest.type === 'point') {
       // P39 E-2 동 안 단지 줄: 그 단지를 가운데로, 줌 유지(15 미만이면 15). 3D면 기울기·방위 그대로
-      map.easeTo({ ...keep3d(), center: [viewRequest.lon, viewRequest.lat], zoom: Math.max(map.getZoom(), viewRequest.minZoom), duration: motionMs(600) })
+      // P48 D130: 보이는 지도 영역(인스펙터·왼쪽 패널을 뺀 곳)의 가운데로 — 지도 여백(insets) 차이의 절반만큼 비킨다(지도 padding은 바꾸지 않음)
+      map.easeTo({
+        ...keep3d(),
+        center: [viewRequest.lon, viewRequest.lat],
+        zoom: Math.max(map.getZoom(), viewRequest.minZoom),
+        offset: pointOffset(insets),
+        duration: motionMs(600),
+      })
     } else if (viewRequest.type === 'home') {
       if (guBounds) fitArea(guBounds, { padding: { ...insets, top: insets.top + 24, bottom: insets.bottom + 24 }, duration: motionMs(600) })
     } else if (viewRequest.type === 'feature') {
@@ -1376,6 +1384,13 @@ export default function MapView({ insets }: { insets: Insets }) {
     if (st.hovered !== id) st.setHovered(id)
   }
 
+  // P48 D130 지도 핀(대시보드 단지)을 고르면 단지 고르는 길 하나(focusComplex: 줌 17, 보이는 영역 가운데). 그 밖 대상은 지금처럼 선택만
+  const selectTarget = (id: string) => {
+    const ap = dash ? appById.get(id) : undefined
+    if (ap && focusComplex(ap.complexId, { from: 'pin' })) return
+    useMapStore.getState().select(parseSelected(id))
+  }
+
   const onClick = (e: MapLayerMouseEvent) => {
     // P39 동 배지(HTML 마커 button)를 누른 것은 지도 클릭(필지 조회)으로 치지 않는다
     if ((e.originalEvent?.target as Element | null)?.closest?.('.map-dong-badge')) return
@@ -1439,7 +1454,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     if (d.type === 'select') {
       setPick(null)
-      useMapStore.getState().select(parseSelected(d.id))
+      selectTarget(d.id)
       return
     }
     const byId = new globalThis.Map<string, { id: string; kind: string; name: string }>(feats.map((f) => [propsOf(f).id, propsOf(f)]))
@@ -1833,7 +1848,7 @@ export default function MapView({ insets }: { insets: Insets }) {
               data-testid="pick-item"
               data-id={it.id}
               onClick={() => {
-                useMapStore.getState().select(parseSelected(it.id))
+                selectTarget(it.id)
                 setPick(null)
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-brand-indigo/10"

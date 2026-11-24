@@ -17,6 +17,7 @@ import { TEXT_BUDGET } from '../../../config/textBudget'
 import { useAppLayer, selectionFor } from '../state/appLayer'
 import { enterDong, exitToGu } from '../state/mapScope'
 import { useMapStore } from '../state/useMapStore'
+import { focusComplex } from '../state/focusComplex'
 import { useAgeStore } from '../../../lib/ageStore'
 import { fitStyle } from '../../../lib/fitView'
 import { ageStyle } from '../../../lib/ageView'
@@ -217,13 +218,9 @@ function MemberGroup({ cat, members, counts, open, year }: { cat: string; member
   const max = TEXT_BUDGET.itemsMax
   const shown = all ? members : members.slice(0, max)
   const name = catName(cat, counts.mode, th)
-  // 줄을 누르면 단지 선택 + 인스펙터 + 지도 이동(줌은 그대로, 15 미만이면 15)
+  // 줄을 누르면 단지 선택 + 인스펙터 + 지도 이동(P48 D130: 단지 고르는 길 하나 — 줌 17, 더 크면 그대로)
   const pick = (m: DongMember) => {
-    const p = points.find((x) => x.complexId === m.id)
-    if (!p) return
-    const st = useMapStore.getState()
-    st.select(selectionFor(p))
-    st.requestView({ type: 'point', lon: p.lon, lat: p.lat, minZoom: 15 })
+    focusComplex(m.id, { from: 'dong-list' })
   }
   const unlocated = new Set(noLocation.map((n) => n.complexId))
   return (

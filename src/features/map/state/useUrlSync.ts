@@ -1,11 +1,23 @@
 import { useEffect } from 'react'
 import { useMapStore, type MapState } from './useMapStore'
-import { mergeAppSearch, toAppSearch, type UrlState } from './url'
+import { mergeAppSearch, toAppSearch, type LayerStates, type UrlState } from './url'
+import { autoLayerSession } from '../../../lib/autoLayerSession'
 
 const DEBOUNCE_MS = 300
 
-function pick(s: MapState): UrlState {
-  return { layers: s.layers, basemap: s.basemap, overlap: s.overlap, selected: s.selected, leftTab: s.leftTab, camera: s.camera,
+/** P48 D132 자동으로 켠 레이어는 주소(layers=)에 넣지 않는다(사용자가 직접 켠 것만 지금처럼) */
+export function urlLayers(layers: LayerStates): LayerStates {
+  if (!autoLayerSession.active || !autoLayerSession.autoLayers.length) return layers
+  const out = { ...layers }
+  for (const id of autoLayerSession.autoLayers) {
+    const k = id as keyof LayerStates
+    if (out[k]) out[k] = { ...out[k], visible: autoLayerSession.urlLayerVisible(id, out[k].visible) }
+  }
+  return out
+}
+
+export function pick(s: MapState): UrlState {
+  return { layers: urlLayers(s.layers), basemap: s.basemap, overlap: s.overlap, selected: s.selected, leftTab: s.leftTab, camera: s.camera,
     poi: s.poi, route: s.route, radius: s.radius, asOf: s.asOf,
     // P35: 3D 자료를 확인하기 전(checking)에는 들어온 값 그대로, 자료가 없으면 v=3d를 쓰지 않는다
     view: s.view && s.buildings.status !== 'none' ? '3d' : null,

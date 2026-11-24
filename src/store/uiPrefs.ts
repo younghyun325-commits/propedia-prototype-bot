@@ -63,6 +63,8 @@ export interface UiPrefs {
   fitLegendCollapsed: boolean | null;
   /** P47 B-2 '동별' 탭 보기(동별 | 조건 맞춤순). 화면 설정이라 주소에 넣지 않는다 */
   dongTabView: DongTabView;
+  /** P48 D131 레이어 탭 "단지를 고르면 관련 레이어 켜기"(기본 켬). 화면 설정이라 조건·주소에 넣지 않는다 */
+  autoLayers: boolean;
 }
 export const DONG_TAB_VIEWS = ['dong', 'coverage'] as const;
 export type DongTabView = (typeof DONG_TAB_VIEWS)[number];
@@ -103,6 +105,7 @@ export function defaultUiPrefs(): UiPrefs {
     interestOpen: {},
     fitLegendCollapsed: null,
     dongTabView: 'dong',
+    autoLayers: true,
   };
 }
 
@@ -128,6 +131,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (typeof raw.firstVisitDismissed === 'boolean') out.firstVisitDismissed = raw.firstVisitDismissed;
   if (typeof raw.fitLegendCollapsed === 'boolean') out.fitLegendCollapsed = raw.fitLegendCollapsed;
   if ((DONG_TAB_VIEWS as readonly unknown[]).includes(raw.dongTabView)) out.dongTabView = raw.dongTabView as DongTabView;
+  if (typeof raw.autoLayers === 'boolean') out.autoLayers = raw.autoLayers;
   const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
@@ -192,6 +196,8 @@ interface UiPrefsState extends UiPrefs {
   setFitLegendCollapsed: (v: boolean) => void;
   /** P47 '동별' 탭 보기 */
   setDongTabView: (v: DongTabView) => void;
+  /** P48 D131 자동 레이어 스위치 */
+  setAutoLayers: (v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
   /** 테스트·다른 탭: 저장소에서 다시 읽기 */
   reload: () => void;
@@ -211,6 +217,7 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   interestOpen: s.interestOpen,
   fitLegendCollapsed: s.fitLegendCollapsed,
   dongTabView: s.dongTabView,
+  autoLayers: s.autoLayers,
 });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
@@ -236,6 +243,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setInterestOpen: (complexId, step, open) => commit({ interestOpen: withInterestOpen(get().interestOpen, complexId, step, open) }),
     setFitLegendCollapsed: (fitLegendCollapsed) => commit({ fitLegendCollapsed }),
     setDongTabView: (dongTabView) => commit({ dongTabView }),
+    setAutoLayers: (autoLayers) => commit({ autoLayers }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),
     reload: () => {
       const p = loadUiPrefs();

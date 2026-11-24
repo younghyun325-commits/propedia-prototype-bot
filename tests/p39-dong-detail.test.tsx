@@ -100,7 +100,8 @@ describe('P39 E-2 단지 고르기', () => {
     expect(useMapStore.getState().selected).toEqual({ kind: 'cx', id: 'kapt:Y1' });
     const v = useMapStore.getState().viewRequest!;
     expect(v.type).toBe('point');
-    expect(v.type === 'point' && v.minZoom).toBe(15);
+    // P48 D130 단지 고르는 길 하나(focusComplex) — 줌 15 → 17
+    expect(v.type === 'point' && v.minZoom).toBe(17);
     expect(useAppLayer.getState().bjd).toBe(D.yeoksam);
     expect(screen.getByTestId('dong-member-kapt:Y1')).toHaveAttribute('aria-current', 'true');
   });

@@ -15,6 +15,9 @@ import { BottomSheet, sheetHeight, type SheetSnap, type SheetTab } from './ui/Bo
 import { mapAreaViewport, type Viewport } from './ui/useViewport'
 import { useMapStore } from './state/useMapStore'
 import { useUrlSync } from './state/useUrlSync'
+import { useAutoLayers } from './state/useAutoLayers'
+import { focusComplex } from './state/focusComplex'
+import { setSearchFocusHandler } from '../../lib/mapFocusBridge'
 import { useAppLayer } from './state/appLayer'
 import { GlassPanel } from './ui/GlassPanel'
 import {
@@ -142,6 +145,14 @@ function Shell() {
   // P38 대시보드: 조건 칩 바는 상단 바 '내 조건'으로, 규제 칩은 상단 바 짧은 칩으로 옮겨 지도 위에는 동 칩 한 줄만
   // P40 A-2(0-C 3): 대시보드는 동 칩 줄도 그리지 않는다(동은 '동별' 탭 줄·동 배지로 고른다). 지도 위 줄이 비어 패널은 GAP에서 시작
   const dash = useDashMode()
+  // P48 B-2·B-3 대시보드: 단지를 고르면 관련 레이어 켜기·해제하면 되돌리기(옛 흐름 S13은 그대로)
+  useAutoLayers(dash)
+  // P48 D130 검색 결과("지도에서 보기") → 대시보드 지도가 떠 있으면 단지 고르는 길 하나로
+  useEffect(() => {
+    if (!dash) return
+    setSearchFocusHandler((id) => focusComplex(id, { from: 'search' }))
+    return () => setSearchFocusHandler(null)
+  }, [dash])
   const conditionBar = useAppLayer((st) => (dash ? null : st.conditionBar))
   const dashOverlay = useAppLayer((st) => st.dashOverlay)
   const stackRef = useRef<HTMLDivElement>(null)

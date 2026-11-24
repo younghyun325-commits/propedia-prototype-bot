@@ -116,7 +116,8 @@ describe('P43 C 관심 탭', () => {
     expect(useAppLayer.getState().bjd).toBe(p.bjd);
     const sel = useMapStore.getState().selected!;
     expect(sel.id === fav.id || p.originId?.endsWith(sel.id)).toBe(true);
-    expect(req).toHaveBeenCalledWith(expect.objectContaining({ type: 'point', minZoom: 15 }));
+    // P48 D130 관심 탭 줄도 단지 고르는 길 하나(focusComplex) — 줌 15 → 17
+    expect(req).toHaveBeenCalledWith(expect.objectContaining({ type: 'point', minZoom: 17 }));
   });
 
   it('[⋯] 관심에서 빼기 → 10초 되돌리기(자리·담은 시각 그대로)', async () => {

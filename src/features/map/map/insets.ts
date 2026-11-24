@@ -5,6 +5,11 @@ import type { Viewport } from '../ui/useViewport'
 /** 지도 위에서 패널이 가리지 않는 영역의 여백(px) */
 export type Insets = { top: number; right: number; bottom: number; left: number }
 
+/** P48 D130 한 점을 보이는 지도 영역 가운데에 두는 이동 offset(px, 지도 가운데 기준). 지도 padding은 바꾸지 않는다 */
+export function pointOffset(i: Insets): [number, number] {
+  return [Math.round((i.left - i.right) / 2), Math.round((i.top - i.bottom) / 2)]
+}
+
 /** P13 배치 상수(MapScreen) */
 export const MAP_GAP = 12
 export const MAP_CHIPS_H = 40

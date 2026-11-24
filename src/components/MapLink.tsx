@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { MAP_LINK_LABEL, s13Url } from '../lib/s13Model';
 import { useAnalysisStore } from '../store/analysis';
 import { IconMap } from './Icons';
+import { focusFromSearch } from '../lib/mapFocusBridge';
 
 export default function MapLink({
   bjd,
@@ -27,7 +28,13 @@ export default function MapLink({
   return (
     <Link
       to={s13Url({ bjd, complexId })}
-      onClick={() => {
+      onClick={(e) => {
+        // P48 B-1 대시보드 지도가 떠 있으면 주소 이동 대신 지도에서 바로 고른다(줌 17, 검색 결과 길)
+        if (complexId && focusFromSearch(complexId)) {
+          e.preventDefault();
+          onNavigate?.();
+          return;
+        }
         set('map', { bjd });
         onNavigate?.();
       }}
