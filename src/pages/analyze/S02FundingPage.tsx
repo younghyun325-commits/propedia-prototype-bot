@@ -17,6 +17,7 @@ import { fundingDetailPatch } from '../../lib/conditionProfileStore';
 import ScreenLayout from './ScreenLayout';
 import { ASSETS_TOTAL_LABEL } from '../../config/glossary';
 import TermText from '../../components/TermText';
+import { LOAN_MAP_NOTE } from '../../lib/conditionCopy';
 
 const LOAN_TYPES: { value: LoanType; label: string; exclusive?: boolean }[] = [
   { value: 'mortgage', label: '주택담보대출' },
@@ -103,6 +104,10 @@ export default function S02FundingPage() {
           },
         ]}
       />
+      {/* P46 D112: 대출은 지도에서 늘 계산해 파랑으로 보인다(이 선택은 이 계산 화면에만 쓰임) */}
+      <p className="mt-2 text-xs text-ink-muted" data-testid="s02-loan-map-note">
+        {LOAN_MAP_NOTE}
+      </p>
       {f.loanChoice === 'use' && (
         <div className="mt-5">
           <FieldLabel id="loan-types-label">어떤 대출을 생각하세요? (여러 개 가능)</FieldLabel>

@@ -39,6 +39,8 @@ export const TEXT_BUDGET_AREAS = [
   'area-info',
   /** P45 D-3 고시 "쉽게 말하면" 상자 하나(문서 이름·숫자·링크 이름 data-role="name"은 뺌, 줄마다 45자는 build:gosi-plain이 검사) */
   'gosi-plain',
+  /** P46 A-3 예산이 비었을 때 지도 위 고정 띠(문구 + [넣기]) */
+  'budget-banner',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -71,4 +73,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'area-info': 120,
   /** P45 D-3 상자 하나 */
   'gosi-plain': 120,
+  /** P46 A-3 띠 한 줄 */
+  'budget-banner': 40,
 };

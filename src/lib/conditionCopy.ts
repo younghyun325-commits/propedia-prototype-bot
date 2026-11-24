@@ -23,7 +23,18 @@ export const POPUP_COPY = {
   /** P41 A-1 끝 화면 한 줄(뒤에 값 이름, 오른쪽 [바꾸기]) */
   defaultsKept: '기본값으로 둔 조건:',
   change: '바꾸기',
+  /** P46 D111 예산 문항 직접 입력 */
+  manual: '직접 넣기(만 원)',
+  manualNext: '이 금액으로 보기',
 } as const;
+
+/** P46 D111 AI 링크·붙여넣기·연결 코드 뒤 예산 문항 첫 줄 */
+export const BUDGET_AI_NOTE = 'AI는 돈 정보를 받지 않아요. 여기서 직접 넣어 주세요.';
+/** P46 D111 지도 위 고정 띠(닫기 없음, 예산이 들어가면 사라짐) — 글자 예산 budget-banner 40자 */
+export const BUDGET_BANNER_TEXT = '집 사는 데 쓸 수 있는 돈을 넣어야 색이 정확해져요.';
+export const BUDGET_BANNER_ACTION = '넣기';
+/** P46 D112 설정 계산 화면(S02) 대출 선택 아래 한 줄 */
+export const LOAN_MAP_NOTE = '대출을 더한 결과는 지도에서 파랑으로 보여요.';
 
 export const PANEL_COPY = {
   title: '내 조건',

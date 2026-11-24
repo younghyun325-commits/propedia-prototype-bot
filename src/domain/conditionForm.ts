@@ -32,7 +32,10 @@ export interface ConditionAsk {
   question: string;
   /** 5개 이하, 각 12자 이하 */
   options: AskOption[];
-  allowUnknown: true;
+  /** '잘 모르겠어요'를 둘지. P46 D111: 보유 자산(예산) 문항만 false — 건너뛸 수 없다 */
+  allowUnknown: boolean;
+  /** P46 D111 구간 말고 직접 입력 칸도 둔다(보유 자산) */
+  allowManual?: true;
   /**
    * P41 A-1(D62): 기본값(default)이어도 첫 방문 자동 팝업에서는 빈 칸처럼 묻는다. 결과를 가장 크게 바꾸는데
    * 사용자가 고른 적 없는 기본값으로 판정되는 항목에만(지금은 활용 방식 하나). 수동·붙여넣기 뒤 팝업에서는 묻지 않는다.
@@ -83,8 +86,14 @@ export type MoveIn = (typeof MOVE_IN_OPTIONS)[number]['value'];
 
 export const PREF_LEVEL_LABEL = { must: '꼭', nice: '있으면 좋음', off: '고르지 않음' } as const;
 
-/** 대출 질문 '대출도 볼래요'는 P31 질문 3개와 같이 먼저 대출 없이 보고 칩에 "아직 안 넣음 [대출 넣기]"(연소득이 없어 DSR을 못 구함) */
+/** 대출 질문 '대출도 볼래요'(P40~P45). P46 D112부터 묻지 않는다 — 옛 답 값을 읽는 곳만 남음 */
 export const LOAN_LATER = 'later';
+
+/** P46 D111 예산 이름: 화면 이름 "집 사는 데 쓸 수 있는 돈", 처음 나오는 곳에 "(보유 자산 합계)"를 한 번 */
+export const BUDGET_NAME = '집 사는 데 쓸 수 있는 돈';
+export const BUDGET_NAME_FIRST = `${BUDGET_NAME}(보유 자산 합계)`;
+export const BUDGET_QUESTION = `${BUDGET_NAME_FIRST}은 얼마쯤인가요?`;
+export const BUDGET_KEY = 'funding.totalAssetsMan';
 
 const opts = (rec: Record<string, string>, order?: readonly string[]): AskOption[] =>
   (order ?? Object.keys(rec)).map((value) => ({ value, label: rec[value]! }));
@@ -192,7 +201,8 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
     unit: '만원',
     kind: 'number',
     neededForFit: true,
-    ask: { order: 40, question: '지금 쓸 수 있는 돈은 얼마쯤인가요?', options: ASSET_OPTIONS, allowUnknown: true },
+    // P46 D111: 어떤 길로 들어와도 맨 먼저 묻고 건너뛸 수 없다(구간 5개 + 직접 입력). 화면 이름 "집 사는 데 쓸 수 있는 돈"
+    ask: { order: 5, question: BUDGET_QUESTION, options: ASSET_OPTIONS, allowUnknown: false, allowManual: true },
     aiFill: false,
     llmHint: '현금·예금, 팔 자산, 돌려받을 보증금을 더한 금액이에요.',
   },
@@ -247,21 +257,13 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
     llmHint: '자금 구성 도우미에서 고른 가격이에요.',
   },
   {
+    // P46 D112: 묻지 않는다(대출은 늘 계산해 파랑으로 보임). 옛 저장값은 지우지 않고 읽기만(설정의 계산 화면이 씀)
     key: 'funding.loanChoice',
     group: 'loan',
     label: '대출',
     valueLabels: { use: '대출도 봄', none: '대출 없이 봄' },
     kind: 'choice',
-    neededForFit: true,
-    ask: {
-      order: 50,
-      question: '대출도 같이 볼까요?',
-      options: [
-        { value: 'none', label: '대출 없이 볼래요' },
-        { value: LOAN_LATER, label: '대출도 볼래요' },
-      ],
-      allowUnknown: true,
-    },
+    neededForFit: false,
     aiFill: false,
     llmHint: '대출을 함께 볼지예요.',
   },
@@ -281,8 +283,8 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
     label: '연소득',
     unit: '만원',
     kind: 'number',
-    // 대출을 볼 때 비면 대출 한도를 못 구해 최대 매입가가 없다(노랑). 알맞은 구간이 config에 없어 팝업에서 묻지 않는다
-    neededForFit: true,
+    // P46 D114: 비어 있어도 판정한다(집값 기준 대출 추정). 넣으면 DSR까지 — 색 기준 패널·내 조건 패널에서만 받는다(팝업에서 묻지 않음)
+    neededForFit: false,
     aiFill: false,
     llmHint: '세금을 떼기 전 1년 소득이에요.',
   },
@@ -356,7 +358,6 @@ export function askAnswerValue(key: ConditionKey, picked: readonly string[]): { 
     const r = ASSET_RANGES.find((x) => x.id === ok[0]);
     return r ? { value: r.lowMan } : null;
   }
-  if (key === 'funding.loanChoice') return ok[0] === LOAN_LATER ? { value: 'none', loanWanted: true } : { value: 'none', loanWanted: false };
   if (d.kind === 'multi') {
     const order = d.ask.options.map((o) => o.value);
     return { value: order.filter((v) => ok.includes(v)) };

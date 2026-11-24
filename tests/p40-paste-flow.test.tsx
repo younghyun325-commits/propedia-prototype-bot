@@ -30,7 +30,7 @@ afterEach(() => {
 const field = (k: string) => useAnalysisStore.getState().conditionProfile!.fields[k]!;
 
 describe('P40 F 붙여넣기 → 출처 → 규칙표 → 팝업', () => {
-  it('said·llm으로 넣고, 돈 칸은 받지 않고, 규칙표 1칸, 남은 질문 2개 → 팝업과 안내 한 줄', async () => {
+  it('said·llm으로 넣고, 돈 칸은 받지 않고, 규칙표 1칸, 남은 질문 1개(예산) → 팝업과 안내 한 줄', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     render(
@@ -52,9 +52,10 @@ describe('P40 F 붙여넣기 → 출처 → 규칙표 → 팝업', () => {
     expect(r.rejected).toEqual(['funding.totalAssetsMan']);
     // 집 종류(아파트만)로 오피스텔 면적은 해당 없음
     expect(field('regions.officetelBand')).toMatchObject({ na: true, source: 'derived' });
-    expect(r).toMatchObject({ filled: 2, derived: 1, remaining: 2, popupOpened: true });
+    // P46 D111·D112: 남은 질문은 예산 하나(대출 문항 없음) — 예산이 비어 있어 팝업이 열린다
+    expect(r).toMatchObject({ filled: 2, derived: 1, remaining: 1, popupOpened: true });
     // P42d: 추론(said가 아닌 값)이 있으면 "(추론 m개)"
-    expect(r.notice).toBe('AI가 2개를 채웠어요(추론 1개) · 답에서 1개를 정했어요 · 남은 질문 2개');
+    expect(r.notice).toBe('AI가 2개를 채웠어요(추론 1개) · 답에서 1개를 정했어요 · 남은 질문 1개');
     expect(useConditionUi.getState().popup?.reason).toBe('paste');
     expect((await screen.findByTestId('paste-notice')).textContent).toBe(r.notice);
     const p = await screen.findByTestId('question-popup', {}, { timeout: 10_000 });

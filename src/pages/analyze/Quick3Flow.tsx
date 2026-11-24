@@ -1,7 +1,8 @@
 /**
  * P31 F-2·F-3 질문 3개로 시작(S01 안 단계, 지연 로드). 주소는 S01 그대로 + ?quick=1|2|3|confirm.
- *  ① 이 집을 어떻게 쓸 건가요? ② 어떤 집을 찾나요?(집 종류·평형대, ㎡ 범위는 areaBand.ts 경계에서 계산) ③ 지금 쓸 수 있는 돈은 얼마쯤인가요?
- * ①은 고르면 바로 다음으로, ③은 구간을 고르면 바로 확인 화면으로(누르는 횟수를 줄이려고). 답하지 않은 질문은 기본값.
+ *  ① 이 집을 어떻게 쓸 건가요? ② 어떤 집을 찾나요?(집 종류·평형대, ㎡ 범위는 areaBand.ts 경계에서 계산) ③ 집 사는 데 쓸 수 있는 돈(보유 자산 합계)
+ * ①은 고르면 바로 다음으로, ③은 구간을 고르면 바로 확인 화면으로(누르는 횟수를 줄이려고). ①②는 답하지 않으면 기본값.
+ * P46 D111·D112: ③은 건너뛸 수 없고(구간 또는 직접 입력, "건너뛰고 확인하기" 없음), "대출도 같이 볼까요?"는 없앴다.
  * 확인 화면 "나머지는 이렇게 채웠어요": 모든 조건 칩(출처 표시, 같은 편집 창) → [지도에서 보기](S13) · "자금 조달 자세히 넣기"(S02).
  */
 import { useState } from 'react';
@@ -18,6 +19,7 @@ import { useAnalysisStore } from '../../store/analysis';
 import { getScreen } from '../../screens';
 import { s13Url } from '../../lib/s13Model';
 import { SOURCE_BADGE_LABEL } from '../../lib/dashCopy';
+import { BUDGET_QUESTION } from '../../domain/conditionForm';
 
 export type Quick3Step = '1' | '2' | '3' | 'confirm';
 
@@ -49,13 +51,13 @@ export default function Quick3Flow({
 }) {
   const navigate = useNavigate();
   const listing = useAnalysisStore((s) => s.listing);
-  const [a, setA] = useState<Quick3Answers>({ loanWanted: false });
+  const [a, setA] = useState<Quick3Answers>({});
   const [manual, setManual] = useState<number | null>(null);
   const types = a.assetTypes ?? listing.assetTypes ?? ['apartment'];
 
   const finish = (answers: Quick3Answers) => {
     applyConditionChanges(quick3Changes(answers), 'quick3', { extraSections: (s) => quick3Sections(s, answers) });
-    markQuickStart(answers.loanWanted === true);
+    markQuickStart(false);
     if (onFinish) onFinish();
     else go('confirm');
   };
@@ -178,22 +180,11 @@ export default function Quick3Flow({
       {step === '3' && (
         <>
           <h2 id="quick3-title" className="text-2xl font-bold text-ink">
-            지금 쓸 수 있는 돈은 얼마쯤인가요?
+            {BUDGET_QUESTION}
           </h2>
-          <div>
-            <p className="mb-2 text-sm font-medium text-ink">대출도 같이 볼까요?</p>
-            <div className="flex gap-2" role="group" aria-label="대출도 같이 볼까요?">
-              <button type="button" aria-pressed={a.loanWanted === true} className={chip(a.loanWanted === true)} onClick={() => setA((v) => ({ ...v, loanWanted: true }))}>
-                예
-              </button>
-              <button type="button" aria-pressed={a.loanWanted !== true} className={chip(a.loanWanted !== true)} onClick={() => setA((v) => ({ ...v, loanWanted: false }))}>
-                아니오
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-ink-muted">
-              <TermText text="대출을 보려면 연소득이 필요해요. 먼저 대출 없이 보여 주고, 조건 칩에서 대출을 넣을 수 있어요." />
-            </p>
-          </div>
+          <p className="text-sm text-ink-sub" data-testid="quick3-loan-note">
+            대출은 따로 묻지 않아요. 대출을 더하면 맞는 단지는 지도에서 파랑으로 보여요.
+          </p>
           <div>
             <p className="mb-2 text-sm font-medium text-ink">
               <TermText text="보유 자산(합계) 구간" />
@@ -225,13 +216,10 @@ export default function Quick3Flow({
         <button type="button" className={secondary} onClick={() => go(n > 1 ? (String(n - 1) as Quick3Step) : null)}>
           이전
         </button>
-        {n < 3 ? (
+        {/* P46 D111: ③(예산)은 건너뛸 수 없다 — 구간이나 직접 입력으로만 끝낸다 */}
+        {n < 3 && (
           <button type="button" className={primary} data-testid="quick3-next" onClick={() => go(String(n + 1) as Quick3Step)}>
             다음
-          </button>
-        ) : (
-          <button type="button" className={primary} data-testid="quick3-skip" onClick={() => finish(a)}>
-            건너뛰고 확인하기
           </button>
         )}
       </div>

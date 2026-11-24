@@ -9,7 +9,40 @@
 import { create } from 'zustand';
 import type { ConditionGroup } from '../domain/conditionForm';
 
-export type PopupReason = 'first' | 'paste' | 'manual';
+/** P46 'budget' = 예산이 비어 새 세션에 저절로 다시 연 팝업(첫 방문이 아님) */
+export type PopupReason = 'first' | 'budget' | 'paste' | 'manual';
+
+/**
+ * P46 D111: 예산(보유 자산 합계)이 비어 있으면 세션마다 팝업이 저절로 열린다. 같은 세션에서 닫았으면 다시 저절로 열지 않는다.
+ * sessionStorage에 표시 하나만(값 없음). 쓸 수 없으면(사생활 보호 창 등) 메모리 표시로.
+ */
+const BUDGET_CLOSED_KEY = 'propedia-budget-popup-closed';
+let budgetClosedMem = false;
+export function budgetPopupClosedThisSession(): boolean {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(BUDGET_CLOSED_KEY) === '1') return true;
+  } catch {
+    /* 쓸 수 없으면 메모리 표시 */
+  }
+  return budgetClosedMem;
+}
+export function markBudgetPopupClosed(): void {
+  budgetClosedMem = true;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(BUDGET_CLOSED_KEY, '1');
+  } catch {
+    /* 메모리 표시만 */
+  }
+}
+/** 테스트·새 세션 흉내: 표시 지우기 */
+export function resetBudgetPopupClosed(): void {
+  budgetClosedMem = false;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(BUDGET_CLOSED_KEY);
+  } catch {
+    /* 없음 */
+  }
+}
 
 export interface ConditionUiState {
   popup: { reason: PopupReason; opener: HTMLElement | null; at: number } | null;
@@ -44,6 +77,7 @@ export const useConditionUi = create<ConditionUiState>()(() => ({
 /** 테스트·새 분석용: 메모리 상태 처음으로 */
 export function resetConditionUi(): void {
   aiBackPendingSeq = null;
+  resetBudgetPopupClosed();
   useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false, linkPreview: null, undo: null, aiSheet: null });
 }
 

@@ -4,7 +4,7 @@
  *   (tests/p31-quick3가 lib/glossaryCheck ruleNumberSet으로 검사, 예외 목록에 넣지 않음).
  * - 구간을 고르면 계산에는 구간 아래쪽 값, 직접 입력은 그 값. P40부터 둘 다 출처 user(내가 고름 — 질문에 직접 답함, 0-C).
  * - 답하지 않은 질문은 기본값(default)으로 둔다.
- * - "대출도 같이 볼까요?" 예 → 칩 "대출: 아직 안 넣음 [넣기]"(계산은 대출 없이), 아니오 → 대출 없이.
+ * - P46 D111·D112: ③ 보유 자산은 건너뛸 수 없고(구간 또는 직접 입력), "대출도 같이 볼까요?"는 없앴다(대출은 늘 계산 → 파랑).
  */
 import type { Change } from '../engine/conditions/types';
 import type { AnalysisSections } from '../store/analysis';
@@ -41,8 +41,6 @@ export interface Quick3Answers {
   offiBands?: OfficetelBand[];
   /** 구간 id 또는 직접 입력(만 원) */
   assets?: { rangeId: string } | { manualMan: number };
-  /** 대출도 같이 볼까요? */
-  loanWanted?: boolean;
 }
 
 /** 답 → 조건 변경(via quick3). 답하지 않은 질문은 넣지 않는다(기본값 그대로) */
@@ -57,8 +55,7 @@ export function quick3Changes(a: Quick3Answers): Change[] {
     if (r) out.push({ key: 'funding.totalAssetsMan', value: r.lowMan, source: 'user', basis: QUICK3_RANGE_BASIS });
   } else if (a.assets && 'manualMan' in a.assets)
     out.push({ key: 'funding.totalAssetsMan', value: a.assets.manualMan, source: 'user' });
-  // 대출: 질문 3개만으로는 소득(DSR)이 없어 먼저 대출 없이 본다. "예"면 칩에 "아직 안 넣음 [넣기]"
-  if (a.loanWanted !== undefined) out.push({ key: 'funding.loanChoice', value: 'none', source: 'user' });
+  // P46 D112: 대출은 묻지 않는다(늘 계산해 파랑으로 보임) — 대출 칸은 바꾸지 않는다
   return out;
 }
 

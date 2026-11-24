@@ -13,7 +13,7 @@ import { closeConditionPanel, openConditionPanel, resetConditionUi } from '../sr
 import { setCondition } from '../src/lib/conditionProfileStore';
 import { requestChipEditor } from '../src/lib/chipEditorRequest';
 import { CONDITION_DEFS, CONDITION_GROUPS, EMPTY_TEXT, conditionDef } from '../src/domain/conditionForm';
-import { NO_LOAN_KEYS, DERIVE_RULES } from '../src/domain/deriveConditions';
+import { DERIVE_RULES } from '../src/domain/deriveConditions';
 import { PANEL_COPY } from '../src/lib/conditionCopy';
 import { SOURCE_BADGE_LABEL } from '../src/lib/dashCopy';
 import { budgetProblems, measureTextBudget } from '../scripts/review/text-budget';
@@ -107,33 +107,34 @@ describe('P40 E-2 바꾸기', () => {
     fireEvent.click(badge);
     expect(screen.getByTestId('condition-row-source-explain').textContent).toContain('직접');
   });
-  it("근거 안내: 대출 없이 봄이 '답에서 정함' 6칸의 근거, 저장 뒤 다시 정해진 칸을 강조", async () => {
-    setCondition('funding.loanChoice', 'none', 'user');
-    const p = await openPanel('funding.loanChoice');
-    const row = within(p).getByTestId('condition-row-funding.loanChoice');
+  // P46 D112 'no-loan' 규칙을 꺼서 근거 안내는 집 종류 규칙(no-officetel)으로 본다
+  it("근거 안내: 집 종류(아파트만)가 '답에서 정함' 1칸의 근거, 저장 뒤 다시 정해진 칸을 강조", async () => {
+    setCondition('listing.assetTypes', ['apartment'], 'user');
+    const p = await openPanel('listing.assetTypes');
+    const row = within(p).getByTestId('condition-row-listing.assetTypes');
     fireEvent.click(within(row).getByTestId('condition-row-edit'));
-    expect(within(row).getByTestId('panel-derived-hint').textContent).toBe(PANEL_COPY.derivedHint(NO_LOAN_KEYS.length));
-    fireEvent.click(within(row).getByRole('button', { name: conditionDef('funding.loanChoice')!.valueLabels!.use }));
+    expect(within(row).getByTestId('panel-derived-hint').textContent).toBe(PANEL_COPY.derivedHint(1));
+    fireEvent.click(within(row).getByRole('button', { name: conditionDef('listing.assetTypes')!.valueLabels!.officetel }));
     fireEvent.click(within(row).getByTestId('panel-editor-save'));
-    await waitFor(() => expect(within(screen.getByTestId('condition-panel')).getByTestId('condition-row-funding.loanTypes').dataset.highlight).toBe('1'));
+    await waitFor(() => expect(within(screen.getByTestId('condition-panel')).getByTestId('condition-row-regions.officetelBand').dataset.highlight).toBe('1'));
   });
   it('답에서 정함 칸을 직접 바꾸면 내가 고름(고정) — 그 뒤 규칙표가 덮지 않는다', async () => {
-    setCondition('funding.loanChoice', 'none', 'user');
-    const p = await openPanel('loanCommon.annualIncomeMan');
-    const row = within(p).getByTestId('condition-row-loanCommon.annualIncomeMan');
+    setCondition('listing.assetTypes', ['apartment'], 'user');
+    const p = await openPanel('regions.officetelBand');
+    const row = within(p).getByTestId('condition-row-regions.officetelBand');
     expect(row.dataset.na).toBe('1');
     const badge = within(row).getByTestId('condition-row-source');
     fireEvent.click(badge);
-    expect(screen.getByTestId('condition-row-source-explain').textContent).toBe(DERIVE_RULES.find((r) => r.id === 'no-loan')!.reason);
+    expect(screen.getByTestId('condition-row-source-explain').textContent).toBe(DERIVE_RULES.find((r) => r.id === 'no-officetel')!.reason);
     fireEvent.click(within(row).getByTestId('condition-row-edit'));
-    fireEvent.change(within(row).getByRole('textbox'), { target: { value: '9000' } });
+    fireEvent.click(within(row).getByRole('button', { name: conditionDef('regions.officetelBand')!.valueLabels!.O2 }));
     fireEvent.click(within(row).getByTestId('panel-editor-save'));
-    await waitFor(() => expect(useAnalysisStore.getState().conditionProfile!.fields['loanCommon.annualIncomeMan']).toMatchObject({ value: 9000, source: 'user', locked: true }));
+    await waitFor(() => expect(useAnalysisStore.getState().conditionProfile!.fields['regions.officetelBand']).toMatchObject({ value: ['O2'], source: 'user', locked: true }));
     act(() => {
-      setCondition('funding.loanChoice', 'use', 'user');
-      setCondition('funding.loanChoice', 'none', 'user');
+      setCondition('listing.assetTypes', ['apartment', 'officetel'], 'user');
+      setCondition('listing.assetTypes', ['apartment'], 'user');
     });
-    expect(useAnalysisStore.getState().conditionProfile!.fields['loanCommon.annualIncomeMan']).toMatchObject({ value: 9000, source: 'user' });
+    expect(useAnalysisStore.getState().conditionProfile!.fields['regions.officetelBand']).toMatchObject({ value: ['O2'], source: 'user' });
   });
   it('[모두 지우기]는 확인 뒤에만', async () => {
     setCondition('listing.use', 'jeonse', 'user');

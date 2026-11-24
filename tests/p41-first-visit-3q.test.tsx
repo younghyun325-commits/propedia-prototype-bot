@@ -1,5 +1,5 @@
 /**
- * P41 A-1(D62) 첫 방문 3문항: 활용 방식 → 보유 자산 → 대출(기본값인 활용 방식도 첫 방문에만 묻는다, 최대 3문항 그대로).
+ * P41 A-1(D62) 첫 방문 문항 — P46 D112부터 보유 자산 → 활용 방식 2문항(대출 문항 없음, 기본값인 활용 방식은 첫 방문에만 묻는다).
  * 수동 팝업·붙여넣기 뒤 팝업은 기본값 항목을 묻지 않는다. 끝 화면 "기본값으로 둔 조건: 아파트 · 30평대 [바꾸기]"(패널의 그 묶음),
  * 기본값으로 둔 항목이 없으면 줄이 없다. 글자 예산 question-popup 120자 안.
  */
@@ -48,16 +48,16 @@ const renderDash = () =>
 const popup = () => screen.findByTestId('question-popup', {}, { timeout: 10_000 });
 const title = () => screen.getByTestId('question-title').textContent;
 
-describe('P41 A-1 고르기(순수)', () => {
-  it('첫 방문: 활용 방식 → 보유 자산 → 대출, 수동·붙여넣기(firstVisit 없음): 보유 자산 → 대출', () => {
+describe('P41 A-1 고르기(순수) — P46 D112: 보유 자산 → 활용 방식(대출 문항 없음)', () => {
+  it('첫 방문: 보유 자산 → 활용 방식, 수동·붙여넣기(firstVisit 없음): 보유 자산', () => {
     const p = ensureProfile();
-    expect(pickQuestions(p, 3, { auto: true, firstVisit: true }).map((d) => d.key)).toEqual(['listing.use', 'funding.totalAssetsMan', 'funding.loanChoice']);
-    expect(pickQuestions(p, 3, { auto: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
-    expect(pickQuestions(p, 3).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
+    expect(pickQuestions(p, 3, { auto: true, firstVisit: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'listing.use']);
+    expect(pickQuestions(p, 3, { auto: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
+    expect(pickQuestions(p, 3).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
     expect(conditionDef('listing.use')!.ask!.askWhenDefault).toBe(true);
     // 활용 방식을 사람이 고르면 첫 방문에도 다시 묻지 않는다
     setCondition('listing.use', 'live', 'user');
-    expect(pickQuestions(ensureProfile(), 3, { auto: true, firstVisit: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
+    expect(pickQuestions(ensureProfile(), 3, { auto: true, firstVisit: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
   });
   it('askWhenDefault는 활용 방식 하나뿐(최대 3문항 그대로)', () => {
     expect(['listing.use']).toEqual(
@@ -67,21 +67,18 @@ describe('P41 A-1 고르기(순수)', () => {
 });
 
 describe('P41 A-1 첫 방문 팝업', () => {
-  it('1/3 활용 방식 → 2/3 보유 자산 → 3/3 대출 → 끝 화면 기본값 줄(아파트 · 30평대)과 [바꾸기]', async () => {
+  it('1/2 보유 자산 → 2/2 활용 방식 → 끝 화면 기본값 줄(아파트 · 30평대)과 [바꾸기]', async () => {
     renderDash();
     const p = await popup();
     expect(p.dataset.reason).toBe('first');
-    expect(screen.getByTestId('question-progress').textContent).toBe('1/3');
+    expect(screen.getByTestId('question-progress').textContent).toBe('1/2');
+    expect(title()).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question);
+    fireEvent.click(screen.getByTestId('question-option-r3'));
+    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/2'));
     expect(title()).toBe(conditionDef('listing.use')!.ask!.question);
     // 기본값(실거주)은 고른 것처럼 보이지 않는다
     expect(screen.getByTestId('question-option-live').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByTestId('question-option-jeonse'));
-    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/3'));
-    expect(title()).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question);
-    fireEvent.click(screen.getByTestId('question-option-r3'));
-    await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('3/3'));
-    expect(title()).toBe(conditionDef('funding.loanChoice')!.ask!.question);
-    fireEvent.click(screen.getByTestId('question-option-none'));
     await screen.findByTestId('question-done');
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
     const line = screen.getByTestId('question-done-defaults');
@@ -108,8 +105,6 @@ describe('P41 A-1 첫 방문 팝업', () => {
     // 수동 팝업은 활용 방식(기본값)을 묻지 않는다
     expect(title()).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question);
     fireEvent.click(screen.getByTestId('question-option-r3'));
-    await waitFor(() => expect(title()).toBe(conditionDef('funding.loanChoice')!.ask!.question));
-    fireEvent.click(screen.getByTestId('question-option-none'));
     await screen.findByTestId('question-done');
     // 활용 방식은 아직 기본값이라 줄에 남는다 → 사람이 고르면 줄이 사라진다
     expect(screen.getByTestId('question-done-defaults').textContent).toContain('실거주');
@@ -130,7 +125,9 @@ describe('P41 A-1 첫 방문 팝업', () => {
     });
     const p = await popup();
     expect(p.dataset.reason).toBe('paste');
-    expect(p.dataset.total).toBe('2');
+    expect(p.dataset.total).toBe('1');
     expect(title()).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question);
+    // P46 D111 AI 길 뒤 예산 문항 첫 줄 안내
+    expect(screen.getByTestId('question-budget-ai-note').textContent).toBe('AI는 돈 정보를 받지 않아요. 여기서 직접 넣어 주세요.');
   });
 });

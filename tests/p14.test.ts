@@ -477,7 +477,7 @@ describe('P14 C-1 즐겨찾기', () => {
     expect(reorderIn(list, 'complex:b', 1).map((f) => f.id)).toEqual(['a', 'c', 'b']);
   });
   it('persist v5 migrate: v4에는 favorites가 없으면 빈 배열, 이상한 값은 버림', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(12); // P43 v12
+    expect(ANALYSIS_STORE_VERSION).toBe(13); // P46 v13
     const v4 = {
       listing: { assetTypes: ['apartment'], use: 'live' },
       map: { bjd: '1168011000' },

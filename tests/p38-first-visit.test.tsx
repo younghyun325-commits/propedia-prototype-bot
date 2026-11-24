@@ -63,7 +63,9 @@ describe('P38 C-2 질문 모달', () => {
     fireEvent.click(screen.getByTestId('quick3-use-jeonse'));
     expect(screen.getByTestId('quick3').dataset.step).toBe('2');
     fireEvent.click(screen.getByTestId('quick3-next'));
-    fireEvent.click(screen.getByTestId('quick3-skip'));
+    // P46 D111: ③ 예산은 건너뛸 수 없다 — 구간을 골라야 끝난다
+    expect(screen.queryByTestId('quick3-skip')).toBeNull();
+    fireEvent.click(screen.getByTestId('quick3-range-r1'));
     expect(close).toHaveBeenCalledTimes(1);
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
     // P31 합치기 규칙 그대로(활용 방식을 고르면 P40 '내가 고름')

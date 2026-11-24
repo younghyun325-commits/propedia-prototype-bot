@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 0788dbc6edd0606a8a0fc21ff037df8b54dd5068bc63b3ec8a6f7c4e5b2304b2
+// inputs-sha256: d13d6c1531d0eabcd17d9ea145a413c5e4195f4aec9cd953d4ac5333d55c82c0
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -231,7 +231,9 @@ var MOVE_IN_OPTIONS = [
   { value: "after_1y", label: "1년 뒤" }
 ];
 var PREF_LEVEL_LABEL = { must: "꼭", nice: "있으면 좋음", off: "고르지 않음" };
-var LOAN_LATER = "later";
+var BUDGET_NAME = "집 사는 데 쓸 수 있는 돈";
+var BUDGET_NAME_FIRST = `${BUDGET_NAME}(보유 자산 합계)`;
+var BUDGET_QUESTION = `${BUDGET_NAME_FIRST}은 얼마쯤인가요?`;
 var opts = (rec, order) => (order ?? Object.keys(rec)).map((value) => ({ value, label: rec[value] }));
 var ASSET_OPTIONS = ASSET_RANGES.map((r) => ({ value: r.id, label: assetRangeLabel(r) }));
 var CONDITION_DEFS = [
@@ -335,7 +337,8 @@ var CONDITION_DEFS = [
     unit: "만원",
     kind: "number",
     neededForFit: true,
-    ask: { order: 40, question: "지금 쓸 수 있는 돈은 얼마쯤인가요?", options: ASSET_OPTIONS, allowUnknown: true },
+    // P46 D111: 어떤 길로 들어와도 맨 먼저 묻고 건너뛸 수 없다(구간 5개 + 직접 입력). 화면 이름 "집 사는 데 쓸 수 있는 돈"
+    ask: { order: 5, question: BUDGET_QUESTION, options: ASSET_OPTIONS, allowUnknown: false, allowManual: true },
     aiFill: false,
     llmHint: "현금·예금, 팔 자산, 돌려받을 보증금을 더한 금액이에요."
   },
@@ -390,21 +393,13 @@ var CONDITION_DEFS = [
     llmHint: "자금 구성 도우미에서 고른 가격이에요."
   },
   {
+    // P46 D112: 묻지 않는다(대출은 늘 계산해 파랑으로 보임). 옛 저장값은 지우지 않고 읽기만(설정의 계산 화면이 씀)
     key: "funding.loanChoice",
     group: "loan",
     label: "대출",
     valueLabels: { use: "대출도 봄", none: "대출 없이 봄" },
     kind: "choice",
-    neededForFit: true,
-    ask: {
-      order: 50,
-      question: "대출도 같이 볼까요?",
-      options: [
-        { value: "none", label: "대출 없이 볼래요" },
-        { value: LOAN_LATER, label: "대출도 볼래요" }
-      ],
-      allowUnknown: true
-    },
+    neededForFit: false,
     aiFill: false,
     llmHint: "대출을 함께 볼지예요."
   },
@@ -424,8 +419,8 @@ var CONDITION_DEFS = [
     label: "연소득",
     unit: "만원",
     kind: "number",
-    // 대출을 볼 때 비면 대출 한도를 못 구해 최대 매입가가 없다(노랑). 알맞은 구간이 config에 없어 팝업에서 묻지 않는다
-    neededForFit: true,
+    // P46 D114: 비어 있어도 판정한다(집값 기준 대출 추정). 넣으면 DSR까지 — 색 기준 패널·내 조건 패널에서만 받는다(팝업에서 묻지 않음)
+    neededForFit: false,
     aiFill: false,
     llmHint: "세금을 떼기 전 1년 소득이에요."
   },
@@ -1310,14 +1305,6 @@ function profileFromSections(s, opts2) {
 var NOT_APPLICABLE = "not_applicable";
 var has = (v, x) => Array.isArray(v) && v.includes(x);
 var set = (v) => v !== null && v !== void 0 && !(Array.isArray(v) && v.length === 0);
-var NO_LOAN_KEYS = [
-  "funding.loanTypes",
-  "loanCommon.annualIncomeMan",
-  "loanCommon.existingMortgageMan",
-  "loanCommon.existingCreditLimitMan",
-  "loanCommon.existingOtherMan",
-  "loanCommon.creditScoreBand"
-];
 var DERIVE_RULES = [
   {
     id: "no-apartment",
@@ -1334,15 +1321,9 @@ var DERIVE_RULES = [
     when: (val3) => set(val3("listing.assetTypes")) && !has(val3("listing.assetTypes"), "officetel"),
     value: NOT_APPLICABLE,
     reason: "집 종류에 오피스텔이 없어 오피스텔 면적은 쓰지 않아요."
-  },
-  {
-    id: "no-loan",
-    from: ["funding.loanChoice"],
-    to: [...NO_LOAN_KEYS],
-    when: (val3) => val3("funding.loanChoice") === "none",
-    value: NOT_APPLICABLE,
-    reason: "'대출 없이 봄'을 고르셔서 대출 한도에 쓰는 칸은 묻지 않아요."
   }
+  // P46 D112: 'no-loan'(대출 없이 봄 → 대출 칸 해당 없음) 규칙은 껐다 — 대출을 늘 계산하고 연소득을 넣을 수 있어야 해서.
+  // 이 규칙이 정했던 칸은 persist v13(store/analysis migrateProfileV13)이 빈 칸으로 푼다.
 ];
 var MAX_PASSES = 2;
 var ruleRef = (id) => `rule:${id}`;
@@ -4833,7 +4814,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "0788dbc6edd0" : "dev";
+var MCP_BUNDLE_VERSION = true ? "d13d6c1531d0" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

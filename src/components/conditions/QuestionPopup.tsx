@@ -12,12 +12,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { UNKNOWN_OPTION_LABEL, askAnswerValue, conditionDef, type ConditionDef } from '../../domain/conditionForm';
+import { BUDGET_KEY, UNKNOWN_OPTION_LABEL, askAnswerValue, conditionDef, type ConditionDef } from '../../domain/conditionForm';
 import { defaultsKept, emptyNeeded, pickQuestions, MAX_QUESTIONS } from '../../domain/pickQuestions';
-import type { Patch } from '../../domain/deriveConditions';
-import { applyConditionChanges, ensureProfile, markQuickStart, useConditionProfile } from '../../lib/conditionProfileStore';
-import { closeQuestionPopup, openConditionPanel, skipQuestion, useConditionUi, type PopupReason } from '../../lib/conditionUiStore';
-import { POPUP_COPY } from '../../lib/conditionCopy';
+import { isEmptyField, type Patch } from '../../domain/deriveConditions';
+import { applyConditionChanges, ensureProfile, useConditionProfile } from '../../lib/conditionProfileStore';
+import { closeQuestionPopup, markBudgetPopupClosed, openConditionPanel, skipQuestion, useConditionUi, type PopupReason } from '../../lib/conditionUiStore';
+import { BUDGET_AI_NOTE, POPUP_COPY } from '../../lib/conditionCopy';
+import MoneyInput from '../form/MoneyInput';
 import { useUiPrefs } from '../../store/uiPrefs';
 import StatTile from '../dash/StatTile';
 import Accordion from '../dash/Accordion';
@@ -51,11 +52,14 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
   const [answered, setAnswered] = useState<string[]>([]);
   const [derived, setDerived] = useState<Record<string, Patch>>({});
   const [multi, setMulti] = useState<string[] | null>(null);
+  const [manual, setManual] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
   const close = () => {
     useUiPrefs.getState().setFirstVisitDismissed(true);
+    // P46 D111: 예산이 비어 있으면 이번 세션에는 저절로 다시 열지 않는다(새 세션에는 다시 열림 — 지도 위 띠는 남음)
+    if (isEmptyField(ensureProfile().fields[BUDGET_KEY])) markBudgetPopupClosed();
     closeQuestionPopup();
   };
 
@@ -88,8 +92,14 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
     if (!key) return;
     const r = askAnswerValue(key, picked);
     if (!r) return;
-    const out = applyConditionChanges([{ key, value: r.value, source: 'user' }], 'popup');
-    if (r.loanWanted) markQuickStart(true);
+    answerValue(r.value);
+  };
+
+  /** 값 하나를 '내가 고름'으로 넣고 다음 문항(구간 답·직접 입력 공용) */
+  const answerValue = (value: unknown) => {
+    if (!key) return;
+    const out = applyConditionChanges([{ key, value, source: 'user' }], 'popup');
+    setManual(null);
     setAnswered((a) => (a.includes(key) ? a : [...a, key]));
     setDerived((d) => {
       const next = { ...d };
@@ -171,6 +181,12 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
 
         {!done && def?.ask && (
           <>
+            {/* P46 D111: AI 링크·붙여넣기·연결 코드 뒤 예산 문항이면 첫 줄 안내(AI는 돈 정보를 받지 않음) */}
+            {reason === 'paste' && def.key === BUDGET_KEY && (
+              <p className="mb-2 rounded-control bg-surface px-3 py-2 text-sm text-ink" data-testid="question-budget-ai-note">
+                {BUDGET_AI_NOTE}
+              </p>
+            )}
             <h2 id={titleId} className="text-lg font-bold text-ink" data-testid="question-title">
               {def.ask.question}
             </h2>
@@ -197,10 +213,26 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
                   </button>
                 );
               })}
-              <button type="button" className="w-full rounded-control border border-dashed border-border px-4 py-2.5 text-left text-sm text-ink-sub hover:bg-surface" onClick={unknown} data-testid="question-unknown">
-                {UNKNOWN_OPTION_LABEL}
-              </button>
+              {def.ask.allowUnknown && (
+                <button type="button" className="w-full rounded-control border border-dashed border-border px-4 py-2.5 text-left text-sm text-ink-sub hover:bg-surface" onClick={unknown} data-testid="question-unknown">
+                  {UNKNOWN_OPTION_LABEL}
+                </button>
+              )}
             </div>
+            {def.ask.allowManual && (
+              <div className="mt-3 rounded-control border border-border p-3" data-testid="question-manual">
+                <MoneyInput id="question-manual-input" label={POPUP_COPY.manual} value={manual} onChange={setManual} />
+                <button
+                  type="button"
+                  className="mt-2 rounded-control bg-brand-indigo px-3 py-1 text-sm font-semibold text-white disabled:opacity-40"
+                  disabled={manual === null || !(manual > 0)}
+                  onClick={() => manual !== null && answerValue(manual)}
+                  data-testid="question-manual-next"
+                >
+                  {POPUP_COPY.manualNext}
+                </button>
+              </div>
+            )}
             <div className="mt-4 flex items-center gap-2">
               {idx > 0 && (
                 <button type="button" className="rounded-control px-2 py-1 text-sm text-ink-sub hover:bg-surface" onClick={() => { setMulti(null); setIdx(idx - 1); }} data-testid="question-prev">

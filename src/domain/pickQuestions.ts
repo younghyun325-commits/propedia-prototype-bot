@@ -5,10 +5,11 @@
  *       기본값(default)이 있는 칸은 값이 있어 빈 칸이 아니다(묻지 않음).
  * 순서: ask.order → 같은 order면 비었을 때 노랑·회색이 되는 단지가 많은 항목 먼저(impact, countMatchingComplexes로 센 값) → 키 가나다.
  * 이번 세션에 '잘 모르겠어요'로 넘긴 항목은 자동으로 연 팝업에서 다시 묻지 않는다(수동으로 열면 다시 묻는다).
- * P41 A-1(D62): 첫 방문 자동 팝업(opts.firstVisit)만 기본값인 활용 방식(ask.askWhenDefault)도 묻는다 → 활용 방식 → 보유 자산 → 대출.
+ * P41 A-1(D62): 첫 방문 자동 팝업(opts.firstVisit)만 기본값인 활용 방식(ask.askWhenDefault)도 묻는다.
+ * P46 D111·D112: 보유 자산이 맨 먼저(order 5), 대출 문항은 없앴다 → 첫 방문 = 보유 자산 → 활용 방식 2문항. 예산은 '넘김'과 상관없이 늘 묻는다.
  */
 import type { ConditionKey, ConditionProfile } from '../engine/conditions/types';
-import { CONDITION_DEFS, type ConditionDef } from './conditionForm';
+import { BUDGET_KEY, CONDITION_DEFS, type ConditionDef } from './conditionForm';
 import { isEmptyField } from './deriveConditions';
 
 export const MAX_QUESTIONS = 3;
@@ -54,9 +55,15 @@ export function emptyNeeded(profile: ConditionProfile): ConditionDef[] {
   return CONDITION_DEFS.filter((d) => d.neededForFit && isEmptyField(profile.fields[d.key]));
 }
 
+/** P46 D111 예산(보유 자산 합계)이 비었는지 — 어떤 길로 조건을 채워도 비어 있으면 묻는다 */
+export function budgetEmpty(profile: ConditionProfile): boolean {
+  return isEmptyField(profile.fields[BUDGET_KEY]);
+}
+
 export function pickQuestions(profile: ConditionProfile, max: number = MAX_QUESTIONS, opts: PickOpts = {}): ConditionDef[] {
   const base = opts.firstVisit ? [...defaultAskables(profile), ...emptyNeeded(profile)] : emptyNeeded(profile);
-  const cand = base.filter((d) => !!d.ask && !(opts.auto && opts.skipped?.has(d.key)));
+  // P46 D111: 예산 문항은 '넘김' 목록과 상관없이 늘 묻는다(건너뛸 수 없음)
+  const cand = base.filter((d) => !!d.ask && (d.key === BUDGET_KEY || !(opts.auto && opts.skipped?.has(d.key))));
   const imp = (k: string) => opts.impact?.[k] ?? 0;
   cand.sort((a, b) => a.ask!.order - b.ask!.order || imp(b.key) - imp(a.key) || a.key.localeCompare(b.key));
   return cand.slice(0, Math.max(0, Math.min(max, MAX_QUESTIONS)));

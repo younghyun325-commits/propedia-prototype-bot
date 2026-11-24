@@ -49,8 +49,8 @@ function fresh() {
   });
 }
 
-/** 테스트 전용 고정 자료: 질문 3개만 답한 상태(전세 놓기 · 아파트 20평대 · 10억~20억 구간 · 대출 예) */
-export const QUICK3_FIXTURE: Quick3Answers = { use: 'jeonse', assetTypes: ['apartment'], aptBands: ['20'], assets: { rangeId: 'r3' }, loanWanted: true };
+/** 테스트 전용 고정 자료: 질문 3개만 답한 상태(전세 놓기 · 아파트 20평대 · 10억~20억 구간, P46부터 대출 질문 없음) */
+export const QUICK3_FIXTURE: Quick3Answers = { use: 'jeonse', assetTypes: ['apartment'], aptBands: ['20'], assets: { rangeId: 'r3' } };
 function applyQuick3Fixture() {
   fresh();
   applyConditionChanges(quick3Changes(QUICK3_FIXTURE), 'quick3', { extraSections: (s) => quick3Sections(s, QUICK3_FIXTURE) });
@@ -112,7 +112,9 @@ describe('P31 질문 3개 화면', () => {
     expect(st.listing.use).toBe('jeonse');
     expect(st.regions.band).toBe('20');
     expect(st.funding.totalAssetsMan).toBe(100000);
-    expect(st.funding.loanChoice).toBe('none');
+    // P46 D112: 대출은 묻지 않아 loanChoice를 쓰지 않는다
+    expect(st.funding.loanChoice).toBeUndefined();
+    expect(document.querySelector('[data-testid="quick3-skip"]')).toBeNull();
     expect(st.conditions.sizeBand).toBe('20');
     const f = st.conditionProfile!.fields['funding.totalAssetsMan']!;
     // P40 0-C: 질문에 직접 답한 값은 '내가 고름'(user, 고정)

@@ -11,6 +11,7 @@ import { profileFromSections } from '../src/engine/conditions/profile';
 import { applyDerive } from '../src/domain/deriveConditions';
 import { classifyAll, countByStatus } from '../src/engine/fit';
 import { countDataOf } from './helpers/p31Data';
+import { MCP_BUNDLE_VERSION } from './helpers/mcpBundleVersion';
 
 const ROOT = process.cwd();
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
@@ -63,8 +64,9 @@ describe('P45 바꾸지 않은 것', () => {
       expect(countByStatus(classifyAll(profile, countDataOf(st.sections)).value, null)).toEqual(P44[preset.id as keyof typeof P44]);
     });
 
-  it('MCP 묶음 bundleVersion 0788dbc6edd0 그대로', () => {
+  // P46: 묶음이 의도적으로 바뀌어 버전은 tests/helpers/mcpBundleVersion.ts 한 곳
+  it('MCP 묶음 bundleVersion = 고정한 값', () => {
     const js = fs.readFileSync(path.join(ROOT, 'api', '_lib', 'mcpBundle.js'), 'utf8');
-    expect(js).toMatch(/MCP_BUNDLE_VERSION = true \? "0788dbc6edd0"/);
+    expect(js).toContain(`MCP_BUNDLE_VERSION = true ? "${MCP_BUNDLE_VERSION}"`);
   });
 });

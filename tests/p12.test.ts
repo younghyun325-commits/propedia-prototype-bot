@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 12(P43)', () => expect(ANALYSIS_STORE_VERSION).toBe(12));
+  it('버전은 13(P46)', () => expect(ANALYSIS_STORE_VERSION).toBe(13));
 
   it.each([
     ['apartment', ['apartment']],

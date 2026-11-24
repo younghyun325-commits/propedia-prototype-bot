@@ -7,14 +7,16 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { bundleVersionOf, inputsHash, readBundleStamp, readRepoFile, MCP_BUNDLE_OUT } from '../scripts/mcp/bundle';
+import { MCP_BUNDLE_VERSION } from './helpers/mcpBundleVersion';
 
 const ROOT = process.cwd();
 const code = fs.readFileSync(path.join(ROOT, MCP_BUNDLE_OUT), 'utf8');
 const stamp = readBundleStamp(code)!;
 
 describe('P44 MCP 묶음 그대로', () => {
-  it('bundleVersion 0788dbc6edd0, 원본 해시 = 지금 원본', () => {
-    expect(bundleVersionOf(stamp.hash)).toBe('0788dbc6edd0');
+  // P46: 묶음이 의도적으로 바뀌었다 — 버전은 tests/helpers/mcpBundleVersion.ts 한 곳
+  it('bundleVersion = 고정한 값, 원본 해시 = 지금 원본', () => {
+    expect(bundleVersionOf(stamp.hash)).toBe(MCP_BUNDLE_VERSION);
     expect(inputsHash(stamp.inputs, readRepoFile(ROOT))).toBe(stamp.hash);
   });
   it('묶음 입력·본문에 평형 정보 파일·자료가 없다', () => {

@@ -44,7 +44,7 @@ const has = (v: unknown, x: string): boolean => Array.isArray(v) && v.includes(x
 /** 근거 값이 정해졌는지(규칙은 비어 있는 근거로 정하지 않는다) */
 const set = (v: unknown): boolean => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0);
 
-/** 대출 없이 볼 때 쓰지 않는 칸(대출이 없으면 최대 매입가 = 보유 자산 — regionsModel computedMaxPurchase) */
+/** 대출 없이 볼 때 쓰지 않던 칸(P40~P45 'no-loan' 규칙의 대상. P46부터 규칙은 꺼짐 — 목록은 옮기기·테스트용) */
 export const NO_LOAN_KEYS: readonly ConditionKey[] = [
   'funding.loanTypes',
   'loanCommon.annualIncomeMan',
@@ -71,15 +71,12 @@ export const DERIVE_RULES: readonly DeriveRule[] = [
     value: NOT_APPLICABLE,
     reason: '집 종류에 오피스텔이 없어 오피스텔 면적은 쓰지 않아요.',
   },
-  {
-    id: 'no-loan',
-    from: ['funding.loanChoice'],
-    to: [...NO_LOAN_KEYS],
-    when: (val) => val('funding.loanChoice') === 'none',
-    value: NOT_APPLICABLE,
-    reason: "'대출 없이 봄'을 고르셔서 대출 한도에 쓰는 칸은 묻지 않아요.",
-  },
+  // P46 D112: 'no-loan'(대출 없이 봄 → 대출 칸 해당 없음) 규칙은 껐다 — 대출을 늘 계산하고 연소득을 넣을 수 있어야 해서.
+  // 이 규칙이 정했던 칸은 persist v13(store/analysis migrateProfileV13)이 빈 칸으로 푼다.
 ];
+
+/** P46 D112 꺼 둔 규칙 id(v13 옮기기가 이 규칙이 정한 칸을 푼다) */
+export const RETIRED_RULE_IDS: readonly string[] = ['no-loan'];
 
 /** P31 파생 계산(deriveProfile)이 정하는 칸 — 이 표의 to와 겹치면 안 된다 */
 export const DERIVE_EXTERNAL_KEYS: readonly ConditionKey[] = ['funding.totalAssetsMan', 'price.limit'];

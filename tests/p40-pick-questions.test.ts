@@ -17,20 +17,17 @@ const set = (p: ConditionProfile, key: string, value: unknown) =>
   applyDerive({ ...p, fields: { ...p.fields, [key]: { value, source: 'user', locked: true, confirmed: true, updatedAt: NOW } } }, { now: NOW }).profile;
 
 describe('P40 C-4 pickQuestions', () => {
-  it('첫 방문(조건 없음): 보유 자산 → 대출(기본값이 있는 활용 방식·집 종류·평형대는 묻지 않음)', () => {
+  it('첫 방문(조건 없음, 수동): 보유 자산만(P46 D112 대출 문항 없음, 기본값이 있는 항목은 묻지 않음)', () => {
     const q = pickQuestions(start());
-    expect(q.map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
-    // 연소득은 판정에 필요하지만 물을 구간이 없어 묻지 않는다(빈 칸 목록에는 있음)
-    expect(emptyNeeded(start()).map((d) => d.key)).toContain('loanCommon.annualIncomeMan');
+    expect(q.map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
+    // P46: 연소득은 판정에 꼭 필요하지 않다(비면 집값 기준 대출 추정) — 빈 칸 목록에 없음
+    expect(emptyNeeded(start()).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
   });
-  it('답할 때마다 다시 고른다: 대출 없이 → 연소득 등은 해당 없음, 남는 질문은 줄어든다(늘지 않음)', () => {
+  it('답하면 다시 고른다: 남는 질문은 줄어든다(늘지 않음)', () => {
     let p = start();
-    const n0 = pickQuestions(p).length;
+    expect(pickQuestions(p).length).toBe(1);
     p = set(p, 'funding.loanChoice', 'none');
-    const q1 = pickQuestions(p);
-    expect(q1.map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
-    expect(q1.length).toBeLessThan(n0);
-    expect(emptyNeeded(p).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
+    expect(pickQuestions(p).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
     p = set(p, 'funding.totalAssetsMan', 70000);
     expect(pickQuestions(p)).toEqual([]);
     expect(emptyNeeded(p)).toEqual([]);
@@ -42,20 +39,21 @@ describe('P40 C-4 pickQuestions', () => {
     expect(pickQuestions(p, 10).length).toBeLessThanOrEqual(3);
     expect(pickQuestions(p, 1).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
   });
-  it("'잘 모르겠어요'로 넘긴 항목: 자동 팝업에서는 빼고, 수동 팝업에서는 다시 묻는다", () => {
-    const skipped = new Set(['funding.totalAssetsMan']);
-    expect(pickQuestions(start(), 3, { auto: true, skipped }).map((d) => d.key)).toEqual(['funding.loanChoice']);
-    expect(pickQuestions(start(), 3, { auto: false, skipped }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
+  it("'잘 모르겠어요'로 넘긴 항목: 자동 팝업에서는 빼고 — P46 D111 예산은 넘김 목록과 상관없이 늘 묻는다", () => {
+    const skipped = new Set(['funding.totalAssetsMan', 'listing.use']);
+    expect(pickQuestions(start(), 3, { auto: true, skipped }).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
+    // 첫 방문(기본값인 활용 방식도 물음): 넘긴 활용 방식은 자동에서 빼고, 수동에서는 다시 묻는다
+    expect(pickQuestions(start(), 3, { auto: true, firstVisit: true, skipped }).map((d) => d.key)).toEqual(['funding.totalAssetsMan']);
+    expect(pickQuestions(start(), 3, { auto: false, firstVisit: true, skipped }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'listing.use']);
   });
   it('같은 order면 영향 단지 수 많은 순, 그다음 키 가나다(정렬 규칙 자체)', () => {
-    // 지금 ask 항목은 order가 모두 달라 같은 order를 만든 가짜 정의로 정렬 함수를 본다
-    const p = start();
     const keys = ['funding.totalAssetsMan', 'funding.loanChoice'];
     const imp = impactOf(keys, (k) => ({ byStatus: k === 'funding.loanChoice' ? { yellow: 150, gray: 8 } : { yellow: 0, gray: 0 } }));
     expect(imp).toEqual({ 'funding.loanChoice': 158, 'funding.totalAssetsMan': 0 });
     const orders = CONDITION_DEFS.filter((d) => d.ask).map((d) => d.ask!.order);
     expect(new Set(orders).size).toBe(orders.length);
-    expect(pickQuestions(p, 3, { impact: imp }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'funding.loanChoice']);
+    // P46: 예산이 맨 먼저(order 5) — 첫 방문은 보유 자산 → 활용 방식
+    expect(pickQuestions(start(), 3, { impact: imp, firstVisit: true }).map((d) => d.key)).toEqual(['funding.totalAssetsMan', 'listing.use']);
   });
   it('시나리오 4개는 판정에 필요한 빈 칸이 없어 0문항', () => {
     for (const pr of PRESETS) expect(pickQuestions(start(pr.build().sections)).map((d) => d.key), pr.id).toEqual([]);

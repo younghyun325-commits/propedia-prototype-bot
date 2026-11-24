@@ -44,9 +44,8 @@ describe('P40 C-1 항목 정의', () => {
     for (const d of FIELD_DEFS) expect(conditionDef(d.key)!.aiFill, d.key).toBe(d.allowAi);
   });
   it('판정에 필요한 항목 = 조사 결과(docs/plan/P40-condition-survey.md 5절)', () => {
-    expect(CONDITION_DEFS.filter((d) => d.neededForFit).map((d) => d.key).sort()).toEqual(
-      ['funding.loanChoice', 'funding.totalAssetsMan', 'loanCommon.annualIncomeMan'].sort(),
-    );
+    // P46 D112·D114: 대출은 묻지 않고 늘 계산(연소득이 없으면 집값 기준) → 판정에 꼭 필요한 항목은 예산 하나
+    expect(CONDITION_DEFS.filter((d) => d.neededForFit).map((d) => d.key).sort()).toEqual(['funding.totalAssetsMan']);
   });
   it('문구에 금지어 없음(이름·값 이름·질문·선택지·설명)', () => {
     for (const d of CONDITION_DEFS) {
@@ -64,7 +63,9 @@ describe('P40 C-1 팝업 질문(ask)', () => {
       expect(d.ask!.options.length).toBeGreaterThan(0);
       expect(d.ask!.options.length).toBeLessThanOrEqual(5);
       for (const o of d.ask!.options) expect(chars(o.label), o.label).toBeLessThanOrEqual(12);
-      expect(d.ask!.allowUnknown).toBe(true);
+      // P46 D111: 예산 문항만 '잘 모르겠어요'가 없다(건너뛸 수 없음, 직접 입력 칸이 있음)
+      expect(d.ask!.allowUnknown).toBe(d.key !== 'funding.totalAssetsMan');
+      expect(!!d.ask!.allowManual).toBe(d.key === 'funding.totalAssetsMan');
     }
     const orders = asked.map((d) => d.ask!.order);
     expect(new Set(orders).size).toBe(orders.length);
@@ -72,8 +73,9 @@ describe('P40 C-1 팝업 질문(ask)', () => {
   it('P31 질문 3개 문장·선택지를 옮김(뜻 그대로)', () => {
     expect(conditionDef('listing.use')!.ask!.question).toBe('이 집을 어떻게 쓸 건가요?');
     expect(conditionDef('listing.assetTypes')!.ask!.question).toBe('어떤 집을 찾나요?');
-    expect(conditionDef('funding.totalAssetsMan')!.ask!.question).toBe('지금 쓸 수 있는 돈은 얼마쯤인가요?');
-    expect(conditionDef('funding.loanChoice')!.ask!.question).toBe('대출도 같이 볼까요?');
+    // P46 D111 이름 "집 사는 데 쓸 수 있는 돈(보유 자산 합계)", D112 대출 문항 없음
+    expect(conditionDef('funding.totalAssetsMan')!.ask!.question).toBe('집 사는 데 쓸 수 있는 돈(보유 자산 합계)은 얼마쯤인가요?');
+    expect(conditionDef('funding.loanChoice')!.ask).toBeUndefined();
     expect(conditionDef('listing.use')!.ask!.options.map((o) => o.label)).toEqual(['직접 살 거예요', '전세를 줄 거예요', '월세를 줄 거예요']);
   });
   it('숫자 항목은 이미 있는 구간(ASSET_RANGES)만, 경계가 규칙 숫자와 겹치지 않음. 구간이 없는 숫자 항목은 묻지 않음', () => {
@@ -84,10 +86,10 @@ describe('P40 C-1 팝업 질문(ask)', () => {
     for (const o of assets.options) for (const n of numbersIn(o.label)) expect(set.has(n), `${o.label}: ${n}`).toBe(false);
     for (const d of CONDITION_DEFS) if (d.kind === 'number' && d.key !== 'funding.totalAssetsMan') expect(d.ask, d.key).toBeUndefined();
   });
-  it('답 → 값: 구간은 아래쪽 값, 대출도 볼래요 = 먼저 대출 없이(loanWanted), 여러 개는 선택지 순서', () => {
+  it('답 → 값: 구간은 아래쪽 값, 대출은 묻지 않음(P46), 여러 개는 선택지 순서', () => {
     expect(askAnswerValue('funding.totalAssetsMan', ['r3'])).toEqual({ value: ASSET_RANGES[2]!.lowMan });
-    expect(askAnswerValue('funding.loanChoice', ['later'])).toEqual({ value: 'none', loanWanted: true });
-    expect(askAnswerValue('funding.loanChoice', ['none'])).toEqual({ value: 'none', loanWanted: false });
+    expect(askAnswerValue('funding.loanChoice', ['later'])).toBeNull();
+    expect(askAnswerValue('funding.loanChoice', ['none'])).toBeNull();
     expect(askAnswerValue('regions.band', ['40+', '20'])).toEqual({ value: ['20', '40+'] });
     expect(askAnswerValue('listing.use', ['jeonse'])).toEqual({ value: 'jeonse' });
     expect(askAnswerValue('listing.use', [])).toBeNull();

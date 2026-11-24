@@ -42,6 +42,8 @@ export const SectionsSchema = z.strictObject({
     returningDepositMan: man,
     loanChoice: z.enum(['use', 'none']).optional(),
     loanTypes: z.array(z.enum(['mortgage', 'credit', 'unknown'])).optional(),
+    // P46 "대출 더해 보기"
+    loanEstimate: z.strictObject({ mode: z.enum(['auto', 'fixed']), fixedMan: man }).nullable().optional(),
     mix: z
       .strictObject({
         priceMan: man,

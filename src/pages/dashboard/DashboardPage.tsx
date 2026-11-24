@@ -19,7 +19,9 @@ import { buildChips } from '../../lib/conditionChips';
 import { limitTargetOf } from '../../lib/regionsModel';
 import { useSections } from '../../store/analysis';
 import { FIRST_VISIT_DESC, FIRST_VISIT_TITLE, filledConditionCount } from '../../lib/dashCopy';
-import { openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
+import { budgetPopupClosedThisSession, openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
+import { budgetEmpty } from '../../domain/pickQuestions';
+import { BUDGET_BANNER_ACTION, BUDGET_BANNER_TEXT } from '../../lib/conditionCopy';
 
 /** 질문 3개 모달(지도 위). Esc → 닫기. 다 답하면 닫히고 지도 색이 바뀐다 */
 export function QuestionModal({ onClose }: { onClose: () => void }) {
@@ -93,11 +95,36 @@ function useConditionsEmpty(): boolean {
   return filledConditionCount(buildChips(profile, { dongName: (b) => b, limitTarget: limitTargetOf(sections) })) === 0;
 }
 
+/**
+ * P46 D111 지도 위 고정 띠(상단 바 바로 아래, 지도 영역 위): 예산이 비어 있는 동안만. 닫기 단추 없음.
+ * [넣기]는 팝업을 예산 문항으로 연다. 설정 화면(/settings/*)에는 그리지 않는다(이 페이지에만 있음).
+ */
+export function BudgetBanner() {
+  const profile = useConditionProfile();
+  if (!budgetEmpty(profile)) return null;
+  return (
+    <div role="status" className="flex items-center gap-2 border-b border-warn-border bg-warn-bg px-4 py-1.5 text-sm" data-testid="budget-banner" data-text-budget="budget-banner">
+      <span className="min-w-0 flex-1 text-ink" data-role="summary">
+        {BUDGET_BANNER_TEXT}
+      </span>
+      <button
+        type="button"
+        className="shrink-0 whitespace-nowrap rounded-control border border-primary-border bg-white px-2.5 py-0.5 font-semibold text-primary-ink"
+        onClick={(e) => openQuestionPopup('manual', e.currentTarget)}
+        data-testid="budget-banner-fill"
+      >
+        {BUDGET_BANNER_ACTION}
+      </button>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const loc = useLocation();
   const moved = (loc.state as { moved?: boolean } | null)?.moved === true;
   const dismissed = useUiPrefs((s) => s.firstVisitDismissed);
   const empty = useConditionsEmpty();
+  const noBudget = budgetEmpty(useConditionProfile());
   const popupOpen = useConditionUi((s) => !!s.popup);
   const autoOpened = useConditionUi((s) => s.firstAutoOpened);
   // P41 C-3: 조건 링크(#c=)로 들어오면 미리보기가 먼저다 — 첫 방문 팝업을 그 위에 띄우지 않는다
@@ -106,13 +133,18 @@ export default function DashboardPage() {
 
   // P40 0-C 저절로 열리는 때 1: 첫 방문(조건이 하나도 없음). [나중에]·닫기로 닫으면 uiPrefs에 기억해 다시 저절로 열지 않는다.
   // 같은 실행에서 화면을 다시 그려도 한 번만(firstAutoOpened)
+  // P46 D111: 예산이 비어 있으면 [나중에]로 닫았어도 새 세션마다 다시 연다(같은 세션에서 닫았으면 다시 저절로 열지 않음)
   useEffect(() => {
     const hasLink = typeof window !== 'undefined' && /(^#|&)c=/.test(window.location.hash);
-    if (empty && !dismissed && !popupOpen && !autoOpened && !linkOpen && !hasLink) {
+    if (popupOpen || autoOpened || linkOpen || hasLink) return;
+    if (empty && !dismissed) {
       useConditionUi.setState({ firstAutoOpened: true });
       openQuestionPopup('first', null);
+    } else if (noBudget && !budgetPopupClosedThisSession()) {
+      useConditionUi.setState({ firstAutoOpened: true });
+      openQuestionPopup('budget', null);
     }
-  }, [empty, dismissed, popupOpen, autoOpened, linkOpen]);
+  }, [empty, dismissed, noBudget, popupOpen, autoOpened, linkOpen]);
   useEffect(() => () => useAppLayer.setState({ dashOverlay: null }), []);
   // P39 D-2 '동별' 탭 [질문으로 채우기] = 빈 칸 팝업(수동)
   useEffect(() => {
@@ -124,6 +156,7 @@ export default function DashboardPage() {
   return (
     <DashModeContext.Provider value={true}>
       <MovedNotice moved={moved} />
+      <BudgetBanner />
       <div className="relative flex min-h-0 flex-1 flex-col" data-testid="dashboard">
         <Map />
       </div>

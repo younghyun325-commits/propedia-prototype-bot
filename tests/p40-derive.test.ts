@@ -35,8 +35,8 @@ const withF = (p: ConditionProfile, key: string, value: unknown, source: 'user' 
 });
 
 describe('P40 C-3 규칙표', () => {
-  it('규칙 3개, 칸 키는 모두 프로필 키, 이유는 한 문장(쉬운 말·금지어 없음·숫자 없음)', () => {
-    expect(DERIVE_RULES.map((r) => r.id)).toEqual(['no-apartment', 'no-officetel', 'no-loan']);
+  it('규칙 2개(P46 D112: no-loan 끔), 칸 키는 모두 프로필 키, 이유는 한 문장(쉬운 말·금지어 없음·숫자 없음)', () => {
+    expect(DERIVE_RULES.map((r) => r.id)).toEqual(['no-apartment', 'no-officetel']);
     for (const r of DERIVE_RULES) {
       for (const k of [...r.from, ...r.to]) expect(FIELD_KEYS, k).toContain(k);
       expect(r.value).toBe(NOT_APPLICABLE);
@@ -80,10 +80,10 @@ describe('P40 C-3 규칙마다', () => {
     expect(r.profile.fields['regions.band']).toMatchObject({ na: true, source: 'derived' });
     expect(ruleOf(r.profile.fields['regions.band'])).toBe('no-apartment');
   });
-  it("대출 없이 봄 → 대출 종류·연소득·기존 대출 3칸·신용점수 해당 없음", () => {
+  it("P46 D112: 대출 없이 봄이어도 대출 칸은 '해당 없음'이 아니다(연소득을 넣을 수 있어야 함)", () => {
     const p = withF(fresh(), 'funding.loanChoice', 'none', 'user');
     const r = applyDerive(p, { now: NOW });
-    for (const k of NO_LOAN_KEYS) expect(r.profile.fields[k], k).toMatchObject({ na: true, source: 'derived', value: null });
+    for (const k of NO_LOAN_KEYS) expect(r.profile.fields[k]?.na, k).toBeUndefined();
   });
   it('사용자·AI 값(user·said·llm)은 바꾸지 않는다', () => {
     for (const src of ['user', 'said', 'llm'] as const) {
@@ -121,7 +121,8 @@ describe('P40 C-3 규칙마다', () => {
   });
   it('근거 칸에 기댄 답에서 정함 칸 목록(패널 "다시 정해져요" 안내)', () => {
     const p = applyDerive(withF(fresh(), 'funding.loanChoice', 'none', 'user'), { now: NOW }).profile;
-    expect(dependentsByRule(p, 'funding.loanChoice').sort()).toEqual([...NO_LOAN_KEYS].sort());
+    // P46 D112: 대출 칸을 정하는 규칙이 없어 기댄 칸 없음
+    expect(dependentsByRule(p, 'funding.loanChoice')).toEqual([]);
     // 집 종류는 기본값이라 근거가 아니다
     expect(dependentsByRule(p, 'listing.assetTypes')).toEqual([]);
     const q = applyDerive(withF(p, 'listing.assetTypes', ['apartment'], 'user'), { now: NOW }).profile;
@@ -138,19 +139,21 @@ describe('P40 C-3 store에서 도는 때(setCondition·붙여넣기·마이그�
     expect(ensureProfile().fields['regions.officetelBand']!.na).toBeUndefined();
     localStorage.clear();
     useAnalysisStore.setState({ ...emptySections(), funding: { loanChoice: 'none' }, conditionProfile: null });
-    expect(ensureProfile().fields['loanCommon.annualIncomeMan']!.na).toBe(true);
+    // P46 D112: 'no-loan' 규칙을 꺼서 대출 칸은 정하지 않는다(옛 loanChoice 값은 그대로)
+    expect(ensureProfile().fields['loanCommon.annualIncomeMan']!.na).toBeUndefined();
   });
   it('setCondition 뒤 돌고, 섹션 계산 숫자는 바뀌지 않는다', () => {
     const before = JSON.stringify({ ...useAnalysisStore.getState().loanCommon, ...useAnalysisStore.getState().funding });
     setCondition('funding.loanChoice', 'none', 'user');
     const p = useAnalysisStore.getState().conditionProfile!;
-    for (const k of NO_LOAN_KEYS) expect(p.fields[k]!.na, k).toBe(true);
+    // P46 D112: 대출 칸은 해당 없음이 되지 않는다(옛 loanChoice 값은 그대로 저장)
+    for (const k of NO_LOAN_KEYS) expect(p.fields[k]?.na, k).toBeUndefined();
     expect(useAnalysisStore.getState().funding.loanChoice).toBe('none');
     expect(JSON.stringify({ ...useAnalysisStore.getState().loanCommon, ...useAnalysisStore.getState().funding, loanChoice: undefined })).toBe(
       JSON.stringify({ ...JSON.parse(before), loanChoice: undefined }),
     );
-    // 다시 그려도(화면 맞추기) 해당 없음이 유지된다
-    expect(ensureProfile().fields['loanCommon.annualIncomeMan']!.na).toBe(true);
+    // 다시 그려도(화면 맞추기) 연소득은 넣을 수 있는 빈 칸
+    expect(ensureProfile().fields['loanCommon.annualIncomeMan']!.na).toBeUndefined();
   });
   it('묶음 바꾸기(applyConditionChanges)의 결과에 규칙표가 정한 칸이 담긴다', () => {
     const out = applyConditionChanges([{ key: 'listing.assetTypes', value: ['officetel'], source: 'user' }], 'chip');

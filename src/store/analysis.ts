@@ -133,6 +133,11 @@ export interface FundingInput {
   mix?: FundingMixInputs;
   /** P15 도우미에서 고른 행(S10·S11이 이 대출로 계산). 고른 행이 표에서 사라져도 지우지 않는다(배너) */
   chosen?: FundingChosen | null;
+  /**
+   * P46 "대출 더해 보기"(색 기준 패널·내 조건 패널이 같은 칸): 파랑(대출을 더하면 맞아요) 계산의 대출 금액.
+   * 'auto' = 집값 기준(연소득이 있으면 소득 반영) 추정, 'fixed' = fixedMan 그대로. 이 브라우저에만 저장(링크·연결 코드·MCP로 나가지 않음).
+   */
+  loanEstimate?: { mode: 'auto' | 'fixed'; fixedMan?: number | null } | null;
 }
 
 /** P15 자금 구성 도우미 화면 입력(이 브라우저에만 저장) */
@@ -420,8 +425,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로) */
-export const ANALYSIS_STORE_VERSION = 12;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로) */
+export const ANALYSIS_STORE_VERSION = 13;
 
 /** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
 export let lastSourceMigration: SourceMigration | null = null;
@@ -528,12 +533,50 @@ export function migrateAnalysisState(
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
     interestAsked: sanitizeInterestAsked(out.interestAsked),
-    conditionProfile: migrateProfileV11(
-      migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
+    conditionProfile: migrateProfileV13(
+      migrateProfileV11(
+        migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
+        version,
+      ),
       version,
     ),
   };
 }
+
+/**
+ * P46 v12 → v13(D112): 꺼 둔 규칙 'no-loan'('대출 없이 봄' → 대출 칸 해당 없음)이 정했던 칸(출처 derived·calcRef rule:no-loan·na)만
+ * 빈 칸으로 푼다(값 null, 출처 기본값). 사람이 정한 칸(user·said·llm)과 funding.loanChoice 값은 건드리지 않는다(옛 값 보존).
+ * 섹션은 바꾸지 않는다(규칙은 섹션에 쓰지 않았음).
+ */
+/** domain/deriveConditions RETIRED_RULE_IDS와 같다(store는 첫 화면 묶음이라 엔진·조건 양식을 가져오지 않는다 — tests/p46-no-loan-question이 같음을 본다) */
+export const V13_RETIRED_RULE_IDS: readonly string[] = ['no-loan'];
+const RETIRED_RULE_IDS = V13_RETIRED_RULE_IDS;
+export function migrateProfileV13(profile: unknown, version: number): unknown {
+  if (profile === null || version >= 13 || typeof profile !== 'object') return profile;
+  const p = profile as Loose;
+  if (!p.fields || typeof p.fields !== 'object') return profile;
+  let freed = 0;
+  const fix = (f: unknown): unknown => {
+    if (!f || typeof f !== 'object') return f;
+    const x = f as Loose;
+    const ref = typeof x.calcRef === 'string' ? x.calcRef : '';
+    if (x.source !== 'derived' || !RETIRED_RULE_IDS.some((id) => ref === `rule:${id}`)) return f;
+    freed += 1;
+    const rest: Loose = { ...x, value: null, source: 'default', locked: false, confirmed: false };
+    delete rest.na;
+    delete rest.calcRef;
+    delete rest.derivedFrom;
+    delete rest.basis;
+    delete rest.why;
+    return rest;
+  };
+  const fields = Object.fromEntries(Object.entries(p.fields as Loose).map(([k, f]) => [k, fix(f)]));
+  lastV13Freed = freed;
+  // 푼 칸이 없으면 같은 객체(다시 만들지 않음)
+  return freed ? { ...p, fields } : profile;
+}
+/** 마지막 v13 옮기기에서 푼 칸 수(테스트·보고용) */
+export let lastV13Freed = 0;
 
 /**
  * P42d v10 → v11: 조건 값 옆 why(AI 추론 까닭). 옛 값에는 why가 없어 값·출처는 그대로이고, 형식이 틀린 why(문자열 아님·60자 넘음·
