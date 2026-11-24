@@ -37,6 +37,7 @@
     "build:rents": "tsx scripts/build-rents.ts",
     "build:rent-ranges": "tsx scripts/build-rent-ranges.ts",
     "import:gosi": "tsx scripts/import-gosi.ts",
+    "import:pages": "tsx scripts/import-pages.ts",
     "diag:jeonse": "tsx scripts/diag/jeonse-ratio.ts",
     "diag:stale": "tsx scripts/diag/stale-compare.ts",
     "gosi:fetch": "tsx scripts/future/gosi-fetch.ts",

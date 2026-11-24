@@ -32,6 +32,7 @@ import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './te
 import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/textBudget';
 import { encodeLink } from '../../src/domain/conditionLink';
 import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
+import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
 export const REVIEW_DIST = 'dist-review';
@@ -339,6 +340,9 @@ async function main(): Promise<void> {
   if (left.length || tmpGone) console.log(`이전 실행이 남긴 것 정리: 프로세스 ${left.length}개${left.length ? `(${left.map((x) => x.pid).join(', ')})` : ''}, 임시 프로필 ${tmpGone}개`);
   const failures: StepFailure[] = [];
   const timings: StepTiming[] = [];
+  // P45 A(D105): 보고서 안 검사 실패도 실패로 센다(절마다 통과·실패 수 + 끝에 보고서 글 검사로 맞춰 봄)
+  const tally = new CheckTally();
+  const runStart = Date.now();
   // P42 p42map: 배경 지도 키가 있는 서버(내가 띄운 npm run dev — 개발 전용 /api/map-config, 빌드·키 관리는 그대로)를 REVIEW_ORIGIN으로 받는다
   const external = mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null;
   if (mode === 'p42map' && !external) throw new Error('REVIEW_ONLY=p42map은 REVIEW_ORIGIN(배경 지도가 있는 서버 주소)이 필요해요');
@@ -496,6 +500,7 @@ async function main(): Promise<void> {
     if (!onlyP28) {
       writeIndex(shots);
       writeLayout(layout);
+      tally.add('LAYOUT.md', layout.length, layout.filter((r) => r.overflow || r.offenders.length).length);
     }
 
     // P28: 시나리오 1, 화면마다 폭 × 패널 상태로 들어가 글자 배율 3단계를 --font-scale로 바꿔 가며 검사
@@ -553,6 +558,7 @@ async function main(): Promise<void> {
     if (runs('p28')) {
       writeReport(path.join(ROOT, 'docs', 'review', 'LAYOUT_P28.md'), p28Markdown(p28), mode);
       const p28Bad = p28.filter((r) => r.overflow || r.offenders.length || r.wrappedTabs.length);
+      tally.add('LAYOUT_P28.md', p28.length, p28Bad.length);
       if (p28Bad.length) {
         process.exitCode = 1;
         console.error(`P28 검사 실패 ${p28Bad.length}건(docs/review/LAYOUT_P28.md)`);
@@ -595,6 +601,7 @@ async function main(): Promise<void> {
       if (writeReport(path.join(ROOT, 'docs', 'review', 'TABS_P28_2.md'), '', mode, () => undefined))
         fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');
       const tabBad = tabRows.filter((r) => r.problems.length);
+      tally.add('TABS_P28_2.md', tabRows.length, tabBad.length);
       if (tabBad.length) {
         process.exitCode = 1;
         console.error(`P28.2 탭 검사 실패 ${tabBad.length}건(docs/review/TABS_P28_2.md)`);
@@ -650,6 +657,8 @@ async function main(): Promise<void> {
       }
       writeReport(path.join(ROOT, 'docs', 'review', 'TERM_P29.md'), termMarkdown(termRows), mode);
       const termBad = termRows.filter((x) => termRowProblem(x));
+      // 열지 못한 단계(step 예외)는 행이 없으니 계획한 수와 비교해 빠진 행도 실패로 센다
+      tally.add('TERM_P29.md', P29_TERM_SHOTS.length, termBad.length + Math.max(0, P29_TERM_SHOTS.length - termRows.length), termBad.map((x) => `${x.screen} ${x.width} ${termRowProblem(x)}`));
       if (termBad.length) {
         process.exitCode = 1;
         console.error(`P29 쉬운 설명 창 검사 실패 ${termBad.length}건(docs/review/TERM_P29.md)`);
@@ -692,6 +701,7 @@ async function main(): Promise<void> {
       }
       writeReport(path.join(ROOT, 'docs', 'review', 'REG_P30.md'), regMarkdown(regRows), mode);
       const regBad = regRows.filter((x) => regRowProblems(x).length);
+      tally.add('REG_P30.md', regRows.length, regBad.length);
       if (regBad.length) {
         process.exitCode = 1;
         console.error(`P30 규제 칩·인스펙터 검사 실패 ${regBad.length}건(docs/review/REG_P30.md)`);
@@ -866,6 +876,7 @@ async function main(): Promise<void> {
       });
       writeReport(path.join(ROOT, 'docs', 'review', 'MAP_P33.md'), p33Markdown(rows), mode);
       const bad = rows.filter((r) => p33RowProblems(r).length);
+      tally.add('MAP_P33.md', rows.length, bad.length);
       if (bad.length) {
         process.exitCode = 1;
         console.error(`P33 지도 표시 캡처 검사 실패 ${bad.length}건(docs/review/MAP_P33.md)`);
@@ -946,6 +957,7 @@ async function main(): Promise<void> {
       });
       writeReport(path.join(ROOT, 'docs', 'review', 'AGE_P34.md'), p33Markdown(rows).replace('# P33 지도 표시 캡처(범례·구역·용도지역·생활 인프라·버스 노선)', '# P34 건물 나이 캡처(색 기준·배지·인스펙터·범례)').replaceAll('REVIEW_ONLY=p33', 'REVIEW_ONLY=p34').replaceAll('p33-*.png', 'p34-*.png'), mode);
       const bad = rows.filter((r) => p33RowProblems(r).length);
+      tally.add('AGE_P34.md', rows.length, bad.length);
       if (bad.length) {
         process.exitCode = 1;
         console.error(`P34 건물 나이 캡처 검사 실패 ${bad.length}건(docs/review/AGE_P34.md)`);
@@ -1072,6 +1084,7 @@ async function main(): Promise<void> {
       }
       writeReport(path.join(ROOT, 'docs', 'review', 'VIEW3D_P35.md'), p35Markdown(rows, perf), mode);
       const bad = rows.filter((r) => p33RowProblems(r).length);
+      tally.add('VIEW3D_P35.md', rows.length + 3, bad.length + Math.max(0, 3 - perf.length));
       if (bad.length || perf.length < 3) {
         process.exitCode = 1;
         console.error(`P35 3D 캡처 검사 실패 ${bad.length}건, 성능 ${perf.length}/3(docs/review/VIEW3D_P35.md)`);
@@ -1207,6 +1220,7 @@ async function main(): Promise<void> {
           });
       writeReport(path.join(ROOT, 'docs', 'review', 'VIEW_P37.md'), p37Markdown(rows, perf, drawn), mode);
       const bad = rows.filter((r) => p33RowProblems(r).length);
+      tally.add('VIEW_P37.md', rows.length + 6, bad.length + Math.max(0, 6 - perf.length));
       if (bad.length || perf.length < 6) {
         process.exitCode = 1;
         console.error(`P37 캡처 검사 실패 ${bad.length}건, 성능 ${perf.length}/6(docs/review/VIEW_P37.md)`);
@@ -1300,6 +1314,7 @@ async function main(): Promise<void> {
       });
       writeReport(path.join(ROOT, 'docs', 'review', 'STACK_P31.md'), p31Markdown(rows), mode);
       const bad = rows.filter((r) => p31StackProblems(r).length);
+      tally.add('STACK_P31.md', rows.length, bad.length);
       if (bad.length) {
         process.exitCode = 1;
         console.error(`P31 지도 위 줄·버튼 겹침 검사 실패 ${bad.length}건(docs/review/STACK_P31.md)`);
@@ -1329,6 +1344,7 @@ async function main(): Promise<void> {
         const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
         fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
         console.log(`[P41-B] ${file} — ${note}${has ? '' : ' · 계획 점선 레이어 없음'}`);
+        tally.add('P41-B 은마 캡처', 1, has ? 0 : 1, has ? [] : [`${file}: 계획 점선 레이어 없음`]);
         if (!has) process.exitCode = 1;
       };
       // 좌측 패널·인스펙터를 접고(앱이 들어올 때 하는 영역 맞추기가 끝난 뒤) 은마 구역 중심으로 옮긴다 — 앱 움직임이 덮으면 한 번 더
@@ -1525,6 +1541,8 @@ async function main(): Promise<void> {
         writeReport(path.join(ROOT, 'docs', 'review', 'TEXT_BUDGET_P38.md'), textBudgetMarkdown(budgets, before), mode);
         writeReport(path.join(ROOT, 'docs', 'review', 'DASH_P38.md'), dashMarkdown(shotRows), mode);
         const ovBad = shotRows.filter((r) => r.overflow || r.overlaps.length);
+        tally.add('TEXT_BUDGET_P38.md', budgets.length, probs.length);
+        tally.add('DASH_P38.md', shotRows.length, ovBad.length);
         if (probs.length || ovBad.length) {
           process.exitCode = 1;
           console.error(`P38 글자 예산 문제 ${probs.length}건, 넘침·겹침 ${ovBad.length}건(docs/review/TEXT_BUDGET_P38.md·DASH_P38.md)`);
@@ -1667,6 +1685,7 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'DONG_P39.md'), md, mode);
       // 동 배지 겹침은 실패가 아니라 보고(F-1 "그래도 겹치면 보고한다") — 이름을 뺀 숫자만으로도 겹친 쌍 수를 표에 적는다
       const bad = rows.filter((r) => r.overflow || r.overlaps.length);
+      tally.add('DONG_P39.md', rows.length + budgets.length, bad.length + probs.length);
       if (probs.length || bad.length) {
         process.exitCode = 1;
         console.error(`P39 글자 예산 문제 ${probs.length}건, 넘침·겹침 ${bad.length}건(docs/review/DONG_P39.md)`);
@@ -1826,6 +1845,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'COND_P40.md'), md, mode);
+      tally.add('COND_P40.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P40 팝업·패널 문제 ${bad.length}건(docs/review/COND_P40.md)`);
@@ -1997,6 +2017,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'AIFILL_P41.md'), md, mode);
+      tally.add('AIFILL_P41.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P41 시트·미리보기·설정 문제 ${bad.length}건(docs/review/AIFILL_P41.md)`);
@@ -2197,6 +2218,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'CONNECT_P42.md'), md, mode);
+      tally.add('CONNECT_P42.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P42 연결 코드 문제 ${bad.length}건(docs/review/CONNECT_P42.md)`);
@@ -2355,6 +2377,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'INFER_P42D.md'), md, mode);
+      tally.add('INFER_P42D.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P42d 추론 화면 문제 ${bad.length}건(docs/review/INFER_P42D.md)`);
@@ -2568,6 +2591,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'INTEREST_P43.md'), md, mode);
+      tally.add('INTEREST_P43.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P43 관심·흐름 카드 문제 ${bad.length}건(docs/review/INTEREST_P43.md)`);
@@ -2756,6 +2780,7 @@ async function main(): Promise<void> {
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'AREA_P44.md'), md, mode);
+      tally.add('AREA_P44.md', combos.length + shots.length, bad.length + shots.filter((x) => x.overflow).length);
       if (bad.length || shots.some((x) => x.overflow)) {
         process.exitCode = 1;
         console.error(`P44 평형 정보 문제 ${bad.length}건(docs/review/AREA_P44.md)`);
@@ -2830,6 +2855,12 @@ async function main(): Promise<void> {
     }
     if (failures.length) console.error(`시간 제한·오류로 실패한 화면 ${failures.length}개:\n${failuresMarkdown(failures)}`);
     else console.log('시간 제한·오류로 실패한 화면 없음');
+    // P45 A(D105): 이번 실행이 쓴 보고서를 다시 읽어 맞춰 보고(글 검사 안전망), 단계 예외 + 검사 실패를 한 줄로
+    reconcileFiles(tally, writtenReports(path.join(ROOT, 'docs', 'review'), mode, runStart));
+    const sum = finalSummary(timings.length, failures.length, tally.failed, Date.now() - runStart);
+    if (tally.failed) console.error(`보고서 안 검사 실패:\n${failureLines(tally).join('\n')}`);
+    console.log(`\n${sum.line}`);
+    if (sum.exitCode) process.exitCode = 1;
   }
 }
 

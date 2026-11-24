@@ -63,7 +63,8 @@ export const MCP_DIST_NEEDLES = [
   'propedia-connect-dev-middleware',
 ];
 
-export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[] }[] = [
+/** re가 있으면 needle 대신 정규식으로 찾는다(보고에는 needle을 적는다) */
+export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]; re?: RegExp }[] = [
   ...[
     '/dev/rules',
     '/dev/calc',
@@ -101,8 +102,10 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'tl-scrubber', why: 'vendor 원본 지도 코드(타임라인)' },
   { needle: '/api/v1/', why: '원본 지도 서버 경로(vendor 코드)' },
   // P9 결정: gosi.json 검수 대기 항목(pending_review)의 page_path는 사람이 원문을 찾는 텍스트 경로로만 남긴다(이미지는 없음, /dev/gosi만 표시)
+  // P45 C-2: 옛 원본 주소 모양(/pages/D…)은 계속 막는다. 새 복사본 경로 /data/pages/D…는 아래 checkPagesDir가 manifest로 본다
   {
     needle: '/pages/D',
+    re: /(?<!\/data)\/pages\/D/,
     why: '원본 /pages/ 원문 쪽 이미지 경로',
     except: ['data/gangnam/gosi.json'],
   },
@@ -131,7 +134,8 @@ export const FORBIDDEN_FILES: { re: RegExp; why: string }[] = [
   { re: /(^|[\\/])data[\\/]dev([\\/]|$)/, why: '개발 데이터 폴더' },
   { re: /(price_backtest|estimate_selection_log|goldset|gosi-review)/i, why: '검수·평가 파일' },
   { re: /(^|[\\/])vendor([\\/]|$)/, why: 'vendor 폴더' },
-  { re: /(^|[\\/])pages[\\/]D\d+/, why: '원본 원문 쪽 이미지' },
+  // P45 C-2: 옛 원본 위치(pages/D…)는 계속 막는다. data/pages/D…는 checkPagesDir가 manifest 목록으로 본다
+  { re: /(^|[\\/])(?<!data[\\/])pages[\\/]D\d+/, why: '원본 원문 쪽 이미지' },
   // P36 고시 PDF 원본은 data-src/raw/gosi/(git 제외)에만 — 배포 묶음에 섞이면 안 된다
   { re: /\.pdf$/i, why: '고시 PDF 원본(data-src/raw/gosi, git·배포 제외)' },
   // P37 F 가상 예시 모드 자료(화면 검사용 빌드 dist-review만)
@@ -172,8 +176,36 @@ export function checkDist(dir: string, opts: { refLayers?: boolean; buildingFile
     const text = fs.readFileSync(f, 'utf8');
     const relPosix = rel.split(path.sep).join('/');
     for (const x of FORBIDDEN_CONTENT)
-      if (text.includes(x.needle) && !x.except?.includes(relPosix))
+      if ((x.re ? x.re.test(text) : text.includes(x.needle)) && !x.except?.includes(relPosix))
         hits.push({ file: rel, why: x.why, needle: x.needle });
+  }
+  hits.push(...checkPagesDir(dir));
+  return hits;
+}
+
+/** P45 C-2 원문 쪽 이미지 복사본 폴더(dist 기준) */
+export const PAGES_DIST_DIR = 'data/pages';
+
+/**
+ * P45 C-2(D106·D107): dist의 data/pages/ 안에는 manifest.json과 manifest `pages[].path`에 적힌 파일만 있어야 한다.
+ * manifest가 없는데 폴더가 있거나, 목록 밖 파일이 있으면 실패.
+ */
+export function checkPagesDir(dir: string): DistHit[] {
+  const root = path.join(dir, ...PAGES_DIST_DIR.split('/'));
+  if (!fs.existsSync(root)) return [];
+  const manifestFile = path.join(root, 'manifest.json');
+  let allowed: Set<string>;
+  try {
+    const m = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as { pages?: { path?: string }[] };
+    allowed = new Set((m.pages ?? []).map((p) => String(p.path ?? '').replace(/^\//, '')));
+  } catch {
+    return [{ file: `${PAGES_DIST_DIR}/manifest.json`, why: '원문 쪽 이미지 폴더에 읽을 수 있는 manifest.json이 없음' }];
+  }
+  const hits: DistHit[] = [];
+  for (const f of walk(root)) {
+    const relPosix = path.relative(dir, f).split(path.sep).join('/');
+    if (relPosix === `${PAGES_DIST_DIR}/manifest.json`) continue;
+    if (!allowed.has(relPosix)) hits.push({ file: relPosix, why: '원문 쪽 이미지 manifest(public/data/pages/manifest.json) 밖의 파일' });
   }
   return hits;
 }

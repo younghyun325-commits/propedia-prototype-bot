@@ -1,0 +1,16 @@
+{
+  "documents": [
+    { "doc_id": "D1", "doc_kind": "gongram", "source_url": null },
+    { "doc_id": "D2", "doc_kind": "plan", "source_url": "https://example.invalid/plan" },
+    { "doc_id": "D8", "doc_kind": "press", "source_url": null },
+    { "doc_id": "D9", "doc_kind": "gongram", "source_url": null }
+  ],
+  "items": [
+    { "doc_id": "D1", "pdf_page": 1 },
+    { "doc_id": "D2", "pdf_page": 12 },
+    { "doc_id": "D8", "pdf_page": 5 },
+    { "doc_id": "D9", "pdf_page": 12 }
+  ],
+  "projects": [{ "doc_id": "D1", "facts": [{ "pdf_page": 2 }], "deadlines": [{ "pdf_page": 1 }], "related_history": [] }],
+  "pending_review": []
+}
