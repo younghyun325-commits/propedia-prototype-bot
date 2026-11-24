@@ -3,7 +3,7 @@
  * useConditionCalc가 classifyAll 결과를 넣고, 지도 핀(S13)·3D(P35 예정)는 selectComplexFitMap으로 읽는다(다시 계산하지 않음).
  */
 import { create } from 'zustand';
-import type { Calc } from '../engine/types';
+import type { Calc, TraceRule } from '../engine/types';
 import type { FitAll, FitStatus } from '../engine/fit';
 
 export interface FitStoreState {
@@ -17,6 +17,22 @@ export function publishFit(fit: Calc<FitAll> | null): void {
 }
 
 export type ComplexFitMap = Record<string, { status: FitStatus; band: string | null }>;
+
+const loanRuleMemo = new WeakMap<FitAll, TraceRule[] | null>();
+/** P46 파랑 계산에 쓴 대출 규칙(범례 "확인 전" 배지). 파랑 계산을 안 했으면 null */
+export function selectLoanRules(state: FitStoreState): TraceRule[] | null {
+  const all = state.fit?.value;
+  if (!all) return null;
+  if (loanRuleMemo.has(all)) return loanRuleMemo.get(all)!;
+  let out: TraceRule[] | null = null;
+  for (const r of Object.values(all.byId))
+    if (r.loan) {
+      out = r.loan.rules;
+      break;
+    }
+  loanRuleMemo.set(all, out);
+  return out;
+}
 
 const memo = new WeakMap<FitAll, ComplexFitMap>();
 const EMPTY: ComplexFitMap = {};

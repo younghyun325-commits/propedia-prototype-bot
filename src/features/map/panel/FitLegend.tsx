@@ -7,7 +7,17 @@
  * P34 E-2 맨 위 "색 기준 [조건 비교 | 건물 나이]"(aria-pressed, uiPrefs mapColorMode). 건물 나이를 고르면 핀·묶음·범례 줄·개수·필터가 모두 나이 기준
  * (lib/ageView ageStyle, config/colors ageStatus). 조건 비교로 돌아오면 P32 상태 그대로(다시 계산하지 않음).
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import Accordion from '../../../components/dash/Accordion'
+import LoanWhatIf from '../../../components/conditions/LoanWhatIf'
+import { useFitStore, selectLoanRules } from '../../../lib/fitStore'
+import {
+  LEGEND_CHIP_HEAD,
+  LEGEND_COLLAPSE_LABEL,
+  LEGEND_EXPAND_LABEL,
+  LOAN_WHATIF_TITLE,
+  legendChipCounts,
+} from '../../../lib/fitLegendCopy'
 import { createPortal } from 'react-dom'
 import { FIT_COLOR_NAME } from '../../../engine/fit'
 import {
@@ -19,6 +29,7 @@ import {
   FIT_LEGEND_SCOPE_GU,
   fitNoLocationNote,
   FIT_NO_BUDGET,
+  FIT_BLUE_RULE_NOTE,
   FIT_STATUSES,
   fitStyle,
 } from '../../../lib/fitView'
@@ -105,8 +116,20 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
   const noBudget = useAppLayer((s) => s.noBudget)
   const line = useAppLayer((s) => s.conditionLine)
   const noLocation = useAppLayer((s) => s.noLocation)
-  // 창이 1024px보다 좁으면(하단 시트 단계) 접힌 채로 시작해 시트와 겹치지 않게
-  const [open, setOpen] = useState(() => typeof window === 'undefined' || (window.innerWidth || 1280) >= 1024)
+  // P46 D-1 접기(uiPrefs fitLegendCollapsed). 아직 정하지 않았으면 지도 영역 폭이 narrow(< 760, P14)일 때 접힌 채로 시작
+  const pref = useUiPrefs((s) => s.fitLegendCollapsed)
+  const setPref = useUiPrefs((s) => s.setFitLegendCollapsed)
+  const [autoNarrow, setAutoNarrow] = useState<boolean | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const hasPoints = points.length > 0
+  useLayoutEffect(() => {
+    if (!hasPoints || autoNarrow !== null) return
+    const vp = panelRef.current?.closest('[data-viewport]')?.getAttribute('data-viewport')
+    setAutoNarrow(vp === 'narrow')
+  }, [hasPoints, autoNarrow])
+  const open = !(pref ?? autoNarrow ?? false)
+  const setOpen = (fn: (v: boolean) => boolean) => setPref(!fn(open))
+  const loanRules = useFitStore(selectLoanRules)
   const [criteria, setCriteria] = useState<HTMLElement | null>(null)
   const mode = useUiPrefs((s) => s.mapColorMode)
   const setMode = useUiPrefs((s) => s.setMapColorMode)
@@ -119,12 +142,40 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
   const aCounts = ageCountsOf(points, bjd)
   const unlocated = noLocationCountOf(noLocation, bjd)
   const top = insets.top + 8 + (overlayH ? overlayH + 8 : 0)
+  if (!open)
+    // P46 D-1 접힌 칩 한 줄: "색 기준 ▸ 초록 n · 파랑 m · 노랑 k"(0 생략) — 누르면 펼침
+    return (
+      <GlassPanel
+        ref={panelRef}
+        className="absolute z-10 p-1 text-xs"
+        style={{ top, left: insets.left + 8, borderRadius: 12 }}
+        data-testid="fit-legend"
+        data-collapsed="1"
+        aria-label="단지 색 범례"
+      >
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-label={LEGEND_EXPAND_LABEL}
+          onClick={() => setOpen(() => true)}
+          className="flex items-center gap-1 whitespace-nowrap rounded-control px-2 py-1 font-semibold text-ink hover:bg-white/70"
+          data-testid="fit-legend-toggle"
+        >
+          <span>{LEGEND_CHIP_HEAD} ▸</span>
+          <span className="font-normal text-ink-sub" data-testid="fit-legend-chip-counts">
+            {mode === 'age' ? COLOR_MODE_LABEL.age : legendChipCounts(counts)}
+          </span>
+        </button>
+      </GlassPanel>
+    )
   return (
     <GlassPanel
+      ref={panelRef}
       className="absolute z-10 w-[min(260px,calc(100%-24px))] p-2 text-xs"
       // P33: 지도 위 표시까지 펼쳐도 아래 패널(하단 시트·인스펙터)과 겹치지 않게 보이는 지도 높이 안에서 스크롤
       style={{ top, left: insets.left + 8, borderRadius: 12, maxHeight: `calc(100% - ${top + insets.bottom + 8}px)`, overflowY: 'auto' }}
       data-testid="fit-legend"
+      data-collapsed="0"
       aria-label="단지 색 범례"
     >
       <div role="group" aria-label={COLOR_MODE_GROUP} className="mb-1.5 flex items-center gap-1" data-testid="color-mode">
@@ -148,10 +199,11 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           type="button"
           className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-ink-sub hover:bg-white"
           aria-expanded={open}
+          aria-label={LEGEND_COLLAPSE_LABEL}
           onClick={() => setOpen((v) => !v)}
           data-testid="fit-legend-toggle"
         >
-          {open ? '접기' : '펴기'}
+          ◂ 접기
         </button>
       </div>
       {open && mode === 'age' && (
@@ -231,6 +283,13 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
                     <span className="flex-1 text-ink">{fitStyle(s).label}</span>
                     <span className="font-semibold text-ink">{counts[s]}곳</span>
                   </button>
+                  {/* P46 D114 파랑이 기대는 대출 규칙 "확인 전" 배지(H-01) */}
+                  {s === 'blue' && loanRules && loanRules.length > 0 && (
+                    <span className="flex flex-wrap items-center gap-1 pl-6 text-ink-muted" data-testid="fit-legend-blue-rules">
+                      {FIT_BLUE_RULE_NOTE}
+                      <RuleMark rules={loanRules} testId="fit-legend-blue-rule-mark" />
+                    </span>
+                  )}
                 </li>
               )
             })}
@@ -263,6 +322,14 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           >
             판정 기준 보기
           </button>
+          {/* P46 D-2 "대출 더해 보기"(기본 접힘, 내 조건 패널과 같은 칸) */}
+          <div className="mt-1.5">
+            <Accordion title={LOAN_WHATIF_TITLE} testId="fit-legend-loan">
+              <div className="p-1.5">
+                <LoanWhatIf testId="legend-loan-whatif" />
+              </div>
+            </Accordion>
+          </div>
         </>
       )}
       {extra}

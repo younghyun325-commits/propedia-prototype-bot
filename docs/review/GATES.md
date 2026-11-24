@@ -59,6 +59,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   `realization.apt.2026` → `realization.house.2026` → `realization.land.2026` → `region.regulated`.
   카드마다 `source_hint`(찾을 법령·기관 이름과 말)가 있다. 원문 찾을 곳(HUMAN_TODO H-01): 10·15 주택시장 안정화 대책 보도자료, 금융위원회 DSR·스트레스 DSR 자료, 소득세법·지방세법.
   가정 5개(`assumption.*`)는 원문이 아니라 Propedia 계산 가정이라 근거(왜 이 만기·금리인지)를 적는다. 고치는 법은 HUMAN_TODO H-01의 3줄(값이 다르면 새 version 행).
+  P46부터 지도 신호등 파랑("대출을 더하면 맞아요")이 이 규칙에 기댄다(`ltv.regulated.no_home`·`cap.price_band`, 연소득을 넣으면 + `dsr.cap.tier1`·`dsr.stress.capital_variable`·`assumption.existing.*` — docs/plan/P46-fit-five.md 2절).
 - 확인 뒤 적을 것:
   ```yaml
   status: confirmed

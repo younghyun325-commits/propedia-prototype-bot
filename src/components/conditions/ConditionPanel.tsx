@@ -24,6 +24,8 @@ import SourceBadge from '../dash/SourceBadge';
 import ConfirmDialog from '../ConfirmDialog';
 import MoneyInput from '../form/MoneyInput';
 import { ConditionChipTools } from './ConditionChipBar';
+import LoanWhatIf from './LoanWhatIf';
+import { LOAN_MOVED_TEXT, LOAN_WHATIF_TITLE } from '../../lib/fitLegendCopy';
 import type { PrefValue } from '../../engine/conditions/fields';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -136,6 +138,30 @@ function Row({ row, open, highlight, onOpen, onClose, dongs, depCount }: {
   depCount: number;
 }) {
   const p = useConditionProfile();
+  // P46 D112: '대출' 줄은 묻지 않는다 — "대출 더해 보기로 옮겼어요" + 그 섹션으로 가는 단추(옛 값은 지우지 않음)
+  if (row.def.key === 'funding.loanChoice')
+    return (
+      <li className="rounded-control px-2 py-2" data-testid={`condition-row-${row.def.key}`} data-source={row.source} data-empty="0" data-na="0" data-highlight="0">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-ink" data-role="name" data-testid="condition-row-label">
+              {row.def.label}
+            </span>
+            <span className="block truncate text-xs text-ink-sub" data-testid="panel-loan-moved">
+              {LOAN_MOVED_TEXT}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="shrink-0 rounded-control border border-border px-2 py-1 text-xs text-ink hover:bg-surface"
+            onClick={() => document.getElementById('panel-loan-whatif')?.focus()}
+            data-testid="panel-loan-goto"
+          >
+            {LOAN_WHATIF_TITLE}
+          </button>
+        </div>
+      </li>
+    );
   const save = (v: unknown) => {
     const before = ensureProfile();
     if (setCondition(row.def.key, v, 'user', 'panel')) {
@@ -340,6 +366,15 @@ export default function ConditionPanel() {
         <div className={`mt-3 ${two ? 'grid grid-cols-[220px_1fr] gap-4' : 'space-y-3'}`}>
           {groupList}
           <ul className="space-y-1" role="tabpanel" aria-label={CONDITION_GROUPS.find((g) => g.id === group)?.label} data-testid="panel-items" data-group={group}>
+            {/* P46 D-2 색 기준 패널과 같은 칸(대출 계산·금액·기존 대출 월 상환액). 연소득은 아래 줄 그대로 */}
+            {group === 'loan' && (
+              <li className="rounded-control border border-border p-2" aria-label={LOAN_WHATIF_TITLE}>
+                <h3 id="panel-loan-whatif" tabIndex={-1} className="mb-1 text-sm font-semibold text-ink focus:outline-none" data-role="name">
+                  {LOAN_WHATIF_TITLE}
+                </h3>
+                <LoanWhatIf testId="panel-loan-whatif" income={false} />
+              </li>
+            )}
             {rows.map((r) => (
               <Row
                 key={r.def.key}

@@ -462,7 +462,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   S02~S11 없이 들어간다(`QUICK_START_OPEN`), 사이드바에 "질문 3개로 시작했어요 — …". "AI 대화로 채우기"는 준비 중(P39). 선호 조건 '꼭'/'있으면 좋음'(D9)·질문 3개 구성(D10)은 잠정 권장안.
 - (P31) `serializeForShare`(engine/conditions/share.ts)는 돈 필드(sensitive)를 늘 뺀다(P39 링크용, 이번에는 함수·테스트만). 상단바 '공유' 버튼은 지금 아무것도 내보내지 않는다(테스트).
 
-- (P32) **단지 조건 비교(신호등)는 src/engine/fit.ts 한 곳**(`classifyComplex`·`classifyAll`, Calc, 순수·메모). 점수·순위·추천이 아니라 판정 기준을 그대로 보여 주는 분류이고 화면 말은 4가지만:
+- (P32, **P46부터 5색** — 아래 P46 줄) **단지 조건 비교(신호등)는 src/engine/fit.ts 한 곳**(`classifyComplex`·`classifyAll`, Calc, 순수·메모). 점수·순위·추천이 아니라 판정 기준을 그대로 보여 주는 분류이고 화면 말은 4가지만:
   초록 "조건에 맞아요" ✓ / 노랑 "확인이 필요해요" ! / 빨강 "조건 밖이에요" ✕ / 회색 "판단할 자료가 없어요" ?(lib/fitView.ts, 색은 config/colors.ts `fitStatus`만). 판정 순서 빨강(가격 fail·'꼭' fail·고른 평형대 거래 없음·
   규제 block) → 회색(추정 없음, 거래 기록이 아예 없는 단지 포함) → 노랑(가격 partial·unknown·'있으면 좋음' fail·C등급·'꼭' 자료 없음·규제 check·예산 없음) → 초록. 가격: 실거주 = 추정 범위 vs
   가격 기준(고정한 가격 기준 → 고정한 검토 가격 → 최대 매입가), 전세·월세 = 추정 하한·상한으로 계산한 필요한 내 돈 vs 보유 자산. 상한 = 기준 → pass, 하한 = 기준 → partial. 평형대 여럿이면 가장 좋은 결과.
@@ -610,7 +610,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P40) **AI 붙여넣기 입구는 함수뿐(lib/pasteFlow.ts `runPasteFlow` → `applyPastedConditions`, D61)**: said·llm만, 돈·대출(conditionForm aiFill false)은 받지 않음, 규칙표 → 빈 칸 → 팝업 + "AI가 n개를 채웠어요 · 답에서 m개를 정했어요 · 남은 질문 k개".
   화면 입구는 P41. 앱은 외부 AI를 부르지 않는다. 화면 검사용 빌드에서만 `window.__propediaPaste`(check:dist가 운영 빌드에서 막음).
 - (P40) 대시보드 지도 위 동 칩 줄 없음(D60, 동은 '동별' 탭·동 배지). verify 시간표 맨 위에 기기 부하 한 줄(시작 전 10초 CPU 코어·초·논리 코어·node·vite 수, 코어 1개분 초과면 "부하 있음") — 목표 시간 판정은 부하 없음 측정으로만.
-- (P41) **첫 방문 팝업은 활용 방식 → 보유 자산 → 대출 3문항**(D62): conditionForm `ask.askWhenDefault`(활용 방식만) + `pickQuestions(…, { firstVisit })` — 첫 방문 자동 팝업만 기본값인 활용 방식을 묻는다.
+- (P41, **P46: 보유 자산 → 활용 방식 2문항** — D112) **첫 방문 팝업은 활용 방식 → 보유 자산 → 대출 3문항**(D62): conditionForm `ask.askWhenDefault`(활용 방식만) + `pickQuestions(…, { firstVisit })` — 첫 방문 자동 팝업만 기본값인 활용 방식을 묻는다.
   끝 화면 "기본값으로 둔 조건: … [바꾸기]"(기본값 항목이 없으면 줄 없음). 고시 추출기 세대수는 "세대"가 붙은 숫자(또는 "세대수 : n")만, 이름표 후보가 없거나 여럿이면 자동 채움 없음(D63, 고정 글자 tests/fixtures/gosi-text).
   사업 숫자 선택 칸 `note`(40자, D64) → 결과 `FutureNumber.note`·카드 숫자 아래·고시 피드 `number_notes`(그 고시를 출처로 쓰는 숫자만, 자료 대기 사업 포함).
 - (P41) **조건 링크 v2 = `#c=2.<base64url>`(src/domain/conditionLink.ts 한 곳, 브라우저 전용 코드 없음 — 서버도 씀, D65)**: 짧은 키(SHORT_KEYS, 바꾸지 않음) → `[값, 출처 s|l|u]`, said·llm·user만(답에서 정함·기본값 안 담음),
@@ -691,6 +691,16 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   규제 연결 D6·D7·D8은 regulationText 한 줄(새 원고 없음). 상세 자리만(근거 창·고시 상세·규제 인스펙터·사업 카드 '개요' 안 "현재 단계 근거" 아래), 대시보드만, 목록 줄에는 없음. 글자 예산 `gosi-plain` 120자.
   모두 "쉬운 설명(검토 전)"(H-52). 문구는 src/lib/gosiPlainCopy.ts. 지도 선택이 없던 고시(D2·D3·D4·DI) 줄은 누르면 근거 창(openDocEvidence).
 - (P45 D110) '이 구역은?' 카드·주변 1km 계획 목록·DI PDF 쪽 이미지는 보류(H-06·WMS 꺼짐, 사람 요약 필요, Node 캔버스 새 패키지 필요).
+- (P46, **V5_PLAN.md가 기준** — D111~D118, docs/plan/P46-fit-five.md) **예산 필수**: 보유 자산(합계, 화면 이름 "집 사는 데 쓸 수 있는 돈")은 첫 방문·질문 3개·AI 링크/붙여넣기/연결 코드 어느 길로 와도
+  비어 있으면 묻는다 — 예산 문항은 '잘 모르겠어요' 없음(구간 5개 + 직접 입력), `pickQuestions`가 넘김과 상관없이 맨 먼저(order 5), AI 길 뒤 첫 줄 "AI는 돈 정보를 받지 않아요…".
+  닫으면 대시보드 지도 위 띠(닫기 없음, `budget-banner` 40자), 같은 세션에는 다시 저절로 열지 않고(sessionStorage 표시 하나) 새 세션에는 다시 연다. **대출 질문은 없다**(conditionForm 대출 칸 `ask` 없음,
+  `neededForFit`은 예산 하나, 규칙표 'no-loan' 끔, persist v13이 그 규칙이 정한 '해당 없음' 칸만 풂, 옛 `loanChoice`는 지우지 않고 설정 계산 화면만 읽음).
+- (P46) **5색 판정**: 초록 "내 돈으로 맞아요"(대출 0으로 가격 pass) · **파랑 "대출을 더하면 맞아요"**(₩, colors.ts `fitStatus.blue` #0b6fc6) · 노랑 · 빨강 · 회색. 순서 빨강(대출을 더해도 fail…) → 회색 → 노랑 → 초록 → 파랑,
+  나열은 초록 · 파랑 · 노랑 · 빨강 · 회색. **파랑은 실거주 아파트이고 가격 기준·검토 가격을 고정하지 않았을 때만**(D115). 대출 추정은 **src/engine/loanFit.ts 한 곳**(지금 엔진 `searchMaxPrice`·`mortgageLimit`·`fundingPlan`과
+  rules.json만, 주택담보대출만): 소득 없음 = LTV·가격 구간만(`mortgageLimit` `dsrSkipped` — 그 단계만 건너뜀), 소득 있음 = DSR까지, 금액 고정 = 그 값(규칙 한도보다 크면 안내). 규칙 null → 파랑 계산 없음 + 안내.
+  입력은 domain/countData `loanFitStateOf`(FitData `loanFit`, 앱·MCP 공용). "대출 더해 보기"(store `funding.loanEstimate`, 색 기준 패널·내 조건 패널 같은 칸 — components/conditions/LoanWhatIf)는 링크·연결 코드·MCP로 나가지 않는다.
+  `countMatchingComplexes` total = 초록 그대로, `byStatus.blue`·`countWithLoan`(초록 + 파랑 — 조건 넓혀 보기·관심 탭 '조건에 맞아요'). 기준값은 tests/helpers/fitBaseline.ts 한 곳(`FIT_BASELINE`·`MCP_GU_BASELINE`·`MCP_BUNDLE_VERSION`).
+  색 기준 패널(FitLegend) 접기 = uiPrefs `fitLegendCollapsed`(null이면 지도 영역 narrow일 때 접힘), 접힌 칩 "색 기준 ▸ 초록 n · 파랑 m · 노랑 k". 문구는 lib/fitView·fitLegendCopy·conditionCopy.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1190,6 +1200,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P44 단지 카드 '평형 정보'(거래된 전용면적·전용면적별 세대수, build:areas 네트워크 없음) + P43 후속(D97 확정)** ← 완료(2026-11-24, 결정 D98~D103 확정(영현 위임), 새 관문 없음, 공급면적은 건축물대장 대기)
 - **P44R K-apt 세대 구성 맞춰 보기(D104) + P29 S13 쉬운 설명 창 검사 고침 + 처음 방문 저장 복구 안내 고침** ← 완료(2026-11-24, 결정 D104 확정(영현 위임), 새 관문 없음)
 - **P45 고시 원문 쪽 이미지 되살리기·고시 "쉽게 말하면"·화면 검사 실패 세기 바로잡기** ← 완료(2026-11-24, 결정 D105~D110 확정(영현 위임), 새 관문 없음 — 원고는 H-52)
+- **P46 예산 필수·대출 질문 없앰·5색(파랑 = 대출을 더하면 맞아요)·색 기준 패널 접기와 대출 더해 보기(V5_PLAN 기준)** ← 완료(2026-11-24, 결정 D111~D118 확정(영현 위임), 새 관문 없음, persist v13)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1897,3 +1908,13 @@ A(D105): review:screens 끝 줄 `단계 n · 단계 예외 a · 검사 실패 b`
 자리 근거 창·고시 상세·규제 인스펙터·사업 카드 '개요' 안(기본 상태에 두면 대청마을 카드 180자 > 160자라서). 글자 gosi-plain 최대 84/120, 한양7차 사업 카드 기본 101/160. D110 '이 구역은?' 카드 등은 보류.
 끝: 테스트 2,789 + 1 건너뜀(+68), lint 0/29, verify 148.9초(부하 1.24코어), review:screens 491단계 1,692.3초 · 단계 예외 0 · 검사 실패 0, 엔트리 30.59·첫 화면 110.00·지도 332.79KB, mcpBundle 198.25KB 그대로(build:mcp --check·mcp:smoke 통과),
 review:expected 변화 0, check:release --preview 막힘 그대로(H-07·H-12·H-52·H-53). 결정 D105~D110 확정(영현 위임), 새 관문 없음. 영현이 넣은 docs/plan/V5_PLAN.md는 P45b 커밋에 넣지 않음(P46a에서).
+
+**2026-11-24 · P46** — 예산 필수·대출 질문 없앰·5색(파랑)·색 기준 패널(V5_PLAN 기준). 시작: 6adc9a7(= origin/main = origin/v3-mcp), 추적 안 된 파일은 영현이 넣은 V5_PLAN.md 하나, 테스트 2,789 + 1 건너뜀·lint 0/29(직접 잼).
+A(D111): 예산 문항 order 5·'잘 모르겠어요' 없음·직접 입력, `pickQuestions`가 넘김과 상관없이 예산을 맨 먼저, AI 링크·붙여넣기·연결 코드(applyLinkConditions·runPasteFlow) 뒤 비면 늘 팝업 + "AI는 돈 정보를 받지 않아요…",
+대시보드 지도 위 띠(닫기 없음, budget-banner 23자/40), 같은 세션 재오픈 없음(sessionStorage)·새 세션 재오픈(reason 'budget'). B(D112): 첫 방문 = 보유 자산 → 활용 방식 2문항, 질문 3개 ③ 대출 줄·건너뛰기 삭제, 'no-loan' 규칙 끔, persist v13(표본 저장값에서 대출 칸 5개 풀림).
+C(D113~D118): engine/loanFit(주담대만, 소득 없음 = dsrSkipped), fit.ts 5색, 파랑 #0b6fc6 ₩(대비 5.12, ΔE2000 최소 17.1 지구단위계획구역, 색약 모의 초록과 28.7), countWithLoan·byStatus.blue, MCP counts.blue·countWithLoan.
+기준값: 시나리오 1 2·25·396·290 → 0·2·22·399·290(초록 2곳이 대출 더해 맞아 파랑, 대출 추정 16억 = 12억 + 주담대 4억이 P45 최대 매입가 16억 1,200만(신용 포함)보다 작아 걸침 3곳 빨강), 2·3·4 그대로(파랑 0), MCP 강남구 0·0·183·240·290.
+D(V5 2-3): FitLegend 접기(uiPrefs fitLegendCollapsed, narrow면 처음 접힘)·칩 한 줄, "대출 더해 보기"(store funding.loanEstimate, 내 조건 패널 '대출 정보'와 같은 칸, LoanWhatIf).
+끝: 테스트 2,846 + 1 건너뜀(새 P46 9파일, 30번 반복 실패 0), lint 0/29, 엔트리 30.59 → 30.79 · 첫 화면 110.00 → 110.24 · 지도 332.79 → 333.30KB, mcpBundle bundleVersion 0788dbc6edd0 → 59bf43facc98(P46a 단계 d13d6c1531d0),
+classifyAll 첫 계산 5~24ms. review:screens P46 절 39건·캡처 10장. 커밋은 stash 1회로 셋으로 나눔(P46a 340bf23 · P46b 5afe1a6 · P46c, 셋 다 verify 통과). 편집 도구 밖 방법으로 고친 저장소 파일 0개.
+해석: 대출 추정에 신용대출은 넣지 않음(상품 선택 필요). 대출 규칙이 확인 전이라 대출을 더하지 못하면 내 돈만으로 부족한 단지는 노랑. 오피스텔은 P10 B-0대로 파랑 없음. 범례 조건 줄의 "최대 매입가"(S09 값)는 그대로 둠(영현 판단 대기).

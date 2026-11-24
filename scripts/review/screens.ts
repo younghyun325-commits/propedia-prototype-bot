@@ -741,7 +741,7 @@ async function main(): Promise<void> {
         await open('baseline', `/analyze/map?bjd=${ex.clusterBjd}&z=13`, 1280, 1, legend, 3000);
         await shot('p32-map-cluster-1280.png');
       });
-      for (const st of ['green', 'yellow', 'red', 'gray'] as const) {
+      for (const st of ['green', 'blue', 'yellow', 'red', 'gray'] as const) {
         const e = ex.byStatus[st];
         if (!e) {
           console.log(`[P32] ${st} 예시 단지 없음(캡처 건너뜀)`);
@@ -1751,11 +1751,10 @@ async function main(): Promise<void> {
             await prep(width, scale, null);
             await open('/', '[data-testid="question-popup"]', 700);
             await combo('팝업 문항', width, scale, 'question-popup');
-            if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/3(P41: 활용 방식 먼저)');
-            // P41 A-1: 첫 방문은 활용 방식 → 보유 자산 → 대출
-            await click('[data-testid="question-option-live"]');
+            if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/2(P46: 예산 먼저)');
+            // P46 D111·D112: 첫 방문은 보유 자산 → 활용 방식(대출 문항 없음)
             await click('[data-testid="question-option-r3"]');
-            await click('[data-testid="question-option-none"]');
+            await click('[data-testid="question-option-live"]');
             await waitFor('[data-testid="question-done"]', 5000);
             await combo('팝업 끝 화면', width, scale, 'question-popup');
           });
@@ -1771,13 +1770,11 @@ async function main(): Promise<void> {
       await step('P40 첫 방문 팝업 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 900);
-        await click('[data-testid="question-option-live"]');
-        await snap('p40-popup-first-q1-1280.png', '첫 방문 2/3(보유 자산 구간, P41: 1/3은 활용 방식)');
+        await snap('p40-popup-first-q1-1280.png', '첫 방문 1/2(집 사는 데 쓸 수 있는 돈 — 구간 5개 + 직접 입력, 잘 모르겠어요 없음, P46)');
         await click('[data-testid="question-option-r3"]');
-        await click('[data-testid="question-option-none"]');
+        await click('[data-testid="question-option-live"]');
         await waitFor('[data-testid="question-done"]', 5000);
-        await click('[data-testid="question-done-reasons"] button', 500);
-        await snap('p40-popup-first-done-1280.png', '끝 화면: 내가 답함 3 · 답에서 정함 6, "답에서 정한 것 보기" 펼침');
+        await snap('p40-popup-first-done-1280.png', '끝 화면: 내가 답함 2 · 답에서 정함 0(P46 대출 규칙 끔), 기본값으로 둔 조건 줄');
       });
       await step('P40 붙여넣기 뒤 팝업', async () => {
         await prep(1280, 1, null, { firstVisitDismissed: true });
@@ -1785,7 +1782,7 @@ async function main(): Promise<void> {
         await evalJs(`window.__propediaPaste([{ key: 'listing.use', value: 'jeonse', said: true }, { key: 'listing.assetTypes', value: ['apartment'], said: false }]); true`);
         await waitFor('[data-testid="question-popup"][data-reason="paste"]', 10_000);
         await sleep(600);
-        await snap('p40-popup-after-paste-1280.png', 'AI 붙여넣기 뒤 남은 질문(1/2) + 안내 "AI가 2개를 채웠어요 · 답에서 1개를 정했어요 · 남은 질문 2개"');
+        await snap('p40-popup-after-paste-1280.png', 'AI 붙여넣기 뒤 남은 질문(1/1 예산 + "AI는 돈 정보를 받지 않아요…") + 안내 "AI가 2개를 채웠어요(추론 1개) · 답에서 1개를 정했어요 · 남은 질문 1개"');
       });
       await step('P40 패널·상단 바·동 칩 없음 캡처', async () => {
         await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
@@ -1798,12 +1795,13 @@ async function main(): Promise<void> {
         await waitFor('[data-testid="condition-panel"]', 10_000);
         await click('[data-testid="panel-group-money"]', 500);
         await snap('p40-panel-money-1280.png', '두 칸, 자산 묶음: 출처 배지 내가 고름·답에서 정함·기본값');
+        // P46 D112 '대출' 줄은 "대출 더해 보기로 옮겼어요" — 근거 안내는 집 종류(답에서 정함 = 오피스텔 면적 해당 없음)로 본다
+        await click('[data-testid="panel-group-home"]', 400);
+        await click('[data-testid="condition-row-listing.assetTypes"] [data-testid="condition-row-edit"]', 600);
+        await snap('p40-panel-edit-derived-hint-1280.png', "집 종류 [바꾸기] + \"이 값을 바꾸면 '답에서 정함' k개도 다시 정해져요\"(P46: 대출 칸은 규칙이 정하지 않음)");
+        await click('[data-testid="panel-editor-cancel"]', 300);
         await click('[data-testid="panel-group-loan"]', 400);
-        await click('[data-testid="condition-row-funding.loanChoice"] [data-testid="condition-row-edit"]', 400);
-        await evalJs(`(() => { const b = [...document.querySelectorAll('[data-testid="panel-editor-funding.loanChoice"] button')].find((x) => x.textContent === '대출 없이 봄'); b && b.click(); return true; })()`);
-        await click('[data-testid="panel-editor-save"]', 600);
-        await click('[data-testid="condition-row-funding.loanChoice"] [data-testid="condition-row-edit"]', 600);
-        await snap('p40-panel-edit-derived-hint-1280.png', "[바꾸기] + \"이 값을 바꾸면 '답에서 정함' k개도 다시 정해져요\"(시나리오 1은 연소득 등을 넣어 두어 비어 있던 2칸), 다시 정해진 칸 강조");
+        await snap('p40-panel-loan-moved-1280.png', "대출 정보 묶음: '대출' 줄 = \"대출 더해 보기로 옮겼어요\" + 같은 칸의 대출 더해 보기 섹션(P46)");
       });
       await step('P40 은마 고시(자료 대기)', async () => {
         await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
@@ -1950,10 +1948,9 @@ async function main(): Promise<void> {
       await step('P41 첫 방문 3문항 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 900);
-        await snap('p41-first-visit-q1-1280.png', '첫 방문 1/3: 활용 방식(기본값이어도 첫 방문에는 묻는다, D62)');
-        await click('[data-testid="question-option-jeonse"]');
         await click('[data-testid="question-option-r3"]');
-        await click('[data-testid="question-option-none"]');
+        await snap('p41-first-visit-q1-1280.png', '첫 방문 2/2: 활용 방식(기본값이어도 첫 방문에는 묻는다, D62 — P46부터 예산 다음)');
+        await click('[data-testid="question-option-jeonse"]');
         await waitFor('[data-testid="question-done-defaults"]', 5000);
         await snap('p41-first-visit-done-defaults-1280.png', '끝 화면: "기본값으로 둔 조건: 아파트 · 30평대 [바꾸기]"');
       });
@@ -2967,6 +2964,203 @@ async function main(): Promise<void> {
       } else console.log(`P45 근거 창·쉽게 말하면 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P46 예산 팝업(첫 방문·AI 링크 뒤)·지도 위 띠 × 900·1280·1440 × 글자 3단계, 5색 범례 펼침·접힘·대출 더해 보기(자동·고정) × 1280·900,
+    //     "왜 이 색이에요?" 초록·파랑 × 1280·900, 시나리오 1 파랑이 있는 동 지도 2D·3D, 캡처 10장
+    if (runs('p46') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const budgets: (AreaMeasure & { state: string })[] = [];
+      const ex = p46Examples();
+      const BLUE_DONG = ex.blue?.bjd ?? '1168011200';
+      /** preset null = 저장값 없음(첫 방문), 'rich' = 시나리오 1 + 보유 자산 30억(초록이 있게) */
+      const prep = async (width: number, scale: number, preset: PresetId | 'rich' | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const state = preset === 'rich' ? richPersistedJson() : preset ? persistedJson(preset) : null;
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', ...prefs }))}); return true; })()`,
+        );
+      };
+      const waitFor = async (sel: string, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`)) && Date.now() - t1 < ms) await sleep(250);
+        if (!(await evalJs<boolean>(`!!document.querySelector('${sel}')`))) throw new Error(`기다린 요소가 없어요: ${sel}`);
+      };
+      const open = async (url: string, sel: string, extra = 800) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitFor(sel);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const click = async (sel: string, wait = 500) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const MAP = '[data-testid="map"][data-map-ready="1"]';
+      const combo = async (state: string, width: number, scale: number, areas: { area: string; max: number | null }[], extraCheck?: () => Promise<string | null>) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const all = await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`);
+        const problems: string[] = [...(r.overflow ? ['가로 넘침'] : [])];
+        for (const a of areas) {
+          const ms = all.filter((m) => m.area === a.area);
+          for (const m of ms) budgets.push({ state: `${state} ${width}×${scale}`, ...m });
+          if (!ms.length) problems.push(`${a.area} 영역 없음`);
+          if (a.max !== null) problems.push(...ms.filter((m) => netChars(m) > a.max!).map((m) => `${m.area} ${netChars(m)}자 > ${a.max}`));
+          problems.push(...budgetProblems(ms).filter((p) => p.kind !== 'total').map((p) => `${p.area} ${p.detail}`));
+        }
+        const w = extraCheck ? await extraCheck() : null;
+        if (w) problems.push(w);
+        combos.push({ state, width, scale, overflow: r.overflow, problems });
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P46] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const QP = TEXT_BUDGET_AREA_MAX['question-popup']!;
+      const BB = TEXT_BUDGET_AREA_MAX['budget-banner']!;
+      const budgetFirst = async () =>
+        (await evalJs<boolean>(`(document.querySelector('[data-testid="question-title"]')?.textContent || '').startsWith('집 사는 데 쓸 수 있는 돈')`)) ? null : '첫 문항이 예산이 아니에요';
+      const noUnknown = async () => ((await evalJs<boolean>(`!!document.querySelector('[data-testid="question-unknown"]')`)) ? "예산 문항에 '잘 모르겠어요'가 있어요" : null);
+      const both = (a: () => Promise<string | null>, b: () => Promise<string | null>) => async () => (await a()) ?? (await b());
+      const AI_LINK = `/#c=${encodeLink({ 'listing.use': { value: 'live', s: 'said' }, 'regions.band': { value: ['30'], s: 'llm' } })}`;
+      for (const width of [900, 1280, 1440])
+        for (const scale of [1, 1.125, 1.25]) {
+          await step(`P46 첫 방문 예산 팝업 ${width}×${scale}`, async () => {
+            await prep(width, scale, null);
+            await open('/', '[data-testid="question-popup"]', 600);
+            await combo('첫 방문 예산 팝업', width, scale, [{ area: 'question-popup', max: QP }], both(budgetFirst, noUnknown));
+            if (width === 900 && scale === 1.25) await snap('p46-900-x1.25.png', '900px·아주 크게: 첫 방문 예산 문항(구간 5개 + 직접 입력, 잘 모르겠어요 없음)');
+          });
+          await step(`P46 AI 링크 뒤 예산 팝업 ${width}×${scale}`, async () => {
+            await prep(width, scale, null, { firstVisitDismissed: true });
+            await open(AI_LINK, '[data-testid="link-preview"]', 600);
+            await click('[data-testid="link-fill"]', 900);
+            await waitFor('[data-testid="question-popup"][data-reason="paste"]', 10_000);
+            await combo('AI 링크 뒤 예산 팝업', width, scale, [{ area: 'question-popup', max: QP }], async () =>
+              (await budgetFirst()) ?? ((await evalJs<boolean>(`!!document.querySelector('[data-testid="question-budget-ai-note"]')`)) ? null : 'AI 안내 줄이 없어요'),
+            );
+          });
+          await step(`P46 지도 위 띠 ${width}×${scale}`, async () => {
+            await prep(width, scale, null);
+            await open('/', '[data-testid="question-popup"]', 500);
+            await click('[data-testid="question-later"]', 600);
+            await waitFor('[data-testid="budget-banner"]', 5000);
+            await combo('지도 위 띠', width, scale, [{ area: 'budget-banner', max: BB }], async () => {
+              const n = await evalJs<number>(`document.querySelectorAll('[data-testid="budget-banner"] button').length`);
+              return n === 1 ? null : `띠 단추가 ${n}개(닫기 없이 [넣기] 하나여야 함)`;
+            });
+          });
+        }
+      const legendUrl = `/?d=${BLUE_DONG}&z=14.6`;
+      for (const width of [1280, 900]) {
+        await step(`P46 범례 펼침·접힘·대출 더해 보기 ${width}`, async () => {
+          await prep(width, 1, 'baseline', { firstVisitDismissed: true, fitLegendCollapsed: false });
+          await open(legendUrl, MAP, 1200);
+          await waitFor('[data-testid="fit-legend-blue"]', 15_000);
+          await combo('범례 펼침(5줄)', width, 1, [], async () => {
+            // 색 줄만(아래 "위치 정보가 없는 단지" 줄도 data-count가 있어 뺀다)
+            const rows = await evalJs<string[]>(
+              `[...document.querySelectorAll('[data-testid="fit-legend"] [data-testid^="fit-legend-"][data-count]')].map((e) => e.getAttribute('data-testid')).filter((t) => /^fit-legend-(green|blue|yellow|red|gray)$/.test(t))`,
+            );
+            return rows.join(',') === 'fit-legend-green,fit-legend-blue,fit-legend-yellow,fit-legend-red,fit-legend-gray' ? null : `범례 줄 순서 ${rows.join(',')}`;
+          });
+          if (width === 1280) await snap('p46-legend-five-1280.png', '5색 범례: 초록 내 돈으로 · 파랑 대출을 더하면(₩, 대출 규칙 확인 전) · 노랑 · 빨강 · 회색');
+          await click('[data-testid="fit-legend-loan-head"]', 500);
+          await combo('대출 더해 보기(자동)', width, 1, []);
+          await click('[data-testid="legend-loan-whatif-mode-fixed"]', 500);
+          await combo('대출 더해 보기(금액 고정)', width, 1, []);
+          if (width === 1280) await snap('p46-loan-panel-1280.png', '대출 더해 보기: [자동(집값 기준) | 금액 고정] · 대출 금액 · 연소득 · 기존 대출 월 상환액');
+          await click('[data-testid="legend-loan-whatif-mode-auto"]', 400);
+          await click('[data-testid="fit-legend-toggle"]', 500);
+          await combo('범례 접힘(칩 한 줄)', width, 1, [], async () =>
+            (await evalJs<string>(`document.querySelector('[data-testid="fit-legend"]')?.getAttribute('data-collapsed') || ''`)) === '1' ? null : '접히지 않았어요',
+          );
+          if (width === 1280) await snap('p46-legend-collapsed-1280.png', '접힌 색 기준 칩: "색 기준 ▸ 초록 n · 파랑 m · 노랑 k"(0 생략)');
+        });
+      }
+      const why = async (preset: PresetId | 'rich', id: string, bjd: string, width: number, label: string, file?: string, note?: string) => {
+        await prep(width, 1, preset, { firstVisitDismissed: true });
+        await open(`/?d=${bjd}&sel=${encodeURIComponent(`cx:${id}`)}`, '[data-testid="dash-sec-fit-head"]', 900);
+        await click('[data-testid="dash-sec-fit-head"]', 600);
+        await combo(`왜 이 색이에요? ${label}`, width, 1, [], async () => {
+          const st = await evalJs<string>(`document.querySelector('[data-testid="fit-why"]')?.getAttribute('data-status') || ''`);
+          const want = label === '파랑' ? 'blue' : 'green';
+          if (st !== want) return `색이 ${st}(기대 ${want})`;
+          const line = await evalJs<boolean>(`!!document.querySelector('[data-testid="fit-why-${want === 'blue' ? 'loan' : 'cash'}"]')`);
+          return line ? null : '계산 줄이 없어요';
+        });
+        if (file) await snap(file, note!);
+      };
+      for (const width of [1280, 900]) {
+        if (ex.blue)
+          await step(`P46 왜 이 색이에요? 파랑 ${width}`, async () =>
+            why('baseline', ex.blue!.id, ex.blue!.bjd, width, '파랑', width === 1280 ? 'p46-why-blue-1280.png' : undefined, '파랑 단지 "왜 이 색이에요?": 내 돈 + 대출 추정 = 볼 수 있는 가격, 방법, 확인 전, "실제 대출 한도는 은행 심사로 정해져요."'),
+          );
+        if (ex.green) await step(`P46 왜 이 색이에요? 초록 ${width}`, async () => why('rich', ex.green!.id, ex.green!.bjd, width, '초록'));
+      }
+      await step('P46 첫 방문·AI 링크·띠 캡처', async () => {
+        await prep(1280, 1, null);
+        await open('/', '[data-testid="question-popup"]', 800);
+        await snap('p46-first-visit-budget-1280.png', '첫 방문 1/2: "집 사는 데 쓸 수 있는 돈(보유 자산 합계)은 얼마쯤인가요?" — 구간 5개 + 직접 입력, 잘 모르겠어요 없음');
+        await click('[data-testid="question-later"]', 700);
+        await snap('p46-budget-banner-1280.png', '닫은 뒤 지도 위 띠: "집 사는 데 쓸 수 있는 돈을 넣어야 색이 정확해져요. [넣기]"(닫기 없음)');
+        await prep(1280, 1, null, { firstVisitDismissed: true });
+        await open(AI_LINK, '[data-testid="link-preview"]', 600);
+        await click('[data-testid="link-fill"]', 900);
+        await waitFor('[data-testid="question-popup"][data-reason="paste"]', 10_000);
+        await snap('p46-ai-link-budget-1280.png', 'AI 링크 적용 뒤 팝업 첫 문항 = 예산 + "AI는 돈 정보를 받지 않아요. 여기서 직접 넣어 주세요."');
+      });
+      await step('P46 파랑이 있는 동 지도 2D·3D', async () => {
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true, fitLegendCollapsed: false });
+        await open(`/?d=${BLUE_DONG}&z=15`, MAP, 1500);
+        await waitMapReady({ colorMode: 'fit', view: '2d' });
+        await snap('p46-map-blue-2d-1280.png', `시나리오 1 파랑이 있는 동(${BLUE_DONG}) 2D: 파랑 핀(₩)`);
+        await prep(1280, 1, 'baseline', { firstVisitDismissed: true, fitLegendCollapsed: false });
+        await open(`/?d=${BLUE_DONG}&z=15.5&v=3d`, MAP, 1500);
+        await waitMapReady({ colorMode: 'fit', view: '3d', building: BLUE_DONG });
+        await sleep(800);
+        await snap('p46-map-blue-3d-1280.png', `같은 동 3D: 단지 건물 색 = 핀과 같은 파랑`);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const planned = 27 + 8 + (ex.blue ? 2 : 0) + (ex.green ? 2 : 0);
+      const md = [
+        '# P46 예산 필수·5색·색 기준 패널',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p46`)가 잰다. 캡처는 docs/screens/review/p46-*.png(git에 넣지 않음).',
+        `검사: 첫 방문 예산 팝업·AI 링크 뒤 예산 팝업·지도 위 띠 × 900·1280·1440 × 글자 3단계 = 27건 + 범례(펼침·대출 자동·고정·접힘) × 1280·900 = 8건 + "왜 이 색이에요?" 파랑·초록 × 1280·900 = 4건, 모두 ${planned}건.`,
+        `예시 단지: 파랑 ${ex.blue ? `\`${ex.blue.id}\`(시나리오 1)` : '없음'} · 초록 ${ex.green ? `\`${ex.green.id}\`(시나리오 1 + 보유 자산 30억)` : '없음'}. 글자 예산 question-popup ${QP}자 · budget-banner ${BB}자(이름 제외).`,
+        '',
+        '| 상태 | 폭 | 글자 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 글자 수(공백 제외, 이름 제외)',
+        '',
+        '| 상태 | 영역 | 글자 | 이름 글자 |',
+        '|---|---|---:|---:|',
+        ...budgets.map((b) => `| ${b.state} | ${b.area} | ${netChars(b)} | ${b.nameChars} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'FIT_P46.md'), md, mode);
+      tally.add('FIT_P46.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+        process.exitCode = 1;
+        console.error(`P46 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/FIT_P46.md)`);
+      } else console.log(`P46 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {
@@ -3656,6 +3850,31 @@ export function p31ShotFile(r: Pick<P31StackRow, 'width' | 'scale' | 'inspector'
   return null;
 }
 /** 0곳 캡처용 저장값: 시나리오 1 + 관심 동 대치동만(시나리오 1 최대 매입가로 대치동 30평대 0곳) */
+/** P46 초록 예시용 저장값: 시나리오 1 + 보유 자산 30억(내 돈만으로 맞는 단지가 있게) */
+function richSections() {
+  const sec = presetById('baseline').build().sections;
+  return { ...sec, funding: { ...sec.funding, totalAssetsMan: 300000 } };
+}
+function richPersistedJson(): string {
+  const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown>; version: number };
+  const funding = { ...(st.state.funding as Record<string, unknown>), totalAssetsMan: 300000 };
+  return JSON.stringify({ ...st, state: { ...st.state, funding, conditionProfile: null } });
+}
+/** P46 "왜 이 색이에요?" 예시: 파랑 = 시나리오 1, 초록 = 시나리오 1 + 보유 자산 30억(위치가 있는 단지) */
+function p46Examples(): { blue: { id: string; bjd: string } | null; green: { id: string; bjd: string } | null } {
+  const located = new Set(
+    (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complexes.json'), 'utf8')) as { complexes: { complex_id: string; lat: number | null }[] }).complexes
+      .filter((c) => c.lat !== null)
+      .map((c) => c.complex_id),
+  );
+  const pick = (sec: ReturnType<ReturnType<typeof presetById>['build']>['sections'], status: FitStatus) => {
+    const all = classifyAll(profileFromSections(sec, { now: new Date().toISOString(), batchId: 'review' }), countDataOf(sec)).value;
+    const id = Object.keys(all.byId).find((k) => all.byId[k]!.status === status && located.has(k));
+    return id ? { id, bjd: all.meta[id]!.bjd } : null;
+  };
+  return { blue: pick(presetById('baseline').build().sections, 'blue'), green: pick(richSections(), 'green') };
+}
+
 /** P32 캡처용 예시 단지(색마다 하나, 위치가 있는 단지). 기준 시나리오에서 찾고, 빨강이 없으면 한양7 */
 function p32Examples(): { byStatus: Partial<Record<FitStatus, { preset: PresetId; id: string; bjd: string }>>; clusterBjd: string } {
   const byStatus: Partial<Record<FitStatus, { preset: PresetId; id: string; bjd: string }>> = {};
