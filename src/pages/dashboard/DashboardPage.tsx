@@ -22,6 +22,7 @@ import { FIRST_VISIT_DESC, FIRST_VISIT_TITLE, filledConditionCount } from '../..
 import { budgetPopupClosedThisSession, openAiSheet, openQuestionPopup, useConditionUi } from '../../lib/conditionUiStore';
 import { budgetEmpty } from '../../domain/pickQuestions';
 import { BUDGET_BANNER_ACTION, BUDGET_BANNER_TEXT } from '../../lib/conditionCopy';
+import StationMigratedNotice from '../../components/conditions/StationMigratedNotice';
 
 /** 질문 3개 모달(지도 위). Esc → 닫기. 다 답하면 닫히고 지도 색이 바뀐다 */
 export function QuestionModal({ onClose }: { onClose: () => void }) {
@@ -157,6 +158,7 @@ export default function DashboardPage() {
     <DashModeContext.Provider value={true}>
       <MovedNotice moved={moved} />
       <BudgetBanner />
+      <StationMigratedNotice />
       <div className="relative flex min-h-0 flex-1 flex-col" data-testid="dashboard">
         <Map />
       </div>

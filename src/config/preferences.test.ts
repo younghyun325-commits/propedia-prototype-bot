@@ -3,8 +3,8 @@ import * as prefModule from './preferences';
 import { EDUCATION_IDS, PREFERENCES, PREFERENCE_CATEGORIES } from './preferences';
 
 describe('선호 조건 설정', () => {
-  it('P17: 판정 가능 10개(교육 5개 추가), 판정 준비 중 5개(어린이집·유치원은 자료 확보 전)', () => {
-    expect(PREFERENCES.filter((p) => p.judgeable)).toHaveLength(10);
+  it('P17·P47: 판정 가능 9개(P47 역 조건 두 개 → 역 가까움 하나), 판정 준비 중 5개(어린이집·유치원은 자료 확보 전)', () => {
+    expect(PREFERENCES.filter((p) => p.judgeable)).toHaveLength(9);
     expect(PREFERENCES.filter((p) => !p.judgeable).map((p) => p.label)).toEqual([
       'GTX 인접',
       '광역버스 정류장',

@@ -81,6 +81,9 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
   const edu = gangnamLoaders.complexEducation.useData(wantCount);
   const adj = gangnamLoaders.bjdAdjacency.useData(wantCount);
   const regs = regulationsLoader.useData(wantCount);
+  // P47 역 가까움·신축·준신축 판정 자료
+  const station = gangnamLoaders.complexStation.useData(wantCount);
+  const cb = gangnamLoaders.complexBuildings.useData(wantCount);
   const oc = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oe = gangnamLoaders.officetelEstimates.useData(needOffi);
   const or = gangnamLoaders.officetelRentCompare.useData(needOffi);
@@ -94,6 +97,8 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
     settled(gosi.status) &&
     settled(edu.status) &&
     settled(regs.status) &&
+    settled(station.status) &&
+    settled(cb.status) &&
     view.status !== 'loading' &&
     (!needOffi || (oc.status === 'ready' && oe.status === 'ready' && settled(or.status)));
 
@@ -141,10 +146,12 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
               education: edu.data ?? null,
               officetel: needOffi && oc.data && oe.data ? { complexes: oc.data, estimates: oe.data, rents: or.data ?? null } : null,
               regulations: regs.data ?? null,
+              station: station.data ?? null,
+              buildings: cb.data ?? null,
             },
           })
         : null,
-    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data, regs.data],
+    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data, regs.data, station.data, cb.data],
   );
   const count = useMemo(() => (data ? countMatchingComplexes(profile, data) : null), [data, profile]);
   // P32 단지 상태(같은 classifyAll 결과 — countMatchingComplexes 안에서 이미 계산해 메모에 있음)

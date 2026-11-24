@@ -58,7 +58,7 @@ describe('P42d why', () => {
   });
   it('돈 칸은 basis와 상관없이 버린다', () => {
     for (const basis of ['said', 'inferred'])
-      expect(acceptAiField('funding.totalAssetsMan', { value: 50000, basis, why: '집 판다고 해서' })).toEqual({ entry: null, dropped: ['not_allowed'] });
+      expect(acceptAiField('funding.totalAssetsMan', { value: 50000, basis, why: '집 판다고 해서' })).toEqual({ key: 'funding.totalAssetsMan', entry: null, dropped: ['not_allowed'] });
     expect(acceptAiField('loanCommon.annualIncomeMan', { value: 9000 }).dropped).toEqual(['not_allowed']);
   });
 });

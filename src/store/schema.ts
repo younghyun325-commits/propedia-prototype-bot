@@ -34,6 +34,9 @@ export const SectionsSchema = z.strictObject({
       .optional(),
     academyExclude: z.boolean().optional(),
     levels: z.record(z.string(), z.literal('nice')).optional(),
+    // P47 '역 가까움' 기준(m)·옛 역 조건 옮김 안내
+    stationM: z.number().positive().optional(),
+    stationMigrated: z.boolean().optional(),
   }),
   funding: z.strictObject({
     totalAssetsMan: man,

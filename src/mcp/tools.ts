@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { CONDITION_GROUPS, conditionLabel, toFormSchema, type FormSchema } from '../domain/conditionForm';
 import { DROP_REASON_TEXT, conditionLinkUrl, type DropReason, type LinkEntry } from '../domain/conditionLink';
-import { acceptAiField } from '../domain/conditionEntry';
+import { acceptAiField, putEntry } from '../domain/conditionEntry';
 import { complexFacts, countForEntries, dongOptions, type ComplexFacts, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 
@@ -108,8 +108,9 @@ export function fieldsToEntries(fields: FieldsInput): { entries: Record<string, 
   for (const [key, f] of Object.entries(fields)) {
     // P42d 공통 검사(domain/conditionEntry acceptAiField — 붙여넣기와 같은 함수): basis·옛 said·why, 비워 둔 칸은 넣지 않음
     const r = acceptAiField(key, f);
-    for (const reason of r.dropped) drop(key, reason);
-    if (r.entry) entries[key] = r.entry;
+    for (const reason of r.dropped) drop(r.key, reason);
+    // P47 D121 옛 선호 id(역세권 5분·10분)도 받아 '역 가까움'으로, 둘이면 더 강한 쪽
+    if (r.entry) putEntry(entries, r.key, r.entry);
   }
   return { entries, dropped };
 }

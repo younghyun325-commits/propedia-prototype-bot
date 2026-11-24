@@ -204,7 +204,7 @@ const SENTINEL: AnalysisSections = {
     sizeMode: 'size',
     sizeBand: '30',
     regions: ['11680'],
-    preferences: ['station_10min'],
+    preferences: ['station_near'],
   },
   listing: { assetTypes: ['apartment', 'officetel'], use: 'jeonse' },
   preferences: {
@@ -212,6 +212,7 @@ const SENTINEL: AnalysisSections = {
       { key: 'elementary', threshold: 400 },
       { key: 'academy', threshold: 200 },
     ],
+    stationM: 700,
   },
   funding: {
     cashMan: 987654,

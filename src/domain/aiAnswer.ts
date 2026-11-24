@@ -10,7 +10,7 @@
  * 붙여 넣은 글은 저장하지 않는다 — 이 함수는 읽기만 하고, 읽은 조건 값만 돌려준다.
  */
 import { DROP_REASON_TEXT, extractLinkPayload, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
-import { acceptAiField } from './conditionEntry';
+import { acceptAiField, putEntry } from './conditionEntry';
 
 export const AI_ANSWER_MAX = 20_000;
 export const AI_FENCE = 'propedia';
@@ -69,8 +69,9 @@ export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver }
     if (key === 'v') continue;
     // P42d 공통 검사(domain/conditionEntry acceptAiField — MCP와 같은 함수): basis·옛 said·why
     const r = acceptAiField(key, raw, opts);
-    for (const reason of r.dropped) out.dropped.push({ key, reason });
-    if (r.entry) out.entries[key] = r.entry;
+    for (const reason of r.dropped) out.dropped.push({ key: r.key, reason });
+    // P47 D121 옛 선호 id는 r.key(지금 키)로, 둘이 한 키로 모이면 더 강한 쪽
+    if (r.entry) putEntry(out.entries, r.key, r.entry);
   }
   return out;
 }

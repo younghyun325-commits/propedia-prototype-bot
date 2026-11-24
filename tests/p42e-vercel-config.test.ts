@@ -35,7 +35,7 @@ describe('P42e vercel.json includeFiles', () => {
   it('includeFiles는 256자 이하', () => {
     expect(glob().length).toBeLessThanOrEqual(256);
   });
-  it('서버가 읽는 16개 파일을 모두 덮는다', () => {
+  it('서버가 읽는 파일(P47부터 17개 — complex-station.json)을 모두 덮는다', () => {
     for (const r of rels) expect(minimatch(`public/data/${r}`, glob()), r).toBe(true);
   });
   it('H-54 건물 파일(gangnam/buildings/)·원본 지도 스냅샷(map/)은 넣지 않는다', () => {
@@ -48,7 +48,7 @@ describe('P42e vercel.json includeFiles', () => {
     const bytes = files.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0);
     expect(bytes).toBeLessThan(50 * 1024 * 1024);
   });
-  it('서버가 읽는 16개 파일은 모두 git에 있다(배포에 올라감)', () => {
+  it('서버가 읽는 파일은 모두 git에 있다(배포에 올라감)', () => {
     const all = new Set(tracked());
     for (const r of rels) expect(all.has(`public/data/${r}`), r).toBe(true);
     for (const r of rels) expect(r.startsWith('gangnam/buildings/'), r).toBe(false);

@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 13(P46)', () => expect(ANALYSIS_STORE_VERSION).toBe(13));
+  it('버전은 14(P47)', () => expect(ANALYSIS_STORE_VERSION).toBe(14));
 
   it.each([
     ['apartment', ['apartment']],
@@ -112,10 +112,12 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
     const opp = (s as { opportunity: Record<string, unknown> }).opportunity;
     expect(opp).not.toHaveProperty('use');
     const c = (s as { conditions: { preferences: string[] } }).conditions;
-    expect(c.preferences).toEqual(['station_10min']);
+    // P47 v14 D121: 옛 역 조건(역세권 10분)은 '역 가까움'으로 옮기고 한 번 안내
+    expect(c.preferences).toEqual(['station_near']);
     // P17 v7: 옛 id 배열은 기본 기준으로 바뀐다(초품아 300m)
     expect((s as { preferences: unknown }).preferences).toEqual({
       education: [{ key: 'elementary', threshold: 300 }],
+      stationMigrated: true,
     });
     const r = (s as { recent: { sections: { listing: unknown } }[] }).recent[0]!;
     expect(r.sections.listing).toEqual({ assetTypes: ['apartment', 'officetel'], use: 'jeonse' });

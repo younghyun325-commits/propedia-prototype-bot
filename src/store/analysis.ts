@@ -25,6 +25,7 @@ import type { ScreenId } from '../screens';
 import type { MoveIn } from '../engine/conditions/fields';
 import type { ConditionProfile } from '../engine/conditions/types';
 import { migrateProfileSources, type SourceMigration } from '../domain/conditionSources';
+import { LEGACY_PREF_IDS, currentPrefId, isLegacyPrefKey, strongerPrefEntry } from '../domain/legacyPrefs';
 import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
 import {
@@ -111,6 +112,10 @@ export interface PreferencesInput {
   academyExclude?: boolean;
   /** P31 선호 조건 단계: '있으면 좋음'인 항목만 저장(없으면 '꼭'). 지역 판정은 '꼭'만 셈 */
   levels?: Record<string, 'nice'>;
+  /** P47 D119 '역 가까움' 기준(m, config/station.ts 칩 — 화면 기본값 500). 없으면 기본값 */
+  stationM?: number;
+  /** P47 D121 옛 역 조건(5분·10분)을 옮겼다는 안내를 아직 안 봤음(보거나 [바꾸기]를 누르면 지움) */
+  stationMigrated?: boolean;
 }
 
 /** P12 A-3 화면 이동 보조: "매물 조건에서 바꾸기"로 S01에 간 뒤 돌아갈 화면 */
@@ -425,8 +430,8 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로) */
-export const ANALYSIS_STORE_VERSION = 13;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번) */
+export const ANALYSIS_STORE_VERSION = 14;
 
 /** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
 export let lastSourceMigration: SourceMigration | null = null;
@@ -526,22 +531,73 @@ export function migrateAnalysisState(
   version: number,
   educationIds: readonly string[] = EDUCATION_IDS,
 ): Loose {
-  const out = migrateToV7(persisted, version, educationIds);
+  const out7 = migrateToV7(persisted, version, educationIds);
+  // P47 v13 → v14: 옛 역 조건(5분·10분) → '역 가까움' 500m(지금 상태와 최근 분석 스냅샷 모두)
+  const out = version >= 14 ? out7 : migrateStationSectionsV14(out7, true);
+  if (version < 14 && Array.isArray(out.recent))
+    out.recent = (out.recent as Loose[]).map((r) => (r && typeof r === 'object' && r.sections && typeof r.sections === 'object' ? { ...r, sections: migrateStationSectionsV14(r.sections as Loose, false) } : r));
   return {
     ...out,
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
     interestAsked: sanitizeInterestAsked(out.interestAsked),
-    conditionProfile: migrateProfileV13(
-      migrateProfileV11(
-        migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
+    conditionProfile: migrateProfileV14(
+      migrateProfileV13(
+        migrateProfileV11(
+          migrateProfileV10(version >= 9 && out.conditionProfile && typeof out.conditionProfile === 'object' ? out.conditionProfile : null, version),
+          version,
+        ),
         version,
       ),
       version,
     ),
   };
 }
+
+/**
+ * P47 v13 → v14(D121) 섹션: conditions.preferences의 옛 역 id(station_5min·station_10min) → station_near 하나.
+ * '있으면 좋음'(levels)은 옛 id 중 하나라도 '꼭'(levels에 없음)이면 '꼭', 모두 '있으면 좋음'이면 '있으면 좋음'.
+ * 기준은 기본 500m(분 → 미터 대응표 없음). 옮겼으면 notice가 참일 때 preferences.stationMigrated(한 번 안내).
+ */
+export function migrateStationSectionsV14(s: Loose, notice: boolean): Loose {
+  const cond = s.conditions && typeof s.conditions === 'object' ? (s.conditions as Loose) : null;
+  const prefs = Array.isArray(cond?.preferences) ? (cond!.preferences as unknown[]).filter((x): x is string => typeof x === 'string') : null;
+  if (!cond || !prefs) return s;
+  const old = prefs.filter((id) => LEGACY_PREF_IDS[id]);
+  if (!old.length) return s;
+  const p = s.preferences && typeof s.preferences === 'object' ? { ...(s.preferences as Loose) } : {};
+  const levels = p.levels && typeof p.levels === 'object' ? { ...(p.levels as Record<string, unknown>) } : {};
+  const anyMust = old.some((id) => levels[id] !== 'nice');
+  const next = [...new Set(prefs.map(currentPrefId))];
+  for (const id of old) delete levels[id];
+  if (!anyMust) levels[STATION_ID] = 'nice';
+  else delete levels[STATION_ID];
+  if (Object.keys(levels).length) p.levels = levels;
+  else delete p.levels;
+  if (notice) p.stationMigrated = true;
+  return { ...s, conditions: { ...cond, preferences: next }, preferences: p };
+}
+
+/** P47 v13 → v14(D121) 조건 프로필: 'pref.station_5min'·'pref.station_10min' 칸 → 'pref.station_near'(더 강한 값, 출처는 그 칸 그대로) */
+export function migrateProfileV14(profile: unknown, version: number): unknown {
+  if (profile === null || version >= 14 || typeof profile !== 'object') return profile;
+  const p = profile as Loose;
+  if (!p.fields || typeof p.fields !== 'object') return profile;
+  const fields = { ...(p.fields as Loose) };
+  const olds = Object.keys(fields).filter(isLegacyPrefKey);
+  if (!olds.length) return profile;
+  let merged: { value: unknown } | undefined;
+  for (const k of olds) {
+    const f = fields[k] as { value: unknown } | undefined;
+    if (f && typeof f === 'object') merged = strongerPrefEntry(merged, f);
+    delete fields[k];
+  }
+  const key = `pref.${STATION_ID}`;
+  if (merged) fields[key] = strongerPrefEntry(fields[key] as { value: unknown } | undefined, merged);
+  return { ...p, fields };
+}
+const STATION_ID = 'station_near';
 
 /**
  * P46 v12 → v13(D112): 꺼 둔 규칙 'no-loan'('대출 없이 봄' → 대출 칸 해당 없음)이 정했던 칸(출처 derived·calcRef rule:no-loan·na)만

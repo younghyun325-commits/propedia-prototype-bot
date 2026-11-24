@@ -29,6 +29,7 @@ import type { ConditionProfile } from './conditions/types';
 import type { MatchCountData } from './matchCount';
 import { withJosa } from '../lib/josa';
 import type { LoanFitMethod } from './loanFit';
+import { isPrefJudgeId, judgePref, prefJudgeSource, prefJudgeText, type PrefJudgeData } from './preferenceJudge';
 
 export type FitStatus = 'green' | 'blue' | 'yellow' | 'red' | 'gray';
 /** 범례·묶음·개수의 표시 순서(P46: 초록 · 파랑 · 노랑 · 빨강 · 회색) */
@@ -92,6 +93,8 @@ export interface FitItem {
   level?: 'must' | 'nice';
   /** P46 가격이 대출을 더해서 맞음(내 돈만으로는 아님) — 다른 사유가 없으면 파랑 */
   viaLoan?: true;
+  /** P47 판정에 쓴 자료 출처 줄(역 가까움·신축·대단지) */
+  source?: string;
 }
 
 export interface FitResult {
@@ -129,6 +132,8 @@ export interface FitPrefInput {
   level: 'must' | 'nice';
   verdict: 'pass' | 'fail' | 'unknown';
   fact: string;
+  /** P47 출처 줄 */
+  source?: string;
 }
 
 export interface FitRegulationInput {
@@ -313,7 +318,7 @@ function classifyBand(x: ClassifyInput, b: FitBandInput): Omit<FitResult, 'perBa
           : p.verdict === 'fail'
             ? 'yellow'
             : 'none';
-      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level });
+      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level, ...(p.source ? { source: p.source } : {}) });
     }
   if (b.exists && b.estimate) {
     const g = b.estimate.grade;
@@ -430,6 +435,8 @@ export interface FitData extends MatchCountData {
   estimateAsOf?: string | null;
   /** P46 D114 대출 추정(파랑). 없으면 파랑을 계산하지 않는다 */
   loanFit?: FitLoanState | null;
+  /** P47 역 가까움·신축·준신축·대단지 판정 자료(고른 역 기준 포함). 없으면 그 항목은 "자료를 받지 못해" 판정 못함 */
+  prefJudge?: PrefJudgeData | null;
 }
 
 const val = <T>(p: ConditionProfile, k: string): T | null =>
@@ -497,6 +504,19 @@ export function eduFact(
 function prefInputs(p: ConditionProfile, data: FitData, complexId: string): FitPrefInput[] {
   return selectedPrefs(p).map((s) => {
     const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (isPrefJudgeId(s.id)) {
+      // P47 D124: 교육 판정과 같은 규칙(꼭 fail → 빨강, 있으면 좋음 fail → 노랑, 자료 없음 → 꼭이면 노랑)
+      const pj = data.prefJudge;
+      if (!pj) return { ...s, verdict: 'unknown' as const, fact: `${head}: 자료를 받지 못해 확인하지 못했어요` };
+      const j = judgePref(s.id, complexId, pj);
+      const th = s.id === 'station_near' ? pj.station?.thresholdM : undefined;
+      return {
+        ...s,
+        verdict: j.result,
+        fact: `${head}: ${prefJudgeText(s.id, j, th)}`,
+        source: prefJudgeSource(s.id, j, pj.station?.file ?? null),
+      };
+    }
     if (!isEduKey(s.id))
       return { ...s, verdict: 'unknown' as const, fact: `${head}: 이 조건은 아직 판정하지 않아요` };
     const ed = data.education;

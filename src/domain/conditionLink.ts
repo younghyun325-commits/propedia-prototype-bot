@@ -15,6 +15,7 @@ import type { ConditionProfile, Source } from '../engine/conditions/types';
 import { PREFERENCES } from '../config/preferences';
 import { dongCodeOf, dongNameOf, resolveDong } from './dongNames';
 import { cleanWhy } from './conditionWhy';
+import { LEGACY_PREF_IDS, currentPrefKey, strongerPrefEntry } from './legacyPrefs';
 
 export const LINK_HASH_KEY = 'c';
 export const LINK_VERSION = 2;
@@ -64,7 +65,11 @@ export const SHORT_KEYS: Readonly<Record<string, string>> = {
   'conditions.dongs': 'd',
   ...Object.fromEntries(PREFERENCES.map((p) => [`pref.${p.id}`, `p${p.id}`])),
 };
-const LONG_KEYS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k]));
+const LONG_KEYS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k])),
+  // P47 D121: 옛 링크의 짧은 키(지금 양식에는 없음) — 읽을 때 domain/legacyPrefs로 'pref.station_near'에 옮긴다
+  ...Object.fromEntries(Object.keys(LEGACY_PREF_IDS).map((id) => [`p${id}`, `pref.${id}`])),
+};
 
 /** 링크·AI로 받을 수 있는 항목(돈·대출 아님) */
 export function isLinkableKey(key: string): boolean {
@@ -234,7 +239,9 @@ export function extractLinkPayload(input: string): string | null {
 }
 
 /** 링크 하나 받기: 프로필 값 검사, 틀린 것은 버린 목록. P42d why는 cleanWhy(금지어·개인정보 꼴이면 why만 버림) */
-function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink, rawWhy?: unknown): void {
+function acceptEntry(rawKey: string, value: unknown, s: unknown, out: ParsedLink, rawWhy?: unknown): void {
+  // P47 D121 옛 선호 id(역세권 5분·10분)는 '역 가까움'으로 받는다
+  const key = currentPrefKey(rawKey);
   if (!fieldDef(key) || !conditionDef(key)) {
     out.dropped.push({ key, reason: 'unknown_key' });
     return;
@@ -254,7 +261,8 @@ function acceptEntry(key: string, value: unknown, s: unknown, out: ParsedLink, r
     return;
   }
   const why = s !== 'user' ? cleanWhy(rawWhy) : undefined;
-  out.entries[key] = why ? { value: v.value, s: s as LinkSource, why } : { value: v.value, s: s as LinkSource };
+  const entry: LinkEntry = why ? { value: v.value, s: s as LinkSource, why } : { value: v.value, s: s as LinkSource };
+  out.entries[key] = isPrefKey(key) ? strongerPrefEntry(out.entries[key], entry) : entry;
 }
 
 /**

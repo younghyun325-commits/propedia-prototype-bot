@@ -89,6 +89,11 @@ export default function FitWhy({
             <span className="sr-only">{VERDICT_SR[i.verdict]}: </span>
             <span className="text-ink">
               <TermText text={i.fact} />
+              {i.source && (
+                <span className="block text-ink-muted" data-testid="fit-item-source">
+                  {i.source}
+                </span>
+              )}
             </span>
           </li>
         ))}

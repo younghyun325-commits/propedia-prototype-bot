@@ -52,7 +52,7 @@ describe('P46 B persist v12 → v13', () => {
     fields['regions.officetelBand'] = { value: null, na: true, source: 'derived', locked: false, confirmed: false, updatedAt: NOW, calcRef: 'rule:no-officetel' };
     return { ...p, fields };
   };
-  it('버전 13', () => expect(ANALYSIS_STORE_VERSION).toBe(13));
+  it('버전 14(P47)', () => expect(ANALYSIS_STORE_VERSION).toBe(14));
   it("'no-loan'이 정한 derived 칸만 빈 칸으로(표본 저장값: 대출 칸 5개 풀림), 사람 값·다른 규칙 칸·loanChoice는 그대로", () => {
     const p = v12Profile();
     const out = migrateProfileV13(p, 12) as typeof p;

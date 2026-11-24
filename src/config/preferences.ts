@@ -29,8 +29,8 @@ export const PREFERENCE_CATEGORIES: PreferenceCategory[] = [
 ];
 
 export const PREFERENCES: PreferenceItem[] = [
-  { id: 'station_5min', label: '초역세권(5분)', category: 'location', judgeable: true },
-  { id: 'station_10min', label: '역세권(10분)', category: 'location', judgeable: true },
+  // P47 D119: 옛 '초역세권(5분)'·'역세권(10분)'을 하나로(분은 잴 수 없어 직선거리 기준 칩 — config/station.ts). 옛 id는 domain/legacyPrefs로 옮긴다
+  { id: 'station_near', label: '역 가까움', description: '역까지 직선거리로 봐요', category: 'location', judgeable: true },
   { id: 'gtx', label: 'GTX 인접', category: 'location', judgeable: false },
   { id: 'express_bus', label: '광역버스 정류장', category: 'location', judgeable: false },
   { id: 'near_work', label: '직주근접', category: 'location', judgeable: false },

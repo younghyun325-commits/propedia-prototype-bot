@@ -125,31 +125,10 @@ exports[`P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음)
     },
     {
       "group": "place",
-      "hint": "'초역세권(5분)'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
-      "key": "pref.station_5min",
+      "hint": "'역 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.station_near",
       "kind": "choice",
-      "label": "초역세권(5분)",
-      "options": [
-        {
-          "label": "꼭",
-          "value": "must",
-        },
-        {
-          "label": "있으면 좋음",
-          "value": "nice",
-        },
-        {
-          "label": "고르지 않음",
-          "value": "off",
-        },
-      ],
-    },
-    {
-      "group": "place",
-      "hint": "'역세권(10분)'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
-      "key": "pref.station_10min",
-      "kind": "choice",
-      "label": "역세권(10분)",
+      "label": "역 가까움",
       "options": [
         {
           "label": "꼭",

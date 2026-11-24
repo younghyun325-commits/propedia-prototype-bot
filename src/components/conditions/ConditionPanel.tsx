@@ -26,7 +26,17 @@ import MoneyInput from '../form/MoneyInput';
 import { ConditionChipTools } from './ConditionChipBar';
 import LoanWhatIf from './LoanWhatIf';
 import { LOAN_MOVED_TEXT, LOAN_WHATIF_TITLE } from '../../lib/fitLegendCopy';
-import type { PrefValue } from '../../engine/conditions/fields';
+import { prefKey, type PrefValue } from '../../engine/conditions/fields';
+import { useAnalysisStore } from '../../store/analysis';
+import {
+  STATION_CHIPS,
+  STATION_DEFAULT_M,
+  STATION_DESCRIPTION,
+  STATION_NOT_WALK,
+  STATION_PREF_ID,
+  normalizeStationM,
+  stationChipLabel,
+} from '../../config/station';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const PANEL_DONGS = GANGNAM_DONGS.map((d) => ({ bjd_code: d.code, name: d.name }));
@@ -49,6 +59,9 @@ function useWindowWidth(): number {
 /** 편집 칸(줄 안에서 펼침) */
 function Editor({ def, value, dongs, onSave, onCancel }: { def: ConditionDef; value: unknown; dongs: { bjd_code: string; name: string }[]; onSave: (v: unknown) => void; onCancel: () => void }) {
   const [v, setV] = useState<unknown>(value);
+  // P47 D119 역 가까움 기준(m) — 저장은 섹션 preferences.stationM(교육 기준처럼, 화면 기본값 500m)
+  const isStation = def.key === prefKey(STATION_PREF_ID);
+  const [stationM, setStationM] = useState<number>(() => normalizeStationM(useAnalysisStore.getState().preferences.stationM));
   const btn = (on: boolean) =>
     `rounded-control border px-3 py-1.5 text-sm ${on ? 'border-primary-border bg-primary-soft-gradient font-semibold text-primary-ink' : 'border-border bg-white text-ink hover:bg-surface'}`;
   let body: ReactNode;
@@ -67,13 +80,28 @@ function Editor({ def, value, dongs, onSave, onCancel }: { def: ConditionDef; va
     const cur = (v as PrefValue | null) ?? { selected: false, level: 'must' as const };
     const pick = cur.selected ? cur.level : 'off';
     body = (
-      <div className="flex flex-wrap gap-2" role="group" aria-label={def.label}>
-        {(['must', 'nice', 'off'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={pick === k} className={btn(pick === k)} onClick={() => setV(k === 'off' ? { selected: false, level: 'must' } : { selected: true, level: k })}>
-            {PREF_LEVEL_LABEL[k]}
-          </button>
-        ))}
-      </div>
+      <>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={def.label}>
+          {(['must', 'nice', 'off'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={pick === k} className={btn(pick === k)} onClick={() => setV(k === 'off' ? { selected: false, level: 'must' } : { selected: true, level: k })}>
+              {PREF_LEVEL_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        {isStation && (
+          <div className="space-y-1" data-testid="panel-station-chips">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={`${def.label} 기준`}>
+              {STATION_CHIPS.map((c) => (
+                <button key={c} type="button" aria-pressed={stationM === c} className={btn(stationM === c)} onClick={() => setStationM(c)} data-testid={`panel-station-${c}`}>
+                  {stationChipLabel(c)}
+                  {c === STATION_DEFAULT_M ? ' · 기본' : ''}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-ink-sub">{STATION_DESCRIPTION}({STATION_NOT_WALK}).</p>
+          </div>
+        )}
+      </>
     );
   } else if (def.kind === 'number')
     body = <MoneyInput id={`panel-${def.key}`} label={def.label} value={(v as number | null) ?? null} onChange={setV} />;
@@ -117,7 +145,10 @@ function Editor({ def, value, dongs, onSave, onCancel }: { def: ConditionDef; va
             type="button"
             disabled={!valid}
             className="rounded-control bg-brand-indigo px-3 py-1 text-sm font-semibold text-white disabled:opacity-40"
-            onClick={() => onSave(def.key === 'conditions.dongs' && Array.isArray(v) && !v.length ? null : v)}
+            onClick={() => {
+              if (isStation) useAnalysisStore.getState().setSection('preferences', { stationM, stationMigrated: undefined });
+              onSave(def.key === 'conditions.dongs' && Array.isArray(v) && !v.length ? null : v);
+            }}
             data-testid="panel-editor-save"
           >
             {PANEL_COPY.save}

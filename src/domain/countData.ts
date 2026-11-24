@@ -24,6 +24,10 @@ import { regulationById } from '../data/regulations';
 import { regulationImpact } from '../lib/regulationImpact';
 import { landPermitStatus } from '../lib/landPermit';
 import { listingUse } from '../store/sections';
+import type { ComplexStationFile } from '../data/station';
+import type { ComplexBuildingsFile } from '../data/buildings';
+import type { PrefJudgeData } from '../engine/preferenceJudge';
+import { normalizeStationM } from '../config/station';
 
 export interface CountFiles {
   complexes: ComplexesFile;
@@ -39,6 +43,32 @@ export interface CountFiles {
   } | null;
   /** P32 규제 영향(토지거래허가 × 활용 방식). 없으면 규제 항목 없이 판정 */
   regulations?: RegulationsFile | null;
+  /** P47 역 가까움 판정(complex-station.json). 없으면 그 항목은 판정 못함 */
+  station?: ComplexStationFile | null;
+  /** P47 신축·준신축 판정(complex-buildings.json 대표 사용승인일·as_of). 없으면 판정 못함 */
+  buildings?: ComplexBuildingsFile | null;
+}
+
+/** P47 선호 조건 판정 자료(역 기준은 섹션 preferences.stationM — 없으면 화면 기본값) */
+export function prefJudgeDataOf(s: AnalysisSections, files: CountFiles): PrefJudgeData {
+  const b = files.buildings ?? null;
+  const cx = files.complexes;
+  const cxSrc = cx.sources[0];
+  return {
+    station: files.station ? { file: files.station, thresholdM: normalizeStationM(s.preferences?.stationM) } : null,
+    buildings: b
+      ? {
+          asOf: b.as_of,
+          title: '건물 사용승인일(건물 나이 자료)',
+          byId: new Map(b.complexes.map((c) => [c.complexId, { approvedDate: c.approvedDate, approvedYear: c.approvedYear }])),
+        }
+      : null,
+    households: {
+      title: '공동주택 단지 정보(세대수)',
+      asOf: cxSrc?.fetched_at?.slice(0, 10) ?? null,
+      byId: new Map(cx.complexes.map((c) => [c.complex_id, c.households ?? null])),
+    },
+  };
 }
 
 /**
@@ -129,6 +159,7 @@ export function matchCountDataOf(args: {
     budgetKnown: !!model && model.equityMan > 0,
     estimateAsOf: files.estimates.base_month,
     loanFit: loanFitStateOf(s, model, ctx),
+    prefJudge: prefJudgeDataOf(s, files),
   };
 }
 

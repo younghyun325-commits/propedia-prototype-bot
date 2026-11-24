@@ -9,6 +9,8 @@ import type { EstimatesFile, IndexFile } from '../../src/data/estimates';
 import type { RentCompareFile, OfficetelRentFile } from '../../src/data/rentCompare';
 import type { GosiFile } from '../../src/data/gosi';
 import type { ComplexEducationFile } from '../../src/data/education';
+import type { ComplexStationFile } from '../../src/data/station';
+import type { ComplexBuildingsFile } from '../../src/data/buildings';
 import type { IndicesFile } from '../../src/data/indices';
 import type { OfficetelComplexesFile, OfficetelEstimatesFile } from '../../src/data/officetel';
 import { computeFunding, type FundingModel } from '../../src/lib/fundingModel';
@@ -47,6 +49,8 @@ export function filesOf(): CountFiles {
       rents: readData<OfficetelRentFile>('gangnam', 'officetel-rent-compare.json'),
     },
     regulations: readData<RegulationsFile>('regulations.json'),
+    station: readData<ComplexStationFile>('gangnam', 'complex-station.json'),
+    buildings: readData<ComplexBuildingsFile>('gangnam', 'complex-buildings.json'),
   };
 }
 

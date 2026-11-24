@@ -39,7 +39,7 @@ function asV9(p: ConditionProfile): Record<string, unknown> {
 
 describe('P40 v9 → v10 대응표', () => {
   // P42d: v11(why)로 올렸다 — v10 → v11은 tests/p42d-persist-v11
-  it('버전 13(P46)', () => expect(ANALYSIS_STORE_VERSION).toBe(13));
+  it('버전 14(P47)', () => expect(ANALYSIS_STORE_VERSION).toBe(14));
 
   it('필드 하나씩: user_edited → user(잠금), user_stated(구간) → user, user_stated → said, llm_inferred → llm, derived·default 그대로', () => {
     const f = (source: string, basis?: string) => ({ value: 1, source, locked: source === 'user_edited', confirmed: false, updatedAt: NOW, ...(basis ? { basis } : {}) });

@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 59bf43facc980ce820b2e1a20e4bff574294c0b7dc5d7e1bf1414bc84b47a893
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 9ba3b5fdc18ff682c227a5f0271bd81cdfd421c8a4bcf820af4c0991e927c1c6
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/education.ts,src/config/glossary.ts,src/config/options.ts,src/config/preferences.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/engine/areaBand.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/lib/benchmark.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -27,8 +27,8 @@ var OFFICETEL_BAND_LABEL = {
 
 // src/config/preferences.ts
 var PREFERENCES = [
-  { id: "station_5min", label: "초역세권(5분)", category: "location", judgeable: true },
-  { id: "station_10min", label: "역세권(10분)", category: "location", judgeable: true },
+  // P47 D119: 옛 '초역세권(5분)'·'역세권(10분)'을 하나로(분은 잴 수 없어 직선거리 기준 칩 — config/station.ts). 옛 id는 domain/legacyPrefs로 옮긴다
+  { id: "station_near", label: "역 가까움", description: "역까지 직선거리로 봐요", category: "location", judgeable: true },
   { id: "gtx", label: "GTX 인접", category: "location", judgeable: false },
   { id: "express_bus", label: "광역버스 정류장", category: "location", judgeable: false },
   { id: "near_work", label: "직주근접", category: "location", judgeable: false },
@@ -983,6 +983,24 @@ function cleanWhy(raw) {
   return chars.length > WHY_MAX ? chars.slice(0, WHY_MAX - 1).join("") + WHY_ELLIPSIS : t;
 }
 
+// src/domain/legacyPrefs.ts
+var LEGACY_PREF_IDS = { station_5min: "station_near", station_10min: "station_near" };
+function currentPrefKey(key) {
+  if (!key.startsWith("pref.")) return key;
+  const id = key.slice(5);
+  return LEGACY_PREF_IDS[id] ? `pref.${LEGACY_PREF_IDS[id]}` : key;
+}
+function strength(v) {
+  if (!v || typeof v !== "object") return 0;
+  const x = v;
+  if (x.selected !== true) return 0;
+  return x.level === "nice" ? 1 : 2;
+}
+function strongerPrefEntry(a, b) {
+  if (!a) return b;
+  return strength(b.value) > strength(a.value) ? b : a;
+}
+
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
@@ -1007,7 +1025,11 @@ var SHORT_KEYS = {
   "conditions.dongs": "d",
   ...Object.fromEntries(PREFERENCES.map((p) => [`pref.${p.id}`, `p${p.id}`]))
 };
-var LONG_KEYS = Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k]));
+var LONG_KEYS = {
+  ...Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, v]) => [v, k])),
+  // P47 D121: 옛 링크의 짧은 키(지금 양식에는 없음) — 읽을 때 domain/legacyPrefs로 'pref.station_near'에 옮긴다
+  ...Object.fromEntries(Object.keys(LEGACY_PREF_IDS).map((id) => [`p${id}`, `pref.${id}`]))
+};
 function isLinkableKey(key) {
   const d = conditionDef(key);
   const f = fieldDef(key);
@@ -1128,7 +1150,8 @@ function extractLinkPayload(input) {
   }
   return null;
 }
-function acceptEntry(key, value, s, out, rawWhy) {
+function acceptEntry(rawKey, value, s, out, rawWhy) {
+  const key = currentPrefKey(rawKey);
   if (!fieldDef(key) || !conditionDef(key)) {
     out.dropped.push({ key, reason: "unknown_key" });
     return;
@@ -1148,7 +1171,8 @@ function acceptEntry(key, value, s, out, rawWhy) {
     return;
   }
   const why = s !== "user" ? cleanWhy(rawWhy) : void 0;
-  out.entries[key] = why ? { value: v.value, s, why } : { value: v.value, s };
+  const entry = why ? { value: v.value, s, why } : { value: v.value, s };
+  out.entries[key] = isPrefKey(key) ? strongerPrefEntry(out.entries[key], entry) : entry;
 }
 function readConditionLink(input) {
   if (!input || !input.trim()) return { ok: false, reason: "empty" };
@@ -1198,6 +1222,9 @@ function readConditionLink(input) {
 }
 
 // src/domain/conditionEntry.ts
+function putEntry(entries, key, entry) {
+  entries[key] = key.startsWith("pref.") ? strongerPrefEntry(entries[key], entry) : entry;
+}
 function basisOf(raw) {
   const fromBasis = raw.basis === "said" ? "said" : raw.basis === "inferred" ? "inferred" : null;
   const fromSaid = raw.said === true ? "said" : raw.said === false ? "inferred" : null;
@@ -1205,20 +1232,21 @@ function basisOf(raw) {
   return fromBasis ?? fromSaid ?? "inferred";
 }
 var sourceOfBasis = (b) => b === "said" ? "said" : "llm";
-function acceptAiField(key, raw, opts2 = {}) {
-  if (!conditionDef(key)) return { entry: null, dropped: ["unknown_key"] };
-  if (!isLinkableKey(key)) return { entry: null, dropped: ["not_allowed"] };
+function acceptAiField(rawKey, raw, opts2 = {}) {
+  const key = currentPrefKey(rawKey);
+  if (!conditionDef(key)) return { key, entry: null, dropped: ["unknown_key"] };
+  if (!isLinkableKey(key)) return { key, entry: null, dropped: ["not_allowed"] };
   const f = raw && typeof raw === "object" && !Array.isArray(raw) && "value" in raw ? raw : { value: raw };
-  if (f.value === null || f.value === void 0 || f.value === "") return { entry: null, dropped: [] };
+  if (f.value === null || f.value === void 0 || f.value === "") return { key, entry: null, dropped: [] };
   const v = formToProfileValueDetailed(key, f.value, opts2);
   const dropped = v.outside.length ? ["outside_gangnam"] : [];
   if (!v.ok) {
     if (v.reason !== "outside_gangnam") dropped.push(v.reason);
-    return { entry: null, dropped };
+    return { key, entry: null, dropped };
   }
   const s = sourceOfBasis(basisOf(f));
   const why = cleanWhy(f.why);
-  return { entry: why ? { value: v.value, s, why } : { value: v.value, s }, dropped };
+  return { key, entry: why ? { value: v.value, s, why } : { value: v.value, s }, dropped };
 }
 
 // src/store/sections.ts
@@ -3550,6 +3578,106 @@ function buildOfficetelRegionsInput(args) {
   };
 }
 
+// src/config/station.ts
+var STATION_CHIPS = [300, 500, 700, 1e3];
+var STATION_DEFAULT_M = 500;
+var normalizeStationM = (v) => typeof v === "number" && STATION_CHIPS.includes(v) ? v : STATION_DEFAULT_M;
+var STATION_NOT_WALK = "걸어서 재는 거리가 아니에요";
+var stationDistanceText = (m2, name) => `역까지 직선 ${m2.toLocaleString("ko-KR")}m(${name}역)`;
+
+// src/engine/preferenceJudge.ts
+var PREF_JUDGE_PARAMS = {
+  new_5y: 5,
+  semi_new_10y: 10,
+  large_complex: 1e3
+};
+var PREF_JUDGE_IDS = ["station_near", "new_5y", "semi_new_10y", "large_complex"];
+var isPrefJudgeId = (id) => PREF_JUDGE_IDS.includes(id);
+function judgeStation(complexId, thresholdM, file) {
+  const src = file?.source.title ?? "지하철역 자료";
+  const asOf = file?.source.as_of ?? null;
+  const row = file?.complexes[complexId];
+  if (!row) return { result: "unknown", fact: { value: null, unit: "m", source: src, asOf } };
+  return {
+    result: row.m <= thresholdM ? "pass" : "fail",
+    fact: { value: row.m, unit: "m", source: src, asOf, station: row.name }
+  };
+}
+function addYearsIso(iso, n) {
+  const y = Number(iso.slice(0, 4)) + n;
+  const md = iso.slice(5);
+  const leap = y % 4 === 0 && y % 100 !== 0 || y % 400 === 0;
+  return `${y}-${md === "02-29" && !leap ? "02-28" : md}`;
+}
+function judgeNewBuild(complexId, years, data) {
+  const src = data?.title ?? "건물 사용승인일 자료";
+  const asOf = data?.asOf ?? null;
+  const b = data?.byId.get(complexId);
+  if (!data || !b) return { result: "unknown", fact: { value: null, unit: "date", source: src, asOf } };
+  if (b.approvedDate && /^\d{4}-\d{2}-\d{2}$/.test(b.approvedDate))
+    return {
+      result: addYearsIso(b.approvedDate, years) >= data.asOf ? "pass" : "fail",
+      fact: { value: b.approvedDate, unit: "date", source: src, asOf }
+    };
+  if (b.approvedYear !== null && Number.isFinite(b.approvedYear))
+    return {
+      result: Number(data.asOf.slice(0, 4)) - b.approvedYear <= years ? "pass" : "fail",
+      fact: { value: b.approvedYear, unit: "year", source: src, asOf, yearOnly: true }
+    };
+  return { result: "unknown", fact: { value: null, unit: "date", source: src, asOf } };
+}
+function judgeLargeComplex(complexId, data) {
+  const src = data?.title ?? "단지 정보";
+  const asOf = data?.asOf ?? null;
+  const h = data?.byId.get(complexId) ?? null;
+  if (h === null || !Number.isFinite(h)) return { result: "unknown", fact: { value: null, unit: "households", source: src, asOf } };
+  return {
+    result: h >= PREF_JUDGE_PARAMS.large_complex ? "pass" : "fail",
+    fact: { value: h, unit: "households", source: src, asOf }
+  };
+}
+var PREF_UNKNOWN_TEXT = "자료가 없어 판정 못했어요";
+var dot = (iso) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}`;
+function prefJudgeText(id, j, thresholdM) {
+  if (j.result === "unknown") return PREF_UNKNOWN_TEXT;
+  const f = j.fact;
+  switch (id) {
+    case "station_near": {
+      const t = (thresholdM ?? 0).toLocaleString("ko-KR");
+      return `${stationDistanceText(Number(f.value), f.station ?? "")} — 기준 ${t}m ${j.result === "pass" ? "안" : "밖"}(${STATION_NOT_WALK})`;
+    }
+    case "new_5y":
+    case "semi_new_10y": {
+      const n = PREF_JUDGE_PARAMS[id];
+      const when = f.unit === "year" ? `${f.value}년(연도만 있어요)` : dot(String(f.value));
+      return `사용승인 ${when} — ${n}년 ${j.result === "pass" ? "이내" : "넘게 지났어요"}`;
+    }
+    case "large_complex": {
+      const n = PREF_JUDGE_PARAMS.large_complex.toLocaleString("ko-KR");
+      return `${Number(f.value).toLocaleString("ko-KR")}세대 — ${n}세대 ${j.result === "pass" ? "이상" : "미만"}`;
+    }
+  }
+}
+function prefJudgeSource(id, j, file) {
+  const asOf = j.fact.asOf ? ` · 기준일 ${j.fact.asOf}` : "";
+  if (id !== "station_near") return `출처: ${j.fact.source}${asOf}`;
+  const point = file?.point === "entrance" ? "역 출입구 기준" : "역 대표점 기준(출입구 아님)";
+  const outside = file ? file.outside_gu_stations ? "강남구 밖 가까운 역 포함" : "강남구 밖 역은 자료에 없어요" : null;
+  return `출처: ${j.fact.source}${asOf} · ${point}${outside ? ` · ${outside}` : ""}`;
+}
+function judgePref(id, complexId, data) {
+  switch (id) {
+    case "station_near":
+      return judgeStation(complexId, data.station?.thresholdM ?? 0, data.station?.file ?? null);
+    case "new_5y":
+      return judgeNewBuild(complexId, PREF_JUDGE_PARAMS.new_5y, data.buildings);
+    case "semi_new_10y":
+      return judgeNewBuild(complexId, PREF_JUDGE_PARAMS.semi_new_10y, data.buildings);
+    case "large_complex":
+      return judgeLargeComplex(complexId, data.households);
+  }
+}
+
 // src/engine/fit.ts
 var FIT_STATUSES = ["green", "blue", "yellow", "red", "gray"];
 var FIT_RANK = { green: 4, blue: 3, yellow: 2, gray: 1, red: 0 };
@@ -3678,7 +3806,7 @@ function classifyBand(x, b) {
   for (const level of ["must", "nice"])
     for (const p of x.prefs.filter((q) => q.level === level)) {
       const severity = level === "must" ? p.verdict === "fail" ? "red" : p.verdict === "unknown" ? "yellow" : "none" : p.verdict === "fail" ? "yellow" : "none";
-      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level });
+      items.push({ key: `pref.${p.id}`, verdict: p.verdict, severity, fact: p.fact, level, ...p.source ? { source: p.source } : {} });
     }
   if (b.exists && b.estimate) {
     const g = b.estimate.grade;
@@ -3799,6 +3927,18 @@ function eduFact(key, e, threshold, data, verdict) {
 function prefInputs(p, data, complexId) {
   return selectedPrefs(p).map((s) => {
     const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (isPrefJudgeId(s.id)) {
+      const pj = data.prefJudge;
+      if (!pj) return { ...s, verdict: "unknown", fact: `${head}: 자료를 받지 못해 확인하지 못했어요` };
+      const j = judgePref(s.id, complexId, pj);
+      const th = s.id === "station_near" ? pj.station?.thresholdM : void 0;
+      return {
+        ...s,
+        verdict: j.result,
+        fact: `${head}: ${prefJudgeText(s.id, j, th)}`,
+        source: prefJudgeSource(s.id, j, pj.station?.file ?? null)
+      };
+    }
     if (!isEduKey(s.id))
       return { ...s, verdict: "unknown", fact: `${head}: 이 조건은 아직 판정하지 않아요` };
     const ed = data.education;
@@ -4177,6 +4317,24 @@ function landPermitStatus(input, reg, today) {
 }
 
 // src/domain/countData.ts
+function prefJudgeDataOf(s, files) {
+  const b = files.buildings ?? null;
+  const cx = files.complexes;
+  const cxSrc = cx.sources[0];
+  return {
+    station: files.station ? { file: files.station, thresholdM: normalizeStationM(s.preferences?.stationM) } : null,
+    buildings: b ? {
+      asOf: b.as_of,
+      title: "건물 사용승인일(건물 나이 자료)",
+      byId: new Map(b.complexes.map((c) => [c.complexId, { approvedDate: c.approvedDate, approvedYear: c.approvedYear }]))
+    } : null,
+    households: {
+      title: "공동주택 단지 정보(세대수)",
+      asOf: cxSrc?.fetched_at?.slice(0, 10) ?? null,
+      byId: new Map(cx.complexes.map((c) => [c.complex_id, c.households ?? null]))
+    }
+  };
+}
 function regulationOfFor(args) {
   const reg = regulationById(args.regulations, "land-permit-seoul-apt");
   if (!reg) return null;
@@ -4246,7 +4404,8 @@ function matchCountDataOf(args) {
     limitRules: maxPurchaseRules(s, model),
     budgetKnown: !!model && model.equityMan > 0,
     estimateAsOf: files.estimates.base_month,
-    loanFit: loanFitStateOf(s, model, ctx)
+    loanFit: loanFitStateOf(s, model, ctx),
+    prefJudge: prefJudgeDataOf(s, files)
   };
 }
 function loanFixedOf(s) {
@@ -4515,8 +4674,8 @@ function fieldsToEntries(fields) {
   const drop2 = (key, reason) => dropped.push({ key, reason, text: DROP_REASON_TEXT[reason] });
   for (const [key, f] of Object.entries(fields)) {
     const r = acceptAiField(key, f);
-    for (const reason of r.dropped) drop2(key, reason);
-    if (r.entry) entries[key] = r.entry;
+    for (const reason of r.dropped) drop2(r.key, reason);
+    if (r.entry) putEntry(entries, r.key, r.entry);
   }
   return { entries, dropped };
 }
@@ -4586,7 +4745,9 @@ var MCP_DATA_FILES = {
   offComplexes: "gangnam/officetels-complexes.json",
   offEstimates: "gangnam/officetel-estimates.json",
   offRents: "gangnam/officetel-rent-compare.json",
-  buildings: "gangnam/complex-buildings.json"
+  buildings: "gangnam/complex-buildings.json",
+  // P47 역 가까움 판정
+  station: "gangnam/complex-station.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -4619,7 +4780,8 @@ var MCP_DATA_SCHEMAS = {
   offComplexes: z6.looseObject({ sources: srcs, complexes: z6.array(z6.looseObject({ officetel_id: z6.string(), bjd_code: z6.string() })) }),
   offEstimates: z6.looseObject({ rows: arr }),
   offRents: z6.looseObject({ rows: arr }),
-  buildings: z6.looseObject({ as_of: z6.string(), complexes: arr })
+  buildings: z6.looseObject({ as_of: z6.string(), complexes: arr }),
+  station: z6.looseObject({ basis: z6.literal("straight_line"), source: z6.looseObject({ title: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -4657,7 +4819,9 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
       gosi: d.gosi,
       education: d.education,
       officetel: { complexes: offC, estimates: offE, rents: d.offRents },
-      regulations: d.regulations
+      regulations: d.regulations,
+      station: d.station,
+      buildings: d.buildings
     },
     buildings: d.buildings,
     today
@@ -4994,7 +5158,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "59bf43facc98" : "dev";
+var MCP_BUNDLE_VERSION = true ? "9ba3b5fdc18f" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
