@@ -12,8 +12,9 @@ import { enterDong } from './mapScope'
 import { useMapStore } from './useMapStore'
 
 export const FOCUS_ZOOM = 17
-export type FocusFrom = 'pin' | 'dong-list' | 'coverage' | 'interest' | 'search'
-export const FOCUS_FROMS: readonly FocusFrom[] = ['pin', 'dong-list', 'coverage', 'interest', 'search']
+export type FocusFrom = 'pin' | 'dong-list' | 'coverage' | 'interest' | 'search' | 'map-area'
+/** P50 'map-area' = 2D 단지 영역·기호 배지 누르기 */
+export const FOCUS_FROMS: readonly FocusFrom[] = ['pin', 'dong-list', 'coverage', 'interest', 'search', 'map-area']
 
 /** 마지막으로 부른 길(테스트·화면 검사용, 화면 메모리만) */
 let lastFrom: FocusFrom | null = null

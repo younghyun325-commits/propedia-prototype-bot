@@ -10,4 +10,6 @@
 export const MCP_BUNDLE_VERSION_P47 = '9ba3b5fdc18f';
 export const MCP_BUNDLE_VERSION_P48 = '67a9aa633a23';
 export const MCP_BUNDLE_VERSION_P49 = 'cdc799871f56';
-export const MCP_BUNDLE_VERSION = '99fe8523a0c6';
+/** P50a 커밋 상태(대표점만). P50c에서 묶음에 들어가는 src/config/mapStyles.ts(미래 모델이 가져옴)에 영역 상수가 더해져 원본 해시만 다시 바뀜(동작 같음) */
+export const MCP_BUNDLE_VERSION_P50A = '99fe8523a0c6';
+export const MCP_BUNDLE_VERSION = '291fc360ba07';

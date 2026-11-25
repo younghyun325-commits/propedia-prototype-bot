@@ -3766,6 +3766,233 @@ async function main(): Promise<void> {
       } else console.log(`P49 ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P50 2D 단지 영역(무늬 채우기 + 굵은 선 + 작은 기호 배지): 영현 피드백 화면(역삼자이·대우디오빌 일대) 줌 15·17 × 1280·900 × 글자 3단계,
+    //     흑백·5색·규제 겹침·줌 14 핀·3D 숨김·영역 누르기·마우스, 필지 눈 대조 10곳, 이동 프레임 p95(핀만 = 색 기준 '건물 나이' ↔ 영역) → docs/review/AREA_P50.md
+    if (runs('p50') && DASHBOARD) {
+      type Combo = { state: string; width: number; scale: number; overflow: boolean; problems: string[]; value?: string };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const YEOKSAM = '1168010100';
+      const FEEDBACK_C = '127.04360,37.50100';
+      const prep = async (width: number, scale: number, state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, mapColorMode: 'fit', firstVisitDismissed: true, fitLegendCollapsed: false, ...prefs }))}); return true; })()`,
+        );
+      };
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitAttr = async (name: string, ok: (v: string) => boolean, ms = 30_000) => {
+        const t1 = Date.now();
+        while (!ok(await attr(name)) && Date.now() - t1 < ms) await sleep(300);
+        return attr(name);
+      };
+      const open = async (url: string, extra = 1500) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        await waitAttr('data-map-ready', (v) => v === '1');
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`);
+        await sleep(extra);
+      };
+      const count = (sel: string) => evalJs<number>(`document.querySelectorAll('${sel}').length`);
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P50] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const combo = async (state: string, width: number, scale: number, check: () => Promise<string[]>, value?: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const problems = [...(r.overflow ? ['가로 넘침'] : []), ...(await check())];
+        combos.push({ state, width, scale, overflow: r.overflow, problems, ...(value ? { value } : {}) });
+      };
+      const base = persistedJson('baseline');
+      // 1) 영현 피드백 화면: 역삼자이·대우디오빌 일대, 줌 15·17 × 1280·900 × 글자 3단계
+      for (const z of [15, 17])
+        for (const width of [1280, 900])
+          for (const scale of [1, 1.125, 1.25])
+            await step(`P50 역삼 일대 줌 ${z} ${width}×${scale}`, async () => {
+              await prep(width, scale, base);
+              await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=${z}`);
+              const n = Number(await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000));
+              const badges = await count('[data-testid="area-badge"]');
+              const names = await count('[data-testid="area-name"]');
+              const swatch = await count('[data-testid^="pattern-swatch-"]');
+              const src = await evalJs<string>(`document.querySelector('[data-testid="fit-legend-area-source"]')?.textContent ?? ''`);
+              if (z === 17 && width === 900 && scale === 1.25) await snap('p50-900-x1.25.png', '900px·아주 크게: 역삼 일대 줌 17 영역·배지·이름');
+              await combo(`역삼 일대 줌 ${z}`, width, scale, async () => [
+                ...(n > 0 ? [] : ['영역으로 그린 단지 0']),
+                ...(badges > 0 ? [] : ['기호 배지 없음']),
+                ...(z >= 17 && names === 0 ? ['줌 17인데 단지 이름 없음'] : []),
+                ...(z < 17 && names > 0 ? ['줌 17 밑에서 이름'] : []),
+                ...(swatch >= 5 ? [] : [`범례 무늬 견본 ${swatch}개`]),
+                ...(src.includes('단지 영역') ? [] : ['범례 출처 줄 없음']),
+              ], `영역 ${n} · 배지 ${badges} · 이름 ${names}`);
+            });
+      // 장면 캡처는 지도가 잘 보이게 좌측 패널·인스펙터·범례를 접는다(검사 조합은 기본 배치 그대로)
+      const CLEAR = { fitLegendCollapsed: true, collapsed: { mapLeft: true, mapRight: true, appLeft: false, appRight: false } };
+      for (const z of [15, 17])
+        await step(`P50 역삼 장면 캡처 줌 ${z}`, async () => {
+          await prep(1280, 1, base, CLEAR);
+          await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=${z}`);
+          const n = Number(await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000));
+          await snap(`p50-yeoksam-z${z}-1280.png`, `역삼자이·대우디오빌 일대 줌 ${z}(패널 접음): 영역 ${n}곳·배지 ${await count('[data-testid="area-badge"]')}개·이름 ${await count('[data-testid="area-name"]')}개`);
+          if (z === 17) {
+            await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = 'grayscale(1)'; return true; })()`);
+            await sleep(400);
+            await snap('p50-yeoksam-z17-gray-1280.png', '같은 화면 흑백(지도 캔버스 grayscale(1)) — 다섯 무늬가 색 없이 구분되는지 사람이 본다');
+            await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = ''; return true; })()`);
+          }
+        });
+      // 2) 5색이 모두 보이는 장면(시나리오 1 + 보유 자산 20억, 논현동 줌 16)
+      await step('P50 5색 논현동 줌 16 1280', async () => {
+        const st = JSON.parse(base) as { state: Record<string, unknown>; version: number };
+        const rich = JSON.stringify({ ...st, state: { ...st.state, funding: { ...(st.state.funding as Record<string, unknown>), totalAssetsMan: 200000 }, conditionProfile: null } });
+        await prep(1280, 1, rich, CLEAR);
+        await open('/?d=1168010800&c=127.03300,37.50950&z=16');
+        await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000);
+        const st5 = await evalJs<string[]>(`[...new Set([...document.querySelectorAll('[data-testid="area-badge"]')].map((e) => e.getAttribute('data-status')))].sort()`);
+        await snap('p50-five-colors-z16-1280.png', `시나리오 1 + 보유 자산 20억, 논현동 줌 16: 보이는 배지 색 ${st5.join('·')}`);
+        await combo('5색 논현동 줌 16', 1280, 1, async () => (st5.length >= 4 ? [] : [`보이는 색 ${st5.join('·')}`]), st5.join('·'));
+      });
+      // 3) 규제 구역과 겹치는 단지(압구정 일대) 줌 16 — D145 규제 채우기 끔
+      await step('P50 규제 구역 겹침 압구정 줌 16 1280', async () => {
+        await prep(1280, 1, base, CLEAR);
+        await open('/?d=1168011000&c=127.02800,37.53000&z=16&layers=regulations&debug=1');
+        await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000);
+        await snap('p50-regulation-overlap-z16-1280.png', '압구정 일대 줌 16: 규제 구역은 테두리만(D145), 단지 영역 무늬와 겹침');
+        const regFill = await evalJs<string>(`(() => { const m = window.__propediaMap; return m && m.getLayer('propedia-regulation-fill') ? String(m.getPaintProperty('propedia-regulation-fill', 'fill-pattern') ?? 'none') : 'no-map'; })()`);
+        await combo('규제 겹침 압구정 줌 16', 1280, 1, async () => (regFill === 'none' ? [] : [`규제 빗금이 남음·확인 못함(${regFill})`]), `규제 fill-pattern ${regFill}`);
+      });
+      // 4) 줌 14 핀 그대로 → 줌 15 영역
+      await step('P50 줌 14 핀 → 줌 15 영역 1280', async () => {
+        await prep(1280, 1, base, CLEAR);
+        await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=14`);
+        const a14 = Number(await attr('data-fit-areas'));
+        const pins14 = await count('[data-testid="fit-pin-icon"]');
+        await snap('p50-z14-pins-1280.png', `줌 14: 핀 ${pins14}개·영역 ${a14}(영역 없음)`);
+        await combo('줌 14 핀 그대로', 1280, 1, async () => [...(a14 === 0 ? [] : [`줌 14인데 영역 ${a14}`]), ...(pins14 > 0 ? [] : ['핀 없음'])], `핀 ${pins14}`);
+        await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=15.2`);
+        const a15 = Number(await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000));
+        await combo('줌 15 영역으로 바뀜', 1280, 1, async () => (a15 > 0 ? [] : ['줌 15인데 영역 0']), `영역 ${a15}`);
+      });
+      // 5) 3D에서는 영역 층을 숨긴다
+      await step('P50 3D 영역 숨김 1280', async () => {
+        await prep(1280, 1, base, { ...CLEAR, mapView: '3d' });
+        await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=16&v=3d`, 3000);
+        const view = await waitAttr('data-view', (v) => v === '3d', 20_000);
+        const a = Number(await attr('data-fit-areas'));
+        await snap('p50-3d-hidden-1280.png', `3D(${view}): 영역 ${a}(그리지 않음), 지금 3D 건물 색 그대로`);
+        await combo('3D 영역 숨김', 1280, 1, async () => (view !== '3d' ? [`3D로 바뀌지 않음(${view})`] : a === 0 ? [] : [`3D인데 영역 ${a}`]), view);
+      });
+      // 6) 영역 누르기 → 인스펙터, 마우스 올림, 범례 견본
+      await step('P50 영역 누르기·마우스 1280', async () => {
+        await prep(1280, 1, base, { collapsed: { mapLeft: true, mapRight: false, appLeft: false, appRight: false } });
+        await open(`/?d=${YEOKSAM}&c=${FEEDBACK_C}&z=17&debug=1`);
+        await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000);
+        // 그려진 영역 하나의 화면 점(채우기 층 렌더 결과) → 그 점에서 마우스·누르기
+        // 패널에 가리지 않은(그 자리 맨 위가 지도 캔버스인) 영역 안 점: 화면을 격자로 훑어 채우기 층이 있는 첫 점
+        const pt = await evalJs<{ x: number; y: number; id: string } | null>(`(() => { const m = window.__propediaMap; if (!m) return null; const ls = m.getStyle().layers.map((l) => l.id).filter((id) => /^fit-area-.*-fill-/.test(id)); const cv = m.getCanvas(); const r = cv.getBoundingClientRect(); for (let y = 40; y < r.height - 40; y += 12) for (let x = 40; x < r.width - 40; x += 12) { const el = document.elementFromPoint(r.left + x, r.top + y); if (el !== cv) continue; const f = m.queryRenderedFeatures([x, y], { layers: ls })[0]; if (f) return { x: r.left + x, y: r.top + y, id: String(f.properties.id) }; } return null; })()`);
+        let hover = ''
+        let sel = ''
+        if (pt) {
+          await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y });
+          await sleep(500);
+          hover = await evalJs<string>(`document.querySelector('[data-testid="map-tooltip"]')?.textContent ?? ''`);
+          await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await sleep(1800);
+          sel = await evalJs<string>(`document.querySelector('[data-testid="dash-card-head"] [data-role="name"]')?.textContent ?? ''`);
+        }
+        await snap('p50-legend-swatch-1280.png', `영역 누르기 뒤 인스펙터 "${sel}" · 마우스 말풍선 "${hover}" · 범례 무늬 견본`);
+        await combo('영역 누르기 → 인스펙터', 1280, 1, async () => [...(pt ? [] : ['그려진 영역을 찾지 못함']), ...(sel ? [] : ['인스펙터가 열리지 않음']), ...(hover ? [] : ['마우스 말풍선 없음'])], `${pt?.id ?? '-'} → ${sel}`);
+      });
+      // 7) 필지로 그린 단지 + 건물 얇은 선, 필지 눈 대조 10곳(줌 17)
+      const parcelsFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-parcels.json'), 'utf8')) as { features: { properties: { id: string; check: string } }[] };
+      const pointsFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-points.json'), 'utf8')) as { points: Record<string, { lng: number; lat: number }> };
+      const okIds = parcelsFile.features.filter((f) => f.properties.check === 'ok' && pointsFile.points[f.properties.id]).map((f) => f.properties.id).sort();
+      const named = ['kapt:A13583507', 'kapt:A10027474', 'kapt:A10019854', 'aptseq:11680-5083'];
+      const step6 = Math.max(1, Math.floor(okIds.length / 7));
+      const sample = [...named, ...okIds.filter((id) => !named.includes(id)).filter((_, i) => i % step6 === step6 - 1).slice(0, 6)];
+      const checkOf = new Map(parcelsFile.features.map((f) => [f.properties.id, f.properties.check]));
+      const eye: { id: string; check: string; file: string }[] = [];
+      for (const id of sample) {
+        const p = pointsFile.points[id];
+        if (!p) {
+          eye.push({ id, check: `${checkOf.get(id) ?? '필지 없음'} · 위치 없음`, file: '-' });
+          continue;
+        }
+        const file = `p50-parcel-check-${id.replace(/[^a-zA-Z0-9-]/g, '_')}.png`;
+        await step(`P50 필지 눈 대조 ${id}`, async () => {
+          await prep(1280, 1, base, CLEAR);
+          await open(`/?c=${p.lng.toFixed(5)},${p.lat.toFixed(5)}&z=17`, 1800);
+          await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000);
+          await snap(file, `필지 눈 대조 ${id}(check ${checkOf.get(id) ?? '필지 없음'})`);
+        });
+        eye.push({ id, check: checkOf.get(id) ?? '필지 없음', file });
+        if (id === 'kapt:A13583507') {
+          const f2 = 'p50-parcel-vs-building-z17-1280.png';
+          fs.copyFileSync(path.join(OUT, file), path.join(OUT, f2));
+          shots.push({ file: f2, note: '은마 필지 영역(굵은 선 + 무늬) + 건물 윤곽 얇은 선', overflow: false });
+        }
+      }
+      // 8) 이동 프레임 p95(5초 왕복 이동): 핀만(색 기준 '건물 나이' — 영역 없음) ↔ 영역(조건 비교), 은마 일대 줌 15·17
+      const perf: { zoom: number; pins: number; areas: number; ratio: number }[] = [];
+      const FRAME = `(async () => { const m = window.__propediaMap; if (!m) return -1; const t = []; let last = performance.now(); let run = true; const loop = (n) => { t.push(n - last); last = n; if (run) requestAnimationFrame(loop); }; requestAnimationFrame(loop); const end = performance.now() + 5000; let dir = 1; while (performance.now() < end) { m.panBy([dir * 240, 0], { duration: 480 }); dir = -dir; await new Promise((r) => setTimeout(r, 500)); } run = false; t.shift(); t.sort((a, b) => a - b); return Math.round(t[Math.floor(t.length * 0.95)] * 10) / 10; })()`;
+      for (const z of [15, 17])
+        await step(`P50 이동 프레임 줌 ${z}`, async () => {
+          const res: number[] = [];
+          for (const mode of ['age', 'fit'] as const) {
+            await prep(1280, 1, base, { mapColorMode: mode });
+            await open(`/?d=1168010600&c=127.06540,37.49750&z=${z}&debug=1`, 2000);
+            if (mode === 'fit') await waitAttr('data-fit-areas', (v) => Number(v) > 0, 20_000);
+            res.push(await evalJs<number>(FRAME));
+          }
+          const [pins, areas] = res as [number, number];
+          perf.push({ zoom: z, pins, areas, ratio: pins > 0 ? Math.round((areas / pins) * 100) / 100 : 0 });
+        });
+      const bad = combos.filter((c) => c.problems.length);
+      const planned = 12 + 1 + 1 + 2 + 1 + 1; // 장면 캡처(역삼 줌 15·17·흑백)는 검사 수 밖
+      const md = [
+        '# P50 2D 단지 영역(무늬 채우기 + 굵은 선 + 작은 기호 배지)',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p50`)가 잰다. 캡처는 docs/screens/review/p50-*.png(git에 넣지 않음).',
+        `검사: 역삼자이·대우디오빌 일대(시나리오 1) 줌 15·17 × 1280·900 × 글자 3단계 = 12건 + 5색 1건 + 규제 겹침 1건 + 줌 14 핀·줌 15 영역 2건 + 3D 숨김 1건 + 영역 누르기 1건, 모두 ${planned}건.`,
+        '',
+        '| 상태 | 폭 | 글자 | 값 | 가로 넘침 | 문제 |',
+        '|---|---:|---:|---|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.width} | ${c.scale} | ${c.value ?? '-'} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 이동 프레임 p95(ms, 5초 왕복 이동, 은마 일대)',
+        '',
+        '기준값 = 같은 빌드에서 색 기준 \'건물 나이\'(영역을 그리지 않고 핀만 — P49 핀 방식과 같은 그리기). 헤드리스 Chrome이라 화면 주사율에 묶인다(참고값).',
+        '',
+        '| 줌 | 핀만 | 영역 | 배수 |',
+        '|---:|---:|---:|---:|',
+        ...perf.map((p) => `| ${p.zoom} | ${p.pins} | ${p.areas} | ${p.ratio} |`),
+        '',
+        '## 필지 눈 대조 10곳(줌 17)',
+        '',
+        '| 단지 | 검사 | 캡처 |',
+        '|---|---|---|',
+        ...eye.map((e) => `| ${e.id} | ${e.check} | ${e.file} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'AREA_P50.md'), md, mode);
+      tally.add('AREA_P50.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+        process.exitCode = 1;
+        console.error(`P50 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/AREA_P50.md)`);
+      } else console.log(`P50 ${combos.length}건·캡처 ${shots.length}장 통과 · 프레임 ${perf.map((p) => `z${p.zoom} ${p.pins}→${p.areas}`).join(' · ')}`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

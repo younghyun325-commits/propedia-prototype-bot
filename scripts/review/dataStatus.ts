@@ -95,6 +95,10 @@ export const STATUS_FILES = [
   'rules.json',
   // P30 규제 지정 정보(data-src/regulations.yaml)
   'regulations.json',
+  // P50 단지 대표점·건물 윤곽·필지 경계(브이월드 연속지적도, 받은 날 source.fetched_on)
+  'gangnam/complex-points.json',
+  'gangnam/complex-footprints.json',
+  'gangnam/complex-parcels.json',
 ] as const;
 
 /** 꺼 둔 기능(화면에서 "지금은 쓰지 않아요 + 이유"로만 보이는 것). 켜는 조건은 HUMAN_TODO 번호 */
@@ -165,6 +169,9 @@ function asOfOf(j: Record<string, unknown>): { v: string | null; field: string |
     ['as_of', j.as_of],
     ['built_on', j.built_on],
     ['coord.base_date', obj(j.coord).base_date],
+    // P50 건물 윤곽(source.as_of = GIS 기준일)·필지 경계(source.fetched_on = 받은 날)
+    ['source.as_of', obj(j.source).as_of],
+    ['source.fetched_on', obj(j.source).fetched_on],
   ];
   for (const [f, v] of cands) if (str(v)) return { v: str(v), field: f };
   // P30 regulations.json: 항목별 asOf(확인한 날) 중 가장 늦은 날

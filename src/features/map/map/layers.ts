@@ -13,7 +13,7 @@ import type { FeatureCollection, Geometry } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import type { PanelLayerId } from '../state/url'
 import { REF_OPACITY, REF_ZONE } from './reference'
-import { GOSI_LINK_STYLE, SELECT_STYLE, ZONE_STYLE, dashPaint } from '../../../config/mapStyles'
+import { GOSI_LINK_STYLE, REGULATION_FILL_OFF, SELECT_STYLE, ZONE_STYLE, dashPaint } from '../../../config/mapStyles'
 import { FOCUS } from './focus'
 import { POI_KEYS, poiClusterLayer, poiIconLayer, poiSelectedLayer } from '../infra/poiSelect'
 
@@ -160,8 +160,9 @@ export function propediaLayers(c: LayerColors, h: HighlightColors = DEFAULT_HIGH
   return [
     ...impact(500),
     ...impact(250),
+    // P50 D145: 노랑 단지 영역 벽돌과 헷갈려 채우기(빗금)를 끄고 테두리만(REGULATION_FILL_OFF). 면은 누르기 대상으로 남긴다(투명색)
     { id: 'propedia-regulation-fill', type: 'fill', source: 'propedia-regulation',
-      paint: { 'fill-pattern': HATCH_ID, 'fill-opacity': 1 } },
+      paint: REGULATION_FILL_OFF ? { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 1 } : { 'fill-pattern': HATCH_ID, 'fill-opacity': 1 } },
     { id: 'propedia-regulation-line', type: 'line', source: 'propedia-regulation',
       paint: { 'line-color': c.regulationLine, 'line-width': WIDTH.regulation, 'line-opacity': 1 } },
     { id: 'propedia-project-fill', type: 'fill', source: 'propedia-project',

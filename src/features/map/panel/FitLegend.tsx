@@ -34,6 +34,8 @@ import {
   fitStyle,
 } from '../../../lib/fitView'
 import { FitDot } from '../../../components/fit/FitBadge'
+import PatternSwatch from '../areas/PatternSwatch'
+import { useDashMode } from '../../../lib/dashMode'
 import { requestChipEditor } from '../../../lib/chipEditorRequest'
 import { useAppLayer } from '../state/appLayer'
 import { ageCountsOf, fitCountsOf, noLocationCountOf, toggleAgeFilter, toggleFitFilter } from './fitLegendModel'
@@ -109,7 +111,9 @@ export function CriteriaDialog({ onClose, anchor }: { onClose: () => void; ancho
 }
 
 /** extra: 신호등 범례 아래 접는 영역(P33 '지도 위 표시', MapView가 넣음) */
-export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode }) {
+export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; extra?: ReactNode; areaSourceLines?: string[] }) {
+  // P50 대시보드에서만 무늬 견본(옛 흐름 S13은 동그라미 그대로)
+  const dash = useDashMode()
   const points = useAppLayer((s) => s.points)
   const bjd = useAppLayer((s) => s.bjd)
   const filter = useAppLayer((s) => s.fitFilter)
@@ -162,6 +166,13 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           data-testid="fit-legend-toggle"
         >
           <span>{LEGEND_CHIP_HEAD} ▸</span>
+          {dash && mode === 'fit' && (
+            <span className="flex items-center gap-0.5" data-testid="fit-legend-chip-swatches">
+              {FIT_STATUSES.filter((s) => counts[s] > 0).map((s) => (
+                <PatternSwatch key={s} status={s} size={13} />
+              ))}
+            </span>
+          )}
           <span className="font-normal text-ink-sub" data-testid="fit-legend-chip-counts">
             {mode === 'age' ? COLOR_MODE_LABEL.age : legendChipCounts(counts)}
           </span>
@@ -279,7 +290,7 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
                     data-testid={`fit-legend-${s}`}
                     data-count={counts[s]}
                   >
-                    <FitDot status={s} />
+                    {dash ? <PatternSwatch status={s} /> : <FitDot status={s} />}
                     <span className="flex-1 text-ink">{fitStyle(s).label}</span>
                     <span className="font-semibold text-ink">{counts[s]}곳</span>
                   </button>
@@ -297,6 +308,16 @@ export function FitLegend({ insets, extra }: { insets: Insets; extra?: ReactNode
           <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-scope">
             {bjd ? FIT_LEGEND_SCOPE : FIT_LEGEND_SCOPE_GU}
           </p>
+          {/* P50 D142 단지 영역 원천 출처 줄(필지만 / 건물만 / 섞임) */}
+          {areaSourceLines && areaSourceLines.length > 0 && (
+            <div className="mt-0.5 text-ink-muted" data-testid="fit-legend-area-source">
+              {areaSourceLines.map((l) => (
+                <p key={l}>
+                  <TermText text={l} />
+                </p>
+              ))}
+            </div>
+          )}
           {unlocated > 0 && (
             <p className="mt-0.5 text-xs text-ink-muted" data-testid="fit-legend-unlocated" data-count={unlocated}>
               {fitNoLocationNote(unlocated)}

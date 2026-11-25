@@ -21,6 +21,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    (P14 예외) 필지 조회 서버 함수 /api/parcel-at(같은 출처)에는 **필지번호(PNU) 또는 누른 좌표 하나**만 보낸다. 서버 함수가 브이월드를 대신 부른다(1-1 P14).
    (P41) 원격 MCP 서버 함수 /api/mcp는 **앱이 부르지 않는다** — 사용자가 연결한 자기 AI가 부른다. 돈·대출 칸은 받지 않고(조건 항목만), 아무것도 저장하지 않으며,
    결과는 조건 링크(`#c=`, 해시라 서버로 가지 않음)로 돌아와 사용자가 눌러야 앱에 들어간다(1-1 P41).
+   (P50) 예외(영현 승인 11-25, 계획서의 "원칙 5 예외"): 단지 필지 경계(브이월드 연속지적도 다각형)를 **빌드 때 영현 PC에서 한 번** 받는다(`npm run fetch:parcels`).
+   결과 파일 public/data/gangnam/complex-parcels.json만 배포하고, 사용자 브라우저는 외부에 새로 요청하지 않는다(1-1 P50).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -701,7 +703,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   나열은 초록 · 파랑 · 노랑 · 빨강 · 회색. **파랑은 실거주 아파트이고 가격 기준·검토 가격을 고정하지 않았을 때만**(D115). 대출 추정은 **src/engine/loanFit.ts 한 곳**(지금 엔진 `searchMaxPrice`·`mortgageLimit`·`fundingPlan`과
   rules.json만, 주택담보대출만): 소득 없음 = LTV·가격 구간만(`mortgageLimit` `dsrSkipped` — 그 단계만 건너뜀), 소득 있음 = DSR까지, 금액 고정 = 그 값(규칙 한도보다 크면 안내). 규칙 null → 파랑 계산 없음 + 안내.
   입력은 domain/countData `loanFitStateOf`(FitData `loanFit`, 앱·MCP 공용). "대출 더해 보기"(store `funding.loanEstimate`, 색 기준 패널·내 조건 패널 같은 칸 — components/conditions/LoanWhatIf)는 링크·연결 코드·MCP로 나가지 않는다.
-  `countMatchingComplexes` total = 초록 그대로, `byStatus.blue`·`countWithLoan`(초록 + 파랑 — 조건 넓혀 보기·관심 탭 '조건에 맞아요'). 기준값은 tests/helpers/fitBaseline.ts 한 곳(`FIT_BASELINE`·`MCP_GU_BASELINE`·`MCP_BUNDLE_VERSION`).
+  (P50) 대시보드 2D 줌 15 이상에서 영역이 있는 단지는 핀 대신 영역(무늬·굵은 선·기호 배지 — 아래 P50 줄). `countMatchingComplexes` total = 초록 그대로, `byStatus.blue`·`countWithLoan`(초록 + 파랑 — 조건 넓혀 보기·관심 탭 '조건에 맞아요'). 기준값은 tests/helpers/fitBaseline.ts 한 곳(`FIT_BASELINE`·`MCP_GU_BASELINE`·`MCP_BUNDLE_VERSION`).
   색 기준 패널(FitLegend) 접기 = uiPrefs `fitLegendCollapsed`(null이면 지도 영역 narrow일 때 접힘), 접힌 칩 "색 기준 ▸ 초록 n · 파랑 m · 노랑 k". 문구는 lib/fitView·fitLegendCopy·conditionCopy.
 - (P47, D119~D127, docs/plan/P47-coverage.md) **역 가까움·신축·준신축·대단지를 판정한다**(src/engine/preferenceJudge.ts 순수, fit.ts `prefInputs`가 교육과 같은 자리·같은 규칙 — '꼭' fail 빨강, '있으면 좋음' fail 노랑,
   자료 없음은 '꼭'이면 노랑 "자료가 없어 판정 못했어요", 조건 줄 아래 출처 줄). `judgeable: true` 항목은 모두 판정 함수가 있다(tests/p47-preferences). 옛 `station_5min`·`station_10min` → **`station_near` "역 가까움"**
@@ -751,6 +753,17 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **글자 예산(D140, 영현 결정)**: 단지 카드만 `inspector-complex` 200자(사업·필지 카드는 inspector 160 그대로), `pros-cons` 펼침 160자, `plan-outlook` 펼침 120자(숫자·이름·출처 줄 data-role="name" 제외).
   **같은 자리 옛 단지 기록(A-2)**: 원본 지도 단지 기록이 이 앱 단지 준공 연도보다 1년 넘게 이르면(joinComplexes `isPreviousOriginRecord`, P34 D24와 같은 문턱) 연결·위치는 그대로 두고 점에 `originPrevious`,
   대시보드 카드 '실거래·단지 정보'는 "이 단지의 원본 지도 실거래 기록이 아직 없어요" + 접힌 줄 "같은 자리의 이전 단지 기록(○○, n년)"(지우지 않음) — 강남구에서 래미안 레벤투스(삼호 1984) 한 곳, docs/plan/P49-link-survey.md.
+- (P50, V5_1_PLAN.md 기준 — D141~D148, docs/plan/P50-area.md) **2D 단지 영역**: 대시보드 2D · 색 기준 '조건 비교' · 줌 15 이상이면 영역이 있는 단지를 신호등 **무늬 채우기**(src/config/fitPatterns.ts —
+  초록 마름모 망·파랑 격자·노랑 벽돌·빨강 사선·회색 점, 색은 colors.ts 그대로, 불투명도 0.55) + 흰 받침선 + 신호등 색 **굵은 선**(줌 15 2.5 · 17 4 · 18 5px) + 단지 대표점에 **기호 배지**(16px HTML 마커, ✓·₩·!·✕·?, 관심 ★)로,
+  줌 17 이상은 단지 이름도(라벨 배치 규칙). 숫자는 mapStyles.ts `FIT_AREA`(화면 상수). 영역이 있는 단지는 줌 15 이상에서 핀을 그리지 않고, **영역이 없는 단지는 핀 그대로**. 줌 14 이하·3D·건물 나이·옛 흐름(S13)은 지금 그대로.
+  **영역 원천은 단지마다 하나**(src/lib/areaSource.ts `pickAreaSources`): 필지 경계(complex-parcels.json, D148 검사 ok·data-src/manual/parcel-exclude.yaml 밖) → 건물 윤곽(complex-footprints.json) → 핀.
+  필지로 그린 단지는 건물 윤곽을 1px 얇은 선으로 한 겹 더. 건물을 감싸는 외곽선 계산·필지 합치기 금지(도형을 새로 만들지 않음). 출처 줄(범례·인스펙터)은 areaSource.ts 한 곳.
+  D148 필지 검사(scripts/areas/compute.ts `AREA_GEOM`, 표시용 상수 — 결과에 맞춰 고치지 않음): 같은 필지가 두 단지에 → shared · 건물 면적 95% 이상 필지 안 · 필지 합 ≤ 건물 합 × 20, 못 하면 건물 윤곽.
+  층(src/features/map/areas/model.ts, 'app-cx-cluster' 바로 아래 = 사업·규제·영향권 위, 핀 아래): 채우기 10 → 고른 단지 강조(#5d34a9) → 흰 받침 → 굵은 선 10 → 건물 얇은 선 → 마우스 선.
+  fill-pattern은 feature-state를 받지 않아 **신호등·범례 필터·관심 단지만 보기·조건이 바뀌면 setFilter만**(원천 setData 0회). 핀과 영역은 같은 목록(appCx 점 → useFitAreas). 영역 파일은 줌 15에 처음 들어갈 때 한 번(첫 화면 요청 0).
+  **누르기**: map/pick.ts `PICK_ORDER.area = -1` — 단지 영역이 사업·규제 구역보다 먼저, 겹쳐도 목록 없이 그 단지(focusComplex `from: 'map-area'`, 배지도 같음). 범례 5색 줄·접힌 칩은 무늬 견본 네모(대시보드만).
+  D145: 노랑 벽돌 ↔ 규제 빗금 ΔE2000 4.51이라 **규제 구역 채우기를 끄고 테두리만**(mapStyles.ts `REGULATION_FILL_OFF`, 범례 견본도). D146 **단지 대표점은 public/data/gangnam/complex-points.json**(`npm run build:points`,
+  S13 지도와 같은 joinComplexes 점 — 앱은 같은 함수로 계산, MCP get_complex·build:station은 파일을 읽음). `review:screens` `REVIEW_ONLY=p50` → docs/review/AREA_P50.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -851,6 +864,10 @@ src/engine/preferenceJudge.ts P47 역 가까움·신축·준신축·대단지 �
 src/features/map/state/focusComplex.ts P48 단지 고르는 길 하나(줌 17), useAutoLayers.ts 자동 레이어 store 연결. src/lib/autoLayerSession.ts(되돌리기 순수)·mapFocusBridge.ts(검색 → 지도), src/config/autoLayers.ts(대응표)
 src/components/dash/PromotableSections.tsx·promoteContext.ts P48 섹션 맨 위로(Accordion promote). src/domain/stationLink.ts 역 기준 링크·MCP 칸. docs/plan/P48-focus.md
 src/domain/prosConsRules.ts·planOutlook.ts·askAi.ts P49 좋은 점·아쉬운 점 규칙표·계획대로 되면·복사 글(순수, 앱·MCP 공용). src/lib/prosConsCopy.ts 문구, src/features/map/inspector/ProsConsSection.tsx·PlanOutlookSection.tsx, docs/plan/P49-proscons.md·P49-link-survey.md
+src/features/map/areas/    P50 2D 단지 영역: model.ts(층·filter 순수)·FitAreaLayer.tsx(지도에 넣기)·useFitAreas.ts(상태)·loader.ts(줌 15에 한 번 받기)·patternImages.ts(무늬 화소)·PatternSwatch.tsx(범례 견본)
+src/config/fitPatterns.ts·src/lib/areaSource.ts·src/data/complexPoints.ts P50 무늬 정의·원천 고르기와 출처 줄·대표점 파일 형식
+scripts/build-points.ts·build-footprints.ts·fetch-parcels.ts·build-parcels.ts P50 대표점·건물 윤곽·필지 경계(받기·만들기). 계산 scripts/areas/compute.ts(순수, D148 검사), 받기 scripts/parcels/(fetchCore·targets)
+data-src/manual/parcel-exclude.yaml P50 필지 눈 대조 제외 목록(사람이 고침). docs/plan/P50-area.md·P50-area-survey.md
 src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
@@ -1021,6 +1038,10 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run build:areas`               | P44 거래 매칭 파일·K-apt 기본 정보 캐시·complexes.json·complex-units.json → gangnam/complex-areas.json(네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 sha256). 맞춰 볼 숫자 4가지가 다르거나 gzip 40KB 넘으면 쓰지 않고 exit 1. `fetch:gangnam` 맨 끝에 붙어 있다 |
 | `npm run build:station`             | P47 원본 지도 지하철역 점 + 단지 위치(S13과 같은 joinComplexes) → gangnam/complex-station.json(직선거리·역 대표점, 네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동). 결과 표(단지 수·거리·기준별 안 단지 수·강남구 밖 역), `-- --border`면 가장 가까운 역이 강남구 밖인 단지 목록 |
+| `npm run build:points`              | P50 단지 대표점(S13 지도와 같은 joinComplexes) → gangnam/complex-points.json(네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동 — build:station 앞) |
+| `npm run build:footprints`          | P50 동별 건물 파일 + complex-buildings.json → gangnam/complex-footprints.json(단지별 건물 윤곽, 합치지 않음, 네트워크 없음, gzip 400KB 이하). 건물 파일이 바뀔 때만 손으로. `-- --survey`면 단순화 실험 표 |
+| `npm run fetch:parcels`             | P50 브이월드 연속지적도 필지 다각형(VWORLD_API_KEY·VWORLD_DOMAIN, **영현 PC에서만**, 영현 승인 11-25) → data-src/raw/parcels/(git 제외 캐시, 있는 PNU는 다시 안 받음). PNU 하나로 먼저 시험, 키·도메인 문제면 멈춤 |
+| `npm run build:parcels`             | P50 캐시 → gangnam/complex-parcels.json(D148 검사, 제외 목록, 네트워크 없음, 손으로). `-- --report`면 검사 안 통과 목록 |
 | `npm run import:pages`              | P45 원본 프로토타입(PRETOTYPE_DIR, 읽기만)의 원문 쪽 이미지 중 이 앱이 가리키는 고시·공고 쪽만 public/data/pages/로 바이트 그대로 + manifest.json(실행 시각 없음, 파일 1MB·합계 12MB 상한, 계획서·보도자료 제외). 원본 public/pages에 커밋 안 된 변경이 있으면 쓰지 않음 |
 | `npm run build:gosi-plain`          | P45 data-src/manual/gosi-plain.yaml 검사 5가지 → public/data/gangnam/gosi-plain.json(네트워크 없음, 실행 시각 없음, 실패면 아무것도 안 씀, predev·prebuild에서 자동) |
 | `npm run future:build`              | P36 미래 사업 검사 → public/data/gangnam/future-projects.json·future-buildings.geojson + 고시 피드(gosi.json·gosi-feed-inbox.json) + 철거 후보(건물 파일이 있을 때). 실패면 아무것도 쓰지 않음 |
@@ -1261,6 +1282,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P47 역 가까움·신축·준신축·대단지 판정(build:station·persist v14)·'동별' 탭 조건 맞춤순** ← 완료(2026-11-24, 결정 D119~D127 확정(영현 위임), 새 관문 없음)
 - **P48 단지 고르면 줌 17·자동 레이어 켜기/되돌리기·단지 카드 섹션 맨 위로 + P47 후속(조건 맞춤순 가격 묶음·역 기준을 링크·MCP에)** ← 완료(2026-11-25, 결정 D128~D133 확정(영현 위임), 새 관문 없음)
 - **P49 단지 카드 좋은 점·아쉬운 점·계획대로 되면·내 AI에게 물어보기(MCP facts_for_ai) + P48 후속(까닭 묶음·같은 자리 옛 단지 기록)** ← 완료(2026-11-25, 결정 D134~D139 확정(영현 위임)·D140 확정(영현 결정), 새 관문 없음)
+- **P50 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 건물 윤곽 + 필지 경계) + P49 후속(단지 대표점 통일)** — 이후 단계는 V5_1_PLAN.md 번호: P51 공식 참고 WMS · P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2022,3 +2044,15 @@ mcp:smoke 통과(강남구 0·183·240·290 그대로, facts_for_ai 돈 줄 없�
 **편집 도구 밖 방법 1회**: tests/p49-coverage-bottom-groups.test.tsx 한 줄을 sed로(정규식이 틀려 곧바로 편집 도구로 고침). stash 1회(P49b·c 나누기, 되돌림 정상, 옛 P19 WIP 그대로). 명령이 만든 파일: mcpBundle.js·TERMS.md·review 보고서.
 해석: '내 AI에게 물어보기' 단추는 섹션 코드와 같은 파일이라 P49b에 들어갔다. 3D를 켤 수 없으면 단추가 "계획대로 지어지면 지도에서 보기"(2D 계획 보기). 자료 대기 사업은 지금 지도 사업 도형(store projectZones)이 있을 때만 줄이 생기고 도곡개포한신은 도형이 없어 어디에도 안 나온다.
 규제 줄은 신호등 규제 줄과 같은 P30 regulationImpact 문장(regulations.yaml)을 쓰고 배지·규제 화면 링크를 붙였다. 단지 5곳 숫자 대조는 cross-screen-numbers가 아니라 p49-pros-cons-rules 실제 자료 테스트에 넣었다.
+
+**2026-11-25 · P50** — 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 필지 경계 + 건물 윤곽) + P49 후속(대표점 통일). 무인 실행(영현 부재). 시작: 3c52fb3(= origin/main = origin/v3-mcp),
+추적 안 된 파일 V5_1_PLAN.md 하나, 남은 프로세스 없음, 시작 수치 = P49 끝 값(테스트 3,088 + 1 건너뜀 · lint 0/29). 결정 D141~D148(DECISIONS.md), 새 관문 없음.
+A(D146): build:points → complex-points.json(원본 지도 점 628 · GIS 중심 234 · 위치 없음 69, gzip 10.4KB), build:station·MCP get_complex가 읽음(complex-station.json sha256 그대로), 앱·MCP 계획대로 되면 목록 862곳 모두 같음(테스트).
+B: docs/plan/P50-area-survey.md — 건물 이어진 단지 699/931(아파트 598·오피스텔 101, 안 이어진 232는 대부분 새 대단지), 필지 목록은 P34 대상 목록(방법 ①, PNU 899), 단순화 0m(gzip 109.9KB).
+C-1 build:footprints 699곳·1,681동. C-2 fetch:parcels(영현 승인): 899 요청 · 876 받음 · 23 없음 · 실패 0 · 237초 → build:parcels 926곳(ok 629 · outside_buildings 184 · too_large 9 · shared 104), gzip 75.2KB.
+원천 분포(위치 있는 862곳): 필지 569 · 건물 윤곽 230 · 핀 63. 필지 눈 대조 10곳 문제 없음(제외 목록 비어 있음).
+D: src/features/map/areas/(층 27개 = 채우기 10 · 고른 단지 강조 2 · 흰 받침 2 · 굵은 선 10 · 건물 얇은 선 1 · 마우스 2, 정의는 model.ts), 무늬 화소는 캔버스 없이(선이 화소 가운데), 배지는 HTML 마커, 누르기 영역 우선(PICK_ORDER.area −1), 범례 무늬 견본, D145 규제 채우기 끔(ΔE2000 4.51).
+review:screens P50 절 18건·캡처 21장 통과(이동 프레임 p95 줌 15·17 모두 16.8ms → 16.8ms). 작업 중 찾음: 영역 파일 받기 effect가 setState로 다시 돌며 자기 결과를 버리던 버그(ref로 고침).
+해석: 앱은 complex-points.json을 따로 받지 않고 같은 함수로 같은 점을 계산(첫 화면 요청을 늘리지 않으려고, 931곳 같음을 테스트로 고정). 배지는 지시의 "캔버스로 그려 등록" 대신 HTML 마커(스타일에 글꼴이 없어 기호 층 불가 — P28, 핀 기호와 같은 방식).
+관심 표시는 지금 지도와 같은 ★. 색 기준 '건물 나이'에서는 영역을 그리지 않는다(무늬가 신호등 전용). 출처 줄은 영역을 그리는 동안만. MCP 묶음은 P50a(99fe8523a0c6) → P50c(291fc360ba07, mapStyles.ts 상수 추가로 해시만).
+편집 도구 밖 방법으로 고친 저장소 파일 0개(작업 초기에 검사 스크립트를 실수로 scripts/에 한 번 복사했다가 바로 지움 — 커밋 안 됨). stash 2회(P50a·b 나누기, 두 번 모두 묶음·테스트 파일 2개 충돌을 커밋된 쪽으로 풀고 drop, 옛 P19 WIP 그대로).

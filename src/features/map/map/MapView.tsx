@@ -97,6 +97,12 @@ import { demolishIds, drawableProjects, projectLabels } from '../future/model'
 import { selectFutureProject } from '../future/select'
 import { FUTURE_LAYERS } from '../future/ids'
 import { FutureNotice } from '../future/Notice'
+// P50 2D 단지 영역(무늬 채우기 + 굵은 선 + 작은 기호 배지)
+import FitAreaLayer from '../areas/FitAreaLayer'
+import { useFitAreas } from '../areas/useFitAreas'
+import { AREA_HIT_LAYERS, areaBadgeLabel } from '../areas/model'
+import { FIT_AREA } from '../../../config/mapStyles'
+import { areaSourceLine } from '../../../lib/areaSource'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
@@ -675,14 +681,28 @@ export default function MapView({ insets }: { insets: Insets }) {
     () => appCxFeatures(pinPoints, null, fitFilter, colorMode, ageFilter),
     [pinPoints, fitFilter, colorMode, ageFilter],
   )
-  const appCxRef = useRef(appCx)
-  appCxRef.current = appCx
+  // P50 D141 대시보드 2D · 색 기준 '조건 비교' · 줌 15 이상(동 배지 화면 아님)이면 영역이 있는 단지를 영역으로, 핀은 영역 없는 단지만
+  const areaOn = dash && colorMode === 'fit' && !active3d && !badgeOn && (zoomNow ?? 0) >= FIT_AREA.minZoom
+  const areas = useFitAreas({ on: areaOn, appCx, appPoints })
+  const pinCx: FeatureCollection = useMemo(
+    () => (areas.drawn.size ? { ...appCx, features: appCx.features.filter((f) => !areas.drawn.has(String(f.properties?.id))) } : appCx),
+    [appCx, areas.drawn],
+  )
+  const appCxRef = useRef(pinCx)
+  appCxRef.current = pinCx
   const relayoutRef = useRef<() => void>(() => {})
   /** 지금 그려진(묶이지 않은) 핀 id — 아이콘 마커는 이 핀에만(줌과 상관없이 묶음 밖 핀은 늘 아이콘) */
   const [pinIconIds, setPinIconIds] = useState<ReadonlySet<string>>(() => new Set())
   const pinIconKey = useRef('')
   const fitShown = useMemo(() => new Set(appCx.features.map((f) => String(f.properties?.id))), [appCx])
   const appById = useMemo(() => new globalThis.Map<string, AppPoint>(appPoints.map((p) => { const s = selectionFor(p); return [`${s.kind}:${s.id}`, p] as const })), [appPoints])
+  // P50 D-3 영역 단지 기호 배지(화면 안만, 이동이 끝날 때 relayout이 고름)·이름(줌 17 이상, 라벨 배치 규칙)
+  const areaDrawnRef = useRef<ReadonlySet<string>>(areas.drawn)
+  areaDrawnRef.current = areas.drawn
+  const appByIdRef = useRef(appById)
+  appByIdRef.current = appById
+  const [areaBadgeIds, setAreaBadgeIds] = useState<readonly string[]>(NO_IDS)
+  const areaBadgeKey = useRef('')
   const guBounds: Bounds | null = useMemo(() => (gu ? bboxOf(gu.features) : null), [gu])
   const dongBounds: Bounds | null = useMemo(() => (dongF ? bboxOf([dongF as Feature<Polygon | MultiPolygon>]) : null), [dongF])
   // 이동 범위: 고른 동 bbox + 500m(maxBoundsFor). 동이 없으면 원본처럼 강남구 + 2km
@@ -956,7 +976,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     const map = getMap()
     if (!loaded || !map) return
     const src = map.getSource(APP_CX_SOURCE) as maplibregl.GeoJSONSource | undefined
-    src?.setData(appCx as never)
+    src?.setData(pinCx as never)
     const mode = colorMode
     map.once('idle', () => {
       appliedModeRef.current = mode
@@ -964,7 +984,11 @@ export default function MapView({ insets }: { insets: Insets }) {
       updateMarkersRef.current()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, appCx])
+  }, [loaded, pinCx])
+  // P50 영역으로 그린 단지가 바뀌면 배지·이름 자리를 다시 고른다
+  useEffect(() => {
+    if (loaded) relayoutRef.current()
+  }, [loaded, areas.drawn])
 
   // 새로고침: URL sel=parcel:{pnu}면 같은 필지를 다시 조회해 강조한다 (한 번)
   const restored = useRef(false)
@@ -1286,7 +1310,20 @@ export default function MapView({ insets }: { insets: Insets }) {
               iconBoxes.push({ x: p.x, y: p.y, w: 30, h: 30 })
               return { id: `age:${b.id}`, x: p.x + 30, y: p.y, w: estimateLabelWidth(b.text, 11, 7, 10), h: 18, minZoom: AGE_BADGE_MIN_ZOOM }
             })
-    setPlacements(placeLabels([...inputs, ...refInputs, ...aptInputs, ...infraInputs, ...badgeInputs], zoom, [...obstacles, ...iconBoxes]))
+    // P50 D-3 단지 영역 배지(겹쳐도 숨기지 않음 — 장애물)·이름(줌 17 이상, 배지 아래, 겹치면 숨김)
+    const areaIds = zoom >= FIT_AREA.minZoom ? [...areaDrawnRef.current].filter((fid) => { const p = appByIdRef.current.get(fid); return !!p && bounds.contains([p.lon, p.lat]) }).sort() : []
+    const aKey = areaIds.join('|')
+    if (aKey !== areaBadgeKey.current) {
+      areaBadgeKey.current = aKey
+      setAreaBadgeIds(areaIds)
+    }
+    const areaNameInputs = areaIds.flatMap((fid) => {
+      const ap = appByIdRef.current.get(fid)!
+      const p = map.project([ap.lon, ap.lat])
+      iconBoxes.push({ x: p.x, y: p.y, w: FIT_AREA.badgeSize + 4, h: FIT_AREA.badgeSize + 4 })
+      return zoom >= FIT_AREA.nameZoom ? [{ id: `aname:${fid}`, x: p.x, y: p.y + LABEL_H, w: estimateLabelWidth(ap.name), h: LABEL_H, minZoom: FIT_AREA.nameZoom }] : []
+    })
+    setPlacements(placeLabels([...inputs, ...refInputs, ...aptInputs, ...infraInputs, ...badgeInputs, ...areaNameInputs], zoom, [...obstacles, ...iconBoxes]))
     updateClusters()
   }, [labels, areaLabels, refLabels, aptLabels, infraLabels, updateClusters])
   relayoutRef.current = relayout
@@ -1350,6 +1387,19 @@ export default function MapView({ insets }: { insets: Insets }) {
     return UI.infra.hover.poi(p.name, catLabel[p.category] ?? p.category)
   }
 
+  /** P50 D-4 누른(올린) 자리의 단지 영역(그려진 채우기 층에서) — 도형 id(cx:… · apt:…)·이름 */
+  const areaAt = (pt: { x: number; y: number }): { id: string; kind: 'area'; name: string } | null => {
+    const map = getMap()
+    if (!map || !areaOn) return null
+    const ls = AREA_HIT_LAYERS.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
+    const f = ls.length ? map.queryRenderedFeatures([pt.x, pt.y], { layers: [...ls] })[0] : undefined
+    return f ? { id: String(f.properties.id), kind: 'area', name: String(f.properties.name ?? '') } : null
+  }
+  const areaHover = (id: string, name: string): string => {
+    const ap = appById.get(id)
+    return `${name}${ap?.assetType === 'officetel' ? ' (오피스텔)' : ''}${ap ? ` · ${fitStyle(ap.status).label}` : ''}`
+  }
+
   const targetsAt = (e: MapLayerMouseEvent) => {
     const seen = new Set<string>()
     return (e.features ?? [])
@@ -1378,6 +1428,13 @@ export default function MapView({ insets }: { insets: Insets }) {
       if (st.hovered !== ic.id) st.setHovered(ic.id)
       return
     }
+    // P50 단지 영역이 먼저(굵은 선 +1px·이름 말풍선)
+    const ar = st.mapMoving ? null : areaAt(e.point)
+    if (ar) {
+      setHover({ x: e.point.x, y: e.point.y, text: areaHover(ar.id, ar.name), id: ar.id })
+      if (st.hovered !== ar.id) st.setHovered(ar.id)
+      return
+    }
     const ts = targetsAt(e).sort((a, b) => (HOVER_ORDER[propsOf(a).kind] ?? 9) - (HOVER_ORDER[propsOf(b).kind] ?? 9))
     const t = ts[0]
     if (!t || st.mapMoving) {
@@ -1391,8 +1448,9 @@ export default function MapView({ insets }: { insets: Insets }) {
   }
 
   // P48 D130 지도 핀(대시보드 단지)을 고르면 단지 고르는 길 하나(focusComplex: 줌 17, 보이는 영역 가운데). 그 밖 대상은 지금처럼 선택만
-  const selectTarget = (id: string) => {
+  const selectTarget = (id: string, from: 'pin' | 'map-area' = 'pin') => {
     const ap = dash ? appById.get(id) : undefined
+    if (ap && from === 'map-area' && focusComplex(ap.complexId, { from: 'map-area' })) return
     if (ap && focusComplex(ap.complexId, { from: 'pin' })) return
     useMapStore.getState().select(parseSelected(id))
   }
@@ -1424,6 +1482,9 @@ export default function MapView({ insets }: { insets: Insets }) {
     const ic = iconAt(e.point)
     const targets: { id: string; kind: string }[] = feats.map((f) => ({ id: propsOf(f).id, kind: propsOf(f).kind }))
     if (ic) targets.push({ id: ic.id, kind: ic.kind })
+    // P50 D-4 단지 영역(사업·규제 구역보다 먼저 — pick.ts)
+    const ar = areaAt(e.point)
+    if (ar) targets.push({ id: ar.id, kind: 'area' })
     setBldPopup(null)
     // P37 B-4 미래 덩어리·점선: 핀·도형을 누르지 않았을 때만(핀이 먼저). 점선은 가늘어 둘레 6px 안을 본다
     if (!targets.length && map && useMapStore.getState().futureView === 'plan') {
@@ -1460,7 +1521,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     if (d.type === 'select') {
       setPick(null)
-      selectTarget(d.id)
+      selectTarget(d.id, ar && ar.id === d.id ? 'map-area' : 'pin')
       return
     }
     const byId = new globalThis.Map<string, { id: string; kind: string; name: string }>(feats.map((f) => [propsOf(f).id, propsOf(f)]))
@@ -1502,6 +1563,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       // P39 F-3 그려진 동 배지 수(구 전체·줌 14 미만이면 14, 그 밖 0)와 숫자만으로도 겹친 쌍 수
       data-dong-badges={badges.length}
       data-dong-badge-overlaps={badges.length ? badgeCompact.overlaps : 0}
+      // P50 준비 표시: 영역으로 그린 단지 수(영역을 그리지 않으면 0)
+      data-fit-areas={areaOn ? areas.drawn.size : 0}
     >
       <Map
         ref={mapRef}
@@ -1684,7 +1747,8 @@ export default function MapView({ insets }: { insets: Insets }) {
           const id = `${selectionFor(p).kind}:${selectionFor(p).id}`
           const pl = placements[`age:${id}`]
           const text = ageBadgeText(p.age ?? 'unknown', ageThresholds)
-          if (!pl || !pl.visible || !text || !fitShown.has(id) || !pinIconIds.has(id)) return null
+          // P50: 영역으로 그린 단지도(핀 대신 기호 배지) — 나이 배지는 색 기준·표시 방식과 관계없이(P34)
+          if (!pl || !pl.visible || !text || !fitShown.has(id) || !(pinIconIds.has(id) || (areaOn && areas.drawn.has(id)))) return null
           return (
             <Marker key={`age-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="center" offset={[pl.dx, pl.dy]} style={{ pointerEvents: 'none' }}>
               <span className="map-age-badge" data-testid="age-badge" data-age={p.age} style={{ color: ageStyle(p.age ?? 'unknown').fill }} title={ageLabel(p.age ?? 'unknown', ageThresholds)}>
@@ -1694,7 +1758,50 @@ export default function MapView({ insets }: { insets: Insets }) {
           )
         })}
         {/* P14 관심(즐겨찾기) 별. P43 C-3: 대시보드에서는 핀이 그려진 단지에만(구 전체·줌 14 미만 동 배지 화면에서 별만 떠 있지 않게), 핀 크기는 그대로 */}
+        {/* P50 D-3 단지 영역 기호 배지(16px, 흰 받침 + 신호등 기호, 관심 단지는 ★) + 줌 17 이상 이름. 누르면 그 단지(focusComplex 'map-area') */}
+        {areaOn &&
+          areaBadgeIds.map((fid) => {
+            const p = appById.get(fid)
+            if (!p) return null
+            const st = fitStyle(p.status)
+            const fav = favoriteIds.includes(p.complexId)
+            const sel = selected ? featureId(selected) === fid : false
+            const pl = placements[`aname:${fid}`]
+            return (
+              <Marker key={`area-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="center">
+                <span className="map-area-badge-wrap">
+                <button
+                  type="button"
+                  className={`map-area-badge${sel ? ' map-area-badge--sel' : ''}`}
+                  data-testid="area-badge"
+                  data-status={p.status}
+                  data-id={p.complexId}
+                  data-fav={fav ? '1' : '0'}
+                  style={{ color: st.fill }}
+                  aria-label={areaBadgeLabel(p.name, p.status, fav)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    focusComplex(p.complexId, { from: 'map-area' })
+                  }}
+                >
+                  <span aria-hidden="true">{st.icon}</span>
+                  {fav && <span className="map-area-badge-star" aria-hidden="true">★</span>}
+                </button>
+                {pl?.visible && (
+                  <span
+                    className="map-area-label map-area-label--apartment map-area-name"
+                    data-testid="area-name"
+                    style={{ transform: `translate(calc(-50% + ${pl.dx}px), calc(-50% + ${pl.dy + LABEL_H}px))` }}
+                  >
+                    {p.name}
+                  </span>
+                )}
+                </span>
+              </Marker>
+            )
+          })}
         {starsOnShownPins(favPoints, (p) => `${selectionFor(p).kind}:${selectionFor(p).id}`, fitShown, dash)
+          .filter((p) => !(areaOn && areas.drawn.has(`${selectionFor(p).kind}:${selectionFor(p).id}`)))
           .map((p) => (
             <Marker key={`fav-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="bottom" offset={[0, -6]} style={{ pointerEvents: 'none' }}>
               <span className="map-fav-star" data-testid="fav-star-marker" data-id={p.complexId} aria-label={`${dash ? '관심 단지' : '즐겨찾기'} ${p.name}`}>★</span>
@@ -1777,8 +1884,22 @@ export default function MapView({ insets }: { insets: Insets }) {
           />
         </Suspense>
       )}
+      {/* P50 2D 단지 영역 층(대시보드에서 줌 15에 처음 들어갈 때 파일을 받는다) */}
+      {areas.data && (
+        <FitAreaLayer
+          getMap={getMapStable}
+          loaded={loaded}
+          data={areas.data}
+          groups={areas.groups}
+          selectedFid={selected ? featureId(selected) : null}
+          hoveredFid={hover?.id ?? null}
+          visible={areaOn}
+          selectedColor={hl.selected}
+        />
+      )}
       <FitLegend
         insets={insets}
+        areaSourceLines={areaOn ? areaSourceLine(areas.counts, areas.dates) : undefined}
         extra={
           <>
             <MapMarksLegend />

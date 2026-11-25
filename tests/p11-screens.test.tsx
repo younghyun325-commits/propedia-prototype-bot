@@ -333,7 +333,9 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/future/loader.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/three/loader.ts']);
+    // P50 D-6: 단지 영역 파일도 같은 출처 정적 파일(/data/gangnam/complex-footprints·complex-parcels)만 받는다
+    expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/areas/loader.ts'), 'utf8')).not.toMatch(/https?:\/\//);
     // P35 D-1: 3D 건물 불러오기도 같은 출처 정적 파일(/data/gangnam/buildings/)만 받는다(주소는 data/buildingFiles.ts 한 곳)
     const loader = fs.readFileSync(path.resolve(__dirname, '../src/features/map/three/loader.ts'), 'utf8');
     expect(loader).not.toMatch(/https?:\/\//);

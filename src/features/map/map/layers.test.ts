@@ -35,8 +35,11 @@ describe('Propedia 레이어 모양 (PLAN.md 지도 레이어 모양)', () => {
     }
     expect(WIDTH.impact).toBe(1.5)
   })
-  it('규제: 빗금 + 외곽선 #B07A00', () => {
-    expect(paint('propedia-regulation-fill')['fill-pattern']).toBe(HATCH_ID)
+  it('규제: (P50 D145) 채우기 끔(투명 면, 누르기 대상만) + 외곽선 #B07A00', () => {
+    // 노랑 단지 영역 벽돌과 ΔE2000 4.51(< 15)이라 빗금을 끄고 테두리만(REGULATION_FILL_OFF)
+    expect(paint('propedia-regulation-fill')['fill-pattern']).toBeUndefined()
+    expect(paint('propedia-regulation-fill')['fill-color']).toBe('rgba(0,0,0,0)')
+    expect(HATCH_ID).toBeTruthy()
     expect(String(paint('propedia-regulation-line')['line-color']).toLowerCase()).toBe('#b07a00')
   })
   it('필지: 외곽선만 (보이는 면 없음 — 호버·클릭용 면은 투명), likely는 점선', () => {

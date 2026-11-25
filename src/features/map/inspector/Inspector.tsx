@@ -51,6 +51,8 @@ import { useAnalysisStore } from '../../../store/analysis'
 import { FLOW_COPY } from '../../../lib/interestCopy'
 import { selectFutureProject } from '../future/select'
 import { ORIGIN_PREVIOUS_COPY } from '../copy/originPrevious'
+import { peekAreaFiles, pendingAreaFiles, type AreaFiles } from '../areas/loader'
+import { AREA_SOURCE_TEXT, pickAreaSources } from '../../../lib/areaSource'
 
 // P37 미래 사업 카드·'미래 모습' 섹션·"1km 안" 줄(미래 자료가 있을 때만 묶음을 받는다)
 const FutureProjectCard = lazy(() => import('../future/FutureCard').then((m) => ({ default: m.FutureProjectCard })))
@@ -109,6 +111,7 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
         <Suspense fallback={<Skeleton />}>
           <InterestFlow p={p} step1={step1} />
         </Suspense>
+        <AreaSourceNote complexId={p.complexId} />
       </div>
     )
   }
@@ -120,7 +123,32 @@ function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; o
         <DashFutureNearby sel={sel} />
         {origin && <DashOriginSection id={featureId(sel as never)} previous={p?.originPrevious} />}
       </PromoteScope>
+      {p && <AreaSourceNote complexId={p.complexId} />}
     </div>
+  )
+}
+
+/**
+ * P50 D-5 단지 카드 출처 줄: 이 단지 지도 영역이 어느 기준인지(필지면 필지 수). 영역 파일은 줌 15에 들어갈 때 받은 것(같은 약속, 새 요청 없음 —
+ * 단지를 고르면 줌 17로 가므로 이미 받아 있다). 아직 받지 않았으면 줄을 두지 않는다. 출처 줄이라 글자 예산 밖(data-role="name").
+ */
+function AreaSourceNote({ complexId }: { complexId: string }) {
+  const [files, setFiles] = useState<AreaFiles | null>(() => peekAreaFiles())
+  useEffect(() => {
+    if (files) return
+    let alive = true
+    const p = pendingAreaFiles()
+    if (p) void p.then((f) => alive && setFiles(f))
+    return () => {
+      alive = false
+    }
+  }, [files])
+  if (!files) return null
+  const pick = pickAreaSources(files.parcels, files.footprints).get(complexId)
+  return (
+    <p className="px-3 pb-2 pt-1 text-xs text-ink-muted" data-testid="inspector-area-source" data-role="name" data-source={pick?.source ?? 'none'}>
+      <TermText text={AREA_SOURCE_TEXT.inspector(pick)} />
+    </p>
   )
 }
 

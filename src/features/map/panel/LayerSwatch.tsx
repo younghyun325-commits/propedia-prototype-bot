@@ -2,7 +2,7 @@
  * 레이어 색 칩: 지도 스타일과 같은 모양 (면·선·빗금·점선). 색은 tokens.css 변수.
  * P33: 세 구역(zone-*)과 고시 연결 선(parcel·parcel-likely·parcel-reference)은 지도와 같은 상수(src/config/mapStyles.ts)에서 그린다.
  */
-import { GOSI_LINK_STYLE, ZONE_STYLE, dashPx, type GosiLinkKey, type ZoneKey } from '../../../config/mapStyles'
+import { GOSI_LINK_STYLE, REGULATION_FILL_OFF, ZONE_STYLE, dashPx, type GosiLinkKey, type ZoneKey } from '../../../config/mapStyles'
 
 export type SwatchKind =
   | 'project' | 'impact' | 'parcel' | 'parcel-likely' | 'parcel-reference' | 'regulation' | 'reference' | 'apartment' | 'pending' | 'symbol' | 'raster'
@@ -69,6 +69,13 @@ export function LayerSwatch({ kind, opacity = 1 }: { kind: SwatchKind; opacity?:
         </svg>
       )
     case 'regulation':
+      // P50 D145 지도처럼 채우기 없이 테두리만
+      if (REGULATION_FILL_OFF)
+        return (
+          <svg {...common} data-fill="off">
+            <rect x="1" y="1" width="26" height="14" rx="2" fill="none" stroke={REG_LINE} strokeWidth="2" />
+          </svg>
+        )
       return (
         <svg {...common}>
           <defs>

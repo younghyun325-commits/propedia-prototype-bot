@@ -1,6 +1,6 @@
 # 데이터 기준일·현황 (DATA_ASOF)
 
-`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-20T15:49:31.139Z.
+`npm run report:data`가 public/data·evals에서 읽어 만든 문서다(새로 계산한 숫자 없음, 크기만 잼). 만든 시각 2026-11-25T05:12:10.172Z.
 같은 내용을 개발 서버 `/dev/status`에서 볼 수 있다.
 
 ## 1. 자료 파일
@@ -11,7 +11,7 @@
 | gangnam/index.json | 12.5KB | 2.7KB | 2026-11-15T04:14:36 | 2026-10 (base_month) | - | - |
 | gangnam/rent-compare.json | 628.6KB | 55.9KB | 2026-11-15T04:14:38 | 2026-11 (period.to) | 804 (rows) | - |
 | gangnam/rent-ranges.json | 66.6KB | 5.8KB | 2026-11-15T05:41:48 | 2026-11-13 (base_date) | 120 (rows) | - |
-| gangnam/gosi.json | 40.7KB | 8.5KB | 2026-11-14T19:16:39 | 2026-11-15 (built_on) | 10 (documents) | 25: evidence_fail 0, needs_review 13, background_unranked 12, manual_rejected 0 |
+| gangnam/gosi.json | 41.8KB | 8.7KB | 2026-11-14T19:16:39 | 2026-11-15 (built_on) | 13 (documents) | 25: evidence_fail 0, needs_review 13, background_unranked 12, manual_rejected 0 |
 | gangnam/officetel-estimates.json | 417.4KB | 28.2KB | 2026-11-14T19:13:43 | 2026-10 (base_month) | 281 (rows) | - |
 | gangnam/officetel-rent-compare.json | 201.9KB | 17.3KB | 2026-11-15T04:14:38 | 2026-11 (period.to) | 243 (rows) | - |
 | gangnam/officetel-trades.json | 107.3KB | 9.6KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 177 (groups) | 56: 해제 거래(최근 12개월) 56 |
@@ -26,8 +26,11 @@
 | gangnam/trades.json | 261.6KB | 22.8KB | 2026-11-14T14:13:47 | 2026-11 (period.to) | 510 (groups) | 133: 해제 거래(최근 12개월) 133 |
 | rates.json | 21.5KB | 1.9KB | 2026-11-13T17:43:16 | 2026-09 (series[].latest.month(가장 늦은 달)) | 7 (series) | - |
 | indices.json | 2.9KB | 1.3KB | 2026-11-15T17:10:13 | 2026-09 (base_month) | 3 (series) | - |
-| rules.json | 30.4KB | 4.2KB | 2026-11-20T15:35:57 | - | 47 (rules) | - |
+| rules.json | 31.3KB | 4.3KB | 2026-11-21T03:10:45 | - | 48 (rules) | - |
 | regulations.json | 4.8KB | 1.3KB | - | 2026-11-20 (regulations[].asOf(가장 늦은 날)) | 3 (regulations) | - |
+| gangnam/complex-points.json | 68.0KB | 10.5KB | - | - | - | - |
+| gangnam/complex-footprints.json | 542.9KB | 112.6KB | - | 2026-11-09 (source.as_of) | 699 (features) | - |
+| gangnam/complex-parcels.json | 410.8KB | 77.0KB | - | 2026-11-25 (source.fetched_on) | 926 (features) | - |
 | map/** | 16085.5KB | 2295.6KB | 2026-11-15T15:18:09 | 2026-11-16 (snapshot-summary.json as_of) | 1,405 (파일 수) | 제외 사유는 SNAPSHOT.json(/dev/map-status) |
 
 - `regulations.json`(원본 `data-src/regulations.yaml`, P30): 규제 지정 정보 3건, 출처는 언론 보도라 모두 확인 전. **다음 확인: 2026년 12월 정부 결정 발표 직후**(validUntil·pending·verified 갱신, HUMAN_TODO H-53).
@@ -35,7 +38,7 @@
 
 ## 2. 규칙
 
-**검증된 규칙 0 / 전체 47** (미검증 중 값 있음 21 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
+**검증된 규칙 0 / 전체 48** (미검증 중 값 있음 22 — HUMAN_TODO H-01, 값 없음 26 — HUMAN_TODO H-15, 화면에 "반영 안 됨")
 
 | rule_key | 분류 | 이름 | 검증 | 값 | 확인일 | 보류 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -61,6 +64,7 @@
 | dsr.stress.factor.mixed | dsr | 혼합형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
 | dsr.stress.factor.periodic | dsr | 주기형 스트레스 금리 적용 비율 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
 | dsr.stress.non_capital | dsr | 스트레스 DSR 가산금리(비수도권) | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
+| future.floor_height_m | building | 미래 건물 층고 가정값(고시에 높이가 없을 때만 높이 = 최고 층수 × 이 값) | 미검증 | 있음 | 2026-11-21 | 보류(화면 미연결) |
 | housing_count.officetel_residential | region | 주거용 오피스텔의 주택 수 포함 여부 | 미검증 | 없음(반영 안 됨) | 2026-11-14 | 보류(화면 미연결) |
 | loan.with_tenant_deposit | loan | 전세·월세 보증금이 있는 주택의 담보대출 조건 | 미검증 | 없음(반영 안 됨) | 2026-11-15 | - |
 | ltv.capital_nonregulated | ltv | 수도권 비규제지역 LTV | 미검증 | 없음(반영 안 됨) | 2026-11-14 | - |
@@ -97,7 +101,7 @@
 | 진짜 흐림(지도 동 강조 backdrop-filter) | S13 동네 지도 | 성능 확인 전, 운영 빌드는 늘 꺼짐 | 실제 브라우저 확인 뒤 결정 | H-24 |
 | 참고 WMS 3종·기준일 타임라인·버스 노선·반경 보기 | S13 레이어 패널 | 서버 프록시가 필요하거나 이식 범위 밖 | 다시 넣기로 결정 | H-43 |
 | 매물 유형 빌라·단독·재건축, 선호 조건 세대·주거 환경·가격·권리·입주 | S01 매물 조건 | 자료·판정 기준이 없음 | 항목 정의와 자료 출처 결정 | H-44 |
-| 건축물대장(동별 사용승인일·높이·평형 구성)·동별 건물 파일(3D 재료) | S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜), P35 3D | 건축HUB 서비스키 활용 신청 전(403), 건물 도형 재배포 조건 확인 전(FEATURES.buildingFiles false) | 활용 신청 승인·이용 조건 확인 | H-54 |
+| 건축물대장(동별 사용승인일·높이·평형 구성) | S13 건물 나이·인스펙터(대장 대신 GIS·단지 정보 날짜) | 건축HUB 서비스키 활용 신청 전(403). 동별 건물 파일(3D)은 P42h-2에 H-54 확정으로 켬(FEATURES.buildingFiles true) | 활용 신청 승인 | H-54 |
 
 ## 4. 추정 현황
 
