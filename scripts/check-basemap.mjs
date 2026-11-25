@@ -168,6 +168,8 @@ export function classifyWms({ status, contentType, body }) {
   if (reason === 'domain_not_registered') return { verdict: '도메인 미등록', why: '운영 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가)', reason };
   if (reason === 'incorrect_key') return { verdict: '키 틀림', why: '서버의 VWORLD_WMTS_KEY가 없거나 등록되지 않은 키예요', reason };
   if (reason === 'timeout') return { verdict: '시간 초과', why: '브이월드가 8초 안에 답하지 않았어요', reason };
+  // P51S D160 브이월드 국외 접속 제한으로 보이는 응답(함수 지역을 확인 — 진단 헤더 x-propedia-region)
+  if (reason === 'foreign_blocked') return { verdict: '브이월드 오류', why: '브이월드가 국외 접속으로 막은 것 같아요(함수 지역 확인)', reason };
   return { verdict: '브이월드 오류', why: `그림이 아니에요(HTTP ${status}${reason ? ` · ${reason}` : ''}${ct ? ` · ${ct}` : ''})`, reason };
 }
 
@@ -191,7 +193,13 @@ export async function checkWms(origin, fetchFn = fetch) {
       const ct = r.headers.get('content-type') ?? '';
       const c = classifyWms({ status: r.status, contentType: ct, body });
       const cache = r.headers.get('cache-control') ?? '';
-      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict}${cache ? ` · ${cache}` : ''}`, why: c.why, verdict: c.verdict });
+      // P51S D162 진단 헤더(지역·브이월드 상태·hint — 고정 값만, 키 없음)
+      const diag = ['region', 'upstream-status', 'upstream-hint']
+        .map((k) => [k, r.headers.get(`x-propedia-${k}`)])
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' ');
+      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict}${cache ? ` · ${cache}` : ''}${diag ? ` · ${diag}` : ''}`, why: c.why, verdict: c.verdict });
     } catch (e) {
       rows.push({ step: `WMS ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/wms에 닿지 못했어요', verdict: '브이월드 오류' });
     }

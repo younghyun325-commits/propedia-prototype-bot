@@ -31,7 +31,13 @@ describe('P51R /api/wms 성공', () => {
     const { h, calls } = setup(async () => ({ status: 200, ct: 'image/png', body: PNG }));
     const r = await h.handle(good);
     expect(r.status).toBe(200);
-    expect(r.headers).toEqual({ 'Content-Type': 'image/png', 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' });
+    // P51S D162: 지역·빌드 진단 헤더가 더해짐(값은 tests/p51s-diag-headers)
+    expect(r.headers).toEqual({
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+      'x-propedia-region': expect.any(String),
+      'x-propedia-build': expect.any(String),
+    });
     expect(WMS_CACHE_OK).toBe(r.headers['Cache-Control']);
     expect(Array.from(r.body as Uint8Array)).toEqual(Array.from(PNG));
     expect(calls).toHaveLength(1);
@@ -78,7 +84,8 @@ describe('P51R /api/wms 오류(502)', () => {
     expect(r.headers['Cache-Control']).toBe(WMS_CACHE_ERROR);
     expect(WMS_CACHE_ERROR).toBe('no-store');
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toContain(`reason=${reason}`);
+    // P51S: 로그는 `wms layer=… status=… hint=… region=…` 한 줄(사유는 본문에만)
+    expect(logs[0]).toMatch(/^wms layer=\S+ status=\S+ hint=\S+ region=\S+$/);
     expect(JSON.stringify(r) + logs.join(' ')).not.toContain(KEY);
   });
   it('timeout — 시간 제한 8초(AbortSignal)로 끊긴 요청', async () => {

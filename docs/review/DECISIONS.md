@@ -1631,3 +1631,54 @@ MCP get_complex(계획대로 되면·거리)와 build:station이 이 파일을 �
 **내용**: (가) P50 D145 규제 구역 채우기 끔(테두리만)은 같은 레이어를 쓰는 옛 흐름 S13에도 그대로 적용된 상태를 확정한다(같은 레이어를 쓰는 화면 일관성, 코드 변경 없음, 기록만).
 (나) `.gitignore`에 `docs/screens/review/*.md`(P20부터 추적 중인 INDEX.md는 `!` 예외로 그대로). (다) P50 흑백 캡처에 초록·파랑이 없던 것을 다섯 무늬가 모두 있는 장면으로 다시 찍음
 — 시나리오 1(보유 자산 12억)은 초록 0곳이라 한 장면에 다섯 색이 모일 수 없어, 보유 자산만 12·15·20·25억으로 올려 보며 처음 모이는 장면(25억·도곡동 줌 16)을 실행기가 고른다(`p51r-five-patterns(-gray)-1280.png`, docs/review/WMS_P51R.md).
+
+## D160 운영 WMS·필지 조회 실패의 1순위 원인 (P51S)
+
+**상태: 확정(11-25, 영현 위임)**
+
+**내용**: 운영 `/api/wms` 세 레이어 502·`/api/parcel-at` "필지 정보를 지금 불러오지 못했습니다"의 1순위 원인은 **브이월드의 국외 접속 제한**으로 본다.
+브이월드 운영기구는 국가공간정보 보안관리규정에 따라 국외 접속을 제한하고, 국외 클라우드(AWS 등)를 거치는 접속도 제한될 수 있다고 안내한다(AWS re:Post 질문의 답변에 인용된 안내문).
+Vercel 함수 기본 지역은 미국 `iad1`이고, P51S 시작 때 운영 응답의 `x-vercel-id`가 `icn1::iad1::…`(관문 서울 · 함수 미국)였다.
+
+## D161 브이월드를 부르는 함수를 서울 icn1에서 (P51S)
+
+**상태: 확정(11-25, 영현 위임)**
+
+**내용**: 브이월드를 부르는 서버 함수(`api/wms.ts`·`api/parcel-at.ts` — `api/` 전체를 훑어 확인, map-config는 키만 돌려줌)를 서울 `icn1`에서 돌린다.
+1안 = vercel.json `functions[…].regions: ["icn1"]`(함수별), 안 되면 2안 = 맨 위 `regions: ["icn1"]`(프로젝트 전체 — Hobby 요금제는 함수 지역을 1곳만 쓸 수 있어 유일한 방법).
+2안으로 MCP가 느려져도 되돌리지 않고(정확하게 도는 것이 먼저) 2배 넘으면 기록만, MCP 확인 단계가 실패하면 되돌린다. vercel.json에서 지역 말고는 바꾸지 않는다(tests/p51s-vercel-regions).
+(Vercel 문서 "Configuring regions for Vercel Functions": 기본 iad1, vercel.json regions, 함수별 functions 지정, Hobby는 지역 1곳.)
+
+## D162 502 원인 진단 헤더 (P51S)
+
+**상태: 확정(11-25, 영현 위임)**
+
+**내용**: `/api/wms`·`/api/parcel-at` 모든 응답에 `x-propedia-region`(VERCEL_REGION, 없으면 local)·`x-propedia-build`(VERCEL_GIT_COMMIT_SHA 앞 7자리, 없으면 local).
+실패에만 `x-propedia-upstream-status`(브이월드 HTTP 상태 · 연결 실패 0 · 시간 초과 timeout · 키가 없어 부르지 않음 skipped) ·
+`x-propedia-upstream-type`(content-type 세미콜론 앞, 영문·숫자·`/+-.`만, 40자, 없으면 none) · `x-propedia-upstream-hint`(본문 앞 2,000바이트 단어 검사로 고른 고정 단어:
+foreign_blocked > domain_not_registered > incorrect_key > service_error > unknown). 한 곳 api/_lib/upstreamDiag.ts. 브이월드 본문은 내보내지 않는다.
+`/api/wms` 본문 사유는 P51R 4가지 + hint가 foreign_blocked이면 `foreign_blocked`(앱은 '준비 중', 문구 그대로). 로그 한 줄 `wms layer=… status=… hint=… region=…`·`parcel-at status=… hint=… region=…`(좌표·키·도메인 없음).
+필지 조회는 실패여도 HTTP 200 + status(P14 본문 모양 그대로)라 "실패" = 본문 status unavailable·timeout으로 보고 그때만 upstream 헤더 3개를 붙인다(해석).
+키·사용자 조건·돈 정보는 넣지 않는다(tests/p51s-no-secret).
+
+## D163 서울로 옮겨도 막히면 시험만 (P51S)
+
+**상태: 확정(11-25, 영현 위임)**
+
+**내용**: 서울 Vercel(역시 AWS)도 막히면 이번에는 우회 구현(브라우저 직접 요청·다른 중계 서버·프록시 서비스)을 넣지 않고, 브라우저 직접 요청(브이월드 2D 데이터 API·WMS img)이 되는지 저장소 밖에서 시험만 해서 보고한다.
+원칙 1(외부 요청은 배경 지도·WMS만)을 바꾸는 일이라 다음 지시에서 정한다.
+
+## D164 파랑 무늬 = 굵은 가로 줄무늬 (P51S)
+
+**상태: 확정(11-25, 영현 위임)**
+
+**내용**: 흑백에서 초록 마름모 망과 헷갈리던 파랑 "가로세로 격자"를 **굵은 가로 줄무늬**로 바꾼다(선 0°, 굵기 ≥ 빨강 사선, 간격 ≥ 빨강 사선 간격 × 1.5 — 숫자는 src/config/fitPatterns.ts).
+색·흰 밑칠·굵은 테두리·₩ 배지·"확인 전" 배지는 그대로, 다른 네 무늬도 그대로.
+
+## D165 브이월드 키 서비스 URL 교체 (P51S)
+
+**상태: 확정(11-25, 영현)**
+
+**내용**: 영현이 브이월드 인증키의 서비스 URL을 `https://propedia-prototype-mcp.vercel.app`으로 **교체**했다(추가가 아님 — 예전 주소 `younghyun325-commits-propedia-proto.vercel.app`은 등록에서 빠짐).
+서버 중계 `domain`은 `getPublicOrigin('link')` = 이 주소. 예전 주소는 저장소의 동작 코드·스크립트에 없다(`git grep` — 문서의 GitHub 조직 이름만). 로컬 `.env.local` VWORLD_DOMAIN은 localhost 주소라
+키에 등록되지 않았을 수 있다(로컬 실제 시험 결과는 P51S 보고).

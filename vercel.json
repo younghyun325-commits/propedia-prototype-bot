@@ -3,6 +3,12 @@
   "functions": {
     "api/mcp.ts": {
       "includeFiles": "public/data/{*.json,products/*.json,gangnam/*.json}"
+    },
+    "api/wms.ts": {
+      "regions": ["icn1"]
+    },
+    "api/parcel-at.ts": {
+      "regions": ["icn1"]
     }
   },
   "rewrites": [{ "source": "/((?!data/|assets/|api/).*)", "destination": "/index.html" }],

@@ -11,6 +11,7 @@
  * - 응답·오류에 키·요청 주소를 넣지 않는다. land.errors에는 오류 종류(HTTP 코드·결과 코드)만.
  */
 import { getPublicOrigin } from './origin.js';
+import { serverHeaders, serverRegion, upstreamHeaders, type UpstreamDiag } from './upstreamDiag.js';
 import {
   GANGNAM_BJD,
   getLand,
@@ -54,6 +55,10 @@ export type ParcelAtDeps = {
   key: () => string | undefined;
   domain: () => string | undefined;
   now?: () => number;
+  /** P51S 진단 헤더용 환경(VERCEL_REGION·VERCEL_GIT_COMMIT_SHA). 없으면 process.env */
+  env?: () => Record<string, string | undefined>;
+  /** P51S 실패 로그 한 줄(`parcel-at status=… hint=… region=…`, 좌표·키·도메인 없음) */
+  log?: (line: string) => void;
 };
 
 export type Reply = { status: number; body: ParcelAtBody; headers: Record<string, string> };
@@ -141,16 +146,20 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
   const limiter = new RateLimiter();
   const allowed = new Set<string>(GANGNAM_BJD);
   const now = deps.now ?? (() => Date.now());
+  const env = () => (deps.env ? deps.env() : undefined);
+  const log = deps.log ?? ((line: string) => console.warn(line));
 
   async function handle(q: URLSearchParams, ip: string): Promise<Reply> {
+    // P51S D162 모든 응답에 지역·빌드 헤더(본문 모양은 그대로)
+    const H = { ...HEADERS, ...serverHeaders(env()) };
     const t = now();
-    if (!limiter.allow(ip || 'unknown', t)) return { status: 429, body: empty('rate_limited', RATE_LIMIT_MESSAGE), headers: { ...HEADERS, 'Retry-After': '1' } };
+    if (!limiter.allow(ip || 'unknown', t)) return { status: 429, body: empty('rate_limited', RATE_LIMIT_MESSAGE), headers: { ...H, 'Retry-After': '1' } };
     const c = checkQuery(q);
-    if ('error' in c) return { status: 400, body: empty('bad_request', c.error), headers: HEADERS };
-    if (c.kind === 'point' && !inClickRange(c.lon, c.lat)) return { status: 200, body: empty('outside', PARCEL_OUTSIDE_NOTE), headers: HEADERS };
+    if ('error' in c) return { status: 400, body: empty('bad_request', c.error), headers: H };
+    if (c.kind === 'point' && !inClickRange(c.lon, c.lat)) return { status: 200, body: empty('outside', PARCEL_OUTSIDE_NOTE), headers: H };
     const ck = cacheKey(c);
     const hit = cache.get(ck, t);
-    if (hit) return { status: 200, body: hit.land ? { ...hit, land: { ...hit.land, from_cache: true, cache: 'memory' } } : hit, headers: HEADERS };
+    if (hit) return { status: 200, body: hit.land ? { ...hit, land: { ...hit.land, from_cache: true, cache: 'memory' } } : hit, headers: H };
 
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
     // domain = 키에 등록한 서비스 URL(원본과 같이 VWORLD_DOMAIN, 없으면 운영 주소 — P42f getPublicOrigin('link'))
@@ -176,7 +185,13 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
     if (parcel.status === 'ok' && parcel.pnu) body.land = await getLand(parcel.pnu, parcel.centroid, vctx, t);
     // 실패(unavailable·timeout)와 토지 정보를 하나도 못 받은 결과는 캐시하지 않는다
     if (['ok', 'outside', 'not_found'].includes(body.status) && body.land?.status !== 'unavailable') cache.set(ck, body, t);
-    return { status: 200, body, headers: HEADERS };
+    // P51S 필지 조회 실패(unavailable·timeout)면 진단 헤더 3개 + 로그 한 줄. HTTP 상태·본문 모양은 그대로(200 + status)
+    if (body.status === 'unavailable' || body.status === 'timeout') {
+      const d: UpstreamDiag = parcel.diag ?? { status: body.status === 'timeout' ? 'timeout' : 0, type: 'none', hint: 'unknown' };
+      log(`parcel-at status=${d.status} hint=${d.hint} region=${serverRegion(env())}`);
+      return { status: 200, body, headers: { ...H, ...upstreamHeaders(d) } };
+    }
+    return { status: 200, body, headers: H };
   }
 
   return { handle, cache, limiter };

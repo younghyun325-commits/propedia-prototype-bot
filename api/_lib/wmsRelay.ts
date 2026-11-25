@@ -4,9 +4,11 @@
  * 브라우저 → 같은 출처 /api/wms → (검사 wmsGuard.ts) → 브이월드 WMS → 받은 바이트를 **그대로** 돌려준다.
  * 그림을 고치거나 서버·저장소에 저장하지 않는다(메모리 캐시도 없음). 같은 그림의 반복 요청은 CDN 임시 캐시(Cache-Control)가 맡는다.
  * 브이월드에 보내는 값: 레이어·범위·크기·형식·키·도메인뿐(사용자 입력이 들어갈 자리가 없음).
- * 키 값은 응답·로그 어디에도 넣지 않는다. 로그는 사유 한 줄(`wms reason=… layer=… status=…`).
+ * 키 값은 응답·로그 어디에도 넣지 않는다. 로그는 한 줄(`wms layer=… status=… hint=… region=…`, P51S).
+ * (P51S D162) 모든 응답에 x-propedia-region·build, 502에는 upstream 진단 헤더 3개(api/_lib/upstreamDiag.ts). 본문 사유 5가지(+ foreign_blocked).
  */
 import { buildVworldWmsUrl, checkWmsRequest, type WmsRejectReason } from './wmsGuard.js';
+import { serverHeaders, serverRegion, upstreamHeaders, upstreamHint, type UpstreamDiag } from './upstreamDiag.js';
 
 export const WMS_PATH = '/api/wms';
 /** 브이월드 요청 시간 제한(필지 조회 전체 시간 제한과 같은 8초 — parcelAt.ts TOTAL_TIMEOUT_MS) */
@@ -18,7 +20,7 @@ export const WMS_CACHE_OK = 'public, s-maxage=86400, stale-while-revalidate=6048
 export const WMS_CACHE_REJECT = 'public, s-maxage=60';
 export const WMS_CACHE_ERROR = 'no-store';
 
-export type WmsUpstreamReason = 'domain_not_registered' | 'incorrect_key' | 'upstream_error' | 'timeout';
+export type WmsUpstreamReason = 'domain_not_registered' | 'incorrect_key' | 'upstream_error' | 'timeout' | 'foreign_blocked';
 
 export interface WmsFetchResponse {
   status: number;
@@ -33,6 +35,8 @@ export interface WmsDeps {
   domain: () => string;
   log?: (line: string) => void;
   timeoutMs?: number;
+  /** 진단 헤더용 환경(VERCEL_REGION·VERCEL_GIT_COMMIT_SHA). 없으면 process.env */
+  env?: () => Record<string, string | undefined>;
 }
 
 export interface WmsResult {
@@ -41,9 +45,9 @@ export interface WmsResult {
   body: Uint8Array<ArrayBuffer> | string;
 }
 
-const json = (status: number, reason: WmsRejectReason | WmsUpstreamReason, cache: string): WmsResult => ({
+const json = (status: number, reason: WmsRejectReason | WmsUpstreamReason, cache: string, extra: Record<string, string>): WmsResult => ({
   status,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache },
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, ...extra },
   body: JSON.stringify({ reason }),
 });
 
@@ -61,31 +65,35 @@ export function upstreamReason(body: Uint8Array): WmsUpstreamReason {
 
 export function createWmsHandler(deps: WmsDeps) {
   const log = deps.log ?? ((line: string) => console.warn(line));
+  const env = () => (deps.env ? deps.env() : undefined);
+  /** 502 + 진단 헤더 + 로그 한 줄(좌표·키·도메인 없음) */
+  const fail = (layer: string, reason: WmsUpstreamReason, d: UpstreamDiag): WmsResult => {
+    log(`wms layer=${layer} status=${d.status} hint=${d.hint} region=${serverRegion(env())}`);
+    return json(502, reason, WMS_CACHE_ERROR, { ...serverHeaders(env()), ...upstreamHeaders(d) });
+  };
   return {
     async handle(params: URLSearchParams): Promise<WmsResult> {
       const g = checkWmsRequest(params);
-      if (!g.ok) return json(400, g.reason, WMS_CACHE_REJECT);
+      if (!g.ok) return json(400, g.reason, WMS_CACHE_REJECT, serverHeaders(env()));
       const key = (deps.key() ?? '').trim();
-      if (!key) {
-        log(`wms reason=incorrect_key layer=${g.layer} detail=key_missing`);
-        return json(502, 'incorrect_key', WMS_CACHE_ERROR);
-      }
+      // 키가 없으면 브이월드를 부르지 않는다(upstream-status skipped)
+      if (!key) return fail(g.layer, 'incorrect_key', { status: 'skipped', type: 'none', hint: 'incorrect_key' });
       const url = buildVworldWmsUrl(g, key, deps.domain());
       try {
         const r = await deps.fetch(url, { signal: AbortSignal.timeout(deps.timeoutMs ?? WMS_TIMEOUT_MS) });
         const body = new Uint8Array(await r.arrayBuffer());
-        const ct = (r.headers.get('content-type') ?? '').toLowerCase();
+        const rawCt = r.headers.get('content-type');
+        const ct = (rawCt ?? '').toLowerCase();
         if (r.status >= 200 && r.status < 300 && ct.startsWith('image/png') && isPng(body) && body.length <= WMS_MAX_BYTES) {
-          return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK }, body };
+          return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK, ...serverHeaders(env()) }, body };
         }
-        const reason = upstreamReason(body);
-        log(`wms reason=${reason} layer=${g.layer} status=${r.status}`);
-        return json(502, reason, WMS_CACHE_ERROR);
+        const hint = upstreamHint(body);
+        const reason: WmsUpstreamReason = hint === 'foreign_blocked' ? 'foreign_blocked' : upstreamReason(body);
+        return fail(g.layer, reason, { status: r.status, type: rawCt ?? '', hint });
       } catch (e) {
         const name = (e as { name?: string } | null)?.name ?? '';
-        const reason: WmsUpstreamReason = name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'upstream_error';
-        log(`wms reason=${reason} layer=${g.layer}`);
-        return json(502, reason, WMS_CACHE_ERROR);
+        const timeout = name === 'TimeoutError' || name === 'AbortError';
+        return fail(g.layer, timeout ? 'timeout' : 'upstream_error', { status: timeout ? 'timeout' : 0, type: 'none', hint: 'unknown' });
       }
     },
   };

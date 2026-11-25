@@ -6,6 +6,7 @@
  * (P27) 웹 표준 형식 `export function GET`(GET 밖 메서드는 Vercel이 405), 상대 import는 `.js` — api/map-config.ts 주석.
  */
 import { clientIp, createParcelAtHandler, PARCEL_AT_PATH } from './_lib/parcelAt.js';
+import { serverHeaders, upstreamHeaders } from './_lib/upstreamDiag.js';
 import { httpFetcher, PARCEL_UNAVAILABLE_NOTE } from './_lib/vworld.js';
 
 export const config = { runtime: 'nodejs' };
@@ -17,7 +18,8 @@ const handler = createParcelAtHandler({
 });
 
 export async function GET(req: Request): Promise<Response> {
-  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  // P51S D162 지역·빌드 진단 헤더(모든 응답)
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...serverHeaders() };
   if (req.method !== 'GET') return new Response(JSON.stringify({ status: 'bad_request', message: 'GET만 받아요' }), { status: 405, headers });
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -25,6 +27,9 @@ export async function GET(req: Request): Promise<Response> {
     const r = await handler.handle(url.searchParams, clientIp((h) => req.headers.get(h)));
     return new Response(JSON.stringify(r.body), { status: r.status, headers: r.headers });
   } catch {
-    return new Response(JSON.stringify({ status: 'unavailable', message: PARCEL_UNAVAILABLE_NOTE }), { status: 500, headers });
+    return new Response(JSON.stringify({ status: 'unavailable', message: PARCEL_UNAVAILABLE_NOTE }), {
+      status: 500,
+      headers: { ...headers, ...upstreamHeaders({ status: 0, type: 'none', hint: 'unknown' }) },
+    });
   }
 }

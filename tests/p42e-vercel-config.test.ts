@@ -26,10 +26,13 @@ const tracked = (): string[] =>
     .filter(Boolean);
 
 describe('P42e vercel.json includeFiles', () => {
-  it('functions에는 api/mcp.ts 하나, includeFiles가 있다', () => {
-    expect(Object.keys(v.functions ?? {})).toEqual(['api/mcp.ts']);
+  // P51S D161: 브이월드를 부르는 함수(api/wms.ts·api/parcel-at.ts)에 지역(regions)만 더할 수 있다(tests/p51s-vercel-regions)
+  it('functions의 api/mcp.ts에는 includeFiles만, 그 밖 함수는 regions만', () => {
+    expect(Object.keys(v.functions ?? {})).toContain('api/mcp.ts');
+    for (const k of Object.keys(v.functions ?? {})) expect(['api/mcp.ts', 'api/wms.ts', 'api/parcel-at.ts'], k).toContain(k);
     expect(typeof v.functions!['api/mcp.ts']!.includeFiles).toBe('string');
     expect(Object.keys(v.functions!['api/mcp.ts']!)).toEqual(['includeFiles']);
+    for (const k of ['api/wms.ts', 'api/parcel-at.ts']) if (v.functions![k]) expect(Object.keys(v.functions![k]!), k).toEqual(['regions']);
   });
   // P42e-fix: Vercel 스키마 검사가 256자를 넘는 includeFiles를 막는다(8077154 배포가 이것으로 빌드 실패)
   it('includeFiles는 256자 이하', () => {
@@ -66,6 +69,7 @@ describe('P42e vercel.json includeFiles', () => {
       },
       { source: '/data/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] },
     ]);
-    expect(Object.keys(v).sort()).toEqual(['$schema', 'functions', 'headers', 'rewrites']);
+    // P51S D161: 프로젝트 전체 지역(regions)은 2안일 때만 있다
+    expect(Object.keys(v).filter((k) => k !== 'regions').sort()).toEqual(['$schema', 'functions', 'headers', 'rewrites']);
   });
 });

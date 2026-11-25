@@ -23,11 +23,12 @@ describe('P51R 그대로', () => {
     expect(MCP_BUNDLE_VERSION).toBe('291fc360ba07');
     expect(fs.readFileSync(path.join(ROOT, 'api/_lib/mcpBundle.js'), 'utf8')).toContain(`"${MCP_BUNDLE_VERSION}"`);
   });
-  it('판정·색·P50 영역·MCP 도구·vercel.json은 P51b(1149d2d)와 같다', () => {
+  // P51S: vercel.json은 지역(regions)만 바뀌어 tests/p51s-vercel-regions가 지역 밖 항목을 f68caec와 대조한다
+  it('판정·색·P50 영역·MCP 도구는 P51b(1149d2d)와 같다', () => {
     let out: string;
     try {
       out = execSync(
-        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/config/fitPatterns.ts src/features/map/areas src/lib/areaSource.ts src/mcp vercel.json',
+        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/config/fitPatterns.ts src/features/map/areas src/lib/areaSource.ts src/mcp',
         { cwd: ROOT, encoding: 'utf8' },
       );
     } catch {

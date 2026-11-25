@@ -6,6 +6,7 @@
  * (P27) 웹 표준 형식 `export function GET`, 상대 import는 `.js`.
  */
 import { getPublicOrigin } from './_lib/origin.js';
+import { serverHeaders, upstreamHeaders } from './_lib/upstreamDiag.js';
 import { createWmsHandler, WMS_CACHE_ERROR } from './_lib/wmsRelay.js';
 
 export const config = { runtime: 'nodejs' };
@@ -24,7 +25,12 @@ export async function GET(req: Request): Promise<Response> {
   } catch {
     return new Response(JSON.stringify({ reason: 'upstream_error' }), {
       status: 502,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': WMS_CACHE_ERROR },
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': WMS_CACHE_ERROR,
+        ...serverHeaders(),
+        ...upstreamHeaders({ status: 0, type: 'none', hint: 'unknown' }),
+      },
     });
   }
 }

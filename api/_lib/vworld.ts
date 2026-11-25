@@ -6,6 +6,8 @@
  * 키는 매개변수로만 받고 응답·오류 문구·로그에 넣지 않는다. 결과는 저장하지 않는다(캐시는 parcelAt.ts 메모리만).
  * Vercel 함수(api/parcel-at.ts)와 개발 미들웨어(scripts/map/parcelAtDev.ts)가 같이 쓴다. 이 폴더(_lib)는 라우트가 아니다.
  */
+import { upstreamHint, type UpstreamDiag, type UpstreamHint, type UpstreamStatus } from './upstreamDiag.js';
+
 export const NED = 'https://api.vworld.kr/ned/data';
 export const DATA_URL = 'https://api.vworld.kr/req/data';
 export const PARCEL_DATA = 'LP_PA_CBND_BUBUN';
@@ -32,32 +34,48 @@ export const GANGNAM_BJD = [
 export class LiveError extends Error {}
 
 export type Params = Record<string, string | number>;
-/** fetch(url, params, signal) → JSON. 테스트는 저장 응답으로 바꿔 끼운다 */
-export type Fetcher = (url: string, params: Params, signal?: AbortSignal) => Promise<unknown>;
+/**
+ * P51S D162 마지막 응답의 진단 값(HTTP 상태·content-type·본문 단어 hint). 본문 자체는 담지 않는다.
+ * httpFetcher가 채우고, 필지 조회가 실패하면 parcelAt.ts가 진단 헤더로 내보낸다.
+ */
+export type FetchMeta = { status?: UpstreamStatus; type?: string; hint?: UpstreamHint };
+/** fetch(url, params, signal, meta) → JSON. 테스트는 저장 응답으로 바꿔 끼운다(meta는 채우지 않아도 된다) */
+export type Fetcher = (url: string, params: Params, signal?: AbortSignal, meta?: FetchMeta) => Promise<unknown>;
 
 /** 요청 하나 시간 제한(원본 TIMEOUT 4초)과 재시도(원본 1회) */
 export const REQUEST_TIMEOUT_MS = 4000;
 export const REQUEST_RETRIES = 1;
 
-export const httpFetcher: Fetcher = async (url, params, signal) => {
+export const httpFetcher: Fetcher = async (url, params, signal, meta) => {
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   let last = 'unknown';
+  const note = (m: FetchMeta) => {
+    if (meta) Object.assign(meta, m);
+  };
   for (let i = 0; i <= REQUEST_RETRIES; i++) {
-    if (signal?.aborted) throw new LiveError('TimeoutError');
+    if (signal?.aborted) {
+      note({ status: 'timeout', type: 'none', hint: 'unknown' });
+      throw new LiveError('TimeoutError');
+    }
     const sigs = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(signal ? [signal] : [])];
     try {
       const r = await fetch(`${url}?${q.toString()}`, { signal: AbortSignal.any(sigs) });
+      // 본문은 글로 읽어 JSON으로 바꾼다(실패하면 앞부분 단어만 진단에 씀, 본문은 버림)
+      const text = await r.text().catch(() => '');
+      note({ status: r.status, type: r.headers.get('content-type') ?? '', hint: upstreamHint(text) });
       if (!r.ok) {
         last = `HTTP ${r.status}`;
         continue;
       }
       try {
-        return (await r.json()) as unknown;
+        return JSON.parse(text) as unknown;
       } catch {
         last = 'JSON 아님';
       }
     } catch (e) {
-      last = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TimeoutError' : 'NetworkError';
+      const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      last = timeout ? 'TimeoutError' : 'NetworkError';
+      note({ status: timeout ? 'timeout' : 0, type: 'none', hint: 'unknown' });
     }
   }
   throw new LiveError(last);
@@ -132,6 +150,8 @@ export type ParcelResult = {
   source: string;
   data: string;
   reason?: string;
+  /** P51S 실패했을 때 브이월드 응답 진단(응답 본문 밖, parcelAt.ts가 헤더로만 내보냄) */
+  diag?: UpstreamDiag;
 };
 
 function parcelResult(status: ParcelStatus, note: string | null, kw: Partial<ParcelResult> = {}): ParcelResult {
@@ -151,8 +171,9 @@ async function parcelQuery(
   allowedBjd: ReadonlySet<string> | null,
   click: [number, number] | null,
 ): Promise<ParcelResult> {
-  if (!ctx.key) return parcelResult('unavailable', PARCEL_NO_KEY_NOTE, { reason: 'no_key' });
+  if (!ctx.key) return parcelResult('unavailable', PARCEL_NO_KEY_NOTE, { reason: 'no_key', diag: { status: 'skipped', type: 'none', hint: 'incorrect_key' } });
   let j: unknown;
+  const meta: FetchMeta = {};
   try {
     j = await ctx.fetch(
       DATA_URL,
@@ -161,18 +182,34 @@ async function parcelQuery(
         size: 10, page: 1, geometry: 'true', attribute: 'true', key: ctx.key, domain: ctx.domain, ...filter,
       },
       ctx.signal,
+      meta,
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const timeout = msg.includes('Timeout');
-    return parcelResult(timeout ? 'timeout' : 'unavailable', timeout ? PARCEL_TIMEOUT_NOTE : PARCEL_UNAVAILABLE_NOTE, { reason: msg });
+    const diag: UpstreamDiag = {
+      status: meta.status ?? (timeout ? 'timeout' : 0),
+      type: meta.type ?? 'none',
+      hint: meta.hint ?? 'unknown',
+    };
+    return parcelResult(timeout ? 'timeout' : 'unavailable', timeout ? PARCEL_TIMEOUT_NOTE : PARCEL_UNAVAILABLE_NOTE, { reason: msg, diag });
   }
   const resp = obj(obj(j).response);
   const st = resp.status;
   if (st === 'NOT_FOUND') return parcelResult('not_found', PARCEL_NOT_FOUND_NOTE);
   if (st !== 'OK') {
     const code = obj(resp.error).code;
-    return parcelResult('unavailable', PARCEL_UNAVAILABLE_NOTE, { reason: `${String(st ?? '응답 형식 다름')}${code ? ` ${String(code)}` : ''}` });
+    // 브이월드가 HTTP 200 + JSON 오류로 답한 경우(키·도메인 문제 등). 단어 검사는 받은 JSON에서(본문은 내보내지 않음)
+    let hint = meta.hint;
+    if (!hint || hint === 'unknown') {
+      try {
+        hint = upstreamHint(JSON.stringify(j));
+      } catch {
+        hint = 'unknown';
+      }
+    }
+    const diag: UpstreamDiag = { status: meta.status ?? 200, type: meta.type ?? 'none', hint };
+    return parcelResult('unavailable', PARCEL_UNAVAILABLE_NOTE, { reason: `${String(st ?? '응답 형식 다름')}${code ? ` ${String(code)}` : ''}`, diag });
   }
   const feats = ((obj(obj(resp.result).featureCollection).features as unknown[]) ?? []).filter(
     (f) => String(obj(obj(f).properties).pnu ?? '').length === 19,

@@ -786,6 +786,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   manifest는 `applyWmsSwitch(manifest, probe)` — `useManifest`가 시험 결과를 구독. **영현이 키 서비스 URL에 운영 주소를 등록하면 다시 배포 없이 켜진다.** 화면 검사는 실행기가 `/api/wms`를 가짜 그림·가짜 502로 답한다(`REVIEW_ONLY=p51r` → docs/review/WMS_P51R.md).
   check:dist가 `propedia-wms-middleware`·`api.vworld.kr/req/wms`를 dist에서 막는다. `basemap:check` WMS 단계는 그 주소의 `/api/wms`로 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과) + 거절 시험 3가지.
   D159: P50 규제 채우기 끔은 옛 흐름 S13에도 같음(확정), `docs/screens/review/*.md`는 git 제외(INDEX.md만 추적).
+- (P51S, D160~D165) **브이월드는 국외 접속을 막을 수 있어 브이월드를 부르는 함수(`api/wms.ts`·`api/parcel-at.ts`)는 서울 `icn1`에서 돈다**(vercel.json — 지역 말고는 그대로, tests/p51s-vercel-regions).
+  **진단 헤더는 api/_lib/upstreamDiag.ts 한 곳**: 모든 응답 `x-propedia-region`·`x-propedia-build`, 실패에만 `x-propedia-upstream-status|type|hint`(hint = 본문 앞 2,000바이트 단어 검사의 고정 단어,
+  foreign_blocked > domain_not_registered > incorrect_key > service_error > unknown). 브이월드 본문·키·도메인·좌표는 응답·로그에 넣지 않는다(tests/p51s-no-secret). `/api/wms` 본문 사유에 `foreign_blocked`(앱은 '준비 중').
+  필지 조회 실패는 HTTP 200 + status unavailable·timeout 그대로이고 그때만 upstream 헤더. 서울도 막히면 우회 구현 없이 시험만(D163). 파랑 무늬는 굵은 가로 줄무늬(D164).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
