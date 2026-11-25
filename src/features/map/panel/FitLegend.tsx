@@ -12,6 +12,8 @@ import Accordion from '../../../components/dash/Accordion'
 import LoanWhatIf from '../../../components/conditions/LoanWhatIf'
 import { useFitStore, selectLoanRules } from '../../../lib/fitStore'
 import {
+  FAR_SWITCH_HELP,
+  FAR_SWITCH_LABEL,
   LEGEND_CHIP_HEAD,
   LEGEND_COLLAPSE_LABEL,
   LEGEND_EXPAND_LABEL,
@@ -305,6 +307,7 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
               )
             })}
           </ul>
+          <FarPinSwitches />
           <p className="mt-0.5 text-ink-muted" data-testid="fit-legend-scope">
             {bjd ? FIT_LEGEND_SCOPE : FIT_LEGEND_SCOPE_GU}
           </p>
@@ -356,5 +359,36 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
       {extra}
       {criteria && <CriteriaDialog anchor={criteria} onClose={() => setCriteria(null)} />}
     </GlassPanel>
+  )
+}
+
+/** P52 D168 멀리(줌 15 미만)서도 빨강·회색 핀 보기 스위치 2개(기본 끔, uiPrefs farRed·farGray) + 도움말 한 줄 */
+function FarPinSwitches() {
+  const red = useUiPrefs((s) => s.farRed)
+  const gray = useUiPrefs((s) => s.farGray)
+  const row = (k: 'farRed' | 'farGray', on: boolean, status: 'red' | 'gray') => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-describedby="far-pins-help"
+      data-testid={`far-switch-${status}`}
+      onClick={() => useUiPrefs.getState().setFarPins(k, !on)}
+      className="flex w-full items-center justify-between gap-2 rounded-control px-1.5 py-1 text-left hover:bg-white/70"
+    >
+      <span className="min-w-0 text-ink">{FAR_SWITCH_LABEL[k]}</span>
+      <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-indigo' : 'bg-ink/25'}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-4.5' : 'left-0.5'}`} />
+      </span>
+    </button>
+  )
+  return (
+    <div className="mt-1 rounded-control bg-white/60 py-0.5" data-testid="far-switches">
+      {row('farRed', red, 'red')}
+      {row('farGray', gray, 'gray')}
+      <p id="far-pins-help" className="px-1.5 pb-0.5 text-ink-muted" data-testid="far-switches-help">
+        {FAR_SWITCH_HELP}
+      </p>
+    </div>
   )
 }

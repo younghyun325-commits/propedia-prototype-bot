@@ -34,6 +34,17 @@ export function selectLoanRules(state: FitStoreState): TraceRule[] | null {
   return out;
 }
 
+/**
+ * P52 D166 유리 상자의 파랑 칸: 파랑 판정이 가능한 상태(대출 추정을 실제로 더해 판정한 단지가 있음 — "대출 더해 보기"가 계산에 쓰임)일 때만.
+ * 실거주가 아니거나 가격 기준을 고정했거나(D115) 대출 규칙이 준비 전이면 false — 그때는 파랑 판정이 나올 수 없다.
+ */
+export function blueSlotOn(all: FitAll | null | undefined): boolean {
+  if (!all) return false;
+  for (const r of Object.values(all.byId)) if (r.loan) return true;
+  return false;
+}
+export const selectBlueOn = (state: FitStoreState): boolean => blueSlotOn(state.fit?.value);
+
 const memo = new WeakMap<FitAll, ComplexFitMap>();
 const EMPTY: ComplexFitMap = {};
 

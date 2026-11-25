@@ -15,6 +15,10 @@ export function legendChipCounts(counts: Readonly<Record<FitStatus, number>>, ca
     .join(' · ');
 }
 
+/** P52 D168 범례 스위치 2개(기본 끔)와 도움말 한 줄 */
+export const FAR_SWITCH_LABEL = { farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기' } as const;
+export const FAR_SWITCH_HELP = '멀리 볼 때는 맞거나 거의 맞는 단지만 보여요. 가까이 가면 모두 보여요.';
+
 export const LOAN_WHATIF_TITLE = '대출 더해 보기';
 export const LOAN_WHATIF_COPY = {
   modeGroup: '대출 계산',

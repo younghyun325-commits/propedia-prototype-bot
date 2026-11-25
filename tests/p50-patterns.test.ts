@@ -20,8 +20,9 @@ const alphaMask = (s: (typeof FIT_STATUSES)[number]) => {
 
 describe('P50 무늬 정의', () => {
   // P51S D164: 파랑 격자 → 굵은 가로 줄무늬(stripes, 선 2.5px)
-  it('신호등별 무늬: 초록 마름모 망 · 파랑 굵은 가로 줄무늬 · 노랑 벽돌 · 빨강 사선 · 회색 점', () => {
-    expect(Object.fromEntries(FIT_STATUSES.map((s) => [s, FIT_PATTERNS[s].kind]))).toEqual({ green: 'diamond', blue: 'stripes', yellow: 'brick', red: 'diagonal', gray: 'dots' });
+  // P52 D173: 회색 점 무늬 → 무늬 없음(옅은 채움 + 점선 테두리, tests/p52-gray-dashed)
+  it('신호등별 무늬: 초록 마름모 망 · 파랑 굵은 가로 줄무늬 · 노랑 벽돌 · 빨강 사선 · 회색 무늬 없음', () => {
+    expect(Object.fromEntries(FIT_STATUSES.map((s) => [s, FIT_PATTERNS[s].kind]))).toEqual({ green: 'diamond', blue: 'stripes', yellow: 'brick', red: 'diagonal', gray: 'none' });
   });
   it('타일 8~12px, 선 1~1.5px(파랑 굵은 줄무늬만 2.5px)', () => {
     for (const s of FIT_STATUSES) {
@@ -32,7 +33,8 @@ describe('P50 무늬 정의', () => {
     }
   });
   it('색 = colors.ts fitStatus(새 색 없음), 바탕 투명', () => {
-    for (const s of FIT_STATUSES) {
+    // P52 D173: 회색은 무늬 그림이 없다(채움 색)
+    for (const s of FIT_STATUSES.filter((x) => x !== 'gray')) {
       const t = patternTile(s, 1);
       const hex = fitStyle(s).fill.replace('#', '');
       const i = [...Array(t.width * t.height).keys()].find((k) => t.data[k * 4 + 3]! === 255)!;
@@ -58,7 +60,8 @@ describe('P50 무늬 정의', () => {
     expect(patternImageId('gray')).toBe('fit-pat-gray');
     const added: string[] = [];
     ensurePatternImages({ hasImage: (id) => id === 'fit-pat-red', addImage: (id) => void added.push(id) }, 2);
-    expect(added.sort()).toEqual(['fit-pat-blue', 'fit-pat-gray', 'fit-pat-green', 'fit-pat-yellow']);
+    // P52 D173: 회색 무늬 그림은 넣지 않는다
+    expect(added.sort()).toEqual(['fit-pat-blue', 'fit-pat-green', 'fit-pat-yellow']);
   });
   it('채우기 불투명도 상수 한 곳(0.45~0.6)', () => {
     expect(FIT_AREA.fillOpacity).toBeGreaterThanOrEqual(0.45);

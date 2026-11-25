@@ -76,11 +76,17 @@ import { zoomEaseTarget } from './zoomTo'
 import { RouteChip } from '../infra/RouteChip'
 import { ROUTE_ARROW_IMAGE, ROUTE_LINE_SOURCE, ROUTE_TURN_SOURCE, arrowImage, routeGeometry, routeLineLayers } from '../infra/routeLine'
 import { RadiusPanel } from '../infra/RadiusPanel'
-import { AGE_BADGE_MIN_ZOOM, APP_CX_CLUSTER_LAYER, APP_CX_HIT_LAYER, APP_CX_SOURCE, appCxFeatures, appCxLayers, appCxSource, pinClusterText } from './fitPins'
+import {
+  AGE_BADGE_MIN_ZOOM, APP_CX_CIRCLE_LAYERS, APP_CX_CLUSTER_LAYER, APP_CX_EXTRA_HIT_LAYER, APP_CX_EXTRA_SOURCE, APP_CX_HIT_LAYER, APP_CX_PILL_LAYER, APP_CX_SOURCE,
+  appCxExtraLayers, appCxExtraSource, appCxFeatures, appCxLayers, appCxSource, pinClusterText, splitFarPins,
+} from './fitPins'
+import { FAR_BELOW_ZOOM, glassVariant, pillFilter, pillIconExpr } from './fitPills'
+import { addPillImage, onReducedTransparencyChange, reducedTransparency } from './pillImage'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { useAgeStore } from '../../../lib/ageStore'
 import { ageBadgeText, ageStyle, ageLabel } from '../../../lib/ageView'
 import { fitStyle } from '../../../lib/fitView'
+import { selectBlueOn, useFitStore } from '../../../lib/fitStore'
 import { FitLegend } from '../panel/FitLegend'
 import { MapMarksLegend } from '../panel/MapMarksLegend'
 import { BROKER_DOT_STYLE, BUILDING_LIGHT, ZONE_STYLE } from '../../../config/mapStyles'
@@ -140,7 +146,7 @@ const LABEL_LIFT = 14 // .map-area-label translateY(-14px)
 type Propedia = Partial<Record<LayerKind, PropediaFC>>
 const KINDS = Object.keys(LAYER_FILES) as LayerKind[]
 // 클릭 대상은 Propedia 도형만 (참고 레이어는 클릭 대상 아님). 우선순위는 map/pick.ts
-const HIT_LAYERS = ['propedia-project-fill', 'propedia-regulation-fill', 'propedia-parcel-hit', 'apartments-fill', APP_CX_HIT_LAYER] as const
+const HIT_LAYERS = ['propedia-project-fill', 'propedia-regulation-fill', 'propedia-parcel-hit', 'apartments-fill', APP_CX_HIT_LAYER, APP_CX_EXTRA_HIT_LAYER] as const
 const HOVER_ORDER: Record<string, number> = { cx: 0, parcel: 0, apartment: 1, regulation: 2, project: 3 } // 호버: 가장 작은 도형
 /** 선택 강조 레이어 → 선택 종류 (apartments-selected → apt) */
 const SELECTED_LAYERS: Record<string, string> = {
@@ -149,6 +155,8 @@ const SELECTED_LAYERS: Record<string, string> = {
   // P13 이 앱 단지 점: 원본 단지(apt)·이 앱만(cx) 어느 쪽이든 도형 id로 강조
   'app-cx-selected': '*',
   'app-cx-halo': '*',
+  'app-cx-x-selected': '*',
+  'app-cx-x-halo': '*',
   ...INFRA_SELECTED,
 }
 const CLICK_SOURCE = 'click-parcel'
@@ -259,6 +267,10 @@ function buildStyle(
   route: { lines: FeatureCollection; turn: FeatureCollection } = { lines: EMPTY_FC, turn: EMPTY_FC },
   /** P51 WMS 3종 그림 주소(준비됐을 때만) */
   wms: Partial<Record<WmsId, string>> = {},
+  /** P52 D168 묶지 않는 핀(고른 단지·스위치로 켠 빨강·회색, 멀리 보기에서만) */
+  appCxExtra: FeatureCollection = EMPTY_FC,
+  /** P52 D166 유리 상자 층(그림 이름 식·필터·보임) */
+  pill?: { iconExpr: unknown[]; filter: unknown[]; visible: boolean },
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
@@ -344,7 +356,10 @@ function buildStyle(
   } })
   // P32 이 앱 단지: 신호등 핀(조건 비교 색) + 줌을 낮추면 색별 개수 묶음(fitPins.ts)
   sources[APP_CX_SOURCE] = appCxSource(appCx)
-  layers.push(...appCxLayers(hl.selected, selectedFilterFor('app-cx-selected', snap.selected)))
+  layers.push(...appCxLayers(hl.selected, selectedFilterFor('app-cx-selected', snap.selected), pill))
+  // P52 D168 멀리 보기에서도 늘 보이는 핀(묶지 않음): 묶음 핀 위
+  sources[APP_CX_EXTRA_SOURCE] = appCxExtraSource(appCxExtra)
+  layers.push(...appCxExtraLayers(hl.selected, selectedFilterFor('app-cx-x-selected', snap.selected)))
   // 도형 없는 규제의 적용 범위 (P20): 선택 강조 색 점선
   sources[SCOPE_SOURCE] = { type: 'geojson', data: scopeData }
   layers.push({ id: 'scope-highlight-line', type: 'line', source: SCOPE_SOURCE,
@@ -702,8 +717,31 @@ export default function MapView({ insets }: { insets: Insets }) {
     () => (areas.drawn.size ? { ...appCx, features: appCx.features.filter((f) => !areas.drawn.has(String(f.properties?.id))) } : appCx),
     [appCx, areas.drawn],
   )
-  const appCxRef = useRef(pinCx)
-  appCxRef.current = pinCx
+  // P52 D168 멀리 보기(줌 15 미만): 묶음은 초록·파랑·노랑만, 빨강·회색은 스위치를 켰을 때만·고른 단지는 늘(묶지 않는 소스). 줌 경계를 넘을 때만 바뀐다(불린)
+  const far = (zoomNow ?? 0) < FAR_BELOW_ZOOM
+  const farRed = useUiPrefs((s) => s.farRed)
+  const farGray = useUiPrefs((s) => s.farGray)
+  const keepId = selected ? featureId(selected) : null
+  const split = useMemo(
+    () => splitFarPins(pinCx, { far, mode: colorMode, showRed: farRed, showGray: farGray, keepId }),
+    [pinCx, far, colorMode, farRed, farGray, keepId],
+  )
+  const appCxRef = useRef(split.clustered)
+  appCxRef.current = split.clustered
+  const appCxExtraRef = useRef(split.extra)
+  appCxExtraRef.current = split.extra
+  // P52 D166·D167 유리 상자: 파랑 칸(파랑 판정이 가능할 때만)·바탕(배경 지도·투명도 줄이기)·글자 배율이 그림 이름에 들어간다
+  const blueOn = useFitStore(selectBlueOn)
+  const [rtOn, setRtOn] = useState(reducedTransparency)
+  useEffect(() => onReducedTransparencyChange(() => setRtOn(reducedTransparency())), [])
+  const pillVariant = glassVariant(basemap, rtOn)
+  const pillScale = useUiPrefs((s) => s.fontScale)
+  const pillSpec = useMemo(
+    () => ({ iconExpr: pillIconExpr(blueOn, pillVariant, pillScale), filter: pillFilter(blueOn), visible: colorMode === 'fit' }),
+    [blueOn, pillVariant, pillScale, colorMode],
+  )
+  const pillRef = useRef(pillSpec)
+  pillRef.current = pillSpec
   const relayoutRef = useRef<() => void>(() => {})
   /** 지금 그려진(묶이지 않은) 핀 id — 아이콘 마커는 이 핀에만(줌과 상관없이 묶음 밖 핀은 늘 아이콘) */
   const [pinIconIds, setPinIconIds] = useState<ReadonlySet<string>>(() => new Set())
@@ -789,7 +827,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn, routeGeoRef.current, wmsTiles)
+    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn, routeGeoRef.current, wmsTiles,
+    appCxExtraRef.current, pillRef.current)
   }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appZones, permitOn, wmsTiles])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
@@ -867,7 +906,8 @@ export default function MapView({ insets }: { insets: Insets }) {
     const el = containerRef.current
     if (!map || !el) return
     const styleLoaded = map.isStyleLoaded() === true
-    const pins = styleLoaded && map.getLayer('app-cx-circle') ? map.queryRenderedFeatures({ layers: ['app-cx-circle'] }) : []
+    const circleLayers = styleLoaded ? APP_CX_CIRCLE_LAYERS.filter((l) => map.getLayer(l)) : []
+    const pins = circleLayers.length ? map.queryRenderedFeatures({ layers: [...circleLayers] }) : []
     const bldVisible = styleLoaded && BLD_HIT_LAYERS.some((l) => !!map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
     const m = readyMarkers({
       styleLoaded,
@@ -1006,7 +1046,9 @@ export default function MapView({ insets }: { insets: Insets }) {
     const map = getMap()
     if (!loaded || !map) return
     const src = map.getSource(APP_CX_SOURCE) as maplibregl.GeoJSONSource | undefined
-    src?.setData(pinCx as never)
+    src?.setData(split.clustered as never)
+    // P52 D168 늘 보이는 핀(묶지 않는 소스)
+    ;(map.getSource(APP_CX_EXTRA_SOURCE) as maplibregl.GeoJSONSource | undefined)?.setData(split.extra as never)
     const mode = colorMode
     map.once('idle', () => {
       appliedModeRef.current = mode
@@ -1014,7 +1056,17 @@ export default function MapView({ insets }: { insets: Insets }) {
       updateMarkersRef.current()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, pinCx])
+  }, [loaded, split])
+  // P52 D166 유리 상자: 파랑 칸·바탕·글자 배율·색 기준이 바뀌면 층 설정만 바꾼다(그림은 styleimagemissing이 처음 필요할 때 만든다)
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map || !map.getLayer(APP_CX_PILL_LAYER)) return
+    map.setLayoutProperty(APP_CX_PILL_LAYER, 'icon-image', pillSpec.iconExpr as never)
+    map.setFilter(APP_CX_PILL_LAYER, pillSpec.filter as never)
+    map.setLayoutProperty(APP_CX_PILL_LAYER, 'visibility', pillSpec.visible ? 'visible' : 'none')
+    if (map.getLayer(APP_CX_CLUSTER_LAYER)) map.setLayoutProperty(APP_CX_CLUSTER_LAYER, 'visibility', pillSpec.visible ? 'none' : 'visible')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, pillSpec, style])
   // P50 영역으로 그린 단지가 바뀌면 배지·이름 자리를 다시 고른다
   useEffect(() => {
     if (loaded) relayoutRef.current()
@@ -1259,16 +1311,17 @@ export default function MapView({ insets }: { insets: Insets }) {
       if (n > 0) out.push({ key, source: f.source, clusterId: Number(f.properties.cluster_id), lon, lat, n })
     }
     // P32 C-1 묶이지 않고 그려진 핀(아이콘 마커 대상)
-    if (map.getLayer('app-cx-circle')) {
-      const ids = [...new Set(map.queryRenderedFeatures({ layers: ['app-cx-circle'] }).map((f) => String(f.properties.id)))].sort()
+    const circleLayers = APP_CX_CIRCLE_LAYERS.filter((l) => map.getLayer(l))
+    if (circleLayers.length) {
+      const ids = [...new Set(map.queryRenderedFeatures({ layers: [...circleLayers] }).map((f) => String(f.properties.id)))].sort()
       const k = ids.join('|')
       if (k !== pinIconKey.current) {
         pinIconKey.current = k
         setPinIconIds(new Set(ids))
       }
     }
-    // P32 C-2 단지 묶음: 색별 개수
-    if (map.getLayer(APP_CX_CLUSTER_LAYER))
+    // P32 C-2 단지 묶음: 색별 개수. P52 D166·D167: 조건 비교 색 기준은 유리 상자(기호 층)가 그리므로 HTML 글자는 건물 나이 기준에서만
+    if (map.getLayer(APP_CX_CLUSTER_LAYER) && map.getLayoutProperty(APP_CX_CLUSTER_LAYER, 'visibility') !== 'none')
       for (const f of map.queryRenderedFeatures({ layers: [APP_CX_CLUSTER_LAYER] })) {
         const key = `${f.source}:${f.properties.cluster_id}`
         if (seen.has(key)) continue
@@ -1498,7 +1551,7 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     // 클러스터 원 → 그 묶음이 풀리는 줌으로 확대
     if (map) {
-      const cl = [...CLUSTER_LAYERS, APP_CX_CLUSTER_LAYER].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
+      const cl = [...CLUSTER_LAYERS, APP_CX_CLUSTER_LAYER, APP_CX_PILL_LAYER].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
       const c = cl.length ? map.queryRenderedFeatures(e.point, { layers: [...cl] })[0] : undefined
       if (c) {
         const src = map.getSource(c.source) as maplibregl.GeoJSONSource
@@ -1657,6 +1710,8 @@ export default function MapView({ insets }: { insets: Insets }) {
           map?.on('styleimagemissing', (e: { id: string }) => {
             if (e.id === HATCH_ID || e.id === ROUTE_ARROW_IMAGE || ZONE_HATCHES.some((h) => h.imageId === e.id)) addHatch()
             else if (map && CHIP_IDS.has(e.id) && chipsRef.current) addChips(map, chipsRef.current, e.id)
+            // P52 D167 유리 상자 그림: 처음 필요할 때 캔버스로 그려 넣는다(이름에 칸 수·바탕·배율이 들어 있다)
+            else if (map) addPillImage(map, e.id)
           })
           // 생활 인프라 칩 (P18): 한 번 만들어 두고, 스타일이 바뀌어 빠지면 위에서 다시 넣는다
           chipImages()

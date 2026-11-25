@@ -45,7 +45,8 @@ describe('P50 층 정의', () => {
   });
   it('모두 minzoom 15, 채우기는 신호등 무늬 그림 고정', () => {
     for (const l of ls) expect((l as { minzoom?: number }).minzoom).toBe(FIT_AREA.minZoom);
-    for (const s of FIT_STATUSES) expect((ls.find((l) => l.id === areaFillLayer('parcel', s)) as { paint: Record<string, unknown> }).paint['fill-pattern']).toBe(`fit-pat-${s}`);
+    // P52 D173: 회색은 무늬 없이 옅은 채움(tests/p52-gray-dashed)
+    for (const s of FIT_STATUSES.filter((x) => x !== 'gray')) expect((ls.find((l) => l.id === areaFillLayer('parcel', s)) as { paint: Record<string, unknown> }).paint['fill-pattern']).toBe(`fit-pat-${s}`);
   });
   it('굵은 선 2.5(줌 15) · 4(17) · 5(18) px, 흰 받침 +2', () => {
     const w = (ls.find((l) => l.id === areaLineLayer('parcel', 'red')) as { paint: Record<string, unknown> }).paint['line-width'];
@@ -107,7 +108,8 @@ describe('P50 FitAreaLayer', () => {
     const r = render(createElement(FitAreaLayer, { ...props, groups: g1 }));
     expect(calls.addSource.sort()).toEqual(['fit-area-building', 'fit-area-parcel']);
     expect(calls.addLayer).toEqual(ALL_AREA_LAYERS);
-    expect(images.size).toBe(5);
+    // P52 D173: 회색 무늬 그림이 없어 4개
+    expect(images.size).toBe(4);
     const before = calls.setFilter.length;
     r.rerender(createElement(FitAreaLayer, { ...props, groups: g2 }));
     expect(calls.setFilter.length).toBeGreaterThan(before);

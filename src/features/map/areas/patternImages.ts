@@ -6,7 +6,7 @@
  */
 import { FIT_STATUSES, type FitStatus } from '../../../engine/fit'
 import { fitStyle } from '../../../lib/fitView'
-import { FIT_PATTERNS, patternImageId, type FitPattern } from '../../../config/fitPatterns'
+import { FIT_PATTERNS, hasPattern, patternImageId, type FitPattern } from '../../../config/fitPatterns'
 
 export interface PatternTile {
   width: number
@@ -48,6 +48,9 @@ export function patternDistance(p: FitPattern, x: number, y: number): number {
       const dy = wrap(y, T) - T / 2
       return Math.max(0, Math.hypot(dx, dy) - p.line)
     }
+    case 'none':
+      // P52 D173 무늬 없음(회색): 타일은 모두 투명 — 지도는 채움 색으로 그린다(areas/model.ts)
+      return Infinity
   }
 }
 
@@ -128,7 +131,8 @@ type ImageMap = { hasImage(id: string): boolean; addImage(id: string, img: { wid
 export function ensurePatternImages(map: ImageMap, pixelRatio: number): void {
   for (const s of FIT_STATUSES) {
     const id = patternImageId(s)
-    if (map.hasImage(id)) continue
+    // P52 D173 회색은 무늬 그림이 없다(채움 색 + 점선 테두리)
+    if (!hasPattern(s) || map.hasImage(id)) continue
     const t = patternTile(s, pixelRatio)
     map.addImage(id, { width: t.width, height: t.height, data: t.data }, { pixelRatio: t.pixelRatio })
   }

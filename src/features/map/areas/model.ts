@@ -11,7 +11,7 @@ import type { LayerSpecification } from 'maplibre-gl'
 import { FIT_STATUSES, type FitStatus } from '../../../engine/fit'
 import { fitStyle } from '../../../lib/fitView'
 import { FIT_AREA, fitAreaWidthExpr } from '../../../config/mapStyles'
-import { patternImageId } from '../../../config/fitPatterns'
+import { GRAY_AREA, hasPattern, patternImageId } from '../../../config/fitPatterns'
 import type { AreaPick, AreaSource } from '../../../lib/areaSource'
 import type { AreaFiles } from './loader'
 
@@ -86,14 +86,19 @@ export function areaLayers(selectedColor: string): LayerSpecification[] {
   const out: Record<string, unknown>[] = []
   for (const s of SRC_KEYS)
     for (const st of FIT_STATUSES)
-      out.push({ id: areaFillLayer(s, st), type: 'fill', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'fill-pattern': patternImageId(st), 'fill-opacity': FIT_AREA.fillOpacity } })
+      out.push({
+        id: areaFillLayer(s, st), type: 'fill', source: AREA_SOURCES[s], filter: none, ...base,
+        // P52 D173 회색은 무늬 없이 아주 옅은 회색 채움
+        paint: hasPattern(st) ? { 'fill-pattern': patternImageId(st), 'fill-opacity': FIT_AREA.fillOpacity } : { 'fill-color': fitStyle(st).fill, 'fill-opacity': GRAY_AREA.fillOpacity },
+      })
   for (const s of SRC_KEYS)
     out.push({ id: areaSelectedLayer(s), type: 'line', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'line-color': selectedColor, 'line-width': fitAreaWidthExpr(FIT_AREA.selectedExtra) } })
   for (const s of SRC_KEYS)
     out.push({ id: areaHaloLayer(s), type: 'line', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'line-color': '#ffffff', 'line-opacity': FIT_AREA.haloOpacity, 'line-width': fitAreaWidthExpr(FIT_AREA.haloExtra) } })
   for (const s of SRC_KEYS)
     for (const st of FIT_STATUSES)
-      out.push({ id: areaLineLayer(s, st), type: 'line', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'line-color': fitStyle(st).fill, 'line-width': fitAreaWidthExpr() } })
+      // P52 D173 회색 테두리는 같은 굵기의 점선
+      out.push({ id: areaLineLayer(s, st), type: 'line', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'line-color': fitStyle(st).fill, 'line-width': fitAreaWidthExpr(), ...(hasPattern(st) ? {} : { 'line-dasharray': [...GRAY_AREA.dash] }) } })
   out.push({ id: AREA_BLDLINE_LAYER, type: 'line', source: AREA_SOURCES.building, filter: none, ...base, paint: { 'line-color': fitStyle('gray').fill, 'line-width': FIT_AREA.buildingLineWidth } })
   for (const s of SRC_KEYS)
     out.push({ id: areaHoverLayer(s), type: 'line', source: AREA_SOURCES[s], filter: none, ...base, paint: { 'line-color': fitStyle('gray').fill, 'line-width': fitAreaWidthExpr(FIT_AREA.hoverExtra) } })

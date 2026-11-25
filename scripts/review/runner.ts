@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -94,6 +94,9 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'WMS_P51.md': ['p51'],
   // P51R: 같은 출처 /api/wms 실행 때 판정 — 준비됨·준비 중 + 다시 시도·자동 켜기가 시험 결과를 기다림·다섯 무늬 컬러/흑백 캡처
   'WMS_P51R.md': ['p51r'],
+  // P52: 멀리 보기(줌 12~14) 유리 상자·빨강/회색 숨김·범례 스위치·회색 점선 캡처, 0-B 측정(상자·핀 수·끌기 프레임). 고치기 전 측정은 far-p52-before.json(P52_PHASE=before)
+  'FAR_P52.md': ['p52'],
+  'far-p52-before.json': ['p52'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

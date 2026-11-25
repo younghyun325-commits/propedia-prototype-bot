@@ -44,7 +44,9 @@ describe('P50 범례 견본', () => {
     for (const s of ['green', 'blue', 'yellow', 'red', 'gray']) {
       const sw = screen.getByTestId(`fit-legend-${s}`).querySelector(`[data-testid="pattern-swatch-${s}"]`) as HTMLElement;
       expect(sw, s).toBeTruthy();
-      expect(sw.style.backgroundImage).toContain('data:image/bmp');
+      // P52 D173: 회색은 무늬 없이 옅은 채움 + 점선 테두리
+      if (s === 'gray') expect(sw.style.border).toContain('dashed');
+      else expect(sw.style.backgroundImage).toContain('data:image/bmp');
       expect(sw.style.border).toContain('2px');
     }
     expect(screen.getByTestId('fit-legend-area-source').textContent).toContain('필지 3곳 · 건물 윤곽 2곳');

@@ -1,0 +1,124 @@
+{
+  "phase": "before",
+  "commit": "922400d",
+  "measures": [
+    {
+      "scene": "강남구 전체(동 미선택) 줌 13 · 대출 더해 보기 끔",
+      "url": "/?c=127.063,37.496&z=13",
+      "counts": {
+        "boxes": 0,
+        "htmlBoxes": 0,
+        "pills": 0,
+        "clusterCircles": 0,
+        "pins": {},
+        "numCircles": 15,
+        "dongBadges": 14,
+        "areaBadges": 0,
+        "pillCells": {
+          "green": 0,
+          "blue": 0,
+          "yellow": 0
+        }
+      }
+    },
+    {
+      "scene": "강남구 전체(동 미선택) 줌 13 · 대출 더해 보기 켬",
+      "url": "/?c=127.063,37.496&z=13",
+      "counts": {
+        "boxes": 0,
+        "htmlBoxes": 0,
+        "pills": 0,
+        "clusterCircles": 0,
+        "pins": {},
+        "numCircles": 15,
+        "dongBadges": 14,
+        "areaBadges": 0,
+        "pillCells": {
+          "green": 0,
+          "blue": 0,
+          "yellow": 0
+        }
+      }
+    },
+    {
+      "scene": "대치동 범위 줌 13(강남구 전체가 보임) · 대출 더해 보기 끔",
+      "url": "/?d=1168010600&c=127.063,37.4985&z=13",
+      "counts": {
+        "boxes": 61,
+        "htmlBoxes": 61,
+        "pills": 0,
+        "clusterCircles": 61,
+        "pins": {
+          "gray": 7,
+          "red": 10,
+          "yellow": 1
+        },
+        "numCircles": 2,
+        "dongBadges": 0,
+        "areaBadges": 0,
+        "pillCells": {
+          "green": 0,
+          "blue": 0,
+          "yellow": 0
+        }
+      },
+      "drag": {
+        "start": {
+          "x": 40,
+          "y": 466.1875
+        },
+        "runs": [
+          {
+            "meanMs": 17.26,
+            "frames": 59,
+            "movedPx": 229
+          },
+          {
+            "meanMs": 16.68,
+            "frames": 62,
+            "movedPx": 229
+          },
+          {
+            "meanMs": 16.68,
+            "frames": 61,
+            "movedPx": 229
+          },
+          {
+            "meanMs": 16.68,
+            "frames": 62,
+            "movedPx": 229
+          },
+          {
+            "meanMs": 16.68,
+            "frames": 61,
+            "movedPx": 229
+          }
+        ],
+        "medianMs": 16.68
+      }
+    },
+    {
+      "scene": "대치동 범위 줌 13(강남구 전체가 보임) · 대출 더해 보기 켬",
+      "url": "/?d=1168010600&c=127.063,37.4985&z=13",
+      "counts": {
+        "boxes": 61,
+        "htmlBoxes": 61,
+        "pills": 0,
+        "clusterCircles": 61,
+        "pins": {
+          "gray": 7,
+          "red": 9,
+          "yellow": 2
+        },
+        "numCircles": 2,
+        "dongBadges": 0,
+        "areaBadges": 0,
+        "pillCells": {
+          "green": 0,
+          "blue": 0,
+          "yellow": 0
+        }
+      }
+    }
+  ]
+}

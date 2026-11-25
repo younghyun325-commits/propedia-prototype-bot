@@ -37,9 +37,10 @@ describe('P51S 파랑 굵은 가로 줄무늬', () => {
       expect(alphas.some((a) => a === 0)).toBe(true);
     }
   });
-  it('다른 네 무늬 정의는 P51R 그대로', () => {
+  // P52 D173: 회색은 점 무늬 → 옅은 채움 + 점선 테두리(tests/p52-gray-dashed). 나머지 셋은 P51R 그대로
+  it('다른 세 무늬(초록·노랑·빨강) 정의는 P51R 그대로', () => {
     const before = execFileSync('git', ['show', 'f68caec:src/config/fitPatterns.ts'], { cwd: ROOT, encoding: 'utf8' });
-    for (const s of ['green', 'yellow', 'red', 'gray'] as const) {
+    for (const s of ['green', 'yellow', 'red'] as const) {
       const p = FIT_PATTERNS[s];
       expect(before, s).toContain(`${s}: { kind: '${p.kind}', name: '${p.name}', tile: ${p.tile}, line: ${p.line} }`);
     }

@@ -4505,6 +4505,329 @@ async function main(): Promise<void> {
       } else console.log(`P51R ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
+    // P52 지도 멀리 보기: 0-B·2-6 측정(상자·핀 수, 줌 13 끌기 프레임) + 2-5 캡처. P52_PHASE=before면 측정만 → docs/review/far-p52-before.json
+    if (runs('p52') && DASHBOARD) {
+      const before = process.env.P52_PHASE === 'before';
+      type Combo = { state: string; overflow: boolean; problems: string[]; value?: string };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const GU_C: [number, number] = [127.063, 37.496];
+      const DAECHI = '1168010600';
+      const DAECHI_C: [number, number] = [127.063, 37.4985];
+      const W = 1280;
+      const H = 800;
+      const CLEAR = { fitLegendCollapsed: true, collapsed: { mapLeft: true, mapRight: true, appLeft: false, appRight: false } };
+      const prep = async (state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, ...prefs }))}); return true; })()`,
+        );
+      };
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      // 지도 idle 뒤에 찍는다(P51S에서 새 캡처 단계가 지도 객체를 못 잡은 일 — debug=1로 지도 객체를 노출하고 idle을 기다림)
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      /** esc=false: 고른 단지가 있는 장면(P48 Esc는 선택을 푼다) */
+      const open = async (url: string, extra = 1500, esc = true) => {
+        await s('Page.navigate', { url: `${origin}${url}${url.includes('?') ? '&' : '?'}debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click();${esc ? ` document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));` : ''} true`);
+        await sleep(extra);
+        await waitIdle();
+        await sleep(300);
+      };
+      const snap = async (file: string, note: string) => {
+        await waitIdle();
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(ROOT, 'docs', 'screens', file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P52] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const combo = async (state: string, check: () => Promise<string[]>, value?: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        combos.push({ state, overflow: r.overflow, problems: [...(r.overflow ? ['가로 넘침'] : []), ...(await check())], ...(value ? { value } : {}) });
+      };
+      const gray = (on: boolean) => evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = ${on ? "'grayscale(1)'" : "''"}; return true; })()`);
+      /** 시나리오 1 + 예산 25억. loan=false면 가격 기준을 25억으로 고정(D115 — 대출 계산을 쓰지 않아 파랑 판정이 없음) */
+      const base = persistedJson('baseline');
+      const stateWith = (loan: boolean, extra: Record<string, unknown> = {}) => {
+        const st = JSON.parse(base) as { state: Record<string, unknown>; version: number };
+        const regions = { ...((st.state.regions as Record<string, unknown> | undefined) ?? {}), ...(loan ? {} : { limitOverrideMan: 250000 }) };
+        return JSON.stringify({ ...st, state: { ...st.state, funding: { ...(st.state.funding as Record<string, unknown>), totalAssetsMan: 250000 }, regions, conditionProfile: null, ...extra } });
+      };
+      type Counts = { boxes: number; htmlBoxes: number; pills: number; clusterCircles: number; pins: Record<string, number>; numCircles: number; numCircleSources?: string[]; dongBadges: number; areaBadges: number; pillCells: { green: number; blue: number; yellow: number } };
+      /** 화면에 그려진 묶음 상자·핀 수(map.queryRenderedFeatures + HTML 마커) */
+      const countFar = () =>
+        evalJs<Counts>(`(() => { const m = window.__propediaMap; const q = (ls) => { ls = ls.filter((l) => m.getLayer(l) && m.getLayoutProperty(l, 'visibility') !== 'none'); return ls.length ? m.queryRenderedFeatures({ layers: ls }) : []; };
+          const pins = {}; const seen = new Set();
+          for (const f of q(['app-cx-circle', 'app-cx-x-circle'])) { const id = String(f.properties.id); if (seen.has(id)) continue; seen.add(id); const st = String(f.properties.status); pins[st] = (pins[st] || 0) + 1; }
+          const pillFeats = q(['app-cx-pill']); const pillIds = new Set(); const cells = { green: 0, blue: 0, yellow: 0 };
+          for (const f of pillFeats) { const k = String(f.properties.cluster_id); if (pillIds.has(k)) continue; pillIds.add(k); cells.green += Number(f.properties.green || 0); cells.blue += Number(f.properties.blue || 0); cells.yellow += Number(f.properties.yellow || 0); }
+          const htmlBoxes = document.querySelectorAll('[data-testid="fit-cluster"]').length;
+          return { boxes: htmlBoxes + pillIds.size, htmlBoxes, pills: pillIds.size, clusterCircles: new Set(q(['app-cx-cluster']).map((f) => String(f.properties.cluster_id))).size, pins,
+            numCircles: document.querySelectorAll('[data-testid="cluster-count"]').length,
+            numCircleSources: [...new Set([...document.querySelectorAll('[data-testid="cluster-count"]')].map((e) => e.getAttribute('data-source')))].sort(), dongBadges: document.querySelectorAll('[data-testid="dong-badge"]').length,
+            areaBadges: document.querySelectorAll('[data-testid="area-badge"]').length, pillCells: cells }; })()`);
+      /** 줌 13 좌→우 600px·1초 끌기 5번, 회차마다 requestAnimationFrame 간격 평균 → 가운데값. 시작점은 버튼(동 배지)·패널 밖 */
+      const dragPerf = async (center: [number, number]) => {
+        const start = await evalJs<{ x: number; y: number } | null>(`(() => { const bad = [...document.querySelectorAll('button, [role="dialog"], [data-testid="fit-legend"], header, nav, aside')].map((e) => e.getBoundingClientRect());
+          const map = document.querySelector('[data-testid="map"]').getBoundingClientRect();
+          for (let y = map.top + map.height * 0.65; y > map.top + 60; y -= 20) for (let x = map.left + 40; x < map.left + map.width - 640; x += 20) { if (!bad.some((r) => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4)) return { x, y }; }
+          return null; })()`);
+        if (!start) throw new Error('끌기 시작점을 찾지 못했어요');
+        const runs5: { meanMs: number; frames: number; movedPx: number }[] = [];
+        for (let i = 0; i < 5; i++) {
+          await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ center: ${JSON.stringify(center)}, zoom: 13 }); return true; })()`);
+          await waitIdle();
+          await sleep(400);
+          const c0 = await evalJs<{ x: number; y: number }>(`(() => { const m = window.__propediaMap; const p = m.project(${JSON.stringify(center)}); return { x: p.x, y: p.y }; })()`);
+          await evalJs(`(() => { window.__p52 = { t: [], on: true }; const tick = (ts) => { if (!window.__p52.on) return; window.__p52.t.push(ts); requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`);
+          await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: start.x, y: start.y, button: 'left', buttons: 1, clickCount: 1 });
+          const t0 = Date.now();
+          const N = 30;
+          for (let k = 1; k <= N; k++) {
+            await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + (600 * k) / N, y: start.y, button: 'left', buttons: 1 });
+            const wait = t0 + (1000 * k) / N - Date.now();
+            if (wait > 0) await sleep(wait);
+          }
+          await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: start.x + 600, y: start.y, button: 'left', buttons: 0, clickCount: 1 });
+          const t = await evalJs<number[]>(`(() => { window.__p52.on = false; return window.__p52.t; })()`);
+          const c1 = await evalJs<{ x: number; y: number }>(`(() => { const m = window.__propediaMap; const p = m.project(${JSON.stringify(center)}); return { x: p.x, y: p.y }; })()`);
+          const d = t.slice(1).map((v, j) => v - t[j]!);
+          runs5.push({ meanMs: d.length ? Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100 : 0, frames: t.length, movedPx: Math.round(c1.x - c0.x) });
+          await sleep(600);
+        }
+        const sorted = runs5.map((r) => r.meanMs).sort((a, b) => a - b);
+        return { start, runs: runs5, medianMs: sorted[2]! };
+      };
+      type Measure = { scene: string; url: string; counts: Counts; drag?: Awaited<ReturnType<typeof dragPerf>> };
+      const measures: Measure[] = [];
+      const SCENES = [
+        { key: 'gu', label: '강남구 전체(동 미선택) 줌 13', url: `/?c=${GU_C[0]},${GU_C[1]}&z=13`, center: GU_C },
+        { key: 'dong', label: '대치동 범위 줌 13(강남구 전체가 보임)', url: `/?d=${DAECHI}&c=${DAECHI_C[0]},${DAECHI_C[1]}&z=13`, center: DAECHI_C },
+      ] as const;
+      for (const sc of SCENES)
+        for (const loan of [false, true])
+          await step(`P52 측정 ${sc.key} 대출 ${loan ? '켬' : '끔'}`, async () => {
+            await prep(stateWith(loan), CLEAR);
+            await open(sc.url, 2500);
+            const counts = await countFar();
+            const drag = sc.key === 'dong' && !loan ? await dragPerf(sc.center as [number, number]) : undefined;
+            measures.push({ scene: `${sc.label} · 대출 더해 보기 ${loan ? '켬' : '끔'}`, url: sc.url, counts, ...(drag ? { drag } : {}) });
+            console.log(`[P52] ${sc.key} 대출 ${loan ? '켬' : '끔'} ${JSON.stringify(counts)}${drag ? ` 끌기 가운데값 ${drag.medianMs}ms` : ''}`);
+          });
+      const beforeFile = path.join(ROOT, 'docs', 'review', 'far-p52-before.json');
+      if (before) {
+        writeReport(beforeFile, JSON.stringify({ phase: 'before', commit: process.env.P52_COMMIT ?? null, measures }, null, 2) + '\n', mode);
+        console.log(`P52 고치기 전 측정 ${measures.length}건 → docs/review/far-p52-before.json`);
+      } else {
+        // 캡처·검사는 아래(P52 커밋 1 코드가 있어야 함)
+        // 2-5 캡처(docs/screens/p52-*.png, git에 넣음). 유리 상자는 동 범위에서만 생긴다(강남구 전체 줌 14 미만은 동 배지 — P39) → 강남구 전체가 보이는 대치동 범위로 찍는다
+        const DAECHI_URL = `/?d=${DAECHI}&c=${DAECHI_C[0]},${DAECHI_C[1]}`;
+        const layerInfo = () =>
+          evalJs<{ icon: string; vis: string; circleVis: string; images: number; extraRed: number; extraGray: number }>(`(() => { const m = window.__propediaMap; const L = 'app-cx-pill';
+            const ex = m.getLayer('app-cx-x-circle') ? m.queryRenderedFeatures({ layers: ['app-cx-x-circle'] }) : [];
+            return { icon: JSON.stringify(m.getLayer(L) ? m.getLayoutProperty(L, 'icon-image') : null), vis: String(m.getLayer(L) ? m.getLayoutProperty(L, 'visibility') : 'none'),
+              circleVis: String(m.getLayoutProperty('app-cx-cluster', 'visibility') ?? 'visible'), images: m.listImages().filter((i) => String(i).startsWith('fit-pill|')).length,
+              extraRed: ex.filter((f) => f.properties.status === 'red').length, extraGray: ex.filter((f) => f.properties.status === 'gray').length }; })()`);
+        const zoomTo = async (z: number, center?: [number, number]) => {
+          await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ zoom: ${z}${center ? `, center: ${JSON.stringify(center)}` : ''} }); return true; })()`);
+          await sleep(1200);
+          await waitIdle();
+        };
+        const farChecks = (c: Counts, li: Awaited<ReturnType<typeof layerInfo>>, allowRed = false) => [
+          ...(c.pills > 0 ? [] : ['유리 상자 0']),
+          ...(c.htmlBoxes === 0 ? [] : [`HTML 묶음 글자 ${c.htmlBoxes}`]),
+          ...(allowRed || ((c.pins.red ?? 0) === 0 && (c.pins.gray ?? 0) === 0) ? [] : [`멀리서 빨강 ${c.pins.red ?? 0}·회색 ${c.pins.gray ?? 0} 핀`]),
+          ...(li.vis === 'visible' && li.circleVis === 'none' ? [] : [`층 보임 상자 ${li.vis}·원 ${li.circleVis}`]),
+          ...(li.images > 0 ? [] : ['유리 상자 그림 없음']),
+        ];
+        await step('P52 캡처 줌 12·13·14 대출 끔', async () => {
+          await prep(stateWith(false), CLEAR);
+          await open(`${DAECHI_URL}&z=12`, 2500);
+          let c = await countFar();
+          let li = await layerInfo();
+          await snap('p52-far-z12-1280.png', `대치동 범위 줌 12, 예산 25억, 대출 끔(가격 기준 고정): 유리 상자 ${c.pills}개 · 빨강 핀 ${c.pins.red ?? 0} · 회색 핀 ${c.pins.gray ?? 0}`);
+          await combo('줌 12 대출 끔', async () => farChecks(c, li), `상자 ${c.pills}`);
+          await zoomTo(13);
+          c = await countFar();
+          li = await layerInfo();
+          await snap('p52-far-z13-1280.png', `줌 13 같은 조건: 유리 상자 ${c.pills}개(칸 합 초록 ${c.pillCells.green}·노랑 ${c.pillCells.yellow}) · 빨강·회색 핀 ${(c.pins.red ?? 0) + (c.pins.gray ?? 0)}`);
+          await combo('줌 13 대출 끔(파랑 칸 없음)', async () => [...farChecks(c, li), ...(li.icon.includes('"|","0","|"') ? [] : [`파랑 칸 식 ${li.icon}`])], `상자 ${c.pills}`);
+          await gray(true);
+          await sleep(300);
+          await snap('p52-far-z13-gray-1280.png', '줌 13 흑백(지도 캔버스 grayscale(1)) — 칸 위치만으로 초록·노랑을 읽을 수 있는지 사람이 본다');
+          await gray(false);
+          await zoomTo(14);
+          c = await countFar();
+          li = await layerInfo();
+          await snap('p52-far-z14-1280.png', `줌 14: 유리 상자 ${c.pills}개 · 핀 ${JSON.stringify(c.pins)}`);
+          await combo('줌 14 대출 끔', async () => farChecks(c, li), `상자 ${c.pills}`);
+        });
+        await step('P52 캡처 줌 13 대출 켬(파랑 칸)', async () => {
+          await prep(stateWith(true), CLEAR);
+          await open(`${DAECHI_URL}&z=13`, 2500);
+          const c = await countFar();
+          const li = await layerInfo();
+          await snap('p52-far-z13-loan-1280.png', `줌 13, 대출 더해 보기 켬(가격 기준 고정 없음): 유리 상자 ${c.pills}개(칸 합 초록 ${c.pillCells.green}·파랑 ${c.pillCells.blue}·노랑 ${c.pillCells.yellow})`);
+          await combo('줌 13 대출 켬(파랑 칸 있음)', async () => [...farChecks(c, li), ...(li.icon.includes('"blue"') && li.icon.includes('"1"') ? [] : [`파랑 칸 식 ${li.icon}`])], `파랑 칸 합 ${c.pillCells.blue}`);
+        });
+        await step('P52 캡처 줌 13 위성', async () => {
+          await prep(stateWith(false), CLEAR);
+          await open(`${DAECHI_URL}&z=13&base=satellite`, 2500);
+          const li = await layerInfo();
+          await snap('p52-far-z13-satellite-1280.png', '줌 13, 위성 지도(바탕 불투명도 0.86 — 화면 검사 빌드는 배경 키가 없어 배경 그림 없이 회색)');
+          await combo('위성 바탕', async () => (li.icon.includes('photo') ? [] : [`바탕 식 ${li.icon}`]), 'photo');
+        });
+        await step('P52 캡처 줌 13 투명도 줄이기', async () => {
+          await prep(stateWith(false), CLEAR);
+          let emulated = true;
+          await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] }).catch(() => {
+            emulated = false;
+          });
+          const mm = await evalJs<boolean>(`matchMedia('(prefers-reduced-transparency: reduce)').matches`);
+          // 브라우저가 흉내 내지 못하면 디버그 매개변수(rt=1)로 강제
+          await open(`${DAECHI_URL}&z=13${mm ? '' : '&rt=1'}`, 2500);
+          const li = await layerInfo();
+          await snap('p52-far-z13-reduced-1280.png', `줌 13, 투명도 줄이기(${emulated && mm ? 'CDP 미디어 흉내' : '디버그 매개변수 rt=1'}): 불투명 바탕·빛 반사 없음`);
+          await s('Emulation.setEmulatedMedia', { features: [] }).catch(() => undefined);
+          await combo('투명도 줄이기', async () => (li.icon.includes('solid') ? [] : [`바탕 식 ${li.icon}`]), emulated && mm ? 'media' : 'rt=1');
+        });
+        let redId: string | null = null;
+        await step('P52 캡처 줌 13 범례 스위치 켬', async () => {
+          await prep(stateWith(false), { ...CLEAR, fitLegendCollapsed: false, farRed: true, farGray: true });
+          await open(`${DAECHI_URL}&z=13`, 2500);
+          const c = await countFar();
+          const li = await layerInfo();
+          redId = await evalJs<string | null>(`(() => { const m = window.__propediaMap; const f = m.queryRenderedFeatures({ layers: ['app-cx-x-circle'] }).find((x) => x.properties.status === 'red'); return f ? String(f.properties.id) : null; })()`);
+          const help = await evalJs<string>(`document.querySelector('[data-testid="far-switches-help"]')?.textContent ?? ''`);
+          const on = await evalJs<string[]>(`[...document.querySelectorAll('[data-testid^="far-switch-"]')].map((e) => e.getAttribute('aria-checked'))`);
+          await snap('p52-far-z13-switches-on-1280.png', `줌 13, 범례 스위치 2개 켬: 빨강 핀 ${li.extraRed} · 회색 핀 ${li.extraGray}(묶지 않음), 유리 상자 ${c.pills}개`);
+          await combo('스위치 켜면 멀리서도 빨강·회색', async () => [
+            ...(li.extraRed > 0 ? [] : ['빨강 핀 0']),
+            ...(li.extraGray > 0 ? [] : ['회색 핀 0']),
+            ...(on.length === 2 && on.every((v) => v === 'true') ? [] : [`스위치 ${on.join('·')}`]),
+            ...(help.includes('멀리 볼 때는 맞거나 거의 맞는 단지만 보여요') ? [] : ['도움말 없음']),
+          ], `빨강 ${li.extraRed} · 회색 ${li.extraGray}`);
+        });
+        await step('P52 캡처 고른 빨강 단지 줌 12(예외)', async () => {
+          if (!redId) throw new Error('빨강 단지를 찾지 못했어요');
+          await prep(stateWith(false), CLEAR);
+          await open(`${DAECHI_URL}&z=15&sel=${encodeURIComponent(redId)}`, 2500, false);
+          await zoomTo(12);
+          const li = await layerInfo();
+          const shown = await evalJs<string[]>(`(() => { const m = window.__propediaMap; return m.queryRenderedFeatures({ layers: ['app-cx-x-circle', 'app-cx-x-selected'] }).map((f) => String(f.properties.id)); })()`);
+          await snap('p52-selected-red-z12-1280.png', `빨강 단지(${redId})를 고른 뒤 줌 12: 스위치 꺼짐인데 고른 단지는 보임(빨강 핀 ${li.extraRed})`);
+          await combo('고른 빨강 단지는 줌 12에서도', async () => (shown.includes(redId!) ? [] : [`고른 단지 안 보임 ${shown.join(',')}`]), redId!);
+        });
+        await step('P52 캡처 줌 15 도곡동(가까이 — 빨강·회색 다시)', async () => {
+          await prep(stateWith(false), CLEAR);
+          await open('/?d=1168011800', 2000);
+          await zoomTo(15);
+          const st = await evalJs<string[]>(`[...new Set([...document.querySelectorAll('[data-testid="area-badge"]')].map((e) => e.getAttribute('data-status')))].sort()`);
+          const c = await countFar();
+          await snap('p52-near-z15-1280.png', `도곡동 줌 15: 영역 배지 색 ${st.join('·')} · 핀 ${JSON.stringify(c.pins)} · 유리 상자 ${c.pills}`);
+          await combo('줌 15 빨강·회색 다시 보임', async () => [
+            ...(st.includes('red') || (c.pins.red ?? 0) > 0 ? [] : ['빨강 없음']),
+            ...(c.pills === 0 ? [] : [`줌 15인데 유리 상자 ${c.pills}`]),
+          ], st.join('·'));
+        });
+        await step('P52 캡처 회색 점선 줌 16 흑백', async () => {
+          await prep(stateWith(false), CLEAR);
+          let found: { dong: string; at: [number, number] } | null = null;
+          for (const dong of ['1168011800', '1168010600', '1168010300', '1168010100', '1168010800', '1168011000']) {
+            await open(`/?d=${dong}`, 1500);
+            await zoomTo(15);
+            const grays = await evalJs<[number, number][]>(`(() => { const m = window.__propediaMap; return [...document.querySelectorAll('[data-testid="area-badge"][data-status="gray"]')].slice(0, 8).map((e) => { const r = e.getBoundingClientRect(); const c = m.getCanvas().getBoundingClientRect(); const p = m.unproject([r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]); return [p.lng, p.lat]; }); })()`);
+            for (const g of grays) {
+              await zoomTo(16, g);
+              const st = await evalJs<string[]>(`[...new Set([...document.querySelectorAll('[data-testid="area-badge"]')].map((e) => e.getAttribute('data-status')))]`);
+              if (st.includes('gray') && st.includes('yellow')) {
+                found = { dong, at: g };
+                break;
+              }
+            }
+            if (found) break;
+          }
+          if (!found) throw new Error('회색·노랑 영역이 같이 있는 줌 16 장면을 찾지 못했어요');
+          const paint = await evalJs<{ pattern: unknown; color: unknown; opacity: unknown; dash: unknown }>(`(() => { const m = window.__propediaMap; const f = 'fit-area-parcel-fill-gray'; const l = 'fit-area-parcel-line-gray';
+            return { pattern: m.getPaintProperty(f, 'fill-pattern') ?? null, color: m.getPaintProperty(f, 'fill-color') ?? null, opacity: m.getPaintProperty(f, 'fill-opacity') ?? null, dash: m.getPaintProperty(l, 'line-dasharray') ?? null }; })()`);
+          await gray(true);
+          await sleep(300);
+          await snap('p52-gray-dashed-z16-gray-1280.png', `${dongNameOf(found.dong) ?? found.dong} 줌 16 흑백: 회색(옅은 채움 + 점선 테두리)과 노랑(벽돌)이 같이 있는 장면`);
+          await gray(false);
+          await combo('회색 영역 무늬 없음·점선', async () => [
+            ...(paint.pattern === null ? [] : [`회색 무늬 남음 ${JSON.stringify(paint.pattern)}`]),
+            ...(paint.opacity === 0.18 ? [] : [`채움 불투명도 ${JSON.stringify(paint.opacity)}`]),
+            ...(JSON.stringify(paint.dash) === '[2,1.5]' ? [] : [`점선 ${JSON.stringify(paint.dash)}`]),
+          ], JSON.stringify(paint));
+        });
+        const prev = fs.existsSync(beforeFile) ? (JSON.parse(fs.readFileSync(beforeFile, 'utf8')) as { measures: Measure[] }).measures : [];
+        const red = (c: Counts) => (c.pins.red ?? 0) + (c.pins.gray ?? 0) + c.boxes;
+        const cmp = measures.map((m) => {
+          const b = prev.find((p) => p.scene === m.scene);
+          return { m, b };
+        });
+        await combo('상자 + 빨강 핀 + 회색 핀(대치동 줌 13 끔)', async () => {
+          const r = cmp.find((x) => x.m.scene.startsWith('대치동') && x.m.scene.endsWith('끔'));
+          if (!r || !r.b) return ['고치기 전 측정이 없음'];
+          return red(r.m.counts) < red(r.b.counts) ? [] : [`줄지 않음 ${red(r.b.counts)} → ${red(r.m.counts)}`];
+        });
+        await combo('끌기 프레임 간격 가운데값 10% 안', async () => {
+          const r = cmp.find((x) => x.m.drag && x.b?.drag);
+          if (!r) return ['끌기 측정이 없음'];
+          return r.m.drag!.medianMs <= r.b!.drag!.medianMs * 1.1 ? [] : [`${r.b!.drag!.medianMs}ms → ${r.m.drag!.medianMs}ms`];
+        });
+        const row = (c?: Counts) =>
+          c ? `${c.boxes} | ${c.pins.red ?? 0} | ${c.pins.gray ?? 0} | ${c.pins.yellow ?? 0} | ${(c.pins.green ?? 0) + (c.pins.blue ?? 0)} | ${c.numCircles}${c.numCircleSources?.length ? `(${c.numCircleSources.join('·')})` : ''} | 동 배지 ${c.dongBadges} · 영역 배지 ${c.areaBadges}` : '- | - | - | - | - | - | -';
+        const bad = combos.filter((c) => c.problems.length);
+        // 측정 비교 2 + 캡처 검사 10(줌 12·13·14, 대출 켬, 위성, 투명도 줄이기, 스위치, 고른 빨강, 줌 15, 회색 점선)
+        const planned = 12;
+        const md = [
+          '# P52 지도 멀리 보기 — 유리 상자·빨강/회색 숨김·회색 점선',
+          '',
+          '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p52`)가 잰다. 고치기 전 측정은 `P52_PHASE=before REVIEW_ONLY=p52`로 docs/review/far-p52-before.json에 남겼다.',
+          '장면: 시나리오 1 + 보유 자산 25억, 1280×800, 범례·패널 접음. "대출 더해 보기 끔" = 가격 기준 25억 고정(D115 — 대출 계산을 쓰지 않음, 파랑 판정 없음), "켬" = 고정 없음(파랑 판정 가능).',
+          '글자 상자 = 묶음 HTML 글자(`fit-cluster`) + 유리 상자(`app-cx-pill` 기호 층). 핀 수 = 그려진 핀(`app-cx-circle`·`app-cx-x-circle`, id 중복 제거). 숫자 원 = 생활 인프라 묶음 개수(`cluster-count`).',
+          '',
+          '| 장면 | 때 | 글자 상자 | 빨강 핀 | 회색 핀 | 노랑 핀 | 초록·파랑 핀 | 숫자 원 | 기타 |',
+          '|---|---|---|---|---|---|---|---|---|',
+          ...cmp.flatMap(({ m, b }) => [`| ${m.scene} | 전 | ${row(b?.counts)} |`, `| ${m.scene} | 후 | ${row(m.counts)} |`]),
+          '',
+          '## 끌기(줌 13, 좌→우 600px·1초, 5번)',
+          '',
+          '| 때 | 회차별 평균 프레임 간격(ms) | 가운데값(ms) | 지도 이동(px) |',
+          '|---|---|---|---|',
+          ...cmp.filter((x) => x.m.drag).flatMap(({ m, b }) => [
+            `| 전 | ${b?.drag?.runs.map((r) => r.meanMs).join(' · ') ?? '-'} | ${b?.drag?.medianMs ?? '-'} | ${b?.drag?.runs.map((r) => r.movedPx).join(' · ') ?? '-'} |`,
+            `| 후 | ${m.drag!.runs.map((r) => r.meanMs).join(' · ')} | ${m.drag!.medianMs} | ${m.drag!.runs.map((r) => r.movedPx).join(' · ')} |`,
+          ]),
+          '',
+          '| 상태 | 값 | 가로 넘침 | 문제 |',
+          '|---|---|---|---|',
+          ...combos.map((c) => `| ${c.state} | ${c.value ?? '-'} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+          '',
+          '## 캡처(docs/screens/, git에 넣음)',
+          '',
+          '| 캡처 | 내용 | 가로 넘침 |',
+          '|---|---|---|',
+          ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+          '',
+        ].join('\n');
+        writeReport(path.join(ROOT, 'docs', 'review', 'FAR_P52.md'), md, mode);
+        tally.add('FAR_P52.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+        if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+          process.exitCode = 1;
+          console.error(`P52 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/FAR_P52.md)`);
+        } else console.log(`P52 ${combos.length}건·캡처 ${shots.length}장 통과`);
+      }
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

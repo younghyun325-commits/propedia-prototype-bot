@@ -790,6 +790,19 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **진단 헤더는 api/_lib/upstreamDiag.ts 한 곳**: 모든 응답 `x-propedia-region`·`x-propedia-build`, 실패에만 `x-propedia-upstream-status|type|hint`(hint = 본문 앞 2,000바이트 단어 검사의 고정 단어,
   foreign_blocked > domain_not_registered > incorrect_key > service_error > unknown). 브이월드 본문·키·도메인·좌표는 응답·로그에 넣지 않는다(tests/p51s-no-secret). `/api/wms` 본문 사유에 `foreign_blocked`(앱은 '준비 중').
   필지 조회 실패는 HTTP 200 + status unavailable·timeout 그대로이고 그때만 upstream 헤더. 서울도 막히면 우회 구현 없이 시험만(D163). 파랑 무늬는 굵은 가로 줄무늬(D164).
+- (P52, **V5_2_PLAN.md가 기준** — D166~D168·D173~D175, docs/review/FAR_P52.md) **멀리 보기(줌 15 미만, 조건 비교 색 기준) 단지 묶음 = 유리 상자**: 칸은 초록 → 파랑 → 노랑 고정, 0인 칸은 속 빈 점 ○ + 옅은 회색 숫자,
+  세 칸 모두 0이면 상자 없음, 빨강·회색 수는 넣지 않는다. 파랑 칸은 **파랑 판정이 가능할 때만**(lib/fitStore `selectBlueOn` = 대출 추정을 실제로 더해 판정한 단지가 있음 — "대출 더해 보기"는 켬/끔 스위치가 아니라
+  설정 묶음이라 이렇게 해석, 가격 기준 고정·전세·월세·오피스텔이면 없음). 규칙은 src/features/map/map/fitPills.ts(순수), 그리기 pillImage.ts. **스타일에 글꼴(glyphs)이 없어 상자 전체(점·숫자·유리 바탕)를 캔버스 그림 한 장으로**
+  그려 기호 층 `app-cx-pill`의 `icon-image`로 넣는다(그림 이름 `fit-pill|초록|파랑|노랑|파랑칸|바탕|배율`, `styleimagemissing`에서 처음 필요할 때, 기기 픽셀 비율). HTML 마커·`backdrop-filter`로 묶음을 그리지 않는다(D167).
+  유리 = 흰 바탕 0.72(위성·하이브리드 0.86) + 위쪽 빛 반사 + 흰 테두리 + 바깥 옅은 검정 1px + 그림자, **투명도 줄이기**(`prefers-reduced-transparency`, 화면 검사는 `debug=1&rt=1`)면 1.0·빛 반사 없음. 숫자 #1f2328 대비 검정·흰 위 모두 4.5 이상.
+  겹치면 `symbol-sort-key`(초록 많은 묶음 → 노랑 많은 묶음)가 남는다 — 표시 순서일 뿐 순위가 아니다. 건물 나이 색 기준의 묶음은 옛 그대로(흰 원 + HTML 글자). 숫자만 있는 원은 학교 레이어 묶음(`infra-schools`)이라 그대로.
+- (P52 D168) **줌 15 미만 빨강·회색 핀 숨김**: fitPins `splitFarPins` — 묶는 소스(`app-cx`)는 초록·파랑·노랑만(빨강·회색은 묶음 계산 밖), 묶지 않는 소스 `app-cx-x`(층 `app-cx-x-*`)에 **고른 단지**(색 무관 —
+  검색·'동별' 목록·조건 맞춤순·관심 탭은 모두 `focusComplex`로 고르기라 같은 길, 선택을 풀면 사라짐) + 범례 스위치로 켠 빨강·회색. 줌 15 이상·건물 나이 기준은 그대로. 판정·자료는 바꾸지 않는다(화면에서만).
+  범례 스위치 2개(FitLegend 신호등 색 줄 바로 아래, 기본 끔): "멀리서도 안 맞는 단지 보기"·"멀리서도 판단 못 한 단지 보기" + 도움말(lib/fitLegendCopy `FAR_SWITCH_*`). 저장은 화면 설정 uiPrefs `farRed`·`farGray`
+  (옛 저장값 → false, 분석 store persist 버전 v14 그대로, 링크·주소에 없음).
+- (P52 D173) **회색 영역 = 무늬 없음 · 아주 옅은 회색 채움(0.18) · 같은 굵기 점선 테두리 `[2, 1.5]`**(config/fitPatterns.ts `GRAY_AREA`·`hasPattern`, 흰 받침선 그대로, 회색 핀 ? 그대로). 범례 견본(PatternSwatch)도 점선 + 옅은 채움. 다른 네 무늬는 P51S 그대로.
+- (P52) 번호: 계획서 v5.2의 새 관문 "H-55·H-56"은 이 저장소에서 **H-57(목적별 규칙 확인, 미리보기 막음 — 문서에만, release-gates·check:release는 P53)·H-58(경매 정보, 기록만)**. 조감도·평면도 출처 주소 모으기는 H-59.
+  화면 검사 `REVIEW_ONLY=p52` → docs/review/FAR_P52.md(고치기 전 측정 `P52_PHASE=before` → docs/review/far-p52-before.json), 캡처 docs/screens/p52-*.png(git에 넣음).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -890,6 +903,7 @@ src/engine/preferenceJudge.ts P47 역 가까움·신축·준신축·대단지 �
 src/features/map/state/focusComplex.ts P48 단지 고르는 길 하나(줌 17), useAutoLayers.ts 자동 레이어 store 연결. src/lib/autoLayerSession.ts(되돌리기 순수)·mapFocusBridge.ts(검색 → 지도), src/config/autoLayers.ts(대응표)
 src/components/dash/PromotableSections.tsx·promoteContext.ts P48 섹션 맨 위로(Accordion promote). src/domain/stationLink.ts 역 기준 링크·MCP 칸. docs/plan/P48-focus.md
 src/domain/prosConsRules.ts·planOutlook.ts·askAi.ts P49 좋은 점·아쉬운 점 규칙표·계획대로 되면·복사 글(순수, 앱·MCP 공용). src/lib/prosConsCopy.ts 문구, src/features/map/inspector/ProsConsSection.tsx·PlanOutlookSection.tsx, docs/plan/P49-proscons.md·P49-link-survey.md
+src/features/map/map/fitPills.ts·pillImage.ts P52 멀리 보기 유리 상자(칸·바탕·대비 규칙 순수 / 캔버스 그리기·투명도 줄이기). fitPins.ts splitFarPins(빨강·회색 숨김·고른 단지 예외)
 src/features/map/areas/    P50 2D 단지 영역: model.ts(층·filter 순수)·FitAreaLayer.tsx(지도에 넣기)·useFitAreas.ts(상태)·loader.ts(줌 15에 한 번 받기)·patternImages.ts(무늬 화소)·PatternSwatch.tsx(범례 견본)
 src/config/fitPatterns.ts·src/lib/areaSource.ts·src/data/complexPoints.ts P50 무늬 정의·원천 고르기와 출처 줄·대표점 파일 형식
 scripts/build-points.ts·build-footprints.ts·fetch-parcels.ts·build-parcels.ts P50 대표점·건물 윤곽·필지 경계(받기·만들기). 계산 scripts/areas/compute.ts(순수, D148 검사), 받기 scripts/parcels/(fetchCore·targets)
@@ -1313,7 +1327,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 연결** ← 완료(2026-11-25, 결정 D149~D154, 새 관문 없음) — 운영은 '준비 중'(FEATURES.wmsLayers false: 브이월드 WMS CORS 없음·운영 주소 키 미등록)
 - **P51R WMS 3종 운영 켜기 준비(같은 출처 그림 전달 /api/wms·실행 때 시험 그림 판정·basemap:check 전달 단계) + 정리(보고 파일 git 제외·다섯 무늬 흑백 캡처)** ← 완료(2026-11-25, 결정 D155~D159, 새 관문 없음) — 운영 도메인 등록(영현) 전에는 '준비 중'
 - **P51S 운영 WMS·필지 조회 실패 원인(국외 접속 제한) 확정과 서울 icn1 이전·진단 헤더, 파랑 무늬 굵은 가로 줄무늬** ← 완료(2026-11-26, 결정 D160~D165, 새 관문 없음) — 서울에서 브이월드에 닿지만 INCORRECT_KEY(키 서비스 URL 확인은 영현)
-- 다음: P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
+- **P52 지도 멀리 보기 정리(유리 상자·빨강/회색 숨김·범례 스위치)·회색 점선·브이월드 키 진단 도구(vworld:diag)·WMS 중계 도메인 규칙 통일** ← 완료(2026-11-26, 결정 D166~D168·D173~D175, 새 관문 번호 H-57·H-58(문서만))
+- 다음(V5_2_PLAN.md): P53 목적 고르기 기초 · P54 목적별 "나에게 중요한 것" · P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.

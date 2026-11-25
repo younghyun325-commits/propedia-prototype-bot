@@ -41,7 +41,8 @@ describe('P20 E-1 release-gates.yaml', () => {
     expect(gates.find((g) => g.id === 'H-51')!.affects).toEqual(['public/data/gangnam/brokers.json', 'public/data/gangnam/brokers-detail.json']);
     const todo = fs.readFileSync(path.join(ROOT, 'HUMAN_TODO.md'), 'utf8');
     const pre = todo.slice(todo.indexOf('## 1. 배포 전 필수'), todo.indexOf('## 2. 배포 후 가능'));
-    expect([...pre.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1])).toEqual(gates.map((g) => g.id));
+    // P52: H-57(목적별 규칙 확인, 계획서 v5.2의 "H-55")은 배포 전 필수로 문서에만 등록 — release-gates.yaml·check:release가 막는 동작은 P53에서 넣는다
+    expect([...pre.matchAll(/\*\*(H-\d{2}) /g)].map((m) => m[1])).toEqual([...gates.map((g) => g.id), 'H-57']);
     expect(gates.find((g) => g.id === 'H-03')!.affects).toContain('public/data/gangnam/brokers-detail.json#rep_name');
   });
   it('confirmed면 confirmed_on·confirmed_by 필수', () => {

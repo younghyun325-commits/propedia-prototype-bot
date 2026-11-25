@@ -4,7 +4,8 @@
  */
 import type { FitStatus } from '../engine/fit';
 
-export type PatternKind = 'diamond' | 'stripes' | 'brick' | 'diagonal' | 'dots';
+/** 'none' = 무늬 없음(P52 D173 회색: 옅은 채움 + 점선 테두리) */
+export type PatternKind = 'diamond' | 'stripes' | 'brick' | 'diagonal' | 'dots' | 'none';
 
 export interface FitPattern {
   kind: PatternKind;
@@ -25,8 +26,15 @@ export const FIT_PATTERNS: Readonly<Record<FitStatus, FitPattern>> = {
   blue: { kind: 'stripes', name: '굵은 가로 줄무늬', tile: 10, line: 2.5 },
   yellow: { kind: 'brick', name: '벽돌', tile: 12, line: 1.25 },
   red: { kind: 'diagonal', name: '한 방향 사선', tile: 8, line: 1.5 },
-  gray: { kind: 'dots', name: '점 무늬', tile: 8, line: 1.25 },
+  // P52 D173 회색 점 무늬는 흑백 작은 영역에서 노랑 벽돌과 헷갈려 없앴다 → 무늬 없이 아주 옅은 회색 채움 + 점선 테두리("판단 못 함 = 경계가 확실하지 않음")
+  gray: { kind: 'none', name: '옅은 채움 + 점선 테두리', tile: 8, line: 1.25 },
 };
+
+/** P52 D173 회색 영역: 채움 불투명도(무늬 없음)와 테두리 점선(선 굵기 배수 — 굵기는 다른 상태 테두리와 같음) */
+export const GRAY_AREA = { fillOpacity: 0.18, dash: [2, 1.5] } as const;
+
+/** 무늬 그림을 쓰는 상태(회색 = 무늬 없음) */
+export const hasPattern = (s: FitStatus): boolean => FIT_PATTERNS[s].kind !== 'none';
 
 /** 지도 이미지 이름 */
 export const patternImageId = (s: FitStatus): string => `fit-pat-${s}`;

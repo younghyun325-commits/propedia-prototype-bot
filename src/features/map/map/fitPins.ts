@@ -16,6 +16,7 @@ import { fitStyle } from '../../../lib/fitView'
 import { ageClusterText, ageStyle } from '../../../lib/ageView'
 import type { MapColorMode } from '../../../store/uiPrefs'
 import { selectionFor, type AppPoint } from '../state/appLayer'
+import { PILL_SORT_KEY } from './fitPills'
 
 export const FIT_PIN = {
   /** 핀 지름(px) = (radius + border) × 2 */
@@ -36,9 +37,46 @@ export const FIT_PIN = {
 export const AGE_BADGE_MIN_ZOOM = 16
 
 export const APP_CX_SOURCE = 'app-cx'
-export const APP_CX_LAYERS = ['app-cx-cluster', 'app-cx-outline', 'app-cx-circle', 'app-cx-hit', 'app-cx-halo', 'app-cx-selected'] as const
+export const APP_CX_LAYERS = ['app-cx-cluster', 'app-cx-pill', 'app-cx-outline', 'app-cx-circle', 'app-cx-hit', 'app-cx-halo', 'app-cx-selected'] as const
 export const APP_CX_HIT_LAYER = 'app-cx-hit'
 export const APP_CX_CLUSTER_LAYER = 'app-cx-cluster'
+/** P52 D166 유리 상자(기호 층, 조건 비교 색 기준일 때. 건물 나이 기준은 원 + 글자 그대로) */
+export const APP_CX_PILL_LAYER = 'app-cx-pill'
+/** P52 D168 멀리 보기에서도 늘 보이는 핀(고른 단지)과 범례 스위치로 켠 빨강·회색 핀 — 묶지 않는 소스 */
+export const APP_CX_EXTRA_SOURCE = 'app-cx-x'
+export const APP_CX_EXTRA_LAYERS = ['app-cx-x-outline', 'app-cx-x-circle', 'app-cx-x-hit', 'app-cx-x-halo', 'app-cx-x-selected'] as const
+export const APP_CX_EXTRA_HIT_LAYER = 'app-cx-x-hit'
+/** 핀 원(아이콘 마커·준비 표시가 읽는 층) */
+export const APP_CX_CIRCLE_LAYERS = ['app-cx-circle', 'app-cx-x-circle'] as const
+
+/**
+ * P52 D168 멀리 보기(줌 15 미만, 조건 비교 색 기준)에서 핀 자료를 둘로 나눈다.
+ * - 묶는 소스(clustered): 초록·파랑·노랑만 — 빨강·회색은 묶음 계산에서 빠져 유리 상자 수에 들어가지 않고, 빨강·회색만 있는 곳에 빈 묶음이 생기지 않는다.
+ * - 묶지 않는 소스(extra): 고른 단지(색과 상관없이 — 검색·'동별' 목록·조건 맞춤순 줄은 모두 focusComplex로 고르기라 같은 길)
+ *   + 범례 스위치로 켠 빨강·회색. 고른 단지는 묶는 소스에서 빼서 묶음 안으로 사라지지 않게 한다.
+ * 가까이(줌 15 이상)·건물 나이 기준은 지금 그대로(모두 묶는 소스, extra 비움). 판정·자료는 바꾸지 않고 화면에서 숨기기만 한다.
+ */
+export function splitFarPins(
+  fc: FeatureCollection,
+  o: { far: boolean; mode: MapColorMode; showRed: boolean; showGray: boolean; keepId: string | null },
+): { clustered: FeatureCollection; extra: FeatureCollection } {
+  if (!o.far || o.mode !== 'fit') return { clustered: fc, extra: EMPTY_FC }
+  const clustered: FeatureCollection['features'] = []
+  const extra: FeatureCollection['features'] = []
+  for (const f of fc.features) {
+    const st = String(f.properties?.status ?? '')
+    const id = String(f.properties?.id ?? '')
+    if (o.keepId && id === o.keepId) extra.push(f)
+    else if (st === 'red') {
+      if (o.showRed) extra.push(f)
+    } else if (st === 'gray') {
+      if (o.showGray) extra.push(f)
+    } else clustered.push(f)
+  }
+  return { clustered: { type: 'FeatureCollection', features: clustered }, extra: { type: 'FeatureCollection', features: extra } }
+}
+
+const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 /** 색 기준에 따른 값(cat): 조건 비교면 신호등 상태, 건물 나이면 나이 구분. 핀·묶음·P35 3D 단지 건물이 같이 쓴다 */
 export function pinCat(mode: MapColorMode, status: FitStatus, age: AgeClass | undefined): FitStatus | AgeClass {
@@ -125,20 +163,40 @@ export function appCxSource(data: FeatureCollection) {
 
 const POINT = ['!', ['has', 'point_count']]
 
-/** 레이어(아래 → 위). selectedFilter는 MapView가 고른 단지 id 필터를 넣는다 */
-export function appCxLayers(selectedColor: string, selectedFilter: unknown[]): LayerSpecification[] {
+/** P52 묶지 않는 소스(늘 보이는 핀) */
+export function appCxExtraSource(data: FeatureCollection) {
+  return { type: 'geojson' as const, data, promoteId: 'id' }
+}
+
+/**
+ * P52 D166·D167 유리 상자 기호 층. 그림은 MapView가 styleimagemissing에서 만든다(pillImage.ts).
+ * 겹침: icon-allow-overlap false(기호 층 기본값 — 겹치면 sort key가 작은 상자가 남는다). 처음 상태는 조건 비교·파랑 칸 없음·기본 바탕.
+ */
+export function appCxPillLayer(iconExpr: unknown[], filter: unknown[], sortKey: unknown[], visible: boolean): LayerSpecification {
+  return {
+    id: APP_CX_PILL_LAYER, type: 'symbol', source: APP_CX_SOURCE, filter: filter as never,
+    layout: {
+      'icon-image': iconExpr as never,
+      'icon-allow-overlap': false,
+      'icon-ignore-placement': false,
+      'symbol-sort-key': sortKey as never,
+      'icon-pitch-alignment': 'viewport',
+      visibility: visible ? 'visible' : 'none',
+    },
+  } as LayerSpecification
+}
+
+/** 핀 층(바깥 선·원·누르는 영역·후광·고른 단지) — 묶는 소스(app-cx)와 묶지 않는 소스(app-cx-x)가 같은 모양 */
+function pinLayers(prefix: string, source: string, selectedColor: string, selectedFilter: unknown[], pointFilter: unknown[] | null): Record<string, unknown>[] {
   const pin = FIT_PIN
+  const f = pointFilter ? { filter: pointFilter as never } : {}
   return [
     {
-      id: 'app-cx-cluster', type: 'circle', source: APP_CX_SOURCE, filter: ['has', 'point_count'] as never,
-      paint: { 'circle-radius': 16, 'circle-color': '#ffffff', 'circle-opacity': 0.95, 'circle-stroke-color': INK_DARK, 'circle-stroke-width': 1, 'circle-pitch-alignment': 'map' },
-    },
-    {
-      id: 'app-cx-outline', type: 'circle', source: APP_CX_SOURCE, filter: POINT as never,
+      id: `${prefix}-outline`, type: 'circle', source, ...f,
       paint: { 'circle-radius': pin.radius + pin.border + pin.outline, 'circle-color': INK_DARK, 'circle-opacity': 0.75, 'circle-pitch-alignment': 'map' },
     },
     {
-      id: 'app-cx-circle', type: 'circle', source: APP_CX_SOURCE, filter: POINT as never,
+      id: `${prefix}-circle`, type: 'circle', source, ...f,
       paint: {
         'circle-radius': pin.radius,
         'circle-color': fitColorExpr() as never,
@@ -148,16 +206,15 @@ export function appCxLayers(selectedColor: string, selectedFilter: unknown[]): L
       },
     },
     {
-      // 누르는 영역 44px(보이지 않음)
-      id: 'app-cx-hit', type: 'circle', source: APP_CX_SOURCE, filter: POINT as never,
+      id: `${prefix}-hit`, type: 'circle', source, ...f,
       paint: { 'circle-radius': pin.hit / 2, 'circle-color': '#ffffff', 'circle-opacity': 0, 'circle-pitch-alignment': 'map' },
     },
     {
-      id: 'app-cx-halo', type: 'circle', source: APP_CX_SOURCE, filter: selectedFilter as never,
+      id: `${prefix}-halo`, type: 'circle', source, filter: selectedFilter as never,
       paint: { 'circle-radius': pin.haloRadius, 'circle-color': selectedColor, 'circle-opacity': 0.25, 'circle-blur': 0.4, 'circle-pitch-alignment': 'map' },
     },
     {
-      id: 'app-cx-selected', type: 'circle', source: APP_CX_SOURCE, filter: selectedFilter as never,
+      id: `${prefix}-selected`, type: 'circle', source, filter: selectedFilter as never,
       paint: {
         'circle-radius': pin.selectedDiameter / 2 - pin.border,
         'circle-color': fitColorExpr() as never,
@@ -166,5 +223,24 @@ export function appCxLayers(selectedColor: string, selectedFilter: unknown[]): L
         'circle-pitch-alignment': 'map',
       },
     },
+  ]
+}
+
+/** P52 묶지 않는 소스 층(아래 → 위). selectedFilter는 MapView가 고른 단지 id 필터를 넣는다 */
+export function appCxExtraLayers(selectedColor: string, selectedFilter: unknown[]): LayerSpecification[] {
+  return pinLayers('app-cx-x', APP_CX_EXTRA_SOURCE, selectedColor, selectedFilter, null) as LayerSpecification[]
+}
+
+/** 레이어(아래 → 위). selectedFilter는 MapView가 고른 단지 id 필터를 넣는다. pill = 유리 상자 층(조건 비교일 때 보임) */
+export function appCxLayers(selectedColor: string, selectedFilter: unknown[], pill?: { iconExpr: unknown[]; filter: unknown[]; visible: boolean }): LayerSpecification[] {
+  return [
+    {
+      id: 'app-cx-cluster', type: 'circle', source: APP_CX_SOURCE, filter: ['has', 'point_count'] as never,
+      // P52: 조건 비교 색 기준에서는 유리 상자(app-cx-pill)가 대신하므로 숨긴다(건물 나이 기준은 원 + 글자 그대로)
+      layout: { visibility: pill && pill.visible ? 'none' : 'visible' },
+      paint: { 'circle-radius': 16, 'circle-color': '#ffffff', 'circle-opacity': 0.95, 'circle-stroke-color': INK_DARK, 'circle-stroke-width': 1, 'circle-pitch-alignment': 'map' },
+    },
+    ...(pill ? [appCxPillLayer(pill.iconExpr, pill.filter, PILL_SORT_KEY, pill.visible)] : []),
+    ...pinLayers('app-cx', APP_CX_SOURCE, selectedColor, selectedFilter, POINT),
   ] as LayerSpecification[]
 }
