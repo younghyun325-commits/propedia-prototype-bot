@@ -35,7 +35,7 @@
 | 설정 화면 설정 | settings-content | — | 9 | 0 | 0 | 5 | 0 |
 | 설정 자료 상태 | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
 | 설정 자료 상태 | settings-content | — | 73 | 0 | 0 | 6 | 0 |
-| 설정 자료 상태 | settings-content | — | 1697 | 0 | 0 | 4 | 0 |
+| 설정 자료 상태 | settings-content | — | 1691 | 0 | 0 | 4 | 0 |
 | 설정 내 AI 연결 | top-regulation | 52 | 12 | 0 | 0 | 0 | 0 |
 | 설정 내 AI 연결 | settings-content | — | 136 | 29 | 0 | 8 | 0 |
 | 설정 내 AI 연결 | settings-content | — | 50 | 0 | 0 | 8 | 0 |

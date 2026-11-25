@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -90,6 +90,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'PROSCONS_P49.md': ['p49'],
   // P50: 2D 단지 영역(역삼 줌 15·17 × 1280·900 × 글자 3단계), 흑백·5색·규제 겹침·줌 14 핀·3D 숨김·누르기·마우스, 필지 눈 대조 10곳, 이동 프레임 p95
   'AREA_P50.md': ['p50'],
+  // P51: WMS 3종 켬(줌 14·15·17)·줌 모자람 안내·자동 켜기/되돌리기·실패 줄·레이어 탭(가짜 그림 — 브이월드 WMS CORS 없음)
+  'WMS_P51.md': ['p51'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

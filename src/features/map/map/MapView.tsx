@@ -42,7 +42,7 @@ import { lookupParcelAt, lookupParcelByPnu } from '../state/parcelLookup'
 import { decideClick } from './pick'
 import { useApartmentLayer, type ApartmentFC, type ApartmentProps } from '../market/apartments'
 import {
-  REF_GEO_IDS, REF_GEOJSON, REF_LABEL_MIN_ZOOM, refAttributions, refGeoLayers, type RefGeoId,
+  REF_GEO_IDS, REF_GEOJSON, REF_LABEL_MIN_ZOOM, refAttributions, refGeoLayers, refWmsLayer, type RefGeoId,
 } from './reference'
 import { GlassPanel } from '../ui/GlassPanel'
 import { ATTRIBUTION, BASEMAPS, TILE_MAX_ZOOM, TILE_MIN_ZOOM } from './basemaps'
@@ -103,6 +103,9 @@ import { useFitAreas } from '../areas/useFitAreas'
 import { AREA_HIT_LAYERS, areaBadgeLabel } from '../areas/model'
 import { FIT_AREA } from '../../../config/mapStyles'
 import { areaSourceLine } from '../../../lib/areaSource'
+// P51 공식 참고 WMS 3종
+import { WMS_IDS, isWmsId, wmsEffectiveKey, wmsMinZoom, wmsReady, wmsTileUrl, type WmsId } from './wmsLayers'
+import { useWmsStatus } from '../state/wmsStatus'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
 const ZONE_HATCHES = Object.values(ZONE_STYLE).flatMap((z) => (z.hatch ? [z.hatch] : []))
@@ -253,6 +256,8 @@ function buildStyle(
   permit = false,
   /** P33 F 고른 버스 노선 선·회차 지점(없으면 빈 자료) */
   route: { lines: FeatureCollection; turn: FeatureCollection } = { lines: EMPTY_FC, turn: EMPTY_FC },
+  /** P51 WMS 3종 그림 주소(준비됐을 때만) */
+  wms: Partial<Record<WmsId, string>> = {},
 ): StyleSpecification {
   const sources: StyleSpecification['sources'] = {}
   const layers: StyleSpecification['layers'] = [{ id: 'bg', type: 'background', paint: { 'background-color': BG } }]
@@ -267,6 +272,13 @@ function buildStyle(
     }
     const paint = BASEMAPS[basemap].paint
     layers.push(paint ? { id, type: 'raster', source: id, paint } : { id, type: 'raster', source: id })
+  }
+  // P51 D152 공식 참고 WMS 그림: 배경 지도 바로 위(덮개·사업·규제·P50 단지 영역 아래). 레이어를 켰을 때만 MapLibre가 그림을 요청한다(기본 끔)
+  for (const id of WMS_IDS) {
+    const url = wms[id]
+    if (!url) continue
+    sources[id] = { type: 'raster', tiles: [url], tileSize: 256, minzoom: wmsMinZoom(id) }
+    layers.push(...withState([refWmsLayer(id)], snap))
   }
   if (gu) {
     sources.gu = { type: 'geojson', data: gu }
@@ -754,6 +766,15 @@ export default function MapView({ insets }: { insets: Insets }) {
   )
   const scopeRef = useRef<FeatureCollection>(EMPTY_FC)
   scopeRef.current = scope?.fc ?? EMPTY_FC
+  // P51 D149·D150 공식 참고 WMS 3종: 스위치 켬 + 배경 지도 키가 있을 때만 그림 주소(키는 실행 중 /api/map-config). 다시 시도하면 retryKey로 주소가 바뀐다
+  const wmsRetryKey = useWmsStatus((s) => s.retryKey)
+  const wmsFailedNow = useWmsStatus((s) => s.failed)
+  const wmsTiles = useMemo((): Partial<Record<WmsId, string>> => {
+    if (!wmsReady(basemapKey)) return {}
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    const key = wmsEffectiveKey(basemapKey)
+    return Object.fromEntries(WMS_IDS.map((id) => [id, `${wmsTileUrl(id, key, origin)}${wmsRetryKey[id] ? `&_r=${wmsRetryKey[id]}` : ''}`]))
+  }, [basemapKey, wmsRetryKey])
   // 스타일은 배경·데이터가 바뀔 때만 새로 만든다. 패널 상태는 만들 때의 값을 넣고, 이후 변경은 아래 effect가 지도에 바로 건다
   const style = useMemo(() => {
     const s = useMapStore.getState()
@@ -761,8 +782,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       layers: s.layers, overlap: s.overlap, selected: s.selected, searchPnu: s.searchHit?.pnu ?? null, routeArs: routeArsRef.current,
       poi: s.poi, ...dateRef.current,
     }, refData, clickParcelData(s.parcel, s.selected), apartments,
-    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn, routeGeoRef.current)
-  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appZones, permitOn])
+    infraF, radiusRef.current, scopeRef.current, focus, appCxRef.current, appZones ?? EMPTY_FC, permitOn, routeGeoRef.current, wmsTiles)
+  }, [basemap, basemapKey, gu, dongs, propediaF, colors, hl, refData, apartments, infraF, focus, appZones, permitOn, wmsTiles])
 
   // 사업·규제 구역 라벨 (사람 확인 전이면 '확인 전')
   const areaLabels = useMemo(
@@ -914,8 +935,10 @@ export default function MapView({ insets }: { insets: Insets }) {
     }
     applyPending.current = false
     const s = useMapStore.getState()
+    // P51 D153 연속 실패로 끈 WMS 레이어는 켜 둔 상태여도 숨긴다(다시 시도하면 돌아옴)
+    const wmsFailed = useWmsStatus.getState().failed
     for (const id of PANEL_LAYER_IDS) {
-      const vis = s.layers[id].visible ? 'visible' : 'none'
+      const vis = s.layers[id].visible && !(isWmsId(id) && wmsFailed[id]) ? 'visible' : 'none'
       for (const l of PANEL_LAYERS[id].layers) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', vis)
       for (const [l, prop, v] of paintPlan(id, s.layers[id].opacity, s.overlap, dateRef.current.regDim))
         if (map.getLayer(l)) map.setPaintProperty(l, prop as never, v as never)
@@ -956,7 +979,7 @@ export default function MapView({ insets }: { insets: Insets }) {
   }, [])
   useEffect(() => {
     if (loaded) applyState()
-  }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, routeGeo, radiusFC, poiSel, hidden, regDim, scope])
+  }, [loaded, layerStates, overlap, selected, searchHit, parcel, applyState, route, routeArs, routeGeo, radiusFC, poiSel, hidden, regDim, scope, wmsFailedNow])
   // P39 F-1 배지가 생기거나 바뀌면 겹침을 다시 본다(이동이 끝날 때도 onMoveEnd에서)
   useEffect(() => {
     if (loaded && badges.length) layoutBadges()
@@ -1591,6 +1614,12 @@ export default function MapView({ insets }: { insets: Insets }) {
           setHover(null)
         }}
         onClick={onClick}
+        // P51 D153 WMS 그림 실패는 지도를 만들 때부터 센다(주소 layers=로 켜 두면 첫 그림이 load 전에 실패할 수 있음). 그 밖 오류는 지금처럼 콘솔에
+        onError={(e) => {
+          const sid = (e as unknown as { sourceId?: string }).sourceId
+          if (sid && isWmsId(sid)) useWmsStatus.getState().tile(sid, false)
+          else console.error(e.error)
+        }}
         onMoveStart={() => {
           setMapMoving(true)
           setHover(null)
@@ -1637,6 +1666,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           map?.on('sourcedata', (ev) => {
             const e = ev as unknown as { sourceId?: string; tile?: unknown }
             if (e.tile && isBasemapSource(e.sourceId)) basemapTracker.current!.success()
+            else if (e.tile) useWmsStatus.getState().tile(e.sourceId, true)
           })
           map?.on('idle', () => {
             if (applyPending.current) applyState()

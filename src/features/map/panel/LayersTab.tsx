@@ -28,6 +28,8 @@ import { INTEREST_COPY } from '../../../lib/interestCopy'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { useAutoLayerState } from '../../../lib/autoLayerSession'
 import { AUTO_LAYERS_COPY } from '../../../config/autoLayers'
+import { WMS_DEFS, WMS_SOURCE_LINE, isWmsId, type WmsId } from '../map/wmsLayers'
+import { WMS_FAILED_TEXT, WMS_RETRY_TEXT, useWmsStatus } from '../state/wmsStatus'
 
 /**
  * P35 C-1 3D 건물 자료가 없을 때(배포 미리보기 등 — 동별 건물 파일은 H-54 확인 전이라 배포하지 않음) 한 줄.
@@ -264,6 +266,8 @@ function LayerRow({ l }: { l: ManifestLayer }) {
         </p>
       )}
       {enabled && blockedAt !== null && <ZoomHint minZoom={blockedAt} testId={`layer-zoomhint-${l.id}`} />}
+      {/* P51 공식 참고 WMS 3종(준비됐을 때): 한 줄 설명 · 출처 · 연속 실패면 그 줄에 안내 + [다시 시도](D153) */}
+      {isWmsId(l.id) && l.status === 'ready' && <WmsRowNotes id={l.id} visible={!!state?.visible} />}
       {asOf && l.status === 'ready' && (STATIC_GROUPS as readonly string[]).includes(l.group) && (
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-static-${l.id}`}>{UI.time.staticNote(ymLabel(l.as_of))}</p>
       )}
@@ -294,6 +298,26 @@ function LayerRow({ l }: { l: ManifestLayer }) {
 }
 
 /** 편의시설 범례 (P19-1): 켠 분류 아이콘만. 모두 꺼져 있으면 대표 아이콘 하나 */
+/** P51 WMS 줄 아래: 한 줄 설명·출처, 실패하면 안내 + 다시 시도(그 레이어만) */
+function WmsRowNotes({ id, visible }: { id: WmsId; visible: boolean }) {
+  const failed = useWmsStatus((s) => s.failed[id])
+  const retry = useWmsStatus((s) => s.retry)
+  return (
+    <div className="mt-1 ml-6 space-y-0.5 text-xs text-ink-muted" data-testid={`wms-notes-${id}`}>
+      {visible && failed && (
+        <p className="flex flex-wrap items-center gap-1 text-warn" role="status" data-testid={`wms-failed-${id}`}>
+          {WMS_FAILED_TEXT}
+          <button type="button" className="rounded-control border border-primary-border px-2 py-0.5 font-semibold text-primary-ink" onClick={() => retry(id)} data-testid={`wms-retry-${id}`}>
+            {WMS_RETRY_TEXT}
+          </button>
+        </p>
+      )}
+      <p>{WMS_DEFS[id].legend}</p>
+      <p data-testid={`wms-source-${id}`}>{WMS_SOURCE_LINE}</p>
+    </div>
+  )
+}
+
 function PoiLegend({ opacity }: { opacity: number }) {
   const sel = useMapStore((s) => s.poi)
   const on = POI_KEYS.filter((k) => k in sel)

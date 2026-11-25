@@ -23,6 +23,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    결과는 조건 링크(`#c=`, 해시라 서버로 가지 않음)로 돌아와 사용자가 눌러야 앱에 들어간다(1-1 P41).
    (P50) 예외(영현 승인 11-25, 계획서의 "원칙 5 예외"): 단지 필지 경계(브이월드 연속지적도 다각형)를 **빌드 때 영현 PC에서 한 번** 받는다(`npm run fetch:parcels`).
    결과 파일 public/data/gangnam/complex-parcels.json만 배포하고, 사용자 브라우저는 외부에 새로 요청하지 않는다(1-1 P50).
+   (P51) 배경 지도 WMTS 타일 + **공식 참고 WMS 그림**(용도지역·지구단위계획구역·지적도, 브이월드 `req/wms`)도 브라우저가 직접 받을 수 있다 — 그림 범위·크기·레이어 이름·키·도메인만 싣고
+   사용자 입력은 싣지 않는다(D149). 단 운영은 `FEATURES.wmsLayers = false`(브이월드 WMS CORS 없음·운영 주소 키 미등록, 1-1 P51)라 아직 요청하지 않는다.
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -664,7 +666,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P42h, D89) **[2D | 3D] 버튼 모양은 `getTilt3dState`(three/viewState.ts) 하나**: hidden(MAP_FLAGS.tilt3d 꺼짐·WebGL2 없음·목록 확인 중) / disabled-no-data(목록 파일 404·네트워크·모양 틀림, 고른 동이 목록에 없음 →
   비활성 + "입체 건물 자료를 준비 중이에요.") / disabled-no-dong(자료는 있고 동 미선택, D52) / enabled. 자료 없음 > 동 미선택. 대시보드·옛 흐름 같은 규칙(P35 "자료가 없으면 숨김"을 바꿈).
   목록 파일은 세션에 한 번만 요청하고 실패도 기억, 콘솔 `[3d]` 한 줄. **H-54 확정 전에는 건물 파일을 올리지 않고 `FEATURES.buildingFiles`를 바꾸지 않는다**(확정 뒤 할 일은 GATES.md H-54).
-  basemap:check '3D 조건' = 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'.
+  basemap:check '3D 조건' = 목록 404 + buildingFiles false면 '보류', true인데 404면 '실패'. (P51) 끝에 WMS 단계(세 레이어 그림 1장씩, DOMAIN = 그 주소, 판정 5가지 + CORS 헤더 유무, 키 값 안 찍음).
 - (P42h-2) **H-54 confirmed(2026-11-23, 영현 결정 "전부 허용한 것으로 진행")**: 동별 건물 파일 `public/data/gangnam/buildings/`(14개 + manifest.json, 원본 10.0MB·gzip 1,461.8KB)를
   git·배포에 넣고 `FEATURES.buildingFiles = true`(위 P34·P35의 "git 제외·dist에서 지움"을 바꿈). 운영에서 3D가 켜진다. MCP 함수 includeFiles에는 여전히 안 들어감. 규칙 숫자(연한·층고)는 원문 대조 기록이 없어 '확인 전' 그대로, 건축HUB 활용 신청도 아직.
 - (P43) **관심 단지 → 근처 중개사 → 대화 준비는 대시보드 카드다(D90~D97, docs/plan/P43-interest.md). 자료·계산은 P14·P18 것을 그대로 쓰고 화면만 바꾼다.** 문구는 src/lib/interestCopy.ts 한 곳.
@@ -764,6 +766,14 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **누르기**: map/pick.ts `PICK_ORDER.area = -1` — 단지 영역이 사업·규제 구역보다 먼저, 겹쳐도 목록 없이 그 단지(focusComplex `from: 'map-area'`, 배지도 같음). 범례 5색 줄·접힌 칩은 무늬 견본 네모(대시보드만).
   D145: 노랑 벽돌 ↔ 규제 빗금 ΔE2000 4.51이라 **규제 구역 채우기를 끄고 테두리만**(mapStyles.ts `REGULATION_FILL_OFF`, 범례 견본도). D146 **단지 대표점은 public/data/gangnam/complex-points.json**(`npm run build:points`,
   S13 지도와 같은 joinComplexes 점 — 앱은 같은 함수로 계산, MCP get_complex·build:station은 파일을 읽음). `review:screens` `REVIEW_ONLY=p50` → docs/review/AREA_P50.md.
+- (P51, D149~D154, docs/plan/P51-wms.md) **공식 참고 WMS 3종**(용도지역 lt_c_uq111 · 지구단위계획구역 lt_c_upisuq161 · 지적도 lp_pa_cbnd_bubun)은 `src/features/map/map/wmsLayers.ts` 한 곳:
+  주소(`{bbox-epsg-3857}` raster, 256), 보이는 줌 13·14·16·기본 투명도 0.5·0.7·0.8(`WMS_LAYER_STYLE` — mapStyles.ts가 아니라 여기, MCP 묶음 해시를 안 바꾸려고), 키는 배경 지도와 같은 `/api/map-config` WMTS 키(D150).
+  **ready는 스위치(`FEATURES.wmsLayers` 또는 화면 검사 빌드 `VITE_WMS_REVIEW=1`) + 키가 있을 때만**(api/map.ts `applyWmsSwitch`), 아니면 '준비 중'. **운영 `FEATURES.wmsLayers = false`**:
+  브이월드 WMS는 CORS 헤더가 없어(WMTS는 `*`) MapLibre가 그림을 못 쓰고, 운영 주소가 키 서비스 URL에 없어 `INCORRECT_KEY`가 섞인다(docs/plan/P51-wms-survey.md) — 서버 프록시는 P51 범위 밖(영현 결정 대기).
+  층은 배경 지도 바로 뒤(덮개·사업·규제·P50 영역 아래). 레이어 탭: 투명도·"더 확대하면 보여요"·한 줄 설명·출처 "국토교통부 브이월드 · 색은 브이월드 지도 그대로예요".
+  실패(D153, `src/features/map/state/wmsStatus.ts`): 연속 5장(BASEMAP_FAIL_THRESHOLD) 실패면 그 층만 숨기고 줄에 "지금 불러올 수 없어요 [다시 시도]", 셈은 react-map-gl `onError`(load 전부터).
+  자동 켜기는 P48 그대로(ready면 들어감, D154). 화면 검사 빌드는 키가 없으면 자리표 키, review 실행기가 브이월드 WMS 요청을 가짜 그림(CORS 포함)으로 바꾼다(`REVIEW_ONLY=p51` → docs/review/WMS_P51.md).
+  운영 빌드에는 자리표·`__propediaWms`가 없다(check:dist). `npm run basemap:check`에 WMS 단계(통과·키 없음·도메인 미등록·형식 이상·레이어 이름 틀림 + CORS 유무).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1282,7 +1292,9 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P47 역 가까움·신축·준신축·대단지 판정(build:station·persist v14)·'동별' 탭 조건 맞춤순** ← 완료(2026-11-24, 결정 D119~D127 확정(영현 위임), 새 관문 없음)
 - **P48 단지 고르면 줌 17·자동 레이어 켜기/되돌리기·단지 카드 섹션 맨 위로 + P47 후속(조건 맞춤순 가격 묶음·역 기준을 링크·MCP에)** ← 완료(2026-11-25, 결정 D128~D133 확정(영현 위임), 새 관문 없음)
 - **P49 단지 카드 좋은 점·아쉬운 점·계획대로 되면·내 AI에게 물어보기(MCP facts_for_ai) + P48 후속(까닭 묶음·같은 자리 옛 단지 기록)** ← 완료(2026-11-25, 결정 D134~D139 확정(영현 위임)·D140 확정(영현 결정), 새 관문 없음)
-- **P50 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 건물 윤곽 + 필지 경계) + P49 후속(단지 대표점 통일)** — 이후 단계는 V5_1_PLAN.md 번호: P51 공식 참고 WMS · P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
+- **P50 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 건물 윤곽 + 필지 경계) + P49 후속(단지 대표점 통일)** ← 완료(2026-11-25, 결정 D141~D148, push 0981eba) — 이후 단계는 V5_1_PLAN.md 번호
+- **P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 연결** ← 완료(2026-11-25, 결정 D149~D154, 새 관문 없음) — 운영은 '준비 중'(FEATURES.wmsLayers false: 브이월드 WMS CORS 없음·운영 주소 키 미등록)
+- 다음: P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2056,3 +2068,14 @@ review:screens P50 절 18건·캡처 21장 통과(이동 프레임 p95 줌 15·1
 해석: 앱은 complex-points.json을 따로 받지 않고 같은 함수로 같은 점을 계산(첫 화면 요청을 늘리지 않으려고, 931곳 같음을 테스트로 고정). 배지는 지시의 "캔버스로 그려 등록" 대신 HTML 마커(스타일에 글꼴이 없어 기호 층 불가 — P28, 핀 기호와 같은 방식).
 관심 표시는 지금 지도와 같은 ★. 색 기준 '건물 나이'에서는 영역을 그리지 않는다(무늬가 신호등 전용). 출처 줄은 영역을 그리는 동안만. MCP 묶음은 P50a(99fe8523a0c6) → P50c(291fc360ba07, mapStyles.ts 상수 추가로 해시만).
 편집 도구 밖 방법으로 고친 저장소 파일 0개(작업 초기에 검사 스크립트를 실수로 scripts/에 한 번 복사했다가 바로 지움 — 커밋 안 됨). stash 2회(P50a·b 나누기, 두 번 모두 묶음·테스트 파일 2개 충돌을 커밋된 쪽으로 풀고 drop, 옛 P19 WIP 그대로).
+P50 push 0981eba(origin main·v3-mcp), 운영 확인 통과(mcp:check-remote 8단계·basemap:check·영역 파일 3개 sha256 같음). 보고 docs/screens/review/REPORT_P50.md(git 밖 — 그 폴더는 *.png만 무시라 추적 안 함 상태로 둠).
+
+**2026-11-25 · P51** — 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 연결. 무인 실행. 시작: 0981eba(= origin/main = origin/v3-mcp), 작업 트리는 P50 보고 파일 하나뿐.
+조사(docs/plan/P51-wms-survey.md): 레이어 이름은 원본 manifest에 있음(lt_c_uq111·lt_c_upisuq161·lp_pa_cbnd_bubun). 키 시험: WMTS 키·API 키 모두 로컬 등록 도메인으로 세 레이어 200 image/png → D150 배경 지도 키 그대로.
+**막힘 두 가지**: ① 브이월드 WMS 응답에 CORS 헤더가 없다(WMTS는 `*`) — MapLibre가 그림을 쓸 수 없어 브라우저 직접 방식이 안 됨(원본 지도가 서버 프록시를 쓴 까닭, 프록시는 범위 밖).
+② 운영 주소가 키 서비스 URL에 없어 INCORRECT_KEY가 섞임. → `FEATURES.wmsLayers = false`(운영 '준비 중' 그대로), 코드·테스트는 넣고 화면 검사 빌드만 `VITE_WMS_REVIEW=1` + review 실행기가 WMS 요청을 가짜 그림(CORS 포함)으로 바꿔 검사.
+구현: wmsLayers.ts(주소·줌 13/14/16·투명도 0.5/0.7/0.8 — mapStyles.ts는 MCP 묶음에 들어가 해시가 바뀌어 여기 둠), api/map.ts applyWmsSwitch, MapView 배경 바로 뒤 raster 층, 레이어 탭 한 줄 설명·출처·실패 줄,
+wmsStatus.ts(연속 5장 실패 → 그 층만 숨김 + 다시 시도, 셈은 onError — load 전 실패를 놓치던 것을 review에서 찾아 고침), basemap:check WMS 단계(판정 5가지 + CORS 유무), check:dist에 자리표·진단 이름.
+운영 basemap:check WMS 단계: 세 레이어 "도메인 미등록 · CORS 헤더 없음". 자동 켜기는 P48 그대로(화면 검사 빌드에서 셋 켜짐 → Esc 되돌림 확인). MCP 묶음 그대로(291fc360ba07), 신호등 기준값 그대로.
+review:screens P51 절 7건·캡처 6장 통과(가짜 그림). 전체 실행 1회째 P48 자동 레이어 검사 2건 실패(화면 검사 빌드에서 WMS가 준비돼 안내 글이 사라지는데 묶음이 접혀 표시를 못 봄 — 검사를 자동 켜기 상태로 보게 고침).
+결정 D149~D154, 새 관문 없음. 보고 docs/screens/review/REPORT_P51.md.

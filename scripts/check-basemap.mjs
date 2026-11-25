@@ -135,7 +135,64 @@ export async function checkBasemap(base, fetchFn = fetch) {
   //    P42h: 목록 404인데 FEATURES.buildingFiles=false면 예상된 상태라 '보류'(버튼은 비활성 + 준비 중 안내), true인데 404면 실패.
   const d3 = await check3d(origin, fetchFn);
   rows.push({ step: '3D 조건', ok: d3.ok, hold: d3.hold, detail: d3.detail, why: d3.why });
-  return { rows, verdict: verdict(origin, config, tile), view3d: d3 };
+  // 5) P51 WMS 3종: 배경 지도 키로 그림 1장씩(도메인 = 이 사이트 주소). 키 값은 찍지 않는다
+  const wms = await checkWms(origin, config?.configured ? config.key : '', fetchFn);
+  rows.push(...wms);
+  return { rows, verdict: verdict(origin, config, tile), view3d: d3, wms };
+}
+
+/** P51 WMS 3종(레이어 이름은 src/features/map/map/wmsLayers.ts와 같음) */
+export const WMS_CHECK_LAYERS = [
+  ['용도지역', 'lt_c_uq111'],
+  ['지구단위계획구역', 'lt_c_upisuq161'],
+  ['지적도', 'lp_pa_cbnd_bubun'],
+];
+/** 은마 일대 256×256(EPSG:3857) */
+export const WMS_CHECK_BBOX = '14144770,4509096,14145370,4509696';
+
+/**
+ * P51 판정(순수): 통과 / 키 없음 / 도메인 미등록 / 형식 이상 / 레이어 이름 틀림.
+ * 브이월드는 오류도 HTTP 200 + XML(ServiceException code)로 준다 — INVALID_KEY(등록 안 된 키) → 키 없음, INCORRECT_KEY(키는 있으나 이 주소에서 안 됨) → 도메인 미등록,
+ * LayerNotDefined → 레이어 이름 틀림, 그 밖 이미지 아님 → 형식 이상.
+ */
+export function classifyWms({ key, status, contentType, body }) {
+  if (!key) return { verdict: '키 없음', why: '/api/map-config에 키가 없어요' };
+  const ct = contentType ?? '';
+  const png = body && body[0] === 0x89 && body[1] === 0x50 && body[2] === 0x4e && body[3] === 0x47;
+  if (status >= 200 && status < 300 && (png || ct.startsWith('image/'))) return { verdict: '통과', why: '' };
+  const text = body ? new TextDecoder().decode(body.slice(0, 2000)) : '';
+  const code = /code="([^"]+)"/.exec(text)?.[1] ?? '';
+  if (code === 'INVALID_KEY') return { verdict: '키 없음', why: '등록되지 않은 키예요(브이월드 인증키 확인)' };
+  if (code === 'INCORRECT_KEY') return { verdict: '도메인 미등록', why: '이 사이트 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가)' };
+  if (code === 'LayerNotDefined') return { verdict: '레이어 이름 틀림', why: '브이월드에 그 레이어 이름이 없어요' };
+  return { verdict: '형식 이상', why: `이미지가 아니에요(HTTP ${status}${code ? ` · ${code}` : ''})` };
+}
+
+/** P51 WMS 단계: 레이어마다 그림 1장 + 브라우저가 쓸 수 있는지(CORS 헤더) */
+export async function checkWms(origin, key, fetchFn = fetch) {
+  const rows = [];
+  for (const [name, layer] of WMS_CHECK_LAYERS) {
+    if (!key) {
+      rows.push({ step: `WMS ${name}`, ok: false, detail: '키가 없어 요청하지 않음', why: classifyWms({ key }).why, verdict: '키 없음' });
+      continue;
+    }
+    const q = new URLSearchParams({
+      SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.3.0', LAYERS: layer, STYLES: layer, CRS: 'EPSG:3857', BBOX: WMS_CHECK_BBOX,
+      WIDTH: '256', HEIGHT: '256', FORMAT: 'image/png', TRANSPARENT: 'TRUE', KEY: key, DOMAIN: origin,
+    });
+    try {
+      const r = await fetchFn(`https://api.vworld.kr/req/wms?${q}`, { headers: { Origin: origin } });
+      const body = new Uint8Array(await r.arrayBuffer());
+      const ct = r.headers.get('content-type') ?? '';
+      const c = classifyWms({ key, status: r.status, contentType: ct, body });
+      const cors = r.headers.get('access-control-allow-origin');
+      const corsNote = cors ? `CORS ${cors}` : 'CORS 헤더 없음(브라우저 지도가 그림을 쓸 수 없음)';
+      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict} · ${corsNote}`, why: c.why, verdict: c.verdict, cors: !!cors });
+    } catch (e) {
+      rows.push({ step: `WMS ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '브이월드에 닿지 못했어요', verdict: '형식 이상' });
+    }
+  }
+  return rows;
 }
 
 export const BUILDINGS_MANIFEST_PATH = '/data/gangnam/buildings/manifest.json';
@@ -195,12 +252,13 @@ if (invokedDirectly) {
     process.exit(2);
   }
   checkBasemap(base)
-    .then(({ rows, verdict: v, view3d }) => {
+    .then(({ rows, verdict: v, view3d, wms }) => {
       console.log(`basemap:check ${base}\n`);
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
       console.log(`3D 버튼: ${view3d.ok ? '켜질 조건이에요' : `${view3d.hold ? '보류' : '실패'} — 비활성(준비 중 안내) · ${view3d.why}`} (배경 지도 판정과 따로)`);
+      console.log(`WMS 3종: ${wms.map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}${w.cors === false ? '(CORS 없음)' : ''}`).join(' · ')} (배경 지도 판정과 따로)`);
       process.exit(v.cause === '정상' ? 0 : 1);
     })
     .catch((e) => {

@@ -89,6 +89,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(components/conditions/ConditionOverlays)
   { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
   { needle: '__propediaAutoLayers', why: 'P48 화면 검사용 자동 레이어 상태 읽기(build:review 전용)' },
+  { needle: '__propediaWms', why: 'P51 화면 검사용 WMS 실패 셈 읽기(build:review 전용)' },
+  { needle: 'review-placeholder', why: 'P51 화면 검사용 WMS 자리표 키(build:review 전용)' },
   { needle: 'buildDataStatus', why: '데이터 현황 모듈(scripts/review/dataStatus.ts)' },
   { needle: 'price_backtest', why: 'evals 백테스트 결과' },
   { needle: 'estimate_selection_log', why: 'evals 설정 선택 기록' },
