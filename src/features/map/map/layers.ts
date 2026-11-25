@@ -13,6 +13,7 @@ import type { FeatureCollection, Geometry } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import type { PanelLayerId } from '../state/url'
 import { REF_OPACITY, REF_ZONE } from './reference'
+import { WMS_LAYER_STYLE } from './wmsLayers'
 import { GOSI_LINK_STYLE, REGULATION_FILL_OFF, SELECT_STYLE, ZONE_STYLE, dashPaint } from '../../../config/mapStyles'
 import { FOCUS } from './focus'
 import { POI_KEYS, poiClusterLayer, poiIconLayer, poiSelectedLayer } from '../infra/poiSelect'
@@ -325,7 +326,8 @@ function refGeoPanel(id: 'ref-seoulplan' | 'ref-uije'): { layers: string[]; pain
   ] }
 }
 function refWmsPanel(id: 'ref-zoning' | 'ref-district' | 'ref-cadastral'): { layers: string[]; paint: PaintSlot[] } {
-  return { layers: [`${id}-raster`], paint: [{ layer: `${id}-raster`, prop: 'raster-opacity', base: REF_OPACITY.raster }] }
+  // P51 D152 투명도 100% = 레이어별 기본값(용도지역 0.5 · 지구단위계획구역 0.7 · 지적도 0.8)
+  return { layers: [`${id}-raster`], paint: [{ layer: `${id}-raster`, prop: 'raster-opacity', base: WMS_LAYER_STYLE[id].opacity }] }
 }
 
 /**

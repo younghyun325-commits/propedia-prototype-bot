@@ -14,6 +14,12 @@ export const FEATURES = {
   bankLogos: true,
   refLayers: false,
   buildingFiles: true,
+  /**
+   * wmsLayers(P51, D150): 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도)을 브라우저가 브이월드에서 직접 받는다.
+   * false — P51 조사(docs/plan/P51-wms-survey.md): 키는 맞지만 ① 브이월드 WMS 응답에 CORS 헤더가 없어(WMTS는 *) MapLibre가 그림을 쓸 수 없고
+   * ② 운영 도메인이 키 서비스 주소에 없어 INCORRECT_KEY가 섞여 온다. 둘이 풀리면(영현 할 일) true로 바꾼다. false면 세 레이어는 '준비 중'.
+   */
+  wmsLayers: false,
 } as const;
 
 /** buildingFiles가 false일 때 dist에 없어야 하는 폴더(dist 기준 경로) */

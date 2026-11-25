@@ -8,7 +8,7 @@ import { defaultUrlState, isParcelLookup, parseSelected, parseUrl, toSearch } fr
 import { PANEL_LAYERS, paintPlan } from './layers'
 import { decideClick } from './pick'
 import {
-  REF_GEO_IDS, REF_OPACITY, WMS, refAttributions, refGeoLayers, refWmsLayer, wmsTileUrl, zoomBlocked,
+  REF_GEO_IDS, REF_OPACITY, WMS, refAttributions, refGeoLayers, refWmsLayer, zoomBlocked,
 } from './reference'
 
 describe('클릭 우선순위 (사업 → 규제 → 사업 필지 → 빈 곳 = 필지 조회)', () => {
@@ -99,18 +99,16 @@ describe('공식 참고 레이어 모양 (P33 구역 색)', () => {
     expect(colors.size).toBe(2)
     expect(man.ref_seoulplan.lazy && man.ref_uije.lazy).toBe(true)
   })
-  it('WMS: 이름·줌 조건 (지적도 17 — 0.6m/px보다 거칠면 빈 그림, 나머지 14), 투명도 슬라이더 연결', () => {
-    expect(WMS['ref-cadastral']).toMatchObject({ layer: 'lp_pa_cbnd_bubun', minZoom: 17 })
-    expect(refWmsLayer('ref-zoning')).toMatchObject({ minzoom: 14, source: 'ref-zoning' })
-    expect(zoomBlocked('ref-cadastral', 16.5)).toBe(17)
-    expect(zoomBlocked('ref-cadastral', 17)).toBeNull()
+  it('WMS: 이름·줌 조건(P51 D151 용도지역 13 · 지구단위계획구역 14 · 지적도 16), 투명도 슬라이더 연결(100% = 기본 투명도 D152)', () => {
+    expect(WMS['ref-cadastral']).toMatchObject({ layer: 'lp_pa_cbnd_bubun', minZoom: 16 })
+    expect(refWmsLayer('ref-zoning')).toMatchObject({ minzoom: 13, source: 'ref-zoning' })
+    expect(zoomBlocked('ref-cadastral', 15.5)).toBe(16)
+    expect(zoomBlocked('ref-cadastral', 16)).toBeNull()
     expect(zoomBlocked('ref-seoulplan', 10)).toBeNull()
     expect(PANEL_LAYERS['ref-zoning'].layers).toEqual(['ref-zoning-raster'])
-    expect(paintPlan('ref-zoning', 50, false)).toEqual([['ref-zoning-raster', 'raster-opacity', REF_OPACITY.raster / 2]])
-    // 브이월드 WMS는 CORS 헤더가 없어 API 프록시로 받는다 (브라우저에 키 없음)
-    const url = wmsTileUrl('lp_pa_cbnd_bubun', 'http://localhost:3000')
-    expect(url).toBe('http://localhost:3000/api/v1/map/wms/lp_pa_cbnd_bubun/{z}/{x}/{y}.png')
-    expect(url).not.toMatch(/key=/i)
+    expect(paintPlan('ref-zoning', 50, false)).toEqual([['ref-zoning-raster', 'raster-opacity', 0.25]])
+    expect(REF_OPACITY.raster).toBeGreaterThan(0)
+    // P51: 원본의 서버 프록시 주소(wmsTileUrl)는 지웠다 — 브라우저 직접 주소는 wmsLayers.ts(tests/p51-wms-url)
   })
   it('켜진 참고 레이어 출처를 이어 붙인다', () => {
     expect(refAttributions(() => false)).toEqual([])
