@@ -11,7 +11,7 @@ import type { FitResult } from '../../../engine/fit'
 import type { Trace } from '../../../engine/types'
 import { moneyFree, prosConsOf, type ProsCons, type ProsConsFacts, type ProsConsLine } from '../../../domain/prosConsRules'
 import { aiConditionSummary, askAiText } from '../../../domain/askAi'
-import { ASK_AI_COPY, PROS_CONS_COPY as C, PROS_CONS_LIMIT } from '../../../lib/prosConsCopy'
+import { ASK_AI_COPY, PROS_CONS_COPY as C, PROS_CONS_LIMIT, prosConsHead } from '../../../lib/prosConsCopy'
 import { complexAreasLoader } from '../../../data/loadComplexAreas'
 import { useConditionProfile } from '../../../lib/conditionProfileStore'
 import { openConditionPanel } from '../../../lib/conditionUiStore'
@@ -29,21 +29,11 @@ function hasFilledConditions(fields: Record<string, { source: string; value: unk
   return Object.values(fields).some((f) => !!f && FILLED_SOURCES.includes(f.source) && f.value !== null && f.value !== undefined)
 }
 
-/** 머리 요약: "좋은 점 n · 아쉬운 점 m"(+ " · 알아 둘 규칙 k"). 숫자는 data-role="name"(글자 예산 밖) */
-export function ProsConsHead({ pc, withRules }: { pc: ProsCons; withRules: boolean }) {
-  const n = (v: number) => <span data-role="name">{v}</span>
-  return (
-    <span data-testid="proscons-head">
-      {C.headParts.good} {n(pc.good.length)} · {C.headParts.short} {n(pc.short.length)}
-      {withRules && pc.rules.length > 0 && (
-        <>
-          {' · '}
-          {C.headParts.rules} {n(pc.rules.length)}
-        </>
-      )}
-    </span>
-  )
-}
+/**
+ * 머리 요약: "좋은 점 n · 아쉬운 점 m"(+ " · 알아 둘 규칙 k"). 다른 섹션 요약처럼 **글만**(요약 칸이 말줄임으로 자르므로 안에 요소를 두면
+ * 잘린 요소가 창 밖으로 재어진다 — P28 넘침 검사). 시험은 Accordion 요약 칸(dash-sec-proscons-summary)을 본다.
+ */
+const headText = (pc: ProsCons, withRules: boolean): string => prosConsHead({ good: pc.good.length, short: pc.short.length, rules: pc.rules.length }, withRules)
 
 /** 숫자(금액·거리·건수·날짜)는 data-role="name"(글자 예산 pros-cons는 숫자·이름을 뺀 글자, D136), 나머지 글은 쉬운 설명 첫 등장 규칙대로 */
 const NUM_RE = /(−?\d[\d,.]*(?:억(?: [\d,]+만)?|만|m|㎡|%|세대|건|년)?)/g
@@ -243,7 +233,7 @@ export default function ProsConsSection({
   // 머리 개수는 펼치기 전(평형 정보 자료 없이) 계산 — 매매 건수는 줄 글만 바꾸고 개수는 바꾸지 않는다
   const head = useMemo(() => prosConsOf(result, facts), [result, facts])
   return (
-    <Accordion title={C.title} summary={<ProsConsHead pc={head} withRules={withRules} />} testId="dash-sec-proscons" promote>
+    <Accordion title={C.title} summary={headText(head, withRules)} testId="dash-sec-proscons" promote>
       <Body result={result} trace={trace} facts={facts} complexId={complexId} name={name} dongName={dongName} />
     </Accordion>
   )

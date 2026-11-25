@@ -64,7 +64,7 @@ describe('P49 계획대로 되면 섹션', () => {
     const secs = [...screen.getByTestId('dash-card-sections').querySelectorAll(':scope > section')].map((s) => s.getAttribute('data-testid'));
     expect(secs.slice(0, 3)).toEqual(['dash-sec-proscons', 'dash-sec-plan', 'dash-sec-fit']);
     expect(screen.getByTestId('dash-sec-plan')).toHaveAttribute('data-open', '0');
-    expect(screen.getByTestId('plan-head').textContent).toBe('은마아파트 재건축 · 3/9단계');
+    expect(screen.getByTestId('dash-sec-plan-summary').textContent).toBe('은마아파트 재건축 · 3/9단계');
   });
   it('펼치면 사업마다 5줄 이하(어떤 사업·지금·계획 숫자·구역 안/거리·단추), 고정 문구', () => {
     card(EUNMA);

@@ -29,31 +29,11 @@ function usePlanOutlook(point: readonly [number, number] | null): PlanOutlookIte
   }, [status, file, zones, point])
 }
 
-/** 머리 요약: "은마아파트 재건축 · 2/13단계"(+ " 외 n곳") — 이름·숫자는 data-role="name" */
-function Head({ items }: { items: PlanOutlookItem[] }) {
+/** 머리 요약: "은마아파트 재건축 · 3/9단계"(+ " 외 n곳") — 다른 섹션 요약처럼 글만(말줄임 칸 안에 요소를 두지 않음, 시험은 dash-sec-plan-summary) */
+function headText(items: PlanOutlookItem[]): string {
   const first = items[0]!
-  const more = items.length - 1
   const st = first.kind === 'ready' ? first.stage : null
-  return (
-    <span data-testid="plan-head">
-      <span data-role="name">{first.name}</span>
-      {st && (
-        <>
-          {' · '}
-          <span data-role="name">
-            {st.current}/{st.total}
-          </span>
-          단계
-        </>
-      )}
-      {more > 0 && (
-        <>
-          {' 외 '}
-          <span data-role="name">{more}</span>곳
-        </>
-      )}
-    </span>
-  )
+  return C.head(first.name, st?.current ?? null, st?.total ?? null, items.length - 1)
 }
 
 function ReadyItem({ it }: { it: PlanReady }) {
@@ -147,7 +127,7 @@ export default function PlanOutlookSection({ point }: { point: readonly [number,
   const items = usePlanOutlook(point)
   if (!items.length) return null
   return (
-    <Accordion title={C.title} summary={<Head items={items} />} testId="dash-sec-plan" promote>
+    <Accordion title={C.title} summary={headText(items)} testId="dash-sec-plan" promote>
       <div className="space-y-2" data-testid="plan-body" data-text-budget="plan-outlook">
         <ul className="space-y-2">
           {items.map((it) =>

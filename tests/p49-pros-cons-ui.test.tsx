@@ -65,11 +65,12 @@ describe('P49 좋은 점·아쉬운 점 섹션', () => {
     // 카드 묶음(PromoteScope) 안 promote 섹션이면 머리에 data-promote-head
     expect(screen.getByTestId('dash-sec-proscons-head')).toHaveAttribute('data-promote-head');
   });
-  it('머리 요약 "좋은 점 n · 아쉬운 점 m · 알아 둘 규칙 k"(숫자는 data-role="name")', () => {
+  it('머리 요약 "좋은 점 n · 아쉬운 점 m · 알아 둘 규칙 k"(글 그대로 — 말줄임 칸 안에 요소 없음, 요약 28자 안)', () => {
     card();
-    const h = screen.getByTestId('proscons-head');
+    const h = screen.getByTestId('dash-sec-proscons-summary');
     expect(h.textContent).toBe(`${C.headParts.good} 2 · ${C.headParts.short} 1 · ${C.headParts.rules} 1`);
-    expect([...h.querySelectorAll('[data-role="name"]')].map((e) => e.textContent)).toEqual(['2', '1', '1']);
+    expect(h.children.length).toBe(0);
+    expect(h.textContent!.replace(/\s/g, '').length).toBeLessThanOrEqual(28);
   });
   it('펼치면 좋은 점 → 아쉬운 점 → 알아 둘 규칙, 줄마다 출처 줄, 규제는 규칙 칸(확인 전 배지·규제 화면 열기), 고정 문구', () => {
     card();

@@ -266,8 +266,9 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('count_matching(강남구 전체) /data', false, errText(e).slice(0, 160), errText(e));
   }
   try {
-    const x = structured<{ name?: string; dong?: string; builtYear?: number | null }>(await call('get_complex', { id: EUNMA }));
-    push('get_complex(은마)', !!x.name, `${x.name ?? '없음'} · ${x.dong ?? ''} · 준공 ${x.builtYear ?? '모름'}`);
+    const x = structured<{ name?: string; dong?: string; builtYear?: number | null; facts_for_ai?: unknown }>(await call('get_complex', { id: EUNMA }));
+    // P49 D-2: facts_for_ai 칸이 있는지만 본다(단계 수는 그대로)
+    push('get_complex(은마)', !!x.name && x.facts_for_ai !== undefined, `${x.name ?? '없음'} · ${x.dong ?? ''} · 준공 ${x.builtYear ?? '모름'} · facts_for_ai ${x.facts_for_ai !== undefined ? '있음' : '없음'}`);
   } catch (e) {
     push('get_complex(은마) /data', false, errText(e).slice(0, 160), errText(e));
   }

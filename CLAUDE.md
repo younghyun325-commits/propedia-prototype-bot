@@ -715,7 +715,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **번호·순위·추천 표시 없음**(원칙 4 — 사용자가 고른 조건의 맞음 개수라는 사실 정렬), **신호등 회색 단지는 본 목록에서 빼 맨 아래 접힌 묶음 "가격을 판정할 자료가 없는 단지 n곳"**(같은 정렬, 범례 회색만 켜면 펼침, `splitCoverage`),
   머리 고정 문구 "내가 고른 조건 중 맞는 개수 순이에요. 모든 조건을 같게 셌어요." + "자료가 없어 판정 못 한 조건은 빼고 셌어요.", 줄 = 신호등 점 · 단지명 · 법정동 · "맞음 a/b · n%" · "판정 못함 n", 처음 50줄 + 더 보기, 범례 신호등 필터 적용, 줄 누르기 = 그 동 + 단지 선택.
   화면 features/map/panel/CoverageView.tsx, 문구 lib/coverageCopy.ts, 글자 예산 `coverage-list` 80자. 4시나리오 기준값은 네 항목을 고르지 않아 P46 그대로(`FIT_BASELINE_P46` 기록).
-  **(P48) 가격 묶음**: 본 목록은 가격 결과로 세 묶음 — 아래 P48 D128.
+  **(P48) 가격 묶음**: 본 목록은 가격 결과로 세 묶음 — 아래 P48 D128. **(P49) 까닭 묶음**: 맨 아래는 까닭별 셋(고른 평형대 거래 없음 → 시세 추정 없음 → 판단할 자료 없음) — 아래 P49 D135.
 - (P48, D128~D133, docs/plan/P48-focus.md) **조건 맞춤순 가격 묶음(D128)**: 본 목록을 신호등 **가격 결과 그대로**(engine/fitCoverage `priceResultOfFit`·`groupByPrice`·`coverageGroups`, 다시 계산하지 않음)
   "가격이 맞아요"(가격 pass = 초록·파랑의 가격 결과, 다른 조건 때문에 노랑·빨강이어도) · "가격 확인이 필요해요"(걸침 + 예산·가격 기준이 없는 판정 못함) · "가격이 안 맞아요"(fail, 기본 접힘)로 나눈다.
   머리 "가격이 맞아요 n곳"(lib/coverageCopy `PRICE_GROUP_TEXT`, 숫자는 글자 예산 밖), 0곳(필터 뒤 포함)이면 머리 숨김, 접힘 저장 안 함, 묶음 안 정렬 D126·분모 D125 그대로, 더 보기는 묶음마다 50줄.
@@ -735,6 +735,22 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   접거나 다른 섹션이면 제자리. 대상 = 일반 카드 7 + 카드 밖 주변 미래 사업·실거래(인스펙터가 한 묶음), 흐름 카드 ①(+ "더 보기" 세부 — "더 보기"는 펼친 채, 올리기 대상 아님), ②③ 아님.
   FLIP transform 200ms·본문 opacity·transform 150ms(Web Animations, layout 속성 없음), OS 움직임 줄이기면 없음(앱 설정 칸 없음). 포커스는 누른 머리, aria-expanded, 읽기 알림 없음, 펼치면 인스펙터 스크롤 카드 맨 위, 열린 섹션 저장 안 함.
   자리를 옮기면 쉬운 설명 첫 등장 다시 판정(recheckAllTerms). 맨 아래 섹션 펼침의 설명 첫 줄 위 끝 ≤ 200px(1280·900 × 글자 3단계 86~102px, docs/review/FOCUS_P48.md).
+- (P49, D134~D140, docs/plan/P49-proscons.md) **사이트는 판단하지 않는다(D139)** — 좋은 단지·위험·추천·전망·시점·가격 예측 말 없음. 판단은 사용자의 AI가 MCP로 한다.
+  **조건 맞춤순 맨 아래 까닭 묶음(D135)**: 가격 세 묶음 밖 단지를 engine/fitCoverage `bottomReasonOfFit`(신호등 결과 그대로)로 ① 고른 평형대 거래 없음(평형대 fail) ② 시세 추정 없음(평형대는 있고 추정 없음) ③ 판단할 자료 없음(그 밖 — 단지 거래 기록이 아예 없음, 회색 또는 '꼭' 때문에 빨강)
+  — 한 단지 한 묶음, 모두 기본 접힘·0곳 숨김, 회색 필터만 켜면 ③ 펼침, 머리는 coverage-list 영역 밖(lib/coverageCopy `BOTTOM_GROUP_TEXT`).
+  **"좋은 점·아쉬운 점"(D136·D137)**: 단지 카드(일반·흐름 카드 ①) "왜 이 색이에요?" 바로 위 접힌 섹션(제목 "좋은 점·아쉬운 점" — 제목 12자, 전체 이름 "내 조건으로 본 좋은 점·아쉬운 점"은 영역 이름), 섹션 올리기 대상.
+  줄은 **src/domain/prosConsRules.ts 한 곳**(문구 lib/prosConsCopy.ts): 신호등 판정 줄 그대로(다시 계산하지 않음, 숫자는 FitWhy 사실 문장에서), 사용자 조건과 비교한 결과만(고르지 않은 조건·추정 등급·예산 줄은 줄 없음), 줄마다 출처·기준일,
+  판정 못함 → "판정하지 않은 조건: …", 순서 '꼭' → 가격 → 평형대 → 나머지, "(꼭)", 좋은 점 4·아쉬운 점 4·알아 둘 규칙 2 + 더 보기. **규제는 '아쉬운 점'에 섞지 않고 "알아 둘 규칙"**(신호등 규제 줄 = P30 regulationImpact 문장, 확인 전 배지, 규제 화면 링크).
+  조건 없음 "조건을 넣으면 비교해 드려요 [조건 넣기]", 예산 없음 "예산을 넣으면 가격도 비교해요", 맨 아래 "내가 고른 조건과 비교한 사실이에요. 좋은 단지인지는 정하지 않아요.". 평형대 매매 건수는 펼칠 때 complex-areas.json(P44 로더).
+  **"계획대로 되면"(D138)**: 관련 사업이 있을 때만, 좋은 점·아쉬운 점 바로 아래. **src/domain/planOutlook.ts** — 구역 안(반올림 전 거리 0) 먼저, 밖은 지금 '주변 미래 사업'과 같은 `nearbyFutureProjects`(1km, 새 숫자 없음).
+  사업마다 5줄 이하(어떤 사업 · 지금 n/전체 단계(P37 단계표 — 재건축 9단계) · 계획 숫자 = future-projects.json에 있는 것만·원문 쪽 · 구역까지 직선 n m · [계획대로 지어지면 3D로 보기](켤 수 없으면 지도에서 보기)·[쉽게 말하면 보기]·[사업 카드 보기]),
+  자료 대기는 도형을 알 때(store `projectZones` — 지금 지도 사업 도형)만 "계획 숫자가 아직 정리되지 않았어요", 고정 문구 "계획은 바뀔 수 있어요. 언제 끝날지는 알 수 없어요.".
+  **"내 AI에게 물어보기"(D139)**: 좋은 점·아쉬운 점 펼친 아래 단추 → 클립보드(src/domain/askAi.ts, 600자 안) = 단지 이름·동·id · 내 조건 요약 · get_complex 요청 · 돈과 무관한 사실 줄 · 조건 링크. **돈 값(예산·소득·대출)을 넣지 않는다.**
+  **MCP `get_complex {id, fields?}`** → 기본 사실 + `dropped` + `facts_for_ai {good, short, rules, undetermined, plan_outlook, area_summary, point_basis, note}`(같은 규칙표·계획 요약, 조건은 fieldsToEntries — 돈 칸 버림, 가격 줄 없음, note "가격은 사용자 앱에서만 판정돼요",
+  단지 위치는 GIS 건물 중심점 — 앱 지도 점과 1km 경계 근처 몇 곳 다름), MCP_DATA_FILES에 future-projects.json·complex-areas.json.
+  **글자 예산(D140, 영현 결정)**: 단지 카드만 `inspector-complex` 200자(사업·필지 카드는 inspector 160 그대로), `pros-cons` 펼침 160자, `plan-outlook` 펼침 120자(숫자·이름·출처 줄 data-role="name" 제외).
+  **같은 자리 옛 단지 기록(A-2)**: 원본 지도 단지 기록이 이 앱 단지 준공 연도보다 1년 넘게 이르면(joinComplexes `isPreviousOriginRecord`, P34 D24와 같은 문턱) 연결·위치는 그대로 두고 점에 `originPrevious`,
+  대시보드 카드 '실거래·단지 정보'는 "이 단지의 원본 지도 실거래 기록이 아직 없어요" + 접힌 줄 "같은 자리의 이전 단지 기록(○○, n년)"(지우지 않음) — 강남구에서 래미안 레벤투스(삼호 1984) 한 곳, docs/plan/P49-link-survey.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -834,6 +850,7 @@ scripts/build-station.ts   P47 단지 → 가장 가까운 지하철역 직선�
 src/engine/preferenceJudge.ts P47 역 가까움·신축·준신축·대단지 판정(순수). config/station.ts(기준 칩·문구), domain/legacyPrefs.ts(옛 역 id 옮기기), engine/fitCoverage.ts(조건 맞춤순), lib/coverageCopy.ts
 src/features/map/state/focusComplex.ts P48 단지 고르는 길 하나(줌 17), useAutoLayers.ts 자동 레이어 store 연결. src/lib/autoLayerSession.ts(되돌리기 순수)·mapFocusBridge.ts(검색 → 지도), src/config/autoLayers.ts(대응표)
 src/components/dash/PromotableSections.tsx·promoteContext.ts P48 섹션 맨 위로(Accordion promote). src/domain/stationLink.ts 역 기준 링크·MCP 칸. docs/plan/P48-focus.md
+src/domain/prosConsRules.ts·planOutlook.ts·askAi.ts P49 좋은 점·아쉬운 점 규칙표·계획대로 되면·복사 글(순수, 앱·MCP 공용). src/lib/prosConsCopy.ts 문구, src/features/map/inspector/ProsConsSection.tsx·PlanOutlookSection.tsx, docs/plan/P49-proscons.md·P49-link-survey.md
 src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
@@ -1243,6 +1260,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P46 예산 필수·대출 질문 없앰·5색(파랑 = 대출을 더하면 맞아요)·색 기준 패널 접기와 대출 더해 보기(V5_PLAN 기준)** ← 완료(2026-11-24, 결정 D111~D118 확정(영현 위임), 새 관문 없음, persist v13)
 - **P47 역 가까움·신축·준신축·대단지 판정(build:station·persist v14)·'동별' 탭 조건 맞춤순** ← 완료(2026-11-24, 결정 D119~D127 확정(영현 위임), 새 관문 없음)
 - **P48 단지 고르면 줌 17·자동 레이어 켜기/되돌리기·단지 카드 섹션 맨 위로 + P47 후속(조건 맞춤순 가격 묶음·역 기준을 링크·MCP에)** ← 완료(2026-11-25, 결정 D128~D133 확정(영현 위임), 새 관문 없음)
+- **P49 단지 카드 좋은 점·아쉬운 점·계획대로 되면·내 AI에게 물어보기(MCP facts_for_ai) + P48 후속(까닭 묶음·같은 자리 옛 단지 기록)** ← 완료(2026-11-25, 결정 D134~D139 확정(영현 위임)·D140 확정(영현 결정), 새 관문 없음)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -1983,3 +2001,24 @@ C(P48c, D133): Accordion promote·PromotableSections, 섹션 9개 단지 맨 아
 mcp:smoke 통과(강남구 0·183·240·290 그대로), 신호등 기준값 4시나리오 P47 그대로, check:release --preview 막힘 H-07·H-12·H-52·H-53 그대로. 결정 D128~D133 확정(영현 위임), 새 관문 없음. 편집 도구 밖 방법으로 고친 저장소 파일 0개.
 고친 기존 테스트: p47-coverage-ui(가격 묶음 목록·묶음별 더 보기·예산 없음 글자 예산), p43-interest-tab·p39-dong-detail(줌 15 → 17), p39-term-expanded(한 번에 하나만 펼침 — 섹션마다 펼쳐 검사), review-terms(가격 묶음·자동 레이어 개념). 명령이 만든 파일: mcpBundle.js·TERMS.md·review 보고서.
 해석: 학교·역·버스 같은 다른 대상을 고르는 것은 해제로 보지 않았다(자동으로 켠 점을 누를 수 있게). 다른 동으로 나가면 선택은 남고 자동 레이어만 끝난다. Esc 해제는 이번에 새로 넣었다(창·메뉴가 열려 있으면 안 함). 앱에 '움직임 줄이기' 설정이 없어 OS 설정만 따른다.
+
+**2026-11-25 · P49** — 단지 카드 "좋은 점·아쉬운 점"·"계획대로 되면"·"내 AI에게 물어보기"·MCP facts_for_ai + P48 후속(까닭 묶음·같은 자리 옛 단지 기록). 시작: 7cf2bf4(= origin/main = origin/v3-mcp), 남은 프로세스 없음,
+시작 수치 = P48 끝 값(직접 잼: 테스트 2,996 + 1 건너뜀 · lint 0/29 · 엔트리 31.38 · 첫 화면 110.91 · 지도 333.42KB · mcpBundle 217.11KB 67a9aa633a23). 중간에 영현 지시로 한 번 멈췄다가 이어서 했다.
+A-1(P49a 2131260, D135): 맨 아래 묶음을 까닭 셋으로 — 시나리오 1: 맞아요 7 · 확인 필요 17 · 안 맞아요 159 · 고른 평형대 거래 없음 240 · 시세 추정 없음 79 · 판단할 자료 없음 211(= 713, 옛 맨 아래 530), 시나리오 3: 65·19·14·55·15·50(= 218).
+③에는 회색 말고 '꼭' 조건 때문에 빨강인 단지도 있다(거래 기록이 아예 없는 단지 — 첫 전체 검사가 "③ = 회색만"으로 잘못 보고 잡음, 검사·설명을 고침).
+A-2(D140 앞 조사, docs/plan/P49-link-survey.md): 카드 '실거래·단지 정보'는 원본 지도 단지(PNU로 연결)의 기록을 그대로 보인다 — 래미안 레벤투스(2026)가 같은 필지의 옛 단지 '삼호'(1984, 거래 12·마지막 2017-12-21)와 이어졌다.
+연결 628곳 중 준공 연도가 1년 넘게 다른 곳은 이 한 곳(1년 차이 청담2차e편한세상은 같은 단지). joinComplexes `isPreviousOriginRecord`(P34 D24 문턱) — 연결·위치는 그대로(판정 불변), 카드는 "이 단지의 원본 지도 실거래 기록이 아직 없어요" + 접힌 "같은 자리의 이전 단지 기록(삼호, 1984년)".
+B·C(P49b b2beb80, D136~D138): domain/prosConsRules·planOutlook·askAi, 섹션 둘(제목은 글자 예산 제목 12자 때문에 "좋은 점·아쉬운 점"·"계획대로 되면"), 줄 숫자는 FitWhy 사실 문장에서 그대로(단지 5곳 대조 테스트).
+은마(시나리오 1 + 역 가까움 꼭): 좋은 점 "역까지 직선 362m(대치역) — 기준 500m 안…(꼭)"·"고른 평형대(30평대) 최근 3년 매매 74건", 아쉬운 점 "대출 추정을 더해도 값 밖이에요(추정 아래쪽 31억 9,100만)", 알아 둘 규칙 "직접 살 집으로 산다면, 사기 전에 구청 허가를 받아야 해요.[확인 전]".
+계획대로 되면 은마 "은마아파트 재건축 · 3/9단계"(P37 단계표 9단계 — 지시 예시 13단계와 다름), 계획 숫자 최고 49층·5,893세대·용적률 331.9%(카드와 같은 fmtNum 소수 한 자리)·구역 면적 243,552.6㎡, 한양7차 근처 알파임하우스 "구역까지 직선 780m".
+**인스펙터 160자에 새 섹션 머리가 들어가지 않아(은마 157 → 약 181) 영현에게 물어 단지 카드만 `inspector-complex` 200자(D140)**: 은마 182 · 레벤투스 160 · 강남상가 157, 흐름 카드 은마 175/200, pros-cons 146/160, plan-outlook 105/120.
+섹션 요약은 다른 섹션처럼 글만(요약 칸 안 요소가 말줄임으로 잘려도 창 밖으로 재어져 P28 17건·P33 1건 넘침 — P49b 뒤 고침).
+D(D139): 복사 글 예시 370~388자(단지·조건 요약·get_complex 요청·돈과 무관한 사실 줄·조건 링크, 보유 자산 12억·대출 추정 4억이 있는 파랑 단지에서도 돈 값 없음). MCP get_complex `{id, fields?}` → `facts_for_ai`
+(은마: 좋은 점 2·아쉬운 점 1(신축 꼭)·규칙 1·계획 1, 가격 줄 없음, area_summary "매매된 평형대 20평대·30평대"), MCP_DATA_FILES 18개(future-projects·complex-areas 더함, vercel.json 패턴 안), bundleVersion 67a9aa633a23 → cdc799871f56(242.90KB, gzip -9 71.75).
+MCP 위치는 GIS 중심점이라 앱 지도 점과 653곳 중 3곳(1km 경계)이 다르고 GIS 점 없는 5곳·오피스텔은 계획 목록이 빈다(point_basis로 알림).
+끝: 테스트 3,088 + 1 건너뜀(+92), 새 10파일 30번 반복 92/92 실패 0, lint 0/29, 엔트리 31.44 · 첫 화면 110.97(+0.06) · 지도 333.56KB, review:screens 전체 576단계 1,969.3초 단계 예외 0 · 검사 실패 0(P49 11건·캡처 8장),
+mcp:smoke 통과(강남구 0·183·240·290 그대로, facts_for_ai 돈 줄 없음), 신호등 기준값 4시나리오 P48 그대로, check:release --preview 막힘 H-07·H-12·H-52·H-53 그대로. 결정 D134~D139 확정(영현 위임)·D140 확정(영현 결정), 새 관문 없음.
+고친 기존 테스트: p47-coverage-ui·p48-coverage-price-groups(까닭 묶음), p38-inspector·p43-flow-cards·p44-area-card(섹션 순서·inspector-complex), p41-mcp-tools(get_complex 칸 둘), p44-mcp-unchanged(평형 정보 공개 자료 읽기), review-terms(개념 한 줄).
+**편집 도구 밖 방법 1회**: tests/p49-coverage-bottom-groups.test.tsx 한 줄을 sed로(정규식이 틀려 곧바로 편집 도구로 고침). stash 1회(P49b·c 나누기, 되돌림 정상, 옛 P19 WIP 그대로). 명령이 만든 파일: mcpBundle.js·TERMS.md·review 보고서.
+해석: '내 AI에게 물어보기' 단추는 섹션 코드와 같은 파일이라 P49b에 들어갔다. 3D를 켤 수 없으면 단추가 "계획대로 지어지면 지도에서 보기"(2D 계획 보기). 자료 대기 사업은 지금 지도 사업 도형(store projectZones)이 있을 때만 줄이 생기고 도곡개포한신은 도형이 없어 어디에도 안 나온다.
+규제 줄은 신호등 규제 줄과 같은 P30 regulationImpact 문장(regulations.yaml)을 쓰고 배지·규제 화면 링크를 붙였다. 단지 5곳 숫자 대조는 cross-screen-numbers가 아니라 p49-pros-cons-rules 실제 자료 테스트에 넣었다.

@@ -26,6 +26,8 @@ import type { OfficetelComplexesFile, OfficetelEstimatesFile } from '../data/off
 import type { RegulationsFile } from '../data/regulations';
 import type { ComplexStationFile } from '../data/station';
 import type { LinkCountData } from '../domain/linkCount';
+import type { FutureProjectsFile } from '../data/future';
+import type { ComplexAreasFile } from '../data/complexAreas';
 
 /** 읽는 파일(`/data/` 아래 경로). 크기는 docs/plan/P41-mcp-survey.md 4절 */
 export const MCP_DATA_FILES = {
@@ -47,6 +49,9 @@ export const MCP_DATA_FILES = {
   buildings: 'gangnam/complex-buildings.json',
   // P47 역 가까움 판정
   station: 'gangnam/complex-station.json',
+  // P49 D-2 get_complex facts_for_ai(계획대로 되면·평형 정보 요약) — vercel.json includeFiles 패턴 gangnam/*.json 안
+  future: 'gangnam/future-projects.json',
+  areas: 'gangnam/complex-areas.json',
 } as const;
 export type McpDataKey = keyof typeof MCP_DATA_FILES;
 
@@ -85,6 +90,8 @@ export const MCP_DATA_SCHEMAS: Record<McpDataKey, z.ZodType> = {
   offRents: z.looseObject({ rows: arr }),
   buildings: z.looseObject({ as_of: z.string(), complexes: arr }),
   station: z.looseObject({ basis: z.literal('straight_line'), source: z.looseObject({ title: z.string() }), complexes: z.record(z.string(), z.unknown()) }),
+  future: z.looseObject({ projects: arr, pending: arr }),
+  areas: z.looseObject({ period: z.looseObject({ to: z.string() }), complexes: z.record(z.string(), z.unknown()) }),
 };
 
 export type DataReader = (rel: string) => Promise<unknown>;
@@ -133,6 +140,8 @@ export async function assembleData(read: DataReader, today: string = todaySeoul(
       buildings: d.buildings as ComplexBuildingsFile,
     },
     buildings: d.buildings as ComplexBuildingsFile,
+    future: d.future as FutureProjectsFile,
+    areas: d.areas as ComplexAreasFile,
     today,
   };
 }

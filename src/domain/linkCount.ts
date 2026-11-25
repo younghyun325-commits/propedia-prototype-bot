@@ -23,6 +23,13 @@ import { countMatchingComplexes } from '../engine/matchCount';
 import { conditionLabel } from './conditionForm';
 import type { LinkEntry } from './conditionLink';
 import { dongCodeOf, dongNameOf, dongOptionList } from './dongNames';
+import type { FutureProjectsFile } from '../data/future';
+import type { ComplexAreasFile } from '../data/complexAreas';
+import { moneyFree, prosConsOf, type ProsConsLine } from './prosConsRules';
+import { planOutlook } from './planOutlook';
+import { areaSummary } from '../lib/areaInfoCopy';
+import { FACTS_FOR_AI_NOTE, PLAN_OUTLOOK_COPY } from '../lib/prosConsCopy';
+import { docIdForRegulation } from '../config/regulationLinks';
 
 /** 서버가 읽는 배포 자료(public/data — 앱이 받는 파일과 같다) */
 export interface LinkCountData {
@@ -33,6 +40,9 @@ export interface LinkCountData {
   files: CountFiles;
   /** 준공 연도(get_complex). 없으면 실거래·단지 정보의 건축연도 */
   buildings: ComplexBuildingsFile | null;
+  /** P49 D-2 미래 사업(계획대로 되면)·평형 정보(매매 건수). 없으면 facts_for_ai의 그 칸이 빈 값 */
+  future?: FutureProjectsFile | null;
+  areas?: ComplexAreasFile | null;
   /** 오늘(서울, YYYY-MM-DD) — 앱 화면이 쓰는 기준일과 같은 방식 */
   today: string;
 }
@@ -125,6 +135,100 @@ export function countForEntries(
     countWithLoan: counts.green + counts.blue,
   };
 }
+
+/** P49 D-2 MCP get_complex facts_for_ai 줄 하나(돈 줄은 넣지 않음) */
+export interface AiFactLine {
+  text: string;
+  source: string;
+  as_of: string | null;
+  must?: true;
+  /** 규칙 확인 전 */
+  badge?: string;
+}
+export interface AiPlanLine {
+  name: string;
+  kind: 'ready' | 'pending';
+  project_kind?: string;
+  inside: boolean;
+  /** 단지 위치(공동주택 단지 GIS 건물 중심점)에서 구역 경계까지 직선(m, 10m 단위), 안이면 0 */
+  distance_m: number;
+  stage?: string;
+  numbers?: { text: string; page: number; source: string | null }[];
+  note?: string;
+}
+export interface FactsForAi {
+  good: AiFactLine[];
+  short: AiFactLine[];
+  rules: AiFactLine[];
+  undetermined: string[];
+  plan_outlook: AiPlanLine[];
+  area_summary: string;
+  /** 단지 위치 기준(앱 지도 점은 원본 지도 필지 대표점이라 1km 경계 근처 몇 곳은 앱과 다를 수 있음) */
+  point_basis: 'gis_building' | 'none';
+  note: string;
+}
+
+const aiLine = (l: ProsConsLine): AiFactLine => ({ text: l.text, source: l.source, as_of: l.asOf, ...(l.must ? { must: true as const } : {}), ...(l.badge ? { badge: l.badge } : {}) });
+
+/**
+ * P49 D-2(D139) 단지 한 곳의 사실 묶음(판단은 사용자의 AI가 대화에서). 앱 단지 카드와 같은 함수(prosConsRules·planOutlook)·같은 판정(classifyAll)에
+ * MCP로 받은 조건(돈 없음)을 넣는다 — 그래서 가격 줄은 없다(예산이 비어 있음). 돈 줄은 한 번 더 거른다(moneyFree).
+ */
+export function complexFactsForAi(
+  id: string,
+  entries: Readonly<Record<string, LinkEntry>>,
+  data: LinkCountData,
+  opts: { now?: string; stationM?: number } = {},
+): FactsForAi | null {
+  const now = opts.now ?? `${data.today}T00:00:00.000Z`;
+  const s0 = sectionsFromEntries(entries);
+  const s = typeof opts.stationM === 'number' ? { ...s0, preferences: { ...s0.preferences, stationM: opts.stationM } } : s0;
+  const profile = profileFromEntries(entries, s, now);
+  const all = classifyAll(profile, fitDataOf(s, data)).value;
+  const r = all.byId[id];
+  const meta = all.meta[id];
+  const apt = data.files.complexes.complexes.find((c) => c.complex_id === id);
+  const off = data.files.officetel?.complexes.complexes.find((c) => c.officetel_id === id);
+  if (!apt && !off) return null;
+  const assetType = meta?.assetType ?? (apt ? 'apartment' : 'officetel');
+  const band = r?.band ?? null;
+  const areaRows = data.areas?.complexes[id]?.areas ?? null;
+  const reg = data.files.regulations?.regulations.find((x) => x.id === LAND_PERMIT_REG) ?? null;
+  const pc = prosConsOf(r, {
+    assetType,
+    estimateAsOf: data.files.estimates.base_month,
+    bandSales: areaRows && band ? areaRows.filter((a) => a.band === band).reduce((n, a) => n + a.sale, 0) : null,
+    tradeAsOf: data.areas?.period.to ?? null,
+    educationSources: data.files.education?.sources ?? null,
+    regulation: { docId: docIdForRegulation(LAND_PERMIT_REG), asOf: reg?.asOf ?? null },
+  });
+  const point = apt && apt.lat !== null && apt.lon !== null ? ([apt.lon, apt.lat] as const) : null;
+  const plan = planOutlook(point, data.future ?? null).map((x): AiPlanLine =>
+    x.kind === 'pending'
+      ? { name: x.name, kind: 'pending', inside: x.inside, distance_m: x.distanceM, note: PLAN_OUTLOOK_COPY.pending }
+      : {
+          name: x.name,
+          kind: 'ready',
+          project_kind: x.projectKind,
+          inside: x.inside,
+          distance_m: x.distanceM,
+          ...(x.stage ? { stage: `${x.stage.current}/${x.stage.total}단계 ${x.stage.name}` } : {}),
+          numbers: x.numbers.map((n) => ({ text: n.text, page: n.page, source: x.sources.find((q) => q.id === n.source)?.gosiNo ?? null })),
+        },
+  );
+  return {
+    good: moneyFree(pc.good).map(aiLine),
+    short: moneyFree(pc.short).map(aiLine),
+    rules: pc.rules.map(aiLine),
+    undetermined: pc.undetermined,
+    plan_outlook: plan,
+    area_summary: (apt ? areaSummary({ bands: apt.area_bands ?? [], kapt: apt.source === 'kapt' }) : null) ?? '평형 정보 없음',
+    point_basis: point ? 'gis_building' : 'none',
+    note: FACTS_FOR_AI_NOTE,
+  };
+}
+
+const LAND_PERMIT_REG = 'land-permit-seoul-apt' as const;
 
 /** 법정동 이름·코드 목록(관심 동 선택지). P42 A-4: 자료를 기다리지 않고 동 이름 표(domain/dongNames)에서 */
 export function dongOptions(): { value: string; label: string }[] {

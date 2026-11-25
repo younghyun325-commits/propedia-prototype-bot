@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -86,6 +86,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'COVERAGE_P47.md': ['p47'],
   // P48: 은마 고르기 줌 17·자동 레이어·되돌리기 × 1280·900, 섹션 올리기 위치 × 2폭 × 글자 3단계 + 움직임 줄이기, "더 보기" 세부, 가격 묶음, 캡처 8장
   'FOCUS_P48.md': ['p48'],
+  // P49: 은마 좋은 점·아쉬운 점·계획대로 되면 × 1280·900 × 글자 3단계, 3D 단추·복사, 레벤투스 이전 단지 기록, 사업 없음·조건 없음·예산 없음, 까닭 묶음, 캡처 8장
+  'PROSCONS_P49.md': ['p49'],
 };
 
 export function reportAllowed(file: string, mode: ReviewMode): boolean {

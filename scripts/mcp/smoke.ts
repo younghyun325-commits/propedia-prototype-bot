@@ -75,6 +75,15 @@ async function main() {
 
   const cx = structured<{ name?: string; dong?: string; builtYear?: number | null; households?: number | null }>(await client.callTool({ name: 'get_complex', arguments: { id: EUNMA } }));
   push('get_complex(은마)', !!cx.name, `${cx.name} · ${cx.dong} · 준공 ${cx.builtYear ?? '모름'} · 세대수 ${cx.households ?? '모름'}`);
+  // P49 D-2 facts_for_ai: 같은 조건(돈 없음)으로 좋은 점·아쉬운 점·계획대로 되면, 가격 줄 없음, note
+  type F = { good: { text: string }[]; short: { text: string }[]; rules: unknown[]; plan_outlook: { name: string }[]; note: string };
+  const fx = structured<{ facts_for_ai?: F | null }>(await client.callTool({ name: 'get_complex', arguments: { id: EUNMA, fields } })).facts_for_ai;
+  const noPrice = !!fx && ![...fx.good, ...fx.short].some((l) => /내 돈|대출|보유 자산/.test(l.text));
+  push(
+    'get_complex facts_for_ai(은마)',
+    !!fx && noPrice && fx.note === '가격은 사용자 앱에서만 판정돼요' && fx.plan_outlook.some((p) => p.name.includes('은마')),
+    fx ? `좋은 점 ${fx.good.length} · 아쉬운 점 ${fx.short.length} · 규칙 ${fx.rules.length} · 계획 ${fx.plan_outlook.map((p) => p.name).join(',')} · 돈 줄 ${noPrice ? '없음' : '있음'}` : '칸 없음',
+  );
 
   // P42 연결 코드 한 바퀴: 발급 → send_conditions(띄어쓴 코드) → 앱이 받아 감(take) = 링크 경로와 같은 값 → 두 번째 보내기는 '찾지 못했어요'
   const issued = await issueCode(store, '127.0.0.1', Date.now());

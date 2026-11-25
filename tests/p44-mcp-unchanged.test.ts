@@ -19,9 +19,12 @@ describe('P44 MCP 묶음 그대로', () => {
     expect(bundleVersionOf(stamp.hash)).toBe(MCP_BUNDLE_VERSION);
     expect(inputsHash(stamp.inputs, readRepoFile(ROOT))).toBe(stamp.hash);
   });
-  it('묶음 입력·본문에 평형 정보 파일·자료가 없다', () => {
-    expect(stamp.inputs.filter((f) => /areaInfo|complexAreas|loadComplexAreas|components\/area\//.test(f))).toEqual([]);
-    expect(code).not.toContain('complex-areas');
+  // P49 D139: get_complex facts_for_ai가 공개 자료 complex-areas.json(평형대 매매 건수)·평형 정보 요약 문구를 읽는다(사용자 자료가 아님).
+  // 화면 부품·불러오기(loadComplexAreas)는 여전히 묶음에 없고, 평형 정보를 링크·연결 코드에 싣지 않는다.
+  it('묶음 입력에 평형 정보 화면 부품·불러오기가 없다(P49부터 공개 자료 읽기만)', () => {
+    expect(stamp.inputs.filter((f) => /loadComplexAreas|components\/area\//.test(f))).toEqual([]);
+    expect(code).toContain('gangnam/complex-areas.json');
+    expect(fs.readFileSync(path.join(ROOT, 'src', 'domain', 'conditionLink.ts'), 'utf8')).not.toMatch(/complexAreas|areaInfo/);
   });
   it('build:mcp --check 통과', () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), 'scripts/mcp/bundle.ts', '--check'], { cwd: ROOT, encoding: 'utf8' });

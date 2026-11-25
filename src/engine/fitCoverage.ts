@@ -172,7 +172,7 @@ export function priceGroup(all: FitAll, complexId: string): PriceResult | null {
  * 한 단지는 한 묶음에만, 우선순위는 이 순서:
  *   no_band_trades "고른 평형대 거래가 없는 단지" = 평형대 줄 fail(최근 3년 거래 기록에 고른 평형대가 없음 — 평형대 조건의 사실)
  *   no_estimate    "시세 추정이 없는 단지"       = 고른 평형대 거래는 있는데 추정 시세가 없음(가격 줄 = 추정 없음)
- *   no_data        "판단할 자료가 없는 단지"     = 그 밖 신호등 회색(최근 3년 이 단지 거래 기록이 아예 없음 등)
+ *   no_data        "판단할 자료가 없는 단지"     = 그 밖(최근 3년 이 단지 거래 기록이 아예 없음 등 — 신호등 회색, '꼭' 조건이 안 맞으면 빨강)
  */
 export type BottomReason = 'no_band_trades' | 'no_estimate' | 'no_data';
 export const BOTTOM_REASONS: readonly BottomReason[] = ['no_band_trades', 'no_estimate', 'no_data'];

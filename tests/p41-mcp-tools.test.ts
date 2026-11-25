@@ -175,7 +175,8 @@ describe('P41 D-2 get_complex', () => {
   it('카드 기본 값만(이름·동·집 종류·준공 연도·세대수·동 수·출처), 비교·순위 칸 없음', async () => {
     const c = await inProcessClient(deps());
     const r = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: 'kapt:A13583507' } }));
-    expect(Object.keys(r).sort()).toEqual(['builtYear', 'builtYearBasis', 'buildings', 'dong', 'dongCode', 'households', 'id', 'kind', 'name', 'sources'].sort());
+    // P49 D-2: + facts_for_ai(조건과 비교한 사실 묶음)·dropped(버린 조건 칸)
+    expect(Object.keys(r).sort()).toEqual(['builtYear', 'builtYearBasis', 'buildings', 'dong', 'dongCode', 'dropped', 'facts_for_ai', 'households', 'id', 'kind', 'name', 'sources'].sort());
     expect(r).toMatchObject({ name: '은마', dong: '대치동', kind: '아파트' });
     const off = data.files.officetel!.complexes.complexes[0]!;
     const o = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: off.officetel_id } }));
