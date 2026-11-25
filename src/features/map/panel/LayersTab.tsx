@@ -28,7 +28,8 @@ import { INTEREST_COPY } from '../../../lib/interestCopy'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { useAutoLayerState } from '../../../lib/autoLayerSession'
 import { AUTO_LAYERS_COPY } from '../../../config/autoLayers'
-import { WMS_DEFS, WMS_SOURCE_LINE, isWmsId, type WmsId } from '../map/wmsLayers'
+import { WMS_DEFS, WMS_SOURCE_LINE, isWmsId, wmsLayersEnabled, type WmsId } from '../map/wmsLayers'
+import { WMS_CHECKING_TEXT, WMS_PENDING_TEXT, ensureWmsProbe, retryWmsProbe, useWmsProbe } from '../map/wmsProbe'
 import { WMS_FAILED_TEXT, WMS_RETRY_TEXT, useWmsStatus } from '../state/wmsStatus'
 
 /**
@@ -268,6 +269,8 @@ function LayerRow({ l }: { l: ManifestLayer }) {
       {enabled && blockedAt !== null && <ZoomHint minZoom={blockedAt} testId={`layer-zoomhint-${l.id}`} />}
       {/* P51 공식 참고 WMS 3종(준비됐을 때): 한 줄 설명 · 출처 · 연속 실패면 그 줄에 안내 + [다시 시도](D153) */}
       {isWmsId(l.id) && l.status === 'ready' && <WmsRowNotes id={l.id} visible={!!state?.visible} />}
+      {/* P51R D157 실행 때 시험 그림 결과: 시험 중 "확인 중…", 실패 "브이월드 연결 확인 중이에요(준비 중)" + [다시 시도](사유는 보이지 않음) */}
+      {isWmsId(l.id) && l.status === 'pending' && <WmsProbeNote id={l.id} />}
       {asOf && l.status === 'ready' && (STATIC_GROUPS as readonly string[]).includes(l.group) && (
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-static-${l.id}`}>{UI.time.staticNote(ymLabel(l.as_of))}</p>
       )}
@@ -298,6 +301,31 @@ function LayerRow({ l }: { l: ManifestLayer }) {
 }
 
 /** 편의시설 범례 (P19-1): 켠 분류 아이콘만. 모두 꺼져 있으면 대표 아이콘 하나 */
+/** P51R WMS 줄 아래(준비 중일 때): 시험 중이면 "확인 중…", 시험이 실패했으면 안내 + [다시 시도](세 레이어 같은 시험) */
+function WmsProbeNote({ id }: { id: WmsId }) {
+  const probe = useWmsProbe((s) => s.state)
+  if (!wmsLayersEnabled()) return null
+  if (probe !== 'pending')
+    return (
+      <p className="mt-1 ml-6 text-xs text-ink-muted" role="status" data-testid={`wms-checking-${id}`}>
+        {WMS_CHECKING_TEXT}
+      </p>
+    )
+  return (
+    <p className="mt-1 ml-6 flex flex-wrap items-center gap-1 text-xs text-ink-muted" role="status" data-testid={`wms-pending-${id}`}>
+      {WMS_PENDING_TEXT}
+      <button
+        type="button"
+        className="rounded-control border border-primary-border px-2 py-0.5 font-semibold text-primary-ink"
+        onClick={() => void retryWmsProbe()}
+        data-testid={`wms-probe-retry-${id}`}
+      >
+        {WMS_RETRY_TEXT}
+      </button>
+    </p>
+  )
+}
+
 /** P51 WMS 줄 아래: 한 줄 설명·출처, 실패하면 안내 + 다시 시도(그 레이어만) */
 function WmsRowNotes({ id, visible }: { id: WmsId; visible: boolean }) {
   const failed = useWmsStatus((s) => s.failed[id])
@@ -453,6 +481,10 @@ export function LayersTab({ manifest }: { manifest: Manifest }) {
   // P38 F-1 대시보드: 상위 그룹만 보이고 모두 접힌 채 시작(그룹을 펼쳐야 세부 레이어·설명)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => (dash ? Object.fromEntries(TREE_GROUPS.map((g) => [g, true])) : {}))
   const groupName = Object.fromEntries(manifest.groups.map((g) => [g.id, g.name]))
+  // P51R D157 공식 참고 묶음을 처음 그릴 때 WMS 시험 그림 1장(세션당 한 번, 스위치가 꺼져 있으면 안 함)
+  useEffect(() => {
+    void ensureWmsProbe()
+  }, [])
 
   return (
     <div className="space-y-3">

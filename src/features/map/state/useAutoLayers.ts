@@ -15,6 +15,7 @@ import { autoLayerSession, publishAutoLayers, useAutoLayerState, type LayerSnap 
 import { useConditionProfile } from '../../../lib/conditionProfileStore'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { useManifest } from '../api/map'
+import { ensureWmsProbe } from '../map/wmsProbe'
 import { poiAny, poiNode, type PoiSel } from '../infra/poiSelect'
 import { appPointFor, useAppLayer } from './appLayer'
 import { isParcelLookup, PANEL_LAYER_IDS, type LayerStates, type PanelLayerId, type Selected } from './url'
@@ -71,6 +72,8 @@ export function syncAutoLayers(): void {
     if (autoLayerSession.active) endSession()
     prevKey = key
   } else if (key) {
+    // P51R D157 아직 WMS 시험 전이면 시험(결과가 오면 manifest가 바뀌어 아래 useAutoLayers가 대상을 다시 정하고 ready만 켠다)
+    void ensureWmsProbe()
     const fresh = key !== prevKey
     prevKey = key
     if (!autoLayerSession.active && fresh) autoLayerSession.begin(snapOf(st), key)

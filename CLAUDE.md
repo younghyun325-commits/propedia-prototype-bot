@@ -23,8 +23,9 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    결과는 조건 링크(`#c=`, 해시라 서버로 가지 않음)로 돌아와 사용자가 눌러야 앱에 들어간다(1-1 P41).
    (P50) 예외(영현 승인 11-25, 계획서의 "원칙 5 예외"): 단지 필지 경계(브이월드 연속지적도 다각형)를 **빌드 때 영현 PC에서 한 번** 받는다(`npm run fetch:parcels`).
    결과 파일 public/data/gangnam/complex-parcels.json만 배포하고, 사용자 브라우저는 외부에 새로 요청하지 않는다(1-1 P50).
-   (P51) 배경 지도 WMTS 타일 + **공식 참고 WMS 그림**(용도지역·지구단위계획구역·지적도, 브이월드 `req/wms`)도 브라우저가 직접 받을 수 있다 — 그림 범위·크기·레이어 이름·키·도메인만 싣고
-   사용자 입력은 싣지 않는다(D149). 단 운영은 `FEATURES.wmsLayers = false`(브이월드 WMS CORS 없음·운영 주소 키 미등록, 1-1 P51)라 아직 요청하지 않는다.
+   (P51) 배경 지도 WMTS 타일은 브라우저가 직접 받는다. (P51R D155) **공식 참고 WMS 그림**(용도지역·지구단위계획구역·지적도)은 **같은 출처 `/api/wms`(서버 함수 api/wms.ts)가 전달**한다 —
+   브라우저는 레이어 이름·크기·그림 범위만 보내고, 서버가 키·도메인을 붙여 브이월드 `req/wms`를 부르고 받은 그림을 그대로 돌려준다. **저장 없음·CDN 임시 캐시만**, 사용자 입력은 들어갈 자리가 없다.
+   허용 레이어·강남구 상자·크기·줌 밖이면 400으로 거절해 열린 중계기가 되지 않게 한다(D156, 1-1 P51R).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -662,6 +663,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   서버 정보 websiteUrl = Vercel 운영 도메인(있을 때만), mcp:check-remote는 링크 앞부분이 확인한 주소 또는 그 도메인과 다르면 실패. src/mcp만 api/_lib/origin을 가져온다(P14 검사 예외).
 - (P42f) **배경 지도 키는 빌드가 아니라 실행 중 `/api/map-config`(서버 환경 변수 VWORLD_WMTS_KEY)에서 받는다.** 키가 비면 브이월드 주소를 만들지 않고 회색 바탕 + 우리 레이어만, 새 외부 지도 없음(D87).
   안내는 키 없음 / 배경 타일 연속 5번 실패(`BASEMAP_FAIL_THRESHOLD`) 두 가지, 닫으면 같은 세션에서 안 뜸, 콘솔 `[basemap]` 한 줄(src/features/map/map/basemapStatus.ts). 진단 `npm run basemap:check -- <주소>`(verify 밖).
+  (P51R) 공식 참고 WMS 그림은 `/api/map-config`의 키를 쓰지 않고 같은 출처 `/api/wms`(서버 함수가 같은 VWORLD_WMTS_KEY로 브이월드 WMS를 대신 받음)에서 받는다 — 브라우저에 WMS용 키가 가지 않는다.
 - (P42d A-1) `useConditionProfile` 저장 effect는 렌더 때 본 저장값이 지금도 그대로일 때만 저장한다(`shouldSaveResolved`) — 늦게 도는 effect가 더 새 프로필(붙여넣기 said)을 덮던 흔들림의 원인.
 - (P42h, D89) **[2D | 3D] 버튼 모양은 `getTilt3dState`(three/viewState.ts) 하나**: hidden(MAP_FLAGS.tilt3d 꺼짐·WebGL2 없음·목록 확인 중) / disabled-no-data(목록 파일 404·네트워크·모양 틀림, 고른 동이 목록에 없음 →
   비활성 + "입체 건물 자료를 준비 중이에요.") / disabled-no-dong(자료는 있고 동 미선택, D52) / enabled. 자료 없음 > 동 미선택. 대시보드·옛 흐름 같은 규칙(P35 "자료가 없으면 숨김"을 바꿈).
@@ -774,6 +776,16 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   실패(D153, `src/features/map/state/wmsStatus.ts`): 연속 5장(BASEMAP_FAIL_THRESHOLD) 실패면 그 층만 숨기고 줄에 "지금 불러올 수 없어요 [다시 시도]", 셈은 react-map-gl `onError`(load 전부터).
   자동 켜기는 P48 그대로(ready면 들어감, D154). 화면 검사 빌드는 키가 없으면 자리표 키, review 실행기가 브이월드 WMS 요청을 가짜 그림(CORS 포함)으로 바꾼다(`REVIEW_ONLY=p51` → docs/review/WMS_P51.md).
   운영 빌드에는 자리표·`__propediaWms`가 없다(check:dist). `npm run basemap:check`에 WMS 단계(통과·키 없음·도메인 미등록·형식 이상·레이어 이름 틀림 + CORS 유무).
+  **(P51R가 위를 바꿈)** 아래 P51R 줄이 지금 규칙(브라우저 직접 요청·자리표 키·map-config 키 사용·`FEATURES.wmsLayers = false`는 더 이상 아님).
+- (P51R, D155~D159, docs/plan/P51-wms.md) **WMS 그림은 같은 출처 `/api/wms`가 전달**(api/wms.ts, 처리 api/_lib/wmsRelay.ts·검사 api/_lib/wmsGuard.ts, 개발 미들웨어 scripts/map/wmsDev.ts):
+  키 `VWORLD_WMTS_KEY`(새 환경 변수 없음)·도메인 `getPublicOrigin('link')`(개발은 .env.local VWORLD_DOMAIN), 받은 PNG 그대로 + `public, s-maxage=86400, stale-while-revalidate=604800`, 저장·메모리 캐시·Upstash 없음.
+  거절 400(`s-maxage=60`, 브이월드 안 부름): `bad_layer`(허용 3개 밖)·`bad_size`(256·512 정사각 밖)·`bad_bbox`(모양 틀림·강남구 상자 + 2km와 안 겹침)·`too_far_out`(bbox로 계산한 줌 < 레이어 최소 줌), 그 밖 칸 무시·주소는 서버가 조립.
+  오류 502(`no-store`): `domain_not_registered`·`incorrect_key`·`upstream_error`·`timeout`(8초), 로그는 키 없는 사유 한 줄. 브라우저 주소 `wmsTileUrl(id, origin)` = `{origin}/api/wms?layer=&width=256&height=256&bbox={bbox-epsg-3857}`, raster 소스 `bounds` = 같은 상자(`WMS_BOUNDS_LONLAT`).
+  **실행 때 판정(D157, src/features/map/map/wmsProbe.ts)**: `FEATURES.wmsLayers = true`, 시험 그림 1장(은마 일대 용도지역)이 200 + image/png면 ready, 아니면 '준비 중' "브이월드 연결 확인 중이에요(준비 중)" + [다시 시도](사유는 화면에 없음).
+  부르는 때 = 레이어 탭을 처음 그릴 때·단지를 골라 자동 켜기가 돌 때·WMS 레이어가 주소·저장 상태로 이미 켜져 있을 때. 세션 메모리만, 세션당 한 번, 실패해도 저절로 다시 안 함. 시험 중 "확인 중…"이고 자동 켜기는 결과를 기다려 ready만 켠다.
+  manifest는 `applyWmsSwitch(manifest, probe)` — `useManifest`가 시험 결과를 구독. **영현이 키 서비스 URL에 운영 주소를 등록하면 다시 배포 없이 켜진다.** 화면 검사는 실행기가 `/api/wms`를 가짜 그림·가짜 502로 답한다(`REVIEW_ONLY=p51r` → docs/review/WMS_P51R.md).
+  check:dist가 `propedia-wms-middleware`·`api.vworld.kr/req/wms`를 dist에서 막는다. `basemap:check` WMS 단계는 그 주소의 `/api/wms`로 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과) + 거절 시험 3가지.
+  D159: P50 규제 채우기 끔은 옛 흐름 S13에도 같음(확정), `docs/screens/review/*.md`는 git 제외(INDEX.md만 추적).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1059,6 +1071,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:mcp`                 | P41 src/mcp/entry.ts를 esbuild로 묶어 api/_lib/mcpBundle.js(저장소에 넣음, SDK·zod 제외, 브라우저 전용 코드가 묶이면 실패). `-- --check`면 쓰지 않고 같은지만 |
 | `npm run mcp:smoke`                 | P41 원격 MCP를 포트 없이 SDK 클라이언트로 한 바퀴(도구 목록·양식·링크·다시 읽기·count_matching = 앱 숫자·get_complex, P42 연결 코드 발급 → send_conditions → 받기). verify에 넣지 않음 |
 | `npm run mcp:check-remote -- <주소>` | P42 배포 뒤 확인: initialize → 도구 목록 → send_conditions(조건 0개) → 양식 → 링크 → count_matching = 로컬 → get_complex → /api/connect/status 표(까닭 포함). 네트워크, verify에 넣지 않음 |
+| `npm run basemap:check -- <주소>`   | P42f 배경 지도·3D 조건 진단(네트워크, verify 밖). P51R WMS 단계: 그 주소의 `/api/wms`로 세 레이어 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과, 캐시 헤더 표시) + 거절 시험 3가지(강남 밖·허용 안 된 레이어·큰 크기 → 400). 로컬 개발 서버 주소로도 돈다 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
@@ -1294,6 +1307,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P49 단지 카드 좋은 점·아쉬운 점·계획대로 되면·내 AI에게 물어보기(MCP facts_for_ai) + P48 후속(까닭 묶음·같은 자리 옛 단지 기록)** ← 완료(2026-11-25, 결정 D134~D139 확정(영현 위임)·D140 확정(영현 결정), 새 관문 없음)
 - **P50 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 건물 윤곽 + 필지 경계) + P49 후속(단지 대표점 통일)** ← 완료(2026-11-25, 결정 D141~D148, push 0981eba) — 이후 단계는 V5_1_PLAN.md 번호
 - **P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 연결** ← 완료(2026-11-25, 결정 D149~D154, 새 관문 없음) — 운영은 '준비 중'(FEATURES.wmsLayers false: 브이월드 WMS CORS 없음·운영 주소 키 미등록)
+- **P51R WMS 3종 운영 켜기 준비(같은 출처 그림 전달 /api/wms·실행 때 시험 그림 판정·basemap:check 전달 단계) + 정리(보고 파일 git 제외·다섯 무늬 흑백 캡처)** ← 완료(2026-11-25, 결정 D155~D159, 새 관문 없음) — 운영 도메인 등록(영현) 전에는 '준비 중'
 - 다음: P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
@@ -2079,3 +2093,12 @@ wmsStatus.ts(연속 5장 실패 → 그 층만 숨김 + 다시 시도, 셈은 on
 운영 basemap:check WMS 단계: 세 레이어 "도메인 미등록 · CORS 헤더 없음". 자동 켜기는 P48 그대로(화면 검사 빌드에서 셋 켜짐 → Esc 되돌림 확인). MCP 묶음 그대로(291fc360ba07), 신호등 기준값 그대로.
 review:screens P51 절 7건·캡처 6장 통과(가짜 그림). 전체 실행 1회째 P48 자동 레이어 검사 2건 실패(화면 검사 빌드에서 WMS가 준비돼 안내 글이 사라지는데 묶음이 접혀 표시를 못 봄 — 검사를 자동 켜기 상태로 보게 고침).
 결정 D149~D154, 새 관문 없음. 보고 docs/screens/review/REPORT_P51.md.
+
+**2026-11-25 · P51R** — WMS 3종을 운영에서 켜기 위한 같은 출처 그림 전달 함수 + 실행 때 판정. 무인 실행. 시작: 1149d2d(= origin/main = origin/v3-mcp), 작업 트리는 보고 파일 2개뿐.
+A(D155·D156·D158): api/wms.ts(키 VWORLD_WMTS_KEY·도메인 getPublicOrigin('link'), 새 환경 변수 없음) + api/_lib/wmsRelay.ts(받은 PNG 그대로, 성공 `s-maxage=86400, stale-while-revalidate=604800`·거절 `s-maxage=60`·오류 `no-store`, 8초)·
+wmsGuard.ts(허용 3레이어·256/512·강남 상자 + 2km와 겹침·줌 < 최소 줌 거절, 주소는 서버가 조립), 개발 미들웨어 scripts/map/wmsDev.ts. 함수 묶음 6.3KB(gzip 2.6KB), vercel.json 그대로.
+로컬 실제 시험(개발 서버 + .env.local 키): 용도지역 200 image/png 10,538B · 지구단위계획구역 2,798B · 지적도 1,784B, 거절 3가지 400(bad_bbox·bad_layer·bad_size), `basemap:check -- http://localhost:…` WMS 3/3·거절 3/3.
+B(D157): FEATURES.wmsLayers true, src/features/map/map/wmsProbe.ts(시험 그림 1장, 세션당 한 번, [다시 시도]), 부르는 때 = 레이어 탭·자동 켜기·(해석) WMS 레이어가 주소로 이미 켜져 있을 때. 브라우저에 키 안 감(map-config 키를 WMS에 쓰지 않음), raster 소스 bounds = 강남 상자.
+C: basemap:check WMS 단계가 /api/wms로(판정 6가지 + 거절 시험 3가지), `.gitignore` docs/screens/review/*.md(INDEX.md 예외), 다섯 무늬 캡처(12억은 초록 0곳이라 25억·도곡동 줌 16 — 흑백에서 파랑 격자·초록 마름모 망은 선 각도로만 갈림).
+기대값을 고친 기존 테스트: p27-api-functions(함수 4개), p11-screens(fetch 자리 + wmsProbe), p51-wms-ready·p51-wms-url·p51-basemap-check·p51-auto-layers·p51-wms-layers(키 → 시험 결과·같은 출처 주소).
+verify 3회 통과(340.6·347.4·340.8초, 부하 1.4~2.1코어), 새 테스트 6파일 48개 30번 반복 실패 0, review:screens 전체 618단계 · 단계 예외 0 · 검사 실패 0(P51R 4건·캡처 5장), MCP bundleVersion 291fc360ba07 그대로, 신호등 기준값 그대로. 결정 D155~D159, 새 관문 없음.

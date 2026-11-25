@@ -16,7 +16,8 @@ import { parseAppUrl, toAppSearch } from '../src/features/map/state/url';
 
 const ROOT = path.resolve(__dirname, '..');
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/map/manifest.json'), 'utf8')) as Manifest;
-const ready = applyWmsSwitch(applyRefLayerSwitch(base), 'K', true);
+// P51R: 준비됨 = 실행 때 시험 그림 결과 'ready'(D157)
+const ready = applyWmsSwitch(applyRefLayerSwitch(base), 'ready', true);
 
 beforeEach(() => useWmsStatus.getState().reset());
 afterEach(cleanup);

@@ -42,6 +42,9 @@
 - [ ] 두 키(배경 WMTS 키, 데이터 API 키)의 서비스 URL에 지금 등록된 주소(**localhost:3000 기준**)에 미리보기 `localhost:4180`과 **배포 주소**를 더한다.
 - [ ] **등록 전에는 배포본 S13 배경 지도가 뜨지 않고**(타일 요청이 거부되어 빈 화면), 필지 조회가 "잠시 뒤 다시"·오류로 끝난다.
 - [ ] `VWORLD_DOMAIN`은 데이터 API 키에 등록한 서비스 URL과 같은 값.
+- [ ] (P51R) 공식 참고 WMS 3종은 서버 함수 `/api/wms`가 배경 WMTS 키(`VWORLD_WMTS_KEY`)와 운영 주소(`getPublicOrigin('link')`)로 브이월드 WMS를 부른다 —
+      **배경 WMTS 키의 서비스 URL에 운영 주소 `https://propedia-prototype-mcp.vercel.app`이 있어야** 그림이 온다(WMTS 타일은 도메인을 안 봐도 WMS는 본다).
+      등록 전에는 레이어 탭 세 줄이 '준비 중'이고, 등록 뒤에는 다시 배포 없이 다음 세션부터 켜진다(D157). 확인: `npm run basemap:check -- <운영 주소>` WMS 단계.
 - [ ] 일일 호출 한도 확인(필지 1번 = 연속지적도 1 + 토지 3~5회).
 - [ ] `index.html` referrer는 `same-origin`이라 타일 요청에 Referer가 안 간다. 키 확인이 Referer를 보면 S13만 예외를 둘지 정한다.
 

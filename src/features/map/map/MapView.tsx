@@ -104,7 +104,8 @@ import { AREA_HIT_LAYERS, areaBadgeLabel } from '../areas/model'
 import { FIT_AREA } from '../../../config/mapStyles'
 import { areaSourceLine } from '../../../lib/areaSource'
 // P51 공식 참고 WMS 3종
-import { WMS_IDS, isWmsId, wmsEffectiveKey, wmsMinZoom, wmsReady, wmsTileUrl, type WmsId } from './wmsLayers'
+import { WMS_BOUNDS_LONLAT, WMS_IDS, isWmsId, wmsMinZoom, wmsReady, wmsTileUrl, type WmsId } from './wmsLayers'
+import { ensureWmsProbe, useWmsProbe } from './wmsProbe'
 import { useWmsStatus } from '../state/wmsStatus'
 
 /** P33 코드로 만드는 구역 빗금(지금은 의제처리구역 하나) */
@@ -277,7 +278,8 @@ function buildStyle(
   for (const id of WMS_IDS) {
     const url = wms[id]
     if (!url) continue
-    sources[id] = { type: 'raster', tiles: [url], tileSize: 256, minzoom: wmsMinZoom(id) }
+    // P51R D156 bounds: 강남구 상자(+2km) 밖 타일은 요청하지 않는다(서버도 같은 상자로 거절)
+    sources[id] = { type: 'raster', tiles: [url], tileSize: 256, minzoom: wmsMinZoom(id), bounds: [...WMS_BOUNDS_LONLAT] }
     layers.push(...withState([refWmsLayer(id)], snap))
   }
   if (gu) {
@@ -766,15 +768,20 @@ export default function MapView({ insets }: { insets: Insets }) {
   )
   const scopeRef = useRef<FeatureCollection>(EMPTY_FC)
   scopeRef.current = scope?.fc ?? EMPTY_FC
-  // P51 D149·D150 공식 참고 WMS 3종: 스위치 켬 + 배경 지도 키가 있을 때만 그림 주소(키는 실행 중 /api/map-config). 다시 시도하면 retryKey로 주소가 바뀐다
+  // P51R D155·D157 공식 참고 WMS 3종: 스위치 켬 + 실행 때 시험 그림이 왔을 때만 그림 주소(같은 출처 /api/wms, 키는 서버만). 다시 시도하면 retryKey로 주소가 바뀐다
   const wmsRetryKey = useWmsStatus((s) => s.retryKey)
   const wmsFailedNow = useWmsStatus((s) => s.failed)
+  const wmsProbe = useWmsProbe((s) => s.state)
+  // P51R D157 세 번째 부르는 때: 주소(layers=)나 저장된 상태로 WMS 레이어가 이미 켜져 있으면 레이어 탭을 열지 않아도 시험 그림 1장(세션당 한 번)
+  const wmsAnyOn = WMS_IDS.some((id) => !!layerStates[id]?.visible)
+  useEffect(() => {
+    if (wmsAnyOn) void ensureWmsProbe()
+  }, [wmsAnyOn])
   const wmsTiles = useMemo((): Partial<Record<WmsId, string>> => {
-    if (!wmsReady(basemapKey)) return {}
+    if (!wmsReady(wmsProbe)) return {}
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    const key = wmsEffectiveKey(basemapKey)
-    return Object.fromEntries(WMS_IDS.map((id) => [id, `${wmsTileUrl(id, key, origin)}${wmsRetryKey[id] ? `&_r=${wmsRetryKey[id]}` : ''}`]))
-  }, [basemapKey, wmsRetryKey])
+    return Object.fromEntries(WMS_IDS.map((id) => [id, `${wmsTileUrl(id, origin)}${wmsRetryKey[id] ? `&_r=${wmsRetryKey[id]}` : ''}`]))
+  }, [wmsProbe, wmsRetryKey])
   // 스타일은 배경·데이터가 바뀔 때만 새로 만든다. 패널 상태는 만들 때의 값을 넣고, 이후 변경은 아래 effect가 지도에 바로 건다
   const style = useMemo(() => {
     const s = useMapStore.getState()

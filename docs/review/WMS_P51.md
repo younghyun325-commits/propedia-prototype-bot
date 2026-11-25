@@ -1,8 +1,8 @@
 # P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도)
 
 `npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p51`)가 잰다. 캡처는 docs/screens/review/p51-*.png(git에 넣지 않음).
-**그림은 가짜다**: 브이월드 WMS는 CORS 헤더를 보내지 않아(WMTS는 보냄) 브라우저 지도가 그림을 쓸 수 없다. 실행기가 WMS 요청을 가로채 레이어마다 다른 가짜 그림(투명 PNG + CORS 헤더)으로 답한다 — 브이월드에는 요청하지 않는다.
-운영 빌드는 FEATURES.wmsLayers false라 세 레이어가 '준비 중'이다(화면 검사 빌드만 VITE_WMS_REVIEW=1로 켬).
+**그림은 가짜다**: (P51R) 브라우저는 같은 출처 그림 전달 함수 /api/wms를 부르는데, 화면 검사 빌드(미리보기)에는 그 함수가 없다. 실행기가 /api/wms 요청을 가로채 레이어마다 다른 가짜 그림으로 답한다 — 브이월드에는 요청하지 않는다.
+(P51R) 운영은 FEATURES.wmsLayers true이고, 실제로 켜지는지는 실행 때 시험 그림 1장으로 정한다(docs/review/WMS_P51R.md).
 검사: 세 레이어 켬 3건 + 줌 모자람 안내 1건 + 자동 켜기·되돌리기 1건 + 실패·다시 시도 1건 + 레이어 탭 1건, 모두 7건.
 
 | 상태 | 값 | 가로 넘침 | 문제 |

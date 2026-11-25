@@ -1,8 +1,10 @@
 /** 지도용 API (P14). 화면은 값을 새로 계산하지 않고 받은 문구·건수를 그대로 쓴다. */
+import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { snapshotPaths } from '../infra/snapshotPath'
 import { FEATURES } from '../../../config/features'
 import { isWmsId, wmsLayersEnabled, wmsMinZoom, wmsReady } from '../map/wmsLayers'
+import { WMS_CHECKING_TEXT, WMS_PENDING_TEXT, useWmsProbe, type WmsProbeState } from '../map/wmsProbe'
 import { FUTURE_URLS, futureUrls } from '../future/ids'
 import type { FutureNumberNote } from '../../../data/future'
 
@@ -167,38 +169,39 @@ export function applyRefLayerSwitch(m: Manifest, on: boolean = FEATURES.refLayer
   }
 }
 
-/** P51 WMS 3종이 '준비 중'일 때 문구(스위치를 껐거나 키가 없음) */
+/** P51 WMS 3종이 '준비 중'일 때 문구(스위치를 끔) */
 export const WMS_OFF_NOTE = '이번 배포에서는 이 참고 레이어를 아직 켤 수 없어요(브이월드 그림 연결 확인 중)'
-export const WMS_NO_KEY_NOTE = '지도 열쇠가 설정되지 않아 이 참고 레이어를 켤 수 없어요'
 
 /**
- * P51 D150 WMS 3종(용도지역·지구단위계획구역·지적도)은 스위치(wmsLayersEnabled)가 켜져 있고 /api/map-config 키가 있을 때만 '준비됨'(순수 함수).
- * 아니면 '준비 중' — 배경 지도 '키 없음' 판정과 같은 방식.
+ * P51R D157 WMS 3종(용도지역·지구단위계획구역·지적도)은 스위치(wmsLayersEnabled)가 켜져 있고 실행 때 시험 그림(wmsProbe.ts)이 왔을 때만 '준비됨'(순수 함수).
+ * 시험 전·시험 중은 "확인 중…", 시험 실패는 "브이월드 연결 확인 중이에요(준비 중)"(레이어 탭 그 줄에 [다시 시도]).
  */
-export function applyWmsSwitch(m: Manifest, key: string | null | undefined, enabled: boolean = wmsLayersEnabled()): Manifest {
-  const ready = wmsReady(key, enabled)
+export function applyWmsSwitch(m: Manifest, probe: WmsProbeState, enabled: boolean = wmsLayersEnabled()): Manifest {
+  const ready = wmsReady(probe, enabled)
+  const note = !enabled ? WMS_OFF_NOTE : probe === 'pending' ? WMS_PENDING_TEXT : WMS_CHECKING_TEXT
   return {
     ...m,
     layers: m.layers.map((l) =>
       isWmsId(l.id)
         ? ready
           ? { ...l, status: 'ready' as const, note: null, min_zoom: wmsMinZoom(l.id), source: `국토교통부 브이월드 WMS ${l.wms_layer ?? ''}`.trim() }
-          : { ...l, status: 'pending' as const, note: enabled ? WMS_NO_KEY_NOTE : WMS_OFF_NOTE, min_zoom: wmsMinZoom(l.id) }
+          : { ...l, status: 'pending' as const, note, min_zoom: wmsMinZoom(l.id) }
         : l,
     ),
   }
 }
 
-export const useManifest = () =>
-  useQuery({
+/** manifest(스냅샷) + WMS 시험 결과. 시험 결과가 바뀌면(세션 안) 다시 계산한다 */
+export const useManifest = () => {
+  const q = useQuery({
     queryKey: ['map', 'manifest'],
-    queryFn: async ({ signal }) => {
-      const m = applyRefLayerSwitch(await getJson<Manifest>(snapshotPaths.manifest, signal))
-      // P51: WMS 키는 배경 지도와 같은 /api/map-config(정적 미리보기처럼 없으면 키 없음)
-      const cfg = wmsLayersEnabled() ? await getJson<MapConfig>(MAP_CONFIG_URL, signal).catch(() => null) : null
-      return applyWmsSwitch(m, cfg?.basemap.key ?? null)
-    },
+    queryFn: async ({ signal }) => applyRefLayerSwitch(await getJson<Manifest>(snapshotPaths.manifest, signal)),
   })
+  const probe = useWmsProbe((s) => s.state)
+  const raw = q.data
+  const data = useMemo(() => (raw ? applyWmsSwitch(raw, probe) : undefined), [raw, probe])
+  return { ...q, data }
+}
 /** 그날 규제 효력 상태 (P19, core/map.state_at). 지도에서 효력 중이 아니면 흐리게 */
 export type RegulationState = {
   feature_id: string

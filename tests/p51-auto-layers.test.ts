@@ -12,15 +12,17 @@ const readyIds = (m: Manifest) => m.layers.filter((l) => l.status === 'ready').m
 
 describe('P51 자동 켜기', () => {
   it('ready면 세 WMS 레이어가 자동 대상, 서울플랜+·의제처리구역은 아님', () => {
-    const m = applyWmsSwitch(applyRefLayerSwitch(man), 'K', true);
+    // P51R: 준비됨은 실행 때 시험 그림 결과('ready')로 정한다(D157)
+    const m = applyWmsSwitch(applyRefLayerSwitch(man), 'ready', true);
     const t = autoTargetFor([], readyIds(m));
     expect(t.official).toEqual(['ref-zoning', 'ref-district', 'ref-cadastral']);
     expect(t.layers).not.toContain('ref-seoulplan');
     expect(t.layers).not.toContain('ref-uije');
   });
-  it('운영(스위치 끔)이면 자동 대상 0 — "지금 켤 수 있는 공식 참고 레이어가 없어요"', () => {
-    const m = applyWmsSwitch(applyRefLayerSwitch(man), 'K', false);
+  it('스위치 끔이거나 시험 그림이 안 왔으면 자동 대상 0 — "지금 켤 수 있는 공식 참고 레이어가 없어요"', () => {
+    const m = applyWmsSwitch(applyRefLayerSwitch(man), 'ready', false);
     expect(autoTargetFor([], readyIds(m)).official).toEqual([]);
+    for (const p of ['idle', 'checking', 'pending'] as const) expect(autoTargetFor([], readyIds(applyWmsSwitch(applyRefLayerSwitch(man), p, true))).official).toEqual([]);
   });
   it('자동 켜기 목록은 그대로(P48), 안내 글은 ready가 1개 이상이면 숨김(officialReady === 0일 때만)', () => {
     expect(OFFICIAL_REF_AUTO).toEqual(['ref-seoulplan', 'ref-uije', 'ref-zoning', 'ref-district', 'ref-cadastral']);

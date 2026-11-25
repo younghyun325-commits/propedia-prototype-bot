@@ -1,11 +1,12 @@
 /**
  * P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 정의 한 곳(D149~D153).
  * - 레이어 이름은 원본 manifest `wms_layer`(GetCapabilities로 확인한 이름, 2026-11-10)와 같다(reference.ts WMS).
- * - 브라우저가 브이월드 WMS 그림을 직접 받는다(배경 지도 WMTS와 같은 방식). 주소에 싣는 값은 그림 범위(bbox)·크기·레이어 이름·키·도메인뿐 —
- *   사용자 입력(조건·돈·관심 단지)은 넣지 않는다(tests/p51-wms-url). 키는 빌드에 넣지 않고 실행 중 /api/map-config(배경 지도와 같은 키, D150)에서 받는다.
+ * - (P51R D155) 브라우저는 같은 출처 /api/wms(서버 함수 api/wms.ts)에서 그림을 받는다 — 브이월드 WMS가 CORS 헤더를 보내지 않아 직접 받은 그림은
+ *   MapLibre가 쓸 수 없다. 주소에 싣는 값은 레이어 이름·크기·그림 범위(bbox)뿐이고 키·도메인은 서버가 붙인다. 사용자 입력(조건·돈·관심 단지)은 넣지 않는다
+ *   (tests/p51r-wms-client-url). 브라우저에 키를 보내지 않는다.
  * - 줌·투명도는 화면 상수(규칙 숫자 아님, 아래 `WMS_LAYER_STYLE`).
- * - 켜는 스위치 `wmsLayersEnabled()`: FEATURES.wmsLayers(운영 기본 false — P51 조사: 브이월드 WMS가 CORS 헤더를 보내지 않아 MapLibre가 그림을 못 쓰고,
- *   운영 도메인이 키에 등록되지 않음) 또는 화면 검사 빌드(VITE_WMS_REVIEW=1, 가짜 그림으로 화면만 검사).
+ * - 켜는 스위치 `wmsLayersEnabled()`: FEATURES.wmsLayers(P51R true) 또는 화면 검사 빌드(VITE_WMS_REVIEW=1). 켜져 있어도 실제 '준비됨'은
+ *   실행 때 시험 그림 1장으로 정한다(wmsProbe.ts, D157).
  */
 import { FEATURES } from '../../../config/features'
 
@@ -38,45 +39,48 @@ export const WMS_DEFS: Readonly<Record<WmsId, WmsDef>> = {
   'ref-cadastral': { layer: 'lp_pa_cbnd_bubun', name: '지적도', legend: '필지 경계와 지번 그림이에요.' },
 }
 
-export const WMS_URL = 'https://api.vworld.kr/req/wms'
+/** P51R D155 같은 출처 그림 전달 함수(api/wms.ts). 브라우저는 브이월드를 직접 부르지 않는다 */
+export const WMS_RELAY_PATH = '/api/wms'
 /** 출처 한 줄(레이어 탭·범례) */
 export const WMS_SOURCE_LINE = '국토교통부 브이월드 · 색은 브이월드 지도 그대로예요'
+
+/**
+ * P51R D156 지도 소스 범위(경위도 [서, 남, 동, 북]) = 강남구 경계 상자 + 여유 2km(지상 거리). 이 밖 타일은 MapLibre가 요청하지 않는다.
+ * 서버 검사(api/_lib/wmsGuard.ts wmsBoundsLonLat)와 같은 값(tests/p51r-wms-guard가 대조).
+ */
+export const WMS_BOUNDS_LONLAT: readonly [number, number, number, number] = [126.985933, 37.43815, 127.146852, 37.553807]
+
+/** D157 시험 그림 범위: 은마 일대 256×256(EPSG:3857, basemap:check와 같음) */
+export const WMS_PROBE_BBOX = '14144770,4509096,14145370,4509696'
 
 export const isWmsId = (id: string): id is WmsId => (WMS_IDS as readonly string[]).includes(id)
 export const wmsMinZoom = (id: WmsId): number => WMS_LAYER_STYLE[id].minZoom
 export const wmsDefaultOpacity = (id: WmsId): number => WMS_LAYER_STYLE[id].opacity
 
-/** 켜는 스위치: 운영은 FEATURES.wmsLayers, 화면 검사 빌드는 VITE_WMS_REVIEW=1 */
+/**
+ * 켜는 스위치: 운영은 FEATURES.wmsLayers(P51R true — 실제로 보이는지는 실행 때 시험 그림으로 정함, wmsProbe.ts),
+ * 화면 검사 빌드는 VITE_WMS_REVIEW=1(실행기가 /api/wms를 가짜 그림으로 답함).
+ */
 export function wmsLayersEnabled(feature: boolean = FEATURES.wmsLayers, review: boolean = import.meta.env?.VITE_WMS_REVIEW === '1'): boolean {
   return feature || review
 }
 
-/**
- * 화면 검사 빌드는 배경 지도 키가 없을 수 있다 — 그때만 자리표 키(실행기가 WMS 요청을 가짜 그림으로 바꾸므로 브이월드에 닿지 않음).
- * 운영 빌드는 VITE_WMS_REVIEW가 없어 이 갈래가 빌드에서 접혀 사라진다(check:dist가 자리표 글자를 막음).
- */
-export const reviewPlaceholderKey = (): string | null => (import.meta.env?.VITE_WMS_REVIEW === '1' ? 'review-placeholder' : null)
-export function wmsEffectiveKey(key: string | null | undefined): string {
-  const k = (key ?? '').trim()
-  return k || reviewPlaceholderKey() || ''
-}
+/** 레이어가 '준비됨'인가: 스위치 켬 + 실행 때 시험 그림이 왔음(D157) */
+export const wmsReady = (probe: string, enabled: boolean = wmsLayersEnabled()): boolean => enabled && probe === 'ready'
 
-/** 레이어가 '준비됨'인가: 스위치 켬 + 키 있음(배경 지도 '키 없음' 판정과 같은 방식) */
-export const wmsReady = (key: string | null | undefined, enabled: boolean = wmsLayersEnabled()): boolean => enabled && !!wmsEffectiveKey(key)
+const relayQuery = (layer: string) => `layer=${encodeURIComponent(layer)}&width=256&height=256`
 
 /**
- * MapLibre raster 소스 주소(tileSize 256, {bbox-epsg-3857} 자리표를 MapLibre가 채움). 실려 가는 값: 레이어·스타일 이름, 좌표계, 그림 형식·크기, bbox, 키, 도메인.
- * 도메인은 지금 화면 주소(origin) — 배경 지도 키에 등록한 서비스 주소와 맞아야 한다.
+ * MapLibre raster 소스 주소(tileSize 256, {bbox-epsg-3857} 자리표를 MapLibre가 채움). 같은 출처 /api/wms로 — 실려 가는 값은 레이어 이름·크기·bbox뿐
+ * (키·도메인은 서버가 붙임, 사용자 입력 자리 없음). origin은 지금 화면 주소(MapLibre가 절대 주소를 받게).
  */
-export function wmsTileUrl(id: WmsId, key: string, domain: string): string {
-  const l = WMS_DEFS[id].layer
-  const q = new URLSearchParams({
-    SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.3.0', LAYERS: l, STYLES: l, CRS: 'EPSG:3857',
-    WIDTH: '256', HEIGHT: '256', FORMAT: 'image/png', TRANSPARENT: 'TRUE', KEY: key, DOMAIN: domain,
-  })
-  // {bbox-epsg-3857}는 URLSearchParams가 괄호를 바꾸지 않게 따로 붙인다
-  return `${WMS_URL}?${q.toString()}&BBOX={bbox-epsg-3857}`
+export function wmsTileUrl(id: WmsId, origin: string): string {
+  // {bbox-epsg-3857}는 인코딩되지 않게 따로 붙인다
+  return `${origin}${WMS_RELAY_PATH}?${relayQuery(WMS_DEFS[id].layer)}&bbox={bbox-epsg-3857}`
 }
+
+/** D157 시험 그림 주소(같은 출처, 상대 주소) */
+export const wmsProbeUrl = (): string => `${WMS_RELAY_PATH}?${relayQuery(WMS_DEFS['ref-zoning'].layer)}&bbox=${WMS_PROBE_BBOX}`
 
 /** 줌 때문에 안 보이면 그 최소 줌, 보이면 null("더 확대하면 보여요") */
 export const wmsZoomBlocked = (id: WmsId, zoom: number | null): number | null => (zoom === null || zoom >= wmsMinZoom(id) ? null : wmsMinZoom(id))

@@ -135,8 +135,8 @@ export async function checkBasemap(base, fetchFn = fetch) {
   //    P42h: 목록 404인데 FEATURES.buildingFiles=false면 예상된 상태라 '보류'(버튼은 비활성 + 준비 중 안내), true인데 404면 실패.
   const d3 = await check3d(origin, fetchFn);
   rows.push({ step: '3D 조건', ok: d3.ok, hold: d3.hold, detail: d3.detail, why: d3.why });
-  // 5) P51 WMS 3종: 배경 지도 키로 그림 1장씩(도메인 = 이 사이트 주소). 키 값은 찍지 않는다
-  const wms = await checkWms(origin, config?.configured ? config.key : '', fetchFn);
+  // 5) P51R WMS 3종: 이 사이트의 그림 전달 함수 /api/wms로 그림 1장씩 + 거절 시험 3가지(키는 서버만 — 이 스크립트는 키를 쓰지 않는다)
+  const wms = await checkWms(origin, fetchFn);
   rows.push(...wms);
   return { rows, verdict: verdict(origin, config, tile), view3d: d3, wms };
 }
@@ -151,45 +151,59 @@ export const WMS_CHECK_LAYERS = [
 export const WMS_CHECK_BBOX = '14144770,4509096,14145370,4509696';
 
 /**
- * P51 판정(순수): 통과 / 키 없음 / 도메인 미등록 / 형식 이상 / 레이어 이름 틀림.
- * 브이월드는 오류도 HTTP 200 + XML(ServiceException code)로 준다 — INVALID_KEY(등록 안 된 키) → 키 없음, INCORRECT_KEY(키는 있으나 이 주소에서 안 됨) → 도메인 미등록,
- * LayerNotDefined → 레이어 이름 틀림, 그 밖 이미지 아님 → 형식 이상.
+ * P51R 판정(순수, /api/wms 응답): 통과 / 도메인 미등록 / 키 틀림 / 거절 / 브이월드 오류 / 시간 초과.
+ * 함수는 브이월드 오류를 502 + {reason}으로 바꿔 준다(api/_lib/wmsRelay.ts D158), 입력 거절은 400 + {reason}(D156).
  */
-export function classifyWms({ key, status, contentType, body }) {
-  if (!key) return { verdict: '키 없음', why: '/api/map-config에 키가 없어요' };
-  const ct = contentType ?? '';
+export function classifyWms({ status, contentType, body }) {
+  const ct = (contentType ?? '').toLowerCase();
   const png = body && body[0] === 0x89 && body[1] === 0x50 && body[2] === 0x4e && body[3] === 0x47;
-  if (status >= 200 && status < 300 && (png || ct.startsWith('image/'))) return { verdict: '통과', why: '' };
-  const text = body ? new TextDecoder().decode(body.slice(0, 2000)) : '';
-  const code = /code="([^"]+)"/.exec(text)?.[1] ?? '';
-  if (code === 'INVALID_KEY') return { verdict: '키 없음', why: '등록되지 않은 키예요(브이월드 인증키 확인)' };
-  if (code === 'INCORRECT_KEY') return { verdict: '도메인 미등록', why: '이 사이트 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가)' };
-  if (code === 'LayerNotDefined') return { verdict: '레이어 이름 틀림', why: '브이월드에 그 레이어 이름이 없어요' };
-  return { verdict: '형식 이상', why: `이미지가 아니에요(HTTP ${status}${code ? ` · ${code}` : ''})` };
+  if (status === 200 && ct.startsWith('image/png') && png) return { verdict: '통과', why: '' };
+  let reason = '';
+  try {
+    reason = JSON.parse(new TextDecoder().decode(body ?? new Uint8Array())).reason ?? '';
+  } catch {
+    reason = '';
+  }
+  if (status === 400) return { verdict: '거절', why: `입력 거절(${reason || '사유 없음'})`, reason };
+  if (reason === 'domain_not_registered') return { verdict: '도메인 미등록', why: '운영 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가)', reason };
+  if (reason === 'incorrect_key') return { verdict: '키 틀림', why: '서버의 VWORLD_WMTS_KEY가 없거나 등록되지 않은 키예요', reason };
+  if (reason === 'timeout') return { verdict: '시간 초과', why: '브이월드가 8초 안에 답하지 않았어요', reason };
+  return { verdict: '브이월드 오류', why: `그림이 아니에요(HTTP ${status}${reason ? ` · ${reason}` : ''}${ct ? ` · ${ct}` : ''})`, reason };
 }
 
-/** P51 WMS 단계: 레이어마다 그림 1장 + 브라우저가 쓸 수 있는지(CORS 헤더) */
-export async function checkWms(origin, key, fetchFn = fetch) {
+/** P51R 거절 시험 3가지: 강남 밖 범위 · 허용 안 된 레이어 · 큰 크기 → 모두 400이어야 통과 */
+export const WMS_REJECT_CASES = [
+  ['강남 밖 범위', { layer: 'lt_c_uq111', bbox: '0,0,600,600', width: '256', height: '256' }, 'bad_bbox'],
+  ['허용 안 된 레이어', { layer: 'lt_c_not_allowed', bbox: WMS_CHECK_BBOX, width: '256', height: '256' }, 'bad_layer'],
+  ['큰 크기', { layer: 'lt_c_uq111', bbox: WMS_CHECK_BBOX, width: '2048', height: '2048' }, 'bad_size'],
+];
+
+const readBody = async (r) => new Uint8Array(await r.arrayBuffer());
+
+/** P51R WMS 단계: 이 사이트 /api/wms로 레이어마다 그림 1장 + 거절 시험 3가지 */
+export async function checkWms(origin, fetchFn = fetch) {
   const rows = [];
   for (const [name, layer] of WMS_CHECK_LAYERS) {
-    if (!key) {
-      rows.push({ step: `WMS ${name}`, ok: false, detail: '키가 없어 요청하지 않음', why: classifyWms({ key }).why, verdict: '키 없음' });
-      continue;
-    }
-    const q = new URLSearchParams({
-      SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.3.0', LAYERS: layer, STYLES: layer, CRS: 'EPSG:3857', BBOX: WMS_CHECK_BBOX,
-      WIDTH: '256', HEIGHT: '256', FORMAT: 'image/png', TRANSPARENT: 'TRUE', KEY: key, DOMAIN: origin,
-    });
+    const q = new URLSearchParams({ layer, bbox: WMS_CHECK_BBOX, width: '256', height: '256' });
     try {
-      const r = await fetchFn(`https://api.vworld.kr/req/wms?${q}`, { headers: { Origin: origin } });
-      const body = new Uint8Array(await r.arrayBuffer());
+      const r = await fetchFn(`${origin}/api/wms?${q}`);
+      const body = await readBody(r);
       const ct = r.headers.get('content-type') ?? '';
-      const c = classifyWms({ key, status: r.status, contentType: ct, body });
-      const cors = r.headers.get('access-control-allow-origin');
-      const corsNote = cors ? `CORS ${cors}` : 'CORS 헤더 없음(브라우저 지도가 그림을 쓸 수 없음)';
-      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict} · ${corsNote}`, why: c.why, verdict: c.verdict, cors: !!cors });
+      const c = classifyWms({ status: r.status, contentType: ct, body });
+      const cache = r.headers.get('cache-control') ?? '';
+      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict}${cache ? ` · ${cache}` : ''}`, why: c.why, verdict: c.verdict });
     } catch (e) {
-      rows.push({ step: `WMS ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '브이월드에 닿지 못했어요', verdict: '형식 이상' });
+      rows.push({ step: `WMS ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/wms에 닿지 못했어요', verdict: '브이월드 오류' });
+    }
+  }
+  for (const [name, params, want] of WMS_REJECT_CASES) {
+    try {
+      const r = await fetchFn(`${origin}/api/wms?${new URLSearchParams(params)}`);
+      const c = classifyWms({ status: r.status, contentType: r.headers.get('content-type') ?? '', body: await readBody(r) });
+      const ok = r.status === 400 && c.reason === want;
+      rows.push({ step: `WMS 거절 ${name}`, ok, detail: `HTTP ${r.status} · ${c.reason || '사유 없음'}`, why: ok ? '' : `400 ${want}이어야 해요`, verdict: ok ? '거절됨' : '거절 안 됨', reject: true });
+    } catch (e) {
+      rows.push({ step: `WMS 거절 ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/wms에 닿지 못했어요', verdict: '거절 안 됨', reject: true });
     }
   }
   return rows;
@@ -258,7 +272,7 @@ if (invokedDirectly) {
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
       console.log(`3D 버튼: ${view3d.ok ? '켜질 조건이에요' : `${view3d.hold ? '보류' : '실패'} — 비활성(준비 중 안내) · ${view3d.why}`} (배경 지도 판정과 따로)`);
-      console.log(`WMS 3종: ${wms.map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}${w.cors === false ? '(CORS 없음)' : ''}`).join(' · ')} (배경 지도 판정과 따로)`);
+      console.log(`WMS 3종(/api/wms): ${wms.filter((w) => !w.reject).map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}`).join(' · ')} · 거절 시험 ${wms.filter((w) => w.reject && w.ok).length}/${wms.filter((w) => w.reject).length} (배경 지도 판정과 따로)`);
       process.exit(v.cause === '정상' ? 0 : 1);
     })
     .catch((e) => {

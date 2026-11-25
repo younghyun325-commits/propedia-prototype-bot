@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { goldsetPageData } from './scripts/gangnam/goldset';
 import { mapConfigDevPlugin } from './scripts/map/mapConfig';
 import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
+import { wmsDevPlugin } from './scripts/map/wmsDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
 import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
 import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
@@ -165,7 +166,8 @@ export default defineConfig(({ mode }) => {
   // P13 mapConfigDevPlugin: 배경 지도 키 /api/map-config(개발 서버 전용, apply: 'serve'). 지도 확인은 npm run dev -- --port 3000 --strictPort
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
   // P42 connectDevPlugin: PROPEDIA_CONNECT_DEV=memory일 때만 /api/mcp·/api/connect*(메모리 저장소, 개발·미리보기 전용 — review:screens·로컬 mcp:check-remote)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), connectDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
+  // P51R wmsDevPlugin: 공식 참고 WMS 그림 전달 /api/wms(개발 서버 전용, 운영은 api/wms.ts Vercel 함수)
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), wmsDevPlugin(), connectDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
   test: {
     globals: true,
     environment: 'jsdom',

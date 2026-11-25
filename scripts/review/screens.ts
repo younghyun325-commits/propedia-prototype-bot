@@ -34,6 +34,9 @@ import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/t
 import { encodeLink } from '../../src/domain/conditionLink';
 import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
+import { WMS_PROBE_BBOX } from '../../src/features/map/map/wmsLayers';
+import { pickAreaSources } from '../../src/lib/areaSource';
+import { dongNameOf } from '../../src/domain/dongNames';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
 export const REVIEW_DIST = 'dist-review';
@@ -447,39 +450,52 @@ async function main(): Promise<void> {
       if (g !== undefined && g !== liveGen) return Promise.reject(new Error('시간 제한으로 그만둔 화면이에요'));
       return cdp!.send<Record<string, unknown>>(m, p, sessionId);
     };
-    // P51 브이월드 WMS는 CORS 헤더가 없어 화면 검사 빌드에서도 그림을 쓸 수 없다 → 모든 WMS 요청을 가짜 그림(투명 PNG + CORS)으로 바꾼다.
-    //     wmsFailLayers에 든 레이어는 오류 문서(XML)로 답해 실패 줄(D153)을 검사한다. 실제 브이월드에는 요청하지 않는다(키도 밖으로 안 나감)
+    // P51R 화면 검사 빌드(미리보기)에는 그림 전달 함수 /api/wms가 없다(Vercel 함수·개발 미들웨어만) → 실행기가 /api/wms 요청을 가로채 가짜 그림으로 답한다.
+    //     실제 브이월드에는 요청하지 않는다(키도 밖으로 안 나감). wmsFailLayers에 든 레이어 그림은 502 {reason}(D158)으로 답해 실패 줄(D153)을 검사하고,
+    //     시험 그림(D157, bbox = WMS_PROBE_BBOX)은 wmsProbeMode 'fail'이면 502 domain_not_registered, wmsProbeDelayMs만큼 늦게 답할 수 있다.
     const wmsFailLayers = new Set<string>();
     const wmsCalls: string[] = [];
+    const wmsProbe = { mode: 'ok' as 'ok' | 'fail', delayMs: 0, calls: 0 };
     cdp!.onEvent = (method, params, sid) => {
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
-      const layer = /LAYERS=([^&]+)/.exec(url)?.[1] ?? '';
-      wmsCalls.push(layer);
-      const fail = wmsFailLayers.has(layer);
-      const body = fail ? Buffer.from('<?xml version="1.0"?><ServiceExceptionReport><ServiceException code="REVIEW_FAKE">fake</ServiceException></ServiceExceptionReport>') : reviewWmsTile(layer);
-      void cdp!
-        .send(
-          'Fetch.fulfillRequest',
-          {
-            requestId: params.requestId,
-            responseCode: fail ? 500 : 200,
-            responseHeaders: [
-              { name: 'Content-Type', value: fail ? 'application/xml' : 'image/png' },
-              { name: 'Access-Control-Allow-Origin', value: '*' },
-            ],
-            body: body.toString('base64'),
-          },
-          sid,
-        )
-        .catch(() => undefined);
+      let q: URLSearchParams;
+      try {
+        q = new URL(url).searchParams;
+      } catch {
+        q = new URLSearchParams();
+      }
+      const layer = q.get('layer') ?? '';
+      const isProbe = q.get('bbox') === WMS_PROBE_BBOX;
+      if (isProbe) wmsProbe.calls++;
+      else wmsCalls.push(layer);
+      const fail = isProbe ? wmsProbe.mode === 'fail' : wmsFailLayers.has(layer);
+      const body = fail ? Buffer.from(JSON.stringify({ reason: isProbe ? 'domain_not_registered' : 'upstream_error' })) : reviewWmsTile(layer);
+      const answer = () =>
+        void cdp!
+          .send(
+            'Fetch.fulfillRequest',
+            {
+              requestId: params.requestId,
+              responseCode: fail ? 502 : 200,
+              responseHeaders: [
+                { name: 'Content-Type', value: fail ? 'application/json; charset=utf-8' : 'image/png' },
+                { name: 'Cache-Control', value: fail ? 'no-store' : 'public, s-maxage=86400, stale-while-revalidate=604800' },
+              ],
+              body: body.toString('base64'),
+            },
+            sid,
+          )
+          .catch(() => undefined);
+      if (isProbe && wmsProbe.delayMs > 0) setTimeout(answer, wmsProbe.delayMs);
+      else answer();
     };
     const openTarget = async () => {
       ({ targetId } = await cdp!.send<{ targetId: string }>('Target.createTarget', { url: 'about:blank' }));
       ({ sessionId } = await cdp!.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }));
       await cdp!.send('Page.enable', {}, sessionId);
       await cdp!.send('Runtime.enable', {}, sessionId);
-      await cdp!.send('Fetch.enable', { patterns: [{ urlPattern: '*api.vworld.kr/req/wms*', requestStage: 'Request' }] }, sessionId);
+      await cdp!.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/wms?*', requestStage: 'Request' }] }, sessionId);
     };
     await openTarget();
     /** 화면 하나: SCREEN_TIMEOUT_MS 안에 끝나지 않거나 오류면 실패로 적고 탭을 새로 열어 다음으로. 성공하면 true */
@@ -4237,8 +4253,8 @@ async function main(): Promise<void> {
         '# P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도)',
         '',
         '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p51`)가 잰다. 캡처는 docs/screens/review/p51-*.png(git에 넣지 않음).',
-        '**그림은 가짜다**: 브이월드 WMS는 CORS 헤더를 보내지 않아(WMTS는 보냄) 브라우저 지도가 그림을 쓸 수 없다. 실행기가 WMS 요청을 가로채 레이어마다 다른 가짜 그림(투명 PNG + CORS 헤더)으로 답한다 — 브이월드에는 요청하지 않는다.',
-        '운영 빌드는 FEATURES.wmsLayers false라 세 레이어가 \'준비 중\'이다(화면 검사 빌드만 VITE_WMS_REVIEW=1로 켬).',
+        '**그림은 가짜다**: (P51R) 브라우저는 같은 출처 그림 전달 함수 /api/wms를 부르는데, 화면 검사 빌드(미리보기)에는 그 함수가 없다. 실행기가 /api/wms 요청을 가로채 레이어마다 다른 가짜 그림으로 답한다 — 브이월드에는 요청하지 않는다.',
+        '(P51R) 운영은 FEATURES.wmsLayers true이고, 실제로 켜지는지는 실행 때 시험 그림 1장으로 정한다(docs/review/WMS_P51R.md).',
         `검사: 세 레이어 켬 3건 + 줌 모자람 안내 1건 + 자동 켜기·되돌리기 1건 + 실패·다시 시도 1건 + 레이어 탭 1건, 모두 ${planned}건.`,
         '',
         '| 상태 | 값 | 가로 넘침 | 문제 |',
@@ -4258,6 +4274,191 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         console.error(`P51 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/WMS_P51.md)`);
       } else console.log(`P51 ${combos.length}건·캡처 ${shots.length}장 통과`);
+    }
+
+    // P51R 같은 출처 /api/wms 실행 때 판정(D157): 시험 그림 성공 → 세 레이어 준비됨 / 실패 → "브이월드 연결 확인 중이에요(준비 중)" + 다시 시도,
+    //      자동 켜기가 시험 결과를 기다림(시험 그림을 늦게 답함), C-3 다섯 무늬 컬러·흑백 캡처 → docs/review/WMS_P51R.md
+    if (runs('p51r') && DASHBOARD) {
+      type Combo = { state: string; overflow: boolean; problems: string[]; value?: string };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const EUNMA_C = '127.06540,37.49750';
+      const WMS = ['ref-zoning', 'ref-district', 'ref-cadastral'];
+      const prep = async (state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, ...prefs }))}); return true; })()`,
+        );
+      };
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector('${sel}')`);
+      const count = (sel: string) => evalJs<number>(`document.querySelectorAll('${sel}').length`);
+      const click = async (sel: string, wait = 500) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector('${sel}'); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); } return !!e; })()`);
+        if (!ok) throw new Error(`누를 요소가 없어요: ${sel}`);
+        await sleep(wait);
+      };
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const open = async (url: string, extra = 1500) => {
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(extra);
+      };
+      const openLayers = async () => {
+        if (!(await has('[data-testid="left-tab-layers"]')) && (await has('[data-testid="inspector-collapse"]'))) await click('[data-testid="inspector-collapse"]', 600);
+        await click('[data-testid="left-tab-layers"]', 600);
+        if ((await evalJs<string | null>(`document.querySelector('[data-testid="layer-group-reference"]')?.getAttribute('aria-expanded') ?? null`)) === 'false')
+          await click('[data-testid="layer-group-reference"] button', 400);
+      };
+      const snap = async (file: string, note: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(OUT, file), Buffer.from(data, 'base64'));
+        shots.push({ file, note, overflow: r.overflow });
+        console.log(`[P51R] ${file} — ${r.overflow ? '가로 넘침' : '문제 없음'}`);
+      };
+      const combo = async (state: string, check: () => Promise<string[]>, value?: string) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        combos.push({ state, overflow: r.overflow, problems: [...(r.overflow ? ['가로 넘침'] : []), ...(await check())], ...(value ? { value } : {}) });
+      };
+      const rowState = () =>
+        evalJs<Record<string, { pending: boolean; checking: boolean; failedNote: boolean; retry: boolean; disabled: boolean; checked: boolean }>>(
+          `Object.fromEntries(${JSON.stringify(WMS)}.map((id) => { const t = (x) => document.querySelector('[data-testid="' + x + '"]'); const box = t('layer-toggle-' + id); return [id, { pending: /준비 중/.test(t('layer-row-' + id)?.textContent ?? ''), checking: !!t('wms-checking-' + id), failedNote: !!t('wms-pending-' + id), retry: !!t('wms-probe-retry-' + id), disabled: !!box?.disabled, checked: !!box?.checked }]; }))`,
+        );
+      const base = persistedJson('baseline');
+      const CLEAR = { fitLegendCollapsed: true, collapsed: { mapLeft: false, mapRight: true, appLeft: false, appRight: false } };
+      const five = p51rFiveScene();
+      try {
+        await step('P51R 시험 그림 성공 → 세 레이어 준비됨 1280', async () => {
+          wmsProbe.mode = 'ok';
+          wmsProbe.delayMs = 0;
+          const before = wmsProbe.calls;
+          await prep(base, CLEAR);
+          await open(`/?d=1168010600&c=${EUNMA_C}&z=16`, 1500);
+          const beforeTab = wmsProbe.calls - before;
+          await openLayers();
+          await sleep(1200);
+          const st = await rowState();
+          const probes = wmsProbe.calls - before;
+          await evalJs(`document.querySelector('[data-testid="layer-row-ref-district"]')?.scrollIntoView({ block: 'center' }); true`);
+          await sleep(300);
+          await snap('p51r-ready-1280.png', `시험 그림 성공(가짜 200 image/png): 세 줄 모두 켤 수 있음(준비 중 ${WMS.filter((id) => st[id]!.pending).length}개), 시험 요청 ${probes}번(레이어 탭 열기 전 ${beforeTab})`);
+          await combo('시험 성공 → 준비됨', async () => [
+            ...(WMS.every((id) => !st[id]!.pending && !st[id]!.disabled && !st[id]!.checking && !st[id]!.failedNote) ? [] : [`준비됨이 아님 ${JSON.stringify(st)}`]),
+            ...(beforeTab === 0 ? [] : [`레이어 탭을 열기 전에 시험(${beforeTab}번)`]),
+            ...(probes === 1 ? [] : [`시험 요청 ${probes}번(1번이어야 함)`]),
+          ], `시험 ${probes}번`);
+        });
+        await step('P51R 시험 그림 실패 → 준비 중 안내 → 다시 시도 1280', async () => {
+          wmsProbe.mode = 'fail';
+          wmsProbe.delayMs = 0;
+          const before = wmsProbe.calls;
+          await prep(base, CLEAR);
+          await open(`/?d=1168010600&c=${EUNMA_C}&z=16`, 1200);
+          await openLayers();
+          await sleep(1200);
+          const st = await rowState();
+          // 다시 열어도(탭 다시 그림) 같은 세션에서는 저절로 다시 시험하지 않는다
+          await click('[data-testid="left-tab-dong"]', 400).catch(() => undefined);
+          await openLayers();
+          await sleep(600);
+          const probesAfterReopen = wmsProbe.calls - before;
+          const text = await evalJs<string>(`document.querySelector('[data-testid="wms-pending-ref-zoning"]')?.textContent ?? ''`);
+          await evalJs(`document.querySelector('[data-testid="layer-row-ref-zoning"]')?.scrollIntoView({ block: 'center' }); true`);
+          await sleep(300);
+          await snap('p51r-pending-1280.png', `시험 그림 실패(가짜 502 domain_not_registered): 세 줄 "${text}" — 사유는 화면에 없음, 시험 ${probesAfterReopen}번`);
+          wmsProbe.mode = 'ok';
+          await click('[data-testid="wms-probe-retry-ref-zoning"]', 1500);
+          const after = await rowState();
+          const probesTotal = wmsProbe.calls - before;
+          await combo('시험 실패 → 준비 중 안내 → 다시 시도', async () => [
+            ...(WMS.every((id) => st[id]!.pending && st[id]!.failedNote && st[id]!.retry && st[id]!.disabled) ? [] : [`준비 중 안내가 없음 ${JSON.stringify(st)}`]),
+            ...(text.includes('브이월드 연결 확인 중이에요(준비 중)') ? [] : [`안내 문구(${text})`]),
+            ...(/domain_not_registered|도메인/.test(text) ? ['사유가 화면에 보임'] : []),
+            ...(probesAfterReopen === 1 ? [] : [`실패 뒤 저절로 다시 시험(${probesAfterReopen}번)`]),
+            ...(WMS.every((id) => !after[id]!.pending && !after[id]!.disabled) ? [] : [`다시 시도 뒤 준비됨이 아님 ${JSON.stringify(after)}`]),
+            ...(probesTotal === 2 ? [] : [`다시 시도 요청 수 ${probesTotal}(2여야 함)`]),
+          ], `시험 ${probesTotal}번`);
+        });
+        await step('P51R 자동 켜기가 시험 결과를 기다림 1280', async () => {
+          wmsProbe.mode = 'ok';
+          wmsProbe.delayMs = 3000;
+          await prep(base, { autoLayers: true });
+          await s('Page.navigate', { url: `${origin}/?d=1168010600&sel=${encodeURIComponent('cx:kapt:A13583507')}` });
+          const t1 = Date.now();
+          while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(200);
+          const midTiles = wmsCalls.length;
+          const mid = await evalJs<{ layers: Record<string, boolean>; target: { official: string[] } } | null>(`window.__propediaAutoLayers ? window.__propediaAutoLayers() : null`);
+          const midMs = Date.now() - t1;
+          await sleep(4000);
+          await openLayers();
+          await sleep(500);
+          const end = await rowState();
+          const endAuto = await evalJs<{ layers: Record<string, boolean>; target: { official: string[] } } | null>(`window.__propediaAutoLayers ? window.__propediaAutoLayers() : null`);
+          const tilesAfter = wmsCalls.length - midTiles;
+          await evalJs(`document.querySelector('[data-testid="layer-row-ref-zoning"]')?.scrollIntoView({ block: 'center' }); true`);
+          await sleep(300);
+          await snap('p51r-auto-wait-1280.png', `은마 선택(시험 그림 3초 늦게 답함): 결과 전 ${midMs}ms 자동 대상 ${JSON.stringify(mid?.target.official ?? null)} → 결과 뒤 세 레이어 켬 ${WMS.map((id) => end[id]!.checked).join('·')}`);
+          await combo('자동 켜기가 시험 결과를 기다림', async () => [
+            ...(mid && mid.target.official.length === 0 && WMS.every((id) => !mid.layers[id]) ? [] : [`결과 전에 켜짐 ${JSON.stringify(mid)}`]),
+            ...(WMS.every((id) => end[id]!.checked) ? [] : [`결과 뒤 자동으로 켜지지 않음 ${JSON.stringify(end)}`]),
+            ...(endAuto && WMS.every((id) => endAuto.target.official.includes(id)) ? [] : [`자동 대상 ${JSON.stringify(endAuto?.target ?? null)}`]),
+          ], `결과 뒤 그림 ${tilesAfter}장`);
+          wmsProbe.delayMs = 0;
+        });
+        // C-3 다섯 무늬가 한 장면에(컬러·흑백) — 장면은 아래 try 밖 five
+        await step('P51R 다섯 무늬 컬러·흑백 1280', async () => {
+          wmsProbe.mode = 'ok';
+          const st = JSON.parse(base) as { state: Record<string, unknown>; version: number };
+          const rich = JSON.stringify({ ...st, state: { ...st.state, funding: { ...(st.state.funding as Record<string, unknown>), totalAssetsMan: five.budget }, conditionProfile: null } });
+          await prep(rich, { fitLegendCollapsed: true, collapsed: { mapLeft: true, mapRight: true, appLeft: false, appRight: false } });
+          await open(`/?d=${five.bjd}&c=${five.lng.toFixed(5)},${five.lat.toFixed(5)}&z=${five.zoom}`, 1500);
+          const t1 = Date.now();
+          while (Number(await attr('data-fit-areas')) <= 0 && Date.now() - t1 < 20_000) await sleep(300);
+          await sleep(800);
+          const colors = await evalJs<string[]>(`[...new Set([...document.querySelectorAll('[data-testid="area-badge"]')].map((e) => e.getAttribute('data-status')))].sort()`);
+          const nBadges = await count('[data-testid="area-badge"]');
+          await snap('p51r-five-patterns-1280.png', `시나리오 1 + 보유 자산 ${five.budget / 10000}억, ${five.bjdName} 줌 ${five.zoom}: 보이는 영역 색 ${colors.join('·')}(배지 ${nBadges}개)`);
+          await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = 'grayscale(1)'; return true; })()`);
+          await sleep(400);
+          await snap('p51r-five-patterns-gray-1280.png', '같은 화면 흑백(지도 캔버스 grayscale(1)) — 다섯 무늬가 색 없이 구분되는지 사람이 본다');
+          await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = ''; return true; })()`);
+          await combo('다섯 무늬 한 장면', async () => (['blue', 'gray', 'green', 'red', 'yellow'].every((c) => colors.includes(c)) ? [] : [`보이는 색 ${colors.join('·')}`]), `${five.budget / 10000}억 · ${colors.join('·')}`);
+        });
+      } finally {
+        wmsProbe.mode = 'ok';
+        wmsProbe.delayMs = 0;
+      }
+      const bad = combos.filter((c) => c.problems.length);
+      const planned = 4;
+      const md = [
+        '# P51R 공식 참고 WMS 3종 — 같은 출처 그림 전달(/api/wms)과 실행 때 판정',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p51r`)가 잰다. 캡처는 docs/screens/review/p51r-*.png(git에 넣지 않음).',
+        '**그림은 가짜다**: 화면 검사 빌드(미리보기)에는 /api/wms 함수가 없어, 실행기가 /api/wms 요청을 가로채 가짜 그림(성공 200 image/png) 또는 가짜 오류(502 {"reason":"domain_not_registered"})로 답한다. 브이월드에는 요청하지 않는다.',
+        '시험 그림(D157)은 은마 일대 용도지역 1장(bbox ' + WMS_PROBE_BBOX + '), 세션(페이지)당 한 번이고 실패해도 [다시 시도]를 누를 때만 다시 한다.',
+        `다섯 무늬 장면: 시나리오 1(보유 자산 12억)은 초록 0곳이라 다섯 색이 한 장면에 모일 수 없어, 보유 자산을 ${five.tried.join('·')}억 순서로 올려 보며 위치가 있는 단지로 다섯 색이 모이는 첫 장면을 골랐다 — ${five.budget / 10000}억 · ${five.bjdName} 줌 ${five.zoom}(계산 근거: ${five.note}).`,
+        '',
+        '| 상태 | 값 | 가로 넘침 | 문제 |',
+        '|---|---|---|---|',
+        ...combos.map((c) => `| ${c.state} | ${c.value ?? '-'} | ${c.overflow ? '있음' : '없음'} | ${c.problems.join('; ') || '-'} |`),
+        '',
+        '## 캡처',
+        '',
+        '| 캡처 | 내용 | 가로 넘침 |',
+        '|---|---|---|',
+        ...shots.map((r) => `| ${r.file} | ${r.note} | ${r.overflow ? '있음' : '없음'} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'WMS_P51R.md'), md, mode);
+      tally.add('WMS_P51R.md', planned + shots.length, bad.length + shots.filter((x) => x.overflow).length + Math.max(0, planned - combos.length));
+      if (bad.length || shots.some((x) => x.overflow) || combos.length < planned) {
+        process.exitCode = 1;
+        console.error(`P51R 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/WMS_P51R.md)`);
+      } else console.log(`P51R ${combos.length}건·캡처 ${shots.length}장 통과`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
@@ -4972,6 +5173,39 @@ function p46Examples(): { blue: { id: string; bjd: string } | null; green: { id:
     return id ? { id, bjd: all.meta[id]!.bjd } : null;
   };
   return { blue: pick(presetById('baseline').build().sections, 'blue'), green: pick(richSections(), 'green') };
+}
+
+/**
+ * P51R C-3 다섯 무늬가 한 장면에 모이는 곳: 시나리오 1에서 보유 자산(합계)만 12억 → 15·20·25·30억 순서로 올려 보며, 영역이 그려지는 단지(pickAreaSources)
+ * 대표점(complex-points.json)으로 줌 16 1280 화면(패널 접음, 가운데 80%) 안에 다섯 색이 모두 있는 첫 장면을 고른다(같으면 영역 단지 수가 많은 곳).
+ */
+function p51rFiveScene(): { budget: number; lng: number; lat: number; zoom: number; bjd: string; bjdName: string; tried: number[]; note: string } {
+  const read = <T,>(f: string) => JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', f), 'utf8')) as T;
+  const pts = read<{ points: Record<string, { lng: number; lat: number }> }>('complex-points.json').points;
+  const areas = pickAreaSources(read('complex-parcels.json'), read('complex-footprints.json'));
+  const zoom = 16;
+  // MapLibre 줌은 512 타일 기준: 줌 16, 위도 37.5에서 1화소 약 0.95m(지상) → 지도 약 1150×700 화소의 가운데 70%
+  const mpp = (78271.51696 * Math.cos((37.5 * Math.PI) / 180)) / 2 ** zoom;
+  const halfLng = (1150 * 0.7 * mpp) / 2 / (111320 * Math.cos((37.5 * Math.PI) / 180));
+  const halfLat = (700 * 0.7 * mpp) / 2 / 111320;
+  const tried: number[] = [];
+  for (const budget of [120000, 150000, 200000, 250000, 300000]) {
+    tried.push(budget / 10000);
+    const b = presetById('baseline').build().sections;
+    const sec = { ...b, funding: { ...b.funding, totalAssetsMan: budget } };
+    const all = classifyAll(profileFromSections(sec, { now: new Date().toISOString(), batchId: 'review' }), countDataOf(sec)).value;
+    const items = Object.entries(all.byId)
+      .filter(([id]) => pts[id] && areas.has(id))
+      .map(([id, r]) => ({ s: r.status, p: pts[id]!, bjd: all.meta[id]!.bjd }));
+    let best: { n: number; c: (typeof items)[number] } | null = null;
+    for (const c of items) {
+      const inW = items.filter((x) => Math.abs(x.p.lng - c.p.lng) < halfLng && Math.abs(x.p.lat - c.p.lat) < halfLat);
+      if (new Set(inW.map((x) => x.s)).size === 5 && (!best || inW.length > best.n)) best = { n: inW.length, c };
+    }
+    if (best)
+      return { budget, lng: best.c.p.lng, lat: best.c.p.lat, zoom, bjd: best.c.bjd, bjdName: dongNameOf(best.c.bjd) ?? best.c.bjd, tried, note: `화면 안 영역 단지 ${best.n}곳` };
+  }
+  return { budget: 200000, lng: 127.033, lat: 37.5095, zoom, bjd: '1168010800', bjdName: '논현동', tried, note: '다섯 색이 모이는 장면을 찾지 못해 P50 논현동 장면' };
 }
 
 /** P47 캡처·검사용: 시나리오 + 역 가까움·신축·대단지('꼭') */

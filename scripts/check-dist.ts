@@ -123,6 +123,9 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'propedia-map-config-middleware', why: '배경 키 개발 미들웨어(운영 빌드에 없어야 함)' },
   // P14 필지 조회 서버 함수: 개발 미들웨어·서버 코드·키 이름은 dist(브라우저 번들)에 없어야 한다
   { needle: 'propedia-parcel-at-middleware', why: '필지 조회 개발 미들웨어' },
+  // P51R WMS 그림 전달: 개발 미들웨어·서버가 부르는 브이월드 WMS 주소는 브라우저 번들에 없어야 한다(브라우저는 같은 출처 /api/wms만)
+  { needle: 'propedia-wms-middleware', why: 'WMS 그림 전달 개발 미들웨어' },
+  { needle: 'api.vworld.kr/req/wms', why: '브이월드 WMS 주소(서버 함수만 부른다 — 브라우저는 /api/wms)' },
   { needle: 'VWORLD_API_KEY', why: '브이월드 데이터 API 키 이름(서버 전용)' },
   { needle: 'VWORLD_DOMAIN', why: '브이월드 서비스 URL 환경 변수 이름(서버 전용)' },
   { needle: 'getLandUseAttr', why: '브이월드 토지 API 호출 코드(서버 전용)' },
