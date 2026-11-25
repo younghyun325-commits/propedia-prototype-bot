@@ -1312,6 +1312,7 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P50 2D 단지 영역(무늬 채우기 + 굵은 윤곽선 + 작은 기호 배지, 건물 윤곽 + 필지 경계) + P49 후속(단지 대표점 통일)** ← 완료(2026-11-25, 결정 D141~D148, push 0981eba) — 이후 단계는 V5_1_PLAN.md 번호
 - **P51 공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도) 연결** ← 완료(2026-11-25, 결정 D149~D154, 새 관문 없음) — 운영은 '준비 중'(FEATURES.wmsLayers false: 브이월드 WMS CORS 없음·운영 주소 키 미등록)
 - **P51R WMS 3종 운영 켜기 준비(같은 출처 그림 전달 /api/wms·실행 때 시험 그림 판정·basemap:check 전달 단계) + 정리(보고 파일 git 제외·다섯 무늬 흑백 캡처)** ← 완료(2026-11-25, 결정 D155~D159, 새 관문 없음) — 운영 도메인 등록(영현) 전에는 '준비 중'
+- **P51S 운영 WMS·필지 조회 실패 원인(국외 접속 제한) 확정과 서울 icn1 이전·진단 헤더, 파랑 무늬 굵은 가로 줄무늬** ← 완료(2026-11-26, 결정 D160~D165, 새 관문 없음) — 서울에서 브이월드에 닿지만 INCORRECT_KEY(키 서비스 URL 확인은 영현)
 - 다음: P52 조감도·평면도 · P53 공시지가 · P54 전체 점검 · P55 선택
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
@@ -2106,3 +2107,11 @@ B(D157): FEATURES.wmsLayers true, src/features/map/map/wmsProbe.ts(시험 그림
 C: basemap:check WMS 단계가 /api/wms로(판정 6가지 + 거절 시험 3가지), `.gitignore` docs/screens/review/*.md(INDEX.md 예외), 다섯 무늬 캡처(12억은 초록 0곳이라 25억·도곡동 줌 16 — 흑백에서 파랑 격자·초록 마름모 망은 선 각도로만 갈림).
 기대값을 고친 기존 테스트: p27-api-functions(함수 4개), p11-screens(fetch 자리 + wmsProbe), p51-wms-ready·p51-wms-url·p51-basemap-check·p51-auto-layers·p51-wms-layers(키 → 시험 결과·같은 출처 주소).
 verify 3회 통과(340.6·347.4·340.8초, 부하 1.4~2.1코어), 새 테스트 6파일 48개 30번 반복 실패 0, review:screens 전체 618단계 · 단계 예외 0 · 검사 실패 0(P51R 4건·캡처 5장), MCP bundleVersion 291fc360ba07 그대로, 신호등 기준값 그대로. 결정 D155~D159, 새 관문 없음.
+
+**2026-11-26 · P51S** — 운영 WMS·필지 조회 실패 원인과 서울 지역 이전, 파랑 무늬. 무인 실행. 시작: f68caec(= origin/main = origin/v3-mcp), 테스트 358파일/3,239, size 합계 579.46KB, mcp:check-remote 가운데 5.12초,
+운영 /api/wms 3종 502 upstream_error·/api/parcel-at unavailable, x-vercel-id `icn1::iad1`(함수가 미국). 커밋 1 64ae035: 진단 헤더 api/_lib/upstreamDiag.ts(region·build 늘, 실패에 upstream status·type·hint),
+`/api/wms` 사유 foreign_blocked 추가, httpFetcher가 진단 값(meta)을 채움, basemap:check WMS 줄에 진단 값, vercel.json **1안 함수별 regions icn1**(api/wms.ts·api/parcel-at.ts — Hobby에서도 받아들여짐, 배포 약 7분 뒤 `icn1::icn1`).
+**갈림길 C**: 서울에서는 브이월드가 XML 오류 INCORRECT_KEY로 답함(국외 제한은 풀림) → hint incorrect_key, 코드로 고치지 않음. 한국 IP에서 같은 키로 DOMAIN `https://propedia-prototype-mcp.vercel.app` 6/6 실패·스킴 없는 값 3/6 통과(반영 지연 또는 등록 형식),
+로컬 localhost 주소는 WMS 3/3·필지 조회 통과. MCP 가운데 4.67초(느려지지 않음). 커밋 2: 파랑 `stripes` 굵은 가로 줄무늬(선 2.5px·간격 10px = 빨강 사선 간격 5.66px의 1.77배), 흑백 캡처 docs/screens/p51s-*.png 3장
+(작은 영역에서 노랑 벽돌 ↔ 회색 점이 헷갈림 — 기록만). 끝: 테스트 365파일/3,297, size 579.47KB, verify 커밋 1 3번·커밋 2 4번 통과, review:screens 618단계 0·0(커밋 2 1회차는 새 캡처 단계가 debug=1 없이 지도 객체를 못 잡아 검사 실패 1 → 고쳐 다시 0·0),
+bundleVersion 291fc360ba07 그대로. 보고 docs/screens/review/REPORT_P51S.md. 결정 D160~D165, 새 관문 없음.

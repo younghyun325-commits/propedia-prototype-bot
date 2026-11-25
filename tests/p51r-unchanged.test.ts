@@ -28,7 +28,8 @@ describe('P51R 그대로', () => {
     let out: string;
     try {
       out = execSync(
-        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/config/fitPatterns.ts src/features/map/areas src/lib/areaSource.ts src/mcp',
+        // P51S D164: 파랑 무늬(fitPatterns.ts·patternImages.ts)는 tests/p51s-blue-stripes가 다른 네 무늬가 그대로인지 본다
+        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/features/map/areas/patternImages.ts"',
         { cwd: ROOT, encoding: 'utf8' },
       );
     } catch {

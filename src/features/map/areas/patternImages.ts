@@ -33,8 +33,9 @@ export function patternDistance(p: FitPattern, x: number, y: number): number {
       return near(x + y, T) / Math.SQRT2
     case 'diamond':
       return Math.min(near(x + y, T), near(x - y, T)) / Math.SQRT2
-    case 'grid':
-      return Math.min(near(x, T), near(y, T))
+    case 'stripes':
+      // P51S D164 굵은 가로 줄무늬(선 0°, 간격 = tile)
+      return near(y, T)
     case 'brick': {
       const h = T / 2
       const row = Math.floor(wrap(y, T) / h)

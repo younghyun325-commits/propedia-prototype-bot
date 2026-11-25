@@ -19,15 +19,16 @@ const alphaMask = (s: (typeof FIT_STATUSES)[number]) => {
 };
 
 describe('P50 무늬 정의', () => {
-  it('신호등별 무늬: 초록 마름모 망 · 파랑 격자 · 노랑 벽돌 · 빨강 사선 · 회색 점', () => {
-    expect(Object.fromEntries(FIT_STATUSES.map((s) => [s, FIT_PATTERNS[s].kind]))).toEqual({ green: 'diamond', blue: 'grid', yellow: 'brick', red: 'diagonal', gray: 'dots' });
+  // P51S D164: 파랑 격자 → 굵은 가로 줄무늬(stripes, 선 2.5px)
+  it('신호등별 무늬: 초록 마름모 망 · 파랑 굵은 가로 줄무늬 · 노랑 벽돌 · 빨강 사선 · 회색 점', () => {
+    expect(Object.fromEntries(FIT_STATUSES.map((s) => [s, FIT_PATTERNS[s].kind]))).toEqual({ green: 'diamond', blue: 'stripes', yellow: 'brick', red: 'diagonal', gray: 'dots' });
   });
-  it('타일 8~12px, 선 1~1.5px', () => {
+  it('타일 8~12px, 선 1~1.5px(파랑 굵은 줄무늬만 2.5px)', () => {
     for (const s of FIT_STATUSES) {
       expect(FIT_PATTERNS[s].tile).toBeGreaterThanOrEqual(8);
       expect(FIT_PATTERNS[s].tile).toBeLessThanOrEqual(12);
       expect(FIT_PATTERNS[s].line).toBeGreaterThanOrEqual(1);
-      expect(FIT_PATTERNS[s].line).toBeLessThanOrEqual(1.5);
+      expect(FIT_PATTERNS[s].line).toBeLessThanOrEqual(s === 'blue' ? 2.5 : 1.5);
     }
   });
   it('색 = colors.ts fitStatus(새 색 없음), 바탕 투명', () => {

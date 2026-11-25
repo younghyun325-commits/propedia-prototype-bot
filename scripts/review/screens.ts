@@ -36,6 +36,7 @@ import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
 import { WMS_PROBE_BBOX } from '../../src/features/map/map/wmsLayers';
 import { pickAreaSources } from '../../src/lib/areaSource';
+import { FIT_PATTERNS } from '../../src/config/fitPatterns';
 import { dongNameOf } from '../../src/domain/dongNames';
 
 /** P35 B-2 화면 검사용 빌드 폴더(npm run build:review) */
@@ -4415,7 +4416,8 @@ async function main(): Promise<void> {
           const st = JSON.parse(base) as { state: Record<string, unknown>; version: number };
           const rich = JSON.stringify({ ...st, state: { ...st.state, funding: { ...(st.state.funding as Record<string, unknown>), totalAssetsMan: five.budget }, conditionProfile: null } });
           await prep(rich, { fitLegendCollapsed: true, collapsed: { mapLeft: true, mapRight: true, appLeft: false, appRight: false } });
-          await open(`/?d=${five.bjd}&c=${five.lng.toFixed(5)},${five.lat.toFixed(5)}&z=${five.zoom}`, 1500);
+          // debug=1: 지도 객체 노출(MapView exposeMap — 화면은 그대로). P51S 작은 영역 확대가 영역 도형을 읽는다
+          await open(`/?d=${five.bjd}&c=${five.lng.toFixed(5)},${five.lat.toFixed(5)}&z=${five.zoom}&debug=1`, 1500);
           const t1 = Date.now();
           while (Number(await attr('data-fit-areas')) <= 0 && Date.now() - t1 < 20_000) await sleep(300);
           await sleep(800);
@@ -4425,7 +4427,49 @@ async function main(): Promise<void> {
           await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = 'grayscale(1)'; return true; })()`);
           await sleep(400);
           await snap('p51r-five-patterns-gray-1280.png', '같은 화면 흑백(지도 캔버스 grayscale(1)) — 다섯 무늬가 색 없이 구분되는지 사람이 본다');
+          // P51S D164 파랑 굵은 가로 줄무늬: 같은 장면을 docs/screens/p51s-*.png로 + 흑백에서 상태마다 화면 안 가장 작은 영역 하나를 3배로 잘라 한 장에
+          const P51S_DIR = path.join(ROOT, 'docs', 'screens');
+          const raw = async (clip?: { x: number; y: number; width: number; height: number; scale: number }) =>
+            ((await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, ...(clip ? { clip } : {}) })) as { data: string }).data;
+          fs.writeFileSync(path.join(P51S_DIR, 'p51s-five-patterns-gray-1280.png'), Buffer.from(await raw(), 'base64'));
+          const small = await evalJs<{ st: string; x: number; y: number; w: number; h: number; name: string }[]>(`(() => {
+            const m = window.__propediaMap; if (!m) return [];
+            const r = m.getCanvas().getBoundingClientRect();
+            const out = [];
+            for (const st of ['green', 'blue', 'yellow', 'red', 'gray']) {
+              const layers = ['parcel', 'building'].map((k) => 'fit-area-' + k + '-fill-' + st).filter((id) => m.getLayer(id));
+              if (!layers.length) continue;
+              let best = null;
+              for (const f of m.queryRenderedFeatures({ layers })) {
+                const g = f.geometry;
+                const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+                let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+                for (const p of polys) for (const c of p[0]) { const q = m.project(c); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+                const w = x1 - x0, h = y1 - y0;
+                if (w < 12 || h < 12 || x0 < 8 || y0 < 8 || x1 > r.width - 8 || y1 > r.height - 8) continue;
+                if (!best || w * h < best.w * best.h) best = { x: r.left + x0, y: r.top + y0, w, h, name: String((f.properties && f.properties.name) || '') };
+              }
+              if (best) out.push({ st, ...best });
+            }
+            return out; })()`);
+          const crops: { st: string; label: string; src: string }[] = [];
+          for (const c of small) {
+            const pad = 6;
+            const data = await raw({ x: c.x - pad, y: c.y - pad, width: c.w + pad * 2, height: c.h + pad * 2, scale: 3 });
+            const fp = FIT_PATTERNS[c.st as keyof typeof FIT_PATTERNS];
+            crops.push({ st: c.st, label: `${c.st} · ${fp.name} · 화면 ${Math.round(c.w)}×${Math.round(c.h)}px`, src: `data:image/png;base64,${data}` });
+          }
+          await evalJs(`(() => { const d = document.createElement('div'); d.id = 'p51s-zoom'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-wrap:wrap;gap:16px;padding:16px;overflow:hidden;align-content:flex-start;font:13px sans-serif;color:#111';
+            for (const c of ${JSON.stringify(crops)}) { const f = document.createElement('figure'); f.style.cssText = 'margin:0;max-width:400px'; const i = document.createElement('img'); i.src = c.src; i.style.cssText = 'display:block;max-width:400px;max-height:380px;border:1px solid #888'; const t = document.createElement('figcaption'); t.textContent = c.label; f.append(i, t); d.append(f); }
+            document.body.append(d); return true; })()`);
+          await sleep(500);
+          fs.writeFileSync(path.join(P51S_DIR, 'p51s-five-patterns-gray-small-zoom.png'), Buffer.from(await raw(), 'base64'));
+          await evalJs(`(() => { document.getElementById('p51s-zoom')?.remove(); return true; })()`);
+          shots.push({ file: '../p51s-five-patterns-gray-small-zoom.png', note: `흑백 작은 영역 3배: ${crops.map((c) => c.label).join(' / ')}`, overflow: false });
+          await combo('P51S 흑백 작은 영역 다섯 무늬', async () => (crops.length === 5 ? [] : [`잘라 낸 상태 ${crops.map((c) => c.st).join('·')}`]), crops.map((c) => c.st).join('·'));
           await evalJs(`(() => { const m = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (m) m.style.filter = ''; return true; })()`);
+          await sleep(400);
+          fs.writeFileSync(path.join(P51S_DIR, 'p51s-five-patterns-1280.png'), Buffer.from(await raw(), 'base64'));
           await combo('다섯 무늬 한 장면', async () => (['blue', 'gray', 'green', 'red', 'yellow'].every((c) => colors.includes(c)) ? [] : [`보이는 색 ${colors.join('·')}`]), `${five.budget / 10000}억 · ${colors.join('·')}`);
         });
       } finally {

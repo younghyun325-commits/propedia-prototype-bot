@@ -27,7 +27,8 @@ describe('P51 그대로', () => {
   it('판정·색·P50 영역은 P50c(0981eba)와 같다', () => {
     let out: string;
     try {
-      out = execSync('git diff --name-only 0981eba -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts', { cwd: ROOT, encoding: 'utf8' });
+      // P51S D164: 파랑 무늬 그리기(patternImages.ts)는 tests/p51s-blue-stripes가 본다
+      out = execSync('git diff --name-only 0981eba -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts ":(exclude)src/features/map/areas/patternImages.ts"', { cwd: ROOT, encoding: 'utf8' });
     } catch {
       return;
     }
