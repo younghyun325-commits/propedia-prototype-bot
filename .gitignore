@@ -6,6 +6,8 @@ dist-review
 .vite
 coverage
 data-src/raw/
+# P50 C-2 브이월드 연속지적도 원본 응답 캐시(fetch:parcels). 결과 public/data/gangnam/complex-parcels.json만 커밋
+data-src/raw/parcels/
 # P5: 5MB가 넘는 중간 결과는 저장소에 넣지 않는다(npm run fetch:gangnam으로 다시 만든다)
 data-src/derived/rents.json
 data-src/derived/rents-matched.json
@@ -18,6 +20,8 @@ data-src/manual/*
 !data-src/manual/renderings.yaml
 # P45 고시 "쉽게 말하면" 건별 원고(사람이 고치는 파일)
 !data-src/manual/gosi-plain.yaml
+# P50 C-2 필지 경계 눈 대조 제외 목록(사람이 고치는 파일)
+!data-src/manual/parcel-exclude.yaml
 # P36 고시 PDF에서 뽑은 글자 전체(쪽별 줄)는 넣지 않는다. 후보(<id>.extract.json)만 data-src/future/에 넣는다
 data-src/derived/gosi-text/
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋
