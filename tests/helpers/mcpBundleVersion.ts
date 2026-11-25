@@ -4,8 +4,10 @@
  * P47에서 다시 바뀌었다(역 가까움·신축·대단지 판정, 옛 역 id 받기, complex-station.json) — 9ba3b5fdc18f.
  * P48에서 다시 바뀌었다(D129 역 기준(m)을 링크·get_condition_form·build_condition_link·count_matching·send_conditions에 싣기).
  * P49에서 다시 바뀌었다(D139 get_complex facts_for_ai — 좋은 점·아쉬운 점 규칙표·계획대로 되면·평형 정보 요약, 자료 2개 더 읽음).
+ * P50에서 다시 바뀌었다(D146 get_complex 단지 대표점을 complex-points.json에서 — 앱 지도와 같은 점, 자료 1개 더 읽음).
  * src/domain·engine·lib를 고치면 build:mcp 뒤 이 값을 갱신한다.
  */
 export const MCP_BUNDLE_VERSION_P47 = '9ba3b5fdc18f';
 export const MCP_BUNDLE_VERSION_P48 = '67a9aa633a23';
-export const MCP_BUNDLE_VERSION = 'cdc799871f56';
+export const MCP_BUNDLE_VERSION_P49 = 'cdc799871f56';
+export const MCP_BUNDLE_VERSION = '99fe8523a0c6';

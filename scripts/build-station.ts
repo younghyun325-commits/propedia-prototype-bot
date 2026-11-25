@@ -11,6 +11,7 @@ import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { ComplexStationFileSchema } from '../src/data/station';
 import { pointInFeature } from '../src/features/map/map/focus';
 import { loadComplexPoints } from './lib/complexPoints';
+import { ComplexPointsFileSchema } from '../src/data/complexPoints';
 import { stationFile, type StationPoint } from './station/compute';
 import { STATION_CHIPS } from '../src/config/station';
 
@@ -27,9 +28,16 @@ function main() {
   const gu = readJson<{ features: Feature<Polygon | MultiPolygon>[] }>(path.join(ROOT, 'public', 'data', 'map', 'base', 'gangnam.geojson')).features;
   const inGu = (s: StationPoint) => gu.some((g) => pointInFeature([s.lon, s.lat], g));
   const outside = stations.filter((s) => !inGu(s));
-  const { points, noLocation } = loadComplexPoints(ROOT);
+  // P50 A(D146) 단지 대표점은 build:points 결과(complex-points.json — 앱·MCP와 같은 점)를 읽는다. 파일이 없으면 같은 함수로 계산
+  const PTS = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-points.json');
+  const pts = fs.existsSync(PTS) ? ComplexPointsFileSchema.parse(readJson(PTS)) : null;
+  const fromJoin = pts ? null : loadComplexPoints(ROOT);
+  const points = pts
+    ? Object.entries(pts.points).map(([complexId, p]) => ({ complexId, lon: p.lng, lat: p.lat }))
+    : fromJoin!.points.map((p) => ({ complexId: p.complexId, lon: p.lon, lat: p.lat }));
+  const noLocation = pts ? pts.no_location : fromJoin!.noLocation;
   const file = stationFile({
-    points: points.map((p) => ({ complexId: p.complexId, lon: p.lon, lat: p.lat })),
+    points,
     stations,
     outsideGu: outside.length > 0,
     source: {

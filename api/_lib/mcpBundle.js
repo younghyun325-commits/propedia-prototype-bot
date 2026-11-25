@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: cdc799871f56bf9e06501535a8e143be0254a27b473edba06a1863641d420441
+// inputs-sha256: 99fe8523a0c6c73f0a744b059e9822da09edccded553461c1547247889e6d35f
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -5099,7 +5099,8 @@ function complexFactsForAi(id, entries, data, opts2 = {}) {
     educationSources: data.files.education?.sources ?? null,
     regulation: { docId: docIdForRegulation(LAND_PERMIT_REG), asOf: reg?.asOf ?? null }
   });
-  const point = apt && apt.lat !== null && apt.lon !== null ? [apt.lon, apt.lat] : null;
+  const pp2 = data.points?.points[id];
+  const point = data.points ? pp2 ? [pp2.lng, pp2.lat] : null : apt && apt.lat !== null && apt.lon !== null ? [apt.lon, apt.lat] : null;
   const plan = planOutlook(point, data.future ?? null).map(
     (x) => x.kind === "pending" ? { name: x.name, kind: "pending", inside: x.inside, distance_m: x.distanceM, note: PLAN_OUTLOOK_COPY.pending } : {
       name: x.name,
@@ -5118,7 +5119,7 @@ function complexFactsForAi(id, entries, data, opts2 = {}) {
     undetermined: pc.undetermined,
     plan_outlook: plan,
     area_summary: (apt ? areaSummary({ bands: apt.area_bands ?? [], kapt: apt.source === "kapt" }) : null) ?? "평형 정보 없음",
-    point_basis: point ? "gis_building" : "none",
+    point_basis: point ? data.points ? data.points.points[id]?.source ?? "none" : "gis_building" : "none",
     note: FACTS_FOR_AI_NOTE
   };
 }
@@ -5305,7 +5306,9 @@ var MCP_DATA_FILES = {
   station: "gangnam/complex-station.json",
   // P49 D-2 get_complex facts_for_ai(계획대로 되면·평형 정보 요약) — vercel.json includeFiles 패턴 gangnam/*.json 안
   future: "gangnam/future-projects.json",
-  areas: "gangnam/complex-areas.json"
+  areas: "gangnam/complex-areas.json",
+  // P50 A(D146) 단지 대표점(앱 지도·build:station과 같은 점)
+  points: "gangnam/complex-points.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -5341,7 +5344,8 @@ var MCP_DATA_SCHEMAS = {
   buildings: z6.looseObject({ as_of: z6.string(), complexes: arr }),
   station: z6.looseObject({ basis: z6.literal("straight_line"), source: z6.looseObject({ title: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
   future: z6.looseObject({ projects: arr, pending: arr }),
-  areas: z6.looseObject({ period: z6.looseObject({ to: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) })
+  areas: z6.looseObject({ period: z6.looseObject({ to: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
+  points: z6.looseObject({ basis: z6.literal("join_complexes"), points: z6.record(z6.string(), z6.unknown()) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5386,6 +5390,7 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
     buildings: d.buildings,
     future: d.future,
     areas: d.areas,
+    points: d.points,
     today
   };
 }
@@ -5725,7 +5730,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "cdc799871f56" : "dev";
+var MCP_BUNDLE_VERSION = true ? "99fe8523a0c6" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

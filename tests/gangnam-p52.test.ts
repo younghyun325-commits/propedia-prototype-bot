@@ -532,6 +532,13 @@ describe('원칙: 좌표 출처', () => {
         expect((data as { coord_source?: string }).coord_source).toBe('source_xy_utmk');
         continue;
       }
+      // P50 D146: 단지 대표점 = S13 지도와 같은 joinComplexes 결과(원본 지도 단지 대표점 public/data/map 또는 GIS 건물 중심점) — 점마다 source로 출처를 적는다
+      if (path.basename(f) === 'complex-points.json') {
+        const pf = data as { basis?: string; points?: Record<string, { source?: string }> };
+        expect(pf.basis).toBe('join_complexes');
+        for (const p of Object.values(pf.points ?? {})) expect(['map_origin', 'gis_center']).toContain(p.source);
+        continue;
+      }
       for (const o of objectsWithLat(data)) {
         if ('reason' in o) continue; // stats.json 의심 목록(좌표를 쓰지 않은 값)
         n++;

@@ -25,6 +25,7 @@ import type { LinkEntry } from './conditionLink';
 import { dongCodeOf, dongNameOf, dongOptionList } from './dongNames';
 import type { FutureProjectsFile } from '../data/future';
 import type { ComplexAreasFile } from '../data/complexAreas';
+import type { ComplexPointsFile } from '../data/complexPoints';
 import { moneyFree, prosConsOf, type ProsConsLine } from './prosConsRules';
 import { planOutlook } from './planOutlook';
 import { areaSummary } from '../lib/areaInfoCopy';
@@ -43,6 +44,8 @@ export interface LinkCountData {
   /** P49 D-2 미래 사업(계획대로 되면)·평형 정보(매매 건수). 없으면 facts_for_ai의 그 칸이 빈 값 */
   future?: FutureProjectsFile | null;
   areas?: ComplexAreasFile | null;
+  /** P50 A(D146) 단지 대표점(앱 지도와 같은 점). 없으면 단지 GIS 건물 중심점 */
+  points?: ComplexPointsFile | null;
   /** 오늘(서울, YYYY-MM-DD) — 앱 화면이 쓰는 기준일과 같은 방식 */
   today: string;
 }
@@ -150,7 +153,7 @@ export interface AiPlanLine {
   kind: 'ready' | 'pending';
   project_kind?: string;
   inside: boolean;
-  /** 단지 위치(공동주택 단지 GIS 건물 중심점)에서 구역 경계까지 직선(m, 10m 단위), 안이면 0 */
+  /** 단지 대표점(P50 complex-points.json — 앱 지도와 같은 점)에서 구역 경계까지 직선(m, 10m 단위), 안이면 0 */
   distance_m: number;
   stage?: string;
   numbers?: { text: string; page: number; source: string | null }[];
@@ -163,8 +166,8 @@ export interface FactsForAi {
   undetermined: string[];
   plan_outlook: AiPlanLine[];
   area_summary: string;
-  /** 단지 위치 기준(앱 지도 점은 원본 지도 필지 대표점이라 1km 경계 근처 몇 곳은 앱과 다를 수 있음) */
-  point_basis: 'gis_building' | 'none';
+  /** 단지 위치 기준(P50: 앱 지도와 같은 complex-points.json — map_origin 원본 지도 단지 대표점 · gis_center GIS 건물 중심점) */
+  point_basis: 'map_origin' | 'gis_center' | 'gis_building' | 'none';
   note: string;
 }
 
@@ -202,7 +205,15 @@ export function complexFactsForAi(
     educationSources: data.files.education?.sources ?? null,
     regulation: { docId: docIdForRegulation(LAND_PERMIT_REG), asOf: reg?.asOf ?? null },
   });
-  const point = apt && apt.lat !== null && apt.lon !== null ? ([apt.lon, apt.lat] as const) : null;
+  // P50 A(D146) 앱 지도와 같은 대표점(complex-points.json). 파일이 없을 때만 단지 GIS 건물 중심점
+  const pp = data.points?.points[id];
+  const point = data.points
+    ? pp
+      ? ([pp.lng, pp.lat] as const)
+      : null
+    : apt && apt.lat !== null && apt.lon !== null
+      ? ([apt.lon, apt.lat] as const)
+      : null;
   const plan = planOutlook(point, data.future ?? null).map((x): AiPlanLine =>
     x.kind === 'pending'
       ? { name: x.name, kind: 'pending', inside: x.inside, distance_m: x.distanceM, note: PLAN_OUTLOOK_COPY.pending }
@@ -223,7 +234,7 @@ export function complexFactsForAi(
     undetermined: pc.undetermined,
     plan_outlook: plan,
     area_summary: (apt ? areaSummary({ bands: apt.area_bands ?? [], kapt: apt.source === 'kapt' }) : null) ?? '평형 정보 없음',
-    point_basis: point ? 'gis_building' : 'none',
+    point_basis: point ? (data.points ? (data.points.points[id]?.source ?? 'none') : 'gis_building') : 'none',
     note: FACTS_FOR_AI_NOTE,
   };
 }
