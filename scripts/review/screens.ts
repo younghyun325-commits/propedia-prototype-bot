@@ -5363,7 +5363,7 @@ async function main(): Promise<void> {
       const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
       const text = (sel: string) => evalJs<string>(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
       /** 저장값: 빈 섹션 + 예산(만 원) + 목적 + 활용 방식 */
-      const stateOf = (purpose: string, use: string, budgetMan: number | null) =>
+      const stateOf = (purpose: string, use: string, budgetMan: number | null, purposeAnswers?: Record<string, Record<string, unknown>>) =>
         JSON.stringify({
           state: {
             analysisId: 'review-p56',
@@ -5375,6 +5375,7 @@ async function main(): Promise<void> {
             pathTouchedByUser: true,
             listing: { assetTypes: ['apartment'], use },
             ...(budgetMan ? { funding: { totalAssetsMan: budgetMan } } : {}),
+            ...(purposeAnswers ? { purposeAnswers: { first_home: {}, move_up: {}, remote_investor: {}, ...purposeAnswers } } : {}),
           },
           version: ANALYSIS_STORE_VERSION,
         });
@@ -5418,8 +5419,8 @@ async function main(): Promise<void> {
       };
       const budgetOfCard = async () =>
         (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === 'inspector-complex').map((m) => netChars(m))[0] ?? 0;
-      // 캡처 3장(원정 투자자 카드 · 세 장 비교 · 압구정 동 고시) — 무주택·갈아타기 카드는 세 장 비교 그림에만 들어간다
-      const PLANNED = 2;
+      // 캡처 7장(원정 투자자 카드 · 세 장 비교 · 압구정 동 고시 · 더 알려 주기 4장) — 무주택·갈아타기 카드는 세 장 비교 그림에만 들어간다
+      const PLANNED = 6;
       const tops: string[] = [];
       const cardTexts: string[] = [];
       for (const [p, use] of [
@@ -5481,6 +5482,59 @@ async function main(): Promise<void> {
         const has = await waitFor('[data-testid="purpose-rule"][data-id="reg_dong_notice"]', 5000);
         await evalJs(`document.querySelector('[data-testid="purpose-rule"][data-id="reg_dong_notice"]')?.scrollIntoView({ block: 'center' }); true`);
         await snap('p56-dong-notice-apgujeong-1280.png', '압구정동 한양7 — "이 동에 걸린 고시" 항목(근거 = 그 동 고시 원문 링크)', [...(ok ? [] : ['카드가 열리지 않음']), ...(has ? [] : ['동 고시 항목이 없음'])]);
+      });
+      // P56 2장 "더 알려 주기"(은마, 예산 25억): 펼친 입력 영역 · 답한 뒤 "내 답 반영"
+      const followUp = async (opts: { file: string; note: string; purpose: string; use: string; answers?: Record<string, Record<string, unknown>>; openArea: boolean; scrollTo: string; expect: string[] }) =>
+        step(`P56 ${opts.file.replace(/^p56-|-1280\.png$/g, '')}`, async () => {
+          const ok = await openCard(stateOf(opts.purpose, opts.use, 250000, opts.answers), EUNMA);
+          await click('[data-testid="dash-sec-purpose-head"]');
+          await waitFor('[data-testid="purpose-rule"]', 10_000);
+          if (opts.openArea) {
+            await click('[data-testid="followup-toggle"]');
+            await waitFor('[data-testid="followup-area"]', 5000);
+          }
+          await evalJs(`document.querySelector(${JSON.stringify(opts.scrollTo)})?.scrollIntoView({ block: 'center' }); true`);
+          const missing: string[] = [];
+          for (const sel of opts.expect) if (!(await waitFor(sel, 3000))) missing.push(`${sel} 없음`);
+          await snap(opts.file, opts.note, [...(ok ? [] : ['카드가 열리지 않음']), ...missing]);
+        });
+      await followUp({
+        file: 'p56-followup-remote-1280.png',
+        note: '원정 투자자 "더 알려 주기" 펼침(답 없음) — 집 수·직접 살 계획, 안내 한 줄',
+        purpose: 'remote_investor',
+        use: 'jeonse',
+        openArea: true,
+        scrollTo: '[data-testid="followup-area"]',
+        expect: ['[data-testid="followup-ri_home_count"]', '[data-testid="followup-ri_live_plan"]', '[data-testid="followup-note"]'],
+      });
+      await followUp({
+        file: 'p56-followup-remote-answered-1280.png',
+        note: '집 1채 · 직접 살 계획 없음으로 답한 뒤 — 규칙 목록의 "내 답 반영" 표시',
+        purpose: 'remote_investor',
+        use: 'jeonse',
+        answers: { remote_investor: { ri_home_count: '1', ri_live_plan: 'none' } },
+        openArea: false,
+        scrollTo: '[data-testid="purpose-rule-variant"]',
+        expect: ['[data-testid="purpose-rule-variant"]'],
+      });
+      await followUp({
+        file: 'p56-followup-move-up-1280.png',
+        note: '갈아타기 지금 집 산 때(연·월) 입력 — 화면에만, 바깥으로는 "입력함"',
+        purpose: 'move_up',
+        use: 'live',
+        answers: { move_up: { mu_bought_when: { year: 2019, month: 5 }, mu_sell_plan: 'has' } },
+        openArea: true,
+        scrollTo: '[data-testid="followup-area"]',
+        expect: ['[data-testid="followup-mu_bought_when-year"]', '[data-testid="followup-mu_bought_when-month"]'],
+      });
+      await followUp({
+        file: 'p56-followup-first-home-1280.png',
+        note: '무주택 질문 — 생애 첫 집·함께 사는 가족',
+        purpose: 'first_home',
+        use: 'live',
+        openArea: true,
+        scrollTo: '[data-testid="followup-area"]',
+        expect: ['[data-testid="followup-fh_first_purchase"]', '[data-testid="followup-fh_household_no_home"]'],
       });
       const bad = combos.filter((c) => c.problems.length);
       const md = [

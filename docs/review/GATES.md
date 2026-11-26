@@ -471,6 +471,11 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - 고친 뒤 `npm run check:persona-rules`(형식·숫자·금지어·도메인)와 `npm run check:release -- --preview`로 풀렸는지 본다. 숫자(세율·기간)를 넣고 싶으면 확인한 원문 조항과 함께 알려 준다(지금은 숫자를 쓰지 않음).
 - **P55부터 검사 대상에 `data/rules/type-lenses.yaml`도 들어간다(D189)**: 유형 칩 설명 3개(허가구역 밖·정비사업 진행 단지·오피스텔) + 경매 안내 카드 문장 1개, 모두 확인 전.
   확인 대상 합계 = persona-rules.yaml 문장 있는 규칙 7개(× 세 목적 문장 21개) + type-lenses.yaml 4개. 방법은 같다(링크 열기 → 문장 대조 → `verified: true`·`checked_on`). 약 20분 더.
+- **P56부터 확인 대상이 더 늘었다**:
+  - `reg_dong_notice`(이 동에 걸린 고시, D192): 세 목적 같은 문장 3개. 근거는 그 동 고시의 원문 링크(카드에서는 그 동 고시가 먼저).
+  - `my_case_variants`(D196): "더 알려 주기" 답에 따라 바뀌는 문장 11개(`reg_land_permit` 3 · `tax_acquisition_count` 6 · `loan_limit` 2). 확인할 때 조건(`when`)과 문장이 함께 맞는지 본다.
+  - **총 39문장** = persona-rules.yaml 기본 문장 24(규칙 8개) + 답 조건 문장 11 + type-lenses.yaml 4. `npm run check:persona-rules`가 "H-57 확인 대상 문장" 줄에 이 수를 출력한다.
+  - 걸리는 시간: 약 90~110분(기본 문장 규칙마다 약 5분 × 8 = 40분, 답 조건 문장 11개 × 약 3분 = 35분, 유형 칩 설명 20분). 한 번에 다 볼 필요는 없다 — 규칙 하나를 확인하면 그 규칙의 `verified: true`(기본 문장과 답 조건 문장을 함께 확인한 뒤).
 
 ## H-58 경매 정보 쓰는 방법(P52 문서 등록 · 계획서 v5.2 3-4절의 "H-56")
 

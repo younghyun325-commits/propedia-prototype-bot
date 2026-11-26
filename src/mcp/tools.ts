@@ -32,6 +32,7 @@ import { FACTS_FOR_AI_TOOL_LINE } from '../lib/prosConsCopy';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../domain/purpose';
 import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
+import { QUESTION_KEYS, factValuesOf, type AnswerFacts, type QuestionKey } from '../domain/purposeAnswers';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -83,6 +84,11 @@ export const TYPE_LENS_TOOL_LINE =
   "'pref.in_redevelopment'(정비사업 진행 단지 — 단지 대표점이 계획 사업 구역 안), 'pref.officetel_only'(오피스텔 — 집 종류가 오피스텔). " +
   OFFICETEL_USE_UNKNOWN;
 
+/** P56 3-3 get_complex answers 한 줄(지시 문장 그대로) */
+export const ANSWERS_TOOL_LINE = 'answers는 사용자가 직접 답한 것만 넣고 추측하지 마세요.';
+/** P56 get_complex answers 설명(범주만·판정 그대로) */
+export const ANSWERS_COMPLEX_LINE = `목적과 함께 answers(사용자가 앱 "더 알려 주기"에 답한 범주 답 — 예/아니요/모름, 집 수 구간, 있음/없음, 지금 집 산 시점은 "entered" | "unknown"만)를 주면 purpose_view 규칙 문장을 그 답에 맞춰 바꾸고 variant_applied를 붙여요. 판정 결과는 바뀌지 않습니다. ${ANSWERS_TOOL_LINE}`;
+
 /** P54 get_complex 목적 한 줄 */
 export const PURPOSE_COMPLEX_LINE =
   '목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.';
@@ -107,7 +113,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -131,6 +137,16 @@ const FieldInput = z.strictObject({
 export const FieldsInputSchema = z.record(z.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, '항목이 너무 많아요');
 /** P53 목적(선택, 4종). unset이면 링크에 넣지 않는다 */
 export const PurposeInputSchema = z.enum(PURPOSES).describe('사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요');
+/**
+ * P56 D195 get_complex answers(선택): "더 알려 주기" 범주 답만(질문 키는 domain/purposeAnswers D194 표). 지금 집 산 때는 "entered" | "unknown"만 —
+ * 연·월 값은 받지 않는다(형식 오류). 답은 문장(my_case_variants)만 고르고 판정은 바꾸지 않는다.
+ */
+export const AnswersInputSchema = z
+  .strictObject(
+    Object.fromEntries(QUESTION_KEYS.map((k) => [k, z.enum(factValuesOf(k) as [string, ...string[]]).optional()])) as Record<QuestionKey, z.ZodOptional<z.ZodEnum<Record<string, string>>>>,
+  )
+  .describe(`${ANSWERS_TOOL_LINE} 질문 키: ${QUESTION_KEYS.join(', ')}`);
+export type AnswersInput = z.infer<typeof AnswersInputSchema>;
 export const BjdInputSchema =z.string().regex(/^\d{10}$/, '법정동 코드는 숫자 10자리예요');
 export const ComplexIdInputSchema = z.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, '단지 id 형식이 아니에요');
 
@@ -238,7 +254,7 @@ export function countMatching(fields: FieldsInput, dong: string | null, data: Li
 /** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호) */
 export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
-export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose): ComplexOut {
+export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: '이 id의 단지를 찾지 못했어요' };
   const { entries, dropped, stationM } = fieldsToEntries(fields);
@@ -257,6 +273,8 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
       file: data.persona ?? null,
       use: listingUse(c.sections),
       prefLabel: (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid,
+      // P56 범주 답(검사를 거친 값만 — 연·월 없음)
+      answers: answers ? (Object.fromEntries(Object.entries(answers).filter(([, v]) => typeof v === 'string')) as AnswerFacts) : undefined,
     }),
   );
   return { ...base, facts_for_ai: pv ? { ...facts, purpose_view: pv } : facts, dropped };

@@ -116,6 +116,9 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       - 바꾼 뒤 `npm run check:persona-rules`·`npm run check:release -- --preview`로 확인한다(결과 파일 public/data/persona-rules.json은 build·dev가 다시 만든다).
       **P55부터**: `data/rules/type-lenses.yaml`도 확인 대상(규칙 4개 — 허가구역 밖·정비사업 진행 단지·오피스텔 칩 설명 + 경매 안내 카드 문장). 같은 방법, 약 20분 더.
       확인 대상 합계: persona-rules.yaml 7개(세 목적 문장 21개) + type-lenses.yaml 4개 = 11개 항목, 약 55~65분.
+      **P56부터(2026-11-26)**: 규칙 1개(`reg_dong_notice` 이 동에 걸린 고시, 세 목적 같은 문장)와 답에 따라 바뀌는 문장 11개(`my_case_variants` — `reg_land_permit` 3·`tax_acquisition_count` 6·`loan_limit` 2)가 더해졌다.
+      **확인 대상 총 39문장** = persona-rules.yaml 기본 문장 24(규칙 8개) + 답 조건 문장 11 + type-lenses.yaml 4. 약 90~110분(나눠서 해도 됨 — 규칙 하나씩 `verified: true`).
+      답 조건 문장은 `when`(어떤 답일 때)과 문장을 함께 본다. 수는 `npm run check:persona-rules`의 "H-57 확인 대상 문장" 줄.
 
 ## 2. 배포 후 가능
 

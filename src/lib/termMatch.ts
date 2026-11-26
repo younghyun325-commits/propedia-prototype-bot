@@ -23,6 +23,8 @@ const TERM_RE = new RegExp(NAMES.map((n) => escapeRe(n.name)).join('|'), 'g');
 /** '줌'은 "보여 줌"처럼 동사 끝(…해 줌)과 겹쳐서, 앞이 '[여해어워와] '이면 용어로 보지 않는다 */
 function skip(name: string, text: string, start: number): boolean {
   if (name === '줌') return /[여해어워와]\s$/.test(text.slice(Math.max(0, start - 2), start));
+  // P56 '세대'(함께 사는 가족)는 "세대수"·"5,893세대"(집 수를 세는 단위)와 겹쳐서, 뒤가 '수'이거나 앞이 숫자면 용어로 보지 않는다
+  if (name === '세대') return text.charAt(start + name.length) === '수' || /[\d,]\s?$/.test(text.slice(Math.max(0, start - 2), start));
   return false;
 }
 

@@ -25,6 +25,22 @@ export const PURPOSE_VIEW_COPY = {
   summaryLabel: '한 줄 요약',
   /** P56 D190 카드 맨 위 요약의 확인 전 점 툴팁 */
   unverifiedDot: '확인 전 규칙이 들어 있어요',
+  /** P56 3-1 답에 따라 바뀐 문장 표시 */
+  variantMark: '내 답 반영',
+} as const;
+
+/** P56 2-1·2-2 "더 알려 주기" 문구 */
+export const FOLLOW_UP_COPY = {
+  open: '이걸 알려 주시면 설명이 더 정확해져요',
+  change: (n: number) => `내 답 바꾸기 (답한 질문 ${n}개)`,
+  note: '답은 이 기기에만 저장돼요. 공유 링크에는 들어가지 않아요.',
+  clear: '지우기',
+  year: '연도',
+  month: '월',
+  pickYear: '연도 고르기',
+  pickMonth: '월 고르기',
+  unknown: '모름',
+  areaLabel: '더 알려 주기',
 } as const;
 
 /** P54 3-2 한 줄 요약 틀(D184) — 위에서부터 처음 맞는 줄 하나. 9번(그 밖)은 상자를 보이지 않는다 */

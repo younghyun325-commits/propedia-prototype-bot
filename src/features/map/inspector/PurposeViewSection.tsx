@@ -26,6 +26,7 @@ import { Line, NumText } from './ProsConsSection'
 import { setCondition } from '../../../lib/conditionProfileStore'
 import { openConditionPanel } from '../../../lib/conditionUiStore'
 import { TYPE_LENS_COPY } from '../../../lib/typeLensCopy'
+import PurposeFollowUp from './PurposeFollowUp'
 import { SQUEEZE_MAX, useCardProsCons, useCardPurpose, useCardPurposeView, type Squeeze } from './purposeViewData'
 
 /** P55 3-5 규칙 ↔ 유형 칩 */
@@ -124,6 +125,12 @@ function RuleRow({ it, n, trace, result }: { it: PurposeRuleItem; n: number; tra
         <p className="rounded-control bg-surface p-1 text-ink" data-testid="purpose-rule-mycase">
           <span className="mr-1 font-semibold">{C.myCaseLead}</span>
           <TermText text={it.myCase} />
+          {/* P56 3-1 답에 따라 바뀐 문장 */}
+          {it.variantApplied && (
+            <span className="ml-1 rounded-chip border border-brand-indigo px-1 text-brand-indigo" data-testid="purpose-rule-variant">
+              {C.variantMark}
+            </span>
+          )}
         </p>
       )}
       {LENS_OF_RULE[it.id] && (
@@ -224,6 +231,8 @@ function Body({ result, trace, facts, complexId, point }: { result: FitResult; t
           </div>
         )}
       </div>
+      {/* P56 2-1 "더 알려 주기"(안내 한 줄 바로 위, 탭 미선택이면 없음) */}
+      <PurposeFollowUp purpose={tab} />
       <p className="text-xs text-ink-muted" data-testid="purpose-footer">
         {C.footer}
       </p>

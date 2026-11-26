@@ -51,10 +51,21 @@ export const PersonaSourceSchema = z.strictObject({
 });
 export type PersonaSource = z.infer<typeof PersonaSourceSchema>;
 
+/**
+ * P56 D196 답에 따라 바뀌는 문장: 목적 → [{ when: {질문 키: 값 | [값…]}, text }]. 조건이 맞는 첫 항목을 쓴다(domain/purposeAnswers pickVariant).
+ * 키·값 목록은 domain/purposeAnswers(D194 표) — 검사 스크립트가 확인한다.
+ */
+export const MyCaseVariantSchema = z.strictObject({
+  when: z.record(z.string(), z.union([z.string(), z.array(z.string()).min(1)])),
+  text: z.string().min(1),
+});
+export type MyCaseVariantRaw = z.infer<typeof MyCaseVariantSchema>;
+
 export const PersonaRuleSchema = z.strictObject({
   id: z.string().min(1),
   order: z.record(z.string(), z.unknown()),
   my_case: z.record(z.string(), z.unknown()),
+  my_case_variants: z.record(z.string(), z.array(MyCaseVariantSchema)).optional(),
   sources: z.array(PersonaSourceSchema),
   verified: z.boolean(),
   checked_on: z.string().nullable(),
@@ -78,6 +89,8 @@ export const PersonaRulesFileSchema = z.strictObject({
       id: z.string(),
       order: z.record(z.string(), z.number().int().positive()),
       my_case: z.record(z.string(), z.string()),
+      /** P56 목적별 답 조건 문장(없으면 키 없음) */
+      my_case_variants: z.record(z.string(), z.array(MyCaseVariantSchema)).optional(),
       sources: z.array(PersonaSourceSchema),
       verified: z.boolean(),
       checked_on: z.string().nullable(),

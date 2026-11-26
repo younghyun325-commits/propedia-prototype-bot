@@ -30,6 +30,16 @@ import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
 import { DEFAULT_PURPOSE, normalizePurpose, type Purpose } from '../domain/purpose';
 import {
+  answerOk,
+  cleanPurposeAnswers,
+  emptyPurposeAnswers,
+  questionOf,
+  type PurposeAnswers,
+  type QuestionKey,
+  type SetPurposeKey,
+  type StoredAnswer,
+} from '../domain/purposeAnswers';
+import {
   addFavoriteTo,
   removeFavoriteFrom,
   reorderIn,
@@ -405,6 +415,13 @@ export interface AnalysisState extends AnalysisSections {
   /** 목적만 바꾼다(활용 방식 미리 고르기는 lib/purposeStore setPurposeWithPreselect) */
   setPurpose: (p: Purpose) => void;
   markPathTouched: () => void;
+  /**
+   * P56 D194 목적별 "더 알려 주기" 답(목적마다 따로 — 목적을 바꿨다 돌아와도 남음). **이 기기에만** — 공유 링크·조건 프로필에 넣지 않는다.
+   * 판정·경로·칩을 바꾸지 않는다(문장만 고름, domain/purposeAnswers).
+   */
+  purposeAnswers: PurposeAnswers;
+  /** 답 하나 넣기(null = 지우기). 틀린 키·값이면 아무것도 안 바꾸고 false */
+  setPurposeAnswer: (p: SetPurposeKey, key: QuestionKey, value: StoredAnswer | null) => boolean;
 }
 
 // P41 B-3: 기본값·읽기 도우미는 store/sections.ts(순수, 서버 함수도 씀)에 두고 여기서 다시 내보낸다
@@ -441,8 +458,18 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번). v15(P53 D177): 목적 purpose(옛 값은 unset)·pathTouchedByUser(옛 활용 방식이 기본값과 다르면 true) */
-export const ANALYSIS_STORE_VERSION = 15;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번). v15(P53 D177): 목적 purpose(옛 값은 unset)·pathTouchedByUser(옛 활용 방식이 기본값과 다르면 true). v16(P56 D194): purposeAnswers(옛 값은 빈 객체, 틀린 값은 조용히 버림) */
+export const ANALYSIS_STORE_VERSION = 16;
+
+/** 오늘(연·월) — 지금 집 산 때 범위 검사(미래 연·월 불가) */
+export function thisYearMonth(now: Date = new Date()): { year: number; month: number } {
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
+
+/** P56 v15 → v16: 옛 값은 빈 객체. v16 이상도 형식을 정리(틀린 목적·질문 키·답 종류는 조용히 버림 — 경고 띠 없음) */
+export function migratePurposeAnswersV16(state: Loose, version: number, today = thisYearMonth()): PurposeAnswers {
+  return version < 16 ? emptyPurposeAnswers() : cleanPurposeAnswers(state.purposeAnswers, today);
+}
 
 /** P53 v14 → v15: 목적은 unset, 활용 방식이 기본값(실거주)과 다르면 사용자가 고른 것으로 본다. v15 이상은 형식만 정리(틀린 목적 → unset, 조용히) */
 export function migratePurposeV15(state: Loose, version: number): { purpose: Purpose; pathTouchedByUser: boolean } {
@@ -559,6 +586,7 @@ export function migrateAnalysisState(
   return {
     ...out,
     ...migratePurposeV15(out, version),
+    purposeAnswers: migratePurposeAnswersV16(out, version),
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
@@ -767,6 +795,19 @@ export const useAnalysisStore = create<AnalysisState>()(
       markPathTouched: () => {
         if (!get().pathTouchedByUser) set({ pathTouchedByUser: true });
       },
+      purposeAnswers: emptyPurposeAnswers(),
+      setPurposeAnswer: (p, key, value) => {
+        const q = questionOf(key);
+        if (!q || q.purpose !== p) return false;
+        if (value !== null && !answerOk(key, value, thisYearMonth())) return false;
+        set((s) => {
+          const row = { ...s.purposeAnswers[p] };
+          if (value === null) delete row[key];
+          else row[key] = typeof value === 'string' ? value : { year: value.year, month: value.month };
+          return { purposeAnswers: { ...s.purposeAnswers, [p]: row } };
+        });
+        return true;
+      },
       toggleContact: (complexKey, brokerId) =>
         set((s) => ({
           contactPlan: toggleContactIn(s.contactPlan, complexKey, brokerId, new Date().toISOString()),
@@ -817,6 +858,7 @@ export const useAnalysisStore = create<AnalysisState>()(
           conditionProfile: freshConditionProfile(),
           purpose: DEFAULT_PURPOSE,
           pathTouchedByUser: false,
+          purposeAnswers: emptyPurposeAnswers(),
         }),
       saveRecent: (now = Date.now()) => {
         const s = get();
@@ -867,6 +909,7 @@ export const useAnalysisStore = create<AnalysisState>()(
         conditionProfile: s.conditionProfile,
         purpose: s.purpose,
         pathTouchedByUser: s.pathTouchedByUser,
+        purposeAnswers: s.purposeAnswers,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>

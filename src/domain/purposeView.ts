@@ -20,6 +20,7 @@ import type { UseKind } from '../store/analysis';
 import type { RegulationsFile } from '../data/regulations';
 import { insideProjectOf, type PlanOutlookItem } from './planOutlook';
 import type { DongNotice } from './dongNotices';
+import { pickVariant, type AnswerFacts } from './purposeAnswers';
 import { sourceDomainOk } from '../data/personaRules';
 import { PROS_CONS_RULE_IDS, type ProsCons, type ProsConsLine } from './prosConsRules';
 import { PURPOSE_VIEW_COPY as C, PURPOSE_VIEW_NOTE, SUMMARY_TEMPLATE_TEXT, summarySecond } from '../lib/purposeViewCopy';
@@ -96,8 +97,10 @@ export interface PurposeRuleItem {
   line: ProsConsLine | null;
   /** 이 단지 사실 한 줄(정비 사업 이름·단계) */
   note: string | null;
-  /** "내 조건에서는 →"(목적이 있을 때만, 비어 있으면 null) */
+  /** "내 조건에서는 →"(목적이 있을 때만, 비어 있으면 null). P56 답에 맞는 my_case_variants가 있으면 그 문장 */
   myCase: string | null;
+  /** P56 3-1 답에 따라 바뀐 문장인가("내 답 반영" 표시) */
+  variantApplied: boolean;
   verified: boolean;
   sources: PersonaSource[];
 }
@@ -138,13 +141,17 @@ export function orderedRules(
   applicable: ReadonlyMap<string, ApplicableRule>,
   file: PersonaRulesFile | null | undefined,
   prefLabel: (prefId: string) => string,
+  answers?: AnswerFacts,
 ): PurposeRuleItem[] {
   const byId = ruleById(file);
   const item = (id: string, withCase: boolean): PurposeRuleItem => {
     const r = byId.get(id);
     const a = applicable.get(id)!;
     const meta = isSplit(id) ? SPLIT_RULE_META[id] : { category: '조건' as const, glossaryId: null };
-    const mc = withCase && purpose !== 'unset' ? (r?.my_case[purpose] ?? null) : null;
+    const base = withCase && purpose !== 'unset' ? (r?.my_case[purpose] ?? null) : null;
+    // P56 3-1 그 목적의 답에 맞는 첫 variant(없으면 기본 문장)
+    const v = withCase && purpose !== 'unset' ? pickVariant(r?.my_case_variants?.[purpose], answers) : null;
+    const mc = v ? v.text : base;
     return {
       id,
       name: ruleName(id, prefLabel),
@@ -153,6 +160,7 @@ export function orderedRules(
       line: a.line,
       note: a.note,
       myCase: mc && mc.trim() ? mc : null,
+      variantApplied: !!v,
       verified: r?.verified ?? false,
       // P56 D192 동 단위 고시는 그 동 고시의 저장소 원문 링크(허용 도메인만)를 먼저
       sources: [
@@ -232,8 +240,10 @@ export function purposeViewOf(args: {
   file: PersonaRulesFile | null | undefined;
   use: UseKind;
   prefLabel: (prefId: string) => string;
+  /** P56 그 목적의 "더 알려 주기" 범주 답(문장만 고름 — 판정·요약 틀은 그대로) */
+  answers?: AnswerFacts;
 }): PurposeView {
-  const items = orderedRules(args.purpose, applicableRules(args.prosCons, args.facts), args.file, args.prefLabel);
+  const items = orderedRules(args.purpose, applicableRules(args.prosCons, args.facts), args.file, args.prefLabel, args.answers);
   return { purpose: args.purpose, items, summary: summaryTemplateOf(args.purpose, args.result, items, args.use) };
 }
 
@@ -246,7 +256,7 @@ export const MCP_MAX_RULES = 9;
 export interface McpPurposeView {
   purpose: Exclude<Purpose, 'unset'>;
   summary_template_id: SummaryTemplateId | null;
-  ordered_rules: { id: string; name: string; applies: true; my_case: string | null; verified: boolean; sources: string[] }[];
+  ordered_rules: { id: string; name: string; applies: true; my_case: string | null; variant_applied: boolean; verified: boolean; sources: string[] }[];
   note: string;
 }
 export function mcpPurposeView(view: PurposeView): McpPurposeView | null {
@@ -259,6 +269,7 @@ export function mcpPurposeView(view: PurposeView): McpPurposeView | null {
       name: i.name,
       applies: true as const,
       my_case: i.myCase,
+      variant_applied: i.variantApplied,
       verified: i.verified,
       sources: i.sources.map((s) => s.url),
     })),

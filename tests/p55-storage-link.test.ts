@@ -16,8 +16,8 @@ beforeEach(() => {
 });
 
 describe('P55 유형 칩 저장·링크', () => {
-  it('저장 버전 v15 그대로, 섹션 conditions.preferences에 코드가 들어감', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(15);
+  it('저장 버전은 P55에서 v15 그대로였다(P56에서 목적별 답으로 16), 섹션 conditions.preferences에 코드가 들어감', () => {
+    expect(ANALYSIS_STORE_VERSION).toBe(16);
     for (const id of TYPE_LENS_IDS) expect(setCondition(`pref.${id}`, { selected: true, level: 'must' }, 'user', 'panel')).toBe(true);
     expect(useAnalysisStore.getState().conditions.preferences).toEqual(expect.arrayContaining([...TYPE_LENS_IDS]));
     setCondition('pref.officetel_only', { selected: false, level: 'must' }, 'user', 'panel');

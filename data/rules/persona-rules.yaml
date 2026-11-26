@@ -5,6 +5,8 @@
 # - 'regulation'은 신호등 판정용(D180)이라 order가 없습니다(카드 "나에게 중요한 것"에는 쪼갠 규칙 reg_* 가 대신 나옵니다).
 # - my_case가 비어 있는 규칙(가격·평형대·선호 조건)은 카드에 기존 설명을 그대로 씁니다.
 # - sources: 공식 기관 페이지(허용 도메인은 src/data/personaRules.ts SOURCE_DOMAINS). found_on = 웹 검색으로 찾은 날, 저장소에 있던 링크는 null.
+# - P56 D196 my_case_variants: 목적 → [{ when: {질문 키: 값}, text }]. "더 알려 주기" 답(이 기기에만 저장)이 조건에 맞으면 첫 항목 문장을 my_case 대신 씁니다.
+#   질문 키·답 값은 src/domain/purposeAnswers.ts(D194 표). 값 'yes'·'no'·'0'·'1'은 따옴표로(YAML이 참·거짓·숫자로 읽지 않게). 숫자 없음, 모두 확인 전(H-57).
 # - 고친 뒤 npm run build:persona-rules(predev·prebuild에서 자동)가 public/data/persona-rules.json을 다시 만듭니다.
 version: 1
 purposes: [first_home, move_up, remote_investor]
@@ -106,6 +108,15 @@ rules:
       first_home: 직접 살 집이면 구청 허가를 받아 살 수 있어요. 허가를 받으면 정해진 기간 동안 직접 살아야 해요.
       move_up: 이미 집이 있으면, 기존 집을 정해진 기간 안에 처분하는 조건으로 허가를 받는 방식이에요.
       remote_investor: 허가를 받으면 직접 살아야 해서, 전세를 끼고 사는 방식은 원칙적으로 막혀 있어요. 경매처럼 허가가 필요 없는 예외가 있어요.
+    my_case_variants:
+      remote_investor:
+        - when: { ri_live_plan: has }
+          text: 직접 살 계획이면 구청 허가를 받아 살 수 있어요. 허가를 받으면 정해진 기간 동안 직접 살아야 하고, 이미 집이 있으면 처분 조건이 붙어요.
+        - when: { ri_live_plan: none }
+          text: 직접 살지 않으면 허가를 받기 어려워요. 경매처럼 허가가 필요 없는 예외가 있지만 조건이 있어요.
+      move_up:
+        - when: { mu_sell_plan: none }
+          text: 기존 집을 처분하지 않으면 허가를 받기 어려울 수 있어요. 처분 조건을 원문에서 확인하세요.
     sources:
       - url: https://www.law.go.kr/법령/부동산거래신고등에관한법률
         title: 부동산 거래신고 등에 관한 법률(국가법령정보센터)
@@ -191,6 +202,13 @@ rules:
       first_home: 대출을 더하면 어떻게 되는지는 '대출 더해 보기'에서 볼 수 있어요.
       move_up: 지금 집이 있으면 대출 조건이 달라질 수 있어요. '대출 더해 보기'에서 볼 수 있어요.
       remote_investor: 투자 목적 경로에서는 대출을 더한 판정을 하지 않아요.
+    my_case_variants:
+      first_home:
+        - when: { fh_first_purchase: 'yes' }
+          text: 생애 처음 집을 사는 경우 대출 조건이 따로 있을 수 있어요. '대출 더해 보기'에서 볼 수 있어요.
+      move_up:
+        - when: { mu_sell_plan: none }
+          text: 지금 집을 팔지 않으면 대출 조건이 더 엄격할 수 있어요.
     sources:
       - url: https://www.fsc.go.kr/po020201/27351
         title: 주택담보대출 자주 하는 질문(금융위원회)
@@ -203,6 +221,22 @@ rules:
       first_home: 집이 없는 상태에서 사는 경우의 취득세가 적용돼요.
       move_up: 잠시 두 채가 되면, 기한 안에 이전 집을 팔아야 일반 세율이 적용돼요.
       remote_investor: 이미 가진 집 수에 따라 취득세가 무거워질 수 있어요. 주거용 오피스텔·입주권도 집 수에 들어갈 수 있어요.
+    my_case_variants:
+      remote_investor:
+        - when: { ri_home_count: '0' }
+          text: 지금 집이 없으면, 집이 없는 상태에서 사는 경우의 취득세가 적용돼요.
+        - when: { ri_home_count: '1' }
+          text: 집이 한 채 있으면, 새로 사는 집이 두 번째 집이 되어 취득세가 무거워질 수 있어요.
+        - when: { ri_home_count: ['2', '3plus'] }
+          text: 이미 여러 채가 있으면 취득세가 더 무거워질 수 있어요. 주거용 오피스텔·입주권도 집 수에 들어갈 수 있어요.
+      move_up:
+        - when: { mu_sell_plan: has, mu_bought_when: entered }
+          text: 잠시 두 채가 되는 동안, 정해진 기한 안에 이전 집을 팔면 일반 세율이 적용돼요. 기한은 산 시점과 새 집을 사는 시점으로 계산돼요.
+        - when: { mu_sell_plan: none }
+          text: 두 채를 계속 가지면 취득세가 무거워질 수 있어요.
+      first_home:
+        - when: { fh_household_no_home: 'no' }
+          text: 함께 사는 가족에게 집이 있으면, 집 수를 세대 기준으로 세기 때문에 취득세가 달라질 수 있어요.
     sources:
       - url: https://www.law.go.kr/법령/지방세법
         title: 지방세법(국가법령정보센터)

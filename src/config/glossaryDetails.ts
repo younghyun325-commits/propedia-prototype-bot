@@ -136,6 +136,10 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
     whyItMatters: '사업 단계에 따라 사고팔 수 있는 조건과 입주 시기가 달라질 수 있어요.',
     related: ['maintenance-zone', 'reconstruction'],
   },
+  household: {
+    whyItMatters: '함께 사는 가족에게 집이 있으면 세금 규칙이 달라질 수 있어요.',
+    related: ['acquisition-tax'],
+  },
   auction: {
     whyItMatters: '일반 매매와 절차·위험이 달라 원문과 전문가 확인이 필요해요.',
     related: ['land-permit-zone'],

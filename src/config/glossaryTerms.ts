@@ -26,6 +26,8 @@ export const GLOSSARY_INDEX: readonly GlossaryIndexEntry[] = [
   { id: 'breakeven-rent', term: '손익분기 임대료', aka: ['손익분기 월세'], category: 'money', short: '집값이 오르지 않아도 예금과 같아지려면 받아야 하는 월세예요.', review: 'draft' },
   { id: 'acquisition-costs', term: '부대비용', aka: ['취득 부대비용'], category: 'money', short: '집값 말고도 집을 살 때 함께 드는 세금과 수수료 같은 돈이에요.', review: 'draft' },
   { id: 'acquisition-tax', term: '취득세', category: 'money', short: '집이나 땅을 샀을 때 지방자치단체에 내는 세금이에요.', review: 'draft' },
+  // P56 "더 알려 주기"·답 조건 문장(취득세 집 수를 세대 기준으로 셈). 숫자 없이, 검토 전
+  { id: 'household', term: '세대', category: 'money', short: '주민등록에 함께 올라 같이 사는 가족 묶음이에요. 집 수를 셀 때 이 묶음을 함께 볼 수 있어요.', review: 'draft' },
   { id: 'brokerage-fee', term: '중개보수', aka: ['중개수수료'], category: 'money', short: '공인중개사가 거래를 도와준 대가로 내는 돈이에요.', review: 'draft' },
   { id: 'cash', term: MONEY_CONCEPTS.cash.name, category: 'money', short: MONEY_CONCEPTS.cash.definition, review: 'draft' },
   { id: 'equity', term: MONEY_CONCEPTS.equity.name, category: 'money', short: MONEY_CONCEPTS.equity.definition, review: 'draft' },

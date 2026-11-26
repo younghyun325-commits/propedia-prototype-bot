@@ -11,6 +11,7 @@ import type { FitResult } from '../../../engine/fit'
 import type { Trace } from '../../../engine/types'
 import { moneyFree, prosConsOf, type ProsCons, type ProsConsFacts, type ProsConsLine } from '../../../domain/prosConsRules'
 import { aiConditionSummary, askAiText } from '../../../domain/askAi'
+import { answerFactsOf } from '../../../domain/purposeAnswers'
 import { ASK_AI_COPY, PROS_CONS_COPY as C, PROS_CONS_LIMIT, prosConsHead } from '../../../lib/prosConsCopy'
 import { useConditionProfile } from '../../../lib/conditionProfileStore'
 import { openConditionPanel } from '../../../lib/conditionUiStore'
@@ -139,6 +140,8 @@ function Body({
   // P54 5-2 복사 글은 카드에서 보고 있는 목적 탭 기준(화면과 같게). 탭을 고르지 않았으면 전체 목적(unset이면 줄 없음)
   const { tab } = useCardPurpose()
   const { view } = useCardPurposeView({ result, prosCons: pc, point, purpose: tab })
+  // P56 D195 그 탭 목적의 답(범주만 — 연·월은 "입력함")
+  const answerRow = useAnalysisStore((s) => (tab === 'unset' ? null : s.purposeAnswers[tab]))
   const filled = hasFilledConditions(profile.fields as never)
   const ask = async () => {
     const text = askAiText({
@@ -149,6 +152,7 @@ function Body({
       // P53 3-3 목적 줄(unset이면 없음) · P54 그 목적에서 먼저 볼 규칙 이름 3개
       purpose: tab,
       purposeRules: view.items.map((i) => i.name),
+      answers: answerFactsOf(answerRow),
       facts: [...moneyFree(pc.good), ...moneyFree(pc.short)],
       link: (() => {
         try {

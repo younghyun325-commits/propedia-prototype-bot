@@ -839,6 +839,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   접힌 "왜 다른가요?"(data/rules/type-lenses.yaml 문장·확인 전·근거 보기), 접힌 "더 보기"(나머지 칩·숨은 켜진 칩 "켜진 조건 n개"), 0곳 칩은 흐리게 + "지금 데이터의 강남구 단지 중에는 이 유형이 없어요."(D187),
   경매 안내 카드(D188 — courtauction.go.kr 주소만·새 탭·목록 없음, 원정·갈아타기는 묶음 아래, 그 밖은 더 보기 안). 유형 칩은 패널 줄(itemRows)에서 뺀다. 단지 카드 "나에게 중요한 것"의 토지거래허가·정비사업 항목에 "이 유형만 보기"(칩 켜고 패널 열기), 오피스텔 카드에 "업무용인지 주거용인지는 이 자료로 알 수 없어요."
   **type-lenses.yaml**(D189, 숫자 없음·확인 전) → build:persona-rules가 public/data/type-lenses.json도 만들고, check:persona-rules·H-57(check:release)이 두 파일을 함께 본다(courtauction.go.kr는 auction_card만). 화면 검사 `REVIEW_ONLY=p55` → docs/review/TYPES_P55.md.
+- (P56, D190~D196, V5_2_PLAN) **카드 맨 위 목적 요약**(PurposeViewSection `CardTopSummary`, 전체 목적 기준, unset이면 없음): 단지 이름 줄 바로 아래 한 줄·판정 색 4px 막대·확인 전은 점 ●(읽기 프로그램 "확인 전"). 요약 틀 1·7에 2문장째 "{1순위 해당 규칙}도 확인할 점이에요."(D191, 가격 제외).
+  접힌 카드가 200자(inspector-complex)를 넘으면 한 단계씩 줄인다(purposeViewData `Squeeze`): ① 좋은 점·아쉬운 점 머리 요약 ② 2문장째 ③ "왜 이 색이에요?" 머리 요약 ④ 맨 위 요약을 틀 첫 문장만 ⑤ "계획대로 되면" 머리 요약 — ③~⑤는 이 저장소의 해석(D190, 200자 규칙은 그대로).
+  **동 단위 고시 규칙 `reg_dong_notice`**(D192, domain/dongNotices — gosi.json by_bjd, 강남구 전체·시 전체 범위 제외, 순서 10, 근거 = 그 동 고시 원문 링크). **브이월드 INCORRECT_KEY 재시도**(D193, api/_lib/upstreamRetry.ts — WMS 중계·필지 조회, 300·700ms, 전체 8초,
+  헤더 `x-propedia-upstream-attempts`, 다른 키·도메인으로 바꿔 보내지 않음, wmsProbe는 60초 뒤 한 번 더·세션 2번). 운영 캡처 `npm run capture:prod -- --scene <장면>`(docs/screens/prod/, git 제외 — screens.ts `--base-url`).
+  **"더 알려 주기"**(D194, 질문·답 코드는 src/domain/purposeAnswers.ts 한 곳, 화면 inspector/PurposeFollowUp.tsx — "나에게 중요한 것" 맨 아래, 탭 목적의 질문 2개, 바로 저장, [지우기], 미래 연·월 불가): 분석 store `purposeAnswers`(목적별, **persist v16**),
+  **이 기기에만 — 공유 링크·조건 프로필·주소에 넣지 않고 판정·경로·칩을 바꾸지 않는다**. 답에 맞는 문장은 persona-rules.yaml `my_case_variants`(D196, 첫 맞는 항목, "내 답 반영", 문장 11개, 확인 전 — check:persona-rules가 키·값·겹침·숫자(집 세는 말 허용) 검사).
+  바깥(D195)은 범주 답만: 복사 글 "내 답: …"(연·월은 "지금 집 산 시점: 입력함"), MCP get_complex `answers`(지금 집 산 때는 entered | unknown만, `variant_applied`). 용어 '세대'(termMatch가 "세대수"·"n세대"는 건너뜀). H-57 확인 대상 총 39문장. `REVIEW_ONLY=p56` → docs/review/SUMMARY_P56.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1370,7 +1377,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P53 목적 고르기 기초(첫 방문 목적 단계·목적 칩·persist v15·공유 링크·MCP 목적 입력·persona-rules 틀·H-57 검사) + vworld:diag 결론 보완** ← 완료(2026-11-26, 결정 D169~D171·D176~D179, 관문 H-57 release-gates에 등록)
 - **P54 목적별 "나에게 중요한 것"(규제 규칙 쪼개기·목적별 순서·숫자 없는 문장 초안·한 줄 요약 틀·카드 목적 탭), MCP purpose_view, 복사 글 규칙 줄, P53 비교 단지 수 확인** ← 완료(2026-11-26, 결정 D172·D180~D184, H-57이 미리보기를 막기 시작)
 - **P55 목적별 "살펴볼 유형" 칩(허가구역 밖·정비사업·오피스텔, 개수·0곳 처리), 경매 안내 카드(링크만), type-lenses.yaml(H-57), MCP 조건** ← 완료(2026-11-26, 결정 D185~D189)
-- 다음(V5_2_PLAN.md): P56 P54 보완·더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
+- **P56 카드 맨 위 목적 요약·2문장째·동 단위 고시 규칙·브이월드 재시도·운영 캡처 도구 + 목적별 "더 알려 주기"(이 기기에만)·답에 따른 문장(H-57)·MCP answers** ← 완료(2026-11-27, 결정 D190~D196, persist v16)
+- 다음(V5_2_PLAN.md): P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2220,3 +2228,15 @@ components/conditions/TypeLensSection(묶음·왜 다른가요?·더 보기·경
 기대값을 고친 기존 테스트 10파일: preferences.test·p47-preferences(판정 가능 12개·유형 판정 함수), p40-condition-form 스냅숏(항목 3개), p40-panel(유형 칩은 줄이 아니라 묶음), p50·p51·p51r-unchanged(fit.ts 제외 이유), p53-persona-rules·p54-persona-order·p54-rule-split(규칙 수 12 → 15), helpers/mcpBundleVersion.
 끝: 테스트 410파일/3,515(1 건너뜀, 새 11파일 33개 30번 반복 실패 0), lint 0/29, verify 3번 통과(176.9·164.6·171.7초), review:screens 648단계 · 단계 예외 0 · 검사 실패 0(P55 6단계·캡처 8장 — 0곳 칩 캡처는 해당 칩이 없어 찍지 않음),
 p55-fit-purpose-unchanged 비교 2,357곳 = 대상 2,357곳, size 591.73KB(+2.76 — 조건 패널 묶음 +1.56), bundleVersion b3347061eeb5 → 4eb41c6bc7a2. 결정 D185~D189. 보고 docs/screens/review/REPORT_P55.md.
+
+**2026-11-26~27 · P56** — 카드 맨 위 목적 요약·2문장째·동 단위 고시 규칙·브이월드 재시도·운영 캡처 도구 + "더 알려 주기"·답에 따른 문장·MCP answers. 무인 실행. 시작: 8ff27b4(= origin/main = origin/v3-mcp), 시작 수치 = P55 끝 값(테스트 410파일/3,515 · size 591.73KB · bundleVersion 4eb41c6bc7a2 · persist v15).
+커밋 1 a61d4dc(push·운영 반영): D190 CardTopSummary — 실제 브라우저 은마 25억 카드가 지시의 줄이기 ①·②만으로 203·203·229자라(jsdom 표본은 178자 이하 — 브라우저에만 있는 섹션 요약) ③ "왜 이 색이에요?" 머리 요약 ④ 틀 첫 문장만 ⑤ "계획대로 되면" 머리 요약을 더 숨겨 194·194·187자(해석, D190).
+그 결과 카드 맨 위에서는 무주택·갈아타기(실거주)가 같은 첫 문장 "가격 조건이 맞지 않아요."로 보인다(2문장째는 펼친 섹션 상자에 늘 있음). D191 틀 1·7 2문장째(전체 931곳 × 9조합 중 요약 6,199개, 가장 긴 42자). D192 reg_dong_notice(압구정 D1·D5, 대치 D10, 일원 D9 — 139곳).
+D193 upstreamRetry(300·700ms, 8초, attempts 헤더) — push 뒤 vworld:diag 3번 모두 "운영 중계가 정상입니다", 지구단위계획구역 매번 2번째 시도에 통과·필지 조회 한 번 3번째(재시도가 실제로 받아 냄), basemap:check 한 번은 3번 모두 incorrect_key로 실패(알려진 실패). capture:prod(--base-url·--scene, docs/screens/prod/ git 제외).
+커밋 2: domain/purposeAnswers(질문 6개·답 코드·정리·variant 고르기·겹침·복사 조각), store purposeAnswers·setPurposeAnswer(**persist v16**, recovery 아는 키·조용히 정리), inspector/PurposeFollowUp(radiogroup·방향키·연·월 상자(미래 월 못 고름)·모름·지우기·안내 한 줄), "내 답 반영",
+persona-rules.yaml my_case_variants 11개(지시 3-2 표 그대로) + 스키마·검사(키·값·그 목적의 질문·겹침·숫자 — 집 세는 말 허용 HOUSE_COUNT_WORDS)·문장 수 출력(H-57 39문장 = 기본 24 + 답 조건 11 + 유형 칩 4), MCP get_complex answers(entered | unknown, variant_applied, 설명 문장)·check-remote 12단계,
+복사 글 "내 답: …", 용어 '세대'(termMatch가 "세대수"·"n세대" 건너뜀), DECISIONS D190~D196, GATES·HUMAN_TODO H-57.
+기대값을 고친 기존 테스트: 저장 버전 15 → 16(p12·p13·p14·p17·p31-migration·p40-persist-v10·p42d-persist-v11·p43-persist-v12·p46-no-loan-question·p47-migrate-station·p52-legend-switches·p53-purpose-store·p55-storage-link, p12 옮기기 결과에 purposeAnswers), PurposeRuleItem variantApplied(p54-summary-template·p56-second-sentence), helpers/mcpBundleVersion.
+끝: 테스트 424파일/3,580(1 건너뜀, 커밋 2 새 8파일 30번 반복 실패 0 · 커밋 1 새 7파일도 30번 0), lint 0/29, verify 커밋 1 3번(178.6·180.1·175.6초)·커밋 2 3번(190.6·185.7·180.8초), review:screens 커밋 1 653·커밋 2 657단계 모두 단계 예외 0 · 검사 실패 0,
+p56-fit-answers-unchanged 비교 2,357곳 = 대상 2,357곳, size 591.73 → 592.95(커밋 1) → 596.73KB, bundleVersion 4eb41c6bc7a2 → 11de6810fafc(커밋 1) → dcd454667e81, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-57. 결정 D190~D196. 보고 docs/screens/review/REPORT_P56.md.
+편집 규칙: 저장소 파일을 편집 도구 밖 방법으로 고친 것 0건(측정 글만 scratchpad에, 코드 파일 없음).

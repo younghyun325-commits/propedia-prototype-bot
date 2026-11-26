@@ -18,6 +18,7 @@ const it_ = (id: string, category: PurposeRuleItem['category'] = '규제', verif
   line: null,
   note: null,
   myCase: null,
+  variantApplied: false,
   verified,
   sources: [],
 });

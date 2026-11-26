@@ -13,6 +13,10 @@ import type { ProsConsLine } from './prosConsRules';
 import type { Purpose } from './purpose';
 import { purposeAskLine } from '../lib/purposeCopy';
 import { askAiRulesLine } from '../lib/purposeViewCopy';
+import { answerCopyParts, type AnswerFacts } from './purposeAnswers';
+
+/** P56 3-3 "내 답: 집 1채, 직접 살 계획 없음" */
+export const ANSWERS_LEAD = '내 답: ';
 
 /** P54 5-2 복사 글의 규칙 이름 상한 */
 const ASK_AI_MAX_RULES = 3;
@@ -53,6 +57,11 @@ export interface AskAiInput {
   purpose?: Purpose | null;
   /** P54 5-2 그 목적에서 먼저 볼 규칙 이름(최대 3개, 목적 줄이 있을 때만 "이 목적에서 먼저 볼 규칙: …") */
   purposeRules?: readonly string[] | null;
+  /**
+   * P56 D195 그 목적의 "더 알려 주기" 범주 답(답한 것만). 연·월은 넣지 않고 "지금 집 산 시점: 입력함"으로만(answerFactsOf가 'entered'로 바꿈).
+   * 목적 줄이 있을 때만 "내 답: …" 한 줄
+   */
+  answers?: AnswerFacts | null;
 }
 
 /** 복사 글(600자 안). 사실 줄은 3~5줄 */
@@ -61,11 +70,14 @@ export function askAiText(x: AskAiInput): string {
   const purposeLine = x.purpose ? purposeAskLine(x.purpose) : null;
   const rules = (x.purposeRules ?? []).slice(0, ASK_AI_MAX_RULES);
   const rulesLine = purposeLine && rules.length ? askAiRulesLine(rules) : null;
+  const answerParts = purposeLine && x.answers ? answerCopyParts(x.answers) : [];
+  const answersLine = answerParts.length ? `${ANSWERS_LEAD}${answerParts.join(', ')}` : null;
   const build = (fs: string[], link: string | null | undefined) =>
     [
       C.head(x.name, x.dong, x.id),
       `${C.conditions}${x.conditions}`,
       ...(purposeLine ? [purposeLine] : []),
+      ...(answersLine ? [answersLine] : []),
       ...(rulesLine ? [rulesLine] : []),
       C.ask,
       ...(fs.length ? [C.factsLead, ...fs] : []),

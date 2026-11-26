@@ -22,7 +22,7 @@ import type { RegulationsFile } from '../src/data/regulations';
 
 const fit = (status: FitResult['status'], items: FitItem[] = []): FitResult => ({ status, band: '30', items, priceBasis: 'maxPrice', priceLimitMan: null, perBand: [], loan: null, loanNote: null });
 const priceFail: FitItem = { key: 'price', verdict: 'fail', severity: 'red', fact: 'x' };
-const it_ = (id: string, name = id, category: PurposeRuleItem['category'] = '규제'): PurposeRuleItem => ({ id, name, category, glossaryId: null, line: null, note: null, myCase: null, verified: false, sources: [] });
+const it_ = (id: string, name = id, category: PurposeRuleItem['category'] = '규제'): PurposeRuleItem => ({ id, name, category, glossaryId: null, line: null, note: null, myCase: null, variantApplied: false, verified: false, sources: [] });
 
 describe('P56 요약 2문장째', () => {
   it('틀 1·7에만, 1순위가 가격이면 건너뜀, 해당 규칙 없으면 없음', () => {

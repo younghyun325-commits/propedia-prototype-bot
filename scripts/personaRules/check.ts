@@ -5,11 +5,13 @@
  *   ③ order 키는 목적 3종만, 값은 1부터의 정수, 같은 목적 안에서 겹치지 않음 ④ my_case 키는 목적 3종만, 문장 금지어(forbiddenInPurpose)
  *   ⑤ verified: true면 checked_on이 날짜(YYYY-MM-DD)이고 sources가 1개 이상.
  *   P54: ⑥ my_case 문장에 숫자(세율·기간·금액·비율) 없음(D182, numbersIn) ⑦ sources 링크는 허용 도메인(SOURCE_DOMAINS)만, found_on은 날짜 또는 null.
+ *   P56: ⑧ my_case_variants 형식·조건 키와 값(D194 표)·겹침·문장 금지어와 숫자(집 세는 말 허용 목록 HOUSE_COUNT_WORDS).
  * H-57(미리보기 막음): my_case가 비어 있지 않은데 verified: false인 규칙이 하나라도 있으면 막는다(needsReview).
  */
 import { SET_PURPOSES } from '../../src/domain/purpose';
 import { forbiddenInPurpose } from '../../src/lib/wording';
 import { PersonaRulesFileSchema, PersonaRulesSchema, numbersIn, sourceDomainOk, type PersonaRulesFile } from '../../src/data/personaRules';
+import { factValuesOf, questionOf, variantsOverlap, type VariantWhen } from '../../src/domain/purposeAnswers';
 import { TYPE_LENS_TEXT_IDS, TypeLensesFileSchema, TypeLensesSchema, lensSourceOk, type TypeLensesFile } from '../../src/data/typeLenses';
 
 export { PersonaRulesSchema };
@@ -68,6 +70,8 @@ export function checkPersonaRules(raw: unknown, codeIds: readonly string[]): str
       const nums = numbersIn(v);
       if (nums.length) out.push(`${r.id}: my_case.${k}에 숫자를 쓰지 않아요(${nums.join(', ')})`);
     }
+    // ⑧ P56 D196 my_case_variants
+    out.push(...checkVariants(r.id, r.my_case_variants));
     // ⑦ P54 3-3 출처 도메인
     for (const s of r.sources) if (!sourceDomainOk(s.url)) out.push(`${r.id}: sources 링크가 허용 도메인 밖이에요(${s.url})`);
     // ⑤ verified
@@ -79,11 +83,77 @@ export function checkPersonaRules(raw: unknown, codeIds: readonly string[]): str
   return out;
 }
 
-/** H-57: 문장(my_case)이 있는데 확인 전(verified false)인 규칙 id. 비면 미리보기를 막지 않는다 */
+/**
+ * P56 3-2 집을 세는 말 허용 목록: 숫자 검사(numbersIn) 전에 지운다(세율·기간·금액·비율이 아님).
+ * "3채 이상"은 선택지 표시용이라 목록에 있지만 variants 문장 안에서는 쓰지 않는다(따로 막음).
+ */
+export const HOUSE_COUNT_WORDS = ['한 채', '두 채', '여러 채', '3채 이상'] as const;
+const OPTION_ONLY_WORDS = ['3채 이상'] as const;
+
+/** 집 세는 말을 뺀 뒤 남는 숫자 */
+export function numbersOutsideHouseCount(text: string): string[] {
+  let t = text;
+  for (const w of HOUSE_COUNT_WORDS) t = t.split(w).join(' ');
+  return numbersIn(t);
+}
+
+/** ⑧ variants: 목적 키 3종, 조건 키·값은 D194 표(domain/purposeAnswers) 안, 키는 그 목적의 질문, 같은 규칙·목적 안 조건 겹침 없음, 문장 금지어·숫자 없음 */
+export function checkVariants(id: string, variants: PersonaRules['rules'][number]['my_case_variants']): string[] {
+  const out: string[] = [];
+  for (const [p, list] of Object.entries(variants ?? {})) {
+    if (!PURPOSE_SET.has(p)) {
+      out.push(`${id}: my_case_variants 키 "${p}"는 목적 3종이 아니에요`);
+      continue;
+    }
+    list.forEach((v, i) => {
+      const at = `${id}: my_case_variants.${p}[${i}]`;
+      const keys = Object.keys(v.when);
+      if (!keys.length) out.push(`${at} 조건이 비었어요`);
+      for (const k of keys) {
+        const q = questionOf(k);
+        if (!q) {
+          out.push(`${at} 조건 키 "${k}"는 질문 목록(D194)에 없어요`);
+          continue;
+        }
+        if (q.purpose !== p) out.push(`${at} 조건 키 "${k}"는 ${p} 목적의 질문이 아니에요`);
+        const vals = typeof v.when[k] === 'string' ? [v.when[k] as string] : (v.when[k] as string[]);
+        const okVals = factValuesOf(q.key);
+        for (const x of vals) if (!okVals.includes(x)) out.push(`${at} 조건 ${k} = "${x}"는 답 목록(${okVals.join('·')})에 없어요`);
+      }
+      const bad = forbiddenInPurpose(v.text);
+      if (bad.length) out.push(`${at} 쓰면 안 되는 말(${bad.join(', ')})`);
+      const nums = numbersOutsideHouseCount(v.text);
+      if (nums.length) out.push(`${at} 숫자를 쓰지 않아요(${nums.join(', ')})`);
+      for (const w of OPTION_ONLY_WORDS) if (v.text.includes(w)) out.push(`${at} "${w}"는 선택지에만 써요`);
+    });
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++)
+        if (variantsOverlap(list[i]!.when as VariantWhen, list[j]!.when as VariantWhen)) out.push(`${id}: my_case_variants.${p}[${i}]와 [${j}] 조건이 겹쳐요`);
+  }
+  return out;
+}
+
+/** H-57: 문장(my_case 또는 variants)이 있는데 확인 전(verified false)인 규칙 id. 비면 미리보기를 막지 않는다 */
 export function needsReview(raw: unknown): string[] {
   const parsed = PersonaRulesSchema.safeParse(raw);
   if (!parsed.success) return ['(형식 오류)'];
-  return parsed.data.rules.filter((r) => Object.keys(r.my_case).length > 0 && !r.verified).map((r) => r.id);
+  return parsed.data.rules
+    .filter((r) => (Object.keys(r.my_case).length > 0 || Object.values(r.my_case_variants ?? {}).some((l) => l.length > 0)) && !r.verified)
+    .map((r) => r.id);
+}
+
+/** H-57 확인 대상 문장 수(기본 my_case 문장 + variants 문장) — GATES·HUMAN_TODO·보고 */
+export function reviewSentenceCount(raw: unknown): { myCase: number; variants: number } {
+  const parsed = PersonaRulesSchema.safeParse(raw);
+  if (!parsed.success) return { myCase: 0, variants: 0 };
+  let myCase = 0;
+  let variants = 0;
+  for (const r of parsed.data.rules) {
+    if (r.verified) continue;
+    myCase += Object.values(r.my_case).filter((v) => typeof v === 'string' && v.trim()).length;
+    variants += Object.values(r.my_case_variants ?? {}).reduce((n, l) => n + l.length, 0);
+  }
+  return { myCase, variants };
 }
 
 /** 검사를 통과한 YAML → 앱·MCP가 읽는 결과 파일(public/data/persona-rules.json). 틀리면 문제를 모두 적은 오류 */
@@ -94,7 +164,15 @@ export function buildPersonaRulesFile(raw: unknown, codeIds: readonly string[]):
   return PersonaRulesFileSchema.parse({
     source: 'data/rules/persona-rules.yaml',
     version: 1,
-    rules: doc.rules.map((r) => ({ id: r.id, order: r.order, my_case: r.my_case, sources: r.sources, verified: r.verified, checked_on: r.checked_on })),
+    rules: doc.rules.map((r) => ({
+      id: r.id,
+      order: r.order,
+      my_case: r.my_case,
+      ...(r.my_case_variants && Object.keys(r.my_case_variants).length ? { my_case_variants: r.my_case_variants } : {}),
+      sources: r.sources,
+      verified: r.verified,
+      checked_on: r.checked_on,
+    })),
   });
 }
 

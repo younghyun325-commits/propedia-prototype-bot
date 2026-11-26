@@ -500,7 +500,7 @@ describe('P17 B-3 교육 기준 칩과 migrate', () => {
     ]);
   });
   it('store v6 → v7: 지금 상태와 최근 분석 스냅샷 모두', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(15); // P53 v15(목적)
+    expect(ANALYSIS_STORE_VERSION).toBe(16); // P56 v16(목적별 답)
     const v6 = {
       preferences: { education: ['elementary', 'library'] },
       favorites: [],

@@ -21,6 +21,7 @@ import {
   lensesNeedReview,
   needsReview,
   personaRulesFileText,
+  reviewSentenceCount,
 } from './personaRules/check';
 
 export function readPersonaRules(root = process.cwd()): unknown {
@@ -69,6 +70,10 @@ function main(): void {
   const m = Array.isArray((lenses as { lenses?: unknown[] } | null)?.lenses) ? (lenses as { lenses: unknown[] }).lenses.length : 0;
   console.log(`check:persona-rules — ${PERSONA_RULES_FILE.join('/')} 규칙 ${n}개(코드 규칙 ID ${PERSONA_RULE_IDS.length}개) · ${TYPE_LENSES_FILE.join('/')} 항목 ${m}개`);
   console.log(`H-57 확인 전 문장이 있는 규칙: ${review.length ? review.join(', ') : '없음'}`);
+  // P56 H-57 확인 대상 문장 수(기본 문장 + 답 조건 문장 + 유형 칩 설명)
+  const sc = reviewSentenceCount(raw);
+  const lensTexts = lenses === null ? 0 : lensesNeedReview(lenses).length;
+  console.log(`H-57 확인 대상 문장: 기본 ${sc.myCase} + 답 조건 ${sc.variants} + 유형 칩 설명 ${lensTexts} = ${sc.myCase + sc.variants + lensTexts}개`);
   if (problems.length) {
     console.log(`문제 ${problems.length}건:\n- ${problems.join('\n- ')}`);
     process.exit(1);

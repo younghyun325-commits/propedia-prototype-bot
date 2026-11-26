@@ -17,6 +17,7 @@ import { personaRulesLoader } from '../../../data/loadPersonaRules';
 import { docIdForRegulation } from '../../../config/regulationLinks';
 import { gangnamLoaders } from '../../../data/loadGangnam';
 import { dongNoticesOf } from '../../../domain/dongNotices';
+import { answerFactsOf } from '../../../domain/purposeAnswers';
 import { PREFERENCES } from '../../../config/preferences';
 import { useAnalysisStore, listingUse } from '../../../store/analysis';
 import { useMapStore } from '../state/useMapStore';
@@ -72,6 +73,9 @@ export function useCardPurposeView(args: { result: FitResult; prosCons: ProsCons
   const gosi = gangnamLoaders.gosi.useData(!!bjd);
   const plan = usePlanOutlook(args.point);
   const use = useAnalysisStore((s) => listingUse(s));
+  // P56 그 목적의 "더 알려 주기" 답(문장만 고름 — 판정·요약 틀은 그대로)
+  const answerRow = useAnalysisStore((s) => (args.purpose === 'unset' ? null : s.purposeAnswers[args.purpose]));
+  const answers = useMemo(() => answerFactsOf(answerRow), [answerRow]);
   const view = useMemo(
     () =>
       purposeViewOf({
@@ -82,8 +86,9 @@ export function useCardPurposeView(args: { result: FitResult; prosCons: ProsCons
         file: persona.data,
         use,
         prefLabel,
+        answers,
       }),
-    [args.purpose, args.result, args.prosCons, regs.data, plan, persona.data, use, gosi.data, bjd],
+    [args.purpose, args.result, args.prosCons, regs.data, plan, persona.data, use, gosi.data, bjd, answers],
   );
   return { view, ready: !!persona.data };
 }

@@ -12,6 +12,7 @@ import type { PersistStorage, StorageValue } from 'zustand/middleware';
 import { sanitizeFavorites, sanitizeInterestAsked } from './favorites';
 import { sanitizeCallLogs, sanitizeCallPrep, sanitizeContactPlan } from './contacts';
 import { normalizePurpose } from '../domain/purpose';
+import { cleanPurposeAnswers } from '../domain/purposeAnswers';
 
 export const RECOVERY_BACKUP_PREFIX = 'propedia-backup-손상-';
 
@@ -88,6 +89,11 @@ export function salvageState(
   // P53 D177 목적: 4종이 아니면 조용히 unset(버린 것으로 세지 않음 — 안내 띠 없음), 활용 방식 직접 고름 표시는 참·거짓만
   if ('purpose' in p) state.purpose = normalizePurpose(p.purpose);
   if ('pathTouchedByUser' in p) state.pathTouchedByUser = p.pathTouchedByUser === true;
+  // P56 D194 목적별 답: 틀린 목적·질문 키·답 종류는 조용히 버림(버린 것으로 세지 않음 — 안내 띠 없음)
+  if ('purposeAnswers' in p) {
+    const now = new Date();
+    state.purposeAnswers = cleanPurposeAnswers(p.purposeAnswers, { year: now.getFullYear(), month: now.getMonth() + 1 });
+  }
   // P31 조건 프로필: 큰 틀(fields 객체·history 배열)만 여기서 본다(첫 화면에 zod를 넣지 않음). 자세한 형식은 처음 쓸 때
   // lib/conditionProfileStore ensureProfile이 zod로 검사하고, 틀리면 섹션에서 다시 만든다(원본 백업·안내 한 번).
   if ('conditionProfile' in p) {
@@ -102,7 +108,7 @@ export function salvageState(
   ] as const)
     if (Array.isArray(p[k]) && (p[k] as unknown[]).length !== arr.length) dropped.push(`${k}(일부)`);
   if (opts.countUnknown) {
-    const known = new Set([...opts.sectionKeys, 'analysisId', 'updatedAt', 'recent', 'nav', 'favorites', 'contactPlan', 'callPrep', 'callLogs', 'interestAsked', 'conditionProfile', 'purpose', 'pathTouchedByUser']);
+    const known = new Set([...opts.sectionKeys, 'analysisId', 'updatedAt', 'recent', 'nav', 'favorites', 'contactPlan', 'callPrep', 'callLogs', 'interestAsked', 'conditionProfile', 'purpose', 'pathTouchedByUser', 'purposeAnswers']);
     for (const k of Object.keys(p)) if (!known.has(k)) dropped.push(k);
   }
   return { state, dropped, kept: { favorites: favorites.length, callLogs: callLogs.length } };

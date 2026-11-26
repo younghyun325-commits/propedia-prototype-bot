@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 15(P53 목적)', () => expect(ANALYSIS_STORE_VERSION).toBe(15));
+  it('버전은 16(P56 목적별 답)', () => expect(ANALYSIS_STORE_VERSION).toBe(16));
 
   it.each([
     ['apartment', ['apartment']],
@@ -128,8 +128,18 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
     const s = migrateAnalysisState({ foo: 1 }, 1) as Record<string, unknown>;
     expect(s).not.toHaveProperty('foo');
     const v7 = { listing: { assetTypes: ['officetel'], use: 'wolse' }, favorites: [] };
-    // P53 v15: 목적 unset, 옛 활용 방식(월세)이 기본값과 달라 사용자가 고른 것으로 본다
-    expect(migrateAnalysisState(v7, 7)).toEqual({ ...v7, contactPlan: [], callPrep: {}, callLogs: [], interestAsked: {}, conditionProfile: null, purpose: 'unset', pathTouchedByUser: true });
+    // P53 v15: 목적 unset, 옛 활용 방식(월세)이 기본값과 달라 사용자가 고른 것으로 본다 · P56 v16: 목적별 답은 빈 객체
+    expect(migrateAnalysisState(v7, 7)).toEqual({
+      ...v7,
+      contactPlan: [],
+      callPrep: {},
+      callLogs: [],
+      interestAsked: {},
+      conditionProfile: null,
+      purpose: 'unset',
+      pathTouchedByUser: true,
+      purposeAnswers: { first_home: {}, move_up: {}, remote_investor: {} },
+    });
   });
 
   it('읽기 함수: 비어 있으면 기본값, 순서는 아파트 → 오피스텔, 둘이면 both', () => {

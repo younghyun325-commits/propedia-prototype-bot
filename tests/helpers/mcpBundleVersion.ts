@@ -20,5 +20,7 @@ export const MCP_BUNDLE_VERSION_P53 = 'b65de527d087';
 export const MCP_BUNDLE_VERSION_P54 = 'b3347061eeb5';
 /** P55에서 다시 바뀌었다(유형 칩 3개 판정·조건 칸, 도구 설명 유형 줄·업무용·주거용 문장) */
 export const MCP_BUNDLE_VERSION_P55 = '4eb41c6bc7a2';
-/** P56에서 다시 바뀌었다(D191 2문장째·D192 이 동에 걸린 고시 규칙 — get_complex purpose_view가 gosi.json을 읽음) */
-export const MCP_BUNDLE_VERSION = '11de6810fafc';
+/** P56 커밋 1(D191 2문장째·D192 이 동에 걸린 고시 규칙 — get_complex purpose_view가 gosi.json을 읽음) */
+export const MCP_BUNDLE_VERSION_P56A = '11de6810fafc';
+/** P56 커밋 2(get_complex answers·variant_applied·my_case_variants) */
+export const MCP_BUNDLE_VERSION = 'dcd454667e81';

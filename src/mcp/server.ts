@@ -22,6 +22,7 @@ import {
   ConnectCodeInputSchema,
   FieldsInputSchema,
   PurposeInputSchema,
+  AnswersInputSchema,
   MCP_MAX_BODY,
   TOOL_TEXT,
   buildConditionLink,
@@ -174,8 +175,12 @@ export function createMcpServer(
   );
   server.registerTool(
     'get_complex',
-    { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional() }, annotations: ro },
-    ({ id, fields, purpose }) => withData('get_complex', (d) => getComplex(id, d, fields ?? {}, purpose)),
+    {
+      ...TOOL_TEXT.get_complex,
+      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional() },
+      annotations: ro,
+    },
+    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplex(id, d, fields ?? {}, purpose, answers)),
   );
   // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
   server.registerTool(

@@ -335,6 +335,22 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   } catch (e) {
     push('get_complex(은마, 목적 원정 투자자) /data', false, errText(e).slice(0, 160), errText(e));
   }
+  // P56 3-3 은마·원정 투자자·답 "집 1채" → 집 수에 따른 취득세 문장이 답에 맞춰 바뀜(variant_applied true)
+  try {
+    const args = { id: EUNMA, purpose: 'remote_investor' as const, answers: { ri_home_count: '1' } };
+    type Pv = { facts_for_ai?: { purpose_view?: { ordered_rules?: { id: string; variant_applied?: boolean }[] } } };
+    const x = structured<Pv>(await call('get_complex', args));
+    const rule = x.facts_for_ai?.purpose_view?.ordered_rules?.find((r) => r.id === 'tax_acquisition_count');
+    const ok = rule?.variant_applied === true;
+    rows.push({
+      step: 'get_complex(은마, 원정 투자자, 답 집 1채)',
+      ok,
+      detail: `tax_acquisition_count variant_applied ${rule ? String(rule.variant_applied) : '규칙 없음'}`,
+      hint: ok ? undefined : rule?.variant_applied === undefined ? 'variant_applied가 없어요 → 배포 묶음이 P56 전 코드인지(bundleVersion) 확인' : '답 문장이 안 붙었어요 → 배포의 persona-rules.json이 이 저장소와 같은지 확인',
+    });
+  } catch (e) {
+    push('get_complex(은마, 원정 투자자, 답 집 1채) /data', false, errText(e).slice(0, 160), errText(e));
+  }
   await client.close().catch(() => undefined);
   const status = await statusRow(origin, fetchFn);
   const dataFailed = rows.some((r) => !r.ok && r.step.endsWith('/data'));
