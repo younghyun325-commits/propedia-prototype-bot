@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  CONCLUSIONS, classifyLocal, conclusion, DOMAIN_VARIANTS, formatReport, keyEntries, maskKey, runLocal, runRemote, TRIES,
+  CONCLUSIONS, classifyLocal, conclusion, DOMAIN_VARIANTS, formatReport, KEY_NOTE, keyEntries, maskKey, runLocal, runRemote, TRIES, UNMATCHED_MARK, UNMATCHED_TEXT,
   type DiagFetch, type LocalCell, type RemoteRow, type Res,
 } from '../scripts/map/vworldDiag';
 
@@ -50,6 +50,35 @@ describe('P52 vworld:diag 결론', () => {
     expect(conclusion(allCells(() => 0), remote(false))).toBe(CONCLUSIONS.allFail);
     expect(conclusion([], remote(false))).toBe(CONCLUSIONS.allFail);
     expect(CONCLUSIONS.allFail).toBe('어느 조합도 되지 않습니다. 키 상태(만료·정지)를 확인하세요.');
+  });
+  // P53 D178(고친 이유: P52 첫 실행이 정해진 6가지 어디에도 맞지 않아 대체 문장이 나왔다 — 두 줄을 끼워 넣고 대체 문장을 표시 문장으로)
+  const remoteWith = (wms: [boolean, boolean, boolean], parcel: boolean): RemoteRow[] => [
+    ...['용도지역', '지구단위계획구역', '지적도'].map((n, i) => ({ what: n, kind: 'wms' as const, ok: wms[i]!, status: wms[i] ? '200' : '502', hint: wms[i] ? '-' : 'incorrect_key', region: 'icn1', domainSource: 'env' })),
+    { what: '필지', kind: 'parcel', ok: parcel, status: parcel ? '200 · ok' : '200 · unavailable', hint: '-', region: 'icn1', domainSource: 'env' },
+  ];
+  it('P53 운영 중계 일부만(WMS 1/3·2/3, 또는 WMS 3/3인데 필지만 실패) → "일부만 됩니다", "정상"보다 아래', () => {
+    expect(CONCLUSIONS.remotePartial).toBe('운영 중계가 일부만 됩니다. 서비스 URL 변경이 아직 고르게 반영되지 않았을 수 있습니다. 몇 분~몇 시간 뒤 다시 돌리세요.');
+    expect(conclusion(allCells(() => 0), remoteWith([true, false, true], true))).toBe(CONCLUSIONS.remotePartial);
+    expect(conclusion(allCells(() => 0), remoteWith([true, false, false], false))).toBe(CONCLUSIONS.remotePartial);
+    expect(conclusion(allCells(() => 0), remoteWith([true, true, true], false))).toBe(CONCLUSIONS.remotePartial);
+    expect(conclusion(allCells(() => 0), remoteWith([true, true, true], true))).toBe(CONCLUSIONS.remoteOk);
+    // P52 첫 실행 장면: 로컬 localhost만 3/3 + 운영 WMS 2/3 + 필지 ok → 일부만(위쪽)
+    expect(conclusion(allCells((d) => (d === 'localhost' ? 3 : 0)), remoteWith([true, false, true], true))).toBe(CONCLUSIONS.remotePartial);
+  });
+  it('P53 로컬 키는 localhost에서만(운영 주소 변형 3개 모두 0/3, 운영 실패) → "localhost에서만 됩니다", "섞입니다"보다 아래', () => {
+    expect(CONCLUSIONS.localhostOnly).toBe('로컬 키는 localhost에서만 됩니다. 로컬 .env의 키와 Vercel의 키가 다른 키일 수 있습니다. 운영 확인은 운영 중계 결과를 보세요.');
+    expect(conclusion(allCells((d) => (d === 'localhost' ? 3 : 0)), remote(false))).toBe(CONCLUSIONS.localhostOnly);
+    // localhost가 섞이면 "섞입니다"가 위쪽
+    expect(conclusion(allCells((d) => (d === 'localhost' ? 2 : 0)), remote(false))).toBe(CONCLUSIONS.mixed);
+  });
+  it('P53 어느 경우에도 맞지 않으면 "(정해진 경우에 맞지 않음)" + 표를 보라는 문장(대체 문장 없음)', () => {
+    // localhost는 2D 데이터만 3/3, 나머지 0 — 정해진 8가지 어디에도 맞지 않음
+    const r = conclusion(allCells((d, t) => (d === 'localhost' && t === 'data' ? 3 : 0)), remote(false));
+    expect(r).toBe(UNMATCHED_TEXT);
+    expect(r.startsWith(UNMATCHED_MARK)).toBe(true);
+    expect(r).toContain('위 표의 조합별 결과를 보고 판단하세요.');
+    expect(Object.values(CONCLUSIONS)).not.toContain(r);
+    expect(KEY_NOTE).toBe('로컬 키는 이 PC의 .env 값입니다. 운영 키는 Vercel 환경 변수 값이라 다를 수 있습니다.');
   });
   it('위쪽 우선: https 성공 + 섞임이 같이 있으면 ②, 스킴 없는 3/3 + 섞임이면 ③, WMS만 섞이고 데이터 0이면 ④', () => {
     expect(conclusion(allCells((d, t) => (HTTPS(d) && t === 'wms' ? 3 : d === 'localhost' ? 1 : 0)), remote(false))).toBe(CONCLUSIONS.localOnly);
@@ -114,7 +143,9 @@ describe('P52 vworld:diag 분류·실행', () => {
     const text = formatReport(cells, remote(false), 'https://site.test');
     expect(text).not.toContain(KEY);
     expect(text).toContain('SECR…');
-    expect(text.split('\n').at(-1)).toBe(`결론: ${CONCLUSIONS.allFail}`);
+    // P53 D178: 맨 아래 줄은 키 안내(로컬 .env ↔ Vercel 환경 변수)로 바뀌어 결론 줄은 그 위(빈 줄 앞)에 있다
+    expect(text.split('\n')).toContain(`결론: ${CONCLUSIONS.allFail}`);
+    expect(text.split('\n').at(-1)).toBe(KEY_NOTE);
   });
   it('verify·자동 반복에 넣지 않는다(package.json 명령만)', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };

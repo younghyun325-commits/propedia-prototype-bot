@@ -34,9 +34,13 @@ export const REMOTE_LAYERS = [
 
 export const CONCLUSIONS = {
   remoteOk: '운영 중계가 정상입니다.',
+  // P53 D178: 운영 WMS 1/3·2/3, 또는 WMS는 모두 되는데 필지 조회만 실패
+  remotePartial: '운영 중계가 일부만 됩니다. 서비스 URL 변경이 아직 고르게 반영되지 않았을 수 있습니다. 몇 분~몇 시간 뒤 다시 돌리세요.',
   localOnly: '키는 로컬에서 되지만 운영에서 안 됩니다. Vercel 환경 변수의 키나 VWORLD_DOMAIN을 확인하세요.',
   noScheme: '등록 주소는 스킴 없이 적힌 것으로 보입니다. VWORLD_DOMAIN을 스킴 없는 값으로 두는 것을 검토하세요.',
   mixed: '결과가 섞입니다. 서비스 URL 변경이 아직 고르게 반영되지 않았을 수 있습니다. 몇 시간 뒤 다시 돌리세요.',
+  // P53 D178: 로컬에서 localhost만 성공, 운영 주소 변형 3개는 모두 0/3
+  localhostOnly: '로컬 키는 localhost에서만 됩니다. 로컬 .env의 키와 Vercel의 키가 다른 키일 수 있습니다. 운영 확인은 운영 중계 결과를 보세요.',
   dataOnly: '두 API 중 2D 데이터 API만 실패합니다. 키의 활용 API에 2D데이터 API가 켜져 있는지 확인하세요.',
   allFail: '어느 조합도 되지 않습니다. 키 상태(만료·정지)를 확인하세요.',
 } as const;
@@ -189,18 +193,35 @@ const full = (c: LocalCell) => c.ok === c.tries;
 const isHttps = (d: string) => d.startsWith('https://');
 const isNoScheme = (d: string) => d === 'propedia-prototype-mcp.vercel.app';
 
-/** 결론 한 문장(표의 위쪽 조건이 먼저). 어느 조건에도 맞지 않으면(운영 실패) "키는 로컬에서 되지만…"과 같은 할 일 */
+/** P53 D178 어느 정해진 경우에도 맞지 않을 때 결론 줄(앞 표시 + 다시 읽으라는 문장) */
+export const UNMATCHED_MARK = '(정해진 경우에 맞지 않음)';
+export const UNMATCHED_TEXT = `${UNMATCHED_MARK} 위 표의 조합별 결과를 보고 판단하세요.`;
+/** P53 D178 출력 맨 아래 한 줄 */
+export const KEY_NOTE = '로컬 키는 이 PC의 .env 값입니다. 운영 키는 Vercel 환경 변수 값이라 다를 수 있습니다.';
+
+/**
+ * 결론 한 문장(표의 위쪽 조건이 먼저). P53 D178: "운영 중계가 정상" 바로 아래에 "일부만 됨", "결과가 섞임" 바로 아래에 "localhost에서만 됨".
+ * 어느 조건에도 맞지 않으면 대체 문장 대신 UNMATCHED_TEXT(정해진 경우에 맞지 않음 — 표를 보고 판단).
+ */
 export function conclusion(local: readonly LocalCell[], remote: readonly RemoteRow[]): string {
   const remoteWms = remote.filter((r) => r.kind === 'wms');
-  if (remoteWms.length > 0 && remoteWms.every((r) => r.ok)) return CONCLUSIONS.remoteOk;
+  const parcel = remote.filter((r) => r.kind === 'parcel');
+  const wmsOk = remoteWms.filter((r) => r.ok).length;
+  const parcelOk = parcel.every((r) => r.ok);
+  if (remoteWms.length > 0 && wmsOk === remoteWms.length && parcelOk) return CONCLUSIONS.remoteOk;
+  if ((wmsOk > 0 && wmsOk < remoteWms.length) || (remoteWms.length > 0 && wmsOk === remoteWms.length && !parcelOk)) return CONCLUSIONS.remotePartial;
   if (local.some((c) => isHttps(c.domain) && full(c))) return CONCLUSIONS.localOnly;
   const https = local.filter((c) => isHttps(c.domain));
   if (local.some((c) => isNoScheme(c.domain) && full(c)) && https.length > 0 && https.every((c) => c.ok === 0)) return CONCLUSIONS.noScheme;
   if (local.some((c) => c.ok > 0 && c.ok < c.tries)) return CONCLUSIONS.mixed;
+  // localhost가 시험한 모든 대상에서 성공했고, 운영 주소 변형(https 두 개·스킴 없음)은 모두 0
+  const lh = local.filter((c) => c.domain === 'localhost');
+  const prod = local.filter((c) => c.domain !== 'localhost');
+  if (lh.length > 0 && lh.every((c) => c.ok > 0) && prod.length > 0 && prod.every((c) => c.ok === 0)) return CONCLUSIONS.localhostOnly;
   const data = local.filter((c) => c.target === 'data');
   if (local.some((c) => c.target === 'wms' && c.ok > 0) && data.length > 0 && data.every((c) => c.ok === 0)) return CONCLUSIONS.dataOnly;
   if (local.length === 0 || local.every((c) => c.ok === 0)) return CONCLUSIONS.allFail;
-  return CONCLUSIONS.localOnly;
+  return UNMATCHED_TEXT;
 }
 
 const countOutcomes = (os: readonly Outcome[]) => {
@@ -219,6 +240,8 @@ export function formatReport(local: readonly LocalCell[], remote: readonly Remot
     ...remote.map((r) => `| 운영 | 서버 환경 변수 | (서버가 정함) | ${r.what.replace(/^운영 /, '')} | ${r.ok ? '1/1' : '0/1'} | HTTP ${r.status} · hint ${r.hint} | ${r.region} | ${r.domainSource} |`),
     '',
     `결론: ${conclusion(local, remote)}`,
+    '',
+    KEY_NOTE,
   ];
   return lines.join('\n');
 }

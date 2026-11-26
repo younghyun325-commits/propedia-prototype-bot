@@ -807,6 +807,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   새 환경 변수 없음. 응답에는 값이 아니라 출처만 `x-propedia-domain-source: env | origin`(두 함수 모든 응답). `cleanEnv`도 이 파일(parcelAt.ts는 다시 내보냄).
   키 문제를 코드로 우회하지 않는다. 키 설정을 바꾼 뒤 확인은 **`npm run vworld:diag [-- <운영 주소>]`**(scripts/map/vworldDiag.ts, verify·자동 반복 밖): 로컬 .env.local 키(같으면 한 번) × 도메인 변형 4 ×
   WMS 그림·2D 데이터 API × 3번(300ms 간격, 최대 48번) + 운영 /api/wms 3종·/api/parcel-at 은마 → 표 + 정해진 결론 문장 하나(`CONCLUSIONS`, 위쪽 우선). 키는 앞 4글자만.
+  (P53 D178) 결론 표에 "운영 중계가 일부만 됩니다"(정상 바로 아래)·"로컬 키는 localhost에서만 됩니다"(섞임 바로 아래)를 더했고, 어디에도 맞지 않으면 "(정해진 경우에 맞지 않음) 위 표의 조합별 결과를 보고 판단하세요."(대체 문장 없음),
+  출력 맨 아래 "로컬 키는 이 PC의 .env 값입니다. 운영 키는 Vercel 환경 변수 값이라 다를 수 있습니다."
+- (P53, D169~D171·D176~D179, V5_2_PLAN 4장) **목적 4종은 src/domain/purpose.ts 한 곳**(first_home 무주택 실수요자 · move_up 갈아타기 1주택자 · remote_investor 원정 투자자 · unset 아직 안 정함, 앱·MCP 공용).
+  **목적은 신호등 판정을 바꾸지 않는다**(D171 — 판정 입력·count_matching에 들어가지 않음, tests/p53-fit-unchanged). 저장은 분석 store `purpose`·`pathTouchedByUser`(**persist v15**, `migratePurposeV15`: 옛 값 unset,
+  활용 방식이 기본값과 다르면 pathTouchedByUser true, 틀린 목적은 조용히 unset — 안내 띠 없음). "경로" = 활용 방식 `listing.use`: 목적은 사용자가 활용 방식을 직접 고른 적이 없을 때만(pathTouchedByUser false)
+  처음 미리 골라 준다 — first_home·move_up → live, remote_investor → jeonse, unset → 그대로(lib/purposeStore `setPurposeWithPreselect`, 출처 '답에서 정함' via 'purpose', 같은 묶음에서 섹션에도 씀 — 내가 말함·AI가 추론·잠긴 값은 덮지 않음).
+  활용 방식을 내가 고름·내가 말함·자세히 입력(setSection)으로 바꾸면 pathTouchedByUser true(링크로 보내지 않음). 첫 방문 자동 팝업(과 첫 방문에 목적 든 링크로 연 팝업)은 맨 앞에 목적 단계("어떤 목적으로 보세요?" 카드 4개 radiogroup,
+  [건너뛰기] 없음 — '아직 안 정함', 문항 번호는 예산·활용 방식만 셈) → 예산(P46 그대로). 내 조건 패널 맨 위 목적 칩(components/conditions/PurposeChip — 팝오버, 바꾸면 3초 알림, 활용 방식을 미리 골랐으면 그 줄 1.5초 강조, 움직임 줄이기면 없음).
+  원정 투자자 + 파랑 판정 없는 경로면 "대출 더해 보기" 안내 한 줄(기존 notLive와 합침). 링크: 해시 `#c=2.<payload>&purpose=<코드>`(unset은 안 넣음, 틀린 값은 무시 — 저장값 그대로, 링크 > 저장값), 목적만 든 주소 `#purpose=`·`?purpose=`도 읽고 지움.
+  MCP build_condition_link 입력 `purpose`(4종 enum, 설명 "추측해서 넣지 마세요"·"판정 결과를 바꾸지 않습니다"), count_matching·get_complex에는 없음. "내 AI에게 물어보기" 복사 글에 "내 목적: …" 한 줄. 문구는 lib/purposeCopy.ts,
+  목적 문구 금지어는 wording `forbiddenInPurpose`(+절세·유리한·세금 줄이 등). **목적별 규칙 틀 data/rules/persona-rules.yaml**(id = prosConsRules `PROS_CONS_RULE_IDS` 12개와 1:1, order·my_case·sources는 P54에서 근거와 함께 —
+  원칙 6, `npm run check:persona-rules`가 verify 마지막 단계). 관문 H-57(release-gates.yaml, `preview_condition: persona_rules_no_unverified_text` — 문장이 있는데 확인 전이면 미리보기 막음). 화면 검사 `REVIEW_ONLY=p53` → docs/review/PURPOSE_P53.md, 캡처 docs/screens/p53-*.png.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1095,6 +1107,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run mcp:check-remote -- <주소>` | P42 배포 뒤 확인: initialize → 도구 목록 → send_conditions(조건 0개) → 양식 → 링크 → count_matching = 로컬 → get_complex → /api/connect/status 표(까닭 포함). 네트워크, verify에 넣지 않음 |
 | `npm run basemap:check -- <주소>`   | P42f 배경 지도·3D 조건 진단(네트워크, verify 밖). P51R WMS 단계: 그 주소의 `/api/wms`로 세 레이어 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과, 캐시 헤더 표시) + 거절 시험 3가지(강남 밖·허용 안 된 레이어·큰 크기 → 400). 로컬 개발 서버 주소로도 돈다 |
 | `npm run vworld:diag -- <주소>`      | P52 브이월드 키 진단(네트워크, verify 밖): 로컬 직접 시험(키 × 도메인 변형 4 × WMS·2D 데이터 API × 3번) + 운영 /api/wms·/api/parcel-at 표, 끝에 결론 문장 하나. 키 값은 앞 4글자만 |
+| `npm run check:persona-rules`       | P53 data/rules/persona-rules.yaml 검사(형식·id ↔ 코드 규칙 ID 1:1·order·my_case 금지어·verified 조건, H-57 확인 전 문장 출력). verify 마지막 단계 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
@@ -1333,7 +1346,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P51R WMS 3종 운영 켜기 준비(같은 출처 그림 전달 /api/wms·실행 때 시험 그림 판정·basemap:check 전달 단계) + 정리(보고 파일 git 제외·다섯 무늬 흑백 캡처)** ← 완료(2026-11-25, 결정 D155~D159, 새 관문 없음) — 운영 도메인 등록(영현) 전에는 '준비 중'
 - **P51S 운영 WMS·필지 조회 실패 원인(국외 접속 제한) 확정과 서울 icn1 이전·진단 헤더, 파랑 무늬 굵은 가로 줄무늬** ← 완료(2026-11-26, 결정 D160~D165, 새 관문 없음) — 서울에서 브이월드에 닿지만 INCORRECT_KEY(키 서비스 URL 확인은 영현)
 - **P52 지도 멀리 보기 정리(유리 상자·빨강/회색 숨김·범례 스위치)·회색 점선·브이월드 키 진단 도구(vworld:diag)·WMS 중계 도메인 규칙 통일** ← 완료(2026-11-26, 결정 D166~D168·D173~D175, 새 관문 번호 H-57·H-58(문서만))
-- 다음(V5_2_PLAN.md): P53 목적 고르기 기초 · P54 목적별 "나에게 중요한 것" · P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
+- **P53 목적 고르기 기초(첫 방문 목적 단계·목적 칩·persist v15·공유 링크·MCP 목적 입력·persona-rules 틀·H-57 검사) + vworld:diag 결론 보완** ← 완료(2026-11-26, 결정 D169~D171·D176~D179, 관문 H-57 release-gates에 등록)
+- 다음(V5_2_PLAN.md): P54 목적별 "나에게 중요한 것" · P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2135,3 +2149,24 @@ verify 3회 통과(340.6·347.4·340.8초, 부하 1.4~2.1코어), 새 테스트 
 로컬 localhost 주소는 WMS 3/3·필지 조회 통과. MCP 가운데 4.67초(느려지지 않음). 커밋 2: 파랑 `stripes` 굵은 가로 줄무늬(선 2.5px·간격 10px = 빨강 사선 간격 5.66px의 1.77배), 흑백 캡처 docs/screens/p51s-*.png 3장
 (작은 영역에서 노랑 벽돌 ↔ 회색 점이 헷갈림 — 기록만). 끝: 테스트 365파일/3,297, size 579.47KB, verify 커밋 1 3번·커밋 2 4번 통과, review:screens 618단계 0·0(커밋 2 1회차는 새 캡처 단계가 debug=1 없이 지도 객체를 못 잡아 검사 실패 1 → 고쳐 다시 0·0),
 bundleVersion 291fc360ba07 그대로. 보고 docs/screens/review/REPORT_P51S.md. 결정 D160~D165, 새 관문 없음.
+
+**2026-11-26 · P52** — 지도 멀리 보기 정리·회색 점선·브이월드 키 진단. 무인 실행. 커밋 a1f836c(지도)·b52267a(진단), push 뒤 운영 반영(x-propedia-build b52267a, icn1). (이 단락은 P52 때 커밋 밖에 남기지 않으려고 빼 두었다가 P53 D179로 넣음.)
+조사: 묶음 글자 = `app-cx` 클러스터(clusterMaxZoom 14) 흰 원 + HTML 마커, 강남구 전체 줌 14 미만은 동 배지만(P39) → 측정은 대치동 범위 줌 13. 숫자만 있는 원은 학교 레이어 묶음이라 그대로. 스타일에 글꼴이 없어
+유리 상자 전체(점·숫자·바탕)를 캔버스 그림 한 장으로 기호 층 icon-image(D167). 대치동 줌 13 대출 끔: 글자 상자 61 → 11, 빨강 핀 10 → 0, 회색 7 → 0(상자 + 빨강 + 회색 78 → 11), 끌기 가운데값 16.68ms 그대로.
+"대출 더해 보기 켬/끔"은 켬/끔 스위치가 없어 파랑 판정 가능 = `selectBlueOn`으로 해석. 빨강·회색은 묶는 소스 밖(`splitFarPins`), 고른 단지 예외, 범례 스위치 2개(uiPrefs farRed·farGray, persist v14 그대로).
+회색 영역 = 옅은 채움 0.18 + 점선(D173). vworld:diag 첫 실행: 로컬 키(같은 키)는 localhost만 3/3·운영 주소 변형 0/3, 운영 WMS 2/3·필지 ok → 정해진 6조건 밖이라 대체 문장("키는 로컬에서 되지만…"), 몇 분 뒤 다시 돌리니 운영 3/3 "운영 중계가 정상입니다."
+(→ P53 D178에서 결론 표 보완). 끝: 테스트 374파일/3,358, verify 커밋 1·2 각 3번 통과(157~173초), review:screens 630단계 0·0 두 번, size 579.47 → 582.45KB(+2.98), bundleVersion 291fc360ba07 그대로,
+check:release --preview 막힘 H-07·H-12·H-52·H-53. 결정 D166~D168·D173~D175, 새 관문 번호 H-57·H-58(문서만). 보고 docs/screens/review/REPORT_P52.md.
+
+**2026-11-26 · P53** — 목적 고르기 기초(입력·저장·공유 링크·MCP)·vworld:diag 결론 보완·작업 기록 규칙. 무인 실행. 시작: b52267a(= origin/main = origin/v3-mcp), 작업 트리 깨끗,
+시작 수치 테스트 374파일/3,358 · size 합계 582.45KB · bundleVersion 291fc360ba07 · mcp:check-remote 가운데 5.87초 · persist v14.
+조사: 경로 개념 = 활용 방식 `listing.use`(live·jeonse·wolse, P12, 파랑은 실거주 아파트만 D115) → D176 대응 first_home·move_up → live, remote_investor → jeonse(가장 가까운 투자 쪽). 첫 방문 팝업 = components/conditions/QuestionPopup
+(DashboardPage가 'first' 이유로 자동, 보유 자산 → 활용 방식 2문항, 닫기·Esc·[나중에] = firstVisitDismissed). 링크 = domain/conditionLink(`#c=2.` base64 payload, 모르는 짧은 키는 버림). MCP 링크 도구 = build_condition_link(src/mcp/tools.ts·server.ts).
+복사 글 = domain/askAi askAiText. 규칙 ID = prosConsRules 줄 키 12개(price·band·판정 가능한 선호 9·regulation).
+구현: domain/purpose.ts, persist v15(migratePurposeV15·salvageState 칸), lib/purposeStore(미리 고르기 — 이 구조는 '답에서 정함' 칸을 섹션에 쓰지 않아(sectionValueFor) 같은 묶음에서 섹션에도 씀, 안 쓰면 자세히 입력 맞추기가 '내가 고름'으로 되돌림),
+첫 방문 팝업 1단계(목적 단계는 번호 없이 — 옛 문항 번호 "1/2" 그대로, 원정 투자자면 활용 방식이 정해져 1/1), PurposeCards(radiogroup·roving·스페이스·엔터)·PurposeChip(내 조건 패널 맨 위), 3초 알림, 활용 방식 줄 강조,
+LoanWhatIf 원정 투자자 안내(notLive 대신 한 줄), 링크 해시 `&purpose=`(payload 밖 — 사람·AI가 읽고 옛 해석기 호환), 목적만 든 주소, MCP purpose enum·설명, check-remote 9단계, 용어 3개, persona-rules.yaml 틀·check:persona-rules(verify),
+H-57 release-gates(preview_condition). 고친 기존 테스트 24파일(버전 14 → 15 11개·MCP 묶음 버전 고정값 6개·첫 방문 팝업에 목적 단계 3개·관문 수 2개·verify 단계 2개), 화면 검사 예전 단계(P38·P40·P41·P46)도 목적 단계를 '아직 안 정함'으로 지나감.
+끝(커밋 1 e14f056): 테스트 387파일/3,419(새 13파일 61개 30번 반복 실패 0), lint 0/29, verify 4번 통과(170.7·163.5·157.2·167.8초, 부하 1.1~1.6코어), review:screens 634단계 0·0(첫 회 예전 단계 22·27 실패 → 고침),
+size 586.51KB(+4.06 — 목적 칩·카드·팝업), bundleVersion 291fc360ba07 → b65de527d087, mcp:check-remote 9단계 통과(가운데 5.64초), check:release --preview 막힘 H-07·H-12·H-52·H-53(H-57은 조건 통과).
+basemap:check 배경·3D·거절 3가지 통과, WMS 3종은 다시 incorrect_key(키 서비스 URL — 코드 무관). 결정 D169~D171(v5.2)·D176~D179. 보고 docs/screens/review/REPORT_P53.md.
