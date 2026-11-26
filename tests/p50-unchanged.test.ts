@@ -28,7 +28,8 @@ describe('P50 그대로', () => {
   it('판정·색·대출 추정 코드는 P49 커밋(3c52fb3)과 같다', () => {
     let out: string;
     try {
-      out = execSync('git diff --name-only 3c52fb3 -- src/engine/fit.ts src/engine/loanFit.ts src/engine/fitCoverage.ts src/config/colors.ts src/features/map/three/layers.ts', { cwd: ROOT, encoding: 'utf8' });
+      // P55 D185: fit.ts는 유형 칩 3개를 P47 칩과 같은 자리에서 판정하려고 바뀌었다(칩을 고르지 않으면 같은 결과 — tests/p55-lens-judge·FIT_BASELINE이 본다)
+      out = execSync('git diff --name-only 3c52fb3 -- src/engine/fit.ts src/engine/loanFit.ts src/engine/fitCoverage.ts src/config/colors.ts src/features/map/three/layers.ts ":(exclude)src/engine/fit.ts"', { cwd: ROOT, encoding: 'utf8' });
     } catch {
       return; // git 없는 환경(묶음 검사 등)
     }

@@ -5178,6 +5178,161 @@ async function main(): Promise<void> {
       else console.log(`P54 캡처 ${shots.length}장 통과`);
     }
 
+    // P55 유형 칩: 조건 패널 "목적별 유형" 묶음(원정·갈아타기)·"왜 다른가요?"·무주택 "더 보기"·0곳 칩(있으면)·칩을 켠 지도(줌 13 유리 상자)·경매 안내 카드·은마 카드 "이 유형만 보기"
+    // → docs/screens/p55-*.png(git에 넣음). 패널이 열리고 지도 idle 뒤 찍는다
+    if (runs('p55') && DASHBOARD) {
+      type Combo = { state: string; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string }[] = [];
+      const skipped: string[] = [];
+      const H = 900;
+      const EUNMA = 'kapt:A13583507';
+      const DAECHI = '1168010600';
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      const waitFor = async (sel: string, ms = 20_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+      /** 저장값: 프리셋(없으면 빈 섹션) + 목적 + 켤 유형 칩(conditions.preferences) + 집 종류 */
+      const stateOf = (preset: PresetId | null, purpose: string, lenses: string[] = [], assetTypes?: string[]) => {
+        const st = preset
+          ? (JSON.parse(persistedJson(preset)) as { state: Record<string, unknown>; version: number })
+          : { state: { analysisId: 'review-p55-empty', updatedAt: Date.parse('2026-11-16T09:00:00.000Z'), recent: [], nav: {}, favorites: [] } as Record<string, unknown>, version: ANALYSIS_STORE_VERSION };
+        st.state.purpose = purpose;
+        const cond = (st.state.conditions as Record<string, unknown> | undefined) ?? {};
+        st.state.conditions = { ...cond, preferences: [...(((cond.preferences as string[] | undefined) ?? []).filter((x) => !lenses.includes(x))), ...lenses] };
+        if (assetTypes) st.state.listing = { ...((st.state.listing as Record<string, unknown> | undefined) ?? {}), assetTypes };
+        return JSON.stringify(st);
+      };
+      const openAt = async (state: string, url: string) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: H, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` +
+            ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, firstVisitDismissed: true }))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}${url.includes('?') ? '&' : '?'}debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(800);
+        await waitIdle();
+      };
+      /** 조건 패널을 열고 유형 칩 개수까지 기다림 */
+      const openPanel = async () => {
+        await click('[data-testid="my-conditions"]');
+        const ok = await waitFor('[data-testid="type-lens-section"]', 10_000);
+        await waitFor('[data-testid^="lens-count-"]', 15_000);
+        await sleep(300);
+        return ok;
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        await waitIdle();
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(ROOT, 'docs', 'screens', file), Buffer.from(data, 'base64'));
+        const all = [...(r.overflow ? ['가로 넘침'] : []), ...problems];
+        shots.push({ file, note });
+        combos.push({ state: file, problems: all });
+        console.log(`[P55] ${file} — ${all.length ? `문제 ${all.join(', ')}` : '문제 없음'}`);
+      };
+      const chipIds = (sel: string) => evalJs<string[]>(`[...document.querySelectorAll('${sel} [data-testid^="lens-chip-"]')].map((e) => e.getAttribute('data-testid').replace('lens-chip-', ''))`);
+      let PLANNED = 8;
+      await step('P55 원정 투자자 패널·왜 다른가요?·경매 카드', async () => {
+        await openAt(stateOf('baseline', 'remote_investor'), '/');
+        const ok = await openPanel();
+        const ids = await chipIds('[data-testid="lens-group-chips"]');
+        await snap('p55-panel-remote-1280.png', `원정 투자자 "목적별 유형" 묶음: ${ids.join(' · ')}`, [
+          ...(ok ? [] : ['유형 칩 묶음이 없음']),
+          ...(ids.join(',') === 'outside_land_permit,in_redevelopment,officetel_only' ? [] : [`칩 순서가 다름(${ids.join(',')})`]),
+        ]);
+        await click('[data-testid="lens-why-toggle"]');
+        const why = await waitFor('[data-testid="lens-why-officetel_only"]', 8000);
+        await evalJs(`document.querySelector('[data-testid="lens-why-list"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p55-panel-remote-why-1280.png', '"왜 다른가요?" 펼침(칩마다 설명·확인 전·근거 보기)', why ? [] : ['설명이 펼쳐지지 않음']);
+        await click('[data-testid="auction-card-toggle"]');
+        const ac = await waitFor('[data-testid="auction-card-link"]', 8000);
+        await evalJs(`document.querySelector('[data-testid="auction-card"]')?.scrollIntoView({ block: 'center' }); true`);
+        const href = await evalJs<string>(`document.querySelector('[data-testid="auction-card-link"]')?.getAttribute('href') ?? ''`);
+        await snap('p55-auction-card-1280.png', `경매 안내 카드 펼침(링크 ${href})`, [...(ac ? [] : ['카드가 펼쳐지지 않음']), ...(href === 'https://www.courtauction.go.kr' ? [] : ['링크 주소가 다름'])]);
+      });
+      await step('P55 갈아타기 패널', async () => {
+        await openAt(stateOf('baseline', 'move_up'), '/');
+        await openPanel();
+        const ids = await chipIds('[data-testid="lens-group-chips"]');
+        await snap('p55-panel-move-up-1280.png', `갈아타기 1주택자 묶음: ${ids.join(' · ')}`, ids.join(',') === 'in_redevelopment' ? [] : [`칩이 다름(${ids.join(',')})`]);
+      });
+      await step('P55 무주택 더 보기·0곳 칩', async () => {
+        await openAt(stateOf('baseline', 'first_home'), '/');
+        await openPanel();
+        const group = await waitFor('[data-testid="lens-group"]', 500);
+        await click('[data-testid="lens-more-toggle"]');
+        await waitFor('[data-testid="lens-more-chips"]', 5000);
+        await waitFor('[data-testid="lens-more-chips"] [data-testid^="lens-count-"]', 15_000);
+        const ids = await chipIds('[data-testid="lens-more-chips"]');
+        await snap('p55-panel-first-home-more-1280.png', `무주택: 묶음 없음, "더 보기" 안 새 칩 ${ids.length}개`, [...(group ? ['무주택인데 묶음이 있음'] : []), ...(ids.length === 3 ? [] : [`칩 ${ids.length}개`])]);
+        const zero = await evalJs<string | null>(`document.querySelector('[data-testid^="lens-chip-"][data-zero="1"]')?.getAttribute('data-testid') ?? null`);
+        if (zero) {
+          PLANNED++;
+          await click(`[data-testid="${zero}"]`);
+          await waitFor('[data-testid="lens-zero-msg"]', 3000);
+          await snap('p55-zero-chip-1280.png', `0곳 칩(${zero})을 누른 상태`, (await waitFor('[data-testid="lens-zero-msg"]', 100)) ? [] : ['0곳 안내가 없음']);
+        } else skipped.push('p55-zero-chip-1280.png — 지금 자료에 0곳 칩이 없어 찍지 않음(D187 동작은 tests/p55-zero-state)');
+      });
+      await step('P55 오피스텔 칩을 켠 지도 줌 13', async () => {
+        // 예산 없는 상태(가격 판정 없음 — 칩 효과만 보이게): 오피스텔은 노랑(예산), 아파트는 칩 때문에 빨강
+        await openAt(stateOf(null, 'remote_investor', ['officetel_only'], ['apartment', 'officetel']), `/?d=1168010100&c=127.0366,37.5006&z=13`);
+        await sleep(1500);
+        const n = await evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('data-map-ready') ?? ''`);
+        await snap('p55-officetel-on-map-z13-1280.png', '역삼동 줌 13, 예산 없음 + 오피스텔 칩(꼭) 켬 — 아파트는 조건 밖이라 유리 상자에서 빠지고 오피스텔만 노랑 칸', n === '1' ? [] : ['지도 준비 안 됨']);
+      });
+      await step('P55 정비사업 칩을 켠 지도 줌 13', async () => {
+        // 예산 없는 상태: 정비사업 구역 안 단지(은마)만 노랑(예산), 나머지는 칩 때문에 빨강
+        await openAt(stateOf(null, 'move_up', ['in_redevelopment']), `/?d=${DAECHI}&c=127.0635,37.4995&z=13`);
+        await sleep(1500);
+        const y = await evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('data-map-ready') ?? ''`);
+        await snap('p55-redev-on-map-z13-1280.png', '대치동 줌 13, 예산 없음 + 정비사업 칩(꼭) 켬 — 은마 구역 안 단지만 노랑 칸', y === '1' ? [] : ['지도 준비 안 됨']);
+      });
+      await step('P55 은마 카드 이 유형만 보기', async () => {
+        await openAt(stateOf('baseline', 'remote_investor'), `/?sel=${encodeURIComponent(`cx:${EUNMA}`)}`);
+        const ok = await waitFor('[data-testid="dash-sec-purpose-head"]');
+        const t2 = Date.now();
+        while ((await attr('data-future-count')) === '' && Date.now() - t2 < 30_000) await sleep(250);
+        await click('[data-testid="dash-sec-purpose-head"]');
+        const link = await waitFor('[data-testid="purpose-rule-lens"]', 10_000);
+        await evalJs(`document.querySelector('[data-testid="purpose-rule-lens"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p55-card-lens-link-eunma-1280.png', '은마 카드 "나에게 중요한 것" 토지거래허가구역 항목의 "이 유형만 보기"', [...(ok ? [] : ['카드가 열리지 않음']), ...(link ? [] : ['링크가 없음'])]);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P55 유형 칩 — 목적별 묶음·더 보기·0곳·지도·경매 카드·카드 연결',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p55`)가 찍는다. 캡처는 docs/screens/p55-*.png(git에 넣음).',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...shots.map((x) => {
+          const c = combos.find((y) => y.state === x.file);
+          return `| ${x.file} | ${x.note} | ${c && c.problems.length ? `실패: ${c.problems.join(', ')}` : '통과'} |`;
+        }),
+        '',
+        ...(skipped.length ? ['찍지 않은 것:', ...skipped.map((x) => `- ${x}`), ''] : []),
+        `캡처 ${shots.length}/${PLANNED}장, 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'TYPES_P55.md'), md, mode);
+      tally.add('TYPES_P55.md', PLANNED, bad.length + Math.max(0, PLANNED - shots.length));
+      if (bad.length || shots.length < PLANNED) console.error(`P55 문제 ${bad.length}건, 캡처 ${shots.length}/${PLANNED}(docs/review/TYPES_P55.md)`);
+      else console.log(`P55 캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

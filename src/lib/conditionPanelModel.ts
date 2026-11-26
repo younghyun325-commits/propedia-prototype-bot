@@ -11,6 +11,10 @@ import type { ConditionField, ConditionProfile, Source } from '../engine/conditi
 import { SOURCE_EXPLAIN } from './dashCopy';
 import { fieldValueText } from './conditionChips';
 import { PANEL_COPY } from './conditionCopy';
+import { TYPE_LENS_IDS } from '../engine/typeLens';
+
+/** P55 유형 칩 조건 칸(패널 줄에서 빼고 TypeLensSection에서 다룸) */
+const TYPE_LENS_KEYS: ReadonlySet<string> = new Set(TYPE_LENS_IDS.map((id) => `pref.${id}`));
 
 export const isFilled = (f: ConditionField | undefined): boolean => !!f && f.source !== 'default' && !isEmptyField(f);
 
@@ -76,7 +80,8 @@ export interface ItemRow {
 }
 
 export function itemRows(p: ConditionProfile, group: ConditionGroup, dongName: (b: string) => string): ItemRow[] {
-  return CONDITION_DEFS.filter((d) => d.group === group).map((def) => {
+  // P55 유형 칩 3개는 목적 칩 아래 "목적별 유형"·"더 보기"에서 켜고 끈다(같은 조건 칸 — 줄로 한 번 더 두지 않음)
+  return CONDITION_DEFS.filter((d) => d.group === group && !TYPE_LENS_KEYS.has(d.key)).map((def) => {
     const f = p.fields[def.key];
     const source: Source = f?.source ?? 'default';
     return {

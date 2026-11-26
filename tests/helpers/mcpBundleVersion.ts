@@ -17,4 +17,6 @@ export const MCP_BUNDLE_VERSION_P50 = '291fc360ba07';
 /** P53에서 다시 바뀌었다(build_condition_link 입력 purpose·도구 설명, 링크 해시 &purpose=, persona 규칙 ID 목록) */
 export const MCP_BUNDLE_VERSION_P53 = 'b65de527d087';
 /** P54에서 다시 바뀌었다(get_complex 입력 purpose·facts_for_ai.purpose_view·도구 설명 두 문장, persona-rules.json 읽음) */
-export const MCP_BUNDLE_VERSION = 'b3347061eeb5';
+export const MCP_BUNDLE_VERSION_P54 = 'b3347061eeb5';
+/** P55에서 다시 바뀌었다(유형 칩 3개 판정·조건 칸, 도구 설명 유형 줄·업무용·주거용 문장) */
+export const MCP_BUNDLE_VERSION = '4eb41c6bc7a2';

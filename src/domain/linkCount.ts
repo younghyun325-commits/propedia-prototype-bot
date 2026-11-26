@@ -32,6 +32,8 @@ import { areaSummary } from '../lib/areaInfoCopy';
 import { FACTS_FOR_AI_NOTE, PLAN_OUTLOOK_COPY } from '../lib/prosConsCopy';
 import { docIdForRegulation } from '../config/regulationLinks';
 import type { PersonaRulesFile } from '../data/personaRules';
+import type { TypeLensData } from '../engine/typeLens';
+import { typeLensDataOf } from './typeLensData';
 import type { FitResult } from '../engine/fit';
 import type { ProsCons } from './prosConsRules';
 import type { PlanOutlookItem } from './planOutlook';
@@ -85,9 +87,18 @@ export function fitDataOf(s: AnalysisSections, data: LinkCountData): FitData {
     sections: s,
     model,
     ctx: { rules: data.rules, asOf: data.today, rates: data.rates, indices: data.indices },
-    files: data.files,
+    // P55 유형 칩 '정비사업 진행 단지' 자료(앱과 같은 대표점 × 계획 사업 — 자료 묶음마다 한 번)
+    files: { ...data.files, typeLens: typeLensOfData(data) },
     today: data.today,
   });
+}
+
+const lensMemo = new WeakMap<object, TypeLensData | null>();
+function typeLensOfData(data: LinkCountData): TypeLensData | null {
+  const key = data.points ?? null;
+  if (!key) return null;
+  if (!lensMemo.has(key)) lensMemo.set(key, typeLensDataOf(data.points, data.future ?? null));
+  return lensMemo.get(key) ?? null;
 }
 
 export interface LinkCountResult {

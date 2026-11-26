@@ -21,7 +21,13 @@ import { applyPurposeChoice } from '../../../lib/purposeStore'
 import { useAnalysisStore } from '../../../store/analysis'
 import { fitStatus } from '../../../config/colors'
 import { Line, NumText } from './ProsConsSection'
+import { setCondition } from '../../../lib/conditionProfileStore'
+import { openConditionPanel } from '../../../lib/conditionUiStore'
+import { TYPE_LENS_COPY } from '../../../lib/typeLensCopy'
 import { useCardProsCons, useCardPurpose, useCardPurposeView } from './purposeViewData'
+
+/** P55 3-5 규칙 ↔ 유형 칩 */
+const LENS_OF_RULE: Readonly<Record<string, string>> = { reg_land_permit: 'outside_land_permit', reg_redevelopment: 'in_redevelopment' };
 
 const STATUS_COLOR: Record<FitResult['status'], string> = {
   green: fitStatus.match.fill,
@@ -117,6 +123,21 @@ function RuleRow({ it, n, trace, result }: { it: PurposeRuleItem; n: number; tra
           <span className="mr-1 font-semibold">{C.myCaseLead}</span>
           <TermText text={it.myCase} />
         </p>
+      )}
+      {LENS_OF_RULE[it.id] && (
+        <button
+          type="button"
+          className="mr-2 text-brand-indigo hover:underline"
+          onClick={(e) => {
+            // P55 3-5 그 규칙과 이어진 유형 칩을 켜고 조건 패널을 연다(칩 = '꼭' 조건)
+            setCondition(`pref.${LENS_OF_RULE[it.id]}`, { selected: true, level: 'must' }, 'user', 'panel');
+            openConditionPanel(null, null, e.currentTarget);
+          }}
+          data-testid="purpose-rule-lens"
+          data-lens={LENS_OF_RULE[it.id]}
+        >
+          {TYPE_LENS_COPY.lensOnly}
+        </button>
       )}
       <p>
         {src ? (

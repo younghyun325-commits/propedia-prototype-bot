@@ -2,7 +2,7 @@
  * S01 선호 조건 항목 정의. 항목을 지어내지 않는다(명세에 있는 것만).
  * judgeable: 공공데이터로 판정할 수 있는지. false면 고를 수는 있지만 "판정 준비 중"이고 지역 목록에 반영하지 않는다.
  */
-export type PreferenceCategoryId = 'location' | 'education' | 'complex' | 'household' | 'price';
+export type PreferenceCategoryId = 'location' | 'education' | 'complex' | 'household' | 'price' | 'type';
 
 export interface PreferenceCategory {
   id: PreferenceCategoryId;
@@ -26,6 +26,8 @@ export const PREFERENCE_CATEGORIES: PreferenceCategory[] = [
   { id: 'complex', label: '단지·건물 스펙', ready: true },
   { id: 'household', label: '세대·주거 환경', ready: false },
   { id: 'price', label: '가격·권리·입주', ready: false },
+  // P55 D185 유형 칩(규칙이 다르게 적용되는 유형). 조건 패널에서는 목적 칩 아래 "목적별 유형"·"더 보기"에 둔다(D186)
+  { id: 'type', label: '유형', ready: true },
 ];
 
 export const PREFERENCES: PreferenceItem[] = [
@@ -46,6 +48,10 @@ export const PREFERENCES: PreferenceItem[] = [
   { id: 'new_5y', label: '신축(5년 이내)', category: 'complex', judgeable: true },
   { id: 'semi_new_10y', label: '준신축(10년 이내)', category: 'complex', judgeable: true },
   { id: 'large_complex', label: '대단지(1,000세대 이상)', category: 'complex', judgeable: true },
+  // P55 D185 유형 칩 3개 — 판정은 engine/typeLens.ts(P54 규칙 해당 여부 그대로). P47 칩처럼 신호등·충족률에 들어간다
+  { id: 'outside_land_permit', label: '토지거래허가구역 밖', category: 'type', judgeable: true },
+  { id: 'in_redevelopment', label: '정비사업 진행 단지', category: 'type', judgeable: true },
+  { id: 'officetel_only', label: '오피스텔', category: 'type', judgeable: true },
 ];
 
 export function preferenceLabel(id: string): string {

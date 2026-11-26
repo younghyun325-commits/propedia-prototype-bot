@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: b3347061eeb527f45d601dbba67a810cd659764873e318453a684d141cd924ca
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 4eb41c6bc7a23e88b211ceff662e5fc5799a5aee835a8ec63698ace764262a69
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -43,7 +43,11 @@ var PREFERENCES = [
   { id: "childcare", label: "어린이집·유치원 가까움", category: "education", judgeable: false },
   { id: "new_5y", label: "신축(5년 이내)", category: "complex", judgeable: true },
   { id: "semi_new_10y", label: "준신축(10년 이내)", category: "complex", judgeable: true },
-  { id: "large_complex", label: "대단지(1,000세대 이상)", category: "complex", judgeable: true }
+  { id: "large_complex", label: "대단지(1,000세대 이상)", category: "complex", judgeable: true },
+  // P55 D185 유형 칩 3개 — 판정은 engine/typeLens.ts(P54 규칙 해당 여부 그대로). P47 칩처럼 신호등·충족률에 들어간다
+  { id: "outside_land_permit", label: "토지거래허가구역 밖", category: "type", judgeable: true },
+  { id: "in_redevelopment", label: "정비사업 진행 단지", category: "type", judgeable: true },
+  { id: "officetel_only", label: "오피스텔", category: "type", judgeable: true }
 ];
 var EDUCATION_IDS = PREFERENCES.filter(
   (p) => p.category === "education"
@@ -321,7 +325,7 @@ var CONDITION_DEFS = [
   ...PREFERENCES.map(
     (p) => ({
       key: `pref.${p.id}`,
-      group: p.category === "complex" ? "home" : "place",
+      group: p.category === "complex" || p.category === "type" ? "home" : "place",
       label: p.label,
       valueLabels: { ...PREF_LEVEL_LABEL },
       kind: "choice",
@@ -3749,6 +3753,39 @@ function judgePref(id, complexId, data) {
   }
 }
 
+// src/engine/typeLens.ts
+var TYPE_LENS_IDS = ["outside_land_permit", "in_redevelopment", "officetel_only"];
+var isTypeLensId = (id) => TYPE_LENS_IDS.includes(id);
+function judgeTypeLens(id, complexId, x, data) {
+  switch (id) {
+    case "officetel_only":
+      return x.assetType === "officetel" ? "pass" : "fail";
+    case "outside_land_permit":
+      return x.landPermit === "not-applies" ? "pass" : x.landPermit === "applies" ? "fail" : "unknown";
+    case "in_redevelopment": {
+      if (!data?.redevelopment || !data.pointIds?.has(complexId)) return "unknown";
+      return data.redevelopment.has(complexId) ? "pass" : "fail";
+    }
+  }
+}
+function typeLensText(id, r) {
+  if (r === "unknown")
+    return id === "outside_land_permit" ? "토지거래허가 대상인지 자료로 확인하지 못했어요" : id === "in_redevelopment" ? "단지 위치나 사업 자료가 없어 확인하지 못했어요" : "집 종류를 확인하지 못했어요";
+  switch (id) {
+    case "outside_land_permit":
+      return r === "pass" ? "토지거래허가 대상이 아니에요" : "토지거래허가 대상이에요";
+    case "in_redevelopment":
+      return r === "pass" ? "계획 사업 구역 안에 있어요" : "계획 사업 구역 밖이에요";
+    case "officetel_only":
+      return r === "pass" ? "오피스텔이에요" : "오피스텔이 아니에요";
+  }
+}
+var TYPE_LENS_SOURCE = {
+  outside_land_permit: "규제 지정 정보(regulations.json)와 아파트 단지 필지",
+  in_redevelopment: "계획 사업 자료(future-projects.json)와 단지 대표점",
+  officetel_only: "단지 목록(아파트·오피스텔)"
+};
+
 // src/engine/fit.ts
 var FIT_STATUSES = ["green", "blue", "yellow", "red", "gray"];
 var FIT_RANK = { green: 4, blue: 3, yellow: 2, gray: 1, red: 0 };
@@ -3995,9 +4032,13 @@ function eduFact(key, e, threshold, data, verdict) {
       return "자료를 확보하기 전이라 확인하지 못했어요";
   }
 }
-function prefInputs(p, data, complexId) {
+function prefInputs(p, data, complexId, lens) {
   return selectedPrefs(p).map((s) => {
     const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (isTypeLensId(s.id)) {
+      const r = lens ? judgeTypeLens(s.id, complexId, lens, data.typeLens) : "unknown";
+      return { ...s, verdict: r, fact: `${head}: ${typeLensText(s.id, r)}`, source: `출처: ${TYPE_LENS_SOURCE[s.id]}` };
+    }
     if (isPrefJudgeId(s.id)) {
       const pj = data.prefJudge;
       if (!pj) return { ...s, verdict: "unknown", fact: `${head}: 자료를 받지 못해 확인하지 못했어요` };
@@ -4129,6 +4170,7 @@ function classifyAll(profile, data) {
           }
         };
       });
+      const reg = data.regulationOf ? data.regulationOf(c.complex_id, type) : null;
       const res = classifyComplex({
         complexId: c.complex_id,
         assetType: type,
@@ -4138,8 +4180,8 @@ function classifyAll(profile, data) {
         priceLimitMan: limit,
         budgetKnown,
         limitRules,
-        prefs: prefInputs(profile, data, c.complex_id),
-        regulation: data.regulationOf ? data.regulationOf(c.complex_id, type) : null,
+        prefs: prefInputs(profile, data, c.complex_id, { assetType: type, landPermit: reg?.landPermit ?? null }),
+        regulation: reg,
         estimateAsOf: data.estimateAsOf ?? null,
         loan
       });
@@ -4418,7 +4460,7 @@ function regulationOfFor(args) {
     const apt = assetType === "apartment" && args.aptPnu.has(complexId);
     const lp = landPermitStatus({ pnu: "", isApartmentComplexPnu: apt, isOfficetelPnu: assetType === "officetel" }, reg, args.today);
     const imp = regulationImpact({ usage, propertyType: assetType, landPermit: lp }, reg, args.today);
-    const out = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id };
+    const out = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id, landPermit: lp.status };
     memo.set(k, out);
     return out;
   };
@@ -4476,7 +4518,8 @@ function matchCountDataOf(args) {
     budgetKnown: !!model && model.equityMan > 0,
     estimateAsOf: files.estimates.base_month,
     loanFit: loanFitStateOf(s, model, ctx),
-    prefJudge: prefJudgeDataOf(s, files)
+    prefJudge: prefJudgeDataOf(s, files),
+    typeLens: files.typeLens ?? null
   };
 }
 function loanFixedOf(s) {
@@ -5004,6 +5047,12 @@ function planReadyOf(p, distanceM, inside = distanceM === 0) {
     review: p.review.status
   };
 }
+function insideProjectOf(items) {
+  const x = items.find((i) => i.inside);
+  if (!x) return null;
+  const st = x.kind === "ready" ? x.stage : null;
+  return { name: x.name, stage: st ? `${st.current}/${st.total}단계 ${st.name}` : null };
+}
 function planOutlook(point, file, pendingZones = []) {
   if (!point) return [];
   const ready = nearbyFutureProjects(point, drawableProjects(file)).map(
@@ -5050,6 +5099,19 @@ function docIdForRegulation(id) {
   return hit[0];
 }
 
+// src/domain/typeLensData.ts
+function typeLensDataOf(points, future) {
+  if (!points || !future) return null;
+  const pointIds = /* @__PURE__ */ new Set();
+  const redevelopment = /* @__PURE__ */ new Set();
+  for (const [id, p] of Object.entries(points.points)) {
+    if (!p) continue;
+    pointIds.add(id);
+    if (insideProjectOf(planOutlook([p.lng, p.lat], future))) redevelopment.add(id);
+  }
+  return { redevelopment, pointIds };
+}
+
 // src/domain/linkCount.ts
 function sectionsFromEntries(entries) {
   let s = emptySections();
@@ -5075,9 +5137,17 @@ function fitDataOf(s, data) {
     sections: s,
     model,
     ctx: { rules: data.rules, asOf: data.today, rates: data.rates, indices: data.indices },
-    files: data.files,
+    // P55 유형 칩 '정비사업 진행 단지' 자료(앱과 같은 대표점 × 계획 사업 — 자료 묶음마다 한 번)
+    files: { ...data.files, typeLens: typeLensOfData(data) },
     today: data.today
   });
+}
+var lensMemo = /* @__PURE__ */ new WeakMap();
+function typeLensOfData(data) {
+  const key = data.points ?? null;
+  if (!key) return null;
+  if (!lensMemo.has(key)) lensMemo.set(key, typeLensDataOf(data.points, data.future ?? null));
+  return lensMemo.get(key) ?? null;
 }
 var YELLOW_BY_BUDGET = (items) => items.some((i) => i.key === "budget" && i.verdict === "unknown");
 function countForEntries(entries, data, opts2 = {}) {
@@ -5271,12 +5341,7 @@ function areaRegsOf(file) {
   const inGangnam = (id) => (file?.regulations ?? []).some((r) => r.id === id && r.scope.gangnamIncluded);
   return { adjusted: inGangnam("adjusted-area"), speculation: inGangnam("overheated-district") };
 }
-function redevelopmentOf(items) {
-  const x = items.find((i) => i.inside);
-  if (!x) return null;
-  const st = x.kind === "ready" ? x.stage : null;
-  return { name: x.name, stage: st ? `${st.current}/${st.total}단계 ${st.name}` : null };
-}
+var redevelopmentOf = insideProjectOf;
 function applicableRules(pc, facts) {
   const out = /* @__PURE__ */ new Map();
   for (const l of [...pc.good, ...pc.short]) if (!out.has(l.key)) out.set(l.key, { line: l, note: null });
@@ -5370,6 +5435,8 @@ var FORM_GUIDE = [
 ];
 var STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 var PURPOSE_TOOL_LINE = `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. 대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.`;
+var OFFICETEL_USE_UNKNOWN = "오피스텔이 업무용인지 주거용인지는 이 데이터로 알 수 없습니다.";
+var TYPE_LENS_TOOL_LINE = "유형 조건은 선호 조건과 같은 모양으로 줄 수 있어요: 'pref.outside_land_permit'(토지거래허가구역 밖 — 토지거래허가 대상이 아닌 단지), 'pref.in_redevelopment'(정비사업 진행 단지 — 단지 대표점이 계획 사업 구역 안), 'pref.officetel_only'(오피스텔 — 집 종류가 오피스텔). " + OFFICETEL_USE_UNKNOWN;
 var PURPOSE_COMPLEX_LINE = "목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.";
 var TOOL_TEXT = {
   get_condition_form: {
@@ -5378,11 +5445,11 @@ var TOOL_TEXT = {
   },
   build_condition_link: {
     title: "조건 링크 만들기",
-    description: `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE} ${PURPOSE_TOOL_LINE}`
+    description: `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE} ${PURPOSE_TOOL_LINE}`
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
-    description: `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE}`
+    description: `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE}`
   },
   get_complex: {
     title: "단지 한 곳 보기",
@@ -5945,7 +6012,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "b3347061eeb5" : "dev";
+var MCP_BUNDLE_VERSION = true ? "4eb41c6bc7a2" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

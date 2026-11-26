@@ -17,6 +17,7 @@ import { ComplexEducationFileSchema, SchoolZonesFileSchema } from './education';
 import { BjdAdjacencyFileSchema, BrokerDetailsFileSchema, BrokersFileSchema } from './brokers';
 import { ComplexBuildingsFileSchema, ComplexUnitsFileSchema } from './buildings';
 import { ComplexStationFileSchema } from './station';
+import { ComplexPointsFileSchema } from './complexPoints';
 import { z } from 'zod';
 
 /** P14 A-3 사람이 정한 단지 대표 PNU·지도 연결(결정된 것만, build:pnu-overrides) */
@@ -69,6 +70,8 @@ export const gangnamLoaders = {
   complexUnits: L('complex-units.json', ComplexUnitsFileSchema),
   /** P47 단지 → 가장 가까운 지하철역 직선거리(build:station, gzip 약 8KB — 신호등 판정 자료와 같이 받는다) */
   complexStation: L('complex-station.json', ComplexStationFileSchema),
+  /** P55 단지 대표점(유형 칩 '정비사업 진행 단지' 판정·칩 개수 — 그 칩을 고르거나 조건 패널을 열 때만 받는다) */
+  complexPoints: L('complex-points.json', ComplexPointsFileSchema),
 };
 
 export function resetGangnamCache(): void {

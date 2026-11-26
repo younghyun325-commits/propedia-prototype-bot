@@ -24,8 +24,9 @@ describe('P53 persona-rules 틀', () => {
     // P54에서 순서·문장·출처를 채웠다(D181·D182) — 기존 12개 ID는 그대로, 새 규칙 7개가 뒤에 붙음
     expect(checkPersonaRules(d, PERSONA_RULE_IDS)).toEqual([]);
     expect(d.rules.map((r) => r.id)).toEqual([...PERSONA_RULE_IDS]);
-    expect(PROS_CONS_RULE_IDS).toHaveLength(12);
-    expect(PERSONA_RULE_IDS.slice(0, 12)).toEqual([...PROS_CONS_RULE_IDS]);
+    // P55: 유형 칩 3개(pref.*)가 판정 가능 선호 조건에 더해져 15개
+    expect(PROS_CONS_RULE_IDS).toHaveLength(15);
+    expect(PERSONA_RULE_IDS.slice(0, 15)).toEqual([...PROS_CONS_RULE_IDS]);
     for (const r of d.rules) expect(r.verified).toBe(false);
     expect(needsReview(d)).toEqual([...SPLIT_RULE_IDS]);
     const head = fs.readFileSync(path.join(ROOT, 'data', 'rules', 'persona-rules.yaml'), 'utf8');

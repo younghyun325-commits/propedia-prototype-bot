@@ -18,7 +18,7 @@ import type { PersonaRule, PersonaRulesFile, PersonaSource } from '../data/perso
 import type { Purpose } from './purpose';
 import type { UseKind } from '../store/analysis';
 import type { RegulationsFile } from '../data/regulations';
-import type { PlanOutlookItem } from './planOutlook';
+import { insideProjectOf, type PlanOutlookItem } from './planOutlook';
 import { PROS_CONS_RULE_IDS, type ProsCons, type ProsConsLine } from './prosConsRules';
 import { PURPOSE_VIEW_COPY as C, PURPOSE_VIEW_NOTE, SUMMARY_TEMPLATE_TEXT } from '../lib/purposeViewCopy';
 
@@ -77,13 +77,8 @@ export function areaRegsOf(file: Pick<RegulationsFile, 'regulations'> | null | u
   return { adjusted: inGangnam('adjusted-area'), speculation: inGangnam('overheated-district') };
 }
 
-/** "계획대로 되면" 목록(planOutlook) → 단지가 구역 안에 있는 첫 사업 */
-export function redevelopmentOf(items: readonly PlanOutlookItem[]): PurposeFacts['redevelopment'] {
-  const x = items.find((i) => i.inside);
-  if (!x) return null;
-  const st = x.kind === 'ready' ? x.stage : null;
-  return { name: x.name, stage: st ? `${st.current}/${st.total}단계 ${st.name}` : null };
-}
+/** "계획대로 되면" 목록(planOutlook) → 단지가 구역 안에 있는 첫 사업. P55부터 planOutlook.ts에 있고(유형 칩 판정 자료도 같은 함수) 여기서 다시 내보낸다 */
+export const redevelopmentOf: (items: readonly PlanOutlookItem[]) => PurposeFacts['redevelopment'] = insideProjectOf;
 
 export interface PurposeRuleItem {
   id: string;

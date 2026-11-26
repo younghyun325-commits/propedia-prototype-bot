@@ -100,6 +100,7 @@ import ProsConsSection from '../../features/map/inspector/ProsConsSection';
 import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
 import PurposeViewSection from '../../features/map/inspector/PurposeViewSection';
 import { CardPurposeProvider } from '../../features/map/inspector/purposeViewData';
+import { TYPE_LENS_COPY } from '../../lib/typeLensCopy';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -602,6 +603,12 @@ export function DashAppCard({
       </div>
       <div className="space-y-1" data-testid="dash-card-sections">
         {/* P49 B-2·C-2 "왜 이 색이에요?" 바로 위: 좋은 점·아쉬운 점(늘) → 계획대로 되면(관련 사업이 있을 때만). 둘 다 기본 접힘·섹션 올리기 대상 */}
+        {/* P55 3-5 오피스텔 카드: 업무용·주거용은 자료로 알 수 없음 */}
+        {p.assetType === 'officetel' && (
+          <p className="text-xs text-ink-muted" data-testid="officetel-use-note">
+            {TYPE_LENS_COPY.officetelNote}
+          </p>
+        )}
         {/* P54 D172 "나에게 중요한 것"(목적 탭·한 줄 요약·규칙 순서) — 좋은 점·아쉬운 점 바로 위, 옛 "알아 둘 규칙"을 담음 */}
         {fit && <PurposeViewSection result={fit} trace={fitTrace ?? null} facts={proConFacts} complexId={p.complexId} point={point} />}
         {fit && (

@@ -417,6 +417,69 @@ exports[`P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음)
         },
       ],
     },
+    {
+      "group": "home",
+      "hint": "'토지거래허가구역 밖'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.outside_land_permit",
+      "kind": "choice",
+      "label": "토지거래허가구역 밖",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'정비사업 진행 단지'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.in_redevelopment",
+      "kind": "choice",
+      "label": "정비사업 진행 단지",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'오피스텔'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.officetel_only",
+      "kind": "choice",
+      "label": "오피스텔",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
   ],
   "groups": [
     {

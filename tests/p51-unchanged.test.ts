@@ -30,7 +30,8 @@ describe('P51 그대로', () => {
     try {
       // P51S D164: 파랑 무늬 그리기(patternImages.ts)는 tests/p51s-blue-stripes가 본다
       // P52 D173: 회색 영역 채움·점선(areas/model.ts·PatternSwatch.tsx)은 tests/p52-gray-dashed가 다른 네 상태가 그대로인지 본다
-      out = execSync('git diff --name-only 0981eba -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"', { cwd: ROOT, encoding: 'utf8' });
+      // P55 D185: fit.ts는 유형 칩 판정 자리를 더함(칩을 고르지 않으면 같은 결과 — tests/p55-lens-judge가 본다)
+      out = execSync('git diff --name-only 0981eba -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts ":(exclude)src/engine/fit.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"', { cwd: ROOT, encoding: 'utf8' });
     } catch {
       return;
     }

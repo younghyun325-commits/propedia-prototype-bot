@@ -18,7 +18,7 @@ import YAML from 'yaml';
 import { z } from 'zod';
 import { checkDist } from './check-dist';
 import { collectSecrets, findSecretsInDir } from './check-dist-secrets';
-import { PERSONA_RULES_FILE, needsReview } from './personaRules/check';
+import { PERSONA_RULES_FILE, TYPE_LENSES_FILE, lensesNeedReview, needsReview } from './personaRules/check';
 
 const ROOT = process.cwd();
 export const GATES_PATH = path.join(ROOT, 'data-src', 'release-gates.yaml');
@@ -119,6 +119,15 @@ export function previewConditions(root = ROOT): { met: Set<PreviewCondition>; no
       review = needsReview(YAML.parse(fs.readFileSync(pr, 'utf8')));
     } catch {
       review = ['(읽지 못함)'];
+    }
+    // P55 D189: 유형 칩 설명(type-lenses.yaml)도 같은 관문(파일이 있을 때만)
+    const lf = path.join(root, ...TYPE_LENSES_FILE);
+    if (fs.existsSync(lf)) {
+      try {
+        review = [...review, ...lensesNeedReview(YAML.parse(fs.readFileSync(lf, 'utf8')))];
+      } catch {
+        review = [...review, '(type-lenses 읽지 못함)'];
+      }
     }
     if (review.length === 0) met.add('persona_rules_no_unverified_text');
     else notes.push(`목적별 규칙 중 문장이 있는데 확인 전인 규칙 ${review.length}개(H-57): ${review.join(', ')}`);

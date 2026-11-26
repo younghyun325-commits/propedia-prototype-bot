@@ -62,6 +62,10 @@ export const GLOSSARY_INDEX: readonly GlossaryIndexEntry[] = [
   { id: 'land-permit-zone', term: '토지거래허가구역', aka: ['토허제', '토허구역'], category: 'regulation', short: '이 구역에서 아파트를 사려면 먼저 구청의 허가를 받아야 해요.', review: 'draft' },
   { id: 'residence-duty', term: '실거주 의무', category: 'regulation', short: '집을 산 뒤 정해진 기간 동안 그 집에 직접 살아야 하는 의무예요.', review: 'draft' },
   { id: 'regulated-area', term: '규제지역', category: 'regulation', short: '조정대상지역과 투기과열지구를 함께 부르는 말이에요.', review: 'draft' },
+  // P55 유형 칩 이름(숫자 없음, 검토 전 — H-52)
+  { id: 'outside-land-permit', term: '토지거래허가구역 밖', category: 'regulation', short: '토지거래허가구역에 들지 않아 사고팔 때 구청 허가가 필요 없는 곳이에요.', review: 'draft' },
+  { id: 'in-redevelopment', term: '정비사업 진행 단지', category: 'planning', short: '재건축·재개발 같은 정비사업 구역 안에 있는 단지예요.', review: 'draft' },
+  { id: 'auction', term: '경매', category: 'home', short: '법원이 집을 팔아 빚을 갚게 할 때, 가장 높은 값을 낸 사람에게 파는 방식이에요.', review: 'draft' },
   // ── 도시계획 ────────────────────────────────────────
   { id: 'zoning', term: '용도지역', category: 'planning', short: '땅마다 주거·상업·공업처럼 쓸 수 있는 용도와 지을 수 있는 크기를 정한 구분이에요.', review: 'draft' },
   { id: 'district-unit-plan', term: '지구단위계획구역', aka: ['지구단위계획'], category: 'planning', short: '동네를 계획적으로 가꾸려고 건물의 쓰임·높이·모양 규칙을 따로 정해 둔 구역이에요.', review: 'draft' },

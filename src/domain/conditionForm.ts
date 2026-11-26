@@ -185,7 +185,7 @@ export const CONDITION_DEFS: readonly ConditionDef[] = [
   ...PREFERENCES.map(
     (p): ConditionDef => ({
       key: `pref.${p.id}`,
-      group: p.category === 'complex' ? 'home' : 'place',
+      group: p.category === 'complex' || p.category === 'type' ? 'home' : 'place',
       label: p.label,
       valueLabels: { ...PREF_LEVEL_LABEL },
       kind: 'choice',

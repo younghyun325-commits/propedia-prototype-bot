@@ -75,6 +75,25 @@ rules:
     sources: []
     verified: false
     checked_on: null
+  # P55 유형 칩 3개(선호 조건과 같은 줄 — 설명 문장은 data/rules/type-lenses.yaml)
+  - id: pref.outside_land_permit
+    order: { first_home: 19, move_up: 19, remote_investor: 19 }
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.in_redevelopment
+    order: { first_home: 20, move_up: 20, remote_investor: 20 }
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.officetel_only
+    order: { first_home: 21, move_up: 21, remote_investor: 21 }
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
   - id: regulation
     order: {}
     my_case: {}

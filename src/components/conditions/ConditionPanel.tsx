@@ -26,6 +26,7 @@ import MoneyInput from '../form/MoneyInput';
 import { ConditionChipTools } from './ConditionChipBar';
 import LoanWhatIf from './LoanWhatIf';
 import PurposeChip from './PurposeChip';
+import TypeLensSection from './TypeLensSection';
 import { PURPOSE_HIGHLIGHT_MS } from '../../lib/purposeCopy';
 import { LOAN_MOVED_TEXT, LOAN_WHATIF_TITLE } from '../../lib/fitLegendCopy';
 import { prefKey, type PrefValue } from '../../engine/conditions/fields';
@@ -376,6 +377,8 @@ export default function ConditionPanel() {
         {/* P53 2-2 목적 칩(조건 칸들 맨 앞). 목적은 판정을 바꾸지 않는다(D171) */}
         <div className="mt-2" data-testid="panel-purpose">
           <PurposeChip />
+          {/* P55 D186 목적별 유형 칩(목적은 위쪽에 보일 칩만 정하고 켜지 않음)·더 보기·경매 안내 카드 */}
+          <TypeLensSection />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="panel-stats">
           <StatTile label={PANEL_COPY.filled} value={<span data-role="name">{counts.filled}/{counts.total}</span>} testId="panel-stat-filled" />

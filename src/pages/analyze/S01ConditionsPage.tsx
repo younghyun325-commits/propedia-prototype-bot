@@ -121,6 +121,8 @@ const CATEGORY_ICON: Record<PreferenceCategoryId, JSX.Element> = {
   complex: <IconBuilding />,
   household: <IconHome />,
   price: <IconListCheck />,
+  // P55 유형 칩(옛 흐름 S01에도 같은 목록이 보인다)
+  type: <IconLayers />,
 };
 
 /**

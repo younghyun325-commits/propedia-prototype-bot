@@ -128,6 +128,18 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
     whyItMatters: '이미 집이 있으면 새 집을 살 때 걸리는 규칙이 달라질 수 있어요. 맞는지 판정은 바뀌지 않아요.',
     related: ['owner-occupy', 'regulated-area'],
   },
+  'outside-land-permit': {
+    whyItMatters: '허가가 필요 없어도 대출·세금 규칙은 따로 적용될 수 있어요.',
+    related: ['land-permit-zone'],
+  },
+  'in-redevelopment': {
+    whyItMatters: '사업 단계에 따라 사고팔 수 있는 조건과 입주 시기가 달라질 수 있어요.',
+    related: ['maintenance-zone', 'reconstruction'],
+  },
+  auction: {
+    whyItMatters: '일반 매매와 절차·위험이 달라 원문과 전문가 확인이 필요해요.',
+    related: ['land-permit-zone'],
+  },
   'purpose-remote-investor': {
     whyItMatters: '직접 살지 않으면 전세·월세를 놓을 때 걸리는 규칙을 먼저 보게 돼요. 맞는지 판정은 바뀌지 않아요.',
     related: ['jeonse', 'land-permit-zone'],

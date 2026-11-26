@@ -1,0 +1,46 @@
+# P55 유형 칩 설명(조건 패널 "왜 다른가요?")과 경매 안내 카드 문장. 확인 관문 H-57(persona-rules.yaml과 함께 검사).
+# 숫자(세율·기간·금액·비율)를 쓰지 않는다(D182·D189). 모두 확인 전(verified: false) — 확인은 영현 님 몫.
+# sources: persona-rules.yaml과 같은 허용 도메인. auction_card만 법원경매정보(courtauction.go.kr)를 더 허용.
+#   P54에서 같은 주제에 쓴 출처를 그대로 썼다(found_on은 저장소에 이미 있던 링크라 null).
+# 고친 뒤 npm run build:persona-rules(predev·prebuild에서 자동)가 public/data/type-lenses.json을 다시 만든다.
+version: 1
+lenses:
+  - id: outside_land_permit
+    text: "허가구역 밖 단지는 사고팔 때 구청 허가가 필요 없어요. 대출·세금 규칙은 따로 적용돼요."
+    sources:
+      - url: https://www.law.go.kr/법령/부동산거래신고등에관한법률
+        title: 부동산 거래신고 등에 관한 법률(국가법령정보센터 — P54 reg_land_permit 출처)
+        found_on: null
+    found_on: null
+    verified: false
+    checked_on: null
+  - id: in_redevelopment
+    text: "정비사업이 진행 중인 단지예요. 단계에 따라 사고팔 수 있는 조건과 입주 시기가 달라요. 입주권도 집 수에 들어갈 수 있어요."
+    sources:
+      - url: https://www.law.go.kr/법령/도시및주거환경정비법
+        title: 도시 및 주거환경정비법(국가법령정보센터 — P54 reg_redevelopment 출처)
+        found_on: null
+    found_on: null
+    verified: false
+    checked_on: null
+  - id: officetel_only
+    text: "오피스텔은 아파트와 다른 규칙이 적용되는 부분이 있어요. 업무용인지 주거용인지는 건물 자료로는 알 수 없고, 실제로 쓰는 방식에 따라 세금에서 집 수에 들어가는지가 달라져요."
+    sources:
+      - url: https://www.law.go.kr/법령/지방세법시행령
+        title: 지방세법 시행령(국가법령정보센터 — 주택 수 산정, P54 tax_acquisition_count 출처)
+        found_on: null
+    found_on: null
+    verified: false
+    checked_on: null
+  - id: auction_card
+    text: "토지거래허가구역 안이라도 경매로 사는 경우에는 허가가 필요 없는 예외가 있다고 알려져 있어요. 다만 예외에도 조건이 있고, 경매는 일반 매매와 절차·위험이 달라요. 원문과 전문가 확인이 필요해요."
+    sources:
+      - url: https://www.courtauction.go.kr
+        title: 법원경매정보(대한민국 법원)
+        found_on: null
+      - url: https://www.law.go.kr/법령/부동산거래신고등에관한법률
+        title: 부동산 거래신고 등에 관한 법률(국가법령정보센터 — 허가 예외 조항)
+        found_on: null
+    found_on: null
+    verified: false
+    checked_on: null

@@ -5,12 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { PREFERENCES } from '../src/config/preferences';
 import { isEduKey } from '../src/config/education';
 import { PREF_JUDGE_IDS, isPrefJudgeId } from '../src/engine/preferenceJudge';
+import { isTypeLensId } from '../src/engine/typeLens';
 import { STATION_CHIPS, STATION_DEFAULT_M, normalizeStationM } from '../src/config/station';
 import { CONDITION_DEFS } from '../src/domain/conditionForm';
 
 describe('P47 선호 조건 판정 함수', () => {
   it('judgeable: true인 항목은 모두 판정 함수가 있다', () => {
-    for (const p of PREFERENCES.filter((x) => x.judgeable)) expect(isEduKey(p.id) || isPrefJudgeId(p.id), p.id).toBe(true);
+    // P55: 유형 칩 3개는 engine/typeLens.ts 판정
+    for (const p of PREFERENCES.filter((x) => x.judgeable)) expect(isEduKey(p.id) || isPrefJudgeId(p.id) || isTypeLensId(p.id), p.id).toBe(true);
   });
   it('판정 함수가 있는 항목은 모두 judgeable: true', () => {
     for (const id of PREF_JUDGE_IDS) expect(PREFERENCES.find((p) => p.id === id)?.judgeable, id).toBe(true);

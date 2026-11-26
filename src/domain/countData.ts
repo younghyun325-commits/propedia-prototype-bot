@@ -27,6 +27,7 @@ import { listingUse } from '../store/sections';
 import type { ComplexStationFile } from '../data/station';
 import type { ComplexBuildingsFile } from '../data/buildings';
 import type { PrefJudgeData } from '../engine/preferenceJudge';
+import type { TypeLensData } from '../engine/typeLens';
 import { normalizeStationM } from '../config/station';
 
 export interface CountFiles {
@@ -47,6 +48,8 @@ export interface CountFiles {
   station?: ComplexStationFile | null;
   /** P47 신축·준신축 판정(complex-buildings.json 대표 사용승인일·as_of). 없으면 판정 못함 */
   buildings?: ComplexBuildingsFile | null;
+  /** P55 유형 칩 '정비사업 진행 단지' 판정 자료(domain/typeLensData — 대표점 × 계획 사업 구역). 없으면 그 칩은 판단 못 함 */
+  typeLens?: TypeLensData | null;
 }
 
 /** P47 선호 조건 판정 자료(역 기준은 섹션 preferences.stationM — 없으면 화면 기본값) */
@@ -92,7 +95,7 @@ export function regulationOfFor(args: {
     const apt = assetType === 'apartment' && args.aptPnu.has(complexId);
     const lp = landPermitStatus({ pnu: '', isApartmentComplexPnu: apt, isOfficetelPnu: assetType === 'officetel' }, reg, args.today);
     const imp = regulationImpact({ usage, propertyType: assetType, landPermit: lp }, reg, args.today);
-    const out: FitRegulationInput = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id };
+    const out: FitRegulationInput = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id, landPermit: lp.status };
     memo.set(k, out);
     return out;
   };
@@ -160,6 +163,7 @@ export function matchCountDataOf(args: {
     estimateAsOf: files.estimates.base_month,
     loanFit: loanFitStateOf(s, model, ctx),
     prefJudge: prefJudgeDataOf(s, files),
+    typeLens: files.typeLens ?? null,
   };
 }
 

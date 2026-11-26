@@ -30,6 +30,7 @@ import type { MatchCountData } from './matchCount';
 import { withJosa } from '../lib/josa';
 import type { LoanFitMethod } from './loanFit';
 import { isPrefJudgeId, judgePref, prefJudgeSource, prefJudgeText, type PrefJudgeData } from './preferenceJudge';
+import { TYPE_LENS_SOURCE, isTypeLensId, judgeTypeLens, typeLensText, type LandPermitState, type TypeLensData, type TypeLensInput } from './typeLens';
 
 export type FitStatus = 'green' | 'blue' | 'yellow' | 'red' | 'gray';
 /** 범례·묶음·개수의 표시 순서(P46: 초록 · 파랑 · 노랑 · 빨강 · 회색) */
@@ -142,6 +143,8 @@ export interface FitRegulationInput {
   /** 확인 전이면 '확인 전' */
   badge: string | null;
   regId: string;
+  /** P55 토지거래허가 상태(P30 landPermitStatus 그대로 — 유형 칩 '토지거래허가구역 밖'이 읽음, 판정 줄은 바꾸지 않음) */
+  landPermit?: LandPermitState;
 }
 
 export interface ClassifyInput {
@@ -437,9 +440,11 @@ export interface FitData extends MatchCountData {
   loanFit?: FitLoanState | null;
   /** P47 역 가까움·신축·준신축·대단지 판정 자료(고른 역 기준 포함). 없으면 그 항목은 "자료를 받지 못해" 판정 못함 */
   prefJudge?: PrefJudgeData | null;
+  /** P55 유형 칩 판정 자료(정비사업 구역 안 단지 id·대표점 있는 단지 id). 없으면 '정비사업 진행 단지'는 판단 못 함 */
+  typeLens?: TypeLensData | null;
 }
 
-const val = <T>(p: ConditionProfile, k: string): T | null =>
+const val =<T>(p: ConditionProfile, k: string): T | null =>
   (p.fields[k]?.value ?? null) as T | null;
 
 export function selectedPrefs(
@@ -501,9 +506,14 @@ export function eduFact(
   }
 }
 
-function prefInputs(p: ConditionProfile, data: FitData, complexId: string): FitPrefInput[] {
+function prefInputs(p: ConditionProfile, data: FitData, complexId: string, lens?: TypeLensInput): FitPrefInput[] {
   return selectedPrefs(p).map((s) => {
     const head = `${s.label}(${LEVEL_TEXT[s.level]})`;
+    if (isTypeLensId(s.id)) {
+      // P55 D185 유형 칩: P47 칩과 같은 규칙(꼭 fail → 빨강, 있으면 좋음 fail → 노랑, 판단 못 함 → 꼭이면 노랑)
+      const r = lens ? judgeTypeLens(s.id, complexId, lens, data.typeLens) : 'unknown';
+      return { ...s, verdict: r, fact: `${head}: ${typeLensText(s.id, r)}`, source: `출처: ${TYPE_LENS_SOURCE[s.id]}` };
+    }
     if (isPrefJudgeId(s.id)) {
       // P47 D124: 교육 판정과 같은 규칙(꼭 fail → 빨강, 있으면 좋음 fail → 노랑, 자료 없음 → 꼭이면 노랑)
       const pj = data.prefJudge;
@@ -669,6 +679,7 @@ export function classifyAll(profile: ConditionProfile, data: FitData): Calc<FitA
           },
         };
       });
+      const reg = data.regulationOf ? data.regulationOf(c.complex_id, type) : null;
       const res = classifyComplex({
         complexId: c.complex_id,
         assetType: type,
@@ -678,8 +689,8 @@ export function classifyAll(profile: ConditionProfile, data: FitData): Calc<FitA
         priceLimitMan: limit,
         budgetKnown,
         limitRules,
-        prefs: prefInputs(profile, data, c.complex_id),
-        regulation: data.regulationOf ? data.regulationOf(c.complex_id, type) : null,
+        prefs: prefInputs(profile, data, c.complex_id, { assetType: type, landPermit: reg?.landPermit ?? null }),
+        regulation: reg,
         estimateAsOf: data.estimateAsOf ?? null,
         loan,
       });

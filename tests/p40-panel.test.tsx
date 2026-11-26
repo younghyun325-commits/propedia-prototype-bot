@@ -80,7 +80,11 @@ describe('P40 E-1 모양', () => {
       seen.push(...rowKeys(p));
     }
     expect(new Set(seen).size).toBe(seen.length);
-    expect([...seen].sort()).toEqual(CONDITION_DEFS.map((d) => d.key).sort());
+    // P55: 유형 칩 3개는 줄이 아니라 목적 칩 아래 유형 칩(TypeLensSection — 묶음 또는 "더 보기")에서 다룬다
+    const lens = ['pref.outside_land_permit', 'pref.in_redevelopment', 'pref.officetel_only'];
+    expect([...seen].sort()).toEqual(CONDITION_DEFS.map((d) => d.key).filter((k) => !lens.includes(k)).sort());
+    fireEvent.click(within(p).getByTestId('lens-more-toggle'));
+    for (const k of lens) expect(within(p).getByTestId(`lens-chip-${k.slice('pref.'.length)}`)).toBeInTheDocument();
   });
 });
 

@@ -96,6 +96,17 @@ export function planReadyOf(p: FutureProjectOut, distanceM: number, inside = dis
   };
 }
 
+/**
+ * P54 단지가 구역 안에 있는 첫 사업(이름·단계 글). 없으면 null. "나에게 중요한 것" 정비사업 규칙(reg_redevelopment)과
+ * P55 유형 칩 '정비사업 진행 단지'가 같은 함수를 쓴다.
+ */
+export function insideProjectOf(items: readonly PlanOutlookItem[]): { name: string; stage: string | null } | null {
+  const x = items.find((i) => i.inside);
+  if (!x) return null;
+  const st = x.kind === 'ready' ? x.stage : null;
+  return { name: x.name, stage: st ? `${st.current}/${st.total}단계 ${st.name}` : null };
+}
+
 /** 단지 대표점 → 관련 사업(구역 안 먼저, 그다음 가까운 순). 점·자료가 없으면 빈 목록 */
 export function planOutlook(
   point: readonly [number, number] | null | undefined,

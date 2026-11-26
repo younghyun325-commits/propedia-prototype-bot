@@ -20,8 +20,8 @@ const item = (key: FitItem['key'], verdict: FitItem['verdict'], fact: string): F
 const fit = (items: FitItem[]): FitResult => ({ status: 'yellow', band: '30', items, priceBasis: 'maxPrice', priceLimitMan: null, perBand: [], loan: null, loanNote: null });
 
 describe('P54 규제 규칙 쪼개기', () => {
-  it('규칙 ID = 기존 12개(판정용 regulation 포함) + 새 7개', () => {
-    expect(PROS_CONS_RULE_IDS).toHaveLength(12);
+  it('규칙 ID = 기존 12개(판정용 regulation 포함, P55 유형 칩 3개가 더해져 15) + 새 7개', () => {
+    expect(PROS_CONS_RULE_IDS).toHaveLength(15);
     expect(PROS_CONS_RULE_IDS).toContain('regulation');
     expect(PERSONA_RULE_IDS).toEqual([...PROS_CONS_RULE_IDS, ...SPLIT_RULE_IDS]);
     expect(SPLIT_RULE_IDS).toEqual(['reg_land_permit', 'reg_adjusted_area', 'reg_speculation_area', 'reg_redevelopment', 'reg_member_transfer', 'loan_limit', 'tax_acquisition_count']);

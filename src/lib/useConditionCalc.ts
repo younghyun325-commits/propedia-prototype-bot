@@ -22,6 +22,7 @@ import { saveDerived, setLastCount, useConditionProfile } from './conditionProfi
 import { limitTargetOf } from './regionsModel';
 import { todaySeoul } from './depositNotes';
 import { isPending } from '../engine/types';
+import { useTypeLensData } from './typeLensStore';
 
 export const NOTICE_MS = 6000;
 
@@ -84,6 +85,9 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
   // P47 역 가까움·신축·준신축 판정 자료
   const station = gangnamLoaders.complexStation.useData(wantCount);
   const cb = gangnamLoaders.complexBuildings.useData(wantCount);
+  // P55 '정비사업 진행 단지' 칩을 골랐을 때만 대표점·계획 사업 자료(없으면 그 칩은 판단 못 함)
+  const redevOn = (profile.fields['pref.in_redevelopment']?.value as { selected?: boolean } | null)?.selected === true;
+  const lens = useTypeLensData(wantCount && redevOn);
   const oc = gangnamLoaders.officetelComplexes.useData(needOffi);
   const oe = gangnamLoaders.officetelEstimates.useData(needOffi);
   const or = gangnamLoaders.officetelRentCompare.useData(needOffi);
@@ -99,6 +103,7 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
     settled(regs.status) &&
     settled(station.status) &&
     settled(cb.status) &&
+    lens.settled &&
     view.status !== 'loading' &&
     (!needOffi || (oc.status === 'ready' && oe.status === 'ready' && settled(or.status)));
 
@@ -148,10 +153,11 @@ export function useConditionCalc(opts: { count?: boolean } = {}): ConditionCalc 
               regulations: regs.data ?? null,
               station: station.data ?? null,
               buildings: cb.data ?? null,
+              typeLens: lens.data,
             },
           })
         : null,
-    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data, regs.data, station.data, cb.data],
+    [ready, sections, model, ctx, complexes.data, estimates.data, rents.data, index.data, gosi.data, edu.data, needOffi, oc.data, oe.data, or.data, regs.data, station.data, cb.data, lens.data],
   );
   const count = useMemo(() => (data ? countMatchingComplexes(profile, data) : null), [data, profile]);
   // P32 단지 상태(같은 classifyAll 결과 — countMatchingComplexes 안에서 이미 계산해 메모에 있음)

@@ -1824,3 +1824,38 @@ HTML 마커와 `backdrop-filter`는 쓰지 않는다. "투명도 줄이기"(`pre
 
 **내용**: 지시 3-2 표 9줄을 위에서부터 보고 처음 맞는 줄 하나(src/domain/purposeView.ts `summaryTemplateOf`, 문장 src/lib/purposeViewCopy.ts). 자유 생성 문장 없음. 쓰인 규칙 중 확인 전이 있으면 '확인 전' 배지. 판정 색은 상자 왼쪽 4px 막대로만(뜻은 문장이 전함).
 MCP get_complex `purpose_view.summary_template_id`도 같은 번호(돈을 받지 않아 가격 판정이 없으므로 앱과 번호가 다를 수 있음).
+
+## D185 유형 칩 3개 = P47 조건 칩과 같은 방식 (P55)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: `outside_land_permit` 토지거래허가구역 밖 · `in_redevelopment` 정비사업 진행 단지 · `officetel_only` 오피스텔을 선호 조건 목록(config/preferences.ts, 분류 'type')에 넣는다 — 저장(conditions.preferences)·링크 짧은 키(p{id})·MCP 조건 칸·충족률이 P47 칩과 같다.
+판정은 engine/typeLens.ts가 P54 규칙 해당 여부를 그대로 읽는다: 토지거래허가 상태(P30 landPermitStatus — 적용 = 안 맞음, 대상 아님 = 맞음, 모름 = 판단 못 함), 계획 사업 구역 안(planOutlook → insideProjectOf, 지도에 그리는 사업만 — 대표점 없으면 판단 못 함), 집 종류.
+신호등은 P47 칩 규칙('꼭' 안 맞음 빨강·'있으면 좋음' 안 맞음 노랑·판단 못 함 + '꼭' 노랑). 칩을 고르지 않으면 판정 결과가 그대로다(FIT_BASELINE 통과).
+실제 개수(다른 조건 없이): 허가구역 밖 218(= 오피스텔, 아파트는 712 안·1 판단 못 함) · 정비사업 2(판단 못 함 69) · 오피스텔 218. 저장 모양이 바뀌지 않아 persist v15 그대로.
+
+## D186 목적은 칩을 켜지 않는다 — 위쪽에 보일 칩만 (P55)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 조건 패널 목적 칩 바로 아래 "{목적} 목적에서 규칙이 다르게 적용되는 유형" 묶음: 원정 투자자 = 허가구역 밖·정비사업·오피스텔, 갈아타기 = 정비사업, 무주택·unset = 묶음 없음(domain/typeLensData `PURPOSE_LENS_GROUPS`).
+나머지는 접힌 "더 보기"(켜진 칩이 숨어 있으면 "켜진 조건 n개"). 목적을 바꿔도 켜 둔 칩은 꺼지지 않는다. P47 칩은 지금 자리(내 조건 패널 '집'·'입지' 줄) 그대로. 유형 칩은 패널 줄에서 빼고 이 묶음에서만 켜고 끈다.
+
+## D187 0곳 칩도 숨기지 않음 (P55)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 다른 조건 없이 맞음 0곳인 칩은 흐린 모양(aria-disabled)으로 두고 누르면 켜지 않고 "지금 데이터의 강남구 단지 중에는 이 유형이 없어요." 한 줄. 지금 자료에는 0곳 칩이 없다(시험은 빈 오피스텔 목록으로).
+
+## D188 경매는 안내 카드 1장, 링크만 (P55)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 접힌 카드 "경매로 사는 경우"(문장 type-lenses.yaml auction_card, 확인 전) + [법원경매정보에서 보기 ↗] 하나(`https://www.courtauction.go.kr` 주소만, 새 탭, noopener noreferrer). 목록을 가져오지 않는다(원칙 5, H-58 기본값). 원정·갈아타기면 묶음 아래, 그 밖은 "더 보기" 안. 지도·판정에 영향 없음.
+
+## D189 칩 설명은 data/rules/type-lenses.yaml (P55)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 칩 3개 + auction_card 문장(지시 그대로, 숫자 없음, 모두 확인 전). build:persona-rules가 public/data/type-lenses.json도 만들고, check:persona-rules가 두 파일을 함께 검사(형식·금지어·숫자·도메인 — courtauction.go.kr는 auction_card만)·결과 파일 동기.
+H-57(check:release --preview)도 이 파일을 본다 — 확인 전 문장이 있어 미리보기는 계속 막힌다(정상). 출처는 P54에서 같은 주제에 쓴 law.go.kr 법령을 그대로 썼다.

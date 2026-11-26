@@ -30,7 +30,8 @@ describe('P54 목적별 순서', () => {
       PREFS.forEach((id, i) => expect(file.rules.find((r) => r.id === id)!.order[p]).toBe(10 + i));
     }
     expect(file.rules.find((r) => r.id === 'regulation')!.order).toEqual({});
-    expect(PREFS).toHaveLength(9);
+    // P55: 유형 칩 3개가 선호 조건 뒤에 더해져 12개(19~21)
+    expect(PREFS).toHaveLength(12);
   });
   it('모두 해당하면 표 순서 그대로 + 선호 9개', () => {
     for (const [p, ids] of Object.entries(TABLE)) {

@@ -6,7 +6,8 @@
  * 순서: initialize → tools/list(도구 목록 = 이 저장소의 MCP_TOOL_NAMES) → send_conditions(있으면, 없는 코드로 한 번 — 꺼져 있으면 "아직 켜지지 않았어요",
  *       켜져 있으면 "코드를 찾지 못했어요") → get_condition_form → build_condition_link(시나리오 1) → (P53) build_condition_link(목적 원정 투자자 — 링크에 purpose=)
  *       → count_matching(강남구 전체, 로컬 계산과 비교)
- *       → get_complex(은마) → (P54) get_complex(은마, 목적 원정 투자자 — purpose_view 첫 규칙 = 로컬) → GET /api/connect/status.
+ *       → get_complex(은마) → (P55) count_matching(오피스텔 칩 하나 = 로컬, 빨강 아닌 단지 = 오피스텔 수) → (P54) get_complex(은마, 목적 원정 투자자 — purpose_view 첫 규칙 = 로컬)
+ *       → GET /api/connect/status.
  * 단계마다 통과/실패와 쉬운 말 까닭을 표로 찍는다. 조건 값·코드·키를 출력하지 않는다(결과 숫자·도구 이름만).
  */
 import path from 'node:path';
@@ -26,6 +27,18 @@ import fs from 'node:fs';
 import { MCP_BUNDLE_OUT, bundleVersionOf, readBundleStamp } from './bundle';
 
 const EUNMA = 'kapt:A13583507';
+
+/**
+ * P55 2-3 오피스텔 칩 하나('꼭')로 세기. 집 종류는 두 가지 다 넣어야 오피스텔도 판정 대상이 된다(기본값은 아파트만).
+ * 예산 없음 → 오피스텔은 노랑(예산), 아파트는 오피스텔 칩 안 맞음 빨강 → 빨강 아닌 단지 = 오피스텔 수.
+ */
+export const OFFICETEL_ONLY_FIELDS: FieldsInput = {
+  'listing.assetTypes': { value: ['apartment', 'officetel'], basis: 'said' },
+  'pref.officetel_only': { value: { selected: true, level: 'must' }, basis: 'said' },
+};
+/** 비교용: 칩 없이 집 종류를 오피스텔만(판정 수 = 오피스텔 수). 칩의 빨강 아닌 수 = 이 결과의 빨강 아닌 수여야 한다(오피스텔 중 다른 까닭의 빨강은 양쪽 같음) */
+export const OFFICETEL_TYPE_FIELDS: FieldsInput = { 'listing.assetTypes': { value: ['officetel'], basis: 'said' } };
+export const notRedOf = (x: Record<string, number>): number => (x.green ?? 0) + (x.blue ?? 0) + (x.yellow ?? 0) + (x.gray ?? 0);
 
 /**
  * P42f 링크 앞부분 판정: 링크 origin이 확인한 주소의 origin 또는 서버 운영 도메인(serverInfo.websiteUrl, 없으면 비교 안 함)과 같아야 통과.
@@ -286,6 +299,23 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('get_complex(은마)', !!x.name && x.facts_for_ai !== undefined, `${x.name ?? '없음'} · ${x.dong ?? ''} · 준공 ${x.builtYear ?? '모름'} · facts_for_ai ${x.facts_for_ai !== undefined ? '있음' : '없음'}`);
   } catch (e) {
     push('get_complex(은마) /data', false, errText(e).slice(0, 160), errText(e));
+  }
+  // P55 2-3 count_matching(오피스텔 칩 하나) = 로컬, 빨강 아닌 단지 = 오피스텔 수
+  try {
+    const c = structured<{ counts: Record<string, number> }>(await call('count_matching', { fields: OFFICETEL_ONLY_FIELDS }));
+    const d = await readLocalData(root, today);
+    const local = countMatching(OFFICETEL_ONLY_FIELDS, null, d).counts;
+    const offi = d.files.officetel?.complexes.complexes.length ?? -1;
+    const typeOnly = countMatching(OFFICETEL_TYPE_FIELDS, null, d);
+    const ok = JSON.stringify(c.counts) === JSON.stringify(local) && notRedOf(c.counts) === notRedOf(typeOnly.counts) && typeOnly.total === offi;
+    rows.push({
+      step: 'count_matching(오피스텔 칩) = 로컬',
+      ok,
+      detail: `배포 빨강 아님 ${notRedOf(c.counts)} · 빨강 ${c.counts.red} / 로컬 빨강 아님 ${notRedOf(local)} · 빨강 ${local.red} / 오피스텔만 판정 ${typeOnly.total}곳(오피스텔 ${offi}곳)`,
+      hint: ok ? undefined : '숫자가 달라요 → 배포 묶음이 P55 전 코드인지(bundleVersion), 자료가 같은 커밋인지 확인',
+    });
+  } catch (e) {
+    push('count_matching(오피스텔 칩) /data', false, errText(e).slice(0, 160), errText(e));
   }
   // P54 5-1 은마를 원정 투자자로: purpose_view 첫 규칙 = 로컬에서 같은 호출로 계산한 첫 규칙(은마는 토지거래허가 자료 안 → reg_land_permit)
   try {

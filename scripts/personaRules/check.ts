@@ -10,6 +10,7 @@
 import { SET_PURPOSES } from '../../src/domain/purpose';
 import { forbiddenInPurpose } from '../../src/lib/wording';
 import { PersonaRulesFileSchema, PersonaRulesSchema, numbersIn, sourceDomainOk, type PersonaRulesFile } from '../../src/data/personaRules';
+import { TYPE_LENS_TEXT_IDS, TypeLensesFileSchema, TypeLensesSchema, lensSourceOk, type TypeLensesFile } from '../../src/data/typeLenses';
 
 export { PersonaRulesSchema };
 export type PersonaRules = import('../../src/data/personaRules').PersonaRulesYaml;
@@ -98,4 +99,47 @@ export function buildPersonaRulesFile(raw: unknown, codeIds: readonly string[]):
 }
 
 /** 결과 파일 글(같은 입력이면 같은 글 — 실행 시각 없음) */
-export const personaRulesFileText = (f: PersonaRulesFile): string => `${JSON.stringify(f, null, 2)}\n`;
+export const personaRulesFileText = (f: PersonaRulesFile | TypeLensesFile): string => `${JSON.stringify(f, null, 2)}\n`;
+
+// ── P55 D189 data/rules/type-lenses.yaml(유형 칩 설명·경매 안내 카드) ─────────────────
+
+export const TYPE_LENSES_FILE = ['data', 'rules', 'type-lenses.yaml'] as const;
+export const TYPE_LENSES_OUT = ['public', 'data', 'type-lenses.json'] as const;
+
+/** 문제 목록(비면 통과): 형식, id = 칩 3개 + auction_card(빠짐·남음·겹침), 문장 금지어·숫자 없음, 출처 도메인, verified 조건 */
+export function checkTypeLenses(raw: unknown): string[] {
+  const parsed = TypeLensesSchema.safeParse(raw);
+  if (!parsed.success) return parsed.error.issues.map((i) => `type-lenses 형식: ${i.path.join('.') || '(전체)'} — ${i.message}`);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const l of parsed.data.lenses) {
+    if (seen.has(l.id)) out.push(`type-lenses id 겹침: ${l.id}`);
+    seen.add(l.id);
+    const bad = forbiddenInPurpose(l.text);
+    if (bad.length) out.push(`type-lenses ${l.id}: 쓰면 안 되는 말(${bad.join(', ')})`);
+    const nums = numbersIn(l.text);
+    if (nums.length) out.push(`type-lenses ${l.id}: 숫자를 쓰지 않아요(${nums.join(', ')})`);
+    for (const s of l.sources) if (!lensSourceOk(l.id, s.url)) out.push(`type-lenses ${l.id}: sources 링크가 허용 도메인 밖이에요(${s.url})`);
+    if (l.verified) {
+      if (!l.checked_on || !Day.test(l.checked_on)) out.push(`type-lenses ${l.id}: verified true면 checked_on이 날짜(YYYY-MM-DD)여야 해요`);
+      if (l.sources.length === 0) out.push(`type-lenses ${l.id}: verified true면 sources가 1개 이상이어야 해요`);
+    } else if (l.checked_on !== null && !Day.test(l.checked_on)) out.push(`type-lenses ${l.id}: checked_on은 날짜 또는 null이에요`);
+  }
+  for (const id of TYPE_LENS_TEXT_IDS) if (!seen.has(id)) out.push(`type-lenses 빠진 항목: ${id}`);
+  for (const id of seen) if (!(TYPE_LENS_TEXT_IDS as readonly string[]).includes(id)) out.push(`type-lenses 남는 항목: ${id}`);
+  return out;
+}
+
+/** H-57: 문장이 있는데 확인 전인 유형 칩 설명 id */
+export function lensesNeedReview(raw: unknown): string[] {
+  const parsed = TypeLensesSchema.safeParse(raw);
+  if (!parsed.success) return ['(type-lenses 형식 오류)'];
+  return parsed.data.lenses.filter((l) => l.text.trim() && !l.verified).map((l) => `type-lenses:${l.id}`);
+}
+
+export function buildTypeLensesFile(raw: unknown): TypeLensesFile {
+  const problems = checkTypeLenses(raw);
+  if (problems.length) throw new Error(`type-lenses.yaml 문제 ${problems.length}건\n- ${problems.join('\n- ')}`);
+  const doc = TypeLensesSchema.parse(raw);
+  return TypeLensesFileSchema.parse({ source: 'data/rules/type-lenses.yaml', version: 1, lenses: doc.lenses });
+}
