@@ -18,6 +18,13 @@ import { countDataOf } from './helpers/p31Data';
 
 const ROOT = path.resolve(__dirname, '..');
 let compared = 0;
+let expectedTotal = 0;
+/**
+ * P54 6-2 신호등 판정 대상 단지 전체 수(파일에서 셈): 아파트 = complexes.json, 오피스텔 = officetels-complexes.json.
+ * 시나리오마다 비교한 단지 수가 그 시나리오 집 종류의 전체 수와 같아야 한다(일부만 비교하고 통과하지 않게).
+ */
+const readCount = (rel: string): number => (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', rel), 'utf8')) as { complexes: unknown[] }).complexes.length;
+const TOTAL = { apartment: readCount('complexes.json'), officetel: readCount('officetels-complexes.json') } as const;
 
 beforeEach(() => localStorage.clear());
 
@@ -36,6 +43,10 @@ describe('P53 D171 목적 4종 × 시나리오 4 — 신호등·충족률 같음
       };
       const base = snap();
       expect(base.n).toBeGreaterThan(0);
+      // P54 6-2 이 시나리오의 집 종류 전체 단지를 모두 비교했는가
+      const want = (st.sections.listing.assetTypes ?? ['apartment']).reduce((n, t) => n + TOTAL[t], 0);
+      expect(base.n).toBe(want);
+      expectedTotal += want;
       for (const p of PURPOSES) {
         setPurposeWithPreselect(p);
         expect(useAnalysisStore.getState().purpose).toBe(p);
@@ -45,9 +56,11 @@ describe('P53 D171 목적 4종 × 시나리오 4 — 신호등·충족률 같음
       }
       compared += base.n;
     });
-  it('비교한 단지 수(시나리오 4개 합)를 남긴다', () => {
+  it('비교한 단지 수(시나리오 4개 합) = 시나리오마다 판정 대상 전체 수의 합(P54 6-2)', () => {
+    expect(TOTAL).toEqual({ apartment: 713, officetel: 218 });
+    expect(compared).toBe(expectedTotal);
     expect(compared).toBeGreaterThan(0);
-    console.info(`[p53-fit-unchanged] 비교한 단지 ${compared}곳(시나리오 4개 합)`);
+    console.info(`[p53-fit-unchanged] 비교한 단지 ${compared}곳 / 판정 대상 ${expectedTotal}곳(시나리오 4개 합, 아파트 ${TOTAL.apartment} · 오피스텔 ${TOTAL.officetel})`);
   });
   it('판정 코드는 목적을 읽지 않는다', () => {
     for (const f of ['src/engine/fit.ts', 'src/engine/fitCoverage.ts', 'src/domain/countData.ts', 'src/engine/matchCount.ts', 'src/domain/linkCount.ts'])

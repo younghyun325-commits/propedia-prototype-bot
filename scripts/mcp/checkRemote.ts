@@ -6,7 +6,7 @@
  * 순서: initialize → tools/list(도구 목록 = 이 저장소의 MCP_TOOL_NAMES) → send_conditions(있으면, 없는 코드로 한 번 — 꺼져 있으면 "아직 켜지지 않았어요",
  *       켜져 있으면 "코드를 찾지 못했어요") → get_condition_form → build_condition_link(시나리오 1) → (P53) build_condition_link(목적 원정 투자자 — 링크에 purpose=)
  *       → count_matching(강남구 전체, 로컬 계산과 비교)
- *       → get_complex(은마) → GET /api/connect/status.
+ *       → get_complex(은마) → (P54) get_complex(은마, 목적 원정 투자자 — purpose_view 첫 규칙 = 로컬) → GET /api/connect/status.
  * 단계마다 통과/실패와 쉬운 말 까닭을 표로 찍는다. 조건 값·코드·키를 출력하지 않는다(결과 숫자·도구 이름만).
  */
 import path from 'node:path';
@@ -16,7 +16,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { PRESETS } from '../../src/dev/presets';
 import { profileFromSections } from '../../src/engine/conditions/profile';
 import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../../src/domain/conditionLink';
-import { MCP_TOOL_NAMES, countMatching, type FieldsInput } from '../../src/mcp/tools';
+import { MCP_TOOL_NAMES, countMatching, getComplex, type FieldsInput } from '../../src/mcp/tools';
 import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDiagRow } from '../../src/mcp/data';
 import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
 import { PURPOSE_PARAM } from '../../src/domain/purpose';
@@ -286,6 +286,24 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('get_complex(은마)', !!x.name && x.facts_for_ai !== undefined, `${x.name ?? '없음'} · ${x.dong ?? ''} · 준공 ${x.builtYear ?? '모름'} · facts_for_ai ${x.facts_for_ai !== undefined ? '있음' : '없음'}`);
   } catch (e) {
     push('get_complex(은마) /data', false, errText(e).slice(0, 160), errText(e));
+  }
+  // P54 5-1 은마를 원정 투자자로: purpose_view 첫 규칙 = 로컬에서 같은 호출로 계산한 첫 규칙(은마는 토지거래허가 자료 안 → reg_land_permit)
+  try {
+    const args = { id: EUNMA, purpose: 'remote_investor' as const };
+    type Pv = { facts_for_ai?: { purpose_view?: { ordered_rules?: { id: string }[] } } };
+    const x = structured<Pv>(await call('get_complex', args));
+    const local = getComplex(EUNMA, await readLocalData(root, today), {}, 'remote_investor') as Pv;
+    const got = x.facts_for_ai?.purpose_view?.ordered_rules?.[0]?.id ?? '없음';
+    const want = local.facts_for_ai?.purpose_view?.ordered_rules?.[0]?.id ?? '없음';
+    const ok = got === want && got === 'reg_land_permit';
+    rows.push({
+      step: 'get_complex(은마, 목적 원정 투자자)',
+      ok,
+      detail: `배포 첫 규칙 ${got} / 로컬 ${want}`,
+      hint: ok ? undefined : got === '없음' ? 'purpose_view가 없어요 → 배포 묶음이 P54 전 코드인지(bundleVersion) 확인' : '첫 규칙이 달라요 → 배포의 persona-rules.json·regulations.json이 이 저장소와 같은지 확인',
+    });
+  } catch (e) {
+    push('get_complex(은마, 목적 원정 투자자) /data', false, errText(e).slice(0, 160), errText(e));
   }
   await client.close().catch(() => undefined);
   const status = await statusRow(origin, fetchFn);

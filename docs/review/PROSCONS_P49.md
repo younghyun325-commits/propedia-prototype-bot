@@ -6,12 +6,12 @@
 
 | 상태 | 폭 | 글자 | 값 | 가로 넘침 | 문제 |
 |---|---:|---:|---|---|---|
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.125 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.25 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.125 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.25 | pros-cons 146자 · plan-outlook 105자 · 카드 interest-flow 175자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 181자 | 없음 | - |
 | 레벤투스 이전 단지 기록 | 1280 | 1 | - | 없음 | - |
 | 사업 없는 단지(레벤투스): 계획대로 되면 섹션 없음 | 1280 | 1 | - | 없음 | - |
 | 조건 없음 안내 | 1280 | 1 | - | 없음 | - |
@@ -22,7 +22,7 @@
 
 | 캡처 | 내용 | 가로 넘침 |
 |---|---|---|
-| p49-proscons-eunma-1280.png | 은마(시나리오 1 + 역 가까움 꼭) 좋은 점·아쉬운 점 펼침: 줄 pref.station_near, band, price, regulation | 없음 |
+| p49-proscons-eunma-1280.png | 은마(시나리오 1 + 역 가까움 꼭) 좋은 점·아쉬운 점 펼침: 줄 pref.station_near, band, price | 없음 |
 | p49-ask-ai-copied-1280.png | [내 AI에게 물어보기] 누른 뒤 "복사했어요. AI 대화창에 붙여 넣으세요."(복사 글 388자, 돈 값 없음) | 없음 |
 | p49-plan-outlook-eunma-1280.png | 은마 "계획대로 되면" 펼침: 은마아파트 재건축 · 3/9단계 | 없음 |
 | p49-plan-outlook-3d-1280.png | "계획대로 지어지면" 단추를 누른 뒤(plan-3d → 보기 plan · 3d) | 없음 |

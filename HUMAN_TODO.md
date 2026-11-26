@@ -104,6 +104,16 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       확인 전 규칙은 "확인 전" 배지를 달고 숫자(세율·기간·금액)를 숨긴다. 미리보기를 막는 관문이다(`check:release`가 막는 동작은 P53에서 넣음 — 지금은 문서에만).
       H-53(규제 원문 대조)과 겹치는 규칙이 많아 같은 날 보면 편하다. 먼저 **누가 확인할지**(영현님 직접 또는 맡길 전문가)를 P54 전까지 정한다.
       — 누가: 영현님 + 전문가 · 어디서: [docs/plan/V5_2_PLAN.md](docs/plan/V5_2_PLAN.md) 3-3·3-4절 · 대략 60분(담당 정하기는 10분)
+      **P54부터(2026-11-26)**: 새 규칙 7개(`reg_land_permit`·`reg_adjusted_area`·`reg_speculation_area`·`reg_redevelopment`·`reg_member_transfer`·`loan_limit`·`tax_acquisition_count`)에
+      세 목적 문장(숫자 없음)과 공식 기관 출처 링크를 넣었고 모두 확인 전이라 `npm run check:release -- --preview`가 H-57로 **막힌다**(예상된 동작, D182).
+      - 확인 파일: `data/rules/persona-rules.yaml`
+      - 규칙마다 다음을 한다(7개 × 약 5분 = 약 35~45분).
+        1. `sources` 링크를 연다.
+        2. 세 목적의 `my_case` 문장이 원문과 맞는지 본다.
+        3. 맞으면 `verified: true`, `checked_on: YYYY-MM-DD`로 바꾼다.
+        4. 틀리면 고칠 문장을 Claude에게 알려 준다.
+      - 숫자(세율·기간)를 넣고 싶으면, 확인한 원문 조항과 함께 알려 준다.
+      - 바꾼 뒤 `npm run check:persona-rules`·`npm run check:release -- --preview`로 확인한다(결과 파일 public/data/persona-rules.json은 build·dev가 다시 만든다).
 
 ## 2. 배포 후 가능
 

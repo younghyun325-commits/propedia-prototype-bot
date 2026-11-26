@@ -819,6 +819,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   MCP build_condition_link 입력 `purpose`(4종 enum, 설명 "추측해서 넣지 마세요"·"판정 결과를 바꾸지 않습니다"), count_matching·get_complex에는 없음. "내 AI에게 물어보기" 복사 글에 "내 목적: …" 한 줄. 문구는 lib/purposeCopy.ts,
   목적 문구 금지어는 wording `forbiddenInPurpose`(+절세·유리한·세금 줄이 등). **목적별 규칙 틀 data/rules/persona-rules.yaml**(id = prosConsRules `PROS_CONS_RULE_IDS` 12개와 1:1, order·my_case·sources는 P54에서 근거와 함께 —
   원칙 6, `npm run check:persona-rules`가 verify 마지막 단계). 관문 H-57(release-gates.yaml, `preview_condition: persona_rules_no_unverified_text` — 문장이 있는데 확인 전이면 미리보기 막음). 화면 검사 `REVIEW_ONLY=p53` → docs/review/PURPOSE_P53.md, 캡처 docs/screens/p53-*.png.
+- (P54, D172·D180~D184, V5_2_PLAN 5장) **단지 카드 "나에게 중요한 것"은 src/domain/purposeView.ts 한 곳**(순수, 앱 카드·MCP get_complex 공용, 문구 lib/purposeViewCopy.ts). **판정을 바꾸지 않는다**(D171): 신호등 결과·좋은 점 줄(prosConsOf)을 읽기만.
+  옛 "알아 둘 규칙" 묶음은 없앴다(D172) — 판정용 규칙 'regulation'은 그대로, 카드 설명용 규칙 7개 `reg_land_permit`(신호등 규제 줄 = 옛 알아 둘 규칙 줄 그대로)·`reg_adjusted_area`·`reg_speculation_area`(regulations.json, 강남구 대상)·
+  `reg_redevelopment`(단지 점이 계획 사업 구역 안 — planOutlook inside)·`reg_member_transfer`(투기과열 **와** 정비사업)·`loan_limit`·`tax_acquisition_count`(늘)(D180). 규칙 ID 전부 = `PERSONA_RULE_IDS`(기존 12 + 새 7).
+  **목적별 규칙 자료 data/rules/persona-rules.yaml → `npm run build:persona-rules`(predev·prebuild) → public/data/persona-rules.json**(스키마 src/data/personaRules.ts, 앱 로더 loadPersonaRules·MCP_DATA_FILES `persona`):
+  order(D181, 2-2 표 — price·band가 지시의 가격·평형, 선호 9개 10~18), my_case(D182 — **숫자 없음**: `numbersIn`, 지시 3-1 문장 그대로), sources(`{url, title, found_on}`, 허용 도메인 `SOURCE_DOMAINS` 8개만, 웹 검색으로 찾은 날 found_on),
+  모두 `verified: false` → **P54부터 `check:release -- --preview`가 H-57로 막힘**(예상된 동작, 영현 확인 몫). check:persona-rules가 숫자·도메인·결과 파일 동기까지 본다.
+  카드: "좋은 점·아쉬운 점" 바로 위 접히는 섹션(testId dash-sec-purpose, 섹션 올리기 대상, 머리 요약 "○○ 기준"/"목적 고르기 전"). 펼치면 목적 탭 3개(D183 — 카드 설명만, 저장 안 함, 처음 값 = 전체 목적, [이 목적으로 정하기] = P53 applyPurposeChoice,
+  같으면 "내 목적이에요", tablist ←/→·Home·End, 상태는 카드의 `CardPurposeProvider` — features/map/inspector/purposeViewData.ts) → 한 줄 요약(D184 정해진 틀 9줄 `summaryTemplateOf`, 왼쪽 4px 판정 색 막대, 쓰인 규칙이 확인 전이면 배지)
+  → 해당 규칙을 목적 순서로(처음 3개, 나머지 "기타 규칙 n개") — 번호·분류 배지(규제·정비·대출·세금·조건)·이름(쉬운 설명)·용어 사전 한 줄·이 단지 사실 줄(규제 줄은 "규제 화면 보기")·"내 조건에서는 →"·확인 전·[근거 보기](새 탭)/"근거 준비 중" → 맨 아래 고정 한 줄.
+  unset이면 요약 없음·옛 순서(토지거래허가부터 UNSET_ORDER)·문장 없음·안내 한 줄. "내 AI에게 물어보기"는 **카드 탭 목적**으로 "내 목적" + "이 목적에서 먼저 볼 규칙: a, b, c"(돈 값 없음).
+  MCP get_complex 입력 `purpose`(선택 4종) → `facts_for_ai.purpose_view {purpose, summary_template_id, ordered_rules(해당만·최대 9개·my_case·verified·sources), note}`, 없거나 unset이면 P53 응답 그대로. 계산은 tools.ts(linkCount.ts는 목적을 읽지 않음 — p53-fit-unchanged 정적 검사).
+  화면 검사 `REVIEW_ONLY=p54` → docs/review/IMPORTANT_P54.md, 캡처 docs/screens/p54-*.png(은마 세 장 비교 p54-card-eunma-3up.png, 실제 미래 사업 자료 키로).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1107,7 +1119,8 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run mcp:check-remote -- <주소>` | P42 배포 뒤 확인: initialize → 도구 목록 → send_conditions(조건 0개) → 양식 → 링크 → count_matching = 로컬 → get_complex → /api/connect/status 표(까닭 포함). 네트워크, verify에 넣지 않음 |
 | `npm run basemap:check -- <주소>`   | P42f 배경 지도·3D 조건 진단(네트워크, verify 밖). P51R WMS 단계: 그 주소의 `/api/wms`로 세 레이어 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과, 캐시 헤더 표시) + 거절 시험 3가지(강남 밖·허용 안 된 레이어·큰 크기 → 400). 로컬 개발 서버 주소로도 돈다 |
 | `npm run vworld:diag -- <주소>`      | P52 브이월드 키 진단(네트워크, verify 밖): 로컬 직접 시험(키 × 도메인 변형 4 × WMS·2D 데이터 API × 3번) + 운영 /api/wms·/api/parcel-at 표, 끝에 결론 문장 하나. 키 값은 앞 4글자만 |
-| `npm run check:persona-rules`       | P53 data/rules/persona-rules.yaml 검사(형식·id ↔ 코드 규칙 ID 1:1·order·my_case 금지어·verified 조건, H-57 확인 전 문장 출력). verify 마지막 단계 |
+| `npm run check:persona-rules`       | P53 data/rules/persona-rules.yaml 검사(형식·id ↔ 코드 규칙 ID 1:1·order·my_case 금지어·verified 조건, H-57 확인 전 문장 출력). verify 마지막 단계. P54: my_case 숫자 없음·sources 허용 도메인·결과 파일 동기 |
+| `npm run build:persona-rules`       | P54 persona-rules.yaml 검사 → public/data/persona-rules.json(앱 카드·MCP purpose_view, 실행 시각 없음, predev·prebuild에서 자동) |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
@@ -1347,7 +1360,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P51S 운영 WMS·필지 조회 실패 원인(국외 접속 제한) 확정과 서울 icn1 이전·진단 헤더, 파랑 무늬 굵은 가로 줄무늬** ← 완료(2026-11-26, 결정 D160~D165, 새 관문 없음) — 서울에서 브이월드에 닿지만 INCORRECT_KEY(키 서비스 URL 확인은 영현)
 - **P52 지도 멀리 보기 정리(유리 상자·빨강/회색 숨김·범례 스위치)·회색 점선·브이월드 키 진단 도구(vworld:diag)·WMS 중계 도메인 규칙 통일** ← 완료(2026-11-26, 결정 D166~D168·D173~D175, 새 관문 번호 H-57·H-58(문서만))
 - **P53 목적 고르기 기초(첫 방문 목적 단계·목적 칩·persist v15·공유 링크·MCP 목적 입력·persona-rules 틀·H-57 검사) + vworld:diag 결론 보완** ← 완료(2026-11-26, 결정 D169~D171·D176~D179, 관문 H-57 release-gates에 등록)
-- 다음(V5_2_PLAN.md): P54 목적별 "나에게 중요한 것" · P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
+- **P54 목적별 "나에게 중요한 것"(규제 규칙 쪼개기·목적별 순서·숫자 없는 문장 초안·한 줄 요약 틀·카드 목적 탭), MCP purpose_view, 복사 글 규칙 줄, P53 비교 단지 수 확인** ← 완료(2026-11-26, 결정 D172·D180~D184, H-57이 미리보기를 막기 시작)
+- 다음(V5_2_PLAN.md): P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2170,3 +2184,18 @@ H-57 release-gates(preview_condition). 고친 기존 테스트 24파일(버전 1
 끝(커밋 1 e14f056): 테스트 387파일/3,419(새 13파일 61개 30번 반복 실패 0), lint 0/29, verify 4번 통과(170.7·163.5·157.2·167.8초, 부하 1.1~1.6코어), review:screens 634단계 0·0(첫 회 예전 단계 22·27 실패 → 고침),
 size 586.51KB(+4.06 — 목적 칩·카드·팝업), bundleVersion 291fc360ba07 → b65de527d087, mcp:check-remote 9단계 통과(가운데 5.64초), check:release --preview 막힘 H-07·H-12·H-52·H-53(H-57은 조건 통과).
 basemap:check 배경·3D·거절 3가지 통과, WMS 3종은 다시 incorrect_key(키 서비스 URL — 코드 무관). 결정 D169~D171(v5.2)·D176~D179. 보고 docs/screens/review/REPORT_P53.md.
+
+**2026-11-26 · P54** — 목적별 "나에게 중요한 것"·MCP purpose_view·복사 글 규칙 줄·P53 비교 단지 수 확인. 무인 실행. 시작: 54dd6e0(= origin/main = origin/v3-mcp), 작업 트리 깨끗,
+시작 수치 테스트 387파일/3,422(1 건너뜀) · size 합계 586.51KB · bundleVersion b65de527d087 · mcp:check-remote 9단계 가운데 4.27초 · vworld:diag "운영 중계가 정상입니다."(운영 WMS 3종·필지 조회 200).
+조사: 자료에 있는 규제 = regulations.json 3건(토지거래허가 — 아파트 단지 판정은 P32 regulationOfFor/P30 regulationImpact, 조정대상지역·투기과열지구 — 강남구 전체 대상)·계획 사업 구역(future-projects.json, planOutlook inside — 은마·한양7차).
+지구단위계획구역(WMS 그림만)·D5 압구정 아파트지구 재지정·D10 대치동 개발행위허가 제한(동 단위 고시)은 단지별 판정 자료가 없거나 지시 표 밖이라 규칙을 만들지 않았다. 단지 수 931(아파트 713·오피스텔 218).
+"알아 둘 규칙"은 별도 섹션이 아니라 "좋은 점·아쉬운 점" 안 묶음(토지거래허가 줄 하나)이었다 → 그 바로 위 새 섹션으로. 대출 규칙은 rules.yaml(대출 더해 보기, loanFit) — 모두 확인 전(H-01 계열).
+구현(커밋 1 ad5a474): src/domain/purposeView.ts(규칙 7개 해당 판정·목적 순서·요약 틀·MCP 모양), persona-rules.yaml 순서·문장·출처(웹 검색 found_on 2026-11-26 — law.go.kr 법령 6건·법령해석 1건·공고 첨부 1건, fsc.go.kr FAQ 1건, 저장소 링크 D7 law.go.kr·D3 news.seoul.go.kr),
+build:persona-rules → public/data/persona-rules.json(predev·prebuild, MCP_DATA_FILES), 검사에 숫자 없음·허용 도메인·결과 파일 동기, 카드 섹션 PurposeViewSection + purposeViewData(CardPurposeProvider·usePlanOutlook·useCardProsCons),
+좋은 점·아쉬운 점에서 알아 둘 규칙 묶음·머리 숫자 제거, 규제 줄 단추는 이 섹션에서 "규제 화면 보기"(출처 "근거 보기"와 구분), 알림 "(준비 중)" 제거, MCP get_complex purpose(계산은 tools.ts — linkCount.ts는 목적을 읽지 않음, P53 정적 검사), 복사 글 "이 목적에서 먼저 볼 규칙".
+은마(예산 없음, 목적이 고른 활용 방식): 무주택 요약 7 · 대출 한도 → 토지거래허가 → 정비사업 / 갈아타기 요약 3 · 취득세 → 토지거래허가 → 대출 한도 / 원정 투자자(전세) 요약 2 · 토지거래허가 → 취득세 → 조합원 지위 양도 제한.
+기대값을 고친 기존 테스트 8파일 + 도우미 1: p38-inspector·p49-plan-outlook-ui·p49-pros-cons-ui(섹션 순서·알아 둘 규칙 이동), p39-term-expanded는 앱 쪽 고침(규칙 이름 TermText), p53-persona-rules(규칙 19개·문장 있음)·p53-gate-h57(이제 막음)·p53-purpose-chip(알림 문구)·
+p53-mcp-purpose(get_complex purpose 받음)·p51r-unchanged(src/mcp/data.ts 제외 이유)·helpers/mcpBundleVersion(P54 값). 커밋 2: p53-fit-unchanged가 비교 단지 수 = 시나리오별 판정 대상 전체(4시나리오 합 2,357 = 아파트 713 × 3 + 오피스텔 218) 확인, mcp:check-remote 10단계(은마 원정 투자자 첫 규칙).
+끝: 테스트 399파일/3,482(1 건너뜀, 새 12파일 + 고친 p53 1파일 30번 반복 실패 0 — 66개 × 30), lint 0/29, verify 커밋 1 상태 3번 통과(171.2·170.5·165.3초, 부하 1.0~1.3코어 — 그 전 2묶음은 persona-rules.json을 git에 넣기 전이라 p42e 실패),
+review:screens 642단계 · 단계 예외 0 · 검사 실패 0(P54 8건·캡처 8장, 실제 미래 사업 자료 키로 — 가상 예시 빌드라 처음에는 은마 정비사업이 안 나옴), 은마 흐름 카드 interest-flow 175 → 181/200자,
+size 588.97KB(+2.46), bundleVersion b65de527d087 → b3347061eeb5, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-57(H-57은 D182로 새로 막음 — 예상). 결정 D172·D180~D184. 보고 docs/screens/review/REPORT_P54.md.
