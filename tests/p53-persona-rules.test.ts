@@ -1,12 +1,13 @@
 /**
  * P53 4-3 목적별 규칙 틀(data/rules/persona-rules.yaml)과 검사(check:persona-rules): 형식, id ↔ 코드 규칙 ID 1:1, order(목적 3종·1부터 정수·겹침 없음),
- * my_case 금지어, verified true면 checked_on 날짜·sources 1개 이상. 지금 파일은 통과하고 문장·순서·출처가 비어 있다(원칙 6 — P54에서 근거와 함께).
+ * my_case 금지어, verified true면 checked_on 날짜·sources 1개 이상. P54부터 지금 파일은 순서·문장·출처가 채워져 있고(모두 확인 전) 통과한다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { PROS_CONS_RULE_IDS } from '../src/domain/prosConsRules';
+import { PERSONA_RULE_IDS, SPLIT_RULE_IDS } from '../src/domain/purposeView';
 import { checkPersonaRules, needsReview } from '../scripts/personaRules/check';
 import { readPersonaRules } from '../scripts/check-persona-rules';
 import { VERIFY_STEPS } from '../scripts/verify';
@@ -18,13 +19,15 @@ const withRules = (rules: Record<string, unknown>[]) => ({ version: 1, purposes:
 const ids = ['price', 'band'];
 
 describe('P53 persona-rules 틀', () => {
-  it('지금 파일: 통과, 규칙 ID 전부(12개)와 1:1, 문장·순서·출처 비어 있음, 모두 확인 전', () => {
+  it('지금 파일: 통과, 규칙 ID 전부와 1:1(P54: 기존 12개 + 새 7개), 모두 확인 전', () => {
     const d = doc();
-    expect(checkPersonaRules(d, PROS_CONS_RULE_IDS)).toEqual([]);
-    expect(d.rules.map((r) => r.id)).toEqual([...PROS_CONS_RULE_IDS]);
+    // P54에서 순서·문장·출처를 채웠다(D181·D182) — 기존 12개 ID는 그대로, 새 규칙 7개가 뒤에 붙음
+    expect(checkPersonaRules(d, PERSONA_RULE_IDS)).toEqual([]);
+    expect(d.rules.map((r) => r.id)).toEqual([...PERSONA_RULE_IDS]);
     expect(PROS_CONS_RULE_IDS).toHaveLength(12);
-    for (const r of d.rules) expect(r).toEqual(rule(r.id as string));
-    expect(needsReview(d)).toEqual([]);
+    expect(PERSONA_RULE_IDS.slice(0, 12)).toEqual([...PROS_CONS_RULE_IDS]);
+    for (const r of d.rules) expect(r.verified).toBe(false);
+    expect(needsReview(d)).toEqual([...SPLIT_RULE_IDS]);
     const head = fs.readFileSync(path.join(ROOT, 'data', 'rules', 'persona-rules.yaml'), 'utf8');
     expect(head.startsWith('# 목적별 규칙 순서·설명. 확인 관문 H-57.')).toBe(true);
   });
@@ -60,7 +63,8 @@ describe('P53 persona-rules 틀', () => {
       'price: verified true면 checked_on이 날짜(YYYY-MM-DD)여야 해요',
       'price: verified true면 sources가 1개 이상이어야 해요',
     ]);
-    expect(v({ checked_on: '2026-12-01', sources: ['https://www.law.go.kr/'] })).toEqual([]);
+    // P54 3-3: 출처 칸은 { url, title, found_on }
+    expect(v({ checked_on: '2026-12-01', sources: [{ url: 'https://www.law.go.kr/', title: '국가법령정보센터', found_on: null }] })).toEqual([]);
   });
   it('verify 단계에 check:persona-rules, package.json 명령', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toContain('check:persona-rules');

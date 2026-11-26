@@ -65,27 +65,30 @@ describe('P49 좋은 점·아쉬운 점 섹션', () => {
     // 카드 묶음(PromoteScope) 안 promote 섹션이면 머리에 data-promote-head
     expect(screen.getByTestId('dash-sec-proscons-head')).toHaveAttribute('data-promote-head');
   });
-  it('머리 요약 "좋은 점 n · 아쉬운 점 m · 알아 둘 규칙 k"(글 그대로 — 말줄임 칸 안에 요소 없음, 요약 28자 안)', () => {
+  it('머리 요약 "좋은 점 n · 아쉬운 점 m"(P54: 알아 둘 규칙은 "나에게 중요한 것"으로 옮겨 뺌 — 글 그대로, 요약 28자 안)', () => {
     card();
     const h = screen.getByTestId('dash-sec-proscons-summary');
-    expect(h.textContent).toBe(`${C.headParts.good} 2 · ${C.headParts.short} 1 · ${C.headParts.rules} 1`);
+    expect(h.textContent).toBe(`${C.headParts.good} 2 · ${C.headParts.short} 1`);
     expect(h.children.length).toBe(0);
     expect(h.textContent!.replace(/\s/g, '').length).toBeLessThanOrEqual(28);
   });
-  it('펼치면 좋은 점 → 아쉬운 점 → 알아 둘 규칙, 줄마다 출처 줄, 규제는 규칙 칸(확인 전 배지·규제 화면 열기), 고정 문구', () => {
+  it('펼치면 좋은 점 → 아쉬운 점, 줄마다 출처 줄, 고정 문구. 규제 줄(확인 전 배지·규제 화면 열기)은 P54부터 "나에게 중요한 것"에', async () => {
     card();
     open();
     const good = within(screen.getByTestId('proscons-good'));
     expect(good.getAllByTestId('proscons-line').map((l) => l.dataset.key)).toEqual(['pref.station_near', 'band']);
     expect(good.getAllByTestId('proscons-line')[0]!.textContent).toContain(C.must);
     expect(within(screen.getByTestId('proscons-short')).getAllByTestId('proscons-line').map((l) => l.dataset.key)).toEqual(['price']);
-    const rules = within(screen.getByTestId('proscons-rules-list'));
-    expect(rules.getByTestId('proscons-badge').textContent).toBe('확인 전');
-    expect(screen.getAllByTestId('proscons-source').length).toBe(4);
+    expect(screen.queryByTestId('proscons-rules-list')).toBeNull();
+    expect(screen.getAllByTestId('proscons-source').length).toBe(3);
     for (const s of screen.getAllByTestId('proscons-source')) expect(s.textContent!.startsWith(C.sourcePrefix)).toBe(true);
-    fireEvent.click(rules.getByTestId('proscons-open'));
-    expect(useMapStore.getState().selected).toEqual({ kind: 'regulation', id: 'D6' });
     expect(screen.getByTestId('proscons-footer').textContent).toBe(C.footer);
+    // 같은 규제 줄이 "나에게 중요한 것"의 토지거래허가구역 항목에(목적 unset — 기존 순서)
+    fireEvent.click(screen.getByTestId('dash-sec-purpose-head'));
+    const land = await screen.findByTestId('purpose-rule-fact');
+    expect(within(land).getByTestId('proscons-badge').textContent).toBe('확인 전');
+    fireEvent.click(within(land).getByTestId('proscons-open'));
+    expect(useMapStore.getState().selected).toEqual({ kind: 'regulation', id: 'D6' });
   });
   it('줄 수 한도: 좋은 점 4줄 + [n줄 더 보기]', () => {
     const many = fit([
@@ -121,7 +124,7 @@ describe('P49 좋은 점·아쉬운 점 섹션', () => {
   it('흐름 카드 ①(관심 단지)에도 같은 자리', () => {
     card(EUNMA_FIT, { flow: { planned: null, more: null } });
     const secs = [...screen.getByTestId('dash-card-sections').querySelectorAll(':scope > section')].map((s) => s.getAttribute('data-testid'));
-    expect(secs.slice(0, 2)).toEqual(['dash-sec-proscons', 'dash-sec-fit']);
+    expect(secs.slice(0, 3)).toEqual(['dash-sec-purpose', 'dash-sec-proscons', 'dash-sec-fit']);
   });
   it('글자 예산: 펼친 pros-cons ≤ 160자, 접힌 카드 inspector-complex ≤ 200자, 제목 12자', () => {
     card();

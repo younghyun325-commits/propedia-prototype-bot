@@ -20,8 +20,7 @@ export function purposeChipText(p: Purpose): string {
   return p === 'unset' ? '목적 정하기 ✎' : `${PURPOSE_CHIP_PREFIX} ${PURPOSE_LABEL[p]} ✎`;
 }
 
-// P54에서 제거: 끝의 "(준비 중)"은 P54에서 목적별 설명을 넣으면 지운다
-export const PURPOSE_CHANGED_TOAST = '목적을 바꿨어요. 단지를 누르면 이 목적에 맞춘 설명이 나와요(준비 중).';
+export const PURPOSE_CHANGED_TOAST = '목적을 바꿨어요. 단지를 누르면 이 목적에 맞춘 설명이 나와요.';
 export const PURPOSE_TOAST_MS = 3000;
 
 /** 목적이 활용 방식을 미리 골랐을 때 강조 시간(움직임 줄이기면 강조 없음) */

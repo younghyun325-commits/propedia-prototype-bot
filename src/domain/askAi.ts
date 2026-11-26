@@ -12,6 +12,10 @@ import { dongNameOf } from './dongNames';
 import type { ProsConsLine } from './prosConsRules';
 import type { Purpose } from './purpose';
 import { purposeAskLine } from '../lib/purposeCopy';
+import { askAiRulesLine } from '../lib/purposeViewCopy';
+
+/** P54 5-2 복사 글의 규칙 이름 상한 */
+const ASK_AI_MAX_RULES = 3;
 
 export const ASK_AI_MAX = 600;
 const TYPE_TEXT = { apartment: '아파트', officetel: '오피스텔' } as const;
@@ -47,17 +51,22 @@ export interface AskAiInput {
   link?: string | null;
   /** P53 3-3 목적(unset·없음이면 줄 없음). 조건 줄 바로 아래 "내 목적: …" */
   purpose?: Purpose | null;
+  /** P54 5-2 그 목적에서 먼저 볼 규칙 이름(최대 3개, 목적 줄이 있을 때만 "이 목적에서 먼저 볼 규칙: …") */
+  purposeRules?: readonly string[] | null;
 }
 
 /** 복사 글(600자 안). 사실 줄은 3~5줄 */
 export function askAiText(x: AskAiInput): string {
   const facts = x.facts.filter((f) => !f.money).slice(0, 5).map((f) => `- ${f.text}${f.must ? ' (꼭)' : ''}`);
   const purposeLine = x.purpose ? purposeAskLine(x.purpose) : null;
+  const rules = (x.purposeRules ?? []).slice(0, ASK_AI_MAX_RULES);
+  const rulesLine = purposeLine && rules.length ? askAiRulesLine(rules) : null;
   const build = (fs: string[], link: string | null | undefined) =>
     [
       C.head(x.name, x.dong, x.id),
       `${C.conditions}${x.conditions}`,
       ...(purposeLine ? [purposeLine] : []),
+      ...(rulesLine ? [rulesLine] : []),
       C.ask,
       ...(fs.length ? [C.factsLead, ...fs] : []),
       ...(link ? [`${C.linkLead}${link}`] : []),

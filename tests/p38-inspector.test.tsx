@@ -97,8 +97,10 @@ describe('P38 F-2 단지 카드', () => {
     expect(stats.getByTestId('dash-stat-status-value').textContent).toBe('확인이 필요해요');
     expect(stats.getByTestId('dash-stat-year-value').textContent).toBe('—');
     const secs = screen.getByTestId('dash-card-sections').querySelectorAll(':scope > section');
-    expect(secs[0]!.getAttribute('data-testid')).toBe('dash-sec-proscons');
-    expect(secs[1]!.getAttribute('data-testid')).toBe('dash-sec-fit');
+    // P54 D172 "나에게 중요한 것"이 좋은 점·아쉬운 점 바로 위
+    expect(secs[0]!.getAttribute('data-testid')).toBe('dash-sec-purpose');
+    expect(secs[1]!.getAttribute('data-testid')).toBe('dash-sec-proscons');
+    expect(secs[2]!.getAttribute('data-testid')).toBe('dash-sec-fit');
     for (const s of secs) expect(s.getAttribute('data-open')).toBe('0');
     expect(screen.getByTestId('dash-sec-fit-head').textContent).toContain(FIT_WHY_TITLE);
     expect(screen.getByTestId('dash-sec-fit-summary').textContent!.length).toBeGreaterThan(0);

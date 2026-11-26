@@ -12,10 +12,25 @@ import { acceptAiField, putEntry } from '../domain/conditionEntry';
 import { acceptStation } from '../domain/conditionLink';
 import { STATION_FORM_FIELD, STATION_LINK_KEY } from '../domain/stationLink';
 import { STATION_PREF_ID } from '../config/station';
-import { complexFacts, complexFactsForAi, countForEntries, dongOptions, type ComplexFacts, type FactsForAi, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
+import {
+  complexFacts,
+  complexFactsForAi,
+  countForEntries,
+  dongOptions,
+  type ComplexFacts,
+  type ComplexFactsContext,
+  type FactsForAi,
+  type LinkCountData,
+  type LinkCountResult,
+} from '../domain/linkCount';
+import { areaRegsOf, mcpPurposeView, purposeViewOf, redevelopmentOf, type McpPurposeView } from '../domain/purposeView';
+import { moneyFree } from '../domain/prosConsRules';
+import { PREFERENCES } from '../config/preferences';
+import { listingUse } from '../store/sections';
 import { FACTS_FOR_AI_TOOL_LINE } from '../lib/prosConsCopy';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../domain/purpose';
+import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -54,11 +69,15 @@ export const STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(
 
 /**
  * P53 4-1 build_condition_link의 목적(purpose) 설명(4문장 이하). 목적 4종의 뜻, 추측하지 말 것, 판정을 바꾸지 않음.
- * 개수 세기(count_matching)·get_complex에는 목적을 넣지 않는다(D171 — 판정과 무관).
+ * 개수 세기(count_matching)에는 목적을 넣지 않는다(D171 — 판정과 무관). P54: get_complex는 목적을 받아 먼저 볼 규칙(purpose_view)만 더한다(판정은 그대로).
  */
 export const PURPOSE_TOOL_LINE =
   `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. ` +
   '대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.';
+
+/** P54 get_complex 목적 한 줄 */
+export const PURPOSE_COMPLEX_LINE =
+  '목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.';
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
 export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
@@ -80,7 +99,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요.`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -208,12 +227,31 @@ export function countMatching(fields: FieldsInput, dong: string | null, data: Li
  * P49 D-2(D139): 기본 사실 + facts_for_ai(내 조건으로 본 좋은 점·아쉬운 점·알아 둘 규칙·판정하지 않은 조건·계획대로 되면·평형 정보 요약).
  * 조건(fields)은 build_condition_link와 같은 검사(fieldsToEntries — 돈·대출 칸은 버림)를 거친다. 가격 줄은 없다(돈을 받지 않음 — note).
  */
-export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAi | null; dropped: DroppedOut[] }) | { found: false; text: string };
-export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}): ComplexOut {
+/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호) */
+export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView };
+export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
+export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose): ComplexOut {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: '이 id의 단지를 찾지 못했어요' };
   const { entries, dropped, stationM } = fieldsToEntries(fields);
-  return { ...base, facts_for_ai: complexFactsForAi(id, entries, data, { stationM }), dropped };
+  let ctx: ComplexFactsContext | null = null;
+  const facts = complexFactsForAi(id, entries, data, { stationM }, (c) => (ctx = c));
+  // P54 목적(선택): 있으면 purpose_view(앱 카드 "나에게 중요한 것"과 같은 함수, 판정은 바뀌지 않음 — D171). 없거나 unset이면 P53 응답 그대로
+  const c = ctx as ComplexFactsContext | null;
+  if (!facts || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: facts, dropped };
+  const pv = mcpPurposeView(
+    purposeViewOf({
+      purpose,
+      result: c.result,
+      // 돈 줄(가격)은 넣지 않는다 — MCP는 돈을 받지 않아 가격 줄이 원래 없지만 한 번 더 거른다
+      prosCons: { ...c.prosCons, good: moneyFree(c.prosCons.good), short: moneyFree(c.prosCons.short) },
+      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems) },
+      file: data.persona ?? null,
+      use: listingUse(c.sections),
+      prefLabel: (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid,
+    }),
+  );
+  return { ...base, facts_for_ai: pv ? { ...facts, purpose_view: pv } : facts, dropped };
 }
 
 /** 결과 객체의 모든 글에서 금지어 찾기(단지 이름·출처 제목 같은 고유명사 칸은 뺀다) */

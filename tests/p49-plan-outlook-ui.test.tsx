@@ -62,7 +62,8 @@ describe('P49 계획대로 되면 섹션', () => {
   it('은마: 좋은 점·아쉬운 점 바로 아래, 기본 접힘, 머리 "은마아파트 재건축 · 3/9단계"', () => {
     card(EUNMA);
     const secs = [...screen.getByTestId('dash-card-sections').querySelectorAll(':scope > section')].map((s) => s.getAttribute('data-testid'));
-    expect(secs.slice(0, 3)).toEqual(['dash-sec-proscons', 'dash-sec-plan', 'dash-sec-fit']);
+    // P54 D172 "나에게 중요한 것"이 맨 위(좋은 점·아쉬운 점 바로 위)
+    expect(secs.slice(0, 4)).toEqual(['dash-sec-purpose', 'dash-sec-proscons', 'dash-sec-plan', 'dash-sec-fit']);
     expect(screen.getByTestId('dash-sec-plan')).toHaveAttribute('data-open', '0');
     expect(screen.getByTestId('dash-sec-plan-summary').textContent).toBe('은마아파트 재건축 · 3/9단계');
   });

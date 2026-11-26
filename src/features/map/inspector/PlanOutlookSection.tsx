@@ -5,9 +5,9 @@
  * 고시 "쉽게 말하면"이 있는 고시면 [쉽게 말하면 보기](근거 창, 상자를 여기 다시 넣지 않음). 사업 카드의 기존 내용은 그대로 — 여기는 요약이고 [사업 카드 보기]로 넘어간다.
  * 시점·가격·수익 문장 없음. 맨 아래 고정 문구.
  */
-import { useMemo } from 'react'
 import Accordion from '../../../components/dash/Accordion'
-import { planOutlook, type PlanOutlookItem, type PlanReady, type PendingZone } from '../../../domain/planOutlook'
+import type { PlanOutlookItem, PlanReady } from '../../../domain/planOutlook'
+import { usePlanOutlook } from './purposeViewData'
 import { PLAN_OUTLOOK_COPY as C } from '../../../lib/prosConsCopy'
 import { docByGosiNo, evidenceItemForDoc, gosiPlainLoader, pageImageUrl, pagesManifestLoader } from '../../../lib/pageImage'
 import { useMapStore } from '../state/useMapStore'
@@ -17,17 +17,6 @@ import { MAP_FLAGS } from '../flags'
 import { useAppLayer } from '../state/appLayer'
 import { REVIEW_PENDING_BADGE } from '../future/ids'
 
-/** 단지 점 → 관련 사업(지도 store의 미래 자료·지금 지도 사업 도형) */
-function usePlanOutlook(point: readonly [number, number] | null): PlanOutlookItem[] {
-  const status = useMapStore((s) => s.future.status)
-  const file = useMapStore((s) => s.future.file)
-  const zones = useMapStore((s) => s.projectZones)
-  return useMemo(() => {
-    if (status !== 'ready' || !file || !point) return []
-    const pending: PendingZone[] = file.pending.flatMap((q) => (zones[q.id] ? [{ id: q.id, name: q.name, zone: zones[q.id]! }] : []))
-    return planOutlook(point, file, pending)
-  }, [status, file, zones, point])
-}
 
 /** 머리 요약: "은마아파트 재건축 · 3/9단계"(+ " 외 n곳") — 다른 섹션 요약처럼 글만(말줄임 칸 안에 요소를 두지 않음, 시험은 dash-sec-plan-summary) */
 function headText(items: PlanOutlookItem[]): string {

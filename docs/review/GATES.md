@@ -464,6 +464,11 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 확인 전 규칙은 "확인 전" 배지 + 숫자(세율·기간·금액) 숨김이 화면에 지켜지는가
 - H-53(규제 원문 대조)과 겹치는 규칙이 많아 같은 날 보면 편하다.
 - 걸리는 시간: 약 60분(담당 정하기는 10분)
+- **P54부터 미리보기를 막는다(D182 — 예상된 동작)**: 규칙 19개(기존 12개 + 새 7개 `reg_land_permit`·`reg_adjusted_area`·`reg_speculation_area`·`reg_redevelopment`·`reg_member_transfer`·`loan_limit`·`tax_acquisition_count`) 중
+  새 7개에 목적별 문장(`my_case`, 숫자 없음)과 출처(`sources`, 공식 기관 링크)를 넣었고 모두 `verified: false`라 `npm run check:release -- --preview`가 H-57로 막힌다.
+  - 확인 방법(규칙마다 약 5분, 7개 약 35~45분): ① `sources` 링크를 연다 ② 세 목적의 `my_case` 문장이 원문과 맞는지 본다 ③ 맞으면 `verified: true`, `checked_on: YYYY-MM-DD` ④ 틀리면 고칠 문장을 Claude에게 알려 준다.
+  - 가격·평형대·선호 조건 9개·`regulation`(판정용)은 문장이 없어 막지 않는다(그래도 원하면 같은 방법으로 확인).
+  - 고친 뒤 `npm run check:persona-rules`(형식·숫자·금지어·도메인)와 `npm run check:release -- --preview`로 풀렸는지 본다. 숫자(세율·기간)를 넣고 싶으면 확인한 원문 조항과 함께 알려 준다(지금은 숫자를 쓰지 않음).
 
 ## H-58 경매 정보 쓰는 방법(P52 문서 등록 · 계획서 v5.2 3-4절의 "H-56")
 

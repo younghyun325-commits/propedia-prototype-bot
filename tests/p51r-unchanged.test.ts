@@ -32,7 +32,8 @@ describe('P51R 그대로', () => {
         // P51S D164: 파랑 무늬(fitPatterns.ts·patternImages.ts)는 tests/p51s-blue-stripes가 다른 네 무늬가 그대로인지 본다
         // P52 D173: 회색 영역 채움·점선(areas/model.ts·PatternSwatch.tsx)은 tests/p52-gray-dashed가 본다
         // P53: src/mcp/tools.ts·server.ts는 build_condition_link 목적 입력(D169) — tests/p53-mcp-purpose가 본다(count_matching 스키마는 그대로)
-        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
+        // P54: src/mcp/data.ts는 persona-rules.json 한 파일을 더 읽음(get_complex purpose_view) — tests/p54-mcp-purpose-view가 본다(판정 입력 아님)
+        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/mcp/data.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
         { cwd: ROOT, encoding: 'utf8' },
       );
     } catch {

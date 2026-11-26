@@ -15,4 +15,6 @@ export const MCP_BUNDLE_VERSION_P50A = '99fe8523a0c6';
 /** P50~P52 묶음(P51·P51R·P51S·P52는 묶음을 바꾸지 않음) */
 export const MCP_BUNDLE_VERSION_P50 = '291fc360ba07';
 /** P53에서 다시 바뀌었다(build_condition_link 입력 purpose·도구 설명, 링크 해시 &purpose=, persona 규칙 ID 목록) */
-export const MCP_BUNDLE_VERSION = 'b65de527d087';
+export const MCP_BUNDLE_VERSION_P53 = 'b65de527d087';
+/** P54에서 다시 바뀌었다(get_complex 입력 purpose·facts_for_ai.purpose_view·도구 설명 두 문장, persona-rules.json 읽음) */
+export const MCP_BUNDLE_VERSION = 'b3347061eeb5';

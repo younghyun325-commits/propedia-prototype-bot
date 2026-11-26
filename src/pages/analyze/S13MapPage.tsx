@@ -98,6 +98,8 @@ import { TEXT_BUDGET } from '../../config/textBudget';
 import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
 import ProsConsSection from '../../features/map/inspector/ProsConsSection';
 import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
+import PurposeViewSection from '../../features/map/inspector/PurposeViewSection';
+import { CardPurposeProvider } from '../../features/map/inspector/purposeViewData';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 /** P31 C-6 지도 맨 위 조건 칩 바 */
@@ -544,6 +546,10 @@ export function DashAppCard({
 }) {
   const colorMode = useUiPrefs((s) => s.mapColorMode);
   const point = useMemo(() => [p.lon, p.lat] as const, [p.lon, p.lat]);
+  const proConFacts = useMemo(
+    () => ({ assetType: p.assetType, estimateAsOf: estimateAsOf ?? null, educationSources: eduFile?.sources ?? null }),
+    [p.assetType, estimateAsOf, eduFile],
+  );
   const dep = isDepositMode(mode);
   const lines = complexGosiLines(gosi, p.complexId);
   const year = building?.approvedYear ?? (building?.approvedDate ? Number(building.approvedDate.slice(0, 4)) : null);
@@ -562,6 +568,8 @@ export function DashAppCard({
   return (
     // P48 D133 섹션 묶음(인스펙터가 바깥 묶음을 두면 그대로 지나감 — 흐름 카드 ①은 이 카드가 묶음). 단지를 바꾸면 처음부터
     <PromoteScope key={p.complexId}>
+    {/* P54 D183 카드 안 목적 탭(단지마다 처음 값 = 전체 목적, 저장 안 함) */}
+    <CardPurposeProvider>
     <div className="space-y-2 text-xs" data-testid="app-card-body" data-dash="1">
       <div className="flex items-start gap-2" data-testid="dash-card-head">
         <div className="min-w-0 flex-1">
@@ -594,14 +602,17 @@ export function DashAppCard({
       </div>
       <div className="space-y-1" data-testid="dash-card-sections">
         {/* P49 B-2·C-2 "왜 이 색이에요?" 바로 위: 좋은 점·아쉬운 점(늘) → 계획대로 되면(관련 사업이 있을 때만). 둘 다 기본 접힘·섹션 올리기 대상 */}
+        {/* P54 D172 "나에게 중요한 것"(목적 탭·한 줄 요약·규칙 순서) — 좋은 점·아쉬운 점 바로 위, 옛 "알아 둘 규칙"을 담음 */}
+        {fit && <PurposeViewSection result={fit} trace={fitTrace ?? null} facts={proConFacts} complexId={p.complexId} point={point} />}
         {fit && (
           <ProsConsSection
             result={fit}
             trace={fitTrace ?? null}
-            facts={{ assetType: p.assetType, estimateAsOf: estimateAsOf ?? null, educationSources: eduFile?.sources ?? null }}
+            facts={proConFacts}
             complexId={p.complexId}
             name={p.name}
             dongName={dongName}
+            point={point}
           />
         )}
         <PlanOutlookSection point={point} />
@@ -698,6 +709,7 @@ export function DashAppCard({
         </MoreWrap>
       </div>
     </div>
+    </CardPurposeProvider>
     </PromoteScope>
   );
 }

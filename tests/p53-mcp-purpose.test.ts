@@ -1,6 +1,6 @@
 /**
  * P53 4-1 MCP build_condition_link 목적 입력: 4종 enum(선택), 링크에 `purpose=`(unset이면 없음), 틀린 값은 도구 오류.
- * count_matching·get_complex 입력에는 purpose가 없다(D171 — 판정과 무관, 같은 조건이면 같은 개수).
+ * count_matching 입력에는 purpose가 없다(D171 — 판정과 무관, 같은 조건이면 같은 개수). P54부터 get_complex는 purpose를 받아 purpose_view만 더한다.
  * 도구 설명에 목적 4종 뜻 · "추측해서 넣지 마세요" · "판정 결과를 바꾸지 않습니다"(4문장 이하). 묶음 버전 = 고정한 값(P53에서 바뀜).
  */
 import fs from 'node:fs';
@@ -25,13 +25,14 @@ beforeAll(async () => {
 const FIELDS = { 'listing.assetTypes': { value: ['apartment'], basis: 'said' } };
 
 describe('P53 MCP 목적', () => {
-  it('build_condition_link 입력 스키마에 purpose(4종 enum), count_matching·get_complex에는 없음', async () => {
+  it('build_condition_link 입력 스키마에 purpose(4종 enum), count_matching에는 없음(P54: get_complex는 purpose_view용으로 받음)', async () => {
     const c = await inProcessClient(deps());
     const tools = (await c.listTools()).tools;
     const schema = (n: string) => tools.find((t) => t.name === n)!.inputSchema as { properties?: Record<string, { enum?: string[] }> };
     expect(schema('build_condition_link').properties!.purpose!.enum).toEqual([...PURPOSES]);
     expect(schema('count_matching').properties).not.toHaveProperty('purpose');
-    expect(schema('get_complex').properties).not.toHaveProperty('purpose');
+    // P54 5-1 get_complex purpose(선택, 같은 4종) — 판정은 바뀌지 않음(tests/p54-mcp-purpose-view)
+    expect(schema('get_complex').properties!.purpose!.enum).toEqual([...PURPOSES]);
     await c.close();
   });
   it('purpose를 주면 링크에 purpose=, unset·없음이면 없음, 틀린 값은 도구 오류', async () => {

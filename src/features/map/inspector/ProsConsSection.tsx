@@ -12,17 +12,13 @@ import type { Trace } from '../../../engine/types'
 import { moneyFree, prosConsOf, type ProsCons, type ProsConsFacts, type ProsConsLine } from '../../../domain/prosConsRules'
 import { aiConditionSummary, askAiText } from '../../../domain/askAi'
 import { ASK_AI_COPY, PROS_CONS_COPY as C, PROS_CONS_LIMIT, prosConsHead } from '../../../lib/prosConsCopy'
-import { complexAreasLoader } from '../../../data/loadComplexAreas'
 import { useConditionProfile } from '../../../lib/conditionProfileStore'
 import { openConditionPanel } from '../../../lib/conditionUiStore'
 import { FILLED_SOURCES } from '../../../lib/dashCopy'
 import { currentConditionLink } from '../../../lib/shareLink'
 import { useAnalysisStore } from '../../../store/analysis'
 import { openRegulationInspector } from '../state/regulationNav'
-import { regulationsLoader } from '../../../data/loadRegulations'
-import { docIdForRegulation } from '../../../config/regulationLinks'
-
-const LAND_PERMIT_ID = 'land-permit-seoul-apt' as const
+import { useCardProsCons, useCardPurpose, useCardPurposeView } from './purposeViewData'
 
 /** 사람·AI가 채운 조건이 하나라도 있는가(기본값·답에서 정함은 세지 않음 — 상단 바 '내 조건 n'과 같은 기준) */
 function hasFilledConditions(fields: Record<string, { source: string; value: unknown } | undefined>): boolean {
@@ -30,14 +26,14 @@ function hasFilledConditions(fields: Record<string, { source: string; value: unk
 }
 
 /**
- * 머리 요약: "좋은 점 n · 아쉬운 점 m"(+ " · 알아 둘 규칙 k"). 다른 섹션 요약처럼 **글만**(요약 칸이 말줄임으로 자르므로 안에 요소를 두면
+ * 머리 요약: "좋은 점 n · 아쉬운 점 m". P54: 알아 둘 규칙은 "나에게 중요한 것"으로 옮겨 머리에서도 뺐다. 다른 섹션 요약처럼 **글만**(요약 칸이 말줄임으로 자르므로 안에 요소를 두면
  * 잘린 요소가 창 밖으로 재어진다 — P28 넘침 검사). 시험은 Accordion 요약 칸(dash-sec-proscons-summary)을 본다.
  */
-const headText = (pc: ProsCons, withRules: boolean): string => prosConsHead({ good: pc.good.length, short: pc.short.length, rules: pc.rules.length }, withRules)
+const headText = (pc: ProsCons): string => prosConsHead({ good: pc.good.length, short: pc.short.length, rules: pc.rules.length }, false)
 
 /** 숫자(금액·거리·건수·날짜)는 data-role="name"(글자 예산 pros-cons는 숫자·이름을 뺀 글자, D136), 나머지 글은 쉬운 설명 첫 등장 규칙대로 */
 const NUM_RE = /(−?\d[\d,.]*(?:억(?: [\d,]+만)?|만|m|㎡|%|세대|건|년)?)/g
-function NumText({ text }: { text: string }) {
+export function NumText({ text }: { text: string }) {
   const parts = text.split(NUM_RE)
   return (
     <>
@@ -54,7 +50,8 @@ function NumText({ text }: { text: string }) {
   )
 }
 
-function Line({ l, trace, result }: { l: ProsConsLine; trace: Trace | null; result: FitResult }) {
+/** 줄 하나(사실 글·꼭·확인 전 배지·규칙 표식·출처 줄·규제 화면 단추). P54 "나에게 중요한 것"도 같은 모양으로 쓴다 */
+export function Line({ l, trace, result, openLabel = C.openSource }: { l: ProsConsLine; trace: Trace | null; result: FitResult; openLabel?: string }) {
   const rules = [
     ...(l.ruleKeys?.length ? (trace?.rules ?? []).filter((r) => l.ruleKeys!.includes(r.rule_key)) : []),
     ...(l.loanRules && result.loan ? result.loan.rules : []),
@@ -83,7 +80,7 @@ function Line({ l, trace, result }: { l: ProsConsLine; trace: Trace | null; resu
             onClick={() => openRegulationInspector(l.link!.docId)}
             data-testid="proscons-open"
           >
-            {C.openSource}
+            {openLabel}
           </button>
         )}
       </span>
@@ -117,29 +114,31 @@ function Group({ title, lines, limit, testId, trace, result, empty }: { title: s
 }
 
 /** 펼친 내용(펼칠 때만 그려진다 — 평형 정보 자료를 이때 받는다) */
-function Body({ result, trace, facts, complexId, name, dongName }: { result: FitResult; trace: Trace | null; facts: ProsConsFacts; complexId: string; name: string; dongName: string | null }) {
-  const areas = complexAreasLoader.useData()
+function Body({
+  result,
+  trace,
+  facts,
+  complexId,
+  name,
+  dongName,
+  point,
+}: {
+  result: FitResult
+  trace: Trace | null
+  facts: ProsConsFacts
+  complexId: string
+  name: string
+  dongName: string | null
+  point: readonly [number, number] | null
+}) {
   const profile = useConditionProfile()
   const stationM = useAnalysisStore((s) => s.preferences.stationM)
   const [copied, setCopied] = useState<string | null>(null)
-  const bandSales = useMemo(() => {
-    const rows = areas.data?.complexes[complexId]?.areas
-    if (!rows || !result.band) return null
-    return rows.filter((a) => a.band === result.band).reduce((s, a) => s + a.sale, 0)
-  }, [areas.data, complexId, result.band])
-  // 신호등 규제 줄은 토지거래허가(P32 regulationOfFor) 하나 — 그 규제의 확인한 날·규제 화면 문서
-  const regs = regulationsLoader.useData()
-  const regAsOf = regs.data?.regulations.find((r) => r.id === LAND_PERMIT_ID)?.asOf ?? null
-  const pc = useMemo(
-    () =>
-      prosConsOf(result, {
-        ...facts,
-        bandSales,
-        tradeAsOf: facts.tradeAsOf ?? areas.data?.period.to ?? null,
-        regulation: facts.regulation ?? { docId: docIdForRegulation(LAND_PERMIT_ID), asOf: regAsOf },
-      }),
-    [result, facts, bandSales, areas.data, regAsOf],
-  )
+  // 펼친 줄(평형대 매매 건수·규제 확인한 날) — "나에게 중요한 것"과 같은 자료(purposeViewData)
+  const pc = useCardProsCons(result, facts, complexId)
+  // P54 5-2 복사 글은 카드에서 보고 있는 목적 탭 기준(화면과 같게). 탭을 고르지 않았으면 전체 목적(unset이면 줄 없음)
+  const { tab } = useCardPurpose()
+  const { view } = useCardPurposeView({ result, prosCons: pc, point, purpose: tab })
   const filled = hasFilledConditions(profile.fields as never)
   const ask = async () => {
     const text = askAiText({
@@ -147,8 +146,9 @@ function Body({ result, trace, facts, complexId, name, dongName }: { result: Fit
       dong: dongName ?? '',
       id: complexId,
       conditions: aiConditionSummary(profile, stationM ?? null),
-      // P53 3-3 목적 줄(unset이면 없음)
-      purpose: useAnalysisStore.getState().purpose,
+      // P53 3-3 목적 줄(unset이면 없음) · P54 그 목적에서 먼저 볼 규칙 이름 3개
+      purpose: tab,
+      purposeRules: view.items.map((i) => i.name),
       facts: [...moneyFree(pc.good), ...moneyFree(pc.short)],
       link: (() => {
         try {
@@ -184,7 +184,7 @@ function Body({ result, trace, facts, complexId, name, dongName }: { result: Fit
           )}
           <Group title={C.good} lines={pc.good} limit={PROS_CONS_LIMIT.good} testId="proscons-good" trace={trace} result={result} empty={C.noGood} />
           <Group title={C.short} lines={pc.short} limit={PROS_CONS_LIMIT.short} testId="proscons-short" trace={trace} result={result} empty={C.noShort} />
-          <Group title={C.rules} lines={pc.rules} limit={PROS_CONS_LIMIT.rules} testId="proscons-rules-list" trace={trace} result={result} />
+          {/* P54 D172 "알아 둘 규칙"은 "나에게 중요한 것" 섹션으로 옮겼다(토지거래허가 줄 = reg_land_permit) */}
           {pc.undetermined.length > 0 && (
             <p className="text-xs text-ink-muted" data-testid="proscons-undetermined">
               {C.undetermined(pc.undetermined)}
@@ -221,7 +221,7 @@ export default function ProsConsSection({
   complexId,
   name,
   dongName,
-  withRules = true,
+  point = null,
 }: {
   result: FitResult
   trace: Trace | null
@@ -229,14 +229,14 @@ export default function ProsConsSection({
   complexId: string
   name: string
   dongName: string | null
-  /** 머리 요약에 알아 둘 규칙 수까지(인스펙터 글자 예산이 넘으면 false) */
-  withRules?: boolean
+  /** 단지 대표점(복사 글의 "먼저 볼 규칙" — 정비사업 판정) */
+  point?: readonly [number, number] | null
 }) {
   // 머리 개수는 펼치기 전(평형 정보 자료 없이) 계산 — 매매 건수는 줄 글만 바꾸고 개수는 바꾸지 않는다
   const head = useMemo(() => prosConsOf(result, facts), [result, facts])
   return (
-    <Accordion title={C.title} summary={headText(head, withRules)} testId="dash-sec-proscons" promote>
-      <Body result={result} trace={trace} facts={facts} complexId={complexId} name={name} dongName={dongName} />
+    <Accordion title={C.title} summary={headText(head)} testId="dash-sec-proscons" promote>
+      <Body result={result} trace={trace} facts={facts} complexId={complexId} name={name} dongName={dongName} point={point} />
     </Accordion>
   )
 }

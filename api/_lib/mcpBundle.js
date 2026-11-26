@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: b65de527d087b9b22297bbe229615869518dbf3fe5e2ac4e20e461bb06ce0514
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: b3347061eeb527f45d601dbba67a810cd659764873e318453a684d141cd924ca
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -5111,7 +5111,7 @@ function countForEntries(entries, data, opts2 = {}) {
   };
 }
 var aiLine = (l) => ({ text: l.text, source: l.source, as_of: l.asOf, ...l.must ? { must: true } : {}, ...l.badge ? { badge: l.badge } : {} });
-function complexFactsForAi(id, entries, data, opts2 = {}) {
+function complexFactsForAi(id, entries, data, opts2 = {}, onContext) {
   const now = opts2.now ?? `${data.today}T00:00:00.000Z`;
   const s0 = sectionsFromEntries(entries);
   const s = typeof opts2.stationM === "number" ? { ...s0, preferences: { ...s0.preferences, stationM: opts2.stationM } } : s0;
@@ -5136,7 +5136,9 @@ function complexFactsForAi(id, entries, data, opts2 = {}) {
   });
   const pp2 = data.points?.points[id];
   const point = data.points ? pp2 ? [pp2.lng, pp2.lat] : null : apt && apt.lat !== null && apt.lon !== null ? [apt.lon, apt.lat] : null;
-  const plan = planOutlook(point, data.future ?? null).map(
+  const planItems = planOutlook(point, data.future ?? null);
+  onContext?.({ result: r, prosCons: pc, planItems, sections: s });
+  const plan = planItems.map(
     (x) => x.kind === "pending" ? { name: x.name, kind: "pending", inside: x.inside, distance_m: x.distanceM, note: PLAN_OUTLOOK_COPY.pending } : {
       name: x.name,
       kind: "ready",
@@ -5200,6 +5202,160 @@ function complexFacts(id, data) {
   return null;
 }
 
+// src/lib/purposeViewCopy.ts
+var PURPOSE_VIEW_COPY = {
+  /** 접히는 섹션 제목(글자 예산 제목 12자 안) */
+  title: "나에게 중요한 것",
+  /** 목적 탭 묶음 이름 */
+  tabsLabel: "목적별로 보기",
+  setPurpose: "이 목적으로 정하기",
+  isMine: "내 목적이에요",
+  unsetHint: "목적을 고르면 먼저 볼 규칙 순서가 바뀌어요.",
+  myCaseLead: "내 조건에서는 →",
+  openSource: "근거 보기",
+  noSource: "근거 준비 중",
+  openRegulation: "규제 화면 보기",
+  others: (n) => `기타 규칙 ${n}개`,
+  footer: "세금·대출은 개인 상황에 따라 달라요. 세무사·은행에서 확인하세요. 규칙은 바뀔 수 있으니 원문을 확인하세요.",
+  /** 머리 요약(글만): 지금 보는 목적 탭 */
+  head: (label) => label ? `${label} 기준` : "목적 고르기 전",
+  redevelopmentNote: (name, stage) => `구역 안 사업: ${name}${stage ? ` · ${stage}` : ""}`,
+  summaryLabel: "한 줄 요약"
+};
+var SUMMARY_TEMPLATE_TEXT = {
+  1: "가격 조건이 맞지 않아요.",
+  2: "지금 규칙으로는 세를 끼고 사기 어려워요. 예외가 있는지 원문을 확인하세요.",
+  3: "갈아타는 동안 집이 두 채가 되는 기간을 먼저 확인하세요.",
+  4: "내 돈으로 맞아요. 남은 건 규제 조건이에요.",
+  5: "내 돈으로 맞아요.",
+  6: "대출을 더하면 맞아요. 대출 규칙은 확인 전이에요.",
+  7: "조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요.",
+  8: "자료가 부족해 판단하지 못했어요."
+};
+var PURPOSE_VIEW_NOTE = "세금·대출은 개인 상황에 따라 달라요. 규칙은 확인 전일 수 있어요.";
+var PURPOSE_VIEW_TOOL_LINES = [
+  "`verified: false`인 규칙은 사용자에게 확인 전이라고 알려 주세요.",
+  "이 사실로 판단할 때 세금·대출 숫자를 지어내지 마세요."
+];
+
+// src/domain/purposeView.ts
+var SPLIT_RULE_IDS = [
+  "reg_land_permit",
+  "reg_adjusted_area",
+  "reg_speculation_area",
+  "reg_redevelopment",
+  "reg_member_transfer",
+  "loan_limit",
+  "tax_acquisition_count"
+];
+var PERSONA_RULE_IDS = [...PROS_CONS_RULE_IDS, ...SPLIT_RULE_IDS];
+var SPLIT_RULE_META = {
+  reg_land_permit: { name: "토지거래허가구역", category: "규제", glossaryId: "land-permit-zone" },
+  reg_adjusted_area: { name: "조정대상지역", category: "규제", glossaryId: "adjusted-area" },
+  reg_speculation_area: { name: "투기과열지구", category: "규제", glossaryId: "speculation-zone" },
+  reg_redevelopment: { name: "정비사업 진행 중", category: "정비", glossaryId: "maintenance-zone" },
+  reg_member_transfer: { name: "조합원 지위 양도 제한", category: "정비", glossaryId: "reconstruction" },
+  loan_limit: { name: "대출 한도 규칙", category: "대출", glossaryId: "ltv" },
+  tax_acquisition_count: { name: "집 수에 따른 취득세", category: "세금", glossaryId: "acquisition-tax" }
+};
+var UNSET_ORDER = SPLIT_RULE_IDS;
+var isSplit = (id) => SPLIT_RULE_IDS.includes(id);
+function ruleName(id, prefLabel) {
+  if (isSplit(id)) return SPLIT_RULE_META[id].name;
+  if (id === "price") return "가격";
+  if (id === "band") return "평형대";
+  if (id.startsWith("pref.")) return prefLabel(id.slice("pref.".length));
+  return id;
+}
+function areaRegsOf(file) {
+  const inGangnam = (id) => (file?.regulations ?? []).some((r) => r.id === id && r.scope.gangnamIncluded);
+  return { adjusted: inGangnam("adjusted-area"), speculation: inGangnam("overheated-district") };
+}
+function redevelopmentOf(items) {
+  const x = items.find((i) => i.inside);
+  if (!x) return null;
+  const st = x.kind === "ready" ? x.stage : null;
+  return { name: x.name, stage: st ? `${st.current}/${st.total}단계 ${st.name}` : null };
+}
+function applicableRules(pc, facts) {
+  const out = /* @__PURE__ */ new Map();
+  for (const l of [...pc.good, ...pc.short]) if (!out.has(l.key)) out.set(l.key, { line: l, note: null });
+  const reg = pc.rules.find((l) => l.key === "regulation") ?? null;
+  if (reg) out.set("reg_land_permit", { line: reg, note: null });
+  if (facts.areaRegs.adjusted) out.set("reg_adjusted_area", { line: null, note: null });
+  if (facts.areaRegs.speculation) out.set("reg_speculation_area", { line: null, note: null });
+  if (facts.redevelopment) out.set("reg_redevelopment", { line: null, note: PURPOSE_VIEW_COPY.redevelopmentNote(facts.redevelopment.name, facts.redevelopment.stage) });
+  if (facts.areaRegs.speculation && facts.redevelopment) out.set("reg_member_transfer", { line: null, note: null });
+  out.set("loan_limit", { line: null, note: null });
+  out.set("tax_acquisition_count", { line: null, note: null });
+  return out;
+}
+var ruleById = (file) => new Map((file?.rules ?? []).map((r) => [r.id, r]));
+function orderedRules(purpose, applicable, file, prefLabel) {
+  const byId = ruleById(file);
+  const item = (id, withCase) => {
+    const r = byId.get(id);
+    const a = applicable.get(id);
+    const meta = isSplit(id) ? SPLIT_RULE_META[id] : { category: "조건", glossaryId: null };
+    const mc = withCase && purpose !== "unset" ? r?.my_case[purpose] ?? null : null;
+    return {
+      id,
+      name: ruleName(id, prefLabel),
+      category: meta.category,
+      glossaryId: meta.glossaryId,
+      line: a.line,
+      note: a.note,
+      myCase: mc && mc.trim() ? mc : null,
+      verified: r?.verified ?? false,
+      sources: r?.sources ?? []
+    };
+  };
+  if (purpose === "unset") return UNSET_ORDER.filter((id) => applicable.has(id)).map((id) => item(id, false));
+  return [...applicable.keys()].map((id) => ({ id, n: byId.get(id)?.order[purpose] })).filter((x) => typeof x.n === "number").sort((a, b) => a.n - b.n).map((x) => item(x.id, true));
+}
+function summaryTemplateOf(purpose, result, items, use) {
+  if (purpose === "unset" || !result) return null;
+  const has2 = (id) => items.some((i) => i.id === id);
+  const priceFail = result.items.some((i) => i.key === "price" && i.verdict === "fail");
+  const regIds = items.filter((i) => i.category === "규제" || i.category === "정비").map((i) => i.id);
+  const pick = () => {
+    if (result.status === "red" && priceFail) return { id: 1, ruleIds: ["price"] };
+    if (purpose === "remote_investor" && has2("reg_land_permit") && (use === "jeonse" || use === "wolse")) return { id: 2, ruleIds: ["reg_land_permit"] };
+    if (purpose === "move_up" && items[0]?.id === "tax_acquisition_count") return { id: 3, ruleIds: ["tax_acquisition_count"] };
+    if (result.status === "green" && regIds.length > 0) return { id: 4, ruleIds: regIds };
+    if (result.status === "green") return { id: 5, ruleIds: ["price"] };
+    if (result.status === "blue") return { id: 6, ruleIds: ["loan_limit"] };
+    if (result.status === "yellow") return { id: 7, ruleIds: [] };
+    if (result.status === "gray") return { id: 8, ruleIds: [] };
+    return null;
+  };
+  const p = pick();
+  if (!p) return null;
+  const verifiedOf = (id) => items.find((i) => i.id === id)?.verified ?? false;
+  return { id: p.id, text: SUMMARY_TEMPLATE_TEXT[p.id], ruleIds: p.ruleIds, unverified: p.ruleIds.some((id) => !verifiedOf(id)) };
+}
+function purposeViewOf(args) {
+  const items = orderedRules(args.purpose, applicableRules(args.prosCons, args.facts), args.file, args.prefLabel);
+  return { purpose: args.purpose, items, summary: summaryTemplateOf(args.purpose, args.result, items, args.use) };
+}
+var MCP_MAX_RULES = 9;
+function mcpPurposeView(view) {
+  if (view.purpose === "unset") return null;
+  return {
+    purpose: view.purpose,
+    summary_template_id: view.summary?.id ?? null,
+    ordered_rules: view.items.slice(0, MCP_MAX_RULES).map((i) => ({
+      id: i.id,
+      name: i.name,
+      applies: true,
+      my_case: i.myCase,
+      verified: i.verified,
+      sources: i.sources.map((s) => s.url)
+    })),
+    note: PURPOSE_VIEW_NOTE
+  };
+}
+
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
@@ -5214,6 +5370,7 @@ var FORM_GUIDE = [
 ];
 var STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 var PURPOSE_TOOL_LINE = `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. 대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.`;
+var PURPOSE_COMPLEX_LINE = "목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.";
 var TOOL_TEXT = {
   get_condition_form: {
     title: "조건 양식 보기",
@@ -5229,7 +5386,7 @@ var TOOL_TEXT = {
   },
   get_complex: {
     title: "단지 한 곳 보기",
-    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요.`
+    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")}`
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
@@ -5291,11 +5448,27 @@ function countMatching(fields, dong, data) {
   const r = countForEntries(entries, data, { dong, stationM });
   return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
-function getComplex(id, data, fields = {}) {
+function getComplex(id, data, fields = {}, purpose) {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: "이 id의 단지를 찾지 못했어요" };
   const { entries, dropped, stationM } = fieldsToEntries(fields);
-  return { ...base, facts_for_ai: complexFactsForAi(id, entries, data, { stationM }), dropped };
+  let ctx = null;
+  const facts = complexFactsForAi(id, entries, data, { stationM }, (c2) => ctx = c2);
+  const c = ctx;
+  if (!facts || !c || !purpose || purpose === "unset") return { ...base, facts_for_ai: facts, dropped };
+  const pv = mcpPurposeView(
+    purposeViewOf({
+      purpose,
+      result: c.result,
+      // 돈 줄(가격)은 넣지 않는다 — MCP는 돈을 받지 않아 가격 줄이 원래 없지만 한 번 더 거른다
+      prosCons: { ...c.prosCons, good: moneyFree(c.prosCons.good), short: moneyFree(c.prosCons.short) },
+      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems) },
+      file: data.persona ?? null,
+      use: listingUse(c.sections),
+      prefLabel: (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid
+    })
+  );
+  return { ...base, facts_for_ai: pv ? { ...facts, purpose_view: pv } : facts, dropped };
 }
 
 // api/_lib/origin.ts
@@ -5346,7 +5519,9 @@ var MCP_DATA_FILES = {
   future: "gangnam/future-projects.json",
   areas: "gangnam/complex-areas.json",
   // P50 A(D146) 단지 대표점(앱 지도·build:station과 같은 점)
-  points: "gangnam/complex-points.json"
+  points: "gangnam/complex-points.json",
+  // P54 get_complex purpose_view(목적별 규칙 순서·문장) — vercel.json includeFiles 패턴 *.json 안
+  persona: "persona-rules.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -5383,7 +5558,8 @@ var MCP_DATA_SCHEMAS = {
   station: z6.looseObject({ basis: z6.literal("straight_line"), source: z6.looseObject({ title: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
   future: z6.looseObject({ projects: arr, pending: arr }),
   areas: z6.looseObject({ period: z6.looseObject({ to: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
-  points: z6.looseObject({ basis: z6.literal("join_complexes"), points: z6.record(z6.string(), z6.unknown()) })
+  points: z6.looseObject({ basis: z6.literal("join_complexes"), points: z6.record(z6.string(), z6.unknown()) }),
+  persona: z6.looseObject({ source: z6.literal("data/rules/persona-rules.yaml"), rules: z6.array(z6.looseObject({ id: z6.string() })) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5429,6 +5605,7 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
     future: d.future,
     areas: d.areas,
     points: d.points,
+    persona: d.persona,
     today
   };
 }
@@ -5768,7 +5945,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "b65de527d087" : "dev";
+var MCP_BUNDLE_VERSION = true ? "b3347061eeb5" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -5847,8 +6024,8 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   );
   server.registerTool(
     "get_complex",
-    { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional() }, annotations: ro },
-    ({ id, fields }) => withData("get_complex", (d) => getComplex(id, d, fields ?? {}))
+    { ...TOOL_TEXT.get_complex, inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional() }, annotations: ro },
+    ({ id, fields, purpose }) => withData("get_complex", (d) => getComplex(id, d, fields ?? {}, purpose))
   );
   server.registerTool(
     "send_conditions",

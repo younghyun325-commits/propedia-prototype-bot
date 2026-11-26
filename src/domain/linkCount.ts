@@ -31,6 +31,10 @@ import { planOutlook } from './planOutlook';
 import { areaSummary } from '../lib/areaInfoCopy';
 import { FACTS_FOR_AI_NOTE, PLAN_OUTLOOK_COPY } from '../lib/prosConsCopy';
 import { docIdForRegulation } from '../config/regulationLinks';
+import type { PersonaRulesFile } from '../data/personaRules';
+import type { FitResult } from '../engine/fit';
+import type { ProsCons } from './prosConsRules';
+import type { PlanOutlookItem } from './planOutlook';
 
 /** 서버가 읽는 배포 자료(public/data — 앱이 받는 파일과 같다) */
 export interface LinkCountData {
@@ -46,6 +50,8 @@ export interface LinkCountData {
   areas?: ComplexAreasFile | null;
   /** P50 A(D146) 단지 대표점(앱 지도와 같은 점). 없으면 단지 GIS 건물 중심점 */
   points?: ComplexPointsFile | null;
+  /** P54 목적별 규칙 자료(persona-rules.json — get_complex가 src/mcp/tools에서 씀). 판정에는 쓰지 않는다 */
+  persona?: PersonaRulesFile | null;
   /** 오늘(서울, YYYY-MM-DD) — 앱 화면이 쓰는 기준일과 같은 방식 */
   today: string;
 }
@@ -171,6 +177,14 @@ export interface FactsForAi {
   note: string;
 }
 
+/** P54 사실 묶음을 만든 재료(판정 결과·좋은 점 줄·계획 사업·섹션) — get_complex가 목적별 규칙을 더할 때 다시 계산하지 않게 넘긴다 */
+export interface ComplexFactsContext {
+  result: FitResult | undefined;
+  prosCons: ProsCons;
+  planItems: PlanOutlookItem[];
+  sections: AnalysisSections;
+}
+
 const aiLine = (l: ProsConsLine): AiFactLine => ({ text: l.text, source: l.source, as_of: l.asOf, ...(l.must ? { must: true as const } : {}), ...(l.badge ? { badge: l.badge } : {}) });
 
 /**
@@ -182,6 +196,7 @@ export function complexFactsForAi(
   entries: Readonly<Record<string, LinkEntry>>,
   data: LinkCountData,
   opts: { now?: string; stationM?: number } = {},
+  onContext?: (ctx: ComplexFactsContext) => void,
 ): FactsForAi | null {
   const now = opts.now ?? `${data.today}T00:00:00.000Z`;
   const s0 = sectionsFromEntries(entries);
@@ -214,7 +229,9 @@ export function complexFactsForAi(
     : apt && apt.lat !== null && apt.lon !== null
       ? ([apt.lon, apt.lat] as const)
       : null;
-  const plan = planOutlook(point, data.future ?? null).map((x): AiPlanLine =>
+  const planItems = planOutlook(point, data.future ?? null);
+  onContext?.({ result: r, prosCons: pc, planItems, sections: s });
+  const plan = planItems.map((x): AiPlanLine =>
     x.kind === 'pending'
       ? { name: x.name, kind: 'pending', inside: x.inside, distance_m: x.distanceM, note: PLAN_OUTLOOK_COPY.pending }
       : {

@@ -1,33 +1,23 @@
 /**
- * P53 4-3 data/rules/persona-rules.yaml 검사(순수 — 테스트·CLI·check:release가 같이 쓴다). 파일을 고치지 않는다.
+ * P53 4-3 data/rules/persona-rules.yaml 검사(순수 — 테스트·CLI·check:release·build:persona-rules가 같이 쓴다). 파일을 고치지 않는다.
  *
- * 검사: ① YAML 모양(version·purposes·rules, 칸 이름) ② id가 코드 규칙 ID(PROS_CONS_RULE_IDS)와 1:1(빠짐·남음·겹침 없음)
+ * 검사: ① YAML 모양(version·purposes·rules, 칸 이름 — 스키마는 src/data/personaRules.ts) ② id가 코드 규칙 ID(PERSONA_RULE_IDS)와 1:1(빠짐·남음·겹침 없음)
  *   ③ order 키는 목적 3종만, 값은 1부터의 정수, 같은 목적 안에서 겹치지 않음 ④ my_case 키는 목적 3종만, 문장 금지어(forbiddenInPurpose)
  *   ⑤ verified: true면 checked_on이 날짜(YYYY-MM-DD)이고 sources가 1개 이상.
+ *   P54: ⑥ my_case 문장에 숫자(세율·기간·금액·비율) 없음(D182, numbersIn) ⑦ sources 링크는 허용 도메인(SOURCE_DOMAINS)만, found_on은 날짜 또는 null.
  * H-57(미리보기 막음): my_case가 비어 있지 않은데 verified: false인 규칙이 하나라도 있으면 막는다(needsReview).
  */
-import { z } from 'zod';
 import { SET_PURPOSES } from '../../src/domain/purpose';
 import { forbiddenInPurpose } from '../../src/lib/wording';
+import { PersonaRulesFileSchema, PersonaRulesSchema, numbersIn, sourceDomainOk, type PersonaRulesFile } from '../../src/data/personaRules';
+
+export { PersonaRulesSchema };
+export type PersonaRules = import('../../src/data/personaRules').PersonaRulesYaml;
 
 export const PERSONA_RULES_FILE = ['data', 'rules', 'persona-rules.yaml'] as const;
+export const PERSONA_RULES_OUT = ['public', 'data', 'persona-rules.json'] as const;
 
 const Day = /^\d{4}-\d{2}-\d{2}$/;
-const RuleSchema = z.strictObject({
-  id: z.string().min(1),
-  order: z.record(z.string(), z.unknown()),
-  my_case: z.record(z.string(), z.unknown()),
-  sources: z.array(z.unknown()),
-  verified: z.boolean(),
-  checked_on: z.string().nullable(),
-});
-export const PersonaRulesSchema = z.strictObject({
-  version: z.literal(1),
-  purposes: z.array(z.string()),
-  rules: z.array(RuleSchema),
-});
-export type PersonaRules = z.infer<typeof PersonaRulesSchema>;
-
 const PURPOSE_SET = new Set<string>(SET_PURPOSES);
 
 /** 문제 목록(비면 통과) */
@@ -73,7 +63,12 @@ export function checkPersonaRules(raw: unknown, codeIds: readonly string[]): str
       }
       const bad = forbiddenInPurpose(v);
       if (bad.length) out.push(`${r.id}: my_case.${k}에 쓰면 안 되는 말(${bad.join(', ')})`);
+      // ⑥ P54 D182 숫자 없음
+      const nums = numbersIn(v);
+      if (nums.length) out.push(`${r.id}: my_case.${k}에 숫자를 쓰지 않아요(${nums.join(', ')})`);
     }
+    // ⑦ P54 3-3 출처 도메인
+    for (const s of r.sources) if (!sourceDomainOk(s.url)) out.push(`${r.id}: sources 링크가 허용 도메인 밖이에요(${s.url})`);
     // ⑤ verified
     if (r.verified) {
       if (!r.checked_on || !Day.test(r.checked_on)) out.push(`${r.id}: verified true면 checked_on이 날짜(YYYY-MM-DD)여야 해요`);
@@ -89,3 +84,18 @@ export function needsReview(raw: unknown): string[] {
   if (!parsed.success) return ['(형식 오류)'];
   return parsed.data.rules.filter((r) => Object.keys(r.my_case).length > 0 && !r.verified).map((r) => r.id);
 }
+
+/** 검사를 통과한 YAML → 앱·MCP가 읽는 결과 파일(public/data/persona-rules.json). 틀리면 문제를 모두 적은 오류 */
+export function buildPersonaRulesFile(raw: unknown, codeIds: readonly string[]): PersonaRulesFile {
+  const problems = checkPersonaRules(raw, codeIds);
+  if (problems.length) throw new Error(`persona-rules.yaml 문제 ${problems.length}건\n- ${problems.join('\n- ')}`);
+  const doc = PersonaRulesSchema.parse(raw);
+  return PersonaRulesFileSchema.parse({
+    source: 'data/rules/persona-rules.yaml',
+    version: 1,
+    rules: doc.rules.map((r) => ({ id: r.id, order: r.order, my_case: r.my_case, sources: r.sources, verified: r.verified, checked_on: r.checked_on })),
+  });
+}
+
+/** 결과 파일 글(같은 입력이면 같은 글 — 실행 시각 없음) */
+export const personaRulesFileText = (f: PersonaRulesFile): string => `${JSON.stringify(f, null, 2)}\n`;

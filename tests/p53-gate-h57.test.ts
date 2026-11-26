@@ -32,10 +32,10 @@ describe('P53 H-57', () => {
     expect(h57).toMatchObject({ status: 'open', preview_waivable: true, preview_condition: 'persona_rules_no_unverified_text', confirmed_on: null });
     expect(h57.note).toContain('P53부터 check:release가 실제로 검사');
   });
-  it('지금 저장소: 문장이 비어 있어 미리보기를 막지 않는다(정식은 막음)', () => {
+  it('지금 저장소: P54부터 확인 전 문장이 있어 미리보기를 막는다(D182 — 예상된 동작, 정식도 막음)', () => {
     const c = previewConditions(ROOT);
-    expect(c.met.has('persona_rules_no_unverified_text')).toBe(true);
-    expect(gatePasses(h57, 'preview', c.met)).toBe(true);
+    expect(c.met.has('persona_rules_no_unverified_text')).toBe(false);
+    expect(gatePasses(h57, 'preview', c.met)).toBe(false);
     expect(gatePasses(h57, 'release', c.met)).toBe(false);
   });
   it('문장이 비어 있으면 통과, 비어 있지 않고 확인 전이면 막힘, 확인 뒤에는 통과', () => {

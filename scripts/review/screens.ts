@@ -4990,6 +4990,194 @@ async function main(): Promise<void> {
       else console.log(`P53 캡처 ${shots.length}장 통과`);
     }
 
+    // P54 단지 카드 "나에게 중요한 것": 은마 세 목적·오피스텔 원정 투자자·초록 단지·unset·기타 규칙 펼침 → docs/screens/p54-*.png(git에 넣음)
+    // 카드를 열고(sel=cx:…) 섹션을 펼친 뒤 지도 idle까지 기다려 찍는다. 은마 세 장은 인스펙터만 잘라 나란히 붙인 그림 하나(p54-card-eunma-3up.png)
+    if (runs('p54') && DASHBOARD) {
+      type Combo = { state: string; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string }[] = [];
+      const panels: Record<string, Buffer> = {};
+      const H = 900;
+      const EUNMA = 'kapt:A13583507';
+      // 시나리오 3(오피스텔 월세)에서 초록이고 지도 위치가 있는 오피스텔(be6c4d25·a14ad8a8은 위치가 없어 카드가 열리지 않음)
+      const OFF_GREEN = 'OF-1168010100-9cd4006a';
+      const OFF_OTHER = 'OF-1168010100-c672ba7f';
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      const waitFor = async (sel: string, ms = 20_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+      const text = (sel: string) => evalJs<string>(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+      /** 저장값: 프리셋(없으면 빈 섹션 = 예산 없음) + 목적 + (있으면) 활용 방식을 직접 고른 상태 */
+      const stateOf = (preset: PresetId | null, purpose: string, use?: string) => {
+        const st = preset
+          ? (JSON.parse(persistedJson(preset)) as { state: Record<string, unknown>; version: number })
+          : { state: { analysisId: 'review-p54-empty', updatedAt: Date.parse('2026-11-16T09:00:00.000Z'), recent: [], nav: {}, favorites: [] } as Record<string, unknown>, version: ANALYSIS_STORE_VERSION };
+        st.state.purpose = purpose;
+        st.state.pathTouchedByUser = !!use;
+        if (use) st.state.listing = { ...((st.state.listing as Record<string, unknown> | undefined) ?? { assetTypes: ['apartment'] }), use };
+        return JSON.stringify(st);
+      };
+      const openCard = async (state: string, complexId: string) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: H, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          // 실제 미래 사업 자료(가상 예시 말고 — 은마 재건축 구역 = 정비사업 판정): 검사 빌드의 실제 자료 키
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` +
+            ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, firstVisitDismissed: true }))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(`cx:${complexId}`)}&debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        const ok = await waitFor('[data-testid="dash-sec-purpose-head"]');
+        // 미래 사업 목록은 지도 첫 idle 뒤에 받는다(정비사업 판정) — 받은 뒤 펼친다
+        while ((await attr('data-future-count')) === '' && Date.now() - t1 < 30_000) await sleep(250);
+        await waitIdle();
+        if (ok) await click('[data-testid="dash-sec-purpose-head"]');
+        await waitFor('[data-testid="purpose-body"]', 5000);
+        await sleep(800);
+        return ok;
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        await waitIdle();
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(ROOT, 'docs', 'screens', file), Buffer.from(data, 'base64'));
+        const all = [...(r.overflow ? ['가로 넘침'] : []), ...problems];
+        shots.push({ file, note });
+        combos.push({ state: file, problems: all });
+        console.log(`[P54] ${file} — ${all.length ? `문제 ${all.join(', ')}` : '문제 없음'}`);
+      };
+      /** 인스펙터만 잘라 둔다(은마 세 장 비교 그림) */
+      const keepPanel = async (key: string) => {
+        const rect = await evalJs<{ x: number; y: number; w: number; h: number } | null>(
+          `(() => { const e = document.querySelector('[data-testid="right-panel"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(innerWidth, r.right) - Math.max(0, r.left), h: Math.min(innerHeight, r.bottom) - Math.max(0, r.top) }; })()`,
+        );
+        if (!rect || rect.w < 10 || rect.h < 10) return;
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', clip: { x: rect.x, y: rect.y, width: rect.w, height: rect.h, scale: 1 } })) as { data: string };
+        panels[key] = Buffer.from(data, 'base64');
+      };
+      const summaryId = () => evalJs<string>(`document.querySelector('[data-testid="purpose-summary"]')?.getAttribute('data-template') ?? ''`);
+      const firstRules = () => evalJs<string[]>(`[...document.querySelectorAll('[data-testid="purpose-rules"] [data-testid="purpose-rule"]')].map((e) => e.getAttribute('data-id'))`);
+      const report: string[] = [];
+      const record = async (label: string) => {
+        const t = await text('[data-testid="purpose-summary"]');
+        const r = await firstRules();
+        report.push(`| ${label} | ${t ? t.replace(/확인 전$/, '').trim() : '(상자 없음)'} | ${r.join(' → ') || '—'} |`);
+        return r;
+      };
+      const PLANNED = 8;
+      // 은마는 예산을 넣지 않은 상태(목적이 미리 고른 활용 방식) — 가격 판정이 없어 목적별 요약이 서로 달라진다(빨강·가격이면 모두 1번)
+      for (const [p, use, file, want] of [
+        ['first_home', 'live', 'p54-card-first-home-eunma-1280.png', '7'],
+        ['move_up', 'live', 'p54-card-move-up-eunma-1280.png', '3'],
+        ['remote_investor', 'jeonse', 'p54-card-remote-eunma-1280.png', '2'],
+      ] as const) {
+        await step(`P54 은마 ${p}`, async () => {
+          const ok = await openCard(stateOf(null, p, use), EUNMA);
+          await waitFor('[data-testid="purpose-rule"]', 8000);
+          const id = await summaryId();
+          const rules = await record(`은마 · ${p}`);
+          await snap(file, `은마, 목적 ${p}(활용 방식 ${use}, 예산 없음): 요약 ${id}번 · 앞 규칙 ${rules.join(', ')}`, [
+            ...(ok ? [] : ['카드가 열리지 않음']),
+            ...(id === want ? [] : [`요약 ${want}번이 아님(${id || '없음'})`]),
+            ...((await evalJs<string>(`document.querySelector('[data-testid="purpose-tab-${p}"]')?.getAttribute('aria-selected') ?? ''`)) === 'true' ? [] : ['탭이 골라지지 않음']),
+          ]);
+          await keepPanel(p);
+        });
+      }
+      await step('P54 오피스텔 원정 투자자', async () => {
+        const ok = await openCard(stateOf('officetel_wolse', 'remote_investor', 'wolse'), OFF_OTHER);
+        await waitFor('[data-testid="purpose-rule"]', 8000);
+        const rules = await record('오피스텔 · remote_investor');
+        await snap('p54-card-remote-officetel-1280.png', `오피스텔 1곳(${OFF_OTHER}), 원정 투자자: 앞 규칙 ${rules.join(', ')}`, [
+          ...(ok ? [] : ['카드가 열리지 않음']),
+          ...(rules.includes('reg_land_permit') ? ['오피스텔에 토지거래허가가 나옴'] : []),
+        ]);
+      });
+      await step('P54 초록 단지 무주택 실수요자', async () => {
+        const ok = await openCard(stateOf('officetel_wolse', 'first_home', 'wolse'), OFF_GREEN);
+        await waitFor('[data-testid="purpose-rule"]', 8000);
+        const id = await summaryId();
+        await record('초록 오피스텔 · first_home');
+        await snap('p54-card-green-first-home-1280.png', `초록 단지(${OFF_GREEN}), 무주택 실수요자: 요약 ${id}번`, [...(ok ? [] : ['카드가 열리지 않음']), ...(id === '4' || id === '5' ? [] : [`요약 4·5번이 아님(${id || '없음'})`])]);
+      });
+      await step('P54 목적 unset', async () => {
+        const ok = await openCard(stateOf('baseline', 'unset'), EUNMA);
+        await waitFor('[data-testid="purpose-rule"]', 8000);
+        await record('은마 · unset');
+        const hint = await text('[data-testid="purpose-unset-hint"]');
+        await snap('p54-card-unset-1280.png', '목적 unset: 요약 상자 없음·안내 한 줄·기존 순서', [
+          ...(ok ? [] : ['카드가 열리지 않음']),
+          ...((await waitFor('[data-testid="purpose-summary"]', 500)) ? ['unset인데 요약 상자가 있음'] : []),
+          ...(hint ? [] : ['안내 한 줄이 없음']),
+        ]);
+      });
+      await step('P54 기타 규칙 펼침', async () => {
+        const ok = await openCard(stateOf(null, 'remote_investor', 'jeonse'), EUNMA);
+        await waitFor('[data-testid="purpose-others-toggle"]', 8000);
+        await click('[data-testid="purpose-others-toggle"]');
+        const list = await waitFor('[data-testid="purpose-others-list"]', 3000);
+        await evalJs(`document.querySelector('[data-testid="purpose-others-list"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p54-card-expanded-others-1280.png', '은마 원정 투자자 "기타 규칙 n개" 펼침', [...(ok ? [] : ['카드가 열리지 않음']), ...(list ? [] : ['펼치지 못함'])]);
+      });
+      await step('P54 은마 세 장 비교 그림', async () => {
+        const keys = ['first_home', 'move_up', 'remote_investor'].filter((k) => panels[k]);
+        const problems = keys.length === 3 ? [] : [`인스펙터 그림 ${keys.length}/3`];
+        if (keys.length === 3) {
+          const sharp = (await import('sharp')).default;
+          const metas = await Promise.all(keys.map((k) => sharp(panels[k]!).metadata()));
+          const gap = 16;
+          const w = metas.reduce((n, m) => n + (m.width ?? 0), 0) + gap * 2;
+          const h = Math.max(...metas.map((m) => m.height ?? 0));
+          let x = 0;
+          const layers = keys.map((k, i) => {
+            const l = { input: panels[k]!, left: x, top: 0 };
+            x += (metas[i]!.width ?? 0) + gap;
+            return l;
+          });
+          await sharp({ create: { width: w, height: h, channels: 3, background: '#ffffff' } }).composite(layers).png().toFile(path.join(ROOT, 'docs', 'screens', 'p54-card-eunma-3up.png'));
+        }
+        shots.push({ file: 'p54-card-eunma-3up.png', note: '은마 무주택 실수요자 · 갈아타기 1주택자 · 원정 투자자 인스펙터를 나란히' });
+        combos.push({ state: 'p54-card-eunma-3up.png', problems });
+        console.log(`[P54] p54-card-eunma-3up.png — ${problems.length ? `문제 ${problems.join(', ')}` : '문제 없음'}`);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P54 단지 카드 "나에게 중요한 것" — 목적 탭·한 줄 요약·규칙 순서',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p54`)가 찍는다. 캡처는 docs/screens/p54-*.png(git에 넣음).',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...shots.map((x) => {
+          const c = combos.find((y) => y.state === x.file);
+          return `| ${x.file} | ${x.note} | ${c && c.problems.length ? `실패: ${c.problems.join(', ')}` : '통과'} |`;
+        }),
+        '',
+        '## 목적별 요약·앞 규칙',
+        '',
+        '| 장면 | 한 줄 요약 | 처음 펼친 규칙 |',
+        '|---|---|---|',
+        ...report,
+        '',
+        `캡처 ${shots.length}/${PLANNED}장, 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'IMPORTANT_P54.md'), md, mode);
+      tally.add('IMPORTANT_P54.md', PLANNED, bad.length + Math.max(0, PLANNED - shots.length));
+      if (bad.length || shots.length < PLANNED) console.error(`P54 문제 ${bad.length}건, 캡처 ${shots.length}/${PLANNED}(docs/review/IMPORTANT_P54.md)`);
+      else console.log(`P54 캡처 ${shots.length}장 통과`);
+    }
+
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)
     if (mode === 'p42map') {
       await step('P42 은마 배경 지도 겹쳐 보기 1280', async () => {

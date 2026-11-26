@@ -1,6 +1,6 @@
 /**
  * P53 2-2 목적 칩(내 조건 패널 맨 위): 글("목적 정하기 ✎" / "내 목적: 원정 투자자 ✎"), 누르면 팝오버(카드 4개), 고르면 바로 적용·닫힘,
- * 목적이 바뀌면 3초 알림(문구 그대로, "(준비 중)"은 P54에서 지움), 같은 목적을 다시 고르면 알림 없음, Esc로 닫고 칩으로 포커스.
+ * 목적이 바뀌면 3초 알림(문구 그대로, P54에서 "(준비 중)"을 지움), 같은 목적을 다시 고르면 알림 없음, Esc로 닫고 칩으로 포커스.
  * 활용 방식을 미리 골랐으면 활용 방식 줄 강조.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +57,8 @@ describe('P53 목적 칩', () => {
     expect(useAnalysisStore.getState().purpose).toBe('move_up');
     const toast = await screen.findByTestId('purpose-toast');
     expect(toast.textContent).toBe(PURPOSE_CHANGED_TOAST);
-    expect(PURPOSE_CHANGED_TOAST).toBe('목적을 바꿨어요. 단지를 누르면 이 목적에 맞춘 설명이 나와요(준비 중).');
+    // P54 4-4 "(준비 중)"을 지웠다
+    expect(PURPOSE_CHANGED_TOAST).toBe('목적을 바꿨어요. 단지를 누르면 이 목적에 맞춘 설명이 나와요.');
     expect(PURPOSE_TOAST_MS).toBe(3000);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('purpose-chip')));
     await waitFor(() => expect(screen.queryByTestId('purpose-toast')).toBeNull(), { timeout: PURPOSE_TOAST_MS + 2000 });
@@ -88,8 +89,9 @@ describe('P53 목적 칩', () => {
     await waitFor(() => expect(panel.querySelector('[data-testid="condition-row-listing.use"]')?.getAttribute('data-highlight')).toBe('1'));
     expect(useAnalysisStore.getState().listing.use).toBe('jeonse');
   });
-  it('알림 상수에 "P54에서 제거" 표시가 있다', () => {
+  it('P54 4-4: 알림 상수의 "P54에서 제거" 표시와 "(준비 중)"을 지웠다', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'purposeCopy.ts'), 'utf8');
-    expect(src).toMatch(/P54에서 제거[\s\S]{0,200}PURPOSE_CHANGED_TOAST/);
+    expect(src).not.toMatch(/P54에서 제거/);
+    expect(src).not.toContain('(준비 중)');
   });
 });
