@@ -1909,3 +1909,39 @@ H-57(check:release --preview)도 이 파일을 본다 — 확인 전 문장이 �
 
 **내용**: 규칙·목적마다 `[{ when: {질문 키: 값}, text }]`, 조건이 맞는 첫 항목 문장을 my_case 대신 쓰고 "내 답 반영" 표시(MCP `variant_applied`). 요약 틀은 답으로 바꾸지 않는다. 문장 11개(지시 3-2 표 그대로), 숫자 없음, 모두 확인 전(H-57).
 check:persona-rules가 형식·조건 키와 값·그 목적의 질문·겹침·금지어·숫자(집 세는 말 "한 채"·"두 채"·"여러 채"·"3채 이상" 허용, "3채 이상"은 문장에 쓰지 않음)를 본다.
+**P57 보충**: 동 단위 고시 규칙의 근거는 **그 동 고시의 원문 링크만** 쓴다. 링크가 없는 동(대치 D10·일원 D9·압구정 D1만)은 "근거 준비 중" — 전에는 persona-rules 출처(압구정 D5 공고)로 떨어져 다른 동 고시를 가리켰다.
+
+## D197 평면도 기록 체계 = 조감도와 같은 권리 3단계·같은 검사 (P57)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: `data-src/manual/floorplans.yaml`(빈 목록으로 시작). link_only + 이미지 → 실패, permission은 허락 기록(누가·언제·범위) 없으면 실패, kogl_1·permission은 이미지 파일 + sha256 필수.
+전용면적은 그 단지 평형 줄(complex-areas.json)과 ±0.5㎡ 안(아니면 가장 가까운 값을 오류에), https만, 같은 단지·면적·주소 중복 금지, added_by: claude면 confirmed: false.
+검사 `npm run check:media`(조감도와 함께, verify 단계), 결과 `public/data/gangnam/complex-floorplans.json`(build:floorplans, predev·prebuild — 단지 카드 '평형 정보'를 펼칠 때만 받음, 첫 화면 0).
+
+## D198 이번 기록은 모두 link_only (P57)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 이미지 파일을 저장소에 넣지 않는다. 원문 이미지는 출처 카드의 [원문에서 보기 ↗]로 본다(이미지 주소도 기록하지 않음).
+
+## D199 Claude가 찾아 넣는 조감도 출처는 공식 기관 페이지만 (P57)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 허용 도메인 seoul.go.kr·news.seoul.go.kr·gangnam.go.kr·cleanup.seoul.go.kr·molit.go.kr·lh.or.kr·sh.co.kr(하위 도메인 포함, src/domain/media.ts `CLAUDE_RENDERING_DOMAINS`). `added_by: claude`·`confirmed: false`·`found_on`, 화면 '확인 전' 배지, 영현 확인 뒤 `confirmed: true`(H-59).
+**`confirmed: false` 기록 때문에 미리보기(check:release --preview)를 새로 막지 않는다** — '확인 전' 배지로 충분(지시 9-7). 기록 칸 이름은 저장소의 조감도 기록 그대로(title·publisher·url·date — 지시의 source_title·source_org·source_date와 같은 뜻), date는 없으면 null을 받게 넓혔다.
+사업 파일의 `renderings` 목록 말고도 renderings.yaml의 `project`가 그 사업인 기록을 결과에 넣는다(도우미·Claude 기록이 사업 파일을 고치지 않게).
+
+## D200 평면도는 Claude가 찾아 넣지 않는다 (P57)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: 체계·도우미·화면만, 실제 기록 0건. 영현 님이 청약홈 입주자 모집공고·단지 공식 홈페이지 주소를 주면 `add:floorplan`으로 넣는다. 등록 도우미는 포털·중개 사이트 주소를 넣지 않고, 공식 기관이 아니면 경고만 한다.
+
+## D201 단지 카드 "주변 사업 조감도" (P57)
+
+**상태: 확정(2026-11-26, 영현 위임)**
+
+**내용**: "계획대로 되면" 섹션 **안 맨 아래**(글자 예산 영역 plan-outlook 밖, 접힌 카드에는 안 그려짐 — 카드 200자 그대로). 대상 = "계획대로 되면" 목록(구역 안 또는 경계에서 직선 1km 안, 계획 숫자가 있는 사업) 중 조감도 기록이 있는 사업, 최대 3개,
+거리 가까운 순(위치 정보, 순위 아님), "구역 안" 또는 100m 단위 반올림 "약 n m(직선)", 사업마다 출처 카드 1장 + [다른 출처 n개 더 보기]. 기록이 없으면 섹션 없음. 판정·목적과 상관없이 같다(src/domain/media.ts `nearbyRenderingsOf`, MCP media와 같은 함수).

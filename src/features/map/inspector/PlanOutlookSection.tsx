@@ -5,7 +5,11 @@
  * 고시 "쉽게 말하면"이 있는 고시면 [쉽게 말하면 보기](근거 창, 상자를 여기 다시 넣지 않음). 사업 카드의 기존 내용은 그대로 — 여기는 요약이고 [사업 카드 보기]로 넘어간다.
  * 시점·가격·수익 문장 없음. 맨 아래 고정 문구.
  */
+import { useState } from 'react'
 import Accordion from '../../../components/dash/Accordion'
+import SourceCard from '../../../components/media/SourceCard'
+import TermText from '../../../components/TermText'
+import { MEDIA_COPY, distanceText, nearbyRenderingsOf, renderingSource, type NearbyRendering } from '../../../domain/media'
 import type { PlanOutlookItem, PlanReady } from '../../../domain/planOutlook'
 import { useCardPurpose, usePlanOutlook } from './purposeViewData'
 import { PLAN_OUTLOOK_COPY as C } from '../../../lib/prosConsCopy'
@@ -140,6 +144,53 @@ export default function PlanOutlookSection({ point }: { point: readonly [number,
           {C.footer}
         </p>
       </div>
+      {/* P57 D201 "주변 사업 조감도"(섹션 안 맨 아래 — plan-outlook 글자 예산 영역 밖, 기록이 없으면 없음) */}
+      <NearbyRenderings items={items} />
     </Accordion>
+  )
+}
+
+/** P57 D201 구역 안 또는 1km 안 사업 중 조감도 기록이 있는 것, 거리 가까운 순(위치 정보), 최대 3개. 판정·목적과 상관없이 같다 */
+export function NearbyRenderings({ items }: { items: readonly PlanOutlookItem[] }) {
+  const file = useMapStore((s) => s.future.file)
+  const list = nearbyRenderingsOf(items, file?.projects ?? [])
+  if (!list.length) return null
+  return (
+    <section className="mt-2 space-y-2 border-t border-border pt-2 text-xs" data-testid="nearby-renderings" data-count={list.length}>
+      <p className="font-semibold text-ink">
+        <TermText text={MEDIA_COPY.nearbyTitle} />
+      </p>
+      <ul className="space-y-2">
+        {list.map((n) => (
+          <NearbyItem key={n.projectId} n={n} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function NearbyItem({ n }: { n: NearbyRendering }) {
+  const [more, setMore] = useState(false)
+  const [first, ...rest] = n.renderings
+  return (
+    <li className="space-y-1" data-testid="nearby-rendering" data-id={n.projectId} data-inside={n.inside ? '1' : '0'}>
+      <p>
+        <span className="font-semibold" data-role="name">
+          {n.projectName}
+        </span>
+        <span className="ml-1 text-ink-muted" data-role="name" data-testid="nearby-rendering-distance">
+          {distanceText(n.inside, n.distanceM)}
+        </span>
+      </p>
+      {first && <SourceCard src={renderingSource(first)} draft testId="nearby-rendering-card" />}
+      {rest.length > 0 &&
+        (more ? (
+          rest.map((r) => <SourceCard key={r.id} src={renderingSource(r)} draft testId="nearby-rendering-card" />)
+        ) : (
+          <button type="button" className="text-brand-indigo hover:underline" onClick={() => setMore(true)} data-testid="nearby-rendering-more">
+            {MEDIA_COPY.moreSource(rest.length)}
+          </button>
+        ))}
+    </li>
   )
 }

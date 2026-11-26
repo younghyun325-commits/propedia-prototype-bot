@@ -471,9 +471,24 @@ async function main(): Promise<void> {
     const wmsFailLayers = new Set<string>();
     const wmsCalls: string[] = [];
     const wmsProbe = { mode: 'ok' as 'ok' | 'fail', delayMs: 0, calls: 0 };
+    // P57 8장 평면도 버튼 캡처: 이 값이 있으면 평면도 결과 JSON(complex-floorplans.json) 응답만 "검사용 가짜 기록"으로 바꾼다(없으면 그대로 통과)
+    const floorplanFixture: { body: string | null } = { body: null };
     cdp!.onEvent = (method, params, sid) => {
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
+      if (url.includes('/data/gangnam/complex-floorplans.json')) {
+        const b = floorplanFixture.body;
+        void (
+          b === null
+            ? cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid)
+            : cdp!.send(
+                'Fetch.fulfillRequest',
+                { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: Buffer.from(b).toString('base64') },
+                sid,
+              )
+        ).catch(() => undefined);
+        return;
+      }
       let q: URLSearchParams;
       try {
         q = new URL(url).searchParams;
@@ -510,7 +525,16 @@ async function main(): Promise<void> {
       ({ sessionId } = await cdp!.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }));
       await cdp!.send('Page.enable', {}, sessionId);
       await cdp!.send('Runtime.enable', {}, sessionId);
-      await cdp!.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/wms?*', requestStage: 'Request' }] }, sessionId);
+      await cdp!.send(
+        'Fetch.enable',
+        {
+          patterns: [
+            { urlPattern: '*/api/wms?*', requestStage: 'Request' },
+            { urlPattern: '*/data/gangnam/complex-floorplans.json*', requestStage: 'Request' },
+          ],
+        },
+        sessionId,
+      );
     };
     await openTarget();
     /** 화면 하나: SCREEN_TIMEOUT_MS 안에 끝나지 않거나 오류면 실패로 적고 탭을 새로 열어 다음으로. 성공하면 true */
@@ -5566,6 +5590,122 @@ async function main(): Promise<void> {
       tally.add('SUMMARY_P56.md', PLANNED + 1, bad.length + Math.max(0, PLANNED + 1 - shots.length));
       if (bad.length || shots.length < PLANNED + 1) console.error(`P56 문제 ${bad.length}건, 캡처 ${shots.length}/${PLANNED + 1}(docs/review/SUMMARY_P56.md)`);
       else console.log(`P56 캡처 ${shots.length}장 통과`);
+    }
+
+    // P57 8장 조감도·평면도 캡처(1280, 카드가 열리고 지도 idle 뒤): 사업 카드 조감도 · 은마 "주변 사업 조감도" · 평면도 버튼(검사용 가짜 기록) · 기록 없는 단지
+    // 조감도 기록이 아직 없으면(커밋 1) 앞의 두 장은 찍지 않고 "기록 없음"으로 적는다(지시 8장 — 생략하고 이유 적기). → docs/review/MEDIA_P57.md
+    if (runs('p57') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[]; skipped?: string };
+      const rows: Row[] = [];
+      const EUNMA = 'kapt:A13583507';
+      const NO_MEDIA = 'aptseq:11680-384';
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      const waitFor = async (sel: string, ms = 20_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+      const state = JSON.stringify({
+        state: { analysisId: 'review-p57', updatedAt: Date.parse('2026-11-16T09:00:00.000Z'), recent: [], nav: {}, favorites: [], purpose: 'unset', pathTouchedByUser: true, listing: { assetTypes: ['apartment'], use: 'live' }, funding: { totalAssetsMan: 250000 } },
+        version: ANALYSIS_STORE_VERSION,
+      });
+      const open = async (sel: string, ready: string) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` +
+            ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, firstVisitDismissed: true }))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(sel)}&debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        const ok = await waitFor(ready);
+        while ((await attr('data-future-count')) === '' && Date.now() - t1 < 30_000) await sleep(250);
+        await waitIdle();
+        await sleep(600);
+        return ok;
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        await waitIdle();
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const out = shotPathFor(ROOT, file, capture);
+        if (out) fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        rows.push({ file, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+      };
+      const future = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; renderings: unknown[] }[] };
+      const withRend = future.projects.find((p) => p.renderings.length > 0) ?? null;
+      const eunmaRend = future.projects.find((p) => p.id === 'daechi-eunma')?.renderings.length ?? 0;
+      await step('P57 사업 카드 조감도', async () => {
+        if (!withRend) return void rows.push({ file: 'p57-project-rendering-card-1280.png', note: '사업 카드 조감도 섹션', problems: [], skipped: '조감도 기록이 아직 없어 찍지 않음(커밋 2에서 찾은 기록이 생기면 찍음)' });
+        const ok = await open(`future:${withRend.id}`, '[data-testid="future-acc-renderings"]');
+        await click('[data-testid="future-acc-renderings-head"]');
+        const has = await waitFor('[data-testid="future-rendering"]', 5000);
+        await evalJs(`document.querySelector('[data-testid="future-renderings"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p57-project-rendering-card-1280.png', `사업 카드(${withRend.id}) 조감도 섹션 — 출처 카드(확인 전)`, [...(ok ? [] : ['사업 카드가 열리지 않음']), ...(has ? [] : ['조감도 카드가 없음'])]);
+      });
+      await step('P57 은마 주변 사업 조감도', async () => {
+        if (!eunmaRend) return void rows.push({ file: 'p57-complex-nearby-renderings-eunma-1280.png', note: '은마 "계획대로 되면" 안 "주변 사업 조감도"', problems: [], skipped: '은마 관련 사업 조감도 기록이 아직 없어 찍지 않음' });
+        const ok = await open(`cx:${EUNMA}`, '[data-testid="dash-card-head"]');
+        await click('[data-testid="dash-sec-plan-head"]');
+        const has = await waitFor('[data-testid="nearby-renderings"]', 8000);
+        await evalJs(`document.querySelector('[data-testid="nearby-renderings"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p57-complex-nearby-renderings-eunma-1280.png', '은마 "계획대로 되면" 안 "주변 사업 조감도" — 구역 안·출처 카드(확인 전)', [...(ok ? [] : ['카드가 열리지 않음']), ...(has ? [] : ['주변 사업 조감도가 없음'])]);
+      });
+      await step('P57 평면도 버튼(검사용 가짜 기록)', async () => {
+        floorplanFixture.body = JSON.stringify({
+          source: 'data-src/manual/floorplans.yaml',
+          version: 1,
+          complexes: { [EUNMA]: [{ exclusive_m2: 84.43, source_org: '검사용 기관', source_title: '검사용 가짜 기록(화면 검사 전용)', source_date: null, source_url: 'https://www.applyhome.co.kr/', rights: 'link_only', image: null, confirmed: true }] },
+        });
+        try {
+          const ok = await open(`cx:${EUNMA}`, '[data-testid="dash-card-head"]');
+          await click('[data-testid="dash-sec-area-head"]');
+          const btn = await waitFor('[data-testid="area-floorplan-button"]', 8000);
+          await click('[data-testid="area-floorplan-button"]');
+          const card = await waitFor('[data-testid="area-floorplan-card"]', 5000);
+          await evalJs(`document.querySelector('[data-testid="area-floorplan-card"]')?.scrollIntoView({ block: 'center' }); true`);
+          await snap('p57-floorplan-button-fixture-1280.png', '은마 평형 줄 [평면도]와 펼친 출처 카드 — **검사용 가짜 기록**(평면도 결과 JSON 응답만 바꿈)', [
+            ...(ok ? [] : ['카드가 열리지 않음']),
+            ...(btn ? [] : ['평면도 버튼이 없음']),
+            ...(card ? [] : ['출처 카드가 펼쳐지지 않음']),
+          ]);
+        } finally {
+          floorplanFixture.body = null;
+        }
+      });
+      await step('P57 기록 없는 단지', async () => {
+        const ok = await open(`cx:${NO_MEDIA}`, '[data-testid="dash-card-head"]');
+        await click('[data-testid="dash-sec-area-head"]');
+        await waitFor('[data-testid="area-info-body"]', 8000);
+        await sleep(500);
+        const btn = await evalJs<boolean>(`!!document.querySelector('[data-testid="area-floorplan-button"]')`);
+        const near = await evalJs<boolean>(`!!document.querySelector('[data-testid="nearby-renderings"]')`);
+        await snap('p57-no-media-complex-1280.png', '기록이 없는 단지(한양7 aptseq:11680-384) — [평면도] 버튼·주변 사업 조감도 없음', [...(ok ? [] : ['카드가 열리지 않음']), ...(btn ? ['평면도 버튼이 보임'] : []), ...(near ? ['주변 사업 조감도가 보임'] : [])]);
+      });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P57 조감도·평면도 화면',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p57`)가 찍는다. 캡처는 docs/screens/p57-*.png(git에 넣음).',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        // 찍지 않은 장면은 결과 칸 '-'(실패 아님), 까닭은 장면 칸에
+        ...rows.map((r) => `| ${r.file} | ${r.note}${r.skipped ? ` — 찍지 않음: ${r.skipped}` : ''} | ${r.skipped ? '-' : r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+        '',
+        `찍은 캡처 ${rows.filter((r) => !r.skipped).length}장 · 찍지 않음 ${rows.filter((r) => r.skipped).length}장 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'MEDIA_P57.md'), md, mode);
+      tally.add('MEDIA_P57.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P57] ${r.file} — ${r.skipped ? `찍지 않음(${r.skipped})` : r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

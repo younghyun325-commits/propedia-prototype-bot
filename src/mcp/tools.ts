@@ -33,6 +33,8 @@ import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../domain/purpose';
 import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
 import { QUESTION_KEYS, factValuesOf, type AnswerFacts, type QuestionKey } from '../domain/purposeAnswers';
+import { MEDIA_TOOL_LINE, nearbyRenderingsOf, roundTo100m } from '../domain/media';
+import type { PlanOutlookItem } from '../domain/planOutlook';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -89,6 +91,9 @@ export const ANSWERS_TOOL_LINE = 'answers는 사용자가 직접 답한 것만 �
 /** P56 get_complex answers 설명(범주만·판정 그대로) */
 export const ANSWERS_COMPLEX_LINE = `목적과 함께 answers(사용자가 앱 "더 알려 주기"에 답한 범주 답 — 예/아니요/모름, 집 수 구간, 있음/없음, 지금 집 산 시점은 "entered" | "unknown"만)를 주면 purpose_view 규칙 문장을 그 답에 맞춰 바꾸고 variant_applied를 붙여요. 판정 결과는 바뀌지 않습니다. ${ANSWERS_TOOL_LINE}`;
 
+/** P57 5-5 media 설명(링크만) + 지시 문장 */
+export const MEDIA_COMPLEX_LINE = `facts_for_ai.media에는 평면도 출처(floorplans)와 단지 근처 사업 조감도 출처(nearby_renderings — 구역 안이거나 1km 안, 최대 3곳) 링크만 담아요. 이미지는 담지 않아요. confirmed가 false면 아직 확인 전이에요. ${MEDIA_TOOL_LINE}`;
+
 /** P54 get_complex 목적 한 줄 */
 export const PURPOSE_COMPLEX_LINE =
   '목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.';
@@ -113,7 +118,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -251,8 +256,31 @@ export function countMatching(fields: FieldsInput, dong: string | null, data: Li
  * P49 D-2(D139): 기본 사실 + facts_for_ai(내 조건으로 본 좋은 점·아쉬운 점·알아 둘 규칙·판정하지 않은 조건·계획대로 되면·평형 정보 요약).
  * 조건(fields)은 build_condition_link와 같은 검사(fieldsToEntries — 돈·대출 칸은 버림)를 거친다. 가격 줄은 없다(돈을 받지 않음 — note).
  */
-/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호) */
-export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView };
+/** P57 5-5 조감도·평면도 출처 링크(이미지 없음, 기록이 없으면 빈 배열) */
+export interface McpMedia {
+  floorplans: { exclusive_m2: number; source_org: string; source_url: string; confirmed: boolean }[];
+  nearby_renderings: { project_id: string; project_name: string; distance_m: number; inside: boolean; source_org: string; source_url: string; confirmed: boolean }[];
+}
+/** 단지 한 곳의 media(앱 '평형 정보' [평면도]·"주변 사업 조감도"와 같은 자료·같은 함수) */
+export function mediaOf(id: string, data: LinkCountData, planItems: readonly PlanOutlookItem[]): McpMedia {
+  return {
+    floorplans: (data.floorplans?.complexes[id] ?? []).map((f) => ({ exclusive_m2: f.exclusive_m2, source_org: f.source_org, source_url: f.source_url, confirmed: f.confirmed })),
+    nearby_renderings: nearbyRenderingsOf(planItems, data.future?.projects ?? []).flatMap((n) =>
+      n.renderings.map((r) => ({
+        project_id: n.projectId,
+        project_name: n.projectName,
+        distance_m: n.inside ? 0 : roundTo100m(n.distanceM),
+        inside: n.inside,
+        source_org: r.publisher,
+        source_url: r.url,
+        confirmed: r.confirmed ?? true,
+      })),
+    ),
+  };
+}
+
+/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘) */
+export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
 export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
@@ -262,7 +290,9 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
   const facts = complexFactsForAi(id, entries, data, { stationM }, (c) => (ctx = c));
   // P54 목적(선택): 있으면 purpose_view(앱 카드 "나에게 중요한 것"과 같은 함수, 판정은 바뀌지 않음 — D171). 없거나 unset이면 P53 응답 그대로
   const c = ctx as ComplexFactsContext | null;
-  if (!facts || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: facts, dropped };
+  // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
+  const withMedia: FactsForAiOut | null = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems) } : facts;
+  if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({
       purpose,
@@ -277,7 +307,7 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
       answers: answers ? (Object.fromEntries(Object.entries(answers).filter(([, v]) => typeof v === 'string')) as AnswerFacts) : undefined,
     }),
   );
-  return { ...base, facts_for_ai: pv ? { ...facts, purpose_view: pv } : facts, dropped };
+  return { ...base, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
 }
 
 /** 결과 객체의 모든 글에서 금지어 찾기(단지 이름·출처 제목 같은 고유명사 칸은 뺀다) */

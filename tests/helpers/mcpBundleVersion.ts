@@ -23,4 +23,6 @@ export const MCP_BUNDLE_VERSION_P55 = '4eb41c6bc7a2';
 /** P56 커밋 1(D191 2문장째·D192 이 동에 걸린 고시 규칙 — get_complex purpose_view가 gosi.json을 읽음) */
 export const MCP_BUNDLE_VERSION_P56A = '11de6810fafc';
 /** P56 커밋 2(get_complex answers·variant_applied·my_case_variants) */
-export const MCP_BUNDLE_VERSION = 'dcd454667e81';
+export const MCP_BUNDLE_VERSION_P56 = 'dcd454667e81';
+/** P57(get_complex facts_for_ai.media — 평면도·주변 사업 조감도 출처 링크, complex-floorplans.json 읽음 · 동 단위 고시 근거 링크 보충) */
+export const MCP_BUNDLE_VERSION = 'a9bbaac87095';

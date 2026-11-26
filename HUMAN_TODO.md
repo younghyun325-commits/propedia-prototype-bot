@@ -173,6 +173,9 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 - [ ] **H-35 미리보기 포트 4180.** 이전 작업 때 다른 프로세스가 4180을 쓰고 있었다. 무엇인지 확인한다(검토 스크립트는 빈 포트를 고른다). — 누가: 영현님 · 대략 5분
 - [ ] **H-59 조감도·평면도 출처 주소 모으기.** (P52 등록, 계획서 v5.2 10장 4번) P57(조감도·평면도) 전까지 사업마다 조감도·평면도가 실린 원문 주소(고시·공고·조합 공개 자료) 목록을 모은다.
       권리 상태는 H-55 규칙(link_only·kogl_1·permission)을 따른다. — 누가: 영현님 · 어디서: data-src/manual/renderings.yaml · 대략 30분
+      **P57부터(2026-11-27)**: 모을 곳 목록은 [docs/review/MEDIA_TODO.md](docs/review/MEDIA_TODO.md)(`npm run list:media-gaps`), 넣는 도우미 `npm run add:rendering -- <사업 id> <주소>`·`npm run add:floorplan -- <단지 id> <전용면적> <주소>`
+      (자세히는 [GATES.md H-59](docs/review/GATES.md)). 평면도 기록 파일 `data-src/manual/floorplans.yaml`(Claude는 평면도를 찾아 넣지 않음, D200 — 청약홈 모집공고·단지 공식 홈페이지 주소를 모아 주면 넣어 줌).
+      Claude가 넣은 확인 전 조감도는 링크를 열어 조감도가 실려 있으면 `confirmed: true`(건당 약 1분). 평면도는 모은 만큼(건당 약 2분).
 
 ## 3. 선택
 

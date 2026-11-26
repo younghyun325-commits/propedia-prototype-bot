@@ -30,7 +30,11 @@ describe('P37 D-1 조감도', () => {
     ]);
     expect(screen.getAllByTestId('future-rendering-note').map((x) => x.textContent)).toEqual([base.caption_note, base.caption_note]);
     expect(screen.getAllByTestId('future-rendering-scope').map((x) => x.textContent)).toEqual(['허락 범위: 이 서비스 화면 표시만']);
-    for (const c of screen.getAllByTestId('future-rendering')) expect(c.textContent).toContain('서울특별시 · 2026.01.02');
+    // 이미지 카드는 "기관 · 날짜" 한 줄. P57부터 link_only는 공통 출처 카드(기관·날짜가 따로 줄)
+    for (const c of screen.getAllByTestId('future-rendering').filter((x) => x.getAttribute('data-rights') !== 'link_only')) expect(c.textContent).toContain('서울특별시 · 2026.01.02');
+    const link = screen.getAllByTestId('future-rendering').find((x) => x.getAttribute('data-rights') === 'link_only')!;
+    expect(link.textContent).toContain('서울특별시');
+    expect(link.textContent).toContain('2026.01.02');
   });
   it('link_only는 이미지 없이 출처 카드만', () => {
     render(<RenderingsBody items={[ITEMS[2]!]} />);

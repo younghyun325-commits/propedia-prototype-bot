@@ -50,15 +50,15 @@ describe('P56 동 단위 고시', () => {
       expect(prefMin).toBeGreaterThan(10);
     }
   });
-  it('근거 링크: 그 동 고시 저장소 원문 링크(허용 도메인)가 먼저, news.seoul.go.kr 허용', () => {
+  it('근거 링크: 그 동 고시 저장소 원문 링크(허용 도메인)만, news.seoul.go.kr 허용', () => {
     const items = orderedRules('first_home', applicableRules(pc, { ...NONE, dongNotices: dongNoticesOf(gosi, '1168011000') }), persona, (x) => x);
     const dn = items.find((i) => i.id === 'reg_dong_notice')!;
-    expect(dn.sources[0]!.url).toBe('https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410');
+    expect(dn.sources.map((s) => s.url)).toEqual(['https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410']);
     expect(dn.note).toContain('외 1건');
     expect(sourceDomainOk('https://news.seoul.go.kr/citybuild/?p=528131')).toBe(true);
-    // 링크가 없는 고시(D10)만 있으면 yaml 출처
+    // P57 보충: 링크가 없는 고시(대치동 D10)만 있으면 근거 없음("근거 준비 중") — 다른 동 고시(압구정 D5) yaml 출처로 떨어지지 않는다
     const d10 = orderedRules('first_home', applicableRules(pc, { ...NONE, dongNotices: dongNoticesOf(gosi, '1168010600') }), persona, (x) => x).find((i) => i.id === 'reg_dong_notice')!;
-    expect(d10.sources.length).toBeGreaterThan(0);
+    expect(d10.sources).toEqual([]);
   });
   it('판정에 쓰지 않음: 판정 코드가 동 고시를 읽지 않는다', () => {
     for (const f of ['src/engine/fit.ts', 'src/domain/countData.ts', 'src/engine/fitCoverage.ts']) expect(fs.readFileSync(path.join(ROOT, f), 'utf8')).not.toMatch(/dongNotice/);

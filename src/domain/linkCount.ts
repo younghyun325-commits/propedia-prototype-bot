@@ -32,6 +32,7 @@ import { areaSummary } from '../lib/areaInfoCopy';
 import { FACTS_FOR_AI_NOTE, PLAN_OUTLOOK_COPY } from '../lib/prosConsCopy';
 import { docIdForRegulation } from '../config/regulationLinks';
 import type { PersonaRulesFile } from '../data/personaRules';
+import type { FloorplansFile } from './media';
 import type { TypeLensData } from '../engine/typeLens';
 import { typeLensDataOf } from './typeLensData';
 import type { FitResult } from '../engine/fit';
@@ -54,6 +55,8 @@ export interface LinkCountData {
   points?: ComplexPointsFile | null;
   /** P54 목적별 규칙 자료(persona-rules.json — get_complex가 src/mcp/tools에서 씀). 판정에는 쓰지 않는다 */
   persona?: PersonaRulesFile | null;
+  /** P57 평면도 출처 기록(complex-floorplans.json — get_complex facts_for_ai.media). 판정에는 쓰지 않는다 */
+  floorplans?: FloorplansFile | null;
   /** 오늘(서울, YYYY-MM-DD) — 앱 화면이 쓰는 기준일과 같은 방식 */
   today: string;
 }

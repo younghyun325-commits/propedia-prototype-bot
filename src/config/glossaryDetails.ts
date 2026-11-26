@@ -136,6 +136,14 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
     whyItMatters: '사업 단계에 따라 사고팔 수 있는 조건과 입주 시기가 달라질 수 있어요.',
     related: ['maintenance-zone', 'reconstruction'],
   },
+  rendering: {
+    whyItMatters: '앞으로 어떤 모습이 될지 짐작해 볼 수 있지만, 확정된 모습은 아니에요.',
+    related: ['floorplan'],
+  },
+  floorplan: {
+    whyItMatters: '같은 넓이라도 방 배치가 달라 사는 느낌이 달라질 수 있어요.',
+    related: ['exclusive-area'],
+  },
   household: {
     whyItMatters: '함께 사는 가족에게 집이 있으면 세금 규칙이 달라질 수 있어요.',
     related: ['acquisition-tax'],

@@ -127,7 +127,8 @@ export const RenderingSchema = z.strictObject({
   title: z.string().min(1),
   publisher: z.string().min(1),
   url: z.url(),
-  date: DateStr,
+  /** P57 원문 날짜(페이지에 없으면 null) */
+  date: DateStr.nullable(),
   rights: z.enum(RENDERING_RIGHTS),
   permission: z
     .strictObject({ by: z.string().nullable(), on: DateStr.nullable(), scope: z.string().nullable(), proof_file: z.string().nullable() })
@@ -135,6 +136,14 @@ export const RenderingSchema = z.strictObject({
   /** public/renderings/<file> (kogl_1·permission만) */
   image: z.string().regex(/^public\/renderings\/[^/]+$/, 'image는 public/renderings/<파일>').nullable(),
   caption_note: z.string().min(1),
+  /** P57 D199 누가 넣었나(옛 기록은 칸이 없어 younghyun) */
+  added_by: z.enum(['younghyun', 'claude']).default('younghyun'),
+  /** P57 영현 님이 확인했나(옛 기록은 칸이 없어 true). claude가 넣은 기록은 false여야 한다 */
+  confirmed: z.boolean().default(true),
+  /** P57 Claude가 웹 검색으로 찾은 날(영현 기록은 null·없음) */
+  found_on: DateStr.nullable().optional(),
+  /** P57 등록 도우미가 넣은 날(옛 기록은 없음) */
+  added_on: DateStr.optional(),
 });
 export type Rendering = z.infer<typeof RenderingSchema>;
 export const RenderingsSchema = z.array(RenderingSchema).nullable().transform((x) => x ?? []);

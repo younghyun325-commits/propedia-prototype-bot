@@ -49,12 +49,17 @@ export interface FutureRenderingOut {
   title: string;
   publisher: string;
   url: string;
-  date: string;
+  /** P57 원문 날짜(모르면 null — "날짜 미상") */
+  date: string | null;
   rights: 'link_only' | 'kogl_1' | 'permission';
   /** link_only면 늘 null(이미지 없이 출처 카드만) */
   image: string | null;
   permission_scope: string | null;
   caption_note: string;
+  /** P57 D199 누가 넣었나(claude면 늘 확인 전). 옛 결과 파일에는 없음 → younghyun */
+  added_by?: 'younghyun' | 'claude';
+  /** P57 영현 님이 확인했나(false면 '확인 전' 배지). 옛 결과 파일에는 없음 → true */
+  confirmed?: boolean;
 }
 
 export interface FutureProjectOut {

@@ -14,6 +14,9 @@ import TermText from '../TermText';
 import { AREA_ROWS_VISIBLE, KAPT_BUCKETS } from '../../config/areaInfo';
 import { AREA_BAND_LABEL, type AreaBand } from '../../engine/areaBand';
 import { complexAreasLoader } from '../../data/loadComplexAreas';
+import { floorplansLoader } from '../../data/loadFloorplans';
+import { MEDIA_COPY, floorplanSource, floorplansForArea, type FloorplansFile } from '../../domain/media';
+import SourceCard from '../media/SourceCard';
 import type { ComplexAreasFile, KaptAreas } from '../../data/complexAreas';
 import {
   AREA_INFO_COPY as C,
@@ -142,6 +145,36 @@ function KaptSection({ kapt, source }: { kapt: KaptAreas; source: { before: stri
   );
 }
 
+/** P57 5-4 평형 줄 하나의 [평면도] 버튼 → 그 자리 아래 출처 카드. 평면도 자료(complex-floorplans.json)는 '평형 정보'를 펼칠 때 한 번 받는다 */
+function FloorplanRow({ complexId, m2 }: { complexId: string; m2: number }) {
+  const st = floorplansLoader.useData();
+  const [open, setOpen] = useState(false);
+  const list = st.status === 'ready' ? floorplansForArea(st.data as FloorplansFile, complexId, m2) : [];
+  if (!list.length) return null;
+  const id = `floorplan-${complexId}-${m2}`.replace(/[^a-zA-Z0-9-]/g, '-');
+  return (
+    <div className="mt-0.5 flex flex-col items-end gap-1" data-testid="area-floorplan">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="rounded-control border border-border px-1.5 py-0.5 text-xs text-brand-indigo hover:bg-white"
+        data-testid="area-floorplan-button"
+      >
+        {MEDIA_COPY.floorplan}
+      </button>
+      {open && (
+        <div id={id} className="w-full space-y-1" data-testid="area-floorplan-cards">
+          {list.map((f) => (
+            <SourceCard key={f.source_url} src={floorplanSource(f)} image={f.image} testId="area-floorplan-card" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AreaInfoView({ file, complexId, myBands }: { file: ComplexAreasFile; complexId: string; myBands: readonly AreaBand[] }) {
   const [showAll, setShowAll] = useState(false);
   const e = file.complexes[complexId];
@@ -192,6 +225,8 @@ function AreaInfoView({ file, complexId, myBands }: { file: ComplexAreasFile; co
                         </span>
                       }
                     />
+                    {/* P57 5-4 그 면적의 평면도 기록이 있을 때만 [평면도](빈 버튼 없음) */}
+                    <FloorplanRow complexId={complexId} m2={r.m2} />
                   </li>
                 ))}
               </ul>

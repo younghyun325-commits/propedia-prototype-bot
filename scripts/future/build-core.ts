@@ -98,7 +98,8 @@ export function futureProjectsFile(
       numbers: Object.fromEntries(ENVELOPE_FIELDS.map((f) => [f, numberOut(p, p.envelope[f])])) as FutureProjectOut['numbers'],
       sources: p.sources.map((s) => ({ id: s.id, type: s.type, title: s.title, date: s.date, url: s.url, gosi_no: s.gosi_ref ? (inboxById.get(s.gosi_ref)?.gosi_no ?? null) : null })),
       review: { status: p.review.status, by: p.review.by, on: p.review.on },
-      renderings: p.renderings.map((id) => {
+      // P57 사업 파일 renderings 목록 + renderings.yaml에서 project가 이 사업인 기록(등록 도우미·Claude 기록은 사업 파일을 고치지 않는다). 겹치면 한 번
+      renderings: [...new Set([...p.renderings, ...v.renderings.filter((r) => r.project === p.id).map((r) => r.id)])].map((id) => {
         const r = rendById.get(id)!;
         return {
           id: r.id,
@@ -110,6 +111,8 @@ export function futureProjectsFile(
           image: r.rights === 'link_only' ? null : r.image,
           permission_scope: r.permission?.scope ?? null,
           caption_note: r.caption_note,
+          added_by: r.added_by,
+          confirmed: r.confirmed,
         };
       }),
       demolish: [...p.demolish].sort(),

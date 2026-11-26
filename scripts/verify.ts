@@ -1,7 +1,7 @@
 /**
  * P24·P35 커밋 전 검사: npm run verify
  * 단계를 차례로 돌리고(하나라도 실패하면 거기서 멈춤) 끝에 단계별 시간 표를 출력한다(P35 A-1 시간 기록용).
- * 단계: check:eol → lint → test → build:mcp --check(P42) → build → check:dist --strict → check:secrets → review:expected --check → future:check → check:persona-rules(P53)
+ * 단계: check:eol → lint → test → build:mcp --check(P42) → build → check:dist --strict → check:secrets → review:expected --check → future:check → check:persona-rules(P53) → check:media(P57)
  * 각 단계는 npm 스크립트를 그대로 부른다(OS 상관없이 npm 실행 파일을 shell로 찾음).
  *
  * P40 A-1 기기 부하 한 줄: 단계를 시작하기 직전 LOAD_WINDOW_SEC(10초) 동안 이 verify는 기다리기만 하고, 그동안 기기 전체가 쓴 CPU(코어·초)를
@@ -110,6 +110,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'future:check', args: ['run', 'future:check'] },
   // P53 4-3 목적별 규칙 틀(data/rules/persona-rules.yaml) 검사
   { name: 'check:persona-rules', args: ['run', 'check:persona-rules'] },
+  // P57 조감도·평면도 기록 검사(renderings.yaml·floorplans.yaml)
+  { name: 'check:media', args: ['run', 'check:media'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {

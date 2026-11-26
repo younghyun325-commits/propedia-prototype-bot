@@ -8,6 +8,7 @@
 import YAML from 'yaml';
 import { PROJECT_STAGES, canonicalStage } from '../../src/domain/projectStages';
 import { areaM2, bbox, centroid, inPolys, polygonsOf, ringProblems, type Poly } from './geo';
+import { claudeDomainOk } from '../../src/domain/media';
 import {
   ENVELOPE_FIELDS,
   FutureProjectSchema,
@@ -20,6 +21,18 @@ import {
   type Rendering,
   type SourcedNumber,
 } from './schema';
+
+/**
+ * P57 D199 Claude가 넣은 조감도 기록 검사: `added_by: claude`면 `confirmed: false`여야 하고 주소가 허용 도메인(CLAUDE_RENDERING_DOMAINS) 안.
+ * 옛 기록은 칸이 없어 younghyun·true(스키마 기본값). 기존 권리 검사(link_only·permission·이미지 파일)는 그대로.
+ */
+export function claudeRenderingErrors(label: string, r: Pick<Rendering, 'added_by' | 'confirmed' | 'url'>): string[] {
+  if (r.added_by !== 'claude') return [];
+  const out: string[] = [];
+  if (r.confirmed) out.push(`${label}: Claude가 넣은 기록은 confirmed: false여야 해요(확인은 영현 님 몫)`);
+  if (!claudeDomainOk(r.url)) out.push(`${label}: Claude가 넣은 기록의 주소가 공식 기관 허용 도메인 밖이에요(${r.url})`);
+  return out;
+}
 
 /** 도형 면적과 고시 area_m2가 이만큼 넘게 다르면 경고 */
 export const AREA_WARN_RATIO = 0.1;
@@ -162,6 +175,8 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
     rendIds.add(r.id);
     if (!ids.has(r.project)) errors.push(`${l}: project ${r.project}가 미래 사업 파일에 없어요`);
     if (r.rights === 'link_only' && r.image) errors.push(`${l}: link_only인데 이미지(image)가 있어요`);
+    // P57 D199 Claude가 넣은 기록: 확인 전이어야 하고, 공식 기관 도메인(허용 목록)만
+    errors.push(...claudeRenderingErrors(l, r));
     if (r.rights === 'permission') {
       const pm = r.permission;
       if (!pm || !pm.by || !pm.on || !pm.scope || !pm.proof_file) errors.push(`${l}: permission인데 허락 기록(누가·언제·범위·증빙 파일 경로)이 비었어요`);

@@ -162,11 +162,11 @@ export function orderedRules(
       myCase: mc && mc.trim() ? mc : null,
       variantApplied: !!v,
       verified: r?.verified ?? false,
-      // P56 D192 동 단위 고시는 그 동 고시의 저장소 원문 링크(허용 도메인만)를 먼저
-      sources: [
-        ...(a.links ?? []).flatMap((d): PersonaSource[] => (d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : [])),
-        ...(r?.sources ?? []),
-      ],
+      // P56 D192 동 단위 고시는 **그 동 고시의 저장소 원문 링크(허용 도메인만)만** — 없으면 근거 준비 중.
+      // (P57 보충: persona-rules 출처로 떨어지면 다른 동 고시(압구정 D5)를 가리켜서 빼다)
+      sources: a.links
+        ? a.links.flatMap((d): PersonaSource[] => (d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : []))
+        : [...(r?.sources ?? [])],
     };
   };
   if (purpose === 'unset') return UNSET_ORDER.filter((id) => applicable.has(id)).map((id) => item(id, false));

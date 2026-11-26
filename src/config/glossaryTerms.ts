@@ -36,6 +36,9 @@ export const GLOSSARY_INDEX: readonly GlossaryIndexEntry[] = [
   // ── 집과 거래 ───────────────────────────────────────
   { id: 'area-band', term: '평형대', category: 'home', short: '전용면적을 평 단위로 묶어 10평대·20평대처럼 나눈 구간이에요.', review: 'draft' },
   { id: 'exclusive-area', term: '전용면적', category: 'home', short: '현관문 안쪽, 우리 집만 쓰는 공간의 넓이예요.', review: 'draft' },
+  // P57 조감도·평면도(숫자 없이, 검토 전)
+  { id: 'rendering', term: '조감도', aka: ['투시도'], category: 'planning', short: '지을 건물을 하늘에서 내려다본 것처럼 그린 그림이에요. 계획 초안이라 실제와 다를 수 있어요.', review: 'draft' },
+  { id: 'floorplan', term: '평면도', category: 'home', short: '집 안의 방·거실·부엌 자리를 위에서 본 모양으로 그린 그림이에요.', review: 'draft' },
   { id: 'supply-area', term: '공급면적', category: 'home', short: '전용면적에 계단·복도처럼 함께 쓰는 공간을 나눠 더한 넓이예요.', review: 'draft' },
   { id: 'owner-occupy', term: '실거주', category: 'home', short: '산 집에 내가 직접 들어가 사는 것이에요.', review: 'draft' },
   { id: 'jeonse', term: '전세', category: 'home', short: '큰 보증금을 맡기고 월세 없이 집을 빌려 사는 방식이에요.', review: 'draft' },

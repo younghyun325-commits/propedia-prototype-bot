@@ -27,7 +27,8 @@ describe('P54 get_complex purpose_view', () => {
     const b = getComplex(EUNMA, data, LIVE, 'unset');
     expect(facts(a).purpose_view).toBeUndefined();
     expect(b).toEqual(a);
-    expect(Object.keys(facts(a)).sort()).toEqual(['area_summary', 'good', 'note', 'plan_outlook', 'point_basis', 'rules', 'short', 'undetermined'].sort());
+    // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
+    expect(Object.keys(facts(a)).sort()).toEqual(['area_summary', 'good', 'media', 'note', 'plan_outlook', 'point_basis', 'rules', 'short', 'undetermined'].sort());
   });
   it('purpose가 있으면 purpose_view 모양 — 해당 규칙만·최대 9개·확인 전·출처 링크, 다른 칸은 그대로', () => {
     for (const p of ['first_home', 'move_up', 'remote_investor'] as const) {
@@ -45,8 +46,10 @@ describe('P54 get_complex purpose_view', () => {
         expect(x.verified).toBe(false);
         expect(Array.isArray(x.sources)).toBe(true);
       }
-      // 새 규칙은 출처 링크가 있다
-      for (const x of v!.ordered_rules.filter((y) => (SPLIT_RULE_IDS as readonly string[]).includes(y.id))) expect(x.sources.length).toBeGreaterThan(0);
+      // 새 규칙은 출처 링크가 있다. P57 보충: 동 단위 고시는 그 동 고시 원문 링크만이라 은마(대치동 D10 — 링크 없음)는 비어 있다("근거 준비 중")
+      for (const x of v!.ordered_rules.filter((y) => (SPLIT_RULE_IDS as readonly string[]).includes(y.id)))
+        if (x.id === 'reg_dong_notice') expect(x.sources).toEqual([]);
+        else expect(x.sources.length).toBeGreaterThan(0);
       expect(forbiddenInResult(r)).toEqual([]);
     }
   });

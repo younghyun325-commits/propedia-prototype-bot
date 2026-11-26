@@ -351,6 +351,23 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   } catch (e) {
     push('get_complex(은마, 원정 투자자, 답 집 1채) /data', false, errText(e).slice(0, 160), errText(e));
   }
+  // P57 5-5 은마 media.nearby_renderings: 조감도 출처를 찾았으면 1개 이상, 못 찾았으면 빈 배열 — 로컬에서 같은 호출로 계산한 수와 같아야 함
+  try {
+    type Md = { facts_for_ai?: { media?: { nearby_renderings?: unknown[]; floorplans?: unknown[] } } };
+    const x = structured<Md>(await call('get_complex', { id: EUNMA }));
+    const local = getComplex(EUNMA, await readLocalData(root, today)) as Md;
+    const got = x.facts_for_ai?.media?.nearby_renderings;
+    const want = local.facts_for_ai?.media?.nearby_renderings?.length ?? -1;
+    const ok = Array.isArray(got) && got.length === want;
+    rows.push({
+      step: 'get_complex(은마) media',
+      ok,
+      detail: `nearby_renderings 배포 ${Array.isArray(got) ? got.length : '없음'} / 로컬 ${want} · floorplans ${x.facts_for_ai?.media?.floorplans?.length ?? '없음'}`,
+      hint: ok ? undefined : !Array.isArray(got) ? 'media가 없어요 → 배포 묶음이 P57 전 코드인지(bundleVersion) 확인' : '수가 달라요 → 배포의 future-projects.json이 이 저장소와 같은지 확인',
+    });
+  } catch (e) {
+    push('get_complex(은마) media /data', false, errText(e).slice(0, 160), errText(e));
+  }
   await client.close().catch(() => undefined);
   const status = await statusRow(origin, fetchFn);
   const dataFailed = rows.some((r) => !r.ok && r.step.endsWith('/data'));

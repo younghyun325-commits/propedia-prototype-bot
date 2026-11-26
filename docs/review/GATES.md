@@ -433,6 +433,9 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   ```
 - 미리보기: `public/renderings/`에 이미지가 0개면 열려 있어도 막지 않는다(`preview_condition: no_rendering_images`, `check:release -- --preview`가 확인). 이미지를 하나라도 넣으면 확인해야 한다.
 - 걸리는 시간: 건당 약 10분(허락 답장 대기 제외)
+- **P57부터 평면도도 같은 관문(D197)**: `data-src/manual/floorplans.yaml`(권리 3단계 같음 — link_only + 이미지 → 실패, kogl_1·permission → 이미지·sha256 필수, permission → 허락 기록 by·on·scope 필수, 전용면적은 평형 줄과 ±0.5㎡ 안). 검사 `npm run check:media`(verify 단계).
+  - 조감도·평면도 기록에 `added_by`(younghyun | claude)·`confirmed` 칸이 생겼다(옛 기록은 younghyun·true). Claude가 넣은 기록은 늘 `confirmed: false`이고 공식 기관 도메인만(D199) — 화면에 '확인 전' 배지.
+  - **`confirmed: false` 기록은 미리보기를 새로 막지 않는다**(D199 — '확인 전' 배지로 충분). 이미지를 넣을 때만 위 권리 확인이 필요하다.
 
 ## H-56 미래 건물 검토(P36)
 
@@ -484,3 +487,14 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   목록 가져오기는 이용 조건·제휴 여부를 확인한 뒤 정한다. 정하지 않으면 링크만 둔다.
 - **P55: 링크만(기본값) 적용됨** — 조건 패널 "경매로 사는 경우" 안내 카드에 법원경매정보 주소(https://www.courtauction.go.kr)만, 목록·검색어·사용자 값 없음(D188).
 - 걸리는 시간: 약 15분
+
+## H-59 조감도·평면도 출처 모으기(P52 문서 등록 · P57 체계)
+
+- 종류: 내용(미리보기·정식 공개를 **막지 않음** — 모은 만큼 화면에 보임)
+- 모을 곳 목록: [docs/review/MEDIA_TODO.md](MEDIA_TODO.md)(`npm run list:media-gaps`가 만듦) — 조감도 기록이 없는 사업, 평면도 기록이 없는 아파트(전용면적·준공).
+- 넣는 법(네트워크 요청 없음, 주석 유지, 넣은 뒤 check:media를 바로 돌림):
+  - 조감도: `npm run add:rendering -- <사업 id> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]`
+  - 평면도: `npm run add:floorplan -- <단지 id> <전용면적> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]`(전용면적은 평형 줄과 ±0.5㎡ 안)
+  - 포털·중개 사이트(네이버 부동산·호갱노노·직방·다방·KB부동산·부동산114) 주소는 넣지 않는다(권리 없음). 공식 기관이 아닌 주소는 넣되 경고가 나온다. 주소 목록을 Claude에게 주면 같은 도우미로 넣어 준다.
+- 평면도는 Claude가 찾아 넣지 않는다(D200) — 청약홈 입주자 모집공고·단지 공식 홈페이지 주소를 영현 님이 모은다.
+- **Claude가 넣은 확인 전 조감도 확인**(D199): `data-src/manual/renderings.yaml`에서 `added_by: claude`인 줄의 `url`을 연다 → 그 페이지에 그 사업 조감도(투시도·조감도 이미지)가 실려 있으면 `confirmed: true`로 바꾼다(아니면 줄을 지우거나 Claude에게 알림). 건당 약 1분. 바꾼 뒤 `npm run check:media`.

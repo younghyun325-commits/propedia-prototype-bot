@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: dcd454667e81e6b26f98a17597a7af91899ac213642e458821657b63cb92ddc6
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: a9bbaac870954d4ce66aef30efb75950d7543935941e72dff461ac962c2f21b2
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -5491,11 +5491,9 @@ function orderedRules(purpose, applicable, file, prefLabel, answers) {
       myCase: mc && mc.trim() ? mc : null,
       variantApplied: !!v,
       verified: r?.verified ?? false,
-      // P56 D192 동 단위 고시는 그 동 고시의 저장소 원문 링크(허용 도메인만)를 먼저
-      sources: [
-        ...(a.links ?? []).flatMap((d) => d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : []),
-        ...r?.sources ?? []
-      ]
+      // P56 D192 동 단위 고시는 **그 동 고시의 저장소 원문 링크(허용 도메인만)만** — 없으면 근거 준비 중.
+      // (P57 보충: persona-rules 출처로 떨어지면 다른 동 고시(압구정 D5)를 가리켜서 빼다)
+      sources: a.links ? a.links.flatMap((d) => d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : []) : [...r?.sources ?? []]
     };
   };
   if (purpose === "unset") return UNSET_ORDER.filter((id) => applicable.has(id)).map((id) => item(id, false));
@@ -5574,6 +5572,19 @@ function dongNoticesOf(gosi, bjd2) {
   });
 }
 
+// src/domain/media.ts
+var NEARBY_RENDERINGS_MAX = 3;
+var roundTo100m = (m2) => Math.max(100, Math.round(m2 / 100) * 100);
+function nearbyRenderingsOf(items, projects) {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  return items.flatMap((i) => {
+    if (i.kind !== "ready") return [];
+    const p = byId.get(i.id);
+    return p && p.renderings.length ? [{ projectId: p.id, projectName: p.name, inside: i.inside, distanceM: i.inside ? 0 : i.distanceM, renderings: p.renderings }] : [];
+  }).sort((a, b) => a.distanceM - b.distanceM || (a.projectId < b.projectId ? -1 : 1)).slice(0, NEARBY_RENDERINGS_MAX);
+}
+var MEDIA_TOOL_LINE = "조감도는 계획 초안이라 실제와 다를 수 있다고 사용자에게 알려 주세요.";
+
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
@@ -5592,6 +5603,7 @@ var OFFICETEL_USE_UNKNOWN = "오피스텔이 업무용인지 주거용인지는 
 var TYPE_LENS_TOOL_LINE = "유형 조건은 선호 조건과 같은 모양으로 줄 수 있어요: 'pref.outside_land_permit'(토지거래허가구역 밖 — 토지거래허가 대상이 아닌 단지), 'pref.in_redevelopment'(정비사업 진행 단지 — 단지 대표점이 계획 사업 구역 안), 'pref.officetel_only'(오피스텔 — 집 종류가 오피스텔). " + OFFICETEL_USE_UNKNOWN;
 var ANSWERS_TOOL_LINE = "answers는 사용자가 직접 답한 것만 넣고 추측하지 마세요.";
 var ANSWERS_COMPLEX_LINE = `목적과 함께 answers(사용자가 앱 "더 알려 주기"에 답한 범주 답 — 예/아니요/모름, 집 수 구간, 있음/없음, 지금 집 산 시점은 "entered" | "unknown"만)를 주면 purpose_view 규칙 문장을 그 답에 맞춰 바꾸고 variant_applied를 붙여요. 판정 결과는 바뀌지 않습니다. ${ANSWERS_TOOL_LINE}`;
+var MEDIA_COMPLEX_LINE = `facts_for_ai.media에는 평면도 출처(floorplans)와 단지 근처 사업 조감도 출처(nearby_renderings — 구역 안이거나 1km 안, 최대 3곳) 링크만 담아요. 이미지는 담지 않아요. confirmed가 false면 아직 확인 전이에요. ${MEDIA_TOOL_LINE}`;
 var PURPOSE_COMPLEX_LINE = "목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.";
 var TOOL_TEXT = {
   get_condition_form: {
@@ -5608,7 +5620,7 @@ var TOOL_TEXT = {
   },
   get_complex: {
     title: "단지 한 곳 보기",
-    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE}`
+    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE}`
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
@@ -5673,6 +5685,22 @@ function countMatching(fields, dong, data) {
   const r = countForEntries(entries, data, { dong, stationM });
   return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
+function mediaOf(id, data, planItems) {
+  return {
+    floorplans: (data.floorplans?.complexes[id] ?? []).map((f) => ({ exclusive_m2: f.exclusive_m2, source_org: f.source_org, source_url: f.source_url, confirmed: f.confirmed })),
+    nearby_renderings: nearbyRenderingsOf(planItems, data.future?.projects ?? []).flatMap(
+      (n) => n.renderings.map((r) => ({
+        project_id: n.projectId,
+        project_name: n.projectName,
+        distance_m: n.inside ? 0 : roundTo100m(n.distanceM),
+        inside: n.inside,
+        source_org: r.publisher,
+        source_url: r.url,
+        confirmed: r.confirmed ?? true
+      }))
+    )
+  };
+}
 function getComplex(id, data, fields = {}, purpose, answers) {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: "이 id의 단지를 찾지 못했어요" };
@@ -5680,7 +5708,8 @@ function getComplex(id, data, fields = {}, purpose, answers) {
   let ctx = null;
   const facts = complexFactsForAi(id, entries, data, { stationM }, (c2) => ctx = c2);
   const c = ctx;
-  if (!facts || !c || !purpose || purpose === "unset") return { ...base, facts_for_ai: facts, dropped };
+  const withMedia = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems) } : facts;
+  if (!withMedia || !c || !purpose || purpose === "unset") return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({
       purpose,
@@ -5695,7 +5724,7 @@ function getComplex(id, data, fields = {}, purpose, answers) {
       answers: answers ? Object.fromEntries(Object.entries(answers).filter(([, v]) => typeof v === "string")) : void 0
     })
   );
-  return { ...base, facts_for_ai: pv ? { ...facts, purpose_view: pv } : facts, dropped };
+  return { ...base, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
 }
 
 // api/_lib/origin.ts
@@ -5748,7 +5777,9 @@ var MCP_DATA_FILES = {
   // P50 A(D146) 단지 대표점(앱 지도·build:station과 같은 점)
   points: "gangnam/complex-points.json",
   // P54 get_complex purpose_view(목적별 규칙 순서·문장) — vercel.json includeFiles 패턴 *.json 안
-  persona: "persona-rules.json"
+  persona: "persona-rules.json",
+  // P57 get_complex facts_for_ai.media(평면도 출처 링크) — vercel.json includeFiles 패턴 gangnam/*.json 안
+  floorplans: "gangnam/complex-floorplans.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -5786,7 +5817,8 @@ var MCP_DATA_SCHEMAS = {
   future: z7.looseObject({ projects: arr, pending: arr }),
   areas: z7.looseObject({ period: z7.looseObject({ to: z7.string() }), complexes: z7.record(z7.string(), z7.unknown()) }),
   points: z7.looseObject({ basis: z7.literal("join_complexes"), points: z7.record(z7.string(), z7.unknown()) }),
-  persona: z7.looseObject({ source: z7.literal("data/rules/persona-rules.yaml"), rules: z7.array(z7.looseObject({ id: z7.string() })) })
+  persona: z7.looseObject({ source: z7.literal("data/rules/persona-rules.yaml"), rules: z7.array(z7.looseObject({ id: z7.string() })) }),
+  floorplans: z7.looseObject({ source: z7.literal("data-src/manual/floorplans.yaml"), complexes: z7.record(z7.string(), z7.unknown()) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5833,6 +5865,7 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
     areas: d.areas,
     points: d.points,
     persona: d.persona,
+    floorplans: d.floorplans,
     today
   };
 }
@@ -6172,7 +6205,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "dcd454667e81" : "dev";
+var MCP_BUNDLE_VERSION = true ? "a9bbaac87095" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

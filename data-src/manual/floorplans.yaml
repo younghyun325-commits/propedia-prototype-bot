@@ -1,0 +1,21 @@
+# 평면도 출처 기록. 권리: link_only(출처 카드만) | kogl_1(공공누리 1유형 이미지) | permission(허락 받은 이미지)
+# 평면도는 Claude가 찾아 넣지 않습니다(D200). 영현이 주소를 주면 add:floorplan으로 넣습니다.
+# - kogl_1·permission이면 image(public/floorplans/<파일>)와 sha256이 있어야 하고, permission은 허락 기록 {by, on, scope}가 있어야 합니다(D197).
+# - link_only인데 image가 있으면 검사(npm run check:media)가 실패합니다. 포털·중개 사이트 주소는 쓰지 않습니다.
+# - 전용면적은 그 단지 평형 줄(단지 카드 '평형 정보', public/data/gangnam/complex-areas.json)과 ±0.5㎡ 안이어야 합니다.
+version: 1
+floorplans: []
+# 한 줄 모양 예시(주석):
+# - complex_id: "<단지 id>"
+#   exclusive_m2: 84.97          # 전용면적(㎡), 평형 줄과 ±0.5 안에서 맞춤
+#   source_org: "한국부동산원 청약홈"
+#   source_title: "○○ 입주자 모집공고"
+#   source_date: "YYYY-MM-DD"    # 원문 날짜(모르면 null)
+#   source_url: "https://…"
+#   rights: link_only
+#   image: null                  # kogl_1·permission일 때만 파일 경로
+#   sha256: null
+#   permission: null             # permission일 때만 {by, on, scope}
+#   added_by: younghyun          # younghyun | claude
+#   confirmed: true
+#   added_on: "YYYY-MM-DD"

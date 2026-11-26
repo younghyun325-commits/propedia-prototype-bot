@@ -30,7 +30,8 @@ describe('P49 get_complex facts_for_ai', () => {
   it('모양: good·short·rules·undetermined·plan_outlook·area_summary·note', () => {
     const r = getComplex(EUNMA, data, FIELDS) as Out;
     const f = r.facts_for_ai!;
-    expect(Object.keys(f).sort()).toEqual(['area_summary', 'good', 'note', 'plan_outlook', 'point_basis', 'rules', 'short', 'undetermined'].sort());
+    // P57 5-5 media(조감도·평면도 출처 링크)가 늘 붙는다
+    expect(Object.keys(f).sort()).toEqual(['area_summary', 'good', 'media', 'note', 'plan_outlook', 'point_basis', 'rules', 'short', 'undetermined'].sort());
     expect(f.note).toBe(FACTS_FOR_AI_NOTE);
     for (const l of [...f.good, ...f.short, ...f.rules]) {
       expect(typeof l.text).toBe('string');

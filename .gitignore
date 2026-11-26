@@ -22,6 +22,8 @@ data-src/manual/*
 !data-src/manual/gosi-plain.yaml
 # P50 C-2 필지 경계 눈 대조 제외 목록(사람이 고치는 파일)
 !data-src/manual/parcel-exclude.yaml
+# P57 D197 평면도 출처 기록(사람이 쓰는 목록 — 이미지 파일은 넣지 않음)
+!data-src/manual/floorplans.yaml
 # P36 고시 PDF에서 뽑은 글자 전체(쪽별 줄)는 넣지 않는다. 후보(<id>.extract.json)만 data-src/future/에 넣는다
 data-src/derived/gosi-text/
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋

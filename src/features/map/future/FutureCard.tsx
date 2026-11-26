@@ -11,6 +11,8 @@ import Accordion from '../../../components/dash/Accordion'
 import StatTile from '../../../components/dash/StatTile'
 import RuleMark from '../../../components/RuleMark'
 import type { FutureNumber, FutureProjectOut, FutureRenderingOut } from '../../../data/future'
+import SourceCard from '../../../components/media/SourceCard'
+import { MEDIA_COPY, renderingSource } from '../../../domain/media'
 import { useFeed, type FeedItem } from '../api/map'
 import { useMapStore } from '../state/useMapStore'
 import { Badge } from '../inspector/parts'
@@ -146,9 +148,15 @@ function NumbersTable({ p, rule }: { p: FutureProjectOut; rule: FloorRule }) {
 export function RenderingsBody({ items }: { items: readonly FutureRenderingOut[] }) {
   return (
     <ul className="space-y-2" data-testid="future-renderings">
-      {items.map((r) => (
+      {items.map((r) =>
+        // P57 5-1·5-2 link_only = 공통 출처 카드(기관·제목·날짜·원문 링크·이미지 안 싣는 까닭·초안 문장·확인 전 배지)
+        r.rights === 'link_only' ? (
+          <li key={r.id} data-testid="future-rendering" data-rights={r.rights}>
+            <SourceCard src={renderingSource(r)} draft linkTestId="future-rendering-link" />
+          </li>
+        ) : (
         <li key={r.id} className="rounded-lg bg-white/70 p-2 text-xs" data-testid="future-rendering" data-rights={r.rights}>
-          {r.rights !== 'link_only' && r.image && (
+          {r.image && (
             <figure className="mb-1">
               <img src={`/${r.image.replace(/^public\//, '')}`} loading="lazy" decoding="async" alt={`${r.title} 조감도`} className="w-full rounded" />
               <figcaption className="mt-1 text-ink-muted" data-testid="future-rendering-note">
@@ -158,7 +166,7 @@ export function RenderingsBody({ items }: { items: readonly FutureRenderingOut[]
           )}
           <p className="font-semibold">{r.title}</p>
           <p className="text-ink-muted">
-            {r.publisher} · {r.date.replaceAll('-', '.')}
+            {r.publisher} · {r.date ? r.date.replaceAll('-', '.') : MEDIA_COPY.noDate}
           </p>
           {r.rights === 'permission' && r.permission_scope && (
             <p className="text-ink-muted" data-testid="future-rendering-scope">
@@ -169,7 +177,8 @@ export function RenderingsBody({ items }: { items: readonly FutureRenderingOut[]
             원문에서 보기 ↗
           </a>
         </li>
-      ))}
+        ),
+      )}
     </ul>
   )
 }
