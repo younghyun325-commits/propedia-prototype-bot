@@ -24,7 +24,8 @@ describe('P54 규제 규칙 쪼개기', () => {
     expect(PROS_CONS_RULE_IDS).toHaveLength(15);
     expect(PROS_CONS_RULE_IDS).toContain('regulation');
     expect(PERSONA_RULE_IDS).toEqual([...PROS_CONS_RULE_IDS, ...SPLIT_RULE_IDS]);
-    expect(SPLIT_RULE_IDS).toEqual(['reg_land_permit', 'reg_adjusted_area', 'reg_speculation_area', 'reg_redevelopment', 'reg_member_transfer', 'loan_limit', 'tax_acquisition_count']);
+    // P56 D192: 동 단위 고시(reg_dong_notice)가 규제 규칙 맨 뒤에 더해짐
+    expect(SPLIT_RULE_IDS).toEqual(['reg_land_permit', 'reg_adjusted_area', 'reg_speculation_area', 'reg_redevelopment', 'reg_member_transfer', 'reg_dong_notice', 'loan_limit', 'tax_acquisition_count']);
   });
   it('토지거래허가 = 알아 둘 규칙 줄(신호등 규제 줄)이 있을 때, 같은 줄을 그대로', () => {
     const reg = line('regulation', '직접 살 집으로 산다면, 사기 전에 구청 허가를 받아야 해요.');

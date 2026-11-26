@@ -6,7 +6,9 @@
  * 목적 탭이 비었으면(unset) 요약 상자 없이 기존 "알아 둘 규칙" 순서·문장 없음 + 안내 한 줄.
  * 판정하지 않는다(D171): 신호등 결과·좋은 점 줄을 읽기만. 숫자(세율·기간·금액)를 쓰지 않는다(D182, persona-rules 검사).
  */
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { prosConsOf } from '../../../domain/prosConsRules'
+import { TEXT_BUDGET_AREA_MAX } from '../../../config/textBudget'
 import Accordion from '../../../components/dash/Accordion'
 import TermText from '../../../components/TermText'
 import type { FitResult } from '../../../engine/fit'
@@ -24,7 +26,7 @@ import { Line, NumText } from './ProsConsSection'
 import { setCondition } from '../../../lib/conditionProfileStore'
 import { openConditionPanel } from '../../../lib/conditionUiStore'
 import { TYPE_LENS_COPY } from '../../../lib/typeLensCopy'
-import { useCardProsCons, useCardPurpose, useCardPurposeView } from './purposeViewData'
+import { SQUEEZE_MAX, useCardProsCons, useCardPurpose, useCardPurposeView, type Squeeze } from './purposeViewData'
 
 /** P55 3-5 규칙 ↔ 유형 칩 */
 const LENS_OF_RULE: Readonly<Record<string, string>> = { reg_land_permit: 'outside_land_permit', reg_redevelopment: 'in_redevelopment' };
@@ -197,6 +199,8 @@ function Body({ result, trace, facts, complexId, point }: { result: FitResult; t
             data-template={s.id}
           >
             <span>{s.text}</span>
+            {/* P56 D191 틀 1·7 2문장째(펼친 섹션 안은 글자 예산 밖이라 늘 보임) */}
+            {s.second && <span> {s.second}</span>}
             {s.unverified && <Badge testId="purpose-summary-unverified">{UNVERIFIED_BADGE}</Badge>}
           </div>
         )}
@@ -227,6 +231,84 @@ function Body({ result, trace, facts, complexId, point }: { result: FitResult; t
   )
 }
 
+/**
+ * P56 D190 카드 맨 위 요약 한 줄(단지 이름 줄 바로 아래). **전체 목적** 기준(탭 미리보기와 상관없음), unset이면 없음.
+ * 왼쪽 4px 판정 색 막대, 확인 전은 작은 점 ● + 툴팁(읽기 프로그램에는 "확인 전" 글자).
+ * 카드 글자 예산(inspector-complex 200자)을 넘으면 2문장째(D191)를 빼고 첫 문장만(fitSecond — 카드가 그려진 뒤 잰다).
+ */
+export function CardTopSummary({ result, facts, point, bjd }: { result: FitResult; facts: ProsConsFacts; point: readonly [number, number] | null; bjd: string | null }) {
+  const purpose = useAnalysisStore((s) => s.purpose)
+  // 평형 정보 자료(펼칠 때 받는 것)는 기다리지 않는다 — 요약은 판정과 규칙 해당 여부만 쓴다
+  const pc = useMemo(() => prosConsOf(result, facts), [result, facts])
+  const { view } = useCardPurposeView({ result, prosCons: pc, point, purpose, bjd })
+  const ref = useRef<HTMLDivElement | null>(null)
+  const { squeeze = 0, setSqueeze } = useCardPurpose()
+  const dropSecond = squeeze >= 2
+  const s = view.summary
+  // 4단계: 틀 글이 두 문장이면 첫 문장만(나머지는 펼친 섹션 안 상자에 그대로)
+  const firstOnly = s ? firstSentenceOf(s.text) : null
+  const text = s ? (squeeze >= 4 && firstOnly ? firstOnly : s.text) : ''
+  // 요약이 바뀌면 처음부터 다시 잰다
+  useLayoutEffect(() => {
+    setSqueeze?.(0)
+  }, [s?.id, s?.second, setSqueeze])
+  // D190: 접힌 기본 상태가 200자를 넘으면 한 단계씩(단계 뜻은 purposeViewData Squeeze). 해당 없는 단계(2문장째 없음·한 문장 틀)는 건너뜀
+  useLayoutEffect(() => {
+    if (!s || !ref.current || !setSqueeze || squeeze >= SQUEEZE_MAX) return
+    const area = ref.current.closest('[data-text-budget]') as HTMLElement | null
+    // 글자 예산은 접힌 기본 상태 기준 — 섹션을 펼친 동안은 재지 않는다
+    if (!area || area.querySelector('[data-open="1"]')) return
+    if (cardTextChars(area) <= TEXT_BUDGET_AREA_MAX['inspector-complex']!) return
+    let next = (squeeze + 1) as Squeeze
+    if (next === 2 && !s.second) next = 3
+    if (next === 4 && !firstOnly) next = 5
+    setSqueeze(next)
+  })
+  if (purpose === 'unset' || !s) return null
+  return (
+    <div
+      ref={ref}
+      className="rounded-control border border-border bg-white px-2 py-1 text-xs text-ink"
+      style={{ borderLeftWidth: 4, borderLeftColor: STATUS_COLOR[result.status] }}
+      role="note"
+      aria-label={C.summaryLabel}
+      data-testid="card-top-summary"
+      data-template={s.id}
+      data-second={s.second && !dropSecond ? '1' : '0'}
+      data-squeeze={squeeze}
+    >
+      <span>{text}</span>
+      {s.second && !dropSecond && <span data-testid="card-top-second"> {s.second}</span>}
+      {s.unverified && (
+        <>
+          <span className="ml-1 text-warn-text" aria-hidden="true" title={C.unverifiedDot} data-testid="card-top-dot">
+            ●
+          </span>
+          <span className="sr-only">{UNVERIFIED_BADGE}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** 두 문장 이상인 틀 글의 첫 문장(한 문장이면 null) */
+function firstSentenceOf(text: string): string | null {
+  const i = text.indexOf('. ')
+  return i > 0 ? text.slice(0, i + 1) : null
+}
+
+/** 카드 영역의 보이는 글자 수(공백 제외, 데이터 이름·읽기 프로그램 전용·숨김 제외) — scripts/review/text-budget 측정과 같은 규칙의 간단판 */
+function cardTextChars(root: HTMLElement): number {
+  let n = 0
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    const p = t.parentElement
+    if (!p || p.closest('[data-role="name"],.sr-only,[hidden],[aria-hidden="true"]')) continue
+    n += (t.nodeValue ?? '').replace(/\s+/g, '').length
+  }
+  return n
+}
+
 export default function PurposeViewSection({
   result,
   trace,
@@ -241,9 +323,11 @@ export default function PurposeViewSection({
   point: readonly [number, number] | null
 }) {
   const { tab } = useCardPurpose()
-  // 머리 요약은 글만(말줄임 칸 — P49 같은 규칙): 지금 보는 목적 탭
+  const global = useAnalysisStore((s) => s.purpose)
+  // 머리 요약은 글만(말줄임 칸 — P49 같은 규칙): 지금 보는 목적 탭. P56: 카드 맨 위 요약이 전체 목적을 이미 보이므로 탭이 전체 목적과 같으면 머리 요약 없음
+  const summary = tab !== 'unset' && tab === global ? undefined : C.head(tab === 'unset' ? null : PURPOSE_LABEL[tab])
   return (
-    <Accordion title={C.title} summary={C.head(tab === 'unset' ? null : PURPOSE_LABEL[tab])} testId="dash-sec-purpose" promote>
+    <Accordion title={C.title} summary={summary} testId="dash-sec-purpose" promote>
       <Body result={result} trace={trace} facts={facts} complexId={complexId} point={point} />
     </Accordion>
   )

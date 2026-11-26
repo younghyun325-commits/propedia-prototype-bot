@@ -49,7 +49,8 @@ const TABLE: Record<string, [string, string, string]> = {
 describe('P54 my_case 문장', () => {
   it('지시 표 문장 그대로(세 목적)', () => {
     for (const [id, [a, b, c]] of Object.entries(TABLE)) expect(of(id).my_case).toEqual({ first_home: a, move_up: b, remote_investor: c });
-    expect(Object.keys(TABLE).sort()).toEqual([...SPLIT_RULE_IDS].sort());
+    // P56 D192: reg_dong_notice는 P56 지시 문장(세 목적 같음 — tests/p56-dong-notice가 본다)
+    expect(Object.keys(TABLE).sort()).toEqual(SPLIT_RULE_IDS.filter((id) => id !== 'reg_dong_notice').sort());
   });
   it('숫자 없음·금지어 없음', () => {
     for (const r of doc.rules)

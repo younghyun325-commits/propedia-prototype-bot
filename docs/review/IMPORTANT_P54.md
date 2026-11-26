@@ -17,10 +17,10 @@
 
 | 장면 | 한 줄 요약 | 처음 펼친 규칙 |
 |---|---|---|
-| 은마 · first_home | 조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요. | loan_limit → reg_land_permit → reg_redevelopment |
+| 은마 · first_home | 조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요. 대출 한도 규칙도 확인할 점이에요. | loan_limit → reg_land_permit → reg_redevelopment |
 | 은마 · move_up | 갈아타는 동안 집이 두 채가 되는 기간을 먼저 확인하세요. | tax_acquisition_count → reg_land_permit → loan_limit |
 | 은마 · remote_investor | 지금 규칙으로는 세를 끼고 사기 어려워요. 예외가 있는지 원문을 확인하세요. | reg_land_permit → tax_acquisition_count → reg_member_transfer |
-| 오피스텔 · remote_investor | 조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요. | tax_acquisition_count → reg_speculation_area → reg_adjusted_area |
+| 오피스텔 · remote_investor | 조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요. 집 수에 따른 취득세도 확인할 점이에요. | tax_acquisition_count → reg_speculation_area → reg_adjusted_area |
 | 초록 오피스텔 · first_home | 내 돈으로 맞아요. 남은 건 규제 조건이에요. | price → loan_limit → band |
 | 은마 · unset | (상자 없음) | reg_land_permit → reg_adjusted_area → reg_speculation_area |
 

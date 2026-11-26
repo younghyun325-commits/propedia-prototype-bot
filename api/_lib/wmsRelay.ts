@@ -10,6 +10,7 @@
 import { buildVworldWmsUrl, checkWmsRequest, type WmsRejectReason } from './wmsGuard.js';
 import { serverHeaders, serverRegion, upstreamHeaders, upstreamHint, type UpstreamDiag } from './upstreamDiag.js';
 import { domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
+import { attemptsHeader, retryIncorrectKey, type RetryClock } from './upstreamRetry.js';
 
 export const WMS_PATH = '/api/wms';
 /** 브이월드 요청 시간 제한(필지 조회 전체 시간 제한과 같은 8초 — parcelAt.ts TOTAL_TIMEOUT_MS) */
@@ -39,6 +40,8 @@ export interface WmsDeps {
   timeoutMs?: number;
   /** 진단 헤더용 환경(VERCEL_REGION·VERCEL_GIT_COMMIT_SHA). 없으면 process.env */
   env?: () => Record<string, string | undefined>;
+  /** P56 재시도 시계(테스트용 가짜 시계). 없으면 실제 시계 */
+  clock?: RetryClock;
 }
 
 export interface WmsResult {
@@ -83,22 +86,32 @@ export function createWmsHandler(deps: WmsDeps) {
       // 키가 없으면 브이월드를 부르지 않는다(upstream-status skipped)
       if (!key) return fail(g.layer, 'incorrect_key', { status: 'skipped', type: 'none', hint: 'incorrect_key' });
       const url = buildVworldWmsUrl(g, key, resolveVworldDomain(deps.domain()).domain);
-      try {
-        const r = await deps.fetch(url, { signal: AbortSignal.timeout(deps.timeoutMs ?? WMS_TIMEOUT_MS) });
-        const body = new Uint8Array(await r.arrayBuffer());
-        const rawCt = r.headers.get('content-type');
-        const ct = (rawCt ?? '').toLowerCase();
-        if (r.status >= 200 && r.status < 300 && ct.startsWith('image/png') && isPng(body) && body.length <= WMS_MAX_BYTES) {
-          return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK, ...base() }, body };
+      // 한 번 부르기(성공 그림 또는 실패 진단). 실패를 바로 502로 만들지 않고 재시도 판정에 넘긴다
+      type Once = { ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; reason: WmsUpstreamReason; d: UpstreamDiag };
+      const once = async (remainingMs: number): Promise<Once> => {
+        try {
+          const r = await deps.fetch(url, { signal: AbortSignal.timeout(Math.max(1, remainingMs)) });
+          const body = new Uint8Array(await r.arrayBuffer());
+          const rawCt = r.headers.get('content-type');
+          const ct = (rawCt ?? '').toLowerCase();
+          if (r.status >= 200 && r.status < 300 && ct.startsWith('image/png') && isPng(body) && body.length <= WMS_MAX_BYTES) return { ok: true, body };
+          const hint = upstreamHint(body);
+          const reason: WmsUpstreamReason = hint === 'foreign_blocked' ? 'foreign_blocked' : upstreamReason(body);
+          return { ok: false, reason, d: { status: r.status, type: rawCt ?? '', hint } };
+        } catch (e) {
+          const name = (e as { name?: string } | null)?.name ?? '';
+          const timeout = name === 'TimeoutError' || name === 'AbortError';
+          return { ok: false, reason: timeout ? 'timeout' : 'upstream_error', d: { status: timeout ? 'timeout' : 0, type: 'none', hint: 'unknown' } };
         }
-        const hint = upstreamHint(body);
-        const reason: WmsUpstreamReason = hint === 'foreign_blocked' ? 'foreign_blocked' : upstreamReason(body);
-        return fail(g.layer, reason, { status: r.status, type: rawCt ?? '', hint });
-      } catch (e) {
-        const name = (e as { name?: string } | null)?.name ?? '';
-        const timeout = name === 'TimeoutError' || name === 'AbortError';
-        return fail(g.layer, timeout ? 'timeout' : 'upstream_error', { status: timeout ? 'timeout' : 0, type: 'none', hint: 'unknown' });
-      }
+      };
+      // P56 D193 INCORRECT_KEY면 같은 요청을 최대 2번 더(300·700ms), 전체 8초 안
+      const { value, attempts } = await retryIncorrectKey(once, (v) => !v.ok && v.d.hint === 'incorrect_key', {
+        totalMs: deps.timeoutMs ?? WMS_TIMEOUT_MS,
+        ...(deps.clock ? { clock: deps.clock } : {}),
+      });
+      if (value.ok) return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK, ...base(), ...attemptsHeader(attempts) }, body: value.body };
+      const r = fail(g.layer, value.reason, value.d);
+      return { ...r, headers: { ...r.headers, ...attemptsHeader(attempts) } };
     },
   };
 }

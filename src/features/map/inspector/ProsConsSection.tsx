@@ -234,8 +234,10 @@ export default function ProsConsSection({
 }) {
   // 머리 개수는 펼치기 전(평형 정보 자료 없이) 계산 — 매매 건수는 줄 글만 바꾸고 개수는 바꾸지 않는다
   const head = useMemo(() => prosConsOf(result, facts), [result, facts])
+  const { squeeze = 0 } = useCardPurpose()
   return (
-    <Accordion title={C.title} summary={headText(head)} testId="dash-sec-proscons" promote>
+    // P56 D190 ① 카드 글자 예산을 넘으면 머리 요약 줄("좋은 점 n · 아쉬운 점 m")을 숨긴다
+    <Accordion title={C.title} summary={squeeze >= 1 ? undefined : headText(head)} testId="dash-sec-proscons" promote>
       <Body result={result} trace={trace} facts={facts} complexId={complexId} name={name} dongName={dongName} point={point} />
     </Accordion>
   )

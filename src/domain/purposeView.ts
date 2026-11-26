@@ -19,8 +19,10 @@ import type { Purpose } from './purpose';
 import type { UseKind } from '../store/analysis';
 import type { RegulationsFile } from '../data/regulations';
 import { insideProjectOf, type PlanOutlookItem } from './planOutlook';
+import type { DongNotice } from './dongNotices';
+import { sourceDomainOk } from '../data/personaRules';
 import { PROS_CONS_RULE_IDS, type ProsCons, type ProsConsLine } from './prosConsRules';
-import { PURPOSE_VIEW_COPY as C, PURPOSE_VIEW_NOTE, SUMMARY_TEMPLATE_TEXT } from '../lib/purposeViewCopy';
+import { PURPOSE_VIEW_COPY as C, PURPOSE_VIEW_NOTE, SUMMARY_TEMPLATE_TEXT, summarySecond } from '../lib/purposeViewCopy';
 
 export type RuleCategory = '규제' | '정비' | '대출' | '세금' | '조건';
 
@@ -31,6 +33,8 @@ export const SPLIT_RULE_IDS = [
   'reg_speculation_area',
   'reg_redevelopment',
   'reg_member_transfer',
+  // P56 D192 동 단위 고시(규제 규칙 맨 뒤)
+  'reg_dong_notice',
   'loan_limit',
   'tax_acquisition_count',
 ] as const;
@@ -45,6 +49,7 @@ export const SPLIT_RULE_META: Readonly<Record<SplitRuleId, { name: string; categ
   reg_speculation_area: { name: '투기과열지구', category: '규제', glossaryId: 'speculation-zone' },
   reg_redevelopment: { name: '정비사업 진행 중', category: '정비', glossaryId: 'maintenance-zone' },
   reg_member_transfer: { name: '조합원 지위 양도 제한', category: '정비', glossaryId: 'reconstruction' },
+  reg_dong_notice: { name: '이 동에 걸린 고시', category: '규제', glossaryId: 'gosi' },
   loan_limit: { name: '대출 한도 규칙', category: '대출', glossaryId: 'ltv' },
   tax_acquisition_count: { name: '집 수에 따른 취득세', category: '세금', glossaryId: 'acquisition-tax' },
 };
@@ -69,6 +74,8 @@ export interface PurposeFacts {
   areaRegs: { adjusted: boolean; speculation: boolean };
   /** 단지가 구역 안에 있는 계획 사업(planOutlook inside) — 없으면 null */
   redevelopment: { name: string; stage: string | null } | null;
+  /** P56 D192 단지 법정동에 걸린 동 단위 고시(domain/dongNotices). 없거나 빈 목록이면 규칙 없음 */
+  dongNotices?: readonly DongNotice[];
 }
 
 /** regulations.json → 조정대상지역·투기과열지구가 강남구를 대상으로 하는가(자료에 없으면 false — 만들지 않음) */
@@ -96,8 +103,16 @@ export interface PurposeRuleItem {
 }
 
 /** 이 단지에 해당하는 규칙 → 사실 줄 */
-export function applicableRules(pc: ProsCons, facts: PurposeFacts): Map<string, { line: ProsConsLine | null; note: string | null }> {
-  const out = new Map<string, { line: ProsConsLine | null; note: string | null }>();
+/** 해당하는 규칙 하나의 이 단지 사실(줄·한 줄 메모·동 고시 원문 링크) */
+export interface ApplicableRule {
+  line: ProsConsLine | null;
+  note: string | null;
+  /** P56 동 단위 고시 — 근거 링크를 그 고시의 저장소 원문 링크로 */
+  links?: readonly DongNotice[];
+}
+
+export function applicableRules(pc: ProsCons, facts: PurposeFacts): Map<string, ApplicableRule> {
+  const out = new Map<string, ApplicableRule>();
   for (const l of [...pc.good, ...pc.short]) if (!out.has(l.key)) out.set(l.key, { line: l, note: null });
   const reg = pc.rules.find((l) => l.key === 'regulation') ?? null;
   if (reg) out.set('reg_land_permit', { line: reg, note: null });
@@ -105,6 +120,8 @@ export function applicableRules(pc: ProsCons, facts: PurposeFacts): Map<string, 
   if (facts.areaRegs.speculation) out.set('reg_speculation_area', { line: null, note: null });
   if (facts.redevelopment) out.set('reg_redevelopment', { line: null, note: C.redevelopmentNote(facts.redevelopment.name, facts.redevelopment.stage) });
   if (facts.areaRegs.speculation && facts.redevelopment) out.set('reg_member_transfer', { line: null, note: null });
+  const dn = facts.dongNotices ?? [];
+  if (dn.length) out.set('reg_dong_notice', { line: null, note: C.dongNoticeNote(dn.map((d) => d.title)), links: dn });
   out.set('loan_limit', { line: null, note: null });
   out.set('tax_acquisition_count', { line: null, note: null });
   return out;
@@ -118,7 +135,7 @@ const ruleById = (file: PersonaRulesFile | null | undefined): Map<string, Person
  */
 export function orderedRules(
   purpose: Purpose,
-  applicable: ReadonlyMap<string, { line: ProsConsLine | null; note: string | null }>,
+  applicable: ReadonlyMap<string, ApplicableRule>,
   file: PersonaRulesFile | null | undefined,
   prefLabel: (prefId: string) => string,
 ): PurposeRuleItem[] {
@@ -137,7 +154,11 @@ export function orderedRules(
       note: a.note,
       myCase: mc && mc.trim() ? mc : null,
       verified: r?.verified ?? false,
-      sources: r?.sources ?? [],
+      // P56 D192 동 단위 고시는 그 동 고시의 저장소 원문 링크(허용 도메인만)를 먼저
+      sources: [
+        ...(a.links ?? []).flatMap((d): PersonaSource[] => (d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : [])),
+        ...(r?.sources ?? []),
+      ],
     };
   };
   if (purpose === 'unset') return UNSET_ORDER.filter((id) => applicable.has(id)).map((id) => item(id, false));
@@ -156,6 +177,13 @@ export interface PurposeSummary {
   ruleIds: string[];
   /** 쓰인 규칙 중 확인 전이 있음('확인 전' 배지) */
   unverified: boolean;
+  /** P56 D191 2문장째(틀 1·7만): "{그 목적의 1순위 해당 규칙 이름}도 확인할 점이에요." — 가격 자신은 건너뜀, 해당 규칙이 없으면 null */
+  second: string | null;
+}
+
+/** P56 D191 틀 1(가격 빨강)·7(노랑)에 붙는 2문장째의 규칙: 목적 순서로 해당하는 첫 규칙(가격 제외) */
+export function secondRuleOf(items: readonly PurposeRuleItem[]): PurposeRuleItem | null {
+  return items.find((i) => i.id !== 'price') ?? null;
 }
 
 /** P54 3-2 한 줄 요약(D184): 위에서부터 처음 맞는 줄. 목적 unset이거나 맞는 줄이 없으면(9번) null */
@@ -178,7 +206,15 @@ export function summaryTemplateOf(purpose: Purpose, result: FitResult | null | u
   const p = pick();
   if (!p) return null;
   const verifiedOf = (id: string) => items.find((i) => i.id === id)?.verified ?? false;
-  return { id: p.id, text: SUMMARY_TEMPLATE_TEXT[p.id], ruleIds: p.ruleIds, unverified: p.ruleIds.some((id) => !verifiedOf(id)) };
+  const sr = p.id === 1 || p.id === 7 ? secondRuleOf(items) : null;
+  const ruleIds = sr ? [...p.ruleIds, sr.id] : p.ruleIds;
+  return {
+    id: p.id,
+    text: SUMMARY_TEMPLATE_TEXT[p.id],
+    ruleIds,
+    unverified: ruleIds.some((id) => !verifiedOf(id)),
+    second: sr ? summarySecond(sr.name) : null,
+  };
 }
 
 export interface PurposeView {

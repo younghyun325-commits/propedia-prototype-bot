@@ -27,7 +27,9 @@ describe('P54 목적별 순서', () => {
   it('order 값이 표와 같다(1~9 + 선호 조건 10~18), regulation은 순서 없음', () => {
     for (const [p, ids] of Object.entries(TABLE)) {
       ids.forEach((id, i) => expect(file.rules.find((r) => r.id === id)!.order[p]).toBe(i + 1));
-      PREFS.forEach((id, i) => expect(file.rules.find((r) => r.id === id)!.order[p]).toBe(10 + i));
+      // P56 D192: 동 단위 고시가 10번(규제 맨 뒤·선호 조건 앞)이라 선호 조건은 11부터
+      PREFS.forEach((id, i) => expect(file.rules.find((r) => r.id === id)!.order[p]).toBe(11 + i));
+      expect(file.rules.find((r) => r.id === 'reg_dong_notice')!.order[p]).toBe(10);
     }
     expect(file.rules.find((r) => r.id === 'regulation')!.order).toEqual({});
     // P55: 유형 칩 3개가 선호 조건 뒤에 더해져 12개(19~21)
@@ -36,6 +38,7 @@ describe('P54 목적별 순서', () => {
   it('모두 해당하면 표 순서 그대로 + 선호 9개', () => {
     for (const [p, ids] of Object.entries(TABLE)) {
       const got = orderedRules(p as keyof typeof TABLE, applicableRules(all(), FULL), file, (x) => x).map((i) => i.id);
+      // 동 단위 고시는 자료가 없는 이 시험 묶음(FULL)에서는 해당하지 않음
       expect(got).toEqual([...ids, ...PREFS]);
     }
   });

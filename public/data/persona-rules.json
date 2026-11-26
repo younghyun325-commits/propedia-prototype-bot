@@ -29,18 +29,6 @@
     {
       "id": "pref.station_near",
       "order": {
-        "first_home": 10,
-        "move_up": 10,
-        "remote_investor": 10
-      },
-      "my_case": {},
-      "sources": [],
-      "verified": false,
-      "checked_on": null
-    },
-    {
-      "id": "pref.elementary",
-      "order": {
         "first_home": 11,
         "move_up": 11,
         "remote_investor": 11
@@ -51,7 +39,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.elementary_walk",
+      "id": "pref.elementary",
       "order": {
         "first_home": 12,
         "move_up": 12,
@@ -63,7 +51,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.middle_walk",
+      "id": "pref.elementary_walk",
       "order": {
         "first_home": 13,
         "move_up": 13,
@@ -75,7 +63,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.academy",
+      "id": "pref.middle_walk",
       "order": {
         "first_home": 14,
         "move_up": 14,
@@ -87,7 +75,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.library",
+      "id": "pref.academy",
       "order": {
         "first_home": 15,
         "move_up": 15,
@@ -99,7 +87,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.new_5y",
+      "id": "pref.library",
       "order": {
         "first_home": 16,
         "move_up": 16,
@@ -111,7 +99,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.semi_new_10y",
+      "id": "pref.new_5y",
       "order": {
         "first_home": 17,
         "move_up": 17,
@@ -123,7 +111,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.large_complex",
+      "id": "pref.semi_new_10y",
       "order": {
         "first_home": 18,
         "move_up": 18,
@@ -135,7 +123,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.outside_land_permit",
+      "id": "pref.large_complex",
       "order": {
         "first_home": 19,
         "move_up": 19,
@@ -147,7 +135,7 @@
       "checked_on": null
     },
     {
-      "id": "pref.in_redevelopment",
+      "id": "pref.outside_land_permit",
       "order": {
         "first_home": 20,
         "move_up": 20,
@@ -159,11 +147,23 @@
       "checked_on": null
     },
     {
-      "id": "pref.officetel_only",
+      "id": "pref.in_redevelopment",
       "order": {
         "first_home": 21,
         "move_up": 21,
         "remote_investor": 21
+      },
+      "my_case": {},
+      "sources": [],
+      "verified": false,
+      "checked_on": null
+    },
+    {
+      "id": "pref.officetel_only",
+      "order": {
+        "first_home": 22,
+        "move_up": 22,
+        "remote_investor": 22
       },
       "my_case": {},
       "sources": [],
@@ -303,6 +303,28 @@
           "url": "https://www.law.go.kr/LSW/cgmExpcInfoP.do?cgmExpcDatSeq=5764&mode=2&ofiClsCd=350102",
           "title": "투기과열지구 내 조합원 지위양도 가능 여부(중앙부처 법령해석, 국가법령정보센터)",
           "found_on": "2026-11-26"
+        }
+      ],
+      "verified": false,
+      "checked_on": null
+    },
+    {
+      "id": "reg_dong_notice",
+      "order": {
+        "first_home": 10,
+        "move_up": 10,
+        "remote_investor": 10
+      },
+      "my_case": {
+        "first_home": "이 동에는 따로 걸린 고시가 있어요. 내용과 기간은 원문에서 확인하세요.",
+        "move_up": "이 동에는 따로 걸린 고시가 있어요. 내용과 기간은 원문에서 확인하세요.",
+        "remote_investor": "이 동에는 따로 걸린 고시가 있어요. 내용과 기간은 원문에서 확인하세요."
+      },
+      "sources": [
+        {
+          "url": "https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410",
+          "title": "토지거래허가구역 재지정 및 조정 공고(강남구 — gosi.json D5)",
+          "found_on": null
         }
       ],
       "verified": false,

@@ -12,6 +12,7 @@
  */
 import { serverHeaders, serverRegion, upstreamHeaders, type UpstreamDiag } from './upstreamDiag.js';
 import { cleanEnv, domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
+import { attemptsHeader, retryIncorrectKey, type RetryClock } from './upstreamRetry.js';
 import {
   GANGNAM_BJD,
   getLand,
@@ -59,6 +60,8 @@ export type ParcelAtDeps = {
   env?: () => Record<string, string | undefined>;
   /** P51S 실패 로그 한 줄(`parcel-at status=… hint=… region=…`, 좌표·키·도메인 없음) */
   log?: (line: string) => void;
+  /** P56 재시도 시계(테스트용 가짜 시계). 없으면 실제 시계 */
+  clock?: RetryClock;
 };
 
 export type Reply = { status: number; body: ParcelAtBody; headers: Record<string, string> };
@@ -165,12 +168,20 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
     // domain = 키에 등록한 서비스 URL(VWORLD_DOMAIN, 없으면 운영 주소) — P52 D175 WMS 중계와 같은 함수(api/_lib/vworldDomain.ts)
     const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: dom.domain, signal: deadline };
-    let parcel: ParcelResult;
-    try {
-      parcel = c.kind === 'pnu' ? await parcelByPnu(c.pnu, vctx, allowed) : await parcelAt(c.lat, c.lon, vctx, allowed);
-    } catch {
-      parcel = { status: 'unavailable', note: PARCEL_UNAVAILABLE_NOTE } as ParcelResult;
-    }
+    const lookup = async (): Promise<ParcelResult> => {
+      try {
+        return c.kind === 'pnu' ? await parcelByPnu(c.pnu, vctx, allowed) : await parcelAt(c.lat, c.lon, vctx, allowed);
+      } catch {
+        return { status: 'unavailable', note: PARCEL_UNAVAILABLE_NOTE } as ParcelResult;
+      }
+    };
+    // P56 D193 연속지적도 응답이 INCORRECT_KEY면 같은 요청을 최대 2번 더(300·700ms). 전체 8초(deadline)는 그대로
+    const tried = await retryIncorrectKey(lookup, (p) => p.status === 'unavailable' && p.diag?.hint === 'incorrect_key' && p.diag.status !== 'skipped' && !deadline.aborted, {
+      totalMs: TOTAL_TIMEOUT_MS,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    });
+    let parcel: ParcelResult = tried.value;
+    const AH = attemptsHeader(tried.attempts);
     if (deadline.aborted && parcel.status !== 'ok') parcel = { ...parcel, status: 'timeout', note: PARCEL_TIMEOUT_NOTE };
     const body: ParcelAtBody = {
       status: parcel.status,
@@ -190,9 +201,9 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
     if (body.status === 'unavailable' || body.status === 'timeout') {
       const d: UpstreamDiag = parcel.diag ?? { status: body.status === 'timeout' ? 'timeout' : 0, type: 'none', hint: 'unknown' };
       log(`parcel-at status=${d.status} hint=${d.hint} region=${serverRegion(env())}`);
-      return { status: 200, body, headers: { ...H, ...upstreamHeaders(d) } };
+      return { status: 200, body, headers: { ...H, ...upstreamHeaders(d), ...AH } };
     }
-    return { status: 200, body, headers: H };
+    return { status: 200, body, headers: { ...H, ...AH } };
   }
 
   return { handle, cache, limiter };

@@ -32,6 +32,8 @@ docs/screens/review/*.png
 # P51R D159 (나) 단계 보고 파일(REPORT_P50.md 등)도 이 폴더에서는 git에 넣지 않는다. INDEX.md는 P20부터 추적 중이라 그대로
 docs/screens/review/*.md
 !docs/screens/review/INDEX.md
+# P56 1-5 운영 화면 캡처(npm run capture:prod)는 git에 넣지 않는다
+docs/screens/prod/
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
 

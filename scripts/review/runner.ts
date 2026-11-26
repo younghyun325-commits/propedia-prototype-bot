@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -103,9 +103,51 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'IMPORTANT_P54.md': ['p54'],
   // P55: 조건 패널 유형 칩 묶음(원정·갈아타기)·왜 다른가요?·무주택 더 보기·0곳 칩(있으면)·칩을 켠 지도 줌 13·경매 카드·은마 카드 "이 유형만 보기"
   'TYPES_P55.md': ['p55'],
+  // P56: 카드 맨 위 요약(은마 예산 25억 세 목적·비교 그림)·동 단위 고시 항목, (커밋 2) "더 알려 주기" 화면
+  'SUMMARY_P56.md': ['p56'],
 };
 
+// ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────
+
+/** 운영 캡처 저장 폴더(git 제외 — .gitignore docs/screens/prod/) */
+export const PROD_SHOT_DIR = ['docs', 'screens', 'prod'] as const;
+
+export interface CaptureTarget {
+  /** 이 주소의 서버를 찍는다(없으면 화면 검사 빌드 미리보기 = 로컬) */
+  baseUrl: string | null;
+  /** 이 장면(캡처 파일 이름에서 .png를 뺀 것)만 저장 */
+  scene: string | null;
+}
+
+/** `--base-url <주소>`·`--scene <이름>`(또는 REVIEW_BASE_URL·REVIEW_SCENE). 주소는 끝 / 를 뗀다 */
+export function captureTargetOf(argv: readonly string[], env: Record<string, string | undefined>): CaptureTarget {
+  const arg = (name: string): string | null => {
+    const i = argv.indexOf(name);
+    if (i >= 0 && argv[i + 1] && !argv[i + 1]!.startsWith('--')) return argv[i + 1]!;
+    const eq = argv.find((a) => a.startsWith(`${name}=`));
+    return eq ? eq.slice(name.length + 1) : null;
+  };
+  const base = (arg('--base-url') ?? env.REVIEW_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  if (base && !/^https?:\/\//.test(base)) throw new Error(`--base-url은 http(s) 주소여야 해요: ${base}`);
+  const scene = (arg('--scene') ?? env.REVIEW_SCENE ?? '').trim().replace(/\.png$/, '');
+  return { baseUrl: base || null, scene: scene || null };
+}
+
+/** 캡처 파일을 쓸 경로. 운영 캡처면 prod 폴더이고 고른 장면이 아니면 null(쓰지 않음) */
+export function shotPathFor(root: string, file: string, t: CaptureTarget): string | null {
+  if (!t.baseUrl) return path.join(root, 'docs', 'screens', file);
+  if (t.scene && file.replace(/\.png$/, '') !== t.scene) return null;
+  return path.join(root, ...PROD_SHOT_DIR, file);
+}
+
+/** 운영 캡처일 때는 보고서를 쓰지 않는다(저장소 보고서를 운영 결과로 덮지 않게) */
+let reportsOff = false;
+export function setReportsOff(v: boolean): void {
+  reportsOff = v;
+}
+
 export function reportAllowed(file: string, mode: ReviewMode): boolean {
+  if (reportsOff) return false;
   if (mode === 'all') return true;
   return (REPORT_OWNERS[path.basename(file)] ?? []).includes(mode);
 }

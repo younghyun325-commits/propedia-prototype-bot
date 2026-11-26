@@ -39,6 +39,8 @@ describe('P51R /api/wms 성공', () => {
       'x-propedia-build': expect.any(String),
       // P52 D175: domain 출처(env | origin)만 — 값은 없음(tests/p52-vworld-domain)
       'x-propedia-domain-source': expect.any(String),
+      // P56 D193: 브이월드를 부른 횟수(재시도 포함, tests/p56-relay-retry)
+      'x-propedia-upstream-attempts': '1',
     });
     expect(WMS_CACHE_OK).toBe(r.headers['Cache-Control']);
     expect(Array.from(r.body as Uint8Array)).toEqual(Array.from(PNG));

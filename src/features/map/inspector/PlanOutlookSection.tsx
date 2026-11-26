@@ -7,7 +7,7 @@
  */
 import Accordion from '../../../components/dash/Accordion'
 import type { PlanOutlookItem, PlanReady } from '../../../domain/planOutlook'
-import { usePlanOutlook } from './purposeViewData'
+import { useCardPurpose, usePlanOutlook } from './purposeViewData'
 import { PLAN_OUTLOOK_COPY as C } from '../../../lib/prosConsCopy'
 import { docByGosiNo, evidenceItemForDoc, gosiPlainLoader, pageImageUrl, pagesManifestLoader } from '../../../lib/pageImage'
 import { useMapStore } from '../state/useMapStore'
@@ -114,9 +114,11 @@ function ReadyItem({ it }: { it: PlanReady }) {
 
 export default function PlanOutlookSection({ point }: { point: readonly [number, number] | null }) {
   const items = usePlanOutlook(point)
+  // P56 D190 카드 글자 예산을 넘는 카드만 머리 요약을 숨김(5단계)
+  const { squeeze = 0 } = useCardPurpose()
   if (!items.length) return null
   return (
-    <Accordion title={C.title} summary={headText(items)} testId="dash-sec-plan" promote>
+    <Accordion title={C.title} summary={squeeze >= 5 ? undefined : headText(items)} testId="dash-sec-plan" promote>
       <div className="space-y-2" data-testid="plan-body" data-text-budget="plan-outlook">
         <ul className="space-y-2">
           {items.map((it) =>

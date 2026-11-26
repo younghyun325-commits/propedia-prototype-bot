@@ -43,6 +43,8 @@ describe('P51S parcel-at 성공', () => {
       'x-propedia-build': '1234567',
       // P52 D175: domain 출처만(값 없음)
       'x-propedia-domain-source': 'env',
+      // P56 D193: 브이월드를 부른 횟수(재시도 포함, tests/p56-relay-retry)
+      'x-propedia-upstream-attempts': '1',
     });
     for (const k of UP) expect(r.headers[k]).toBeUndefined();
     expect(logs).toEqual([]);

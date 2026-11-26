@@ -28,10 +28,37 @@ export function setWmsProbeFetch(f: ProbeFetch | null): void {
 /** 테스트: 처음 상태로 */
 export function resetWmsProbe(): void {
   inflight = null
+  autoRuns = 0
+  clearAutoRetry()
   useWmsProbe.setState({ state: 'idle', reason: null })
 }
 
 let inflight: Promise<WmsProbeState> | null = null
+
+/**
+ * P56 D193 실패하면 60초 뒤 한 번 더 저절로 시험(세션당 저절로 하는 시험은 최대 2번 = 처음 + 한 번 더). [다시 시도]는 그대로(이 횟수와 따로).
+ * 타이머는 페이지를 떠나면(pagehide) 정리한다.
+ */
+export const WMS_PROBE_RETRY_MS = 60_000
+export const WMS_PROBE_AUTO_MAX = 2
+let autoRuns = 0
+let autoTimer: ReturnType<typeof setTimeout> | null = null
+function clearAutoRetry(): void {
+  if (autoTimer) clearTimeout(autoTimer)
+  autoTimer = null
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', clearAutoRetry)
+/** 테스트: 남은 자동 재시험 타이머가 있는가 */
+export const wmsProbeRetryPending = (): boolean => autoTimer !== null
+function scheduleAutoRetry(): void {
+  if (autoTimer || autoRuns >= WMS_PROBE_AUTO_MAX) return
+  autoTimer = setTimeout(() => {
+    autoTimer = null
+    if (useWmsProbe.getState().state !== 'pending') return
+    useWmsProbe.setState({ state: 'idle', reason: null })
+    void ensureWmsProbe()
+  }, WMS_PROBE_RETRY_MS)
+}
 
 async function run(): Promise<WmsProbeState> {
   useWmsProbe.setState({ state: 'checking', reason: null })
@@ -58,12 +85,28 @@ export function ensureWmsProbe(enabled: boolean = wmsLayersEnabled()): Promise<W
   if (!enabled) return Promise.resolve(useWmsProbe.getState().state)
   const s = useWmsProbe.getState().state
   if (s === 'ready' || s === 'pending') return Promise.resolve(s)
-  if (!inflight) inflight = run().finally(() => (inflight = null))
+  if (!inflight) {
+    autoRuns++
+    inflight = run()
+      .then((st) => {
+        if (st === 'pending') scheduleAutoRetry()
+        return st
+      })
+      .finally(() => (inflight = null))
+  }
   return inflight
 }
 
-/** [다시 시도]: pending일 때만 다시 시험 */
+/** [다시 시도]: pending일 때만 다시 시험(자동 재시험 횟수와 따로 — 누르면 자동 타이머는 정리) */
 export function retryWmsProbe(): Promise<WmsProbeState> {
-  if (useWmsProbe.getState().state === 'pending') useWmsProbe.setState({ state: 'idle', reason: null })
+  if (useWmsProbe.getState().state === 'pending') {
+    clearAutoRetry()
+    useWmsProbe.setState({ state: 'idle', reason: null })
+    const before = autoRuns
+    const p = ensureWmsProbe()
+    // 직접 누른 시험은 자동 횟수에 넣지 않는다
+    autoRuns = before
+    return p
+  }
   return ensureWmsProbe()
 }

@@ -1,13 +1,13 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 4eb41c6bc7a23e88b211ceff662e5fc5799a5aee835a8ec63698ace764262a69
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 11de6810fafc475546e268342f142c06f7050276352ff61821cbd421833d9651
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
 // src/mcp/tools.ts
-import { z as z5 } from "zod";
+import { z as z6 } from "zod";
 
 // src/engine/areaBand.ts
 var AREA_BANDS = ["10", "20", "30", "40+"];
@@ -4398,7 +4398,7 @@ function regulationImpact(input, reg, today) {
 // src/lib/landPermit.ts
 var PERMIT_ZONE_RE = /토지거래(계약에\s*관한)?\s*허가/;
 function hasPermitZone(zones2) {
-  return (zones2 ?? []).some((z8) => PERMIT_ZONE_RE.test(z8));
+  return (zones2 ?? []).some((z9) => PERMIT_ZONE_RE.test(z9));
 }
 var OTHER_PERMIT_TEXT = "토지이용계획 자료에도 토지거래허가구역 표시가 있어요. 이 자료만으로는 서울 전역 아파트 지정인지 다른 지정인지 알 수 없어요.";
 var UNKNOWN_TEXT = "이 필지의 건물 종류를 확인하지 못했어요. 아파트, 그리고 아파트 단지 안의 연립·다세대는 대상이고, 단지 밖의 단독·다세대·상가·빈 땅은 대상이 아니에요.";
@@ -5058,9 +5058,9 @@ function planOutlook(point, file, pendingZones = []) {
   const ready = nearbyFutureProjects(point, drawableProjects(file)).map(
     (x) => planReadyOf(x.project, x.distanceM, distanceToZoneM(point, x.project.zone) === 0)
   );
-  const pending = pendingZones.flatMap((z8) => {
-    const d = distanceToZoneM(point, z8.zone);
-    return d !== null && d <= NEARBY_M ? [{ kind: "pending", id: z8.id, name: z8.name, inside: d === 0, distanceM: Math.round(d / 10) * 10 }] : [];
+  const pending = pendingZones.flatMap((z9) => {
+    const d = distanceToZoneM(point, z9.zone);
+    return d !== null && d <= NEARBY_M ? [{ kind: "pending", id: z9.id, name: z9.name, inside: d === 0, distanceM: Math.round(d / 10) * 10 }] : [];
   });
   return [...ready, ...pending].sort((a, b) => a.distanceM - b.distanceM || (a.kind === b.kind ? 0 : a.kind === "ready" ? -1 : 1) || (a.id < b.id ? -1 : 1));
 }
@@ -5272,6 +5272,55 @@ function complexFacts(id, data) {
   return null;
 }
 
+// src/data/personaRules.ts
+import { z as z5 } from "zod";
+var SOURCE_DOMAINS = ["law.go.kr", "molit.go.kr", "seoul.go.kr", "gangnam.go.kr", "mois.go.kr", "wetax.go.kr", "nts.go.kr", "fsc.go.kr"];
+function sourceDomainOk(url) {
+  let host;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    host = u.hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return SOURCE_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+}
+var Day = /^\d{4}-\d{2}-\d{2}$/;
+var PersonaSourceSchema = z5.strictObject({
+  url: z5.string().min(1),
+  title: z5.string().min(1),
+  /** 웹 검색으로 찾은 날(YYYY-MM-DD). 저장소에 이미 있던 링크면 null */
+  found_on: z5.string().regex(Day).nullable()
+});
+var PersonaRuleSchema = z5.strictObject({
+  id: z5.string().min(1),
+  order: z5.record(z5.string(), z5.unknown()),
+  my_case: z5.record(z5.string(), z5.unknown()),
+  sources: z5.array(PersonaSourceSchema),
+  verified: z5.boolean(),
+  checked_on: z5.string().nullable()
+});
+var PersonaRulesSchema = z5.strictObject({
+  version: z5.literal(1),
+  purposes: z5.array(z5.string()),
+  rules: z5.array(PersonaRuleSchema)
+});
+var PersonaRulesFileSchema = z5.strictObject({
+  source: z5.literal("data/rules/persona-rules.yaml"),
+  version: z5.literal(1),
+  rules: z5.array(
+    z5.strictObject({
+      id: z5.string(),
+      order: z5.record(z5.string(), z5.number().int().positive()),
+      my_case: z5.record(z5.string(), z5.string()),
+      sources: z5.array(PersonaSourceSchema),
+      verified: z5.boolean(),
+      checked_on: z5.string().nullable()
+    })
+  )
+});
+
 // src/lib/purposeViewCopy.ts
 var PURPOSE_VIEW_COPY = {
   /** 접히는 섹션 제목(글자 예산 제목 12자 안) */
@@ -5290,7 +5339,11 @@ var PURPOSE_VIEW_COPY = {
   /** 머리 요약(글만): 지금 보는 목적 탭 */
   head: (label) => label ? `${label} 기준` : "목적 고르기 전",
   redevelopmentNote: (name, stage) => `구역 안 사업: ${name}${stage ? ` · ${stage}` : ""}`,
-  summaryLabel: "한 줄 요약"
+  /** P56 D192 이 동 고시 제목(여럿이면 "외 n건") */
+  dongNoticeNote: (titles) => `이 동 고시: ${titles[0] ?? ""}${titles.length > 1 ? ` 외 ${titles.length - 1}건` : ""}`,
+  summaryLabel: "한 줄 요약",
+  /** P56 D190 카드 맨 위 요약의 확인 전 점 툴팁 */
+  unverifiedDot: "확인 전 규칙이 들어 있어요"
 };
 var SUMMARY_TEMPLATE_TEXT = {
   1: "가격 조건이 맞지 않아요.",
@@ -5302,6 +5355,7 @@ var SUMMARY_TEMPLATE_TEXT = {
   7: "조건 일부가 맞지 않아요. 아래에서 어떤 조건인지 보세요.",
   8: "자료가 부족해 판단하지 못했어요."
 };
+var summarySecond = (ruleName2) => `${ruleName2}도 확인할 점이에요.`;
 var PURPOSE_VIEW_NOTE = "세금·대출은 개인 상황에 따라 달라요. 규칙은 확인 전일 수 있어요.";
 var PURPOSE_VIEW_TOOL_LINES = [
   "`verified: false`인 규칙은 사용자에게 확인 전이라고 알려 주세요.",
@@ -5315,6 +5369,8 @@ var SPLIT_RULE_IDS = [
   "reg_speculation_area",
   "reg_redevelopment",
   "reg_member_transfer",
+  // P56 D192 동 단위 고시(규제 규칙 맨 뒤)
+  "reg_dong_notice",
   "loan_limit",
   "tax_acquisition_count"
 ];
@@ -5325,6 +5381,7 @@ var SPLIT_RULE_META = {
   reg_speculation_area: { name: "투기과열지구", category: "규제", glossaryId: "speculation-zone" },
   reg_redevelopment: { name: "정비사업 진행 중", category: "정비", glossaryId: "maintenance-zone" },
   reg_member_transfer: { name: "조합원 지위 양도 제한", category: "정비", glossaryId: "reconstruction" },
+  reg_dong_notice: { name: "이 동에 걸린 고시", category: "규제", glossaryId: "gosi" },
   loan_limit: { name: "대출 한도 규칙", category: "대출", glossaryId: "ltv" },
   tax_acquisition_count: { name: "집 수에 따른 취득세", category: "세금", glossaryId: "acquisition-tax" }
 };
@@ -5351,6 +5408,8 @@ function applicableRules(pc, facts) {
   if (facts.areaRegs.speculation) out.set("reg_speculation_area", { line: null, note: null });
   if (facts.redevelopment) out.set("reg_redevelopment", { line: null, note: PURPOSE_VIEW_COPY.redevelopmentNote(facts.redevelopment.name, facts.redevelopment.stage) });
   if (facts.areaRegs.speculation && facts.redevelopment) out.set("reg_member_transfer", { line: null, note: null });
+  const dn = facts.dongNotices ?? [];
+  if (dn.length) out.set("reg_dong_notice", { line: null, note: PURPOSE_VIEW_COPY.dongNoticeNote(dn.map((d) => d.title)), links: dn });
   out.set("loan_limit", { line: null, note: null });
   out.set("tax_acquisition_count", { line: null, note: null });
   return out;
@@ -5372,11 +5431,18 @@ function orderedRules(purpose, applicable, file, prefLabel) {
       note: a.note,
       myCase: mc && mc.trim() ? mc : null,
       verified: r?.verified ?? false,
-      sources: r?.sources ?? []
+      // P56 D192 동 단위 고시는 그 동 고시의 저장소 원문 링크(허용 도메인만)를 먼저
+      sources: [
+        ...(a.links ?? []).flatMap((d) => d.url && sourceDomainOk(d.url) ? [{ url: d.url, title: d.title, found_on: null }] : []),
+        ...r?.sources ?? []
+      ]
     };
   };
   if (purpose === "unset") return UNSET_ORDER.filter((id) => applicable.has(id)).map((id) => item(id, false));
   return [...applicable.keys()].map((id) => ({ id, n: byId.get(id)?.order[purpose] })).filter((x) => typeof x.n === "number").sort((a, b) => a.n - b.n).map((x) => item(x.id, true));
+}
+function secondRuleOf(items) {
+  return items.find((i) => i.id !== "price") ?? null;
 }
 function summaryTemplateOf(purpose, result, items, use) {
   if (purpose === "unset" || !result) return null;
@@ -5397,7 +5463,15 @@ function summaryTemplateOf(purpose, result, items, use) {
   const p = pick();
   if (!p) return null;
   const verifiedOf = (id) => items.find((i) => i.id === id)?.verified ?? false;
-  return { id: p.id, text: SUMMARY_TEMPLATE_TEXT[p.id], ruleIds: p.ruleIds, unverified: p.ruleIds.some((id) => !verifiedOf(id)) };
+  const sr = p.id === 1 || p.id === 7 ? secondRuleOf(items) : null;
+  const ruleIds = sr ? [...p.ruleIds, sr.id] : p.ruleIds;
+  return {
+    id: p.id,
+    text: SUMMARY_TEMPLATE_TEXT[p.id],
+    ruleIds,
+    unverified: ruleIds.some((id) => !verifiedOf(id)),
+    second: sr ? summarySecond(sr.name) : null
+  };
 }
 function purposeViewOf(args) {
   const items = orderedRules(args.purpose, applicableRules(args.prosCons, args.facts), args.file, args.prefLabel);
@@ -5419,6 +5493,24 @@ function mcpPurposeView(view) {
     })),
     note: PURPOSE_VIEW_NOTE
   };
+}
+
+// src/domain/dongNotices.ts
+function dongNoticesOf(gosi, bjd2) {
+  if (!gosi || !bjd2) return [];
+  const keys = gosi.by_bjd[bjd2]?.item_keys ?? [];
+  const cityWide = new Set(gosi.city_wide ?? []);
+  const docs = [];
+  for (const k of keys) {
+    if (cityWide.has(k)) continue;
+    const it = gosi.items.find((i) => i.item_key === k);
+    if (!it || it.scope_type === "SGG" || it.scope_type === "SIDO") continue;
+    if (!docs.includes(it.doc_id)) docs.push(it.doc_id);
+  }
+  return docs.flatMap((id) => {
+    const d = gosi.documents.find((x) => x.doc_id === id);
+    return d ? [{ docId: id, title: d.short_title ?? d.title, url: d.source_url ?? null }] : [];
+  });
 }
 
 // src/mcp/tools.ts
@@ -5460,17 +5552,17 @@ var TOOL_TEXT = {
     description: `사용자가 앱에서 받은 6자리 코드를 직접 말했을 때만 쓰세요. 코드를 짐작하지 마세요. 항목마다 basis("said" | "inferred")와 추론했으면 까닭 why(한 줄)를 함께 주세요. 앱에 바로 들어가지 않고, 사용자가 앱에서 확인해야 들어가요. 보낸 조건은 10분 뒤 지워지고 돈 정보는 받지 않아요. ${STATION_TOOL_LINE}`
   }
 };
-var ConnectCodeInputSchema = z5.string().min(6).max(20).regex(/^[\d\s-]+$/, "숫자 6자리 코드예요");
-var FieldInput = z5.strictObject({
-  value: z5.unknown(),
-  said: z5.boolean().optional(),
-  basis: z5.string().max(20).optional().describe('"said" = 사용자가 직접 말함, "inferred" = 대화·기억에서 추론'),
-  why: z5.string().max(1e3).optional().describe("inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)")
+var ConnectCodeInputSchema = z6.string().min(6).max(20).regex(/^[\d\s-]+$/, "숫자 6자리 코드예요");
+var FieldInput = z6.strictObject({
+  value: z6.unknown(),
+  said: z6.boolean().optional(),
+  basis: z6.string().max(20).optional().describe('"said" = 사용자가 직접 말함, "inferred" = 대화·기억에서 추론'),
+  why: z6.string().max(1e3).optional().describe("inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)")
 });
-var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
-var PurposeInputSchema = z5.enum(PURPOSES).describe("사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요");
-var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
-var ComplexIdInputSchema = z5.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
+var FieldsInputSchema = z6.record(z6.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
+var PurposeInputSchema = z6.enum(PURPOSES).describe("사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요");
+var BjdInputSchema = z6.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
+var ComplexIdInputSchema = z6.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
 function fieldsToEntries(fields) {
   const entries = {};
   const dropped = [];
@@ -5529,7 +5621,7 @@ function getComplex(id, data, fields = {}, purpose) {
       result: c.result,
       // 돈 줄(가격)은 넣지 않는다 — MCP는 돈을 받지 않아 가격 줄이 원래 없지만 한 번 더 거른다
       prosCons: { ...c.prosCons, good: moneyFree(c.prosCons.good), short: moneyFree(c.prosCons.short) },
-      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems) },
+      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems), dongNotices: dongNoticesOf(data.files.gosi, base.dongCode) },
       file: data.persona ?? null,
       use: listingUse(c.sections),
       prefLabel: (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid
@@ -5562,7 +5654,7 @@ function getPublicOrigin(purpose, env = procEnv()) {
 }
 
 // src/mcp/data.ts
-import { z as z6 } from "zod";
+import { z as z7 } from "zod";
 var MCP_DATA_FILES = {
   rules: "rules.json",
   rates: "rates.json",
@@ -5603,30 +5695,30 @@ var McpDataError = class extends Error {
   file;
   detail;
 };
-var arr = z6.array(z6.unknown());
-var srcs = z6.array(z6.unknown());
+var arr = z7.array(z7.unknown());
+var srcs = z7.array(z7.unknown());
 var MCP_DATA_SCHEMAS = {
-  rules: z6.looseObject({ rules: z6.array(z6.looseObject({ rule_key: z6.string() })).min(1) }),
-  rates: z6.looseObject({ series: arr }),
-  mortgage: z6.looseObject({ products: arr }),
-  credit: z6.looseObject({ products: arr }),
-  indices: z6.looseObject({ base_month: z6.string(), series: z6.record(z6.string(), z6.unknown()) }),
-  regulations: z6.looseObject({ regulations: arr }),
-  complexes: z6.looseObject({ sources: srcs, complexes: z6.array(z6.looseObject({ complex_id: z6.string(), bjd_code: z6.string() })).min(1) }),
-  estimates: z6.looseObject({ base_month: z6.string(), rows: arr }),
-  rents: z6.looseObject({ rows: arr }),
-  index: z6.looseObject({ base_month: z6.string(), months: arr }),
-  gosi: z6.looseObject({ documents: arr, items: arr, by_bjd: z6.record(z6.string(), z6.unknown()) }),
-  education: z6.looseObject({ complexes: arr }),
-  offComplexes: z6.looseObject({ sources: srcs, complexes: z6.array(z6.looseObject({ officetel_id: z6.string(), bjd_code: z6.string() })) }),
-  offEstimates: z6.looseObject({ rows: arr }),
-  offRents: z6.looseObject({ rows: arr }),
-  buildings: z6.looseObject({ as_of: z6.string(), complexes: arr }),
-  station: z6.looseObject({ basis: z6.literal("straight_line"), source: z6.looseObject({ title: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
-  future: z6.looseObject({ projects: arr, pending: arr }),
-  areas: z6.looseObject({ period: z6.looseObject({ to: z6.string() }), complexes: z6.record(z6.string(), z6.unknown()) }),
-  points: z6.looseObject({ basis: z6.literal("join_complexes"), points: z6.record(z6.string(), z6.unknown()) }),
-  persona: z6.looseObject({ source: z6.literal("data/rules/persona-rules.yaml"), rules: z6.array(z6.looseObject({ id: z6.string() })) })
+  rules: z7.looseObject({ rules: z7.array(z7.looseObject({ rule_key: z7.string() })).min(1) }),
+  rates: z7.looseObject({ series: arr }),
+  mortgage: z7.looseObject({ products: arr }),
+  credit: z7.looseObject({ products: arr }),
+  indices: z7.looseObject({ base_month: z7.string(), series: z7.record(z7.string(), z7.unknown()) }),
+  regulations: z7.looseObject({ regulations: arr }),
+  complexes: z7.looseObject({ sources: srcs, complexes: z7.array(z7.looseObject({ complex_id: z7.string(), bjd_code: z7.string() })).min(1) }),
+  estimates: z7.looseObject({ base_month: z7.string(), rows: arr }),
+  rents: z7.looseObject({ rows: arr }),
+  index: z7.looseObject({ base_month: z7.string(), months: arr }),
+  gosi: z7.looseObject({ documents: arr, items: arr, by_bjd: z7.record(z7.string(), z7.unknown()) }),
+  education: z7.looseObject({ complexes: arr }),
+  offComplexes: z7.looseObject({ sources: srcs, complexes: z7.array(z7.looseObject({ officetel_id: z7.string(), bjd_code: z7.string() })) }),
+  offEstimates: z7.looseObject({ rows: arr }),
+  offRents: z7.looseObject({ rows: arr }),
+  buildings: z7.looseObject({ as_of: z7.string(), complexes: arr }),
+  station: z7.looseObject({ basis: z7.literal("straight_line"), source: z7.looseObject({ title: z7.string() }), complexes: z7.record(z7.string(), z7.unknown()) }),
+  future: z7.looseObject({ projects: arr, pending: arr }),
+  areas: z7.looseObject({ period: z7.looseObject({ to: z7.string() }), complexes: z7.record(z7.string(), z7.unknown()) }),
+  points: z7.looseObject({ basis: z7.literal("join_complexes"), points: z7.record(z7.string(), z7.unknown()) }),
+  persona: z7.looseObject({ source: z7.literal("data/rules/persona-rules.yaml"), rules: z7.array(z7.looseObject({ id: z7.string() })) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5791,7 +5883,7 @@ function makeDataLoader(opts2 = {}) {
 }
 
 // src/mcp/connect.ts
-import { z as z7 } from "zod";
+import { z as z8 } from "zod";
 
 // api/_lib/connectStore.ts
 var CONNECT_TTL_SEC = 600;
@@ -5938,9 +6030,9 @@ async function sendToCode(store2, rawCode, entries, dropped, ip, now, extra = {}
   if (r === "locked") return out("used", SEND_TEXT.used);
   return out("ok", SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === "llm").length), n);
 }
-var TakeBodySchema = z7.strictObject({
-  code: z7.string().regex(/^\d{6}$/),
-  secret: z7.string().regex(/^[A-Za-z0-9_-]{43}$/)
+var TakeBodySchema = z8.strictObject({
+  code: z8.string().regex(/^\d{6}$/),
+  secret: z8.string().regex(/^[A-Za-z0-9_-]{43}$/)
 });
 function clientIp(req) {
   const real = req.headers.get("x-real-ip")?.trim();
@@ -6012,7 +6104,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "4eb41c6bc7a2" : "dev";
+var MCP_BUNDLE_VERSION = true ? "11de6810fafc" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

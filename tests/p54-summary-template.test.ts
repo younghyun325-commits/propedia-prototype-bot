@@ -62,8 +62,9 @@ describe('P54 한 줄 요약 틀', () => {
   it("'확인 전' 배지: 쓰인 규칙에 확인 전이 있을 때만", () => {
     expect(summaryTemplateOf('remote_investor', fit('yellow'), [land], 'jeonse')!.unverified).toBe(true);
     expect(summaryTemplateOf('remote_investor', fit('yellow'), [it_('reg_land_permit', '규제', true)], 'jeonse')!.unverified).toBe(false);
-    // 노랑·회색은 쓰인 규칙이 없어 배지 없음
-    expect(summaryTemplateOf('first_home', fit('yellow'), base, 'live')!.unverified).toBe(false);
+    // P56 D191: 노랑은 2문장째 규칙(목적 1순위 해당 규칙)이 쓰여 그 규칙이 확인 전이면 배지, 회색은 쓰인 규칙이 없어 배지 없음
+    expect(summaryTemplateOf('first_home', fit('yellow'), base, 'live')!.unverified).toBe(true);
+    expect(summaryTemplateOf('first_home', fit('gray'), base, 'live')!.unverified).toBe(false);
     expect(summaryTemplateOf('first_home', fit('blue'), base, 'live')!.unverified).toBe(true);
   });
   it('문장: 지시 그대로, 금지어·숫자 없음', () => {

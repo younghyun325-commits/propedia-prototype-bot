@@ -85,6 +85,7 @@
     "report:colors": "tsx scripts/review/color-table.ts",
     "review:glossary": "tsx scripts/review/glossary.ts",
     "review:screens": "tsx scripts/review/screens.ts",
+    "capture:prod": "tsx scripts/review/captureProd.ts",
     "import:logos": "tsx scripts/logos/import.ts",
     "verify": "tsx scripts/verify.ts",
     "verify:quick": "npm run check:eol && npm run lint && vitest run tests/docs-links.test.ts tests/rule-badges.test.tsx && npm run check:secrets",

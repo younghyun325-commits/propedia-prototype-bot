@@ -98,8 +98,8 @@ import { TEXT_BUDGET } from '../../config/textBudget';
 import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
 import ProsConsSection from '../../features/map/inspector/ProsConsSection';
 import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
-import PurposeViewSection from '../../features/map/inspector/PurposeViewSection';
-import { CardPurposeProvider } from '../../features/map/inspector/purposeViewData';
+import PurposeViewSection, { CardTopSummary } from '../../features/map/inspector/PurposeViewSection';
+import { CardPurposeProvider, useCardPurpose } from '../../features/map/inspector/purposeViewData';
 import { TYPE_LENS_COPY } from '../../lib/typeLensCopy';
 
 const MapScreen = lazy(() => import('../../features/map/MapScreen'));
@@ -517,6 +517,16 @@ function fitLine(s: string | null | undefined, max = TEXT_BUDGET.summaryMax): st
  * P38 F-2 대시보드 단지 카드: 머리(이름·동·색 배지·별) · 숫자 3개(준공 연도·세대수·지금 색 기준 상태) · 접힌 섹션 묶음.
  * "왜 이 색이에요?"가 맨 위(요약은 접혀도 보임). 문구·숫자는 P37 카드(AppCard)와 같고 기본 상태에서 보이는 양만 줄였다(펼치면 그대로).
  */
+/** "왜 이 색이에요?" 섹션. P56 D190 카드 글자 예산을 넘는 카드만(3단계) 머리 요약을 숨긴다 — 맨 위 요약이 같은 까닭을 말한다 */
+function FitWhyAccordion({ summary, children }: { summary: string; children: ReactNode }) {
+  const { squeeze = 0 } = useCardPurpose();
+  return (
+    <Accordion title={FIT_WHY_TITLE} summary={squeeze >= 3 ? undefined : summary} testId="dash-sec-fit" promote>
+      {children}
+    </Accordion>
+  );
+}
+
 export function DashAppCard({
   p,
   row,
@@ -570,7 +580,7 @@ export function DashAppCard({
     // P48 D133 섹션 묶음(인스펙터가 바깥 묶음을 두면 그대로 지나감 — 흐름 카드 ①은 이 카드가 묶음). 단지를 바꾸면 처음부터
     <PromoteScope key={p.complexId}>
     {/* P54 D183 카드 안 목적 탭(단지마다 처음 값 = 전체 목적, 저장 안 함) */}
-    <CardPurposeProvider>
+    <CardPurposeProvider bjd={p.bjd}>
     <div className="space-y-2 text-xs" data-testid="app-card-body" data-dash="1">
       <div className="flex items-start gap-2" data-testid="dash-card-head">
         <div className="min-w-0 flex-1">
@@ -595,6 +605,8 @@ export function DashAppCard({
         />
       </div>
       {/* P48 D133 펼친 섹션이 올라오는 자리(카드 머리 바로 아래) */}
+      {/* P56 D190 전체 목적 요약 한 줄(단지 이름 줄 바로 아래, unset이면 없음) */}
+      {fit && <CardTopSummary result={fit} facts={proConFacts} point={point} bjd={p.bjd} />}
       <PromoteSlot />
       <div className="grid grid-cols-3 gap-1.5" data-testid="dash-card-stats">
         <StatTile label="준공 연도" value={year ?? '—'} tone={year ? 'default' : 'muted'} testId="dash-stat-year" />
@@ -624,9 +636,9 @@ export function DashAppCard({
         )}
         <PlanOutlookSection point={point} />
         {fit && (
-          <Accordion title={FIT_WHY_TITLE} summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])} testId="dash-sec-fit" promote>
+          <FitWhyAccordion summary={fitLine(fitSummaryLine(fit) ?? FIT_TEXT[fit.status])}>
             <FitWhy result={fit} trace={fitTrace ?? null} />
-          </Accordion>
+          </FitWhyAccordion>
         )}
         {/* P44 D-1 평형 정보: "왜 이 색이에요?" 바로 아래(흐름 카드 ①도 같은 자리, "더 보기" 안에는 넣지 않음). 오피스텔은 없음 */}
         {p.assetType !== 'officetel' && <AreaInfoSection complexId={p.complexId} head={areaHead ?? null} />}

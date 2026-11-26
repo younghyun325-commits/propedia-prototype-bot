@@ -25,6 +25,7 @@ import {
 } from '../domain/linkCount';
 import { areaRegsOf, mcpPurposeView, purposeViewOf, redevelopmentOf, type McpPurposeView } from '../domain/purposeView';
 import { moneyFree } from '../domain/prosConsRules';
+import { dongNoticesOf } from '../domain/dongNotices';
 import { PREFERENCES } from '../config/preferences';
 import { listingUse } from '../store/sections';
 import { FACTS_FOR_AI_TOOL_LINE } from '../lib/prosConsCopy';
@@ -252,7 +253,7 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
       result: c.result,
       // 돈 줄(가격)은 넣지 않는다 — MCP는 돈을 받지 않아 가격 줄이 원래 없지만 한 번 더 거른다
       prosCons: { ...c.prosCons, good: moneyFree(c.prosCons.good), short: moneyFree(c.prosCons.short) },
-      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems) },
+      facts: { areaRegs: areaRegsOf(data.files.regulations), redevelopment: redevelopmentOf(c.planItems), dongNotices: dongNoticesOf(data.files.gosi, base.dongCode) },
       file: data.persona ?? null,
       use: listingUse(c.sections),
       prefLabel: (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid,

@@ -67,6 +67,8 @@ export interface RemoteRow {
   hint: string;
   region: string;
   domainSource: string;
+  /** P56 D193 브이월드를 부른 횟수(x-propedia-upstream-attempts, 재시도 포함). 헤더가 없으면 '-' */
+  attempts?: string;
 }
 
 export interface Res {
@@ -163,6 +165,7 @@ export async function runRemote(origin: string, fetchFn: DiagFetch, sleep: (ms: 
     hint: r?.header('x-propedia-upstream-hint') ?? (ok ? '-' : 'none'),
     region: r?.header('x-propedia-region') ?? '-',
     domainSource: r?.header('x-propedia-domain-source') ?? '-',
+    attempts: r?.header('x-propedia-upstream-attempts') ?? '-',
   });
   for (const [name, layer] of REMOTE_LAYERS) {
     try {
@@ -234,10 +237,12 @@ export function formatReport(local: readonly LocalCell[], remote: readonly Remot
   const lines = [
     `vworld:diag — 로컬 직접 시험(.env.local 키, 조합마다 ${TRIES}번) + 운영 중계(${origin})`,
     '',
-    '| 구분 | 키 | 도메인(DOMAIN 값) | 대상 | 성공 | 결과(hint) | 지역 | domain 출처 |',
-    '|---|---|---|---|---:|---|---|---|',
-    ...local.map((c) => `| 로컬 | ${c.keyLabel} | ${c.domain} | ${c.target === 'wms' ? 'WMS 용도지역' : '2D 데이터 API'} | ${c.ok}/${c.tries} | ${countOutcomes(c.outcomes)} | 로컬 | - |`),
-    ...remote.map((r) => `| 운영 | 서버 환경 변수 | (서버가 정함) | ${r.what.replace(/^운영 /, '')} | ${r.ok ? '1/1' : '0/1'} | HTTP ${r.status} · hint ${r.hint} | ${r.region} | ${r.domainSource} |`),
+    '| 구분 | 키 | 도메인(DOMAIN 값) | 대상 | 성공 | 결과(hint) | 지역 | domain 출처 | attempts |',
+    '|---|---|---|---|---:|---|---|---|---:|',
+    ...local.map((c) => `| 로컬 | ${c.keyLabel} | ${c.domain} | ${c.target === 'wms' ? 'WMS 용도지역' : '2D 데이터 API'} | ${c.ok}/${c.tries} | ${countOutcomes(c.outcomes)} | 로컬 | - | - |`),
+    ...remote.map(
+      (r) => `| 운영 | 서버 환경 변수 | (서버가 정함) | ${r.what.replace(/^운영 /, '')} | ${r.ok ? '1/1' : '0/1'} | HTTP ${r.status} · hint ${r.hint} | ${r.region} | ${r.domainSource} | ${r.attempts ?? '-'} |`,
+    ),
     '',
     `결론: ${conclusion(local, remote)}`,
     '',
