@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { FIT_BASELINE } from './helpers/fitBaseline';
-import { MCP_BUNDLE_VERSION } from './helpers/mcpBundleVersion';
+import { MCP_BUNDLE_VERSION, MCP_BUNDLE_VERSION_P50 } from './helpers/mcpBundleVersion';
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -19,8 +19,9 @@ describe('P51 그대로', () => {
       boundary: { green: 0, blue: 0, yellow: 183, red: 240, gray: 290 },
     });
   });
+  // P53: 묶음은 의도적으로 바뀌었다(목적 입력) — P51 때 값(P50)만 기록, 지금 값은 tests/p53-mcp-purpose가 본다
   it('MCP 묶음 bundleVersion = P50(291fc360ba07)', () => {
-    expect(MCP_BUNDLE_VERSION).toBe('291fc360ba07');
+    expect(MCP_BUNDLE_VERSION_P50).toBe('291fc360ba07');
     expect(fs.readFileSync(path.join(ROOT, 'api/_lib/mcpBundle.js'), 'utf8')).toContain(`"${MCP_BUNDLE_VERSION}"`);
   });
   // P51S: vercel.json은 지역(regions)만 바뀌어 tests/p51s-vercel-regions가 지역 밖 항목을 f68caec와 대조한다

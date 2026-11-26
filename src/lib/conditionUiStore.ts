@@ -45,7 +45,12 @@ export function resetBudgetPopupClosed(): void {
 }
 
 export interface ConditionUiState {
-  popup: { reason: PopupReason; opener: HTMLElement | null; at: number } | null;
+  /** P53 purpose: 맨 앞에 목적 단계를 넣는가(첫 방문 자동 팝업·첫 방문에 링크로 들어와 연 팝업) */
+  popup: { reason: PopupReason; opener: HTMLElement | null; at: number; purpose?: boolean } | null;
+  /** P53 D176 목적이 활용 방식을 미리 골랐을 때 활용 방식 줄을 잠깐 강조(seq — 바뀔 때마다 다시) */
+  pathFlash: number | null;
+  /** P53 목적을 바꾼 뒤 알림(3초) */
+  purposeToast: number | null;
   skipped: ReadonlySet<string>;
   /** 붙여넣기 결과 한 줄(6초 뒤 지움) */
   pasteNotice: { id: number; text: string } | null;
@@ -72,13 +77,27 @@ export const useConditionUi = create<ConditionUiState>()(() => ({
   linkPreview: null,
   undo: null,
   aiSheet: null,
+  pathFlash: null,
+  purposeToast: null,
 }));
+
+let flashSeq = 0;
+/** P53 활용 방식 줄 강조(움직임 줄이기 설정이면 부르는 쪽이 강조를 그리지 않음) */
+export function flashPath(): void {
+  flashSeq += 1;
+  useConditionUi.setState({ pathFlash: flashSeq });
+}
+let toastSeq = 0;
+export function showPurposeToast(): void {
+  toastSeq += 1;
+  useConditionUi.setState({ purposeToast: toastSeq });
+}
 
 /** 테스트·새 분석용: 메모리 상태 처음으로 */
 export function resetConditionUi(): void {
   aiBackPendingSeq = null;
   resetBudgetPopupClosed();
-  useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false, linkPreview: null, undo: null, aiSheet: null });
+  useConditionUi.setState({ popup: null, skipped: new Set<string>(), pasteNotice: null, panel: null, firstAutoOpened: false, linkPreview: null, undo: null, aiSheet: null, pathFlash: null, purposeToast: null });
 }
 
 let undoSeq = 0;
@@ -165,8 +184,10 @@ export function dropLinkHash(): void {
 
 const activeEl = (): HTMLElement | null => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
 
-export function openQuestionPopup(reason: PopupReason, opener: HTMLElement | null = activeEl()): void {
-  useConditionUi.setState({ popup: { reason, opener, at: Date.now() } });
+/** P53 목적 단계는 첫 방문 자동 팝업에 늘 들어간다(opts.purpose로 다른 이유에도 넣을 수 있음 — 첫 방문에 링크로 들어온 경우) */
+export function openQuestionPopup(reason: PopupReason, opener: HTMLElement | null = activeEl(), opts: { purpose?: boolean } = {}): void {
+  const purpose = opts.purpose ?? reason === 'first';
+  useConditionUi.setState({ popup: { reason, opener, at: Date.now(), ...(purpose ? { purpose: true } : {}) } });
 }
 export function closeQuestionPopup(): void {
   const op = useConditionUi.getState().popup?.opener;

@@ -25,6 +25,8 @@ import ConfirmDialog from '../ConfirmDialog';
 import MoneyInput from '../form/MoneyInput';
 import { ConditionChipTools } from './ConditionChipBar';
 import LoanWhatIf from './LoanWhatIf';
+import PurposeChip from './PurposeChip';
+import { PURPOSE_HIGHLIGHT_MS } from '../../lib/purposeCopy';
 import { LOAN_MOVED_TEXT, LOAN_WHATIF_TITLE } from '../../lib/fitLegendCopy';
 import { prefKey, type PrefValue } from '../../engine/conditions/fields';
 import { useAnalysisStore } from '../../store/analysis';
@@ -280,6 +282,16 @@ export default function ConditionPanel() {
     window.addEventListener('p40-panel-saved', on);
     return () => window.removeEventListener('p40-panel-saved', on);
   }, []);
+  // P53 D176 목적이 활용 방식을 미리 골랐으면 활용 방식 줄을 1.5초 강조(움직임 줄이기면 flashPath를 부르지 않음)
+  const pathFlash = useConditionUi((s) => s.pathFlash);
+  const flashUse = pathFlash !== null;
+  useEffect(() => {
+    if (!pathFlash) return;
+    const t = setTimeout(() => {
+      if (useConditionUi.getState().pathFlash === pathFlash) useConditionUi.setState({ pathFlash: null });
+    }, PURPOSE_HIGHLIGHT_MS);
+    return () => clearTimeout(t);
+  }, [pathFlash]);
 
   const counts = useMemo(() => panelCounts(profile), [profile]);
   const groups = useMemo(() => groupRows(profile), [profile]);
@@ -361,6 +373,10 @@ export default function ConditionPanel() {
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+        {/* P53 2-2 목적 칩(조건 칸들 맨 앞). 목적은 판정을 바꾸지 않는다(D171) */}
+        <div className="mt-2" data-testid="panel-purpose">
+          <PurposeChip />
+        </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="panel-stats">
           <StatTile label={PANEL_COPY.filled} value={<span data-role="name">{counts.filled}/{counts.total}</span>} testId="panel-stat-filled" />
           <StatTile label={PANEL_COPY.llm} value={<span data-role="name">{counts.llm}</span>} testId="panel-stat-llm" />
@@ -411,7 +427,7 @@ export default function ConditionPanel() {
                 key={r.def.key}
                 row={r}
                 open={openKey === r.def.key}
-                highlight={hl.includes(r.def.key)}
+                highlight={hl.includes(r.def.key) || (flashUse && r.def.key === 'listing.use')}
                 onOpen={() => setOpenKey(r.def.key)}
                 onClose={() => setOpenKey(null)}
                 dongs={dongs}

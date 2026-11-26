@@ -28,6 +28,7 @@ export const VIA_LABEL: Record<Via, string> = {
   link: '링크',
   popup: '빈 칸 질문',
   panel: '내 조건',
+  purpose: '목적',
 };
 
 export const LOCKED_TEXT = LOCKED_LABEL;

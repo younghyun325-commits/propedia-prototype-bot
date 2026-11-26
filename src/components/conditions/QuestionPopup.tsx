@@ -22,6 +22,11 @@ import MoneyInput from '../form/MoneyInput';
 import { useUiPrefs } from '../../store/uiPrefs';
 import StatTile from '../dash/StatTile';
 import Accordion from '../dash/Accordion';
+import PurposeCards from './PurposeCards';
+import { PURPOSE_COPY } from '../../lib/purposeCopy';
+import { setPurposeWithPreselect } from '../../lib/purposeStore';
+import { useAnalysisStore } from '../../store/analysis';
+import type { Purpose } from '../../domain/purpose';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -35,9 +40,11 @@ function pickedOf(def: ConditionDef, value: unknown): string[] {
 
 export interface QuestionPopupProps {
   reason: PopupReason;
+  /** P53 맨 앞 목적 단계(첫 방문 자동 팝업, 첫 방문에 링크로 들어온 경우). 넘김 단추 없음 — '아직 안 정함'이 그 역할 */
+  purpose?: boolean;
 }
 
-export default function QuestionPopup({ reason }: QuestionPopupProps) {
+export default function QuestionPopup({ reason, purpose: withPurpose = false }: QuestionPopupProps) {
   const auto = reason !== 'manual';
   // P41 A-1: 첫 방문 자동 팝업만 기본값인 활용 방식도 묻는다(활용 방식 → 보유 자산 → 대출)
   const firstVisit = reason === 'first';
@@ -48,7 +55,25 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
   );
   const [denom, setDenom] = useState(steps.length);
   const [idx, setIdx] = useState(0);
-  const [done, setDone] = useState(steps.length === 0);
+  // P53 1단계 목적(고른 뒤 예산 단계로). 링크로 목적이 들어왔으면 그 카드가 미리 골라져 있다(단계는 건너뛰지 않음)
+  const [purposeStage, setPurposeStage] = useState(withPurpose);
+  const [picked, setPicked] = useState<Purpose | null>(() => {
+    const p = useAnalysisStore.getState().purpose;
+    return p === 'unset' ? null : p;
+  });
+  const [done, setDone] = useState(!withPurpose && steps.length === 0);
+
+  /** 목적 단계 [다음]: 목적 저장 + 활용 방식 미리 고르기(D176) → 빈 칸을 다시 골라 예산 단계로 */
+  const purposeNext = () => {
+    if (!picked) return;
+    setPurposeWithPreselect(picked);
+    const next = pickQuestions(ensureProfile(), MAX_QUESTIONS, { auto, firstVisit, skipped: useConditionUi.getState().skipped }).map((d) => d.key);
+    setSteps(next);
+    setDenom(next.length);
+    setIdx(0);
+    setPurposeStage(false);
+    if (next.length === 0) setDone(true);
+  };
   const [answered, setAnswered] = useState<string[]>([]);
   const [derived, setDerived] = useState<Record<string, Patch>>({});
   const [multi, setMulti] = useState<string[] | null>(null);
@@ -64,11 +89,16 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
   };
 
   useEffect(() => {
+    // P53 목적 단계: 첫 카드(골라져 있으면 그 카드)에 포커스 — 카드 묶음이 스스로 맞춘다
+    if (purposeStage) {
+      ref.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+      return;
+    }
     const first = ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
-  }, [idx, done]);
+  }, [idx, done, purposeStage]);
 
-  const key = done ? null : steps[idx] ?? null;
+  const key = done || purposeStage ? null : steps[idx] ?? null;
   const def = key ? conditionDef(key) : undefined;
 
   /** 한 문항 끝(답했거나 넘김) → 남은 빈 칸을 다시 골라 다음으로 */
@@ -163,21 +193,51 @@ export default function QuestionPopup({ reason }: QuestionPopupProps) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="w-full max-w-[420px] rounded-card bg-white p-5 shadow-lg focus:outline-none"
+        className={`max-h-[calc(100vh-2rem)] w-full max-w-[420px] rounded-card bg-white p-5 shadow-lg focus:outline-none ${purposeStage ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'}`}
         data-testid="question-popup"
         data-reason={reason}
-        data-step={done ? 'done' : String(idx + 1)}
+        data-step={purposeStage ? 'purpose' : done ? 'done' : String(idx + 1)}
         data-total={denom}
-        data-text-budget="question-popup"
+        data-with-purpose={withPurpose ? '1' : undefined}
+        data-text-budget={purposeStage ? 'purpose-step' : 'question-popup'}
       >
         <div className="mb-3 flex items-center justify-between">
           <p className="text-sm font-semibold text-primary-ink" data-testid="question-progress">
-            {!done && <span data-role="name">{POPUP_COPY.progress(idx + 1, denom)}</span>}
+            {/* P53 목적 단계는 번호 없이(질문 번호 "1/2"는 예산·활용 방식 문항만 센다) */}
+            {!done && !purposeStage && <span data-role="name">{POPUP_COPY.progress(idx + 1, denom)}</span>}
           </p>
           <button type="button" onClick={close} aria-label={POPUP_COPY.close} className="rounded-control p-1 text-ink-muted hover:bg-surface" data-testid="question-close">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+
+        {purposeStage && (
+          <div className="flex min-h-0 flex-col" data-testid="purpose-step">
+            {/* 좁은 창(390px)에서 카드가 길어지면 이 칸만 세로로 스크롤되고 [다음]은 아래에 붙어 있다 */}
+            <div className="min-h-0 overflow-y-auto" data-testid="purpose-step-scroll">
+              <h2 id={titleId} className="text-lg font-bold text-ink" data-testid="purpose-step-title">
+                {PURPOSE_COPY.question}
+              </h2>
+              <div className="mt-3 p-0.5">
+                <PurposeCards value={picked} onChange={setPicked} grid labelledBy={titleId} testId="purpose-step-cards" />
+              </div>
+              <p className="mt-2 text-sm text-ink-sub" data-testid="purpose-step-note">
+                {PURPOSE_COPY.note}
+              </p>
+            </div>
+            <div className="mt-3 flex shrink-0 items-center justify-end gap-2 border-t border-border pt-3">
+              <button
+                type="button"
+                className="rounded-control bg-brand-indigo px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+                disabled={!picked}
+                onClick={purposeNext}
+                data-testid="purpose-next"
+              >
+                {PURPOSE_COPY.next}
+              </button>
+            </div>
+          </div>
+        )}
 
         {!done && def?.ask && (
           <>

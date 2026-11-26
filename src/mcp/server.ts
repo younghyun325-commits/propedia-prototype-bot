@@ -21,6 +21,7 @@ import {
   ComplexIdInputSchema,
   ConnectCodeInputSchema,
   FieldsInputSchema,
+  PurposeInputSchema,
   MCP_MAX_BODY,
   TOOL_TEXT,
   buildConditionLink,
@@ -163,8 +164,8 @@ export function createMcpServer(
   });
   server.registerTool(
     'build_condition_link',
-    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
-    ({ fields }) => timed('build_condition_link', () => buildConditionLink(fields, origin)),
+    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema, purpose: PurposeInputSchema.optional() }, annotations: ro },
+    ({ fields, purpose }) => timed('build_condition_link', () => buildConditionLink(fields, origin, purpose)),
   );
   server.registerTool(
     'count_matching',

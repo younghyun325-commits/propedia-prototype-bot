@@ -18,6 +18,7 @@ import { cleanWhy } from './conditionWhy';
 import { LEGACY_PREF_IDS, currentPrefKey, strongerPrefEntry } from './legacyPrefs';
 import { STATION_LINK_KEY, STATION_LINK_SHORT, STATION_OFF_LIST_TEXT, readStationValue } from './stationLink';
 import { STATION_CHIPS } from '../config/station';
+import { purposeHashSuffix, readPurposeParam, type Purpose } from './purpose';
 
 export const LINK_HASH_KEY = 'c';
 export const LINK_VERSION = 2;
@@ -56,6 +57,11 @@ export interface DroppedEntry {
 export interface LinkExtra {
   /** '역 가까움' 기준(m, 칩 목록 값). 없으면 받는 쪽 그대로(개수 세기는 기본 500m) */
   stationM?: number;
+  /**
+   * P53 목적(domain/purpose — unset 빼고 3종). payload 밖 해시 매개변수 `&purpose=…`로 싣는다(base64 안이 아님 — 사람·AI가 읽을 수 있게).
+   * 없거나 틀린 값이면 받는 쪽 그대로. 판정에 쓰지 않는다(D171).
+   */
+  purpose?: Exclude<Purpose, 'unset'>;
 }
 export interface ParsedLink extends LinkExtra {
   version: 1 | 2;
@@ -233,7 +239,9 @@ export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen:
 /** 절대 주소 조건 링크(대시보드 `/`에 해시). 링크 전체가 LINK_MAX_LEN자를 넘지 않게 why를 줄인다 */
 export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>, extra: LinkExtra = {}): string {
   const head = `${origin.replace(/\/+$/, '')}/#${LINK_HASH_KEY}=`;
-  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length, extra)}`;
+  // P53 목적은 payload 뒤 `&purpose=…`(unset·틀린 값이면 붙이지 않음)
+  const tail = purposeHashSuffix(extra.purpose);
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length - tail.length, extra)}${tail}`;
 }
 
 /** P48 D129 역 기준 값 하나를 받는다(링크·붙여넣기·MCP 공통). 목록 밖이면 500m + 보고 줄 */
@@ -291,7 +299,15 @@ function acceptEntry(rawKey: string, value: unknown, s: unknown, out: ParsedLink
 export function readConditionLink(input: string): LinkReadResult {
   if (!input || !input.trim()) return { ok: false, reason: 'empty' };
   if (input.length > LINK_MAX_INPUT) return { ok: false, reason: 'too_long' };
-  const payload = extractLinkPayload(input) ?? input.trim();
+  const r = readConditionLinkBody(input);
+  // P53 목적(해시 매개변수 — payload와 따로). 유효한 3종만
+  const purpose = readPurposeParam(input);
+  if (r.ok && purpose) r.link.purpose = purpose;
+  return r;
+}
+
+function readConditionLinkBody(input: string): LinkReadResult {
+  const payload = extractLinkPayload(input) ?? input.trim().replace(/&purpose=[A-Za-z_]*$/, '');
   if (payload.startsWith(`${LINK_VERSION}.`)) {
     const json = b64urlDecode(payload.slice(2));
     if (json === null) return { ok: false, reason: 'bad_format' };

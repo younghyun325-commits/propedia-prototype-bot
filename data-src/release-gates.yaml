@@ -220,3 +220,13 @@
   confirmed_by: null
   note: "P36. ① data-src/future/<id>.yaml의 숫자마다 원문 쪽과 대조해 review를 '검토 끝'(by·on)으로 ② 근거 수준 A·B와 화면 고지 문구(P37) ③ demolish 목록(철거 후보에서 사람이 옮긴 건물) ④ 사업 단계 용어(src/domain/projectStages.ts, 법 개정으로 바뀔 수 있음) ⑤ 고시 수집 절차가 원칙 5(자동 수집 없음)를 지키는지. 미리보기 조건: 결과 파일의 모든 사업·도형에 검토 상태가 들어 있음(화면 '검토 전' 표시용). 정식 공개 전 모든 사업 '검토 끝'. 확인 방법 npm run future:check, docs/data/FUTURE_PIPELINE.md"
   affects: ["data-src/future/", "data-src/manual/gosi-inbox.yaml", "src/domain/projectStages.ts", "public/data/gangnam/future-projects.json", "public/data/gangnam/future-buildings.geojson"]
+
+- id: H-57
+  title: 목적별 규칙 확인(목적별 규칙 순서·"내 조건에서는" 문장·원문 링크, 계획서 v5.2의 "H-55")
+  preview_waivable: true
+  preview_condition: persona_rules_no_unverified_text
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P52 문서 등록, P53부터 check:release가 실제로 검사. data/rules/persona-rules.yaml의 규칙마다 원문 링크(sources)를 보고 verified true·checked_on 날짜. 미리보기 조건: 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(P53은 문장이 모두 비어 있어 막지 않음). 정식 공개 전 모든 문장 확인. 확인 방법 npm run check:persona-rules, docs/review/GATES.md H-57"
+  affects: ["data/rules/persona-rules.yaml", "src/domain/prosConsRules.ts"]

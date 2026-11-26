@@ -15,9 +15,12 @@ export const SHARE_FAILED_TEXT = '복사하지 못했어요';
 export function currentConditionLink(origin: string = window.location.origin): string {
   const entries = profileToLinkEntries(ensureProfile());
   // P48 D129 '역 가까움'을 담았으면 기준(m)도 함께(섹션 preferences.stationM — 칩 목록 값만, 없으면 받는 쪽 기본 500m)
-  const m = useAnalysisStore.getState().preferences.stationM;
+  const st = useAnalysisStore.getState();
+  const m = st.preferences.stationM;
   const station = (entries[`pref.${STATION_PREF_ID}`]?.value as { selected?: boolean } | undefined)?.selected === true;
-  return conditionLinkUrl(origin, entries, station && typeof m === 'number' ? { stationM: m } : {});
+  // P53 목적(unset이면 싣지 않음 — conditionLinkUrl이 거름). 활용 방식을 직접 골랐는지(pathTouchedByUser)는 싣지 않는다
+  const purpose = st.purpose === 'unset' ? undefined : st.purpose;
+  return conditionLinkUrl(origin, entries, { ...(station && typeof m === 'number' ? { stationM: m } : {}), ...(purpose ? { purpose } : {}) });
 }
 
 export async function copyConditionLink(): Promise<{ ok: boolean; url: string; text: string }> {

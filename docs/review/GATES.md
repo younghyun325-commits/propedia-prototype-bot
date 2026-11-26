@@ -39,7 +39,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 | H-58 경매 정보 쓰는 방법(P52 문서 등록, 계획서 v5.2의 "H-56") | 권리 | 막지 않음(기록만) | 막지 않음(기록만) | 15분 |
 
 > **번호(P52)**: 계획서 v5.2 3-4절은 새 관문을 "H-55·H-56"이라 불렀지만 그 번호는 P36에서 이미 썼다(번호 고정 규칙, P23). 이 저장소에서는 다음 새 번호 **H-57·H-58**이다.
-> 둘 다 `data-src/release-gates.yaml`에는 아직 없다(P53에서 H-57을 넣고 막는 동작을 붙인다).
+> 둘 다 `data-src/release-gates.yaml`에는 아직 없다(P53에서 H-57을 넣고 막는 동작을 붙인다). → P53: H-57을 넣었다(H-58은 기록만이라 넣지 않음).
 
 "보류 가능"은 `preview_waivable: true`라는 뜻이다. 보류할지는 영현님이 정하고, 보류하지 않으면 확인해서 닫는다.
 
@@ -456,7 +456,8 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 ## H-57 목적별 규칙 확인(P52 문서 등록 · 계획서 v5.2 3-4절의 "H-55")
 
 - 종류: 내용(미리보기 **막음**). 이번(P52)에는 문서에만 두고, 규칙 파일과 `check:release`가 막는 동작은 P53에서 넣는다.
-- 파일: 목적별 규칙 파일(계획서 v5.2는 `data/rules/persona-rules.yaml`이라 적음 — 이 저장소 자리는 P53에서 정한다).
+- **P53부터 check:release가 실제로 검사**: `data-src/release-gates.yaml` H-57(`preview_condition: persona_rules_no_unverified_text`) — 문장(`my_case`)이 있는데 `verified: false`인 규칙이 하나라도 있으면 미리보기를 막는다. P53은 문장이 모두 비어 있어 막지 않는다(정식 공개는 confirmed 전까지 막음).
+- 파일: `data/rules/persona-rules.yaml`(P53 틀, 규칙 ID 12개 — `src/domain/prosConsRules.ts` `PROS_CONS_RULE_IDS`와 1:1, `npm run check:persona-rules`가 verify에서 검사).
 - 닫는 방법: 영현님(또는 맡긴 전문가)이 규칙마다 원문 링크를 보고 `verified: true`·`checked_on: 날짜`를 적는다.
   - [ ] 누가 확인할지 정하기(P54 전까지)
   - [ ] 규칙마다 원문 링크·확인 날짜

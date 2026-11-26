@@ -100,6 +100,16 @@ export function forbiddenIn(text: string): string[] {
 }
 
 /**
+ * P53 D170 목적 기능 문구(목적 카드·용어 사전 목적 항목·persona-rules my_case)에만 더 막는 말. 앱 전체 목록에 넣지 않는 까닭:
+ * 중개사무소 상호 같은 원자료 이름에 들어 있을 수 있어서다(고유명사 칸). "세금 줄이는 매물" 같은 표현을 쓰지 않는다.
+ */
+export const PURPOSE_FORBIDDEN_WORDS: readonly string[] = ['절세', '유리한', '세금 줄이', '세금을 줄이', '인기', '순위', '점수'];
+export function forbiddenInPurpose(text: string): string[] {
+  const t = stripAllowedNouns(text);
+  return [...new Set([...forbiddenIn(text), ...PURPOSE_FORBIDDEN_WORDS.filter((w) => t.includes(w))])];
+}
+
+/**
  * 객체를 돌며 설명 필드(DESCRIPTION_FIELDS)의 문자열만 검사한다. 고유명사 필드는 건너뛴다.
  * 반환: "경로: 말" 목록
  */

@@ -49,6 +49,8 @@ export const TEXT_BUDGET_AREAS = [
   'pros-cons',
   /** P49 C-2 단지 카드 "계획대로 되면" 펼친 내용(숫자·이름 data-role="name"은 뺌) */
   'plan-outlook',
+  /** P53 첫 방문 팝업 1단계 "어떤 목적으로 보세요?"(카드 4개·안내 한 줄·[다음], 진행 숫자는 뺌) */
+  'purpose-step',
 ] as const;
 /** P43 C-4 '관심' 탭이 비었을 때 한도(목록이 있을 때는 TEXT_BUDGET_AREA_MAX['interest-tab']) */
 export const INTEREST_TAB_EMPTY_MAX = 80;
@@ -91,4 +93,6 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'pros-cons': 160,
   /** P49 C-2 펼친 상태 */
   'plan-outlook': 120,
+  /** P53 목적 단계(카드 제목·설명 4쌍 + 질문 + 안내 + [다음] ≈ 125자) */
+  'purpose-step': 140,
 };

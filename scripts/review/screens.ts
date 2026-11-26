@@ -31,7 +31,16 @@ import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
 import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/textBudget';
-import { encodeLink } from '../../src/domain/conditionLink';
+import { conditionLinkUrl, encodeLink } from '../../src/domain/conditionLink';
+import { BUDGET_QUESTION } from '../../src/domain/conditionForm';
+import { PURPOSE_BLUE_NOTE } from '../../src/lib/purposeCopy';
+
+/**
+ * P53 첫 방문 자동 팝업은 맨 앞에 목적 단계가 있다. 예산 문항을 보는 예전 단계(P38·P40·P41·P46)는 '아직 안 정함'으로 지나간다
+ * (활용 방식을 바꾸지 않아 옛 문항·번호 그대로). 목적 단계가 없으면 아무것도 하지 않는다.
+ */
+const PASS_PURPOSE_JS = `new Promise((res) => { const c = document.querySelector('[data-testid="purpose-card-unset"]'); if (!c) return res(false);
+  c.click(); setTimeout(() => { document.querySelector('[data-testid="purpose-next"]')?.click(); setTimeout(() => res(true), 400); }, 100); })`;
 import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
 import { WMS_PROBE_BBOX } from '../../src/features/map/map/wmsLayers';
@@ -1548,6 +1557,7 @@ async function main(): Promise<void> {
         await step('P38 첫 화면(조건 없음)', async () => {
           await prep(1280, 1, null);
           await goto('/', '[data-testid="question-popup"]', 2000);
+          await evalJs(PASS_PURPOSE_JS);
           // 검사 탭이 저장소를 비우는 사이 앞 화면이 남긴 값 때문에 뜨는 복구 안내(실제 첫 방문에는 없음)는 닫고 찍는다
           await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
           await sleep(400);
@@ -1857,6 +1867,7 @@ async function main(): Promise<void> {
           await step(`P40 팝업 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
             await open('/', '[data-testid="question-popup"]', 700);
+            await evalJs(PASS_PURPOSE_JS);
             await combo('팝업 문항', width, scale, 'question-popup');
             if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/2(P46: 예산 먼저)');
             // P46 D111·D112: 첫 방문은 보유 자산 → 활용 방식(대출 문항 없음)
@@ -1877,6 +1888,7 @@ async function main(): Promise<void> {
       await step('P40 첫 방문 팝업 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 900);
+        await evalJs(PASS_PURPOSE_JS);
         await snap('p40-popup-first-q1-1280.png', '첫 방문 1/2(집 사는 데 쓸 수 있는 돈 — 구간 5개 + 직접 입력, 잘 모르겠어요 없음, P46)');
         await click('[data-testid="question-option-r3"]');
         await click('[data-testid="question-option-live"]');
@@ -2055,6 +2067,7 @@ async function main(): Promise<void> {
       await step('P41 첫 방문 3문항 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 900);
+        await evalJs(PASS_PURPOSE_JS);
         await click('[data-testid="question-option-r3"]');
         await snap('p41-first-visit-q1-1280.png', '첫 방문 2/2: 활용 방식(기본값이어도 첫 방문에는 묻는다, D62 — P46부터 예산 다음)');
         await click('[data-testid="question-option-jeonse"]');
@@ -3142,6 +3155,7 @@ async function main(): Promise<void> {
           await step(`P46 첫 방문 예산 팝업 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
             await open('/', '[data-testid="question-popup"]', 600);
+            await evalJs(PASS_PURPOSE_JS);
             await combo('첫 방문 예산 팝업', width, scale, [{ area: 'question-popup', max: QP }], both(budgetFirst, noUnknown));
             if (width === 900 && scale === 1.25) await snap('p46-900-x1.25.png', '900px·아주 크게: 첫 방문 예산 문항(구간 5개 + 직접 입력, 잘 모르겠어요 없음)');
           });
@@ -3157,6 +3171,7 @@ async function main(): Promise<void> {
           await step(`P46 지도 위 띠 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
             await open('/', '[data-testid="question-popup"]', 500);
+            await evalJs(PASS_PURPOSE_JS);
             await click('[data-testid="question-later"]', 600);
             await waitFor('[data-testid="budget-banner"]', 5000);
             await combo('지도 위 띠', width, scale, [{ area: 'budget-banner', max: BB }], async () => {
@@ -3215,6 +3230,7 @@ async function main(): Promise<void> {
       await step('P46 첫 방문·AI 링크·띠 캡처', async () => {
         await prep(1280, 1, null);
         await open('/', '[data-testid="question-popup"]', 800);
+        await evalJs(PASS_PURPOSE_JS);
         await snap('p46-first-visit-budget-1280.png', '첫 방문 1/2: "집 사는 데 쓸 수 있는 돈(보유 자산 합계)은 얼마쯤인가요?" — 구간 5개 + 직접 입력, 잘 모르겠어요 없음');
         await click('[data-testid="question-later"]', 700);
         await snap('p46-budget-banner-1280.png', '닫은 뒤 지도 위 띠: "집 사는 데 쓸 수 있는 돈을 넣어야 색이 정확해져요. [넣기]"(닫기 없음)');
@@ -4826,6 +4842,152 @@ async function main(): Promise<void> {
           console.error(`P52 문제 ${bad.length}건, 검사 ${combos.length}/${planned}(docs/review/FAR_P52.md)`);
         } else console.log(`P52 ${combos.length}건·캡처 ${shots.length}장 통과`);
       }
+    }
+
+    // P53 목적 고르기: 첫 방문 1단계(목적) → 2단계(예산), 목적 칩·팝오버, 투자 경로 파랑 안내, 목적 링크로 첫 방문 → docs/screens/p53-*.png(git에 넣음)
+    // 지도 idle과 팝업 열림을 기다린 뒤 찍는다(P51S·P52에서 새 캡처 단계가 지도 객체를 못 잡은 일 — debug=1로 지도 객체를 노출)
+    if (runs('p53') && DASHBOARD) {
+      type Combo = { state: string; overflow: boolean; problems: string[] };
+      const combos: Combo[] = [];
+      const shots: { file: string; note: string; overflow: boolean }[] = [];
+      const H = 800;
+      const prep = async (w: number, state: string | null, prefs: Record<string, unknown> = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: w, height: H, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear();${state ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` : ''}` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, ...prefs }))}); return true; })()`,
+        );
+      };
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      const waitFor = async (sel: string, ms = 20_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      /** 주소(해시 포함)를 열고 지도 준비·지도 객체·idle을 기다린다 */
+      const open = async (pathAndHash: string) => {
+        const [p, h] = pathAndHash.split('#');
+        await s('Page.navigate', { url: `${origin}${p}${p!.includes('?') ? '&' : '?'}debug=1${h ? `#${h}` : ''}` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(1200);
+        await waitIdle();
+      };
+      const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+      const text = (sel: string) => evalJs<string>(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+      /** pageOverflowKnown: 대시보드 자체는 900px 미만 폭을 지원하지 않아(P28 검사 범위 900·1280·1440) 페이지 넘침은 메모로만 — 대신 팝업이 화면 안인지 본다 */
+      const snap = async (file: string, note: string, problems: string[] = [], pageOverflowKnown = false) => {
+        await waitIdle();
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        fs.writeFileSync(path.join(ROOT, 'docs', 'screens', file), Buffer.from(data, 'base64'));
+        const overflow = r.overflow && !pageOverflowKnown;
+        const n = r.overflow && pageOverflowKnown ? `${note}(대시보드 자체의 가로 넘침은 기존 — 900px 미만 미지원, 팝업만 검사)` : note;
+        shots.push({ file, note: n, overflow });
+        combos.push({ state: file, overflow, problems: [...(overflow ? ['가로 넘침'] : []), ...problems] });
+        console.log(`[P53] ${file} — ${overflow || problems.length ? `문제 ${[...(overflow ? ['가로 넘침'] : []), ...problems].join(', ')}` : '문제 없음'}`);
+      };
+      const budgetOf = async (area: string) =>
+        budgetProblems((await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === area)).map((p) => `${p.area} ${p.detail}`);
+      const checked = (p: string) => evalJs<string>(`document.querySelector('[data-testid="purpose-card-${p}"]')?.getAttribute('aria-checked') ?? ''`);
+      const stateWithPurpose = (purpose: string, use?: string) => {
+        const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown>; version: number };
+        st.state.purpose = purpose;
+        st.state.pathTouchedByUser = !!use;
+        if (use) st.state.listing = { ...((st.state.listing as Record<string, unknown> | undefined) ?? {}), use };
+        return JSON.stringify(st);
+      };
+      const PLANNED = 8;
+      await step('P53 첫 방문 목적 단계 1280(아무것도 안 고름 → 원정 투자자 → 예산)', async () => {
+        await prep(1280, null, { firstVisitDismissed: false });
+        await open('/');
+        const ok = await waitFor('[data-testid="purpose-step"]');
+        const probs = [
+          ...(ok ? [] : ['목적 단계가 뜨지 않음']),
+          ...((await evalJs<number>(`document.querySelectorAll('[data-testid="purpose-step"] [role="radio"]').length`)) === 4 ? [] : ['카드 4개 아님']),
+          ...((await evalJs<boolean>(`document.querySelector('[data-testid="purpose-next"]')?.disabled === true`)) ? [] : ['고르기 전 [다음]이 켜져 있음']),
+          ...(await budgetOf('purpose-step')),
+        ];
+        await snap('p53-first-visit-purpose-1280.png', '저장값 없는 첫 방문, 1단계 "어떤 목적으로 보세요?"(아무것도 안 고름, [다음] 꺼짐)', probs);
+        await click('[data-testid="purpose-card-remote_investor"]');
+        await sleep(300);
+        await snap('p53-first-visit-purpose-selected-1280.png', '"원정 투자자"를 고른 상태(테두리 2px + 체크, [다음] 켜짐)', (await checked('remote_investor')) === 'true' ? [] : ['원정 투자자가 골라지지 않음']);
+        await click('[data-testid="purpose-card-unset"]');
+        await click('[data-testid="purpose-next"]');
+        await waitFor('[data-testid="question-title"]');
+        const title = await text('[data-testid="question-title"]');
+        await snap('p53-first-visit-budget-1280.png', `2단계 예산(P46 팝업 그대로): "${title}"`, title === BUDGET_QUESTION ? [] : [`예산 문항이 아님(${title})`]);
+      });
+      await step('P53 첫 방문 목적 단계 390', async () => {
+        await prep(390, null, { firstVisitDismissed: false });
+        await open('/');
+        const ok = await waitFor('[data-testid="purpose-step"]');
+        // 카드가 길면 팝업 안이 스크롤되고 [다음]은 아래에 붙어 화면 안에 있어야 한다
+        const nextIn = await evalJs<boolean>(`(() => { const b = document.querySelector('[data-testid="purpose-next"]'); if (!b) return false; const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0 && r.right <= innerWidth; })()`);
+        const popIn = await evalJs<boolean>(`(() => { const d = document.querySelector('[data-testid="question-popup"]'); if (!d) return false; const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && d.scrollWidth <= d.clientWidth + 1; })()`);
+        await snap('p53-first-visit-purpose-390.png', '390px 폭: 카드 4개 세로, [다음]은 아래에 고정', [...(ok ? [] : ['목적 단계가 뜨지 않음']), ...(nextIn ? [] : ['[다음]이 화면 밖']), ...(popIn ? [] : ['팝업이 화면 밖·가로 넘침'])], true);
+      });
+      await step('P53 목적 칩·팝오버·파랑 안내 1280', async () => {
+        await prep(1280, stateWithPurpose('remote_investor'), { firstVisitDismissed: true });
+        await open('/');
+        await click('[data-testid="my-conditions"]');
+        await waitFor('[data-testid="purpose-chip"]');
+        await sleep(400);
+        const chip = await text('[data-testid="purpose-chip"]');
+        await snap('p53-purpose-chip-1280.png', `내 조건 패널 맨 위 칩: "${chip}"`, chip === '내 목적: 원정 투자자 ✎' ? [] : [`칩 글이 다름(${chip})`]);
+        await click('[data-testid="purpose-chip"]');
+        const pop = await waitFor('[data-testid="purpose-chip-popover"]', 5000);
+        await snap('p53-purpose-popover-1280.png', '칩 팝오버(카드 4개, 지금 목적 골라져 있음)', [...(pop ? [] : ['팝오버가 열리지 않음']), ...((await checked('remote_investor')) === 'true' ? [] : ['지금 목적이 골라져 있지 않음'])]);
+        await evalJs(`document.querySelector('[data-testid="purpose-chip-popover"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`);
+        await prep(1280, stateWithPurpose('remote_investor', 'jeonse'), { firstVisitDismissed: true });
+        await open('/');
+        await click('[data-testid="my-conditions"]');
+        await waitFor('[data-testid="panel-group-loan"]');
+        await click('[data-testid="panel-group-loan"]');
+        const note = await waitFor('[data-testid="panel-loan-whatif-off"]', 5000);
+        const t = await text('[data-testid="panel-loan-whatif-off"]');
+        await snap('p53-blue-note-1280.png', `투자 경로(원정 투자자·전세 놓기)의 파랑 안내 한 줄: "${t}"`, note && t === PURPOSE_BLUE_NOTE ? [] : ['파랑 안내가 없거나 다름']);
+      });
+      await step('P53 목적 링크(purpose=move_up)로 첫 방문', async () => {
+        await prep(1280, null, { firstVisitDismissed: false });
+        const hash = conditionLinkUrl('', { 'listing.assetTypes': { value: ['apartment'], s: 'said' } }, { purpose: 'move_up' }).replace(/^\/?/, '');
+        await open(`/${hash}`);
+        const lp = await waitFor('[data-testid="link-fill"]');
+        await click('[data-testid="link-fill"]');
+        const ok = await waitFor('[data-testid="purpose-step"]');
+        await sleep(300);
+        await snap('p53-share-link-purpose-1280.png', 'purpose=move_up 링크로 첫 방문: 미리보기 [빈 칸만 채우기] 뒤 목적 단계에 "갈아타기 1주택자"가 미리 골라져 있음', [
+          ...(lp ? [] : ['링크 미리보기가 뜨지 않음']),
+          ...(ok ? [] : ['목적 단계가 뜨지 않음']),
+          ...((await checked('move_up')) === 'true' ? [] : ['갈아타기 1주택자가 미리 골라지지 않음']),
+        ]);
+      });
+      const bad = combos.filter((c) => c.problems.length);
+      const md = [
+        '# P53 목적 고르기 — 첫 방문 목적 단계·칩·팝오버·파랑 안내·목적 링크',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p53`)가 찍는다. 캡처는 docs/screens/p53-*.png(git에 넣음).',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...shots.map((x) => {
+          const c = combos.find((y) => y.state === x.file);
+          return `| ${x.file} | ${x.note} | ${c && c.problems.length ? `실패: ${c.problems.join(', ')}` : '통과'} |`;
+        }),
+        '',
+        `캡처 ${shots.length}/${PLANNED}장, 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'PURPOSE_P53.md'), md, mode);
+      tally.add('PURPOSE_P53.md', PLANNED, bad.length + Math.max(0, PLANNED - shots.length));
+      if (bad.length || shots.length < PLANNED) console.error(`P53 문제 ${bad.length}건, 캡처 ${shots.length}/${PLANNED}(docs/review/PURPOSE_P53.md)`);
+      else console.log(`P53 캡처 ${shots.length}장 통과`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

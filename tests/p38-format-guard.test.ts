@@ -39,11 +39,13 @@ describe('P38 A-2 verify 시간 표', () => {
       'check:secrets',
       'review:expected --check',
       'future:check',
+      // P53 4-3 목적별 규칙 틀 검사(10단계 — 합계 0.5+…+9.5 = 50.0)
+      'check:persona-rules',
     ]);
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    expect(t).toMatch(/\| 합계 \| 40\.5 \|/);
+    expect(t).toMatch(/\| 합계 \| 50\.0 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

@@ -13,12 +13,14 @@ import { listingUse } from '../../store/sections';
 import { setCondition, resetFieldToAuto, useConditionProfile } from '../../lib/conditionProfileStore';
 import { LOAN_WHATIF_COPY as C } from '../../lib/fitLegendCopy';
 import MoneyInput from '../form/MoneyInput';
+import { PURPOSE_BLUE_NOTE } from '../../lib/purposeCopy';
 
 export default function LoanWhatIf({ testId = 'loan-whatif', income = true }: { testId?: string; income?: boolean }) {
   const le = useAnalysisStore((s) => s.funding.loanEstimate ?? null);
   const loanCommon = useAnalysisStore((s) => s.loanCommon);
   const use = useAnalysisStore((s) => listingUse(s));
   const assetTypes = useAnalysisStore((s) => s.listing?.assetTypes ?? ['apartment']);
+  const purpose = useAnalysisStore((s) => s.purpose);
   const profile = useConditionProfile();
   const setSection = useAnalysisStore((s) => s.setSection);
   const fixedBasis = !!profile.fields['price.limit']?.locked;
@@ -26,10 +28,11 @@ export default function LoanWhatIf({ testId = 'loan-whatif', income = true }: { 
   const btn = (on: boolean) =>
     `whitespace-nowrap rounded-control border px-2 py-1 text-xs ${on ? 'border-primary-border bg-primary-soft-gradient font-semibold text-primary-ink' : 'border-border bg-white text-ink hover:bg-surface'}`;
 
+  // P53 2-4 원정 투자자면 같은 뜻의 안내를 목적 문구 한 줄로(두 줄이 나오지 않게). 판정은 그대로
   if (use !== 'live' || !assetTypes.includes('apartment'))
     return (
-      <p className="text-xs text-ink-sub" data-testid={`${testId}-off`}>
-        {C.notLive}
+      <p className="text-xs text-ink-sub" data-testid={`${testId}-off`} data-purpose-note={purpose === 'remote_investor' ? '1' : undefined}>
+        {purpose === 'remote_investor' ? PURPOSE_BLUE_NOTE : C.notLive}
       </p>
     );
   if (fixedBasis)

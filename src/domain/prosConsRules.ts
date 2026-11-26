@@ -210,5 +210,12 @@ export function prosConsOf(result: FitResult | null | undefined, facts: ProsCons
   return out;
 }
 
+/**
+ * P53 4-3 규칙 ID 전부(좋은 점·아쉬운 점·알아 둘 규칙 줄 키 = ProsConsLine.key): 가격·평형대·판정 가능한 선호 조건(pref.{id})·규제.
+ * data/rules/persona-rules.yaml(목적별 순서·설명, P54에서 채움)의 id와 1:1이어야 한다(npm run check:persona-rules).
+ * 판정 준비 중인 선호(judgeable false)는 줄이 생기지 않아(판정하지 않은 조건 이름만) 넣지 않는다.
+ */
+export const PROS_CONS_RULE_IDS: readonly string[] = ['price', 'band', ...PREFERENCES.filter((p) => p.judgeable).map((p) => `pref.${p.id}`), 'regulation'];
+
 /** 돈과 무관한 줄만(복사 글·MCP) */
 export const moneyFree = (ls: readonly ProsConsLine[]): ProsConsLine[] => ls.filter((l) => !l.money);

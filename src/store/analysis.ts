@@ -28,6 +28,7 @@ import { migrateProfileSources, type SourceMigration } from '../domain/condition
 import { LEGACY_PREF_IDS, currentPrefId, isLegacyPrefKey, strongerPrefEntry } from '../domain/legacyPrefs';
 import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
+import { DEFAULT_PURPOSE, normalizePurpose, type Purpose } from '../domain/purpose';
 import {
   addFavoriteTo,
   removeFavoriteFrom,
@@ -394,6 +395,16 @@ export interface AnalysisState extends AnalysisSections {
    * (첫 화면 묶음에 엔진·zod를 넣지 않으려고 store는 저장만 한다).
    */
   conditionProfile: ConditionProfile | null;
+  /**
+   * P53 D177 목적(분석 조건 — 화면 취향이 아님). 신호등 판정에 쓰지 않는다(D171). 기본 unset.
+   * 공유 링크·MCP 조건 링크로만 나간다(그 밖 어디로도 보내지 않음).
+   */
+  purpose: Purpose;
+  /** P53 D176 사용자가 활용 방식(listing.use)을 직접 고른 적이 있는가. 저장하되 링크로는 보내지 않는다 */
+  pathTouchedByUser: boolean;
+  /** 목적만 바꾼다(활용 방식 미리 고르기는 lib/purposeStore setPurposeWithPreselect) */
+  setPurpose: (p: Purpose) => void;
+  markPathTouched: () => void;
 }
 
 // P41 B-3: 기본값·읽기 도우미는 store/sections.ts(순수, 서버 함수도 씀)에 두고 여기서 다시 내보낸다
@@ -430,8 +441,17 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번) */
-export const ANALYSIS_STORE_VERSION = 14;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번). v15(P53 D177): 목적 purpose(옛 값은 unset)·pathTouchedByUser(옛 활용 방식이 기본값과 다르면 true) */
+export const ANALYSIS_STORE_VERSION = 15;
+
+/** P53 v14 → v15: 목적은 unset, 활용 방식이 기본값(실거주)과 다르면 사용자가 고른 것으로 본다. v15 이상은 형식만 정리(틀린 목적 → unset, 조용히) */
+export function migratePurposeV15(state: Loose, version: number): { purpose: Purpose; pathTouchedByUser: boolean } {
+  if (version < 15) {
+    const use = obj(state.listing).use;
+    return { purpose: DEFAULT_PURPOSE, pathTouchedByUser: typeof use === 'string' && use !== DEFAULT_USE };
+  }
+  return { purpose: normalizePurpose(state.purpose), pathTouchedByUser: state.pathTouchedByUser === true };
+}
 
 /** P40 v9 → v10 출처 옮기기 결과(개발 로그·테스트용). 알 수 없는 출처는 값을 지우지 않고 출처만 llm */
 export let lastSourceMigration: SourceMigration | null = null;
@@ -538,6 +558,7 @@ export function migrateAnalysisState(
     out.recent = (out.recent as Loose[]).map((r) => (r && typeof r === 'object' && r.sections && typeof r.sections === 'object' ? { ...r, sections: migrateStationSectionsV14(r.sections as Loose, false) } : r));
   return {
     ...out,
+    ...migratePurposeV15(out, version),
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
@@ -740,6 +761,12 @@ export const useAnalysisStore = create<AnalysisState>()(
       interestAsked: {},
       toggleInterestAsked: (complexKey, questionId) => set((s) => ({ interestAsked: toggleAskedIn(s.interestAsked, complexKey, questionId) })),
       conditionProfile: freshConditionProfile(),
+      purpose: DEFAULT_PURPOSE,
+      pathTouchedByUser: false,
+      setPurpose: (p) => set({ purpose: normalizePurpose(p), updatedAt: Date.now() }),
+      markPathTouched: () => {
+        if (!get().pathTouchedByUser) set({ pathTouchedByUser: true });
+      },
       toggleContact: (complexKey, brokerId) =>
         set((s) => ({
           contactPlan: toggleContactIn(s.contactPlan, complexKey, brokerId, new Date().toISOString()),
@@ -778,6 +805,8 @@ export const useAnalysisStore = create<AnalysisState>()(
         set((s) => ({
           [section]: { ...s[section], ...patch },
           updatedAt: Date.now(),
+          // P53 D176 활용 방식을 직접 바꾸면(설정 화면·질문 3개 등 자세히 입력) 그 뒤로 목적이 활용 방식을 미리 고르지 않는다
+          ...(section === 'listing' && 'use' in (patch as object) && (patch as Partial<ListingInput>).use !== s.listing.use ? { pathTouchedByUser: true } : {}),
         })),
       reset: () =>
         set({
@@ -786,6 +815,8 @@ export const useAnalysisStore = create<AnalysisState>()(
           updatedAt: Date.now(),
           nav: {},
           conditionProfile: freshConditionProfile(),
+          purpose: DEFAULT_PURPOSE,
+          pathTouchedByUser: false,
         }),
       saveRecent: (now = Date.now()) => {
         const s = get();
@@ -834,6 +865,8 @@ export const useAnalysisStore = create<AnalysisState>()(
         callLogs: s.callLogs,
         interestAsked: s.interestAsked,
         conditionProfile: s.conditionProfile,
+        purpose: s.purpose,
+        pathTouchedByUser: s.pathTouchedByUser,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>

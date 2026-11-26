@@ -12,4 +12,7 @@ export const MCP_BUNDLE_VERSION_P48 = '67a9aa633a23';
 export const MCP_BUNDLE_VERSION_P49 = 'cdc799871f56';
 /** P50a 커밋 상태(대표점만). P50c에서 묶음에 들어가는 src/config/mapStyles.ts(미래 모델이 가져옴)에 영역 상수가 더해져 원본 해시만 다시 바뀜(동작 같음) */
 export const MCP_BUNDLE_VERSION_P50A = '99fe8523a0c6';
-export const MCP_BUNDLE_VERSION = '291fc360ba07';
+/** P50~P52 묶음(P51·P51R·P51S·P52는 묶음을 바꾸지 않음) */
+export const MCP_BUNDLE_VERSION_P50 = '291fc360ba07';
+/** P53에서 다시 바뀌었다(build_condition_link 입력 purpose·도구 설명, 링크 해시 &purpose=, persona 규칙 ID 목록) */
+export const MCP_BUNDLE_VERSION = 'b65de527d087';

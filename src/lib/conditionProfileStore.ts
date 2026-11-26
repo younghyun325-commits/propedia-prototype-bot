@@ -48,6 +48,7 @@ export const newBatchId = (): string => {
   }
 };
 const nowIso = () => new Date().toISOString();
+const USE_KEY = 'listing.use';
 
 export const PROFILE_DAMAGED_MESSAGE = '저장된 조건 기록 일부를 읽지 못해 지금 입력값으로 다시 만들었어요';
 
@@ -187,7 +188,9 @@ export function applyConditionChanges(
   const normalized = normalize(r.profile, s, keys);
   // P40 규칙표: '해당 없음'·되돌림은 섹션 저장값이 없는 칸만 건드려(빈 칸 = 섹션 자동값) 섹션에는 쓸 것이 없다
   const d = applyDerive(normalized, { now, blank: blankOf(s, now) });
-  useAnalysisStore.setState({ ...s, conditionProfile: d.profile, updatedAt: Date.now() });
+  // P53 D176 사용자가(내가 고름·내가 말함) 활용 방식을 직접 바꾸면 그 뒤로 목적이 활용 방식을 미리 고르지 않는다(목적이 고른 묶음은 빼고)
+  const touched = via !== 'purpose' && via !== 'migration' && r.applied.some((c) => c.key === USE_KEY && (c.source === 'user' || c.source === 'said'));
+  useAnalysisStore.setState({ ...s, conditionProfile: d.profile, updatedAt: Date.now(), ...(touched ? { pathTouchedByUser: true } : {}) });
   return { batch: r.batch, appliedKeys: keys, suggestionKeys: r.suggestions.map((x) => x.key), derived: d.patches };
 }
 

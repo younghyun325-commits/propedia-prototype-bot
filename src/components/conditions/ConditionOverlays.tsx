@@ -23,9 +23,10 @@ import {
 import { NOTICE_MS } from '../../lib/useConditionCalc';
 import { runPasteFlow } from '../../lib/pasteFlow';
 import type { ParsedLink } from '../../domain/conditionLink';
-import { LINK_UNDO_MS, readLinkFromHash } from '../../lib/linkApply';
+import { LINK_UNDO_MS, readLinkFromHash, readPurposeFromUrl } from '../../lib/linkApply';
 import { LINK_COPY } from '../../lib/conditionCopy';
 import { revertConditionBatch } from '../../lib/conditionProfileStore';
+import { PURPOSE_CHANGED_TOAST, PURPOSE_TOAST_MS } from '../../lib/purposeCopy';
 
 const QuestionPopup = lazy(() => import('./QuestionPopup'));
 const ConditionPanel = lazy(() => import('./ConditionPanel'));
@@ -39,10 +40,13 @@ export default function ConditionOverlays() {
   const linkPreview = useConditionUi((s) => s.linkPreview);
   const undo = useConditionUi((s) => s.undo);
   const aiSheet = useConditionUi((s) => s.aiSheet);
+  const purposeToast = useConditionUi((s) => s.purposeToast);
 
   useEffect(() => {
     dropPanelFromUrlOnLoad();
     dropAiSheetFromUrlOnLoad();
+    // P53 목적만 든 주소(c= 없음)
+    readPurposeFromUrl();
     readLinkFromHash();
     const onHash = () => readLinkFromHash();
     window.addEventListener('hashchange', onHash);
@@ -83,8 +87,22 @@ export default function ConditionOverlays() {
     return () => clearTimeout(t);
   }, [notice]);
 
+  // P53 목적을 바꾼 뒤 알림 3초
+  useEffect(() => {
+    if (!purposeToast) return;
+    const t = setTimeout(() => {
+      if (useConditionUi.getState().purposeToast === purposeToast) useConditionUi.setState({ purposeToast: null });
+    }, PURPOSE_TOAST_MS);
+    return () => clearTimeout(t);
+  }, [purposeToast]);
+
   return (
     <>
+      {purposeToast && (
+        <div role="status" aria-live="polite" className="fixed left-1/2 top-16 z-40 -translate-x-1/2 rounded-control bg-primary-soft-gradient px-4 py-2 text-sm text-primary-ink shadow" data-testid="purpose-toast">
+          {PURPOSE_CHANGED_TOAST}
+        </div>
+      )}
       {notice && (
         <div role="status" aria-live="polite" className="fixed left-1/2 top-16 z-40 -translate-x-1/2 rounded-control bg-primary-soft-gradient px-4 py-2 text-sm text-primary-ink shadow" data-testid="paste-notice">
           {notice.text}
@@ -125,7 +143,7 @@ export default function ConditionOverlays() {
             }}
           />
         )}
-        {popup && <QuestionPopup key={popup.at} reason={popup.reason} />}
+        {popup && <QuestionPopup key={popup.at} reason={popup.reason} purpose={!!popup.purpose} />}
         {panel && <ConditionPanel />}
         {aiSheet && <AiFillSheet key={aiSheet.seq} />}
       </Suspense>

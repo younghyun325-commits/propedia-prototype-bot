@@ -11,6 +11,7 @@
  */
 import { CONDITION_DEFS, conditionDef, conditionLabel } from '../domain/conditionForm';
 import { readConditionLink, type LinkEntry, type LinkSource, type ParsedLink } from '../domain/conditionLink';
+import { readPurposeParam } from '../domain/purpose';
 import { dongNameOf } from '../domain/dongNames';
 import { LINK_COPY } from './conditionCopy';
 import { canOverwrite } from '../domain/conditionSources';
@@ -22,6 +23,8 @@ import { applyConditionChanges, ensureProfile } from './conditionProfileStore';
 import { fieldValueText } from './conditionChips';
 import { dropLinkHash, openLinkPreview, openQuestionPopup, showUndo, useConditionUi } from './conditionUiStore';
 import { useAnalysisStore } from '../store/analysis';
+import { useUiPrefs } from '../store/uiPrefs';
+import { setPurposeWithPreselect } from './purposeStore';
 
 export type ApplyMode = 'fill' | 'replace';
 export type RowOutcome = 'new' | 'changed' | 'kept';
@@ -134,6 +137,29 @@ export function readLinkFromHash(hash: string = typeof window === 'undefined' ? 
 }
 
 /**
+ * P53 3-2 조건 없이 목적만 든 주소(`#purpose=…`·`?purpose=…`, `c=` 없음)를 읽는다: 유효한 3종이면 저장값보다 먼저 적용하고
+ * 주소에서 지운다(replace). 틀린 값·unset은 무시(저장값 그대로)하고 지운다. `c=`가 있으면 링크 미리보기가 목적을 함께 다룬다.
+ * 적용했으면 그 목적을 돌려준다.
+ */
+export function readPurposeFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const { hash, search, pathname } = window.location;
+  if (/(^#|&)c=/.test(hash)) return null;
+  const has = (s: string) => /(?:^[#?]|&)purpose=/.test(s);
+  if (!has(hash) && !has(search)) return null;
+  const p = readPurposeParam(hash) ?? readPurposeParam(search);
+  if (p) setPurposeWithPreselect(p);
+  const strip = (s: string, lead: '#' | '?') => {
+    const q = new URLSearchParams(s.replace(/^[#?]/, ''));
+    q.delete('purpose');
+    const out = q.toString();
+    return out ? `${lead}${out}` : '';
+  };
+  window.history.replaceState(window.history.state, '', `${pathname}${strip(search, '?')}${strip(hash, '#')}`);
+  return p;
+}
+
+/**
  * P48 D129 링크·붙여넣기·연결 코드에 '역 가까움' 기준(m)이 있으면 섹션 preferences.stationM에 넣는다(칩 목록 값만 — 읽을 때 이미 거름).
  * 없으면 지금 기준 그대로. 조건 프로필 항목이 아니라 [되돌리기] 묶음에는 들어가지 않는다. 넣었으면 true.
  */
@@ -151,12 +177,15 @@ export function applyLinkConditions(link: ParsedLink, mode: ApplyMode): LinkAppl
   const p0 = ensureProfile();
   const changes = changesFor(link, p0, mode);
   const out = changes.length ? applyConditionChanges(changes, 'link') : null;
+  // P53 3-2 링크의 목적이 저장값보다 먼저(유효한 3종만 — 없거나 틀리면 저장값 그대로). 활용 방식 미리 고르기는 D176 규칙 그대로
+  if (link.purpose) setPurposeWithPreselect(link.purpose);
   const derived = out ? out.derived.filter((x) => !x.clear).length : 0;
   const remaining = pickQuestions(ensureProfile(), 3, { auto: true, skipped: useConditionUi.getState().skipped }).length;
   const batchId = out?.batch?.id ?? null;
   const inferred = changes.filter((c) => c.source === 'llm' && out?.appliedKeys.includes(c.key)).length;
   showUndo(linkAppliedText(out?.appliedKeys.length ?? 0, derived, inferred), batchId);
   const popupOpened = remaining > 0;
-  if (popupOpened) openQuestionPopup('paste', null);
+  // P53 첫 방문에 목적이 든 링크로 들어왔으면 팝업 맨 앞에 목적 단계(그 카드가 미리 골라져 있음 — 단계는 건너뛰지 않음)
+  if (popupOpened) openQuestionPopup('paste', null, { purpose: !!link.purpose && !useUiPrefs.getState().firstVisitDismissed });
   return { batchId, applied: out?.appliedKeys.length ?? 0, derived, remaining, popupOpened };
 }

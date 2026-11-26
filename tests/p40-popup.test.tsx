@@ -23,6 +23,7 @@ import { DERIVE_RULES } from '../src/domain/deriveConditions';
 import { POPUP_COPY } from '../src/lib/conditionCopy';
 import { budgetProblems, measureTextBudget } from '../scripts/review/text-budget';
 import { installFetch } from './helpers/smokeHarness';
+import { passPurposeStep } from './helpers/purposeStep';
 
 beforeEach(() => {
   localStorage.clear();
@@ -45,6 +46,12 @@ const renderDash = () =>
     </MemoryRouter>,
   );
 const popup = () => screen.findByTestId('question-popup', {}, { timeout: 10_000 });
+// P53: 첫 방문 자동 팝업은 맨 앞에 목적 단계가 있다('아직 안 정함'으로 지나가면 문항·번호는 P46 그대로)
+const firstPopup = async () => {
+  const p = await popup();
+  await passPurposeStep();
+  return p;
+};
 
 // P46 D111·D112: 첫 방문은 보유 자산(예산, 건너뛸 수 없음) → 활용 방식 2문항, 대출 문항 없음.
 const budgetQ = () => conditionDef('funding.totalAssetsMan')!.ask!.question;
@@ -52,7 +59,7 @@ const budgetQ = () => conditionDef('funding.totalAssetsMan')!.ask!.question;
 describe('P40 D-3 저절로 열리는 때', () => {
   it('첫 방문(조건 없음): 저절로 열림, 1/2(보유 자산 → 활용 방식), 질문·선택지 = conditionForm, 예산은 잘 모르겠어요 없음', async () => {
     renderDash();
-    const p = await popup();
+    const p = await firstPopup();
     expect(p.dataset.reason).toBe('first');
     expect(p.getAttribute('role')).toBe('dialog');
     expect(p.getAttribute('aria-modal')).toBe('true');
@@ -73,7 +80,7 @@ describe('P40 D-3 저절로 열리는 때', () => {
   });
   it('[나중에]로 닫으면 같은 세션에는 다시 저절로 열지 않고, 예산이 비어 있으면 새 세션에는 다시 연다(D111)', async () => {
     const { unmount } = renderDash();
-    await popup();
+    await firstPopup();
     fireEvent.click(screen.getByTestId('question-later'));
     await waitFor(() => expect(screen.queryByTestId('question-popup')).toBeNull());
     expect(useUiPrefs.getState().firstVisitDismissed).toBe(true);
@@ -110,7 +117,7 @@ describe('P40 D-3 저절로 열리는 때', () => {
 describe('P40 D-1·D-2 문항과 끝 화면', () => {
   it('답 → 다음 문항 → 끝 화면: 내가 답함 2 · 답에서 정함 0, [이전], [지도 보기]·[내 조건 전부 보기]', async () => {
     renderDash();
-    await popup();
+    await firstPopup();
     fireEvent.click(screen.getByTestId('question-option-r3'));
     await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/2'));
     expect(screen.getByTestId('question-title').textContent).toBe(conditionDef('listing.use')!.ask!.question);
@@ -136,7 +143,7 @@ describe('P40 D-1·D-2 문항과 끝 화면', () => {
   });
   it('직접 입력으로 예산을 넣을 수 있다(만 원, 0보다 커야 함)', async () => {
     renderDash();
-    await popup();
+    await firstPopup();
     const next = screen.getByTestId('question-manual-next') as HTMLButtonElement;
     expect(next.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(POPUP_COPY.manual), { target: { value: '85000' } });
@@ -147,7 +154,7 @@ describe('P40 D-1·D-2 문항과 끝 화면', () => {
   });
   it('분모는 줄기만 한다: 문항이 열린 사이 다른 곳에서 활용 방식을 정하면 2 → 1로 끝', async () => {
     renderDash();
-    await popup();
+    await firstPopup();
     expect(screen.getByTestId('question-popup').dataset.total).toBe('2');
     act(() => {
       setCondition('listing.use', 'jeonse', 'user');
@@ -158,7 +165,7 @@ describe('P40 D-1·D-2 문항과 끝 화면', () => {
   });
   it("'잘 모르겠어요'는 넘기고(다음 문항) — 예산을 넣었으면 끝 화면은 [지도 보기]", async () => {
     renderDash();
-    await popup();
+    await firstPopup();
     fireEvent.click(screen.getByTestId('question-option-r1'));
     await waitFor(() => expect(screen.getByTestId('question-progress').textContent).toBe('2/2'));
     fireEvent.click(screen.getByTestId('question-unknown'));

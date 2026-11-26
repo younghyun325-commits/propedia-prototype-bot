@@ -10,6 +10,8 @@ import { ASK_AI_COPY as C } from '../lib/prosConsCopy';
 import { STATION_PREF_ID } from '../config/station';
 import { dongNameOf } from './dongNames';
 import type { ProsConsLine } from './prosConsRules';
+import type { Purpose } from './purpose';
+import { purposeAskLine } from '../lib/purposeCopy';
 
 export const ASK_AI_MAX = 600;
 const TYPE_TEXT = { apartment: '아파트', officetel: '오피스텔' } as const;
@@ -43,15 +45,19 @@ export interface AskAiInput {
   facts: readonly Pick<ProsConsLine, 'text' | 'money' | 'must'>[];
   /** 조건 링크(돈 칸은 이미 빠짐). 없으면 넣지 않음 */
   link?: string | null;
+  /** P53 3-3 목적(unset·없음이면 줄 없음). 조건 줄 바로 아래 "내 목적: …" */
+  purpose?: Purpose | null;
 }
 
 /** 복사 글(600자 안). 사실 줄은 3~5줄 */
 export function askAiText(x: AskAiInput): string {
   const facts = x.facts.filter((f) => !f.money).slice(0, 5).map((f) => `- ${f.text}${f.must ? ' (꼭)' : ''}`);
+  const purposeLine = x.purpose ? purposeAskLine(x.purpose) : null;
   const build = (fs: string[], link: string | null | undefined) =>
     [
       C.head(x.name, x.dong, x.id),
       `${C.conditions}${x.conditions}`,
+      ...(purposeLine ? [purposeLine] : []),
       C.ask,
       ...(fs.length ? [C.factsLead, ...fs] : []),
       ...(link ? [`${C.linkLead}${link}`] : []),

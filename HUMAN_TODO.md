@@ -8,7 +8,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 
 - **누가**: 영현님(제품 판단·검토) / 전문가(세무·대출·법률) / 디자이너(Figma) / 개발(코드 작업이 필요한 결정 뒤 실행)
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
-- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)·H-55·H-56(P36)은 `data-src/release-gates.yaml`에 같은 번호로 있다(H-57은 P53에서 넣는다). 하나를 끝내면 여기서 체크하고 yaml에서
+- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)·H-55·H-56(P36)·H-57(P53)은 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
 - **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
   `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
@@ -100,7 +100,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       철거 목록(`demolish`, 철거 후보에서 사람이 옮김), 사업 단계 용어(`src/domain/projectStages.ts` — 법 개정으로 바뀔 수 있음), 고시 수집 절차가 원칙 5(자동 수집 없음)를 지키는지.
       미리보기는 결과 파일 모든 사업·도형에 검토 상태가 들어 있으면 막지 않는다("검토 전" 표시). 정식 공개 전 모두 검토 끝. `npm run future:check`가 남은 일을 보여 준다.
       — 누가: 영현님 · 어디서: [docs/data/FUTURE_PIPELINE.md](docs/data/FUTURE_PIPELINE.md)·[docs/plan/P36-future.md](docs/plan/P36-future.md) · 대략 30분(사업 하나)
-- [ ] **H-57 목적별 규칙 확인.** (P52 등록, 계획서 v5.2 3-4절의 "H-55") 목적별 규칙 파일(P53·P54에서 만듦)의 규칙마다 원문 링크를 보고 `verified: true`·`checked_on: 날짜`를 적는다.
+- [ ] **H-57 목적별 규칙 확인.** (P52 등록, 계획서 v5.2 3-4절의 "H-55") 목적별 규칙 파일(`data/rules/persona-rules.yaml` — P53 틀, P54에서 문장 채움)의 규칙마다 원문 링크를 보고 `verified: true`·`checked_on: 날짜`를 적는다.
       확인 전 규칙은 "확인 전" 배지를 달고 숫자(세율·기간·금액)를 숨긴다. 미리보기를 막는 관문이다(`check:release`가 막는 동작은 P53에서 넣음 — 지금은 문서에만).
       H-53(규제 원문 대조)과 겹치는 규칙이 많아 같은 날 보면 편하다. 먼저 **누가 확인할지**(영현님 직접 또는 맡길 전문가)를 P54 전까지 정한다.
       — 누가: 영현님 + 전문가 · 어디서: [docs/plan/V5_2_PLAN.md](docs/plan/V5_2_PLAN.md) 3-3·3-4절 · 대략 60분(담당 정하기는 10분)

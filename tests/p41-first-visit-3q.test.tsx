@@ -24,6 +24,7 @@ import { defaultsKept, pickQuestions } from '../src/domain/pickQuestions';
 import { POPUP_COPY } from '../src/lib/conditionCopy';
 import { budgetProblems, measureTextBudget } from '../scripts/review/text-budget';
 import { installFetch } from './helpers/smokeHarness';
+import { passPurposeStep } from './helpers/purposeStep';
 
 beforeEach(() => {
   localStorage.clear();
@@ -70,6 +71,8 @@ describe('P41 A-1 첫 방문 팝업', () => {
   it('1/2 보유 자산 → 2/2 활용 방식 → 끝 화면 기본값 줄(아파트 · 30평대)과 [바꾸기]', async () => {
     renderDash();
     const p = await popup();
+    // P53: 맨 앞 목적 단계('아직 안 정함' — 활용 방식을 바꾸지 않아 문항은 그대로)
+    await passPurposeStep();
     expect(p.dataset.reason).toBe('first');
     expect(screen.getByTestId('question-progress').textContent).toBe('1/2');
     expect(title()).toBe(conditionDef('funding.totalAssetsMan')!.ask!.question);

@@ -15,6 +15,7 @@ import { STATION_PREF_ID } from '../config/station';
 import { complexFacts, complexFactsForAi, countForEntries, dongOptions, type ComplexFacts, type FactsForAi, type LinkCountData, type LinkCountResult } from '../domain/linkCount';
 import { FACTS_FOR_AI_TOOL_LINE } from '../lib/prosConsCopy';
 import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
+import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../domain/purpose';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -51,6 +52,14 @@ export const FORM_GUIDE: readonly string[] = [
 /** P48 D129 역 기준 칸 설명 한 줄(링크·수 세기·보내기 도구) */
 export const STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 
+/**
+ * P53 4-1 build_condition_link의 목적(purpose) 설명(4문장 이하). 목적 4종의 뜻, 추측하지 말 것, 판정을 바꾸지 않음.
+ * 개수 세기(count_matching)·get_complex에는 목적을 넣지 않는다(D171 — 판정과 무관).
+ */
+export const PURPOSE_TOOL_LINE =
+  `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. ` +
+  '대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.';
+
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
 export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
   get_condition_form: {
@@ -61,7 +70,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   build_condition_link: {
     title: '조건 링크 만들기',
     description:
-      `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE}`,
+      `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE} ${PURPOSE_TOOL_LINE}`,
   },
   count_matching: {
     title: '조건으로 단지 수 세기',
@@ -93,7 +102,9 @@ const FieldInput = z.strictObject({
   why: z.string().max(1000).optional().describe('inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)'),
 });
 export const FieldsInputSchema = z.record(z.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, '항목이 너무 많아요');
-export const BjdInputSchema = z.string().regex(/^\d{10}$/, '법정동 코드는 숫자 10자리예요');
+/** P53 목적(선택, 4종). unset이면 링크에 넣지 않는다 */
+export const PurposeInputSchema = z.enum(PURPOSES).describe('사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요');
+export const BjdInputSchema =z.string().regex(/^\d{10}$/, '법정동 코드는 숫자 10자리예요');
 export const ComplexIdInputSchema = z.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, '단지 id 형식이 아니에요');
 
 export type FieldsInput = z.infer<typeof FieldsInputSchema>;
@@ -163,10 +174,12 @@ export const LINK_NOTE = '이 링크를 사용자에게 주세요. 사용자가 
 export const inferredText = (n: number): string => `AI가 추론한 항목 ${n}개(사용자가 앱에서 확인해요).`;
 export const countInferred = (entries: Readonly<Record<string, LinkEntry>>): number => Object.values(entries).filter((e) => e.s === 'llm').length;
 /** 자료 없이 답한다(P42 A-2) */
-export function buildConditionLink(fields: FieldsInput, origin: string): BuildLinkOut {
+export function buildConditionLink(fields: FieldsInput, origin: string, purpose?: Purpose): BuildLinkOut {
   const { entries, dropped, stationM } = fieldsToEntries(fields);
   const inferred = countInferred(entries);
-  return { link: conditionLinkUrl(origin, entries, { stationM }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
+  // P53 목적은 링크 해시 `&purpose=…`(unset이면 넣지 않음)
+  const p = purpose && purpose !== 'unset' ? { purpose } : {};
+  return { link: conditionLinkUrl(origin, entries, { stationM, ...p }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 
 // ── 도구 3: 단지 수 ──────────────────────────────

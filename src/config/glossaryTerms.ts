@@ -52,6 +52,10 @@ export const GLOSSARY_INDEX: readonly GlossaryIndexEntry[] = [
   { id: 'use-approval-date', term: '사용승인일', aka: ['준공일'], category: 'home', short: '다 지은 건물을 써도 된다고 구청 등이 승인한 날이에요.', review: 'draft' },
   { id: 'chopuma', term: '초품아', category: 'home', short: '단지 안이나 바로 옆에 초등학교가 있는 아파트를 부르는 말이에요.', review: 'draft' },
   { id: 'school-zone-map', term: '학구도', aka: ['통학구역'], category: 'home', short: '초등학교마다 다니는 아이들이 사는 범위를 그려 둔 지도예요.', review: 'draft' },
+  // P53 목적 3종(D169). 세금·대출 숫자는 넣지 않는다
+  { id: 'purpose-first-home', term: '무주택 실수요자', category: 'home', short: '지금 가진 집이 없고, 직접 들어가 살 집을 찾는 사람이에요.', review: 'draft' },
+  { id: 'purpose-move-up', term: '갈아타기 1주택자', category: 'home', short: '집이 1채 있고, 다른 집으로 옮기거나 더 넓은 집으로 가려는 사람이에요.', review: 'draft' },
+  { id: 'purpose-remote-investor', term: '원정 투자자', category: 'home', short: '다른 지역에 살면서, 직접 살기보다 투자 목적으로 집을 보는 사람이에요.', review: 'draft' },
   // ── 규제 ────────────────────────────────────────────
   { id: 'adjusted-area', term: '조정대상지역', category: 'regulation', short: '나라가 집값 흐름을 보고 대출·세금 규칙을 더 엄격하게 적용하는 지역이에요.', review: 'draft' },
   { id: 'speculation-zone', term: '투기과열지구', category: 'regulation', short: '투기가 몰릴 수 있다고 보고 조정대상지역보다 더 강한 규칙을 적용하는 지역이에요.', review: 'draft' },

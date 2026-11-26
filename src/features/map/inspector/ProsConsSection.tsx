@@ -147,6 +147,8 @@ function Body({ result, trace, facts, complexId, name, dongName }: { result: Fit
       dong: dongName ?? '',
       id: complexId,
       conditions: aiConditionSummary(profile, stationM ?? null),
+      // P53 3-3 목적 줄(unset이면 없음)
+      purpose: useAnalysisStore.getState().purpose,
       facts: [...moneyFree(pc.good), ...moneyFree(pc.short)],
       link: (() => {
         try {

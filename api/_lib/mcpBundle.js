@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 291fc360ba07177cb17beb4ea6d5c5ade9f899895a2f3d5ef50a3fd99ec401b0
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: b65de527d087b9b22297bbe229615869518dbf3fe5e2ac4e20e461bb06ce0514
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/stationLink.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -1030,6 +1030,33 @@ var STATION_FORM_FIELD = {
   hint: `'역 가까움'(pref.station_near)을 고를 때 역까지 기준 거리예요. 역 기준은 직선거리예요(걸어서 재는 거리가 아님). 비우면 ${STATION_DEFAULT_M}m로 봐요.`
 };
 
+// src/domain/purpose.ts
+var PURPOSES = ["first_home", "move_up", "remote_investor", "unset"];
+var SET_PURPOSES = ["first_home", "move_up", "remote_investor"];
+var PURPOSE_LABEL = {
+  first_home: "무주택 실수요자",
+  move_up: "갈아타기 1주택자",
+  remote_investor: "원정 투자자",
+  unset: "아직 안 정함"
+};
+var PURPOSE_DESC = {
+  first_home: "지금 집이 없고 직접 살 집을 찾아요",
+  move_up: "집이 1채 있고 옮기거나 넓히려 해요",
+  remote_investor: "다른 지역에 살면서 투자 목적으로 봐요",
+  unset: "나중에 정할게요"
+};
+var isPurpose = (x) => typeof x === "string" && PURPOSES.includes(x);
+var PURPOSE_PARAM = "purpose";
+function purposeHashSuffix(p) {
+  return isPurpose(p) && p !== "unset" ? `&${PURPOSE_PARAM}=${p}` : "";
+}
+function readPurposeParam(input) {
+  if (!input) return null;
+  const m2 = /(?:^|[#&?\s])purpose=([A-Za-z_]+)/.exec(input);
+  const v = m2?.[1];
+  return v && SET_PURPOSES.includes(v) ? v : null;
+}
+
 // src/domain/conditionLink.ts
 var LINK_HASH_KEY = "c";
 var LINK_VERSION = 2;
@@ -1169,7 +1196,8 @@ function encodeLink(entries, maxLen = LINK_MAX_LEN, extra = {}) {
 }
 function conditionLinkUrl(origin, entries, extra = {}) {
   const head = `${origin.replace(/\/+$/, "")}/#${LINK_HASH_KEY}=`;
-  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length, extra)}`;
+  const tail = purposeHashSuffix(extra.purpose);
+  return `${head}${encodeLink(entries, LINK_MAX_LEN - head.length - tail.length, extra)}${tail}`;
 }
 function acceptStation(out, raw) {
   const r = readStationValue(raw);
@@ -1215,7 +1243,13 @@ function acceptEntry(rawKey, value, s, out, rawWhy) {
 function readConditionLink(input) {
   if (!input || !input.trim()) return { ok: false, reason: "empty" };
   if (input.length > LINK_MAX_INPUT) return { ok: false, reason: "too_long" };
-  const payload = extractLinkPayload(input) ?? input.trim();
+  const r = readConditionLinkBody(input);
+  const purpose = readPurposeParam(input);
+  if (r.ok && purpose) r.link.purpose = purpose;
+  return r;
+}
+function readConditionLinkBody(input) {
+  const payload = extractLinkPayload(input) ?? input.trim().replace(/&purpose=[A-Za-z_]*$/, "");
   if (payload.startsWith(`${LINK_VERSION}.`)) {
     const json3 = b64urlDecode(payload.slice(2));
     if (json3 === null) return { ok: false, reason: "bad_format" };
@@ -4752,6 +4786,7 @@ function prosConsOf(result, facts) {
   out.short = sortLines(out.short);
   return out;
 }
+var PROS_CONS_RULE_IDS = ["price", "band", ...PREFERENCES.filter((p) => p.judgeable).map((p) => `pref.${p.id}`), "regulation"];
 var moneyFree = (ls) => ls.filter((l) => !l.money);
 
 // src/config/colors.ts
@@ -5178,6 +5213,7 @@ var FORM_GUIDE = [
   "사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요."
 ];
 var STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
+var PURPOSE_TOOL_LINE = `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. 대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.`;
 var TOOL_TEXT = {
   get_condition_form: {
     title: "조건 양식 보기",
@@ -5185,7 +5221,7 @@ var TOOL_TEXT = {
   },
   build_condition_link: {
     title: "조건 링크 만들기",
-    description: `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE}`
+    description: `채운 조건으로 프로피디아 조건 링크를 만들어요. 항목마다 basis("said" = 직접 말함, "inferred" = 대화·기억에서 추론)와 추론했으면 까닭 why(한 줄)를 함께 주세요. 사용자가 링크를 눌러야 앱에 들어가고, 앱에서 미리 보고 적용할지 정해요. 돈 정보는 받지 않고, 이 서버는 아무것도 저장하지 않아요. ${STATION_TOOL_LINE} ${PURPOSE_TOOL_LINE}`
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
@@ -5208,6 +5244,7 @@ var FieldInput = z5.strictObject({
   why: z5.string().max(1e3).optional().describe("inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)")
 });
 var FieldsInputSchema = z5.record(z5.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
+var PurposeInputSchema = z5.enum(PURPOSES).describe("사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요");
 var BjdInputSchema = z5.string().regex(/^\d{10}$/, "법정동 코드는 숫자 10자리예요");
 var ComplexIdInputSchema = z5.string().min(3).max(64).regex(/^(kapt:|aptseq:|OF-)[A-Za-z0-9:_-]+$/, "단지 id 형식이 아니에요");
 function fieldsToEntries(fields) {
@@ -5240,10 +5277,11 @@ function getConditionForm() {
 var LINK_NOTE = "이 링크를 사용자에게 주세요. 사용자가 눌러야 앱에서 미리 보고 적용할지 정해요.";
 var inferredText = (n) => `AI가 추론한 항목 ${n}개(사용자가 앱에서 확인해요).`;
 var countInferred = (entries) => Object.values(entries).filter((e) => e.s === "llm").length;
-function buildConditionLink(fields, origin) {
+function buildConditionLink(fields, origin, purpose) {
   const { entries, dropped, stationM } = fieldsToEntries(fields);
   const inferred = countInferred(entries);
-  return { link: conditionLinkUrl(origin, entries, { stationM }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
+  const p = purpose && purpose !== "unset" ? { purpose } : {};
+  return { link: conditionLinkUrl(origin, entries, { stationM, ...p }), filled: Object.keys(entries).length, inferred, dropped, note: `${LINK_NOTE} ${inferredText(inferred)}` };
 }
 var COUNT_FIRST_SENTENCE = "돈 정보는 앱에서 직접 넣어야 해서, 지금은 예산을 모르는 단지가 '확인이 필요해요'로 나와요. 앱에서 보유 자산·대출을 넣으면 달라져요.";
 var countMessage = (yellowByEmpty) => `${COUNT_FIRST_SENTENCE} 빈 칸 때문에 노랑이 된 수: ${yellowByEmpty.toLocaleString("ko-KR")}곳.`;
@@ -5730,7 +5768,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "291fc360ba07" : "dev";
+var MCP_BUNDLE_VERSION = true ? "b65de527d087" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -5799,8 +5837,8 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   });
   server.registerTool(
     "build_condition_link",
-    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema }, annotations: ro },
-    ({ fields }) => timed("build_condition_link", () => buildConditionLink(fields, origin))
+    { ...TOOL_TEXT.build_condition_link, inputSchema: { fields: FieldsInputSchema, purpose: PurposeInputSchema.optional() }, annotations: ro },
+    ({ fields, purpose }) => timed("build_condition_link", () => buildConditionLink(fields, origin, purpose))
   );
   server.registerTool(
     "count_matching",

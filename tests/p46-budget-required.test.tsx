@@ -30,6 +30,7 @@ import { BUDGET_QUESTION, conditionDef } from '../src/domain/conditionForm';
 import { BUDGET_AI_NOTE, BUDGET_BANNER_TEXT } from '../src/lib/conditionCopy';
 import { budgetProblems, measureTextBudget } from '../scripts/review/text-budget';
 import { installFetch } from './helpers/smokeHarness';
+import { passPurposeStep } from './helpers/purposeStep';
 
 beforeEach(() => {
   localStorage.clear();
@@ -64,6 +65,8 @@ describe('P46 A-1 세 길', () => {
   it('첫 방문: 첫 문항 = 예산, 잘 모르겠어요 없음, 구간 5개 + 직접 입력', async () => {
     renderDash();
     await popup();
+    // P53: 첫 방문은 목적 단계 다음이 예산(1단계 목적 → 2단계 예산)
+    await passPurposeStep();
     expect(title()).toBe(BUDGET_QUESTION);
     expect(BUDGET_QUESTION).toContain('집 사는 데 쓸 수 있는 돈(보유 자산 합계)');
     expect(screen.queryByTestId('question-unknown')).toBeNull();
@@ -122,6 +125,7 @@ describe('P46 A-2 닫았을 때', () => {
   it('닫으면 띠(닫기 없음, [넣기] = 예산 문항), 같은 세션 재오픈 없음, 새 세션 재오픈, 예산을 넣으면 띠 사라짐', async () => {
     const { unmount } = renderDash();
     await popup();
+    await passPurposeStep();
     fireEvent.click(screen.getByTestId('question-later'));
     await waitFor(() => expect(screen.queryByTestId('question-popup')).toBeNull());
     expect(budgetPopupClosedThisSession()).toBe(true);

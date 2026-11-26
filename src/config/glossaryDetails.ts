@@ -119,6 +119,19 @@ export const GLOSSARY_DETAILS: Readonly<Record<string, GlossaryDetail>> = {
     whyItMatters: '광고의 "평형"은 보통 공급면적이라, 전용면적 기준인 이 앱의 평형대와 다를 수 있어요.',
     related: ['exclusive-area', 'area-band'],
   },
+  // P53 목적 3종 — 목적은 맞는지 판정을 바꾸지 않고, 먼저 볼 규칙의 순서만 바꿔요
+  'purpose-first-home': {
+    whyItMatters: '이 목적을 고르면 직접 살 때 걸리는 규칙을 먼저 보여 줄 수 있어요. 맞는지 판정은 바뀌지 않아요.',
+    related: ['owner-occupy', 'residence-duty'],
+  },
+  'purpose-move-up': {
+    whyItMatters: '이미 집이 있으면 새 집을 살 때 걸리는 규칙이 달라질 수 있어요. 맞는지 판정은 바뀌지 않아요.',
+    related: ['owner-occupy', 'regulated-area'],
+  },
+  'purpose-remote-investor': {
+    whyItMatters: '직접 살지 않으면 전세·월세를 놓을 때 걸리는 규칙을 먼저 보게 돼요. 맞는지 판정은 바뀌지 않아요.',
+    related: ['jeonse', 'land-permit-zone'],
+  },
   'owner-occupy': {
     whyItMatters: '전세나 월세를 놓을 때와 필요한 돈, 대출 조건, 세금이 달라질 수 있어요.',
     related: ['jeonse', 'wolse', 'residence-duty'],

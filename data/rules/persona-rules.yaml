@@ -1,0 +1,79 @@
+# 목적별 규칙 순서·설명. 확인 관문 H-57.
+# verified:false 인 항목의 숫자(세율·기간·금액)는 화면에 보이지 않습니다.
+# P53: 틀만 만듭니다. order·my_case·sources는 P54에서 근거와 함께 채웁니다(원칙 6 — 지어 넣지 않음).
+# id는 코드의 규칙 ID(src/domain/prosConsRules.ts PROS_CONS_RULE_IDS)와 1:1이어야 합니다(npm run check:persona-rules).
+version: 1
+purposes: [first_home, move_up, remote_investor]
+rules:
+  - id: price
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: band
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.station_near
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.elementary
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.elementary_walk
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.middle_walk
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.academy
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.library
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.new_5y
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.semi_new_10y
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: pref.large_complex
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null
+  - id: regulation
+    order: {}
+    my_case: {}
+    sources: []
+    verified: false
+    checked_on: null

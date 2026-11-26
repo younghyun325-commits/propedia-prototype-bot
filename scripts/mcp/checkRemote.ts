@@ -4,7 +4,8 @@
  * 영현님이 push·배포한 뒤 한 줄로 돌린다. 네트워크를 쓰므로 verify에는 넣지 않는다.
  *
  * 순서: initialize → tools/list(도구 목록 = 이 저장소의 MCP_TOOL_NAMES) → send_conditions(있으면, 없는 코드로 한 번 — 꺼져 있으면 "아직 켜지지 않았어요",
- *       켜져 있으면 "코드를 찾지 못했어요") → get_condition_form → build_condition_link(시나리오 1) → count_matching(강남구 전체, 로컬 계산과 비교)
+ *       켜져 있으면 "코드를 찾지 못했어요") → get_condition_form → build_condition_link(시나리오 1) → (P53) build_condition_link(목적 원정 투자자 — 링크에 purpose=)
+ *       → count_matching(강남구 전체, 로컬 계산과 비교)
  *       → get_complex(은마) → GET /api/connect/status.
  * 단계마다 통과/실패와 쉬운 말 까닭을 표로 찍는다. 조건 값·코드·키를 출력하지 않는다(결과 숫자·도구 이름만).
  */
@@ -18,6 +19,7 @@ import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../
 import { MCP_TOOL_NAMES, countMatching, type FieldsInput } from '../../src/mcp/tools';
 import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDiagRow } from '../../src/mcp/data';
 import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
+import { PURPOSE_PARAM } from '../../src/domain/purpose';
 import { readLocalData } from './appCount';
 import { structured } from './inProcess';
 import fs from 'node:fs';
@@ -250,6 +252,19 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     });
   } catch (e) {
     push('build_condition_link(시나리오 1)', false, errText(e).slice(0, 160), errText(e));
+  }
+  // P53 4-2 목적: purpose 'remote_investor'로 부른 링크에 `purpose=remote_investor`가 들어 있어야 한다(옛 배포는 입력을 받지 않아 실패)
+  try {
+    const b = structured<{ link: string }>(await call('build_condition_link', { fields, purpose: 'remote_investor' }));
+    const ok = b.link.includes(`${PURPOSE_PARAM}=remote_investor`) && readConditionLink(b.link).ok;
+    rows.push({
+      step: 'build_condition_link(목적 원정 투자자)',
+      ok,
+      detail: ok ? '링크에 purpose=remote_investor 있음' : '링크에 purpose=remote_investor 없음',
+      hint: ok ? undefined : '배포가 옛 묶음이에요(P53 전) → 운영 bundleVersion이 바뀔 때까지 기다린 뒤 다시',
+    });
+  } catch (e) {
+    push('build_condition_link(목적 원정 투자자)', false, errText(e).slice(0, 160), errText(e));
   }
   try {
     const c = structured<{ counts: Record<string, number>; message?: string }>(await call('count_matching', { fields }));
