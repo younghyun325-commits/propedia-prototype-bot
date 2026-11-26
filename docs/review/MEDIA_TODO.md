@@ -8,14 +8,12 @@
 - 평면도: `npm run add:floorplan -- kapt:A13583507 84.43 https://www.applyhome.co.kr/… --title "○○ 입주자 모집공고" --org "한국부동산원 청약홈"`
 - 주소 목록을 Claude에게 주면 같은 도우미로 넣어 준다. 이미지는 내려받지 않는다(출처 카드만, link_only).
 
-## 조감도 기록이 없는 사업 4곳
+## 조감도 기록이 없는 사업 2곳
 
 | 사업 id | 이름 | 단계 | 찾는 곳 |
 |---|---|---|---|
-| apgujeong-6-1-hanyang7 | 한양7차아파트 재건축 | 정비계획 입안·주민공람 | 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "한양7차아파트 재건축" 검색 |
-| daechi-eunma | 은마아파트 재건축 | 정비구역 지정·정비계획 결정 | 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "은마아파트 재건축" 검색 |
-| dogok-gaepo-hanshin | 도곡개포한신 재건축 | 정비구역 지정·정비계획 결정 | 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "도곡개포한신 재건축" 검색 |
-| ilwon-daecheong-north-moatown | 대청마을 북측 모아타운 | 주민공람 | 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "대청마을 북측 모아타운" 검색 |
+| apgujeong-6-1-hanyang7 | 한양7차아파트 재건축 | 정비계획 입안·주민공람 | 공식 페이지 못 찾음(P57) · 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "한양7차아파트 재건축" 검색 |
+| ilwon-daecheong-north-moatown | 대청마을 북측 모아타운 | 주민공람 | 공식 페이지 못 찾음(P57) · 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "대청마을 북측 모아타운" 검색 |
 
 ## 평면도 기록이 없는 아파트 713곳
 

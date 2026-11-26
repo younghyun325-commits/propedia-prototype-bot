@@ -16,7 +16,12 @@ export const APPLYHOME_FROM_YEAR = 2007;
 export const APPLYHOME_TEXT = '청약홈 모집공고가 있을 수 있음';
 
 /** P57 4장에서 허용 도메인 안 공식 조감도 페이지를 찾아봤지만 못 찾은 사업(사업 id) */
-export const SEARCHED_NOT_FOUND: readonly string[] = [];
+export const SEARCHED_NOT_FOUND: readonly string[] = [
+  // 정비사업 정보몽땅 조감도 탭(단계 101·102·103)에 이미지 없음, 서울시·강남구 보도자료는 글만(2026-11-27 확인)
+  'apgujeong-6-1-hanyang7',
+  // 강남구 모아타운 게시판·서울시 소식에 조감도 이미지 없음(관리계획 공람 단계)
+  'ilwon-daecheong-north-moatown',
+];
 
 export interface GapProject {
   id: string;

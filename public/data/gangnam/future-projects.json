@@ -216,7 +216,21 @@
     "by": "영현",
     "on": "2026-11-21"
    },
-   "renderings": [],
+   "renderings": [
+    {
+     "id": "r-daechi-eunma-1",
+     "title": "조감도 :: 정비사업 정보몽땅(은마아파트 재건축정비사업 조합)",
+     "publisher": "서울특별시 정비사업 정보몽땅",
+     "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002017E89&stepSeCode=101&div=sceImage",
+     "date": null,
+     "rights": "link_only",
+     "image": null,
+     "permission_scope": null,
+     "caption_note": "용역사가 그린 초안이라 실제와 다를 수 있어요",
+     "added_by": "claude",
+     "confirmed": false
+    }
+   ],
    "demolish": [
     "b0000205367604440190700000000",
     "b0000205496454440707900000000",

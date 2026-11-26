@@ -176,6 +176,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       **P57부터(2026-11-27)**: 모을 곳 목록은 [docs/review/MEDIA_TODO.md](docs/review/MEDIA_TODO.md)(`npm run list:media-gaps`), 넣는 도우미 `npm run add:rendering -- <사업 id> <주소>`·`npm run add:floorplan -- <단지 id> <전용면적> <주소>`
       (자세히는 [GATES.md H-59](docs/review/GATES.md)). 평면도 기록 파일 `data-src/manual/floorplans.yaml`(Claude는 평면도를 찾아 넣지 않음, D200 — 청약홈 모집공고·단지 공식 홈페이지 주소를 모아 주면 넣어 줌).
       Claude가 넣은 확인 전 조감도는 링크를 열어 조감도가 실려 있으면 `confirmed: true`(건당 약 1분). 평면도는 모은 만큼(건당 약 2분).
+      지금 확인 전 조감도 **2건**(은마 `r-daechi-eunma-1` · 도곡개포한신 `r-dogok-gaepo-hanshin-1`, 둘 다 정비사업 정보몽땅 조감도 탭) — 약 2분.
 
 ## 3. 선택
 

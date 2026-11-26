@@ -846,6 +846,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **"더 알려 주기"**(D194, 질문·답 코드는 src/domain/purposeAnswers.ts 한 곳, 화면 inspector/PurposeFollowUp.tsx — "나에게 중요한 것" 맨 아래, 탭 목적의 질문 2개, 바로 저장, [지우기], 미래 연·월 불가): 분석 store `purposeAnswers`(목적별, **persist v16**),
   **이 기기에만 — 공유 링크·조건 프로필·주소에 넣지 않고 판정·경로·칩을 바꾸지 않는다**. 답에 맞는 문장은 persona-rules.yaml `my_case_variants`(D196, 첫 맞는 항목, "내 답 반영", 문장 11개, 확인 전 — check:persona-rules가 키·값·겹침·숫자(집 세는 말 허용) 검사).
   바깥(D195)은 범주 답만: 복사 글 "내 답: …"(연·월은 "지금 집 산 시점: 입력함"), MCP get_complex `answers`(지금 집 산 때는 entered | unknown만, `variant_applied`). 용어 '세대'(termMatch가 "세대수"·"n세대"는 건너뜀). H-57 확인 대상 총 39문장. `REVIEW_ONLY=p56` → docs/review/SUMMARY_P56.md.
+- (P57, D197~D201) **조감도·평면도 = 권리 3단계·같은 검사**(src/domain/media.ts 한 곳 — 도메인 목록·면적 맞춤·거리 글·주변 조감도 고르기, 앱·검사·도우미·MCP 공용). 평면도 기록 `data-src/manual/floorplans.yaml`(스키마·검사 scripts/media/floorplans.ts — link_only + 이미지 실패,
+  kogl_1·permission 이미지·sha256 필수, permission 허락 기록, 전용면적은 평형 줄과 ±0.5㎡, https, 중복 금지) → `npm run build:floorplans`(predev·prebuild) → public/data/gangnam/complex-floorplans.json('평형 정보'를 펼칠 때만 받음, 첫 화면 0). 검사 `npm run check:media`(조감도 + 평면도, verify 마지막 단계).
+  조감도 기록에 `added_by`(younghyun | claude)·`confirmed`·`found_on`, date는 null 가능, **Claude 기록은 confirmed: false + 허용 도메인(CLAUDE_RENDERING_DOMAINS)만**, 확인 전 기록은 미리보기를 새로 막지 않음(D199). 결과는 사업 파일 renderings 목록 + renderings.yaml project가 그 사업인 기록.
+  **평면도는 Claude가 찾아 넣지 않는다**(D200). 등록 도우미 `npm run add:rendering -- <사업 id> <주소>`·`add:floorplan -- <단지 id> <전용면적> <주소>`(scripts/media/add.ts — yaml 문서 API로 주석 유지, 네트워크 없음, 포털·중개 사이트 거절·비공식 경고, 끝나면 check:media),
+  빈 곳 목록 `npm run list:media-gaps` → docs/review/MEDIA_TODO.md(커밋, verify 밖). 화면: 공통 출처 카드 components/media/SourceCard.tsx(기관·제목·날짜 미상·[원문에서 보기 ↗]·이미지 안 싣는 까닭·초안 문장·확인 전), 사업 카드 조감도(link_only = 출처 카드),
+  단지 카드 "계획대로 되면" 안 맨 아래 "주변 사업 조감도"(D201 — 구역 안·1km 안, 기록 있는 사업만, 최대 3개, 거리 순, "구역 안"/"약 n m(직선)" 100m 반올림, 접힌 카드 200자 그대로), '평형 정보' 줄 [평면도](기록 있을 때만).
+  MCP get_complex `facts_for_ai.media {floorplans, nearby_renderings}`(링크만, 늘) + 도구 설명 "조감도는 계획 초안이라…". 동 단위 고시 근거는 그 동 고시 링크만(P56 보충). `REVIEW_ONLY=p57` → docs/review/MEDIA_P57.md(평면도 캡처는 실행기가 결과 JSON만 검사용 가짜 기록으로 바꿈).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1378,7 +1385,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P54 목적별 "나에게 중요한 것"(규제 규칙 쪼개기·목적별 순서·숫자 없는 문장 초안·한 줄 요약 틀·카드 목적 탭), MCP purpose_view, 복사 글 규칙 줄, P53 비교 단지 수 확인** ← 완료(2026-11-26, 결정 D172·D180~D184, H-57이 미리보기를 막기 시작)
 - **P55 목적별 "살펴볼 유형" 칩(허가구역 밖·정비사업·오피스텔, 개수·0곳 처리), 경매 안내 카드(링크만), type-lenses.yaml(H-57), MCP 조건** ← 완료(2026-11-26, 결정 D185~D189)
 - **P56 카드 맨 위 목적 요약·2문장째·동 단위 고시 규칙·브이월드 재시도·운영 캡처 도구 + 목적별 "더 알려 주기"(이 기기에만)·답에 따른 문장(H-57)·MCP answers** ← 완료(2026-11-27, 결정 D190~D196, persist v16)
-- 다음(V5_2_PLAN.md): P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
+- **P57 조감도·평면도(평면도 기록 체계·check:media·등록 도우미·빈 곳 목록·출처 카드·주변 사업 조감도·평면도 버튼·MCP media) + 공식 조감도 출처 2건(확인 전)** ← 완료(2026-11-27, 결정 D197~D201)
+- 다음(V5_2_PLAN.md): P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2240,3 +2248,14 @@ persona-rules.yaml my_case_variants 11개(지시 3-2 표 그대로) + 스키마�
 끝: 테스트 424파일/3,580(1 건너뜀, 커밋 2 새 8파일 30번 반복 실패 0 · 커밋 1 새 7파일도 30번 0), lint 0/29, verify 커밋 1 3번(178.6·180.1·175.6초)·커밋 2 3번(190.6·185.7·180.8초), review:screens 커밋 1 653·커밋 2 657단계 모두 단계 예외 0 · 검사 실패 0,
 p56-fit-answers-unchanged 비교 2,357곳 = 대상 2,357곳, size 591.73 → 592.95(커밋 1) → 596.73KB, bundleVersion 4eb41c6bc7a2 → 11de6810fafc(커밋 1) → dcd454667e81, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-57. 결정 D190~D196. 보고 docs/screens/review/REPORT_P56.md.
 편집 규칙: 저장소 파일을 편집 도구 밖 방법으로 고친 것 0건(측정 글만 scratchpad에, 코드 파일 없음).
+
+**2026-11-27 · P57** — 조감도·평면도. 무인 실행. 시작: 29c798f(= origin/main = origin/v3-mcp), 시작 수치 테스트 424파일/3,580 · size 596.75KB(첫 화면 113.00) · bundleVersion dcd454667e81 · mcp:check-remote 12단계 · 카드 글자 최대 194자(은마 25억).
+조사: 조감도 기록 data-src/manual/renderings.yaml(빈 목록 `[]`, 권리 검사 scripts/future/validate.ts, 결과 future-projects.json renderings, 화면 FutureCard RenderingsBody, 관문 H-55 권리·H-59 출처 모으기). 사업 4곳 모두 강남구(그리는 사업 2 — 한양7차·은마, 자료 대기 2 — 도곡개포한신·대청마을 모아타운).
+평형 줄 = complex-areas.json areas[].m2(㎡, 소수 둘째 자리), 그리는 곳 components/area/AreaInfoBody. 단지 ↔ 사업 거리는 planOutlook(구역 안·1km, P49)을 그대로 씀.
+커밋 1 ec37956(push·운영 반영): P56 보충(동 단위 고시 근거는 그 동 고시 링크만 — 대치·일원 카드가 압구정 D5 공고를 가리키던 것), 평면도 기록 체계·check:media(verify)·build:floorplans·등록 도우미·list:media-gaps·출처 카드·주변 사업 조감도·평면도 버튼·MCP media·용어 조감도·평면도,
+check-remote 13단계(은마 media = 로컬). 화면 검사 실행기가 평면도 결과 JSON만 검사용 가짜 기록으로 바꿔 [평면도] 캡처(실제 파일에는 가짜 기록 없음).
+커밋 2: Claude가 찾은 공식 조감도 출처 2건(정비사업 정보몽땅 조감도 탭 — 은마 cafeId 680100002017E89 · 도곡개포한신 680100002001v60, 페이지를 열어 "조감도 이미지"를 확인하고 사업 개요 탭으로 조합 이름 대조, link_only·confirmed false·date null).
+은마 기록은 지도 사업 카드와 단지 카드 "주변 사업 조감도"(구역 안)에 보이고, 도곡개포한신은 사업이 자료 대기라 화면에 아직 없다. 못 찾음: 한양7차(조감도 탭 단계 101·102·103 모두 이미지 없음)·모아타운(조감도 없음) → MEDIA_TODO.md.
+기대값을 고친 기존 테스트: p35-verify-steps·p38-format-guard(verify 11단계), p37-renderings-ui(link_only가 공통 출처 카드), p49-mcp-facts·p54-mcp-purpose-view(facts_for_ai에 media, 은마 동 단위 고시 근거 없음), p56-dong-notice(근거는 그 동 링크만), helpers/mcpBundleVersion, future:fixture 결과 파일(조감도 칸 2개 더함).
+끝: 테스트 435파일/3,617(1 건너뜀, 새 11파일 30번 반복 실패 0), verify 커밋 1 3번(175.1·166.7·167.1초), review:screens 커밋 1 661단계 0·0, size 596.75 → 597.46KB(첫 화면 113.00 → 112.98 — 증가 0, 같은 방식으로 P56 커밋을 임시 작업 트리에서 빌드해 잼),
+bundleVersion dcd454667e81 → a9bbaac87095. 결정 D197~D201. 보고 docs/screens/review/REPORT_P57.md. 편집 규칙: 저장소 파일을 편집 도구 밖 방법으로 고친 것 0건.
