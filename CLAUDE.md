@@ -831,6 +831,14 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   unset이면 요약 없음·옛 순서(토지거래허가부터 UNSET_ORDER)·문장 없음·안내 한 줄. "내 AI에게 물어보기"는 **카드 탭 목적**으로 "내 목적" + "이 목적에서 먼저 볼 규칙: a, b, c"(돈 값 없음).
   MCP get_complex 입력 `purpose`(선택 4종) → `facts_for_ai.purpose_view {purpose, summary_template_id, ordered_rules(해당만·최대 9개·my_case·verified·sources), note}`, 없거나 unset이면 P53 응답 그대로. 계산은 tools.ts(linkCount.ts는 목적을 읽지 않음 — p53-fit-unchanged 정적 검사).
   화면 검사 `REVIEW_ONLY=p54` → docs/review/IMPORTANT_P54.md, 캡처 docs/screens/p54-*.png(은마 세 장 비교 p54-card-eunma-3up.png, 실제 미래 사업 자료 키로).
+- (P55, D185~D189, V5_2_PLAN 6장) **유형 칩 3개 = P47 선호 조건 칩과 같은 방식**(config/preferences.ts 분류 'type': `outside_land_permit` 토지거래허가구역 밖 · `in_redevelopment` 정비사업 진행 단지 · `officetel_only` 오피스텔).
+  저장 conditions.preferences(모양 그대로 → **persist v15 유지**)·링크 짧은 키 p{id}·MCP 조건 칸(count_matching·build_condition_link 설명에 칩 뜻 + "오피스텔이 업무용인지 주거용인지는 이 데이터로 알 수 없습니다.")·충족률·신호등(P47 규칙)이 같다.
+  **판정은 engine/typeLens.ts — P54 해당 여부를 그대로**: 신호등 규제 입력의 토지거래허가 상태(FitRegulationInput.landPermit, P30 landPermitStatus) · 대표점(complex-points.json) × 계획 사업 구역(planOutlook → insideProjectOf, domain/typeLensData `typeLensDataOf`) · 집 종류.
+  자료 없음·대표점 없음 → 판단 못 함. 앱은 정비사업 칩을 골랐을 때만 대표점·미래 사업 자료를 받는다(lib/typeLensStore). 다른 조건 없는 개수: 허가구역 밖 218(오피스텔) · 정비사업 2 · 오피스텔 218(0곳 칩 없음).
+  조건 패널 목적 칩 바로 아래 components/conditions/TypeLensSection: "{목적} 목적에서 규칙이 다르게 적용되는 유형"(D186 `PURPOSE_LENS_GROUPS` — 원정 투자자 3개·갈아타기 정비사업·무주택·unset 없음, **목적은 칩을 켜지 않음**), 칩 옆 "N곳"(순위 아님),
+  접힌 "왜 다른가요?"(data/rules/type-lenses.yaml 문장·확인 전·근거 보기), 접힌 "더 보기"(나머지 칩·숨은 켜진 칩 "켜진 조건 n개"), 0곳 칩은 흐리게 + "지금 데이터의 강남구 단지 중에는 이 유형이 없어요."(D187),
+  경매 안내 카드(D188 — courtauction.go.kr 주소만·새 탭·목록 없음, 원정·갈아타기는 묶음 아래, 그 밖은 더 보기 안). 유형 칩은 패널 줄(itemRows)에서 뺀다. 단지 카드 "나에게 중요한 것"의 토지거래허가·정비사업 항목에 "이 유형만 보기"(칩 켜고 패널 열기), 오피스텔 카드에 "업무용인지 주거용인지는 이 자료로 알 수 없어요."
+  **type-lenses.yaml**(D189, 숫자 없음·확인 전) → build:persona-rules가 public/data/type-lenses.json도 만들고, check:persona-rules·H-57(check:release)이 두 파일을 함께 본다(courtauction.go.kr는 auction_card만). 화면 검사 `REVIEW_ONLY=p55` → docs/review/TYPES_P55.md.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1361,7 +1369,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P52 지도 멀리 보기 정리(유리 상자·빨강/회색 숨김·범례 스위치)·회색 점선·브이월드 키 진단 도구(vworld:diag)·WMS 중계 도메인 규칙 통일** ← 완료(2026-11-26, 결정 D166~D168·D173~D175, 새 관문 번호 H-57·H-58(문서만))
 - **P53 목적 고르기 기초(첫 방문 목적 단계·목적 칩·persist v15·공유 링크·MCP 목적 입력·persona-rules 틀·H-57 검사) + vworld:diag 결론 보완** ← 완료(2026-11-26, 결정 D169~D171·D176~D179, 관문 H-57 release-gates에 등록)
 - **P54 목적별 "나에게 중요한 것"(규제 규칙 쪼개기·목적별 순서·숫자 없는 문장 초안·한 줄 요약 틀·카드 목적 탭), MCP purpose_view, 복사 글 규칙 줄, P53 비교 단지 수 확인** ← 완료(2026-11-26, 결정 D172·D180~D184, H-57이 미리보기를 막기 시작)
-- 다음(V5_2_PLAN.md): P55 목적별 "살펴볼 유형" · P56 더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
+- **P55 목적별 "살펴볼 유형" 칩(허가구역 밖·정비사업·오피스텔, 개수·0곳 처리), 경매 안내 카드(링크만), type-lenses.yaml(H-57), MCP 조건** ← 완료(2026-11-26, 결정 D185~D189)
+- 다음(V5_2_PLAN.md): P56 P54 보완·더 알려 주기 · P57 조감도·평면도 · P58 공시지가 · P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2199,3 +2208,15 @@ p53-mcp-purpose(get_complex purpose 받음)·p51r-unchanged(src/mcp/data.ts 제�
 끝: 테스트 399파일/3,482(1 건너뜀, 새 12파일 + 고친 p53 1파일 30번 반복 실패 0 — 66개 × 30), lint 0/29, verify 커밋 1 상태 3번 통과(171.2·170.5·165.3초, 부하 1.0~1.3코어 — 그 전 2묶음은 persona-rules.json을 git에 넣기 전이라 p42e 실패),
 review:screens 642단계 · 단계 예외 0 · 검사 실패 0(P54 8건·캡처 8장, 실제 미래 사업 자료 키로 — 가상 예시 빌드라 처음에는 은마 정비사업이 안 나옴), 은마 흐름 카드 interest-flow 175 → 181/200자,
 size 588.97KB(+2.46), bundleVersion b65de527d087 → b3347061eeb5, check:release --preview 막힘 H-07·H-12·H-52·H-53·H-57(H-57은 D182로 새로 막음 — 예상). 결정 D172·D180~D184. 보고 docs/screens/review/REPORT_P54.md.
+
+**2026-11-26 · P55** — 목적별 "살펴볼 유형" 칩·경매 안내 카드·type-lenses.yaml·MCP 조건. 무인 실행. 시작: f1689c7(= origin/main = origin/v3-mcp), 작업 트리 깨끗, P54 커밋 2개·REPORT_P54.md 있음.
+시작 수치 테스트 399파일/3,482(1 건너뜀) · size 588.97KB · bundleVersion b3347061eeb5 · mcp:check-remote 10단계 가운데 4.81초 · persist v15 · 단지 931(아파트 713·오피스텔 218).
+조사: P47 칩 = PREFERENCES 항목(judgeable) → 조건 칸 pref.{id}(fields.ts·conditionForm·링크 SHORT_KEYS p{id}·MCP 양식 모두 이 목록에서 자동), 저장 conditions.preferences 문자열 배열(코드 목록 검사 없음), 판정 fit.ts prefInputs('꼭' fail 빨강·'있으면 좋음' fail 노랑·판단 못 함 + '꼭' 노랑), 충족률은 FitResult 줄을 셈.
+P54 해당 여부: reg_land_permit = 신호등 규제 줄(토지거래허가 상태 applies·unknown), reg_redevelopment = planOutlook 구역 안. 조건 패널에는 "더 보기"가 없어 새로 만듦(목적 칩 바로 아래).
+개수(다른 조건 없이 맞음·안 맞음·판단 못 함): 허가구역 밖 218·712·1(PNU 없는 아파트) · 정비사업 2·860·69(대표점 없음) · 오피스텔 218·713·0 — 0곳 칩 없음.
+구현(커밋 1 be6bda5): engine/typeLens.ts(판정)·domain/typeLensData.ts(대표점 × 사업 구역, 개수, 목적별 묶음 표)·lib/typeLensStore(정비사업 칩을 고를 때만 자료)·FitRegulationInput.landPermit·FitData.typeLens, insideProjectOf를 planOutlook.ts로 옮김(purposeView는 다시 내보냄 — countData·linkCount가 'purpose' 글을 담지 않게),
+components/conditions/TypeLensSection(묶음·왜 다른가요?·더 보기·경매 카드·0곳), itemRows에서 유형 칩 줄 뺌, 카드 "이 유형만 보기"·오피스텔 한 줄, type-lenses.yaml + build/check 확장 + check:release H-57, MCP 설명 줄, check-remote 11단계(오피스텔 칩 = 로컬·오피스텔만 고른 결과와 빨강 아님 수 같음),
+용어 3개(토지거래허가구역 밖·정비사업 진행 단지·경매), DECISIONS D185~D189, GATES H-57·H-58, HUMAN_TODO H-57·H-58. persona-rules.yaml에 pref 3개(순서 19~21, 문장 없음).
+기대값을 고친 기존 테스트 10파일: preferences.test·p47-preferences(판정 가능 12개·유형 판정 함수), p40-condition-form 스냅숏(항목 3개), p40-panel(유형 칩은 줄이 아니라 묶음), p50·p51·p51r-unchanged(fit.ts 제외 이유), p53-persona-rules·p54-persona-order·p54-rule-split(규칙 수 12 → 15), helpers/mcpBundleVersion.
+끝: 테스트 410파일/3,515(1 건너뜀, 새 11파일 33개 30번 반복 실패 0), lint 0/29, verify 3번 통과(176.9·164.6·171.7초), review:screens 648단계 · 단계 예외 0 · 검사 실패 0(P55 6단계·캡처 8장 — 0곳 칩 캡처는 해당 칩이 없어 찍지 않음),
+p55-fit-purpose-unchanged 비교 2,357곳 = 대상 2,357곳, size 591.73KB(+2.76 — 조건 패널 묶음 +1.56), bundleVersion b3347061eeb5 → 4eb41c6bc7a2. 결정 D185~D189. 보고 docs/screens/review/REPORT_P55.md.

@@ -29,23 +29,23 @@
 | 상태 | 영역 | 글자 | 이름 글자 |
 |---|---|---:|---:|
 | 추론 미리보기 900×1 | link-preview | 110 | 115 |
-| 패널 추론 까닭 900×1 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 900×1 | condition-panel | 86 | 100 |
 | 추론 미리보기 900×1.125 | link-preview | 110 | 115 |
-| 패널 추론 까닭 900×1.125 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 900×1.125 | condition-panel | 86 | 100 |
 | 추론 미리보기 900×1.25 | link-preview | 110 | 115 |
-| 패널 추론 까닭 900×1.25 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 900×1.25 | condition-panel | 86 | 100 |
 | 추론 미리보기 1280×1 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1280×1 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1280×1 | condition-panel | 86 | 100 |
 | 추론 미리보기 1280×1.125 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1280×1.125 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1280×1.125 | condition-panel | 86 | 100 |
 | 추론 미리보기 1280×1.25 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1280×1.25 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1280×1.25 | condition-panel | 86 | 100 |
 | 추론 미리보기 1440×1 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1440×1 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1440×1 | condition-panel | 86 | 100 |
 | 추론 미리보기 1440×1.125 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1440×1.125 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1440×1.125 | condition-panel | 86 | 100 |
 | 추론 미리보기 1440×1.25 | link-preview | 110 | 115 |
-| 패널 추론 까닭 1440×1.25 | condition-panel | 83 | 99 |
+| 패널 추론 까닭 1440×1.25 | condition-panel | 86 | 100 |
 
 ## 캡처
 

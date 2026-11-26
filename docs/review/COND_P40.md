@@ -39,31 +39,31 @@
 |---|---|---:|---:|---:|
 | 팝업 문항 900×1 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 900×1 | question-popup | 40 | 20 | 120 |
-| 패널 900×1 | condition-panel | 67 | 57 | 200 |
+| 패널 900×1 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 900×1.125 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 900×1.125 | question-popup | 40 | 20 | 120 |
-| 패널 900×1.125 | condition-panel | 67 | 57 | 200 |
+| 패널 900×1.125 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 900×1.25 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 900×1.25 | question-popup | 40 | 20 | 120 |
-| 패널 900×1.25 | condition-panel | 67 | 57 | 200 |
+| 패널 900×1.25 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1280×1 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1280×1 | question-popup | 40 | 20 | 120 |
-| 패널 1280×1 | condition-panel | 67 | 57 | 200 |
+| 패널 1280×1 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1280×1.125 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1280×1.125 | question-popup | 40 | 20 | 120 |
-| 패널 1280×1.125 | condition-panel | 67 | 57 | 200 |
+| 패널 1280×1.125 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1280×1.25 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1280×1.25 | question-popup | 40 | 20 | 120 |
-| 패널 1280×1.25 | condition-panel | 67 | 57 | 200 |
+| 패널 1280×1.25 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1440×1 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1440×1 | question-popup | 40 | 20 | 120 |
-| 패널 1440×1 | condition-panel | 67 | 57 | 200 |
+| 패널 1440×1 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1440×1.125 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1440×1.125 | question-popup | 40 | 20 | 120 |
-| 패널 1440×1.125 | condition-panel | 67 | 57 | 200 |
+| 패널 1440×1.125 | condition-panel | 70 | 58 | 200 |
 | 팝업 문항 1440×1.25 | question-popup | 73 | 3 | 120 |
 | 팝업 끝 화면 1440×1.25 | question-popup | 40 | 20 | 120 |
-| 패널 1440×1.25 | condition-panel | 67 | 57 | 200 |
+| 패널 1440×1.25 | condition-panel | 70 | 58 | 200 |
 
 ## 캡처
 
