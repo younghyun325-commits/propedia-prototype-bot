@@ -5,7 +5,6 @@
  */
 import type { Plugin } from 'vite';
 import { readEnvFile } from '../lib/env';
-import { getPublicOrigin } from '../../api/_lib/origin';
 import { createWmsHandler, WMS_CACHE_ERROR, WMS_PATH } from '../../api/_lib/wmsRelay';
 
 export const WMS_DEV_PLUGIN = 'propedia-wms-middleware';
@@ -15,7 +14,8 @@ export function wmsDevPlugin(): Plugin {
   const handler = createWmsHandler({
     fetch: (url, init) => fetch(url, init),
     key: () => env().VWORLD_WMTS_KEY ?? process.env.VWORLD_WMTS_KEY,
-    domain: () => (env().VWORLD_DOMAIN ?? process.env.VWORLD_DOMAIN ?? '').trim() || getPublicOrigin('link'),
+    // P52 D175: 없으면 운영 주소(api/_lib/vworldDomain.ts — 필지 조회와 같은 규칙)
+    domain: () => env().VWORLD_DOMAIN ?? process.env.VWORLD_DOMAIN,
   });
   return {
     name: WMS_DEV_PLUGIN,

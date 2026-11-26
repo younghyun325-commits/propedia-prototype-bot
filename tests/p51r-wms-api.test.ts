@@ -37,6 +37,8 @@ describe('P51R /api/wms 성공', () => {
       'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
       'x-propedia-region': expect.any(String),
       'x-propedia-build': expect.any(String),
+      // P52 D175: domain 출처(env | origin)만 — 값은 없음(tests/p52-vworld-domain)
+      'x-propedia-domain-source': expect.any(String),
     });
     expect(WMS_CACHE_OK).toBe(r.headers['Cache-Control']);
     expect(Array.from(r.body as Uint8Array)).toEqual(Array.from(PNG));
@@ -118,8 +120,9 @@ describe('P51R 함수 파일', () => {
   it('api/wms.ts: VWORLD_WMTS_KEY(새 환경 변수 없음)·운영 주소 도메인·저장 없음', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../api/wms.ts'), 'utf8');
     expect(src).toContain('process.env.VWORLD_WMTS_KEY');
-    expect(src).toContain("getPublicOrigin('link')");
-    expect([...src.matchAll(/process\.env\.(\w+)/g)].map((m) => m[1])).toEqual(['VWORLD_WMTS_KEY']);
+    // P52 D175: 도메인은 필지 조회와 같은 규칙(VWORLD_DOMAIN → 없으면 운영 주소, api/_lib/vworldDomain.ts). 새 환경 변수는 없다(VWORLD_DOMAIN은 P14부터)
+    expect(src).toContain('resolveVworldDomain');
+    expect([...new Set([...src.matchAll(/process\.env\.(\w+)/g)].map((m) => m[1]))]).toEqual(['VWORLD_WMTS_KEY', 'VWORLD_DOMAIN']);
     const relay = fs.readFileSync(path.resolve(__dirname, '../api/_lib/wmsRelay.ts'), 'utf8');
     expect(relay).not.toMatch(/writeFile|new Map\(|Redis|upstash|caches\./i);
   });

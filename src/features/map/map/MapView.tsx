@@ -1065,7 +1065,6 @@ export default function MapView({ insets }: { insets: Insets }) {
     map.setFilter(APP_CX_PILL_LAYER, pillSpec.filter as never)
     map.setLayoutProperty(APP_CX_PILL_LAYER, 'visibility', pillSpec.visible ? 'visible' : 'none')
     if (map.getLayer(APP_CX_CLUSTER_LAYER)) map.setLayoutProperty(APP_CX_CLUSTER_LAYER, 'visibility', pillSpec.visible ? 'none' : 'visible')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, pillSpec, style])
   // P50 영역으로 그린 단지가 바뀌면 배지·이름 자리를 다시 고른다
   useEffect(() => {

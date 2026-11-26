@@ -10,8 +10,8 @@
  * - 호출 제한: 같은 IP 1초 1회·1분 30회. 넘으면 429 "잠시 뒤 다시 눌러 주세요".
  * - 응답·오류에 키·요청 주소를 넣지 않는다. land.errors에는 오류 종류(HTTP 코드·결과 코드)만.
  */
-import { getPublicOrigin } from './origin.js';
 import { serverHeaders, serverRegion, upstreamHeaders, type UpstreamDiag } from './upstreamDiag.js';
+import { cleanEnv, domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
 import {
   GANGNAM_BJD,
   getLand,
@@ -150,8 +150,9 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
   const log = deps.log ?? ((line: string) => console.warn(line));
 
   async function handle(q: URLSearchParams, ip: string): Promise<Reply> {
-    // P51S D162 모든 응답에 지역·빌드 헤더(본문 모양은 그대로)
-    const H = { ...HEADERS, ...serverHeaders(env()) };
+    // P51S D162 모든 응답에 지역·빌드 헤더(본문 모양은 그대로). P52 D175 domain 출처(env | origin)만 — 값은 넣지 않는다
+    const dom = resolveVworldDomain(deps.domain());
+    const H = { ...HEADERS, ...serverHeaders(env()), ...domainSourceHeaders(dom.source) };
     const t = now();
     if (!limiter.allow(ip || 'unknown', t)) return { status: 429, body: empty('rate_limited', RATE_LIMIT_MESSAGE), headers: { ...H, 'Retry-After': '1' } };
     const c = checkQuery(q);
@@ -162,8 +163,8 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
     if (hit) return { status: 200, body: hit.land ? { ...hit, land: { ...hit.land, from_cache: true, cache: 'memory' } } : hit, headers: H };
 
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
-    // domain = 키에 등록한 서비스 URL(원본과 같이 VWORLD_DOMAIN, 없으면 운영 주소 — P42f getPublicOrigin('link'))
-    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: cleanEnv(deps.domain()) || getPublicOrigin('link'), signal: deadline };
+    // domain = 키에 등록한 서비스 URL(VWORLD_DOMAIN, 없으면 운영 주소) — P52 D175 WMS 중계와 같은 함수(api/_lib/vworldDomain.ts)
+    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: dom.domain, signal: deadline };
     let parcel: ParcelResult;
     try {
       parcel = c.kind === 'pnu' ? await parcelByPnu(c.pnu, vctx, allowed) : await parcelAt(c.lat, c.lon, vctx, allowed);
@@ -197,13 +198,8 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
   return { handle, cache, limiter };
 }
 
-/** 환경변수 값 정리(원본 env_key: 따옴표·공백·'이름=' 접두어 떼기). 값은 어디에도 출력하지 않는다 */
-export function cleanEnv(v: string | undefined | null): string {
-  let x = (v ?? '').trim();
-  const m = /^[A-Z_]+=/.exec(x);
-  if (m) x = x.slice(m[0].length);
-  return x.trim().replace(/^['"]|['"]$/g, '').trim();
-}
+/** 환경변수 값 정리 — P52에서 api/_lib/vworldDomain.ts로 옮김(같은 함수를 다시 내보낸다) */
+export { cleanEnv };
 
 /** 요청 IP(x-forwarded-for 첫 값 → x-real-ip → 소켓). 로그에 남기지 않는다 */
 export function clientIp(get: (h: string) => string | null | undefined, socket?: string | null): string {

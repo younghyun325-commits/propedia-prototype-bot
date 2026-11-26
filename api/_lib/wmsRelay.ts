@@ -9,6 +9,7 @@
  */
 import { buildVworldWmsUrl, checkWmsRequest, type WmsRejectReason } from './wmsGuard.js';
 import { serverHeaders, serverRegion, upstreamHeaders, upstreamHint, type UpstreamDiag } from './upstreamDiag.js';
+import { domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
 
 export const WMS_PATH = '/api/wms';
 /** 브이월드 요청 시간 제한(필지 조회 전체 시간 제한과 같은 8초 — parcelAt.ts TOTAL_TIMEOUT_MS) */
@@ -32,7 +33,8 @@ export type WmsFetch = (url: string, init: { signal: AbortSignal }) => Promise<W
 export interface WmsDeps {
   fetch: WmsFetch;
   key: () => string | null | undefined;
-  domain: () => string;
+  /** P52 D175 VWORLD_DOMAIN 원래 값(없으면 운영 주소 — api/_lib/vworldDomain.ts resolveVworldDomain, 필지 조회와 같은 규칙) */
+  domain: () => string | null | undefined;
   log?: (line: string) => void;
   timeoutMs?: number;
   /** 진단 헤더용 환경(VERCEL_REGION·VERCEL_GIT_COMMIT_SHA). 없으면 process.env */
@@ -67,25 +69,27 @@ export function createWmsHandler(deps: WmsDeps) {
   const log = deps.log ?? ((line: string) => console.warn(line));
   const env = () => (deps.env ? deps.env() : undefined);
   /** 502 + 진단 헤더 + 로그 한 줄(좌표·키·도메인 없음) */
+  /** 지역·빌드 + P52 D175 domain 출처(값은 넣지 않음) */
+  const base = (): Record<string, string> => ({ ...serverHeaders(env()), ...domainSourceHeaders(resolveVworldDomain(deps.domain()).source) });
   const fail = (layer: string, reason: WmsUpstreamReason, d: UpstreamDiag): WmsResult => {
     log(`wms layer=${layer} status=${d.status} hint=${d.hint} region=${serverRegion(env())}`);
-    return json(502, reason, WMS_CACHE_ERROR, { ...serverHeaders(env()), ...upstreamHeaders(d) });
+    return json(502, reason, WMS_CACHE_ERROR, { ...base(), ...upstreamHeaders(d) });
   };
   return {
     async handle(params: URLSearchParams): Promise<WmsResult> {
       const g = checkWmsRequest(params);
-      if (!g.ok) return json(400, g.reason, WMS_CACHE_REJECT, serverHeaders(env()));
+      if (!g.ok) return json(400, g.reason, WMS_CACHE_REJECT, base());
       const key = (deps.key() ?? '').trim();
       // 키가 없으면 브이월드를 부르지 않는다(upstream-status skipped)
       if (!key) return fail(g.layer, 'incorrect_key', { status: 'skipped', type: 'none', hint: 'incorrect_key' });
-      const url = buildVworldWmsUrl(g, key, deps.domain());
+      const url = buildVworldWmsUrl(g, key, resolveVworldDomain(deps.domain()).domain);
       try {
         const r = await deps.fetch(url, { signal: AbortSignal.timeout(deps.timeoutMs ?? WMS_TIMEOUT_MS) });
         const body = new Uint8Array(await r.arrayBuffer());
         const rawCt = r.headers.get('content-type');
         const ct = (rawCt ?? '').toLowerCase();
         if (r.status >= 200 && r.status < 300 && ct.startsWith('image/png') && isPng(body) && body.length <= WMS_MAX_BYTES) {
-          return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK, ...serverHeaders(env()) }, body };
+          return { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': WMS_CACHE_OK, ...base() }, body };
         }
         const hint = upstreamHint(body);
         const reason: WmsUpstreamReason = hint === 'foreign_blocked' ? 'foreign_blocked' : upstreamReason(body);

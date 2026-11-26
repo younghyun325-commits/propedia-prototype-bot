@@ -803,6 +803,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P52 D173) **회색 영역 = 무늬 없음 · 아주 옅은 회색 채움(0.18) · 같은 굵기 점선 테두리 `[2, 1.5]`**(config/fitPatterns.ts `GRAY_AREA`·`hasPattern`, 흰 받침선 그대로, 회색 핀 ? 그대로). 범례 견본(PatternSwatch)도 점선 + 옅은 채움. 다른 네 무늬는 P51S 그대로.
 - (P52) 번호: 계획서 v5.2의 새 관문 "H-55·H-56"은 이 저장소에서 **H-57(목적별 규칙 확인, 미리보기 막음 — 문서에만, release-gates·check:release는 P53)·H-58(경매 정보, 기록만)**. 조감도·평면도 출처 주소 모으기는 H-59.
   화면 검사 `REVIEW_ONLY=p52` → docs/review/FAR_P52.md(고치기 전 측정 `P52_PHASE=before` → docs/review/far-p52-before.json), 캡처 docs/screens/p52-*.png(git에 넣음).
+- (P52 D174·D175) **브이월드 `domain` 값은 api/_lib/vworldDomain.ts `resolveVworldDomain` 한 곳**(WMS 중계·필지 조회·개발 미들웨어 공용): `VWORLD_DOMAIN`이 비어 있지 않으면 그 값, 없으면 `getPublicOrigin('link')`.
+  새 환경 변수 없음. 응답에는 값이 아니라 출처만 `x-propedia-domain-source: env | origin`(두 함수 모든 응답). `cleanEnv`도 이 파일(parcelAt.ts는 다시 내보냄).
+  키 문제를 코드로 우회하지 않는다. 키 설정을 바꾼 뒤 확인은 **`npm run vworld:diag [-- <운영 주소>]`**(scripts/map/vworldDiag.ts, verify·자동 반복 밖): 로컬 .env.local 키(같으면 한 번) × 도메인 변형 4 ×
+  WMS 그림·2D 데이터 API × 3번(300ms 간격, 최대 48번) + 운영 /api/wms 3종·/api/parcel-at 은마 → 표 + 정해진 결론 문장 하나(`CONCLUSIONS`, 위쪽 우선). 키는 앞 4글자만.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1090,6 +1094,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run mcp:smoke`                 | P41 원격 MCP를 포트 없이 SDK 클라이언트로 한 바퀴(도구 목록·양식·링크·다시 읽기·count_matching = 앱 숫자·get_complex, P42 연결 코드 발급 → send_conditions → 받기). verify에 넣지 않음 |
 | `npm run mcp:check-remote -- <주소>` | P42 배포 뒤 확인: initialize → 도구 목록 → send_conditions(조건 0개) → 양식 → 링크 → count_matching = 로컬 → get_complex → /api/connect/status 표(까닭 포함). 네트워크, verify에 넣지 않음 |
 | `npm run basemap:check -- <주소>`   | P42f 배경 지도·3D 조건 진단(네트워크, verify 밖). P51R WMS 단계: 그 주소의 `/api/wms`로 세 레이어 그림 1장씩(통과·도메인 미등록·키 틀림·거절·브이월드 오류·시간 초과, 캐시 헤더 표시) + 거절 시험 3가지(강남 밖·허용 안 된 레이어·큰 크기 → 400). 로컬 개발 서버 주소로도 돈다 |
+| `npm run vworld:diag -- <주소>`      | P52 브이월드 키 진단(네트워크, verify 밖): 로컬 직접 시험(키 × 도메인 변형 4 × WMS·2D 데이터 API × 3번) + 운영 /api/wms·/api/parcel-at 표, 끝에 결론 문장 하나. 키 값은 앞 4글자만 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |

@@ -41,6 +41,8 @@ describe('P51S parcel-at 성공', () => {
       'Cache-Control': 'no-store',
       'x-propedia-region': 'icn1',
       'x-propedia-build': '1234567',
+      // P52 D175: domain 출처만(값 없음)
+      'x-propedia-domain-source': 'env',
     });
     for (const k of UP) expect(r.headers[k]).toBeUndefined();
     expect(logs).toEqual([]);

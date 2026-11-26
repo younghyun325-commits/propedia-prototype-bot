@@ -49,6 +49,7 @@
     "mcp:smoke": "tsx scripts/mcp/smoke.ts",
     "mcp:check-remote": "tsx scripts/mcp/checkRemote.ts",
     "basemap:check": "node scripts/check-basemap.mjs",
+    "vworld:diag": "tsx scripts/map/vworldDiag.ts",
     "size:report": "tsx scripts/review/size-report.ts",
     "build:officetels": "tsx scripts/build-officetels.ts",
     "build:officetel-estimates": "tsx scripts/estimate/build-officetels.ts",
