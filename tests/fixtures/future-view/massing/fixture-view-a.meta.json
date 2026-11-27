@@ -1,0 +1,14 @@
+{
+  "project": "fixture-view-a",
+  "transform": "similarity",
+  "rms_m": 0.01,
+  "rms_similarity_m": 0.01,
+  "residuals_m": [
+    0.01,
+    0.01,
+    0.01,
+    0.01,
+    0
+  ],
+  "coverage": 0.187
+}

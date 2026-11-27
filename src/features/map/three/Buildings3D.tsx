@@ -46,17 +46,19 @@ export interface Buildings3DProps {
   onSlow: () => void
   /** P37 B-3 계획 보기의 철거 건물 id(사람이 확인한 demolish만, 지금 보기면 빈 목록). 지금 건물 레이어 4개에서 빼고 bld-demolish로 흐리게 */
   demolish?: readonly string[]
+  /** P60 계획 보기에서 아예 숨길 지금 건물 id(계획 모형이 있는 사업의 구역 안 건물 — 흐리게가 아니라 뺌) */
+  hidden?: readonly string[]
 }
 
 const NO_IDS: readonly string[] = []
 
-export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow, demolish = NO_IDS }: Buildings3DProps) {
+export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow, demolish = NO_IDS, hidden = NO_IDS }: Buildings3DProps) {
   const byDong = useRef(new Map<string, BuildingFC>())
   const merged = useRef<MergedBuildings | null>(null)
   const timing = useRef(false)
-  const stateRef = useRef({ active, bjd, complexId, demolish })
-  stateRef.current = { active, bjd, complexId, demolish }
-  const demolishKey = demolish.join(',')
+  const stateRef = useRef({ active, bjd, complexId, demolish, hidden })
+  stateRef.current = { active, bjd, complexId, demolish, hidden }
+  const demolishKey = `${demolish.join(',')}|${hidden.join(',')}`
   const colorMode = useUiPrefs((s) => s.mapColorMode)
   const fitMap = useFitStore(selectComplexFitMap)
   const ageMap = useAgeStore(selectComplexAgeMap)
@@ -93,7 +95,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
       }
       const before = BLD_BEFORE.find((id) => map.getLayer(id))
       // P37: 지금 건물 → 철거 표시(bld-demolish) → 미래 덩어리 순서. 철거 id가 있으면 지금 건물 레이어 필터에서 뺀다
-      const filters = dongFilters(st.bjd, st.demolish)
+      const filters = dongFilters(st.bjd, [...st.demolish, ...st.hidden])
       for (const spec of [...buildingLayers(st.bjd, st.complexId), demolishLayer(st.demolish)]) {
         if (map.getLayer(spec.id)) continue
         const f = filters[spec.id]
@@ -195,7 +197,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     const map = getMap()
     if (!loaded || !map || !bjd) return
     const ids = stateRef.current.demolish
-    for (const [id, f] of Object.entries(dongFilters(bjd, ids))) if (map.getLayer(id)) map.setFilter(id, f as never)
+    for (const [id, f] of Object.entries(dongFilters(bjd, [...ids, ...stateRef.current.hidden]))) if (map.getLayer(id)) map.setFilter(id, f as never)
     if (map.getLayer(BLD_DEMOLISH)) {
       map.setFilter(BLD_DEMOLISH, demolishFilter(ids) as never)
       // 철거 표시는 3D + 계획 보기(철거 id가 있을 때)만
@@ -223,6 +225,8 @@ export interface PopupState {
   x: number
   y: number
   props: BuildingFeatureProps
+  /** P60 계획 모형 동을 눌렀을 때 글("101동 · 약 49층 (고시)") — 있으면 지금 건물 글 대신 이것만 */
+  massingText?: string
 }
 
 /** E-1 일반 건물 정보 카드(인스펙터가 아니라 작은 팝업). 단지 건물은 MapView가 인스펙터로 연다 */
@@ -239,14 +243,16 @@ export function BuildingPopup({
   area?: { w: number; h: number; insets: { top: number; right: number; bottom: number; left: number } }
 }) {
   const rules = useRules()
-  const t = buildingPopupText(popup.props, rules.status === 'ready' ? rules.data.rules : null, asOf)
+  const t = popup.massingText
+    ? { text: popup.massingText, rules: [] }
+    : buildingPopupText(popup.props, rules.status === 'ready' ? rules.data.rules : null, asOf)
   const pos = popupPosition(popup, area)
   return (
     <GlassPanel
       role="dialog"
       aria-label="건물 정보"
       data-testid="building-popup"
-      data-basis={popup.props.height_basis}
+      data-basis={popup.massingText ? 'massing' : popup.props.height_basis}
       className="absolute flex max-w-xs items-start gap-2 px-3 py-2 text-xs"
       style={{ left: pos.left, top: pos.top, borderRadius: 10 }}
     >

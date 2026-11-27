@@ -333,7 +333,9 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    // P60 계획 모형도 같은 출처 정적 파일(/data/massing/)만 받는다
+    expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/future/massing.ts'), 'utf8')).not.toMatch(/https?:\/\//);
     // P51R D157 WMS 시험 그림도 같은 출처 /api/wms 한 장뿐(브이월드 주소 없음)
     expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/map/wmsProbe.ts'), 'utf8')).not.toMatch(/https?:\/\//);
     // P50 D-6: 단지 영역 파일도 같은 출처 정적 파일(/data/gangnam/complex-footprints·complex-parcels)만 받는다

@@ -14,3 +14,5 @@ export function futureFixtureOn(mode: string, env: Readonly<Record<string, strin
 /** 가상 자료 원본(npm run future:fixture가 만듦)과 dist-review/data/gangnam/에 넣는 파일 */
 export const FUTURE_FIXTURE_SRC_DIR = path.join('tests', 'fixtures', 'future-view', 'out');
 export const FUTURE_FIXTURE_FILES = ['future-projects.fixture.json', 'future-buildings.fixture.geojson', 'gosi-feed-inbox.fixture.json'] as const;
+/** P60 가상 계획 모형(npm run build:massing -- --fixture가 만듦) → dist-review/data/massing/ */
+export const MASSING_FIXTURE_SRC_DIR = path.join('tests', 'fixtures', 'future-view', 'out', 'massing');

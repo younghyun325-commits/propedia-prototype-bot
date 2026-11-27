@@ -18,7 +18,7 @@ import { useMapStore } from '../state/useMapStore'
 import { Badge } from '../inspector/parts'
 import { docByGosiNo, evidenceItemForDoc, gosiPlainLoader, pageImageUrl, pagesManifestLoader } from '../../../lib/pageImage'
 import { FIXTURE_BANNER, FLOOR_HEIGHT_RULE_KEY, FUTURE_NOTICE, NEARBY_BASIS, NEARBY_M, PRECISION_HELP, PRECISION_LABEL, futureFixtureMode } from './ids'
-import { drawableProjects, futureForExisting, nearbyFutureProjects, pageLink, stageLine } from './model'
+import { MASSING_COPY, drawableProjects, futureForExisting, nearbyFutureProjects, pageLink, stageLine } from './model'
 import {
   DRAFT_NOTE_FALLBACK, NOT_IN_GOSI, PENDING_LINE, coreStats, fmtNum, numberCount, numberRows, relatedGosi, renderingsSummary, sectionSummary, statSub,
   type FloorRule,
@@ -283,6 +283,7 @@ export function FutureProjectCard({ id }: { id: string }) {
           <Badge text={p.review.status} tone={p.review.status === '검토 전' ? 'warn' : 'muted'} testId="future-review" />
         </div>
       </header>
+      <MassingNote project={p.id} />
       <CoreStats p={p} />
       <Accordion title="단계" summary={`지금: ${p.stage}`} testId="future-acc-stage">
         <StageLine p={p} />
@@ -305,6 +306,38 @@ export function FutureProjectCard({ id }: { id: string }) {
   )
 }
 
+/**
+ * P60 계획 모형이 있으면(받았으면) 카드에 한 묶음: '추정·확인 전' 배지(확인 전) · "계획 도면을 보고 만든 추정 모형이에요. 실제와 다를 수 있어요." · 출처 링크.
+ * 모형이 없으면(LOD0 육면체) 아무것도 그리지 않는다.
+ */
+export function MassingNote({ project }: { project: string }) {
+  const m = useMapStore((s) => s.massing[project])
+  if (!m) return null
+  return (
+    <div className="space-y-1 rounded-lg bg-white/70 p-2 text-xs" data-testid="massing-note" data-lod={m.lod} data-confirmed={m.confirmed ? '1' : '0'}>
+      <p className="flex flex-wrap items-center gap-1.5">
+        {!m.confirmed && <Badge text={MASSING_COPY.badge} tone="warn" testId="massing-badge" />}
+        <span data-testid="massing-note-text">{MASSING_COPY.cardNote}</span>
+      </p>
+      <p className="text-ink-muted" data-testid="massing-sources">
+        {MASSING_COPY.sourcesTitle}:{' '}
+        {m.sources.map((s, i) => (
+          <span key={s.id} data-role="name">
+            {i > 0 && ' · '}
+            {s.url ? (
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline" data-testid="massing-source-link">
+                {s.title}
+              </a>
+            ) : (
+              s.title
+            )}
+          </span>
+        ))}
+      </p>
+    </div>
+  )
+}
+
 /** 지금 지도 사업 카드의 '미래 모습' 섹션(같은 곳) 또는 자료 대기 한 줄. 해당 없으면 아무것도 그리지 않음 */
 export function FutureSection({ featureId }: { featureId: string }) {
   const key = useMapStore((s) => s.projectKeys[featureId])
@@ -324,6 +357,7 @@ export function FutureSection({ featureId }: { featureId: string }) {
     <div className="mb-2" data-testid="future-section-wrap">
       <Accordion key={open ? 'open' : 'closed'} title="미래 모습" summary={sectionSummary(p)} defaultOpen={open} testId="future-section">
         <div className="space-y-2">
+          <MassingNote project={p.id} />
           <CoreStats p={p} />
           <NumbersTable p={p} rule={rule} />
           {p.renderings.length > 0 && <RenderingsBody items={p.renderings} />}

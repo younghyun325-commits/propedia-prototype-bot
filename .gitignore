@@ -38,6 +38,9 @@ docs/screens/review/*.md
 docs/screens/prod/
 # P59F 1 브이월드 진단 응답 본문(키는 가림, 그래도 git에 넣지 않는다)
 docs/review/vworld-diagnosis/
+# P60 계획 모형: 원본 배치도·조감도 그림은 저장소·운영에 올리지 않는다(출처 주소만 기록), 겹쳐 보기 HTML은 로컬 확인용
+data-src/manual/massing/_sources/
+docs/review/massing-overlay/
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
 

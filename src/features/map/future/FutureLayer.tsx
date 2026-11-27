@@ -6,14 +6,30 @@
  * - FutureLegendRows: 범례 '미래(계획)'·'철거 예정' 두 줄(계획 보기일 때만, 견본 = 지도 상수).
  * 철거될 지금 건물 흐리게는 Buildings3D(demolish 속성)가 한다.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type * as maplibregl from 'maplibre-gl'
 import { Marker } from 'react-map-gl/maplibre'
 import { FUTURE_STYLE, dashPx } from '../../../config/mapStyles'
 import RuleMark from '../../../components/RuleMark'
+import type { MassingIndex } from '../../../data/massing'
+import { useMapStore } from '../state/useMapStore'
 import { FLOOR_HEIGHT_RULE_KEY, FUTURE_LAYERS, FUTURE_SOURCE, LEGEND_DEMOLISH, LEGEND_FUTURE, legendFutureNote, type FutureView } from './ids'
 import { loadFutureBuildings, type FutureFC } from './loader'
-import { FUTURE_FILL_BEFORE, FUTURE_OUTLINE_BEFORE, futureLayers, futureVisibility, type FutureLabel } from './model'
+import { loadMassingFile, loadMassingIndex } from './massing'
+import {
+  FUTURE_FILL_BEFORE,
+  FUTURE_OUTLINE_BEFORE,
+  MASSING_LAYERS,
+  MASSING_SOURCE,
+  bboxInView,
+  boxFilterExcluding,
+  futureLayers,
+  futureVisibility,
+  massingCollection,
+  massingLayers,
+  massingVisibility,
+  type FutureLabel,
+} from './model'
 
 export interface FutureLayerProps {
   getMap: () => maplibregl.Map | undefined
@@ -23,11 +39,13 @@ export interface FutureLayerProps {
   is3d: boolean
   /** 그려진 사업 수(준비 표시 data-future-count) */
   onDrawn: (n: number) => void
+  /** P60 "투명도 줄이기" 설정(MapView가 이미 지켜보는 값 — 모형 덩어리를 불투명하게) */
+  opaque?: boolean
 }
 
 const distinctProjects = (fc: FutureFC | null) => new Set((fc?.features ?? []).map((f) => f.properties.project_id)).size
 
-export default function FutureLayer({ getMap, loaded, view, is3d, onDrawn }: FutureLayerProps) {
+export default function FutureLayer({ getMap, loaded, view, is3d, onDrawn, opaque = false }: FutureLayerProps) {
   const data = useRef<FutureFC | null>(null)
   const stateRef = useRef({ view, is3d })
   stateRef.current = { view, is3d }
@@ -55,6 +73,9 @@ export default function FutureLayer({ getMap, loaded, view, is3d, onDrawn }: Fut
         const on = spec.id === FUTURE_LAYERS.fill ? v.fill : v.outline
         map.addLayer({ ...spec, layout: { visibility: on ? 'visible' : 'none' } } as never, before)
       }
+      // P60 모형이 이미 있는 사업은 육면체를 그리지 않는다(레이어를 다시 넣을 때도)
+      const ex = boxFilterExcluding(Object.keys(useMapStore.getState().massing))
+      if (ex && map.getLayer(FUTURE_LAYERS.fill)) map.setFilter(FUTURE_LAYERS.fill, ex as never)
     } catch {
       map.once('idle', ensure)
       return
@@ -96,6 +117,86 @@ export default function FutureLayer({ getMap, loaded, view, is3d, onDrawn }: Fut
     if (loaded) applyVisibility()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, view, is3d])
+
+  return <MassingLayer getMap={getMap} loaded={loaded} plan={view === 'plan'} is3d={is3d} opaque={opaque} />
+}
+
+/**
+ * P60 계획 모형(동별 3D). 계획 보기를 켜면 목록(index)을 한 번 받고, 지도를 움직일 때마다 화면에 들어온 사업의 모형 파일을 한 번씩 받는다.
+ * 받은 모형은 지도 상태(massing)에 넣고, 동 덩어리·바닥 테두리 레이어를 그리고, 그 사업의 육면체(future-fill)는 필터로 뺀다(구역 점선은 그대로).
+ */
+function MassingLayer({ getMap, loaded, plan, is3d, opaque }: { getMap: () => maplibregl.Map | undefined; loaded: boolean; plan: boolean; is3d: boolean; opaque: boolean }) {
+  const massing = useMapStore((s) => s.massing)
+  const stateRef = useRef({ plan, is3d, opaque })
+  stateRef.current = { plan, is3d, opaque }
+  const files = useMemo(() => Object.values(massing), [massing])
+
+  // 계획 보기: 목록 → 화면에 들어온 사업 파일
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map || !plan) return
+    let alive = true
+    let index: MassingIndex | null = null
+    const fetchInView = () => {
+      if (!index || !alive) return
+      const b = map.getBounds()
+      const v = { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }
+      for (const e of index.projects)
+        if (!useMapStore.getState().massing[e.project] && bboxInView(e.bbox, v))
+          void loadMassingFile(e.project).then((f) => {
+            if (alive && f) useMapStore.getState().addMassing(f)
+          })
+    }
+    void loadMassingIndex().then((ix) => {
+      index = ix
+      fetchInView()
+    })
+    map.on('moveend', fetchInView)
+    return () => {
+      alive = false
+      map.off('moveend', fetchInView)
+    }
+  }, [getMap, loaded, plan])
+
+  // 소스·레이어·필터·보이기
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map || !files.length) return
+    const apply = () => {
+      try {
+        const data = massingCollection(files) as never
+        const src = map.getSource(MASSING_SOURCE) as maplibregl.GeoJSONSource | undefined
+        if (src) src.setData(data)
+        else map.addSource(MASSING_SOURCE, { type: 'geojson', data, promoteId: 'fid' })
+        const v = massingVisibility(stateRef.current.plan, stateRef.current.is3d)
+        for (const spec of massingLayers(stateRef.current.opaque)) {
+          if (map.getLayer(spec.id)) map.removeLayer(spec.id)
+          const before = (spec.id === MASSING_LAYERS.fill ? FUTURE_FILL_BEFORE : FUTURE_OUTLINE_BEFORE).find((id) => map.getLayer(id))
+          const on = spec.id === MASSING_LAYERS.fill ? v.fill : v.line
+          map.addLayer({ ...spec, layout: { visibility: on ? 'visible' : 'none' } } as never, before)
+        }
+        if (map.getLayer(FUTURE_LAYERS.fill)) map.setFilter(FUTURE_LAYERS.fill, boxFilterExcluding(files.map((f) => f.project)) as never)
+      } catch {
+        map.once('idle', apply)
+      }
+    }
+    apply()
+    const onStyle = () => {
+      if (!map.getSource(MASSING_SOURCE) || !map.getLayer(MASSING_LAYERS.fill)) apply()
+    }
+    map.on('styledata', onStyle)
+    return () => {
+      map.off('styledata', onStyle)
+    }
+  }, [getMap, loaded, files, opaque])
+
+  useEffect(() => {
+    const map = getMap()
+    if (!loaded || !map) return
+    const v = massingVisibility(plan, is3d)
+    if (map.getLayer(MASSING_LAYERS.fill)) map.setLayoutProperty(MASSING_LAYERS.fill, 'visibility', v.fill ? 'visible' : 'none')
+    if (map.getLayer(MASSING_LAYERS.line)) map.setLayoutProperty(MASSING_LAYERS.line, 'visibility', v.line ? 'visible' : 'none')
+  }, [getMap, loaded, plan, is3d, files])
 
   return null
 }

@@ -6013,6 +6013,174 @@ async function main(): Promise<void> {
       for (const r of rows) console.log(`[P59] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
     }
 
+    // P60 계획 모형(동별 3D): 가상 사업 fixture-view-a(가상 예시 모드)로 계획 켬·끔·위에서·동 누름·투명도 줄이기·흑백, 실제 자료 한양7차는 모형이 없어 육면체(LOD0).
+    //     배경 지도는 화면 검사 빌드에 키가 없어 늘 회색 바탕(브이월드 점검 K2와 무관). → docs/review/MASSING_P60.md · docs/screens/p60/
+    if (runs('p60') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[] };
+      const rows: Row[] = [];
+      const Y = '1168010100';
+      const zoneA = (
+        JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'future-view', 'out', 'future-projects.fixture.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }
+      ).projects.find((p) => p.id === 'fixture-view-a')!.zone;
+      const realH7 = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }).projects.find(
+        (p) => p.id === 'apgujeong-6-1-hanyang7',
+      )!.zone;
+      const probe = () =>
+        evalJs<{ massing: number; boxA: number; vis: string; opacity: unknown; pitch: number; labels: number; hidden: number }>(`(() => {
+          const m = window.__propediaMap; if (!m) return { massing: -1, boxA: -1, vis: '', opacity: null, pitch: 0, labels: 0, hidden: 0 };
+          const q = (l) => (m.getLayer(l) ? m.queryRenderedFeatures({ layers: [l] }) : []);
+          return {
+            massing: new Set(q('future-massing-fill').map((f) => f.properties.fid)).size,
+            boxA: new Set(q('future-fill').filter((f) => f.properties.precision === 'A').map((f) => f.properties.project_id)).size,
+            vis: m.getLayer('future-massing-fill') ? String(m.getLayoutProperty('future-massing-fill', 'visibility') ?? 'visible') : 'none',
+            opacity: m.getLayer('future-massing-fill') ? m.getPaintProperty('future-massing-fill', 'fill-extrusion-opacity') : null,
+            pitch: Math.round(m.getPitch()),
+            labels: document.querySelectorAll('[data-testid="future-label"]').length,
+            hidden: (() => { try { const f = m.getFilter('bld-existing'); return JSON.stringify(f || '').includes('literal') ? 1 : 0; } catch { return 0; } })(),
+          };
+        })()`);
+      const open = async (url: string, want: MapReadyWant, opts: { real?: boolean; bounds?: unknown } = {}) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const prefs = { fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, fitLegendCollapsed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(prefs))});${opts.real ? ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` : ''} return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
+        await waitMapReady(want);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await evalJs(fitFixtureExpr(boundsOfZones([opts.bounds ?? zoneA])));
+        await sleep(600);
+        // 오른쪽 위 지도 버튼 묶음(보기 시점·2D/3D·배경)에 구역이 가리지 않게 조금 왼쪽 아래로, 조금 멀리
+        await evalJs(`(() => { const m = window.__propediaMap; m.panBy([150, -90], { duration: 0 }); m.jumpTo({ zoom: m.getZoom() - 0.3 }); return true; })()`);
+        await sleep(400);
+        await waitMapReady(want);
+        // 모형 파일은 화면에 들어온 뒤 받는다 — 받을 때까지(최대 8초)
+        const t2 = Date.now();
+        while (!opts.real && (await probe()).massing <= 0 && want.view === '3d' && want.futureView === 'plan' && Date.now() - t2 < 8000) await sleep(300);
+        await sleep(800);
+      };
+      const snap = async (file: string, note: string, problems: string[], gray = false) => {
+        if (gray) await evalJs(`(() => { const c = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (c) c.style.filter = 'grayscale(1)'; return true; })()`);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const out = shotPathFor(ROOT, `p60/${file}`, capture);
+        if (out) {
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        }
+        rows.push({ file: `p60/${file}`, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+      };
+      const base = `/?d=${Y}&c=127.03100,37.50585&z=16.2&debug=1`;
+      await step('P60 계획 켬 3D(가상 모형)', async () => {
+        await open(`${base}&v=3d&fv=plan`, { view: '3d', building: Y, futureView: 'plan' });
+        const p = await probe();
+        await snap('p60-plan-on-1280.png', `가상 사업 A 계획 보기 3D: 모형 동 ${p.massing} · A 육면체 ${p.boxA} · 라벨 ${p.labels} · 기울기 ${p.pitch}°`, [
+          ...(p.massing === 4 ? [] : [`모형 동이 ${p.massing}개(4개여야 함)`]),
+          ...(p.boxA === 0 ? [] : ['모형이 있는데 A 육면체가 보임']),
+          ...(p.labels > 0 ? [] : ['라벨 없음']),
+        ]);
+      });
+      await step('P60 계획 끔 3D', async () => {
+        await open(`${base}&v=3d`, { view: '3d', building: Y, futureView: 'now' });
+        const p = await probe();
+        await snap('p60-plan-off-1280.png', `같은 자리 지금 보기: 모형 레이어 ${p.vis} · 모형 동 ${p.massing}`, [...(p.massing <= 0 ? [] : ['지금 보기인데 모형이 보임'])]);
+      });
+      await step('P60 위에서 내려다봄 · 동 누름', async () => {
+        await open(`${base}&v=3d&fv=plan`, { view: '3d', building: Y, futureView: 'plan' });
+        await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ pitch: 0, bearing: 0 }); return true; })()`);
+        await sleep(900);
+        const p = await probe();
+        await snap('p60-plan-top-1280.png', `위에서(기울기 ${p.pitch}°): 동 바닥 모양 ${p.massing}개`, [...(p.massing === 4 ? [] : [`모형 동이 ${p.massing}개`])]);
+        // 버튼·라벨에 가리지 않은(그 자리 맨 위 요소가 지도 캔버스인) 동 하나를 누른다
+        const pt = await evalJs<{ x: number; y: number; id: string } | null>(`(() => { const m = window.__propediaMap; const b = m.getCanvas().getBoundingClientRect();
+          for (const f of m.queryRenderedFeatures({ layers: ['future-massing-fill'] })) {
+            const r = f.geometry.coordinates[0]; const c = r.slice(0, -1).reduce((a, q) => [a[0] + q[0] / (r.length - 1), a[1] + q[1] / (r.length - 1)], [0, 0]); const s = m.project(c);
+            const x = s.x + b.left, y = s.y + b.top; if (document.elementFromPoint(x, y) === m.getCanvas()) return { x, y, id: String(f.properties.id) };
+          } return null; })()`);
+        if (pt) {
+          await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await sleep(800);
+        }
+        const text = await evalJs<string>(`document.querySelector('[data-testid="building-popup-text"]')?.textContent ?? ''`);
+        const want = { '101': '101동 · 약 35층 (층수 자료 없음)', '102': '102동 · 약 28층 (조감도로 어림)', '103': '103동 · 약 2층 (조감도로 어림)', '104': '104동 · 약 22층 (조감도로 어림)' } as Record<string, string>;
+        await snap('p60-popup-1280.png', `동 누름(${pt?.id ?? '없음'}동): "${text}"`, [
+          ...(pt ? [] : ['누를 수 있는 동이 없음']),
+          ...(pt && text === want[pt.id] ? [] : [`팝업 글이 다름: "${text}"`]),
+        ]);
+      });
+      await step('P60 투명도 줄이기 · 흑백', async () => {
+        await open(`${base}&v=3d&fv=plan&rt=1`, { view: '3d', building: Y, futureView: 'plan' });
+        const p = await probe();
+        await snap('p60-plan-reduced-1280.png', `투명도 줄이기(debug rt=1): 모형 불투명도 ${String(p.opacity)}`, [...(p.opacity === 1 ? [] : [`불투명도 ${String(p.opacity)}(1이어야 함)`])]);
+        await snap('p60-plan-gray-1280.png', '흑백(지도 캔버스 grayscale): 모형 바닥 테두리 실선으로 지금 건물과 구분', [], true);
+      });
+      await step('P60 한양7차 LOD0(실제 자료, 모형 없음)', async () => {
+        await open(`/?d=1168011000&debug=1&v=3d&fv=plan`, { view: '3d', building: '1168011000', futureView: 'plan' }, { real: true, bounds: realH7 });
+        const p = await probe();
+        await snap('p60-hanyang7-lod0-1280.png', `한양7차: A 육면체 ${p.boxA} · 모형 동 ${p.massing}`, [...(p.boxA >= 1 ? [] : ['육면체가 없음']), ...(p.massing <= 0 ? [] : ['모형이 없는데 모형 동이 보임'])]);
+      });
+      // §9 성능: 3D 줌 15·16에서 왼→오 400px·0.8초 끌기 3번(requestAnimationFrame 간격 평균의 가운데값), 계획 켬·끔 비교(실패 기준 없음 — 기록만)
+      const perf: { zoom: number; plan: boolean; medianMs: number; runs: number[] }[] = [];
+      const centerA = await evalJs<[number, number]>(`(() => { const b = ${JSON.stringify(boundsOfZones([zoneA]))}; return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]; })()`);
+      for (const plan of [false, true])
+        await step(`P60 끌기 시간 계획 ${plan ? '켬' : '끔'}`, async () => {
+          await open(`${base}&v=3d${plan ? '&fv=plan' : ''}`, { view: '3d', building: Y, futureView: plan ? 'plan' : 'now' });
+          const start = await evalJs<{ x: number; y: number }>(`(() => { const r = document.querySelector('[data-testid="map"]').getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.8 }; })()`);
+          for (const zoom of [15, 16]) {
+            const ms: number[] = [];
+            for (let i = 0; i < 3; i++) {
+              await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ center: ${JSON.stringify(centerA)}, zoom: ${zoom} }); return true; })()`);
+              await sleep(900);
+              await evalJs(`(() => { window.__p60 = { t: [], on: true }; const tick = (ts) => { if (!window.__p60.on) return; window.__p60.t.push(ts); requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`);
+              await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: start.x, y: start.y, button: 'left', buttons: 1, clickCount: 1 });
+              const t0 = Date.now();
+              for (let k = 1; k <= 24; k++) {
+                await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + (400 * k) / 24, y: start.y, button: 'left', buttons: 1 });
+                const wait = t0 + (800 * k) / 24 - Date.now();
+                if (wait > 0) await sleep(wait);
+              }
+              await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: start.x + 400, y: start.y, button: 'left', buttons: 0, clickCount: 1 });
+              const t = await evalJs<number[]>(`(() => { window.__p60.on = false; return window.__p60.t; })()`);
+              const d = t.slice(1).map((v, j) => v - t[j]!);
+              ms.push(d.length ? Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100 : 0);
+            }
+            perf.push({ zoom, plan, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]! });
+          }
+        });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P60 계획 모형(동별 3D) 캡처',
+        '',
+        '`npm run build:review && REVIEW_ONLY=p60 npm run review:screens`. 가상 예시 모드의 가상 사업 fixture-view-a(tests/fixtures/future-view/massing/fixture-view-a.yaml — 동 4개: 탑 3 · 저층부 1, 탑 하나는 저층부 위)로 찍는다.',
+        '한양7차는 같은 빌드의 실제 자료(검사 키)로 찍는다 — 모형이 없어 육면체(LOD0) 그대로. 화면 검사 빌드에는 배경 지도 키가 없어 바탕은 늘 회색이다. 캡처 docs/screens/p60/.',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+        '',
+        `캡처 ${rows.length}장 · 문제 ${bad.length}건.`,
+        '',
+        '## 끌기 시간(3D, 프레임 간격 평균 ms — 헤드리스 소프트웨어 그리기라 절대값보다 켬·끔 차이를 본다)',
+        '',
+        '| 줌 | 계획 끔(3번 · 가운데) | 계획 켬(3번 · 가운데) |',
+        '|---|---|---|',
+        ...[15, 16].map((z) => {
+          const off = perf.find((p) => p.zoom === z && !p.plan);
+          const on = perf.find((p) => p.zoom === z && p.plan);
+          return `| ${z} | ${off ? `${off.runs.join(' · ')} → ${off.medianMs}` : '-'} | ${on ? `${on.runs.join(' · ')} → ${on.medianMs}` : '-'} |`;
+        }),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'MASSING_P60.md'), md, mode);
+      tally.add('MASSING_P60.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P60] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
     // P59F D224 배경 타일이 그림이 아닐 때(브이월드 점검 — 200 text/html): 안내 한 줄이 한 번만, 지도·동 배지·단지 카드는 그대로. → docs/review/BASEMAP_P59F.md
     if (runs('p59f') && DASHBOARD) {
       type Row = { file: string; note: string; problems: string[] };

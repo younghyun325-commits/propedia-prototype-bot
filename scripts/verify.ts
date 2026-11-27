@@ -114,6 +114,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:media', args: ['run', 'check:media'] },
   // P58 공시지가 자료 검사(커밋된 data-src/land-price·결과 파일만 읽음 — 네트워크 없음, fetch:land-price는 verify에 넣지 않음)
   { name: 'check:land-price', args: ['run', 'check:land-price'] },
+  // P60 계획 모형 검사(기록 규칙 + 결과 파일이 기록과 같은지, 가상 예시 포함 — 네트워크 없음)
+  { name: 'check:massing', args: ['run', 'check:massing'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {

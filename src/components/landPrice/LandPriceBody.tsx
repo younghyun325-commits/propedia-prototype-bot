@@ -33,7 +33,8 @@ function LandPriceLoaded({ complexId, officetel, onRetry }: { complexId: string;
   if (state.status === 'loading')
     return (
       <p className="text-ink-muted" role="status" data-testid="land-price-loading">
-        {C.loading}
+        {/* P60: 불러오는 동안의 글도 쉬운 설명 첫 등장 규칙(P29 E) — 느린 기기에서만 이 상태가 검사에 걸리던 흔들림 */}
+        <TermText text={C.loading} />
       </p>
     );
   if (state.status === 'error')

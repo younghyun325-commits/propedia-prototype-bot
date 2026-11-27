@@ -12,6 +12,7 @@ import type { LayerSpecification } from 'maplibre-gl'
 import { FUTURE_STYLE, dashPaint } from '../../../config/mapStyles'
 import { PROJECT_STAGES, type ProjectKind } from '../../../domain/projectStages'
 import type { FutureBuildingProps, FutureNumber, FutureProjectOut, FutureProjectsFile } from '../../../data/future'
+import type { FloorsSource, MassingBuildingProps, MassingFile } from '../../../data/massing'
 import { EXISTING_PROJECTS_SOURCE, FUTURE_LAYERS, FUTURE_SOURCE, NEARBY_M, type FutureView } from './ids'
 
 /** 미래 덩어리 자리: 지금 건물 위, 선(동 경계·통학구역) 아래 */
@@ -188,6 +189,92 @@ export type StageState = 'done' | 'current' | 'todo'
 export function stageLine(kind: string, index: number): { name: string; state: StageState }[] {
   const list = PROJECT_STAGES[kind as ProjectKind] ?? []
   return list.map((s, i) => ({ name: s.name, state: i < index ? 'done' : i === index ? 'current' : 'todo' }))
+}
+
+// ── P60 계획 모형(동별 3D) 화면 규칙(tests/p60-massing-screen). 불러오기는 future/massing.ts(FutureLayer 묶음만) ─────────────
+//
+// | 레이어               | 대상                         | 보이는 때            | 모양 |
+// | future-massing-fill  | 모형 동(탑·저층부·시설)      | 3D + 계획 보기       | fill-extrusion(지금 건물과 같은 레이어 종류·같은 조명), 높이 height · 바닥 base_height, 색 FUTURE_STYLE.fill 반투명(투명도 줄이기면 불투명) |
+// | future-massing-line  | 모형 동 바닥 테두리          | 계획 보기(2D·3D)     | 실선 FUTURE_STYLE.line(흑백에서도 지금 건물과 구분) |
+// 모형이 있는 사업은 육면체(future-fill)를 그리지 않고 구역 점선만 남긴다. 구역 안 지금 건물(hide_existing)은 계획 보기에서 숨긴다. 모형이 없으면 지금 그대로(LOD0).
+// 판정(신호등)·충족률·목적별 순서에는 쓰지 않는다(D171).
+
+export const MASSING_SOURCE = 'future-massing'
+export const MASSING_LAYERS = { fill: 'future-massing-fill', line: 'future-massing-line' } as const
+
+/** 화면 문구(한 곳) */
+export const MASSING_COPY = {
+  cardNote: '계획 도면을 보고 만든 추정 모형이에요. 실제와 다를 수 있어요.',
+  badge: '추정·확인 전',
+  sourcesTitle: '모형 출처',
+  floorsSource: { notice: '고시', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' } satisfies Record<FloorsSource, string>,
+} as const
+
+/** 동 누름 글: "101동 · 약 49층 (고시)" — 층수는 저층부 위 탑이면 저층부 층까지 더한 꼭대기 층 */
+export function massingPopupText(p: Pick<MassingBuildingProps, 'id' | 'floors' | 'base_floors' | 'floors_source'>): string {
+  return `${p.id}동 · 약 ${p.base_floors + p.floors}층 (${MASSING_COPY.floorsSource[p.floors_source]})`
+}
+
+export function massingLayers(opaque: boolean): LayerSpecification[] {
+  return [
+    {
+      id: MASSING_LAYERS.fill,
+      type: 'fill-extrusion',
+      source: MASSING_SOURCE,
+      paint: {
+        'fill-extrusion-color': FUTURE_STYLE.fill,
+        'fill-extrusion-opacity': opaque ? 1 : FUTURE_STYLE.fillOpacity,
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-base': ['get', 'base_height'],
+      },
+    } as LayerSpecification,
+    {
+      id: MASSING_LAYERS.line,
+      type: 'line',
+      source: MASSING_SOURCE,
+      paint: { 'line-color': FUTURE_STYLE.line, 'line-width': FUTURE_STYLE.lineWidth },
+    } as LayerSpecification,
+  ]
+}
+
+/** 보이기: 덩어리는 3D + 계획 보기, 바닥 테두리는 계획 보기(2D·3D) */
+export function massingVisibility(plan: boolean, is3d: boolean): { fill: boolean; line: boolean } {
+  return { fill: plan && is3d, line: plan }
+}
+
+/** 육면체(future-fill)에서 모형이 있는 사업을 뺀다(없으면 필터 없음) */
+export function boxFilterExcluding(projects: readonly string[]): unknown[] | null {
+  return projects.length ? ['!', ['in', ['get', 'project_id'], ['literal', [...projects].sort()]]] : null
+}
+
+/** 계획 보기에서 숨길 지금 건물 id(받은 모형의 hide_existing 합) */
+export function massingHiddenIds(files: readonly Pick<MassingFile, 'hide_existing'>[]): string[] {
+  return [...new Set(files.flatMap((f) => f.hide_existing))].sort()
+}
+
+/** 모형 동 모두를 소스 하나로(사업마다 promoteId fid) */
+export function massingCollection(files: readonly MassingFile[]): { type: 'FeatureCollection'; features: MassingFile['features'] } {
+  return { type: 'FeatureCollection', features: [...files].sort((a, b) => (a.project < b.project ? -1 : 1)).flatMap((f) => f.features) }
+}
+
+const ringCentroid = (r: readonly number[][]): [number, number] => {
+  const pts = r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r
+  return [pts.reduce((s, q) => s + q[0]!, 0) / pts.length, pts.reduce((s, q) => s + q[1]!, 0) / pts.length]
+}
+
+/** "계획 최고 n층" 라벨 자리 = 가장 높은 동 바닥 가운데(같은 높이면 동 번호 순 첫째) */
+export function tallestBuilding(f: Pick<MassingFile, 'features'>): { id: string; floors: number; at: [number, number] } | null {
+  let best: { id: string; floors: number; at: [number, number] } | null = null
+  for (const ft of f.features) {
+    const n = ft.properties.base_floors + ft.properties.floors
+    if (!best || n > best.floors || (n === best.floors && ft.properties.id < best.id)) best = { id: ft.properties.id, floors: n, at: ringCentroid(ft.geometry.coordinates[0]!) }
+  }
+  return best
+}
+
+/** 상자 [서, 남, 동, 북]가 화면 범위와 겹치는가 */
+export function bboxInView(b: readonly [number, number, number, number], v: { west: number; south: number; east: number; north: number }): boolean {
+  return b[0] <= v.east && b[2] >= v.west && b[1] <= v.north && b[3] >= v.south
 }
 
 /** 지금 지도 사업(propedia_projects)과 같은 곳인가(새 결정 4: 도형 출처가 그 레이어 + id = project_key) */

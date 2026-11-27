@@ -1,0 +1,33 @@
+{
+  "projects": [
+    {
+      "project": "fixture-view-a",
+      "lod": 1.5,
+      "confirmed": false,
+      "building_count": 4,
+      "tower_count": 3,
+      "max_floors": 35,
+      "floors_by_source": {
+        "notice": 0,
+        "rendering_estimate": 3,
+        "unknown": 1
+      },
+      "bbox": [
+        127.030513,
+        37.505568,
+        127.031464,
+        37.50616
+      ],
+      "sources": [
+        {
+          "title": "[가상] 시험 재건축 A 배치도",
+          "url": null
+        },
+        {
+          "title": "[가상] 시험 재건축 A 조감도",
+          "url": null
+        }
+      ]
+    }
+  ]
+}

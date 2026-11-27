@@ -1,0 +1,66 @@
+# P60 화면 검사·테스트용 **가상** 계획 모형(실제 사업 아님). 구역 = 가상 사업 fixture-view-a(역삼동 직사각형, 고시 최고 35층 가정).
+# 그림은 없다(가상 배치도 1px = 0.1m로 정한 좌표). build:massing -- --fixture → tests/fixtures/future-view/out/massing/
+project: fixture-view-a
+status: draft
+confirmed: false
+lod: 1.5
+traced_by: claude
+traced_on: 2026-11-27
+sources:
+  - id: s1
+    kind: site_plan
+    title: "[가상] 시험 재건축 A 배치도"
+    publisher: 화면 검사용 가상 자료
+    url: null
+    date: null
+  - id: s2
+    kind: rendering
+    title: "[가상] 시험 재건축 A 조감도"
+    publisher: 화면 검사용 가상 자료
+    url: null
+    date: null
+georef:
+  source: s1
+  method: zone_boundary_fit
+  transform: similarity
+  control_points:
+    - { px: [100, 100], lnglat: [127.0304, 37.50625], note: "구역 북서 모서리" }
+    - { px: [1160, 100], lnglat: [127.0316, 37.50625], note: "구역 북동 모서리" }
+    - { px: [1160, 991], lnglat: [127.0316, 37.50545], note: "구역 남동 모서리" }
+    - { px: [100, 991], lnglat: [127.0304, 37.50545], note: "구역 남서 모서리" }
+    - { px: [630, 100], lnglat: [127.031, 37.50625], note: "구역 북쪽 변 가운데" }
+floor_height_m: 3.0
+notice:
+  max_floors: 35
+  building_count: null
+  source: null
+buildings:
+  - id: "101"
+    part: tower
+    footprint_px: [[200, 200], [420, 200], [420, 320], [200, 320]]
+    floors: 35
+    floors_source: unknown
+    base_floors: 0
+    note: 층수 자료 없음 — 고시 최고층수로 통일
+  # 십자형 평면(꼭짓점 12개)
+  - id: "102"
+    part: tower
+    footprint_px: [[660, 200], [740, 200], [740, 260], [800, 260], [800, 340], [740, 340], [740, 400], [660, 400], [660, 340], [600, 340], [600, 260], [660, 260]]
+    floors: 28
+    floors_source: rendering_estimate
+    base_floors: 0
+    note: 가상 조감도 101동 대비 약 0.8배
+  - id: "103"
+    part: podium
+    footprint_px: [[560, 600], [1040, 600], [1040, 860], [560, 860]]
+    floors: 2
+    floors_source: rendering_estimate
+    base_floors: 0
+    note: 저층부(커뮤니티·상가)
+  - id: "104"
+    part: tower
+    footprint_px: [[660, 640], [880, 640], [880, 780], [660, 780]]
+    floors: 20
+    floors_source: rendering_estimate
+    base_floors: 2
+    note: 저층부 위 탑, 가상 조감도 101동 대비 약 0.6배

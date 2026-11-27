@@ -9,7 +9,7 @@ import { parcelAtDevPlugin } from './scripts/map/parcelAtDev';
 import { wmsDevPlugin } from './scripts/map/wmsDev';
 import { buildDataStatus } from './scripts/review/dataStatus';
 import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
-import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
+import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, MASSING_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
 import { connectDevPlugin } from './scripts/mcp/devServer';
 
 /**
@@ -154,6 +154,11 @@ function futureFixtureFiles(on: boolean): Plugin {
       const to = path.join(outDir, 'data', 'gangnam');
       fs.mkdirSync(to, { recursive: true });
       for (const f of FUTURE_FIXTURE_FILES) fs.copyFileSync(path.join(FUTURE_FIXTURE_SRC_DIR, f), path.join(to, f));
+      // P60 가상 계획 모형(<id>.fixture.json·index.fixture.json) → data/massing/
+      const mto = path.join(outDir, 'data', 'massing');
+      fs.mkdirSync(mto, { recursive: true });
+      for (const f of fs.existsSync(MASSING_FIXTURE_SRC_DIR) ? fs.readdirSync(MASSING_FIXTURE_SRC_DIR).filter((x) => x.endsWith('.fixture.json')) : [])
+        fs.copyFileSync(path.join(MASSING_FIXTURE_SRC_DIR, f), path.join(mto, f));
     },
   };
 }

@@ -874,6 +874,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   하나라도 비면 예외로 쓰지 않아 검사 실패 — D223). **배경 타일이 그림이 아니거나 5번 연속 실패하면 회색 바탕 + 한 줄 "배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요."**(D224, 원인은 콘솔·basemap:check,
   화면 검사 `REVIEW_ONLY=p59f` — `/api/map-config` 자리표 키 + 타일 200 text/html → docs/review/BASEMAP_P59F.md). 화면을 그리는 테스트는 모두 .tsx(D205, 옛 .ts 9개를 옮김 — tests/p59f-decisions가 막음).
   브이월드 진단 응답 본문은 docs/review/vworld-diagnosis/(git 제외, 키 가림). 관문 H-61(계획 모형)은 번호만 예약(GATES.md, P60에서 만듦).
+- (P60, D225~D230, 지시 전문 docs/plan/briefs/P60.md) **계획 모형(동별 3D)**: 사람이 고치는 기록 `data-src/manual/massing/<사업 id>.yaml`(형식 scripts/massing/schema.ts, 빈 틀 `npm run add:massing -- <id>`, 원본 그림 `_sources/` git 제외)
+  → `npm run build:massing`(scripts/massing/build.ts·core.ts·transform.ts — 닮음 변환 기본·6점 이상 + 30% 넘게 줄면 affine, 실패가 있으면 아무것도 안 씀) → public/data/massing/<id>.json·index.json + 옆 메타 <id>.meta.json(오차, YAML은 안 덮음).
+  `npm run check:massing`(verify 마지막 단계): 다각형·구역 안 95%·겹침 5%(저층부-탑 예외)·최고층수·바닥 비율 0.05~0.6(경고)·고시 동 수·오차 5/10m·confirmed는 H-61 기록·층수 출처 근거 + 결과 파일 = 기록. 가상 예시(--fixture: tests/fixtures/future-view/massing → out/massing, build:review가 dist-review/data/massing/로)도 함께.
+  화면(src/features/map/future/massing.ts·FutureLayer `MassingLayer`): 계획 보기를 켜면 목록 한 번, 사업 상자가 화면에 들어오면 그 파일 한 번 → `future-massing-fill`(fill-extrusion, 높이 height·바닥 base_height, 계획 색, 투명도 줄이기면 불투명)·`future-massing-line`(바닥 실선),
+  그 사업 육면체는 future-fill 필터로 뺌(구역 점선 그대로), 구역 안 지금 건물 숨김(Buildings3D `hidden`), 라벨은 가장 높은 동 위, 동 누름 "101동 · 약 49층 (고시)"(BuildingPopup `massingText`), 카드 `MassingNote`('추정·확인 전'·추정 모형 문장·출처 링크). 모형이 없으면 지금 그대로(LOD0).
+  겹쳐 보기 `npm run massing:overlay -- <id> [--fixture]` → docs/review/massing-overlay/<id>.html(git 제외, 배경 지도 없이 구역·필지·모형·맞춘 점 오차). 화면 검사 `REVIEW_ONLY=p60` → docs/review/MASSING_P60.md·docs/screens/p60/.
+  **은마 고시(서울시고시 제2025-655호) 붙임 도면에는 동 배치도가 없다** — 은마 모형·MCP `plan_massing`·H-61 관문은 영현의 배치도 원본(_sources)이 들어온 뒤(멈춤 조건 1).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1169,6 +1176,10 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run fetch:land-price`          | P58 서울 열린데이터광장 OA-1180 연도별 파일(키 없음)을 **사람이 한 번** 받아 단지 필지로 거름 → data-src/land-price/(SOURCE.json·parcels.json). 원본 zip은 data-src/raw/land-price/(git 제외). verify·build에 넣지 않음. `-- --cache`·`-- --years=a-b` |
 | `npm run build:land-price`          | P58 data-src/land-price + 단지 자료 → public/data/gangnam/complex-land-price.json(네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동, 자료가 없으면 건너뜀) |
 | `npm run check:land-price`          | P58 공시지가 자료 검사(양의 정수·연도 중복·미래 연도·단지 id·PNU·SOURCE.json 필수 칸·거른 행 수·결과 파일 = 다시 만든 글·확인 상태 상수). verify 마지막 단계 |
+| `npm run build:massing`             | P60 계획 모형 기록(data-src/manual/massing/*.yaml) → public/data/massing/<id>.json·index.json + <id>.meta.json(네트워크 없음, 실패면 아무것도 안 씀). `-- --fixture`면 가상 예시(tests/fixtures/future-view/massing) |
+| `npm run check:massing`             | P60 계획 모형 검사 + 결과 파일 = 기록(실제·가상 예시 둘 다). verify 마지막 단계 |
+| `npm run add:massing -- <사업 id>`  | P60 모형 기록 빈 틀(주석 포함, 네트워크 없음, 이미 있으면 안 만듦) |
+| `npm run massing:overlay -- <사업 id>` | P60 H-61 확인용 겹쳐 보기 HTML → docs/review/massing-overlay/(git 제외, 배경 지도 없이, 원본 배치도가 있으면 투명도 슬라이더). `-- --fixture`면 가상 예시 |
 | `npm run list:land-price-gaps`      | P58 자료 없는 단지·필지 여러 개 단지 → docs/review/LAND_PRICE_TODO.md(verify 밖) |
 | `npm run size:compare -- <기준 dist> [<새 dist>]` | P59 첫 화면 JS를 묶음 이름 해시를 정규화해 내용으로 비교(같으면 크기 차이가 있어도 통과, 다르면 gzip 증가 0이 기준, D218). 네트워크 없음 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
@@ -1417,7 +1428,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P58 P57 뒷처리(D202~D206·금지어 기회·차익·오를) + 공시지가 추이(OA-1180 수동 1회·단지 카드·MCP 유무만·관문 H-60)** ← 완료(2026-11-27, 결정 D202~D217)
 - **P59 전체 점검(+ P58 뒷처리: 첫 화면 내용 비교·셸 편집 막는 훅·1/30 실패 재현 시도)** ← 완료(2026-11-27, 결정 D218~D220, 고친 것 1(목적 unset 카드 200자) · 보고 3)
 - **P59F P59 마무리(브이월드 진단 — 점검 중·배경 실패 한 줄·결정 충돌 정리·화면 테스트 .tsx·계획 v5.3 기록)** ← 완료(2026-11-27, 결정 D221~D224, H-61 예약)
-- 다음(docs/plan/PLAN_v5.3.md): P60 계획 모형 기초 + 은마 시범(H-61) → P61 확대 → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지(옛 P60)
+- **P60 계획 모형 기초(형식·변환·검사·도우미·화면, 가상 사업으로 시험)** ← 커밋 ①까지(2026-11-27, 결정 D225~D230). 은마 시범·MCP plan_massing·H-61은 배치도 원본을 기다림(멈춤 조건 1)
+- 다음(docs/plan/PLAN_v5.3.md): P60 커밋 ②(은마 배치도가 들어오면) → P61 확대 → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지(옛 P60)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2317,3 +2329,11 @@ bundleVersion dcd454667e81 → a9bbaac87095. 결정 D197~D201. 보고 docs/scree
 · 화면 테스트 .ts → .tsx 9개(P59의 8개 + 내가 P59에서 만든 p59-unset-card-budget, git mv, 훅이 막지 않음) · PLAN_v5.3.md·STEP_INDEX(P59F~P62, 옛 P60 → P62)·GATES H-61 예약(HUMAN_TODO 다음 새 번호는 그 다음) · 점검 표(항목 72 · 통과 62 · 고침 5 · 보고 3 · 확인 못 함 2)
 · MCP 묶음 다시(wording.ts — bundleVersion 9fc67727eaab → ccf3bc0b3863, 동작 같음). 커밋 2: D224 배경 타일 실패 한 줄 "배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요."(basemapStatus.ts) + 화면 검사 `REVIEW_ONLY=p59f`(자리표 키 + 타일 200 text/html, 3장 안내 1번).
 확인: 테스트 448파일(1 건너뜀)/3,676(1 건너뜀), 새 파일 2개 30번 실패 0, verify 189.4·180.7·180.9초(평균 183.7), review:screens 680·0·0, 첫 화면 P58 대비 −11바이트(엔트리의 지연 묶음 이름 하나만 다름, 증가 0). 편집 규칙 위반 0.
+
+**2026-11-27 · P60(커밋 ①까지 — 멈춤 조건 1)** — 계획 모형(동별 3D) 기초. 시작 8d496ce, 브이월드는 아직 점검 중(K2). 지시 전문 docs/plan/briefs/P60.md.
+조사: 지금 건물·육면체 모두 MapLibre fill-extrusion(육면체 = 정밀도 A 사업 구역 도형 하나에 높이), 계획 보기의 지금 건물은 사람이 확인한 철거 목록만 흐리게. **은마 결정고시(제2025-655호, 로컬 PDF 44쪽) 붙임 41~44쪽은 정비구역·획지·건축한계선 결정도뿐 동 배치도가 없고**
+(최고 49층·183.0m·건폐율 50%·5,893세대만, 동 수 칸 비어 있음), 영현 원본 폴더 _sources/daechi-eunma/ 없음 → 은마 시범·MCP plan_massing·런북·H-61 관문은 하지 않음. 도곡개포한신·한양7차·모아타운 고시 붙임에도 동 배치도 없음(모아타운 15쪽 "건축물 배치" 칸은 그림이 빈 채로 그려짐).
+만든 것: 기록 형식(scripts/massing/schema.ts)·add:massing·build:massing(닮음 변환·affine 규칙·메타)·check:massing(verify 13번째 단계)·massing:overlay(배경 없이)·화면(future-massing-fill·line, 육면체 필터, 구역 안 지금 건물 숨김, 가장 높은 동 라벨, 동 누름 글, 카드 MassingNote) — 가상 사업 fixture-view-a(동 4, 저층부 위 탑 포함)로 시험.
+처음 구조는 새 공용 묶음(massing → buildings)이 생겨 첫 화면 엔트리의 미리 받기 목록이 바뀌었다(+32·+39바이트) → 화면 규칙을 future/model.ts로, 투명도 설정은 MapView에서 넘겨받게 고쳐 **직전 커밋 대비 첫 화면 내용 같음**. 그 이동으로 MCP 묶음 원본 해시만 바뀜(ccf3bc0b3863 → 29815912a72c, 265.5KB 그대로).
+verify 2회차에 tests/p39-term-expanded가 공시지가 "불러오는 중" 글의 용어를 잡음(느린 기기에서만 — P59의 1/30 흔들림 후보) → LandPriceBody 불러오는 중 글을 TermText로(+ 테스트).
+확인: 테스트 453파일(1 건너뜀)/3,712(1 건너뜀), 새 파일 5개 30번 실패 0, verify 195.0·198.8·193.1초, review:screens 687·0·0(P60 7장), 끌기 시간 줌 15·16 계획 켬·끔 모두 16.68ms(헤드리스), 결정 D225~D230. 편집 규칙 위반 0.

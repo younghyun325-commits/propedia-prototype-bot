@@ -11,6 +11,7 @@ import { useUiPrefs } from '../../../store/uiPrefs'
 import { resolveInitialView, type BuildingsAvailability } from '../three/viewState'
 import type { FutureView } from '../future/ids'
 import type { FutureProjectsFile } from '../../../data/future'
+import type { MassingFile } from '../../../data/massing'
 
 /** P37 B-1 미래 사업 목록 확인 결과(checking = 지도 첫 idle 전, ready = 그릴 사업 1건 이상, none = 0건 또는 파일 없음) */
 export type FutureAvailability = { status: 'checking' | 'ready' | 'none'; file: FutureProjectsFile | null }
@@ -77,6 +78,8 @@ export type MapState = {
   projectKeys: Record<string, string>
   /** P49 C-1 지금 지도 사업 project_key → 구역 도형(MultiPolygon 좌표). 자료 대기 미래 사업의 "계획대로 되면" 거리에만(같은 레이어 도형 그대로) */
   projectZones: Record<string, number[][][][]>
+  /** P60 받은 계획 모형(사업 id → 결과 파일). 계획 보기에서 그 사업이 화면에 들어올 때 받는다(세션 메모리) */
+  massing: Record<string, MassingFile>
   // ---- URL과 동기화하는 상태 (state/url.ts)
   layers: LayerStates
   basemap: BasemapId
@@ -131,6 +134,7 @@ export type MapState = {
   setFutureSectionOpen: (v: boolean) => void
   setProjectKeys: (m: Record<string, string>) => void
   setProjectZones: (m: Record<string, number[][][][]>) => void
+  addMassing: (f: MassingFile) => void
   setLayerVisible: (id: PanelLayerId, v: boolean) => void
   setLayersVisible: (ids: PanelLayerId[], v: boolean) => void
   setLayerOpacity: (id: PanelLayerId, pct: number) => void
@@ -208,6 +212,7 @@ export const useMapStore = create<MapState>()((set) => {
     futureSectionOpen: false,
     projectKeys: {},
     projectZones: {},
+    massing: {},
     panelTab: 'dong',
     hovered: null,
     paletteOpen: false,
@@ -264,6 +269,7 @@ export const useMapStore = create<MapState>()((set) => {
       set((s) => (JSON.stringify(s.projectKeys) === JSON.stringify(projectKeys) ? {} : { projectKeys })),
     setProjectZones: (projectZones) =>
       set((s) => (JSON.stringify(s.projectZones) === JSON.stringify(projectZones) ? {} : { projectZones })),
+    addMassing: (f) => set((s) => (s.massing[f.project] === f ? {} : { massing: { ...s.massing, [f.project]: f } })),
     // 편의시설 행·그룹 켜기는 '6분류 모두 켜기·끄기'와 같다 (P19-1)
     setLayerVisible: (id, v) =>
       set((s) =>

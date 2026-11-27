@@ -99,7 +99,8 @@ import { readyMarkers, READY_ATTR } from '../three/ready'
 import { buildingClickAction } from '../three/popup'
 import type { PopupState } from '../three/Buildings3D'
 import { loadFutureProjects } from '../future/loader'
-import { demolishIds, drawableProjects, projectLabels } from '../future/model'
+import { MASSING_LAYERS, demolishIds, drawableProjects, massingHiddenIds, massingPopupText, projectLabels, tallestBuilding } from '../future/model'
+import type { MassingBuildingProps } from '../../../data/massing'
 import { selectFutureProject } from '../future/select'
 import { FUTURE_LAYERS } from '../future/ids'
 import { FutureNotice } from '../future/Notice'
@@ -535,8 +536,24 @@ export default function MapView({ insets }: { insets: Insets }) {
   const futureDrawn = useMapStore((s) => s.futureDrawn)
   const futureProjects = useMemo(() => (future.status === 'ready' ? drawableProjects(future.file) : []), [future])
   const planOn = futureView === 'plan' && future.status === 'ready'
-  const demolish = useMemo(() => (planOn && active3d ? demolishIds(futureProjects) : NO_IDS), [planOn, active3d, futureProjects])
-  const futureLabels = useMemo(() => (planOn ? projectLabels(futureProjects) : []), [planOn, futureProjects])
+  // P60 계획 모형이 있는 사업: 구역 안 지금 건물은 흐리게가 아니라 숨기고, 라벨은 가장 높은 동 위에
+  const massing = useMapStore((s) => s.massing)
+  const massingHidden = useMemo(() => (planOn && active3d ? massingHiddenIds(Object.values(massing)) : NO_IDS), [planOn, active3d, massing])
+  const demolish = useMemo(() => {
+    if (!(planOn && active3d)) return NO_IDS
+    const hide = new Set(massingHidden)
+    return demolishIds(futureProjects).filter((id) => !hide.has(id))
+  }, [planOn, active3d, futureProjects, massingHidden])
+  const futureLabels = useMemo(
+    () =>
+      planOn
+        ? projectLabels(futureProjects).map((l) => {
+            const t = massing[l.id] ? tallestBuilding(massing[l.id]!) : null
+            return t ? { ...l, at: t.at } : l
+          })
+        : [],
+    [planOn, futureProjects, massing],
+  )
   // P35 C-1·F-2: WebGL2와 3D 건물 목록 파일을 한 번 확인한다(없으면 3D 버튼을 숨김, 오류 안내 띠는 띄우지 않음)
   useEffect(() => {
     const st = useMapStore.getState()
@@ -1570,6 +1587,13 @@ export default function MapView({ insets }: { insets: Insets }) {
     setBldPopup(null)
     // P37 B-4 미래 덩어리·점선: 핀·도형을 누르지 않았을 때만(핀이 먼저). 점선은 가늘어 둘레 6px 안을 본다
     if (!targets.length && map && useMapStore.getState().futureView === 'plan') {
+      // P60 계획 모형 동: "101동 · 약 49층 (고시)" 작은 카드(3D에서만 덩어리가 보임)
+      const ml = map.getLayer(MASSING_LAYERS.fill) && map.getLayoutProperty(MASSING_LAYERS.fill, 'visibility') !== 'none' ? map.queryRenderedFeatures(e.point, { layers: [MASSING_LAYERS.fill] })[0] : undefined
+      if (ml) {
+        setPick(null)
+        setBldPopup({ x: e.point.x, y: e.point.y, props: {} as BuildingFeatureProps, massingText: massingPopupText(ml.properties as unknown as MassingBuildingProps) })
+        return
+      }
       const fl = [FUTURE_LAYERS.fill, FUTURE_LAYERS.outline].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none')
       const box: [[number, number], [number, number]] = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]]
       const fh = fl.length ? map.queryRenderedFeatures(box, { layers: fl })[0] : undefined
@@ -1960,6 +1984,7 @@ export default function MapView({ insets }: { insets: Insets }) {
             complexId={selectedComplexId}
             onSlow={() => useMapStore.getState().fallbackSlow3d()}
             demolish={demolish}
+            hidden={massingHidden}
           />
         </Suspense>
       )}
@@ -1972,6 +1997,7 @@ export default function MapView({ insets }: { insets: Insets }) {
             view={planOn ? 'plan' : 'now'}
             is3d={active3d}
             onDrawn={(n) => useMapStore.getState().setFutureDrawn(n)}
+            opaque={rtOn}
           />
         </Suspense>
       )}
