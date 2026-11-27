@@ -195,8 +195,10 @@ describe('P48 실제 대시보드 단지 카드', () => {
     });
     const s = document.querySelector('[data-testid="promote-slot"]')!;
     expect(s.firstElementChild?.getAttribute('data-testid')).toBe(last.getAttribute('data-testid')!.replace(/-head$/, ''));
-    // 자리는 카드 머리 바로 아래(숫자 3개보다 위)
-    expect(s.previousElementSibling?.getAttribute('data-testid')).toBe('dash-card-head');
+    // 자리는 카드 머리 바로 아래(숫자 3개보다 위). P59 D220: 목적 요약이 없는 카드에는 보이지 않는 재기 자리(card-budget-probe)가 그 사이에 있다 — 건너뛰고 본다
+    let prev = s.previousElementSibling;
+    while (prev && prev.getAttribute('data-testid') === 'card-budget-probe') prev = prev.previousElementSibling;
+    expect(prev?.getAttribute('data-testid')).toBe('dash-card-head');
   }, 40_000);
   it('흐름 카드 ①: "더 보기" 안 추정 시세를 펼치면 카드 머리 아래로, "더 보기"는 펼친 채', async () => {
     const st = presetById('baseline').build();

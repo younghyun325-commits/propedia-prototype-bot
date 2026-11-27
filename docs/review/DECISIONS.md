@@ -2069,3 +2069,12 @@ scripts/review/firstScreenCompare.ts). 정규화한 내용이 같으면 gzip 크
 **내용**: git pre-commit 훅은 "어떤 도구로 고쳤는지"를 알 수 없어, Claude Code PreToolUse 훅(.claude/settings.json, Bash·PowerShell → scripts/guard/noShellEdit.mjs)으로 실행 전에 막는다.
 막는 것: sed -i·perl -i, 저장소 안 경로로 가는 `>`·`>>`·`tee`·Out-File·Set-Content·Add-Content. 허용: /dev/null·$null, 임시 폴더(스크래치패드 포함), node_modules/.cache, 저장소 밖. 따옴표 안·heredoc 본문은 검사하지 않고,
 풀 수 없는 변수 대상은 막는다. 스크립트가 결과 파일을 쓰는 것(fetch·build·review)과 cp·mv 같은 복사는 이 훅의 범위 밖이다.
+(P59 커밋 1 안에서 고침) 경로 맨 앞 변수만 "풀 수 없음"으로 막는다 — 뒤쪽 조각(반복 변수 `v59-$i.log`)은 기준 폴더로 판정(처음 규칙이 임시 폴더로 가는 정상 명령을 막았다).
+
+## D220 목적을 고르지 않은 카드도 200자 줄이기 (P59)
+
+**상태: 확정(2026-11-27, P59 점검에서 찾아 고침 — D140·D190 범위 안)**
+
+**내용**: 운영 캡처에서 은마 접힌 카드(목적 unset·예산 25억·실제 미래 사업 자료)가 217자로 200자를 넘었다. 줄이기(D190·D216)는 목적 요약(CardTopSummary)이 있을 때만 돌았고, P58 화면 검사는 가상 예시 자료로 재서 놓쳤다.
+요약이 없으면 보이지 않는 재기 자리(`card-budget-probe`)를 두어 같은 줄이기를 돌린다 — 요약에만 쓰는 2·4단계는 건너뛰고 섹션 머리 요약 숨김(1·3·5·6)만. 은마 unset 217 → 198자.
+P58 화면 검사 절은 실제 미래 사업 자료(P37 검사 키)로 잰다. tests/p59-unset-card-budget.test.ts(jsdom은 인스펙터 카드 밖 섹션을 그리지 않아 글자 수가 실제보다 적다 — 줄이기가 도는지 보고, 실제 글자 수는 review:screens P58이 본다).

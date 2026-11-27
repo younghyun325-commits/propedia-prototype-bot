@@ -4,7 +4,7 @@ P59 지시 2절 형식. 기준은 P59 지시 3절(계획서가 "그대로"로만
 계획서의 관문 이름 H-55·H-56은 저장소 H-57(목적별 규칙)·H-58(경매)이다. 1차 P58 지시 §6은 받은 글이 잘려 없었다 — 그 자리는 이 목록(3절 전체)으로 채웠다(P59 지시 1-6).
 "자동 테스트"는 `npm test`(verify)에서 늘 돈다. 캡처는 docs/screens/p59/(review:screens `REVIEW_ONLY=p59`, 보고 docs/review/AUDIT_P59.md)와 기존 P52~P58 캡처.
 
-결과 합계: **항목 67 · 통과 62 · 실패→고침 0 · 실패→보고 3(1-4 · L4 · M2) · 확인 못 함 2(1-2 재현 안 됨 · I5 키보드 경로)** (자세한 보고는 docs/screens/review/REPORT_P59.md)
+결과 합계: **항목 68 · 통과 62 · 실패→고침 1(G5b) · 실패→보고 3(1-4 · L4 · M2) · 확인 못 함 2(1-2 재현 안 됨 · I5 키보드 경로)** (자세한 보고는 docs/screens/review/REPORT_P59.md)
 
 | 번호 | 출처(P·D·H) | 확인할 것 | 방법 | 결과 | 증거 | 조치 |
 |---|---|---|---|---|---|---|
@@ -52,6 +52,7 @@ P59 지시 2절 형식. 기준은 P59 지시 3절(계획서가 "그대로"로만
 | G3 | P57 · D200 | [평면도] 버튼은 기록 있을 때만(지금 0개) | 자동 테스트 | 통과 | tests/p57-floorplan-button.test.tsx("기록이 0건이면 버튼 없음") | — |
 | G4 | P57 | facts_for_ai.media는 링크만 | 자동 테스트 + 운영 | 통과 | tests/p57-mcp-media.test.ts · mcp:check-remote "get_complex(은마) media" | — |
 | G5 | P57 · D140 | 접힌 카드 200자(은마) | 화면 측정 | 통과 | review:screens SUMMARY_P56(은마 예산 25억 189·189·196자) · tests/p57-text-budget.test.tsx | — |
+| G5b | D140 · D190 · D220 | 목적 unset 은마 접힌 카드 200자(운영 캡처 I6에서 발견) | 운영 캡처 + 화면 측정 | 실패→고침 | 운영 capture:prod 217자 > 200 → 줄이기를 unset 카드에도(PurposeViewSection `card-budget-probe`) → review:screens P58 198자 · tests/p59-unset-card-budget.test.ts | P58 화면 검사가 가상 예시 자료로 재던 것도 실제 자료로 |
 | G6 | P56 · D192 | "이 동에 걸린 고시" 링크가 동마다 맞음 — 14개 동 | 자동 테스트 | 통과 | tests/p59-audit.test.ts(14개 동, 근거 ⊆ 그 동 고시) | 새 테스트 |
 | H1 | P58 | 펼칠 때만 받음(접힘 요청 0) | 자동 테스트 | 통과 | tests/p58-land-price-ui.test.tsx | — |
 | H2 | P58 · D214 | 자료 없음은 null·"자료 없음"(0 아님) | 자동 테스트 + 캡처 | 통과 | p58-land-price-ui · docs/screens/p58-no-data-fixture-1280.png | — |
@@ -136,6 +137,7 @@ P59 지시 2절 형식. 기준은 P59 지시 3절(계획서가 "그대로"로만
 | D217 | 대표 필지 자료 일찍 끝나면 한 줄 | src/lib/landPriceCopy.ts endedEarlyText | p58-land-price-ui, p59-audit | 통과 |
 | D218 | 첫 화면 내용 비교 | scripts/review/firstScreenCompare.ts | p59-first-screen-compare | 통과 |
 | D219 | 셸 편집 막는 훅 | scripts/guard/noShellEdit.mjs · .claude/settings.json | p59-shell-edit-guard | 통과 |
+| D220 | 목적 unset 카드도 200자 줄이기 | src/features/map/inspector/PurposeViewSection.tsx card-budget-probe | p59-unset-card-budget · review:screens P58 | 고침(P59) |
 
 ## 부딪히는 결정 쌍(보고만)
 

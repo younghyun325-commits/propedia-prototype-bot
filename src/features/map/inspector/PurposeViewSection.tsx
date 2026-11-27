@@ -262,18 +262,21 @@ export function CardTopSummary({ result, facts, point, bjd }: { result: FitResul
     setSqueeze?.(0)
   }, [s?.id, s?.second, setSqueeze])
   // D190: 접힌 기본 상태가 200자를 넘으면 한 단계씩(단계 뜻은 purposeViewData Squeeze). 해당 없는 단계(2문장째 없음·한 문장 틀)는 건너뜀
+  // P59 D220: 목적 요약이 없는 카드(unset)도 잰다 — 요약에만 쓰는 2·4단계는 건너뛰고 섹션 머리 요약 숨김(1·3·5·6단계)만
   useLayoutEffect(() => {
-    if (!s || !ref.current || !setSqueeze || squeeze >= SQUEEZE_MAX) return
+    if (!ref.current || !setSqueeze || squeeze >= SQUEEZE_MAX) return
     const area = ref.current.closest('[data-text-budget]') as HTMLElement | null
     // 글자 예산은 접힌 기본 상태 기준 — 섹션을 펼친 동안은 재지 않는다
     if (!area || area.querySelector('[data-open="1"]')) return
     if (cardTextChars(area) <= TEXT_BUDGET_AREA_MAX['inspector-complex']!) return
     let next = (squeeze + 1) as Squeeze
-    if (next === 2 && !s.second) next = 3
-    if (next === 4 && !firstOnly) next = 5
+    if (next === 2 && !(s && purpose !== 'unset' && s.second)) next = 3
+    if (next === 4 && !(s && purpose !== 'unset' && firstOnly)) next = 5
     setSqueeze(next)
   })
-  if (purpose === 'unset' || !s) return null
+  // 요약이 없으면 보이지 않는 재기 자리만(글자 없음, 위 줄이기가 돌도록)
+  if (purpose === 'unset' || !s) return <span ref={ref} hidden data-testid="card-budget-probe" data-squeeze={squeeze} />
+
   return (
     <div
       ref={ref}

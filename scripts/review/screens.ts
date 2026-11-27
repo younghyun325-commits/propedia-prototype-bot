@@ -5756,6 +5756,8 @@ async function main(): Promise<void> {
         await settleTab();
         await evalJs(
           `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
+            // P59: 실제 미래 사업 자료로(운영과 같은 카드 — 가상 예시 모드에서는 은마 "계획대로 되면"이 없어 운영 카드보다 짧게 재어졌다)
+            ` localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` +
             ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` +
             ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, firstVisitDismissed: true }))}); return true; })()`,
         );
