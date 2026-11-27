@@ -35,4 +35,6 @@ export const MCP_BUNDLE_VERSION_P59F = 'ccf3bc0b3863';
 /** P60 커밋 ①(묶음에 들어가는 future/model.ts에 계획 모형 화면 규칙이 더해져 원본 해시만 바뀜 — 도구 동작 같음, 묶음 크기 265.5KB 그대로) */
 export const MCP_BUNDLE_VERSION_P60A = '29815912a72c';
 /** P60 커밋 ②(get_complex facts_for_ai.plan_massing — 계획 모형 유무·단계·동 수·최고층·출처, 좌표 없음 · massing/index.json 읽음 · 카드 문구 한 줄) */
-export const MCP_BUNDLE_VERSION = 'd5098d2e921d';
+export const MCP_BUNDLE_VERSION_P60B = 'd5098d2e921d';
+/** P61-1 커밋 ①(plan_massing.plan_stage · 도구 설명에 계획 단계 · 카드 계획 단계 문구) */
+export const MCP_BUNDLE_VERSION = 'ffe3129dba9b';

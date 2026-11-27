@@ -12,7 +12,7 @@ import type { LayerSpecification } from 'maplibre-gl'
 import { FUTURE_STYLE, dashPaint } from '../../../config/mapStyles'
 import { PROJECT_STAGES, type ProjectKind } from '../../../domain/projectStages'
 import type { FutureBuildingProps, FutureNumber, FutureProjectOut, FutureProjectsFile } from '../../../data/future'
-import type { FloorsSource, MassingBuildingProps, MassingFile } from '../../../data/massing'
+import type { FloorsSource, MassingBuildingProps, MassingFile, PlanStage } from '../../../data/massing'
 import { EXISTING_PROJECTS_SOURCE, FUTURE_LAYERS, FUTURE_SOURCE, NEARBY_M, type FutureView } from './ids'
 
 /** 미래 덩어리 자리: 지금 건물 위, 선(동 경계·통학구역) 아래 */
@@ -211,6 +211,13 @@ export const MASSING_COPY = {
   /** P60-2 1-4 배치도 세대수가 고시와 다를 때(배치도가 고시보다 앞선 안일 수 있음) */
   preNotice: '배치도는 고시 이전 안일 수 있어요.',
   floorsSource: { notice: '고시', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' } satisfies Record<FloorsSource, string>,
+  /** P61-1 D234 계획 단계 한 줄(출처 줄 앞). notice·approved는 지금 문구 그대로라 줄 없음 */
+  planStage: {
+    concept: '구상 단계의 예시 배치예요. 크게 바뀔 수 있어요.',
+    notice: null,
+    approved: null,
+    unknown: '계획 단계를 확인하지 못했어요.',
+  } satisfies Record<PlanStage, string | null>,
 } as const
 
 /** 동 누름 글: "101동 · 약 49층 (고시)" — 층수는 저층부 위 탑이면 저층부 층까지 더한 꼭대기 층 */

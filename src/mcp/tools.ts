@@ -35,6 +35,7 @@ import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
 import { QUESTION_KEYS, factValuesOf, type AnswerFacts, type QuestionKey } from '../domain/purposeAnswers';
 import { MEDIA_TOOL_LINE, nearbyRenderingsOf, roundTo100m } from '../domain/media';
 import type { PlanOutlookItem } from '../domain/planOutlook';
+import type { PlanStage } from '../data/massing';
 import type { McpData } from './data';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
@@ -102,7 +103,7 @@ export const PURPOSE_COMPLEX_LINE =
 export const LAND_PRICE_TOOL_LINE = '공시지가 값은 사이트 화면에서 확인하도록 안내하고, 공시지가를 시세나 투자 판단 근거로 설명하지 마세요.';
 /** P60-2 D233 도구 설명 한 문장 */
 export const PLAN_MASSING_COMPLEX_LINE =
-  'facts_for_ai.plan_massing에는 근처 계획 사업마다 계획 도면을 보고 만든 동별 추정 모형이 있는지·상세 단계(lod)·동 수·고시 최고층·층수 출처별 동 수·확인 상태·출처만 담아요(좌표는 담지 않아요). 추정 모형이라 실제와 다를 수 있어요.';
+  'facts_for_ai.plan_massing에는 근처 계획 사업마다 계획 도면을 보고 만든 동별 추정 모형이 있는지·상세 단계(lod)·계획 단계(plan_stage: concept 구상안 예시 배치 · notice 정비계획 결정고시 · approved 사업시행인가 이후 · unknown 확인 못 함)·동 수·고시 최고층·층수 출처별 동 수·확인 상태·출처만 담아요(좌표는 담지 않아요). 추정 모형이라 실제와 다를 수 있어요.';
 export const LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
@@ -320,6 +321,8 @@ export interface McpPlanMassing {
   project_name: string;
   available: boolean;
   lod: 0 | 1 | 1.5;
+  /** P61-1 D234 계획 단계(모형이 없으면 null) */
+  plan_stage: PlanStage | null;
   building_count: number | null;
   tower_count: number | null;
   max_floors: number | null;
@@ -332,8 +335,8 @@ export function planMassingOf(planItems: readonly PlanOutlookItem[], data: McpDa
   return planItems.map((p) => {
     const e = ix.get(p.id);
     return e
-      ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources }
-      : { project_id: p.id, project_name: p.name, available: false, lod: 0, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
+      ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, plan_stage: e.plan_stage, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources }
+      : { project_id: p.id, project_name: p.name, available: false, lod: 0, plan_stage: null, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
   });
 }
 

@@ -102,6 +102,7 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
         fid: `${y.project}/${b.id}`,
         project_id: y.project,
         id: b.id,
+        ...(b.label ? { label: b.label } : {}),
         part: b.part,
         floors: b.floors,
         floors_source: b.floors_source,
@@ -133,6 +134,7 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
     type: 'FeatureCollection',
     project: y.project,
     lod: y.lod,
+    plan_stage: y.plan_stage,
     status: y.status,
     confirmed: y.confirmed,
     traced_by: y.traced_by,
@@ -149,6 +151,7 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
   const index: MassingIndexEntry = {
     project: y.project,
     lod: y.lod,
+    plan_stage: y.plan_stage,
     confirmed: y.confirmed,
     building_count: y.buildings.length,
     tower_count: y.buildings.filter((b) => b.part === 'tower').length,
@@ -246,6 +249,11 @@ export function checkMassing(y: MassingYaml, built: MassingBuilt, ctx: MassingCo
     for (const f of top)
       if (Math.abs(f.properties.height - maxH) > MASSING_RULES.topHeightTolM)
         fail('top_height', `최고층 ${f.properties.id}동 높이 ${f.properties.height}m가 고시 최고 높이 ${maxH}m와 ${MASSING_RULES.topHeightTolM}m 넘게 달라요`);
+  }
+  // P61-1 D234 구상 단계(예시 배치)인데 층수를 고시 값이라 적은 동 — 구상안의 층수는 고시가 아닐 수 있어 경고
+  if (y.plan_stage === 'concept') {
+    const nb = y.buildings.filter((b) => b.floors_source === 'notice').map((b) => b.id);
+    if (nb.length) warn('plan_stage', `계획 단계가 구상(concept)인데 층수 출처가 고시인 동이 ${nb.length}개 있어요(${nb.join(', ')})`);
   }
   const towers = y.buildings.filter((b) => b.part === 'tower').length;
   if (y.notice.building_count !== null && towers !== y.notice.building_count) fail('building_count', `탑 동 수 ${towers}가 고시 동 수 ${y.notice.building_count}와 달라요`);

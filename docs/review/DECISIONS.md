@@ -2174,3 +2174,23 @@ MapLibre `within` 식은 다각형 건물에 쓸 수 없어 id 목록으로 거�
 **내용**: 근처 계획 사업(계획대로 되면 목록과 같은 사업)마다 `{project_id, project_name, available, lod, building_count, tower_count, max_floors, floors_by_source, confirmed, sources}`. 모형이 없으면 available false · lod 0.
 목록 파일 public/data/massing/index.json만 읽는다(MCP_DATA_FILES `planModels`, vercel.json includeFiles에 `massing/index.json`). 판정 자료 형식(LinkCountData)에는 넣지 않고 MCP 자료 묶음(McpData)에만 — 판정 코드가 모형을 읽지 않게(D171).
 도구 설명 한 문장 "…추정 모형이라 실제와 다를 수 있어요."(tools.ts `PLAN_MASSING_COMPLEX_LINE`).
+
+## D234 계획 모형 기록의 계획 단계 `plan_stage` (P61-1)
+
+**상태: 확정(2026-11-28, 지시 P61-1 §1)**
+
+**내용**: 모형 기록 맨 위 필수 칸 `plan_stage: concept | notice | approved | unknown`(src/data/massing.ts `PLAN_STAGES`).
+concept = 관리계획·구상안의 예시 배치(모아타운 등) · notice = 정비계획 결정고시 단계(은마) · approved = 사업시행인가 이후 설계 · unknown = 확인 못 함.
+없거나 틀리면 형식 실패(scripts/massing/schema.ts), concept인데 층수 출처가 `notice`인 동이 있으면 check:massing 경고. 결과 파일·목록(index.json)·MCP `plan_massing.plan_stage`(모형 없으면 null)에 그대로.
+구역 카드 모형 묶음은 출처 줄 앞에 concept "구상 단계의 예시 배치예요. 크게 바뀔 수 있어요." · unknown "계획 단계를 확인하지 못했어요." 한 줄, notice·approved는 지금 문구 그대로(줄 없음, model.ts `MASSING_COPY.planStage`).
+필드가 없는 옛 결과 파일은 화면에서 unknown으로 본다. 은마 = notice(배치도가 고시 이전 안일 수 있다는 `pre_notice` 표시는 그대로). 같은 커밋에 동 이름 칸 `label`(선택, 20자 이하)을 더했다(쓰는 화면 문구는 P61-1 커밋 ②).
+
+## D235 영현 할 일 묶음 `npm run list:my-todo` (P61-1)
+
+**상태: 확정(2026-11-28, 지시 P61-1 §4)**
+
+**내용**: scripts/review/myTodo.ts → docs/review/YOUNGHYUN_TODO.md(커밋함, verify 밖, 네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 글, tests/p61-my-todo가 커밋된 파일과 대조).
+모으는 곳: 미리보기를 막는 관문(check:release --preview와 같은 `gatePasses`·`previewConditions`) · 계획 모형 기록이 없는 사업과 구역 도형이 없는 사업 · HUMAN_TODO.md에서 열린 H-59 ·
+모형 기록의 동 이름 없는 탑·원문 주소 없는 고시 출처 · 공시지가(대표 필지가 일찍 끝나는 단지·대표 필지 없음/값 없음·H-60 뒤 원본 zip) · 사유·승인이 빠진 금지어 예외.
+열: 순서·할 일·왜 필요한지(막는 관문)·어디서·끝나면 할 것·걸리는 시간(관문은 GATES.md 표·"걸리는 시간" 줄). 순서: 미리보기 막음(보류 불가 먼저, 번호 순) → 다음 단계 작업(P61-2 사업 `NEXT_STEP_PROJECTS`) → 나머지.
+관문별 할 일 글은 스크립트의 표(`GATE_TEXT`), 없는 관문은 관문 제목. 앞으로 보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만 적는다.

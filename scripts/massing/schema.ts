@@ -3,7 +3,7 @@
  * 형식이 맞아도 서로 맞는지(구역 안·겹침·층수 상한·오차·확인 기록)는 core.ts checkMassing이 본다.
  */
 import { z } from 'zod';
-import { FLOORS_SOURCES, MASSING_PARTS, MASSING_SOURCE_KINDS } from '../../src/data/massing';
+import { FLOORS_SOURCES, MASSING_PARTS, MASSING_SOURCE_KINDS, PLAN_STAGES } from '../../src/data/massing';
 
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '날짜는 YYYY-MM-DD');
 const Px = z.tuple([z.number().finite(), z.number().finite()]);
@@ -34,6 +34,8 @@ export const ControlPointSchema = z.strictObject({
 
 export const MassingBuildingSchema = z.strictObject({
   id: z.string().min(1),
+  /** P61-1 화면 이름("101" → "101동", 시설은 "어린이집"). 없으면 "동 번호 확인 전"·"부대시설"(임시 id는 화면에 안 씀) */
+  label: z.string().min(1).max(20).optional(),
   part: z.enum(MASSING_PARTS),
   /** 그림 픽셀 좌표 4~16점(시계 방향, 닫지 않음 — 첫 점을 끝에 다시 쓰지 않는다) */
   footprint_px: z.array(Px).min(4, '바닥 점은 4개 이상').max(16, '바닥 점은 16개 이하'),
@@ -52,6 +54,8 @@ export const MassingYamlSchema = z.strictObject({
   /** H-61 뒤 영현만 true */
   confirmed: z.boolean(),
   lod: z.union([z.literal(0), z.literal(1), z.literal(1.5)]),
+  /** P61-1 D234 계획 단계(필수) */
+  plan_stage: z.enum(PLAN_STAGES, { error: 'plan_stage는 concept | notice | approved | unknown 중 하나여야 해요' }),
   traced_by: z.string().min(1),
   traced_on: DateStr,
   /** H-61 확인 기록(confirmed: true일 때) */

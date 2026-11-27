@@ -3,6 +3,7 @@
     {
       "project": "daechi-eunma",
       "lod": 1,
+      "plan_stage": "notice",
       "confirmed": false,
       "building_count": 29,
       "tower_count": 29,

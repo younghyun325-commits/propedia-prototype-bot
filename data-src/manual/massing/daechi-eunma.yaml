@@ -6,6 +6,7 @@ project: daechi-eunma
 status: draft
 confirmed: false
 lod: 1
+plan_stage: notice    # P61-1 D234 정비계획 결정고시 단계(배치도는 고시 이전 안일 수 있음 — s1 pre_notice)
 traced_by: claude
 traced_on: 2026-11-27
 sources:

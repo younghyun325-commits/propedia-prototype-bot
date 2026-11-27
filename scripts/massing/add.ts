@@ -15,6 +15,7 @@ export function massingTemplate(project: string, today: string): string {
     'status: draft                 # draft | confirmed',
     'confirmed: false              # H-61 뒤 영현만 true(checked_on·checked_by와 함께)',
     'lod: 1                        # 0 | 1 | 1.5',
+    'plan_stage: unknown           # concept(구상안 예시 배치) | notice(정비계획 결정고시) | approved(사업시행인가 이후) | unknown — D234',
     'traced_by: claude             # claude | 영현 | 기타',
     `traced_on: ${today}`,
     'sources:',

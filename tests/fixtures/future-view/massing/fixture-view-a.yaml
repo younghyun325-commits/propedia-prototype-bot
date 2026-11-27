@@ -4,6 +4,7 @@ project: fixture-view-a
 status: draft
 confirmed: false
 lod: 1.5
+plan_stage: notice
 traced_by: claude
 traced_on: 2026-11-27
 sources:

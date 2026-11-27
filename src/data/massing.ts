@@ -18,6 +18,13 @@ export type MassingPart = (typeof MASSING_PARTS)[number];
 export const FLOORS_SOURCES = ['notice', 'rendering_estimate', 'unknown'] as const;
 export type FloorsSource = (typeof FLOORS_SOURCES)[number];
 
+/**
+ * P61-1 D234 계획 단계(모형의 근거가 된 계획이 얼마나 확정됐나):
+ * concept = 관리계획·구상안의 예시 배치(모아타운 등) · notice = 정비계획 결정고시 단계(은마) · approved = 사업시행인가 이후 설계 · unknown = 확인 못 함
+ */
+export const PLAN_STAGES = ['concept', 'notice', 'approved', 'unknown'] as const;
+export type PlanStage = (typeof PLAN_STAGES)[number];
+
 export const MASSING_SOURCE_KINDS = ['site_plan', 'rendering', 'notice_table'] as const;
 export type MassingSourceKind = (typeof MASSING_SOURCE_KINDS)[number];
 
@@ -39,8 +46,10 @@ export interface MassingBuildingProps {
   /** 사업 id/동 id(promoteId) */
   fid: string;
   project_id: string;
-  /** 동 번호("101") */
+  /** 기록 안 id(임시 번호 "u1" 등 — 화면에 쓰지 않는다, P61-1 2-2) */
   id: string;
+  /** P61-1 화면에 보일 이름("101", "어린이집"). 없으면 동 번호 확인 전·부대시설 문구 */
+  label?: string;
   part: MassingPart;
   floors: number;
   floors_source: FloorsSource;
@@ -55,6 +64,8 @@ export interface MassingFile {
   type: 'FeatureCollection';
   project: string;
   lod: MassingLod;
+  /** P61-1 D234 */
+  plan_stage: PlanStage;
   status: 'draft' | 'confirmed';
   confirmed: boolean;
   traced_by: string;
@@ -75,6 +86,8 @@ export interface MassingFile {
 export interface MassingIndexEntry {
   project: string;
   lod: MassingLod;
+  /** P61-1 D234 */
+  plan_stage: PlanStage;
   confirmed: boolean;
   building_count: number;
   tower_count: number;

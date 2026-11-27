@@ -319,6 +319,11 @@ export function MassingNote({ project }: { project: string }) {
         {!m.confirmed && <Badge text={MASSING_COPY.badge} tone="warn" testId="massing-badge" />}
         <span data-testid="massing-note-text">{MASSING_COPY.cardNote}</span>
       </p>
+      {MASSING_COPY.planStage[m.plan_stage ?? 'unknown'] && (
+        <p className="text-ink-muted" data-testid="massing-plan-stage" data-plan-stage={m.plan_stage ?? 'unknown'}>
+          {MASSING_COPY.planStage[m.plan_stage ?? 'unknown']}
+        </p>
+      )}
       <p className="text-ink-muted" data-testid="massing-sources">
         {MASSING_COPY.sourcesTitle}:{' '}
         {m.sources.map((s, i) => (
