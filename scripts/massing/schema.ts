@@ -10,7 +10,7 @@ const Px = z.tuple([z.number().finite(), z.number().finite()]);
 const LngLat = z.tuple([z.number().min(124).max(132), z.number().min(33).max(39)]);
 
 export const MassingSourceSchema = z.strictObject({
-  id: z.string().regex(/^s\d+$/, '출처 id는 s1, s2 …'),
+  id: z.string().regex(/^s[a-z0-9-]*$/, '출처 id는 s로 시작(s1, s-notice …)'),
   kind: z.enum(MASSING_SOURCE_KINDS),
   title: z.string().min(1),
   publisher: z.string().min(1),
@@ -18,6 +18,12 @@ export const MassingSourceSchema = z.strictObject({
   date: DateStr.nullable(),
   /** _sources/<사업 id>/… (git 제외, 없어도 됨). 원본 그림은 저장소·운영에 올리지 않는다 */
   local_file: z.string().nullable().optional(),
+  /** 고시 번호·쪽 등(고시 출처) */
+  ref: z.string().nullable().optional(),
+  /** 사람이 읽는 메모(예: 배치도 버전 차이) */
+  note: z.string().nullable().optional(),
+  /** P60-2 1-4: 배치도가 고시보다 앞선 안일 수 있음(세대수가 고시와 다름) — 카드 출처 줄에 한 줄 */
+  pre_notice: z.boolean().optional(),
 });
 
 export const ControlPointSchema = z.strictObject({
@@ -36,6 +42,8 @@ export const MassingBuildingSchema = z.strictObject({
   base_floors: z.number().int().min(0).default(0),
   /** 조감도로 어림한 근거 등 한 줄(사람이 읽는 메모, 화면에 안 씀) */
   note: z.string().optional(),
+  /** P60-2 층수 어림 근거(조감도 대비 비율 등) */
+  floors_note: z.string().optional(),
 });
 
 export const MassingYamlSchema = z.strictObject({
@@ -58,12 +66,19 @@ export const MassingYamlSchema = z.strictObject({
     /** 사람이 적지 않는다(변환 스크립트가 결과 메타에 쓴다) */
     rms_m: z.number().nullable().optional(),
   }),
-  floor_height_m: z.number().positive(),
+  /** 층 높이(m). 고시에 최고 높이·최고 층수가 둘 다 있으면 쓰지 않고 높이 ÷ 층수로 정한다(D231). 둘 중 하나라도 없으면 이 값, 없으면 3.0 */
+  floor_height_m: z.number().positive().optional(),
   notice: z.strictObject({
     max_floors: z.number().int().positive().nullable(),
+    /** P60-2 D231 고시 최고 높이(m) */
+    max_height_m: z.number().positive().nullable().optional(),
     building_count: z.number().int().positive().nullable(),
-    /** 고시 건폐율 상한(%) — 있으면 바닥 면적 비율과 비교 */
-    coverage_max_pct: z.number().positive().nullable().optional(),
+    /** P60-2 D232 고시 건폐율 상한(0~1, 기준 면적 = 획지·대지) */
+    coverage_ratio: z.number().gt(0).max(1).nullable().optional(),
+    /** P60-2 D232 획지(대지) 면적(㎡, 고시 획지 표) — 있으면 건폐율 검사를 이 면적으로 */
+    lot_area_m2: z.number().positive().nullable().optional(),
+    /** 기록만(화면에 쓰지 않음) */
+    households: z.number().int().positive().nullable().optional(),
     source: z.string().nullable(),
   }),
   buildings: z.array(MassingBuildingSchema).min(1, '동이 하나 이상 있어야 해요'),

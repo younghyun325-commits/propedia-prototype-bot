@@ -28,7 +28,12 @@ export interface MassingSourceOut {
   publisher: string;
   url: string | null;
   date: string | null;
+  /** P60-2 1-4 배치도가 고시보다 앞선 안일 수 있음(카드 출처 줄에 한 줄) */
+  pre_notice?: boolean;
 }
+
+/** P60-2 D231 층 높이를 어떻게 정했나: 고시 최고 높이 ÷ 최고 층수 · 기록 값 · 기본 3.0m */
+export type FloorHeightBasis = 'notice_height' | 'record' | 'default';
 
 export interface MassingBuildingProps {
   /** 사업 id/동 id(promoteId) */
@@ -55,7 +60,8 @@ export interface MassingFile {
   traced_by: string;
   traced_on: string;
   floor_height_m: number;
-  notice: { max_floors: number | null; building_count: number | null };
+  floor_height_basis: FloorHeightBasis;
+  notice: { max_floors: number | null; max_height_m: number | null; building_count: number | null };
   /** 위치 맞추기 결과(변환 종류·오차 m) */
   georef: { transform: 'similarity' | 'affine'; rms_m: number; points: number };
   sources: MassingSourceOut[];

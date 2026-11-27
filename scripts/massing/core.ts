@@ -7,7 +7,7 @@
  * checkMassing: §4 규칙(실패 fail / 경고 warn). 실패가 하나라도 있으면 build:massing은 아무것도 쓰지 않는다.
  */
 import { areaM2, bbox as bboxOf, overlapRatio, polysIntersect, ringProblems, round6, type Poly, type Pos } from '../future/geo';
-import type { FloorsSource, MassingFile, MassingIndexEntry } from '../../src/data/massing';
+import type { FloorHeightBasis, FloorsSource, MassingFile, MassingIndexEntry } from '../../src/data/massing';
 import type { MassingYaml } from './schema';
 import { pxToLngLat, solveGeoref, type Georef } from './transform';
 
@@ -17,8 +17,15 @@ export const MASSING_RULES = {
   insideZoneMin: 0.95,
   /** 동끼리 겹친 비율 상한(포디움-탑 짝은 예외) */
   overlapMax: 0.05,
-  /** 바닥 면적 합 ÷ 구역 면적 범위(벗어나면 경고) */
+  /** 바닥 면적 합 ÷ 구역 면적 범위(획지 면적을 모를 때만, 벗어나면 경고) */
   coverageRange: [0.05, 0.6] as const,
+  /** P60-2 D232 획지 기준 건폐율: 바닥 면적 합 ÷ 획지 면적 ≤ 고시 상한 + 이 값(따라 그린 오차) — 넘으면 실패 */
+  coverageTolerance: 0.03,
+  /** P60-2 D231 동 높이가 고시 최고 높이를 넘는지(반올림 허용 m) · 최고층 동 높이와 고시 최고 높이 차(m) */
+  heightTolM: 0.5,
+  topHeightTolM: 1,
+  /** 층 높이 기본값(고시 높이·층수가 둘 다 있지 않고 기록에도 없을 때) */
+  defaultFloorHeightM: 3.0,
   /** 위치 맞추기 오차(m): 이하 통과 · 사이 경고(draft만) · 넘으면 실패 */
   rmsPassM: 5,
   rmsFailM: 10,
@@ -52,7 +59,22 @@ export interface MassingMeta {
   rms_m: number;
   rms_similarity_m: number;
   residuals_m: number[];
+  /** 바닥 면적 합 ÷ 정비구역 면적 */
   coverage: number | null;
+  /** P60-2 D232 바닥 면적 합 ÷ 획지(대지) 면적(획지 면적을 알 때) */
+  coverage_lot: number | null;
+  footprint_m2: number;
+  floor_height_m: number;
+  floor_height_basis: FloorHeightBasis;
+  floor_height_note: string;
+}
+
+/** P60-2 D231 층 높이: 고시 최고 높이·최고 층수가 둘 다 있으면 높이 ÷ 층수, 아니면 기록 값, 없으면 3.0m */
+export function resolveFloorHeight(y: Pick<MassingYaml, 'floor_height_m' | 'notice'>): { m: number; basis: FloorHeightBasis; note: string } {
+  const { max_height_m: h, max_floors: n } = y.notice;
+  if (h && n) return { m: Math.round((h / n) * 10000) / 10000, basis: 'notice_height', note: `고시 최고 높이로 맞춘 층 높이(${h}m ÷ ${n}층)` };
+  if (y.floor_height_m) return { m: y.floor_height_m, basis: 'record', note: '기록에 적은 층 높이' };
+  return { m: MASSING_RULES.defaultFloorHeightM, basis: 'default', note: `기본 층 높이 ${MASSING_RULES.defaultFloorHeightM}m` };
 }
 
 export interface MassingBuilt {
@@ -69,7 +91,8 @@ export function footprintLngLat(g: Georef, px: readonly (readonly [number, numbe
 
 export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt {
   const g = solveGeoref(y.georef.control_points, y.georef.transform);
-  const fh = y.floor_height_m;
+  const fhr = resolveFloorHeight(y);
+  const fh = fhr.m;
   const features = y.buildings.map((b) => {
     const poly = footprintLngLat(g, b.footprint_px);
     const base = b.base_floors ?? 0;
@@ -99,10 +122,13 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
         .sort()
     : [];
   const ground = features.filter((f) => f.properties.base_floors === 0).map((f) => f.geometry.coordinates as Poly);
-  const coverage = zone ? Math.round((areaM2(ground) / areaM2(zone)) * 1000) / 1000 : null;
+  const footprint = areaM2(ground);
+  const coverage = zone ? Math.round((footprint / areaM2(zone)) * 1000) / 1000 : null;
+  const lot = y.notice.lot_area_m2 ?? null;
+  const coverageLot = lot ? Math.round((footprint / lot) * 1000) / 1000 : null;
   const bySource: Record<FloorsSource, number> = { notice: 0, rendering_estimate: 0, unknown: 0 };
   for (const b of y.buildings) bySource[b.floors_source]++;
-  const sources = y.sources.map((s) => ({ id: s.id, kind: s.kind, title: s.title, publisher: s.publisher, url: s.url, date: s.date }));
+  const sources = y.sources.map((s) => ({ id: s.id, kind: s.kind, title: s.title, publisher: s.publisher, url: s.url, date: s.date, ...(s.pre_notice ? { pre_notice: true } : {}) }));
   const file: MassingFile = {
     type: 'FeatureCollection',
     project: y.project,
@@ -112,7 +138,8 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
     traced_by: y.traced_by,
     traced_on: y.traced_on,
     floor_height_m: fh,
-    notice: { max_floors: y.notice.max_floors, building_count: y.notice.building_count },
+    floor_height_basis: fhr.basis,
+    notice: { max_floors: y.notice.max_floors, max_height_m: y.notice.max_height_m ?? null, building_count: y.notice.building_count },
     georef: { transform: g.transform, rms_m: g.rms_m, points: y.georef.control_points.length },
     sources,
     hide_existing: hide,
@@ -130,7 +157,23 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
     bbox: bb,
     sources: sources.map((s) => ({ title: s.title, url: s.url })),
   };
-  return { file, index, meta: { project: y.project, transform: g.transform, rms_m: g.rms_m, rms_similarity_m: g.rms_similarity_m, residuals_m: g.residuals_m, coverage } };
+  return {
+    file,
+    index,
+    meta: {
+      project: y.project,
+      transform: g.transform,
+      rms_m: g.rms_m,
+      rms_similarity_m: g.rms_similarity_m,
+      residuals_m: g.residuals_m,
+      coverage,
+      coverage_lot: coverageLot,
+      footprint_m2: Math.round(footprint),
+      floor_height_m: fh,
+      floor_height_basis: fhr.basis,
+      floor_height_note: fhr.note,
+    },
+  };
 }
 
 const pairOk = (a: string, b: string) => (a === 'podium' && b === 'tower') || (a === 'tower' && b === 'podium');
@@ -181,12 +224,28 @@ export function checkMassing(y: MassingYaml, built: MassingBuilt, ctx: MassingCo
       const r = Math.max(overlapRatio(pa, pb, MASSING_RULES.sampleN), overlapRatio(pb, pa, MASSING_RULES.sampleN));
       if (r > MASSING_RULES.overlapMax) fail('overlap', `${a.properties.id}동과 ${b.properties.id}동이 ${Math.round(r * 100)}% 겹쳐요(${MASSING_RULES.overlapMax * 100}% 이하)`);
     }
-  const cov = built.meta.coverage;
-  if (cov !== null) {
-    const [lo, hi] = MASSING_RULES.coverageRange;
-    if (cov < lo || cov > hi) warn('coverage', `바닥 면적 합 ÷ 구역 면적 ${cov}가 ${lo}~${hi} 밖이에요`);
-    const cmax = y.notice.coverage_max_pct;
-    if (cmax && cov * 100 > cmax) warn('coverage', `바닥 면적 비율 ${Math.round(cov * 1000) / 10}%가 고시 건폐율 ${cmax}%보다 커요`);
+  // P60-2 D232 건폐율은 상한이고 기준 면적은 획지(대지): 획지 면적을 알면 바닥 합 ÷ 획지 ≤ 상한 + 0.03(넘으면 실패), 모르면 구역 기준 비율만 경고
+  const covLot = built.meta.coverage_lot;
+  const cratio = y.notice.coverage_ratio ?? null;
+  if (covLot !== null && cratio !== null) {
+    if (covLot > cratio + MASSING_RULES.coverageTolerance)
+      fail('coverage_lot', `바닥 면적 합 ÷ 획지 면적 ${covLot}가 고시 건폐율 상한 ${cratio}(+${MASSING_RULES.coverageTolerance})을 넘어요`);
+  } else {
+    const cov = built.meta.coverage;
+    if (cov !== null) {
+      const [lo, hi] = MASSING_RULES.coverageRange;
+      if (cov < lo || cov > hi) warn('coverage', `바닥 면적 합 ÷ 구역 면적 ${cov}가 ${lo}~${hi} 밖이에요(획지 면적을 모름)`);
+    }
+  }
+  // P60-2 D231 높이: 어떤 동도 고시 최고 높이를 넘지 않음(0.5m 허용) · 최고층 동이 있으면 그 높이 = 고시 최고 높이(1m 안)
+  const maxH = y.notice.max_height_m ?? null;
+  if (maxH !== null) {
+    for (const f of feats)
+      if (f.properties.height > maxH + MASSING_RULES.heightTolM) fail('max_height', `${f.properties.id}동 높이 ${f.properties.height}m가 고시 최고 높이 ${maxH}m를 넘어요`);
+    const top = y.notice.max_floors !== null ? feats.filter((f) => f.properties.base_floors + f.properties.floors === y.notice.max_floors) : [];
+    for (const f of top)
+      if (Math.abs(f.properties.height - maxH) > MASSING_RULES.topHeightTolM)
+        fail('top_height', `최고층 ${f.properties.id}동 높이 ${f.properties.height}m가 고시 최고 높이 ${maxH}m와 ${MASSING_RULES.topHeightTolM}m 넘게 달라요`);
   }
   const towers = y.buildings.filter((b) => b.part === 'tower').length;
   if (y.notice.building_count !== null && towers !== y.notice.building_count) fail('building_count', `탑 동 수 ${towers}가 고시 동 수 ${y.notice.building_count}와 달라요`);

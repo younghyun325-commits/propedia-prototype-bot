@@ -10,5 +10,10 @@
     0.01,
     0
   ],
-  "coverage": 0.187
+  "coverage": 0.187,
+  "coverage_lot": null,
+  "footprint_m2": 1762,
+  "floor_height_m": 3,
+  "floor_height_basis": "record",
+  "floor_height_note": "기록에 적은 층 높이"
 }

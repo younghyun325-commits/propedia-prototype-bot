@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { buildMassing, checkMassing, MASSING_RULES, type MassingContext } from '../scripts/massing/core';
+import { buildMassing, checkMassing, MASSING_RULES, resolveFloorHeight, type MassingContext } from '../scripts/massing/core';
 import { MassingYamlSchema, type MassingYaml } from '../scripts/massing/schema';
 import { runMassing } from '../scripts/massing/build';
 import { massingPaths, zonesOf } from '../scripts/massing/io';
@@ -49,14 +49,46 @@ describe('P60 계획 모형 검사', () => {
     y.buildings[3]!.floors = 34; // 2 + 34 = 36 > 35
     expect(rules(y)).toContain('fail:max_floors');
   });
-  it('바닥 면적 비율이 0.05~0.6 밖이면 경고, 고시 건폐율보다 크면 경고', () => {
+  it('획지 면적을 모르면: 구역 기준 바닥 비율이 0.05~0.6 밖일 때 경고만', () => {
     const y = base();
     y.buildings = [{ ...y.buildings[0]!, footprint_px: [[200, 200], [230, 200], [230, 230], [200, 230]] }];
     expect(rules(y)).toContain('warn:coverage');
-    const z = base();
-    z.notice.coverage_max_pct = 10;
-    expect(run(z).find((p) => p.rule === 'coverage')?.message).toContain('고시 건폐율 10%');
     expect(MASSING_RULES.coverageRange).toEqual([0.05, 0.6]);
+  });
+  it('P60-2 D232 획지 면적을 알면: 바닥 합 ÷ 획지 ≤ 건폐율 상한 + 0.03, 넘으면 실패(구역 기준 경고는 하지 않음)', () => {
+    const b = buildMassing(base(), ctx);
+    const fp = b.meta.footprint_m2;
+    const ok = base();
+    Object.assign(ok.notice, { coverage_ratio: 0.5, lot_area_m2: Math.round(fp / 0.5) });
+    expect(rules(ok).filter((r) => r.includes('coverage'))).toEqual([]);
+    const near = base();
+    Object.assign(near.notice, { coverage_ratio: 0.5, lot_area_m2: Math.round(fp / 0.52) }); // 0.52 ≤ 0.53
+    expect(rules(near).filter((r) => r.includes('coverage'))).toEqual([]);
+    const over = base();
+    Object.assign(over.notice, { coverage_ratio: 0.5, lot_area_m2: Math.round(fp / 0.6) });
+    expect(rules(over)).toContain('fail:coverage_lot');
+    expect(buildMassing(over, ctx).meta.coverage_lot).toBeCloseTo(0.6, 2);
+    expect(MASSING_RULES.coverageTolerance).toBe(0.03);
+  });
+  it('P60-2 D231 층 높이: 고시 최고 높이·층수가 둘 다 있으면 높이 ÷ 층수, 아니면 기록 값·기본 3.0', () => {
+    expect(resolveFloorHeight({ floor_height_m: 3.0, notice: { max_floors: 49, max_height_m: 183, building_count: null, source: null } })).toMatchObject({ basis: 'notice_height', m: 3.7347 });
+    expect(resolveFloorHeight({ floor_height_m: 3.2, notice: { max_floors: 49, max_height_m: null, building_count: null, source: null } })).toMatchObject({ basis: 'record', m: 3.2 });
+    expect(resolveFloorHeight({ notice: { max_floors: null, max_height_m: 183, building_count: null, source: null } })).toMatchObject({ basis: 'default', m: 3 });
+  });
+  it('P60-2 D231 동 높이가 고시 최고 높이를 넘으면 실패 · 최고층 동 높이가 고시 최고 높이와 1m 넘게 다르면 실패', () => {
+    const y = base(); // 최고 35층
+    Object.assign(y.notice, { max_height_m: 100 }); // 층 높이 100/35 → 101동 35층 = 100m
+    expect(rules(y).filter((r) => r.includes('height'))).toEqual([]);
+    const over = base();
+    Object.assign(over.notice, { max_height_m: 100 });
+    over.buildings[3]!.floors = 34; // 2 + 34 = 36층 → 102.9m > 100.5
+    expect(rules(over)).toContain('fail:max_height');
+    const top = base();
+    Object.assign(top.notice, { max_height_m: 100 });
+    // 층 높이는 고시 값으로 정해져 최고층 동이 늘 고시 높이와 같다 — 결과 파일이 손으로 고쳐진 경우를 흉내 내 높이만 바꿔 검사한다
+    const b = buildMassing(top, ctx);
+    b.file.features[0]!.properties.height = 101.6;
+    expect(checkMassing(top, b, ctx).map((p) => p.rule)).toContain('top_height');
   });
   it('고시 동 수 ≠ 탑 동 수', () => {
     const y = base();
@@ -107,10 +139,12 @@ describe('P60 계획 모형 검사', () => {
     const outside = { id: 'b3', polys: [[[[127.04, 37.51], [127.0401, 37.51], [127.0401, 37.5101], [127.04, 37.5101], [127.04, 37.51]]]] as never };
     expect(buildMassing(base(), { zone, existing: [inZone, stale, outside] }).file.hide_existing).toEqual(['b1']);
   });
-  it('저장소: 실제 기록 0개(빈 목록), 가상 예시 결과 파일 = 기록으로 다시 만든 글(숨길 건물 목록 밖 — 그 대조는 verify check:massing)', () => {
+  it('저장소: 실제 기록(실패 0), 가상 예시 결과 파일 = 기록으로 다시 만든 글(숨길 건물 목록 밖 — 그 대조는 verify check:massing)', () => {
     const real = runMassing(ROOT, false, { existing: [] });
-    expect(real.built).toEqual([]);
-    expect(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'index.json'), 'utf8')).toBe([...real.files.values()][0]);
+    expect(real.problems.filter((p) => p.problem.level === 'fail')).toEqual([]);
+    // 목록 파일(index.json)에는 숨길 건물 목록이 없어 그대로 같아야 한다
+    const ixFile = path.join(ROOT, 'public', 'data', 'massing', 'index.json');
+    expect(fs.readFileSync(ixFile, 'utf8')).toBe(real.files.get(ixFile));
     const fx = runMassing(ROOT, true, { existing: [] });
     expect(fx.problems).toEqual([]);
     const outF = path.join(ROOT, 'tests', 'fixtures', 'future-view', 'out', 'massing', 'fixture-view-a.fixture.json');
