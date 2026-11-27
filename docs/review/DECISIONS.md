@@ -2054,3 +2054,18 @@ check:persona-rules가 형식·조건 키와 값·그 목적의 질문·겹침·
 
 **내용**: 대표 필지 자료가 받은 마지막 해(2026)보다 일찍 끝나는 단지가 23곳(2012년까지 6곳 등 — 그 뒤 해 파일에 그 필지 번호가 없음, VWorld 실시간 조회도 2026 값 없음 2곳 확인). 다른 필지 값으로 바꾸지 않고(D214, 새 매칭 없음)
 "최근 값"과 기준일을 그대로 보이고 "이 필지 번호의 자료는 n년까지예요. 그 뒤 해 파일에는 이 필지 번호가 없어요."를 붙인다. 목록은 LAND_PRICE_TODO.md(대표 지번을 고칠지는 사람이 정함 — complex-pnu-overrides.yaml).
+
+## D218 첫 화면 크기는 내용으로 비교한다 (P59)
+
+**상태: 확정(2026-11-27, P59 지시 1-1)**
+
+**내용**: 첫 화면 JS(엔트리 + 정적 import, check:dist `firstScreenJs`와 같은 파일)를 묶음 이름 해시(`이름-XXXXXXXX.js`)와 그 이름을 가리키는 글을 `이름-HASH.js`로 바꾼 뒤 파일마다 비교한다(`npm run size:compare -- <기준 dist> [<새 dist>]`,
+scripts/review/firstScreenCompare.ts). 정규화한 내용이 같으면 gzip 크기가 달라도 통과("내용 같음"), 다르면 지금처럼 gzip 증가 0이 기준. P57(8c9e374) → P58(ee18610): 내용 같음, gzip 112.98 → 112.99KB(+10바이트 — 해시 글자 압축 차이).
+
+## D219 셸로 저장소 파일을 고치지 못하게 막는 훅 (P59)
+
+**상태: 확정(2026-11-27, P59 지시 1-3)**
+
+**내용**: git pre-commit 훅은 "어떤 도구로 고쳤는지"를 알 수 없어, Claude Code PreToolUse 훅(.claude/settings.json, Bash·PowerShell → scripts/guard/noShellEdit.mjs)으로 실행 전에 막는다.
+막는 것: sed -i·perl -i, 저장소 안 경로로 가는 `>`·`>>`·`tee`·Out-File·Set-Content·Add-Content. 허용: /dev/null·$null, 임시 폴더(스크래치패드 포함), node_modules/.cache, 저장소 밖. 따옴표 안·heredoc 본문은 검사하지 않고,
+풀 수 없는 변수 대상은 막는다. 스크립트가 결과 파일을 쓰는 것(fetch·build·review)과 cp·mv 같은 복사는 이 훅의 범위 밖이다.
