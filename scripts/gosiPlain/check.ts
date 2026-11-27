@@ -8,7 +8,7 @@
  *  5. basis의 item_key·project_key가 gosi.json에 있음(그리고 basis가 비어 있지 않음)
  */
 import { REGULATION_DOC_LINKS } from '../../src/config/regulationLinks';
-import { forbiddenIn } from '../../src/lib/wording';
+import { forbiddenIn, hasWord } from '../../src/lib/wording';
 import type { GosiDocMeta, GosiPlainEntry, GosiPlainFile } from '../../src/data/gosiPlain';
 import { docOrder, referencedPages } from '../pages/plan';
 
@@ -108,7 +108,7 @@ export function checkPlain(entries: readonly GosiPlainEntry[], gosi: GosiJson): 
       const have = new Set(texts.flatMap(numberTokens));
       for (const t of numberTokens(l.text)) if (!have.has(t)) out.push({ doc_id: e.doc_id, check: 3, detail: `근거에 없는 숫자 ${t}: ${l.text}` });
       // 4. 금지어·날짜
-      for (const w of [...forbiddenIn(l.text), ...PLAIN_EXTRA_FORBIDDEN.filter((x) => l.text.includes(x))]) out.push({ doc_id: e.doc_id, check: 4, detail: `금지어 "${w}"` });
+      for (const w of [...forbiddenIn(l.text), ...PLAIN_EXTRA_FORBIDDEN.filter((x) => hasWord(l.text, x))]) out.push({ doc_id: e.doc_id, check: 4, detail: `금지어 "${w}"` });
       for (const re of DATE_PATTERNS) if (re.test(l.text)) out.push({ doc_id: e.doc_id, check: 4, detail: `날짜 모양: ${l.text}` });
     }
   }

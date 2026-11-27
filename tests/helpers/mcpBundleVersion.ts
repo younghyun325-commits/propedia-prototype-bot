@@ -25,4 +25,6 @@ export const MCP_BUNDLE_VERSION_P56A = '11de6810fafc';
 /** P56 커밋 2(get_complex answers·variant_applied·my_case_variants) */
 export const MCP_BUNDLE_VERSION_P56 = 'dcd454667e81';
 /** P57(get_complex facts_for_ai.media — 평면도·주변 사업 조감도 출처 링크, complex-floorplans.json 읽음 · 동 단위 고시 근거 링크 보충) */
-export const MCP_BUNDLE_VERSION = 'a9bbaac87095';
+export const MCP_BUNDLE_VERSION_P57 = 'a9bbaac87095';
+/** P58 커밋 1(금지어 기회·차익·오를 + 단어 경계 규칙 — MCP 결과 문장 검사가 같은 wording.ts를 씀) */
+export const MCP_BUNDLE_VERSION = '6ad5ec2098bb';

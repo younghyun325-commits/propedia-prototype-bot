@@ -64,7 +64,44 @@ export const FORBIDDEN_WORDS = [
   '재건축 가능',
   '재건축 확정',
   '투자 가치',
+  // P58 2-2: 공시지가 화면(시세와 비교·앞일 해석 금지). 세 말은 단어 경계로만 잡는다(WORD_BOUNDARY_RULES)
+  '기회',
+  '차익',
+  '오를',
 ] as const;
+
+/**
+ * P58 2-2 단어 경계 규칙. 한글은 띄어쓰기가 없어도 낱말이 붙어 있어, 글자 포함으로 잡으면 정상 낱말까지 걸린다:
+ * '기회' ⊂ '기회비용'(S10·용어 사전), '오를' ⊂ '라디오를', '차익' ⊂ '양도차익'(세금 용어).
+ * 이 말들은 앞에 다른 한글이 붙지 않을 때만 금지어로 보고, '기회'는 뒤에 '비용'이 오면 뺀다.
+ * 그 밖의 금지어는 지금처럼 글자 포함으로 잡는다.
+ */
+export const WORD_BOUNDARY_RULES: Readonly<Record<string, RegExp>> = {
+  기회: /(?<![가-힣])기회(?!\s*비용)/,
+  차익: /(?<![가-힣])차익/,
+  오를: /(?<![가-힣])오를/,
+};
+
+/**
+ * P58 2-2 임시 예외: 금지어를 더한 뒤 새로 걸린 **기존** 문장(고치지 않고 영현 판단 대기, REPORT_P58 "영현이 처리할 것").
+ * 검사 전에 이 문장 조각을 지운다. 새 문장에는 쓰지 않는다.
+ */
+export const TEMP_EXISTING_ALLOW: readonly string[] = [
+  // 용어 사전 '스트레스 DSR' 한 줄 설명(glossaryTerms.ts) — 앞일 예측이 아니라 규제 정의(가산금리)를 설명하는 말
+  '금리가 오를 수 있다고',
+];
+
+/** 금지어 하나가 글에 들어 있나(단어 경계 규칙이 있으면 그 규칙, 없으면 글자 포함) */
+export function hasWord(text: string, word: string): boolean {
+  const rule = WORD_BOUNDARY_RULES[word];
+  return rule ? rule.test(text) : text.includes(word);
+}
+
+function stripForCheck(text: string): string {
+  let t = stripAllowedNouns(text);
+  for (const s of TEMP_EXISTING_ALLOW) t = t.replaceAll(s, '');
+  return t;
+}
 
 /**
  * P15 자금 구성 도우미·S10·S11 문구에만 더 거는 말. '적정'은 계획·사업 고시 원문 인용("적정한 높이")에 나와
@@ -73,8 +110,8 @@ export const FORBIDDEN_WORDS = [
 export const FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, '적정'] as const;
 
 export function forbiddenInFundingMix(text: string): string[] {
-  const t = stripAllowedNouns(text);
-  return FUNDING_MIX_FORBIDDEN_WORDS.filter((w) => t.includes(w));
+  const t = stripForCheck(text);
+  return FUNDING_MIX_FORBIDDEN_WORDS.filter((w) => hasWord(t, w));
 }
 
 /** 고유명사라 검사하지 않는 필드(허용 목록). P18 B-3: src/config/wordingAllowlist.ts 한 곳에서 관리 */
@@ -95,8 +132,8 @@ export const DESCRIPTION_FIELDS = [
 
 /** 문자열에 든 쓰면 안 되는 말(없으면 빈 배열) */
 export function forbiddenIn(text: string): string[] {
-  const t = stripAllowedNouns(text);
-  return FORBIDDEN_WORDS.filter((w) => t.includes(w));
+  const t = stripForCheck(text);
+  return FORBIDDEN_WORDS.filter((w) => hasWord(t, w));
 }
 
 /**
@@ -105,8 +142,8 @@ export function forbiddenIn(text: string): string[] {
  */
 export const PURPOSE_FORBIDDEN_WORDS: readonly string[] = ['절세', '유리한', '세금 줄이', '세금을 줄이', '인기', '순위', '점수'];
 export function forbiddenInPurpose(text: string): string[] {
-  const t = stripAllowedNouns(text);
-  return [...new Set([...forbiddenIn(text), ...PURPOSE_FORBIDDEN_WORDS.filter((w) => t.includes(w))])];
+  const t = stripForCheck(text);
+  return [...new Set([...forbiddenIn(text), ...PURPOSE_FORBIDDEN_WORDS.filter((w) => hasWord(t, w))])];
 }
 
 /**
