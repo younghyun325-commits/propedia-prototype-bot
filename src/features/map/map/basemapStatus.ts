@@ -12,15 +12,17 @@ export const BASEMAP_NOTICE_SESSION_KEY = 'propedia-basemap-notice-closed'
 
 export type BasemapNoticeKind = 'no_key' | 'tile_failed'
 
+// P59F D224: 타일이 그림이 아니거나(브이월드 점검 때는 302 → 공지 HTML) 연속으로 실패하면, 원인을 사용자에게 떠넘기지 않고
+//   "잠시 못 불러왔고 단지 정보는 그대로"라고만 말한다. 원인(점검·키·서비스 URL)은 콘솔 한 줄과 npm run basemap:check·vworld:diag가 맡는다.
 export const BASEMAP_NOTICE_TEXT: Record<BasemapNoticeKind, string> = {
   no_key: '배경 지도를 불러오지 못했어요. 지도 열쇠가 설정되지 않았어요.',
-  tile_failed: '배경 지도를 불러오지 못했어요. 이 주소가 지도 서비스에 등록됐는지 확인해 주세요.',
+  tile_failed: '배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요.',
 }
 
 /** 콘솔 한 줄(키 값 없음) */
 export const BASEMAP_CONSOLE_TEXT: Record<BasemapNoticeKind, string> = {
   no_key: '[basemap] 키 없음: /api/map-config가 키를 주지 않았어요(배포의 배경 지도 키 환경 변수 확인). 배경 없이 그려요',
-  tile_failed: `[basemap] 타일 ${BASEMAP_FAIL_THRESHOLD}번 연속 실패: 이 주소가 브이월드 키의 서비스 URL에 등록됐는지 확인해 주세요`,
+  tile_failed: `[basemap] 타일 ${BASEMAP_FAIL_THRESHOLD}번 연속 실패(그림이 아닌 응답 포함): 브이월드 점검 공지·키의 서비스 URL 등록을 확인해 주세요(npm run basemap:check)`,
 }
 
 export const hasBasemapKey = (key: string | null | undefined): key is string => typeof key === 'string' && key.trim().length > 0

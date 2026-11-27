@@ -477,9 +477,31 @@ async function main(): Promise<void> {
     // P58 공시지가 캡처: fail이 true면 결과 JSON(complex-land-price.json) 요청만 503으로 답하고("자료를 불러오지 못했어요"),
     //     dropParcel이 있으면 실제 파일에서 그 필지 값만 뺀 **검사용** 응답을 준다("자료 없음" — 자료가 없는 실제 두 단지는 지도 위치가 없어 카드를 열 수 없음). 없으면 그대로 통과
     const landPriceFixture: { fail: boolean; dropParcel: string | null } = { fail: false, dropParcel: null };
+    // P59F D224 배경 타일 실패 캡처: on이면 /api/map-config에 **검사용 자리표 키**를 주고(미리보기 서버에는 이 함수가 없음 — 원래는 키 없음),
+    //     브이월드 배경 타일은 실제로 보내지 않고 200 text/html(브이월드 점검 때 받은 것과 같은 모양)로 답한다. off면 둘 다 그대로 통과.
+    const basemapFake = { on: false, tiles: 0 };
     cdp!.onEvent = (method, params, sid) => {
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
+      if (url.includes('/api/map-config') || url.includes('api.vworld.kr/req/wmts')) {
+        const tile = url.includes('api.vworld.kr');
+        if (tile) basemapFake.tiles++;
+        void (
+          basemapFake.on
+            ? cdp!.send(
+                'Fetch.fulfillRequest',
+                {
+                  requestId: params.requestId,
+                  responseCode: 200,
+                  responseHeaders: [{ name: 'Content-Type', value: tile ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' }],
+                  body: Buffer.from(tile ? '<html><body>service notice (review)</body></html>' : JSON.stringify({ basemap: { key: 'REVIEW-PLACEHOLDER-KEY', configured: true } })).toString('base64'),
+                },
+                sid,
+              )
+            : cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid)
+        ).catch(() => undefined);
+        return;
+      }
       if (url.includes('/data/gangnam/complex-land-price.json')) {
         const drop = landPriceFixture.dropParcel;
         const dropped = () => {
@@ -552,6 +574,8 @@ async function main(): Promise<void> {
             { urlPattern: '*/api/wms?*', requestStage: 'Request' },
             { urlPattern: '*/data/gangnam/complex-floorplans.json*', requestStage: 'Request' },
             { urlPattern: '*/data/gangnam/complex-land-price.json*', requestStage: 'Request' },
+            { urlPattern: '*/api/map-config*', requestStage: 'Request' },
+            { urlPattern: '*api.vworld.kr/req/wmts*', requestStage: 'Request' },
           ],
         },
         sessionId,
@@ -5987,6 +6011,89 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'AUDIT_P59.md'), md, mode);
       tally.add('AUDIT_P59.md', rows.length, bad.length);
       for (const r of rows) console.log(`[P59] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
+    // P59F D224 배경 타일이 그림이 아닐 때(브이월드 점검 — 200 text/html): 안내 한 줄이 한 번만, 지도·동 배지·단지 카드는 그대로. → docs/review/BASEMAP_P59F.md
+    if (runs('p59f') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[] };
+      const rows: Row[] = [];
+      const NOTICE = '배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요.';
+      const NO_KEY = '지도 열쇠가 설정되지 않았어요';
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const count = (t: string) => evalJs<number>(`document.body.innerText.split(${JSON.stringify(t)}).length - 1`);
+      const open = async (w: number, h: number, mobile: boolean, url: string) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+        await settleTab();
+        const prefs = { fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(prefs))}); return true; })()`,
+        );
+        basemapFake.tiles = 0;
+        await s('Page.navigate', { url: `${origin}${url}` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        // 안내는 연속 실패 5번 뒤 — 타일이 다 실패할 시간을 준다
+        const t2 = Date.now();
+        while ((await count(NOTICE)) === 0 && Date.now() - t2 < 10_000) await sleep(300);
+        await sleep(1500);
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const out = shotPathFor(ROOT, `p59f/${file}`, capture);
+        if (out) {
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        }
+        rows.push({ file: `p59f/${file}`, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+      };
+      basemapFake.on = true;
+      try {
+        for (const [w, h, mobile] of [
+          [1280, 800, false],
+          [390, 844, true],
+        ] as const)
+          await step(`P59F 배경 타일 HTML ${w}`, async () => {
+            await open(w, h, mobile, '/');
+            const n = await count(NOTICE);
+            const nk = await count(NO_KEY);
+            const badges = Number(await attr('data-dong-badges')) || 0;
+            await snap(`p59f-basemap-html-${w}.png`, `구 전체 · 배경 타일 ${basemapFake.tiles}장 모두 200 text/html: 안내 ${n}번 · 동 배지 ${badges}`, [
+              ...(basemapFake.tiles > 0 ? [] : ['배경 타일 요청이 없음(가짜 키가 적용되지 않음)']),
+              ...(n === 1 ? [] : [`안내가 ${n}번`]),
+              ...(nk === 0 ? [] : ['키 없음 안내가 보임']),
+              ...(badges > 0 ? [] : ['동 배지가 없음']),
+            ]);
+          });
+        await step('P59F 배경 타일 HTML 단지 카드', async () => {
+          await open(1280, 800, false, `/?d=1168010600&sel=${encodeURIComponent('cx:kapt:A13583507')}`);
+          const t1 = Date.now();
+          while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="app-card-body"]')`)) && Date.now() - t1 < 15_000) await sleep(300);
+          const card = await evalJs<boolean>(`!!document.querySelector('[data-testid="app-card-body"]')`);
+          const n = await count(NOTICE);
+          await snap('p59f-basemap-html-card-1280.png', `대치동 · 은마 카드 · 안내 ${n}번`, [...(card ? [] : ['단지 카드가 안 열림']), ...(n === 1 ? [] : [`안내가 ${n}번`])]);
+        });
+      } finally {
+        basemapFake.on = false;
+      }
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P59F 배경 타일 실패 화면(D224)',
+        '',
+        '`npm run build:review && REVIEW_ONLY=p59f npm run review:screens`. 실행기가 `/api/map-config`에 검사용 자리표 키를 주고, 브이월드 배경 타일 요청은 보내지 않고 200 text/html로 답한다(2026-11-27 브이월드 점검 때 받은 응답과 같은 모양). 캡처 docs/screens/p59f/.',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+        '',
+        `캡처 ${rows.length}장 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'BASEMAP_P59F.md'), md, mode);
+      tally.add('BASEMAP_P59F.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P59F] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

@@ -109,6 +109,7 @@ describe('P42f 배경 지도 실패 안내', () => {
 
   it('안내 문구', () => {
     expect(BASEMAP_NOTICE_TEXT.no_key).toBe('배경 지도를 불러오지 못했어요. 지도 열쇠가 설정되지 않았어요.');
-    expect(BASEMAP_NOTICE_TEXT.tile_failed).toBe('배경 지도를 불러오지 못했어요. 이 주소가 지도 서비스에 등록됐는지 확인해 주세요.');
+    // P59F D224: 타일 실패 안내는 원인을 떠넘기지 않는 한 줄
+    expect(BASEMAP_NOTICE_TEXT.tile_failed).toBe('배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요.');
   });
 });
