@@ -886,6 +886,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **은마 모형** `data-src/manual/massing/daechi-eunma.yaml`(29동 LOD1, 동 번호는 그림 해상도가 낮아 임시 u1~u29, 층수 모두 조감도 어림 — 가운데·뒷줄 16동 49층, rms 2.03m, 획지 기준 0.082, 숨길 지금 건물 48 = 철거 목록 48).
   기록 폴더는 .gitignore 예외 `!data-src/manual/massing/`(커밋 ①에서 빠뜨림), 겹쳐 보기 캡처 `docs/screens/p60/p60-eunma-overlay-*.png`는 원본 배치도가 보여 git 제외. MCP `get_complex` → `facts_for_ai.plan_massing`(D233, 목록 파일 massing/index.json만 — McpData, 판정 자료 LinkCountData에는 넣지 않음, vercel.json includeFiles에 massing/index.json).
   관문 **H-61**(release-gates `preview_condition: massing_confirmed`, 미리보기 막음 7/23). 다른 사업에 붙이는 순서 docs/review/MASSING_RUNBOOK.md, 빈 곳 `list:media-gaps` "계획 모형(동별 3D) 없음".
+- (P61-1, D234·D235, 지시 docs/plan/briefs/P61-1.md) **계획 모형 기록 맨 위 `plan_stage`(필수)**: concept(구상안 예시 배치 — 카드 "구상 단계의 예시 배치예요. 크게 바뀔 수 있어요.") · notice(정비계획 결정고시, 은마) · approved(사업시행인가 이후) ·
+  unknown("계획 단계를 확인하지 못했어요."), notice·approved는 줄 없음(model.ts `MASSING_COPY.planStage`), concept + 층수 출처 notice 동은 check:massing 경고, 결과 파일·index.json·MCP `plan_massing.plan_stage`(모형 없으면 null).
+  **임시 동 번호(u1·f1 …)는 화면에 쓰지 않는다**: 동 이름 칸 `label`(선택) — 탑 "101동"/없으면 "동 번호 확인 전", 저층부·시설 label 그대로/없으면 "부대시설"(model.ts `massingBuildingName`·`massingPopupText` 한 곳).
+  은마 LOD1.5 = 탑 29 + 저층부·시설 7(어린이집·유치원은 배치도 글자, 나머지 부대시설, 층수 조감도 어림), 획지 기준 바닥 비율 0.146. 제2025-655호 원문 주소는 저장소에 기록이 없어 null.
+  모아타운 고시 15쪽은 동 배치 그림이 없어 모형 없음(P60에서 비어 보인 것은 JBIG2 그림을 못 푼 변환 탓 — pdfjs-dist에 `wasmUrl`을 주면 풀림).
+  **영현 할 일은 `npm run list:my-todo` → docs/review/YOUNGHYUN_TODO.md 한 파일**(관문·출처 요청·모형 기록·공시지가·금지어 예외에서 자동, 순서 미리보기 막음 → 다음 단계 → 나머지, verify 밖, 테스트가 커밋된 파일과 대조) — 보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만.
+  화면 검사 `REVIEW_ONLY=p61` → docs/review/MASSING_P61.md·docs/screens/p61/.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -992,6 +999,7 @@ src/config/fitPatterns.ts·src/lib/areaSource.ts·src/data/complexPoints.ts P50 
 scripts/build-points.ts·build-footprints.ts·fetch-parcels.ts·build-parcels.ts P50 대표점·건물 윤곽·필지 경계(받기·만들기). 계산 scripts/areas/compute.ts(순수, D148 검사), 받기 scripts/parcels/(fetchCore·targets)
 data-src/manual/parcel-exclude.yaml P50 필지 눈 대조 제외 목록(사람이 고침). docs/plan/P50-area.md·P50-area-survey.md
 src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
+scripts/review/myTodo.ts   P61-1 영현 할 일 묶음(list:my-todo, 순수 myTodoRows·myTodoMarkdown) → docs/review/YOUNGHYUN_TODO.md
 scripts/fetch-land-price.ts·build-land-price.ts·check-land-price.ts P58 공시지가(받기 1회·만들기·검사). 변환 scripts/landPrice/compute.ts(순수)·io.ts·gaps.ts, 받은 기록 data-src/land-price/(SOURCE.json·parcels.json)
 src/data/landPrice.ts·loadLandPrice.ts·src/config/landPrice.ts·src/lib/landPriceCopy.ts·src/components/landPrice/ P58 형식·로더·확인 상태 상수·문구·단지 카드 섹션(LandPriceSection 접힌 머리·LandPriceBody 펼친 내용)
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
@@ -1185,6 +1193,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run check:massing`             | P60 계획 모형 검사 + 결과 파일 = 기록(실제·가상 예시 둘 다). verify 마지막 단계 |
 | `npm run add:massing -- <사업 id>`  | P60 모형 기록 빈 틀(주석 포함, 네트워크 없음, 이미 있으면 안 만듦) |
 | `npm run massing:overlay -- <사업 id>` | P60 H-61 확인용 겹쳐 보기 HTML → docs/review/massing-overlay/(git 제외, 배경 지도 없이, 원본 배치도가 있으면 투명도 슬라이더). `-- --fixture`면 가상 예시 |
+| `npm run list:my-todo`              | P61-1 영현 할 일 묶음 → docs/review/YOUNGHYUN_TODO.md(관문·출처 요청·모형 기록·공시지가·금지어 예외에서 자동, 네트워크 없음, verify 밖) |
 | `npm run list:land-price-gaps`      | P58 자료 없는 단지·필지 여러 개 단지 → docs/review/LAND_PRICE_TODO.md(verify 밖) |
 | `npm run size:compare -- <기준 dist> [<새 dist>]` | P59 첫 화면 JS를 묶음 이름 해시를 정규화해 내용으로 비교(같으면 크기 차이가 있어도 통과, 다르면 gzip 증가 0이 기준, D218). 네트워크 없음 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
@@ -1434,7 +1443,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P59 전체 점검(+ P58 뒷처리: 첫 화면 내용 비교·셸 편집 막는 훅·1/30 실패 재현 시도)** ← 완료(2026-11-27, 결정 D218~D220, 고친 것 1(목적 unset 카드 200자) · 보고 3)
 - **P59F P59 마무리(브이월드 진단 — 점검 중·배경 실패 한 줄·결정 충돌 정리·화면 테스트 .tsx·계획 v5.3 기록)** ← 완료(2026-11-27, 결정 D221~D224, H-61 예약)
 - **P60 계획 모형 기초 + 은마 시범(형식·변환·검사·도우미·화면, 은마 29동, MCP plan_massing, 런북, H-61)** ← 완료(2026-11-27, 결정 D225~D233)
-- 다음(docs/plan/PLAN_v5.3.md): P61 계획 모형 확대(도곡개포한신·한양7차·모아타운 — 배치도 출처부터, MEDIA_TODO) → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지
+- **P61-1 은마 보강(저층부·동 번호 문구) + 모아타운 고시 15쪽 확인(그림 없음) + 계획 단계 필드 + 영현 할 일 묶음** ← 완료(2026-11-28, 결정 D234·D235)
+- 다음(docs/plan/PLAN_v5.3.md): P61-2 도곡개포한신·한양7차 계획 모형(영현 자료가 온 뒤 — 시작 조건 `_sources/<id>/site-plan.png` + 도곡 구역 도형, YOUNGHYUN_TODO "다음 단계") → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2351,3 +2361,12 @@ verify 2회차에 tests/p39-term-expanded가 공시지가 "불러오는 중" 글
 bundleVersion 29815912a72c → d5098d2e921d. 관문 H-61(massing_confirmed, check:release --preview 7/23), HUMAN_TODO 다음 새 번호는 H-61 다음, MASSING_RUNBOOK.md, list:media-gaps 계획 모형 빈 곳 3곳(모아타운 0-3 결과는 지시에 미기재 — "영현 기록 전"으로).
 옛 P42·P42d·P43 화면 검사의 은마 철거 흐리게 기대를 "모형이 있으면 모형"(D229)으로. 확인: 테스트 455파일(1 건너뜀)/3,727(1 건너뜀), 새 파일 30번 실패 0, verify 3번 통과(평균 약 201.3초 — 195.6초 대비 +3%), review:screens 0·0, 첫 화면 내용 같음,
 끌기 시간 줌 15·16 은마 계획 켬·끔 16.68ms. 편집 규칙 위반 0(.gitignore 예외 `!data-src/manual/massing/`를 더함 — 커밋 ①에서 기록 폴더가 빠져 있었음).
+
+**2026-11-28 · P61-1** — 은마 보강 + 모아타운 15쪽 + 계획 단계 + 영현 할 일 묶음. 지시 docs/plan/briefs/P61-1.md. 시작 0cf5970(네 브랜치 같음, 작업 트리 깨끗), 마지막 결정 D233·관문 H-61.
+커밋 ① 65b2440: `plan_stage`(D234, 필수·concept 경고·카드 줄·MCP), 동 이름 칸 `label`, `list:my-todo` → docs/review/YOUNGHYUN_TODO.md(D235, 16줄 = 미리보기 막음 7 · 다음 단계 2 · 나머지 7), PLAN_v5.3·STEP_INDEX P61-1/P61-2.
+커밋 ② 2f8943b: 은마 저층부·시설 7(f1~f7, LOD1.5 — 배치도 녹색·검은 테두리 상자, 글자는 "어린이집 1F"·"유치원 1~2F"만 읽힘, 층수 1~3층 조감도 어림), 포디움으로 나눈 탑 0(탑 아래로 이어진 저층부 없음),
+바닥 비율 구역 0.075 → 0.133 · 획지 0.082 → 0.146(상한 0.53 안), 모형 JSON 20.0 → 22.7KB(gzip 4,139 → 4,556B), 누름 글 "동 번호 확인 전 · 약 n층"·"부대시설 · 약 3층"(임시 id 화면에 없음 — 테스트),
+제2025-655호 원문 주소는 저장소에 없어 null(할 일 줄), 화면 검사 `REVIEW_ONLY=p61`(캡처 6, 끌기 시간 줌 15·16 계획 켬 16.68ms 그대로). 가상 사업 A는 plan_stage concept·label 3개(화면 검사용).
+커밋 ③: 모아타운 고시 15쪽을 pdfjs-dist 6.5.438 + @napi-rs/canvas 1.2.0(이미 설치)으로 200dpi 그림 → **P60에서 비어 보인 것은 JBIG2 그림을 못 푼 탓**(`wasmUrl` 주면 풀림). "건축물 배치" 칸은 1·2구역·필지 1~12·주차장·건축한계선뿐, 동 배치 없음 → 모형 안 만듦, MEDIA_TODO "고시 15쪽 그림 없음(2026-11-28 확인)".
+확인: 테스트 459파일(1 건너뜀)/3,750(1 건너뜀), 새 파일 4개 30번 반복 실패 0, verify 185.5·191.2·186.1초(평균 187.6, 부하 1.1~1.5코어), review:screens 699단계 0·0, size:compare 첫 화면 내용 같음,
+check:massing 통과(경고 0), check:release --preview 7/23 그대로, MCP bundleVersion d5098d2e921d → ffe3129dba9b(①) → 9a22b6752c37(②). 편집 규칙: 저장소 파일 위반 0(scratchpad 스크립트 sed 1회는 훅이 막음 → Write로).

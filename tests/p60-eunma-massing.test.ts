@@ -77,11 +77,11 @@ describe('P60-2 은마 계획 모형', () => {
     expect(ignored('data-src/manual/massing/_sources/daechi-eunma/site-plan.png')).toBe(true);
     expect(ignored('docs/screens/p60/p60-eunma-overlay-50-1280.png')).toBe(true);
   });
-  it('빈 곳 목록: 계획 모형 없음 3곳(은마는 빠짐) · 모아타운 15쪽은 영현 확인 기록 전', () => {
+  it('빈 곳 목록: 계획 모형 없음 3곳(은마는 빠짐) · 모아타운 15쪽은 그림 없음(P61-1 확인일)', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs', 'review', 'MEDIA_TODO.md'), 'utf8');
     const sec = md.split('## 계획 모형(동별 3D) 없음 3곳')[1]!.split('\n## ')[0]!;
     expect(sec).not.toContain('daechi-eunma');
     for (const id of ['apgujeong-6-1-hanyang7', 'dogok-gaepo-hanshin', 'ilwon-daecheong-north-moatown']) expect(sec).toContain(id);
-    expect(sec).toContain('영현 기록 전');
+    expect(sec).toContain('고시 15쪽 그림 없음(2026-11-28 확인)');
   });
 });
