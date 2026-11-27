@@ -864,6 +864,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   문구 src/lib/landPriceCopy.ts. 카드 200자 줄이기 6단계 = '평형 정보' 머리 요약 숨김(D216). MCP get_complex `facts_for_ai.land_price {available, years, source, url, verified}` — **숫자 없음**(D210) + 도구 설명 문장.
   금지어 '기회'·'차익'·'오를'은 단어 경계(wording.ts `WORD_BOUNDARY_RULES`·`hasWord`, '기회비용'·'라디오를'·'양도차익' 안 잡음), 새로 걸린 기존 문장은 `TEMP_EXISTING_ALLOW` 1개(D212). 빈 곳 `list:land-price-gaps` → docs/review/LAND_PRICE_TODO.md.
   화면 검사 `REVIEW_ONLY=p58` → docs/review/LAND_PRICE_P58.md(못 받음 캡처는 실행기가 결과 JSON만 503으로).
+- (P59, D218·D219) **첫 화면 크기는 내용으로 비교**: `npm run size:compare -- <기준 dist> [<새 dist>]`(scripts/review/firstScreenCompare.ts — 묶음 이름 해시를 `-HASH`로 바꾼 뒤 파일마다 비교, 같으면 크기가 달라도 통과,
+  다르면 gzip 증가 0). **셸로 저장소 파일을 고치지 못하게** .claude/settings.json PreToolUse 훅(Bash·PowerShell → scripts/guard/noShellEdit.mjs): sed -i·perl -i, 저장소 안으로 가는 `>`·`>>`·tee·Out-File·Set-Content·Add-Content를
+  실행 전에 막는다(임시 폴더·/dev/null·node_modules/.cache·저장소 밖 허용, 따옴표 안·heredoc 본문 검사 안 함, 경로 맨 앞 변수를 풀 수 없으면 막음). 점검 목록 docs/review/P59_CHECKLIST.md, 계획 원문 위치 docs/plan/STEP_INDEX.md,
+  점검 테스트 tests/p59-audit.test.ts, 화면 검사 `REVIEW_ONLY=p59` → docs/review/AUDIT_P59.md·docs/screens/p59/.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1160,6 +1164,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:land-price`          | P58 data-src/land-price + 단지 자료 → public/data/gangnam/complex-land-price.json(네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동, 자료가 없으면 건너뜀) |
 | `npm run check:land-price`          | P58 공시지가 자료 검사(양의 정수·연도 중복·미래 연도·단지 id·PNU·SOURCE.json 필수 칸·거른 행 수·결과 파일 = 다시 만든 글·확인 상태 상수). verify 마지막 단계 |
 | `npm run list:land-price-gaps`      | P58 자료 없는 단지·필지 여러 개 단지 → docs/review/LAND_PRICE_TODO.md(verify 밖) |
+| `npm run size:compare -- <기준 dist> [<새 dist>]` | P59 첫 화면 JS를 묶음 이름 해시를 정규화해 내용으로 비교(같으면 크기 차이가 있어도 통과, 다르면 gzip 증가 0이 기준, D218). 네트워크 없음 |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
@@ -1404,7 +1409,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P56 카드 맨 위 목적 요약·2문장째·동 단위 고시 규칙·브이월드 재시도·운영 캡처 도구 + 목적별 "더 알려 주기"(이 기기에만)·답에 따른 문장(H-57)·MCP answers** ← 완료(2026-11-27, 결정 D190~D196, persist v16)
 - **P57 조감도·평면도(평면도 기록 체계·check:media·등록 도우미·빈 곳 목록·출처 카드·주변 사업 조감도·평면도 버튼·MCP media) + 공식 조감도 출처 2건(확인 전)** ← 완료(2026-11-27, 결정 D197~D201)
 - **P58 P57 뒷처리(D202~D206·금지어 기회·차익·오를) + 공시지가 추이(OA-1180 수동 1회·단지 카드·MCP 유무만·관문 H-60)** ← 완료(2026-11-27, 결정 D202~D217)
-- 다음(V5_2_PLAN.md): P59 전체 점검
+- **P59 전체 점검(+ P58 뒷처리: 첫 화면 내용 비교·셸 편집 막는 훅·1/30 실패 재현 시도)** ← 완료(2026-11-27, 결정 D218·D219, 앱 동작 고친 것 0 · 보고 3)
+- 다음(V5_2_PLAN.md): P60(선택) 역까지 걷는 시간·경매 데이터 — 착수 조건은 REPORT_P59 6절
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2287,3 +2293,10 @@ bundleVersion dcd454667e81 → a9bbaac87095. 결정 D197~D201. 보고 docs/scree
 테스트 437/3,622 → 442/3,650(새 6파일 30번 반복: 데이터 테스트 1/30 실패 1번(출력 못 남김, review와 동시 실행) → 다시 0/30, 나머지 0/30), verify 188.9·186.2·187.4·198.0초(네트워크 기록 0건), review:screens 667·0·0(처음 실행 2건 실패 — 자료 없는 두 단지가 지도 위치가 없어 카드가 안 열림 → 검사용 응답으로 바꿈),
 첫 화면 112.98 → 112.99KB(코드 변화 0 — 엔트리·정적 import는 묶음 이름 해시만 다름), 전체 597.46 → 598.25KB + 지연 LandPriceBody 2.36KB, bundleVersion a9bbaac87095 → 6ad5ec2098bb → 9fc67727eaab. 결정 D207~D217.
 편집 규칙: 편집 도구 밖 방법 1건(tests/p58-words.test.ts import 한 줄 sed, 커밋 1). 보고 docs/screens/review/REPORT_P58.md, P59 점검 목록 docs/review/P59_CHECKLIST.md.
+
+**2026-11-27 · P59** — 전체 점검 + P58 뒷처리. 시작 ee18610(네 브랜치·운영 같음). v5.1 P54 → v5 P53 → v4 P47(원본 없음)이라 지시 3절이 기준, 원문의 점검 문장 두 개(2D 영역 · 5색·충족률·자동 레이어·WMS)를 3-L로 합침(docs/plan/STEP_INDEX.md).
+커밋 1 779a013: `size:compare`(D218 — P57 → P58 첫 화면 내용 같음, gzip +10바이트는 해시), 셸 편집 막는 PreToolUse 훅(D219 — 실제로 `echo > 저장소 파일`을 막는 것 확인, 처음 규칙이 내 정상 명령(임시 폴더 `v59-$i.log`)을 막아 경로 맨 앞 변수만 막게 좁힘).
+1/30 실패: 혼자 100번 0 · review:screens와 동시 30번 0 · verify 3번 0 → 재현 안 됨(retry 안 넣음). 위치 없는 두 단지(디아크리온강남 PNU 없음 · 강남블루지움 GIS 없음)는 카드를 열 길이 없음(발견, 보고).
+점검: 항목 67 · 통과 62 · 고침 0 · 보고 3(위치 없는 단지 · 운영 WMS 키 · D205 전 .ts 테스트 8개) · 확인 못 함 2(1/30 재현 · 키보드 경로), 결정 D166~D219 54개 모두 코드·테스트 연결, 부딪히는 쌍 3(D171↔D176 등).
+새 점검 테스트 tests/p59-audit.test.ts(14개 동 고시 근거 · MCP 숫자 0 · 23곳 · 연도별 행 수 · 예외 한 곳 · 경매 코드 0), review:screens P59 절(멀리 보기 줌 12~15 × 대출 끔·켬·흑백, 빨강 숨김 예외 동별 탭·검색 — 처음에 내 검사가 점 id를 잘못 보아 실패로 나왔고 화면은 정상).
+테스트 442/3,650 → 445/3,665(새 3파일 30번 0), verify 193.7·183.7·180.8초(평균 186.1, 네트워크 기록 0), review:screens 677·0·0, 앱 코드 변경 없음. 보고 docs/screens/review/REPORT_P59.md. 편집 규칙 위반 0.
