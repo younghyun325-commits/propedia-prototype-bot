@@ -2,7 +2,18 @@
  * P53 목적 고르기 문구 한 곳(첫 방문 목적 단계·목적 칩·팝오버·알림·파랑 안내). 판단 말 없이 사실만(원칙 4·D170).
  * 카드 이름·한 줄 설명은 domain/purpose(PURPOSE_LABEL·PURPOSE_DESC — 서버도 씀).
  */
-import { PURPOSE_LABEL, type Purpose } from '../domain/purpose';
+import { PURPOSE_LABEL, PURPOSES, type Purpose } from '../domain/purpose';
+
+/** P53 목적이 활용 방식을 미리 골랐을 때 그 칸의 근거(basis)·이력 문장 */
+export const purposePreselectMessage = (p: Purpose): string => `목적(${PURPOSE_LABEL[p]})에 맞춰 활용 방식을 미리 골랐어요`;
+
+/** P59F D221 활용 방식 칸이 목적 때문에 정해진 값인지(출처 '답에서 정함' + 근거가 목적 문장). 사람이 고르면 근거가 바뀌어 거짓 */
+export const isPurposePreselected = (f: { source?: string; basis?: string } | null | undefined): boolean =>
+  !!f && f.source === 'derived' && PURPOSES.some((p) => f.basis === purposePreselectMessage(p));
+
+/** P59F D221 조건 패널 활용 방식 줄 아래 한 줄(값 이름은 화면의 활용 방식 이름 그대로) */
+export const purposePreselectedLine = (valueText: string): string => `목적에 맞춰 '${valueText}'로 골랐어요`;
+export const PURPOSE_PRESELECTED_CHANGE = '바꾸기';
 
 export const PURPOSE_COPY = {
   question: '어떤 목적으로 보세요?',

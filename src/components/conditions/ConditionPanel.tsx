@@ -27,7 +27,7 @@ import { ConditionChipTools } from './ConditionChipBar';
 import LoanWhatIf from './LoanWhatIf';
 import PurposeChip from './PurposeChip';
 import TypeLensSection from './TypeLensSection';
-import { PURPOSE_HIGHLIGHT_MS } from '../../lib/purposeCopy';
+import { PURPOSE_HIGHLIGHT_MS, PURPOSE_PRESELECTED_CHANGE, isPurposePreselected, purposePreselectedLine } from '../../lib/purposeCopy';
 import { LOAN_MOVED_TEXT, LOAN_WHATIF_TITLE } from '../../lib/fitLegendCopy';
 import { prefKey, type PrefValue } from '../../engine/conditions/fields';
 import { useAnalysisStore } from '../../store/analysis';
@@ -235,6 +235,16 @@ function Row({ row, open, highlight, onOpen, onClose, dongs, depCount }: {
           {row.empty ? PANEL_COPY.fill : PANEL_COPY.change}
         </button>
       </div>
+      {/* P59F D221: 목적이 정한 것은 활용 방식의 기본값뿐 — 그렇게 정해진 값이면 그 사실과 [바꾸기]를 한 줄로 */}
+      {row.def.key === 'listing.use' && !row.empty && isPurposePreselected(p.fields['listing.use']) && (
+        <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-ink-sub" data-testid="panel-purpose-preselected">
+          <span className="min-w-0 truncate">{purposePreselectedLine(row.valueText)}</span>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="shrink-0 underline hover:text-ink" onClick={() => (open ? onClose() : onOpen())} data-testid="panel-purpose-preselected-change">
+            {PURPOSE_PRESELECTED_CHANGE}
+          </button>
+        </p>
+      )}
       {open && (
         <>
           {depCount > 0 && (

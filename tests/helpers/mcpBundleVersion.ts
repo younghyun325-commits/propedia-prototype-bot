@@ -29,4 +29,6 @@ export const MCP_BUNDLE_VERSION_P57 = 'a9bbaac87095';
 /** P58 커밋 1(금지어 기회·차익·오를 + 단어 경계 규칙 — MCP 결과 문장 검사가 같은 wording.ts를 씀) */
 export const MCP_BUNDLE_VERSION_P58A = '6ad5ec2098bb';
 /** P58 커밋 2(get_complex facts_for_ai.land_price — 유무·연도·출처·확인 상태, 값 없음 · 도구 설명 문장 · complex-land-price.json 읽음) */
-export const MCP_BUNDLE_VERSION = '9fc67727eaab';
+export const MCP_BUNDLE_VERSION_P58 = '9fc67727eaab';
+/** P59F(D223 금지어 예외를 사유·승인 있는 영구 예외 목록으로 — MCP 결과 문장 검사가 같은 wording.ts를 씀, 동작 같음) */
+export const MCP_BUNDLE_VERSION = 'ccf3bc0b3863';

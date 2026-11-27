@@ -862,12 +862,18 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   화면: 단지 카드 '평형 정보' 바로 아래 접힌 '공시지가 추이'(components/landPrice, 머리 = 제목 + `LAND_PRICE_VERIFIED` false면 '확인 전' 배지 — SOURCE.json verified와 같아야 함 D215, 펼칠 때만 받음),
   최근 값·기준일("2026년 1월 1일 기준")·SVG 선 그래프(라이브러리 없음)·표(전년 대비 숫자만)·고정 문장·아파트 "단지 전체 땅" 주의·출처. 원/㎡만, 평·시세 비교·비율·목적별 문구 없음(D208·D209), 판정·충족률에 쓰지 않음.
   문구 src/lib/landPriceCopy.ts. 카드 200자 줄이기 6단계 = '평형 정보' 머리 요약 숨김(D216). MCP get_complex `facts_for_ai.land_price {available, years, source, url, verified}` — **숫자 없음**(D210) + 도구 설명 문장.
-  금지어 '기회'·'차익'·'오를'은 단어 경계(wording.ts `WORD_BOUNDARY_RULES`·`hasWord`, '기회비용'·'라디오를'·'양도차익' 안 잡음), 새로 걸린 기존 문장은 `TEMP_EXISTING_ALLOW` 1개(D212). 빈 곳 `list:land-price-gaps` → docs/review/LAND_PRICE_TODO.md.
+  금지어 '기회'·'차익'·'오를'은 단어 경계(wording.ts `WORD_BOUNDARY_RULES`·`hasWord`, '기회비용'·'라디오를'·'양도차익' 안 잡음), 새로 걸린 기존 문장은 1개(D212 → P59F D223 영구 예외 `WORDING_EXCEPTIONS`). 빈 곳 `list:land-price-gaps` → docs/review/LAND_PRICE_TODO.md.
   화면 검사 `REVIEW_ONLY=p58` → docs/review/LAND_PRICE_P58.md(못 받음 캡처는 실행기가 결과 JSON만 503으로).
 - (P59, D218·D219) **첫 화면 크기는 내용으로 비교**: `npm run size:compare -- <기준 dist> [<새 dist>]`(scripts/review/firstScreenCompare.ts — 묶음 이름 해시를 `-HASH`로 바꾼 뒤 파일마다 비교, 같으면 크기가 달라도 통과,
   다르면 gzip 증가 0). **셸로 저장소 파일을 고치지 못하게** .claude/settings.json PreToolUse 훅(Bash·PowerShell → scripts/guard/noShellEdit.mjs): sed -i·perl -i, 저장소 안으로 가는 `>`·`>>`·tee·Out-File·Set-Content·Add-Content를
   실행 전에 막는다(임시 폴더·/dev/null·node_modules/.cache·저장소 밖 허용, 따옴표 안·heredoc 본문 검사 안 함, 경로 맨 앞 변수를 풀 수 없으면 막음). 점검 목록 docs/review/P59_CHECKLIST.md, 계획 원문 위치 docs/plan/STEP_INDEX.md,
   점검 테스트 tests/p59-audit.test.ts, 화면 검사 `REVIEW_ONLY=p59` → docs/review/AUDIT_P59.md·docs/screens/p59/.
+- (P59F, D221~D224, **계획서 v5.3 = docs/plan/PLAN_v5.3.md가 다음 기준**) **목적은 판정 입력이 아니다 — 정하는 것은 활용 방식의 기본값뿐**(D221, D171을 분명히 함): 목적이 정한 값이면
+  조건 패널 활용 방식 줄 아래 "목적에 맞춰 '○○'로 골랐어요 · 바꾸기"(lib/purposeCopy `isPurposePreselected` — 출처 '답에서 정함' + 근거가 목적 문장). 지도에 없는 사업의 조감도는 계속 숨기고
+  MEDIA_TODO.md "조감도 기록 있음 · 지도 표시 대기"(D222, list:media-gaps가 future-projects.json `projects`로 판정). 금지어 예외는 `WORDING_EXCEPTIONS`(문장 + `reason`·`approved_by`·`approved_on`,
+  하나라도 비면 예외로 쓰지 않아 검사 실패 — D223). **배경 타일이 그림이 아니거나 5번 연속 실패하면 회색 바탕 + 한 줄 "배경 지도를 잠시 불러오지 못했어요. 단지 정보는 그대로 볼 수 있어요."**(D224, 원인은 콘솔·basemap:check,
+  화면 검사 `REVIEW_ONLY=p59f` — `/api/map-config` 자리표 키 + 타일 200 text/html → docs/review/BASEMAP_P59F.md). 화면을 그리는 테스트는 모두 .tsx(D205, 옛 .ts 9개를 옮김 — tests/p59f-decisions가 막음).
+  브이월드 진단 응답 본문은 docs/review/vworld-diagnosis/(git 제외, 키 가림). 관문 H-61(계획 모형)은 번호만 예약(GATES.md, P60에서 만듦).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1410,7 +1416,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P57 조감도·평면도(평면도 기록 체계·check:media·등록 도우미·빈 곳 목록·출처 카드·주변 사업 조감도·평면도 버튼·MCP media) + 공식 조감도 출처 2건(확인 전)** ← 완료(2026-11-27, 결정 D197~D201)
 - **P58 P57 뒷처리(D202~D206·금지어 기회·차익·오를) + 공시지가 추이(OA-1180 수동 1회·단지 카드·MCP 유무만·관문 H-60)** ← 완료(2026-11-27, 결정 D202~D217)
 - **P59 전체 점검(+ P58 뒷처리: 첫 화면 내용 비교·셸 편집 막는 훅·1/30 실패 재현 시도)** ← 완료(2026-11-27, 결정 D218~D220, 고친 것 1(목적 unset 카드 200자) · 보고 3)
-- 다음(V5_2_PLAN.md): P60(선택) 역까지 걷는 시간·경매 데이터 — 착수 조건은 REPORT_P59 6절
+- **P59F P59 마무리(브이월드 진단 — 점검 중·배경 실패 한 줄·결정 충돌 정리·화면 테스트 .tsx·계획 v5.3 기록)** ← 완료(2026-11-27, 결정 D221~D224, H-61 예약)
+- 다음(docs/plan/PLAN_v5.3.md): P60 계획 모형 기초 + 은마 시범(H-61) → P61 확대 → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지(옛 P60)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.

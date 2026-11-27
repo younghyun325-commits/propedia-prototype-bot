@@ -28,6 +28,8 @@ export interface GapProject {
   name: string;
   stage: string;
   renderings: number;
+  /** P59F D222 지도에 그려지는 사업인가(future-projects.json projects에 있음). 아니면(자료 대기·권리 보류) 조감도 기록이 있어도 화면에 안 보인다(D204) */
+  onMap?: boolean;
 }
 export interface GapComplex {
   id: string;
@@ -44,6 +46,8 @@ export const GAPS_USAGE = [
 
 export function gapsMarkdown(projects: readonly GapProject[], complexes: readonly GapComplex[], notFound: readonly string[] = SEARCHED_NOT_FOUND): string {
   const p = projects.filter((x) => x.renderings === 0).sort((a, b) => (a.id < b.id ? -1 : 1));
+  // P59F D222: 조감도 기록은 있지만 사업이 지도에 없어(자료 대기) 숨겨진 것 — 따로 표시(D204 그대로 숨김)
+  const waiting = projects.filter((x) => x.renderings > 0 && x.onMap === false).sort((a, b) => (a.id < b.id ? -1 : 1));
   const c = complexes.filter((x) => x.floorplans === 0).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1));
   const mark = (y: number | null) => (APPLYHOME_MARK && y !== null && y >= APPLYHOME_FROM_YEAR ? ` · ${APPLYHOME_TEXT}` : '');
   return [
@@ -61,6 +65,14 @@ export function gapsMarkdown(projects: readonly GapProject[], complexes: readonl
     '| 사업 id | 이름 | 단계 | 찾는 곳 |',
     '|---|---|---|---|',
     ...p.map((x) => `| ${x.id} | ${x.name} | ${x.stage} | ${notFound.includes(x.id) ? '공식 페이지 못 찾음(P57) · ' : ''}정비사업 정보몽땅(cleanup.seoul.go.kr)에서 "${x.name}" 검색 |`),
+    '',
+    `## 조감도 기록 있음 · 지도 표시 대기 ${waiting.length}곳`,
+    '',
+    '사업이 지도에 그려지지 않아(자료 대기 — 구역 도형·최고 층수 등) 조감도 기록이 화면에 안 보인다(D204·D222). 사업 자료가 채워져 지도에 나오면 그대로 보인다.',
+    '',
+    '| 사업 id | 이름 | 단계 | 조감도 기록 |',
+    '|---|---|---|---|',
+    ...waiting.map((x) => `| ${x.id} | ${x.name} | ${x.stage} | ${x.renderings}건 |`),
     '',
     `## 평면도 기록이 없는 아파트 ${c.length}곳`,
     '',
@@ -80,11 +92,15 @@ async function main(): Promise<void> {
   const { validateFuture } = await import('../future/validate');
   const p = mediaPaths(root);
   const v = validateFuture(readValidateInput(futurePaths(root), todaySeoul()));
+  // P59F D222 지도에 그려지는 사업 = 빌드 결과 future-projects.json projects(자료 대기·권리 보류는 빠짐)
+  const built = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string }[] };
+  const drawn = new Set(built.projects.map((x) => x.id));
   const projects: GapProject[] = v.parsed.map((x) => ({
     id: x.id,
     name: x.name,
     stage: x.stage,
     renderings: new Set([...x.renderings, ...v.renderings.filter((r) => r.project === x.id).map((r) => r.id)]).size,
+    onMap: drawn.has(x.id),
   }));
   const areas = JSON.parse(fs.readFileSync(p.areas, 'utf8')) as { complexes: Record<string, { areas: { m2: number }[] }> };
   const fp = (readYaml(p.floorplans) as { floorplans?: { complex_id: string }[] | null }).floorplans ?? [];

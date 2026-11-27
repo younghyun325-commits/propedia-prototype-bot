@@ -6,11 +6,12 @@
  * 목적 자체는 신호등 판정에 들어가지 않는다(D171). 활용 방식이 바뀌어 신호등이 달라지는 것은 활용 방식 때문이다.
  */
 import { useAnalysisStore } from '../store/analysis';
-import { PURPOSE_LABEL, normalizePurpose, preselectUse, type Purpose } from '../domain/purpose';
+import { normalizePurpose, preselectUse, type Purpose } from '../domain/purpose';
 import type { UseKind } from '../store/analysis';
 import { applyConditionChanges, ensureProfile } from './conditionProfileStore';
 import { canOverwrite } from '../domain/conditionSources';
 import { flashPath, showPurposeToast } from './conditionUiStore';
+import { purposePreselectMessage } from './purposeCopy';
 
 export interface PurposeApplied {
   purpose: Purpose;
@@ -20,7 +21,8 @@ export interface PurposeApplied {
   preselected: boolean;
 }
 
-export const purposePreselectMessage = (p: Purpose): string => `목적(${PURPOSE_LABEL[p]})에 맞춰 활용 방식을 미리 골랐어요`;
+// P59F: 문장은 purposeCopy 한 곳(조건 패널이 같은 문장으로 '목적이 고른 값'을 알아본다 — D221)
+export { purposePreselectMessage };
 
 export function setPurposeWithPreselect(raw: Purpose): PurposeApplied {
   const p = normalizePurpose(raw);

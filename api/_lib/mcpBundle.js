@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 9fc67727eaabea98047372899cab044bc33871022007e96103d3a33021f41f2f
+// inputs-sha256: ccf3bc0b386350480057963b050df305f665b231213b136641bbe0a9df4ea70c
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -969,17 +969,26 @@ var WORD_BOUNDARY_RULES = {
   차익: /(?<![가-힣])차익/,
   오를: /(?<![가-힣])오를/
 };
-var TEMP_EXISTING_ALLOW = [
-  // 용어 사전 '스트레스 DSR' 한 줄 설명(glossaryTerms.ts) — 앞일 예측이 아니라 규제 정의(가산금리)를 설명하는 말
-  "금리가 오를 수 있다고"
+var WORDING_EXCEPTIONS = [
+  {
+    // 용어 사전 '스트레스 DSR' 한 줄 설명(glossaryTerms.ts)
+    text: "금리가 오를 수 있다고",
+    reason: "금리 위험을 설명하는 용어 정의(스트레스 가산금리). 앞일 예측이나 가격 전망이 아니다",
+    approved_by: "영현",
+    approved_on: "2026-11-27"
+  }
 ];
+var wordingExceptionOk = (e) => !!e.text?.trim() && !!e.reason?.trim() && !!e.approved_by?.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.approved_on ?? "");
+function exceptionTexts(list = WORDING_EXCEPTIONS) {
+  return list.filter(wordingExceptionOk).map((e) => e.text);
+}
 function hasWord(text, word) {
   const rule = WORD_BOUNDARY_RULES[word];
   return rule ? rule.test(text) : text.includes(word);
 }
 function stripForCheck(text) {
   let t = stripAllowedNouns(text);
-  for (const s of TEMP_EXISTING_ALLOW) t = t.replaceAll(s, "");
+  for (const s of exceptionTexts()) t = t.replaceAll(s, "");
   return t;
 }
 var FUNDING_MIX_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "적정"];
@@ -6247,7 +6256,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "9fc67727eaab" : "dev";
+var MCP_BUNDLE_VERSION = true ? "ccf3bc0b3863" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

@@ -82,14 +82,37 @@ export const WORD_BOUNDARY_RULES: Readonly<Record<string, RegExp>> = {
   오를: /(?<![가-힣])오를/,
 };
 
+/** P59F D223 금지어 예외 한 줄: 문장 조각 + 사유 + 승인한 사람 + 승인일. 셋 중 하나라도 비면 예외로 쓰지 않는다(그 문장이 금지어 검사에 걸림). */
+export interface WordingException {
+  text: string;
+  reason: string;
+  approved_by: string;
+  /** YYYY-MM-DD */
+  approved_on: string;
+}
+
 /**
- * P58 2-2 임시 예외: 금지어를 더한 뒤 새로 걸린 **기존** 문장(고치지 않고 영현 판단 대기, REPORT_P58 "영현이 처리할 것").
- * 검사 전에 이 문장 조각을 지운다. 새 문장에는 쓰지 않는다.
+ * P58 2-2 임시 예외 → P59F D223 **영구 예외**(영현 결정 2026-11-27). 금지어를 더한 뒤 걸린 기존 문장 중 사람이 승인한 것만.
+ * 검사 전에 이 문장 조각을 지운다. 새 문장에는 쓰지 않는다. 사유·승인자·승인일이 없는 항목은 지우지 않아 검사가 실패한다.
  */
-export const TEMP_EXISTING_ALLOW: readonly string[] = [
-  // 용어 사전 '스트레스 DSR' 한 줄 설명(glossaryTerms.ts) — 앞일 예측이 아니라 규제 정의(가산금리)를 설명하는 말
-  '금리가 오를 수 있다고',
+export const WORDING_EXCEPTIONS: readonly WordingException[] = [
+  {
+    // 용어 사전 '스트레스 DSR' 한 줄 설명(glossaryTerms.ts)
+    text: '금리가 오를 수 있다고',
+    reason: '금리 위험을 설명하는 용어 정의(스트레스 가산금리). 앞일 예측이나 가격 전망이 아니다',
+    approved_by: '영현',
+    approved_on: '2026-11-27',
+  },
 ];
+
+/** 예외 한 줄이 쓸 수 있는 꼴인가(사유·승인자·승인일 모두 있음, 날짜 꼴) */
+export const wordingExceptionOk = (e: Partial<WordingException>): boolean =>
+  !!e.text?.trim() && !!e.reason?.trim() && !!e.approved_by?.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.approved_on ?? '');
+
+/** 검사 전에 지우는 조각(꼴이 맞는 예외만) */
+export function exceptionTexts(list: readonly Partial<WordingException>[] = WORDING_EXCEPTIONS): string[] {
+  return list.filter(wordingExceptionOk).map((e) => e.text!);
+}
 
 /** 금지어 하나가 글에 들어 있나(단어 경계 규칙이 있으면 그 규칙, 없으면 글자 포함) */
 export function hasWord(text: string, word: string): boolean {
@@ -99,7 +122,7 @@ export function hasWord(text: string, word: string): boolean {
 
 function stripForCheck(text: string): string {
   let t = stripAllowedNouns(text);
-  for (const s of TEMP_EXISTING_ALLOW) t = t.replaceAll(s, '');
+  for (const s of exceptionTexts()) t = t.replaceAll(s, '');
   return t;
 }
 

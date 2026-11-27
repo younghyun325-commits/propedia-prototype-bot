@@ -6,7 +6,7 @@ import {
   FORBIDDEN_WORDS,
   FUNDING_MIX_FORBIDDEN_WORDS,
   PURPOSE_FORBIDDEN_WORDS,
-  TEMP_EXISTING_ALLOW,
+  WORDING_EXCEPTIONS,
   forbiddenIn,
   forbiddenInPurpose,
   hasWord,
@@ -47,8 +47,8 @@ describe('P58 금지어 목록', () => {
     expect(mcpForbiddenIn('투자 기회')).toContain('기회');
   });
 
-  it('새로 걸린 기존 문장은 임시 예외 하나(스트레스 DSR 설명)뿐이고, 그 문장은 그대로다', () => {
-    expect(TEMP_EXISTING_ALLOW).toEqual(['금리가 오를 수 있다고']);
+  it('새로 걸린 기존 문장은 예외 하나(스트레스 DSR 설명, P59F D223 영구 예외)뿐이고, 그 문장은 그대로다', () => {
+    expect(WORDING_EXCEPTIONS.map((e) => e.text)).toEqual(['금리가 오를 수 있다고']);
     const t = GLOSSARY_TERMS.find((x) => x.id === 'stress-dsr')!;
     expect(t.short).toContain('금리가 오를 수 있다고');
     expect(forbiddenIn(t.short)).toEqual([]);

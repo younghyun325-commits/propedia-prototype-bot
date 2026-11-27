@@ -36,6 +36,8 @@ docs/screens/review/*.md
 !docs/screens/review/INDEX.md
 # P56 1-5 운영 화면 캡처(npm run capture:prod)는 git에 넣지 않는다
 docs/screens/prod/
+# P59F 1 브이월드 진단 응답 본문(키는 가림, 그래도 git에 넣지 않는다)
+docs/review/vworld-diagnosis/
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
 

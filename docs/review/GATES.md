@@ -519,3 +519,9 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   → `npm run build:land-price`(결과 파일 source.verified가 바뀜 — 카드 '확인 전' 배지·MCP verified가 사라짐) → `npm run check:release -- --preview`로 풀렸는지. Claude에게 "H-60 확인했어"라고 알려 주면 대신 고친다.
 - 자료가 없는 단지(대표 지번 없음 1곳·대표 필지 값 없음 1곳)와 필지가 여러 개인 단지 23곳: [docs/review/LAND_PRICE_TODO.md](LAND_PRICE_TODO.md)(`npm run list:land-price-gaps`).
 - 걸리는 시간: 약 25분(①② 10분, ③ 표본 대조 15분)
+
+## H-61 계획 모형 확인(예약 · P60에서 만듦)
+
+- 상태: **자리만 예약**(P59F, 계획서 [v5.3](../plan/PLAN_v5.3.md)). `data-src/release-gates.yaml`에는 아직 없고 지금은 아무것도 막지 않는다. P60(계획 모형 기초 + 은마 시범)에서 관문을 만든다.
+- 확인할 것(계획서 v5.3 "계획 모형 원칙"): 출처 권리(배치도·조감도 원본은 저장소·운영에 올리지 않고 주소만) · 겹쳐 보기 정확도(정비구역 경계 맞춤 오차 m) · 층수 출처(고시 > 조감도 어림 > 자료 없음).
+- 확인 전에는 화면에 '추정·확인 전' 배지, 미리보기 공개를 막는다(P60에서 `preview_condition`으로).
