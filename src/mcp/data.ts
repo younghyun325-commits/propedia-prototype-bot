@@ -31,6 +31,7 @@ import type { ComplexAreasFile } from '../data/complexAreas';
 import type { ComplexPointsFile } from '../data/complexPoints';
 import type { PersonaRulesFile } from '../data/personaRules';
 import type { FloorplansFile } from '../domain/media';
+import type { LandPriceFile } from '../data/landPrice';
 
 /** 읽는 파일(`/data/` 아래 경로). 크기는 docs/plan/P41-mcp-survey.md 4절 */
 export const MCP_DATA_FILES = {
@@ -61,6 +62,8 @@ export const MCP_DATA_FILES = {
   persona: 'persona-rules.json',
   // P57 get_complex facts_for_ai.media(평면도 출처 링크) — vercel.json includeFiles 패턴 gangnam/*.json 안
   floorplans: 'gangnam/complex-floorplans.json',
+  // P58 get_complex facts_for_ai.land_price(자료 유무·연도·출처·확인 상태만 — 값은 넣지 않음, D210) — includeFiles 패턴 gangnam/*.json 안
+  landPrice: 'gangnam/complex-land-price.json',
 } as const;
 export type McpDataKey = keyof typeof MCP_DATA_FILES;
 
@@ -104,6 +107,7 @@ export const MCP_DATA_SCHEMAS: Record<McpDataKey, z.ZodType> = {
   points: z.looseObject({ basis: z.literal('join_complexes'), points: z.record(z.string(), z.unknown()) }),
   persona: z.looseObject({ source: z.literal('data/rules/persona-rules.yaml'), rules: z.array(z.looseObject({ id: z.string() })) }),
   floorplans: z.looseObject({ source: z.literal('data-src/manual/floorplans.yaml'), complexes: z.record(z.string(), z.unknown()) }),
+  landPrice: z.looseObject({ unit: z.literal('원/㎡'), source: z.looseObject({ dataset_id: z.literal('OA-1180') }), complexes: z.record(z.string(), z.unknown()), parcels: z.record(z.string(), z.unknown()) }),
 };
 
 export type DataReader = (rel: string) => Promise<unknown>;
@@ -157,6 +161,7 @@ export async function assembleData(read: DataReader, today: string = todaySeoul(
     points: d.points as ComplexPointsFile,
     persona: d.persona as PersonaRulesFile,
     floorplans: d.floorplans as FloorplansFile,
+    landPrice: d.landPrice as LandPriceFile,
     today,
   };
 }

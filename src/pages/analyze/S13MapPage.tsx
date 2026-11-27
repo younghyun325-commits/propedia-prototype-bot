@@ -96,6 +96,7 @@ import { FIT_TEXT } from '../../engine/fit';
 import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
 import { TEXT_BUDGET } from '../../config/textBudget';
 import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
+import LandPriceSection from '../../components/landPrice/LandPriceSection';
 import ProsConsSection from '../../features/map/inspector/ProsConsSection';
 import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
 import PurposeViewSection, { CardTopSummary } from '../../features/map/inspector/PurposeViewSection';
@@ -527,6 +528,12 @@ function FitWhyAccordion({ summary, children }: { summary: string; children: Rea
   );
 }
 
+/** '평형 정보' 섹션. P58 D216 카드 글자 예산을 넘는 카드만(6단계) 머리 요약을 숨긴다('공시지가 추이' 머리가 더해져서) */
+function AreaInfoSqueezed({ complexId, head }: { complexId: string; head: AreaHead | null }) {
+  const { squeeze = 0 } = useCardPurpose();
+  return <AreaInfoSection complexId={complexId} head={head} hideSummary={squeeze >= 6} />;
+}
+
 export function DashAppCard({
   p,
   row,
@@ -641,7 +648,10 @@ export function DashAppCard({
           </FitWhyAccordion>
         )}
         {/* P44 D-1 평형 정보: "왜 이 색이에요?" 바로 아래(흐름 카드 ①도 같은 자리, "더 보기" 안에는 넣지 않음). 오피스텔은 없음 */}
-        {p.assetType !== 'officetel' && <AreaInfoSection complexId={p.complexId} head={areaHead ?? null} />}
+        {p.assetType !== 'officetel' && <AreaInfoSqueezed complexId={p.complexId} head={areaHead ?? null} />}
+        {/* P58 공시지가 추이: 평형 정보 바로 아래(아파트·오피스텔 모두, 펼칠 때만 자료를 받음 — 판정·목적과 상관없음 D209) */}
+        <LandPriceSection complexId={p.complexId} officetel={p.assetType === 'officetel'} />
+
         {flow?.planned}
         <MoreWrap flow={!!flow} extra={flow?.more}>
         <Accordion title="추정 시세" summary={fitLine(range)} testId="dash-sec-price" promote>

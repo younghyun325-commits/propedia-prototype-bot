@@ -42,8 +42,9 @@ export const GateSchema = z
      *  - no_rendering_images: public/renderings/에 이미지 파일이 0개(H-55 조감도·이미지 권리)
      *  - future_review_marked: future-projects.json의 모든 사업과 future-buildings.geojson의 모든 도형에 검토 상태가 들어 있음(H-56 미래 건물 검토 — 화면이 "검토 전"을 붙일 수 있게)
      *  - persona_rules_no_unverified_text: P53 data/rules/persona-rules.yaml에 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(H-57)
+     *  - land_price_source_verified: P58 data-src/land-price/SOURCE.json verified true + checked_on(H-60 공시지가 데이터 확인)
      */
-    preview_condition: z.enum(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text']).optional(),
+    preview_condition: z.enum(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text', 'land_price_source_verified']).optional(),
     note: z.string(),
     affects: z.array(z.string()),
   })
@@ -131,6 +132,19 @@ export function previewConditions(root = ROOT): { met: Set<PreviewCondition>; no
     }
     if (review.length === 0) met.add('persona_rules_no_unverified_text');
     else notes.push(`목적별 규칙 중 문장이 있는데 확인 전인 규칙 ${review.length}개(H-57): ${review.join(', ')}`);
+  }
+  // P58 3-7 H-60: 공시지가 받은 기록(SOURCE.json)에 영현 확인이 적혀 있어야 미리보기도 통과
+  const lp = path.join(root, 'data-src', 'land-price', 'SOURCE.json');
+  if (!fs.existsSync(lp)) notes.push('공시지가 받은 기록이 없어요(data-src/land-price/SOURCE.json — npm run fetch:land-price)');
+  else {
+    let s: { verified?: unknown; checked_on?: unknown } = {};
+    try {
+      s = JSON.parse(fs.readFileSync(lp, 'utf8')) as typeof s;
+    } catch {
+      /* 읽지 못하면 확인 전 */
+    }
+    if (s.verified === true && typeof s.checked_on === 'string' && s.checked_on) met.add('land_price_source_verified');
+    else notes.push('공시지가 자료 확인 전(H-60): data-src/land-price/SOURCE.json verified false');
   }
   return { met, notes };
 }

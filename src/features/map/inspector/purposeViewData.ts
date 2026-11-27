@@ -95,8 +95,8 @@ export function useCardPurposeView(args: { result: FitResult; prosCons: ProsCons
 
 // ── 카드 안 목적 탭(D183) ──────────────────────────────
 
-export type Squeeze = 0 | 1 | 2 | 3 | 4 | 5;
-export const SQUEEZE_MAX: Squeeze = 5;
+export type Squeeze = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export const SQUEEZE_MAX: Squeeze = 6;
 
 interface CardPurposeCtx {
   /** 지금 카드가 보여 주는 목적(unset = 탭을 고르지 않음) */
@@ -107,8 +107,9 @@ interface CardPurposeCtx {
   /**
    * P56 D190 카드 글자 예산(200자)에 맞추려고 줄인 단계(CardTopSummary가 접힌 기본 상태를 재서 한 단계씩 올린다):
    * 0 그대로 · 1 "좋은 점·아쉬운 점" 머리 요약 숨김 · 2 맨 위 요약 2문장째 뺌(D190 ②)
-   * · 3 "왜 이 색이에요?" 머리 요약 숨김(맨 위 요약이 같은 까닭을 말함) · 4 맨 위 요약을 틀 첫 문장만 · 5 "계획대로 되면" 머리 요약 숨김.
-   * 3~5는 지시(①·②)로 모자란 카드에만 쓰는 이 저장소의 해석 — 200자 규칙 자체는 그대로.
+   * · 3 "왜 이 색이에요?" 머리 요약 숨김(맨 위 요약이 같은 까닭을 말함) · 4 맨 위 요약을 틀 첫 문장만 · 5 "계획대로 되면" 머리 요약 숨김
+   * · 6 '평형 정보' 머리 요약 숨김(P58 '공시지가 추이' 머리가 더해져 모자란 카드만, D216).
+   * 3~6은 지시(①·②)로 모자란 카드에만 쓰는 이 저장소의 해석 — 200자 규칙 자체는 그대로.
    */
   squeeze?: Squeeze;
   setSqueeze?: (n: Squeeze) => void;

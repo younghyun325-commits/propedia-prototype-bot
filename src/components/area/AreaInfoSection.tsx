@@ -18,12 +18,13 @@ export interface AreaHead {
   kapt: boolean;
 }
 
-export default function AreaInfoSection({ complexId, head }: { complexId: string; head: AreaHead | null }) {
+/** hideSummary: P58 D216 카드 글자 예산(200자) 줄이기 6단계 — 머리 요약만 숨김(펼친 내용은 그대로) */
+export default function AreaInfoSection({ complexId, head, hideSummary = false }: { complexId: string; head: AreaHead | null; hideSummary?: boolean }) {
   const bandField = useAnalysisStore((s) => s.conditionProfile?.fields['regions.band']);
   const listing = useAnalysisStore((s) => s.listing);
   const myBands = myAreaBands(bandField, listingAssetTypes({ listing }));
   return (
-    <Accordion title={AREA_INFO_COPY.title} summary={areaSummary(head)} testId="dash-sec-area" promote>
+    <Accordion title={AREA_INFO_COPY.title} summary={hideSummary ? undefined : areaSummary(head)} testId="dash-sec-area" promote>
       <Suspense
         fallback={
           <p className="text-ink-muted" role="status">

@@ -136,6 +136,22 @@ export const DATA_SOURCE_CARDS: readonly DataSourceCard[] = [
     ],
   },
   {
+    id: 'seoul-land-price',
+    name: '서울시 개별공시지가 정보',
+    provider: '서울특별시(서울 열린데이터광장)',
+    ids: ['OA-1180'],
+    used: '단지 필지(PNU)의 연도별 개별공시지가(원/㎡)·기준년월(1990~2026년 파일)',
+    asOf: '2026-11-27',
+    asOfCheck: { file: 'gangnam/complex-land-price.json', field: 'source.fetched_on' },
+    terms: '이용허락범위 제한 없음(데이터셋 페이지 표기)',
+    url: 'https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do',
+    processing: [
+      '연도별 파일을 사람이 한 번 받아(npm run fetch:land-price) 이 앱 단지 필지로만 거름 — 서울 전체 원본은 저장소에 넣지 않음, 화면·빌드는 외부에 요청하지 않음(원칙 5 예외, 확인 전 H-60)',
+      '단지 카드는 대표 필지 값만 보여 줌(필지 여러 개를 평균 내지 않음). 원/㎡만, 평 환산·시세와 비교하지 않음',
+      '같은 필지·같은 해가 두 줄이면 1월 1일 기준 줄 하나만',
+    ],
+  },
+  {
     id: 'seoul-academies',
     name: '서울시 학원 교습소정보',
     provider: '서울특별시(서울 열린데이터광장)',

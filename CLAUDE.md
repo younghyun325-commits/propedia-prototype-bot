@@ -26,6 +26,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
    (P51) 배경 지도 WMTS 타일은 브라우저가 직접 받는다. (P51R D155) **공식 참고 WMS 그림**(용도지역·지구단위계획구역·지적도)은 **같은 출처 `/api/wms`(서버 함수 api/wms.ts)가 전달**한다 —
    브라우저는 레이어 이름·크기·그림 범위만 보내고, 서버가 키·도메인을 붙여 브이월드 `req/wms`를 부르고 받은 그림을 그대로 돌려준다. **저장 없음·CDN 임시 캐시만**, 사용자 입력은 들어갈 자리가 없다.
    허용 레이어·강남구 상자·크기·줌 밖이면 400으로 거절해 열린 중계기가 되지 않게 한다(D156, 1-1 P51R).
+   (P58) 예외(영현 결정 11-27, 계획서의 "원칙 5 예외", 관문 H-60): 개별공시지가는 서울 열린데이터광장 OA-1180 연도별 파일을 **사람이 한 번** 받는다(`npm run fetch:land-price`, 키 없음).
+   이 앱 단지 필지로 거른 data-src/land-price/만 커밋하고(서울 전체 원본은 git 제외), verify·build·브라우저는 외부에 요청하지 않는다(1-1 P58).
 2. 규제 비율(LTV, DSR, 가격 구간 한도, 스트레스 금리, 현실화율 등)은 코드에 상수로 쓰지 않는다.
    data-src/rules.yaml에만 쓰고, 계산 코드는 rules.json에서 읽는다.
 3. 화면의 모든 숫자에는 계산식 또는 출처와 기준일을 붙일 수 있어야 한다. 데이터 구조에 출처
@@ -853,6 +855,15 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   빈 곳 목록 `npm run list:media-gaps` → docs/review/MEDIA_TODO.md(커밋, verify 밖). 화면: 공통 출처 카드 components/media/SourceCard.tsx(기관·제목·날짜 미상·[원문에서 보기 ↗]·이미지 안 싣는 까닭·초안 문장·확인 전), 사업 카드 조감도(link_only = 출처 카드),
   단지 카드 "계획대로 되면" 안 맨 아래 "주변 사업 조감도"(D201 — 구역 안·1km 안, 기록 있는 사업만, 최대 3개, 거리 순, "구역 안"/"약 n m(직선)" 100m 반올림, 접힌 카드 200자 그대로), '평형 정보' 줄 [평면도](기록 있을 때만).
   MCP get_complex `facts_for_ai.media {floorplans, nearby_renderings}`(링크만, 늘) + 도구 설명 "조감도는 계획 초안이라…". 동 단위 고시 근거는 그 동 고시 링크만(P56 보충). `REVIEW_ONLY=p57` → docs/review/MEDIA_P57.md(평면도 캡처는 실행기가 결과 JSON만 검사용 가짜 기록으로 바꿈).
+- (P58, D207~D217) **공시지가 추이 = OA-1180 수동 1회 수집(D207, H-60)**: `fetch:land-price`(verify·build·CI 밖, 페이지의 '파일내려받기' zip 37개 1990~2026, 이용허락범위 글을 그대로 SOURCE.json `license`에,
+  '제한 없음'이 아니거나 맞는 필지가 0인 해가 있으면 아무것도 안 씀, `--cache`면 받은 zip 시각) → data-src/land-price/SOURCE.json(받은 시각·연도별 sha256·행 수·확인 상태)·parcels.json(PNU → 연도별 값) →
+  `build:land-price`(predev·prebuild, 네트워크 없음, gzip 200KB 넘으면 최근 10년) → public/data/gangnam/complex-land-price.json(단지 → {rep_pnu, pnus} + 필지 → 값, 스키마 src/data/landPrice.ts) · `check:land-price`(verify 마지막 단계).
+  변환은 scripts/landPrice/compute.ts(순수). 필지 = 대표 지번(complexes·officetels pnu) ∪ P50 단지 필지(새 매칭 없음). 같은 필지·같은 해 두 줄이면 1월 1일 기준 줄(D213). 필지 여러 개면 대표 필지 값만 + 안내(평균 없음, D214), 대표 필지 자료가 2026년 전에 끝나면 "n년까지예요" 한 줄(다른 필지로 바꾸지 않음, D217, 23곳).
+  화면: 단지 카드 '평형 정보' 바로 아래 접힌 '공시지가 추이'(components/landPrice, 머리 = 제목 + `LAND_PRICE_VERIFIED` false면 '확인 전' 배지 — SOURCE.json verified와 같아야 함 D215, 펼칠 때만 받음),
+  최근 값·기준일("2026년 1월 1일 기준")·SVG 선 그래프(라이브러리 없음)·표(전년 대비 숫자만)·고정 문장·아파트 "단지 전체 땅" 주의·출처. 원/㎡만, 평·시세 비교·비율·목적별 문구 없음(D208·D209), 판정·충족률에 쓰지 않음.
+  문구 src/lib/landPriceCopy.ts. 카드 200자 줄이기 6단계 = '평형 정보' 머리 요약 숨김(D216). MCP get_complex `facts_for_ai.land_price {available, years, source, url, verified}` — **숫자 없음**(D210) + 도구 설명 문장.
+  금지어 '기회'·'차익'·'오를'은 단어 경계(wording.ts `WORD_BOUNDARY_RULES`·`hasWord`, '기회비용'·'라디오를'·'양도차익' 안 잡음), 새로 걸린 기존 문장은 `TEMP_EXISTING_ALLOW` 1개(D212). 빈 곳 `list:land-price-gaps` → docs/review/LAND_PRICE_TODO.md.
+  화면 검사 `REVIEW_ONLY=p58` → docs/review/LAND_PRICE_P58.md(못 받음 캡처는 실행기가 결과 JSON만 503으로).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -959,6 +970,8 @@ src/config/fitPatterns.ts·src/lib/areaSource.ts·src/data/complexPoints.ts P50 
 scripts/build-points.ts·build-footprints.ts·fetch-parcels.ts·build-parcels.ts P50 대표점·건물 윤곽·필지 경계(받기·만들기). 계산 scripts/areas/compute.ts(순수, D148 검사), 받기 scripts/parcels/(fetchCore·targets)
 data-src/manual/parcel-exclude.yaml P50 필지 눈 대조 제외 목록(사람이 고침). docs/plan/P50-area.md·P50-area-survey.md
 src/features/map/panel/CoverageView.tsx P47 '동별' 탭 조건 맞춤순(coverageShown.ts 보던 줄 수). components/conditions/StationMigratedNotice.tsx. docs/plan/P47-coverage.md·P47-judge-survey.md
+scripts/fetch-land-price.ts·build-land-price.ts·check-land-price.ts P58 공시지가(받기 1회·만들기·검사). 변환 scripts/landPrice/compute.ts(순수)·io.ts·gaps.ts, 받은 기록 data-src/land-price/(SOURCE.json·parcels.json)
+src/data/landPrice.ts·loadLandPrice.ts·src/config/landPrice.ts·src/lib/landPriceCopy.ts·src/components/landPrice/ P58 형식·로더·확인 상태 상수·문구·단지 카드 섹션(LandPriceSection 접힌 머리·LandPriceBody 펼친 내용)
 scripts/build-areas.ts     P44 평형 정보 자료(build:areas, 네트워크 없음) → public/data/gangnam/complex-areas.json. 계산은 src/engine/areaInfo.ts(순수), 형식은 src/data/complexAreas.ts
 src/config/areaInfo.ts     P44 K-apt 전용면적별 세대수 4구간(KAPT_BUCKETS, 명세 원문 대조 전). src/lib/areaInfoCopy.ts 문구, src/data/loadComplexAreas.ts 한 번 받기
 src/components/area/       P44 단지 카드 '평형 정보'(AreaInfoSection 접힌 머리 · AreaInfoBody 펼친 내용, 지연 묶음). docs/plan/P44-area.md·P44-area-survey.md
@@ -1143,6 +1156,10 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run vworld:diag -- <주소>`      | P52 브이월드 키 진단(네트워크, verify 밖): 로컬 직접 시험(키 × 도메인 변형 4 × WMS·2D 데이터 API × 3번) + 운영 /api/wms·/api/parcel-at 표, 끝에 결론 문장 하나. 키 값은 앞 4글자만 |
 | `npm run check:persona-rules`       | P53 data/rules/persona-rules.yaml 검사(형식·id ↔ 코드 규칙 ID 1:1·order·my_case 금지어·verified 조건, H-57 확인 전 문장 출력). verify 마지막 단계. P54: my_case 숫자 없음·sources 허용 도메인·결과 파일 동기 |
 | `npm run build:persona-rules`       | P54 persona-rules.yaml 검사 → public/data/persona-rules.json(앱 카드·MCP purpose_view, 실행 시각 없음, predev·prebuild에서 자동) |
+| `npm run fetch:land-price`          | P58 서울 열린데이터광장 OA-1180 연도별 파일(키 없음)을 **사람이 한 번** 받아 단지 필지로 거름 → data-src/land-price/(SOURCE.json·parcels.json). 원본 zip은 data-src/raw/land-price/(git 제외). verify·build에 넣지 않음. `-- --cache`·`-- --years=a-b` |
+| `npm run build:land-price`          | P58 data-src/land-price + 단지 자료 → public/data/gangnam/complex-land-price.json(네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동, 자료가 없으면 건너뜀) |
+| `npm run check:land-price`          | P58 공시지가 자료 검사(양의 정수·연도 중복·미래 연도·단지 id·PNU·SOURCE.json 필수 칸·거른 행 수·결과 파일 = 다시 만든 글·확인 상태 상수). verify 마지막 단계 |
+| `npm run list:land-price-gaps`      | P58 자료 없는 단지·필지 여러 개 단지 → docs/review/LAND_PRICE_TODO.md(verify 밖) |
 | `npm run size:report`               | P42 엔트리·첫 화면·지도·지연 묶음·mcpBundle.js를 gzip -9로 재는 표(`npm run build` 뒤, `-- --json`) |
 | `npm run future:check`              | P36 영현님 할 일 표(사업별 근거 수준·검토·빈 필드·도형·철거 후보, 등록함별 PDF·해시·추출). 실패면 exit 1, verify 마지막 단계 |
 | `npm run gosi:extract`              | P36 `-- <등록함 id>`(또는 `-- --all`): PDF 해시 기록 → 글자 뽑기(pdfjs) → 후보 파일 → 사업 yaml 채우기 표 |
@@ -1386,7 +1403,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P55 목적별 "살펴볼 유형" 칩(허가구역 밖·정비사업·오피스텔, 개수·0곳 처리), 경매 안내 카드(링크만), type-lenses.yaml(H-57), MCP 조건** ← 완료(2026-11-26, 결정 D185~D189)
 - **P56 카드 맨 위 목적 요약·2문장째·동 단위 고시 규칙·브이월드 재시도·운영 캡처 도구 + 목적별 "더 알려 주기"(이 기기에만)·답에 따른 문장(H-57)·MCP answers** ← 완료(2026-11-27, 결정 D190~D196, persist v16)
 - **P57 조감도·평면도(평면도 기록 체계·check:media·등록 도우미·빈 곳 목록·출처 카드·주변 사업 조감도·평면도 버튼·MCP media) + 공식 조감도 출처 2건(확인 전)** ← 완료(2026-11-27, 결정 D197~D201)
-- 다음(V5_2_PLAN.md): P58 공시지가 · P59 전체 점검
+- **P58 P57 뒷처리(D202~D206·금지어 기회·차익·오를) + 공시지가 추이(OA-1180 수동 1회·단지 카드·MCP 유무만·관문 H-60)** ← 완료(2026-11-27, 결정 D202~D217)
+- 다음(V5_2_PLAN.md): P59 전체 점검
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2259,3 +2277,13 @@ check-remote 13단계(은마 media = 로컬). 화면 검사 실행기가 평면�
 기대값을 고친 기존 테스트: p35-verify-steps·p38-format-guard(verify 11단계), p37-renderings-ui(link_only가 공통 출처 카드), p49-mcp-facts·p54-mcp-purpose-view(facts_for_ai에 media, 은마 동 단위 고시 근거 없음), p56-dong-notice(근거는 그 동 링크만), helpers/mcpBundleVersion, future:fixture 결과 파일(조감도 칸 2개 더함).
 끝: 테스트 435파일/3,617(1 건너뜀, 새 11파일 30번 반복 실패 0), verify 커밋 1 3번(175.1·166.7·167.1초), review:screens 커밋 1 661단계 0·0, size 596.75 → 597.46KB(첫 화면 113.00 → 112.98 — 증가 0, 같은 방식으로 P56 커밋을 임시 작업 트리에서 빌드해 잼),
 bundleVersion dcd454667e81 → a9bbaac87095. 결정 D197~D201. 보고 docs/screens/review/REPORT_P57.md. 편집 규칙: 저장소 파일을 편집 도구 밖 방법으로 고친 것 0건.
+
+**2026-11-27 · P58** — P57 뒷처리 + 공시지가 추이. 1차 지시는 v5.1 P53 원문이 표 한 줄뿐이고(v4 원본 없음) 자료가 저장소에 없어 멈춤 보고, 영현 결정(수정판: 내용 = V3_PLAN 5-5, 방식 = 지시 3절, OA-1180 수동 1회, H-60) 뒤 진행.
+시작: 로컬 main을 `git fetch origin main:main`으로 8c9e374까지 앞당김(40커밋 뒤처져 있었음). 커밋 1 6f8e7d2(push): D202~D206, 금지어 '기회'·'차익'·'오를'(공통 목록 하나 + 단어 경계 — '기회비용'·'라디오를'·'양도차익' 안 잡음,
+새로 걸린 기존 문장은 스트레스 DSR 설명 1개 → 임시 예외), verify 191.9·187.7·187.7초, review:screens 661·0·0. verify 시간: P57 두 커밋을 임시 작업 트리에서 다시 재니 test 단계 144.0 → 148.0초(+4초) — 커밋 2는 자료만 바꿨고 늘어난 22초는 기기 부하 흔들림.
+커밋 2: OA-1180 '파일내려받기' zip 37개(1990~2026, 키 없음, 이용허락범위 제한 없음) → 원본 34,863,835행 → 단지 필지 899개 중 898개 · 30,269행(같은 해 두 줄 99건은 1월 1일 기준 줄, 2020년 파일 토지코드 뒤 공백 10칸을 처음 실행에서 찾아 고침),
+결과 1,940.7KB · gzip 111.3KB(전 기간), 단지 931곳 중 값 있음 929 · 대표 지번 없음 1 · 값 없음 1 · 필지 여러 개 23 · 대표 필지 자료가 2026 전에 끝남 23(D217). VWorld 실시간 2026 값과 5필지 대조 모두 같음(2026 값이 없는 필지 4개는 VWorld도 없음).
+단지 카드 '공시지가 추이'(확인 전 배지, 펼칠 때만 받음, 카드 200자 — 은마 25억 189·189·196자, 줄이기 6단계 D216), MCP land_price(숫자 없음), H-60(미리보기 막음 → 막는 관문 H-07·H-12·H-52·H-53·H-57·H-60), check:land-price(verify 12단계).
+테스트 437/3,622 → 442/3,650(새 6파일 30번 반복: 데이터 테스트 1/30 실패 1번(출력 못 남김, review와 동시 실행) → 다시 0/30, 나머지 0/30), verify 188.9·186.2·187.4·198.0초(네트워크 기록 0건), review:screens 667·0·0(처음 실행 2건 실패 — 자료 없는 두 단지가 지도 위치가 없어 카드가 안 열림 → 검사용 응답으로 바꿈),
+첫 화면 112.98 → 112.99KB(코드 변화 0 — 엔트리·정적 import는 묶음 이름 해시만 다름), 전체 597.46 → 598.25KB + 지연 LandPriceBody 2.36KB, bundleVersion a9bbaac87095 → 6ad5ec2098bb → 9fc67727eaab. 결정 D207~D217.
+편집 규칙: 편집 도구 밖 방법 1건(tests/p58-words.test.ts import 한 줄 sed, 커밋 1). 보고 docs/screens/review/REPORT_P58.md, P59 점검 목록 docs/review/P59_CHECKLIST.md.

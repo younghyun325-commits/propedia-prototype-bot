@@ -37,6 +37,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 | H-56 미래 건물 검토(P36) | 내용 | 조건부 통과(결과 파일에 검토 상태가 있으면 막지 않음, 기계 확인) | 필요 | 사업당 30분 |
 | H-57 목적별 규칙 확인(P52 문서 등록, 계획서 v5.2의 "H-55") | 내용 | **막음**(확인 전 규칙이 남아 있으면 — `check:release` 동작은 P53) | 필요 | 60분 |
 | H-58 경매 정보 쓰는 방법(P52 문서 등록, 계획서 v5.2의 "H-56") | 권리 | 막지 않음(기록만) | 막지 않음(기록만) | 15분 |
+| H-60 공시지가 데이터 확인(P58, 원칙 5 예외) | 권리·내용 | **막음**(SOURCE.json verified true + checked_on 전까지) | 필요 | 25분 |
 
 > **번호(P52)**: 계획서 v5.2 3-4절은 새 관문을 "H-55·H-56"이라 불렀지만 그 번호는 P36에서 이미 썼다(번호 고정 규칙, P23). 이 저장소에서는 다음 새 번호 **H-57·H-58**이다.
 > 둘 다 `data-src/release-gates.yaml`에는 아직 없다(P53에서 H-57을 넣고 막는 동작을 붙인다). → P53: H-57을 넣었다(H-58은 기록만이라 넣지 않음).
@@ -500,3 +501,21 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 - **Claude가 넣은 확인 전 조감도 확인**(D199): `data-src/manual/renderings.yaml`에서 `added_by: claude`인 줄의 `url`을 연다 → 그 페이지에 그 사업 조감도(투시도·조감도 이미지)가 실려 있으면 `confirmed: true`로 바꾼다(아니면 줄을 지우거나 Claude에게 알림). 건당 약 1분. 바꾼 뒤 `npm run check:media`.
   - **P57에 넣은 확인 전 기록 2건**(2026-11-27, 정비사업 정보몽땅 조감도 탭 — 페이지에 "조감도 이미지"가 실린 것을 열어 확인): `r-daechi-eunma-1`(은마) · `r-dogok-gaepo-hanshin-1`(도곡개포한신 — 사업이 자료 대기라 화면에는 아직 안 보임). 약 2분.
   - 못 찾은 사업: 한양7차(조감도 탭에 이미지 없음) · 대청마을 북측 모아타운(관리계획 공람 단계, 조감도 없음) — MEDIA_TODO.md에 "공식 페이지 못 찾음".
+
+## H-60 공시지가 데이터 확인(원칙 5 예외 · P58)
+
+- 종류: 권리·내용(미리보기 **막음** — `data-src/release-gates.yaml` H-60 `preview_condition: land_price_source_verified`)
+- 무엇을 받았나(D207): 서울 열린데이터광장 [OA-1180 '서울시 개별공시지가 정보'](https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do)의 '파일내려받기' 연도별 zip 37개(1990~2026, 인증키 없음)를
+  `npm run fetch:land-price`로 2026-11-27에 **한 번** 받아, 강남구 · 이 앱 단지 필지(PNU 899개 = 아파트·오피스텔 대표 지번 + P50 단지 필지)로만 거른 값 30,269행. 서울 전체 원본(약 3,486만 행, 300MB)은 저장소에 넣지 않았다(`data-src/raw/land-price/`, git 제외, 지워도 됨).
+  verify·build·CI는 네트워크를 쓰지 않고 커밋된 `data-src/land-price/SOURCE.json`·`parcels.json`만 읽는다. VWorld는 이 기능에 쓰지 않는다(필지 카드의 실시간 한 해 값은 그대로).
+- 확인할 것:
+  - [ ] ① 원칙 5 예외 범위가 "OA-1180, 수동 1회 수집, 저장소 단지 필지로 거름"이 맞는지(CLAUDE.md 원칙 1·5의 P58 줄)
+  - [ ] ② 이용 조건 표기: 화면·/sources·SOURCE.json `license` = "이용허락범위 제한 없음"(원문 페이지 '데이터 정보' 표의 이용허락범위 칸을 스크립트가 그대로 옮김)이 원문과 같은지
+  - [ ] ③ 표본 3개 단지를 원문(서울 열린데이터광장 OpenAPI 미리보기 또는 부동산정보광장 개별공시지가 조회)과 대조 — 2026년 1월 1일 기준 원/㎡:
+    - 은마(kapt:A13583507) 대치동 316 · PNU 1168010600103160000 · 24,420,000(2025년 23,030,000)
+    - 한양7(aptseq:11680-384) 압구정동 528 · PNU 1168011000105280000 · 27,600,000(2025년 25,600,000)
+    - 강남센트럴아이파크(kapt:A10023825) — 필지 2개, 카드는 대표 필지 값(`public/data/gangnam/complex-land-price.json` complexes → rep_pnu)
+- 기록하는 법: `data-src/land-price/SOURCE.json` `verified: true` · `checked_on: "YYYY-MM-DD"` · `checked_by: "영현"` + `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(둘이 다르면 `npm run check:land-price`가 실패)
+  → `npm run build:land-price`(결과 파일 source.verified가 바뀜 — 카드 '확인 전' 배지·MCP verified가 사라짐) → `npm run check:release -- --preview`로 풀렸는지. Claude에게 "H-60 확인했어"라고 알려 주면 대신 고친다.
+- 자료가 없는 단지(대표 지번 없음 1곳·대표 필지 값 없음 1곳)와 필지가 여러 개인 단지 23곳: [docs/review/LAND_PRICE_TODO.md](LAND_PRICE_TODO.md)(`npm run list:land-price-gaps`).
+- 걸리는 시간: 약 25분(①② 10분, ③ 표본 대조 15분)

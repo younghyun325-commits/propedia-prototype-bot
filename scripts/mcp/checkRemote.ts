@@ -368,6 +368,24 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   } catch (e) {
     push('get_complex(은마) media /data', false, errText(e).slice(0, 160), errText(e));
   }
+  // P58 3-6 은마 land_price: 유무·연도·출처·확인 상태가 로컬과 같고, 값(price_per_m2)은 없어야 함(D210)
+  try {
+    type Lp = { facts_for_ai?: { land_price?: { available?: boolean; years?: { from: number; to: number } | null; verified?: boolean } } };
+    const x = structured<Lp>(await call('get_complex', { id: EUNMA }));
+    const local = getComplex(EUNMA, await readLocalData(root, today)) as Lp;
+    const got = x.facts_for_ai?.land_price;
+    const want = local.facts_for_ai?.land_price;
+    const noNumbers = !JSON.stringify(got ?? {}).includes('price');
+    const ok = !!got && JSON.stringify(got) === JSON.stringify(want) && noNumbers;
+    rows.push({
+      step: 'get_complex(은마) land_price',
+      ok,
+      detail: `배포 ${got ? `available ${got.available} · ${got.years ? `${got.years.from}~${got.years.to}` : '연도 없음'} · verified ${got.verified}` : '없음'} / 로컬 ${want ? `available ${want.available}` : '없음'} · 값 칸 ${noNumbers ? '없음' : '있음(실패)'}`,
+      hint: ok ? undefined : !got ? 'land_price가 없어요 → 배포 묶음이 P58 전 코드인지(bundleVersion) 확인' : '로컬과 달라요 → 배포의 complex-land-price.json이 이 저장소와 같은지 확인',
+    });
+  } catch (e) {
+    push('get_complex(은마) land_price /data', false, errText(e).slice(0, 160), errText(e));
+  }
   await client.close().catch(() => undefined);
   const status = await statusRow(origin, fetchFn);
   const dataFailed = rows.some((r) => !r.ok && r.step.endsWith('/data'));

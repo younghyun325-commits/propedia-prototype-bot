@@ -147,7 +147,9 @@ describe('P25 D 판정 조합', () => {
     // P53 4-4: H-57도 같은 방식(문장이 있는데 확인 전인 규칙 0개면 막지 않음)
     const blocked = gates.filter((g) => !gatePasses(g, 'preview', new Set(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text']))).map((g) => g.id);
     // P29 H: H-52(쉬운 설명 원고 검토)는 보류 가능이지만 아직 open이라 미리보기도 막는다(영현님이 보류 여부를 정할 때까지)
-    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54'].includes(id))).toEqual([]);
+    // P58 3-7: H-60은 SOURCE.json verified 전까지 막는다(조건 land_price_source_verified를 여기서 주지 않음)
+    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54', 'H-60'].includes(id))).toEqual([]);
+    expect(blocked).toContain('H-60');
     expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
     // P30 I-3: 규제 정보 원문 대조도 보류 가능·open
     expect(gates.find((g) => g.id === 'H-53')).toMatchObject({ status: 'open', preview_waivable: true });

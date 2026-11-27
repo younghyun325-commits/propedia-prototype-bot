@@ -230,3 +230,13 @@
   confirmed_by: null
   note: "P52 문서 등록, P53부터 check:release가 실제로 검사. data/rules/persona-rules.yaml의 규칙마다 원문 링크(sources)를 보고 verified true·checked_on 날짜. 미리보기 조건: 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(P53은 문장이 모두 비어 있어 막지 않음). 정식 공개 전 모든 문장 확인. 확인 방법 npm run check:persona-rules, docs/review/GATES.md H-57"
   affects: ["data/rules/persona-rules.yaml", "src/domain/prosConsRules.ts"]
+
+- id: H-60
+  title: 공시지가 데이터 확인(원칙 5 예외 — 서울 열린데이터광장 OA-1180 수동 1회 수집)
+  preview_waivable: true
+  preview_condition: land_price_source_verified
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "P58(D207). ① 원칙 5 예외 범위가 'OA-1180 연도별 파일, 사람이 npm run fetch:land-price로 1회 받음, 저장소 단지 필지(PNU)로 거름, verify·build는 네트워크 없음'이 맞는지 ② 화면 이용 조건 표기(원문 페이지 '이용허락범위 제한 없음')가 맞는지 ③ 표본 3개 단지 값을 원문과 대조. 기록: data-src/land-price/SOURCE.json verified true·checked_on·checked_by + src/config/landPrice.ts LAND_PRICE_VERIFIED true(check:land-price가 둘이 같은지 봄), 그 뒤 npm run build:land-price. 미리보기 조건: SOURCE.json verified true + checked_on. 확인 방법 docs/review/GATES.md H-60"
+  affects: ["data-src/land-price/", "public/data/gangnam/complex-land-price.json", "src/config/landPrice.ts"]

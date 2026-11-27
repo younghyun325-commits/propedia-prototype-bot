@@ -97,6 +97,9 @@ export const MEDIA_COMPLEX_LINE = `facts_for_ai.media에는 평면도 출처(flo
 /** P54 get_complex 목적 한 줄 */
 export const PURPOSE_COMPLEX_LINE =
   '목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.';
+/** P58 3-6 공시지가 지시 문장(P57 MEDIA_TOOL_LINE과 같은 자리 — get_complex 설명 끝) */
+export const LAND_PRICE_TOOL_LINE = '공시지가 값은 사이트 화면에서 확인하도록 안내하고, 공시지가를 시세나 투자 판단 근거로 설명하지 마세요.';
+export const LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
 export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
@@ -118,7 +121,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -279,8 +282,33 @@ export function mediaOf(id: string, data: LinkCountData, planItems: readonly Pla
   };
 }
 
-/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘) */
-export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia };
+/**
+ * P58 공시지가(D210): 자료 유무·연도(시작·끝)·출처(기관·데이터셋 id)·원문 주소·확인 상태(H-60)만. **값과 변동률 숫자는 넣지 않는다**
+ * (값은 사용자 앱 화면에서 — 도구 설명 LAND_PRICE_TOOL_LINE). 앱 카드와 같은 규칙: 대표 필지(단지 자료의 대표 지번)에 값이 있을 때만 available.
+ */
+export interface McpLandPrice {
+  available: boolean;
+  years: { from: number; to: number } | null;
+  source: { org: string; dataset_id: string };
+  url: string;
+  verified: boolean;
+}
+export function landPriceOf(id: string, data: LinkCountData): McpLandPrice | null {
+  const f = data.landPrice;
+  if (!f) return null;
+  const c = f.complexes[id];
+  const pts = c?.rep_pnu ? (f.parcels[c.rep_pnu] ?? []) : [];
+  return {
+    available: pts.length > 0,
+    years: pts.length ? { from: pts[0]!.year, to: pts[pts.length - 1]!.year } : null,
+    source: { org: f.source.publisher, dataset_id: f.source.dataset_id },
+    url: f.source.page_url,
+    verified: f.source.verified,
+  };
+}
+
+/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘) */
+export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
 export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
@@ -291,7 +319,8 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
   // P54 목적(선택): 있으면 purpose_view(앱 카드 "나에게 중요한 것"과 같은 함수, 판정은 바뀌지 않음 — D171). 없거나 unset이면 P53 응답 그대로
   const c = ctx as ComplexFactsContext | null;
   // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
-  const withMedia: FactsForAiOut | null = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems) } : facts;
+  const lp = landPriceOf(id, data);
+  const withMedia: FactsForAiOut | null = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}) } : facts;
   if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({

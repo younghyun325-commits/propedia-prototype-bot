@@ -33,6 +33,7 @@ import { FACTS_FOR_AI_NOTE, PLAN_OUTLOOK_COPY } from '../lib/prosConsCopy';
 import { docIdForRegulation } from '../config/regulationLinks';
 import type { PersonaRulesFile } from '../data/personaRules';
 import type { FloorplansFile } from './media';
+import type { LandPriceFile } from '../data/landPrice';
 import type { TypeLensData } from '../engine/typeLens';
 import { typeLensDataOf } from './typeLensData';
 import type { FitResult } from '../engine/fit';
@@ -57,6 +58,8 @@ export interface LinkCountData {
   persona?: PersonaRulesFile | null;
   /** P57 평면도 출처 기록(complex-floorplans.json — get_complex facts_for_ai.media). 판정에는 쓰지 않는다 */
   floorplans?: FloorplansFile | null;
+  /** P58 공시지가(complex-land-price.json — get_complex facts_for_ai.land_price는 유무·연도·출처만, 값 없음 D210). 판정에는 쓰지 않는다(D209) */
+  landPrice?: LandPriceFile | null;
   /** 오늘(서울, YYYY-MM-DD) — 앱 화면이 쓰는 기준일과 같은 방식 */
   today: string;
 }

@@ -31,6 +31,7 @@ import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
 import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/textBudget';
+import { forbiddenIn } from '../../src/lib/wording';
 import { conditionLinkUrl, encodeLink } from '../../src/domain/conditionLink';
 import { BUDGET_QUESTION } from '../../src/domain/conditionForm';
 import { PURPOSE_BLUE_NOTE } from '../../src/lib/purposeCopy';
@@ -473,9 +474,28 @@ async function main(): Promise<void> {
     const wmsProbe = { mode: 'ok' as 'ok' | 'fail', delayMs: 0, calls: 0 };
     // P57 8장 평면도 버튼 캡처: 이 값이 있으면 평면도 결과 JSON(complex-floorplans.json) 응답만 "검사용 가짜 기록"으로 바꾼다(없으면 그대로 통과)
     const floorplanFixture: { body: string | null } = { body: null };
+    // P58 공시지가 캡처: fail이 true면 결과 JSON(complex-land-price.json) 요청만 503으로 답하고("자료를 불러오지 못했어요"),
+    //     dropParcel이 있으면 실제 파일에서 그 필지 값만 뺀 **검사용** 응답을 준다("자료 없음" — 자료가 없는 실제 두 단지는 지도 위치가 없어 카드를 열 수 없음). 없으면 그대로 통과
+    const landPriceFixture: { fail: boolean; dropParcel: string | null } = { fail: false, dropParcel: null };
     cdp!.onEvent = (method, params, sid) => {
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
+      if (url.includes('/data/gangnam/complex-land-price.json')) {
+        const drop = landPriceFixture.dropParcel;
+        const dropped = () => {
+          const f = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-land-price.json'), 'utf8')) as { parcels: Record<string, unknown> };
+          delete f.parcels[drop!];
+          return Buffer.from(JSON.stringify(f)).toString('base64');
+        };
+        void (
+          landPriceFixture.fail
+            ? cdp!.send('Fetch.fulfillRequest', { requestId: params.requestId, responseCode: 503, responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }], body: Buffer.from('unavailable').toString('base64') }, sid)
+            : drop
+              ? cdp!.send('Fetch.fulfillRequest', { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: dropped() }, sid)
+              : cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid)
+        ).catch(() => undefined);
+        return;
+      }
       if (url.includes('/data/gangnam/complex-floorplans.json')) {
         const b = floorplanFixture.body;
         void (
@@ -531,6 +551,7 @@ async function main(): Promise<void> {
           patterns: [
             { urlPattern: '*/api/wms?*', requestStage: 'Request' },
             { urlPattern: '*/data/gangnam/complex-floorplans.json*', requestStage: 'Request' },
+            { urlPattern: '*/data/gangnam/complex-land-price.json*', requestStage: 'Request' },
           ],
         },
         sessionId,
@@ -5706,6 +5727,143 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'MEDIA_P57.md'), md, mode);
       tally.add('MEDIA_P57.md', rows.length, bad.length);
       for (const r of rows) console.log(`[P57] ${r.file} — ${r.skipped ? `찍지 않음(${r.skipped})` : r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
+    // P58 4장 공시지가 추이 캡처: 접힘('확인 전' 배지·카드 200자) · 펼침(은마 자료 있음 · 필지 여러 개 · 자료 없음 · 못 받음 — 결과 JSON 요청만 503) · 390 폭 · 흑백 → docs/review/LAND_PRICE_P58.md
+    if (runs('p58') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[] };
+      const rows: Row[] = [];
+      const EUNMA = 'kapt:A13583507';
+      // 필지 2개 + 대표 필지 자료가 2024년에 끝나는 단지(대치푸르지오써밋 — 지도 위치 있음)
+      const MULTI = 'kapt:A10023162';
+      const EUNMA_PNU = '1168010600103160000';
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitIdle = () =>
+        evalJs<boolean>(`new Promise((res) => { const m = window.__propediaMap; if (!m) return res(false); setTimeout(() => res(false), 6000); m.once('idle', () => res(true)); m.triggerRepaint(); })`);
+      const waitFor = async (sel: string, ms = 20_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      const click = (sel: string) => evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+      const text = (sel: string) => evalJs<string>(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+      const state = JSON.stringify({
+        state: { analysisId: 'review-p58', updatedAt: Date.parse('2026-11-16T09:00:00.000Z'), recent: [], nav: {}, favorites: [], purpose: 'unset', pathTouchedByUser: true, listing: { assetTypes: ['apartment', 'officetel'], use: 'live' }, funding: { totalAssetsMan: 250000 } },
+        version: ANALYSIS_STORE_VERSION,
+      });
+      const open = async (sel: string, width = 1280, height = 900) => {
+        await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+        await settleTab();
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
+            ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(state)});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, mapColorMode: 'fit', fitLegendCollapsed: true, firstVisitDismissed: true }))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}/?sel=${encodeURIComponent(sel)}&debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        const ok = await waitFor('[data-testid="dash-sec-landprice"]');
+        await waitIdle();
+        await sleep(500);
+        return ok;
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const out = shotPathFor(ROOT, file, capture);
+        if (out) fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        rows.push({ file, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+      };
+      const expand = async () => {
+        await click('[data-testid="dash-sec-landprice-head"]');
+        const ok = await waitFor('[data-testid="land-price-body"], [data-testid="land-price-error"]', 10_000);
+        await evalJs(`document.querySelector('[data-testid="dash-sec-landprice"]')?.scrollIntoView({ block: 'start' }); true`);
+        return ok;
+      };
+      const cardChars = async () => (await evalJs<AreaMeasure[]>(`${MEASURE_SOURCE}(document)`)).filter((m) => m.area === 'inspector-complex').map((m) => netChars(m))[0] ?? 0;
+      const bodyBad = async () => {
+        const t = await text('[data-testid="land-price-body"]');
+        return [...(/평당|원\/평|\d평|시세/.test(t) ? ['평 단위·시세 말이 보임'] : []), ...forbiddenIn(t).map((w) => `금지어 ${w}`)];
+      };
+      await step('P58 은마 접힘(확인 전 배지)', async () => {
+        const ok = await open(`cx:${EUNMA}`);
+        const badge = await text('[data-testid="land-price-unverified"]');
+        const chars = await cardChars();
+        await evalJs(`document.querySelector('[data-testid="dash-sec-landprice"]')?.scrollIntoView({ block: 'center' }); true`);
+        await snap('p58-eunma-collapsed-1280.png', `은마 카드 접힘 — '공시지가 추이' 제목 옆 '${badge}' 배지 · 카드 ${chars}자`, [
+          ...(ok ? [] : ['공시지가 섹션이 없음']),
+          ...(badge === '확인 전' ? [] : ['확인 전 배지가 없음']),
+          ...(chars <= TEXT_BUDGET_AREA_MAX['inspector-complex']! ? [] : [`카드 ${chars}자 > 200`]),
+        ]);
+      });
+      await step('P58 은마 펼침(자료 있음)', async () => {
+        const ok = (await open(`cx:${EUNMA}`)) && (await expand());
+        const n = await evalJs<number>(`document.querySelectorAll('[data-testid="land-price-row"]').length`);
+        await snap('p58-eunma-expanded-1280.png', `은마 펼침 — 최근 값·그래프·표 ${n}줄·고정 문장·출처`, [...(ok ? [] : ['펼친 내용이 없음']), ...(n > 0 ? [] : ['표가 비어 있음']), ...(await bodyBad())]);
+        await evalJs(`(() => { document.documentElement.style.filter = 'grayscale(1)'; return true; })()`);
+        await snap('p58-eunma-expanded-gray-1280.png', '같은 화면 흑백(grayscale(1)) — 선 그래프·표가 색 없이 읽히는지 사람이 본다', []);
+        await evalJs(`(() => { document.documentElement.style.filter = ''; return true; })()`);
+      });
+      await step('P58 필지 여러 개 단지', async () => {
+        const ok = (await open(`cx:${MULTI}`)) && (await expand());
+        const multi = await waitFor('[data-testid="land-price-multi"]', 5000);
+        const ended = await waitFor('[data-testid="land-price-ended"]', 2000);
+        await snap('p58-multi-parcel-1280.png', `대치푸르지오써밋(필지 2개) — 대표 필지 값 + "단지 안 필지마다 값이 다를 수 있어요" + 대표 필지 자료가 2024년까지(D217)`, [
+          ...(ok ? [] : ['펼친 내용이 없음']),
+          ...(multi ? [] : ['필지 여러 개 안내가 없음']),
+          ...(ended ? [] : ['자료가 일찍 끝난다는 줄이 없음']),
+        ]);
+      });
+      await step('P58 자료 없음(검사용 응답)', async () => {
+        landPriceFixture.dropParcel = EUNMA_PNU;
+        try {
+          const ok = (await open(`cx:${EUNMA}`)) && (await expand());
+          const empty = await waitFor('[data-testid="land-price-empty"]', 5000);
+          await snap('p58-no-data-fixture-1280.png', '"자료 없음"(0이 아님) — **검사용 응답**: 결과 JSON에서 은마 대표 필지 값만 뺌(자료 없는 실제 두 단지는 지도 위치가 없어 카드를 열 수 없음)', [
+            ...(ok ? [] : ['펼친 내용이 없음']),
+            ...(empty ? [] : ['자료 없음 줄이 없음']),
+          ]);
+        } finally {
+          landPriceFixture.dropParcel = null;
+        }
+      });
+      await step('P58 못 받음(결과 JSON 503)', async () => {
+        landPriceFixture.fail = true;
+        try {
+          const ok = (await open(`cx:${EUNMA}`)) && (await expand());
+          const err = await waitFor('[data-testid="land-price-error"]', 8000);
+          const t = await text('[data-testid="land-price-error"]');
+          await snap('p58-load-fail-1280.png', '자료 파일을 못 받으면 "자료를 불러오지 못했어요" + 다시 시도(오류 창·0 없음)', [
+            ...(ok ? [] : ['섹션이 열리지 않음']),
+            ...(err && t.includes('자료를 불러오지 못했어요') ? [] : ['빈 상태 문장이 없음']),
+          ]);
+        } finally {
+          landPriceFixture.fail = false;
+        }
+      });
+      await step('P58 은마 390 폭', async () => {
+        const ok = (await open(`cx:${EUNMA}`, 390, 844)) && (await expand());
+        await snap('p58-eunma-expanded-390.png', '은마 펼침 — 390 폭(하단 시트)', [...(ok ? [] : ['펼친 내용이 없음']), ...(await bodyBad())]);
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+      });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P58 공시지가 추이 화면',
+        '',
+        '`npm run build:review && npm run review:screens`(또는 `REVIEW_ONLY=p58`)가 찍는다. 캡처는 docs/screens/p58-*.png(git에 넣음). 자료: OA-1180(H-60 확인 전).',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+        '',
+        `캡처 ${rows.length}장 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'LAND_PRICE_P58.md'), md, mode);
+      tally.add('LAND_PRICE_P58.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P58] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

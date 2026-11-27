@@ -3,19 +3,19 @@
 P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 항목은 합쳤고 번호를 새로 매겼다(옛 P 단위 표기는 각 항목의 "출처"에 남김).
 다른 문서(REVIEW_CHECKLIST.md·docs/DEPLOY_PREP.md·CLAUDE.md·/dev/status)는 이 번호(`H-01` 형식)로 가리킨다. 번호를 바꾸면
 `tests/docs-links.test.ts`가 깨진 참조를 찾아 실패한다.
-**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-60**, P36에서 H-55·H-56, P52에서 H-57~H-59를 씀 — 계획서 v5.2가 "H-55·H-56"이라 부른 두 관문은 이 저장소 번호로 H-57·H-58)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
+**번호 고정(P23)**: 번호는 한 번 정하면 바꾸지 않는다. 새 항목은 지금 가장 큰 번호 다음(**다음 새 번호 H-61**, P36에서 H-55·H-56, P52에서 H-57~H-59, P58에서 H-60을 씀 — 계획서 v5.2가 "H-55·H-56"이라 부른 두 관문은 이 저장소 번호로 H-57·H-58)을 쓰고, 끝났거나 지운 번호는 다시 쓰지 않는다.
 문서 안 순서는 묶음(배포 전 필수·배포 후 가능·선택) 안에서 자유롭게 둔다(번호가 이어지지 않아도 된다).
 
 - **누가**: 영현님(제품 판단·검토) / 전문가(세무·대출·법률) / 디자이너(Figma) / 개발(코드 작업이 필요한 결정 뒤 실행)
 - **걸리는 시간**은 대략의 분 단위 추정이다(자료를 찾는 시간 포함, 기다리는 시간 제외).
-- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)·H-55·H-56(P36)·H-57(P53)은 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
+- **배포 관문(P20)**: "1. 배포 전 필수" H-01~H-14·H-51(P24)·H-52(P29)·H-53(P30)·H-54(P34)·H-55·H-56(P36)·H-57(P53)·H-60(P58)은 `data-src/release-gates.yaml`에 같은 번호로 있다. 하나를 끝내면 여기서 체크하고 yaml에서
   `status: confirmed`·`confirmed_on`·`confirmed_by`를 채운다. `npm run check:release`가 열린 관문을 보여 주고, 하나라도 열려 있으면 실패한다.
 - **관문 결정 시트(P25)**: 열린 관문마다 확인할 곳·적을 값·미리보기 보류 가능 여부는 [docs/review/GATES.md](docs/review/GATES.md). 미리보기 배포는
   `npm run check:release -- --preview`(보류 가능 관문은 `status: waived_preview` + `waived_on`·`waived_by`·`reason`, docs/DEPLOY_PREP.md 8).
 
 ## 목차
 
-1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53, H-54, H-55, H-56, H-57 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
+1. 배포 전 필수 (H-01 ~ H-14, H-51, H-52, H-53, H-54, H-55, H-56, H-57, H-60 — H-03은 P24, H-11은 P25, H-08·H-13은 P26에 끝남)
 2. 배포 후 가능 (H-15 ~ H-35, H-59)
 3. 선택 (H-36 ~ H-50, H-58)
 4. 부록 A. 규칙 원문 대조 표
@@ -119,6 +119,11 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       **P56부터(2026-11-26)**: 규칙 1개(`reg_dong_notice` 이 동에 걸린 고시, 세 목적 같은 문장)와 답에 따라 바뀌는 문장 11개(`my_case_variants` — `reg_land_permit` 3·`tax_acquisition_count` 6·`loan_limit` 2)가 더해졌다.
       **확인 대상 총 39문장** = persona-rules.yaml 기본 문장 24(규칙 8개) + 답 조건 문장 11 + type-lenses.yaml 4. 약 90~110분(나눠서 해도 됨 — 규칙 하나씩 `verified: true`).
       답 조건 문장은 `when`(어떤 답일 때)과 문장을 함께 본다. 수는 `npm run check:persona-rules`의 "H-57 확인 대상 문장" 줄.
+- [ ] **H-60 공시지가 데이터 확인(원칙 5 예외).** (P58 등록, D207) 서울 열린데이터광장 OA-1180 '서울시 개별공시지가 정보' 연도별 파일(1990~2026)을 `npm run fetch:land-price`로 **한 번** 받아
+      이 앱 단지 필지(PNU 899개)로 거른 값만 저장소에 넣었다(`data-src/land-price/`, 서울 전체 원본은 넣지 않음). 단지 카드 '공시지가 추이'(확인 전 배지)·MCP land_price(값 없음)에 쓰인다. 미리보기를 막는 관문이다.
+      ① 예외 범위가 "OA-1180, 수동 1회 수집, 저장소 단지 필지로 거름, verify·build는 네트워크 없음"이 맞는지 ② 화면 이용 조건 표기 "이용허락범위 제한 없음"이 원문 페이지와 같은지 ③ 표본 3개 단지 값을 원문과 대조.
+      맞으면 `data-src/land-price/SOURCE.json`의 `verified: true`·`checked_on: YYYY-MM-DD`·`checked_by`와 `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(Claude에게 맡겨도 됨) → `npm run build:land-price` → `npm run check:land-price`.
+      — 누가: 영현님 · 어디서: [docs/review/GATES.md H-60](docs/review/GATES.md) · 대략 25분(표본 대조 15분)
 
 ## 2. 배포 후 가능
 

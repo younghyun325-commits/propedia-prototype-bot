@@ -1,0 +1,315 @@
+{
+  "dataset_id": "OA-1180",
+  "title": "서울시 개별공시지가 정보",
+  "publisher": "서울특별시(서울 열린데이터광장)",
+  "page_url": "https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do",
+  "license": "이용허락범위 제한 없음",
+  "fetched_at": "2026-11-27T03:14:09.543Z",
+  "year_from": 1990,
+  "year_to": 2026,
+  "rows_raw_total": 34863835,
+  "rows_filtered": 30269,
+  "rows_duplicate_dropped": 99,
+  "target_pnus": 899,
+  "files": [
+    {
+      "year": 1990,
+      "file_name": "공시지가_1990년.zip",
+      "bytes": 7351133,
+      "sha256": "f9858d20fd36bf2c98e01b0e84e3d200903a934e0fca0c4eb4c2ce5fa105fdbb",
+      "rows_raw": 921432,
+      "rows_kept": 719
+    },
+    {
+      "year": 1991,
+      "file_name": "공시지가_1991년.zip",
+      "bytes": 8133592,
+      "sha256": "614b3c8e487540a1cb9b6deb9e6c899c12007233ec2ef23a1d9013c3770a7526",
+      "rows_raw": 999091,
+      "rows_kept": 724
+    },
+    {
+      "year": 1992,
+      "file_name": "공시지가_1992년.zip",
+      "bytes": 8332555,
+      "sha256": "b9f087ee8828f4af1948e928f83b17e9054a05b0f145ffb24249a1bbcc2ec800",
+      "rows_raw": 989452,
+      "rows_kept": 751
+    },
+    {
+      "year": 1993,
+      "file_name": "공시지가_1993년.zip",
+      "bytes": 8312778,
+      "sha256": "0577945710b25a09a79c6eb42eab307a3889943b5e1288fbce4b831cc2555d3f",
+      "rows_raw": 980112,
+      "rows_kept": 758
+    },
+    {
+      "year": 1994,
+      "file_name": "공시지가_1994년.zip",
+      "bytes": 8512084,
+      "sha256": "b3d0ed0553d8eebe36c5c9af4d5d4a062ed32fb9f3f06682894ae9ad436ae57d",
+      "rows_raw": 977832,
+      "rows_kept": 760
+    },
+    {
+      "year": 1995,
+      "file_name": "공시지가_1995년.zip",
+      "bytes": 8511574,
+      "sha256": "50529c57cfea8ca0d9d0eb554fb441a7b85cadb8b1d6be03fb6430cc7a397c40",
+      "rows_raw": 969738,
+      "rows_kept": 763
+    },
+    {
+      "year": 1996,
+      "file_name": "공시지가_1996년.zip",
+      "bytes": 8777897,
+      "sha256": "11368d1a46155bc10864992c8b5d49989759b79d60ea97500602bff9312dae46",
+      "rows_raw": 996803,
+      "rows_kept": 767
+    },
+    {
+      "year": 1997,
+      "file_name": "공시지가_1997년.zip",
+      "bytes": 8930386,
+      "sha256": "76b0465b933f8cd74d383c2995ccbbc365420ebfa828710137f4053634898043",
+      "rows_raw": 1011349,
+      "rows_kept": 790
+    },
+    {
+      "year": 1998,
+      "file_name": "공시지가_1998년.zip",
+      "bytes": 8926218,
+      "sha256": "d8177b9e2cb0ce8e90ba341fc7c2ce7c3196f4dd71a295ad203f7b3156380cad",
+      "rows_raw": 1008352,
+      "rows_kept": 792
+    },
+    {
+      "year": 1999,
+      "file_name": "공시지가_1999년.zip",
+      "bytes": 8966235,
+      "sha256": "44d402f02cacd3c1be12882272d5d77f9d19b982d904d7dfb1e6c3314e1fb18f",
+      "rows_raw": 1002307,
+      "rows_kept": 792
+    },
+    {
+      "year": 2000,
+      "file_name": "공시지가_2000년.zip",
+      "bytes": 9066408,
+      "sha256": "bce57ed9ddd41118966099c9c793ae5776a745b95461ef29e3e6dbf7d73c1bcd",
+      "rows_raw": 997389,
+      "rows_kept": 805
+    },
+    {
+      "year": 2001,
+      "file_name": "공시지가_2001년.zip",
+      "bytes": 9020520,
+      "sha256": "6f6f80950ee3a28b752f91a1693e6cf03da5fd59332716e4d0ff0a930db0b048",
+      "rows_raw": 991070,
+      "rows_kept": 802
+    },
+    {
+      "year": 2002,
+      "file_name": "공시지가_2002년.zip",
+      "bytes": 8970889,
+      "sha256": "b1f79be0b2870cbbabc0018a95805ed4abbb94de7692a1617e1f7a09906899d4",
+      "rows_raw": 981751,
+      "rows_kept": 812
+    },
+    {
+      "year": 2003,
+      "file_name": "공시지가_2003년.zip",
+      "bytes": 8801053,
+      "sha256": "4a25a24016446edea049b02dc323e3e187bd109b46ddd26d85e0efc159ca41c4",
+      "rows_raw": 955131,
+      "rows_kept": 820
+    },
+    {
+      "year": 2004,
+      "file_name": "공시지가_2004년.zip",
+      "bytes": 8698299,
+      "sha256": "80d65f031edd6f10a4315c744afd4e8941a7270942a22c9b3aab2928ba41fe76",
+      "rows_raw": 944499,
+      "rows_kept": 825
+    },
+    {
+      "year": 2005,
+      "file_name": "공시지가_2005년.zip",
+      "bytes": 8531080,
+      "sha256": "169919fa25419e4c27627276047de7e269d7cbfb3f8051381be7df4bbdd97f9d",
+      "rows_raw": 925521,
+      "rows_kept": 816
+    },
+    {
+      "year": 2006,
+      "file_name": "공시지가_2006년.zip",
+      "bytes": 6113280,
+      "sha256": "99851dde8f699adb8e73af61de635043e24f3387c77c0861b1d9d947f1d1c1b4",
+      "rows_raw": 633409,
+      "rows_kept": 820
+    },
+    {
+      "year": 2007,
+      "file_name": "공시지가_2007년.zip",
+      "bytes": 8724030,
+      "sha256": "579cab0de1481d8ee8862bef8b236fdaef8291a7b16ef82fd7d7faaf020af9a0",
+      "rows_raw": 935363,
+      "rows_kept": 829
+    },
+    {
+      "year": 2008,
+      "file_name": "공시지가_2008년.zip",
+      "bytes": 8380397,
+      "sha256": "b65942856a7816cf0f8554a27601d7c31728bfd26ac637954d32483940212540",
+      "rows_raw": 932758,
+      "rows_kept": 825
+    },
+    {
+      "year": 2009,
+      "file_name": "공시지가_2009년.zip",
+      "bytes": 8585686,
+      "sha256": "d0fa9b2896b01e3d8b69a44c4751aafc2359ce85137dce2d62989c0a9a230da2",
+      "rows_raw": 964543,
+      "rows_kept": 830
+    },
+    {
+      "year": 2010,
+      "file_name": "공시지가_2010년.zip",
+      "bytes": 8518578,
+      "sha256": "7fd2ce5986fd2b611a4bd7613988c26e5d74bb23a0052316e1308a9c036d420f",
+      "rows_raw": 965277,
+      "rows_kept": 831
+    },
+    {
+      "year": 2011,
+      "file_name": "공시지가_2011년.zip",
+      "bytes": 8467705,
+      "sha256": "19d9a6d83478e7ee8b66a0fc91bc94d1a89a27933ad2bba0222ad0416f45fd4b",
+      "rows_raw": 962523,
+      "rows_kept": 830
+    },
+    {
+      "year": 2012,
+      "file_name": "공시지가_2012년.zip",
+      "bytes": 8347765,
+      "sha256": "f060490d174f1f4501ee4dd291aa24258816f0966c63ef0d1e2f32dacadb579c",
+      "rows_raw": 960384,
+      "rows_kept": 841
+    },
+    {
+      "year": 2013,
+      "file_name": "공시지가_2013년.zip",
+      "bytes": 8202982,
+      "sha256": "d5b2edaf602a8a9ebe3b01bbbdd044a328dbda02a3c7eae2d2b0b52f764caa3f",
+      "rows_raw": 954102,
+      "rows_kept": 831
+    },
+    {
+      "year": 2014,
+      "file_name": "공시지가_2014년.zip",
+      "bytes": 8549296,
+      "sha256": "a917fbec123ffba089d7a1ed02686e4d6feb690096cfc7e6af5e17e7aab27e5a",
+      "rows_raw": 946693,
+      "rows_kept": 854
+    },
+    {
+      "year": 2015,
+      "file_name": "공시지가_2015년.zip",
+      "bytes": 8450894,
+      "sha256": "ee6360251fbf298c738a06fa210a3510dbec442668436e67dbf8d79859400bcd",
+      "rows_raw": 940631,
+      "rows_kept": 855
+    },
+    {
+      "year": 2016,
+      "file_name": "공시지가_2016년.zip",
+      "bytes": 8420899,
+      "sha256": "34ee3525c1f806f4926f7fd935ce88d6bedd03484fb3cad0ffb79c952a6a9bc1",
+      "rows_raw": 939574,
+      "rows_kept": 855
+    },
+    {
+      "year": 2017,
+      "file_name": "공시지가_2017년.zip",
+      "bytes": 8502704,
+      "sha256": "f9cbea96476f2bb1aad1a700ea307ea6be8589d48a398b80263e98205e546637",
+      "rows_raw": 930804,
+      "rows_kept": 860
+    },
+    {
+      "year": 2018,
+      "file_name": "공시지가_2018년.zip",
+      "bytes": 8267252,
+      "sha256": "94c9739bf123b7d4e79910c0bac6118944fb304618d10ab1fec9b79cb7f8ec1b",
+      "rows_raw": 926367,
+      "rows_kept": 862
+    },
+    {
+      "year": 2019,
+      "file_name": "공시지가_2019년.zip",
+      "bytes": 9890352,
+      "sha256": "38f812a8548fe7e1d3103cc951cd5b8c8289151dc2f67ba07efe8eca086f8e0e",
+      "rows_raw": 920391,
+      "rows_kept": 863
+    },
+    {
+      "year": 2020,
+      "file_name": "공시지가_2020년.zip",
+      "bytes": 9569148,
+      "sha256": "c323f787f0f7075690adab03f4d998c8a75412d442c813d9d6dd7e033bf03256",
+      "rows_raw": 909979,
+      "rows_kept": 859
+    },
+    {
+      "year": 2021,
+      "file_name": "공시지가_2021년.zip",
+      "bytes": 8224481,
+      "sha256": "402ff2c76c27b1a910a03d64f99b4d88b814274a68657c7a4457cb2705e5f21c",
+      "rows_raw": 911162,
+      "rows_kept": 859
+    },
+    {
+      "year": 2022,
+      "file_name": "공시지가_2022년.zip",
+      "bytes": 9707222,
+      "sha256": "1e8af52fcf791789a244c7144538ccef040bf5f6799152bf8bd1cf8af6eff540",
+      "rows_raw": 903778,
+      "rows_kept": 871
+    },
+    {
+      "year": 2023,
+      "file_name": "공시지가_2023년.zip",
+      "bytes": 6863340,
+      "sha256": "60d5f8da7feba65ac7570edf00fb669981e6f7e3268aa45cc755413b5352fb54",
+      "rows_raw": 897836,
+      "rows_kept": 874
+    },
+    {
+      "year": 2024,
+      "file_name": "공시지가_2024년.zip",
+      "bytes": 8030024,
+      "sha256": "c7662e37a69d7efb64c47db485618bab6194f73db5ead7a1df3c64c29fa45702",
+      "rows_raw": 894236,
+      "rows_kept": 874
+    },
+    {
+      "year": 2025,
+      "file_name": "공시지가_2025년.zip",
+      "bytes": 8026974,
+      "sha256": "98617f6a657e10c608d8eb10eacff35642ac0239b9b2ec3852aa188d54517c94",
+      "rows_raw": 892840,
+      "rows_kept": 874
+    },
+    {
+      "year": 2026,
+      "file_name": "공시지가_2026년.zip",
+      "bytes": 8225896,
+      "sha256": "df607c6ddfcce3d9f2399cabb79ad3e201059060fe2127de2232c651715ad7e6",
+      "rows_raw": 889356,
+      "rows_kept": 875
+    }
+  ],
+  "verified": false,
+  "checked_on": null,
+  "checked_by": null
+}
