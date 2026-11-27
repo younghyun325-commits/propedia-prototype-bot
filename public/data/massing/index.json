@@ -1,3 +1,37 @@
 {
-  "projects": []
+  "projects": [
+    {
+      "project": "daechi-eunma",
+      "lod": 1,
+      "confirmed": false,
+      "building_count": 29,
+      "tower_count": 29,
+      "max_floors": 49,
+      "floors_by_source": {
+        "notice": 0,
+        "rendering_estimate": 29,
+        "unknown": 0
+      },
+      "bbox": [
+        127.062024,
+        37.495435,
+        127.06832,
+        37.499415
+      ],
+      "sources": [
+        {
+          "title": "은마아파트 재건축 배치도",
+          "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002017E89&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002017E89%26stepSeCode%3D101%26div%3DsceImage"
+        },
+        {
+          "title": "은마아파트 재건축 조감도",
+          "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002017E89&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002017E89%26stepSeCode%3D101%26div%3DsceImage"
+        },
+        {
+          "title": "대치동 은마아파트 재건축 정비계획 결정(변경)",
+          "url": null
+        }
+      ]
+    }
+  ]
 }

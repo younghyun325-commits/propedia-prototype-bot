@@ -880,7 +880,12 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   화면(src/features/map/future/massing.ts·FutureLayer `MassingLayer`): 계획 보기를 켜면 목록 한 번, 사업 상자가 화면에 들어오면 그 파일 한 번 → `future-massing-fill`(fill-extrusion, 높이 height·바닥 base_height, 계획 색, 투명도 줄이기면 불투명)·`future-massing-line`(바닥 실선),
   그 사업 육면체는 future-fill 필터로 뺌(구역 점선 그대로), 구역 안 지금 건물 숨김(Buildings3D `hidden`), 라벨은 가장 높은 동 위, 동 누름 "101동 · 약 49층 (고시)"(BuildingPopup `massingText`), 카드 `MassingNote`('추정·확인 전'·추정 모형 문장·출처 링크). 모형이 없으면 지금 그대로(LOD0).
   겹쳐 보기 `npm run massing:overlay -- <id> [--fixture]` → docs/review/massing-overlay/<id>.html(git 제외, 배경 지도 없이 구역·필지·모형·맞춘 점 오차). 화면 검사 `REVIEW_ONLY=p60` → docs/review/MASSING_P60.md·docs/screens/p60/.
-  **은마 고시(서울시고시 제2025-655호) 붙임 도면에는 동 배치도가 없다** — 은마 모형·MCP `plan_massing`·H-61 관문은 영현의 배치도 원본(_sources)이 들어온 뒤(멈춤 조건 1).
+  **은마 고시(서울시고시 제2025-655호) 붙임 도면에는 동 배치도가 없다** — 은마 모형은 영현이 넣은 조합 공개 배치도·조감도(_sources)로 P60-2에서 만들었다.
+- (P60-2, D231~D233, 지시 docs/plan/briefs/P60-2.md) **층 높이 = 고시 최고 높이 ÷ 최고 층수**(둘 다 있을 때, `floor_height_basis: notice_height` — 은마 3.7347m, 없으면 기록 값·3.0m) · 어떤 동도 고시 최고 높이 + 0.5m를 넘지 않고 최고층 동 높이 = 고시 최고 높이(1m 안).
+  **건폐율은 상한·기준은 획지 면적**: `notice.lot_area_m2`가 있으면 바닥 합 ÷ 획지 ≤ `coverage_ratio` + 0.03(넘으면 실패), 없으면 구역 기준 0.05~0.6 경고만(옛 `coverage_max_pct` 없앰). 출처 `note`·`pre_notice`(배치도가 고시보다 앞선 안 — 카드 출처 줄 "배치도는 고시 이전 안일 수 있어요.").
+  **은마 모형** `data-src/manual/massing/daechi-eunma.yaml`(29동 LOD1, 동 번호는 그림 해상도가 낮아 임시 u1~u29, 층수 모두 조감도 어림 — 가운데·뒷줄 16동 49층, rms 2.03m, 획지 기준 0.082, 숨길 지금 건물 48 = 철거 목록 48).
+  기록 폴더는 .gitignore 예외 `!data-src/manual/massing/`(커밋 ①에서 빠뜨림), 겹쳐 보기 캡처 `docs/screens/p60/p60-eunma-overlay-*.png`는 원본 배치도가 보여 git 제외. MCP `get_complex` → `facts_for_ai.plan_massing`(D233, 목록 파일 massing/index.json만 — McpData, 판정 자료 LinkCountData에는 넣지 않음, vercel.json includeFiles에 massing/index.json).
+  관문 **H-61**(release-gates `preview_condition: massing_confirmed`, 미리보기 막음 7/23). 다른 사업에 붙이는 순서 docs/review/MASSING_RUNBOOK.md, 빈 곳 `list:media-gaps` "계획 모형(동별 3D) 없음".
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1428,8 +1433,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P58 P57 뒷처리(D202~D206·금지어 기회·차익·오를) + 공시지가 추이(OA-1180 수동 1회·단지 카드·MCP 유무만·관문 H-60)** ← 완료(2026-11-27, 결정 D202~D217)
 - **P59 전체 점검(+ P58 뒷처리: 첫 화면 내용 비교·셸 편집 막는 훅·1/30 실패 재현 시도)** ← 완료(2026-11-27, 결정 D218~D220, 고친 것 1(목적 unset 카드 200자) · 보고 3)
 - **P59F P59 마무리(브이월드 진단 — 점검 중·배경 실패 한 줄·결정 충돌 정리·화면 테스트 .tsx·계획 v5.3 기록)** ← 완료(2026-11-27, 결정 D221~D224, H-61 예약)
-- **P60 계획 모형 기초(형식·변환·검사·도우미·화면, 가상 사업으로 시험)** ← 커밋 ①까지(2026-11-27, 결정 D225~D230). 은마 시범·MCP plan_massing·H-61은 배치도 원본을 기다림(멈춤 조건 1)
-- 다음(docs/plan/PLAN_v5.3.md): P60 커밋 ②(은마 배치도가 들어오면) → P61 확대 → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지(옛 P60)
+- **P60 계획 모형 기초 + 은마 시범(형식·변환·검사·도우미·화면, 은마 29동, MCP plan_massing, 런북, H-61)** ← 완료(2026-11-27, 결정 D225~D233)
+- 다음(docs/plan/PLAN_v5.3.md): P61 계획 모형 확대(도곡개포한신·한양7차·모아타운 — 배치도 출처부터, MEDIA_TODO) → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2337,3 +2342,12 @@ bundleVersion dcd454667e81 → a9bbaac87095. 결정 D197~D201. 보고 docs/scree
 처음 구조는 새 공용 묶음(massing → buildings)이 생겨 첫 화면 엔트리의 미리 받기 목록이 바뀌었다(+32·+39바이트) → 화면 규칙을 future/model.ts로, 투명도 설정은 MapView에서 넘겨받게 고쳐 **직전 커밋 대비 첫 화면 내용 같음**. 그 이동으로 MCP 묶음 원본 해시만 바뀜(ccf3bc0b3863 → 29815912a72c, 265.5KB 그대로).
 verify 2회차에 tests/p39-term-expanded가 공시지가 "불러오는 중" 글의 용어를 잡음(느린 기기에서만 — P59의 1/30 흔들림 후보) → LandPriceBody 불러오는 중 글을 TermText로(+ 테스트).
 확인: 테스트 453파일(1 건너뜀)/3,712(1 건너뜀), 새 파일 5개 30번 실패 0, verify 195.0·198.8·193.1초, review:screens 687·0·0(P60 7장), 끌기 시간 줌 15·16 계획 켬·끔 모두 16.68ms(헤드리스), 결정 D225~D230. 편집 규칙 위반 0.
+
+**2026-11-28 · P60 커밋 ②** — 은마 계획 모형. 지시 전문 docs/plan/briefs/P60-2.md. 브이월드: 타일 통과, WMS만 K1(incorrect_key — 영현 H-07 대기, 점검 아님이라 캡처 이름에 -nobase 없음).
+원본(_sources/daechi-eunma, git 제외 확인): site-plan.png·rendering.png는 이름만 .png인 JPEG라 sharp로 PNG로 바꾸고 원본은 *.orig.jpg로 남김(1112×865·1112×866), source.txt = 정보몽땅 주소·은마아파트 재건축정비사업조합·날짜 없음.
+②-a a4beeee: 층 높이 = 고시 최고 높이 ÷ 최고 층수(D231, 은마 3.7347m) + 최고 높이·최고층 높이 검사, 건폐율은 획지 기준 상한(D232, 옛 coverage_max_pct 없앰), 고시 칸 max_height_m·coverage_ratio·lot_area_m2·households, 출처 note·pre_notice, 규칙마다 실패 예시 테스트.
+②-b: 은마 29동(LOD1, 동 번호 그림 해상도 때문에 임시 u1~u29, 층수 모두 조감도 어림 — 49층 16동·나머지 높이 비), 맞춘 점 4개(정비구역 경계 모서리) rms 2.03m(점별 0.82·1.79·2.64·2.37, 닮음 변환), 바닥 합 18,189㎡ = 구역 기준 0.075 · 획지(222,152.3㎡) 기준 0.082 ≤ 0.53,
+숨길 지금 건물 48 = 철거 목록 48, 모형 JSON 20,430B · gzip 4,139B. 배치도 세대수 5,850 ≠ 고시 5,893 → s1 note·pre_notice, 카드 출처 줄 "배치도는 고시 이전 안일 수 있어요."(카드 202 → 출처 제목을 '출처'로 줄여 200자). MCP get_complex facts_for_ai.plan_massing(좌표 없음, D233, massing/index.json — vercel includeFiles에 추가),
+bundleVersion 29815912a72c → d5098d2e921d. 관문 H-61(massing_confirmed, check:release --preview 7/23), HUMAN_TODO 다음 새 번호는 H-61 다음, MASSING_RUNBOOK.md, list:media-gaps 계획 모형 빈 곳 3곳(모아타운 0-3 결과는 지시에 미기재 — "영현 기록 전"으로).
+옛 P42·P42d·P43 화면 검사의 은마 철거 흐리게 기대를 "모형이 있으면 모형"(D229)으로. 확인: 테스트 455파일(1 건너뜀)/3,727(1 건너뜀), 새 파일 30번 실패 0, verify 3번 통과(평균 약 201.3초 — 195.6초 대비 +3%), review:screens 0·0, 첫 화면 내용 같음,
+끌기 시간 줌 15·16 은마 계획 켬·끔 16.68ms. 편집 규칙 위반 0(.gitignore 예외 `!data-src/manual/massing/`를 더함 — 커밋 ①에서 기록 폴더가 빠져 있었음).

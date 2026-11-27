@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
 import { PRESETS, presetById, type PresetId } from '../../src/dev/presets';
 import { ANALYSIS_STORAGE_KEY, ANALYSIS_STORE_VERSION } from '../../src/store/analysis';
@@ -2380,9 +2381,11 @@ async function main(): Promise<void> {
           await sleep(2500);
         }
         const n = await evalJs<number>(`(() => { const m = window.__propediaMap; return m.getLayer('bld-demolish') ? m.queryRenderedFeatures({ layers: ['bld-demolish'] }).length : -1; })()`);
-        await snap('p42-eunma-demolish-1280.png', `계획 보기 3D: 은마 철거 건물(사람이 확인한 demolish, 흐리게) 위 미래 덩어리 — bld-demolish 화면 도형 ${n}개`);
-        if (n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${n})`);
-        console.log(`[P42] bld-demolish 화면 도형 ${n}개`);
+        // P60 D229: 은마는 계획 모형이 있어 철거 건물을 흐리게가 아니라 숨긴다 — 흐리게 0개면 모형 동이 보이는지로 판정
+        const mm = await evalJs<number>(EUNMA_MASSING_PROBE);
+        await snap('p42-eunma-demolish-1280.png', `계획 보기 3D: 은마 철거 건물 — 흐리게 ${n}개 · 계획 모형 동 ${mm}개(P60부터 모형이 있으면 철거 건물은 숨김)`);
+        if (n <= 0 && mm <= 0) throw new Error(`은마 철거 건물(흐리게)도 계획 모형도 안 보여요(${n}·${mm})`);
+        console.log(`[P42] bld-demolish 화면 도형 ${n}개 · 은마 계획 모형 동 ${mm}개`);
       });
       const bad = combos.filter((c) => c.problems.length);
       const md = [
@@ -2540,8 +2543,9 @@ async function main(): Promise<void> {
           await sleep(2500);
         }
         const n = await evalJs<number>(`(() => { const m = window.__propediaMap; return m.getLayer('bld-demolish') ? m.queryRenderedFeatures({ layers: ['bld-demolish'] }).length : -1; })()`);
-        await snap('p42d-eunma-candidates-1280.png', `계획 보기 3D: 후보 고르는 법을 바꾼 뒤에도 철거 표시(사업 파일 demolish — P43부터 48동)는 사람이 확인한 목록 그대로 — bld-demolish 화면 도형 ${n}개`);
-        if (n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${n})`);
+        const mm = await evalJs<number>(EUNMA_MASSING_PROBE);
+        await snap('p42d-eunma-candidates-1280.png', `계획 보기 3D: 철거 표시(사업 파일 demolish — P43부터 48동) — 흐리게 ${n}개 · 계획 모형 동 ${mm}개(P60 D229: 모형이 있으면 철거 건물은 숨김)`);
+        if (n <= 0 && mm <= 0) throw new Error(`은마 철거 건물(흐리게)도 계획 모형도 안 보여요(${n}·${mm})`);
       });
       const bad = combos.filter((c) => c.problems.length);
       const md = [
@@ -2753,8 +2757,9 @@ async function main(): Promise<void> {
         const r = await evalJs<{ n: number; ids: number; flat: number }>(
           `(() => { const m = window.__propediaMap; if (!m.getLayer('bld-demolish')) return { n: -1, ids: 0, flat: 0 }; const f = m.queryRenderedFeatures({ layers: ['bld-demolish'] }); const ids = new Set(f.map((x) => x.properties.id)); const flat = new Set(f.filter((x) => x.properties.height_basis === 'none').map((x) => x.properties.id)); return { n: f.length, ids: ids.size, flat: flat.size }; })()`,
         );
-        await snap('p43-eunma-demolish-48-1280.png', `계획 보기 3D: 은마 철거 48동(흐리게) — 화면 도형 ${r.n}개·건물 ${r.ids}동, 높이 없는 작은 건물 ${r.flat}동은 바닥만`);
-        if (r.n <= 0) throw new Error(`bld-demolish에 은마 건물이 안 보여요(${r.n})`);
+        const mm = await evalJs<number>(EUNMA_MASSING_PROBE);
+        await snap('p43-eunma-demolish-48-1280.png', `계획 보기 3D: 은마 철거 48동 — 흐리게 ${r.ids}동(높이 없는 ${r.flat}동은 바닥만) · 계획 모형 동 ${mm}개(P60 D229: 모형이 있으면 철거 건물은 숨김)`);
+        if (r.n <= 0 && mm <= 0) throw new Error(`은마 철거 건물(흐리게)도 계획 모형도 안 보여요(${r.n}·${mm})`);
       });
       const bad = combos.filter((c) => c.problems.length);
       const md = [
@@ -6025,13 +6030,14 @@ async function main(): Promise<void> {
       const realH7 = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }).projects.find(
         (p) => p.id === 'apgujeong-6-1-hanyang7',
       )!.zone;
-      const probe = () =>
-        evalJs<{ massing: number; boxA: number; vis: string; opacity: unknown; pitch: number; labels: number; hidden: number }>(`(() => {
+      /** project: 육면체를 셀 사업(없으면 화면의 모든 A 사업) — 은마 화면에는 한양7차 육면체도 함께 보인다 */
+      const probe = (project?: string) =>
+        evalJs<{ massing: number; boxA: number; vis: string; opacity: unknown; pitch: number; labels: number; hidden: number }>(`(() => { const only = ${JSON.stringify(project ?? null)};
           const m = window.__propediaMap; if (!m) return { massing: -1, boxA: -1, vis: '', opacity: null, pitch: 0, labels: 0, hidden: 0 };
           const q = (l) => (m.getLayer(l) ? m.queryRenderedFeatures({ layers: [l] }) : []);
           return {
             massing: new Set(q('future-massing-fill').map((f) => f.properties.fid)).size,
-            boxA: new Set(q('future-fill').filter((f) => f.properties.precision === 'A').map((f) => f.properties.project_id)).size,
+            boxA: new Set(q('future-fill').filter((f) => f.properties.precision === 'A' && (!only || f.properties.project_id === only)).map((f) => f.properties.project_id)).size,
             vis: m.getLayer('future-massing-fill') ? String(m.getLayoutProperty('future-massing-fill', 'visibility') ?? 'visible') : 'none',
             opacity: m.getLayer('future-massing-fill') ? m.getPaintProperty('future-massing-fill', 'fill-extrusion-opacity') : null,
             pitch: Math.round(m.getPitch()),
@@ -6124,12 +6130,105 @@ async function main(): Promise<void> {
         const p = await probe();
         await snap('p60-hanyang7-lod0-1280.png', `한양7차: A 육면체 ${p.boxA} · 모형 동 ${p.massing}`, [...(p.boxA >= 1 ? [] : ['육면체가 없음']), ...(p.massing <= 0 ? [] : ['모형이 없는데 모형 동이 보임'])]);
       });
+      // P60-2 은마(실제 자료, 검사 키): 계획 켬·끔·위에서·동 누름·투명도 줄이기·흑백·사업 카드(배치도 버전 줄)·겹쳐 보기 도구 50%·100%
+      const realEunma = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }).projects.find(
+        (p) => p.id === 'daechi-eunma',
+      )!.zone;
+      const D = '1168010600';
+      const clickMassing = async () => {
+        const pt = await evalJs<{ x: number; y: number; want: string } | null>(`(() => { const m = window.__propediaMap; const b = m.getCanvas().getBoundingClientRect();
+          for (const f of m.queryRenderedFeatures({ layers: ['future-massing-fill'] })) {
+            const r = f.geometry.coordinates[0]; const c = r.slice(0, -1).reduce((a, q) => [a[0] + q[0] / (r.length - 1), a[1] + q[1] / (r.length - 1)], [0, 0]); const s = m.project(c);
+            const x = s.x + b.left, y = s.y + b.top; const p = f.properties; const src = { notice: '고시', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' }[p.floors_source];
+            if (document.elementFromPoint(x, y) === m.getCanvas()) return { x, y, want: p.id + '동 · 약 ' + (Number(p.base_floors) + Number(p.floors)) + '층 (' + src + ')' };
+          } return null; })()`);
+        if (pt) {
+          await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await sleep(800);
+        }
+        return { want: pt?.want ?? null, text: await evalJs<string>(`document.querySelector('[data-testid="building-popup-text"]')?.textContent ?? ''`) };
+      };
+      const eunmaBase = `/?d=${D}&debug=1`;
+      await step('P60-2 은마 계획 켬·끔 3D', async () => {
+        await open(`${eunmaBase}&v=3d&fv=plan`, { view: '3d', building: D, futureView: 'plan' }, { real: true, bounds: realEunma });
+        const t2 = Date.now();
+        while ((await probe()).massing <= 0 && Date.now() - t2 < 8000) await sleep(300);
+        await sleep(600);
+        const p = await probe('daechi-eunma');
+        await snap('p60-eunma-plan-on-1280.png', `은마 계획 보기 3D: 모형 동 ${p.massing} · 은마 육면체 ${p.boxA} · 라벨 ${p.labels} · 기울기 ${p.pitch}°`, [
+          ...(p.massing >= 20 ? [] : [`모형 동이 ${p.massing}개(29개 중 화면에 20개 이상이어야 함)`]),
+          ...(p.boxA === 0 ? [] : ['모형이 있는데 은마 육면체가 보임']),
+        ]);
+        await open(`${eunmaBase}&v=3d`, { view: '3d', building: D, futureView: 'now' }, { real: true, bounds: realEunma });
+        const q = await probe();
+        await snap('p60-eunma-plan-off-1280.png', `은마 지금 보기 3D: 모형 동 ${q.massing}`, [...(q.massing <= 0 ? [] : ['지금 보기인데 모형이 보임'])]);
+      });
+      await step('P60-2 은마 위에서 · 동 누름', async () => {
+        await open(`${eunmaBase}&v=3d&fv=plan`, { view: '3d', building: D, futureView: 'plan' }, { real: true, bounds: realEunma });
+        const t2 = Date.now();
+        while ((await probe()).massing <= 0 && Date.now() - t2 < 8000) await sleep(300);
+        await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ pitch: 0, bearing: 0 }); return true; })()`);
+        await sleep(1000);
+        const p = await probe();
+        await snap('p60-eunma-top-1280.png', `은마 위에서(기울기 ${p.pitch}°): 동 바닥 ${p.massing}개 · 구역 점선`, [...(p.massing >= 20 ? [] : [`모형 동이 ${p.massing}개`])]);
+        await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ pitch: 60, bearing: -20 }); return true; })()`);
+        await sleep(1000);
+        const c = await clickMassing();
+        await snap('p60-eunma-popup-1280.png', `은마 동 누름: "${c.text}"`, [...(c.want ? [] : ['누를 수 있는 동이 없음']), ...(c.want && c.text === c.want ? [] : [`팝업 글이 다름: "${c.text}" (기대 "${c.want}")`])]);
+      });
+      await step('P60-2 은마 투명도 줄이기 · 흑백 · 사업 카드', async () => {
+        await open(`${eunmaBase}&v=3d&fv=plan&rt=1`, { view: '3d', building: D, futureView: 'plan' }, { real: true, bounds: realEunma });
+        const t2 = Date.now();
+        while ((await probe()).massing <= 0 && Date.now() - t2 < 8000) await sleep(300);
+        const p = await probe();
+        await snap('p60-eunma-reduced-1280.png', `은마 투명도 줄이기: 불투명도 ${String(p.opacity)}`, [...(p.opacity === 1 ? [] : [`불투명도 ${String(p.opacity)}(1이어야 함)`])]);
+        await snap('p60-eunma-gray-1280.png', '은마 흑백(지도 캔버스 grayscale): 동 바닥 실선으로 지금 건물과 구분', [], true);
+        await evalJs(`(() => { const c = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (c) c.style.filter = ''; const l = document.querySelector('[data-testid="future-label"][data-project="daechi-eunma"]'); l?.click(); return !!l; })()`);
+        const t3 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="massing-note"]')`)) && Date.now() - t3 < 8000) await sleep(300);
+        await sleep(500);
+        // 카드 글자 수(공백 제외, 데이터 이름 data-role="name" 제외 — P38 글자 예산 방식): 사업 카드 200자 이하
+        const note = await evalJs<{ badge: boolean; pre: boolean; text: string; chars: number }>(
+          `(() => { const card = document.querySelector('[data-testid="future-card"]'); let chars = -1;
+            if (card) { const c = card.cloneNode(true); c.querySelectorAll('[data-role="name"]').forEach((e) => e.remove()); chars = (c.textContent || '').replace(/\\s+/g, '').length; }
+            return { badge: !!document.querySelector('[data-testid="massing-badge"]'), pre: !!document.querySelector('[data-testid="massing-pre-notice"]'), text: document.querySelector('[data-testid="massing-note"]')?.textContent ?? '', chars }; })()`,
+        );
+        await snap('p60-eunma-card-1280.png', `은마 사업 카드: 배지 ${note.badge ? '있음' : '없음'} · 배치도 버전 줄 ${note.pre ? '있음' : '없음'} · 글자 ${note.chars}자(공백·이름 제외)`, [
+          ...(note.badge ? [] : ["'추정·확인 전' 배지 없음"]),
+          ...(note.pre ? [] : ['배치도 버전 줄 없음']),
+          ...(note.chars > 200 ? [`카드 글자 ${note.chars}자 > 200`] : []),
+          ...(forbiddenIn(note.text).length ? [`금지어 ${forbiddenIn(note.text).join(',')}`] : []),
+        ]);
+      });
+      const overlayHtmlFile = path.join(ROOT, 'docs', 'review', 'massing-overlay', 'daechi-eunma.html');
+      if (fs.existsSync(overlayHtmlFile))
+        await step('P60-2 은마 겹쳐 보기 도구 50%·100%', async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+          await s('Page.navigate', { url: pathToFileURL(overlayHtmlFile).href });
+          await sleep(1500);
+          for (const op of ['0.5', '1']) {
+            await evalJs(`(() => { const r = document.getElementById('op'); if (!r) return false; r.value = '${op}'; r.dispatchEvent(new Event('input')); return true; })()`);
+            await sleep(400);
+            const has = await evalJs<boolean>(`!!document.getElementById('src')`);
+            await snap(`p60-eunma-overlay-${op === '1' ? '100' : '50'}-1280.png`, `겹쳐 보기(배경 지도 없음): 원본 배치도 투명도 ${op === '1' ? '100' : '50'}% · 모형 바닥·맞춘 점 오차`, [...(has ? [] : ['원본 배치도 그림이 없음'])]);
+          }
+        });
       // §9 성능: 3D 줌 15·16에서 왼→오 400px·0.8초 끌기 3번(requestAnimationFrame 간격 평균의 가운데값), 계획 켬·끔 비교(실패 기준 없음 — 기록만)
-      const perf: { zoom: number; plan: boolean; medianMs: number; runs: number[] }[] = [];
-      const centerA = await evalJs<[number, number]>(`(() => { const b = ${JSON.stringify(boundsOfZones([zoneA]))}; return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]; })()`);
+      const perf: { zoom: number; plan: boolean; medianMs: number; runs: number[]; scene: string }[] = [];
+      const centerOf = (z: unknown): [number, number] => {
+        const b = boundsOfZones([z]);
+        return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+      };
+      const SCENES = [
+        { scene: '가상 사업 A', url: base, bjd: Y, center: centerOf(zoneA), real: false, bounds: zoneA },
+        { scene: '은마(29동)', url: eunmaBase, bjd: D, center: centerOf(realEunma), real: true, bounds: realEunma },
+      ];
+      for (const sc of SCENES)
       for (const plan of [false, true])
-        await step(`P60 끌기 시간 계획 ${plan ? '켬' : '끔'}`, async () => {
-          await open(`${base}&v=3d${plan ? '&fv=plan' : ''}`, { view: '3d', building: Y, futureView: plan ? 'plan' : 'now' });
+        await step(`P60 끌기 시간 ${sc.scene} 계획 ${plan ? '켬' : '끔'}`, async () => {
+          const centerA = sc.center;
+          await open(`${sc.url}&v=3d${plan ? '&fv=plan' : ''}`, { view: '3d', building: sc.bjd, futureView: plan ? 'plan' : 'now' }, { real: sc.real, bounds: sc.bounds });
           const start = await evalJs<{ x: number; y: number }>(`(() => { const r = document.querySelector('[data-testid="map"]').getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.8 }; })()`);
           for (const zoom of [15, 16]) {
             const ms: number[] = [];
@@ -6149,7 +6248,7 @@ async function main(): Promise<void> {
               const d = t.slice(1).map((v, j) => v - t[j]!);
               ms.push(d.length ? Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100 : 0);
             }
-            perf.push({ zoom, plan, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]! });
+            perf.push({ zoom, plan, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]!, scene: sc.scene });
           }
         });
       const bad = rows.filter((r) => r.problems.length);
@@ -6157,7 +6256,8 @@ async function main(): Promise<void> {
         '# P60 계획 모형(동별 3D) 캡처',
         '',
         '`npm run build:review && REVIEW_ONLY=p60 npm run review:screens`. 가상 예시 모드의 가상 사업 fixture-view-a(tests/fixtures/future-view/massing/fixture-view-a.yaml — 동 4개: 탑 3 · 저층부 1, 탑 하나는 저층부 위)로 찍는다.',
-        '한양7차는 같은 빌드의 실제 자료(검사 키)로 찍는다 — 모형이 없어 육면체(LOD0) 그대로. 화면 검사 빌드에는 배경 지도 키가 없어 바탕은 늘 회색이다. 캡처 docs/screens/p60/.',
+        '한양7차·은마(P60-2, 29동)는 같은 빌드의 실제 자료(검사 키)로 찍는다 — 한양7차는 모형이 없어 육면체(LOD0) 그대로. 겹쳐 보기 도구 캡처는 `npm run massing:overlay -- daechi-eunma`가 만든 로컬 HTML(원본 배치도가 있을 때만).',
+        '화면 검사 빌드에는 배경 지도 키가 없어 바탕은 늘 회색이다. 캡처 docs/screens/p60/(겹쳐 보기 캡처에는 원본 배치도가 보여 git에 넣지 않는다 — p60-eunma-overlay-*).',
         '',
         '| 캡처 | 장면 | 결과 |',
         '|---|---|---|',
@@ -6167,13 +6267,15 @@ async function main(): Promise<void> {
         '',
         '## 끌기 시간(3D, 프레임 간격 평균 ms — 헤드리스 소프트웨어 그리기라 절대값보다 켬·끔 차이를 본다)',
         '',
-        '| 줌 | 계획 끔(3번 · 가운데) | 계획 켬(3번 · 가운데) |',
-        '|---|---|---|',
-        ...[15, 16].map((z) => {
-          const off = perf.find((p) => p.zoom === z && !p.plan);
-          const on = perf.find((p) => p.zoom === z && p.plan);
-          return `| ${z} | ${off ? `${off.runs.join(' · ')} → ${off.medianMs}` : '-'} | ${on ? `${on.runs.join(' · ')} → ${on.medianMs}` : '-'} |`;
-        }),
+        '| 장면 | 줌 | 계획 끔(3번 · 가운데) | 계획 켬(3번 · 가운데) |',
+        '|---|---|---|---|',
+        ...SCENES.flatMap((sc) =>
+          [15, 16].map((z) => {
+            const off = perf.find((p) => p.scene === sc.scene && p.zoom === z && !p.plan);
+            const on = perf.find((p) => p.scene === sc.scene && p.zoom === z && p.plan);
+            return `| ${sc.scene} | ${z} | ${off ? `${off.runs.join(' · ')} → ${off.medianMs}` : '-'} | ${on ? `${on.runs.join(' · ')} → ${on.medianMs}` : '-'} |`;
+          }),
+        ),
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'MASSING_P60.md'), md, mode);
@@ -7150,6 +7252,9 @@ export function p33Markdown(rows: readonly P33ShotRow[]): string {
 // ── P37 미래 건물(가상 예시 모드) 캡처·성능 ───────────────────────
 /** 화면 검사에서 "실제 자료" 모양을 찍을 때 넣는 키(가상 예시 모드 빌드 안에서만 읽음, src/features/map/future/ids.ts와 같은 값) */
 export const P37_REAL_KEY = 'propedia-review-real-future';
+/** P60 D229 은마 계획 모형 동이 화면에 몇 개 보이는가(모형이 있으면 철거 건물은 흐리게가 아니라 숨긴다 — P42·P42d·P43 은마 캡처가 같이 씀) */
+export const EUNMA_MASSING_PROBE = `(() => { const m = window.__propediaMap; if (!m || !m.getLayer('future-massing-fill')) return 0;
+  return new Set(m.queryRenderedFeatures({ layers: ['future-massing-fill'] }).filter((f) => f.properties.project_id === 'daechi-eunma').map((f) => f.properties.fid)).size; })()`;
 export interface P37PerfRow {
   name: string;
   view: 'now' | 'plan';

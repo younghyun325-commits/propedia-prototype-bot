@@ -38,6 +38,12 @@ describe('P51S vercel.json 지역', () => {
       );
       return { ...rest, functions: fn };
     };
-    expect(strip(now)).toEqual(strip(before));
+    // P60-2 D233: api/mcp.ts includeFiles에 massing/index.json을 더한 것만 예외(그 밖 그대로)
+    const fixMcp = (v: V): V => {
+      const f = (v.functions ?? {}) as Record<string, Record<string, unknown>>;
+      const mcp = f['api/mcp.ts'];
+      return mcp ? ({ ...v, functions: { ...f, 'api/mcp.ts': { ...mcp, includeFiles: String(mcp.includeFiles).replace(',massing/index.json}', '}') } } } as V) : v;
+    };
+    expect(strip(fixMcp(now))).toEqual(strip(before));
   });
 });

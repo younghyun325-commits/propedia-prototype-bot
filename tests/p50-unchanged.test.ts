@@ -36,6 +36,7 @@ describe('P50 그대로', () => {
     expect(out.trim()).toBe('');
   });
   it('vercel.json은 그대로(파일 크기만 보고)', () => {
-    expect(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).toContain('public/data/{*.json,products/*.json,gangnam/*.json}');
+    // P60-2 D233: includeFiles에 massing/index.json을 더함(그 밖 그대로)
+    expect(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).toContain('public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json}');
   });
 });

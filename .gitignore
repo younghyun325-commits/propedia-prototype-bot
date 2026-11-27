@@ -24,6 +24,8 @@ data-src/manual/*
 !data-src/manual/parcel-exclude.yaml
 # P57 D197 평면도 출처 기록(사람이 쓰는 목록 — 이미지 파일은 넣지 않음)
 !data-src/manual/floorplans.yaml
+# P60-2 계획 모형 기록(<사업 id>.yaml·.meta.json)은 넣는다. 원본 그림 _sources/는 아래에서 다시 뺀다(커밋 ①에서 이 예외를 빠뜨려 기록이 git에 안 들어갈 뻔했다)
+!data-src/manual/massing/
 # P36 고시 PDF에서 뽑은 글자 전체(쪽별 줄)는 넣지 않는다. 후보(<id>.extract.json)만 data-src/future/에 넣는다
 data-src/derived/gosi-text/
 # 공시가격 호별 결과(수십 MB). 요약 official-apt-summary.json만 커밋
@@ -41,6 +43,8 @@ docs/review/vworld-diagnosis/
 # P60 계획 모형: 원본 배치도·조감도 그림은 저장소·운영에 올리지 않는다(출처 주소만 기록), 겹쳐 보기 HTML은 로컬 확인용
 data-src/manual/massing/_sources/
 docs/review/massing-overlay/
+# P60-2 겹쳐 보기 도구 캡처에는 원본 배치도가 그대로 보인다(원본 그림 비배포 — D226)
+docs/screens/p60/p60-eunma-overlay-*.png
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
 

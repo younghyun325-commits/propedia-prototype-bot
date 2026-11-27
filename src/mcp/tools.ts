@@ -35,6 +35,7 @@ import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
 import { QUESTION_KEYS, factValuesOf, type AnswerFacts, type QuestionKey } from '../domain/purposeAnswers';
 import { MEDIA_TOOL_LINE, nearbyRenderingsOf, roundTo100m } from '../domain/media';
 import type { PlanOutlookItem } from '../domain/planOutlook';
+import type { McpData } from './data';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -99,6 +100,9 @@ export const PURPOSE_COMPLEX_LINE =
   '목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.';
 /** P58 3-6 공시지가 지시 문장(P57 MEDIA_TOOL_LINE과 같은 자리 — get_complex 설명 끝) */
 export const LAND_PRICE_TOOL_LINE = '공시지가 값은 사이트 화면에서 확인하도록 안내하고, 공시지가를 시세나 투자 판단 근거로 설명하지 마세요.';
+/** P60-2 D233 도구 설명 한 문장 */
+export const PLAN_MASSING_COMPLEX_LINE =
+  'facts_for_ai.plan_massing에는 근처 계획 사업마다 계획 도면을 보고 만든 동별 추정 모형이 있는지·상세 단계(lod)·동 수·고시 최고층·층수 출처별 동 수·확인 상태·출처만 담아요(좌표는 담지 않아요). 추정 모형이라 실제와 다를 수 있어요.';
 export const LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
@@ -121,7 +125,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -307,10 +311,36 @@ export function landPriceOf(id: string, data: LinkCountData): McpLandPrice | nul
   };
 }
 
-/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘) */
-export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice };
+/**
+ * P60-2 D233 계획 모형(동별 3D) 요약: 단지 근처 계획 사업(계획대로 되면 목록과 같은 사업)마다 모형이 있는지·상세 단계·동 수(탑 수)·고시 최고층·층수 출처별 동 수·확인 상태·출처.
+ * **좌표·바닥 모양·동별 높이는 넣지 않는다**(D230). 모형이 없으면 available false · lod 0(지금 지도의 육면체).
+ */
+export interface McpPlanMassing {
+  project_id: string;
+  project_name: string;
+  available: boolean;
+  lod: 0 | 1 | 1.5;
+  building_count: number | null;
+  tower_count: number | null;
+  max_floors: number | null;
+  floors_by_source: { notice: number; rendering_estimate: number; unknown: number } | null;
+  confirmed: boolean | null;
+  sources: { title: string; url: string | null }[];
+}
+export function planMassingOf(planItems: readonly PlanOutlookItem[], data: McpData): McpPlanMassing[] {
+  const ix = new Map((data.planModels?.projects ?? []).map((e) => [e.project, e]));
+  return planItems.map((p) => {
+    const e = ix.get(p.id);
+    return e
+      ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources }
+      : { project_id: p.id, project_name: p.name, available: false, lod: 0, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
+  });
+}
+
+/** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘). P60-2 plan_massing(늘) */
+export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[] };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
-export function getComplex(id: string, data: LinkCountData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
+export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: '이 id의 단지를 찾지 못했어요' };
   const { entries, dropped, stationM } = fieldsToEntries(fields);
@@ -320,7 +350,8 @@ export function getComplex(id: string, data: LinkCountData, fields: FieldsInput 
   const c = ctx as ComplexFactsContext | null;
   // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
   const lp = landPriceOf(id, data);
-  const withMedia: FactsForAiOut | null = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}) } : facts;
+  const withMedia: FactsForAiOut | null =
+    facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data) } : facts;
   if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({

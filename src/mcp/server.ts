@@ -33,7 +33,7 @@ import {
   type McpToolName,
 } from './tools';
 import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, getPublicOriginInfo, normalizeOrigin, type OriginSource } from '../../api/_lib/origin';
-import { DATA_FAIL_TEXT, type DataDiagReport } from './data';
+import { DATA_FAIL_TEXT, type DataDiagReport, type McpData } from './data';
 import { clientIp, sendToCode } from './connect';
 import type { ConnectStore } from '../../api/_lib/connectStore';
 
@@ -180,7 +180,8 @@ export function createMcpServer(
       inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional() },
       annotations: ro,
     },
-    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplex(id, d, fields ?? {}, purpose, answers)),
+    // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
+    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplex(id, d as McpData, fields ?? {}, purpose, answers)),
   );
   // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
   server.registerTool(

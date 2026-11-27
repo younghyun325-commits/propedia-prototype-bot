@@ -32,6 +32,7 @@ import type { ComplexPointsFile } from '../data/complexPoints';
 import type { PersonaRulesFile } from '../data/personaRules';
 import type { FloorplansFile } from '../domain/media';
 import type { LandPriceFile } from '../data/landPrice';
+import type { MassingIndex } from '../data/massing';
 
 /** 읽는 파일(`/data/` 아래 경로). 크기는 docs/plan/P41-mcp-survey.md 4절 */
 export const MCP_DATA_FILES = {
@@ -64,6 +65,9 @@ export const MCP_DATA_FILES = {
   floorplans: 'gangnam/complex-floorplans.json',
   // P58 get_complex facts_for_ai.land_price(자료 유무·연도·출처·확인 상태만 — 값은 넣지 않음, D210) — includeFiles 패턴 gangnam/*.json 안
   landPrice: 'gangnam/complex-land-price.json',
+  // P60-2 D233 get_complex facts_for_ai.plan_massing(계획 모형 유무·단계·동 수·최고층·층수 출처별 동 수·확인 상태·출처 — 좌표 없음, D230)
+  //   목록 파일만 읽는다(사업별 모양 파일은 읽지 않음). vercel.json includeFiles 패턴에 massing/index.json
+  planModels: 'massing/index.json',
 } as const;
 export type McpDataKey = keyof typeof MCP_DATA_FILES;
 
@@ -108,7 +112,11 @@ export const MCP_DATA_SCHEMAS: Record<McpDataKey, z.ZodType> = {
   persona: z.looseObject({ source: z.literal('data/rules/persona-rules.yaml'), rules: z.array(z.looseObject({ id: z.string() })) }),
   floorplans: z.looseObject({ source: z.literal('data-src/manual/floorplans.yaml'), complexes: z.record(z.string(), z.unknown()) }),
   landPrice: z.looseObject({ unit: z.literal('원/㎡'), source: z.looseObject({ dataset_id: z.literal('OA-1180') }), complexes: z.record(z.string(), z.unknown()), parcels: z.record(z.string(), z.unknown()) }),
+  planModels: z.looseObject({ projects: z.array(z.looseObject({ project: z.string(), lod: z.number() })) }),
 };
+
+/** P60-2 MCP가 읽는 자료 = 판정 자료(LinkCountData) + 계획 모형 목록(판정에는 쓰지 않음 — D171) */
+export type McpData = LinkCountData & { planModels?: MassingIndex | null };
 
 export type DataReader = (rel: string) => Promise<unknown>;
 
@@ -116,7 +124,7 @@ export type DataReader = (rel: string) => Promise<unknown>;
 export const todaySeoul = (d = new Date()): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(d);
 
 /** 파일들을 읽어 판정 자료 묶음으로(같은 파일을 앱도 읽는다). 하나라도 못 읽거나 모양이 틀리면 McpDataError. onShapeFail은 진단용(P42e) */
-export async function assembleData(read: DataReader, today: string = todaySeoul(), onShapeFail?: (rel: string) => void): Promise<LinkCountData> {
+export async function assembleData(read: DataReader, today: string = todaySeoul(), onShapeFail?: (rel: string) => void): Promise<McpData> {
   const keys = Object.keys(MCP_DATA_FILES) as McpDataKey[];
   const got = await Promise.all(
     keys.map(async (k) => {
@@ -162,6 +170,7 @@ export async function assembleData(read: DataReader, today: string = todaySeoul(
     persona: d.persona as PersonaRulesFile,
     floorplans: d.floorplans as FloorplansFile,
     landPrice: d.landPrice as LandPriceFile,
+    planModels: d.planModels as MassingIndex,
     today,
   };
 }

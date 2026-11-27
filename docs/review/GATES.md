@@ -520,8 +520,16 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 - 자료가 없는 단지(대표 지번 없음 1곳·대표 필지 값 없음 1곳)와 필지가 여러 개인 단지 23곳: [docs/review/LAND_PRICE_TODO.md](LAND_PRICE_TODO.md)(`npm run list:land-price-gaps`).
 - 걸리는 시간: 약 25분(①② 10분, ③ 표본 대조 15분)
 
-## H-61 계획 모형 확인(예약 · P60에서 만듦)
+## H-61 계획 모형 확인(P60 · 계획서 [v5.3](../plan/PLAN_v5.3.md))
 
-- 상태: **자리만 예약**(P59F, 계획서 [v5.3](../plan/PLAN_v5.3.md)). `data-src/release-gates.yaml`에는 아직 없고 지금은 아무것도 막지 않는다. P60(계획 모형 기초 + 은마 시범)에서 관문을 만든다.
-- 확인할 것(계획서 v5.3 "계획 모형 원칙"): 출처 권리(배치도·조감도 원본은 저장소·운영에 올리지 않고 주소만) · 겹쳐 보기 정확도(정비구역 경계 맞춤 오차 m) · 층수 출처(고시 > 조감도 어림 > 자료 없음).
-- 확인 전에는 화면에 '추정·확인 전' 배지, 미리보기 공개를 막는다(P60에서 `preview_condition`으로).
+- 종류: 권리·내용(미리보기 **막음** — `data-src/release-gates.yaml` H-61 `preview_condition: massing_confirmed`, 모든 모형 기록이 `confirmed: true`면 통과)
+- 무엇인가: 은마아파트 재건축 계획 모형(`data-src/manual/massing/daechi-eunma.yaml` → `public/data/massing/daechi-eunma.json`, 29동·LOD1). 정비사업 정보몽땅의 조합 공개 배치도(site-plan)·조감도(rendering)를 보고 Claude가 만든 **추정 모형**이다.
+  원본 그림은 `data-src/manual/massing/_sources/daechi-eunma/`(git 제외)에만 있고 저장소·운영에는 없다. 동 바닥 = 배치도의 평형별 색칠 칸을 모은 외곽(16점 이하), 위치 = 배치도의 정비구역 바깥 선 모서리 4곳을 지도 구역에 맞춤(닮음 변환, rms 2.03m).
+- 확인할 것:
+  - [ ] ① 출처 권리: 원본 배치도·조감도는 배포하지 않고 **모양만 따라 그린 것**이 괜찮은지(출처 링크는 카드에 표시)
+  - [ ] ② 겹쳐 보기: `npm run massing:overlay -- daechi-eunma` → `docs/review/massing-overlay/daechi-eunma.html`을 브라우저로 연다(배경 지도 없이, 원본 배치도를 같은 변환으로 펴서 겹침, 투명도 슬라이더). 동 위치·모양이 배치도와 맞는지, 맞춘 점 4곳의 오차(m)
+  - [ ] ③ 층수 출처: 고시에 동별 층수가 없어 29동 모두 조감도 어림(가운데·뒷줄 16동 49층, 나머지는 높이 비 20~44층) — 동마다 `floors_note`
+  - [ ] ④ 고시 대조: 서울특별시고시 제2025-655호 최고 49층·183.0m(층 높이 3.7347m로 맞춤)·건폐율 50%(획지 222,152.3㎡ 기준 바닥 비율 0.082)
+  - [ ] ⑤ 배치도 버전: 배치도 세대수 합계 **5,850** / 고시 **5,893** — 배치도가 고시보다 앞선 안일 수 있음(카드 출처 줄에 "배치도는 고시 이전 안일 수 있어요."). 고시 뒤 배치도를 구할 수 있으면 바꾼다
+- 기록하는 법: `daechi-eunma.yaml`에 `status: confirmed` · `confirmed: true` · `checked_on: "YYYY-MM-DD"` · `checked_by: 영현` → `npm run build:massing`(check:massing이 확인 기록을 본다) → `npm run check:release -- --preview`. Claude에게 "H-61 확인했어"라고 알려 주면 대신 고친다.
+- 걸리는 시간: 약 35분(겹쳐 보기 20분 포함)

@@ -25,7 +25,8 @@ describe('P20 E-1 release-gates.yaml', () => {
     // P36 B-5: H-55(조감도·이미지 권리)·H-56(미래 건물 검토), open·미리보기 조건부 통과
     // P53 4-4: H-57(목적별 규칙 확인), open·미리보기 조건부 통과(문장이 없으면)
     // P58 3-7: H-60(공시지가 데이터 확인, open·미리보기 조건 land_price_source_verified)
-    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54', 'H-55', 'H-56', 'H-57', 'H-60']);
+    // P60-2: H-61(계획 모형 확인, open·미리보기 조건 massing_confirmed)
+    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54', 'H-55', 'H-56', 'H-57', 'H-60', 'H-61']);
     expect(gates.find((g) => g.id === 'H-11')).toMatchObject({
       status: 'confirmed',
       confirmed_on: '2026-11-16',

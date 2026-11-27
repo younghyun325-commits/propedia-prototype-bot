@@ -1,0 +1,257 @@
+# P60-2 은마아파트 재건축 계획 모형(LOD1, 추정·확인 전). 사람이 고치는 파일 — build:massing은 덮어쓰지 않는다(오차·층 높이는 옆 daechi-eunma.meta.json).
+# 원본 그림은 _sources/daechi-eunma/(git 제외). 배치도는 1112×865px(JPEG로 받은 것을 PNG로 바꿈 — 원본 *.orig.jpg 그대로), 동 번호는 해상도가 낮아 읽지 못해 임시 번호 u1~u29.
+# 동 바닥은 배치도의 평형별 색칠(세대 칸)을 덩어리로 모아 외곽을 16점 이하로 줄였다(1회용 스크립트, 저장소 밖) — 시설(커뮤니티·상가·서남쪽 연두색 지붕 단지)은 넣지 않았다.
+# 층수는 고시에 동별 값이 없어 모두 조감도 어림(rendering_estimate): 가운데·뒷줄 동 = 고시 최고 49층, 나머지는 그 동들과의 높이 비.
+project: daechi-eunma
+status: draft
+confirmed: false
+lod: 1
+traced_by: claude
+traced_on: 2026-11-27
+sources:
+  - id: s1
+    kind: site_plan
+    title: 은마아파트 재건축 배치도
+    publisher: 은마아파트 재건축정비사업조합
+    url: https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002017E89&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002017E89%26stepSeCode%3D101%26div%3DsceImage
+    date: null
+    local_file: _sources/daechi-eunma/site-plan.png
+    note: "고시(2025-655)와 세대수 다름: 배치도 5,850 / 고시 5,893"
+    pre_notice: true
+  - id: s2
+    kind: rendering
+    title: 은마아파트 재건축 조감도
+    publisher: 은마아파트 재건축정비사업조합
+    url: https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002017E89&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002017E89%26stepSeCode%3D101%26div%3DsceImage
+    date: null
+    local_file: _sources/daechi-eunma/rendering.png
+  - id: s-notice
+    kind: notice_table
+    title: 대치동 은마아파트 재건축 정비계획 결정(변경)
+    publisher: 서울특별시
+    url: null
+    date: 2025-11-27
+    ref: 서울특별시고시 제2025-655호 10쪽(최고 높이·건폐율·세대수·획지1 면적) · 33쪽(높이 계획)
+georef:
+  source: s1
+  method: zone_boundary_fit
+  transform: similarity
+  # 배치도의 정비구역 경계 = 바깥 선(서·남쪽 하늘색 + 북·동쪽 빨간 선). 안쪽 빨간 곡선(동남쪽 공원을 빼는 선)은 대지경계선이라 쓰지 않는다.
+  # 지도 쪽 점 = 지도의 은마 구역 도형(data-src/future/geometry/daechi-eunma.geojson) 꼭짓점 · 남쪽 두 모서리는 변을 늘려 만나는 점(지도 도형은 모서리를 깎아 그림)
+  control_points:
+    - { px: [203.5, 201], lnglat: [127.061387, 37.498356], note: "북서 모서리(지도 구역 서쪽 꼭짓점)" }
+    - { px: [725, 190], lnglat: [127.066705, 37.500076], note: "북동 모서리(지도 구역 북쪽 끝)" }
+    - { px: [815, 651], lnglat: [127.069441, 37.496556], note: "남동 모서리(동쪽 변 G–F와 남쪽 변 D–E를 늘려 만나는 점)" }
+    - { px: [217.5, 651], lnglat: [127.063318, 37.494742], note: "남서 모서리(서쪽 변 B–C와 남쪽 변 D–E를 늘려 만나는 점)" }
+notice:
+  max_floors: 49
+  max_height_m: 183.0
+  building_count: null
+  coverage_ratio: 0.5
+  lot_area_m2: 222152.3
+  households: 5893
+  source: s-notice
+buildings:
+  - id: "u1"
+    part: tower
+    footprint_px: [[319, 246], [324, 246], [323, 249], [325, 253], [322, 260], [327, 267], [332, 268], [339, 266], [341, 268], [348, 269], [358, 265], [359, 271], [338, 272], [332, 276], [318, 274], [320, 260]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u2"
+    part: tower
+    footprint_px: [[549, 250], [555, 251], [551, 262], [557, 271], [569, 272], [576, 270], [586, 272], [592, 270], [596, 271], [596, 275], [574, 276], [567, 274], [560, 276], [549, 276]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u3"
+    part: tower
+    footprint_px: [[440, 250], [444, 250], [446, 252], [442, 262], [448, 271], [459, 272], [467, 270], [477, 272], [483, 270], [491, 273], [483, 276], [468, 276], [462, 280], [455, 275], [440, 276]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u4"
+    part: tower
+    footprint_px: [[670, 250], [674, 250], [672, 261], [674, 267], [678, 271], [681, 272], [688, 270], [698, 272], [704, 270], [709, 271], [709, 274], [683, 274], [674, 280], [670, 275]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u5"
+    part: tower
+    footprint_px: [[278, 280], [287, 287], [303, 286], [288, 292], [287, 323], [241, 320], [224, 308], [239, 303], [238, 311], [245, 316], [281, 316], [286, 309], [284, 292], [274, 287], [267, 293], [264, 288]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u6"
+    part: tower
+    footprint_px: [[619, 296], [645, 304], [641, 308], [641, 317], [638, 320], [637, 326], [635, 326], [630, 333], [625, 333], [615, 326], [601, 323], [607, 318], [607, 314], [612, 309], [613, 303], [619, 298]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u7"
+    part: tower
+    footprint_px: [[399, 297], [409, 302], [413, 300], [417, 304], [425, 306], [421, 311], [421, 319], [417, 328], [413, 329], [409, 335], [405, 335], [391, 327], [385, 329], [383, 326], [390, 317], [392, 307]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u8"
+    part: tower
+    footprint_px: [[671, 341], [678, 343], [673, 352], [676, 362], [673, 368], [674, 373], [682, 379], [696, 375], [698, 380], [694, 382], [668, 381], [664, 373], [671, 360], [664, 346]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u9"
+    part: tower
+    footprint_px: [[462, 344], [485, 354], [479, 359], [474, 376], [455, 384], [450, 377], [441, 377], [438, 372], [445, 367], [449, 355], [447, 350], [457, 349]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u10"
+    part: tower
+    footprint_px: [[566, 344], [589, 353], [583, 357], [583, 368], [579, 375], [569, 379], [564, 384], [559, 384], [554, 377], [546, 377], [543, 372], [549, 367], [553, 358], [552, 350], [561, 349]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u11"
+    part: tower
+    footprint_px: [[338, 337], [342, 338], [338, 348], [342, 368], [339, 380], [346, 385], [357, 381], [359, 383], [350, 392], [344, 388], [331, 388], [337, 365], [330, 350]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u12"
+    part: tower
+    footprint_px: [[248, 374], [257, 383], [272, 380], [277, 384], [269, 394], [277, 403], [261, 415], [257, 413], [246, 415], [243, 405], [233, 396], [242, 388], [243, 384], [240, 378]]
+    floors: 44
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 서쪽 열 북측 동 — 가운데 줄 동(49층) 대비 약 0.9배
+  - id: "u13"
+    part: tower
+    footprint_px: [[722, 386], [726, 386], [728, 388], [724, 397], [727, 405], [734, 410], [742, 408], [743, 414], [747, 418], [747, 421], [743, 423], [732, 423], [717, 419], [723, 412], [721, 406]]
+    floors: 44
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 동쪽 열 북측 동 — 가운데 줄 동 대비 약 0.9배
+  - id: "u14"
+    part: tower
+    footprint_px: [[598, 395], [602, 396], [598, 408], [603, 415], [619, 413], [629, 414], [634, 417], [648, 413], [649, 419], [626, 420], [617, 418], [594, 423], [595, 419], [590, 410]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u15"
+    part: tower
+    footprint_px: [[380, 395], [387, 396], [383, 408], [388, 415], [404, 413], [419, 417], [431, 413], [434, 419], [422, 424], [406, 418], [379, 423], [374, 408], [379, 404]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u16"
+    part: tower
+    footprint_px: [[669, 447], [674, 447], [675, 455], [672, 463], [677, 470], [705, 472], [713, 468], [716, 469], [716, 475], [696, 476], [691, 479], [680, 479], [677, 476], [669, 475]]
+    floors: 42
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 동쪽 열 가운데 동 — 가운데 줄 동 대비 약 0.85배
+  - id: "u17"
+    part: tower
+    footprint_px: [[353, 451], [358, 455], [357, 479], [347, 483], [336, 483], [330, 479], [307, 478], [308, 474], [314, 472], [322, 475], [328, 472], [349, 474], [355, 466]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u18"
+    part: tower
+    footprint_px: [[251, 448], [260, 457], [266, 457], [270, 453], [275, 454], [280, 459], [273, 467], [280, 477], [264, 489], [253, 487], [241, 477], [240, 467], [246, 459], [242, 452]]
+    floors: 39
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 서쪽 열 남측 동 — 가운데 줄 동 대비 약 0.8배
+  - id: "u19"
+    part: tower
+    footprint_px: [[562, 450], [589, 461], [583, 465], [583, 474], [579, 483], [569, 487], [564, 492], [559, 492], [554, 485], [547, 485], [543, 480], [549, 475], [553, 466], [552, 458], [557, 457]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u20"
+    part: tower
+    footprint_px: [[457, 451], [485, 461], [479, 467], [479, 475], [474, 484], [459, 492], [455, 492], [450, 485], [441, 485], [438, 482], [445, 475], [449, 463], [447, 458], [453, 457]]
+    floors: 49
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 가운데·뒷줄 — 가장 높아 보이는 동들(고시 최고 49층)
+  - id: "u21"
+    part: tower
+    footprint_px: [[736, 498], [739, 499], [741, 510], [748, 515], [755, 514], [756, 519], [750, 520], [746, 524], [746, 533], [726, 534], [719, 531], [722, 519], [721, 509], [730, 507]]
+    floors: 27
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 동남쪽 동 — 가운데 줄 동 대비 약 0.55배
+  - id: "u22"
+    part: tower
+    footprint_px: [[399, 498], [406, 502], [412, 501], [417, 506], [426, 507], [420, 513], [420, 521], [416, 530], [406, 537], [397, 531], [383, 530], [382, 528], [387, 520], [386, 514]]
+    floors: 34
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 둘째 줄 서측 — 가운데 줄 동 대비 약 0.7배
+  - id: "u23"
+    part: tower
+    footprint_px: [[620, 498], [627, 504], [645, 509], [641, 513], [637, 530], [631, 534], [630, 539], [625, 539], [614, 530], [602, 528], [607, 523], [607, 514], [612, 506], [620, 502]]
+    floors: 34
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 둘째 줄 동측 — 가운데 줄 동 대비 약 0.7배
+  - id: "u24"
+    part: tower
+    footprint_px: [[686, 548], [692, 548], [690, 556], [695, 563], [710, 566], [711, 569], [701, 568], [696, 573], [696, 582], [689, 584], [685, 582], [673, 583], [671, 578], [671, 557], [676, 553], [681, 553]]
+    floors: 22
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 앞줄 동측 — 가운데 줄 동 대비 약 0.45배
+  - id: "u25"
+    part: tower
+    footprint_px: [[435, 553], [442, 556], [438, 564], [443, 571], [455, 571], [469, 575], [483, 571], [485, 577], [475, 578], [469, 582], [458, 576], [450, 577], [440, 585], [434, 581]]
+    floors: 29
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 앞줄 가운데 서측 — 가운데 줄 동 대비 약 0.6배
+  - id: "u26"
+    part: tower
+    footprint_px: [[550, 553], [556, 554], [552, 565], [557, 572], [569, 571], [574, 574], [584, 575], [594, 572], [597, 576], [589, 582], [582, 582], [571, 576], [559, 579], [555, 585], [548, 584]]
+    floors: 29
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 앞줄 가운데 동측 — 가운데 줄 동 대비 약 0.6배
+  - id: "u27"
+    part: tower
+    footprint_px: [[336, 549], [344, 554], [351, 549], [352, 555], [348, 561], [358, 570], [349, 577], [342, 610], [332, 608], [339, 600], [334, 593], [322, 592], [325, 570], [319, 557], [330, 560]]
+    floors: 37
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 서남쪽 동(시설 옆) — 가운데 줄 동 대비 약 0.75배
+  - id: "u28"
+    part: tower
+    footprint_px: [[421, 595], [425, 595], [424, 604], [412, 604], [406, 608], [400, 604], [378, 603], [378, 597], [385, 600], [394, 601], [402, 597], [414, 600]]
+    floors: 22
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 맨 앞줄 서측 — 가운데 줄 동 대비 약 0.45배
+  - id: "u29"
+    part: tower
+    footprint_px: [[643, 604], [646, 604], [647, 606], [646, 613], [641, 612], [636, 614], [628, 611], [623, 613], [604, 613], [598, 610], [600, 608], [614, 610], [619, 607], [631, 607], [636, 609]]
+    floors: 20
+    floors_source: rendering_estimate
+    base_floors: 0
+    floors_note: 조감도 남쪽 맨 앞줄 동측 — 가운데 줄 동 대비 약 0.4배

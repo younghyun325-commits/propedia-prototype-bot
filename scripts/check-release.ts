@@ -43,8 +43,9 @@ export const GateSchema = z
      *  - future_review_marked: future-projects.json의 모든 사업과 future-buildings.geojson의 모든 도형에 검토 상태가 들어 있음(H-56 미래 건물 검토 — 화면이 "검토 전"을 붙일 수 있게)
      *  - persona_rules_no_unverified_text: P53 data/rules/persona-rules.yaml에 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(H-57)
      *  - land_price_source_verified: P58 data-src/land-price/SOURCE.json verified true + checked_on(H-60 공시지가 데이터 확인)
+     *  - massing_confirmed: P60 public/data/massing/index.json의 모든 계획 모형이 confirmed true(H-61, 모형이 0개면 통과)
      */
-    preview_condition: z.enum(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text', 'land_price_source_verified']).optional(),
+    preview_condition: z.enum(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text', 'land_price_source_verified', 'massing_confirmed']).optional(),
     note: z.string(),
     affects: z.array(z.string()),
   })
@@ -146,6 +147,17 @@ export function previewConditions(root = ROOT): { met: Set<PreviewCondition>; no
     if (s.verified === true && typeof s.checked_on === 'string' && s.checked_on) met.add('land_price_source_verified');
     else notes.push('공시지가 자료 확인 전(H-60): data-src/land-price/SOURCE.json verified false');
   }
+  // P60 H-61: 계획 모형 목록의 모든 모형이 영현 확인(confirmed true)이어야 미리보기도 통과(모형 0개면 통과)
+  const mi = path.join(root, 'public', 'data', 'massing', 'index.json');
+  let models: { project: string; confirmed: boolean }[] = [];
+  try {
+    models = fs.existsSync(mi) ? ((JSON.parse(fs.readFileSync(mi, 'utf8')) as { projects?: typeof models }).projects ?? []) : [];
+  } catch {
+    models = [{ project: '(index.json 읽지 못함)', confirmed: false }];
+  }
+  const unconfirmed = models.filter((m) => m.confirmed !== true).map((m) => m.project);
+  if (unconfirmed.length === 0) met.add('massing_confirmed');
+  else notes.push(`계획 모형 확인 전(H-61): ${unconfirmed.join(', ')}`);
   return { met, notes };
 }
 

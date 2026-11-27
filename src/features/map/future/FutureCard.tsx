@@ -333,6 +333,11 @@ export function MassingNote({ project }: { project: string }) {
             )}
           </span>
         ))}
+        {m.sources.some((s) => s.pre_notice) && (
+          <span className="block" data-testid="massing-pre-notice">
+            {MASSING_COPY.preNotice}
+          </span>
+        )}
       </p>
     </div>
   )

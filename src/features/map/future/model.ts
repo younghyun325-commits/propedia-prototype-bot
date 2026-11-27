@@ -206,7 +206,10 @@ export const MASSING_LAYERS = { fill: 'future-massing-fill', line: 'future-massi
 export const MASSING_COPY = {
   cardNote: '계획 도면을 보고 만든 추정 모형이에요. 실제와 다를 수 있어요.',
   badge: '추정·확인 전',
-  sourcesTitle: '모형 출처',
+  /** P60-2: 사업 카드 200자 한도 때문에 '모형 출처' → '출처'(은마 카드 202 → 200자) */
+  sourcesTitle: '출처',
+  /** P60-2 1-4 배치도 세대수가 고시와 다를 때(배치도가 고시보다 앞선 안일 수 있음) */
+  preNotice: '배치도는 고시 이전 안일 수 있어요.',
   floorsSource: { notice: '고시', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' } satisfies Record<FloorsSource, string>,
 } as const
 

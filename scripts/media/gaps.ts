@@ -23,6 +23,17 @@ export const SEARCHED_NOT_FOUND: readonly string[] = [
   'ilwon-daecheong-north-moatown',
 ];
 
+/**
+ * P60-2 계획 모형 출처 현황(사람이 확인한 사실 — P60 조사 결과). 모형 기록(data-src/manual/massing/<id>.yaml)이 없는 사업에만 보인다.
+ * 고시 PDF는 저장소 로컬(data-src/raw/gosi/, git 제외)에 있는 것을 쪽 그림으로 확인했다.
+ */
+export const MASSING_SOURCE_STATUS: Readonly<Record<string, string>> = {
+  'dogok-gaepo-hanshin': '고시(서울시고시 제2026-169호) 붙임에 동 배치도 없음(정비계획 결정도는 구역·획지·용적률만) · 조감도 기록 있음(정보몽땅, 확인 전) · 구역 도형도 없음(자료 대기) — 조합 공개 배치도 필요',
+  'apgujeong-6-1-hanyang7': '고시(강남구고시 제2026-2347호) 붙임에 동 배치도 없음(가구·획지·높이 결정도만, 21쪽 빈 쪽) · 조감도 기록 없음 — 조합 공개 배치도·조감도 필요',
+  'ilwon-daecheong-north-moatown':
+    '고시(강남구고시 제2026-1034호) 15쪽 "건축물 배치 및 기타에 관한 계획(안)" 칸이 이 저장소 그림 변환에서는 빈 채로 그려짐 — 원본 PDF 확인 결과는 영현 기록 전(P60-2 지시 0-3 미기재). 확인 전까지 LOD0(육면체)',
+};
+
 export interface GapProject {
   id: string;
   name: string;
@@ -30,6 +41,8 @@ export interface GapProject {
   renderings: number;
   /** P59F D222 지도에 그려지는 사업인가(future-projects.json projects에 있음). 아니면(자료 대기·권리 보류) 조감도 기록이 있어도 화면에 안 보인다(D204) */
   onMap?: boolean;
+  /** P60-2 계획 모형 기록이 있는가(public/data/massing/index.json) */
+  massing?: boolean;
 }
 export interface GapComplex {
   id: string;
@@ -48,6 +61,8 @@ export function gapsMarkdown(projects: readonly GapProject[], complexes: readonl
   const p = projects.filter((x) => x.renderings === 0).sort((a, b) => (a.id < b.id ? -1 : 1));
   // P59F D222: 조감도 기록은 있지만 사업이 지도에 없어(자료 대기) 숨겨진 것 — 따로 표시(D204 그대로 숨김)
   const waiting = projects.filter((x) => x.renderings > 0 && x.onMap === false).sort((a, b) => (a.id < b.id ? -1 : 1));
+  // P60-2 계획 모형이 없는 사업(모형 표시를 모르는 입력은 빼지 않음 — massing이 false일 때만)
+  const noModel = projects.filter((x) => x.massing === false).sort((a, b) => (a.id < b.id ? -1 : 1));
   const c = complexes.filter((x) => x.floorplans === 0).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1));
   const mark = (y: number | null) => (APPLYHOME_MARK && y !== null && y >= APPLYHOME_FROM_YEAR ? ` · ${APPLYHOME_TEXT}` : '');
   return [
@@ -74,6 +89,14 @@ export function gapsMarkdown(projects: readonly GapProject[], complexes: readonl
     '|---|---|---|---|',
     ...waiting.map((x) => `| ${x.id} | ${x.name} | ${x.stage} | ${x.renderings}건 |`),
     '',
+    `## 계획 모형(동별 3D) 없음 ${noModel.length}곳`,
+    '',
+    '모형 기록(data-src/manual/massing/<사업 id>.yaml)이 없는 사업은 지도에서 정비구역을 계획 최고층으로 세운 육면체(LOD0)로 보인다. 만드는 순서는 docs/review/MASSING_RUNBOOK.md.',
+    '',
+    '| 사업 id | 이름 | 지도 | 출처 현황 |',
+    '|---|---|---|---|',
+    ...noModel.map((x) => `| ${x.id} | ${x.name} | ${x.onMap ? '그려짐(육면체)' : '자료 대기'} | ${MASSING_SOURCE_STATUS[x.id] ?? '조사 전'} |`),
+    '',
     `## 평면도 기록이 없는 아파트 ${c.length}곳`,
     '',
     '전용면적은 단지 카드 \'평형 정보\'와 같은 값(㎡). 평면도를 넣을 때 이 값과 ±0.5㎡ 안이어야 한다.',
@@ -95,12 +118,15 @@ async function main(): Promise<void> {
   // P59F D222 지도에 그려지는 사업 = 빌드 결과 future-projects.json projects(자료 대기·권리 보류는 빠짐)
   const built = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string }[] };
   const drawn = new Set(built.projects.map((x) => x.id));
+  const mi = path.join(root, 'public', 'data', 'massing', 'index.json');
+  const modeled = new Set(fs.existsSync(mi) ? (JSON.parse(fs.readFileSync(mi, 'utf8')) as { projects: { project: string }[] }).projects.map((x) => x.project) : []);
   const projects: GapProject[] = v.parsed.map((x) => ({
     id: x.id,
     name: x.name,
     stage: x.stage,
     renderings: new Set([...x.renderings, ...v.renderings.filter((r) => r.project === x.id).map((r) => r.id)]).size,
     onMap: drawn.has(x.id),
+    massing: modeled.has(x.id),
   }));
   const areas = JSON.parse(fs.readFileSync(p.areas, 'utf8')) as { complexes: Record<string, { areas: { m2: number }[] }> };
   const fp = (readYaml(p.floorplans) as { floorplans?: { complex_id: string }[] | null }).floorplans ?? [];

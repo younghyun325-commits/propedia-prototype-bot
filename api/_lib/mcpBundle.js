@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 29815912a72ceb9b23f4e5da076069ab7ce8e10d421f7b218eb0b4fca53857cc
+// inputs-sha256: d5098d2e921d24b2c024b752d6b85cdd38cc90176501e6e89ae8408826b4d1bf
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -5637,6 +5637,7 @@ var ANSWERS_COMPLEX_LINE = `목적과 함께 answers(사용자가 앱 "더 알�
 var MEDIA_COMPLEX_LINE = `facts_for_ai.media에는 평면도 출처(floorplans)와 단지 근처 사업 조감도 출처(nearby_renderings — 구역 안이거나 1km 안, 최대 3곳) 링크만 담아요. 이미지는 담지 않아요. confirmed가 false면 아직 확인 전이에요. ${MEDIA_TOOL_LINE}`;
 var PURPOSE_COMPLEX_LINE = "목적(purpose, build_condition_link와 같은 4종)을 주면 facts_for_ai.purpose_view에 그 목적에서 먼저 볼 규칙(이 단지에 해당하는 것만, 최대 9개)과 한 줄 요약 틀 번호를 담아요. 목적은 판정 결과를 바꾸지 않습니다.";
 var LAND_PRICE_TOOL_LINE = "공시지가 값은 사이트 화면에서 확인하도록 안내하고, 공시지가를 시세나 투자 판단 근거로 설명하지 마세요.";
+var PLAN_MASSING_COMPLEX_LINE = "facts_for_ai.plan_massing에는 근처 계획 사업마다 계획 도면을 보고 만든 동별 추정 모형이 있는지·상세 단계(lod)·동 수·고시 최고층·층수 출처별 동 수·확인 상태·출처만 담아요(좌표는 담지 않아요). 추정 모형이라 실제와 다를 수 있어요.";
 var LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 var TOOL_TEXT = {
   get_condition_form: {
@@ -5653,7 +5654,7 @@ var TOOL_TEXT = {
   },
   get_complex: {
     title: "단지 한 곳 보기",
-    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE}`
+    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE}`
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
@@ -5747,6 +5748,13 @@ function landPriceOf(id, data) {
     verified: f.source.verified
   };
 }
+function planMassingOf(planItems, data) {
+  const ix = new Map((data.planModels?.projects ?? []).map((e) => [e.project, e]));
+  return planItems.map((p) => {
+    const e = ix.get(p.id);
+    return e ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources } : { project_id: p.id, project_name: p.name, available: false, lod: 0, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
+  });
+}
 function getComplex(id, data, fields = {}, purpose, answers) {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: "이 id의 단지를 찾지 못했어요" };
@@ -5755,7 +5763,7 @@ function getComplex(id, data, fields = {}, purpose, answers) {
   const facts = complexFactsForAi(id, entries, data, { stationM }, (c2) => ctx = c2);
   const c = ctx;
   const lp = landPriceOf(id, data);
-  const withMedia = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...lp ? { land_price: lp } : {} } : facts;
+  const withMedia = facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...lp ? { land_price: lp } : {}, plan_massing: planMassingOf(c.planItems, data) } : facts;
   if (!withMedia || !c || !purpose || purpose === "unset") return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({
@@ -5828,7 +5836,10 @@ var MCP_DATA_FILES = {
   // P57 get_complex facts_for_ai.media(평면도 출처 링크) — vercel.json includeFiles 패턴 gangnam/*.json 안
   floorplans: "gangnam/complex-floorplans.json",
   // P58 get_complex facts_for_ai.land_price(자료 유무·연도·출처·확인 상태만 — 값은 넣지 않음, D210) — includeFiles 패턴 gangnam/*.json 안
-  landPrice: "gangnam/complex-land-price.json"
+  landPrice: "gangnam/complex-land-price.json",
+  // P60-2 D233 get_complex facts_for_ai.plan_massing(계획 모형 유무·단계·동 수·최고층·층수 출처별 동 수·확인 상태·출처 — 좌표 없음, D230)
+  //   목록 파일만 읽는다(사업별 모양 파일은 읽지 않음). vercel.json includeFiles 패턴에 massing/index.json
+  planModels: "massing/index.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -5868,7 +5879,8 @@ var MCP_DATA_SCHEMAS = {
   points: z7.looseObject({ basis: z7.literal("join_complexes"), points: z7.record(z7.string(), z7.unknown()) }),
   persona: z7.looseObject({ source: z7.literal("data/rules/persona-rules.yaml"), rules: z7.array(z7.looseObject({ id: z7.string() })) }),
   floorplans: z7.looseObject({ source: z7.literal("data-src/manual/floorplans.yaml"), complexes: z7.record(z7.string(), z7.unknown()) }),
-  landPrice: z7.looseObject({ unit: z7.literal("원/㎡"), source: z7.looseObject({ dataset_id: z7.literal("OA-1180") }), complexes: z7.record(z7.string(), z7.unknown()), parcels: z7.record(z7.string(), z7.unknown()) })
+  landPrice: z7.looseObject({ unit: z7.literal("원/㎡"), source: z7.looseObject({ dataset_id: z7.literal("OA-1180") }), complexes: z7.record(z7.string(), z7.unknown()), parcels: z7.record(z7.string(), z7.unknown()) }),
+  planModels: z7.looseObject({ projects: z7.array(z7.looseObject({ project: z7.string(), lod: z7.number() })) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5917,6 +5929,7 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
     persona: d.persona,
     floorplans: d.floorplans,
     landPrice: d.landPrice,
+    planModels: d.planModels,
     today
   };
 }
@@ -6256,7 +6269,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "29815912a72c" : "dev";
+var MCP_BUNDLE_VERSION = true ? "d5098d2e921d" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -6340,6 +6353,7 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
       inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional() },
       annotations: ro
     },
+    // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
     ({ id, fields, purpose, answers }) => withData("get_complex", (d) => getComplex(id, d, fields ?? {}, purpose, answers))
   );
   server.registerTool(

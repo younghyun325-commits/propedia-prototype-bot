@@ -41,6 +41,16 @@ describe('P60 구역 카드 모형 묶음', () => {
     expect(a.getAttribute('rel')).toContain('noopener');
     expect(forbiddenIn(screen.getByTestId('massing-note').textContent ?? '')).toEqual([]);
   });
+  it('P60-2 배치도가 고시보다 앞선 안이면(pre_notice) 출처 줄에 한 줄, 아니면 없음', () => {
+    useMapStore.getState().addMassing({ ...fixture, sources: [{ ...fixture.sources[0]!, pre_notice: true }] });
+    render(<MassingNote project="fixture-view-a" />);
+    expect(screen.getByTestId('massing-pre-notice').textContent).toBe('배치도는 고시 이전 안일 수 있어요.');
+    cleanup();
+    useMapStore.setState({ massing: {} });
+    useMapStore.getState().addMassing(fixture);
+    render(<MassingNote project="fixture-view-a" />);
+    expect(screen.queryByTestId('massing-pre-notice')).toBeNull();
+  });
   it('확인된 모형은 배지 없음', () => {
     useMapStore.getState().addMassing({ ...fixture, confirmed: true, status: 'confirmed' });
     render(<MassingNote project="fixture-view-a" />);

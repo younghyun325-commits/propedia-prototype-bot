@@ -51,12 +51,13 @@ describe('P45 원문 쪽 이미지 manifest', () => {
     expect(m.pages.reduce((s, p) => s + p.bytes, 0)).toBeLessThanOrEqual(MAX_TOTAL_BYTES);
   });
 
-  it('MCP 함수 includeFiles 패턴(public/data/{*.json,products/*.json,gangnam/*.json})에 걸리지 않는다', () => {
+  it('MCP 함수 includeFiles 패턴(public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json})에 걸리지 않는다', () => {
     const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as { functions: Record<string, { includeFiles: string }> };
     const pat = v.functions['api/mcp.ts']!.includeFiles;
-    expect(pat).toBe('public/data/{*.json,products/*.json,gangnam/*.json}');
-    // 한 단계 아래는 products·gangnam만 — pages/ 아래 파일·pages/manifest.json은 들어가지 않는다
-    const re = /^public\/data\/(?:[^/]+\.json|products\/[^/]+\.json|gangnam\/[^/]+\.json)$/;
+    // P60-2 D233: 계획 모형 목록 파일 하나(massing/index.json)를 더함
+    expect(pat).toBe('public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json}');
+    // 한 단계 아래는 products·gangnam·massing/index.json만 — pages/ 아래 파일·pages/manifest.json은 들어가지 않는다
+    const re = /^public\/data\/(?:[^/]+\.json|products\/[^/]+\.json|gangnam\/[^/]+\.json|massing\/index\.json)$/;
     expect(re.test('public/data/pages/manifest.json')).toBe(false);
     for (const p of m.pages) expect(re.test(`public${p.path}`)).toBe(false);
   });

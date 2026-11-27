@@ -79,8 +79,10 @@ describe('P60 계획 모형 화면 규칙', () => {
     expect(await loadMassingFile('y', f)).toBeNull(); // project가 다르면 버림
     expect(massingRequestLog).toEqual(['/data/massing/index.json', '/data/massing/x.json', '/data/massing/y.json']);
   });
-  it('저장소: 실제 모형 0개(한양7차·은마 모두 지금 육면체 = LOD0)', () => {
-    expect(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'index.json'), 'utf8'))).toEqual({ projects: [] });
+  it('저장소: 실제 모형은 은마 하나(P60-2), 한양7차는 모형이 없어 육면체 그대로(LOD0)', () => {
+    const ix = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'index.json'), 'utf8')) as { projects: { project: string; lod: number }[] };
+    expect(ix.projects.map((p) => [p.project, p.lod])).toEqual([['daechi-eunma', 1]]);
+    expect(ix.projects.some((p) => p.project === 'apgujeong-6-1-hanyang7')).toBe(false);
   });
   it('카드 문구', () => {
     expect(MASSING_COPY.cardNote).toBe('계획 도면을 보고 만든 추정 모형이에요. 실제와 다를 수 있어요.');

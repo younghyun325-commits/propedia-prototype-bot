@@ -2152,3 +2152,25 @@ MapLibre `within` 식은 다각형 건물에 쓸 수 없어 id 목록으로 거�
 **상태: 확정(2026-11-27, 계획서 v5.3) — 구현은 은마 모형이 들어오는 P60 커밋 ②에서**
 
 **내용**: `facts_for_ai`의 사업 정보 `plan_massing`에는 유무·상세 단계·동 수·최고층·층수 출처별 동 수·확인 상태·출처 링크만 넣고 좌표는 넣지 않는다. 결과 목록 public/data/massing/index.json이 그 값만 가진다(좌표 없음).
+
+## D231 층 높이 = 고시 최고 높이 ÷ 최고 층수 (P60-2)
+
+**상태: 확정(2026-11-27, 영현 P60 커밋 ② 지시 1-2)**
+
+**내용**: 고시에 최고 높이(`notice.max_height_m`)와 최고 층수(`max_floors`)가 둘 다 있으면 층 높이 = 높이 ÷ 층수(은마 183.0 ÷ 49 = 3.7347m)로 정하고 메타에 "고시 최고 높이로 맞춘 층 높이"를 적는다(`floor_height_basis: notice_height`).
+둘 중 하나라도 없으면 기록 값(`record`), 그것도 없으면 3.0m(`default`). check:massing은 ① 어떤 동도 고시 최고 높이를 넘지 않는지(0.5m 허용) ② 최고층 동이 있으면 그 높이가 고시 최고 높이와 1m 안인지 본다(scripts/massing/core.ts `resolveFloorHeight`·`MASSING_RULES.heightTolM·topHeightTolM`).
+
+## D232 건폐율은 상한이고 기준은 획지 면적 (P60-2, P60 §4 바로잡기)
+
+**상태: 확정(2026-11-27, 영현 P60 커밋 ② 지시 1-3)**
+
+**내용**: P60 §4의 "바닥 면적 ÷ 구역 면적 vs 고시 건폐율" 비교는 틀린 규칙이었다(건폐율은 상한, 기준 면적은 획지·대지). 획지 면적(`notice.lot_area_m2`, 고시 획지 표)을 알면 탑·저층부·시설 바닥 면적 합 ÷ 획지 ≤ `coverage_ratio` + 0.03(따라 그린 오차)이고 넘으면 **실패**,
+모르면 정비구역 기준 비율 0.05~0.6 밖일 때 경고만. 옛 칸 `coverage_max_pct`(%)는 `coverage_ratio`(0~1)로 바꿨다. 은마: 획지1 222,152.3㎡(서울시고시 제2025-655호 10쪽·25쪽) · 바닥 18,189㎡ · 획지 기준 0.082 ≤ 0.53(통과) · 구역 기준 0.075.
+
+## D233 MCP get_complex facts_for_ai.plan_massing (P60-2)
+
+**상태: 확정(2026-11-27, D230 구현)**
+
+**내용**: 근처 계획 사업(계획대로 되면 목록과 같은 사업)마다 `{project_id, project_name, available, lod, building_count, tower_count, max_floors, floors_by_source, confirmed, sources}`. 모형이 없으면 available false · lod 0.
+목록 파일 public/data/massing/index.json만 읽는다(MCP_DATA_FILES `planModels`, vercel.json includeFiles에 `massing/index.json`). 판정 자료 형식(LinkCountData)에는 넣지 않고 MCP 자료 묶음(McpData)에만 — 판정 코드가 모형을 읽지 않게(D171).
+도구 설명 한 문장 "…추정 모형이라 실제와 다를 수 있어요."(tools.ts `PLAN_MASSING_COMPLEX_LINE`).

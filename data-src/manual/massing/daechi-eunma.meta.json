@@ -1,0 +1,18 @@
+{
+  "project": "daechi-eunma",
+  "transform": "similarity",
+  "rms_m": 2.03,
+  "rms_similarity_m": 2.03,
+  "residuals_m": [
+    0.82,
+    1.79,
+    2.64,
+    2.37
+  ],
+  "coverage": 0.075,
+  "coverage_lot": 0.082,
+  "footprint_m2": 18189,
+  "floor_height_m": 3.7347,
+  "floor_height_basis": "notice_height",
+  "floor_height_note": "고시 최고 높이로 맞춘 층 높이(183m ÷ 49층)"
+}

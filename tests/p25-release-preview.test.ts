@@ -148,8 +148,10 @@ describe('P25 D 판정 조합', () => {
     const blocked = gates.filter((g) => !gatePasses(g, 'preview', new Set(['no_rendering_images', 'future_review_marked', 'persona_rules_no_unverified_text']))).map((g) => g.id);
     // P29 H: H-52(쉬운 설명 원고 검토)는 보류 가능이지만 아직 open이라 미리보기도 막는다(영현님이 보류 여부를 정할 때까지)
     // P58 3-7: H-60은 SOURCE.json verified 전까지 막는다(조건 land_price_source_verified를 여기서 주지 않음)
-    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54', 'H-60'].includes(id))).toEqual([]);
+    // P60-2: H-61은 계획 모형이 모두 확인(confirmed)되기 전까지 막는다(조건 massing_confirmed를 여기서 주지 않음)
+    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54', 'H-60', 'H-61'].includes(id))).toEqual([]);
     expect(blocked).toContain('H-60');
+    expect(blocked).toContain('H-61');
     expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
     // P30 I-3: 규제 정보 원문 대조도 보류 가능·open
     expect(gates.find((g) => g.id === 'H-53')).toMatchObject({ status: 'open', preview_waivable: true });
