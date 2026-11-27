@@ -220,9 +220,18 @@ export const MASSING_COPY = {
   } satisfies Record<PlanStage, string | null>,
 } as const
 
-/** 동 누름 글: "101동 · 약 49층 (고시)" — 층수는 저층부 위 탑이면 저층부 층까지 더한 꼭대기 층 */
-export function massingPopupText(p: Pick<MassingBuildingProps, 'id' | 'floors' | 'base_floors' | 'floors_source'>): string {
-  return `${p.id}동 · 약 ${p.base_floors + p.floors}층 (${MASSING_COPY.floorsSource[p.floors_source]})`
+/** P61-1 2-2 이름이 없을 때: 탑 = 동 번호 확인 전, 저층부·시설 = 부대시설(기록 안 임시 id "u1" 등은 화면에 쓰지 않는다) */
+export const MASSING_NAME_COPY = { towerNoLabel: '동 번호 확인 전', facilityNoLabel: '부대시설' } as const
+
+/** 동 이름: 탑은 label + "동"(없으면 동 번호 확인 전), 저층부·시설은 label 그대로(없으면 부대시설) */
+export function massingBuildingName(p: Pick<MassingBuildingProps, 'part' | 'label'>): string {
+  if (p.part === 'tower') return p.label ? `${p.label}동` : MASSING_NAME_COPY.towerNoLabel
+  return p.label ?? MASSING_NAME_COPY.facilityNoLabel
+}
+
+/** 동 누름 글: "101동 · 약 49층 (고시)" · "동 번호 확인 전 · 약 49층 (조감도로 어림)" · "어린이집 · 약 1층 (…)" — 층수는 저층부 위 탑이면 저층부 층까지 더한 꼭대기 층 */
+export function massingPopupText(p: Pick<MassingBuildingProps, 'part' | 'label' | 'floors' | 'base_floors' | 'floors_source'>): string {
+  return `${massingBuildingName(p)} · 약 ${p.base_floors + p.floors}층 (${MASSING_COPY.floorsSource[p.floors_source]})`
 }
 
 export function massingLayers(opaque: boolean): LayerSpecification[] {

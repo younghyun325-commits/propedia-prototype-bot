@@ -31,10 +31,11 @@ beforeEach(() => resetMassingCache());
 
 describe('P60 계획 모형 화면 규칙', () => {
   it('동 누름 글: "101동 · 약 49층 (고시)" / (조감도로 어림) / (층수 자료 없음), 저층부 위 탑은 꼭대기 층', () => {
-    expect(massingPopupText({ id: '101', floors: 49, base_floors: 0, floors_source: 'notice' })).toBe('101동 · 약 49층 (고시)');
-    expect(massingPopupText({ id: '102', floors: 28, base_floors: 0, floors_source: 'rendering_estimate' })).toBe('102동 · 약 28층 (조감도로 어림)');
-    expect(massingPopupText({ id: '103', floors: 35, base_floors: 0, floors_source: 'unknown' })).toBe('103동 · 약 35층 (층수 자료 없음)');
-    expect(massingPopupText({ id: '104', floors: 20, base_floors: 2, floors_source: 'rendering_estimate' })).toBe('104동 · 약 22층 (조감도로 어림)');
+    // P61-1 2-2: 화면 이름은 label("101" → "101동"), 기록 안 id는 쓰지 않는다
+    expect(massingPopupText({ part: 'tower', label: '101', floors: 49, base_floors: 0, floors_source: 'notice' })).toBe('101동 · 약 49층 (고시)');
+    expect(massingPopupText({ part: 'tower', label: '102', floors: 28, base_floors: 0, floors_source: 'rendering_estimate' })).toBe('102동 · 약 28층 (조감도로 어림)');
+    expect(massingPopupText({ part: 'tower', label: '103', floors: 35, base_floors: 0, floors_source: 'unknown' })).toBe('103동 · 약 35층 (층수 자료 없음)');
+    expect(massingPopupText({ part: 'tower', label: '104', floors: 20, base_floors: 2, floors_source: 'rendering_estimate' })).toBe('104동 · 약 22층 (조감도로 어림)');
   });
   it('지금 건물 3D와 같은 레이어 종류(fill-extrusion, 같은 조명), 계획 색 반투명 · 투명도 줄이기면 불투명, 바닥 테두리 실선', () => {
     const bld = buildingLayers('1168010100', null).find((l) => l.type === 'fill-extrusion')!;
@@ -81,7 +82,7 @@ describe('P60 계획 모형 화면 규칙', () => {
   });
   it('저장소: 실제 모형은 은마 하나(P60-2), 한양7차는 모형이 없어 육면체 그대로(LOD0)', () => {
     const ix = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'index.json'), 'utf8')) as { projects: { project: string; lod: number }[] };
-    expect(ix.projects.map((p) => [p.project, p.lod])).toEqual([['daechi-eunma', 1]]);
+    expect(ix.projects.map((p) => [p.project, p.lod])).toEqual([['daechi-eunma', 1.5]]); // P61-1 저층부·시설을 더해 LOD1.5
     expect(ix.projects.some((p) => p.project === 'apgujeong-6-1-hanyang7')).toBe(false);
   });
   it('카드 문구', () => {

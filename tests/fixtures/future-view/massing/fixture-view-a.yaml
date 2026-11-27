@@ -4,7 +4,7 @@ project: fixture-view-a
 status: draft
 confirmed: false
 lod: 1.5
-plan_stage: notice
+plan_stage: concept   # P61-1 화면 검사에서 "구상 단계" 줄을 보이려고(가상)
 traced_by: claude
 traced_on: 2026-11-27
 sources:
@@ -37,6 +37,7 @@ notice:
   source: null
 buildings:
   - id: "101"
+    label: "101"
     part: tower
     footprint_px: [[200, 200], [420, 200], [420, 320], [200, 320]]
     floors: 35
@@ -45,6 +46,7 @@ buildings:
     note: 층수 자료 없음 — 고시 최고층수로 통일
   # 십자형 평면(꼭짓점 12개)
   - id: "102"
+    label: "102"
     part: tower
     footprint_px: [[660, 200], [740, 200], [740, 260], [800, 260], [800, 340], [740, 340], [740, 400], [660, 400], [660, 340], [600, 340], [600, 260], [660, 260]]
     floors: 28
@@ -52,6 +54,7 @@ buildings:
     base_floors: 0
     note: 가상 조감도 101동 대비 약 0.8배
   - id: "103"
+    label: 커뮤니티
     part: podium
     footprint_px: [[560, 600], [1040, 600], [1040, 860], [560, 860]]
     floors: 2
@@ -61,6 +64,7 @@ buildings:
   - id: "104"
     part: tower
     footprint_px: [[660, 640], [880, 640], [880, 780], [660, 780]]
+    # P61-1: label 없음 — 화면에는 "동 번호 확인 전"
     floors: 20
     floors_source: rendering_estimate
     base_floors: 2

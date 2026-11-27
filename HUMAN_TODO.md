@@ -124,7 +124,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       ① 예외 범위가 "OA-1180, 수동 1회 수집, 저장소 단지 필지로 거름, verify·build는 네트워크 없음"이 맞는지 ② 화면 이용 조건 표기 "이용허락범위 제한 없음"이 원문 페이지와 같은지 ③ 표본 3개 단지 값을 원문과 대조.
       맞으면 `data-src/land-price/SOURCE.json`의 `verified: true`·`checked_on: YYYY-MM-DD`·`checked_by`와 `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(Claude에게 맡겨도 됨) → `npm run build:land-price` → `npm run check:land-price`.
       — 누가: 영현님 · 어디서: [docs/review/GATES.md H-60](docs/review/GATES.md) · 대략 25분(표본 대조 15분)
-- [ ] **H-61 계획 모형(동별 3D 추정 모형) 확인.** (P60 등록, 계획서 v5.3 · D225~D233) 은마 계획 모형(29동, LOD1)은 조합 공개 배치도·조감도를 보고 Claude가 만든 **추정 모형**이고(원본 그림은 배포하지 않음), 미리보기를 막는 관문이다.
+- [ ] **H-61 계획 모형(동별 3D 추정 모형) 확인.** (P60 등록, 계획서 v5.3 · D225~D233) 은마 계획 모형(탑 29동 + 저층부·시설 7, LOD1.5 — P61-1)은 조합 공개 배치도·조감도를 보고 Claude가 만든 **추정 모형**이고(원본 그림은 배포하지 않음), 미리보기를 막는 관문이다.
       ① 출처 권리(원본은 배포하지 않고 모양만 따라 그린 것이 괜찮은지) ② 겹쳐 보기: `npm run massing:overlay -- daechi-eunma` → docs/review/massing-overlay/daechi-eunma.html을 브라우저로 열어 동 위치·모양
       ③ 층수 출처(29동 모두 조감도 어림) ④ 고시 대조(최고 49층·183.0m·건폐율 50%·획지 222,152.3㎡) ⑤ 배치도 버전(배치도 5,850세대 / 고시 5,893세대).
       맞으면 `data-src/manual/massing/daechi-eunma.yaml`의 `status: confirmed`·`confirmed: true`·`checked_on`·`checked_by: 영현`(Claude에게 맡겨도 됨) → `npm run build:massing` → `npm run check:release -- --preview`.

@@ -2,20 +2,20 @@
   "projects": [
     {
       "project": "daechi-eunma",
-      "lod": 1,
+      "lod": 1.5,
       "plan_stage": "notice",
       "confirmed": false,
-      "building_count": 29,
+      "building_count": 36,
       "tower_count": 29,
       "max_floors": 49,
       "floors_by_source": {
         "notice": 0,
-        "rendering_estimate": 29,
+        "rendering_estimate": 36,
         "unknown": 0
       },
       "bbox": [
         127.062024,
-        37.495435,
+        37.494943,
         127.06832,
         37.499415
       ],

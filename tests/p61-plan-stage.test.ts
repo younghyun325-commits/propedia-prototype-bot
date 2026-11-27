@@ -54,7 +54,7 @@ describe('P61-1 계획 단계 필드', () => {
     expect(b.file.plan_stage).toBe('approved');
     expect(b.index.plan_stage).toBe('approved');
     expect(b.file.features[0]!.properties.label).toBe('101');
-    expect('label' in b.file.features[1]!.properties).toBe(false);
+    expect('label' in b.file.features[3]!.properties).toBe(false); // 가상 사업 104동은 label 없음
   });
   it('label이 비었거나 20자를 넘으면 형식 실패', () => {
     const r = raw() as { buildings: Record<string, unknown>[] };

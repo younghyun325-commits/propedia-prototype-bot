@@ -19,11 +19,11 @@ beforeAll(async () => {
 const facts = (x: unknown) => (x as { facts_for_ai: FactsForAiOut }).facts_for_ai;
 
 describe('P60-2 MCP plan_massing', () => {
-  it('은마 단지: 은마 사업 모형 있음(LOD1 · 29동 · 고시 최고 49층 · 조감도 어림 29 · 확인 전 · 출처)', () => {
+  it('은마 단지: 은마 사업 모형 있음(P61-1 LOD1.5 · 36동(탑 29) · 고시 최고 49층 · 조감도 어림 36 · 확인 전 · 출처)', () => {
     const pm = facts(getComplex(EUNMA, data)).plan_massing!;
     const e = pm.find((p) => p.project_id === 'daechi-eunma')!;
-    expect(e).toMatchObject({ available: true, lod: 1, building_count: 29, tower_count: 29, max_floors: 49, confirmed: false });
-    expect(e.floors_by_source).toEqual({ notice: 0, rendering_estimate: 29, unknown: 0 });
+    expect(e).toMatchObject({ available: true, lod: 1.5, plan_stage: 'notice', building_count: 36, tower_count: 29, max_floors: 49, confirmed: false });
+    expect(e.floors_by_source).toEqual({ notice: 0, rendering_estimate: 36, unknown: 0 });
     expect(e.sources.map((s) => s.title)).toContain('은마아파트 재건축 배치도');
   });
   it('좌표·바닥 모양·높이를 넣지 않는다', () => {

@@ -20,13 +20,16 @@ const zone = zonesOf(P).get('daechi-eunma')!;
 const built = buildMassing(y, { zone, existing: [] });
 
 describe('P60-2 은마 계획 모형', () => {
-  it('검사 실패 0(경고도 0), 29동 · 모두 탑 · 조감도 어림 · 최고 49층 이하', () => {
+  it('검사 실패 0(경고도 0), 탑 29동 + 저층부·시설 7(P61-1, LOD1.5) · 모두 조감도 어림 · 최고 49층 이하', () => {
     const probs = checkMassing(y, built, { zone, existing: [] });
     expect(probs).toEqual([]);
-    expect(y.buildings).toHaveLength(29);
-    expect(y.buildings.every((b) => b.part === 'tower' && b.floors_source === 'rendering_estimate' && b.floors <= 49 && b.floors_note)).toBe(true);
-    expect(y.buildings.filter((b) => b.floors === 49)).toHaveLength(16);
-    expect(y.lod).toBe(1);
+    const towers = y.buildings.filter((b) => b.part === 'tower');
+    expect(towers).toHaveLength(29);
+    expect(y.buildings.filter((b) => b.part !== 'tower')).toHaveLength(7);
+    expect(y.buildings.every((b) => b.floors_source === 'rendering_estimate' && b.floors <= 49 && b.floors_note)).toBe(true);
+    expect(towers.filter((b) => b.floors === 49)).toHaveLength(16);
+    expect(y.buildings.filter((b) => b.part !== 'tower').every((b) => b.floors <= 5 && (b.base_floors ?? 0) === 0)).toBe(true);
+    expect(y.lod).toBe(1.5);
     expect(y.confirmed).toBe(false);
   });
   it('D231 층 높이 = 183.0 ÷ 49(3.7347m), 최고층 동 높이 183.0m, 어떤 동도 183.5m를 넘지 않음', () => {
