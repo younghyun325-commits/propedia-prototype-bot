@@ -66,7 +66,8 @@ describe('P37 A-3 지금 사업 2곳 초안', () => {
       ['ilwon-daecheong-north-moatown', ['최고 층수(envelope.max_floors)']],
     ]);
     const out = JSON.parse(read('public/data/gangnam/future-projects.json')) as { counts: { projects: number; pending: number }; pending: { id: string; geometry_source: string }[] };
-    expect(out.counts).toMatchObject({ projects: 3, pending: 1 });
+    // P63-0 §5 개수는 검사 결과에서(위 ready 목록은 이 사업들의 상태를 보는 것이라 일부러 고정)
+    expect(out.counts).toMatchObject({ projects: v.ready.length, pending: v.pending.length });
     expect(out.pending.find((x) => x.id === 'ilwon-daecheong-north-moatown')?.geometry_source).toBe('existing-layer:propedia_projects');
   });
   it('등록함 고시는 저장소 기록(gosi.json 문서)과 번호·날짜·제목이 같다', () => {

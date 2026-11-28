@@ -5692,7 +5692,7 @@ async function main(): Promise<void> {
         if (out) fs.writeFileSync(out, Buffer.from(data, 'base64'));
         rows.push({ file, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
       };
-      const future = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; renderings: unknown[] }[] };
+      const future = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; renderings: { confirmed?: boolean }[] }[] };
       const withRend = future.projects.find((p) => p.renderings.length > 0) ?? null;
       const eunmaRend = future.projects.find((p) => p.id === 'daechi-eunma')?.renderings.length ?? 0;
       await step('P57 사업 카드 조감도', async () => {
@@ -5701,7 +5701,14 @@ async function main(): Promise<void> {
         await click('[data-testid="future-acc-renderings-head"]');
         const has = await waitFor('[data-testid="future-rendering"]', 5000);
         await evalJs(`document.querySelector('[data-testid="future-renderings"]')?.scrollIntoView({ block: 'center' }); true`);
-        await snap('p57-project-rendering-card-1280.png', `사업 카드(${withRend.id}) 조감도 섹션 — 출처 카드(확인 전)`, [...(ok ? [] : ['사업 카드가 열리지 않음']), ...(has ? [] : ['조감도 카드가 없음'])]);
+        // P63-0 §1-2 '확인 전' 배지 = 확인 전 기록 수(영현이 확인한 기록은 배지 없음)
+        const wantBadge = withRend.renderings.filter((r) => r.confirmed === false).length;
+        const gotBadge = await evalJs<number>(`document.querySelectorAll('[data-testid="future-renderings"] [data-testid="media-source-unconfirmed"]').length`);
+        await snap('p57-project-rendering-card-1280.png', `사업 카드(${withRend.id}) 조감도 섹션 — 출처 카드(확인 전 ${gotBadge}건 · 기록 기준 ${wantBadge}건)`, [
+          ...(ok ? [] : ['사업 카드가 열리지 않음']),
+          ...(has ? [] : ['조감도 카드가 없음']),
+          ...(gotBadge === wantBadge ? [] : [`'확인 전' 배지 ${gotBadge}건(기록 기준 ${wantBadge}건)`]),
+        ]);
       });
       await step('P57 은마 주변 사업 조감도', async () => {
         if (!eunmaRend) return void rows.push({ file: 'p57-complex-nearby-renderings-eunma-1280.png', note: '은마 "계획대로 되면" 안 "주변 사업 조감도"', problems: [], skipped: '은마 관련 사업 조감도 기록이 아직 없어 찍지 않음' });
@@ -5709,7 +5716,8 @@ async function main(): Promise<void> {
         await click('[data-testid="dash-sec-plan-head"]');
         const has = await waitFor('[data-testid="nearby-renderings"]', 8000);
         await evalJs(`document.querySelector('[data-testid="nearby-renderings"]')?.scrollIntoView({ block: 'center' }); true`);
-        await snap('p57-complex-nearby-renderings-eunma-1280.png', '은마 "계획대로 되면" 안 "주변 사업 조감도" — 구역 안·출처 카드(확인 전)', [...(ok ? [] : ['카드가 열리지 않음']), ...(has ? [] : ['주변 사업 조감도가 없음'])]);
+        const gotBadge = await evalJs<number>(`document.querySelectorAll('[data-testid="nearby-renderings"] [data-testid="media-source-unconfirmed"]').length`);
+        await snap('p57-complex-nearby-renderings-eunma-1280.png', `은마 "계획대로 되면" 안 "주변 사업 조감도" — 구역 안·출처 카드('확인 전' ${gotBadge}건)`, [...(ok ? [] : ['카드가 열리지 않음']), ...(has ? [] : ['주변 사업 조감도가 없음'])]);
       });
       await step('P57 평면도 버튼(검사용 가짜 기록)', async () => {
         floorplanFixture.body = JSON.stringify({

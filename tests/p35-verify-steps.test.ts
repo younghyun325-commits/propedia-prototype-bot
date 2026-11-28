@@ -42,12 +42,12 @@ describe('P35 A-1 테스트는 큰 건물 파일·GIS 원본을 읽지 않는다
 });
 
 describe('P35 A-1 verify 단계별 시간 표', () => {
-  it('단계 순서(줄바꿈 검사 먼저)', () => {
+  it('단계 순서(P63-0부터 MCP 묶음 확인 먼저, 그다음 줄바꿈 검사)', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toEqual([
+      'build:mcp --check', // P42 A-6 · P63-0 §6 맨 앞
       'check:eol',
       'lint',
       'test',
-      'build:mcp --check', // P42 A-6
       'build',
       'check:dist --strict',
       'check:secrets',

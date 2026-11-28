@@ -7,7 +7,7 @@ import { FUTURE_HEIGHT_BASES } from '../src/data/future';
 import { demolishCandidates, futureBuildingsGeojson, futureProjectsFile, heightOf, type ExistingBuilding } from '../scripts/future/build-core';
 import { FUTURE_OUT, runFutureBuild } from '../scripts/future/build';
 import { polygonsOf } from '../scripts/future/geo';
-import { futurePaths } from '../scripts/future/io';
+import { futurePaths, readValidateInput, todaySeoul } from '../scripts/future/io';
 import { validateFuture } from '../scripts/future/validate';
 import { FIXTURE_DIR, fixtureInput } from './helpers/futureFixture';
 import { GosiFileSchema } from '../src/data/gosi';
@@ -131,10 +131,12 @@ describe('P36 future:build(임시 폴더)', () => {
       // P38: 커밋된 gosi.json에는 등록함 고시 3건(DI-)이 붙어 있다. 등록함이 없는 이 임시 폴더에서는 그 3건만 빠지고 원래 10건은 그대로
       const after = GosiFileSchema.parse(JSON.parse(fs.readFileSync(FUTURE_OUT(root).gosi, 'utf8')));
       expect(after.documents).toEqual(GosiFileSchema.parse(JSON.parse(before)).documents.filter((d) => d.origin !== 'inbox'));
-      // 저장소에 커밋된 결과: P38부터 한양7차, P41-B부터 은마, P61-2부터 도곡개포한신(구역 도형)도 세우고 자료 대기 1곳(모아타운), 등록함 피드 3건
+      // 저장소에 커밋된 결과 = 지금 사업 파일을 검사한 결과(P63-0 §5 — 개수를 박지 않음. P61-2 기준 세움 3곳·자료 대기 1곳(모아타운)), 등록함 피드 3건
       const committed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).projects, 'utf8')) as { counts: unknown; projects: { id: string }[] };
-      expect(committed).toMatchObject({ counts: { projects: 3, pending: 1 } });
-      expect(committed.projects.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);
+      const repo = validateFuture(readValidateInput(futurePaths(process.cwd()), todaySeoul(), { buildings: false }));
+      expect(committed).toMatchObject({ counts: { projects: repo.ready.length, pending: repo.pending.length } });
+      expect(committed.projects.map((x) => x.id)).toEqual(repo.ready.map((x) => x.id));
+      expect(repo.ready.length).toBeGreaterThanOrEqual(2);
       const feed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).inboxFeed, 'utf8')) as { items: unknown[] };
       expect(feed.items).toHaveLength(3);
     } finally {

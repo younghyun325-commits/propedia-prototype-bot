@@ -41,6 +41,9 @@ export function readBundleStamp(code: string): { hash: string; inputs: string[] 
   return { hash: h.slice(HASH_PREFIX.length).trim(), inputs: i.slice(INPUTS_PREFIX.length).split(',').filter(Boolean) };
 }
 
+/** P63-0 §6 묶음이 오래됐을 때 알림(verify 맨 앞 단계가 이 글로 멈춘다 — 자동으로 다시 묶지 않음) */
+export const MCP_STALE_MESSAGE = 'MCP 묶음이 오래됐어요. npm run build:mcp를 먼저 돌려 주세요.';
+
 /** P42g 묶음 버전 = 원본 해시 앞 12자리(커밋 해시는 묶음을 커밋할 때마다 바뀌어 --check가 늘 달라지므로 쓰지 않음) */
 export const bundleVersionOf = (hash: string): string => hash.slice(0, 12);
 export const BUNDLE_VERSION_DEFINE = '__MCP_BUNDLE_VERSION__';
@@ -94,7 +97,7 @@ if (invokedDirectly) {
       const kb = (Buffer.byteLength(code) / 1024).toFixed(1);
       if (check) {
         if (cur !== code) {
-          console.error(`build:mcp --check: ${MCP_BUNDLE_OUT}가 지금 코드로 묶은 결과와 달라요. npm run build:mcp를 돌려 주세요.`);
+          console.error(`${MCP_STALE_MESSAGE} (${MCP_BUNDLE_OUT}가 지금 코드로 묶은 결과와 달라요)`);
           process.exit(1);
         }
         console.log(`build:mcp --check 통과: ${MCP_BUNDLE_OUT} ${kb}KB, 묶은 파일 ${inputs.length}개`);

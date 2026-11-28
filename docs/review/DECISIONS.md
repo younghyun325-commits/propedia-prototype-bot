@@ -2274,3 +2274,17 @@ lon·lat NaN, `noLocation: true` — 지도 그리기·이동·통학구역 쪽�
 영현이 직접 넣는 옛 기록·등록 도우미 기록(`added_by: younghyun`, `confirmed: true`)은 넣은 사람이 곧 확인한 사람이라 두 칸을 요구하지 않는다 — 지시의 "도우미는 false로만 쓴다"는 실제 코드와 달라(도우미는 영현 기록을 씀) 도우미는 바꾸지 않았다.
 은마 기록 `r-daechi-eunma-1`: 영현이 바꾼 `confirmed: true` + `confirmed_by: 영현` + `checked_on: 2026-11-28`(P61-2 시작 2026-11-28에 이미 바뀌어 있었음 — 파일 수정 시각은 P61-2 작업 중 stash로 다시 쓰여 원래 시각을 알 수 없어 그날로).
 화면 출처 카드(SourceCard)·MCP `facts_for_ai.media.nearby_renderings[].confirmed`는 이미 이 값을 따라 '확인 전'을 숨긴다(바꾼 코드 없음).
+
+## D243 공개 리허설(release:rehearse)은 verify에 넣지 않는다 (P63-0)
+
+**상태: 확정(2026-11-28, 지시 P63-0 §6 "D+2")**
+
+**내용**: `npm run release:rehearse`(scripts/review/rehearse.ts)는 운영 주소에 요청하고(basemap:check·mcp:check-remote·응답 헤더) 수 분이 걸려 verify(네트워크 0)에 넣지 않는다. 배포·설정 변경은 하지 않고 결과를 docs/review/RELEASE_REHEARSAL.md 한 장에 쓴다(되돌리는 방법 포함, 실행하지 않음).
+함께: verify 맨 앞 단계를 `build:mcp --check`로 옮겨, 묶음이 오래됐으면 테스트를 기다리지 않고 "MCP 묶음이 오래됐어요. npm run build:mcp를 먼저 돌려 주세요."로 멈춘다(자동으로 다시 묶지 않음 — P62 첫 verify 3번 실패의 까닭).
+
+## D244 한양7차는 확정 고시와 동 배치도가 올 때까지 육면체(LOD0) (P63-0)
+
+**상태: 확정(2026-11-28, 지시 P63-0 §7-3 "D+3" — P61-2 권고 ①을 기본값으로)**
+
+**내용**: 한양7차 저장소 값(527번지 일대·22,123.6㎡·264.9%·49층·268세대)은 공람 공고 제2026-2347호 값과 같고(P61-2-check.md 2절), 공고 첨부에 동 배치도가 없다. 확정 고시와 동 배치도가 오기 전에는 계획 모형을 만들지 않는다.
+공고 원문 PDF를 강남구 공식 사이트에서 받아 넣는 것은 선택(낮은 우선순위, YOUNGHYUN_TODO).

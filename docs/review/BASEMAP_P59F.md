@@ -4,7 +4,7 @@
 
 | 캡처 | 장면 | 결과 |
 |---|---|---|
-| p59f/p59f-basemap-html-1280.png | 구 전체 · 배경 타일 57장 모두 200 text/html: 안내 1번 · 동 배지 14 | 통과 |
+| p59f/p59f-basemap-html-1280.png | 구 전체 · 배경 타일 56장 모두 200 text/html: 안내 1번 · 동 배지 14 | 통과 |
 | p59f/p59f-basemap-html-390.png | 구 전체 · 배경 타일 47장 모두 200 text/html: 안내 1번 · 동 배지 14 | 통과 |
 | p59f/p59f-basemap-html-card-1280.png | 대치동 · 은마 카드 · 안내 1번 | 통과 |
 

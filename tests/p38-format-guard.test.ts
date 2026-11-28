@@ -30,10 +30,11 @@ describe('P38 A-3 package.json 형식', () => {
 describe('P38 A-2 verify 시간 표', () => {
   it('9단계(P42 build:mcp --check 더함) 모두 이름이 있고, 표에 단계마다 한 줄 + 합계', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toEqual([
+      // P63-0 §6 MCP 묶음 확인이 맨 앞
+      'build:mcp --check',
       'check:eol',
       'lint',
       'test',
-      'build:mcp --check',
       'build',
       'check:dist --strict',
       'check:secrets',

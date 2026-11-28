@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { installFetch } from './helpers/smokeHarness';
 import { countsReady, groupChipIds, lensOn, moreChipIds, renderLens, resetWithPurpose } from './helpers/p55Lens';
+import { insideZoneCount, officetelCount } from './helpers/dataCounts';
 import { TYPE_LENS_COPY as C } from '../src/lib/typeLensCopy';
 import { TYPE_LENS_IDS } from '../src/engine/typeLens';
 import { setPurposeWithPreselect } from '../src/lib/purposeStore';
@@ -27,9 +28,9 @@ describe('P55 목적별 유형 묶음', () => {
     expect(groupChipIds()).toEqual(['outside_land_permit', 'in_redevelopment', 'officetel_only']);
     expect(screen.queryByTestId('lens-more')).toBeNull();
     await countsReady();
-    expect(screen.getByTestId('lens-count-officetel_only').textContent).toBe(C.count(218));
-    // P61-2 도곡개포한신 구역이 그려져 정비사업 진행 단지 2 → 3곳(은마·한양7차·도곡개포한신)
-    expect(screen.getByTestId('lens-count-in_redevelopment').textContent).toBe(C.count(3));
+    // P63-0 §5 개수를 박지 않음 — 오피스텔 단지 수(P61-2 기준 218), 계획 사업 구역 안 대표점 단지 수(P61-2 기준 3: 은마·한양7차·도곡개포한신)
+    expect(screen.getByTestId('lens-count-officetel_only').textContent).toBe(C.count(officetelCount()));
+    expect(screen.getByTestId('lens-count-in_redevelopment').textContent).toBe(C.count(insideZoneCount()));
     expect(screen.getByTestId('auction-card')).toBeInTheDocument();
   });
   it('갈아타기: 정비사업 하나, 나머지 둘은 더 보기', async () => {

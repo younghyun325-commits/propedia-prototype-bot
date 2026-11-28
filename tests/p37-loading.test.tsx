@@ -12,6 +12,7 @@ import FutureLayer from '../src/features/map/future/FutureLayer';
 import { futureRequestLog, loadFutureBuildings, loadFutureProjects, resetFutureCache } from '../src/features/map/future/loader';
 import { FUTURE_LAYERS, FUTURE_SOURCE, FUTURE_URLS } from '../src/features/map/future/ids';
 import { drawableProjects } from '../src/features/map/future/model';
+import { drawnProjectIds } from './helpers/dataCounts';
 
 const OUT = path.join(process.cwd(), 'tests', 'fixtures', 'future-view', 'out');
 const PROJECTS = JSON.parse(fs.readFileSync(path.join(OUT, 'future-projects.fixture.json'), 'utf8'));
@@ -70,8 +71,9 @@ describe('P37 B-1 불러오기(순수)', () => {
   });
   it('그릴 사업이 없으면 상태 none — MapView는 이때 레이어 묶음·도형 파일을 받지 않는다(P38: 실제 자료는 한양7차 1건, P41-B부터 은마까지 2건을 그린다)', () => {
     const real = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8'));
-    // P61-2 도곡개포한신도 구역 도형이 들어가 세움
-    expect(drawableProjects(real).map((p) => p.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);
+    // P63-0 §5 사업 수를 박지 않음 — 결과 파일의 권리 보류 아닌 사업(P61-2 기준 3곳: 한양7차·은마·도곡개포한신)
+    expect(drawableProjects(real).map((p) => p.id)).toEqual(drawnProjectIds(real));
+    expect(drawnProjectIds(real).length).toBeGreaterThanOrEqual(2);
     expect(drawableProjects({ ...real, projects: [] })).toEqual([]);
     const src = fs.readFileSync(path.join(process.cwd(), 'src', 'features', 'map', 'map', 'MapView.tsx'), 'utf8');
     expect(src).toMatch(/map\.once\('idle', \(\) => \{\s*void loadFutureProjects\(\)/);

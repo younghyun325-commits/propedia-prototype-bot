@@ -909,6 +909,10 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   점검 기록 docs/plan/P61-2-check.md, 화면 검사 `REVIEW_ONLY=p612` → docs/review/MASSING_P61_2.md·docs/screens/p61-2/(겹쳐 보기 캡처는 git 제외).
 - (P63-0, D242, 지시 docs/plan/briefs/P63-0.md) **조감도·평면도 영현 확인 = `confirmed: true` + `confirmed_by: 영현` + `checked_on`(오늘 이후 실패)** — Claude가 넣은 기록(added_by: claude)에 적용, 규칙 한 곳 scripts/media/confirm.ts
   (P57 D199 "Claude 기록은 false여야 함"을 바꿈). 영현 기록·등록 도우미 기록(younghyun·true)은 그대로. 확인되면 카드·MCP '확인 전'이 사라진다(SourceCard·nearby_renderings가 이미 confirmed를 따름).
+- (P63-0) **관문 확인표 `npm run list:gate-sheets` → docs/review/gates/**(scripts/review/gateSheets.ts, 네트워크 없음·verify 밖, 테스트가 커밋된 표 = 지금 입력으로 만든 글) — YOUNGHYUN_TODO가 관문마다 표로 연결(`GATE_SHEET`).
+  '확인 전' 배지 전수는 docs/review/BADGE_INVENTORY.md(관문별 시험 tests/p63-badges*). **H-60 배지는 SOURCE.json `verified`와 `LAND_PRICE_VERIFIED` 상수를 함께 바꿔야 사라진다.**
+  **verify 첫 단계 = `build:mcp --check`**(묶음이 오래됐으면 "MCP 묶음이 오래됐어요. npm run build:mcp를 먼저 돌려 주세요."로 바로 멈춤, 자동으로 다시 묶지 않음). `npm run release:rehearse`(D243, verify 밖, 배포·설정 변경 없음) → docs/review/RELEASE_REHEARSAL.md.
+  자료 따라 바뀌는 개수는 테스트에 박지 말고 tests/helpers/dataCounts.ts에서(docs/review/HARDCODED_COUNTS.md — 남긴 곳 목록). 한양7차는 확정 고시·동 배치도가 올 때까지 LOD0(D244).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -2406,3 +2410,10 @@ basemap:check K1만(WMS 3종 incorrect_key), 브이월드 요청 4회. 문서: A
 층 높이 3.4694m, plan_stage unknown), 층수 출처 site_plan, 그리는 사업 2 → 3, 1km 안 사업 있는 단지 198 → 287, 정비사업 칩 2 → 3곳, 기본 신호등 기준값 그대로, 숨겨 두었던 조감도 보임, H-61 사업별 줄, 화면 검사 p612(9건 통과, 끌기 줌 15·16 계획 켬 16.68ms).
 커밋 ②: 은마 고시 5개 값 시보와 같음, 출처 주소·인쇄 쪽, 2026-80호 영향 없음(D241 — 동 번호 "확인 전" 유지), 한양7차 값 모두 같음(선택지 ① 권장), 두 단지 지번은 저장소에 347-5·447-16 없음 → override 없음(커밋 ③ 없음), 점검 기록 docs/plan/P61-2-check.md.
 테스트 463 → 464파일/3,774(1 건너뜀), 새·고친 테스트 30번 반복 실패 0, verify 194.5·199.9·202.5초(평균 199.0 — P62 186.6 대비 +6.6%, 부하 1.1~2.3코어), size:compare 첫 화면 내용 같음, bundleVersion 03c6a0459475 → a25cafda9e0d, check:release --preview 7/23 그대로(H-61 대상 2곳). 편집 규칙 위반 0.
+
+**2026-11-28 · P63-0** — 관문 확인 검사 바로잡기 + 공개 준비 사전 작업. 지시 docs/plan/briefs/P63-0.md(저장본 §1-5에서 키 앞글자는 뺌). 시작 9488be6(네 브랜치 같음), 작업 트리에 영현 변경 1줄(은마 조감도 confirmed: true).
+커밋 ⓪ 825bb24(운영 반영): D242 확인 규칙(confirmed_by: 영현 + checked_on, scripts/media/confirm.ts — 조감도·평면도 공용), 은마 기록에 확인 기록(2026-11-28), 카드·MCP media.confirmed true 확인. 막는 관문 7/23 그대로(H-59는 공개 관문 아님).
+§1-5 WMS: /api/map-config·/api/wms = VWORLD_WMTS_KEY(+ VWORLD_DOMAIN, 운영 domain-source env), Referer 없음(api/_lib/wmsRelay.ts 93줄) — 코드 그대로, 키 비교는 영현(gates/H-07.md).
+커밋 ① 5387f77: 관문 확인표 7개(list:gate-sheets, H-57 39문장). 커밋 ② cae9f8a: 배지 전수 19종·관문별 시험(H-60은 상수와 함께), 문구(단정 표현 0, 면책 초안만)·보안(키 값 0, 시험용 UUID 1)·외부 요청(브이월드 WMTS만, CSP 없음).
+커밋 ③: 하드코딩 112곳·5파일 고침, release:rehearse(D243), verify 첫 단계 묶음 확인, 한양7차 LOD0(D244), 계획 문서 P63-0/P63/P64·H-58 표기.
+테스트 3,798 + 1 건너뜀, 새 파일 6개 30번 반복 실패 0, review:screens 710 · 0 · 0, verify 부하 낮음 189.4·186.7·192.0(평균 189.4)·부하 높음 216.9·커밋 ③ 직전 203.6초(1.8코어), size:compare 첫 화면 내용 같음, p59f-decisions 재현 안 됨. 편집 규칙 위반 0.

@@ -37,8 +37,8 @@ describe('P42 A-6 묶음 해시', () => {
     expect(crlf).toBe(stamp.hash);
   });
 
-  it('verify에 build:mcp --check 단계가 test 다음에 있다', () => {
+  it('verify에 build:mcp --check 단계가 있다(P63-0 §6부터 맨 앞 — 묶음이 오래됐으면 테스트 전에 멈춤)', () => {
     const names = VERIFY_STEPS.map((s) => s.name);
-    expect(names.indexOf('build:mcp --check')).toBe(names.indexOf('test') + 1);
+    expect(names.indexOf('build:mcp --check')).toBe(0);
   });
 });
