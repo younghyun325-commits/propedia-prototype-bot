@@ -15,11 +15,10 @@ export const DONG_FOLLOW = { minZoom: 14, settleMs: 800, noticeMs: 2000 } as con
 export const CARD_KINDS: readonly string[] = ['cx', 'apt']
 
 /**
- * planView = "계획대로 지어지면" 보기 — 그동안은 따라가지 않는다(§5-6 계획 보기 규칙 그대로: 화면 검사에서 동이 바뀌면
- * 계획 모형·육면체가 사라지는 것을 찾음 — REPORT_P63-1.md §5, 원인 확인은 P63 본작업).
+ * P63-2 결정 B: "계획대로 지어지면" 보기에서도 따라간다(P63-1에서 막았던 것을 풂 — 계획 모형은 동과 관계없이 화면에 들어온 사업을 그린다).
  */
-export function followTarget(p: { zoom: number | null; centerBjd: string | null; scopeBjd: string | null; cardOpen: boolean; planView?: boolean }): string | null {
-  if (p.cardOpen || p.planView) return null
+export function followTarget(p: { zoom: number | null; centerBjd: string | null; scopeBjd: string | null; cardOpen: boolean }): string | null {
+  if (p.cardOpen) return null
   if ((p.zoom ?? 0) < DONG_FOLLOW.minZoom) return null
   if (!p.centerBjd || p.centerBjd === p.scopeBjd) return null
   return p.centerBjd

@@ -33,7 +33,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -123,8 +123,10 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'TRANSIT_P62.md': ['p62'],
   // P63-1: 필지 세 경우·공식 참고 WMS·서울시 두 레이어·동 따라가기·3D 바로 켜기·연차 배지·끌기 시간
   'SCREEN_P63_1.md': ['p631'],
-  // P63-1 결정 J: CSP(보고만) 위반 모음(전체 실행·p631)
-  'CSP_P63_1.md': ['p631'],
+  // P63-1 결정 J: CSP(보고만) 위반 모음(전체 실행·p631·p632)
+  'CSP_P63_1.md': ['p631', 'p632'],
+  // P63-2: 계획 보기 중 동 바꾸기(누름·따라가기 × 2D·3D × 은마·도곡)·면책 문구 자리·공개 전 기준 화면(docs/screens/p63/)
+  'SCREEN_P63_2.md': ['p632'],
 };
 
 // ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────
