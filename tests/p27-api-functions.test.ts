@@ -92,7 +92,24 @@ describe('P27 서버 함수 형식', () => {
         pa: [number, string];
       };
       expect(r.defaults).toEqual(['undefined', 'undefined']);
-      expect(r.mc).toEqual([200, 'application/json; charset=utf-8', { basemap: { key: null, configured: false } }]);
+      // P63-1 §1-2: vworld_status(참·거짓 + 링크 기준 주소, 값 없음)를 더했다
+      expect(r.mc).toEqual([
+        200,
+        'application/json; charset=utf-8',
+        {
+          basemap: { key: null, configured: false },
+          vworld_status: {
+            vworld_domain_set: false,
+            vworld_domain_matches_origin: false,
+            vworld_domain_has_scheme: false,
+            vworld_keys_same: false,
+            public_origin_set: false,
+            request_mode: 'a',
+            public_origin: 'https://propedia-prototype-mcp.vercel.app',
+            public_origin_source: 'default',
+          },
+        },
+      ]);
       expect(r.pa).toEqual([400, 'application/json; charset=utf-8']);
     } finally {
       fs.rmSync(out, { recursive: true, force: true });

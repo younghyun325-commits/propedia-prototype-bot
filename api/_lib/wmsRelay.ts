@@ -11,6 +11,7 @@ import { buildVworldWmsUrl, checkWmsRequest, type WmsRejectReason } from './wmsG
 import { serverHeaders, serverRegion, upstreamHeaders, upstreamHint, type UpstreamDiag } from './upstreamDiag.js';
 import { domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
 import { attemptsHeader, retryIncorrectKey, type RetryClock } from './upstreamRetry.js';
+import { vworldAuth } from './vworldRequest.js';
 
 export const WMS_PATH = '/api/wms';
 /** 브이월드 요청 시간 제한(필지 조회 전체 시간 제한과 같은 8초 — parcelAt.ts TOTAL_TIMEOUT_MS) */
@@ -29,7 +30,8 @@ export interface WmsFetchResponse {
   headers: { get(name: string): string | null };
   arrayBuffer(): Promise<ArrayBuffer>;
 }
-export type WmsFetch = (url: string, init: { signal: AbortSignal }) => Promise<WmsFetchResponse>;
+/** (P63-1 결정 B) headers = 등록 주소를 알리는 머리글(vworldRequest.ts — 방식에 따라 비어 있음) */
+export type WmsFetch = (url: string, init: { signal: AbortSignal; headers?: Record<string, string> }) => Promise<WmsFetchResponse>;
 
 export interface WmsDeps {
   fetch: WmsFetch;
@@ -85,12 +87,14 @@ export function createWmsHandler(deps: WmsDeps) {
       const key = (deps.key() ?? '').trim();
       // 키가 없으면 브이월드를 부르지 않는다(upstream-status skipped)
       if (!key) return fail(g.layer, 'incorrect_key', { status: 'skipped', type: 'none', hint: 'incorrect_key' });
-      const url = buildVworldWmsUrl(g, key, resolveVworldDomain(deps.domain()).domain);
+      const auth = vworldAuth(resolveVworldDomain(deps.domain()).domain);
+      const url = buildVworldWmsUrl(g, key, auth.domain, auth);
       // 한 번 부르기(성공 그림 또는 실패 진단). 실패를 바로 502로 만들지 않고 재시도 판정에 넘긴다
       type Once = { ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; reason: WmsUpstreamReason; d: UpstreamDiag };
       const once = async (remainingMs: number): Promise<Once> => {
         try {
-          const r = await deps.fetch(url, { signal: AbortSignal.timeout(Math.max(1, remainingMs)) });
+          const init = { signal: AbortSignal.timeout(Math.max(1, remainingMs)), ...(Object.keys(auth.headers).length ? { headers: auth.headers } : {}) };
+          const r = await deps.fetch(url, init);
           const body = new Uint8Array(await r.arrayBuffer());
           const rawCt = r.headers.get('content-type');
           const ct = (rawCt ?? '').toLowerCase();

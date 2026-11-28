@@ -12,6 +12,7 @@
  */
 import { serverHeaders, serverRegion, upstreamHeaders, type UpstreamDiag } from './upstreamDiag.js';
 import { cleanEnv, domainSourceHeaders, resolveVworldDomain } from './vworldDomain.js';
+import { vworldAuth } from './vworldRequest.js';
 import { attemptsHeader, retryIncorrectKey, type RetryClock } from './upstreamRetry.js';
 import {
   GANGNAM_BJD,
@@ -167,7 +168,9 @@ export function createParcelAtHandler(deps: ParcelAtDeps) {
 
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
     // domain = 키에 등록한 서비스 URL(VWORLD_DOMAIN, 없으면 운영 주소) — P52 D175 WMS 중계와 같은 함수(api/_lib/vworldDomain.ts)
-    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: dom.domain, signal: deadline };
+    // P63-1 결정 B: domain 값 모양·머리글은 WMS와 같은 공용 함수(api/_lib/vworldRequest.ts)
+    const auth = vworldAuth(dom.domain);
+    const vctx = { fetch: deps.fetch, key: cleanEnv(deps.key()), domain: auth.domain, signal: deadline, headers: auth.headers };
     const lookup = async (): Promise<ParcelResult> => {
       try {
         return c.kind === 'pnu' ? await parcelByPnu(c.pnu, vctx, allowed) : await parcelAt(c.lat, c.lon, vctx, allowed);

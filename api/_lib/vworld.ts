@@ -40,13 +40,13 @@ export type Params = Record<string, string | number>;
  */
 export type FetchMeta = { status?: UpstreamStatus; type?: string; hint?: UpstreamHint };
 /** fetch(url, params, signal, meta) → JSON. 테스트는 저장 응답으로 바꿔 끼운다(meta는 채우지 않아도 된다) */
-export type Fetcher = (url: string, params: Params, signal?: AbortSignal, meta?: FetchMeta) => Promise<unknown>;
+export type Fetcher = (url: string, params: Params, signal?: AbortSignal, meta?: FetchMeta, headers?: Record<string, string>) => Promise<unknown>;
 
 /** 요청 하나 시간 제한(원본 TIMEOUT 4초)과 재시도(원본 1회) */
 export const REQUEST_TIMEOUT_MS = 4000;
 export const REQUEST_RETRIES = 1;
 
-export const httpFetcher: Fetcher = async (url, params, signal, meta) => {
+export const httpFetcher: Fetcher = async (url, params, signal, meta, headers) => {
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   let last = 'unknown';
   const note = (m: FetchMeta) => {
@@ -59,7 +59,7 @@ export const httpFetcher: Fetcher = async (url, params, signal, meta) => {
     }
     const sigs = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(signal ? [signal] : [])];
     try {
-      const r = await fetch(`${url}?${q.toString()}`, { signal: AbortSignal.any(sigs) });
+      const r = await fetch(`${url}?${q.toString()}`, { signal: AbortSignal.any(sigs), ...(headers && Object.keys(headers).length ? { headers } : {}) });
       // 본문은 글로 읽어 JSON으로 바꾼다(실패하면 앞부분 단어만 진단에 씀, 본문은 버림)
       const text = await r.text().catch(() => '');
       note({ status: r.status, type: r.headers.get('content-type') ?? '', hint: upstreamHint(text) });
@@ -163,7 +163,8 @@ function parcelResult(status: ParcelStatus, note: string | null, kw: Partial<Par
 
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 
-export type VworldCtx = { fetch: Fetcher; key: string; domain: string; signal?: AbortSignal };
+/** headers = (P63-1 결정 B) 등록 주소를 알리는 머리글(vworldRequest.ts, 방식에 따라 비어 있음) */
+export type VworldCtx = { fetch: Fetcher; key: string; domain: string; signal?: AbortSignal; headers?: Record<string, string> };
 
 async function parcelQuery(
   filter: Params,
@@ -183,6 +184,7 @@ async function parcelQuery(
       },
       ctx.signal,
       meta,
+      ctx.headers,
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -278,7 +280,7 @@ type Errors = Record<string, string>;
 async function call(op: string, ctx: VworldCtx, errors: Errors, kw: Params): Promise<Record<string, unknown>[] | null> {
   let j: unknown;
   try {
-    j = await ctx.fetch(`${NED}/${op}`, { key: ctx.key, domain: ctx.domain, format: 'json', ...kw }, ctx.signal);
+    j = await ctx.fetch(`${NED}/${op}`, { key: ctx.key, domain: ctx.domain, format: 'json', ...kw }, ctx.signal, undefined, ctx.headers);
   } catch (e) {
     errors[op] = e instanceof Error ? e.message : String(e);
     return null;

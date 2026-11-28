@@ -138,7 +138,43 @@ export async function checkBasemap(base, fetchFn = fetch) {
   // 5) P51R WMS 3종: 이 사이트의 그림 전달 함수 /api/wms로 그림 1장씩 + 거절 시험 3가지(키는 서버만 — 이 스크립트는 키를 쓰지 않는다)
   const wms = await checkWms(origin, fetchFn);
   rows.push(...wms);
-  return { rows, verdict: verdict(origin, config, tile), view3d: d3, wms };
+  // 6) P63-1 §1-4 필지 조회 1건(서버 함수 /api/parcel-at — WMS와 같은 브이월드 서버 요청)
+  const parcel = await checkParcel(origin, fetchFn);
+  rows.push(parcel);
+  return { rows, verdict: withServerTodo(verdict(origin, config, tile), wms, parcel), view3d: d3, wms, parcel };
+}
+
+/** P63-1 §1-4 은마 일대 한 점(필지 조회 함수가 받는 lon·lat만) */
+export const PARCEL_CHECK_POINT = { lon: '127.0637', lat: '37.4992' };
+
+export async function checkParcel(origin, fetchFn = fetch) {
+  try {
+    const r = await fetchFn(`${origin}/api/parcel-at?${new URLSearchParams(PARCEL_CHECK_POINT)}`);
+    const j = await r.json().catch(() => null);
+    const st = typeof j?.status === 'string' ? j.status : '';
+    const ok = r.ok && (st === 'ok' || st === 'not_found');
+    const diag = ['region', 'upstream-status', 'upstream-hint', 'upstream-attempts']
+      .map((k) => [k, r.headers.get(`x-propedia-${k}`)])
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' ');
+    return { step: '필지 조회', ok, detail: `HTTP ${r.status} · status=${st || '없음'}${diag ? ` · ${diag}` : ''}`, why: ok ? '' : '서버의 브이월드 필지 요청이 실패했어요', verdict: ok ? '통과' : '실패' };
+  } catch (e) {
+    return { step: '필지 조회', ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/parcel-at에 닿지 못했어요', verdict: '실패' };
+  }
+}
+
+/**
+ * P63-1 §1-4 배경 지도가 정상이어도 WMS·필지가 실패하면 "할 일 없음"으로 끝내지 않는다.
+ * (WMTS는 브라우저가 직접, WMS·필지는 서버가 브이월드를 부른다 — 서로 다른 길)
+ */
+export function withServerTodo(v, wms, parcel) {
+  const failWms = (wms ?? []).filter((w) => !w.reject && !w.ok).map((w) => w.step.replace('WMS ', ''));
+  const failParcel = parcel && !parcel.ok;
+  if (!failWms.length && !failParcel) return v;
+  const what = [...(failWms.length ? [`WMS ${failWms.join('·')}`] : []), ...(failParcel ? ['필지 조회'] : [])].join(', ');
+  const todo = `서버 요청(${what})이 실패해요: /api/map-config의 vworld_status 값(도메인 설정·주소 일치)과 브이월드 인증키 관리의 서비스 URL·활용 API를 확인(REPORT_P63-1.md §1)`;
+  return { ...v, serverFailed: true, todo: v.cause === '정상' ? todo : `${v.todo} · 그리고 ${todo}` };
 }
 
 /** P51 WMS 3종(레이어 이름은 src/features/map/map/wmsLayers.ts와 같음) */
@@ -274,14 +310,15 @@ if (invokedDirectly) {
     process.exit(2);
   }
   checkBasemap(base)
-    .then(({ rows, verdict: v, view3d, wms }) => {
+    .then(({ rows, verdict: v, view3d, wms, parcel }) => {
       console.log(`basemap:check ${base}\n`);
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
       console.log(`3D 버튼: ${view3d.ok ? '켜질 조건이에요' : `${view3d.hold ? '보류' : '실패'} — 비활성(준비 중 안내) · ${view3d.why}`} (배경 지도 판정과 따로)`);
       console.log(`WMS 3종(/api/wms): ${wms.filter((w) => !w.reject).map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}`).join(' · ')} · 거절 시험 ${wms.filter((w) => w.reject && w.ok).length}/${wms.filter((w) => w.reject).length} (배경 지도 판정과 따로)`);
-      process.exit(v.cause === '정상' ? 0 : 1);
+      console.log(`필지 조회: ${parcel.ok ? '통과' : '실패'} · ${parcel.detail}`);
+      process.exit(v.cause === '정상' && !v.serverFailed ? 0 : 1);
     })
     .catch((e) => {
       console.error(`실행 불가: ${e?.message ?? e}`);

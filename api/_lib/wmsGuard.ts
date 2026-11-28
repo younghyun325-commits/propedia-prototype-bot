@@ -9,7 +9,9 @@
  * - 크기: 256×256 또는 512×512만. 형식은 서버가 늘 image/png로 요청한다(받은 값을 쓰지 않음).
  * - 확대: bbox 폭으로 줌을 계산해 레이어 최소 줌(D151)보다 작으면 거절(too_far_out).
  * - 그 밖의 쿼리 칸은 무시하고, 브이월드 주소는 서버가 직접 조립한다(전달받은 주소를 부르지 않음).
+ * - (P63-1 결정 B) domain 칸 이름·값 모양은 vworldRequest.ts 한 곳(필지 조회와 같은 방식).
  */
+import { vworldAuth, type VworldAuth } from './vworldRequest.js';
 
 /** 허용 레이어 = 브이월드 WMS 레이어 이름 → 보이는 최소 줌(D151, wmsLayers.ts WMS_LAYER_STYLE과 같음) */
 export const WMS_ALLOWED_LAYERS: Readonly<Record<string, number>> = {
@@ -87,8 +89,9 @@ export function checkWmsRequest(params: URLSearchParams): WmsGuardResult {
 export const VWORLD_WMS_URL = 'https://api.vworld.kr/req/wms';
 
 /** 브이월드 주소를 서버가 직접 조립(검사를 통과한 값 + 서버의 키·도메인만) */
-export function buildVworldWmsUrl(req: WmsRequestOk, key: string, domain: string): string {
-  const q = new URLSearchParams({
+export function buildVworldWmsUrl(req: WmsRequestOk, key: string, domain: string, auth?: VworldAuth): string {
+  const a = auth ?? vworldAuth(domain);
+  const entries: [string, string][] = Object.entries({
     SERVICE: 'WMS',
     REQUEST: 'GetMap',
     VERSION: '1.3.0',
@@ -101,7 +104,9 @@ export function buildVworldWmsUrl(req: WmsRequestOk, key: string, domain: string
     FORMAT: 'image/png',
     TRANSPARENT: 'TRUE',
     KEY: key,
-    DOMAIN: domain,
   });
+  entries.push([a.wmsDomainParam, a.domain]);
+  // P63-1 결정 B: 방식 f는 칸 이름을 모두 소문자(2D 데이터 API 사양처럼)
+  const q = new URLSearchParams(a.wmsLowerAll ? entries.map(([k, v]) => [k.toLowerCase(), v]) : entries);
   return `${VWORLD_WMS_URL}?${q.toString()}`;
 }
