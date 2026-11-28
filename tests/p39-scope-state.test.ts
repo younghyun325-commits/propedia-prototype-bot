@@ -69,11 +69,12 @@ describe('P39 C-1 범위 상태', () => {
     expect(followSelectionIn3d(DAECHI)).toBe(true);
     expect(currentScope()).toEqual(scopeOf(DAECHI));
   });
-  it('구 전체로 나가면 3D를 끈다(화면 설정은 그대로)', () => {
+  // P63-1 결정 F: 구 전체로 나가도 3D를 끄지 않는다(옛 P39 C-3 규칙을 없앰)
+  it('구 전체로 나가도 3D 그대로', () => {
     enterDong(YEOKSAM);
     useMapStore.setState({ view: '3d' });
     exitToGu();
-    expect(useMapStore.getState().view).toBeNull();
+    expect(useMapStore.getState().view).toBe('3d');
   });
   it('주소 쓰기는 대시보드가 켤 때만: 동 들어가기 push, 들어올 때 맞추기 replace, 뒤로 가기 처리 none', () => {
     const before = window.history.length;

@@ -101,7 +101,8 @@ describe('P37 B-3 필터(순수)', () => {
 describe('P37 B-3 Buildings3D(가짜 지도)', () => {
   it('지금 보기(빈 목록) → 계획 보기(철거 3) → 지금 보기: 레이어·필터만 바뀌고 건물 파일은 다시 받지 않는다', async () => {
     const map = fakeMap();
-    const p = { getMap: () => map as never, loaded: true, active: true, bjd: Y, manifest: MANIFEST, complexId: null, onSlow: () => {} };
+    // P63-1 결정 F: 받을 동은 viewDongs(화면에 보이는 동)
+    const p = { getMap: () => map as never, loaded: true, active: true, bjd: Y, manifest: MANIFEST, complexId: null, onSlow: () => {}, viewDongs: [Y] };
     const r = render(createElement(Buildings3D, { ...p, demolish: [] }));
     await flush();
     expect(vis(map, BLD_DEMOLISH)).toBe('none');

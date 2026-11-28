@@ -202,7 +202,8 @@ describe('P14 C 즐겨찾기 탭·별 버튼', () => {
 });
 
 describe('P14 B-3·B-4 필지 조회(동 밖 클릭·요청 주소·허용 목록)', () => {
-  it('고른 동 밖을 누르면 조회하지 않고 안내 + 동 바꾸기 → 그 동으로 바꾸고 다시 조회', async () => {
+  // P63-1 결정 E: 다른 동을 누르면 안내·버튼 없이 바로 그 동으로 바꾸고 조회. 동을 판단할 수 없을 때(강남구 밖)만 안내 카드
+  it('고른 동 밖을 누르면 바로 그 동으로 바꾸고 조회(안내 없음), 강남구 밖은 안내만', async () => {
     setAll(CASH(350000), FAVS);
     renderAt(`/analyze/map?bjd=${APGUJEONG}`);
     await screen.findByTestId('dong-summary-panel', {}, { timeout: 8000 });
@@ -210,15 +211,10 @@ describe('P14 B-3·B-4 필지 조회(동 밖 클릭·요청 주소·허용 목�
     await act(async () => {
       await lookupParcelAt(37.493922, 127.084139); // 일원동 대청마을 안
     });
-    const p = useMapStore.getState().parcel;
-    expect(p.status).toBe('outside_dong');
-    expect(requested.some((u) => u.startsWith('/api/'))).toBe(false);
-    const card = await screen.findByTestId('parcel-card', {}, { timeout: 8000 });
-    expect(card).toHaveAttribute('data-status', 'outside_dong');
-    expect(within(card).getByTestId('parcel-message')).toHaveTextContent('고른 동 밖이에요. 동을 바꾸면 볼 수 있어요');
-    fireEvent.click(within(card).getByTestId('parcel-switch-dong'));
+    expect(useMapStore.getState().parcel.status).not.toBe('outside_dong');
     await waitFor(() => expect(useAnalysisStore.getState().map.bjd).toBe(ILWON));
-    await waitFor(() => expect(requested.some((u) => u === '/api/parcel-at?lon=127.084139&lat=37.493922')).toBe(true));
+    expect(requested.some((u) => u === '/api/parcel-at?lon=127.084139&lat=37.493922')).toBe(true);
+    expect(screen.queryByTestId('parcel-switch-dong')).toBeNull();
     // 강남구 밖(서초구)은 동 바꾸기 없이 안내만
     await act(async () => {
       await lookupParcelAt(37.4837, 127.0325);
@@ -241,16 +237,15 @@ describe('P14 B-3·B-4 필지 조회(동 밖 클릭·요청 주소·허용 목�
     expect(p.data.included_projects[0]).toMatchObject({ project_id: 1, inclusion: 'possible', inclusion_label: '포함될 수 있음' });
     expect(p.data.land?.land_use_zone).toBe('제3종일반주거지역');
     expect(useMapStore.getState().selected).toEqual({ kind: 'parcel', id: '1168011000105270000' });
-    // 다른 동 PNU는 조회하지 않는다
-    const before = requested.length;
+    // P63-1 결정 E: 다른 동 PNU는 그 동으로 바꾸고 조회
     await act(async () => {
       await lookupParcelByPnu('1168011400106190000');
     });
-    expect(useMapStore.getState().parcel.status).toBe('outside_dong');
-    expect(requested.length).toBe(before);
+    expect(useMapStore.getState().parcel.status).not.toBe('outside_dong');
+    await waitFor(() => expect(useAnalysisStore.getState().map.bjd).toBe(ILWON));
 
     const api = requested.filter((u) => u.startsWith('/api/'));
-    expect(api).toEqual(['/api/parcel-at?pnu=1168011000105270000']);
+    expect(api).toEqual(['/api/parcel-at?pnu=1168011000105270000', '/api/parcel-at?pnu=1168011400106190000']);
     for (const u of requested) {
       const url = new URL(u, 'http://localhost');
       const ok =

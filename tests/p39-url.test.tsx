@@ -73,11 +73,12 @@ describe('P39 C-2 d= 주소', () => {
     expect(mergeAppSearch(`?d=${YEOKSAM}&z=13`, 'c=127.05000,37.50000&z=15.00')).toBe(`?d=${YEOKSAM}&c=127.05000,37.50000&z=15.00`);
   });
 
-  it('v=3d인데 d= 없음 → 2D로 열고 3D 버튼 안내 한 번(주소의 v도 지움)', async () => {
+  // P63-1 결정 F: 구 전체 + v=3d도 그대로 3D(옛 "2D로 열고 안내 + v 지움"을 없앰)
+  it('v=3d인데 d= 없음 → 주소 그대로(3D 요청 유지, 안내 없음)', async () => {
     open('?v=3d');
-    await waitFor(() => expect(useAppLayer.getState().hint3d).toBe(true));
-    expect(useMapStore.getState().view).toBeNull();
-    expect(new URLSearchParams(window.location.search).get('v')).toBeNull();
+    await waitFor(() => expect(useAppLayer.getState().bjd).toBeNull());
+    expect(useAppLayer.getState().hint3d).toBe(false);
+    expect(new URLSearchParams(window.location.search).get('v')).toBe('3d');
   });
 
   it('v=3d + d= 는 그대로(3D 요청 유지)', async () => {

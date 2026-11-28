@@ -40,8 +40,10 @@ export type SearchHit = { label: string; pnu: string | null; point: [number, num
 export type ParcelLookup =
   | { status: 'idle'; reqId: number }
   | { status: 'loading'; reqId: number; point: [number, number] | null; pnu: string | null }
-  | { status: 'done'; reqId: number; data: ParcelAt; fit: boolean }
-  | { status: 'error'; reqId: number; message: string }
+  /** P63-1 결정 C: stored = 실시간이 실패해 저장된 자료로 만든 카드(기준 한 줄), 실시간이면 없음 */
+  | { status: 'done'; reqId: number; data: ParcelAt; fit: boolean; stored?: { basis: string; buildings: { count: number; floorsMax: number | null; years: [number, number] | null } | null } }
+  /** retry = 같은 곳을 다시 조회(P63-1 "다시 시도") */
+  | { status: 'error'; reqId: number; message: string; retry?: { point: [number, number] } | { pnu: string } }
   /** P14: 고른 동 밖을 눌렀다(조회하지 않음). target = 누른 곳의 동(강남구 밖이면 null) */
   | { status: 'outside_dong'; reqId: number; target: { bjd: string; name: string | null } | null; retry: { point: [number, number] } | { pnu: string } }
 

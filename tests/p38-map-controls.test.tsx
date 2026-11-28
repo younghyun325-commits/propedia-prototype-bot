@@ -37,10 +37,11 @@ describe('P38 F-3 버튼 묶음', () => {
     fireEvent.click(btns[1]!);
     expect(btns[1]!.getAttribute('aria-pressed')).toBe('true');
   });
-  it('미래 사업 0건이면 지금/계획 없음, 3D 자료가 없으면 2D/3D 없음', () => {
+  // P63-1 결정 F: WebGL2가 없으면 2D/3D는 숨기지 않고 비활성(까닭 표시), 확인 전(null)이면 숨김
+  it('미래 사업 0건이면 지금/계획 없음, WebGL2 없음이면 2D/3D 비활성', () => {
     renderControls();
     expect(screen.queryByTestId('future-view-toggle')).toBeNull();
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
   });
   it('그릴 미래 사업이 있으면 지금/계획이 묶음 맨 위', () => {
     useMapStore.setState({ future: { status: 'ready', file: { projects: [] } as unknown as FutureProjectsFile } });

@@ -120,31 +120,34 @@ describe('P35 D-1 Buildings3D(가짜 지도)', () => {
     expect(dongRequests()).toEqual([]);
     expect(map.sources.has(BLD_SOURCE)).toBe(false);
   });
-  it('3D: 고른 동 + 인접 동만 받고, 동을 바꾸면 빠진 것만 더 받는다', async () => {
+  // P63-1 결정 F: 받을 동 = 화면에 보이는 동(viewDongs, MapView가 정함 — 고른 동 + 인접 동이 아님)
+  it('3D: 화면에 보이는 동만 받고, 동이 바뀌면 빠진 것만 더 받는다', async () => {
     const map = fakeMap();
     const p = { getMap: () => map as never, loaded: true, active: true, manifest: MANIFEST, complexId: null, onSlow: () => {} };
-    const { rerender } = render(<Buildings3D {...p} bjd={D.yeoksam} />);
+    const V1 = [D.yeoksam, D.samseong, D.daechi, D.nonhyeon];
+    const V2 = [D.apgujeong, D.cheongdam];
+    const { rerender } = render(<Buildings3D {...p} bjd={D.yeoksam} viewDongs={V1} />);
     await flush();
-    expect(dongRequests().sort()).toEqual([D.yeoksam, D.samseong, D.daechi, D.nonhyeon].map((d) => `/data/gangnam/buildings/${d}.geojson`).sort());
+    expect(dongRequests().sort()).toEqual(V1.map((d) => `/data/gangnam/buildings/${d}.geojson`).sort());
     expect(map.sources.has(BLD_SOURCE)).toBe(true);
     for (const id of BLD_LAYER_IDS) expect(map.layers.has(id)).toBe(true);
     // 단지 건물 색(feature-state)이 들어갔다(stale 건물은 빠짐)
     expect(map.states.has(`g${D.yeoksam}1`)).toBe(true);
     expect(map.states.has(`g${D.yeoksam}2`)).toBe(false);
     const before = dongRequests().length;
-    rerender(<Buildings3D {...p} bjd={D.apgujeong} />);
+    rerender(<Buildings3D {...p} bjd={D.apgujeong} viewDongs={V2} />);
     await flush();
     const added = dongRequests().slice(before);
-    expect(added.sort()).toEqual([D.apgujeong, D.cheongdam].map((d) => `/data/gangnam/buildings/${d}.geojson`).sort());
-    // 역삼동으로 돌아오면 더 받지 않는다
+    expect(added.sort()).toEqual(V2.map((d) => `/data/gangnam/buildings/${d}.geojson`).sort());
+    // 역삼동 쪽으로 돌아오면(최근 8개 안) 더 받지 않는다
     const n = dongRequests().length;
-    rerender(<Buildings3D {...p} bjd={D.yeoksam} />);
+    rerender(<Buildings3D {...p} bjd={D.yeoksam} viewDongs={V1} />);
     await flush();
     expect(dongRequests().length).toBe(n);
   });
   it('3D → 2D: 레이어를 숨기고 파일은 다시 받지 않는다', async () => {
     const map = fakeMap();
-    const p = { getMap: () => map as never, loaded: true, bjd: D.yeoksam, manifest: MANIFEST, complexId: null, onSlow: () => {} };
+    const p = { getMap: () => map as never, loaded: true, bjd: D.yeoksam, manifest: MANIFEST, complexId: null, onSlow: () => {}, viewDongs: [D.yeoksam] };
     const { rerender } = render(<Buildings3D {...p} active />);
     await flush();
     const n = dongRequests().length;

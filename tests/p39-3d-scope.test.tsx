@@ -1,7 +1,7 @@
 /**
- * P39 F-3·C-3 3D 범위 규칙: 3D는 동 범위에서만. 대시보드 강남구 전체에서는 3D 버튼을 숨기지 않고 비활성(aria-disabled) + 안내
- * "동을 고르면 3D로 볼 수 있어요"(누르거나 포커스하면, D52 = D42 예외). 동에서는 켜짐, 3D에서 구 전체로 나가면 2D, 3D에서 다른 동 단지를 고르면 그 동으로.
- * 옛 흐름(대시보드 아님)은 P35 그대로.
+ * P39 F-3·C-3 3D 범위 규칙 → P63-1 결정 F로 바뀜: **3D는 언제나**(동을 고르지 않아도). 강남구 전체에서도 3D 버튼이 켜지고,
+ * 구 전체로 나가도 3D를 끄지 않는다. 3D에서 다른 동 단지를 고르면 그 동으로 범위가 바뀌는 것(followSelectionIn3d)은 그대로.
+ * 옛 "동을 고르면 3D로 볼 수 있어요"(D52) 비활성 버튼은 없앴다.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -12,7 +12,6 @@ import { useMapStore } from '../src/features/map/state/useMapStore';
 import { useAppLayer } from '../src/features/map/state/appLayer';
 import { DashModeContext } from '../src/lib/dashMode';
 import { enterDong, exitToGu, followSelectionIn3d } from '../src/features/map/state/mapScope';
-import { VIEW_3D_SCOPE_HINT } from '../src/features/map/three/ids';
 import { can3d, can3dSomewhere, showPreparing } from '../src/features/map/three/viewState';
 import { useUiPrefs } from '../src/store/uiPrefs';
 
@@ -35,46 +34,38 @@ const dashToggle = () =>
     </DashModeContext.Provider>,
   );
 
-describe('P39 F-3 3D 버튼', () => {
-  it('규칙: 동이 없으면 3D 안 됨, 어느 동에든 자료가 있으면 비활성 버튼', () => {
-    expect(can3d(READY, null, true)).toBe(false);
+describe('P63-1 결정 F 3D 버튼', () => {
+  it('규칙: WebGL2만 있으면 동이 없어도 3D, 자료가 없으면 준비 중 줄', () => {
+    expect(can3d(READY, null, true)).toBe(true);
     expect(can3d(READY, YEOKSAM, true)).toBe(true);
+    expect(can3d(READY, YEOKSAM, false)).toBe(false);
     expect(can3dSomewhere(READY, true)).toBe(true);
-    expect(can3dSomewhere(READY, false)).toBe(false);
     expect(showPreparing(READY, null, true)).toBe(false);
     expect(showPreparing({ status: 'none' }, null, true)).toBe(true);
+    expect(showPreparing(READY, '1168010300', true)).toBe(true); // 고른 동 자료 없음
   });
 
-  it('강남구 전체: 비활성(aria-disabled) + 누르거나 포커스하면 안내, 3D로 바뀌지 않음', async () => {
+  it('강남구 전체: 켜짐, 누르면 바로 3D(접근성 위반 없음)', async () => {
     const { container } = dashToggle();
-    const b3 = screen.getByTestId('view-3d');
-    expect(b3).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByTestId('view-2d')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByTestId('view-3d-hint')).toBeNull();
-    fireEvent.click(b3);
-    expect(useMapStore.getState().view).toBeNull();
-    expect(screen.getByTestId('view-3d-hint').textContent).toBe(VIEW_3D_SCOPE_HINT);
-    expect(screen.getByTestId('view-3d-hint').getAttribute('role')).toBe('status');
-    act(() => useAppLayer.setState({ hint3d: false }));
-    fireEvent.focus(b3);
-    expect(screen.getByTestId('view-3d-hint')).toBeTruthy();
-    expect((await axe(container)).violations.map((v) => v.id)).toEqual([]);
-  });
-
-  it('동 범위: 켜짐(P35 버튼), 누르면 3D', () => {
-    act(() => enterDong(YEOKSAM, 'none'));
-    dashToggle();
     const b3 = screen.getByTestId('view-3d');
     expect(b3.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(b3);
     expect(useMapStore.getState().view).toBe('3d');
+    expect((await axe(container)).violations.map((v) => v.id)).toEqual([]);
   });
 
-  it('3D에서 구 전체로 나가면 2D', () => {
+  it('동 범위: 켜짐, 누르면 3D', () => {
+    act(() => enterDong(YEOKSAM, 'none'));
+    dashToggle();
+    fireEvent.click(screen.getByTestId('view-3d'));
+    expect(useMapStore.getState().view).toBe('3d');
+  });
+
+  it('3D에서 구 전체로 나가도 3D 그대로', () => {
     act(() => enterDong(YEOKSAM, 'none'));
     useMapStore.setState({ view: '3d' });
     act(() => exitToGu('none'));
-    expect(useMapStore.getState().view).toBeNull();
+    expect(useMapStore.getState().view).toBe('3d');
     expect(useAppLayer.getState().bjd).toBeNull();
   });
 
@@ -89,10 +80,9 @@ describe('P39 F-3 3D 버튼', () => {
     expect(useAppLayer.getState().bjd).toBe(SAMSUNG);
   });
 
-  it('옛 흐름(대시보드 아님): 동이 없으면 대시보드와 같은 비활성 버튼(P42h getTilt3dState 하나), 레이어 패널 준비 중 줄 없음', () => {
+  it('옛 흐름(대시보드 아님)도 같은 규칙: 동이 없어도 켜짐, 자료가 있으면 레이어 패널 준비 중 줄 없음', () => {
     render(<ViewToggle />);
-    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByTestId('view-toggle-wrap').getAttribute('data-tilt3d')).toBe('disabled-no-dong');
+    expect(screen.getByTestId('view-3d').getAttribute('aria-disabled')).toBeNull();
     cleanup();
     render(<Buildings3dRow />);
     expect(document.body.textContent).not.toContain('준비 중');

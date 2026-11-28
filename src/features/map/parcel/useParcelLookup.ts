@@ -13,6 +13,7 @@ import { LatestRequest, parcelAtUrl, parcelByPnuUrl, type ParcelAt } from '../ap
 import { UI } from '../copy/ui'
 import { snapshotPaths } from '../infra/snapshotPath'
 import { useAppLayer } from '../state/appLayer'
+import { switchDongTo } from '../state/mapScope'
 import { useMapStore } from '../state/useMapStore'
 import { FEATURES } from '../../../config/features'
 import { buildRefIndex, composeParcelAt, geoContains, REF_LAYERS, type ParcelContext, type RefIndexEntry, type ServerParcel } from './compose'
@@ -91,6 +92,42 @@ export function switchDongAndRetry(bjd: string, retry: { point: [number, number]
   app.setBjd(bjd)
 }
 
+const EMPTY_CTX: ParcelContext = { as_of: null, disclaimer: null, default_building_note: null, documents: {}, dongs: {}, parcels: {}, projects: [] } as unknown as ParcelContext
+
+/**
+ * P63-1 결정 C: 저장된 자료 대체 경로. 카드를 열 때(실시간이 실패했을 때)만 받는다 — 단지 필지 파일은 P50 영역과 같은 로더(이미 받았으면 다시 받지 않음),
+ * 공시지가·동별 건물 파일도 이때 처음 받는다(첫 화면 요청 0).
+ */
+async function storedFallback(point: { lat: number; lon: number } | null, pnu: string | null) {
+  const [m, areas] = await Promise.all([import('./storedParcel'), import('../areas/loader').then((a) => a.loadAreaFiles())])
+  if (!areas.parcels) return null
+  const hit = m.findStoredParcel(areas.parcels, pnu ? { pnu } : { lon: point?.lon ?? NaN, lat: point?.lat ?? NaN })
+  if (!hit) return null
+  const bjd = hit.pnu.slice(0, 10)
+  const [lp, bld] = await Promise.all([
+    import('../../../data/loadLandPrice').then((x) => x.landPriceLoader.load()).catch(() => null),
+    import('../three/loader')
+      .then(async (t) => {
+        const man = await t.loadManifest()
+        return man ? (await t.loadDongFile(bjd, man)).features.map((f) => f.properties) : null
+      })
+      .catch(() => null),
+  ])
+  const price = m.latestLandPrice(lp as Parameters<typeof m.latestLandPrice>[0], hit.pnu)
+  const parcelsOn = areas.parcels.source?.fetched_on ?? null
+  return {
+    server: m.storedServerParcel(hit, { dongName: nameOf(bjd), price, parcelsOn }),
+    basis: m.storedBasisText(parcelsOn, price),
+    buildings: m.buildingsOn(bld, hit.pnu),
+  }
+}
+
+/** P63-1 "다시 시도": 같은 곳을 다시 조회 */
+export function retryParcel(retry: { point: [number, number] } | { pnu: string }): void {
+  if ('pnu' in retry) void lookupParcelByPnu(retry.pnu)
+  else void lookupParcelAt(retry.point[1], retry.point[0])
+}
+
 async function run(url: string, point: { lat: number; lon: number } | null, pnu: string | null, fit: boolean): Promise<void> {
   const st = useMapStore.getState()
   const reqId = st.parcel.reqId + 1
@@ -104,15 +141,42 @@ async function run(url: string, point: { lat: number; lon: number } | null, pnu:
     return { server, ctx, ref }
   })
   if (!res || useMapStore.getState().parcel.reqId !== reqId) return // 취소됐거나 다른 선택으로 바뀜
-  if (!res.ok) {
-    useMapStore.setState({ parcel: { status: 'error', reqId, message: UI.parcel.failed } })
+  const retry: { point: [number, number] } | { pnu: string } = pnu ? { pnu } : { point: [point?.lon ?? 0, point?.lat ?? 0] }
+  // P63-1 결정 C: 실시간이 안 되면(연결 실패·500·브이월드 unavailable·timeout) 저장된 자료로. 429(잠시 뒤)는 그대로 안내
+  const live = res.ok ? res.value.server : null
+  const liveFailed =
+    !res.ok || (live!.status !== 200 && live!.status !== 429) || (live!.status === 200 && (!live!.body || live!.body.status === 'unavailable' || live!.body.status === 'timeout'))
+  if (liveFailed) {
+    const stored = await storedFallback(point, pnu).catch(() => null)
+    if (useMapStore.getState().parcel.reqId !== reqId) return
+    if (!stored) {
+      useMapStore.setState({ parcel: { status: 'error', reqId, message: UI.parcel.noStored, retry } })
+      return
+    }
+    const ctx = await loadParcelContext().catch(() => null)
+    if (useMapStore.getState().parcel.reqId !== reqId) return
+    const data = composeParcelAt(stored.server, ctx ?? EMPTY_CTX, res.ok ? res.value.ref : [], point)
+    // 건물: 정적 자료(parcel-context)에 없으면 동별 3D 건물 자료에 있는 값만(동 수·최고 층수·사용승인 연도)
+    const sb = stored.buildings
+    if ((!data.building || data.building.found === false) && sb)
+      data.building = {
+        found: true,
+        main_count: sb.count,
+        max_grnd_flr: sb.floorsMax,
+        use_apr_day: sb.years ? (sb.years[0] === sb.years[1] ? `${sb.years[0]}` : `${sb.years[0]}~${sb.years[1]}`) : null,
+        source: UI.parcel.storedBuildingSource,
+      }
+    useMapStore.setState({
+      parcel: { status: 'done', reqId, data, fit, stored: { basis: stored.basis, buildings: stored.buildings } },
+      ...(data.pnu ? { selected: { kind: 'parcel' as const, id: data.pnu } } : {}),
+    })
     return
   }
   const { server, ctx, ref } = res.value
   if (server.status !== 200 || !server.body) {
-    // 429는 서버 문구("잠시 뒤 다시 눌러 주세요"), 그 밖(400·500)은 원본 실패 문구
-    const msg = server.status === 429 ? (server.body?.message ?? UI.parcel.failed) : UI.parcel.failed
-    useMapStore.setState({ parcel: { status: 'error', reqId, message: msg } })
+    // 429는 서버 문구("잠시 뒤 다시 눌러 주세요")
+    const msg = server.body?.message ?? UI.parcel.failed
+    useMapStore.setState({ parcel: { status: 'error', reqId, message: msg, retry } })
     return
   }
   const data: ParcelAt = composeParcelAt(server.body, ctx, ref, point)
@@ -134,7 +198,9 @@ export async function lookupParcelAt(lat: number, lon: number): Promise<void> {
     } catch {
       inDong = null
     }
-    if (!inDong || inDong.bjd !== bjd) return outsideDong(inDong ? { bjd: inDong.bjd, name: inDong.name } : null, { point: [lon, lat] })
+    // P63-1 결정 E: 다른 동이면 묻지 않고 그 동으로 바꾸고 바로 조회(지도는 그 자리). 동을 판단할 수 없을 때(구 밖·경계 자료 없음)만 안내 카드
+    if (!inDong) return outsideDong(null, { point: [lon, lat] })
+    if (inDong.bjd !== bjd) switchDongTo(inDong.bjd)
   }
   return run(parcelAtUrl(lat, lon), { lat, lon }, null, false)
 }
@@ -144,8 +210,12 @@ export function lookupParcelByPnu(pnu: string): Promise<void> {
   const bjd = useAppLayer.getState().bjd
   const own = pnu.slice(0, 10)
   if (bjd && own !== bjd) {
-    outsideDong(/^11680\d{5}$/.test(own) ? { bjd: own, name: nameOf(own) } : null, { pnu })
-    return Promise.resolve()
+    // P63-1 결정 E: 강남구 동이면 바로 그 동으로, 판단할 수 없으면 안내 카드
+    if (!/^11680\d{5}$/.test(own)) {
+      outsideDong(null, { pnu })
+      return Promise.resolve()
+    }
+    switchDongTo(own)
   }
   return run(parcelByPnuUrl(pnu), null, pnu, true)
 }

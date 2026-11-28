@@ -46,6 +46,14 @@ export const VIEW_3D_SCOPE_HINT = '동을 고르면 3D로 볼 수 있어요'
 /** P42h 건물 목록 파일이 없을 때(배포본, H-54 확인 전) 비활성 3D 버튼 안내 */
 export const VIEW_3D_NO_DATA_HINT = '입체 건물 자료를 준비 중이에요.'
 export const BUILDINGS_PREPARING = '3D 건물 자료 준비 중'
+/** P63-1 결정 F: WebGL2가 없는 기기(3D 버튼 비활성 + 이 까닭) */
+export const VIEW_3D_NO_WEBGL_HINT = '이 기기에서는 3D 지도를 그릴 수 없어요(WebGL2 없음)'
+/** P63-1 결정 F: 3D에서 줌 14 미만이면 한 번 */
+export const ZOOM_IN_FOR_BUILDINGS = '가까이 보면 건물이 보여요'
+/** P63-1 결정 F: 건물 목록 파일이 없는 동에 들어가면 그 동마다 한 번 */
+export const NO_BUILDINGS_IN_DONG = '이 동은 3D 건물 자료가 아직 없어요'
+/** P63-1 결정 F: 한 번에 불러오는 동 수·기억하는 동 수·건물을 세우는 줌 */
+export const VIEW_DONGS = { maxLoad: 4, keep: 8, minZoom: 14 } as const
 export const SLOW_FALLBACK_TEXT = '이 기기에서는 2D로 볼게요'
 export const SLOW_FORCE_TEXT = '그래도 3D로 보기'
 export const SLOW_ASK_TEXT = '이 기기에서는 3D가 느렸어요. 3D로 볼까요?'

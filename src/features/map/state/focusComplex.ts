@@ -32,7 +32,8 @@ export function focusComplex(complexId: string, opts: { from: FocusFrom }): bool
   }
   lastFrom = opts.from
   const otherDong = !!app.bjd && app.bjd !== p.bjd
-  if (otherDong || (opts.from === 'coverage' && app.bjd !== p.bjd)) enterDong(p.bjd)
+  // P63-1 결정 E: 바로 그 동으로(안내·버튼 없음). 지도는 아래 단지 이동만(동 전체로 다시 맞추지 않음)
+  if (otherDong || (opts.from === 'coverage' && app.bjd !== p.bjd)) enterDong(p.bjd, 'push', { fit: false })
   const st = useMapStore.getState()
   st.select(selectionFor(p))
   st.requestView({ type: 'point', lon: p.lon, lat: p.lat, minZoom: FOCUS_ZOOM })

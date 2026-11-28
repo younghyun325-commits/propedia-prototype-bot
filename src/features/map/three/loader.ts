@@ -56,6 +56,46 @@ export function wantedDongs(bjd: string | null, adjacency: Readonly<Record<strin
   return [bjd, ...(adjacency[bjd] ?? [])].filter((d, i, a) => have.has(d) && a.indexOf(d) === i)
 }
 
+/**
+ * P63-1 결정 F 순수: **화면에 보이는 동**(상자가 화면과 겹치는 동) 중 목록 파일에 있는 동을 최대 max개.
+ * 고른 동(first)이 있으면 그 동 먼저, 그다음 화면 가운데에 가까운 순(동 상자 가운데까지 거리), 같으면 코드 순.
+ */
+export type LonLatBox = [number, number, number, number]
+export function viewportDongs(
+  view: LonLatBox,
+  center: [number, number],
+  dongBoxes: readonly { code: string; box: LonLatBox }[],
+  available: readonly string[],
+  first: string | null,
+  max: number,
+): string[] {
+  const have = new Set(available)
+  const [w, s, e, n] = view
+  const cos = Math.cos((center[1] * Math.PI) / 180)
+  const hits = dongBoxes
+    .filter((d) => have.has(d.code) && d.box[0] < e && d.box[2] > w && d.box[1] < n && d.box[3] > s)
+    .map((d) => {
+      const dx = ((d.box[0] + d.box[2]) / 2 - center[0]) * cos
+      const dy = (d.box[1] + d.box[3]) / 2 - center[1]
+      return { code: d.code, dist: d.code === first ? -1 : dx * dx + dy * dy }
+    })
+    .sort((a, b) => a.dist - b.dist || a.code.localeCompare(b.code))
+  return hits.slice(0, Math.max(0, max)).map((h) => h.code)
+}
+
+/** P63-1 결정 F 순수: 최근에 쓴 순서(앞이 오래됨)에서 keep개를 넘는 동 중 지금 원하는 동이 아닌 것부터 뺄 목록 */
+export function dongsToForget(recent: readonly string[], wanted: readonly string[], keep: number): string[] {
+  const want = new Set(wanted)
+  const over = recent.length - keep
+  if (over <= 0) return []
+  return recent.filter((d) => !want.has(d)).slice(0, over)
+}
+
+/** P63-1 결정 F: 메모리에서 그 동 파일을 뺀다(다시 필요하면 다시 받음) */
+export function forgetDongFile(bjd: string): void {
+  files.delete(bjd)
+}
+
 /** 순수: 아직 받지 않은 동 */
 export function missingDongs(wanted: readonly string[], loaded: Iterable<string>): string[] {
   const l = new Set(loaded)

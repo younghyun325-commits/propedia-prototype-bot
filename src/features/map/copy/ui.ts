@@ -165,6 +165,13 @@ export const UI = {
       unavailable: '필지 정보를 지금 불러오지 못했습니다',
       timeout: '필지 조회 시간이 초과되었습니다. 다시 눌러 주세요',
     } as Record<string, string>,
+    /** P63-1 결정 C: 실시간이 안 되고 저장된 자료에도 없을 때 */
+    noStored: '이 자리의 필지 정보를 불러오지 못했어요. 잠시 뒤 다시 눌러 보세요.',
+    retry: '다시 시도',
+    /** P63-1 결정 C: 저장된 자료로 보여 줄 때 카드 맨 위 */
+    storedNote: (basis: string) => `실시간 정보를 불러오지 못해 저장된 자료로 보여 드려요(기준: ${basis})`,
+    storedBuildingSource: 'GIS건물통합정보(동별 3D 건물 자료)',
+    storedAreaNote: '면적은 저장된 경계 도형으로 잰 값이에요.',
     pnu: 'PNU',
     land: '토지 정보',
     jimok: '지목',
@@ -310,6 +317,9 @@ export const UI = {
     buildingNone: '건축물 정보 없음',
     mainPurpose: '주용도',
     names: '건물 이름',
+    storedCount: '건물 수',
+    storedFloors: '최고 지상 층수',
+    storedYears: '사용승인',
     notices: '이 필지에 걸린 고시',
     expand: '항목 펼치기',
     collapse: '항목 접기',

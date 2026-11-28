@@ -37,7 +37,9 @@ describe('P50 영역 파일 받기', () => {
         return /\.tsx?$/.test(e.name) && /areas\/(loader|useFitAreas|FitAreaLayer)'/.test(fs.readFileSync(p, 'utf8')) ? [path.relative(ROOT, p).replaceAll('\\', '/')] : [];
       });
     const users = importers(path.join(ROOT, 'src')).filter((f) => !f.includes('/features/map/areas/'));
-    expect(users.sort()).toEqual(['src/features/map/inspector/Inspector.tsx', 'src/features/map/map/MapView.tsx']);
+    // P63-1 결정 C: 필지 실시간 조회가 실패했을 때 저장된 필지 경계로(같은 로더, 동적 import — 첫 화면 묶음 아님)
+    expect(users.sort()).toEqual(['src/features/map/inspector/Inspector.tsx', 'src/features/map/map/MapView.tsx', 'src/features/map/parcel/useParcelLookup.ts']);
+    expect(fs.readFileSync(path.join(ROOT, 'src/features/map/parcel/useParcelLookup.ts'), 'utf8')).toContain("import('../areas/loader')");
     const mv = fs.readFileSync(path.join(ROOT, 'src', 'features', 'map', 'map', 'MapView.tsx'), 'utf8');
     expect(mv).toContain("const areaOn = dash && colorMode === 'fit' && !active3d && !badgeOn && (zoomNow ?? 0) >= FIT_AREA.minZoom");
   });

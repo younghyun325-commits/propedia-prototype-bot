@@ -22,12 +22,13 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('P35 F-2 WebGL2', () => {
-  it('WebGL2가 없으면 3D를 쓸 수 없다(버튼 숨김)', () => {
+  // P63-1 결정 F: WebGL2가 없으면 숨기지 않고 비활성 + 까닭
+  it('WebGL2가 없으면 3D를 쓸 수 없다(버튼 비활성)', () => {
     expect(can3d(READY, BJD, false)).toBe(false);
     expect(can3d(READY, BJD, true)).toBe(true);
     useMapStore.setState({ webgl2: false });
     render(<ViewToggle />);
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
   });
   it('detectWebGL2: 캔버스가 webgl2 문맥을 못 주면 false, 문서가 없으면 false', () => {
     expect(detectWebGL2(null)).toBe(false);

@@ -25,8 +25,9 @@ export const CONTEXT_OPACITY = 0.4
 export const NOT_STALE = ['!=', ['get', 'stale'], true]
 export const NO_HEIGHT = ['==', ['get', 'height_basis'], 'none']
 export const HAS_HEIGHT = ['!=', ['get', 'height_basis'], 'none']
-const inDong = (bjd: string) => ['==', ['get', 'bjd'], bjd]
-const notInDong = (bjd: string) => ['!=', ['get', 'bjd'], bjd]
+// P63-1 결정 F: 동을 고르지 않으면(구 전체 3D) 모든 건물이 '고른 동' 쪽(흐리게 그리는 인접 동 없음)
+const inDong = (bjd: string | null): unknown => (bjd ? ['==', ['get', 'bjd'], bjd] : true)
+const notInDong = (bjd: string | null): unknown => (bjd ? ['!=', ['get', 'bjd'], bjd] : false)
 const HAS_COMPLEX = ['has', 'complex_id']
 const NO_COMPLEX = ['!', ['has', 'complex_id']]
 
@@ -63,7 +64,7 @@ const extrusion = (id: string, filter: unknown[], color: unknown, opacity: numbe
 const H = ['coalesce', ['get', 'h'], 0]
 
 /** 아래 → 위 순서. bjd = 고른 동, complexId = 고른 단지(없으면 테두리 없음) */
-export function buildingLayers(bjd: string, complexId: string | null): LayerSpecification[] {
+export function buildingLayers(bjd: string | null, complexId: string | null): LayerSpecification[] {
   return [
     extrusion(BLD_LAYERS.flat, ['all', NOT_STALE, NO_HEIGHT], building3d.base.fill, building3d.base.alpha, 0),
     extrusion(BLD_LAYERS.context, ['all', NOT_STALE, HAS_HEIGHT, notInDong(bjd)], building3d.base.fill, CONTEXT_OPACITY, H),
@@ -88,7 +89,7 @@ export const isIn = (ids: readonly string[]): unknown[] => ['in', ['get', 'id'],
  * 동이 바뀌면 필터만 다시 건다(레이어·소스를 다시 만들지 않음).
  * P37 B-3: demolish(계획 보기의 철거 건물 id)가 있으면 지금 건물 레이어 4개에서 그 id를 뺀다(없으면 P35와 같은 필터).
  */
-export function dongFilters(bjd: string, demolish: readonly string[] = []): Record<string, unknown[]> {
+export function dongFilters(bjd: string | null, demolish: readonly string[] = []): Record<string, unknown[]> {
   const extra = demolish.length ? [notIn(demolish)] : []
   return {
     [BLD_LAYERS.flat]: ['all', NOT_STALE, NO_HEIGHT, ...extra],
@@ -122,13 +123,13 @@ export const LEGEND_SWATCH = {
 /** 순수: 레이어별 건물 수(보고·계측용, 레이어 필터와 같은 기준) */
 export function layerCounts(
   features: readonly { properties: { bjd: string; height_basis: string; complex_id?: string; stale?: true } }[],
-  bjd: string,
+  bjd: string | null,
 ): Record<'flat' | 'existing' | 'context' | 'complex' | 'stale', number> {
   const c = { flat: 0, existing: 0, context: 0, complex: 0, stale: 0 }
   for (const { properties: p } of features) {
     if (p.stale) c.stale++
     else if (p.height_basis === 'none') c.flat++
-    else if (p.bjd !== bjd) c.context++
+    else if (bjd && p.bjd !== bjd) c.context++
     else if (p.complex_id) c.complex++
     else c.existing++
   }

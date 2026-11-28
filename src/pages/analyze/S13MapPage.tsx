@@ -1005,12 +1005,7 @@ export default function S13MapPage() {
     });
     return () => useAppLayer.setState({ conditionBar: null });
   }, [dash]);
-  // P39 F-3 3D는 동 범위에서만: 구 전체인데 3D(화면 설정에서 온 값)면 2D로(화면 설정은 그대로)
-  const view3d = useMapStore((s) => s.view === '3d');
-  useEffect(() => {
-    // 범위는 store에서 바로 읽는다(들어올 때 맞춘 값이 이 렌더의 값보다 먼저일 수 있음)
-    if (dash && !useAppLayer.getState().bjd && view3d) useMapStore.setState({ view: null });
-  }, [dash, scopeBjdNow, view3d]);
+  // (P63-1 결정 F: 옛 P39 F-3 "3D는 동 범위에서만 — 구 전체면 2D로"를 없앴다. 3D는 언제나 켤 수 있다)
   useEffect(() => {
     if (!bjd || dash) return;
     // 같은 렌더에서 ?bjd가 먼저 store에 들어갔으면 그 값을 따른다(다음 렌더에서 bjd가 그 동으로 바뀐다)

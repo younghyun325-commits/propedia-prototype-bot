@@ -154,6 +154,10 @@ export function ParcelView({ d, boundaryNote }: { d: ParcelAt; boundaryNote?: st
             <dl className="grid grid-cols-1 @[420px]:grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs" data-testid="parcel-building">
               <KV k={UI.parcelView.mainPurpose}>{b.main_purpose ?? '—'}</KV>
               {b.bld_names && b.bld_names.length > 0 && <KV k={UI.parcelView.names}>{b.bld_names.join(', ')}</KV>}
+              {/* P63-1 결정 C: 저장된 3D 건물 자료(있는 값만) */}
+              {typeof b.main_count === 'number' && <KV k={UI.parcelView.storedCount} testId="parcel-building-count"><span className="tabular-nums">{b.main_count}동</span></KV>}
+              {typeof b.max_grnd_flr === 'number' && <KV k={UI.parcelView.storedFloors}><span className="tabular-nums">{b.max_grnd_flr}층</span></KV>}
+              {b.use_apr_day && <KV k={UI.parcelView.storedYears}><span className="tabular-nums">{b.use_apr_day}년</span></KV>}
             </dl>
             {b.source && <p className="mt-1 text-xs text-ink-muted">{UI.parcel.source}: {b.source}{b.fetched_label ? ` · ${b.fetched_label}` : ''}</p>}
           </Card>

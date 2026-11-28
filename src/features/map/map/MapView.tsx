@@ -17,7 +17,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Map, Marker, type MapRef, type MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import type { LayerSpecification, MapGeoJSONFeature, StyleSpecification } from 'maplibre-gl'
-import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
+import type { Feature, FeatureCollection, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import { MapPin } from 'lucide-react'
 import { getJson, useMapConfig, useMapProjects, useNotices } from '../api/map'
 import { focusBlurSetting, MAP_FLAGS, type BlurPx } from '../flags'
@@ -63,6 +63,10 @@ import {
 } from './layers'
 import { pointOffset, type Insets } from './insets'
 import { focusComplex } from '../state/focusComplex'
+import { consumeSkipFit, enterDong, switchDongTo } from '../state/mapScope'
+import { CARD_KINDS, DONG_FOLLOW, followTarget, showDongNotice, showMapNotice } from '../state/dongFollow'
+import { geoContains } from '../parcel/compose'
+import { DongSwitchNotice } from '../ui/DongSwitchNotice'
 import { useInfra } from '../infra/useInfra'
 import { addChips, CHIP_IDS, chipImages } from '../infra/icons'
 import {
@@ -92,9 +96,9 @@ import { MapMarksLegend } from '../panel/MapMarksLegend'
 import { BROKER_DOT_STYLE, BUILDING_LIGHT, ZONE_STYLE } from '../../../config/mapStyles'
 import { interestPinFilter, starsOnShownPins } from './interestPins'
 import type { BuildingFeatureProps, BuildingsManifest } from '../../../data/buildingFiles'
-import { BLD_HIT_LAYERS, MAX_PITCH_3D, VIEW_3D_CAMERA } from '../three/ids'
+import { BLD_HIT_LAYERS, MAX_PITCH_3D, NO_BUILDINGS_IN_DONG, VIEW_3D_CAMERA, VIEW_DONGS, ZOOM_IN_FOR_BUILDINGS } from '../three/ids'
 import { camera3d, can3d, detectWebGL2 } from '../three/viewState'
-import { loadManifest } from '../three/loader'
+import { loadManifest, viewportDongs } from '../three/loader'
 import { readyMarkers, READY_ATTR } from '../three/ready'
 import { buildingClickAction } from '../three/popup'
 import type { PopupState } from '../three/Buildings3D'
@@ -694,11 +698,17 @@ export default function MapView({ insets }: { insets: Insets }) {
   const ageThresholds = useAgeStore((s) => s.ages?.thresholds ?? null)
   const pinModeRef = useRef({ mode: colorMode, th: ageThresholds })
   pinModeRef.current = { mode: colorMode, th: ageThresholds }
+  // P63-1 결정 G: 연차 배지는 기본으로 그리지 않는다 — 고른 단지(핀·건물·검색·동별 탭 어느 길이든 같은 선택)의 배지만,
+  // 범례 스위치 "준공 연차 모두 보기"(uiPrefs ageBadgesAll)를 켜면 P34처럼 모든 단지(줌 16 이상)
+  const ageBadgesAll = useUiPrefs((s) => s.ageBadgesAll)
+  const selectedAppId = selected ? featureId(selected) : null
+  const ageBadgeShown = useCallback((id: string) => ageBadgesAll || id === selectedAppId, [ageBadgesAll, selectedAppId])
   const ageBadgesRef = useRef<{ id: string; text: string; at: [number, number] }[]>([])
   ageBadgesRef.current = appPoints.flatMap((p) => {
     const text = ageBadgeText(p.age ?? 'unknown', ageThresholds)
     const s = selectionFor(p)
-    return text ? [{ id: `${s.kind}:${s.id}`, text, at: [p.lon, p.lat] as [number, number] }] : []
+    const id = `${s.kind}:${s.id}`
+    return text && ageBadgeShown(id) ? [{ id, text, at: [p.lon, p.lat] as [number, number] }] : []
   })
   // P39 F-2 대시보드 동 범위: 그 동 + 이웃 동(bjd-adjacency) 단지 핀, 고른 단지는 늘(검색 등으로 다른 동 단지를 골랐을 때). 구 전체 = 모든 동.
   // 옛 흐름(S13)은 그 동만(P13 그대로)
@@ -775,10 +785,82 @@ export default function MapView({ insets }: { insets: Insets }) {
   const guBounds: Bounds | null = useMemo(() => (gu ? bboxOf(gu.features) : null), [gu])
   const dongBounds: Bounds | null = useMemo(() => (dongF ? bboxOf([dongF as Feature<Polygon | MultiPolygon>]) : null), [dongF])
   // 이동 범위: 고른 동 bbox + 500m(maxBoundsFor). 동이 없으면 원본처럼 강남구 + 2km
+  // P63-1 결정 E: 대시보드는 동을 지도 가운데로 따라 바꾸므로 동 범위에서도 강남구 + 2km(동 경계에서 막히지 않게)
   const panBounds = useMemo(
-    () => (dongs && bjd ? maxBoundsFor(dongs as never, bjd) : guBounds ? padBounds(guBounds, PAD_M) : null),
-    [dongs, bjd, guBounds],
+    () => (dongs && bjd && !dash ? maxBoundsFor(dongs as never, bjd) : guBounds ? padBounds(guBounds, PAD_M) : null),
+    [dongs, bjd, guBounds, dash],
   )
+  // P63-1 결정 E: 지도가 멈추고 0.8초 뒤 가운데 동으로(줌 14 이상·단지 카드가 닫혀 있을 때, 대시보드만)
+  const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelFollow = useCallback(() => {
+    if (followTimer.current) clearTimeout(followTimer.current)
+    followTimer.current = null
+  }, [])
+  const scheduleFollow = useCallback(() => {
+    if (!dash) return
+    cancelFollow()
+    followTimer.current = setTimeout(() => {
+      followTimer.current = null
+      const m = mapRef.current?.getMap()
+      if (!m || !dongs) return
+      const c = m.getCenter()
+      const hit = (dongs.features as { geometry: Geometry; properties: { bjd_code?: string; name?: string } }[]).find((f) => geoContains(f.geometry, c.lng, c.lat))
+      const sel = useMapStore.getState().selected
+      const target = followTarget({
+        zoom: m.getZoom(),
+        centerBjd: hit?.properties.bjd_code ?? null,
+        scopeBjd: useAppLayer.getState().bjd,
+        cardOpen: !!sel && CARD_KINDS.includes(sel.kind),
+      })
+      if (!target) return
+      enterDong(target, 'replace', { fit: false })
+      showDongNotice(hit?.properties.name ?? target)
+    }, DONG_FOLLOW.settleMs)
+  }, [dash, dongs, cancelFollow])
+  useEffect(() => cancelFollow, [cancelFollow])
+  // P63-1 결정 F: 3D 건물은 화면에 보이는 동(고른 동 먼저, 가운데 가까운 순, 최대 4개)만 받는다. 줌 14 미만이면 새로 받지 않고 안내 한 번,
+  // 건물 자료가 없는 동이 가운데면 그 동마다 안내 한 번(세션 메모리)
+  const dongBoxes = useMemo(
+    () =>
+      (dongs?.features ?? []).map((f) => {
+        const b = bboxOf([f as Feature<Polygon | MultiPolygon>])
+        return { code: String((f.properties as { bjd_code?: string }).bjd_code ?? ''), box: [b[0][0], b[0][1], b[1][0], b[1][1]] as [number, number, number, number] }
+      }),
+    [dongs],
+  )
+  const [viewDongs, setViewDongs] = useState<readonly string[]>(NO_IDS)
+  const zoomHintShown = useRef(false)
+  const noDataShown = useRef(new Set<string>())
+  const updateViewDongs = useCallback(() => {
+    const m = mapRef.current?.getMap()
+    if (!m || !active3dRef.current) return
+    const c = m.getCenter()
+    const centerDong = dongBoxes.length
+      ? (dongs?.features as { geometry: Geometry; properties: { bjd_code?: string } }[] | undefined)?.find((f) => geoContains(f.geometry, c.lng, c.lat))?.properties.bjd_code ?? null
+      : null
+    if (m.getZoom() < VIEW_DONGS.minZoom) {
+      if (!zoomHintShown.current) {
+        zoomHintShown.current = true
+        showMapNotice(ZOOM_IN_FOR_BUILDINGS)
+      }
+      return
+    }
+    if (centerDong && !manifest?.dongs[centerDong] && !noDataShown.current.has(centerDong)) {
+      noDataShown.current.add(centerDong)
+      showMapNotice(NO_BUILDINGS_IN_DONG)
+    }
+    if (!manifest) return
+    const b = m.getBounds()
+    const next = viewportDongs([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], [c.lng, c.lat], dongBoxes, Object.keys(manifest.dongs), useAppLayer.getState().bjd, VIEW_DONGS.maxLoad)
+    setViewDongs((prev) => (prev.join(',') === next.join(',') ? prev : next))
+  }, [dongBoxes, dongs, manifest])
+  // 단지 카드를 닫으면 그때 가운데 동으로 맞춘다
+  const cardOpenNow = !!selected && CARD_KINDS.includes(selected.kind)
+  const wasCardOpen = useRef(cardOpenNow)
+  useEffect(() => {
+    if (wasCardOpen.current && !cardOpenNow) scheduleFollow()
+    wasCardOpen.current = cardOpenNow
+  }, [cardOpenNow, scheduleFollow])
   const labels = useMemo(
     () =>
       (dongs?.features ?? []).map((f) => ({
@@ -914,6 +996,10 @@ export default function MapView({ insets }: { insets: Insets }) {
   const [loaded, setLoaded] = useState(false)
   const getMap = () => mapRef.current?.getMap()
   const getMapStable = useCallback(() => mapRef.current?.getMap(), [])
+  // P63-1 결정 F: 3D를 켜거나 동이 바뀌면 보이는 동을 다시 정한다(이동이 끝날 때도 onMoveEnd에서)
+  useEffect(() => {
+    if (loaded && active3d) updateViewDongs()
+  }, [loaded, active3d, bjd, updateViewDongs])
 
   // P35 A-2 준비 표시: idle 뒤 실제 레이어 상태에서 읽어 지도 컨테이너에 단다(다시 그리지 않고 속성만)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -1167,6 +1253,8 @@ export default function MapView({ insets }: { insets: Insets }) {
     if (!loaded || !map || !fitted.current || fittedBjd.current === bjd) return
     if (bjd && !dongBounds) return
     fittedBjd.current = bjd
+    // P63-1 결정 E: 누른 것·지도 가운데를 따라 바꾼 동은 다시 맞추지 않는다(보던 자리 그대로)
+    if (consumeSkipFit(bjd)) return
     // 동 들어가기: 그 동 경계로(패널 폭을 뺀 영역, 줄인 움직임이면 바로). P39 구 전체로 나가기: 강남구 경계로, 기울기·방위 0
     if (bjd && dongBounds) fitArea(dongBounds, { padding: padding(24), duration: motionMs(600) })
     else if (guBounds) {
@@ -1429,6 +1517,10 @@ export default function MapView({ insets }: { insets: Insets }) {
   useEffect(() => {
     if (loaded) relayout()
   }, [loaded, relayout])
+  // P63-1 결정 G: 고른 단지·"준공 연차 모두 보기"가 바뀌면 연차 배지 자리를 다시 잡는다
+  useEffect(() => {
+    if (loaded) relayout()
+  }, [loaded, relayout, ageBadgesAll, selectedAppId])
   // 하위 분류 필터가 바뀌면 그려진 뒤 클러스터 숫자를 다시 센다 (P19-1)
   useEffect(() => {
     const map = getMap()
@@ -1610,6 +1702,9 @@ export default function MapView({ insets }: { insets: Insets }) {
         const p = b.properties as unknown as BuildingFeatureProps
         const act = buildingClickAction(p, appPoints)
         setPick(null)
+        // P63-1 결정 E: 다른 동 건물이면 묻지 않고 그 동으로(지도는 그 자리)
+        const own = act.type === 'inspector' ? act.point.bjd : (p.pnu ?? '').slice(0, 10)
+        if (dash && /^11680\d{5}$/.test(own) && own !== useAppLayer.getState().bjd) switchDongTo(own)
         if (act.type === 'inspector') useMapStore.getState().select(selectionFor(act.point))
         else setBldPopup({ x: e.point.x, y: e.point.y, props: p })
         return
@@ -1704,6 +1799,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           else console.error(e.error)
         }}
         onMoveStart={() => {
+          cancelFollow()
           setMapMoving(true)
           setHover(null)
           setPick(null)
@@ -1717,6 +1813,8 @@ export default function MapView({ insets }: { insets: Insets }) {
           useMapStore.getState().setZoom(e.target.getZoom())
           relayout()
           layoutBadges()
+          scheduleFollow()
+          updateViewDongs()
         }}
         onLoad={() => {
           const map = getMap()
@@ -1863,6 +1961,7 @@ export default function MapView({ insets }: { insets: Insets }) {
           const pl = placements[`age:${id}`]
           const text = ageBadgeText(p.age ?? 'unknown', ageThresholds)
           // P50: 영역으로 그린 단지도(핀 대신 기호 배지) — 나이 배지는 색 기준·표시 방식과 관계없이(P34)
+          if (!ageBadgeShown(id)) return null
           if (!pl || !pl.visible || !text || !fitShown.has(id) || !(pinIconIds.has(id) || (areaOn && areas.drawn.has(id)))) return null
           return (
             <Marker key={`age-${p.complexId}`} longitude={p.lon} latitude={p.lat} anchor="center" offset={[pl.dx, pl.dy]} style={{ pointerEvents: 'none' }}>
@@ -1971,6 +2070,8 @@ export default function MapView({ insets }: { insets: Insets }) {
       {/* 진짜 흐림은 지도 바로 위, 콜아웃·버튼·패널 아래 */}
       {blur.on && dongF && <FocusBlur getMap={getMap} loaded={loaded} dong={dongF as Feature<FocusArea>} px={blur.px} />}
       <Callout getMap={getMap} loaded={loaded} insets={insets} />
+      {/* P63-1 결정 E 동을 따라 바꿨을 때 위쪽 알림(대시보드만) */}
+      {dash && <DongSwitchNotice left={insets.left + 12} top={insets.top + 56} />}
 
       {/* P35 3D 건물(3D를 처음 켤 때 묶음을 받고, 2D로 돌아가도 남겨 둠 — 레이어만 숨김) */}
       {manifest && (active3d || shown3d.current) && (
@@ -1985,6 +2086,7 @@ export default function MapView({ insets }: { insets: Insets }) {
             onSlow={() => useMapStore.getState().fallbackSlow3d()}
             demolish={demolish}
             hidden={massingHidden}
+            viewDongs={viewDongs}
           />
         </Suspense>
       )}

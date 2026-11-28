@@ -65,12 +65,8 @@ export function scopeSearch(current: string, scope: MapScope): string {
  */
 export function dashEntryOf(search: string): { scope: MapScope; search: string; dropped3d: boolean } {
   const scope = parseScope(search)
-  const s = scopeSearch(search, scope)
-  if (scope.kind !== 'gu' || new URLSearchParams(search).get('v') !== '3d') return { scope, search: s, dropped3d: false }
-  const q = new URLSearchParams(s)
-  q.delete('v')
-  const out = q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':')
-  return { scope, search: out ? `?${out}` : '', dropped3d: true }
+  // P63-1 결정 F: 구 전체 + v=3d도 그대로 3D(옛 "v를 빼고 2D + 안내"를 없앰). dropped3d는 늘 false
+  return { scope, search: scopeSearch(search, scope), dropped3d: false }
 }
 
 export type ScopeHistory = 'push' | 'replace' | 'none'
@@ -79,6 +75,15 @@ export type ScopeHistory = 'push' | 'replace' | 'none'
 let urlOn = false
 export function setScopeUrlSync(on: boolean): void {
   urlOn = on
+}
+
+/**
+ * P63-1 결정 E: 누른 것을 따라 동 바꾸기 한 곳. 대시보드는 범위만 바꾸고 지도는 그 자리(enterDong fit:false),
+ * 옛 흐름 S13은 자기 저장값으로 동을 정하므로 그 길(appLayer.setBjd)로.
+ */
+export function switchDongTo(code: string, how: ScopeHistory = 'push'): void {
+  if (urlOn) enterDong(code, how, { fit: false })
+  else useAppLayer.getState().setBjd(code)
 }
 
 function writeUrl(scope: MapScope, how: ScopeHistory): void {
@@ -99,11 +104,24 @@ function writeUrl(scope: MapScope, how: ScopeHistory): void {
  */
 export function setMapScope(scope: MapScope, how: ScopeHistory = 'push'): void {
   const prev = currentScope()
-  if (scope.kind === 'gu' && useMapStore.getState().view === '3d') useMapStore.setState({ view: null })
+  // (P63-1 결정 F: 구 전체로 나가도 3D를 끄지 않는다 — 옛 P39 C-3 규칙을 없앰)
   if (!sameScope(prev, scope)) useAppLayer.setState({ bjd: scopeBjd(scope) })
   writeUrl(scope, how)
 }
-export const enterDong = (code: string, how: ScopeHistory = 'push'): void => setMapScope({ kind: 'dong', code }, how)
+/**
+ * P63-1 결정 E: 누른 것·지도 가운데를 따라 동을 바꿀 때는 지도를 그 동 전체로 다시 맞추지 않는다(보던 자리 그대로).
+ * MapView가 바뀐 동을 맞추기 전에 consumeSkipFit(code)로 확인한다(한 번만).
+ */
+let skipFitFor: string | null = null
+export function consumeSkipFit(code: string | null): boolean {
+  if (!code || skipFitFor !== code) return false
+  skipFitFor = null
+  return true
+}
+export const enterDong = (code: string, how: ScopeHistory = 'push', opts: { fit?: boolean } = {}): void => {
+  if (opts.fit === false && scopeBjd(currentScope()) !== code) skipFitFor = code
+  setMapScope({ kind: 'dong', code }, how)
+}
 export const exitToGu = (how: ScopeHistory = 'push'): void => setMapScope(GU_SCOPE, how)
 
 /**

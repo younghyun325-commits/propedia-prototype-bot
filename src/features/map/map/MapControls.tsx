@@ -6,7 +6,7 @@ import { useMapStore } from '../state/useMapStore'
 import { useAppLayer } from '../state/appLayer'
 import { getTilt3dState, tilt3dInput } from '../three/viewState'
 import {
-  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_NO_DATA_HINT, VIEW_3D_SCOPE_HINT, VIEW_LABEL,
+  NORTH_UP_LABEL, PERF_3D_START, SLOW_ASK_TEXT, SLOW_ASK_YES, SLOW_FALLBACK_TEXT, SLOW_FORCE_TEXT, VIEW_3D_NO_WEBGL_HINT, VIEW_LABEL,
   type MapView3d,
 } from '../three/ids'
 import { BASEMAP_ORDER, BASEMAPS } from './basemaps'
@@ -52,9 +52,9 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
   const bjd = useAppLayer((s) => s.bjd)
   const refs = useRef<Record<MapView3d, HTMLButtonElement | null>>({ '2d': null, '3d': null })
   // P42h B-2 버튼 상태는 getTilt3dState 하나가 정한다(숨김 · 자료 없음 비활성 · 동 미선택 비활성 · 켬)
-  const state = getTilt3dState(tilt3dInput(MAP_FLAGS.tilt3d, buildings, bjd, webgl2 === true))
+  const state = getTilt3dState(tilt3dInput(MAP_FLAGS.tilt3d, buildings, bjd, webgl2))
   if (state === 'hidden') return null
-  // P39 F-3 강남구 전체(D52) · P42h 자료 없음: 숨기지 않고 비활성(aria-disabled) + 안내
+  // P63-1 결정 F: 비활성은 WebGL2가 없는 기기뿐(동 미선택·자료 없음이어도 켤 수 있음)
   if (state !== 'enabled') return <ViewToggleDisabled reason={state} />
   const cur: MapView3d = view === '3d' ? '3d' : '2d'
   const choose = (v: MapView3d) => {
@@ -105,12 +105,11 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
 
 /**
  * 비활성 [2D | 3D]: 2D 눌림, 3D는 aria-disabled. 3D를 누르거나 포커스하거나 마우스를 올리면 안내(role=status, 6초, appLayer.hint3d).
- * - disabled-no-dong(P39 F-3 강남구 전체): "동을 고르면 3D로 볼 수 있어요". v=3d로 구 전체를 열었을 때도 같은 안내를 한 번.
- * - disabled-no-data(P42h 건물 목록 파일 없음 — 배포본, H-54 확인 전): "입체 건물 자료를 준비 중이에요." 동을 골라도 이 안내.
+ * - P63-1 결정 F: 비활성은 disabled-no-webgl(WebGL2 없는 기기)뿐 — "이 기기에서는 3D 지도를 그릴 수 없어요(WebGL2 없음)".
+ *   (옛 P39 "동을 고르면 3D로 볼 수 있어요"·P42h "입체 건물 자료를 준비 중이에요."는 쓰지 않음)
  */
-function ViewToggleDisabled({ reason }: { reason: 'disabled-no-data' | 'disabled-no-dong' }) {
+function ViewToggleDisabled({ reason }: { reason: 'disabled-no-webgl' }) {
   const hint = useAppLayer((s) => s.hint3d)
-  const noData = reason === 'disabled-no-data'
   useEffect(() => {
     if (!hint) return
     const t = setTimeout(() => useAppLayer.setState({ hint3d: false }), 6000)
@@ -119,7 +118,7 @@ function ViewToggleDisabled({ reason }: { reason: 'disabled-no-data' | 'disabled
   const show = () => useAppLayer.setState({ hint3d: true })
   const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'text-ink-muted'}`
   return (
-    <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-scope={noData ? undefined : 'gu'} data-tilt3d={reason}>
+    <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-tilt3d={reason}>
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="지도 보기" data-testid="view-toggle">
         <button type="button" aria-pressed={true} data-view="2d" data-testid="view-2d" className={btn(true)}>
           {VIEW_LABEL['2d']}
@@ -141,7 +140,7 @@ function ViewToggleDisabled({ reason }: { reason: 'disabled-no-data' | 'disabled
       </div>
       {hint && (
         <p id="view-3d-hint" role="status" className="glass max-w-[180px] px-2 py-1 text-xs" data-testid="view-3d-hint" data-reason={reason}>
-          {noData ? VIEW_3D_NO_DATA_HINT : VIEW_3D_SCOPE_HINT}
+          {VIEW_3D_NO_WEBGL_HINT}
         </p>
       )}
     </div>

@@ -14,7 +14,6 @@ import { useFitStore, selectComplexFitMap } from '../../../lib/fitStore'
 import { useAgeStore, selectComplexAgeMap } from '../../../lib/ageStore'
 import { useUiPrefs } from '../../../store/uiPrefs'
 import { useRules } from '../../../data/loadRules'
-import { gangnamLoaders } from '../../../data/loadGangnam'
 import type { BuildingFeatureProps, BuildingsManifest } from '../../../data/buildingFiles'
 import { ageStyle, COLOR_MODE_LABEL } from '../../../lib/ageView'
 import { fitStyle } from '../../../lib/fitView'
@@ -24,13 +23,13 @@ import RuleMark from '../../../components/RuleMark'
 import { GlassPanel } from '../ui/GlassPanel'
 import { useMapStore } from '../state/useMapStore'
 import {
-  BLD_BEFORE, BLD_LAYERS, BLD_LAYER_IDS, BLD_SOURCE, LEGEND_3D_NOTE, LEGEND_3D_TITLE, PERF_3D_IDLE, PERF_3D_MEASURE, PERF_3D_START, SLOW_3D_MS,
+  BLD_BEFORE, BLD_LAYERS, BLD_LAYER_IDS, BLD_SOURCE, LEGEND_3D_NOTE, LEGEND_3D_TITLE, PERF_3D_IDLE, PERF_3D_MEASURE, PERF_3D_START, SLOW_3D_MS, VIEW_DONGS,
 } from './ids'
 import {
   buildingCat, buildingLayers, CONTEXT_OPACITY, demolishFilter, demolishLayer, dongFilters, layerCounts, LEGEND_SWATCH, selectedFilter,
 } from './layers'
 import { BLD_DEMOLISH } from '../future/ids'
-import { loadDongFile, mergeBuildings, missingDongs, wantedDongs, type BuildingFC, type MergedBuildings } from './loader'
+import { dongsToForget, forgetDongFile, loadDongFile, mergeBuildings, missingDongs, type BuildingFC, type MergedBuildings } from './loader'
 import { buildingPopupText, popupPosition } from './popup'
 import { isSlow3d } from './viewState'
 import { building3d } from '../../../config/colors'
@@ -48,12 +47,20 @@ export interface Buildings3DProps {
   demolish?: readonly string[]
   /** P60 계획 보기에서 아예 숨길 지금 건물 id(계획 모형이 있는 사업의 구역 안 건물 — 흐리게가 아니라 뺌) */
   hidden?: readonly string[]
+  /**
+   * P63-1 결정 F: 받을 동 = 화면에 보이는 동(고른 동 먼저, 가운데에 가까운 순, 최대 4개 — MapView가 이동이 끝날 때 정함, three/loader viewportDongs).
+   * 줌 14 미만이면 빈 목록(새로 받지 않음). 최근 8개 동까지 메모리에 두고 나머지는 뺀다.
+   */
+  viewDongs?: readonly string[]
 }
 
 const NO_IDS: readonly string[] = []
 
-export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow, demolish = NO_IDS, hidden = NO_IDS }: Buildings3DProps) {
+export default function Buildings3D({ getMap, loaded, active, bjd, manifest, complexId, onSlow, demolish = NO_IDS, hidden = NO_IDS, viewDongs = NO_IDS }: Buildings3DProps) {
   const byDong = useRef(new Map<string, BuildingFC>())
+  /** 최근에 쓴 순서(앞이 오래됨) */
+  const recent = useRef<string[]>([])
+  const viewKey = viewDongs.join(',')
   const merged = useRef<MergedBuildings | null>(null)
   const timing = useRef(false)
   const stateRef = useRef({ active, bjd, complexId, demolish, hidden })
@@ -86,7 +93,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
   const ensure = () => {
     const map = getMap()
     const st = stateRef.current
-    if (!map || !merged.current || !st.bjd) return
+    if (!map || !merged.current) return
     let added = false
     try {
       if (!map.getSource(BLD_SOURCE)) {
@@ -125,20 +132,26 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded])
 
-  // 불러오기: 3D일 때만, 고른 동 + 인접 동 중 아직 받지 않은 파일만
+  // 불러오기: 3D일 때만, 화면에 보이는 동(최대 4개) 중 아직 받지 않은 파일만. 최근 8개 동 밖은 메모리에서 뺀다(P63-1 결정 F)
   useEffect(() => {
-    if (!loaded || !active || !bjd) return
+    if (!loaded || !active || !viewDongs.length) return
     let alive = true
     void (async () => {
-      const adj = await gangnamLoaders.bjdAdjacency.load().then((a) => a.adjacency).catch(() => ({}) as Record<string, string[]>)
-      const want = wantedDongs(bjd, adj, Object.keys(manifest.dongs))
+      const want = viewDongs.filter((d) => manifest.dongs[d])
       const need = missingDongs(want, byDong.current.keys())
       const got = await Promise.allSettled(need.map((d) => loadDongFile(d, manifest).then((fc) => [d, fc] as const)))
       if (!alive) return
       for (const g of got) if (g.status === 'fulfilled') byDong.current.set(g.value[0], g.value[1])
+      recent.current = [...recent.current.filter((d) => !want.includes(d)), ...want]
+      const forget = dongsToForget(recent.current, want, VIEW_DONGS.keep)
+      for (const d of forget) {
+        byDong.current.delete(d)
+        forgetDongFile(d)
+      }
+      recent.current = recent.current.filter((d) => !forget.includes(d))
       const map = getMap()
       if (!map) return
-      if (need.length || !merged.current) {
+      if (need.length || forget.length || !merged.current) {
         merged.current = mergeBuildings(byDong.current)
         const src = map.getSource(BLD_SOURCE) as maplibregl.GeoJSONSource | undefined
         if (src) {
@@ -166,7 +179,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
                 kb: loadedDongs.reduce((s, d) => s + (manifest.dongs[d]?.gzip_kb ?? 0), 0),
                 drawn: merged.current ? merged.current.counts.total - merged.current.counts.stale : 0,
                 counts: merged.current?.counts ?? null,
-                layers: merged.current && stateRef.current.bjd ? layerCounts(merged.current.fc.features, stateRef.current.bjd) : null,
+                layers: merged.current ? layerCounts(merged.current.fc.features, stateRef.current.bjd) : null,
               }
               if (isSlow3d(ms, SLOW_3D_MS, useMapStore.getState().force3d)) onSlow()
             }
@@ -180,7 +193,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, active, bjd, manifest])
+  }, [loaded, active, viewKey, manifest])
 
   // 보이기·숨기기(2D로 돌아가면 숨김, 파일은 메모리에 남김). P37: 다른 소스를 받는 중이어도 레이어가 있으면 바꾼다(isStyleLoaded로 막지 않음)
   useEffect(() => {
@@ -195,7 +208,7 @@ export default function Buildings3D({ getMap, loaded, active, bjd, manifest, com
   // P37: isStyleLoaded()는 건물 소스를 받는 동안 false라 그것으로 막지 않는다(레이어가 있으면 필터만 바꾼다)
   useEffect(() => {
     const map = getMap()
-    if (!loaded || !map || !bjd) return
+    if (!loaded || !map) return
     const ids = stateRef.current.demolish
     for (const [id, f] of Object.entries(dongFilters(bjd, [...ids, ...stateRef.current.hidden]))) if (map.getLayer(id)) map.setFilter(id, f as never)
     if (map.getLayer(BLD_DEMOLISH)) {

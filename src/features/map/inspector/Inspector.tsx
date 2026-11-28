@@ -26,7 +26,7 @@ import { appPointFor, useAppLayer } from '../state/appLayer'
 import { ParcelView } from './ParcelView'
 import { DashProjectBody, ProjectView } from './ProjectView'
 import { RegulationView } from './RegulationView'
-import { switchDongAndRetry } from '../parcel/useParcelLookup'
+import { retryParcel, switchDongAndRetry } from '../parcel/useParcelLookup'
 import FavoriteStar from '../../../components/FavoriteStar'
 import Term from '../../../components/Term'
 import { RegulationBadge } from '../../../components/RegulationSummary'
@@ -372,8 +372,29 @@ function ClickParcel() {
         )}
       </Shell>
     )
-  if (lookup.status === 'error')
-    return <Shell head={null} kind={null}>{() => <div data-testid="parcel-card" data-status="error"><Message text={lookup.message} testId="parcel-message" /></div>}</Shell>
+  if (lookup.status === 'error') {
+    const retry = lookup.retry
+    return (
+      <Shell head={null} kind={null}>
+        {() => (
+          <div data-testid="parcel-card" data-status="error" className="space-y-3">
+            <Message text={lookup.message} testId="parcel-message" />
+            {/* P63-1 결정 C "다시 시도" */}
+            {retry && (
+              <button
+                type="button"
+                data-testid="parcel-retry"
+                onClick={() => retryParcel(retry)}
+                className="rounded-control bg-brand-indigo px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                {UI.parcel.retry}
+              </button>
+            )}
+          </div>
+        )}
+      </Shell>
+    )
+  }
   // P14: 고른 동 밖 — 조회하지 않고 동 바꾸기 버튼
   if (lookup.status === 'outside_dong') {
     const t = lookup.target
@@ -416,6 +437,12 @@ function ClickParcel() {
       <Shell key={d.pnu} head={head} kind="parcel">
         {(tab) => (
           <>
+            {/* P63-1 결정 C: 실시간이 실패해 저장된 자료로 보여 줄 때 맨 위 */}
+            {lookup.stored && (
+              <p className="mb-2 rounded-xl bg-warn/10 p-2 text-xs" data-testid="parcel-stored-note" role="note">
+                {UI.parcel.storedNote(lookup.stored.basis)} {UI.parcel.storedAreaNote}
+              </p>
+            )}
             {asOf && (
               <p className="mb-2 rounded-xl bg-brand-sky/15 p-2 text-xs" data-testid="parcel-live-note" role="note">
                 {UI.time.liveNote}

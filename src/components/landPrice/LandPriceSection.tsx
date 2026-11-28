@@ -6,6 +6,7 @@ import { lazy, Suspense } from 'react';
 import Accordion from '../dash/Accordion';
 import { LAND_PRICE_VERIFIED } from '../../config/landPrice';
 import { LAND_PRICE_COPY as C } from '../../lib/landPriceCopy';
+import TermText from '../TermText';
 
 const LandPriceBody = lazy(() => import('./LandPriceBody'));
 
@@ -23,8 +24,9 @@ export default function LandPriceSection({ complexId, officetel }: { complexId: 
     <Accordion title={C.title} summary={LAND_PRICE_VERIFIED ? undefined : <LandPriceBadge />} testId="dash-sec-landprice" promote>
       <Suspense
         fallback={
+          // P63-1: 묶음을 받는 동안(느린 기기)의 글도 쉬운 설명 첫 등장 규칙을 따른다(P60에서 본 1/30 흔들림의 남은 자리)
           <p className="text-ink-muted" role="status">
-            {C.loading}
+            <TermText text={C.loading} />
           </p>
         }
       >

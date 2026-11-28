@@ -13,6 +13,8 @@ import LoanWhatIf from '../../../components/conditions/LoanWhatIf'
 import { useFitStore, selectLoanRules } from '../../../lib/fitStore'
 import {
   FAR_SWITCH_HELP,
+  AGE_BADGE_SWITCH_HELP,
+  AGE_BADGE_SWITCH_LABEL,
   FAR_SWITCH_LABEL,
   LEGEND_CHIP_HEAD,
   LEGEND_COLLAPSE_LABEL,
@@ -257,6 +259,7 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
           <p className="mt-0.5 text-ink-muted">{bjd ? FIT_LEGEND_SCOPE : FIT_LEGEND_SCOPE_GU}</p>
           {unlocated > 0 && <p className="mt-0.5 text-xs text-ink-muted">{fitNoLocationNote(unlocated)}</p>}
           {ageFilter.length > 0 && <p className="mt-0.5 text-ink-muted">고른 색만 보여요. 줄을 다시 누르면 풀려요</p>}
+          <AgeBadgeSwitch />
         </>
       )}
       {open && mode === 'fit' && (
@@ -337,6 +340,7 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
               <RuleMark rules={ages.rules} testId="age-badge-rule-mark" />
             </p>
           )}
+          {ages?.thresholds && <AgeBadgeSwitch />}
           <button
             type="button"
             className="mt-1 whitespace-nowrap text-xs font-semibold text-primary-ink underline-offset-2 hover:underline"
@@ -359,6 +363,32 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
       {extra}
       {criteria && <CriteriaDialog anchor={criteria} onClose={() => setCriteria(null)} />}
     </GlassPanel>
+  )
+}
+
+/** P63-1 결정 G 범례 스위치 "준공 연차 모두 보기"(기본 끔, uiPrefs ageBadgesAll — 이 기기에만). 끄면 고른 단지의 연차 배지만 */
+function AgeBadgeSwitch() {
+  const on = useUiPrefs((s) => s.ageBadgesAll)
+  return (
+    <div className="mt-1 rounded-control bg-white/60 py-0.5" data-testid="age-badge-switch-wrap">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-describedby="age-badges-help"
+        data-testid="age-badge-switch"
+        onClick={() => useUiPrefs.getState().setAgeBadgesAll(!on)}
+        className="flex w-full items-center justify-between gap-2 rounded-control px-1.5 py-1 text-left hover:bg-white/70"
+      >
+        <span className="min-w-0 text-ink">{AGE_BADGE_SWITCH_LABEL}</span>
+        <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-indigo' : 'bg-ink/25'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-4.5' : 'left-0.5'}`} />
+        </span>
+      </button>
+      <p id="age-badges-help" className="px-1.5 pb-0.5 text-ink-muted">
+        {AGE_BADGE_SWITCH_HELP}
+      </p>
+    </div>
   )
 }
 

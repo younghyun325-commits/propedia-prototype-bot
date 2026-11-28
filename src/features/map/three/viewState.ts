@@ -26,12 +26,12 @@ export type BuildingsAvailability =
   | { status: 'none' }
 
 /**
- * 3D를 켤 수 있는가: 자료 있음 + 고른 동 파일 있음 + WebGL2.
- * P39 F-3 3D는 동 범위에서만 — 동이 없으면(강남구 전체) false(버튼은 숨기지 않고 비활성 + 안내, can3dSomewhere).
+ * 3D를 켤 수 있는가.
+ * P63-1 결정 F: **WebGL2만 있으면 언제나**(동을 고르지 않아도, 건물 목록 파일이 없어도 — 그때는 건물 없이 3D 시점만).
+ * (옛 P39 F-3 "동 범위에서만"·P42h "자료 없으면 비활성"을 바꿈. av·bjd는 호출 모양을 지키려고 받기만 한다.)
  */
-export function can3d(av: BuildingsAvailability, bjd: string | null, webgl2: boolean): boolean {
-  if (!webgl2 || av.status !== 'ready' || !bjd) return false
-  return av.dongs.includes(bjd)
+export function can3d(_av: BuildingsAvailability, _bjd: string | null, webgl2: boolean): boolean {
+  return webgl2
 }
 
 /** P39 이 기기·자료로 어느 동에서든 3D가 되는가(구 전체에서 비활성 3D 버튼을 보일지) */
@@ -47,24 +47,28 @@ export function can3dSomewhere(av: BuildingsAvailability, webgl2: boolean): bool
  * - disabled-no-dong: 자료는 있는데 동을 안 고름(강남구 전체, P39 D52) → 비활성 + "동을 고르면 3D로 볼 수 있어요"
  * - enabled: 켤 수 있음
  */
-export type Tilt3dState = 'hidden' | 'disabled-no-data' | 'disabled-no-dong' | 'enabled'
+export type Tilt3dState = 'hidden' | 'disabled-no-webgl' | 'enabled'
 export interface Tilt3dInput {
   flag: boolean
   manifest: 'ok' | 'missing' | 'loading'
   /** 고른 동이 목록 파일에 있는가(동을 안 골랐으면 false) */
   dongInManifest: boolean
-  webgl2: boolean
+  /** null = 아직 확인 전(그동안은 숨김) */
+  webgl2: boolean | null
   dongSelected: boolean
 }
+/**
+ * P63-1 결정 F: 기능 꺼짐 → hidden, WebGL2 없음 → disabled-no-webgl(비활성 + 까닭), 그 밖은 늘 enabled
+ * (동 미선택·목록 파일 없음·고른 동 파일 없음이어도 켤 수 있다 — 건물은 화면에 보이는 동 중 자료가 있는 동만).
+ */
 export function getTilt3dState(i: Tilt3dInput): Tilt3dState {
-  if (!i.flag || !i.webgl2 || i.manifest === 'loading') return 'hidden'
-  if (i.manifest === 'missing') return 'disabled-no-data'
-  if (!i.dongSelected) return 'disabled-no-dong'
-  return i.dongInManifest ? 'enabled' : 'disabled-no-data'
+  if (!i.flag || i.webgl2 === null) return 'hidden'
+  if (!i.webgl2) return 'disabled-no-webgl'
+  return 'enabled'
 }
 
 /** 화면 상태(store) → getTilt3dState 입력 */
-export function tilt3dInput(flag: boolean, av: BuildingsAvailability, bjd: string | null, webgl2: boolean): Tilt3dInput {
+export function tilt3dInput(flag: boolean, av: BuildingsAvailability, bjd: string | null, webgl2: boolean | null): Tilt3dInput {
   return {
     flag,
     manifest: av.status === 'checking' ? 'loading' : av.status === 'ready' && av.dongs.length > 0 ? 'ok' : 'missing',
@@ -77,7 +81,10 @@ export function tilt3dInput(flag: boolean, av: BuildingsAvailability, bjd: strin
 /** 레이어 패널 "3D 건물 자료 준비 중" 한 줄을 보이는가(자료를 확인했는데 없을 때만 — 구 전체는 어느 동에든 자료가 있으면 숨김) */
 export function showPreparing(av: BuildingsAvailability, bjd: string | null, webgl2: boolean): boolean {
   if (av.status === 'checking') return false
-  return bjd ? !can3d(av, bjd, webgl2) : !can3dSomewhere(av, webgl2)
+  // P63-1 결정 F: 3D는 언제나 켜지므로 "준비 중"은 건물 자료가 아예 없을 때(목록 파일 없음)·고른 동 자료가 없을 때만
+  void webgl2
+  if (av.status === 'none') return true
+  return bjd ? !av.dongs.includes(bjd) : !can3dSomewhere(av, true)
 }
 
 /** WebGL2를 쓸 수 있는가(캔버스를 하나 만들어 본다). 실패하면 false */

@@ -61,7 +61,8 @@ describe('P35 C-1 버튼', () => {
     fireEvent.keyDown(screen.getByTestId('view-3d'), { key: 'ArrowLeft' });
     expect(useMapStore.getState().view).toBeNull();
   });
-  it('목록 파일이 없으면(배포 빌드 모양) 버튼은 비활성(P42h)이고 레이어 패널에 "3D 건물 자료 준비 중"', () => {
+  // P63-1 결정 F: 자료가 없어도 버튼은 켜짐(건물 없이 3D 시점), 레이어 패널에 "3D 건물 자료 준비 중"
+  it('목록 파일이 없으면(배포 빌드 모양) 버튼은 켜지고 레이어 패널에 "3D 건물 자료 준비 중"', () => {
     useMapStore.setState({ buildings: { status: 'none' } });
     render(
       <>
@@ -69,21 +70,20 @@ describe('P35 C-1 버튼', () => {
         <Buildings3dRow />
       </>,
     );
-    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('view-3d').getAttribute('aria-disabled')).toBeNull();
     expect(screen.getByTestId('buildings-3d-preparing')).toHaveTextContent(BUILDINGS_PREPARING);
   });
-  it('고른 동 파일이 목록에 없으면 비활성(P42h). 자료가 있으면 준비 중 줄은 없다', () => {
+  it('고른 동 파일이 목록에 없어도 3D로 바뀐다. 자료가 있으면 준비 중 줄은 없다', () => {
     useAppLayer.setState({ bjd: '1168011300' });
     render(<ViewToggle />);
-    expect(screen.getByTestId('view-3d')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByTestId('view-3d'));
-    expect(useMapStore.getState().view).toBeNull();
+    expect(useMapStore.getState().view).toBe('3d');
     cleanup();
     useAppLayer.setState({ bjd: BJD });
     render(<Buildings3dRow />);
     expect(screen.queryByTestId('buildings-3d-preparing')).toBeNull();
   });
-  it('확인 중(checking)에는 둘 다 그리지 않는다', () => {
+  it('확인 중(checking)에도 버튼은 보이고, 준비 중 줄은 그리지 않는다', () => {
     useMapStore.setState({ buildings: { status: 'checking' } });
     render(
       <>
@@ -91,7 +91,7 @@ describe('P35 C-1 버튼', () => {
         <Buildings3dRow />
       </>,
     );
-    expect(screen.queryByTestId('view-toggle')).toBeNull();
+    expect(screen.getByTestId('view-toggle')).toBeTruthy();
     expect(screen.queryByTestId('buildings-3d-preparing')).toBeNull();
   });
 });

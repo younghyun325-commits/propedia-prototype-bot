@@ -71,6 +71,8 @@ export interface UiPrefs {
    */
   farRed: boolean;
   farGray: boolean;
+  /** P63-1 결정 G 범례 스위치 "준공 연차 모두 보기"(기본 끔): 끄면 고른 단지의 연차 배지만, 켜면 줌 16 이상 모든 단지(P34 그대로). 이 기기에만 */
+  ageBadgesAll: boolean;
 }
 export const DONG_TAB_VIEWS = ['dong', 'coverage'] as const;
 export type DongTabView = (typeof DONG_TAB_VIEWS)[number];
@@ -114,6 +116,7 @@ export function defaultUiPrefs(): UiPrefs {
     autoLayers: true,
     farRed: false,
     farGray: false,
+    ageBadgesAll: false,
   };
 }
 
@@ -142,6 +145,7 @@ export function parseUiPrefs(raw: unknown): UiPrefs {
   if (typeof raw.autoLayers === 'boolean') out.autoLayers = raw.autoLayers;
   if (typeof raw.farRed === 'boolean') out.farRed = raw.farRed;
   if (typeof raw.farGray === 'boolean') out.farGray = raw.farGray;
+  if (typeof raw.ageBadgesAll === 'boolean') out.ageBadgesAll = raw.ageBadgesAll;
   const w = isRecord(raw.widths) ? raw.widths : {};
   const c = isRecord(raw.collapsed) ? raw.collapsed : {};
   for (const k of PANEL_KEYS) {
@@ -210,6 +214,8 @@ interface UiPrefsState extends UiPrefs {
   setAutoLayers: (v: boolean) => void;
   /** P52 D168 멀리서도 빨강·회색 핀 보기 */
   setFarPins: (k: 'farRed' | 'farGray', v: boolean) => void;
+  /** P63-1 결정 G 준공 연차 모두 보기 */
+  setAgeBadgesAll: (v: boolean) => void;
   resetWidth: (k: PanelKey) => void;
   /** 테스트·다른 탭: 저장소에서 다시 읽기 */
   reload: () => void;
@@ -232,6 +238,7 @@ const pick = (s: UiPrefsState): UiPrefs => ({
   autoLayers: s.autoLayers,
   farRed: s.farRed,
   farGray: s.farGray,
+  ageBadgesAll: s.ageBadgesAll,
 });
 
 export const useUiPrefs = create<UiPrefsState>()((set, get) => {
@@ -259,6 +266,7 @@ export const useUiPrefs = create<UiPrefsState>()((set, get) => {
     setDongTabView: (dongTabView) => commit({ dongTabView }),
     setAutoLayers: (autoLayers) => commit({ autoLayers }),
     setFarPins: (k, v) => commit({ [k]: v }),
+    setAgeBadgesAll: (ageBadgesAll) => commit({ ageBadgesAll }),
     resetWidth: (k) => commit({ widths: { ...get().widths, [k]: PANEL_LIMITS[k].def } }),
     reload: () => {
       const p = loadUiPrefs();
