@@ -16,7 +16,7 @@ export const AUTO_LINE = '이 표는 자동으로 만들었습니다(`npm run li
 /** 관문을 풀면 화면·MCP에서 달라지는 것(한 줄, docs/review/BADGE_INVENTORY.md와 같은 내용) */
 export const UNLOCK_LINE: Record<string, string> = {
   'H-57': '단지 카드 "나에게 중요한 것"의 규칙 줄·유형 칩 "왜 다른가요?"에서 그 규칙의 \'확인 전\' 배지가 사라진다(규칙마다 verified). MCP purpose_view.ordered_rules[].verified가 true.',
-  'H-60': '단지 카드 \'공시지가 추이\' 머리의 \'확인 전\' 배지가 사라진다(SOURCE.json verified와 src/config/landPrice.ts LAND_PRICE_VERIFIED를 함께 true로). MCP land_price.verified true. 숫자는 지금도 보인다.',
+  'H-60': '단지 카드 \'공시지가 추이\' 머리의 \'확인 전\' 배지가 사라진다(SOURCE.json verified 한 곳만 true로 — 화면 상수는 빌드 때 그 값을 읽음, P63-1 결정 H). MCP land_price.verified true. 숫자는 지금도 보인다.',
   'H-61': '계획 보기 사업 카드의 \'추정·확인 전\' 배지가 그 사업만 사라진다(모형마다 confirmed). "계획 도면을 보고 만든 추정 모형이에요."·배치도 버전 줄·계획 단계 줄은 남는다. MCP plan_massing.confirmed true.',
   'H-59': '조감도 출처 카드의 \'확인 전\' 배지가 그 기록만 사라진다(기록마다 confirmed). MCP media.nearby_renderings[].confirmed true. "용역사가 그린 초안" 문구는 남는다.',
   'H-07': '공식 참고 WMS 3종(용도지역·지구단위계획구역·지적도)이 \'준비 중\' → 켤 수 있게 되고, 필지 조회가 운영에서 작동한다(basemap:check WMS 3/3).',
@@ -129,7 +129,7 @@ function sheetH60(root: string): string {
     '',
     '1. 부동산 공시가격 알리미(realtyprice.kr) → 개별공시지가 → 위 지번 주소로 찾아 최근 3개 연도 값이 표와 같은지 본다(또는 OA-1180 페이지의 연도별 파일).',
     '2. 이용 조건: OA-1180 페이지의 이용허락범위가 SOURCE.json `license`("이용허락범위 제한 없음")와 같은지 본다.',
-    '3. 맞으면 `data-src/land-price/SOURCE.json` `verified: true`·`checked_on`·`checked_by: 영현` + `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(둘이 같아야 함, D215) → `npm run check:land-price`.',
+    '3. 맞으면 `data-src/land-price/SOURCE.json` `verified: true`·`checked_on`·`checked_by: 영현`(이 한 곳만 — 화면 상수는 빌드 때 읽음, P63-1 결정 H) → `npm run check:land-price`(checked_on이 없거나 오늘 뒤, checked_by가 영현이 아니면 실패).',
     '',
   ].join('\n');
 }
@@ -246,7 +246,7 @@ function sheetMisc(): string {
     `**풀면 달라지는 것**: ${UNLOCK_LINE['H-12']}`,
     '',
     '- 무엇: GitHub 저장소와 Vercel 프로젝트를 연결하고 루트 vercel.json(헤더·rewrite)을 반영할지 정하는 관문.',
-    '- **GATES.md 설명 부족(낡음)**: GATES.md H-12 절은 2026-11-16 상태("gh 로그인 안 됨·원격 추적 없음")라 지금과 다르다. P42h 이후 `origin`(propedia-prototype-front) `main` push가 Vercel `propedia-prototype-mcp` 운영 배포로 이어지고 루트 vercel.json(noindex·nosniff·Referrer-Policy·함수 지역 icn1)이 반영돼 있다.',
+    '- **GATES.md H-12 절(P63-1에서 갱신)**: 원래 목적·지금 사실(저장소 PRIVATE·기본 브랜치 main, `origin` `main` push → Vercel `propedia-prototype-mcp` 운영, 루트 vercel.json)·영현 확인 칸 4개가 있다. 관문은 열림.',
     '- 영현이 할 일: Vercel 프로젝트가 저장소 `origin`의 `main`에 연결돼 있고 vercel.json이 지금 것으로 괜찮은지 확인 → `data-src/release-gates.yaml` H-12 `status: confirmed`·`confirmed_on`·`confirmed_by: "영현"`(Claude에게 "H-12 확인"이라고 알려도 됨).',
     '',
     '## H-53 규제 정보 원문 대조',

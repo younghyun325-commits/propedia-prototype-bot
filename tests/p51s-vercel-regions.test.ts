@@ -44,6 +44,11 @@ describe('P51S vercel.json 지역', () => {
       const mcp = f['api/mcp.ts'];
       return mcp ? ({ ...v, functions: { ...f, 'api/mcp.ts': { ...mcp, includeFiles: String(mcp.includeFiles).replace(',massing/index.json}', '}') } } } as V) : v;
     };
-    expect(strip(fixMcp(now))).toEqual(strip(before));
+    // P63-1 결정 J: 모든 경로 헤더에 Content-Security-Policy-Report-Only 하나를 더한 것만 예외
+    const noCspRo = (v: V): V => ({
+      ...v,
+      headers: ((v as { headers?: { source: string; headers: { key: string }[] }[] }).headers ?? []).map((h) => ({ ...h, headers: h.headers.filter((x) => x.key !== 'Content-Security-Policy-Report-Only') })),
+    }) as V;
+    expect(strip(fixMcp(noCspRo(now)))).toEqual(strip(before));
   });
 });

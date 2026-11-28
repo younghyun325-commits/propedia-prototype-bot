@@ -138,7 +138,9 @@ describe('P25 D 판정 조합', () => {
     expect(raw).toContain('nosniff');
     expect(raw).toContain('strict-origin-when-cross-origin');
     expect(raw).toContain('stale-while-revalidate=86400');
-    expect(raw).not.toMatch(/Content-Security-Policy/i);
+    // P63-1 결정 J: 막는 CSP는 아직 없고 보고만 하는 Content-Security-Policy-Report-Only만 있다
+    expect(raw).not.toMatch(/"Content-Security-Policy"/);
+    expect(raw).toContain('Content-Security-Policy-Report-Only');
   });
   // 실제 저장소에 releaseReport를 돌리면 dist 전체(1,600여 파일)·키 값 검사까지 해서 병렬 테스트에서 30초를 넘는다 → 관문 판정만 본다
   it('실제 관문(P26 결정 반영): 미리보기에서 막는 관문은 보류 불가 기술 관문(H-07·H-12, H-13은 백업 정리 전)뿐, 정식은 confirmed 아닌 것 모두', () => {

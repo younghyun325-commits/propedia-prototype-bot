@@ -31,7 +31,12 @@ describe('P26 B-1 루트 vercel.json', () => {
     const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'vercel.json.draft'), 'utf8')) as typeof v;
     const want = draft.headers.find((h) => h.source === '/data/(.*)')!.headers;
     expect(v.headers.find((h) => h.source === '/data/(.*)')!.headers).toEqual(want);
-    expect(JSON.stringify(v)).not.toMatch(/Content-Security-Policy/i);
+    // P63-1 결정 J: 막는 CSP는 옮기지 않고, 같은 정책을 보고만(Report-Only)
+    expect(JSON.stringify(v)).not.toMatch(/"Content-Security-Policy"/);
+    const ro = v.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy-Report-Only');
+    const draftCsp = draft.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy')!.value;
+    // 초안과 다른 곳은 font-src에 data:(지도 묶음 글꼴) 하나
+    expect(ro?.value).toBe(draftCsp.replace("font-src 'self'", "font-src 'self' data:"));
   });
   it('rewrite가 /api/·/data/·/assets/를 index.html로 보내지 않는다', () => {
     const re = new RegExp(`^${v.rewrites[0]!.source}$`);

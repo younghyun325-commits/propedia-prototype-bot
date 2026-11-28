@@ -26,8 +26,11 @@ describe('P61-1 영현 할 일 묶음', () => {
   it('순서: 미리보기를 막는 것 → 다음 단계(P61-2) → 나머지, 보류 불가 관문이 먼저', () => {
     const g = rows.map((r) => r.group);
     expect(g).toEqual([...g].sort((a, b) => ['preview', 'next', 'rest'].indexOf(a) - ['preview', 'next', 'rest'].indexOf(b)));
-    const pv = rows.filter((r) => r.group === 'preview').map((r) => r.key);
+    // P63-1 §8-4: 면책 문구 승인이 없으면 미리보기 맨 앞(그다음 보류 불가 관문)
+    const pv = rows.filter((r) => r.group === 'preview' && r.key !== 'disclaimer').map((r) => r.key);
     expect(pv.slice(0, 2)).toEqual(['H-07', 'H-12']);
+    const first = rows[0]!.key;
+    expect(first === 'disclaimer' || first === 'H-07').toBe(true);
     expect(rows.filter((r) => r.group === 'next').map((r) => r.key).sort()).toEqual(['site-plan:apgujeong-6-1-hanyang7']);
   });
   it('표 열 6개, 번호는 1부터 이어짐', () => {

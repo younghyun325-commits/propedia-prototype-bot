@@ -256,10 +256,23 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 ## H-12 저장소·배포 연결(GitHub·Vercel, vercel.json 반영 결정)
 
 - 종류: 기술
-- 지금 상태(2026-11-16 로컬 확인):
+- 원래 목적(P19 배포 관문 목록, P20 release-gates.yaml에서 처음 만듦 — bd3d4f8): 코드가 **비공개** 저장소에 올라가 있고, 그 저장소가 정해진 Vercel 프로젝트에 연결돼
+  정해진 브랜치만 운영에 나가며, 운영 응답 헤더(vercel.json)가 정한 대로인지 사람이 확인한다.
+- **지금 사실(P63-1, 2026-11-28 확인)** — 아래 2026-11-16 기록보다 이 줄이 맞다:
+  - `gh` 로그인됨(younghyun325-commits). GitHub `younghyun325-commits/propedia-prototype-front` **PRIVATE**, 기본 브랜치 `main`(`gh repo view`로 확인).
+  - 운영 배포 = Vercel 프로젝트 `propedia-prototype-mcp`, 연결 저장소 = `origin`(위 저장소), 운영 브랜치 = `main`, 운영 주소 = https://propedia-prototype-mcp.vercel.app (P42h D88). `main`은 지시가 끝날 때마다 `v3-mcp`와 같게 맞춘다(D245).
+  - 원격 `mcp`(propedia-prototype-mcp 저장소)는 더 이상 배포에 쓰지 않는다(push하지 않음, 지우기·보관은 영현).
+  - 루트 `vercel.json`: SPA rewrite · 모든 경로 `X-Robots-Tag: noindex, nofollow` · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `/data/*` 캐시 · 함수 지역(api/wms·parcel-at = icn1) · MCP includeFiles. CSP는 P63-1에서 보고만(Report-Only) 시험.
+  - Vercel 환경 변수 목록은 CLI가 없어 이 저장소에서 확인하지 못했다(값 상태는 운영 `/api/map-config`의 `vworld_status` 참·거짓으로만 — P63-1 D246).
+- 영현 확인 칸(관문을 닫는 것은 영현):
+  - [ ] Vercel 프로젝트 `propedia-prototype-mcp`의 Git 연결이 `propedia-prototype-front` · Production Branch `main`인지
+  - [ ] GitHub 저장소가 비공개이고 협업자가 정한 사람뿐인지
+  - [ ] 운영 응답 헤더가 위 vercel.json과 같은지(`curl -sI https://propedia-prototype-mcp.vercel.app/`)
+  - [ ] 정식 공개 때 `X-Robots-Tag`를 뺄지(지금은 noindex)
+- (옛 기록) 2026-11-16 로컬 확인:
   - `gh`(GitHub CLI)는 설치되어 있지만(2.104.0) **로그인되어 있지 않다**("You are not logged into any GitHub hosts").
   - 로컬 저장소에 원격 `origin`(GitHub 주소)이 **이미 적혀 있다**. 원격 추적 브랜치는 없다(받아 오거나 올린 적 없음). 이 원격 저장소가 실제로 있는지·공개인지는 확인하지 않았다(네트워크 안 씀).
-- 닫는 방법:
+- 닫는 방법(옛 순서 — 1~4는 끝남):
   1. `gh auth login`
   2. GitHub에 **비공개** 저장소를 만들거나, 이미 적힌 `origin`이 맞는 저장소인지·비공개인지 확인한다
   3. H-13 결정대로 첫 push(main만)
@@ -351,7 +364,9 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 ## H-52 쉬운 설명 원고 검토(P29)
 
 - 종류: 내용
-- 닫는 방법: [GLOSSARY_REVIEW.md](GLOSSARY_REVIEW.md)(`npm run review:glossary`)에서 58개 항목의 한 줄 설명·나에게 왜 중요한가·예시·출처를 읽는다. 고칠 문장은 `src/config/glossaryTerms.ts`·`glossaryDetails.ts`에서 고치고, 다 본 항목은 `review: 'reviewed'`.
+- 원래 목적(P29 용어 사전을 만들며 처음 둠): Claude가 쓴 쉬운 설명 원고를 사람이 읽기 전에는 "쉬운 설명(검토 전)"으로 둔다.
+- **지금 사실(P63-1, 2026-11-28)**: 용어 사전 69개 모두 `review: 'draft'`(검토 끝 0) · 고시 "쉽게 말하면" 건별 원고 11줄 draft · 화면은 모두 "쉬운 설명(검토 전)". 관문은 열림(미리보기 막음).
+- 닫는 방법: [GLOSSARY_REVIEW.md](GLOSSARY_REVIEW.md)(`npm run review:glossary`)에서 항목(지금 69개)의 한 줄 설명·나에게 왜 중요한가·예시·출처를 읽는다. 고칠 문장은 `src/config/glossaryTerms.ts`·`glossaryDetails.ts`에서 고치고, 다 본 항목은 `review: 'reviewed'`.
   - [ ] 정의가 맞는가(법에 적힌 효과만 단정, 나머지는 "~할 수 있어요")
   - [ ] 말투(중학생 기준, 한 문장 40자 안팎)
   - [ ] 출처 링크(국가법령정보센터 조문)가 맞는가, 빈 37개 중 넣을 것
@@ -371,6 +386,8 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 ## H-53 규제 정보 원문 대조(P30)
 
 - 종류: 내용(계획서 v3 8장의 규제 관문 예정 번호와 다름 — 실제 최대값 다음 번호, 대응표는 P30 보고서)
+- 원래 목적(P30에서 처음 둠): 규제 문구(이름·범위·대상·기간)를 언론이 아니라 원문으로 확인하기 전에는 "확인 전" 배지로 둔다.
+- **지금 사실(P63-1, 2026-11-28)**: regulations.yaml 3건(adjusted-area · overheated-district · land-permit-seoul-apt) 모두 `verified: false`, 토지거래허가 기간 끝 2026-12-31(그 뒤 화면이 "연장 여부 확인 전"으로 바뀜). 관문은 열림(미리보기 막음).
 - 닫는 방법: `data-src/regulations.yaml` 3건을 원문(국토교통부 보도자료·관보·서울시 공고)과 대조한다. 지금 출처는 언론 보도 4건([P30-regulation-sources.md](../plan/P30-regulation-sources.md)).
   - [ ] 조정대상지역·투기과열지구 범위 "서울 25개 구 전체", 자세히 "강남·서초·송파·용산 4개 구는 그 전부터 지정, 나머지 21개 구는 2025-10-16 새로 지정"
   - [ ] 서울 전역 아파트 토지거래허가구역: 대상(아파트, 같은 단지 안에 아파트가 1개 동 이상 있는 연립·다세대)·제외(오피스텔, 단지 밖 단독·다가구·연립·다세대)
@@ -517,7 +534,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
     - 은마(kapt:A13583507) 대치동 316 · PNU 1168010600103160000 · 24,420,000(2025년 23,030,000)
     - 한양7(aptseq:11680-384) 압구정동 528 · PNU 1168011000105280000 · 27,600,000(2025년 25,600,000)
     - 강남센트럴아이파크(kapt:A10023825) — 필지 2개, 카드는 대표 필지 값(`public/data/gangnam/complex-land-price.json` complexes → rep_pnu)
-- 기록하는 법: `data-src/land-price/SOURCE.json` `verified: true` · `checked_on: "YYYY-MM-DD"` · `checked_by: "영현"` + `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(둘이 다르면 `npm run check:land-price`가 실패)
+- 기록하는 법: `data-src/land-price/SOURCE.json` `verified: true` · `checked_on: "YYYY-MM-DD"` · `checked_by: "영현"` — 이 한 곳만(P63-1 결정 H: 화면 상수 `LAND_PRICE_VERIFIED`는 빌드 때 SOURCE.json에서 읽는다. checked_on이 없거나 오늘 뒤, checked_by가 영현이 아니면 `npm run check:land-price`가 실패)
   → `npm run build:land-price`(결과 파일 source.verified가 바뀜 — 카드 '확인 전' 배지·MCP verified가 사라짐) → `npm run check:release -- --preview`로 풀렸는지. Claude에게 "H-60 확인했어"라고 알려 주면 대신 고친다.
 - 자료가 없는 단지(대표 지번 없음 1곳·대표 필지 값 없음 1곳)와 필지가 여러 개인 단지 23곳: [docs/review/LAND_PRICE_TODO.md](LAND_PRICE_TODO.md)(`npm run list:land-price-gaps`).
 - 걸리는 시간: 약 25분(①② 10분, ③ 표본 대조 15분)

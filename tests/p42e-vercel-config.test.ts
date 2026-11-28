@@ -65,6 +65,8 @@ describe('P42e vercel.json includeFiles', () => {
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // P63-1 결정 J 보고만 하는 CSP(값은 p26 테스트가 본다)
+          { key: 'Content-Security-Policy-Report-Only', value: expect.stringContaining("default-src 'self'") },
         ],
       },
       { source: '/data/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] },

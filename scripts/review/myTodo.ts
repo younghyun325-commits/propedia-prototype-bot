@@ -108,6 +108,14 @@ export interface TodoInput {
   pendingExceptions: readonly string[];
   /** P61-2 2절: 받지 못한 고시·공고 원문(_sources에 없는 파일) — 사람이 직접 받아 넣기 */
   missingSources?: readonly { key: string; task: string; url: string; file: string }[];
+  /** P63-1 §8-4: docs/review/PUBLIC_TEXT_P63.md 3절에 "영현 승인: YYYY-MM-DD"가 있는가(없으면 면책 문구 승인 줄을 미리보기 맨 앞에) */
+  disclaimerApproved?: boolean;
+}
+
+/** PUBLIC_TEXT_P63.md 3절(## 3. ~ 다음 ## 전)에 "영현 승인: YYYY-MM-DD"가 있는가 */
+export function disclaimerApprovedIn(text: string): boolean {
+  const m = /## 3\.[\s\S]*?(?=\n## \d|$)/.exec(text);
+  return !!m && /영현 승인:\s*\d{4}-\d{2}-\d{2}/.test(m[0]);
 }
 
 /** P61-2 2절에서 받지 못한 원문(파일이 생기면 줄이 빠진다) */
@@ -123,6 +131,17 @@ export const P61_2_SOURCES: readonly { key: string; task: string; url: string; f
 export function myTodoRows(inp: TodoInput): TodoRow[] {
   const rows: TodoRow[] = [];
   const t = (id: string, d = '—') => inp.gateTimes.get(id) ?? d;
+  // P63-1 §8-4: 면책 문구가 승인되기 전에는 미리보기 맨 앞(승인된 문장 그대로 Claude가 넣음 — 다듬지 않음)
+  if (inp.disclaimerApproved === false)
+    rows.push({
+      key: 'disclaimer',
+      group: 'preview',
+      task: '면책 문구 승인(세무·자료 기준일·어림값 한계·"이 기기에만 저장")',
+      why: 'P63 시작 조건(면책 문구 반영) — 승인 전에는 화면에 넣지 않음',
+      where: 'docs/review/PUBLIC_TEXT_P63.md 3절 초안',
+      after: '3절에 "영현 승인: YYYY-MM-DD"를 적고(고칠 문장은 고쳐서) Claude에게 → 승인된 문장 그대로 화면에',
+      time: '약 10분',
+    });
   const gates = [...inp.previewGates].sort((a, b) => Number(a.waivable) - Number(b.waivable) || a.id.localeCompare(b.id));
   for (const g of gates) {
     const x = GATE_TEXT[g.id];
@@ -382,6 +401,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     landPrice,
     pendingExceptions: WORDING_EXCEPTIONS.filter((e) => !wordingExceptionOk(e)).map((e) => e.text),
     missingSources: P61_2_SOURCES.filter((s) => !fs.existsSync(path.join(root, s.file))),
+    disclaimerApproved: fs.existsSync(path.join(root, 'docs', 'review', 'PUBLIC_TEXT_P63.md')) ? disclaimerApprovedIn(read('docs', 'review', 'PUBLIC_TEXT_P63.md')) : false,
   };
 }
 
