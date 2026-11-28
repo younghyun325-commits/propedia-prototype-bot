@@ -123,7 +123,8 @@ describe('P42g basemap:check 3D 조건', () => {
     expect(r.ok).toBe(false);
     expect(r.hold).toBe(true);
     expect(r.why).toContain('H-54');
-    expect(r.detail).toContain('3D 버튼 비활성(준비 중 안내)');
+    // P63-1 결정 F: 3D는 늘 켜지고 건물만 없음
+    expect(r.detail).toContain('3D는 켜지지만 건물 없이(3D 건물 자료 준비 중)');
     expect(formatTable([{ step: '3D 조건', ...r }])).toContain('| 3D 조건 | 보류 |');
   });
   it('목록 파일 404 + buildingFiles true → 실패(P42h)', async () => {

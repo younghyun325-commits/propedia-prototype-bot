@@ -13,6 +13,7 @@ import { prosConsOf } from '../src/domain/prosConsRules';
 import { applicableRules, areaRegsOf, redevelopmentOf } from '../src/domain/purposeView';
 import { planOutlook } from '../src/domain/planOutlook';
 import { judgeTypeLens } from '../src/engine/typeLens';
+import { complexCounts } from './helpers/dataCounts';
 
 let data: LinkCountData;
 beforeAll(async () => {
@@ -37,7 +38,7 @@ describe('P55 칩 판정 = P54 해당 여부', () => {
   it('전체 931곳 순회', () => {
     const all = run('must');
     const ids = Object.keys(all.byId);
-    expect(ids).toHaveLength(931);
+    expect(ids).toHaveLength(complexCounts().total); // P63-1 §8-6 자료에서
     let landUnknown = 0;
     for (const id of ids) {
       const r = all.byId[id]!;

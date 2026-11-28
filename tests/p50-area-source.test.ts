@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AREA_SOURCE_TEXT, areaSourceLine, pickAreaSources } from '../src/lib/areaSource';
+import { complexCounts } from './helpers/dataCounts';
 
 const parcels = {
   source: { fetched_on: '2026-11-25' },
@@ -68,7 +69,9 @@ describe('P50 실제 자료 분포(필지 · 건물 윤곽 · 핀)', () => {
       else if (s === 'building') n.building++;
       else n.pin++;
     }
+    // 원천 분포(569·230·63)는 P50 결과를 일부러 고정한 회귀 값, 단지 수는 자료에서(P63-1 §8-6)
     expect(n).toEqual({ parcel: 569, building: 230, pin: 63 });
-    expect(pts.no_location).toHaveLength(69);
+    expect(n.parcel + n.building + n.pin).toBe(complexCounts().located);
+    expect(pts.no_location).toHaveLength(complexCounts().noLocation);
   });
 });

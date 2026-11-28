@@ -10,6 +10,7 @@ import { buildLandPriceFile, complexPnus, mergeYears, parseYearCsv, splitCsvLine
 import { readComplexPnuInput } from '../scripts/landPrice/io';
 import { runCheckLandPrice } from '../scripts/check-land-price';
 import { LAND_PRICE_VERIFIED } from '../src/config/landPrice';
+import { complexCounts } from './helpers/dataCounts';
 
 const ROOT = path.resolve(__dirname, '..');
 const HEAD = '"시도명","시군구명","법정동명","토지코드","공시지가(원/㎡)","시군구코드","법정동코드","필지구분코드","필지구분명","본번","부번","기준년도","기준년월"';
@@ -90,7 +91,8 @@ describe('P58 커밋된 자료', () => {
   it('결과 파일: 형식·gzip 200KB 이하·자료 없는 단지 2곳·필지 여러 개 23곳', () => {
     const f = LandPriceFileSchema.parse(out);
     expect(zlib.gzipSync(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/complex-land-price.json')), { level: 9 }).length).toBeLessThanOrEqual(200 * 1024);
-    expect(f.counts).toEqual({ complexes: 931, with_data: 929, no_rep_pnu: 1, rep_no_data: 1, multi_parcel: 23 });
+    // 단지 수는 자료에서(P63-1 §8-6), 나머지는 공시지가 수집 결과를 일부러 고정한 회귀 값
+    expect(f.counts).toEqual({ complexes: complexCounts().total, with_data: 929, no_rep_pnu: 1, rep_no_data: 1, multi_parcel: 23 });
     expect(f.complexes['kapt:A10023132']!.rep_pnu).toBeNull();
     expect(f.parcels['1168010600103160000']!.at(-1)).toEqual({ year: 2026, price_per_m2: 24420000, base_date: '2026-01-01' });
   });

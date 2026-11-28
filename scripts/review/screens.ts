@@ -426,6 +426,8 @@ async function main(): Promise<void> {
   const timings: StepTiming[] = [];
   // P45 A(D105): 보고서 안 검사 실패도 실패로 센다(절마다 통과·실패 수 + 끝에 보고서 글 검사로 맞춰 봄)
   const tally = new CheckTally();
+  // P63-1 결정 J: CSP(보고만) 위반 줄(실행 전체에서 모음)
+  const cspViolations: string[] = [];
   const runStart = Date.now();
   // P42 p42map: 배경 지도 키가 있는 서버(내가 띄운 npm run dev — 개발 전용 /api/map-config, 빌드·키 관리는 그대로)를 REVIEW_ORIGIN으로 받는다
   const external = capture.baseUrl ?? (mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null);
@@ -486,9 +488,47 @@ async function main(): Promise<void> {
     // P63-1 결정 C 필지 실시간 조회 캡처: 미리보기 서버에는 /api/parcel-at이 없다 → 'ok'면 실시간 성공 모양(검사용 최소 값),
     //     'fail'이면 브이월드 실패 모양({status:'unavailable'}). 'off'면 그대로 통과(미리보기에서는 함수가 없어 실패로 보임)
     const parcelFake = { mode: 'off' as 'off' | 'ok' | 'fail', calls: 0 };
+    // P63-1 결정 J: 운영과 같은 CSP(보고만) — 루트 vercel.json 값을 그대로 읽는다
+    const CSP_REPORT_ONLY =
+      (JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] }).headers
+        .flatMap((h) => h.headers)
+        .find((x) => x.key === 'Content-Security-Policy-Report-Only')?.value ?? "default-src 'self'";
     cdp!.onEvent = (method, params, sid) => {
+      // P63-1 결정 J: CSP(보고만) 위반 줄 모으기 — 브라우저가 Log 도메인으로 "Content Security Policy" 글을 낸다
+      if (method === 'Log.entryAdded') {
+        const t = String((params.entry as { text?: string } | undefined)?.text ?? '');
+        if (/Content Security Policy/i.test(t)) cspViolations.push(t.slice(0, 300));
+        return;
+      }
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
+      // P63-1 결정 J: 미리보기 서버는 vercel.json 헤더를 보내지 않는다 → 문서 응답에 같은 Content-Security-Policy-Report-Only를 붙인다
+      if (params.responseStatusCode !== undefined && params.resourceType === 'Document') {
+        void (async () => {
+          try {
+            const b = await cdp!.send<{ body: string; base64Encoded: boolean }>('Fetch.getResponseBody', { requestId: params.requestId }, sid);
+            const headers = ((params.responseHeaders as { name: string; value: string }[] | undefined) ?? []).filter((h) => !/^content-security-policy/i.test(h.name));
+            await cdp!.send(
+              'Fetch.fulfillRequest',
+              {
+                requestId: params.requestId,
+                responseCode: Number(params.responseStatusCode),
+                responseHeaders: [...headers, { name: 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY }],
+                body: b.base64Encoded ? b.body : Buffer.from(b.body).toString('base64'),
+              },
+              sid,
+            );
+          } catch {
+            await cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid).catch(() => undefined);
+          }
+        })();
+        return;
+      }
+      // P63-1 §7: 운영 캡처(--base-url)에서는 WMS·필지 조회를 바꿔 끼우지 않는다(실제 상태를 본다)
+      if (capture.baseUrl && (url.includes('/api/parcel-at') || url.includes('/api/wms'))) {
+        void cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid).catch(() => undefined);
+        return;
+      }
       if (url.includes('/api/parcel-at')) {
         parcelFake.calls++;
         let q: URLSearchParams;
@@ -607,6 +647,7 @@ async function main(): Promise<void> {
       ({ sessionId } = await cdp!.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true }));
       await cdp!.send('Page.enable', {}, sessionId);
       await cdp!.send('Runtime.enable', {}, sessionId);
+      await cdp!.send('Log.enable', {}, sessionId);
       await cdp!.send(
         'Fetch.enable',
         {
@@ -616,6 +657,7 @@ async function main(): Promise<void> {
             { urlPattern: '*/data/gangnam/complex-land-price.json*', requestStage: 'Request' },
             { urlPattern: '*/api/map-config*', requestStage: 'Request' },
             { urlPattern: '*/api/parcel-at?*', requestStage: 'Request' },
+            { urlPattern: '*', resourceType: 'Document', requestStage: 'Response' },
             { urlPattern: '*api.vworld.kr/req/wmts*', requestStage: 'Request' },
           ],
         },
@@ -1164,8 +1206,10 @@ async function main(): Promise<void> {
         await waitMapReady({ colorMode: 'fit' });
         // 핀이 패널 뒤에 가리지 않게 좌측 패널·범례를 접는다
         await click('[data-testid="left-collapse"]');
+        // P63-1 결정 G: 배지는 기본 숨김 — 범례 "준공 연차 모두 보기"를 켜고 본다(P34 모양)
+        await click('[data-testid="age-badge-switch"]', 800);
         await click('[data-testid="fit-legend-toggle"]', 1500);
-        await snap('p34-age-badges-z16-1280.png', "조건 비교 모드에서도 줌 16 이상이면 핀 옆 '30년+'·'15년+' 배지(겹치면 숨김)", ['[data-testid="age-badge"]']);
+        await snap('p34-age-badges-z16-1280.png', "\"준공 연차 모두 보기\"를 켜면 줌 16 이상 핀 옆 '30년+'·'15년+' 배지(겹치면 숨김)", ['[data-testid="age-badge"]']);
       });
       await step('P34 인스펙터 건물 나이 1440', async () => {
         await go('/analyze/map?bjd=1168011000&sel=cx:kapt:A13511201', 1440, 1, DASHBOARD ? '[data-testid="dash-sec-building-head"]' : '[data-testid="age-card"]', 'age', 3000);
@@ -1291,7 +1335,8 @@ async function main(): Promise<void> {
           await evalJs(`document.querySelector('[data-testid="left-tab-layers"]')?.click(); true`);
           await sleep(800);
           // P42h: 숨기지 않고 비활성 + "입체 건물 자료를 준비 중이에요."(getTilt3dState disabled-no-data)
-          await snap('p35-no-data-1280.png', '목록 파일 없음(배포 빌드 모양): 3D 버튼 비활성(준비 중 안내) + 레이어 패널 "3D 건물 자료 준비 중"', ['[data-testid="buildings-3d-preparing"]', '[data-testid="view-3d"][aria-disabled="true"]']);
+          // P63-1 결정 F: 자료가 없어도 3D 버튼은 켜짐(건물 없이)
+          await snap('p35-no-data-1280.png', '목록 파일 없음(배포 빌드 모양): 3D 버튼은 켜짐 + 레이어 패널 "3D 건물 자료 준비 중"', ['[data-testid="buildings-3d-preparing"]', '[data-testid="view-3d"]:not([aria-disabled])']);
         } finally {
           await s('Network.setBlockedURLs', { urls: [] });
         }
@@ -1834,7 +1879,7 @@ async function main(): Promise<void> {
         await click('[data-testid="dong-sort-most"]');
         await snap('p39-gu-sort-green-1280.png', '동별 탭 [초록 많은 순](같은 수는 가나다)');
         await click('[data-testid="view-3d"]', 500);
-        await snap('p39-gu-3d-disabled-1280.png', '구 전체 3D 비활성 + "동을 고르면 3D로 볼 수 있어요"');
+        await snap('p39-gu-3d-disabled-1280.png', '구 전체에서 3D 누름(P63-1 결정 F: 이제 바로 3D — 옛 이름 그대로)');
       });
       await step('P39 구 전체 줌 14', async () => {
         await prep(1280, 1, 'baseline');
@@ -6693,6 +6738,36 @@ async function main(): Promise<void> {
       };
       let switchMs = -1;
       let threeMs = -1;
+      // P63-1 §7 운영 확인(--base-url): 응답을 바꿔 끼우지 않고 다섯 가지를 1280·390으로(docs/screens/prod/, 보고서는 쓰지 않음)
+      if (capture.baseUrl)
+        for (const [w, h] of [[1280, 800], [390, 844]] as const)
+          await step(`P63-1 운영 확인 ${w}`, async () => {
+            await open(`/?d=${DAECHI}&c=${EUNMA[0]},${EUNMA[1]}&z=17&sel=parcel:1168010600103160000`, w, h);
+            await waitFor('[data-testid="parcel-card"][data-status="ok"], [data-testid="parcel-card"][data-status="error"]', 15_000);
+            const stored = await has('[data-testid="parcel-stored-note"]');
+            const ok = await has('[data-testid="parcel-card"][data-status="ok"]');
+            const bld = await text('[data-testid="parcel-building"]');
+            await snap(`prod-1-parcel-${w}.png`, `운영 필지(은마 316): ${ok ? (stored ? '저장된 자료' : '실시간') : '못 받음'} · 건축물 "${bld.slice(0, 40)}"`, ok ? [] : ['필지 정보가 안 나옴']);
+            await openLayers();
+            const t1 = Date.now();
+            while ((await has('[data-testid="wms-checking-ref-zoning"]')) && Date.now() - t1 < 10_000) await sleep(300);
+            const wmsOn = await evalJs<boolean>(`['ref-zoning','ref-district','ref-cadastral'].every((id) => { const b = document.querySelector('[data-testid="layer-toggle-' + id + '"]'); return !!b && !b.disabled; })`);
+            await snap(`prod-2-wms-${w}.png`, `운영 레이어 탭 WMS 3종: ${wmsOn ? '켤 수 있음' : '막힘'}`, wmsOn ? [] : ['WMS가 켜지지 않음']);
+            await open(`/?d=${YEOKSAM}&c=${EUNMA[0]},${EUNMA[1]}&z=16`, w, h);
+            await clickAt(EUNMA);
+            await sleep(2500);
+            const d = await scopeNow();
+            await snap(`prod-3-dong-${w}.png`, `운영 역삼동 범위에서 은마 누름: d=${d}`, d === DAECHI ? [] : [`바로 안 넘어감(${d})`]);
+            await open(`/?c=${EUNMA[0]},${EUNMA[1]}&z=16`, w, h);
+            await click('[data-testid="view-3d"]', 200);
+            const t2 = Date.now();
+            while ((await attr('data-buildings-loaded')) === '' && Date.now() - t2 < 15_000) await sleep(200);
+            const view = await attr('data-view');
+            const badges = await evalJs<number>(`document.querySelectorAll('[data-testid="age-badge"]').length`);
+            await snap(`prod-4-3d-${w}.png`, `운영 동 고르지 않고 3D: view=${view} · 건물 동 ${await attr('data-buildings-loaded')}`, view === '3d' ? [] : ['3D가 아님']);
+            await snap(`prod-5-age-${w}.png`, `운영 3D 기본 연차 배지 ${badges}개`, badges === 0 ? [] : [`기본인데 ${badges}개`]);
+          });
+      else
       try {
         // ---- §2 필지 세 경우 ----
         for (const [mode, file, label] of [
@@ -6901,7 +6976,7 @@ async function main(): Promise<void> {
       }
       // ---- 끌기 시간(줌 13·15·16, 2D 배지 숨김 · 3D 4개 동) ----
       const perf: { label: string; runs: number[]; medianMs: number }[] = [];
-      await step('P63-1 끌기 시간', async () => {
+      if (!capture.baseUrl) await step('P63-1 끌기 시간', async () => {
         for (const [label, url, zooms] of [
           ['2D', `/?d=${DAECHI}&c=${EUNMA[0]},${EUNMA[1]}&z=15`, [13, 15, 16]],
           ['3D(보이는 동 최대 4개)', `/?c=${EUNMA[0]},${EUNMA[1]}&z=15&v=3d`, [15, 16]],
@@ -7252,6 +7327,25 @@ async function main(): Promise<void> {
     if (failures.length) console.error(`시간 제한·오류로 실패한 화면 ${failures.length}개:\n${failuresMarkdown(failures)}`);
     else console.log('시간 제한·오류로 실패한 화면 없음');
     // P45 A(D105): 이번 실행이 쓴 보고서를 다시 읽어 맞춰 보고(글 검사 안전망), 단계 예외 + 검사 실패를 한 줄로
+    // P63-1 결정 J: CSP(보고만) 위반 — 같은 글은 한 번만 적는다(docs/review/CSP_P63_1.md)
+    {
+      const uniq = [...new Set(cspViolations)];
+      console.log(`CSP 위반(보고만) ${cspViolations.length}건 · 서로 다른 글 ${uniq.length}개`);
+      writeReport(
+        path.join(ROOT, 'docs', 'review', 'CSP_P63_1.md'),
+        [
+          '# P63-1 CSP(보고만) 위반',
+          '',
+          '`review:screens`가 문서 응답에 루트 vercel.json의 `Content-Security-Policy-Report-Only`를 붙여(미리보기 서버는 vercel.json 헤더를 보내지 않음) 브라우저가 낸 위반 줄을 모은다.',
+          '',
+          `모드 ${mode} · 위반 ${cspViolations.length}건 · 서로 다른 글 ${uniq.length}개.`,
+          '',
+          ...(uniq.length ? ['| 위반 글(앞 300자) |', '|---|', ...uniq.map((u) => `| ${u.replaceAll('|', '/')} |`)] : ['위반 없음.']),
+          '',
+        ].join('\n'),
+        mode,
+      );
+    }
     reconcileFiles(tally, writtenReports(path.join(ROOT, 'docs', 'review'), mode, runStart));
     const sum = finalSummary(timings.length, failures.length, tally.failed, Date.now() - runStart);
     if (tally.failed) console.error(`보고서 안 검사 실패:\n${failureLines(tally).join('\n')}`);

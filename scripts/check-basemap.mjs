@@ -277,18 +277,19 @@ export async function check3d(origin, fetchFn = fetch, buildingFiles) {
     const r = await fetchFn(`${origin}${BUILDINGS_MANIFEST_PATH}`, { headers: { accept: 'application/json' } });
     const j = r.ok ? await r.json().catch(() => null) : null;
     const dongs = Array.isArray(j?.dongs) ? j.dongs.length : j?.dongs && typeof j.dongs === 'object' ? Object.keys(j.dongs).length : 0;
-    if (r.ok && j && dongs > 0) return { ok: true, hold: false, detail: `HTTP ${r.status} · 건물 목록 파일 있음 · 동 ${dongs}개 → 그 동에서 3D 버튼이 켜져요(기기에 WebGL2가 있을 때)`, why: '' };
+    // P63-1 결정 F: 3D 버튼은 언제나 켜짐(WebGL2가 있을 때) — 여기서 보는 것은 건물을 세울 수 있는 동 수
+    if (r.ok && j && dongs > 0) return { ok: true, hold: false, detail: `HTTP ${r.status} · 3D 버튼은 언제나 켜짐, 건물 자료 있는 동 ${dongs}개`, why: '' };
     if (!r.ok && !flag)
       return {
         ok: false,
         hold: true,
-        detail: `HTTP ${r.status} · 건물 목록 없음 → 3D 버튼 비활성(준비 중 안내)`,
+        detail: `HTTP ${r.status} · 건물 목록 없음 → 3D는 켜지지만 건물 없이(3D 건물 자료 준비 중)`,
         why: '동별 건물 파일은 git·배포에서 빠져 있어요(D25·FEATURES.buildingFiles false). H-54 확정 후 선택지 1로 진행',
       };
     return {
       ok: false,
       hold: false,
-      detail: `HTTP ${r.status} · 건물 목록 파일 ${r.ok ? '모양이 달라요' : '없음'} → 3D 버튼 비활성(준비 중 안내)`,
+      detail: `HTTP ${r.status} · 건물 목록 파일 ${r.ok ? '모양이 달라요' : '없음'} → 3D는 켜지지만 건물 없이(3D 건물 자료 준비 중)`,
       why: flag ? 'FEATURES.buildingFiles=true인데 배포에 목록 파일이 없어요(파일 커밋·빌드 확인)' : '목록 파일 모양이 달라요(build:buildings 결과 확인)',
     };
   } catch (e) {
@@ -315,7 +316,7 @@ if (invokedDirectly) {
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
       console.log(`영현이 할 일: ${v.todo}`);
-      console.log(`3D 버튼: ${view3d.ok ? '켜질 조건이에요' : `${view3d.hold ? '보류' : '실패'} — 비활성(준비 중 안내) · ${view3d.why}`} (배경 지도 판정과 따로)`);
+      console.log(`3D: ${view3d.ok ? view3d.detail.replace(/^HTTP \d+ · /, '') : `${view3d.hold ? '보류' : '실패'} — 건물 없이 3D · ${view3d.why}`} (배경 지도 판정과 따로)`);
       console.log(`WMS 3종(/api/wms): ${wms.filter((w) => !w.reject).map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}`).join(' · ')} · 거절 시험 ${wms.filter((w) => w.reject && w.ok).length}/${wms.filter((w) => w.reject).length} (배경 지도 판정과 따로)`);
       console.log(`필지 조회: ${parcel.ok ? '통과' : '실패'} · ${parcel.detail}`);
       process.exit(v.cause === '정상' && !v.serverFailed ? 0 : 1);

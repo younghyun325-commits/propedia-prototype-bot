@@ -10,6 +10,7 @@ import { pointsFile } from '../scripts/build-points';
 import { ComplexPointsFileSchema } from '../src/data/complexPoints';
 import { planOutlook } from '../src/domain/planOutlook';
 import type { FutureProjectsFile } from '../src/data/future';
+import { complexCounts } from './helpers/dataCounts';
 
 const ROOT = path.resolve(__dirname, '..');
 const G = path.join(ROOT, 'public', 'data', 'gangnam');
@@ -20,7 +21,8 @@ describe('P50 complex-points.json', () => {
   const { points, noLocation } = loadComplexPoints(ROOT);
 
   it('신호등 대상 931곳: 점 + 위치 없음 = 931, 좌표 = 앱 지도 점(joinComplexes) 그대로', () => {
-    expect(Object.keys(file.points).length + file.no_location.length).toBe(931);
+    // P63-1 §8-6: 단지 수는 자료에서(tests/helpers/dataCounts.ts complexCounts)
+    expect(Object.keys(file.points).length + file.no_location.length).toBe(complexCounts().total);
     expect(Object.keys(file.points).length).toBe(points.length);
     for (const p of points) {
       const q = file.points[p.complexId]!;

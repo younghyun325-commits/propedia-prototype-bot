@@ -2343,3 +2343,15 @@ lon·lat NaN, `noLocation: true` — 지도 그리기·이동·통학구역 쪽�
 **상태: 확정(2026-11-28 — P57 "도우미는 영현 기록이라 confirmed: true"를 바꿈)**
 
 **내용**: `add:rendering`·`add:floorplan`·`add:massing`은 기본 `confirmed: false`(확인 칸 없음). `--confirmed`일 때만 `confirmed: true` + `confirmed_by: 영현` + `checked_on: 오늘`(계획 모형은 status confirmed · checked_by 영현). 도움말 "영현이 원문을 직접 확인했을 때만 쓰세요. Claude는 쓰지 않습니다." `confirmed_by` 표기는 "영현"으로 통일하고, 옛 표기 `younghyun`은 검사에서 받되 경고(지금 저장소 기록에는 없음).
+
+## D254 CSP는 보고만(Report-Only) 먼저 (P63-1 결정 J)
+
+**상태: 확정(2026-11-29)**
+
+**내용**: 루트 vercel.json 모든 경로에 `Content-Security-Policy-Report-Only` — 초안(docs/vercel.json.draft)의 정책 그대로 + `font-src`에 `data:`(지도 묶음 글꼴). 막지 않고 브라우저가 위반만 알린다. `review:screens`는 미리보기 서버가 vercel.json 헤더를 보내지 않아 문서 응답에 같은 헤더를 붙이고 위반 줄을 docs/review/CSP_P63_1.md로 모은다. 막는 CSP로 바꾸는 것은 P63 본작업. `X-Content-Type-Options`는 이미 있음, `Permissions-Policy`(카메라·마이크·위치 끔)는 제안만, **`Referrer-Policy`는 바꾸지 않는다**(브이월드 타일 요청이 Referer로 인증).
+
+## D255 강남블루지움은 그대로 둔다(위치 없음) (P63-1 결정 K)
+
+**상태: 확정(2026-11-29 — 영현이 바꾸면 바꿈)**
+
+**내용**: 지번을 공식으로 확인하면 위치 있는 단지가 862 → 863, 수서역 1,472m·약 19분이 되지만 판정(신호등)은 바뀌지 않는다. 비공식 지번(zippoom)으로 넣지 않고 ① 그대로 둔다(D238 "위치 확인 전" 카드 유지).

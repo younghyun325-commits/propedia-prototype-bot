@@ -811,6 +811,7 @@ export default function MapView({ insets }: { insets: Insets }) {
         centerBjd: hit?.properties.bjd_code ?? null,
         scopeBjd: useAppLayer.getState().bjd,
         cardOpen: !!sel && CARD_KINDS.includes(sel.kind),
+        planView: useMapStore.getState().futureView === 'plan',
       })
       if (!target) return
       enterDong(target, 'replace', { fit: false })

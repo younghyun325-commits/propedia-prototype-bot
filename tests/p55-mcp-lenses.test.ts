@@ -8,6 +8,7 @@ import type { LinkCountData } from '../src/domain/linkCount';
 import { OFFICETEL_USE_UNKNOWN, TOOL_TEXT, buildConditionLink, countMatching, mcpForbiddenIn } from '../src/mcp/tools';
 import { readConditionLink } from '../src/domain/conditionLink';
 import { OFFICETEL_ONLY_FIELDS, OFFICETEL_TYPE_FIELDS, notRedOf } from '../scripts/mcp/checkRemote';
+import { complexCounts } from './helpers/dataCounts';
 
 let data: LinkCountData;
 beforeAll(async () => {
@@ -33,11 +34,13 @@ describe('P55 MCP 유형 칩', () => {
   it('count_matching(오피스텔 칩 하나, 예산 없음): 판정 931곳, 빨강 아님 = 오피스텔만 고른 결과(판정 218곳 = 오피스텔 수)의 빨강 아님', () => {
     const r = countMatching(OFFICETEL_ONLY_FIELDS, null, data);
     const t = countMatching(OFFICETEL_TYPE_FIELDS, null, data);
-    expect(r.total).toBe(931);
-    expect(t.total).toBe(218);
+    // P63-1 §8-6: 단지 수는 자료에서
+    const K = complexCounts();
+    expect(r.total).toBe(K.total);
+    expect(t.total).toBe(K.officetel);
     expect(notRedOf(r.counts)).toBe(notRedOf(t.counts));
-    // 아파트 713곳은 모두 칩 때문에 빨강, 오피스텔 중 일부는 다른 까닭(고른 면적 거래 없음 등)으로 빨강 — 양쪽이 같다
-    expect(r.counts.red).toBe(713 + t.counts.red);
+    // 아파트는 모두 칩 때문에 빨강, 오피스텔 중 일부는 다른 까닭(고른 면적 거래 없음 등)으로 빨강 — 양쪽이 같다
+    expect(r.counts.red).toBe(K.apartment + t.counts.red);
   });
   it('count_matching(정비사업 칩, 예산 없음): 구역 안 2곳만 빨강 아님(대표점 없는 단지는 판단 못 함 → 노랑·회색)', () => {
     const c = countMatching({ 'pref.in_redevelopment': { value: { selected: true, level: 'must' }, basis: 'said' } }, null, data).counts;

@@ -123,6 +123,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'TRANSIT_P62.md': ['p62'],
   // P63-1: 필지 세 경우·공식 참고 WMS·서울시 두 레이어·동 따라가기·3D 바로 켜기·연차 배지·끌기 시간
   'SCREEN_P63_1.md': ['p631'],
+  // P63-1 결정 J: CSP(보고만) 위반 모음(전체 실행·p631)
+  'CSP_P63_1.md': ['p631'],
 };
 
 // ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────

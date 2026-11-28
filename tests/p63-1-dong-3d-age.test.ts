@@ -23,6 +23,7 @@ describe('결정 E 지도 따라가기', () => {
     expect(followTarget({ ...base, centerBjd: YEOKSAM })).toBeNull();
     expect(followTarget({ ...base, centerBjd: null })).toBeNull(); // 구 밖·경계 자료 없음
     expect(followTarget({ ...base, scopeBjd: null })).toBe(DAECHI); // 구 전체여도 줌 14 이상이면
+    expect(followTarget({ ...base, planView: true })).toBeNull(); // 계획 보기 중에는 따라가지 않음
     expect(CARD_KINDS).toEqual(['cx', 'apt']);
   });
   it('알림 문구·2초', async () => {

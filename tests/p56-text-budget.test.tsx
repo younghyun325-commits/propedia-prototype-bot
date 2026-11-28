@@ -27,6 +27,7 @@ import { readData } from './helpers/p31Data';
 import type { PersonaRulesFile } from '../src/data/personaRules';
 import type { GosiFile } from '../src/data/gosi';
 import type { RegulationsFile } from '../src/data/regulations';
+import { complexCounts } from './helpers/dataCounts';
 
 const USES = ['live', 'jeonse', 'wolse'] as const;
 const MAX = TEXT_BUDGET_AREA_MAX['inspector-complex']!;
@@ -76,9 +77,10 @@ describe('P56 카드 맨 위 요약과 글자 예산', () => {
         }
       }
     // 931곳 × 9조합 중 요약이 있는 조합(틀 9 = 빨강이지만 가격 때문이 아닌 단지는 상자 없음)
-    expect(Object.keys(fits.live!.byId)).toHaveLength(931);
+    const total = complexCounts().total; // P63-1 §8-6 자료에서
+    expect(Object.keys(fits.live!.byId)).toHaveLength(total);
     expect(n).toBeGreaterThan(0);
-    expect(n).toBeLessThanOrEqual(931 * 9);
+    expect(n).toBeLessThanOrEqual(total * 9);
     expect(longest.chars).toBeLessThan(80);
     if (process.env.P56_PRINT) console.log(`[P56 budget] 조합 ${931 * 9}개 중 요약 ${n}개, 가장 긴 요약 ${longest.chars}자(${longest.id} · ${longest.p} · ${longest.u})`);
   });

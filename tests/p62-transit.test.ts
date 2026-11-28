@@ -14,6 +14,7 @@ import { TRANSIT_COMPLEX_LINE, TOOL_TEXT, getComplex, mcpForbiddenIn, type Facts
 import type { McpData } from '../src/mcp/data';
 import { readLocalData } from '../scripts/mcp/appCount';
 import { forbiddenIn } from '../src/lib/wording';
+import { complexCounts } from './helpers/dataCounts';
 
 const ROOT = path.resolve(__dirname, '..');
 const read = <T>(rel: string): T => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')) as T;
@@ -66,7 +67,7 @@ describe('P62 D237 역 가까움 칩과 같은 기준점·같은 숫자(단지 �
     const apt = read<{ complexes: { complex_id: string }[] }>('public/data/gangnam/complexes.json').complexes.map((c) => c.complex_id);
     const off = read<{ complexes: { officetel_id: string }[] }>('public/data/gangnam/officetels-complexes.json').complexes.map((c) => c.officetel_id);
     const ids = [...new Set([...apt, ...off])];
-    expect(ids.length).toBe(931);
+    expect(ids.length).toBe(complexCounts().total); // P63-1 §8-6 자료에서
     let checked = 0;
     for (const id of ids) {
       const s = station.complexes[id];

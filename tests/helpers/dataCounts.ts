@@ -28,6 +28,24 @@ export function massingRecords(dir = MASSING_RECORD_DIR): [string, number][] {
     });
 }
 
+/**
+ * P63-1 §8-6 단지 수 묶음(아파트·오피스텔·합·대표점 있음·위치 없음) — 단지 자료 파일에서 직접 센다.
+ * 판정 함수를 부르지 않는다(신호등 대상 = 아파트 complexes.json + 오피스텔 officetels-complexes.json, 점 = complex-points.json).
+ */
+export function complexCounts(
+  apt: { complexes: unknown[] } = readJson('public', 'data', 'gangnam', 'complexes.json'),
+  of: { complexes: unknown[] } = readJson('public', 'data', 'gangnam', 'officetels-complexes.json'),
+  pts: { points: Record<string, unknown>; no_location: unknown[] } = readJson('public', 'data', 'gangnam', 'complex-points.json'),
+): { apartment: number; officetel: number; total: number; located: number; noLocation: number } {
+  return {
+    apartment: apt.complexes.length,
+    officetel: of.complexes.length,
+    total: apt.complexes.length + of.complexes.length,
+    located: Object.keys(pts.points).length,
+    noLocation: pts.no_location.length,
+  };
+}
+
 /** 오피스텔 단지 수(officetels-complexes.json) */
 export function officetelCount(): number {
   return readJson<{ complexes: unknown[] }>('public', 'data', 'gangnam', 'officetels-complexes.json').complexes.length;

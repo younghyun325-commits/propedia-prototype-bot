@@ -913,6 +913,17 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   '확인 전' 배지 전수는 docs/review/BADGE_INVENTORY.md(관문별 시험 tests/p63-badges*). **H-60 배지는 SOURCE.json `verified`와 `LAND_PRICE_VERIFIED` 상수를 함께 바꿔야 사라진다.**
   **verify 첫 단계 = `build:mcp --check`**(묶음이 오래됐으면 "MCP 묶음이 오래됐어요. npm run build:mcp를 먼저 돌려 주세요."로 바로 멈춤, 자동으로 다시 묶지 않음). `npm run release:rehearse`(D243, verify 밖, 배포·설정 변경 없음) → docs/review/RELEASE_REHEARSAL.md.
   자료 따라 바뀌는 개수는 테스트에 박지 말고 tests/helpers/dataCounts.ts에서(docs/review/HARDCODED_COUNTS.md — 남긴 곳 목록). 한양7차는 확정 고시·동 배치도가 올 때까지 LOD0(D244).
+- (P63-1, D245~D255, 지시 docs/plan/briefs/P63-1.md) **`main`은 지시가 끝날 때마다 `v3-mcp`와 같게(fast-forward만, D245).**
+  **브이월드 서버 요청 방식은 api/_lib/vworldRequest.ts 한 곳**(방식 a~f — 칸 이름·Referer·Origin·domain 모양, WMS 중계·필지 조회 공용, 운영 `ACTIVE_VWORLD_MODE = 'a'` = 그대로: 운영 함수 안 시험에서 첫 시도 통과, D246).
+  `/api/map-config` `vworld_status` = 환경 변수 상태 참·거짓 5개 + 방식 + 링크 기준 주소(값·길이·해시 없음, 공개 여부는 P63에서 다시 봄). `basemap:check`는 필지 조회 1건도 보고, 배경이 정상이어도 WMS·필지가 실패하면 "할 일 없음"으로 끝내지 않는다.
+  **필지 실시간이 실패하면(연결·500·unavailable·timeout) 저장된 자료로**(src/features/map/parcel/storedParcel.ts, D247): 단지 필지 경계(complex-parcels.json, P50 로더) → 지번·도형으로 잰 면적(지목 없음), 공시지가 최근 연도, 동별 3D 건물 수·최고 층수·사용승인 연도.
+  맨 위 "실시간 정보를 불러오지 못해 저장된 자료로 보여 드려요(기준: …)", 단지 땅 밖은 "이 자리의 필지 정보를 불러오지 못했어요. 잠시 뒤 다시 눌러 보세요." + [다시 시도]. 실시간과 섞지 않고 실패 뒤에만 받는다.
+  **WMS 시험 결과 5분 기억**(wmsProbe.ts `WMS_PROBE_TTL_MS`, [다시 시도]는 바로, 60초 자동 재시험 없음 — P56 D193을 바꿈), 문구 "확인하고 있어요"·"지금은 브이월드에서 이 지도를 받지 못하고 있어요". 서울시 두 참고 레이어는 이용 조건(4유형, H-06)이라 끔 + "이용 조건 확인 중이에요"(D248).
+  **다른 동은 묻지 않고 바로**(단지·건물·필지·핀, 지도는 그 자리 — `switchDongTo`·`enterDong(…, {fit:false})`·`consumeSkipFit`, 안내 카드는 동을 판단할 수 없을 때만), **지도 따라가기**(state/dongFollow.ts: 줌 14 이상·멈춘 뒤 0.8초·단지 카드가 열려 있으면 안 함·주소 replace·"○○동으로 바꿨어요" 2초), 대시보드 이동 범위는 강남구 + 2km(D249).
+  **3D는 WebGL2만 있으면 언제나**(`getTilt3dState` hidden | disabled-no-webgl | enabled — 옛 P39 F-3·D52·P42h 비활성 규칙을 없앰, 구 전체로 나가도 3D 유지), 건물은 화면에 보이는 동 최대 4개(고른 동 먼저·가운데 가까운 순, three/loader `viewportDongs`)·최근 8개 기억(`dongsToForget`), 줌 14 미만·자료 없는 동은 안내 한 번(D250).
+  **연차 배지("15년+")는 고른 단지만**, 범례 스위치 "준공 연차 모두 보기"(uiPrefs `ageBadgesAll`, 기본 끔, D251 — P34 E-3을 바꿈). **H-60은 SOURCE.json 한 곳**(`LAND_PRICE_VERIFIED`는 빌드 때 읽음, check:land-price가 checked_on·checked_by 영현 검사, D252 — D215를 바꿈).
+  **등록 도우미 기본 confirmed: false**, `--confirmed`는 영현이 원문을 직접 확인했을 때만(**Claude는 쓰지 않는다**), confirmed_by 옛 표기 younghyun은 경고(D253). **CSP는 `Content-Security-Policy-Report-Only`로 보고만**(루트 vercel.json, `review:screens`가 같은 헤더를 붙여 위반을 docs/review/CSP_P63_1.md로, D254).
+  화면 검사 `REVIEW_ONLY=p631` → docs/review/SCREEN_P63_1.md·docs/screens/p63-1/(필지 응답·WMS 시험은 실행기가 바꿔 끼움, `--base-url` 운영 캡처에서는 그대로 통과시킴).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1467,7 +1478,9 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P61-1 은마 보강(저층부·동 번호 문구) + 모아타운 고시 15쪽 확인(그림 없음) + 계획 단계 필드 + 영현 할 일 묶음** ← 완료(2026-11-28, 결정 D234·D235)
 - **P62 역까지 걷는 시간 + 위치 없는 두 단지 카드 + 경매 링크만 확인(P61-2는 영현 자료 대기로 건너뜀)** ← 완료(2026-11-28, 결정 D236~D238)
 - **P61-2 도곡개포한신 구역 도형·계획 모형 + 한양7차 점검 + 은마 고시 출처 + 두 단지 지번 조회(override 없음)** ← 완료(2026-11-28, 결정 D239~D241)
-- 다음(docs/plan/PLAN_v5.3.md): 한양7차 계획 모형(확정 고시·배치도가 온 뒤, YOUNGHYUN_TODO "다음 단계") · P63 공개 준비(시작 조건: 막는 관문 0, K1 해소)
+- **P63-0 공개 준비 사전 작업(관문 확인표·배지 전수·문구·보안·하드코딩·리허설)** ← 완료(2026-11-28, 결정 D242~D244)
+- **P63-1 화면 문제 바로잡기(브이월드 서버 요청·필지 대체 경로·공식 참고·동 전환·3D·연차 배지) + 공개 전 정리(H-60 한 곳·도우미·관문 절·CSP 보고만·하드코딩 2차)** ← 완료(2026-11-29, 결정 D245~D255, K1 0건)
+- 다음(docs/plan/PLAN_v5.3.md): 한양7차 계획 모형(확정 고시·배치도가 온 뒤, YOUNGHYUN_TODO "다음 단계") · P63 공개 본작업(시작 조건: 막는 관문 0, K1 0건 유지, 면책 문구 반영, 공식 참고 레이어 판단)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2417,3 +2430,12 @@ basemap:check K1만(WMS 3종 incorrect_key), 브이월드 요청 4회. 문서: A
 커밋 ① 5387f77: 관문 확인표 7개(list:gate-sheets, H-57 39문장). 커밋 ② cae9f8a: 배지 전수 19종·관문별 시험(H-60은 상수와 함께), 문구(단정 표현 0, 면책 초안만)·보안(키 값 0, 시험용 UUID 1)·외부 요청(브이월드 WMTS만, CSP 없음).
 커밋 ③: 하드코딩 112곳·5파일 고침, release:rehearse(D243), verify 첫 단계 묶음 확인, 한양7차 LOD0(D244), 계획 문서 P63-0/P63/P64·H-58 표기.
 테스트 3,798 + 1 건너뜀, 새 파일 6개 30번 반복 실패 0, review:screens 710 · 0 · 0, verify 부하 낮음 189.4·186.7·192.0(평균 189.4)·부하 높음 216.9·커밋 ③ 직전 203.6초(1.8코어), size:compare 첫 화면 내용 같음, p59f-decisions 재현 안 됨. 편집 규칙 위반 0.
+
+**2026-11-28~29 · P63-1** — 화면 문제 바로잡기 + 공개 전 정리. 지시 docs/plan/briefs/P63-1.md. 시작 670dc25(v3-mcp), main 825bb24 → 670dc25 fast-forward(D245). vercel CLI 없음(환경 변수 목록 확인 못 함).
+①: 브이월드 요청 방식 한 곳(vworldRequest.ts, 방식 a~f) + `/api/map-config` vworld_status(참·거짓) + 임시 시험 모드를 운영에 올려(bec5ebf) 13:18 UTC 함수 안 시험 → **방식 a(지금 그대로)가 WMS·필지 첫 시도 통과** → 바꾼 것 없음, 시험 모드 지움(D246).
+운영 상태 값 모두 true(도메인 있음·PUBLIC_ORIGIN과 같음·https·두 키 같음), PUBLIC_ORIGIN = https://propedia-prototype-mcp.vercel.app. basemap:check WMS 3/3·필지 통과 → **K1 0건**. 브이월드 요청 약 48회(서버 쪽, 브라우저 배경 타일 제외).
+②~⑥(한 커밋, MapView·useParcelLookup 공유): 필지 저장된 자료 대체 경로(D247 — 운영 5필지 대조 공시지가 같음·면적 0.1% 안), WMS 5분 기억·문구·서울시 두 레이어 이용 조건(D248), 다른 동 바로 전환·지도 따라가기(D249), 3D 언제나·보이는 동 4개(D250), 연차 배지 고를 때만(D251).
+전체 화면 검사에서 **계획 보기 중 동이 바뀌면 계획 모형·육면체가 사라지는 것**을 찾아(P60 2건) 계획 보기 중에는 따라가지 않게 함(원인은 P63에서). 운영 배포 c41679c, 운영 확인 다섯 가지 1280·390 통과(docs/screens/prod/p63-1/), mcp:check-remote 전부 통과(bundleVersion a25cafda9e0d 그대로).
+⑦: H-60 SOURCE.json 한 곳(D252), 도우미 기본 false·`--confirmed`(D253). ⑧: H-12·H-52·H-53 절, 면책 문구 승인 없음 → YOUNGHYUN_TODO 맨 앞, CSP Report-Only(D254 — 앱 위반은 zod v4 Function('') 검사 한 종류, 화면 안 깨짐). ⑨: 하드코딩 2차(단지 수 9파일 `complexCounts`), D255 강남블루지움 그대로, 계획 문서.
+테스트 3,830 + 1 건너뜀(새 파일 7개 30번 실패 0), review:screens 전체 726단계 · 단계 예외 0 · 검사 실패 2(P60 → 고친 뒤 REVIEW_ONLY=p60·p631 0·0), size:compare 첫 화면 +52바이트(uiPrefs ageBadgesAll·엔트리), check:release --preview 7/23 그대로.
+verify 커밋 전 326.8초(부하 1.41코어, 브라우저 32개 떠 있음) — 189.4초보다 늘어 원인은 보고서에. 편집 규칙: 셸 sed 1번 시도가 훅에 막힘(대상 /dev/null), 저장소 파일 위반 0.

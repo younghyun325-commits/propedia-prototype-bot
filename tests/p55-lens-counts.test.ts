@@ -9,6 +9,7 @@ import { readLocalData } from '../scripts/mcp/appCount';
 import type { LinkCountData } from '../src/domain/linkCount';
 import { PURPOSE_LENS_GROUPS, lensComplexesOf, lensCountsOf, typeLensDataOf } from '../src/domain/typeLensData';
 import { TYPE_LENS_IDS } from '../src/engine/typeLens';
+import { complexCounts } from './helpers/dataCounts';
 
 let data: LinkCountData;
 beforeAll(async () => {
@@ -24,14 +25,16 @@ const countsNow = () =>
 describe('P55 유형 칩 개수', () => {
   it('합 = 전체 단지(아파트 713 + 오피스텔 218), 칩마다 맞음·안 맞음·판단 못 함', () => {
     const c = countsNow();
-    for (const id of TYPE_LENS_IDS) expect(c[id].pass + c[id].fail + c[id].unknown).toBe(931);
+    // P63-1 §8-6: 단지 수는 자료에서
+    const K = complexCounts();
+    for (const id of TYPE_LENS_IDS) expect(c[id].pass + c[id].fail + c[id].unknown).toBe(K.total);
     // 오피스텔 칩 = 오피스텔 수, 판단 못 함 없음
-    expect(c.officetel_only).toEqual({ pass: 218, fail: 713, unknown: 0 });
+    expect(c.officetel_only).toEqual({ pass: K.officetel, fail: K.apartment, unknown: 0 });
     // 토지거래허가: 아파트는 대표 PNU가 있으면 적용(안 맞음), 오피스텔은 대상 아님(맞음), PNU 없는 아파트는 판단 못 함
     const noPnu = data.files.complexes.complexes.filter((x) => !x.pnu).length;
-    expect(c.outside_land_permit).toEqual({ pass: 218, fail: 713 - noPnu, unknown: noPnu });
+    expect(c.outside_land_permit).toEqual({ pass: K.officetel, fail: K.apartment - noPnu, unknown: noPnu });
     // 정비사업: 대표점 없는 단지는 판단 못 함, 구역 안 단지가 1곳 이상
-    const noPoint = 931 - Object.keys(data.points!.points).filter((id) => data.points!.points[id]).length;
+    const noPoint = K.total - Object.keys(data.points!.points).filter((id) => data.points!.points[id]).length;
     expect(c.in_redevelopment.unknown).toBe(noPoint);
     expect(c.in_redevelopment.pass).toBeGreaterThan(0);
     if (process.env.P55_PRINT) console.log(`[P55 lens counts] ${JSON.stringify(c)} · PNU 없는 아파트 ${noPnu} · 대표점 없는 단지 ${noPoint}`);
