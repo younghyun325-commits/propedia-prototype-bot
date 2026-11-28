@@ -21,16 +21,15 @@
 |---|---|---|---|---|---|
 | 8 | 한양7차아파트 재건축 배치도(조합 공개 배치도·조감도) | P61-2 계획 모형 시작 조건(_sources/apgujeong-6-1-hanyang7/site-plan.png) | data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/(git 제외) · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 10분 |
 
-## 나머지 9건
+## 나머지 8건
 
 | 순서 | 할 일 | 왜 필요한지(막는 관문) | 어디서 | 끝나면 할 것 | 걸리는 시간 |
 |---|---|---|---|---|---|
 | 9 | 대청마을 북측 모아타운 구역 도형과 배치도(조합 공개 배치도·조감도) | 계획 모형(동별 3D) 없음 — 지금은 육면체 | data-src/manual/massing/_sources/ilwon-daecheong-north-moatown/(git 제외) · data-src/future/geometry/ilwon-daecheong-north-moatown.geojson · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 30분 |
 | 10 | 한양7차 강남구 공고 제2026-2347호 원문 PDF(공식 출처 확인용) — 고시 모음 사이트가 403으로 막음 | 막지 않음 — 저장소 값은 영현이 넣은 사본(data-src/raw/gosi/)과 같음(P61-2 4절), 공식 첨부인지만 확인 | 강남구청 누리집 고시·공고(또는 https://jaegebal.com/gnotices/gn-gg-2026-2347) → data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/gn-gg-2026-2347.pdf(git 제외) | Claude에게 "넣었어" → 표지·발행기관 확인 | 약 5분 |
 | 11 | H-59 조감도·평면도 출처 주소 모으기(+ Claude가 넣은 확인 전 조감도 확인) | 막지 않음(모은 만큼 화면에 보임) | docs/review/MEDIA_TODO.md(`npm run list:media-gaps`) · data-src/manual/renderings.yaml | 주소 목록을 Claude에게 → add:rendering·add:floorplan | 건당 약 1~10분 |
-| 12 | 서울특별시고시 제2025-655호 원문 주소 | 막지 않음 — 카드·MCP 출처가 링크 없이 제목만 | data-src/manual/massing/daechi-eunma.yaml sources(notice_table) · data-src/manual/gosi-inbox.yaml url | 주소를 Claude에게 → url 채우고 build:massing | 약 5분 |
-| 13 | dogok-gaepo-hanshin 배치도의 계획 단계 확인(사업시행인가 단계 자료인지) | 막지 않음 — 지금은 카드에 "계획 단계를 확인하지 못했어요." | data-src/manual/massing/_sources/dogok-gaepo-hanshin/source.txt(git 제외) · 정비사업 정보몽땅 조합 게시판 | source.txt에 단계를 적고 Claude에게 → 사업시행인가 단계면 plan_stage: approved | 약 5분 |
-| 14 | 대표 지번 자료가 일찍 끝나는 23곳 — 대표 지번을 고칠지 정하기 | 막지 않음 — 카드에 "n년까지예요" 한 줄(D217) | docs/review/LAND_PRICE_TODO.md(`npm run list:land-price-gaps`) · data-src/complex-pnu-overrides.yaml | 정한 것을 Claude에게 | 약 20분 |
-| 15 | 두 단지 위치 자료: 위치·대표 필지가 없는 2곳(강남블루지움 · 디아크리온강남 아파트) — 비공식 지번(zippoom: 디아크리온강남 자곡동 347-5, 강남블루지움 자곡동 669 또는 447-16)을 공식으로 확인 | 막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 비공식 지번이라 넣지 않음(P61-2 6절) | 토지이음(eum.go.kr) 도로명 주소 검색(자곡로11길 11 · 밤고개로 219) 또는 정부24 건축물대장 열람 · docs/screens/review/REPORT_P61-2.md 9절 | 확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points | 약 10분 |
-| 16 | H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택 | 막지 않음(기록만, 계획서 v5.2의 "H-56") | docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건 | 정하지 않으면 링크만 그대로 | 약 15분 |
-| 17 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |
+| 12 | dogok-gaepo-hanshin 배치도의 계획 단계 확인(사업시행인가 단계 자료인지) | 막지 않음 — 지금은 카드에 "계획 단계를 확인하지 못했어요." | data-src/manual/massing/_sources/dogok-gaepo-hanshin/source.txt(git 제외) · 정비사업 정보몽땅 조합 게시판 | source.txt에 단계를 적고 Claude에게 → 사업시행인가 단계면 plan_stage: approved | 약 5분 |
+| 13 | 대표 지번 자료가 일찍 끝나는 23곳 — 대표 지번을 고칠지 정하기 | 막지 않음 — 카드에 "n년까지예요" 한 줄(D217) | docs/review/LAND_PRICE_TODO.md(`npm run list:land-price-gaps`) · data-src/complex-pnu-overrides.yaml | 정한 것을 Claude에게 | 약 20분 |
+| 14 | 두 단지 위치 자료: 위치·대표 필지가 없는 2곳(강남블루지움 · 디아크리온강남 아파트) — 비공식 지번(zippoom: 디아크리온강남 자곡동 347-5, 강남블루지움 자곡동 669 또는 447-16)을 공식으로 확인 | 막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 비공식 지번이라 넣지 않음(P61-2 6절) | 토지이음(eum.go.kr) 도로명 주소 검색(자곡로11길 11 · 밤고개로 219) 또는 정부24 건축물대장 열람 · docs/screens/review/REPORT_P61-2.md 9절 | 확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points | 약 10분 |
+| 15 | H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택 | 막지 않음(기록만, 계획서 v5.2의 "H-56") | docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건 | 정하지 않으면 링크만 그대로 | 약 15분 |
+| 16 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |

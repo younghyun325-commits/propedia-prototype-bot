@@ -26,13 +26,23 @@ sources:
     url: https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002017E89&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002017E89%26stepSeCode%3D101%26div%3DsceImage
     date: null
     local_file: _sources/daechi-eunma/rendering.png
+  # P61-2: 원문 = 서울시보 제4108호(2025-11-27) 인쇄 91쪽부터(PDF 92쪽). 값 5개(49층·183.0m·건폐율 50%·5,893세대·획지1 222,152.3㎡)를 시보에서 다시 대조해 같음.
+  #   쪽 번호는 시보 인쇄 쪽(PDF 쪽 = 인쇄 + 1). 예전 ref의 10쪽·33쪽은 따로 받은 고시 PDF(44쪽, data-src/raw/gosi/seoul-2025-655.pdf)의 쪽이었다.
   - id: s-notice
     kind: notice_table
-    title: 대치동 은마아파트 재건축 정비계획 결정(변경)
+    title: 은마아파트 재건축사업 정비계획 결정(변경), 지구단위계획 결정(변경) 및 지형도면 고시
     publisher: 서울특별시
-    url: null
+    url: https://event.seoul.go.kr/snews/data/CN_MST/seoulsibo_20251126131329_88799.pdf
     date: 2025-11-27
-    ref: 서울특별시고시 제2025-655호 10쪽(최고 높이·건폐율·세대수·획지1 면적) · 33쪽(높이 계획)
+    ref: 서울특별시고시 제2025-655호(서울시보 제4108호) 100쪽(최고 높이·건폐율·세대수·획지1 면적) · 123쪽(높이 계획)
+  # P61-2: 경미한 변경 — 근린공원 −536.2㎡·소공원 +536.2㎡(1쪽), 용적률 331.94 → 331.92%(26쪽). 획지1 222,152.3㎡·건폐율 50%·183.0m(49층)·5,893세대(7·26쪽)·구역 243,552.6㎡는 그대로라 모형 검사 영향 없음.
+  - id: s-notice-2
+    kind: notice_table
+    title: 은마아파트 재건축사업 정비계획(경미한) 변경 결정, 지구단위계획(경미한) 변경 결정 및 지형도면 고시
+    publisher: 서울특별시 강남구
+    url: https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202609290006/1.%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EA%B2%BD%EB%AF%B8%ED%95%9C%EB%B3%80%EA%B2%BD%29.pdf
+    date: 2026-04-24
+    ref: 강남구고시 제2026-80호 1쪽(토지이용계획) · 7쪽(최고 높이·세대수 그대로) · 26쪽(건폐율 그대로·용적률 331.92%)
 georef:
   source: s1
   method: zone_boundary_fit
