@@ -39,4 +39,6 @@ export const MCP_BUNDLE_VERSION_P60B = 'd5098d2e921d';
 /** P61-1 커밋 ①(plan_massing.plan_stage · 도구 설명에 계획 단계 · 카드 계획 단계 문구) */
 export const MCP_BUNDLE_VERSION_P61A = 'ffe3129dba9b';
 /** P61-1 커밋 ②(묶음에 들어가는 future/model.ts에 동 이름 규칙 — 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = '9a22b6752c37';
+export const MCP_BUNDLE_VERSION_P61B = '9a22b6752c37';
+/** P62 커밋 ②(get_complex facts_for_ai.transit — 가까운 역 2곳·직선 m·걷는 분 · 도구 설명 한 문장 · complex-transit.json 읽음) */
+export const MCP_BUNDLE_VERSION = 'd127f9eccea1';

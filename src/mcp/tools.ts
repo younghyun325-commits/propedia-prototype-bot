@@ -104,6 +104,9 @@ export const LAND_PRICE_TOOL_LINE = '공시지가 값은 사이트 화면에서 
 /** P60-2 D233 도구 설명 한 문장 */
 export const PLAN_MASSING_COMPLEX_LINE =
   'facts_for_ai.plan_massing에는 근처 계획 사업마다 계획 도면을 보고 만든 동별 추정 모형이 있는지·상세 단계(lod)·계획 단계(plan_stage: concept 구상안 예시 배치 · notice 정비계획 결정고시 · approved 사업시행인가 이후 · unknown 확인 못 함)·동 수·고시 최고층·층수 출처별 동 수·확인 상태·출처만 담아요(좌표는 담지 않아요). 추정 모형이라 실제와 다를 수 있어요.';
+/** P62 D236 가까운 역 도구 설명 */
+export const TRANSIT_COMPLEX_LINE =
+  'facts_for_ai.transit에는 단지 대표점에서 가까운 지하철역 최대 2곳의 이름·노선·직선 거리(m)·걷는 시간(분, 직선 거리 ÷ 분당 80m 올림)을 담아요. 걷는 시간은 직선 거리 기준 어림이므로 실제 경로 시간으로 단정하지 마세요.';
 export const LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
@@ -126,7 +129,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -340,8 +343,32 @@ export function planMassingOf(planItems: readonly PlanOutlookItem[], data: McpDa
   });
 }
 
+/**
+ * P62 D236·D237 가까운 역(최대 2곳, 서로 다른 역)까지 직선거리(m)·걷는 시간(분 = 거리 ÷ 분당 m 올림, 우회 계수 없음).
+ * 기준점 = 단지 대표점(역 가까움 판정과 같은 점), 역 쪽 = 역 대표점. 돈 값이 아니라 숫자를 넣는다. 판정에는 쓰지 않는다(D171).
+ */
+export interface McpTransit {
+  available: boolean;
+  method: 'straight_line';
+  from: 'complex_point';
+  to: 'station_center' | 'entrance';
+  walk_m_per_min: number;
+  stations: { name: string; line: string; m: number; min: number }[];
+  beyond_2km: boolean;
+  /** 위치가 없어 재지 못함 */
+  reason?: 'no_location';
+}
+export function transitOf(id: string, data: McpData): McpTransit | null {
+  const f = data.transit;
+  if (!f) return null;
+  const r = f.complexes[id];
+  const head = { method: f.method, from: f.from, to: f.to, walk_m_per_min: f.walk_m_per_min } as const;
+  if (!r) return { available: false, ...head, stations: [], beyond_2km: false, reason: 'no_location' };
+  return { available: true, ...head, stations: r.stations.map((s) => ({ name: s.name, line: s.line, m: s.m, min: s.min })), beyond_2km: r.beyond_2km };
+}
+
 /** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘). P60-2 plan_massing(늘) */
-export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[] };
+export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[]; transit?: McpTransit };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
 export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
@@ -353,8 +380,11 @@ export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, 
   const c = ctx as ComplexFactsContext | null;
   // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
   const lp = landPriceOf(id, data);
+  const tr = transitOf(id, data);
   const withMedia: FactsForAiOut | null =
-    facts && c ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data) } : facts;
+    facts && c
+      ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data), ...(tr ? { transit: tr } : {}) }
+      : facts;
   if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({

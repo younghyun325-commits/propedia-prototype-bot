@@ -20,6 +20,31 @@ export const stationDistanceText = (m: number, name: string): string => `역까�
 /** 조건 이름 아래 한 줄 설명(단정 아님) */
 export const STATION_DESCRIPTION = '흔히 말하는 역세권을 역까지 직선거리로 봐요';
 
+// ── P62 D236 역까지 걷는 시간(단지 카드 한 줄 · MCP facts_for_ai.transit) ──
+/**
+ * 걷는 속도(분당 m) — 저장소에 기존 값이 없어 지시 값 80을 쓴다(규제 값이 아니라 표시 규칙 상수). 우회 계수는 곱하지 않는다(D236).
+ * 걷는 시간 = 직선거리 ÷ 속도를 올림한 분. 판정·충족률·목적별 순서에는 쓰지 않는다(D171·D221) — "역 가까움" 칩은 그대로 거리로 판정.
+ */
+export const WALK_M_PER_MIN = 80;
+/** 이보다 멀면 "가까운 역 2 km 밖"으로만 쓴다 */
+export const TRANSIT_MAX_M = 2000;
+/** 가까운 역 최대 몇 곳(서로 다른 역) */
+export const TRANSIT_MAX_STATIONS = 2;
+export const walkMinutes = (m: number): number => Math.max(1, Math.ceil(m / WALK_M_PER_MIN));
+export const TRANSIT_COPY = {
+  title: '가까운 역',
+  /** 한 줄: "대치역 · 직선 420m · 걸어서 약 6분(직선 기준)" — 역 이름은 고유명사(글자 예산 밖) */
+  distance: (m: number) => `직선 ${m.toLocaleString('ko-KR')}m`,
+  minutes: (min: number) => `걸어서 약 ${min}분(직선 기준)`,
+  beyond: '가까운 역 2 km 밖',
+  secondBeyond: '다른 역은 2 km 밖이에요.',
+  note: '직선 거리로 어림한 시간이에요. 실제 걷는 길은 더 멀 수 있어요.',
+  noLocation: '위치 확인 전',
+  loading: '불러오는 중',
+  failed: '자료를 불러오지 못했어요',
+  lineLabel: (line: string) => `노선 ${line}`,
+} as const;
+
 /** D121 옛 저장값을 옮긴 뒤 한 번 보이는 안내 */
 export const STATION_MIGRATED_NOTICE = "역 조건을 '역 가까움 500m'로 바꿨어요. 기준을 확인해 주세요.";
 export const STATION_MIGRATED_ACTION = '바꾸기';

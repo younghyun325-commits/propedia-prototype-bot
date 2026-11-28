@@ -97,6 +97,7 @@ import { FIT_WHY_TITLE, fitSummaryLine } from '../../lib/fitView';
 import { TEXT_BUDGET } from '../../config/textBudget';
 import AreaInfoSection, { type AreaHead } from '../../components/area/AreaInfoSection';
 import LandPriceSection from '../../components/landPrice/LandPriceSection';
+import TransitSection from '../../components/transit/TransitSection';
 import ProsConsSection from '../../features/map/inspector/ProsConsSection';
 import PlanOutlookSection from '../../features/map/inspector/PlanOutlookSection';
 import PurposeViewSection, { CardTopSummary } from '../../features/map/inspector/PurposeViewSection';
@@ -534,6 +535,12 @@ function AreaInfoSqueezed({ complexId, head }: { complexId: string; head: AreaHe
   return <AreaInfoSection complexId={complexId} head={head} hideSummary={squeeze >= 6} />;
 }
 
+/** P62 '가까운 역' 한 줄. 카드 글자 예산을 넘는 카드만(7단계) 머리에서 거리 숫자를 빼고 역 이름·걷는 시간만(거리는 펼친 곳에 그대로) */
+function TransitSqueezed({ complexId, hasLocation }: { complexId: string; hasLocation: boolean }) {
+  const { squeeze = 0 } = useCardPurpose();
+  return <TransitSection complexId={complexId} hasLocation={hasLocation} short={squeeze >= 7} />;
+}
+
 export function DashAppCard({
   p,
   row,
@@ -620,6 +627,8 @@ export function DashAppCard({
         <StatTile label="세대수" value={households !== null ? households.toLocaleString('ko-KR') : '—'} tone={households !== null ? 'default' : 'muted'} testId="dash-stat-households" />
         <StatTile label={colorMode === 'age' ? '건물 나이' : '조건 비교'} value={statusText} testId="dash-stat-status" />
       </div>
+      {/* P62 D236 가까운 역·걷는 시간(직선 기준) — 기본 정보 바로 아래, 단지 카드를 열 때 complex-transit.json을 한 번 받음 */}
+      <TransitSqueezed complexId={p.complexId} hasLocation={Number.isFinite(p.lon) && Number.isFinite(p.lat)} />
       <div className="space-y-1" data-testid="dash-card-sections">
         {/* P49 B-2·C-2 "왜 이 색이에요?" 바로 위: 좋은 점·아쉬운 점(늘) → 계획대로 되면(관련 사업이 있을 때만). 둘 다 기본 접힘·섹션 올리기 대상 */}
         {/* P55 3-5 오피스텔 카드: 업무용·주거용은 자료로 알 수 없음 */}

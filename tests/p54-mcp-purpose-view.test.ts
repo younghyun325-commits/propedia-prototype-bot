@@ -30,7 +30,8 @@ describe('P54 get_complex purpose_view', () => {
     // P57 media(조감도·평면도 출처 링크)는 목적과 상관없이 늘
     // P58 land_price도 목적과 상관없이 늘
     // P60-2 plan_massing도 목적과 상관없이 늘
-    expect(Object.keys(facts(a)).sort()).toEqual(['area_summary', 'good', 'land_price', 'media', 'note', 'plan_massing', 'plan_outlook', 'point_basis', 'rules', 'short', 'undetermined'].sort());
+    // P62 transit도 목적과 상관없이 늘
+    expect(Object.keys(facts(a)).sort()).toEqual(['area_summary', 'good', 'land_price', 'media', 'note', 'plan_massing', 'plan_outlook', 'point_basis', 'rules', 'short', 'transit', 'undetermined'].sort());
   });
   it('purpose가 있으면 purpose_view 모양 — 해당 규칙만·최대 9개·확인 전·출처 링크, 다른 칸은 그대로', () => {
     for (const p of ['first_home', 'move_up', 'remote_investor'] as const) {

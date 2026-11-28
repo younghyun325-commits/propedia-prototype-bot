@@ -12,12 +12,14 @@ import { ComplexStationFileSchema } from '../src/data/station';
 import { pointInFeature } from '../src/features/map/map/focus';
 import { loadComplexPoints } from './lib/complexPoints';
 import { ComplexPointsFileSchema } from '../src/data/complexPoints';
-import { stationFile, type StationPoint } from './station/compute';
+import { stationFile, transitFile, type StationPoint } from './station/compute';
 import { STATION_CHIPS } from '../src/config/station';
+import { ComplexTransitFileSchema } from '../src/data/transit';
 
 const ROOT = process.cwd();
 const STATIONS_REL = 'public/data/map/layers/stations.geojson';
 const OUT = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-station.json');
+const TRANSIT_OUT = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-transit.json');
 const readJson = <T>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T;
 
 function main() {
@@ -73,6 +75,35 @@ function main() {
   const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : null;
   if (prev !== body) fs.writeFileSync(OUT, body);
   console.log(prev === body ? '같음(쓰지 않음)' : `씀: ${path.relative(ROOT, OUT)}`);
+
+  // P62 D236·D237 가까운 역 최대 2곳 + 걷는 시간(같은 점·같은 역 목록) → complex-transit.json(단지 카드를 열 때 받음)
+  const transit = transitFile({ points, stations, source: file.source });
+  const tp = ComplexTransitFileSchema.safeParse(transit);
+  if (!tp.success) {
+    console.error('build:station: complex-transit.json 형식 검사 실패', tp.error.issues.slice(0, 5));
+    process.exit(1);
+  }
+  for (const [id, r] of Object.entries(transit.complexes)) {
+    const s = file.complexes[id];
+    const first = r.stations[0];
+    // 첫 역 = 역 가까움 칩의 역·거리(2 km 안일 때) — 어긋나면 쓰지 않는다
+    if (s && first && (s.station_id !== first.station_id || s.m !== first.m)) {
+      console.error(`build:station: ${id} 걷는 시간 첫 역이 역 가까움과 달라요(${s.name} ${s.m}m ≠ ${first.name} ${first.m}m)`);
+      process.exit(1);
+    }
+  }
+  const tBody = JSON.stringify(transit) + '\n';
+  const tGz = zlib.gzipSync(Buffer.from(tBody), { level: 9 }).length;
+  const tRows = Object.values(transit.complexes);
+  const mins = tRows.filter((r) => r.stations[0]).map((r) => r.stations[0]!.min);
+  console.log('complex-transit.json(걷는 시간, 첫 역 기준)');
+  console.log('| 5분 이하 | 5~10분 | 10분 초과 | 2 km 밖 | 역 2곳 | 크기 원본 · gzip -9 |\n|---:|---:|---:|---:|---:|---|');
+  console.log(
+    `| ${mins.filter((m) => m <= 5).length} | ${mins.filter((m) => m > 5 && m <= 10).length} | ${mins.filter((m) => m > 10).length} | ${tRows.filter((r) => r.beyond_2km).length} | ${tRows.filter((r) => r.stations.length === 2).length} | ${(Buffer.byteLength(tBody) / 1000).toFixed(1)}KB · ${(tGz / 1000).toFixed(1)}KB |`,
+  );
+  const tPrev = fs.existsSync(TRANSIT_OUT) ? fs.readFileSync(TRANSIT_OUT, 'utf8') : null;
+  if (tPrev !== tBody) fs.writeFileSync(TRANSIT_OUT, tBody);
+  console.log(tPrev === tBody ? '같음(쓰지 않음)' : `씀: ${path.relative(ROOT, TRANSIT_OUT)}`);
 }
 
 main();

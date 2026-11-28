@@ -30,4 +30,17 @@ describe('P33 A-1 Vitest 실행 설정', () => {
     expect(bad).toEqual([]);
     expect(skipIf.sort()).toEqual(['p8-gosi.test.ts', 'review-terms.test.tsx']);
   });
+  it('P62 0-1 skipIf 바로 위에 까닭 주석("skip 까닭:")과 다시 켜는 조건이 있다', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'tests')).filter((f) => /\.test\.tsx?$/.test(f));
+    const missing: string[] = [];
+    for (const f of files) {
+      const lines = fs.readFileSync(path.join(ROOT, 'tests', f), 'utf8').split('\n');
+      lines.forEach((l, i) => {
+        if (!/\.skipIf\(/.test(l) || /\/\/ .*\.skipIf/.test(l)) return;
+        const above = lines.slice(Math.max(0, i - 3), i).join('\n');
+        if (!/skip 까닭:/.test(above) || !/다시 켜는 조건/.test(above)) missing.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(missing).toEqual([]);
+  });
 });

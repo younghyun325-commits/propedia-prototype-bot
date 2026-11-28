@@ -25,6 +25,7 @@ import type { ComplexEducationFile } from '../data/education';
 import type { OfficetelComplexesFile, OfficetelEstimatesFile } from '../data/officetel';
 import type { RegulationsFile } from '../data/regulations';
 import type { ComplexStationFile } from '../data/station';
+import type { ComplexTransitFile } from '../data/transit';
 import type { LinkCountData } from '../domain/linkCount';
 import type { FutureProjectsFile } from '../data/future';
 import type { ComplexAreasFile } from '../data/complexAreas';
@@ -68,6 +69,8 @@ export const MCP_DATA_FILES = {
   // P60-2 D233 get_complex facts_for_ai.plan_massing(계획 모형 유무·단계·동 수·최고층·층수 출처별 동 수·확인 상태·출처 — 좌표 없음, D230)
   //   목록 파일만 읽는다(사업별 모양 파일은 읽지 않음). vercel.json includeFiles 패턴에 massing/index.json
   planModels: 'massing/index.json',
+  // P62 D236 get_complex facts_for_ai.transit(가까운 역 최대 2곳·직선 m·걷는 분) — includeFiles 패턴 gangnam/*.json 안. 판정 자료(LinkCountData)에는 넣지 않음
+  transit: 'gangnam/complex-transit.json',
 } as const;
 export type McpDataKey = keyof typeof MCP_DATA_FILES;
 
@@ -113,10 +116,11 @@ export const MCP_DATA_SCHEMAS: Record<McpDataKey, z.ZodType> = {
   floorplans: z.looseObject({ source: z.literal('data-src/manual/floorplans.yaml'), complexes: z.record(z.string(), z.unknown()) }),
   landPrice: z.looseObject({ unit: z.literal('원/㎡'), source: z.looseObject({ dataset_id: z.literal('OA-1180') }), complexes: z.record(z.string(), z.unknown()), parcels: z.record(z.string(), z.unknown()) }),
   planModels: z.looseObject({ projects: z.array(z.looseObject({ project: z.string(), lod: z.number() })) }),
+  transit: z.looseObject({ method: z.literal('straight_line'), complexes: z.record(z.string(), z.unknown()) }),
 };
 
-/** P60-2 MCP가 읽는 자료 = 판정 자료(LinkCountData) + 계획 모형 목록(판정에는 쓰지 않음 — D171) */
-export type McpData = LinkCountData & { planModels?: MassingIndex | null };
+/** P60-2 MCP가 읽는 자료 = 판정 자료(LinkCountData) + 계획 모형 목록 + (P62) 가까운 역(둘 다 판정에는 쓰지 않음 — D171) */
+export type McpData = LinkCountData & { planModels?: MassingIndex | null; transit?: ComplexTransitFile | null };
 
 export type DataReader = (rel: string) => Promise<unknown>;
 
@@ -171,6 +175,7 @@ export async function assembleData(read: DataReader, today: string = todaySeoul(
     floorplans: d.floorplans as FloorplansFile,
     landPrice: d.landPrice as LandPriceFile,
     planModels: d.planModels as MassingIndex,
+    transit: d.transit as ComplexTransitFile,
     today,
   };
 }

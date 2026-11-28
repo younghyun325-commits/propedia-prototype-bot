@@ -266,8 +266,10 @@ export function CardTopSummary({ result, facts, point, bjd }: { result: FitResul
   useLayoutEffect(() => {
     if (!ref.current || !setSqueeze || squeeze >= SQUEEZE_MAX) return
     const area = ref.current.closest('[data-text-budget]') as HTMLElement | null
-    // 글자 예산은 접힌 기본 상태 기준 — 섹션을 펼친 동안은 재지 않는다
-    if (!area || area.querySelector('[data-open="1"]')) return
+    // 글자 예산은 접힌 기본 상태 기준 — 섹션을 펼친 동안은 재지 않는다.
+    // P62: 펼친 섹션은 카드 몸통 안에서만 찾는다(흐름 카드 ①은 그 패널 자체가 펼친 상태라 영역 전체로 찾으면 줄이기가 한 번도 돌지 않았다)
+    const body = ref.current.closest('[data-testid="app-card-body"]') as HTMLElement | null
+    if (!area || (body ?? area).querySelector('[data-open="1"]')) return
     if (cardTextChars(area) <= TEXT_BUDGET_AREA_MAX['inspector-complex']!) return
     let next = (squeeze + 1) as Squeeze
     if (next === 2 && !(s && purpose !== 'unset' && s.second)) next = 3

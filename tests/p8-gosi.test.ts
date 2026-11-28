@@ -323,6 +323,7 @@ describe('저장소 찾기·seed 읽기', () => {
 
 describe('public/data/gangnam/gosi.json', () => {
   const file = path.resolve(__dirname, '../public/data/gangnam/gosi.json');
+  // skip 까닭: gosi.json은 import:gosi(원본 프로토타입 필요)로 만들어 새 클론에 없을 수 있다. 다시 켜는 조건: 파일이 있으면 늘 돈다(지금 저장소에 있음 — 건너뛰지 않음)
   it.skipIf(!fs.existsSync(file))('스키마·좌표 키 없음·gzip 150KB 이하·summary 금지어 없음', () => {
     const text = fs.readFileSync(file, 'utf8');
     const g = GosiFileSchema.parse(JSON.parse(text));

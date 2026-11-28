@@ -69,6 +69,8 @@ export function countTerms(text: string, terms: readonly string[]): Record<strin
   return out;
 }
 
+// skip 까닭: 검사가 아니라 docs/review/TERMS.md를 쓰는 보고서 만들기라 평소 test·verify에서는 돌지 않는다(P20 C-2 "보고만").
+// 다시 켜는 조건: `npm run review:terms`(scripts/review/terms.ts가 REVIEW_TERMS_WRITE=1로 이 파일만 돌림) — P62 0-1에서 확인.
 describe.skipIf(process.env.REVIEW_TERMS_WRITE !== '1')('P20 C-2 용어 사용 현황', () => {
   it('docs/review/TERMS.md', async () => {
     const tally = new Map<string, { n: number; screens: Set<string> }>();
