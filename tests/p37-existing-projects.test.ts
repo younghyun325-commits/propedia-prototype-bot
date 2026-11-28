@@ -59,12 +59,13 @@ describe('P37 A-3 지금 사업 2곳 초안', () => {
   it('한양7차는 최고 층수가 채워져 결과 파일에 세우고, 모아타운은 최고 층수가 없어 자료 대기(P38: 도곡개포한신도 자료 대기, P41-B: 은마는 구역 도형이 들어가 세움)', () => {
     const v = validateFuture(readValidateInput(futurePaths(ROOT), '2026-11-21', { buildings: false }));
     expect(v.errors).toEqual([]);
-    expect(v.ready.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma']);
+    // P61-2 도곡개포한신도 구역 도형(결정도 따라 그림)이 들어가 세움
+    expect(v.ready.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);
     expect(v.pending.filter((x) => (IDS as readonly string[]).includes(x.id)).map((x) => [x.id, x.missing])).toEqual([
       ['ilwon-daecheong-north-moatown', ['최고 층수(envelope.max_floors)']],
     ]);
     const out = JSON.parse(read('public/data/gangnam/future-projects.json')) as { counts: { projects: number; pending: number }; pending: { id: string; geometry_source: string }[] };
-    expect(out.counts).toMatchObject({ projects: 2, pending: 2 });
+    expect(out.counts).toMatchObject({ projects: 3, pending: 1 });
     expect(out.pending.find((x) => x.id === 'ilwon-daecheong-north-moatown')?.geometry_source).toBe('existing-layer:propedia_projects');
   });
   it('등록함 고시는 저장소 기록(gosi.json 문서)과 번호·날짜·제목이 같다', () => {

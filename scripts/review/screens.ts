@@ -6021,15 +6021,18 @@ async function main(): Promise<void> {
     // P60 계획 모형(동별 3D): 가상 사업 fixture-view-a(가상 예시 모드)로 계획 켬·끔·위에서·동 누름·투명도 줄이기·흑백, 실제 자료 한양7차는 모형이 없어 육면체(LOD0).
     //     배경 지도는 화면 검사 빌드에 키가 없어 늘 회색 바탕(브이월드 점검 K2와 무관). → docs/review/MASSING_P60.md · docs/screens/p60/
     //     P61-1: 같은 장면 도구로 은마 저층부·동 번호 문구 캡처(REVIEW_ONLY=p61 → docs/review/MASSING_P61.md · docs/screens/p61/). 부분 실행은 자기 보고서만(P33 A-2)
-    if ((runs('p60') || runs('p61')) && DASHBOARD) {
+    if ((runs('p60') || runs('p61') || runs('p612')) && DASHBOARD) {
       const doP60 = runs('p60');
       const doP61 = runs('p61');
+      const doP612 = runs('p612');
       const noStep: typeof step = async () => true;
       const step60 = doP60 ? step : noStep;
       const step61 = doP61 ? step : noStep;
+      const step612 = doP612 ? step : noStep;
       type Row = { file: string; note: string; problems: string[] };
       const rows: Row[] = [];
       const rows61: Row[] = [];
+      const rows612: Row[] = [];
       const Y = '1168010100';
       const zoneA = (
         JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'future-view', 'out', 'future-projects.fixture.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }
@@ -6076,7 +6079,7 @@ async function main(): Promise<void> {
         while (!opts.real && (await probe()).massing <= 0 && want.view === '3d' && want.futureView === 'plan' && Date.now() - t2 < 8000) await sleep(300);
         await sleep(800);
       };
-      const snapIn = async (dir: 'p60' | 'p61', file: string, note: string, problems: string[], gray = false) => {
+      const snapIn = async (dir: 'p60' | 'p61' | 'p61-2', file: string, note: string, problems: string[], gray = false) => {
         if (gray) await evalJs(`(() => { const c = document.querySelector('[data-testid="map"] .maplibregl-canvas'); if (c) c.style.filter = 'grayscale(1)'; return true; })()`);
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
         const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
@@ -6085,7 +6088,7 @@ async function main(): Promise<void> {
           fs.mkdirSync(path.dirname(out), { recursive: true });
           fs.writeFileSync(out, Buffer.from(data, 'base64'));
         }
-        (dir === 'p60' ? rows : rows61).push({ file: `${dir}/${file}`, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+        (dir === 'p60' ? rows : dir === 'p61' ? rows61 : rows612).push({ file: `${dir}/${file}`, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
       };
       const snap = (file: string, note: string, problems: string[], gray = false) => snapIn('p60', file, note, problems, gray);
       const base = `/?d=${Y}&c=127.03100,37.50585&z=16.2&debug=1`;
@@ -6150,7 +6153,7 @@ async function main(): Promise<void> {
           for (const f of m.queryRenderedFeatures({ layers: ['future-massing-fill'] })) {
             if (only !== null && (f.properties.part === 'tower') !== only) continue;
             const r = f.geometry.coordinates[0]; const c = r.slice(0, -1).reduce((a, q) => [a[0] + q[0] / (r.length - 1), a[1] + q[1] / (r.length - 1)], [0, 0]); const s = m.project(c);
-            const x = s.x + b.left, y = s.y + b.top; const p = f.properties; const src = { notice: '고시', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' }[p.floors_source];
+            const x = s.x + b.left, y = s.y + b.top; const p = f.properties; const src = { notice: '고시', site_plan: '배치도 표기', rendering_estimate: '조감도로 어림', unknown: '층수 자료 없음' }[p.floors_source];
             const name = p.part === 'tower' ? (p.label ? p.label + '동' : '동 번호 확인 전') : (p.label || '부대시설');
             if (document.elementFromPoint(x, y) === m.getCanvas()) return { x, y, part: String(p.part), want: name + ' · 약 ' + (Number(p.base_floors) + Number(p.floors)) + '층 (' + src + ')' };
           } return null; })()`);
@@ -6350,6 +6353,158 @@ async function main(): Promise<void> {
             perf61.push({ zoom, plan, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]! });
           }
         });
+      // ── P61-2 도곡개포한신 구역·모형(실제 자료, 검사 키) — docs/screens/p61-2/ · docs/review/MASSING_P61_2.md ──
+      const realDogok = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; zone: unknown }[] }).projects.find(
+        (p) => p.id === 'dogok-gaepo-hanshin',
+      )?.zone;
+      const G = '1168011800';
+      const dogokBase = `/?d=${G}&debug=1`;
+      const snap612 = (file: string, note: string, problems: string[], gray = false) => snapIn('p61-2', file, note, problems, gray);
+      const dogokCount = () =>
+        evalJs<{ towers: number; low: number; box: number }>(`(() => { const m = window.__propediaMap; const q = (l) => (m.getLayer(l) ? m.queryRenderedFeatures({ layers: [l] }) : []);
+          const t = new Set(), l = new Set(); for (const f of q('future-massing-fill')) if (f.properties.project_id === 'dogok-gaepo-hanshin') (f.properties.part === 'tower' ? t : l).add(f.properties.fid);
+          return { towers: t.size, low: l.size, box: new Set(q('future-fill').filter((f) => f.properties.project_id === 'dogok-gaepo-hanshin').map((f) => f.properties.project_id)).size }; })()`);
+      const openDogok = async (extra: string, futureView: 'plan' | 'now', view: '3d' | '2d' = '3d') => {
+        // 2D에서는 동별 건물 파일을 받지 않는다(P35) — 준비 기대값에 건물을 넣지 않음
+        await open(`${dogokBase}${view === '3d' ? '&v=3d' : ''}${futureView === 'plan' ? '&fv=plan' : ''}${extra}`, { view, ...(view === '3d' ? { building: G } : {}), futureView }, { real: true, bounds: realDogok });
+        const t2 = Date.now();
+        while (futureView === 'plan' && view === '3d' && (await dogokCount()).towers <= 0 && Date.now() - t2 < 8000) await sleep(300);
+        await sleep(600);
+      };
+      if (realDogok) {
+        await step612('P61-2 도곡 계획 켬·끔 3D', async () => {
+          await openDogok('', 'plan');
+          const c = await dogokCount();
+          await snap612('p61-2-dogok-plan-on-1280.png', `도곡 계획 보기 3D: 탑 ${c.towers} · 시설 ${c.low} · 도곡 육면체 ${c.box}`, [
+            ...(c.towers === 7 ? [] : [`탑이 ${c.towers}개(7개여야 함)`]),
+            ...(c.box === 0 ? [] : ['모형이 있는데 도곡 육면체가 보임']),
+          ]);
+          await openDogok('', 'now');
+          const q = await dogokCount();
+          await snap612('p61-2-dogok-plan-off-1280.png', `도곡 지금 보기 3D: 모형 탑 ${q.towers}`, [...(q.towers <= 0 ? [] : ['지금 보기인데 모형이 보임'])]);
+        });
+        await step612('P61-2 도곡 구역(2D 계획 보기) · 위에서 · 동 누름', async () => {
+          await openDogok('', 'plan', '2d');
+          const z = await evalJs<number>(`(() => { const m = window.__propediaMap; const l = ['future-outline'].find((x) => m.getLayer(x)); return l ? m.queryRenderedFeatures({ layers: [l] }).filter((f) => f.properties.project_id === 'dogok-gaepo-hanshin').length : -1; })()`);
+          await snap612('p61-2-dogok-zone-2d-1280.png', `도곡 구역 점선(2D 계획 보기): 구역 도형 ${z}`, [...(z > 0 ? [] : ['구역 점선이 화면에 없음'])]);
+          await openDogok('', 'plan');
+          await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ pitch: 0, bearing: 0 }); return true; })()`);
+          await sleep(1000);
+          const c = await dogokCount();
+          await snap612('p61-2-dogok-top-1280.png', `도곡 위에서: 탑 ${c.towers} · 시설 ${c.low}`, [...(c.towers === 7 ? [] : [`탑이 ${c.towers}개`])]);
+          await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ pitch: 60, bearing: -20 }); return true; })()`);
+          await sleep(1000);
+          const tw = await clickMassing(true);
+          await snap612('p61-2-dogok-popup-1280.png', `도곡 탑 누름: "${tw.text}"`, [
+            ...(tw.want ? [] : ['누를 수 있는 탑이 없음']),
+            ...(tw.want && tw.text === tw.want ? [] : [`팝업 글이 다름: "${tw.text}" (기대 "${tw.want}")`]),
+            ...(/\d{3}동 · 약 \d+층 \(배치도 표기\)/.test(tw.text) ? [] : ['탑 글이 "1xx동 · 약 n층 (배치도 표기)" 꼴이 아님']),
+          ]);
+        });
+        await step612('P61-2 도곡 사업 카드(조감도 출처·배치도 버전·계획 단계)', async () => {
+          await openDogok('', 'plan');
+          await evalJs(`(() => { const l = document.querySelector('[data-testid="future-label"][data-project="dogok-gaepo-hanshin"]'); l?.click(); return !!l; })()`);
+          const t3 = Date.now();
+          while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="massing-note"]')`)) && Date.now() - t3 < 8000) await sleep(300);
+          await evalJs(`(() => { document.querySelector('[data-testid="future-acc-renderings-head"]')?.click(); return true; })()`);
+          await sleep(600);
+          const r = await evalJs<{ stage: string; pre: boolean; rend: number; chars: number; text: string }>(
+            `(() => { const card = document.querySelector('[data-testid="future-card"]'); let chars = -1;
+              if (card) { const c = card.cloneNode(true); c.querySelectorAll('[data-role="name"]').forEach((e) => e.remove()); c.querySelectorAll('[hidden]').forEach((e) => e.remove()); chars = (c.textContent || '').replace(/\\s+/g, '').length; }
+              return { stage: document.querySelector('[data-testid="massing-plan-stage"]')?.textContent ?? '', pre: !!document.querySelector('[data-testid="massing-pre-notice"]'),
+                rend: document.querySelectorAll('[data-testid="future-rendering"]').length, chars, text: card?.textContent ?? '' }; })()`,
+          );
+          await snap612('p61-2-dogok-card-1280.png', `도곡 사업 카드: 계획 단계 줄 "${r.stage}" · 배치도 버전 줄 ${r.pre ? '있음' : '없음'} · 조감도 출처 ${r.rend}건`, [
+            ...(r.stage === '계획 단계를 확인하지 못했어요.' ? [] : [`계획 단계 줄이 다름: "${r.stage}"`]),
+            ...(r.pre ? [] : ['배치도 버전 줄 없음']),
+            ...(r.rend >= 1 ? [] : ['조감도 출처 카드가 없음(D222 숨김이 풀려야 함)']),
+            ...(forbiddenIn(r.text).length ? [`금지어 ${forbiddenIn(r.text).join(',')}`] : []),
+          ]);
+        });
+        await step612('P61-2 도곡 390 모바일', async () => {
+          await openDogok('', 'plan');
+          await s('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+          await sleep(1200);
+          await evalJs(fitFixtureExpr(boundsOfZones([realDogok])));
+          await sleep(1200);
+          const c = await dogokCount();
+          await snap612('p61-2-dogok-mobile-390.png', `390 모바일 계획 보기: 탑 ${c.towers}`, [...(c.towers >= 1 ? [] : ['모형이 화면에 없음'])]);
+        });
+        const overlay612 = path.join(ROOT, 'docs', 'review', 'massing-overlay', 'dogok-gaepo-hanshin.html');
+        if (fs.existsSync(overlay612))
+          await step612('P61-2 도곡 겹쳐 보기 50%·100%(git 제외)', async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+            await s('Page.navigate', { url: pathToFileURL(overlay612).href });
+            await sleep(1500);
+            for (const op of ['0.5', '1']) {
+              await evalJs(`(() => { const r = document.getElementById('op'); if (!r) return false; r.value = '${op}'; r.dispatchEvent(new Event('input')); return true; })()`);
+              await sleep(400);
+              const has = await evalJs<boolean>(`!!document.getElementById('src')`);
+              await snap612(`p61-2-dogok-overlay-${op === '1' ? '100' : '50'}-1280.png`, `겹쳐 보기(배경 지도 없음): 원본 배치도 ${op === '1' ? '100' : '50'}%`, [...(has ? [] : ['원본 배치도 그림이 없음'])]);
+            }
+          });
+      }
+      const perf612: { zoom: number; plan: boolean; medianMs: number; runs: number[] }[] = [];
+      if (realDogok)
+        for (const plan of [false, true])
+          await step612(`P61-2 끌기 시간 도곡 계획 ${plan ? '켬' : '끔'}`, async () => {
+            await openDogok('', plan ? 'plan' : 'now');
+            const start = await evalJs<{ x: number; y: number }>(`(() => { const r = document.querySelector('[data-testid="map"]').getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.8 }; })()`);
+            for (const zoom of [15, 16]) {
+              const ms: number[] = [];
+              for (let i = 0; i < 3; i++) {
+                await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ center: ${JSON.stringify(centerOf(realDogok))}, zoom: ${zoom} }); return true; })()`);
+                await sleep(900);
+                await evalJs(`(() => { window.__p60 = { t: [], on: true }; const tick = (ts) => { if (!window.__p60.on) return; window.__p60.t.push(ts); requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`);
+                await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: start.x, y: start.y, button: 'left', buttons: 1, clickCount: 1 });
+                const t0 = Date.now();
+                for (let k = 1; k <= 24; k++) {
+                  await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + (400 * k) / 24, y: start.y, button: 'left', buttons: 1 });
+                  const wait = t0 + (800 * k) / 24 - Date.now();
+                  if (wait > 0) await sleep(wait);
+                }
+                await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: start.x + 400, y: start.y, button: 'left', buttons: 0, clickCount: 1 });
+                const t = await evalJs<number[]>(`(() => { window.__p60.on = false; return window.__p60.t; })()`);
+                const d = t.slice(1).map((v, j) => v - t[j]!);
+                ms.push(d.length ? Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100 : 0);
+              }
+              perf612.push({ zoom, plan, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]! });
+            }
+          });
+      if (doP612) {
+        // 기준(P60·P61): 은마 계획 켬 16.68ms — 20% 넘게 늘면 실패
+        const BASE_MS = 16.68;
+        const slow = perf612.filter((p) => p.plan && p.medianMs > BASE_MS * 1.2);
+        if (slow.length) rows612.push({ file: '(끌기 시간)', note: '도곡 계획 켬 끌기 시간', problems: slow.map((p) => `줌 ${p.zoom} ${p.medianMs}ms > ${Math.round(BASE_MS * 1.2 * 100) / 100}ms`) });
+        if (!realDogok) rows612.push({ file: '(자료)', note: '도곡개포한신 구역', problems: ['future-projects.json에 도곡개포한신 구역이 없음'] });
+        const bad612 = rows612.filter((r) => r.problems.length);
+        const md612 = [
+          '# P61-2 도곡개포한신 구역·계획 모형 캡처',
+          '',
+          '`npm run build:review && REVIEW_ONLY=p612 npm run review:screens`. 실제 자료(검사 키). 화면 검사 빌드에는 배경 지도 키가 없어 바탕은 회색이다.',
+          '겹쳐 보기 캡처(p61-2-dogok-overlay-*.png)는 원본 배치도가 보여 git에 넣지 않는다.',
+          '',
+          '| 캡처 | 장면 | 결과 |',
+          '|---|---|---|',
+          ...rows612.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+          '',
+          `캡처·검사 ${rows612.length}건 · 문제 ${bad612.length}건.`,
+          '',
+          '## 끌기 시간(도곡, 3D, 프레임 간격 평균 ms — 기준 은마 16.68ms, +20% 이내)',
+          '',
+          '| 줌 | 계획 끔(3번 · 가운데) | 계획 켬(3번 · 가운데) |',
+          '|---|---|---|',
+          ...[15, 16].map((z) => {
+            const off = perf612.find((p) => p.zoom === z && !p.plan);
+            const on = perf612.find((p) => p.zoom === z && p.plan);
+            return `| ${z} | ${off ? `${off.runs.join(' · ')} → ${off.medianMs}` : '-'} | ${on ? `${on.runs.join(' · ')} → ${on.medianMs}` : '-'} |`;
+          }),
+          '',
+        ].join('\n');
+        writeReport(path.join(ROOT, 'docs', 'review', 'MASSING_P61_2.md'), md612, mode);
+        tally.add('MASSING_P61_2.md', rows612.length, bad612.length);
+        for (const r of rows612) console.log(`[P61-2] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+      }
       if (doP61) {
         // 기준(P60): 줌 15·16 은마 계획 켬 16.68ms — 20% 넘게 늘면 실패
         const P60_MS = 16.68;

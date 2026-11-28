@@ -536,3 +536,16 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] ⑤ 배치도 버전: 배치도 세대수 합계 **5,850** / 고시 **5,893** — 배치도가 고시보다 앞선 안일 수 있음(카드 출처 줄에 "배치도는 고시 이전 안일 수 있어요."). 고시 뒤 배치도를 구할 수 있으면 바꾼다
 - 기록하는 법: `daechi-eunma.yaml`에 `status: confirmed` · `confirmed: true` · `checked_on: "YYYY-MM-DD"` · `checked_by: 영현` → `npm run build:massing`(check:massing이 확인 기록을 본다) → `npm run check:release -- --preview`. Claude에게 "H-61 확인했어"라고 알려 주면 대신 고친다.
 - 걸리는 시간: 약 35분(겹쳐 보기 20분 포함)
+
+### H-61 도곡개포한신(P61-2 — 모든 모형이 확인되어야 H-61이 풀림)
+
+- 무엇인가: `data-src/manual/massing/dogok-gaepo-hanshin.yaml` → `public/data/massing/dogok-gaepo-hanshin.json`(탑 7동 101~107 + 시설 3, LOD1.5, 계획 단계 **unknown**). 배치도·조감도는 정비사업 정보몽땅 조합 공개 그림(`_sources/dogok-gaepo-hanshin/`, git 제외).
+- 확인할 것:
+  - [ ] ⓪ 구역 도형(D239): `data-src/future/geometry/dogok-gaepo-hanshin.geojson` — 고시 제2026-169호 22쪽 정비구역 결정(변경)도를 따라 그려 464 필지에 맞춤(rms 1.91m, 면적 31,930.9㎡ / 고시 31,953.06㎡). 재능교육 자리가 빠지고 남부순환로·언주로변 띠가 남은 모양, 지도에서 위치
+  - [ ] ① 출처 권리: 원본 배치도·조감도는 배포하지 않고 모양만 따라 그림(출처 링크는 카드에)
+  - [ ] ② 겹쳐 보기: `npm run massing:overlay -- dogok-gaepo-hanshin` → `docs/review/massing-overlay/dogok-gaepo-hanshin.html`(맞춘 점 5개 오차 0.12~0.36m)
+  - [ ] ③ 층수 출처: 탑 7동은 배치도에 적힌 층수(**배치도 표기** — 28~35층), 시설 3개는 조감도 어림(1~2층)
+  - [ ] ④ 고시 대조: 최고 49층(6쪽)·170m 이하(13쪽, 층 높이 3.4694m)·건폐율 50%(5쪽, 획지1 30,077.47㎡ 기준 바닥 비율 0.168)·792세대(13쪽)
+  - [ ] ⑤ 배치도 버전(D240): 배치도 세대수 합 **816** = 고시의 **변경 전** 세대수(변경 후 792세대·49층 이하) — 2026-04 변경 전 35층 안. 카드에 "배치도는 고시 이전 안일 수 있어요."·"계획 단계를 확인하지 못했어요." 새 배치도를 구하면 바꾼다
+- 기록하는 법: `dogok-gaepo-hanshin.yaml`에 `status: confirmed` · `confirmed: true` · `checked_on` · `checked_by: 영현` → `npm run build:massing`.
+- 걸리는 시간: 약 30분(겹쳐 보기 15분 포함)

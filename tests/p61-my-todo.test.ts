@@ -14,9 +14,11 @@ const text = rows.map((r) => `${r.key} ${r.task}`).join('\n');
 describe('P61-1 영현 할 일 묶음', () => {
   it('지시 §4 목록이 모두 들어 있다', () => {
     for (const id of ['H-07', 'H-61', 'H-60', 'H-59', 'H-57', 'H-12', 'H-53', 'H-52']) expect(rows.map((r) => r.key)).toContain(id);
-    expect(text).toMatch(/도곡개포한신.*구역 도형과 배치도/);
+    // P61-2: 도곡개포한신은 구역 도형·모형이 생겨 줄이 빠짐 · 은마 고해상도 배치도는 구할 수 없다는 답(D241)이라 줄 없음 · 도곡 계획 단계 확인 줄
+    expect(text).not.toMatch(/도곡개포한신.*구역 도형과 배치도/);
     expect(text).toMatch(/한양7차.*배치도/);
-    expect(text).toMatch(/daechi-eunma 고해상도 배치도\(동 번호/);
+    expect(text).not.toMatch(/daechi-eunma 고해상도 배치도/);
+    expect(text).toMatch(/dogok-gaepo-hanshin 배치도의 계획 단계 확인/);
     expect(text).toMatch(/일찍 끝나는 23곳/);
     expect(text).toMatch(/위치·대표 필지가 없는 2곳/);
     expect(text).toMatch(/공시지가 원본 zip .*삭제\(H-60 확인 뒤\)/);
@@ -26,7 +28,7 @@ describe('P61-1 영현 할 일 묶음', () => {
     expect(g).toEqual([...g].sort((a, b) => ['preview', 'next', 'rest'].indexOf(a) - ['preview', 'next', 'rest'].indexOf(b)));
     const pv = rows.filter((r) => r.group === 'preview').map((r) => r.key);
     expect(pv.slice(0, 2)).toEqual(['H-07', 'H-12']);
-    expect(rows.filter((r) => r.group === 'next').map((r) => r.key).sort()).toEqual(['site-plan:apgujeong-6-1-hanyang7', 'site-plan:dogok-gaepo-hanshin']);
+    expect(rows.filter((r) => r.group === 'next').map((r) => r.key).sort()).toEqual(['site-plan:apgujeong-6-1-hanyang7']);
   });
   it('표 열 6개, 번호는 1부터 이어짐', () => {
     const md = myTodoMarkdown(rows);
@@ -49,6 +51,18 @@ describe('P61-1 영현 할 일 묶음', () => {
     };
     const r = myTodoRows(inp);
     expect(r.map((x) => x.key)).toEqual(['wording:어떤 글']);
+  });
+  it('P61-2: 계획 단계 unknown이면 확인 줄, D241 사업은 동 번호 줄 없음, 받지 못한 원문은 줄', () => {
+    const base: TodoInput = { previewGates: [], gateTimes: new Map(), humanOpen: new Set(), projects: [], massing: [], landPrice: null, pendingExceptions: [] };
+    const r = myTodoRows({
+      ...base,
+      massing: [
+        { project: 'daechi-eunma', unlabeledTowers: 29, noticeNoUrl: [], planStage: 'notice' },
+        { project: 'x-proj', unlabeledTowers: 2, noticeNoUrl: [], planStage: 'unknown' },
+      ],
+      missingSources: [{ key: 'source:a', task: 'A 원문', url: 'https://example.invalid/a', file: 'data-src/manual/massing/_sources/x/a.pdf' }],
+    });
+    expect(r.map((x) => x.key)).toEqual(['source:a', 'plan-stage:x-proj', 'label:x-proj']);
   });
   it('GATES.md 시간 읽기·HUMAN_TODO 열린 번호 읽기', () => {
     expect(parseGateTimes('| H-07 a | b | c | d | 30분 |\n## H-61 x\n- 걸리는 시간: 약 35분').get('H-61')).toBe('약 35분');

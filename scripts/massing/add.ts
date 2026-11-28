@@ -49,7 +49,7 @@ export function massingTemplate(project: string, today: string): string {
     '    part: tower               # tower | podium | facility',
     '    footprint_px: [[0, 0], [10, 0], [10, 10], [0, 10]]   # 4~16점, 시계 방향, 닫지 않음',
     '    floors: 1',
-    '    floors_source: unknown    # notice | rendering_estimate | unknown(고시 최고층수로 통일)',
+    '    floors_source: unknown    # notice | site_plan(배치도 표기) | rendering_estimate | unknown(고시 최고층수로 통일)',
     '    base_floors: 0            # 저층부 위 탑이면 시작 층',
     '    note: ""                  # 조감도로 어림한 근거 등',
     '',

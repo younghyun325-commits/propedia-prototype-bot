@@ -1,0 +1,127 @@
+{
+ "project_id": "dogok-gaepo-hanshin",
+ "rule": "바닥과 구역이 실제로 겹치는 건물 · stale 제외 · 구역 안 비율(inside_ratio, 60×60 표본) > 0 · 20~80%면 경계에 걸침 · 50% 이상이면 철거 제안",
+ "candidates": [
+  {
+   "id": "b0000204356494427913300000000",
+   "bjd": "1168011800",
+   "h": null,
+   "floors": null,
+   "approved_year": null,
+   "complex_id": null,
+   "inside_ratio": 0.567,
+   "boundary": true,
+   "suggest": true
+  },
+  {
+   "id": "b1985204164874427695900000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204186874427323200000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204224864427034500000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204243594428157300000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 0.874,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204246994426651200000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204264994427802600000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 0.883,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204297734427507100000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204332094428246900000000",
+   "bjd": "1168011800",
+   "h": 15,
+   "floors": 5,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 0.016,
+   "boundary": false,
+   "suggest": false
+  },
+  {
+   "id": "b1985204332984427549100000000",
+   "bjd": "1168011800",
+   "h": 9,
+   "floors": 3,
+   "approved_year": 1985,
+   "complex_id": null,
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  },
+  {
+   "id": "b1985204338234427259100000000",
+   "bjd": "1168011800",
+   "h": 27,
+   "floors": 9,
+   "approved_year": 1985,
+   "complex_id": "kapt:A13527016",
+   "inside_ratio": 1,
+   "boundary": false,
+   "suggest": true
+  }
+ ]
+}

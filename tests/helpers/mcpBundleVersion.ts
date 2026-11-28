@@ -43,4 +43,6 @@ export const MCP_BUNDLE_VERSION_P61B = '9a22b6752c37';
 /** P62 커밋 ②(get_complex facts_for_ai.transit — 가까운 역 2곳·직선 m·걷는 분 · 도구 설명 한 문장 · complex-transit.json 읽음) */
 export const MCP_BUNDLE_VERSION_P62B = 'd127f9eccea1';
 /** P62 커밋 ③(묶음에 들어가는 config/station.ts에 카드 줄임 문구 한 줄 — 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = '03c6a0459475';
+export const MCP_BUNDLE_VERSION_P62 = '03c6a0459475';
+/** P61-2 커밋 ①(D240 층수 출처 site_plan '배치도 표기' — plan_massing.floors_by_source에 칸 하나) */
+export const MCP_BUNDLE_VERSION = 'a25cafda9e0d';

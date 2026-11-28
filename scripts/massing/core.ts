@@ -127,7 +127,7 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
   const coverage = zone ? Math.round((footprint / areaM2(zone)) * 1000) / 1000 : null;
   const lot = y.notice.lot_area_m2 ?? null;
   const coverageLot = lot ? Math.round((footprint / lot) * 1000) / 1000 : null;
-  const bySource: Record<FloorsSource, number> = { notice: 0, rendering_estimate: 0, unknown: 0 };
+  const bySource: Record<FloorsSource, number> = { notice: 0, site_plan: 0, rendering_estimate: 0, unknown: 0 };
   for (const b of y.buildings) bySource[b.floors_source]++;
   const sources = y.sources.map((s) => ({ id: s.id, kind: s.kind, title: s.title, publisher: s.publisher, url: s.url, date: s.date, ...(s.pre_notice ? { pre_notice: true } : {}) }));
   const file: MassingFile = {
@@ -210,6 +210,8 @@ export function checkMassing(y: MassingYaml, built: MassingBuilt, ctx: MassingCo
     const b = y.buildings.find((x) => x.id === p.id)!;
     if (b.floors_source === 'notice' && !(y.notice.source && srcIds.get(y.notice.source) === 'notice_table'))
       fail('floors_source', `${p.id}동 층수 출처가 고시인데 고시 표(notice_table) 출처가 없어요`);
+    if (b.floors_source === 'site_plan' && srcIds.get(y.georef.source) !== 'site_plan')
+      fail('floors_source', `${p.id}동 층수 출처가 배치도 표기인데 맞추기 출처(${y.georef.source})가 배치도(site_plan)가 아니에요`);
     if (b.floors_source === 'rendering_estimate' && ![...srcIds.values()].includes('rendering'))
       fail('floors_source', `${p.id}동 층수를 조감도로 어림했는데 조감도(rendering) 출처가 없어요`);
     if (b.floors_source === 'unknown' && y.notice.max_floors !== null && b.floors !== y.notice.max_floors)

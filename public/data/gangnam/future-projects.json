@@ -6,21 +6,12 @@
   "verified": false
  },
  "counts": {
-  "projects": 2,
-  "pending": 2,
-  "review_pending": 0,
+  "projects": 3,
+  "pending": 1,
+  "review_pending": 1,
   "rights_hold": 0
  },
  "pending": [
-  {
-   "id": "dogok-gaepo-hanshin",
-   "missing": [
-    "구역 도형(geometry.file)",
-    "최고 층수(envelope.max_floors)"
-   ],
-   "name": "도곡개포한신 재건축",
-   "geometry_source": "s1"
-  },
   {
    "id": "ilwon-daecheong-north-moatown",
    "missing": [
@@ -348,6 +339,187 @@
    "geometry_rights": "직접 작성",
    "rights_hold": false,
    "as_of": "2026-04-24"
+  },
+  {
+   "id": "dogok-gaepo-hanshin",
+   "name": "도곡개포한신 재건축",
+   "kind": "재건축",
+   "stage": "정비구역 지정·정비계획 결정",
+   "stage_index": 2,
+   "precision": "A",
+   "dong_codes": [
+    "1168011800"
+   ],
+   "numbers": {
+    "max_floors": {
+     "value": 49,
+     "source": "s1",
+     "page": 6,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+    },
+    "height_m": {
+     "value": 170,
+     "source": "s1",
+     "page": 13,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+    },
+    "far_percent": {
+     "value": 248.32,
+     "source": "s1",
+     "page": 16,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf",
+     "kind": "정비계획용적률"
+    },
+    "bcr_percent": {
+     "value": 50,
+     "source": "s1",
+     "page": 5,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+    },
+    "households": {
+     "value": 792,
+     "source": "s1",
+     "page": 13,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+    },
+    "area_m2": {
+     "value": 31953.06,
+     "source": "s1",
+     "page": 9,
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+    }
+   },
+   "sources": [
+    {
+     "id": "s1",
+     "type": "gosi",
+     "title": "도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)",
+     "date": "2026-04-02",
+     "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf",
+     "gosi_no": "서울특별시고시 제2026-169호"
+    }
+   ],
+   "review": {
+    "status": "검토 전",
+    "by": null,
+    "on": null
+   },
+   "renderings": [
+    {
+     "id": "r-dogok-gaepo-hanshin-1",
+     "title": "조감도 :: 정비사업 정보몽땅(도곡개포한신아파트 주택재건축정비사업조합)",
+     "publisher": "서울특별시 정비사업 정보몽땅",
+     "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002001v60&stepSeCode=103&div=sceImage",
+     "date": null,
+     "rights": "link_only",
+     "image": null,
+     "permission_scope": null,
+     "caption_note": "용역사가 그린 초안이라 실제와 다를 수 있어요",
+     "added_by": "claude",
+     "confirmed": false
+    }
+   ],
+   "demolish": [],
+   "demolish_basis": null,
+   "heights": [
+    {
+     "building_id": null,
+     "floors": {
+      "value": 49,
+      "source": "s1",
+      "page": 6,
+      "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+     },
+     "height_m": 170,
+     "height_basis": "gosi_m"
+    }
+   ],
+   "zone": [
+    [
+     [
+      [
+       127.047332,
+       37.486971
+      ],
+      [
+       127.04901,
+       37.487754
+      ],
+      [
+       127.049446,
+       37.487175
+      ],
+      [
+       127.049672,
+       37.48714
+      ],
+      [
+       127.050145,
+       37.487354
+      ],
+      [
+       127.050404,
+       37.486869
+      ],
+      [
+       127.048255,
+       37.485693
+      ],
+      [
+       127.047604,
+       37.486596
+      ],
+      [
+       127.047332,
+       37.486971
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       127.04926,
+       37.48787
+      ],
+      [
+       127.049429,
+       37.487949
+      ],
+      [
+       127.049892,
+       37.487827
+      ],
+      [
+       127.050124,
+       37.487394
+      ],
+      [
+       127.050068,
+       37.487378
+      ],
+      [
+       127.049888,
+       37.487671
+      ],
+      [
+       127.049773,
+       37.487775
+      ],
+      [
+       127.049709,
+       37.487751
+      ],
+      [
+       127.04926,
+       37.48787
+      ]
+     ]
+    ]
+   ],
+   "geometry_source": "s1",
+   "geometry_rights": "직접 작성",
+   "rights_hold": false,
+   "as_of": "2026-04-02"
   }
  ]
 }

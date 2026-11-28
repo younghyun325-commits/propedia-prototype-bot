@@ -82,7 +82,8 @@ describe('P60 계획 모형 화면 규칙', () => {
   });
   it('저장소: 실제 모형은 은마 하나(P60-2), 한양7차는 모형이 없어 육면체 그대로(LOD0)', () => {
     const ix = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'index.json'), 'utf8')) as { projects: { project: string; lod: number }[] };
-    expect(ix.projects.map((p) => [p.project, p.lod])).toEqual([['daechi-eunma', 1.5]]); // P61-1 저층부·시설을 더해 LOD1.5
+    // P61-1 저층부·시설을 더해 LOD1.5 · P61-2 도곡개포한신(탑 7 + 시설 3) 추가
+    expect(ix.projects.map((p) => [p.project, p.lod])).toEqual([['daechi-eunma', 1.5], ['dogok-gaepo-hanshin', 1.5]]);
     expect(ix.projects.some((p) => p.project === 'apgujeong-6-1-hanyang7')).toBe(false);
   });
   it('카드 문구', () => {

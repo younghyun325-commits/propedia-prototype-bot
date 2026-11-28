@@ -329,7 +329,7 @@ export interface McpPlanMassing {
   building_count: number | null;
   tower_count: number | null;
   max_floors: number | null;
-  floors_by_source: { notice: number; rendering_estimate: number; unknown: number } | null;
+  floors_by_source: { notice: number; site_plan: number; rendering_estimate: number; unknown: number } | null;
   confirmed: boolean | null;
   sources: { title: string; url: string | null }[];
 }

@@ -80,10 +80,11 @@ describe('D222 조감도 기록 있음 · 지도 표시 대기', () => {
     expect(sec).not.toContain('| b |');
     expect(sec).not.toContain('| c |');
   });
-  it('저장소 목록: 도곡개포한신(자료 대기)이 그 묶음에 있다', () => {
+  it('저장소 목록: 도곡개포한신은 P61-2에서 구역이 그려져 그 묶음에서 빠졌다(0곳)', () => {
     const md = fs.readFileSync(path.join(ROOT, 'docs', 'review', 'MEDIA_TODO.md'), 'utf8');
+    expect(md).toContain('## 조감도 기록 있음 · 지도 표시 대기 0곳');
     const sec = md.split('## 조감도 기록 있음 · 지도 표시 대기')[1]!.split('\n## ')[0]!;
-    expect(sec).toContain('dogok-gaepo-hanshin');
+    expect(sec).not.toContain('dogok-gaepo-hanshin');
   });
 });
 

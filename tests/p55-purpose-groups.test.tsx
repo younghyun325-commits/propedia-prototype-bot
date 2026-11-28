@@ -28,7 +28,8 @@ describe('P55 목적별 유형 묶음', () => {
     expect(screen.queryByTestId('lens-more')).toBeNull();
     await countsReady();
     expect(screen.getByTestId('lens-count-officetel_only').textContent).toBe(C.count(218));
-    expect(screen.getByTestId('lens-count-in_redevelopment').textContent).toBe(C.count(2));
+    // P61-2 도곡개포한신 구역이 그려져 정비사업 진행 단지 2 → 3곳(은마·한양7차·도곡개포한신)
+    expect(screen.getByTestId('lens-count-in_redevelopment').textContent).toBe(C.count(3));
     expect(screen.getByTestId('auction-card')).toBeInTheDocument();
   });
   it('갈아타기: 정비사업 하나, 나머지 둘은 더 보기', async () => {

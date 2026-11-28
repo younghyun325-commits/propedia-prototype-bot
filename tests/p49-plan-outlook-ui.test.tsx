@@ -25,7 +25,8 @@ const file = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/fut
 const pts = loadComplexPoints(ROOT).points;
 const ptOf = (id: string): AppPoint => ({ ...pts.find((p) => p.complexId === id)!, pnu: null });
 const EUNMA = ptOf('kapt:A13583507');
-const NONE = ptOf('kapt:A10019854'); // 래미안 레벤투스(1km 안 사업 없음)
+// P61-2: 래미안 레벤투스(kapt:A10019854)는 도곡개포한신 구역이 그려지며 1km 안에 사업이 생겨 세곡동 단지로 바꿈
+const NONE = ptOf('kapt:A13519001'); // 강남신동아파밀리에1단지(1km 안 사업 없음)
 const fit: FitResult = { status: 'red', band: '30', items: [{ key: 'band', verdict: 'pass', severity: 'none', fact: '' }], priceBasis: 'maxPrice', priceLimitMan: 1, perBand: [] };
 const card = (p: AppPoint) =>
   render(

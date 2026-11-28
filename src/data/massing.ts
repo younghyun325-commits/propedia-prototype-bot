@@ -14,8 +14,10 @@ export type MassingLod = (typeof MASSING_LODS)[number];
 export const MASSING_PARTS = ['tower', 'podium', 'facility'] as const;
 export type MassingPart = (typeof MASSING_PARTS)[number];
 
-/** 층수 출처: 고시 > 조감도로 어림 > 자료 없음(고시 최고층수로 통일, 표시함) */
-export const FLOORS_SOURCES = ['notice', 'rendering_estimate', 'unknown'] as const;
+/**
+ * 층수 출처: 고시 > 배치도 표기(P61-2 D240 — 배치도에 동마다 적힌 층수, 예: "84-112-29층") > 조감도로 어림 > 자료 없음(고시 최고층수로 통일, 표시함)
+ */
+export const FLOORS_SOURCES = ['notice', 'site_plan', 'rendering_estimate', 'unknown'] as const;
 export type FloorsSource = (typeof FLOORS_SOURCES)[number];
 
 /**

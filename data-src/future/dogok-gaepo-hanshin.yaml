@@ -1,7 +1,9 @@
 # P38 0-E 대표 사업 초안(계획 D24, 영현 위임). 고시는 등록함 seoul-2026-169(정비계획 결정 변경, 서울시보 제4138호).
-# - 구역 도형: 지금 지도 자료(공공누리 1유형 판독 경계)에 이 구역이 없다. 서울플랜+(공공누리 4유형, H-06)에서 가져오면 rights_hold라
-#   "자료 대기"로 둔다(영현님이 QGIS로 그림 → geometry/dogok-gaepo-hanshin.geojson).
-# - 숫자는 gosi:extract 후보 중 하나뿐인 값만 채운다(P36 규칙). 검토는 사람이 한다(검토 전 그대로).
+# P61-2: 구역 도형을 고시 원문 "정비구역 결정(변경)도"(PDF 22쪽)를 보고 따라 그렸다(D239).
+#   위치: 같은 쪽 "결정(기정)도"의 구역 꼭짓점 5개 = 연속지적도 도곡동 464 필지 꼭짓점(필지 36,528㎡ ≈ 기정 구역 36,473㎡)으로 닮음 변환을 맞춤(rms 1.91m).
+#   바뀌지 않은 꼭짓점은 필지 좌표 그대로, 새 꼭짓점(재능교육 획지2 제척 자리)만 그림에서 옮김. 구역은 본 덩어리 + 남부순환로·언주로변 띠 두 조각(MultiPolygon).
+#   도형 면적 31,930.9㎡(고시 31,953.06㎡와 −0.07%). 영현님이 지도에서 아직 보지 않음(H-61 사업별 줄).
+# - 숫자는 고시 원문에서 직접 읽었다(쪽 = PDF 쪽 번호, 인쇄 쪽은 +88). 용적률은 정비계획용적률(16쪽, 기준·허용·법적상한과 다름).
 id: dogok-gaepo-hanshin
 name: 도곡개포한신 재건축
 kind: 재건축
@@ -14,20 +16,20 @@ sources:
     gosi_ref: seoul-2026-169
     title: 도곡개포한신 재건축 정비계획 결정(변경) 고시(서울시보 제4138호)
     date: 2026-04-02
-    url: null
+    url: https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf
 geometry:
-  file: null
+  file: geometry/dogok-gaepo-hanshin.geojson
   source: s1
-  # 도형이 아직 없어 고시 원문 도면을 출처로 적어 둠. QGIS로 직접 그리면 '직접 작성' + traced_by를 채운다(검사가 traced_by를 요구)
-  rights: 고시 원문
-  traced_by: null
+  rights: 직접 작성
+  traced_by: { by: "영현 위임(고시 결정도 그림 기준, Claude Code)", on: 2026-11-28 }
+# 6쪽 특별계획구역19-1 "최고층수 49층 이하" · 13쪽 변경 표 "170m 이하/49층 이하"·"총세대수 : 792세대" · 5쪽 건폐율 50% 이하 · 16쪽 정비계획용적률 248.32% · 9쪽 정비구역 31,953.06㎡
 envelope:
-  max_floors: null
-  height_m: null
-  far_percent: null
-  bcr_percent: null
-  households: null
-  area_m2: null
+  max_floors: { value: 49, source: s1, page: 6 }
+  height_m: { value: 170, source: s1, page: 13 }
+  far_percent: { value: 248.32, source: s1, page: 16, kind: 정비계획용적률 }
+  bcr_percent: { value: 50, source: s1, page: 5 }
+  households: { value: 792, source: s1, page: 13 }
+  area_m2: { value: 31953.06, source: s1, page: 9 }
 buildings: []
 demolish: []
 renderings: []

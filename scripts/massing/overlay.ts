@@ -54,7 +54,7 @@ export function overlayHtml(inp: OverlayInput): string {
     inp.imageHref && inp.imageSize
       ? `<image id="src" href="${esc(inp.imageHref)}" width="${inp.imageSize[0]}" height="${inp.imageSize[1]}" opacity="0.5" transform="matrix(${k * a} ${-k * d} ${-k * b} ${k * e} ${k * (c - minX)} ${k * (maxY - f)})"/>`
       : '';
-  const color = (src: string) => (src === 'notice' ? '#0b6fc6' : src === 'rendering_estimate' ? '#7a5af8' : '#8a8f98');
+  const color = (src: string) => (src === 'notice' ? '#0b6fc6' : src === 'site_plan' ? '#1f8a4c' : src === 'rendering_estimate' ? '#7a5af8' : '#8a8f98');
   return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>계획 모형 겹쳐 보기 — ${esc(inp.yaml.project)}</title>
 <style>body{font:14px system-ui,sans-serif;margin:16px;color:#1f2328}svg{border:1px solid #ccd;background:#f6f7f8}table{border-collapse:collapse;margin-top:8px}td,th{border:1px solid #dde;padding:2px 6px;text-align:left}</style>
 <h1 style="font-size:18px">${esc(inp.yaml.project)} 계획 모형 겹쳐 보기(H-61 확인용, 배포 안 함)</h1>

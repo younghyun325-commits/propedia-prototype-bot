@@ -1,0 +1,19 @@
+{
+  "project": "dogok-gaepo-hanshin",
+  "transform": "similarity",
+  "rms_m": 0.26,
+  "rms_similarity_m": 0.26,
+  "residuals_m": [
+    0.36,
+    0.17,
+    0.12,
+    0.23,
+    0.34
+  ],
+  "coverage": 0.158,
+  "coverage_lot": 0.168,
+  "footprint_m2": 5046,
+  "floor_height_m": 3.4694,
+  "floor_height_basis": "notice_height",
+  "floor_height_note": "고시 최고 높이로 맞춘 층 높이(170m ÷ 49층)"
+}

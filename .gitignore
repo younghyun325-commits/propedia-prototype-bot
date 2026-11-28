@@ -45,6 +45,8 @@ data-src/manual/massing/_sources/
 docs/review/massing-overlay/
 # P60-2 겹쳐 보기 도구 캡처에는 원본 배치도가 그대로 보인다(원본 그림 비배포 — D226)
 docs/screens/p60/p60-eunma-overlay-*.png
+# P61-2 도곡개포한신 겹쳐 보기 캡처도 원본 배치도가 보인다
+docs/screens/p61-2/p61-2-dogok-overlay-*.png
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
 

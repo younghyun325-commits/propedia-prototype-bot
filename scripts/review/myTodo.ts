@@ -68,11 +68,15 @@ export const GATE_TEXT: Readonly<Record<string, Pick<TodoRow, 'task' | 'where' |
     after: 'SOURCE.json verified: true + checked_on → 원본 zip 삭제(아래 줄)',
   },
   'H-61': {
-    task: '계획 모형(은마) 출처 권리·겹쳐 보기·층수 출처·고시 대조·배치도 버전 확인',
-    where: '`npm run massing:overlay -- daechi-eunma` → docs/review/massing-overlay/daechi-eunma.html · docs/review/GATES.md H-61',
-    after: 'daechi-eunma.yaml confirmed: true·checked_on·checked_by: 영현 → `npm run build:massing` (Claude에게 "H-61 확인"이라고 알려도 됨)',
+    task: '계획 모형(은마·도곡개포한신) 출처 권리·겹쳐 보기·층수 출처·고시 대조·배치도 버전 + 도곡개포한신 구역 도형 확인',
+    where:
+      '`npm run massing:overlay -- daechi-eunma` · `npm run massing:overlay -- dogok-gaepo-hanshin` → docs/review/massing-overlay/ · docs/review/GATES.md H-61(사업별 줄)',
+    after: '사업마다 <id>.yaml confirmed: true·checked_on·checked_by: 영현 → `npm run build:massing` (Claude에게 "H-61 확인"이라고 알려도 됨)',
   },
 };
+
+/** P61-2 D241 고해상도 배치도를 구할 수 없다고 영현이 답한 사업 — 동 번호 줄을 할 일에 올리지 않는다("동 번호 확인 전" 그대로) */
+export const LABEL_UNAVAILABLE: readonly string[] = ['daechi-eunma'];
 
 export interface TodoInput {
   /** 미리보기를 막는 관문(id 순) */
@@ -83,13 +87,25 @@ export interface TodoInput {
   humanOpen: ReadonlySet<string>;
   /** 미래 사업(강남구) — 지도에 그려지는가(구역 도형 있음)·모형 기록이 있는가 */
   projects: readonly { id: string; name: string; onMap: boolean; massing: boolean }[];
-  /** 모형 기록 — 동 번호(label) 없는 동 수·원문 주소 없는 고시 출처 */
-  massing: readonly { project: string; unlabeledTowers: number; noticeNoUrl: readonly { ref: string }[] }[];
+  /** 모형 기록 — 동 번호(label) 없는 동 수·원문 주소 없는 고시 출처·계획 단계(P61-2: unknown이면 확인 줄) */
+  massing: readonly { project: string; unlabeledTowers: number; noticeNoUrl: readonly { ref: string }[]; planStage?: string }[];
   /** 공시지가: 대표 필지 자료가 일찍 끝나는 단지 수, 대표 필지 없음·값 없음 단지 이름, 원본 zip 폴더가 있는가 */
   landPrice: { endedEarly: number; noData: readonly string[]; rawZips: number } | null;
   /** 금지어 예외 중 사유·승인이 빠진 글 */
   pendingExceptions: readonly string[];
+  /** P61-2 2절: 받지 못한 고시·공고 원문(_sources에 없는 파일) — 사람이 직접 받아 넣기 */
+  missingSources?: readonly { key: string; task: string; url: string; file: string }[];
 }
+
+/** P61-2 2절에서 받지 못한 원문(파일이 생기면 줄이 빠진다) */
+export const P61_2_SOURCES: readonly { key: string; task: string; url: string; file: string }[] = [
+  {
+    key: 'source:gn-gg-2026-2347',
+    task: '한양7차 강남구 공고 제2026-2347호 원문 PDF(공식 출처 확인용) — 고시 모음 사이트가 403으로 막음',
+    url: 'https://jaegebal.com/gnotices/gn-gg-2026-2347',
+    file: 'data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/gn-gg-2026-2347.pdf',
+  },
+];
 
 export function myTodoRows(inp: TodoInput): TodoRow[] {
   const rows: TodoRow[] = [];
@@ -122,6 +138,16 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       time: zone ? '약 30분' : '약 10분',
     });
   }
+  for (const s of inp.missingSources ?? [])
+    rows.push({
+      key: s.key,
+      group: 'rest',
+      task: s.task,
+      why: '막지 않음 — 저장소 값은 영현이 넣은 사본(data-src/raw/gosi/)과 같음(P61-2 4절), 공식 첨부인지만 확인',
+      where: `강남구청 누리집 고시·공고(또는 ${s.url}) → ${s.file}(git 제외)`,
+      after: 'Claude에게 "넣었어" → 표지·발행기관 확인',
+      time: '약 5분',
+    });
   if (inp.humanOpen.has('H-59'))
     rows.push({
       key: 'H-59',
@@ -133,7 +159,17 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       time: '건당 약 1~10분',
     });
   for (const m of [...inp.massing].sort((a, b) => a.project.localeCompare(b.project))) {
-    if (m.unlabeledTowers > 0)
+    if (m.planStage === 'unknown')
+      rows.push({
+        key: `plan-stage:${m.project}`,
+        group: 'rest',
+        task: `${m.project} 배치도의 계획 단계 확인(사업시행인가 단계 자료인지)`,
+        why: '막지 않음 — 지금은 카드에 "계획 단계를 확인하지 못했어요."',
+        where: `data-src/manual/massing/_sources/${m.project}/source.txt(git 제외) · 정비사업 정보몽땅 조합 게시판`,
+        after: 'source.txt에 단계를 적고 Claude에게 → 사업시행인가 단계면 plan_stage: approved',
+        time: '약 5분',
+      });
+    if (m.unlabeledTowers > 0 && !LABEL_UNAVAILABLE.includes(m.project))
       rows.push({
         key: `label:${m.project}`,
         group: 'rest',
@@ -169,10 +205,10 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
     rows.push({
       key: 'land-price-nodata',
       group: 'rest',
-      task: `두 단지 위치 자료: 위치·대표 필지가 없는 ${lp.noData.length}곳(${lp.noData.join(' · ')}) — 대표 지번(PNU) 또는 새 GIS건물통합정보 파일`,
-      why: '막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238)',
-      where: 'data-src/complex-pnu-overrides.yaml(디아크리온강남 자곡동 지번) · 새 GIS건물통합정보 AL 파일(강남블루지움) · docs/review/LAND_PRICE_TODO.md',
-      after: '정한 PNU·파일을 Claude에게 → build:gangnam·build:points',
+      task: `두 단지 위치 자료: 위치·대표 필지가 없는 ${lp.noData.length}곳(${lp.noData.join(' · ')}) — 비공식 지번(zippoom: 디아크리온강남 자곡동 347-5, 강남블루지움 자곡동 669 또는 447-16)을 공식으로 확인`,
+      why: '막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 비공식 지번이라 넣지 않음(P61-2 6절)',
+      where: '토지이음(eum.go.kr) 도로명 주소 검색(자곡로11길 11 · 밤고개로 219) 또는 정부24 건축물대장 열람 · docs/screens/review/REPORT_P61-2.md 9절',
+      after: '확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points',
       time: '약 10분',
     });
   if (inp.humanOpen.has('H-58'))
@@ -271,6 +307,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
         project: string;
         sources: { kind: string; url: string | null; ref?: string | null; title: string }[];
         buildings: { part: string; label?: string }[];
+        plan_stage?: string;
       },
   );
   const modeled = new Set(recs.map((r) => r.project));
@@ -284,6 +321,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     project: r.project,
     unlabeledTowers: r.buildings.filter((b) => b.part === 'tower' && !b.label).length,
     noticeNoUrl: r.sources.filter((s) => s.kind === 'notice_table' && !s.url).map((s) => ({ ref: (s.ref ?? s.title).split(/\s/).slice(0, 2).join(' ') })),
+    planStage: r.plan_stage,
   }));
   let landPrice: TodoInput['landPrice'] = null;
   const lpf = path.join(root, 'public', 'data', 'gangnam', 'complex-land-price.json');
@@ -317,6 +355,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     massing,
     landPrice,
     pendingExceptions: WORDING_EXCEPTIONS.filter((e) => !wordingExceptionOk(e)).map((e) => e.text),
+    missingSources: P61_2_SOURCES.filter((s) => !fs.existsSync(path.join(root, s.file))),
   };
 }
 

@@ -131,10 +131,10 @@ describe('P36 future:build(임시 폴더)', () => {
       // P38: 커밋된 gosi.json에는 등록함 고시 3건(DI-)이 붙어 있다. 등록함이 없는 이 임시 폴더에서는 그 3건만 빠지고 원래 10건은 그대로
       const after = GosiFileSchema.parse(JSON.parse(fs.readFileSync(FUTURE_OUT(root).gosi, 'utf8')));
       expect(after.documents).toEqual(GosiFileSchema.parse(JSON.parse(before)).documents.filter((d) => d.origin !== 'inbox'));
-      // 저장소에 커밋된 결과: P38부터 한양7차, P41-B부터 은마(구역 도형)도 세우고 자료 대기 2곳(모아타운·도곡개포한신), 등록함 피드 3건
+      // 저장소에 커밋된 결과: P38부터 한양7차, P41-B부터 은마, P61-2부터 도곡개포한신(구역 도형)도 세우고 자료 대기 1곳(모아타운), 등록함 피드 3건
       const committed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).projects, 'utf8')) as { counts: unknown; projects: { id: string }[] };
-      expect(committed).toMatchObject({ counts: { projects: 2, pending: 2 } });
-      expect(committed.projects.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma']);
+      expect(committed).toMatchObject({ counts: { projects: 3, pending: 1 } });
+      expect(committed.projects.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);
       const feed = JSON.parse(fs.readFileSync(FUTURE_OUT(process.cwd()).inboxFeed, 'utf8')) as { items: unknown[] };
       expect(feed.items).toHaveLength(3);
     } finally {

@@ -10,6 +10,7 @@
       "max_floors": 35,
       "floors_by_source": {
         "notice": 0,
+        "site_plan": 0,
         "rendering_estimate": 3,
         "unknown": 1
       },

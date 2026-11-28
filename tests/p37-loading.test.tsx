@@ -70,7 +70,8 @@ describe('P37 B-1 불러오기(순수)', () => {
   });
   it('그릴 사업이 없으면 상태 none — MapView는 이때 레이어 묶음·도형 파일을 받지 않는다(P38: 실제 자료는 한양7차 1건, P41-B부터 은마까지 2건을 그린다)', () => {
     const real = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8'));
-    expect(drawableProjects(real).map((p) => p.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma']);
+    // P61-2 도곡개포한신도 구역 도형이 들어가 세움
+    expect(drawableProjects(real).map((p) => p.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);
     expect(drawableProjects({ ...real, projects: [] })).toEqual([]);
     const src = fs.readFileSync(path.join(process.cwd(), 'src', 'features', 'map', 'map', 'MapView.tsx'), 'utf8');
     expect(src).toMatch(/map\.once\('idle', \(\) => \{\s*void loadFutureProjects\(\)/);
