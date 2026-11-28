@@ -31,6 +31,7 @@ P60(은마 시범)에서 쓴 순서다. P61(도곡개포한신·한양7차·모�
 ## 3. `npm run add:massing -- <사업 id>`
 
 주석이 든 빈 틀을 만든다. 네트워크는 쓰지 않고, 이미 있으면 만들지 않는다.
+기본은 `confirmed: false`. `--confirmed`는 영현이 원문을 직접 확인했을 때만 쓴다(status confirmed · checked_on 오늘 · checked_by 영현). **Claude는 `--confirmed`를 쓰지 않는다**(P63-1 결정 I — `add:rendering`·`add:floorplan`도 같음).
 
 ## 4. 고시 값(`notice`)
 

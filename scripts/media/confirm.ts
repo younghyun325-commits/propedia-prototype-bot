@@ -6,6 +6,14 @@
  * 영현이 직접 넣은 옛 기록(added_by: younghyun, confirmed 기본 true)은 넣은 사람이 곧 확인한 사람이라 두 칸을 요구하지 않는다.
  */
 export const CONFIRMER = '영현';
+/** P63-1 결정 I: 옛 표기(받기는 하되 경고 — 표기만 '영현'으로 바꾸면 됨) */
+export const CONFIRMER_LEGACY = 'younghyun';
+const isConfirmer = (v: string | null | undefined) => v === CONFIRMER || v === CONFIRMER_LEGACY;
+
+/** P63-1 결정 I: 실패는 아니지만 고치면 좋은 것(옛 표기 younghyun) */
+export function confirmationWarnings(label: string, r: Pick<ConfirmFields, 'confirmed_by'>): string[] {
+  return r.confirmed_by === CONFIRMER_LEGACY ? [`${label}: confirmed_by "${CONFIRMER_LEGACY}"는 옛 표기예요 — "${CONFIRMER}"로 바꿔 주세요`] : [];
+}
 
 export const CONFIRM_MESSAGE = '영현이 확인했으면 `confirmed_by`와 `checked_on`을 함께 적어 주세요';
 
@@ -21,10 +29,10 @@ export function confirmationErrors(label: string, r: ConfirmFields, today: strin
   const hasBy = r.confirmed_by !== undefined && r.confirmed_by !== null;
   const hasOn = r.checked_on !== undefined && r.checked_on !== null;
   if (r.confirmed && r.added_by === 'claude') {
-    if (r.confirmed_by !== CONFIRMER || !hasOn) out.push(`${label}: ${CONFIRM_MESSAGE}`);
+    if (!isConfirmer(r.confirmed_by) || !hasOn) out.push(`${label}: ${CONFIRM_MESSAGE}`);
   }
   if (!r.confirmed && (hasBy || hasOn)) out.push(`${label}: confirmed: false인데 confirmed_by·checked_on이 있어요(확인했으면 confirmed: true)`);
-  if (hasBy && r.confirmed_by !== CONFIRMER) out.push(`${label}: confirmed_by는 "${CONFIRMER}"만 쓸 수 있어요`);
+  if (hasBy && !isConfirmer(r.confirmed_by)) out.push(`${label}: confirmed_by는 "${CONFIRMER}"만 쓸 수 있어요`);
   if (hasOn && r.checked_on! > today) out.push(`${label}: checked_on ${r.checked_on}이 오늘(${today})보다 뒤예요`);
   return out;
 }

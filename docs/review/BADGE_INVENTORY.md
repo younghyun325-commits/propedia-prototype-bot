@@ -19,7 +19,7 @@
 | 9 | 확인 전(목적별 규칙 줄·요약 점 ●) | 단지 카드 "나에게 중요한 것"·맨 위 요약 | src/domain/purposeView.ts(`verified`·`unverified`) · features/map/inspector/PurposeViewSection.tsx | **H-57**(persona-rules.yaml 규칙 `verified`) | 그 규칙 줄만 배지 없음, 요약 점 없음 |
 | 10 | 확인 전(유형 칩 "왜 다른가요?") | 내 조건 패널 유형 칩 | components/conditions/TypeLensSection.tsx | **H-57**(type-lenses.yaml `verified`) | 배지 없음 |
 | 11 | MCP `purpose_view.ordered_rules[].verified: false` | MCP get_complex | src/mcp/tools.ts | **H-57** | true |
-| 12 | 확인 전(공시지가 추이 머리) | 단지 카드 '공시지가 추이' | src/components/landPrice/LandPriceSection.tsx · src/config/landPrice.ts `LAND_PRICE_VERIFIED` | **H-60**(SOURCE.json `verified` **와** 상수 둘 다, D215) | 배지 없음, 숫자 그대로 |
+| 12 | 확인 전(공시지가 추이 머리) | 단지 카드 '공시지가 추이' | src/components/landPrice/LandPriceSection.tsx · src/config/landPrice.ts `LAND_PRICE_VERIFIED` | **H-60**(SOURCE.json `verified` 한 곳 — 상수는 빌드 때 읽음, P63-1 결정 H로 D215를 바꿈) | 배지 없음, 숫자 그대로 |
 | 13 | MCP `land_price.verified: false` | MCP get_complex | src/mcp/tools.ts | **H-60** | true |
 | 14 | 추정·확인 전(계획 모형) | 계획 보기 사업 카드 | src/features/map/future/FutureCard.tsx `MassingNote` · model.ts `MASSING_COPY.badge` | **H-61**(모형마다 `confirmed`) — 은마·도곡 따로 | 그 사업만 배지 없음 |
 | 15 | MCP `plan_massing.confirmed: false` | MCP get_complex | src/mcp/tools.ts | **H-61** | true |
@@ -55,6 +55,6 @@
 
 ## 4. 안 사라지는 곳·주의
 
-- **H-60은 자료 파일만 바꿔서는 안 사라진다.** 접힌 머리의 배지는 자료 파일을 받기 전에도 보여야 해서 코드 상수(`LAND_PRICE_VERIFIED`)로 정한다(D215). SOURCE.json `verified: true`와 상수 `true`를 함께 바꿔야 하고, 둘이 다르면 `check:land-price`가 실패해 알려 준다. 판정·자료 구조를 바꾸지 않는 한 이 구조가 맞아 고치지 않았다.
+- **(P63-1 결정 H) H-60은 SOURCE.json 한 곳만 바꾸면 사라진다.** 접힌 머리의 배지는 자료 파일을 받기 전에도 보여야 해서 코드 상수(`LAND_PRICE_VERIFIED`)로 정하지만, 그 값은 빌드 때 `data-src/land-price/SOURCE.json` `verified`에서 읽는다(D215의 "둘 다 바꿈"을 바꿈). `check:land-price`는 verified: true면 checked_on(오늘 뒤 불가)·checked_by "영현"을 검사한다.
 - H-12는 화면 배지가 없다(배포 연결).
 - 그 밖에 시험 자료로 안 사라지는 곳은 없었다.

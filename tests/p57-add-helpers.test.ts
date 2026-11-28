@@ -31,7 +31,10 @@ describe('P57 등록 도우미', () => {
     expect(r.ok).toBe(true);
     const rows = YAML.parse(r.text) as Record<string, unknown>[];
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ id: 'r-daechi-eunma-1', project: 'daechi-eunma', title: '은마 정비계획', publisher: '서울특별시', date: '2025-01-02', rights: 'link_only', image: null, added_by: 'younghyun', confirmed: true, added_on: '2026-11-27' });
+    expect(rows[0]).toMatchObject({ id: 'r-daechi-eunma-1', project: 'daechi-eunma', title: '은마 정비계획', publisher: '서울특별시', date: '2025-01-02', rights: 'link_only', image: null, added_by: 'younghyun', confirmed: false, added_on: '2026-11-27' });
+    // P63-1 결정 I: 기본은 확인 칸 없음
+    expect(rows[0]).not.toHaveProperty('confirmed_by');
+    expect(rows[0]).not.toHaveProperty('checked_on');
     // 맨 위 주석 그대로
     expect(r.text.startsWith(RENDERINGS.split('\n').slice(0, 4).join('\n'))).toBe(true);
     expect(r.text).not.toMatch(/^\[\s*\{/m);
@@ -52,7 +55,7 @@ describe('P57 등록 도우미', () => {
     const r = addFloorplanText(FLOORPLANS, 'kapt:A13583507', 84.5, 'https://www.applyhome.co.kr/x', fctx, { title: '은마 모집공고' });
     expect(r.ok).toBe(true);
     const doc = YAML.parse(r.text) as { floorplans: Record<string, unknown>[] };
-    expect(doc.floorplans[0]).toMatchObject({ complex_id: 'kapt:A13583507', exclusive_m2: 84.43, rights: 'link_only', added_by: 'younghyun', confirmed: true, source_date: null, sha256: null });
+    expect(doc.floorplans[0]).toMatchObject({ complex_id: 'kapt:A13583507', exclusive_m2: 84.43, rights: 'link_only', added_by: 'younghyun', confirmed: false, source_date: null, sha256: null });
     expect(r.text).toContain('# 평면도는 Claude가 찾아 넣지 않습니다(D200).');
     expect(r.text).toContain('# 한 줄 모양 예시(주석):');
     const bad = addFloorplanText(FLOORPLANS, 'kapt:A13583507', 99, 'https://www.applyhome.co.kr/x', fctx);

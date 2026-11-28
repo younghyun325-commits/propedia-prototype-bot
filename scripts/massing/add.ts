@@ -8,12 +8,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export function massingTemplate(project: string, today: string): string {
+/**
+ * P63-1 결정 I: 기본 confirmed: false. confirmed = true(`--confirmed`, 영현이 원문을 직접 확인했을 때만 — Claude는 쓰지 않음)면
+ * status: confirmed · confirmed: true · checked_on: 오늘 · checked_by: 영현.
+ */
+export function massingTemplate(project: string, today: string, confirmed = false): string {
   return [
     `# P60 계획 모형 기록 — ${project}. 사람이 고치는 파일(build:massing은 덮어쓰지 않음). 원본 그림은 _sources/${project}/(git 제외)`,
     `project: ${project}`,
-    'status: draft                 # draft | confirmed',
-    'confirmed: false              # H-61 뒤 영현만 true(checked_on·checked_by와 함께)',
+    ...(confirmed
+      ? ['status: confirmed', 'confirmed: true               # --confirmed(영현 확인)', `checked_on: ${today}`, 'checked_by: 영현']
+      : ['status: draft                 # draft | confirmed', 'confirmed: false              # H-61 뒤 영현만 true(checked_on·checked_by와 함께) — Claude는 --confirmed를 쓰지 않는다']),
     'lod: 1                        # 0 | 1 | 1.5',
     'plan_stage: unknown           # concept(구상안 예시 배치) | notice(정비계획 결정고시) | approved(사업시행인가 이후) | unknown — D234',
     'traced_by: claude             # claude | 영현 | 기타',
@@ -57,9 +62,11 @@ export function massingTemplate(project: string, today: string): string {
 }
 
 function main(): void {
-  const id = process.argv[2];
+  const args = process.argv.slice(2);
+  const confirmed = args.includes('--confirmed');
+  const id = args.find((a) => !a.startsWith('--'));
   if (!id) {
-    console.log('사용법: npm run add:massing -- <사업 id>');
+    console.log('사용법: npm run add:massing -- <사업 id> [--confirmed]\n--confirmed: 영현이 원문을 직접 확인했을 때만 쓰세요. Claude는 쓰지 않습니다.');
     process.exit(1);
   }
   const root = process.cwd();
@@ -74,7 +81,7 @@ function main(): void {
     process.exit(1);
   }
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
-  const text = massingTemplate(id, today);
+  const text = massingTemplate(id, today, confirmed);
   fs.mkdirSync(path.join(dir, '_sources', id), { recursive: true });
   fs.writeFileSync(f, text);
   console.log(`만들었어요: ${path.relative(root, f)} (원본 그림은 data-src/manual/massing/_sources/${id}/ — git 제외)`);

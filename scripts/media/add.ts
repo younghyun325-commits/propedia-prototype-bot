@@ -2,7 +2,9 @@
  * P57 3-1·3-2 등록 도우미(제품 기능): `npm run add:rendering -- <사업 id> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]`,
  * `npm run add:floorplan -- <단지 id> <전용면적> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]`.
  *
- * - yaml 라이브러리 문서(Document)로 읽고 써서 **주석·순서를 유지**한다. 넣는 값 rights: link_only · added_by: younghyun · confirmed: true · added_on(오늘).
+ * - yaml 라이브러리 문서(Document)로 읽고 써서 **주석·순서를 유지**한다. 넣는 값 rights: link_only · added_by: younghyun · added_on(오늘) ·
+ *   (P63-1 결정 I) 기본 confirmed: false. `--confirmed`일 때만 confirmed: true + confirmed_by: 영현 + checked_on: 오늘.
+ *   **Claude는 `--confirmed`를 쓰지 않는다**(영현이 원문을 직접 확인했을 때만).
  * - 확인: id가 있음 · 주소가 https:// · 같은 기록이 있으면 넣지 않고 "이미 있어요" · 평면도 전용면적이 평형 줄과 ±0.5㎡ 안(아니면 그 단지 전용면적 목록을 보이고 넣지 않음).
  * - 포털·중개 사이트 주소는 넣지 않음(권리 없음), 공식 기관이 아닌 주소는 넣되 한 줄 경고.
  * - 네트워크 요청 없음(주소가 열리는지 확인하지 않는다). 끝나면 check:media를 바로 돌린다(CLI).
@@ -36,7 +38,18 @@ export interface AddOptions {
   title?: string;
   org?: string;
   date?: string | null;
+  /**
+   * P63-1 결정 I: `--confirmed` — 영현이 원문을 직접 확인했을 때만. 없으면 confirmed: false(확인 칸 없음).
+   * Claude는 이 옵션을 쓰지 않는다.
+   */
+  confirmed?: boolean;
 }
+
+/** P63-1 결정 I: 확인 칸(기본 false, --confirmed면 영현 확인 기록) */
+export function confirmFields(o: AddOptions, today: string): Record<string, unknown> {
+  return o.confirmed ? { confirmed: true, confirmed_by: '영현', checked_on: today } : { confirmed: false };
+}
+export const CONFIRMED_HELP = '--confirmed: 영현이 원문을 직접 확인했을 때만 쓰세요. Claude는 쓰지 않습니다.';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -84,7 +97,7 @@ export function addRenderingText(text: string, projectId: string, url: string, c
       image: null,
       caption_note: MEDIA_COPY.draftNote,
       added_by: 'younghyun',
-      confirmed: true,
+      ...confirmFields(o, ctx.today),
       added_on: ctx.today,
     }),
   );
@@ -119,7 +132,7 @@ export function addFloorplanText(text: string, complexId: string, m2: number, ur
       sha256: null,
       permission: null,
       added_by: 'younghyun',
-      confirmed: true,
+      ...confirmFields(o, ctx.today),
       added_on: ctx.today,
     }),
   );
@@ -132,7 +145,8 @@ export function parseAddArgs(argv: readonly string[]): { pos: string[]; opts: Ad
   const opts: AddOptions = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
-    if (a === '--title' || a === '--org' || a === '--date') {
+    if (a === '--confirmed') opts.confirmed = true;
+    else if (a === '--title' || a === '--org' || a === '--date') {
       const v = argv[++i];
       if (v !== undefined) opts[a.slice(2) as 'title' | 'org' | 'date'] = v;
     } else pos.push(a);
@@ -153,12 +167,12 @@ async function main(): Promise<void> {
   let r: AddResult;
   let file: string;
   if (kind === 'rendering') {
-    if (pos.length < 2) return void console.error('쓰는 법: npm run add:rendering -- <사업 id> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]');
+    if (pos.length < 2) return void console.error(`쓰는 법: npm run add:rendering -- <사업 id> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD] [--confirmed]\n${CONFIRMED_HELP}`);
     const v = validateFuture(readValidateInput(futurePaths(root), today));
     file = p.renderings;
     r = addRenderingText(fs.readFileSync(file, 'utf8'), pos[0]!, pos[1]!, { projectIds: v.parsed.map((x) => x.id), projectName: (id) => v.parsed.find((x) => x.id === id)?.name ?? null, today }, opts);
   } else if (kind === 'floorplan') {
-    if (pos.length < 3) return void console.error('쓰는 법: npm run add:floorplan -- <단지 id> <전용면적> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD]');
+    if (pos.length < 3) return void console.error(`쓰는 법: npm run add:floorplan -- <단지 id> <전용면적> <주소> [--title "…"] [--org "…"] [--date YYYY-MM-DD] [--confirmed]\n${CONFIRMED_HELP}`);
     file = p.floorplans;
     r = addFloorplanText(fs.readFileSync(file, 'utf8'), pos[0]!, Number(pos[1]), pos[2]!, { areasOf: areasLookup(root), today }, opts);
   } else return void console.error('add:rendering 또는 add:floorplan으로 불러 주세요');

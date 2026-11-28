@@ -9,7 +9,7 @@ import YAML from 'yaml';
 import { PROJECT_STAGES, canonicalStage } from '../../src/domain/projectStages';
 import { areaM2, bbox, centroid, inPolys, polygonsOf, ringProblems, type Poly } from './geo';
 import { claudeDomainOk } from '../../src/domain/media';
-import { confirmationErrors } from '../media/confirm';
+import { confirmationErrors, confirmationWarnings } from '../media/confirm';
 import {
   ENVELOPE_FIELDS,
   FutureProjectSchema,
@@ -181,6 +181,8 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
     if (r.rights === 'link_only' && r.image) errors.push(`${l}: link_only인데 이미지(image)가 있어요`);
     // P57 D199 Claude가 넣은 기록: 확인 전이어야 하고, 공식 기관 도메인(허용 목록)만
     errors.push(...claudeRenderingErrors(l, r, inp.today));
+    // P63-1 결정 I: 옛 표기 confirmed_by: younghyun은 받되 경고
+    warnings.push(...confirmationWarnings(l, r as { confirmed_by?: string | null }));
     if (r.rights === 'permission') {
       const pm = r.permission;
       if (!pm || !pm.by || !pm.on || !pm.scope || !pm.proof_file) errors.push(`${l}: permission인데 허락 기록(누가·언제·범위·증빙 파일 경로)이 비었어요`);

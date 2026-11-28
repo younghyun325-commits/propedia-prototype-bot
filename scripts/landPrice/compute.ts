@@ -188,7 +188,10 @@ export function checkLandPrice(args: {
   }
   const data = p.data as LandPriceParcels;
   const thisYear = Number(args.today.slice(0, 4));
+  // P63-1 결정 H: 영현이 고칠 곳은 SOURCE.json 한 곳 — verified true면 확인한 날(오늘 이후 불가)·확인한 사람(영현)이 있어야 한다
   if (src.verified && !src.checked_on) out.push('SOURCE.json: verified true면 checked_on(확인한 날)이 있어야 해요');
+  if (src.verified && src.checked_on && src.checked_on > args.today) out.push(`SOURCE.json: checked_on ${src.checked_on}이 오늘(${args.today})보다 뒤예요`);
+  if (src.verified && src.checked_by !== '영현') out.push('SOURCE.json: verified true면 checked_by가 "영현"이어야 해요');
   if (src.year_from > src.year_to) out.push('SOURCE.json: year_from > year_to');
   if (src.year_to > thisYear) out.push(`SOURCE.json: year_to ${src.year_to}가 올해(${thisYear})보다 뒤예요`);
   const fileYears = src.files.map((f) => f.year);

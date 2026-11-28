@@ -46,13 +46,17 @@ describe('P63-0 D242 확인 규칙', () => {
     expect(checkFloorplans(fp({ confirmed: true, confirmed_by: '영현', checked_on: TODAY })).errors).toEqual([]);
     expect(checkFloorplans(fp({ confirmed: false })).errors).toEqual([]);
   });
-  it('도우미가 쓴 기록(영현 기록 younghyun·true)은 규칙에 걸리지 않는다 — 도우미는 바꾸지 않음', () => {
+  // P63-1 결정 I(D253): 도우미 기본은 confirmed: false, --confirmed면 영현 확인 기록 — 둘 다 규칙에 걸리지 않는다
+  it('도우미가 쓴 기록(기본 false · --confirmed면 영현 기록)은 규칙에 걸리지 않는다', () => {
     const text = fs.readFileSync(RENDERINGS_YAML, 'utf8');
     const r = addRenderingText(text, 'daechi-eunma', 'https://cleanup.seoul.go.kr/x', { projectIds: ['daechi-eunma'], today: TODAY } as never);
-    const rows = YAML.parse(r.text) as { added_by: string; confirmed: boolean }[];
-    const added = rows.at(-1)!;
-    expect(added).toMatchObject({ added_by: 'younghyun', confirmed: true });
+    const added = (YAML.parse(r.text) as { added_by: string; confirmed: boolean }[]).at(-1)!;
+    expect(added).toMatchObject({ added_by: 'younghyun', confirmed: false });
     expect(confirmationErrors('x', added, TODAY)).toEqual([]);
+    const c = addRenderingText(text, 'daechi-eunma', 'https://cleanup.seoul.go.kr/y', { projectIds: ['daechi-eunma'], today: TODAY } as never, { confirmed: true });
+    const conf = (YAML.parse(c.text) as { added_by: string; confirmed: boolean; confirmed_by: string; checked_on: string }[]).at(-1)!;
+    expect(conf).toMatchObject({ confirmed: true, confirmed_by: '영현', checked_on: TODAY });
+    expect(confirmationErrors('x', conf, TODAY)).toEqual([]);
   });
   it('저장소: 은마 조감도 = 영현 확인 기록, 도곡 = 확인 전, check:media 통과', () => {
     const rows = YAML.parse(fs.readFileSync(RENDERINGS_YAML, 'utf8')) as Record<string, unknown>[];
