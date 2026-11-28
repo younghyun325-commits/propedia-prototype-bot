@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: a25cafda9e0dd74a7789b3c33ae5856c8e976e1a36d4058bb46479ee7fb29169
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: e31d2cb79e10fd727c82c397872fa43a1c0338d084d00b568e3e9d9202ff79fb
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -5407,6 +5407,10 @@ var PersonaRulesFileSchema = z5.strictObject({
   )
 });
 
+// src/lib/disclaimerCopy.ts
+var DISCLAIMER_TAX = "투자·법률·세무 조언이 아니에요.";
+var DISCLAIMER_STORAGE = "입력한 조건과 돈 정보는 이 기기(브라우저)에만 저장되고 서버로 보내지 않아요.";
+
 // src/lib/purposeViewCopy.ts
 var PURPOSE_VIEW_COPY = {
   /** 접히는 섹션 제목(글자 예산 제목 12자 안) */
@@ -5421,7 +5425,8 @@ var PURPOSE_VIEW_COPY = {
   noSource: "근거 준비 중",
   openRegulation: "규제 화면 보기",
   others: (n) => `기타 규칙 ${n}개`,
-  footer: "세금·대출은 개인 상황에 따라 달라요. 세무사·은행에서 확인하세요. 규칙은 바뀔 수 있으니 원문을 확인하세요.",
+  /** P63-2 결정 A: 첫 문장은 승인된 면책 문장(세무)으로 대체 */
+  footer: `${DISCLAIMER_TAX} 세무사·은행에서 확인하세요. 규칙은 바뀔 수 있으니 원문을 확인하세요.`,
   /** 머리 요약(글만): 지금 보는 목적 탭 */
   head: (label) => label ? `${label} 기준` : "목적 고르기 전",
   redevelopmentNote: (name, stage) => `구역 안 사업: ${name}${stage ? ` · ${stage}` : ""}`,
@@ -5432,6 +5437,19 @@ var PURPOSE_VIEW_COPY = {
   unverifiedDot: "확인 전 규칙이 들어 있어요",
   /** P56 3-1 답에 따라 바뀐 문장 표시 */
   variantMark: "내 답 반영"
+};
+var FOLLOW_UP_COPY = {
+  open: "이걸 알려 주시면 설명이 더 정확해져요",
+  change: (n) => `내 답 바꾸기 (답한 질문 ${n}개)`,
+  /** P63-2 결정 A: "이 기기에만" 문장은 승인된 면책 문장으로 대체 */
+  note: `${DISCLAIMER_STORAGE} 공유 링크에는 들어가지 않아요.`,
+  clear: "지우기",
+  year: "연도",
+  month: "월",
+  pickYear: "연도 고르기",
+  pickMonth: "월 고르기",
+  unknown: "모름",
+  areaLabel: "더 알려 주기"
 };
 var SUMMARY_TEMPLATE_TEXT = {
   1: "가격 조건이 맞지 않아요.",
@@ -6283,7 +6301,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "a25cafda9e0d" : "dev";
+var MCP_BUNDLE_VERSION = true ? "e31d2cb79e10" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

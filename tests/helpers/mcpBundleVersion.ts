@@ -45,4 +45,6 @@ export const MCP_BUNDLE_VERSION_P62B = 'd127f9eccea1';
 /** P62 커밋 ③(묶음에 들어가는 config/station.ts에 카드 줄임 문구 한 줄 — 도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_P62 = '03c6a0459475';
 /** P61-2 커밋 ①(D240 층수 출처 site_plan '배치도 표기' — plan_massing.floors_by_source에 칸 하나) */
-export const MCP_BUNDLE_VERSION = 'a25cafda9e0d';
+export const MCP_BUNDLE_VERSION_P612 = 'a25cafda9e0d';
+/** P63-2 커밋 ①(묶음에 들어가는 purposeViewCopy.ts가 면책 문장을 가져옴 — 카드 문구만, 도구 동작·purpose_view.note 같음) */
+export const MCP_BUNDLE_VERSION = 'e31d2cb79e10';

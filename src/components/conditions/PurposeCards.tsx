@@ -8,6 +8,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
 import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../../domain/purpose';
 import { PURPOSE_COPY } from '../../lib/purposeCopy';
+import { DISCLAIMER_STORAGE } from '../../lib/disclaimerCopy';
 
 export interface PurposeCardsProps {
   value: Purpose | null;
@@ -21,7 +22,15 @@ export interface PurposeCardsProps {
   labelledBy?: string;
 }
 
-export default function PurposeCards({ value, onChange, onCommit, autoFocus, grid, testId = 'purpose-cards', labelledBy }: PurposeCardsProps) {
+export default function PurposeCards({
+  value,
+  onChange,
+  onCommit,
+  autoFocus,
+  grid,
+  testId = 'purpose-cards',
+  labelledBy,
+}: PurposeCardsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const focusIdx = Math.max(0, value ? PURPOSES.indexOf(value) : 0);
 
@@ -60,47 +69,52 @@ export default function PurposeCards({ value, onChange, onCommit, autoFocus, gri
   };
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={labelledBy ? undefined : PURPOSE_COPY.groupLabel}
-      aria-labelledby={labelledBy}
-      className={`grid gap-2 ${grid ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
-      data-testid={testId}
-    >
-      {PURPOSES.map((p, i) => {
-        const on = value === p;
-        return (
-          <button
-            key={p}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={i === focusIdx ? 0 : -1}
-            onClick={() => {
-              onChange(p);
-              onCommit?.(p);
-            }}
-            onKeyDown={(e) => onKeyDown(e, i)}
-            className={`flex w-full items-start gap-2 rounded-control px-3 py-2.5 text-left ${on ? 'border-2 border-brand-indigo bg-primary-soft-gradient' : 'border border-border bg-white hover:border-ink-muted/40'}`}
-            data-testid={`purpose-card-${p}`}
-            data-checked={on ? '1' : '0'}
-          >
-            <span
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? 'border-brand-indigo bg-brand-indigo text-white' : 'border-border bg-white'}`}
-              aria-hidden="true"
+    <>
+      <div
+        role="radiogroup"
+        aria-label={labelledBy ? undefined : PURPOSE_COPY.groupLabel}
+        aria-labelledby={labelledBy}
+        className={`grid gap-2 ${grid ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
+        data-testid={testId}
+      >
+        {PURPOSES.map((p, i) => {
+          const on = value === p;
+          return (
+            <button
+              key={p}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              tabIndex={i === focusIdx ? 0 : -1}
+              onClick={() => {
+                onChange(p);
+                onCommit?.(p);
+              }}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              className={`flex w-full items-start gap-2 rounded-control px-3 py-2.5 text-left ${on ? 'border-2 border-brand-indigo bg-primary-soft-gradient' : 'border border-border bg-white hover:border-ink-muted/40'}`}
+              data-testid={`purpose-card-${p}`}
+              data-checked={on ? '1' : '0'}
             >
-              {on && <Check size={14} />}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-ink">{PURPOSE_LABEL[p]}</span>
-              <span className="block text-sm text-ink-sub">{PURPOSE_DESC[p]}</span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? 'border-brand-indigo bg-brand-indigo text-white' : 'border-border bg-white'}`}
+                aria-hidden="true"
+              >
+                {on && <Check size={14} />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-ink">{PURPOSE_LABEL[p]}</span>
+                <span className="block text-sm text-ink-sub">{PURPOSE_DESC[p]}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-xs text-ink-muted" data-testid={`${testId}-storage`}>
+        {DISCLAIMER_STORAGE}
+      </p>
+    </>
   );
 }

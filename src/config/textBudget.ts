@@ -93,6 +93,7 @@ export const TEXT_BUDGET_AREA_MAX: Record<TextBudgetArea, number | null> = {
   'pros-cons': 160,
   /** P49 C-2 펼친 상태 */
   'plan-outlook': 120,
-  /** P53 목적 단계(카드 제목·설명 4쌍 + 질문 + 안내 + [다음] ≈ 125자) */
-  'purpose-step': 140,
+  /** P53 목적 단계(카드 제목·설명 4쌍 + 질문 + 안내 + [다음] ≈ 125자).
+   *  P63-2 D256: 승인된 면책 문장 "이 기기에만 저장"(공백 제외 38자)을 카드 아래에 늘 두어 140 → 180 */
+  'purpose-step': 180,
 };

@@ -2,6 +2,7 @@
  * P54 단지 카드 "나에게 중요한 것"(D172·D180~D184)·MCP purpose_view 문구 한 곳.
  * 사이트는 판단하지 않는다(원칙 4·D139): 규칙이 이 단지에 해당하는지와, 목적별로 먼저 볼 순서만 보인다. 숫자(세율·기간·금액)를 쓰지 않는다(D182).
  */
+import { DISCLAIMER_STORAGE, DISCLAIMER_TAX } from './disclaimerCopy';
 
 export const PURPOSE_VIEW_COPY = {
   /** 접히는 섹션 제목(글자 예산 제목 12자 안) */
@@ -16,7 +17,8 @@ export const PURPOSE_VIEW_COPY = {
   noSource: '근거 준비 중',
   openRegulation: '규제 화면 보기',
   others: (n: number) => `기타 규칙 ${n}개`,
-  footer: '세금·대출은 개인 상황에 따라 달라요. 세무사·은행에서 확인하세요. 규칙은 바뀔 수 있으니 원문을 확인하세요.',
+  /** P63-2 결정 A: 첫 문장은 승인된 면책 문장(세무)으로 대체 */
+  footer: `${DISCLAIMER_TAX} 세무사·은행에서 확인하세요. 규칙은 바뀔 수 있으니 원문을 확인하세요.`,
   /** 머리 요약(글만): 지금 보는 목적 탭 */
   head: (label: string | null) => (label ? `${label} 기준` : '목적 고르기 전'),
   redevelopmentNote: (name: string, stage: string | null) => `구역 안 사업: ${name}${stage ? ` · ${stage}` : ''}`,
@@ -33,7 +35,8 @@ export const PURPOSE_VIEW_COPY = {
 export const FOLLOW_UP_COPY = {
   open: '이걸 알려 주시면 설명이 더 정확해져요',
   change: (n: number) => `내 답 바꾸기 (답한 질문 ${n}개)`,
-  note: '답은 이 기기에만 저장돼요. 공유 링크에는 들어가지 않아요.',
+  /** P63-2 결정 A: "이 기기에만" 문장은 승인된 면책 문장으로 대체 */
+  note: `${DISCLAIMER_STORAGE} 공유 링크에는 들어가지 않아요.`,
   clear: '지우기',
   year: '연도',
   month: '월',

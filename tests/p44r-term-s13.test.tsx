@@ -40,7 +40,9 @@ async function openBaselineCard() {
   render(<RouterProvider router={r} />);
   await waitFor(() => expect(document.querySelector('[data-testid="app-card-body"]')).not.toBeNull(), { timeout: 20_000 });
 }
-const termButtons = () => document.querySelectorAll('main [data-testid^="term-btn-"]').length;
+// P63-2: 지도 아래 면책 줄 "더 알아보기"(접힘) 안의 쉬운 설명 버튼은 카드 검사 대상이 아니라 뺀다
+const termButtons = () =>
+  [...document.querySelectorAll('main [data-testid^="term-btn-"]')].filter((b) => !b.closest('[data-testid="disclaimer-more"]')).length;
 
 describe('P44R B P29 S13 검사 절차', () => {
   it('관심 단지 흐름 카드: 예전 절차(시세 머리만 누름)로는 ? 버튼 0개', async () => {
