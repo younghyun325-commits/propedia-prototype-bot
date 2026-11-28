@@ -13,6 +13,8 @@ import { addRenderingText } from '../scripts/media/add';
 import { checkMedia } from '../scripts/check-media';
 
 const TODAY = '2026-11-28';
+/** 작은 기록 파일 하나(GIS 원본 아님 — P35 테스트 규칙은 큰 원본을 막는 것) */
+const RENDERINGS_YAML = path.join(process.cwd(), 'data-src', 'manual', 'renderings.yaml');
 const claude = { added_by: 'claude', confirmed: true };
 
 describe('P63-0 D242 확인 규칙', () => {
@@ -45,7 +47,7 @@ describe('P63-0 D242 확인 규칙', () => {
     expect(checkFloorplans(fp({ confirmed: false })).errors).toEqual([]);
   });
   it('도우미가 쓴 기록(영현 기록 younghyun·true)은 규칙에 걸리지 않는다 — 도우미는 바꾸지 않음', () => {
-    const text = fs.readFileSync(path.join(process.cwd(), 'data-src', 'manual', 'renderings.yaml'), 'utf8');
+    const text = fs.readFileSync(RENDERINGS_YAML, 'utf8');
     const r = addRenderingText(text, 'daechi-eunma', 'https://cleanup.seoul.go.kr/x', { projectIds: ['daechi-eunma'], today: TODAY } as never);
     const rows = YAML.parse(r.text) as { added_by: string; confirmed: boolean }[];
     const added = rows.at(-1)!;
@@ -53,7 +55,7 @@ describe('P63-0 D242 확인 규칙', () => {
     expect(confirmationErrors('x', added, TODAY)).toEqual([]);
   });
   it('저장소: 은마 조감도 = 영현 확인 기록, 도곡 = 확인 전, check:media 통과', () => {
-    const rows = YAML.parse(fs.readFileSync(path.join(process.cwd(), 'data-src', 'manual', 'renderings.yaml'), 'utf8')) as Record<string, unknown>[];
+    const rows = YAML.parse(fs.readFileSync(RENDERINGS_YAML, 'utf8')) as Record<string, unknown>[];
     expect(rows.find((x) => x.id === 'r-daechi-eunma-1')).toMatchObject({ confirmed: true, confirmed_by: '영현', checked_on: '2026-11-28' });
     expect(rows.find((x) => x.id === 'r-dogok-gaepo-hanshin-1')).toMatchObject({ confirmed: false });
     expect(rows.find((x) => x.id === 'r-dogok-gaepo-hanshin-1')!.confirmed_by).toBeUndefined();

@@ -75,6 +75,19 @@ export const GATE_TEXT: Readonly<Record<string, Pick<TodoRow, 'task' | 'where' |
   },
 };
 
+/** P63-0 §2 관문 확인표(npm run list:gate-sheets → docs/review/gates/) — 할 일 줄의 "어디서"에 연결 */
+export const GATE_SHEET: Readonly<Record<string, string>> = {
+  'H-57': 'docs/review/gates/H-57.md',
+  'H-60': 'docs/review/gates/H-60.md',
+  'H-61': 'docs/review/gates/H-61.md',
+  'H-59': 'docs/review/gates/H-59.md',
+  'H-07': 'docs/review/gates/H-07.md',
+  'H-12': 'docs/review/gates/H-12-H-53-H-52.md',
+  'H-53': 'docs/review/gates/H-12-H-53-H-52.md',
+  'H-52': 'docs/review/gates/H-12-H-53-H-52.md',
+};
+const withSheet = (id: string, where: string) => (GATE_SHEET[id] ? `확인표 ${GATE_SHEET[id]} · ${where}` : where);
+
 /** P61-2 D241 고해상도 배치도를 구할 수 없다고 영현이 답한 사업 — 동 번호 줄을 할 일에 올리지 않는다("동 번호 확인 전" 그대로) */
 export const LABEL_UNAVAILABLE: readonly string[] = ['daechi-eunma'];
 
@@ -118,7 +131,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       group: 'preview',
       task: `${g.id} ${x?.task ?? g.title}`,
       why: `미리보기 막음(${g.id}${g.waivable ? '' : ', 보류 불가'})`,
-      where: x?.where ?? `docs/review/GATES.md ${g.id}`,
+      where: withSheet(g.id, x?.where ?? `docs/review/GATES.md ${g.id}`),
       after: x?.after ?? `release-gates.yaml ${g.id} confirmed`,
       time: t(g.id),
     });
@@ -143,7 +156,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       key: s.key,
       group: 'rest',
       task: s.task,
-      why: '막지 않음 — 저장소 값은 영현이 넣은 사본(data-src/raw/gosi/)과 같음(P61-2 4절), 공식 첨부인지만 확인',
+      why: '선택(낮은 우선순위, P63-0 §7-3) — 막지 않음. 저장소 값은 영현이 넣은 사본(data-src/raw/gosi/)과 같음(P61-2 4절), 공식 첨부인지만 확인',
       where: `강남구청 누리집 고시·공고(또는 ${s.url}) → ${s.file}(git 제외)`,
       after: 'Claude에게 "넣었어" → 표지·발행기관 확인',
       time: '약 5분',
@@ -154,7 +167,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       group: 'rest',
       task: 'H-59 조감도·평면도 출처 주소 모으기(+ Claude가 넣은 확인 전 조감도 확인)',
       why: '막지 않음(모은 만큼 화면에 보임)',
-      where: 'docs/review/MEDIA_TODO.md(`npm run list:media-gaps`) · data-src/manual/renderings.yaml',
+      where: withSheet('H-59', 'docs/review/MEDIA_TODO.md(`npm run list:media-gaps`) · data-src/manual/renderings.yaml'),
       after: '주소 목록을 Claude에게 → add:rendering·add:floorplan',
       time: '건당 약 1~10분',
     });
@@ -206,7 +219,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       key: 'land-price-nodata',
       group: 'rest',
       task: `두 단지 위치 자료: 위치·대표 필지가 없는 ${lp.noData.length}곳(${lp.noData.join(' · ')}) — 비공식 지번(zippoom: 디아크리온강남 자곡동 347-5, 강남블루지움 자곡동 669 또는 447-16)을 공식으로 확인`,
-      why: '막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 비공식 지번이라 넣지 않음(P61-2 6절)',
+      why: '선택(낮은 우선순위, P63-0 §7-1) — 막지 않음. 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 위치가 없는 까닭은 지번이 아니라 건물 자료 부재(P61-2 6절)',
       where: '토지이음(eum.go.kr) 도로명 주소 검색(자곡로11길 11 · 밤고개로 219) 또는 정부24 건축물대장 열람 · docs/screens/review/REPORT_P61-2.md 9절',
       after: '확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points',
       time: '약 10분',

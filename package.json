@@ -51,6 +51,7 @@
     "add:floorplan": "tsx scripts/media/add.ts floorplan",
     "list:media-gaps": "tsx scripts/media/gaps.ts",
     "list:my-todo": "tsx scripts/review/myTodo.ts",
+    "list:gate-sheets": "tsx scripts/review/gateSheets.ts",
     "fetch:land-price": "tsx scripts/fetch-land-price.ts",
     "build:land-price": "tsx scripts/build-land-price.ts",
     "check:land-price": "tsx scripts/check-land-price.ts",
