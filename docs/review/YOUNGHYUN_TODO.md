@@ -21,7 +21,7 @@
 |---|---|---|---|---|---|
 | 8 | 한양7차아파트 재건축 배치도(조합 공개 배치도·조감도) | P61-2 계획 모형 시작 조건(_sources/apgujeong-6-1-hanyang7/site-plan.png) | data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/(git 제외) · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 10분 |
 
-## 나머지 8건
+## 나머지 9건
 
 | 순서 | 할 일 | 왜 필요한지(막는 관문) | 어디서 | 끝나면 할 것 | 걸리는 시간 |
 |---|---|---|---|---|---|
@@ -31,5 +31,6 @@
 | 12 | dogok-gaepo-hanshin 배치도의 계획 단계 확인(사업시행인가 단계 자료인지) | 막지 않음 — 지금은 카드에 "계획 단계를 확인하지 못했어요." | data-src/manual/massing/_sources/dogok-gaepo-hanshin/source.txt(git 제외) · 정비사업 정보몽땅 조합 게시판 | source.txt에 단계를 적고 Claude에게 → 사업시행인가 단계면 plan_stage: approved | 약 5분 |
 | 13 | 대표 지번 자료가 일찍 끝나는 23곳 — 대표 지번을 고칠지 정하기 | 막지 않음 — 카드에 "n년까지예요" 한 줄(D217) | docs/review/LAND_PRICE_TODO.md(`npm run list:land-price-gaps`) · data-src/complex-pnu-overrides.yaml | 정한 것을 Claude에게 | 약 20분 |
 | 14 | 두 단지 위치 자료: 위치·대표 필지가 없는 2곳(강남블루지움 · 디아크리온강남 아파트) — 비공식 지번(zippoom: 디아크리온강남 자곡동 347-5, 강남블루지움 자곡동 669 또는 447-16)을 공식으로 확인 | 선택(낮은 우선순위, P63-0 §7-1) — 막지 않음. 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238). 위치가 없는 까닭은 지번이 아니라 건물 자료 부재(P61-2 6절) | 토지이음(eum.go.kr) 도로명 주소 검색(자곡로11길 11 · 밤고개로 219) 또는 정부24 건축물대장 열람 · docs/screens/review/REPORT_P61-2.md 9절 | 확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points | 약 10분 |
-| 15 | H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택 | 막지 않음(기록만, 계획서 v5.2의 "H-56") | docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건 | 정하지 않으면 링크만 그대로 | 약 15분 |
-| 16 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |
+| 15 | 결정 필요: H-06 서울시 참고 레이어 2종(도시계획사업 현황 OA-22712 · 의제처리구역 15082965)을 켤지 — 원문 이용 조건 "공공누리 4유형(출처표시·상업적 이용금지·변경금지)", 판단에 필요한 것: 사이트 성격(무료 정보 서비스인지), 광고·유료 기능·B2B 이용 계획 여부, 좌표 변환·강남구만 고르기가 "변경"인지 | 정식 공개 전 필요(미리보기는 waived_preview) — 지금은 레이어 탭에 "이용 조건 확인 중이에요" | https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do · 공공데이터포털(data.go.kr)에서 "15082965 의제처리구역" 검색 · docs/review/GATES.md H-06 · src/config/features.ts refLayers | 켜기로 정하면 Claude에게 → FEATURES.refLayers true + 가공 없는 원본으로 다시 만들기(P26 B-3) / 빼기로 정하면 H-06 confirmed "빼고 배포" | 약 20분 |
+| 16 | H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택 | 막지 않음(기록만, 계획서 v5.2의 "H-56") | docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건 | 정하지 않으면 링크만 그대로 | 약 15분 |
+| 17 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |

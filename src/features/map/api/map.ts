@@ -156,7 +156,9 @@ export const useMapConfig = () =>
 
 /** P26 H-06: 꺼 둔 공식 참고 레이어(FEATURES.refLayers)는 '준비 중'으로 바꿔 켤 수 없게 한다(순수 함수) */
 export const REF_GEO_LAYER_IDS = ['ref-seoulplan', 'ref-uije'] as const
-export const REF_LAYERS_OFF_NOTE = '이번 배포에서는 이 참고 레이어를 꺼 두었어요(자료 이용 조건 확인 중)'
+/** P63-1 결정 D: 막힌 까닭은 이용 조건(공공누리 4유형, H-06) — ⓘ와 줄 아래 한 줄에 같은 말 */
+export const REF_LAYERS_OFF_SHORT = '이용 조건 확인 중이에요'
+export const REF_LAYERS_OFF_NOTE = `${REF_LAYERS_OFF_SHORT}. 확인되기 전에는 켤 수 없어요(공공누리 4유형 자료)`
 export function applyRefLayerSwitch(m: Manifest, on: boolean = FEATURES.refLayers): Manifest {
   if (on) return m
   return {

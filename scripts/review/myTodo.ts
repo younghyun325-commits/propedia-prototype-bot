@@ -224,6 +224,19 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       after: '확인한 지번을 Claude에게 → complex-pnu-overrides.yaml·build:gangnam·build:points',
       time: '약 10분',
     });
+  // P63-1 결정 D: 서울시 참고 레이어 2종은 이용 조건 때문에 꺼 둠 — 켤지 영현이 정할 것(미리보기 보류 중이라 막지는 않음)
+  if (inp.humanOpen.has('H-06'))
+    rows.push({
+      key: 'H-06',
+      group: 'rest',
+      task:
+        '결정 필요: H-06 서울시 참고 레이어 2종(도시계획사업 현황 OA-22712 · 의제처리구역 15082965)을 켤지 — 원문 이용 조건 "공공누리 4유형(출처표시·상업적 이용금지·변경금지)", 판단에 필요한 것: 사이트 성격(무료 정보 서비스인지), 광고·유료 기능·B2B 이용 계획 여부, 좌표 변환·강남구만 고르기가 "변경"인지',
+      why: '정식 공개 전 필요(미리보기는 waived_preview) — 지금은 레이어 탭에 "이용 조건 확인 중이에요"',
+      where:
+        'https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do · 공공데이터포털(data.go.kr)에서 "15082965 의제처리구역" 검색 · docs/review/GATES.md H-06 · src/config/features.ts refLayers',
+      after: '켜기로 정하면 Claude에게 → FEATURES.refLayers true + 가공 없는 원본으로 다시 만들기(P26 B-3) / 빼기로 정하면 H-06 confirmed "빼고 배포"',
+      time: '약 20분',
+    });
   if (inp.humanOpen.has('H-58'))
     rows.push({
       key: 'H-58',

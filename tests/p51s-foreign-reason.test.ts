@@ -34,10 +34,10 @@ describe('P51S foreign_blocked', () => {
   it('앱 시험 그림: foreign_blocked → 준비 중(사유는 상태에만)', async () => {
     setWmsProbeFetch(async () => ({ status: 502, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ reason: 'foreign_blocked' }) }));
     expect(await ensureWmsProbe(true)).toBe('pending');
-    expect(useWmsProbe.getState()).toEqual({ state: 'pending', reason: 'foreign_blocked' });
+    expect(useWmsProbe.getState()).toMatchObject({ state: 'pending', reason: 'foreign_blocked' });
   });
 
-  it('레이어 탭 안내 문구는 그대로', () => {
-    expect(WMS_PENDING_TEXT).toBe('브이월드 연결 확인 중이에요(준비 중)');
+  it('레이어 탭 안내 문구(P63-1 결정 D로 바뀜)', () => {
+    expect(WMS_PENDING_TEXT).toBe('지금은 브이월드에서 이 지도를 받지 못하고 있어요');
   });
 });

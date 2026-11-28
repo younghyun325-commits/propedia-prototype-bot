@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { STATIC_GROUPS, ymLabel } from '../state/dates'
 import { ChevronDown, ChevronRight, Info, SlidersHorizontal } from 'lucide-react'
-import type { Manifest, ManifestLayer } from '../api/map'
+import { REF_GEO_LAYER_IDS, REF_LAYERS_OFF_SHORT, type Manifest, type ManifestLayer } from '../api/map'
 import { UI } from '../copy/ui'
 import { BASEMAP_ORDER, BASEMAPS } from '../map/basemaps'
 import { zoomBlocked } from '../map/reference'
@@ -271,6 +271,12 @@ function LayerRow({ l }: { l: ManifestLayer }) {
       {isWmsId(l.id) && l.status === 'ready' && <WmsRowNotes id={l.id} visible={!!state?.visible} />}
       {/* P51R D157 실행 때 시험 그림 결과: 시험 중 "확인 중…", 실패 "브이월드 연결 확인 중이에요(준비 중)" + [다시 시도](사유는 보이지 않음) */}
       {isWmsId(l.id) && l.status === 'pending' && <WmsProbeNote id={l.id} />}
+      {/* P63-1 결정 D: 서울시 두 참고 레이어는 이용 조건 때문에 막힘 — 체크 칸 옆 ⓘ 말고도 줄 아래 한 줄로 까닭 */}
+      {(REF_GEO_LAYER_IDS as readonly string[]).includes(l.id) && l.status === 'pending' && (
+        <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-ref-off-${l.id}`}>
+          {REF_LAYERS_OFF_SHORT}
+        </p>
+      )}
       {asOf && l.status === 'ready' && (STATIC_GROUPS as readonly string[]).includes(l.group) && (
         <p className="mt-1 ml-6 text-xs text-ink-muted" data-testid={`layer-static-${l.id}`}>{UI.time.staticNote(ymLabel(l.as_of))}</p>
       )}
