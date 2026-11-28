@@ -48,8 +48,8 @@ describe('P57 평면도 기록 검사', () => {
     expect(check([row(), row()])).toContain('이미 있어요');
     expect(check([row({ complex_id: 'kapt:NONE' })])).toContain('단지 자료에 없어요');
   });
-  it('added_by: claude면 confirmed: false여야 함, 형식이 틀리면 형식 오류', () => {
-    expect(check([row({ added_by: 'claude', confirmed: true })])).toContain('confirmed: false');
+  it('added_by: claude면 confirmed: true에 영현 확인 기록이 함께(P63-0 D242), 형식이 틀리면 형식 오류', () => {
+    expect(check([row({ added_by: 'claude', confirmed: true })])).toContain('confirmed_by`와 `checked_on`을 함께');
     expect(check([row({ added_by: 'claude', confirmed: false })])).toBe('');
     expect(check([row({ rights: 'free' })])).toContain('형식');
   });

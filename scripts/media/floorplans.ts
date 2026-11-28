@@ -3,10 +3,12 @@
  *
  * 검사(실패면 결과 파일을 쓰지 않는다): ① 형식 ② complex_id가 단지 자료에 있음 ③ exclusive_m2가 그 단지 평형 줄 중 하나와 ±0.5㎡ 안(아니면 가장 가까운 값 표시)
  *   ④ source_url이 https:// ⑤ 권리(link_only + image → 실패, kogl_1·permission → image·sha256 필수, permission → 허락 기록 by·on·scope 필수, 이미지 파일이 있어야 함)
- *   ⑥ complex_id + exclusive_m2 + source_url 중복 금지 ⑦ added_by: claude면 confirmed: false(평면도는 Claude가 넣지 않지만 규칙은 같음, D200).
+ *   ⑥ complex_id + exclusive_m2 + source_url 중복 금지 ⑦ added_by: claude면 confirmed: true에 영현 확인 기록(confirmed_by·checked_on, P63-0 D242 — scripts/media/confirm.ts)이 함께(평면도는 Claude가 넣지 않지만 규칙은 같음, D200).
  */
 import { z } from 'zod';
 import { ADDED_BY, MEDIA_RIGHTS, isHttps, matchArea, type FloorplanOut, type FloorplansFile } from '../../src/domain/media';
+import { confirmationErrors } from './confirm';
+import { todaySeoul as todaySeoulIso } from '../future/io';
 
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '날짜는 YYYY-MM-DD');
 
@@ -24,6 +26,9 @@ export const FloorplanSchema = z.strictObject({
   permission: z.strictObject({ by: z.string().nullable(), on: DateStr.nullable(), scope: z.string().nullable() }).nullable(),
   added_by: z.enum(ADDED_BY),
   confirmed: z.boolean(),
+  /** P63-0 D242 영현 확인 기록(confirmed: true일 때 claude 기록은 둘 다 필요) */
+  confirmed_by: z.string().min(1).nullable().optional(),
+  checked_on: DateStr.nullable().optional(),
   added_on: DateStr,
 });
 export type Floorplan = z.infer<typeof FloorplanSchema>;
@@ -40,6 +45,8 @@ export interface FloorplanCheckInput {
   areasOf: (complexId: string) => readonly number[] | null;
   /** public/floorplans/ 안 파일 이름 */
   imageFiles: readonly string[];
+  /** P63-0 D242 checked_on이 이 날보다 뒤면 실패(없으면 서울 오늘) */
+  today?: string;
 }
 
 export function checkFloorplans(inp: FloorplanCheckInput): { errors: string[]; floorplans: Floorplan[] } {
@@ -72,7 +79,7 @@ export function checkFloorplans(inp: FloorplanCheckInput): { errors: string[]; f
     const key = `${f.complex_id}|${f.exclusive_m2}|${f.source_url}`;
     if (seen.has(key)) errors.push(`${l}: 같은 단지·전용면적·주소 기록이 이미 있어요`);
     seen.add(key);
-    if (f.added_by === 'claude' && f.confirmed) errors.push(`${l}: Claude가 넣은 기록은 confirmed: false여야 해요`);
+    errors.push(...confirmationErrors(l, f, inp.today ?? todaySeoulIso()));
   });
   for (const f of inp.imageFiles) if (!used.has(f)) errors.push(`public/floorplans/${f}: floorplans.yaml에 없는 이미지 파일이에요`);
   return { errors, floorplans: p.data.floorplans };

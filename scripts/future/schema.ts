@@ -138,8 +138,12 @@ export const RenderingSchema = z.strictObject({
   caption_note: z.string().min(1),
   /** P57 D199 누가 넣었나(옛 기록은 칸이 없어 younghyun) */
   added_by: z.enum(['younghyun', 'claude']).default('younghyun'),
-  /** P57 영현 님이 확인했나(옛 기록은 칸이 없어 true). claude가 넣은 기록은 false여야 한다 */
+  /** P57 영현 님이 확인했나(옛 기록은 칸이 없어 true). P63-0 D242 claude가 넣은 기록을 true로 하려면 confirmed_by·checked_on을 함께 */
   confirmed: z.boolean().default(true),
+  /** P63-0 D242 확인한 사람(영현만) */
+  confirmed_by: z.string().min(1).nullable().optional(),
+  /** P63-0 D242 확인한 날(오늘 이후 실패) */
+  checked_on: DateStr.nullable().optional(),
   /** P57 Claude가 웹 검색으로 찾은 날(영현 기록은 null·없음) */
   found_on: DateStr.nullable().optional(),
   /** P57 등록 도우미가 넣은 날(옛 기록은 없음) */

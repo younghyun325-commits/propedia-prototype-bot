@@ -9,6 +9,7 @@ import YAML from 'yaml';
 import { PROJECT_STAGES, canonicalStage } from '../../src/domain/projectStages';
 import { areaM2, bbox, centroid, inPolys, polygonsOf, ringProblems, type Poly } from './geo';
 import { claudeDomainOk } from '../../src/domain/media';
+import { confirmationErrors } from '../media/confirm';
 import {
   ENVELOPE_FIELDS,
   FutureProjectSchema,
@@ -23,14 +24,17 @@ import {
 } from './schema';
 
 /**
- * P57 D199 Claude가 넣은 조감도 기록 검사: `added_by: claude`면 `confirmed: false`여야 하고 주소가 허용 도메인(CLAUDE_RENDERING_DOMAINS) 안.
+ * P57 D199 Claude가 넣은 조감도 기록 검사: 주소가 허용 도메인(CLAUDE_RENDERING_DOMAINS) 안.
+ * P63-0 D242: `confirmed: true`는 영현 확인 기록(confirmed_by: 영현 + checked_on, 오늘 이후 실패)이 함께 있어야 한다(scripts/media/confirm.ts 한 곳).
  * 옛 기록은 칸이 없어 younghyun·true(스키마 기본값). 기존 권리 검사(link_only·permission·이미지 파일)는 그대로.
  */
-export function claudeRenderingErrors(label: string, r: Pick<Rendering, 'added_by' | 'confirmed' | 'url'>): string[] {
-  if (r.added_by !== 'claude') return [];
-  const out: string[] = [];
-  if (r.confirmed) out.push(`${label}: Claude가 넣은 기록은 confirmed: false여야 해요(확인은 영현 님 몫)`);
-  if (!claudeDomainOk(r.url)) out.push(`${label}: Claude가 넣은 기록의 주소가 공식 기관 허용 도메인 밖이에요(${r.url})`);
+export function claudeRenderingErrors(
+  label: string,
+  r: Pick<Rendering, 'added_by' | 'confirmed' | 'url'> & { confirmed_by?: string | null; checked_on?: string | null },
+  today: string,
+): string[] {
+  const out: string[] = [...confirmationErrors(label, r, today)];
+  if (r.added_by === 'claude' && !claudeDomainOk(r.url)) out.push(`${label}: Claude가 넣은 기록의 주소가 공식 기관 허용 도메인 밖이에요(${r.url})`);
   return out;
 }
 
@@ -176,7 +180,7 @@ export function validateFuture(inp: ValidateInput): ValidateResult {
     if (!ids.has(r.project)) errors.push(`${l}: project ${r.project}가 미래 사업 파일에 없어요`);
     if (r.rights === 'link_only' && r.image) errors.push(`${l}: link_only인데 이미지(image)가 있어요`);
     // P57 D199 Claude가 넣은 기록: 확인 전이어야 하고, 공식 기관 도메인(허용 목록)만
-    errors.push(...claudeRenderingErrors(l, r));
+    errors.push(...claudeRenderingErrors(l, r, inp.today));
     if (r.rights === 'permission') {
       const pm = r.permission;
       if (!pm || !pm.by || !pm.on || !pm.scope || !pm.proof_file) errors.push(`${l}: permission인데 허락 기록(누가·언제·범위·증빙 파일 경로)이 비었어요`);

@@ -907,6 +907,8 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   MCP floors_by_source 칸 하나). 도곡 모형 = 2023 배치도(세대수 합 816 = 고시의 **변경 전** 값 → 35층 안, `pre_notice`, `plan_stage: unknown`) 탑 7 + 시설 3, 층 높이 170 ÷ 49. 은마 동 번호는 "확인 전" 그대로(D241 — 할 일 목록 `LABEL_UNAVAILABLE`),
   은마 고시 출처 = 서울시보 제4108호 원문 주소·인쇄 쪽 + 강남구고시 제2026-80호(s-notice-2, 모형 영향 없음). 받지 못한 원문은 `P61_2_SOURCES`(파일이 생기면 할 일 줄이 빠짐). 비공식 지번(zippoom)은 override로 넣지 않는다.
   점검 기록 docs/plan/P61-2-check.md, 화면 검사 `REVIEW_ONLY=p612` → docs/review/MASSING_P61_2.md·docs/screens/p61-2/(겹쳐 보기 캡처는 git 제외).
+- (P63-0, D242, 지시 docs/plan/briefs/P63-0.md) **조감도·평면도 영현 확인 = `confirmed: true` + `confirmed_by: 영현` + `checked_on`(오늘 이후 실패)** — Claude가 넣은 기록(added_by: claude)에 적용, 규칙 한 곳 scripts/media/confirm.ts
+  (P57 D199 "Claude 기록은 false여야 함"을 바꿈). 영현 기록·등록 도우미 기록(younghyun·true)은 그대로. 확인되면 카드·MCP '확인 전'이 사라진다(SourceCard·nearby_renderings가 이미 confirmed를 따름).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 

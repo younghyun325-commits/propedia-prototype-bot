@@ -22,7 +22,7 @@ export function checkMedia(root = process.cwd(), today = todaySeoul()): MediaChe
   const p = mediaPaths(root);
   const v = validateFuture(readValidateInput(futurePaths(root), today));
   const rendErrors = v.errors.filter((e) => e.startsWith('renderings.yaml') || e.startsWith('public/renderings/'));
-  const fp = checkFloorplans({ raw: readYaml(p.floorplans), areasOf: areasLookup(root), imageFiles: listImages(p.floorplanImages) });
+  const fp = checkFloorplans({ raw: readYaml(p.floorplans), areasOf: areasLookup(root), imageFiles: listImages(p.floorplanImages), today });
   const problems = [...rendErrors, ...fp.errors];
   if (!fp.errors.length) {
     const want = floorplansFileText(floorplansFile(fp.floorplans));

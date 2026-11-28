@@ -2263,3 +2263,14 @@ lon·lat NaN, `noLocation: true` — 지도 그리기·이동·통학구역 쪽�
 **내용**: 은마 모형 탑 29동의 동 번호(label)는 비워 두고 화면은 "동 번호 확인 전"(P61-1 2-2)으로 둔다. 영현 할 일 목록(list:my-todo)에서 은마 "고해상도 배치도(동 번호 읽기용)" 줄을 뺀다(`LABEL_UNAVAILABLE`).
 새 배치도를 구하면 그때 label을 채운다. 함께: 은마 고시 출처(s-notice)에 서울시보 제4108호 원문 주소·인쇄 쪽(100·123쪽)을 채우고, 강남구고시 제2026-80호(경미한 변경)를 s-notice-2로 더했다
 (근린공원 −536.2㎡·소공원 +536.2㎡·용적률 331.94 → 331.92%, 획지·건폐율·최고 높이·세대수·구역은 그대로라 모형 검사 영향 없음). 배치도 5,850세대 / 고시 5,893세대 차이는 2026-80호로 설명되지 않는다(2026-80호도 5,893).
+
+## D242 조감도·평면도 영현 확인 = confirmed + confirmed_by + checked_on (P63-0)
+
+**상태: 확정(2026-11-28, 지시 P63-0 §1-2 "D+1")** — P57 D199의 "Claude가 넣은 기록은 confirmed: false여야 한다"를 바꿈
+
+**까닭**: 영현이 은마 조감도 기록을 `confirmed: true`로 바꾸자 check:media가 막았다(renderings.yaml 머리 주석은 "영현이 true로 바꾼다" — 서로 어긋남, H-59가 풀릴 수 없었음).
+**내용**: Claude가 넣은 기록(`added_by: claude`)의 `confirmed: true`는 `confirmed_by: 영현` + `checked_on: YYYY-MM-DD`(오늘 이후 실패)가 함께 있어야 한다. 하나라도 비면 "영현이 확인했으면 `confirmed_by`와 `checked_on`을 함께 적어 주세요".
+`confirmed: false`는 그대로 허용(확인 칸이 있으면 실패), 허용 공식 도메인 규칙은 그대로. 규칙 한 곳 scripts/media/confirm.ts(조감도 scripts/future/validate.ts · 평면도 scripts/media/floorplans.ts 공용).
+영현이 직접 넣는 옛 기록·등록 도우미 기록(`added_by: younghyun`, `confirmed: true`)은 넣은 사람이 곧 확인한 사람이라 두 칸을 요구하지 않는다 — 지시의 "도우미는 false로만 쓴다"는 실제 코드와 달라(도우미는 영현 기록을 씀) 도우미는 바꾸지 않았다.
+은마 기록 `r-daechi-eunma-1`: 영현이 바꾼 `confirmed: true` + `confirmed_by: 영현` + `checked_on: 2026-11-28`(P61-2 시작 2026-11-28에 이미 바뀌어 있었음 — 파일 수정 시각은 P61-2 작업 중 stash로 다시 쓰여 원래 시각을 알 수 없어 그날로).
+화면 출처 카드(SourceCard)·MCP `facts_for_ai.media.nearby_renderings[].confirmed`는 이미 이 값을 따라 '확인 전'을 숨긴다(바꾼 코드 없음).

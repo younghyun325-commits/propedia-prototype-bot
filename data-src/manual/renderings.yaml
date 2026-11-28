@@ -16,7 +16,8 @@
 #   image: null
 #   caption_note: 용역사가 그린 초안이라 실제와 다를 수 있어요
 #
-# P57 D199 Claude가 공식 기관 페이지(허용 도메인)에서 찾아 넣은 기록은 added_by: claude · confirmed: false(화면 '확인 전'). 링크를 열어 조감도가 실려 있으면 영현 님이 confirmed: true로(H-59).
+# P57 D199 Claude가 공식 기관 페이지(허용 도메인)에서 찾아 넣은 기록은 added_by: claude · confirmed: false(화면 '확인 전'). 링크를 열어 조감도가 실려 있으면 영현 님이
+#   confirmed: true로 바꾸고 confirmed_by: 영현 · checked_on: YYYY-MM-DD(확인한 날, 오늘 이후 안 됨)를 함께 적는다(P63-0 D242, H-59). 둘 중 하나라도 비면 check:media가 실패.
 #   페이지 주소만 적는다(이미지 주소·이미지 파일 없음). 정비사업 정보몽땅 조감도 탭은 날짜가 없어 date: null.
 - id: r-daechi-eunma-1
   project: daechi-eunma
@@ -29,7 +30,9 @@
   image: null
   caption_note: 용역사가 그린 초안이라 실제와 다를 수 있어요
   added_by: claude
-  confirmed: false
+  confirmed: true
+  confirmed_by: 영현
+  checked_on: 2026-11-28 # P63-0: 영현이 작업 트리에서 true로 바꾼 날(P61-2 시작 2026-11-28에 이미 바뀌어 있었음)
   found_on: 2026-11-27
 - id: r-dogok-gaepo-hanshin-1
   project: dogok-gaepo-hanshin
