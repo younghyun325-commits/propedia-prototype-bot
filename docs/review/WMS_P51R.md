@@ -19,7 +19,7 @@
 |---|---|---|
 | p51r-ready-1280.png | 시험 그림 성공(가짜 200 image/png): 세 줄 모두 켤 수 있음(준비 중 0개), 시험 요청 1번(레이어 탭 열기 전 0) | 없음 |
 | p51r-pending-1280.png | 시험 그림 실패(가짜 502 domain_not_registered): 세 줄 "브이월드 연결 확인 중이에요(준비 중)다시 시도" — 사유는 화면에 없음, 시험 1번 | 없음 |
-| p51r-auto-wait-1280.png | 은마 선택(시험 그림 3초 늦게 답함): 결과 전 1337ms 자동 대상 [] → 결과 뒤 세 레이어 켬 true·true·true | 없음 |
+| p51r-auto-wait-1280.png | 은마 선택(시험 그림 3초 늦게 답함): 결과 전 1247ms 자동 대상 [] → 결과 뒤 세 레이어 켬 true·true·true | 없음 |
 | p51r-five-patterns-1280.png | 시나리오 1 + 보유 자산 25억, 도곡동 줌 16: 보이는 영역 색 blue·gray·green·red·yellow(배지 32개) | 없음 |
 | p51r-five-patterns-gray-1280.png | 같은 화면 흑백(지도 캔버스 grayscale(1)) — 다섯 무늬가 색 없이 구분되는지 사람이 본다 | 없음 |
 | ../p51s-five-patterns-gray-small-zoom.png | 흑백 작은 영역 3배: green · 마름모 망 · 화면 131×81px / blue · 굵은 가로 줄무늬 · 화면 108×163px / yellow · 벽돌 · 화면 44×46px / red · 한 방향 사선 · 화면 22×17px / gray · 옅은 채움 + 점선 테두리 · 화면 22×22px | 없음 |

@@ -83,6 +83,8 @@ export function mapReadyExpr(want: MapReadyWant): string {
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'docs', 'screens', 'review');
+/** P61-2: 실제 자료에서 그리는 미래 사업 수(P41-B 2곳 → P61-2 도곡개포한신까지 3곳) — 준비 표시 기대값을 숫자로 박지 않고 결과 파일에서 읽는다 */
+const REAL_FUTURE_COUNT = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: unknown[] }).projects.length;
 const WIDTHS = [1440, 1280, 900] as const;
 const MAX_HEIGHT = 7000;
 /**
@@ -1389,7 +1391,7 @@ async function main(): Promise<void> {
       });
       // P38: 실제 자료가 0건 → 1건(한양7차 검토 끝)으로 바뀌어 "0건 모양" 캡처 대신 실제 자료 계획 보기를 본다(0건 모양은 tests/p37-*가 고정). P41-B: 은마가 더해져 2건
       await step('P37 실제 자료 2건 1280', async () => {
-        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'plan', futureCount: 2 }, { real: true });
+        await go(`/analyze/map?bjd=${Y}&fv=plan`, 1280, 1, { futureView: 'plan', futureCount: REAL_FUTURE_COUNT }, { real: true });
         await sleep(1500);
         const geo = await evalJs<number>(`performance.getEntriesByType('resource').filter((e) => e.name.includes('future-buildings')).length`);
         await snap('p37-no-future-1280.png', `실제 자료(그릴 사업 2건 — 한양7차·은마): 보기 시점 버튼 있음, fv=plan이면 계획, 미래 도형 요청 ${geo}건`, ['[data-testid="future-view-toggle"]', '[data-testid="future-notice"]']);
@@ -1553,12 +1555,12 @@ async function main(): Promise<void> {
       };
       const at = `&c=${CENTER[0].toFixed(5)},${CENTER[1].toFixed(5)}&z=15.40`;
       await step('P41-B 은마 지금 건물 위 계획 점선 1280', async () => {
-        await go(`/analyze/map?bjd=${DAECHI}&v=3d&fv=plan${at}&debug=1`, { view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await go(`/analyze/map?bjd=${DAECHI}&v=3d&fv=plan${at}&debug=1`, { view: '3d', building: DAECHI, futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
         await frame(true);
         await shot('p41b-eunma-overlay-1280.png', '은마: 지금 건물(3D 레이어, 위에서) 위에 계획 구역 점선, 미래 덩어리는 숨김');
       });
       await step('P41-B 은마 2D 계획 보기 1280', async () => {
-        await go(`/analyze/map?bjd=${DAECHI}&fv=plan${at}&debug=1`, { view: '2d', futureView: 'plan', futureCount: 2 });
+        await go(`/analyze/map?bjd=${DAECHI}&fv=plan${at}&debug=1`, { view: '2d', futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
         await frame(false);
         await shot('p41b-eunma-plan-2d-1280.png', '은마: 2D 계획 보기(사용자 화면 그대로, 패널만 접음)');
       });
@@ -1712,7 +1714,7 @@ async function main(): Promise<void> {
           await s('Page.navigate', { url: `${origin}/?bjd=1168011000&c=${c}&z=15.80&debug=1&v=3d&fv=plan` });
           try {
             // P42: P41-B부터 그리는 실제 사업이 2곳(한양7차·은마)
-            await waitMapReady({ view: '3d', building: '1168011000', futureView: 'plan', futureCount: 2 });
+            await waitMapReady({ view: '3d', building: '1168011000', futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
           } catch (e) {
             // 원인을 볼 수 있게 화면과 글을 남긴다
             const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
@@ -1722,7 +1724,7 @@ async function main(): Promise<void> {
           }
           await evalJs(fitFixtureExpr(realFutureBounds()));
           await sleep(500);
-          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: 2 });
+          await waitMapReady({ view: '3d', futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
           await sleep(700);
           await snap('p38-real-hanyang7-plan-1280.png', '실제 자료: 한양7차 계획 보기(압구정동, 3D)');
         });
@@ -1827,7 +1829,7 @@ async function main(): Promise<void> {
       });
       await step('P39 구 전체 계획 보기(한양7차 실제)', async () => {
         await prep(1280, 1, 'baseline', {}, true);
-        await open('/?fv=plan', { scope: 'gu', futureView: 'plan', futureCount: 2 }, 1200);
+        await open('/?fv=plan', { scope: 'gu', futureView: 'plan', futureCount: REAL_FUTURE_COUNT }, 1200);
         await snap('p39-gu-plan-hanyang7-1280.png', '구 전체 계획 보기(2D): 한양7차 점선·라벨');
       });
       await step('P39 건물 나이 기준', async () => {
@@ -2372,7 +2374,7 @@ async function main(): Promise<void> {
         await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
         const t1 = Date.now();
         while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
-        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
         await sleep(1500);
         await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
         await sleep(800);
@@ -2534,7 +2536,7 @@ async function main(): Promise<void> {
         await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
         const t1 = Date.now();
         while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
-        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
         await sleep(1500);
         await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
         await sleep(800);
@@ -2746,7 +2748,7 @@ async function main(): Promise<void> {
         await s('Page.navigate', { url: `${origin}/analyze/map?bjd=${DAECHI}&v=3d&fv=plan&c=${CENTER[0]},${CENTER[1]}&z=15.60&debug=1` });
         const t1 = Date.now();
         while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t1 < 30_000) await sleep(250);
-        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: 2 });
+        await waitMapReady({ view: '3d', building: DAECHI, futureView: 'plan', futureCount: REAL_FUTURE_COUNT });
         await sleep(1500);
         await evalJs(`document.querySelector('[data-testid="left-collapse"]')?.click(); document.querySelector('[data-testid="inspector-collapse"]')?.click(); document.querySelector('[data-testid="fit-legend-toggle"][aria-expanded="true"]')?.click(); true`);
         await sleep(800);
@@ -3898,7 +3900,8 @@ async function main(): Promise<void> {
           ...(prev.includes('삼호') && prev.includes('1984') ? [] : [`이전 단지 줄 "${prev}"`]),
           ...(none ? [] : ['이 단지 기록 없음 안내 없음']),
         ]);
-        await combo('사업 없는 단지(레벤투스): 계획대로 되면 섹션 없음', 1280, 1, async () => (plan ? ['계획대로 되면 섹션이 있음'] : []));
+        // P61-2: 도곡개포한신 구역이 그려져 레벤투스도 1km 안에 사업이 생김 — "사업 없음" 화면은 단위 테스트(p49-plan-outlook-ui, 세곡동 단지)가 본다
+        await combo('레벤투스: 계획대로 되면 섹션 있음(P61-2 도곡개포한신 1km 안)', 1280, 1, async () => (plan ? [] : ['계획대로 되면 섹션이 없음']));
       });
       await step('P49 조건 없음 안내 1280', async () => {
         await prep(1280, 1, null);
