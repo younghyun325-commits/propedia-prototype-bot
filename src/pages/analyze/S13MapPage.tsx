@@ -109,6 +109,8 @@ const MapScreen = lazy(() => import('../../features/map/MapScreen'));
 const ConditionChipBar = lazy(() => import('../../components/conditions/ConditionChipBar'));
 
 const ASSET_TEXT = { apartment: '아파트', officetel: '오피스텔' } as const;
+/** P62 D238 위치 없는 단지 카드 한 줄 */
+export const NO_LOCATION_CARD_LINE = '지도 위치를 아직 확인하지 못했어요';
 function Num({ label, value, testId }: { label: string; value: ReactNode; testId: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-0.5">
@@ -570,7 +572,8 @@ export function DashAppCard({
   areaHead?: AreaHead | null;
 }) {
   const colorMode = useUiPrefs((s) => s.mapColorMode);
-  const point = useMemo(() => [p.lon, p.lat] as const, [p.lon, p.lat]);
+  // P62 D238 위치 없는 단지는 점 없이(계획대로 되면·정비사업 해당 여부·걷는 시간 = 위치 확인 전)
+  const point = useMemo(() => (p.noLocation || !Number.isFinite(p.lon) || !Number.isFinite(p.lat) ? null : ([p.lon, p.lat] as const)), [p.noLocation, p.lon, p.lat]);
   const proConFacts = useMemo(
     () => ({ assetType: p.assetType, estimateAsOf: estimateAsOf ?? null, educationSources: eduFile?.sources ?? null }),
     [p.assetType, estimateAsOf, eduFile],
@@ -628,7 +631,12 @@ export function DashAppCard({
         <StatTile label={colorMode === 'age' ? '건물 나이' : '조건 비교'} value={statusText} testId="dash-stat-status" />
       </div>
       {/* P62 D236 가까운 역·걷는 시간(직선 기준) — 기본 정보 바로 아래, 단지 카드를 열 때 complex-transit.json을 한 번 받음 */}
-      <TransitSqueezed complexId={p.complexId} hasLocation={Number.isFinite(p.lon) && Number.isFinite(p.lat)} />
+      {!point && (
+        <p className="text-xs text-ink-muted" role="note" data-testid="card-no-location">
+          {NO_LOCATION_CARD_LINE}
+        </p>
+      )}
+      <TransitSqueezed complexId={p.complexId} hasLocation={!!point} />
       <div className="space-y-1" data-testid="dash-card-sections">
         {/* P49 B-2·C-2 "왜 이 색이에요?" 바로 위: 좋은 점·아쉬운 점(늘) → 계획대로 되면(관련 사업이 있을 때만). 둘 다 기본 접힘·섹션 올리기 대상 */}
         {/* P55 3-5 오피스텔 카드: 업무용·주거용은 자료로 알 수 없음 */}
@@ -729,9 +737,9 @@ export function DashAppCard({
         <Accordion title="교육" summary={edu ? '학교·학원·도서관' : '자료 없음'} testId="dash-sec-edu" promote>
           <EduCard e={edu} f={eduFile} />
         </Accordion>
-        <Accordion title="위치·필지" summary={p.coord === 'origin' ? '필지 대표점' : '건물 중심점'} testId="dash-sec-loc" promote>
+        <Accordion title="위치·필지" summary={!point ? '위치 확인 전' : p.coord === 'origin' ? '필지 대표점' : '건물 중심점'} testId="dash-sec-loc" promote>
           <p className="text-ink-muted">
-            위치: <TermText text={p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'} />
+            위치: {!point ? '위치 확인 전' : <TermText text={p.coord === 'origin' ? '실거래 신고 지번 필지 경계 대표점' : 'GIS건물통합정보 건물 중심점'} />}
           </p>
           {p.pnu && (
             <button

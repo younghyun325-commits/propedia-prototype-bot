@@ -71,61 +71,61 @@
 
 | 상태 | 영역 | 글자 | 이름 글자 |
 |---|---|---:|---:|
-| 은마 접힘 900×1 | inspector-complex | 187 | 8 |
+| 은마 접힘 900×1 | inspector-complex | 190 | 5 |
 | 은마 펼침 900×1 | area-info | 114 | 100 |
-| 은마 접힘 900×1.125 | inspector-complex | 187 | 8 |
+| 은마 접힘 900×1.125 | inspector-complex | 190 | 5 |
 | 은마 펼침 900×1.125 | area-info | 114 | 100 |
-| 은마 접힘 900×1.25 | inspector-complex | 187 | 8 |
+| 은마 접힘 900×1.25 | inspector-complex | 190 | 5 |
 | 은마 펼침 900×1.25 | area-info | 114 | 100 |
-| 은마 접힘 1280×1 | inspector-complex | 187 | 8 |
+| 은마 접힘 1280×1 | inspector-complex | 190 | 5 |
 | 은마 펼침 1280×1 | area-info | 114 | 100 |
-| 은마 접힘 1280×1.125 | inspector-complex | 187 | 8 |
+| 은마 접힘 1280×1.125 | inspector-complex | 190 | 5 |
 | 은마 펼침 1280×1.125 | area-info | 114 | 100 |
-| 은마 접힘 1280×1.25 | inspector-complex | 187 | 8 |
+| 은마 접힘 1280×1.25 | inspector-complex | 190 | 5 |
 | 은마 펼침 1280×1.25 | area-info | 114 | 100 |
-| 은마 접힘 1440×1 | inspector-complex | 187 | 8 |
+| 은마 접힘 1440×1 | inspector-complex | 190 | 5 |
 | 은마 펼침 1440×1 | area-info | 114 | 100 |
-| 은마 접힘 1440×1.125 | inspector-complex | 187 | 8 |
+| 은마 접힘 1440×1.125 | inspector-complex | 190 | 5 |
 | 은마 펼침 1440×1.125 | area-info | 114 | 100 |
-| 은마 접힘 1440×1.25 | inspector-complex | 187 | 8 |
+| 은마 접힘 1440×1.25 | inspector-complex | 190 | 5 |
 | 은마 펼침 1440×1.25 | area-info | 114 | 100 |
-| 래미안 레벤투스 접힘 900×1 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 900×1 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 900×1 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 900×1.125 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 900×1.125 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 900×1.125 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 900×1.25 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 900×1.25 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 900×1.25 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1280×1 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1280×1 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1280×1 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1280×1.125 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1280×1.125 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1280×1.125 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1280×1.25 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1280×1.25 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1280×1.25 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1440×1 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1440×1 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1440×1 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1440×1.125 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1440×1.125 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1440×1.125 | area-info | 114 | 50 |
-| 래미안 레벤투스 접힘 1440×1.25 | inspector-complex | 199 | 13 |
+| 래미안 레벤투스 접힘 1440×1.25 | inspector-complex | 192 | 10 |
 | 래미안 레벤투스 펼침 1440×1.25 | area-info | 114 | 50 |
-| 강남상가(실거래만) 접힘 900×1 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 900×1 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 900×1 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 900×1.125 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 900×1.125 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 900×1.125 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 900×1.25 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 900×1.25 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 900×1.25 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1280×1 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1280×1 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1280×1 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1280×1.125 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1280×1.125 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1280×1.125 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1280×1.25 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1280×1.25 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1280×1.25 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1440×1 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1440×1 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1440×1 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1440×1.125 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1440×1.125 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1440×1.125 | area-info | 64 | 227 |
-| 강남상가(실거래만) 접힘 1440×1.25 | inspector-complex | 196 | 10 |
+| 강남상가(실거래만) 접힘 1440×1.25 | inspector-complex | 199 | 7 |
 | 강남상가(실거래만) 펼침 1440×1.25 | area-info | 64 | 227 |
-| 흐름 카드 ① 기본 1280×1 | interest-flow | 174 | 18 |
+| 흐름 카드 ① 기본 1280×1 | interest-flow | 177 | 15 |
 | 흐름 카드 ① 평형 정보 펼침 1280×1 | area-info | 106 | 291 |
 | P44R 은마 mismatch 기본 1280×1 | area-info | 114 | 100 |
 | P44R 은마 자료 그대로 보기 펼침 1280×1 | area-info | 118 | 141 |

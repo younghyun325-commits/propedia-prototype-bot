@@ -169,11 +169,21 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
     rows.push({
       key: 'land-price-nodata',
       group: 'rest',
-      task: `위치·대표 필지가 없는 ${lp.noData.length}곳(${lp.noData.join(' · ')}) — 대표 지번 정하기`,
-      why: '막지 않음 — 지도·카드에서 열 길이 없음',
-      where: 'data-src/complex-pnu-overrides.yaml · docs/review/LAND_PRICE_TODO.md',
-      after: '정한 PNU를 Claude에게',
+      task: `두 단지 위치 자료: 위치·대표 필지가 없는 ${lp.noData.length}곳(${lp.noData.join(' · ')}) — 대표 지번(PNU) 또는 새 GIS건물통합정보 파일`,
+      why: '막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238)',
+      where: 'data-src/complex-pnu-overrides.yaml(디아크리온강남 자곡동 지번) · 새 GIS건물통합정보 AL 파일(강남블루지움) · docs/review/LAND_PRICE_TODO.md',
+      after: '정한 PNU·파일을 Claude에게 → build:gangnam·build:points',
       time: '약 10분',
+    });
+  if (inp.humanOpen.has('H-58'))
+    rows.push({
+      key: 'H-58',
+      group: 'rest',
+      task: 'H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택',
+      why: '막지 않음(기록만, 계획서 v5.2의 "H-56")',
+      where: 'docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건',
+      after: '정하지 않으면 링크만 그대로',
+      time: '약 15분',
     });
   if (lp && lp.rawZips > 0)
     rows.push({

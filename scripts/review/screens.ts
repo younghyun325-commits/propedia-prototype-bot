@@ -6417,6 +6417,151 @@ async function main(): Promise<void> {
       }
     }
 
+    // P62 가까운 역 한 줄(은마 카드, 글자 예산) · 위치 없는 두 단지를 검색에서 골라 카드만 열기(D238) · 끌기 시간 줌 13·15. → docs/review/TRANSIT_P62.md · docs/screens/p62/
+    if (runs('p62') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[] };
+      const rows: Row[] = [];
+      const DAECHI = '1168010600';
+      const C: [number, number] = [127.063, 37.4985];
+      const attr = (name: string) => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('${name}') ?? ''`);
+      const waitFor = async (sel: string, ms = 15_000) => {
+        const t1 = Date.now();
+        while (!(await evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`)) && Date.now() - t1 < ms) await sleep(250);
+        return evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      };
+      /** withOfficetel: 매물 유형에 오피스텔도(오피스텔 카드는 오피스텔을 볼 때만 지도에 올라온다) */
+      const stateFor = (withOfficetel: boolean) => {
+        const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown>; version: number };
+        if (!withOfficetel) return JSON.stringify(st);
+        return JSON.stringify({ ...st, state: { ...st.state, listing: { ...((st.state.listing as Record<string, unknown> | undefined) ?? {}), assetTypes: ['apartment', 'officetel'] }, conditionProfile: null } });
+      };
+      const open = async (url: string, withOfficetel = false) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+        await settleTab();
+        const prefs = { fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, fitLegendCollapsed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stateFor(withOfficetel))});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(prefs))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}&debug=1` });
+        const t1 = Date.now();
+        while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(1500);
+      };
+      const snap = async (file: string, note: string, problems: string[]) => {
+        await sleep(300);
+        const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
+        const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+        const out = shotPathFor(ROOT, `p62/${file}`, capture);
+        if (out) {
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        }
+        rows.push({ file: `p62/${file}`, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+      };
+      /** Ctrl K → 이름 → (동 이름이 든) 결과 → "지도에서 보기" */
+      const searchOpen = async (q: string, pick: RegExp) => {
+        await evalJs(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); true`);
+        const input = await waitFor('input[role="combobox"]', 8000);
+        await evalJs(`(() => { const i = document.querySelector('input[role="combobox"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(q)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+        await waitFor('[role="option"]', 8000);
+        const picked = await evalJs<boolean>(`(() => { const re = new RegExp(${JSON.stringify(pick.source)}); const o = [...document.querySelectorAll('[role="option"]')].find((e) => re.test(e.textContent || '')); o?.click(); return !!o; })()`);
+        const link = await waitFor('[data-testid="summary-map"] [data-testid="map-link"]', 8000);
+        await evalJs(`document.querySelector('[data-testid="summary-map"] [data-testid="map-link"]')?.click(); true`);
+        await sleep(2000);
+        return { input, picked, link };
+      };
+      const cardChars = () =>
+        evalJs<number>(`(() => { const a = document.querySelector('[data-text-budget="inspector-complex"], [data-text-budget="interest-flow"]'); if (!a) return -1; let n = 0; const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+          for (let t = w.nextNode(); t; t = w.nextNode()) { const p = t.parentElement; if (!p || p.closest('[data-role="name"],.sr-only,[hidden],[aria-hidden="true"]')) continue; const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden') continue; n += (t.textContent || '').replace(/\\s+/g, '').length; } return n; })()`);
+      await step('P62 은마 카드 가까운 역 한 줄', async () => {
+        await open(`/?d=${DAECHI}&c=${C[0]},${C[1]}&z=15`);
+        const r = await searchOpen('은마', /^은마.*아파트|은마아파트/);
+        await waitFor('[data-testid="transit-line"][data-transit="ok"]', 10_000);
+        const line = await evalJs<string>(`document.querySelector('[data-testid="dash-sec-transit-summary"]')?.textContent ?? ''`);
+        const n = await cardChars();
+        await snap('p62-eunma-transit-1280.png', `은마 카드 가까운 역: "${line}" · 접힌 카드 ${n}자(이름 제외)`, [
+          ...(r.picked && r.link ? [] : ['검색 결과·지도에서 보기를 찾지 못함']),
+          ...(/^대치역 · (직선 362m · 걸어서 약 5분\(직선 기준\)|약 5분\(직선\))$/.test(line) ? [] : [`한 줄이 다름: "${line}"`]),
+          ...(n >= 0 && n <= 200 ? [] : [`카드 글자 ${n}자 > 200`]),
+        ]);
+        await evalJs(`document.querySelector('[data-testid="dash-sec-transit-head"]')?.click(); true`);
+        await sleep(500);
+        const items = await evalJs<number>(`document.querySelectorAll('[data-testid="transit-station"]').length`);
+        const note = await evalJs<string>(`document.querySelector('[data-testid="transit-note"]')?.textContent ?? ''`);
+        await snap('p62-eunma-transit-open-1280.png', `펼침: 역 ${items}곳 · "${note}"`, [
+          ...(items === 2 ? [] : [`역 ${items}곳(2곳이어야 함)`]),
+          ...(note === '직선 거리로 어림한 시간이에요. 실제 걷는 길은 더 멀 수 있어요.' ? [] : ['고정 설명이 다름']),
+        ]);
+      });
+      for (const [label, q, pick, file, off] of [
+        ['디아크리온강남', '디아크리온', /디아크리온강남/, 'p62-noloc-diakrion-1280.png', false],
+        ['강남블루지움(율현동, 매물 유형 아파트·오피스텔)', '강남블루지움', /블루지움.*율현|율현.*블루지움/, 'p62-noloc-bluezium-1280.png', true],
+      ] as const)
+        await step(`P62 위치 없는 단지 카드: ${label}`, async () => {
+          await open(`/?d=${DAECHI}&c=${C[0]},${C[1]}&z=14`, off);
+          const before = await evalJs<string>(`(() => { const m = window.__propediaMap; return m ? m.getCenter().toArray().map((v) => v.toFixed(5)).join(',') : ''; })()`);
+          const r = await searchOpen(q, pick);
+          const card = await waitFor('[data-testid="card-no-location"]', 10_000);
+          const after = await evalJs<string>(`(() => { const m = window.__propediaMap; return m ? m.getCenter().toArray().map((v) => v.toFixed(5)).join(',') : ''; })()`);
+          const tl = await evalJs<string>(`document.querySelector('[data-testid="transit-line"]')?.textContent ?? ''`);
+          await snap(file, `검색 → 지도에서 보기 → 카드만 열림: ${card ? '"지도 위치를 아직 확인하지 못했어요"' : '안 열림'} · 가까운 역 "${tl}" · 지도 이동 ${before === after ? '없음' : '있음'}`, [
+            ...(r.picked && r.link ? [] : ['검색 결과·지도에서 보기를 찾지 못함']),
+            ...(card ? [] : ['카드가 열리지 않음(P59 문제 그대로)']),
+            ...(tl === '가까운 역: 위치 확인 전' ? [] : [`가까운 역 줄이 다름: "${tl}"`]),
+            ...(before === after ? [] : ['지도가 움직임']),
+          ]);
+        });
+      const perf: { zoom: number; runs: number[]; medianMs: number }[] = [];
+      await step('P62 끌기 시간 은마 줌 13·15(2D, 지금 보기)', async () => {
+        await open(`/?d=${DAECHI}&c=${C[0]},${C[1]}&z=15`);
+        const start = await evalJs<{ x: number; y: number }>(`(() => { const r = document.querySelector('[data-testid="map"]').getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.8 }; })()`);
+        for (const zoom of [13, 15]) {
+          const ms: number[] = [];
+          for (let i = 0; i < 3; i++) {
+            await evalJs(`(() => { const m = window.__propediaMap; m.jumpTo({ center: ${JSON.stringify(C)}, zoom: ${zoom} }); return true; })()`);
+            await sleep(900);
+            await evalJs(`(() => { window.__p62 = { t: [], on: true }; const tick = (ts) => { if (!window.__p62.on) return; window.__p62.t.push(ts); requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`);
+            await s('Input.dispatchMouseEvent', { type: 'mousePressed', x: start.x, y: start.y, button: 'left', buttons: 1, clickCount: 1 });
+            const t0 = Date.now();
+            for (let k = 1; k <= 24; k++) {
+              await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x + (400 * k) / 24, y: start.y, button: 'left', buttons: 1 });
+              const wait = t0 + (800 * k) / 24 - Date.now();
+              if (wait > 0) await sleep(wait);
+            }
+            await s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: start.x + 400, y: start.y, button: 'left', buttons: 0, clickCount: 1 });
+            const t = await evalJs<number[]>(`(() => { window.__p62.on = false; return window.__p62.t; })()`);
+            const d = t.slice(1).map((v, j) => v - t[j]!);
+            ms.push(d.length ? Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100 : 0);
+          }
+          perf.push({ zoom, runs: ms, medianMs: [...ms].sort((a, b) => a - b)[1]! });
+        }
+      });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P62 가까운 역·위치 없는 단지 카드',
+        '',
+        '`npm run build:review && REVIEW_ONLY=p62 npm run review:screens`. 시나리오 1, 1280×800, 대치동. 캡처 docs/screens/p62/. 화면 검사 빌드에는 배경 지도 키가 없어 바탕은 회색이다.',
+        '',
+        '| 캡처 | 장면 | 결과 |',
+        '|---|---|---|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} |`),
+        '',
+        `캡처 ${rows.length}장 · 문제 ${bad.length}건.`,
+        '',
+        '## 끌기 시간(은마, 2D, 프레임 간격 평균 ms — 참고 P61-1 3D 줌 15 16.68ms)',
+        '',
+        '| 줌 | 3번 · 가운데 |',
+        '|---|---|',
+        ...perf.map((p) => `| ${p.zoom} | ${p.runs.join(' · ')} → ${p.medianMs} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'TRANSIT_P62.md'), md, mode);
+      tally.add('TRANSIT_P62.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P62] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
     // P59F D224 배경 타일이 그림이 아닐 때(브이월드 점검 — 200 text/html): 안내 한 줄이 한 번만, 지도·동 배지·단지 카드는 그대로. → docs/review/BASEMAP_P59F.md
     if (runs('p59f') && DASHBOARD) {
       type Row = { file: string; note: string; problems: string[] };

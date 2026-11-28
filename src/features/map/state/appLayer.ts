@@ -32,6 +32,8 @@ export type AppPoint = {
   status: AppPointStatus
   /** P34 건물 나이 구분(색 기준 '건물 나이'·줌 16 배지). 없으면 'unknown' */
   age?: AgeClass
+  /** P62 D238 지도 위치가 없는 단지(검색에서 골라 카드만 연다 — lon·lat은 NaN, 지도에 그리지 않음) */
+  noLocation?: true
 }
 /** P43 D-1 흐름 카드 ① 단지 확인: 계획된 사업(구역 안일 때만) · "더 보기"에 함께 넣을 인스펙터 섹션(주변 미래 사업·실거래) */
 export type AppCardOpts = { flow?: { planned: ReactNode; more: ReactNode } }
@@ -117,12 +119,25 @@ export const useAppLayer = create<AppLayerState>()(() => ({
   conditionBar: null,
 }))
 
-/** 선택 → 이 앱 단지(원본 단지 apt:{id}는 originId로, 이 앱에만 있는 단지는 cx:{complexId}) */
-export function appPointFor(points: readonly AppPoint[], sel: { kind: string; id: string } | null): AppPoint | null {
+/**
+ * 선택 → 이 앱 단지(원본 단지 apt:{id}는 originId로, 이 앱에만 있는 단지는 cx:{complexId}).
+ * P62 D238 noLocation을 주면 위치 없는 단지(cx)도 카드용 점으로(lon·lat NaN, noLocation true) — 지도 그리기·이동에는 넘기지 않는다.
+ */
+export function appPointFor(points: readonly AppPoint[], sel: { kind: string; id: string } | null, noLocation?: readonly NoLocation[]): AppPoint | null {
   if (!sel) return null
   if (sel.kind === 'apt') return points.find((p) => p.originId === `apt:${sel.id}`) ?? null
-  if (sel.kind === 'cx') return points.find((p) => p.complexId === sel.id) ?? null
+  if (sel.kind === 'cx') {
+    const p = points.find((x) => x.complexId === sel.id)
+    if (p) return p
+    const n = noLocation?.find((x) => x.complexId === sel.id)
+    return n ? noLocationPoint(n) : null
+  }
   return null
+}
+
+/** P62 D238 위치 없는 단지를 카드용 점으로(지도에는 그리지 않음 — 위치가 필요한 줄은 "위치 확인 전") */
+export function noLocationPoint(n: NoLocation): AppPoint {
+  return { complexId: n.complexId, pnu: null, assetType: n.assetType, name: n.name, bjd: n.bjd, lon: NaN, lat: NaN, coord: 'gis_building', originId: null, status: 'gray', noLocation: true }
 }
 
 /** 단지 점을 누르면: 원본 단지와 이어져 있으면 원본 인스펙터(apt), 아니면 이 앱 카드만(cx) */

@@ -893,6 +893,15 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   모아타운 고시 15쪽은 동 배치 그림이 없어 모형 없음(P60에서 비어 보인 것은 JBIG2 그림을 못 푼 변환 탓 — pdfjs-dist에 `wasmUrl`을 주면 풀림).
   **영현 할 일은 `npm run list:my-todo` → docs/review/YOUNGHYUN_TODO.md 한 파일**(관문·출처 요청·모형 기록·공시지가·금지어 예외에서 자동, 순서 미리보기 막음 → 다음 단계 → 나머지, verify 밖, 테스트가 커밋된 파일과 대조) — 보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만.
   화면 검사 `REVIEW_ONLY=p61` → docs/review/MASSING_P61.md·docs/screens/p61/.
+- (P62, D236~D238, 지시 docs/plan/briefs/P62.md) **역까지 걷는 시간 = 직선 거리 ÷ 분당 80m 올림(우회 계수 없음, src/config/station.ts `WALK_M_PER_MIN`·`walkMinutes` 한 곳)**, 가까운 역 최대 2곳(서로 다른 역·같은 이름 한 역),
+  2 km(`TRANSIT_MAX_M`) 밖은 "가까운 역 2 km 밖". 기준점은 "역 가까움" 칩과 같은 단지 대표점(complex-points.json — 첫 역 = 칩의 역·m, build:station이 다르면 실패, 931곳 테스트), 역 쪽은 역 대표점(출입구 자료 없음).
+  `build:station`이 public/data/gangnam/complex-transit.json도 만든다(칩 판정 파일과 따로 — 단지 카드를 열 때 한 번 받음, 첫 화면 요청 0). 카드 기본 숫자 바로 아래 접힌 '가까운 역'
+  (components/transit/TransitSection — 머리 "대치역 · 직선 362m · 걸어서 약 5분(직선 기준)", 펼치면 둘째 역·노선·"직선 거리로 어림한 시간이에요. 실제 걷는 길은 더 멀 수 있어요."), 머리 요약은 글만(역 이름도 글자 예산에 듦 — 요약 칸 안 요소는 가로 넘침으로 재어짐),
+  카드 200자를 넘으면 7단계 줄이기(머리에서 거리 숫자 뺌). 판정·충족률·목적별 순서에 쓰지 않음. MCP get_complex `facts_for_ai.transit`(숫자 그대로 + 도구 설명 "실제 경로 시간으로 단정하지 마세요").
+  카드 글자 줄이기는 펼친 섹션을 카드 몸통 안에서만 찾는다(흐름 카드 ① 패널 자체가 펼친 상태라 전에는 줄이기가 돌지 않았다).
+  **위치 없는 단지(appLayer.noLocation, 69곳 — 디아크리온강남 PNU 없음·강남블루지움 율현동 필지 not_found 포함)는 검색 "지도에서 보기"·focusComplex가 범위·지도 이동 없이 카드만 연다**
+  (`appPointFor(points, sel, noLocation)` 카드용 점 lon·lat NaN — 지도 쪽 호출은 noLocation을 넘기지 않음), 카드에 "지도 위치를 아직 확인하지 못했어요"·가까운 역/위치·필지 "위치 확인 전".
+  tests/p33-flaky가 `skipIf` 바로 위 "skip 까닭:"·"다시 켜는 조건" 주석을 요구한다(건너뛴 테스트 1개 = review:terms 보고서 쓰기). 화면 검사 `REVIEW_ONLY=p62` → docs/review/TRANSIT_P62.md·docs/screens/p62/.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1171,6 +1180,7 @@ docs/mockups/              목업 PNG (S01~S12, S11 없음)
 | `npm run build:buildings`           | P34 GIS건물통합정보 AL 파일 → gangnam/buildings/<bjd>.geojson(git 제외·배포 안 함)·derived/gis-building-attrs.json, 동별 gzip 표·높이 근거 비율·단지 연결률 출력 |
 | `npm run build:areas`               | P44 거래 매칭 파일·K-apt 기본 정보 캐시·complexes.json·complex-units.json → gangnam/complex-areas.json(네트워크 없음, 실행 시각 없음 — 같은 입력이면 같은 sha256). 맞춰 볼 숫자 4가지가 다르거나 gzip 40KB 넘으면 쓰지 않고 exit 1. `fetch:gangnam` 맨 끝에 붙어 있다 |
 | `npm run build:station`             | P47 원본 지도 지하철역 점 + 단지 위치(S13과 같은 joinComplexes) → gangnam/complex-station.json(직선거리·역 대표점, 네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동). 결과 표(단지 수·거리·기준별 안 단지 수·강남구 밖 역), `-- --border`면 가장 가까운 역이 강남구 밖인 단지 목록 |
+| (P62) `build:station`              | 위 줄에 더해 public/data/gangnam/complex-transit.json(가까운 역 2곳·직선 m·걷는 분, 첫 역이 칩과 다르면 실패)과 걷는 시간 분포 표를 함께 출력 |
 | `npm run build:points`              | P50 단지 대표점(S13 지도와 같은 joinComplexes) → gangnam/complex-points.json(네트워크 없음, 실행 시각 없음, predev·prebuild에서 자동 — build:station 앞) |
 | `npm run build:footprints`          | P50 동별 건물 파일 + complex-buildings.json → gangnam/complex-footprints.json(단지별 건물 윤곽, 합치지 않음, 네트워크 없음, gzip 400KB 이하). 건물 파일이 바뀔 때만 손으로. `-- --survey`면 단순화 실험 표 |
 | `npm run fetch:parcels`             | P50 브이월드 연속지적도 필지 다각형(VWORLD_API_KEY·VWORLD_DOMAIN, **영현 PC에서만**, 영현 승인 11-25) → data-src/raw/parcels/(git 제외 캐시, 있는 PNU는 다시 안 받음). PNU 하나로 먼저 시험, 키·도메인 문제면 멈춤 |
@@ -1444,7 +1454,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P59F P59 마무리(브이월드 진단 — 점검 중·배경 실패 한 줄·결정 충돌 정리·화면 테스트 .tsx·계획 v5.3 기록)** ← 완료(2026-11-27, 결정 D221~D224, H-61 예약)
 - **P60 계획 모형 기초 + 은마 시범(형식·변환·검사·도우미·화면, 은마 29동, MCP plan_massing, 런북, H-61)** ← 완료(2026-11-27, 결정 D225~D233)
 - **P61-1 은마 보강(저층부·동 번호 문구) + 모아타운 고시 15쪽 확인(그림 없음) + 계획 단계 필드 + 영현 할 일 묶음** ← 완료(2026-11-28, 결정 D234·D235)
-- 다음(docs/plan/PLAN_v5.3.md): P61-2 도곡개포한신·한양7차 계획 모형(영현 자료가 온 뒤 — 시작 조건 `_sources/<id>/site-plan.png` + 도곡 구역 도형, YOUNGHYUN_TODO "다음 단계") → P62(선택) 역까지 걷는 시간·경매·위치 없는 두 단지
+- **P62 역까지 걷는 시간 + 위치 없는 두 단지 카드 + 경매 링크만 확인(P61-2는 영현 자료 대기로 건너뜀)** ← 완료(2026-11-28, 결정 D236~D238)
+- 다음(docs/plan/PLAN_v5.3.md): P61-2 도곡개포한신·한양7차 계획 모형(영현 자료가 온 뒤 — 시작 조건 `_sources/<id>/site-plan.png` + 도곡 구역 도형, YOUNGHYUN_TODO "다음 단계") · P63 공개 준비(시작 조건: 막는 관문 0, K1 해소)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
@@ -2370,3 +2381,12 @@ bundleVersion 29815912a72c → d5098d2e921d. 관문 H-61(massing_confirmed, chec
 커밋 ③: 모아타운 고시 15쪽을 pdfjs-dist 6.5.438 + @napi-rs/canvas 1.2.0(이미 설치)으로 200dpi 그림 → **P60에서 비어 보인 것은 JBIG2 그림을 못 푼 탓**(`wasmUrl` 주면 풀림). "건축물 배치" 칸은 1·2구역·필지 1~12·주차장·건축한계선뿐, 동 배치 없음 → 모형 안 만듦, MEDIA_TODO "고시 15쪽 그림 없음(2026-11-28 확인)".
 확인: 테스트 459파일(1 건너뜀)/3,750(1 건너뜀), 새 파일 4개 30번 반복 실패 0, verify 185.5·191.2·186.1초(평균 187.6, 부하 1.1~1.5코어), review:screens 699단계 0·0, size:compare 첫 화면 내용 같음,
 check:massing 통과(경고 0), check:release --preview 7/23 그대로, MCP bundleVersion d5098d2e921d → ffe3129dba9b(①) → 9a22b6752c37(②). 편집 규칙: 저장소 파일 위반 0(scratchpad 스크립트 sed 1회는 훅이 막음 → Write로).
+
+**2026-11-28 · P62** — 역까지 걷는 시간 + 위치 없는 두 단지 + 경매 정리. 지시 docs/plan/briefs/P62.md. 시작 414cbbb(네 브랜치 같음, 작업 트리 깨끗), 관문 변화 없음.
+0-1: 건너뛴 테스트 1개 = tests/review-terms.test.tsx(P20 bd3d4f8, `npm run review:terms`의 TERMS.md 쓰기 — 까닭 타당) → 까닭·다시 켜는 조건 주석, p8-gosi skipIf도 주석, tests/p33-flaky가 주석 없는 skipIf를 막음.
+0-2: _sources에 도곡개포한신·한양7차 없음 → P61-2 건너뜀(영현 자료 대기). 커밋 ② 0a7db32: 걷는 시간(D236·D237) — 역 31곳 역 대표점(출입구 없음)·칩과 같은 단지 대표점·분당 80m 올림,
+complex-transit.json 198.6KB · gzip 13.6KB(칩 파일과 따로, 카드를 열 때), 분포(첫 역) 5분 이하 388 · 5~10분 400 · 10분 초과 68 · 2 km 밖 6 · 위치 없음 69, 은마 "대치역 · 직선 362m · 걸어서 약 5분(직선 기준)"(둘째 학여울 465m·6분),
+931곳 칩 대조, MCP transit, 흐름 카드 줄이기 고침(펼친 섹션은 카드 몸통 안에서만). 커밋 ③: 두 단지(D238) — 디아크리온강남 PNU 없음·강남블루지움 율현동 필지 not_found로 저장소 자료에 위치 없음 →
+검색·focusComplex가 카드만(지도 이동 없음, "지도 위치를 아직 확인하지 못했어요"·"위치 확인 전"), 경매 = H-58(계획서 "H-56") 링크만·코드 0 확인, 카드 요약은 글만(전체 화면 검사 1회차 P28 18건·P33 1건 가로 넘침을 찾아 고침)·7단계 짧은 머리 "대치역 · 약 5분(직선)"(원정 투자자 은마 201 → 200 안).
+확인: 테스트 463파일/3,766(1 건너뜀), 새 파일 30번 반복 실패 0, verify 186.4·186.9·186.4초(1회차 묶음 해시 갱신 전 실패 → build:mcp 뒤 3번 통과, 그 전 한 번 p59f-decisions가 부하 아래 한 번 실패 — 혼자 30번 0),
+review:screens 703단계 0·0, size:compare 첫 화면 내용 같음(+0바이트), 끌기 줌 13·15 16.68ms, bundleVersion 9a22b6752c37 → d127f9eccea1(②) → 03c6a0459475(③). 편집 규칙 위반 0(훅이 셸 sed 1회를 막음 — 대상 /dev/null).

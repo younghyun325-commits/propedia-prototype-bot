@@ -28,7 +28,9 @@ describe('P62 가까운 역 한 줄', () => {
   it('은마: 머리 한 줄 · 펼치면 두 역·노선·고정 설명 · 받기 한 번', async () => {
     render(<TransitSection complexId={EUNMA} hasLocation />);
     await waitFor(() => expect(screen.getByTestId('transit-line').dataset.transit).toBe('ok'));
-    expect(screen.getByTestId('transit-line').textContent).toBe('대치역 · 직선 362m · 걸어서 약 5분(직선 기준)');
+    expect(screen.getByTestId('dash-sec-transit-summary').textContent).toBe('대치역 · 직선 362m · 걸어서 약 5분(직선 기준)');
+    // 머리 요약 칸 안에는 요소를 두지 않는다(말줄임으로 잘린 요소가 창 밖으로 재어짐 — P49 규칙)
+    expect(screen.getByTestId('dash-sec-transit-summary').children).toHaveLength(0);
     fireEvent.click(screen.getByTestId('dash-sec-transit-head'));
     const items = screen.getAllByTestId('transit-station');
     expect(items.map((i) => i.textContent)).toEqual(['대치역 · 직선 362m · 걸어서 약 5분(직선 기준)노선 3호선', '학여울역 · 직선 465m · 걸어서 약 6분(직선 기준)노선 3호선']);
@@ -39,7 +41,7 @@ describe('P62 가까운 역 한 줄', () => {
   it('7단계 줄이기: 머리에서 거리 숫자를 빼고 이름·분만', async () => {
     render(<TransitSection complexId={EUNMA} hasLocation short />);
     await waitFor(() => expect(screen.getByTestId('transit-line').dataset.transit).toBe('ok'));
-    expect(screen.getByTestId('transit-line').textContent).toBe('대치역 · 걸어서 약 5분(직선 기준)');
+    expect(screen.getByTestId('dash-sec-transit-summary').textContent).toBe('대치역 · 약 5분(직선)');
   });
   it('2 km 밖 · 한 곳만 · 위치 없음', async () => {
     render(<TransitSection complexId={BEYOND} hasLocation />);

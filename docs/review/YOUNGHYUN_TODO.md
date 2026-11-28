@@ -22,7 +22,7 @@
 | 8 | 한양7차아파트 재건축 배치도(조합 공개 배치도·조감도) | P61-2 계획 모형 시작 조건(_sources/apgujeong-6-1-hanyang7/site-plan.png) | data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/(git 제외) · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 10분 |
 | 9 | 도곡개포한신 재건축 구역 도형과 배치도(조합 공개 배치도·조감도) | P61-2 계획 모형 시작 조건(_sources/dogok-gaepo-hanshin/site-plan.png + 구역 도형) | data-src/manual/massing/_sources/dogok-gaepo-hanshin/(git 제외) · data-src/future/geometry/dogok-gaepo-hanshin.geojson · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 30분 |
 
-## 나머지 7건
+## 나머지 8건
 
 | 순서 | 할 일 | 왜 필요한지(막는 관문) | 어디서 | 끝나면 할 것 | 걸리는 시간 |
 |---|---|---|---|---|---|
@@ -31,5 +31,6 @@
 | 12 | daechi-eunma 고해상도 배치도(동 번호 29동 읽기용, 선택) | 막지 않음 — 지금은 "동 번호 확인 전"으로 보임 | data-src/manual/massing/_sources/daechi-eunma/(git 제외) | Claude에게 → 동마다 label | 약 10분 |
 | 13 | 서울특별시고시 제2025-655호 원문 주소 | 막지 않음 — 카드·MCP 출처가 링크 없이 제목만 | data-src/manual/massing/daechi-eunma.yaml sources(notice_table) · data-src/manual/gosi-inbox.yaml url | 주소를 Claude에게 → url 채우고 build:massing | 약 5분 |
 | 14 | 대표 지번 자료가 일찍 끝나는 23곳 — 대표 지번을 고칠지 정하기 | 막지 않음 — 카드에 "n년까지예요" 한 줄(D217) | docs/review/LAND_PRICE_TODO.md(`npm run list:land-price-gaps`) · data-src/complex-pnu-overrides.yaml | 정한 것을 Claude에게 | 약 20분 |
-| 15 | 위치·대표 필지가 없는 2곳(강남블루지움 · 디아크리온강남 아파트) — 대표 지번 정하기 | 막지 않음 — 지도·카드에서 열 길이 없음 | data-src/complex-pnu-overrides.yaml · docs/review/LAND_PRICE_TODO.md | 정한 PNU를 Claude에게 | 약 10분 |
-| 16 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |
+| 15 | 두 단지 위치 자료: 위치·대표 필지가 없는 2곳(강남블루지움 · 디아크리온강남 아파트) — 대표 지번(PNU) 또는 새 GIS건물통합정보 파일 | 막지 않음 — 지금은 검색에서 카드만 열리고 지도 점·걷는 시간·주변 사업은 "위치 확인 전"(D238) | data-src/complex-pnu-overrides.yaml(디아크리온강남 자곡동 지번) · 새 GIS건물통합정보 AL 파일(강남블루지움) · docs/review/LAND_PRICE_TODO.md | 정한 PNU·파일을 Claude에게 → build:gangnam·build:points | 약 10분 |
+| 16 | H-58 경매 정보 쓰는 방법(지금 기본값: 법원경매정보 링크만) — 제휴·이용 조건 검토는 선택 | 막지 않음(기록만, 계획서 v5.2의 "H-56") | docs/review/GATES.md H-58 · 법원경매정보(courtauction.go.kr) 이용 조건 | 정하지 않으면 링크만 그대로 | 약 15분 |
+| 17 | 공시지가 원본 zip 37개 삭제(H-60 확인 뒤) | 막지 않음 — 저장소 밖 원본(git 제외) 정리 | data-src/raw/land-price/ | 없음(다시 받으려면 `npm run fetch:land-price`) | 약 1분 |

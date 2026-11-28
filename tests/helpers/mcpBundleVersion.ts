@@ -41,4 +41,6 @@ export const MCP_BUNDLE_VERSION_P61A = 'ffe3129dba9b';
 /** P61-1 커밋 ②(묶음에 들어가는 future/model.ts에 동 이름 규칙 — 도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_P61B = '9a22b6752c37';
 /** P62 커밋 ②(get_complex facts_for_ai.transit — 가까운 역 2곳·직선 m·걷는 분 · 도구 설명 한 문장 · complex-transit.json 읽음) */
-export const MCP_BUNDLE_VERSION = 'd127f9eccea1';
+export const MCP_BUNDLE_VERSION_P62B = 'd127f9eccea1';
+/** P62 커밋 ③(묶음에 들어가는 config/station.ts에 카드 줄임 문구 한 줄 — 도구 동작 같음) */
+export const MCP_BUNDLE_VERSION = '03c6a0459475';

@@ -36,6 +36,8 @@ export const TRANSIT_COPY = {
   /** 한 줄: "대치역 · 직선 420m · 걸어서 약 6분(직선 기준)" — 역 이름은 고유명사(글자 예산 밖) */
   distance: (m: number) => `직선 ${m.toLocaleString('ko-KR')}m`,
   minutes: (min: number) => `걸어서 약 ${min}분(직선 기준)`,
+  /** 카드 글자 예산 7단계 줄임 머리(거리 숫자 빼고 짧게 — 펼친 곳은 위 두 글 그대로) */
+  minutesShort: (min: number) => `약 ${min}분(직선)`,
   beyond: '가까운 역 2 km 밖',
   secondBeyond: '다른 역은 2 km 밖이에요.',
   note: '직선 거리로 어림한 시간이에요. 실제 걷는 길은 더 멀 수 있어요.',

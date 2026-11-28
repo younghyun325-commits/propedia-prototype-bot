@@ -90,8 +90,10 @@ function PlannedProject({ p }: { p: { lon: number; lat: number } }) {
  */
 function DashComplexBody({ sel, origin }: { sel: { kind: string; id: string }; origin: boolean }) {
   const points = useAppLayer((s) => s.points)
+  const noLocation = useAppLayer((s) => s.noLocation)
   const card = useAppLayer((s) => s.card)
-  const p = appPointFor(points, sel)
+  // P62 D238 위치 없는 단지도 카드는 연다(지도 이동·주변 사업은 없음)
+  const p = appPointFor(points, sel, noLocation)
   const favKey = p ? `${p.assetType === 'officetel' ? 'officetel' : 'complex'}:${p.complexId}` : ''
   const isFav = useAnalysisStore((s) => !!favKey && s.favorites.some((f) => f.key === favKey))
   if (p && isFav) {
@@ -577,8 +579,9 @@ function InfraSelected({ kind, fid }: { kind: 'school' | 'station' | 'bus' | 'po
 /** P13: 이 앱 카드(추정 시세 범위·등급·전세가율·필요한 내 돈·관련 사업). 원본 단지 인스펙터 맨 위, 이 앱에만 있는 단지는 이것만 */
 function AppCard({ sel }: { sel: { kind: string; id: string } }) {
   const points = useAppLayer((s) => s.points)
+  const noLocation = useAppLayer((s) => s.noLocation)
   const card = useAppLayer((s) => s.card)
-  const p = appPointFor(points, sel)
+  const p = appPointFor(points, sel, noLocation)
   if (!p) return null
   return <div data-testid="app-card" className="border-b border-ink/10 p-4">{card(p)}</div>
 }
