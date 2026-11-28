@@ -9,8 +9,6 @@
 import { serverHeaders, upstreamHeaders } from './_lib/upstreamDiag.js';
 import { domainSourceHeaders, resolveVworldDomain } from './_lib/vworldDomain.js';
 import { createWmsHandler, WMS_CACHE_ERROR } from './_lib/wmsRelay.js';
-import { PROBE_TOKEN, runVworldProbe } from './_lib/vworldProbe.js';
-
 export const config = { runtime: 'nodejs' };
 
 const handler = createWmsHandler({
@@ -22,11 +20,6 @@ const handler = createWmsHandler({
 export async function GET(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url, 'http://localhost');
-    // P63-1 §1-3 임시 시험(끝나면 지움): 입력 없음·인스턴스마다 한 번만 부름·값 없는 표만
-    if (url.searchParams.get('probe') === PROBE_TOKEN) {
-      const p = await runVworldProbe(process.env);
-      return new Response(JSON.stringify(p), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...serverHeaders() } });
-    }
     const r = await handler.handle(url.searchParams);
     return new Response(r.body, { status: r.status, headers: r.headers });
   } catch {
