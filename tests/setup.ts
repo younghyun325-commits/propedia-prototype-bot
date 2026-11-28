@@ -1,3 +1,5 @@
+// P63-2 결정 C: 앱과 같은 zod jitless 설정으로 모든 테스트를 돌린다(검증 결과가 같음을 함께 확인)
+import '../src/lib/zodJitless';
 import '@testing-library/jest-dom/vitest';
 import { beforeAll } from 'vitest';
 
