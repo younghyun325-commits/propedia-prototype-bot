@@ -83,4 +83,4 @@ Vercel CLI: `npx vercel whoami` → "Logged out", 저장소에 `.vercel/` 연결
 
 **배포 보호**: 운영 프로젝트의 배포별 주소(`propedia-prototype-…-klowyh.vercel.app`)와 브랜치 주소(`…-git-<브랜치>-klowyh.vercel.app`)는 모두 **Vercel 로그인 보호**(302 → vercel.com/sso-api)다. 공개 주소 `propedia-prototype-mcp.vercel.app`만 열린다.
 
-**되돌리기(실행하지 않음)**: 직전 운영 배포 = 8da6ea5 `propedia-prototype-m3cgjn6ov-klowyh.vercel.app`(target production · Ready, `inspect` 확인, 별칭이 지금 배포로 옮겨 가 있어 Promote 대상). 절차는 [RELEASE_REHEARSAL.md](RELEASE_REHEARSAL.md) "되돌리는 방법".
+**되돌리기(실행하지 않음)**: 조사 때(운영 2f35cdd) 직전 운영 배포 = 8da6ea5 `propedia-prototype-m3cgjn6ov-klowyh.vercel.app`(target production · Ready, `inspect` 확인). P63-2c push 뒤에는 운영 716b925(`propedia-prototype-6lfjhrc8c-klowyh.vercel.app`), 되돌릴 대상 2f35cdd `propedia-prototype-h1zvo0euv-klowyh.vercel.app`(Ready). 절차는 [RELEASE_REHEARSAL.md](RELEASE_REHEARSAL.md) "되돌리는 방법".
