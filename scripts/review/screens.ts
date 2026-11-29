@@ -4497,7 +4497,11 @@ async function main(): Promise<void> {
       };
       const openLayers = async () => {
         if (!(await has('[data-testid="left-tab-layers"]')) && (await has('[data-testid="inspector-collapse"]'))) await click('[data-testid="inspector-collapse"]', 600);
-        await click('[data-testid="left-tab-layers"]', 600);
+        // P63-2b 자동 진행 중 수정: 390은 이제 창 폭 그대로(하단 시트) — 시트의 '레이어' 탭
+        if (await has('[data-testid="left-tab-layers"]')) await click('[data-testid="left-tab-layers"]', 600);
+        else await click('[data-testid="sheet-tab-layers"]', 600);
+        for (let t = 0; t < 20 && !(await has('[data-testid="layer-group-reference"]')); t++) await sleep(200);
+        await evalJs(`document.querySelector('[data-testid="layer-group-reference"]')?.scrollIntoView({ block: 'center' }); true`);
         if ((await evalJs<string | null>(`document.querySelector('[data-testid="layer-group-reference"]')?.getAttribute('aria-expanded') ?? null`)) === 'false')
           await click('[data-testid="layer-group-reference"] button', 400);
       };
@@ -6740,7 +6744,11 @@ async function main(): Promise<void> {
       const jump = (c: [number, number], z: number) => evalJs(`(() => { window.__propediaMap.jumpTo({ center: ${JSON.stringify(c)}, zoom: ${z} }); return true; })()`);
       const openLayers = async () => {
         if (!(await has('[data-testid="left-tab-layers"]')) && (await has('[data-testid="inspector-collapse"]'))) await click('[data-testid="inspector-collapse"]', 600);
-        await click('[data-testid="left-tab-layers"]', 600);
+        // P63-2b 자동 진행 중 수정: 390은 이제 창 폭 그대로(하단 시트) — 시트의 '레이어' 탭
+        if (await has('[data-testid="left-tab-layers"]')) await click('[data-testid="left-tab-layers"]', 600);
+        else await click('[data-testid="sheet-tab-layers"]', 600);
+        await waitFor('[data-testid="layer-group-reference"]', 4000);
+        await evalJs(`document.querySelector('[data-testid="layer-group-reference"]')?.scrollIntoView({ block: 'center' }); true`);
         if ((await evalJs<string | null>(`document.querySelector('[data-testid="layer-group-reference"]')?.getAttribute('aria-expanded') ?? null`)) === 'false')
           await click('[data-testid="layer-group-reference"] button', 400);
       };

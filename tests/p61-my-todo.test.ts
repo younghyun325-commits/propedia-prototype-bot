@@ -31,7 +31,9 @@ describe('P61-1 영현 할 일 묶음', () => {
     expect(pv.slice(0, 2)).toEqual(['H-07', 'H-12']);
     const first = rows[0]!.key;
     expect(first === 'disclaimer' || first === 'H-07').toBe(true);
-    expect(rows.filter((r) => r.group === 'next').map((r) => r.key).sort()).toEqual(['site-plan:apgujeong-6-1-hanyang7']);
+    // P63-AUTO §3 조건 5: 막는 CSP 미리보기 시험 전이면 Vercel 로그인 줄도 다음 단계에
+    const cspPassed = fs.readFileSync(path.join(process.cwd(), 'docs', 'review', 'CSP_ENFORCE.md'), 'utf8').includes('미리보기 시험 통과(');
+    expect(rows.filter((r) => r.group === 'next').map((r) => r.key).sort()).toEqual(['site-plan:apgujeong-6-1-hanyang7', ...(cspPassed ? [] : ['vercel-login'])]);
   });
   it('표 열 6개, 번호는 1부터 이어짐', () => {
     const md = myTodoMarkdown(rows);

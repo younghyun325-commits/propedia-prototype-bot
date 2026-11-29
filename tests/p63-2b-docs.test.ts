@@ -38,4 +38,13 @@ describe('P63-2b 브이월드 키 기록', () => {
     expect(remainingSummary(rows).join('\n')).toContain('신청 0개');
     expect(read('docs/review/YOUNGHYUN_TODO.md')).toContain('브이월드 운영키 신청 여부 결정');
   });
+  it('P63-AUTO: 미리보기 CSP 시험 전이면 Vercel 로그인 줄(다음 단계)과 요약 "그 밖" 줄, 통과하면 없음, 입력이 없으면 없음', () => {
+    const base: TodoInput = { previewGates: [], gateTimes: new Map(), humanOpen: new Set(), projects: [], massing: [], landPrice: null, pendingExceptions: [] };
+    const off = myTodoRows({ ...base, cspPreviewPassed: false });
+    expect(off.find((r) => r.key === 'vercel-login')?.group).toBe('next');
+    expect(remainingSummary(off).join('\n')).toContain('Vercel CLI 로그인');
+    expect(myTodoRows({ ...base, cspPreviewPassed: true }).some((r) => r.key === 'vercel-login')).toBe(false);
+    expect(myTodoRows(base).some((r) => r.key === 'vercel-login')).toBe(false);
+    expect(read('docs/review/YOUNGHYUN_TODO.md')).toContain('Vercel CLI 로그인');
+  });
 });

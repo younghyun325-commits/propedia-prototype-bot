@@ -110,6 +110,8 @@ export interface TodoInput {
   missingSources?: readonly { key: string; task: string; url: string; file: string }[];
   /** P63-1 §8-4: docs/review/PUBLIC_TEXT_P63.md 3절에 "영현 승인: YYYY-MM-DD"가 있는가(없으면 면책 문구 승인 줄을 미리보기 맨 앞에) */
   disclaimerApproved?: boolean;
+  /** P63-AUTO §3 조건 5: CSP_ENFORCE.md에 "미리보기 시험 통과"가 있는가(false면 Vercel 로그인 줄, 없으면(undefined) 줄 없음) */
+  cspPreviewPassed?: boolean;
 }
 
 /** PUBLIC_TEXT_P63.md 3절(## 3. ~ 다음 ## 전)에 "영현 승인: YYYY-MM-DD"가 있는가 */
@@ -286,6 +288,17 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       after: '승인하면 Claude가 approved_by·approved_on을 채움',
       time: '약 2분',
     });
+  // P63-AUTO §3 조건 5: 막는 CSP 미리보기 시험에는 Vercel CLI 로그인이 필요하다(Claude는 로그인하지 않음)
+  if (inp.cspPreviewPassed === false)
+    rows.push({
+      key: 'vercel-login',
+      group: 'next',
+      task: 'Vercel CLI 로그인과 이 폴더 연결(`npx vercel login` → `npx vercel link`, 프로젝트 propedia-prototype-mcp) — 막는 CSP 미리보기 시험용',
+      why: 'P63-3 시작 조건 5("미리보기 시험 통과")를 맞추려면 필요 — 관문을 다 닫아도 이것이 없으면 P63-3을 시작하지 않음',
+      where: '이 저장소 폴더의 터미널 · docs/review/RELEASE_RUNBOOK.md "지금 공개 가능 상태" · docs/review/CSP_ENFORCE.md',
+      after: 'Claude에게 알리면 임시 브랜치 미리보기로 막는 CSP 시험(P63-2b §2-3)',
+      time: '약 5분',
+    });
   // P63-2b §6 운영 키는 개발키(만료 2027-05-17) — 운영키로 바꿀지는 선택(공개를 막지 않음)
   rows.push({
     key: 'vworld-prod-key',
@@ -317,6 +330,8 @@ export function remainingSummary(rows: readonly TodoRow[]): string[] {
     `- 관문 ${gates.length}개(미리보기를 막는 영현 확인 칸)${ids(gates)}`,
     `- 결정 ${decisions.length}개${ids(decisions)}`,
     `- 신청 ${applications.length}개${ids(applications)}`,
+    // P63-AUTO §3: 관문 말고 P63-3 시작을 막는 것(조건 5 — 막는 CSP 미리보기 시험)
+    ...(rows.some((r) => r.key === 'vercel-login') ? ['- 그 밖 1개 — Vercel CLI 로그인·연결(막는 CSP 미리보기 시험, P63-3 시작 조건 5)'] : []),
   ];
 }
 
@@ -432,6 +447,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     pendingExceptions: WORDING_EXCEPTIONS.filter((e) => !wordingExceptionOk(e)).map((e) => e.text),
     missingSources: P61_2_SOURCES.filter((s) => !fs.existsSync(path.join(root, s.file))),
     disclaimerApproved: fs.existsSync(path.join(root, 'docs', 'review', 'PUBLIC_TEXT_P63.md')) ? disclaimerApprovedIn(read('docs', 'review', 'PUBLIC_TEXT_P63.md')) : false,
+    cspPreviewPassed: read('docs', 'review', 'CSP_ENFORCE.md').includes('미리보기 시험 통과('),
   };
 }
 
