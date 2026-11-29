@@ -68,6 +68,10 @@ function main(): void {
   if (base && fs.existsSync(base)) {
     const sc = run(`npm run size:compare -- "${base}" dist`);
     md.push(...strip(sc.out).split(/\r?\n/).filter((l) => /첫 화면|gzip|판정/.test(l)).map((l) => `- ${l.trim()}`), '');
+  } else if (fs.existsSync(path.join('docs', 'review', 'first-screen-baseline.json'))) {
+    // P63-2c §5(D262) 기준 dist가 없으면 기준선 파일과 비교
+    const sc = run('npm run size:compare -- --baseline dist');
+    md.push(...strip(sc.out).split(/\r?\n/).filter((l) => /기준선|첫 화면|gzip|판정/.test(l)).map((l) => `- ${l.trim()}`), '');
   } else md.push('- 기준 dist를 주지 않아 건너뜀(`-- --base <직전 운영 커밋을 빌드한 dist>`).', '');
 
   md.push('## 4. 공개 문구·보안 요약', '');
@@ -108,6 +112,19 @@ function main(): void {
   );
   if (arg('--previous')) md.push(`이전 운영 커밋: ${arg('--previous')}`, '');
   if (arg('--previous-deploy')) md.push(`이전 운영 커밋의 propedia-prototype-mcp 배포(성공, GitHub 상태 기록): ${arg('--previous-deploy')}`, '');
+  // P63-2c §2-1 Vercel CLI(`vercel ls`·`vercel inspect`, 읽기만)로 확인한 실제 배포 주소 — 실행은 영현이 직접
+  if (arg('--rollback-target')) {
+    md.push(
+      '**P63-2c §2-1 Vercel CLI 확인(읽기만 — `vercel ls -m githubCommitSha=…`·`vercel inspect`)**',
+      '',
+      `- 지금 운영 배포: ${arg('--current-deploy') ?? '(주지 않음)'}`,
+      `- 되돌릴 대상(이전 운영 커밋의 Production 배포, 상태 Ready): ${arg('--rollback-target')}`,
+      `- Vercel 화면: \`propedia-prototype-mcp\` → Deployments → 위 주소의 배포 → ⋯ → "Promote to Production"(Instant Rollback). **영현이 직접.**`,
+      `- CLI로 할 경우(영현이 직접 — Claude는 이 명령을 돌리지 않는다): \`npx vercel rollback ${arg('--rollback-target')}\``,
+      '- 되돌린 뒤 확인: 위 3의 명령 그대로(`x-propedia-build`가 이전 운영 커밋인지 · mcp:check-remote · basemap:check).',
+      '',
+    );
+  }
   const out = path.join(process.cwd(), 'docs', 'review', 'RELEASE_REHEARSAL.md');
   fs.writeFileSync(out, md.join('\n'));
   console.log(`release:rehearse: ${path.relative(process.cwd(), out)} (미리보기 ${p.summary})`);

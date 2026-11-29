@@ -45,7 +45,9 @@ const PASS_PURPOSE_JS = `new Promise((res) => { const c = document.querySelector
   c.click(); setTimeout(() => { document.querySelector('[data-testid="purpose-next"]')?.click(); setTimeout(() => res(true), 400); }, 100); })`;
 import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
+import { countBrowserRequest, formatVworldTotals, newVworldCounter, snapshotVworld, vworldStepRow, vworldTotals, type VworldStepRow } from './vworldCount';
 import { WMS_PROBE_BBOX } from '../../src/features/map/map/wmsLayers';
+import { DONG_FOLLOW } from '../../src/features/map/state/dongFollow';
 import { pickAreaSources } from '../../src/lib/areaSource';
 import { FIT_PATTERNS } from '../../src/config/fitPatterns';
 import { dongNameOf } from '../../src/domain/dongNames';
@@ -424,6 +426,10 @@ async function main(): Promise<void> {
   if (left.length || tmpGone) console.log(`이전 실행이 남긴 것 정리: 프로세스 ${left.length}개${left.length ? `(${left.map((x) => x.pid).join(', ')})` : ''}, 임시 프로필 ${tmpGone}개`);
   const failures: StepFailure[] = [];
   const timings: StepTiming[] = [];
+  // P63-2c §4 브이월드 요청 수: 브라우저 네트워크 이벤트에서 api.vworld.kr만(종류별) + 바꿔 끼운 응답 수 + 서버 함수(/api/wms·/api/parcel-at) 요청 수.
+  //     단계(장면)마다 늘어난 수를 남겨 실제로 불렀는지·바꿔 끼웠는지 표시한다(scripts/review/vworldCount.ts).
+  const vw = newVworldCounter();
+  const vwSteps: VworldStepRow[] = [];
   // P45 A(D105): 보고서 안 검사 실패도 실패로 센다(절마다 통과·실패 수 + 끝에 보고서 글 검사로 맞춰 봄)
   const tally = new CheckTally();
   // P63-1 결정 J: CSP(보고만) 위반 줄(실행 전체에서 모음)
@@ -494,6 +500,10 @@ async function main(): Promise<void> {
         .flatMap((h) => h.headers)
         .find((x) => x.key === 'Content-Security-Policy-Report-Only')?.value ?? "default-src 'self'";
     cdp!.onEvent = (method, params, sid) => {
+      if (method === 'Network.requestWillBeSent') {
+        countBrowserRequest(vw, String((params.request as { url?: string } | undefined)?.url ?? ''), origin);
+        return;
+      }
       // P63-1 결정 J: CSP(보고만) 위반 줄 모으기 — 브라우저가 Log 도메인으로 "Content Security Policy" 글을 낸다
       if (method === 'Log.entryAdded') {
         const t = String((params.entry as { text?: string } | undefined)?.text ?? '');
@@ -514,7 +524,8 @@ async function main(): Promise<void> {
               {
                 requestId: params.requestId,
                 responseCode: Number(params.responseStatusCode),
-                responseHeaders: [...headers, { name: 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY }],
+                // P63-2c §2-2 보충: REVIEW_CSP_ENFORCE=1이면 같은 값을 **막는** 헤더로 붙여 로컬에서 막는 CSP를 시험한다(운영·미리보기 시험을 대신하지 않음)
+                responseHeaders: [...headers, { name: process.env.REVIEW_CSP_ENFORCE === '1' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY }],
                 body: b.base64Encoded ? b.body : Buffer.from(b.body).toString('base64'),
               },
               sid,
@@ -537,6 +548,7 @@ async function main(): Promise<void> {
       }
       if (url.includes('/api/parcel-at')) {
         parcelFake.calls++;
+        if (parcelFake.mode !== 'off') vw.faked.parcel++;
         let q: URLSearchParams;
         try {
           q = new URL(url).searchParams;
@@ -572,6 +584,7 @@ async function main(): Promise<void> {
       if (url.includes('/api/map-config') || url.includes('api.vworld.kr/req/wmts')) {
         const tile = url.includes('api.vworld.kr');
         if (tile) basemapFake.tiles++;
+        if (tile && basemapFake.on) vw.faked.tile++;
         void (
           basemapFake.on
             ? cdp!.send(
@@ -627,6 +640,7 @@ async function main(): Promise<void> {
       const isProbe = q.get('bbox') === WMS_PROBE_BBOX;
       if (isProbe) wmsProbe.calls++;
       else wmsCalls.push(layer);
+      vw.faked.wms++;
       const fail = isProbe ? wmsProbe.mode === 'fail' : wmsFailLayers.has(layer);
       const body = fail ? Buffer.from(JSON.stringify({ reason: isProbe ? 'domain_not_registered' : 'upstream_error' })) : reviewWmsTile(layer);
       const answer = () =>
@@ -654,6 +668,8 @@ async function main(): Promise<void> {
       await cdp!.send('Page.enable', {}, sessionId);
       await cdp!.send('Runtime.enable', {}, sessionId);
       await cdp!.send('Log.enable', {}, sessionId);
+      // P63-2c §4 브이월드 요청 수(requestWillBeSent)
+      await cdp!.send('Network.enable', {}, sessionId);
       await cdp!.send(
         'Fetch.enable',
         {
@@ -676,7 +692,9 @@ async function main(): Promise<void> {
       const gen = ++liveGen;
       // P37 A-2 화면별 시간(성공·실패 모두 기록)
       const t0 = Date.now();
+      const vw0 = snapshotVworld(vw);
       const rec = (ok: boolean) => {
+        vwSteps.push(vworldStepRow(label, vw0, snapshotVworld(vw)));
         const phases = phaseByLabel.get(label);
         timings.push({ label, group: timingGroup(label), start: new Date(t0).toISOString(), ms: Date.now() - t0, ok, ...(phases ? { phases } : {}) });
       };
@@ -6179,7 +6197,21 @@ async function main(): Promise<void> {
         await sleep(600);
         // 오른쪽 위 지도 버튼 묶음(보기 시점·2D/3D·배경)에 구역이 가리지 않게 조금 왼쪽 아래로, 조금 멀리
         await evalJs(`(() => { const m = window.__propediaMap; m.panBy([150, -90], { duration: 0 }); m.jumpTo({ zoom: m.getZoom() - 0.3 }); return true; })()`);
-        await sleep(400);
+        // P63-2c §6 원인: 옮긴 가운데가 옆 동(논현동)에 들어가면 "지도 따라가기"(멈춘 뒤 0.8초, D249·D257)가 범위를 그 동으로 바꾸고,
+        //     그 동에서는 다른 동 사업 모형을 그리지 않는다(P13 동 강조). 측정이 따라가기 전·후 어느 쪽에 걸리느냐로 결과가 갈렸다(P63-2b·P63-2c 전체 실행 각 1번).
+        //     → 따라가기가 끝날 시간을 기다리고, 범위가 바뀌었으면 옮긴 것을 되돌려 고른 동 안에서 잰다(그 뒤 범위를 다시 확인).
+        await sleep(DONG_FOLLOW.settleMs + 500);
+        const scopeNow = () => evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('data-scope') ?? ''`);
+        if (want.building && (await scopeNow()) !== `dong:${want.building}`) {
+          console.log(`[P60 장면] 옮긴 가운데가 고른 동 밖이라 따라가기가 범위를 ${await scopeNow()}로 바꿈 → 옮기지 않고 다시 열기(${url})`);
+          await s('Page.navigate', { url: `${origin}${url}` });
+          const t3 = Date.now();
+          while (!(await evalJs<boolean>(`!!window.__propediaMap`)) && Date.now() - t3 < 30_000) await sleep(250);
+          await waitMapReady(want);
+          await evalJs(fitFixtureExpr(boundsOfZones([opts.bounds ?? zoneA])));
+          await sleep(DONG_FOLLOW.settleMs + 500);
+          if ((await scopeNow()) !== `dong:${want.building}`) throw new Error(`검사 장면의 지도 가운데가 고른 동 밖이에요(범위 ${await scopeNow()})`);
+        }
         await waitMapReady(want);
         // 모형 파일은 화면에 들어온 뒤 받는다 — 받을 때까지(최대 8초)
         const t2 = Date.now();
@@ -7287,7 +7319,11 @@ async function main(): Promise<void> {
               const t1 = Date.now();
               while (!(await shown()) && Date.now() - t1 < 12_000) await sleep(300);
             }
-            return (await shown()) ? [] : [`배경 실패 안내가 없음(타일 ${basemapFake.tiles}장)`];
+            if (await shown()) return [];
+            // P63-2c: 안 뜨는 까닭을 보려고 세션 닫힘 표시·배경 소스·안내 자리를 함께 적는다
+            const diag = await evalJs<string>(`(() => { const m = window.__propediaMap; const src = m ? Object.keys(m.getStyle()?.sources ?? {}).filter((k) => /base|vworld|wmts/i.test(k)).join('+') : '?';
+              return '세션 닫힘 ' + (sessionStorage.getItem('propedia-basemap-notice-closed') ?? '없음') + ' · 배경 소스 ' + (src || '없음') + ' · 안내 요소 ' + document.querySelectorAll('[data-testid*="basemap-notice"]').length; })()`);
+            return [`배경 실패 안내가 없음(타일 ${basemapFake.tiles}장 · ${diag})`];
           },
         },
       ];
@@ -7757,7 +7793,7 @@ async function main(): Promise<void> {
     // P63-1 결정 J: CSP(보고만) 위반 — 같은 글은 한 번만 적는다(docs/review/CSP_P63_1.md)
     {
       const uniq = [...new Set(cspViolations)];
-      console.log(`CSP 위반(보고만) ${cspViolations.length}건 · 서로 다른 글 ${uniq.length}개`);
+      console.log(`CSP 위반(${process.env.REVIEW_CSP_ENFORCE === '1' ? '막는 헤더 — REVIEW_CSP_ENFORCE=1' : '보고만'}) ${cspViolations.length}건 · 서로 다른 글 ${uniq.length}개`);
       writeReport(
         path.join(ROOT, 'docs', 'review', 'CSP_P63_1.md'),
         [
@@ -7772,6 +7808,19 @@ async function main(): Promise<void> {
         ].join('\n'),
         mode,
       );
+    }
+    // P63-2c §4 브이월드 요청 수(실행 끝 한 줄 + 장면별 표 docs/review/vworld-requests.json — git 제외, screens-timing.json처럼 실행마다 바뀜)
+    {
+      const sumVw = vworldTotals(vwSteps);
+      console.log(formatVworldTotals(sumVw, capture.baseUrl ? 'remote' : 'local'));
+      try {
+        fs.writeFileSync(
+          path.join(ROOT, 'docs', 'review', 'vworld-requests.json'),
+          `${JSON.stringify({ mode, target: capture.baseUrl ? 'remote' : 'local', totals: sumVw, steps: vwSteps }, null, 2)}\n`,
+        );
+      } catch (e) {
+        console.error(`브이월드 요청 표를 쓰지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
     reconcileFiles(tally, writtenReports(path.join(ROOT, 'docs', 'review'), mode, runStart));
     const sum = finalSummary(timings.length, failures.length, tally.failed, Date.now() - runStart);

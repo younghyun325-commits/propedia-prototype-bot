@@ -1,0 +1,58 @@
+{
+  "commit": "2f35cdd",
+  "decision": "D262",
+  "note": "옛 주소 판정(+652B)·좁은 창 클래스(+112B)를 받아들인 기준(P63-2c §5)",
+  "gzip": 113662,
+  "files": [
+    {
+      "name": "assets/chunk-6KYCQHYJ-HASH.js",
+      "gzip": 30082,
+      "sha256": "3658494e79bd14e2e872109b8150286cc56b32b6604d2f3680e915c286359555"
+    },
+    {
+      "name": "assets/glossaryIndexStore-HASH.js",
+      "gzip": 342,
+      "sha256": "733496dac821ee376b76dd524e57da62aa1b44ff8c7eb159817f4aeef9b6c938"
+    },
+    {
+      "name": "assets/index-HASH.js",
+      "gzip": 35901,
+      "sha256": "7ec5233277f38d06b02e4e4431ccb0381471296a258427847c9c82dcf5278b8d"
+    },
+    {
+      "name": "assets/jsx-runtime-HASH.js",
+      "gzip": 459,
+      "sha256": "5491d14755fa96c7250e4ae741ac399e3e7db5ed4944e903c4a49c9ce05a78a3"
+    },
+    {
+      "name": "assets/preload-helper-HASH.js",
+      "gzip": 828,
+      "sha256": "564eabb7e91110d437ceb9cb09dadea1e9bbbe5fcb5480b8d981c1a20d30f4fc"
+    },
+    {
+      "name": "assets/react-dom-HASH.js",
+      "gzip": 42429,
+      "sha256": "69fa55974673bf6bbb575eef56ace0651391d53ad16cc15a178e228adb9f3f84"
+    },
+    {
+      "name": "assets/react-HASH.js",
+      "gzip": 2572,
+      "sha256": "d73e910482a986a3a08f82a86a4ab0ab6c88f2bfc986e28784b7df82b4cb1e1b"
+    },
+    {
+      "name": "assets/react-HASH.js",
+      "gzip": 418,
+      "sha256": "69d1bd7fdd62103c1fe752c13e6cd58a3cf4e26bf8ee6b520ab07d9ee1c573b3"
+    },
+    {
+      "name": "assets/rolldown-runtime-HASH.js",
+      "gzip": 429,
+      "sha256": "548d1dbf321e7d2ae804fcc158b588706a7c52f8ca175de1490c6ccb4dbe55b7"
+    },
+    {
+      "name": "assets/settingsEmbed-HASH.js",
+      "gzip": 202,
+      "sha256": "48d76861c0aee2e3c101abca91306b723bda378cc7bbc1bdd8a0fe142d781cf0"
+    }
+  ]
+}

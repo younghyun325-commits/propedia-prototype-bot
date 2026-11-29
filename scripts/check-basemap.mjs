@@ -141,8 +141,37 @@ export async function checkBasemap(base, fetchFn = fetch) {
   // 6) P63-1 §1-4 필지 조회 1건(서버 함수 /api/parcel-at — WMS와 같은 브이월드 서버 요청)
   const parcel = await checkParcel(origin, fetchFn);
   rows.push(parcel);
-  return { rows, verdict: withServerTodo(verdict(origin, config, tile), wms, parcel), view3d: d3, wms, parcel };
+  return { rows, verdict: withServerTodo(verdict(origin, config, tile), wms, parcel), view3d: d3, wms, parcel, vworld: vworldRequestCount({ tileRequested: !!config?.configured, wms, parcel }) };
 }
+
+/**
+ * P63-2c §4 서버 함수 하나가 브이월드를 부른 횟수(응답 헤더로): CDN 적중(x-vercel-cache HIT·STALE)이면 0,
+ * 아니면 시도 헤더(x-propedia-upstream-attempts, 성공 때는 없을 수 있음) 값, 없으면 1.
+ */
+export function upstreamCountOf(headers) {
+  const cache = (headers.get('x-vercel-cache') ?? '').toUpperCase();
+  if (cache === 'HIT' || cache === 'STALE') return 0;
+  const a = Number(headers.get('x-propedia-upstream-attempts'));
+  return Number.isFinite(a) && a > 0 ? a : 1;
+}
+/** 필지 조회 1건이 연속지적도 말고 더 부르는 토지 정보 수(api/_lib/vworld.ts getLand: 토지이용계획 1 + 토지특성·개별공시지가 각 1~2 — 올해 값이 없으면 지난해) */
+export const PARCEL_LAND_CALLS = { min: 3, max: 5 };
+
+/**
+ * P63-2c §4 이 스크립트 한 번이 브이월드로 보낸 요청 수(타일은 이 스크립트가 직접, WMS·필지는 서버 함수가 대신).
+ * 거절 시험(400)은 서버가 브이월드를 부르지 않아 0.
+ */
+export function vworldRequestCount({ tileRequested, wms, parcel }) {
+  const wmsCalls = (wms ?? []).filter((w) => !w.reject).reduce((n, w) => n + (w.upstream ?? 0), 0);
+  const cad = parcel?.upstream ?? 0;
+  const land = cad > 0 ? PARCEL_LAND_CALLS : { min: 0, max: 0 };
+  const parcelMin = cad + land.min;
+  const parcelMax = cad + land.max;
+  const tile = tileRequested ? 1 : 0;
+  return { tile, wms: wmsCalls, parcelMin, parcelMax, totalMin: tile + wmsCalls + parcelMin, totalMax: tile + wmsCalls + parcelMax };
+}
+export const formatVworldCount = (c) =>
+  `브이월드 요청: 타일 ${c.tile}(이 스크립트가 직접) · WMS ${c.wms}(서버 함수, CDN 적중은 0) · 필지 ${c.parcelMin === c.parcelMax ? c.parcelMin : `${c.parcelMin}~${c.parcelMax}`}(서버 함수 — 연속지적도 + 토지 정보) · 합계 ${c.totalMin === c.totalMax ? c.totalMin : `${c.totalMin}~${c.totalMax}`}`;
 
 /** P63-1 §1-4 은마 일대 한 점(필지 조회 함수가 받는 lon·lat만) */
 export const PARCEL_CHECK_POINT = { lon: '127.0637', lat: '37.4992' };
@@ -158,7 +187,15 @@ export async function checkParcel(origin, fetchFn = fetch) {
       .filter(([, v]) => v)
       .map(([k, v]) => `${k}=${v}`)
       .join(' ');
-    return { step: '필지 조회', ok, detail: `HTTP ${r.status} · status=${st || '없음'}${diag ? ` · ${diag}` : ''}`, why: ok ? '' : '서버의 브이월드 필지 요청이 실패했어요', verdict: ok ? '통과' : '실패' };
+    return {
+      step: '필지 조회',
+      ok,
+      detail: `HTTP ${r.status} · status=${st || '없음'}${diag ? ` · ${diag}` : ''}`,
+      why: ok ? '' : '서버의 브이월드 필지 요청이 실패했어요',
+      verdict: ok ? '통과' : '실패',
+      // P63-2c §4: 필지 1건 = 연속지적도 1번 × 시도 수(+ 토지 정보 3~5번, 응답 헤더로는 셀 수 없어 PARCEL_LAND_CALLS 범위로)
+      upstream: upstreamCountOf(r.headers),
+    };
   } catch (e) {
     return { step: '필지 조회', ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/parcel-at에 닿지 못했어요', verdict: '실패' };
   }
@@ -235,7 +272,15 @@ export async function checkWms(origin, fetchFn = fetch) {
         .filter(([, v]) => v)
         .map(([k, v]) => `${k}=${v}`)
         .join(' ');
-      rows.push({ step: `WMS ${name}`, ok: c.verdict === '통과', detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict}${cache ? ` · ${cache}` : ''}${diag ? ` · ${diag}` : ''}`, why: c.why, verdict: c.verdict });
+      rows.push({
+        step: `WMS ${name}`,
+        ok: c.verdict === '통과',
+        detail: `HTTP ${r.status} · ${ct || 'Content-Type 없음'} · ${body.length}B · ${c.verdict}${cache ? ` · ${cache}` : ''}${diag ? ` · ${diag}` : ''}`,
+        why: c.why,
+        verdict: c.verdict,
+        // P63-2c §4 브이월드 요청 수: 서버가 브이월드를 부른 횟수(시도 헤더, 없으면 1) · CDN 적중이면 0
+        upstream: upstreamCountOf(r.headers),
+      });
     } catch (e) {
       rows.push({ step: `WMS ${name}`, ok: false, detail: String(e?.message ?? e).slice(0, 120), why: '/api/wms에 닿지 못했어요', verdict: '브이월드 오류' });
     }
@@ -311,7 +356,7 @@ if (invokedDirectly) {
     process.exit(2);
   }
   checkBasemap(base)
-    .then(({ rows, verdict: v, view3d, wms, parcel }) => {
+    .then(({ rows, verdict: v, view3d, wms, parcel, vworld }) => {
       console.log(`basemap:check ${base}\n`);
       console.log(formatTable(rows));
       console.log(`\n판정: ${v.text}`);
@@ -319,6 +364,7 @@ if (invokedDirectly) {
       console.log(`3D: ${view3d.ok ? view3d.detail.replace(/^HTTP \d+ · /, '') : `${view3d.hold ? '보류' : '실패'} — 건물 없이 3D · ${view3d.why}`} (배경 지도 판정과 따로)`);
       console.log(`WMS 3종(/api/wms): ${wms.filter((w) => !w.reject).map((w) => `${w.step.replace('WMS ', '')} ${w.verdict}`).join(' · ')} · 거절 시험 ${wms.filter((w) => w.reject && w.ok).length}/${wms.filter((w) => w.reject).length} (배경 지도 판정과 따로)`);
       console.log(`필지 조회: ${parcel.ok ? '통과' : '실패'} · ${parcel.detail}`);
+      console.log(formatVworldCount(vworld));
       process.exit(v.cause === '정상' && !v.serverFailed ? 0 : 1);
     })
     .catch((e) => {

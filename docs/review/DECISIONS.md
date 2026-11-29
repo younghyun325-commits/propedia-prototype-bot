@@ -2409,3 +2409,12 @@ verify는 시작할 때 헤드리스 Chrome(`--headless` + `--remote-debugging-p
 상단 바·지도 버튼·하단 시트 탭과 높이 점·색 기준 접기 칩·안내 닫기는 누름 칸 44×44px. 앱 파일 7개(DashboardShell·DashTopBar·DashTopBarExtras·MapControls·narrowWindow(새)·FitLegend·BottomSheet).
 900px 이상은 클래스에서 좁은 창 변형을 빼면 옛 클래스와 같고(tests/p63-2b-mobile), 1280 기준 화면 차이는 바꾸기 전 코드끼리 다른 자리(지도 그림·시각)와 같다.
 남긴 것(보고만): 카드 안 섹션 머리·별·스위치, 시트 손잡이(접힌 시트 88px 안에 들어가야 함), 지도 위 동 배지·라벨은 44px 미만이다. 옛 흐름 AppShell은 min-w-[900px] 그대로.
+
+## D262 첫 화면 크기 기준선 = 2f35cdd(옛 주소 판정 +652B · 좁은 창 클래스 +112B를 받아들임) (P63-2c §5)
+
+**상태: 확정(2026-11-29, 지시)**
+
+**내용**: P63-2b의 첫 화면 증가 +764바이트(gzip — D260 옛 주소 판정·canonical·안내 줄 +652, D261 셸·상단 바 좁은 창 클래스 +112)는 두 결정에 꼭 필요한 코드라 받아들이고,
+첫 화면 비교의 기준을 **2f35cdd**(앱 코드는 8da6ea5와 같음)로 옮긴다. 기준은 `docs/review/first-screen-baseline.json`(첫 화면 파일마다 해시를 정규화한 내용의 sha256·gzip, `npm run size:compare -- --write-baseline <커밋>`이 씀) 한 곳이고,
+`npm run size:compare -- --baseline [<dist>]`가 기준 dist를 다시 빌드하지 않고 이 파일과 비교한다. 판정 규칙은 D218 그대로(내용이 같으면 통과, 다르면 gzip 증가 0). `release:rehearse`는 `--base`를 주지 않으면 이 파일과 비교한다.
+옛 주소 프로젝트를 지우기로 정하면(VERCEL_PROJECTS.md 선택 ①) 옛 주소 판정 코드는 다음 지시에서 뺄 수 있다 — 그때 계획 문서 P64 후보에 적는다(P63-2c에서는 영현 결정 블록이 비어 있어 적지 않았고, 고르기 전에는 빼지 않음).
