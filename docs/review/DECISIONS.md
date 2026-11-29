@@ -2388,3 +2388,13 @@ zod는 처음 불릴 때 그 객체를 그대로 쓴다). 테스트 전체가 �
 **내용**: verify 부하 낮을 때 기준을 평균 약 200초로 바꾼다(P63-0 189.4초 → P63-1 198.9·201.9초, P63-2 191.9·202.8·211.6초 — 늘어난 것은 테스트 단계, P63-1·P63-2에 새 테스트 파일이 더해진 만큼). 10% 넘게(220초 넘게) 늘면 원인을 적는다.
 P63-1의 326.8초(화면 검사 직후)는 그때 떠 있던 브라우저 32개의 부하로 보았다. `review:screens`는 끝나면 미리보기 서버·Chrome을 프로세스 트리째 끄고(P33 A-2 — 이번에 p632 실행 뒤 남은 헤드리스 Chrome·미리보기 서버 0개 확인), 남는 것은 사람이 띄운 브라우저 창이다.
 verify는 시작할 때 헤드리스 Chrome(`--headless` + `--remote-debugging-port`)·미리보기 서버(vite preview)가 남아 있으면 한 줄 경고만 하고 끄지 않는다(`scripts/verify.ts countLeftovers`·`leftoverLine`).
+
+## D260 옛 주소: canonical 늘 · 옛 주소에만 noindex와 안내 한 줄 · 자동 이동 없음 (P63-2b §3, 결정 A)
+
+**상태: 확정(2026-11-29, 지시)**
+
+**내용**: 같은 앱이 옛 Vercel 주소 두 곳(`propedia-prototype-front.vercel.app`·`younghyun325-commits-propedia-proto.vercel.app`, 둘 다 b004f02·MCP 살아 있음)에서 열린다.
+모든 페이지에 `<link rel="canonical">` = 기준 주소(VITE_PUBLIC_ORIGIN → 없으면 운영 주소, `src/lib/hostMeta.ts` — 서버 DEFAULT_PUBLIC_ORIGIN과 같게 테스트로 고정) + 지금 경로(쿼리·해시 없음).
+접속한 호스트가 기준 주소와 다르고 `LEGACY_HOSTS` 목록에 있을 때만 `<meta name="robots" content="noindex">`와 맨 위 한 줄 "이 주소는 예전 주소예요. 새 주소에서 최신 정보를 보세요." [새 주소로 가기](같은 경로·쿼리·해시).
+미리보기·localhost·목록 밖 주소는 안내 없음. **자동 이동(리디렉션)은 하지 않는다** — 옛 주소에 연결된 MCP 사용자가 있을 수 있어 영현이 정한다(선택지는 VERCEL_PROJECTS.md).
+세 주소가 같은 저장소 main을 자동 배포하므로 다음 main push 때 옛 주소에도 반영된다.

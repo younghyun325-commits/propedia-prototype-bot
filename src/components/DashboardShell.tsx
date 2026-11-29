@@ -8,11 +8,13 @@ import DashTopBar from './DashTopBar';
 import RecoveryNotice from './RecoveryNotice';
 import DataErrorBanner from './DataErrorBanner';
 import SearchHotkey from './SearchHotkey';
+import LegacyHostNotice from './LegacyHostNotice';
 
 export default function DashboardShell() {
   const [retryKey, setRetryKey] = useState(0);
   return (
     <div className="flex h-screen min-w-[900px] flex-col bg-white font-sans text-ink" data-testid="dashboard-shell">
+      <LegacyHostNotice />
       <DashTopBar />
       <RecoveryNotice />
       <DataErrorBanner onRetry={() => setRetryKey((k) => k + 1)} />
