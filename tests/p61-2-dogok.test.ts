@@ -87,7 +87,7 @@ describe('P61-2 도곡개포한신 계획 모형', () => {
     const ix = JSON.parse(read('public', 'data', 'massing', 'index.json')) as MassingIndex;
     const e = ix.projects.find((p) => p.project === 'dogok-gaepo-hanshin')!;
     expect(e.floors_by_source).toEqual({ notice: 0, site_plan: 7, rendering_estimate: 3, unknown: 0 });
-    expect(e).toMatchObject({ building_count: 10, tower_count: 7, max_floors: 49, plan_stage: 'unknown', confirmed: false });
+    expect(e).toMatchObject({ building_count: 10, tower_count: 7, max_floors: 49, plan_stage: 'unknown', confirmed: false }); // 고정 의도: 도곡 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6
   });
 });
 
@@ -99,7 +99,7 @@ describe('P61-2 MCP plan_massing(도곡개포한신 단지)', () => {
   it('구역 안 단지 — 모형 있음·계획 단계 unknown·배치도 표기 7동, 좌표 없음', () => {
     const pm = (getComplex(DOGOK, data) as { facts_for_ai: FactsForAiOut }).facts_for_ai.plan_massing!;
     const e = pm.find((p) => p.project_id === 'dogok-gaepo-hanshin')!;
-    expect(e).toMatchObject({ available: true, lod: 1.5, plan_stage: 'unknown', tower_count: 7, max_floors: 49 });
+    expect(e).toMatchObject({ available: true, lod: 1.5, plan_stage: 'unknown', tower_count: 7, max_floors: 49 }); // 고정 의도: 도곡 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6
     expect(e.floors_by_source).toMatchObject({ site_plan: 7 });
     expect(JSON.stringify(e)).not.toMatch(/127\.0\d{4}/);
   });

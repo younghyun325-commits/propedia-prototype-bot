@@ -19,7 +19,7 @@ const targets = new Set((JSON.parse(fs.readFileSync(path.join(G, 'complex-buildi
 describe('P50 complex-footprints.json', () => {
   it('건물 이어진 단지 699(아파트 598 · 오피스텔 101) — P50 조사 B-1과 같음', () => {
     expect(f.counts).toMatchObject({ complexes: 699, apt: 598, officetel: 101 });
-    expect(f.features).toHaveLength(699);
+    expect(f.features).toHaveLength(699); // 고정 의도: build:footprints 결과 회귀 값 — HARDCODED_COUNTS.md §6
     expect(f.counts.buildings).toBe(f.features.reduce((s, x) => s + x.properties.buildings, 0));
   });
   it('gzip 400KB 이하', () => {

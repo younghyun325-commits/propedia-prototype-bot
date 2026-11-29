@@ -88,6 +88,42 @@ export function countNodeProcs(): { node: number; vite: number } | null {
   }
 }
 
+/**
+ * P63-2 §5-1 남은 화면 검사 프로세스: 헤드리스 Chrome(--headless + --remote-debugging-port)과 미리보기 서버(vite preview).
+ * review:screens가 끝난 뒤에도 남아 있으면 verify 시간이 늘어난다 — 알리기만 하고 끄지 않는다. 못 세면 null.
+ */
+export function countLeftovers(): { headlessChrome: number; previews: number } | null {
+  try {
+    if (process.platform === 'win32') {
+      const r = spawnSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          "$c = @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -match '--headless' -and $_.CommandLine -match '--remote-debugging-port' }); $v = @(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -match 'vite' -and $_.CommandLine -match 'preview' }); \"$($c.Count) $($v.Count)\"",
+        ],
+        { encoding: 'utf8' },
+      );
+      const m = /(\d+)\s+(\d+)/.exec(r.stdout ?? '');
+      return m ? { headlessChrome: Number(m[1]), previews: Number(m[2]) } : null;
+    }
+    const r = spawnSync('ps', ['-eo', 'args='], { encoding: 'utf8' });
+    const lines = (r.stdout ?? '').split('\n');
+    return {
+      headlessChrome: lines.filter((l) => /chrom/i.test(l) && l.includes('--headless') && l.includes('--remote-debugging-port')).length,
+      previews: lines.filter((l) => l.includes('vite') && l.includes('preview')).length,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** 남은 프로세스 경고 한 줄(없으면 null) */
+export function leftoverLine(c: { headlessChrome: number; previews: number } | null): string | null {
+  if (!c || (c.headlessChrome === 0 && c.previews === 0)) return null;
+  return `[verify] 경고: 남은 화면 검사 프로세스가 있어요 — 헤드리스 Chrome ${c.headlessChrome}개 · 미리보기 서버 ${c.previews}개. 시간이 늘 수 있어요(자동으로 끄지 않음 — 다 쓴 것이면 직접 끄세요).`;
+}
+
 async function sampleLoad(windowSec = LOAD_WINDOW_SEC): Promise<LoadSample> {
   const procs = countNodeProcs();
   const a = cpuSnapshot();
@@ -130,6 +166,8 @@ export function timingTable(rows: readonly { name: string; sec: number; ok: bool
 }
 
 async function main(): Promise<void> {
+  const left = leftoverLine(countLeftovers());
+  if (left) console.log(left);
   console.log(`[verify] 기기 부하를 ${LOAD_WINDOW_SEC}초 동안 재요(이 동안은 아무것도 돌리지 않음)`);
   const load = loadLine(await sampleLoad());
   console.log(`[verify] ${load}`);

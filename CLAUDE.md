@@ -924,6 +924,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **연차 배지("15년+")는 고른 단지만**, 범례 스위치 "준공 연차 모두 보기"(uiPrefs `ageBadgesAll`, 기본 끔, D251 — P34 E-3을 바꿈). **H-60은 SOURCE.json 한 곳**(`LAND_PRICE_VERIFIED`는 빌드 때 읽음, check:land-price가 checked_on·checked_by 영현 검사, D252 — D215를 바꿈).
   **등록 도우미 기본 confirmed: false**, `--confirmed`는 영현이 원문을 직접 확인했을 때만(**Claude는 쓰지 않는다**), confirmed_by 옛 표기 younghyun은 경고(D253). **CSP는 `Content-Security-Policy-Report-Only`로 보고만**(루트 vercel.json, `review:screens`가 같은 헤더를 붙여 위반을 docs/review/CSP_P63_1.md로, D254).
   화면 검사 `REVIEW_ONLY=p631` → docs/review/SCREEN_P63_1.md·docs/screens/p63-1/(필지 응답·WMS 시험은 실행기가 바꿔 끼움, `--base-url` 운영 캡처에서는 그대로 통과시킴).
+- (P63-2, D256~D259, 지시 docs/plan/briefs/P63-2.md) **면책 문구는 영현 승인 초안(docs/review/PUBLIC_TEXT_P63.md 3절, 2026-11-29) 문장 그대로, `src/lib/disclaimerCopy.ts` 한 곳**(다듬지 않음 — 바꾸려면 초안을 고치고 다시 승인, tests/p63-2-disclaimer가 글자 대조):
+  세무 문장은 목적별 규칙 끝 줄 첫 문장을 대신하고, 자료 기준일·어림값·세무 세 문장은 지도 아래 면책 줄의 접힌 "더 알아보기"(components/Disclaimer.tsx), "이 기기에만 저장"은 목적 카드 아래(PurposeCards)·"더 알려 주기" 안내 첫 문장. 초안 첫 문장은 기존 면책 줄과 겹쳐 넣지 않음. 목적 단계 글자 예산 180.
+  **계획 보기 중에도 지도 따라가기**(D257 — `followTarget`에 계획 보기 조건 없음). 재현 장면 `REVIEW_ONLY=p632`(은마·도곡 × 2D·3D × 다른 동 단지 누름·따라가기 — 돌아와도 모형 동 수 같음·3D 구역 안 지금 건물 숨김 그대로).
+  **zod jitless**(D258): `src/main.tsx` 첫 줄 `import './lib/zodJitless'` — zod 설정 객체 `globalThis.__zod_globalConfig.jitless = true`(zod를 첫 화면에 넣지 않음), 테스트도 같은 설정(tests/setup.ts). 'unsafe-eval' CSP 위반이 없어진다.
+  막는 CSP 값·바꾸는 법·되돌리는 법은 docs/review/CSP_ENFORCE.md(전환은 P63-3, vercel.json은 아직 Report-Only). verify는 시작할 때 남은 헤드리스 Chrome·미리보기 서버를 경고만(D259, 끄지 않음), 부하 낮을 때 기준 약 200초.
+  공개 준비 문서: docs/review/RELEASE_SCREENS.md(기준 화면 — `REVIEW_ONLY=p632`가 docs/screens/p63/에 1280·390·흑백) · POST_RELEASE_CHECK.md(공개 뒤 1시간·1일·1주) · VWORLD_KEY.md(개발키·운영키 판단 불가) · VERCEL_PROJECTS.md(H-12, 연결된 Vercel 프로젝트 4개·map-origin 늘 실패) · H06_KOGL4.md(H-06 공공누리 4유형 판단 자료).
+  YOUNGHYUN_TODO 맨 위 "공개까지 남은 것"(관문·결정·신청 수, myTodo.ts `remainingSummary`). 자료 결과 회귀 값 17줄은 `// 고정 의도` 표시(tests/p63-2-hardcoded, HARDCODED_COUNTS.md §6).
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1480,6 +1487,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P61-2 도곡개포한신 구역 도형·계획 모형 + 한양7차 점검 + 은마 고시 출처 + 두 단지 지번 조회(override 없음)** ← 완료(2026-11-28, 결정 D239~D241)
 - **P63-0 공개 준비 사전 작업(관문 확인표·배지 전수·문구·보안·하드코딩·리허설)** ← 완료(2026-11-28, 결정 D242~D244)
 - **P63-1 화면 문제 바로잡기(브이월드 서버 요청·필지 대체 경로·공식 참고·동 전환·3D·연차 배지) + 공개 전 정리(H-60 한 곳·도우미·관문 절·CSP 보고만·하드코딩 2차)** ← 완료(2026-11-29, 결정 D245~D255, K1 0건)
+- **P63-2 면책 문구 넣기 + 계획 보기 중 따라가기 다시 켬 + zod jitless·막는 CSP 준비 + 공개 준비 본작업(기준 화면·되돌리기·공개 뒤 점검·브이월드 키·Vercel 프로젝트·H-06 자료) + 정리** ← 완료(2026-11-29, 결정 D256~D259)
+- 다음: **P63-3 공개**(막는 관문 0 확인 → `check:release` 운영 통과 → CSP 차단 전환 → 공개 → 공개 뒤 1시간 점검) · P64 공개 뒤 점검(docs/review/POST_RELEASE_CHECK.md)
 - 다음(docs/plan/PLAN_v5.3.md): 한양7차 계획 모형(확정 고시·배치도가 온 뒤, YOUNGHYUN_TODO "다음 단계") · P63 공개 본작업(시작 조건: 막는 관문 0, K1 0건 유지, 면책 문구 반영, 공식 참고 레이어 판단)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
@@ -2439,3 +2448,14 @@ basemap:check K1만(WMS 3종 incorrect_key), 브이월드 요청 4회. 문서: A
 ⑦: H-60 SOURCE.json 한 곳(D252), 도우미 기본 false·`--confirmed`(D253). ⑧: H-12·H-52·H-53 절, 면책 문구 승인 없음 → YOUNGHYUN_TODO 맨 앞, CSP Report-Only(D254 — 앱 위반은 zod v4 Function('') 검사 한 종류, 화면 안 깨짐). ⑨: 하드코딩 2차(단지 수 9파일 `complexCounts`), D255 강남블루지움 그대로, 계획 문서.
 테스트 3,830 + 1 건너뜀(새 파일 7개 30번 실패 0), review:screens 전체 726단계 · 단계 예외 0 · 검사 실패 2(P60 → 고친 뒤 REVIEW_ONLY=p60·p631 0·0), size:compare 첫 화면 +52바이트(uiPrefs ageBadgesAll·엔트리), check:release --preview 7/23 그대로.
 verify 커밋 전 326.8초(부하 1.41코어, 브라우저 32개 떠 있음) — 189.4초보다 늘어 원인은 보고서에. 편집 규칙: 셸 sed 1번 시도가 훅에 막힘(대상 /dev/null), 저장소 파일 위반 0.
+
+**2026-11-29 · P63-2** — 면책 문구 + 계획 모형 동 바꾸기 + 막는 CSP 준비 + 공개 준비 본작업. 지시 docs/plan/briefs/P63-2.md. 시작 c20a05a(로컬 main만 670dc25라 fast-forward로 맞춤, 작업 트리 깨끗, 영현 관문 파일 변경 없음 — 커밋 ⓪ 없음).
+§0-2: basemap:check 실패 0(WMS 3/3·거절 3/3·필지 ok) → K1 0건 두 번째 확인, H-07은 영현 확인 칸이라 "영현이 닫으면 되는 상태"(GATES.md·gates/H-07.md). 중간에 영현 요청으로 한 번 멈췄다가(기억 파일 p63-2-resume) 이어서 했다.
+① 261a418: 승인 기록 두 줄, src/lib/disclaimerCopy.ts(초안 문장 그대로 — 세무는 목적별 규칙 끝 줄 첫 문장 대체, 기준일·어림값·세무는 면책 줄 "더 알아보기", "이 기기에만 저장"은 목적 카드 아래·"더 알려 주기" 첫 문장, 초안 첫 문장은 기존 면책 줄과 겹쳐 뺌), 목적 단계 글자 예산 140 → 180(D256),
+MCP 묶음 해시만 a25cafda9e0d → e31d2cb79e10(도구 결과 같음). ② 26e67d2: 계획 보기 중 따라가기 다시 켬(D257). 재현: 은마·도곡 × 2D·3D × 누름·따라가기 8가지 모두 돌아와도 모형 36·10동·3D 지금 건물 숨김 유지, P60 단독·전체 실행 모두 통과 —
+P63-1 실패 원인은 확정 못 함(그 보고서가 커밋되지 않았고 지금 재현 안 됨, P60 실패 문구에 소스·층·범위·보기를 남기게 함). ③ b4ef04a: zod jitless(main.tsx 첫 줄, `globalThis.__zod_globalConfig`, 테스트도 같은 설정, Function 생성 3 → 0, D258), 막는 CSP 값 docs/review/CSP_ENFORCE.md(전환 안 함).
+①②③ 운영 배포 b4ef04a: mcp:check-remote 14/14, basemap:check 실패 0, 운영 p632 68단계 CSP 위반 0(실패 3 = 저장된 필지 장면 — 운영은 실시간이 됨, 정상). 전체 review:screens 794단계 · 0 · 0(3,363.8초), 앱 CSP 위반 2,575 → 0(남은 2건은 file:// 겹쳐 보기 HTML — 실행기가 http 문서에만 헤더를 붙이게 고침).
+④⑤: 기준 화면 68장(docs/screens/p63/, RELEASE_SCREENS.md — 390은 대시보드 `min-w-[900px]` 설계라 900px 가로 스크롤이 원래 있음, 그보다 넓은 넘침만 문제로 셈), 되돌리기 절(이전 운영 c20a05a·배포 주소, 승격 시험은 Vercel 로그인이 없어 문서·상태 기록으로만), POST_RELEASE_CHECK.md,
+VWORLD_KEY.md(공식 공개 페이지에 개발키·운영키 안내가 없어 판단 불가), VERCEL_PROJECTS.md(프로젝트 4개 — propedia-prototype-front.vercel.app에 같은 앱이 다른 키로 공개, map-origin 늘 실패·로그는 로그인 필요), H06_KOGL4.md(공공누리 4유형 원문·변경 후보·광고·유료·B2B 기록 없음),
+verify 남은 헤드리스 Chrome·미리보기 서버 경고(D259 — 검사 뒤 0개 확인, 326.8초는 사람 브라우저 부하로 판단), 하드코딩 17줄 "고정 의도"(남은 수 0), YOUNGHYUN_TODO 맨 위 "공개까지 남은 것"(관문 7 · 결정 1 · 신청 0), PLAN_v5.3·STEP_INDEX P63-2·P63-3·P64.
+확인: 테스트 3,858 + 1 건너뜀(새 파일 30번 반복), verify 206.9·195.3·181.4초(평균 194.5, 부하 1.2~1.8코어), size:compare c20a05a 대비 내용 다름 3파일 · gzip −161B, 동 전환 429 → 270ms · 3D 첫 건물 1,349 → 1,093ms · 끌기 16.68ms 그대로, check:release --preview 7/23(모두 영현 관문). 편집 규칙: 셸 sed 1번이 훅에 막힘(scratchpad 파일), 저장소 파일 위반 0.

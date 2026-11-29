@@ -102,7 +102,7 @@ describe('P30 B-3 표본 10개(2026-11-20 실제 응답 기준으로 고정)', (
 describe('P30 B-4 목록 수', () => {
   it('아파트 PNU 749(complexes 702 ∪ 원본 지도 675), 오피스텔 218, 겹침 47', () => {
     expect(SETS.apartment.size).toBe(749);
-    expect(SETS.officetel.size).toBe(218);
+    expect(SETS.officetel.size).toBe(218); // 고정 의도: 서로 다른 오피스텔 PNU 수(단지 수와 우연히 같음, P30 조사) — HARDCODED_COUNTS.md §6
     expect([...SETS.officetel].filter((p) => SETS.apartment.has(p)).length).toBe(47);
   });
 });

@@ -2380,3 +2380,11 @@ MCP는 `purpose_view.note`·도구 설명에 이미 "세금·대출은 개인 �
 **내용**: 보고 전용 CSP의 앱 위반은 zod 4.6.7의 `new Function`(빠른 검사기·그 시험) 한 종류였다. 앱 엔트리 첫 줄 `src/lib/zodJitless.ts`가 zod 설정 객체 `globalThis.__zod_globalConfig`에 `jitless: true`만 켠다(zod를 첫 화면 묶음에 넣지 않으려고 `z.config` 대신 —
 zod는 처음 불릴 때 그 객체를 그대로 쓴다). 테스트 전체가 같은 설정으로 돌아 검증 결과가 같음을 확인(tests/setup.ts), jitless 없이 3번 만들던 Function이 0번(tests/p63-2-zod-jitless). 서버(MCP)는 CSP와 무관해 그대로.
 막는 `Content-Security-Policy` 값은 지금 보고 전용 값과 같고(키 이름만 바꿈) docs/review/CSP_ENFORCE.md에 허용 목록·까닭·바꾸는 법·되돌리는 법. vercel.json은 이번에 바꾸지 않는다.
+
+## D259 verify 기준선 약 200초 · 남은 화면 검사 프로세스는 알리기만 (P63-2 §5-1)
+
+**상태: 확정(2026-11-29)**
+
+**내용**: verify 부하 낮을 때 기준을 평균 약 200초로 바꾼다(P63-0 189.4초 → P63-1 198.9·201.9초, P63-2 191.9·202.8·211.6초 — 늘어난 것은 테스트 단계, P63-1·P63-2에 새 테스트 파일이 더해진 만큼). 10% 넘게(220초 넘게) 늘면 원인을 적는다.
+P63-1의 326.8초(화면 검사 직후)는 그때 떠 있던 브라우저 32개의 부하로 보았다. `review:screens`는 끝나면 미리보기 서버·Chrome을 프로세스 트리째 끄고(P33 A-2 — 이번에 p632 실행 뒤 남은 헤드리스 Chrome·미리보기 서버 0개 확인), 남는 것은 사람이 띄운 브라우저 창이다.
+verify는 시작할 때 헤드리스 Chrome(`--headless` + `--remote-debugging-port`)·미리보기 서버(vite preview)가 남아 있으면 한 줄 경고만 하고 끄지 않는다(`scripts/verify.ts countLeftovers`·`leftoverLine`).

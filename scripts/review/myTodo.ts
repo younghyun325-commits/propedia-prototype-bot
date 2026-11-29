@@ -38,9 +38,9 @@ export const NEXT_STEP_PROJECTS: readonly string[] = ['dogok-gaepo-hanshin', 'ap
 /** 관문별 할 일 글(관문 표에서 자동으로 고른 뒤 이 글을 붙인다. 없는 관문은 관문 제목·GATES.md) */
 export const GATE_TEXT: Readonly<Record<string, Pick<TodoRow, 'task' | 'where' | 'after'>>> = {
   'H-07': {
-    task: '브이월드 인증키의 서비스 URL에 운영 주소 등록 + Vercel 환경 변수 확인',
-    where: '브이월드(vworld.kr) 오픈API 인증키 관리 · Vercel 프로젝트 설정 · docs/review/GATES.md H-07',
-    after: '`npm run vworld:diag -- https://propedia-prototype-mcp.vercel.app` 결과를 Claude에게 → release-gates.yaml H-07 confirmed',
+    task: '브이월드 인증키의 서비스 URL에 운영 주소 등록 + Vercel 환경 변수 확인 — 2026-11-29 basemap:check WMS 3/3·필지 통과(K1 0건), **닫기만 하면 됨**(영현 확인 칸) · 키 종류(개발키·운영키)·만료일도 함께 확인',
+    where: '브이월드(vworld.kr) 오픈API 인증키 관리 · Vercel 프로젝트 설정 · docs/review/GATES.md H-07 · docs/review/VWORLD_KEY.md',
+    after: 'release-gates.yaml H-07 `status: confirmed`·`confirmed_on`·`confirmed_by: "영현"`(Claude에게 "H-07 확인"이라고 알려도 됨)',
   },
   'H-12': {
     task: '저장소·배포 연결 결정(vercel.json 반영 포함) 확인',
@@ -252,7 +252,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
         '결정 필요: H-06 서울시 참고 레이어 2종(도시계획사업 현황 OA-22712 · 의제처리구역 15082965)을 켤지 — 원문 이용 조건 "공공누리 4유형(출처표시·상업적 이용금지·변경금지)", 판단에 필요한 것: 사이트 성격(무료 정보 서비스인지), 광고·유료 기능·B2B 이용 계획 여부, 좌표 변환·강남구만 고르기가 "변경"인지',
       why: '정식 공개 전 필요(미리보기는 waived_preview) — 지금은 레이어 탭에 "이용 조건 확인 중이에요"',
       where:
-        'https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do · 공공데이터포털(data.go.kr)에서 "15082965 의제처리구역" 검색 · docs/review/GATES.md H-06 · src/config/features.ts refLayers',
+        '판단 자료 docs/review/H06_KOGL4.md(P63-2) · https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do · 공공데이터포털(data.go.kr)에서 "15082965 의제처리구역" 검색 · docs/review/GATES.md H-06 · src/config/features.ts refLayers',
       after: '켜기로 정하면 Claude에게 → FEATURES.refLayers true + 가공 없는 원본으로 다시 만들기(P26 B-3) / 빼기로 정하면 H-06 confirmed "빼고 배포"',
       time: '약 20분',
     });
@@ -292,12 +292,31 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
 
 const cell = (s: string) => s.replaceAll('|', '\\|');
 
+/**
+ * P63-2 §5-3 맨 위 "공개까지 남은 것" 요약: 관문 = 미리보기를 막는 관문 줄(H-nn), 결정 = "결정 필요"로 시작하는 줄, 신청 = 할 일에 "신청"이 든 줄(바깥 기관에 내는 것).
+ */
+export function remainingSummary(rows: readonly TodoRow[]): string[] {
+  const gates = rows.filter((r) => r.group === 'preview' && /^H-\d+$/.test(r.key));
+  const decisions = rows.filter((r) => r.task.startsWith('결정 필요'));
+  const applications = rows.filter((r) => r.task.includes('신청'));
+  const ids = (rs: readonly TodoRow[]) => (rs.length ? ` — ${rs.map((r) => (/^H-\d+$/.test(r.key) ? r.key : r.task.split(/[:(]/)[0]!.replace('결정 필요', '').trim() || r.key)).join(' · ')}` : '');
+  return [
+    '## 공개까지 남은 것',
+    '',
+    `- 관문 ${gates.length}개(미리보기를 막는 영현 확인 칸)${ids(gates)}`,
+    `- 결정 ${decisions.length}개${ids(decisions)}`,
+    `- 신청 ${applications.length}개${ids(applications)}`,
+  ];
+}
+
 export function myTodoMarkdown(rows: readonly TodoRow[]): string {
   const out = [
     '# 영현 할 일(YOUNGHYUN_TODO)',
     '',
     '`npm run list:my-todo`가 만든다(손으로 고치지 않음, 네트워크 없음). 관문(release-gates.yaml·GATES.md)·출처 요청(MEDIA_TODO.md)·모형 기록·공시지가·금지어 예외에서 자동으로 모은다(D235).',
     '보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만 적는다. 순서: 미리보기 공개를 막는 것 → 다음 단계 작업을 막는 것 → 나머지.',
+    '',
+    ...remainingSummary(rows),
     '',
   ];
   let n = 0;

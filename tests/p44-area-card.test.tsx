@@ -124,7 +124,7 @@ describe('P44 D-2 펼친 내용', () => {
     const more = within(body).getByTestId('area-info-more');
     expect(more.textContent).toBe('더 보기 (6)');
     fireEvent.click(more);
-    expect(within(body).getAllByTestId('area-row')).toHaveLength(13);
+    expect(within(body).getAllByTestId('area-row')).toHaveLength(13); // 고정 의도: build:areas 결과 회귀 값 — HARDCODED_COUNTS.md §6
     expect(within(body).queryByTestId('area-info-kapt')).toBeNull();
   });
 

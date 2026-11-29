@@ -252,7 +252,7 @@ describe('P14 B-3 브라우저 조합', () => {
         properties: { pnu: string; project_id: number; inclusion: string; inclusion_label: string };
       }[];
     };
-    expect(fc.features).toHaveLength(19);
+    expect(fc.features).toHaveLength(19); // 고정 의도: map:export 필지 표본 회귀 값 — HARDCODED_COUNTS.md §6
     for (const f of fc.features) {
       const inc = ctx.parcels[f.properties.pnu]?.included_projects.find(
         (p) => p.project_id === f.properties.project_id,

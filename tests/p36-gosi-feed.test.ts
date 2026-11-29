@@ -23,7 +23,7 @@ const base = mergeInboxIntoGosi(gosi, []).file;
 describe('P36 gosi.json에 등록함 고시 덧붙이기', () => {
   it('지금 gosi.json = 기존 10건 + 등록함 3건(P38 0-E)', () => {
     const orig = gosi.documents.filter((d) => d.origin !== 'inbox');
-    expect(orig).toHaveLength(10);
+    expect(orig).toHaveLength(10); // 고정 의도: 옮겨 온 고시 문서 10건(P8) 회귀 값 — HARDCODED_COUNTS.md §6
     expect(orig.map((d) => d.doc_id).sort()).toEqual(['D1', 'D10', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']);
     expect(orig.every((d) => d.origin === undefined && d.project_ids === undefined)).toBe(true);
     expect(gosi.documents.filter((d) => d.origin === 'inbox').map((d) => d.doc_id)).toEqual(['DI-seoul-2025-655', 'DI-gn-2026-80', 'DI-seoul-2026-169']);
@@ -62,7 +62,7 @@ describe('P36 gosi.json에 등록함 고시 덧붙이기', () => {
       { ...inbox[1]!, id: 'dup-b' },
     ];
     const r = mergeInboxIntoGosi(gosi, dup);
-    expect(r.file.documents).toHaveLength(11);
+    expect(r.file.documents).toHaveLength(11); // 고정 의도: 10건 + 시험 고시 1건 — HARDCODED_COUNTS.md §6
     expect(r.merge.duplicates.map((d) => [d.id, d.with])).toEqual([
       ['dup-a', existing.doc_id],
       ['dup-b', `등록함 ${inbox[1]!.id}`],

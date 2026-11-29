@@ -24,10 +24,10 @@ describe('P60-2 은마 계획 모형', () => {
     const probs = checkMassing(y, built, { zone, existing: [] });
     expect(probs).toEqual([]);
     const towers = y.buildings.filter((b) => b.part === 'tower');
-    expect(towers).toHaveLength(29);
+    expect(towers).toHaveLength(29); // 고정 의도: 은마 모형 기록(H-61 확인 대상) 회귀 값 — HARDCODED_COUNTS.md §6
     expect(y.buildings.filter((b) => b.part !== 'tower')).toHaveLength(7);
     expect(y.buildings.every((b) => b.floors_source === 'rendering_estimate' && b.floors <= 49 && b.floors_note)).toBe(true);
-    expect(towers.filter((b) => b.floors === 49)).toHaveLength(16);
+    expect(towers.filter((b) => b.floors === 49)).toHaveLength(16); // 고정 의도: 은마 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6
     expect(y.buildings.filter((b) => b.part !== 'tower').every((b) => b.floors <= 5 && (b.base_floors ?? 0) === 0)).toBe(true);
     expect(y.lod).toBe(1.5);
     expect(y.confirmed).toBe(false);
@@ -51,7 +51,7 @@ describe('P60-2 은마 계획 모형', () => {
     expect({ ...built.file, hide_existing: saved.hide_existing }).toEqual(saved);
     // 숨길 지금 건물 = 사람이 확인한 철거 목록 48동과 같음
     const demolish = new Set((JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json'), 'utf8')) as { projects: { id: string; demolish: string[] }[] }).projects.find((p) => p.id === 'daechi-eunma')!.demolish);
-    expect(saved.hide_existing).toHaveLength(48);
+    expect(saved.hide_existing).toHaveLength(48); // 고정 의도: 철거 목록 48과 같아야 하는 회귀 값 — HARDCODED_COUNTS.md §6
     expect(saved.hide_existing.every((id: string) => demolish.has(id))).toBe(true);
     const { gzipSync } = await import('node:zlib');
     expect(gzipSync(fs.readFileSync(f)).length).toBeLessThan(30 * 1024);

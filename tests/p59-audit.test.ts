@@ -62,7 +62,7 @@ describe('P59 3-H 공시지가 자료', () => {
   const s = json<LandPriceSource>('data-src/land-price/SOURCE.json');
   it('D217 대표 필지 자료가 2026 전에 끝나는 단지 23곳', () => {
     const ended = Object.values(f.complexes).filter((c) => c.rep_pnu && f.parcels[c.rep_pnu]?.length && f.parcels[c.rep_pnu]!.at(-1)!.year < f.source.year_to);
-    expect(ended).toHaveLength(23);
+    expect(ended).toHaveLength(23); // 고정 의도: 공시지가 받은 결과(D217) 회귀 값 — HARDCODED_COUNTS.md §6
   });
   it('연도별 거른 행 수: 앞뒤 해 평균에서 10% 넘게 튀는 해 없음(2020 공백 문제 재발 방지)', () => {
     const k = s.files.map((x) => x.rows_kept);

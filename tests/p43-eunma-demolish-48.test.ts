@@ -54,7 +54,7 @@ function evalHeight(expr: unknown, props: Record<string, unknown>): number {
 
 describe('P43 A-1 은마 철거 48동', () => {
   it('48동, 같은 건물 두 번 없음, 13개 모두 들어감', () => {
-    expect(y.demolish).toHaveLength(48);
+    expect(y.demolish).toHaveLength(48); // 고정 의도: 사람이 옮긴 은마 철거 목록(D90) 회귀 값 — HARDCODED_COUNTS.md §6
     expect(new Set(y.demolish).size).toBe(48);
     for (const id of SMALL13) expect(y.demolish, id).toContain(id);
   });

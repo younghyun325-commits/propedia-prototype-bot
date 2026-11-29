@@ -96,7 +96,7 @@ describe('P42d A-2 은마 후보 파일·사업 파일', () => {
     }
   });
   it('demolish는 모두 철거 제안(≥ 0.5) 안에 있다(P43 A-1: 35동 + 작은 건물 13개 = 48동)', () => {
-    expect(y.demolish).toHaveLength(48);
+    expect(y.demolish).toHaveLength(48); // 고정 의도: 사람이 옮긴 은마 철거 목록(D90) 회귀 값 — HARDCODED_COUNTS.md §6
     const sug = new Set(cand.candidates.filter((c) => c.suggest).map((c) => c.id));
     for (const id of y.demolish) expect(sug.has(id), id).toBe(true);
   });

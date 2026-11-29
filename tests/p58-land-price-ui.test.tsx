@@ -57,7 +57,7 @@ describe('P58 단지 카드 섹션', () => {
     expect(screen.getByTestId('land-price-latest').textContent).toBe('최근 값 24,420,000원/㎡ (2026년 1월 1일 기준)');
     expect(screen.getByTestId('land-price-chart').querySelector('svg')!.getAttribute('role')).toBe('img');
     const rows = screen.getAllByTestId('land-price-row');
-    expect(rows).toHaveLength(37);
+    expect(rows).toHaveLength(37); // 고정 의도: 공시지가 한 번 받은 연도 수(1990~2026, H-60) 회귀 값 — HARDCODED_COUNTS.md §6
     expect(rows[0]!.textContent).toBe('202624,420,000+6.0%');
     expect(rows.at(-1)!.textContent).toMatch(/^1990[\d,]+—$/);
     expect(screen.getByTestId('land-price-fixed').textContent).toBe(LAND_PRICE_COPY.fixed);
