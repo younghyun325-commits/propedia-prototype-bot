@@ -13,7 +13,8 @@ import LegacyHostNotice from './LegacyHostNotice';
 export default function DashboardShell() {
   const [retryKey, setRetryKey] = useState(0);
   return (
-    <div className="flex h-screen min-w-[900px] flex-col bg-white font-sans text-ink" data-testid="dashboard-shell">
+    // P63-2b 결정 B: 900px 미만(휴대폰·작은 태블릿)은 최소 폭 없이 창 폭에 맞춘다(지도는 지도 폭 760 미만이면 하단 시트 — P14 A-1). 900px 이상은 그대로.
+    <div className="flex h-screen flex-col bg-white font-sans text-ink max-[899px]:h-[100dvh] min-[900px]:min-w-[900px]" data-testid="dashboard-shell">
       <LegacyHostNotice />
       <DashTopBar />
       <RecoveryNotice />

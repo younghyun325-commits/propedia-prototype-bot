@@ -122,7 +122,7 @@ export function TopRegulationChips() {
             aria-haspopup="dialog"
             aria-expanded={open?.id === reg.id}
             onClick={(e) => setOpen(open?.id === reg.id ? null : { id: reg.id, el: e.currentTarget })}
-            className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border px-2.5 text-xs font-semibold text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo"
+            className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border px-2.5 text-xs font-semibold text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo max-[899px]:h-11"
             data-testid="top-regulation-chip"
             data-regulation={reg.id}
             data-status={t.status}
@@ -168,7 +168,7 @@ export function MyConditionsButton() {
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={(e) => openConditionPanel(null, null, e.currentTarget)}
-      className="relative inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-primary-border px-2.5 text-xs font-semibold text-primary-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo"
+      className="relative inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-primary-border px-2.5 text-xs font-semibold text-primary-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-indigo max-[899px]:h-11"
       data-testid="my-conditions"
       data-count={c.filled}
       data-total={c.total}

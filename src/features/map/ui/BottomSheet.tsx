@@ -77,7 +77,8 @@ export function BottomSheet({ style, snap, tab, onSnap, onTab }: {
             aria-selected={tab === t}
             data-testid={`sheet-tab-${t}`}
             onClick={() => pick(t)}
-            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-brand-indigo ${tab === t ? 'bg-white/80 font-semibold' : 'text-ink-muted'}`}
+            // P63-2b 결정 B: 창 900px 미만에서만 누름 칸 44px(접힌 시트 88px = 손잡이 24 + 탭 44 + 여백 안)
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-brand-indigo max-[899px]:min-h-11 max-[899px]:min-w-11 ${tab === t ? 'bg-white/80 font-semibold' : 'text-ink-muted'}`}
           >
             {label(t)}
           </button>
@@ -93,7 +94,7 @@ export function BottomSheet({ style, snap, tab, onSnap, onTab }: {
               onClick={() => onSnap(s)}
               title={UI.sheet.snaps[s]}
               aria-label={UI.sheet.snaps[s]}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-brand-indigo"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-brand-indigo max-[899px]:h-11 max-[899px]:w-11"
             >
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${snap === s ? 'bg-brand-indigo' : 'bg-ink/25'}`} />
             </button>

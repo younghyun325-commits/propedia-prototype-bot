@@ -7093,19 +7093,19 @@ async function main(): Promise<void> {
         await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
         await sleep(1500);
       };
-      /** DashboardShell·AppShell `min-w-[900px]` */
+      /** 좁은 창 경계(P63-2b 결정 B: 대시보드는 900px 미만에서 최소 폭 없이 창 폭에 맞춤 — 옛 흐름 AppShell만 min-w-[900px]) */
       const DASH_MIN_W = 900;
       const snapTo = async (file: string, note: string, problems: string[], gray = false) => {
         if (gray) await evalJs(`(() => { document.documentElement.style.filter = 'grayscale(1)'; return true; })()`);
         await sleep(300);
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
-        // 대시보드는 최소 폭 900px(dashboard-shell min-w-[900px], P38 설계) — 그보다 좁은 창은 가로 스크롤이 원래 있다.
-        // 좁은 창에서는 "900px을 넘는 넘침"만 문제로 적고, scrollIntoView가 민 가로 위치는 되돌린 뒤 찍는다.
+        // 좁은 창도 문서 폭 = 창 폭이어야 한다(P63-2b). scrollIntoView가 민 가로 위치는 되돌린 뒤 찍는다.
         const vw = await evalJs<{ inner: number; sw: number }>(`({ inner: innerWidth, sw: document.documentElement.scrollWidth })`);
         const narrow = vw.inner < DASH_MIN_W;
         const shifted = await evalJs<number>(`(() => { const e = document.scrollingElement; const x = (e ? e.scrollLeft : 0) + window.scrollX; if (e) e.scrollLeft = 0; window.scrollTo(0, window.scrollY); return x; })()`);
         if (shifted > 0 && !narrow) problems = [...problems, `문서가 가로로 ${Math.round(shifted)}px 밀려 있었음(되돌리고 찍음)`];
-        if (narrow) note = `${note} · 대시보드 최소 폭 ${DASH_MIN_W}px(가로 스크롤 ${vw.sw}px)`;
+        // P63-2b 결정 B: 900px 미만도 창 폭 그대로라 가로 스크롤이 없어야 한다(문서 폭 = 창 폭)
+        if (narrow) note = `${note} · 문서 폭 ${vw.sw}/${vw.inner}px`;
         await sleep(200);
         const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
         if (gray) await evalJs(`(() => { document.documentElement.style.filter = ''; return true; })()`);
@@ -7114,8 +7114,8 @@ async function main(): Promise<void> {
           fs.mkdirSync(path.dirname(out), { recursive: true });
           fs.writeFileSync(out, Buffer.from(data, 'base64'));
         }
-        const over = narrow ? vw.sw > DASH_MIN_W + 2 : r.overflow;
-        rows.push({ file, note, problems: [...(over ? [narrow ? `가로 넘침(${vw.sw}px > 최소 폭 ${DASH_MIN_W}px)` : '가로 넘침'] : []), ...problems] });
+        const over = narrow ? vw.sw > vw.inner + 1 : r.overflow;
+        rows.push({ file, note, problems: [...(over ? [narrow ? `가로 넘침(문서 ${vw.sw}px > 창 ${vw.inner}px)` : '가로 넘침'] : []), ...problems] });
       };
       const clickAt = async (ll: [number, number]) => {
         const p = await evalJs<{ x: number; y: number } | null>(
@@ -7222,7 +7222,11 @@ async function main(): Promise<void> {
           id: '10-layers', note: '레이어 패널(공식 참고)', url: `${D}&z=15`,
           act: async () => {
             if (!(await has('[data-testid="left-tab-layers"]')) && (await has('[data-testid="inspector-collapse"]'))) await click('[data-testid="inspector-collapse"]');
-            await click('[data-testid="left-tab-layers"]');
+            // P63-2b 결정 B: 390은 이제 창 폭 그대로(지도 폭 < 760 → 하단 시트) — 시트의 '레이어' 탭
+            if (await has('[data-testid="left-tab-layers"]')) await click('[data-testid="left-tab-layers"]');
+            else await click('[data-testid="sheet-tab-layers"]');
+            await waitFor('[data-testid="layer-group-reference"]', 4000);
+            await evalJs(`document.querySelector('[data-testid="layer-group-reference"]')?.scrollIntoView({ block: 'center' }); true`);
             if ((await evalJs<string | null>(`document.querySelector('[data-testid="layer-group-reference"]')?.getAttribute('aria-expanded') ?? null`)) === 'false') await click('[data-testid="layer-group-reference"] button', 400);
             return (await has('[data-testid="layer-group-reference"]')) ? [] : ['공식 참고 묶음이 없음'];
           },
@@ -7302,6 +7306,142 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'SCREEN_P63_2.md'), md, mode);
       tally.add('SCREEN_P63_2.md', rows.length, bad.length);
       for (const r of rows) console.log(`[P63-2] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
+    // P63-2b 결정 B 모바일: 390·430·768 × 세로·가로에서 문서 가로 스크롤 0, 핵심 동작(조건·동 전환·단지·3D·레이어·계획 보기·면책)마다 다시 잼,
+    // 보이는 누름 칸 44px 미만 목록(지도 위 덮개 안만). → docs/review/MOBILE_P63_2B.md · docs/screens/p63/mobile-*.png
+    if (runs('p632b') && DASHBOARD) {
+      type Row = { file: string; note: string; problems: string[]; info: string };
+      const rows: Row[] = [];
+      const DAECHI = '1168010600';
+      const EUNMA_ID = 'kapt:A13583507';
+      const VIEWS: [number, number][] = [
+        [390, 844],
+        [844, 390],
+        [430, 932],
+        [932, 430],
+        [768, 1024],
+        [1024, 768],
+      ];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      const waitFor = async (sel: string, ms = 12_000) => {
+        const t1 = Date.now();
+        while (!(await has(sel)) && Date.now() - t1 < ms) await sleep(200);
+        return has(sel);
+      };
+      const click = async (sel: string, wait = 700) => {
+        const ok = await evalJs<boolean>(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (e) { e.click(); } return !!e; })()`);
+        await sleep(wait);
+        return ok;
+      };
+      const open = async (url: string, w: number, h: number) => {
+        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+        await settleTab();
+        const st = persistedJson('baseline');
+        const p = { fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, fitLegendCollapsed: true };
+        await evalJs(
+          `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1');` +
+            ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(st)});` +
+            ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify(p))}); return true; })()`,
+        );
+        await s('Page.navigate', { url: `${origin}${url}${url.includes('?') ? '&' : '?'}debug=1` });
+        const t1 = Date.now();
+        while ((await evalJs<string>(`document.querySelector('[data-testid="map"]')?.getAttribute('data-map-ready') ?? ''`)) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+        await sleep(1200);
+      };
+      /** 문서 가로 넘침 + 창 오른쪽·왼쪽 밖으로 나간 보이는 요소(큰 순 3개) + 44px 미만 누름 칸(보이는 것만, 이름 5개) */
+      // mobile: true 흉내에서는 내용이 기기보다 넓으면 창(innerWidth)이 내용 폭으로 넓어지고 화면은 축소돼 보인다 — 기준은 기기 폭(screen.width)
+      const MEASURE = `(() => {
+        const iw = screen.width, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+        const out = [];
+        for (const e of document.querySelectorAll('body *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const cs = getComputedStyle(e);
+          if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+          let clipped = false;
+          for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+            const ps = getComputedStyle(p);
+            if (ps.overflowX !== 'visible' && ps.overflowX !== '') { const pr = p.getBoundingClientRect(); if (pr.right <= iw + 1 && pr.left >= -1) { clipped = true; break; } }
+          }
+          if (clipped) continue;
+          if (r.right > iw + 1 || r.left < -1) out.push({ id: (e.getAttribute('data-testid') || e.tagName.toLowerCase()), over: Math.round(Math.max(r.right - iw, -r.left)) });
+        }
+        out.sort((a, b) => b.over - a.over);
+        const small = [];
+        for (const e of document.querySelectorAll('button, a[href], [role="button"], [role="tab"], [role="radio"], [role="switch"], input, select, summary')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0 || r.right < 0 || r.left > iw || r.bottom < 0 || r.top > innerHeight) continue;
+          if (getComputedStyle(e).visibility === 'hidden') continue;
+          if (r.width < 44 || r.height < 44) small.push((e.getAttribute('data-testid') || e.getAttribute('aria-label') || (e.textContent || '').trim().slice(0, 12) || e.tagName.toLowerCase()) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
+        }
+        return { iw, sw, out: out.slice(0, 3), small };
+      })()`;
+      type M = { iw: number; sw: number; out: { id: string; over: number }[]; small: string[] };
+      const snapM = async (file: string, note: string, extra: string[] = []) => {
+        await sleep(300);
+        const m = await evalJs<M>(MEASURE);
+        await evalJs(`(() => { const e = document.scrollingElement; if (e) e.scrollLeft = 0; return true; })()`);
+        // 저장소에는 390×844 전 장면 + 다른 폭은 첫 화면만 남긴다(42장 6.3MB → 12장). 나머지 장면은 재기만 한다.
+        const keep = file.includes('-390x844-') || file.endsWith('-01-first.png');
+        const out = keep ? shotPathFor(ROOT, file, capture) : null;
+        if (out) {
+          const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, Buffer.from(data, 'base64'));
+        }
+        const problems = [...extra];
+        if (m.sw > m.iw + 1) problems.push(`가로 스크롤 ${m.sw - m.iw}px(${m.out.map((o) => `${o.id} ${o.over}px`).join(', ') || '요소 못 찾음'})`);
+        rows.push({ file, note, problems, info: `문서 폭 ${m.sw}/${m.iw}px · 44px 미만 누름 칸 ${m.small.length}개${m.small.length ? `(${m.small.slice(0, 5).join(', ')}${m.small.length > 5 ? ' …' : ''})` : ''}` });
+      };
+      for (const [w, h] of VIEWS)
+        await step(`P63-2b 모바일 ${w}×${h}`, async () => {
+          const tag = `${w}x${h}`;
+          await open('/', w, h);
+          await snapM(`p63/mobile-${tag}-01-first.png`, `${tag} 첫 화면(구 전체)`);
+          // 조건 고르기: 상단 바 내 조건 → 패널
+          const cond = await click('[data-testid="my-conditions"]', 900);
+          await snapM(`p63/mobile-${tag}-02-conditions.png`, `${tag} 내 조건 패널`, cond && (await waitFor('[data-testid="condition-panel"]', 4000)) ? [] : ['내 조건 패널을 열지 못함']);
+          await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`);
+          await sleep(600);
+          // 동 전환 + 단지 누름(focusComplex 길)
+          await open(`/?d=${DAECHI}&sel=${encodeURIComponent(`cx:${EUNMA_ID}`)}`, w, h);
+          const card = await waitFor('[data-testid="app-card-body"]', 8000);
+          await snapM(`p63/mobile-${tag}-03-eunma.png`, `${tag} 대치동 · 은마 카드`, card ? [] : ['단지 카드를 찾지 못함']);
+          // 3D
+          const t3 = await click('[data-testid="view-3d"]', 2500);
+          await snapM(`p63/mobile-${tag}-04-3d.png`, `${tag} 3D`, t3 ? [] : ['3D 버튼을 찾지 못함']);
+          // 계획 보기
+          const fv = await click('[data-testid="future-view-plan"]', 2000);
+          await snapM(`p63/mobile-${tag}-05-plan.png`, `${tag} 계획대로 지어지면`, fv ? [] : ['계획 보기 버튼을 찾지 못함']);
+          // 레이어 켬
+          await open(`/?d=${DAECHI}`, w, h);
+          const lt = (await click('[data-testid="sheet-tab-layers"]', 900)) || (await click('[data-testid="left-tab-layers"]', 900));
+          await snapM(`p63/mobile-${tag}-06-layers.png`, `${tag} 레이어 탭`, lt ? [] : ['레이어 탭을 찾지 못함']);
+          // 면책 펼침
+          const dc = await click('[data-testid="disclaimer-more"] summary', 700);
+          const dcOpen = await evalJs<boolean>(`!!document.querySelector('[data-testid="disclaimer-more"]')?.open`);
+          await snapM(`p63/mobile-${tag}-07-disclaimer.png`, `${tag} 면책 더 알아보기`, dc && dcOpen ? [] : ['면책 더 알아보기를 펼치지 못함']);
+        });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# P63-2b 모바일(결정 B) — 가로 스크롤·핵심 동작',
+        '',
+        '`npm run build:review && REVIEW_ONLY=p632b npm run review:screens`. 시나리오 1(기준), 실제 미래 사업 자료(검사 키), `mobile: true` 흉내. 캡처 docs/screens/p63/mobile-*.png.',
+        '가로 스크롤 = 문서 폭(`scrollWidth`·`innerWidth` 중 큰 값) > 기기 폭(`screen.width`) — `mobile: true`에서는 내용이 넓으면 창이 넓어지고 화면이 축소돼 보여서. 44px 미만 누름 칸은 정보(보이는 것만 셈, 바꾸지 않은 카드 안 칸·지도 위 배지 포함).',
+        '캡처 파일은 390×844 전 장면과 다른 폭의 첫 화면만 남긴다(나머지 장면은 재기만).',
+        '',
+        '| 캡처 | 장면 | 결과 | 잰 값 |',
+        '|---|---|---|---|',
+        ...rows.map((r) => `| ${r.file} | ${r.note} | ${r.problems.length ? `실패: ${r.problems.join(', ').replaceAll('|', '/')}` : '통과'} | ${r.info.replaceAll('|', '/')} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'MOBILE_P63_2B.md'), md, mode);
+      tally.add('MOBILE_P63_2B.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[P63-2b] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
     }
 
     // P62 가까운 역 한 줄(은마 카드, 글자 예산) · 위치 없는 두 단지를 검색에서 골라 카드만 열기(D238) · 끌기 시간 줌 13·15. → docs/review/TRANSIT_P62.md · docs/screens/p62/

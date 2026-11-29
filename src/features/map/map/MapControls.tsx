@@ -1,5 +1,6 @@
 import { CircleDashed, Compass, X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { NARROW_LEGEND_CHIP_H, useNarrowWindow } from './narrowWindow'
 import { UI } from '../copy/ui'
 import { MAP_FLAGS } from '../flags'
 import { useMapStore } from '../state/useMapStore'
@@ -16,12 +17,15 @@ import type { Insets } from './insets'
 import DashPanel from '../../../components/dash/DashPanel'
 import { useDashMode } from '../../../lib/dashMode'
 
+/** P63-2b 결정 B: 창 900px 미만에서만 누름 칸 44×44px(900px 이상 모양은 그대로) */
+const TAP44 = 'max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center'
+
 /** P13·P42f: 배경 지도를 못 불러왔을 때 안내(키 없음 / 타일 연속 실패, 문구는 basemapStatus.ts). 닫을 수 있다 */
 function BasemapNotice({ kind, onDismiss, className }: { kind: BasemapNoticeKind; onDismiss: () => void; className: string }) {
   return (
     <div className={`glass flex items-start gap-1 px-3 py-1 text-xs ${className}`} role="status" data-testid="basemap-missing" data-kind={kind}>
       <p className="min-w-0">{BASEMAP_NOTICE_TEXT[kind]}</p>
-      <button type="button" onClick={onDismiss} aria-label="배경 지도 안내 닫기" className="shrink-0 rounded-control p-0.5 hover:bg-white/70" data-testid="basemap-missing-close">
+      <button type="button" onClick={onDismiss} aria-label="배경 지도 안내 닫기" className="shrink-0 rounded-control p-0.5 hover:bg-white/70 max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:items-center max-[899px]:justify-center" data-testid="basemap-missing-close">
         <X size={14} aria-hidden="true" />
       </button>
     </div>
@@ -70,11 +74,11 @@ export function ViewToggle({ onNorthUp }: { onNorthUp?: () => void }) {
     choose(next)
     refs.current[next]?.focus()
   }
-  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${TAP44} ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
   return (
     <div className="flex items-center gap-1" data-testid="view-toggle-wrap">
       {cur === '3d' && (
-        <button type="button" onClick={onNorthUp} className="glass flex h-9 items-center gap-1 px-2 text-xs" data-testid="north-up" aria-label={NORTH_UP_LABEL} title={NORTH_UP_LABEL}>
+        <button type="button" onClick={onNorthUp} className="glass flex h-9 items-center gap-1 px-2 text-xs max-[899px]:h-11 max-[899px]:shrink-0 max-[899px]:whitespace-nowrap" data-testid="north-up" aria-label={NORTH_UP_LABEL} title={NORTH_UP_LABEL}>
           <Compass size={14} aria-hidden="true" />
           {NORTH_UP_LABEL}
         </button>
@@ -116,7 +120,7 @@ function ViewToggleDisabled({ reason }: { reason: 'disabled-no-webgl' }) {
     return () => clearTimeout(t)
   }, [hint])
   const show = () => useAppLayer.setState({ hint3d: true })
-  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'text-ink-muted'}`
+  const btn = (on: boolean) => `flex h-7 items-center rounded-control px-2.5 ${TAP44} ${on ? 'map-chip-on font-semibold' : 'text-ink-muted'}`
   return (
     <div className="flex flex-col items-stretch gap-1" data-testid="view-toggle-wrap" data-tilt3d={reason}>
       <div className="glass flex items-center gap-0.5 p-1 text-xs" role="group" aria-label="지도 보기" data-testid="view-toggle">
@@ -167,7 +171,7 @@ export function FutureViewToggle() {
     choose(next)
     refs.current[next]?.focus()
   }
-  const btn = (on: boolean) => `flex h-7 items-center whitespace-nowrap rounded-control px-2.5 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+  const btn = (on: boolean) => `flex h-7 items-center whitespace-nowrap rounded-control px-2.5 ${TAP44} ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
   return (
     <div className="glass flex shrink-0 items-center gap-0.5 p-1 text-xs" role="group" aria-label="보기 시점" data-testid="future-view-toggle">
       {FUTURE_VIEWS.map((v) => (
@@ -239,8 +243,45 @@ export function MapControls({
   const basemap = useMapStore((s) => s.basemap)
   const setBasemap = useMapStore((s) => s.setBasemap)
   const btn = (on: boolean) =>
-    `flex h-7 items-center gap-1 rounded-control px-2 ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
+    `flex h-7 items-center gap-1 rounded-control px-2 max-[899px]:whitespace-nowrap ${TAP44} ${on ? 'map-chip-on font-semibold' : 'hover:bg-white/70'}`
   const dash = useDashMode()
+  const narrowWin = useNarrowWindow()
+
+  // P63-2b 결정 B: 창 900px 미만 대시보드는 [지금 | 계획대로] · [2D | 3D] · 배경 지도를 지도 맨 위 한 줄로(넘치면 그 줄만 가로로 밀림).
+  // 색 기준 줄은 MapScreen이 이 줄 아래(NARROW_CTRL_ROW_H)에 둔다 — 겹치지 않는다.
+  if (dash && narrowWin)
+    return (
+      <div
+        className="absolute flex flex-col items-end gap-2"
+        style={{ top: insets.top, left: insets.left + 8, right: `calc(${insets.right}px + var(--map-ctrl-shift, 0px))` }}
+        data-testid="map-controls"
+        data-dash="1"
+        data-compact="1"
+      >
+        <div
+          className="glass flex max-w-full items-center gap-1 overflow-x-auto p-1 text-xs"
+          role="group"
+          aria-label="지도 버튼"
+          data-text-budget="map-controls"
+          data-testid="view-row"
+        >
+          <FutureViewToggle />
+          <ViewToggle onNorthUp={onNorthUp} />
+          <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="배경 지도" data-testid="basemap-switch">
+            {BASEMAP_ORDER.map((id) => (
+              <button key={id} type="button" aria-pressed={basemap === id} data-basemap={id} onClick={() => setBasemap(id)} className={btn(basemap === id)}>
+                {BASEMAPS[id].label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* 안내는 색 기준 줄(접힌 칩 한 줄) 아래에서 시작 — 왼쪽의 색 기준 칩과 겹치지 않게 */}
+        <div className="flex flex-col items-end gap-2" style={{ marginTop: NARROW_LEGEND_CHIP_H }}>
+          <Slow3dNotice />
+          {basemapNotice && <BasemapNotice kind={basemapNotice} onDismiss={onDismissBasemapNotice} className="max-w-[280px]" />}
+        </div>
+      </div>
+    )
 
   // P38 F-3 대시보드: 오른쪽 위 버튼(지금/계획 · 2D/3D · 배경 지도 · 반경)을 세로 한 줄짜리 작은 패널 하나로 묶는다.
   // P37 "빈 폭 안에서 두 줄로 접힘"을 대신한다. 인스펙터 왼쪽 끝(insets.right + 비킴) 기준이라 인스펙터를 열고 닫아도 같은 자리에 붙는다

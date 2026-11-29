@@ -52,6 +52,7 @@ import RuleMark from '../../../components/RuleMark'
 import TermText from '../../../components/TermText'
 import type { Insets } from '../map/insets'
 import { GlassPanel } from '../ui/GlassPanel'
+import { NARROW_CTRL_ROW_H, useNarrowWindow } from '../map/narrowWindow'
 
 export function CriteriaDialog({ onClose, anchor }: { onClose: () => void; anchor: HTMLElement | null }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -145,11 +146,13 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
   const ageFilter = useAppLayer((s) => s.ageFilter)
   // P38 C-2 첫 방문 카드가 같은 자리(보이는 지도 왼쪽 위)에 있으면 그 높이만큼 아래에서 시작(겹치지 않게)
   const overlayH = useAppLayer((s) => (s.dashOverlay ? s.dashOverlayH : 0))
+  // P63-2b 결정 B: 창 900px 미만 대시보드는 지도 맨 위가 지도 버튼 한 줄(MapControls) — 그 아래에서 시작
+  const belowCtrlRow = useNarrowWindow() && dash ? NARROW_CTRL_ROW_H : 0
   if (!points.length) return null
   const counts = fitCountsOf(points, bjd)
   const aCounts = ageCountsOf(points, bjd)
   const unlocated = noLocationCountOf(noLocation, bjd)
-  const top = insets.top + 8 + (overlayH ? overlayH + 8 : 0)
+  const top = insets.top + 8 + belowCtrlRow + (overlayH ? overlayH + 8 : 0)
   if (!open)
     // P46 D-1 접힌 칩 한 줄: "색 기준 ▸ 초록 n · 파랑 m · 노랑 k"(0 생략) — 누르면 펼침
     return (
@@ -166,7 +169,7 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
           aria-expanded={false}
           aria-label={LEGEND_EXPAND_LABEL}
           onClick={() => setOpen(() => true)}
-          className="flex items-center gap-1 whitespace-nowrap rounded-control px-2 py-1 font-semibold text-ink hover:bg-white/70"
+          className="flex items-center gap-1 whitespace-nowrap rounded-control px-2 py-1 font-semibold text-ink hover:bg-white/70 max-[899px]:min-h-11"
           data-testid="fit-legend-toggle"
         >
           <span>{LEGEND_CHIP_HEAD} ▸</span>
@@ -212,7 +215,7 @@ export function FitLegend({ insets, extra, areaSourceLines }: { insets: Insets; 
         <p className="font-semibold text-ink" data-testid="legend-head">{mode === 'age' ? AGE_LEGEND_HEAD : FIT_LEGEND_HEAD}</p>
         <button
           type="button"
-          className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-ink-sub hover:bg-white"
+          className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-ink-sub hover:bg-white max-[899px]:min-h-11 max-[899px]:min-w-11"
           aria-expanded={open}
           aria-label={LEGEND_COLLAPSE_LABEL}
           onClick={() => setOpen((v) => !v)}
