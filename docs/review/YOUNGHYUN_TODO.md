@@ -6,9 +6,8 @@
 ## 공개까지 남은 것
 
 - 관문 7개(미리보기를 막는 영현 확인 칸) — H-07 · H-12 · H-52 · H-53 · H-57 · H-60 · H-61
-- 결정 1개 — H-06
+- 결정 2개 — 막는 CSP 미리보기 시험 방법 · H-06
 - 신청 0개
-- 그 밖 1개 — Vercel CLI 로그인·연결(막는 CSP 미리보기 시험, P63-3 시작 조건 5)
 
 ## 미리보기 공개를 막는 것 7건
 
@@ -27,7 +26,7 @@
 | 순서 | 할 일 | 왜 필요한지(막는 관문) | 어디서 | 끝나면 할 것 | 걸리는 시간 |
 |---|---|---|---|---|---|
 | 8 | 한양7차아파트 재건축 배치도(조합 공개 배치도·조감도) | P61-2 계획 모형 시작 조건(_sources/apgujeong-6-1-hanyang7/site-plan.png) | data-src/manual/massing/_sources/apgujeong-6-1-hanyang7/(git 제외) · 정비사업 정보몽땅(cleanup.seoul.go.kr) · docs/review/MEDIA_TODO.md | Claude에게 "넣었어" → MASSING_RUNBOOK 순서로 모형 | 약 10분 |
-| 9 | Vercel CLI 로그인과 이 폴더 연결(`npx vercel login` → `npx vercel link`, 프로젝트 propedia-prototype-mcp) — 막는 CSP 미리보기 시험용 | P63-3 시작 조건 5("미리보기 시험 통과")를 맞추려면 필요 — 관문을 다 닫아도 이것이 없으면 P63-3을 시작하지 않음 | 이 저장소 폴더의 터미널 · docs/review/RELEASE_RUNBOOK.md "지금 공개 가능 상태" · docs/review/CSP_ENFORCE.md | Claude에게 알리면 임시 브랜치 미리보기로 막는 CSP 시험(P63-2b §2-3) | 약 5분 |
+| 9 | 결정 필요 막는 CSP 미리보기 시험 방법: 미리보기 배포가 Vercel 로그인 보호로 열리지 않음 — ① 보호 우회 값(Protection Bypass for Automation)을 만들어 알려 주기 ② 미리보기 시험 대신 공개 직후 운영 확인 + 되돌리기 준비로 조건 5 바꾸기 | P63-3 시작 조건 5("미리보기 시험 통과")를 맞추는 방법 — 관문을 다 닫아도 이것이 정해지지 않으면 P63-3을 시작하지 않음 | Vercel → propedia-prototype-mcp → Settings → Deployment Protection · docs/review/CSP_ENFORCE.md "P63-2c 다시 시도" | ① 값을 받으면 Claude가 미리보기에서 시험(배경 3종은 미리보기에 키가 없어 못 봄) ② 정하면 RELEASE_RUNBOOK 조건 5를 바꿈 | 약 5분 |
 
 ## 나머지 10건
 

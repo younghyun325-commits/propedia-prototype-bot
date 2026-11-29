@@ -112,6 +112,8 @@ export interface TodoInput {
   disclaimerApproved?: boolean;
   /** P63-AUTO §3 조건 5: CSP_ENFORCE.md에 "미리보기 시험 통과"가 있는가(false면 Vercel 로그인 줄, 없으면(undefined) 줄 없음) */
   cspPreviewPassed?: boolean;
+  /** P63-2c: CSP_ENFORCE.md에 "미리보기를 열 수 없어 끝냄"(로그인은 됐지만 배포 보호로 못 엶) */
+  cspPreviewBlocked?: boolean;
 }
 
 /** PUBLIC_TEXT_P63.md 3절(## 3. ~ 다음 ## 전)에 "영현 승인: YYYY-MM-DD"가 있는가 */
@@ -289,7 +291,18 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       time: '약 2분',
     });
   // P63-AUTO §3 조건 5: 막는 CSP 미리보기 시험에는 Vercel CLI 로그인이 필요하다(Claude는 로그인하지 않음)
-  if (inp.cspPreviewPassed === false)
+  // P63-2c §2-2: 로그인·연결은 됐지만 미리보기가 Vercel 로그인 보호로 열리지 않았으면 → 시험 방법을 영현이 정하는 줄(결정)
+  if (inp.cspPreviewPassed === false && inp.cspPreviewBlocked)
+    rows.push({
+      key: 'csp-preview-protection',
+      group: 'next',
+      task: '결정 필요 막는 CSP 미리보기 시험 방법: 미리보기 배포가 Vercel 로그인 보호로 열리지 않음 — ① 보호 우회 값(Protection Bypass for Automation)을 만들어 알려 주기 ② 미리보기 시험 대신 공개 직후 운영 확인 + 되돌리기 준비로 조건 5 바꾸기',
+      why: 'P63-3 시작 조건 5("미리보기 시험 통과")를 맞추는 방법 — 관문을 다 닫아도 이것이 정해지지 않으면 P63-3을 시작하지 않음',
+      where: 'Vercel → propedia-prototype-mcp → Settings → Deployment Protection · docs/review/CSP_ENFORCE.md "P63-2c 다시 시도"',
+      after: '① 값을 받으면 Claude가 미리보기에서 시험(배경 3종은 미리보기에 키가 없어 못 봄) ② 정하면 RELEASE_RUNBOOK 조건 5를 바꿈',
+      time: '약 5분',
+    });
+  else if (inp.cspPreviewPassed === false)
     rows.push({
       key: 'vercel-login',
       group: 'next',
@@ -448,6 +461,7 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     missingSources: P61_2_SOURCES.filter((s) => !fs.existsSync(path.join(root, s.file))),
     disclaimerApproved: fs.existsSync(path.join(root, 'docs', 'review', 'PUBLIC_TEXT_P63.md')) ? disclaimerApprovedIn(read('docs', 'review', 'PUBLIC_TEXT_P63.md')) : false,
     cspPreviewPassed: read('docs', 'review', 'CSP_ENFORCE.md').includes('미리보기 시험 통과('),
+    cspPreviewBlocked: read('docs', 'review', 'CSP_ENFORCE.md').includes('미리보기를 열 수 없어 끝냄'),
   };
 }
 

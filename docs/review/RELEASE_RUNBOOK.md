@@ -1,18 +1,18 @@
 # 공개 진행서(P63-3) — 한 장
 
-## 지금 공개 가능 상태(2026-11-29, P63-AUTO §3 점검)
+## 지금 공개 가능 상태(2026-11-30, P63-2c §7 점검)
 
-**공개 대기.** P63-3 시작 조건 다섯 가지 중 2·5가 맞지 않아 공개하지 않았다(막는 CSP·태그 없음).
+**공개 대기.** P63-3 시작 조건 다섯 가지 중 2·5가 맞지 않아 공개하지 않았다(막는 CSP·태그 없음). P63-2c에서 영현 결정 블록은 모두 대괄호 그대로라 관문은 바뀌지 않았다.
 
 | # | 조건 | 지금 | 남은 것 |
 |---|---|---|---|
-| 1 | `main` = `v3-mcp` = `origin/*`, 작업 트리 깨끗 | 통과(P63-2b 마지막 커밋에서) | — |
+| 1 | `main` = `v3-mcp` = `origin/*`, 작업 트리 깨끗 | 통과(P63-2c 마지막 커밋에서) | — |
 | 2 | 막는 관문 0(`check:release -- --preview`) | **아님 — 7/23**(H-07 · H-12 · H-52 · H-53 · H-57 · H-60 · H-61, 모두 영현 확인 칸) | 영현이 관문을 닫음(H-07은 검사로 충족 확인 — 닫기만 하면 됨) |
-| 3 | `basemap:check` 실패 0 · `mcp:check-remote` 전부 통과 | 통과(운영 8da6ea5·P63-2b 마지막 커밋) | — |
-| 4 | verify 3번 통과 · 전체 화면 검사 0 · 0 | 통과(전체 800 · 0 · 0, verify는 REPORT_P63-AUTO 표) | — |
-| 5 | [CSP_ENFORCE.md](CSP_ENFORCE.md)에 "미리보기 시험 통과" | **아님** — Vercel 로그인이 없어 미리보기 시험을 못 함 | 영현이 `npx vercel login` + 이 폴더에서 `npx vercel link`(프로젝트 `propedia-prototype-mcp`) → Claude가 미리보기 시험 |
+| 3 | `basemap:check` 실패 0 · `mcp:check-remote` 전부 통과 | 통과(운영, P63-2c 마지막 커밋 배포 뒤 — REPORT_P63-2c) | — |
+| 4 | verify 3번 통과 · 전체 화면 검사 0 · 0 | 통과(REPORT_P63-2c 표) | — |
+| 5 | [CSP_ENFORCE.md](CSP_ENFORCE.md)에 "미리보기 시험 통과" | **아님** — Vercel 로그인·연결은 됐지만 미리보기 배포가 **Vercel 로그인 보호**(302 sso-api)라 자동 검사로 열 수 없음(배포 자체는 Ready). 로컬 막는 CSP 시험은 68장면 차단 0(미리보기 대신 아님) | 영현 결정: ① 보호 우회 값(Protection Bypass for Automation)을 만들어 알려 주기 ② 조건 5를 "공개 직후 운영 확인 + 되돌리기 준비"로 바꾸기 |
 
-**관문만 풀리면 바로 P63-3을 시작할 수 있나요? 아니요** — 관문 7개를 닫고 **Vercel 로그인(조건 5의 미리보기 CSP 시험)**까지 있어야 한다. 그 둘이 되면 Claude가 미리보기 시험 → 이 표 다시 점검 → P63-3(아래 표)을 시작할 수 있다.
+**관문만 풀리면 바로 P63-3을 시작할 수 있나요? 아니요** — 관문 7개를 닫고 **조건 5의 방법(위 ① 또는 ②)**까지 정해져야 한다. ①이면 Claude가 미리보기 시험 → 이 표 다시 점검 → P63-3, ②면 이 표의 조건 5를 바꾸고 P63-3.
 
 ### 운영 기준 `check:release` 열린 관문(18/23)
 
@@ -42,7 +42,7 @@ P63-2b §5에서 만들었다. 운영 주소 https://propedia-prototype-mcp.verc
 | 2 | Claude | `npm run check:release` (운영 기준) | 열린 관문 0, dist /dev·프리셋·키 값 점검 통과, exit 0. 열린 관문이 있으면 그 번호를 영현에게(미리보기 보류 `waived_preview`는 운영에서 열림으로 셈 — 지금 18/23 열림, [RELEASE_REHEARSAL.md](RELEASE_REHEARSAL.md) 1절) |
 | 3-a | Claude | 막는 CSP 전환: [CSP_ENFORCE.md](CSP_ENFORCE.md) "바꾸는 방법" 1~3(루트 `vercel.json`의 키 이름 `Content-Security-Policy-Report-Only` → `Content-Security-Policy`, `scripts/review/screens.ts`의 `CSP_REPORT_ONLY`도) | `npm run verify` 통과 |
 | 3-b | Claude | 전환 전 확인: `npm run build:review && npm run review:screens` | 끝 줄 "단계 예외 0 · 검사 실패 0", [CSP_P63_1.md](CSP_P63_1.md) 위반 0 |
-| 3-c | 주의 | **막는 CSP의 미리보기 시험은 아직 안 했다**(P63-2b — Vercel 로그인 없음). 영현이 Vercel CLI 로그인을 해 두면 Claude가 임시 브랜치 미리보기로 먼저 시험한다([P63-2b 지시](../plan/briefs/P63-2b.md) §2-3 절차). 안 하면 5~8의 배포 직후 확인으로 대신한다 | — |
+| 3-c | 주의 | **막는 CSP의 미리보기 시험은 아직 못 했다** — P63-2c에서 미리보기를 배포했지만(Ready) Vercel 로그인 보호로 열 수 없었다([CSP_ENFORCE.md](CSP_ENFORCE.md) "P63-2c 다시 시도"). 영현이 보호 우회 값을 주면 Claude가 임시 브랜치 미리보기로 시험한다([P63-2b 지시](../plan/briefs/P63-2b.md) §2-3 절차). 조건 5를 바꾸기로 정하면 5~8의 배포 직후 확인으로 대신한다 | — |
 | 4 | Claude | `git push origin v3-mcp` → `git push origin v3-mcp:main`(fast-forward만, force 금지) | 약 5~7분 뒤 `curl -sI "https://propedia-prototype-mcp.vercel.app/api/wms?layer=x"`의 `x-propedia-build` = 그 커밋 |
 | 5 | Claude | `curl -sI https://propedia-prototype-mcp.vercel.app/ \| grep -i content-security` | `Content-Security-Policy:` 한 줄(Report-Only 아님) |
 | 6 | Claude | `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app` | 모든 줄 통과(타일·WMS 3종 200 image/png·거절 3/3·필지 status=ok) |

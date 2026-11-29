@@ -17,6 +17,24 @@
 **하지 못함(2026-11-29)**: `npx vercel whoami` → Logged out(Vercel 로그인 없음). 임시 브랜치 `csp-enforce-rehearsal`은 만들지 않았다(이 시험은 미리보기 배포를 열어 확인해야 의미가 있어, 로그인 없이 브랜치만 push하지 않음).
 영현이 Vercel CLI 로그인(`npx vercel login`)과 이 폴더 연결(`npx vercel link`, 프로젝트 `propedia-prototype-mcp`)을 해 두면 다음 지시에서 시험한다. 공개 진행서 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) 3-c.
 
+### P63-2c 다시 시도(2026-11-29) — 미리보기를 열 수 없어 끝냄
+
+- 로그인·연결 확인: 계정 `younghyun325-6842`, 연결 프로젝트 `propedia-prototype-mcp`(`.vercel/repo.json`).
+- 임시 브랜치 `csp-enforce-rehearsal`(2f35cdd + `vercel.json` 키 이름 한 줄만 `Content-Security-Policy`)을 push → Vercel이 **미리보기로 자동 배포**, 상태 **Ready**(`propedia-prototype-400qy4p0r-klowyh.vercel.app`, 빌드 2분) — 막는 헤더로도 빌드·배포는 된다.
+- **열 수 없음**: 배포 주소·브랜치 주소(`propedia-prototype-mcp-git-csp-enforce-rehearsal-klowyh.vercel.app`) 모두 Vercel 로그인 보호(302 → vercel.com/sso-api). 지시대로 보호는 끄지 않았고, 우회 토큰도 만들지 않았다 → 장면·차단 수 없음.
+- 열 수 있었더라도: 운영 프로젝트의 환경 변수(브이월드 키 등)는 **Production에만** 있어 미리보기에서는 배경 타일·WMS·필지가 원래 동작하지 않는다(그 셋이 막는 CSP에 막히는지는 미리보기로 볼 수 없음).
+- 임시 브랜치는 원격·로컬에서 지웠다(미리보기 배포 기록은 Vercel에 남음 — `remove`는 금지 명령이라 두었다).
+- **로컬 보충(미리보기 시험을 대신하지 않음)**: `REVIEW_CSP_ENFORCE=1`이면 화면 검사 실행기가 같은 값을 **막는** 헤더로 붙인다. 결과는 아래 "로컬 막는 CSP 시험".
+
+### 로컬 막는 CSP 시험(P63-2c 보충, 2026-11-29 — 미리보기 시험이 아님)
+
+`REVIEW_CSP_ENFORCE=1 REVIEW_ONLY=p632`(기준 화면 묶음: 첫 화면·은마·도곡 카드·2D·3D·계획 보기·필지·레이어 WMS·면책 펼침·하단 시트, 1280·390·흑백): **68장면 · 단계 예외 0 · 검사 실패 0 · 차단 0건**.
+한계: 로컬 미리보기 서버에는 서버 함수가 없어 WMS·필지·배경 타일은 실행기가 바꿔 끼운 응답이다(타일 180 · WMS 928 · 필지 6 — 브라우저 CSP 검사는 받지만 실제 브이월드 응답은 아님). 운영 응답 헤더·실제 브이월드 타일은 이 시험으로 확인되지 않는다.
+
+조건 5("미리보기 시험 통과")를 채우려면 영현이 둘 중 하나를 정해야 한다(Claude는 설정을 바꾸지 않음):
+1. Vercel → `propedia-prototype-mcp` → Settings → Deployment Protection → **Protection Bypass for Automation** 비밀값을 만들어 알려 주기(미리보기에만 쓰는 우회 값 — 브이월드 키가 없어 배경 3종은 여전히 못 봄), 또는
+2. 미리보기 시험 대신 **공개 직후 운영에서 바로 확인 + 되돌리기 준비**(RELEASE_RUNBOOK 3-c·5)로 조건 5를 바꾸기로 정하기.
+
 ## 바꿀 헤더 값
 
 키 이름만 `Content-Security-Policy-Report-Only` → **`Content-Security-Policy`**, 값은 지금과 같다(한 줄로 이어 씀):

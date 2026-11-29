@@ -49,6 +49,8 @@ docs/screens/p60/p60-eunma-overlay-*.png
 docs/screens/p61-2/p61-2-dogok-overlay-*.png
 # P37 A-2 review:screens 화면별 시간(실행마다 바뀜)
 docs/review/screens-timing.json
+# P63-2c §4 review:screens 장면별 브이월드 요청 수(실행마다 바뀜)
+docs/review/vworld-requests.json
 
 # P28.1 계획 참고 자료(PDF 등)는 재배포하지 않는다
 docs/plan/reference/
@@ -60,3 +62,9 @@ docs/plan/P33-zoning-legend/
 data-src/derived/building-register-cache/
 data-src/samples/
 # (P42h-2) 강남구 동별 건물 파일 public/data/gangnam/buildings/는 H-54 확정(2026-11-23)으로 저장소·배포에 넣는다(npm run build:buildings로 만듦)
+
+# P63-2c §9 `npx vercel link`가 더한 두 줄(영현 2026-11-29). 연결 파일과 키 파일은 넣지 않는다 — 이미 추적 중인 예시·화면 검사 설정 두 개만 예외
+.vercel
+.env*
+!.env.example
+!.env.review

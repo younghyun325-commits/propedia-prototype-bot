@@ -45,6 +45,16 @@ describe('P63-2b 브이월드 키 기록', () => {
     expect(remainingSummary(off).join('\n')).toContain('Vercel CLI 로그인');
     expect(myTodoRows({ ...base, cspPreviewPassed: true }).some((r) => r.key === 'vercel-login')).toBe(false);
     expect(myTodoRows(base).some((r) => r.key === 'vercel-login')).toBe(false);
-    expect(read('docs/review/YOUNGHYUN_TODO.md')).toContain('Vercel CLI 로그인');
+    expect(read('docs/review/YOUNGHYUN_TODO.md')).toMatch(/Vercel CLI 로그인|막는 CSP 미리보기 시험 방법/);
+  });
+  it('P63-2c: 로그인은 됐지만 미리보기가 보호로 열리지 않으면 로그인 줄 대신 시험 방법 결정 줄(결정 수에 셈)', () => {
+    const base: TodoInput = { previewGates: [], gateTimes: new Map(), humanOpen: new Set(), projects: [], massing: [], landPrice: null, pendingExceptions: [] };
+    const rows = myTodoRows({ ...base, cspPreviewPassed: false, cspPreviewBlocked: true });
+    expect(rows.some((r) => r.key === 'vercel-login')).toBe(false);
+    const r = rows.find((x) => x.key === 'csp-preview-protection')!;
+    expect(r.group).toBe('next');
+    expect(r.task.startsWith('결정 필요')).toBe(true);
+    expect(remainingSummary(rows).join('\n')).toContain('결정 1개');
+    expect(remainingSummary(rows).join('\n')).not.toContain('그 밖');
   });
 });

@@ -57,3 +57,30 @@ Vercel CLI: `npx vercel whoami` → "Logged out", 저장소에 `.vercel/` 연결
 판단 자료: 옛 주소 두 곳 모두 `vworld_domain_matches_origin: false`라 그 키의 도메인 값이 그 주소와 다르다(배경 지도가 브이월드 쪽에서 막힐 수 있음 — 화면은 확인하지 않음). 이번 지시 범위에서는 아무것도 바꾸지 않았다.
 
 관문 연결: [gates/H-12-H-53-H-52.md](gates/H-12-H-53-H-52.md) · [GATES.md H-12](GATES.md).
+
+## P63-2c Vercel CLI로 다시 확인(2026-11-29) — 읽기만
+
+영현이 `npx vercel login`·`npx vercel link`를 해 두었다(계정 `younghyun325-6842`, 팀 `klowyh`, 이 폴더 연결 = **`propedia-prototype-mcp`** — `.vercel/repo.json`).
+쓴 명령은 `whoami`·`project ls`·`ls`·`ls -m githubCommitSha=…`·`inspect`(`--logs`)·`env ls`(이름만)와 미리보기 배포 1번(아래 CSP 시험)뿐이다. **설정·도메인·환경 변수·배포 승격은 하나도 바꾸지 않았다.**
+영현 결정 블록의 "옛 주소 두 곳"은 대괄호 그대로라 **결정 안 함**으로 보고 삭제 대상 표시는 하지 않았다(아래 표는 사실만).
+
+계정에는 프로젝트 **9개**가 있다(앞의 "4개"는 이 저장소에 연결된 것만 센 수).
+
+| 프로젝트 | 주소(기본 도메인) | 연결 저장소·브랜치(빌드 로그 `Cloning`) | 마지막 배포 | 용도 |
+|---|---|---|---|---|
+| **`propedia-prototype-mcp`(운영 — 지우거나 끊지 않음)** | propedia-prototype-mcp.vercel.app | `propedia-prototype-front` · `main` → Production, 그 밖 브랜치 → Preview | 2f35cdd Production Ready(`propedia-prototype-h1zvo0euv-klowyh.vercel.app`) | 운영 |
+| `propedia-prototype-front` | propedia-prototype-front.vercel.app(200) | 같은 저장소 · `main` | 2f35cdd Production Ready | 옛 주소 ①(같은 앱, 다른 키) |
+| `younghyun325-commits-propedia-prototype-front` | younghyun325-commits-propedia-proto.vercel.app(200) | 같은 저장소 · `main` | 2f35cdd Production Ready | 옛 주소 ②(같은 앱) |
+| `map-origin` | map-origin-klowyh.vercel.app(404) | 같은 저장소 · `main` | 2f35cdd **Error**(push마다 Production·Preview 둘 다 실패) | 원본 지도 배포 시도로 보임 |
+| `map-origin-3m5p` | map-origin-3m5p-klowyh.vercel.app(404) | **원격 `mcp` 저장소(propedia-prototype-mcp)** · `main` | ddd2300(2026-11-22) Error 3번, 그 뒤 배포 없음 | 같은 시도의 다른 사본 |
+| `propedia-prototype` | propedia-prototype.vercel.app(307 → /map/) | 다른 저장소 `propedia-prototype` · `main` | 0036bec(2026-11-11) Ready | 원본 지도 대시보드(이 앱 아님) |
+| `propedia-prototype-revised` | propedia-prototype-revised.vercel.app(307) | 다른 저장소 `propedia-prototype-revised` · `main` | 0036bec(2026-11-11) Ready | 원본 지도 수정판(이 앱 아님) |
+| `home-shopper-main` · `home-shopper-main2` | (없음) | — | 2026-06-21 | 이 일과 무관 |
+
+**`map-origin`(·`map-origin-3m5p`) 실패 까닭(빌드 로그로 확인)**: 루트 디렉터리가 `vendor/map-origin`(패키지 `propedia-map`, 빌드 `tsc -b && vite build …`)인데 저장소의 그 폴더에는 원본 `web/src` 사본만 있고 `tsconfig.json`이 없다 — `error TS6053: File '/vercel/path0/vendor/map-origin/tsconfig.json' not found.`(P13 vendor 사본은 비교용이라 빌드되지 않게 둔 것, 정상). 운영과는 무관하고 push마다 실패 알림만 생긴다.
+
+**운영 프로젝트 환경 변수 이름**(`vercel env ls`, 값은 보지 않음): `PUBLIC_ORIGIN`(Config) · `VWORLD_API_KEY` · `VWORLD_WMTS_KEY` · `VWORLD_DOMAIN` · `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` — **모두 Production에만** 있다. 미리보기 배포에는 브이월드 키가 없어 배경 지도·WMS·필지가 동작하지 않는다(아래 CSP 시험에 영향).
+
+**배포 보호**: 운영 프로젝트의 배포별 주소(`propedia-prototype-…-klowyh.vercel.app`)와 브랜치 주소(`…-git-<브랜치>-klowyh.vercel.app`)는 모두 **Vercel 로그인 보호**(302 → vercel.com/sso-api)다. 공개 주소 `propedia-prototype-mcp.vercel.app`만 열린다.
+
+**되돌리기(실행하지 않음)**: 직전 운영 배포 = 8da6ea5 `propedia-prototype-m3cgjn6ov-klowyh.vercel.app`(target production · Ready, `inspect` 확인, 별칭이 지금 배포로 옮겨 가 있어 Promote 대상). 절차는 [RELEASE_REHEARSAL.md](RELEASE_REHEARSAL.md) "되돌리는 방법".
