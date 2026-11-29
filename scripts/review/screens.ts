@@ -503,7 +503,8 @@ async function main(): Promise<void> {
       if (method !== 'Fetch.requestPaused') return;
       const url = String((params.request as { url?: string } | undefined)?.url ?? '');
       // P63-1 결정 J: 미리보기 서버는 vercel.json 헤더를 보내지 않는다 → 문서 응답에 같은 Content-Security-Policy-Report-Only를 붙인다
-      if (params.responseStatusCode !== undefined && params.resourceType === 'Document') {
+      // P63-2: 앱 주소의 문서에만(겹쳐 보기 HTML 같은 file:// 로컬 확인 도구는 배포되지 않아 앱 CSP를 붙이지 않는다 — 그 인라인 스크립트가 위반 2건이었다)
+      if (params.responseStatusCode !== undefined && params.resourceType === 'Document' && url.startsWith('http')) {
         void (async () => {
           try {
             const b = await cdp!.send<{ body: string; base64Encoded: boolean }>('Fetch.getResponseBody', { requestId: params.requestId }, sid);
@@ -7075,7 +7076,8 @@ async function main(): Promise<void> {
       };
       const scopeNow = () => evalJs<string>(`new URLSearchParams(location.search).get('d') ?? ''`);
       const open = async (url: string, w = 1280, h = 800, o: { prefs?: Record<string, unknown>; purpose?: string; empty?: boolean } = {}) => {
-        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
+        // mobile: false — 다른 390 장면(P53 등)과 같은 흉내(mobile: true면 첫 방문 팝업이 오른쪽 아래로 밀려 찍힘 — 앱 문제 아님)
+        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
         await settleTab();
         const st = JSON.parse(persistedJson('baseline')) as { state: Record<string, unknown> };
         if (o.purpose) st.state.purpose = o.purpose;
@@ -7091,13 +7093,19 @@ async function main(): Promise<void> {
         await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
         await sleep(1500);
       };
+      /** DashboardShell·AppShell `min-w-[900px]` */
+      const DASH_MIN_W = 900;
       const snapTo = async (file: string, note: string, problems: string[], gray = false) => {
         if (gray) await evalJs(`(() => { document.documentElement.style.filter = 'grayscale(1)'; return true; })()`);
         await sleep(300);
         const r = await evalJs<LayoutCheck>(LAYOUT_PROBE);
-        // scrollIntoView가 문서를 옆으로 민 채 찍지 않게(가로로 밀렸으면 문제로 적고 되돌린다)
+        // 대시보드는 최소 폭 900px(dashboard-shell min-w-[900px], P38 설계) — 그보다 좁은 창은 가로 스크롤이 원래 있다.
+        // 좁은 창에서는 "900px을 넘는 넘침"만 문제로 적고, scrollIntoView가 민 가로 위치는 되돌린 뒤 찍는다.
+        const vw = await evalJs<{ inner: number; sw: number }>(`({ inner: innerWidth, sw: document.documentElement.scrollWidth })`);
+        const narrow = vw.inner < DASH_MIN_W;
         const shifted = await evalJs<number>(`(() => { const e = document.scrollingElement; const x = (e ? e.scrollLeft : 0) + window.scrollX; if (e) e.scrollLeft = 0; window.scrollTo(0, window.scrollY); return x; })()`);
-        if (shifted > 0) problems = [...problems, `문서가 가로로 ${Math.round(shifted)}px 밀려 있었음(되돌리고 찍음)`];
+        if (shifted > 0 && !narrow) problems = [...problems, `문서가 가로로 ${Math.round(shifted)}px 밀려 있었음(되돌리고 찍음)`];
+        if (narrow) note = `${note} · 대시보드 최소 폭 ${DASH_MIN_W}px(가로 스크롤 ${vw.sw}px)`;
         await sleep(200);
         const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
         if (gray) await evalJs(`(() => { document.documentElement.style.filter = ''; return true; })()`);
@@ -7106,7 +7114,8 @@ async function main(): Promise<void> {
           fs.mkdirSync(path.dirname(out), { recursive: true });
           fs.writeFileSync(out, Buffer.from(data, 'base64'));
         }
-        rows.push({ file, note, problems: [...(r.overflow ? ['가로 넘침'] : []), ...problems] });
+        const over = narrow ? vw.sw > DASH_MIN_W + 2 : r.overflow;
+        rows.push({ file, note, problems: [...(over ? [narrow ? `가로 넘침(${vw.sw}px > 최소 폭 ${DASH_MIN_W}px)` : '가로 넘침'] : []), ...problems] });
       };
       const clickAt = async (ll: [number, number]) => {
         const p = await evalJs<{ x: number; y: number } | null>(

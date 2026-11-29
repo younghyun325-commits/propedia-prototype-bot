@@ -185,6 +185,7 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 - 미리보기 보류: **불가**(`preview_waivable: false`). 등록 전에는 S13 배경 지도가 뜨지 않고 필지 조회가 실패한다.
 - 걸리는 시간: 약 30분
 - 영현님 답: `확인 / 막음` → **(답 없음 — 배포 주소가 생긴 뒤 등록, docs/deploy/VERCEL_PREVIEW.md)**
+- **K1 0건 확인(P63-2 §0-2)**: 2026-11-29, `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app` — WMS 3종(용도지역·지구단위계획구역·지적도) 200 image/png, 거절 시험 3/3, 필지 조회 status=ok, 배경 타일·3D 조건 통과(실패 0). 이 관문은 영현 확인 칸이라 **영현이 닫으면 되는 상태**(Claude는 닫지 않음) — [gates/H-07.md](gates/H-07.md).
 
 ## H-08 원칙 1 예외 승인
 

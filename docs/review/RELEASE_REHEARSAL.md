@@ -14,22 +14,23 @@
 | 단계 | 결과 | 내용 | 까닭 |
 | --- | --- | --- | --- |
 | index.html | 통과 | HTTP 200 · JS 1개 |  |
-| JS 타일 주소 틀 | 통과 | JS 160개 확인 · 브이월드 타일 주소 틀 있음 · 빈 키 박힘 없음 |  |
+| JS 타일 주소 틀 | 통과 | JS 162개 확인 · 브이월드 타일 주소 틀 있음 · 빈 키 박힘 없음 |  |
 | /api/map-config | 통과 | HTTP 200 · 키 있음(가림…, 36자) |  |
 | 타일 z12/1587/3493 | 통과 | HTTP 200 · image/png · 이미지 30921B |  |
-| 3D 조건 | 통과 | HTTP 200 · 건물 목록 파일 있음 · 동 14개 → 그 동에서 3D 버튼이 켜져요(기기에 WebGL2가 있을 때) |  |
-| WMS 용도지역 | 실패 | HTTP 502 · application/json; charset=utf-8 · 34B · 도메인 미등록 · no-store · region=icn1 upstream-status=200 upstream-hint=incorrect_key | 운영 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가) |
-| WMS 지구단위계획구역 | 실패 | HTTP 502 · application/json; charset=utf-8 · 34B · 도메인 미등록 · no-store · region=icn1 upstream-status=200 upstream-hint=incorrect_key | 운영 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가) |
-| WMS 지적도 | 실패 | HTTP 502 · application/json; charset=utf-8 · 34B · 도메인 미등록 · no-store · region=icn1 upstream-status=200 upstream-hint=incorrect_key | 운영 주소가 키의 서비스 URL에 없어요(브이월드 인증키 관리에서 추가) |
+| 3D 조건 | 통과 | HTTP 200 · 3D 버튼은 언제나 켜짐, 건물 자료 있는 동 14개 |  |
+| WMS 용도지역 | 통과 | HTTP 200 · image/png · 10538B · 통과 · public · region=icn1 |  |
+| WMS 지구단위계획구역 | 통과 | HTTP 200 · image/png · 2798B · 통과 · public · region=icn1 |  |
+| WMS 지적도 | 통과 | HTTP 200 · image/png · 1784B · 통과 · public · region=icn1 |  |
 | WMS 거절 강남 밖 범위 | 통과 | HTTP 400 · bad_bbox |  |
 | WMS 거절 허용 안 된 레이어 | 통과 | HTTP 400 · bad_layer |  |
 | WMS 거절 큰 크기 | 통과 | HTTP 400 · bad_size |  |
+| 필지 조회 | 통과 | HTTP 200 · status=ok · region=icn1 upstream-attempts=1 |  |
 
 ### mcp:check-remote
 
 | 단계 | 결과 | 내용 | 까닭(실패일 때) |
 |---|---|---|---|
-| initialize | 통과 | propedia-conditions 0.42.0 · origin https://propedia-prototype-mcp.vercel.app · originSource PUBLIC_ORIGIN · bundleVersion a25cafda9e0d |  |
+| initialize | 통과 | propedia-conditions 0.42.0 · origin https://propedia-prototype-mcp.vercel.app · originSource PUBLIC_ORIGIN · bundleVersion e31d2cb79e10 |  |
 | tools/list | 통과 | 도구 5개: build_condition_link, count_matching, get_complex, get_condition_form, send_conditions |  |
 | send_conditions(없는 코드) | 통과 | 연결 코드 켜짐 · 보낼 수 있는 조건이 하나도 없어요. 버린 항목을 확인해 주세요. |  |
 | get_condition_form | 통과 | 항목 24개 · 안내 7줄 |  |
@@ -46,9 +47,7 @@
 
 ## 3. 첫 화면(size:compare)
 
-- 첫 화면 JS 내용 비교(해시 정규화): 내용 같음
-- gzip 기준 112.98KB → 새 112.97KB (-10바이트)
-- 판정: 통과(내용이 같으면 크기 차이는 해시 글자 압축 차이)
+- 기준 dist를 주지 않아 건너뜀(`-- --base <직전 운영 커밋을 빌드한 dist>`).
 
 ## 4. 공개 문구·보안 요약
 
@@ -57,36 +56,42 @@
 
 ## 5. 운영 커밋·묶음·테스트
 
-- 운영 커밋(x-propedia-build): 825bb24
-- bundleVersion: a25cafda9e0d
-- 테스트: 3798개 통과 · 1개 건너뜀(verify 출력)
+- 운영 커밋(x-propedia-build): b4ef04a
+- bundleVersion: e31d2cb79e10
+- 테스트: 3858개 통과 · 1개 건너뜀(verify 출력)
 
 ## 6. verify 단계별 시간
 
-- 기기 부하: 시작 전 10초 동안 CPU 11.3코어·초(평균 1.13코어, 전체의 7.1%) · 논리 코어 16개 · node 프로세스 3개(이 verify 포함, 그중 vite 0개) · 부하 있음
+- 기기 부하: 시작 전 10초 동안 CPU 12.4코어·초(평균 1.24코어, 전체의 7.7%) · 논리 코어 16개 · node 프로세스 3개(이 verify 포함, 그중 vite 0개) · 부하 있음
 
 | 단계 | 시간(초) | 결과 |
 |---|---:|---|
-| build:mcp --check | 0.6 | 통과 |
-| check:eol | 1.5 | 통과 |
-| lint | 2.6 | 통과 |
-| test | 138.2 | 통과 |
-| build | 32.7 | 통과 |
-| check:dist --strict | 2.0 | 통과 |
-| check:secrets | 2.2 | 통과 |
-| review:expected --check | 7.0 | 통과 |
+| build:mcp --check | 0.7 | 통과 |
+| check:eol | 1.7 | 통과 |
+| lint | 2.8 | 통과 |
+| test | 128.8 | 통과 |
+| build | 31.5 | 통과 |
+| check:dist --strict | 1.9 | 통과 |
+| check:secrets | 2.0 | 통과 |
+| review:expected --check | 6.8 | 통과 |
 | future:check | 0.9 | 통과 |
 | check:persona-rules | 0.9 | 통과 |
 | check:media | 0.9 | 통과 |
-| check:land-price | 0.9 | 통과 |
+| check:land-price | 0.8 | 통과 |
 | check:massing | 1.6 | 통과 |
-| 합계 | 192.0 | |
+| 합계 | 181.4 | |
 
 ## 되돌리는 방법(실행하지 않음)
 
-1. 지금 운영 커밋 825bb24. 되돌릴 커밋은 바로 앞 운영 커밋(아래 "이전 운영 커밋") — `git log --oneline origin/main`으로 확인.
+1. 지금 운영 커밋 b4ef04a. 되돌릴 커밋은 바로 앞 운영 커밋(아래 "이전 운영 커밋") — `git log --oneline origin/main`으로 확인.
 2. **영현이 직접**: Vercel 프로젝트 `propedia-prototype-mcp` → Deployments → 이전 운영 커밋의 배포 → "Promote to Production"(또는 "Instant Rollback"). 저장소는 고치지 않아도 된다.
-3. 확인: `curl -sI https://propedia-prototype-mcp.vercel.app/api/wms?layer=x`의 `x-propedia-build`가 그 커밋인지, `npm run mcp:check-remote -- https://propedia-prototype-mcp.vercel.app` 통과.
+3. 확인: `curl -sI https://propedia-prototype-mcp.vercel.app/api/wms?layer=x`의 `x-propedia-build`가 그 커밋인지, `npm run mcp:check-remote -- https://propedia-prototype-mcp.vercel.app`·`npm run basemap:check -- https://propedia-prototype-mcp.vercel.app` 통과, bundleVersion이 그 커밋의 묶음(`git show <커밋>:api/_lib/mcpBundle.js`의 `inputs-sha256` 앞 12자리)과 같은지.
 4. 저장소까지 되돌릴 때(영현 지시가 있을 때만): 되돌릴 커밋을 `git revert`로 새 커밋을 만들어 `v3-mcp` → `main` fast-forward push(force push 금지).
+5. 되돌린 뒤에는 같은 커밋이 다시 운영으로 가지 않게, 고친 커밋을 push하기 전까지 `main`에 새 push를 하지 않는다(push마다 운영 배포).
 
-이전 운영 커밋: 9488be6
+**P63-2 §4-2 점검(문서·기록으로만 — 운영·Vercel 설정은 건드리지 않음)**: Vercel CLI·로그인이 없어 미리보기 배포를 승격해 보는 시험은 하지 않았다. 대신 GitHub 커밋 상태 기록(`gh api repos/<저장소>/commits/<커밋>/statuses`)으로
+"되돌릴 배포가 실제로 있는지"를 확인했다 — 이전 운영 커밋에 `Vercel – propedia-prototype-mcp` 상태 success와 그 배포 화면 주소가 있으면 2의 Promote 대상이 있다는 뜻이다.
+
+이전 운영 커밋: c20a05a
+
+이전 운영 커밋의 propedia-prototype-mcp 배포(성공, GitHub 상태 기록): c20a05a에는 propedia-prototype-mcp 성공 배포가 두 개(main·v3-mcp 푸시) 있음 — https://vercel.com/klowyh/propedia-prototype-mcp/HfMnTfSCNsySQH7sGE2NCXXvbL5J · https://vercel.com/klowyh/propedia-prototype-mcp/J1ssGRGdfshMqqNLZjQNmTu6aHjL (Vercel 화면에서 Production 표시가 붙은 쪽)

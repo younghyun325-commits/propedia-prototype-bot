@@ -7,11 +7,11 @@
 | p59/p59-far-z12-noloan-1280.png | 대치동 줌 12 · 대출 더해 보기 끔: 유리 상자 8 · 핀 {"yellow":2} | 통과 |
 | p59/p59-far-z12-loan-1280.png | 대치동 줌 12 · 대출 더해 보기 켬: 유리 상자 6 · 핀 {"yellow":4} | 통과 |
 | p59/p59-far-z12-loan-gray-1280.png | 같은 화면 흑백(지도 캔버스 grayscale(1)) | 통과 |
-| p59/p59-far-z13-noloan-1280.png | 대치동 줌 13 · 대출 더해 보기 끔: 유리 상자 11 · 핀 {"green":4,"yellow":9} | 통과 |
-| p59/p59-far-z13-loan-1280.png | 대치동 줌 13 · 대출 더해 보기 켬: 유리 상자 12 · 핀 {"green":4,"yellow":12,"blue":1} | 통과 |
+| p59/p59-far-z13-noloan-1280.png | 대치동 줌 13 · 대출 더해 보기 끔: 유리 상자 11 · 핀 {"green":4,"yellow":8} | 통과 |
+| p59/p59-far-z13-loan-1280.png | 대치동 줌 13 · 대출 더해 보기 켬: 유리 상자 12 · 핀 {"green":4,"yellow":11,"blue":1} | 통과 |
 | p59/p59-far-z13-loan-gray-1280.png | 같은 화면 흑백(지도 캔버스 grayscale(1)) | 통과 |
-| p59/p59-far-z14-noloan-1280.png | 대치동 줌 14 · 대출 더해 보기 끔: 유리 상자 3 · 핀 {"yellow":19,"green":2} | 통과 |
-| p59/p59-far-z14-loan-1280.png | 대치동 줌 14 · 대출 더해 보기 켬: 유리 상자 3 · 핀 {"yellow":20,"green":2,"blue":3} | 통과 |
+| p59/p59-far-z14-noloan-1280.png | 대치동 줌 14 · 대출 더해 보기 끔: 유리 상자 3 · 핀 {"yellow":18,"green":2} | 통과 |
+| p59/p59-far-z14-loan-1280.png | 대치동 줌 14 · 대출 더해 보기 켬: 유리 상자 3 · 핀 {"yellow":20,"green":2,"blue":2} | 통과 |
 | p59/p59-far-z14-loan-gray-1280.png | 같은 화면 흑백(지도 캔버스 grayscale(1)) | 통과 |
 | p59/p59-far-z15-noloan-1280.png | 대치동 줌 15 · 대출 더해 보기 끔: 유리 상자 0 · 핀 {"red":3,"gray":3} | 통과 |
 | p59/p59-far-z15-loan-1280.png | 대치동 줌 15 · 대출 더해 보기 켬: 유리 상자 0 · 핀 {"red":3,"gray":3} | 통과 |
