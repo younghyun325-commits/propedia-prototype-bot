@@ -929,8 +929,16 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   **계획 보기 중에도 지도 따라가기**(D257 — `followTarget`에 계획 보기 조건 없음). 재현 장면 `REVIEW_ONLY=p632`(은마·도곡 × 2D·3D × 다른 동 단지 누름·따라가기 — 돌아와도 모형 동 수 같음·3D 구역 안 지금 건물 숨김 그대로).
   **zod jitless**(D258): `src/main.tsx` 첫 줄 `import './lib/zodJitless'` — zod 설정 객체 `globalThis.__zod_globalConfig.jitless = true`(zod를 첫 화면에 넣지 않음), 테스트도 같은 설정(tests/setup.ts). 'unsafe-eval' CSP 위반이 없어진다.
   막는 CSP 값·바꾸는 법·되돌리는 법은 docs/review/CSP_ENFORCE.md(전환은 P63-3, vercel.json은 아직 Report-Only). verify는 시작할 때 남은 헤드리스 Chrome·미리보기 서버를 경고만(D259, 끄지 않음), 부하 낮을 때 기준 약 200초.
+  (P63-2b) 공개 진행서는 docs/review/RELEASE_RUNBOOK.md 한 장(명령·기대 결과·영현이 직접 단계·되돌리기 조건과 절차).
   공개 준비 문서: docs/review/RELEASE_SCREENS.md(기준 화면 — `REVIEW_ONLY=p632`가 docs/screens/p63/에 1280·390·흑백) · POST_RELEASE_CHECK.md(공개 뒤 1시간·1일·1주) · VWORLD_KEY.md(개발키·운영키 판단 불가) · VERCEL_PROJECTS.md(H-12, 연결된 Vercel 프로젝트 4개·map-origin 늘 실패) · H06_KOGL4.md(H-06 공공누리 4유형 판단 자료).
-  YOUNGHYUN_TODO 맨 위 "공개까지 남은 것"(관문·결정·신청 수, myTodo.ts `remainingSummary`). 자료 결과 회귀 값 17줄은 `// 고정 의도` 표시(tests/p63-2-hardcoded, HARDCODED_COUNTS.md §6).
+  YOUNGHYUN_TODO 맨 위 "공개까지 남은 것"(관문·결정·신청 수 — P63-2b부터 why가 '선택'인 줄은 신청 수에 안 셈, myTodo.ts `remainingSummary`). 자료 결과 회귀 값 17줄은 `// 고정 의도` 표시(tests/p63-2-hardcoded, HARDCODED_COUNTS.md §6).
+- (P63-2b, D260·D261, 지시 docs/plan/briefs/P63-2b.md) **옛 주소**: 같은 앱이 옛 Vercel 주소 두 곳(`propedia-prototype-front.vercel.app`·`younghyun325-commits-propedia-proto.vercel.app`, 같은 저장소 main 자동 배포·MCP 살아 있음)에서도 열린다.
+  `src/lib/hostMeta.ts` 한 곳: 모든 페이지 `<link rel="canonical">` = 기준 주소(VITE_PUBLIC_ORIGIN → `CANONICAL_ORIGIN_DEFAULT` = 서버 DEFAULT_PUBLIC_ORIGIN, 테스트로 같게) + 경로(화면을 옮길 때 router.subscribe로 고침),
+  `LEGACY_HOSTS`에 든 호스트만 robots noindex + 맨 위 한 줄(components/LegacyHostNotice — 대시보드·옛 흐름 셸 맨 위, [새 주소로 가기] = 같은 경로·쿼리·해시). **자동 이동 없음**(영현 결정, 선택지 docs/review/VERCEL_PROJECTS.md). 미리보기·localhost는 안내 없음.
+  **모바일**: 창 900px 미만에서만 바뀐다 — 대시보드 셸 최소 폭은 `min-[900px]:min-w-[900px]`, 나머지는 `max-[899px]:` 변형과 `src/features/map/map/narrowWindow.ts useNarrowWindow`(matchMedia `(max-width: 899px)`):
+  상단 바 두 줄(둘째 줄 규제 칩·내 조건·설정, 그 줄만 가로로 밀림) · 대시보드 지도 버튼은 지도 맨 위 한 줄(지금/계획 → 2D/3D → 배경 지도, `NARROW_CTRL_ROW_H` 52, 색 기준 줄은 그 아래, 배경 안내는 색 기준 칩 아래 `NARROW_LEGEND_CHIP_H`) ·
+  누름 칸 44px(상단 바·지도 버튼·시트 탭·높이 점·색 기준 접기·안내 닫기). **900px 이상은 클래스에서 좁은 창 변형을 빼면 옛 클래스와 같아야 한다**(tests/p63-2b-mobile). 옛 흐름 AppShell은 min-w-[900px] 그대로.
+  화면 검사 `REVIEW_ONLY=p632b`(390·430·768 × 세로·가로 × 7장면, `mobile: true`라 기준은 `screen.width`) → docs/review/MOBILE_P63_2B.md, 캡처는 390×844 전 장면 + 다른 폭 첫 화면만. p632의 390 장면도 이제 창 폭 넘침을 본다.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1488,7 +1496,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P63-0 공개 준비 사전 작업(관문 확인표·배지 전수·문구·보안·하드코딩·리허설)** ← 완료(2026-11-28, 결정 D242~D244)
 - **P63-1 화면 문제 바로잡기(브이월드 서버 요청·필지 대체 경로·공식 참고·동 전환·3D·연차 배지) + 공개 전 정리(H-60 한 곳·도우미·관문 절·CSP 보고만·하드코딩 2차)** ← 완료(2026-11-29, 결정 D245~D255, K1 0건)
 - **P63-2 면책 문구 넣기 + 계획 보기 중 따라가기 다시 켬 + zod jitless·막는 CSP 준비 + 공개 준비 본작업(기준 화면·되돌리기·공개 뒤 점검·브이월드 키·Vercel 프로젝트·H-06 자료) + 정리** ← 완료(2026-11-29, 결정 D256~D259)
-- 다음: **P63-3 공개**(막는 관문 0 확인 → `check:release` 운영 통과 → CSP 차단 전환 → 공개 → 공개 뒤 1시간 점검) · P64 공개 뒤 점검(docs/review/POST_RELEASE_CHECK.md)
+- **P63-2b 공개 전 마무리: 옛 주소 안내·canonical(D260) + 모바일 900px 미만(D261) + 공개 진행서 + 브이월드 키 기록** ← 완료(2026-11-29, Vercel 로그인 없어 CLI 확인·막는 CSP 미리보기 시험 못 함)
+- 다음: **P63-3 공개**(docs/review/RELEASE_RUNBOOK.md — 막는 관문 0 확인 → `check:release` 운영 통과 → CSP 차단 전환 → 공개 → 공개 뒤 1시간 점검) · P64 공개 뒤 점검(docs/review/POST_RELEASE_CHECK.md)
 - 다음(docs/plan/PLAN_v5.3.md): 한양7차 계획 모형(확정 고시·배치도가 온 뒤, YOUNGHYUN_TODO "다음 단계") · P63 공개 본작업(시작 조건: 막는 관문 0, K1 0건 유지, 면책 문구 반영, 공식 참고 레이어 판단)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 

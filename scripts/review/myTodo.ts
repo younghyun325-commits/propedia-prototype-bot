@@ -286,6 +286,16 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       after: '승인하면 Claude가 approved_by·approved_on을 채움',
       time: '약 2분',
     });
+  // P63-2b §6 운영 키는 개발키(만료 2027-05-17) — 운영키로 바꿀지는 선택(공개를 막지 않음)
+  rows.push({
+    key: 'vworld-prod-key',
+    group: 'rest',
+    task: '브이월드 운영키 신청 여부 결정(지금 운영 키는 개발키 · 발급 2026-11-17 · 만료 2027-05-17 · 연장 0/3)',
+    why: '선택(공개를 막지 않음) — 개발키로 공개 서비스를 운영해도 되는지·운영키 조건은 공식 안내에서 찾지 못함(VWORLD_KEY.md). 늦어도 만료 30일 전(2027-04-17) 연장 또는 운영키 전환',
+    where: '브이월드(vworld.kr) 로그인 → 오픈API → 인증키 관리 · docs/review/VWORLD_KEY.md · docs/review/gates/H-07.md · docs/review/POST_RELEASE_CHECK.md',
+    after: '운영키로 바꾸면 Vercel 환경 변수(영현) → 다시 배포 → `npm run basemap:check -- <운영>`',
+    time: '약 10분',
+  });
   const order: TodoGroup[] = ['preview', 'next', 'rest'];
   return rows.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 }
@@ -298,7 +308,8 @@ const cell = (s: string) => s.replaceAll('|', '\\|');
 export function remainingSummary(rows: readonly TodoRow[]): string[] {
   const gates = rows.filter((r) => r.group === 'preview' && /^H-\d+$/.test(r.key));
   const decisions = rows.filter((r) => r.task.startsWith('결정 필요'));
-  const applications = rows.filter((r) => r.task.includes('신청'));
+  // 선택 줄(why가 '선택'으로 시작 — 공개를 막지 않음)은 신청 수에 세지 않는다(P63-2b §6 운영키 줄)
+  const applications = rows.filter((r) => r.task.includes('신청') && !r.why.startsWith('선택'));
   const ids = (rs: readonly TodoRow[]) => (rs.length ? ` — ${rs.map((r) => (/^H-\d+$/.test(r.key) ? r.key : r.task.split(/[:(]/)[0]!.replace('결정 필요', '').trim() || r.key)).join(' · ')}` : '');
   return [
     '## 공개까지 남은 것',

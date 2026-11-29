@@ -525,6 +525,11 @@ async function main(): Promise<void> {
         })();
         return;
       }
+      // P63-2b 자동 진행 중 수정: http가 아닌 문서 응답(file:// 겹쳐 보기 HTML)도 붙잡혀 있으니 그대로 풀어 준다 — 안 풀면 페이지가 열리지 않는다(P63-2 뒤 겹쳐 보기 4건 실패의 원인)
+      if (params.responseStatusCode !== undefined && params.resourceType === 'Document') {
+        void cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid).catch(() => undefined);
+        return;
+      }
       // P63-1 §7: 운영 캡처(--base-url)에서는 WMS·필지 조회를 바꿔 끼우지 않는다(실제 상태를 본다)
       if (capture.baseUrl && (url.includes('/api/parcel-at') || url.includes('/api/wms'))) {
         void cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid).catch(() => undefined);

@@ -1,7 +1,8 @@
 # P63-2b 모바일(결정 B) — 가로 스크롤·핵심 동작
 
 `npm run build:review && REVIEW_ONLY=p632b npm run review:screens`. 시나리오 1(기준), 실제 미래 사업 자료(검사 키), `mobile: true` 흉내. 캡처 docs/screens/p63/mobile-*.png.
-가로 스크롤 = `document.documentElement.scrollWidth > innerWidth`. 44px 미만 누름 칸은 정보(보이는 것만 셈).
+가로 스크롤 = 문서 폭(`scrollWidth`·`innerWidth` 중 큰 값) > 기기 폭(`screen.width`) — `mobile: true`에서는 내용이 넓으면 창이 넓어지고 화면이 축소돼 보여서. 44px 미만 누름 칸은 정보(보이는 것만 셈, 바꾸지 않은 카드 안 칸·지도 위 배지 포함).
+캡처 파일은 390×844 전 장면과 다른 폭의 첫 화면만 남긴다(나머지 장면은 재기만).
 
 | 캡처 | 장면 | 결과 | 잰 값 |
 |---|---|---|---|

@@ -12,6 +12,11 @@
 
 화면 검사 위반 수: [CSP_P63_1.md](CSP_P63_1.md)(review:screens가 문서 응답에 같은 헤더를 붙여 모음). 이번 숫자는 [REPORT_P63-2](../screens/review/REPORT_P63-2.md) §5.
 
+## 미리보기 시험(P63-2b §2-3)
+
+**하지 못함(2026-11-29)**: `npx vercel whoami` → Logged out(Vercel 로그인 없음). 임시 브랜치 `csp-enforce-rehearsal`은 만들지 않았다(이 시험은 미리보기 배포를 열어 확인해야 의미가 있어, 로그인 없이 브랜치만 push하지 않음).
+영현이 Vercel CLI 로그인(`npx vercel login`)과 이 폴더 연결(`npx vercel link`, 프로젝트 `propedia-prototype-mcp`)을 해 두면 다음 지시에서 시험한다. 공개 진행서 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) 3-c.
+
 ## 바꿀 헤더 값
 
 키 이름만 `Content-Security-Policy-Report-Only` → **`Content-Security-Policy`**, 값은 지금과 같다(한 줄로 이어 씀):

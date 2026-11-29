@@ -53,7 +53,8 @@ describe('P61-1 영현 할 일 묶음', () => {
       pendingExceptions: ['어떤 글'],
     };
     const r = myTodoRows(inp);
-    expect(r.map((x) => x.key)).toEqual(['wording:어떤 글']);
+    // P63-2b §6 브이월드 운영키 줄(선택)은 입력과 상관없이 늘 맨 끝 '나머지'에 있다
+    expect(r.map((x) => x.key)).toEqual(['wording:어떤 글', 'vworld-prod-key']);
   });
   it('P61-2: 계획 단계 unknown이면 확인 줄, D241 사업은 동 번호 줄 없음, 받지 못한 원문은 줄', () => {
     const base: TodoInput = { previewGates: [], gateTimes: new Map(), humanOpen: new Set(), projects: [], massing: [], landPrice: null, pendingExceptions: [] };
@@ -65,7 +66,7 @@ describe('P61-1 영현 할 일 묶음', () => {
       ],
       missingSources: [{ key: 'source:a', task: 'A 원문', url: 'https://example.invalid/a', file: 'data-src/manual/massing/_sources/x/a.pdf' }],
     });
-    expect(r.map((x) => x.key)).toEqual(['source:a', 'plan-stage:x-proj', 'label:x-proj']);
+    expect(r.map((x) => x.key)).toEqual(['source:a', 'plan-stage:x-proj', 'label:x-proj', 'vworld-prod-key']);
   });
   it('GATES.md 시간 읽기·HUMAN_TODO 열린 번호 읽기', () => {
     expect(parseGateTimes('| H-07 a | b | c | d | 30분 |\n## H-61 x\n- 걸리는 시간: 약 35분').get('H-61')).toBe('약 35분');

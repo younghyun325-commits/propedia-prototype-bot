@@ -1,0 +1,41 @@
+// P63-2b §5·§6 — 공개 진행서·브이월드 키 기록·영현 할 일의 운영키 줄(선택, 신청 수에 안 셈)
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { myTodoRows, remainingSummary, type TodoInput } from '../scripts/review/myTodo';
+
+const root = path.resolve(__dirname, '..');
+const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+
+describe('P63-2b 공개 진행서', () => {
+  const md = read('docs/review/RELEASE_RUNBOOK.md');
+  it('여섯 가지 단계(관문 0 · check:release · 막는 CSP · 공개 표시 · 1시간 점검 · 되돌리기)와 명령·기대 결과', () => {
+    for (const s of ['check:release -- --preview', 'npm run check:release', 'Content-Security-Policy', 'release-YYYY-MM-DD', 'POST_RELEASE_CHECK.md', '되돌리기 조건', '되돌리는 절차', 'basemap:check', 'mcp:check-remote'])
+      expect(md).toContain(s);
+    expect(md.match(/\*\*영현이 직접\*\*/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  });
+  it('Claude가 돌리지 않는 명령(rollback·--prod)은 영현 몫으로만 적힘', () => {
+    expect(md).toContain('Claude는 이 명령을 돌리지 않는다');
+    expect(md).not.toMatch(/vercel[^\n]*--prod/);
+  });
+});
+
+describe('P63-2b 브이월드 키 기록', () => {
+  it('H-07 확인표·공개 뒤 점검에 개발키·만료 2027-05-17, 30일 전 2027-04-17', () => {
+    const h07 = read('docs/review/gates/H-07.md');
+    for (const s of ['개발키', '2026-11-17', '2027-05-17', '0/3', '무제한', 'https://propedia-prototype-mcp.vercel.app']) expect(h07).toContain(s);
+    const post = read('docs/review/POST_RELEASE_CHECK.md');
+    expect(post).toContain('2027-05-17');
+    expect(post).toContain('2027-04-17');
+  });
+  it('운영키 줄은 선택(공개를 막지 않음)이고 "공개까지 남은 것"의 신청 수에 세지 않는다', () => {
+    const base: TodoInput = { previewGates: [], gateTimes: new Map(), humanOpen: new Set(), projects: [], massing: [], landPrice: null, pendingExceptions: [] };
+    const rows = myTodoRows(base);
+    const row = rows.find((r) => r.key === 'vworld-prod-key')!;
+    expect(row.group).toBe('rest');
+    expect(row.why.startsWith('선택')).toBe(true);
+    expect(row.task).toContain('신청');
+    expect(remainingSummary(rows).join('\n')).toContain('신청 0개');
+    expect(read('docs/review/YOUNGHYUN_TODO.md')).toContain('브이월드 운영키 신청 여부 결정');
+  });
+});
