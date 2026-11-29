@@ -145,6 +145,8 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
 
 ## H-06 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
 
+> **결정됨: 끈 채로(2026-11-30)** — 영현 P63-2d 대화 결정(D266). `FEATURES.refLayers` false 그대로, release-gates.yaml H-06 confirmed, 레이어 ⓘ "이용 조건 때문에 보여 드리지 않아요". 아래는 판단 자료로 남긴다.
+
 - 종류: 권리
 - 대상: `public/data/map/layers/ref_seoulplan.geojson`(서울 열린데이터광장 OA-22712, https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do),
   `ref_uije.geojson`(공공데이터포털 + "15082965 의제처리구역"). 둘 다 [docs/map-inventory.md](../map-inventory.md) 기록상 **공공누리 4유형(출처 표시·상업적 이용 금지·변경 금지)**.

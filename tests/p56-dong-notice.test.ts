@@ -41,7 +41,7 @@ describe('P56 동 단위 고시', () => {
     expect(applicableRules(pc, { ...NONE, dongNotices: [] }).has('reg_dong_notice')).toBe(false);
     const r = persona.rules.find((x) => x.id === 'reg_dong_notice')!;
     expect(r.my_case).toEqual({ first_home: SENTENCE, move_up: SENTENCE, remote_investor: SENTENCE });
-    expect(r.verified).toBe(false);
+    expect(r.verified).toBe(true); // P63-2d H-57 영현 일괄 승인
     for (const p of ['first_home', 'move_up', 'remote_investor'] as const) {
       expect(r.order[p]).toBe(10);
       const regMax = Math.max(...persona.rules.filter((x) => x.id.startsWith('reg_') && x.id !== 'reg_dong_notice').map((x) => x.order[p] ?? 0));

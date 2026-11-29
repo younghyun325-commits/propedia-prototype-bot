@@ -42,6 +42,8 @@ describe('P63-0 관문 확인표', () => {
   });
   it('YOUNGHYUN_TODO가 각 관문 표로 연결', () => {
     const todo = fs.readFileSync(path.join(ROOT, 'docs', 'review', 'YOUNGHYUN_TODO.md'), 'utf8');
-    for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61', 'H-59']) expect(todo).toContain(GATE_SHEET[id]!);
+    // P63-2d: 닫힌 관문 7개는 할 일에서 빠짐 — 남은 H-59만 표로 연결, 확인표 파일은 모두 남음
+    expect(todo).toContain(GATE_SHEET['H-59']!);
+    for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61', 'H-59']) expect(fs.existsSync(path.join(ROOT, GATE_SHEET[id]!)), id).toBe(true);
   });
 });

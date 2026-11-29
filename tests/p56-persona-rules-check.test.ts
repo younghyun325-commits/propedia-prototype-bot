@@ -10,10 +10,14 @@ const raw = readPersonaRules() as { rules: { id: string; my_case_variants?: unkn
 const v = (when: Record<string, string | string[]>, text = '조건에 맞는 문장이에요.') => ({ when, text });
 
 describe('P56 variants 검사', () => {
-  it('지금 YAML은 통과, 확인 대상 문장 = 기본 24 + 답 조건 11', () => {
+  it('지금 YAML은 통과, P63-2d 일괄 승인 뒤 확인 대상(확인 전) 문장 0 — 확인 전으로 되돌리면 기본 24 + 답 조건 11', () => {
     expect(checkPersonaRules(raw, PERSONA_RULE_IDS)).toEqual([]);
-    expect(reviewSentenceCount(raw)).toEqual({ myCase: 24, variants: 11 });
-    expect(needsReview(raw)).toEqual(expect.arrayContaining(['reg_land_permit', 'loan_limit', 'tax_acquisition_count']));
+    expect(reviewSentenceCount(raw)).toEqual({ myCase: 0, variants: 0 });
+    expect(needsReview(raw)).toEqual([]);
+    const draft = structuredClone(raw) as { rules: { verified?: boolean; checked_on?: string | null }[] };
+    for (const r of draft.rules) Object.assign(r, { verified: false, checked_on: null });
+    expect(reviewSentenceCount(draft)).toEqual({ myCase: 24, variants: 11 });
+    expect(needsReview(draft)).toEqual(expect.arrayContaining(['reg_land_permit', 'loan_limit', 'tax_acquisition_count']));
   });
   it('모르는 질문 키·답 값·다른 목적의 질문·목적 키는 문제', () => {
     expect(checkVariants('r', { remote_investor: [v({ ri_cars: 'has' })] }).join()).toContain('질문 목록');

@@ -41,10 +41,10 @@ describe('P58 보기 도우미', () => {
 });
 
 describe('P58 단지 카드 섹션', () => {
-  it('접힌 머리: 제목 + 확인 전 배지, 자료를 받지 않음 → 펼치면 한 번만', async () => {
+  it('접힌 머리: 제목(P63-2d H-60 일괄 승인 — 확인 전 배지 없음), 자료를 받지 않음 → 펼치면 한 번만', async () => {
     render(<LandPriceSection complexId={EUNMA} officetel={false} />);
     expect(screen.getByText(LAND_PRICE_COPY.title)).toBeInTheDocument();
-    expect(screen.getByTestId('land-price-unverified').textContent).toBe('확인 전');
+    expect(screen.queryByTestId('land-price-unverified')).toBeNull();
     expect(requested.filter((u) => u.includes('complex-land-price'))).toEqual([]);
     fireEvent.click(screen.getByTestId('dash-sec-landprice-head'));
     await waitFor(() => expect(screen.getByTestId('land-price-body')).toBeInTheDocument());

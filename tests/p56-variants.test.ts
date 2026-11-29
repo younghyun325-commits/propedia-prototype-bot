@@ -59,12 +59,12 @@ describe('P56 답에 따른 문장', () => {
     const items = orderedRules('unset', applicable, file, (x) => x, { ri_home_count: '1' });
     expect(items.every((i) => i.myCase === null && !i.variantApplied)).toBe(true);
   });
-  it('문장에 숫자·금지어 없음(집 세는 말 제외), "3채 이상"은 문장에 없음, 모두 확인 전', () => {
+  it('문장에 숫자·금지어 없음(집 세는 말 제외), "3채 이상"은 문장에 없음, 모두 확인(P63-2d 일괄 승인)', () => {
     for (const [, , , text] of TABLE) {
       expect(numbersOutsideHouseCount(text)).toEqual([]);
       expect(forbiddenInPurpose(text)).toEqual([]);
       expect(text).not.toContain('3채 이상');
     }
-    for (const id of ['reg_land_permit', 'tax_acquisition_count', 'loan_limit']) expect(rule(id).verified).toBe(false);
+    for (const id of ['reg_land_permit', 'tax_acquisition_count', 'loan_limit']) expect(rule(id).verified).toBe(true);
   });
 });

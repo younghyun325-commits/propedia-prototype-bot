@@ -159,9 +159,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D2",
@@ -173,9 +173,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D3",
@@ -191,9 +191,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D4",
@@ -207,9 +207,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D5",
@@ -223,9 +223,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D9",
@@ -239,9 +239,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "D10",
@@ -255,9 +255,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "DI-gn-2026-80",
@@ -269,9 +269,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "DI-seoul-2025-655",
@@ -283,9 +283,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     },
     {
       "doc_id": "DI-seoul-2026-169",
@@ -297,9 +297,9 @@
           }
         }
       ],
-      "review_status": "draft",
-      "reviewed_by": null,
-      "reviewed_on": null
+      "review_status": "reviewed",
+      "reviewed_by": "영현",
+      "reviewed_on": "2026-11-30"
     }
   ]
 }

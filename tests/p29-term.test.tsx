@@ -81,12 +81,13 @@ describe('P29 C <Term>', () => {
     expect(document.activeElement).toBe(btn);
   });
 
-  it('검토 전 항목은 "쉬운 설명(검토 전)"을 붙인다(규칙 배지 \'확인 전\'과 다른 말)', async () => {
+  it('검토 끝 항목은 "쉬운 설명(검토 전)"을 붙이지 않는다(P63-2d H-52 일괄 승인 — 검토 전이면 붙는 문구는 그대로)', async () => {
     expect(TERM_DRAFT_NOTE).toBe('쉬운 설명(검토 전)');
-    expect(GLOSSARY_INDEX.find((e) => e.id === 'ltv')?.review).toBe('draft');
+    expect(GLOSSARY_INDEX.find((e) => e.id === 'ltv')?.review).toBe('reviewed');
     wrap(<Term id="ltv" />);
     await userEvent.click(screen.getByRole('button', { name: 'LTV 쉬운 설명' }));
-    expect((await screen.findByTestId('term-draft')).textContent).toBe(TERM_DRAFT_NOTE);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(screen.queryByTestId('term-draft')).toBeNull();
   });
 
   it('"쉬운 설명 항상 보기": 기본 끔, 켜면 inline 자리만 한 줄 설명을 용어 밑에', () => {

@@ -1,5 +1,28 @@
 # 이 저장소에 연결된 Vercel 프로젝트(P63-2 §4-5, H-12 판단 자료)
 
+## 삭제할 프로젝트(P63-2d 영현 결정 2026-11-30 — 공개 뒤 영현이 직접, Claude는 지우지 않음)
+
+> [!CAUTION]
+> **`propedia-prototype-mcp`는 운영이므로 절대 삭제 금지.**
+
+| 지울 프로젝트 | 주소 | 까닭 |
+|---|---|---|
+| **`propedia-prototype-front`** | propedia-prototype-front.vercel.app | 옛 주소 ① — 같은 앱이 다른 브이월드 키로 열려 있음 |
+| **`younghyun325-commits-propedia-prototype-front`** | younghyun325-commits-propedia-proto.vercel.app | 옛 주소 ② — 같은 앱 |
+| **`map-origin`** | map-origin-klowyh.vercel.app(404) | push마다 빌드 실패(`vendor/map-origin`에 tsconfig 없음) |
+
+참고: `map-origin-3m5p`(원격 `mcp` 저장소 연결, 2026-11-22 뒤 배포 없음)도 같은 시도의 사본이라 지워도 운영에 영향 없다 — 지울지는 영현 판단(이번 결정 목록 밖).
+`propedia-prototype`·`propedia-prototype-revised`(원본 지도, 다른 저장소)·`home-shopper-*`는 이 일과 무관 — 건드리지 않는다.
+
+**삭제 순서(프로젝트마다, Vercel 대시보드 — 팀 `klowyh`)**
+
+1. vercel.com → 팀 `klowyh` → 지울 프로젝트를 연다(이름이 위 표의 **굵은 이름**과 같은지, `propedia-prototype-mcp`가 아닌지 확인).
+2. **Settings → General** → 맨 아래 **Delete Project**.
+3. 확인 창에 프로젝트 이름을 그대로 입력(그리고 Vercel이 요구하면 확인 문구) → Delete.
+4. 세 프로젝트를 다 지운 뒤 Claude에게 알리면 확인: 운영 `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app`·`npm run mcp:check-remote -- https://propedia-prototype-mcp.vercel.app` 통과, 옛 주소 두 곳 404. 그 뒤 옛 주소 판정 코드(+652 B, `LEGACY_HOSTS`)를 빼는 일은 P64-3.
+
+삭제하면 되돌릴 수 없다(배포·환경 변수·주소가 사라짐). 옛 주소로 MCP를 연결한 사람은 연결이 끊긴다(새 주소로 다시 연결 — 위 "영현 결정 선택지" ①).
+
 조사 2026-11-29. Vercel CLI가 없고 Vercel에 로그인하지 않아, **GitHub 커밋 상태 기록**(Vercel이 커밋마다 남기는 `Vercel – <프로젝트>` 상태, `gh api repos/…/commits/<커밋>/statuses`)과
 공개 주소에 대한 읽기 요청(`curl`)으로 알 수 있는 데까지 적었다. **아무것도 바꾸지 않았다.**
 

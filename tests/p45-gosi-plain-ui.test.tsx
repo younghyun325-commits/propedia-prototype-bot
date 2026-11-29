@@ -63,7 +63,9 @@ describe('P45 상자 줄 만들기(순수)', () => {
     expect(a.lines[0]!.text).toBe(GOSI_KIND_EXPLAIN.gongram.line);
     expect(a.lines[2]!.text).toBe(rel);
     expect(a.lines[3]!.text).toBe(GOSI_PLAIN_MORE);
-    expect(a.draft).toBe(true);
+    // P63-2d H-52 일괄 승인: 실제 원고는 검토 끝 → 검토 전 표시 없음, 검토 전 사본이면 표시
+    expect(a.draft).toBe(false);
+    expect(plainLines({ docKind: 'gongram', entry: { ...d1, review_status: 'draft' }, relation: rel }).draft).toBe(true);
     const two = { ...d1, lines: [d1.lines[0]!, d1.lines[0]!] };
     const b = plainLines({ docKind: 'gongram', entry: two, relation: rel });
     expect(b.lines.map((l) => l.kind)).toEqual(['kind', 'plain', 'plain', 'more']);
@@ -85,7 +87,7 @@ describe('P45 상세 자리', () => {
     expect(box.getAttribute('data-doc')).toBe('D10');
     expect(lineKinds(box)).toEqual(['kind', 'plain', 'more']);
     expect(box.textContent).toContain(GOSI_KIND_EXPLAIN.restriction.line);
-    expect(box.textContent).toContain(GOSI_PLAIN_DRAFT);
+    expect(box.textContent).not.toContain(GOSI_PLAIN_DRAFT); // P63-2d H-52 일괄 승인 — 검토 전 표시 없음
     expect(within(box).queryByTestId('gosi-plain-open')).toBeNull();
     expect(screen.getByTestId('gosi-plain-caution').textContent).toBe(GOSI_PLAIN_CAUTION);
   });

@@ -26,10 +26,17 @@ const rootWith = (doc: unknown): string => {
 };
 
 describe('P54 H-57이 미리보기를 막음', () => {
-  const h57 = readGates().find((g) => g.id === 'H-57')!;
-  it('지금 저장소: 확인 전 문장 7개 → 미리보기 막힘(정식도 막힘)', () => {
-    expect(needsReview(readPersonaRules(ROOT))).toEqual([...SPLIT_RULE_IDS]);
-    const c = previewConditions(ROOT);
+  // P63-2d D264: 실제 관문은 영현 일괄 승인으로 confirmed — 막는 판정은 open인 사본으로 본다
+  const h57 = { ...readGates().find((g) => g.id === 'H-57')!, status: 'open' as const, confirmed_on: null, confirmed_by: null };
+  it('지금 저장소(P63-2d): 확인 전 문장 0개 → 미리보기 조건 통과', () => {
+    expect(needsReview(readPersonaRules(ROOT))).toEqual([]);
+    expect(previewConditions(ROOT).met.has('persona_rules_no_unverified_text')).toBe(true);
+  });
+  it('문장 있는 규칙을 확인 전으로 되돌린 가짜 파일 → 미리보기 막힘(정식도 막힘)', () => {
+    const doc = structuredClone(readPersonaRules(ROOT)) as { rules: { id: string; verified: boolean; checked_on: string | null }[] };
+    for (const r of doc.rules) if ((SPLIT_RULE_IDS as readonly string[]).includes(r.id)) Object.assign(r, { verified: false, checked_on: null });
+    expect(needsReview(doc)).toEqual([...SPLIT_RULE_IDS]);
+    const c = previewConditions(rootWith(doc));
     expect(c.met.has('persona_rules_no_unverified_text')).toBe(false);
     expect(c.notes.some((n) => n.includes('H-57'))).toBe(true);
     expect(gatePasses(h57, 'preview', c.met)).toBe(false);

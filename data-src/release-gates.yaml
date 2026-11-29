@@ -68,22 +68,19 @@
 - id: H-06
   title: 참고 레이어(서울플랜+·의제처리구역) 공공누리 4유형 처리
   preview_waivable: true
-  status: waived_preview
-  confirmed_on: null
-  confirmed_by: null
-  waived_on: 2026-11-16
-  waived_by: "영현(대화로 결정)"
-  reason: "레이어 꺼서 배포하지 않음 — 조건부 결정(가공했으면 끄고, 원본 그대로면 보류). P26 B-3 판정: 원본 빌드가 좌표 변환 외에 강남구 행 고르기·같은 행 빼기·_ 메타 필드 덧붙이기·소수 6자리 반올림을 해서 가공으로 보고 FEATURES.refLayers=false, dist에서 두 파일 제외(check:dist 검사)"
-  note: ""
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "결정됨: 끈 채로(2026-11-30, 영현 P63-2d 대화 결정) — 두 레이어는 FEATURES.refLayers false, dist에서 제외(check:dist 검사), 레이어 ⓘ '이용 조건 때문에 보여 드리지 않아요'. 이전 기록(2026-11-16 waived_preview): 레이어 꺼서 배포하지 않음 — 조건부 결정(가공했으면 끄고, 원본 그대로면 보류). P26 B-3 판정: 원본 빌드가 좌표 변환 외에 강남구 행 고르기·같은 행 빼기·_ 메타 필드 덧붙이기·소수 6자리 반올림을 해서 가공으로 보고 FEATURES.refLayers=false"
   affects: ["public/data/map/layers/ref_seoulplan.geojson", "public/data/map/layers/ref_uije.geojson"]
 
 - id: H-07
   title: 브이월드 키에 배포 주소 등록 + Vercel 환경 변수 3종
   preview_waivable: false
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: ""
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 운영 주소 등록 확인, basemap:check WMS 3/3·필지 통과(2026-11-29)"
   affects: ["api/map-config.ts", "api/parcel-at.ts"]
 
 - id: H-08
@@ -131,10 +128,10 @@
 - id: H-12
   title: 저장소·배포 연결(GitHub·Vercel, vercel.json 반영 결정)
   preview_waivable: false
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "루트 vercel.json 반영(noindex·기본 헤더, CSP 제외, P26). GitHub push 대기 — P26 push 전 이력 검사 멈춤(.env.example 추적 이력, 영현님 답 필요). Vercel 연결 대기(docs/deploy/VERCEL_PREVIEW.md)"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 옛 프로젝트 삭제는 공개 뒤 영현이 직접(삭제 대상 표 docs/review/VERCEL_PROJECTS.md). 이전 기록: 루트 vercel.json 반영(noindex·기본 헤더, CSP 제외, P26). GitHub push 대기 — P26 push 전 이력 검사 멈춤(.env.example 추적 이력, 영현님 답 필요). Vercel 연결 대기(docs/deploy/VERCEL_PREVIEW.md)"
   affects: ["vercel.json", "docs/vercel.json.draft"]
 
 - id: H-13
@@ -174,20 +171,20 @@
 - id: H-52
   title: 쉬운 설명 원고 검토(용어 사전, 이후 고시·구역·용도지역 설명 포함)
   preview_waivable: true
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "정확성과 말투(쉬운 말 규칙, CLAUDE.md) 검토. 확인 방법 docs/review/GLOSSARY_REVIEW.md(npm run review:glossary). 검토한 항목은 src/config/glossaryTerms.ts review를 'reviewed'로. 미리보기 보류 근거: 설명 창마다 '쉬운 설명(검토 전)' 표시"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 용어 사전·고시 종류 한 줄·gosi-plain·용도지역 설명 모두 reviewed. 이전 기록: 정확성과 말투(쉬운 말 규칙, CLAUDE.md) 검토. 확인 방법 docs/review/GLOSSARY_REVIEW.md(npm run review:glossary). 검토한 항목은 src/config/glossaryTerms.ts review를 'reviewed'로. 미리보기 보류 근거: 설명 창마다 '쉬운 설명(검토 전)' 표시"
   affects: ["src/config/glossaryTerms.ts", "src/config/glossaryDetails.ts", "docs/review/GLOSSARY_REVIEW.md"]
 
 # P30 I-3: 규제 정보 원문 대조(계획서 v3 8장의 규제 관문 예정 번호와 다름 — 실제 최대값 다음 번호, 대응표는 P30 보고서). 화면 규제 문구마다 "확인 전"이 붙어 있으면 미리보기에서 보류 가능.
 - id: H-53
   title: 규제 정보 원문 대조(regulations.yaml 3건) + 2026년 12월 정부 결정 반영
   preview_waivable: true
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조, 12월 결정 반영 뒤 verified true·verifiedOn·verifiedBy. 확인 방법 docs/plan/P30-regulation-sources.md와 regulations.yaml 출처 링크. 미리보기 보류 근거: 규제 칩·인스펙터·필지 패널·지역 목록마다 '확인 전' 표시"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. regulations.yaml 3건 verified true(12월 결정 반영은 P64-4). 이전 기록: 조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조, 12월 결정 반영 뒤 verified true·verifiedOn·verifiedBy. 확인 방법 docs/plan/P30-regulation-sources.md와 regulations.yaml 출처 링크. 미리보기 보류 근거: 규제 칩·인스펙터·필지 패널·지역 목록마다 '확인 전' 표시"
   affects: ["data-src/regulations.yaml", "public/data/regulations.json"]
 
 - id: H-54
@@ -225,27 +222,27 @@
   title: 목적별 규칙 확인(목적별 규칙 순서·"내 조건에서는" 문장·원문 링크, 계획서 v5.2의 "H-55")
   preview_waivable: true
   preview_condition: persona_rules_no_unverified_text
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "P52 문서 등록, P53부터 check:release가 실제로 검사. data/rules/persona-rules.yaml의 규칙마다 원문 링크(sources)를 보고 verified true·checked_on 날짜. 미리보기 조건: 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(P53은 문장이 모두 비어 있어 막지 않음). 정식 공개 전 모든 문장 확인. 확인 방법 npm run check:persona-rules, docs/review/GATES.md H-57"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 문장 39개(규칙 8 + 유형 칩 4) verified true, 기계 검사 통과. 이전 기록: P52 문서 등록, P53부터 check:release가 실제로 검사. data/rules/persona-rules.yaml의 규칙마다 원문 링크(sources)를 보고 verified true·checked_on 날짜. 미리보기 조건: 문장(my_case)이 있는데 확인 전(verified false)인 규칙이 0개(P53은 문장이 모두 비어 있어 막지 않음). 정식 공개 전 모든 문장 확인. 확인 방법 npm run check:persona-rules, docs/review/GATES.md H-57"
   affects: ["data/rules/persona-rules.yaml", "src/domain/prosConsRules.ts"]
 
 - id: H-60
   title: 공시지가 데이터 확인(원칙 5 예외 — 서울 열린데이터광장 OA-1180 수동 1회 수집)
   preview_waivable: true
   preview_condition: land_price_source_verified
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "P58(D207). ① 원칙 5 예외 범위가 'OA-1180 연도별 파일, 사람이 npm run fetch:land-price로 1회 받음, 저장소 단지 필지(PNU)로 거름, verify·build는 네트워크 없음'이 맞는지 ② 화면 이용 조건 표기(원문 페이지 '이용허락범위 제한 없음')가 맞는지 ③ 표본 3개 단지 값을 원문과 대조. 기록: data-src/land-price/SOURCE.json verified true·checked_on·checked_by + src/config/landPrice.ts LAND_PRICE_VERIFIED true(check:land-price가 둘이 같은지 봄), 그 뒤 npm run build:land-price. 미리보기 조건: SOURCE.json verified true + checked_on. 확인 방법 docs/review/GATES.md H-60"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. SOURCE.json verified true(표본 3단지 대조는 P64-4). 이전 기록: P58(D207). ① 원칙 5 예외 범위가 'OA-1180 연도별 파일, 사람이 npm run fetch:land-price로 1회 받음, 저장소 단지 필지(PNU)로 거름, verify·build는 네트워크 없음'이 맞는지 ② 화면 이용 조건 표기(원문 페이지 '이용허락범위 제한 없음')가 맞는지 ③ 표본 3개 단지 값을 원문과 대조. 기록: data-src/land-price/SOURCE.json verified true·checked_on·checked_by + src/config/landPrice.ts LAND_PRICE_VERIFIED true(check:land-price가 둘이 같은지 봄), 그 뒤 npm run build:land-price. 미리보기 조건: SOURCE.json verified true + checked_on. 확인 방법 docs/review/GATES.md H-60"
   affects: ["data-src/land-price/", "public/data/gangnam/complex-land-price.json", "src/config/landPrice.ts"]
 - id: H-61
   title: 계획 모형(동별 3D 추정 모형) 확인 — 출처 권리·겹쳐 보기·층수 출처·고시 대조·배치도 버전
   preview_waivable: true
   preview_condition: massing_confirmed
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "P60(D225~D233, 계획서 v5.3). ① 원본 배치도·조감도는 배포하지 않고 모양만 따라 그린 것이 괜찮은지(출처: 정비사업 정보몽땅 조합 게시물) ② 겹쳐 보기(npm run massing:overlay -- daechi-eunma)에서 동 위치·모양이 맞는지 ③ 층수 출처(은마는 29동 모두 조감도 어림) ④ 고시 대조(최고 49층·183.0m·건폐율 50%·획지 222,152.3㎡) ⑤ 배치도 버전(배치도 5,850세대 / 고시 5,893세대 — 고시보다 앞선 안일 수 있음). 기록: data-src/manual/massing/<사업 id>.yaml status confirmed·confirmed true·checked_on·checked_by(영현) → npm run build:massing. 미리보기 조건: 모든 모형 기록이 confirmed true. 확인 방법 docs/review/GATES.md H-61"
+  status: confirmed
+  confirmed_on: 2026-11-30
+  confirmed_by: "영현"
+  note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 은마·도곡개포한신 모형 confirmed(도곡은 ③ 유지 + 문구 강화, 겹쳐 보기 대조는 P64-4). 이전 기록: P60(D225~D233, 계획서 v5.3). ① 원본 배치도·조감도는 배포하지 않고 모양만 따라 그린 것이 괜찮은지(출처: 정비사업 정보몽땅 조합 게시물) ② 겹쳐 보기(npm run massing:overlay -- daechi-eunma)에서 동 위치·모양이 맞는지 ③ 층수 출처(은마는 29동 모두 조감도 어림) ④ 고시 대조(최고 49층·183.0m·건폐율 50%·획지 222,152.3㎡) ⑤ 배치도 버전(배치도 5,850세대 / 고시 5,893세대 — 고시보다 앞선 안일 수 있음). 기록: data-src/manual/massing/<사업 id>.yaml status confirmed·confirmed true·checked_on·checked_by(영현) → npm run build:massing. 미리보기 조건: 모든 모형 기록이 confirmed true. 확인 방법 docs/review/GATES.md H-61"
   affects: ["data-src/manual/massing/", "public/data/massing/", "src/features/map/future/"]

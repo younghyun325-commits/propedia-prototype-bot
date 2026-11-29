@@ -57,8 +57,8 @@ describe('P37 A-3 지금 사업 2곳 초안', () => {
     });
   }
   it('한양7차는 최고 층수가 채워져 결과 파일에 세우고, 모아타운은 최고 층수가 없어 자료 대기(P38: 도곡개포한신도 자료 대기, P41-B: 은마는 구역 도형이 들어가 세움)', () => {
-    // P63-0: 은마 조감도 확인일(checked_on 2026-11-28)보다 앞선 날을 "오늘"로 주면 D242 미래 날짜 검사에 걸린다
-    const v = validateFuture(readValidateInput(futurePaths(ROOT), '2026-11-28', { buildings: false }));
+    // P63-0: 조감도 확인일(은마 2026-11-28 · P63-2d 도곡 2026-11-30)보다 앞선 날을 "오늘"로 주면 D242 미래 날짜 검사에 걸린다
+    const v = validateFuture(readValidateInput(futurePaths(ROOT), '2026-11-30', { buildings: false }));
     expect(v.errors).toEqual([]);
     // P61-2 도곡개포한신도 구역 도형(결정도 따라 그림)이 들어가 세움
     expect(v.ready.map((x) => x.id)).toEqual(['apgujeong-6-1-hanyang7', 'daechi-eunma', 'dogok-gaepo-hanshin']);

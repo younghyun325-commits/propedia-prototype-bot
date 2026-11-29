@@ -151,22 +151,20 @@ describe('P25 D 판정 조합', () => {
     // P29 H: H-52(쉬운 설명 원고 검토)는 보류 가능이지만 아직 open이라 미리보기도 막는다(영현님이 보류 여부를 정할 때까지)
     // P58 3-7: H-60은 SOURCE.json verified 전까지 막는다(조건 land_price_source_verified를 여기서 주지 않음)
     // P60-2: H-61은 계획 모형이 모두 확인(confirmed)되기 전까지 막는다(조건 massing_confirmed를 여기서 주지 않음)
-    expect(blocked.filter((id) => !['H-07', 'H-12', 'H-13', 'H-52', 'H-53', 'H-54', 'H-60', 'H-61'].includes(id))).toEqual([]);
-    expect(blocked).toContain('H-60');
-    expect(blocked).toContain('H-61');
-    expect(gates.find((g) => g.id === 'H-52')).toMatchObject({ status: 'open', preview_waivable: true });
-    // P30 I-3: 규제 정보 원문 대조도 보류 가능·open
-    expect(gates.find((g) => g.id === 'H-53')).toMatchObject({ status: 'open', preview_waivable: true });
+    // P63-2d D264: 막던 관문 7개(H-07·H-12·H-52·H-53·H-57·H-60·H-61)는 영현 일괄 승인으로 confirmed → 미리보기에서 막는 관문 0
+    expect(blocked).toEqual([]);
+    for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61'])
+      expect(gates.find((g) => g.id === id)).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
     // P34 F-1 → P42h-2: 건축물대장·GIS 건물 자료는 영현 결정으로 confirmed(2026-11-23) — 미리보기도 막지 않는다
     expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-23' });
     expect(blocked).not.toContain('H-54');
-    expect(blocked).toEqual(expect.arrayContaining(['H-07', 'H-12']));
     expect(blocked).not.toContain('H-55');
     expect(blocked).not.toContain('H-56');
     // 조건을 확인하지 못하면(이미지가 있거나 검토 상태가 없으면) 막는다
     const none = gates.filter((g) => !gatePasses(g, 'preview')).map((g) => g.id);
     expect(none).toEqual(expect.arrayContaining(['H-55', 'H-56']));
     expect(gates.filter((g) => !gatePasses(g, 'release')).map((g) => g.id)).toEqual(gates.filter((g) => g.status !== 'confirmed').map((g) => g.id));
-    expect(gates.filter((g) => g.status === 'waived_preview').map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-09', 'H-10', 'H-14', 'H-51']);
+    // P63-2d D266: H-06은 영현 결정 "끈 채로"로 confirmed — 남은 보류 8건
+    expect(gates.filter((g) => g.status === 'waived_preview').map((g) => g.id)).toEqual(['H-01', 'H-02', 'H-04', 'H-05', 'H-09', 'H-10', 'H-14', 'H-51']);
   });
 });

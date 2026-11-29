@@ -89,13 +89,17 @@ describe('P26 A 관문 결정 기록', () => {
   it('H-08 confirmed(영현, 대화로 결정)', () => {
     expect(by('H-08')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-16', confirmed_by: '영현(대화로 결정)' });
   });
-  it('보류 9건: waived_preview·같은 날짜·같은 사람', () => {
-    for (const id of ['H-01', 'H-02', 'H-04', 'H-05', 'H-06', 'H-09', 'H-10', 'H-14', 'H-51'])
+  it('보류 8건: waived_preview·같은 날짜·같은 사람(P63-2d: H-06은 결정 "끈 채로"로 confirmed, 옛 사유는 note에 남김)', () => {
+    for (const id of ['H-01', 'H-02', 'H-04', 'H-05', 'H-09', 'H-10', 'H-14', 'H-51'])
       expect(by(id)).toMatchObject({ status: 'waived_preview', waived_on: '2026-11-16', waived_by: '영현(대화로 결정)' });
-    expect(by('H-06').reason).toContain('레이어 꺼서 배포하지 않음');
+    expect(by('H-06')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
+    expect(by('H-06').note).toContain('결정됨: 끈 채로');
+    expect(by('H-06').note).toContain('레이어 꺼서 배포하지 않음');
   });
-  it('H-07·H-12는 아직 열림', () => {
-    expect(by('H-07').status).toBe('open');
-    expect(by('H-12').status).toBe('open');
+  it('H-07·H-12는 P63-2d 영현 일괄 승인으로 닫힘', () => {
+    for (const id of ['H-07', 'H-12']) {
+      expect(by(id).status).toBe('confirmed');
+      expect(by(id).note).toContain('영현 일괄 승인(프로토타입)');
+    }
   });
 });

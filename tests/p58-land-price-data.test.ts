@@ -74,10 +74,11 @@ describe('P58 커밋된 자료', () => {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'data-src/land-price/SOURCE.json'), 'utf8'));
   const out = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/gangnam/complex-land-price.json'), 'utf8'));
   it('check:land-price 통과', () => {
-    const r = runCheckLandPrice(ROOT, '2026-11-27');
+    // P63-2d: SOURCE.json checked_on 2026-11-30(영현 일괄 승인) — 그보다 앞선 "오늘"이면 미래 날짜로 실패
+    const r = runCheckLandPrice(ROOT, '2026-11-30');
     expect(r.problems).toEqual([]);
   });
-  it('SOURCE.json: OA-1180·원문 주소·이용 조건·1990~2026·확인 전(H-60), 화면 상수와 같음', () => {
+  it('SOURCE.json: OA-1180·원문 주소·이용 조건·1990~2026·확인(H-60, P63-2d 일괄 승인), 화면 상수와 같음', () => {
     const s = LandPriceSourceSchema.parse(src);
     expect(s.dataset_id).toBe('OA-1180');
     expect(s.page_url).toBe('https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do');
@@ -85,7 +86,8 @@ describe('P58 커밋된 자료', () => {
     expect([s.year_from, s.year_to]).toEqual([1990, 2026]);
     expect(s.files.length).toBe(37);
     expect(s.files.every((f) => f.rows_kept > 0)).toBe(true);
-    expect(s.verified).toBe(false);
+    expect(s.verified).toBe(true);
+    expect(s.checked_by).toBe('영현');
     expect(LAND_PRICE_VERIFIED).toBe(s.verified);
   });
   it('결과 파일: 형식·gzip 200KB 이하·자료 없는 단지 2곳·필지 여러 개 23곳', () => {

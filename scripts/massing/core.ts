@@ -141,7 +141,7 @@ export function buildMassing(y: MassingYaml, ctx: MassingContext): MassingBuilt 
     traced_on: y.traced_on,
     floor_height_m: fh,
     floor_height_basis: fhr.basis,
-    notice: { max_floors: y.notice.max_floors, max_height_m: y.notice.max_height_m ?? null, building_count: y.notice.building_count },
+    notice: { max_floors: y.notice.max_floors, max_height_m: y.notice.max_height_m ?? null, building_count: y.notice.building_count, households: y.notice.households ?? null },
     georef: { transform: g.transform, rms_m: g.rms_m, points: y.georef.control_points.length },
     sources,
     hide_existing: hide,

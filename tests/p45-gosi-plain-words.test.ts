@@ -22,7 +22,7 @@ describe('P45 쉬운 설명 글', () => {
       expect(bad(v.line), k).toEqual([]);
       expect(/\d/.test(v.line), k).toBe(false);
       expect(v.line.length, k).toBeLessThanOrEqual(45);
-      expect(v.review).toBe('draft');
+      expect(v.review).toBe('reviewed'); // P63-2d H-52 영현 일괄 승인
       expect(v.basis).toBeNull();
     }
   });
@@ -35,7 +35,8 @@ describe('P45 쉬운 설명 글', () => {
   it('건별 원고 10건: 금지어·날짜 없음, 줄마다 45자 이하, 모두 검토 전', () => {
     expect(ENTRIES).toHaveLength(10);
     for (const e of ENTRIES) {
-      expect(e.review_status).toBe('draft');
+      expect(e.review_status).toBe('reviewed'); // P63-2d H-52 영현 일괄 승인
+      expect(e.reviewed_by).toBe('영현');
       for (const l of e.lines) {
         expect(bad(l.text), l.text).toEqual([]);
         expect(charCount(l.text)).toBeLessThanOrEqual(45);

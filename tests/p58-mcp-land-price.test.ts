@@ -30,7 +30,7 @@ describe('P58 MCP land_price', () => {
       years: { from: 1990, to: 2026 },
       source: { org: '서울특별시(서울 열린데이터광장)', dataset_id: 'OA-1180' },
       url: 'https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do',
-      verified: false,
+      verified: true, // P63-2d H-60 영현 일괄 승인(자료 칸만 바뀜 — 도구 코드 그대로)
     });
     const text = JSON.stringify(lp);
     expect(text).not.toMatch(/price|24420000|23030000/);

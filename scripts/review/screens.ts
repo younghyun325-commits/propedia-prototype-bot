@@ -47,6 +47,9 @@ import { CONNECT_DEV_ENV, REVIEW_CONNECT_OFF_COOKIE } from '../mcp/devServer';
 import { CheckTally, failureLines, finalSummary, reconcileFiles, writtenReports } from './failMarkers';
 import { countBrowserRequest, formatVworldTotals, newVworldCounter, snapshotVworld, vworldStepRow, vworldTotals, type VworldStepRow } from './vworldCount';
 import { WMS_PROBE_BBOX } from '../../src/features/map/map/wmsLayers';
+/** P63-2d src/features/map/api/map.ts REF_LAYERS_OFF_SHORT와 같은 글(그 파일은 브라우저 코드라 실행기가 가져오지 않음 — tests/p63-2d-h06이 같음을 확인) */
+export const REVIEW_REF_LAYERS_OFF_SHORT = '이용 조건 때문에 보여 드리지 않아요';
+const REF_LAYERS_OFF_SHORT = REVIEW_REF_LAYERS_OFF_SHORT;
 import { DONG_FOLLOW } from '../../src/features/map/state/dongFollow';
 import { pickAreaSources } from '../../src/lib/areaSource';
 import { FIT_PATTERNS } from '../../src/config/fitPatterns';
@@ -6877,7 +6880,7 @@ async function main(): Promise<void> {
           const refOff = await text('[data-testid="layer-ref-off-ref-seoulplan"]');
           await snap('ref-wms-fail-1280.png', `시험 그림이 안 올 때 문구 "${failText}" · 서울시 도시계획사업 "${refOff}"`, [
             ...(failText.includes('지금은 브이월드에서 이 지도를 받지 못하고 있어요') ? [] : [`실패 문구: "${failText}"`]),
-            ...(refOff === '이용 조건 확인 중이에요' ? [] : [`서울시 레이어 까닭: "${refOff}"`]),
+            ...(refOff === REF_LAYERS_OFF_SHORT ? [] : [`서울시 레이어 까닭: "${refOff}"`]),
           ]);
           wmsProbe.mode = 'ok';
           await click('[data-testid="wms-probe-retry-ref-zoning"]', 1500);
@@ -6889,7 +6892,7 @@ async function main(): Promise<void> {
           await open(`/?d=${DAECHI}&c=${EUNMA[0]},${EUNMA[1]}&z=16`, 390, 844);
           await openLayers();
           await sleep(800);
-          await snap('ref-layers-390.png', '레이어 탭(390): WMS 켤 수 있음 · 서울시 두 레이어 "이용 조건 확인 중이에요"', []);
+          await snap('ref-layers-390.png', `레이어 탭(390): WMS 켤 수 있음 · 서울시 두 레이어 "${REF_LAYERS_OFF_SHORT}"`, []);
         });
 
         // ---- §4 동 따라가기 ----
@@ -7327,7 +7330,9 @@ async function main(): Promise<void> {
           },
         },
       ];
-      for (const sc of scenes)
+      // P63-2d §3: REVIEW_P632_SCENE=15-basemap-fail(쉼표로 여럿)이면 그 장면만 — 간헐 실패를 여러 번 되풀이해 보려고(보고서는 그 장면만 적음)
+      const onlyScenes = (process.env.REVIEW_P632_SCENE ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+      for (const sc of scenes.filter((x) => !onlyScenes.length || onlyScenes.includes(x.id)))
         for (const [w, h, gray] of [[1280, 800, false], [390, 844, false], [1280, 800, true]] as const)
           await step(`P63-2 기준 화면 ${sc.id} ${w}${gray ? ' 흑백' : ''}`, async () => {
             sc.before?.();

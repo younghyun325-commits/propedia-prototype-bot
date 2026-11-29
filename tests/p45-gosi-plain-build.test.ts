@@ -75,7 +75,9 @@ describe('P45 build:gosi-plain 검사', () => {
     c[0]!.lines[0]!.basis = {};
     expect(checks(c)).toContain(5);
     const d = clone();
+    // P63-2d: 저장소 원고는 검토 끝(영현) — 검토자를 지우면 실패
     d[0]!.review_status = 'reviewed';
+    d[0]!.reviewed_by = null;
     expect(checks(d)).toContain(5);
   });
 

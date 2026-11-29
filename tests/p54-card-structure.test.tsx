@@ -53,7 +53,7 @@ describe('P54 "나에게 중요한 것" 구조', () => {
     expect(more).toHaveLength(total - OPEN_RULES);
     expect(more[0]!.textContent!.startsWith(String(OPEN_RULES + 1))).toBe(true);
   });
-  it('항목: 번호·분류 배지·이름·쉬운 설명·내 조건에서는·확인 전·근거 보기(새 탭)', async () => {
+  it('항목: 번호·분류 배지·이름·쉬운 설명·내 조건에서는·근거 보기(새 탭) — P63-2d 일괄 승인으로 확인 전 배지 없음', async () => {
     renderCard();
     openPurpose();
     await rulesReady();
@@ -63,7 +63,7 @@ describe('P54 "나에게 중요한 것" 구조', () => {
     expect(first.textContent).toContain('토지거래허가구역');
     expect(within(first).getByTestId('purpose-rule-plain').textContent).toBe('이 구역에서 아파트를 사려면 먼저 구청의 허가를 받아야 해요.');
     expect(within(first).getByTestId('purpose-rule-mycase').textContent).toContain(C.myCaseLead);
-    expect(within(first).getByTestId('purpose-rule-unverified').textContent).toBe('확인 전');
+    expect(within(first).queryByTestId('purpose-rule-unverified')).toBeNull();
     const a = within(first).getByTestId('purpose-rule-source');
     expect(a.textContent).toBe(C.openSource);
     expect(a).toHaveAttribute('target', '_blank');

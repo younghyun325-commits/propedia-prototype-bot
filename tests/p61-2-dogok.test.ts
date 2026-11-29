@@ -9,6 +9,7 @@ import YAML from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { MassingFile, MassingIndex } from '../src/data/massing';
 import { MASSING_COPY, massingPopupText } from '../src/features/map/future/model';
+import { preNoticeText } from '../src/features/map/future/preNotice';
 import { MassingYamlSchema } from '../scripts/massing/schema';
 import { getComplex, type FactsForAiOut } from '../src/mcp/tools';
 import type { McpData } from '../src/mcp/data';
@@ -75,8 +76,10 @@ describe('P61-2 도곡개포한신 계획 모형', () => {
     const s1 = y.sources.find((s) => s.id === 's1')!;
     expect(s1.pre_notice).toBe(true);
     expect(s1.note).toMatch(/816 \/ 고시 792/);
-    expect(f.notice).toEqual({ max_floors: 49, max_height_m: 170, building_count: null });
+    // P63-2d D265: households가 결과 파일로 옮겨짐(카드 "고시(…792세대)보다 낮은 이전 안" 문구가 읽음)
+    expect(f.notice).toEqual({ max_floors: 49, max_height_m: 170, building_count: null, households: 792 });
     expect(f.floor_height_basis).toBe('notice_height');
+    expect(preNoticeText(f)).toBe('고시(49층·170 m·792세대)보다 낮은 이전 안 기준 모형이에요.');
   });
   it('누름 글: "101동 · 약 35층 (배치도 표기)", 카드 계획 단계 줄', () => {
     const b101 = f.features.find((x) => x.properties.id === '101')!.properties;
@@ -87,7 +90,7 @@ describe('P61-2 도곡개포한신 계획 모형', () => {
     const ix = JSON.parse(read('public', 'data', 'massing', 'index.json')) as MassingIndex;
     const e = ix.projects.find((p) => p.project === 'dogok-gaepo-hanshin')!;
     expect(e.floors_by_source).toEqual({ notice: 0, site_plan: 7, rendering_estimate: 3, unknown: 0 });
-    expect(e).toMatchObject({ building_count: 10, tower_count: 7, max_floors: 49, plan_stage: 'unknown', confirmed: false }); // 고정 의도: 도곡 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6
+    expect(e).toMatchObject({ building_count: 10, tower_count: 7, max_floors: 49, plan_stage: 'unknown', confirmed: true }); // 고정 의도: 도곡 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6 (P63-2d H-61 일괄 승인으로 confirmed)
   });
 });
 

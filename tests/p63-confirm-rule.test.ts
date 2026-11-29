@@ -58,11 +58,12 @@ describe('P63-0 D242 확인 규칙', () => {
     expect(conf).toMatchObject({ confirmed: true, confirmed_by: '영현', checked_on: TODAY });
     expect(confirmationErrors('x', conf, TODAY)).toEqual([]);
   });
-  it('저장소: 은마 조감도 = 영현 확인 기록, 도곡 = 확인 전, check:media 통과', () => {
+  it('저장소: 은마 조감도 = 영현 확인 기록, 도곡 = 영현 확인 기록(P63-2d 일괄 승인 2026-11-30), check:media 통과', () => {
     const rows = YAML.parse(fs.readFileSync(RENDERINGS_YAML, 'utf8')) as Record<string, unknown>[];
     expect(rows.find((x) => x.id === 'r-daechi-eunma-1')).toMatchObject({ confirmed: true, confirmed_by: '영현', checked_on: '2026-11-28' });
-    expect(rows.find((x) => x.id === 'r-dogok-gaepo-hanshin-1')).toMatchObject({ confirmed: false });
-    expect(rows.find((x) => x.id === 'r-dogok-gaepo-hanshin-1')!.confirmed_by).toBeUndefined();
-    expect(checkMedia(process.cwd(), TODAY).problems).toEqual([]);
+    expect(rows.find((x) => x.id === 'r-dogok-gaepo-hanshin-1')).toMatchObject({ confirmed: true, confirmed_by: '영현', checked_on: '2026-11-30' });
+    expect(checkMedia(process.cwd(), '2026-11-30').problems).toEqual([]);
+    // 도곡 확인일보다 앞선 "오늘"이면 미래 날짜로 막는다(D242)
+    expect(checkMedia(process.cwd(), TODAY).problems.join()).toContain('2026-11-30');
   });
 });

@@ -27,8 +27,9 @@ describe('P53 persona-rules 틀', () => {
     // P55: 유형 칩 3개(pref.*)가 판정 가능 선호 조건에 더해져 15개
     expect(PROS_CONS_RULE_IDS).toHaveLength(15);
     expect(PERSONA_RULE_IDS.slice(0, 15)).toEqual([...PROS_CONS_RULE_IDS]);
-    for (const r of d.rules) expect(r.verified).toBe(false);
-    expect(needsReview(d)).toEqual([...SPLIT_RULE_IDS]);
+    // P63-2d H-57 영현 일괄 승인: 문장이 있는 규칙(SPLIT_RULE_IDS)만 verified, 문장·출처가 없는 규칙은 false 그대로
+    for (const r of d.rules) expect(r.verified, String(r.id)).toBe((SPLIT_RULE_IDS as readonly string[]).includes(String(r.id)));
+    expect(needsReview(d)).toEqual([]);
     const head = fs.readFileSync(path.join(ROOT, 'data', 'rules', 'persona-rules.yaml'), 'utf8');
     expect(head.startsWith('# 목적별 규칙 순서·설명. 확인 관문 H-57.')).toBe(true);
   });

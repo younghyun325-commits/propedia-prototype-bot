@@ -74,7 +74,8 @@ export interface MassingFile {
   traced_on: string;
   floor_height_m: number;
   floor_height_basis: FloorHeightBasis;
-  notice: { max_floors: number | null; max_height_m: number | null; building_count: number | null };
+  /** P63-2d households: 고시 계획 세대수(기록 notice.households, 없으면 null) — 카드 "고시(…)보다 낮은 이전 안" 문구가 읽는다 */
+  notice: { max_floors: number | null; max_height_m: number | null; building_count: number | null; households?: number | null };
   /** 위치 맞추기 결과(변환 종류·오차 m) */
   georef: { transform: 'similarity' | 'affine'; rms_m: number; points: number };
   sources: MassingSourceOut[];

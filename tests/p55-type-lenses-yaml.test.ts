@@ -40,12 +40,15 @@ describe('P55 type-lenses.yaml', () => {
       expect(l.text).toBe(TEXT[l.id]);
       expect(numbersIn(l.text)).toEqual([]);
       expect(forbiddenInPurpose(l.text)).toEqual([]);
-      expect(l.verified).toBe(false);
-      expect(l.checked_on).toBeNull();
+      expect(l.verified).toBe(true); // P63-2d H-57 영현 일괄 승인
+      expect(l.checked_on).toBe('2026-11-30');
       expect(l.sources.length).toBeGreaterThan(0);
     }
     expect(lensesOutOfSync(d, ROOT)).toBeNull();
-    expect(lensesNeedReview(d)).toEqual(Object.keys(TEXT).map((id) => `type-lenses:${id}`));
+    expect(lensesNeedReview(d)).toEqual([]);
+    const draft = doc();
+    for (const l of draft.lenses) Object.assign(l, { verified: false, checked_on: null });
+    expect(lensesNeedReview(draft)).toEqual(Object.keys(TEXT).map((id) => `type-lenses:${id}`));
   });
   it('도메인: courtauction.go.kr는 auction_card만', () => {
     expect(lensSourceOk('auction_card', 'https://www.courtauction.go.kr')).toBe(true);
@@ -76,7 +79,10 @@ describe('P55 type-lenses.yaml', () => {
       if (!r.sources.length) r.sources = [{ url: 'https://www.law.go.kr/법령/주택법', title: '주택법', found_on: null }];
     }
     fs.writeFileSync(path.join(d, 'data', 'rules', 'persona-rules.yaml'), YAML.stringify(persona));
-    fs.writeFileSync(path.join(d, 'data', 'rules', 'type-lenses.yaml'), YAML.stringify(doc()));
+    // P63-2d: 실제 파일은 확인됨 — 확인 전으로 되돌린 사본으로 본다
+    const unverified = doc();
+    for (const l of unverified.lenses) Object.assign(l, { verified: false, checked_on: null });
+    fs.writeFileSync(path.join(d, 'data', 'rules', 'type-lenses.yaml'), YAML.stringify(unverified));
     const c = previewConditions(d);
     expect(c.met.has('persona_rules_no_unverified_text')).toBe(false);
     expect(c.notes.some((n) => n.includes('type-lenses:auction_card'))).toBe(true);

@@ -1,6 +1,7 @@
 # 목적별 규칙 순서·설명. 확인 관문 H-57.
 # verified:false 인 항목의 숫자(세율·기간·금액)는 화면에 보이지 않습니다.
-# P53: 틀만 만듭니다. P54: 순서(order, D181)·문장(my_case, D182 — 숫자 없음)·출처(sources)를 채웠습니다. 모두 확인 전(verified: false)입니다.
+# P53: 틀만 만듭니다. P54: 순서(order, D181)·문장(my_case, D182 — 숫자 없음)·출처(sources)를 채웠습니다.
+# P63-2d: 문장이 있는 규칙 8개는 영현 일괄 승인(프로토타입, 2026-11-30 — 원문 대조·전문가 검토 생략)으로 verified: true. 문장·출처가 없는 규칙은 확인할 것이 없어 false 그대로.
 # id는 코드의 규칙 ID(src/domain/purposeView.ts PERSONA_RULE_IDS = 기존 12개 + 새 규칙 7개)와 1:1이어야 합니다(npm run check:persona-rules).
 # - 'regulation'은 신호등 판정용(D180)이라 order가 없습니다(카드 "나에게 중요한 것"에는 쪼갠 규칙 reg_* 가 대신 나옵니다).
 # - my_case가 비어 있는 규칙(가격·평형대·선호 조건)은 카드에 기존 설명을 그대로 씁니다.
@@ -121,8 +122,8 @@ rules:
       - url: https://www.law.go.kr/법령/부동산거래신고등에관한법률
         title: 부동산 거래신고 등에 관한 법률(국가법령정보센터)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: reg_adjusted_area
     order: { first_home: 6, move_up: 6, remote_investor: 6 }
     my_case:
@@ -136,8 +137,8 @@ rules:
       - url: https://www.law.go.kr/법령/주택법
         title: 주택법(국가법령정보센터)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: reg_speculation_area
     order: { first_home: 7, move_up: 7, remote_investor: 5 }
     my_case:
@@ -151,8 +152,8 @@ rules:
       - url: https://www.law.go.kr/법령/주택법
         title: 주택법(국가법령정보센터)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: reg_redevelopment
     order: { first_home: 4, move_up: 5, remote_investor: 4 }
     my_case:
@@ -166,8 +167,8 @@ rules:
       - url: https://news.seoul.go.kr/citybuild/?p=528131
         title: 서울특별시 도시·주거환경정비기본계획(서울시 — gosi.json D3)
         found_on: null
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: reg_member_transfer
     order: { first_home: 9, move_up: 8, remote_investor: 3 }
     my_case:
@@ -181,8 +182,8 @@ rules:
       - url: https://www.law.go.kr/LSW/cgmExpcInfoP.do?cgmExpcDatSeq=5764&mode=2&ofiClsCd=350102
         title: 투기과열지구 내 조합원 지위양도 가능 여부(중앙부처 법령해석, 국가법령정보센터)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   # P56 D192 동 단위 고시(규제 규칙 맨 뒤·선호 조건 앞 = 10, 세 목적 같은 문장). 카드 근거 링크는 그 동 고시의 저장소 원문 링크가 먼저
   - id: reg_dong_notice
     order: { first_home: 10, move_up: 10, remote_investor: 10 }
@@ -194,8 +195,8 @@ rules:
       - url: https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410
         title: 토지거래허가구역 재지정 및 조정 공고(강남구 — gosi.json D5)
         found_on: null
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: loan_limit
     order: { first_home: 2, move_up: 3, remote_investor: 8 }
     my_case:
@@ -213,8 +214,8 @@ rules:
       - url: https://www.fsc.go.kr/po020201/27351
         title: 주택담보대출 자주 하는 질문(금융위원회)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30
   - id: tax_acquisition_count
     order: { first_home: 8, move_up: 1, remote_investor: 2 }
     my_case:
@@ -244,5 +245,5 @@ rules:
       - url: https://www.law.go.kr/법령/지방세법시행령
         title: 지방세법 시행령(국가법령정보센터 — 주택 수 산정)
         found_on: 2026-11-26
-    verified: false
-    checked_on: null
+    verified: true
+    checked_on: 2026-11-30

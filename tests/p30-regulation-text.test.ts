@@ -10,8 +10,10 @@ import { EXPIRED_SUFFIX, EXPIRED_TEXT, regulationStatus, regulationText, todaySe
 
 const file = RegulationsFileSchema.parse(JSON.parse(fs.readFileSync(path.resolve(__dirname, '../public/data/regulations.json'), 'utf8')));
 const reg = (id: string) => file.regulations.find((r) => r.id === id)!;
-const ADJ = reg('adjusted-area');
-const LP = reg('land-permit-seoul-apt');
+// P63-2d H-53: 실제 파일은 영현 일괄 승인으로 verified true — 배지가 붙는 모양은 확인 전 사본으로 본다
+const draft = <T extends { verified: boolean }>(r: T) => ({ ...r, verified: false, verifiedOn: undefined, verifiedBy: undefined });
+const ADJ = draft(reg('adjusted-area'));
+const LP = draft(reg('land-permit-seoul-apt'));
 
 describe('P30 D-1 변형 3종', () => {
   it('chip: 이름·범위만(기간·자세히 없음)', () => {
@@ -41,6 +43,7 @@ describe('P30 D-1 변형 3종', () => {
   it('확인 전 배지: verified false → "확인 전", true → null', () => {
     expect(regulationText(ADJ, 'chip', '2026-11-20').badge).toBe('확인 전');
     expect(regulationText({ ...ADJ, verified: true, verifiedOn: '2026-12-20', verifiedBy: '영현' }, 'chip', '2026-11-20').badge).toBeNull();
+    for (const r of file.regulations) expect(regulationText(r, 'chip', '2026-11-20').badge, r.id).toBeNull(); // 실제 파일(P63-2d)
   });
 });
 

@@ -59,11 +59,12 @@ describe('P54 my_case 문장', () => {
         expect(forbiddenInPurpose(t), `${r.id}: ${t}`).toEqual([]);
       }
   });
-  it('모두 확인 전, 가격·평형·선호·regulation은 문장 비움', () => {
+  it('문장이 있는 규칙만 확인(P63-2d 일괄 승인), 가격·평형·선호·regulation은 문장 비움·확인 전', () => {
     for (const r of doc.rules) {
-      expect(r.verified).toBe(false);
-      expect(r.checked_on).toBeNull();
-      if (!(SPLIT_RULE_IDS as readonly string[]).includes(r.id)) expect(r.my_case).toEqual({});
+      const split = (SPLIT_RULE_IDS as readonly string[]).includes(r.id);
+      expect(r.verified, r.id).toBe(split);
+      expect(r.checked_on, r.id).toBe(split ? '2026-11-30' : null);
+      if (!split) expect(r.my_case).toEqual({});
     }
   });
   it('숫자 찾기: 세율·기간·금액·비율을 잡고, 집 세는 말·낱말 속 글자는 잡지 않는다', () => {

@@ -33,7 +33,7 @@ async function openMap() {
 }
 
 describe('P30 E 규제 칩 → 인스펙터', () => {
-  it('칩 3개(순서: 토지거래허가·조정대상지역·투기과열지구), 이름 한 줄·확인 전 배지', async () => {
+  it('칩 3개(순서: 토지거래허가·조정대상지역·투기과열지구), 이름 한 줄·배지 없음(P63-2d H-53 일괄 승인)', async () => {
     const chips = await openMap();
     const list = within(chips).getAllByTestId('regulation-chip');
     expect(list.map((c) => c.getAttribute('data-regulation'))).toEqual(['land-permit-seoul-apt', 'adjusted-area', 'overheated-district']);
@@ -41,7 +41,7 @@ describe('P30 E 규제 칩 → 인스펙터', () => {
     for (const c of list) {
       expect(c.className).toMatch(/whitespace-nowrap/);
       expect(c.className).toMatch(/shrink-0/);
-      expect(c.querySelector('[data-regulation-mark="unverified"]')?.textContent).toBe('확인 전');
+      expect(c.querySelector('[data-regulation-mark="unverified"]')).toBeNull();
     }
   }, 60_000);
 
@@ -99,7 +99,7 @@ describe('P30 E 규제 칩 → 인스펙터', () => {
     const info = await screen.findByTestId('regulation-info', {}, { timeout: 10_000 });
     const title = screen.getByTestId('inspector-title');
     expect(title.textContent).toContain('서울 전역 아파트 토지거래허가구역');
-    expect(title.querySelector('[data-regulation-mark="unverified"]')).not.toBeNull();
+    expect(title.querySelector('[data-regulation-mark="unverified"]')).toBeNull(); // P63-2d H-53 일괄 승인 — 배지 없음
     const order = ['regulation-plain', 'regulation-where', 'regulation-what', 'regulation-when', 'regulation-impact', 'regulation-sources', 'regulation-caution'];
     const nodes = order.map((id) => within(info).getByTestId(id));
     for (let i = 1; i < nodes.length; i++) expect(nodes[i - 1]!.compareDocumentPosition(nodes[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

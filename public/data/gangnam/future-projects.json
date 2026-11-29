@@ -416,7 +416,7 @@
      "permission_scope": null,
      "caption_note": "용역사가 그린 초안이라 실제와 다를 수 있어요",
      "added_by": "claude",
-     "confirmed": false
+     "confirmed": true
     }
    ],
    "demolish": [],

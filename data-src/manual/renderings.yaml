@@ -45,5 +45,7 @@
   image: null
   caption_note: 용역사가 그린 초안이라 실제와 다를 수 있어요
   added_by: claude
-  confirmed: false
+  confirmed: true
+  confirmed_by: 영현
+  checked_on: 2026-11-30 # P63-2d 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시
   found_on: 2026-11-27

@@ -27,11 +27,11 @@ describe('P30 C regulations.json 스키마', () => {
     expect(buildRegulations(yamlText)).toEqual(json);
   });
 
-  it('확인 전(verified false)이면 verifiedOn·verifiedBy가 없다 — 지금은 3건 모두 확인 전', () => {
+  it('P63-2d H-53 영현 일괄 승인: 3건 모두 verified true + verifiedOn·verifiedBy(일괄 승인 표시)', () => {
     for (const r of file.regulations) {
-      expect(r.verified, r.id).toBe(false);
-      expect(r.verifiedOn, r.id).toBeUndefined();
-      expect(r.verifiedBy, r.id).toBeUndefined();
+      expect(r.verified, r.id).toBe(true);
+      expect(r.verifiedOn, r.id).toBe('2026-11-30');
+      expect(r.verifiedBy, r.id).toContain('일괄 승인');
     }
   });
 
@@ -91,7 +91,9 @@ describe('P30 C regulations.json 스키마', () => {
       f(l);
       return () => buildRegulations(YAML.stringify(l));
     };
-    expect(bad((l) => (l[0]!.verified = true))).toThrow(/verifiedOn/);
+    // 확인 기록을 지운 verified true(P63-2d: 원본은 verified true라 verifiedOn을 지워 만든다)
+    expect(bad((l) => void delete l[0]!.verifiedOn)).toThrow(/verifiedOn/);
+    expect(bad((l) => void Object.assign(l[0]!, { verified: false }))).toThrow(/verifiedOn/);
     expect(bad((l) => (l[0]!.sources = []))).toThrow();
     expect(bad((l) => (l[2]!.validUntil = '2026/12/31'))).toThrow();
     expect(bad((l) => void l.pop())).toThrow(/정확히 한 번/);

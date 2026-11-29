@@ -19,6 +19,7 @@ import { Badge } from '../inspector/parts'
 import { docByGosiNo, evidenceItemForDoc, gosiPlainLoader, pageImageUrl, pagesManifestLoader } from '../../../lib/pageImage'
 import { FIXTURE_BANNER, FLOOR_HEIGHT_RULE_KEY, FUTURE_NOTICE, NEARBY_BASIS, NEARBY_M, PRECISION_HELP, PRECISION_LABEL, futureFixtureMode } from './ids'
 import { MASSING_COPY, drawableProjects, futureForExisting, nearbyFutureProjects, pageLink, stageLine } from './model'
+import { preNoticeText } from './preNotice'
 import {
   DRAFT_NOTE_FALLBACK, NOT_IN_GOSI, PENDING_LINE, coreStats, fmtNum, numberCount, numberRows, relatedGosi, renderingsSummary, sectionSummary, statSub,
   type FloorRule,
@@ -340,7 +341,7 @@ export function MassingNote({ project }: { project: string }) {
         ))}
         {m.sources.some((s) => s.pre_notice) && (
           <span className="block" data-testid="massing-pre-notice">
-            {MASSING_COPY.preNotice}
+            {preNoticeText(m)}
           </span>
         )}
       </p>

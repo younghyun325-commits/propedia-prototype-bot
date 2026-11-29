@@ -38,7 +38,9 @@ describe('P63-0 배지 — 관문을 풀면 사라짐', () => {
   });
   it('H-61 계획 모형: 사업마다 confirmed를 따른다, 추정 모형 문장·배치도 버전·계획 단계 줄은 남음', () => {
     const real = readJson<MassingFile>('public/data/massing/dogok-gaepo-hanshin.json');
-    act(() => useMapStore.setState({ massing: { a: { ...real, project: 'a', confirmed: true, status: 'confirmed' }, b: { ...real, project: 'b' } } as never }));
+    // P63-2d: 실제 도곡 파일은 일괄 승인으로 confirmed — b는 확인 전 사본
+    expect(real.confirmed).toBe(true);
+    act(() => useMapStore.setState({ massing: { a: { ...real, project: 'a', confirmed: true, status: 'confirmed' }, b: { ...real, project: 'b', confirmed: false, status: 'draft' } } as never }));
     render(
       <div>
         <div data-testid="a"><MassingNote project="a" /></div>
@@ -48,21 +50,29 @@ describe('P63-0 배지 — 관문을 풀면 사라짐', () => {
     const a = within(screen.getByTestId('a'));
     expect(a.queryByTestId('massing-badge')).toBeNull();
     expect(a.getByTestId('massing-note-text').textContent).toContain('추정 모형');
-    expect(a.getByTestId('massing-pre-notice')).toBeTruthy();
+    // P63-2d D265: 도곡은 모형 최고층(35) < 고시 최고층(49) → 고시 숫자를 넣은 문장
+    expect(a.getByTestId('massing-pre-notice').textContent).toBe('고시(49층·170 m·792세대)보다 낮은 이전 안 기준 모형이에요.');
     expect(a.getByTestId('massing-plan-stage').textContent).toBe('계획 단계를 확인하지 못했어요.');
     expect(within(screen.getByTestId('b')).getByTestId('massing-badge').textContent).toBe('추정·확인 전');
   });
   it('H-53 규제: verified true면 배지 없음(문장은 그대로)', () => {
     const file = readJson<RegulationsFile>('public/data/regulations.json');
     for (const r of file.regulations) {
-      expect(regulationText(r, 'inspector', '2026-11-28').badge).toBe(UNVERIFIED_BADGE);
+      // P63-2d H-53: 실제 파일은 일괄 승인으로 배지 없음, 확인 전 사본이면 배지
+      expect(regulationText(r, 'inspector', '2026-11-28').badge).toBeNull();
+      const draft = { ...r, verified: false, verifiedOn: undefined, verifiedBy: undefined } as typeof r;
+      expect(regulationText(draft, 'inspector', '2026-11-28').badge).toBe(UNVERIFIED_BADGE);
       const ok = regulationText({ ...r, verified: true, verifiedOn: '2026-11-28', verifiedBy: '영현' } as typeof r, 'inspector', '2026-11-28');
       expect(ok.badge).toBeNull();
     }
     expect(regulationById(file, 'adjusted-area')).toBeTruthy();
   });
   it('H-57 목적별 규칙: 규칙 verified true면 요약·규칙 줄의 확인 전이 사라짐', () => {
-    const file = readJson<PersonaRulesFile>('public/data/persona-rules.json');
+    const real = readJson<PersonaRulesFile>('public/data/persona-rules.json');
+    // P63-2d H-57: 실제 파일은 일괄 승인으로 확인 — 실제 파일로도 확인 전이 없음을 보고, 배지 규칙은 확인 전 사본으로
+    const realItems = orderedRules('remote_investor', new Map([['reg_land_permit', { line: '토지거래허가 대상', note: null }]]) as never, real, (x) => x);
+    expect(realItems.every((i) => i.verified)).toBe(true);
+    const file = { ...real, rules: real.rules.map((r) => ({ ...r, verified: false })) };
     const applicable = new Map([
       ['reg_land_permit', { line: '토지거래허가 대상', note: null }],
       ['tax_acquisition_count', { line: '취득세', note: null }],

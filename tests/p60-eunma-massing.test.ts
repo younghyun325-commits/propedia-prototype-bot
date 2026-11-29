@@ -30,7 +30,8 @@ describe('P60-2 은마 계획 모형', () => {
     expect(towers.filter((b) => b.floors === 49)).toHaveLength(16); // 고정 의도: 은마 모형 기록 회귀 값 — HARDCODED_COUNTS.md §6
     expect(y.buildings.filter((b) => b.part !== 'tower').every((b) => b.floors <= 5 && (b.base_floors ?? 0) === 0)).toBe(true);
     expect(y.lod).toBe(1.5);
-    expect(y.confirmed).toBe(false);
+    expect(y.confirmed).toBe(true); // P63-2d H-61 영현 일괄 승인
+    expect(y.checked_by).toBe('영현');
   });
   it('D231 층 높이 = 183.0 ÷ 49(3.7347m), 최고층 동 높이 183.0m, 어떤 동도 183.5m를 넘지 않음', () => {
     expect(built.meta).toMatchObject({ floor_height_m: 3.7347, floor_height_basis: 'notice_height' });

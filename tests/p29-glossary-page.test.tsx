@@ -54,7 +54,8 @@ describe('P29 D /glossary', () => {
     const item = (await screen.findAllByTestId('glossary-entry')).find((e) => e.getAttribute('data-entry-id') === 'district-unit-plan')!;
     expect(within(screen.getByTestId('glossary-tablist')).getByRole('tab', { selected: true }).textContent).toBe(GLOSSARY_CATEGORY_LABEL.planning);
     expect(item.textContent).toContain('동네를 계획적으로 가꾸려고');
-    expect(within(item).getByTestId('glossary-review').textContent).toBe('쉬운 설명 검토 전');
+    // P63-2d H-52 영현 일괄 승인 → 검토 끝
+    expect(within(item).getByTestId('glossary-review').textContent).toBe('검토 끝');
     expect(within(item).getByText('국가법령정보센터 원문').getAttribute('href')).toMatch(/^https:\/\/www\.law\.go\.kr\//);
   });
 

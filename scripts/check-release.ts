@@ -214,6 +214,12 @@ export function releaseReport(root = ROOT, mode: ReleaseMode = 'release'): Relea
 
 const STATUS_TEXT: Record<Gate['status'], string> = { open: '열림', confirmed: '확인', waived_preview: '미리보기 보류' };
 
+/** P63-2d 확인 방법(note)에 '일괄 승인'이 들어간 confirmed 관문 — 나중에 실제로 대조하면 바꿀 수 있게 수만 보여 준다(막지 않음, P64-4) */
+export const BULK_APPROVAL_MARK = '일괄 승인';
+export function bulkApprovedGates(gates: readonly Gate[]): Gate[] {
+  return gates.filter((g) => g.status === 'confirmed' && g.note.includes(BULK_APPROVAL_MARK));
+}
+
 function main(): void {
   const mode: ReleaseMode = process.argv.includes('--preview') ? 'preview' : 'release';
   const r = releaseReport(ROOT, mode);
@@ -241,6 +247,8 @@ function main(): void {
     if (hard.length) console.log(`- 보류 불가(confirmed 필요): ${hard.map((g) => g.id).join(', ')}`);
     if (soft.length) console.log(`- 보류 가능, 아직 확인·보류 안 함(docs/review/GATES.md 답 필요): ${soft.map((g) => g.id).join(', ')}`);
   } else console.log(`\n열린 관문 ${r.open.length}/${r.gates.length}`);
+  const bulk = bulkApprovedGates(r.gates);
+  console.log(`일괄 승인으로 닫힌 관문 ${bulk.length}개${bulk.length ? `(${bulk.map((g) => g.id).join(', ')} — 실제 대조는 P64-4)` : ''}`);
   const extra =
     mode === 'preview' ? 'dist /dev·프리셋·vendor, 키 값, H-03 대표자, noindex 헤더' : 'dist /dev·프리셋·vendor, 키 값, H-03 대표자';
   console.log(

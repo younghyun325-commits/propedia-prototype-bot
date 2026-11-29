@@ -48,9 +48,9 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 - [ ] **H-05 교육 자료 이용 조건 원문 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — H-04와 같은 이유. 정식 공개 전에는 여전히 필요)** 전국초중등학교위치표준데이터(15021148)·한국교육시설안전원 초등학교통학구역(15159265)·학교학구도연계정보(15159266)·상가(상권)정보(15012005)·
       전국도서관표준데이터(15013109)·서울시 학원 교습소정보(OA-23036)가 모두 "이용허락범위 제한 없음"으로 읽혔다(페이지 license·DCAT rights). 데이터셋 페이지 원문에서 다시 보고,
       학구도 자료의 출처 표시 문구가 따로 있는지 본다. — 누가: 영현님 · 어디서: data.go.kr 각 페이지, data-src/education-sources.md · 대략 30분
-- [ ] **H-06 참고 레이어(서울플랜+) 공공누리 4유형 처리.** **(P26 미리보기 한정 보류, 2026-11-16 — 가공 있음으로 판정해 레이어를 끄고(FEATURES.refLayers=false, dist에서 제외) 배포하지 않음. 정식 공개 전에는 여전히 필요)** 도시계획사업·의제처리구역 참고 레이어는 공공누리 4유형(비상업·변경금지)이라 '참고·비상업' 배지로 두었다.
+- [x] **H-06 참고 레이어(서울플랜+) 공공누리 4유형 처리.** (끝남 · P63-2d, 2026-11-30) **결정됨: 끈 채로** — 영현 대화 결정. 레이어 ⓘ "이용 조건 때문에 보여 드리지 않아요"(release-gates.yaml confirmed). **(P26 미리보기 한정 보류, 2026-11-16 — 가공 있음으로 판정해 레이어를 끄고(FEATURES.refLayers=false, dist에서 제외) 배포하지 않음. 정식 공개 전에는 여전히 필요)** 도시계획사업·의제처리구역 참고 레이어는 공공누리 4유형(비상업·변경금지)이라 '참고·비상업' 배지로 두었다.
       공개 배포 전에 빼거나 이용 허락을 받는다. 필지·법정동 경계(브이월드 2D)는 원본 기록상 1유형 — 원문 확인. — 누가: 영현님 · 어디서: 서울플랜+ 데이터 페이지 · 대략 20분
-- [ ] **H-07 브이월드 키에 배포 주소 등록 + 환경 변수.** 배경 지도(WMTS) 키와 데이터 API 키에 지금 등록된 주소(localhost:3000 기준)에 미리보기(`localhost:4180`)·배포 주소를 더한다.
+- [x] **H-07 브이월드 키에 배포 주소 등록 + 환경 변수.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. basemap:check WMS 3/3·필지 통과) 배경 지도(WMTS) 키와 데이터 API 키에 지금 등록된 주소(localhost:3000 기준)에 미리보기(`localhost:4180`)·배포 주소를 더한다.
       등록 전에는 배포본 S13 배경이 안 뜨고 필지 조회가 실패한다. Vercel 환경 변수 3종(`VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN`)을 넣고, 일일 호출 한도를 확인한다
       (필지 1번 = 연속지적도 1 + 토지 3~5회). `index.html` referrer가 `same-origin`이라 타일 요청에 Referer가 안 간다 — 키 확인이 Referer를 보면 S13만 예외를 둘지 정한다.
       **(P52, D174·D175) 브이월드 키 확인**: 서울(icn1) 이전 뒤 남은 실패 원인은 키 설정(INCORRECT_KEY)이다. ① 브이월드 → 마이페이지 → 인증키 관리에서 키가 여러 개인지 보고,
@@ -66,7 +66,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       끝나면 [YAML 내보내기] → `evals/goldset/complexes.yaml` 덮어쓰기 → `npm run eval:matching` → evals/report.md. — 누가: 영현님 · 어디서: 개발 서버 /dev/goldset · 대략 90분
 - [x] **H-11 REVIEW_CHECKLIST.md 검토.** (끝남 · P25, 2026-11-16) S01~S17 화면별 검토와 가로지르는 검토, 문제는 docs/review/ISSUES.md에 적는다.
       영현님이 대화로 "파일을 다 봤고 ISSUES.md에 적을 문제가 없다"고 알림 → release-gates.yaml H-11 `confirmed`(note "REVIEW_CHECKLIST 검토 완료, 이슈 없음"). 체크리스트 칸은 채우지 않았다. — 누가: 영현님 · 어디서: 개발 서버 /dev/preset · 대략 180분
-- [ ] **H-12 저장소·배포 연결.** **(P26: 비공개 저장소 younghyun325-commits/propedia-prototype-front(비공개·빈 저장소 확인), 루트 vercel.json에 noindex·기본 헤더 반영. push는 이력 검사 멈춤(`.env.example` 추적 이력)으로 대기, Vercel 연결은 영현님 — docs/deploy/VERCEL_PREVIEW.md)** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
+- [x] **H-12 저장소·배포 연결.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입). 옛 Vercel 프로젝트 삭제는 공개 뒤 영현이 직접 — docs/review/VERCEL_PROJECTS.md 삭제 대상 표) **(P26: 비공개 저장소 younghyun325-commits/propedia-prototype-front(비공개·빈 저장소 확인), 루트 vercel.json에 noindex·기본 헤더 반영. push는 이력 검사 멈춤(`.env.example` 추적 이력)으로 대기, Vercel 연결은 영현님 — docs/deploy/VERCEL_PREVIEW.md)** GitHub 저장소 생성 → `git remote add origin …` → `git push -u origin main`(**main만**). Vercel 새 프로젝트(Framework Vite, Build `npm run build`, Output `dist`).
       docs/vercel.json.draft를 검토해 루트 vercel.json에 반영할지 정한다. — 누가: 영현님 · 어디서: GitHub·Vercel · 대략 30분
 - [x] **H-13 첫 push 전 백업 브랜치 삭제.** (끝남 · P26, 2026-11-16) **D6 (a) 그대로 push, 백업은 저장소 밖 git bundle로 보관 후 삭제** — `../propedia-backups/before-coord-purge-20261116.bundle`(15.9MB, verify 통과), 로컬 브랜치 삭제. 복원 `git clone <bundle>`. `git branch -D backup/before-coord-purge`(브이월드 좌표가 남아 있음, main 기록은 P5.3에서 정리함). 확인 명령은 docs/DEPLOY_PREP.md 6.
       — 누가: 영현님 · 어디서: 로컬 저장소 · 대략 10분
@@ -76,11 +76,11 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
 - [ ] **H-51 서울 열린데이터 OA-23037 이용 조건 원문 확인.** **(P26 미리보기 한정 보류, 2026-11-16 — H-04와 같은 이유. 정식 공개 전에는 여전히 필요)** (P24에서 H-03과 나눔) 서울 열린데이터광장 OA-23037 '서울시 부동산 중개업소 정보'의 공공누리 1유형(출처표시) 조건을
       원문 페이지에서 다시 확인하고, 화면 출처 문구(S15 위·/sources)가 충분한지 본다. 영향 파일: public/data/gangnam/brokers.json·brokers-detail.json.
       확인 뒤 release-gates.yaml H-51을 confirmed로. — 누가: 영현님 · 어디서: data.seoul.go.kr OA-23037 페이지, data-src/broker-sources.md · 대략 20분
-- [ ] **H-52 쉬운 설명 원고 검토.** (P29, 계획서 v3 8장의 예정 번호와 다름 — 실제 최대값 다음 번호) 용어 사전 58개 항목(이후 P33·P36의 고시·구역·참고구역·용도지역 설명도 이 관문)의
+- [x] **H-52 쉬운 설명 원고 검토.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. 모든 설명 review 'reviewed') (P29, 계획서 v3 8장의 예정 번호와 다름 — 실제 최대값 다음 번호) 용어 사전 58개 항목(이후 P33·P36의 고시·구역·참고구역·용도지역 설명도 이 관문)의
       정확성과 말투를 본다. 고칠 문장은 `src/config/glossaryTerms.ts`(이름·한 줄 설명)·`glossaryDetails.ts`(나에게 왜 중요한가·예시·자세히·출처)에서 고치고, 다 본 항목은
       `review: 'reviewed'`로 바꾼다. 출처 링크가 빈 항목(37개)과 국가법령정보센터 조문 링크가 맞는지도 본다. LTV 예시는 P30에서 규칙 값과 겹치지 않는 가상 숫자(55%·20억·11억)로 바꿨다. (P33) 용도지역 색인 한 줄 설명 9개(`src/config/zoningExplain.ts`, 지도 레이어 탭 '용도지역 → 색인 보기')도 같이 본다.
       미리보기 보류 가능(설명 창마다 "쉬운 설명(검토 전)" 표시). — 누가: 영현님 · 어디서: [docs/review/GLOSSARY_REVIEW.md](docs/review/GLOSSARY_REVIEW.md) · 대략 60분
-- [ ] **H-53 규제 정보 원문 대조 + 2026년 12월 정부 결정 반영.** (P30, 계획서 v3 8장의 예정 번호 H-54와 다름 — 실제 최대값 다음 번호) `data-src/regulations.yaml` 3건
+- [x] **H-53 규제 정보 원문 대조 + 2026년 12월 정부 결정 반영.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. 12월 결정 반영은 P64-4) (P30, 계획서 v3 8장의 예정 번호 H-54와 다름 — 실제 최대값 다음 번호) `data-src/regulations.yaml` 3건
       (조정대상지역·투기과열지구·서울 전역 아파트 토지거래허가구역)의 범위·대상·기간·의무를 원문(국토교통부 보도자료·관보·서울시 공고)과 대조한다. 지금 출처는 언론 보도 4건이라
       화면마다 "확인 전" 배지가 붙어 있다. 맞으면 `verified: true`·`verifiedOn`·`verifiedBy`를 채우고(`npm run build:regulations`가 세 칸을 검사), release-gates.yaml H-53을 confirmed로.
       **날짜가 정해진 할 일: 2026년 12월 정부 결정(지정 유지·연장 여부) 발표 직후 regulations.yaml의 `validUntil`·`pending`·`verified`를 갱신한다.**
@@ -100,7 +100,7 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       철거 목록(`demolish`, 철거 후보에서 사람이 옮김), 사업 단계 용어(`src/domain/projectStages.ts` — 법 개정으로 바뀔 수 있음), 고시 수집 절차가 원칙 5(자동 수집 없음)를 지키는지.
       미리보기는 결과 파일 모든 사업·도형에 검토 상태가 들어 있으면 막지 않는다("검토 전" 표시). 정식 공개 전 모두 검토 끝. `npm run future:check`가 남은 일을 보여 준다.
       — 누가: 영현님 · 어디서: [docs/data/FUTURE_PIPELINE.md](docs/data/FUTURE_PIPELINE.md)·[docs/plan/P36-future.md](docs/plan/P36-future.md) · 대략 30분(사업 하나)
-- [ ] **H-57 목적별 규칙 확인.** (P52 등록, 계획서 v5.2 3-4절의 "H-55") 목적별 규칙 파일(`data/rules/persona-rules.yaml` — P53 틀, P54에서 문장 채움)의 규칙마다 원문 링크를 보고 `verified: true`·`checked_on: 날짜`를 적는다.
+- [x] **H-57 목적별 규칙 확인.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. 문장 39개 verified, 전문가 검토는 P64-4) (P52 등록, 계획서 v5.2 3-4절의 "H-55") 목적별 규칙 파일(`data/rules/persona-rules.yaml` — P53 틀, P54에서 문장 채움)의 규칙마다 원문 링크를 보고 `verified: true`·`checked_on: 날짜`를 적는다.
       확인 전 규칙은 "확인 전" 배지를 달고 숫자(세율·기간·금액)를 숨긴다. 미리보기를 막는 관문이다(`check:release`가 막는 동작은 P53에서 넣음 — 지금은 문서에만).
       H-53(규제 원문 대조)과 겹치는 규칙이 많아 같은 날 보면 편하다. 먼저 **누가 확인할지**(영현님 직접 또는 맡길 전문가)를 P54 전까지 정한다.
       — 누가: 영현님 + 전문가 · 어디서: [docs/plan/V5_2_PLAN.md](docs/plan/V5_2_PLAN.md) 3-3·3-4절 · 대략 60분(담당 정하기는 10분)
@@ -119,12 +119,12 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       **P56부터(2026-11-26)**: 규칙 1개(`reg_dong_notice` 이 동에 걸린 고시, 세 목적 같은 문장)와 답에 따라 바뀌는 문장 11개(`my_case_variants` — `reg_land_permit` 3·`tax_acquisition_count` 6·`loan_limit` 2)가 더해졌다.
       **확인 대상 총 39문장** = persona-rules.yaml 기본 문장 24(규칙 8개) + 답 조건 문장 11 + type-lenses.yaml 4. 약 90~110분(나눠서 해도 됨 — 규칙 하나씩 `verified: true`).
       답 조건 문장은 `when`(어떤 답일 때)과 문장을 함께 본다. 수는 `npm run check:persona-rules`의 "H-57 확인 대상 문장" 줄.
-- [ ] **H-60 공시지가 데이터 확인(원칙 5 예외).** (P58 등록, D207) 서울 열린데이터광장 OA-1180 '서울시 개별공시지가 정보' 연도별 파일(1990~2026)을 `npm run fetch:land-price`로 **한 번** 받아
+- [x] **H-60 공시지가 데이터 확인(원칙 5 예외).** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. 표본 3단지 대조는 P64-4) (P58 등록, D207) 서울 열린데이터광장 OA-1180 '서울시 개별공시지가 정보' 연도별 파일(1990~2026)을 `npm run fetch:land-price`로 **한 번** 받아
       이 앱 단지 필지(PNU 899개)로 거른 값만 저장소에 넣었다(`data-src/land-price/`, 서울 전체 원본은 넣지 않음). 단지 카드 '공시지가 추이'(확인 전 배지)·MCP land_price(값 없음)에 쓰인다. 미리보기를 막는 관문이다.
       ① 예외 범위가 "OA-1180, 수동 1회 수집, 저장소 단지 필지로 거름, verify·build는 네트워크 없음"이 맞는지 ② 화면 이용 조건 표기 "이용허락범위 제한 없음"이 원문 페이지와 같은지 ③ 표본 3개 단지 값을 원문과 대조.
       맞으면 `data-src/land-price/SOURCE.json`의 `verified: true`·`checked_on: YYYY-MM-DD`·`checked_by`와 `src/config/landPrice.ts` `LAND_PRICE_VERIFIED = true`(Claude에게 맡겨도 됨) → `npm run build:land-price` → `npm run check:land-price`.
       — 누가: 영현님 · 어디서: [docs/review/GATES.md H-60](docs/review/GATES.md) · 대략 25분(표본 대조 15분)
-- [ ] **H-61 계획 모형(동별 3D 추정 모형) 확인.** (P60 등록, 계획서 v5.3 · D225~D233) 은마 계획 모형(탑 29동 + 저층부·시설 7, LOD1.5 — P61-1)은 조합 공개 배치도·조감도를 보고 Claude가 만든 **추정 모형**이고(원본 그림은 배포하지 않음), 미리보기를 막는 관문이다.
+- [x] **H-61 계획 모형(동별 3D 추정 모형) 확인.** (끝남 · P63-2d, 2026-11-30, 영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. 은마·도곡(③ 유지 + 문구 강화), 겹쳐 보기 대조는 P64-4) (P60 등록, 계획서 v5.3 · D225~D233) 은마 계획 모형(탑 29동 + 저층부·시설 7, LOD1.5 — P61-1)은 조합 공개 배치도·조감도를 보고 Claude가 만든 **추정 모형**이고(원본 그림은 배포하지 않음), 미리보기를 막는 관문이다.
       ① 출처 권리(원본은 배포하지 않고 모양만 따라 그린 것이 괜찮은지) ② 겹쳐 보기: `npm run massing:overlay -- daechi-eunma` → docs/review/massing-overlay/daechi-eunma.html을 브라우저로 열어 동 위치·모양
       ③ 층수 출처(29동 모두 조감도 어림) ④ 고시 대조(최고 49층·183.0m·건폐율 50%·획지 222,152.3㎡) ⑤ 배치도 버전(배치도 5,850세대 / 고시 5,893세대).
       맞으면 `data-src/manual/massing/daechi-eunma.yaml`의 `status: confirmed`·`confirmed: true`·`checked_on`·`checked_by: 영현`(Claude에게 맡겨도 됨) → `npm run build:massing` → `npm run check:release -- --preview`.

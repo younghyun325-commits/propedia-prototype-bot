@@ -46,7 +46,8 @@ describe('P54 get_complex purpose_view', () => {
       expect(v!.ordered_rules.length).toBeLessThanOrEqual(MCP_MAX_RULES);
       for (const x of v!.ordered_rules) {
         expect(x.applies).toBe(true);
-        expect(x.verified).toBe(false);
+        // P63-2d H-57 일괄 승인: 문장이 있는 규칙은 verified true, 문장 없는 규칙(가격·평형·선호)은 false
+        expect(x.verified, x.id).toBe((SPLIT_RULE_IDS as readonly string[]).includes(x.id));
         expect(Array.isArray(x.sources)).toBe(true);
       }
       // 새 규칙은 출처 링크가 있다. P57 보충: 동 단위 고시는 그 동 고시 원문 링크만이라 은마(대치동 D10 — 링크 없음)는 비어 있다("근거 준비 중")

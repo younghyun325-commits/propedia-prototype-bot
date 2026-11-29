@@ -28,22 +28,25 @@ const YAML_OF = (myCase: string, verified: boolean) =>
 
 describe('P53 H-57', () => {
   const h57 = readGates().find((g) => g.id === 'H-57')!;
-  it('release-gates.yaml: open·보류 가능·preview_condition', () => {
-    expect(h57).toMatchObject({ status: 'open', preview_waivable: true, preview_condition: 'persona_rules_no_unverified_text', confirmed_on: null });
+  // P63-2d D264: 영현 일괄 승인으로 confirmed. 막는 판정은 open인 같은 관문(사본)으로 본다
+  const h57Open = { ...h57, status: 'open' as const, confirmed_on: null, confirmed_by: null };
+  it('release-gates.yaml: confirmed(P63-2d 일괄 승인)·보류 가능·preview_condition', () => {
+    expect(h57).toMatchObject({ status: 'confirmed', preview_waivable: true, preview_condition: 'persona_rules_no_unverified_text', confirmed_on: '2026-11-30' });
     expect(h57.note).toContain('P53부터 check:release가 실제로 검사');
+    expect(h57.note).toContain('영현 일괄 승인(프로토타입)');
   });
-  it('지금 저장소: P54부터 확인 전 문장이 있어 미리보기를 막는다(D182 — 예상된 동작, 정식도 막음)', () => {
+  it('지금 저장소: 확인 전 문장 0개 → 조건 통과, 관문도 통과(P63-2d)', () => {
     const c = previewConditions(ROOT);
-    expect(c.met.has('persona_rules_no_unverified_text')).toBe(false);
-    expect(gatePasses(h57, 'preview', c.met)).toBe(false);
-    expect(gatePasses(h57, 'release', c.met)).toBe(false);
+    expect(c.met.has('persona_rules_no_unverified_text')).toBe(true);
+    expect(gatePasses(h57, 'preview', c.met)).toBe(true);
+    expect(gatePasses(h57, 'release', c.met)).toBe(true);
   });
   it('문장이 비어 있으면 통과, 비어 있지 않고 확인 전이면 막힘, 확인 뒤에는 통과', () => {
     expect(previewConditions(rootWith(YAML_OF('{}', false))).met.has('persona_rules_no_unverified_text')).toBe(true);
     const blocked = previewConditions(rootWith(YAML_OF('{ first_home: "직접 살면 허가를 받아야 해요" }', false)));
     expect(blocked.met.has('persona_rules_no_unverified_text')).toBe(false);
     expect(blocked.notes.some((n) => n.includes('H-57') && n.includes('price'))).toBe(true);
-    expect(gatePasses(h57, 'preview', blocked.met)).toBe(false);
+    expect(gatePasses(h57Open, 'preview', blocked.met)).toBe(false);
     expect(previewConditions(rootWith(YAML_OF('{ first_home: "직접 살면 허가를 받아야 해요" }', true))).met.has('persona_rules_no_unverified_text')).toBe(true);
     expect(needsReview({ nope: 1 })).toEqual(['(형식 오류)']);
   });

@@ -9,8 +9,11 @@ import { RegulationsFileSchema } from '../src/data/regulations';
 import { LAND_PERMIT_RENTAL_SEVERITY, RENTAL_UNKNOWN_TEXT, regulationImpact, rentalBlockText } from '../src/lib/regulationImpact';
 
 const file = RegulationsFileSchema.parse(JSON.parse(fs.readFileSync(path.resolve(__dirname, '../public/data/regulations.json'), 'utf8')));
-const LP = file.regulations.find((r) => r.id === 'land-permit-seoul-apt')!;
-const ADJ = file.regulations.find((r) => r.id === 'adjusted-area')!;
+// P63-2d H-53: 실제 파일은 영현 일괄 승인으로 verified true(배지 없음) — 배지 규칙은 확인 전 사본(LP·ADJ)으로 본다
+const draft = <T extends { verified: boolean }>(r: T) => ({ ...r, verified: false, verifiedOn: undefined, verifiedBy: undefined });
+const LP_REAL = file.regulations.find((r) => r.id === 'land-permit-seoul-apt')!;
+const LP = draft(LP_REAL);
+const ADJ = draft(file.regulations.find((r) => r.id === 'adjusted-area')!);
 const T = '2026-11-20';
 const imp = (usage: 'live' | 'jeonse' | 'wolse', propertyType: 'apartment' | 'officetel', status: 'applies' | 'not-applies' | 'unknown', today = T) =>
   regulationImpact({ usage, propertyType, landPermit: { status } }, LP, today);
@@ -30,6 +33,8 @@ describe('P30 H-2 판정 표', () => {
       });
     }
     expect(rentalBlockText({ obligations: ['허가받아 사면 3년 동안 직접 살아야 함'] })).toContain('3년 동안');
+    // 실제 파일(P63-2d verified true): 같은 판정, 배지 없음
+    expect(regulationImpact({ usage: 'jeonse', propertyType: 'apartment', landPermit: { status: 'applies' } }, LP_REAL, T)).toMatchObject({ severity: 'block', badge: null });
   });
   it('같은데 기간이 지남(2027-01-01) → check(expired)', () => {
     const r = imp('jeonse', 'apartment', 'applies', '2027-01-01');

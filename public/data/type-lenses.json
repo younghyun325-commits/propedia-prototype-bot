@@ -13,8 +13,8 @@
         }
       ],
       "found_on": null,
-      "verified": false,
-      "checked_on": null
+      "verified": true,
+      "checked_on": "2026-11-30"
     },
     {
       "id": "in_redevelopment",
@@ -27,8 +27,8 @@
         }
       ],
       "found_on": null,
-      "verified": false,
-      "checked_on": null
+      "verified": true,
+      "checked_on": "2026-11-30"
     },
     {
       "id": "officetel_only",
@@ -41,8 +41,8 @@
         }
       ],
       "found_on": null,
-      "verified": false,
-      "checked_on": null
+      "verified": true,
+      "checked_on": "2026-11-30"
     },
     {
       "id": "auction_card",
@@ -60,8 +60,8 @@
         }
       ],
       "found_on": null,
-      "verified": false,
-      "checked_on": null
+      "verified": true,
+      "checked_on": "2026-11-30"
     }
   ]
 }

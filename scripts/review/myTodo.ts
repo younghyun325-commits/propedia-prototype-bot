@@ -15,12 +15,33 @@ import YAML from 'yaml';
 import { gatePasses, previewConditions, readGates } from '../check-release';
 import { WORDING_EXCEPTIONS, wordingExceptionOk } from '../../src/lib/wording';
 
-export type TodoGroup = 'preview' | 'next' | 'rest';
+export type TodoGroup = 'preview' | 'next' | 'after' | 'rest';
 export const GROUP_TEXT: Record<TodoGroup, string> = {
   preview: '미리보기 공개를 막는 것',
   next: '다음 단계 작업을 막는 것',
+  after: '공개 뒤 영현이 할 일',
   rest: '나머지',
 };
+
+/** P63-2d 영현 결정(2026-11-30) — 맨 위 "결정됨" 줄(관문·할 일 줄이 아니라 정해진 것) */
+export const DECIDED_P63_2D: readonly string[] = [
+  'H-06 서울시 두 레이어 끈 채로',
+  '막는 CSP는 공개 뒤 P64-1(이번 공개는 보고 전용)',
+  '옛 주소 두 곳·map-origin 삭제(공개 뒤 영현)',
+  '브이월드 운영키 공개 뒤 신청',
+  '도곡 모형 ③ 유지 + 문구 강화',
+  '모바일 누름 칸 44px P64-2',
+];
+
+/** P63-2d 공개 뒤 삭제할 Vercel 프로젝트(docs/review/VERCEL_PROJECTS.md 삭제 대상 표와 같음 — 운영 propedia-prototype-mcp는 넣지 않음) */
+export const VERCEL_DELETE_PROJECTS: readonly string[] = ['propedia-prototype-front', 'younghyun325-commits-propedia-prototype-front', 'map-origin'];
+
+/** RELEASE_RUNBOOK.md "공개 기록" 표의 운영 커밋·공개한 날(비면 null — 아직 공개 전) */
+export function releaseRecordIn(text: string): { on: string; commit: string } | null {
+  const cell = (name: string) => text.match(new RegExp(`^\\| ${name} \\| ([^|]*?) \\|$`, 'm'))?.[1]?.trim() ?? '';
+  const commit = cell('운영 커밋');
+  return commit ? { on: cell('공개한 날·시각'), commit } : null;
+}
 
 export interface TodoRow {
   key: string;
@@ -114,6 +135,10 @@ export interface TodoInput {
   cspPreviewPassed?: boolean;
   /** P63-2c: CSP_ENFORCE.md에 "미리보기를 열 수 없어 끝냄"(로그인은 됐지만 배포 보호로 못 엶) */
   cspPreviewBlocked?: boolean;
+  /** P63-2d: CSP_ENFORCE.md에 "보고 전용으로 공개"(영현 결정 — 조건 5를 뺌, 미리보기 시험 줄 없음) */
+  cspReportOnlyRelease?: boolean;
+  /** P63-2d: RELEASE_RUNBOOK.md 공개 기록(있으면 맨 위가 "공개 뒤 영현이 할 일") */
+  released?: { on: string; commit: string } | null;
 }
 
 /** PUBLIC_TEXT_P63.md 3절(## 3. ~ 다음 ## 전)에 "영현 승인: YYYY-MM-DD"가 있는가 */
@@ -292,7 +317,10 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
     });
   // P63-AUTO §3 조건 5: 막는 CSP 미리보기 시험에는 Vercel CLI 로그인이 필요하다(Claude는 로그인하지 않음)
   // P63-2c §2-2: 로그인·연결은 됐지만 미리보기가 Vercel 로그인 보호로 열리지 않았으면 → 시험 방법을 영현이 정하는 줄(결정)
-  if (inp.cspPreviewPassed === false && inp.cspPreviewBlocked)
+  // P63-2d: 영현 결정으로 조건 5(막는 CSP 미리보기 시험)를 뺐으면 두 줄 모두 없음(막는 CSP는 P64-1)
+  if (inp.cspReportOnlyRelease) {
+    /* 줄 없음 */
+  } else if (inp.cspPreviewPassed === false && inp.cspPreviewBlocked)
     rows.push({
       key: 'csp-preview-protection',
       group: 'next',
@@ -312,17 +340,37 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       after: 'Claude에게 알리면 임시 브랜치 미리보기로 막는 CSP 시험(P63-2b §2-3)',
       time: '약 5분',
     });
-  // P63-2b §6 운영 키는 개발키(만료 2027-05-17) — 운영키로 바꿀지는 선택(공개를 막지 않음)
+  // P63-2d 영현 결정: 옛 주소 두 곳·map-origin 삭제는 공개 뒤 영현이 직접(Claude는 지우지 않음)
+  rows.push({
+    key: 'vercel-delete',
+    group: 'after',
+    task: `옛 Vercel 프로젝트 삭제: ${VERCEL_DELETE_PROJECTS.map((p) => `**${p}**`).join(' · ')} — **propedia-prototype-mcp(운영)는 절대 삭제 금지**`,
+    why: '공개 뒤(영현 결정 2026-11-30) — 같은 앱이 다른 키로 열려 있는 옛 주소 두 곳과 push마다 실패하는 map-origin 정리',
+    where: 'Vercel → 팀 klowyh → 프로젝트 → Settings → General → Delete Project → 이름 입력 · docs/review/VERCEL_PROJECTS.md "삭제할 프로젝트"',
+    after: 'Claude에게 알리면 운영 basemap:check·mcp:check-remote 확인, 옛 주소 판정 코드 제거(P64-3)',
+    time: '약 10분',
+  });
+  // P63-2b §6 운영 키는 개발키(만료 2027-05-17) — P63-2d 영현 결정: 공개 뒤 신청
   rows.push({
     key: 'vworld-prod-key',
-    group: 'rest',
-    task: '브이월드 운영키 신청 여부 결정(지금 운영 키는 개발키 · 발급 2026-11-17 · 만료 2027-05-17 · 연장 0/3)',
-    why: '선택(공개를 막지 않음) — 개발키로 공개 서비스를 운영해도 되는지·운영키 조건은 공식 안내에서 찾지 못함(VWORLD_KEY.md). 늦어도 만료 30일 전(2027-04-17) 연장 또는 운영키 전환',
+    group: 'after',
+    task: '브이월드 운영키 신청(결정: 공개 뒤 신청, 2026-11-30 — 지금 운영 키는 개발키 · 발급 2026-11-17 · 만료 2027-05-17 · 연장 0/3)',
+    why: '공개 뒤 — 개발키 만료 30일 전(2027-04-17) 알림, 그때까지 운영키 전환 또는 연장(P64-6)',
     where: '브이월드(vworld.kr) 로그인 → 오픈API → 인증키 관리 · docs/review/VWORLD_KEY.md · docs/review/gates/H-07.md · docs/review/POST_RELEASE_CHECK.md',
     after: '운영키로 바꾸면 Vercel 환경 변수(영현) → 다시 배포 → `npm run basemap:check -- <운영>`',
     time: '약 10분',
   });
-  const order: TodoGroup[] = ['preview', 'next', 'rest'];
+  // P63-2d 일괄 승인으로 닫은 관문의 실제 대조(선택 — 프로토타입이라 생략했던 것)
+  rows.push({
+    key: 'bulk-recheck',
+    group: 'after',
+    task: '일괄 승인 관문 실제 대조(선택): H-57 전문가 검토 · H-60 표본 3단지 · H-61 겹쳐 보기 · H-53 12월 정부 결정 반영',
+    why: '선택(공개 뒤, P64-4) — 2026-11-30 영현 일괄 승인(프로토타입)으로 원문 대조·전문가 검토를 생략함. `npm run check:release`가 "일괄 승인으로 닫힌 관문 n개"를 보여 줌',
+    where: '확인표 docs/review/gates/ · data-src/release-gates.yaml(note에 "일괄 승인")',
+    after: '대조한 관문은 note에서 "일괄 승인"을 빼고 실제 확인 방법으로',
+    time: '관문마다 25~60분',
+  });
+  const order: TodoGroup[] = ['preview', 'next', 'after', 'rest'];
   return rows.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 }
 
@@ -331,11 +379,23 @@ const cell = (s: string) => s.replaceAll('|', '\\|');
 /**
  * P63-2 §5-3 맨 위 "공개까지 남은 것" 요약: 관문 = 미리보기를 막는 관문 줄(H-nn), 결정 = "결정 필요"로 시작하는 줄, 신청 = 할 일에 "신청"이 든 줄(바깥 기관에 내는 것).
  */
-export function remainingSummary(rows: readonly TodoRow[]): string[] {
+export function remainingSummary(rows: readonly TodoRow[], released: TodoInput['released'] = null): string[] {
+  // P63-2d 공개했으면 맨 위 = 공개 뒤 영현이 할 일(그 묶음의 할 일 그대로)
+  if (released) {
+    const after = rows.filter((r) => r.group === 'after');
+    return [
+      '## 공개 뒤 영현이 할 일',
+      '',
+      `공개함: 운영 커밋 ${released.commit}${released.on ? ` · ${released.on}` : ''}(docs/review/RELEASE_RUNBOOK.md 공개 기록).`,
+      '',
+      ...after.map((r) => `- ${r.task}`),
+      `- 결정됨 — ${DECIDED_P63_2D.join(' · ')}`,
+    ];
+  }
   const gates = rows.filter((r) => r.group === 'preview' && /^H-\d+$/.test(r.key));
   const decisions = rows.filter((r) => r.task.startsWith('결정 필요'));
-  // 선택 줄(why가 '선택'으로 시작 — 공개를 막지 않음)은 신청 수에 세지 않는다(P63-2b §6 운영키 줄)
-  const applications = rows.filter((r) => r.task.includes('신청') && !r.why.startsWith('선택'));
+  // 선택 줄(why가 '선택'으로 시작 — 공개를 막지 않음)·공개 뒤 줄은 신청 수에 세지 않는다(P63-2b §6 운영키 줄, P63-2d)
+  const applications = rows.filter((r) => r.group !== 'after' && r.task.includes('신청') && !r.why.startsWith('선택'));
   const ids = (rs: readonly TodoRow[]) => (rs.length ? ` — ${rs.map((r) => (/^H-\d+$/.test(r.key) ? r.key : r.task.split(/[:(]/)[0]!.replace('결정 필요', '').trim() || r.key)).join(' · ')}` : '');
   return [
     '## 공개까지 남은 것',
@@ -345,21 +405,22 @@ export function remainingSummary(rows: readonly TodoRow[]): string[] {
     `- 신청 ${applications.length}개${ids(applications)}`,
     // P63-AUTO §3: 관문 말고 P63-3 시작을 막는 것(조건 5 — 막는 CSP 미리보기 시험)
     ...(rows.some((r) => r.key === 'vercel-login') ? ['- 그 밖 1개 — Vercel CLI 로그인·연결(막는 CSP 미리보기 시험, P63-3 시작 조건 5)'] : []),
+    `- 결정됨 — ${DECIDED_P63_2D.join(' · ')}`,
   ];
 }
 
-export function myTodoMarkdown(rows: readonly TodoRow[]): string {
+export function myTodoMarkdown(rows: readonly TodoRow[], released: TodoInput['released'] = null): string {
   const out = [
     '# 영현 할 일(YOUNGHYUN_TODO)',
     '',
     '`npm run list:my-todo`가 만든다(손으로 고치지 않음, 네트워크 없음). 관문(release-gates.yaml·GATES.md)·출처 요청(MEDIA_TODO.md)·모형 기록·공시지가·금지어 예외에서 자동으로 모은다(D235).',
-    '보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만 적는다. 순서: 미리보기 공개를 막는 것 → 다음 단계 작업을 막는 것 → 나머지.',
+    '보고서의 "영현이 처리할 것"은 이 파일 경로와 바뀐 줄만 적는다. 순서: 미리보기 공개를 막는 것 → 다음 단계 작업을 막는 것 → 공개 뒤 영현이 할 일 → 나머지.',
     '',
-    ...remainingSummary(rows),
+    ...remainingSummary(rows, released),
     '',
   ];
   let n = 0;
-  for (const g of ['preview', 'next', 'rest'] as TodoGroup[]) {
+  for (const g of ['preview', 'next', 'after', 'rest'] as TodoGroup[]) {
     const rs = rows.filter((r) => r.group === g);
     out.push(`## ${GROUP_TEXT[g]} ${rs.length}건`, '');
     if (!rs.length) {
@@ -462,16 +523,19 @@ export function readTodoInput(root = process.cwd()): TodoInput {
     disclaimerApproved: fs.existsSync(path.join(root, 'docs', 'review', 'PUBLIC_TEXT_P63.md')) ? disclaimerApprovedIn(read('docs', 'review', 'PUBLIC_TEXT_P63.md')) : false,
     cspPreviewPassed: read('docs', 'review', 'CSP_ENFORCE.md').includes('미리보기 시험 통과('),
     cspPreviewBlocked: read('docs', 'review', 'CSP_ENFORCE.md').includes('미리보기를 열 수 없어 끝냄'),
+    cspReportOnlyRelease: read('docs', 'review', 'CSP_ENFORCE.md').includes('보고 전용으로 공개'),
+    released: releaseRecordIn(read('docs', 'review', 'RELEASE_RUNBOOK.md')),
   };
 }
 
 function main(): void {
   const root = process.cwd();
-  const rows = myTodoRows(readTodoInput(root));
+  const inp = readTodoInput(root);
+  const rows = myTodoRows(inp);
   const out = path.join(root, 'docs', 'review', 'YOUNGHYUN_TODO.md');
-  fs.writeFileSync(out, myTodoMarkdown(rows));
+  fs.writeFileSync(out, myTodoMarkdown(rows, inp.released));
   const c = (g: TodoGroup) => rows.filter((r) => r.group === g).length;
-  console.log(`list:my-todo: 미리보기 막음 ${c('preview')} · 다음 단계 ${c('next')} · 나머지 ${c('rest')} → ${path.relative(root, out)}`);
+  console.log(`list:my-todo: 미리보기 막음 ${c('preview')} · 다음 단계 ${c('next')} · 공개 뒤 ${c('after')} · 나머지 ${c('rest')} → ${path.relative(root, out)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();

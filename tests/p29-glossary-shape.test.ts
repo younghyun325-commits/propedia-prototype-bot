@@ -114,8 +114,8 @@ describe('P29 B 용어 사전 모양', () => {
     expect(by('assets-total').term).toBe(ASSETS_TOTAL_LABEL);
   });
 
-  it('새로 쓴 항목은 모두 검토 전(draft)', () => {
-    expect(ENTRIES.every((e) => e.review === 'draft')).toBe(true);
+  it('P63-2d H-52 영현 일괄 승인: 항목은 모두 검토 끝(reviewed)', () => {
+    expect(ENTRIES.every((e) => e.review === 'reviewed')).toBe(true);
   });
 
   it('용어 찾기: 긴 이름 먼저(전세가율 > 전세, 스트레스 DSR > DSR), "보여 줌"의 줌은 용어가 아님', () => {

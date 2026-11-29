@@ -13,78 +13,78 @@
   lines:
     - text: "한양7차 아파트를 다시 짓기 위한 정비구역과 정비계획의 안이에요."
       basis: { projects: [apgujeong-6-1-hanyang7] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D2
   lines:
     - text: "강남구 생활권의 발전 방향을 정리한 서울시 계획이에요."
       basis: { doc: true }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D3
   lines:
     - text: "정비사업에서 용적률 기준을 어떻게 정할지 적은 서울시 계획이에요."
       basis: { item_keys: [D3-06, D3-07, D3-08] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D4
   lines:
     - text: "공동주택을 다시 지을 때 경관과 높이를 살피도록 한 서울시 계획이에요."
       basis: { item_keys: [D4-03] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D5
   lines:
     - text: "압구정 아파트지구를 토지거래허가구역으로 다시 정한 공고예요."
       basis: { item_keys: [D5-01] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D9
   lines:
     - text: "대청마을 북측을 모아타운으로 함께 정비하려는 관리계획의 안이에요."
       basis: { projects: [ilwon-daecheong-north-moatown] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: D10
   lines:
     - text: "대치동 506번지 일대의 개발행위허가 제한을 연장한 고시예요."
       basis: { item_keys: [D10-01] }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: DI-seoul-2025-655
   lines:
     - text: "은마아파트 재건축 정비계획을 바꿔 정한 서울시 고시예요."
       basis: { doc: true }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: DI-gn-2026-80
   lines:
     - text: "은마아파트 재건축 정비계획의 작은 부분을 바꾼 강남구 고시예요."
       basis: { doc: true }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30
 
 - doc_id: DI-seoul-2026-169
   lines:
     - text: "도곡개포한신 재건축 정비계획을 바꿔 정한 서울시 고시예요."
       basis: { doc: true }
-  review_status: draft
-  reviewed_by: null
-  reviewed_on: null
+  review_status: reviewed
+  reviewed_by: 영현
+  reviewed_on: 2026-11-30

@@ -21,12 +21,12 @@ describe('P33 D 용도지역 색인', () => {
     const c = Object.fromEntries(ZONING_LEGEND.map((z) => [z.name, z.color]));
     expect(c).toMatchObject({ 제2종일반주거지역: '#feff66', 제1종일반주거지역: '#ffffa3', 제3종일반주거지역: '#fee066', 일반상업지역: '#fea3e0', 준주거지역: '#ffff66', 자연녹지지역: '#e0fea3' });
   });
-  it('한 줄 설명: 숫자 없음, 40자 이하, 금지어 없음, 모두 검토 전', () => {
+  it('한 줄 설명: 숫자 없음, 40자 이하, 금지어 없음, 모두 검토 끝(P63-2d H-52 영현 일괄 승인)', () => {
     for (const z of ZONING_LEGEND) {
       expect(z.explain, z.name).not.toMatch(/\d/);
       expect(z.explain.length, z.name).toBeLessThanOrEqual(40);
       expect(forbiddenIn(z.explain), z.name).toEqual([]);
-      expect(z.review, z.name).toBe('draft');
+      expect(z.review, z.name).toBe('reviewed');
     }
   });
   it('지도에서 같은(거의 같은) 색인 짝을 알려 준다', () => {

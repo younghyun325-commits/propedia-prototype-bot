@@ -26,15 +26,15 @@ export type ZoningEntry = {
 
 /** 주거 → 상업 → 녹지, 각 묶음 안은 지을 수 있는 크기가 작은 쪽부터 */
 export const ZONING_LEGEND: readonly ZoningEntry[] = [
-  { name: '제1종전용주거지역', color: '#feffa4', explain: '단독주택 위주의 조용한 주거지예요', review: 'draft' },
-  { name: '제1종일반주거지역', color: '#ffffa3', explain: '낮은 주택 위주의 주거지예요', review: 'draft' },
-  { name: '제2종일반주거지역', color: '#feff66', explain: '아파트·주택 위주, 중간 높이까지예요', review: 'draft' },
-  { name: '제3종일반주거지역', color: '#fee066', explain: '아파트 위주, 비교적 높게 지을 수 있어요', review: 'draft' },
-  { name: '준주거지역', color: '#ffff66', explain: '주택과 가게·사무실이 섞인 곳이에요', review: 'draft' },
-  { name: '근린상업지역', color: '#fea3e0', explain: '동네 가게가 모인 작은 상업지예요', review: 'draft' },
-  { name: '일반상업지역', color: '#fea3e0', explain: '가게·사무실이 모인 큰 상업지예요', review: 'draft' },
-  { name: '자연녹지지역', color: '#e0fea3', explain: '자연을 지키며 조금만 개발하는 곳이에요', review: 'draft' },
-  { name: '생산녹지지역', color: '#e0fea3', explain: '농사를 위해 남겨 둔 땅이에요', review: 'draft' },
+  { name: '제1종전용주거지역', color: '#feffa4', explain: '단독주택 위주의 조용한 주거지예요', review: 'reviewed' },
+  { name: '제1종일반주거지역', color: '#ffffa3', explain: '낮은 주택 위주의 주거지예요', review: 'reviewed' },
+  { name: '제2종일반주거지역', color: '#feff66', explain: '아파트·주택 위주, 중간 높이까지예요', review: 'reviewed' },
+  { name: '제3종일반주거지역', color: '#fee066', explain: '아파트 위주, 비교적 높게 지을 수 있어요', review: 'reviewed' },
+  { name: '준주거지역', color: '#ffff66', explain: '주택과 가게·사무실이 섞인 곳이에요', review: 'reviewed' },
+  { name: '근린상업지역', color: '#fea3e0', explain: '동네 가게가 모인 작은 상업지예요', review: 'reviewed' },
+  { name: '일반상업지역', color: '#fea3e0', explain: '가게·사무실이 모인 큰 상업지예요', review: 'reviewed' },
+  { name: '자연녹지지역', color: '#e0fea3', explain: '자연을 지키며 조금만 개발하는 곳이에요', review: 'reviewed' },
+  { name: '생산녹지지역', color: '#e0fea3', explain: '농사를 위해 남겨 둔 땅이에요', review: 'reviewed' },
 ];
 
 /** 지도에서 거의 같은 색이라 눈으로 나누기 어려운 짝(ΔE 이 값 미만, src/lib/colorCheck.ts) */

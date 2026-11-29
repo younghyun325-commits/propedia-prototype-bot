@@ -25,14 +25,19 @@ function rootWith(source: object | null): string {
 
 describe('P58 H-60', () => {
   const gates = readGates(path.join(ROOT, 'data-src', 'release-gates.yaml'));
-  const g = gates.find((x) => x.id === 'H-60')!;
-  it('release-gates.yaml에 열린 관문, 보류 가능 + 미리보기 조건', () => {
-    expect(g.status).toBe('open');
-    expect(g.preview_waivable).toBe(true);
-    expect(g.preview_condition).toBe('land_price_source_verified');
+  const real = gates.find((x) => x.id === 'H-60')!;
+  // P63-2d D264: 실제 관문은 영현 일괄 승인으로 confirmed — 막는 판정은 open인 사본으로 본다
+  const g = { ...real, status: 'open' as const, confirmed_on: null, confirmed_by: null };
+  it('release-gates.yaml: confirmed(P63-2d 일괄 승인), 보류 가능 + 미리보기 조건', () => {
+    expect(real).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
+    expect(real.preview_waivable).toBe(true);
+    expect(real.preview_condition).toBe('land_price_source_verified');
   });
-  it('지금(verified false): 미리보기 막음, 정식도 막음', () => {
-    const c = previewConditions(ROOT);
+  it('지금 저장소(P63-2d verified true): 조건 통과', () => {
+    expect(previewConditions(ROOT).met.has('land_price_source_verified')).toBe(true);
+  });
+  it('verified false면: 미리보기 막음, 정식도 막음', () => {
+    const c = previewConditions(rootWith({ verified: false, checked_on: null }));
     expect(c.met.has('land_price_source_verified')).toBe(false);
     expect(c.notes.join('\n')).toContain('H-60');
     expect(gatePasses(g, 'preview', c.met)).toBe(false);

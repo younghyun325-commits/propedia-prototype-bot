@@ -17,12 +17,12 @@ export interface GosiKindExplain {
 export const PLAN_MAY_CHANGE = '계획은 바뀔 수 있어요.';
 
 export const GOSI_KIND_EXPLAIN: Readonly<Record<GosiDocKind, GosiKindExplain>> = {
-  gongram: { line: '계획안을 주민에게 보여 주고 의견을 받는 공고예요.', review: 'draft', basis: null },
-  decision: { line: '시나 구가 계획을 정해서 알린 고시예요.', review: 'draft', basis: null },
-  designation: { line: '어떤 구역에 거래 규칙을 적용한다고 알린 공고예요.', review: 'draft', basis: null },
-  restriction: { line: '정한 기간 동안 개발 허가를 묶어 두는 고시예요.', review: 'draft', basis: null },
-  plan: { line: `도시의 큰 방향을 정한 계획이에요. ${PLAN_MAY_CHANGE}`, review: 'draft', basis: null },
-  press: { line: '정부가 낸 보도자료예요. 공고문 원문은 따로 있어요.', review: 'draft', basis: null },
+  gongram: { line: '계획안을 주민에게 보여 주고 의견을 받는 공고예요.', review: 'reviewed', basis: null },
+  decision: { line: '시나 구가 계획을 정해서 알린 고시예요.', review: 'reviewed', basis: null },
+  designation: { line: '어떤 구역에 거래 규칙을 적용한다고 알린 공고예요.', review: 'reviewed', basis: null },
+  restriction: { line: '정한 기간 동안 개발 허가를 묶어 두는 고시예요.', review: 'reviewed', basis: null },
+  plan: { line: `도시의 큰 방향을 정한 계획이에요. ${PLAN_MAY_CHANGE}`, review: 'reviewed', basis: null },
+  press: { line: '정부가 낸 보도자료예요. 공고문 원문은 따로 있어요.', review: 'reviewed', basis: null },
 };
 
 export function gosiKindLine(kind: string | null | undefined): GosiKindExplain | null {

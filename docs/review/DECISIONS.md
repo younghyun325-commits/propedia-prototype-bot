@@ -2418,3 +2418,37 @@ verify는 시작할 때 헤드리스 Chrome(`--headless` + `--remote-debugging-p
 첫 화면 비교의 기준을 **2f35cdd**(앱 코드는 8da6ea5와 같음)로 옮긴다. 기준은 `docs/review/first-screen-baseline.json`(첫 화면 파일마다 해시를 정규화한 내용의 sha256·gzip, `npm run size:compare -- --write-baseline <커밋>`이 씀) 한 곳이고,
 `npm run size:compare -- --baseline [<dist>]`가 기준 dist를 다시 빌드하지 않고 이 파일과 비교한다. 판정 규칙은 D218 그대로(내용이 같으면 통과, 다르면 gzip 증가 0). `release:rehearse`는 `--base`를 주지 않으면 이 파일과 비교한다.
 옛 주소 프로젝트를 지우기로 정하면(VERCEL_PROJECTS.md 선택 ①) 옛 주소 판정 코드는 다음 지시에서 뺄 수 있다 — 그때 계획 문서 P64 후보에 적는다(P63-2c에서는 영현 결정 블록이 비어 있어 적지 않았고, 고르기 전에는 빼지 않음).
+P63-2d: 영현이 옛 주소 삭제(선택 ①)를 골라 P64-3 후보로 적었다(삭제는 공개 뒤 영현).
+
+## D263 공개 조건 5(막는 CSP 미리보기 시험)를 빼고 보고 전용으로 공개 · 막는 CSP는 P64-1 (P63-2d)
+
+**상태: 확정(2026-11-30, 영현 대화 결정)**
+
+**내용**: 공개 조건 5(막는 CSP 미리보기 시험)를 빼고 보고 전용으로 공개. 막는 CSP는 P64-1에서 운영 보고 전용 위반 0을 7일 확인한 뒤 적용.
+루트 `vercel.json`은 `Content-Security-Policy-Report-Only` 그대로. 미리보기 배포가 Vercel 로그인 보호로 열리지 않아(P63-2c) 시험 방법이 없던 것을 이 결정으로 끝낸다.
+RELEASE_RUNBOOK 공개 조건 표·3-a~3-c·5단계, CSP_ENFORCE.md 머리, YOUNGHYUN_TODO(시험 방법 결정 줄 없앰 — CSP_ENFORCE.md의 "보고 전용으로 공개"로 판정)를 이에 맞췄다.
+
+## D264 영현 일괄 승인(프로토타입): 관문 7개 닫음 · 확인 방법에 '일괄 승인' · check:release가 수만 보여 줌 (P63-2d §1)
+
+**상태: 확정(2026-11-30, 영현 대화 결정 "프로토타입인 만큼 전문가 확인 요청은 빼고, 내 승인이 필요한 영역은 다 승인된 것으로 넘어가.")**
+
+**내용**: `check:release -- --preview`를 막던 관문 7개(H-07·H-12·H-52·H-53·H-57·H-60·H-61)를 confirmed(2026-11-30 · 영현), note 맨 앞 "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시".
+자료 칸도 관문 확인표대로: H-52 용어 사전·고시 종류 한 줄·gosi-plain·용도지역 설명 reviewed, H-53 regulations.yaml 3건 verified(verifiedBy에 일괄 승인), H-57 문장이 있는 규칙 8개 + 유형 칩 4개 verified·checked_on(문장·출처가 없는 규칙은 확인할 것이 없어 false — check:persona-rules가 출처 없이 verified를 막음),
+H-60 SOURCE.json verified·checked_on·checked_by 영현, H-61 두 모형 status confirmed·checked_on·checked_by 영현, H-59 도곡 조감도 기록 confirmed(confirmed_by 영현·checked_on).
+Claude는 원문을 다시 대조하지 않았고 기계 검사(금지어·형식·숫자 없음·허용 도메인)는 그대로 통과했다(되돌린 것 0). `npm run check:release`(두 모드)가 "일괄 승인으로 닫힌 관문 n개"를 막지 않고 보여 준다(scripts/check-release.ts `bulkApprovedGates`).
+실제 대조는 P64-4(대조한 관문은 note에서 '일괄 승인'을 빼면 수가 준다). 운영 기준 `check:release`의 waived_preview 9개·조건부 H-55·H-56은 지시의 승인 범위(미리보기를 막는 관문)가 아니라 그대로 두었다.
+
+## D265 도곡 계획 모형 카드: 모형 최고층이 고시 최고층보다 낮으면 "고시(…)보다 낮은 이전 안 기준 모형이에요" (P63-2d §1-2)
+
+**상태: 확정(2026-11-30, 영현 결정 ③ 유지 + 문구 강화)**
+
+**내용**: 배치도가 고시 이전 안(출처 `pre_notice`)이고 모형 탑의 최고층(저층부 포함)이 고시 최고층보다 낮을 때 카드 배치도 줄을 "고시(49층·170 m·792세대)보다 낮은 이전 안 기준 모형이에요."로 바꾼다.
+숫자는 기록 `data-src/manual/massing/<id>.yaml` notice(max_floors·max_height_m·households)에서 결과 파일 notice로 옮겨 읽는다(build:massing이 households를 새로 싣음, 코드에 숫자 없음, 없는 칸은 뺌). 은마는 모형 최고층 = 고시 49층이라 지금 문장("배치도는 고시 이전 안일 수 있어요.") 그대로.
+함수는 `src/features/map/future/preNotice.ts`(MCP 묶음에 들어가는 model.ts 밖 — 묶음 해시·plan_massing 결과 그대로).
+
+## D266 H-06 서울시 두 레이어: 끈 채로 · ⓘ "이용 조건 때문에 보여 드리지 않아요" (P63-2d §1-3)
+
+**상태: 확정(2026-11-30, 영현 대화 결정)**
+
+**내용**: 도시계획사업·의제처리구역 참고 레이어(공공누리 4유형)는 `FEATURES.refLayers` false 그대로(dist에서 제외). 이용 조건을 더 확인할 일이 남지 않았으므로 레이어 ⓘ와 줄 아래 문구를
+"이용 조건 확인 중이에요" → "이용 조건 때문에 보여 드리지 않아요"(+ "(공공누리 4유형 자료)")로 바꾸고, release-gates.yaml H-06을 waived_preview → confirmed("결정됨: 끈 채로", 일괄 승인이 아니라 결정).
