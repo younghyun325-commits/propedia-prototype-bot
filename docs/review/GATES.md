@@ -592,3 +592,13 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] ⑤ Upstash 키(`UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`) — 연결 코드 `send_conditions`용
 - 기록하는 법: `data-src/release-gates.yaml` H-63 `status: confirmed`(미리보기만 먼저면 `waived_preview` + `waived_on`·`waived_by`·`reason` — 그래도 배포 잠금은 confirmed에서만 풀림).
 - 걸리는 시간: 약 60분
+
+## H-64 통근 목적지 확정(A02 · AI 집찾기 비서)
+
+- 종류: 자료 목록(미리보기 보류 가능, 운영 공개 전 필요)
+- 무엇인가: 질문 5번 "주로 어디로 다니세요?"에서 고르는 목적지 `data-src/commute-hubs.yaml`(status: draft). 강남구 안 5곳(강남·역삼·선릉·삼성·양재 — 좌표 있음) + 밖 업무지구 15곳(좌표 없음 — 저장소 역 자료에 없고 지오코더로 만들지 않음).
+- 확인할 것:
+  - [ ] 목록(더하거나 뺄 곳)·대표 역 이름
+  - [ ] 밖 15곳 좌표를 어디서 받을지(통근 시간 계산은 A03~A04)
+- 기록하는 법: yaml `status: confirmed` → `npm run build:intake-data` → `data-src/release-gates.yaml` H-64 confirmed.
+- 걸리는 시간: 약 20분

@@ -1,0 +1,169 @@
+{
+  "_note": "npm run build:intake-data가 만든 파일(손으로 고치지 않음). 원본 data-src/profile-bands.yaml",
+  "cash": {
+    "label": "집 사는 데 쓸 수 있는 현금",
+    "bands": [
+      {
+        "id": "c0",
+        "min": 0,
+        "max": 1
+      },
+      {
+        "id": "c1",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "id": "c2",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "id": "c3",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "id": "c4",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "id": "c5",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "id": "c6",
+        "min": 6,
+        "max": 7
+      },
+      {
+        "id": "c7",
+        "min": 7,
+        "max": 8
+      },
+      {
+        "id": "c8",
+        "min": 8,
+        "max": 9
+      },
+      {
+        "id": "c9",
+        "min": 9,
+        "max": 10
+      },
+      {
+        "id": "c10",
+        "min": 10,
+        "max": null
+      }
+    ]
+  },
+  "income": {
+    "label": "세전 연소득",
+    "bands": [
+      {
+        "id": "i0",
+        "min": 0,
+        "max": 0.3
+      },
+      {
+        "id": "i1",
+        "min": 0.3,
+        "max": 0.5
+      },
+      {
+        "id": "i2",
+        "min": 0.5,
+        "max": 0.7
+      },
+      {
+        "id": "i3",
+        "min": 0.7,
+        "max": 1
+      },
+      {
+        "id": "i4",
+        "min": 1,
+        "max": 1.2
+      },
+      {
+        "id": "i5",
+        "min": 1.2,
+        "max": 1.5
+      },
+      {
+        "id": "i6",
+        "min": 1.5,
+        "max": 2
+      },
+      {
+        "id": "i7",
+        "min": 2,
+        "max": null
+      }
+    ]
+  },
+  "sell": {
+    "label": "팔 집에서 들어올 돈",
+    "bands": [
+      {
+        "id": "s0",
+        "min": 0,
+        "max": 1
+      },
+      {
+        "id": "s1",
+        "min": 1,
+        "max": 2
+      },
+      {
+        "id": "s2",
+        "min": 2,
+        "max": 3
+      },
+      {
+        "id": "s3",
+        "min": 3,
+        "max": 4
+      },
+      {
+        "id": "s4",
+        "min": 4,
+        "max": 5
+      },
+      {
+        "id": "s5",
+        "min": 5,
+        "max": 6
+      },
+      {
+        "id": "s6",
+        "min": 6,
+        "max": 7
+      },
+      {
+        "id": "s7",
+        "min": 7,
+        "max": 8
+      },
+      {
+        "id": "s8",
+        "min": 8,
+        "max": 9
+      },
+      {
+        "id": "s9",
+        "min": 9,
+        "max": 10
+      },
+      {
+        "id": "s10",
+        "min": 10,
+        "max": null
+      }
+    ]
+  },
+  "open_top_width": 5
+}

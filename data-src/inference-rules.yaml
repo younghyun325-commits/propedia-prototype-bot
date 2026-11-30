@@ -1,0 +1,34 @@
+# A02 B 조건 프로필 추론 규칙(계획서 6.1). 추론값은 늘 '확인 안 됨'이고 rule_id를 붙인다.
+# 사용자가 직접 입력한 칸(내가 고름)·말한 칸(내가 말함)은 덮지 않는다. 계산은 src/domain/intakeInfer.ts.
+# INF-03·04·05는 지금은 값만 만들고 쓰는 곳은 A04(리스트업)·A09(통화)다.
+
+rules:
+  - id: INF-01
+    when: 가구에 자녀 있음
+    then: 평형 59~84㎡ 이상 제안(자녀 2명 이상이면 84㎡ 이상)
+    sets: area_m2
+    basis_one_child: 자녀가 있어서 59~84㎡를 넣어 봤어요
+    basis_two_children: 자녀가 둘 이상이라 84㎡ 이상을 넣어 봤어요
+  - id: INF-02
+    when: 1인 가구
+    then: 매물 유형에 오피스텔 포함
+    sets: property_types
+    basis: 혼자 사셔서 오피스텔도 함께 넣어 봤어요
+  - id: INF-03
+    when: 통근 허용 분 입력됨
+    then: 허용 + 10분 넘는 단지는 빠짐 사유 COMMUTE(A04)
+    sets: commute_cutoff_min
+    extra_min: 10
+    basis: 통근 허용 시간보다 10분 넘게 걸리는 곳은 빼고 볼게요
+  - id: INF-04
+    when: 입주 시기 6개월 이내
+    then: 통화 질문 순서에서 세입자·입주일을 앞으로(A09)
+    sets: call_question_order
+    within_months: 6
+    basis: 곧 들어가실 거라 통화 때 세입자·입주일부터 물어볼게요
+  - id: INF-05
+    when: 실거주 아님(rent·later)
+    then: 토지거래허가구역 단지는 빠짐 사유 REG(A04)
+    sets: reg_exclude
+    regulation: land-permit-seoul-apt
+    basis: 바로 살지 않으면 토지거래허가구역 아파트는 허가를 받기 어려워 빼고 볼게요

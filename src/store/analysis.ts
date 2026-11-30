@@ -29,6 +29,7 @@ import { LEGACY_PREF_IDS, currentPrefId, isLegacyPrefKey, strongerPrefEntry } fr
 import { EDUCATION_IDS } from '../config/preferences';
 import { normalizeEduPrefs, type EduPref } from '../config/education';
 import { DEFAULT_PURPOSE, normalizePurpose, type Purpose } from '../domain/purpose';
+import { pushProfileHistory, sanitizeIntake, sanitizeProfileHistory, type IntakeProfile } from '../domain/intakeStored';
 import {
   answerOk,
   cleanPurposeAnswers,
@@ -422,6 +423,15 @@ export interface AnalysisState extends AnalysisSections {
   purposeAnswers: PurposeAnswers;
   /** 답 하나 넣기(null = 지우기). 틀린 키·값이면 아무것도 안 바꾸고 false */
   setPurposeAnswer: (p: SetPurposeKey, key: QuestionKey, value: StoredAnswer | null) => boolean;
+  /**
+   * A02 새 흐름 조건 프로필의 새 칸(현금·소득 구간·대출 의향·지금 집·통근·가구·입주 연-월 + 추론 값). 같은 칸(활용 방식·집 종류·평형·꼭 조건)은
+   * conditionProfile에서 읽는다(domain/intakeProfile). 돈은 구간 id만(원값 없음). 이 기기에만 — 링크·연결 코드·MCP로 나가지 않는다(D276).
+   */
+  profile: IntakeProfile | null;
+  /** A02 F 프로필이 바뀔 때마다 이전 프로필(최대 20개, 오래된 것부터 버림) */
+  profileHistory: IntakeProfile[];
+  /** 프로필을 바꾼다(이전 값은 profileHistory 맨 앞으로) */
+  setIntakeProfile: (next: IntakeProfile | null) => void;
 }
 
 // P41 B-3: 기본값·읽기 도우미는 store/sections.ts(순수, 서버 함수도 씀)에 두고 여기서 다시 내보낸다
@@ -458,8 +468,14 @@ export function hasAnyInput(s: AnalysisSections): boolean {
   );
 }
 
-/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번). v15(P53 D177): 목적 purpose(옛 값은 unset)·pathTouchedByUser(옛 활용 방식이 기본값과 다르면 true). v16(P56 D194): purposeAnswers(옛 값은 빈 객체, 틀린 값은 조용히 버림) */
-export const ANALYSIS_STORE_VERSION = 16;
+/** persist 버전. v3(P12): listing·preferences 섹션, 옛 키 삭제. v4(P13): regions.mapBjd → map.bjd. v5(P14): favorites. v6(P16): opportunity.rateSource → benchmark. v7(P17): preferences.education 문자열 배열 → {key, threshold}[]. v8(P18): contactPlan·callPrep·callLogs(없으면 빈 값). v9(P31): conditionProfile(v8 이하는 null = 섹션에서 옮기기 전). v10(P40): 조건 출처 5가지(domain/conditionSources — 옛 출처 값을 옮김, 값은 그대로). v11(P42d): 조건 값 옆 AI 추론 까닭 why(옛 값에는 없음 — 형식이 틀린 why만 지움). v12(P43): interestAsked(대화 준비 "물어봤음", 옛 값에는 없어 빈 값 — 관심 단지·연락 준비 값은 그대로). v13(P46): 꺼 둔 규칙 'no-loan'이 정한 '해당 없음' 칸만 빈 칸으로(loanChoice·사람이 정한 칸은 그대로). v14(P47): 옛 역 조건(5분·10분) → '역 가까움' 500m(강도 보존, 안내 한 번). v15(P53 D177): 목적 purpose(옛 값은 unset)·pathTouchedByUser(옛 활용 방식이 기본값과 다르면 true). v16(P56 D194): purposeAnswers(옛 값은 빈 객체, 틀린 값은 조용히 버림). v17(A02 D277): 새 흐름 profile·profileHistory(옛 값에는 없어 null·빈 목록 — 기존 값은 모두 그대로, 같은 칸의 확인 여부는 읽을 때 출처로 정함) */
+export const ANALYSIS_STORE_VERSION = 17;
+
+/** A02 v16 → v17: profile은 null·profileHistory는 빈 목록. v17 이상은 형식만 정리(틀린 칸·원값은 조용히 버림) */
+export function migrateIntakeV17(state: Loose, version: number): { profile: IntakeProfile | null; profileHistory: IntakeProfile[] } {
+  if (version < 17) return { profile: null, profileHistory: [] };
+  return { profile: sanitizeIntake(state.profile), profileHistory: sanitizeProfileHistory(state.profileHistory) };
+}
 
 /** 오늘(연·월) — 지금 집 산 때 범위 검사(미래 연·월 불가) */
 export function thisYearMonth(now: Date = new Date()): { year: number; month: number } {
@@ -587,6 +603,7 @@ export function migrateAnalysisState(
     ...out,
     ...migratePurposeV15(out, version),
     purposeAnswers: migratePurposeAnswersV16(out, version),
+    ...migrateIntakeV17(out, version),
     contactPlan: sanitizeContactPlan(out.contactPlan),
     callPrep: sanitizeCallPrep(out.callPrep),
     callLogs: sanitizeCallLogs(out.callLogs),
@@ -796,6 +813,10 @@ export const useAnalysisStore = create<AnalysisState>()(
         if (!get().pathTouchedByUser) set({ pathTouchedByUser: true });
       },
       purposeAnswers: emptyPurposeAnswers(),
+      profile: null,
+      profileHistory: [],
+      setIntakeProfile: (next) =>
+        set((s) => (next === s.profile ? {} : { profile: next, profileHistory: pushProfileHistory(s.profileHistory, s.profile), updatedAt: Date.now() })),
       setPurposeAnswer: (p, key, value) => {
         const q = questionOf(key);
         if (!q || q.purpose !== p) return false;
@@ -910,6 +931,8 @@ export const useAnalysisStore = create<AnalysisState>()(
         purpose: s.purpose,
         pathTouchedByUser: s.pathTouchedByUser,
         purposeAnswers: s.purposeAnswers,
+        profile: s.profile,
+        profileHistory: s.profileHistory,
       }),
       // v1(P0 뼈대)은 필드가 달라 버린다. v2 → v3(P12)은 migrateAnalysisState
       migrate: (persisted, version) =>

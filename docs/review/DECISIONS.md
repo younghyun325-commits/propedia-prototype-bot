@@ -2523,3 +2523,33 @@ Claude는 원문을 다시 대조하지 않았고 기계 검사(금지어·형�
 **내용**: 값 비교 대상(`scripts/lib/env.ts SECRET_KEYS`)에 `SUPABASE_SERVICE_ROLE_KEY`·`ANTHROPIC_API_KEY`·`TOSS_SECRET_KEY`·`VOICE_API_KEY`·`VOICE_WEBHOOK_SECRET`·`CRON_SECRET`·`UPSTASH_REDIS_REST_TOKEN`을 더하고,
 값이 없어도 늘 찾는 값 모양(`sk-ant-…`, service_role JWT, `sb_secret_…`, 토스 `test_sk_`·`live_sk_`·`_gsk_`)과 서버 전용 키 이름이 브라우저 묶음(js·html)에 있는지를 dist·dist-review에서 본다(`scripts/check-dist-secrets.ts`).
 Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비교만 한다.
+
+## D275 조건 프로필과 저장 v16의 관계 (A02 0-4 — 지시서의 "D274", 번호는 실제 최대값 다음)
+
+**상태: 확정(2026-11-30, A02 지시 기본값 — 영현 님이 바꾸라고 하기 전까지)**
+
+**내용**: 질문 답은 프로필 칸으로 넣어 판정·링크에 쓴다(같은 칸은 `/pro` 조건 프로필, 새 칸은 store `profile`). 목적(`purpose`)은 지금처럼 활용 방식 기본값만 정한다(질문 1·4 → `purposeFromIntake`, D171·D221).
+"더 알려 주기" 답(`purposeAnswers`, v16)은 이 기기에만 그대로 둔다(프로필 칸으로 옮기지 않음).
+
+## D276 돈 칸의 경로 (A02 0-4 — 지시서의 "D275")
+
+**상태: 확정(2026-11-30, A02 지시 기본값)**
+
+**내용**: 현금·소득(·처분 금액)은 1억 단위 구간(`data-src/profile-bands.yaml`)으로만 받는다. 받는 길은 질문 화면과 붙여넣기(기기 안에서 읽음)뿐이고, 조건 링크(`#c=`)·연결 코드(서버를 거침)·MCP로는 지금처럼 받지 않는다(D67 유지 — 구간도 받지 않음, tests/privacy/no-raw-money).
+정확한 금액이 붙여넣기로 오면 그 구간 + '확인 필요'로만 바꾸고 원값은 저장하지 않는다. 붙여넣기로 들어온 돈 구간도 사용자가 '맞아요'를 누르기 전에는 확인 안 됨.
+
+## D277 저장 v17 (A02 0-4 — 지시서의 "D276")
+
+**상태: 확정(2026-11-30, A02 지시 기본값)**
+
+**내용**: 저장 버전 16 → 17. 최상위에 `profile`(새 칸, `domain/intakeProfile IntakeProfile`)·`profileHistory`(최대 20개, 바뀔 때마다 이전 프로필, 오래된 것부터 버림)를 더한다. 옛 저장값은 모두 그대로 두고 두 칸만 null·빈 목록.
+저장소 키 `propedia-analysis-v1`은 바꾸지 않는다(포트를 분리했고 이 저장소에는 아직 실사용자가 없음). 지시의 "기존 조건 값은 confirmed = 출처가 사용자면 true"는 **저장값을 바꾸지 않고 읽을 때** 적용한다(`sharedFieldsFrom`) —
+`/pro` 조건 칩의 실선·점선(confirmed = 칩을 열어 봄)이 바뀌지 않게.
+
+## D278 확인 규칙의 범위 · 새 칸을 `/pro` 양식에 넣지 않음 (A02 0-4 — 지시서의 "D277", + 해석)
+
+**상태: 확정(2026-11-30, A02 지시 기본값 + 구현 해석)**
+
+**내용**: "확인 안 된 값은 하드 필터에 안 씀"은 새 흐름(`/list`, A04 이후)에만 적용한다(`confirmedProfile`). `/pro`의 지금 동작(AI가 채운 값을 바로 씀)은 바꾸지 않는다.
+새 칸은 `domain/conditionForm`·`engine/conditions/fields FIELD_DEFS`에 넣지 않았다 — 이 두 목록이 `/pro` 내 조건 패널 줄·"내 조건 n/m"·조건 링크 짧은 키·MCP 양식을 함께 만들어, 넣으면 `/pro` 화면 숫자와 MCP 응답이 바뀐다.
+같은 칸(활용 방식·집 종류·평형·꼭 조건)은 조건 프로필을 읽고 새 칸만 `domain/intakeProfile`·store `profile`에 둔다(새 `src/engine/profile/` 폴더는 만들지 않음). 대응표 docs/pivot/PROFILE_MAP.md.

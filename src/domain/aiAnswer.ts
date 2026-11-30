@@ -12,12 +12,22 @@
 import { DROP_REASON_TEXT, acceptStation, extractLinkPayload, readConditionLink, type DongResolver, type ParsedLink } from './conditionLink';
 import { STATION_LINK_KEY } from './stationLink';
 import { acceptAiField, putEntry } from './conditionEntry';
+import { PROFILE_BLOCK_TEXT, hasProfileBlock, parseProfileBlock, type ImportedValue, type ProfileBlockResult } from './intakeImport';
+import { LISTING_USE_OF, type IntakeUse } from './intakeProfile';
 
 export const AI_ANSWER_MAX = 20_000;
 export const AI_FENCE = 'propedia';
 
-export type AiAnswerFail = 'empty' | 'too_long' | 'not_found' | 'bad_json' | 'bad_link';
-export type AiAnswerResult = { ok: true; link: ParsedLink; from: 'link' | 'fence' | 'json' } | { ok: false; reason: AiAnswerFail };
+export type AiAnswerFail = 'empty' | 'too_long' | 'not_found' | 'bad_json' | 'bad_link' | 'bad_profile';
+/**
+ * A02 D: ```propedia-profile 블록(새 흐름 가져오기 프롬프트의 답)을 **먼저** 찾는다 — 옛 ```propedia 묶음 정규식이 이 블록도 잡아 JSON 오류로 끝나던 것을 막는다.
+ * 블록에서 읽은 값 전부는 `profile`(돈 구간 포함, 기기 안에서만 쓰임 — /import 화면), 그중 링크로 받을 수 있는 칸(활용 방식·집 종류)만 `link`에도 넣는다
+ * (/pro 시트는 link만 쓴다 — 돈은 지금처럼 받지 않음, D67·D276).
+ */
+export type AiAnswerResult =
+  | { ok: true; link: ParsedLink; from: 'link' | 'fence' | 'json' }
+  | { ok: true; link: ParsedLink; from: 'profile'; profile: Extract<ProfileBlockResult, { ok: true }> }
+  | { ok: false; reason: AiAnswerFail };
 
 /** 실패 까닭(쉬운 말 한 줄) */
 export const AI_ANSWER_FAIL_TEXT: Record<AiAnswerFail, string> = {
@@ -26,7 +36,23 @@ export const AI_ANSWER_FAIL_TEXT: Record<AiAnswerFail, string> = {
   not_found: '조건 묶음을 찾지 못했어요. AI에게 안내문을 다시 주고 답을 통째로 붙여 넣어 주세요.',
   bad_json: '조건 묶음을 찾지 못했어요. AI에게 안내문을 다시 주고 답을 통째로 붙여 넣어 주세요.',
   bad_link: '링크를 읽지 못했어요. 링크를 통째로 다시 붙여 넣어 주세요.',
+  bad_profile: PROFILE_BLOCK_TEXT.bad_format,
 };
+
+/** 블록 값 중 링크로 받을 수 있는 칸(지금 조건 항목 — 돈 아님)만 링크 항목으로(같은 검사 acceptAiField) */
+function profileToLink(values: readonly ImportedValue[], opts: { dongCode?: DongResolver }): ParsedLink {
+  const out: ParsedLink = { version: 2, entries: {}, dropped: [] };
+  const add = (key: string, value: unknown) => {
+    const r = acceptAiField(key, { value, basis: 'inferred' }, opts);
+    for (const reason of r.dropped) out.dropped.push({ key: r.key, reason });
+    if (r.entry) putEntry(out.entries, r.key, r.entry);
+  };
+  for (const v of values) {
+    if (v.key === 'use') add('listing.use', LISTING_USE_OF[v.value as IntakeUse]);
+    if (v.key === 'property_types') add('listing.assetTypes', v.value);
+  }
+  return out;
+}
 
 /** ```propedia … ``` 안의 글(없으면 null) */
 export function fenceBody(text: string): string | null {
@@ -85,6 +111,12 @@ export function answerJsonToLink(obj: unknown, opts: { dongCode?: DongResolver }
 /** 붙여 넣은 AI 답 읽기 */
 export function parseAiAnswer(text: string, opts: { dongCode?: DongResolver } = {}): AiAnswerResult {
   if (!text || !text.trim()) return { ok: false, reason: 'empty' };
+  // A02 D: 새 흐름 블록이 있으면 그것만 읽는다(블록 밖 글·다른 묶음은 무시)
+  if (hasProfileBlock(text)) {
+    const p = parseProfileBlock(text);
+    if (p.ok) return { ok: true, link: profileToLink(p.values, opts), from: 'profile', profile: p };
+    return { ok: false, reason: p.reason === 'too_long' ? 'too_long' : p.reason === 'empty' ? 'empty' : 'bad_profile' };
+  }
   if (text.length > AI_ANSWER_MAX) return { ok: false, reason: 'too_long' };
   if (extractLinkPayload(text)) {
     const r = readConditionLink(text);

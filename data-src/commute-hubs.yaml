@@ -1,0 +1,32 @@
+status: draft # 영현 님 확정 전 (HUMAN_TODO H-64)
+# A02 E 통근 목적지 초안. P0에서는 자유 입력 없이 이 목록에서 고른다(통근 시간 계산은 A03~A04).
+# 좌표는 저장소의 역 자료(public/data/map/layers/stations.geojson — 원본 지도 스냅샷 지하철역, 지오코더 아님)에서
+# `npm run build:intake-data`가 역 이름으로 찾아 넣는다. 자료에 없는 역은 좌표를 비운다(만들어 넣지 않음, 원칙).
+# station: 역 자료의 name(대표 역). 강남구 안 5곳 + 밖 업무지구 15곳.
+
+hubs:
+  # 강남구 안
+  - { id: gangnam, name: 강남역, station: 강남, area: in_gu }
+  - { id: yeoksam, name: 역삼역, station: 역삼, area: in_gu }
+  - { id: seolleung, name: 선릉역, station: 선릉, area: in_gu }
+  - { id: samseong, name: 삼성역, station: 삼성, area: in_gu }
+  - { id: yangjae, name: 양재역, station: 양재, area: in_gu }
+  # 강남구 밖 업무지구
+  - { id: gwanghwamun, name: 광화문, station: 광화문, area: out_gu }
+  - { id: cityhall, name: 시청, station: 시청, area: out_gu }
+  - { id: jonggak, name: 종각, station: 종각, area: out_gu }
+  - { id: yeouido, name: 여의도, station: 여의도, area: out_gu }
+  - { id: pangyo, name: 판교, station: 판교, area: out_gu }
+  - { id: jamsil, name: 잠실, station: 잠실, area: out_gu }
+  - { id: seongsu, name: 성수, station: 성수, area: out_gu }
+  - { id: guro_digital, name: 구로디지털단지, station: 구로디지털단지, area: out_gu }
+  - { id: gasan_digital, name: 가산디지털단지, station: 가산디지털단지, area: out_gu }
+  - { id: magok, name: 마곡, station: 마곡나루, area: out_gu }
+  - { id: sangam_dmc, name: 상암DMC, station: 디지털미디어시티, area: out_gu }
+  - { id: yongsan, name: 용산, station: 용산, area: out_gu }
+  - { id: seoul_station, name: 서울역, station: 서울역, area: out_gu }
+  - { id: euljiro, name: 을지로, station: 을지로입구, area: out_gu }
+  - { id: gongdeok, name: 공덕, station: 공덕, area: out_gu }
+
+# 허용 통근 시간 칩(분)
+minutes: [20, 30, 40, 50, 60]

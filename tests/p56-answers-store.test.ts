@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('P56 목적별 답 저장', () => {
   it('버전 16, 목적마다 따로 저장되고 목적을 바꿔도 남음', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(16);
+    expect(ANALYSIS_STORE_VERSION).toBe(17); // A02 v17
     const s = useAnalysisStore.getState();
     expect(s.setPurposeAnswer('remote_investor', 'ri_home_count', '1')).toBe(true);
     expect(s.setPurposeAnswer('move_up', 'mu_sell_plan', 'none')).toBe(true);

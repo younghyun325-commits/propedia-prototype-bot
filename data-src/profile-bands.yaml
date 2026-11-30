@@ -1,0 +1,50 @@
+# A02 A-3 조건 프로필 돈 구간 정의(유일한 원본). 단위: 억 원. 구간은 [하한, 상한) — 하한 포함, 상한 미포함. 상한 null = 그 이상.
+# 새 흐름은 현금·소득을 이 구간으로만 받는다(정확한 금액은 저장하지 않음, CLAUDE.md 0-1·D276).
+# 화면·붙여넣기·계산은 `npm run build:intake-data`가 만든 src/data/intake/intakeData.json을 읽는다(테스트가 같은지 확인).
+# 규제 값이 아니라 입력 구간(질문 칩)이다.
+
+cash:
+  label: 집 사는 데 쓸 수 있는 현금
+  bands:
+    - { id: c0, min: 0, max: 1 }
+    - { id: c1, min: 1, max: 2 }
+    - { id: c2, min: 2, max: 3 }
+    - { id: c3, min: 3, max: 4 }
+    - { id: c4, min: 4, max: 5 }
+    - { id: c5, min: 5, max: 6 }
+    - { id: c6, min: 6, max: 7 }
+    - { id: c7, min: 7, max: 8 }
+    - { id: c8, min: 8, max: 9 }
+    - { id: c9, min: 9, max: 10 }
+    - { id: c10, min: 10, max: null }
+
+income:
+  label: 세전 연소득
+  bands:
+    - { id: i0, min: 0, max: 0.3 }
+    - { id: i1, min: 0.3, max: 0.5 }
+    - { id: i2, min: 0.5, max: 0.7 }
+    - { id: i3, min: 0.7, max: 1 }
+    - { id: i4, min: 1, max: 1.2 }
+    - { id: i5, min: 1.2, max: 1.5 }
+    - { id: i6, min: 1.5, max: 2 }
+    - { id: i7, min: 2, max: null }
+
+# 지금 집을 팔 예정(one_sell)일 때만 묻는 처분 금액 — 1억 단위
+sell:
+  label: 팔 집에서 들어올 돈
+  bands:
+    - { id: s0, min: 0, max: 1 }
+    - { id: s1, min: 1, max: 2 }
+    - { id: s2, min: 2, max: 3 }
+    - { id: s3, min: 3, max: 4 }
+    - { id: s4, min: 4, max: 5 }
+    - { id: s5, min: 5, max: 6 }
+    - { id: s6, min: 6, max: 7 }
+    - { id: s7, min: 7, max: 8 }
+    - { id: s8, min: 8, max: 9 }
+    - { id: s9, min: 9, max: 10 }
+    - { id: s10, min: 10, max: null }
+
+# 구간 상한이 없을 때(10억 이상 등) 최대 매입가 위쪽 끝 계산에 쓰는 값 — 구간 하한 + 이 폭(억)
+open_top_width: 5

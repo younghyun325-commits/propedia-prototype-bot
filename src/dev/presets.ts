@@ -11,6 +11,8 @@ import { emptySections, freshConditionProfile, newAnalysisId, useAnalysisStore, 
 import { DEFAULT_SPEAK, callPrepKey, type CallLog, type CallPrepEntry, type ContactPlanItem } from '../store/contacts';
 import type { Favorite } from '../store/favorites';
 import type { ScreenId } from '../screens';
+import { emptyIntake, setIntakeField, type IntakeKey, type IntakeProfile, type IntakeValues } from '../domain/intakeProfile';
+import { applyInference } from '../domain/intakeInfer';
 
 /** check:dist가 dist에서 찾는 표식(이 문자열이 dist에 있으면 프리셋이 새어 나간 것) */
 export const DEV_PRESET_MARKER = 'propedia-dev-preset-v1';
@@ -246,6 +248,57 @@ export function applyPresetState(p: PresetState): void {
     conditionProfile: null,
   });
 }
+
+// ── A02 새 흐름(AI 집찾기 비서) 프리셋 N1~N4(계획서 15-2). 질문 7개로 답한 값(내가 고름·확인됨) + 추론 규칙 결과 ──
+
+export type IntakePresetId = 'N1' | 'N2' | 'N3' | 'N4';
+export interface IntakePreset {
+  id: IntakePresetId;
+  name: string;
+  /** 확인할 것(계획서 15-2) */
+  check: string;
+  /** 질문 밖 입력(기존 대출·금리 등) — N2는 기준 시나리오 1 섹션, 그 밖은 빈 섹션 */
+  sections: () => AnalysisSections;
+  profile: () => IntakeProfile;
+}
+
+const answered = (vals: Partial<IntakeValues>): IntakeProfile => {
+  let p = emptyIntake(AT);
+  for (const [k, v] of Object.entries(vals) as [IntakeKey, IntakeValues[IntakeKey]][]) p = setIntakeField(p, k, v as never, 'user', { at: AT });
+  return applyInference(p, AT);
+};
+
+export const INTAKE_PRESETS: readonly IntakePreset[] = [
+  {
+    id: 'N1',
+    name: '신혼 실거주',
+    check: "평형 59~84㎡가 '추론됨'으로 뜨고, 확인 전에는 하드 필터에 안 쓰임",
+    sections: () => emptySections(),
+    profile: () =>
+      answered({ use: 'live', homes: 'none', cash_band: 'c4', loan: true, income_band: 'i4', commute: { hubId: 'gangnam', minutes: 40 }, household: { kind: 'couple_kids', kids: 1, kidsAge: 'elementary' } }),
+  },
+  {
+    id: 'N2',
+    name: '갈아타기',
+    check: '기존 시나리오 1과 같은 최대 매입가(구간 아래쪽 끝)',
+    sections: () => PRESETS.find((p) => p.id === 'baseline')!.build().sections,
+    profile: () => answered({ use: 'live', homes: 'one_sell', cash_band: 'c8', sell_band: 's4', loan: true, income_band: 'i4' }),
+  },
+  {
+    id: 'N3',
+    name: '1인 오피스텔',
+    check: '오피스텔이 매물 유형에 들어감(추론)',
+    sections: () => emptySections(),
+    profile: () => answered({ use: 'live', homes: 'none', cash_band: 'c2', commute: { hubId: 'samseong', minutes: 30 }, household: { kind: 'single' } }),
+  },
+  {
+    id: 'N4',
+    name: '경계값',
+    check: '실거주 아님(임대) → 토지거래허가 REG 빠짐 사유(추론)',
+    sections: () => emptySections(),
+    profile: () => answered({ use: 'rent', cash_band: 'c1', loan: false }),
+  },
+];
 
 /** 처음 상태로 지우기: 입력·즐겨찾기·담은 사무소·통화 준비·통화 기록·최근 분석을 모두 비운다 */
 export function clearAllState(): void {

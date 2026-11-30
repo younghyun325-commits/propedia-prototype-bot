@@ -78,6 +78,6 @@ describe('P52 범례 스위치', () => {
     expect(parseUiPrefs({ farRed: true })).toMatchObject({ farRed: true, farGray: false });
     expect(parseUiPrefs(null)).toMatchObject({ farRed: false, farGray: false });
     // P52 때는 14 그대로였다. P53에서 목적(purpose)으로 15, P56에서 목적별 답으로 16이 됐다(스위치는 여전히 분석 store 밖 uiPrefs)
-    expect(ANALYSIS_STORE_VERSION).toBe(16);
+    expect(ANALYSIS_STORE_VERSION).toBe(17); // A02 v17
   });
 });

@@ -262,3 +262,11 @@
   confirmed_by: null
   note: "A01 등록(D267·D269). 원본 운영 프로젝트(propedia-prototype-mcp)에는 연결하지 않는다. 확인 전에는 배포 스크립트가 멈춘다(scripts/guard/deployGate.ts). 미리보기는 보류 가능(waived_preview), 운영 공개는 confirmed가 필요."
   affects: ["scripts/guard/deployGate.ts", "api/_lib/origin.ts", "src/config/site.ts", "vercel.json"]
+- id: H-64
+  title: 통근 목적지 확정(AI 집찾기 비서 — data-src/commute-hubs.yaml 초안 20곳)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A02 등록. 초안(status: draft) 20곳 — 강남구 안 5 + 밖 업무지구 15(밖 15곳은 저장소 역 자료에 없어 좌표가 비어 있음, 지오코더로 만들지 않음). 질문 5번은 이 목록에서만 고른다. 미리보기 보류 가능, 운영 공개 전 필요."
+  affects: ["data-src/commute-hubs.yaml", "src/data/intake/intakeData.json"]

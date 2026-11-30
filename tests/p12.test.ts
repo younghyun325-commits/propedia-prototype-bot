@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 16(P56 목적별 답)', () => expect(ANALYSIS_STORE_VERSION).toBe(16));
+  it('버전은 17(A02 새 흐름 프로필)', () => expect(ANALYSIS_STORE_VERSION).toBe(17));
 
   it.each([
     ['apartment', ['apartment']],
@@ -139,6 +139,9 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
       purpose: 'unset',
       pathTouchedByUser: true,
       purposeAnswers: { first_home: {}, move_up: {}, remote_investor: {} },
+      // A02 v17: 새 흐름 프로필은 없음
+      profile: null,
+      profileHistory: [],
     });
   });
 

@@ -67,7 +67,7 @@ function numbers(s: AnalysisSections) {
 
 describe('P31 v8 → v9 마이그레이션', () => {
   it('버전은 11(P42d), v8 저장본은 conditionProfile null(옮기기 전)로 읽히고 섹션은 그대로', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(16); // P56 v16(목적별 답)
+    expect(ANALYSIS_STORE_VERSION).toBe(17); // A02 v17(새 흐름 프로필)
     const v8 = v8Of('baseline');
     const out = migrateAnalysisState(structuredClone(v8), 8);
     expect(out.conditionProfile).toBeNull();
