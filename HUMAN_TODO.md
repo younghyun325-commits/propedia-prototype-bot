@@ -171,7 +171,8 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       기회비용 세금·비용(`cost.sale_brokerage.rate`·`cost.purchase_brokerage.rate`·`tax.acquisition.rate`·`tax.capital_gains`·`tax.holding`), 받는 보증금(`loan.with_tenant_deposit`·
       `cost.jeonse_guarantee`·`tax.rental_income`), 주식(`tax.stock.*` 3종·`cost.stock.trading`). 표는 부록 A. 널리 알려진 숫자라도 출처 확인 전에는 넣지 않는다.
       — 누가: 전문가(세무·대출) · 어디서: 법령·감독규정·보도자료 · 대략 240분
-- [ ] **H-16 공시가격 열 배치 직접 대조.** `data-src/manual/official-apt-check.yaml`에 3호(은마 1동 209호·강남더샵포레스트 210동 1201호·역삼2차아이파크 102동 902호)의 전용면적·공시가격을 적고
+- [x] **H-16 공시가격 열 배치 직접 대조.** (끝남 · A04-0, 2026-12-01, 영현 확인 — 근거: A03b-4(커밋 `837249a0`) 브이월드 공동주택가격 대조, 표본 20호 일치 20 · 겹치는 136,576호 전체 불일치 0, docs/data/PUBPRICE_API.md.
+      `official-apt-layout.yaml`의 `confirmed`는 아직 false — 켜면 다음 `build:estimates`부터 배수법(M1b)·현실화율 역산(M2)이 켜져 `/pro` 추정 숫자가 바뀌므로 따로 지시가 있을 때 `npm run confirm:official`부터 돌린다.) `data-src/manual/official-apt-check.yaml`에 3호(은마 1동 209호·강남더샵포레스트 210동 1201호·역삼2차아이파크 102동 902호)의 전용면적·공시가격을 적고
       `npm run confirm:official && npm run load:official && npm run build:estimates && npm run backtest:estimates -- --official=on`. 확정되면 배수법(M1b)·현실화율 역산(M2)이 켜지고
       추정 없음 282행 일부와 S12 커버리지(30평대 70%)가 늘어난다. 헤더 있는 CSV(data.go.kr 3073746)를 받으면 열 이름으로 확정할 수도 있다.
       — 누가: 영현님 · 어디서: 부동산공시가격알리미(realtyprice.kr) · 대략 30분

@@ -2613,3 +2613,8 @@ fetch 공통 장치 `scripts/lib/fetchKit.ts`(D292 — fetch-kapt도 사용), �
 오디세이(D291): `fetch:commute`(상한 20, 키 없으면 준비만)·`clean:odsay-raw -- --yes`, 시험 20건(은마·래미안 대치 팰리스 × 10곳) 통과 — 공인 IP 122.44.162.111, 강남역 21·18분, 판교 29·27분.
 busTransitCount·subwayTransitCount는 탄 횟수라 환승 = 합 − 1. **약관 제4조 5항 10호(사전 동의 없는 결과 저장 금지)** 때문에 결과는 공개 파일에 넣지 않음(`--write-sample`일 때만) — docs/data/ODSAY_API.md.
 docs/pivot/FETCH_GUIDE.md(맨 위 작업 규칙에 링크). 특일 정보·관리비는 재개 때 다시 확인해도 코드 30. MCP 묶음 그대로(5f0d09e33318 — 공시가격은 MCP에 넣지 않음).
+
+**2026-12-01 · A04(진행 중 — 3묶음, 끊기면 "A04를 이어서, 마지막 커밋 다음 묶음부터")** — 리스트업 엔진. 지시의 새 결정은 D293부터, 새 관문은 H-67 다음 번호부터.
+**A04-0 완료**(다음은 A04-1): 특일 정보·공용관리비·개별사용료 1건씩 다시 시도 → 모두 코드 30(장기수선충당금은 경로를 몰라 0건, "가장 최근 월 찾기"가 서비스와 상관없이 공용관리비를 불러 합계 5건) — 수집 없음,
+H-16 확인(HUMAN_TODO만 — release-gates에는 없던 항목, `official-apt-layout.yaml confirmed`는 `/pro` 추정이 바뀌어 그대로), 오디세이 시험 원문 23개 지움(ODSAY_API.md 맨 위 "시험 기록" 한 줄),
+D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절.

@@ -1,5 +1,7 @@
 # 오디세이(ODsay) 대중교통 길찾기 — A03b L (D291, H-66)
 
+> **시험 기록 — 서비스 데이터로 쓰지 않음.** 아래 시험 표(분·환승 20건)는 약관 판단을 위한 문서 기록이다. 시험 원문(data-src/raw/odsay/, 23개)은 A04-0(2026-12-01)에 `npm run clean:odsay-raw -- --yes`로 지웠다(약관 제4조 5항 10호 — 보관 근거 없음).
+
 ## L-2 요약(원문 복사 아님 — 레퍼런스 https://lab.odsay.com/guide/releaseReference, 약관 https://lab.odsay.com/doc/totalPolicy)
 
 - 요청: `https://api.odsay.com/v1/api/searchPubTransPathT?SX=…&SY=…&EX=…&EY=…&apiKey=…` — **SX·EX = 경도(X), SY·EY = 위도(Y)**(레퍼런스 예시와 2026-12-01 실제 결과로 확인).
