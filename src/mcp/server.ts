@@ -205,11 +205,11 @@ export function createMcpServer(
  * PUBLIC_ORIGIN → VERCEL_URL(https:// 붙임) → VERCEL_PROJECT_PRODUCTION_URL → 기본값. 요청 host로 정하지 않는다(P42 A-2).
  */
 export const dataOriginOf = (publicOrigin?: string | null, vercelUrl?: string | null, productionUrl?: string | null): string =>
-  getPublicOrigin('data', { PUBLIC_ORIGIN: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
+  getPublicOrigin('data', { PUBLIC_SITE_URL: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
 
 /** P42f 링크 앞부분의 운영 주소: getPublicOrigin('link') — PUBLIC_ORIGIN → VERCEL_PROJECT_PRODUCTION_URL → VERCEL_URL → 기본값 */
 export const linkOriginOf = (deps: Pick<McpDeps, 'publicOrigin' | 'vercelUrl' | 'productionUrl'>): string =>
-  getPublicOrigin('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  getPublicOrigin('link', { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
 
 /**
  * P42e 진단 응답(GET /api/mcp?diag=1, PROPEDIA_DIAG=1일 때만): 자료를 한 번 읽어 보고 파일마다 방법·주소·상태·Content-Type·크기·HTML 여부·까닭.
@@ -247,7 +247,7 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   } catch {
     return jsonRpcError(400, -32700, '요청을 읽지 못했어요(JSON 형식이 아니에요)');
   }
-  const linkInfo = getPublicOriginInfo('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const linkInfo = getPublicOriginInfo('link', { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag: ServerDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : 'request_host', bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));

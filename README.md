@@ -1,4 +1,7 @@
-# Propedia Front — 투자 분석 플로우
+# Propedia AI 집찾기 비서 — 강남구 프로토타입
+
+`/`에서 새 집찾기(조건 입력 → 강남구 단지 리스트업 → 단지 상세 → 확인 요청)를 시작한다. 기존 투자 지도(P63-2d)는 `/pro`에 있다.
+이 저장소(`propedia-prototype-bot`)는 원본 `propedia-prototype-front - MCP`를 `freeze-v5.2-p51s`(커밋 `49a8fda`)에서 복제한 것이다.
 
 서버 없는 정적 사이트(Vite + React + TypeScript). 사용자가 입력한 값은 브라우저 localStorage에만 저장된다.
 

@@ -26,7 +26,7 @@ import { countDataOf } from '../../tests/helpers/p31Data';
 import {
   CDP_TIMEOUT_MS, CHROME_PROFILE_PREFIX, SCREEN_TIMEOUT_MS, StepTimeout, cleanupLeftovers, cleanupTempProfiles, failuresMarkdown, killTree,
   reviewMode, withTimeout, writeReport, type StepFailure, captureTargetOf, setReportsOff, shotPathFor, PROD_SHOT_DIR,
-  TIMING_FILE, p28Breakdown, timingGroup, timingSummary, type StepTiming,
+  TIMING_FILE, p28Breakdown, timingGroup, timingSummary, type StepTiming, PREVIEW_PORTS,
 } from './runner';
 import { READY_ATTR } from '../../src/features/map/three/ready';
 import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
@@ -275,7 +275,7 @@ function persistedJson(preset: PresetId): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function freePort(from = 4180, to = 4189): Promise<number> {
+async function freePort(from: number = PREVIEW_PORTS[0], to: number = PREVIEW_PORTS[1]): Promise<number> {
   for (let p = from; p <= to; p++) {
     const ok = await new Promise<boolean>((res) => {
       const s = net.createServer().once('error', () => res(false)).once('listening', () => s.close(() => res(true)));

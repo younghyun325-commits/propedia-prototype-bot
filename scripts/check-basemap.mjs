@@ -13,7 +13,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const KEY_ENV = 'VWORLD_WMTS_KEY';
-export const VERCEL_PROJECT = 'propedia-prototype-mcp';
+/** A01 D269: 안내 문장의 Vercel 프로젝트 이름 — 환경 변수 VERCEL_PROJECT_NAME, 없으면 자리 글(새 프로젝트는 H-63에서 정함, 원본 운영 프로젝트 이름을 두지 않음) */
+export const VERCEL_PROJECT = process.env.VERCEL_PROJECT_NAME?.trim() || '<이 사이트의 Vercel 프로젝트>';
 const TILE_RE = /api\.vworld\.kr\/req\/wmts\/1\.0\.0\//;
 const EMPTY_KEY_RE = /api\.vworld\.kr\/req\/wmts\/1\.0\.0\/(\/|undefined\/|null\/)/;
 /** 서울 강남 근처(경도 127.05·위도 37.50) z=12 타일 좌표 */

@@ -180,12 +180,13 @@ describe('P42e mcp:check-remote 원인 가리기', () => {
     expect(classifyDataCause([row('shape')], 'https://mine.example', 'https://mine.example')).toBe('라');
     expect(classifyDataCause([row('ok')], 'https://mine.example', 'https://mine.example')).toBeNull();
   });
-  it('서버 진단이 꺼져 있으면 직접 받아 본다: 이 배포 200 + 운영 기본 주소 404 = 가', async () => {
+  // A01 D269: 기본 주소가 로컬 개발 주소(https 아님)라 원격 확인에서 "운영 기본 주소"를 따로 받아 보지 않는다 — 이 배포 파일만 본다
+  it('서버 진단이 꺼져 있으면 직접 받아 본다: 이 배포만(기본 주소가 로컬이면 운영 기본 주소 줄 없음)', async () => {
     const f = fakeFetch((url) => (url.includes('/api/mcp') ? 405 :url.startsWith(DEFAULT_PUBLIC_ORIGIN) ? 404 : 'json'));
     const rows = await dataDiagRows('https://mine.example', f.fn);
     expect(rows.every((r) => r.info)).toBe(true);
-    expect(rows.at(-1)!.detail).toMatch(/^\(가\)/);
+    expect(DEFAULT_PUBLIC_ORIGIN.startsWith('http://localhost')).toBe(true);
     expect(rows.filter((r) => r.step.startsWith('자료 진단(이 배포)')).length).toBe(rels.length);
-    expect(rows.filter((r) => r.step.startsWith('자료 진단(운영 기본 주소)')).length).toBe(rels.length);
+    expect(rows.filter((r) => r.step.startsWith('자료 진단(운영 기본 주소)')).length).toBe(0);
   });
 });

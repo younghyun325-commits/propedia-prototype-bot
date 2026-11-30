@@ -3,17 +3,19 @@
  * - 화면 하나당 시간 제한(`SCREEN_TIMEOUT_MS`): 넘으면 그 화면을 실패로 적고 다음 화면으로 간다(전체를 멈추지 않음).
  * - DevTools 명령 하나당 시간 제한(`CDP_TIMEOUT_MS`): 응답이 오지 않는 명령이 화면 전체를 붙잡지 않게.
  * - 끝날 때(성공·실패 모두) 미리보기 서버·헤드리스 Chrome을 프로세스 트리째 끈다(Windows `taskkill /T /F`).
- * - 시작할 때 이전 실행이 남긴 미리보기 서버(4180~4189)·Chrome(임시 프로필 'propedia-review-chrome-')을 찾아 끄고 알린다.
+ * - 시작할 때 이전 실행이 남긴 미리보기 서버(PREVIEW_PORTS — A01부터 4190~4199)·Chrome(임시 프로필 'propedia-review-chrome-')을 찾아 끄고 알린다.
  * - 부분 실행(REVIEW_ONLY)은 자기 보고서만 쓴다(`reportAllowed`). 전체 실행만 INDEX·LAYOUT을 쓴다.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { REVIEW_PORT_RANGE } from '../../api/_lib/ports';
 
 export const SCREEN_TIMEOUT_MS = 60_000;
 export const CDP_TIMEOUT_MS = 30_000;
 export const CHROME_PROFILE_PREFIX = 'propedia-review-chrome-';
-export const PREVIEW_PORTS = [4180, 4189] as const;
+/** A01 D270: 원본(4180~4189)과 겹치지 않게 api/_lib/ports.ts REVIEW_PORT_RANGE(4190~4199) */
+export const PREVIEW_PORTS = REVIEW_PORT_RANGE;
 
 export class StepTimeout extends Error {
   constructor(label: string, ms: number) {

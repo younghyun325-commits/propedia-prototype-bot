@@ -5,8 +5,10 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { handleMcpRequest, type McpDeps } from '../../src/mcp/server';
+import { PREVIEW_PORT } from '../../api/_lib/ports';
 
-export const LOCAL_MCP_URL = 'http://localhost:4173/api/mcp';
+/** A01 D270: 로컬 미리보기 포트(api/_lib/ports.ts) */
+export const LOCAL_MCP_URL = `http://localhost:${PREVIEW_PORT}/api/mcp`;
 
 /** fetch 자리에 넣을 함수(요청을 handleMcpRequest로) */
 export function inProcessFetch(deps: McpDeps) {

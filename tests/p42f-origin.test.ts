@@ -16,14 +16,14 @@ const HERE = 'propedia-git-main-abc.vercel.app';
 
 describe('P42f getPublicOrigin', () => {
   it('네 가지 환경 변수 조합(링크)', () => {
-    expect(getPublicOrigin('link', { PUBLIC_ORIGIN: PUB, VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(PUB);
+    expect(getPublicOrigin('link', { PUBLIC_SITE_URL:PUB, VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(PUB);
     expect(getPublicOrigin('link', { VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(`https://${PROD}`);
     expect(getPublicOrigin('link', { VERCEL_URL: HERE })).toBe(`https://${HERE}`);
     expect(getPublicOrigin('link', {})).toBe(DEFAULT_PUBLIC_ORIGIN);
   });
 
   it('자료 받기는 지금 배포가 운영 도메인보다 먼저', () => {
-    expect(getPublicOrigin('data', { PUBLIC_ORIGIN: PUB, VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(PUB);
+    expect(getPublicOrigin('data', { PUBLIC_SITE_URL:PUB, VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(PUB);
     expect(getPublicOrigin('data', { VERCEL_PROJECT_PRODUCTION_URL: PROD, VERCEL_URL: HERE })).toBe(`https://${HERE}`);
     expect(getPublicOrigin('data', { VERCEL_PROJECT_PRODUCTION_URL: PROD })).toBe(`https://${PROD}`);
     expect(getPublicOrigin('data', {})).toBe(DEFAULT_PUBLIC_ORIGIN);
@@ -33,9 +33,9 @@ describe('P42f getPublicOrigin', () => {
   });
 
   it('끝 / 제거·빈 값·https:// 붙이기', () => {
-    expect(getPublicOrigin('link', { PUBLIC_ORIGIN: 'https://pub.example///' })).toBe(PUB);
-    expect(getPublicOrigin('link', { PUBLIC_ORIGIN: '   ', VERCEL_PROJECT_PRODUCTION_URL: `${PROD}/` })).toBe(`https://${PROD}`);
-    expect(getPublicOrigin('link', { PUBLIC_ORIGIN: 'http://localhost:4180/' })).toBe('http://localhost:4180');
+    expect(getPublicOrigin('link', { PUBLIC_SITE_URL:'https://pub.example///' })).toBe(PUB);
+    expect(getPublicOrigin('link', { PUBLIC_SITE_URL:'   ', VERCEL_PROJECT_PRODUCTION_URL: `${PROD}/` })).toBe(`https://${PROD}`);
+    expect(getPublicOrigin('link', { PUBLIC_SITE_URL:'http://localhost:4180/' })).toBe('http://localhost:4180');
     expect(normalizeOrigin('')).toBeNull();
     expect(normalizeOrigin(null)).toBeNull();
     expect(DEFAULT_PUBLIC_ORIGIN.endsWith('/')).toBe(false);
@@ -81,7 +81,7 @@ describe('P42f mcp:check-remote 링크 앞부분 판정', () => {
     expect(linkOriginVerdict('https://prod.example/#c=2.x', 'https://a.example', 'https://prod.example').ok).toBe(true);
     const bad = linkOriginVerdict('https://old.example/#c=2.x', 'https://a.example', null);
     expect(bad.ok).toBe(false);
-    expect(bad.hint).toContain('링크가 다른 사이트(https://old.example)를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요.');
+    expect(bad.hint).toContain('링크가 다른 사이트(https://old.example)를 가리켜요. Vercel 환경 변수 PUBLIC_SITE_URL을 확인하거나 비워 두세요.');
     expect(bad.hint).toContain('번들이 옛 코드');
     expect(linkOriginVerdict('not a url', 'https://a.example').ok).toBe(false);
   });

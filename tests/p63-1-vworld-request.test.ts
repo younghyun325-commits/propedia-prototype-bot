@@ -70,7 +70,7 @@ describe('WMS·필지가 같은 방식을 쓴다', () => {
 
 describe('§1-2 환경 변수 상태(참·거짓만)', () => {
   it('값을 담지 않는다', () => {
-    const s = vworldEnvStatus({ VWORLD_DOMAIN: ' https://site.test/ ', PUBLIC_ORIGIN: 'https://site.test', VWORLD_WMTS_KEY: 'SECRET1', VWORLD_API_KEY: 'SECRET1' });
+    const s = vworldEnvStatus({ VWORLD_DOMAIN: ' https://site.test/ ', PUBLIC_SITE_URL: 'https://site.test', VWORLD_WMTS_KEY: 'SECRET1', VWORLD_API_KEY: 'SECRET1' });
     expect(s).toEqual({ vworld_domain_set: true, vworld_domain_matches_origin: true, vworld_domain_has_scheme: true, vworld_keys_same: true, public_origin_set: true });
     expect(JSON.stringify(s)).not.toContain('SECRET');
     expect(Object.values(s).every((v) => typeof v === 'boolean')).toBe(true);

@@ -35,7 +35,7 @@ describe('P52 vworld:diag 결론', () => {
     expect(CONCLUSIONS.localOnly).toBe('키는 로컬에서 되지만 운영에서 안 됩니다. Vercel 환경 변수의 키나 VWORLD_DOMAIN을 확인하세요.');
   });
   it('③ 스킴 없는 변형만 3/3, https 변형 0/3', () => {
-    expect(conclusion(allCells((d) => (d === 'propedia-prototype-mcp.vercel.app' ? 3 : 0)), remote(false))).toBe(CONCLUSIONS.noScheme);
+    expect(conclusion(allCells((d) => (d === DOMAIN_VARIANTS[2] ? 3 : 0)), remote(false))).toBe(CONCLUSIONS.noScheme);
     expect(CONCLUSIONS.noScheme).toBe('등록 주소는 스킴 없이 적힌 것으로 보입니다. VWORLD_DOMAIN을 스킴 없는 값으로 두는 것을 검토하세요.');
   });
   it('④ 같은 조합이 1/3·2/3처럼 섞임', () => {
@@ -82,7 +82,7 @@ describe('P52 vworld:diag 결론', () => {
   });
   it('위쪽 우선: https 성공 + 섞임이 같이 있으면 ②, 스킴 없는 3/3 + 섞임이면 ③, WMS만 섞이고 데이터 0이면 ④', () => {
     expect(conclusion(allCells((d, t) => (HTTPS(d) && t === 'wms' ? 3 : d === 'localhost' ? 1 : 0)), remote(false))).toBe(CONCLUSIONS.localOnly);
-    expect(conclusion(allCells((d) => (d === 'propedia-prototype-mcp.vercel.app' ? 3 : d === 'localhost' ? 2 : 0)), remote(false))).toBe(CONCLUSIONS.noScheme);
+    expect(conclusion(allCells((d) => (d === DOMAIN_VARIANTS[2] ? 3 : d === 'localhost' ? 2 : 0)), remote(false))).toBe(CONCLUSIONS.noScheme);
     expect(conclusion(allCells((d, t) => (t === 'wms' && d === 'localhost' ? 1 : 0)), remote(false))).toBe(CONCLUSIONS.mixed);
   });
 });

@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: e31d2cb79e10fd727c82c397872fa43a1c0338d084d00b568e3e9d9202ff79fb
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: d04e18cbcdfe5eba1e3f80df7d0a1f5d05c4f730300db63cca6073c2acd8f23a
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -5810,8 +5810,12 @@ function getComplex(id, data, fields = {}, purpose, answers) {
   return { ...base, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
 }
 
+// api/_lib/ports.ts
+var DEV_PORT = 5183;
+var LOCAL_SITE_URL = `http://localhost:${DEV_PORT}`;
+
 // api/_lib/origin.ts
-var DEFAULT_PUBLIC_ORIGIN = "https://propedia-prototype-mcp.vercel.app";
+var DEFAULT_PUBLIC_ORIGIN = LOCAL_SITE_URL;
 function normalizeOrigin(v) {
   const s = (v ?? "").trim().replace(/\/+$/, "");
   if (!s) return null;
@@ -5822,7 +5826,7 @@ var procEnv = () => {
   return p?.env ?? {};
 };
 function getPublicOriginInfo(purpose, env = procEnv()) {
-  const pub = ["PUBLIC_ORIGIN", normalizeOrigin(env.PUBLIC_ORIGIN)];
+  const pub = ["PUBLIC_SITE_URL", normalizeOrigin(env.PUBLIC_SITE_URL)];
   const prod = ["VERCEL_PROJECT_PRODUCTION_URL", normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL)];
   const here = ["VERCEL_URL", normalizeOrigin(env.VERCEL_URL)];
   const order = purpose === "link" ? [pub, prod, here] : [pub, here, prod];
@@ -6239,7 +6243,7 @@ function clientIp(req) {
 var isLocalOrigin = (o) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 function allowedAppOrigin(origin, deps) {
   if (!origin) return true;
-  const prod = getPublicOrigin("link", { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const prod = getPublicOrigin("link", { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
   const here = normalizeOrigin(deps.vercelUrl);
   const list = deps.allowedOrigins && deps.allowedOrigins.length ? deps.allowedOrigins.map((x) => x.trim().replace(/\/+$/, "")) : here ? [prod, here] : [prod];
   return list.includes(origin) || (!deps.allowedOrigins || !deps.allowedOrigins.length) && isLocalOrigin(origin);
@@ -6301,7 +6305,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "e31d2cb79e10" : "dev";
+var MCP_BUNDLE_VERSION = true ? "d04e18cbcdfe" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -6402,7 +6406,7 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   );
   return server;
 }
-var dataOriginOf = (publicOrigin, vercelUrl, productionUrl) => getPublicOrigin("data", { PUBLIC_ORIGIN: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
+var dataOriginOf = (publicOrigin, vercelUrl, productionUrl) => getPublicOrigin("data", { PUBLIC_SITE_URL: publicOrigin, VERCEL_URL: vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: productionUrl });
 async function diagResponse(deps, diag) {
   const origin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   try {
@@ -6432,7 +6436,7 @@ async function handleMcpRequest(req, deps) {
   } catch {
     return jsonRpcError(400, -32700, "요청을 읽지 못했어요(JSON 형식이 아니에요)");
   }
-  const linkInfo = getPublicOriginInfo("link", { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const linkInfo = getPublicOriginInfo("link", { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : "request_host", bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
@@ -6490,7 +6494,7 @@ function handleRequestFromEnv(req, env) {
     loadData: loader.load,
     dataDiag: env.PROPEDIA_DIAG === "1" ? loader.diag : null,
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
-    publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    publicOrigin: env.PUBLIC_SITE_URL ?? null,
     vercelUrl: env.VERCEL_URL ?? null,
     productionUrl: env.VERCEL_PROJECT_PRODUCTION_URL ?? null,
     connectStore: storeFromEnv(env)
@@ -6501,7 +6505,7 @@ function handleConnectFromEnv(req, env, route) {
   return handleConnectRequest(req, route, {
     store: storeFromEnv(env),
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
-    publicOrigin: env.PUBLIC_ORIGIN ?? null,
+    publicOrigin: env.PUBLIC_SITE_URL ?? null,
     vercelUrl: env.VERCEL_URL ?? null,
     productionUrl: env.VERCEL_PROJECT_PRODUCTION_URL ?? null,
     log: (e) => console.log(`connect route=${e.route} status=${e.status} ms=${e.ms}`)

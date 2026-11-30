@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getPublicOriginInfo } from '../api/_lib/origin';
+import { DEFAULT_PUBLIC_ORIGIN, getPublicOriginInfo } from '../api/_lib/origin';
 import { bundleVersionOf, inputsHash, readBundleStamp, readRepoFile, MCP_BUNDLE_OUT } from '../scripts/mcp/bundle';
 import { initDetail } from '../scripts/mcp/checkRemote';
 // @ts-expect-error — .mjs 스크립트(타입 선언 없음)
@@ -50,10 +50,11 @@ describe('P42g 묶음이 최신 원본', () => {
 
 describe('P42g getPublicOriginInfo 조합', () => {
   const cases: [Record<string, string>, string, string][] = [
-    [{}, NEW, 'default'],
+    // A01 D269: 기본값은 원본 운영 주소가 아니라 로컬 개발 주소
+    [{}, DEFAULT_PUBLIC_ORIGIN, 'default'],
     [{ VERCEL_URL: 'propedia-prototype-mcp-a1b2c3d4e-team.vercel.app' }, 'https://propedia-prototype-mcp-a1b2c3d4e-team.vercel.app', 'VERCEL_URL'],
     [{ VERCEL_URL: 'x-a1b2c3d4e.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'propedia-prototype-mcp.vercel.app' }, NEW, 'VERCEL_PROJECT_PRODUCTION_URL'],
-    [{ PUBLIC_ORIGIN: 'https://a.example/', VERCEL_PROJECT_PRODUCTION_URL: 'b.example' }, 'https://a.example', 'PUBLIC_ORIGIN'],
+    [{ PUBLIC_SITE_URL: 'https://a.example/', VERCEL_PROJECT_PRODUCTION_URL: 'b.example' }, 'https://a.example', 'PUBLIC_SITE_URL'],
   ];
   for (const [env, origin, source] of cases) {
     it(`${JSON.stringify(env)} → ${source}`, () => {
@@ -95,7 +96,7 @@ describe('P42g 서버 진단(_meta.propedia)', () => {
     });
   });
   it('환경 변수 없음 → 기본값', async () => {
-    expect(await formMeta({ host: 'propedia-prototype-mcp.vercel.app' })).toMatchObject({ origin: NEW, originSource: 'default' });
+    expect(await formMeta({ host: 'propedia-prototype-mcp.vercel.app' })).toMatchObject({ origin: DEFAULT_PUBLIC_ORIGIN, originSource: 'default' });
   });
   it('허용된 localhost 요청 → request_host', async () => {
     const m = await formMeta({ host: 'localhost:4180' });

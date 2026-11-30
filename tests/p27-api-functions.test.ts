@@ -105,7 +105,8 @@ describe('P27 서버 함수 형식', () => {
             vworld_keys_same: false,
             public_origin_set: false,
             request_mode: 'a',
-            public_origin: 'https://propedia-prototype-mcp.vercel.app',
+            // A01 D269: 설정이 없으면 원본 운영 주소가 아니라 로컬 개발 주소(D270 포트)
+            public_origin: 'http://localhost:5183',
             public_origin_source: 'default',
           },
         },

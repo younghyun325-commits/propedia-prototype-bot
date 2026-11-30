@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { PURPOSE_LABEL } from '../../src/domain/purpose';
 import { addressFromPnu } from '../../src/engine/placeAddress';
+import { LEGACY_PROD_ORIGIN, LEGACY_VERCEL_PROJECT } from './legacyProject';
 
 export const GATE_SHEET_DIR = ['docs', 'review', 'gates'] as const;
 export const AUTO_LINE = '이 표는 자동으로 만들었습니다(`npm run list:gate-sheets`). 값은 `data-src/`(와 `data/rules/`)가 원본입니다 — 이 파일을 고치지 말고 원본을 고친 뒤 다시 만드세요.';
@@ -218,11 +219,11 @@ function sheetH07(): string {
     ...head('H-07', '브이월드 키·운영 주소'),
     '| 순서 | 할 일 |',
     '|---|---|',
-    '| 1 | 브이월드(vworld.kr) → 마이페이지 → 인증키 관리에서 **두 키**(배경·WMS용, 필지 조회 데이터 API용)의 서비스 URL에 `https://propedia-prototype-mcp.vercel.app`이 있는지 본다 |',
-    '| 2 | Vercel 프로젝트 `propedia-prototype-mcp` → Settings → Environment Variables에서 `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN` 값을 열어, **1에서 본 키와 같은 키인지** 앞 몇 글자로 직접 비교한다(값을 Claude에게 보내지 않음) |',
+    '| 1 | 브이월드(vworld.kr) → 마이페이지 → 인증키 관리에서 **두 키**(배경·WMS용, 필지 조회 데이터 API용)의 서비스 URL에 `' + LEGACY_PROD_ORIGIN + '`이 있는지 본다 |',
+    '| 2 | Vercel 프로젝트 `' + LEGACY_VERCEL_PROJECT + '` → Settings → Environment Variables에서 `VWORLD_WMTS_KEY`·`VWORLD_API_KEY`·`VWORLD_DOMAIN` 값을 열어, **1에서 본 키와 같은 키인지** 앞 몇 글자로 직접 비교한다(값을 Claude에게 보내지 않음) |',
     '| 3 | 다르면 Vercel 값을 서비스 URL이 등록된 키로 바꾸거나, Vercel 키 쪽에 서비스 URL을 등록한다. `VWORLD_DOMAIN`은 키에 등록한 서비스 URL과 글자까지 같아야 한다(https://, 끝 / 없음) |',
     '| 4 | Vercel에서 다시 배포(환경 변수는 다음 배포부터 적용) |',
-    '| 5 | `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app` · `npm run vworld:diag -- https://propedia-prototype-mcp.vercel.app` → 기대: WMS 3종 통과(K1 0건) |',
+    '| 5 | `npm run basemap:check -- ' + LEGACY_PROD_ORIGIN + '` · `npm run vworld:diag -- ' + LEGACY_PROD_ORIGIN + '` → 기대: WMS 3종 통과(K1 0건) |',
     '',
     '## P63-0 §1-5 코드 점검(읽기만)',
     '',
@@ -234,7 +235,7 @@ function sheetH07(): string {
     '',
     '## P63-2 §0-2 지금 상태 — **영현이 닫으면 되는 상태**',
     '',
-    '- 2026-11-29 `npm run basemap:check -- https://propedia-prototype-mcp.vercel.app`: index·타일 주소 틀·`/api/map-config`(키 있음)·타일 z12 이미지·3D 조건·**WMS 3종 200 image/png**·거절 시험 3/3·**필지 조회 status=ok(재시도 1번)** 모두 통과 → K1 0건(P63-1 2026-11-28 13:18 UTC에 이어 두 번째 확인).',
+    '- 2026-11-29 `npm run basemap:check -- ' + LEGACY_PROD_ORIGIN + '`: index·타일 주소 틀·`/api/map-config`(키 있음)·타일 z12 이미지·3D 조건·**WMS 3종 200 image/png**·거절 시험 3/3·**필지 조회 status=ok(재시도 1번)** 모두 통과 → K1 0건(P63-1 2026-11-28 13:18 UTC에 이어 두 번째 확인).',
     '- H-07을 닫는 칸(`release-gates.yaml` H-07 `status`·`confirmed_on`·`confirmed_by`)은 **영현 확인 칸**이다. 검사 결과로 저절로 바뀌는 관문이 아니므로 Claude는 닫지 않는다(키에 무엇을 등록했는지·일일 한도는 영현만 볼 수 있음).',
     '- 닫을 때 적을 것: `status: confirmed` · `confirmed_on: <날짜>` · `confirmed_by: "영현"` · `note: "운영 주소 등록 확인, basemap:check WMS 3/3·필지 통과(2026-11-29)"`.',
     '- 함께 볼 것: 키 종류(개발키·운영키)와 만료일 — [VWORLD_KEY.md](../VWORLD_KEY.md)(공식 공개 안내에서 확인하지 못해 "판단 불가", 인증키 관리 화면에서 영현이 확인).',
@@ -248,7 +249,7 @@ function sheetH07(): string {
     '| 만료일 | **2027-05-17** |',
     '| 연장 신청 | 0/3 |',
     '| 일일 제한 | 무제한 표시 |',
-    '| 서비스 URL | `https://propedia-prototype-mcp.vercel.app` |',
+    '| 서비스 URL | `' + LEGACY_PROD_ORIGIN + '` |',
     '',
     '- 만료 30일 전(2027-04-17)에 연장하거나 운영키로 바꾼다 — [POST_RELEASE_CHECK.md](../POST_RELEASE_CHECK.md) "브이월드 키 만료" 줄.',
     '- 개발키로 공개 서비스를 운영해도 되는지·운영키 신청 조건은 공식 안내에서 찾지 못했다([VWORLD_KEY.md](../VWORLD_KEY.md)). 운영키 신청 여부는 영현 선택(공개를 막지 않음).',
@@ -267,7 +268,7 @@ function sheetMisc(): string {
     `**풀면 달라지는 것**: ${UNLOCK_LINE['H-12']}`,
     '',
     '- 무엇: GitHub 저장소와 Vercel 프로젝트를 연결하고 루트 vercel.json(헤더·rewrite)을 반영할지 정하는 관문.',
-    '- **GATES.md H-12 절(P63-1에서 갱신)**: 원래 목적·지금 사실(저장소 PRIVATE·기본 브랜치 main, `origin` `main` push → Vercel `propedia-prototype-mcp` 운영, 루트 vercel.json)·영현 확인 칸 4개가 있다. 관문은 열림.',
+    '- **GATES.md H-12 절(P63-1에서 갱신)**: 원래 목적·지금 사실(저장소 PRIVATE·기본 브랜치 main, `origin` `main` push → Vercel `' + LEGACY_VERCEL_PROJECT + '` 운영, 루트 vercel.json)·영현 확인 칸 4개가 있다. 관문은 열림.',
     '- 영현이 할 일: Vercel 프로젝트가 저장소 `origin`의 `main`에 연결돼 있고 vercel.json이 지금 것으로 괜찮은지 확인 → `data-src/release-gates.yaml` H-12 `status: confirmed`·`confirmed_on`·`confirmed_by: "영현"`(Claude에게 "H-12 확인"이라고 알려도 됨).',
     '- **P63-2 §4-5 판단 자료**: [VERCEL_PROJECTS.md](../VERCEL_PROJECTS.md) — 이 저장소에 연결된 Vercel 프로젝트 4개(표·주소·마지막 배포), `map-origin` 늘 실패, 정리 선택지 ① 그대로 ② 연결 끊기 ③ 삭제와 영향. Claude는 바꾸지 않는다.',
     '',

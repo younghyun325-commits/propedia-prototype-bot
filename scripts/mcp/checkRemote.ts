@@ -1,5 +1,5 @@
 /**
- * P42 A-3 배포 뒤 확인: npm run mcp:check-remote -- <주소>   (예: https://propedia-prototype-mcp.vercel.app)
+ * P42 A-3 배포 뒤 확인: npm run mcp:check-remote -- <주소>   (예: PUBLIC_SITE_URL에 넣은 사이트 주소 — A01 D269, H-63 전에는 배포 주소가 없음)
  * P42f: build_condition_link의 링크 앞부분이 확인한 주소 또는 서버가 알려 준 운영 도메인(serverInfo.websiteUrl)과 같아야 통과(linkOriginVerdict).
  * 영현님이 push·배포한 뒤 한 줄로 돌린다. 네트워크를 쓰므로 verify에는 넣지 않는다.
  *
@@ -60,7 +60,7 @@ export function linkOriginVerdict(link: string, checkedOrigin: string, serverWeb
   const ok = linkOrigin === originOf(checkedOrigin) || (!!originOf(serverWebsite) && linkOrigin === originOf(serverWebsite));
   return ok
     ? { ok, linkOrigin }
-    : { ok, linkOrigin, hint: `링크가 다른 사이트(${linkOrigin})를 가리켜요. Vercel 환경 변수 PUBLIC_ORIGIN을 확인하거나 비워 두세요. initialize 줄에 '번들이 옛 코드'가 있으면 배포가 이 저장소 최신 커밋이 아니에요(Vercel이 연결한 저장소·브랜치 확인).` };
+    : { ok, linkOrigin, hint: `링크가 다른 사이트(${linkOrigin})를 가리켜요. Vercel 환경 변수 PUBLIC_SITE_URL을 확인하거나 비워 두세요. initialize 줄에 '번들이 옛 코드'가 있으면 배포가 이 저장소 최신 커밋이 아니에요(Vercel이 연결한 저장소·브랜치 확인).` };
 }
 
 /** P42g get_condition_form 결과 `_meta.propedia`(서버 진단) */
@@ -164,7 +164,8 @@ export async function dataDiagRows(origin: string, fetchFn: typeof fetch): Promi
     for (const r of mine) info(`자료 진단(이 배포) ${r.file}`, diagLine(r));
     const def = DEFAULT_PUBLIC_ORIGIN.replace(/\/+$/, '');
     let defRows: DataDiagRow[] = [];
-    if (def !== origin) {
+    // A01 D269: 기본값이 로컬 개발 주소면(사이트 주소 설정 없음) 원격 확인에서 따로 받아 보지 않는다
+    if (def !== origin && /^https:\/\//i.test(def)) {
       defRows = await probeFiles(def, fetchFn);
       for (const r of defRows) info(`자료 진단(운영 기본 주소) ${r.file}`, diagLine(r));
     }

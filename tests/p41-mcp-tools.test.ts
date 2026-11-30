@@ -108,7 +108,8 @@ describe('P41 D-2 build_condition_link', () => {
       }),
     );
     // 요청 host가 localhost라 그 주소(허용 목록 기본값), 대시보드 첫 화면 `/`에 해시
-    expect(r.link.startsWith('http://localhost:4173/#c=2.')).toBe(true);
+    // A01 D270: 로컬 MCP 주소 포트 4183(LOCAL_MCP_URL)
+    expect(r.link.startsWith('http://localhost:4183/#c=2.')).toBe(true);
     const back = readConditionLink(r.link);
     expect(back.ok).toBe(true);
     if (!back.ok) return;

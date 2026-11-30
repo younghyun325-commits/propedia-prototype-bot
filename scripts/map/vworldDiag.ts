@@ -9,18 +9,18 @@
  * 키 값은 어디에도 찍지 않는다(앞 4글자만). 도메인 값은 이 스크립트가 직접 넣은 시험 변형만 보인다(운영 서버의 값은 출처 env | origin만).
  */
 import { pathToFileURL } from 'node:url';
-import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
+import { getPublicOrigin } from '../../api/_lib/origin';
 import { upstreamHint } from '../../api/_lib/upstreamDiag';
 import { buildVworldWmsUrl, checkWmsRequest } from '../../api/_lib/wmsGuard';
 import { DATA_URL, PARCEL_DATA } from '../../api/_lib/vworld';
 import { readEnvFile } from '../lib/env';
 
-export const DOMAIN_VARIANTS = [
-  'https://propedia-prototype-mcp.vercel.app',
-  'https://propedia-prototype-mcp.vercel.app/',
-  'propedia-prototype-mcp.vercel.app',
-  'localhost',
-] as const;
+/** A01 D269: 도메인 변형은 사이트 주소(PUBLIC_SITE_URL → … → 로컬 개발 주소, api/_lib/origin.ts)에서 만든다 — 원본 운영 주소를 코드에 두지 않음 */
+export function domainVariants(site: string): readonly string[] {
+  const host = new URL(site).host;
+  return [`https://${host}`, `https://${host}/`, host, 'localhost'];
+}
+export const DOMAIN_VARIANTS = domainVariants(getPublicOrigin('link'));
 export const TRIES = 3;
 export const GAP_MS = 300;
 /** 은마 일대(WMS 시험 그림 범위 — 앱의 시험 그림·basemap:check와 같음)·은마 좌표(필지 조회) */
@@ -194,7 +194,7 @@ export async function runRemote(origin: string, fetchFn: DiagFetch, sleep: (ms: 
 
 const full = (c: LocalCell) => c.ok === c.tries;
 const isHttps = (d: string) => d.startsWith('https://');
-const isNoScheme = (d: string) => d === 'propedia-prototype-mcp.vercel.app';
+const isNoScheme = (d: string) => d === DOMAIN_VARIANTS[2];
 
 /** P53 D178 어느 정해진 경우에도 맞지 않을 때 결론 줄(앞 표시 + 다시 읽으라는 문장) */
 export const UNMATCHED_MARK = '(정해진 경우에 맞지 않음)';
@@ -260,7 +260,7 @@ async function nodeFetch(url: string): Promise<Res> {
 async function main(): Promise<void> {
   const env = readEnvFile();
   const keys = keyEntries(process.env.VWORLD_WMTS_KEY ?? env.VWORLD_WMTS_KEY, process.env.VWORLD_API_KEY ?? env.VWORLD_API_KEY);
-  const origin = (process.argv[2] ?? DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
+  const origin = (process.argv[2] ?? getPublicOrigin('link')).replace(/\/+$/, '');
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   if (!keys.length) console.log('.env.local에 VWORLD_WMTS_KEY·VWORLD_API_KEY가 없어 로컬 직접 시험은 건너뛰어요');
   const local = await runLocal(keys, nodeFetch, sleep);

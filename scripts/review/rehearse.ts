@@ -14,7 +14,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const PROD = 'https://propedia-prototype-mcp.vercel.app';
+import { getPublicOrigin } from '../../api/_lib/origin';
+
+/** A01 D269: 확인할 사이트 주소 = PUBLIC_SITE_URL(→ Vercel 주소 → 로컬). 원본 운영 주소를 코드에 두지 않는다. 배포 자체는 H-63 전 금지(scripts/guard/deployGate.ts) */
+export const PROD = getPublicOrigin('link');
+/** 안내 문장의 Vercel 프로젝트 이름(환경 변수 VERCEL_PROJECT_NAME, 없으면 자리 글 — 새 프로젝트는 H-63) */
+const VERCEL_PROJECT = process.env.VERCEL_PROJECT_NAME?.trim() || '<이 사이트의 Vercel 프로젝트>';
 const run = (cmd: string) => {
   const r = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 64 << 20 });
   return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
@@ -101,17 +106,17 @@ function main(): void {
     '## 되돌리는 방법(실행하지 않음)',
     '',
     `1. 지금 운영 커밋 ${build}. 되돌릴 커밋은 바로 앞 운영 커밋(아래 "이전 운영 커밋") — \`git log --oneline origin/main\`으로 확인.`,
-    '2. **영현이 직접**: Vercel 프로젝트 `propedia-prototype-mcp` → Deployments → 이전 운영 커밋의 배포 → "Promote to Production"(또는 "Instant Rollback"). 저장소는 고치지 않아도 된다.',
+    `2. **영현이 직접**: Vercel 프로젝트 \`${VERCEL_PROJECT}\` → Deployments → 이전 운영 커밋의 배포 → "Promote to Production"(또는 "Instant Rollback"). 저장소는 고치지 않아도 된다.`,
     '3. 확인: `curl -s -D - -o /dev/null "' + PROD + '/api/wms?layer=x"`(GET — HEAD는 405라 이 헤더가 없음)의 `x-propedia-build`가 그 커밋인지, `npm run mcp:check-remote -- ' + PROD + '`·`npm run basemap:check -- ' + PROD + '` 통과, bundleVersion이 그 커밋의 묶음(`git show <커밋>:api/_lib/mcpBundle.js`의 `inputs-sha256` 앞 12자리)과 같은지.',
     '4. 저장소까지 되돌릴 때(영현 지시가 있을 때만): 되돌릴 커밋을 `git revert`로 새 커밋을 만들어 `v3-mcp` → `main` fast-forward push(force push 금지).',
     '5. 되돌린 뒤에는 같은 커밋이 다시 운영으로 가지 않게, 고친 커밋을 push하기 전까지 `main`에 새 push를 하지 않는다(push마다 운영 배포).',
     '',
     '**P63-2 §4-2 점검(문서·기록으로만 — 운영·Vercel 설정은 건드리지 않음)**: Vercel CLI·로그인이 없어 미리보기 배포를 승격해 보는 시험은 하지 않았다. 대신 GitHub 커밋 상태 기록(`gh api repos/<저장소>/commits/<커밋>/statuses`)으로',
-    '"되돌릴 배포가 실제로 있는지"를 확인했다 — 이전 운영 커밋에 `Vercel – propedia-prototype-mcp` 상태 success와 그 배포 화면 주소가 있으면 2의 Promote 대상이 있다는 뜻이다.',
+    `"되돌릴 배포가 실제로 있는지"를 확인했다 — 이전 운영 커밋에 \`Vercel – ${VERCEL_PROJECT}\` 상태 success와 그 배포 화면 주소가 있으면 2의 Promote 대상이 있다는 뜻이다.`,
     '',
   );
   if (arg('--previous')) md.push(`이전 운영 커밋: ${arg('--previous')}`, '');
-  if (arg('--previous-deploy')) md.push(`이전 운영 커밋의 propedia-prototype-mcp 배포(성공, GitHub 상태 기록): ${arg('--previous-deploy')}`, '');
+  if (arg('--previous-deploy')) md.push(`이전 운영 커밋의 ${VERCEL_PROJECT} 배포(성공, GitHub 상태 기록): ${arg('--previous-deploy')}`, '');
   // P63-2c §2-1 Vercel CLI(`vercel ls`·`vercel inspect`, 읽기만)로 확인한 실제 배포 주소 — 실행은 영현이 직접
   if (arg('--rollback-target')) {
     md.push(
@@ -119,7 +124,7 @@ function main(): void {
       '',
       `- 지금 운영 배포: ${arg('--current-deploy') ?? '(주지 않음)'}`,
       `- 되돌릴 대상(이전 운영 커밋의 Production 배포, 상태 Ready): ${arg('--rollback-target')}`,
-      `- Vercel 화면: \`propedia-prototype-mcp\` → Deployments → 위 주소의 배포 → ⋯ → "Promote to Production"(Instant Rollback). **영현이 직접.**`,
+      `- Vercel 화면: \`${VERCEL_PROJECT}\` → Deployments → 위 주소의 배포 → ⋯ → "Promote to Production"(Instant Rollback). **영현이 직접.**`,
       `- CLI로 할 경우(영현이 직접 — Claude는 이 명령을 돌리지 않는다): \`npx vercel rollback ${arg('--rollback-target')}\``,
       '- 되돌린 뒤 확인: 위 3의 명령 그대로(`x-propedia-build`가 이전 운영 커밋인지 · mcp:check-remote · basemap:check).',
       '',

@@ -1,8 +1,36 @@
-# CLAUDE.md — Propedia Front 작업 지침
+# CLAUDE.md — Propedia AI 집찾기 비서 작업 지침
 
 ## 작업 규칙
 
 - **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
+
+## 0. 제품 (A01부터)
+
+- **제품**: AI 집찾기 비서(강남구 프로토타입).
+- **저장소**: `propedia-prototype-bot`. 원본 `propedia-prototype-front - MCP`는 태그 `freeze-v5.2-p51s`(실제 커밋 `49a8fda`, P63-2d)로 동결했다(읽기만).
+- **흐름**: 조건 입력(3갈래: 내 AI 기억 · 질문 7개 · 직접 입력·지도) → 강남구 단지 리스트업 → 단지 상세 → 확인 요청·결제 → 확인 통화 → 리포트.
+- **기존 투자 지도(P63-2d)는 `/pro`** 아래에 그대로 있다(대시보드 `/pro`, 설정 `/pro/settings/*`, S14~S17 `/pro/analyze/*`). 새 코드는 `src/app/`.
+- **이 저장소에는 아래 문서의 운영 공개·배포 절차(`propedia-prototype-mcp` 프로젝트 대상, 6-1·P42h·P63 공개 진행서)를 적용하지 않는다.**
+  새 배포 환경 관문 **H-63**이 확인되기 전에는 배포하지 않는다(배포 명령은 `scripts/guard/deployGate.ts`가 막는다, A01).
+- 사이트 기준 주소는 `PUBLIC_SITE_URL`(서버·MCP)·`VITE_PUBLIC_SITE_URL`(브라우저) 한 곳에서만 정한다(D269). 로컬 포트는 원본과 다르다(D270, `api/_lib/ports.ts`).
+
+### 0-1. 원칙 1 개정안 — **개정안 — H-62 승인 전, 효력 없음**
+
+> 리스트업까지는 기기 안에서만 계산한다. 확인 요청 때만, 동의를 받은 뒤 서버에 저장한다: 단지·평형·예산 구간(1억 단위)·입주 시기·활용 방식·주택 수 구간·말하기 스위치·연락처.
+> 소득·자산 원값은 어떤 경로로도 보내지 않는다.
+
+H-62 승인 전에는 지금의 1절 원칙 1이 그대로 효력이 있고, **서버 저장 코드(DB·로그인·결제)를 만들지 않는다.**
+
+### 0-2. 새 원칙 (A01부터 효력)
+
+1. 점수·순위·추천 없음은 새 화면(`src/app/**`)에도 적용한다. 정렬은 "조건 충족 순" 같은 문장으로 기준을 보여 준다(`tests/pivot/no-score.test.ts`).
+2. AI 통화 대본 첫 문장에 'AI'와 '기록' 고지를 넣는다.
+3. 사용자가 승인한 대본(해시 일치)만 발신한다.
+4. 모든 발신은 `canPlaceCall()` 하나를 통과한다.
+5. 중개사무소당 하루 1회·주 3회(전체 사용자 합산)까지만 건다.
+6. 실제 중개사무소로 거는 통화를 켜는 설정(`CALLS_ENABLED`, `CALL_ALLOWLIST_ONLY=false`)은 영현 님 지시로만 바꾼다.
+
+## (원본) 투자 지도 지침 — 아래는 P63-2d까지의 원본 지침이다(`/pro`에 그대로 적용)
 
 Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타깃: 수도권 투자를 원하는 지방 자산가)가
 매물 조건·보유 재산·소득과 기존 대출을 입력하면 대출 한도와 상품 비교, 마련 가능 금액과 최대 시세,
@@ -2506,3 +2534,10 @@ verify 남은 헤드리스 Chrome·미리보기 서버 경고(D259 — 검사 �
 공개: §4 여섯 조건 통과(막는 관문 0/23, 운영 basemap·mcp 통과, 커밋에 _sources·키·.env·.vercel 없음) → 14:47 KST push 2c3d730(v3-mcp·main fast-forward), 운영 배포 propedia-prototype-8su47awk1 Ready, 되돌릴 곳 c96e6a1 · a7m2vwk4c(RELEASE_REHEARSAL).
 공개 직후·30분·1시간 점검 모두 basemap:check 실패 0 · mcp:check-remote 실패 0(count_matching 0·183·240·290 = 로컬, land_price verified true = 로컬) · CSP 위반 0 · 첫 화면 문서 0.03~0.06초 → 되돌리지 않음. 찾은 것: `/api/wms`가 HEAD에 405라 진행서의 `curl -sI` 빌드 확인이 헤더를 못 봄(공개 전부터) → GET으로 문서·rehearse 고침.
 남긴 것: 정식 기준 열린 관문 10개(waived 8 · H-55·H-56, 승인 범위 밖), 태그 없음(영현 지시 필요), 로컬 옛 백업 브랜치 그대로, 1일·1주 점검(P64). 커밋 ③은 공개 기록·점검 기록·할 일 묶음. 편집 규칙: 저장소 파일 위반 0(scratchpad에 Python 편집 스크립트를 한 번 만들었다가 쓰지 않고 지움).
+
+## 9. 작업 기록 — A 번호 (AI 집찾기 비서, `propedia-prototype-bot`)
+
+위의 P 기록은 원본(투자 지도)의 기록이라 그대로 둔다. 새 제품 작업은 여기에 A 번호로 적는다.
+
+**2026-11-30 · A00** — 피벗 조사. 원본 `49a8fda`(P63-2d)를 복제본 `propedia-prototype-bot`으로 정리(원격 모두 지움, `.vercel`·node_modules·dist 지운 뒤 npm ci·verify 통과)하고
+docs/pivot/INVENTORY.md(라우트·저장·데이터·스크립트·서버·MCP·v5 기능·테스트·검사 장치·번호 최대값 D266·H-61)·REUSE_MAP.md(재사용 지도)·INVENTORY-tests.tsv를 썼다. 커밋 `7e4729c`.

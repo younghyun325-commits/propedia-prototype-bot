@@ -569,3 +569,26 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] ⑤ 배치도 버전(D240): 배치도 세대수 합 **816** = 고시의 **변경 전** 세대수(변경 후 792세대·49층 이하) — 2026-04 변경 전 35층 안. 카드에 "배치도는 고시 이전 안일 수 있어요."·"계획 단계를 확인하지 못했어요." 새 배치도를 구하면 바꾼다
 - 기록하는 법: `dogok-gaepo-hanshin.yaml`에 `status: confirmed` · `confirmed: true` · `checked_on` · `checked_by: 영현` → `npm run build:massing`.
 - 걸리는 시간: 약 30분(겹쳐 보기 15분 포함)
+
+## H-62 원칙 1 개정 승인(A01 · AI 집찾기 비서)
+
+- 종류: 제품 원칙(미리보기에서도 **보류 불가** — `preview_waivable: false`)
+- 무엇인가: CLAUDE.md 0-1 개정안. 리스트업까지는 기기 안에서만 계산하고, **확인 요청 때만 동의를 받은 뒤** 단지·평형·예산 구간(1억 단위)·입주 시기·활용 방식·주택 수 구간·말하기 스위치·연락처를 서버에 저장한다. 소득·자산 원값은 어떤 경로로도 보내지 않는다.
+- 언제 필요한가: A08(서버 기초) 시작 전. 승인 전에는 서버 저장 코드(DB·로그인·결제)를 만들지 않는다.
+- 확인할 것:
+  - [ ] 저장 항목 목록이 맞는지(더하거나 뺄 것)
+  - [ ] 동의 문구·보관 기간·삭제 방법을 정할 사람(필요하면 개인정보 전문가)
+- 기록하는 법: `data-src/release-gates.yaml` H-62 `status: confirmed`·`confirmed_on`·`confirmed_by: "영현"` → CLAUDE.md 0-1의 "효력 없음" 표시를 지운다(Claude에게 "H-62 승인"이라고 알려도 됨).
+- 걸리는 시간: 약 30분
+
+## H-63 새 배포 환경 준비(A01 · AI 집찾기 비서)
+
+- 종류: 배포 환경(미리보기는 보류 가능, 운영 공개는 막음). **확인 전에는 배포 스크립트가 멈춘다**(`npm run deploy:guard`, `scripts/guard/deployGate.ts`).
+- 무엇인가: 이 저장소(`propedia-prototype-bot`)는 원본 운영 프로젝트에 연결하지 않는다. 새로 만든다:
+  - [ ] ① 새 GitHub 비공개 저장소(원격 추가·push는 영현 지시로)
+  - [ ] ② 새 Vercel 프로젝트(미리보기)
+  - [ ] ③ 환경 변수 `PUBLIC_SITE_URL`(서버·MCP)·`VITE_PUBLIC_SITE_URL`(브라우저) = 새 주소(D269)
+  - [ ] ④ 브이월드 키 서비스 URL에 새 주소 등록 + `VWORLD_*` 환경 변수
+  - [ ] ⑤ Upstash 키(`UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`) — 연결 코드 `send_conditions`용
+- 기록하는 법: `data-src/release-gates.yaml` H-63 `status: confirmed`(미리보기만 먼저면 `waived_preview` + `waived_on`·`waived_by`·`reason` — 그래도 배포 잠금은 confirmed에서만 풀림).
+- 걸리는 시간: 약 60분

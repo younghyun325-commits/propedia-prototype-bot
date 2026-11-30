@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { gatePasses, previewConditions, readGates } from '../check-release';
 import { WORDING_EXCEPTIONS, wordingExceptionOk } from '../../src/lib/wording';
+import { LEGACY_VERCEL_PROJECT } from './legacyProject';
 
 export type TodoGroup = 'preview' | 'next' | 'after' | 'rest';
 export const GROUP_TEXT: Record<TodoGroup, string> = {
@@ -33,7 +34,7 @@ export const DECIDED_P63_2D: readonly string[] = [
   '모바일 누름 칸 44px P64-2',
 ];
 
-/** P63-2d 공개 뒤 삭제할 Vercel 프로젝트(docs/review/VERCEL_PROJECTS.md 삭제 대상 표와 같음 — 운영 propedia-prototype-mcp는 넣지 않음) */
+/** P63-2d 공개 뒤 삭제할 Vercel 프로젝트(docs/review/VERCEL_PROJECTS.md 삭제 대상 표와 같음 — 원본 운영 프로젝트 LEGACY_VERCEL_PROJECT는 넣지 않음) */
 export const VERCEL_DELETE_PROJECTS: readonly string[] = ['propedia-prototype-front', 'younghyun325-commits-propedia-prototype-front', 'map-origin'];
 
 /** RELEASE_RUNBOOK.md "공개 기록" 표의 운영 커밋·공개한 날(비면 null — 아직 공개 전) */
@@ -326,7 +327,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
       group: 'next',
       task: '결정 필요 막는 CSP 미리보기 시험 방법: 미리보기 배포가 Vercel 로그인 보호로 열리지 않음 — ① 보호 우회 값(Protection Bypass for Automation)을 만들어 알려 주기 ② 미리보기 시험 대신 공개 직후 운영 확인 + 되돌리기 준비로 조건 5 바꾸기',
       why: 'P63-3 시작 조건 5("미리보기 시험 통과")를 맞추는 방법 — 관문을 다 닫아도 이것이 정해지지 않으면 P63-3을 시작하지 않음',
-      where: 'Vercel → propedia-prototype-mcp → Settings → Deployment Protection · docs/review/CSP_ENFORCE.md "P63-2c 다시 시도"',
+      where: 'Vercel → ' + LEGACY_VERCEL_PROJECT + ' → Settings → Deployment Protection · docs/review/CSP_ENFORCE.md "P63-2c 다시 시도"',
       after: '① 값을 받으면 Claude가 미리보기에서 시험(배경 3종은 미리보기에 키가 없어 못 봄) ② 정하면 RELEASE_RUNBOOK 조건 5를 바꿈',
       time: '약 5분',
     });
@@ -334,7 +335,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
     rows.push({
       key: 'vercel-login',
       group: 'next',
-      task: 'Vercel CLI 로그인과 이 폴더 연결(`npx vercel login` → `npx vercel link`, 프로젝트 propedia-prototype-mcp) — 막는 CSP 미리보기 시험용',
+      task: 'Vercel CLI 로그인과 이 폴더 연결(`npx vercel login` → `npx vercel link`, 프로젝트 ' + LEGACY_VERCEL_PROJECT + ') — 막는 CSP 미리보기 시험용',
       why: 'P63-3 시작 조건 5("미리보기 시험 통과")를 맞추려면 필요 — 관문을 다 닫아도 이것이 없으면 P63-3을 시작하지 않음',
       where: '이 저장소 폴더의 터미널 · docs/review/RELEASE_RUNBOOK.md "지금 공개 가능 상태" · docs/review/CSP_ENFORCE.md',
       after: 'Claude에게 알리면 임시 브랜치 미리보기로 막는 CSP 시험(P63-2b §2-3)',
@@ -344,7 +345,7 @@ export function myTodoRows(inp: TodoInput): TodoRow[] {
   rows.push({
     key: 'vercel-delete',
     group: 'after',
-    task: `옛 Vercel 프로젝트 삭제: ${VERCEL_DELETE_PROJECTS.map((p) => `**${p}**`).join(' · ')} — **propedia-prototype-mcp(운영)는 절대 삭제 금지**`,
+    task: `옛 Vercel 프로젝트 삭제: ${VERCEL_DELETE_PROJECTS.map((p) => `**${p}**`).join(' · ')} — **${LEGACY_VERCEL_PROJECT}(운영)는 절대 삭제 금지**`,
     why: '공개 뒤(영현 결정 2026-11-30) — 같은 앱이 다른 키로 열려 있는 옛 주소 두 곳과 push마다 실패하는 map-origin 정리',
     where: 'Vercel → 팀 klowyh → 프로젝트 → Settings → General → Delete Project → 이름 입력 · docs/review/VERCEL_PROJECTS.md "삭제할 프로젝트"',
     after: 'Claude에게 알리면 운영 basemap:check·mcp:check-remote 확인, 옛 주소 판정 코드 제거(P64-3)',

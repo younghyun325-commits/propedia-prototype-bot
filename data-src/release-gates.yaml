@@ -246,3 +246,19 @@
   confirmed_by: "영현"
   note: "영현 일괄 승인(프로토타입) — 원문 대조·전문가 검토 생략. P63-2d 대화 지시. 은마·도곡개포한신 모형 confirmed(도곡은 ③ 유지 + 문구 강화, 겹쳐 보기 대조는 P64-4). 이전 기록: P60(D225~D233, 계획서 v5.3). ① 원본 배치도·조감도는 배포하지 않고 모양만 따라 그린 것이 괜찮은지(출처: 정비사업 정보몽땅 조합 게시물) ② 겹쳐 보기(npm run massing:overlay -- daechi-eunma)에서 동 위치·모양이 맞는지 ③ 층수 출처(은마는 29동 모두 조감도 어림) ④ 고시 대조(최고 49층·183.0m·건폐율 50%·획지 222,152.3㎡) ⑤ 배치도 버전(배치도 5,850세대 / 고시 5,893세대 — 고시보다 앞선 안일 수 있음). 기록: data-src/manual/massing/<사업 id>.yaml status confirmed·confirmed true·checked_on·checked_by(영현) → npm run build:massing. 미리보기 조건: 모든 모형 기록이 confirmed true. 확인 방법 docs/review/GATES.md H-61"
   affects: ["data-src/manual/massing/", "public/data/massing/", "src/features/map/future/"]
+- id: H-62
+  title: 원칙 1 개정 승인(AI 집찾기 비서 — 확인 요청 때만 동의 후 서버 저장)
+  preview_waivable: false
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A01 등록(D267). CLAUDE.md 0-1 개정안(리스트업까지는 기기 안, 확인 요청 때만 동의 후 단지·평형·예산 구간(1억 단위)·입주 시기·활용 방식·주택 수 구간·말하기 스위치·연락처 저장, 소득·자산 원값은 보내지 않음). 미리보기에서도 보류 불가. A08(서버) 시작 전 필요. 승인 전에는 서버 저장 코드를 만들지 않는다."
+  affects: ["CLAUDE.md", "api/", "src/app/check/"]
+- id: H-63
+  title: 새 배포 환경 준비(AI 집찾기 비서 — 새 GitHub 비공개 저장소·새 Vercel 프로젝트·PUBLIC_SITE_URL·브이월드 새 주소·Upstash 키)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A01 등록(D267·D269). 원본 운영 프로젝트(propedia-prototype-mcp)에는 연결하지 않는다. 확인 전에는 배포 스크립트가 멈춘다(scripts/guard/deployGate.ts). 미리보기는 보류 가능(waived_preview), 운영 공개는 confirmed가 필요."
+  affects: ["scripts/guard/deployGate.ts", "api/_lib/origin.ts", "src/config/site.ts", "vercel.json"]

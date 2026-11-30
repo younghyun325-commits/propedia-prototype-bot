@@ -2452,3 +2452,40 @@ Claude는 원문을 다시 대조하지 않았고 기계 검사(금지어·형�
 
 **내용**: 도시계획사업·의제처리구역 참고 레이어(공공누리 4유형)는 `FEATURES.refLayers` false 그대로(dist에서 제외). 이용 조건을 더 확인할 일이 남지 않았으므로 레이어 ⓘ와 줄 아래 문구를
 "이용 조건 확인 중이에요" → "이용 조건 때문에 보여 드리지 않아요"(+ "(공공누리 4유형 자료)")로 바꾸고, release-gates.yaml H-06을 waived_preview → confirmed("결정됨: 끈 채로", 일괄 승인이 아니라 결정).
+
+---
+
+# A 번호(AI 집찾기 비서, 저장소 `propedia-prototype-bot`)
+
+## D267 새 제품은 복제 저장소에서 개발 · 원본은 `freeze-v5.2-p51s`로 동결 (A01 A-5)
+
+**상태: 확정(2026-11-30, A01 지시)**
+
+**내용**: 새 제품 "AI 집찾기 비서(강남구 프로토타입)"는 복제 저장소 `propedia-prototype-bot`에서 만든다. 원본 `propedia-prototype-front - MCP`는 읽기만 한다.
+동결 태그 이름 `freeze-v5.2-p51s`는 v5.2 계획 때 정한 이름이고, 실제 동결 시점은 P63-2d 커밋 `49a8fda`다(이름은 P51S지만 P52~P63-2d가 들어 있음, docs/pivot/INVENTORY.md 머리).
+복제본 로컬 브랜치 `v3-mcp`는 `main`으로 이름을 바꿨다(옛 로컬 `main`은 `49a8fda`로 `v3-mcp`의 조상이라 잃는 커밋 없이 덮음). 원격은 없다(push 없음).
+
+## D268 옛 화면은 파일을 옮기지 않고 주소만 `/pro` 아래로 · 새 코드는 `src/app/` (A01 D)
+
+**상태: 확정(2026-11-30, A01 지시 — 계획서 부록 B와 다름)**
+
+**내용**: 계획서 부록 B의 "옛 화면 파일을 `src/legacy/`로 옮김"과 "`/analyze/*` → `/pro/*`" 대신, 화면 파일(9천여 개 파일·테스트 3,918개)은 그대로 두고 주소만 바꾼다:
+지도 대시보드 `/` → `/pro`, 설정 `/settings/*` → `/pro/settings/*`, S14~S17 `/analyze/…` → `/pro/analyze/…`. 옛 주소는 한 번에 최종 주소로 보낸다(두 번 넘어가지 않게, 이동 표 `src/app/routes/legacyRedirects.ts`).
+새 제품 화면·셸은 `src/app/`에 둔다. 옛 화면 정리(파일 이동·삭제)는 P2에서 한다. S10~S17도 숨기지 않는다(이미 대시보드·설정으로 정리됐고 S16·S17은 A09·A11의 원형).
+
+## D269 사이트 기준 주소는 설정 한 곳 · 옛 운영 주소를 코드에 두지 않음 (A01 C-1)
+
+**상태: 확정(2026-11-30, A01 지시)**
+
+**내용**: 서버·MCP는 `PUBLIC_SITE_URL`(api/_lib/origin.ts `getPublicOrigin`), 브라우저는 `VITE_PUBLIC_SITE_URL`(src/config/site.ts `getSiteUrl`)만 읽는다(옛 이름 `PUBLIC_ORIGIN`·`VITE_PUBLIC_ORIGIN`은 읽지 않음).
+값이 없으면 서버는 `VERCEL_PROJECT_PRODUCTION_URL`·`VERCEL_URL`(미리보기) → `http://localhost:<개발 포트>`(D270), 브라우저는 지금 창의 origin이다. **원본 운영 주소로 대체하지 않는다.**
+`src/`·`api/`·`scripts/`에 원본 운영 주소 문자열이 있으면 `tests/pivot/no-legacy-host.test.ts`가 실패한다. 예외는 원본 관문·공개 기록을 설명하는 문서 생성기가 함께 쓰는
+상수 파일 하나(`scripts/review/legacyProject.ts`)뿐이다. MCP 조건 링크 앞부분이 바뀌므로 `bundleVersion`도 바뀐다.
+
+## D270 로컬 포트를 원본과 다르게 (A01 C-3)
+
+**상태: 확정(2026-11-30, A01 지시)**
+
+**내용**: 원본과 복제본을 같은 PC에서 같은 포트로 띄우면 브라우저 저장소(`propedia-analysis-v1`)를 같이 써서, 복제본이 저장 버전을 올리면 원본 데모 저장값이 깨질 수 있다.
+그래서 모든 로컬 포트를 원본 + 10으로 둔다: Vite 개발 서버 5173 → **5183**, 미리보기 4173 → **4183**, 화면 검사 미리보기 4180~4189 → **4190~4199**(+ 운영 캡처 같은 범위), MCP 로컬 주소 4173 → 4183.
+값은 `api/_lib/ports.ts` 한 곳(vite.config·scripts·서버 기본 주소가 읽음, src/는 쓰지 않음), 개발·미리보기 서버는 `strictPort: true`. 저장소 키 `propedia-analysis-v1`은 이번에 바꾸지 않는다(A02에서 정함).

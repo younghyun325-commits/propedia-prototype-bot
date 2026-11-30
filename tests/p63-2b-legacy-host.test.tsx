@@ -2,9 +2,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { DEFAULT_PUBLIC_ORIGIN } from '../api/_lib/origin';
 import {
-  CANONICAL_ORIGIN_DEFAULT,
   LEGACY_HOSTS,
   LEGACY_NOTICE_TEXT,
   applyHostMeta,
@@ -15,7 +13,8 @@ import {
 } from '../src/lib/hostMeta';
 import LegacyHostNotice from '../src/components/LegacyHostNotice';
 
-const C = CANONICAL_ORIGIN_DEFAULT;
+// A01 D269: 원본 운영 주소 기본값(CANONICAL_ORIGIN_DEFAULT)을 없앴다 — 기준 주소는 VITE_PUBLIC_SITE_URL(여기서는 가상 사이트 주소), 없으면 지금 창의 origin
+const C = 'https://site.example';
 const CASES: { host: string; legacy: boolean }[] = [
   { host: 'propedia-prototype-mcp.vercel.app', legacy: false },
   { host: 'propedia-prototype-front.vercel.app', legacy: true },
@@ -27,14 +26,11 @@ const CASES: { host: string; legacy: boolean }[] = [
 ];
 
 describe('P63-2b 기준 주소', () => {
-  it('앱 기본값 = 서버 DEFAULT_PUBLIC_ORIGIN', () => {
-    expect(CANONICAL_ORIGIN_DEFAULT).toBe(DEFAULT_PUBLIC_ORIGIN);
-  });
-  it('VITE_PUBLIC_ORIGIN이 있으면 그 값(끝 / 제거), 형식이 틀리면 기본값', () => {
+  it('VITE_PUBLIC_SITE_URL이 있으면 그 값(끝 / 제거), 형식이 틀리거나 없으면 지금 창의 origin(원본 운영 주소 아님)', () => {
     expect(canonicalOrigin('https://a.example/')).toBe('https://a.example');
-    expect(canonicalOrigin('')).toBe(C);
-    expect(canonicalOrigin('nope')).toBe(C);
-    expect(canonicalOrigin(undefined)).toBe(C);
+    expect(canonicalOrigin('')).toBe(window.location.origin);
+    expect(canonicalOrigin('nope')).toBe(window.location.origin);
+    expect(canonicalOrigin(undefined)).toBe(window.location.origin);
   });
   it('옛 주소 목록 2개, 기준 주소는 목록에 없음', () => {
     expect(LEGACY_HOSTS).toHaveLength(2);
@@ -97,7 +93,8 @@ describe('P63-2b 안내 줄', () => {
       expect(el).not.toBeNull();
       expect(el!.textContent).toContain(LEGACY_NOTICE_TEXT);
       const a = screen.getByTestId('legacy-host-link') as HTMLAnchorElement;
-      expect(a.getAttribute('href')).toBe(`${C}/?d=1168010600`);
+      // A01 D269: 컴포넌트는 설정된 사이트 주소(없으면 지금 창의 origin)를 기준으로 한다
+      expect(a.getAttribute('href')).toBe(`${canonicalOrigin()}/?d=1168010600`);
       expect(a.getAttribute('target')).toBeNull();
     });
   }

@@ -41,7 +41,8 @@ describe('P25 D release-gates.yaml preview_waivable', () => {
   const gates = readGates();
   it('모든 관문에 preview_waivable, H-07·H-08·H-12·H-13만 false(GATES.md), waived_preview는 보류 가능 관문만(P26부터 결정 반영)', () => {
     expect(gates.every((g) => typeof g.preview_waivable === 'boolean')).toBe(true);
-    expect(gates.filter((g) => !g.preview_waivable).map((g) => g.id)).toEqual(['H-07', 'H-08', 'H-12', 'H-13']);
+    // A01: H-62(원칙 1 개정 승인)는 미리보기에서도 보류 불가
+    expect(gates.filter((g) => !g.preview_waivable).map((g) => g.id)).toEqual(['H-07', 'H-08', 'H-12', 'H-13', 'H-62']);
     expect(gates.filter((g) => g.status === 'waived_preview' && !g.preview_waivable)).toEqual([]);
   });
   it('GATES.md에 열린 관문마다 칸이 있다', () => {
@@ -152,7 +153,8 @@ describe('P25 D 판정 조합', () => {
     // P58 3-7: H-60은 SOURCE.json verified 전까지 막는다(조건 land_price_source_verified를 여기서 주지 않음)
     // P60-2: H-61은 계획 모형이 모두 확인(confirmed)되기 전까지 막는다(조건 massing_confirmed를 여기서 주지 않음)
     // P63-2d D264: 막던 관문 7개(H-07·H-12·H-52·H-53·H-57·H-60·H-61)는 영현 일괄 승인으로 confirmed → 미리보기에서 막는 관문 0
-    expect(blocked).toEqual([]);
+    // A01(D267): 새 제품 관문 H-62(원칙 1 개정, 보류 불가)·H-63(새 배포 환경, 보류 가능·아직 open)이 열려 있어 이 둘만 막는다(배포하지 않는 것이 맞는 상태)
+    expect(blocked).toEqual(['H-62', 'H-63']);
     for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61'])
       expect(gates.find((g) => g.id === id)).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
     // P34 F-1 → P42h-2: 건축물대장·GIS 건물 자료는 영현 결정으로 confirmed(2026-11-23) — 미리보기도 막지 않는다

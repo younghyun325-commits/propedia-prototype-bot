@@ -6,7 +6,7 @@
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
+import { getPublicOrigin } from '../../api/_lib/origin';
 import { REVIEW_MODES } from './runner';
 
 /** 장면 이름 → 화면 검사 절(REVIEW_ONLY). 'p55-panel-remote' → 'p55' */
@@ -31,7 +31,7 @@ function main(): void {
   };
   const scene = get('--scene');
   if (!scene) throw new Error('사용법: npm run capture:prod -- --scene <장면 이름> [--base-url <주소>]');
-  const base = get('--base-url') ?? DEFAULT_PUBLIC_ORIGIN;
+  const base = get('--base-url') ?? getPublicOrigin('link');
   const file = sceneFile(scene);
   const mode = modeOfScene(file);
   console.log(`capture:prod ${file} ← ${base} (화면 검사 절 ${mode})`);

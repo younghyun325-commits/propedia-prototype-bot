@@ -37,7 +37,7 @@ export interface VworldEnvStatus {
 const trimOrigin = (v: string) => v.trim().replace(/\/+$/, '');
 export function vworldEnvStatus(env: Record<string, string | undefined>): VworldEnvStatus {
   const dom = cleanEnv(env.VWORLD_DOMAIN);
-  const pub = cleanEnv(env.PUBLIC_ORIGIN);
+  const pub = cleanEnv(env.PUBLIC_SITE_URL);
   const wmts = cleanEnv(env.VWORLD_WMTS_KEY);
   const api = cleanEnv(env.VWORLD_API_KEY);
   return {

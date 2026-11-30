@@ -180,7 +180,7 @@ export function allowedAppOrigin(
 ): boolean {
   if (!origin) return true; // 같은 출처 요청(Origin 머리 없음)
   // P42f: 운영 주소 = getPublicOrigin('link'), 이 배포 주소(VERCEL_URL)도 같은 앱이라 받는다
-  const prod = getPublicOrigin('link', { PUBLIC_ORIGIN: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const prod = getPublicOrigin('link', { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
   const here = normalizeOrigin(deps.vercelUrl);
   const list =
     deps.allowedOrigins && deps.allowedOrigins.length ? deps.allowedOrigins.map((x) => x.trim().replace(/\/+$/, '')) : here ? [prod, here] : [prod];

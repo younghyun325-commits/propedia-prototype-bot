@@ -1,5 +1,5 @@
 {
-  "name": "propedia-prototype-front",
+  "name": "propedia-prototype-bot",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -16,6 +16,7 @@
     "check:secrets": "tsx scripts/check-dist-secrets.ts",
     "check:dist": "tsx scripts/check-dist.ts",
     "check:release": "tsx scripts/check-release.ts",
+    "deploy:guard": "tsx scripts/guard/deployGate.ts",
     "predev": "npm run build:rules && npm run build:pnu-overrides && npm run build:regulations && npm run build:gosi-plain && npm run build:points && npm run build:station && npm run build:persona-rules && npm run build:floorplans && npm run build:land-price",
     "dev": "vite",
     "prebuild": "npm run build:rules && npm run build:pnu-overrides && npm run build:regulations && npm run build:gosi-plain && npm run build:points && npm run build:station && npm run build:persona-rules && npm run build:floorplans && npm run build:land-price",

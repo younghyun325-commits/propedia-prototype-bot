@@ -4,12 +4,10 @@
  *  - 접속한 주소가 기준 주소와 다르고 **알려진 옛 주소 목록**에 있을 때만: <meta name="robots" content="noindex"> + 맨 위 안내 한 줄.
  *  - 자동 이동(리디렉션)은 하지 않는다(옛 주소에 연결된 MCP 사용자가 있을 수 있음 — 영현 결정).
  *  - 미리보기(*-git-*.vercel.app 등)·localhost는 목록에 없으니 안내·noindex가 없다.
- * 기준 주소는 VITE_PUBLIC_ORIGIN(비밀 값 아님) → 없으면 CANONICAL_ORIGIN_DEFAULT(= api/_lib/origin DEFAULT_PUBLIC_ORIGIN, 테스트가 같게 고정).
- * 옛 주소 프로젝트에는 VITE_PUBLIC_ORIGIN이 없어도 기본값이 운영 주소라 맞다.
+ * 기준 주소는 A01부터(D269) 사이트 주소 한 곳(src/config/site.ts getSiteUrl — VITE_PUBLIC_SITE_URL → 지금 창의 origin).
+ * 원본 운영 주소를 기본값으로 두지 않는다(옛 상수 CANONICAL_ORIGIN_DEFAULT 없앰). 설정이 없으면 canonical은 지금 주소 자신이다.
  */
-
-/** api/_lib/origin.ts DEFAULT_PUBLIC_ORIGIN과 같은 값(src는 api/_lib를 가져오지 않는다 — P14). */
-export const CANONICAL_ORIGIN_DEFAULT = 'https://propedia-prototype-mcp.vercel.app';
+import { cleanSiteUrl, getSiteUrl } from '../config/site';
 
 /** 같은 앱을 내보내는 옛 Vercel 주소(호스트 이름). 늘리려면 여기 한 곳. */
 export const LEGACY_HOSTS: readonly string[] = [
@@ -20,9 +18,8 @@ export const LEGACY_HOSTS: readonly string[] = [
 export const LEGACY_NOTICE_TEXT = '이 주소는 예전 주소예요. 새 주소에서 최신 정보를 보세요.';
 export const LEGACY_NOTICE_LINK = '새 주소로 가기';
 
-export function canonicalOrigin(env: string | undefined = import.meta.env?.VITE_PUBLIC_ORIGIN as string | undefined): string {
-  const s = (env ?? '').trim().replace(/\/+$/, '');
-  return /^https?:\/\//i.test(s) ? s : CANONICAL_ORIGIN_DEFAULT;
+export function canonicalOrigin(env: string | undefined = import.meta.env?.VITE_PUBLIC_SITE_URL as string | undefined): string {
+  return cleanSiteUrl(env) ?? getSiteUrl(undefined);
 }
 
 function hostOf(origin: string): string {
