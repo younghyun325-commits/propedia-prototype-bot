@@ -6,12 +6,12 @@
 
 | 상태 | 폭 | 글자 | 값 | 가로 넘침 | 문제 |
 |---|---:|---:|---|---|---|
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
-| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 198자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 1280 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.125 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
+| 은마 좋은 점·아쉬운 점·계획대로 되면 | 900 | 1.25 | pros-cons 113자 · plan-outlook 105자 · 카드 interest-flow 195자 | 없음 | - |
 | 레벤투스 이전 단지 기록 | 1280 | 1 | - | 없음 | - |
 | 레벤투스: 계획대로 되면 섹션 있음(P61-2 도곡개포한신 1km 안) | 1280 | 1 | - | 없음 | - |
 | 조건 없음 안내 | 1280 | 1 | - | 없음 | - |
