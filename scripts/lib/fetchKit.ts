@@ -81,9 +81,6 @@ export function argValue(argv: readonly string[], k: string): string | null {
 
 /** 공공데이터포털 응답(JSON·XML 글) → 분류. `isEmpty`는 정상 응답의 항목이 0개인지(서비스마다 모양이 달라 호출 쪽이 준다). */
 export function classifyDataGoKr(httpStatus: number, body: string, isEmpty?: (body: string) => boolean): Classified {
-  if (httpStatus === 429) return { cls: 'too_fast', code: '429' };
-  if (httpStatus === 401 || httpStatus === 403) return { cls: 'auth', code: String(httpStatus) };
-  if (httpStatus >= 500) return { cls: 'transient', code: String(httpStatus) };
   const code =
     body.match(/<returnReasonCode>\s*(\d+)\s*</)?.[1] ??
     body.match(/<resultCode>\s*(\d+)\s*</)?.[1] ??
@@ -91,8 +88,17 @@ export function classifyDataGoKr(httpStatus: number, body: string, isEmpty?: (bo
     body.match(/"resultCode"\s*:\s*"?(\d+)/)?.[1] ??
     null;
   const message =
-    body.match(/<returnAuthMsg>([^<]*)</)?.[1] ?? body.match(/<resultMsg>([^<]*)</)?.[1] ?? body.match(/"resultMsg"\s*:\s*"([^"]*)"/)?.[1] ?? undefined;
-  if (httpStatus >= 400) return { cls: 'transient', code: code ?? String(httpStatus), message };
+    body.match(/<returnAuthMsg>([^<]*)</)?.[1] ??
+    body.match(/<resultMsg>([^<]*)</)?.[1] ??
+    body.match(/"returnAuthMsg"\s*:\s*"([^"]*)"/)?.[1] ??
+    body.match(/"resultMsg"\s*:\s*"([^"]*)"/)?.[1] ??
+    undefined;
+  if (httpStatus === 429) return { cls: 'too_fast', code: '429', message };
+  // HTTP 401·403: 본문 코드가 있으면 그 코드(예: 30 등록되지 않은 서비스키)를 남긴다
+  if (httpStatus === 401 || httpStatus === 403) return { cls: code === '22' ? 'daily_limit' : 'auth', code: code ?? String(httpStatus), message };
+  if (httpStatus >= 500) return { cls: 'transient', code: code ?? String(httpStatus), message };
+  // 그 밖 4xx: 본문 코드가 없으면 잠깐 실패로, 있으면 아래 코드 분류(예: 400 + 12 없는 서비스)
+  if (httpStatus >= 400 && code === null) return { cls: 'transient', code: String(httpStatus), message };
   if (code !== null && code !== '00' && code !== '000') {
     const c = code.padStart(2, '0');
     if (c === '03') return { cls: 'empty', code: c, message };

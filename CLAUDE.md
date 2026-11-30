@@ -2598,3 +2598,7 @@ complex-master gzip 83.4KB, 사실 파일 931개 11.2MB·평균 12.3KB). 지시�
 **A03b-1 완료**(커밋 해시는 git log "A03b-1", 다음은 A03b-2): D284~D286·D288 확정, H-64 확인(commute-hubs.yaml confirmed)·H-65 확인(관리비 3종·특일 정보 승인)·H-66·H-67 메모, docs/pivot/DISPLAY_RULES.md,
 fetch 공통 장치 `scripts/lib/fetchKit.ts`(D292 — fetch-kapt도 사용), 공휴일 `fetch:holidays`·`build:holidays`·영업시간 `src/engine/calls/hours.ts`. **특일 정보·관리비 공용·개별은 지금 키로 코드 30(등록되지 않은 서비스키)** —
 승인이 키에 아직 반영되지 않아 공휴일 목록은 `status: not_fetched` 자리(짐작해 넣지 않음, loadHolidaySet은 오류), docs/data/HOLIDAY_API.md.
+**A03b-2 완료**(A03b-1 = 481d253, 다음은 A03b-3): 관리비 3종 조사(docs/data/KAPT_FEE_API.md — 오퍼레이션 31개: 공용 17·개별 10·장기수선 4, 경로는 코드 30/12 차이로 26개 확인, 응답 칸 이름·단위·하루 한도는 확인 못 함),
+**세 서비스 모두 정상 응답 0(공용·개별 코드 30, 장기수선 경로 못 찾음)이라 본 수집 안 함**. 받을 준비만: `fetch:kapt-fees`(scripts/complexes/kaptFeeOps.ts, 12개월이면 84,444건 > 5만 → 최근 3개월),
+`build:kapt-fees` → data-src/derived/kapt-fees.json(status not_fetched, 관리비 부과 면적 kaptMarea — 마스터 K-apt 227곳 중 6곳 빈 값), 사실 `fee.*`(src/engine/facts/fees.ts, 모두 unknown reason not_fetched·not_kapt),
+마스터 요약 fee_per_m2·fee_ltrf_rate·fee_as_of, `report:fees` → docs/data/FEE_DISTRIBUTION.md(값 0곳 — 기준 후보 못 냄), data-src/listup-conditions.yaml(threshold null).

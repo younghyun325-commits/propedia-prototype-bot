@@ -22,6 +22,14 @@ export interface MasterSummary {
   regulation_ids: string[];
   /** 공동주택 공시가격 자료가 있는지(지금 받지 않아 모두 false — H-67) */
   pub_price: boolean;
+  /** A03b 관리비: ㎡당 월 공용관리비(원, 사실 fee.per_m2 — unknown이면 null) */
+  fee_per_m2: number | null;
+  /** 장기수선충당금 적립요율(%, fee.ltrf.rate) */
+  fee_ltrf_rate: number | null;
+  /** 관리비 기준 월(YYYY-MM, fee.as_of) */
+  fee_as_of: string | null;
+  /** 값이 partial(6~11개월)·stale(4개월 넘게 지남)일 때만 */
+  fee_status?: 'partial' | 'stale';
 }
 
 export interface MasterRow {

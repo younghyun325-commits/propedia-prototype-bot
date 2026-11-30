@@ -21,6 +21,21 @@ export function jibunOfPnu(pnu: string | null | undefined): string | null {
 }
 
 /** 사실 묶음 → 마스터 요약 칸(값을 그대로 옮김) */
+/** A03b F-5 관리비 요약 3칸(+ partial·stale이면 fee_status) — 사실 값을 그대로 옮김 */
+export function feeSummaryOf(f: ComplexFactsFile): Pick<MasterSummary, 'fee_per_m2' | 'fee_ltrf_rate' | 'fee_as_of' | 'fee_status'> {
+  const pm = factOf(f, 'fee.per_m2');
+  const rate = factOf(f, 'fee.ltrf.rate');
+  const asOf = factOf(f, 'fee.as_of');
+  const num = (x: typeof pm) => (x && x.status !== 'unknown' && typeof x.value === 'number' ? x.value : null);
+  const st = pm?.status === 'partial' || pm?.status === 'stale' ? pm.status : asOf?.status === 'stale' ? 'stale' : null;
+  return {
+    fee_per_m2: num(pm),
+    fee_ltrf_rate: num(rate),
+    fee_as_of: asOf && typeof asOf.value === 'string' ? asOf.value : null,
+    ...(st ? { fee_status: st } : {}),
+  };
+}
+
 export function summaryOf(f: ComplexFactsFile): MasterSummary {
   const est: MasterSummary['est'] = {};
   for (const x of f.facts) {
@@ -44,6 +59,7 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     redevelopment: inside ? 'notice' : coverage === 'in' ? 'none' : coverage === 'out' ? 'out' : null,
     regulation_ids: f.facts.filter((x) => x.id.startsWith('reg.') && x.value === true).map((x) => x.id.slice(4)),
     pub_price: f.facts.some((x) => x.id.startsWith('pub_price.') && x.value !== null),
+    ...feeSummaryOf(f),
   };
 }
 

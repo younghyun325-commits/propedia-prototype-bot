@@ -25,6 +25,7 @@ import { planOutlook, type PlanOutlookItem } from '../../domain/planOutlook';
 import { toUrlId } from '../../domain/complexId';
 import type { ComplexFactsFile, Fact, FactStatus, FactValue } from './types';
 import { basicRecord, landPriceLatest, landPriceRecord, mediaRecord, planMassingRecords, transitRecord } from './records';
+import { buildFeeFacts, type FeeMonth, type FeeUnitMode } from './fees';
 
 /** 통근 시간 행렬(public/data/gangnam/commute.json — scripts/commute/build-matrix). 경로 API 결과가 없으면 칸이 null */
 export interface CommuteFile {
@@ -51,6 +52,16 @@ export interface KaptDetailLite {
   complexes: Record<string, { parking_total: number | null }>;
 }
 
+/** 관리비 요약(data-src/derived/kapt-fees.json — build:kapt-fees, A03b) */
+export interface KaptFeesLite {
+  status: 'not_fetched' | 'not_parsed' | 'ok';
+  unit_mode: FeeUnitMode;
+  source: string;
+  months: { from: string | null; to: string | null };
+  complexes: Record<string, FeeMonth[]>;
+  area_m2: Record<string, number | null>;
+}
+
 export interface FactInputs {
   complexes: ComplexesFile;
   officetels: OfficetelComplexesFile | null;
@@ -75,6 +86,8 @@ export interface FactInputs {
   kaptDetail: KaptDetailLite | null;
   commute: CommuteFile | null;
   pubPrice: PubPriceFile | null;
+  /** A03b 관리비(없으면 모든 fee 사실 unknown, reason not_fetched) */
+  fees?: KaptFeesLite | null;
 }
 
 /** 평형대 코드 → 사실 id 자리(40+ → 40p) */
@@ -153,6 +166,7 @@ export function dataAsOf(d: FactInputs) {
     regulations: d.regulations ? (d.regulations.regulations.map((r) => r.asOf).sort().at(-1) ?? null) : null,
     land_price: d.landPrice?.source.fetched_on ?? null,
     future: d.future ? (d.future.projects.map((p) => p.as_of).sort().at(-1) ?? null) : null,
+    fees: d.fees?.months.to ? `${d.fees.months.to.slice(0, 4)}-${d.fees.months.to.slice(4, 6)}` : null,
   };
   return asOf;
 }
@@ -177,6 +191,7 @@ export const DATA_KEYS = [
   'regulations',
   'land_price',
   'future',
+  'fees',
 ] as const;
 export type DataKey = (typeof DATA_KEYS)[number];
 
@@ -218,6 +233,43 @@ class FactList {
     const st: FactStatus = status ?? (v === null ? 'unknown' : 'ok');
     this.facts.push({ id, value: v, unit, source, as_of: asOf, status: v === null && st !== 'unverified' ? 'unknown' : st, ...(ruleId ? { rule_id: ruleId } : {}) });
   }
+  /** 다른 순수 함수(fees.ts 등)가 만든 사실을 그대로 */
+  add(fs: readonly Fact[]): void {
+    this.facts.push(...fs);
+  }
+}
+
+/** 관리비 사실 입력(단지 하나) — K-apt 코드가 없거나 자료가 없으면 그 까닭 */
+function feeInputOf(apt: { kapt_code: string | null; households: number | null } | null, d: FactInputs, today: string) {
+  const code = apt?.kapt_code ?? null;
+  const f = d.fees ?? null;
+  const missingReason = !code ? 'not_kapt' : !f || f.status === 'not_fetched' ? 'not_fetched' : f.status === 'not_parsed' ? 'not_parsed' : 'no_data';
+  return {
+    months: code && f?.status === 'ok' ? (f.complexes[code] ?? []) : [],
+    householdCount: apt?.households ?? null,
+    feeAreaM2: code ? (f?.area_m2[code] ?? null) : null,
+    unitMode: f?.unit_mode ?? ('unknown' as FeeUnitMode),
+    today,
+    missingReason,
+    ...(f ? { source: `${f.source}(data-src/derived/kapt-fees.json)` } : {}),
+  };
+}
+
+const feeMedianCache = new WeakMap<object, number | null>();
+/** 강남구 ㎡당 관리비 중앙값(이상치 표시용 — 같은 함수로 모든 단지를 한 번 계산) */
+export function feePerM2MedianOf(d: FactInputs, today: string): number | null {
+  if (!d.fees || d.fees.status !== 'ok') return null;
+  const hit = feeMedianCache.get(d.fees);
+  if (hit !== undefined) return hit;
+  const xs: number[] = [];
+  for (const c of d.complexes.complexes) {
+    const v = buildFeeFacts({ ...feeInputOf(c, d, today), perM2Median: null }).find((x) => x.id === 'fee.per_m2')?.value;
+    if (typeof v === 'number' && v > 0) xs.push(v);
+  }
+  xs.sort((a, b) => a - b);
+  const med = xs.length ? (xs.length % 2 ? xs[(xs.length - 1) / 2]! : (xs[xs.length / 2 - 1]! + xs[xs.length / 2]!) / 2) : null;
+  feeMedianCache.set(d.fees, med);
+  return med;
 }
 
 /** 단지 한 곳의 사실 묶음. 모르는 단지 id면 null */
@@ -244,7 +296,9 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('complex.center', pt ? { lat: pt.lat, lng: pt.lng, basis: pt.source } : null, 'WGS84', SRC.points, asOf.points);
   const areaRows = d.areas?.complexes[cxId]?.areas ?? null;
   L.push('complex.area_types_m2', areaRows && areaRows.length ? areaRows.map((a) => a.m2) : null, '㎡', SRC.areas, asOf.areas);
-  L.push('fee.per_m2', null, '원/㎡', SRC.kaptFee, null);
+  // 관리비(A03b — fees.ts 한 곳, 오늘 = 입력 자료 기준일 중 가장 늦은 날이라 같은 입력이면 같은 결과)
+  const today = builtAtOf(asOf);
+  L.add(buildFeeFacts({ ...feeInputOf(apt ? { kapt_code: apt.kapt_code ?? null, households: apt.households ?? null } : null, d, today), perM2Median: feePerM2MedianOf(d, today) }).map((x) => (x.status === 'unknown' && !d.fees ? { ...x, source: SRC.kaptFee } : x)));
 
   // ── 시세 추정·실거래·전월세(평형대별) ──
   const estRows = isApt ? (d.estimates?.rows ?? []).filter((r) => r.complex_id === cxId) : (d.officetelEstimates?.rows ?? []).filter((r) => r.complex_id === cxId);

@@ -14,7 +14,8 @@ export const FactIdDefSchema = z.strictObject({
   meaning: z.string().min(1),
   unit: z.string().min(1),
   source: z.string().min(1),
-  money: z.boolean(),
+  /** true = 금액(MCP에 넣지 않음) · complex_public = 단지 공개 금액(관리비, D290) · false */
+  money: z.union([z.boolean(), z.literal('complex_public')]),
 });
 export type FactIdDef = z.infer<typeof FactIdDefSchema>;
 
@@ -26,6 +27,8 @@ export const PLACEHOLDERS: Record<string, string> = {
   project: '[a-z0-9-]+',
   reg: '[a-z-]+',
   rule: '[a-z0-9_.]+',
+  fee_common: '(?:labor|taxdue|vehicle|etc|office|clothing|training|cleaning|guard|disinfection|elevator|homenet|repairs|facility|safety|disaster|consign)',
+  fee_individual: '(?:heating|hot_water|gas|electricity|water|waste|rep_meeting|insurance|election|septic)',
 };
 
 export function patternOf(id: string): RegExp {
@@ -43,8 +46,15 @@ export function defOf(id: string, defs: readonly FactIdDef[]): FactIdDef | null 
   return defs.find((d) => patternOf(d.id).test(id)) ?? null;
 }
 
+/** 금액 사실인지(개인 돈·시세 true와 단지 공개 금액 complex_public 둘 다) — 모르는 id는 금액으로 본다 */
 export function isMoneyFact(id: string, defs: readonly FactIdDef[]): boolean {
-  return defOf(id, defs)?.money ?? true;
+  const m = defOf(id, defs)?.money ?? true;
+  return m !== false;
+}
+/** 금액 종류: 'private'(MCP에 넣지 않음) · 'complex_public'(단지 공개 금액) · null(금액 아님) */
+export function moneyKindOf(id: string, defs: readonly FactIdDef[]): 'private' | 'complex_public' | null {
+  const m = defOf(id, defs)?.money ?? true;
+  return m === 'complex_public' ? 'complex_public' : m ? 'private' : null;
 }
 
 export function factProblems(f: ComplexFactsFile, defs: readonly FactIdDef[]): string[] {

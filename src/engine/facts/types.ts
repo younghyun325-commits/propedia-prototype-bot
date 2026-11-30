@@ -3,9 +3,12 @@
  * 모두 이 폴더의 함수에서 나온다(사실 묶음은 한 곳에서 만든다). 순수 함수만(React·fetch·Date 없음).
  */
 
-/** ok 값 있음 · unknown 자료 없음(value null) · unverified 규칙 원문 확인 전 · stale 기준일이 오래됨 */
-export type FactStatus = 'ok' | 'unknown' | 'unverified' | 'stale';
-export const FACT_STATUSES: readonly FactStatus[] = ['ok', 'unknown', 'unverified', 'stale'];
+/**
+ * ok 값 있음 · unknown 자료 없음(value null) · unverified 규칙 원문 확인 전 · stale 기준일이 오래됨
+ * · partial 일부 기간만으로 만든 값(A03b 관리비 6~11개월) · sample 시험 표본(화면·리스트에 쓰지 않음, A03b 통근)
+ */
+export type FactStatus = 'ok' | 'unknown' | 'unverified' | 'stale' | 'partial' | 'sample';
+export const FACT_STATUSES: readonly FactStatus[] = ['ok', 'unknown', 'unverified', 'stale', 'partial', 'sample'];
 
 export type FactValue = string | number | boolean | null | readonly FactValue[] | { readonly [k: string]: FactValue };
 
@@ -22,6 +25,10 @@ export interface Fact {
   status: FactStatus;
   /** 규칙·규제 사실이면 그 규칙 id */
   rule_id?: string;
+  /** unknown(또는 partial)인 까닭 코드(A03b — 예: no_data·too_few_months·not_fetched) */
+  reason?: string;
+  /** 값은 그대로 두고 붙이는 표시(A03b — 예: outlier) */
+  flags?: string[];
 }
 
 export interface ComplexFactsFile {

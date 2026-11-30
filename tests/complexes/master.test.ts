@@ -78,7 +78,7 @@ const row = (id: string, extra: Partial<MasterRow> = {}): MasterRow => ({
   area_types_m2: null,
   trade_keys: { apt_seqs: [], bjd_jibun: [] },
   area_source: null,
-  summary: { est: null, station: null, academy_r1km: null, school: null, redevelopment: null, regulation_ids: [], pub_price: false },
+  summary: { est: null, station: null, academy_r1km: null, school: null, redevelopment: null, regulation_ids: [], pub_price: false, fee_per_m2: null, fee_ltrf_rate: null, fee_as_of: null },
   ...extra,
 });
 const fileOf = (rows: MasterRow[]): ComplexMasterFile => ({ version: 1, note: '', built_at: '2026-11-30', data_as_of: {}, counts: { apt: rows.length, officetel: 0, retired: 0 }, complexes: rows });

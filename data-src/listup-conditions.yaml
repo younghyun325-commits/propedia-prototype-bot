@@ -1,0 +1,6 @@
+# A03b F-6 리스트업 조건(A04 리스트업 엔진이 읽음). 기준값은 영현 님이 정한다 — 비어 있으면 그 조건을 쓰지 않는다(짐작한 값을 넣지 않음).
+conditions:
+  fee_per_m2_max:
+    threshold: null   # 영현 님이 docs/data/FEE_DISTRIBUTION.md를 보고 정함(A04 전)
+    unit: 원/㎡·월
+    source_fact: fee.per_m2
