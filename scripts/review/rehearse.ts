@@ -102,7 +102,7 @@ function main(): void {
     '',
     `1. 지금 운영 커밋 ${build}. 되돌릴 커밋은 바로 앞 운영 커밋(아래 "이전 운영 커밋") — \`git log --oneline origin/main\`으로 확인.`,
     '2. **영현이 직접**: Vercel 프로젝트 `propedia-prototype-mcp` → Deployments → 이전 운영 커밋의 배포 → "Promote to Production"(또는 "Instant Rollback"). 저장소는 고치지 않아도 된다.',
-    '3. 확인: `curl -sI ' + PROD + '/api/wms?layer=x`의 `x-propedia-build`가 그 커밋인지, `npm run mcp:check-remote -- ' + PROD + '`·`npm run basemap:check -- ' + PROD + '` 통과, bundleVersion이 그 커밋의 묶음(`git show <커밋>:api/_lib/mcpBundle.js`의 `inputs-sha256` 앞 12자리)과 같은지.',
+    '3. 확인: `curl -s -D - -o /dev/null "' + PROD + '/api/wms?layer=x"`(GET — HEAD는 405라 이 헤더가 없음)의 `x-propedia-build`가 그 커밋인지, `npm run mcp:check-remote -- ' + PROD + '`·`npm run basemap:check -- ' + PROD + '` 통과, bundleVersion이 그 커밋의 묶음(`git show <커밋>:api/_lib/mcpBundle.js`의 `inputs-sha256` 앞 12자리)과 같은지.',
     '4. 저장소까지 되돌릴 때(영현 지시가 있을 때만): 되돌릴 커밋을 `git revert`로 새 커밋을 만들어 `v3-mcp` → `main` fast-forward push(force push 금지).',
     '5. 되돌린 뒤에는 같은 커밋이 다시 운영으로 가지 않게, 고친 커밋을 push하기 전까지 `main`에 새 push를 하지 않는다(push마다 운영 배포).',
     '',

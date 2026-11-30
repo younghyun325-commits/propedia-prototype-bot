@@ -13,6 +13,18 @@
 | 브이월드 키 만료 | 공개 뒤 1주 · **2027-04-17**(만료 30일 전) | **영현이 직접**: 인증키 관리 화면의 만료일. 지금 운영 키(영현 캡처 2026-11-29): **개발키**, 발급 2026-11-17, **만료 2027-05-17**, 연장 신청 0/3, 일일 제한 무제한 표시, 서비스 URL `https://propedia-prototype-mcp.vercel.app` | 만료일까지 30일 넘게 남음 | **2027-04-17까지 연장 신청 또는 운영키 전환**(운영키로 바꾸면 Vercel 환경 변수 → 다시 배포 → `basemap:check`). 만료되면 배경 지도·WMS·필지 조회가 한꺼번에 멈춘다. 운영키 조건은 공식 안내에서 찾지 못함([VWORLD_KEY.md](VWORLD_KEY.md)) |
 | 오류 기록 | 1일 · 1주 | **영현이 직접**: Vercel 프로젝트 `propedia-prototype-mcp` → Logs(함수 `api/wms`·`api/parcel-at`·`api/mcp`·`api/connect/*`). 로그에는 사유 한 줄만 있다(키·좌표 없음) | 5xx가 드묾(브이월드 일시 오류의 502 몇 건은 정상) | 같은 사유가 계속되면 그 사유 이름(예: `incorrect_key`, `timeout`)을 Claude에게 |
 | 응답 시간 | 1시간 · 1일 | `mcp:check-remote` 표의 시간, `curl -s -o /dev/null -w "%{time_total}\n" https://propedia-prototype-mcp.vercel.app/` 3번 | 첫 화면 문서 1초 안팎, mcp:check-remote 전체 가운데값 약 5초(P53~P54 측정 4.3~5.9초) | 두 배 넘게 느리면 Vercel 상태 페이지·함수 지역(icn1)부터. 첫 화면 JS 크기는 `npm run size:compare`(공개 커밋 기준) |
-| 배지·문구 | 1일 | 운영에서 은마 카드 '확인 전' 배지·면책 "더 알아보기"·"이 기기에만 저장" 문장이 보이는지(기준 화면 [RELEASE_SCREENS.md](RELEASE_SCREENS.md)) | 기준 화면과 같음 | 다르면 캡처를 [docs/review/ISSUES.md](ISSUES.md)에 적는다 |
+| 배지·문구 | 1일 | 운영에서 면책 "더 알아보기"·"이 기기에만 저장" 문장이 보이는지, 은마 카드에서 **일괄 승인으로 확인된 자료(공시지가·계획 모형·규제·목적별 규칙 문장)의 '확인 전' 배지는 없고** 확인 전 그대로인 규칙(rules.yaml 규제 비율 등)의 배지는 있는지(기준 화면 [RELEASE_SCREENS.md](RELEASE_SCREENS.md) — P63-2 캡처는 승인 전이라 배지 수가 다르다) | 기준 화면과 같음 | 다르면 캡처를 [docs/review/ISSUES.md](ISSUES.md)에 적는다 |
 
 1주 점검이 끝나면 결과를 P64 보고서에 표로 남긴다(측정한 날·명령·결과).
+
+## 공개 뒤 점검 기록(P63-2d)
+
+공개: 2026-11-30 14:47 KST · 운영 커밋 2c3d730 · 배포 `propedia-prototype-8su47awk1` · bundleVersion e31d2cb79e10. 빌드 확인은 GET(`curl -s -D - -o /dev/null "<운영>/api/wms?layer=x"`) — HEAD는 405라 `x-propedia-build`가 없다.
+
+| 언제 | x-propedia-build | basemap:check | mcp:check-remote | CSP 위반(capture:prod p631, 1280·390) | 첫 화면 문서(초, 3번) |
+|---|---|---|---|---|---|
+| 직후(약 15:10) | 2c3d730 | 실패 0(타일·WMS 3/3·거절 3/3·필지 ok, icn1) | 실패 0(count_matching 0·183·240·290 = 로컬, land_price verified true = 로컬) | 0건(단계 2 · 0 · 0) | 0.032 · 0.042 · 0.036 |
+| 30분(15:20) | 2c3d730 | 실패 0 | 실패 0 | 0건(단계 2 · 0 · 0) | 0.033 · 0.032 · 0.030 |
+| 1시간(15:50) | 2c3d730 | 실패 0 | 실패 0 | 0건(단계 2 · 0 · 0) | 0.037 · 0.030 · 0.055 |
+
+되돌리기 조건(RELEASE_RUNBOOK)에 걸린 것 없음 — 되돌리지 않았다. 1일·1주 점검과 브이월드 사용량·Vercel 로그(영현이 직접)는 아직이다(P64).

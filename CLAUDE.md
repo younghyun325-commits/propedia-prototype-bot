@@ -944,6 +944,13 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   운영 프로젝트 환경 변수는 **Production에만** 있고, 배포별·브랜치 주소는 **Vercel 로그인 보호**(302 sso-api)라 미리보기를 자동 검사로 열 수 없다 → 막는 CSP 미리보기 시험(조건 5)은 영현 결정 대기(보호 우회 값 또는 조건 바꾸기, YOUNGHYUN_TODO "막는 CSP 미리보기 시험 방법").
   로컬 보충 `REVIEW_CSP_ENFORCE=1`(화면 검사가 같은 값을 막는 헤더로 붙임 — 미리보기 시험을 대신하지 않음). **브이월드 요청 수**: review:screens 끝 줄 + docs/review/vworld-requests.json(git 제외, 장면별 실제/바꿔 끼움/없음, scripts/review/vworldCount.ts),
   basemap:check 끝 줄(타일 직접 · WMS 서버 함수(CDN 적중 0) · 필지 연속지적도 + 토지 정보 3~5). **첫 화면 기준선** docs/review/first-screen-baseline.json(2f35cdd, `size:compare -- --baseline`·`--write-baseline <커밋>`).
+- (P63-2d, D263~D266, 지시 docs/plan/briefs/P63-2d.md) **영현 일괄 승인(프로토타입, 2026-11-30)**: 관문 H-07·H-12·H-52·H-53·H-57·H-60·H-61 confirmed, note에 "영현 일괄 승인(프로토타입)" — `check:release`가 "일괄 승인으로 닫힌 관문 n개"로 따로 센다(`bulkApprovedGates`, 막지 않음).
+  자료 기록도 함께(용어·고시 원고·용도지역 설명 reviewed, regulations 3건·persona-rules 문장 있는 규칙·type-lenses verified, SOURCE.json verified, 두 모형 confirmed, 도곡 조감도 confirmed). **문장·출처가 없는 규칙은 verified로 바꾸지 않는다**(검사가 막음).
+  키·돈·법적 동의 관문(waived_preview 8개)과 조건부 H-55·H-56은 승인 범위 밖이라 그대로 — 정식 기준 `check:release`는 10/23 열림이고 공개를 막지 않는 기록이다. **승인 뒤 '확인 전' 배지가 사라지는 것이 맞으므로, 배지를 기대하는 화면 검사는 기대값을 자료(SOURCE.json·모형 결과 파일)에서 읽는다.**
+  H-06 서울시 두 레이어는 끈 채로(D266, "이용 조건 때문에 보여 드리지 않아요"). 도곡 모형 카드 "고시(49층·170 m·792세대)보다 낮은 이전 안 기준 모형이에요."(D265, src/features/map/future/preNotice.ts — MCP 묶음 밖). **이번 공개는 보고 전용 CSP**(D263, 막는 CSP는 P64-1: 운영 위반 0을 7일 본 뒤).
+  배경 타일 실패는 react-map-gl `<Map onError>`·`onSourceData`에서 센다(지도를 만들 때부터 — onLoad 안 `map.on('error')`는 load 전 실패를 놓쳤다). 화면 검사 `REVIEW_P632_SCENE`으로 장면 하나만.
+  **공개(2026-11-30 14:47 KST, 운영 2c3d730, 배포 propedia-prototype-8su47awk1, 되돌릴 곳 c96e6a1 · propedia-prototype-a7m2vwk4c)** — 공개 기록은 RELEASE_RUNBOOK "공개 기록", 점검은 POST_RELEASE_CHECK "공개 뒤 점검 기록".
+  **빌드 확인은 GET**(`curl -s -D - -o /dev/null "<운영>/api/wms?layer=x"`) — `/api/wms`는 HEAD에 405로 답해 `x-propedia-build`가 없다.
 
 ## 1-2. 쉬운 말 규칙 (P29, 중학생 기준)
 
@@ -1503,7 +1510,8 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 - **P63-2 면책 문구 넣기 + 계획 보기 중 따라가기 다시 켬 + zod jitless·막는 CSP 준비 + 공개 준비 본작업(기준 화면·되돌리기·공개 뒤 점검·브이월드 키·Vercel 프로젝트·H-06 자료) + 정리** ← 완료(2026-11-29, 결정 D256~D259)
 - **P63-2b 공개 전 마무리: 옛 주소 안내·canonical(D260) + 모바일 900px 미만(D261) + 공개 진행서 + 브이월드 키 기록** ← 완료(2026-11-29, Vercel 로그인 없어 CLI 확인·막는 CSP 미리보기 시험 못 함)
 - **P63-2c 영현 결정 반영(블록이 비어 변경 없음) + Vercel CLI 확인 + 막는 CSP 미리보기 시도(보호로 못 엶) + 브이월드 요청 수 세기 + 첫 화면 기준선 + P60 간헐 실패 원인** ← 완료(2026-11-30, 결정 D262, 공개 대기)
-- 다음: **P63-3 공개**(docs/review/RELEASE_RUNBOOK.md — 막는 관문 0 확인 → `check:release` 운영 통과 → CSP 차단 전환 → 공개 → 공개 뒤 1시간 점검) · P64 공개 뒤 점검(docs/review/POST_RELEASE_CHECK.md)
+- **P63-2d 영현 일괄 승인 반영(관문 7개)·도곡 문구·H-06 끈 채로·배경 타일 실패 세기 고침 + 공개** ← 완료(2026-11-30, 결정 D263~D266, 운영 2c3d730 공개 14:47 KST, 공개 뒤 1시간 점검 통과)
+- 다음: **P64 공개 뒤 점검**(docs/review/POST_RELEASE_CHECK.md 1일·1주) · P64-1 막는 CSP(보고 전용 위반 0을 7일 본 뒤) · P64-2 모바일 누름 칸 44px · P64 후보 나머지(docs/plan/PLAN_v5.3.md)
 - 다음(docs/plan/PLAN_v5.3.md): 한양7차 계획 모형(확정 고시·배치도가 온 뒤, YOUNGHYUN_TODO "다음 단계") · P63 공개 본작업(시작 조건: 막는 관문 0, K1 0건 유지, 면책 문구 반영, 공식 참고 레이어 판단)
 - **P27 이후** main push(영현님 답 뒤)·Vercel 연결(H-07·H-12), CSP 결정, 정식 공개 전 보류 관문 9건, 어린이집·유치원 자료, 참고 WMS, 즐겨찾기 비교표
 
@@ -2490,3 +2498,11 @@ verify 남은 헤드리스 Chrome·미리보기 서버 경고(D259 — 검사 �
 §4: 브이월드 요청 수 — review:screens(scripts/review/vworldCount.ts, docs/review/vworld-requests.json)·basemap:check(타일 1 · WMS 시도·CDN · 필지 + 토지 3~5). 전체 화면 검사 800장면: 브라우저 직접 0 · 서버 함수 0 · 바꿔 끼운 응답(타일 276~311 · WMS 약 11,700 · 필지 11), 실제 부른 장면 0.
 §5: 첫 화면 기준선 docs/review/first-screen-baseline.json(2f35cdd, D262, `size:compare -- --baseline`). §6: P60 묶음만 20번 0/20, 전체 실행에서 1번 재현 → 원인 = 검사 장면이 버튼을 비키려 옮긴 지도 가운데가 논현동으로 넘어가 "지도 따라가기"(0.8초)가 범위를 바꿈(그 동에서는 다른 동 모형을 그리지 않음 — 설계대로), 측정이 따라가기 전·후 어디에 걸리느냐로 갈림 → 따라가기를 기다리고 바뀌면 옮기지 않고 다시 엶(그 뒤 전체 실행 P60 통과).
 새로 드러난 간헐 실패: P63-2 "배경 지도 실패 안내" 1280 흑백(p632 6번 중 2번·전체 1번, 늘 타일 85장) — 원인 확정 못 함, 실패 때 세션 닫힘·배경 소스·안내 요소를 적게 진단만 넣음. verify 3번 통과(206.0·202.7·202.4초 — test 단계가 늘었고, 같은 기기 상태에서 2f35cdd도 154~157초라 코드가 아닌 기기 상태).
+
+**2026-11-30 · P63-2d** — 영현 일괄 승인 반영과 공개. 지시 docs/plan/briefs/P63-2d.md(docs/plan/briefs/P63-3.md는 저장소에 없어 RELEASE_RUNBOOK.md로 진행). 시작 c96e6a1(네 브랜치 같음). 중간에 영현 요청으로 한 번 멈췄다가 이어서 했다.
+커밋 ① 6e7349a: 관문 7개 confirmed(D264) + 자료 기록, `bulkApprovedGates`, H-06 끈 채로(D266), 도곡 문구(D265, MCP 묶음 밖 — bundleVersion e31d2cb79e10 그대로), CSP 보고 전용 공개(D263), VERCEL_PROJECTS 삭제 표, YOUNGHYUN_TODO '공개 뒤' 묶음, 옛 확인 전 상태를 고정한 테스트 37파일(막는 논리는 가짜·열린 사본으로) + tests/p63-2d-approval.
+커밋 ② 5ce4ef2: §3 "배경 지도 실패 안내" 1280 흑백 간헐 실패의 원인 = 배경 타일 실패를 onLoad 안 `map.on('error')`로 세어 load 전 실패를 놓침 → `<Map onError>`·`onSourceData`(WMS와 한 자리), 그 장면 30/30. P60 은마 카드 검사는 흔들림이 아니라 커밋 ① 결과(모형 confirmed → 배지 없음)라 기대값을 결과 파일에서.
+커밋 2b 7d4616b: P58 은마 접힌 카드 검사도 같은 까닭(H-60 승인 → 배지 없음, 전체 검사 두 번 모두 800 · 0 · 1) → SOURCE.json에서 기대. 그 뒤 전체 화면 검사 2번 800 · 0 · 0(3,517.8·3,452.0초), 보고·캡처 커밋 2c3d730, verify 3번(341.1·184.0·181.3초, 테스트 3,918 + 1 건너뜀).
+공개: §4 여섯 조건 통과(막는 관문 0/23, 운영 basemap·mcp 통과, 커밋에 _sources·키·.env·.vercel 없음) → 14:47 KST push 2c3d730(v3-mcp·main fast-forward), 운영 배포 propedia-prototype-8su47awk1 Ready, 되돌릴 곳 c96e6a1 · a7m2vwk4c(RELEASE_REHEARSAL).
+공개 직후·30분·1시간 점검 모두 basemap:check 실패 0 · mcp:check-remote 실패 0(count_matching 0·183·240·290 = 로컬, land_price verified true = 로컬) · CSP 위반 0 · 첫 화면 문서 0.03~0.06초 → 되돌리지 않음. 찾은 것: `/api/wms`가 HEAD에 405라 진행서의 `curl -sI` 빌드 확인이 헤더를 못 봄(공개 전부터) → GET으로 문서·rehearse 고침.
+남긴 것: 정식 기준 열린 관문 10개(waived 8 · H-55·H-56, 승인 범위 밖), 태그 없음(영현 지시 필요), 로컬 옛 백업 브랜치 그대로, 1일·1주 점검(P64). 커밋 ③은 공개 기록·점검 기록·할 일 묶음. 편집 규칙: 저장소 파일 위반 0(scratchpad에 Python 편집 스크립트를 한 번 만들었다가 쓰지 않고 지움).
