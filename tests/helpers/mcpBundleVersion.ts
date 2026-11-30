@@ -53,4 +53,6 @@ export const MCP_BUNDLE_VERSION_A011 = 'd04e18cbcdfe';
 /** A01-2(D268 조건 링크가 여는 경로 `/` → `/pro` — domain/conditionLink.ts LINK_PATH, 도구 결과는 링크 앞부분만 다름. 묶음에 들어가는 api/_lib/ports.ts의 화면 검사 포트 범위 4200~4209도 포함) */
 export const MCP_BUNDLE_VERSION_A012 = 'bdd1c813f24e';
 /** A02-2(묶음에 들어가는 engine/conditions/types.ts의 이력 출처 Via에 'intake' 하나 — 타입만, 묶은 코드·도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = 'aa53c513ad81';
+export const MCP_BUNDLE_VERSION_A022 = 'aa53c513ad81';
+/** A03-2(D283 기본 사실·가까운 역·공시지가 유무·조감도·계획 모형 요약을 사실 묶음 한 곳 engine/facts/records.ts에서 — 옮기기만, get_complex 출력은 골든 6곳 글자 단위로 같음) */
+export const MCP_BUNDLE_VERSION = '85ce48902385';

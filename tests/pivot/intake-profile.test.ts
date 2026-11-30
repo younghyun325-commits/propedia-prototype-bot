@@ -37,12 +37,13 @@ describe('A02 원본 → 생성 파일', () => {
     expect(fs.readFileSync(INTAKE_DATA_OUT, 'utf8')).toBe(r.json);
     expect(fs.readFileSync(INTAKE_BANDS_OUT, 'utf8')).toBe(r.bandsJson);
   });
-  it('통근 목적지 초안 20곳(강남구 안 5 · 밖 15), 좌표는 역 자료에서만 — 강남구 안 5곳은 있음', () => {
+  it('통근 목적지 초안 20곳(강남구 안 5 · 밖 15), 좌표는 역 자료에서만 — 강남구 안 5곳은 있음, A03: 밖 15곳은 역사마스터(OA-21232) 원본에서', () => {
     expect(COMMUTE_HUBS).toHaveLength(20);
     const inGu = COMMUTE_HUBS.filter((h) => h.area === 'in_gu');
     expect(inGu.map((h) => h.id)).toEqual(['gangnam', 'yeoksam', 'seolleung', 'samseong', 'yangjae']);
     for (const h of inGu) expect(h.lon !== null && h.lat !== null, h.id).toBe(true);
-    expect(buildIntakeData().missingCoords).toHaveLength(15);
+    // A03 F-1: data-src/derived/commute-hub-coords.json(build:hub-coords)으로 20곳 모두 좌표가 있다
+    expect(buildIntakeData().missingCoords).toHaveLength(0);
   });
 });
 

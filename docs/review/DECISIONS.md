@@ -2556,7 +2556,7 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 
 ## D279 새 흐름 화면에서 `/pro`로 쓰는 값 (A02-2 해석)
 
-**상태: 잠정(2026-11-30, A02-2 구현 해석 — 영현 님 확인 대기)**
+**상태: 확정(2026-11-30, A03 지시에서 영현 님 확정 — 내용 그대로)**
 
 **내용**: 질문 7개·가져오기·조건 프로필 화면에서 **확인된** 같은 칸(활용 방식·매물 유형·전용면적 → 평형대·꼭 필요한 조건 → 선호 조건 '꼭')만 `/pro` 조건 프로필에 '내가 고름'으로 쓴다(`lib/intakeStore sharedChanges`, 이력 출처 `intake` "새 집찾기 조건").
 확인 안 된 값(AI 기억·추론)은 `/pro`에 쓰지 않는다. 돈 구간(현금·소득·처분)은 `/pro` 설정 계산 칸(만 원 숫자)으로 옮기지 않는다(원값을 만들지 않음 — D276). 질문 1·4 답이 모두 있으면 목적을 계산해 저장한다(`setPurposeWithPreselect`, D171).
@@ -2564,7 +2564,7 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 
 ## D280 `/import` "다른 방법" (A02-2 해석)
 
-**상태: 잠정(2026-11-30, A02-2 구현 해석)**
+**상태: 확정(2026-11-30, A03 지시에서 영현 님 확정 — 내용 그대로)**
 
 **내용**: `/import`는 네트워크 요청 0이어야 해서 연결 코드(같은 출처 `/api/connect`를 부름)를 이 화면에 넣지 않았다. 조건 링크는 같은 붙여넣기 칸에서 읽고(`parseAiAnswer`가 링크·옛 묶음도 읽음),
 6자리 연결 코드는 "다른 방법" 접힘의 `/pro/settings/ai`(기존 '내 AI 연결') 링크로 보낸다. 그 길로 들어온 같은 칸 값(내가 말함·AI가 추론)은 `/import` 확인 목록에 함께 보인다.
@@ -2584,6 +2584,16 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 `domain/complexId resolveComplexId`로 찾는다. 주소에는 `:`가 들어가지 않게 주소용 id(`toUrlId`/`fromUrlId` — `kapt:` ↔ `kapt-`, `aptseq:` ↔ `aptseq-`, `OF-`는 그대로)를 쓴다(모든 단지 1:1, 테스트).
 `build:complex-master`는 이전 빌드와 비교해 같은 단지의 id가 바뀌면 실패하고, 사라진 단지는 줄을 지우지 않고 `retired: true`로 남긴다.
 
+## D283 사실 묶음은 한 곳에서 만든다 (A03)
+
+**상태: 확정(2026-11-30, A03 지시 기본값)**
+
+**내용**: 단지 사실 묶음(항목마다 `{id, value, unit, source, as_of, status, rule_id?}`)은 `src/engine/facts/build.ts buildComplexFacts` 한 곳에서 만든다(새 폴더, 기존 엔진 파일은 고치지 않음).
+단지별 파일(`public/data/gangnam/complex-facts/<url_id>.json`, `build:complex-facts`)·단지 마스터 요약 칸·MCP가 같은 함수를 쓴다 — MCP `get_complex`의 기본 사실·가까운 역·공시지가 유무·조감도·계획 모형 요약은
+`src/engine/facts/records.ts`(`basicRecord`·`transitRecord`·`landPriceRecord`·`mediaRecord`·`planMassingRecords`)로 옮겼고, 옮기기 전에 저장한 골든 6곳(`tests/mcp/golden/`)과 **글자 단위로 같다**.
+`facts_for_ai`의 조건에 따라 바뀌는 줄(좋은 점·아쉬운 점·목적별 규칙)은 지금 코드 그대로(사실 묶음은 조건 없는 사실만). 사실 id 목록은 `data-src/fact-ids.yaml` 한 파일(목록 밖 id면 빌드 실패), `money: true`는 MCP에 넣지 않는다.
+상태: 값 없음 = `null` + `unknown`, 규칙(rules.json) 사실은 모두 `unverified`(값이 null인 규칙도), 규제(regulations.json)는 그 파일의 verified를 따른다.
+
 ## D284 단지 마스터 파일 이름 `complex-master.json` (A03 해석)
 
 **상태: 확정(2026-11-30, A03 — 지시의 '기존 파일 수정 금지'와 계획서 파일 이름이 겹쳐서)**
@@ -2598,3 +2608,26 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 **내용**: A03 매칭 원칙은 "이름만 같으면 자동으로 잇지 않음"이다. 마스터는 새 연결을 만들지 않고(실거래 키 = 기존 `complexes.json` `apt_seqs` 그대로, 테스트) 이름만 같은 새 후보는 0건이었다.
 다만 P5 기존 매칭에 PNU 없이 **같은 법정동 + 같은 정규화 이름**만으로 이은 K-apt 단지가 22곳 있다(`match_methods = ['bjd_name']`, 대부분 신축 대단지라 GIS PNU가 없음).
 이것을 끊으면 기존 단지 id·`/pro` 화면 숫자가 바뀌므로 마스터는 그대로 쓰고 `docs/data/COMPLEX_MATCH.md` '애매함' 목록에 "사람 확인 필요"로 올렸다. 끊을 단지가 있으면 `complex-overrides.yaml`에 적는 방식은 A04 전에 정한다.
+
+## D286 사실 id의 평형 자리와 거리 이름 (A03 해석)
+
+**상태: 잠정(2026-11-30, A03 — 영현 님 확인 대기)**
+
+**내용**: 계획서 예시 `price.est.84.p50`은 ㎡(84)를 썼지만 지금 시세 추정 단위가 평형대라 사실 id 자리 `{band}`는 평형대 코드(아파트 10·20·30·40p(=40평대 이상, `+` 대신 `p`) · 오피스텔 O1~O4)다.
+계획서 예시 `edu.school.walk_m`은 "도보 거리"지만 자료는 직선거리뿐이라 `edu.school.dist_m`(단위 'm(직선)')로 쓴다 — 걸어서 재는 거리라고 말하지 않으려고(원칙 2). `transit.station.walk_min`은 P62 정의(직선 ÷ 분당 80m 올림) 그대로.
+
+## D287 공시가격은 일괄 수집하지 않음 (A03 G)
+
+**상태: 잠정(2026-11-30, A03 — H-67)**
+
+**내용**: 브이월드 `ned/data/getApartHousingPriceAttr`(PNU·기준연도 → 호 단위 공시가격)는 단지 3곳 시험에서 모두 200(2026-11-30, 지금 VWORLD_API_KEY)이라 배치는 기술적으로 된다.
+다만 브이월드 오픈API 결과 저장 조건이 확인 전이고 이 저장소는 브이월드 결과 저장을 따로 승인받아 왔다(P50). 그래서 `fetch:pubprice`는 H-67이 confirmed일 때만 호출하고, 그전까지 사실 `pub_price.{band}`는 unknown(카드 '준비 중').
+공시지가(토지, `land_price.*`)와 사실 id를 나눠 섞지 않는다.
+
+## D288 통근 목적지 좌표 = 서울시 역사마스터(OA-21232) 원본 (A03 F)
+
+**상태: 잠정(2026-11-30, A03 — 목록 확정은 H-64)**
+
+**내용**: 기존 '가까운 역' 자료(stations.geojson, 강남구 근처 31역)를 만든 데이터셋과 같은 서울시 역사마스터 정보(OA-21232, 공공누리 1유형) 원본 CSV(784행, 원본 프로토타입에서 읽기만 해 `data-src/raw/stations/`에 복사, git 제외)에서
+밖 15곳 좌표를 찾았다(`build:hub-coords` → `data-src/derived/commute-hub-coords.json`, 20곳 모두). 같은 이름이 여러 노선이면 역사_ID가 가장 작은 행 하나의 위도·경도 그대로(평균 내지 않음, 지오코더 없음).
+판교(신분당선·경강선)도 이 원본에 있다. 통근 시간은 경로 API 결과가 있을 때만(H-66) — `commute.json`은 지금 모든 칸 unknown.

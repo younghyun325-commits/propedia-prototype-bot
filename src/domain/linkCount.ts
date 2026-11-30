@@ -39,6 +39,7 @@ import { typeLensDataOf } from './typeLensData';
 import type { FitResult } from '../engine/fit';
 import type { ProsCons } from './prosConsRules';
 import type { PlanOutlookItem } from './planOutlook';
+import { basicRecord, type BasicRecord } from '../engine/facts/records';
 
 /** 서버가 읽는 배포 자료(public/data — 앱이 받는 파일과 같다) */
 export interface LinkCountData {
@@ -285,59 +286,13 @@ export function dongResolverOf(): (x: string) => string | null {
   return dongCodeOf;
 }
 
-export interface ComplexFacts {
-  id: string;
-  name: string;
-  /** 법정동 이름·코드 */
-  dong: string;
-  dongCode: string;
-  kind: '아파트' | '오피스텔';
-  /** 대표 사용승인 연도(건물 나이 카드와 같은 자료), 없으면 실거래 건축연도. 모르면 null */
-  builtYear: number | null;
-  builtYearBasis: string | null;
-  /** 세대수·동 수(공동주택 단지 정보). 오피스텔·실거래에만 있는 단지는 null */
-  households: number | null;
-  buildings: number | null;
-  sources: { title: string; url: string | null; asOf: string | null }[];
-}
+/** 단지 한 곳 기본 사실(A03 D283: 모양·만드는 함수는 사실 묶음 한 곳 — engine/facts/records basicRecord) */
+export type ComplexFacts = BasicRecord;
 
 /**
  * 단지 한 곳(앱 단지 카드 기본 상태의 사실 값: 이름·동·집 종류·준공 연도·세대수·동 수)과 출처. 카드에 없는 숫자·비교·순위는 내지 않는다.
+ * A03 D283: 사실 묶음(단지별 파일)과 같은 함수 basicRecord를 부른다.
  */
 export function complexFacts(id: string, data: LinkCountData): ComplexFacts | null {
-  const b = data.buildings?.complexes.find((x) => x.complexId === id) ?? null;
-  const bSrc = data.buildings ? [{ title: '건물 나이(complex-buildings.json)', url: null, asOf: data.buildings.as_of }] : [];
-  const apt = data.files.complexes.complexes.find((c) => c.complex_id === id);
-  if (apt) {
-    const year = b?.approvedYear ?? apt.build_year ?? null;
-    return {
-      id,
-      name: apt.name,
-      dong: apt.dong_name,
-      dongCode: apt.bjd_code,
-      kind: '아파트',
-      builtYear: year,
-      builtYearBasis: b?.approvedYear ? '대표 사용승인일' : apt.build_year ? '실거래 건축연도' : null,
-      households: apt.households,
-      buildings: apt.buildings,
-      sources: [...data.files.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc],
-    };
-  }
-  const off = data.files.officetel?.complexes.complexes.find((c) => c.officetel_id === id);
-  if (off) {
-    const year = b?.approvedYear ?? off.build_year ?? null;
-    return {
-      id,
-      name: off.name,
-      dong: off.dong_name,
-      dongCode: off.bjd_code,
-      kind: '오피스텔',
-      builtYear: year,
-      builtYearBasis: b?.approvedYear ? '대표 사용승인일' : off.build_year ? '실거래 건축연도 최빈값' : null,
-      households: null,
-      buildings: null,
-      sources: [...data.files.officetel!.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc],
-    };
-  }
-  return null;
+  return basicRecord(id, { complexes: data.files.complexes, officetels: data.files.officetel?.complexes ?? null, buildings: data.buildings });
 }

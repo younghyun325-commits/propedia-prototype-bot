@@ -1,18 +1,38 @@
 # 화면 검사 빠른 모드
 
-`npm run review:screens:quick` 또는 `npm run review:screens -- --routes … --widths …`. 폭 390·1280, 주소 4개. 캡처 docs/screens/quick/(git 제외).
-- 바뀐 파일(95e747a 이후) 74개 중 화면과 관련된 것 23개 → 주소 10개(--routes를 줘서 그 주소만 엶)
-- **전체 검사 권장**: src/app/shell/HomeShell.tsx(새 셸(공용 부품) — 전체 검사), src/lazyScreens.tsx(화면 묶음 — 전체 검사)
+`npm run review:screens:quick` 또는 `npm run review:screens -- --routes … --widths …`. 폭 360·390·1280, 주소 10개. 캡처 docs/screens/quick/(git 제외).
 
 | 주소 | 폭 | 결과 | 잰 값 |
 |---|---|---|---|
+| / | 360 | 통과 | 문서 폭 360/360px |
+| /start | 360 | 통과 | 문서 폭 360/360px |
+| /import | 360 | 통과 | 문서 폭 360/360px |
+| /profile | 360 | 통과 | 문서 폭 360/360px |
+| /list | 360 | 통과 | 문서 폭 360/360px |
+| /complex/kapt-A13583507 | 360 | 통과 | 문서 폭 360/360px |
+| /check/new | 360 | 통과 | 문서 폭 360/360px |
+| /report | 360 | 통과 | 문서 폭 360/360px |
+| /report/r1 | 360 | 통과 | 문서 폭 360/360px |
+| /watch | 360 | 통과 | 문서 폭 360/360px |
 | / | 390 | 통과 | 문서 폭 390/390px |
 | /start | 390 | 통과 | 문서 폭 390/390px |
 | /import | 390 | 통과 | 문서 폭 390/390px |
 | /profile | 390 | 통과 | 문서 폭 390/390px |
+| /list | 390 | 통과 | 문서 폭 390/390px |
+| /complex/kapt-A13583507 | 390 | 통과 | 문서 폭 390/390px |
+| /check/new | 390 | 통과 | 문서 폭 390/390px |
+| /report | 390 | 통과 | 문서 폭 390/390px |
+| /report/r1 | 390 | 통과 | 문서 폭 390/390px |
+| /watch | 390 | 통과 | 문서 폭 390/390px |
 | / | 1280 | 통과 | 문서 폭 1280/1280px |
 | /start | 1280 | 통과 | 문서 폭 1280/1280px |
 | /import | 1280 | 통과 | 문서 폭 1280/1280px |
 | /profile | 1280 | 통과 | 문서 폭 1280/1280px |
+| /list | 1280 | 통과 | 문서 폭 1280/1280px |
+| /complex/kapt-A13583507 | 1280 | 통과 | 문서 폭 1280/1280px |
+| /check/new | 1280 | 통과 | 문서 폭 1280/1280px |
+| /report | 1280 | 통과 | 문서 폭 1280/1280px |
+| /report/r1 | 1280 | 통과 | 문서 폭 1280/1280px |
+| /watch | 1280 | 통과 | 문서 폭 1280/1280px |
 
-장면 8개 · 문제 0건.
+장면 30개 · 문제 0건.

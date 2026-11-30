@@ -15,6 +15,8 @@
   | 옛 `/pro` 화면, 공용 부품(셸·토큰·공용 CSS), 라우팅을 건드렸을 때 | `:full` 추가(보고서에 이유 적기) |
 
   새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사 커밋은 `LAST_FULL_REVIEW_COMMIT`(전체 검사 뒤 바꾼다).
+- **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
+  사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
 
 ## 0. 제품 (A01부터)
 
@@ -2580,3 +2582,13 @@ A02-1 `ebf1495`(화면 없음): PROFILE_MAP.md(이미 있던 칸 4·새 칸 8 + 
 A02-2: 질문 7개·가져오기·조건 프로필 화면, '내 조건' 칩(지연 묶음 — store를 읽으면 첫 화면 108.9KB가 되어 따로 받음, 100.0KB), 다리 lib/intakeStore(D279), `/import` 다른 방법(D280), 화면 검사 빠른 모드(`--routes`·`--widths`·`--changed`, docs/pivot/screens-map.md,
 Git Bash가 '/' 인자를 설치 폴더 경로로 바꾸는 것을 되돌림), CLAUDE.md 원본 기록 표시·포트·화면 검사 규칙. 질문 6 문장은 지시의 "누구와 사세요?"가 금지어 '사세요'라 "누구와 함께 살아요?".
 테스트 500 파일(1 건너뜀) · 4,062+1, verify 212.5·220.5초(부하 2.7·1.5코어), quick `/`·`/start`·`/import`·`/profile` × 390·1280 8장면 문제 0(15.4초), 저장 v17, bundleVersion aa53c513ad81(타입만 바뀜). 전체 검사는 돌리지 않음(다음 A05) — HomeShell은 칩 자리만 지연 묶음으로 감쌌다.
+
+**2026-11-30~12-01 · A03** — 강남구 단지 마스터와 사실 묶음. 시작 = A02 끝(테스트 500 파일(1 건너뜀) · 4,062+1, `/` 100.0KB, bundleVersion aa53c513ad81, 아파트 713 · 오피스텔 218, 좌표 없음 69(아파트 19·오피스텔 50),
+추정 범위 아파트 303 · 오피스텔 144, 세대수 227). 시작 verify는 부하(약 2코어) 속 Node 세그폴트로 test 단계에서 한 번 죽었고, 테스트만 다시 돌려 모두 통과.
+A03-1 `d30f389`: 단지 id = 지금 id(D282, `domain/complexId` toUrlId/fromUrlId 1:1·별칭 표·이전 빌드 대비 id 불변·retired), 새 마스터 `complex-master.json`(D284 — 계획서 이름 complexes.json은 기존 파일이 써서, gzip 83KB),
+`fetch:kapt`(상세 정보 V5로 주차 227곳 받음 — 게이트웨이 오류 04가 잦아 날짜 폴더를 합쳐 이어 받기, 관리비 V3는 키 미등록 코드 30 → H-65), 예외 두 파일 합치기·충돌 검사, 매칭 보고서(`report:complex-match` — 골드셋 53 중 연결 51·실패 2,
+이름만 같음 0 · 후보 여러 개 9 · 기존 법정동+이름 연결 22(D285 잠정)), verify 마지막 단계 `check:complexes`, check:dist 첫 화면에서 마스터·사실 파일 주소 막음, H-65~H-67.
+A03-2: 사실 묶음 `src/engine/facts/`(D283 — build.ts 한 곳, MCP 기본 사실·역·공시지가 유무·조감도·계획 모형 요약은 records.ts로 옮김, 골드셋 6곳 get_complex 출력 글자 단위 같음), 사실 id `data-src/fact-ids.yaml`(D286 평형 자리 = 평형대 코드, 거리는 직선 이름),
+단지별 파일 931개(`build:complex-facts`, 합 11.2MB·평균 12.3KB), 통근 목적지 20곳 좌표(OA-21232 원본 — D288, `build:hub-coords`)·행렬 뼈대(`build:commute`, API 호출 없음, 모든 칸 unknown — H-66),
+공시가격 브이월드 시험 3곳 200이지만 저장 조건 확인 전이라 일괄 수집 안 함(D287, `fetch:pubprice`는 H-67 confirmed일 때만). D279·D280 확정. I-1 셸 10주소 × 360·390·1280 30장면 문제 0(48초).
+bundleVersion aa53c513ad81 → 85ce48902385(옮기기만, 출력 같음). 편집 규칙: 저장소 파일 위반 0(훅이 /dev/null 대상 sed 한 번을 막음, 원본 프로토타입은 CSV 읽기만·git status 변화 없음).

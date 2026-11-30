@@ -96,120 +96,120 @@
         "name": "광화문",
         "station": "광화문",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.97717,
+        "lat": 37.571525
       },
       {
         "id": "cityhall",
         "name": "시청",
         "station": "시청",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.977088,
+        "lat": 37.565715
       },
       {
         "id": "jonggak",
         "name": "종각",
         "station": "종각",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.982923,
+        "lat": 37.570161
       },
       {
         "id": "yeouido",
         "name": "여의도",
         "station": "여의도",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.924357,
+        "lat": 37.521747
       },
       {
         "id": "pangyo",
         "name": "판교",
         "station": "판교",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 127.111217,
+        "lat": 37.394761
       },
       {
         "id": "jamsil",
         "name": "잠실",
         "station": "잠실",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 127.100159,
+        "lat": 37.513262
       },
       {
         "id": "seongsu",
         "name": "성수",
         "station": "성수",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 127.055961,
+        "lat": 37.544581
       },
       {
         "id": "guro_digital",
         "name": "구로디지털단지",
         "station": "구로디지털단지",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.901401,
+        "lat": 37.485266
       },
       {
         "id": "gasan_digital",
         "name": "가산디지털단지",
         "station": "가산디지털단지",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.882581,
+        "lat": 37.481581
       },
       {
         "id": "magok",
         "name": "마곡",
         "station": "마곡나루",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.82731,
+        "lat": 37.566778
       },
       {
         "id": "sangam_dmc",
         "name": "상암DMC",
         "station": "디지털미디어시티",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.900453,
+        "lat": 37.577475
       },
       {
         "id": "yongsan",
         "name": "용산",
         "station": "용산",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.964561,
+        "lat": 37.529849
       },
       {
         "id": "seoul_station",
         "name": "서울역",
         "station": "서울역",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.972135,
+        "lat": 37.556228
       },
       {
         "id": "euljiro",
         "name": "을지로",
         "station": "을지로입구",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.982618,
+        "lat": 37.566014
       },
       {
         "id": "gongdeok",
         "name": "공덕",
         "station": "공덕",
         "area": "out_gu",
-        "lon": null,
-        "lat": null
+        "lon": 126.952099,
+        "lat": 37.542596
       }
     ]
   }

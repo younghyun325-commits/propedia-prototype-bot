@@ -1,0 +1,56 @@
+# A03 E-3 단지 사실 id 목록(사람이 관리). 사실 묶음(src/engine/facts/build.ts)이 내는 id는 모두 여기 틀에 맞아야 한다(없으면 build:complex-facts 실패).
+# 자리 표시: {band} = 평형대(아파트 10·20·30·40p(40평대 이상) · 오피스텔 O1~O4 — 지금 추정 단위가 평형대라 계획서 예시의 ㎡ 84가 아님),
+#            {n} = 1~3, {hub} = 통근 목적지 id(data-src/commute-hubs.yaml), {project} = 미래 사업 id, {reg} = 규제 id(regulations.yaml), {rule} = 규칙 키(rules.yaml)
+# money: true = 금액 사실. MCP facts_for_ai에는 넣지 않는다(기존 원칙 — 돈 값 없음).
+# 거리는 모두 직선(걸어서 재는 거리가 아님). 값이 없으면 사실 파일에 value: null · status: unknown.
+ids:
+  # ── 단지 ──
+  - { id: complex.households, meaning: 세대수, unit: 세대, source: K-apt 기본 정보(complexes.json), money: false }
+  - { id: complex.approved_ym, meaning: 대표 사용승인 연월, unit: YYYY-MM, source: 건물 나이(complex-buildings.json), money: false }
+  - { id: complex.approved_year, meaning: 대표 사용승인 연도, unit: 년, source: 건물 나이(complex-buildings.json), money: false }
+  - { id: complex.dong_count, meaning: 동 수, unit: 동, source: K-apt 기본 정보, money: false }
+  - { id: complex.top_floor, meaning: 최고층, unit: 층, source: K-apt 기본 정보, money: false }
+  - { id: complex.parking, meaning: 주차 대수(지상 + 지하), unit: 대, source: K-apt 상세 정보(kapt-detail.json), money: false }
+  - { id: complex.center, meaning: 단지 대표점(앱 지도와 같은 점) + 출처, unit: WGS84, source: complex-points.json, money: false }
+  - { id: complex.area_types_m2, meaning: 최근 3년 거래된 전용면적, unit: ㎡, source: complex-areas.json, money: false }
+  - { id: fee.per_m2, meaning: 관리비(㎡당), unit: 원/㎡, source: K-apt 관리비(받지 않음 — H-65), money: true }
+  # ── 시세 추정·실거래·전월세·공시가격 ──
+  - { id: 'price.est.{band}.p50', meaning: 추정 시세 중심, unit: 만원, source: estimates.json · officetel-estimates.json, money: true }
+  - { id: 'price.est.{band}.range80', meaning: 추정 시세 80% 범위(하한·상한), unit: 만원, source: estimates.json · officetel-estimates.json, money: true }
+  - { id: 'price.est.{band}.grade', meaning: 추정 신뢰도 등급(A·B·C), unit: 등급, source: estimates.json · officetel-estimates.json, money: false }
+  - { id: 'trade.{band}.count_12m', meaning: 최근 12개월 매매 건수, unit: 건, source: trades.json · officetel-trades.json, money: false }
+  - { id: 'trade.{band}.recent.{n}', meaning: 최근 매매 n번째(계약일·면적·층·가격), unit: 만원, source: trades.json · officetel-trades.json, money: true }
+  - { id: 'rent.{band}.jeonse_median', meaning: 신규 전세 중앙값(단지·평형대), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }
+  - { id: 'rent.{band}.recent', meaning: 최근 월세 한 건(보증금·월세), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }
+  - { id: 'pub_price.{band}', meaning: 공동주택 공시가격 중앙값·호 수, unit: 원, source: 공동주택 공시가격(받지 않음 — H-67), money: true }
+  # ── 교육 ──
+  - { id: edu.school.assigned, meaning: 통학구역 초등학교, unit: 학교, source: complex-education.json, money: false }
+  - { id: edu.school.dist_m, meaning: 통학구역 초등학교까지 직선거리, unit: m(직선), source: complex-education.json, money: false }
+  - { id: edu.school.zone_basis, meaning: 통학구역 판정 근거(school_zone·none), unit: 근거, source: complex-education.json, money: false }
+  - { id: edu.middle.nearest, meaning: 가장 가까운 중학교, unit: 학교, source: complex-education.json, money: false }
+  - { id: edu.middle.dist_m, meaning: 가장 가까운 중학교까지 직선거리, unit: m(직선), source: complex-education.json, money: false }
+  - { id: edu.academy.r500m, meaning: 500m 안 학원·교습소 수, unit: 곳, source: complex-education.json(OA-23036), money: false }
+  - { id: edu.academy.r1km, meaning: 1km 안 학원·교습소 수, unit: 곳, source: complex-education.json(OA-23036), money: false }
+  - { id: edu.library.nearest, meaning: 가장 가까운 도서관, unit: 도서관, source: complex-education.json, money: false }
+  - { id: edu.library.dist_m, meaning: 가장 가까운 도서관까지 직선거리, unit: m(직선), source: complex-education.json, money: false }
+  # ── 교통 ──
+  - { id: transit.station.nearest, meaning: 가장 가까운 역, unit: 역, source: complex-transit.json, money: false }
+  - { id: transit.station.line, meaning: 가장 가까운 역의 노선, unit: 노선, source: complex-transit.json, money: false }
+  - { id: transit.station.dist_m, meaning: 가장 가까운 역까지 직선거리, unit: m(직선), source: complex-transit.json, money: false }
+  - { id: transit.station.walk_min, meaning: 직선거리 ÷ 분당 80m 올림(어림), unit: 분, source: complex-transit.json, money: false }
+  - { id: transit.station.second, meaning: 두 번째로 가까운 역, unit: 역, source: complex-transit.json, money: false }
+  - { id: transit.station.second_dist_m, meaning: 두 번째 역까지 직선거리, unit: m(직선), source: complex-transit.json, money: false }
+  - { id: transit.station.beyond_2km, meaning: 가까운 역이 2km 밖인지, unit: 참/거짓, source: complex-transit.json, money: false }
+  - { id: 'transit.commute.{hub}', meaning: 목적지까지 대중교통 시간(경로 결과가 있을 때만), unit: 분, source: commute.json(경로 결과 없음 — H-66), money: false }
+  # ── 고시·사업 ──
+  - { id: gosi.coverage, meaning: 이 동의 고시를 모았는지(in·out), unit: in/out, source: gosi.json, money: false }
+  - { id: 'gosi.{project}.stage', meaning: 단지가 구역 안에 있는 계획 사업의 단계, unit: 단계, source: future-projects.json, money: false }
+  # ── 규제·규칙 ──
+  - { id: 'reg.{reg}', meaning: 규제 지정이 이 단지에 걸리는지, unit: 적용, source: regulations.json, money: false }
+  - { id: 'rule.{rule}', meaning: 이 단지에 걸리는 규칙 값(원문 확인 전이면 unverified), unit: 규칙 단위, source: rules.json, money: false }
+  # ── 그 밖(지금 MCP facts_for_ai에 있던 것) ──
+  - { id: land_price.latest, meaning: 대표 필지 최근 공시지가(토지), unit: 원/㎡, source: complex-land-price.json(OA-1180), money: true }
+  - { id: land_price.years, meaning: 공시지가 자료 연도 범위, unit: 년, source: complex-land-price.json, money: false }
+  - { id: media.floorplans, meaning: 평면도 출처 링크, unit: 링크, source: complex-floorplans.json, money: false }
+  - { id: media.nearby_renderings, meaning: 주변 사업 조감도 출처 링크, unit: 링크, source: future-projects.json, money: false }
+  - { id: 'plan.{project}.massing', meaning: 근처 계획 사업의 동별 모형 요약(좌표 없음), unit: 모형 요약, source: massing/index.json, money: false }

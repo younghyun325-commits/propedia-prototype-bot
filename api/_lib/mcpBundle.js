@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: aa53c513ad814900e6b98823d1aa84c2e16cd18b4c44d0652b6541a79278349b
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 85ce48902385d44f363c21e53238ca43107f615c0298364f95a03e8be274174d
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -5144,6 +5144,100 @@ function typeLensDataOf(points, future) {
   return { redevelopment, pointIds };
 }
 
+// src/domain/media.ts
+var NEARBY_RENDERINGS_MAX = 3;
+var roundTo100m = (m2) => Math.max(100, Math.round(m2 / 100) * 100);
+function nearbyRenderingsOf(items, projects) {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  return items.flatMap((i) => {
+    if (i.kind !== "ready") return [];
+    const p = byId.get(i.id);
+    return p && p.renderings.length ? [{ projectId: p.id, projectName: p.name, inside: i.inside, distanceM: i.inside ? 0 : i.distanceM, renderings: p.renderings }] : [];
+  }).sort((a, b) => a.distanceM - b.distanceM || (a.projectId < b.projectId ? -1 : 1)).slice(0, NEARBY_RENDERINGS_MAX);
+}
+var MEDIA_TOOL_LINE = "조감도는 계획 초안이라 실제와 다를 수 있다고 사용자에게 알려 주세요.";
+
+// src/engine/facts/records.ts
+function basicRecord(id, d) {
+  const b = d.buildings?.complexes.find((x) => x.complexId === id) ?? null;
+  const bSrc = d.buildings ? [{ title: "건물 나이(complex-buildings.json)", url: null, asOf: d.buildings.as_of }] : [];
+  const apt = d.complexes.complexes.find((c) => c.complex_id === id);
+  if (apt) {
+    const year = b?.approvedYear ?? apt.build_year ?? null;
+    return {
+      id,
+      name: apt.name,
+      dong: apt.dong_name,
+      dongCode: apt.bjd_code,
+      kind: "아파트",
+      builtYear: year,
+      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : apt.build_year ? "실거래 건축연도" : null,
+      households: apt.households,
+      buildings: apt.buildings,
+      sources: [...d.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
+    };
+  }
+  const off = d.officetels?.complexes.find((c) => c.officetel_id === id);
+  if (off) {
+    const year = b?.approvedYear ?? off.build_year ?? null;
+    return {
+      id,
+      name: off.name,
+      dong: off.dong_name,
+      dongCode: off.bjd_code,
+      kind: "오피스텔",
+      builtYear: year,
+      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : off.build_year ? "실거래 건축연도 최빈값" : null,
+      households: null,
+      buildings: null,
+      sources: [...d.officetels.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
+    };
+  }
+  return null;
+}
+function transitRecord(id, f) {
+  if (!f) return null;
+  const r = f.complexes[id];
+  const head = { method: f.method, from: f.from, to: f.to, walk_m_per_min: f.walk_m_per_min };
+  if (!r) return { available: false, ...head, stations: [], beyond_2km: false, reason: "no_location" };
+  return { available: true, ...head, stations: r.stations.map((s) => ({ name: s.name, line: s.line, m: s.m, min: s.min })), beyond_2km: r.beyond_2km };
+}
+function landPriceRecord(id, f) {
+  if (!f) return null;
+  const c = f.complexes[id];
+  const pts = c?.rep_pnu ? f.parcels[c.rep_pnu] ?? [] : [];
+  return {
+    available: pts.length > 0,
+    years: pts.length ? { from: pts[0].year, to: pts[pts.length - 1].year } : null,
+    source: { org: f.source.publisher, dataset_id: f.source.dataset_id },
+    url: f.source.page_url,
+    verified: f.source.verified
+  };
+}
+function mediaRecord(id, floorplans, future, planItems) {
+  return {
+    floorplans: (floorplans?.complexes[id] ?? []).map((f) => ({ exclusive_m2: f.exclusive_m2, source_org: f.source_org, source_url: f.source_url, confirmed: f.confirmed })),
+    nearby_renderings: nearbyRenderingsOf(planItems, future?.projects ?? []).flatMap(
+      (n) => n.renderings.map((r) => ({
+        project_id: n.projectId,
+        project_name: n.projectName,
+        distance_m: n.inside ? 0 : roundTo100m(n.distanceM),
+        inside: n.inside,
+        source_org: r.publisher,
+        source_url: r.url,
+        confirmed: r.confirmed ?? true
+      }))
+    )
+  };
+}
+function planMassingRecords(planItems, planModels) {
+  const ix = new Map((planModels?.projects ?? []).map((e) => [e.project, e]));
+  return planItems.map((p) => {
+    const e = ix.get(p.id);
+    return e ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, plan_stage: e.plan_stage, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources } : { project_id: p.id, project_name: p.name, available: false, lod: 0, plan_stage: null, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
+  });
+}
+
 // src/domain/linkCount.ts
 function sectionsFromEntries(entries) {
   let s = emptySections();
@@ -5267,41 +5361,7 @@ function dongOptions() {
   return dongOptionList();
 }
 function complexFacts(id, data) {
-  const b = data.buildings?.complexes.find((x) => x.complexId === id) ?? null;
-  const bSrc = data.buildings ? [{ title: "건물 나이(complex-buildings.json)", url: null, asOf: data.buildings.as_of }] : [];
-  const apt = data.files.complexes.complexes.find((c) => c.complex_id === id);
-  if (apt) {
-    const year = b?.approvedYear ?? apt.build_year ?? null;
-    return {
-      id,
-      name: apt.name,
-      dong: apt.dong_name,
-      dongCode: apt.bjd_code,
-      kind: "아파트",
-      builtYear: year,
-      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : apt.build_year ? "실거래 건축연도" : null,
-      households: apt.households,
-      buildings: apt.buildings,
-      sources: [...data.files.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
-    };
-  }
-  const off = data.files.officetel?.complexes.complexes.find((c) => c.officetel_id === id);
-  if (off) {
-    const year = b?.approvedYear ?? off.build_year ?? null;
-    return {
-      id,
-      name: off.name,
-      dong: off.dong_name,
-      dongCode: off.bjd_code,
-      kind: "오피스텔",
-      builtYear: year,
-      builtYearBasis: b?.approvedYear ? "대표 사용승인일" : off.build_year ? "실거래 건축연도 최빈값" : null,
-      households: null,
-      buildings: null,
-      sources: [...data.files.officetel.complexes.sources.map((x) => ({ title: x.title, url: x.url ?? null, asOf: x.fetched_at ?? null })), ...bSrc]
-    };
-  }
-  return null;
+  return basicRecord(id, { complexes: data.files.complexes, officetels: data.files.officetel?.complexes ?? null, buildings: data.buildings });
 }
 
 // src/domain/purposeAnswers.ts
@@ -5622,19 +5682,6 @@ function dongNoticesOf(gosi, bjd2) {
   });
 }
 
-// src/domain/media.ts
-var NEARBY_RENDERINGS_MAX = 3;
-var roundTo100m = (m2) => Math.max(100, Math.round(m2 / 100) * 100);
-function nearbyRenderingsOf(items, projects) {
-  const byId = new Map(projects.map((p) => [p.id, p]));
-  return items.flatMap((i) => {
-    if (i.kind !== "ready") return [];
-    const p = byId.get(i.id);
-    return p && p.renderings.length ? [{ projectId: p.id, projectName: p.name, inside: i.inside, distanceM: i.inside ? 0 : i.distanceM, renderings: p.renderings }] : [];
-  }).sort((a, b) => a.distanceM - b.distanceM || (a.projectId < b.projectId ? -1 : 1)).slice(0, NEARBY_RENDERINGS_MAX);
-}
-var MEDIA_TOOL_LINE = "조감도는 계획 초안이라 실제와 다를 수 있다고 사용자에게 알려 주세요.";
-
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
@@ -5740,48 +5787,16 @@ function countMatching(fields, dong, data) {
   return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
 }
 function mediaOf(id, data, planItems) {
-  return {
-    floorplans: (data.floorplans?.complexes[id] ?? []).map((f) => ({ exclusive_m2: f.exclusive_m2, source_org: f.source_org, source_url: f.source_url, confirmed: f.confirmed })),
-    nearby_renderings: nearbyRenderingsOf(planItems, data.future?.projects ?? []).flatMap(
-      (n) => n.renderings.map((r) => ({
-        project_id: n.projectId,
-        project_name: n.projectName,
-        distance_m: n.inside ? 0 : roundTo100m(n.distanceM),
-        inside: n.inside,
-        source_org: r.publisher,
-        source_url: r.url,
-        confirmed: r.confirmed ?? true
-      }))
-    )
-  };
+  return mediaRecord(id, data.floorplans, data.future, planItems);
 }
 function landPriceOf(id, data) {
-  const f = data.landPrice;
-  if (!f) return null;
-  const c = f.complexes[id];
-  const pts = c?.rep_pnu ? f.parcels[c.rep_pnu] ?? [] : [];
-  return {
-    available: pts.length > 0,
-    years: pts.length ? { from: pts[0].year, to: pts[pts.length - 1].year } : null,
-    source: { org: f.source.publisher, dataset_id: f.source.dataset_id },
-    url: f.source.page_url,
-    verified: f.source.verified
-  };
+  return landPriceRecord(id, data.landPrice);
 }
 function planMassingOf(planItems, data) {
-  const ix = new Map((data.planModels?.projects ?? []).map((e) => [e.project, e]));
-  return planItems.map((p) => {
-    const e = ix.get(p.id);
-    return e ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, plan_stage: e.plan_stage, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources } : { project_id: p.id, project_name: p.name, available: false, lod: 0, plan_stage: null, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
-  });
+  return planMassingRecords(planItems, data.planModels);
 }
 function transitOf(id, data) {
-  const f = data.transit;
-  if (!f) return null;
-  const r = f.complexes[id];
-  const head = { method: f.method, from: f.from, to: f.to, walk_m_per_min: f.walk_m_per_min };
-  if (!r) return { available: false, ...head, stations: [], beyond_2km: false, reason: "no_location" };
-  return { available: true, ...head, stations: r.stations.map((s) => ({ name: s.name, line: s.line, m: s.m, min: s.min })), beyond_2km: r.beyond_2km };
+  return transitRecord(id, data.transit);
 }
 function getComplex(id, data, fields = {}, purpose, answers) {
   const base = complexFacts(id, data);
@@ -6306,7 +6321,7 @@ async function handleConnectRequest(req, route, deps) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "aa53c513ad81" : "dev";
+var MCP_BUNDLE_VERSION = true ? "85ce48902385" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

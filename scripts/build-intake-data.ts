@@ -50,11 +50,19 @@ export function buildIntakeData(root = ROOT): { json: string; bandsJson: string;
   const ids = rules.rules.map((r) => r.id);
   if (ids.join() !== 'INF-01,INF-02,INF-03,INF-04,INF-05') problems.push(`inference-rules: id가 INF-01~05 순서가 아니에요(${ids.join(',')})`);
   const fc = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'map', 'layers', 'stations.geojson'), 'utf8')) as StationFc;
+  // A03 F-1: 저장소 역 자료(강남구 근처 31역)에 없으면 서울시 역사마스터 정보(OA-21232) 원본에서 고른 좌표(data-src/derived/commute-hub-coords.json, build:hub-coords)
+  const hubCoordsFile = path.join(root, 'data-src', 'derived', 'commute-hub-coords.json');
+  const fromMaster = fs.existsSync(hubCoordsFile)
+    ? new Map((JSON.parse(fs.readFileSync(hubCoordsFile, 'utf8')) as { hubs: { id: string; lat: number | null; lon: number | null }[] }).hubs.map((h) => [h.id, h]))
+    : new Map<string, { lat: number | null; lon: number | null }>();
   const missingCoords: string[] = [];
   const hubOut = hubs.hubs.map((h) => {
     const st = fc.features.find((f) => f.properties.name === h.station || (f.properties.aliases ?? []).includes(h.station));
-    if (!st) missingCoords.push(h.name);
-    return { ...h, lon: st ? st.properties.lon : null, lat: st ? st.properties.lat : null };
+    const m = fromMaster.get(h.id);
+    const lon = st ? st.properties.lon : (m?.lon ?? null);
+    const lat = st ? st.properties.lat : (m?.lat ?? null);
+    if (lon === null || lat === null) missingCoords.push(h.name);
+    return { ...h, lon, lat };
   });
   const out = {
     _note: 'npm run build:intake-data가 만든 파일(손으로 고치지 않음). 원본 data-src/inference-rules.yaml·commute-hubs.yaml',

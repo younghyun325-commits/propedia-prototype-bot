@@ -3,6 +3,9 @@ status: draft # 영현 님 확정 전 (HUMAN_TODO H-64)
 # 좌표는 저장소의 역 자료(public/data/map/layers/stations.geojson — 원본 지도 스냅샷 지하철역, 지오코더 아님)에서
 # `npm run build:intake-data`가 역 이름으로 찾아 넣는다. 자료에 없는 역은 좌표를 비운다(만들어 넣지 않음, 원칙).
 # station: 역 자료의 name(대표 역). 강남구 안 5곳 + 밖 업무지구 15곳.
+# A03 F-1: 저장소 역 자료에 없는 역(밖 15곳)은 서울시 역사마스터 정보(OA-21232, 공공누리 1유형) 원본 CSV(data-src/raw/stations/, git 제외)에서
+#   `npm run build:hub-coords`가 고른다 → data-src/derived/commute-hub-coords.json. 같은 이름이 여러 노선에 있으면 대표 좌표 고르는 규칙:
+#   역사명이 station과 같거나 괄호 앞부분이 같은 행(예: '잠실(송파구청)') 중 **역사_ID가 가장 작은 행 하나**의 위도·경도 그대로(평균 내지 않음, 지오코더 없음).
 
 hubs:
   # 강남구 안

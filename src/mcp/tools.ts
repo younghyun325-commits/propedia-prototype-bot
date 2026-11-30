@@ -33,9 +33,18 @@ import { FORBIDDEN_WORDS, forbiddenIn } from '../lib/wording';
 import { PURPOSES, PURPOSE_DESC, PURPOSE_LABEL, type Purpose } from '../domain/purpose';
 import { PURPOSE_VIEW_TOOL_LINES } from '../lib/purposeViewCopy';
 import { QUESTION_KEYS, factValuesOf, type AnswerFacts, type QuestionKey } from '../domain/purposeAnswers';
-import { MEDIA_TOOL_LINE, nearbyRenderingsOf, roundTo100m } from '../domain/media';
+import { MEDIA_TOOL_LINE } from '../domain/media';
+import {
+  landPriceRecord,
+  mediaRecord,
+  planMassingRecords,
+  transitRecord,
+  type LandPriceRecord,
+  type MediaRecord,
+  type PlanMassingRecord,
+  type TransitRecord,
+} from '../engine/facts/records';
 import type { PlanOutlookItem } from '../domain/planOutlook';
-import type { PlanStage } from '../data/massing';
 import type { McpData } from './data';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
@@ -268,103 +277,40 @@ export function countMatching(fields: FieldsInput, dong: string | null, data: Li
  * 조건(fields)은 build_condition_link와 같은 검사(fieldsToEntries — 돈·대출 칸은 버림)를 거친다. 가격 줄은 없다(돈을 받지 않음 — note).
  */
 /** P57 5-5 조감도·평면도 출처 링크(이미지 없음, 기록이 없으면 빈 배열) */
-export interface McpMedia {
-  floorplans: { exclusive_m2: number; source_org: string; source_url: string; confirmed: boolean }[];
-  nearby_renderings: { project_id: string; project_name: string; distance_m: number; inside: boolean; source_org: string; source_url: string; confirmed: boolean }[];
-}
-/** 단지 한 곳의 media(앱 '평형 정보' [평면도]·"주변 사업 조감도"와 같은 자료·같은 함수) */
+export type McpMedia = MediaRecord;
+/** 단지 한 곳의 media(앱 '평형 정보' [평면도]·"주변 사업 조감도"와 같은 자료·같은 함수). A03 D283: engine/facts/records mediaRecord */
 export function mediaOf(id: string, data: LinkCountData, planItems: readonly PlanOutlookItem[]): McpMedia {
-  return {
-    floorplans: (data.floorplans?.complexes[id] ?? []).map((f) => ({ exclusive_m2: f.exclusive_m2, source_org: f.source_org, source_url: f.source_url, confirmed: f.confirmed })),
-    nearby_renderings: nearbyRenderingsOf(planItems, data.future?.projects ?? []).flatMap((n) =>
-      n.renderings.map((r) => ({
-        project_id: n.projectId,
-        project_name: n.projectName,
-        distance_m: n.inside ? 0 : roundTo100m(n.distanceM),
-        inside: n.inside,
-        source_org: r.publisher,
-        source_url: r.url,
-        confirmed: r.confirmed ?? true,
-      })),
-    ),
-  };
+  return mediaRecord(id, data.floorplans, data.future, planItems);
 }
 
 /**
  * P58 공시지가(D210): 자료 유무·연도(시작·끝)·출처(기관·데이터셋 id)·원문 주소·확인 상태(H-60)만. **값과 변동률 숫자는 넣지 않는다**
  * (값은 사용자 앱 화면에서 — 도구 설명 LAND_PRICE_TOOL_LINE). 앱 카드와 같은 규칙: 대표 필지(단지 자료의 대표 지번)에 값이 있을 때만 available.
  */
-export interface McpLandPrice {
-  available: boolean;
-  years: { from: number; to: number } | null;
-  source: { org: string; dataset_id: string };
-  url: string;
-  verified: boolean;
-}
+export type McpLandPrice = LandPriceRecord;
+/** A03 D283: 사실 묶음과 같은 함수(engine/facts/records landPriceRecord) */
 export function landPriceOf(id: string, data: LinkCountData): McpLandPrice | null {
-  const f = data.landPrice;
-  if (!f) return null;
-  const c = f.complexes[id];
-  const pts = c?.rep_pnu ? (f.parcels[c.rep_pnu] ?? []) : [];
-  return {
-    available: pts.length > 0,
-    years: pts.length ? { from: pts[0]!.year, to: pts[pts.length - 1]!.year } : null,
-    source: { org: f.source.publisher, dataset_id: f.source.dataset_id },
-    url: f.source.page_url,
-    verified: f.source.verified,
-  };
+  return landPriceRecord(id, data.landPrice);
 }
 
 /**
  * P60-2 D233 계획 모형(동별 3D) 요약: 단지 근처 계획 사업(계획대로 되면 목록과 같은 사업)마다 모형이 있는지·상세 단계·동 수(탑 수)·고시 최고층·층수 출처별 동 수·확인 상태·출처.
  * **좌표·바닥 모양·동별 높이는 넣지 않는다**(D230). 모형이 없으면 available false · lod 0(지금 지도의 육면체).
  */
-export interface McpPlanMassing {
-  project_id: string;
-  project_name: string;
-  available: boolean;
-  lod: 0 | 1 | 1.5;
-  /** P61-1 D234 계획 단계(모형이 없으면 null) */
-  plan_stage: PlanStage | null;
-  building_count: number | null;
-  tower_count: number | null;
-  max_floors: number | null;
-  floors_by_source: { notice: number; site_plan: number; rendering_estimate: number; unknown: number } | null;
-  confirmed: boolean | null;
-  sources: { title: string; url: string | null }[];
-}
+export type McpPlanMassing = PlanMassingRecord;
+/** A03 D283: engine/facts/records planMassingRecords */
 export function planMassingOf(planItems: readonly PlanOutlookItem[], data: McpData): McpPlanMassing[] {
-  const ix = new Map((data.planModels?.projects ?? []).map((e) => [e.project, e]));
-  return planItems.map((p) => {
-    const e = ix.get(p.id);
-    return e
-      ? { project_id: p.id, project_name: p.name, available: true, lod: e.lod, plan_stage: e.plan_stage, building_count: e.building_count, tower_count: e.tower_count, max_floors: e.max_floors, floors_by_source: e.floors_by_source, confirmed: e.confirmed, sources: e.sources }
-      : { project_id: p.id, project_name: p.name, available: false, lod: 0, plan_stage: null, building_count: null, tower_count: null, max_floors: null, floors_by_source: null, confirmed: null, sources: [] };
-  });
+  return planMassingRecords(planItems, data.planModels);
 }
 
 /**
  * P62 D236·D237 가까운 역(최대 2곳, 서로 다른 역)까지 직선거리(m)·걷는 시간(분 = 거리 ÷ 분당 m 올림, 우회 계수 없음).
  * 기준점 = 단지 대표점(역 가까움 판정과 같은 점), 역 쪽 = 역 대표점. 돈 값이 아니라 숫자를 넣는다. 판정에는 쓰지 않는다(D171).
  */
-export interface McpTransit {
-  available: boolean;
-  method: 'straight_line';
-  from: 'complex_point';
-  to: 'station_center' | 'entrance';
-  walk_m_per_min: number;
-  stations: { name: string; line: string; m: number; min: number }[];
-  beyond_2km: boolean;
-  /** 위치가 없어 재지 못함 */
-  reason?: 'no_location';
-}
+export type McpTransit = TransitRecord;
+/** A03 D283: 사실 묶음과 같은 함수(engine/facts/records transitRecord) */
 export function transitOf(id: string, data: McpData): McpTransit | null {
-  const f = data.transit;
-  if (!f) return null;
-  const r = f.complexes[id];
-  const head = { method: f.method, from: f.from, to: f.to, walk_m_per_min: f.walk_m_per_min } as const;
-  if (!r) return { available: false, ...head, stations: [], beyond_2km: false, reason: 'no_location' };
-  return { available: true, ...head, stations: r.stations.map((s) => ({ name: s.name, line: s.line, m: s.m, min: s.min })), beyond_2km: r.beyond_2km };
+  return transitRecord(id, data.transit);
 }
 
 /** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘). P60-2 plan_massing(늘) */

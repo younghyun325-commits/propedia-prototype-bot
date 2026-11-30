@@ -1,0 +1,214 @@
+{
+ "_note": "npm run build:hub-coords가 만든 파일(손으로 고치지 않음). 원본 data-src/raw/stations/(git 제외)·data-src/commute-hubs.yaml",
+ "source": {
+  "title": "서울시 역사마스터 정보(서울특별시)",
+  "dataset_id": "OA-21232",
+  "url": "https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do",
+  "license": "공공누리 1유형",
+  "file": "data-src/raw/stations/서울시 역사마스터 정보.csv",
+  "sha256": "bd20809626417942cf8c76c81818fdec221336067ad3a38c30f04c914cbc3afb"
+ },
+ "rule": "역사명이 station과 같거나 괄호 앞부분이 같은 행 중 역사_ID가 가장 작은 행 하나의 위도·경도 그대로(평균 내지 않음, 지오코더 없음)",
+ "hubs": [
+  {
+   "id": "gangnam",
+   "name": "강남역",
+   "station": "강남",
+   "lat": 37.49799,
+   "lon": 127.027912,
+   "station_id": "0222",
+   "line": "2호선",
+   "rows": 2
+  },
+  {
+   "id": "yeoksam",
+   "name": "역삼역",
+   "station": "역삼",
+   "lat": 37.500622,
+   "lon": 127.036456,
+   "station_id": "0221",
+   "line": "2호선",
+   "rows": 1
+  },
+  {
+   "id": "seolleung",
+   "name": "선릉역",
+   "station": "선릉",
+   "lat": 37.504286,
+   "lon": 127.048203,
+   "station_id": "0220",
+   "line": "2호선",
+   "rows": 2
+  },
+  {
+   "id": "samseong",
+   "name": "삼성역",
+   "station": "삼성",
+   "lat": 37.508844,
+   "lon": 127.06316,
+   "station_id": "0219",
+   "line": "2호선",
+   "rows": 2
+  },
+  {
+   "id": "yangjae",
+   "name": "양재역",
+   "station": "양재",
+   "lat": 37.484477,
+   "lon": 127.033902,
+   "station_id": "0332",
+   "line": "3호선",
+   "rows": 2
+  },
+  {
+   "id": "gwanghwamun",
+   "name": "광화문",
+   "station": "광화문",
+   "lat": 37.571525,
+   "lon": 126.97717,
+   "station_id": "2534",
+   "line": "5호선",
+   "rows": 1
+  },
+  {
+   "id": "cityhall",
+   "name": "시청",
+   "station": "시청",
+   "lat": 37.565715,
+   "lon": 126.977088,
+   "station_id": "0151",
+   "line": "1호선",
+   "rows": 2
+  },
+  {
+   "id": "jonggak",
+   "name": "종각",
+   "station": "종각",
+   "lat": 37.570161,
+   "lon": 126.982923,
+   "station_id": "0152",
+   "line": "1호선",
+   "rows": 1
+  },
+  {
+   "id": "yeouido",
+   "name": "여의도",
+   "station": "여의도",
+   "lat": 37.521747,
+   "lon": 126.924357,
+   "station_id": "2527",
+   "line": "5호선",
+   "rows": 2
+  },
+  {
+   "id": "pangyo",
+   "name": "판교",
+   "station": "판교",
+   "lat": 37.394761,
+   "lon": 127.111217,
+   "station_id": "1501",
+   "line": "경강선",
+   "rows": 2
+  },
+  {
+   "id": "jamsil",
+   "name": "잠실",
+   "station": "잠실",
+   "lat": 37.513262,
+   "lon": 127.100159,
+   "station_id": "0216",
+   "line": "2호선",
+   "rows": 2
+  },
+  {
+   "id": "seongsu",
+   "name": "성수",
+   "station": "성수",
+   "lat": 37.544581,
+   "lon": 127.055961,
+   "station_id": "0211",
+   "line": "2호선",
+   "rows": 1
+  },
+  {
+   "id": "guro_digital",
+   "name": "구로디지털단지",
+   "station": "구로디지털단지",
+   "lat": 37.485266,
+   "lon": 126.901401,
+   "station_id": "0232",
+   "line": "2호선",
+   "rows": 1
+  },
+  {
+   "id": "gasan_digital",
+   "name": "가산디지털단지",
+   "station": "가산디지털단지",
+   "lat": 37.481581,
+   "lon": 126.882581,
+   "station_id": "1702",
+   "line": "경부선",
+   "rows": 2
+  },
+  {
+   "id": "magok",
+   "name": "마곡",
+   "station": "마곡나루",
+   "lat": 37.566778,
+   "lon": 126.82731,
+   "station_id": "4105",
+   "line": "9호선",
+   "rows": 2
+  },
+  {
+   "id": "sangam_dmc",
+   "name": "상암DMC",
+   "station": "디지털미디어시티",
+   "lat": 37.577475,
+   "lon": 126.900453,
+   "station_id": "1266",
+   "line": "경의중앙선",
+   "rows": 3
+  },
+  {
+   "id": "yongsan",
+   "name": "용산",
+   "station": "용산",
+   "lat": 37.529849,
+   "lon": 126.964561,
+   "station_id": "1003",
+   "line": "경부선",
+   "rows": 1
+  },
+  {
+   "id": "seoul_station",
+   "name": "서울역",
+   "station": "서울역",
+   "lat": 37.556228,
+   "lon": 126.972135,
+   "station_id": "0150",
+   "line": "1호선",
+   "rows": 5
+  },
+  {
+   "id": "euljiro",
+   "name": "을지로",
+   "station": "을지로입구",
+   "lat": 37.566014,
+   "lon": 126.982618,
+   "station_id": "0202",
+   "line": "2호선",
+   "rows": 1
+  },
+  {
+   "id": "gongdeok",
+   "name": "공덕",
+   "station": "공덕",
+   "lat": 37.542596,
+   "lon": 126.952099,
+   "station_id": "1262",
+   "line": "경의중앙선",
+   "rows": 4
+  }
+ ]
+}

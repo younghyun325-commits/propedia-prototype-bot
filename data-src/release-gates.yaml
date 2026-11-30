@@ -268,7 +268,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A02 등록. 초안(status: draft) 20곳 — 강남구 안 5 + 밖 업무지구 15(밖 15곳은 저장소 역 자료에 없어 좌표가 비어 있음, 지오코더로 만들지 않음). 질문 5번은 이 목록에서만 고른다. 미리보기 보류 가능, 운영 공개 전 필요."
+  note: "A02 등록. 초안(status: draft) 20곳 — 강남구 안 5 + 밖 업무지구 15(A03부터 밖 15곳 좌표도 서울시 역사마스터 OA-21232 원본에서 — data-src/derived/commute-hub-coords.json, 지오코더 없음). 질문 5번은 이 목록에서만 고른다. 미리보기 보류 가능, 운영 공개 전 필요."
   affects: ["data-src/commute-hubs.yaml", "src/data/intake/intakeData.json"]
 - id: H-65
   title: 공공데이터포털 공동주택 관리비 활용 신청·키 넣기(AI 집찾기 비서)

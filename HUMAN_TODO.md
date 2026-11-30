@@ -140,8 +140,8 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       원본 운영 프로젝트(`propedia-prototype-mcp`)에는 연결하지 않는다. 끝나면 release-gates.yaml H-63 confirmed.
       — 누가: 영현님 · 어디서: GitHub·Vercel·브이월드·Upstash 화면 · 대략 60분
 - [ ] **H-64 통근 목적지 확정(AI 집찾기 비서).** (A02 등록) 미리보기에서는 보류할 수 있지만 운영 공개 전 필요. `data-src/commute-hubs.yaml`(status: draft) 20곳 —
-      강남구 안 5(강남·역삼·선릉·삼성·양재) + 밖 업무지구 15. 더하거나 뺄 곳, 대표 역 이름을 정한다. 밖 15곳은 저장소 역 자료에 없어 좌표가 비어 있다(지오코더로 만들지 않음 —
-      좌표 자료를 어디서 받을지도 함께 정함). 질문 5번은 이 목록에서만 고른다(자유 입력 없음). 정하면 `status: confirmed` → `npm run build:intake-data`.
+      강남구 안 5(강남·역삼·선릉·삼성·양재) + 밖 업무지구 15. 더하거나 뺄 곳, 대표 역 이름을 정한다. A03부터 밖 15곳 좌표도 서울시 역사마스터 정보(OA-21232) 원본에서
+      찾았다(`npm run build:hub-coords`, 같은 이름 여러 노선이면 역사_ID가 가장 작은 행 — D288). 질문 5번은 이 목록에서만 고른다(자유 입력 없음). 정하면 `status: confirmed` → `npm run build:hub-coords` → `npm run build:intake-data`.
       — 누가: 영현님 · 어디서: data-src/commute-hubs.yaml · 대략 20분
 - [ ] **H-65 공공데이터포털 공동주택 관리비 활용 신청·키 넣기(AI 집찾기 비서).** (A03 등록) 미리보기에서는 보류할 수 있다. 관리비 서비스
       (국토교통부_공동주택 공용관리비 정보제공 서비스 `AptCmnuseManageCostServiceV3`)가 2026-11-30 시험에서 지금 키(DATA_GO_KR_API_KEY)로 "등록되지 않은 서비스키"(코드 30).

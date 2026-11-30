@@ -1,0 +1,56 @@
+/**
+ * A03 E-4 MCP 골든 테스트(가장 중요): 사실 묶음을 한 곳(src/engine/facts)으로 옮긴 뒤에도 get_complex 출력이 **글자 하나까지** 같아야 한다.
+ * 골든 파일(tests/mcp/golden/*.json)은 옮기기 **전** 코드(커밋 36f017c)에서 `WRITE_GOLDEN=1`로 한 번 저장했다. 다르면 사실 묶음 쪽을 고친다.
+ * 단지 6개: 은마 + 아파트 3(재건축 새 단지·실거래 단지·위치 없는 단지) + 오피스텔 2(추정 있음·위치 없음).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { getComplex, type FieldsInput } from '../../src/mcp/tools';
+import type { McpData } from '../../src/mcp/data';
+import { readLocalData } from '../../scripts/mcp/appCount';
+
+export const GOLDEN_IDS = [
+  'kapt:A13583507', // 은마
+  'kapt:A10019854', // 래미안 레벤투스(같은 자리 옛 단지 기록)
+  'aptseq:11680-384', // 한양7(실거래 단지·사업 구역 안)
+  'kapt:A10022652', // 위치 없는 아파트
+  'OF-1168010100-c672ba7f', // 오피스텔(추정 있음)
+  'OF-1168010100-03d9d191', // 위치 없는 오피스텔
+] as const;
+export const GOLDEN_TODAY = '2026-11-30';
+const FIELDS = {
+  'listing.use': { value: 'live', basis: 'said' },
+  'pref.station_near': { value: { selected: true, level: 'must' }, basis: 'said' },
+  'pref.new_5y': { value: { selected: true, level: 'nice' }, basis: 'inferred', why: '새 집을 좋아한다고 했어요' },
+} as unknown as FieldsInput;
+
+const DIR = path.join(__dirname, 'golden');
+const fileOf = (id: string) => path.join(DIR, `${id.replace(/:/g, '-')}.json`);
+
+export function goldenOf(id: string, data: McpData): string {
+  const out = {
+    plain: getComplex(id, data),
+    with_fields: getComplex(id, data, FIELDS),
+    with_purpose: getComplex(id, data, FIELDS, 'remote_investor', { owns_home: 'yes' } as never),
+  };
+  return `${JSON.stringify(out, null, 1)}\n`;
+}
+
+let data: McpData;
+beforeAll(async () => {
+  data = (await readLocalData(process.cwd(), GOLDEN_TODAY)) as McpData;
+});
+
+describe('A03 MCP 골든: get_complex 출력이 사실 묶음 공용화 전과 글자 단위로 같다', () => {
+  for (const id of GOLDEN_IDS) {
+    it(id, () => {
+      const now = goldenOf(id, data);
+      if (process.env.WRITE_GOLDEN === '1') {
+        fs.mkdirSync(DIR, { recursive: true });
+        fs.writeFileSync(fileOf(id), now);
+      }
+      expect(now).toBe(fs.readFileSync(fileOf(id), 'utf8'));
+    });
+  }
+});
