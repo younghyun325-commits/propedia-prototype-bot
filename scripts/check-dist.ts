@@ -216,8 +216,14 @@ export function checkPagesDir(dir: string): DistHit[] {
   return hits;
 }
 
-/** P15 A-4 첫 화면 JS gzip 상한(KB, 1KB = 1,000 bytes). 표시·검사 기준이라 규제 값이 아니다 */
-export const FIRST_SCREEN_JS_BUDGET_KB = 200;
+/**
+ * P15 A-4 첫 화면 JS gzip 상한(KB, 1KB = 1,000 bytes). 표시·검사 기준이라 규제 값이 아니다.
+ * A01 F-5: 첫 화면이 `/`(새 시작 화면)로 바뀌어 상한을 A01 직전 첫 화면 크기 113.66KB로 낮췄다(P18 200KB → A01 113.66KB). 넘지 않게 유지한다.
+ */
+export const FIRST_SCREEN_JS_BUDGET_KB = 113.66;
+
+/** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태) */
+export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/'];
 
 /** P18 A 첫 화면 묶음에 있어도 되는 엔진 파일(화면 경로 계산은 사이드바·상단 바가 쓴다) */
 export const ENTRY_ENGINE_ALLOW = ['src/engine/flow.ts', 'src/engine/types.ts'];
@@ -237,6 +243,35 @@ export function entryChunks(chunks: ChunkInfo[]): ChunkInfo[] {
   const out: ChunkInfo[] = [];
   const seen = new Set<string>();
   const queue = chunks.filter((c) => c.isEntry).map((c) => c.file);
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const c = byFile.get(f);
+    if (!c) continue;
+    out.push(c);
+    queue.push(...c.imports);
+  }
+  return out;
+}
+
+/** A01 F-5 첫 화면 묶음에 들어간 지도 모듈(있으면 실패) */
+export function entryForbiddenModules(chunks: ChunkInfo[]): string[] {
+  return entryChunks(chunks)
+    .flatMap((c) => c.modules)
+    .filter((m) => ENTRY_FORBIDDEN_MODULE_PREFIXES.some((p) => m.startsWith(p)));
+}
+
+/**
+ * A01 F-5 `/pro`(기존 지도 대시보드) 첫 묶음: 엔트리 + 대시보드 껍데기·대시보드 화면 묶음과 그 정적 import(지연으로 받는 지도 묶음은 빼고).
+ * 기록용 숫자(상한 없음).
+ */
+export const PRO_FIRST_MODULES = ['src/components/DashboardShell.tsx', 'src/pages/dashboard/DashboardPage.tsx'];
+export function proFirstChunks(chunks: ChunkInfo[]): ChunkInfo[] {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const seen = new Set<string>();
+  const out: ChunkInfo[] = [];
+  const queue = [...chunks.filter((c) => c.isEntry).map((c) => c.file), ...chunks.filter((c) => c.modules.some((m) => PRO_FIRST_MODULES.includes(m))).map((c) => c.file)];
   while (queue.length) {
     const f = queue.shift()!;
     if (seen.has(f)) continue;
@@ -378,6 +413,16 @@ function main() {
       console.error(`실패: 첫 화면 묶음에 엔진 파일이 있어요: ${eng.join(', ')}`);
       process.exit(1);
     }
+    const mapMods = entryForbiddenModules(chunks);
+    if (mapMods.length) {
+      console.error(`실패: '/' 첫 화면 묶음에 지도 모듈이 있어요: ${mapMods.slice(0, 5).join(', ')}${mapMods.length > 5 ? ' …' : ''}`);
+      process.exit(1);
+    }
+    const proGz = proFirstChunks(chunks).reduce((n, c) => {
+      const f = path.join(dist, c.file);
+      return n + (fs.existsSync(f) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }).length : 0);
+    }, 0);
+    console.log(`'/' 첫 화면 묶음에 지도(MapLibre) 없음. '/pro' 첫 묶음(엔트리 + 대시보드 껍데기·화면, 지도 지연 묶음 제외): gzip ${(proGz / 1000).toFixed(1)}KB(기록)`);
     console.log('첫 화면 묶음에 엔진 파일 없음(flow.ts 제외). 화면 묶음별 gzip(첫 화면 묶음과 겹치는 부분 제외):');
     for (const r of screenBundleSizes(dist, chunks))
       console.log(`  ${r.screen.padEnd(26)} ${(r.gzip / 1000).toFixed(1).padStart(7)}KB`);

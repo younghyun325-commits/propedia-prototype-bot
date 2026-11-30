@@ -3,7 +3,7 @@
  * - 화면 하나당 시간 제한(`SCREEN_TIMEOUT_MS`): 넘으면 그 화면을 실패로 적고 다음 화면으로 간다(전체를 멈추지 않음).
  * - DevTools 명령 하나당 시간 제한(`CDP_TIMEOUT_MS`): 응답이 오지 않는 명령이 화면 전체를 붙잡지 않게.
  * - 끝날 때(성공·실패 모두) 미리보기 서버·헤드리스 Chrome을 프로세스 트리째 끈다(Windows `taskkill /T /F`).
- * - 시작할 때 이전 실행이 남긴 미리보기 서버(PREVIEW_PORTS — A01부터 4190~4199)·Chrome(임시 프로필 'propedia-review-chrome-')을 찾아 끄고 알린다.
+ * - 시작할 때 이전 실행이 남긴 미리보기 서버(PREVIEW_PORTS — A01부터 4200~4209)·Chrome(임시 프로필 'propedia-review-chrome-')을 찾아 끄고 알린다.
  * - 부분 실행(REVIEW_ONLY)은 자기 보고서만 쓴다(`reportAllowed`). 전체 실행만 INDEX·LAYOUT을 쓴다.
  */
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,7 @@ import { REVIEW_PORT_RANGE } from '../../api/_lib/ports';
 export const SCREEN_TIMEOUT_MS = 60_000;
 export const CDP_TIMEOUT_MS = 30_000;
 export const CHROME_PROFILE_PREFIX = 'propedia-review-chrome-';
-/** A01 D270: 원본(4180~4189)과 겹치지 않게 api/_lib/ports.ts REVIEW_PORT_RANGE(4190~4199) */
+/** A01 D270: 원본(4180~4189)과 겹치지 않게 api/_lib/ports.ts REVIEW_PORT_RANGE(4200~4209 — 4190은 브라우저가 막는 포트) */
 export const PREVIEW_PORTS = REVIEW_PORT_RANGE;
 
 export class StepTimeout extends Error {
@@ -35,7 +35,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b', 'a01'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -131,6 +131,8 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'SCREEN_P63_2.md': ['p632'],
   // P63-2b 결정 B: 모바일 390·430·768 × 세로·가로 가로 스크롤·핵심 동작(docs/screens/p63/mobile-*.png)
   'MOBILE_P63_2B.md': ['p632b'],
+  // A01 F-2 새 모바일 셸·빈 화면 8개·시작 화면·`/pro`(360·390·1280 가로 넘침)
+  'SHELL_A01.md': ['a01'],
 };
 
 // ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────

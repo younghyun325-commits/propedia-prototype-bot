@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { legacyRoutes as routes } from '../src/router';
-import { SCREEN_COMPONENTS, SCREEN_LOADERS, prefetchScreen } from '../src/lazyScreens';
+import { AppShellLazy, SCREEN_COMPONENTS, SCREEN_LOADERS, prefetchScreen } from '../src/lazyScreens';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { emptySections, useAnalysisStore } from '../src/store/analysis';
 import { getScreen } from '../src/screens';
@@ -46,6 +46,8 @@ describe('P18 A 화면 지연 로드', () => {
   });
 
   it('처음엔 스켈레톤(제목 + 회색 줄), 사이드바·상단 바는 그대로 → 받으면 화면', async () => {
+    // A01 F-5: `/pro` 껍데기(AppShell)도 지연 묶음이 됐다 — 이 검사는 화면 묶음의 스켈레톤을 보므로 껍데기는 먼저 받아 둔다
+    await AppShellLazy.load();
     expect(SCREEN_COMPONENTS.S04.loaded()).toBe(false);
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/analyze/funding/no-loan'] })} />);
     const sk = screen.getByTestId('screen-skeleton');
@@ -59,12 +61,14 @@ describe('P18 A 화면 지연 로드', () => {
   it('직접 주소로 S17·S15에 들어가도 화면이 뜬다', async () => {
     // 스켈레톤도 같은 제목을 보이므로, 스켈레톤이 사라진 뒤 화면 본문(제목)을 확인한다
     const W = { timeout: 15000 };
-    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/analyze/call-log'] })} />);
+    await AppShellLazy.load();
+    // A01 D268: S14~S17은 `/pro/analyze/…`(옛 주소는 그리로 보냄)
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [getScreen('S17').path] })} />);
     await waitFor(() => expect(screen.queryByTestId('screen-skeleton')).toBeNull(), W);
     expect(screen.getByRole('heading', { level: 1, name: getScreen('S17').title })).toBeInTheDocument();
     expect(await screen.findByTestId('s17-storage-note', {}, W)).toBeInTheDocument();
     cleanup();
-    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/analyze/agents'] })} />);
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [getScreen('S15').path] })} />);
     await waitFor(() => expect(screen.queryByTestId('screen-skeleton')).toBeNull(), W);
     expect(screen.getByRole('heading', { level: 1, name: getScreen('S15').title })).toBeInTheDocument();
   }, 30000);

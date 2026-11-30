@@ -29,7 +29,12 @@ import {
   TIMING_FILE, p28Breakdown, timingGroup, timingSummary, type StepTiming, PREVIEW_PORTS,
 } from './runner';
 import { READY_ATTR } from '../../src/features/map/three/ready';
-import { SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
+import { DASHBOARD_PATH, SCREEN_HANDLING, SETTINGS_MENUS, settingsPath } from '../../src/config/home';
+
+/** A01 D268: 기존 지도 대시보드 주소(`/pro`). `/`는 새 집찾기 시작 화면이다(쿼리·해시가 붙은 `/?…`·`/#c=…`는 앱이 `/pro`로 보낸다) */
+const PRO_HOME = DASHBOARD_PATH;
+/** A01 D-4 `/pro` 위 띠(ProBanner, 데스크톱 한 줄) 높이 — 지도 영역 크기에 기대는 절(P35 건물 누르기)이 창 높이에 더해 A01 전 지도 크기로 연다 */
+const PRO_BANNER_EXTRA_PX = 29;
 import { budgetProblems, MEASURE_SOURCE, netChars, type AreaMeasure } from './text-budget';
 import { INTEREST_TAB_EMPTY_MAX, TEXT_BUDGET_AREA_MAX } from '../../src/config/textBudget';
 import { forbiddenIn } from '../../src/lib/wording';
@@ -1272,7 +1277,7 @@ async function main(): Promise<void> {
       const rows: P33ShotRow[] = [];
       const perf: P35PerfRow[] = [];
       const go = async (url: string, width: number, scale: number, prefs: Record<string, unknown>, want: MapReadyWant) => {
-        await s('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await s('Emulation.setDeviceMetricsOverride', { width, height: 900 + PRO_BANNER_EXTRA_PX, deviceScaleFactor: 1, mobile: false });
         await settleTab();
         await evalJs(
           `localStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))}); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: scale, ...prefs }))}); true`,
@@ -1743,7 +1748,7 @@ async function main(): Promise<void> {
         // P40 D-3(D59): 첫 방문은 첫 방문 카드·질문 3개 모달 대신 빈 칸 팝업이 저절로 열린다(팝업 캡처·글자 예산은 P40 절)
         await step('P38 첫 화면(조건 없음)', async () => {
           await prep(1280, 1, null);
-          await goto('/', '[data-testid="question-popup"]', 2000);
+          await goto(PRO_HOME, '[data-testid="question-popup"]', 2000);
           await evalJs(PASS_PURPOSE_JS);
           // 검사 탭이 저장소를 비우는 사이 앞 화면이 남긴 값 때문에 뜨는 복구 안내(실제 첫 방문에는 없음)는 닫고 찍는다
           await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
@@ -1894,13 +1899,13 @@ async function main(): Promise<void> {
       const GU14: MapReadyWant = { scope: 'gu', dongBadges: 14 };
       await step('P39 구 전체 조건 없음', async () => {
         await prep(1280, 1, null);
-        await open('/', GU14, 1200);
+        await open(PRO_HOME,GU14, 1200);
         await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
         await snap('p39-gu-nocond-1280.png', '조건 없음: 동 배지 "단지 n", 동별 탭 안내 + [질문으로 채우기]');
       });
       await step('P39 구 전체 조건 있음', async () => {
         await prep(1280, 1, 'baseline');
-        await open('/', GU14, 1200);
+        await open(PRO_HOME,GU14, 1200);
         await measure('구 전체(동별 탭)', 'left-panel');
         await snap('p39-gu-cond-1280.png', '조건 있음: 동 배지 초록·노랑, 동별 탭(가나다)');
         await click('[data-testid="dong-sort-most"]');
@@ -1944,7 +1949,7 @@ async function main(): Promise<void> {
       });
       await step('P39 건물 나이 기준', async () => {
         await prep(1280, 1, 'baseline', { mapColorMode: 'age' });
-        await open('/', { scope: 'gu', dongBadges: 14, colorMode: 'age' }, 1200);
+        await open(PRO_HOME,{ scope: 'gu', dongBadges: 14, colorMode: 'age' }, 1200);
         await measure('구 전체(건물 나이)', 'left-panel');
         await snap('p39-age-mode-1280.png', '건물 나이 기준: 동별 탭 나이 3단계·새 건물 많은 순');
       });
@@ -2053,7 +2058,7 @@ async function main(): Promise<void> {
         for (const scale of [1, 1.125, 1.25]) {
           await step(`P40 팝업 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
-            await open('/', '[data-testid="question-popup"]', 700);
+            await open(PRO_HOME,'[data-testid="question-popup"]', 700);
             await evalJs(PASS_PURPOSE_JS);
             await combo('팝업 문항', width, scale, 'question-popup');
             if (width === 900 && scale === 1.25) await snap('p40-popup-900-x1.25.png', '900px × 글자 아주 크게, 첫 방문 1/2(P46: 예산 먼저)');
@@ -2065,7 +2070,7 @@ async function main(): Promise<void> {
           });
           await step(`P40 패널 ${width}×${scale}`, async () => {
             await prep(width, scale, 'baseline', { firstVisitDismissed: true });
-            await open('/', MAP, 600);
+            await open(PRO_HOME,MAP, 600);
             await click('[data-testid="my-conditions"]', 900);
             await waitFor('[data-testid="condition-panel"]', 10_000);
             await combo('패널', width, scale, 'condition-panel', width >= 1100 ? 'two' : 'one');
@@ -2074,7 +2079,7 @@ async function main(): Promise<void> {
         }
       await step('P40 첫 방문 팝업 캡처', async () => {
         await prep(1280, 1, null);
-        await open('/', '[data-testid="question-popup"]', 900);
+        await open(PRO_HOME,'[data-testid="question-popup"]', 900);
         await evalJs(PASS_PURPOSE_JS);
         await snap('p40-popup-first-q1-1280.png', '첫 방문 1/2(집 사는 데 쓸 수 있는 돈 — 구간 5개 + 직접 입력, 잘 모르겠어요 없음, P46)');
         await click('[data-testid="question-option-r3"]');
@@ -2084,7 +2089,7 @@ async function main(): Promise<void> {
       });
       await step('P40 붙여넣기 뒤 팝업', async () => {
         await prep(1280, 1, null, { firstVisitDismissed: true });
-        await open('/', MAP, 800);
+        await open(PRO_HOME,MAP, 800);
         await evalJs(`window.__propediaPaste([{ key: 'listing.use', value: 'jeonse', said: true }, { key: 'listing.assetTypes', value: ['apartment'], said: false }]); true`);
         await waitFor('[data-testid="question-popup"][data-reason="paste"]', 10_000);
         await sleep(600);
@@ -2092,7 +2097,7 @@ async function main(): Promise<void> {
       });
       await step('P40 패널·상단 바·동 칩 없음 캡처', async () => {
         await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
-        await open('/', MAP, 1000);
+        await open(PRO_HOME,MAP, 1000);
         const chips = await evalJs<boolean>(`!!document.querySelector('[data-testid="dong-chips"]')`);
         if (chips) throw new Error('대시보드에 동 칩 줄이 있어요');
         await snap('p40-gu-no-dong-chips-1280.png', '강남구 전체: 지도 위 동 칩 줄 없음(동별 탭·동 배지로 고름)');
@@ -2113,7 +2118,7 @@ async function main(): Promise<void> {
         await prep(1280, 1, 'baseline', { firstVisitDismissed: true });
         // 화면 검사용 빌드는 가상 예시 자료를 읽는다 — 실제 미래 사업·등록함 고시를 보려면 검사 키(P37)
         await evalJs(`localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`);
-        await open('/', MAP, 800);
+        await open(PRO_HOME,MAP, 800);
         await click('#left-tab-projects', 500);
         await click('[data-testid="dash-projects-view-notices"]', 600);
         // 피드는 7개까지 보이고 나머지는 [더 보기] 안(은마 고시는 날짜가 이른 편)
@@ -2212,7 +2217,7 @@ async function main(): Promise<void> {
       const AI_LINK = `/#c=${encodeLink({ 'listing.use': { value: 'jeonse', s: 'said' }, 'regions.band': { value: ['20'], s: 'llm' }, 'conditions.moveIn': { value: 'within_6m', s: 'llm' } })}`;
       const SHARED_LINK = `/#c=${encodeLink({ 'listing.use': { value: 'wolse', s: 'user' }, 'listing.assetTypes': { value: ['officetel'], s: 'user' }, 'regions.officetelBand': { value: ['O2'], s: 'user' } })}`;
       const openSheet = async () => {
-        await open('/', MAP, 600);
+        await open(PRO_HOME,MAP, 600);
         await click('[data-testid="my-conditions"]', 900);
         await waitFor('[data-testid="condition-panel"]', 10_000);
         await click('[data-testid="panel-ai-fill"]', 700);
@@ -2253,7 +2258,7 @@ async function main(): Promise<void> {
         }
       await step('P41 첫 방문 3문항 캡처', async () => {
         await prep(1280, 1, null);
-        await open('/', '[data-testid="question-popup"]', 900);
+        await open(PRO_HOME,'[data-testid="question-popup"]', 900);
         await evalJs(PASS_PURPOSE_JS);
         await click('[data-testid="question-option-r3"]');
         await snap('p41-first-visit-q1-1280.png', '첫 방문 2/2: 활용 방식(기본값이어도 첫 방문에는 묻는다, D62 — P46부터 예산 다음)');
@@ -2286,7 +2291,7 @@ async function main(): Promise<void> {
         await click('[data-testid="settings-ai-apps"] button', 400);
         await snap('p41-settings-ai-1280.png', "설정 '내 AI 연결': MCP 주소·[복사]·읽기 전용 두 줄·AI 앱별 연결 방법(앱 이름 + 일반 문장만)");
         await evalJs(`localStorage.setItem(${JSON.stringify(P37_REAL_KEY)}, '1'); true`);
-        await open('/', MAP, 800);
+        await open(PRO_HOME,MAP, 800);
         await click('#left-tab-projects', 500);
         await click('[data-testid="dash-projects-view-notices"]', 600);
         await evalJs(`document.querySelector('[data-testid="feed-list-more"]')?.click(); true`);
@@ -2356,7 +2361,7 @@ async function main(): Promise<void> {
       const MAP = '[data-testid="map"][data-map-ready="1"]';
       /** 지도 → 내 조건 → [내 AI로 채우기] 시트(연결 코드 탭이 기본) */
       const openSheet = async () => {
-        await s('Page.navigate', { url: `${origin}/` });
+        await s('Page.navigate', { url: `${origin}${PRO_HOME}` });
         await waitFor(MAP);
         await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
         await sleep(600);
@@ -2620,7 +2625,7 @@ async function main(): Promise<void> {
         await snap('p42d-preview-inferred-900.png', `900px 미리보기: StatTile 2×2(열 ${cols}개)`);
         if (String(cols) !== '2') throw new Error(`900px StatTile 열이 2가 아니에요(${cols})`);
         await prep(1280, 1, 'baseline');
-        await s('Page.navigate', { url: `${origin}/` });
+        await s('Page.navigate', { url: `${origin}${PRO_HOME}` });
         await waitFor(MAP);
         await click('[data-testid="my-conditions"]', 900);
         await waitFor('[data-testid="condition-panel"]', 10_000);
@@ -2751,7 +2756,7 @@ async function main(): Promise<void> {
       };
       const MAP = '[data-testid="map"][data-map-ready="1"]';
       const openTab = async () => {
-        await s('Page.navigate', { url: `${origin}/` });
+        await s('Page.navigate', { url: `${origin}${PRO_HOME}` });
         await waitFor(MAP);
         await click('[data-testid="left-tab-favorites"]', 800);
         await waitFor('[data-testid="interest-tab"]', 15_000);
@@ -3163,7 +3168,7 @@ async function main(): Promise<void> {
       };
       /** 고시 탭 목록에서 줄 누르기(8번째 뒤면 [더 보기]) */
       const openNoticeRow = async (doc: string) => {
-        await s('Page.navigate', { url: `${origin}/` });
+        await s('Page.navigate', { url: `${origin}${PRO_HOME}` });
         await waitFor(MAP);
         await click('[data-testid="left-tab-projects"]', 400);
         await click('[data-testid="dash-projects-view-notices"]', 400);
@@ -3345,7 +3350,7 @@ async function main(): Promise<void> {
         for (const scale of [1, 1.125, 1.25]) {
           await step(`P46 첫 방문 예산 팝업 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
-            await open('/', '[data-testid="question-popup"]', 600);
+            await open(PRO_HOME,'[data-testid="question-popup"]', 600);
             await evalJs(PASS_PURPOSE_JS);
             await combo('첫 방문 예산 팝업', width, scale, [{ area: 'question-popup', max: QP }], both(budgetFirst, noUnknown));
             if (width === 900 && scale === 1.25) await snap('p46-900-x1.25.png', '900px·아주 크게: 첫 방문 예산 문항(구간 5개 + 직접 입력, 잘 모르겠어요 없음)');
@@ -3361,7 +3366,7 @@ async function main(): Promise<void> {
           });
           await step(`P46 지도 위 띠 ${width}×${scale}`, async () => {
             await prep(width, scale, null);
-            await open('/', '[data-testid="question-popup"]', 500);
+            await open(PRO_HOME,'[data-testid="question-popup"]', 500);
             await evalJs(PASS_PURPOSE_JS);
             await click('[data-testid="question-later"]', 600);
             await waitFor('[data-testid="budget-banner"]', 5000);
@@ -3420,7 +3425,7 @@ async function main(): Promise<void> {
       }
       await step('P46 첫 방문·AI 링크·띠 캡처', async () => {
         await prep(1280, 1, null);
-        await open('/', '[data-testid="question-popup"]', 800);
+        await open(PRO_HOME,'[data-testid="question-popup"]', 800);
         await evalJs(PASS_PURPOSE_JS);
         await snap('p46-first-visit-budget-1280.png', '첫 방문 1/2: "집 사는 데 쓸 수 있는 돈(보유 자산 합계)은 얼마쯤인가요?" — 구간 5개 + 직접 입력, 잘 모르겠어요 없음');
         await click('[data-testid="question-later"]', 700);
@@ -3549,7 +3554,7 @@ async function main(): Promise<void> {
           for (const scale of [1, 1.125, 1.25])
             await step(`P47 조건 맞춤순 ${sc.name} ${width}×${scale}`, async () => {
               await prep(width, scale, p47PersistedJson(sc.id), { dongTabView: 'coverage' });
-              await open('/', LIST, 900);
+              await open(PRO_HOME,LIST, 900);
               await combo(`조건 맞춤순 ${sc.name}`, width, scale, width >= 1280 ? [...AREAS, { area: 'left-panel', max: LP }] : AREAS, async () =>
                 (await noRank()) ?? ((await rowCount()) > 0 ? null : '줄이 없어요'),
               );
@@ -3559,7 +3564,7 @@ async function main(): Promise<void> {
       for (const width of [900, 1280, 1440]) {
         await step(`P47 조건 맞춤순 더 보기 ${width}`, async () => {
           await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
-          await open('/', LIST, 900);
+          await open(PRO_HOME,LIST, 900);
           // P48: 더 보기는 가격 묶음마다 — 가장 큰 "가격이 안 맞아요"(기본 접힘)를 펼쳐 잰다
           const unmet = () => evalJs<number>(`document.querySelectorAll('[data-testid="coverage-list-unmet"] [data-testid^="coverage-row-"]').length`);
           await click('[data-testid="coverage-group-unmet-head"]', 600);
@@ -3570,7 +3575,7 @@ async function main(): Promise<void> {
         });
         await step(`P47 조건 맞춤순 신호등 필터 ${width}`, async () => {
           await prep(width, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage', fitLegendCollapsed: false });
-          await open('/', LIST, 900);
+          await open(PRO_HOME,LIST, 900);
           await waitFor('[data-testid="fit-legend-red"]', 15_000);
           await click('[data-testid="fit-legend-red"]', 700);
           await combo('신호등 필터(빨강)', width, 1, AREAS, async () => {
@@ -3582,7 +3587,7 @@ async function main(): Promise<void> {
       }
       await step('P47 회색 묶음 1280', async () => {
         await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
-        await open('/', LIST, 900);
+        await open(PRO_HOME,LIST, 900);
         // P49 D135: 맨 아래는 까닭 묶음 셋 — 회색 단지만 모인 ③ "판단할 자료가 없는 단지"를 편다
         const head = '[data-testid="coverage-bottom-no_data-head"]';
         await waitFor(head, 10_000);
@@ -3617,7 +3622,7 @@ async function main(): Promise<void> {
       await step('P47 왜 이 색이에요? 대단지', async () => why('large_complex', ex.large));
       await step('P47 옛 역 조건 저장값 안내', async () => {
         await prep(1280, 1, p47LegacyPersistedJson());
-        await open('/', '[data-testid="station-migrated-notice"]', 800);
+        await open(PRO_HOME,'[data-testid="station-migrated-notice"]', 800);
         await combo('옛 역 조건 안내', 1280, 1, [], async () => {
           const t = await evalJs<string>(`document.querySelector('[data-testid="station-migrated-notice"]')?.textContent || ''`);
           return t.includes("역 조건을 '역 가까움 500m'로 바꿨어요") ? null : '안내 문구가 달라요';
@@ -3830,7 +3835,7 @@ async function main(): Promise<void> {
       });
       await step('P48 조건 맞춤순 가격 묶음 1280', async () => {
         await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
-        await open('/', '[data-testid="coverage-groups"]', 900);
+        await open(PRO_HOME,'[data-testid="coverage-groups"]', 900);
         const g = await evalJs<{ id: string; text: string; expanded: string | null; count: string | null }[]>(
           `[...document.querySelectorAll('[data-testid^="coverage-group-"][data-count]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.querySelector('button')?.textContent || '', expanded: e.querySelector('button')?.getAttribute('aria-expanded') ?? null, count: e.getAttribute('data-count') }))`,
         );
@@ -4037,7 +4042,7 @@ async function main(): Promise<void> {
       });
       await step('P49 조건 맞춤순 까닭 묶음 1280', async () => {
         await prep(1280, 1, p47PersistedJson('baseline'), { dongTabView: 'coverage' });
-        await open('/', '[data-testid="coverage-bottom"]', 900);
+        await open(PRO_HOME,'[data-testid="coverage-bottom"]', 900);
         const g = await evalJs<{ id: string; count: string | null; expanded: string | null }[]>(
           `[...document.querySelectorAll('[data-testid^="coverage-bottom-"][data-count]')].map((e) => ({ id: e.getAttribute('data-testid'), count: e.getAttribute('data-count'), expanded: e.querySelector('button')?.getAttribute('aria-expanded') ?? null }))`,
         );
@@ -5103,7 +5108,7 @@ async function main(): Promise<void> {
       const PLANNED = 8;
       await step('P53 첫 방문 목적 단계 1280(아무것도 안 고름 → 원정 투자자 → 예산)', async () => {
         await prep(1280, null, { firstVisitDismissed: false });
-        await open('/');
+        await open(PRO_HOME);
         const ok = await waitFor('[data-testid="purpose-step"]');
         const probs = [
           ...(ok ? [] : ['목적 단계가 뜨지 않음']),
@@ -5123,7 +5128,7 @@ async function main(): Promise<void> {
       });
       await step('P53 첫 방문 목적 단계 390', async () => {
         await prep(390, null, { firstVisitDismissed: false });
-        await open('/');
+        await open(PRO_HOME);
         const ok = await waitFor('[data-testid="purpose-step"]');
         // 카드가 길면 팝업 안이 스크롤되고 [다음]은 아래에 붙어 화면 안에 있어야 한다
         const nextIn = await evalJs<boolean>(`(() => { const b = document.querySelector('[data-testid="purpose-next"]'); if (!b) return false; const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0 && r.right <= innerWidth; })()`);
@@ -5132,7 +5137,7 @@ async function main(): Promise<void> {
       });
       await step('P53 목적 칩·팝오버·파랑 안내 1280', async () => {
         await prep(1280, stateWithPurpose('remote_investor'), { firstVisitDismissed: true });
-        await open('/');
+        await open(PRO_HOME);
         await click('[data-testid="my-conditions"]');
         await waitFor('[data-testid="purpose-chip"]');
         await sleep(400);
@@ -5143,7 +5148,7 @@ async function main(): Promise<void> {
         await snap('p53-purpose-popover-1280.png', '칩 팝오버(카드 4개, 지금 목적 골라져 있음)', [...(pop ? [] : ['팝오버가 열리지 않음']), ...((await checked('remote_investor')) === 'true' ? [] : ['지금 목적이 골라져 있지 않음'])]);
         await evalJs(`document.querySelector('[data-testid="purpose-chip-popover"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`);
         await prep(1280, stateWithPurpose('remote_investor', 'jeonse'), { firstVisitDismissed: true });
-        await open('/');
+        await open(PRO_HOME);
         await click('[data-testid="my-conditions"]');
         await waitFor('[data-testid="panel-group-loan"]');
         await click('[data-testid="panel-group-loan"]');
@@ -5447,7 +5452,7 @@ async function main(): Promise<void> {
       const chipIds = (sel: string) => evalJs<string[]>(`[...document.querySelectorAll('${sel} [data-testid^="lens-chip-"]')].map((e) => e.getAttribute('data-testid').replace('lens-chip-', ''))`);
       let PLANNED = 8;
       await step('P55 원정 투자자 패널·왜 다른가요?·경매 카드', async () => {
-        await openAt(stateOf('baseline', 'remote_investor'), '/');
+        await openAt(stateOf('baseline', 'remote_investor'), PRO_HOME);
         const ok = await openPanel();
         const ids = await chipIds('[data-testid="lens-group-chips"]');
         await snap('p55-panel-remote-1280.png', `원정 투자자 "목적별 유형" 묶음: ${ids.join(' · ')}`, [
@@ -5465,13 +5470,13 @@ async function main(): Promise<void> {
         await snap('p55-auction-card-1280.png', `경매 안내 카드 펼침(링크 ${href})`, [...(ac ? [] : ['카드가 펼쳐지지 않음']), ...(href === 'https://www.courtauction.go.kr' ? [] : ['링크 주소가 다름'])]);
       });
       await step('P55 갈아타기 패널', async () => {
-        await openAt(stateOf('baseline', 'move_up'), '/');
+        await openAt(stateOf('baseline', 'move_up'), PRO_HOME);
         await openPanel();
         const ids = await chipIds('[data-testid="lens-group-chips"]');
         await snap('p55-panel-move-up-1280.png', `갈아타기 1주택자 묶음: ${ids.join(' · ')}`, ids.join(',') === 'in_redevelopment' ? [] : [`칩이 다름(${ids.join(',')})`]);
       });
       await step('P55 무주택 더 보기·0곳 칩', async () => {
-        await openAt(stateOf('baseline', 'first_home'), '/');
+        await openAt(stateOf('baseline', 'first_home'), PRO_HOME);
         await openPanel();
         const group = await waitFor('[data-testid="lens-group"]', 500);
         await click('[data-testid="lens-more-toggle"]');
@@ -6747,8 +6752,11 @@ async function main(): Promise<void> {
         return ok;
       };
       const scopeNow = () => evalJs<string>(`new URLSearchParams(location.search).get('d') ?? ''`);
-      const open = async (url: string, w = 1280, h = 800, prefs: Record<string, unknown> = {}) => {
-        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
+      // A01 D-4: `/pro` 위 띠(ProBanner)만큼 지도 영역이 낮아져, 이 절의 고정 경위도 누르기 자리가 위쪽 덮개 밑으로 들어갔다.
+      // 폭마다 띠 높이를 한 번 재고 창 높이에 더해 지도 영역을 A01 전과 같은 크기로 연다(띠는 그대로 보인다).
+      const bannerExtra = new Map<number, number>();
+      const open = async (url: string, w = 1280, h = 800, prefs: Record<string, unknown> = {}): Promise<void> => {
+        await s('Emulation.setDeviceMetricsOverride', { width: w, height: h + (bannerExtra.get(w) ?? 0), deviceScaleFactor: 1, mobile: w < 600 });
         await settleTab();
         const st = persistedJson('baseline');
         const p = { fontScale: 1, mapColorMode: 'fit', firstVisitDismissed: true, fitLegendCollapsed: true, ...prefs };
@@ -6759,6 +6767,11 @@ async function main(): Promise<void> {
         await s('Page.navigate', { url: `${origin}${url}${url.includes('?') ? '&' : '?'}debug=1` });
         const t1 = Date.now();
         while ((await attr('data-map-ready')) !== '1' && Date.now() - t1 < 30_000) await sleep(300);
+        if (!bannerExtra.has(w)) {
+          const bh = Math.ceil(await evalJs<number>(`document.querySelector('[data-testid="pro-banner"]')?.getBoundingClientRect().height ?? 0`));
+          bannerExtra.set(w, bh);
+          if (bh > 0) return open(url, w, h, prefs);
+        }
         await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
         await sleep(1200);
       };
@@ -7372,6 +7385,93 @@ async function main(): Promise<void> {
 
     // P63-2b 결정 B 모바일: 390·430·768 × 세로·가로에서 문서 가로 스크롤 0, 핵심 동작(조건·동 전환·단지·3D·레이어·계획 보기·면책)마다 다시 잼,
     // 보이는 누름 칸 44px 미만 목록(지도 위 덮개 안만). → docs/review/MOBILE_P63_2B.md · docs/screens/p63/mobile-*.png
+    // A01 F-2 새 모바일 셸(AI 집찾기 비서): `/` + 빈 화면 8개(+ 확인 결과 목록 자리) + `/pro`를 360·390·1280에서 연다.
+    // 가로 넘침 = 문서 폭 > 기기 폭(360·390은 mobile: true 흉내, 기준 screen.width — P63-2b와 같음). 캡처는 `/`·`/start`·`/list`·`/pro` → docs/screens/a01/
+    if (runs('a01') && DASHBOARD) {
+      type Row = { path: string; width: number; problems: string[]; info: string; shot: string | null };
+      const rows: Row[] = [];
+      const ROUTES: { path: string; name: string; shot: boolean; ready: string }[] = [
+        { path: '/', name: 'start-choice', shot: true, ready: '[data-testid="start-choice"]' },
+        { path: '/start', name: 'start', shot: true, ready: '[data-testid="page-title"]' },
+        { path: '/import', name: 'import', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"]' },
+        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-id"]' },
+        { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/watch', name: 'watch', shot: false, ready: '[data-testid="page-title"]' },
+        { path: PRO_HOME, name: 'pro', shot: true, ready: '[data-testid="map"][data-map-ready="1"]' },
+      ];
+      const WIDTHS: [number, number, boolean][] = [
+        [360, 780, true],
+        [390, 844, true],
+        [1280, 900, false],
+      ];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      // 기준 폭: mobile 흉내면 기기 폭(screen.width — 내용이 넓으면 창이 넓어지므로), 데스크톱 흉내면 창 폭(screen은 실제 화면 크기라 쓰지 않음)
+      const MEASURE = (mobile: boolean) => `(() => {
+        const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+        const out = [];
+        for (const e of document.querySelectorAll('body *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.right > iw + 1 || r.left < -1) out.push((e.getAttribute('data-testid') || e.tagName.toLowerCase()) + ' ' + Math.round(Math.max(r.right - iw, -r.left)) + 'px');
+        }
+        const tabs = [...document.querySelectorAll('[data-testid="home-tabs"] a')].map((a) => Math.round(a.getBoundingClientRect().height));
+        return { iw, sw, out: out.slice(0, 3), tabs, current: document.querySelector('[data-testid="home-tabs"] [aria-current="page"]')?.textContent ?? '' };
+      })()`;
+      for (const [w, h, mobile] of WIDTHS)
+        for (const r of ROUTES)
+          await step(`A01 ${r.path} ${w}`, async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
+                ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))});` +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true, fitLegendCollapsed: true }))}); return true; })()`,
+            );
+            await s('Page.navigate', { url: `${origin}${r.path}` });
+            const t1 = Date.now();
+            while (!(await has(r.ready)) && Date.now() - t1 < 30_000) await sleep(250);
+            const ready = await has(r.ready);
+            await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+            await sleep(r.path === PRO_HOME ? 1200 : 400);
+            const m = await evalJs<{ iw: number; sw: number; out: string[]; tabs: number[]; current: string }>(MEASURE(mobile));
+            const problems: string[] = [];
+            if (!ready) problems.push(`준비 표시 없음(${r.ready})`);
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px(${m.out.join(', ') || '요소 못 찾음'})`);
+            if (r.path !== PRO_HOME && m.tabs.some((t) => t < 44)) problems.push(`하단 탭 높이 44px 미만(${m.tabs.join('·')})`);
+            let shot: string | null = null;
+            if (r.shot) {
+              shot = shotPathFor(ROOT, `a01/${r.name}-${w}.png`, capture);
+              if (shot) {
+                const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+                fs.mkdirSync(path.dirname(shot), { recursive: true });
+                fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+              }
+            }
+            rows.push({ path: r.path, width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px${m.current ? ` · 지금 탭 ${m.current}` : ''}`, shot: shot ? path.relative(ROOT, shot).split(path.sep).join('/') : null });
+          });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# A01 새 모바일 셸·빈 화면·`/pro` — 가로 넘침',
+        '',
+        '`npm run build:review && REVIEW_ONLY=a01 npm run review:screens`. 시나리오 1(기준) 저장값, 360·390은 `mobile: true` 흉내(기준 기기 폭), 1280은 데스크톱.',
+        '가로 넘침 = 문서 폭(`scrollWidth`·`innerWidth` 중 큰 값) > 기기 폭. 새 셸은 하단 탭 높이 44px 이상도 본다. 캡처는 `/`·`/start`·`/list`·`/pro`만(docs/screens/a01/).',
+        '',
+        '| 주소 | 폭 | 결과 | 잰 값 | 캡처 |',
+        '|---|---|---|---|---|',
+        ...rows.map((r) => `| ${r.path} | ${r.width} | ${r.problems.length ? `실패: ${r.problems.join(', ').replaceAll('|', '/')}` : '통과'} | ${r.info.replaceAll('|', '/')} | ${r.shot ?? '-'} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'SHELL_A01.md'), md, mode);
+      tally.add('SHELL_A01.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[A01] ${r.path} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+
     if (runs('p632b') && DASHBOARD) {
       type Row = { file: string; note: string; problems: string[]; info: string };
       const rows: Row[] = [];
@@ -7460,7 +7560,7 @@ async function main(): Promise<void> {
       for (const [w, h] of VIEWS)
         await step(`P63-2b 모바일 ${w}×${h}`, async () => {
           const tag = `${w}x${h}`;
-          await open('/', w, h);
+          await open(PRO_HOME,w, h);
           await snapM(`p63/mobile-${tag}-01-first.png`, `${tag} 첫 화면(구 전체)`);
           // 조건 고르기: 상단 바 내 조건 → 패널
           const cond = await click('[data-testid="my-conditions"]', 900);
@@ -7694,7 +7794,7 @@ async function main(): Promise<void> {
           [390, 844, true],
         ] as const)
           await step(`P59F 배경 타일 HTML ${w}`, async () => {
-            await open(w, h, mobile, '/');
+            await open(w, h, mobile, PRO_HOME);
             const n = await count(NOTICE);
             const nk = await count(NO_KEY);
             const badges = Number(await attr('data-dong-badges')) || 0;
@@ -8040,8 +8140,9 @@ const phaseByLabel = new Map<string, Record<string, number>>();
 export function p28Targets(dashboard: boolean, s13Query: string): { id: string; path: string; map: boolean }[] {
   if (!dashboard) return SCREENS.map((s) => ({ id: s.id, path: `${s.path}${s.id === 'S13' ? s13Query : ''}`, map: s.id === 'S13' }));
   return [
-    { id: 'DASH', path: `/${s13Query}`, map: true },
-    { id: 'DASH-GU', path: '/', map: true },
+    // A01 D268: 지도 대시보드는 `/pro`
+    { id: 'DASH', path: `${PRO_HOME}${s13Query}`, map: true },
+    { id: 'DASH-GU', path: PRO_HOME, map: true },
     ...SETTINGS_MENUS.map((m) => ({ id: `SET-${m.key}`, path: settingsPath(m.key), map: false })),
     ...SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep').map((s) => ({ id: s.id, path: s.path, map: false })),
   ];

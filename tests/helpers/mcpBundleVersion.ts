@@ -49,4 +49,6 @@ export const MCP_BUNDLE_VERSION_P612 = 'a25cafda9e0d';
 /** P63-2 커밋 ①(묶음에 들어가는 purposeViewCopy.ts가 면책 문장을 가져옴 — 카드 문구만, 도구 동작·purpose_view.note 같음) */
 export const MCP_BUNDLE_VERSION_P632 = 'e31d2cb79e10';
 /** A01-1(D269 사이트 주소 PUBLIC_SITE_URL 한 곳 — 링크·연결 코드·자료 받기 기본값이 원본 운영 주소 대신 로컬 개발 주소(D270 포트), 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = 'd04e18cbcdfe';
+export const MCP_BUNDLE_VERSION_A011 = 'd04e18cbcdfe';
+/** A01-2(D268 조건 링크가 여는 경로 `/` → `/pro` — domain/conditionLink.ts LINK_PATH, 도구 결과는 링크 앞부분만 다름. 묶음에 들어가는 api/_lib/ports.ts의 화면 검사 포트 범위 4200~4209도 포함) */
+export const MCP_BUNDLE_VERSION = 'bdd1c813f24e';

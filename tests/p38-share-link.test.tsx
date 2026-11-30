@@ -24,13 +24,14 @@ describe('P38 #c= 링크', () => {
     ] as const) {
       const r = createMemoryRouter(
         [
-          { path: '/', element: <Where /> },
+          // A01 D268: 대시보드는 `/pro`
+          { path: '/pro', element: <Where /> },
           { path, element: <HiddenRedirect id={id} /> },
         ],
         { initialEntries: [`${path}#c=eyJ2IjoxfQ`] },
       );
       render(<RouterProvider router={r} />);
-      expect((await screen.findByTestId('where')).textContent).toBe('/#c=eyJ2IjoxfQ');
+      expect((await screen.findByTestId('where')).textContent).toBe('/pro#c=eyJ2IjoxfQ');
       cleanup();
     }
   });

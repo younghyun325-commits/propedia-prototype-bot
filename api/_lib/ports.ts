@@ -9,8 +9,11 @@
 export const DEV_PORT = 5183;
 /** `vite preview`(원본 4173) */
 export const PREVIEW_PORT = 4183;
-/** 화면 검사·운영 캡처가 띄우는 미리보기 서버 범위(원본 4180~4189) */
-export const REVIEW_PORT_RANGE = [4190, 4199] as const;
+/**
+ * 화면 검사·운영 캡처가 띄우는 미리보기 서버 범위(원본 4180~4189). +10인 4190은 브라우저·fetch가 막는 포트(ManageSieve, "bad port")라
+ * 4200~4209로 둔다(A01에서 확인 — Chrome도 ERR_UNSAFE_PORT).
+ */
+export const REVIEW_PORT_RANGE = [4200, 4209] as const;
 
 /** 로컬 사이트 주소(서버 기본값 — PUBLIC_SITE_URL·Vercel 주소가 모두 없을 때) */
 export const LOCAL_SITE_URL = `http://localhost:${DEV_PORT}`;

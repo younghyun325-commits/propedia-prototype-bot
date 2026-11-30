@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState, type CSSProperties } from 'react';
 import RecoveryNotice from './RecoveryNotice';
 import DataErrorBanner from './DataErrorBanner';
 import LegacyHostNotice from './LegacyHostNotice';
+import ProBanner from './ProBanner';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SCREENS } from '../screens';
 import { useRules } from '../data/loadRules';
@@ -97,6 +98,7 @@ export default function AppShell() {
       </ResizablePanel>
       <div className="flex min-w-0 flex-1 flex-col">
         <LegacyHostNotice />
+        <ProBanner />
         <TopBar current={current} />
         {rules.status === 'error' && (
           <div

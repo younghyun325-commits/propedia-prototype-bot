@@ -40,7 +40,8 @@ describe('P44 평형 자료 요청', () => {
     const st = presetById('baseline').build();
     applyPresetState({ ...st, favorites: [] });
     // 첫 화면(대시보드 지도, 고른 단지 없음)
-    const r0 = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/'] });
+    // A01 D268: 지도 대시보드는 `/pro`
+    const r0 = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/pro'] });
     const v0 = render(<RouterProvider router={r0} />);
     await screen.findByTestId('map-mock', {}, { timeout: 20_000 });
     await waitFor(() => expect(requested.some((u) => u.startsWith('/data/gangnam/complexes.json'))).toBe(true), { timeout: 20_000 });

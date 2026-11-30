@@ -1,0 +1,67 @@
+/**
+ * A01 E 새 모바일 셸(AI 집찾기 비서): 상단 바(로고 · '내 조건' 칩 자리 · 로그인 자리) + 본문 + 하단 탭 4개 + 하단 고지.
+ * 360px부터 가로 넘침 없이, 1024px 이상은 가운데 카드(최대 520px). 지도·MapLibre·대시보드 상태를 가져오지 않는다(첫 화면 묶음 — check:dist).
+ * 고지는 기존 면책 부품(components/Disclaimer) 그대로.
+ */
+import { Suspense } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import Disclaimer from '../../components/Disclaimer';
+import RecoveryNotice from '../../components/RecoveryNotice';
+import { APP_PATHS, SHELL_COPY, TABS } from '../copy';
+
+export default function HomeShell() {
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-surface font-sans text-ink lg:items-center lg:py-6" data-testid="home-shell">
+      <div className="flex w-full min-w-0 flex-1 flex-col bg-white lg:max-w-[520px] lg:flex-none lg:rounded-card lg:border lg:border-border lg:shadow-sm">
+        <header className="flex min-h-14 items-center gap-2 border-b border-border px-4" data-testid="home-topbar">
+          <Link to={APP_PATHS.home} className="inline-flex min-h-11 shrink-0 items-center text-base font-bold text-brand-indigo" data-testid="home-logo">
+            {SHELL_COPY.logo}
+          </Link>
+          <Link
+            to={APP_PATHS.profile}
+            className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-xs text-ink-sub"
+            aria-label={`${SHELL_COPY.conditionChipLabel}: ${SHELL_COPY.conditionChipEmpty}`}
+            data-testid="home-condition-chip"
+          >
+            <span className="truncate rounded-full border border-dashed border-border bg-surface px-2.5 py-1">{SHELL_COPY.conditionChipEmpty}</span>
+          </Link>
+          <span className="flex-1" />
+          <button
+            type="button"
+            disabled
+            aria-describedby="home-login-hint"
+            title={SHELL_COPY.loginHint}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-control px-3 text-sm text-ink-muted disabled:cursor-not-allowed"
+            data-testid="home-login"
+          >
+            {SHELL_COPY.loginButton}
+          </button>
+          <span id="home-login-hint" className="sr-only">
+            {SHELL_COPY.loginHint}
+          </span>
+        </header>
+        <RecoveryNotice />
+        <main className="min-w-0 flex-1 px-4 py-6" data-testid="home-main">
+          <Suspense fallback={<div className="h-24" aria-busy="true" data-testid="home-loading" />}>
+            <Outlet />
+          </Suspense>
+        </main>
+        <Disclaimer className="space-y-1 border-t border-border px-4 py-3" />
+        <nav aria-label={SHELL_COPY.tabsLabel} className="sticky bottom-0 grid grid-cols-4 border-t border-border bg-white" data-testid="home-tabs">
+          {TABS.map((t) => (
+            <NavLink
+              key={t.to}
+              to={t.to}
+              data-testid={t.testId}
+              className={({ isActive }) =>
+                `flex min-h-11 items-center justify-center px-1 py-2 text-center text-sm ${isActive ? 'font-semibold text-primary-ink' : 'text-ink-sub'}`
+              }
+            >
+              {t.label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}

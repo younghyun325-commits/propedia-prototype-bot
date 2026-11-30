@@ -109,7 +109,7 @@ describe('P18 D S15 중개사무소 찾기', () => {
     fireEvent.click(within(rows[0]!).getByTestId('broker-add'));
     fireEvent.click(within(within(groups[1]!).getAllByTestId('broker-row')[0]!).getByTestId('broker-add'));
     expect(screen.getByTestId('s15-count')).toHaveTextContent('연락할 곳 2곳');
-    expect(screen.getByTestId('s15-next')).toHaveAttribute('href', '/analyze/call-prep');
+    expect(screen.getByTestId('s15-next')).toHaveAttribute('href', '/pro/analyze/call-prep');
     expect(screen.getByTestId('s15-next')).toHaveTextContent('다음 · 통화 준비');
     expect(useAnalysisStore.getState().contactPlan.map((c) => c.complexKey)).toEqual([EUNMA.key, DOGOK.key]);
     // 점수·순위·판단 문구 없음(사무소 이름은 고유명사라 빼고 검사)
@@ -213,7 +213,7 @@ describe('P18 E S16 통화 준비', () => {
     expect(script()).toMatch(/연소득은 1억 원 안팎/);
     // 참고 정보는 대본에 없다
     expect(screen.getByTestId('s16-reference')).toHaveTextContent(/계획·사업 고시/);
-    expect(screen.getByTestId('s16-next')).toHaveAttribute('href', '/analyze/call-log');
+    expect(screen.getByTestId('s16-next')).toHaveAttribute('href', '/pro/analyze/call-log');
     expectOnlyStaticData();
   }, 30000);
 });

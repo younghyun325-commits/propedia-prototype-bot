@@ -51,14 +51,14 @@ describe('P33 A-2 정리', () => {
     expect(SRC).toMatch(/cleanupTempProfiles\(os\.tmpdir\(\)\)/);
     expect(SRC).toMatch(/mkdtempSync\(path\.join\(os\.tmpdir\(\), CHROME_PROFILE_PREFIX\)\)/);
   });
-  // A01 D270: 이 저장소 미리보기 범위는 4190~4199(원본 4180~4189와 겹치지 않음)
-  it('남은 프로세스 고르기: 임시 프로필 Chrome·이 저장소 4190~4199 미리보기만', () => {
+  // A01 D270: 이 저장소 미리보기 범위는 4200~4209(원본 4180~4189와 겹치지 않음, 4190은 브라우저가 막는 포트)
+  it('남은 프로세스 고르기: 임시 프로필 Chrome·이 저장소 4200~4209 미리보기만', () => {
     const root = 'C:\\work\\propedia';
     const rows = parseProcLines(
       [
         `101\t"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --headless=new --user-data-dir=C:\\Temp\\${CHROME_PROFILE_PREFIX}abc`,
         '102\t"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --user-data-dir=C:\\Users\\me\\Profile',
-        `103\t"C:\\node.exe" C:\\work\\propedia\\node_modules\\vite\\bin\\vite.js preview --port 4193 --strictPort`,
+        `103\t"C:\\node.exe" C:\\work\\propedia\\node_modules\\vite\\bin\\vite.js preview --port 4203 --strictPort`,
         `104\t"C:\\node.exe" C:\\work\\propedia\\node_modules\\vite\\bin\\vite.js preview --port 5173`,
         `105\t"C:\\node.exe" C:\\other\\node_modules\\vite\\bin\\vite.js preview --port 4180`,
         'garbage line',

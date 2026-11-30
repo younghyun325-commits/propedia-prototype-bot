@@ -77,12 +77,13 @@ async function settingsMarks(preset: PresetId, id: ScreenId): Promise<string[]> 
 
 describe('P38 D-1 설정 구조', () => {
   it('메뉴 4개, 돌아가기 = 설정으로 오기 전 지도 주소', async () => {
-    rememberDashboard({ pathname: '/', search: '?bjd=1168010600&sel=cx:abc&z=16&v=3d', hash: '' });
-    const r = createMemoryRouter(dashRoutes, { initialEntries: ['/settings/display'] });
+    // A01 D268: 대시보드는 `/pro`, 설정은 `/pro/settings/*`
+    rememberDashboard({ pathname: '/pro', search: '?bjd=1168010600&sel=cx:abc&z=16&v=3d', hash: '' });
+    const r = createMemoryRouter(dashRoutes, { initialEntries: ['/pro/settings/display'] });
     render(<RouterProvider router={r} />);
     const menu = await screen.findByTestId('settings-menu');
     expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(SETTINGS_MENUS.map((m) => m.label));
-    expect(screen.getByTestId('settings-back').getAttribute('href')).toBe('/?bjd=1168010600&sel=cx:abc&z=16&v=3d');
+    expect(screen.getByTestId('settings-back').getAttribute('href')).toBe('/pro?bjd=1168010600&sel=cx:abc&z=16&v=3d');
     expect(screen.getByTestId('settings-color-age')).toBeTruthy();
     fireEvent.click(screen.getByTestId('settings-color-age'));
     expect(screen.getByTestId('settings-color-age').getAttribute('aria-pressed')).toBe('true');
@@ -90,7 +91,8 @@ describe('P38 D-1 설정 구조', () => {
   it('/settings 모르는 메뉴 → 조달 가능한 금액 조회', async () => {
     const r = createMemoryRouter(dashRoutes, { initialEntries: ['/settings/nope'] });
     render(<RouterProvider router={r} />);
-    await waitFor(() => expect(r.state.location.pathname).toBe('/settings/funding'));
+    // 옛 주소 `/settings/nope` → `/pro/settings/nope` → 모르는 메뉴라 `/pro/settings/funding`
+    await waitFor(() => expect(r.state.location.pathname).toBe('/pro/settings/funding'));
   });
 });
 

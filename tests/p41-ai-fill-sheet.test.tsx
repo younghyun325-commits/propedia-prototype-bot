@@ -171,7 +171,8 @@ describe('P41 E-2 시트 흐름', () => {
     await waitFor(() => expect(screen.getByTestId('ai-fill-copy-status').textContent).toBe(AI_FILL_COPY.copied));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(buildAiGuide());
     expect(screen.getByTestId('ai-fill-mcp-line').textContent).toContain(AI_FILL_COPY.mcpLine);
-    expect(screen.getByTestId('ai-fill-to-settings').getAttribute('href')).toBe('/settings/ai');
+    // A01 D268: 설정은 `/pro/settings/*`
+    expect(screen.getByTestId('ai-fill-to-settings').getAttribute('href')).toBe('/pro/settings/ai');
     const m = measureTextBudget(document).filter((r) => r.area === 'ai-fill');
     expect(m).toHaveLength(1);
     expect(budgetProblems(m)).toEqual([]);

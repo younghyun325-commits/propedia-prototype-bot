@@ -19,6 +19,15 @@ export const SECRET_KEYS = [
   'VWORLD_WMTS_KEY',
   // P18 서울 열린데이터광장(중개업소·학원 교습소정보). scripts만 읽는다
   'SEOUL_OPEN_DATA_KEY',
+  // A01 F-3 새 제품 서버 키(아직 쓰는 코드 없음 — 값이 생기면 dist·dist-review에서 찾는다). 모두 서버 함수 전용
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'ANTHROPIC_API_KEY',
+  'TOSS_SECRET_KEY',
+  'VOICE_API_KEY',
+  'VOICE_WEBHOOK_SECRET',
+  'CRON_SECRET',
+  // P42 연결 코드 저장소(Upstash) 쓰기 토큰 — 서버 함수만
+  'UPSTASH_REDIS_REST_TOKEN',
 ] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 

@@ -72,7 +72,8 @@ describe('A01 배포 잠금', () => {
 describe('A01 포트 분리(D270)', () => {
   it('원본 + 10', () => {
     expect([DEV_PORT, PREVIEW_PORT]).toEqual([5183, 4183]);
-    expect(REVIEW_PORT_RANGE).toEqual([4190, 4199]);
+    // 4190은 브라우저·fetch가 막는 포트라 화면 검사 범위는 4200~4209
+    expect(REVIEW_PORT_RANGE).toEqual([4200, 4209]);
     expect(PREVIEW_PORTS).toEqual(REVIEW_PORT_RANGE);
     expect(LOCAL_MCP_URL).toBe(`http://localhost:${PREVIEW_PORT}/api/mcp`);
   });

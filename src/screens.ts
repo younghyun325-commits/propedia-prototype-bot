@@ -212,7 +212,8 @@ export const SCREENS: ScreenDef[] = [
   },
   {
     id: 'S14',
-    path: '/analyze/favorites',
+    // A01 D268: S14~S17은 `/pro` 아래(옛 주소 `/analyze/…`는 src/app/routes/legacyRedirects.ts가 한 번에 보냄)
+    path: '/pro/analyze/favorites',
     step: 6,
     badge: '즐겨찾기 정리',
     title: '별표한 곳을 정리해요',
@@ -222,7 +223,7 @@ export const SCREENS: ScreenDef[] = [
   },
   {
     id: 'S15',
-    path: '/analyze/agents',
+    path: '/pro/analyze/agents',
     step: 7,
     badge: '연락 준비 · 중개사무소 찾기',
     title: '즐겨찾기 단지 근처 중개사무소예요',
@@ -233,7 +234,7 @@ export const SCREENS: ScreenDef[] = [
   },
   {
     id: 'S16',
-    path: '/analyze/call-prep',
+    path: '/pro/analyze/call-prep',
     step: 7,
     badge: '연락 준비 · 통화 준비',
     title: '통화 전에 말할 것과 물어볼 것을 정리해요',
@@ -244,7 +245,7 @@ export const SCREENS: ScreenDef[] = [
   },
   {
     id: 'S17',
-    path: '/analyze/call-log',
+    path: '/pro/analyze/call-log',
     step: 7,
     badge: '연락 준비 · 통화 기록',
     title: '통화한 내용을 남겨요',

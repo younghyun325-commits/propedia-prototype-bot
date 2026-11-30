@@ -311,7 +311,8 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
     }
     expect(seen).toHaveLength(17);
     expect(seen[12]).toBe(`http://localhost:3000/analyze/map?bjd=${APGUJEONG}`);
-    expect(seen[13]).toBe('http://localhost:3000/analyze/favorites');
+    // A01 D268: S14~S17은 `/pro` 아래
+    expect(seen[13]).toBe('http://localhost:3000/pro/analyze/favorites');
     router.dispose();
   });
 

@@ -81,16 +81,18 @@ describe('P38 C-3 → P40 E-4 내 조건', () => {
 
 describe('P38 C-3 톱니', () => {
   it('설정으로 가며 지금 대시보드 주소(지도 상태)를 기억한다', () => {
-    window.history.replaceState(null, '', '/?bjd=1168010600&v=3d');
+    // A01 D268: 대시보드는 `/pro`
+    window.history.replaceState(null, '', '/pro?bjd=1168010600&v=3d');
     render(
       <MemoryRouter>
         <DashTopBar />
       </MemoryRouter>,
     );
     const gear = screen.getByTestId('dash-settings');
-    expect(gear.getAttribute('href')).toBe('/settings/funding');
+    // A01 D268: 설정은 `/pro/settings/*`
+    expect(gear.getAttribute('href')).toBe('/pro/settings/funding');
     expect(gear.getAttribute('aria-label')).toBe('설정');
     fireEvent.click(gear);
-    expect(dashboardReturnTo()).toBe('/?bjd=1168010600&v=3d');
+    expect(dashboardReturnTo()).toBe('/pro?bjd=1168010600&v=3d');
   });
 });

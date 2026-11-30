@@ -12,7 +12,12 @@
 - **기존 투자 지도(P63-2d)는 `/pro`** 아래에 그대로 있다(대시보드 `/pro`, 설정 `/pro/settings/*`, S14~S17 `/pro/analyze/*`). 새 코드는 `src/app/`.
 - **이 저장소에는 아래 문서의 운영 공개·배포 절차(`propedia-prototype-mcp` 프로젝트 대상, 6-1·P42h·P63 공개 진행서)를 적용하지 않는다.**
   새 배포 환경 관문 **H-63**이 확인되기 전에는 배포하지 않는다(배포 명령은 `scripts/guard/deployGate.ts`가 막는다, A01).
-- 사이트 기준 주소는 `PUBLIC_SITE_URL`(서버·MCP)·`VITE_PUBLIC_SITE_URL`(브라우저) 한 곳에서만 정한다(D269). 로컬 포트는 원본과 다르다(D270, `api/_lib/ports.ts`).
+- 사이트 기준 주소는 `PUBLIC_SITE_URL`(서버·MCP)·`VITE_PUBLIC_SITE_URL`(브라우저) 한 곳에서만 정한다(D269). 로컬 포트는 원본과 다르다(D270, `api/_lib/ports.ts` — 개발 5183·미리보기 4183·화면 검사 4200~4209).
+- **주소(A01, D268·D272)**: `/` 시작 화면(세 갈래) + 새 빈 화면 `/start`·`/import`·`/profile`·`/list`·`/complex/:cxId`·`/check/new`·`/report`(목록 자리)·`/report/:id`·`/watch`는 새 모바일 셸(`src/app/shell/HomeShell`, 지도 코드 없음).
+  옛 주소는 `src/app/routes/legacyRedirects.ts` 표 한 곳으로 한 번에 `/pro/…`(쿼리·해시 유지), `/`에 지도·조건 링크·목적 매개변수가 붙어 오면 `/pro`로. MCP 조건 링크는 `<사이트 주소>/pro#c=2.…`(`domain/conditionLink.ts LINK_PATH`).
+  `/pro` 아래 화면 위에는 얇은 띠 "기존 투자 지도예요. 새 집찾기는 [처음으로]"(components/ProBanner).
+- **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
+  `/pro` 없이 `/settings`로 시작하는 주소 글자 없음(`tests/pivot/app-routes`), 배포 잠금(`npm run deploy:guard`, D273), check:secrets 새 키·값 모양(D274), `review:screens` `REVIEW_ONLY=a01` → docs/review/SHELL_A01.md·docs/screens/a01/.
 
 ### 0-1. 원칙 1 개정안 — **개정안 — H-62 승인 전, 효력 없음**
 
@@ -2541,3 +2546,11 @@ verify 남은 헤드리스 Chrome·미리보기 서버 경고(D259 — 검사 �
 
 **2026-11-30 · A00** — 피벗 조사. 원본 `49a8fda`(P63-2d)를 복제본 `propedia-prototype-bot`으로 정리(원격 모두 지움, `.vercel`·node_modules·dist 지운 뒤 npm ci·verify 통과)하고
 docs/pivot/INVENTORY.md(라우트·저장·데이터·스크립트·서버·MCP·v5 기능·테스트·검사 장치·번호 최대값 D266·H-61)·REUSE_MAP.md(재사용 지도)·INVENTORY-tests.tsv를 썼다. 커밋 `7e4729c`.
+
+**2026-11-30 · A01** — 새 제품 뼈대. 시작: v3-mcp `7e4729c`, 테스트 486+1 파일 · 3,918+1, 첫 화면 113.7KB(113.66), verify 198.2초, 라우트 22(+ 개발 11), bundleVersion e31d2cb79e10.
+A01-1 `c34884b`: 브랜치 v3-mcp → main(옛 로컬 main은 조상이라 `-M`), 이름 propedia-prototype-bot(lock은 name 두 줄만), README, CLAUDE.md 0절(제품·운영 공개 중지·원칙 1 개정안(효력 없음)·새 원칙 6개)·9절, D267~D270, H-62(보류 불가)·H-63(보류 가능),
+PLAN_DELTA.md(+ 계획서 PDF 복사), 사이트 주소 한 곳 PUBLIC_SITE_URL/VITE_PUBLIC_SITE_URL(원본 운영 주소 없앰 — 설명용 상수 scripts/review/legacyProject.ts 하나), 배포 잠금(deploy:guard — 잠글 스크립트는 0개), 포트 원본 + 10(api/_lib/ports.ts). verify 187.2초.
+A01-2: 옛 화면 `/pro`(대시보드)·`/pro/settings/*`·`/pro/analyze/…`(S14~S17), 옛 주소 표(legacyRedirects.ts) 한 번에, `/` + 지도·조건 링크·목적 매개변수 → `/pro`, MCP 링크 `/pro#c=`, `/pro` 띠(ProBanner), 새 모바일 셸·시작 화면·빈 화면 8개 + `/report` 목록 자리·새 404,
+`/pro` 껍데기 지연 묶음 → 첫 화면 98.7KB(상한 113.66KB, 지도 모듈 없음 검사 — D271), no-score(예외 3)·no-legacy-host·app-routes·mcp-link 검사, check:secrets 새 키·값 모양(D274), review:screens `a01` 절(360·390·1280 33장면 넘침 0).
+화면 검사 포트 4190은 브라우저가 막는 포트라 4200~4209로 바꿈(D270 고침). 화면 검사 몇 절이 맨 `/`로 열던 것을 `/pro`로, `/pro` 띠만큼 지도 영역이 줄어 고정 좌표 누르기가 덮개 밑으로 들어가던 p631·p35는 창 높이에 띠 높이를 더해 엶.
+금지어 7개는 이미 기존 목록으로 잡혀 wording.ts는 그대로. bundleVersion e31d2cb79e10 → d04e18cbcdfe(A01-1) → bdd1c813f24e. 테스트 491+1 파일 · 3,984+1, verify 203.6초. 편집 규칙: 저장소 파일 위반 0(셸 리다이렉트로 만든 파일 없음).

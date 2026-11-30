@@ -90,6 +90,27 @@ export const SettingsLazy = lazyWithPreload(withGlossary(() => import('./pages/s
 /** P38 상단 바의 무거운 부분(규제 짧은 칩·내 조건 버튼 — 규칙·조건 계산을 쓴다) */
 export const DashTopBarExtrasLazy = lazyWithPreload(() => import('./components/DashTopBarExtras'));
 
+/**
+ * A01 F-5 기존 투자 지도(`/pro`)의 껍데기도 따로 받는다 — `/` 새 시작 화면의 첫 화면 묶음에 지도 대시보드·분석 흐름 껍데기를 넣지 않는다.
+ * 테스트는 preloadAllScreens로 미리 받아 동기로 그린다.
+ */
+export const DashboardShellLazy = lazyWithPreload(() => import('./components/DashboardShell'));
+export const AppShellLazy = lazyWithPreload(() => import('./components/AppShell'));
+
+/** A01 E 새 제품 빈 화면(`/` 시작 화면만 첫 화면 묶음, 나머지는 화면마다 묶음) */
+export const APP_SCREEN_COMPONENTS = {
+  start: lazyWithPreload(() => import('./app/intake/QuestionsPage')),
+  import: lazyWithPreload(() => import('./app/intake/ImportPage')),
+  profile: lazyWithPreload(() => import('./app/intake/ProfilePage')),
+  list: lazyWithPreload(() => import('./app/listup/ListPage')),
+  complex: lazyWithPreload(() => import('./app/complex/ComplexPage')),
+  checkNew: lazyWithPreload(() => import('./app/check/CheckNewPage')),
+  reportList: lazyWithPreload(() => import('./app/report/ReportListPage')),
+  report: lazyWithPreload(() => import('./app/report/ReportPage')),
+  watch: lazyWithPreload(() => import('./app/watch/WatchPage')),
+  notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
+} as const;
+
 /** 다음 화면 미리 받기(버튼이 보이거나 마우스를 올릴 때). 실패해도 화면은 나중에 다시 받는다 */
 export function prefetchScreen(id: ScreenId | undefined): void {
   if (!id) return;
@@ -107,5 +128,8 @@ export function preloadAllScreens(): Promise<unknown[]> {
     SummaryPanelLazy.load(),
     SearchDialogLazy.load(),
     DataDatesLazy.load(),
+    DashboardShellLazy.load(),
+    AppShellLazy.load(),
+    ...Object.values(APP_SCREEN_COMPONENTS).map((c) => c.load()),
   ]);
 }

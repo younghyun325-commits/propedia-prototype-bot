@@ -123,7 +123,8 @@ describe('P14 D S13 하단 바 · S14', () => {
     expect(btn).toHaveTextContent('다음 · 즐겨찾기 정리 (3개)');
     expect(within(bar).queryByTestId('s13-next-hint')).toBeNull();
     fireEvent.click(btn);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/analyze/favorites'));
+    // A01 D268: S14는 `/pro/analyze/favorites`
+    await waitFor(() => expect(router.state.location.pathname).toBe('/pro/analyze/favorites'));
     const list = await screen.findByTestId('s14-list', {}, { timeout: 8000 });
     const cards = within(list).getAllByTestId('fav-card');
     expect(cards.map((c) => c.getAttribute('data-key'))).toEqual(FAVS.map((f) => f.key));
@@ -136,7 +137,7 @@ describe('P14 D S13 하단 바 · S14', () => {
     expect(useAnalysisStore.getState().favorites.sort((a, b) => a.order - b.order).map((f) => f.id)[0]).toBe('kapt:A13589802');
     // P18: 즐겨찾기가 있으면 S15로 가는 링크
     expect(screen.getByTestId('s14-next')).not.toBeDisabled();
-    expect(screen.getByTestId('s14-next')).toHaveAttribute('href', '/analyze/agents');
+    expect(screen.getByTestId('s14-next')).toHaveAttribute('href', '/pro/analyze/agents');
     expect(screen.getByTestId('s14-next')).toHaveTextContent('다음 · 중개사무소 찾기');
   }, 20000);
 

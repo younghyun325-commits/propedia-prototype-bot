@@ -1,14 +1,27 @@
 import { Navigate, createBrowserRouter, type RouteObject } from 'react-router-dom';
 import RouteError from './components/RouteError';
 import { Suspense } from 'react';
-import AppShell from './components/AppShell';
-import DashboardShell from './components/DashboardShell';
 import HiddenRedirect from './components/HiddenRedirect';
 import { SCREENS } from './screens';
-import { DASHBOARD_PATH, LEGACY_HOME, SCREEN_HANDLING, settingsPath } from './config/home';
+import { DASHBOARD_PATH, LEGACY_HOME, SCREEN_HANDLING, SETTINGS_BASE } from './config/home';
 // P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
-import { DashboardLazy, GlossaryLazy, NotFound, SCREEN_COMPONENTS, SettingsLazy, SourcesLazy } from './lazyScreens';
+import {
+  APP_SCREEN_COMPONENTS,
+  DashboardLazy,
+  GlossaryLazy,
+  NotFound,
+  SCREEN_COMPONENTS,
+  SettingsLazy,
+  SourcesLazy,
+} from './lazyScreens';
 import { GLOSSARY_PATH } from './lib/termCopy';
+// A01 E 새 모바일 셸·시작 화면(첫 화면 묶음)과 옛 주소 이동 표
+import HomeShell from './app/shell/HomeShell';
+import StartChoicePage from './app/intake/StartChoicePage';
+import { APP_PATHS } from './app/copy';
+import { LEGACY_REDIRECTS } from './app/routes/legacyRedirects';
+import { LegacyRedirect, RootGate } from './app/routes/Redirects';
+import LazyShell from './app/routes/ProShell';
 
 /** P19 F 자료 출처 화면(공개, 지연 로드) */
 export const SOURCES_PATH = '/sources';
@@ -82,22 +95,27 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-/** P38 대시보드 모드 라우트(기본): `/` 지도 대시보드, `/settings/*` 설정, 숨긴 주소는 보냄, S14~S17은 그대로 */
+/**
+ * 대시보드 모드 라우트(기본).
+ * A01 D268: 기존 투자 지도는 `/pro`(지도 대시보드)·`/pro/settings/*`(설정)·`/pro/analyze/…`(S14~S17) — 화면 파일은 그대로, 주소만.
+ * 숨긴 S01~S13 주소·옛 설정·옛 S14~S17 주소는 한 번에 새 주소로 보낸다(src/app/routes/legacyRedirects.ts).
+ * `/`와 새 빈 화면 8개(+ 확인 결과 목록 자리)·404는 새 모바일 셸(src/app/shell/HomeShell).
+ */
 function dashboardRoutes(): RouteObject[] {
   const keep = SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep');
   const moved = SCREENS.filter((s) => SCREEN_HANDLING[s.id] !== 'keep');
+  const A = APP_SCREEN_COMPONENTS;
   return [
     {
-      element: <DashboardShell />,
+      element: <LazyShell kind="dashboard" />,
       errorElement: <RouteError />,
       children: [
         { path: DASHBOARD_PATH, element: <DashboardLazy.Component /> },
-        { path: '/settings', element: <Navigate to={settingsPath('funding')} replace /> },
-        { path: '/settings/:menu', element: <SettingsLazy.Component /> },
+        { path: `${SETTINGS_BASE}/:menu`, element: <SettingsLazy.Component /> },
       ],
     },
     {
-      element: <AppShell />,
+      element: <LazyShell kind="app" />,
       errorElement: <RouteError />,
       children: keep.map((s) => {
         const Page = SCREEN_COMPONENTS[s.id].Component;
@@ -105,6 +123,31 @@ function dashboardRoutes(): RouteObject[] {
       }),
     },
     ...moved.map((s) => ({ path: s.path, element: <HiddenRedirect id={s.id} /> })),
+    ...LEGACY_REDIRECTS.map((row) => ({ path: row.from, element: <LegacyRedirect row={row} /> })),
+    {
+      element: <HomeShell />,
+      errorElement: <RouteError />,
+      children: [
+        {
+          path: APP_PATHS.home,
+          element: (
+            <RootGate>
+              <StartChoicePage />
+            </RootGate>
+          ),
+        },
+        { path: APP_PATHS.start, element: <A.start.Component /> },
+        { path: APP_PATHS.import, element: <A.import.Component /> },
+        { path: APP_PATHS.profile, element: <A.profile.Component /> },
+        { path: APP_PATHS.list, element: <A.list.Component /> },
+        { path: APP_PATHS.complex, element: <A.complex.Component /> },
+        { path: APP_PATHS.checkNew, element: <A.checkNew.Component /> },
+        { path: APP_PATHS.reportList, element: <A.reportList.Component /> },
+        { path: APP_PATHS.report, element: <A.report.Component /> },
+        { path: APP_PATHS.watch, element: <A.watch.Component /> },
+        { path: '*', element: <A.notFound.Component /> },
+      ],
+    },
   ];
 }
 
@@ -113,7 +156,7 @@ function legacyAppRoutes(): RouteObject[] {
   return [
     { path: '/', element: <Navigate to="/analyze/conditions" replace /> },
     {
-      element: <AppShell />,
+      element: <LazyShell kind="app" />,
       // P20 C-5 화면을 그리다 예외가 나도 하얀 화면 대신 안내·다시 시도
       errorElement: <RouteError />,
       children: SCREENS.map((s) => {
@@ -121,6 +164,8 @@ function legacyAppRoutes(): RouteObject[] {
         return { path: s.path, element: <Page /> };
       }),
     },
+    // A01: 옛 S14~S17 주소(/analyze/…)는 옛 흐름 모드에서도 /pro/analyze/…로
+    ...LEGACY_REDIRECTS.filter((r) => r.from.startsWith('/analyze/')).map((row) => ({ path: row.from, element: <LegacyRedirect row={row} /> })),
   ];
 }
 
@@ -146,14 +191,19 @@ export function buildRoutes(dev: boolean = import.meta.env.DEV, legacy: boolean 
       ),
     },
     ...(dev ? devRoutes : []),
-    {
-      path: '*',
-      element: (
-        <Suspense fallback={null}>
-          <NotFound.Component />
-        </Suspense>
-      ),
-    },
+    // A01 E-7 대시보드 모드의 없는 주소는 새 셸 안 "찾을 수 없어요"(dashboardRoutes). 옛 흐름 모드만 옛 404 화면
+    ...(legacy
+      ? [
+          {
+            path: '*',
+            element: (
+              <Suspense fallback={null}>
+                <NotFound.Component />
+              </Suspense>
+            ),
+          },
+        ]
+      : []),
   ];
 }
 

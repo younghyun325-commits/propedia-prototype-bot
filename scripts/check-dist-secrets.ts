@@ -50,6 +50,40 @@ export function collectSecrets(envFile?: string): Record<string, string> {
   return out;
 }
 
+/**
+ * A01 F-3 값이 .env.local에 없어도 찾는 "값 모양"(키 값이 빌드에 박히면 잡는다). 이름은 모양 이름만 출력한다.
+ * Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비교(SECRET_KEYS)만 한다.
+ */
+export const SECRET_VALUE_PATTERNS: readonly { name: string; re: RegExp }[] = [
+  { name: 'ANTHROPIC_API_KEY 모양(sk-ant-…)', re: /sk-ant-[A-Za-z0-9_-]{20,}/ },
+  { name: 'SUPABASE_SERVICE_ROLE_KEY 모양(service_role JWT)', re: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*c2VydmljZV9yb2xl[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,}/ },
+  { name: 'SUPABASE 비밀 키 모양(sb_secret_…)', re: /sb_secret_[A-Za-z0-9_-]{16,}/ },
+  { name: 'TOSS_SECRET_KEY 모양(test_sk_·live_sk_·test_gsk_·live_gsk_…)', re: /\b(?:test|live)_g?sk_[A-Za-z0-9]{10,}/ },
+];
+/** A01 F-3 서버 전용 키 이름이 브라우저 묶음에 들어가면 안 된다(이름만 — 값은 위에서) */
+export const SERVER_ONLY_SECRET_NAMES: readonly string[] = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'ANTHROPIC_API_KEY',
+  'TOSS_SECRET_KEY',
+  'VOICE_API_KEY',
+  'VOICE_WEBHOOK_SECRET',
+  'CRON_SECRET',
+  'UPSTASH_REDIS_REST_TOKEN',
+];
+
+/** 순수에 가까움: 폴더의 텍스트 파일에서 값 모양·서버 키 이름을 찾는다(이미지·글꼴 등 이진 파일은 건너뜀) */
+export function findSecretShapesInDir(dir: string): SecretHit[] {
+  const hits: SecretHit[] = [];
+  for (const file of walk(dir)) {
+    if (!/\.(js|mjs|cjs|html|css|json|map|txt|geojson)$/i.test(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(dir, file);
+    for (const p of SECRET_VALUE_PATTERNS) if (p.re.test(text)) hits.push({ file: rel, key: p.name });
+    if (/\.(js|mjs|cjs|html)$/i.test(file)) for (const n of SERVER_ONLY_SECRET_NAMES) if (text.includes(n)) hits.push({ file: rel, key: `${n}(이름)` });
+  }
+  return hits;
+}
+
 /** P35 B-2 검사할 빌드 폴더: 배포용 dist/ + 화면 검사용 dist-review/(npm run build:review). `--dir x`면 그 폴더만 */
 export const SECRET_SCAN_DIRS = ['dist', 'dist-review'] as const;
 
@@ -78,6 +112,17 @@ function main(): void {
     if (pdfs.length) {
       failed = true;
       console.error(`check:secrets 실패: ${d}/에 PDF가 있어요(고시 원본은 data-src/raw/gosi에만): ${pdfs.join(', ')}`);
+    }
+  }
+  // A01 F-3 값 모양·서버 키 이름(키가 .env.local에 없어도 늘 검사)
+  for (const d of dirs) {
+    const dist = path.join(ROOT, d);
+    if (!fs.existsSync(dist)) continue;
+    const shapes = findSecretShapesInDir(dist);
+    if (shapes.length) {
+      failed = true;
+      console.error(`check:secrets 실패: ${d}/에 비밀 키 모양·서버 키 이름이 있어요 (${shapes.length}건)`);
+      for (const h of shapes) console.error(`  - ${h.key} → ${d}/${h.file.split(path.sep).join('/')}`);
     }
   }
   const secrets = collectSecrets();

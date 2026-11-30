@@ -49,7 +49,8 @@ describe('P41 C-1 형식', () => {
   });
   it('v2 = "#c=2.<payload>", 같은 조건이면 같은 링크(키 순서 고정)', () => {
     const url = conditionLinkUrl(ORIGIN, RICH);
-    expect(url.startsWith(`${ORIGIN}/#c=2.`)).toBe(true);
+    // A01 D268: 링크는 기존 투자 지도 `/pro`를 연다
+    expect(url.startsWith(`${ORIGIN}/pro#c=2.`)).toBe(true);
     const shuffled = Object.fromEntries(Object.entries(RICH).reverse());
     expect(encodeLink(shuffled)).toBe(encodeLink(RICH));
   });

@@ -8,7 +8,7 @@ import { IconSearch, IconSettings } from './Icons';
 import { useSearchDialog } from '../store/searchDialog';
 import { DashTopBarExtrasLazy } from '../lazyScreens';
 import { rememberDashboard } from '../lib/dashReturn';
-import { settingsPath } from '../config/home';
+import { DASHBOARD_PATH, settingsPath } from '../config/home';
 
 export default function DashTopBar() {
   // 지도는 주소를 history.replaceState로 바꾸므로(useUrlSync) 라우터 위치 대신 지금 주소를 기억한다. 라우터 위치는 다시 그리기용
@@ -19,7 +19,7 @@ export default function DashTopBar() {
     // P63-2b 결정 B: 창 900px 미만은 두 줄(첫 줄 로고·강남구·검색, 둘째 줄 규제 칩·내 조건·설정 — 넘치면 그 줄만 가로로 밀림), 누름 칸 44px.
     // max-[899px]: 변형만 더해 900px 이상은 그대로다.
     <header className="@container relative z-30 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-white px-4 max-[899px]:h-auto max-[899px]:flex-wrap max-[899px]:gap-y-0 max-[899px]:px-3" data-testid="dash-topbar">
-      <Link to="/" className="shrink-0 text-base font-bold text-brand-indigo max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:items-center" data-testid="dash-logo">
+      <Link to={DASHBOARD_PATH} className="shrink-0 text-base font-bold text-brand-indigo max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:items-center" data-testid="dash-logo">
         Propedia
       </Link>
       <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink" data-testid="dash-area">

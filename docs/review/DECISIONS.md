@@ -2487,5 +2487,39 @@ Claude는 원문을 다시 대조하지 않았고 기계 검사(금지어·형�
 **상태: 확정(2026-11-30, A01 지시)**
 
 **내용**: 원본과 복제본을 같은 PC에서 같은 포트로 띄우면 브라우저 저장소(`propedia-analysis-v1`)를 같이 써서, 복제본이 저장 버전을 올리면 원본 데모 저장값이 깨질 수 있다.
-그래서 모든 로컬 포트를 원본 + 10으로 둔다: Vite 개발 서버 5173 → **5183**, 미리보기 4173 → **4183**, 화면 검사 미리보기 4180~4189 → **4190~4199**(+ 운영 캡처 같은 범위), MCP 로컬 주소 4173 → 4183.
+그래서 모든 로컬 포트를 원본 + 10으로 둔다: Vite 개발 서버 5173 → **5183**, 미리보기 4173 → **4183**, 화면 검사 미리보기 4180~4189 → **4200~4209**(+ 운영 캡처 같은 범위 — A01-1에서 4190~4199로 정했다가, 4190이 브라우저·fetch가 막는 포트(ManageSieve, "bad port")라 화면 검사 서버에 닿지 못해 A01-2에서 바꿈), MCP 로컬 주소 4173 → 4183.
 값은 `api/_lib/ports.ts` 한 곳(vite.config·scripts·서버 기본 주소가 읽음, src/는 쓰지 않음), 개발·미리보기 서버는 `strictPort: true`. 저장소 키 `propedia-analysis-v1`은 이번에 바꾸지 않는다(A02에서 정함).
+
+## D271 `/pro` 껍데기도 지연 묶음 · 첫 화면 상한 113.66KB (A01 F-5)
+
+**상태: 확정(2026-11-30, A01 — 지시의 "지금 기준값보다 커지지 않게"를 지키는 방법)**
+
+**내용**: 라우터가 지도 대시보드 껍데기(DashboardShell)·분석 흐름 껍데기(AppShell)를 정적으로 가져와 첫 화면 묶음에 들어 있었다. 둘을 화면 묶음처럼 지연 묶음으로 바꾸고(`lazyScreens.tsx` `DashboardShellLazy`·`AppShellLazy`, 라우트 `src/app/routes/ProShell.tsx`, 받는 동안 빈 화면),
+새 모바일 셸(`src/app/shell/HomeShell`)·시작 화면만 첫 화면 묶음에 둔다. 첫 화면 JS gzip 113.7KB → **98.7KB**. `check:dist`의 상한을 200KB → **113.66KB**(A01 직전 첫 화면)로 낮추고,
+첫 화면 묶음에 지도 모듈(maplibre-gl·react-map-gl·@vis.gl/react-maplibre·src/features/map)이 있으면 실패, `/pro` 첫 묶음(엔트리 + 대시보드 껍데기·화면, 지도 지연 묶음 제외)은 숫자만 기록(250.2KB). 테스트는 `preloadAllScreens`가 두 껍데기도 미리 받는다.
+
+## D272 `/`로 온 옛 링크 · 확인 결과 목록 자리 · 새 404 (A01 D-2·E-3·E-7)
+
+**상태: 확정(2026-11-30, A01 지시의 해석)**
+
+**내용**: `/`에 지도 주소 키(`bjd`·`d`·`cp`·`ai`·`layers`·`base`·`sel`·`c`·`z`·`v`·`fv` — `S13_URL_KEYS`와 같음, 테스트) 또는 `purpose`·`debug`·`rt` 쿼리, `#c=`·`#purpose=` 해시가 붙어 오면 `/pro`로 같은 값을 붙여 한 번에 보낸다.
+모르는 쿼리(`utm_source` 등)만 있으면 시작 화면이다(`src/app/routes/legacyRedirects.ts` `rootRedirectTarget`). 연결 코드는 주소에 실리지 않아(6자리 코드는 시트 안에서 입력) 따로 없다.
+하단 탭 '확인 결과'는 `/report`(목록 자리, "아직 확인 결과가 없어요")로 둔다 — 지시의 빈 라우트 8개에 하나를 더한 것. 대시보드 모드의 없는 주소는 새 셸 안 "찾을 수 없어요"(옛 404 화면은 옛 흐름 모드에서만).
+지도 안 "지도에서 보기" 링크(`s13Url` → `/analyze/map?…`)는 옛 흐름과 같이 쓰는 함수라 그대로 두고, 숨긴 주소 이동 한 번으로 `/pro`에 닿는다.
+
+## D273 배포 잠금은 함수 하나 + 검사 (A01 C-2)
+
+**상태: 확정(2026-11-30, A01)**
+
+**내용**: 원본과 복제본 모두 Vercel CLI로 배포·`--prod`·`env pull`·`link`를 하는 npm 스크립트·코드가 없었다(배포는 git push → Vercel 자동, CLI는 사람이 직접). 그래서 잠글 스크립트는 0개이고,
+앞으로 생길 때를 위해 `scripts/guard/deployGate.ts`(`assertDeployAllowed` — H-63이 confirmed가 아니면 "H-63(새 배포 환경) 확인 전에는 배포하지 않습니다" + 종료 코드 1)·`npm run deploy:guard`를 두고,
+`tests/pivot/deploy-lock.test.ts`가 vercel CLI를 부르는 npm 스크립트는 `npm run deploy:guard &&`로 시작하는지, scripts/ 코드는 `assertDeployAllowed(`를 부르는지 본다(안내 글 속 명령은 실행이 아니라 제외).
+원격이 없어(`git remote -v` 비어 있음) push도 갈 곳이 없다.
+
+## D274 check:secrets 새 키 이름·값 모양 (A01 F-3)
+
+**상태: 확정(2026-11-30, A01)**
+
+**내용**: 값 비교 대상(`scripts/lib/env.ts SECRET_KEYS`)에 `SUPABASE_SERVICE_ROLE_KEY`·`ANTHROPIC_API_KEY`·`TOSS_SECRET_KEY`·`VOICE_API_KEY`·`VOICE_WEBHOOK_SECRET`·`CRON_SECRET`·`UPSTASH_REDIS_REST_TOKEN`을 더하고,
+값이 없어도 늘 찾는 값 모양(`sk-ant-…`, service_role JWT, `sb_secret_…`, 토스 `test_sk_`·`live_sk_`·`_gsk_`)과 서버 전용 키 이름이 브라우저 묶음(js·html)에 있는지를 dist·dist-review에서 본다(`scripts/check-dist-secrets.ts`).
+Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비교만 한다.

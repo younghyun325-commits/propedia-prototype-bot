@@ -8,7 +8,9 @@ import type { ScreenId } from '../screens';
 // import.meta.env는 Vite(앱·테스트)에만 있다. 화면 검사 스크립트(tsx)가 이 파일을 읽을 때도 깨지지 않게 ?. 로 읽는다
 export const LEGACY_HOME: boolean = import.meta.env?.VITE_LEGACY_HOME === '1';
 
-export const DASHBOARD_PATH = '/';
+/** A01 D268: 기존 투자 지도(P63-2d)는 `/pro` 아래로 옮겼다(파일은 그대로, 주소만). `/`는 새 집찾기 시작 화면(src/app/) */
+export const PRO_PREFIX = '/pro';
+export const DASHBOARD_PATH = PRO_PREFIX;
 
 export const SETTINGS_MENUS = [
   { key: 'funding', label: '조달 가능한 금액 조회' },
@@ -19,7 +21,8 @@ export const SETTINGS_MENUS = [
   { key: 'ai', label: '내 AI 연결' },
 ] as const;
 export type SettingsMenu = (typeof SETTINGS_MENUS)[number]['key'];
-export const settingsPath = (m: SettingsMenu): string => `/settings/${m}`;
+export const SETTINGS_BASE = `${PRO_PREFIX}/settings`;
+export const settingsPath = (m: SettingsMenu): string => `${SETTINGS_BASE}/${m}`;
 export const isSettingsMenu = (v: string | undefined): v is SettingsMenu => SETTINGS_MENUS.some((m) => m.key === v);
 
 /** 설정 '조달 가능한 금액 조회' 안에서 고르는 기존 화면(자금 조달 단계 S02~S09) */

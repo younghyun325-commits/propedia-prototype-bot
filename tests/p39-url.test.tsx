@@ -30,9 +30,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A01 D268: 지도 대시보드는 `/pro`
 function open(search: string) {
-  window.history.replaceState(null, '', `/${search}`);
-  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [`/${search}`] });
+  window.history.replaceState(null, '', `/pro${search}`);
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [`/pro${search}`] });
   render(<RouterProvider router={r} />);
 }
 

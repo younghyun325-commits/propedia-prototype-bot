@@ -151,6 +151,6 @@ describe('P43 D-3 대화 준비 카드(실제 화면)', () => {
     expect(logEl.textContent).toContain('2026-11-20');
     expect(logEl.textContent).toContain('주말에 다시 연락');
     expect(logEl.textContent).toContain(TALK_COPY.nextContact('11-25'));
-    expect(within(body).getByTestId('talk-log-add').getAttribute('href')).toBe('/analyze/call-log');
+    expect(within(body).getByTestId('talk-log-add').getAttribute('href')).toBe('/pro/analyze/call-log');
   });
 });

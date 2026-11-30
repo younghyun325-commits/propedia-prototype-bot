@@ -26,8 +26,9 @@ function Where() {
 /** 대시보드 모드처럼 숨긴 주소 → HiddenRedirect, 보낼 곳은 위치만 찍는다 */
 function stubRoutes(): RouteObject[] {
   return [
-    { path: '/', element: <Where /> },
-    { path: '/settings/:menu', element: <Where /> },
+    // A01 D268: 대시보드는 `/pro`, 설정은 `/pro/settings/:menu`
+    { path: '/pro', element: <Where /> },
+    { path: '/pro/settings/:menu', element: <Where /> },
     ...SCREENS.filter((s) => SCREEN_HANDLING[s.id] !== 'keep').map((s) => ({ path: s.path, element: <HiddenRedirect id={s.id} /> })),
   ];
 }
@@ -41,7 +42,10 @@ afterEach(cleanup);
 describe('P38 C-1 라우트 두 모드', () => {
   it('대시보드 모드(기본): `/`·/settings/:menu가 있고, S14~S17은 그대로, 숨긴 화면도 주소는 남아 보낸다', () => {
     const p = allPaths(buildRoutes(false, false));
+    // A01 D268: `/`는 새 시작 화면, 지도 대시보드는 `/pro`, 설정은 `/pro/settings/:menu`(옛 `/settings/:menu`는 보내는 주소로 남음)
     expect(p).toContain('/');
+    expect(p).toContain('/pro');
+    expect(p).toContain('/pro/settings/:menu');
     expect(p).toContain('/settings/:menu');
     for (const s of SCREENS) expect(p).toContain(s.path);
     expect(SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep').map((s) => s.id)).toEqual(['S14', 'S15', 'S16', 'S17']);
@@ -49,15 +53,16 @@ describe('P38 C-1 라우트 두 모드', () => {
   it('되돌리기(VITE_LEGACY_HOME=1): 설정 주소 없이 P37 구조', () => {
     const p = allPaths(buildRoutes(false, true));
     expect(p).not.toContain('/settings/:menu');
+    expect(p).not.toContain('/pro/settings/:menu');
     for (const s of SCREENS) expect(p).toContain(s.path);
   });
 });
 
 describe('P38 C-1 숨긴 주소 보내기(순수)', () => {
   it('대시보드로 보내는 화면은 쿼리·해시를 그대로', () => {
-    expect(hiddenRouteTarget('S13', '?bjd=1168010600&sel=cx:1&v=3d', '#c=abc')).toEqual({ pathname: '/', search: '?bjd=1168010600&sel=cx:1&v=3d', hash: '#c=abc' });
-    expect(hiddenRouteTarget('S01', '', '')).toEqual({ pathname: '/', search: '', hash: '' });
-    expect(hiddenRouteTarget('S12', '?x=1', '')!.pathname).toBe('/');
+    expect(hiddenRouteTarget('S13', '?bjd=1168010600&sel=cx:1&v=3d', '#c=abc')).toEqual({ pathname: '/pro', search: '?bjd=1168010600&sel=cx:1&v=3d', hash: '#c=abc' });
+    expect(hiddenRouteTarget('S01', '', '')).toEqual({ pathname: '/pro', search: '', hash: '' });
+    expect(hiddenRouteTarget('S12', '?x=1', '')!.pathname).toBe('/pro');
   });
   it('자금 조달 S02~S09 → 조달 가능한 금액 조회, S10·S11 → 기회비용 비교(단계는 ?step)', () => {
     for (const id of ['S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09'] as const)
@@ -69,18 +74,18 @@ describe('P38 C-1 숨긴 주소 보내기(순수)', () => {
 });
 
 describe('P38 C-1 라우터에서 보내기', () => {
-  it('숨긴 지도 주소 → `/`(쿼리 유지, 안내 표시 state)', async () => {
+  it('숨긴 지도 주소 → `/pro`(쿼리 유지, 안내 표시 state)', async () => {
     const r = createMemoryRouter(stubRoutes(), { initialEntries: ['/analyze/map?bjd=1168010600&sel=cx:abc'] });
     render(<RouterProvider router={r} />);
     const w = await screen.findByTestId('where');
-    expect(w.textContent).toBe('/?bjd=1168010600&sel=cx:abc');
+    expect(w.textContent).toBe('/pro?bjd=1168010600&sel=cx:abc');
     expect(w.dataset.moved).toBe('1');
   });
-  it('옮긴 계산 주소 → /settings/funding?step=S03(해시 유지), 안내 없음', async () => {
+  it('옮긴 계산 주소 → /pro/settings/funding?step=S03(해시 유지), 안내 없음', async () => {
     const r = createMemoryRouter(stubRoutes(), { initialEntries: ['/analyze/funding/common#monthly'] });
     render(<RouterProvider router={r} />);
     const w = await screen.findByTestId('where');
-    expect(w.textContent).toBe('/settings/funding?step=S03#monthly');
+    expect(w.textContent).toBe('/pro/settings/funding?step=S03#monthly');
     expect(w.dataset.moved).toBe('0');
   });
 });

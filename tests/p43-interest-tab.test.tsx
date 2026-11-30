@@ -39,7 +39,7 @@ afterEach(() => {
 async function openDashboard(withFavorites = true) {
   const st = presetById('baseline').build();
   applyPresetState(withFavorites ? st : { ...st, favorites: [] });
-  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/'] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/pro'] });
   render(<RouterProvider router={r} />);
   await waitFor(() => expect(useAppLayer.getState().points.length).toBeGreaterThan(100), { timeout: 20_000 });
   await waitFor(() => expect(useFitStore.getState().fit).not.toBeNull(), { timeout: 20_000 });
@@ -141,7 +141,7 @@ describe('P43 C 관심 탭', () => {
     const st = presetById('baseline').build();
     const ghost: Favorite = { key: 'complex:kapt:GHOST0000', kind: 'complex', id: 'kapt:GHOST0000', bjd_code: '1168010100', added_at: '2026-11-01T00:00:00.000Z', order: 9 };
     applyPresetState({ ...st, favorites: [...st.favorites, ghost] });
-    const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/'] });
+    const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/pro'] });
     render(<RouterProvider router={r} />);
     await waitFor(() => expect(useAppLayer.getState().points.length).toBeGreaterThan(100), { timeout: 20_000 });
     fireEvent.click(await screen.findByTestId('left-tab-favorites'));
