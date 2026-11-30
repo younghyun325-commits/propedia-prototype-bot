@@ -46,13 +46,15 @@ describe('P38 A-2 verify 시간 표', () => {
       'check:media',
       // P58 3-4 공시지가 자료 검사
       'check:land-price',
-      // P60 계획 모형 검사(13단계 — 합계 0.5+…+12.5 = 84.5)
+      // P60 계획 모형 검사
       'check:massing',
+      // A03 단지 마스터·사실 묶음(14단계 — 합계 0.5+…+13.5 = 98.0)
+      'check:complexes',
     ]);
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    expect(t).toMatch(/\| 합계 \| 84\.5 \|/);
+    expect(t).toMatch(/\| 합계 \| 98\.0 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

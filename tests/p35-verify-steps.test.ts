@@ -57,6 +57,7 @@ describe('P35 A-1 verify 단계별 시간 표', () => {
       'check:media', // P57 2-2
       'check:land-price', // P58 3-4
       'check:massing', // P60 §4
+      'check:complexes', // A03
     ]);
     expect(JSON.parse(read('package.json')).scripts.verify).toBe('tsx scripts/verify.ts');
   });

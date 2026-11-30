@@ -1,0 +1,39 @@
+/**
+ * A03 `npm run check:complexes`(verify 마지막 단계) — 네트워크 없음. 커밋된 결과가 지금 입력으로 다시 만든 것과 같은지:
+ *   ① 단지 마스터(complex-master.json, id 안정성·gzip 상한 포함) ② 매칭 보고서(docs/data/COMPLEX_MATCH.md 자동 생성 부분)
+ */
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { ROOT } from '../lib/env';
+import { readFactInputs } from './inputs';
+import { buildMaster, MASTER_OUT } from './build-master';
+import { REPORT_FILE, reportDoc } from './report-match';
+
+export async function checkComplexes(root: string): Promise<string[]> {
+  const problems: string[] = [];
+  const { inputs } = await readFactInputs(root);
+  const m = buildMaster(root, inputs);
+  problems.push(...m.problems);
+  const cur = fs.existsSync(MASTER_OUT(root)) ? fs.readFileSync(MASTER_OUT(root), 'utf8') : null;
+  if (cur !== m.text) problems.push('complex-master.json이 지금 입력으로 만든 것과 달라요 — npm run build:complex-master');
+  const rep = fs.existsSync(REPORT_FILE(root)) ? fs.readFileSync(REPORT_FILE(root), 'utf8') : null;
+  if (rep !== reportDoc(root)) problems.push('docs/data/COMPLEX_MATCH.md가 지금 자료와 달라요 — npm run report:complex-match');
+  return problems;
+}
+
+async function main(): Promise<void> {
+  const problems = await checkComplexes(ROOT);
+  if (problems.length) {
+    for (const p of problems) console.error(`check:complexes 실패: ${p}`);
+    process.exit(1);
+  }
+  console.log('check:complexes 통과');
+}
+
+const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain)
+  main().catch((e) => {
+    console.error(`check:complexes 실패: ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  });

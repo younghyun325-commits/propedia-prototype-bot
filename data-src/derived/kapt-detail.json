@@ -1,0 +1,1166 @@
+{
+ "generated_at": "2026-12-01",
+ "sources": [
+  {
+   "title": "국토교통부_공동주택 기본 정보제공 서비스(상세 정보)",
+   "url": "https://www.data.go.kr/data/15058453/openapi.do",
+   "fetched_at": "2026-12-01"
+  }
+ ],
+ "fee": {
+  "status": "unavailable",
+  "title": "국토교통부_공동주택 공용관리비 정보제공 서비스",
+  "http": 403,
+  "code": "30",
+  "message": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
+  "checked_on": "2026-12-01"
+ },
+ "complexes": {
+  "A10019854": {
+   "parking_ground": null,
+   "parking_underground": 403,
+   "parking_total": null
+  },
+  "A10019883": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10019893": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10020032": {
+   "parking_ground": 0,
+   "parking_underground": 146,
+   "parking_total": 146
+  },
+  "A10020117": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10020216": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10020220": {
+   "parking_ground": 0,
+   "parking_underground": 183,
+   "parking_total": 183
+  },
+  "A10020281": {
+   "parking_ground": 0,
+   "parking_underground": 51,
+   "parking_total": 51
+  },
+  "A10020363": {
+   "parking_ground": 0,
+   "parking_underground": 2301,
+   "parking_total": 2301
+  },
+  "A10020486": {
+   "parking_ground": 0,
+   "parking_underground": 475,
+   "parking_total": 475
+  },
+  "A10020611": {
+   "parking_ground": 0,
+   "parking_underground": 85,
+   "parking_total": 85
+  },
+  "A10020826": {
+   "parking_ground": 14,
+   "parking_underground": 833,
+   "parking_total": 847
+  },
+  "A10020848": {
+   "parking_ground": 135,
+   "parking_underground": 0,
+   "parking_total": 135
+  },
+  "A10021034": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10021281": {
+   "parking_ground": 11,
+   "parking_underground": 123,
+   "parking_total": 134
+  },
+  "A10021563": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10021856": {
+   "parking_ground": 0,
+   "parking_underground": 203,
+   "parking_total": 203
+  },
+  "A10022130": {
+   "parking_ground": 28,
+   "parking_underground": 94,
+   "parking_total": 122
+  },
+  "A10022330": {
+   "parking_ground": 0,
+   "parking_underground": 75,
+   "parking_total": 75
+  },
+  "A10022476": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10022652": {
+   "parking_ground": 117,
+   "parking_underground": 632,
+   "parking_total": 749
+  },
+  "A10022749": {
+   "parking_ground": 0,
+   "parking_underground": 343,
+   "parking_total": 343
+  },
+  "A10022859": {
+   "parking_ground": 0,
+   "parking_underground": 12904,
+   "parking_total": 12904
+  },
+  "A10023020": {
+   "parking_ground": 0,
+   "parking_underground": 119,
+   "parking_total": 119
+  },
+  "A10023129": {
+   "parking_ground": 0,
+   "parking_underground": 101,
+   "parking_total": 101
+  },
+  "A10023132": {
+   "parking_ground": 4,
+   "parking_underground": 719,
+   "parking_total": 723
+  },
+  "A10023162": {
+   "parking_ground": 0,
+   "parking_underground": 816,
+   "parking_total": 816
+  },
+  "A10023245": {
+   "parking_ground": 0,
+   "parking_underground": 118,
+   "parking_total": 118
+  },
+  "A10023314": {
+   "parking_ground": 58,
+   "parking_underground": 363,
+   "parking_total": 421
+  },
+  "A10023348": {
+   "parking_ground": 0,
+   "parking_underground": 5881,
+   "parking_total": 5881
+  },
+  "A10023547": {
+   "parking_ground": 5,
+   "parking_underground": 1612,
+   "parking_total": 1617
+  },
+  "A10023565": {
+   "parking_ground": 94,
+   "parking_underground": 0,
+   "parking_total": 94
+  },
+  "A10023825": {
+   "parking_ground": 0,
+   "parking_underground": 904,
+   "parking_total": 904
+  },
+  "A10023939": {
+   "parking_ground": 25,
+   "parking_underground": 123,
+   "parking_total": 148
+  },
+  "A10023996": {
+   "parking_ground": 8,
+   "parking_underground": 297,
+   "parking_total": 305
+  },
+  "A10024029": {
+   "parking_ground": 0,
+   "parking_underground": 82,
+   "parking_total": 82
+  },
+  "A10024035": {
+   "parking_ground": 0,
+   "parking_underground": 210,
+   "parking_total": 210
+  },
+  "A10024102": {
+   "parking_ground": 0,
+   "parking_underground": 412,
+   "parking_total": 412
+  },
+  "A10024131": {
+   "parking_ground": 0,
+   "parking_underground": 1211,
+   "parking_total": 1211
+  },
+  "A10024186": {
+   "parking_ground": 9,
+   "parking_underground": 132,
+   "parking_total": 141
+  },
+  "A10024216": {
+   "parking_ground": 3113,
+   "parking_underground": 0,
+   "parking_total": 3113
+  },
+  "A10024258": {
+   "parking_ground": 0,
+   "parking_underground": 327,
+   "parking_total": 327
+  },
+  "A10024435": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10024457": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10024501": {
+   "parking_ground": 0,
+   "parking_underground": 176,
+   "parking_total": 176
+  },
+  "A10024564": {
+   "parking_ground": 8,
+   "parking_underground": 3953,
+   "parking_total": 3961
+  },
+  "A10024640": {
+   "parking_ground": 72,
+   "parking_underground": 145,
+   "parking_total": 217
+  },
+  "A10024793": {
+   "parking_ground": 7,
+   "parking_underground": 87,
+   "parking_total": 94
+  },
+  "A10024799": {
+   "parking_ground": 93,
+   "parking_underground": 0,
+   "parking_total": 93
+  },
+  "A10024805": {
+   "parking_ground": 4,
+   "parking_underground": 166,
+   "parking_total": 170
+  },
+  "A10024813": {
+   "parking_ground": null,
+   "parking_underground": 312,
+   "parking_total": null
+  },
+  "A10024814": {
+   "parking_ground": 0,
+   "parking_underground": 156,
+   "parking_total": 156
+  },
+  "A10024815": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10024819": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10024820": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A10024821": {
+   "parking_ground": 0,
+   "parking_underground": 233,
+   "parking_total": 233
+  },
+  "A10025203": {
+   "parking_ground": 0,
+   "parking_underground": 2103,
+   "parking_total": 2103
+  },
+  "A10025204": {
+   "parking_ground": 18,
+   "parking_underground": 34,
+   "parking_total": 52
+  },
+  "A10025280": {
+   "parking_ground": 14,
+   "parking_underground": 129,
+   "parking_total": 143
+  },
+  "A10025646": {
+   "parking_ground": 10,
+   "parking_underground": 119,
+   "parking_total": 129
+  },
+  "A10025675": {
+   "parking_ground": 0,
+   "parking_underground": 3153,
+   "parking_total": 3153
+  },
+  "A10025755": {
+   "parking_ground": 17,
+   "parking_underground": 82,
+   "parking_total": 99
+  },
+  "A10025823": {
+   "parking_ground": 0,
+   "parking_underground": 1296,
+   "parking_total": 1296
+  },
+  "A10026350": {
+   "parking_ground": 0,
+   "parking_underground": 743,
+   "parking_total": 743
+  },
+  "A10026526": {
+   "parking_ground": 21,
+   "parking_underground": 104,
+   "parking_total": 125
+  },
+  "A10026924": {
+   "parking_ground": 0,
+   "parking_underground": 411,
+   "parking_total": 411
+  },
+  "A10026934": {
+   "parking_ground": 0,
+   "parking_underground": 276,
+   "parking_total": 276
+  },
+  "A10027319": {
+   "parking_ground": 156,
+   "parking_underground": 0,
+   "parking_total": 156
+  },
+  "A10027446": {
+   "parking_ground": 4,
+   "parking_underground": 853,
+   "parking_total": 857
+  },
+  "A10027474": {
+   "parking_ground": 0,
+   "parking_underground": 615,
+   "parking_total": 615
+  },
+  "A10027558": {
+   "parking_ground": 0,
+   "parking_underground": 398,
+   "parking_total": 398
+  },
+  "A10027571": {
+   "parking_ground": 140,
+   "parking_underground": 0,
+   "parking_total": 140
+  },
+  "A10027985": {
+   "parking_ground": 0,
+   "parking_underground": 1590,
+   "parking_total": 1590
+  },
+  "A10028094": {
+   "parking_ground": 8,
+   "parking_underground": 230,
+   "parking_total": 238
+  },
+  "A10028172": {
+   "parking_ground": 53,
+   "parking_underground": 824,
+   "parking_total": 877
+  },
+  "A13501001": {
+   "parking_ground": 0,
+   "parking_underground": 572,
+   "parking_total": 572
+  },
+  "A13501002": {
+   "parking_ground": 16,
+   "parking_underground": 184,
+   "parking_total": 200
+  },
+  "A13501004": {
+   "parking_ground": 226,
+   "parking_underground": 458,
+   "parking_total": 684
+  },
+  "A13501005": {
+   "parking_ground": 0,
+   "parking_underground": 174,
+   "parking_total": 174
+  },
+  "A13501006": {
+   "parking_ground": 0,
+   "parking_underground": 645,
+   "parking_total": 645
+  },
+  "A13501007": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13501008": {
+   "parking_ground": 2,
+   "parking_underground": 70,
+   "parking_total": 72
+  },
+  "A13508001": {
+   "parking_ground": 0,
+   "parking_underground": 127,
+   "parking_total": 127
+  },
+  "A13508002": {
+   "parking_ground": 0,
+   "parking_underground": 228,
+   "parking_total": 228
+  },
+  "A13508003": {
+   "parking_ground": 13,
+   "parking_underground": 276,
+   "parking_total": 289
+  },
+  "A13508004": {
+   "parking_ground": 48,
+   "parking_underground": 160,
+   "parking_total": 208
+  },
+  "A13508005": {
+   "parking_ground": 10,
+   "parking_underground": 144,
+   "parking_total": 154
+  },
+  "A13508006": {
+   "parking_ground": 0,
+   "parking_underground": 665,
+   "parking_total": 665
+  },
+  "A13508009": {
+   "parking_ground": 0,
+   "parking_underground": 914,
+   "parking_total": 914
+  },
+  "A13508010": {
+   "parking_ground": 0,
+   "parking_underground": 358,
+   "parking_total": 358
+  },
+  "A13508011": {
+   "parking_ground": 0,
+   "parking_underground": 626,
+   "parking_total": 626
+  },
+  "A13508012": {
+   "parking_ground": 0,
+   "parking_underground": 588,
+   "parking_total": 588
+  },
+  "A13508013": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13509001": {
+   "parking_ground": 30,
+   "parking_underground": 245,
+   "parking_total": 275
+  },
+  "A13509003": {
+   "parking_ground": 65,
+   "parking_underground": 220,
+   "parking_total": 285
+  },
+  "A13509004": {
+   "parking_ground": 31,
+   "parking_underground": 272,
+   "parking_total": 303
+  },
+  "A13509005": {
+   "parking_ground": 0,
+   "parking_underground": 484,
+   "parking_total": 484
+  },
+  "A13509006": {
+   "parking_ground": 38,
+   "parking_underground": 259,
+   "parking_total": 297
+  },
+  "A13509007": {
+   "parking_ground": 100,
+   "parking_underground": 400,
+   "parking_total": 500
+  },
+  "A13509009": {
+   "parking_ground": 0,
+   "parking_underground": 1261,
+   "parking_total": 1261
+  },
+  "A13509010": {
+   "parking_ground": 10,
+   "parking_underground": 1368,
+   "parking_total": 1378
+  },
+  "A13509012": {
+   "parking_ground": 0,
+   "parking_underground": 1514,
+   "parking_total": 1514
+  },
+  "A13509013": {
+   "parking_ground": 30,
+   "parking_underground": 210,
+   "parking_total": 240
+  },
+  "A13509014": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13509015": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13509101": {
+   "parking_ground": 70,
+   "parking_underground": 53,
+   "parking_total": 123
+  },
+  "A13510001": {
+   "parking_ground": 25,
+   "parking_underground": 135,
+   "parking_total": 160
+  },
+  "A13510002": {
+   "parking_ground": 0,
+   "parking_underground": 142,
+   "parking_total": 142
+  },
+  "A13510003": {
+   "parking_ground": 15,
+   "parking_underground": 358,
+   "parking_total": 373
+  },
+  "A13510005": {
+   "parking_ground": 774,
+   "parking_underground": 0,
+   "parking_total": 774
+  },
+  "A13510006": {
+   "parking_ground": 115,
+   "parking_underground": 285,
+   "parking_total": 400
+  },
+  "A13510007": {
+   "parking_ground": 0,
+   "parking_underground": 905,
+   "parking_total": 905
+  },
+  "A13510009": {
+   "parking_ground": 49,
+   "parking_underground": 167,
+   "parking_total": 216
+  },
+  "A13510102": {
+   "parking_ground": 60,
+   "parking_underground": 354,
+   "parking_total": 414
+  },
+  "A13510103": {
+   "parking_ground": 100,
+   "parking_underground": 454,
+   "parking_total": 554
+  },
+  "A13510201": {
+   "parking_ground": 73,
+   "parking_underground": 134,
+   "parking_total": 207
+  },
+  "A13510202": {
+   "parking_ground": 113,
+   "parking_underground": 75,
+   "parking_total": 188
+  },
+  "A13510203": {
+   "parking_ground": 44,
+   "parking_underground": 275,
+   "parking_total": 319
+  },
+  "A13511001": {
+   "parking_ground": 410,
+   "parking_underground": 0,
+   "parking_total": 410
+  },
+  "A13511003": {
+   "parking_ground": 333,
+   "parking_underground": 334,
+   "parking_total": 667
+  },
+  "A13511004": {
+   "parking_ground": 1380,
+   "parking_underground": 0,
+   "parking_total": 1380
+  },
+  "A13511101": {
+   "parking_ground": 344,
+   "parking_underground": 0,
+   "parking_total": 344
+  },
+  "A13511201": {
+   "parking_ground": 465,
+   "parking_underground": 0,
+   "parking_total": 465
+  },
+  "A13519001": {
+   "parking_ground": 0,
+   "parking_underground": 420,
+   "parking_total": 420
+  },
+  "A13519002": {
+   "parking_ground": 0,
+   "parking_underground": 457,
+   "parking_total": 457
+  },
+  "A13519003": {
+   "parking_ground": 3,
+   "parking_underground": 404,
+   "parking_total": 407
+  },
+  "A13519004": {
+   "parking_ground": 0,
+   "parking_underground": 439,
+   "parking_total": 439
+  },
+  "A13519005": {
+   "parking_ground": 4,
+   "parking_underground": 846,
+   "parking_total": 850
+  },
+  "A13519006": {
+   "parking_ground": 4,
+   "parking_underground": 1144,
+   "parking_total": 1148
+  },
+  "A13519007": {
+   "parking_ground": 0,
+   "parking_underground": 995,
+   "parking_total": 995
+  },
+  "A13519008": {
+   "parking_ground": 207,
+   "parking_underground": 672,
+   "parking_total": 879
+  },
+  "A13520001": {
+   "parking_ground": 6,
+   "parking_underground": 1151,
+   "parking_total": 1157
+  },
+  "A13520002": {
+   "parking_ground": 7,
+   "parking_underground": 1630,
+   "parking_total": 1637
+  },
+  "A13520003": {
+   "parking_ground": 0,
+   "parking_underground": 1546,
+   "parking_total": 1546
+  },
+  "A13520004": {
+   "parking_ground": 0,
+   "parking_underground": 520,
+   "parking_total": 520
+  },
+  "A13522003": {
+   "parking_ground": 398,
+   "parking_underground": 0,
+   "parking_total": 398
+  },
+  "A13522004": {
+   "parking_ground": 168,
+   "parking_underground": 596,
+   "parking_total": 764
+  },
+  "A13522006": {
+   "parking_ground": 209,
+   "parking_underground": 116,
+   "parking_total": 325
+  },
+  "A13522007": {
+   "parking_ground": 350,
+   "parking_underground": 184,
+   "parking_total": 534
+  },
+  "A13522008": {
+   "parking_ground": 580,
+   "parking_underground": 0,
+   "parking_total": 580
+  },
+  "A13523001": {
+   "parking_ground": 167,
+   "parking_underground": 0,
+   "parking_total": 167
+  },
+  "A13523003": {
+   "parking_ground": 340,
+   "parking_underground": 143,
+   "parking_total": 483
+  },
+  "A13523004": {
+   "parking_ground": 335,
+   "parking_underground": 562,
+   "parking_total": 897
+  },
+  "A13523005": {
+   "parking_ground": 432,
+   "parking_underground": 531,
+   "parking_total": 963
+  },
+  "A13524004": {
+   "parking_ground": 419,
+   "parking_underground": 0,
+   "parking_total": 419
+  },
+  "A13524005": {
+   "parking_ground": 453,
+   "parking_underground": 0,
+   "parking_total": 453
+  },
+  "A13524006": {
+   "parking_ground": 500,
+   "parking_underground": 0,
+   "parking_total": 500
+  },
+  "A13524009": {
+   "parking_ground": 438,
+   "parking_underground": 73,
+   "parking_total": 511
+  },
+  "A13527001": {
+   "parking_ground": 0,
+   "parking_underground": 123,
+   "parking_total": 123
+  },
+  "A13527002": {
+   "parking_ground": 30,
+   "parking_underground": 126,
+   "parking_total": 156
+  },
+  "A13527003": {
+   "parking_ground": 0,
+   "parking_underground": 342,
+   "parking_total": 342
+  },
+  "A13527004": {
+   "parking_ground": 219,
+   "parking_underground": 0,
+   "parking_total": 219
+  },
+  "A13527005": {
+   "parking_ground": 0,
+   "parking_underground": 291,
+   "parking_total": 291
+  },
+  "A13527006": {
+   "parking_ground": 285,
+   "parking_underground": 0,
+   "parking_total": 285
+  },
+  "A13527007": {
+   "parking_ground": 8,
+   "parking_underground": 540,
+   "parking_total": 548
+  },
+  "A13527008": {
+   "parking_ground": 39,
+   "parking_underground": 351,
+   "parking_total": 390
+  },
+  "A13527010": {
+   "parking_ground": 330,
+   "parking_underground": 0,
+   "parking_total": 330
+  },
+  "A13527011": {
+   "parking_ground": 3,
+   "parking_underground": 805,
+   "parking_total": 808
+  },
+  "A13527013": {
+   "parking_ground": 452,
+   "parking_underground": 0,
+   "parking_total": 452
+  },
+  "A13527014": {
+   "parking_ground": 0,
+   "parking_underground": 1338,
+   "parking_total": 1338
+  },
+  "A13527016": {
+   "parking_ground": 370,
+   "parking_underground": 0,
+   "parking_total": 370
+  },
+  "A13527017": {
+   "parking_ground": 24,
+   "parking_underground": 3630,
+   "parking_total": 3654
+  },
+  "A13527018": {
+   "parking_ground": 0,
+   "parking_underground": 176,
+   "parking_total": 176
+  },
+  "A13527019": {
+   "parking_ground": 59,
+   "parking_underground": 355,
+   "parking_total": 414
+  },
+  "A13527203": {
+   "parking_ground": 0,
+   "parking_underground": 4435,
+   "parking_total": 4435
+  },
+  "A13528001": {
+   "parking_ground": 9,
+   "parking_underground": 201,
+   "parking_total": 210
+  },
+  "A13528003": {
+   "parking_ground": 227,
+   "parking_underground": 1011,
+   "parking_total": 1238
+  },
+  "A13528004": {
+   "parking_ground": 2997,
+   "parking_underground": 0,
+   "parking_total": 2997
+  },
+  "A13528005": {
+   "parking_ground": 0,
+   "parking_underground": 280,
+   "parking_total": 280
+  },
+  "A13528007": {
+   "parking_ground": 0,
+   "parking_underground": 461,
+   "parking_total": 461
+  },
+  "A13528008": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13528102": {
+   "parking_ground": 0,
+   "parking_underground": 1171,
+   "parking_total": 1171
+  },
+  "A13528103": {
+   "parking_ground": 0,
+   "parking_underground": 1804,
+   "parking_total": 1804
+  },
+  "A13528105": {
+   "parking_ground": 1200,
+   "parking_underground": 0,
+   "parking_total": 1200
+  },
+  "A13550403": {
+   "parking_ground": 441,
+   "parking_underground": 0,
+   "parking_total": 441
+  },
+  "A13550404": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13550502": {
+   "parking_ground": 58,
+   "parking_underground": 1164,
+   "parking_total": 1222
+  },
+  "A13550701": {
+   "parking_ground": 0,
+   "parking_underground": 520,
+   "parking_total": 520
+  },
+  "A13551103": {
+   "parking_ground": 941,
+   "parking_underground": 0,
+   "parking_total": 941
+  },
+  "A13552001": {
+   "parking_ground": 276,
+   "parking_underground": 0,
+   "parking_total": 276
+  },
+  "A13552002": {
+   "parking_ground": 5,
+   "parking_underground": 945,
+   "parking_total": 950
+  },
+  "A13570501": {
+   "parking_ground": 0,
+   "parking_underground": 1291,
+   "parking_total": 1291
+  },
+  "A13570502": {
+   "parking_ground": null,
+   "parking_underground": null,
+   "parking_total": null
+  },
+  "A13572601": {
+   "parking_ground": 0,
+   "parking_underground": 187,
+   "parking_total": 187
+  },
+  "A13579501": {
+   "parking_ground": 0,
+   "parking_underground": 552,
+   "parking_total": 552
+  },
+  "A13579503": {
+   "parking_ground": 13,
+   "parking_underground": 187,
+   "parking_total": 200
+  },
+  "A13579504": {
+   "parking_ground": 0,
+   "parking_underground": 213,
+   "parking_total": 213
+  },
+  "A13579505": {
+   "parking_ground": 0,
+   "parking_underground": 582,
+   "parking_total": 582
+  },
+  "A13579506": {
+   "parking_ground": 0,
+   "parking_underground": 387,
+   "parking_total": 387
+  },
+  "A13580001": {
+   "parking_ground": 230,
+   "parking_underground": 0,
+   "parking_total": 230
+  },
+  "A13580002": {
+   "parking_ground": 138,
+   "parking_underground": 0,
+   "parking_total": 138
+  },
+  "A13580602": {
+   "parking_ground": 747,
+   "parking_underground": 0,
+   "parking_total": 747
+  },
+  "A13582002": {
+   "parking_ground": 580,
+   "parking_underground": 0,
+   "parking_total": 580
+  },
+  "A13583301": {
+   "parking_ground": 13,
+   "parking_underground": 226,
+   "parking_total": 239
+  },
+  "A13583402": {
+   "parking_ground": 189,
+   "parking_underground": 0,
+   "parking_total": 189
+  },
+  "A13583403": {
+   "parking_ground": 498,
+   "parking_underground": 0,
+   "parking_total": 498
+  },
+  "A13583404": {
+   "parking_ground": 367,
+   "parking_underground": 0,
+   "parking_total": 367
+  },
+  "A13583507": {
+   "parking_ground": 3021,
+   "parking_underground": 0,
+   "parking_total": 3021
+  },
+  "A13583604": {
+   "parking_ground": 1530,
+   "parking_underground": 0,
+   "parking_total": 1530
+  },
+  "A13583701": {
+   "parking_ground": 74,
+   "parking_underground": 612,
+   "parking_total": 686
+  },
+  "A13584101": {
+   "parking_ground": 0,
+   "parking_underground": 655,
+   "parking_total": 655
+  },
+  "A13585401": {
+   "parking_ground": 143,
+   "parking_underground": 0,
+   "parking_total": 143
+  },
+  "A13585402": {
+   "parking_ground": 0,
+   "parking_underground": 2276,
+   "parking_total": 2276
+  },
+  "A13585403": {
+   "parking_ground": 0,
+   "parking_underground": 1266,
+   "parking_total": 1266
+  },
+  "A13585404": {
+   "parking_ground": 0,
+   "parking_underground": 510,
+   "parking_total": 510
+  },
+  "A13585804": {
+   "parking_ground": 658,
+   "parking_underground": 419,
+   "parking_total": 1077
+  },
+  "A13590204": {
+   "parking_ground": 850,
+   "parking_underground": 0,
+   "parking_total": 850
+  },
+  "A13590602": {
+   "parking_ground": 339,
+   "parking_underground": 0,
+   "parking_total": 339
+  },
+  "A13591402": {
+   "parking_ground": 89,
+   "parking_underground": 242,
+   "parking_total": 331
+  },
+  "A13592002": {
+   "parking_ground": 10,
+   "parking_underground": 328,
+   "parking_total": 338
+  },
+  "A13592601": {
+   "parking_ground": 0,
+   "parking_underground": 788,
+   "parking_total": 788
+  },
+  "A13592604": {
+   "parking_ground": 0,
+   "parking_underground": 743,
+   "parking_total": 743
+  },
+  "A13592605": {
+   "parking_ground": 0,
+   "parking_underground": 852,
+   "parking_total": 852
+  },
+  "A13592706": {
+   "parking_ground": 126,
+   "parking_underground": 927,
+   "parking_total": 1053
+  },
+  "A13593801": {
+   "parking_ground": 550,
+   "parking_underground": 0,
+   "parking_total": 550
+  },
+  "A13593802": {
+   "parking_ground": 379,
+   "parking_underground": 124,
+   "parking_total": 503
+  },
+  "A13593901": {
+   "parking_ground": 19,
+   "parking_underground": 483,
+   "parking_total": 502
+  },
+  "A13593908": {
+   "parking_ground": 389,
+   "parking_underground": 0,
+   "parking_total": 389
+  },
+  "A13594007": {
+   "parking_ground": 249,
+   "parking_underground": 27,
+   "parking_total": 276
+  },
+  "A13594203": {
+   "parking_ground": 385,
+   "parking_underground": 306,
+   "parking_total": 691
+  },
+  "A13594403": {
+   "parking_ground": 578,
+   "parking_underground": 119,
+   "parking_total": 697
+  },
+  "A13594701": {
+   "parking_ground": 333,
+   "parking_underground": 126,
+   "parking_total": 459
+  },
+  "A13594702": {
+   "parking_ground": 678,
+   "parking_underground": 0,
+   "parking_total": 678
+  },
+  "A13599301": {
+   "parking_ground": 1100,
+   "parking_underground": 0,
+   "parking_total": 1100
+  },
+  "A13599303": {
+   "parking_ground": 800,
+   "parking_underground": 0,
+   "parking_total": 800
+  },
+  "A13599402": {
+   "parking_ground": 652,
+   "parking_underground": 0,
+   "parking_total": 652
+  },
+  "A40010008": {
+   "parking_ground": 0,
+   "parking_underground": 10,
+   "parking_total": 10
+  }
+ },
+ "missing": [
+  "A10027800",
+  "A10027909",
+  "A10027912",
+  "A13586101",
+  "A13586102",
+  "A13587603",
+  "A13588402",
+  "A13588601",
+  "A13589802"
+ ]
+}

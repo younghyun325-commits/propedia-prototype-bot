@@ -602,3 +602,33 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 밖 15곳 좌표를 어디서 받을지(통근 시간 계산은 A03~A04)
 - 기록하는 법: yaml `status: confirmed` → `npm run build:intake-data` → `data-src/release-gates.yaml` H-64 confirmed.
 - 걸리는 시간: 약 20분
+
+## H-65 공동주택 관리비 활용 신청·키 넣기(A03 · AI 집찾기 비서)
+
+- 종류: 자료 신청(미리보기 보류 가능)
+- 무엇인가: 관리비 서비스(`AptCmnuseManageCostServiceV3`)가 지금 키로 "등록되지 않은 서비스키"(코드 30, 2026-11-30). 승인 전 사실 `fee.per_m2`는 unknown('확인 불가 ?').
+- 확인할 것:
+  - [ ] data.go.kr에서 국토교통부 공동주택 공용관리비(·개별사용료) 정보제공 서비스 활용 신청 → 승인
+  - [ ] `npm run fetch:kapt`를 다시 돌려 관리비 시험이 available이 되는지
+- 기록하는 법: `data-src/release-gates.yaml` H-65 `status: confirmed`·`confirmed_on`·`confirmed_by`.
+- 걸리는 시간: 약 10분(승인 며칠)
+
+## H-66 경로 API 이용 조건 확인·키 발급(A03 · AI 집찾기 비서)
+
+- 종류: 외부 서비스 조건(미리보기 보류 가능)
+- 무엇인가: 통근 시간 행렬(단지 931 × 목적지 20)을 경로 API로 미리 계산한다. 확인 전에는 `npm run build:commute`가 API를 부르지 않아 모든 칸 unknown(직선거리로 짐작하지 않음).
+- 확인할 것:
+  - [ ] 호출 한도(약 1.9만 건) · 결과 저장·재사용 허용 · 상업적 이용 조건(원문)
+  - [ ] 키 발급(`.env.local`, 서버·스크립트 전용)
+- 기록하는 법: `data-src/release-gates.yaml` H-66 confirmed → 수집 스크립트(scripts/commute/build-matrix.ts `RouteFetcher` 자리)를 만든다.
+- 걸리는 시간: 약 30분
+
+## H-67 브이월드 공동주택가격 결과 저장 허용 확인(A03 · AI 집찾기 비서)
+
+- 종류: 자료 이용 조건(미리보기 보류 가능)
+- 무엇인가: `ned/data/getApartHousingPriceAttr`(호 단위 공시가격)가 단지 3곳 시험에서 200. 결과를 파일로 저장해도 되는지 확인 전이라 `fetch:pubprice`는 이 관문이 confirmed일 때만 호출한다. 그전까지 사실 `pub_price`는 unknown(카드 '준비 중').
+- 확인할 것:
+  - [ ] 브이월드 오픈API 이용약관에서 결과 저장·가공·재배포 조건
+  - [ ] 대안: 이미 받은 공시가격 파일(data-src/manual/official-apt)의 열 배치 확인(H-16)
+- 기록하는 법: `data-src/release-gates.yaml` H-67 confirmed → `npm run fetch:pubprice`.
+- 걸리는 시간: 약 20분

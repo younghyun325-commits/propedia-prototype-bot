@@ -1,0 +1,14 @@
+# A03 단지 마스터 예외(사람이 관리). npm run build:complex-master가 읽는다.
+# 기존 data-src/complex-pnu-overrides.yaml(P14 대표 PNU·지도 연결 결정)은 지우지 않고 그대로 둔다 — build:pnu-overrides·build:gangnam·지도가 계속 쓴다.
+# build:complex-master는 두 파일을 함께 읽어 합치고, 같은 단지에 대표 PNU가 서로 다르게 적혀 있으면 실패한다(tests/complexes/overrides.test.ts).
+#
+# 칸(모두 선택, 없거나 null이면 자동 규칙 그대로):
+#   cx_id:      정식 단지 id(kapt:… · aptseq:… · OF-…). 한 번 정한 id는 바꾸지 않는다(D282) — 여기서도 id를 바꾸지 않는다.
+#   kapt_code:  실거래 단지(aptseq:…)가 나중에 K-apt에 등록됐을 때 K-apt 코드를 속성으로만 붙인다(id는 그대로).
+#   aliases:    검색·매칭에 쓸 다른 이름(보고서에도 나옴).
+#   pnu:        대표 PNU 19자리. complex-pnu-overrides.yaml의 결정과 다르면 빌드가 멈춘다.
+#   name_match: 이름만 같은 후보를 사람이 정한 결과. link(같은 단지로 본다 — 지금은 보고서에 표시만) | no_link(다른 단지).
+#   note:       근거(필수 아님).
+#
+# 이름만 같은 경우는 자동으로 잇지 않는다(docs/data/COMPLEX_MATCH.md '애매함' 목록). 사람이 확인하면 여기에 적는다.
+overrides: []

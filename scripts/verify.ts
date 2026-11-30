@@ -153,6 +153,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:land-price', args: ['run', 'check:land-price'] },
   // P60 계획 모형 검사(기록 규칙 + 결과 파일이 기록과 같은지, 가상 예시 포함 — 네트워크 없음)
   { name: 'check:massing', args: ['run', 'check:massing'] },
+  // A03 단지 마스터·매칭 보고서(+ A03-2 사실 파일)가 지금 입력으로 다시 만든 것과 같은지(네트워크 없음, fetch:kapt는 넣지 않음)
+  { name: 'check:complexes', args: ['run', 'check:complexes'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {

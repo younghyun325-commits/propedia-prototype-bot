@@ -1,0 +1,131 @@
+/**
+ * A03 B-2·B-4 단지 마스터 만들기(순수 함수 — 파일 읽기·쓰기는 build-master.ts).
+ *
+ * 새 매칭을 만들지 않는다: 단지 묶음(아파트 complexes.json의 kapt:·aptseq: 단지, 오피스텔 officetels-complexes.json)과 그 연결(apt_seqs·PNU)은
+ * 기존 매칭(scripts/gangnam/match — P5) 결과를 그대로 쓰고, 마스터는 그 위에 PNU 목록·2D 영역·대표점·사실 요약을 엮는다.
+ * 이름만 같은 후보는 잇지 않고 보고서(report.ts)에만 올린다. 예외는 overrides.ts(두 파일 합침).
+ */
+import type { ComplexMasterFile, MasterRow, MasterSummary } from '../../src/data/complexMaster';
+import type { ComplexFactsFile } from '../../src/engine/facts/types';
+import { factOf } from '../../src/engine/facts/build';
+import { toUrlId } from '../../src/domain/complexId';
+import type { MergedOverride } from './overrides';
+
+/** PNU 19자리 → 지번 글("540", "1014-3", "산12") */
+export function jibunOfPnu(pnu: string | null | undefined): string | null {
+  if (!pnu || !/^\d{19}$/.test(pnu)) return null;
+  const san = pnu[10] === '2' ? '산' : '';
+  const bon = Number(pnu.slice(11, 15));
+  const bu = Number(pnu.slice(15, 19));
+  return `${san}${bon}${bu ? `-${bu}` : ''}`;
+}
+
+/** 사실 묶음 → 마스터 요약 칸(값을 그대로 옮김) */
+export function summaryOf(f: ComplexFactsFile): MasterSummary {
+  const est: MasterSummary['est'] = {};
+  for (const x of f.facts) {
+    const m = /^price\.est\.([^.]+)\.p50$/.exec(x.id);
+    if (!m) continue;
+    const band = m[1]!;
+    const range = factOf(f, `price.est.${band}.range80`)?.value as { low: number; high: number } | null | undefined;
+    est[band] = { p50: (x.value as number | null) ?? null, low: range?.low ?? null, high: range?.high ?? null };
+  }
+  const stName = factOf(f, 'transit.station.nearest')?.value as string | null | undefined;
+  const stM = factOf(f, 'transit.station.dist_m')?.value as number | null | undefined;
+  const school = factOf(f, 'edu.school.assigned')?.value as string | null | undefined;
+  const schoolM = factOf(f, 'edu.school.dist_m')?.value as number | null | undefined;
+  const coverage = factOf(f, 'gosi.coverage')?.value as 'in' | 'out' | null | undefined;
+  const inside = f.facts.some((x) => /^gosi\.[^.]+\.stage$/.test(x.id) && x.id !== 'gosi.coverage');
+  return {
+    est: Object.keys(est).length ? est : null,
+    station: stName && typeof stM === 'number' ? { name: stName, dist_m: stM } : null,
+    academy_r1km: (factOf(f, 'edu.academy.r1km')?.value as number | null | undefined) ?? null,
+    school: school ? { name: school, dist_m: schoolM ?? null } : null,
+    redevelopment: inside ? 'notice' : coverage === 'in' ? 'none' : coverage === 'out' ? 'out' : null,
+    regulation_ids: f.facts.filter((x) => x.id.startsWith('reg.') && x.value === true).map((x) => x.id.slice(4)),
+    pub_price: f.facts.some((x) => x.id.startsWith('pub_price.') && x.value !== null),
+  };
+}
+
+/** 마스터 한 줄을 만들 재료(기존 파일에서 단지마다 모은 값) */
+export interface MasterSeed {
+  cx_id: string;
+  type: 'apt' | 'officetel';
+  name: string;
+  aliases: string[];
+  bjd_code: string;
+  dong_name: string;
+  pnu: string | null;
+  pnus: string[];
+  kapt_code: string | null;
+  apt_seqs: string[];
+  area_source: 'parcel' | 'building' | null;
+}
+
+const uniqSorted = (xs: readonly string[]) => [...new Set(xs)].sort();
+
+export function masterRowOf(seed: MasterSeed, facts: ComplexFactsFile, ov: MergedOverride | undefined): MasterRow {
+  const pnu = ov?.pnu ?? seed.pnu;
+  const pnus = uniqSorted([...(pnu ? [pnu] : []), ...seed.pnus]);
+  const center = factOf(facts, 'complex.center')?.value as { lat: number; lng: number; basis: 'map_origin' | 'gis_center' } | null | undefined;
+  const num = (id: string) => (factOf(facts, id)?.value as number | null | undefined) ?? null;
+  const areas = factOf(facts, 'complex.area_types_m2')?.value as number[] | null | undefined;
+  return {
+    cx_id: seed.cx_id,
+    url_id: toUrlId(seed.cx_id)!,
+    type: seed.type,
+    name: seed.name,
+    aliases: uniqSorted([...seed.aliases, ...(ov?.aliases ?? [])].filter((a) => a !== seed.name)),
+    bjd_code: seed.bjd_code,
+    dong_name: seed.dong_name,
+    jibun: jibunOfPnu(pnu),
+    pnu_list: pnus,
+    kapt_code: seed.kapt_code ?? ov?.kapt_code ?? null,
+    households: num('complex.households'),
+    approved_ym: (factOf(facts, 'complex.approved_ym')?.value as string | null | undefined) ?? null,
+    approved_year: num('complex.approved_year'),
+    dong_count: num('complex.dong_count'),
+    parking: num('complex.parking'),
+    center: center ? { lat: center.lat, lng: center.lng, source: center.basis } : null,
+    area_types_m2: areas ?? null,
+    trade_keys: { apt_seqs: uniqSorted(seed.apt_seqs), bjd_jibun: uniqSorted(pnus.map((p) => `${p.slice(0, 10)}:${jibunOfPnu(p)}`)) },
+    area_source: seed.area_source,
+    summary: summaryOf(facts),
+  };
+}
+
+/**
+ * B-4 id 안정성: 이전 빌드의 단지가 새 빌드에 없으면
+ *   - 별칭(complex-id-aliases.json)에 새 id가 있으면 → 괜찮음(옛 id로 들어와도 찾아짐)
+ *   - 그 단지의 실거래 키(aptSeq)나 대표 PNU가 다른 새 단지에 있으면 → id가 바뀐 것(실패)
+ *   - 아니면 → 줄을 지우지 않고 retired: true로 남긴다
+ */
+export function applyIdStability(
+  prev: ComplexMasterFile | null,
+  next: MasterRow[],
+  aliases: Readonly<Record<string, string>>,
+): { rows: MasterRow[]; changed: string[]; retired: string[] } {
+  if (!prev) return { rows: next, changed: [], retired: [] };
+  const ids = new Set(next.map((r) => r.cx_id));
+  const bySeq = new Map<string, string>();
+  const byPnu = new Map<string, string>();
+  for (const r of next) {
+    for (const s of r.trade_keys.apt_seqs) bySeq.set(s, r.cx_id);
+    if (r.pnu_list[0]) byPnu.set(`${r.type}:${r.pnu_list.join(',')}`, r.cx_id);
+  }
+  const changed: string[] = [];
+  const retired: string[] = [];
+  const rows = [...next];
+  for (const p of prev.complexes) {
+    if (ids.has(p.cx_id)) continue;
+    if (aliases[p.cx_id] && ids.has(aliases[p.cx_id]!)) continue;
+    const moved = p.trade_keys.apt_seqs.map((s) => bySeq.get(s)).find(Boolean) ?? byPnu.get(`${p.type}:${p.pnu_list.join(',')}`);
+    if (moved) {
+      changed.push(`${p.cx_id} → ${moved}(같은 단지의 id가 바뀌었어요 — complex-id-aliases.json에 적거나 매칭을 되돌려 주세요)`);
+      continue;
+    }
+    retired.push(p.cx_id);
+    rows.push({ ...p, retired: true });
+  }
+  return { rows, changed, retired };
+}

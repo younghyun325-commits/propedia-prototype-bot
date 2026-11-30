@@ -364,7 +364,12 @@ export function firstScreenJs(dir: string): {
 }
 
 /** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */
-export const FIRST_SCREEN_FORBIDDEN = ['logos/banks'];
+export const FIRST_SCREEN_FORBIDDEN = [
+  'logos/banks',
+  // A03 단지 마스터·단지별 사실 파일은 /list·/complex에서만 받는다(첫 화면 묶음에 주소·코드가 없어야 함)
+  'complex-master',
+  'complex-facts/',
+];
 
 /** 첫 화면 JS(firstScreenJs 파일들)에서 FIRST_SCREEN_FORBIDDEN이 나오는 곳 */
 export function firstScreenForbidden(dir: string): { file: string; needle: string }[] {

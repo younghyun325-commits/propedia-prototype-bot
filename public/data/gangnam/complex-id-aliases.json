@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "A03 D282: 단지 id가 바뀌어야 했던 경우만 옛 id → 새 id로 적는다(지금 없음). 옛 id로 들어와도 domain/complexId resolveComplexId로 찾아진다. 사람이 고치고 npm run build:complex-master로 확인한다.",
+  "aliases": {}
+}

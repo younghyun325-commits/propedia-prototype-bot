@@ -2574,3 +2574,27 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 **상태: 확정(2026-11-30, 첫 화면 크기)**
 
 **내용**: 칩 요약이 store(분석 상태)를 읽으면 `/` 첫 화면 묶음이 99.7 → 108.9KB가 되어, 칩 안쪽(`src/app/shell/ConditionChip.tsx`)을 지연 묶음(`lazyScreens HomeConditionChipLazy`)으로 받는다. 받는 동안 같은 자리에 A01의 "조건 없음" 칩이 보인다(셸 구조는 그대로). 결과 100.0KB.
+
+## D282 단지 id는 지금 id를 그대로 정식 id로 (A03)
+
+**상태: 확정(2026-11-30, A03 지시 기본값)**
+
+**내용**: 계획서의 `cx_` 체계로 새로 매기지 않고 지금 id(`kapt:<K-apt 코드>`·`aptseq:<실거래 일련번호>`·`OF-<법정동>-<해시>`)를 정식 id(`cx_id`)로 쓴다. 한 번 정한 id는 바꾸지 않는다 —
+실거래 단지가 나중에 K-apt에 등록돼도 id는 `aptseq:…` 그대로, K-apt 코드는 `kapt_code` 속성으로만(`data-src/complex-overrides.yaml`). 바뀌어야 하면 `public/data/gangnam/complex-id-aliases.json`(옛 → 새)에 남기고
+`domain/complexId resolveComplexId`로 찾는다. 주소에는 `:`가 들어가지 않게 주소용 id(`toUrlId`/`fromUrlId` — `kapt:` ↔ `kapt-`, `aptseq:` ↔ `aptseq-`, `OF-`는 그대로)를 쓴다(모든 단지 1:1, 테스트).
+`build:complex-master`는 이전 빌드와 비교해 같은 단지의 id가 바뀌면 실패하고, 사라진 단지는 줄을 지우지 않고 `retired: true`로 남긴다.
+
+## D284 단지 마스터 파일 이름 `complex-master.json` (A03 해석)
+
+**상태: 확정(2026-11-30, A03 — 지시의 '기존 파일 수정 금지'와 계획서 파일 이름이 겹쳐서)**
+
+**내용**: 계획서·지시는 `public/data/gangnam/complexes.json`에 새 마스터를 쓰라고 했지만, 그 이름은 기존 아파트 단지 목록(713곳, `/pro`·MCP·지도가 읽음)이 이미 쓰고 있고 지시가 기존 `public/data/**` 파일 수정을 막는다.
+그래서 새 마스터는 `public/data/gangnam/complex-master.json`(아파트 713 + 오피스텔 218, gzip 약 83KB)으로 쓰고 기존 파일은 읽기만 한다. 첫 화면 묶음에는 넣지 않는다(check:dist `FIRST_SCREEN_FORBIDDEN`).
+
+## D285 기존 매칭의 '법정동+이름' 연결 22곳은 그대로 쓰고 보고서에 표시 (A03 해석)
+
+**상태: 잠정(2026-11-30, A03 — 영현 님 확인 대기)**
+
+**내용**: A03 매칭 원칙은 "이름만 같으면 자동으로 잇지 않음"이다. 마스터는 새 연결을 만들지 않고(실거래 키 = 기존 `complexes.json` `apt_seqs` 그대로, 테스트) 이름만 같은 새 후보는 0건이었다.
+다만 P5 기존 매칭에 PNU 없이 **같은 법정동 + 같은 정규화 이름**만으로 이은 K-apt 단지가 22곳 있다(`match_methods = ['bjd_name']`, 대부분 신축 대단지라 GIS PNU가 없음).
+이것을 끊으면 기존 단지 id·`/pro` 화면 숫자가 바뀌므로 마스터는 그대로 쓰고 `docs/data/COMPLEX_MATCH.md` '애매함' 목록에 "사람 확인 필요"로 올렸다. 끊을 단지가 있으면 `complex-overrides.yaml`에 적는 방식은 A04 전에 정한다.
