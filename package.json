@@ -17,6 +17,8 @@
     "build:hub-coords": "tsx scripts/commute/hub-coords.ts",
     "build:commute": "tsx scripts/commute/build-matrix.ts",
     "fetch:pubprice": "tsx scripts/complexes/fetch-pubprice.ts",
+    "fetch:holidays": "tsx scripts/holidays/fetch-holidays.ts",
+    "build:holidays": "tsx scripts/holidays/build-holidays.ts",
     "fetch:trades": "tsx scripts/fetch-trades.ts",
     "match:complexes": "tsx scripts/match-complexes.ts",
     "build:gangnam": "tsx scripts/build-gangnam.ts",

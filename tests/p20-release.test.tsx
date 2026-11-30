@@ -37,7 +37,8 @@ describe('P20 E-1 release-gates.yaml', () => {
     expect(confirmed).toEqual(expect.arrayContaining(['H-03', 'H-08', 'H-11']));
     // P42h-2: H-54(영현 결정 "전부 허용", 2026-11-23)
     // P63-2d: H-07·H-12·H-52·H-53·H-57·H-60·H-61(영현 일괄 승인, D264) + H-06(결정 "끈 채로", D266)
-    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13', 'H-54', 'H-06', 'H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61'].includes(id))).toEqual([]);
+    // A03b: H-64(통근 목적지 확정)·H-65(관리비 3종·특일 정보 승인) — 2026-12-01 영현
+    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13', 'H-54', 'H-06', 'H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61', 'H-64', 'H-65'].includes(id))).toEqual([]);
     expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-23', confirmed_by: '영현(대화로 결정)' });
     const others = gates.filter((g) => g.status !== 'confirmed');
     expect(others.every((g) => (g.status === 'open' || g.status === 'waived_preview') && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);

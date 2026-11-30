@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getSecret, maskSecrets, ROOT } from '../lib/env';
-import { fetchJson, sleep, REQUEST_GAP_MS } from '../lib/http';
+import { sleep, REQUEST_GAP_MS } from '../lib/http';
+import { classifyDataGoKr, parseFetchArgs, readProgress, runJob, type FetchTask } from '../lib/fetchKit';
 import { P, todayKst } from '../gangnam/common';
 import { apiErrorOf, KAPT_DETAIL_PAGE, KAPT_DETAIL_URL, KAPT_FEE_TITLE, KAPT_FEE_URL, parseKaptDetail, type KaptDetail, type KaptDetailFile } from './kapt';
 
@@ -50,26 +51,28 @@ async function main(): Promise<void> {
     const rawDir = path.join(P.rawKapt, today);
     fs.mkdirSync(path.join(rawDir, 'detail'), { recursive: true });
     const k = encodeURIComponent(key);
-    for (const code of codes) {
-      const file = path.join(rawDir, 'detail', `${code}.json`);
-      // 어느 날짜 폴더에든 이미 받은 단지는 다시 부르지 않는다(`--refresh`면 다시)
-      if (!process.argv.includes('--refresh') && latestDetailFile(code)) continue;
-      try {
-        const json = await fetchJson(`${KAPT_DETAIL_URL}?serviceKey=${k}&kaptCode=${encodeURIComponent(code)}`, {
-          label: `상세 정보 ${code}`,
-          secrets: [key],
-          backoffMs: 2000,
-          // 게이트웨이 일시 오류(HTTP_ERROR 04 등)는 다시 시도하고, 끝내 오류면 저장하지 않는다
-          check: (b) => {
-            if (b && typeof b === 'object' && 'OpenAPI_ServiceResponse' in b) throw new Error(`게이트웨이 오류 ${JSON.stringify(b).match(/returnReasonCode":"?(\d+)/)?.[1] ?? ''}`);
-          },
-        });
-        calls++;
-        fs.writeFileSync(file, JSON.stringify(json, null, 1));
-      } catch (e) {
-        errors.push(`${code}: ${maskSecrets(e instanceof Error ? e.message : String(e), [key]).slice(0, 160)}`);
-      }
-    }
+    // A03b(D292): 공통 장치(scripts/lib/fetchKit) — 어느 날짜 폴더에든 이미 받은 단지는 다시 부르지 않는다(`--refresh`면 다시).
+    // 게이트웨이 일시 오류(04 등)는 잠깐 실패로 다시 시도하고, 끝내 오류면 저장하지 않는다(failed).
+    const tasks: FetchTask[] = codes
+      .filter((code) => process.argv.includes('--refresh') || !latestDetailFile(code))
+      .map((code) => ({
+        key: code,
+        url: `${KAPT_DETAIL_URL}?serviceKey=${k}&kaptCode=${encodeURIComponent(code)}`,
+        save: (body: string) => fs.writeFileSync(path.join(rawDir, 'detail', `${code}.json`), JSON.stringify(JSON.parse(body) as unknown, null, 1)),
+      }));
+    const args = parseFetchArgs(process.argv, { defaultMaxCalls: 300, capMaxCalls: 1000 });
+    const r = await runJob({
+      job: 'kapt-detail',
+      dir: path.join(ROOT, 'data-src', 'raw', 'kapt-detail'),
+      tasks,
+      args: { ...args, fresh: true },
+      classify: (s, b) => classifyDataGoKr(s, b),
+      authHint: '공공데이터포털 "공동주택 기본 정보제공 서비스" 활용 신청·DATA_GO_KR_API_KEY를 확인하세요.',
+      secrets: [key],
+    });
+    calls += r.called;
+    if (args.dryRun) return;
+    for (const [c, f] of Object.entries(readProgress(path.join(ROOT, 'data-src', 'raw', 'kapt-detail'))?.failed ?? {})) errors.push(`${c}: 코드 ${f.code ?? '-'}`);
     // 관리비: 은마 한 단지·지난해 9월로 한 번만 시험(값은 저장하지 않음)
     await sleep(REQUEST_GAP_MS);
     try {

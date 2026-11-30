@@ -21,7 +21,7 @@ const BandsFile = z.strictObject({ cash: BandGroup, income: BandGroup, sell: Ban
 const Rule = z.looseObject({ id: z.string().regex(/^INF-\d{2}$/), when: z.string(), then: z.string(), sets: z.string() });
 const RulesFile = z.strictObject({ rules: z.array(Rule).length(5) });
 const Hub = z.strictObject({ id: z.string().regex(/^[a-z_]+$/), name: z.string().min(1), station: z.string().min(1), area: z.enum(['in_gu', 'out_gu']) });
-const HubsFile = z.strictObject({ status: z.string(), hubs: z.array(Hub).min(5), minutes: z.array(z.number().int().positive()).min(1) });
+const HubsFile = z.strictObject({ status: z.string(), confirmed_on: z.string().optional(), confirmed_by: z.string().optional(), hubs: z.array(Hub).min(5), minutes: z.array(z.number().int().positive()).min(1) });
 
 type StationFc = { features: { properties: { name: string; aliases?: string[]; lon: number; lat: number } }[] };
 

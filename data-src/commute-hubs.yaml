@@ -1,4 +1,6 @@
-status: draft # 영현 님 확정 전 (HUMAN_TODO H-64)
+status: confirmed # 영현 님 확정(HUMAN_TODO H-64, A03b)
+confirmed_on: 2026-12-01
+confirmed_by: 영현
 # A02 E 통근 목적지 초안. P0에서는 자유 입력 없이 이 목록에서 고른다(통근 시간 계산은 A03~A04).
 # 좌표는 저장소의 역 자료(public/data/map/layers/stations.geojson — 원본 지도 스냅샷 지하철역, 지오코더 아님)에서
 # `npm run build:intake-data`가 역 이름으로 찾아 넣는다. 자료에 없는 역은 좌표를 비운다(만들어 넣지 않음, 원칙).

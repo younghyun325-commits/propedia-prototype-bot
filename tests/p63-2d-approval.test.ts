@@ -26,7 +26,7 @@ describe('P63-2d D264 일괄 승인', () => {
     }
     const met = previewConditions(ROOT).met;
     // A01(D267): 일괄 승인 밖의 새 제품 관문 H-62·H-63만 열려 미리보기를 막는다(이 저장소는 H-63 전 배포하지 않음)
-    expect(gates.filter((g) => !gatePasses(g, 'preview', met)).map((g) => g.id)).toEqual(['H-62', 'H-63', 'H-64', 'H-65', 'H-66', 'H-67']);
+    expect(gates.filter((g) => !gatePasses(g, 'preview', met)).map((g) => g.id)).toEqual(['H-62', 'H-63', 'H-66', 'H-67']);
   });
   it('일괄 승인 수 = note에 "일괄 승인"이 든 confirmed 관문(H-06 결정은 세지 않음), open이면 세지 않음', () => {
     expect(BULK_APPROVAL_MARK).toBe('일괄 승인');

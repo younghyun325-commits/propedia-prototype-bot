@@ -155,7 +155,8 @@ describe('P25 D 판정 조합', () => {
     // P63-2d D264: 막던 관문 7개(H-07·H-12·H-52·H-53·H-57·H-60·H-61)는 영현 일괄 승인으로 confirmed → 미리보기에서 막는 관문 0
     // A01(D267): 새 제품 관문 H-62(원칙 1 개정, 보류 불가)·H-63(새 배포 환경, 보류 가능·아직 open)이 열려 있어 이 둘만 막는다(배포하지 않는 것이 맞는 상태)
     // A02: H-64(통근 목적지 확정, 보류 가능·아직 open)도 막는다 · A03: H-65(관리비 활용 신청)도
-    expect(blocked).toEqual(['H-62', 'H-63', 'H-64', 'H-65', 'H-66', 'H-67']);
+    // A03b: H-64·H-65 확인(2026-12-01)
+    expect(blocked).toEqual(['H-62', 'H-63', 'H-66', 'H-67']);
     for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61'])
       expect(gates.find((g) => g.id === id)).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
     // P34 F-1 → P42h-2: 건축물대장·GIS 건물 자료는 영현 결정으로 confirmed(2026-11-23) — 미리보기도 막지 않는다

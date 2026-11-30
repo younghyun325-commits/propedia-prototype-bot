@@ -139,11 +139,11 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       ④ 브이월드 키 서비스 URL에 새 주소 등록(VWORLD_* 환경 변수) ⑤ Upstash 키(`UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`, 연결 코드 `send_conditions`용) 넣기.
       원본 운영 프로젝트(`propedia-prototype-mcp`)에는 연결하지 않는다. 끝나면 release-gates.yaml H-63 confirmed.
       — 누가: 영현님 · 어디서: GitHub·Vercel·브이월드·Upstash 화면 · 대략 60분
-- [ ] **H-64 통근 목적지 확정(AI 집찾기 비서).** (A02 등록) 미리보기에서는 보류할 수 있지만 운영 공개 전 필요. `data-src/commute-hubs.yaml`(status: draft) 20곳 —
+- [x] **H-64 통근 목적지 확정(AI 집찾기 비서).** (끝남 · A03b, 2026-12-01, 영현 확정 — 20곳·대표 역 그대로, commute-hubs.yaml status confirmed) (A02 등록) 미리보기에서는 보류할 수 있지만 운영 공개 전 필요. `data-src/commute-hubs.yaml`(status: draft) 20곳 —
       강남구 안 5(강남·역삼·선릉·삼성·양재) + 밖 업무지구 15. 더하거나 뺄 곳, 대표 역 이름을 정한다. A03부터 밖 15곳 좌표도 서울시 역사마스터 정보(OA-21232) 원본에서
       찾았다(`npm run build:hub-coords`, 같은 이름 여러 노선이면 역사_ID가 가장 작은 행 — D288). 질문 5번은 이 목록에서만 고른다(자유 입력 없음). 정하면 `status: confirmed` → `npm run build:hub-coords` → `npm run build:intake-data`.
       — 누가: 영현님 · 어디서: data-src/commute-hubs.yaml · 대략 20분
-- [ ] **H-65 공공데이터포털 공동주택 관리비 활용 신청·키 넣기(AI 집찾기 비서).** (A03 등록) 미리보기에서는 보류할 수 있다. 관리비 서비스
+- [x] **H-65 공공데이터포털 공동주택 관리비 활용 신청·키 넣기(AI 집찾기 비서).** (끝남 · A03b, 2026-12-01 — 관리비 3종(공용관리비·개별사용료·장기수선충당금)·특일 정보 승인, 영현. 수집은 `npm run fetch:kapt-fees`·`npm run fetch:holidays`) (A03 등록) 미리보기에서는 보류할 수 있다. 관리비 서비스
       (국토교통부_공동주택 공용관리비 정보제공 서비스 `AptCmnuseManageCostServiceV3`)가 2026-11-30 시험에서 지금 키(DATA_GO_KR_API_KEY)로 "등록되지 않은 서비스키"(코드 30).
       data.go.kr에서 그 서비스(공용관리비·개별사용료)를 활용 신청하고 승인되면 같은 키로 `npm run fetch:kapt`를 다시 돌린다. 그전까지 사실 `fee.per_m2`는 '확인 불가 ?'(unknown).
       같은 키의 상세 정보(주차, `AptBasisInfoServiceV5/getAphusDtlInfoV5`)는 이미 열려 있어 받았다. 끝나면 release-gates.yaml H-65 confirmed.
@@ -152,11 +152,14 @@ P19에서 우선순위 3단계로 다시 묶었다. 같은 일을 가리키던 �
       경로 API(예: ODsay 대중교통 길찾기)로 미리 계산하려면 ① 호출 한도(약 1.9만 건) ② **결과를 저장·재사용해도 되는지** ③ 상업적 이용 조건을 원문으로 확인하고 키를 받는다.
       그전까지 `npm run build:commute`는 API를 부르지 않고(호출 코드 없음) public/data/gangnam/commute.json 모든 칸이 '확인 불가 ?'(unknown). 직선거리로 시간을 짐작하지 않는다.
       확인되면 결과를 data-src/raw/commute/에 저장하는 수집 스크립트를 만든다(scripts/commute/build-matrix.ts `RouteFetcher` 자리). 끝나면 release-gates.yaml H-66 confirmed.
+      A03b(2026-12-01): 오디세이 Basic 서버 키를 `ODSAY_API_KEY`에 넣었고 `npm run fetch:commute`는 시험 20건까지만(D291). **열린 질문 3개(영현 님 문의 보냄 2026-12-01)**:
+      ① Basic 30건 한도가 하루인지 누적인지 ② 업그레이드 요금·한도 ③ 사전 계산 결과 저장 허용(가입 화면 "연구·분석 목적은 구매 문의" 안내 관련).
       — 누가: 영현님 · 어디서: 경로 API 사이트 약관·요금 화면 · 대략 30분
 - [ ] **H-67 브이월드 공동주택가격 결과 저장 허용 확인(공시가격, AI 집찾기 비서).** (A03 등록) 미리보기에서는 보류할 수 있다. 2026-11-30 시험에서 브이월드
       `ned/data/getApartHousingPriceAttr`(PNU·기준연도 → 호 단위 공시가격)가 단지 3곳 모두 200으로 답해 배치는 기술적으로 된다. 다만 브이월드 오픈API 결과를 파일로 저장해도 되는지는
       확인 전이고, 이 저장소는 브이월드 결과 저장을 따로 승인받아 왔다(P50 필지 경계). 이용 조건 원문을 확인해 허용되면 release-gates.yaml H-67 confirmed → `npm run fetch:pubprice`
       (강남구 단지 대표 PNU 약 900개 × 쪽 수, 호 약 17.7만 행). 대안: 이미 받은 공시가격 파일(data-src/manual/official-apt, 열 배치 확인 대기 H-16). 그전까지 사실 pub_price는 unknown(카드 '준비 중').
+      A03b(2026-12-01): 브이월드 저장·표시 허용 문의 보냄(2026-12-01). 답 오기 전까지 운영 공개 차단, 미리보기 보류 가능. 영현 님 지시로 수집은 먼저 구현했다(D289 — 호 단위 원값은 git 밖, 공개 파일은 평형대 중앙값·호 수만).
       — 누가: 영현님 · 어디서: 브이월드 오픈API 이용약관 · 대략 20분
 
 ## 2. 배포 후 가능

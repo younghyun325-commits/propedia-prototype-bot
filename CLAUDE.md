@@ -2592,3 +2592,9 @@ A03-2: 사실 묶음 `src/engine/facts/`(D283 — build.ts 한 곳, MCP 기본 �
 단지별 파일 931개(`build:complex-facts`, 합 11.2MB·평균 12.3KB), 통근 목적지 20곳 좌표(OA-21232 원본 — D288, `build:hub-coords`)·행렬 뼈대(`build:commute`, API 호출 없음, 모든 칸 unknown — H-66),
 공시가격 브이월드 시험 3곳 200이지만 저장 조건 확인 전이라 일괄 수집 안 함(D287, `fetch:pubprice`는 H-67 confirmed일 때만). D279·D280 확정. I-1 셸 10주소 × 360·390·1280 30장면 문제 0(48초).
 bundleVersion aa53c513ad81 → 85ce48902385(옮기기만, 출력 같음). 편집 규칙: 저장소 파일 위반 0(훅이 /dev/null 대상 sed 한 번을 막음, 원본 프로토타입은 CSV 읽기만·git status 변화 없음).
+
+**2026-12-01 · A03b(진행 중 — 4묶음, 끊기면 "A03b를 이어서. 마지막 커밋 다음 묶음부터")** — 승인된 자료 반영. 시작 = A03 끝(9dbb875, 테스트 503파일(1 건너뜀) · 4,103+1, `/` 100.0KB, bundleVersion 85ce48902385,
+complex-master gzip 83.4KB, 사실 파일 931개 11.2MB·평균 12.3KB). 지시의 D287~D290은 DECISIONS 최대값(D288) 다음이라 **D289~D292**로 씀(D287은 D289로 바뀜).
+**A03b-1 완료**(커밋 해시는 git log "A03b-1", 다음은 A03b-2): D284~D286·D288 확정, H-64 확인(commute-hubs.yaml confirmed)·H-65 확인(관리비 3종·특일 정보 승인)·H-66·H-67 메모, docs/pivot/DISPLAY_RULES.md,
+fetch 공통 장치 `scripts/lib/fetchKit.ts`(D292 — fetch-kapt도 사용), 공휴일 `fetch:holidays`·`build:holidays`·영업시간 `src/engine/calls/hours.ts`. **특일 정보·관리비 공용·개별은 지금 키로 코드 30(등록되지 않은 서비스키)** —
+승인이 키에 아직 반영되지 않아 공휴일 목록은 `status: not_fetched` 자리(짐작해 넣지 않음, loadHolidaySet은 오류), docs/data/HOLIDAY_API.md.
