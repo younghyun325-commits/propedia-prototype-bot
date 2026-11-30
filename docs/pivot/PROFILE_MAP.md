@@ -63,3 +63,14 @@
 | INF-05 실거주 아님 → REG | `reg_exclude` | **겹침**: 신호등 규제 판정(P30 regulationImpact — 전세·월세면 토지거래허가 'block')이 같은 사실을 쓴다. 새 흐름은 값만 두고 A04에서 그 판정을 부르도록 |
 
 목적이 활용 방식을 미리 고르는 P53 규칙(purposeStore)은 추론이 아니라 목적 계산(3절)으로 연결했다. P40 규칙표(deriveConditions '해당 없음')·P47 선호 판정과는 겹치지 않는다.
+
+## 5. 화면(A02-2)
+
+| 화면 | 파일 | 쓰는 출처 | `/pro`로 쓰는 것 |
+|---|---|---|---|
+| `/start` 질문 7개 | `src/app/intake/QuestionsPage.tsx` | 내가 고름(확인됨) | 확인된 같은 칸(활용 방식·…) + 목적(질문 1·4) — D279 |
+| `/import` 가져오기 | `src/app/intake/ImportPage.tsx` | AI가 추론(블록·링크), 링크의 '내가 말함'은 그대로 — 모두 확인 전 | [맞아요] 뒤 확인된 같은 칸만 |
+| `/profile` 조건 프로필 | `src/app/intake/ProfilePage.tsx` | [수정] = 내가 고름, [확인] = 출처 그대로 확인됨 | 확인된 같은 칸만 |
+| 상단 '내 조건' 칩 | `src/app/shell/ConditionChip.tsx`(지연 묶음, D281) | 읽기만 | 없음 |
+
+다리 한 곳: `src/lib/intakeStore.ts`(보이는 프로필 = 새 칸 + `/pro` 같은 칸, 저장 → 추론 → `/pro` → 목적). 돈 구간은 `/pro` 숫자 칸으로 옮기지 않는다(D276). 화면 문구는 `src/app/intake/intakeCopy.ts` 한 곳.

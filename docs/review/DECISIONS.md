@@ -2553,3 +2553,24 @@ Upstash REST 토큰·VOICE_*·CRON_SECRET은 정해진 모양이 없어 값 비�
 **내용**: "확인 안 된 값은 하드 필터에 안 씀"은 새 흐름(`/list`, A04 이후)에만 적용한다(`confirmedProfile`). `/pro`의 지금 동작(AI가 채운 값을 바로 씀)은 바꾸지 않는다.
 새 칸은 `domain/conditionForm`·`engine/conditions/fields FIELD_DEFS`에 넣지 않았다 — 이 두 목록이 `/pro` 내 조건 패널 줄·"내 조건 n/m"·조건 링크 짧은 키·MCP 양식을 함께 만들어, 넣으면 `/pro` 화면 숫자와 MCP 응답이 바뀐다.
 같은 칸(활용 방식·집 종류·평형·꼭 조건)은 조건 프로필을 읽고 새 칸만 `domain/intakeProfile`·store `profile`에 둔다(새 `src/engine/profile/` 폴더는 만들지 않음). 대응표 docs/pivot/PROFILE_MAP.md.
+
+## D279 새 흐름 화면에서 `/pro`로 쓰는 값 (A02-2 해석)
+
+**상태: 잠정(2026-11-30, A02-2 구현 해석 — 영현 님 확인 대기)**
+
+**내용**: 질문 7개·가져오기·조건 프로필 화면에서 **확인된** 같은 칸(활용 방식·매물 유형·전용면적 → 평형대·꼭 필요한 조건 → 선호 조건 '꼭')만 `/pro` 조건 프로필에 '내가 고름'으로 쓴다(`lib/intakeStore sharedChanges`, 이력 출처 `intake` "새 집찾기 조건").
+확인 안 된 값(AI 기억·추론)은 `/pro`에 쓰지 않는다. 돈 구간(현금·소득·처분)은 `/pro` 설정 계산 칸(만 원 숫자)으로 옮기지 않는다(원값을 만들지 않음 — D276). 질문 1·4 답이 모두 있으면 목적을 계산해 저장한다(`setPurposeWithPreselect`, D171).
+새 흐름 값과 `/pro` 값이 `/pro` 칸으로 같으면(나중 입주 ↔ 전세, 59㎡ 이상 ↔ 20평대 이상) 화면은 새 흐름 값(더 자세함)을 보인다(`mergeIntakeView sameSharedValue`).
+
+## D280 `/import` "다른 방법" (A02-2 해석)
+
+**상태: 잠정(2026-11-30, A02-2 구현 해석)**
+
+**내용**: `/import`는 네트워크 요청 0이어야 해서 연결 코드(같은 출처 `/api/connect`를 부름)를 이 화면에 넣지 않았다. 조건 링크는 같은 붙여넣기 칸에서 읽고(`parseAiAnswer`가 링크·옛 묶음도 읽음),
+6자리 연결 코드는 "다른 방법" 접힘의 `/pro/settings/ai`(기존 '내 AI 연결') 링크로 보낸다. 그 길로 들어온 같은 칸 값(내가 말함·AI가 추론)은 `/import` 확인 목록에 함께 보인다.
+
+## D281 '내 조건' 칩 안쪽을 따로 받음 (A02-2)
+
+**상태: 확정(2026-11-30, 첫 화면 크기)**
+
+**내용**: 칩 요약이 store(분석 상태)를 읽으면 `/` 첫 화면 묶음이 99.7 → 108.9KB가 되어, 칩 안쪽(`src/app/shell/ConditionChip.tsx`)을 지연 묶음(`lazyScreens HomeConditionChipLazy`)으로 받는다. 받는 동안 같은 자리에 A01의 "조건 없음" 칩이 보인다(셸 구조는 그대로). 결과 100.0KB.

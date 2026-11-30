@@ -253,7 +253,20 @@ export function mergeIntakeView(intake: IntakeProfile | null, shared: IntakeFiel
     const s = shared[k];
     const mine = out[k];
     if (!s) continue;
+    // A02-2 새 흐름이 `/pro`에 같은 값을 써 둔 경우(나중 입주 ↔ 전세, 59㎡ ↔ 20평대 이상)는 새 흐름 값이 더 자세하다 — 그대로 둔다
+    if (mine && sameSharedValue(k, mine.value, s.value)) {
+      if (!mine.confirmed && s.confirmed) (out as Record<string, IntakeField>)[k] = { ...mine, confirmed: true } as IntakeField;
+      continue;
+    }
     if (!mine || (s.at > mine.at && canOverwrite(mine.source, s.source))) (out as Record<string, IntakeField>)[k] = s as IntakeField;
   }
   return out;
+}
+
+const sortedJson = (v: unknown) => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
+/** 새 흐름 값과 `/pro` 값이 `/pro` 칸으로는 같은가(`/pro`에 쓸 때 같은 값이 되는가) */
+export function sameSharedValue(k: IntakeKey, mine: unknown, shared: unknown): boolean {
+  if (k === 'use') return LISTING_USE_OF[mine as IntakeUse] === LISTING_USE_OF[shared as IntakeUse];
+  if (k === 'area_m2') return sortedJson(bandsOfArea(mine as AreaRange)) === sortedJson(bandsOfArea(shared as AreaRange));
+  return sortedJson(mine) === sortedJson(shared);
 }

@@ -111,6 +111,9 @@ export const APP_SCREEN_COMPONENTS = {
   notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
 } as const;
 
+/** A02-2 새 셸 상단 '내 조건' 칩 안쪽(store를 읽음 — `/` 첫 화면 묶음 밖) */
+export const HomeConditionChipLazy = lazyWithPreload(() => import('./app/shell/ConditionChip'));
+
 /** 다음 화면 미리 받기(버튼이 보이거나 마우스를 올릴 때). 실패해도 화면은 나중에 다시 받는다 */
 export function prefetchScreen(id: ScreenId | undefined): void {
   if (!id) return;
@@ -131,5 +134,6 @@ export function preloadAllScreens(): Promise<unknown[]> {
     DashboardShellLazy.load(),
     AppShellLazy.load(),
     ...Object.values(APP_SCREEN_COMPONENTS).map((c) => c.load()),
+    HomeConditionChipLazy.load(),
   ]);
 }

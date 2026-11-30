@@ -8,6 +8,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import Disclaimer from '../../components/Disclaimer';
 import RecoveryNotice from '../../components/RecoveryNotice';
 import { APP_PATHS, SHELL_COPY, TABS } from '../copy';
+import { HomeConditionChipLazy } from '../../lazyScreens';
 
 export default function HomeShell() {
   return (
@@ -17,14 +18,21 @@ export default function HomeShell() {
           <Link to={APP_PATHS.home} className="inline-flex min-h-11 shrink-0 items-center text-base font-bold text-brand-indigo" data-testid="home-logo">
             {SHELL_COPY.logo}
           </Link>
-          <Link
-            to={APP_PATHS.profile}
-            className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-xs text-ink-sub"
-            aria-label={`${SHELL_COPY.conditionChipLabel}: ${SHELL_COPY.conditionChipEmpty}`}
-            data-testid="home-condition-chip"
+          {/* A02-2 칩 안쪽(요약·점)은 store를 읽어 따로 받는다 — 받는 동안 같은 자리에 "조건 없음" */}
+          <Suspense
+            fallback={
+              <Link
+                to={APP_PATHS.profile}
+                className="inline-flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-xs text-ink-sub"
+                aria-label={`${SHELL_COPY.conditionChipLabel}: ${SHELL_COPY.conditionChipEmpty}`}
+                data-testid="home-condition-chip"
+              >
+                <span className="truncate rounded-full border border-dashed border-border bg-surface px-2.5 py-1">{SHELL_COPY.conditionChipEmpty}</span>
+              </Link>
+            }
           >
-            <span className="truncate rounded-full border border-dashed border-border bg-surface px-2.5 py-1">{SHELL_COPY.conditionChipEmpty}</span>
-          </Link>
+            <HomeConditionChipLazy.Component />
+          </Suspense>
           <span className="flex-1" />
           <button
             type="button"

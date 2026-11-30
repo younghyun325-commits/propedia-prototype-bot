@@ -8,7 +8,8 @@ import type { Source } from '../../domain/conditionSources';
 export type { Source };
 /** 어디서 바꿨는지(이력). 'ai'·'link'는 P39에서 쓴다(이번에는 타입·합치기 규칙만) */
 /** P53 'purpose' = 목적을 고를 때 활용 방식을 미리 고른 묶음(D176, 출처는 '답에서 정함') */
-export type Via = 'quick3' | 'chip' | 'detail' | 'relax' | 'migration' | 'ai' | 'link' | 'popup' | 'panel' | 'purpose';
+/** A02 'intake' = 새 흐름(질문 7개·가져오기·조건 프로필 화면)에서 바꿈 */
+export type Via = 'quick3' | 'chip' | 'detail' | 'relax' | 'migration' | 'ai' | 'link' | 'popup' | 'panel' | 'purpose' | 'intake';
 
 export interface ConditionField<T = unknown> {
   value: T | null;

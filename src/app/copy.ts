@@ -23,6 +23,7 @@ export const SHELL_COPY = {
   areaBadge: '강남구',
   conditionChipEmpty: '조건 없음',
   conditionChipLabel: '내 조건',
+  conditionChipUnconfirmed: '확인 안 된 값이 있어요',
   loginButton: '로그인',
   loginHint: '로그인은 확인 요청 때 필요해요',
   tabsLabel: '주요 메뉴',

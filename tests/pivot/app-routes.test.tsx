@@ -73,7 +73,15 @@ describe('A01 E `/` 시작 화면 · 빈 라우트 8개 · 404', () => {
     expect(cards[0]!.textContent).toContain('ChatGPT·Claude·Gemini');
     expect(cards[1]!.textContent).toContain('소득·자산은 구간으로만');
   });
-  for (const r of NEW_ROUTES)
+  // A02-2에서 채운 화면(질문 7개·가져오기·조건 프로필)은 tests/pivot/intake-screens가 본다 — 여기서는 제목 1개만
+  const FILLED_A02 = ['/start', '/import', '/profile'];
+  for (const r of NEW_ROUTES.filter((x) => FILLED_A02.includes(x.path)))
+    it(`${r.path}(A02 채움): 제목 1개`, () => {
+      openAt(r.path);
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.queryByTestId('page-line')).toBeNull();
+    });
+  for (const r of NEW_ROUTES.filter((x) => !FILLED_A02.includes(x.path)))
     it(`${r.path}: 제목 1개 + "준비 중이에요" + 처음으로`, () => {
       openAt(r.path);
       expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([r.title]);

@@ -14,7 +14,7 @@ import type { Rule } from '../../src/data/types';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 /** 새 흐름 조건 프로필 코드(화면 포함 — A02-2에서 생기는 파일도 이 폴더들) */
-export const INTAKE_CODE = ['src/domain/intakeStored.ts', 'src/domain/intakeProfile.ts', 'src/domain/intakeInfer.ts', 'src/domain/intakeImport.ts', 'src/lib/intakeMaxPrice.ts', 'src/app/intake', 'src/app/shell'];
+export const INTAKE_CODE = ['src/domain/intakeStored.ts', 'src/domain/intakeProfile.ts', 'src/domain/intakeInfer.ts', 'src/domain/intakeImport.ts', 'src/lib/intakeMaxPrice.ts', 'src/lib/intakeStore.ts', 'src/app/intake', 'src/app/shell'];
 const filesOf = (rel: string): string[] => {
   const p = path.join(ROOT, rel);
   if (!fs.existsSync(p)) return [];

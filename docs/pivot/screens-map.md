@@ -1,0 +1,41 @@
+# screens-map — 파일 → 다시 볼 주소 (화면 검사 빠른 모드)
+
+`npm run review:screens:quick`(`--changed --widths 390,1280`)이 이 표로 마지막 전체 검사 커밋 이후 바뀐 파일에 맞는 주소만 연다.
+마지막 전체 검사 커밋: `95e747a`. 원본은 `scripts/review/quickRoutes.ts` SCREENS_MAP(이 파일은 `npm run review:screens-map`이 만든 글 — 손으로 고치지 않음).
+위에서부터 처음 맞는 줄을 쓴다. '전체'는 빠른 모드로 부족한 파일(공용 부품·라우팅·옛 `/pro`) — `review:screens:full`을 돌리고 보고서에 이유를 적는다.
+
+| 파일 경로 앞부분 | 다시 볼 주소 | 까닭 |
+|---|---|---|
+| `src/app/intake/StartChoicePage` | `/` | 시작 화면 |
+| `src/app/intake/QuestionsPage` | `/start` | 질문 7개 |
+| `src/app/intake/ImportPage` | `/import` | 내 AI 기억 가져오기 |
+| `src/app/intake/ProfilePage` | `/profile` | 조건 프로필 |
+| `src/app/intake/` | `/start` `/import` `/profile` | 입력 화면 공용 |
+| `src/app/listup/` | `/list` | 리스트 |
+| `src/app/complex/` | `/complex/kapt%3AA13583507` | 단지 상세 |
+| `src/app/check/` | `/check/new` | 확인 요청 |
+| `src/app/report/` | `/report` `/report/demo` | 확인 결과 |
+| `src/app/watch/` | `/watch` | 지켜보기 |
+| `src/app/shell/conditionChipSummary` | `/` `/start` `/import` `/profile` `/list` `/complex/kapt%3AA13583507` `/check/new` `/report` `/report/demo` `/watch` | '내 조건' 칩 안쪽 글(셸 구조 아님) |
+| `src/app/shell/ConditionChip` | `/` `/start` `/import` `/profile` `/list` `/complex/kapt%3AA13583507` `/check/new` `/report` `/report/demo` `/watch` | '내 조건' 칩 안쪽(셸 구조 아님) |
+| `src/app/shell/` | 전체 | 새 셸(공용 부품) — 전체 검사 |
+| `src/app/routes/` | 전체 | 라우팅 — 전체 검사 |
+| `src/app/` | `/` `/start` `/import` `/profile` `/list` `/complex/kapt%3AA13583507` `/check/new` `/report` `/report/demo` `/watch` | 새 흐름 공용(문구 등) |
+| `src/domain/intake` | `/start` `/import` `/profile` | 조건 프로필 값 |
+| `src/lib/intake` | `/start` `/import` `/profile` | 조건 프로필 값 |
+| `src/data/intake/` | `/start` `/import` `/profile` | 구간·목적지 자료 |
+| `data-src/import-prompt.md` | `/import` | 가져오기 질문 글 |
+| `data-src/profile-bands.yaml` | `/start` `/import` `/profile` | 돈 구간 |
+| `data-src/commute-hubs.yaml` | `/start` `/profile` | 통근 목적지 |
+| `data-src/inference-rules.yaml` | `/profile` | 추론 근거 글 |
+| `src/router.tsx` | 전체 | 라우팅 — 전체 검사 |
+| `src/lazyScreens.tsx` | 전체 | 화면 묶음 — 전체 검사 |
+| `src/index.css` | 전체 | 공용 CSS — 전체 검사 |
+| `tailwind.config.js` | 전체 | 디자인 토큰 — 전체 검사 |
+| `src/components/` | 전체 | 공용 부품(셸·`/pro`) — 전체 검사 |
+| `src/features/` | 전체 | 옛 `/pro` 지도 — 전체 검사 |
+| `src/pages/` | 전체 | 옛 `/pro` 화면 — 전체 검사 |
+| `src/config/` | 전체 | 공용 설정 — 전체 검사 |
+| `src/store/` | `/` `/start` `/import` `/profile` `/list` `/complex/kapt%3AA13583507` `/check/new` `/report` `/report/demo` `/watch` | 저장(새 흐름 화면이 읽음, `/pro` 화면은 숫자 테스트가 봄) |
+
+표에 없는 파일(엔진·데이터·서버·스크립트·문서)은 화면 검사 없이 `npm run verify`만.

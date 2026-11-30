@@ -38,6 +38,8 @@ docs/screens/review/*.md
 !docs/screens/review/INDEX.md
 # P56 1-5 운영 화면 캡처(npm run capture:prod)는 git에 넣지 않는다
 docs/screens/prod/
+# A02 0-6 화면 검사 빠른 모드 캡처(review:screens:quick)는 git에 넣지 않는다(보고서 docs/review/QUICK_SCREENS.md만)
+docs/screens/quick/
 # P59F 1 브이월드 진단 응답 본문(키는 가림, 그래도 git에 넣지 않는다)
 docs/review/vworld-diagnosis/
 # P60 계획 모형: 원본 배치도·조감도 그림은 저장소·운영에 올리지 않는다(출처 주소만 기록), 겹쳐 보기 HTML은 로컬 확인용

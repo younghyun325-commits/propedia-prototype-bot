@@ -9,7 +9,8 @@
  *   기다린다(최대 30초, waitMapReady). 다르면 그 화면을 실패로 적는다(버튼을 직접 눌러 덮지 않음).
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { LAST_FULL_REVIEW_COMMIT, parseQuickArgs, routesForChanged } from './quickRoutes';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -427,7 +428,9 @@ async function main(): Promise<void> {
     fs.mkdirSync(path.join(ROOT, ...PROD_SHOT_DIR), { recursive: true });
   } else if (!fs.existsSync(path.join(ROOT, REVIEW_DIST, 'index.html'))) throw new Error(`${REVIEW_DIST}가 없어요. 먼저 npm run build:review`);
   fs.mkdirSync(OUT, { recursive: true });
-  const mode = reviewMode(process.env.REVIEW_ONLY);
+  // A02 0-6 빠른 모드(--routes·--widths·--changed)면 'quick' 절만
+  const quick = parseQuickArgs(process.argv);
+  const mode = quick.active ? 'quick' : reviewMode(process.env.REVIEW_ONLY);
   // P33 A-2: 이전 실행이 남긴 미리보기 서버·Chrome·임시 프로필을 먼저 정리한다
   const left = cleanupLeftovers(ROOT);
   const tmpGone = cleanupTempProfiles(os.tmpdir());
@@ -7385,6 +7388,74 @@ async function main(): Promise<void> {
 
     // P63-2b 결정 B 모바일: 390·430·768 × 세로·가로에서 문서 가로 스크롤 0, 핵심 동작(조건·동 전환·단지·3D·레이어·계획 보기·면책)마다 다시 잼,
     // 보이는 누름 칸 44px 미만 목록(지도 위 덮개 안만). → docs/review/MOBILE_P63_2B.md · docs/screens/p63/mobile-*.png
+    // A02 0-6 빠른 모드: 고른 주소(또는 마지막 전체 검사 뒤 바뀐 파일의 주소) × 고른 폭 — 준비 표시·가로 넘침(900 미만은 모바일 흉내)·캡처. → docs/review/QUICK_SCREENS.md · docs/screens/quick/
+    if (mode === 'quick') {
+      let routes = quick.routes ?? [];
+      const notes: string[] = [];
+      if (quick.changed) {
+        const diff = spawnSync('git', ['diff', '--name-only', LAST_FULL_REVIEW_COMMIT], { cwd: ROOT, encoding: 'utf8' });
+        const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
+        const files = `${diff.stdout ?? ''}\n${untracked.stdout ?? ''}`.split(/\r?\n/).filter(Boolean);
+        const c = routesForChanged(files);
+        // --routes를 주면 그 주소만 연다(바뀐 파일 표는 참고 줄로만)
+        if (!quick.routes) for (const r of c.routes) if (!routes.includes(r)) routes.push(r);
+        notes.push(`바뀐 파일(${LAST_FULL_REVIEW_COMMIT} 이후) ${files.length}개 중 화면과 관련된 것 ${Object.keys(c.matched).length}개 → 주소 ${c.routes.length}개${quick.routes ? '(--routes를 줘서 그 주소만 엶)' : ''}`);
+        if (c.full.length) notes.push(`**전체 검사 권장**: ${c.full.slice(0, 8).join(', ')}${c.full.length > 8 ? ` 외 ${c.full.length - 8}개` : ''}`);
+      }
+      if (!routes.length) routes = ['/'];
+      type Row = { path: string; width: number; problems: string[]; info: string };
+      const rows: Row[] = [];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      const READY_ANY = '[data-testid="start-choice"], [data-testid="page-title"], [data-testid="map"][data-map-ready="1"], main h1';
+      for (const w of quick.widths)
+        for (const r of routes)
+          await step(`QUICK ${r} ${w}`, async () => {
+            const mobile = w < 900;
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 844 : 900, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
+                ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))});` +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true, fitLegendCollapsed: true }))}); return true; })()`,
+            );
+            await s('Page.navigate', { url: `${origin}${r}` });
+            const t1 = Date.now();
+            while (!(await has(READY_ANY)) && Date.now() - t1 < 30_000) await sleep(250);
+            const ready = await has(READY_ANY);
+            await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+            await sleep(500);
+            const m = await evalJs<{ iw: number; sw: number }>(`({ iw: ${mobile ? 'screen.width' : 'innerWidth'}, sw: Math.max(document.documentElement.scrollWidth, innerWidth) })`);
+            const problems: string[] = [];
+            if (!ready) problems.push('준비 표시 없음');
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
+            const shot = shotPathFor(ROOT, `quick/${r.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'root'}-${w}.png`, capture);
+            if (shot) {
+              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+              fs.mkdirSync(path.dirname(shot), { recursive: true });
+              fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+            }
+            rows.push({ path: r, width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px` });
+          });
+      const bad = rows.filter((x) => x.problems.length);
+      const md = [
+        '# 화면 검사 빠른 모드',
+        '',
+        `\`npm run review:screens:quick\` 또는 \`npm run review:screens -- --routes … --widths …\`. 폭 ${quick.widths.join('·')}, 주소 ${routes.length}개. 캡처 docs/screens/quick/(git 제외).`,
+        ...notes.map((n) => `- ${n}`),
+        '',
+        '| 주소 | 폭 | 결과 | 잰 값 |',
+        '|---|---|---|---|',
+        ...rows.map((x) => `| ${x.path} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'QUICK_SCREENS.md'), md, mode);
+      tally.add('QUICK_SCREENS.md', rows.length, bad.length);
+      for (const x of rows) console.log(`[QUICK] ${x.path} ${x.width} — ${x.problems.length ? `문제 ${x.problems.join(', ')}` : '문제 없음'} · ${x.info}`);
+      for (const n of notes) console.log(`[QUICK] ${n}`);
+    }
+
     // A01 F-2 새 모바일 셸(AI 집찾기 비서): `/` + 빈 화면 8개(+ 확인 결과 목록 자리) + `/pro`를 360·390·1280에서 연다.
     // 가로 넘침 = 문서 폭 > 기기 폭(360·390은 mobile: true 흉내, 기준 screen.width — P63-2b와 같음). 캡처는 `/`·`/start`·`/list`·`/pro` → docs/screens/a01/
     if (runs('a01') && DASHBOARD) {

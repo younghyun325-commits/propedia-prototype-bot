@@ -9,7 +9,7 @@ import { SOURCES } from '../../domain/conditionSources';
 // P40 출처 5가지(persist v10). 옛 값은 store 마이그레이션·resolveProfile이 먼저 옮긴다(domain/conditionSources)
 const SOURCE = z.enum(SOURCES);
 // P40: popup = 빈 칸 질문 팝업, panel = 내 조건 패널
-const VIA = z.enum(['quick3', 'chip', 'detail', 'relax', 'migration', 'ai', 'link', 'popup', 'panel', 'purpose']);
+const VIA = z.enum(['quick3', 'chip', 'detail', 'relax', 'migration', 'ai', 'link', 'popup', 'panel', 'purpose', 'intake']);
 
 export const ConditionFieldSchema = z.strictObject({
   value: z.unknown(),

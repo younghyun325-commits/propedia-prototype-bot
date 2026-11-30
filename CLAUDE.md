@@ -3,6 +3,18 @@
 ## 작업 규칙
 
 - **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
+- **포트(D270, `api/_lib/ports.ts`)**: 개발 5183 · 미리보기 4183 · 화면 검사 4200~4209. 아래 원본 기록의 4180·5173 포트는 이 저장소에 쓰지 않는다.
+- **배포·push·원격 추가 금지**(H-63 전, `npm run deploy:guard`). 6-1·P42h의 배포·push 규칙과 원본 운영 주소는 원본 기록이다.
+- **화면 검사 규칙(A02 0-6)** — 빠른 모드 `npm run review:screens:quick`(`--changed --widths 390,1280`, `--routes`로 주소 지정, 파일 → 주소 표 docs/pivot/screens-map.md = scripts/review/quickRoutes.ts), 전체 `review:screens:full`(= `review:screens`). verify·pre-commit 훅에는 넣지 않는다.
+
+  | 시점 | 돌리는 것 |
+  |---|---|
+  | 평소 커밋 전 | `npm run verify` + `review:screens:quick` |
+  | 화면이 안 바뀐 커밋(엔진·데이터·서버 위주) | `npm run verify`만 |
+  | 전체(`:full`) | A05 끝, A07 끝, A12 끝, A13 관문 직전, 배포 직전 **5번만** |
+  | 옛 `/pro` 화면, 공용 부품(셸·토큰·공용 CSS), 라우팅을 건드렸을 때 | `:full` 추가(보고서에 이유 적기) |
+
+  새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사 커밋은 `LAST_FULL_REVIEW_COMMIT`(전체 검사 뒤 바꾼다).
 
 ## 0. 제품 (A01부터)
 
@@ -18,6 +30,10 @@
   `/pro` 아래 화면 위에는 얇은 띠 "기존 투자 지도예요. 새 집찾기는 [처음으로]"(components/ProBanner).
 - **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
   `/pro` 없이 `/settings`로 시작하는 주소 글자 없음(`tests/pivot/app-routes`), 배포 잠금(`npm run deploy:guard`, D273), check:secrets 새 키·값 모양(D274), `review:screens` `REVIEW_ONLY=a01` → docs/review/SHELL_A01.md·docs/screens/a01/.
+- **조건 프로필(A02, docs/pivot/PROFILE_MAP.md)**: 같은 칸(활용·매물 유형·전용면적·꼭 필요한 조건)은 `/pro` 조건 프로필, 새 칸(돈 구간·대출·지금 집·통근·가구·입주 시기 + 추론 INF-01~05)은 store `profile`(v17, 이력 `profileHistory` 20개).
+  값마다 `{value, source, confirmed, rule_id?, at}`, 돈은 1억 단위 구간 id만(원값 칸 없음 — D276, `tests/privacy/no-raw-money`), 확인 안 된 값은 새 흐름 하드 필터에 쓰지 않는다(`confirmedProfile`, D278).
+  화면 `/start` 질문 7개·`/import` 가져오기·`/profile`은 `src/app/intake/`(문구 `intakeCopy.ts` 한 곳), store 다리 `src/lib/intakeStore.ts`(확인된 같은 칸만 `/pro`에 '내가 고름', 이력 출처 `intake` — D279).
+  `/start`·`/import`는 네트워크 요청 0(`tests/pivot/no-network-intake`, 연결 코드는 `/pro/settings/ai`로 — D280). 상단 '내 조건' 칩 안쪽은 지연 묶음(`ConditionChip.tsx`, D281).
 
 ### 0-1. 원칙 1 개정안 — **개정안 — H-62 승인 전, 효력 없음**
 
@@ -601,7 +617,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
 - (P37) 원문 주소가 저장소 기록에 없으면 등록함·사업 파일 출처 `url: null`(지어내지 않음, future:check 경고, D46). 결과 파일에 `heights`·`zone`·`geometry_source`, 자료 대기에 `name`·`geometry_source`, 도형 `fid`.
   `npm run lint`는 캐시(`node_modules/.cache/eslint/`, 설정·규칙이 바뀌면 다시 검사). review:screens는 화면별 시간을 docs/review/screens-timing.json(git 제외)에 남기고 오래 걸린 10개·묶음별 합계·P28 내역을 출력한다.
 
-- (P38) **첫 화면은 지도 대시보드(`/`)다. 분석 흐름 화면은 지우지 않고 숨긴다**(계획서 v4, docs/plan/V4_PLAN-excerpt.md가 기준, 결정 D47~D50). 처리는 src/config/home.ts `SCREEN_HANDLING` 한 곳:
+- (P38, **원본 기록 — 이 저장소에는 적용하지 않음**: 주소는 A01부터 `/pro` 아래, 0절) **첫 화면은 지도 대시보드(`/`)다. 분석 흐름 화면은 지우지 않고 숨긴다**(계획서 v4, docs/plan/V4_PLAN-excerpt.md가 기준, 결정 D47~D50). 처리는 src/config/home.ts `SCREEN_HANDLING` 한 곳:
   S01·S12·S13 주소 → `/`(쿼리·해시 유지, 안내 한 번 uiPrefs `movedNoticeSeen`), S02~S09 → `/settings/funding?step=Sxx`, S10·S11 → `/settings/opportunity?step=Sxx`, S14~S17 그대로(P43까지).
   `VITE_LEGACY_HOME=1`로 빌드하면 P37 구조(router `buildRoutes(dev, legacy)`). **분석 화면 내용 테스트는 `legacyRoutes`**, 대시보드 주소 테스트는 tests/p38-*. 대시보드 모드는 `DashModeContext`(src/lib/dashMode.ts) 하나 —
   같은 지도 코드(MapScreen·LeftPanel·LayersTab·Inspector·MapControls·S13MapPage)가 대시보드일 때만 모양을 바꾸고 기존 흐름은 P37 그대로.
@@ -609,7 +625,7 @@ Propedia "투자 분석 플로우" 정적 웹사이트. 개인 투자자(주 타
   lib/dashCopy `filledConditionCount` — 기본값·자료로 계산은 안 셈) = P31 칩 바 팝오버(지도 위 칩 바·규제 칩 줄은 대시보드에서 없앰), 톱니 → 설정(지금 지도 주소를 lib/dashReturn에 기억, [← 지도로 돌아가기]가 되살림).
 - (P38) 첫 방문 카드(V4): 채운 조건 0개이고 [나중에](uiPrefs `firstVisitDismissed`)를 누르지 않았으면 보이는 지도 왼쪽 위(범례는 그 높이만큼 아래 `dashOverlayH`). [질문으로 채우기] = P31 질문 3개를 지도 위 모달로
   (Quick3Flow `exitLabel` "나중에 할게요"·`onFinish` = 닫기, 질문·합치기 규칙 그대로). 자동으로 뜨는 팝업 없음. 안 쓰는 버튼('내 AI로 채우기' 등)은 두지 않는다(P41).
-- (P38) 설정(pages/settings/SettingsPage.tsx, `/settings/<funding|opportunity|display|data>`): 기존 화면을 그대로 감싼다(계산·검사·형식 그대로, 숫자 = 옮기기 전 — tests/p38-settings가 시나리오 4개 NumMark 대조).
+- (P38, **원본 기록 — 이 저장소에는 적용하지 않음**: 주소는 A01부터 `/pro/settings/*`) 설정(pages/settings/SettingsPage.tsx, `/settings/<funding|opportunity|display|data>`): 기존 화면을 그대로 감싼다(계산·검사·형식 그대로, 숫자 = 옮기기 전 — tests/p38-settings가 시나리오 4개 NumMark 대조).
   [조건에 반영] = 보유 자산(합계) → `funding.totalAssetsMan`, 최대 매입가(고른 대출 포함) → `price.limit`, 출처 derived·via 'detail'·근거 "조달 가능한 금액 조회 결과", 잠긴 칸은 안 바꿈(lib/dashCopy `applyPlan`).
 - (P38) 대시보드 부품 src/components/dash/(DashPanel·StatTile·ListRow·Accordion·SourceBadge·ActionCard), 모양 상수 config/dash.ts, **부품 안 hex·px 직접 사용 금지**(tests/p38-dash-components). SourceBadge 'AI가 채움'·'답에서 정함'은 P40·P41, ActionCard는 P43.
 - (P38) **글자 예산은 src/config/textBudget.ts 한 곳**(제목 12·요약 28·패널 7항목·인스펙터 빈 40·선택 160·규제 칩 20·왼쪽 250, 공백 제외, 데이터 이름 data-role="name"은 뺌). 영역 `data-text-budget`, 제목 `data-role="title"`,
@@ -1550,7 +1566,9 @@ P5 1회 전체 수집 호출 수: 실거래 5종 232회(36개월, 전월세는 �
 
 각 단위는 `npm run lint`, `npm test`, `npm run build`, `npm run check:dist`가 모두 통과해야 완료다.
 
-### 6-1. 작업 절차(미리보기·배포)
+### 6-1. 작업 절차(미리보기·배포) (원본 기록 — 이 저장소에는 적용하지 않음)
+
+> 아래 미리보기 4180 포트·운영 배포(`propedia-prototype-mcp`)·push 규칙(P42h)·원본 운영 주소는 원본 저장소 기록이다. 이 저장소는 맨 위 작업 규칙(포트 5183·4183·4200~4209, 배포·push 금지, 화면 검사 규칙)을 따른다.
 
 - 스크린샷·확인용 미리보기는 `npm run preview -- --port 4180 --strictPort`로 새로 띄운다. 4180이 차 있으면 4181~4189 중 빈 포트를 쓴다.
   이미 떠 있는 서버를 쓰지 않는다. 작업이 끝나면 내가 띄운 미리보기 서버(와 대시보드 등 다른 서버)를 끈다.
@@ -2554,3 +2572,11 @@ A01-2: 옛 화면 `/pro`(대시보드)·`/pro/settings/*`·`/pro/analyze/…`(S1
 `/pro` 껍데기 지연 묶음 → 첫 화면 98.7KB(상한 113.66KB, 지도 모듈 없음 검사 — D271), no-score(예외 3)·no-legacy-host·app-routes·mcp-link 검사, check:secrets 새 키·값 모양(D274), review:screens `a01` 절(360·390·1280 33장면 넘침 0).
 화면 검사 포트 4190은 브라우저가 막는 포트라 4200~4209로 바꿈(D270 고침). 화면 검사 몇 절이 맨 `/`로 열던 것을 `/pro`로, `/pro` 띠만큼 지도 영역이 줄어 고정 좌표 누르기가 덮개 밑으로 들어가던 p631·p35는 창 높이에 띠 높이를 더해 엶.
 금지어 7개는 이미 기존 목록으로 잡혀 wording.ts는 그대로. bundleVersion e31d2cb79e10 → d04e18cbcdfe(A01-1) → bdd1c813f24e. 테스트 491+1 파일 · 3,984+1, verify 203.6초. 편집 규칙: 저장소 파일 위반 0(셸 리다이렉트로 만든 파일 없음).
+
+**2026-11-30 · A02** — 조건 프로필·세 갈래 입력. 시작 = A01 끝(테스트 3,984+1, `/` 98.7KB, verify 203.6초, 저장 v16, bundleVersion bdd1c813f24e).
+A02-1 `ebf1495`(화면 없음): PROFILE_MAP.md(이미 있던 칸 4·새 칸 8 + 추론 3, 출처 5종 → 4종 — said는 '사용자', 확인 전), 돈 구간(profile-bands.yaml), 추론 INF-01~05(inference-rules.yaml — INF-05만 P30 토지거래허가 판정과 겹침),
+`deriveMaxPriceBand`(구간 양 끝으로 지금 자금 모델 두 번 — N1 7.65~9.44억·N2 16.12~18.47억(아래쪽 = 시나리오 1)·N3 2~3억·N4 1~2억, 엔진 직접 계산과 같음), 붙여넣기 경로(`parseAiAnswer`)가 ```propedia-profile 블록을 먼저 읽음,
+가져오기 질문 import-prompt.md, 통근 목적지 초안 20곳(좌표 없음 15 — 강남구 밖 전부, H-64), 저장 v17, 프리셋 N1~N4, D275~D278. verify 209.8초, 첫 화면 99.7KB.
+A02-2: 질문 7개·가져오기·조건 프로필 화면, '내 조건' 칩(지연 묶음 — store를 읽으면 첫 화면 108.9KB가 되어 따로 받음, 100.0KB), 다리 lib/intakeStore(D279), `/import` 다른 방법(D280), 화면 검사 빠른 모드(`--routes`·`--widths`·`--changed`, docs/pivot/screens-map.md,
+Git Bash가 '/' 인자를 설치 폴더 경로로 바꾸는 것을 되돌림), CLAUDE.md 원본 기록 표시·포트·화면 검사 규칙. 질문 6 문장은 지시의 "누구와 사세요?"가 금지어 '사세요'라 "누구와 함께 살아요?".
+테스트 500 파일(1 건너뜀) · 4,062+1, verify 212.5·220.5초(부하 2.7·1.5코어), quick `/`·`/start`·`/import`·`/profile` × 390·1280 8장면 문제 0(15.4초), 저장 v17, bundleVersion aa53c513ad81(타입만 바뀜). 전체 검사는 돌리지 않음(다음 A05) — HomeShell은 칩 자리만 지연 묶음으로 감쌌다.
