@@ -2602,3 +2602,7 @@ fetch 공통 장치 `scripts/lib/fetchKit.ts`(D292 — fetch-kapt도 사용), �
 **세 서비스 모두 정상 응답 0(공용·개별 코드 30, 장기수선 경로 못 찾음)이라 본 수집 안 함**. 받을 준비만: `fetch:kapt-fees`(scripts/complexes/kaptFeeOps.ts, 12개월이면 84,444건 > 5만 → 최근 3개월),
 `build:kapt-fees` → data-src/derived/kapt-fees.json(status not_fetched, 관리비 부과 면적 kaptMarea — 마스터 K-apt 227곳 중 6곳 빈 값), 사실 `fee.*`(src/engine/facts/fees.ts, 모두 unknown reason not_fetched·not_kapt),
 마스터 요약 fee_per_m2·fee_ltrf_rate·fee_as_of, `report:fees` → docs/data/FEE_DISTRIBUTION.md(값 0곳 — 기준 후보 못 냄), data-src/listup-conditions.yaml(threshold null).
+**A03b-3 완료**(A03b-2 = 386a20f, 다음은 A03b-4): D290 확인 — D210(공시지가 숫자도 MCP에 넣지 않음, "돈 값 금지 원칙")에 맞춰 **관리비 값은 MCP에 넣지 않고** `facts_for_ai.fees` 안내 한 줄 + 도구 설명 한 줄,
+골든 차이는 그 줄뿐(tests/mcp/golden-diff, 전 출력 golden/pre-a03b/, docs/pivot/A03b_MCP_DIFF.md), bundleVersion 85ce48902385 → 5f0d09e33318.
+통근은 단지별 사실 파일에서 빼고 목적지별 파일 `public/data/gangnam/commute/<hub_id>.json`(20곳 empty, 옛 commute.json 지움)만 — 읽는 함수 `src/engine/facts/commute.ts commuteFact`(sample은 unknown sample_only).
+사실 파일 합계 13.85MB(A03b-2) → 10.95MB(평균 12.0KB).

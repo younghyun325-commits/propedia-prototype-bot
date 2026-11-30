@@ -1,0 +1,10 @@
+{
+ "hub_id": "yeoksam",
+ "hub_name": "역삼역",
+ "status": "empty",
+ "computed_on": null,
+ "source": "ODsay searchPubTransPathT",
+ "basis": "평시(시간대 지정 없음)",
+ "minutes": {},
+ "transfers": {}
+}

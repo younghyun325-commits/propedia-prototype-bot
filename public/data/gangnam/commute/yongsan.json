@@ -1,0 +1,10 @@
+{
+ "hub_id": "yongsan",
+ "hub_name": "용산",
+ "status": "empty",
+ "computed_on": null,
+ "source": "ODsay searchPubTransPathT",
+ "basis": "평시(시간대 지정 없음)",
+ "minutes": {},
+ "transfers": {}
+}

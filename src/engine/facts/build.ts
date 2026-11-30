@@ -27,16 +27,6 @@ import type { ComplexFactsFile, Fact, FactStatus, FactValue } from './types';
 import { basicRecord, landPriceLatest, landPriceRecord, mediaRecord, planMassingRecords, transitRecord } from './records';
 import { buildFeeFacts, type FeeMonth, type FeeUnitMode } from './fees';
 
-/** 통근 시간 행렬(public/data/gangnam/commute.json — scripts/commute/build-matrix). 경로 API 결과가 없으면 칸이 null */
-export interface CommuteFile {
-  version: 1;
-  method: string;
-  source: string | null;
-  as_of: string | null;
-  hubs: { id: string; name: string }[];
-  /** 단지 id → 목적지 id → 분(모르면 null) */
-  complexes: Record<string, Record<string, number | null>>;
-}
 /** 공동주택 공시가격 요약(data-src/derived/pubprice.json — fetch:pubprice). 지금은 받지 않아 없음 */
 export interface PubPriceFile {
   base_year: number;
@@ -84,7 +74,6 @@ export interface FactInputs {
   floorplans: FloorplansFile | null;
   planModels: MassingIndex | null;
   kaptDetail: KaptDetailLite | null;
-  commute: CommuteFile | null;
   pubPrice: PubPriceFile | null;
   /** A03b 관리비(없으면 모든 fee 사실 unknown, reason not_fetched) */
   fees?: KaptFeesLite | null;
@@ -130,7 +119,6 @@ const SRC = {
   pubPrice: '공동주택 공시가격(받지 않음 — H-67)',
   education: '교육 시설(complex-education.json)',
   transit: '가까운 역(complex-transit.json)',
-  commute: '통근 시간(commute.json — 경로 결과 없음, H-66)',
   gosi: '계획·사업 고시(gosi.json)',
   future: '미래 사업(future-projects.json)',
   regulations: '규제 지정 정보(regulations.json)',
@@ -160,7 +148,6 @@ export function dataAsOf(d: FactInputs) {
     education: d.education?.sources.schools.as_of ?? null,
     academies: d.education?.sources.academies.as_of ?? null,
     transit: d.transit?.source.as_of ?? null,
-    commute: d.commute?.as_of ?? null,
     pub_price: d.pubPrice?.as_of ?? null,
     gosi: d.gosi?.built_on ?? null,
     regulations: d.regulations ? (d.regulations.regulations.map((r) => r.asOf).sort().at(-1) ?? null) : null,
@@ -185,7 +172,6 @@ export const DATA_KEYS = [
   'education',
   'academies',
   'transit',
-  'commute',
   'pub_price',
   'gosi',
   'regulations',
@@ -374,9 +360,7 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('transit.station.second', s2?.name ?? null, '역', SRC.transit, asOf.transit);
   L.push('transit.station.second_dist_m', s2?.m ?? null, 'm(직선)', SRC.transit, asOf.transit);
   L.push('transit.station.beyond_2km', tr && tr.available ? tr.beyond_2km : null, '참/거짓', SRC.transit, asOf.transit);
-  for (const hub of d.commute?.hubs ?? []) {
-    L.push(`transit.commute.${hub.id}`, d.commute?.complexes[cxId]?.[hub.id] ?? null, '분', d.commute?.source ?? SRC.commute, d.commute?.as_of ?? null);
-  }
+  // 통근(transit.commute.*)은 단지별 파일에 넣지 않는다 — 목적지별 파일 commute/<hub_id>.json을 commute.ts commuteFact로 읽는다(A03b I, 파일 크기)
 
   // ── 고시·사업 ──
   const covered = gosiCoveredDong(base.dongCode, d.gosi);

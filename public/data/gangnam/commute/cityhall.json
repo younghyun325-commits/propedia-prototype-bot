@@ -1,0 +1,10 @@
+{
+ "hub_id": "cityhall",
+ "hub_name": "시청",
+ "status": "empty",
+ "computed_on": null,
+ "source": "ODsay searchPubTransPathT",
+ "basis": "평시(시간대 지정 없음)",
+ "minutes": {},
+ "transfers": {}
+}

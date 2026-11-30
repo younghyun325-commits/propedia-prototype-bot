@@ -1,0 +1,10 @@
+{
+ "hub_id": "samseong",
+ "hub_name": "삼성역",
+ "status": "empty",
+ "computed_on": null,
+ "source": "ODsay searchPubTransPathT",
+ "basis": "평시(시간대 지정 없음)",
+ "minutes": {},
+ "transfers": {}
+}

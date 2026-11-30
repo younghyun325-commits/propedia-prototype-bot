@@ -16,6 +16,8 @@ export const FactIdDefSchema = z.strictObject({
   source: z.string().min(1),
   /** true = 금액(MCP에 넣지 않음) · complex_public = 단지 공개 금액(관리비, D290) · false */
   money: z.union([z.boolean(), z.literal('complex_public')]),
+  /** 단지별 사실 파일이 아니라 다른 파일에 있는 사실(A03b — 통근은 commute/<hub_id>.json) */
+  stored_in: z.string().optional(),
 });
 export type FactIdDef = z.infer<typeof FactIdDefSchema>;
 

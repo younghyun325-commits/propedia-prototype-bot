@@ -34,7 +34,8 @@ describe('P49 get_complex facts_for_ai', () => {
     // P58 3-6 land_price(유무·연도·출처만)도 늘 붙는다
     // P60-2 plan_massing(계획 모형 유무·단계 — 좌표 없음)도 늘 붙는다
     // P62 transit(가까운 역·직선 m·걷는 분)도 늘
-    expect(Object.keys(f).sort()).toEqual(['area_summary', 'good', 'land_price', 'media', 'note', 'plan_massing', 'plan_outlook', 'point_basis', 'rules', 'short', 'transit', 'undetermined'].sort());
+    // A03b D290: fees(관리비 안내 한 줄, 값 없음)
+    expect(Object.keys(f).sort()).toEqual(['area_summary', 'fees', 'good', 'land_price', 'media', 'note', 'plan_massing', 'plan_outlook', 'point_basis', 'rules', 'short', 'transit', 'undetermined'].sort());
     expect(f.note).toBe(FACTS_FOR_AI_NOTE);
     for (const l of [...f.good, ...f.short, ...f.rules]) {
       expect(typeof l.text).toBe('string');

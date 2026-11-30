@@ -116,7 +116,13 @@ export const PLAN_MASSING_COMPLEX_LINE =
 /** P62 D236 가까운 역 도구 설명 */
 export const TRANSIT_COMPLEX_LINE =
   'facts_for_ai.transit에는 단지 대표점에서 가까운 지하철역 최대 2곳의 이름·노선·직선 거리(m)·걷는 시간(분, 직선 거리 ÷ 분당 80m 올림)을 담아요. 걷는 시간은 직선 거리 기준 어림이므로 실제 경로 시간으로 단정하지 마세요.';
-export const LAND_PRICE_COMPLEX_LINE = `facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
+/**
+ * A03b D290 관리비: 단지 공개 자료(K-apt)지만 D210(공시지가 숫자도 넣지 않음 — 돈 값 금지 원칙)과 같게 **값은 담지 않고** 안내 한 줄만(facts_for_ai.fees).
+ */
+export const FEE_MCP_LINE_APT = '관리비: 사이트 단지 상세에서 확인(K-apt 단지 공개 자료 — 값은 담지 않아요)';
+export const FEE_MCP_LINE_OFFICETEL = '관리비: K-apt 공개 관리비 자료가 없는 집 종류(오피스텔)예요';
+export const FEE_TOOL_LINE = 'facts_for_ai.fees는 관리비 안내 한 줄이에요. 관리비·장기수선충당금은 K-apt 단지 공개 자료이고 기준 월이 있어요 — 값은 사이트 단지 상세에서 확인하도록 안내하세요.';
+export const LAND_PRICE_COMPLEX_LINE =`facts_for_ai.land_price에는 공시지가 자료가 있는지(available)·연도 범위·출처·원문 주소·확인 상태(verified)만 담아요(값은 담지 않아요). ${LAND_PRICE_TOOL_LINE}`;
 
 /** 도구 설명(쉬운 말, 저장하지 않음·링크를 눌러야 들어감을 적는다) */
 export const TOOL_TEXT: Record<McpToolName, { title: string; description: string }> = {
@@ -138,7 +144,7 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE} ${FEE_TOOL_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -314,7 +320,7 @@ export function transitOf(id: string, data: McpData): McpTransit | null {
 }
 
 /** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘). P60-2 plan_massing(늘) */
-export type FactsForAiOut = FactsForAi & { purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[]; transit?: McpTransit };
+export type FactsForAiOut = FactsForAi & { fees?: string; purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[]; transit?: McpTransit };
 export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
 export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
@@ -329,7 +335,7 @@ export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, 
   const tr = transitOf(id, data);
   const withMedia: FactsForAiOut | null =
     facts && c
-      ? { ...facts, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data), ...(tr ? { transit: tr } : {}) }
+      ? { ...facts, fees: base.kind === '아파트' ? FEE_MCP_LINE_APT : FEE_MCP_LINE_OFFICETEL, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data), ...(tr ? { transit: tr } : {}) }
       : facts;
   if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(

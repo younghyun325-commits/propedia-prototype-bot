@@ -56,7 +56,7 @@ ids:
   - { id: transit.station.second, meaning: 두 번째로 가까운 역, unit: 역, source: complex-transit.json, money: false }
   - { id: transit.station.second_dist_m, meaning: 두 번째 역까지 직선거리, unit: m(직선), source: complex-transit.json, money: false }
   - { id: transit.station.beyond_2km, meaning: 가까운 역이 2km 밖인지, unit: 참/거짓, source: complex-transit.json, money: false }
-  - { id: 'transit.commute.{hub}', meaning: 목적지까지 대중교통 시간(경로 결과가 있을 때만), unit: 분, source: commute.json(경로 결과 없음 — H-66), money: false }
+  - { id: 'transit.commute.{hub}', meaning: '목적지까지 대중교통 추정 시간·환승 횟수(경로 결과가 있을 때만, 가장 짧은 경로 — D291)', unit: 분·환승, source: ODsay searchPubTransPathT(H-66), money: false, stored_in: 'commute/<hub_id>.json' }
   # ── 고시·사업 ──
   - { id: gosi.coverage, meaning: 이 동의 고시를 모았는지(in·out), unit: in/out, source: gosi.json, money: false }
   - { id: 'gosi.{project}.stage', meaning: 단지가 구역 안에 있는 계획 사업의 단계, unit: 단계, source: future-projects.json, money: false }

@@ -55,4 +55,6 @@ export const MCP_BUNDLE_VERSION_A012 = 'bdd1c813f24e';
 /** A02-2(묶음에 들어가는 engine/conditions/types.ts의 이력 출처 Via에 'intake' 하나 — 타입만, 묶은 코드·도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_A022 = 'aa53c513ad81';
 /** A03-2(D283 기본 사실·가까운 역·공시지가 유무·조감도·계획 모형 요약을 사실 묶음 한 곳 engine/facts/records.ts에서 — 옮기기만, get_complex 출력은 골든 6곳 글자 단위로 같음) */
-export const MCP_BUNDLE_VERSION = '85ce48902385';
+export const MCP_BUNDLE_VERSION_A032 = '85ce48902385';
+/** A03b-3(D290 관리비 안내 한 줄 facts_for_ai.fees + 도구 설명 한 줄 — 값은 담지 않음, 골든 차이는 그 줄뿐 tests/mcp/golden-diff) */
+export const MCP_BUNDLE_VERSION = '5f0d09e33318';

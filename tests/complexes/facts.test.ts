@@ -9,7 +9,7 @@ import type { ComplexFactsFile } from '../../src/engine/facts/types';
 import type { ComplexMasterFile } from '../../src/data/complexMaster';
 import { factOf } from '../../src/engine/facts/build';
 import { factProblems, isMoneyFact, patternOf, readFactIdDefs } from '../../scripts/complexes/factIds';
-import { commuteFileOf, routeQueries } from '../../scripts/commute/build-matrix';
+import { commuteProblems, readHubFile, readHubs, routeQueries } from '../../scripts/commute/build-matrix';
 import { aggregatePubPrice, rowsOf } from '../../scripts/complexes/fetch-pubprice';
 import { hubCoords, parseStationCsv, pickStation } from '../../scripts/commute/hub-coords';
 import { getComplex } from '../../src/mcp/tools';
@@ -58,9 +58,13 @@ describe('A03 사실 id·형식', () => {
         }
     expect(n).toBeGreaterThan(0);
   });
-  it('관리비·통근·공시가격은 자료가 없어 모두 unknown(확인 불가 ?) — 0이나 짐작값 없음', () => {
+  it('관리비는 자료가 없어 모두 unknown(확인 불가 ?) — 0이나 짐작값 없음, 까닭 있음', () => {
     for (const f of files)
-      for (const x of f.facts) if (x.id === 'fee.per_m2' || x.id.startsWith('transit.commute.') || x.id.startsWith('pub_price.')) expect([x.value, x.status]).toEqual([null, 'unknown']);
+      for (const x of f.facts)
+        if (x.id.startsWith('fee.')) {
+          expect([x.value, x.status]).toEqual([null, 'unknown']);
+          expect(x.reason).toMatch(/^(not_fetched|not_kapt|not_parsed)$/);
+        }
   });
   it('대표자명 칸 0(D7)', () => {
     for (const f of files) expect(JSON.stringify(f)).not.toMatch(/rep_name|대표자/);
@@ -122,23 +126,19 @@ describe('A03 같은 숫자는 같은 값(단지 50곳 표본)', () => {
   });
 });
 
-describe('A03 F 통근(픽스처 — 경로 API 호출 없음)', () => {
-  it('저장된 결과가 없으면 모든 칸 unknown(줄 없음), 있으면 그 값만(직선거리로 짐작하지 않음)', () => {
-    const hubs = [{ id: 'gangnam', name: '강남역' }];
-    expect(commuteFileOf(hubs, []).complexes).toEqual({});
-    const f = commuteFileOf(hubs, [{ source: '시험', as_of: '2026-12-01', minutes: { gangnam: { 'kapt:A1': 23.4, 'kapt:A2': null } } }]);
-    expect(f.complexes).toEqual({ 'kapt:A1': { gangnam: 23 } });
-    expect(f.method).toBe('route_api_saved');
-  });
+describe('A03 F·A03b I 통근(픽스처 — 경로 API 호출 없음)', () => {
   it('질문 목록은 좌표 있는 단지·목적지만', () => {
-    const q = routeQueries(master, [{ id: 'gangnam', lat: 37.49, lon: 127.02 }, { id: 'x', lat: null, lon: null }], '2026-12-01T08:00:00+09:00');
+    const q = routeQueries(master, [{ id: 'gangnam', lat: 37.49, lon: 127.02 }, { id: 'x', lat: null, lon: null }]);
     expect(q.length).toBe(master.complexes.filter((r) => r.center && !r.retired).length);
   });
-  it('저장소 commute.json: 목적지 20곳·값 0(H-66 전)', () => {
-    const c = read<{ hubs: unknown[]; complexes: Record<string, unknown>; method: string }>('public/data/gangnam/commute.json');
-    expect(c.hubs.length).toBe(20);
-    expect(c.complexes).toEqual({});
-    expect(c.method).toBe('none');
+  it('저장소 목적지별 파일 commute/<hub_id>.json 20곳, 모양 검사 통과(empty 또는 sample — ok는 H-66 뒤)', () => {
+    expect(commuteProblems(process.cwd())).toEqual([]);
+    const ids = readHubs(process.cwd()).map((h) => h.id);
+    expect(ids).toHaveLength(20);
+    for (const id of ids) expect(['empty', 'sample']).toContain(readHubFile(process.cwd(), id)!.status);
+  });
+  it('사실 파일에 transit.commute.* 칸 0(목적지별 파일에서만 읽음)', () => {
+    for (const f of files) expect(f.facts.some((x) => x.id.startsWith('transit.commute.'))).toBe(false);
   });
   it('목적지 역 좌표: 같은 이름 여러 노선이면 역사_ID가 가장 작은 행, 괄호 앞부분 일치, 없으면 null', () => {
     const csv = '"역사_ID","역사명","호선","위도","경도"\n"4509","시청.용인대","에버라인선","37.2","127.1"\n"0201","시청","2호선","37.5635","126.9754"\n"0151","시청","1호선","37.5657","126.9770"\n"0216","잠실(송파구청)","2호선","37.5132","127.1001"\n';
