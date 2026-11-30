@@ -34,6 +34,7 @@
     "check:release": "tsx scripts/check-release.ts",
     "deploy:guard": "tsx scripts/guard/deployGate.ts",
     "build:intake-data": "tsx scripts/build-intake-data.ts",
+    "build:listup-conditions": "tsx scripts/listup/build-conditions.ts",
     "predev": "npm run build:rules && npm run build:pnu-overrides && npm run build:regulations && npm run build:gosi-plain && npm run build:points && npm run build:station && npm run build:persona-rules && npm run build:floorplans && npm run build:land-price",
     "dev": "vite",
     "prebuild": "npm run build:rules && npm run build:pnu-overrides && npm run build:regulations && npm run build:gosi-plain && npm run build:points && npm run build:station && npm run build:persona-rules && npm run build:floorplans && npm run build:land-price",

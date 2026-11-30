@@ -39,7 +39,7 @@
 
 - 없음
 
-## 영현 님이 정할 것 — 리스트업 조건 "관리비 부담이 큰 단지 표시" 기준(data-src/listup-conditions.yaml `fee_per_m2_max.threshold`)
+## 영현 님이 정할 것 — 리스트업 조건 "관리비 부담이 큰 단지 표시" 기준(data-src/listup-conditions.yaml 조건 `fee_level`의 `threshold`)
 
 | 후보 | 값(원/㎡·월) |
 |---|---:|

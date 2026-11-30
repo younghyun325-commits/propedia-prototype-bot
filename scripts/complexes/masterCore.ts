@@ -54,7 +54,17 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     if (!m) continue;
     const band = m[1]!;
     const range = factOf(f, `price.est.${band}.range80`)?.value as { low: number; high: number } | null | undefined;
-    est[band] = { p50: (x.value as number | null) ?? null, low: range?.low ?? null, high: range?.high ?? null };
+    const grade = (factOf(f, `price.est.${band}.grade`)?.value as 'A' | 'B' | 'C' | null | undefined) ?? null;
+    est[band] = { p50: (x.value as number | null) ?? null, low: range?.low ?? null, high: range?.high ?? null, grade };
+  }
+  // A04 D293 추정 범위가 없는 평형대만 36개월 매매 기록을 옮긴다(값 그대로)
+  const trades36: Record<string, [string, number][]> = {};
+  for (const x of f.facts) {
+    const m = /^trade\.([^.]+)\.sales_36m$/.exec(x.id);
+    if (!m || !Array.isArray(x.value) || !x.value.length) continue;
+    const e = est[m[1]!];
+    if (e && e.p50 !== null && e.low !== null && e.high !== null) continue;
+    trades36[m[1]!] = x.value as unknown as [string, number][];
   }
   const stName = factOf(f, 'transit.station.nearest')?.value as string | null | undefined;
   const stM = factOf(f, 'transit.station.dist_m')?.value as number | null | undefined;
@@ -64,7 +74,9 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
   const inside = f.facts.some((x) => /^gosi\.[^.]+\.stage$/.test(x.id) && x.id !== 'gosi.coverage');
   return {
     est: Object.keys(est).length ? est : null,
+    ...(Object.keys(trades36).length ? { trades_36m: trades36 } : {}),
     station: stName && typeof stM === 'number' ? { name: stName, dist_m: stM } : null,
+    ...(factOf(f, 'transit.station.beyond_2km')?.value === true ? { station_beyond_2km: true as const } : {}),
     academy_r1km: (factOf(f, 'edu.academy.r1km')?.value as number | null | undefined) ?? null,
     school: school ? { name: school, dist_m: schoolM ?? null } : null,
     redevelopment: inside ? 'notice' : coverage === 'in' ? 'none' : coverage === 'out' ? 'out' : null,
@@ -111,6 +123,7 @@ export function masterRowOf(seed: MasterSeed, facts: ComplexFactsFile, ov: Merge
     kapt_code: seed.kapt_code ?? ov?.kapt_code ?? null,
     households: num('complex.households'),
     approved_ym: (factOf(facts, 'complex.approved_ym')?.value as string | null | undefined) ?? null,
+    approved_date: (factOf(facts, 'complex.approved_date')?.value as string | null | undefined) ?? null,
     approved_year: num('complex.approved_year'),
     dong_count: num('complex.dong_count'),
     parking: num('complex.parking'),

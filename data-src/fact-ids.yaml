@@ -9,6 +9,7 @@ ids:
   # ── 단지 ──
   - { id: complex.households, meaning: 세대수, unit: 세대, source: K-apt 기본 정보(complexes.json), money: false }
   - { id: complex.approved_ym, meaning: 대표 사용승인 연월, unit: YYYY-MM, source: 건물 나이(complex-buildings.json), money: false }
+  - { id: complex.approved_date, meaning: '대표 사용승인일(A04 — 새 아파트 판정, 기존 judgeNewBuild와 같은 날짜)', unit: YYYY-MM-DD, source: 건물 나이(complex-buildings.json), money: false }
   - { id: complex.approved_year, meaning: 대표 사용승인 연도, unit: 년, source: 건물 나이(complex-buildings.json), money: false }
   - { id: complex.dong_count, meaning: 동 수, unit: 동, source: K-apt 기본 정보, money: false }
   - { id: complex.top_floor, meaning: 최고층, unit: 층, source: K-apt 기본 정보, money: false }
@@ -34,6 +35,7 @@ ids:
   - { id: 'price.est.{band}.range80', meaning: 추정 시세 80% 범위(하한·상한), unit: 만원, source: estimates.json · officetel-estimates.json, money: true }
   - { id: 'price.est.{band}.grade', meaning: 추정 신뢰도 등급(A·B·C), unit: 등급, source: estimates.json · officetel-estimates.json, money: false }
   - { id: 'trade.{band}.count_12m', meaning: 최근 12개월 매매 건수, unit: 건, source: trades.json · officetel-trades.json, money: false }
+  - { id: 'trade.{band}.sales_36m', meaning: '36개월 매매 기록 [계약일, 가격] 목록(해제·직거래 제외, A04 D293 실거래 대체 가격 기준용)', unit: 만원, source: trades-matched.json · officetel-trades-matched.json, money: true }
   - { id: 'trade.{band}.recent.{n}', meaning: 최근 매매 n번째(계약일·면적·층·가격), unit: 만원, source: trades.json · officetel-trades.json, money: true }
   - { id: 'rent.{band}.jeonse_median', meaning: 신규 전세 중앙값(단지·평형대), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }
   - { id: 'rent.{band}.recent', meaning: 최근 월세 한 건(보증금·월세), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }

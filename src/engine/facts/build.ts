@@ -27,6 +27,7 @@ import type { ComplexFactsFile, Fact, FactStatus, FactValue } from './types';
 import { basicRecord, landPriceLatest, landPriceRecord, mediaRecord, planMassingRecords, transitRecord } from './records';
 import { buildFeeFacts, type FeeMonth, type FeeUnitMode } from './fees';
 import { pubPriceFactsFromSummary, type PubPriceSummary } from './pubprice';
+import { areaBand, officetelBand } from '../areaBand';
 
 /** 공동주택 공시가격 요약(data-src/derived/pubprice.json — build:pubprice, A03b D289). 호 단위 값 없음 */
 export interface PubPriceFile {
@@ -78,6 +79,34 @@ export interface FactInputs {
   pubPrice: PubPriceFile | null;
   /** A03b 관리비(없으면 모든 fee 사실 unknown, reason not_fetched) */
   fees?: KaptFeesLite | null;
+  /** A04 D293 36개월 매매 기록(data-src/derived/trades-matched.json·officetel-trades-matched.json). 없으면 trade.{band}.sales_36m 없음 */
+  sales?: { apt: SalesHistoryLite | null; officetel: SalesHistoryLite | null } | null;
+}
+
+/** A04 매칭된 매매 기록(필요한 칸만) */
+export interface SalesHistoryLite {
+  period: { from: string; to: string };
+  records: { complex_id?: string; building_id?: string; area_m2: number; price_man: number; contract_date: string; deal_type: string; cancelled: boolean }[];
+}
+
+/**
+ * A04 D293 실거래 대체 가격 기준용 36개월 매매 기록 [계약일, 가격(만 원)] — 해제·직거래는 뺀다(추정 비교 사례와 같은 규칙, P6). 계약일 늦은 순.
+ * 아파트는 매칭 단지 id, 오피스텔은 대표 PNU 건물(offi:<PNU> — 사실 trade.* 와 같은 방식).
+ */
+export function salesOf(cxId: string, isApt: boolean, officetelPnu: string | null, d: Pick<FactInputs, 'sales'>): Map<string, [string, number][]> {
+  const out = new Map<string, [string, number][]>();
+  const src = isApt ? d.sales?.apt : d.sales?.officetel;
+  if (!src) return out;
+  for (const r of src.records) {
+    if (r.cancelled || r.deal_type === '직거래') continue;
+    if (isApt ? r.complex_id !== cxId : !officetelPnu || r.building_id !== `offi:${officetelPnu}`) continue;
+    const k = bandKey(isApt ? areaBand(r.area_m2) : officetelBand(r.area_m2));
+    const list = out.get(k) ?? [];
+    list.push([r.contract_date, r.price_man]);
+    out.set(k, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1] - a[1]));
+  return out;
 }
 
 /** 평형대 코드 → 사실 id 자리(40+ → 40p) */
@@ -115,6 +144,8 @@ const SRC = {
   offEstimates: '오피스텔 시세 추정(officetel-estimates.json)',
   trades: '국토교통부 아파트 매매 실거래가(trades.json)',
   offTrades: '국토교통부 오피스텔 매매 실거래가(officetel-trades.json)',
+  salesApt: '국토교통부 아파트 매매 실거래가 36개월(data-src/derived/trades-matched.json, 해제·직거래 제외)',
+  salesOff: '국토교통부 오피스텔 매매 실거래가 36개월(data-src/derived/officetel-trades-matched.json, 해제·직거래 제외)',
   rents: '국토교통부 아파트 전월세 실거래가(rent-compare.json)',
   offRents: '국토교통부 오피스텔 전월세 실거래가(officetel-rent-compare.json)',
   pubPrice: '국토교통부 공동주택가격(브이월드 — 받기 전, H-67)',
@@ -274,6 +305,7 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('complex.households', apt?.households ?? null, '세대', SRC.kapt, kaptAsOf);
   const b = d.buildings?.complexes.find((x) => x.complexId === cxId) ?? null;
   L.push('complex.approved_ym', b?.approvedDate ? b.approvedDate.slice(0, 7) : null, 'YYYY-MM', SRC.buildings, asOf.buildings);
+  L.push('complex.approved_date', b?.approvedDate ?? null, 'YYYY-MM-DD', SRC.buildings, asOf.buildings);
   L.push('complex.approved_year', b?.approvedYear ?? null, '년', SRC.buildings, asOf.buildings);
   L.push('complex.dong_count', apt?.buildings ?? null, '동', SRC.kapt, kaptAsOf);
   L.push('complex.top_floor', apt?.top_floor ?? null, '층', SRC.kapt, kaptAsOf);
@@ -319,6 +351,11 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     const recent = [...v.trades].sort((a, c) => (a.contract_date < c.contract_date ? 1 : a.contract_date > c.contract_date ? -1 : 0)).slice(0, 3);
     recent.forEach((t, i) => L.push(`trade.${k}.recent.${i + 1}`, t, '만원', trSrc, trAsOf));
   }
+  // A04 D293 36개월 매매 기록(해제·직거래 뺌) — 리스트업 실거래 대체 가격 기준(마스터는 추정이 없는 평형대만 옮김)
+  const offPnu = isApt ? null : (d.officetels?.complexes.find((o) => o.officetel_id === cxId)?.pnu ?? null);
+  const salesSrc = isApt ? SRC.salesApt : SRC.salesOff;
+  const salesAsOf = (isApt ? d.sales?.apt : d.sales?.officetel)?.period.to ?? null;
+  for (const [k, list] of [...salesOf(cxId, isApt, offPnu, d)].sort((a, c) => (a[0] < c[0] ? -1 : 1))) L.push(`trade.${k}.sales_36m`, list, '만원', salesSrc, salesAsOf);
   const rentRows = isApt ? (d.rents?.rows ?? []).filter((r) => r.complex_id === cxId) : (d.officetelRents?.rows ?? []).filter((r) => r.complex_id === cxId);
   const rSrc = isApt ? SRC.rents : SRC.offRents;
   const rAsOf = isApt ? asOf.rents : asOf.officetel_rents;

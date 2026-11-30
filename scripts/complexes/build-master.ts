@@ -120,6 +120,7 @@ export function buildMaster(root: string, inputs: FactInputs): MasterBuild {
     built_at: builtAtOf(asOf),
     data_as_of: asOf,
     counts: { apt: live.filter((r) => r.type === 'apt').length, officetel: live.filter((r) => r.type === 'officetel').length, retired: st.rows.length - live.length },
+    est_grade_cap: { officetel: inputs.officetelEstimates?.grade_cap ?? null },
     complexes: st.rows,
   };
   const text = `${JSON.stringify(file)}\n`;

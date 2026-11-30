@@ -1,6 +1,108 @@
-# A03b F-6 리스트업 조건(A04 리스트업 엔진이 읽음). 기준값은 영현 님이 정한다 — 비어 있으면 그 조건을 쓰지 않는다(짐작한 값을 넣지 않음).
+# A04 리스트업 조건(src/engine/listup/가 읽음 — `npm run build:listup-conditions`가 src/data/listup/listupConditions.json으로 옮긴다, 테스트가 같은지 본다).
+# 기준값은 화면 기본값이지 규제 숫자가 아니다(rules.yaml에 넣지 않음). 기준이 기존 /pro 칩(P47·P55)과 같은 뜻이면 기존 값을 그대로 쓴다(C-1) —
+# 같은 단지가 /pro에서는 '대단지'인데 새 리스트에서는 아닌 일이 없게. 기존 칩 값표는 docs/pivot/LISTUP_ENGINE.md 0절.
+# 칸: id · label(화면 이름) · fact(읽는 사실 id — 엔진은 마스터 요약 칸에서 읽음) · test(비교 방식) · threshold(null이면 '기준 미정'이라 판정하지 않음)
+#     threshold_from(yaml: 이 파일 값 · profile: 조건 프로필 값 · none: 기준값 없이 판정) · unit · source_chip(기존 칩 id, 없으면 null) · default_on(기본 판정 목록) · note
+# 경계값은 모두 이상/이하(같으면 충족). 거리는 모두 직선(걸어서 재는 거리가 아님).
+version: 1
 conditions:
-  fee_per_m2_max:
-    threshold: null   # 영현 님이 docs/data/FEE_DISTRIBUTION.md를 보고 정함(A04 전)
+  - id: price_margin
+    label: 예산 안에 여유
+    fact: price.est.{band}.range80 · trade.{band}.sales_36m
+    test: price_margin
+    threshold: 0.95
+    threshold_from: yaml
+    unit: 배(최대 매입가 구간 하한 대비)
+    source_chip: null
+    default_on: true
+    note: 가격 기준(추정 범위 상한 또는 24개월 실거래 중앙값, D293) ≤ 최대 매입가 구간 하한 × 0.95면 충족. 범위가 구간 상한에 걸치면 미충족(여유 없음).
+  - id: commute
+    label: 통근 시간
+    fact: transit.commute.{hub}
+    test: lte
+    threshold: null
+    threshold_from: profile
+    unit: 분
+    source_chip: null
+    default_on: true
+    note: 조건 프로필의 허용 분 이하면 충족. 통근 자료가 아직 없어 모든 단지가 확인 불가(D295) — 직선거리로 대신하지 않는다.
+  - id: station_near
+    label: 역 가까움
+    fact: transit.station.dist_m
+    test: lte
+    threshold: 500
+    threshold_from: yaml
+    unit: m(직선)
+    source_chip: station_near
+    default_on: true
+    note: 기존 '역 가까움' 칩 기본값(config/station.ts STATION_DEFAULT_M)과 같음. 판정은 기존 judgeStation.
+  - id: large_complex
+    label: 대단지
+    fact: complex.households
+    test: gte
+    threshold: 1000
+    threshold_from: yaml
+    unit: 세대
+    source_chip: large_complex
+    default_on: true
+    note: 기존 '대단지' 칩(PREF_JUDGE_PARAMS.large_complex 1,000세대)과 같음 — 계획서 기본 500세대 대신 기존 값.
+  - id: newish
+    label: 새 아파트
+    fact: complex.approved_date
+    test: years_since_lte
+    threshold: 10
+    threshold_from: yaml
+    unit: 년
+    source_chip: semi_new_10y
+    default_on: true
+    note: 기존 '준신축' 칩(10년)과 같음 — 계획서 기본 15년 대신 기존 값. 기준일은 건물 나이 자료 기준일(as_of), 판정은 기존 judgeNewBuild.
+  - id: school_near
+    label: 초등학교 가까움
+    fact: edu.school.dist_m
+    test: lte
+    threshold: 600
+    threshold_from: yaml
+    unit: m(직선)
+    source_chip: null
+    default_on: true
+    note: 통학구역 초등학교까지 직선거리. 기존 '초등학교 가까움' 칩(500m)은 가장 가까운 초등학교 거리라 뜻이 달라 계획서 값 600m를 씀(영현 님 확인).
+  - id: academy
+    label: 학원가
+    fact: edu.academy.r1km
+    test: gte
+    threshold: 100
+    threshold_from: yaml
+    unit: 곳(1km 안)
+    source_chip: academy
+    default_on: true
+    note: 기존 '학원가' 칩 기본값(100곳)과 같음.
+  - id: outside_land_permit
+    label: 토지거래허가구역 밖
+    fact: reg.land-permit-seoul-apt
+    test: land_permit_outside
+    threshold: null
+    threshold_from: none
+    unit: ''
+    source_chip: outside_land_permit
+    default_on: false
+    note: 기존 P55 칩 판정(judgeTypeLens) 그대로. 실거주는 오해를 부르고 나중 입주·임대는 하드 필터 REG가 처리해 사용자가 직접 켰을 때만 판정한다.
+  - id: redevelopment
+    label: 정비사업 진행 중
+    fact: gosi.{project}.stage · gosi.coverage
+    test: redevelopment
+    threshold: null
+    threshold_from: none
+    unit: ''
+    source_chip: in_redevelopment
+    default_on: false
+    note: 계획 사업 구역 안이면 충족, 고시를 모은 동인데 해당 없으면 미충족, 고시를 모으지 않은 동이면 확인 불가. 사람마다 좋고 나쁨이 달라 필수 조건이나 사용자가 켰을 때만.
+  - id: fee_level
+    label: 관리비 부담 적음
+    fact: fee.per_m2
+    test: lte
+    threshold: null
+    threshold_from: yaml
     unit: 원/㎡·월
-    source_fact: fee.per_m2
+    source_chip: null
+    default_on: true
+    note: 기준 미정(관리비 자료를 받은 뒤 docs/data/FEE_DISTRIBUTION.md를 보고 영현 님이 정함) — 정하기 전에는 판정하지 않는다(no_threshold).

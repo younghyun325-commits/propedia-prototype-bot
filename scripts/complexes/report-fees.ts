@@ -97,7 +97,7 @@ export function feeReport(rows: readonly FeeRow[]): string {
   for (const r of outliers) L.push(`- ${r.name}(${r.cx_id}): ${fmt(pm(r)!.value as number)}원/㎡`);
   const d = dist('fee.per_m2');
   const p50 = d.q[2] ?? null;
-  L.push('', '## 영현 님이 정할 것 — 리스트업 조건 "관리비 부담이 큰 단지 표시" 기준(data-src/listup-conditions.yaml `fee_per_m2_max.threshold`)', '');
+  L.push('', '## 영현 님이 정할 것 — 리스트업 조건 "관리비 부담이 큰 단지 표시" 기준(data-src/listup-conditions.yaml 조건 `fee_level`의 `threshold`)', '');
   L.push('| 후보 | 값(원/㎡·월) |', '|---|---:|');
   L.push(`| p75 | ${fmt(d.q[3] ?? null)} |`, `| p90 | ${fmt(d.q[4] ?? null)} |`, `| 강남구 중앙값의 1.3배 | ${fmt(p50 === null ? null : p50 * 1.3)} |`);
   if (!d.n) L.push('', '지금은 값이 있는 단지가 0곳이라 후보 값을 낼 수 없다(자료를 받은 뒤 `npm run build:kapt-fees` → `npm run build:complex-facts` → 이 보고서).');

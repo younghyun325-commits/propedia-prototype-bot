@@ -9,9 +9,16 @@ export type MasterType = 'apt' | 'officetel';
 
 export interface MasterSummary {
   /** 평형대(10·20·30·40p·O1~O4) → 추정 중앙값·80% 하한·상한(만 원). 추정이 하나도 없으면 null */
-  est: Record<string, { p50: number | null; low: number | null; high: number | null }> | null;
+  est: Record<string, { p50: number | null; low: number | null; high: number | null; grade?: 'A' | 'B' | 'C' | null }> | null;
+  /**
+   * A04 D293 추정 범위가 없는 평형대의 36개월 매매 기록 [계약일, 가격(만 원)](해제·직거래 제외, 사실 trade.{band}.sales_36m 그대로).
+   * 리스트업이 오늘 기준 24개월 중앙값을 만든다. 추정 범위가 있는 평형대·기록이 없는 평형대는 칸 없음.
+   */
+  trades_36m?: Record<string, [string, number][]>;
   /** 가까운 역과 직선거리(m) */
   station: { name: string; dist_m: number } | null;
+  /** A04 가장 가까운 역이 2 km 밖(사실 transit.station.beyond_2km — 그때 station은 null). 역 가까움 기준(최대 1,000m)을 넘으므로 미충족 */
+  station_beyond_2km?: true;
   /** 1km 안 학원 수 */
   academy_r1km: number | null;
   /** 배정(통학구역) 초등학교와 직선거리(m, 걸어서 재는 거리가 아님) */
@@ -52,6 +59,8 @@ export interface MasterRow {
   kapt_code: string | null;
   households: number | null;
   approved_ym: string | null;
+  /** A04 대표 사용승인일(YYYY-MM-DD, 사실 complex.approved_date — 새 아파트 판정이 기존 judgeNewBuild와 같은 날짜를 쓰게) */
+  approved_date: string | null;
   approved_year: number | null;
   dong_count: number | null;
   parking: number | null;
@@ -73,6 +82,8 @@ export interface ComplexMasterFile {
   built_at: string;
   data_as_of: Record<string, string | null>;
   counts: { apt: number; officetel: number; retired: number };
+  /** A04 오피스텔 추정 신뢰도 최고 등급(officetel-estimates.json grade_cap — 공시가격이 없어 A 없음, P10 B) */
+  est_grade_cap: { officetel: 'B' | null };
   complexes: MasterRow[];
 }
 

@@ -2617,4 +2617,6 @@ docs/pivot/FETCH_GUIDE.md(맨 위 작업 규칙에 링크). 특일 정보·관�
 **2026-12-01 · A04(진행 중 — 3묶음, 끊기면 "A04를 이어서, 마지막 커밋 다음 묶음부터")** — 리스트업 엔진. 지시의 새 결정은 D293부터, 새 관문은 H-67 다음 번호부터.
 **A04-0 완료**(다음은 A04-1): 특일 정보·공용관리비·개별사용료 1건씩 다시 시도 → 모두 코드 30(장기수선충당금은 경로를 몰라 0건, "가장 최근 월 찾기"가 서비스와 상관없이 공용관리비를 불러 합계 5건) — 수집 없음,
 H-16 확인(HUMAN_TODO만 — release-gates에는 없던 항목, `official-apt-layout.yaml confirmed`는 `/pro` 추정이 바뀌어 그대로), 오디세이 시험 원문 23개 지움(ODSAY_API.md 맨 위 "시험 기록" 한 줄),
-D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절.
+D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0d7cfc.
+**A04-1 완료**(다음은 A04-2): 조건 정의 data-src/listup-conditions.yaml(10개, `build:listup-conditions` → src/data/listup/listupConditions.json), 엔진 src/engine/listup/(types·context·priceBasis·hardFilter·softJudge),
+마스터에 칸 추가(approved_date·est grade·trades_36m·station_beyond_2km·est_grade_cap — 사실 묶음에 complex.approved_date·trade.{band}.sales_36m), fit-agreement 931곳 갈림 0. 설명 docs/pivot/LISTUP_ENGINE.md.

@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { SalesFile } from '../../src/data/gangnam';
 import type { McpData } from '../../src/mcp/data';
 import { readLocalData } from '../mcp/appCount';
-import type { FactInputs, KaptDetailLite, KaptFeesLite, PubPriceFile } from '../../src/engine/facts/build';
+import type { FactInputs, KaptDetailLite, KaptFeesLite, PubPriceFile, SalesHistoryLite } from '../../src/engine/facts/build';
 
 const readIf = <T>(file: string): T | null => (fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as T) : null);
 export const PUBPRICE_DERIVED = (root: string) => path.join(root, 'data-src', 'derived', 'pubprice.json');
@@ -42,6 +42,10 @@ export async function readFactInputs(root: string, today = '2026-12-01'): Promis
     kaptDetail: readIf<KaptDetailLite>(KAPT_DETAIL_DERIVED(root)),
     pubPrice: readIf<PubPriceFile>(PUBPRICE_DERIVED(root)),
     fees: readIf<KaptFeesLite>(KAPT_FEES_DERIVED(root)),
+    sales: {
+      apt: readIf<SalesHistoryLite>(path.join(root, 'data-src', 'derived', 'trades-matched.json')),
+      officetel: readIf<SalesHistoryLite>(path.join(root, 'data-src', 'derived', 'officetel-trades-matched.json')),
+    },
   };
   return { inputs, data };
 }
