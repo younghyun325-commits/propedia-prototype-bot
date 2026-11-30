@@ -36,6 +36,17 @@ export function feeSummaryOf(f: ComplexFactsFile): Pick<MasterSummary, 'fee_per_
   };
 }
 
+/** A03b K-4 공시가격 요약 2칸 — 사실 값 그대로(호 수가 가장 많은 평형대, 같으면 평형대 코드 순) */
+export function pubPriceSummaryOf(f: ComplexFactsFile): Pick<MasterSummary, 'pubprice_year' | 'pubprice_median_main'> {
+  const year = factOf(f, 'pub_price.year');
+  const bands = f.facts.filter((x) => /^pub_price\.(?!year$)/.test(x.id) && typeof x.value === 'number' && x.status === 'ok');
+  bands.sort((a, b) => (b.n ?? 0) - (a.n ?? 0) || (a.id < b.id ? -1 : 1));
+  return {
+    pubprice_year: year && typeof year.value === 'number' ? year.value : null,
+    pubprice_median_main: (bands[0]?.value as number | undefined) ?? null,
+  };
+}
+
 export function summaryOf(f: ComplexFactsFile): MasterSummary {
   const est: MasterSummary['est'] = {};
   for (const x of f.facts) {
@@ -60,6 +71,7 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     regulation_ids: f.facts.filter((x) => x.id.startsWith('reg.') && x.value === true).map((x) => x.id.slice(4)),
     pub_price: f.facts.some((x) => x.id.startsWith('pub_price.') && x.value !== null),
     ...feeSummaryOf(f),
+    ...pubPriceSummaryOf(f),
   };
 }
 

@@ -26,14 +26,15 @@ import { toUrlId } from '../../domain/complexId';
 import type { ComplexFactsFile, Fact, FactStatus, FactValue } from './types';
 import { basicRecord, landPriceLatest, landPriceRecord, mediaRecord, planMassingRecords, transitRecord } from './records';
 import { buildFeeFacts, type FeeMonth, type FeeUnitMode } from './fees';
+import { pubPriceFactsFromSummary, type PubPriceSummary } from './pubprice';
 
-/** 공동주택 공시가격 요약(data-src/derived/pubprice.json — fetch:pubprice). 지금은 받지 않아 없음 */
+/** 공동주택 공시가격 요약(data-src/derived/pubprice.json — build:pubprice, A03b D289). 호 단위 값 없음 */
 export interface PubPriceFile {
   base_year: number;
   source: string;
   as_of: string;
-  /** 단지 id → 평형 → { 중앙값(원), 호 수 } */
-  complexes: Record<string, Record<string, { median_won: number; units: number }>>;
+  /** 단지 id → 평형대 → { 중앙값(원, 만 원 반올림 — 5호 미만이면 null), 호 수 } */
+  complexes: Record<string, PubPriceSummary>;
 }
 /** K-apt 상세 정보 요약(data-src/derived/kapt-detail.json — fetch:kapt) */
 export interface KaptDetailLite {
@@ -116,7 +117,7 @@ const SRC = {
   offTrades: '국토교통부 오피스텔 매매 실거래가(officetel-trades.json)',
   rents: '국토교통부 아파트 전월세 실거래가(rent-compare.json)',
   offRents: '국토교통부 오피스텔 전월세 실거래가(officetel-rent-compare.json)',
-  pubPrice: '공동주택 공시가격(받지 않음 — H-67)',
+  pubPrice: '국토교통부 공동주택가격(브이월드 — 받기 전, H-67)',
   education: '교육 시설(complex-education.json)',
   transit: '가까운 역(complex-transit.json)',
   gosi: '계획·사업 고시(gosi.json)',
@@ -327,12 +328,14 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     const w = r.wolse_recent?.[0] ?? null;
     L.push(`rent.${k}.recent`, w ? { contract_date: w.contract_date, deposit_man: w.deposit_man, monthly_man: w.monthly_man, floor: w.floor, area_m2: w.area_m2 } : null, '만원', rSrc, rAsOf);
   }
-  // 공시가격: 평형대별(받은 자료가 있을 때만), 없으면 추정이 있는 평형대마다 unknown
-  const pp = d.pubPrice?.complexes[cxId] ?? null;
-  const ppBands = new Set<string>([...estRows.map((r) => bandKey(r.area_band)), ...Object.keys(pp ?? {})]);
-  for (const k of [...ppBands].sort()) {
-    const v = pp?.[k] ?? null;
-    L.push(`pub_price.${k}`, v ? { median_won: v.median_won, units: v.units } : null, '원', d.pubPrice ? d.pubPrice.source : SRC.pubPrice, d.pubPrice?.as_of ?? null);
+  // 공시가격(A03b D289 — pubprice.ts 한 곳): 평형대별 중앙값·호 수(5호 미만 값 없음), 받은 자료가 없는 평형대는 추정이 있는 평형대마다 unknown. 오피스텔은 공동주택가격 대상이 아님
+  if (isApt) {
+    const pp = d.pubPrice?.complexes[cxId] ?? null;
+    const facts = pubPriceFactsFromSummary(pp, pp ? (d.pubPrice?.base_year ?? null) : null, d.pubPrice ? `${d.pubPrice.source}(data-src/derived/pubprice.json)` : SRC.pubPrice);
+    const missing = !d.pubPrice ? 'not_fetched' : 'no_data';
+    for (const k of [...new Set(estRows.map((r) => bandKey(r.area_band)))].sort())
+      if (!pp?.[k]) facts.push({ id: `pub_price.${k}`, value: null, unit: '원', source: SRC.pubPrice, as_of: null, status: 'unknown', reason: missing });
+    L.add(facts.map((x) => (x.id === 'pub_price.year' && x.value === null ? { ...x, reason: missing } : x)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
   }
 
   // ── 교육 ──

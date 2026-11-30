@@ -29,6 +29,8 @@ export interface Fact {
   reason?: string;
   /** 값은 그대로 두고 붙이는 표시(A03b — 예: outlier) */
   flags?: string[];
+  /** 값을 만든 표본 수(A03b 공시가격 — 평형대 호 수) */
+  n?: number;
 }
 
 export interface ComplexFactsFile {

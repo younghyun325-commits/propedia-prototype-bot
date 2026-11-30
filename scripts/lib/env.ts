@@ -28,6 +28,8 @@ export const SECRET_KEYS = [
   'CRON_SECRET',
   // P42 연결 코드 저장소(Upstash) 쓰기 토큰 — 서버 함수만
   'UPSTASH_REDIS_REST_TOKEN',
+  // A03b 오디세이 대중교통 길찾기 서버(IP) 키 — scripts/commute/fetch-odsay.ts만(시험 20건 이하, D291)
+  'ODSAY_API_KEY',
 ] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 

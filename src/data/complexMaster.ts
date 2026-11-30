@@ -30,6 +30,10 @@ export interface MasterSummary {
   fee_as_of: string | null;
   /** 값이 partial(6~11개월)·stale(4개월 넘게 지남)일 때만 */
   fee_status?: 'partial' | 'stale';
+  /** A03b 공시가격 기준연도(pub_price.year) */
+  pubprice_year: number | null;
+  /** 호 수가 가장 많은 평형대의 공시가격 중앙값(원, 5호 미만이면 없음 — 호 단위 값 아님) */
+  pubprice_median_main: number | null;
 }
 
 export interface MasterRow {

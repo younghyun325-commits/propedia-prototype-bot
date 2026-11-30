@@ -10,7 +10,7 @@ import type { ComplexMasterFile } from '../../src/data/complexMaster';
 import { factOf } from '../../src/engine/facts/build';
 import { factProblems, isMoneyFact, patternOf, readFactIdDefs } from '../../scripts/complexes/factIds';
 import { commuteProblems, readHubFile, readHubs, routeQueries } from '../../scripts/commute/build-matrix';
-import { aggregatePubPrice, rowsOf } from '../../scripts/complexes/fetch-pubprice';
+import { rowsOf } from '../../scripts/complexes/fetch-pubprice';
 import { hubCoords, parseStationCsv, pickStation } from '../../scripts/commute/hub-coords';
 import { getComplex } from '../../src/mcp/tools';
 import type { McpData } from '../../src/mcp/data';
@@ -156,24 +156,13 @@ describe('A03 F·A03b I 통근(픽스처 — 경로 API 호출 없음)', () => {
   });
 });
 
-describe('A03 G 공시가격(픽스처 — 브이월드 호출 없음)', () => {
-  it('호 단위 행 → 평형대별 중앙값·호 수(숫자가 아닌 행은 뺌)', () => {
-    const json = {
-      apartHousingPrices: {
-        field: [
-          { pnu: 'p', stdrYear: '2026', prvuseAr: '76.79', pblntfPc: '2358000000' },
-          { pnu: 'p', stdrYear: '2026', prvuseAr: '76.79', pblntfPc: '2302000000' },
-          { pnu: 'p', stdrYear: '2026', prvuseAr: '84.43', pblntfPc: '2500000000' },
-          { pnu: 'p', stdrYear: '2026', prvuseAr: 'x', pblntfPc: '1' },
-        ],
-      },
-    };
-    expect(aggregatePubPrice(rowsOf(json), 'apt')).toEqual({ '20': { median_won: 2330000000, units: 2 }, '30': { median_won: 2500000000, units: 1 } });
+describe('A03 G·A03b K 공시가격(픽스처 — 브이월드 호출 없음)', () => {
+  it('응답 모양: apartHousingPrices가 없으면 throw, field 없으면 빈 행', () => {
     expect(() => rowsOf({})).toThrow();
+    expect(rowsOf({ apartHousingPrices: { totalCount: '0' } })).toEqual([]);
   });
-  it('H-67이 confirmed가 아니면 fetch:pubprice는 호출하지 않는다(관문 open)', () => {
+  it('H-67은 운영 공개 전까지 열려 있다(D289 — 수집은 먼저 구현)', () => {
     const gates = fs.readFileSync(path.join(ROOT, 'data-src', 'release-gates.yaml'), 'utf8');
     expect(gates).toMatch(/- id: H-67[\s\S]*?status: open/);
-    expect(fs.existsSync(path.join(ROOT, 'data-src', 'derived', 'pubprice.json'))).toBe(false);
   });
 });

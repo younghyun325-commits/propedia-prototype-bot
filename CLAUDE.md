@@ -17,6 +17,7 @@
   새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사 커밋은 `LAST_FULL_REVIEW_COMMIT`(전체 검사 뒤 바꾼다).
 - **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
   사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
+- **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
 
 ## 0. 제품 (A01부터)
 
@@ -2606,3 +2607,9 @@ fetch 공통 장치 `scripts/lib/fetchKit.ts`(D292 — fetch-kapt도 사용), �
 골든 차이는 그 줄뿐(tests/mcp/golden-diff, 전 출력 golden/pre-a03b/, docs/pivot/A03b_MCP_DIFF.md), bundleVersion 85ce48902385 → 5f0d09e33318.
 통근은 단지별 사실 파일에서 빼고 목적지별 파일 `public/data/gangnam/commute/<hub_id>.json`(20곳 empty, 옛 commute.json 지움)만 — 읽는 함수 `src/engine/facts/commute.ts commuteFact`(sample은 unknown sample_only).
 사실 파일 합계 13.85MB(A03b-2) → 10.95MB(평균 12.0KB).
+**A03b-4 완료**(A03b-3 = 7a49bf6a, 한 번 멈췄다가 재개): 공시가격(D289) — `fetch:pubprice`(fetchKit, H-67 관문 조건 없앰, 원본 git 밖)·`build:pubprice`(같은 호 두 번 오는 응답 정리 — 은마 totalCount 8,848 = 4,424 × 2),
+자료 없음 응답 `{"response": {"totalCount": "0"}}`을 빈 응답으로. 호출 949건(시험 12 · 30곳 140 · 나머지 797, 오류 0 — 30곳 단계 실패 5는 모두 자료 없음 응답), 받은 단지 701/712 · 평형대 1,224 중 값 1,014(5호 미만 210 null) · 호 168,318.
+사실 `pub_price.<평형대>`(n = 호 수)·`pub_price.year`(src/engine/facts/pubprice.ts), 마스터 요약 pubprice_year·pubprice_median_main(701곳). **H-16 대조: 표본 20호 일치 20, 전체 136,576호 일치·불일치 0**(추정 열 배치가 맞다는 근거) — docs/data/PUBPRICE_API.md.
+오디세이(D291): `fetch:commute`(상한 20, 키 없으면 준비만)·`clean:odsay-raw -- --yes`, 시험 20건(은마·래미안 대치 팰리스 × 10곳) 통과 — 공인 IP 122.44.162.111, 강남역 21·18분, 판교 29·27분.
+busTransitCount·subwayTransitCount는 탄 횟수라 환승 = 합 − 1. **약관 제4조 5항 10호(사전 동의 없는 결과 저장 금지)** 때문에 결과는 공개 파일에 넣지 않음(`--write-sample`일 때만) — docs/data/ODSAY_API.md.
+docs/pivot/FETCH_GUIDE.md(맨 위 작업 규칙에 링크). 특일 정보·관리비는 재개 때 다시 확인해도 코드 30. MCP 묶음 그대로(5f0d09e33318 — 공시가격은 MCP에 넣지 않음).
