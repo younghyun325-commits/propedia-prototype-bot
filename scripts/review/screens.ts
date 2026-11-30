@@ -6352,7 +6352,12 @@ async function main(): Promise<void> {
             return { badge: !!document.querySelector('[data-testid="massing-badge"]'), pre: !!document.querySelector('[data-testid="massing-pre-notice"]'), text: document.querySelector('[data-testid="massing-note"]')?.textContent ?? '', chars }; })()`,
         );
         await snap('p60-eunma-card-1280.png', `은마 사업 카드: 배지 ${note.badge ? '있음' : '없음'} · 배치도 버전 줄 ${note.pre ? '있음' : '없음'} · 글자 ${note.chars}자(공백·이름 제외)`, [
-          ...(note.badge ? [] : ["'추정·확인 전' 배지 없음"]),
+          // P63-2d: 배지는 모형이 확인 전일 때만(FutureCard `!m.confirmed`) — 기대값을 결과 파일 confirmed에서
+          ...((() => {
+            const confirmed = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'massing', 'daechi-eunma.json'), 'utf8')) as { confirmed?: boolean }).confirmed === true;
+            if (confirmed) return note.badge ? ["확인된 모형인데 '추정·확인 전' 배지가 있음"] : [];
+            return note.badge ? [] : ["'추정·확인 전' 배지 없음"];
+          })()),
           ...(note.pre ? [] : ['배치도 버전 줄 없음']),
           ...(note.chars > 200 ? [`카드 글자 ${note.chars}자 > 200`] : []),
           ...(forbiddenIn(note.text).length ? [`금지어 ${forbiddenIn(note.text).join(',')}`] : []),
@@ -7192,11 +7197,12 @@ async function main(): Promise<void> {
         }
         return r;
       };
-      // ① 계획 보기 중 동 바꾸기
-      for (const [label, project, dong] of [
+      // ① 계획 보기 중 동 바꾸기(P63-2d: REVIEW_P632_SCENE으로 장면을 골랐으면 건너뜀)
+      const pickedScenes = !!(process.env.REVIEW_P632_SCENE ?? '').trim();
+      for (const [label, project, dong] of (pickedScenes ? [] : [
         ['은마', 'daechi-eunma', DAECHI],
         ['도곡개포한신', 'dogok-gaepo-hanshin', DOGOK_DONG],
-      ] as const)
+      ] as const))
         for (const view of ['2d', '3d'] as const)
           for (const how of ['click', 'follow'] as const)
             await step(`P63-2 계획 보기 동 바꾸기 ${label} ${view} ${how === 'click' ? '누름' : '따라가기'}`, async () => {

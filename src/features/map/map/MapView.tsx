@@ -1793,10 +1793,17 @@ export default function MapView({ insets }: { insets: Insets }) {
         }}
         onClick={onClick}
         // P51 D153 WMS 그림 실패는 지도를 만들 때부터 센다(주소 layers=로 켜 두면 첫 그림이 load 전에 실패할 수 있음). 그 밖 오류는 지금처럼 콘솔에
+        // P63-2d: 배경 타일 실패도 같은 자리에서 센다 — 전에는 onLoad 안의 map.on('error')라, 가짜 응답처럼 빨리 실패한 첫 타일들이 load 전에 지나가 연속 실패 수가 5에 못 미치면 안내가 안 떴다
         onError={(e) => {
           const sid = (e as unknown as { sourceId?: string }).sourceId
           if (sid && isWmsId(sid)) useWmsStatus.getState().tile(sid, false)
+          else if (isBasemapSource(sid)) setBasemapNotice(basemapTracker.current!.failure())
           else console.error(e.error)
+        }}
+        onSourceData={(ev) => {
+          const e = ev as unknown as { sourceId?: string; tile?: unknown }
+          if (e.tile && isBasemapSource(e.sourceId)) basemapTracker.current!.success()
+          else if (e.tile) useWmsStatus.getState().tile(e.sourceId, true)
         }}
         onMoveStart={() => {
           cancelFollow()
@@ -1841,16 +1848,8 @@ export default function MapView({ insets }: { insets: Insets }) {
               if (map) addChips(map, imgs)
             })
             .catch((err: Error) => setLoadError(`${UI.infra.loadError} (${err.message})`))
-          // P13·P42f: 배경 타일을 못 받으면(키 미등록 주소 등) 배경 없이 그리고, 연속 실패가 기준에 닿으면 안내 한 번
-          map?.on('error', (ev) => {
-            const sid = (ev as unknown as { sourceId?: string }).sourceId
-            if (isBasemapSource(sid)) setBasemapNotice(basemapTracker.current!.failure())
-          })
-          map?.on('sourcedata', (ev) => {
-            const e = ev as unknown as { sourceId?: string; tile?: unknown }
-            if (e.tile && isBasemapSource(e.sourceId)) basemapTracker.current!.success()
-            else if (e.tile) useWmsStatus.getState().tile(e.sourceId, true)
-          })
+          // P13·P42f: 배경 타일을 못 받으면(키 미등록 주소 등) 배경 없이 그리고, 연속 실패가 기준에 닿으면 안내 한 번 —
+          //   P63-2d부터 실패·성공은 지도를 만들 때부터 <Map onError·onSourceData>가 센다(load 전 실패를 놓치지 않게, 두 번 세지 않게 여기서는 빼냄)
           map?.on('idle', () => {
             if (applyPending.current) applyState()
             updateClusters()
