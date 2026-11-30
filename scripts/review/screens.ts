@@ -5947,11 +5947,13 @@ async function main(): Promise<void> {
       await step('P58 은마 접힘(확인 전 배지)', async () => {
         const ok = await open(`cx:${EUNMA}`);
         const badge = await text('[data-testid="land-price-unverified"]');
+        // P63-2d: 배지는 H-60 확인 전일 때만(SOURCE.json verified = LAND_PRICE_VERIFIED) — 기대값을 그 파일에서
+        const landVerified = (JSON.parse(fs.readFileSync(path.join(ROOT, 'data-src', 'land-price', 'SOURCE.json'), 'utf8')) as { verified?: boolean }).verified === true;
         const chars = await cardChars();
         await evalJs(`document.querySelector('[data-testid="dash-sec-landprice"]')?.scrollIntoView({ block: 'center' }); true`);
         await snap('p58-eunma-collapsed-1280.png', `은마 카드 접힘 — '공시지가 추이' 제목 옆 '${badge}' 배지 · 카드 ${chars}자`, [
           ...(ok ? [] : ['공시지가 섹션이 없음']),
-          ...(badge === '확인 전' ? [] : ['확인 전 배지가 없음']),
+          ...(landVerified ? (badge ? ['확인된 자료인데 확인 전 배지가 있음'] : []) : badge === '확인 전' ? [] : ['확인 전 배지가 없음']),
           ...(chars <= TEXT_BUDGET_AREA_MAX['inspector-complex']! ? [] : [`카드 ${chars}자 > 200`]),
         ]);
       });
