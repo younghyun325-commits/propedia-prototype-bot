@@ -2632,3 +2632,9 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 유형 탭·정렬 문장·같을 때 나누는 기준(통근 비활성)·더 볼 조건 칩(관리비 비활성)·요약 줄·가격 묶음 2개(10개 → 더 보기 20개씩, 묶음 2 접힘)·no_budget 안내·빈 상태·일부 확인 안내·보기 설정 쿼리(type·by·on·open·more1·more2)·뒤로 오면 스크롤 위치,
 카드(가격 3종 — 범위는 /pro formatRange·숨은 표식 est-range, 예산 여유 문장 + '확인 전', 공시가격 대표 평형 중앙값, ✓✗? 기호+글자, 조건별 직선거리 문장, 주의 줄 4종, 설명 자리 `data-slot="explain"` 비움), 어림 금액 lib/money `formatEokApprox`,
 셸은 `/list`만 1024px 이상 카드 최대 960px(D300 — 클래스 하나). check:dist `/list` 묶음 자기 몫(= `/list` − 첫 화면 − `/profile` 묶음) 54.7KB / 상한 60KB(전체 124.8KB 기록). 확인 담기·빠진 단지·완화 제안은 자리만(A05-2).
+**A05-2 완료**: 빠진 단지 보기 `?view=excluded`(ExcludedTab — 이유 칩 개수 겹쳐 셈·칩 거르기·세대수 많은 순·20줄 + 50줄씩·이유 문장 listView `excludeSentence`, 가격은 엔진 priceBasis 값만 읽음·REG 상태 배지·규칙 링크),
+완화 제안(RelaxPanel — 묶음 1 0~2곳, 엔진 relaxBasis 'known_fit', 적용 = relaxApply가 엔진 후보의 바뀐 칸만 '내가 고름'·확인됨으로 saveIntake, "조건을 바꿨어요 · 되돌리기" = revertIntakeTo(0)),
+확인 담기(**저장 v18** `checkCart` — domain/checkCart 순수·최대 5곳·이 기기에만·돈 값 없음, 띠 "확인 담기 n/5 · 확인 요청하기" → `/check/new`, 시트 dialog·포커스 가두기·Esc·평형 바꾸기·빼기·"지금 조건에서는 빠진 단지예요"),
+관문 H-69(리스트 화면 사용 테스트, 미리보기 보류 가능), docs/pivot/LISTUP_SCREEN.md, 화면 검사 `REVIEW_ONLY=a05` 절(docs/review/LIST_A05.md, 캡처 docs/screens/a05/ — 52장면).
+확인: 테스트 534파일(1 건너뜀) · 4,310+1, verify 224.4초(부하 1.33코어), `/` 100.5KB · `/list` 전체 127.7KB · 자기 몫 57.5KB(/60), 저장 v17 → v18, 라우트 그대로, bundleVersion 5f0d09e33318 → 8490b9545bf5(money.ts가 묶음에 들어 해시만),
+**전체 화면 검사(A05 끝, 5번 중 첫 번째) 885단계 · 단계 예외 0 · 검사 실패 0 · 3,646.3초**(새 화면 a01·a05 절 포함, `/pro` 절도 실패 0, CSP 위반 0, 브이월드 실제 요청 0).

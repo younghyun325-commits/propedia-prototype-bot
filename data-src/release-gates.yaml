@@ -302,3 +302,11 @@
   confirmed_by: null
   note: "A04 등록. 영현 님이 docs/review/LISTUP_PRESETS.md(npm run review:listup이 만듦)를 보고 프리셋 N1~N4(원래 판·모두 확인됨 판) 결과가 상식에 맞는지 확인 → tests/listup/expected/<preset>.json의 human_checked에 날짜. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
   affects: ["src/engine/listup/", "tests/listup/expected/", "docs/review/LISTUP_PRESETS.md"]
+- id: H-69
+  title: 리스트 화면 사용 테스트(팀원 5명이 "왜 이 순서인지" 설명할 수 있는지 — 계획서 15-3)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A05 등록. 미리보기 배포(H-63) 뒤 팀원 5명이 /list를 보고 정렬 기준(조건 충족 순 문장)·빠진 이유를 스스로 설명할 수 있는지 확인. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
+  affects: ["src/app/listup/", "docs/pivot/LISTUP_SCREEN.md"]

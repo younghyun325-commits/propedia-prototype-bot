@@ -13,7 +13,7 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o), 'utf8').toString('bas
 type L = Record<string, unknown>;
 
 describe('P47 persist v14 섹션', () => {
-  it('버전 17(A02 — v14 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(17));
+  it('버전 18(A05-2 — v14 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
   it('역세권 10분(꼭) → 역 가까움(꼭), 안내 표시, 기준은 저장하지 않고 기본 500m', () => {
     const s = migrateStationSectionsV14({ conditions: { preferences: ['station_10min', 'elementary'] }, preferences: {} }, true);
     expect((s.conditions as L).preferences).toEqual(['station_near', 'elementary']);

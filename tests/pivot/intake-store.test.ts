@@ -20,7 +20,7 @@ const old = (v: number) => ({
 });
 
 describe('A02 F 저장 v17', () => {
-  it('버전 17', () => expect(ANALYSIS_STORE_VERSION).toBe(17));
+  it('버전 18(A05-2 확인 담기 — v17 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
   for (let v = 1; v <= 16; v++)
     it(`v${v} → v17: profile null · profileHistory []${v >= 2 ? ' · 기존 값 보존' : ''}`, () => {
       const out = migrateAnalysisState(old(v), v);

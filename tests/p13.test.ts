@@ -82,7 +82,7 @@ describe('P13 D-2 지도 URL 키', () => {
 
 describe('P13 store v3 → v4', () => {
   it('regions.mapBjd → map.bjd(지금 상태·최근 분석)', () => {
-    expect(ANALYSIS_STORE_VERSION).toBe(17); // A02 v17(새 흐름 프로필)
+    expect(ANALYSIS_STORE_VERSION).toBe(18); // A05-2 v18(확인 담기)
     const v3 = {
       listing: { assetTypes: ['apartment'], use: 'live' },
       regions: { band: '30', mapBjd: '1168011000' },

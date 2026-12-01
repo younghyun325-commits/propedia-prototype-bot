@@ -4,7 +4,8 @@
  * 보기 설정(탭·보조 기준·켠 조건·펼친 묶음·더 보기 수·빠진 단지 보기)은 주소 쿼리에만(listView LIST_QUERY_KEYS) — 개인 조건 값은 넣지 않는다.
  * 지도·MapLibre·대시보드 상태를 불러오지 않는다.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { revertIntakeTo } from '../../lib/intakeStore';
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { regulationById } from '../../data/regulations';
 import type { ListupConditionDef, ListupCondId, ListupItem, ListupResult, SecondaryKey } from '../../engine/listup/types';
@@ -16,7 +17,8 @@ import { listQueryString, parseListQuery, shownCount, TOGGLEABLE, type ListQuery
 import { confirmCounts, useListupResult, useListupView } from './useListup';
 import ExcludedTab from './ExcludedTab';
 import RelaxPanel from './RelaxPanel';
-import CheckCart, { useCheckToggle } from './CheckCart';
+import CheckCart from './CheckCart';
+import { useCheckToggle } from './useCheckCart';
 import type { ListupData, ListupMoney } from '../../engine/listup/types';
 
 const SCROLL_KEY = 'propedia-list-scroll';
@@ -209,6 +211,8 @@ function ListBody({
   const noBudget = items.filter((x) => x.priceGroup === 'no_budget');
   const sentence = result.sortNote ? result.sortSentence.replace(result.sortNote, '').trim() : result.sortSentence;
   const { isChecked, toggle, notice } = useCheckToggle();
+  // 완화 제안을 적용한 뒤 "조건을 바꿨어요 · 되돌리기"(되돌리기 = profileHistory 직전 값)
+  const [relaxed, setRelaxed] = useState(false);
   const card = (x: ListupItem) => (
     <ComplexCard
       key={x.cx_id}
@@ -231,7 +235,18 @@ function ListBody({
       <section className="space-y-4" data-testid="list-page">
         <Title />
         <div data-testid="list-ready">
-          <ExcludedTab result={result} tab={tab} rows={rows} q={q} setQ={setQ} landPermit={landPermit} money={money} />
+          <ExcludedTab
+            result={result}
+            tab={tab}
+            rows={rows}
+            q={q}
+            setQ={setQ}
+            landPermit={landPermit}
+            money={money}
+            area={fields.area_m2?.confirmed ? fields.area_m2.value : null}
+            conditions={data.conditions.conditions}
+            today={data.master.built_at}
+          />
         </div>
       </section>
     );
@@ -240,6 +255,22 @@ function ListBody({
     <section className="space-y-4 pb-24" data-testid="list-page">
       <Title />
       <div data-testid="list-ready" className="space-y-4">
+        {relaxed && (
+          <p role="status" className="flex flex-wrap items-center gap-2 rounded bg-primary-soft px-3 py-1 text-sm" data-testid="relax-done">
+            {C.relaxDone} ·
+            <button
+              type="button"
+              onClick={() => {
+                revertIntakeTo(0);
+                setRelaxed(false);
+              }}
+              className="inline-flex min-h-11 items-center font-medium text-primary-ink underline"
+              data-testid="relax-undo"
+            >
+              {C.relaxUndo}
+            </button>
+          </p>
+        )}
         {ignored > 0 && (
           <p className="text-sm text-ink-sub" data-testid="list-ignored">
             {C.ignoredLine(ignored)} ·{' '}
@@ -364,7 +395,7 @@ function ListBody({
               <h2 id="list-g1" className="text-base font-semibold">
                 {C.groupKnownFit} <span className="text-sm font-normal text-ink-sub">{C.groupCount(known.length)}</span>
               </h2>
-              {known.length <= 2 && <RelaxPanel result={result} fields={fields} knownFit={known.length} />}
+              {known.length <= 2 && <RelaxPanel result={result} fields={fields} money={money} data={data} knownFit={known.length} onApplied={() => setRelaxed(true)} />}
               {known.length > 0 && <CardList items={known} more={q.more1} onMore={() => setQ({ more1: q.more1 + 1 })} render={card} testId="list-known" />}
             </section>
             {unknown.length > 0 && (
@@ -398,7 +429,7 @@ function ListBody({
           {notice}
         </p>
       )}
-      <CheckCart rows={rows} items={result.items} />
+      <CheckCart items={result.items} />
     </section>
   );
 }

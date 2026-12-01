@@ -10,7 +10,7 @@ import { installFetch } from '../../helpers/smokeHarness';
 
 export function seed(preset: string | null, edit?: (p: IntakeProfile) => IntakeProfile): void {
   clearAllState();
-  useAnalysisStore.setState({ profile: null, profileHistory: [], purpose: 'unset', pathTouchedByUser: false, conditionProfile: null });
+  useAnalysisStore.setState({ profile: null, profileHistory: [], purpose: 'unset', pathTouchedByUser: false, conditionProfile: null, checkCart: [] });
   if (!preset) return;
   const { profile, sections } = intakePresetProfile(preset);
   useAnalysisStore.setState({ ...sections, profile: edit ? edit(profile) : profile, conditionProfile: null });

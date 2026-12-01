@@ -9,6 +9,8 @@ import { LINKABLE_KEYS, SHORT_KEYS, conditionLinkUrl, readConditionLink } from '
 import { acceptAiField } from '../../src/domain/conditionEntry';
 import { toFormSchema } from '../../src/domain/conditionForm';
 import { fieldsToEntries } from '../../src/mcp/tools';
+import { sanitizeCheckCart } from '../../src/domain/checkCart';
+import { LIST_QUERY_KEYS, listQueryString, parseListQuery } from '../../src/app/listup/listView';
 
 const RAW_MONEY = /(Man|_won|_krw|amount|salary|exact)$/i;
 const MONEY_LIKE = /cash|income|sell_band|totalAssets|disposable|deposit|loan|Man$/i;
@@ -53,5 +55,21 @@ describe('A02 조건 링크·연결 코드·MCP에 돈 없음(구간도)', () =>
     const r = fieldsToEntries({ 'funding.totalAssetsMan': { value: 80000, basis: 'said' }, cash_band: { value: 'c4', basis: 'said' }, income_band: { value: 'i4', basis: 'said' }, 'listing.use': { value: 'live', basis: 'said' } } as never);
     expect(Object.keys(r.entries)).toEqual(['listing.use']);
     expect(r.dropped.map((d) => d.key).sort()).toEqual(['cash_band', 'funding.totalAssetsMan', 'income_band']);
+  });
+});
+
+describe('A05-2 `/list` 확인 담기·주소 쿼리에 돈 없음', () => {
+  it('확인 담기 저장(checkCart)은 단지·평형·시각만 — 돈 칸은 정리에서 버린다', () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    const cart = sanitizeCheckCart([{ cx_id: 'kapt:A1', url_id: 'kapt-A1', name: '가', areas: ['30'], added_at: at, cash_band: 'c4', cashMan: 40000, budgetMan: 90000 }]);
+    expect(Object.keys(cart[0]!).sort()).toEqual(['added_at', 'areas', 'cx_id', 'name', 'url_id']);
+    for (const k of Object.keys(cart[0]!)) expect(k).not.toMatch(MONEY_LIKE);
+  });
+  it('리스트 주소 쿼리는 보기 설정 키뿐(돈·구간 키 없음), 쓸 때도 그 키만', () => {
+    for (const k of LIST_QUERY_KEYS) expect(k).not.toMatch(MONEY_LIKE);
+    const q = parseListQuery(new URLSearchParams('type=apt&by=price_margin&cash_band=c4&income_band=i4&budget=90000&on=redevelopment'));
+    const s = listQueryString(q);
+    expect(s).toBe('?type=apt&by=price_margin&on=redevelopment');
+    expect(s).not.toMatch(/cash|income|budget|sell|loan/);
   });
 });

@@ -26,7 +26,7 @@ const v14 = (use?: string) => ({
 describe('P53 persist v15', () => {
   beforeEach(() => useAnalysisStore.getState().reset());
 
-  it('버전 17(A02 — 목적 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(17));
+  it('버전 18(A05-2 — 목적 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
 
   it('v14 → v15: 목적 unset, 활용 방식이 기본값(실거주)·없음이면 pathTouchedByUser false, 다르면 true', () => {
     expect(migrateAnalysisState(v14('live'), 14)).toMatchObject({ purpose: 'unset', pathTouchedByUser: false });

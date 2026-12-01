@@ -5,7 +5,10 @@
  */
 import { formatEokApprox } from '../../lib/money';
 import { formatRange } from '../../lib/estimateView';
-import type { CondResult, ExcludeCode, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
+import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
+import { priceBasis } from '../../engine/listup/priceBasis';
+import type { MasterRow } from '../../data/complexMaster';
+import type { AreaRange } from '../../domain/intakeStored';
 import type { ListTab } from './defaultTab';
 import { LIST_COPY as C } from './listCopy';
 import { josa } from '../../lib/josa';
@@ -138,6 +141,63 @@ export function condDetail(c: CondResult, def: ListupConditionDef | undefined): 
       return c.value === 'notice' ? '계획 사업 구역 안(고시 있음)' : c.value === 'none' ? '고시를 모은 동인데 해당 사업 없음' : C.gosiNotCovered;
     case 'fee_level':
       return `${def?.label ?? c.id}(기준 미정)`;
+  }
+}
+
+// ── H 빠진 단지 이유 문장 ──
+/** 빠진 이유 칩 이름 */
+export const EXCLUDE_NAME: Record<ExcludeCode, string> = {
+  PRICE: '예산 초과',
+  REG: '토지거래허가',
+  NO_AREA: '평형 없음',
+  TYPE: '매물 유형',
+  MUST: '꼭 필요한 조건',
+  COMMUTE: '통근 시간',
+};
+
+/**
+ * 이유 한 줄. 가격은 엔진 가격 기준 함수(priceBasis — 같은 평형대 기준)를 다시 불러 값만 읽는다(새 계산 없음):
+ * 추정이면 80% 하한, 실거래면 중앙값을 예산 상한과 견준다(엔진 PRICE 규칙 그대로).
+ */
+export function excludeSentence(
+  r: ExcludeReason,
+  ctx: { row: MasterRow | undefined; money: ListupMoney | null; area: AreaRange | null; today: string; mustLabel: (factId: string) => string | null },
+): string {
+  switch (r.code) {
+    case 'PRICE': {
+      const rows = r.fact_ids
+        .map((id) => /^(?:price\.est|trade)\.([^.]+)\./.exec(id)?.[1])
+        .filter((a): a is string => !!a)
+        .map((a) => (ctx.row ? priceBasis(ctx.row, a, ctx.today) : null))
+        .filter((b): b is Extract<PriceBasis, { kind: 'estimate' | 'trades' }> => !!b && b.kind !== 'unknown')
+        .map((b) => ({ b, v: b.kind === 'estimate' ? b.low80 : b.median }))
+        .sort((x, y) => x.v - y.v);
+      const cheap = rows[0];
+      const high = ctx.money ? formatEokApprox(ctx.money.highMan) : C.unknownMark;
+      if (!cheap) return `가격 기준이 예산 상한 ${high}보다 커요`;
+      return cheap.b.kind === 'estimate'
+        ? `시세 추정 하한 ${formatEokApprox(cheap.v)}이 예산 상한 ${high}보다 커요`
+        : `최근 실거래 중앙값 ${formatEokApprox(cheap.v)}이 예산 상한 ${high}보다 커요`;
+    }
+    case 'REG':
+      return "토지거래허가구역이라 '나중 입주·임대' 목적으로는 살 수 없어요";
+    case 'NO_AREA':
+      return ctx.area ? `고른 평형(${ctx.area.min}~${ctx.area.max ?? ''}㎡)이 이 단지에 없어요` : '고른 평형이 이 단지에 없어요';
+    case 'TYPE':
+      return '고른 매물 유형이 아니에요';
+    case 'MUST': {
+      const label = /'([^']+)'/.exec(r.detail)?.[1] ?? ctx.mustLabel(r.fact_ids[0] ?? '') ?? '';
+      const f = r.fact_ids[0];
+      const v =
+        f === 'complex.households' && ctx.row?.households != null
+          ? `${ctx.row.households.toLocaleString('ko-KR')}세대`
+          : f === 'transit.station.dist_m' && ctx.row?.summary.station
+            ? `직선거리 ${ctx.row.summary.station.dist_m.toLocaleString('ko-KR')}m`
+            : null;
+      return `꼭 필요한 조건 '${label}'${josa(label, '을/를')} 못 맞춰요${v ? `(${v})` : ''}`;
+    }
+    case 'COMMUTE':
+      return r.detail;
   }
 }
 

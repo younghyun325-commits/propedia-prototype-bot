@@ -7555,6 +7555,97 @@ async function main(): Promise<void> {
       for (const r of rows) console.log(`[A01] ${r.path} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
     }
 
+    // A05 `/list` 리스트 화면: 프리셋 N1c~N4c(모든 칸 확인됨 — 앱 저장 함수로 만든 저장값) × 아파트·오피스텔 탭 × 기본·빠진 단지 보기 × 360·390·1280
+    // + 빈 상태 + 담기 시트. 준비 표시(list-ready)·가로 넘침(360·390은 기기 폭)·하단 탭 44px·번호/점수 말·"도보" 말. → docs/review/LIST_A05.md · 대표 캡처 docs/screens/a05/
+    if (runs('a05') && DASHBOARD) {
+      type Row = { scene: string; width: number; problems: string[]; info: string; shot: string | null };
+      const rows: Row[] = [];
+      const WIDTHS: [number, number, boolean][] = [
+        [360, 780, true],
+        [390, 844, true],
+        [1280, 900, false],
+      ];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      const SHOTS = new Set(['N2c-apt-list-390', 'N2c-apt-list-1280', 'N3c-officetel-list-390', 'N4c-apt-excluded-390', 'cart-sheet-390', 'empty-390']);
+      type Scene = { name: string; preset: string | null; path: string; after?: 'cart' };
+      const scenes: Scene[] = [{ name: 'empty', preset: null, path: '/list' }];
+      for (const p of ['N1c', 'N2c', 'N3c', 'N4c'])
+        for (const t of ['apt', 'officetel'])
+          for (const v of ['list', 'excluded']) scenes.push({ name: `${p}-${t}-${v}`, preset: p, path: `/list?type=${t}${v === 'excluded' ? '&view=excluded' : ''}` });
+      scenes.push({ name: 'cart-sheet', preset: 'N2c', path: '/list', after: 'cart' });
+      const MEASURE = (mobile: boolean) => `(() => {
+        const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+        const out = [];
+        for (const e of document.querySelectorAll('body *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.right > iw + 1 || r.left < -1) out.push((e.getAttribute('data-testid') || e.tagName.toLowerCase()) + ' ' + Math.round(Math.max(r.right - iw, -r.left)) + 'px');
+        }
+        const tabs = [...document.querySelectorAll('[data-testid="home-tabs"] a')].map((a) => Math.round(a.getBoundingClientRect().height));
+        const text = document.querySelector('[data-testid="home-main"]')?.innerText ?? '';
+        return { iw, sw, out: out.slice(0, 3), tabs, cards: document.querySelectorAll('[data-testid="complex-card"]').length, excluded: document.querySelectorAll('[data-testid="excluded-row"]').length, bad: (text.match(/도보|걸어서|분 거리|점수|순위|\\d+위|추천|NaN|undefined/g) ?? []).slice(0, 3) };
+      })()`;
+      for (const [w, h, mobile] of WIDTHS)
+        for (const sc of scenes) {
+          if (sc.after === 'cart' && w !== 390) continue;
+          await step(`A05 ${sc.name} ${w}`, async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            const stored = sc.preset ? intakePersistedJson(sc.preset) : persistedJson('baseline');
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))}); return true; })()`,
+            );
+            await s('Page.navigate', { url: `${origin}${sc.path}` });
+            const t1 = Date.now();
+            while (!(await has('[data-testid="list-ready"]')) && Date.now() - t1 < 30_000) await sleep(250);
+            const ready = await has('[data-testid="list-ready"]');
+            await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+            if (sc.after === 'cart') {
+              await evalJs(`(() => { const b = [...document.querySelectorAll('[data-testid="card-check"]')].slice(0, 3); for (const x of b) x.click(); return true; })()`);
+              await sleep(300);
+              await evalJs(`document.querySelector('[data-testid="cart-open"]')?.click(); true`);
+            }
+            await sleep(600);
+            const m = await evalJs<{ iw: number; sw: number; out: string[]; tabs: number[]; cards: number; excluded: number; bad: string[] }>(MEASURE(mobile));
+            const problems: string[] = [];
+            if (!ready) problems.push('준비 표시 없음(list-ready)');
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px(${m.out.join(', ') || '요소 못 찾음'})`);
+            if (m.tabs.some((t) => t < 44)) problems.push(`하단 탭 높이 44px 미만(${m.tabs.join('·')})`);
+            if (m.bad.length) problems.push(`쓰면 안 되는 말·값(${m.bad.join(', ')})`);
+            if (sc.after === 'cart' && !(await has('[role="dialog"][data-testid="cart-sheet"]'))) problems.push('담기 시트가 안 열림');
+            const key = `${sc.name}-${w}`;
+            let shot: string | null = null;
+            if (SHOTS.has(key)) {
+              shot = shotPathFor(ROOT, `a05/${key}.png`, capture);
+              if (shot) {
+                const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+                fs.mkdirSync(path.dirname(shot), { recursive: true });
+                fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+              }
+            }
+            rows.push({ scene: sc.name, width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px · 카드 ${m.cards} · 빠진 줄 ${m.excluded}`, shot: shot ? path.relative(ROOT, shot).split(path.sep).join('/') : null });
+          });
+        }
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# A05 `/list` 리스트 화면 — 프리셋 장면',
+        '',
+        '`npm run build:review && REVIEW_ONLY=a05 npm run review:screens`(전체 검사에 포함). 프리셋 N1c~N4c는 모든 칸 확인됨 판(scripts/review/intakePreset — 앱 store 저장 함수로 만든 값), 빈 상태는 프로필 없음.',
+        '360·390은 `mobile: true` 흉내(기준 기기 폭), 1280은 데스크톱. 검사: 준비 표시·가로 넘침·하단 탭 44px·쓰면 안 되는 말(도보·걸어서·점수·순위·추천·NaN·undefined).',
+        '',
+        '| 장면 | 폭 | 결과 | 잰 값 | 캡처 |',
+        '|---|---|---|---|---|',
+        ...rows.map((r) => `| ${r.scene} | ${r.width} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} | ${r.info} | ${r.shot ?? ''} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'LIST_A05.md'), md, mode);
+      tally.add('LIST_A05.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[A05] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+
     if (runs('p632b') && DASHBOARD) {
       type Row = { file: string; note: string; problems: string[]; info: string };
       const rows: Row[] = [];
