@@ -5,6 +5,7 @@ import { CONSENT_TEXTS, consentTextHash } from '../../src/engine/check/consentHa
 import { CHECK_TEXTS } from '../../src/engine/check/questions';
 import { TOGGLE_IDS } from '../../src/engine/check/toggles';
 import { addUser, fakeDeps, fakeState, req, type FakeState } from './fakeDb';
+import { cxScriptHash, type ScriptHashFields } from '../../src/shared/scriptHashInput';
 
 const H = (c: string) => c.repeat(64);
 const payload = (over: Record<string, unknown> = {}) => ({
@@ -31,7 +32,17 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const create = (body: unknown, token = 'tok', deps = fakeDeps(s)) => handleServerRoute(req('/api/check/create', { token, body }), 'check-create', deps);
+/** P1-1(D368): 단지마다 해시 칸이 다 있으면 서버가 다시 계산하는 값으로 채운다(해시 불일치는 tests/a13/p1-script-hash가 따로 봄) */
+async function withServerHashes(body: unknown): Promise<unknown> {
+  const p = (body as { payload?: Record<string, unknown> } | null)?.payload;
+  if (!p || !Array.isArray(p.cx_ids) || !p.script_hash || typeof p.script_hash !== 'object') return body;
+  const keys = Object.keys(p.script_hash as object).sort();
+  const ids = [...(p.cx_ids as string[])].sort();
+  if (keys.join('|') !== ids.join('|')) return body;
+  const script_hash = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await cxScriptHash(p as unknown as ScriptHashFields, id)])));
+  return { ...(body as object), payload: { ...p, script_hash } };
+}
+const create = async (body: unknown, token = 'tok', deps = fakeDeps(s)) => handleServerRoute(req('/api/check/create', { token, body: await withServerHashes(body) }), 'check-create', deps);
 
 describe('POST /api/check/create', () => {
   it('정상: 201 {id,status}만, 동의→요청(is_test)→항목 순 저장, 감사 기록은 id만', async () => {

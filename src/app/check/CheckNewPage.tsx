@@ -19,13 +19,13 @@ import { dongNameOf } from '../../domain/dongNames';
 import type { MasterRow } from '../../data/complexMaster';
 import { applyOff, buildQuestions, CHECK_TEXTS, isLockedQuestion, questionDef, type CheckQuestion, type QuestionId } from '../../engine/check/questions';
 import { normalizeToggles, sentenceOf, TOGGLES, type ToggleId, type Toggles } from '../../engine/check/toggles';
-import { buildCheckScript, scriptHash, type CheckScript } from '../../engine/check/script';
+import { buildCheckScript, type CheckScript } from '../../engine/check/script';
 import { selectForCheck, type SelectedBroker } from '../../engine/brokers/selectForCheck';
 import { bandName } from '../../engine/shared/bandNames';
 import { APP_PATHS, PAGE_TITLES } from '../copy';
 import { masterLoader } from '../listup/loadListupData';
 import { confirmCounts, useListupMoney } from '../listup/useListup';
-import { buildPayload } from './buildPayload';
+import { buildPayload, payloadScriptHashes } from './buildPayload';
 import { serverSubmitOn, submitCheck, submitErrorText } from './submitCheck';
 import { CHECK_COPY as C } from './checkCopy';
 
@@ -82,7 +82,10 @@ function useScripts(items: readonly CheckCartItem[], profile: ReturnType<typeof 
   const [hashes, setHashes] = useState<{ key: Map<string, CheckScript>; map: Map<string, string> } | null>(null);
   useEffect(() => {
     let alive = true;
-    void Promise.all([...scripts].map(async ([id, s]) => [id, await scriptHash(s)] as const)).then((xs) => alive && setHashes({ key: scripts, map: new Map(xs) }));
+    // P1-1(D368): 단지 대본 해시는 보낼 값 칸으로(서버가 같은 함수로 다시 계산) — 대본 글은 같은 입력에서 만든 것
+    void payloadScriptHashes({ items: items.map((it) => ({ cxId: it.cx_id, area: it.areas[0] ?? null })), profile, budgetMan, toggles, questions, scriptVersion: CHECK_TEXTS.script.version }).then(
+      (map) => alive && setHashes({ key: scripts, map }),
+    );
     return () => {
       alive = false;
     };

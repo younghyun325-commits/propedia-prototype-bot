@@ -8,12 +8,12 @@ import { healthBody } from '../src/server/health';
 import { CONSENT_TEXTS, consentTextHash } from '../src/engine/check/consentHash';
 import { CHECK_TEXTS } from '../src/engine/check/questions';
 import { TOGGLE_IDS } from '../src/engine/check/toggles';
+import { cxScriptHash } from '../src/shared/scriptHashInput';
 import { emptyResult, seoulIso } from '../src/engine/calls/resultSchema';
 import { PUBLIC_RESULT_FIELDS, pickPublicResult, toReportModel } from '../src/features/report/serverModel';
 import { addUser, fakeDeps, fakeState, req } from '../tests/a08/fakeDb';
 
 const NOW = new Date('2026-12-02T05:00:00Z'); // 서울 수요일 14:00
-const H = (c: string) => c.repeat(64);
 
 export async function smokeServer(): Promise<{ step: string; ok: boolean }[]> {
   const out: { step: string; ok: boolean }[] = [];
@@ -39,9 +39,12 @@ export async function smokeServer(): Promise<{ step: string; ok: boolean }[]> {
     toggles: Object.fromEntries(TOGGLE_IDS.map((k) => [k, false])),
     questions: ['listing_exists'],
     script_version: CHECK_TEXTS.script.version,
-    script_hash: { 'kapt:A1': H('a') },
+    script_hash: { 'kapt:A1': '' },
     contact: null,
   };
+  // P1-1(D368): 단지 대본 해시는 서버가 다시 계산하는 값과 같아야 한다
+  const approvedHash = await cxScriptHash(payload as unknown as Parameters<typeof cxScriptHash>[0], 'kapt:A1');
+  payload.script_hash['kapt:A1'] = approvedHash;
   const consent = { text_version: CONSENT_TEXTS.text_version, text_hash: await consentTextHash(), items: ['server_store', 'call_proxy'] };
   const c = await call('/api/check/create', 'check-create', 'user', { payload, consent });
   const created = (await c.json()) as { id: string };
@@ -60,7 +63,7 @@ export async function smokeServer(): Promise<{ step: string; ok: boolean }[]> {
   // 4 운영자 수동 결과 — 두 사무소 모두 응답 없음(통화 3회 미만이지만 사무소 둘 다 끝)
   const itemId = s.items[0]!.id;
   const miss = (broker: string) =>
-    call('/api/ops/call-result', 'ops-call-result', 'op', { item_id: itemId, broker_id: broker, script_hash: H('a'), result: { ...emptyResult({ area_band: '30', called_at: seoulIso(NOW) }), outcome: 'no_answer' } });
+    call('/api/ops/call-result', 'ops-call-result', 'op', { item_id: itemId, broker_id: broker, script_hash: approvedHash, result: { ...emptyResult({ area_band: '30', called_at: seoulIso(NOW) }), outcome: 'no_answer' } });
   const r1 = await miss('b1');
   const r2 = await miss('b2');
   const last = (await r2.json()) as { item_status: string; request_status: string };

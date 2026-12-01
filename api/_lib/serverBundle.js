@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: c63ae6b125df55cf44cd0578a90ed82919b1a94bbc71734e1c733883791b304f
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
+// inputs-sha256: 2d9c385ff230904d836952c0d4a50ee6a106c58acdfd22bb8009998e08b82776
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -349,46 +349,38 @@ async function handleMe(req, deps) {
   }
 }
 
-// src/engine/check/payloadSchema.ts
-import { z } from "zod";
+// src/lib/callScript.ts
+function speakBandLabel(label) {
+  return speakable(label);
+}
+function speakName(name) {
+  return speakable(name.replace(/[(（]\s*/g, " ").replace(/\s*[)）]/g, " ").replace(/\//g, " "));
+}
+function speakable(text) {
+  return text.replace(/\s*[(（][^()（）]*[)）]/g, "").replace(/[()（）]/g, " ").replace(/\s*[~～]\s*/g, "에서 ").replace(/\s*→\s*/g, " 그다음 ").replace(/\s*\/\s*/g, " 또는 ").replace(/㎡/g, "제곱미터").replace(/(\S)\+(?=\s|$|[.,?!])/g, "$1 이상").replace(/\+/g, " 더하기 ").replace(/[ \t]+/g, " ").replace(/ ([.,?!])/g, "$1").trim();
+}
+function splitQuestions(text) {
+  const t = text.trim();
+  if (!t) return [];
+  const parts = t.match(/[^?？]+[?？]/g) ?? [];
+  const rest = t.slice(parts.join("").length).trim();
+  const out = parts.map((p) => p.trim()).filter(Boolean);
+  if (rest) out.push(rest);
+  return out.length ? out : [t];
+}
 
-// src/domain/checkQuestionIds.ts
-var QUESTION_IDS = ["listing_exists", "asking_price", "floor", "move_in_date", "tenant", "move_in_ready"];
-
-// src/store/contacts.ts
-var DEFAULT_SPEAK = {
-  complex: true,
-  use: true,
-  moveIn: true,
-  budget: true,
-  loan: true,
-  income: false,
-  assets: false,
-  loanProducts: false,
-  deposit: false
+// src/engine/shared/bandNames.ts
+var BAND_NAME = {
+  "10": "10평대",
+  "20": "20평대",
+  "30": "30평대",
+  "40p": "40평대 이상",
+  O1: "전용 25㎡ 미만",
+  O2: "전용 25~40㎡",
+  O3: "전용 40~60㎡",
+  O4: "전용 60㎡ 이상"
 };
-
-// src/engine/check/toggles.ts
-var TOGGLE_IDS = ["budget", "move_in", "use", "homes", "income", "assets", "loan_product", "deposit"];
-var LOCKED_SPEAK_KEYS = Object.keys(DEFAULT_SPEAK).filter((k) => !DEFAULT_SPEAK[k] && k !== "complex");
-
-// src/engine/check/payloadSchema.ts
-var AREA_BAND = z.enum(["10", "20", "30", "40p", "O1", "O2", "O3", "O4"]);
-var HASH = z.string().regex(/^[0-9a-f]{64}$/);
-var CheckPayloadSchema = z.strictObject({
-  cx_ids: z.array(z.string().min(1)).min(1).max(5),
-  area_band: z.record(z.string(), AREA_BAND.nullable()),
-  budget_band: z.string().regex(/^\d{1,3}$/).nullable(),
-  move_in_by: z.union([z.string().regex(/^\d{4}-\d{2}$/), z.literal("any")]).nullable(),
-  use: z.enum(["live", "later", "rent"]).nullable(),
-  homes_band: z.enum(["0", "1", "2+"]).nullable(),
-  toggles: z.strictObject(Object.fromEntries(TOGGLE_IDS.map((k) => [k, z.boolean()]))),
-  questions: z.array(z.enum(QUESTION_IDS)).min(1),
-  script_version: z.string().min(1),
-  script_hash: z.record(z.string(), HASH),
-  /** 로그인 방식이 정해지기 전에는 늘 null(A08 뒤 채움) */
-  contact: z.null()
-});
+var bandName = (band) => BAND_NAME[band] ?? band;
 
 // src/data/check/checkTexts.json
 var checkTexts_default = {
@@ -941,6 +933,96 @@ var COMMUTE_HUBS_STATUS = intakeData_default.hubs.status;
 
 // src/engine/check/questions.ts
 var CHECK_TEXTS = checkTexts_default;
+var questionDef = (id) => CHECK_TEXTS.questions.find((q) => q.id === id);
+
+// src/store/contacts.ts
+var DEFAULT_SPEAK = {
+  complex: true,
+  use: true,
+  moveIn: true,
+  budget: true,
+  loan: true,
+  income: false,
+  assets: false,
+  loanProducts: false,
+  deposit: false
+};
+
+// src/engine/check/toggles.ts
+var TOGGLE_IDS = ["budget", "move_in", "use", "homes", "income", "assets", "loan_product", "deposit"];
+var TOGGLES = [
+  { id: "budget", label: "예산 구간(1억 단위)", speakKey: "budget", defaultOn: false, locked: false },
+  { id: "move_in", label: "입주 시기", speakKey: "moveIn", defaultOn: true, locked: false },
+  { id: "use", label: "실거주 여부", speakKey: "use", defaultOn: true, locked: false },
+  { id: "homes", label: "주택 수 구간", speakKey: null, defaultOn: false, locked: false },
+  { id: "income", label: "소득", speakKey: "income", defaultOn: false, locked: true },
+  { id: "assets", label: "자산(현금 원래 금액)", speakKey: "assets", defaultOn: false, locked: true },
+  { id: "loan_product", label: "대출 상품", speakKey: "loanProducts", defaultOn: false, locked: true },
+  { id: "deposit", label: "보증금", speakKey: "deposit", defaultOn: false, locked: true }
+];
+var LOCKED_SPEAK_KEYS = Object.keys(DEFAULT_SPEAK).filter((k) => !DEFAULT_SPEAK[k] && k !== "complex");
+var budgetBandOf = (budgetMan) => typeof budgetMan === "number" && Number.isFinite(budgetMan) && budgetMan >= 0 ? Math.floor(budgetMan / 1e4) : null;
+var USE_TEXT = {
+  live: "직접 살 집을 찾고 있어요.",
+  later: "나중에 들어가 살 집을 찾고 있어요.",
+  rent: "세를 놓을 집을 찾고 있어요."
+};
+var HOMES_TEXT = {
+  none: "지금 집은 없어요.",
+  one_sell: "지금 집이 한 채 있어요.",
+  one_keep: "지금 집이 한 채 있어요.",
+  two_plus: "지금 집이 두 채 이상 있어요."
+};
+function toggleLines(profile, toggles, budgetMan) {
+  return TOGGLES.map((t) => {
+    if (t.locked) return { id: t.id, text: null, why: "locked" };
+    const sentence = sentenceOf(t.id, profile, budgetMan);
+    if (!toggles[t.id]) return { id: t.id, text: null, why: "off" };
+    if (!sentence) return { id: t.id, text: null, why: "unconfirmed" };
+    return { id: t.id, text: speakable(sentence), why: null };
+  });
+}
+function sentenceOf(id, profile, budgetMan) {
+  switch (id) {
+    case "budget": {
+      const b = budgetBandOf(budgetMan);
+      if (b === null) return null;
+      return b === 0 ? "예산은 1억 원 아래예요." : `예산은 ${b}억대예요.`;
+    }
+    case "move_in": {
+      const v = profile.move_in_by;
+      const m = v && /^(\d{4})-(\d{2})$/.exec(v);
+      return m ? `${m[1]}년 ${Number(m[2])}월쯤 입주를 생각해요.` : null;
+    }
+    case "use":
+      return profile.use ? USE_TEXT[profile.use] : null;
+    case "homes":
+      return profile.homes ? HOMES_TEXT[profile.homes] : null;
+    default:
+      return null;
+  }
+}
+
+// src/engine/check/script.ts
+var ask = (t) => /[?？]$/.test(t.trim()) ? t.trim() : `${t.trim().replace(/[.。]$/, "")}?`;
+function buildCheckScript(input) {
+  const T = CHECK_TEXTS.script;
+  const lines = [];
+  const push = (part, text) => {
+    const t = part === "opening" ? text.trim() : speakable(text);
+    if (t) lines.push({ part, text: t });
+  };
+  push("opening", T.opening.human);
+  const place = `${speakName(input.cxName)}${input.areaBand ? ` ${speakBandLabel(bandName(input.areaBand))}` : ""}`;
+  push("place", (input.areaBand ? T.place : T.place_no_band).replace("{place}", place));
+  for (const l of toggleLines(input.profile, input.toggles, input.budgetMan)) if (l.text) push("conditions", l.text);
+  if (input.questions.length) {
+    push("questions", T.lead_questions);
+    for (const q of input.questions) for (const one of splitQuestions(speakable(questionDef(q.id).script))) push("questions", ask(one));
+  }
+  push("closing", T.closing);
+  return { version: T.version, lines };
+}
 
 // src/engine/check/consentHash.ts
 var CONSENT_TEXTS = checkTexts_default.consent;
@@ -967,6 +1049,55 @@ function canonicalJson(v) {
   }
   return JSON.stringify(v);
 }
+
+// src/shared/scriptHashInput.ts
+var SCRIPT_HASH_INPUT_VERSION = 1;
+var HOMES_FROM_BAND = { "0": "none", "1": "one_keep", "2+": "two_plus" };
+function profileFromFields(f) {
+  const p = {};
+  if (f.use) p.use = f.use;
+  if (f.move_in_by) p.move_in_by = f.move_in_by;
+  if (f.homes_band) p.homes = HOMES_FROM_BAND[f.homes_band];
+  return p;
+}
+var budgetManFromBand = (band) => band === null ? null : Number(band) * 1e4;
+function scriptHashInput(f, cxId) {
+  const areaBand = f.area_band[cxId] ?? null;
+  const s = buildCheckScript({
+    cxName: "",
+    areaBand,
+    profile: profileFromFields(f),
+    toggles: f.toggles,
+    budgetMan: budgetManFromBand(f.budget_band),
+    questions: f.questions.map((id) => ({ id, auto: false }))
+  });
+  return canonicalJson({ v: SCRIPT_HASH_INPUT_VERSION, version: f.script_version, cx_id: cxId, area_band: areaBand, lines: s.lines.filter((l) => l.part !== "place").map((l) => l.text) });
+}
+var cxScriptHash = (f, cxId) => sha256Hex(scriptHashInput(f, cxId));
+
+// src/engine/check/payloadSchema.ts
+import { z } from "zod";
+
+// src/domain/checkQuestionIds.ts
+var QUESTION_IDS = ["listing_exists", "asking_price", "floor", "move_in_date", "tenant", "move_in_ready"];
+
+// src/engine/check/payloadSchema.ts
+var AREA_BAND = z.enum(["10", "20", "30", "40p", "O1", "O2", "O3", "O4"]);
+var HASH = z.string().regex(/^[0-9a-f]{64}$/);
+var CheckPayloadSchema = z.strictObject({
+  cx_ids: z.array(z.string().min(1)).min(1).max(5),
+  area_band: z.record(z.string(), AREA_BAND.nullable()),
+  budget_band: z.string().regex(/^\d{1,3}$/).nullable(),
+  move_in_by: z.union([z.string().regex(/^\d{4}-\d{2}$/), z.literal("any")]).nullable(),
+  use: z.enum(["live", "later", "rent"]).nullable(),
+  homes_band: z.enum(["0", "1", "2+"]).nullable(),
+  toggles: z.strictObject(Object.fromEntries(TOGGLE_IDS.map((k) => [k, z.boolean()]))),
+  questions: z.array(z.enum(QUESTION_IDS)).min(1),
+  script_version: z.string().min(1),
+  script_hash: z.record(z.string(), HASH),
+  /** 로그인 방식이 정해지기 전에는 늘 null(A08 뒤 채움) */
+  contact: z.null()
+});
 
 // src/server/generated/approved-scripts.json
 var approved_scripts_default = [
@@ -1018,6 +1149,7 @@ async function handleCheckCreate(req, deps) {
   if (payload.cx_ids.length < 1 || payload.cx_ids.length > CREATE_LIMITS.maxItems || new Set(payload.cx_ids).size !== payload.cx_ids.length) return fail(400, "BAD_PAYLOAD", { fields: ["cx_ids"] });
   if (payload.cx_ids.some((id) => !payload.script_hash[id]) || Object.keys(payload.script_hash).some((id) => !payload.cx_ids.includes(id))) return fail(400, "BAD_PAYLOAD", { fields: ["script_hash"] });
   if (Object.keys(payload.area_band).some((id) => !payload.cx_ids.includes(id))) return fail(400, "BAD_PAYLOAD", { fields: ["area_band"] });
+  for (const id of payload.cx_ids) if (await cxScriptHash(payload, id) !== payload.script_hash[id]) return fail(409, "SCRIPT_MISMATCH");
   const now = deps.now();
   const payloadHash = await sha256Hex(canonicalJson(payload));
   const dup = await db.findRequestByHash(user.id, payloadHash, new Date(now.getTime() - CREATE_LIMITS.dedupeMinutes * 6e4).toISOString());
@@ -1375,20 +1507,6 @@ function itemProgress(records, selected, optOut = /* @__PURE__ */ new Set()) {
 
 // src/engine/calls/resultSchema.ts
 import { z as z2 } from "zod";
-
-// src/engine/shared/bandNames.ts
-var BAND_NAME = {
-  "10": "10평대",
-  "20": "20평대",
-  "30": "30평대",
-  "40p": "40평대 이상",
-  O1: "전용 25㎡ 미만",
-  O2: "전용 25~40㎡",
-  O3: "전용 40~60㎡",
-  O4: "전용 60㎡ 이상"
-};
-
-// src/engine/calls/resultSchema.ts
 var OUTCOMES = ["answered", "no_answer", "busy", "refused", "wrong_number", "opt_out", "callback"];
 var LISTING_COUNT_BANDS = ["1", "2-3", "4+"];
 var FLOOR_BANDS = ["low", "mid", "high"];
@@ -1843,7 +1961,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "c63ae6b125df" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "2d9c385ff230" : "dev";
 function healthBody(env) {
   return {
     ok: true,

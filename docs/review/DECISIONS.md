@@ -3193,3 +3193,16 @@ Supabase 서버가 카카오 기본 scope(이메일 포함)를 더하는지는 �
 **내용**: `{ ok, serverEnabled, provider, bundleVersion }` — provider는 `fake | toss | blocked` 이름만, serverEnabled는 SERVER_ENABLED + Supabase 두 값이 있는지(값·길이 없음). bundleVersion = 서버 묶음 원본 해시 앞 12자리(`build:server`가 MCP 묶음처럼 두 번 묶어 define).
 첫 로그인 안내는 이 저장소 개발 포트 **5183**(D270)으로 적었다(지시의 5173은 원본 포트). `smoke:server`는 verify에 넣지 않고 따로(네트워크 없음, 시험 tests/a10/a13p가 같은 흐름을 돌림).
 **되돌리는 법**: api/health.ts 지우기.
+
+## D368 단지 대본 해시 = payload 칸으로 만든 입력(단지 id 사용), 서버가 다시 계산 (위임 결정, 2026-12-02)
+
+**내용**: D355·D325의 해시 대상(단지 이름이 든 대본 전문)을 바꾼다. 서버에는 단지 이름이 없어 전문으로는 다시 계산할 수 없으므로, 해시 입력 = `src/shared/scriptHashInput.ts scriptHashInput(payload, cx_id)`
+(payload의 평형대·예산 구간·입주 시기·활용·주택 수 구간·스위치·질문·대본 버전으로 다시 만든 대본 줄에서 단지·평형 줄을 뺀 것 + 단지 id + 평형대, canonical JSON). 화면(`/check/new`)·서버(`/api/check/create`)가 같은 함수를 쓰고
+다르면 409 `SCRIPT_MISMATCH`. 화면의 "대본 확인 번호"도 이 값. 틀 버전 승인 목록 검사(D364)는 그대로. 옛 테스트 요청(is_test)의 해시는 다시 만들지 않는다(운영 기록 비교는 저장된 값끼리라 영향 없음).
+**왜**: 사용자가 보낸 해시를 서버가 그대로 믿던 틈을 닫음(보수적), 대본 저장 형식은 그대로라 되돌리기 쉬움. 단지 이름은 단지 id와 1:1이라 승인 범위가 줄지 않음.
+**되돌리는 법**: checkCreate의 `cxScriptHash` 비교 줄을 지우고 CheckNewPage를 `scriptHash(script)`로.
+
+## D369 db:verify — DB 직접 접속 실패는 '수동 확인 필요', 마지막 마이그레이션 표만 없으면 '대기' (위임 결정, 2026-12-02)
+
+**내용**: 5번(RLS)은 `SUPABASE_DB_URL` 접속이 실패하면 실패 개수에 넣지 않고 "수동 확인 필요" + SQL Editor용 확인 쿼리(값 없음)를 보인다. 1번은 마지막 마이그레이션(0003 feedback) 표만 없으면 "대기"(all.sql을 다시 Run).
+6번(새) 테스터·운영자 행 개수만. **되돌리는 법**: scripts/db-verify.mjs `tableCheckState`·catch 줄.

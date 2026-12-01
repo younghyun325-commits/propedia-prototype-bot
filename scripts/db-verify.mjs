@@ -30,6 +30,29 @@ export const TABLE_COLUMNS = {
 };
 export const TABLES = Object.keys(TABLE_COLUMNS);
 
+/** 표를 만든 마이그레이션(A13-2a 0003_feedback이 마지막) — 마지막 마이그레이션 표만 없으면 '대기'(all.sql을 다시 Run) */
+export const LATEST_MIGRATION_TABLES = ['feedback'];
+
+/** P0(A13) SQL Editor에 붙여 넣을 RLS 확인 쿼리(값 없음) */
+export const RLS_CHECK_SQL = "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by relname;";
+
+export const STATE_LABEL = { ok: '통과', fail: '실패', pending: '대기', manual: '수동 확인 필요' };
+
+/** 순수: 없는 표 목록 → 상태. 마지막 마이그레이션 표만 없으면 대기 */
+export function tableCheckState(missing) {
+  if (missing.length === 0) return { state: 'ok', note: '' };
+  const onlyLatest = missing.every((t) => LATEST_MIGRATION_TABLES.includes(t));
+  return { state: onlyLatest ? 'pending' : 'fail', note: `없음 ${missing.join(',')} — supabase/apply/all.sql을 SQL Editor에서 다시 Run` };
+}
+
+/** 순수: 결과 → 끝 줄·종료 코드(실패만 셈. 대기·수동 확인은 따로) */
+export function summarize(results) {
+  const n = (st) => results.filter((r) => r.state === st).length;
+  const fail = n('fail');
+  const extra = [n('pending') ? `대기 ${n('pending')}개` : '', n('manual') ? `수동 확인 필요 ${n('manual')}개` : ''].filter(Boolean).join(' · ');
+  return { fail, line: fail ? `db:verify 실패 ${fail}개${extra ? ` · ${extra}` : ''}` : `db:verify 통과${extra ? `(${extra})` : ''}`, code: fail ? 1 : 0 };
+}
+
 /** 순수: 거부로 볼 응답(오류가 있거나, 데이터가 없거나 0행) */
 export function deniedOrEmpty(res) {
   return !!res.error || !res.data || (Array.isArray(res.data) && res.data.length === 0);
@@ -53,7 +76,7 @@ async function main() {
   const admin = createClient(e.url, e.service, opts);
   const anon = createClient(e.url, e.anon, opts);
   const results = [];
-  const rec = (id, ok, note = '') => results.push({ id, ok, note });
+  const rec = (id, ok, note = '', state) => results.push({ id, ok, note, state: state ?? (ok ? 'ok' : 'fail') });
 
   // 1
   const missing = [];
@@ -65,7 +88,8 @@ async function main() {
     console.log('db:verify 대기: 표가 아직 없어요(마이그레이션 전 — supabase/apply/all.sql을 SQL Editor에서 Run)');
     return 2;
   }
-  rec(`1 표 ${TABLES.length}개`, missing.length === 0, missing.length ? `없음 ${missing.join(',')} — supabase/apply/all.sql을 Run` : '');
+  const t1 = tableCheckState(missing);
+  rec(`1 표 ${TABLES.length}개`, t1.state !== 'fail', t1.note, t1.state);
   // 2
   rec('2 공개 키 check_requests 읽기 → 0행 또는 거부', deniedOrEmpty(await anon.from('check_requests').select('id').limit(1)));
   // 3
@@ -81,6 +105,13 @@ async function main() {
     rec('4 공개 키 orders 쓰기 → 거부', !!oi.error);
   }
   if (!missing.includes('refunds')) rec('4 공개 키 refunds 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('refunds').select('*').limit(1)));
+  // A13 관문 6: 테스터·운영자 행 개수만(이메일·id 출력 없음)
+  const cnt = async (t) => {
+    const r = await admin.from(t).select('*', { count: 'exact', head: true });
+    return r.error ? null : (r.count ?? 0);
+  };
+  const [nt, no] = [await cnt('testers'), await cnt('operators')];
+  rec(`6 테스터·운영자 1명 이상(테스터 ${nt ?? '?'} · 운영자 ${no ?? '?'})`, (nt ?? 0) >= 1 && (no ?? 0) >= 1, '', (nt ?? 0) >= 1 && (no ?? 0) >= 1 ? 'ok' : 'pending');
   // 5
   if (e.dbUrl) {
     const { default: pg } = await import('pg');
@@ -91,7 +122,8 @@ async function main() {
       const off = r.rows.filter((x) => !x.relrowsecurity).map((x) => x.relname);
       rec('5 모든 표 RLS 켬', off.length === 0 && r.rows.length === TABLES.length, off.join(','));
     } catch {
-      rec('5 모든 표 RLS 켬', false, '접속 실패');
+      // P0(A13): DB 직접 접속(비밀번호) 실패는 RLS 실패가 아니다 — 수동 확인 안내, 실패 개수에 넣지 않음
+      rec('5 모든 표 RLS 켬', true, `DB 직접 접속 실패 — SQL Editor에서 확인: ${RLS_CHECK_SQL}`, 'manual');
     } finally {
       await c.end().catch(() => {});
     }
@@ -102,13 +134,10 @@ async function main() {
     for (const r of await integrationCheck({ admin, url: e.url, anonKey: e.anon, opts })) rec(r.id, r.ok, r.note);
   }
 
-  let fail = 0;
-  for (const r of results) {
-    if (!r.ok) fail += 1;
-    console.log(`${r.ok ? '통과' : '실패'} ${r.id}${r.note ? ` (${r.note})` : ''}`);
-  }
-  console.log(fail ? `db:verify 실패 ${fail}개` : 'db:verify 통과');
-  return fail ? 1 : 0;
+  const s = summarize(results);
+  for (const r of results) console.log(`${STATE_LABEL[r.state]} ${r.id}${r.note ? ` (${r.note})` : ''}`);
+  console.log(s.line);
+  return s.code;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

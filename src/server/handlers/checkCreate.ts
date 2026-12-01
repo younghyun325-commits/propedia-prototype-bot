@@ -5,8 +5,10 @@
  *  → 대본 버전(409 SCRIPT_OUTDATED)·단지마다 대본 해시(400) → 같은 요청 10분 안(기존 id) → 시간당 5회(429 RATE_LIMITED)
  *  → consents → check_requests(is_test true 고정) → check_items, 한 단계라도 실패하면 앞 단계 지움(500) → audit_events(id만).
  * 응답은 `{ id, status }`만. 받은 값을 되돌려주지 않는다. 로그는 src/server/log.ts(값 가림).
- * 대본 해시는 서버가 대본을 다시 만들어 비교하지 않는다(단지 자료가 서버에 없음 — D355): 형식·단지마다 있음·대본 버전만 보고, 승인 해시로 저장해 발신 때 canPlaceCall이 비교한다.
+ * P1-1(A13, D368 — D355를 바꿈): 단지 대본 해시는 서버가 payload 칸(단지 id·평형대·스위치·질문·대본 버전)으로 다시 계산해 비교한다(src/shared/scriptHashInput, 화면과 같은 함수).
+ * 다르면 409 SCRIPT_MISMATCH. 같은 값을 승인 해시로 저장해 발신 때 canPlaceCall이 비교한다.
  */
+import { cxScriptHash } from '../../shared/scriptHashInput';
 import { CheckPayloadSchema } from '../../engine/check/payloadSchema';
 import { CHECK_TEXTS } from '../../engine/check/questions';
 import { canonicalJson, CONSENT_ENABLED_IDS, CONSENT_REQUIRED_IDS, CONSENT_TEXTS, consentTextHash, sha256Hex } from '../../engine/check/consentHash';
@@ -50,6 +52,8 @@ export async function handleCheckCreate(req: Request, deps: ServerDeps): Promise
   if (payload.cx_ids.length < 1 || payload.cx_ids.length > CREATE_LIMITS.maxItems || new Set(payload.cx_ids).size !== payload.cx_ids.length) return fail(400, 'BAD_PAYLOAD', { fields: ['cx_ids'] });
   if (payload.cx_ids.some((id) => !payload.script_hash[id]) || Object.keys(payload.script_hash).some((id) => !payload.cx_ids.includes(id))) return fail(400, 'BAD_PAYLOAD', { fields: ['script_hash'] });
   if (Object.keys(payload.area_band).some((id) => !payload.cx_ids.includes(id))) return fail(400, 'BAD_PAYLOAD', { fields: ['area_band'] });
+  // P1-1(D368): 단지 대본 해시를 payload 칸으로 다시 계산해 비교 — 사용자가 보낸 해시를 그대로 믿지 않음
+  for (const id of payload.cx_ids) if ((await cxScriptHash(payload, id)) !== payload.script_hash[id]) return fail(409, 'SCRIPT_MISMATCH');
 
   const now = deps.now();
   const payloadHash = await sha256Hex(canonicalJson(payload));
