@@ -166,7 +166,13 @@ export function fakeDb(s: FakeState, now: () => Date = () => new Date()): Server
         request_status: req.status,
         approved_script_hash: hashes[it.complex_id] ?? null,
         consents: consent?.items ?? [],
+        order_status: s.orders.find((o) => o.request_id === it.request_id && ACTIVE.includes(o.status))?.status ?? null,
+        script_version: (req.payload as { script_version?: string }).script_version ?? null,
+        refunded: (it.result as { refunded?: unknown } | null)?.refunded === true,
       };
+    },
+    async requestItemStatuses(requestId) {
+      return s.items.filter((i) => i.request_id === requestId).map((i) => i.status);
     },
     async getBroker(id) {
       return s.brokers.find((b) => b.id === id) ?? null;

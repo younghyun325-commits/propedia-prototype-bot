@@ -47,6 +47,12 @@ describe('POST /api/check/create', () => {
     ]);
     expect(s.audits).toEqual([{ actor: 'u1', action: 'check.create', target: body.id }]);
   });
+  it('A11b-2: 승인된 대본 목록이 비면 409 SCRIPT_MISMATCH(저장 없음)', async () => {
+    const r = await create({ payload: payload(), consent }, 'tok', fakeDeps(s, { approvedScripts: [] }));
+    expect(r.status).toBe(409);
+    expect((await r.json()).error).toBe('SCRIPT_MISMATCH');
+    expect(s.requests).toHaveLength(0);
+  });
   it('서버 꺼짐 → 503 SERVER_DISABLED', async () => {
     const r = await create({ payload: payload(), consent }, 'tok', { ...fakeDeps(s), db: null });
     expect(r.status).toBe(503);

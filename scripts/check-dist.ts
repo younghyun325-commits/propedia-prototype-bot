@@ -447,7 +447,7 @@ export const SCREEN_BUDGETS = {
   // A10-2 `/me/requests/:id`(결제 영역은 지연 묶음 PaySection)
   'me/requests': { page: 'src/features/auth/MeRequestPage.tsx', own: 40, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts', 'src/features/auth/PaySection.tsx'] },
   // A08-4 운영 콘솔(통화 결과 입력 부품 포함)
-  ops: { page: 'src/features/auth/OpsPage.tsx', own: 40, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  ops: { page: 'src/features/auth/OpsPage.tsx', own: 20, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
 } as const;
 
 export interface ScreenSize {

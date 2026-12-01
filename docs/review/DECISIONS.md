@@ -3170,3 +3170,20 @@ Supabase 서버가 카카오 기본 scope(이메일 포함)를 더하는지는 �
 
 **내용**: H-72 프로토타입 임시값 확인 1건 4,900원·최대 5건(`data-src/pricing.yaml`, confirmed — 최종가는 베타 전 한 줄로). H-73 토스 연동은 서버 어댑터·단위 시험까지, 위젯 화면은 테스트 키를 받은 뒤(open). 기본 공급자 fake, `live_` 키 막힘. H-62b·H-63·H-66·H-67·통신판매업은 열린 채(SCHEDULE.md), H-69는 12/22~12/31.
 **왜**: 돈이 움직이지 않음. **되돌리는 법**: pricing.yaml 값 바꾸기 · H-72 open.
+
+## D364 승인된 대본 목록 = 버전 + 대본 틀 해시 (위임 결정, 2026-12-02)
+
+**내용**: 단지마다 대본 전문 해시는 단지 이름·스위치·질문이 들어가 미리 목록으로 만들 수 없다. 그래서 `build:server`가 check-script.yaml의 틀(canonical JSON)로 `src/server/generated/approved-scripts.json` `{version, hash}[]`를 만들고,
+`/api/check/create`·`/api/ops/call-result`는 요청의 대본 버전 + 지금 틀 해시가 목록에 **정확히** 있어야 한다(없거나 목록이 비면 409 SCRIPT_MISMATCH). 통화 기록의 단지 대본 해시는 사용자가 요청 때 승인한 해시와 같아야 한다(canPlaceCall SCRIPT_HASH_MISMATCH — 그대로).
+**왜**: 대본 틀이 바뀌면 옛 승인이 통과하지 않음(보수적), 코드가 적음. **되돌리는 법**: 두 처리 함수의 `requestScriptApproved` 줄 지우기.
+
+## D365 수동 기록의 NOT_PAID 넘김 없앰 — 결제 판단은 주문 상태 (위임 결정, 2026-12-02)
+
+**내용**: D358을 되돌림. `MANUAL_TOLERATED = ['CALLS_DISABLED']`. canPlaceCall의 paid = 요청의 활성 주문이 paid·partial_refund(요청 상태가 아니라). 환불된 항목은 409 ITEM_REFUNDED.
+결과 저장 뒤 모든 항목이 done·unreachable·skipped면 요청 done(환불 가능 항목이 남아도), 아니면 paid → in_progress. `/ops` 대기열 기본은 paid·in_progress·done, "미결제 포함"을 켜면 submitted도.
+**되돌리는 법**: MANUAL_TOLERATED에 NOT_PAID.
+
+## D366 환불한 항목은 공개용 결과에 refunded 표시 (위임 결정, 2026-12-02)
+
+**내용**: refunds 표는 공개 키로 못 읽어서, 환불 때 서버가 check_items.result에 `refunded: true`만 더한다(금액·사유는 넣지 않음). `/me/requests/:id`가 "답을 받지 못해 환불됐어요"를 보인다.
+**되돌리는 법**: opsRefund의 updateItem 줄 지우기.

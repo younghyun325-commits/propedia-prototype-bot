@@ -35,6 +35,12 @@ export interface OpsItem {
   approved_script_hash: string | null;
   /** 요청 때 동의한 항목 */
   consents: string[];
+  /** A11b: 요청의 활성 주문 상태(created·paid·partial_refund) — 없으면 null. 결제 판단(NOT_PAID)은 이것으로 */
+  order_status: string | null;
+  /** A11b: 요청 때 대본 버전(payload.script_version) */
+  script_version: string | null;
+  /** A11b: 이미 환불된 항목(결과의 refunded) */
+  refunded: boolean;
 }
 export interface BrokerRow {
   id: string;
@@ -123,6 +129,8 @@ export interface ServerDb {
   itemCallLogs(itemId: string): Promise<{ broker_id: string; outcome: string; result: unknown; placed_at: string }[]>;
   insertCallLog(row: CallLogRow): Promise<void>;
   updateItem(id: string, patch: { status: string; level: string | null; result: unknown }): Promise<void>;
+  /** A11b-3 요청 안 항목 상태들(요청 끝 판단) */
+  requestItemStatuses(requestId: string): Promise<string[]>;
 }
 
 const must = <T>(r: { data: T | null; error: unknown }): T => {
@@ -269,7 +277,7 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
     async getOpsItem(itemId) {
       const r = await admin
         .from('check_items')
-        .select('id,request_id,complex_id,area_band,status,check_requests(status,payload,consent_id,consents(items))')
+        .select('id,request_id,complex_id,area_band,status,result,check_requests(status,payload,consent_id,consents(items))')
         .eq('id', itemId)
         .maybeSingle();
       if (r.error || !r.data) return null;
@@ -279,10 +287,16 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
         complex_id: string;
         area_band: string | null;
         status: string;
-        check_requests: { status: string; payload: { script_hash?: Record<string, string> }; consents: { items: string[] } | null } | null;
+        result: { refunded?: unknown } | null;
+        check_requests: { status: string; payload: { script_hash?: Record<string, string>; script_version?: string }; consents: { items: string[] } | null } | null;
       };
       const req = d.check_requests;
+      const o = await admin.from('orders').select('status').eq('request_id', d.request_id).in('status', ACTIVE_ORDER).limit(1);
+      if (o.error) throw new Error('db_error');
       return {
+        order_status: ((o.data ?? [])[0] as { status: string } | undefined)?.status ?? null,
+        script_version: typeof req?.payload?.script_version === 'string' ? req.payload.script_version : null,
+        refunded: d.result?.refunded === true,
         id: d.id,
         request_id: d.request_id,
         complex_id: d.complex_id,
@@ -292,6 +306,11 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
         approved_script_hash: req?.payload?.script_hash?.[d.complex_id] ?? null,
         consents: Array.isArray(req?.consents?.items) ? req!.consents!.items : [],
       };
+    },
+    async requestItemStatuses(requestId) {
+      const r = await admin.from('check_items').select('status').eq('request_id', requestId);
+      if (r.error) throw new Error('db_error');
+      return (r.data ?? []).map((x) => (x as { status: string }).status);
     },
     async getBroker(id) {
       const r = await admin.from('brokers').select('id,office_name,phone,opted_out,is_test').eq('id', id).maybeSingle();

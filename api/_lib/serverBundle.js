@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 27b650946e19729ea825ac4b64b173e502026ccd92edc90a0891e8d06a9db53b
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/http.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
+// inputs-sha256: a0992d9660a361d13c850bdb8c26164cb87c286be96a5d2399d4f1a1ef7eec8c
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/http.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -138,11 +138,16 @@ function supabaseDb(admin) {
       await admin.from("audit_events").insert({ actor, action, target });
     },
     async getOpsItem(itemId) {
-      const r = await admin.from("check_items").select("id,request_id,complex_id,area_band,status,check_requests(status,payload,consent_id,consents(items))").eq("id", itemId).maybeSingle();
+      const r = await admin.from("check_items").select("id,request_id,complex_id,area_band,status,result,check_requests(status,payload,consent_id,consents(items))").eq("id", itemId).maybeSingle();
       if (r.error || !r.data) return null;
       const d = r.data;
       const req = d.check_requests;
+      const o = await admin.from("orders").select("status").eq("request_id", d.request_id).in("status", ACTIVE_ORDER).limit(1);
+      if (o.error) throw new Error("db_error");
       return {
+        order_status: (o.data ?? [])[0]?.status ?? null,
+        script_version: typeof req?.payload?.script_version === "string" ? req.payload.script_version : null,
+        refunded: d.result?.refunded === true,
         id: d.id,
         request_id: d.request_id,
         complex_id: d.complex_id,
@@ -152,6 +157,11 @@ function supabaseDb(admin) {
         approved_script_hash: req?.payload?.script_hash?.[d.complex_id] ?? null,
         consents: Array.isArray(req?.consents?.items) ? req.consents.items : []
       };
+    },
+    async requestItemStatuses(requestId) {
+      const r = await admin.from("check_items").select("status").eq("request_id", requestId);
+      if (r.error) throw new Error("db_error");
+      return (r.data ?? []).map((x) => x.status);
     },
     async getBroker(id) {
       const r = await admin.from("brokers").select("id,office_name,phone,opted_out,is_test").eq("id", id).maybeSingle();
@@ -945,6 +955,25 @@ function canonicalJson(v) {
   return JSON.stringify(v);
 }
 
+// src/server/generated/approved-scripts.json
+var approved_scripts_default = [
+  {
+    version: "check-script-v1",
+    hash: "8017cb1e6469523126e3586f4f1e91411bbdcef5496bc5e7f2be60dd2b498407"
+  }
+];
+
+// src/server/approvedScripts.ts
+var APPROVED_SCRIPTS = approved_scripts_default;
+var scriptTemplateHash = (script = CHECK_TEXTS.script) => sha256Hex(canonicalJson(script));
+function isApprovedScript(version, templateHash, list = APPROVED_SCRIPTS) {
+  return list.length > 0 && list.some((x) => x.version === version && x.hash === templateHash);
+}
+async function requestScriptApproved(version, list = APPROVED_SCRIPTS) {
+  if (version !== CHECK_TEXTS.script.version) return false;
+  return isApprovedScript(version, await scriptTemplateHash(), list);
+}
+
 // src/server/handlers/checkCreate.ts
 var CREATE_LIMITS = { perHour: 5, dedupeMinutes: 10, maxItems: 5 };
 var zodFields = (issues) => [...new Set(issues.map((i) => String(i.path[0] ?? "(본문)")))].sort();
@@ -972,6 +1001,7 @@ async function handleCheckCreate(req, deps) {
   const items = Array.isArray(c.items) ? [...new Set(c.items.filter((x) => typeof x === "string"))].sort() : null;
   if (!items || items.some((x) => !CONSENT_ENABLED_IDS.includes(x)) || CONSENT_REQUIRED_IDS.some((x) => !items.includes(x))) return fail(400, "BAD_CONSENT");
   if (payload.script_version !== CHECK_TEXTS.script.version) return fail(409, "SCRIPT_OUTDATED");
+  if (!await requestScriptApproved(payload.script_version, deps.approvedScripts ?? APPROVED_SCRIPTS)) return fail(409, "SCRIPT_MISMATCH");
   if (payload.cx_ids.length < 1 || payload.cx_ids.length > CREATE_LIMITS.maxItems || new Set(payload.cx_ids).size !== payload.cx_ids.length) return fail(400, "BAD_PAYLOAD", { fields: ["cx_ids"] });
   if (payload.cx_ids.some((id) => !payload.script_hash[id]) || Object.keys(payload.script_hash).some((id) => !payload.cx_ids.includes(id))) return fail(400, "BAD_PAYLOAD", { fields: ["script_hash"] });
   if (Object.keys(payload.area_band).some((id) => !payload.cx_ids.includes(id))) return fail(400, "BAD_PAYLOAD", { fields: ["area_band"] });
@@ -1501,7 +1531,8 @@ function verifyItem(input) {
 }
 
 // src/server/handlers/opsCallResult.ts
-var MANUAL_TOLERATED = ["CALLS_DISABLED", "NOT_PAID"];
+var MANUAL_TOLERATED = ["CALLS_DISABLED"];
+var requestDone = (statuses) => statuses.length > 0 && statuses.every((s) => s === "done" || s === "unreachable" || s === "skipped");
 var HASH2 = /^[0-9a-f]{64}$/;
 function publicVerify(v) {
   const { level, consistency, freshness, price_position, next_actions, refund, counts, median_asking, latest_answer_at } = v;
@@ -1526,6 +1557,8 @@ async function handleOpsCallResult(req, deps, env = { allowlist: [] }) {
   const result = parsed.value;
   const item = await db.getOpsItem(b.item_id);
   if (!item) return fail(404, "NO_ITEM");
+  if (item.refunded) return fail(409, "ITEM_REFUNDED");
+  if (!item.script_version || !await requestScriptApproved(item.script_version, deps.approvedScripts ?? APPROVED_SCRIPTS)) return fail(409, "SCRIPT_MISMATCH");
   const broker = await db.getBroker(b.broker_id);
   if (!broker) return fail(404, "NO_BROKER");
   if (!broker.is_test) return fail(400, "NOT_TEST_BROKER");
@@ -1544,7 +1577,7 @@ async function handleOpsCallResult(req, deps, env = { allowlist: [] }) {
     optOut,
     counts: countCalls((await db.brokerCallTimes(broker.id)).map((t) => new Date(t)), now),
     holidays: loadHolidaySource(),
-    request: { paid: item.request_status === "paid" || item.request_status === "in_progress", consents: item.consents, approvedScriptHash: item.approved_script_hash ?? "" },
+    request: { paid: item.order_status === "paid" || item.order_status === "partial_refund", consents: item.consents, approvedScriptHash: item.approved_script_hash ?? "" },
     scriptHash: b.script_hash,
     itemState: { answered: before.answered, attempted: before.attempted }
   });
@@ -1560,9 +1593,14 @@ async function handleOpsCallResult(req, deps, env = { allowlist: [] }) {
   const v = verifyItem({ results: verifyCalls, estimate: null, now });
   const status = !prog.done ? "calling" : prog.answered > 0 ? "done" : "unreachable";
   await db.updateItem(item.id, { status, level: v.level, result: publicVerify(v) });
+  const statuses = await db.requestItemStatuses(item.request_id);
+  let requestStatus = item.request_status;
+  if (requestDone(statuses)) requestStatus = "done";
+  else if (item.request_status === "paid") requestStatus = "in_progress";
+  if (requestStatus !== item.request_status) await db.setRequestStatus(item.request_id, requestStatus);
   await db.audit(user.id, "ops.call-result", item.id);
   deps.log("ops.call-result", { status: 200 });
-  return json(200, { item_status: status, level: v.level });
+  return json(200, { item_status: status, level: v.level, request_status: requestStatus });
 }
 
 // src/server/handlers/opsBrokers.ts

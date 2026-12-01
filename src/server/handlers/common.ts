@@ -3,6 +3,7 @@ import type { AuthUser, ServerDb } from '../db';
 import { bearer, fail } from '../http';
 import type { LogFn } from '../log';
 import { fakeProvider, type PaymentProvider } from '../pay/provider';
+import type { ApprovedScript } from '../approvedScripts';
 
 export interface ServerDeps {
   /** null이면 서버 꺼짐(SERVER_ENABLED가 'true'가 아니거나 키 없음) → 503 SERVER_DISABLED */
@@ -13,6 +14,8 @@ export interface ServerDeps {
   h62bApproved: boolean;
   /** A10 결제 공급자(기본 fake). toss인데 test_ 키가 아니면 LIVE_KEY_BLOCKED를 던진다 */
   pay?: () => PaymentProvider;
+  /** A11b-2 승인된 대본 목록(기본 generated/approved-scripts.json — 시험에서만 바꿔 끼움) */
+  approvedScripts?: readonly ApprovedScript[];
 }
 
 /** 공급자 얻기 — 막힘(LIVE_KEY_BLOCKED)이면 503 PAYMENT_BLOCKED 응답 */

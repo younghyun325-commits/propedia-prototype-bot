@@ -11,6 +11,7 @@ import { CheckPayloadSchema } from '../../engine/check/payloadSchema';
 import { CHECK_TEXTS } from '../../engine/check/questions';
 import { canonicalJson, CONSENT_ENABLED_IDS, CONSENT_REQUIRED_IDS, CONSENT_TEXTS, consentTextHash, sha256Hex } from '../../engine/check/consentHash';
 import { fail, json, readJson } from '../http';
+import { APPROVED_SCRIPTS, requestScriptApproved } from '../approvedScripts';
 import { authenticate, type ServerDeps } from './common';
 
 export const CREATE_LIMITS = { perHour: 5, dedupeMinutes: 10, maxItems: 5 } as const;
@@ -44,6 +45,8 @@ export async function handleCheckCreate(req: Request, deps: ServerDeps): Promise
   if (!items || items.some((x) => !CONSENT_ENABLED_IDS.includes(x)) || CONSENT_REQUIRED_IDS.some((x) => !items.includes(x))) return fail(400, 'BAD_CONSENT');
 
   if (payload.script_version !== CHECK_TEXTS.script.version) return fail(409, 'SCRIPT_OUTDATED');
+  // A11b-2(D364): 버전 + 지금 대본 틀 해시가 승인 목록에 정확히 있어야(목록이 비면 거부)
+  if (!(await requestScriptApproved(payload.script_version, deps.approvedScripts ?? APPROVED_SCRIPTS))) return fail(409, 'SCRIPT_MISMATCH');
   if (payload.cx_ids.length < 1 || payload.cx_ids.length > CREATE_LIMITS.maxItems || new Set(payload.cx_ids).size !== payload.cx_ids.length) return fail(400, 'BAD_PAYLOAD', { fields: ['cx_ids'] });
   if (payload.cx_ids.some((id) => !payload.script_hash[id]) || Object.keys(payload.script_hash).some((id) => !payload.cx_ids.includes(id))) return fail(400, 'BAD_PAYLOAD', { fields: ['script_hash'] });
   if (Object.keys(payload.area_band).some((id) => !payload.cx_ids.includes(id))) return fail(400, 'BAD_PAYLOAD', { fields: ['area_band'] });

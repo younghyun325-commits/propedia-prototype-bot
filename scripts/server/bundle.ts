@@ -6,7 +6,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
+import { readCheckTexts } from '../check/build-texts';
+import { canonicalJson } from '../../src/engine/check/consentHash';
 import { BROWSER_ONLY, HASH_PREFIX, INPUTS_PREFIX, inputsHash, readRepoFile } from '../mcp/bundle';
 
 export const SERVER_BUNDLE_OUT = path.join('api', '_lib', 'serverBundle.js');
@@ -14,6 +17,16 @@ export const SERVER_BUNDLE_ENTRY = path.join('src', 'server', 'entry.ts');
 export const SERVER_EXTERNAL = ['@supabase/supabase-js', 'zod'];
 export const SERVER_STALE_MESSAGE = '서버 묶음이 오래됐어요. npm run build:server를 먼저 돌려 주세요.';
 const BANNER_HEAD = '// 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.';
+
+/** A11b-2(D364): 승인된 대본 목록 파일(생성 — 손으로 고치지 않음) */
+export const APPROVED_SCRIPTS_OUT = path.join('src', 'server', 'generated', 'approved-scripts.json');
+
+export function approvedScriptsText(root: string): string {
+  const { file, problems } = readCheckTexts(root);
+  if (!file) throw new Error(`대본 yaml 검사 실패: ${problems.join(' · ')}`);
+  const hash = createHash('sha256').update(canonicalJson(file.script), 'utf8').digest('hex');
+  return `${JSON.stringify([{ version: file.script.version, hash }], null, 2)}\n`;
+}
 
 export async function bundleServer(root: string): Promise<{ code: string; inputs: string[] }> {
   const r = await build({
@@ -44,6 +57,18 @@ const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pat
 if (invokedDirectly) {
   const root = process.cwd();
   const check = process.argv.includes('--check');
+  // 승인된 대본 목록을 먼저(묶음이 이 파일을 가져감)
+  const apOut = path.join(root, APPROVED_SCRIPTS_OUT);
+  const apText = approvedScriptsText(root);
+  const apCur = fs.existsSync(apOut) ? fs.readFileSync(apOut, 'utf8') : null;
+  if (apCur !== apText) {
+    if (check) {
+      console.error(`${SERVER_STALE_MESSAGE} (${APPROVED_SCRIPTS_OUT}가 대본 yaml과 달라요)`);
+      process.exit(1);
+    }
+    fs.mkdirSync(path.dirname(apOut), { recursive: true });
+    fs.writeFileSync(apOut, apText);
+  }
   bundleServer(root)
     .then(({ code, inputs }) => {
       const out = path.join(root, SERVER_BUNDLE_OUT);

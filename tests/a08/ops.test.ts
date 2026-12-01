@@ -14,7 +14,9 @@ beforeEach(async () => {
   addUser(s, 'op', 'op1', { operator: true });
   addUser(s, 'user', 'u1', { tester: true });
   s.consents.push({ id: 'c1', user_id: 'u1', text_version: 'v', text_hash: 'h', items: ['server_store', 'call_proxy'] });
-  s.requests.push({ id: 'r1', user_id: 'u1', payload: { script_hash: { 'kapt:A1': H } }, payload_hash: 'p', consent_id: 'c1', script_hash: 's', is_test: true, status: 'submitted', created_at: WEEKDAY.toISOString() });
+  // A11b: 결제된 요청(주문 paid) + 승인된 대본 버전
+  s.requests.push({ id: 'r1', user_id: 'u1', payload: { script_hash: { 'kapt:A1': H }, script_version: 'check-script-v1' }, payload_hash: 'p', consent_id: 'c1', script_hash: 's', is_test: true, status: 'paid', created_at: WEEKDAY.toISOString() });
+  s.orders.push({ id: 'o1', request_id: 'r1', user_id: 'u1', provider_order_id: 'pb_1', amount_krw: 4900, status: 'paid', provider: 'fake', provider_payment_key: 'fake_k', created_at: WEEKDAY.toISOString(), paid_at: WEEKDAY.toISOString(), is_test: true });
   s.items.push({ id: 'i1', request_id: 'r1', complex_id: 'kapt:A1', area_band: '30', status: 'queued', level: null, result: null });
   itemId = 'i1';
   s.brokers.push(
@@ -46,7 +48,7 @@ describe('POST /api/ops/call-result', () => {
   it('저장 뒤 통화 기록·항목 상태·level 갱신, 감사 기록(id만)', async () => {
     const r = await post({ item_id: itemId, broker_id: 'b1', script_hash: H, result: answered() });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ item_status: 'calling', level: 'L1' });
+    expect(await r.json()).toEqual({ item_status: 'calling', level: 'L1', request_status: 'in_progress' });
     expect(s.callLogs).toHaveLength(1);
     expect(s.items[0]!.level).toBe('L1');
     expect(s.audits).toEqual([{ actor: 'op1', action: 'ops.call-result', target: 'i1' }]);

@@ -14,6 +14,7 @@ import { AUTH_COPY as C } from './authModel';
 import { callApi, fetchMe } from './serverApi';
 import { ITEM_STATUS_LABEL, REQUEST_STATUS_LABEL } from './requestCopy';
 import { useSession } from './useSession';
+import { OPS_REFUND_COPY as R, opsStatuses, refundable, REFUND_REASON } from './opsModel';
 
 interface QItem {
   id: string;
@@ -21,6 +22,7 @@ interface QItem {
   area_band: string | null;
   status: string;
   level: string | null;
+  result: unknown;
 }
 interface QRequest {
   id: string;
@@ -37,7 +39,6 @@ interface OpsBroker {
   counts: { today: number; week: number };
 }
 
-const OPS_STATUSES =['submitted', 'paid', 'in_progress'] as const;
 const DISABLED_PREVIEW = { ok: false as const, blocks: ['CALLS_DISABLED' as CallBlock] };
 
 export default function OpsPage() {
@@ -50,6 +51,8 @@ export default function OpsPage() {
   const [brokerId, setBrokerId] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [includeUnpaid, setIncludeUnpaid] = useState(false);
+  const [refundAsk, setRefundAsk] = useState<string | null>(null);
   const isOp = s.status === 'none' || s.status === 'signed_out' ? false : meOp;
   const master = masterLoader.useData(isOp === true);
   const nameOf = (cx: string) => master.data?.complexes.find((r) => r.cx_id === cx)?.name ?? cx;
@@ -68,8 +71,8 @@ export default function OpsPage() {
     let alive = true;
     void s.client
       .from('check_requests')
-      .select('id,status,created_at,payload,check_items(id,complex_id,area_band,status,level)')
-      .in('status', [...OPS_STATUSES])
+      .select('id,status,created_at,payload,check_items(id,complex_id,area_band,status,level,result)')
+      .in('status', opsStatuses(includeUnpaid))
       .order('created_at', { ascending: true })
       .limit(50)
       .then((q) => alive && setQueue(q.error ? [] : ((q.data ?? []) as unknown as QRequest[])));
@@ -77,7 +80,7 @@ export default function OpsPage() {
     return () => {
       alive = false;
     };
-  }, [isOp, s, token, tick]);
+  }, [isOp, s, token, tick, includeUnpaid]);
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
   if (isOp === null) return <p className="text-sm text-ink-sub">{C.requestsLoading}</p>;
@@ -91,7 +94,14 @@ export default function OpsPage() {
     if (res.ok) {
       setMsg(`저장했어요 · 단지 상태 ${ITEM_STATUS_LABEL[res.data.item_status] ?? res.data.item_status} · ${res.data.level}`);
       reload();
-    } else setMsg(res.code === 'BLOCKED' ? '막힘이 있어 저장하지 않았어요(허용 목록·공휴일·영업시간·횟수·대본·동의를 확인해 주세요).' : `저장하지 못했어요(${res.code})`);
+    } else setMsg(res.code === 'BLOCKED' ? '막힘이 있어 저장하지 않았어요(허용 목록·공휴일·영업시간·횟수·대본·동의·결제를 확인해 주세요).' : `저장하지 못했어요(${res.code})`);
+  };
+  const doRefund = async (itemId: string) => {
+    if (!token) return;
+    setRefundAsk(null);
+    const res = await callApi<{ ok: boolean }>('/api/ops/refund', token, { item_id: itemId, reason: REFUND_REASON });
+    setMsg(res.ok ? R.done : R.failed(res.code));
+    if (res.ok) reload();
   };
 
   return (
@@ -100,6 +110,10 @@ export default function OpsPage() {
         운영 콘솔(테스트 자료)
       </h1>
       <p className="text-xs text-ink-sub">{CALL_BLOCK_TEXT.CALLS_DISABLED} — 실제로 전화하지 않고 수동 기록만 저장해요.</p>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={includeUnpaid} onChange={(e) => setIncludeUnpaid(e.target.checked)} data-testid="ops-include-unpaid" />
+        {R.includeUnpaid}
+      </label>
       {queue === null ? (
         <p className="text-sm text-ink-sub">{C.requestsLoading}</p>
       ) : queue.length === 0 ? (
@@ -132,9 +146,31 @@ export default function OpsPage() {
                   <span className="text-ink-sub">
                     {ITEM_STATUS_LABEL[it.status] ?? it.status}
                     {it.level ? ` · ${it.level}` : ''}
+                    {refundable(it.result) ? ` · ${R.refundable}` : (it.result as { refunded?: boolean } | null)?.refunded ? ` · ${R.refunded}` : ''}
                   </span>
                 </button>
               ))}
+              {q.check_items
+                .filter((it) => refundable(it.result))
+                .map((it) =>
+                  refundAsk === it.id ? (
+                    <div key={`r-${it.id}`} role="alertdialog" aria-labelledby={`refund-${it.id}`} className="space-y-2 rounded-control border border-border p-2" data-testid="ops-refund-confirm">
+                      <p id={`refund-${it.id}`}>{R.confirm}</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="min-h-11 rounded-control bg-primary px-3 font-semibold text-white" onClick={() => void doRefund(it.id)} data-testid="ops-refund-yes">
+                          {R.confirmYes}
+                        </button>
+                        <button type="button" className="min-h-11 rounded-control border border-border px-3" onClick={() => setRefundAsk(null)}>
+                          {R.confirmNo}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button key={`r-${it.id}`} type="button" className="min-h-11 rounded-control border border-border px-3" onClick={() => setRefundAsk(it.id)} data-testid="ops-refund">
+                      {R.refundButton} · <span data-role="name">{nameOf(it.complex_id)}</span>
+                    </button>
+                  ),
+                )}
             </li>
           ))}
         </ul>
