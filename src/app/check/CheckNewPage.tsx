@@ -309,6 +309,11 @@ function Step3({ toggles, profile, budgetMan, onToggle }: { toggles: Toggles; pr
                 <p id={`${id}-note`} className="text-sm" data-testid="check-toggle-note">
                   {note}
                 </p>
+                {t.id === 'budget' && (
+                  <p className="text-xs text-ink-sub" data-testid="check-budget-stored">
+                    {C.budgetStoredNote}
+                  </p>
+                )}
               </div>
             </li>
           );

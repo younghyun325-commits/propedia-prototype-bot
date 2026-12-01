@@ -1,0 +1,24 @@
+# P0(A09a 답, D332) 단지 좌표 출처 허용 목록 — 역 목록(stations-near)·로드뷰 링크·지도 점(complex-points.json·complex-master center)에 쓰는 좌표는
+# 이 목록의 출처여야 한다(tests/pivot/coord-sources.test.ts). 지오코더(주소 → 좌표 변환 서비스) 결과는 넣지 않는다(브이월드 지오코더는 저장 금지 조건, P5.2).
+# id = 자료 파일에 적히는 출처 값. used = 지금 자료에 실제로 나오는지(설명용, 검사는 id만 본다).
+sources:
+  - id: map_origin
+    title: 원본 지도 단지 대표점(필지 경계 대표점·원자료 좌표)
+    note: P13 원본 지도 정적 스냅샷(public/data/map)의 단지 점 — 연속지적도 필지 경계에서 잡은 대표점, 지오코더 아님(docs/map-inventory.md 4절)
+    used: true
+  - id: gis_center
+    title: GIS 건물 중심점
+    note: 국토교통부 GIS건물통합정보 건물 도형 면적 가중 중심점(build:coords, P5.2)
+    used: true
+  - id: area_center
+    title: 2D 단지 영역 중심
+    note: P50 단지 영역(필지 경계·건물 윤곽) 도형에서 계산한 중심 — 지금 출처 값으로 쓰는 곳 없음
+    used: false
+  - id: kapt
+    title: K-apt 좌표
+    note: 공동주택관리정보시스템 좌표 — 지금 받은 자료에 좌표 칸이 없어 쓰는 곳 없음
+    used: false
+  - id: official
+    title: 기존 공식 자료 좌표(원자료에 적힌 좌표)
+    note: 서울 열린데이터 등 원자료 X·Y(예 — 역사마스터 역 좌표, 중개사무소 UTM-K). 단지 좌표로는 지금 쓰는 곳 없음
+    used: false

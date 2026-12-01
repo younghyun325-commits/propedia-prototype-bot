@@ -2680,3 +2680,8 @@ B-2(D320): 로드뷰 `https://map.kakao.com/link/roadview/위도,경도`(카카�
 store **v19** `checkDraft`(domain/checkDraft, 질문 id는 domain/checkQuestionIds — 첫 화면에 엔진 없음), 리스트·상세 띠 → `/check/new?step=1`. 크기 자기 몫 35.2 · 전체 107.0KB(상한 41·124 — D329), 첫 화면 101.2KB.
 네트워크 0(D330 — 단계 1~5 동안 fetch·XHR·sendBeacon·WebSocket 0, 들어올 때 받는 것은 `/data/` 정적 파일만). 화면 검사 빠른 모드에 `--cart a;b,c,…`(scripts/review/intakePreset `parseCartArg`) — `/check/new?step=1..5` × N1c·N2c × 담은 1·5곳 × 360·390·1280 60·0·0.
 버전 고정 시험 13개 파일 19로. **다음 세션 메모: A09a 끝. A08(서버) 시작 조건: H-62 승인, H-63 배포 환경, Supabase 프로젝트, 로그인 방식 결정. 그 전까지 서버 코드 금지.**
+
+**2026-12-01 · P0 → A11a-1 → A11a-2 → A12a → A08D(진행 중 — 5부분, 끊기면 "이 지시문을 이어서, 마지막 커밋 다음 부분부터")** — 서버 없이 통화 결과·리포트 순수 함수와 화면 부품, A08 설계 문서. 서버·DB 코드·실제 통화 없음.
+시작 = 32341e51(테스트 563파일(1 건너뜀) · 4,621+1(P0 포함 측정), `/` 101.2KB, `/list` 34.1·105.3KB, `/complex` 58.7·129.9KB, `/check/new` 35.3·107.1KB, `/profile` 88.0KB, verify 272.9초(부하 1.8코어), bundleVersion 5a66141c27ea, 저장 v19).
+**P0 완료**(다음은 A11a-1): A09a 답 반영(D331 — budget_band는 스위치와 무관하게 담음, 동의 문구 server_store 한 줄·3단계 예산 스위치 아래 한 줄, text_version draft-2026-12b) · 좌표 출처 허용 목록 data-src/coord-sources.yaml(D332, map_origin 628 · gis_center 234 · 없음 69, 목록 밖 0) ·
+docs/data/COORD_SOURCES.md · tests/pivot/coord-sources·tests/app/check/p0-budget-consent. quick `/check/new?step=3·5` N2c 390 2·0·0(`--cart`는 url_id).

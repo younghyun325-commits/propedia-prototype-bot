@@ -30,6 +30,8 @@ export const CHECK_COPY = {
   unconfirmedNote: '확인 안 된 값이라 말하지 않아요',
   previewLine: (t: string) => `대본에 들어가는 말: ${t}`,
   offNote: '말하지 않아요',
+  /** P0(D331) 예산 스위치 아래 한 줄 — 끄더라도 리포트 비교용으로 저장됨(동의 문구 server_store와 같은 뜻) */
+  budgetStoredNote: '끄면 중개사무소에는 말하지 않아요. 리포트 비교용으로는 저장돼요.',
   // 4단계
   s4Lead: '단지마다 아래 사무소에 이 대본으로 물어봐요.',
   sameScript: '모든 대본은 사무소 이름만 다르고 내용이 같아요.',
