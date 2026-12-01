@@ -18,7 +18,11 @@ export interface CheckDraft {
   /** 이 초안을 만든 단지들(담긴 단지가 빠지면 그 줄을 지움) */
   cx_ids: string[];
   updated_at: string;
+  /** A08-3 서버로 보낸 뒤 받은 요청 id(선택 칸 — 없던 저장값도 그대로 읽힘, 저장 버전 그대로 v19). 서버 전송 성공 뒤에도 초안은 지우지 않는다 */
+  submitted_id?: string;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const emptyCheckDraft = (at: string): CheckDraft => ({ reached: 1, off: [], toggles: {}, cx_ids: [], updated_at: at });
 
@@ -33,7 +37,8 @@ export function sanitizeCheckDraft(raw: unknown): CheckDraft | null {
   const toggles: CheckDraft['toggles'] = {};
   if (r.toggles && typeof r.toggles === 'object') for (const k of TOGGLE_KEYS) if (typeof (r.toggles as Record<string, unknown>)[k] === 'boolean') toggles[k] = (r.toggles as Record<string, boolean>)[k];
   const cx_ids = Array.isArray(r.cx_ids) ? [...new Set(r.cx_ids.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 200))].slice(0, 5) : [];
-  return { reached, off, toggles, cx_ids, updated_at: at };
+  const submitted = typeof r.submitted_id === 'string' && UUID_RE.test(r.submitted_id) ? r.submitted_id : null;
+  return { reached, off, toggles, cx_ids, updated_at: at, ...(submitted ? { submitted_id: submitted } : {}) };
 }
 
 /** 담긴 단지가 바뀌면 초안의 단지 줄만 맞춘다(빠진 단지 지움, 새로 담긴 단지 더함) — 나머지(질문·스위치)는 그대로 */

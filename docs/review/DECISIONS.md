@@ -3113,3 +3113,21 @@ db:verify는 `select(칸).limit(0)`으로 본다 — head 요청은 없는 표�
 
 **내용**: D341 설계대로 `npm run build:server`(scripts/server/bundle.ts — build:mcp와 같은 머리 해시·브라우저 코드 검사)가 src/server/entry.ts를 묶는다. Supabase SDK·zod는 dependencies(묶지 않음). verify 둘째 단계 `build:server --check`. 개발 서버는 scripts/server/devServer.ts(같은 처리, SERVER_ENABLED='true'일 때만). 처리 함수는 저장소 포트(src/server/db.ts)만 써서 메모리 가짜로 시험.
 **되돌리는 법**: api/me.ts 등 함수 파일과 묶음 지우기.
+
+## D354 확인 요청 만들기 API 순서·코드 (위임 결정, 2026-12-01)
+
+**내용**: `POST /api/check/create`(src/server/handlers/checkCreate.ts) — 서버 꺼짐 503 → 401 → 테스터 아님 403 BETA_ONLY → 본문 8KB 413·깨진 JSON 400 → 본문 칸은 `payload`·`consent`만 → payloadSchema 그대로(400 BAD_PAYLOAD + 칸 이름만) →
+동의 버전·해시(409 CONSENT_OUTDATED, 해시 = src/engine/check/consentHash.ts — 앱·서버 공용) · 동의 항목(필수 + 켜진 것만, 400 BAD_CONSENT) → 대본 버전(409 SCRIPT_OUTDATED)·단지마다 대본 해시(400) →
+같은 사용자·같은 payload_hash(키 정렬 JSON의 SHA-256) 10분 안이면 기존 id(200) → 시간당 5회(DB에서 셈 — Upstash 전환은 A13 전, 429 RATE_LIMITED) → consents → check_requests(is_test true 고정) → check_items, 실패하면 반대 순서로 지움 → audit_events(id만).
+응답 `{ id, status }`만. **왜**: 지시 순서 + 보수적(값을 되돌려주지 않음). **되돌리는 법**: 함수 파일 지우기.
+
+## D355 대본 해시는 서버에서 다시 만들지 않는다(지금은) (위임 결정, 2026-12-01)
+
+**내용**: 서버에 단지 자료(이름·평형)·확인된 프로필이 없어 대본을 다시 만들 수 없다 → 대본 **버전**이 지금 것과 같은지, 단지마다 64자리 해시가 있는지만 보고 그 해시를 "사용자가 승인한 해시"로 저장(check_requests.payload.script_hash). 발신 때 canPlaceCall이 이 값과 비교한다(새 원칙 3). 서버가 대본을 다시 만들어 비교하는 것은 A11b(운영 콘솔 연결)에서.
+**왜**: 코드가 적고 발신은 어차피 꺼져 있음. **되돌리는 법**: A11b에서 비교를 더함.
+
+## D356 로컬 초안에 submitted_id만 붙임 — 저장 버전 그대로 v19 (위임 결정, 2026-12-01)
+
+**내용**: 서버 전송 성공 뒤 `checkDraft.submitted_id`(uuid 모양만)를 붙이고 초안은 지우지 않는다. 선택 칸이라 sanitizeCheckDraft가 없으면 그냥 빼서 읽어 v20·옮기기 시험이 필요 없다.
+`VITE_SERVER_ENABLED`가 'true'가 아니면 5단계 보내기는 지금처럼 비활성(네트워크 0 — D330 그대로). 켜지면 로그인 안 됨 → `/login?next=/check/new`, 성공 → `/me/requests/:id`.
+**되돌리는 법**: 칸 지우기.

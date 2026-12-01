@@ -154,6 +154,7 @@ function dashboardRoutes(): RouteObject[] {
         { path: APP_PATHS.login, element: <A.login.Component /> },
         { path: APP_PATHS.authCallback, element: <A.authCallback.Component /> },
         { path: APP_PATHS.me, element: <A.me.Component /> },
+        { path: APP_PATHS.meRequest, element: <A.meRequest.Component /> },
         { path: '*', element: <A.notFound.Component /> },
       ],
     },

@@ -8,7 +8,7 @@
  * 임시 저장은 store v19 `checkDraft`(이 기기에만). 평형 선택·빼기는 `checkCart`(리스트·상세와 같은 저장소).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAnalysisStore } from '../../store/analysis';
 import { useIntakeView } from '../../lib/intakeStore';
 import { confirmedProfile } from '../../domain/intakeProfile';
@@ -26,6 +26,7 @@ import { APP_PATHS, PAGE_TITLES } from '../copy';
 import { masterLoader } from '../listup/loadListupData';
 import { confirmCounts, useListupMoney } from '../listup/useListup';
 import { buildPayload } from './buildPayload';
+import { serverSubmitOn, submitCheck, submitErrorText } from './submitCheck';
 import { CHECK_COPY as C } from './checkCopy';
 
 const STEPS = 5;
@@ -381,10 +382,35 @@ function Step5({
   const consent = CHECK_TEXTS.consent;
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const items = consent.items.filter((i) => i.phase === 'P0');
-  const payload =
-    import.meta.env.DEV && hashes
+  const serverOn = serverSubmitOn();
+  const makePayload = () =>
+    hashes
       ? buildPayload({ items: cart.map((it) => ({ cxId: it.cx_id, area: it.areas[0] ?? null, scriptHash: hashes.get(it.cx_id)! })), profile, budgetMan, toggles, questions, scriptVersion: CHECK_TEXTS.script.version })
       : null;
+  const payload = import.meta.env.DEV ? makePayload() : null;
+  // A08-3: VITE_SERVER_ENABLED='true'일 때만 보냄(아니면 지금처럼 비활성 — 이 기기에만)
+  const navigate = useNavigate();
+  const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState<string | null>(null);
+  const requiredOk = items.filter((i) => i.required && i.enabled).every((i) => checked[i.id]);
+  const canSend = serverOn && requiredOk && !!hashes && cart.length > 0 && !sending;
+  const send = async () => {
+    const p = makePayload();
+    if (!p) return;
+    setSending(true);
+    setSendErr(null);
+    const consentIds = items.filter((i) => i.enabled && checked[i.id]).map((i) => i.id);
+    const r = await submitCheck(p, consentIds);
+    setSending(false);
+    if (r.kind === 'login') navigate(`${APP_PATHS.login}?next=${encodeURIComponent(APP_PATHS.checkNew)}`);
+    else if (r.kind === 'error') setSendErr(submitErrorText(r.code));
+    else {
+      const st = useAnalysisStore.getState();
+      const d = st.checkDraft ?? emptyCheckDraft(new Date().toISOString());
+      st.setCheckDraft({ ...d, submitted_id: r.id, updated_at: new Date().toISOString() });
+      navigate(`${APP_PATHS.me}/requests/${r.id}`);
+    }
+  };
   return (
     <div className="space-y-4">
       {consent.status === 'draft' && (
@@ -426,12 +452,25 @@ function Step5({
         {C.payPreparing}
       </p>
       <div className="space-y-1">
-        <button type="button" disabled aria-describedby="check-send-why" className="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50" data-testid="check-send">
-          {C.send}
+        <button
+          type="button"
+          disabled={!canSend}
+          onClick={() => void send()}
+          aria-describedby="check-send-why"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
+          data-testid="check-send"
+          data-server={serverOn ? 'on' : 'off'}
+        >
+          {sending ? C.sending : C.send}
         </button>
         <p id="check-send-why" className="text-xs text-ink-sub" data-testid="check-send-why">
-          {C.sendDisabled}
+          {serverOn ? (requiredOk ? C.sendTesterOnly : C.sendNeedConsent) : C.sendDisabled}
         </p>
+        {sendErr && (
+          <p role="alert" className="text-sm text-warn-text" data-testid="check-send-error">
+            {sendErr}
+          </p>
+        )}
       </div>
       {import.meta.env.DEV && payload && (
         <details className="rounded-card border border-border p-3 text-xs" data-testid="check-dev-payload">

@@ -19,6 +19,7 @@ export const APP_PATHS = {
   login: '/login',
   authCallback: '/auth/callback',
   me: '/me',
+  meRequest: '/me/requests/:id',
 } as const;
 
 export const SHELL_COPY = {

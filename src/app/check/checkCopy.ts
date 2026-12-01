@@ -47,6 +47,10 @@ export const CHECK_COPY = {
   consentLater: '로그인 방식이 정해진 뒤에 고를 수 있어요',
   send: '확인 요청 보내기',
   sendDisabled: '서버 준비 중이에요(원칙 1 개정 승인 전)',
+  // A08-3 서버가 켜진 빌드(VITE_SERVER_ENABLED)에서만
+  sending: '보내는 중…',
+  sendNeedConsent: '필수 동의를 체크하면 보낼 수 있어요',
+  sendTesterOnly: '지금은 초대된 테스터만 보낼 수 있어요(테스트 자료로만 저장해요)',
   payPreparing: '결제 준비 중',
   devPayload: '보낼 값 보기(개발 모드에서만)',
 } as const;

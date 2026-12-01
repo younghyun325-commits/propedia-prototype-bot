@@ -6,6 +6,7 @@
 import { H62B_APPROVED } from './config/gates';
 import { supabaseDb } from './db';
 import { handleMe } from './handlers/me';
+import { handleCheckCreate } from './handlers/checkCreate';
 import type { ServerDeps } from './handlers/common';
 import { fail } from './http';
 import { serverLog } from './log';
@@ -21,6 +22,7 @@ export function depsFromEnv(env: ServerEnv): ServerDeps {
 export async function handleServerRoute(req: Request, route: ServerRoute, deps: ServerDeps): Promise<Response> {
   try {
     if (route === 'me') return await handleMe(req, deps);
+    if (route === 'check-create') return await handleCheckCreate(req, deps);
     return fail(404, 'NOT_FOUND');
   } catch {
     deps.log(`route ${route}`, { status: 500 });
