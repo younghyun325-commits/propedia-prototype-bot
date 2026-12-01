@@ -454,7 +454,11 @@ async function main(): Promise<void> {
   const cspViolations: string[] = [];
   const runStart = Date.now();
   // P42 p42map: 배경 지도 키가 있는 서버(내가 띄운 npm run dev — 개발 전용 /api/map-config, 빌드·키 관리는 그대로)를 REVIEW_ORIGIN으로 받는다
-  const external = capture.baseUrl ?? (mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null);
+  // A11a-2 `--dev-url <주소>`: 내가 띄운 개발 서버(npm run dev — /dev/* 화면은 개발 빌드에만 있음)를 찍는다. 보고서·캡처 위치는 보통 실행과 같다
+  const devUrlAt = process.argv.indexOf('--dev-url');
+  const devUrl = devUrlAt >= 0 ? (process.argv[devUrlAt + 1] ?? '').replace(/\/+$/, '') : '';
+  if (devUrlAt >= 0 && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(devUrl)) throw new Error(`--dev-url은 로컬 개발 서버 주소여야 해요(예: http://localhost:5183): ${devUrl}`);
+  const external = capture.baseUrl ?? (devUrl || null) ?? (mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null);
   if (mode === 'p42map' && !external) throw new Error('REVIEW_ONLY=p42map은 REVIEW_ORIGIN(배경 지도가 있는 서버 주소)이 필요해요');
   const port = external ? 0 : await freePort();
   const origin = external ?? `http://localhost:${port}`;

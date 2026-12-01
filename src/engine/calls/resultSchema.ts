@@ -97,6 +97,11 @@ export function parseCallResult(input: unknown): ParseResult {
   return { ok: false, errors: r.error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message })) };
 }
 
+/** Date → 서울 시각 ISO 'YYYY-MM-DDTHH:mm:ss+09:00'(실행 컴퓨터 시간대와 무관) */
+export function seoulIso(at: Date): string {
+  return `${new Date(at.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 19)}+09:00`;
+}
+
 /** 응답하지 않은 통화(무응답 등)의 빈 결과 — 폼 기본값·테스트 공용 */
 export function emptyResult(over: Partial<CallResultInput> & Pick<CallResultInput, 'area_band' | 'called_at'>): CallResultInput {
   return {

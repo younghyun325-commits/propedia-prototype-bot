@@ -2687,4 +2687,6 @@ store **v19** `checkDraft`(domain/checkDraft, 질문 id는 domain/checkQuestionI
 docs/data/COORD_SOURCES.md · tests/pivot/coord-sources·tests/app/check/p0-budget-consent. quick `/check/new?step=3·5` N2c 390 2·0·0(`--cart`는 url_id). 커밋 ecfd2997.
 **A11a-1 완료**(다음은 A11a-2): src/engine/calls/ — resultSchema(zod, 칸 16·칸끼리 규칙 5, D333)·amountInput(krw 읽기 + formatMan 표시)·canPlaceCall(이유 12개를 모두 모음, 기본 막힘, 동의 id는 파일대로 server_store·call_proxy, `countCalls` 서울 월~일, D334)·
 holidaySet `loadHolidaySource()`(api | manual(confirmed) | missing — 오류를 던지지 않음, D335)·itemProgress·metrics(docs/pivot/METRICS.md, D336). 공휴일 수동 목록 data-src/holidays-manual.yaml(`build:holidays-manual`·`check:holidays`) — 정부 보도자료에서 읽은 2027년 22일 + 2026 노동절·제헌절만,
-2026년 나머지(12/25 포함)·2027 어린이날·부처님오신날은 비움(missing) → 새 관문 **H-71**(확인 전이면 모든 통화 HOLIDAY_DATA_MISSING).
+2026년 나머지(12/25 포함)·2027 어린이날·부처님오신날은 비움(missing) → 새 관문 **H-71**(확인 전이면 모든 통화 HOLIDAY_DATA_MISSING). 커밋 e14e84f1.
+**A11a-2 완료**(다음은 A12a): 운영자 통화 결과 입력 부품 src/app/ops/CallResultForm.tsx(D337 — 전화번호 글자만·복창 체크 전 저장 비활성·저장은 미리보기에만) · 개발 화면 `/dev/ops-call`(src/pages/dev/OpsCallDevPage.tsx, 픽스처 src/dev/opsCallFixture.ts) ·
+check:dist 막는 글 3개 · 화면 검사 `--dev-url http://localhost:5183`(개발 서버 화면 — `/dev/*`·개발 픽스처는 build:review에 없음). quick `/dev/ops-call` 390·1280 2·0·0(캡처 docs/screens/quick/dev_ops_call-*.png, git 제외).

@@ -78,6 +78,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
     // P19 B·E 검토용 프리셋·데이터 현황
     '/dev/preset',
     '/dev/status',
+    // A11a-2 운영자 통화 결과 입력 개발 화면
+    '/dev/ops-call',
     // P14 A-2 흐림 개발 키(운영 빌드는 늘 꺼짐)
     'propedia-dev-map-blur',
   ].map((n) => ({ needle: n, why: '/dev 화면 라우트' })),
@@ -90,6 +92,9 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
   // A09a-2 확인 요청 "보낼 값 보기" 접힘은 개발 모드에서만(import.meta.env.DEV)
   { needle: 'check-dev-payload', why: 'A09a-2 보낼 값 보기(개발 모드 전용)' },
+  // A11a-2 운영자 통화 결과 입력: 지금은 개발 화면에서만 쓴다(A11 `/ops`가 생기면 call-result-form 줄은 뺀다)
+  { needle: 'propedia-dev-ops-call-fixture', why: 'A11a-2 /dev/ops-call 개발 픽스처(src/dev/opsCallFixture.ts)' },
+  { needle: 'call-result-form', why: 'A11a-2 운영자 통화 결과 입력 부품(아직 개발 화면에서만)' },
   { needle: '__propediaAutoLayers', why: 'P48 화면 검사용 자동 레이어 상태 읽기(build:review 전용)' },
   { needle: '__propediaWms', why: 'P51 화면 검사용 WMS 실패 셈 읽기(build:review 전용)' },
   { needle: 'review-placeholder', why: 'P51 화면 검사용 WMS 자리표 키(build:review 전용)' },

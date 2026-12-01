@@ -39,6 +39,7 @@ export const DEV_PATHS = [
   '/dev/map',
   '/dev/preset',
   '/dev/status',
+  '/dev/ops-call',
 ] as const;
 
 /**
@@ -91,6 +92,11 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       {
         path: '/dev/status',
         lazy: () => import('./pages/dev/StatusPage').then((m) => ({ Component: m.default })),
+      },
+      // A11a-2 H 운영자 통화 결과 입력(개발 전용, 픽스처 요청)
+      {
+        path: '/dev/ops-call',
+        lazy: () => import('./pages/dev/OpsCallDevPage').then((m) => ({ Component: m.default })),
       },
     ]
   : [];

@@ -3006,3 +3006,13 @@ D326 `budget_band`는 예산 스위치와 상관없이 담는 것이 맞음(원�
 
 **내용**: itemProgress(src/engine/calls/itemProgress.ts) — 응답·시도는 서로 다른 사무소 수, 다음 = 선정 순서에서 안 건 첫 곳(수신 거부·없는 번호·다른 요청의 수신 거부 건너뜀), 더 걸 곳이 없으면 끝(`no_more_brokers`).
 callMetrics(src/engine/calls/metrics.ts, 정의 docs/pivot/METRICS.md) — 응답·협조율 = 응답 통화 ÷ 시도 통화, 확보율 = yes/no를 얻은 단지 ÷ 요청 단지, 평균 시간, 거부 = refused + opt_out, 분모 0이면 null. P0 관문 기준 60%·80%(`METRICS_GATE`).
+
+## D337 운영자 통화 결과 입력 부품 · 개발 화면 `/dev/ops-call` (A11a-2)
+
+**상태: 잠정(2026-12-01, A11a 지시 G·H)**
+
+**내용**: src/app/ops/CallResultForm.tsx(문구 opsCopy.ts) — 사무소(전화번호는 원자료 첫 번호를 **글자로만**, tel: 링크 0) → canPlaceCall 띠(이유는 CALL_BLOCK_TEXT 사람 말) → 대본(접힘) → 타이머(시계는 props, 멈춘 값이 duration_sec) →
+결과 라디오(응답일 때만 매물·층·입주·세입자, 매물 있음일 때만 개수·호가) → 호가 글 → 미리보기 → [복창했어요] 체크 전 저장 비활성(호가를 고치면 체크가 풀림) → [저장] = resultSchema 검사 → "저장될 값" 미리보기에만(보내지 않음).
+응답이 아닌 결과는 매물 칸을 비워 저장한다(칸끼리 규칙을 부품이 지킴). 개발 화면 src/pages/dev/OpsCallDevPage.tsx(픽스처 src/dev/opsCallFixture.ts — N2c · 은마 + 강남자곡 30평대 · selectForCheck 4곳씩, 시각·플래그·결제·동의·대본 같음·횟수 가정 스위치),
+router devRoutes(import.meta.env.DEV만). check:dist가 `/dev/ops-call`·`propedia-dev-ops-call-fixture`·`call-result-form`을 운영 빌드에서 막는다(부품이 A11 `/ops`에 들어가면 마지막 줄은 뺀다).
+화면 검사는 `--dev-url http://localhost:5183`(scripts/review/screens.ts — 내가 띄운 개발 서버를 찍음, 로컬 주소만 받음)로 개발 빌드 화면을 본다.
