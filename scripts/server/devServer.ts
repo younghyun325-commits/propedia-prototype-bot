@@ -6,13 +6,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
 import { readEnvFile } from '../lib/env';
-import { depsFromEnv, handleServerRoute, type ServerRoute } from '../../src/server/entry';
+import { depsFromEnv, handleServerRoute, opsEnvFrom, type ServerRoute } from '../../src/server/entry';
 
 export const SERVER_DEV_PLUGIN = 'propedia-server-dev-middleware';
 const ROUTES: [string, ServerRoute][] = [
   ['/api/me', 'me'],
   ['/api/check/create', 'check-create'],
   ['/api/ops/call-result', 'ops-call-result'],
+  ['/api/ops/brokers', 'ops-brokers'],
 ];
 
 async function toRequest(req: IncomingMessage): Promise<Request> {
@@ -38,10 +39,11 @@ export function serverDevPlugin(): Plugin {
     configureServer(server: ViteDevServer) {
       const env = { ...readEnvFile(), ...process.env };
       const deps = depsFromEnv(env);
+      const opsEnv = opsEnvFrom(env);
       for (const [base, route] of ROUTES)
         server.middlewares.use((req, res, next) => {
           if ((req.url ?? '').split('?')[0] !== base) return next();
-          void (async () => send(res, await handleServerRoute(await toRequest(req), route, deps)))();
+          void (async () => send(res, await handleServerRoute(await toRequest(req), route, deps, opsEnv)))();
         });
     },
   };

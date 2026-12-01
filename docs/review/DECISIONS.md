@@ -3131,3 +3131,16 @@ db:verify는 `select(칸).limit(0)`으로 본다 — head 요청은 없는 표�
 **내용**: 서버 전송 성공 뒤 `checkDraft.submitted_id`(uuid 모양만)를 붙이고 초안은 지우지 않는다. 선택 칸이라 sanitizeCheckDraft가 없으면 그냥 빼서 읽어 v20·옮기기 시험이 필요 없다.
 `VITE_SERVER_ENABLED`가 'true'가 아니면 5단계 보내기는 지금처럼 비활성(네트워크 0 — D330 그대로). 켜지면 로그인 안 됨 → `/login?next=/check/new`, 성공 → `/me/requests/:id`.
 **되돌리는 법**: 칸 지우기.
+
+## D357 운영 콘솔 `/ops` — 읽기는 RLS, 수동 기록 저장은 서버 (위임 결정, 2026-12-01)
+
+**내용**: `/ops`는 `/api/me` isOperator가 거짓이면 "찾을 수 없어요"(404 화면). 대기열은 운영자 RLS로 check_requests(submitted·paid·in_progress) + check_items를 읽고, brokers는 공개 키로 못 읽어(정책 없음 — 0001 그대로) **`GET /api/ops/brokers`**(운영자만, 테스트 사무소만, 대표자명 없음)를 더했다.
+저장 `POST /api/ops/call-result`: 운영자 아님 404(API도 있는지 알리지 않음) → resultSchema → 테스트 사무소만 → canPlaceCall → call_logs → itemProgress(테스트 사무소 전체를 후보로, 끝났는데 응답 0이면 unreachable) → verifyItem(추정 범위 없이 — 가격 위치는 unknown, A12b에서 단지 자료로) → 항목 level·result(사용자 공개용 칸만, notes 뺌) → audit.
+기존 A11a-2 부품 CallResultForm을 그대로 쓰고, check:dist의 `call-result-form` 막는 줄을 뺐다(개발 픽스처 줄은 유지). 전화번호는 글자로만.
+**되돌리는 법**: 화면·함수 파일 지우기.
+
+## D358 수동 기록으로 넘길 수 있는 막힘 = CALLS_DISABLED + NOT_PAID, 테스트 사무소 번호는 허용 목록 (위임 결정, 2026-12-01)
+
+**내용**: 지시대로 CALLS_DISABLED 외의 막힘이 있으면 거부하되, **NOT_PAID**도 넘긴다 — 결제는 A10(테스트 모드)에서 생겨 그 전에는 모든 요청이 'submitted'라 수동 기록을 하나도 못 남기기 때문(요청은 모두 is_test). 허용 목록 = 환경 변수 `CALL_ALLOWLIST` ∪ 테스트 사무소 번호(가짜 010-0000-000x) — 허용 목록 밖(실제 번호)은 막힌다.
+통화 플래그는 기본값(꺼짐·허용 번호만) 그대로 — 바꾸는 것은 영현 님 지시로만(새 원칙 6).
+**왜**: 되돌리기 쉽고 테스트 자료에만 해당. **되돌리는 법**: `MANUAL_TOLERATED`에서 NOT_PAID 빼기(A10 뒤 권장).

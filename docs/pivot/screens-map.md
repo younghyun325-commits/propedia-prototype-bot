@@ -34,7 +34,8 @@
 | `src/index.css` | 전체 | 공용 CSS — 전체 검사 |
 | `tailwind.config.js` | 전체 | 디자인 토큰 — 전체 검사 |
 | `src/components/` | 전체 | 공용 부품(셸·`/pro`) — 전체 검사 |
-| `src/features/auth/` | `/login` `/auth/callback` `/me` | 로그인·내 계정 |
+| `src/features/auth/` | `/login` `/auth/callback` `/me` `/ops` | 로그인·내 계정·운영 콘솔 |
+| `src/app/ops/` | `/ops` | 운영 콘솔 통화 결과 입력 |
 | `src/lib/supabase/` | `/login` `/auth/callback` `/me` | 브라우저 Supabase(로그인 화면들) |
 | `src/features/` | 전체 | 옛 `/pro` 지도 — 전체 검사 |
 | `src/pages/` | 전체 | 옛 `/pro` 화면 — 전체 검사 |

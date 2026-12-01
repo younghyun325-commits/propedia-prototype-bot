@@ -20,6 +20,7 @@ export const APP_PATHS = {
   authCallback: '/auth/callback',
   me: '/me',
   meRequest: '/me/requests/:id',
+  ops: '/ops',
 } as const;
 
 export const SHELL_COPY = {

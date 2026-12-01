@@ -38,6 +38,12 @@ describe('로그인 화면(서버 연결 전)', () => {
     await waitFor(() => expect(screen.getByTestId('auth-callback').getAttribute('data-state')).toBe('failed'));
     expect(screen.getByRole('link', { name: AUTH_COPY.meLoginLink }).getAttribute('href')).toBe('/login?next=%2Fops');
   });
+  it('/ops: 운영자가 아니면(서버 연결 전·로그인 안 함) "찾을 수 없어요" 화면', async () => {
+    __setSupabaseForTest(null);
+    await open('/ops');
+    await waitFor(() => expect(screen.getByTestId('app-placeholder')).toBeTruthy());
+    expect(screen.queryByTestId('ops-page')).toBeNull();
+  });
   it('로그인 없이 쓰는 화면(/list·/profile)은 로그인으로 보내지 않는다', async () => {
     __setSupabaseForTest(null);
     for (const p of ['/profile', '/list']) {

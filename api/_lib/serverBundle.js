@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: f0571b68bbe305187481c2c7670100acf73e69edb82d222ec53b30006d9adbe8
-// inputs: src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/http.ts,src/server/log.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
+// inputs-sha256: 490c658b1564381c44f0468713b498bbf66803ae38ab9c0d2cfae2e13b6e2680
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/http.ts,src/server/log.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -859,6 +859,578 @@ async function handleCheckCreate(req, deps) {
   }
 }
 
+// src/engine/brokers/selectForCheck.ts
+var CALL_LIMIT = { perDay: 1, perWeek: 3 };
+
+// src/engine/calls/hours.ts
+var SEOUL_OFFSET_MS = 9 * 3600 * 1e3;
+function seoulParts(at) {
+  const s = new Date(at.getTime() + SEOUL_OFFSET_MS);
+  return { date: s.toISOString().slice(0, 10), weekday: s.getUTCDay(), minutes: s.getUTCHours() * 60 + s.getUTCMinutes() };
+}
+var OPEN = 10 * 60;
+var CLOSE_WEEKDAY = 18 * 60 + 30;
+var CLOSE_SATURDAY = 15 * 60;
+var LUNCH_FROM = 12 * 60;
+var LUNCH_TO = 13 * 60;
+function checkBusinessHours(at, holidays) {
+  const { date, weekday, minutes } = seoulParts(at);
+  if (weekday === 0) return { ok: false, reason: "SUNDAY" };
+  if (holidays.has(date)) return { ok: false, reason: "HOLIDAY" };
+  if (minutes < OPEN) return { ok: false, reason: "BEFORE_OPEN" };
+  if (minutes >= (weekday === 6 ? CLOSE_SATURDAY : CLOSE_WEEKDAY)) return { ok: false, reason: "AFTER_CLOSE" };
+  if (minutes >= LUNCH_FROM && minutes < LUNCH_TO) return { ok: false, reason: "LUNCH" };
+  return { ok: true };
+}
+
+// src/data/calls/holidays.json
+var holidays_default = {
+  _note: "npm run build:holidays가 만드는 자리. 아직 특일 정보를 받지 못함(공공데이터포털 코드 30, 2026-12-01) — 짐작한 날짜를 넣지 않는다.",
+  status: "not_fetched",
+  source: "한국천문연구원 특일 정보(공공데이터포털)",
+  years: [],
+  days: []
+};
+
+// src/data/calls/holidays-manual.json
+var holidays_manual_default = {
+  _note: "npm run build:holidays-manual이 data-src/holidays-manual.yaml로 만든 파일(손으로 고치지 않음)",
+  status: "confirmed",
+  confirmed_by: "위임(영현 지시 2026-12-01, Claude 기록)",
+  confirmed_on: "2026-12-01",
+  years: [
+    2026,
+    2027
+  ],
+  days: [
+    {
+      date: "2026-05-01",
+      name: "노동절",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2026-07-17",
+      name: "제헌절",
+      kind: "holiday",
+      confidence: "uncertain"
+    },
+    {
+      date: "2026-12-25",
+      name: "기독탄신일",
+      kind: "holiday",
+      confidence: "uncertain"
+    },
+    {
+      date: "2027-01-01",
+      name: "1월 1일",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-02-06",
+      name: "설 연휴",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-02-07",
+      name: "설날",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-02-08",
+      name: "설 연휴",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-02-09",
+      name: "설 연휴 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    },
+    {
+      date: "2027-03-01",
+      name: "3·1절",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-05-01",
+      name: "노동절",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-05-03",
+      name: "노동절 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    },
+    {
+      date: "2027-05-05",
+      name: "어린이날",
+      kind: "holiday",
+      confidence: "uncertain"
+    },
+    {
+      date: "2027-05-13",
+      name: "부처님오신날(음력 4월 8일 — 날짜 원문 확인 전)",
+      kind: "holiday",
+      confidence: "uncertain"
+    },
+    {
+      date: "2027-06-06",
+      name: "현충일",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-07-17",
+      name: "제헌절",
+      kind: "holiday",
+      confidence: "uncertain"
+    },
+    {
+      date: "2027-07-19",
+      name: "제헌절 대체공휴일",
+      kind: "substitute",
+      confidence: "uncertain"
+    },
+    {
+      date: "2027-08-15",
+      name: "광복절",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-08-16",
+      name: "광복절 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    },
+    {
+      date: "2027-09-14",
+      name: "추석 연휴",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-09-15",
+      name: "추석",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-09-16",
+      name: "추석 연휴",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-10-03",
+      name: "개천절",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-10-04",
+      name: "개천절 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    },
+    {
+      date: "2027-10-09",
+      name: "한글날",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-10-11",
+      name: "한글날 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    },
+    {
+      date: "2027-12-25",
+      name: "기독탄신일",
+      kind: "holiday",
+      confidence: "certain"
+    },
+    {
+      date: "2027-12-27",
+      name: "기독탄신일 대체공휴일",
+      kind: "substitute",
+      confidence: "certain"
+    }
+  ],
+  missing: [
+    "2026년 12월 1일 전 공휴일(지난 날이라 통화 판단에 쓰지 않음) — 2026년 월력요항 원문을 찾지 못함. 남은 12월 25일은 uncertain으로 넣음",
+    "2027년 어린이날(5월 5일)·부처님오신날 — 보도자료 본문에 날짜가 없어 uncertain으로 넣음(부처님오신날 날짜는 원문 표 확인 필요)"
+  ]
+};
+
+// src/engine/calls/holidaySet.ts
+var yearsOf = (declared, days) => new Set(declared && declared.length ? declared : days.map((d) => Number(d.date.slice(0, 4))));
+function holidaySourceFrom(api, manual) {
+  if (api && api.status !== "not_fetched" && api.days.length > 0) {
+    return { kind: "api", set: new Set(api.days.map((d) => d.date)), years: yearsOf(api.years, api.days) };
+  }
+  if (manual && manual.days.length > 0) {
+    return {
+      kind: "manual",
+      set: new Set(manual.days.map((d) => d.date)),
+      confirmed: manual.status === "confirmed" && !!manual.confirmed_by,
+      years: yearsOf(manual.years, manual.days)
+    };
+  }
+  return { kind: "missing" };
+}
+function coversYear(src, date) {
+  if (src.kind === "missing") return false;
+  return !src.years || src.years.has(Number(date.slice(0, 4)));
+}
+function loadHolidaySource() {
+  return holidaySourceFrom(holidays_default, holidays_manual_default);
+}
+function usableHolidaySet(src) {
+  if (src.kind === "api") return src.set;
+  if (src.kind === "manual" && src.confirmed) return src.set;
+  return null;
+}
+
+// src/engine/calls/canPlaceCall.ts
+var CALL_BLOCKS = [
+  "CALLS_DISABLED",
+  "NOT_IN_ALLOWLIST",
+  "OUTSIDE_HOURS",
+  "HOLIDAY",
+  "HOLIDAY_DATA_MISSING",
+  "BROKER_OPTED_OUT",
+  "BROKER_DAILY_CAP",
+  "BROKER_WEEKLY_CAP",
+  "SCRIPT_HASH_MISMATCH",
+  "NO_CONSENT",
+  "NOT_PAID",
+  "ITEM_DONE"
+];
+var DEFAULT_CALL_FLAGS = { callsEnabled: false, allowlistOnly: true };
+var REQUIRED_CONSENTS = ["server_store", "call_proxy"];
+var ITEM_DONE_RULE = { answered: 2, attempted: 4 };
+function normalizePhone(p) {
+  const d = p.replace(/\D/g, "");
+  return d.startsWith("82") ? `0${d.slice(2)}` : d;
+}
+var DAY_MS = 864e5;
+function mondayOf(date) {
+  const t = Date.parse(`${date}T00:00:00Z`);
+  const wd = new Date(t).getUTCDay();
+  const back = (wd + 6) % 7;
+  return new Date(t - back * DAY_MS).toISOString().slice(0, 10);
+}
+function countCalls(callTimes, now) {
+  const n = seoulParts(now).date;
+  const nm = mondayOf(n);
+  let today = 0;
+  let week = 0;
+  for (const t of callTimes) {
+    const d = seoulParts(t).date;
+    if (d > n) continue;
+    if (d === n) today += 1;
+    if (mondayOf(d) === nm) week += 1;
+  }
+  return { today, week };
+}
+function canPlaceCall(input) {
+  const blocks = [];
+  const phone = normalizePhone(input.broker.phone);
+  if (!input.flags.callsEnabled) blocks.push("CALLS_DISABLED");
+  if (input.flags.allowlistOnly && !input.allowlist.has(phone)) blocks.push("NOT_IN_ALLOWLIST");
+  const set = coversYear(input.holidays, seoulParts(input.now).date) ? usableHolidaySet(input.holidays) : null;
+  const hours = checkBusinessHours(input.now, set ?? /* @__PURE__ */ new Set());
+  if (!hours.ok) blocks.push(hours.reason === "HOLIDAY" ? "HOLIDAY" : "OUTSIDE_HOURS");
+  if (!set) blocks.push("HOLIDAY_DATA_MISSING");
+  if (input.optOut.has(input.broker.reg_no) || phone && input.optOut.has(phone)) blocks.push("BROKER_OPTED_OUT");
+  if (input.counts.today >= CALL_LIMIT.perDay) blocks.push("BROKER_DAILY_CAP");
+  if (input.counts.week >= CALL_LIMIT.perWeek) blocks.push("BROKER_WEEKLY_CAP");
+  if (!input.scriptHash || input.scriptHash !== input.request.approvedScriptHash) blocks.push("SCRIPT_HASH_MISMATCH");
+  if (!REQUIRED_CONSENTS.every((c) => input.request.consents.includes(c))) blocks.push("NO_CONSENT");
+  if (!input.request.paid) blocks.push("NOT_PAID");
+  if (input.itemState.answered >= ITEM_DONE_RULE.answered || input.itemState.attempted >= ITEM_DONE_RULE.attempted) blocks.push("ITEM_DONE");
+  const sorted = CALL_BLOCKS.filter((b) => blocks.includes(b));
+  return sorted.length ? { ok: false, blocks: sorted } : { ok: true };
+}
+
+// src/engine/calls/itemProgress.ts
+function itemProgress(records, selected, optOut = /* @__PURE__ */ new Set()) {
+  const called = new Set(records.map((r) => r.reg_no));
+  const answered = new Set(records.filter((r) => r.outcome === "answered").map((r) => r.reg_no)).size;
+  const attempted = called.size;
+  const skip = /* @__PURE__ */ new Set([...optOut, ...records.filter((r) => r.outcome === "opt_out" || r.outcome === "wrong_number").map((r) => r.reg_no)]);
+  if (answered >= ITEM_DONE_RULE.answered) return { answered, attempted, done: true, next: null, reason: "answered_enough" };
+  if (attempted >= ITEM_DONE_RULE.attempted) return { answered, attempted, done: true, next: null, reason: "attempted_enough" };
+  const next = selected.find((b) => !called.has(b.reg_no) && !skip.has(b.reg_no))?.reg_no ?? null;
+  if (next === null) return { answered, attempted, done: true, next: null, reason: "no_more_brokers" };
+  return { answered, attempted, done: false, next, reason: "in_progress" };
+}
+
+// src/engine/calls/resultSchema.ts
+import { z as z2 } from "zod";
+
+// src/engine/shared/bandNames.ts
+var BAND_NAME = {
+  "10": "10평대",
+  "20": "20평대",
+  "30": "30평대",
+  "40p": "40평대 이상",
+  O1: "전용 25㎡ 미만",
+  O2: "전용 25~40㎡",
+  O3: "전용 40~60㎡",
+  O4: "전용 60㎡ 이상"
+};
+
+// src/engine/calls/resultSchema.ts
+var OUTCOMES = ["answered", "no_answer", "busy", "refused", "wrong_number", "opt_out", "callback"];
+var LISTING_COUNT_BANDS = ["1", "2-3", "4+"];
+var FLOOR_BANDS = ["low", "mid", "high"];
+var TENANT_STATUSES = ["none", "tenant", "owner_living", "unknown"];
+var AREA_BAND_CODES = Object.keys(BAND_NAME);
+var ASKING_MIN_WON = 1e8;
+var ASKING_MAX_WON = 3e10;
+var VISIT_SLOTS_MAX = 200;
+var MEMO_MAX = 500;
+var SEOUL_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?\+09:00$/;
+var RESULT_ERRORS = {
+  notAnsweredFields: "응답하지 않은 통화에는 매물·호가·층·입주·세입자를 적지 않아요",
+  minMax: "호가 아래쪽이 위쪽보다 커요",
+  readback: "복창 확인이 필요해요",
+  noListingAsking: "매물이 없다고 했으면 호가·개수를 적지 않아요",
+  askingRange: "호가가 1억 원 미만이거나 300억 원을 넘어요. 단위를 확인해 주세요"
+};
+var won = z2.number().int().nonnegative().nullable();
+var Base = z2.strictObject({
+  outcome: z2.enum(OUTCOMES),
+  listing_exists: z2.enum(["yes", "no", "unknown"]),
+  listing_count_band: z2.enum(LISTING_COUNT_BANDS).nullable(),
+  asking_min: won,
+  asking_max: won,
+  asking_readback_ok: z2.boolean(),
+  floor_band: z2.enum(FLOOR_BANDS).nullable(),
+  move_in_from: z2.union([z2.literal("now"), z2.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)]).nullable(),
+  tenant_status: z2.enum(TENANT_STATUSES),
+  visit_slots: z2.string().max(VISIT_SLOTS_MAX).nullable(),
+  contact_share_ok: z2.boolean().nullable(),
+  memo: z2.string().max(MEMO_MAX).nullable(),
+  duration_sec: z2.number().int().nonnegative(),
+  area_band: z2.enum(AREA_BAND_CODES),
+  called_at: z2.string().regex(SEOUL_ISO),
+  source: z2.enum(["human", "ai"])
+});
+var CallResultSchema = Base.superRefine((r, ctx) => {
+  const issue = (path, message) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (r.outcome !== "answered") {
+    const filled = [
+      ["listing_exists", r.listing_exists !== "unknown"],
+      ["listing_count_band", r.listing_count_band !== null],
+      ["asking_min", r.asking_min !== null],
+      ["asking_max", r.asking_max !== null],
+      ["floor_band", r.floor_band !== null],
+      ["move_in_from", r.move_in_from !== null],
+      ["tenant_status", r.tenant_status !== "unknown"]
+    ];
+    for (const [k, bad] of filled) if (bad) issue(k, RESULT_ERRORS.notAnsweredFields);
+  }
+  const hasAsking = r.asking_min !== null || r.asking_max !== null;
+  if (r.asking_min !== null && r.asking_max !== null && r.asking_min > r.asking_max) issue("asking_max", RESULT_ERRORS.minMax);
+  if (r.listing_exists === "no" && (hasAsking || r.listing_count_band !== null)) issue("listing_exists", RESULT_ERRORS.noListingAsking);
+  for (const k of ["asking_min", "asking_max"]) {
+    const v = r[k];
+    if (v !== null && (v < ASKING_MIN_WON || v > ASKING_MAX_WON)) issue(k, RESULT_ERRORS.askingRange);
+  }
+  if (hasAsking && !r.asking_readback_ok) issue("asking_readback_ok", RESULT_ERRORS.readback);
+}).transform((r) => {
+  const lo = r.asking_min ?? r.asking_max;
+  const hi = r.asking_max ?? r.asking_min;
+  return { ...r, asking_min: lo, asking_max: hi };
+});
+function parseCallResult(input) {
+  const r = CallResultSchema.safeParse(input);
+  if (r.success) return { ok: true, value: r.data };
+  return { ok: false, errors: r.error.issues.map((i) => ({ path: i.path.map(String).join("."), message: i.message })) };
+}
+
+// src/engine/verification/level.ts
+var VERIFY_RULES = {
+  priceGapRatio: 0.1,
+  staleHours: 72,
+  /** 하한보다 이 % 넘게 낮으면 below_15 */
+  belowPct: 15,
+  l2MinYes: 2
+};
+var ms = (iso) => Date.parse(iso);
+var rep = (c) => c.asking_min !== null && c.asking_max !== null ? Math.round((c.asking_min + c.asking_max) / 2) : null;
+var within = (a, b) => (Math.max(a, b) - Math.min(a, b)) * 10 <= Math.min(a, b);
+function median(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
+function latestPerBroker(calls) {
+  const by = /* @__PURE__ */ new Map();
+  for (const c of calls) {
+    const p = by.get(c.reg_no);
+    if (!p || ms(c.called_at) > ms(p.called_at)) by.set(c.reg_no, c);
+  }
+  return [...by.values()];
+}
+function priceBandOf(estimate) {
+  if (!estimate) return null;
+  if (estimate.kind === "estimate") return { low: estimate.low80 * 1e4, high: estimate.high80 * 1e4 };
+  if (estimate.kind === "trades") return { low: estimate.median * 1e4, high: estimate.median * 1e4 };
+  return null;
+}
+function verifyItem(input) {
+  const latest = latestPerBroker(input.results);
+  const answered = latest.filter((c) => c.outcome === "answered");
+  const yes = answered.filter((c) => c.listing_exists === "yes");
+  const no = answered.filter((c) => c.listing_exists === "no");
+  const counts = { attempted: latest.length, answered: answered.length, yes: yes.length, no: no.length };
+  const notes = [];
+  const byBand = /* @__PURE__ */ new Map();
+  for (const c of yes) {
+    const r = rep(c);
+    if (r === null) continue;
+    const arr = byBand.get(c.area_band) ?? [];
+    arr.push(r);
+    byBand.set(c.area_band, arr);
+  }
+  let pair = false;
+  let gap = false;
+  for (const reps of byBand.values()) {
+    const s = [...reps].sort((a, b) => a - b);
+    for (let i = 1; i < s.length; i++) if (within(s[i - 1], s[i])) pair = true;
+    if (s.length >= VERIFY_RULES.l2MinYes && !within(s[0], s[s.length - 1])) gap = true;
+  }
+  if (yes.some((c) => rep(c) === null)) notes.push("yes_without_asking");
+  const visit = yes.some((c) => !!c.visit_slots?.trim());
+  let level = "L0";
+  if (yes.length >= 1) level = "L1";
+  if (pair) level = visit ? "L3" : "L2";
+  if (level === "L1" && visit) notes.push("visit_without_l2");
+  let consistency;
+  if (answered.length === 0) consistency = "none";
+  else if (yes.length && no.length) consistency = "mixed_availability";
+  else if (gap) consistency = "price_gap";
+  else if (yes.length + no.length <= 1) consistency = "single";
+  else consistency = "consistent";
+  const latestAt = answered.reduce((m, c) => m === null || ms(c.called_at) > ms(m) ? c.called_at : m, null);
+  const freshness = latestAt !== null && input.now.getTime() - ms(latestAt) > VERIFY_RULES.staleHours * 36e5 ? "stale" : "fresh";
+  const med = median(yes.map(rep).filter((x) => x !== null));
+  const band = priceBandOf(input.estimate);
+  let price_position = "unknown";
+  if (med !== null && band) {
+    if (med > band.high) price_position = "above";
+    else if ((band.low - med) * 100 > band.low * VERIFY_RULES.belowPct) price_position = "below_15";
+    else price_position = "in_range";
+  }
+  const refund = answered.length === 0;
+  const next = [];
+  if (refund) next.push("refund");
+  if (yes.length) next.push("call_directly");
+  if (visit) next.push("visit_memo");
+  if (price_position === "below_15") next.push("recheck_condition");
+  if (answered.length > 0 && yes.length === 0 || freshness === "stale" || price_position === "below_15") next.push("recheck_2w");
+  return { level, consistency, freshness, price_position, next_actions: next, refund, counts, median_asking: med, latest_answer_at: latestAt, notes };
+}
+
+// src/server/handlers/opsCallResult.ts
+var MANUAL_TOLERATED = ["CALLS_DISABLED", "NOT_PAID"];
+var HASH2 = /^[0-9a-f]{64}$/;
+function publicVerify(v) {
+  const { level, consistency, freshness, price_position, next_actions, refund, counts, median_asking, latest_answer_at } = v;
+  return { level, consistency, freshness, price_position, next_actions, refund, counts, median_asking, latest_answer_at };
+}
+async function handleOpsCallResult(req, deps, env = { allowlist: [] }) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  if (!await db.isOperator(user.id)) return fail(404, "NOT_FOUND");
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return fail(400, "BAD_BODY");
+  const extra = Object.keys(b).filter((k) => !["item_id", "broker_id", "script_hash", "result"].includes(k));
+  if (extra.length || typeof b.item_id !== "string" || typeof b.broker_id !== "string" || typeof b.script_hash !== "string" || !HASH2.test(b.script_hash)) {
+    return fail(400, "BAD_BODY", { fields: extra.length ? extra.sort() : ["item_id", "broker_id", "script_hash"] });
+  }
+  const parsed = parseCallResult(b.result);
+  if (!parsed.ok) return fail(400, "BAD_RESULT", { fields: [...new Set(parsed.errors.map((e) => e.path))].sort() });
+  const result = parsed.value;
+  const item = await db.getOpsItem(b.item_id);
+  if (!item) return fail(404, "NO_ITEM");
+  const broker = await db.getBroker(b.broker_id);
+  if (!broker) return fail(404, "NO_BROKER");
+  if (!broker.is_test) return fail(400, "NOT_TEST_BROKER");
+  const now = deps.now();
+  const logs = await db.itemCallLogs(item.id);
+  const records = logs.map((l) => ({ reg_no: l.broker_id, outcome: l.outcome, called_at: l.placed_at }));
+  const optOut = new Set(broker.opted_out ? [broker.id] : []);
+  const before = itemProgress(records, [{ reg_no: broker.id }], optOut);
+  const testBrokers = await db.listTestBrokers();
+  const allow = /* @__PURE__ */ new Set([...env.allowlist.map(normalizePhone), ...testBrokers.map((x) => normalizePhone(x.phone))]);
+  const check = canPlaceCall({
+    now,
+    flags: DEFAULT_CALL_FLAGS,
+    allowlist: allow,
+    broker: { reg_no: broker.id, phone: broker.phone },
+    optOut,
+    counts: countCalls((await db.brokerCallTimes(broker.id)).map((t) => new Date(t)), now),
+    holidays: loadHolidaySource(),
+    request: { paid: item.request_status === "paid" || item.request_status === "in_progress", consents: item.consents, approvedScriptHash: item.approved_script_hash ?? "" },
+    scriptHash: b.script_hash,
+    itemState: { answered: before.answered, attempted: before.attempted }
+  });
+  const blocking = check.ok ? [] : check.blocks.filter((x) => !MANUAL_TOLERATED.includes(x));
+  if (blocking.length) {
+    deps.log("ops.call-result", { status: 409, blocks: blocking });
+    return fail(409, "BLOCKED", { blocks: blocking });
+  }
+  await db.insertCallLog({ item_id: item.id, broker_id: broker.id, operator_id: user.id, outcome: result.outcome, result, script_hash: b.script_hash, placed_at: now.toISOString() });
+  const all = [...records, { reg_no: broker.id, outcome: result.outcome, called_at: result.called_at }];
+  const prog = itemProgress(all, testBrokers.map((x) => ({ reg_no: x.id })), new Set(testBrokers.filter((x) => x.opted_out).map((x) => x.id)));
+  const verifyCalls = [...logs.map((l) => ({ ...l.result, reg_no: l.broker_id })), { ...result, reg_no: broker.id }];
+  const v = verifyItem({ results: verifyCalls, estimate: null, now });
+  const status = !prog.done ? "calling" : prog.answered > 0 ? "done" : "unreachable";
+  await db.updateItem(item.id, { status, level: v.level, result: publicVerify(v) });
+  await db.audit(user.id, "ops.call-result", item.id);
+  deps.log("ops.call-result", { status: 200 });
+  return json(200, { item_status: status, level: v.level });
+}
+
+// src/server/handlers/opsBrokers.ts
+async function handleOpsBrokers(req, deps) {
+  if (req.method !== "GET") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  if (!await a.db.isOperator(a.user.id)) return fail(404, "NOT_FOUND");
+  const now = deps.now();
+  const brokers = await a.db.listTestBrokers();
+  const rows = await Promise.all(
+    brokers.map(async (b) => ({
+      id: b.id,
+      office_name: b.office_name,
+      phone: b.phone,
+      opted_out: b.opted_out,
+      counts: countCalls((await a.db.brokerCallTimes(b.id)).map((t) => new Date(t)), now)
+    }))
+  );
+  return json(200, { brokers: rows });
+}
+
 // src/server/log.ts
 var SENSITIVE_KEY = /payload|budget|price|phone|email|token|authorization|contact|password|secret|key|amount|asking/i;
 function redact(v, depth = 0) {
@@ -901,10 +1473,13 @@ function depsFromEnv(env) {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
   return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED };
 }
-async function handleServerRoute(req, route, deps) {
+var opsEnvFrom = (env) => ({ allowlist: (env.CALL_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean) });
+async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
   try {
     if (route === "me") return await handleMe(req, deps);
     if (route === "check-create") return await handleCheckCreate(req, deps);
+    if (route === "ops-call-result") return await handleOpsCallResult(req, deps, opsEnv);
+    if (route === "ops-brokers") return await handleOpsBrokers(req, deps);
     return fail(404, "NOT_FOUND");
   } catch {
     deps.log(`route ${route}`, { status: 500 });
@@ -912,10 +1487,11 @@ async function handleServerRoute(req, route, deps) {
   }
 }
 function handleServerFromEnv(req, env, route) {
-  return handleServerRoute(req, route, depsFromEnv(env));
+  return handleServerRoute(req, route, depsFromEnv(env), opsEnvFrom(env));
 }
 export {
   depsFromEnv,
   handleServerFromEnv,
-  handleServerRoute
+  handleServerRoute,
+  opsEnvFrom
 };
