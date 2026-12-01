@@ -2619,4 +2619,7 @@ docs/pivot/FETCH_GUIDE.md(맨 위 작업 규칙에 링크). 특일 정보·관�
 H-16 확인(HUMAN_TODO만 — release-gates에는 없던 항목, `official-apt-layout.yaml confirmed`는 `/pro` 추정이 바뀌어 그대로), 오디세이 시험 원문 23개 지움(ODSAY_API.md 맨 위 "시험 기록" 한 줄),
 D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0d7cfc.
 **A04-1 완료**(다음은 A04-2): 조건 정의 data-src/listup-conditions.yaml(10개, `build:listup-conditions` → src/data/listup/listupConditions.json), 엔진 src/engine/listup/(types·context·priceBasis·hardFilter·softJudge),
-마스터에 칸 추가(approved_date·est grade·trades_36m·station_beyond_2km·est_grade_cap — 사실 묶음에 complex.approved_date·trade.{band}.sales_36m), fit-agreement 931곳 갈림 0. 설명 docs/pivot/LISTUP_ENGINE.md.
+마스터에 칸 추가(approved_date·est grade·trades_36m·station_beyond_2km·est_grade_cap — 사실 묶음에 complex.approved_date·trade.{band}.sales_36m), fit-agreement 931곳 갈림 0. 설명 docs/pivot/LISTUP_ENGINE.md. 커밋 c3784f46.
+**A04-2 완료**: 정렬(sort.ts — ✓ 많은 순 → ✗ 적은 순 → 보조 → 이름, 통근 자료가 없으면 가격 여유로 자동), 완화 제안(relax.ts — 0~2곳일 때만, 돈 조건 안 풂), 색(color.ts toFitColor), 실행 함수(run.ts listupRun),
+돈 입력 src/lib/listupMoney.ts(확인된 돈 칸 → deriveMaxPriceBand), 읽기 도우미 scripts/listup/loadData.ts·src/app/listup/loadListupData.ts(화면 연결 없음), 프리셋 8개(scripts/listup/presets.ts) →
+`npm run review:listup` → docs/review/LISTUP_PRESETS.md + tests/listup/expected/*.json(human_checked null, 관문 H-68), verify 마지막 단계 `review:listup --check`. 강남구 전체 실행 약 6.6ms.

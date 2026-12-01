@@ -632,3 +632,13 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 대안: 이미 받은 공시가격 파일(data-src/manual/official-apt)의 열 배치 확인(H-16)
 - 기록하는 법: `data-src/release-gates.yaml` H-67 confirmed → `npm run fetch:pubprice`.
 - 걸리는 시간: 약 20분
+
+## H-68 리스트업 기대 결과 사람 확인(A04 · AI 집찾기 비서)
+
+- 종류: 제품 검토(미리보기 보류 가능, 유료 베타 A13 전 필요)
+- 무엇인가: 리스트업 엔진(src/engine/listup)이 프리셋 N1~N4(원래 판·모두 확인됨 판)에서 낸 결과의 기대 결과 파일(tests/listup/expected/*.json)을 사람이 상식에 맞는지 확인한다. verify의 `review:listup --check`가 이 파일과 다르면 실패한다.
+- 확인할 것:
+  - [ ] docs/review/LISTUP_PRESETS.md — 남은 단지 수·빠진 단지와 이유·위 15곳·완화 제안
+  - [ ] N2 강남자곡힐스테이트 남음 · 은마 가격으로 빠짐, N4 토지거래허가 아파트 REG
+- 기록하는 법: 각 기대 결과 파일 `human_checked`에 날짜 → `data-src/release-gates.yaml` H-68 confirmed.
+- 걸리는 시간: 약 30분

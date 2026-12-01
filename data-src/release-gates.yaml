@@ -294,3 +294,11 @@
   confirmed_by: null
   note: "A03 등록. getApartHousingPriceAttr 시험 3곳 200(호 단위). 결과 저장 허용이 확인 전이라 fetch:pubprice는 이 관문이 confirmed일 때만 호출한다. 그전까지 사실 pub_price는 unknown(카드 '준비 중'). 미리보기 보류 가능. A03b(2026-12-01): 브이월드 저장·표시 허용 문의 보냄(2026-12-01). 답 오기 전까지 운영 공개 차단, 미리보기 보류 가능. 영현 지시로 수집은 먼저 구현(D289 — 호 단위 원값은 git 밖, 공개 파일은 평형대 중앙값·호 수만)."
   affects: ["scripts/complexes/fetch-pubprice.ts", "data-src/derived/pubprice.json"]
+- id: H-68
+  title: 리스트업 기대 결과 사람 확인(AI 집찾기 비서 — 프리셋 4개)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A04 등록. 영현 님이 docs/review/LISTUP_PRESETS.md(npm run review:listup이 만듦)를 보고 프리셋 N1~N4(원래 판·모두 확인됨 판) 결과가 상식에 맞는지 확인 → tests/listup/expected/<preset>.json의 human_checked에 날짜. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
+  affects: ["src/engine/listup/", "tests/listup/expected/", "docs/review/LISTUP_PRESETS.md"]

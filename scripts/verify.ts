@@ -155,6 +155,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:massing', args: ['run', 'check:massing'] },
   // A03 단지 마스터·매칭 보고서(+ A03-2 사실 파일)가 지금 입력으로 다시 만든 것과 같은지(네트워크 없음, fetch:kapt는 넣지 않음)
   { name: 'check:complexes', args: ['run', 'check:complexes'] },
+  // A04 리스트업 프리셋 8개 결과가 기대 결과 파일(tests/listup/expected)·검토 문서와 같은지(네트워크 없음)
+  { name: 'review:listup --check', args: ['run', 'review:listup', '--', '--check'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {

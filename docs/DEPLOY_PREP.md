@@ -126,6 +126,7 @@ npm run check:release
 - [ ] **H-65** (A03, 미리보기 보류 가능) 공공데이터포털 공동주택 관리비 활용 신청·키 넣기 — 승인 전 관리비 사실은 unknown.
 - [ ] **H-66** (A03, 미리보기 보류 가능) 경로 API 이용 조건 확인·키 발급 — 확인 전 통근 시간 사실은 unknown(직선거리로 짐작하지 않음).
 - [ ] **H-67** (A03, 미리보기 보류 가능) 브이월드 공동주택가격 결과 저장 허용 확인 — 확인 전 공시가격 사실은 unknown(카드 '준비 중').
+- [ ] **H-68** (A04, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 리스트업 기대 결과 사람 확인 — docs/review/LISTUP_PRESETS.md를 보고 tests/listup/expected/*.json `human_checked`에 날짜.
 
 > A01부터 이 문서의 운영 배포 절차(원본 `propedia-prototype-mcp` 프로젝트 대상)는 이 저장소(`propedia-prototype-bot`)에 적용하지 않는다(CLAUDE.md 0).
 
