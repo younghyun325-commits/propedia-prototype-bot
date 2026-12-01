@@ -1,6 +1,6 @@
 /** A06-2 D-4 고르는 규칙: 1번째 price, 2번째 strength(필수 조건 먼저 → 우선순위 → 없으면 T02), 3번째 caution > weakness > unknown, 같은 사실 두 번 안 씀 */
 import { describe, expect, it } from 'vitest';
-import { explainCard, pickSentences } from '../../../src/engine/explain/pick';
+import { explainCard, pickSentences, suppressForCautions } from '../../../src/engine/explain/pick';
 import { masterFacts, factLookup } from '../../../src/engine/explain/facts';
 import type { CondResult, ListupItem, ListupProfile } from '../../../src/engine/listup/types';
 import type { IntakeFields } from '../../../src/domain/intakeStored';
@@ -86,5 +86,49 @@ describe('A06-2 pickSentences', () => {
     const r = explainCard(it, lookup, prof(), { today: '2026-12-01' });
     expect(r.guard.failures.map((x) => x.code)).toEqual(['SENTENCE_COUNT']);
     expect(r.sentences).toEqual([]);
+  });
+});
+
+describe('A07-0 A-2 주의 줄과 겹치는 문장 빼기(suppress)', () => {
+  const pickS = (it: ListupItem, kinds: string[], p = prof()) =>
+    pickSentences(it, factLookup(masterFacts(ROW, it, null), null), p, { today: '2026-12-01', suppress: suppressForCautions(kinds) });
+  it('주의 줄 종류 → 틀 대응 4가지', () => {
+    expect(suppressForCautions(['over_budget', 'range_overlap', 'grade_cap', 'land_permit_live'])).toEqual(['T04_known_over_budget', 'T03_range_overlap', 'T18_grade_cap', 'T17_land_permit_live']);
+    expect(suppressForCautions(['모름'])).toEqual([]);
+  });
+  const cases: { kind: string; tpl: string; it: () => ListupItem }[] = [
+    { kind: 'land_permit_live', tpl: 'T17_land_permit_live', it: () => item([LARGE, STATION], { ruleStatus: 'unverified' }) },
+    { kind: 'grade_cap', tpl: 'T18_grade_cap', it: () => item([STATION], { type: 'officetel', gradeCap: 'B' }) },
+    { kind: 'range_overlap', tpl: 'T03_range_overlap',     it: () =>
+      item([], {
+        priceNote: 'range_overlap',
+        priceGroup: 'known_fit',
+        priceBasis: { kind: 'estimate', area: '30', p50: 195_000, low80: 180_000, high80: 205_000 },
+        conds: [{ ...PRICE, value: 205_000 }, STATION],
+      } as Partial<ListupItem>),
+  },
+    {
+      kind: 'over_budget',
+      tpl: 'T04_known_over_budget',
+      it: () => item([STATION], { priceNote: 'known_areas_over_budget', priceGroup: 'unknown_only', priceBasis: null, unknownAreas: ['40'], fitAreas: ['40'] } as Partial<ListupItem>),
+    },
+  ];
+  for (const c of cases)
+    it(`${c.kind}: 겹치는 ${c.tpl}가 빠지고 다른 문장이 채워짐(2~3문장, 가드 통과)`, () => {
+      const it0 = c.it();
+      expect(ids(pickS(it0, []))).toContain(c.tpl);
+      const s = pickS(it0, [c.kind]);
+      expect(ids(s)).not.toContain(c.tpl);
+      expect(s.length).toBeGreaterThanOrEqual(2);
+      const r = explainCard(it0, factLookup(masterFacts(ROW, it0, null), null), prof(), { today: '2026-12-01', suppress: suppressForCautions([c.kind]) });
+      expect(r.guard.failures).toEqual([]);
+      expect(ids(r.sentences)).not.toContain(c.tpl);
+    });
+  it('빼고 나서 2문장이 안 되면 채우기 틀(T23·T24)로', () => {
+    const it0 = item([], { ruleStatus: 'unverified', priceBasis: null, priceGroup: 'unknown_only', fitAreas: [] });
+    const s = pickS(it0, ['land_permit_live']);
+    expect(ids(s)).not.toContain('T17_land_permit_live');
+    expect(s.length).toBeGreaterThanOrEqual(2);
+    expect(ids(s).some((x) => x === 'T23_households' || x === 'T24_approved')).toBe(true);
   });
 });

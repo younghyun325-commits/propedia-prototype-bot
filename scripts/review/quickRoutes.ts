@@ -87,8 +87,9 @@ export function unmangleRoute(r: string): string {
 }
 
 export function parseQuickArgs(argv: readonly string[]): QuickArgs {
+  // A07-0 A-5 같은 옵션이 두 번 오면 **마지막 값**(npm 스크립트 기본값 `--widths 390,1280` 뒤에 사람이 붙인 값이 이김)
   const get = (n: string) => {
-    const i = argv.indexOf(n);
+    const i = argv.lastIndexOf(n);
     return i >= 0 ? (argv[i + 1] ?? '') : null;
   };
   const r = get('--routes');

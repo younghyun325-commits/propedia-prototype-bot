@@ -7,7 +7,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { IntakeFields } from '../../domain/intakeStored';
 import { useExplainModule } from './useExplain';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import NumMark from '../../components/NumMark';
 import { formatEokApprox, formatManShort } from '../../lib/money';
 import type { MasterRow } from '../../data/complexMaster';
@@ -31,7 +31,8 @@ export function StateMark({ state }: { state: CondResult['state'] }) {
   );
 }
 
-function RuleBadge({ verified }: { verified: boolean }) {
+/** A07-1 상세 화면도 같은 배지를 쓴다 */
+export function RuleBadge({ verified }: { verified: boolean }) {
   return (
     <span
       className={`ml-1 rounded px-1.5 py-0.5 text-xs font-medium ${verified ? 'bg-surface text-ink-sub' : 'bg-warn-bg text-warn-text'}`}
@@ -45,7 +46,8 @@ function RuleBadge({ verified }: { verified: boolean }) {
 
 const factOf = (facts: readonly Fact[] | null, id: string) => facts?.find((f) => f.id === id) ?? null;
 
-function CondRows({ item, defs, factsAsOf, idPrefix }: { item: ListupItem; defs: ReadonlyMap<ListupCondId, ListupConditionDef>; factsAsOf: Record<string, string>; idPrefix: string }) {
+/** 조건별 보기 줄(A07-1 상세 "내 조건으로 보면"도 이 부품 그대로) */
+export function CondRows({ item, defs, factsAsOf, idPrefix }: { item: ListupItem; defs: ReadonlyMap<ListupCondId, ListupConditionDef>; factsAsOf: Record<string, string>; idPrefix: string }) {
   const judged = item.conds.filter((c) => c.state !== 'no_threshold');
   const skipped = item.conds.filter((c) => c.state === 'no_threshold');
   return (
@@ -93,21 +95,26 @@ export interface ComplexCardProps {
 export default function ComplexCard({ item, row, defs, money, use, condAsOf, landPermit, onCheck, checked = false, fields, today, hub = null }: ComplexCardProps) {
   const [open, setOpen] = useState(false);
   const [tradesOpen, setTradesOpen] = useState(false);
+  // A07 상세의 [리스트로 돌아가기]가 같은 보기 설정으로 돌아오게(보기 설정 쿼리만 — 개인 값 없음)
+  const listSearch = useLocation().search;
   const titleId = useId();
   const { ref, state } = useComplexFacts(item.url_id);
   const facts = state.status === 'ready' ? state.facts.facts : null;
   // A06-2 설명 문장(지연 묶음): 마스터만으로 먼저, 사실 파일을 받으면 다시(고정 문장 틀 + 숫자 가드 — 실패면 비움)
   const explainMod = useExplainModule();
+  const cautions = useMemo(() => cautionsOf(item, use), [item, use]);
   const explain = useMemo(
-    () => (explainMod ? explainMod.runExplain({ item, row, facts, fields: fields ?? {}, money, today: today ?? '', hub }, import.meta.env.DEV) : []),
-    [explainMod, item, row, hub, facts, fields, money, today],
+    () =>
+      explainMod
+        ? explainMod.runExplain({ item, row, facts, fields: fields ?? {}, money, today: today ?? '', hub, cautionKinds: cautions.map((x) => x.kind) }, import.meta.env.DEV)
+        : [],
+    [explainMod, item, row, hub, facts, fields, money, today, cautions],
   );
   const gosiStages = (facts ?? []).filter((f) => /^gosi\.[^.]+\.stage$/.test(f.id) && f.status === 'ok');
   const projects = useProjects(gosiStages.length > 0);
   const coverage = factOf(facts, 'gosi.coverage');
   const priceCond = item.conds.find((c) => c.id === 'price_margin');
   const margin = marginLine(priceCond, money);
-  const cautions = cautionsOf(item, use);
   const area = item.priceBasis?.area ?? item.fitAreas[0] ?? null;
   const recent = area ? [1, 2, 3].map((i) => factOf(facts, `trade.${area}.recent.${i}`)).filter((f): f is Fact => !!f && f.status === 'ok') : [];
   const b = item.priceBasis;
@@ -250,7 +257,7 @@ export default function ComplexCard({ item, row, defs, money, use, condAsOf, lan
         ))}
       </div>
       <div className="flex gap-2 pt-1">
-        <Link to={APP_PATHS.complex.replace(':cxId', item.url_id)} className="inline-flex min-h-11 items-center rounded-control border border-border px-4 text-sm font-medium" data-testid="card-detail">
+        <Link to={APP_PATHS.complex.replace(':cxId', item.url_id)} state={{ fromList: listSearch }} className="inline-flex min-h-11 items-center rounded-control border border-border px-4 text-sm font-medium" data-testid="card-detail">
           {C.detail}
         </Link>
         <button

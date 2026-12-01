@@ -12,7 +12,7 @@ export const INTAKE_PRESET_IDS: readonly string[] = INTAKE_PRESETS.flatMap((p) =
 
 /** `--preset a,b` → 프리셋 id 목록(없으면 null). 모르는 이름이면 오류 */
 export function parsePresetArg(argv: readonly string[]): string[] | null {
-  const i = argv.indexOf('--preset');
+  const i = argv.lastIndexOf('--preset'); // A07-0 A-5: 두 번 오면 마지막 값
   if (i < 0) return null;
   const raw = argv[i + 1] ?? '';
   const ids = raw.split(',').map((x) => x.trim()).filter(Boolean);

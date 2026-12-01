@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ConditionOverlays from '../src/components/conditions/ConditionOverlays';
 import { emptySections, useAnalysisStore } from '../src/store/analysis';
@@ -54,7 +54,8 @@ describe('D221 목적이 고른 활용 방식 표시', () => {
       setCondition('listing.use', 'live', 'user', 'panel');
     });
     expect(isPurposePreselected(ensureProfile().fields['listing.use'])).toBe(false);
-    expect(screen.queryByTestId('panel-purpose-preselected')).toBeNull();
+    // A07-0 A-3: 부하가 있으면 store 변경 뒤 화면 반영이 한 작업 늦다(store 값은 위에서 이미 확인) — 화면은 반영될 때까지 기다려 본다
+    await waitFor(() => expect(screen.queryByTestId('panel-purpose-preselected')).toBeNull());
   });
 
   it('알아보는 규칙: 출처 답에서 정함 + 근거가 목적 문장일 때만', () => {

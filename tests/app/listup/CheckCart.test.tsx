@@ -38,17 +38,22 @@ describe('A05-2 /list 확인 담기', () => {
     await ready();
     expect(screen.queryByTestId('cart-band')).toBeNull();
     const cards = screen.getAllByTestId('complex-card');
-    fireEvent.click(within(cards[0]!).getByTestId('card-check'));
-    expect(within(cards[0]!).getByTestId('card-check').getAttribute('aria-pressed')).toBe('true');
-    expect(within(cards[0]!).getByTestId('card-check').textContent).toBe(`${C.checkedLabel} ✓`);
+    // A07-0 A-3: 부하가 있으면 클릭 뒤 다시 그리기가 한 작업 뒤에 반영된다(store는 이미 바뀜) — 화면은 반영될 때까지 기다려 본다(재시도 아님)
+    const check = (i: number) => within(cards[i]!).getByTestId('card-check');
+    fireEvent.click(check(0));
+    await waitFor(() => expect(check(0).getAttribute('aria-pressed')).toBe('true'));
+    expect(check(0).textContent).toBe(`${C.checkedLabel} ✓`);
     expect(screen.getByTestId('cart-open').textContent).toBe('확인 담기 1/5');
     expect(screen.getByTestId('cart-request').getAttribute('href')).toBe('/check/new');
-    fireEvent.click(within(cards[0]!).getByTestId('card-check'));
-    expect(screen.queryByTestId('cart-band')).toBeNull();
-    for (let i = 0; i < 5; i++) fireEvent.click(within(cards[i]!).getByTestId('card-check'));
+    fireEvent.click(check(0));
+    await waitFor(() => expect(screen.queryByTestId('cart-band')).toBeNull());
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(check(i));
+      await waitFor(() => expect(check(i).getAttribute('aria-pressed')).toBe('true'));
+    }
     expect(screen.getByTestId('cart-open').textContent).toBe('확인 담기 5/5');
-    fireEvent.click(within(cards[5]!).getByTestId('card-check'));
-    expect(screen.getByTestId('list-toast').textContent).toBe(C.cartFull);
+    fireEvent.click(check(5));
+    expect((await screen.findByTestId('list-toast')).textContent).toBe(C.cartFull);
     expect(useAnalysisStore.getState().checkCart).toHaveLength(5);
     // 담을 때 평형은 맞는 평형대 첫 번째
     expect(useAnalysisStore.getState().checkCart[0]!.areas).toHaveLength(1);
@@ -60,9 +65,10 @@ describe('A05-2 /list 확인 담기', () => {
     await ready();
     const card = screen.getAllByTestId('complex-card')[0]!;
     fireEvent.click(within(card).getByTestId('card-check'));
+    await waitFor(() => expect(screen.getByTestId('cart-open').textContent).toBe('확인 담기 2/5'));
     const opener = screen.getByTestId('cart-open');
     fireEvent.click(opener);
-    const dlg = screen.getByRole('dialog');
+    const dlg = await screen.findByRole('dialog');
     expect(dlg.getAttribute('aria-modal')).toBe('true');
     await waitFor(() => expect(dlg.contains(document.activeElement)).toBe(true));
     const rows = within(dlg).getAllByTestId('cart-row');
@@ -78,7 +84,7 @@ describe('A05-2 /list 확인 담기', () => {
     await act(async () => {
       fireEvent.keyDown(document, { key: 'Escape' });
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(screen.getByTestId('cart-open'));
   });
 });

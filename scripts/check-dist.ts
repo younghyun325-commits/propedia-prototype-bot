@@ -413,6 +413,62 @@ export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; 
 /** A06-2 `/list` 카드 설명 엔진 지연 묶음(src/app/listup/explainRun) 상한(gzip KB) — 카드가 그려진 뒤 받는다. `/list` 정적 묶음(자기 몫·전체)과 따로 잰다 */
 export const LIST_EXPLAIN_BUDGET_KB = 15;
 
+/**
+ * A07-0 A-4(D310 결정): 화면마다 세 값 — 자기 몫 · 전체(늦게 불러오는 묶음 제외) · **늦게 불러오는 것까지 합친 크기**.
+ * 늦게 불러오는 묶음은 화면이 정한 목록(facade 끝 경로)만 센다(공용 부품의 동적 import — `/pro` 화면 전체 등 — 를 끌어오지 않게).
+ */
+export const SCREEN_BUDGETS = {
+  list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts'] },
+  // A07-1 B-6: 자기 몫 80 · 전체 160, 합친 크기 상한은 A07-2에서 지도가 들어온 뒤 정함(null = 기록만)
+  complex: { page: 'src/app/complex/ComplexPage.tsx', own: 80, total: 160, withLazy: null as number | null, lazy: ['src/app/listup/explainRun.ts'] },
+} as const;
+
+export interface ScreenSize {
+  total: number;
+  own: number;
+  sharedWithProfile: number;
+  /** 늦게 불러오는 것까지 합친 크기(첫 화면 제외) */
+  withLazy: number;
+}
+
+/** 화면 묶음 크기(첫 화면 제외 · `/profile`과 함께 쓰는 묶음은 자기 몫에서 뺌 · 지정한 지연 묶음까지 합친 값) */
+export function screenSize(dir: string, chunks: ChunkInfo[], page: string, lazy: readonly string[]): ScreenSize | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (starts: string[]) => {
+    const seen = new Set<string>();
+    const queue = [...starts];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const pageChunk = chunks.find((c) => c.facade?.endsWith(page));
+  if (!pageChunk) return null;
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
+  const mine = closure([pageChunk.file]);
+  const theirs = prof ? closure([prof.file]) : new Set<string>();
+  const lazyFiles = lazy.map((l) => chunks.find((c) => c.facade?.endsWith(l))?.file).filter((x): x is string => !!x);
+  const all = closure([pageChunk.file, ...lazyFiles]);
+  const gz = (f: string) => {
+    const abs = path.join(dir, f);
+    return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
+  };
+  let total = 0;
+  let shared = 0;
+  for (const f of mine) {
+    const n = gz(f);
+    total += n;
+    if (theirs.has(f)) shared += n;
+  }
+  let withLazy = 0;
+  for (const f of all) withLazy += gz(f);
+  return { total, own: total - shared, sharedWithProfile: shared, withLazy };
+}
+
 /** A06-2 설명 지연 묶음 크기 = explainRun 묶음에서 닿는 JS − 첫 화면 − `/list` 정적 묶음(이미 받은 것) */
 export function listExplainSize(dir: string, chunks: ChunkInfo[]): number | null {
   const byFile = new Map(chunks.map((c) => [c.file, c]));
@@ -557,6 +613,26 @@ function main() {
     if (explain / 1000 > LIST_EXPLAIN_BUDGET_KB) {
       console.error(`실패: \`/list\` 설명 지연 묶음 gzip ${(explain / 1000).toFixed(1)}KB가 상한 ${LIST_EXPLAIN_BUDGET_KB}KB를 넘어요`);
       process.exit(1);
+    }
+    // A07-0 A-4(D310): 화면마다 자기 몫 · 전체(지연 묶음 제외) · 늦게 불러오는 것까지 합친 크기
+    for (const [name, b] of Object.entries(SCREEN_BUDGETS)) {
+      const s = screenSize(dist, chunks, b.page, b.lazy);
+      if (!s) {
+        console.error(`실패: \`/${name}\` 화면 묶음(${b.page})을 찾지 못했어요`);
+        process.exit(1);
+      }
+      const kb = (n: number) => (n / 1000).toFixed(1);
+      console.log(
+        `'/${name}' 크기 기록: 자기 몫 ${kb(s.own)}KB / ${b.own} · 전체(지연 제외) ${kb(s.total)}KB / ${b.total} · 늦게 불러오는 것까지 ${kb(s.withLazy)}KB / ${b.withLazy ?? '기록만'}`,
+      );
+      const over: string[] = [];
+      if (s.own / 1000 > b.own) over.push(`자기 몫 ${kb(s.own)}KB > ${b.own}KB`);
+      if (s.total / 1000 > b.total) over.push(`전체 ${kb(s.total)}KB > ${b.total}KB`);
+      if (b.withLazy != null && s.withLazy / 1000 > b.withLazy) over.push(`합친 크기 ${kb(s.withLazy)}KB > ${b.withLazy}KB`);
+      if (over.length) {
+        console.error(`실패: \`/${name}\` 화면 묶음 상한을 넘어요 — ${over.join(' · ')}`);
+        process.exit(1);
+      }
     }
     const prof = profileTotalSize(dist, chunks);
     if (prof === null) {

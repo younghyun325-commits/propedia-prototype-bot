@@ -9,7 +9,7 @@ import { bandName } from '../../engine/shared/bandNames';
 import { PRICE_ORDER } from '../../engine/explain/order';
 import type { ExplainSentence } from '../../engine/explain/guard';
 import { formatRange } from '../../lib/estimateView';
-import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
+import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupData, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
 import { priceBasis } from '../../engine/listup/priceBasis';
 import type { MasterRow } from '../../data/complexMaster';
 import type { AreaRange } from '../../domain/intakeStored';
@@ -148,6 +148,23 @@ export function condDetail(c: CondResult, def: ListupConditionDef | undefined): 
     case 'fee_level':
       return `${def?.label ?? c.id}(기준 미정)`;
   }
+}
+
+/** 조건별 기준일(사실 묶음 자료 기준일 — 마스터 data_as_of). 리스트 카드·상세(A07)가 같이 쓴다 */
+export function condAsOfOf(data: ListupData): Record<string, string> {
+  const a = data.master.data_as_of;
+  const pick = (k: string) => a[k] ?? undefined;
+  const out: Record<string, string | undefined> = {
+    price_margin: pick('estimates'),
+    station_near: pick('transit'),
+    large_complex: data.master.built_at,
+    newish: pick('buildings'),
+    school_near: pick('education'),
+    academy: pick('education'),
+    outside_land_permit: pick('regulations'),
+    redevelopment: pick('gosi'),
+  };
+  return Object.fromEntries(Object.entries(out).filter((e): e is [string, string] => typeof e[1] === 'string'));
 }
 
 // ── H 빠진 단지 이유 문장 ──

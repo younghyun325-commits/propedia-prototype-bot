@@ -614,7 +614,7 @@
       "id": "T09_newish",
       "group": "strength",
       "when": "새 아파트 맞음",
-      "text": "{year}년 준공, {age}년 차 단지예요.",
+      "text": "{year}년 준공, 준공 후 {age}년이에요.",
       "slots": {
         "year": {
           "fact": "complex.approved_ym",
@@ -711,12 +711,26 @@
     {
       "id": "T24_approved",
       "group": "strength",
-      "when": "채우기 — 2번째 문장이 없을 때 준공 연도(사실만)",
-      "text": "{year}년에 준공한 단지예요.",
+      "when": "채우기 — 2번째 문장이 없을 때 준공 연도(사실만). '준공 후 n년'은 지난 해 수(A07-0 — 햇수 셈법이 사람마다 다른 표현은 쓰지 않음)",
+      "text": "{year}년 준공, 준공 후 {age}년이에요.",
       "slots": {
         "year": {
           "fact": "complex.approved_ym",
           "format": "year"
+        },
+        "age": {
+          "compute": "age",
+          "format": "int"
+        }
+      },
+      "compute": {
+        "age": {
+          "fn": "yearsSince",
+          "args": [
+            "complex.approved_ym",
+            "today"
+          ],
+          "unit": "years"
         }
       },
       "fact_ids": [

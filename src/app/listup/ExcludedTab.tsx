@@ -4,7 +4,7 @@
  * 정렬은 세대수 많은 순(문장으로 보임), 처음 20줄 · 더 보기 50줄씩, 줄을 누르면 단지 상세. 이유 문장은 listView excludeSentence.
  */
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { MasterRow } from '../../data/complexMaster';
 import type { Regulation } from '../../data/regulations';
 import type { AreaRange } from '../../domain/intakeStored';
@@ -40,6 +40,7 @@ export default function ExcludedTab({
   conditions: readonly ListupConditionDef[];
   today: string;
 }) {
+  const listSearch = useLocation().search;
   const all = useMemo(() => result.excluded.filter((x) => x.type === tab), [result, tab]);
   const counts = useMemo(() => {
     const m = new Map<ExcludeCode, number>();
@@ -96,7 +97,7 @@ export default function ExcludedTab({
       <ul className="divide-y divide-border rounded-card border border-border" data-testid="excluded-list">
         {shown.slice(0, n).map(({ x, h }) => (
           <li key={x.cx_id} data-testid="excluded-row" data-cx={x.cx_id}>
-            <Link to={APP_PATHS.complex.replace(':cxId', x.url_id)} className="block min-h-11 space-y-0.5 px-3 py-2">
+            <Link to={APP_PATHS.complex.replace(':cxId', x.url_id)} state={{ fromList: listSearch }} className="block min-h-11 space-y-0.5 px-3 py-2">
               <span className="block font-medium">
                 {x.name} <span className="text-sm font-normal text-ink-sub">· {x.dong_name} · {h != null ? C.households(h) : `세대수 ${C.unknownMark}`}</span>
               </span>

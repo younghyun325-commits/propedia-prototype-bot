@@ -33,11 +33,25 @@ const DEFS = (conditionsJson as { conditions: { id: ListupCondId; label: string 
 const LABEL = new Map(DEFS.map((d) => [d.id, d.label]));
 const COND_ORDER = DEFS.map((d) => d.id);
 
+/**
+ * A07-0 A-2 주의 줄 → 같은 뜻이라 고르지 않는 문장 틀. 카드·상세가 주의 줄을 이미 보이면 그 틀은 건너뛰고 다음 후보로.
+ * (주의 줄 종류 이름은 화면 listView `cautionsOf`의 kind와 같다)
+ */
+export const SUPPRESS_BY_CAUTION: Readonly<Record<string, string>> = {
+  over_budget: 'T04_known_over_budget',
+  range_overlap: 'T03_range_overlap',
+  grade_cap: 'T18_grade_cap',
+  land_permit_live: 'T17_land_permit_live',
+};
+export const suppressForCautions = (kinds: readonly string[]): string[] => kinds.map((k) => SUPPRESS_BY_CAUTION[k]).filter((x): x is string => !!x);
+
 export interface PickOptions {
   /** 오늘(YYYY-MM-DD — 마스터 built_at) */
   today: string;
   /** 통근 목적지(확인된 값)와 이름 */
   hub?: { id: string; name: string } | null;
+  /** A07-0 고르지 않을 틀 id(주의 줄과 겹치는 문장 — suppressForCautions) */
+  suppress?: readonly string[];
 }
 
 const fmtInt = (n: number) => Math.round(n).toLocaleString('ko-KR');
@@ -89,7 +103,9 @@ export function pickSentences(item: ListupItem, facts: FactLookup & { ids?: () =
   const env = (extra: Partial<ExplainEnv> = {}): ExplainEnv => ({ item, facts, money: profile.money, today: opts.today, use, vars: { ...baseVars, ...(extra.vars ?? {}) }, ...(extra.cond ? { cond: extra.cond } : {}) });
   const used = new Set<string>();
   const out: ExplainSentence[] = [];
+  const suppressed = new Set(opts.suppress ?? []);
   const tryAdd = (id: string, e: ExplainEnv = env()): boolean => {
+    if (suppressed.has(id)) return false;
     const t = TEMPLATE_BY_ID.get(id);
     if (!t || !WHEN[id]?.(e)) return false;
     const s = renderTemplate(t, e);
@@ -125,7 +141,8 @@ export function pickSentences(item: ListupItem, facts: FactLookup & { ids?: () =
     if (!third()) FILLERS.some((id) => tryAdd(id));
     else if (out.length < 2) FILLERS.some((id) => tryAdd(id));
   } else third();
-  if (out.length < 2) FILLERS.some((id) => tryAdd(id));
+  // 2문장이 안 되면 채우기 틀로(주의 줄과 겹쳐 뺀 뒤에도 — A07-0)
+  for (const id of FILLERS) if (out.length < 2) tryAdd(id);
   return out.slice(0, 3);
 }
 

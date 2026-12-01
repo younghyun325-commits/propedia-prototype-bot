@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FULL_REVIEW_TAG_PREFIX, pickLatestReviewTag, QUICK_DEFAULT_WIDTHS, parseQuickArgs, routesForChanged, screensMapMarkdown } from '../../scripts/review/quickRoutes';
+import { parsePresetArg } from '../../scripts/review/intakePreset';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -15,6 +16,15 @@ describe('A02 0-6 빠른 모드', () => {
     // Git Bash가 바꾼 주소 되돌리기
     expect(parseQuickArgs(['--routes', 'C:/Program Files/Git/,C:/Program Files/Git/start,/import']).routes).toEqual(['/', '/start', '/import']);
     expect(parseQuickArgs(['--changed'])).toEqual({ active: true, routes: null, widths: QUICK_DEFAULT_WIDTHS, changed: true });
+  });
+  it('A07-0 A-5 npm 스크립트 기본값 뒤에 붙인 --widths·--routes·--preset이 이김(마지막 값)', () => {
+    const npmBase = ['--changed', '--widths', '390,1280'];
+    expect(parseQuickArgs([]).widths).toEqual([390, 1280]);
+    expect(parseQuickArgs(npmBase).widths).toEqual([390, 1280]);
+    expect(parseQuickArgs([...npmBase, '--widths', '360']).widths).toEqual([360]);
+    expect(parseQuickArgs([...npmBase, '--widths', '360,390,1280']).widths).toEqual([360, 390, 1280]);
+    expect(parseQuickArgs(['--routes', '/', '--routes', '/list']).routes).toEqual(['/list']);
+    expect(parsePresetArg(['--preset', 'N1c', '--preset', 'N4c'])).toEqual(['N4c']);
   });
   it('바뀐 파일 → 주소, 셸 구조·라우팅·옛 화면은 전체 검사로', () => {
     const r = routesForChanged(['src/app/intake/QuestionsPage.tsx', 'src/app/intake/intakeCopy.ts', 'src/engine/maxPrice.ts', 'src/app/shell/conditionChipSummary.ts']);

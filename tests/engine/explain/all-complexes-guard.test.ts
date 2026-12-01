@@ -10,7 +10,8 @@ import { listupPresets } from '../../../scripts/listup/presets';
 import { loadListupData } from '../../../scripts/listup/loadData';
 import { listupRun } from '../../../src/engine/listup/run';
 import { masterFacts, factLookup } from '../../../src/engine/explain/facts';
-import { explainCard } from '../../../src/engine/explain/pick';
+import { explainCard, suppressForCautions } from '../../../src/engine/explain/pick';
+import { cautionsOf } from '../../../src/app/listup/listView';
 import type { Fact } from '../../../src/engine/facts/types';
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -26,12 +27,17 @@ describe('A06-2 전체 단지 가드 통과', () => {
       const r = listupRun(p.profile, data, { today });
       expect(r.items.length).toBeGreaterThan(0);
       const fails: string[] = [];
-      for (const item of r.items)
+      const use = p.profile.fields.use?.confirmed ? (p.profile.fields.use.value as string) : null;
+      for (const item of r.items) {
+        // A07-0: 카드처럼 보이는 주의 줄과 같은 뜻의 문장은 고르지 않음
+        const suppress = suppressForCautions(cautionsOf(item, use).map((c) => c.kind));
         for (const file of [null, factsOf(item.url_id)]) {
-          const { sentences, guard } = explainCard(item, factLookup(masterFacts(rows.get(item.cx_id), item, null), file), p.profile, { today });
+          const { sentences, guard } = explainCard(item, factLookup(masterFacts(rows.get(item.cx_id), item, null), file), p.profile, { today, suppress });
+          if (sentences.some((s) => suppress.includes(s.template_id ?? ''))) fails.push(`${item.cx_id} 주의 줄과 겹치는 문장`);
           if (!guard.ok || sentences.length < 2 || sentences.length > 3)
             fails.push(`${item.cx_id} ${item.name} ${file ? '사실 파일' : '마스터'}: ${JSON.stringify(guard.failures)} ${JSON.stringify(sentences.map((s) => s.text))}`);
         }
+      }
       expect(fails.slice(0, 20), `실패 ${fails.length}건`).toEqual([]);
     });
 });

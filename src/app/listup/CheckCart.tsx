@@ -18,13 +18,18 @@ function Sheet({ items, onClose }: { items: readonly ListupItem[]; onClose: () =
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const byId = new Map(items.map((x) => [x.cx_id, x]));
+  // A07-0: 닫기 함수는 렌더마다 새로 만들어져 — 효과가 담기·빼기 때마다 다시 돌며 포커스를 첫 버튼으로 옮기지 않게 ref로 읽는다
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     const el = ref.current;
     el?.querySelector<HTMLElement>('button, select, a')?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== 'Tab' || !el) return;
@@ -42,7 +47,7 @@ function Sheet({ items, onClose }: { items: readonly ListupItem[]; onClose: () =
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 lg:items-center" data-testid="cart-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[80dvh] w-full max-w-[520px] overflow-y-auto rounded-t-card bg-white p-4 lg:rounded-card" data-testid="cart-sheet">

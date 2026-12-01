@@ -12,7 +12,7 @@ const FILLER: ExplainSentence = { text: '고시 자료를 모은 동이에요.',
 const BASE: Record<string, GuardFact> = { 'gosi.coverage': ok('in', 'in/out') };
 
 const TEMPLATES: GuardInput['templates'] = {
-  T09: { text: '{year}년 준공, {age}년 차 단지예요.', compute: { age: { fn: 'yearsSince', args: ['complex.approved_ym', 'today'], unit: 'years' } } },
+  T09: { text: '{year}년 준공, 준공 후 {age}년이에요.', compute: { age: { fn: 'yearsSince', args: ['complex.approved_ym', 'today'], unit: 'years' } } },
   T02: { text: '예산 구간 아래쪽보다 약 {margin} 낮아요.', compute: { margin: { fn: 'marginBelowLow', args: ['budget.low', 'listup.price_margin'], unit: 'won_man' } } },
   T12: { text: '반경 1km 안에 학원이 {n}곳 있어요.' },
 };
@@ -61,8 +61,8 @@ const CASES: Case[] = [
   { n: 11, s: s('2,123세대 대단지예요.', ['complex.households']), facts: HH, expect: [] },
   { n: 12, s: s('2,100세대 대단지예요.', ['complex.households']), facts: HH, expect: ['NUMBER_MISMATCH'] },
   { n: 13, s: s('약 2천 세대예요.', ['complex.households']), facts: HH, expect: ['NUMBER_MISMATCH'] },
-  { n: 14, s: s('2015년 준공, 11년 차예요.', ['complex.approved_ym'], { template_id: 'T09', computed: { age: 11 } }), facts: AGE, expect: [] },
-  { n: 15, s: s('2015년 준공, 12년 차예요.', ['complex.approved_ym'], { template_id: 'T09', computed: { age: 11 } }), facts: AGE, expect: ['NUMBER_MISMATCH'] },
+  { n: 14, s: s('2015년 준공, 준공 후 11년이에요.', ['complex.approved_ym'], { template_id: 'T09', computed: { age: 11 } }), facts: AGE, expect: [] },
+  { n: 15, s: s('2015년 준공, 준공 후 12년이에요.', ['complex.approved_ym'], { template_id: 'T09', computed: { age: 11 } }), facts: AGE, expect: ['NUMBER_MISMATCH'] },
   { n: 16, s: s('학원이 120곳 있어요.', ['edu.academy.r1km']), facts: { 'edu.academy.r1km': ok(120, '곳') }, expect: [] },
   { n: 17, s: s('강남구에서 가장 좋은 학군이에요.', ['edu.school.assigned']), facts: { 'edu.school.assigned': ok('대치초', '학교') }, expect: ['RANK_WORD'] },
   { n: 18, s: s('이 단지를 추천해요.', ['complex.households']), facts: HH, expect: ['FORBIDDEN_WORD'] },

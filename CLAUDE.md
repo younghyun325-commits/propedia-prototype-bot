@@ -2649,3 +2649,8 @@ check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 �
 고르기 src/engine/explain/pick.ts(price → strength(필수 먼저) → caution > weakness > unknown, 같은 사실 두 번 안 씀) · 근거 사실 facts.ts(마스터 먼저, 사실 파일 받으면 다시) · `explainCard`(가드 실패면 빈 목록),
 카드 `data-slot="explain"`(요약 설명, 최소 3줄, 누르면 근거 조건 줄) — 설명 엔진은 `/list` **지연 묶음** explainRun(D310 잠정, 12.7KB / 상한 15KB, 정적 `/list` 58.4 · 129.3KB),
 전체 단지 가드 = 프리셋 N1c~N4c × 남은 단지 2,289곳 × (마스터만·사실 파일) 4,578건 실패 0·약 1초(verify에 그대로), LLM 2단계는 설계 문서만(D308, docs/pivot/EXPLAIN_LLM_PLAN.md). 편집 규칙 위반 0.
+
+**2026-12-01 · A07(진행 중 — 3묶음, 끊기면 "A07을 이어서, 마지막 커밋 다음 묶음부터")** — 단지 상세. 시작 = c03b2aa5(테스트 544파일(1 건너뜀) · 4,448(1 건너뜀), `/` 100.5KB, `/list` 58.4·129.3KB + 설명 지연 12.7KB, bundleVersion 8490b9545bf5, 저장 v18).
+**A07-0 완료**(다음은 A07-1): "준공 후 n년"(D311 — T09·T24, 새 흐름에 "년 차" 없음 tests/pivot/no-years-cha), 주의 줄과 같은 뜻 문장 빼기(D312 — pick `suppress`·`suppressForCautions`, 4,578건 겹침 0·가드 실패 0),
+흔들리던 테스트 2개(p59f-decisions·CheckCart) 원인 = 부하 아래 store 변경 뒤 React 다시 그리기가 한 작업 늦게 반영되는데 테스트가 DOM을 바로 읽음 → 화면은 반영될 때까지 기다려 봄(재시도·시간 초과 늘리기 없음) + CheckCart 시트가 담기·빼기 때마다 포커스를 첫 버튼으로 옮기던 것 고침,
+크기 세 값(D310 확정 — check:dist `SCREEN_BUDGETS`: 자기 몫 60·전체 140·늦게 불러오는 것까지 160, `/complex` 80·160), quick 옵션은 마지막 값이 이김(`--widths`·`--routes`·`--preset`).

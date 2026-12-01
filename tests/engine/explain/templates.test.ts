@@ -73,7 +73,7 @@ const CASES: { id: string; env: () => ExplainEnv; text: string }[] = [
   { id: 'T10_station', env: () => envOf(itemOf({ conds: [cond('station_near', 'met', { value: 320, threshold: 500 })] })), text: '가장 가까운 역까지 직선거리 320m예요.' },
   { id: 'T11_school', env: () => envOf(itemOf({ conds: [cond('school_near', 'met', { value: 410, threshold: 600 })] })), text: '배정 초등학교까지 직선거리 410m예요.' },
   { id: 'T08_large_complex', env: () => envOf(itemOf({ conds: [cond('large_complex', 'met', { value: 2123, threshold: 1000 })] })), text: '2,123세대 대단지예요.' },
-  { id: 'T09_newish', env: () => envOf(itemOf({ conds: [cond('newish', 'met', { value: '2018-03-02', threshold: 10 })] })), text: '2018년 준공, 8년 차 단지예요.' },
+  { id: 'T09_newish', env: () => envOf(itemOf({ conds: [cond('newish', 'met', { value: '2018-03-02', threshold: 10 })] })), text: '2018년 준공, 준공 후 8년이에요.' },
   { id: 'T12_academy', env: () => envOf(itemOf({ conds: [cond('academy', 'met', { value: 120, threshold: 100 })] })), text: '반경 1km 안에 학원이 120곳 있어요.' },
   {
     id: 'T14_redevelopment',
@@ -82,7 +82,7 @@ const CASES: { id: string; env: () => ExplainEnv; text: string }[] = [
   },
   { id: 'T21_pub_price', env: () => envOf(itemOf(), {}, { 'pub_price.30': ok(1_210_000_000, '원') }), text: '2026년 공시가격은 30평대 약 12.1억이에요.' },
   { id: 'T23_households', env: () => envOf(itemOf()), text: '2,123세대 단지예요.' },
-  { id: 'T24_approved', env: () => envOf(itemOf()), text: '2018년에 준공한 단지예요.' },
+  { id: 'T24_approved', env: () => envOf(itemOf()), text: '2018년 준공, 준공 후 8년이에요.' },
   { id: 'T17_land_permit_live', env: () => envOf(itemOf({ ruleStatus: 'unverified' })), text: '토지거래허가구역이라 실거주 조건으로 허가가 필요해요.' },
   { id: 'T18_grade_cap', env: () => envOf(itemOf({ type: 'officetel', gradeCap: 'B' })), text: '오피스텔 시세 추정은 정확도 등급 B까지만 제공해요.' },
   {

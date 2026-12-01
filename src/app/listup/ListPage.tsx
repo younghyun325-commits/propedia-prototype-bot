@@ -13,7 +13,7 @@ import { APP_PATHS, PAGE_TITLES } from '../copy';
 import ComplexCard from './ComplexCard';
 import { defaultTab, type ListTab } from './defaultTab';
 import { LIST_COPY as C } from './listCopy';
-import { listQueryString, parseListQuery, shownCount, TOGGLEABLE, type ListQuery } from './listView';
+import { condAsOfOf, listQueryString, parseListQuery, shownCount, TOGGLEABLE, type ListQuery } from './listView';
 import { confirmCounts, useListupResult, useListupView } from './useListup';
 import ExcludedTab from './ExcludedTab';
 import RelaxPanel from './RelaxPanel';
@@ -43,22 +43,6 @@ function Skeleton() {
   );
 }
 
-/** 조건별 기준일(사실 묶음 자료 기준일 — 마스터 data_as_of) */
-function condAsOfOf(data: ListupData): Record<string, string> {
-  const a = data.master.data_as_of;
-  const pick = (k: string) => a[k] ?? undefined;
-  const out: Record<string, string | undefined> = {
-    price_margin: pick('estimates'),
-    station_near: pick('transit'),
-    large_complex: data.master.built_at,
-    newish: pick('buildings'),
-    school_near: pick('education'),
-    academy: pick('education'),
-    outside_land_permit: pick('regulations'),
-    redevelopment: pick('gosi'),
-  };
-  return Object.fromEntries(Object.entries(out).filter((e): e is [string, string] => typeof e[1] === 'string'));
-}
 
 function CardList({
   items,
