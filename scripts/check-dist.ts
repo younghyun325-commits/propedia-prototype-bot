@@ -410,6 +410,37 @@ export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; 
   return { total, own: total - shared, sharedWithProfile: shared };
 }
 
+/** A06-2 `/list` 카드 설명 엔진 지연 묶음(src/app/listup/explainRun) 상한(gzip KB) — 카드가 그려진 뒤 받는다. `/list` 정적 묶음(자기 몫·전체)과 따로 잰다 */
+export const LIST_EXPLAIN_BUDGET_KB = 15;
+
+/** A06-2 설명 지연 묶음 크기 = explainRun 묶음에서 닿는 JS − 첫 화면 − `/list` 정적 묶음(이미 받은 것) */
+export function listExplainSize(dir: string, chunks: ChunkInfo[]): number | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const ex = chunks.find((c) => c.facade?.endsWith('src/app/listup/explainRun.ts'));
+  const list = chunks.find((c) => c.facade?.endsWith('src/app/listup/ListPage.tsx'));
+  if (!ex || !list) return null;
+  const have = closure(list.file);
+  let total = 0;
+  for (const f of closure(ex.file)) {
+    if (have.has(f)) continue;
+    const abs = path.join(dir, f);
+    if (fs.existsSync(abs)) total += zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length;
+  }
+  return total;
+}
+
 /** A06-0 A-4 `/profile`(ProfilePage) 화면 묶음 전체 gzip — 첫 화면 묶음 제외(listOwnSize total과 같은 방식) */
 export function profileTotalSize(dir: string, chunks: ChunkInfo[]): number | null {
   const byFile = new Map(chunks.map((c) => [c.file, c]));
@@ -515,6 +546,16 @@ function main() {
     console.log(`'/list' 화면 묶음 전체 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB`);
     if (own.total / 1000 > LIST_SCREEN_TOTAL_BUDGET_KB) {
       console.error(`실패: \`/list\` 화면 묶음 전체 gzip ${(own.total / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    const explain = listExplainSize(dist, chunks);
+    if (explain === null) {
+      console.error('실패: `/list` 설명 지연 묶음(src/app/listup/explainRun)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/list' 카드 설명 지연 묶음 gzip ${(explain / 1000).toFixed(1)}KB(카드가 그려진 뒤 받음, /list 정적 묶음 밖) / 상한 ${LIST_EXPLAIN_BUDGET_KB}KB`);
+    if (explain / 1000 > LIST_EXPLAIN_BUDGET_KB) {
+      console.error(`실패: \`/list\` 설명 지연 묶음 gzip ${(explain / 1000).toFixed(1)}KB가 상한 ${LIST_EXPLAIN_BUDGET_KB}KB를 넘어요`);
       process.exit(1);
     }
     const prof = profileTotalSize(dist, chunks);

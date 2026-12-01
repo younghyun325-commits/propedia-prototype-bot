@@ -214,6 +214,10 @@ function ListBody({
   const noBudget = items.filter((x) => x.priceGroup === 'no_budget');
   const sentence = result.sortNote ? result.sortSentence.replace(result.sortNote, '').trim() : result.sortSentence;
   const { isChecked, toggle, notice } = useCheckToggle();
+  // A06-2 설명 문장의 통근 목적지(확인된 값 + 목적지 파일 이름)
+  const hubId = fields.commute?.confirmed && fields.commute.value && 'hubId' in fields.commute.value ? fields.commute.value.hubId : null;
+  const hubName = hubId ? data.commute[hubId]?.hub_name : undefined;
+  const hub = hubId && hubName ? { id: hubId, name: hubName } : null;
   // 완화 제안을 적용한 뒤 "조건을 바꿨어요 · 되돌리기"(되돌리기 = profileHistory 직전 값)
   const [relaxed, setRelaxed] = useState(false);
   const card = (x: ListupItem) => (
@@ -228,6 +232,9 @@ function ListBody({
       landPermit={landPermit}
       checked={isChecked(x.cx_id)}
       onCheck={toggle}
+      fields={fields}
+      today={data.master.built_at}
+      hub={hub}
     />
   );
   const tabName = (t: ListTab) => (t === 'apt' ? C.tabApt : C.tabOfficetel);

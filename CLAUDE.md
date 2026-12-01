@@ -2645,3 +2645,7 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 기록 = 로컬 태그 `review-full-a05`(D304, `--changed` 기준). verify 237.4초(부하 3.0코어) · 테스트 536파일(1) · 4,324+1, `/list` 128.5 · 57.6KB, `/profile` 87.6KB, quick 8장면 0·0. 편집 규칙 위반 0(셸 sed 1번은 훅이 막음).
 **A06-1 완료**(다음은 A06-2): 금액·수치 읽기 src/engine/shared/krw.ts(D305 — 표시는 lib/money 재사용, B-2 표 25줄·왕복 1만 개 ±500만 원), 숫자 가드 src/engine/explain/guard.ts(D306 2~3문장·60자, D307 허용 오차 — 지시의 ±5천만 원 대신 ±500만 원),
 설명 자료 `npm run build:explain` → src/data/explain/explainSpec.json(사실 id 틀·data-src/explain-banned.yaml·문장 틀), 사실 id "엔진 결과" 묶음 `listup.*` 4개, 평형대 이름 engine/shared/bandNames(리스트 화면이 다시 씀), 공격 사례 40개(통과 16·막음 24), docs/pivot/EXPLAIN.md.
+**A06-2 완료(A06 끝)**: 문장 틀 24개(data-src/explain-templates.yaml — 지시 T01~T21 + T22 추정 일반·T23·T24 채우기, D309), 기존 P54 요약 틀 방식(고정 문장 표 + 위에서부터 고름 + forbiddenIn) 위에 자리 채우기·계산 함수 4개만 더함,
+고르기 src/engine/explain/pick.ts(price → strength(필수 먼저) → caution > weakness > unknown, 같은 사실 두 번 안 씀) · 근거 사실 facts.ts(마스터 먼저, 사실 파일 받으면 다시) · `explainCard`(가드 실패면 빈 목록),
+카드 `data-slot="explain"`(요약 설명, 최소 3줄, 누르면 근거 조건 줄) — 설명 엔진은 `/list` **지연 묶음** explainRun(D310 잠정, 12.7KB / 상한 15KB, 정적 `/list` 58.4 · 129.3KB),
+전체 단지 가드 = 프리셋 N1c~N4c × 남은 단지 2,289곳 × (마스터만·사실 파일) 4,578건 실패 0·약 1초(verify에 그대로), LLM 2단계는 설계 문서만(D308, docs/pivot/EXPLAIN_LLM_PLAN.md). 편집 규칙 위반 0.

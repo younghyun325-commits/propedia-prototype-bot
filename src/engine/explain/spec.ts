@@ -45,8 +45,8 @@ export const COMPUTE_FNS: Record<ComputeFnName, (...args: unknown[]) => number |
 export const COMPUTE_FN_NAMES = Object.keys(COMPUTE_FNS) as ComputeFnName[];
 
 /** 문장 틀 자리 채우기 형식 */
-export type SlotFormat = 'krw_man' | 'int' | 'm' | 'band' | 'year' | 'text' | 'cond_label' | 'stage';
-export const SLOT_FORMATS: readonly SlotFormat[] = ['krw_man', 'int', 'm', 'band', 'year', 'text', 'cond_label', 'stage'];
+export type SlotFormat = 'krw_man' | 'krw' | 'int' | 'm' | 'band' | 'year' | 'text';
+export const SLOT_FORMATS: readonly SlotFormat[] = ['krw_man', 'krw', 'int', 'm', 'band', 'year', 'text'];
 
 export interface SlotDef {
   /** 사실 id 틀({area}·{project}·{hub} 자리) */

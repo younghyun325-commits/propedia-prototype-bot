@@ -2,9 +2,11 @@
  * A05-1 F 단지 카드 `<article>` 하나(docs/pivot/LISTUP_SCREEN.md 카드 줄 표). 번호·점수·순위를 붙이지 않는다.
  * 값은 엔진 결과·마스터 요약 칸·사실 파일 그대로(다시 계산하지 않음, D283). 모르는 값은 '확인 불가 ?'.
  * 마스터에 없는 값(고시 칩·최근 실거래 3건)은 카드가 화면에 들어올 때 사실 파일을 받아 채운다(useComplexFacts).
- * 설명 문장 자리(`data-slot="explain"`)는 A06에서 채운다(지금은 비어 있음).
+ * 설명 문장 자리(`data-slot="explain"`, A06-2): engine/explain pick → 숫자 가드를 통과한 2~3문장만(실패면 비우고 개발 모드에서만 콘솔에 코드). 문장을 누르면 조건별 보기의 근거 줄로.
  */
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import type { IntakeFields } from '../../domain/intakeStored';
+import { useExplainModule } from './useExplain';
 import { Link } from 'react-router-dom';
 import NumMark from '../../components/NumMark';
 import { formatEokApprox, formatManShort } from '../../lib/money';
@@ -14,7 +16,7 @@ import type { Fact } from '../../engine/facts/types';
 import type { CondResult, ListupConditionDef, ListupCondId, ListupItem, ListupMoney } from '../../engine/listup/types';
 import { APP_PATHS } from '../copy';
 import { LIST_COPY as C, STATE_MARK } from './listCopy';
-import { bandName, cautionsOf, condDetail, marginLine, priceLine, proBand } from './listView';
+import { bandName, cautionsOf, condDetail, condOfSentence, marginLine, priceLine, proBand } from './listView';
 import { useComplexFacts, useProjects } from './useComplexFacts';
 
 const MAX_AREA_CHIPS = 4;
@@ -43,13 +45,13 @@ function RuleBadge({ verified }: { verified: boolean }) {
 
 const factOf = (facts: readonly Fact[] | null, id: string) => facts?.find((f) => f.id === id) ?? null;
 
-function CondRows({ item, defs, factsAsOf }: { item: ListupItem; defs: ReadonlyMap<ListupCondId, ListupConditionDef>; factsAsOf: Record<string, string> }) {
+function CondRows({ item, defs, factsAsOf, idPrefix }: { item: ListupItem; defs: ReadonlyMap<ListupCondId, ListupConditionDef>; factsAsOf: Record<string, string>; idPrefix: string }) {
   const judged = item.conds.filter((c) => c.state !== 'no_threshold');
   const skipped = item.conds.filter((c) => c.state === 'no_threshold');
   return (
     <ul className="space-y-1.5 text-sm" data-testid="card-conds-list">
       {judged.map((c) => (
-        <li key={c.id} className="flex gap-1.5" data-testid={`card-cond-${c.id}`}>
+        <li key={c.id} id={`${idPrefix}-cond-${c.id}`} className="flex gap-1.5" data-testid={`card-cond-${c.id}`}>
           <StateMark state={c.state} />
           <span className="min-w-0">
             <span className="font-medium">{defs.get(c.id)?.label ?? c.id}</span> — {condDetail(c, defs.get(c.id))}
@@ -80,14 +82,26 @@ export interface ComplexCardProps {
   landPermit: Regulation | null;
   onCheck: (item: ListupItem) => void;
   checked?: boolean;
+  /** A06-2 설명 문장: 조건 프로필(확인된 칸만 씀) */
+  fields?: IntakeFields;
+  /** 오늘 — 엔진과 같은 마스터 built_at */
+  today?: string;
+  /** 확인된 통근 목적지(이름은 목적지 파일 hub_name) */
+  hub?: { id: string; name: string } | null;
 }
 
-export default function ComplexCard({ item, row, defs, money, use, condAsOf, landPermit, onCheck, checked = false }: ComplexCardProps) {
+export default function ComplexCard({ item, row, defs, money, use, condAsOf, landPermit, onCheck, checked = false, fields, today, hub = null }: ComplexCardProps) {
   const [open, setOpen] = useState(false);
   const [tradesOpen, setTradesOpen] = useState(false);
   const titleId = useId();
   const { ref, state } = useComplexFacts(item.url_id);
   const facts = state.status === 'ready' ? state.facts.facts : null;
+  // A06-2 설명 문장(지연 묶음): 마스터만으로 먼저, 사실 파일을 받으면 다시(고정 문장 틀 + 숫자 가드 — 실패면 비움)
+  const explainMod = useExplainModule();
+  const explain = useMemo(
+    () => (explainMod ? explainMod.runExplain({ item, row, facts, fields: fields ?? {}, money, today: today ?? '', hub }, import.meta.env.DEV) : []),
+    [explainMod, item, row, hub, facts, fields, money, today],
+  );
   const gosiStages = (facts ?? []).filter((f) => /^gosi\.[^.]+\.stage$/.test(f.id) && f.status === 'ok');
   const projects = useProjects(gosiStages.length > 0);
   const coverage = factOf(facts, 'gosi.coverage');
@@ -193,7 +207,7 @@ export default function ComplexCard({ item, row, defs, money, use, condAsOf, lan
       <button type="button" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="card-conds-toggle">
         {open ? C.condsClose : C.condsOpen}
       </button>
-      {open && <CondRows item={item} defs={defs} factsAsOf={condAsOf} />}
+      {open && <CondRows item={item} defs={defs} factsAsOf={condAsOf} idPrefix={titleId} />}
       <div className="flex flex-wrap gap-1.5" data-testid="card-gosi">
         {coverage?.value === 'out' && <span className="text-xs text-ink-muted">{C.gosiNotCovered}</span>}
         {gosiStages.map((g) => {
@@ -216,7 +230,25 @@ export default function ComplexCard({ item, row, defs, money, use, condAsOf, lan
           );
         })}
       </div>
-      <div data-slot="explain" data-testid="card-explain" />
+      <div data-slot="explain" data-testid="card-explain" aria-label={C.explainLabel} role="group" className="min-h-[3lh] space-y-0.5 text-sm" data-explain-count={explain.length}>
+        {explain.map((s) => (
+          <p key={s.template_id} data-template={s.template_id}>
+            <button
+              type="button"
+              className="text-left hover:underline"
+              onClick={() => {
+                // 근거 보기: 조건별 보기를 펴고 그 문장의 근거 조건 줄로
+                setOpen(true);
+                const c = condOfSentence(item, s);
+                if (c) requestAnimationFrame(() => document.getElementById(`${titleId}-cond-${c}`)?.scrollIntoView({ block: 'nearest' }));
+              }}
+              data-testid="card-explain-line"
+            >
+              {s.text}
+            </button>
+          </p>
+        ))}
+      </div>
       <div className="flex gap-2 pt-1">
         <Link to={APP_PATHS.complex.replace(':cxId', item.url_id)} className="inline-flex min-h-11 items-center rounded-control border border-border px-4 text-sm font-medium" data-testid="card-detail">
           {C.detail}

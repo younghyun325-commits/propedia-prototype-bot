@@ -7,7 +7,7 @@ import YAML from 'yaml';
 import { COMPUTE_FN_NAMES, SLOT_FORMATS, TEMPLATE_GROUPS, type TemplateDef } from '../../src/engine/explain/spec';
 
 /** 근거 id 틀의 자리 → 검사용 견본 값(사실 id 정규식에 맞는 값) */
-const SAMPLE_VARS: Record<string, string> = { area: '30', project: 'daechi-eunma', hub: 'gangnam_station', cond_fact: 'complex.households' };
+const SAMPLE_VARS: Record<string, string> = { area: '30', uarea: '40p', project: 'daechi-eunma', hub: 'gangnam_station', cond_fact: 'complex.households' };
 export const fillSample = (id: string) => id.replace(/\{(\w+)\}/g, (_, k: string) => SAMPLE_VARS[k] ?? `{${k}}`);
 
 export function parseTemplates(text: string, factIdRes: readonly RegExp[]): { templates: TemplateDef[]; problems: string[] } {

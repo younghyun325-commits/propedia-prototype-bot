@@ -91,6 +91,8 @@ export const LIST_COPY = {
   marginBelow: (low: string, gap: string) => `예산 구간 아래쪽(${low})보다 ${gap} 낮아요`,
   marginOver: (gap: string, high: string) => `예산 구간 아래쪽보다 ${gap} 높아요. 구간 위쪽(${high})까지는 들어와요`,
   marginOverHigh: (gap: string, high: string) => `예산 구간 아래쪽보다 ${gap} 높고, 구간 위쪽(${high})도 넘어요`,
+  /** A06-2 설명 문장 묶음 이름(화면 읽기 프로그램) */
+  explainLabel: '요약 설명',
   rangeOverlap: '예산 상한이 시세 추정 범위 안에 걸려 있어요(여유 없음).',
   gradeCap: '오피스텔 시세 추정은 정확도 등급 B까지만 제공해요.',
   landPermitLive: '토지거래허가구역이에요. 실거주 조건으로 허가가 필요해요.',

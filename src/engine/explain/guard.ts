@@ -12,6 +12,7 @@
 import { forbiddenIn } from '../../lib/wording';
 import { parseQuantity, type Quantity, type QuantityUnit } from '../shared/krw';
 import { bandName } from '../shared/bandNames';
+import { TRANSIT_MAX_M } from '../../config/station';
 import { COMPUTE_FNS, type ComputeRef, type ExplainSpec, type TemplateDef } from './spec';
 import type { FactStatus } from '../facts/types';
 import type { ListupItem } from '../listup/types';
@@ -102,6 +103,7 @@ function candidatesOf(f: GuardFact): Cand[] {
     return true;
   };
   const numUnit = (n: number, unit: string, key = ''): Cand | null => {
+    if (key === 'count' || /_count$/.test(key)) return { value: n, unit: 'count' };
     if (/_man$/.test(key) || unit === '만원') return { value: n * 1e4, unit: 'won' };
     if (/_m2$/.test(key) || unit === '㎡') return { value: n, unit: 'm2' };
     if (key === 'floor' || unit === '층') return { value: n, unit: 'floor' };
@@ -167,12 +169,23 @@ function bandCands(ids: readonly string[]): Cand[] {
   return out;
 }
 
-/** 엔진 결과 사실(listup.*) */
-function engineFacts(item: ListupItem | undefined): Map<string, GuardFact> {
+/** 사실 id에 정해진 숫자(사실 뜻 자체에 든 숫자 — fact-ids.yaml meaning) */
+const FACT_ID_NUMBERS: Readonly<Record<string, Cand[]>> = {
+  // 가까운 역이 2km 밖인지(TRANSIT_MAX_M — config/station)
+  'transit.station.beyond_2km': [{ value: TRANSIT_MAX_M, unit: 'm' }],
+};
+
+/** 리스트업 조건 → 기준값 단위(엔진 CondResult threshold — 통근처럼 프로필에서 온 기준도 포함) */
+const COND_UNIT: Partial<Record<string, QuantityUnit>> = { station_near: 'm', school_near: 'm', large_complex: 'households', newish: 'years', academy: 'count', commute: 'min' };
+
+/** 엔진 결과 사실(listup.*) — 리스트업 항목에서 만든다(guard·pick 공용) */
+export function engineFacts(item: ListupItem | undefined): Map<string, GuardFact> {
   const m = new Map<string, GuardFact>();
   if (!item) return m;
   const pm = item.conds.find((c) => c.id === 'price_margin');
   m.set('listup.price_margin', { value: typeof pm?.value === 'number' ? pm.value : null, unit: '만원', status: typeof pm?.value === 'number' ? 'ok' : 'unknown' });
+  const b = item.priceBasis;
+  m.set('listup.price_basis', b?.kind === 'trades' ? { value: { median_man: b.median, count: b.count }, unit: '만원', status: 'ok' } : { value: null, unit: '만원', status: 'unknown' });
   m.set('listup.price_group', { value: item.priceGroup, unit: '묶음', status: 'ok' });
   m.set('listup.price_note', { value: item.priceNote ?? null, unit: '표시', status: item.priceNote ? 'ok' : 'unknown' });
   m.set('listup.unknown_count', { value: item.conds.filter((c) => c.state === 'unknown').length, unit: '개', status: 'ok' });
@@ -231,7 +244,14 @@ export function guardSentences(input: GuardInput): GuardResult {
       computed.push({ value: ref.unit === 'won_man' ? r * 1e4 : r, unit: ref.unit === 'won_man' ? 'won' : ref.unit });
     }
     // 고정 숫자: 문장 틀 글(자리 뺀 것)·평형대 이름·조건 기준값
-    const fixed: Cand[] = [...(tpl ? parseQuantity(tpl.text.replace(/\{\w+\}/g, ' ')).map((q) => ({ value: q.value, unit: q.unit })) : []), ...bandCands(s.fact_ids), ...THRESHOLDS];
+    const condThresholds: Cand[] = (input.listupItem?.conds ?? []).flatMap((c) => (typeof c.threshold === 'number' && COND_UNIT[c.id] ? [{ value: c.threshold, unit: COND_UNIT[c.id]! }] : []));
+    const fixed: Cand[] = [
+      ...(tpl ? parseQuantity(tpl.text.replace(/\{\w+\}/g, ' ')).map((q) => ({ value: q.value, unit: q.unit })) : []),
+      ...bandCands(s.fact_ids),
+      ...THRESHOLDS,
+      ...condThresholds,
+      ...usable.flatMap((x) => FACT_ID_NUMBERS[x.id] ?? []),
+    ];
     const okCands = usable.flatMap((x) => candidatesOf(x.f!));
     const pool = [...okCands, ...computed, ...fixed];
     // 4 숫자 대조

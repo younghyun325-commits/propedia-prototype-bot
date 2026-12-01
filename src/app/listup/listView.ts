@@ -6,6 +6,8 @@
 import { formatEokApprox } from '../../lib/money';
 import { formatBudgetEdge } from '../../lib/listupMoney';
 import { bandName } from '../../engine/shared/bandNames';
+import { PRICE_ORDER } from '../../engine/explain/order';
+import type { ExplainSentence } from '../../engine/explain/guard';
 import { formatRange } from '../../lib/estimateView';
 import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
 import { priceBasis } from '../../engine/listup/priceBasis';
@@ -85,6 +87,12 @@ export const shownCount = (more: number) => LIST_PAGE_FIRST + more * LIST_PAGE_S
 export { bandName };
 /** 리스트 평형대 코드 → /pro estimates.json area_band('40p' → '40+') */
 export const proBand = (band: string) => band.replace(/p$/, '+');
+
+/** A06-2 설명 문장 → 근거 조건 줄(가격 문장은 price_margin, 그 밖은 근거 사실 id가 겹치는 조건). 없으면 null(조건별 보기만 펼침) */
+export function condOfSentence(item: ListupItem, s: ExplainSentence): ListupCondId | null {
+  if (s.template_id && (PRICE_ORDER as readonly string[]).includes(s.template_id)) return item.conds.some((c) => c.id === 'price_margin') ? 'price_margin' : null;
+  return item.conds.find((c) => c.state !== 'no_threshold' && c.fact_ids.some((id) => s.fact_ids.includes(id)))?.id ?? null;
+}
 
 /** F-1 가격 줄 */
 export function priceLine(b: PriceBasis | null): string {

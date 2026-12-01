@@ -74,6 +74,7 @@ ids:
   - { id: 'plan.{project}.massing', meaning: 근처 계획 사업의 동별 모형 요약(좌표 없음), unit: 모형 요약, source: massing/index.json, money: false }
   # ── 엔진 결과(A06-1 — 단지별 사실 파일에는 없고 리스트업 결과에서 나옴. 설명 문장·숫자 가드가 근거로 쓴다. 화면에만 쓰고 MCP·링크로 내보내지 않음) ──
   - { id: listup.price_margin, meaning: '가격 여유 판정에 쓴 가격 기준 값(추정이면 80% 범위 위쪽, 실거래면 중앙값)', unit: 만원, source: 리스트업 엔진(src/engine/listup), money: true, stored_in: 리스트업 결과 }
+  - { id: listup.price_basis, meaning: '실거래 대체 가격 기준(D293 — 24개월 중앙값 median_man·건수 count)', unit: 만원, source: 리스트업 엔진(src/engine/listup priceBasis), money: true, stored_in: 리스트업 결과 }
   - { id: listup.price_group, meaning: '가격 묶음(known_fit·unknown_only·no_budget)', unit: 묶음, source: 리스트업 엔진(src/engine/listup), money: false, stored_in: 리스트업 결과 }
   - { id: listup.price_note, meaning: '가격 주의(range_overlap·known_areas_over_budget)', unit: 표시, source: 리스트업 엔진(src/engine/listup), money: false, stored_in: 리스트업 결과 }
   - { id: listup.unknown_count, meaning: 판단하지 못한 조건(?) 수, unit: 개, source: 리스트업 엔진(src/engine/listup), money: false, stored_in: 리스트업 결과 }
