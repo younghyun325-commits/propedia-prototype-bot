@@ -1,0 +1,157 @@
+-- A08-1 핵심 표·권한(RLS). 다시 실행해도 안전하게(if not exists · drop policy if exists · create or replace).
+-- 원칙: 브라우저(공개 키)는 자기 행 읽기만. 쓰기는 전부 서버 함수(비밀 키). 대표자명 열 없음(D7). 예산 원값 없음(구간만 — payload 안).
+-- H-62b(실사용) 전: 모든 확인 요청은 is_test = true. 실제 사용자 개인정보를 받지 않는다.
+
+-- 운영자·테스터
+create table if not exists public.operators (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('operator','admin')),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.testers (
+  id bigserial primary key,
+  email text unique,               -- 이메일 로그인 테스터
+  kakao_sub text unique,           -- 카카오 로그인 테스터(provider id)
+  note text,
+  created_at timestamptz not null default now(),
+  check (email is not null or kakao_sub is not null)
+);
+
+-- 동의
+create table if not exists public.consents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  text_version text not null,      -- 예: draft-2026-12b
+  text_hash text not null,         -- 동의 문구 SHA-256
+  items jsonb not null,            -- 동의한 항목 키 목록
+  agreed_at timestamptz not null default now()
+);
+
+-- 확인 요청 / 항목
+create table if not exists public.check_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'submitted'
+    check (status in ('submitted','paid','in_progress','done','refunded','cancelled')),
+  payload jsonb not null,          -- payloadSchema(strict allowlist) 통과한 값만
+  payload_hash text not null,
+  consent_id uuid not null references public.consents(id),
+  script_hash text not null,
+  is_test boolean not null default true,   -- H-62b 전에는 항상 true
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists check_requests_user_created on public.check_requests (user_id, created_at desc);
+create table if not exists public.check_items (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.check_requests(id) on delete cascade,
+  complex_id text not null,        -- complex-master id (kapt:/aptseq:/OF-)
+  area_band text,
+  status text not null default 'queued'
+    check (status in ('queued','calling','done','unreachable','skipped')),
+  level text check (level in ('L0','L1','L2','L3')),
+  result jsonb,                    -- verifyItem 결과(사용자 공개용 필드만)
+  updated_at timestamptz not null default now()
+);
+create index if not exists check_items_request on public.check_items (request_id);
+
+-- 운영 전용
+create table if not exists public.brokers (
+  id uuid primary key default gen_random_uuid(),
+  office_name text not null,       -- 사무소 상호만. 대표자명 열 없음(D7)
+  phone text not null,
+  opted_out boolean not null default false,
+  is_test boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.call_logs (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid not null references public.check_items(id) on delete cascade,
+  broker_id uuid not null references public.brokers(id),
+  operator_id uuid not null references auth.users(id),
+  placed_at timestamptz not null default now(),
+  outcome text not null,           -- resultSchema의 outcome 값
+  result jsonb not null,           -- resultSchema 통과 값
+  script_hash text not null
+);
+create index if not exists call_logs_item on public.call_logs (item_id);
+create index if not exists call_logs_broker_placed on public.call_logs (broker_id, placed_at);
+create table if not exists public.audit_events (
+  id bigserial primary key,
+  actor uuid,
+  action text not null,
+  target text,
+  at timestamptz not null default now()
+  -- 금액·연락처 등 값은 넣지 않는다(이름·id만)
+);
+
+-- RLS: 모든 표 켬
+alter table public.operators enable row level security;
+alter table public.testers enable row level security;
+alter table public.consents enable row level security;
+alter table public.check_requests enable row level security;
+alter table public.check_items enable row level security;
+alter table public.brokers enable row level security;
+alter table public.call_logs enable row level security;
+alter table public.audit_events enable row level security;
+
+-- 운영자 판정(정책 안에서 operators를 읽어야 해서 security definer)
+create or replace function public.is_operator()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.operators o where o.user_id = auth.uid());
+$$;
+revoke all on function public.is_operator() from public, anon;
+grant execute on function public.is_operator() to authenticated;
+
+-- 정책(이 외에는 만들지 않음)
+drop policy if exists consents_own_select on public.consents;
+create policy consents_own_select on public.consents
+  for select to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists check_requests_own_select on public.check_requests;
+create policy check_requests_own_select on public.check_requests
+  for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists check_requests_operator_select on public.check_requests;
+create policy check_requests_operator_select on public.check_requests
+  for select to authenticated using ((select public.is_operator()));
+
+drop policy if exists check_items_own_select on public.check_items;
+create policy check_items_own_select on public.check_items
+  for select to authenticated using (
+    exists (select 1 from public.check_requests r where r.id = request_id and r.user_id = (select auth.uid()))
+  );
+drop policy if exists check_items_operator_select on public.check_items;
+create policy check_items_operator_select on public.check_items
+  for select to authenticated using ((select public.is_operator()));
+
+-- brokers, call_logs, audit_events, testers, operators: 정책 없음(공개 키로 접근 불가, 서버 함수만)
+
+-- 권한: Supabase 기본 권한(anon·authenticated에 모든 표 권한)을 거두고 읽기 3개만 준다
+revoke all on public.operators, public.testers, public.consents, public.check_requests, public.check_items,
+  public.brokers, public.call_logs, public.audit_events from anon, authenticated;
+revoke all on sequence public.testers_id_seq, public.audit_events_id_seq from anon, authenticated;
+grant select on public.consents, public.check_requests, public.check_items to authenticated;
+
+-- updated_at 자동 갱신
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+drop trigger if exists check_requests_updated_at on public.check_requests;
+create trigger check_requests_updated_at before update on public.check_requests
+  for each row execute function public.set_updated_at();
+drop trigger if exists check_items_updated_at on public.check_items;
+create trigger check_items_updated_at before update on public.check_items
+  for each row execute function public.set_updated_at();

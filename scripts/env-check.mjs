@@ -32,6 +32,16 @@ export function parseEnv(text) {
   return out;
 }
 
+/** D347: Supabase 주소는 origin만 쓴다(뒤에 /rest/v1 등이 붙어 있어도). 모양이 틀리면 null */
+export function supabaseOrigin(v) {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 function supabaseUrlOk(v) {
   try {
     const u = new URL(v);

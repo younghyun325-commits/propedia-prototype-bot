@@ -3079,3 +3079,15 @@ SQL·`supabase/`·`api/` 새 파일 없음. 서버 코드는 H-62·H-63·Supabas
 
 **내용**: `.env.local`의 두 Supabase 주소 뒤에 경로(`/rest/v1/`)가 붙어 있어 `npm run env:check`가 형식 실패로 알린다. 앱·서버 코드는 주소를 `new URL(v).origin`으로만 써서 그대로도 동작한다(.env.local은 고치지 않음 — 비밀 파일은 영현 님 것).
 **왜**: 영현 님 작업 없이 진행. **되돌리는 법**: 코드의 origin 정리 한 줄 빼기.
+
+## D348 스키마 적용은 방법 B + 로컬 Postgres(PGlite) 시험 (위임 결정, 2026-12-01)
+
+**내용**: supabase/migrations/0001_core.sql(지시 표 8개 그대로 + 인덱스 4개) → `npm run db:migrate`가 supabase/apply/0001_core.sql(한 트랜잭션·schema_migrations 기록·다시 실행 안전)을 늘 만든다. SUPABASE_DB_URL이 있으면 pg로 적용(방법 A) — 이번에는 그 주소가 **비밀번호 인증 실패**라 방법 B.
+대신 tests/a08/schema-pglite가 Supabase가 미리 만드는 것(auth 스키마·auth.uid()·anon/authenticated·기본 권한)을 흉내 낸 메모리 Postgres(`@electric-sql/pglite` 0.5.16, 개발 의존성)에서 붙여 넣기 파일을 두 번 실행하고 RLS·권한을 시험한다(verify 안).
+db:verify는 `select(칸).limit(0)`으로 본다 — head 요청은 없는 표에도 오류를 주지 않아 처음 판이 표가 없는데 통과로 보았다(고침).
+**왜**: 원격 적용 없이도 SQL이 도는지 확인(되돌리기 쉬움). **되돌리는 법**: pglite 시험 파일·의존성 지우기.
+
+## D349 Supabase 기본 권한을 거둔다 (위임 결정, 2026-12-01)
+
+**내용**: Supabase는 public 표에 anon·authenticated 모든 권한을 기본으로 준다 → 0001_core가 8개 표·시퀀스에서 `revoke all` 뒤 `grant select on consents, check_requests, check_items to authenticated`만. is_operator()는 authenticated만 실행, set_updated_at()은 아무에게도 실행 권한 없음.
+**왜**: 지시 "그 외 공개 역할 권한은 주지 않는다"를 기본 권한까지 지킴(보수적). **되돌리는 법**: 0002 마이그레이션에서 grant.
