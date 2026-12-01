@@ -17,6 +17,8 @@ export interface FakeState {
   orders: (OrderRow & { created_at: string; paid_at: string | null; is_test: boolean })[];
   refunds: { order_id: string; item_id: string; amount_krw: number; reason: string; operator_id: string }[];
   failMarkPaid: boolean;
+  // A13-2a
+  feedback: { id: string; user_id: string; route: string; kind: string; body: string; created_at: string }[];
 }
 
 export function fakeState(): FakeState {
@@ -34,6 +36,7 @@ export function fakeState(): FakeState {
     orders: [],
     refunds: [],
     failMarkPaid: false,
+    feedback: [],
   };
 }
 
@@ -173,6 +176,18 @@ export function fakeDb(s: FakeState, now: () => Date = () => new Date()): Server
     },
     async requestItemStatuses(requestId) {
       return s.items.filter((i) => i.request_id === requestId).map((i) => i.status);
+    },
+    async insertFeedback(row) {
+      s.feedback.push({ ...row, id: `f${s.feedback.length + 1}`, created_at: now().toISOString() });
+    },
+    async countFeedbackSince(userId, sinceIso) {
+      return s.feedback.filter((f) => f.user_id === userId && f.created_at >= sinceIso).length;
+    },
+    async listFeedback(limit) {
+      return [...s.feedback]
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        .slice(0, limit)
+        .map(({ id, route, kind, body, created_at }) => ({ id, route, kind, body, created_at }));
     },
     async getBroker(id) {
       return s.brokers.find((b) => b.id === id) ?? null;

@@ -132,6 +132,24 @@ export interface ServerDb {
   updateItem(id: string, patch: { status: string; level: string | null; result: unknown }): Promise<void>;
   /** A11b-3 요청 안 항목 상태들(요청 끝 판단) */
   requestItemStatuses(requestId: string): Promise<string[]>;
+  // A13-2a 테스터 의견
+  insertFeedback(row: FeedbackRowIn): Promise<void>;
+  countFeedbackSince(userId: string, sinceIso: string): Promise<number>;
+  listFeedback(limit: number): Promise<FeedbackRow[]>;
+}
+
+export interface FeedbackRowIn {
+  user_id: string;
+  route: string;
+  kind: string;
+  body: string;
+}
+export interface FeedbackRow {
+  id: string;
+  route: string;
+  kind: string;
+  body: string;
+  created_at: string;
 }
 
 const must = <T>(r: { data: T | null; error: unknown }): T => {
@@ -312,6 +330,21 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
       const r = await admin.from('check_items').select('status').eq('request_id', requestId);
       if (r.error) throw new Error('db_error');
       return (r.data ?? []).map((x) => (x as { status: string }).status);
+    },
+    async insertFeedback(row) {
+      const r = await admin.from('feedback').insert(row);
+      if (r.error) throw new Error('db_error');
+    },
+    async countFeedbackSince(userId, sinceIso) {
+      const r = await admin.from('feedback').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', sinceIso);
+      if (r.error) throw new Error('db_error');
+      return r.count ?? 0;
+    },
+    async listFeedback(limit) {
+      // 사용자 id는 돌려주지 않는다(운영 화면에 필요 없음)
+      const r = await admin.from('feedback').select('id,route,kind,body,created_at').order('created_at', { ascending: false }).limit(limit);
+      if (r.error) throw new Error('db_error');
+      return (r.data ?? []) as FeedbackRow[];
     },
     async getBroker(id) {
       const r = await admin.from('brokers').select('id,office_name,phone,opted_out,is_test').eq('id', id).maybeSingle();

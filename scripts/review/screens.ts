@@ -7800,7 +7800,7 @@ async function main(): Promise<void> {
       ];
       const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
       const RID = { submitted: 'rv-req-submitted', paid: 'rv-req-paid', done: 'rv-req-done', refund: 'rv-req-refund' };
-      type Scene = { name: string; role: 'tester' | 'operator' | null; route: string; ready: string; act?: 'form' | 'refund'; print?: boolean; payText?: boolean };
+      type Scene = { name: string; role: 'tester' | 'operator' | null; route: string; ready: string; act?: 'form' | 'refund' | 'feedback' | 'opsFeedback'; print?: boolean; payText?: boolean };
       const scenes: Scene[] = [
         { name: 'login', role: null, route: '/login', ready: '[data-ready="login"]' },
         { name: 'me', role: 'tester', route: '/me', ready: '[data-ready="me"]' },
@@ -7811,6 +7811,9 @@ async function main(): Promise<void> {
         { name: 'ops-queue', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]' },
         { name: 'ops-form', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'form' },
         { name: 'ops-refund', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'refund' },
+        // A13-2a 의견 보내기(테스터에게만) · 운영 콘솔 의견 탭
+        { name: 'feedback-dialog', role: 'tester', route: '/list', ready: '[data-testid="feedback-open"]', act: 'feedback' },
+        { name: 'ops-feedback', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'opsFeedback' },
       ];
       const MEASURE = (mobile: boolean) => `(() => {
         const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
@@ -7859,6 +7862,18 @@ async function main(): Promise<void> {
               while (!(await has('[data-testid="ops-refund-confirm"]')) && Date.now() - t1 < 10_000) await sleep(100);
               if (!(await has('[data-testid="ops-refund-confirm"]'))) problems.push('환불 확인 창이 열리지 않음');
               else await evalJs(`document.querySelector('[data-testid="ops-refund-confirm"]').scrollIntoView({ block: 'center' }); true`);
+            }
+            if (sc.act === 'feedback') {
+              await evalJs(`document.querySelector('[data-testid="feedback-open"]')?.click(); true`);
+              const t1 = Date.now();
+              while (!(await has('[data-testid="feedback-dialog"]')) && Date.now() - t1 < 10_000) await sleep(100);
+              if (!(await has('[data-testid="feedback-dialog"] [data-testid="feedback-privacy"]'))) problems.push('의견 창(개인 정보 안내 포함)이 열리지 않음');
+            }
+            if (sc.act === 'opsFeedback') {
+              await evalJs(`document.querySelector('[data-testid="ops-tab-feedback"]')?.click(); true`);
+              const t1 = Date.now();
+              while (!(await has('[data-testid="ops-feedback"]')) && Date.now() - t1 < 10_000) await sleep(100);
+              if (!(await has('[data-testid="ops-feedback"]'))) problems.push('의견 탭 목록이 안 보임');
             }
             if (sc.print) await s('Emulation.setEmulatedMedia', { media: 'print' });
             await sleep(400);

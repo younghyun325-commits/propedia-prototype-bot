@@ -15,6 +15,8 @@ import { callApi, fetchMe } from './serverApi';
 import { ITEM_STATUS_LABEL, REQUEST_STATUS_LABEL } from './requestCopy';
 import { useSession } from './useSession';
 import { OPS_REFUND_COPY as R, opsStatuses, refundable, REFUND_REASON } from './opsModel';
+import OpsFeedbackTab from '../feedback/OpsFeedbackTab';
+import { FEEDBACK_COPY } from '../feedback/feedbackCopy';
 
 interface QItem {
   id: string;
@@ -53,6 +55,7 @@ export default function OpsPage() {
   const [tick, setTick] = useState(0);
   const [includeUnpaid, setIncludeUnpaid] = useState(false);
   const [refundAsk, setRefundAsk] = useState<string | null>(null);
+  const [tab, setTab] = useState<'queue' | 'feedback'>('queue');
   const isOp = s.status === 'none' || s.status === 'signed_out' ? false : meOp;
   const master = masterLoader.useData(isOp === true);
   const nameOf = (cx: string) => master.data?.complexes.find((r) => r.cx_id === cx)?.name ?? cx;
@@ -110,6 +113,23 @@ export default function OpsPage() {
         운영 콘솔(테스트 자료)
       </h1>
       <p className="text-xs text-ink-sub">{CALL_BLOCK_TEXT.CALLS_DISABLED} — 실제로 전화하지 않고 수동 기록만 저장해요.</p>
+      <div role="tablist" aria-label="운영 콘솔 보기" className="flex gap-2" data-testid="ops-tabs">
+        {(['queue', 'feedback'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`min-h-11 rounded-control border px-3 text-sm ${tab === t ? 'border-primary font-semibold text-primary-ink' : 'border-border text-ink-sub'}`}
+            data-testid={`ops-tab-${t}`}
+          >
+            {t === 'queue' ? FEEDBACK_COPY.opsQueueTab : FEEDBACK_COPY.opsTab}
+          </button>
+        ))}
+      </div>
+      {tab === 'feedback' && token ? <OpsFeedbackTab token={token} /> : null}
+      <div hidden={tab !== 'queue'} className="space-y-4">
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={includeUnpaid} onChange={(e) => setIncludeUnpaid(e.target.checked)} data-testid="ops-include-unpaid" />
         {R.includeUnpaid}
@@ -204,6 +224,7 @@ export default function OpsPage() {
           {msg}
         </p>
       )}
+      </div>
     </section>
   );
 }

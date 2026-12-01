@@ -44,8 +44,8 @@ describe('서버 묶음 ↔ api 함수(정적)', () => {
   it('api/*.ts가 넘기는 경로 이름은 모두 묶음이 처리한다', () => {
     const bundle = read('api/_lib/serverBundle.js');
     const files = walk('api').filter((f) => read(f).includes("from '../_lib/serverBundle.js'") || read(f).includes("from './_lib/serverBundle.js'"));
-    // me · check/create · ops/call-result · ops/brokers · ops/refund · pay/create-order · pay/confirm · health
-    expect(files.length).toBe(8);
+    // me · check/create · ops/call-result · ops/brokers · ops/refund · pay/create-order · pay/confirm · health · A13-2a feedback · ops/feedback
+    expect(files.length).toBe(10);
     for (const f of files) {
       const m = /handleServerFromEnv\(req, process\.env, '([a-z-]+)'\)/.exec(read(f));
       expect(m, f).not.toBeNull();

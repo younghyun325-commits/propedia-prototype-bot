@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 2d9c385ff230904d836952c0d4a50ee6a106c58acdfd22bb8009998e08b82776
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
+// inputs-sha256: 43b827b549ce71fd9a59ebe104dbc17f467d8a608755a8576b9e0c2a55e043f9
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -168,6 +168,20 @@ function supabaseDb(admin) {
       const r = await admin.from("check_items").select("status").eq("request_id", requestId);
       if (r.error) throw new Error("db_error");
       return (r.data ?? []).map((x) => x.status);
+    },
+    async insertFeedback(row) {
+      const r = await admin.from("feedback").insert(row);
+      if (r.error) throw new Error("db_error");
+    },
+    async countFeedbackSince(userId, sinceIso) {
+      const r = await admin.from("feedback").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", sinceIso);
+      if (r.error) throw new Error("db_error");
+      return r.count ?? 0;
+    },
+    async listFeedback(limit) {
+      const r = await admin.from("feedback").select("id,route,kind,body,created_at").order("created_at", { ascending: false }).limit(limit);
+      if (r.error) throw new Error("db_error");
+      return r.data ?? [];
     },
     async getBroker(id) {
       const r = await admin.from("brokers").select("id,office_name,phone,opted_out,is_test").eq("id", id).maybeSingle();
@@ -1923,6 +1937,64 @@ async function handleOpsRefund(req, deps) {
   return json(200, { ok: true, order_status: full ? "refunded" : "partial_refund", amount });
 }
 
+// src/shared/feedback.ts
+var FEEDBACK_KINDS = ["confusing", "wrong_info", "error", "liked", "other"];
+var FEEDBACK_MAX = 500;
+var FEEDBACK_PER_HOUR = 20;
+var FEEDBACK_MASK = "[가림]";
+function cleanRoute(raw) {
+  if (typeof raw !== "string") return null;
+  const p = raw.split(/[?#]/)[0].trim();
+  if (!p.startsWith("/") || p.startsWith("//") || p.length > 200 || /[\s\\]/.test(p)) return null;
+  return p;
+}
+var EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+/g;
+var PHONE = /(?:\+?82[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g;
+function maskFeedbackBody(body) {
+  return body.replace(EMAIL, FEEDBACK_MASK).replace(PHONE, FEEDBACK_MASK);
+}
+
+// src/server/handlers/feedback.ts
+var FEEDBACK_LIST_LIMIT = 200;
+async function handleFeedback(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  if (!await db.isTester(user)) {
+    deps.log("feedback", { status: 403 });
+    return fail(403, "TESTER_ONLY");
+  }
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return fail(400, "BAD_BODY", { fields: ["(본문)"] });
+  const bad = Object.keys(b).filter((k) => !["route", "kind", "body"].includes(k));
+  const route = cleanRoute(b.route);
+  if (!route) bad.push("route");
+  if (typeof b.kind !== "string" || !FEEDBACK_KINDS.includes(b.kind)) bad.push("kind");
+  const text = typeof b.body === "string" ? b.body.trim() : "";
+  if (!text || text.length > FEEDBACK_MAX) bad.push("body");
+  if (bad.length) return fail(400, "BAD_BODY", { fields: [...new Set(bad)].sort() });
+  const now = deps.now();
+  if (await db.countFeedbackSince(user.id, new Date(now.getTime() - 36e5).toISOString()) >= FEEDBACK_PER_HOUR) {
+    deps.log("feedback", { status: 429 });
+    return fail(429, "RATE_LIMITED");
+  }
+  await db.insertFeedback({ user_id: user.id, route, kind: b.kind, body: maskFeedbackBody(text) });
+  deps.log("feedback", { status: 201 });
+  return json(201, { ok: true });
+}
+async function handleOpsFeedback(req, deps) {
+  if (req.method !== "GET") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  if (!await a.db.isOperator(a.user.id)) return fail(404, "NOT_FOUND");
+  const rows = await a.db.listFeedback(FEEDBACK_LIST_LIMIT);
+  deps.log("ops.feedback", { status: 200, n: rows.length });
+  return json(200, { feedback: rows });
+}
+
 // src/server/log.ts
 var SENSITIVE_KEY = /payload|budget|price|phone|email|token|authorization|contact|password|secret|key|amount|asking|paymentKey|provider_payment_key/i;
 function redact(v, depth = 0) {
@@ -1961,7 +2033,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "2d9c385ff230" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "43b827b549ce" : "dev";
 function healthBody(env) {
   return {
     ok: true,
@@ -1990,6 +2062,8 @@ async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
     if (route === "pay-create-order") return await handleCreateOrder(req, deps);
     if (route === "pay-confirm") return await handleConfirm(req, deps);
     if (route === "ops-refund") return await handleOpsRefund(req, deps);
+    if (route === "feedback") return await handleFeedback(req, deps);
+    if (route === "ops-feedback") return await handleOpsFeedback(req, deps);
     return fail(404, "NOT_FOUND");
   } catch {
     deps.log(`route ${route}`, { status: 500 });

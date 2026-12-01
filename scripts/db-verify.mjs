@@ -1,6 +1,6 @@
 /**
  * A08-1 적용 확인(`npm run db:verify`). 공개 키·비밀 키로 각각 접속해 통과/실패만 출력한다(값·행 내용·키는 출력하지 않음).
- *  1. 표 10개 존재(비밀 키 head count — A10-1에 orders·refunds)
+ *  1. 표 11개 존재(비밀 키 head count — A10-1에 orders·refunds, A13-2a에 feedback — feedback만 없으면 '대기')
  *  2. 공개 키(로그인 없음) check_requests select → 0행 또는 권한 오류
  *  3. 공개 키 check_requests insert → 거부
  *  4. 공개 키 brokers·call_logs·testers select → 거부 또는 0행
@@ -27,6 +27,8 @@ export const TABLE_COLUMNS = {
   // A10-1 0002_orders
   orders: 'id,request_id,user_id,provider_order_id,amount_krw,status,provider,provider_payment_key,is_test,paid_at,created_at,updated_at',
   refunds: 'id,order_id,item_id,amount_krw,reason,operator_id,created_at',
+  // A13-2a 0003_feedback
+  feedback: 'id,user_id,route,kind,body,created_at',
 };
 export const TABLES = Object.keys(TABLE_COLUMNS);
 
@@ -105,6 +107,11 @@ async function main() {
     rec('4 공개 키 orders 쓰기 → 거부', !!oi.error);
   }
   if (!missing.includes('refunds')) rec('4 공개 키 refunds 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('refunds').select('*').limit(1)));
+  if (!missing.includes('feedback')) {
+    rec('4 공개 키 feedback 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('feedback').select('*').limit(1)));
+    const fi = await anon.from('feedback').insert({ user_id: '00000000-0000-0000-0000-000000000000', route: '/', kind: 'other', body: 'x' });
+    rec('4 공개 키 feedback 쓰기 → 거부', !!fi.error);
+  }
   // A13 관문 6: 테스터·운영자 행 개수만(이메일·id 출력 없음)
   const cnt = async (t) => {
     const r = await admin.from(t).select('*', { count: 'exact', head: true });

@@ -17,6 +17,7 @@ import {
 import { GLOSSARY_PATH } from './lib/termCopy';
 // A01 E 새 모바일 셸·시작 화면(첫 화면 묶음)과 옛 주소 이동 표
 import HomeShell from './app/shell/HomeShell';
+import FeedbackSlot from './features/feedback/FeedbackSlot';
 import StartChoicePage from './app/intake/StartChoicePage';
 import { APP_PATHS } from './app/copy';
 import { LEGACY_REDIRECTS } from './app/routes/legacyRedirects';
@@ -131,7 +132,13 @@ function dashboardRoutes(): RouteObject[] {
     ...moved.map((s) => ({ path: s.path, element: <HiddenRedirect id={s.id} /> })),
     ...LEGACY_REDIRECTS.map((row) => ({ path: row.from, element: <LegacyRedirect row={row} /> })),
     {
-      element: <HomeShell />,
+      // A13-2a 의견 보내기 자리는 셸 옆(셸 구조는 그대로 — 로그인 흔적이 있을 때만 버튼 묶음을 받음)
+      element: (
+        <>
+          <HomeShell />
+          <FeedbackSlot />
+        </>
+      ),
       errorElement: <RouteError />,
       children: [
         {

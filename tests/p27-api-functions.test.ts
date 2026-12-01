@@ -33,9 +33,10 @@ describe('P27 서버 함수 형식', () => {
   it('함수 파일은 api/ 바로 아래 네 개(P41 api/mcp.ts·P51R api/wms.ts 더함), 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
     // A08-2 api/me.ts(서버 묶음 serverBundle.js)
     // A13p-2 api/health.ts
-    expect(topLevel().map(rel).sort()).toEqual(['api/health.ts', 'api/map-config.ts', 'api/mcp.ts', 'api/me.ts', 'api/parcel-at.ts', 'api/wms.ts']);
+    // A13-2a api/feedback.ts
+    expect(topLevel().map(rel).sort()).toEqual(['api/feedback.ts', 'api/health.ts', 'api/map-config.ts', 'api/mcp.ts', 'api/me.ts', 'api/parcel-at.ts', 'api/wms.ts']);
     // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙). A08-3 api/check/create.ts · A08-4 api/ops/call-result.ts
-    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$|check\/create\.ts$|ops\/(call-result|brokers|refund)\.ts$|pay\/(create-order|confirm)\.ts$)/);
+    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$|check\/create\.ts$|ops\/(call-result|brokers|refund|feedback)\.ts$|pay\/(create-order|confirm)\.ts$)/);
   });
 
   it('상대 import는 모두 .js 확장자, api/ 밖은 가져오지 않는다', () => {
@@ -56,7 +57,8 @@ describe('P27 서버 함수 형식', () => {
   it('함수 파일은 GET을 내보내고 기본 내보내기가 없다', () => {
     for (const p of topLevel()) {
       const src = fs.readFileSync(p, 'utf8');
-      expect(src, rel(p)).toMatch(/^export (async )?function GET\(/m);
+      // A13-2a api/feedback.ts는 POST만(이름 있는 내보내기 규칙은 같음)
+      expect(src, rel(p)).toMatch(/^export (async )?function (GET|POST)\(/m);
       expect(src, rel(p)).not.toMatch(/^export default/m);
     }
   });

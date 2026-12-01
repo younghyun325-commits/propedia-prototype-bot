@@ -40,7 +40,7 @@ export const REVIEW_REQUEST_IDS = {
 } as const;
 
 /** 실제 단지 id(이름은 마스터에서 — 은마·강남자곡힐스테이트·골든카운티) */
-const CX = { a: 'kapt:A13583507', b: 'kapt:A10027985', c: 'aptseq:11680-4795' } as const;
+const CX = { a: 'kapt:A13583507', b: 'kapt:A10027985', c: 'aptseq:11680-4795', d: 'OF-1168010100-69ae6031' } as const;
 
 export interface FixtureItem {
   id: string;
@@ -101,6 +101,34 @@ async function payloadFor(ids: string[], bands: (string | null)[]): Promise<Chec
   };
   const script_hash = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await cxScriptHash(base, id)] as const)));
   return { ...base, script_hash, contact: null };
+}
+
+/**
+ * A13-2b `seed:demo`용 계획(순수에 가까움 — 시각만 받음): ① 제출 요청 1건 ② 가짜 결제 완료 + 운영자 결과가 든 완료 요청 1건(L1·L2·L3 각 1항목 + 무응답 환불 1항목).
+ * 행 id는 DB가 만들고, 항목은 순서(index)로 가리킨다. 모든 요청 is_test = true.
+ */
+export async function demoSeedPlan(now: Date) {
+  const st = await demoState('seed', now, { submitted: 's', paid: 'p', done: 'd', refund: 'r' });
+  const sub = st.check_requests.find((r) => r.id === 's')!;
+  const done = st.check_requests.find((r) => r.id === 'd')!;
+  const gone = st.check_items.find((i) => i.request_id === 'r' && (i.result as { refunded?: boolean } | null)?.refunded)!;
+  // 무응답 환불 항목은 네 번째 단지(오피스텔 — 강남역 우정에쉐르)로
+  const doneItems = [...st.check_items.filter((i) => i.request_id === 'd'), { ...gone, request_id: 'd', complex_id: CX.d, area_band: 'O2' }];
+  const ids = doneItems.map((i) => i.complex_id);
+  const donePayload: CheckPayload = { ...done.payload, cx_ids: ids, area_band: Object.fromEntries(doneItems.map((i) => [i.complex_id, i.area_band])) as CheckPayload['area_band'], script_hash: {} };
+  donePayload.script_hash = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await cxScriptHash(donePayload, id)] as const)));
+  return {
+    requests: [
+      { key: 'submitted', status: 'submitted' as const, payload: sub.payload, items: st.check_items.filter((i) => i.request_id === 's').map(({ complex_id, area_band, status, level, result }) => ({ complex_id, area_band, status, level, result })), order: null },
+      {
+        key: 'done',
+        status: 'done' as const,
+        payload: donePayload,
+        items: doneItems.map(({ complex_id, area_band, status, level, result }) => ({ complex_id, area_band, status, level, result })),
+        order: { amount_krw: 4900 * doneItems.length, status: 'partial_refund' as const, refundItemIndex: doneItems.length - 1, refundKrw: 4900 },
+      },
+    ],
+  };
 }
 
 /** 순수(시각만 받음): 요청 4건 상태. now 기준 몇 시간 전으로 시각을 만든다. */
