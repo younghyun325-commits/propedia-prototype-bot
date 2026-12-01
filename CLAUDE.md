@@ -2692,4 +2692,6 @@ holidaySet `loadHolidaySource()`(api | manual(confirmed) | missing — 오류를
 check:dist 막는 글 3개 · 화면 검사 `--dev-url http://localhost:5183`(개발 서버 화면 — `/dev/*`·개발 픽스처는 build:review에 없음). quick `/dev/ops-call` 390·1280 2·0·0(캡처 docs/screens/a11a/). 커밋 2bd6f756.
 **A12a 완료**(다음은 A08D): 확인 수준 엔진 src/engine/verification/level.ts `verifyItem`(D338 — 입력은 사무소 등록번호를 붙인 VerifyCall, 규칙 표 docs/pivot/VERIFICATION_LEVELS.md, 시험 26개) ·
 리포트 `/report/:id`(D339 — 운영은 "아직 확인 결과가 없어요", 개발 빌드만 `/report/dev-<L1|L2|L3|mixed|below15|none>` 픽스처 src/dev/reportFixtures.ts, 막대 = S17 pricePosition, 인쇄 CSS는 화면 안 `<style>`) ·
-`/report` 자기 몫 15.0 · 전체 17.1KB(상한 18·20, D340). quick 6종 × 360·390·1280 18·0·0(개발 서버 `--dev-url`), 캡처 docs/screens/a12a/(인쇄 report-L2-print-a4.png).
+`/report` 자기 몫 15.0 · 전체 17.1KB(상한 18·20, D340). quick 6종 × 360·390·1280 18·0·0(개발 서버 `--dev-url`), 캡처 docs/screens/a12a/(인쇄 report-L2-print-a4.png). 커밋 95fddf8c.
+**A08D 완료(이 지시 끝)**: docs/pivot/A08_DESIGN.md(D341 — 표 12개·권한·재사용 함수와 묶는 법·API·환경 변수 이름·로그인 방식별 차이·시작 순서·정해지지 않은 것, 코드·SQL 없음). 결정 D331~D341, 관문 H-71.
+**다음 세션 메모: 서버(A08)는 H-62 승인·H-63 배포 환경·Supabase 프로젝트·로그인 방식 결정 전 금지. 다음 전체 화면 검사는 A12 끝(서버 연결 뒤).**

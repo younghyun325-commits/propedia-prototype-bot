@@ -3038,3 +3038,11 @@ L2의 "같은 평형·가격대" = 같은 평형대에서 호가 대표값(응�
 **상태: 잠정(2026-12-01, A12a 지시 L)**
 
 **내용**: 첫 측정 자기 몫 15.0KB · 전체 17.1KB(verifyItem·S17 pricePosition 포함, 개발 픽스처 없음) → check:dist `SCREEN_BUDGETS.report` 자기 몫 18 · 전체 20KB(올림).
+
+## D341 A08 서버 설계는 문서만 (A08D)
+
+**상태: 잠정(2026-12-01, A08D 지시)**
+
+**내용**: docs/pivot/A08_DESIGN.md — 표 12개(계획서 13절 + 이번 칸 이름: consents.kind = consent-texts id, call_results = resultSchema 칸, call_jobs.blocked_reason = canPlaceCall blocks, reports.snapshot = ReportRequest), RLS를 말로, 서버가 그대로 쓸 순수 함수와
+묶는 방법(MCP처럼 esbuild 한 파일 `build:server` — Vercel이 api/*.ts에서 src/를 import하지 못해서), API(create·payments·ops) 입력·출력·실패 코드, 환경 변수 이름, 로그인 방식별 차이, 시작 순서, 정해지지 않은 것.
+SQL·`supabase/`·`api/` 새 파일 없음. 서버 코드는 H-62·H-63·Supabase·로그인 결정 뒤.
