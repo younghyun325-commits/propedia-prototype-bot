@@ -13,6 +13,7 @@ import { toFormSchema } from '../../src/domain/conditionForm';
 import { fieldsToEntries } from '../../src/mcp/tools';
 import { sanitizeCheckCart } from '../../src/domain/checkCart';
 import { LIST_QUERY_KEYS, listQueryString, parseListQuery } from '../../src/app/listup/listView';
+import { parseComplexQuery } from '../../src/app/complex/resolveComplex';
 
 const RAW_MONEY = /(Man|_won|_krw|amount|salary|exact)$/i;
 const MONEY_LIKE = /cash|income|sell_band|totalAssets|disposable|deposit|loan|Man$/i;
@@ -90,5 +91,27 @@ describe('A06-0 A-2 카드 예산 여유 문장은 화면에만', () => {
   it('MCP 묶음·쿼리 쓰기에 카드 예산 문장이 없다', () => {
     expect(fs.readFileSync(path.join(root, 'api', '_lib', 'mcpBundle.js'), 'utf8')).not.toMatch(/예산 구간 아래쪽/);
     expect(listQueryString(parseListQuery(new URLSearchParams('margin=1')))).not.toMatch(/margin=/);
+  });
+});
+
+describe('A07 `/complex` 주소·로그에 돈 없음', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  const files = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+  const complexSrc = [...files(path.join(root, 'src', 'app', 'complex')), path.join(root, 'src', 'lib', 'complexAfford.ts')];
+  it('상세 주소 쿼리는 보기 설정(area·section)만 — 돈·구간 키는 읽지도 쓰지도 않는다', () => {
+    expect(parseComplexQuery(new URLSearchParams('area=30&section=price&cash=c4&income_band=i4&budget=1'))).toEqual({ area: '30', section: 'price' });
+    for (const f of complexSrc) {
+      const t = fs.readFileSync(f, 'utf8');
+      // setSearchParams로 쓰는 키는 area·section뿐
+      for (const m of t.matchAll(/\.set\('([^']+)'/g)) expect(['area', 'section'], `${path.relative(root, f)} ${m[1]}`).toContain(m[1]);
+    }
+  });
+  it('상세 코드는 콘솔에 돈 값을 쓰지 않는다(console 호출 없음 — 설명 실패 줄은 리스트와 같은 explainRun이 개발 모드에서 코드만)', () => {
+    for (const f of complexSrc) expect(fs.readFileSync(f, 'utf8'), path.relative(root, f)).not.toMatch(/console\.(log|info|warn|error)\(/);
+  });
+  it('MCP 묶음에 상세 "살 수 있나" 문구·계산이 없다', () => {
+    const mcp = fs.readFileSync(path.join(root, 'api', '_lib', 'mcpBundle.js'), 'utf8');
+    expect(mcp).not.toMatch(/affordRow|affordModel|내 현금 구간과 비교/);
   });
 });

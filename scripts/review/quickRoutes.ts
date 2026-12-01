@@ -21,6 +21,8 @@ export function pickLatestReviewTag(stdout: string): { tag: string; commit: stri
   return null;
 }
 export const QUICK_DEFAULT_WIDTHS = [390, 1280];
+/** A07 단지 상세 표본 4곳 주소 */
+export const COMPLEX_SAMPLE_ROUTES = ['/complex/kapt-A13583507', '/complex/kapt-A10027985', '/complex/aptseq-11680-4795', '/complex/OF-1168010100-69ae6031'] as const;
 
 /** 새 흐름 주소 전부(셸·공용 부품을 고치면 이 모두) */
 export const NEW_FLOW_ROUTES = ['/', '/start', '/import', '/profile', '/list', '/complex/kapt%3AA13583507', '/check/new', '/report', '/report/demo', '/watch'];
@@ -41,7 +43,9 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/app/intake/ProfilePage', routes: ['/profile'], why: '조건 프로필' },
   { prefix: 'src/app/intake/', routes: ['/start', '/import', '/profile'], why: '입력 화면 공용' },
   { prefix: 'src/app/listup/', routes: ['/list'], why: '리스트' },
-  { prefix: 'src/app/complex/', routes: ['/complex/kapt%3AA13583507'], why: '단지 상세' },
+  // A07 상세 표본 4곳(tests/app/complex/samples.ts와 같음 — 은마·강남자곡힐스테이트·골든카운티·강남역 우정에쉐르)
+  { prefix: 'src/app/complex/', routes: [...COMPLEX_SAMPLE_ROUTES], why: '단지 상세(표본 4곳)' },
+  { prefix: 'src/lib/complexAfford', routes: [...COMPLEX_SAMPLE_ROUTES], why: '단지 상세 살 수 있나' },
   { prefix: 'src/app/check/', routes: ['/check/new'], why: '확인 요청' },
   { prefix: 'src/app/report/', routes: ['/report', '/report/demo'], why: '확인 결과' },
   { prefix: 'src/app/watch/', routes: ['/watch'], why: '지켜보기' },

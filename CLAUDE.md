@@ -2653,4 +2653,7 @@ check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 �
 **2026-12-01 · A07(진행 중 — 3묶음, 끊기면 "A07을 이어서, 마지막 커밋 다음 묶음부터")** — 단지 상세. 시작 = c03b2aa5(테스트 544파일(1 건너뜀) · 4,448(1 건너뜀), `/` 100.5KB, `/list` 58.4·129.3KB + 설명 지연 12.7KB, bundleVersion 8490b9545bf5, 저장 v18).
 **A07-0 완료**(다음은 A07-1): "준공 후 n년"(D311 — T09·T24, 새 흐름에 "년 차" 없음 tests/pivot/no-years-cha), 주의 줄과 같은 뜻 문장 빼기(D312 — pick `suppress`·`suppressForCautions`, 4,578건 겹침 0·가드 실패 0),
 흔들리던 테스트 2개(p59f-decisions·CheckCart) 원인 = 부하 아래 store 변경 뒤 React 다시 그리기가 한 작업 늦게 반영되는데 테스트가 DOM을 바로 읽음 → 화면은 반영될 때까지 기다려 봄(재시도·시간 초과 늘리기 없음) + CheckCart 시트가 담기·빼기 때마다 포커스를 첫 버튼으로 옮기던 것 고침,
-크기 세 값(D310 확정 — check:dist `SCREEN_BUDGETS`: 자기 몫 60·전체 140·늦게 불러오는 것까지 160, `/complex` 80·160), quick 옵션은 마지막 값이 이김(`--widths`·`--routes`·`--preset`).
+크기 세 값(D310 확정 — check:dist `SCREEN_BUDGETS`: 자기 몫 60·전체 140·늦게 불러오는 것까지 160, `/complex` 80·160), quick 옵션은 마지막 값이 이김(`--widths`·`--routes`·`--preset`). 커밋 d186c17d.
+**A07-1 완료**(다음은 A07-2): `/complex/:urlId` 뼈대 src/app/complex/(resolveComplex 주소 처리 5가지·`?area=`(평형대 코드 또는 ㎡)·`?section=` · useComplexDetail(리스트와 같은 마스터·listupRun·돈 구간, 사실 파일은 리스트 캐시) ·
+머리(준공 후 n년)·요약(설명 = 리스트 지연 묶음 + 주의 줄 겹침 규칙)·내 조건으로 보면(카드 CondRows·excludeSentence 그대로)·가격(평형대 칩·추정 범위 막대 + 예산 띠·AptChart 지연 + 표로 보기·최근 5건·전월세·공시가격 5호 미만 숨김 — D314)·
+살 수 있나(lib/complexAfford + affordModel — D315) · 1024px 이상 두 열(D313, 셸 wide 조건 한 줄) · 리스트 [상세]에 `state.fromList`(돌아가기 = 뒤로 가기). 표본 4곳 tests/app/complex/samples.ts(은마·강남자곡힐스테이트·골든카운티 aptseq-11680-4795·강남역 우정에쉐르 OF-1168010100-69ae6031).

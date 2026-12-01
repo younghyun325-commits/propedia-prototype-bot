@@ -79,7 +79,6 @@ export const PAGE_TITLES = {
   notFound: '찾을 수 없어요',
 } as const;
 
-export const COMPLEX_ID_LABEL = '단지 id';
 export const REPORT_LIST_EMPTY = '아직 확인 결과가 없어요';
 export const NOT_FOUND_BODY = '주소가 바뀌었거나 없는 화면이에요.';
 

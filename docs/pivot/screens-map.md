@@ -12,7 +12,8 @@
 | `src/app/intake/ProfilePage` | `/profile` | 조건 프로필 |
 | `src/app/intake/` | `/start` `/import` `/profile` | 입력 화면 공용 |
 | `src/app/listup/` | `/list` | 리스트 |
-| `src/app/complex/` | `/complex/kapt%3AA13583507` | 단지 상세 |
+| `src/app/complex/` | `/complex/kapt-A13583507` `/complex/kapt-A10027985` `/complex/aptseq-11680-4795` `/complex/OF-1168010100-69ae6031` | 단지 상세(표본 4곳) |
+| `src/lib/complexAfford` | `/complex/kapt-A13583507` `/complex/kapt-A10027985` `/complex/aptseq-11680-4795` `/complex/OF-1168010100-69ae6031` | 단지 상세 살 수 있나 |
 | `src/app/check/` | `/check/new` | 확인 요청 |
 | `src/app/report/` | `/report` `/report/demo` | 확인 결과 |
 | `src/app/watch/` | `/watch` | 지켜보기 |
