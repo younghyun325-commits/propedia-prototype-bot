@@ -326,3 +326,19 @@
   confirmed_by: "위임(영현 지시 — 보수 규칙 포함, Claude 기록)"
   note: "A08 P1-2(D345) 위임 확인 + 보수 규칙: 지정 여부가 불확실한 날(제헌절·2026-12-25·2027 어린이날·부처님오신날)은 confidence uncertain → 공휴일로 막음, 목록 밖의 해(2028~)는 HOLIDAY_DATA_MISSING, 대체공휴일은 계산하지 않고 목록에 적음. 통화는 여전히 CALLS_DISABLED가 기본. 이전 기록: A11a-1 등록. 정부 보도자료에서 읽은 날만 적었고 확인하지 못한 날(2026년 대부분·2027년 어린이날·부처님오신날)은 missing에 비워 둠. 영현 님이 원문(월력요항 붙임 표·관보)으로 날짜를 보고 채운 뒤 status: confirmed·confirmed_by·confirmed_on. 그 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 막는다. 미리보기 보류 가능, 실제 통화(A11) 전 필요."
   affects: ["data-src/holidays-manual.yaml", "src/data/calls/holidays-manual.json", "src/engine/calls/canPlaceCall.ts"]
+- id: H-72
+  title: 확인 요청 결제 가격(data-src/pricing.yaml — 확인 1건 단가·최대 건수)
+  preview_waivable: true
+  status: confirmed
+  confirmed_on: 2026-12-02
+  confirmed_by: "위임(영현 지시 — 프로토타입 임시값, Claude 기록)"
+  note: "A10 P1-3(D363) 프로토타입 임시값 확인 1건 4,900원·최대 5건. 최종 가격은 베타 전 영현 님이 data-src/pricing.yaml unit_price_per_item 한 줄로 바꾼다. 개발·시험을 막지 않음."
+  affects: ["data-src/pricing.yaml", "src/server/pay/pricing.ts"]
+- id: H-73
+  title: 토스페이먼츠 결제 연동(테스트 키 · 결제 위젯 화면 · 실결제)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A10 P1-3(D363): 서버 어댑터(confirm·cancel)와 단위 시험까지. 위젯 화면은 토스 테스트 키를 받은 뒤. 기본 공급자 fake, PAYMENT_PROVIDER=toss인데 TOSS_SECRET_KEY가 test_로 시작하지 않으면 LIVE_KEY_BLOCKED(실결제 막힘). 실결제는 통신판매업 신고·H-62b 뒤 영현 님 지시로만."
+  affects: ["src/server/pay/", "api/pay/"]

@@ -82,6 +82,51 @@ export function checkEnv(env) {
   return { present, checks };
 }
 
+/**
+ * A10 P0-3: SUPABASE_DB_URL 인증 실패 원인 후보를 값 없이 판정한다(참·거짓만).
+ * 주소 모양을 URL()로 읽지 않는다(비밀번호에 '@'·'#'가 그대로 있으면 URL()이 잘못 나누기 때문).
+ */
+export function diagnoseDbUrl(dbUrl, supabaseUrl) {
+  const out = {
+    scheme_ok: false,
+    pooler_host: false,
+    user_is_postgres_dot_ref: false,
+    ref_matches_supabase_url: false,
+    password_present: false,
+    password_needs_encoding: false,
+    password_has_percent_escape: false,
+    at_sign_count_ok: false,
+  };
+  if (typeof dbUrl !== 'string' || !dbUrl) return out;
+  const m = /^postgres(?:ql)?:\/\/(.*)$/.exec(dbUrl);
+  if (!m) return out;
+  out.scheme_ok = true;
+  const rest = m[1];
+  const at = rest.lastIndexOf('@');
+  if (at < 0) return out;
+  out.at_sign_count_ok = rest.indexOf('@') === at;
+  const userinfo = rest.slice(0, at);
+  const hostPart = rest.slice(at + 1).split(/[/?]/)[0] ?? '';
+  const host = hostPart.split(':')[0] ?? '';
+  out.pooler_host = /\.pooler\.supabase\.com$/.test(host);
+  const colon = userinfo.indexOf(':');
+  const user = colon < 0 ? userinfo : userinfo.slice(0, colon);
+  const pw = colon < 0 ? '' : userinfo.slice(colon + 1);
+  const um = /^postgres\.([a-z0-9]+)$/.exec(user);
+  out.user_is_postgres_dot_ref = Boolean(um);
+  try {
+    const ref = new URL(supabaseUrl).hostname.split('.')[0];
+    out.ref_matches_supabase_url = Boolean(um && um[1] === ref);
+  } catch {
+    /* 주소가 없으면 거짓 */
+  }
+  out.password_present = pw.length > 0;
+  out.password_has_percent_escape = /%[0-9A-Fa-f]{2}/.test(pw);
+  // '%xx' 꼴은 이미 인코딩된 것으로 보고, 그 밖의 특수 문자만 '인코딩 필요'로 센다
+  out.password_needs_encoding = /[@#/:?]/.test(pw) || /%(?![0-9A-Fa-f]{2})/.test(pw);
+  return out;
+}
+
 export function readLocalEnv(root) {
   const f = path.join(root, '.env.local');
   const fileEnv = fs.existsSync(f) ? parseEnv(fs.readFileSync(f, 'utf8')) : {};
@@ -104,6 +149,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   }
   if (checks.some((c) => c.id.endsWith('url_format') && !c.ok)) {
     console.log('  안내: Supabase 주소는 https://<프로젝트>.supabase.co 까지만 적어요(뒤에 /rest/v1 등을 붙이지 않음). 앱·서버 코드는 주소의 origin만 써서 그대로도 동작해요.');
+  }
+  if (process.argv.includes('--db')) {
+    const env = readLocalEnv(root);
+    console.log('SUPABASE_DB_URL 진단(참·거짓만, 값 없음)');
+    for (const [k, v] of Object.entries(diagnoseDbUrl(env.SUPABASE_DB_URL, env.SUPABASE_URL))) {
+      console.log(`  ${v ? '예' : '아니요'} ${k}`);
+    }
   }
   console.log(fail === 0 ? 'env:check 통과' : `env:check 실패 ${fail}개`);
   process.exit(fail === 0 ? 0 : 1);

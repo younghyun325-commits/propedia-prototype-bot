@@ -673,3 +673,21 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 비워 둔 날 — 2026년 나머지(특히 12월 25일)·2027년 어린이날·부처님오신날 — 를 원문으로 채움
 - 기록하는 법: yaml을 고치고 `status: confirmed`·`confirmed_by`·`confirmed_on` → `npm run build:holidays-manual` → `data-src/release-gates.yaml` H-71 confirmed.
 - 걸리는 시간: 약 20분
+
+## H-72 확인 요청 결제 가격(A10 · AI 집찾기 비서)
+
+- 종류: 가격 결정. **위임 확인(프로토타입 임시값, 2026-12-02, D363)** — 확인 1건 4,900원·최대 5건.
+- 무엇인가: `data-src/pricing.yaml` `unit_price_per_item`. 서버가 이 값으로 금액을 계산한다(클라이언트 금액은 대조용).
+- 확인할 것:
+  - [ ] 베타 전 최종 가격 — yaml 한 줄을 바꾸고 `npm run build:server`
+- 걸리는 시간: 약 5분
+
+## H-73 토스페이먼츠 결제 연동(A10 · AI 집찾기 비서)
+
+- 종류: 결제 연동(미리보기 보류 가능, 유료 베타 A13 전 필요). 실결제는 통신판매업 신고·H-62b 뒤.
+- 무엇인가: 서버 어댑터(`src/server/pay/`)는 있고 단위 시험만 했다. 기본 공급자는 가짜(`PAYMENT_PROVIDER=fake`). `toss`인데 키가 `test_`로 시작하지 않으면 `LIVE_KEY_BLOCKED`.
+- 확인할 것:
+  - [ ] 토스페이먼츠 개발자센터에서 테스트 키(클라이언트·시크릿, `test_`로 시작) 받기
+  - [ ] 결제 위젯 화면 연결(다음 지시문) 뒤 테스트 결제 한 번
+- 기록하는 법: `data-src/release-gates.yaml` H-73 confirmed.
+- 걸리는 시간: 키 받기 약 15분

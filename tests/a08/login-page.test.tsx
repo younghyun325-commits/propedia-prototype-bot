@@ -19,6 +19,33 @@ const open = async (path: string) => {
   return r;
 };
 
+describe('카카오 로그인 요청 모양(A10 P1-1, D359)', () => {
+  it('provider kakao · redirectTo는 /auth/callback · scopes는 닉네임만', async () => {
+    const calls: unknown[] = [];
+    const fake = {
+      auth: {
+        getSession: async () => ({ data: { session: null } }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+        signInWithOAuth: async (arg: unknown) => {
+          calls.push(arg);
+          return { error: null };
+        },
+      },
+    };
+    __setSupabaseForTest(fake as never);
+    await open('/login?next=%2Fme');
+    await waitFor(() => expect(screen.getByTestId('login-kakao')).not.toBeDisabled());
+    screen.getByTestId('login-kakao').click();
+    await waitFor(() => expect(calls.length).toBe(1));
+    const arg = calls[0] as { provider: string; options: { redirectTo: string; scopes: string } };
+    expect(arg.provider).toBe('kakao');
+    expect(arg.options.scopes).toBe('profile_nickname');
+    const u = new URL(arg.options.redirectTo);
+    expect(u.pathname).toBe('/auth/callback');
+    expect(u.searchParams.get('next')).toBe('/me');
+  });
+});
+
 describe('로그인 화면(서버 연결 전)', () => {
   it('/login: "서버 연결 준비 중", 버튼 비활성', async () => {
     __setSupabaseForTest(null);

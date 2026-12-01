@@ -32,7 +32,7 @@ describe('P61-1 영현 할 일 묶음', () => {
     expect(g).toEqual([...g].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)));
     // P63-2d: 미리보기를 막는 줄 0(관문 7개 일괄 승인, 면책 문구 승인됨)
     // A01(D267)·A02·A03: 새 제품 관문 H-62~H-65만 미리보기를 막는다
-    expect(rows.filter((r) => r.group === 'preview').map((r) => r.key)).toEqual(['H-62', 'H-63', 'H-66', 'H-67', 'H-69', 'H-70']);
+    expect(rows.filter((r) => r.group === 'preview').map((r) => r.key)).toEqual(['H-62', 'H-63', 'H-66', 'H-67', 'H-69', 'H-70', 'H-73']);
     // P63-2d D263: CSP_ENFORCE.md "보고 전용으로 공개" → 막는 CSP 미리보기 시험 줄(로그인·시험 방법) 없음
     const csp = fs.readFileSync(path.join(process.cwd(), 'docs', 'review', 'CSP_ENFORCE.md'), 'utf8');
     expect(csp).toContain('보고 전용으로 공개');

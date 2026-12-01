@@ -59,6 +59,25 @@ export function codeMeaning(code) {
   return '기타';
 }
 
+/**
+ * A10 P1-2(D360): 키를 URL에 넣는 두 형태. (a) .env.local 값 그대로, (b) '%'가 있으면 디코딩 · 없으면 인코딩.
+ * 두 형태가 같으면 하나만 돌려준다(같은 호출을 두 번 하지 않음). 키 값은 밖으로 출력하지 않는다.
+ */
+export function keyForms(key) {
+  const a = key;
+  let b;
+  if (key.includes('%')) {
+    try {
+      b = decodeURIComponent(key);
+    } catch {
+      b = key;
+    }
+  } else {
+    b = encodeURIComponent(key);
+  }
+  return b === a ? [{ form: 'a', value: a }] : [{ form: 'a', value: a }, { form: 'b', value: b }];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const f = path.join(root, '.env.local');
@@ -68,14 +87,19 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log('DATA_GO_KR_API_KEY 없음 — 부르지 않음');
     process.exit(1);
   }
+  let calls = 0;
   for (const t of TARGETS) {
-    let code;
-    try {
-      const r = await fetch(t.url(encodeURIComponent(key)), { signal: AbortSignal.timeout(10000) });
-      code = resultCode(r.status, await r.text());
-    } catch {
-      code = '연결 실패';
+    for (const { form, value } of keyForms(key)) {
+      let code;
+      try {
+        calls += 1;
+        const r = await fetch(t.url(value), { signal: AbortSignal.timeout(10000) });
+        code = resultCode(r.status, await r.text());
+      } catch {
+        code = '연결 실패';
+      }
+      console.log(`${t.id}\t${form}\t${code}\t${codeMeaning(code)}\t${t.title}`);
     }
-    console.log(`${t.id}\t${code}\t${codeMeaning(code)}\t${t.title}`);
   }
+  console.log(`호출 ${calls}회`);
 }

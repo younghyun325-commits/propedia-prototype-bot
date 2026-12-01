@@ -3144,3 +3144,29 @@ db:verify는 `select(칸).limit(0)`으로 본다 — head 요청은 없는 표�
 **내용**: 지시대로 CALLS_DISABLED 외의 막힘이 있으면 거부하되, **NOT_PAID**도 넘긴다 — 결제는 A10(테스트 모드)에서 생겨 그 전에는 모든 요청이 'submitted'라 수동 기록을 하나도 못 남기기 때문(요청은 모두 is_test). 허용 목록 = 환경 변수 `CALL_ALLOWLIST` ∪ 테스트 사무소 번호(가짜 010-0000-000x) — 허용 목록 밖(실제 번호)은 막힌다.
 통화 플래그는 기본값(꺼짐·허용 번호만) 그대로 — 바꾸는 것은 영현 님 지시로만(새 원칙 6).
 **왜**: 되돌리기 쉽고 테스트 자료에만 해당. **되돌리는 법**: `MANUAL_TOLERATED`에서 NOT_PAID 빼기(A10 뒤 권장).
+
+## D359 카카오 로그인 scope는 닉네임만, 이메일 없는 사용자 허용은 Supabase 설정 (위임 결정, 2026-12-02)
+
+**내용**: auth-js `signInWithOAuth`는 `options.scopes`(공백으로 나눈 목록)를 그대로 `scopes=` 질의로 넘긴다 → 로그인 호출은 A08부터 `scopes: 'profile_nickname'`(카카오 닉네임 동의 항목 id). 시험(tests/a08/login-page)이 provider·redirectTo·scopes를 고정.
+Supabase 서버가 카카오 기본 scope(이메일 포함)를 더하는지는 공식 문서에서 확인하지 못했다(Supabase 안내는 이메일을 받지 않으면 카카오 공급자 설정의 "Allow users without an email"을 켜라고 함). 그래서 KOE205가 나면 docs/pivot/FIRST_LOGIN_CHECKLIST.md 순서(① Supabase "Allow users without an email" ② 그래도 나면 카카오 비즈 앱 전환 뒤 이메일 '선택 동의').
+**왜**: 개인정보를 덜 받음. **되돌리는 법**: `scopes` 줄 지우기.
+
+## D360 공공데이터포털 키 두 형태 진단 — 형태 차이 없음, 승인 반영 대기 (위임 결정, 2026-12-02)
+
+**내용**: `check:datagokr`가 키를 (a) 그대로·(b) '%'가 있으면 디코딩·없으면 인코딩으로 부른다(같으면 1회). 지금 키는 인코딩 전후가 같아 서비스마다 1회 — 공용·개별·특일 코드 30, 장기수선 12(경로 미해결, 검색 1회로도 오퍼레이션 이름을 못 찾음). 같은 키로 K-apt 상세는 200이라 키 형식 문제가 아니다 → 활용신청 반영 대기. fetchKit 키 처리는 그대로.
+**왜**: 호출이 적고(4회) 코드가 바뀌지 않음. **되돌리는 법**: `keyForms` 지우기.
+
+## D361 공휴일 API가 살아나도 수동 목록이 먼저 (위임 결정, 2026-12-02)
+
+**내용**: 특일 정보가 정상이 되면 자동 목록은 `holidays-manual.yaml`에 없는 달의 보충으로만 쓴다(수동 목록·uncertain 규칙 D345 그대로). 이번에는 코드 30이라 연결하지 않았다.
+**왜**: 더 보수적(통화를 덜 엶). **되돌리는 법**: 이 결정 지우기.
+
+## D362 보고 전용 CSP connect-src에 Supabase (위임 결정, 2026-12-02)
+
+**내용**: `vercel.json` Content-Security-Policy-Report-Only의 connect-src에 `https://*.supabase.co`·`wss://*.supabase.co`. 막는 CSP가 아니라 보고만이라 위반 보고만 줄인다.
+**되돌리는 법**: 두 항목 지우기.
+
+## D363 결제 가격 임시값·토스 연동 범위 (위임 결정, 2026-12-02)
+
+**내용**: H-72 프로토타입 임시값 확인 1건 4,900원·최대 5건(`data-src/pricing.yaml`, confirmed — 최종가는 베타 전 한 줄로). H-73 토스 연동은 서버 어댑터·단위 시험까지, 위젯 화면은 테스트 키를 받은 뒤(open). 기본 공급자 fake, `live_` 키 막힘. H-62b·H-63·H-66·H-67·통신판매업은 열린 채(SCHEDULE.md), H-69는 12/22~12/31.
+**왜**: 돈이 움직이지 않음. **되돌리는 법**: pricing.yaml 값 바꾸기 · H-72 open.

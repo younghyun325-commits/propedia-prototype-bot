@@ -26,7 +26,7 @@ describe('P20 E-1 release-gates.yaml', () => {
     // P53 4-4: H-57(목적별 규칙 확인), open·미리보기 조건부 통과(문장이 없으면)
     // P58 3-7: H-60(공시지가 데이터 확인, open·미리보기 조건 land_price_source_verified)
     // P60-2: H-61(계획 모형 확인, open·미리보기 조건 massing_confirmed)
-    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54', 'H-55', 'H-56', 'H-57', 'H-60', 'H-61', 'H-62', 'H-63', 'H-64', 'H-65', 'H-66', 'H-67', 'H-68', 'H-69', 'H-70', 'H-71']);
+    expect(gates.map((g) => g.id)).toEqual([...Array.from({ length: 14 }, (_, i) => `H-${String(i + 1).padStart(2, '0')}`), 'H-51', 'H-52', 'H-53', 'H-54', 'H-55', 'H-56', 'H-57', 'H-60', 'H-61', 'H-62', 'H-63', 'H-64', 'H-65', 'H-66', 'H-67', 'H-68', 'H-69', 'H-70', 'H-71', 'H-72', 'H-73']);
     expect(gates.find((g) => g.id === 'H-11')).toMatchObject({
       status: 'confirmed',
       confirmed_on: '2026-11-16',
@@ -39,7 +39,7 @@ describe('P20 E-1 release-gates.yaml', () => {
     // P63-2d: H-07·H-12·H-52·H-53·H-57·H-60·H-61(영현 일괄 승인, D264) + H-06(결정 "끈 채로", D266)
     // A03b: H-64(통근 목적지 확정)·H-65(관리비 3종·특일 정보 승인) — 2026-12-01 영현
     // A08 P1: H-68(리스트 결과)·H-71(공휴일 수동 목록) 위임 확인 — 2026-12-01(D343·D345)
-    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13', 'H-54', 'H-06', 'H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61', 'H-64', 'H-65', 'H-68', 'H-71'].includes(id))).toEqual([]);
+    expect(confirmed.filter((id) => !['H-03', 'H-08', 'H-11', 'H-13', 'H-54', 'H-06', 'H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61', 'H-64', 'H-65', 'H-68', 'H-71', 'H-72'].includes(id))).toEqual([]);
     expect(gates.find((g) => g.id === 'H-54')).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-23', confirmed_by: '영현(대화로 결정)' });
     const others = gates.filter((g) => g.status !== 'confirmed');
     expect(others.every((g) => (g.status === 'open' || g.status === 'waived_preview') && g.confirmed_on === null && g.confirmed_by === null)).toBe(true);
