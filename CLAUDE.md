@@ -2703,5 +2703,5 @@ P1 7b27d136: H-62 → H-62a 위임 승인·H-62b 열림(`H62B_APPROVED = false`)
 A08-1 70222673: supabase/migrations/0001_core.sql(표 8·RLS·기본 권한 거둠), `db:migrate`(DB_URL 비밀번호 인증 실패 → 붙여 넣기 파일 supabase/apply/0001_core.sql), `db:verify`, PGlite(메모리 Postgres)로 마이그레이션 두 번·RLS·권한 시험.
 A08-2 df13cf19: `/login`(카카오 닉네임만 + 이메일 매직링크, shouldCreateUser false)·`/auth/callback`(next 허용 3경로)·`/me`, 브라우저 Supabase 동적 import만(`/` 묶음에 없음 검사), 서버 묶음 `build:server` → api/_lib/serverBundle.js(verify 둘째 단계), api/me.ts, `tester:add`·`operator:add`.
 A08-3 46108398: `POST /api/check/create`(테스터만·payloadSchema·동의 해시·10분 중복·시간당 5회·보상), src/server/log.ts(값 가림), `/check/new` 5단계는 `VITE_SERVER_ENABLED='true'`일 때만 서버로, `/me/requests/:id`.
-A08-4 364af611: `/ops`(운영자만), `POST /api/ops/call-result`(수동 기록 — CALLS_DISABLED·결제 전 NOT_PAID만 넘김), `GET /api/ops/brokers`, `seed:test-brokers`. 결정 D342~D358. 테스트 579파일 · 4,836+1, `/` 101.8KB, `/ops` 자기 몫 16.1KB. MCP bundleVersion 5a66141c27ea 그대로.
+A08-4 364af611: `/ops`(운영자만), `POST /api/ops/call-result`(수동 기록 — CALLS_DISABLED·결제 전 NOT_PAID만 넘김), `GET /api/ops/brokers`, `seed:test-brokers`. 결정 D342~D358. 테스트 580파일(1 건너뜀) · 4,836+1, `/` 101.8KB, `/ops` 자기 몫 16.1KB. MCP bundleVersion 5a66141c27ea 그대로.
 **다음 세션 메모: 영현 님이 supabase/apply/0001_core.sql을 SQL Editor에서 Run → `npm run db:verify` · `tester:add`. 다음은 A10(토스 결제 테스트 모드 — 키 없으면 가짜 어댑터).**
