@@ -67,6 +67,8 @@ export const LIST_COPY = {
   relaxDone: '조건을 바꿨어요',
   relaxUndo: '되돌리기',
   relaxReview: '조건 다시 보기',
+  /** A06-0 A-3 탭 기준 완화 제안 옆 — 다른 탭(유형)의 '예산 안에서 맞는 단지' 수 */
+  relaxOtherTab: (tabName: string, n: number) => `${tabName} 탭에 ${n}곳이 있어요.`,
   cartFull: '확인은 한 번에 5곳까지예요',
   cartBand: (n: number, max: number) => `확인 담기 ${n}/${max}`,
   cartRequest: '확인 요청하기',
@@ -85,6 +87,10 @@ export const LIST_COPY = {
   // 주의 줄
   /** areas는 조사까지 붙인 글("40평대 이상은") */
   overBudget: (areasWithJosa: string) => `아는 평형은 예산을 넘어요. ${areasWithJosa} 가격 자료가 없어요.`,
+  // A06-0 A-2 예산 여유(엔진 기준 = 최대 매입가 구간 **아래쪽**과 비교). 금액은 이미 '약 …' 표기
+  marginBelow: (low: string, gap: string) => `예산 구간 아래쪽(${low})보다 ${gap} 낮아요`,
+  marginOver: (gap: string, high: string) => `예산 구간 아래쪽보다 ${gap} 높아요. 구간 위쪽(${high})까지는 들어와요`,
+  marginOverHigh: (gap: string, high: string) => `예산 구간 아래쪽보다 ${gap} 높고, 구간 위쪽(${high})도 넘어요`,
   rangeOverlap: '예산 상한이 시세 추정 범위 안에 걸려 있어요(여유 없음).',
   gradeCap: '오피스텔 시세 추정은 정확도 등급 B까지만 제공해요.',
   landPermitLive: '토지거래허가구역이에요. 실거주 조건으로 허가가 필요해요.',

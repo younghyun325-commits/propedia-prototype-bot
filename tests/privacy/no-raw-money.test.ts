@@ -2,6 +2,8 @@
  * A02 D276 새 흐름 저장값·조건 링크·연결 코드·MCP 입력에 현금·소득 **원값 칸**이 없다. 조건 링크·연결 코드·MCP에는 돈 구간도 없다(D67 유지).
  * 돈은 질문 화면과 기기 안 붙여넣기에서 1억 단위 구간 id로만 받는다.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { INTAKE_KEYS, INFERRED_ONLY_KEYS, MONEY_KEYS, sanitizeIntake, emptyIntake, setIntakeField } from '../../src/domain/intakeProfile';
 import { INTAKE_PRESETS } from '../../src/dev/presets';
@@ -71,5 +73,22 @@ describe('A05-2 `/list` 확인 담기·주소 쿼리에 돈 없음', () => {
     const s = listQueryString(q);
     expect(s).toBe('?type=apt&by=price_margin&on=redevelopment');
     expect(s).not.toMatch(/cash|income|budget|sell|loan/);
+  });
+});
+
+describe('A06-0 A-2 카드 예산 여유 문장은 화면에만', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  const srcFiles = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? srcFiles(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+  it('marginLine(구간 아래쪽·위쪽 금액이 든 글)을 부르는 곳은 카드 하나뿐(주소·로그·MCP·공유·복사 글에서 안 씀)', () => {
+    const users = srcFiles(path.join(root, 'src'))
+      .filter((f) => /\bmarginLine\b/.test(fs.readFileSync(f, 'utf8')))
+      .map((f) => path.relative(root, f).replace(/\\/g, '/'))
+      .sort();
+    expect(users).toEqual(['src/app/listup/ComplexCard.tsx', 'src/app/listup/listView.ts']);
+  });
+  it('MCP 묶음·쿼리 쓰기에 카드 예산 문장이 없다', () => {
+    expect(fs.readFileSync(path.join(root, 'api', '_lib', 'mcpBundle.js'), 'utf8')).not.toMatch(/예산 구간 아래쪽/);
+    expect(listQueryString(parseListQuery(new URLSearchParams('margin=1')))).not.toMatch(/margin=/);
   });
 });

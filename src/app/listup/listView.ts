@@ -4,6 +4,7 @@
  *  - 카드 줄 글(가격·조건별·주의 줄).
  */
 import { formatEokApprox } from '../../lib/money';
+import { formatBudgetEdge } from '../../lib/listupMoney';
 import { formatRange } from '../../lib/estimateView';
 import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
 import { priceBasis } from '../../engine/listup/priceBasis';
@@ -102,11 +103,17 @@ export function priceLine(b: PriceBasis | null): string {
   return `가격 ${C.unknownMark} · 시세 추정·실거래 부족`;
 }
 
-/** 예산과의 여유 문장(구간 아래쪽 끝 기준 — 엔진 price_margin과 같은 기준). 가격 기준을 모르거나 돈 구간이 없으면 null */
+/**
+ * 예산과의 여유 문장(구간 **아래쪽** 끝 기준 — 엔진 price_margin과 같은 기준, A06-0 A-2). 가격 기준을 모르거나 돈 구간이 없으면 null.
+ * 이 글은 화면에만 보인다(주소·로그·MCP로 나가지 않음 — tests/privacy/no-raw-money).
+ */
 export function marginLine(c: CondResult | undefined, money: ListupMoney | null): string | null {
   if (!c || !money || typeof c.value !== 'number') return null;
   const gap = money.lowMan - c.value;
-  return gap >= 0 ? `예산(구간 아래쪽)까지 ${formatEokApprox(gap)} 여유` : `예산(구간 아래쪽)을 ${formatEokApprox(-gap)} 넘어요`;
+  // 구간 끝 금액은 /profile 카드와 같은 표기(formatBudgetEdge — 내림), 차이는 어림(formatEokApprox)
+  const edge = (man: number) => `약 ${formatBudgetEdge(man)}`;
+  if (gap >= 0) return C.marginBelow(edge(money.lowMan), formatEokApprox(gap));
+  return c.value <= money.highMan ? C.marginOver(formatEokApprox(-gap), edge(money.highMan)) : C.marginOverHigh(formatEokApprox(-gap), edge(money.highMan));
 }
 
 // ── F-2 조건별 줄 ──

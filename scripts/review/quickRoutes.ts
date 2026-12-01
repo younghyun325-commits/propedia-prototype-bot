@@ -2,13 +2,24 @@
  * A02 0-6 `review:screens` 빠른 모드(순수). 옵션:
  *  - `--routes /,/start,…`  이 주소들만
  *  - `--widths 390,1280`    이 폭들만(900 미만은 모바일 흉내)
- *  - `--changed`            마지막 전체 검사 커밋(LAST_FULL_REVIEW_COMMIT) 이후 바뀐 파일과 관련된 주소만(파일 → 주소 표 SCREENS_MAP)
+ *  - `--changed`            마지막 전체 검사 태그(review-full-*, 가장 최근) 이후 바뀐 파일과 관련된 주소만(파일 → 주소 표 SCREENS_MAP)
  * 셋 중 하나라도 있으면 빠른 모드(REVIEW_ONLY 대신 'quick' 절만 — 가로 넘침·준비 표시·캡처, 보고서 docs/review/QUICK_SCREENS.md).
  * 표는 docs/pivot/screens-map.md로도 나간다(`npm run review:screens-map` — 테스트가 같은지 본다). 단계마다 갱신한다.
  */
 
-/** 마지막 전체 검사(`review:screens:full`)를 마친 커밋 — 전체 검사 뒤 바꾼다 */
-export const LAST_FULL_REVIEW_COMMIT = '3a4813e4';
+/**
+ * A06-0 A-5 마지막 전체 검사(`review:screens:full`)는 **로컬 태그**로 적는다: 전체 검사가 끝난 커밋에 `review-full-<단계>`(push 없음, 따로 커밋하지 않음).
+ * `--changed`는 이름이 이 앞부분인 태그 중 가장 최근 것(`git tag --list 'review-full-*' --sort=-creatordate`)을 기준으로 쓴다.
+ */
+export const FULL_REVIEW_TAG_PREFIX = 'review-full-';
+/** `git tag --list 'review-full-*' --sort=-creatordate --format='%(refname:short) %(objectname:short)'` 출력 → 가장 최근 태그(없으면 null) */
+export function pickLatestReviewTag(stdout: string): { tag: string; commit: string } | null {
+  for (const line of stdout.split(/\r?\n/)) {
+    const [tag, commit] = line.trim().split(/\s+/);
+    if (tag && commit && tag.startsWith(FULL_REVIEW_TAG_PREFIX)) return { tag, commit };
+  }
+  return null;
+}
 export const QUICK_DEFAULT_WIDTHS = [390, 1280];
 
 /** 새 흐름 주소 전부(셸·공용 부품을 고치면 이 모두) */
@@ -109,7 +120,7 @@ export function screensMapMarkdown(): string {
     '# screens-map — 파일 → 다시 볼 주소 (화면 검사 빠른 모드)',
     '',
     '`npm run review:screens:quick`(`--changed --widths 390,1280`)이 이 표로 마지막 전체 검사 커밋 이후 바뀐 파일에 맞는 주소만 연다.',
-    `마지막 전체 검사 커밋: \`${LAST_FULL_REVIEW_COMMIT}\`. 원본은 \`scripts/review/quickRoutes.ts\` SCREENS_MAP(이 파일은 \`npm run review:screens-map\`이 만든 글 — 손으로 고치지 않음).`,
+    `마지막 전체 검사: 이름이 \`${FULL_REVIEW_TAG_PREFIX}\`로 시작하는 가장 최근 로컬 태그(전체 검사가 끝난 커밋에 \`${FULL_REVIEW_TAG_PREFIX}<단계>\`). 원본은 \`scripts/review/quickRoutes.ts\` SCREENS_MAP(이 파일은 \`npm run review:screens-map\`이 만든 글 — 손으로 고치지 않음).`,
     "위에서부터 처음 맞는 줄을 쓴다. '전체'는 빠른 모드로 부족한 파일(공용 부품·라우팅·옛 `/pro`) — `review:screens:full`을 돌리고 보고서에 이유를 적는다.",
     '',
     '| 파일 경로 앞부분 | 다시 볼 주소 | 까닭 |',

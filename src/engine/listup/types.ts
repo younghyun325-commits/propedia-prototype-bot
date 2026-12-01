@@ -183,4 +183,6 @@ export interface ListupOpts {
   enable?: readonly ListupCondId[];
   /** A05-0 완화 제안을 셀 기준: all(남은 단지 전체, 기본) · known_fit(돈 구간이 있으면 '예산 안에서 맞는 단지'만 — 화면 묶음 1 기준) */
   relaxBasis?: 'all' | 'known_fit';
+  /** A06-0 A-3 완화 제안 범위 — type이 있으면 그 유형(화면 탭)만 세고 매물 유형 더하기 제안은 빼며, relaxBasis보다 먼저 */
+  relaxScope?: { basis: 'known_fit'; type?: 'apt' | 'officetel' };
 }

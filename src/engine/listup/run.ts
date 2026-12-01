@@ -98,9 +98,13 @@ export function listupRun(profile: ListupProfile, data: ListupData, opts: Listup
   // A05-0: 가격 묶음 순서(known_fit → unknown_only → no_budget)로 나눈 뒤 묶음 안에서만 정렬
   const sorted = sortItems(ev.items, ev.keys, secondary);
   const items = PRICE_GROUP_ORDER.flatMap((g) => sorted.filter((x) => x.priceGroup === g));
-  const relaxCount = (xs: readonly ListupItem[], p: ListupProfile) =>
-    opts.relaxBasis === 'known_fit' && p.money ? xs.filter((x) => x.priceGroup === 'known_fit').length : xs.length;
-  const rel = relaxSuggestions(profile, ev.ctx, relaxCount(items, profile), ev.anyCommuteOk, (p) => relaxCount(evaluate(p, data, opts).items, p));
+  // A06-0 A-3: relaxScope(탭 기준 — 유형을 고정)가 relaxBasis보다 먼저
+  const scope = opts.relaxScope ?? (opts.relaxBasis === 'known_fit' ? { basis: 'known_fit' as const } : null);
+  const relaxCount = (xs: readonly ListupItem[], p: ListupProfile) => {
+    const ofType = scope?.type ? xs.filter((x) => x.type === scope.type) : xs;
+    return scope && p.money ? ofType.filter((x) => x.priceGroup === 'known_fit').length : ofType.length;
+  };
+  const rel = relaxSuggestions(profile, ev.ctx, relaxCount(items, profile), ev.anyCommuteOk, (p) => relaxCount(evaluate(p, data, opts).items, p), { fixType: !!scope?.type });
   const total = data.master.complexes.filter((r) => !r.retired).length;
   return {
     items,

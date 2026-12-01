@@ -97,7 +97,10 @@ export default function ListPage() {
   );
   const counts = useMemo(() => confirmCounts(fields), [fields]);
   const data = load.status === 'ready' ? load.data : null;
-  const result = useListupResult(fields, money, counts.confirmed ? data : null, q.by, q.on);
+  // 탭(유형) — 완화 제안을 이 탭 기준으로 센다(A06-0 A-3). ListBody도 같은 규칙(defaultTab)
+  const dt0 = defaultTab(fields);
+  const tab0: ListTab = q.type && q.type !== dt0.hidden ? q.type : dt0.tab;
+  const result = useListupResult(fields, money, counts.confirmed ? data : null, q.by, q.on, tab0);
   const navType = useNavigationType();
   const restored = useRef(false);
 
@@ -229,6 +232,9 @@ function ListBody({
   );
   const tabName = (t: ListTab) => (t === 'apt' ? C.tabApt : C.tabOfficetel);
   const tabs: ListTab[] = (['apt', 'officetel'] as const).filter((t) => t !== dt.hidden);
+  // A06-0 A-3: 다른 탭이 보일 때만 그 탭의 '예산 안에서 맞는 단지' 수
+  const otherT = tabs.find((t) => t !== tab);
+  const otherTab = otherT ? { name: tabName(otherT), count: ofTab(otherT).filter((x) => x.priceGroup === 'known_fit').length } : null;
 
   if (q.view === 'excluded')
     return (
@@ -395,7 +401,7 @@ function ListBody({
               <h2 id="list-g1" className="text-base font-semibold">
                 {C.groupKnownFit} <span className="text-sm font-normal text-ink-sub">{C.groupCount(known.length)}</span>
               </h2>
-              {known.length <= 2 && <RelaxPanel result={result} fields={fields} money={money} data={data} knownFit={known.length} onApplied={() => setRelaxed(true)} />}
+              {known.length <= 2 && <RelaxPanel result={result} fields={fields} money={money} data={data} knownFit={known.length} otherTab={otherTab} onApplied={() => setRelaxed(true)} />}
               {known.length > 0 && <CardList items={known} more={q.more1} onMore={() => setQ({ more1: q.more1 + 1 })} render={card} testId="list-known" />}
             </section>
             {unknown.length > 0 && (

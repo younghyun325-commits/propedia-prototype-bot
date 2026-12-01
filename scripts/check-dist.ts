@@ -365,6 +365,13 @@ export function firstScreenJs(dir: string): {
 
 /** A05-1 `/list` 화면 묶음 상한(gzip KB, 자기 몫) */
 export const LIST_SCREEN_BUDGET_KB = 60;
+/**
+ * A06-0 A-4 화면 묶음 **전체** 상한(gzip KB, 첫 화면 묶음 제외). 데이터 파일(상품·금리·마스터 JSON)은 화면 묶음이 아니라 빼고 잰다(fetch로 받는 정적 자료).
+ *  - `/list` 전체 140KB(A05 끝 127.7KB)
+ *  - `/profile` 전체 = A05 끝(3a4813e4 빌드) 측정값 87.0KB + 15% ≈ 100KB
+ */
+export const LIST_SCREEN_TOTAL_BUDGET_KB = 140;
+export const PROFILE_SCREEN_TOTAL_BUDGET_KB = 100;
 
 /**
  * A05-1 `/list` 묶음 크기: total = ListPage에서 닿는 묶음 − 첫 화면, own = total − `/profile`(ProfilePage) 묶음에서도 닿는 것.
@@ -401,6 +408,28 @@ export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; 
     if (theirs.has(f)) shared += n;
   }
   return { total, own: total - shared, sharedWithProfile: shared };
+}
+
+/** A06-0 A-4 `/profile`(ProfilePage) 화면 묶음 전체 gzip — 첫 화면 묶음 제외(listOwnSize total과 같은 방식) */
+export function profileTotalSize(dir: string, chunks: ChunkInfo[]): number | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
+  if (!prof) return null;
+  const seen = new Set<string>();
+  const queue = [prof.file];
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (seen.has(f) || entry.has(f)) continue;
+    seen.add(f);
+    queue.push(...(byFile.get(f)?.imports ?? []));
+  }
+  let total = 0;
+  for (const f of seen) {
+    const abs = path.join(dir, f);
+    if (fs.existsSync(abs)) total += zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length;
+  }
+  return total;
 }
 
 /** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */
@@ -480,6 +509,22 @@ function main() {
     console.log(`'/list' 화면 묶음 gzip 전체 ${(own.total / 1000).toFixed(1)}KB(첫 화면 제외) · 자기 몫 ${(own.own / 1000).toFixed(1)}KB / 상한 ${LIST_SCREEN_BUDGET_KB}KB(\`/profile\`과 함께 쓰는 묶음 ${(own.sharedWithProfile / 1000).toFixed(1)}KB 제외)`);
     if (own.own / 1000 > LIST_SCREEN_BUDGET_KB) {
       console.error(`실패: \`/list\` 화면 묶음 자기 몫 gzip ${(own.own / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    // A06-0 A-4 전체 상한(데이터 파일은 묶음이 아니라 빠짐)
+    console.log(`'/list' 화면 묶음 전체 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB`);
+    if (own.total / 1000 > LIST_SCREEN_TOTAL_BUDGET_KB) {
+      console.error(`실패: \`/list\` 화면 묶음 전체 gzip ${(own.total / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    const prof = profileTotalSize(dist, chunks);
+    if (prof === null) {
+      console.error('실패: `/profile` 화면 묶음(src/app/intake/ProfilePage)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/profile' 화면 묶음 gzip 전체 ${(prof / 1000).toFixed(1)}KB(첫 화면 제외) / 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB`);
+    if (prof / 1000 > PROFILE_SCREEN_TOTAL_BUDGET_KB) {
+      console.error(`실패: \`/profile\` 화면 묶음 전체 gzip ${(prof / 1000).toFixed(1)}KB가 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
       process.exit(1);
     }
   } else {

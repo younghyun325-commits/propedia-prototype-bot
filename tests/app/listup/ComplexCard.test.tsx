@@ -106,8 +106,16 @@ describe('A05-1 ComplexCard', () => {
   it('예산 여유 문장 + 돈 구간이 확인 전 규칙이라 "확인 전" 배지', () => {
     const c = show(base());
     const m = within(c).getByTestId('card-margin');
-    expect(m.textContent).toContain('예산(구간 아래쪽)까지 약 1억 여유');
+    expect(m.textContent).toContain('예산 구간 아래쪽(약 17억)보다 약 1억 낮아요');
+    expect(m.textContent).not.toMatch(/상한까지/);
     expect(within(m).getByTestId('card-rule-badge').getAttribute('data-rule-mark')).toBe('unverified');
+  });
+  it('A06-0 A-2 예산 여유: 아래쪽을 넘으면 위쪽까지 들어오는지 함께', () => {
+    let c = show(base(), { m: money(150_000, 190_000) });
+    expect(within(c).getByTestId('card-margin').textContent).toContain('예산 구간 아래쪽보다 약 1억 높아요. 구간 위쪽(약 19억)까지는 들어와요');
+    cleanup();
+    c = show(base(), { m: money(140_000, 155_000) });
+    expect(within(c).getByTestId('card-margin').textContent).toContain('예산 구간 아래쪽보다 약 2억 높고, 구간 위쪽(약 15.5억)도 넘어요');
   });
   it('주의 줄 네 가지', () => {
     const c = show(base({ priceNote: 'known_areas_over_budget', unknownAreas: ['40p'], priceGroup: 'unknown_only', ruleStatus: 'verified', type: 'apt', gradeCap: 'B' }), { use: 'live' });

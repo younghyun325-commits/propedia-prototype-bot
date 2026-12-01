@@ -25,7 +25,8 @@ const withField = <K extends keyof IntakeFields>(fields: IntakeFields, key: K, v
 });
 const fmtM2 = (x: number) => `${x}㎡`;
 
-export function relaxCandidates(profile: ListupProfile, ctx: ListupContext, anyCommuteOk: boolean): Candidate[] {
+/** fixType: A06-0 A-3 탭 기준(유형을 고정) — 매물 유형 더하기(add_officetel·add_apt) 후보를 만들지 않는다 */
+export function relaxCandidates(profile: ListupProfile, ctx: ListupContext, anyCommuteOk: boolean, opts: { fixType?: boolean } = {}): Candidate[] {
   const f = profile.fields;
   const out: Candidate[] = [];
   if (ctx.commute && anyCommuteOk) {
@@ -61,7 +62,7 @@ export function relaxCandidates(profile: ListupProfile, ctx: ListupContext, anyC
       });
     }
   }
-  const types = ctx.types;
+  const types = opts.fixType ? null : ctx.types;
   const both: AssetType[] = ['apartment', 'officetel'];
   if (types && types.length === 1 && types[0] === 'apartment')
     out.push({ id: 'add_officetel', fields: withField(f, 'property_types', both), sentence: (n) => `매물 유형에 오피스텔을 더하면 ${n}곳이 나와요.` });
@@ -77,9 +78,10 @@ export function relaxSuggestions(
   baseCount: number,
   anyCommuteOk: boolean,
   count: (p: ListupProfile) => number,
+  opts: { fixType?: boolean } = {},
 ): { relax: RelaxSuggestion[]; relaxNote?: string } {
   if (baseCount > RELAX_MAX_ITEMS) return { relax: [] };
-  const tried = relaxCandidates(profile, ctx, anyCommuteOk).map((c, i) => {
+  const tried = relaxCandidates(profile, ctx, anyCommuteOk, opts).map((c, i) => {
     const n = count({ fields: c.fields, money: profile.money });
     return { i, n, s: { id: c.id, count: n, sentence: c.sentence(n) } };
   });

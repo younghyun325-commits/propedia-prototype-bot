@@ -1,6 +1,6 @@
 /**
  * A02-2 `/profile` 조건 프로필. 칸마다 값 · 출처 배지 4종(직접 입력 / AI 기억 / 추론 / 기본값 — 출처 5종을 docs/pivot/PROFILE_MAP.md 2절대로) · 확인 여부 · [확인] [수정].
- * 추론 값에는 근거 한 줄. 최대 매입가 구간(lib/intakeMaxPrice deriveMaxPriceBand — 엔진 계산 그대로, '확인 전'), 꼭 필요한 조건(기존 조건 칩),
+ * 추론 값에는 근거 한 줄. 최대 매입가 구간(A06-0: lib/listupMoney computeListupMoney → deriveMaxPriceBand, /list·review:listup과 같은 함수 — 엔진 계산 그대로, '확인 전'), 꼭 필요한 조건(기존 조건 칩),
  * 이전 조건으로 되돌리기(최근 5개). 확인 안 된 값은 리스트에서 거르는 데 쓰지 않는다(confirmedProfile, A04).
  * 같은 칸(활용·매물 유형·전용면적·꼭 필요한 조건)은 `/pro` 조건 프로필에서 바꾼 값도 보인다(lib/intakeStore useIntakeView).
  * 규칙 파일은 같은 출처 /data/rules.json·rates.json만 받는다(최대 매입가 계산 — 기존 로더).
@@ -9,10 +9,10 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ChipGroup from '../../components/form/ChipGroup';
 import RuleMark from '../../components/RuleMark';
-import { useRules } from '../../data/loadRules';
-import { useRates } from '../../data/loadRates';
-import { useAnalysisStore, useSections } from '../../store/analysis';
-import { deriveMaxPriceBand, type MaxPriceEdge } from '../../lib/intakeMaxPrice';
+import { useAnalysisStore } from '../../store/analysis';
+import type { MaxPriceEdge } from '../../lib/intakeMaxPrice';
+import { useListupMoneyCalc } from '../../lib/useListupMoney';
+import { formatBudgetEdge } from '../../lib/listupMoney';
 import { currentConditionLink } from '../../lib/shareLink';
 import { MUST_CHOICES, confirmIntake, nowIso, revertIntakeTo, saveIntake, useIntakeView } from '../../lib/intakeStore';
 import {
@@ -51,7 +51,7 @@ import {
 import { APP_PATHS, PAGE_TITLES } from '../copy';
 
 const AREA_BAND_TEXT: Record<string, string> = { '10': '49.5㎡ 미만', '20': '49.5~82.5㎡', '30': '82.5~115.5㎡', '40': '115.5㎡ 이상' };
-const eokText = (man: number) => `${Math.floor(man / 1000) / 10}억`;
+const eokText = formatBudgetEdge;
 
 /** 칸 하나 고치기(내가 고름) */
 function setUser<K extends IntakeKey>(k: K, value: IntakeValues[K] | null) {
@@ -186,15 +186,10 @@ function Editor({ k, f, onDone }: { k: IntakeKey; f: IntakeField | undefined; on
 
 function MaxPriceCard() {
   const { fields } = useIntakeView();
-  const sections = useSections();
-  const rules = useRules();
-  const rates = useRates();
   const [open, setOpen] = useState(false);
-  const values = useMemo(() => Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f!.value])), [fields]);
-  const band = useMemo(
-    () => (rules.status === 'ready' && rates.status !== 'loading' ? deriveMaxPriceBand(values, sections, { rules: rules.data.rules, asOf: nowIso().slice(0, 10), rates: rates.status === 'ready' ? rates.data : null, products: null }) : null),
-    [rules, rates, values, sections],
-  );
+  // A06-0 A-1: /list·review:listup과 같은 함수(확인된 돈 칸, 금리·상품을 받은 뒤)
+  const calc = useListupMoneyCalc(fields);
+  const band = calc ? calc.band : null;
   const edgeLine = (side: '아래쪽' | '위쪽', e: MaxPriceEdge) =>
     C.maxPriceEdge(side, `${eokText(e.input.cashMan + e.input.sellMan)}`, e.input.incomeMan !== null ? eokText(e.input.incomeMan) : null);
   const ruleList = band && band.ok ? [...(band.low.trace?.rules ?? []), ...(band.high.trace?.rules ?? [])] : [];

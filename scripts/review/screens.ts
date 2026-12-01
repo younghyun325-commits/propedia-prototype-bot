@@ -10,7 +10,7 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { LAST_FULL_REVIEW_COMMIT, parseQuickArgs, routesForChanged } from './quickRoutes';
+import { FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { intakePersistedJson, parsePresetArg } from './intakePreset';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -7397,7 +7397,12 @@ async function main(): Promise<void> {
       let routes = quick.routes ?? [];
       const notes: string[] = [];
       if (quick.changed) {
-        const diff = spawnSync('git', ['diff', '--name-only', LAST_FULL_REVIEW_COMMIT], { cwd: ROOT, encoding: 'utf8' });
+        // A06-0 A-5 기준 = 가장 최근 review-full-* 로컬 태그
+        const tagOut = spawnSync('git', ['tag', '--list', `${FULL_REVIEW_TAG_PREFIX}*`, '--sort=-creatordate', '--format=%(refname:short) %(objectname:short)'], { cwd: ROOT, encoding: 'utf8' });
+        const last = pickLatestReviewTag(tagOut.stdout ?? '');
+        if (!last) throw new Error(`--changed: 이름이 ${FULL_REVIEW_TAG_PREFIX}로 시작하는 태그가 없어요(전체 검사 뒤 git tag ${FULL_REVIEW_TAG_PREFIX}<단계> <커밋>)`);
+        const LAST_FULL_REVIEW_COMMIT = `${last.tag}(${last.commit})`;
+        const diff = spawnSync('git', ['diff', '--name-only', last.tag], { cwd: ROOT, encoding: 'utf8' });
         const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
         const files = `${diff.stdout ?? ''}\n${untracked.stdout ?? ''}`.split(/\r?\n/).filter(Boolean);
         const c = routesForChanged(files);

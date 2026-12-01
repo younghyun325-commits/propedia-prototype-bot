@@ -14,7 +14,7 @@
   | 전체(`:full`) | A05 끝, A07 끝, A12 끝, A13 관문 직전, 배포 직전 **5번만** |
   | 옛 `/pro` 화면, 공용 부품(셸·토큰·공용 CSS), 라우팅을 건드렸을 때 | `:full` 추가(보고서에 이유 적기) |
 
-  새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사 커밋은 `LAST_FULL_REVIEW_COMMIT`(전체 검사 뒤 바꾼다).
+  새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사는 **로컬 태그** `review-full-<단계>`(전체 검사가 끝난 커밋에 `git tag review-full-a07 <커밋>`, push·따로 커밋 없음 — `--changed`는 가장 최근 `review-full-*` 태그 기준, A06-0).
 - **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
   사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
 - **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
@@ -2638,3 +2638,8 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 관문 H-69(리스트 화면 사용 테스트, 미리보기 보류 가능), docs/pivot/LISTUP_SCREEN.md, 화면 검사 `REVIEW_ONLY=a05` 절(docs/review/LIST_A05.md, 캡처 docs/screens/a05/ — 52장면).
 확인: 테스트 534파일(1 건너뜀) · 4,310+1, verify 224.4초(부하 1.33코어), `/` 100.5KB · `/list` 전체 127.7KB · 자기 몫 57.5KB(/60), 저장 v17 → v18, 라우트 그대로, bundleVersion 5f0d09e33318 → 8490b9545bf5(money.ts가 묶음에 들어 해시만),
 **전체 화면 검사(A05 끝, 5번 중 첫 번째) 885단계 · 단계 예외 0 · 검사 실패 0 · 3,646.3초**(새 화면 a01·a05 절 포함, `/pro` 절도 실패 0, CSP 위반 0, 브이월드 실제 요청 0).
+
+**2026-12-01 · A06(진행 중 — 3묶음, 끊기면 "A06을 이어서, 마지막 커밋 다음 묶음부터")** — 설명 문장과 숫자 가드. 시작 = 02a69a70(테스트 534파일(1 건너뜀) · 4,310+1, `/` 100.5KB, `/list` 전체 127.7 · 자기 몫 57.5KB, `/profile` 전체 87.0KB, verify 224.4초, bundleVersion 8490b9545bf5, 저장 v18).
+**A06-0 완료**(다음은 A06-1): 돈 구간 계산 한 곳 `computeListupMoney`(D301 — `/profile`·`/list`·review:listup, 금리·상품 파일을 받은 뒤, `/profile`도 확인된 칸만, 구간 끝 표기 `formatBudgetEdge` 내림, 프리셋 상품 있음/없음 차이 0억 → 기대 결과 그대로, docs/pivot/MONEY_PATHS.md),
+예산 여유 문장 "예산 구간 아래쪽(약 ○억)보다 약 ○억 낮아요"/"…높아요. 구간 위쪽(약 ○억)까지는 들어와요"(no-raw-money에 호출 지점 검사), 완화 제안 탭 기준 `relaxScope`(D302 — 프리셋 중 N4c 아파트 탭 0곳만 해당, 다른 탭이 보일 때 "오피스텔 탭에 54곳이 있어요"),
+check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 기록 = 로컬 태그 `review-full-a05`(D304, `--changed` 기준). verify 237.4초(부하 3.0코어) · 테스트 536파일(1) · 4,324+1, `/list` 128.5 · 57.6KB, `/profile` 87.6KB, quick 8장면 0·0. 편집 규칙 위반 0(셸 sed 1번은 훅이 막음).

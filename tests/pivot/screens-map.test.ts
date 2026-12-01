@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LAST_FULL_REVIEW_COMMIT, QUICK_DEFAULT_WIDTHS, parseQuickArgs, routesForChanged, screensMapMarkdown } from '../../scripts/review/quickRoutes';
+import { FULL_REVIEW_TAG_PREFIX, pickLatestReviewTag, QUICK_DEFAULT_WIDTHS, parseQuickArgs, routesForChanged, screensMapMarkdown } from '../../scripts/review/quickRoutes';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -25,8 +25,14 @@ describe('A02 0-6 빠른 모드', () => {
   });
   it('docs/pivot/screens-map.md = 표에서 만든 글(npm run review:screens-map)', () => {
     expect(fs.readFileSync(path.join(ROOT, 'docs', 'pivot', 'screens-map.md'), 'utf8')).toBe(screensMapMarkdown());
-    // A05 끝 전체 검사(885단계 · 0 · 0) 커밋
-    expect(LAST_FULL_REVIEW_COMMIT).toBe('3a4813e4');
+  });
+  it('A06-0 A-5 마지막 전체 검사 = 가장 최근 review-full-* 태그(커밋에 해시를 적지 않음)', () => {
+    expect(pickLatestReviewTag('review-full-a07 abc1234\nreview-full-a05 3a4813e4\n')).toEqual({ tag: 'review-full-a07', commit: 'abc1234' });
+    expect(pickLatestReviewTag('other 1234567\n')).toBeNull();
+    expect(pickLatestReviewTag('')).toBeNull();
+    // 해시 상수를 읽는 곳이 없다
+    for (const p of ['scripts/review/quickRoutes.ts', 'scripts/review/screens.ts']) expect(fs.readFileSync(path.join(ROOT, p), 'utf8')).not.toMatch(/export const LAST_FULL_REVIEW_COMMIT|'3a4813e4'/);
+    expect(FULL_REVIEW_TAG_PREFIX).toBe('review-full-');
   });
   it('npm: review:screens = :full, :quick은 --changed --widths 390,1280, verify에 없음', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };

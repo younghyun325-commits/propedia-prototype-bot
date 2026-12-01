@@ -1,14 +1,11 @@
 /**
  * A05-1 D `/list` 자료와 계산. 단지 마스터는 들어올 때 한 번(loadListupData — 첫 화면 묶음 밖), 통근 파일은 확인된 목적지 하나만.
- * 돈: 확인된 돈 칸으로 lib/listupMoney(→ deriveMaxPriceBand, /profile 최대 매입가 카드와 같은 입력 — 상품 자료 없이). 계산: listupRun(엔진 그대로) — 프로필·보조 기준·켠 조건이 바뀔 때만.
+ * 돈: 확인된 돈 칸으로 lib/useListupMoney → lib/listupMoney `computeListupMoney`(/profile 최대 매입가 카드·review:listup과 같은 함수, 금리·상품 자료를 받은 뒤 — A06-0 D301). 계산: listupRun(엔진 그대로) — 프로필·보조 기준·켠 조건이 바뀔 때만.
  * 네트워크는 같은 출처 정적 파일뿐. 개인 조건 값을 주소·로그에 넣지 않는다.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRules } from '../../data/loadRules';
-import { useRates } from '../../data/loadRates';
-import { useSections } from '../../store/analysis';
 import { useIntakeView } from '../../lib/intakeStore';
-import { listupMoneyOf } from '../../lib/listupMoney';
+import { useListupMoneyCalc } from '../../lib/useListupMoney';
 import { listupRun } from '../../engine/listup/run';
 import type { ListupCondId, ListupData, ListupMoney, ListupResult, SecondaryKey } from '../../engine/listup/types';
 import type { IntakeFields } from '../../domain/intakeStored';
@@ -46,16 +43,10 @@ export function confirmCounts(fields: IntakeFields): { confirmed: number; unconf
   return { confirmed: xs.filter((f) => f!.confirmed).length, unconfirmed: xs.filter((f) => !f!.confirmed).length };
 }
 
-/** 확인된 돈 칸 → 최대 매입가 구간(규칙·금리를 받는 동안 undefined) */
+/** 확인된 돈 칸 → 최대 매입가 구간(규칙·금리·상품을 받는 동안 undefined) — lib/useListupMoney(= /profile 카드와 같은 함수) */
 export function useListupMoney(fields: IntakeFields): ListupMoney | null | undefined {
-  const sections = useSections();
-  const rules = useRules();
-  const rates = useRates();
-  return useMemo(() => {
-    if (rules.status === 'loading' || rates.status === 'loading') return undefined;
-    if (rules.status !== 'ready') return null;
-    return listupMoneyOf(fields, sections, { rules: rules.data.rules, asOf: new Date().toISOString().slice(0, 10), rates: rates.status === 'ready' ? rates.data : null, products: null });
-  }, [fields, sections, rules, rates]);
+  const calc = useListupMoneyCalc(fields);
+  return calc === undefined ? undefined : (calc?.money ?? null);
 }
 
 export function useListupView() {
@@ -67,11 +58,18 @@ export function useListupView() {
   return { fields, load, retry, money };
 }
 
-/** 엔진 실행(메모) */
-export function useListupResult(fields: IntakeFields, money: ListupMoney | null | undefined, data: ListupData | null, secondary: SecondaryKey | null, enable: readonly ListupCondId[]): ListupResult | null {
+/** 엔진 실행(메모). 완화 제안은 지금 열린 탭(tab) 기준(A06-0 A-3 relaxScope) */
+export function useListupResult(
+  fields: IntakeFields,
+  money: ListupMoney | null | undefined,
+  data: ListupData | null,
+  secondary: SecondaryKey | null,
+  enable: readonly ListupCondId[],
+  tab?: 'apt' | 'officetel',
+): ListupResult | null {
   const enableKey = [...enable].sort().join(',');
   return useMemo(() => {
     if (!data || money === undefined) return null;
-    return listupRun({ fields, money }, data, { secondary: secondary ?? undefined, enable: enableKey ? (enableKey.split(',') as ListupCondId[]) : [], relaxBasis: 'known_fit' });
-  }, [fields, money, data, secondary, enableKey]);
+    return listupRun({ fields, money }, data, { secondary: secondary ?? undefined, enable: enableKey ? (enableKey.split(',') as ListupCondId[]) : [], relaxScope: { basis: 'known_fit', type: tab } });
+  }, [fields, money, data, secondary, enableKey, tab]);
 }
