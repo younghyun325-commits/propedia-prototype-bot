@@ -1,7 +1,7 @@
 # screens-map — 파일 → 다시 볼 주소 (화면 검사 빠른 모드)
 
 `npm run review:screens:quick`(`--changed --widths 390,1280`)이 이 표로 마지막 전체 검사 커밋 이후 바뀐 파일에 맞는 주소만 연다.
-마지막 전체 검사 커밋: `95e747a`. 원본은 `scripts/review/quickRoutes.ts` SCREENS_MAP(이 파일은 `npm run review:screens-map`이 만든 글 — 손으로 고치지 않음).
+마지막 전체 검사 커밋: `3a4813e4`. 원본은 `scripts/review/quickRoutes.ts` SCREENS_MAP(이 파일은 `npm run review:screens-map`이 만든 글 — 손으로 고치지 않음).
 위에서부터 처음 맞는 줄을 쓴다. '전체'는 빠른 모드로 부족한 파일(공용 부품·라우팅·옛 `/pro`) — `review:screens:full`을 돌리고 보고서에 이유를 적는다.
 
 | 파일 경로 앞부분 | 다시 볼 주소 | 까닭 |

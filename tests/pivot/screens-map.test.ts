@@ -25,7 +25,8 @@ describe('A02 0-6 빠른 모드', () => {
   });
   it('docs/pivot/screens-map.md = 표에서 만든 글(npm run review:screens-map)', () => {
     expect(fs.readFileSync(path.join(ROOT, 'docs', 'pivot', 'screens-map.md'), 'utf8')).toBe(screensMapMarkdown());
-    expect(LAST_FULL_REVIEW_COMMIT).toBe('95e747a');
+    // A05 끝 전체 검사(885단계 · 0 · 0) 커밋
+    expect(LAST_FULL_REVIEW_COMMIT).toBe('3a4813e4');
   });
   it('npm: review:screens = :full, :quick은 --changed --widths 390,1280, verify에 없음', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };

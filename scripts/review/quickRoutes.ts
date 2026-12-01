@@ -8,7 +8,7 @@
  */
 
 /** 마지막 전체 검사(`review:screens:full`)를 마친 커밋 — 전체 검사 뒤 바꾼다 */
-export const LAST_FULL_REVIEW_COMMIT = '95e747a';
+export const LAST_FULL_REVIEW_COMMIT = '3a4813e4';
 export const QUICK_DEFAULT_WIDTHS = [390, 1280];
 
 /** 새 흐름 주소 전부(셸·공용 부품을 고치면 이 모두) */
