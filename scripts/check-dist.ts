@@ -97,6 +97,12 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   // A12a 리포트 개발 픽스처(`/report/dev-…`는 개발 빌드에서만 그림)
   { needle: 'propedia-dev-report-fixture', why: 'A12a 리포트 개발 픽스처(src/dev/reportFixtures.ts)' },
   { needle: '[가상] 가나부동산', why: 'A12a 리포트 개발 픽스처 사무소 이름' },
+  // A13-1 검사 전용 가짜 세션(개발·화면 검사 빌드만)
+  { needle: 'propedia-review-session', why: 'A13-1 가짜 세션 스위치 키(src/lib/reviewSession.ts)' },
+  { needle: 'REVIEW_FIXTURE', why: 'A13-1 검사 전용 가짜 자료(src/features/review/fixtures)' },
+  { needle: 'startDevSession', why: 'A13-1 가짜 세션 공급자(src/features/auth/devSession.ts)' },
+  { needle: 'devSession', why: 'A13-1 가짜 세션 묶음 이름' },
+  { needle: '[검사] 테스터', why: 'A13-1 가짜 사용자 이름' },
   { needle: '__propediaAutoLayers', why: 'P48 화면 검사용 자동 레이어 상태 읽기(build:review 전용)' },
   { needle: '__propediaWms', why: 'P51 화면 검사용 WMS 실패 셈 읽기(build:review 전용)' },
   { needle: 'review-placeholder', why: 'P51 화면 검사용 WMS 자리표 키(build:review 전용)' },

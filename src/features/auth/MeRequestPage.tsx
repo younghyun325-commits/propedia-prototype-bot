@@ -8,9 +8,10 @@ import { PAY_COPY } from './payCopy';
 
 // A10-2: 결제 영역은 지연 묶음(자기 몫 크기 유지)
 const PaySection = lazy(() => import('./PaySection'));
-const serverOn = () => import.meta.env.VITE_SERVER_ENABLED === 'true';
+const serverOn = serverFlagOn;
 import { AUTH_COPY as C } from './authModel';
 import { useSession } from './useSession';
+import { serverFlagOn } from '../../lib/reviewSession';
 import { ITEM_STATUS_LABEL, REQUEST_STATUS_LABEL } from './requestCopy';
 import { masterLoader } from '../../app/listup/loadListupData';
 import { REPORT_COPY } from '../../app/report/reportCopy';
@@ -84,7 +85,7 @@ export default function MeRequestPage() {
     );
   }
   return (
-    <section className="space-y-4" data-testid="me-request-page" data-state="ok">
+    <section className="space-y-4" data-testid="me-request-page" data-state="ok" data-ready={`me-request-${row.status}`}>
       <h1 className="text-xl font-bold" data-testid="page-title">
         {C.requestsTitle}
       </h1>

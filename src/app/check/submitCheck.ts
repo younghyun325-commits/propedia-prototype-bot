@@ -5,8 +5,9 @@
 import type { CheckPayload } from '../../engine/check/payloadSchema';
 import { CONSENT_TEXTS, consentTextHash } from '../../engine/check/consentHash';
 import { getSupabase } from '../../lib/supabase/client';
+import { serverFlagOn } from '../../lib/reviewSession';
 
-export const serverSubmitOn = (): boolean => import.meta.env.VITE_SERVER_ENABLED === 'true';
+export const serverSubmitOn = (): boolean => serverFlagOn();
 
 export const SUBMIT_ERROR_TEXT: Record<string, string> = {
   BETA_ONLY: '지금은 초대된 테스터만 확인 요청을 보낼 수 있어요.',

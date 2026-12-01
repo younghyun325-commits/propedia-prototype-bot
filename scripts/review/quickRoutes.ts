@@ -70,6 +70,10 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/features/auth/', routes: ['/login', '/auth/callback', '/me', '/ops'], why: '로그인·내 계정·운영 콘솔' },
   { prefix: 'src/app/ops/', routes: ['/ops'], why: '운영 콘솔 통화 결과 입력' },
   { prefix: 'src/lib/supabase/', routes: ['/login', '/auth/callback', '/me'], why: '브라우저 Supabase(로그인 화면들)' },
+  // A13-1 검사 전용 가짜 세션·자료(화면 검사 a13 절이 씀), P1-1 대본 해시 공유 함수
+  { prefix: 'src/features/review/', routes: ['/me', '/ops'], why: '검사 전용 가짜 자료(a13 절)' },
+  { prefix: 'src/lib/reviewSession.ts', routes: ['/me', '/check/new'], why: '검사 전용 가짜 세션 스위치' },
+  { prefix: 'src/shared/', routes: ['/check/new'], why: '화면·서버 공유 함수(대본 해시)' },
   { prefix: 'src/features/', routes: 'full', why: '옛 `/pro` 지도 — 전체 검사' },
   { prefix: 'src/pages/', routes: 'full', why: '옛 `/pro` 화면 — 전체 검사' },
   { prefix: 'src/config/', routes: 'full', why: '공용 설정 — 전체 검사' },

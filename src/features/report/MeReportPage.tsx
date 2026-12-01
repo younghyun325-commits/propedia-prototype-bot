@@ -58,7 +58,7 @@ export default function MeReportPage() {
   if (st.kind === 'not_paid') return head(C.notPaid, 'not_paid');
   const nameOf = (cx: string) => master.data?.complexes.find((r) => r.cx_id === cx)?.name ?? cx;
   return (
-    <div data-testid="me-report-page" data-state="ok">
+    <div data-testid="me-report-page" data-state="ok" data-ready={master.data ? 'me-report' : undefined}>
       <ReportView request={toReportModel(st.req, st.items, nameOf)} />
     </div>
   );

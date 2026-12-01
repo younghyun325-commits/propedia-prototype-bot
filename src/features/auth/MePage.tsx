@@ -54,7 +54,7 @@ export default function MePage() {
   }
   const user = s.session.user;
   return (
-    <section className="space-y-4" data-testid="me-page" data-session="signed_in">
+    <section className="space-y-4" data-testid="me-page" data-session="signed_in" data-ready={rows === null ? undefined : 'me'}>
       <h1 className="text-xl font-bold" data-testid="page-title">
         {C.meTitle}
       </h1>

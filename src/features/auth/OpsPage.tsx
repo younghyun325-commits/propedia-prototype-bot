@@ -105,7 +105,7 @@ export default function OpsPage() {
   };
 
   return (
-    <section className="space-y-4" data-testid="ops-page">
+    <section className="space-y-4" data-testid="ops-page" data-ready={queue === null ? undefined : 'ops'}>
       <h1 className="text-xl font-bold" data-testid="page-title">
         운영 콘솔(테스트 자료)
       </h1>

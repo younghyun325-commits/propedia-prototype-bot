@@ -70,7 +70,7 @@ export default function LoginPage() {
 
   const disabled = s.status !== 'signed_out' || busy;
   return (
-    <section className="space-y-4" data-testid="login-page" data-text-budget="login" data-session={s.status}>
+    <section className="space-y-4" data-testid="login-page" data-text-budget="login" data-session={s.status} data-ready={s.status === 'loading' ? undefined : 'login'}>
       <h1 className="text-xl font-bold" data-testid="page-title" data-role="title">
         {C.loginTitle}
       </h1>

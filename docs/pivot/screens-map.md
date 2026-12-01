@@ -37,6 +37,9 @@
 | `src/features/auth/` | `/login` `/auth/callback` `/me` `/ops` | 로그인·내 계정·운영 콘솔 |
 | `src/app/ops/` | `/ops` | 운영 콘솔 통화 결과 입력 |
 | `src/lib/supabase/` | `/login` `/auth/callback` `/me` | 브라우저 Supabase(로그인 화면들) |
+| `src/features/review/` | `/me` `/ops` | 검사 전용 가짜 자료(a13 절) |
+| `src/lib/reviewSession.ts` | `/me` `/check/new` | 검사 전용 가짜 세션 스위치 |
+| `src/shared/` | `/check/new` | 화면·서버 공유 함수(대본 해시) |
 | `src/features/` | 전체 | 옛 `/pro` 지도 — 전체 검사 |
 | `src/pages/` | 전체 | 옛 `/pro` 화면 — 전체 검사 |
 | `src/config/` | 전체 | 공용 설정 — 전체 검사 |

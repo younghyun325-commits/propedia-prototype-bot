@@ -4,6 +4,7 @@
  * 주소는 origin만 쓴다(D347 — .env.local 값 뒤에 /rest/v1 등이 붙어 있어도). 환경 변수가 없으면 null(화면은 "서버 연결 준비 중").
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { reviewRole } from '../reviewSession';
 
 export interface SupabaseConfig {
   url: string;
@@ -31,6 +32,11 @@ let pending: Promise<SupabaseClient | null> | null = null;
 /** 세션당 클라이언트 하나(처음 부를 때 SDK를 받음) */
 export function getSupabase(): Promise<SupabaseClient | null> {
   if (pending) return pending;
+  // A13-1 검사 전용 가짜 세션(개발·화면 검사 빌드만 — 운영 빌드는 이 갈래가 통째로 빠짐)
+  if (import.meta.env.DEV || import.meta.env.MODE === 'review') {
+    const role = reviewRole();
+    if (role) return (pending = import('../../features/auth/devSession').then((m) => m.startDevSession(role)));
+  }
   const cfg = supabaseConfig();
   if (!cfg) return (pending = Promise.resolve(null));
   pending = import('@supabase/supabase-js')

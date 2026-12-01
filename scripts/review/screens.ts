@@ -7790,6 +7790,112 @@ async function main(): Promise<void> {
       for (const r of rows) console.log(`[A07] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info} · ${r.ms}ms`);
     }
 
+    // A13-1 로그인이 필요한 화면 — 검사 전용 가짜 세션(localStorage propedia-review-session, src/features/auth/devSession.ts). 준비 표시는 화면마다 고유한 data-ready 값.
+    if (runs('a13')) {
+      type Row = { scene: string; width: number; problems: string[]; info: string; shot: string | null };
+      const rows: Row[] = [];
+      const WIDTHS: [number, number, boolean][] = [
+        [390, 844, true],
+        [1280, 900, false],
+      ];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      const RID = { submitted: 'rv-req-submitted', paid: 'rv-req-paid', done: 'rv-req-done', refund: 'rv-req-refund' };
+      type Scene = { name: string; role: 'tester' | 'operator' | null; route: string; ready: string; act?: 'form' | 'refund'; print?: boolean; payText?: boolean };
+      const scenes: Scene[] = [
+        { name: 'login', role: null, route: '/login', ready: '[data-ready="login"]' },
+        { name: 'me', role: 'tester', route: '/me', ready: '[data-ready="me"]' },
+        { name: 'request-submitted', role: 'tester', route: `/me/requests/${RID.submitted}`, ready: '[data-ready="me-request-submitted"] [data-testid="pay-section"]', payText: true },
+        { name: 'request-paid', role: 'tester', route: `/me/requests/${RID.paid}`, ready: '[data-ready="me-request-in_progress"] [data-testid="pay-section"]', payText: true },
+        { name: 'report-done', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="me-report"]' },
+        { name: 'report-done-print', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="me-report"]', print: true },
+        { name: 'ops-queue', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]' },
+        { name: 'ops-form', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'form' },
+        { name: 'ops-refund', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'refund' },
+      ];
+      const MEASURE = (mobile: boolean) => `(() => {
+        const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+        const out = [];
+        for (const e of document.querySelectorAll('body *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.right > iw + 1 || r.left < -1) out.push((e.getAttribute('data-testid') || e.tagName.toLowerCase()) + ' ' + Math.round(Math.max(r.right - iw, -r.left)) + 'px');
+        }
+        const c = document.querySelector('main') ?? document.body;
+        const copy = c.cloneNode(true);
+        for (const n of copy.querySelectorAll('[data-role="name"]')) n.remove();
+        const parts = []; const tw = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT); while (tw.nextNode()) parts.push(tw.currentNode.nodeValue);
+        const text = parts.join(' ');
+        return { iw, sw, out: out.slice(0, 3), bad: (text.match(/점수|순위|\\d+위|추천|대표자|NaN|undefined/g) ?? []).slice(0, 3), tel: document.querySelectorAll('a[href^="tel:"]').length, pay: /테스트 결제/.test(text) };
+      })()`;
+      for (const [w, h, mobile] of WIDTHS)
+        for (const sc of scenes)
+          await step(`A13 ${sc.name} ${w}`, async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))});` +
+                (sc.role ? ` localStorage.setItem('propedia-review-session', ${JSON.stringify(sc.role)});` : '') +
+                ' return true; })()',
+            );
+            await s('Page.navigate', { url: `${origin}${sc.route}` });
+            const t0 = Date.now();
+            while (!(await has(sc.ready)) && Date.now() - t0 < 30_000) await sleep(150);
+            const ready = await has(sc.ready);
+            const problems: string[] = [];
+            if (!ready) problems.push(`준비 표시 없음(${sc.ready})`);
+            if (sc.act === 'form') {
+              await evalJs(`document.querySelector('[data-testid="ops-item"]')?.click(); true`);
+              const t1 = Date.now();
+              while (!(await has('[data-testid="ops-brokers"] input[type="radio"]')) && Date.now() - t1 < 10_000) await sleep(100);
+              await evalJs(`document.querySelector('[data-testid="ops-brokers"] input[type="radio"]')?.click(); true`);
+              const t2 = Date.now();
+              while (!(await has('[data-testid="call-result-form"]')) && Date.now() - t2 < 10_000) await sleep(100);
+              if (!(await has('[data-testid="call-result-form"]'))) problems.push('결과 입력이 열리지 않음');
+              else await evalJs(`document.querySelector('[data-testid="call-result-form"]').scrollIntoView({ block: 'start' }); true`);
+            }
+            if (sc.act === 'refund') {
+              await evalJs(`document.querySelector('[data-testid="ops-refund"]')?.click(); true`);
+              const t1 = Date.now();
+              while (!(await has('[data-testid="ops-refund-confirm"]')) && Date.now() - t1 < 10_000) await sleep(100);
+              if (!(await has('[data-testid="ops-refund-confirm"]'))) problems.push('환불 확인 창이 열리지 않음');
+              else await evalJs(`document.querySelector('[data-testid="ops-refund-confirm"]').scrollIntoView({ block: 'center' }); true`);
+            }
+            if (sc.print) await s('Emulation.setEmulatedMedia', { media: 'print' });
+            await sleep(400);
+            const m = await evalJs<{ iw: number; sw: number; out: string[]; bad: string[]; tel: number; pay: boolean }>(MEASURE(mobile));
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px(${m.out.join(', ') || '요소 못 찾음'})`);
+            if (m.bad.length) problems.push(`쓰면 안 되는 말(${m.bad.join(', ')})`);
+            if (m.tel) problems.push(`tel: 링크 ${m.tel}개`);
+            if (sc.payText && !m.pay) problems.push('결제 영역에 "테스트 결제"가 안 보임');
+            const shot = shotPathFor(ROOT, `a13/${sc.name}-${w}.png`, capture);
+            if (shot) {
+              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+              fs.mkdirSync(path.dirname(shot), { recursive: true });
+              fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+            }
+            if (sc.print) await s('Emulation.setEmulatedMedia', { media: '' });
+            rows.push({ scene: sc.name, width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px`, shot: shot ? path.relative(ROOT, shot).split(path.sep).join('/') : null });
+          });
+      await evalJs(`(() => { localStorage.removeItem('propedia-review-session'); return true; })()`).catch(() => {});
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# A13 로그인이 필요한 화면 — 검사 전용 가짜 세션(a13-auth)',
+        '',
+        '`npm run build:review && REVIEW_ONLY=a13 npm run review:screens`(전체 검사에 포함). 가짜 세션·자료 = src/features/auth/devSession.ts · src/features/review/fixtures(운영 빌드에 없음 — check:dist).',
+        '검사: 화면마다 고유한 data-ready 준비 표시 · 가로 넘침 · 점수·순위·추천·대표자 없음 · tel: 링크 없음 · 결제 영역 "테스트 결제".',
+        '',
+        '| 장면 | 폭 | 결과 | 잰 값 | 캡처 |',
+        '|---|---|---|---|---|',
+        ...rows.map((r) => `| ${r.scene} | ${r.width} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} | ${r.info} | ${r.shot ?? ''} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'AUTH_A13.md'), md, mode);
+      tally.add('AUTH_A13.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[A13] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+
     if (runs('p632b') && DASHBOARD) {
       type Row = { file: string; note: string; problems: string[]; info: string };
       const rows: Row[] = [];
