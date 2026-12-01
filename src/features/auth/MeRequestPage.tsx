@@ -124,6 +124,16 @@ export default function MeRequestPage() {
           onPaid={() => setReload((n) => n + 1)}
         />
       </Suspense>
+      {/* A12b: 결제 뒤 + 끝난 항목이 1개 이상일 때만 */}
+      {['paid', 'in_progress', 'done', 'refunded'].includes(row.status) && row.check_items.some((i) => i.status === 'done' || i.status === 'unreachable') ? (
+        <Link
+          to={`/me/requests/${encodeURIComponent(row.id)}/report`}
+          className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-sm font-medium"
+          data-testid="me-request-report-link"
+        >
+          {PAY_COPY.reportLink}
+        </Link>
+      ) : null}
       <Link to="/me" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
         {C.meTitle}
       </Link>

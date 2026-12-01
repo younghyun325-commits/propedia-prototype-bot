@@ -39,6 +39,13 @@ export const REPORT_COPY = {
   footer: '이 리포트는 중개사무소의 통화 당시 답변을 정리한 것이에요. 실제 매물·가격은 바뀔 수 있어요.',
   print: '인쇄하기',
   notFound: REPORT_LIST_EMPTY,
+  // A12b 서버 리포트
+  itemChecking: '확인 중이에요',
+  itemRefunded: '답을 받지 못해 환불됐어요',
+  serverCounts: (answered: number, yes: number) => `답한 사무소 ${answered}곳 · 매물이 있다고 한 곳 ${yes}곳`,
+  notPaid: '결제 후에 볼 수 있어요',
+  missing: '찾을 수 없어요',
+  linkFromRequest: '리포트 보기',
 } as const;
 
 const SAID: Record<'yes' | 'no' | 'unknown', string> = { yes: '있다', no: '없다', unknown: '모르겠다' };

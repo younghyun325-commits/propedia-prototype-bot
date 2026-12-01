@@ -20,6 +20,8 @@ export const APP_PATHS = {
   authCallback: '/auth/callback',
   me: '/me',
   meRequest: '/me/requests/:id',
+  // A12b 서버 자료 리포트
+  meReport: '/me/requests/:id/report',
   ops: '/ops',
 } as const;
 

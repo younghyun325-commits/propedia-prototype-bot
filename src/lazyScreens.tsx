@@ -113,6 +113,7 @@ export const APP_SCREEN_COMPONENTS = {
   authCallback: lazyWithPreload(() => import('./features/auth/AuthCallbackPage')),
   me: lazyWithPreload(() => import('./features/auth/MePage')),
   meRequest: lazyWithPreload(() => import('./features/auth/MeRequestPage')),
+  meReport: lazyWithPreload(() => import('./features/report/MeReportPage')),
   ops: lazyWithPreload(() => import('./features/auth/OpsPage')),
   notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
 } as const;

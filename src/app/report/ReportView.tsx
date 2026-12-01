@@ -75,8 +75,24 @@ const NEXT_TEXT: Record<Exclude<NextAction, 'refund'>, string> = {
   recheck_2w: C.nextRecheck,
 };
 
+/** A12b 서버 항목: 확인 중이면 카드만, 환불이면 안내만 */
+function PendingItem({ item }: { item: ReportItem }) {
+  const refunded = item.state === 'refunded';
+  return (
+    <article className="space-y-2 rounded-card border border-border bg-white p-4" data-testid="report-item" data-state={refunded ? 'refunded' : 'checking'}>
+      <h2 className="text-lg font-semibold">
+        <span data-role="name">{item.name}</span> · {bandName(item.area_band)}
+      </h2>
+      <p className="text-sm" data-testid={refunded ? 'report-item-refunded' : 'report-item-checking'}>
+        {refunded ? C.itemRefunded : C.itemChecking}
+      </p>
+    </article>
+  );
+}
+
 function Item({ item, now }: { item: ReportItem; now: Date }) {
-  const r = verifyItem({ results: item.calls, estimate: item.estimate, now });
+  if (item.state === 'checking' || item.state === 'refunded' || (item.state && !item.verified)) return <PendingItem item={item} />;
+  const r = item.verified ?? verifyItem({ results: item.calls, estimate: item.estimate, now });
   const nowYear = Number(/^\d{4}/.exec(item.calls[0]?.called_at ?? '')?.[0] ?? now.getFullYear());
   const latest = new Map<string, (typeof item.calls)[number]>();
   for (const c of item.calls) {
@@ -110,7 +126,12 @@ function Item({ item, now }: { item: ReportItem; now: Date }) {
           {C.refund}
         </p>
       )}
-      <section className="space-y-1">
+      {item.verified ? (
+        <p className="text-sm" data-testid="report-counts">
+          {C.serverCounts(r.counts.answered, r.counts.yes)}
+        </p>
+      ) : null}
+      <section className="space-y-1" hidden={rows.length === 0}>
         <h3 className="text-sm font-medium">{C.responses}</h3>
         <ul className="space-y-1 text-sm" data-testid="report-responses">
           {rows.map((c) => {
@@ -127,7 +148,7 @@ function Item({ item, now }: { item: ReportItem; now: Date }) {
           })}
         </ul>
       </section>
-      {r.counts.yes > 0 && <PriceBar item={item} r={r} />}
+      {r.counts.yes > 0 && item.calls.length > 0 && <PriceBar item={item} r={r} />}
       {r.price_position === 'below_15' && (
         <p className="text-sm" data-testid="report-below">
           {C.belowNote}

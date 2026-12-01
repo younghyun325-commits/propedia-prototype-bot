@@ -444,6 +444,8 @@ export const SCREEN_BUDGETS = {
   // A08-2(D352): 로그인·내 계정 — 자기 몫 40KB 이하(지시). Supabase SDK는 동적 import라 합친 크기(늦게 불러오는 것까지)에 셈
   login: { page: 'src/features/auth/LoginPage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
   me: { page: 'src/features/auth/MePage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // A12b `/me/requests/:id/report`(지시 자기 몫 45KB, Supabase SDK는 동적 import)
+  'me/report': { page: 'src/features/report/MeReportPage.tsx', own: 45, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
   // A10-2 `/me/requests/:id`(결제 영역은 지연 묶음 PaySection)
   'me/requests': { page: 'src/features/auth/MeRequestPage.tsx', own: 40, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts', 'src/features/auth/PaySection.tsx'] },
   // A08-4 운영 콘솔(통화 결과 입력 부품 포함)

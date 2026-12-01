@@ -23,4 +23,5 @@ export const PAY_COPY = {
   noItems: '결제할 항목이 없어요.',
   refundedItem: '답을 받지 못해 환불됐어요',
   refundedRequest: '환불됐어요',
+  reportLink: '리포트 보기',
 } as const;
