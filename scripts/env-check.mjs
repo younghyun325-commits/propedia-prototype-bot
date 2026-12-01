@@ -19,6 +19,18 @@ export const NAMES = [
 /** A10-1 선택 항목(없으면 ❌가 아니라 —). 결제 기본은 가짜(fake). */
 export const OPTIONAL_NAMES = ['PAYMENT_PROVIDER', 'TOSS_CLIENT_KEY', 'TOSS_SECRET_KEY'];
 
+/**
+ * A13p-1 Vercel에 넣을 이름(값 없이). docs/pivot/VERCEL_SETUP.md 표와 같게(tests/a10/a13p가 대조).
+ * required: 서버·브라우저 코드가 읽는 필수, optional: 기능을 켤 때만. SUPABASE_DB_URL·VERCEL_OIDC_TOKEN·ODSAY_API_KEY·수집 스크립트 키는 넣지 않는다.
+ */
+export const VERCEL_NAMES = {
+  required: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVER_ENABLED', 'VITE_SERVER_ENABLED', 'PAYMENT_PROVIDER'],
+  optional: ['PUBLIC_SITE_URL', 'VITE_PUBLIC_SITE_URL', 'VWORLD_WMTS_KEY', 'VWORLD_API_KEY', 'VWORLD_DOMAIN', 'CALL_ALLOWLIST', 'TOSS_SECRET_KEY', 'TOSS_CLIENT_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ALLOWED_ORIGINS'],
+  never: ['SUPABASE_DB_URL', 'VERCEL_OIDC_TOKEN', 'ODSAY_API_KEY', 'DATA_GO_KR_API_KEY', 'ECOS_API_KEY', 'FINLIFE_API_KEY', 'SEOUL_OPEN_DATA_KEY'],
+};
+/** 새 Vercel 프로젝트 권장 처음 값(비밀 아님) */
+export const VERCEL_INITIAL = { SERVER_ENABLED: 'true', VITE_SERVER_ENABLED: 'true', PAYMENT_PROVIDER: 'fake' };
+
 /** KEY=VALUE만 읽는다(scripts/lib/env.ts parseEnv와 같은 규칙) */
 export function parseEnv(text) {
   const out = {};
@@ -149,6 +161,17 @@ export function readLocalEnv(root) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const localEnv = readLocalEnv(root);
+  if (process.argv.includes('--target') && process.argv[process.argv.indexOf('--target') + 1] === 'vercel') {
+    // 이름만(값 없이) + .env.local에 있는지. 처음 값 권장 3개는 .env.local에 없어도 Vercel에 그 값으로 넣으면 된다
+    const f = path.join(root, '.env.local');
+    const fileEnv = fs.existsSync(f) ? parseEnv(fs.readFileSync(f, 'utf8')) : {};
+    console.log('Vercel에 넣을 이름(값은 출력하지 않음 — .env.local에 있는지만)');
+    for (const n of VERCEL_NAMES.required) console.log(`  ${fileEnv[n] ? '✅' : n in VERCEL_INITIAL ? `— (처음 값 ${VERCEL_INITIAL[n]})` : '❌'} ${n}`);
+    console.log('기능을 켤 때만(선택)');
+    for (const n of VERCEL_NAMES.optional) console.log(`  ${fileEnv[n] ? '✅' : '—'} ${n}`);
+    console.log(`넣지 않는 것: ${VERCEL_NAMES.never.join(', ')}`);
+    process.exit(0);
+  }
   const { present, checks } = checkEnv(localEnv);
   console.log('이름(값은 출력하지 않음)');
   for (const [n, ok] of Object.entries(present)) console.log(`  ${ok ? '✅' : '❌'} ${n}`);

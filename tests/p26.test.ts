@@ -35,8 +35,10 @@ describe('P26 B-1 루트 vercel.json', () => {
     expect(JSON.stringify(v)).not.toMatch(/"Content-Security-Policy"/);
     const ro = v.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy-Report-Only');
     const draftCsp = draft.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy')!.value;
-    // 초안과 다른 곳은 font-src에 data:(지도 묶음 글꼴) 하나
-    expect(ro?.value).toBe(draftCsp.replace("font-src 'self'", "font-src 'self' data:"));
+    // 초안과 다른 곳은 font-src에 data:(지도 묶음 글꼴) 하나 + A13p-2(D362) connect-src에 Supabase(https·wss) — 기존 항목은 그대로
+    expect(ro?.value).toBe(
+      draftCsp.replace("font-src 'self'", "font-src 'self' data:").replace("connect-src 'self' https://api.vworld.kr", "connect-src 'self' https://api.vworld.kr https://*.supabase.co wss://*.supabase.co"),
+    );
   });
   it('rewrite가 /api/·/data/·/assets/를 index.html로 보내지 않는다', () => {
     const re = new RegExp(`^${v.rewrites[0]!.source}$`);

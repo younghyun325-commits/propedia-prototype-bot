@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { readCheckTexts } from '../check/build-texts';
 import { canonicalJson } from '../../src/engine/check/consentHash';
-import { BROWSER_ONLY, HASH_PREFIX, INPUTS_PREFIX, inputsHash, readRepoFile } from '../mcp/bundle';
+import { BROWSER_ONLY, bundleVersionOf, HASH_PREFIX, INPUTS_PREFIX, inputsHash, readRepoFile } from '../mcp/bundle';
 
 export const SERVER_BUNDLE_OUT = path.join('api', '_lib', 'serverBundle.js');
 export const SERVER_BUNDLE_ENTRY = path.join('src', 'server', 'entry.ts');
@@ -28,8 +28,17 @@ export function approvedScriptsText(root: string): string {
   return `${JSON.stringify([{ version: file.script.version, hash }], null, 2)}\n`;
 }
 
+/** A13p-2 묶음 버전(/api/health bundleVersion) = 원본 해시 앞 12자리 — MCP 묶음과 같은 두 번 묶기 */
+export const SERVER_VERSION_DEFINE = '__SERVER_BUNDLE_VERSION__';
+
 export async function bundleServer(root: string): Promise<{ code: string; inputs: string[] }> {
-  const r = await build({
+  const first = await serverBuild(root, 'dev');
+  const inputs0 = Object.keys(first.metafile.inputs).map((p) => p.split(path.sep).join('/'));
+  return finishServer(root, await serverBuild(root, bundleVersionOf(inputsHash(inputs0, readRepoFile(root)))));
+}
+
+function serverBuild(root: string, version: string) {
+  return build({
     absWorkingDir: root,
     entryPoints: [SERVER_BUNDLE_ENTRY],
     bundle: true,
@@ -42,7 +51,11 @@ export async function bundleServer(root: string): Promise<{ code: string; inputs
     legalComments: 'none',
     charset: 'utf8',
     logLevel: 'silent',
+    define: { [SERVER_VERSION_DEFINE]: JSON.stringify(version) },
   });
+}
+
+function finishServer(root: string, r: Awaited<ReturnType<typeof serverBuild>>): { code: string; inputs: string[] } {
   const inputs = Object.keys(r.metafile.inputs)
     .map((p) => p.split(path.sep).join('/'))
     .sort();

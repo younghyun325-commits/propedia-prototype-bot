@@ -7,9 +7,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
 import { readEnvFile } from '../lib/env';
 import { depsFromEnv, handleServerRoute, opsEnvFrom, type ServerRoute } from '../../src/server/entry';
+import { handleHealth } from '../../src/server/health';
 
 export const SERVER_DEV_PLUGIN = 'propedia-server-dev-middleware';
-const ROUTES: [string, ServerRoute][] = [
+const ROUTES: [string, ServerRoute | 'health'][] = [
   ['/api/me', 'me'],
   ['/api/check/create', 'check-create'],
   ['/api/ops/call-result', 'ops-call-result'],
@@ -17,6 +18,7 @@ const ROUTES: [string, ServerRoute][] = [
   ['/api/pay/create-order', 'pay-create-order'],
   ['/api/pay/confirm', 'pay-confirm'],
   ['/api/ops/refund', 'ops-refund'],
+  ['/api/health', 'health'],
 ];
 
 async function toRequest(req: IncomingMessage): Promise<Request> {
@@ -46,6 +48,7 @@ export function serverDevPlugin(): Plugin {
       for (const [base, route] of ROUTES)
         server.middlewares.use((req, res, next) => {
           if ((req.url ?? '').split('?')[0] !== base) return next();
+          if (route === 'health') return void (async () => send(res, handleHealth(await toRequest(req), env)))();
           void (async () => send(res, await handleServerRoute(await toRequest(req), route, deps, opsEnv)))();
         });
     },

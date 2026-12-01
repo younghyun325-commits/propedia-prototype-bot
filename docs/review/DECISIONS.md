@@ -3187,3 +3187,9 @@ Supabase 서버가 카카오 기본 scope(이메일 포함)를 더하는지는 �
 
 **내용**: refunds 표는 공개 키로 못 읽어서, 환불 때 서버가 check_items.result에 `refunded: true`만 더한다(금액·사유는 넣지 않음). `/me/requests/:id`가 "답을 받지 못해 환불됐어요"를 보인다.
 **되돌리는 법**: opsRefund의 updateItem 줄 지우기.
+
+## D367 `/api/health`는 이름 4칸만, 묶음 버전은 원본 해시 (위임 결정, 2026-12-02)
+
+**내용**: `{ ok, serverEnabled, provider, bundleVersion }` — provider는 `fake | toss | blocked` 이름만, serverEnabled는 SERVER_ENABLED + Supabase 두 값이 있는지(값·길이 없음). bundleVersion = 서버 묶음 원본 해시 앞 12자리(`build:server`가 MCP 묶음처럼 두 번 묶어 define).
+첫 로그인 안내는 이 저장소 개발 포트 **5183**(D270)으로 적었다(지시의 5173은 원본 포트). `smoke:server`는 verify에 넣지 않고 따로(네트워크 없음, 시험 tests/a10/a13p가 같은 흐름을 돌림).
+**되돌리는 법**: api/health.ts 지우기.

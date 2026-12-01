@@ -51,7 +51,7 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 | `script-src` | `'self'` | Vite 묶음만. `'unsafe-eval'` 없음(zod jitless), 인라인 스크립트 없음(index.html에 인라인 스크립트 없음) |
 | `style-src` | `'self' 'unsafe-inline'` | React 인라인 `style`·지도 라이브러리(MapLibre)가 넣는 style 요소 |
 | `img-src` | `'self' data: blob: https://api.vworld.kr` | 배경 WMTS 타일(브라우저가 브이월드에서 직접 — 원칙 1 P13 예외), 코드로 만든 무늬·아이콘(data:/blob:). WMS 그림은 같은 출처 `/api/wms`(P51R) |
-| `connect-src` | `'self' https://api.vworld.kr` | 자료 JSON·`/api/*`(같은 출처), MapLibre가 타일을 fetch로 받음 |
+| `connect-src` | `'self' https://api.vworld.kr` (+ A13p `https://*.supabase.co wss://*.supabase.co` — 보고 전용 CSP에 먼저, D362) | 자료 JSON·`/api/*`(같은 출처), MapLibre가 타일을 fetch로 받음, 로그인·RLS 읽기(Supabase) |
 | `font-src` | `'self' data:` | Pretendard 로컬 묶음, 지도 묶음의 data: 글꼴 |
 | `worker-src` · `child-src` | `'self' blob:` · `blob:` | MapLibre 작업자(blob: 주소) |
 | `object-src` | `'none'` | 플러그인 없음 |

@@ -16,6 +16,7 @@ import type { ServerDeps } from './handlers/common';
 import { fail } from './http';
 import { serverLog } from './log';
 import { getProvider } from './pay/provider';
+import { handleHealth } from './health';
 import { serverEnabled, supabaseAdminFrom, type ServerEnv } from './supabaseAdmin';
 
 export type ServerRoute = 'me' | 'check-create' | 'ops-call-result' | 'ops-brokers' | 'pay-create-order' | 'pay-confirm' | 'ops-refund';
@@ -44,6 +45,7 @@ export async function handleServerRoute(req: Request, route: ServerRoute, deps: 
   }
 }
 
-export function handleServerFromEnv(req: Request, env: ServerEnv, route: ServerRoute): Promise<Response> {
+export function handleServerFromEnv(req: Request, env: ServerEnv, route: ServerRoute | 'health'): Promise<Response> {
+  if (route === 'health') return Promise.resolve(handleHealth(req, env));
   return handleServerRoute(req, route, depsFromEnv(env), opsEnvFrom(env));
 }
