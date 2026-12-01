@@ -38,6 +38,17 @@ export function formatManShort(man: number): string {
   return `${parts.join(' ')} 원`;
 }
 
+/**
+ * A05 새 흐름 어림 표기(docs/pivot/DISPLAY_RULES.md 금액 표기): 1억 이상은 "약 9.4억"(소수 1자리, .0은 뗌), 1억 미만은 "약 9천만 원"(formatManShort).
+ * 범위·정확한 값은 formatRange·formatMan(/pro와 같은 함수)을 쓴다.
+ */
+export function formatEokApprox(man: number): string {
+  const v = check(man);
+  if (v < 10000) return `약 ${formatManShort(v)}`;
+  const tenth = Math.round(v / 1000) / 10;
+  return `약 ${Number.isInteger(tenth) ? tenth.toLocaleString('ko-KR') : tenth.toFixed(1)}억`;
+}
+
 /** 입력칸 표시: 12000 → "12,000" */
 export function formatInputNumber(man: number): string {
   return check(man).toLocaleString('ko-KR');

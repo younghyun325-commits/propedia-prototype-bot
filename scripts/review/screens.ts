@@ -7432,6 +7432,8 @@ async function main(): Promise<void> {
             const t1 = Date.now();
             while (!(await has(readySel)) && Date.now() - t1 < 30_000) await sleep(250);
             const ready = await has(readySel);
+            // A05-1 G 성능(기록만): 주소를 연 뒤 첫 카드가 보이기까지(마스터 받기 + 계산 + 그리기)
+            const firstCardMs = r.startsWith('/list') && (await has('[data-testid="complex-card"]')) ? Date.now() - t1 : null;
             await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
             await sleep(500);
             const m = await evalJs<{ iw: number; sw: number }>(`({ iw: ${mobile ? 'screen.width' : 'innerWidth'}, sw: Math.max(document.documentElement.scrollWidth, innerWidth) })`);
@@ -7444,7 +7446,7 @@ async function main(): Promise<void> {
               fs.mkdirSync(path.dirname(shot), { recursive: true });
               fs.writeFileSync(shot, Buffer.from(data, 'base64'));
             }
-            rows.push({ path: r, width: w, preset, problems, info: `문서 폭 ${m.sw}/${m.iw}px` });
+            rows.push({ path: r, width: w, preset, problems, info: `문서 폭 ${m.sw}/${m.iw}px${firstCardMs !== null ? ` · 첫 카드 ${firstCardMs}ms(250ms 간격으로 잼)` : ''}` });
           });
       const bad = rows.filter((x) => x.problems.length);
       const md = [

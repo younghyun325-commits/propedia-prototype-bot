@@ -2628,3 +2628,7 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 **A05-0 완료**(다음은 A05-1): 엔진 가격 묶음 `priceGroup`(D296 — known_fit · unknown_only · no_budget, 아는 평형 모두 초과 + 모르는 평형이면 `known_areas_over_budget`, 묶음 안에서만 정렬, `counts.knownFit·unknownOnly`, 완화 제안 `relaxBasis: 'known_fit'`),
 유형 탭 기본값 `src/app/listup/defaultTab.ts`(D297), `school_near` 이름 "배정 초등학교 가까움"(D298), 직거래 제외 유지(D299), D294 메모(P63-2d 승인 근거), 프리셋 기대 결과에 `price_groups`(남은 단지 집합·빠진 이유 그대로 — 순서만 묶음대로),
 화면 검사 `--preset N1c,N3c`(scripts/review/intakePreset.ts — 앱 store partialize로 저장 글, 모르는 이름 거부, `/list`는 `data-testid="list-ready"`까지 기다림). **편집 규칙 위반 1건**: src/engine/listup/types.ts를 Python으로 고침(내용은 의도대로, 이후 편집 도구만).
+**A05-1 완료**(다음은 A05-2): `/list` 화면 src/app/listup/(ListPage·ComplexCard·listCopy 문구 한 곳·listView 순수 규칙·useListup 자료·useComplexFacts 사실 파일 지연 로드 — 화면에 들어올 때·동시 4개·고시 칩은 future-projects.json),
+유형 탭·정렬 문장·같을 때 나누는 기준(통근 비활성)·더 볼 조건 칩(관리비 비활성)·요약 줄·가격 묶음 2개(10개 → 더 보기 20개씩, 묶음 2 접힘)·no_budget 안내·빈 상태·일부 확인 안내·보기 설정 쿼리(type·by·on·open·more1·more2)·뒤로 오면 스크롤 위치,
+카드(가격 3종 — 범위는 /pro formatRange·숨은 표식 est-range, 예산 여유 문장 + '확인 전', 공시가격 대표 평형 중앙값, ✓✗? 기호+글자, 조건별 직선거리 문장, 주의 줄 4종, 설명 자리 `data-slot="explain"` 비움), 어림 금액 lib/money `formatEokApprox`,
+셸은 `/list`만 1024px 이상 카드 최대 960px(D300 — 클래스 하나). check:dist `/list` 묶음 자기 몫(= `/list` − 첫 화면 − `/profile` 묶음) 54.7KB / 상한 60KB(전체 124.8KB 기록). 확인 담기·빠진 단지·완화 제안은 자리만(A05-2).

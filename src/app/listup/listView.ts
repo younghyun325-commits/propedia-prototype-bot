@@ -1,0 +1,157 @@
+/**
+ * A05 `/list` 화면 규칙(순수 — React·fetch 없음). 문구는 listCopy.ts, 금액은 lib/money(새 어림 표기)·lib/estimateView formatRange(/pro와 같은 함수).
+ *  - 보기 설정 주소 쿼리(탭·보조 기준·켠 조건·펼친 묶음·더 보기 수·빠진 단지 보기). **개인 조건 값(돈 구간 등)은 넣지 않는다**(tests/privacy/no-raw-money).
+ *  - 카드 줄 글(가격·조건별·주의 줄).
+ */
+import { formatEokApprox } from '../../lib/money';
+import { formatRange } from '../../lib/estimateView';
+import type { CondResult, ExcludeCode, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
+import type { ListTab } from './defaultTab';
+import { LIST_COPY as C } from './listCopy';
+import { josa } from '../../lib/josa';
+
+// ── 보기 설정 쿼리 ──
+export const LIST_PAGE_FIRST = 10;
+export const LIST_PAGE_STEP = 20;
+export const TOGGLEABLE: readonly ListupCondId[] = ['redevelopment', 'outside_land_permit'];
+const SECONDARY_KEYS: readonly SecondaryKey[] = ['commute', 'price_margin', 'households', 'newish'];
+export const EXCLUDE_CODES: readonly ExcludeCode[] = ['PRICE', 'REG', 'NO_AREA', 'TYPE', 'MUST', 'COMMUTE'];
+
+export interface ListQuery {
+  type: ListTab | null;
+  by: SecondaryKey | null;
+  on: ListupCondId[];
+  /** 묶음 2(가격 자료가 없는 단지) 펼침 */
+  open: boolean;
+  /** 묶음별 더 보기 횟수 */
+  more1: number;
+  more2: number;
+  /** A05-2 빠진 단지 보기 */
+  view: 'list' | 'excluded';
+  reason: ExcludeCode | null;
+  xmore: number;
+}
+
+/** 쿼리에 쓰는 이름(이 밖의 키는 읽지도 쓰지도 않음) */
+export const LIST_QUERY_KEYS = ['type', 'by', 'on', 'open', 'more1', 'more2', 'view', 'reason', 'xmore'] as const;
+
+const count = (v: string | null) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n <= 100 ? n : 0;
+};
+
+export function parseListQuery(sp: URLSearchParams): ListQuery {
+  const type = sp.get('type');
+  const by = sp.get('by');
+  const reason = sp.get('reason');
+  return {
+    type: type === 'apt' || type === 'officetel' ? type : null,
+    by: by && (SECONDARY_KEYS as readonly string[]).includes(by) ? (by as SecondaryKey) : null,
+    on: (sp.get('on') ?? '').split(',').filter((x): x is ListupCondId => (TOGGLEABLE as readonly string[]).includes(x)),
+    open: sp.get('open') === '1',
+    more1: count(sp.get('more1')),
+    more2: count(sp.get('more2')),
+    view: sp.get('view') === 'excluded' ? 'excluded' : 'list',
+    reason: reason && (EXCLUDE_CODES as readonly string[]).includes(reason) ? (reason as ExcludeCode) : null,
+    xmore: count(sp.get('xmore')),
+  };
+}
+
+/** 쿼리 글(기본값은 쓰지 않음, 키 순서 고정) */
+export function listQueryString(q: ListQuery): string {
+  const sp = new URLSearchParams();
+  if (q.type) sp.set('type', q.type);
+  if (q.by) sp.set('by', q.by);
+  if (q.on.length) sp.set('on', [...new Set(q.on)].sort().join(','));
+  if (q.open) sp.set('open', '1');
+  if (q.more1) sp.set('more1', String(q.more1));
+  if (q.more2) sp.set('more2', String(q.more2));
+  if (q.view === 'excluded') sp.set('view', 'excluded');
+  if (q.reason) sp.set('reason', q.reason);
+  if (q.xmore) sp.set('xmore', String(q.xmore));
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+}
+
+/** 처음 10개, 더 보기마다 20개 */
+export const shownCount = (more: number) => LIST_PAGE_FIRST + more * LIST_PAGE_STEP;
+
+// ── 평형대·금액 ──
+const BAND_NAME: Record<string, string> = {
+  '10': '10평대',
+  '20': '20평대',
+  '30': '30평대',
+  '40p': '40평대 이상',
+  O1: '전용 25㎡ 미만',
+  O2: '전용 25~40㎡',
+  O3: '전용 40~60㎡',
+  O4: '전용 60㎡ 이상',
+};
+export const bandName = (band: string) => BAND_NAME[band] ?? band;
+/** 리스트 평형대 코드 → /pro estimates.json area_band('40p' → '40+') */
+export const proBand = (band: string) => band.replace(/p$/, '+');
+
+/** F-1 가격 줄 */
+export function priceLine(b: PriceBasis | null): string {
+  if (!b) return `가격 ${C.unknownMark} · 평형 자료 없음`;
+  if (b.kind === 'estimate') return `시세 추정(${bandName(b.area)}) ${formatEokApprox(b.p50)} (80% 범위 ${formatRange(b.low80, b.high80)})`;
+  if (b.kind === 'trades') return `최근 실거래 중앙값(${bandName(b.area)}, ${b.count}건, ${b.from.slice(0, 7)}~${b.to.slice(0, 7)}) ${formatEokApprox(b.median)}`;
+  return `가격 ${C.unknownMark} · 시세 추정·실거래 부족`;
+}
+
+/** 예산과의 여유 문장(구간 아래쪽 끝 기준 — 엔진 price_margin과 같은 기준). 가격 기준을 모르거나 돈 구간이 없으면 null */
+export function marginLine(c: CondResult | undefined, money: ListupMoney | null): string | null {
+  if (!c || !money || typeof c.value !== 'number') return null;
+  const gap = money.lowMan - c.value;
+  return gap >= 0 ? `예산(구간 아래쪽)까지 ${formatEokApprox(gap)} 여유` : `예산(구간 아래쪽)을 ${formatEokApprox(-gap)} 넘어요`;
+}
+
+// ── F-2 조건별 줄 ──
+const num = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('ko-KR') : null);
+
+/** 조건 값과 기준 글(기호·이름은 화면이 붙임) */
+export function condDetail(c: CondResult, def: ListupConditionDef | undefined): string {
+  const t = c.threshold;
+  const unknown = C.unknownMark;
+  switch (c.id) {
+    case 'price_margin':
+      if (c.note === 'no_money') return '현금·소득 구간을 확인하면 판정해요';
+      if (c.note === 'known_areas_over_budget') return `아는 평형(${bandName(c.area ?? '')}) 가격 기준 ${formatEokApprox(c.value as number)}이 예산을 넘어요`;
+      if (c.state === 'unknown') return `${unknown} — 시세 추정·실거래 부족`;
+      return `${c.fact_ids[0]?.startsWith('trade.') ? '실거래 중앙값' : '추정 범위 위쪽'} ${formatEokApprox(c.value as number)}(${bandName(c.area ?? '')})${c.note === 'range_overlap' ? ' · 추정 범위가 예산 상한에 걸림' : ''} (기준: 예산 아래쪽의 ${Math.round((t ?? 0) * 100)}% 이하)`;
+    case 'commute':
+      return c.state === 'unknown' ? C.commuteNotReady : `대중교통 추정 ${num(c.value)}분 (기준 ${num(t)}분 이내)`;
+    case 'station_near':
+      if (c.note === 'beyond_2km') return `가장 가까운 역이 직선거리 2km 밖 (기준 ${num(t)}m 이내)`;
+      return c.state === 'unknown' ? unknown : `직선거리 ${num(c.value)}m (기준 ${num(t)}m 이내)`;
+    case 'large_complex':
+      return c.state === 'unknown' ? unknown : `${num(c.value)}세대 (기준 ${num(t)}세대 이상)`;
+    case 'newish':
+      return c.state === 'unknown' ? unknown : `사용승인 ${String(c.value)} (기준 ${num(t)}년 이내)`;
+    case 'school_near':
+      return c.state === 'unknown' ? unknown : `직선거리 ${num(c.value)}m (기준 ${num(t)}m 이내)`;
+    case 'academy':
+      return c.state === 'unknown' ? unknown : `1km 안 학원 ${num(c.value)}곳 (기준 ${num(t)}곳 이상)`;
+    case 'outside_land_permit':
+      return c.value === 'applies' ? '토지거래허가구역 안이에요' : c.value === 'not-applies' ? '토지거래허가구역 밖이에요' : unknown;
+    case 'redevelopment':
+      return c.value === 'notice' ? '계획 사업 구역 안(고시 있음)' : c.value === 'none' ? '고시를 모은 동인데 해당 사업 없음' : C.gosiNotCovered;
+    case 'fee_level':
+      return `${def?.label ?? c.id}(기준 미정)`;
+  }
+}
+
+/** 주의 줄(해당할 때만) */
+export type Caution = { kind: 'over_budget' | 'range_overlap' | 'grade_cap' | 'land_permit_live'; text: string };
+export function cautionsOf(item: ListupItem, use: string | null): Caution[] {
+  const out: Caution[] = [];
+  if (item.priceNote === 'known_areas_over_budget')
+  {
+    const names = (item.unknownAreas ?? []).map(bandName).join('·') || C.unknownMark;
+    out.push({ kind: 'over_budget', text: C.overBudget(`${names}${josa(names, '은/는')}`) });
+  }
+  if (item.priceNote === 'range_overlap') out.push({ kind: 'range_overlap', text: C.rangeOverlap });
+  if (item.gradeCap === 'B') out.push({ kind: 'grade_cap', text: C.gradeCap });
+  if (item.ruleStatus && use === 'live') out.push({ kind: 'land_permit_live', text: C.landPermitLive });
+  return out;
+}

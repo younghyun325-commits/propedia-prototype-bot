@@ -4,16 +4,18 @@
  * 고지는 기존 면책 부품(components/Disclaimer) 그대로.
  */
 import { Suspense } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
 import Disclaimer from '../../components/Disclaimer';
 import RecoveryNotice from '../../components/RecoveryNotice';
 import { APP_PATHS, SHELL_COPY, TABS } from '../copy';
 import { HomeConditionChipLazy } from '../../lazyScreens';
 
 export default function HomeShell() {
+  // A05-1 D300: `/list`만 1024px 이상에서 두 열 카드가 들어가게 카드 최대 폭 960px(구조는 그대로 — 클래스 하나)
+  const wide = !!useMatch(APP_PATHS.list);
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface font-sans text-ink lg:items-center lg:py-6" data-testid="home-shell">
-      <div className="flex w-full min-w-0 flex-1 flex-col bg-white lg:max-w-[520px] lg:flex-none lg:rounded-card lg:border lg:border-border lg:shadow-sm">
+      <div className={`flex w-full min-w-0 flex-1 flex-col bg-white ${wide ? 'lg:max-w-[960px]' : 'lg:max-w-[520px]'} lg:flex-none lg:rounded-card lg:border lg:border-border lg:shadow-sm`}>
         <header className="flex min-h-14 items-center gap-2 border-b border-border px-4" data-testid="home-topbar">
           <Link to={APP_PATHS.home} className="inline-flex min-h-11 shrink-0 items-center text-base font-bold text-brand-indigo" data-testid="home-logo">
             {SHELL_COPY.logo}

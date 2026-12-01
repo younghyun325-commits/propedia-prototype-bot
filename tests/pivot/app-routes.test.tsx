@@ -74,7 +74,8 @@ describe('A01 E `/` 시작 화면 · 빈 라우트 8개 · 404', () => {
     expect(cards[1]!.textContent).toContain('소득·자산은 구간으로만');
   });
   // A02-2에서 채운 화면(질문 7개·가져오기·조건 프로필)은 tests/pivot/intake-screens가 본다 — 여기서는 제목 1개만
-  const FILLED_A02 = ['/start', '/import', '/profile'];
+  // A05에서 채운 `/list`도 같은 검사(내용은 tests/app/listup)
+  const FILLED_A02 = ['/start', '/import', '/profile', '/list'];
   for (const r of NEW_ROUTES.filter((x) => FILLED_A02.includes(x.path)))
     it(`${r.path}(A02 채움): 제목 1개`, () => {
       openAt(r.path);

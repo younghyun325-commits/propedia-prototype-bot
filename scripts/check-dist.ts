@@ -303,7 +303,7 @@ export function screenBundleSizes(
     return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
   };
   return chunks
-    .filter((c) => c.facade && /src\/(pages\/analyze\/S\d\d\w*|pages\/NotFoundPage)\.tsx$/.test(c.facade))
+    .filter((c) => c.facade && /src\/(pages\/analyze\/S\d\d\w*|pages\/NotFoundPage|app\/listup\/ListPage)\.tsx$/.test(c.facade))
     .map((c) => {
       const seen = new Set<string>();
       const queue = [c.file];
@@ -361,6 +361,46 @@ export function firstScreenJs(dir: string): {
     }
   }
   return { files, gzipTotal: files.reduce((a, f) => a + f.gzip, 0) };
+}
+
+/** A05-1 `/list` 화면 묶음 상한(gzip KB, 자기 몫) */
+export const LIST_SCREEN_BUDGET_KB = 60;
+
+/**
+ * A05-1 `/list` 묶음 크기: total = ListPage에서 닿는 묶음 − 첫 화면, own = total − `/profile`(ProfilePage) 묶음에서도 닿는 것.
+ * `/list`는 `/profile`(조건 확인) 다음에 여는 화면이라 저장(zustand)·zod·돈 계산 엔진 묶음은 이미 받아 둔 상태다 — 그것을 빼고 `/list`만 새로 받는 몫을 잰다.
+ */
+export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; own: number; sharedWithProfile: number } | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const list = chunks.find((c) => c.facade?.endsWith('src/app/listup/ListPage.tsx'));
+  if (!list) return null;
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
+  const mine = closure(list.file);
+  const theirs = prof ? closure(prof.file) : new Set<string>();
+  const gz = (f: string) => {
+    const abs = path.join(dir, f);
+    return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
+  };
+  let total = 0;
+  let shared = 0;
+  for (const f of mine) {
+    const n = gz(f);
+    total += n;
+    if (theirs.has(f)) shared += n;
+  }
+  return { total, own: total - shared, sharedWithProfile: shared };
 }
 
 /** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */
@@ -429,8 +469,19 @@ function main() {
     }, 0);
     console.log(`'/' 첫 화면 묶음에 지도(MapLibre) 없음. '/pro' 첫 묶음(엔트리 + 대시보드 껍데기·화면, 지도 지연 묶음 제외): gzip ${(proGz / 1000).toFixed(1)}KB(기록)`);
     console.log('첫 화면 묶음에 엔진 파일 없음(flow.ts 제외). 화면 묶음별 gzip(첫 화면 묶음과 겹치는 부분 제외):');
-    for (const r of screenBundleSizes(dist, chunks))
-      console.log(`  ${r.screen.padEnd(26)} ${(r.gzip / 1000).toFixed(1).padStart(7)}KB`);
+    const sizes = screenBundleSizes(dist, chunks);
+    for (const r of sizes) console.log(`  ${r.screen.padEnd(26)} ${(r.gzip / 1000).toFixed(1).padStart(7)}KB`);
+    // A05-1 G `/list` 화면 묶음 상한 — 자기 몫 = `/list` 묶음 − 첫 화면 − `/profile` 묶음이 이미 받는 공용 묶음(저장·zod·돈 계산 엔진)
+    const own = listOwnSize(dist, chunks);
+    if (!own) {
+      console.error('실패: `/list` 화면 묶음(src/app/listup/ListPage)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/list' 화면 묶음 gzip 전체 ${(own.total / 1000).toFixed(1)}KB(첫 화면 제외) · 자기 몫 ${(own.own / 1000).toFixed(1)}KB / 상한 ${LIST_SCREEN_BUDGET_KB}KB(\`/profile\`과 함께 쓰는 묶음 ${(own.sharedWithProfile / 1000).toFixed(1)}KB 제외)`);
+    if (own.own / 1000 > LIST_SCREEN_BUDGET_KB) {
+      console.error(`실패: \`/list\` 화면 묶음 자기 몫 gzip ${(own.own / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
   } else {
     console.warn('경고: .vite/chunk-report.json이 없어 엔진 파일·화면 묶음 검사를 건너뛰어요(npm run build 뒤에 실행).');
     if (strict) process.exit(1);
