@@ -7,7 +7,7 @@ import { hardFilter, mustUnknownOf, pricePlan } from './hardFilter';
 import { softJudge } from './softJudge';
 import { describeSort, effectiveSecondary, sortItems, sortKeysOf, sortSpecOf, type SortKeys } from './sort';
 import { relaxSuggestions } from './relax';
-import type { ExcludedItem, ListupData, ListupItem, ListupOpts, ListupProfile, ListupResult, SkipReason, ListupCondId } from './types';
+import { PRICE_GROUP_ORDER, type ExcludedItem, type ListupData, type ListupItem, type ListupOpts, type ListupProfile, type ListupResult, type SkipReason, type ListupCondId } from './types';
 
 interface Evaluated {
   ctx: ListupContext;
@@ -47,6 +47,8 @@ function evaluate(profile: ListupProfile, data: ListupData, opts: ListupOpts): E
       fitAreas: plan.fitAreas,
       priceBasis: price.basis,
       ...(price.overlap ? { priceNote: 'range_overlap' as const } : {}),
+      ...(plan.group === 'unknown_only' && plan.knownOver.length ? { priceNote: 'known_areas_over_budget' as const, unknownAreas: plan.unknownAreas } : {}),
+      priceGroup: plan.group,
       ...(cx.type === 'officetel' && cap ? { gradeCap: cap } : {}),
       conds,
       metCount: counted.filter((c) => c.state === 'met').length,
@@ -93,8 +95,12 @@ export function listupRun(profile: ListupProfile, data: ListupData, opts: Listup
   const ev = evaluate(profile, data, opts);
   const { secondary, note } = effectiveSecondary(opts.secondary ?? 'commute', ev.keys);
   const spec = sortSpecOf(secondary);
-  const items = sortItems(ev.items, ev.keys, secondary);
-  const rel = relaxSuggestions(profile, ev.ctx, items.length, ev.anyCommuteOk, (p) => evaluate(p, data, opts).items.length);
+  // A05-0: 가격 묶음 순서(known_fit → unknown_only → no_budget)로 나눈 뒤 묶음 안에서만 정렬
+  const sorted = sortItems(ev.items, ev.keys, secondary);
+  const items = PRICE_GROUP_ORDER.flatMap((g) => sorted.filter((x) => x.priceGroup === g));
+  const relaxCount = (xs: readonly ListupItem[], p: ListupProfile) =>
+    opts.relaxBasis === 'known_fit' && p.money ? xs.filter((x) => x.priceGroup === 'known_fit').length : xs.length;
+  const rel = relaxSuggestions(profile, ev.ctx, relaxCount(items, profile), ev.anyCommuteOk, (p) => relaxCount(evaluate(p, data, opts).items, p));
   const total = data.master.complexes.filter((r) => !r.retired).length;
   return {
     items,
@@ -108,6 +114,12 @@ export function listupRun(profile: ListupProfile, data: ListupData, opts: Listup
     usedProfile: ev.ctx.used,
     ignoredProfile: ev.ctx.ignored,
     dataAsOf: dataAsOfOf(data, ev.ctx),
-    counts: { total, items: items.length, excluded: ev.excluded.length },
+    counts: {
+      total,
+      items: items.length,
+      excluded: ev.excluded.length,
+      knownFit: items.filter((x) => x.priceGroup === 'known_fit').length,
+      unknownOnly: items.filter((x) => x.priceGroup === 'unknown_only').length,
+    },
   };
 }

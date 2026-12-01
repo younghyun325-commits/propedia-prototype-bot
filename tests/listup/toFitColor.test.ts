@@ -6,7 +6,7 @@ import { money } from './helpers';
 
 const est: PriceBasis = { kind: 'estimate', area: '30', p50: 100, low80: 90, high80: 110, asOf: null, grade: 'A' };
 const item = (x: Partial<ListupItem> = {}): ListupItem => ({
-  cx_id: 'a', url_id: 'a', name: 'a', bjd: '', dong_name: '', type: 'apt', fitAreas: ['30'], priceBasis: est, conds: [], metCount: 2, unmetCount: 1, unknownCount: 0, mustUnknown: [], ...x,
+  cx_id: 'a', url_id: 'a', name: 'a', bjd: '', dong_name: '', type: 'apt', fitAreas: ['30'], priceBasis: est, conds: [], metCount: 2, unmetCount: 1, unknownCount: 0, mustUnknown: [], priceGroup: 'known_fit', ...x,
 });
 const ex: ExcludedItem = { cx_id: 'x', url_id: 'x', name: 'x', dong_name: '', type: 'apt', reasons: [{ code: 'PRICE', fact_ids: [], detail: 'd' }] };
 

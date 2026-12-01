@@ -104,6 +104,14 @@ export interface SortSpec {
   last: 'name';
 }
 
+/**
+ * A05-0 가격 묶음(D296): known_fit = 가격을 아는 평형대 중 하나 이상이 최대 매입가 구간 상한 이하 ·
+ * unknown_only = 가격을 아는 평형대가 모두 상한 초과이거나 하나도 없음(가격을 모르는 평형대·평형 자료 없음만 남음) · no_budget = 확인된 돈 구간이 없어 가격을 견주지 않음.
+ * 정렬은 묶음 안에서만(known_fit → unknown_only 순서). 빼지 않는다(자료가 없으면 빼지 않음).
+ */
+export type PriceGroup = 'known_fit' | 'unknown_only' | 'no_budget';
+export const PRICE_GROUP_ORDER: readonly PriceGroup[] = ['known_fit', 'unknown_only', 'no_budget'];
+
 export interface ListupItem {
   cx_id: string;
   url_id: string;
@@ -115,7 +123,12 @@ export interface ListupItem {
   fitAreas: string[];
   /** 가격 조건이 고른 평형대의 가격 기준(평형대를 모르면 null) */
   priceBasis: PriceBasis | null;
-  priceNote?: 'range_overlap';
+  /** range_overlap = 추정 범위가 구간 상한에 걸침 · known_areas_over_budget = 아는 평형은 모두 예산 초과, 남은 평형은 가격 자료 없음(A05-0) */
+  priceNote?: 'range_overlap' | 'known_areas_over_budget';
+  /** A05-0 가격 묶음 */
+  priceGroup: PriceGroup;
+  /** A05-0 가격을 모르는 대상 평형대(priceNote known_areas_over_budget일 때 — 화면 문장 "○○는 가격 자료가 없어요") */
+  unknownAreas?: string[];
   /** 오피스텔 추정 신뢰도 최고 등급(officetel-estimates grade_cap — 계획서 N3 "등급 상한 B") */
   gradeCap?: 'B';
   conds: CondResult[];
@@ -159,7 +172,7 @@ export interface ListupResult {
   usedProfile: { field: string; value: unknown }[];
   ignoredProfile: { field: string; reason: IgnoreReason }[];
   dataAsOf: Record<string, string>;
-  counts: { total: number; items: number; excluded: number };
+  counts: { total: number; items: number; excluded: number; knownFit: number; unknownOnly: number };
 }
 
 export interface ListupOpts {
@@ -168,4 +181,6 @@ export interface ListupOpts {
   today?: string;
   /** 기본 꺼짐 조건을 켬(조건 칩 — A05) */
   enable?: readonly ListupCondId[];
+  /** A05-0 완화 제안을 셀 기준: all(남은 단지 전체, 기본) · known_fit(돈 구간이 있으면 '예산 안에서 맞는 단지'만 — 화면 묶음 1 기준) */
+  relaxBasis?: 'all' | 'known_fit';
 }

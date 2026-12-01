@@ -11,6 +11,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { LAST_FULL_REVIEW_COMMIT, parseQuickArgs, routesForChanged } from './quickRoutes';
+import { intakePersistedJson, parsePresetArg } from './intakePreset';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -430,6 +431,9 @@ async function main(): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
   // A02 0-6 빠른 모드(--routes·--widths·--changed)면 'quick' 절만
   const quick = parseQuickArgs(process.argv);
+  // A05-0 B `--preset N1c,N3c`: 새 흐름 프리셋 프로필(모든 칸 확인됨 판 등)을 앱 저장 형식으로 넣고 연다(빠른 모드). 모르는 이름은 여기서 오류
+  const quickPresets = parsePresetArg(process.argv);
+  if (quickPresets) quick.active = true;
   const mode = quick.active ? 'quick' : reviewMode(process.env.REVIEW_ONLY);
   // P33 A-2: 이전 실행이 남긴 미리보기 서버·Chrome·임시 프로필을 먼저 정리한다
   const left = cleanupLeftovers(ROOT);
@@ -7403,38 +7407,44 @@ async function main(): Promise<void> {
         if (c.full.length) notes.push(`**전체 검사 권장**: ${c.full.slice(0, 8).join(', ')}${c.full.length > 8 ? ` 외 ${c.full.length - 8}개` : ''}`);
       }
       if (!routes.length) routes = ['/'];
-      type Row = { path: string; width: number; problems: string[]; info: string };
+      type Row = { path: string; width: number; preset: string | null; problems: string[]; info: string };
       const rows: Row[] = [];
       const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
       const READY_ANY = '[data-testid="start-choice"], [data-testid="page-title"], [data-testid="map"][data-map-ready="1"], main h1';
+      // 리스트는 카드나 빈 상태가 그려질 때까지(마스터를 받는 동안의 뼈대는 준비 아님)
+      const READY_LIST = '[data-testid="list-ready"]';
+      const presetList: (string | null)[] = quickPresets ?? [null];
+      for (const preset of presetList)
       for (const w of quick.widths)
         for (const r of routes)
-          await step(`QUICK ${r} ${w}`, async () => {
+          await step(`QUICK ${r} ${w}${preset ? ` ${preset}` : ''}`, async () => {
             const mobile = w < 900;
             await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 844 : 900, deviceScaleFactor: 1, mobile });
             await settleTab();
+            const stored = preset ? intakePersistedJson(preset) : persistedJson('baseline');
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
-                ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(persistedJson('baseline'))});` +
+                ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` +
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true, fitLegendCollapsed: true }))}); return true; })()`,
             );
             await s('Page.navigate', { url: `${origin}${r}` });
+            const readySel = r.startsWith('/list') ? READY_LIST : READY_ANY;
             const t1 = Date.now();
-            while (!(await has(READY_ANY)) && Date.now() - t1 < 30_000) await sleep(250);
-            const ready = await has(READY_ANY);
+            while (!(await has(readySel)) && Date.now() - t1 < 30_000) await sleep(250);
+            const ready = await has(readySel);
             await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
             await sleep(500);
             const m = await evalJs<{ iw: number; sw: number }>(`({ iw: ${mobile ? 'screen.width' : 'innerWidth'}, sw: Math.max(document.documentElement.scrollWidth, innerWidth) })`);
             const problems: string[] = [];
-            if (!ready) problems.push('준비 표시 없음');
+            if (!ready) problems.push(`준비 표시 없음(${readySel})`);
             if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
-            const shot = shotPathFor(ROOT, `quick/${r.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'root'}-${w}.png`, capture);
+            const shot = shotPathFor(ROOT, `quick/${r.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'root'}${preset ? `-${preset}` : ''}-${w}.png`, capture);
             if (shot) {
               const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
               fs.mkdirSync(path.dirname(shot), { recursive: true });
               fs.writeFileSync(shot, Buffer.from(data, 'base64'));
             }
-            rows.push({ path: r, width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px` });
+            rows.push({ path: r, width: w, preset, problems, info: `문서 폭 ${m.sw}/${m.iw}px` });
           });
       const bad = rows.filter((x) => x.problems.length);
       const md = [
@@ -7443,16 +7453,16 @@ async function main(): Promise<void> {
         `\`npm run review:screens:quick\` 또는 \`npm run review:screens -- --routes … --widths …\`. 폭 ${quick.widths.join('·')}, 주소 ${routes.length}개. 캡처 docs/screens/quick/(git 제외).`,
         ...notes.map((n) => `- ${n}`),
         '',
-        '| 주소 | 폭 | 결과 | 잰 값 |',
-        '|---|---|---|---|',
-        ...rows.map((x) => `| ${x.path} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
+        '| 주소 | 프리셋 | 폭 | 결과 | 잰 값 |',
+        '|---|---|---|---|---|',
+        ...rows.map((x) => `| ${x.path} | ${x.preset ?? '기준(빈 프로필)'} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
         '',
         `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
         '',
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'QUICK_SCREENS.md'), md, mode);
       tally.add('QUICK_SCREENS.md', rows.length, bad.length);
-      for (const x of rows) console.log(`[QUICK] ${x.path} ${x.width} — ${x.problems.length ? `문제 ${x.problems.join(', ')}` : '문제 없음'} · ${x.info}`);
+      for (const x of rows) console.log(`[QUICK] ${x.path}${x.preset ? ` ${x.preset}` : ''} ${x.width} —${x.problems.length ? `문제 ${x.problems.join(', ')}` : '문제 없음'} · ${x.info}`);
       for (const n of notes) console.log(`[QUICK] ${n}`);
     }
 

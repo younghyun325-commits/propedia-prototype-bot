@@ -2623,3 +2623,8 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 **A04-2 완료**: 정렬(sort.ts — ✓ 많은 순 → ✗ 적은 순 → 보조 → 이름, 통근 자료가 없으면 가격 여유로 자동), 완화 제안(relax.ts — 0~2곳일 때만, 돈 조건 안 풂), 색(color.ts toFitColor), 실행 함수(run.ts listupRun),
 돈 입력 src/lib/listupMoney.ts(확인된 돈 칸 → deriveMaxPriceBand), 읽기 도우미 scripts/listup/loadData.ts·src/app/listup/loadListupData.ts(화면 연결 없음), 프리셋 8개(scripts/listup/presets.ts) →
 `npm run review:listup` → docs/review/LISTUP_PRESETS.md + tests/listup/expected/*.json(human_checked null, 관문 H-68), verify 마지막 단계 `review:listup --check`. 강남구 전체 실행 약 6.6ms.
+
+**2026-12-01 · A05(진행 중 — 3묶음, 끊기면 "A05를 이어서, 마지막 커밋 다음 묶음부터")** — 리스트 화면. 시작 = 889823f5(테스트 524파일(1 건너뜀) · 4,248+1, `/` 100.0KB, verify 226.7초(부하 2.0코어), bundleVersion 5f0d09e33318, 저장 v17).
+**A05-0 완료**(다음은 A05-1): 엔진 가격 묶음 `priceGroup`(D296 — known_fit · unknown_only · no_budget, 아는 평형 모두 초과 + 모르는 평형이면 `known_areas_over_budget`, 묶음 안에서만 정렬, `counts.knownFit·unknownOnly`, 완화 제안 `relaxBasis: 'known_fit'`),
+유형 탭 기본값 `src/app/listup/defaultTab.ts`(D297), `school_near` 이름 "배정 초등학교 가까움"(D298), 직거래 제외 유지(D299), D294 메모(P63-2d 승인 근거), 프리셋 기대 결과에 `price_groups`(남은 단지 집합·빠진 이유 그대로 — 순서만 묶음대로),
+화면 검사 `--preset N1c,N3c`(scripts/review/intakePreset.ts — 앱 store partialize로 저장 글, 모르는 이름 거부, `/list`는 `data-testid="list-ready"`까지 기다림). **편집 규칙 위반 1건**: src/engine/listup/types.ts를 Python으로 고침(내용은 의도대로, 이후 편집 도구만).

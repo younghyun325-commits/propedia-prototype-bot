@@ -7,7 +7,7 @@ import type { ListupItem, SecondaryKey } from '../../src/engine/listup/types';
 import { dataOf, f, hub, money, profileOf, row, est, TODAY } from './helpers';
 
 const it0 = (id: string, met: number, unmet: number, unknown = 0, name = id): ListupItem => ({
-  cx_id: id, url_id: id, name, bjd: '', dong_name: '', type: 'apt', fitAreas: [], priceBasis: null, conds: [], metCount: met, unmetCount: unmet, unknownCount: unknown, mustUnknown: [],
+  cx_id: id, url_id: id, name, bjd: '', dong_name: '', type: 'apt', fitAreas: [], priceBasis: null, conds: [], metCount: met, unmetCount: unmet, unknownCount: unknown, mustUnknown: [], priceGroup: 'no_budget',
 });
 const k = (x: Partial<SortKeys> = {}): SortKeys => ({ commuteMin: null, priceMargin: null, households: null, approved: null, ...x });
 

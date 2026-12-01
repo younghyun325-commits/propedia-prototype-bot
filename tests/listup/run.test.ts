@@ -17,7 +17,7 @@ const keysDeep = (v: unknown, out: string[] = []): string[] => {
 describe('A04 listupRun', () => {
   it('retired 단지는 넣지 않고 total에도 세지 않음', () => {
     const r = listupRun(profileOf({}), dataOf([row('a'), row('b', { retired: true })]), { today: TODAY });
-    expect(r.counts).toEqual({ total: 1, items: 1, excluded: 0 });
+    expect(r.counts).toEqual({ total: 1, items: 1, excluded: 0, knownFit: 0, unknownOnly: 0 });
     expect([...r.items, ...r.excluded].map((x) => x.cx_id)).toEqual(['a']);
   });
   it('usedProfile = 쓴 확인된 값 · ignoredProfile = 확인 전·빈 칸', () => {

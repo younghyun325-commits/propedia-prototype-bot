@@ -57,7 +57,7 @@ conditions:
     default_on: true
     note: 기존 '준신축' 칩(10년)과 같음 — 계획서 기본 15년 대신 기존 값. 기준일은 건물 나이 자료 기준일(as_of), 판정은 기존 judgeNewBuild.
   - id: school_near
-    label: 초등학교 가까움
+    label: 배정 초등학교 가까움
     fact: edu.school.dist_m
     test: lte
     threshold: 600
@@ -65,7 +65,7 @@ conditions:
     unit: m(직선)
     source_chip: null
     default_on: true
-    note: 통학구역 초등학교까지 직선거리. 기존 '초등학교 가까움' 칩(500m)은 가장 가까운 초등학교 거리라 뜻이 달라 계획서 값 600m를 씀(영현 님 확인).
+    note: 통학구역 학교까지 직선거리. 가장 가까운 학교 기준인 기존 '초등학교 가까움' 칩(500m)과 다름 — 그래서 이름을 '배정 초등학교 가까움'으로 나누고 계획서 값 600m를 유지(A05-0 D298).
   - id: academy
     label: 학원가
     fact: edu.academy.r1km

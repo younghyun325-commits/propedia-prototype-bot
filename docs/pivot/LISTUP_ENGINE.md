@@ -43,7 +43,7 @@ ListupResult  = { items, excluded, sortSpec, sortSentence, sortNote?, relax, rel
 | `station_near` | 역 가까움 | `summary.station.dist_m`(직선) | ≤ 500m | > 500m(2 km 밖 포함) | 값 없음 | 500m | `station_near` 500m(같음) | 켬 |
 | `large_complex` | 대단지 | `households` | ≥ 1,000 | < 1,000 | 세대수 없음 | 1,000세대 | `large_complex` 1,000(계획서 500 대신 기존 값) | 켬 |
 | `newish` | 새 아파트 | `approved_date`(없으면 연도) | 사용승인 + 10년 ≥ 건물 자료 기준일 | 그 밖 | 날짜·연도 없음 | 10년 | `semi_new_10y` 10년(계획서 15 대신 기존 값) | 켬 |
-| `school_near` | 초등학교 가까움 | `summary.school.dist_m`(통학구역 학교, 직선) | ≤ 600m | > 600m | 값 없음 | 600m | 없음 — 기존 '초등학교 가까움'(500m)은 가장 가까운 학교라 뜻이 다름(영현 님 확인) | 켬 |
+| `school_near` | 배정 초등학교 가까움(A05-0 D298) | `summary.school.dist_m`(통학구역 학교, 직선) | ≤ 600m | > 600m | 값 없음 | 600m | 없음 — 기존 '초등학교 가까움'(500m)은 가장 가까운 학교라 뜻이 다름(영현 님 확인) | 켬 |
 | `academy` | 학원가 | `summary.academy_r1km` | ≥ 100 | < 100 | 값 없음 | 100곳 | `academy` 100(같음) | 켬 |
 | `outside_land_permit` | 토지거래허가구역 밖 | 규제 판정(P55 `judgeTypeLens`) | 대상 아님 | 대상 | 모름 | — | `outside_land_permit` | 끔(켰을 때만) |
 | `redevelopment` | 정비사업 진행 중 | `summary.redevelopment` | notice | none | out·없음 | — | `in_redevelopment` | 끔(필수·켰을 때만) |
@@ -58,6 +58,19 @@ ListupResult  = { items, excluded, sortSpec, sortSentence, sortNote?, relax, rel
 3. 그 밖 `unknown`(빼지 않음, '가격 확인 불가 ?').
 
 견줄 값: 추정은 80% 상한(범위가 다 들어가야 여유), 실거래는 중앙값.
+
+### 3-1. 가격 묶음 `priceGroup`(A05-0, D296)
+
+| 값 | 조건 | 화면(A05 `/list`) |
+|---|---|---|
+| `known_fit` | 가격을 아는 평형대 중 **하나 이상**이 최대 매입가 구간 상한 이하 | 위쪽 "예산 안에서 맞는 단지" |
+| `unknown_only` | 가격을 아는 평형대가 **모두 상한 초과**이거나 **하나도 없고**, 가격을 모르는 평형대(또는 평형 자료 없음)만 남음 | 아래쪽 "가격 자료가 없는 단지"(접힘) |
+| `no_budget` | 확인된 돈 구간이 없음(가격 판정 안 함) | 묶음 나누지 않음 |
+
+- 아는 평형이 모두 초과 + 모르는 평형 있음 → `price_margin` 미충족(`note`·`priceNote: known_areas_over_budget`, 값 = 가장 싼 아는 평형의 기준 값), `unknownAreas`에 모르는 평형대. 빼지 않는다.
+- 정렬은 묶음 안에서만(`known_fit` → `unknown_only`), `counts.knownFit`·`counts.unknownOnly`.
+- 완화 제안 기준: `opts.relaxBasis`(`all` 기본 · `known_fit` — 돈 구간이 있으면 known_fit 수가 0~2곳일 때, 다시 센 수도 known_fit). 화면은 `known_fit`.
+- 화면 유형 탭(아파트·오피스텔)은 엔진이 아니라 화면 규칙(src/app/listup/defaultTab.ts, D297).
 
 ## 4. 하드 필터(D-1)
 

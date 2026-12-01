@@ -66,6 +66,20 @@ export function softJudge(cx: MasterRow, ctx: ListupContext, plan: PricePlan): {
     switch (id) {
       case 'price_margin': {
         const fid = price.basis ? (price.basis.kind === 'estimate' ? [`price.est.${price.area}.range80`] : price.basis.kind === 'trades' ? [`trade.${price.area}.sales_36m`] : []) : [];
+        // A05-0: 아는 평형은 모두 구간 상한 초과 + 남은 평형은 가격 자료 없음 → 미충족(가장 싼 아는 평형 값)
+        if (ctx.money && plan.group === 'unknown_only' && plan.knownOver.length) {
+          const known = plan.knownOver.map((a) => ({ a, b: plan.bases.get(a)!, v: priceValue(plan.bases.get(a)!) })).sort((x, y) => (x.v ?? 0) - (y.v ?? 0))[0]!;
+          out.push({
+            ...base,
+            state: 'unmet',
+            value: known.v,
+            threshold: t,
+            fact_ids: [known.b.kind === 'estimate' ? `price.est.${known.a}.range80` : `trade.${known.a}.sales_36m`],
+            area: known.a,
+            note: 'known_areas_over_budget',
+          });
+          break;
+        }
         if (!ctx.money || price.margin === null) {
           out.push({ ...base, state: 'unknown', value: null, threshold: t, fact_ids: fid, ...(price.area ? { area: price.area } : {}), note: !ctx.money ? 'no_money' : 'no_price' });
           break;

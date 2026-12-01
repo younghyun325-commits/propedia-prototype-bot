@@ -12,7 +12,7 @@ import { commuteFact } from '../facts/commute';
 import { josa } from '../../lib/josa';
 import { assetTypeOf, type ListupContext } from './context';
 import { priceBasis, priceValue } from './priceBasis';
-import type { CondResult, ExcludeReason, PriceBasis } from './types';
+import type { CondResult, ExcludeReason, PriceBasis, PriceGroup } from './types';
 
 /** 평형대 코드 → 전용면적 범위(㎡, 하한 포함·상한 미포함 — areaBand·officetelBand 경계) */
 export const BAND_RANGE: Readonly<Record<string, { min: number; max: number | null }>> = {
@@ -47,6 +47,12 @@ export interface PricePlan {
   bases: Map<string, PriceBasis>;
   noArea: { areas: number[] } | null;
   priceFail: { detail: string; fact_ids: string[] } | null;
+  /** A05-0 가격 묶음(돈 구간이 없으면 no_budget) */
+  group: PriceGroup;
+  /** 가격을 아는데 구간 상한을 넘는 평형대 */
+  knownOver: string[];
+  /** 가격을 모르는 대상 평형대 */
+  unknownAreas: string[];
 }
 
 export function pricePlan(cx: MasterRow, ctx: ListupContext): PricePlan {
@@ -62,8 +68,11 @@ export function pricePlan(cx: MasterRow, ctx: ListupContext): PricePlan {
   let fitAreas = targetAreas;
   let priceFail: PricePlan['priceFail'] = null;
   const m = ctx.money;
+  const unknownAreas = targetAreas.filter((a) => bases.get(a)!.kind === 'unknown');
+  let knownOver: string[] = [];
   if (m && targetAreas.length) {
     const over = (b: PriceBasis) => (b.kind === 'estimate' ? b.low80 > m.highMan : b.kind === 'trades' ? b.median > m.highMan : false);
+    knownOver = targetAreas.filter((a) => over(bases.get(a)!));
     fitAreas = targetAreas.filter((a) => !over(bases.get(a)!));
     if (!fitAreas.length) {
       const parts = targetAreas.map((a) => {
@@ -76,7 +85,8 @@ export function pricePlan(cx: MasterRow, ctx: ListupContext): PricePlan {
       };
     }
   }
-  return { targetAreas, fitAreas, bases, noArea, priceFail };
+  const group: PriceGroup = !m ? 'no_budget' : fitAreas.some((a) => bases.get(a)!.kind !== 'unknown') ? 'known_fit' : 'unknown_only';
+  return { targetAreas, fitAreas, bases, noArea, priceFail, group, knownOver, unknownAreas };
 }
 
 const TYPE_NAME = { apartment: '아파트', officetel: '오피스텔' } as const;

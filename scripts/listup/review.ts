@@ -23,11 +23,23 @@ export interface ExpectedFile {
   items: string[];
   /** "단지 id 이유코드,이유코드" */
   excluded: string[];
+  /** A05-0 가격 묶음별 개수(아파트·오피스텔 따로) */
+  price_groups: Record<string, { apt: number; officetel: number }>;
+}
+
+export function priceGroupCounts(r: ListupResult): ExpectedFile['price_groups'] {
+  const out: ExpectedFile['price_groups'] = {};
+  for (const x of r.items) {
+    const g = (out[x.priceGroup] ??= { apt: 0, officetel: 0 });
+    g[x.type === 'apt' ? 'apt' : 'officetel'] += 1;
+  }
+  return out;
 }
 
 export const expectedOf = (preset: string, r: ListupResult, humanChecked: string | null): ExpectedFile => ({
   human_checked: humanChecked,
   preset,
+  price_groups: priceGroupCounts(r),
   items: r.items.map((x) => x.cx_id),
   excluded: r.excluded.map((x) => `${x.cx_id} ${x.reasons.map((y) => y.code).join(',')}`).sort(),
 });
@@ -63,10 +75,13 @@ export function reviewDoc(runs: ReturnType<typeof runPresets>, data: ListupData)
     const reasonCount = new Map<string, number>();
     for (const x of r.excluded) for (const y of x.reasons) reasonCount.set(y.code, (reasonCount.get(y.code) ?? 0) + 1);
     L.push(`- **남은 단지 ${r.counts.items}곳 / 빠진 단지 ${r.counts.excluded}곳**(전체 ${r.counts.total}) — 빠진 이유(겹쳐 셈): ${[...reasonCount].map(([k, v]) => `${k} ${v}`).join(' · ') || '없음'}`);
+    const pg = priceGroupCounts(r);
+    const PG_NAME: Record<string, string> = { known_fit: '예산 안에서 맞는 단지', unknown_only: '가격 자료가 없는 단지', no_budget: '돈 구간 없음(묶음 안 나눔)' };
+    L.push(`- 가격 묶음(A05-0): ${Object.entries(pg).map(([k, v]) => `${PG_NAME[k] ?? k} 아파트 ${v.apt} · 오피스텔 ${v.officetel}`).join(' / ') || '없음'}`);
     L.push('', '| # | 단지 | 법정동 | 맞는 평형대 | 가격 기준 | ✓/✗/? | ✓ 조건 | ✗ 조건 | 색 |', '|---:|---|---|---|---|---|---|---|---|');
     r.items.slice(0, 15).forEach((x, i) =>
       L.push(
-        `| ${i + 1} | ${x.name}${x.gradeCap ? `(등급 상한 ${x.gradeCap})` : ''} | ${x.dong_name} | ${x.fitAreas.join('·') || '-'} | ${basisText(x.priceBasis)}${x.priceNote ? ' 여유 없음' : ''} | ${x.metCount}/${x.unmetCount}/${x.unknownCount} | ${x.conds.filter((c) => c.state === 'met').map((c) => label(c.id)).join('·') || '-'} | ${x.conds.filter((c) => c.state === 'unmet').map((c) => label(c.id)).join('·') || '-'} | ${toFitColor(x, m)} |`,
+        `| ${i + 1} | ${x.name}${x.gradeCap ? `(등급 상한 ${x.gradeCap})` : ''} | ${x.dong_name} | ${x.fitAreas.join('·') || '-'} | ${basisText(x.priceBasis)}${x.priceNote === 'range_overlap' ? ' 여유 없음' : x.priceNote === 'known_areas_over_budget' ? ' 아는 평형 예산 초과' : ''} | ${x.metCount}/${x.unmetCount}/${x.unknownCount} | ${x.conds.filter((c) => c.state === 'met').map((c) => label(c.id)).join('·') || '-'} | ${x.conds.filter((c) => c.state === 'unmet').map((c) => label(c.id)).join('·') || '-'} | ${toFitColor(x, m)} |`,
       ),
     );
     L.push('', '빠진 단지 중 세대수 많은 10곳:', '', '| 단지 | 세대수 | 이유 |', '|---|---:|---|');
@@ -91,6 +106,7 @@ function main(): number {
       if (!cur) problems.push(`${preset.id}: 기대 결과 파일이 없어요`);
       else if (JSON.stringify(cur.items) !== JSON.stringify(next.items)) problems.push(`${preset.id}: 남은 단지(순서 포함)가 기대 결과와 달라요`);
       else if (JSON.stringify(cur.excluded) !== JSON.stringify(next.excluded)) problems.push(`${preset.id}: 빠진 단지·이유가 기대 결과와 달라요`);
+      else if (JSON.stringify(cur.price_groups) !== JSON.stringify(next.price_groups)) problems.push(`${preset.id}: 가격 묶음 개수가 기대 결과와 달라요`);
     } else {
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(file, expectedText(next));
