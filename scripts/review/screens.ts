@@ -10,7 +10,7 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
+import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { intakePersistedJson, parsePresetArg } from './intakePreset';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -7484,7 +7484,7 @@ async function main(): Promise<void> {
         { path: '/import', name: 'import', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"]' },
-        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-id"]' },
+        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"]' },
         { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"]' },
@@ -7649,6 +7649,131 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'LIST_A05.md'), md, mode);
       tally.add('LIST_A05.md', rows.length, bad.length);
       for (const r of rows) console.log(`[A05] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+
+    // A07 `/complex` 단지 상세: 표본 4곳(COMPLEX_SAMPLE_ROUTES) × 프리셋 N1c~N4c × (맨 위·가격·살 수 있나·지도 섹션) × 360·390·1280 + 조건 0개.
+    // 준비 표시(complex-page·그 섹션)·가로 넘침·하단 탭 44px·쓰면 안 되는 말(도보·걸어서·년 차·점수·순위·추천·NaN·undefined·대표자) + 요약이 보일 때까지 시간(기록만).
+    // → docs/review/COMPLEX_A07.md · 대표 캡처 docs/screens/a07/
+    if (runs('a07') && DASHBOARD) {
+      type Row = { scene: string; width: number; problems: string[]; info: string; shot: string | null; ms: number };
+      const rows: Row[] = [];
+      const WIDTHS: [number, number, boolean][] = [
+        [360, 780, true],
+        [390, 844, true],
+        [1280, 900, false],
+      ];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      const SECTIONS = ['top', 'price', 'afford', 'location'] as const;
+      const nameOf = (r: string) => r.replace('/complex/', '');
+      // 대표 캡처(지시 I-4): 은마 N2c(빠짐) 390·1280 · 강남자곡 N2c 가격·살 수 있나 390·1280 · 가격 없는 단지 N1c 390 · 오피스텔 N3c 390 · 지도 390 · 조건 0개 390
+      const SHOTS = new Set([
+        'N2c-kapt-A13583507-top-390',
+        'N2c-kapt-A13583507-top-1280',
+        'N2c-kapt-A10027985-price-390',
+        'N2c-kapt-A10027985-price-1280',
+        'N2c-kapt-A10027985-afford-390',
+        'N2c-kapt-A10027985-afford-1280',
+        'N1c-aptseq-11680-4795-top-390',
+        'N3c-OF-1168010100-69ae6031-top-390',
+        'N2c-kapt-A13583507-location-390',
+        'none-kapt-A13583507-top-390',
+      ]);
+      type Scene = { name: string; preset: string | null; route: string; sec: (typeof SECTIONS)[number] };
+      const scenes: Scene[] = [];
+      for (const p of ['N1c', 'N2c', 'N3c', 'N4c'])
+        for (const r of COMPLEX_SAMPLE_ROUTES) for (const sec of SECTIONS) scenes.push({ name: `${p}-${nameOf(r)}-${sec}`, preset: p, route: r, sec });
+      scenes.push({ name: `none-${nameOf(COMPLEX_SAMPLE_ROUTES[0])}-top`, preset: null, route: COMPLEX_SAMPLE_ROUTES[0], sec: 'top' });
+      const MEASURE = (mobile: boolean) => `(() => {
+        const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+        const out = [];
+        for (const e of document.querySelectorAll('body *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.right > iw + 1 || r.left < -1) out.push((e.getAttribute('data-testid') || e.tagName.toLowerCase()) + ' ' + Math.round(Math.max(r.right - iw, -r.left)) + 'px');
+        }
+        const tabs = [...document.querySelectorAll('[data-testid="home-tabs"] a')].map((a) => Math.round(a.getBoundingClientRect().height));
+        const main = document.querySelector('[data-testid="complex-page"]');
+        const c = main ? main.cloneNode(true) : null;
+        if (c) for (const n of c.querySelectorAll('[data-role="name"]')) n.remove();
+        // 글 조각을 띄어 이어 붙인다(textContent는 "…11-16" + 다음 제목 "위치"를 "16위치"로 붙여 '16위'로 잘못 잡았다)
+        const parts = [];
+        if (c) { const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); while (tw.nextNode()) parts.push(tw.currentNode.nodeValue); }
+        const text = parts.join(' ');
+        return { iw, sw, out: out.slice(0, 3), tabs, map: !!document.querySelector('[data-testid="mini-map"] canvas'), bad: (text.match(/도보|걸어서|년 차|분 거리|점수|순위|\\d+위|추천|NaN|undefined|대표 /g) ?? []).slice(0, 3) };
+      })()`;
+      for (const [w, h, mobile] of WIDTHS)
+        for (const sc of scenes) {
+          if (sc.preset === null && w !== 390) continue;
+          await step(`A07 ${sc.name} ${w}`, async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            const stored = sc.preset ? intakePersistedJson(sc.preset) : persistedJson('baseline');
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))}); return true; })()`,
+            );
+            const q = sc.sec === 'top' ? '' : `?section=${sc.sec}`;
+            const t0 = Date.now();
+            await s('Page.navigate', { url: `${origin}${sc.route}${q}` });
+            while (!(await has('[data-testid="complex-sec-summary"]')) && Date.now() - t0 < 30_000) await sleep(100);
+            const ms = Date.now() - t0;
+            const secSel = sc.sec === 'top' ? '[data-testid="complex-sec-summary"]' : `[data-testid="complex-sec-${sc.sec}"]`;
+            while (!(await has(secSel)) && Date.now() - t0 < 30_000) await sleep(250);
+            const ready = await has(secSel);
+            await evalJs(`document.querySelector('[data-testid="recovery-notice"] button')?.click(); true`);
+            if (sc.sec !== 'top') await evalJs(`document.querySelector(${JSON.stringify(secSel)})?.scrollIntoView({ block: 'start' }); true`);
+            if (sc.sec === 'location') {
+              const t2 = Date.now();
+              while (!(await has('[data-testid="mini-map"] canvas')) && Date.now() - t2 < 15_000) await sleep(250);
+            }
+            await sleep(600);
+            const m = await evalJs<{ iw: number; sw: number; out: string[]; tabs: number[]; map: boolean; bad: string[] }>(MEASURE(mobile));
+            const problems: string[] = [];
+            if (!ready) problems.push(`준비 표시 없음(${secSel})`);
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px(${m.out.join(', ') || '요소 못 찾음'})`);
+            if (m.tabs.some((t) => t < 44)) problems.push(`하단 탭 높이 44px 미만(${m.tabs.join('·')})`);
+            if (m.bad.length) problems.push(`쓰면 안 되는 말·값(${m.bad.join(', ')})`);
+            if (sc.sec === 'location' && sc.route.includes('kapt-A13583507') && !m.map) problems.push('미니 지도가 안 그려짐');
+            const key = `${sc.name}-${w}`;
+            let shot: string | null = null;
+            if (SHOTS.has(key)) {
+              shot = shotPathFor(ROOT, `a07/${key}.png`, capture);
+              if (shot) {
+                const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
+                fs.mkdirSync(path.dirname(shot), { recursive: true });
+                fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+              }
+            }
+            rows.push({ scene: sc.name, width: w, problems, ms, info: `문서 폭 ${m.sw}/${m.iw}px${sc.sec === 'location' ? ` · 지도 ${m.map ? '그려짐' : '없음'}` : ''}`, shot: shot ? path.relative(ROOT, shot).split(path.sep).join('/') : null });
+          });
+        }
+      const bad = rows.filter((r) => r.problems.length);
+      const perf = COMPLEX_SAMPLE_ROUTES.map((r) => {
+        const xs = rows.filter((x) => x.scene.startsWith('N2c-') && x.scene.includes(nameOf(r)) && x.scene.endsWith('-top')).map((x) => x.ms);
+        return `| ${nameOf(r)} | ${xs.join(' · ')} |`;
+      });
+      const md = [
+        '# A07 `/complex` 단지 상세 — 표본 4곳 × 프리셋 장면',
+        '',
+        '`npm run build:review && REVIEW_ONLY=a07 npm run review:screens`(전체 검사에 포함). 표본 = scripts/review/quickRoutes COMPLEX_SAMPLE_ROUTES, 프리셋 N1c~N4c(모든 칸 확인됨 판) + 조건 0개(390).',
+        '섹션 = 맨 위·가격(`?section=price`)·살 수 있나·지도(위치 섹션 — 은마는 지도 그림까지). 검사: 준비 표시·가로 넘침·하단 탭 44px·쓰면 안 되는 말(이름 제외).',
+        '',
+        '| 장면 | 폭 | 결과 | 잰 값 | 캡처 |',
+        '|---|---|---|---|---|',
+        ...rows.map((r) => `| ${r.scene} | ${r.width} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} | ${r.info} | ${r.shot ?? ''} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+        '## 성능(기록만) — N2c, 주소를 연 뒤 요약 섹션이 보일 때까지 ms(360 · 390 · 1280)',
+        '',
+        '| 표본 | ms |',
+        '|---|---|',
+        ...perf,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'COMPLEX_A07.md'), md, mode);
+      tally.add('COMPLEX_A07.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[A07] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info} · ${r.ms}ms`);
     }
 
     if (runs('p632b') && DASHBOARD) {

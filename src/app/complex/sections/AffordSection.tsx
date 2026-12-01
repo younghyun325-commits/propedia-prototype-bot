@@ -78,11 +78,12 @@ export default function AffordSection({
         <table className="w-full min-w-[480px] text-sm" data-testid="afford-table">
           <thead>
             <tr className="text-left text-ink-sub">
+              {/* 좁은 화면에서도 비교 결과가 먼저 보이게: 평형대 → 비교 → 필요한 내 돈 → 대출 → 가격 기준 */}
               <th scope="col">{C.affordCols.area}</th>
-              <th scope="col">{C.affordCols.basis}</th>
-              <th scope="col">{C.affordCols.loan}</th>
-              <th scope="col">{C.affordCols.need}</th>
               <th scope="col">{C.affordCols.vs}</th>
+              <th scope="col">{C.affordCols.need}</th>
+              <th scope="col">{C.affordCols.loan}</th>
+              <th scope="col">{C.affordCols.basis}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,12 +98,12 @@ export default function AffordSection({
                   </td>
                 ) : (
                   <>
-                    <td>{r.kind === 'estimate' ? C.basisEst(formatEokApprox(r.basisMan)) : C.basisTrades(formatEokApprox(r.basisMan))}</td>
-                    <td data-testid="afford-loan">{range(r.loan.low, r.loan.high, money)}</td>
-                    <td data-testid="afford-need">{range(r.need.low, r.need.high, formatEokApprox)}</td>
                     <td data-testid="afford-verdict" data-verdict={r.verdict.kind}>
                       {r.verdict.kind === 'fit' ? C.affordFit : r.verdict.kind === 'short' ? C.affordShort(formatEokApprox(r.verdict.gapMan).replace(/^약 /, '')) : C.affordMixed}
                     </td>
+                    <td data-testid="afford-need">{range(r.need.low, r.need.high, formatEokApprox)}</td>
+                    <td data-testid="afford-loan">{range(r.loan.low, r.loan.high, money)}</td>
+                    <td>{r.kind === 'estimate' ? C.basisEst(formatEokApprox(r.basisMan)) : C.basisTrades(formatEokApprox(r.basisMan))}</td>
                   </>
                 )}
               </tr>

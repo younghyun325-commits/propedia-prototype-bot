@@ -51,7 +51,13 @@ describe('A07-1 PriceSection', () => {
   it('실거래: 그림 ↔ 표로 보기(같은 자료), 최근 5건', async () => {
     const sales = [['2026-10-31', 350000], ['2026-10-20', 343000], ['2026-09-02', 340000], ['2026-08-01', 335000], ['2026-07-01', 330000], ['2026-06-01', 320000]];
     draw({ facts: [fact('trade.30.sales_36m', sales), fact('trade.30.recent.1', { contract_date: '2026-10-31', area_m2: 84.43, floor: 14, price_man: 350000 })] });
-    expect(await screen.findByTestId('price-chart')).toBeTruthy();
+    const wrap = await screen.findByTestId('price-chart');
+    // A07-3 지도 밖(상세)에서도 중앙선이 그려짐: 차트를 감싼 곳에 지도 화면 색 변수를 두고(차트 부품은 그대로), 중앙선 path가 하나 있음
+    expect(wrap.style.getPropertyValue('--color-ink')).not.toBe('');
+    expect(wrap.style.getPropertyValue('--color-ink-muted')).not.toBe('');
+    expect(wrap.style.getPropertyValue('--color-layer-apartment')).not.toBe('');
+    await waitFor(() => expect(wrap.querySelectorAll('[data-testid="median-line"]')).toHaveLength(1));
+    expect(wrap.querySelector('[data-testid="median-line"]')!.getAttribute('stroke')).toBe('var(--color-ink)');
     fireEvent.click(screen.getByTestId('price-table-toggle'));
     const t = await screen.findByTestId('price-month-table');
     expect(t.querySelectorAll('tbody tr')).toHaveLength(5);

@@ -146,7 +146,8 @@ export default function PriceSection({
             </table>
           </div>
         ) : (
-          <div className="overflow-x-auto" data-testid="price-chart">
+          // 기존 차트 부품은 지도 화면 CSS 변수(features/map/map.css .map-scope)로 색을 칠한다 — 부품은 고치지 않고 같은 값을 여기서만 둔다
+          <div className="overflow-x-auto" data-testid="price-chart" style={{ ['--color-layer-apartment' as string]: '#e0567a', ['--color-ink' as string]: '#1f2328', ['--color-ink-muted' as string]: '#5b6270' }}>
             <Suspense fallback={<div className="h-56 rounded bg-surface" aria-busy="true" />}>
               <AptChart data={chart} />
             </Suspense>

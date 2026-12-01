@@ -53,11 +53,17 @@ describe('A07-1 살 수 있나 = computeListupMoney · fundsNeeded 직접 호출
                 const s = edgeSections(sections, edge.input, homes);
                 const f = computeFunding({ ...s, mortgage: { ...s.mortgage, priceMan: price } }, ctx);
                 if (!f.plan || isPending(f.plan)) throw new Error('plan');
-                loan = f.plan.value.totalMan;
+                loan = f.plan.value.mortgageMan + f.plan.value.creditMan;
+                // 대출은 자기자본을 더한 마련 가능 합계(totalMan)가 아니다
+                expect(loan).toBe(f.plan.value.totalMan - f.plan.value.equityMan);
               }
               direct.push(fundsNeeded({ price, acqCostRate: acq, depositReceived: 0, extraLoanMan: loan }).value.fundsNeeded);
             }
           expect(row0.points.map((p) => p.needMan)).toEqual(direct);
+          // 대출은 매입가보다 클 수 없다(LTV·가격 구간 한도 + 신용) — 예전 실수(마련 가능 합계를 대출로 씀) 재발 막기
+          for (const p of row0.points) expect(p.loanMan).toBeLessThan(p.priceMan);
+          // 대출 < 매입가라 필요한 내 돈은 늘 0보다 크다(0은 현금이 가격보다 많을 때만 나올 수 있는데, 필요한 내 돈 식은 현금을 빼지 않는다)
+          for (const p of row0.points) expect(p.needMan).toBeGreaterThan(0);
           expect(row0.need).toEqual({ low: Math.min(...direct), high: Math.max(...direct) });
           expect(row0.own).toEqual({ low: band.low.input.cashMan + band.low.input.sellMan, high: band.high.input.cashMan + band.high.input.sellMan });
         }
@@ -74,6 +80,17 @@ describe('A07-1 살 수 있나 화면', () => {
     expect(screen.getByTestId('afford-lead').textContent).toContain(C.affordLead);
     expect(screen.getByTestId('afford-lead').querySelector('[data-rule-mark="unverified"]')).toBeTruthy();
     expect(screen.getAllByTestId('afford-row').length).toBeGreaterThan(0);
+  });
+  it('A07-3 열 순서: 좁은 화면에서 비교 결과가 띠 바로 옆(평형대 → 비교 → 필요한 내 돈 → 대출 → 가격 기준)', async () => {
+    seed('N2c');
+    openList(`/complex/${SAMPLE.jagok}`);
+    const t = await screen.findByTestId('afford-table', {}, { timeout: 20_000 });
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent);
+    expect(heads).toEqual([C.affordCols.area, C.affordCols.vs, C.affordCols.need, C.affordCols.loan, C.affordCols.basis]);
+    // 줄 첫 칸은 평형대 th, 그다음 td가 비교 결과
+    const known = screen.getAllByTestId('afford-row').filter((r) => r.querySelectorAll('td').length === 4);
+    expect(known.length).toBeGreaterThan(0);
+    for (const r of known) expect(r.querySelector('td')!.getAttribute('data-testid')).toBe('afford-verdict');
   });
   it('현금 구간이 확인되지 않았으면 표 대신 "확인하기"', async () => {
     seed('N2c', (p) => ({ ...p, fields: { ...p.fields, cash_band: p.fields.cash_band ? { ...p.fields.cash_band, confirmed: false } : undefined } }));

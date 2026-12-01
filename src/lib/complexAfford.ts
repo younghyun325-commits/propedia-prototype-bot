@@ -58,7 +58,8 @@ export function affordPoint(base: AnalysisSections, edge: MaxPriceEdge, homes: I
     // 매입가 자리만 이 평형대 가격으로(edgeSections가 지역·주택 수·현금·소득을 이미 채움)
     const m = computeFunding({ ...s, mortgage: { ...s.mortgage, priceMan } }, ctx);
     if (!m.plan || isPending(m.plan)) return null;
-    loanMan = m.plan.value.totalMan;
+    // 대출 = 주담대 + 신용대출(totalMan은 자기자본까지 더한 '마련 가능 합계'라 쓰지 않는다 — A07 전체 검사에서 찾음)
+    loanMan = m.plan.value.mortgageMan + m.plan.value.creditMan;
     monthlyMan = m.plan.value.mortgageMonthlyMan;
   }
   const needMan = fundsNeeded({ price: priceMan, acqCostRate: acq, depositReceived: 0, extraLoanMan: loanMan }).value.fundsNeeded;
