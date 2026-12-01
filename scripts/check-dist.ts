@@ -88,6 +88,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'data-status.json', why: '데이터 현황(개발 전용)' },
   // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(components/conditions/ConditionOverlays)
   { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
+  // A09a-2 확인 요청 "보낼 값 보기" 접힘은 개발 모드에서만(import.meta.env.DEV)
+  { needle: 'check-dev-payload', why: 'A09a-2 보낼 값 보기(개발 모드 전용)' },
   { needle: '__propediaAutoLayers', why: 'P48 화면 검사용 자동 레이어 상태 읽기(build:review 전용)' },
   { needle: '__propediaWms', why: 'P51 화면 검사용 WMS 실패 셈 읽기(build:review 전용)' },
   { needle: 'review-placeholder', why: 'P51 화면 검사용 WMS 자리표 키(build:review 전용)' },
@@ -428,6 +430,8 @@ export const SCREEN_BUDGETS = {
     withLazy: 585 as number | null,
     lazy: ['src/app/listup/explainRun.ts', 'src/app/complex/LowerSections.tsx', 'src/features/map/inspector/AptChart.tsx', 'src/app/complex/MiniMap.tsx'],
   },
+  // A09a-2(D329): 첫 측정 자기 몫 35.2 · 전체 107.0KB + 15%(올림). 지연 묶음 없음(합친 크기는 기록만)
+  'check/new': { page: 'src/app/check/CheckNewPage.tsx', own: 41, total: 124, withLazy: null as number | null, lazy: [] as string[] },
 } as const;
 
 export interface ScreenSize {
@@ -584,6 +588,14 @@ function main() {
     const mapMods = entryForbiddenModules(chunks);
     if (mapMods.length) {
       console.error(`실패: '/' 첫 화면 묶음에 지도 모듈이 있어요: ${mapMods.slice(0, 5).join(', ')}${mapMods.length > 5 ? ' …' : ''}`);
+      process.exit(1);
+    }
+    // A09a-2 K: 확인 요청 화면(`/check/new`)·확인 요청 엔진은 그 화면 묶음에만(첫 화면에 없어야 함)
+    const checkMods = entryChunks(chunks)
+      .flatMap((c) => c.modules)
+      .filter((m) => m.startsWith('src/app/check/') || m.startsWith('src/engine/check/') || m.startsWith('src/engine/brokers/'));
+    if (checkMods.length) {
+      console.error(`실패: '/' 첫 화면 묶음에 확인 요청 묶음이 있어요: ${checkMods.slice(0, 5).join(', ')}`);
       process.exit(1);
     }
     const proGz = proFirstChunks(chunks).reduce((n, c) => {

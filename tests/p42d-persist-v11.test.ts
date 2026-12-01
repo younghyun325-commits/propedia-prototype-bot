@@ -14,7 +14,7 @@ const NOW = '2026-11-22T00:00:00.000Z';
 const f = (o: Partial<ConditionField>): ConditionField => ({ value: 'live', source: 'llm', locked: false, confirmed: false, updatedAt: NOW, ...o });
 
 describe('P42d persist v11', () => {
-  it('버전 18(A05-2 — v11 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
+  it('버전 19(A09a-2 — v11 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(19));
   it('v10 → v11: why 없는 옛 값은 그대로, 형식이 틀린 why만 지운다', () => {
     const p = {
       fields: {

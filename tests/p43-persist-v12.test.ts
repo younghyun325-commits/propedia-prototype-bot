@@ -10,7 +10,7 @@ import { salvageState } from '../src/store/recovery';
 const FAV = { key: 'complex:kapt:A1', kind: 'complex', id: 'kapt:A1', bjd_code: '1168010600', area_band: '30', added_at: '2026-11-20T01:02:03.000Z', memo: '메모', order: 0 };
 
 describe('P43 persist v12', () => {
-  it('버전 18(A05-2 — v12 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
+  it('버전 19(A09a-2 — v12 내용은 그대로)', () => expect(ANALYSIS_STORE_VERSION).toBe(19));
   it('v11 → v12: 관심 단지(담은 시각·메모·평형대 포함)·연락 준비·조건 프로필 그대로, interestAsked 빈 값', () => {
     const v11 = {
       ...emptySections(),

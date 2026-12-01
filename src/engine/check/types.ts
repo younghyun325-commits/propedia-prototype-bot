@@ -2,8 +2,8 @@
  * A09a-1 확인 요청(서버 없이, 기기 안에서 끝나는 부분) — 공용 타입. 문구 묶음은 src/data/check/checkTexts.json(`npm run build:check-texts`, yaml 3개에서).
  * 서버(A08 뒤)가 같은 함수·같은 스키마로 다시 계산하려고 순수 함수만 둔다(React·fetch·Date 없음).
  */
-export const QUESTION_IDS = ['listing_exists', 'asking_price', 'floor', 'move_in_date', 'tenant', 'move_in_ready'] as const;
-export type QuestionId = (typeof QUESTION_IDS)[number];
+export { QUESTION_IDS, type QuestionId } from '../../domain/checkQuestionIds';
+import type { QuestionId } from '../../domain/checkQuestionIds';
 
 /** A11 결과 입력 폼 칸 이름(미리 정함) */
 export const RESULT_FIELDS = ['listing_count_band', 'asking_min', 'asking_max', 'floor_band', 'move_in_from', 'tenant_status'] as const;

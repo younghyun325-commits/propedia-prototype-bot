@@ -2674,4 +2674,9 @@ B-2(D320): 로드뷰 `https://map.kakao.com/link/roadview/위도,경도`(카카�
 **2026-12-01 · A09a-1(셋째 부분)** — 확인 요청 엔진(서버 없이, 순수 함수 — A08 뒤 서버가 같은 함수로 다시 계산). 문구 yaml 3개(check-questions·check-script·consent-texts) → `npm run build:check-texts` → src/data/check/checkTexts.json.
 물어볼 것 `engine/check/questions`(기본 4개·매물 유무 잠김·INF-04 — D322) · 말하기 스위치 `toggles`(S16 SPEAK_KEYS·DEFAULT_SPEAK 재사용, speakable — D323) · 사무소 `engine/brokers/selectForCheck`(brokersNear 그대로 + 단계 순, 최대 4곳, 대표자명 없음 — D324, 표본 4곳 모두 4곳) ·
 대본 `script`(callScript 감싸기, 사무소 이름은 글 밖, SHA-256 해시 — D325, N2c 은마 9861ade3…) · 보낼 값 `app/check/buildPayload` + `payloadSchema`(허용 목록 11칸, 만들기만 — D326) · 동의 문구 초안(D327)·관문 **H-70**.
-서버·DB 코드 없음, 네트워크 없음. 시험: 규칙 표(selectForCheck)·대본(프리셋 4 × 스위치 16 × 잠긴 것 억지로 켬)·보낼 값 허용 목록(64가지)·문구 JSON = yaml.
+서버·DB 코드 없음, 네트워크 없음. 시험: 규칙 표(selectForCheck)·대본(프리셋 4 × 스위치 16 × 잠긴 것 억지로 켬)·보낼 값 허용 목록(64가지)·문구 JSON = yaml. 커밋 5bdd8ee7(verify 241.4초 · 테스트 4,593).
+
+**2026-12-01 · A09a-2(넷째 부분, 이 지시문 끝)** — `/check/new` 5단계(보내기 전까지, D328): 단지·평형 → 물어볼 것 → 말할 것 → 대본(사무소 목록·전문·버전·확인 번호 8자리) → 동의(초안 띠·**보내기 비활성**·결제 준비 중·개발 모드에서만 보낼 값).
+store **v19** `checkDraft`(domain/checkDraft, 질문 id는 domain/checkQuestionIds — 첫 화면에 엔진 없음), 리스트·상세 띠 → `/check/new?step=1`. 크기 자기 몫 35.2 · 전체 107.0KB(상한 41·124 — D329), 첫 화면 101.2KB.
+네트워크 0(D330 — 단계 1~5 동안 fetch·XHR·sendBeacon·WebSocket 0, 들어올 때 받는 것은 `/data/` 정적 파일만). 화면 검사 빠른 모드에 `--cart a;b,c,…`(scripts/review/intakePreset `parseCartArg`) — `/check/new?step=1..5` × N1c·N2c × 담은 1·5곳 × 360·390·1280 60·0·0.
+버전 고정 시험 13개 파일 19로. **다음 세션 메모: A09a 끝. A08(서버) 시작 조건: H-62 승인, H-63 배포 환경, Supabase 프로젝트, 로그인 방식 결정. 그 전까지 서버 코드 금지.**

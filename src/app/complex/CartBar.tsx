@@ -48,7 +48,7 @@ export default function CartBar({ row, area }: { row: MasterRow; area: string | 
         >
           {inCart ? C.barAdded : C.barAdd}
         </button>
-        <Link to={APP_PATHS.checkNew} className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-border px-4 text-sm font-semibold" data-testid="complex-cart-request">
+        <Link to={`${APP_PATHS.checkNew}?step=1`} className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-border px-4 text-sm font-semibold" data-testid="complex-cart-request">
           {C.barRequest(cart.length, CHECK_CART_MAX)}
         </Link>
       </div>

@@ -83,13 +83,20 @@ describe('A01 E `/` 시작 화면 · 빈 라우트 8개 · 404', () => {
       expect(screen.queryByTestId('page-line')).toBeNull();
     });
   // A07에서 채운 `/complex/:cxId`(자료를 받아 그림) 내용은 tests/app/complex가 본다
-  for (const r of NEW_ROUTES.filter((x) => !FILLED_A02.includes(x.path) && !x.path.startsWith('/complex/')))
+  // A09a-2에서 채운 `/check/new`(확인 요청 5단계) 내용은 tests/app/check가 본다
+  for (const r of NEW_ROUTES.filter((x) => !FILLED_A02.includes(x.path) && !x.path.startsWith('/complex/') && x.path !== '/check/new'))
     it(`${r.path}: 제목 1개 + "준비 중이에요" + 처음으로`, () => {
       openAt(r.path);
       expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([r.title]);
       expect(screen.getByTestId('page-line').textContent).toBe(SHELL_COPY.comingSoon);
       expect(screen.getByTestId('back-home').getAttribute('href')).toBe('/');
     });
+  it('/check/new(A09a-2)는 새 셸 안에서 확인 요청을 연다(담은 단지 없음 → 안내, 제목 1개)', () => {
+    openAt('/check/new');
+    expect(screen.getByTestId('home-shell')).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId('check-empty-cart')).toBeTruthy();
+  });
   it('/complex/:cxId(A07)는 새 셸 안에서 단지 상세를 연다(받는 동안 안내 — 내용은 tests/app/complex)', () => {
     openAt(`/complex/${encodeURIComponent('aptseq:11680-123')}`);
     expect(screen.getByTestId('home-shell')).toBeTruthy();

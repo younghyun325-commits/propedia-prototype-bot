@@ -30,7 +30,7 @@ export default function CheckCart({ items }: { items: readonly ListupItem[] }) {
           <button ref={opener} type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 flex-1 items-center text-left text-sm font-medium underline" data-testid="cart-open">
             {C.cartBand(cart.length, CHECK_CART_MAX)}
           </button>
-          <Link to={APP_PATHS.checkNew} className="inline-flex min-h-11 shrink-0 items-center rounded-control bg-primary px-4 text-sm font-semibold text-white" data-testid="cart-request">
+          <Link to={`${APP_PATHS.checkNew}?step=1`} className="inline-flex min-h-11 shrink-0 items-center rounded-control bg-primary px-4 text-sm font-semibold text-white" data-testid="cart-request">
             {C.cartRequest}
           </Link>
         </div>

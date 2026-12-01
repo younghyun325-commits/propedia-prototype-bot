@@ -12,6 +12,7 @@ import { acceptAiField } from '../../src/domain/conditionEntry';
 import { toFormSchema } from '../../src/domain/conditionForm';
 import { fieldsToEntries } from '../../src/mcp/tools';
 import { sanitizeCheckCart } from '../../src/domain/checkCart';
+import { sanitizeCheckDraft } from '../../src/domain/checkDraft';
 import { LIST_QUERY_KEYS, listQueryString, parseListQuery } from '../../src/app/listup/listView';
 import { parseComplexQuery } from '../../src/app/complex/resolveComplex';
 
@@ -67,6 +68,13 @@ describe('A05-2 `/list` 확인 담기·주소 쿼리에 돈 없음', () => {
     const cart = sanitizeCheckCart([{ cx_id: 'kapt:A1', url_id: 'kapt-A1', name: '가', areas: ['30'], added_at: at, cash_band: 'c4', cashMan: 40000, budgetMan: 90000 }]);
     expect(Object.keys(cart[0]!).sort()).toEqual(['added_at', 'areas', 'cx_id', 'name', 'url_id']);
     for (const k of Object.keys(cart[0]!)) expect(k).not.toMatch(MONEY_LIKE);
+  });
+  it('A09a-2 확인 요청 임시 저장(checkDraft)은 단계·끈 질문·스위치(켤 수 있는 4개)·단지 id·시각만 — 돈 칸·잠긴 스위치는 정리에서 버린다', () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    const d = sanitizeCheckDraft({ reached: 2, off: ['floor'], toggles: { budget: true, income: true, assets: true }, cx_ids: ['kapt:A1'], updated_at: at, cash_band: 'c4', budgetMan: 90000, incomeMan: 8000 })!;
+    expect(Object.keys(d).sort()).toEqual(['cx_ids', 'off', 'reached', 'toggles', 'updated_at']);
+    for (const k of Object.keys(d)) expect(k).not.toMatch(MONEY_LIKE);
+    expect(Object.keys(d.toggles)).toEqual(['budget']);
   });
   it('리스트 주소 쿼리는 보기 설정 키뿐(돈·구간 키 없음), 쓸 때도 그 키만', () => {
     for (const k of LIST_QUERY_KEYS) expect(k).not.toMatch(MONEY_LIKE);

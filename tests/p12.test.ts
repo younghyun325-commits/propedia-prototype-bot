@@ -56,7 +56,7 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
   });
 
   // P13에서 v4(regions.mapBjd → map.bjd)로 올림. v3 → v4는 tests/p13.test.ts
-  it('버전은 18(A05-2 확인 담기)', () => expect(ANALYSIS_STORE_VERSION).toBe(18));
+  it('버전은 19(A09a-2 확인 요청 임시 저장)', () => expect(ANALYSIS_STORE_VERSION).toBe(19));
 
   it.each([
     ['apartment', ['apartment']],
@@ -144,6 +144,8 @@ describe('P12 A-1 store migrate(v2 → v3)', () => {
       profileHistory: [],
       // A05-2 v18: 확인 담기는 빈 목록
       checkCart: [],
+      // A09a-2 v19: 확인 요청 임시 저장은 없음
+      checkDraft: null,
     });
   });
 

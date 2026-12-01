@@ -11,7 +11,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
-import { intakePersistedJson, parsePresetArg } from './intakePreset';
+import { cartItemsFor, intakePersistedJson, parseCartArg, parsePresetArg } from './intakePreset';
+import type { CheckCartItem } from '../../src/domain/checkCart';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -434,6 +435,8 @@ async function main(): Promise<void> {
   // A05-0 B `--preset N1c,N3c`: 새 흐름 프리셋 프로필(모든 칸 확인됨 판 등)을 앱 저장 형식으로 넣고 연다(빠른 모드). 모르는 이름은 여기서 오류
   const quickPresets = parsePresetArg(process.argv);
   if (quickPresets) quick.active = true;
+  const quickCarts = parseCartArg(process.argv);
+  if (quickCarts && !quickPresets) throw new Error('--cart는 --preset과 함께 써요(확인된 조건이 있어야 확인 요청 화면이 열려요)');
   const mode = quick.active ? 'quick' : reviewMode(process.env.REVIEW_ONLY);
   // P33 A-2: 이전 실행이 남긴 미리보기 서버·Chrome·임시 프로필을 먼저 정리한다
   const left = cleanupLeftovers(ROOT);
@@ -7418,22 +7421,29 @@ async function main(): Promise<void> {
       const READY_ANY = '[data-testid="start-choice"], [data-testid="page-title"], [data-testid="map"][data-map-ready="1"], main h1';
       // 리스트는 카드나 빈 상태가 그려질 때까지(마스터를 받는 동안의 뼈대는 준비 아님)
       const READY_LIST = '[data-testid="list-ready"]';
+      // A09a-2 확인 요청: 단계 내용(사무소 선정까지 끝남) 또는 빈 상태 두 가지
+      const READY_CHECK = '[data-testid="check-ready"], [data-testid="check-empty-cart"], [data-testid="check-empty-profile"]';
       const presetList: (string | null)[] = quickPresets ?? [null];
+      // A09a-2 `--cart a;b,c,…`: 담은 단지 묶음마다(프리셋이 있을 때만 넣음 — 저장 글을 앱 함수로 만든다)
+      const cartSets: (CheckCartItem[] | null)[] = quickCarts
+        ? quickCarts.map((s) => cartItemsFor(s, JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-master.json'), 'utf8'))))
+        : [null];
       for (const preset of presetList)
+      for (const cartSet of cartSets)
       for (const w of quick.widths)
         for (const r of routes)
-          await step(`QUICK ${r} ${w}${preset ? ` ${preset}` : ''}`, async () => {
+          await step(`QUICK ${r} ${w}${preset ? ` ${preset}` : ''}${cartSet ? ` 담음${cartSet.length}` : ''}`, async () => {
             const mobile = w < 900;
             await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 844 : 900, deviceScaleFactor: 1, mobile });
             await settleTab();
-            const stored = preset ? intakePersistedJson(preset) : persistedJson('baseline');
+            const stored = preset ? intakePersistedJson(preset, cartSet ? { checkCart: cartSet } : {}) : persistedJson('baseline');
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
                 ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` +
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true, fitLegendCollapsed: true }))}); return true; })()`,
             );
             await s('Page.navigate', { url: `${origin}${r}` });
-            const readySel = r.startsWith('/list') ? READY_LIST : READY_ANY;
+            const readySel = r.startsWith('/list') ? READY_LIST : r.startsWith('/check/new') ? READY_CHECK : READY_ANY;
             const t1 = Date.now();
             while (!(await has(readySel)) && Date.now() - t1 < 30_000) await sleep(250);
             const ready = await has(readySel);
@@ -7445,13 +7455,13 @@ async function main(): Promise<void> {
             const problems: string[] = [];
             if (!ready) problems.push(`준비 표시 없음(${readySel})`);
             if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
-            const shot = shotPathFor(ROOT, `quick/${r.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'root'}${preset ? `-${preset}` : ''}-${w}.png`, capture);
+            const shot = shotPathFor(ROOT, `quick/${r.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'root'}${preset ? `-${preset}` : ''}${cartSet ? `-cart${cartSet.length}` : ''}-${w}.png`, capture);
             if (shot) {
               const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })) as { data: string };
               fs.mkdirSync(path.dirname(shot), { recursive: true });
               fs.writeFileSync(shot, Buffer.from(data, 'base64'));
             }
-            rows.push({ path: r, width: w, preset, problems, info: `문서 폭 ${m.sw}/${m.iw}px${firstCardMs !== null ? ` · 첫 카드 ${firstCardMs}ms(250ms 간격으로 잼)` : ''}` });
+            rows.push({ path: r, width: w, preset, problems, info: `${cartSet ? `담은 단지 ${cartSet.length}곳 · ` : ''}문서 폭 ${m.sw}/${m.iw}px${firstCardMs !== null ? ` · 첫 카드 ${firstCardMs}ms(250ms 간격으로 잼)` : ''}` });
           });
       const bad = rows.filter((x) => x.problems.length);
       const md = [

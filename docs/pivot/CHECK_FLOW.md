@@ -123,7 +123,13 @@ Propedia에서 집을 알아보시는 고객님 대신 연락드렸습니다. �
 
 소득·현금 원래 금액 칸은 없다(D276). `tests/privacy/payload-whitelist.test.ts`가 프리셋 4개 × 켤 수 있는 스위치 16조합 = 64가지를 본다.
 
-## 7. A08 뒤 서버에서 할 일
+## 7. 크기·화면 검사(A09a-2)
+
+- check:dist `SCREEN_BUDGETS['check/new']`: 자기 몫 35.2 / 41KB · 전체 107.0 / 124KB(D329). 첫 화면에 확인 요청 묶음 없음, 운영 빌드에 "보낼 값 보기" 없음.
+- 화면 검사 빠른 모드: `npm run review:screens:quick -- --routes "/check/new?step=1,…,/check/new?step=5" --preset N1c,N2c --cart "kapt-A13583507;kapt-A13583507,kapt-A10027985,aptseq-11680-4795,OF-1168010100-69ae6031,kapt-A10024131" --widths 360,390,1280`
+  — 60장면 · 문제 0(`--cart`는 `;`로 나눈 담은 단지 묶음마다, 앱 저장 함수로 넣음 — scripts/review/intakePreset `parseCartArg`). 캡처 docs/screens/quick/check_new_step_N-<프리셋>-cart<n>-<폭>.png(git 제외).
+
+## 8. A08 뒤 서버에서 할 일
 
 1. 같은 스키마(`CheckPayloadSchema`)로 받은 값을 다시 검사(모르는 칸·원값 거부).
 2. 같은 함수(`buildQuestions`·`buildCheckScript`·`scriptHash`)로 대본을 다시 만들어 받은 `script_hash`와 맞는지 확인(다르면 거부).

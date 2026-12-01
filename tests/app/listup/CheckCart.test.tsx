@@ -44,7 +44,7 @@ describe('A05-2 /list 확인 담기', () => {
     await waitFor(() => expect(check(0).getAttribute('aria-pressed')).toBe('true'));
     expect(check(0).textContent).toBe(`${C.checkedLabel} ✓`);
     expect(screen.getByTestId('cart-open').textContent).toBe('확인 담기 1/5');
-    expect(screen.getByTestId('cart-request').getAttribute('href')).toBe('/check/new');
+    expect(screen.getByTestId('cart-request').getAttribute('href')).toBe('/check/new?step=1');
     fireEvent.click(check(0));
     await waitFor(() => expect(screen.queryByTestId('cart-band')).toBeNull());
     for (let i = 0; i < 5; i++) {

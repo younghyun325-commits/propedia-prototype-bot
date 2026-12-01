@@ -7,6 +7,30 @@
 import { INTAKE_PRESETS } from '../../src/dev/presets';
 import { ANALYSIS_STORE_VERSION, useAnalysisStore } from '../../src/store/analysis';
 import type { IntakeField, IntakeFields, IntakeProfile } from '../../src/domain/intakeStored';
+import type { CheckCartItem } from '../../src/domain/checkCart';
+
+/**
+ * A09a-2 `--cart a,b;c,d,e,f,g` → 담은 단지 묶음 목록(`;`로 나눈 묶음마다 한 번씩 검사, 묶음 안은 단지 url_id, 최대 5곳). 없으면 null.
+ * 이름·평형은 단지 마스터에서(평형 = 추정이 있는 첫 평형대).
+ */
+export function parseCartArg(argv: readonly string[]): string[][] | null {
+  const i = argv.lastIndexOf('--cart');
+  if (i < 0) return null;
+  const v = argv[i + 1] ?? '';
+  const sets = v.split(';').map((s) => s.split(',').map((x) => x.trim()).filter(Boolean)).filter((s) => s.length);
+  if (!sets.length) throw new Error('--cart 뒤에 단지 url_id가 없어요(예: --cart kapt-A13583507;kapt-A13583507,kapt-A10027985)');
+  for (const s of sets) if (s.length > 5) throw new Error(`--cart 한 묶음은 최대 5곳이에요(${s.length}곳)`);
+  return sets;
+}
+
+export function cartItemsFor(urlIds: readonly string[], master: { complexes: { cx_id: string; url_id: string; name: string; summary: { est: Record<string, unknown> | null } }[] }): CheckCartItem[] {
+  return urlIds.map((u) => {
+    const row = master.complexes.find((r) => r.url_id === u);
+    if (!row) throw new Error(`--cart: 단지 마스터에 없는 url_id예요: ${u}`);
+    const band = Object.keys(row.summary.est ?? {})[0];
+    return { cx_id: row.cx_id, url_id: row.url_id, name: row.name, areas: band ? [band] : [], added_at: '2026-12-01T00:00:00.000Z' };
+  });
+}
 
 export const INTAKE_PRESET_IDS: readonly string[] = INTAKE_PRESETS.flatMap((p) => [p.id, `${p.id}c`]);
 
@@ -34,10 +58,11 @@ export function intakePresetProfile(id: string): { profile: IntakeProfile; secti
 }
 
 /** localStorage에 넣을 저장 글(앱 store의 partialize로 만든 값 + 지금 저장 버전) */
-export function intakePersistedJson(id: string): string {
+export function intakePersistedJson(id: string, extra: { checkCart?: CheckCartItem[] } = {}): string {
   const { profile, sections } = intakePresetProfile(id);
   const st = useAnalysisStore.getState();
-  const next = { ...st, ...sections, profile, profileHistory: [], analysisId: `review-${id}`, updatedAt: Date.parse('2026-12-01T00:00:00.000Z'), recent: [], conditionProfile: null };
+  // A09a-2 `--cart`: 확인 담기 상태(담은 단지)도 같은 저장 글에(확인 요청 화면 검사). 임시 저장은 비움
+  const next = { ...st, ...sections, profile, profileHistory: [], analysisId: `review-${id}`, updatedAt: Date.parse('2026-12-01T00:00:00.000Z'), recent: [], conditionProfile: null, checkCart: extra.checkCart ?? [], checkDraft: null };
   const partialize = useAnalysisStore.persist.getOptions().partialize!;
   return JSON.stringify({ state: partialize(next as typeof st), version: ANALYSIS_STORE_VERSION });
 }
