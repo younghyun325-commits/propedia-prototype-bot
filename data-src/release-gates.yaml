@@ -308,5 +308,5 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A05 등록. 미리보기 배포(H-63) 뒤 팀원 5명이 /list를 보고 정렬 기준(조건 충족 순 문장)·빠진 이유를 스스로 설명할 수 있는지 확인. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
-  affects: ["src/app/listup/", "docs/pivot/LISTUP_SCREEN.md"]
+  note: "A05 등록. 미리보기 배포(H-63) 뒤 팀원 5명이 /list를 보고 정렬 기준(조건 충족 순 문장)·빠진 이유를 스스로 설명할 수 있는지 확인. 미리보기 보류 가능, 유료 베타(A13) 전 필요. A07 메모: 범위를 '리스트·상세 사용 테스트'로 넓힘(/complex/:id — 왜 리스트에 있는지·살 수 있나 표를 스스로 설명)."
+  affects: ["src/app/listup/", "docs/pivot/LISTUP_SCREEN.md", "src/app/complex/", "docs/pivot/COMPLEX_SCREEN.md"]

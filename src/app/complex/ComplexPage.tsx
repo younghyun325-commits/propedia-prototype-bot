@@ -4,7 +4,7 @@
  * 숫자는 카드와 같은 함수·같은 사실 파일(D283). 주소에는 url_id와 보기 설정(`?area=`·`?section=`)만 — 개인 값 없음.
  * 모바일 한 열, 1024px 이상은 왼쪽 본문 + 오른쪽 고정 요약 카드.
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { regulationById } from '../../data/regulations';
 import type { MasterRow } from '../../data/complexMaster';
@@ -20,6 +20,11 @@ import { useComplexDetail, useDetailFacts, type DetailJudge } from './useComplex
 import ConditionsSection from './sections/ConditionsSection';
 import PriceSection from './sections/PriceSection';
 import AffordSection from './sections/AffordSection';
+import CartBar from './CartBar';
+
+/** A07-2 아래쪽 섹션 5~11은 지연 묶음(D316) */
+const LowerSections = lazy(() => import('./LowerSections'));
+import type { UseKind } from '../../store/analysis';
 import { priceBasis } from '../../engine/listup/priceBasis';
 
 /** 모바일 섹션 바로가기 칩(순서 고정) — 아래쪽 섹션은 A07-2에서 채운다 */
@@ -279,6 +284,21 @@ function ComplexBody({ d, row, retired }: { d: ReturnType<typeof useComplexDetai
           )}
           <PriceSection row={row} facts={factList} bands={bands} fitAreas={fitAreas} area={area} onArea={setArea} money={money} today={d.today} gradeCap={item?.gradeCap === 'B' || (row.type === 'officetel' && data.master.est_grade_cap.officetel === 'B')} proHref={proHrefFor(row)} />
           {!noConds && <AffordSection fields={d.fields} row={row} bands={bands} area={area} today={d.today} landPermit={landPermit} ruleStatus={item?.ruleStatus ?? null} />}
+          <Suspense fallback={<div className="h-40 rounded-card bg-surface" aria-busy="true" data-testid="complex-lower-loading" />}>
+            <LowerSections
+              row={row}
+              rows={d.rows}
+              item={item}
+              facts={factList}
+              use={use as UseKind | null}
+              hub={hubId && hubName ? { id: hubId, name: hubName } : null}
+              hubFile={hubId ? (data.commute[hubId] ?? null) : null}
+              bands={bands}
+              today={d.today}
+              result={d.result}
+              money={money}
+            />
+          </Suspense>
         </div>
         <aside className="hidden lg:block" aria-label={C.sec.summary} data-testid="complex-aside">
           <div className="sticky top-4 space-y-2 rounded-card border border-border p-4 text-sm">
@@ -288,6 +308,7 @@ function ComplexBody({ d, row, retired }: { d: ReturnType<typeof useComplexDetai
           </div>
         </aside>
       </div>
+      <CartBar row={row} area={area} />
     </article>
   );
 }

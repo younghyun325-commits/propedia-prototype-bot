@@ -70,3 +70,21 @@
 10. S01~S13은 이미 P38에서 대시보드·설정으로 **합쳐지거나 숨겨져** 있고, `/pro`는 없다.
 11. 대시보드 셸은 이미 **900px 미만 모바일 변형**이 있다.
 12. P52~P56(유리 상자·목적 4종·`persona-rules.yaml`·유형 칩·더 알려 주기)이 **원본에서 이미 진행·공개됐다** — 새 계획의 "원본에서 P52~P56 진행 안 함"과 다르다.
+
+## A07 결과 — 단지 상세가 다시 쓴 것 (docs/pivot/COMPLEX_SCREEN.md)
+
+`/pro` 화면 부품은 **하나도 고치지 않았다**(`/pro` 모양 변화 없음 — 전체 화면 검사 `/pro` 절로 확인).
+
+| 상세 섹션 | 원래 부품·함수 | 결과 | 까닭 |
+|---|---|---|---|
+| 추정 범위 | 인스펙터는 글자 `formatRange`뿐(그림 부품 없음) | 글자 그대로 + 막대 그림 새로(RangeBar) | 지시의 "추정 범위 그림 부품"이 원본에 없음 |
+| 실거래 차트 | `features/map/inspector/AptChart` | **그대로**(지연 묶음) | 자료는 `/pro`의 원본 지도 스냅샷 대신 사실 `trade.{band}.sales_36m`(D314 — 읽기 훅이 react-query라 지도 밖에서 못 씀) |
+| 전월세·공시가격 | 인스펙터 전용 부품 없음(단지별 표는 계산에만 쓰임) | 사실 파일 값으로 새 표 | — |
+| 살 수 있나 | `computeListupMoney`·`computeFunding`·`fundsNeeded`·`computeFundingMix` | **그대로**(감싸서 — lib/complexAfford·app/complex/affordModel) | `FundingMixSection` 화면은 DSR %를 보여 결과 금액만 새 표로 |
+| 내 조건으로 보면 | `/list` 카드 `CondRows`·`excludeSentence` | **그대로**(내보내기만 더함) | — |
+| 나에게 중요한 규칙 | P54 `domain/purposeView purposeViewOf` | **함수 그대로**, 부품(`PurposeViewSection`)은 감싸지 못함 | 부품이 지도 화면이 계산한 FitResult를 받아야 함 |
+| 교육 | `EduCard`(S13 안, 내보내지 않음) | 사실 `edu.*`로 새 줄 | 원래 부품이 지도 store를 읽음 |
+| 교통 | `components/transit/TransitSection` | 자료·로더(`transitLoader`)만 그대로, 줄은 새로 | 원래 부품이 "걸어서 약 n분"을 보임(새 흐름 금지) |
+| 고시 타임라인 | `domain/projectStages PROJECT_STAGES`·`stageIndex` | **그대로** | `StageLine`은 내보내지 않음 |
+| 중개사무소 | `engine/brokersNear` + brokers.json | **그대로**(거리순) | S15 `BrokerRow`는 대표자를 보여 쓰지 않음 |
+| 미니 지도 | `MapView`(지도 store·react-query에 묶임) | 새 작은 지도(MiniMap, 같은 배경 키·`basemapTileSources`) | REUSE_MAP 2행 예상대로 |

@@ -334,7 +334,11 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['app/complex/MiniMap.tsx', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    // A07-2 상세 미니 지도: 같은 출처 /api/map-config(기존 배경 지도 키 — 지도 화면과 같은 주소) 한 번뿐, 바깥 주소 없음
+    const mini = fs.readFileSync(path.resolve(__dirname, '../src/app/complex/MiniMap.tsx'), 'utf8');
+    expect(mini).not.toMatch(/fetch\(\s*['"`]https?:/);
+    expect(mini).toMatch(/const MINI_MAP_CONFIG_URL = '\/api\/map-config'/);
     // P60 계획 모형도 같은 출처 정적 파일(/data/massing/)만 받는다
     expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/future/massing.ts'), 'utf8')).not.toMatch(/https?:\/\//);
     // P51R D157 WMS 시험 그림도 같은 출처 /api/wms 한 장뿐(브이월드 주소 없음)

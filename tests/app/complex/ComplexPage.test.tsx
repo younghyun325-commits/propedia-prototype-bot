@@ -62,7 +62,8 @@ describe('A07-1 /complex 주소 처리', () => {
     expect(screen.getByTestId('complex-name').textContent).toBe('은마');
     expect(screen.getByTestId('complex-households').textContent).toBe('4,424세대');
     expect(screen.getByTestId('complex-approved').textContent).toMatch(/^1979년 준공 · 준공 후 \d+년$/);
-    expect(document.title).toBe('은마 · Propedia');
+    // 제목은 효과(effect)에서 바뀐다 — 부하가 있으면 한 작업 뒤(A07-0 A-3과 같은 이유)
+    await waitFor(() => expect(document.title).toBe('은마 · Propedia'));
   });
 });
 

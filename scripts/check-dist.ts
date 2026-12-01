@@ -222,8 +222,8 @@ export function checkPagesDir(dir: string): DistHit[] {
  */
 export const FIRST_SCREEN_JS_BUDGET_KB = 113.66;
 
-/** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태) */
-export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/'];
+/** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태). A07-2: 단지 상세(`src/app/complex/`)도 */
+export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/', 'src/app/complex/'];
 
 /** P18 A 첫 화면 묶음에 있어도 되는 엔진 파일(화면 경로 계산은 사이드바·상단 바가 쓴다) */
 export const ENTRY_ENGINE_ALLOW = ['src/engine/flow.ts', 'src/engine/types.ts'];
@@ -419,8 +419,14 @@ export const LIST_EXPLAIN_BUDGET_KB = 15;
  */
 export const SCREEN_BUDGETS = {
   list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts'] },
-  // A07-1 B-6: 자기 몫 80 · 전체 160, 합친 크기 상한은 A07-2에서 지도가 들어온 뒤 정함(null = 기록만)
-  complex: { page: 'src/app/complex/ComplexPage.tsx', own: 80, total: 160, withLazy: null as number | null, lazy: ['src/app/listup/explainRun.ts'] },
+  // A07-1 B-6: 자기 몫 80 · 전체 160. A07-2(D316): 합친 크기(설명 12.7 + 아래쪽 섹션 26.2 + 차트 22.1 + 미니 지도·MapLibre 302.2 + 전체 145.0 = 508.2KB) + 15% ≈ 585KB
+  complex: {
+    page: 'src/app/complex/ComplexPage.tsx',
+    own: 80,
+    total: 160,
+    withLazy: 585 as number | null,
+    lazy: ['src/app/listup/explainRun.ts', 'src/app/complex/LowerSections.tsx', 'src/features/map/inspector/AptChart.tsx', 'src/app/complex/MiniMap.tsx'],
+  },
 } as const;
 
 export interface ScreenSize {

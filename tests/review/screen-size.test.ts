@@ -28,8 +28,9 @@ describe('A07-0 screenSize', () => {
     expect(s.withLazy).toBe(gz('page.js') + gz('shared.js') + gz('lazy.js'));
     expect(screenSize(dir, chunks, 'src/app/missing.tsx', [])).toBeNull();
   });
-  it('상한: /list 60·140·160, /complex 80·160(합친 크기는 A07-2에서)', () => {
+  it('상한: /list 60·140·160, /complex 80·160·585(D316 — 지도 묶음 포함 측정값 + 15%)', () => {
     expect(SCREEN_BUDGETS.list).toMatchObject({ own: 60, total: 140, withLazy: 160 });
-    expect(SCREEN_BUDGETS.complex).toMatchObject({ own: 80, total: 160 });
+    expect(SCREEN_BUDGETS.complex).toMatchObject({ own: 80, total: 160, withLazy: 585 });
+    expect(SCREEN_BUDGETS.complex.lazy).toContain('src/app/complex/MiniMap.tsx');
   });
 });

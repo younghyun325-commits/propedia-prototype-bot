@@ -2656,4 +2656,8 @@ check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 �
 크기 세 값(D310 확정 — check:dist `SCREEN_BUDGETS`: 자기 몫 60·전체 140·늦게 불러오는 것까지 160, `/complex` 80·160), quick 옵션은 마지막 값이 이김(`--widths`·`--routes`·`--preset`). 커밋 d186c17d.
 **A07-1 완료**(다음은 A07-2): `/complex/:urlId` 뼈대 src/app/complex/(resolveComplex 주소 처리 5가지·`?area=`(평형대 코드 또는 ㎡)·`?section=` · useComplexDetail(리스트와 같은 마스터·listupRun·돈 구간, 사실 파일은 리스트 캐시) ·
 머리(준공 후 n년)·요약(설명 = 리스트 지연 묶음 + 주의 줄 겹침 규칙)·내 조건으로 보면(카드 CondRows·excludeSentence 그대로)·가격(평형대 칩·추정 범위 막대 + 예산 띠·AptChart 지연 + 표로 보기·최근 5건·전월세·공시가격 5호 미만 숨김 — D314)·
-살 수 있나(lib/complexAfford + affordModel — D315) · 1024px 이상 두 열(D313, 셸 wide 조건 한 줄) · 리스트 [상세]에 `state.fromList`(돌아가기 = 뒤로 가기). 표본 4곳 tests/app/complex/samples.ts(은마·강남자곡힐스테이트·골든카운티 aptseq-11680-4795·강남역 우정에쉐르 OF-1168010100-69ae6031).
+살 수 있나(lib/complexAfford + affordModel — D315) · 1024px 이상 두 열(D313, 셸 wide 조건 한 줄) · 리스트 [상세]에 `state.fromList`(돌아가기 = 뒤로 가기). 표본 4곳 tests/app/complex/samples.ts(은마·강남자곡힐스테이트·골든카운티 aptseq-11680-4795·강남역 우정에쉐르 OF-1168010100-69ae6031). 커밋 c96d1d0d.
+**A07-2 완료**: 아래쪽 섹션 5~11(지연 묶음 LowerSections — D316): 나에게 중요한 규칙(P54 purposeViewOf 같은 함수 — D317)·교육(직선거리)·교통·통근(transitLoader 2km 안 역, 걷는 시간 없음 — D318; 통근 세 상태)·단지 정보·관리비(준비 중·ok·partial·stale)·고시 타임라인(PROJECT_STAGES 세로)·
+주변 중개사무소(brokersNear 거리순 최대 10곳, 대표자명 없음)·위치(미니 지도 MiniMap — 섹션이 보일 때만 MapLibre, 이 단지 + 2km 안 리스트 단지 toFitColor, 범례 글자) · 고정 띠 CartBar(checkCart v18, 담을 때 평형 = ?area) ·
+`/complex` 크기 자기 몫 74.1·전체 145.0·합친 508.2KB(상한 80·160·585) · docs/pivot/COMPLEX_SCREEN.md · REUSE_MAP "A07 결과"(`/pro` 부품 고친 것 0) · H-69 범위 메모(리스트·상세 사용 테스트).
+**다음 세션 메모: 무료 흐름(조건 → 리스트 → 상세) 완성. 다음 A08은 서버 — H-62(원칙 1 개정)·H-63(새 배포 환경)·Supabase·로그인 방식 결정이 먼저 필요.**

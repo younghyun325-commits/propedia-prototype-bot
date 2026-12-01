@@ -9,6 +9,9 @@ import { BAND_NAME } from '../../engine/shared/bandNames';
 import { median } from '../../engine/stats';
 import { COMPUTE_FNS } from '../../engine/explain/spec';
 import { PRO_PREFIX } from '../../config/home';
+import { haversineM } from '../../engine/geoDistance';
+import { toFitColor, type ListupColor } from '../../engine/listup/color';
+import type { ListupMoney, ListupResult } from '../../engine/listup/types';
 import type { Trades } from '../../features/map/api/market';
 
 export const factOf = (facts: readonly Fact[] | null, id: string): Fact | null => facts?.find((f) => f.id === id) ?? null;
@@ -114,6 +117,32 @@ export function proHrefFor(row: Pick<MasterRow, 'cx_id' | 'bjd_code'>): string {
   if (/^\d{10}$/.test(row.bjd_code)) q.push(`d=${row.bjd_code}`);
   if (/^[A-Za-z0-9:._-]{1,64}$/.test(row.cx_id)) q.push(`sel=cx:${row.cx_id}`);
   return `${PRO_PREFIX}${q.length ? `?${q.join('&')}` : ''}`;
+}
+
+/** A07-2 주변 중개사무소 최대 수 · 미니 지도 주변 반경(직선 m) */
+export const BROKERS_MAX = 10;
+export const NEARBY_M = 2000;
+
+/** A07-2 미니 지도 점(이 단지 + 2km 안 **리스트에 있는** 단지, 새 흐름 색 toFitColor) */
+export interface MiniPoint {
+  urlId: string;
+  name: string;
+  lng: number;
+  lat: number;
+  color: ListupColor;
+  self?: boolean;
+}
+export function miniPoints(row: MasterRow, rows: ReadonlyMap<string, MasterRow>, result: ListupResult | null, money: ListupMoney | null): MiniPoint[] {
+  if (!row.center) return [];
+  const self = result?.items.find((x) => x.cx_id === row.cx_id) ?? result?.excluded.find((x) => x.cx_id === row.cx_id) ?? null;
+  const out: MiniPoint[] = [{ urlId: row.url_id, name: row.name, lng: row.center.lng, lat: row.center.lat, color: self ? toFitColor(self, money) : 'gray', self: true }];
+  for (const it of result?.items ?? []) {
+    if (it.cx_id === row.cx_id) continue;
+    const c = rows.get(it.cx_id)?.center;
+    if (!c || haversineM(row.center.lng, row.center.lat, c.lng, c.lat) > NEARBY_M) continue;
+    out.push({ urlId: it.url_id, name: it.name, lng: c.lng, lat: c.lat, color: toFitColor(it, money) });
+  }
+  return out;
 }
 
 /** 준공 후 n년(지난 해 수 — 설명 문장 T09와 같은 셈, A07-0 D311) */
