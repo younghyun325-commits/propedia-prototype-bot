@@ -1,6 +1,6 @@
 /**
  * A08-1 적용 확인(`npm run db:verify`). 공개 키·비밀 키로 각각 접속해 통과/실패만 출력한다(값·행 내용·키는 출력하지 않음).
- *  1. 표 8개 존재(비밀 키 head count)
+ *  1. 표 10개 존재(비밀 키 head count — A10-1에 orders·refunds)
  *  2. 공개 키(로그인 없음) check_requests select → 0행 또는 권한 오류
  *  3. 공개 키 check_requests insert → 거부
  *  4. 공개 키 brokers·call_logs·testers select → 거부 또는 0행
@@ -24,6 +24,9 @@ export const TABLE_COLUMNS = {
   brokers: 'id,office_name,phone,opted_out,is_test,created_at',
   call_logs: 'id,item_id,broker_id,operator_id,placed_at,outcome,result,script_hash',
   audit_events: 'id,actor,action,target,at',
+  // A10-1 0002_orders
+  orders: 'id,request_id,user_id,provider_order_id,amount_krw,status,provider,provider_payment_key,is_test,paid_at,created_at,updated_at',
+  refunds: 'id,order_id,item_id,amount_krw,reason,operator_id,created_at',
 };
 export const TABLES = Object.keys(TABLE_COLUMNS);
 
@@ -59,10 +62,10 @@ async function main() {
     if (r.error) missing.push(t);
   }
   if (missing.length === TABLES.length) {
-    console.log('db:verify 대기: 표가 아직 없어요(마이그레이션 전 — supabase/apply/0001_core.sql을 SQL Editor에서 Run)');
+    console.log('db:verify 대기: 표가 아직 없어요(마이그레이션 전 — supabase/apply/all.sql을 SQL Editor에서 Run)');
     return 2;
   }
-  rec('1 표 8개', missing.length === 0, missing.length ? `없음 ${missing.join(',')}` : '');
+  rec(`1 표 ${TABLES.length}개`, missing.length === 0, missing.length ? `없음 ${missing.join(',')} — supabase/apply/all.sql을 Run` : '');
   // 2
   rec('2 공개 키 check_requests 읽기 → 0행 또는 거부', deniedOrEmpty(await anon.from('check_requests').select('id').limit(1)));
   // 3
@@ -70,6 +73,14 @@ async function main() {
   rec('3 공개 키 check_requests 쓰기 → 거부', !!ins.error);
   // 4
   for (const t of ['brokers', 'call_logs', 'testers']) rec(`4 공개 키 ${t} 읽기 → 거부 또는 0행`, deniedOrEmpty(await anon.from(t).select('*').limit(1)));
+  // A10-1: 결제 표(로그인 없음)는 읽기·쓰기 모두 거부, 결제 키 열은 따로 골라도 거부
+  if (!missing.includes('orders')) {
+    rec('4 공개 키 orders 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('orders').select('id').limit(1)));
+    rec('4 공개 키 orders 결제 키 열 → 거부 또는 0행', deniedOrEmpty(await anon.from('orders').select('provider_payment_key').limit(1)));
+    const oi = await anon.from('orders').insert({ request_id: '00000000-0000-0000-0000-000000000000', user_id: '00000000-0000-0000-0000-000000000000', provider_order_id: 'pb_x', amount_krw: 1, provider: 'fake' });
+    rec('4 공개 키 orders 쓰기 → 거부', !!oi.error);
+  }
+  if (!missing.includes('refunds')) rec('4 공개 키 refunds 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('refunds').select('*').limit(1)));
   // 5
   if (e.dbUrl) {
     const { default: pg } = await import('pg');

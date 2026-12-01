@@ -16,6 +16,9 @@ export const NAMES = [
   'ODSAY_API_KEY',
 ];
 
+/** A10-1 선택 항목(없으면 ❌가 아니라 —). 결제 기본은 가짜(fake). */
+export const OPTIONAL_NAMES = ['PAYMENT_PROVIDER', 'TOSS_CLIENT_KEY', 'TOSS_SECRET_KEY'];
+
 /** KEY=VALUE만 읽는다(scripts/lib/env.ts parseEnv와 같은 규칙) */
 export function parseEnv(text) {
   const out = {};
@@ -72,6 +75,14 @@ export function checkEnv(env) {
       ok: !Object.keys(env).some((k) => k.startsWith('VITE_') && /SERVICE|SECRET|DB_URL/.test(k)) &&
         !(has('SUPABASE_SERVICE_ROLE_KEY') &&
           Object.entries(env).some(([k, v]) => k.startsWith('VITE_') && v === env.SUPABASE_SERVICE_ROLE_KEY)),
+    },
+    {
+      // S7: 토스 키가 있으면 test_로 시작해야 하고, PAYMENT_PROVIDER=toss면 test_ 시크릿 키가 있어야 한다
+      id: 'payment_test_only',
+      ok:
+        (!has('TOSS_SECRET_KEY') || env.TOSS_SECRET_KEY.startsWith('test_')) &&
+        (!has('TOSS_CLIENT_KEY') || env.TOSS_CLIENT_KEY.startsWith('test_')) &&
+        (!has('PAYMENT_PROVIDER') || env.PAYMENT_PROVIDER === 'fake' || (env.PAYMENT_PROVIDER === 'toss' && has('TOSS_SECRET_KEY') && env.TOSS_SECRET_KEY.startsWith('test_'))),
     },
     {
       id: 'db_url_format(선택)',
@@ -131,15 +142,17 @@ export function readLocalEnv(root) {
   const f = path.join(root, '.env.local');
   const fileEnv = fs.existsSync(f) ? parseEnv(fs.readFileSync(f, 'utf8')) : {};
   const out = { ...fileEnv };
-  for (const n of NAMES) if (process.env[n]) out[n] = process.env[n];
+  for (const n of [...NAMES, ...OPTIONAL_NAMES]) if (process.env[n]) out[n] = process.env[n];
   return out;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const { present, checks } = checkEnv(readLocalEnv(root));
+  const localEnv = readLocalEnv(root);
+  const { present, checks } = checkEnv(localEnv);
   console.log('이름(값은 출력하지 않음)');
   for (const [n, ok] of Object.entries(present)) console.log(`  ${ok ? '✅' : '❌'} ${n}`);
+  for (const n of OPTIONAL_NAMES) console.log(`  ${localEnv[n] ? '✅' : '—'} ${n}(선택)`);
   console.log('형식');
   let fail = 0;
   for (const c of checks) {

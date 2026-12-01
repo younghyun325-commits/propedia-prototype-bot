@@ -1,0 +1,10 @@
+{
+  "version": "draft-2026-12-02",
+  "currency": "KRW",
+  "unit_price_per_item": 4900,
+  "max_items": 5,
+  "refund": {
+    "zero_response": "full_item",
+    "other": "none"
+  }
+}

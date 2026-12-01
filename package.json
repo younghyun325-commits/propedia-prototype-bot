@@ -40,6 +40,8 @@
     "check:datagokr": "node scripts/datagokr-status.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:verify": "node scripts/db-verify.mjs",
+    "db:bundle": "node scripts/db-bundle.mjs",
+    "build:pricing": "tsx scripts/pay/build-pricing.ts",
     "tester:add": "node scripts/tester-add.mjs",
     "operator:add": "node scripts/tester-add.mjs --operator",
     "seed:test-brokers": "node scripts/seed-test-brokers.mjs",

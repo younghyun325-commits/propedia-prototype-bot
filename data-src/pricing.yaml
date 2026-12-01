@@ -1,0 +1,9 @@
+# A10-1 확인 요청 결제 가격(사람이 고침). `npm run build:pricing` → src/data/pay/pricing.json(서버 묶음이 읽음).
+# 서버가 이 값으로 금액을 계산한다(클라이언트가 보낸 금액은 대조용으로만).
+version: draft-2026-12-02
+currency: KRW
+unit_price_per_item: 4900     # H-72 프로토타입 임시값. 최종가는 베타 전에 이 줄만 바꾼다
+max_items: 5
+refund:
+  zero_response: full_item    # 통화 3회 이상 시도에도 답이 없으면 그 항목 전액 환불(A12a verifyItem refund 기준을 따른다)
+  other: none
