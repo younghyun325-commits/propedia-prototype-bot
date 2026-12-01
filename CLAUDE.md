@@ -46,6 +46,8 @@
 H-62 승인 전에는 지금의 1절 원칙 1이 그대로 효력이 있고, **서버 저장 코드(DB·로그인·결제)를 만들지 않는다.**
 **(A08, D342) H-62를 나눔**: H-62a(개발용 — 서버 코드·Supabase를 **테스트 데이터로만**)는 영현 님 위임 승인, H-62b(실사용 — 실제 사용자 데이터, 법률 자문 뒤 목표 2027-01-15)는 열림.
 `src/server/config/gates.ts` `H62B_APPROVED = false` — 서버 쓰기 API는 `testers` 표 계정만(그 밖 403 BETA_ONLY), 확인 요청은 늘 `is_test = true`. **이 값을 true로 바꾸는 커밋은 영현 님 지시로만**(tests/a08/gates-lock).
+**(A10, D363) 결제는 테스트 모드만**: 공급자 기본 `fake`(`PAYMENT_PROVIDER`), `toss`는 `TOSS_SECRET_KEY`가 `test_`로 시작할 때만 — 아니면 `LIVE_KEY_BLOCKED`(src/server/pay/provider.ts, 실결제 막힘). **금액은 서버가 계산**(data-src/pricing.yaml → `build:pricing` → src/data/pay/pricing.json, 클라이언트 금액은 대조용 — 다르면 400 AMOUNT_MISMATCH).
+결제 키(`paymentKey`·`provider_payment_key`)는 응답·로그(src/server/log.ts가 가림)·공개 키 읽기(열 권한)에 넣지 않는다. 주문·환불 표는 supabase/migrations/0002_orders.sql(`db:bundle` → supabase/apply/all.sql). 운영 수동 기록은 CALLS_DISABLED만 넘김(D365 — 결제 판단은 주문 상태).
 
 ### 0-2. 새 원칙 (A01부터 효력)
 
@@ -2705,3 +2707,11 @@ A08-2 df13cf19: `/login`(카카오 닉네임만 + 이메일 매직링크, should
 A08-3 46108398: `POST /api/check/create`(테스터만·payloadSchema·동의 해시·10분 중복·시간당 5회·보상), src/server/log.ts(값 가림), `/check/new` 5단계는 `VITE_SERVER_ENABLED='true'`일 때만 서버로, `/me/requests/:id`.
 A08-4 364af611: `/ops`(운영자만), `POST /api/ops/call-result`(수동 기록 — CALLS_DISABLED·결제 전 NOT_PAID만 넘김), `GET /api/ops/brokers`, `seed:test-brokers`. 결정 D342~D358. 테스트 580파일(1 건너뜀) · 4,836+1, `/` 101.8KB, `/ops` 자기 몫 16.1KB. MCP bundleVersion 5a66141c27ea 그대로.
 **다음 세션 메모: 영현 님이 supabase/apply/0001_core.sql을 SQL Editor에서 Run → `npm run db:verify` · `tester:add`. 다음은 A10(토스 결제 테스트 모드 — 키 없으면 가짜 어댑터).**
+
+**2026-12-02 · P0 → P1 → A10-1 → A10-2 → A11b → A12b → A13p** — 결제(테스트 모드)·운영 연결·서버 리포트·배포 준비. 시작 6ac62bf0(테스트 580파일(1) · 4,836+1, `/` 101.8KB). 원격 저장소 **비공개(PRIVATE) 확인** — 원격 main(9dbb875)에 공시가격 단위값·키 파일 없음, 비밀 값 형태 검사는 접두사 글자뿐.
+P1 77454469: `env:check -- --db`(DB 주소 모양 모두 맞음 → 비밀번호 문제로 봄), `check:datagokr` 키 두 형태(지금 키는 인코딩 전후가 같아 1회씩 — 공용·개별·특일 30, 장기수선 12 미해결), 카카오 scope 시험·FIRST_LOGIN_CHECKLIST, H-72(4,900원 confirmed)·H-73(open), USER_TODO.md, D359~D363.
+A10-1 21878bfa: pricing.yaml·build:pricing, 결제 어댑터(fake·toss test_만, LIVE_KEY_BLOCKED), 0002_orders.sql(결제 키 열 권한 제외·활성 주문 하나), db:bundle → apply/all.sql, db:verify 표 10개.
+A10-2 f7cd0110: `/api/pay/create-order`·`/api/pay/confirm`·`/api/ops/refund`, `/me/requests/:id` 결제 영역(지연 묶음). A11b 07209728: NOT_PAID 넘김 없앰(D365), 승인된 대본 목록(D364), 요청 완료, `/ops` 결제된 요청만·환불 버튼, 환불 표시(D366).
+A12b 3ac9127f: `/me/requests/:id/report`(RLS, 허용 칸만 — serverModel). A13p 994f95f4: VERCEL_SETUP.md·`env:check -- --target vercel`, `/api/health`, CSP connect-src Supabase(D362), `smoke:server`(9단계 통과), D367.
+끝: 테스트 589파일(1 건너뜀) · 4,928+1, `/` 101.9KB · `/me/requests` 9.3 · `/me/report` 21.4 · `/ops` 16.6 · `/check/new` 38.0 · `/login` 3.3 · `/me` 3.8KB, MCP bundleVersion 5a66141c27ea 그대로, quick 0·0. db:verify는 아직 대기(표 없음).
+**다음 세션 메모: 영현 님이 supabase/apply/all.sql Run → `db:verify` → tester:add·operator:add → 첫 로그인 시험(USER_TODO.md). 다음은 A13 내부 관문 준비(팀원 사용 테스트·전체 화면 검사·토스 테스트 키 연결).**
