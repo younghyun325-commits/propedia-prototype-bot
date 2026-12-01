@@ -1,5 +1,5 @@
 /** A08 시험용 메모리 저장소(ServerDb 가짜). 실제 Supabase에 접속하지 않는다. */
-import type { AuthUser, BrokerRow, CallLogRow, ItemRowIn, OpsItem, RequestRowIn, ServerDb } from '../../src/server/db';
+import type { AuthUser, BrokerRow, CallLogRow, ItemRowIn, OpsItem, OrderRow, RequestRowIn, ServerDb } from '../../src/server/db';
 import type { ServerDeps } from '../../src/server/handlers/common';
 
 export interface FakeState {
@@ -13,17 +13,104 @@ export interface FakeState {
   callLogs: (CallLogRow & { placed_at: string })[];
   audits: { actor: string | null; action: string; target: string | null }[];
   failInsertItems: boolean;
+  // A10
+  orders: (OrderRow & { created_at: string; paid_at: string | null; is_test: boolean })[];
+  refunds: { order_id: string; item_id: string; amount_krw: number; reason: string; operator_id: string }[];
+  failMarkPaid: boolean;
 }
 
 export function fakeState(): FakeState {
-  return { users: new Map(), testers: new Set(), operators: new Set(), consents: [], requests: [], items: [], brokers: [], callLogs: [], audits: [], failInsertItems: false };
+  return {
+    users: new Map(),
+    testers: new Set(),
+    operators: new Set(),
+    consents: [],
+    requests: [],
+    items: [],
+    brokers: [],
+    callLogs: [],
+    audits: [],
+    failInsertItems: false,
+    orders: [],
+    refunds: [],
+    failMarkPaid: false,
+  };
 }
+
+const ACTIVE = ['created', 'paid', 'partial_refund'];
 
 let seq = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 
 export function fakeDb(s: FakeState, now: () => Date = () => new Date()): ServerDb {
+  const pick = (o: FakeState['orders'][number]): OrderRow => ({
+    id: o.id,
+    request_id: o.request_id,
+    user_id: o.user_id,
+    provider_order_id: o.provider_order_id,
+    amount_krw: o.amount_krw,
+    status: o.status,
+    provider: o.provider,
+    provider_payment_key: o.provider_payment_key,
+  });
   return {
+    async getPayRequest(userId, requestId) {
+      const r = s.requests.find((x) => x.id === requestId);
+      if (!r || r.user_id !== userId) return null;
+      return { id: r.id, status: r.status, billable_items: s.items.filter((i) => i.request_id === r.id && i.status !== 'skipped').length };
+    },
+    async findActiveOrder(requestId) {
+      const o = s.orders.find((x) => x.request_id === requestId && ACTIVE.includes(x.status));
+      return o ? pick(o) : null;
+    },
+    async countOrdersSince(userId, since) {
+      return s.orders.filter((o) => o.user_id === userId && o.created_at >= since).length;
+    },
+    async insertOrder(row) {
+      if (s.orders.some((o) => o.request_id === row.request_id && ACTIVE.includes(o.status))) throw new Error('db_error');
+      const o = { ...row, id: uuid(), status: 'created', provider_payment_key: null, created_at: now().toISOString(), paid_at: null };
+      s.orders.push(o);
+      return pick(o);
+    },
+    async getOrderByProviderId(pid) {
+      const o = s.orders.find((x) => x.provider_order_id === pid);
+      return o ? pick(o) : null;
+    },
+    async markOrderPaid(order, paymentKey, paidAt) {
+      if (s.failMarkPaid) throw new Error('db_error');
+      const o = s.orders.find((x) => x.id === order.id && x.status === 'created');
+      if (o) Object.assign(o, { status: 'paid', provider_payment_key: paymentKey, paid_at: paidAt });
+      const r = s.requests.find((x) => x.id === order.request_id && x.status === 'submitted');
+      if (r) r.status = 'paid';
+    },
+    async markOrderFailed(id) {
+      const o = s.orders.find((x) => x.id === id && x.status === 'created');
+      if (o) o.status = 'failed';
+    },
+    async getRefundContext(itemId) {
+      const it = s.items.find((i) => i.id === itemId);
+      if (!it) return null;
+      const o = s.orders.find((x) => x.request_id === it.request_id && ACTIVE.includes(x.status));
+      const rs = o ? s.refunds.filter((f) => f.order_id === o.id) : [];
+      return {
+        item: { id: it.id, request_id: it.request_id, status: it.status, level: it.level, result: it.result },
+        order: o ? pick(o) : null,
+        refunded_krw: rs.reduce((a, f) => a + f.amount_krw, 0),
+        item_refunded: rs.some((f) => f.item_id === itemId),
+      };
+    },
+    async insertRefund(row) {
+      if (s.refunds.some((f) => f.item_id === row.item_id)) throw new Error('db_error');
+      s.refunds.push(row);
+    },
+    async setOrderStatus(id, status) {
+      const o = s.orders.find((x) => x.id === id);
+      if (o) o.status = status;
+    },
+    async setRequestStatus(id, status) {
+      const r = s.requests.find((x) => x.id === id);
+      if (r) r.status = status;
+    },
     async getUser(token) {
       return s.users.get(token) ?? null;
     },

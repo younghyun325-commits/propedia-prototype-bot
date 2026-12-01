@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 490c658b1564381c44f0468713b498bbf66803ae38ab9c0d2cfae2e13b6e2680
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/http.ts,src/server/log.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
+// inputs-sha256: 27b650946e19729ea825ac4b64b173e502026ccd92edc90a0891e8d06a9db53b
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/http.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -10,8 +10,77 @@ var must = (r) => {
   if (r.error || r.data === null) throw new Error("db_error");
   return r.data;
 };
+var ORDER_COLS = "id,request_id,user_id,provider_order_id,amount_krw,status,provider,provider_payment_key";
+var ACTIVE_ORDER = ["created", "paid", "partial_refund"];
 function supabaseDb(admin) {
   return {
+    async getPayRequest(userId, requestId) {
+      const r = await admin.from("check_requests").select("id,status,user_id,check_items(status)").eq("id", requestId).maybeSingle();
+      if (r.error) throw new Error("db_error");
+      const d = r.data;
+      if (!d || d.user_id !== userId) return null;
+      return { id: d.id, status: d.status, billable_items: (d.check_items ?? []).filter((i) => i.status !== "skipped").length };
+    },
+    async findActiveOrder(requestId) {
+      const r = await admin.from("orders").select(ORDER_COLS).eq("request_id", requestId).in("status", ACTIVE_ORDER).limit(1);
+      if (r.error) throw new Error("db_error");
+      return (r.data ?? [])[0] ?? null;
+    },
+    async countOrdersSince(userId, sinceIso) {
+      const r = await admin.from("orders").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", sinceIso);
+      if (r.error) throw new Error("db_error");
+      return r.count ?? 0;
+    },
+    async insertOrder(row) {
+      return must(await admin.from("orders").insert(row).select(ORDER_COLS).single());
+    },
+    async getOrderByProviderId(providerOrderId) {
+      const r = await admin.from("orders").select(ORDER_COLS).eq("provider_order_id", providerOrderId).maybeSingle();
+      if (r.error) throw new Error("db_error");
+      return r.data ?? null;
+    },
+    async markOrderPaid(order, paymentKey, paidAtIso) {
+      const a = await admin.from("orders").update({ status: "paid", provider_payment_key: paymentKey, paid_at: paidAtIso }).eq("id", order.id).eq("status", "created");
+      if (a.error) throw new Error("db_error");
+      const b = await admin.from("check_requests").update({ status: "paid" }).eq("id", order.request_id).eq("status", "submitted");
+      if (b.error) throw new Error("db_error");
+    },
+    async markOrderFailed(orderId) {
+      const r = await admin.from("orders").update({ status: "failed" }).eq("id", orderId).eq("status", "created");
+      if (r.error) throw new Error("db_error");
+    },
+    async getRefundContext(itemId) {
+      const r = await admin.from("check_items").select("id,request_id,status,level,result").eq("id", itemId).maybeSingle();
+      if (r.error) throw new Error("db_error");
+      const item = r.data;
+      if (!item) return null;
+      const o = await admin.from("orders").select(ORDER_COLS).eq("request_id", item.request_id).in("status", ACTIVE_ORDER).limit(1);
+      if (o.error) throw new Error("db_error");
+      const order = (o.data ?? [])[0] ?? null;
+      let refunded = 0;
+      let itemRefunded = false;
+      if (order) {
+        const f = await admin.from("refunds").select("item_id,amount_krw").eq("order_id", order.id);
+        if (f.error) throw new Error("db_error");
+        for (const x of f.data ?? []) {
+          refunded += x.amount_krw;
+          if (x.item_id === itemId) itemRefunded = true;
+        }
+      }
+      return { item, order, refunded_krw: refunded, item_refunded: itemRefunded };
+    },
+    async insertRefund(row) {
+      const r = await admin.from("refunds").insert(row);
+      if (r.error) throw new Error("db_error");
+    },
+    async setOrderStatus(orderId, status) {
+      const r = await admin.from("orders").update({ status }).eq("id", orderId);
+      if (r.error) throw new Error("db_error");
+    },
+    async setRequestStatus(requestId, status) {
+      const r = await admin.from("check_requests").update({ status }).eq("id", requestId);
+      if (r.error) throw new Error("db_error");
+    },
     async getUser(token) {
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data.user) return null;
@@ -142,7 +211,92 @@ async function readJson(req) {
   }
 }
 
+// src/server/pay/provider.ts
+var LiveKeyBlockedError = class extends Error {
+  code = "LIVE_KEY_BLOCKED";
+  constructor() {
+    super("LIVE_KEY_BLOCKED");
+    this.name = "LiveKeyBlockedError";
+  }
+};
+var FAKE_FAIL_KEY = "fake_fail";
+var fakeProvider = {
+  name: "fake",
+  async confirm({ paymentKey, amount }) {
+    if (paymentKey === FAKE_FAIL_KEY) return { ok: false, code: "FAKE_DECLINED" };
+    if (!paymentKey.startsWith("fake_") || !Number.isInteger(amount) || amount <= 0) return { ok: false, code: "FAKE_INVALID" };
+    return { ok: true, paymentKey };
+  },
+  async cancel({ paymentKey, cancelAmount }) {
+    if (paymentKey === FAKE_FAIL_KEY) return { ok: false, code: "FAKE_DECLINED" };
+    if (!paymentKey.startsWith("fake_") || !Number.isInteger(cancelAmount) || cancelAmount <= 0) return { ok: false, code: "FAKE_INVALID" };
+    return { ok: true };
+  }
+};
+var TOSS_API = "https://api.tosspayments.com/v1/payments";
+var tossCode = async (r) => {
+  try {
+    const b = await r.json();
+    return typeof b.code === "string" && /^[A-Z0-9_]{1,64}$/.test(b.code) ? b.code : `HTTP_${r.status}`;
+  } catch {
+    return `HTTP_${r.status}`;
+  }
+};
+function tossProvider(secretKey, fetchImpl = fetch) {
+  const auth = `Basic ${btoa(`${secretKey}:`)}`;
+  const post = (url, body) => fetchImpl(url, {
+    method: "POST",
+    headers: { Authorization: auth, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(1e4)
+  });
+  return {
+    name: "toss",
+    async confirm({ orderId, paymentKey, amount }) {
+      try {
+        const r = await post(`${TOSS_API}/confirm`, { paymentKey, orderId, amount });
+        if (!r.ok) return { ok: false, code: await tossCode(r) };
+        return { ok: true, paymentKey };
+      } catch {
+        return { ok: false, code: "NETWORK" };
+      }
+    },
+    async cancel({ paymentKey, cancelAmount, reason }) {
+      try {
+        const r = await post(`${TOSS_API}/${encodeURIComponent(paymentKey)}/cancel`, { cancelReason: reason, cancelAmount });
+        if (!r.ok) return { ok: false, code: await tossCode(r) };
+        return { ok: true };
+      } catch {
+        return { ok: false, code: "NETWORK" };
+      }
+    }
+  };
+}
+function getProvider(env, fetchImpl) {
+  const name = (env.PAYMENT_PROVIDER ?? "fake").trim() || "fake";
+  if (name === "fake") return fakeProvider;
+  if (name === "toss") {
+    const key = env.TOSS_SECRET_KEY ?? "";
+    if (!key.startsWith("test_")) throw new LiveKeyBlockedError();
+    return tossProvider(key, fetchImpl);
+  }
+  throw new LiveKeyBlockedError();
+}
+
 // src/server/handlers/common.ts
+function payProvider(deps) {
+  try {
+    return { ok: true, provider: (deps.pay ?? (() => fakeProvider))() };
+  } catch {
+    deps.log("pay.provider", { status: 503, blocked: true });
+    return { ok: false, res: fail(503, "PAYMENT_BLOCKED") };
+  }
+}
+async function testerGate(user, db, deps, event) {
+  if (deps.h62bApproved || await db.isTester(user)) return null;
+  deps.log(event, { status: 403 });
+  return fail(403, "BETA_ONLY");
+}
 async function authenticate(req, deps) {
   if (!deps.db) return { ok: false, res: fail(503, "SERVER_DISABLED") };
   const token = bearer(req);
@@ -1431,8 +1585,177 @@ async function handleOpsBrokers(req, deps) {
   return json(200, { brokers: rows });
 }
 
+// src/data/pay/pricing.json
+var pricing_default = {
+  version: "draft-2026-12-02",
+  currency: "KRW",
+  unit_price_per_item: 4900,
+  max_items: 5,
+  refund: {
+    zero_response: "full_item",
+    other: "none"
+  }
+};
+
+// src/server/pay/pricing.ts
+var PRICING = pricing_default;
+function amountFor(count, pricing = PRICING) {
+  if (!Number.isInteger(count) || count < 1) return { ok: false, code: "NO_ITEMS" };
+  if (count > pricing.max_items) return { ok: false, code: "TOO_MANY_ITEMS" };
+  return { ok: true, amount: count * pricing.unit_price_per_item, count };
+}
+var orderNameFor = (count) => `확인 요청 ${count}건`;
+
+// src/server/handlers/pay.ts
+var PAY_LIMITS = { ordersPerHour: 10 };
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var ORDER_ID = /^pb_[A-Za-z0-9]{32}$/;
+var PAYMENT_KEY = /^[A-Za-z0-9_-]{1,200}$/;
+var ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+function newProviderOrderId(rand = (n) => crypto.getRandomValues(new Uint8Array(n))) {
+  const b = rand(32);
+  let s = "";
+  for (let i = 0; i < 32; i++) s += ALNUM[b[i] % ALNUM.length];
+  return `pb_${s}`;
+}
+var orderOut = (o) => ({ orderId: o.provider_order_id, amount: o.amount_krw, orderName: orderNameFor(o.amount_krw / PRICING.unit_price_per_item), provider: o.provider });
+async function handleCreateOrder(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  const gate = await testerGate(user, db, deps, "pay.create-order");
+  if (gate) return gate;
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "request_id") || typeof b.request_id !== "string" || !UUID.test(b.request_id)) {
+    return fail(400, "BAD_BODY", { fields: ["request_id"] });
+  }
+  const r = await db.getPayRequest(user.id, b.request_id);
+  if (!r) return fail(404, "NO_REQUEST");
+  if (r.status !== "submitted") return fail(409, "NOT_SUBMITTED");
+  const amt = amountFor(r.billable_items);
+  if (!amt.ok) return fail(409, amt.code);
+  const existing = await db.findActiveOrder(r.id);
+  if (existing) {
+    if (existing.status !== "created") return fail(409, "NOT_SUBMITTED");
+    deps.log("pay.create-order", { status: 200, reuse: true });
+    return json(200, orderOut(existing));
+  }
+  if (await db.countOrdersSince(user.id, new Date(deps.now().getTime() - 36e5).toISOString()) >= PAY_LIMITS.ordersPerHour) {
+    deps.log("pay.create-order", { status: 429 });
+    return fail(429, "RATE_LIMITED");
+  }
+  const p = payProvider(deps);
+  if (!p.ok) return p.res;
+  try {
+    const o = await db.insertOrder({ request_id: r.id, user_id: user.id, provider_order_id: newProviderOrderId(), amount_krw: amt.amount, provider: p.provider.name, is_test: true });
+    await db.audit(user.id, "pay.create-order", o.id);
+    deps.log("pay.create-order", { status: 201, items: amt.count });
+    return json(201, orderOut(o));
+  } catch {
+    deps.log("pay.create-order", { status: 500 });
+    return fail(500, "SERVER_ERROR");
+  }
+}
+async function handleConfirm(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  const gate = await testerGate(user, db, deps, "pay.confirm");
+  if (gate) return gate;
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => !["orderId", "paymentKey", "amount"].includes(k)) || typeof b.orderId !== "string" || !ORDER_ID.test(b.orderId) || typeof b.paymentKey !== "string" || !PAYMENT_KEY.test(b.paymentKey) || typeof b.amount !== "number" || !Number.isInteger(b.amount)) {
+    return fail(400, "BAD_BODY", { fields: ["orderId", "paymentKey", "amount"] });
+  }
+  const order = await db.getOrderByProviderId(b.orderId);
+  if (!order || order.user_id !== user.id) return fail(404, "NO_ORDER");
+  if (b.amount !== order.amount_krw) {
+    await db.audit(user.id, "pay.amount_mismatch", order.id);
+    deps.log("pay.confirm", { status: 400, mismatch: true });
+    return fail(400, "AMOUNT_MISMATCH");
+  }
+  if (order.status === "paid" || order.status === "partial_refund") return json(200, { ok: true, status: "paid" });
+  if (order.status !== "created") return fail(409, "ORDER_NOT_PENDING");
+  const p = payProvider(deps);
+  if (!p.ok) return p.res;
+  if (p.provider.name !== order.provider) return fail(409, "PROVIDER_MISMATCH");
+  const res = await p.provider.confirm({ orderId: order.provider_order_id, paymentKey: b.paymentKey, amount: order.amount_krw });
+  if (!res.ok) {
+    await db.markOrderFailed(order.id).catch(() => {
+    });
+    await db.audit(user.id, "pay.failed", order.id).catch(() => {
+    });
+    deps.log("pay.confirm", { status: 402, code: res.code });
+    return json(402, { ok: false, code: res.code });
+  }
+  try {
+    await db.markOrderPaid(order, res.paymentKey, deps.now().toISOString());
+    await db.audit(user.id, "pay.paid", order.id);
+  } catch {
+    await db.audit(user.id, "pay.reconcile_needed", order.id).catch(() => {
+    });
+    deps.log("pay.confirm", { status: 500, reconcile: true });
+    return fail(500, "SERVER_ERROR");
+  }
+  deps.log("pay.confirm", { status: 200 });
+  return json(200, { ok: true, status: "paid" });
+}
+
+// src/server/handlers/opsRefund.ts
+var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function handleOpsRefund(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  if (!await db.isOperator(user.id)) return fail(404, "NOT_FOUND");
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "item_id" && k !== "reason") || typeof b.item_id !== "string" || !UUID2.test(b.item_id) || typeof b.reason !== "string" || !b.reason.trim() || b.reason.length > 200) {
+    return fail(400, "BAD_BODY", { fields: ["item_id", "reason"] });
+  }
+  const ctx = await db.getRefundContext(b.item_id);
+  if (!ctx) return fail(404, "NO_ITEM");
+  if (ctx.item.result?.refund !== true) return fail(409, "NOT_REFUNDABLE");
+  const order = ctx.order;
+  if (!order || order.status !== "paid" && order.status !== "partial_refund" || !order.provider_payment_key) return fail(409, "NOT_PAID");
+  if (ctx.item_refunded) return fail(409, "ALREADY_REFUNDED");
+  const amount = Math.min(PRICING.unit_price_per_item, order.amount_krw - ctx.refunded_krw);
+  if (amount <= 0) return fail(409, "ALREADY_REFUNDED");
+  const p = payProvider(deps);
+  if (!p.ok) return p.res;
+  if (p.provider.name !== order.provider) return fail(409, "PROVIDER_MISMATCH");
+  const c = await p.provider.cancel({ paymentKey: order.provider_payment_key, cancelAmount: amount, reason: b.reason.trim() });
+  if (!c.ok) {
+    deps.log("ops.refund", { status: 502, code: c.code });
+    return fail(502, "REFUND_FAILED", { code: c.code });
+  }
+  const total = ctx.refunded_krw + amount;
+  const full = total >= order.amount_krw;
+  try {
+    await db.insertRefund({ order_id: order.id, item_id: ctx.item.id, amount_krw: amount, reason: b.reason.trim(), operator_id: user.id });
+    await db.updateItem(ctx.item.id, { status: ctx.item.status, level: ctx.item.level, result: { ...ctx.item.result, refunded: true } });
+    await db.setOrderStatus(order.id, full ? "refunded" : "partial_refund");
+    if (full) await db.setRequestStatus(order.request_id, "refunded");
+    await db.audit(user.id, "ops.refund", ctx.item.id);
+  } catch {
+    await db.audit(user.id, "pay.reconcile_needed", order.id).catch(() => {
+    });
+    deps.log("ops.refund", { status: 500, reconcile: true });
+    return fail(500, "SERVER_ERROR");
+  }
+  deps.log("ops.refund", { status: 200, full });
+  return json(200, { ok: true, order_status: full ? "refunded" : "partial_refund", amount });
+}
+
 // src/server/log.ts
-var SENSITIVE_KEY = /payload|budget|price|phone|email|token|authorization|contact|password|secret|key|amount|asking/i;
+var SENSITIVE_KEY = /payload|budget|price|phone|email|token|authorization|contact|password|secret|key|amount|asking|paymentKey|provider_payment_key/i;
 function redact(v, depth = 0) {
   if (depth > 6) return "[depth]";
   if (typeof v === "string") return redactText(v);
@@ -1445,7 +1768,7 @@ function redact(v, depth = 0) {
   return v;
 }
 function redactText(s) {
-  return s.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]").replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[A-Za-z]{2,}/g, "[email]").replace(/\b0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}\b/g, "[phone]").replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[jwt]").replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/g, "[key]");
+  return s.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]").replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[A-Za-z]{2,}/g, "[email]").replace(/\b0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}\b/g, "[phone]").replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[jwt]").replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/g, "[key]").replace(/\b(fake|tgen)_[A-Za-z0-9_-]{4,}/g, "[paykey]").replace(/\b(test|live)_(sk|ck|gck|gsk)_[A-Za-z0-9_-]+/g, "[paykey]");
 }
 var serverLog = (event, fields) => {
   const body = fields ? ` ${JSON.stringify(redact(fields))}` : "";
@@ -1471,7 +1794,7 @@ var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 // src/server/entry.ts
 function depsFromEnv(env) {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
-  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED };
+  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env) };
 }
 var opsEnvFrom = (env) => ({ allowlist: (env.CALL_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean) });
 async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
@@ -1480,6 +1803,9 @@ async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
     if (route === "check-create") return await handleCheckCreate(req, deps);
     if (route === "ops-call-result") return await handleOpsCallResult(req, deps, opsEnv);
     if (route === "ops-brokers") return await handleOpsBrokers(req, deps);
+    if (route === "pay-create-order") return await handleCreateOrder(req, deps);
+    if (route === "pay-confirm") return await handleConfirm(req, deps);
+    if (route === "ops-refund") return await handleOpsRefund(req, deps);
     return fail(404, "NOT_FOUND");
   } catch {
     deps.log(`route ${route}`, { status: 500 });

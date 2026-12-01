@@ -1,6 +1,7 @@
 /**
  * A08 서버 묶음 입구(`npm run build:server` → api/_lib/serverBundle.js). Vercel은 api/*.ts에서 src/를 import하지 못해 MCP처럼 한 파일로 묶는다(D341).
- * 경로: me(GET /api/me) · check-create(POST /api/check/create) · ops-call-result(POST /api/ops/call-result).
+ * 경로: me(GET /api/me) · check-create(POST /api/check/create) · ops-call-result(POST /api/ops/call-result)
+ *   · A10 pay-create-order(POST /api/pay/create-order) · pay-confirm(POST /api/pay/confirm) · ops-refund(POST /api/ops/refund).
  * SERVER_ENABLED가 'true'가 아니거나 Supabase 키가 없으면 모든 경로 503 SERVER_DISABLED. H-62b 전에는 테스터만 쓰기(H62B_APPROVED — 코드 상수).
  */
 import { H62B_APPROVED } from './config/gates';
@@ -9,16 +10,19 @@ import { handleMe } from './handlers/me';
 import { handleCheckCreate } from './handlers/checkCreate';
 import { handleOpsCallResult, type OpsEnv } from './handlers/opsCallResult';
 import { handleOpsBrokers } from './handlers/opsBrokers';
+import { handleConfirm, handleCreateOrder } from './handlers/pay';
+import { handleOpsRefund } from './handlers/opsRefund';
 import type { ServerDeps } from './handlers/common';
 import { fail } from './http';
 import { serverLog } from './log';
+import { getProvider } from './pay/provider';
 import { serverEnabled, supabaseAdminFrom, type ServerEnv } from './supabaseAdmin';
 
-export type ServerRoute = 'me' | 'check-create' | 'ops-call-result' | 'ops-brokers';
+export type ServerRoute = 'me' | 'check-create' | 'ops-call-result' | 'ops-brokers' | 'pay-create-order' | 'pay-confirm' | 'ops-refund';
 
 export function depsFromEnv(env: ServerEnv): ServerDeps {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
-  return { db: admin ? supabaseDb(admin) : null, now: () => new Date(), log: serverLog, h62bApproved: H62B_APPROVED };
+  return { db: admin ? supabaseDb(admin) : null, now: () => new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env) };
 }
 
 /** 허용 전화번호(쉼표) — 값은 출력하지 않는다 */
@@ -30,6 +34,9 @@ export async function handleServerRoute(req: Request, route: ServerRoute, deps: 
     if (route === 'check-create') return await handleCheckCreate(req, deps);
     if (route === 'ops-call-result') return await handleOpsCallResult(req, deps, opsEnv);
     if (route === 'ops-brokers') return await handleOpsBrokers(req, deps);
+    if (route === 'pay-create-order') return await handleCreateOrder(req, deps);
+    if (route === 'pay-confirm') return await handleConfirm(req, deps);
+    if (route === 'ops-refund') return await handleOpsRefund(req, deps);
     return fail(404, 'NOT_FOUND');
   } catch {
     deps.log(`route ${route}`, { status: 500 });

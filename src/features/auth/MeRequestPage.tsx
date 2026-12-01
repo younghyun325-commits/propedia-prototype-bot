@@ -2,8 +2,13 @@
  * A08-3 `/me/requests/:id` — 내 확인 요청 하나: 상태, 단지별 상태(대기·통화 중·끝…), 확인 수준(L0~L3)이 있으면 배지(글자 + 기호).
  * 공개 키 + RLS로 자기 행만 읽는다(다른 사람 요청은 0행 → "찾을 수 없어요"). 결과 리포트 연결은 A12b.
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { PAY_COPY } from './payCopy';
+
+// A10-2: 결제 영역은 지연 묶음(자기 몫 크기 유지)
+const PaySection = lazy(() => import('./PaySection'));
+const serverOn = () => import.meta.env.VITE_SERVER_ENABLED === 'true';
 import { AUTH_COPY as C } from './authModel';
 import { useSession } from './useSession';
 import { ITEM_STATUS_LABEL, REQUEST_STATUS_LABEL } from './requestCopy';
@@ -18,6 +23,8 @@ interface ItemRow {
   area_band: string | null;
   status: string;
   level: VerifyLevel | null;
+  /** 사용자 공개용 결과(A10-2: 환불되면 refunded true) */
+  result: { refunded?: boolean } | null;
 }
 interface ReqRow {
   id: string;
@@ -30,20 +37,21 @@ export default function MeRequestPage() {
   const { id = '' } = useParams();
   const s = useSession();
   const [row, setRow] = useState<ReqRow | null | 'missing'>(null);
+  const [reload, setReload] = useState(0);
   const master = masterLoader.useData(true);
   useEffect(() => {
     if (s.status !== 'signed_in') return;
     let alive = true;
     void s.client
       .from('check_requests')
-      .select('id,status,created_at,check_items(id,complex_id,area_band,status,level)')
+      .select('id,status,created_at,check_items(id,complex_id,area_band,status,level,result)')
       .eq('id', id)
       .maybeSingle()
       .then(({ data, error }) => alive && setRow(error || !data ? 'missing' : (data as unknown as ReqRow)));
     return () => {
       alive = false;
     };
-  }, [s, id]);
+  }, [s, id, reload]);
 
   const nameOf = (cx: string) => master.data?.complexes.find((r) => r.cx_id === cx)?.name ?? cx;
   if (s.status === 'loading' || (s.status === 'signed_in' && row === null)) return <p className="text-sm text-ink-sub">{C.requestsLoading}</p>;
@@ -98,9 +106,24 @@ export default function MeRequestPage() {
                 </span>
               ) : null}
             </p>
+            {it.result?.refunded ? (
+              <p className="text-ink-sub" data-testid="me-request-item-refunded">
+                {PAY_COPY.refundedItem}
+              </p>
+            ) : null}
           </li>
         ))}
       </ul>
+      <Suspense fallback={null}>
+        <PaySection
+          requestId={row.id}
+          status={row.status}
+          billable={row.check_items.filter((i) => i.status !== 'skipped').length}
+          token={s.session.access_token}
+          serverOn={serverOn()}
+          onPaid={() => setReload((n) => n + 1)}
+        />
+      </Suspense>
       <Link to="/me" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
         {C.meTitle}
       </Link>

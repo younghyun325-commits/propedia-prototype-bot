@@ -53,7 +53,56 @@ export interface CallLogRow {
   placed_at?: string;
 }
 
+/** A10 결제 — 사용자 요청 요약(본인 것일 때만) */
+export interface PayRequest {
+  id: string;
+  status: string;
+  /** skipped가 아닌 항목 수(금액 계산) */
+  billable_items: number;
+}
+export interface OrderRow {
+  id: string;
+  request_id: string;
+  user_id: string;
+  provider_order_id: string;
+  amount_krw: number;
+  status: string;
+  provider: string;
+  /** 서버 안에서만(응답·로그에 넣지 않음) */
+  provider_payment_key: string | null;
+}
+export interface OrderIn {
+  request_id: string;
+  user_id: string;
+  provider_order_id: string;
+  amount_krw: number;
+  provider: string;
+  is_test: true;
+}
+export interface RefundContext {
+  item: { id: string; request_id: string; status: string; level: string | null; result: unknown };
+  /** 그 요청의 활성 주문(paid·partial_refund·created) — 없으면 null */
+  order: OrderRow | null;
+  /** 이 주문에 이미 있는 환불 합계(원) */
+  refunded_krw: number;
+  /** 이 항목에 이미 환불이 있는지 */
+  item_refunded: boolean;
+}
+
 export interface ServerDb {
+  // A10 결제
+  getPayRequest(userId: string, requestId: string): Promise<PayRequest | null>;
+  findActiveOrder(requestId: string): Promise<OrderRow | null>;
+  countOrdersSince(userId: string, sinceIso: string): Promise<number>;
+  insertOrder(row: OrderIn): Promise<OrderRow>;
+  getOrderByProviderId(providerOrderId: string): Promise<OrderRow | null>;
+  /** 주문 paid(결제 키·시각) → 요청 paid. 실패하면 던진다(처리 함수가 보상 기록) */
+  markOrderPaid(order: OrderRow, paymentKey: string, paidAtIso: string): Promise<void>;
+  markOrderFailed(orderId: string): Promise<void>;
+  getRefundContext(itemId: string): Promise<RefundContext | null>;
+  insertRefund(row: { order_id: string; item_id: string; amount_krw: number; reason: string; operator_id: string }): Promise<void>;
+  setOrderStatus(orderId: string, status: string): Promise<void>;
+  setRequestStatus(requestId: string, status: string): Promise<void>;
   getUser(token: string): Promise<AuthUser | null>;
   isTester(user: AuthUser): Promise<boolean>;
   isOperator(userId: string): Promise<boolean>;
@@ -81,9 +130,79 @@ const must = <T>(r: { data: T | null; error: unknown }): T => {
   return r.data;
 };
 
+const ORDER_COLS = 'id,request_id,user_id,provider_order_id,amount_krw,status,provider,provider_payment_key';
+const ACTIVE_ORDER = ['created', 'paid', 'partial_refund'];
+
 /** 운영 구현(비밀 키 클라이언트). 오류 글은 밖으로 내보내지 않고 'db_error'만 던진다. */
 export function supabaseDb(admin: SupabaseClient): ServerDb {
   return {
+    async getPayRequest(userId, requestId) {
+      const r = await admin.from('check_requests').select('id,status,user_id,check_items(status)').eq('id', requestId).maybeSingle();
+      if (r.error) throw new Error('db_error');
+      const d = r.data as { id: string; status: string; user_id: string; check_items: { status: string }[] } | null;
+      if (!d || d.user_id !== userId) return null;
+      return { id: d.id, status: d.status, billable_items: (d.check_items ?? []).filter((i) => i.status !== 'skipped').length };
+    },
+    async findActiveOrder(requestId) {
+      const r = await admin.from('orders').select(ORDER_COLS).eq('request_id', requestId).in('status', ACTIVE_ORDER).limit(1);
+      if (r.error) throw new Error('db_error');
+      return ((r.data ?? [])[0] as OrderRow | undefined) ?? null;
+    },
+    async countOrdersSince(userId, sinceIso) {
+      const r = await admin.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', sinceIso);
+      if (r.error) throw new Error('db_error');
+      return r.count ?? 0;
+    },
+    async insertOrder(row) {
+      return must(await admin.from('orders').insert(row).select(ORDER_COLS).single()) as OrderRow;
+    },
+    async getOrderByProviderId(providerOrderId) {
+      const r = await admin.from('orders').select(ORDER_COLS).eq('provider_order_id', providerOrderId).maybeSingle();
+      if (r.error) throw new Error('db_error');
+      return (r.data as OrderRow | null) ?? null;
+    },
+    async markOrderPaid(order, paymentKey, paidAtIso) {
+      const a = await admin.from('orders').update({ status: 'paid', provider_payment_key: paymentKey, paid_at: paidAtIso }).eq('id', order.id).eq('status', 'created');
+      if (a.error) throw new Error('db_error');
+      const b = await admin.from('check_requests').update({ status: 'paid' }).eq('id', order.request_id).eq('status', 'submitted');
+      if (b.error) throw new Error('db_error');
+    },
+    async markOrderFailed(orderId) {
+      const r = await admin.from('orders').update({ status: 'failed' }).eq('id', orderId).eq('status', 'created');
+      if (r.error) throw new Error('db_error');
+    },
+    async getRefundContext(itemId) {
+      const r = await admin.from('check_items').select('id,request_id,status,level,result').eq('id', itemId).maybeSingle();
+      if (r.error) throw new Error('db_error');
+      const item = r.data as RefundContext['item'] | null;
+      if (!item) return null;
+      const o = await admin.from('orders').select(ORDER_COLS).eq('request_id', item.request_id).in('status', ACTIVE_ORDER).limit(1);
+      if (o.error) throw new Error('db_error');
+      const order = ((o.data ?? [])[0] as OrderRow | undefined) ?? null;
+      let refunded = 0;
+      let itemRefunded = false;
+      if (order) {
+        const f = await admin.from('refunds').select('item_id,amount_krw').eq('order_id', order.id);
+        if (f.error) throw new Error('db_error');
+        for (const x of (f.data ?? []) as { item_id: string | null; amount_krw: number }[]) {
+          refunded += x.amount_krw;
+          if (x.item_id === itemId) itemRefunded = true;
+        }
+      }
+      return { item, order, refunded_krw: refunded, item_refunded: itemRefunded };
+    },
+    async insertRefund(row) {
+      const r = await admin.from('refunds').insert(row);
+      if (r.error) throw new Error('db_error');
+    },
+    async setOrderStatus(orderId, status) {
+      const r = await admin.from('orders').update({ status }).eq('id', orderId);
+      if (r.error) throw new Error('db_error');
+    },
+    async setRequestStatus(requestId, status) {
+      const r = await admin.from('check_requests').update({ status }).eq('id', requestId);
+      if (r.error) throw new Error('db_error');
+    },
     async getUser(token) {
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data.user) return null;

@@ -14,6 +14,9 @@ const ROUTES: [string, ServerRoute][] = [
   ['/api/check/create', 'check-create'],
   ['/api/ops/call-result', 'ops-call-result'],
   ['/api/ops/brokers', 'ops-brokers'],
+  ['/api/pay/create-order', 'pay-create-order'],
+  ['/api/pay/confirm', 'pay-confirm'],
+  ['/api/ops/refund', 'ops-refund'],
 ];
 
 async function toRequest(req: IncomingMessage): Promise<Request> {

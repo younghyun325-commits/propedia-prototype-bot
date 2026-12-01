@@ -2,6 +2,7 @@
 import type { AuthUser, ServerDb } from '../db';
 import { bearer, fail } from '../http';
 import type { LogFn } from '../log';
+import { fakeProvider, type PaymentProvider } from '../pay/provider';
 
 export interface ServerDeps {
   /** null이면 서버 꺼짐(SERVER_ENABLED가 'true'가 아니거나 키 없음) → 503 SERVER_DISABLED */
@@ -10,6 +11,25 @@ export interface ServerDeps {
   log: LogFn;
   /** 코드 상수 H62B_APPROVED(시험에서만 바꿔 끼움) */
   h62bApproved: boolean;
+  /** A10 결제 공급자(기본 fake). toss인데 test_ 키가 아니면 LIVE_KEY_BLOCKED를 던진다 */
+  pay?: () => PaymentProvider;
+}
+
+/** 공급자 얻기 — 막힘(LIVE_KEY_BLOCKED)이면 503 PAYMENT_BLOCKED 응답 */
+export function payProvider(deps: ServerDeps): { ok: true; provider: PaymentProvider } | { ok: false; res: Response } {
+  try {
+    return { ok: true, provider: (deps.pay ?? (() => fakeProvider))() };
+  } catch {
+    deps.log('pay.provider', { status: 503, blocked: true });
+    return { ok: false, res: fail(503, 'PAYMENT_BLOCKED') };
+  }
+}
+
+/** H-62b 전에는 테스터만 서버 쓰기(403 BETA_ONLY) */
+export async function testerGate(user: AuthUser, db: ServerDb, deps: ServerDeps, event: string): Promise<Response | null> {
+  if (deps.h62bApproved || (await db.isTester(user))) return null;
+  deps.log(event, { status: 403 });
+  return fail(403, 'BETA_ONLY');
 }
 
 export type AuthOk = { ok: true; user: AuthUser; db: ServerDb };
