@@ -19,6 +19,16 @@ export function safeNext(next: string | null | undefined): string {
   return (NEXT_ALLOWED as readonly string[]).includes(p) ? p : NEXT_DEFAULT;
 }
 
+/** 순수: 원래 `?next=` 값이 허용 목록 안이었는지(없으면 기본값이라 허용) — 콜백 BAD_NEXT 판정용 */
+export function nextAllowed(raw: string | null | undefined): boolean {
+  if (!raw) return true;
+  const s = safeNext(raw);
+  return s !== NEXT_DEFAULT || raw.split(/[?#]/)[0] === NEXT_DEFAULT;
+}
+
+/** 순수: 테스터 등록용 코드 — 사용자 id 앞 8자(카카오 사용자는 이메일이 없어 이 코드로 등록, `tester:add -- --user`) */
+export const testerCode = (userId: string): string => userId.replace(/-/g, '').slice(0, 8).toLowerCase();
+
 /** 순수: 이메일 가운데 가리기 — `younghyun@gmail.com` → `yo***@gmail.com`(앞 두 글자, 짧으면 한 글자) */
 export function maskEmail(email: string | null | undefined): string {
   if (!email) return '';
@@ -54,14 +64,14 @@ export const AUTH_COPY = {
   kakao: '카카오로 계속하기',
   emailLabel: '이메일',
   emailButton: '이메일로 링크 받기',
-  emailSent: '메일함을 확인해 주세요. 받은 링크를 누르면 로그인돼요.',
+  emailSent: '메일함을 확인해 주세요. 링크는 이 브라우저에서 열어 주세요.',
   emailInvalid: '이메일 주소를 다시 확인해 주세요.',
-  emailFailed: '링크를 보내지 못했어요. 초대된 테스터 이메일인지 확인하고 잠시 뒤 다시 해 주세요.',
+  emailResend: (s: number) => `다시 받기 (${s}초)`,
+  testerCodeLabel: '테스터 등록용 코드',
   oauthFailed: '카카오 로그인을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.',
   testerNote: '지금은 초대된 테스터만 확인 요청을 보낼 수 있어요.',
   notReady: '서버 연결 준비 중이에요. 지금은 로그인할 수 없어요.',
   callbackWorking: '로그인을 끝내고 있어요…',
-  callbackFailed: '로그인을 끝내지 못했어요. 다시 로그인해 주세요.',
   meTitle: '내 계정',
   meSignedOut: '로그인하지 않았어요.',
   meLoginLink: '로그인하기',

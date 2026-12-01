@@ -3,7 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AUTH_COPY as C, displayName } from './authModel';
+import { AUTH_COPY as C, displayName, testerCode } from './authModel';
 import { fetchMe, type MeInfo } from './serverApi';
 import { useSession } from './useSession';
 import { REQUEST_STATUS_LABEL, type RequestRow } from './requestCopy';
@@ -77,6 +77,9 @@ export default function MePage() {
         </button>
       </div>
       {me && !me.isTester ? <p className="text-sm text-warn-text">{C.testerNote}</p> : null}
+      <p className="text-xs text-ink-sub" data-testid="me-tester-code">
+        {C.testerCodeLabel}: <span className="font-mono" data-role="name">{testerCode(user.id)}</span>
+      </p>
       {me?.isOperator ? (
         <Link to="/ops" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline" data-testid="me-ops-link">
           운영 콘솔

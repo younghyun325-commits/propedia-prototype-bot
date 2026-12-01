@@ -3,6 +3,7 @@
  * 읽고 쓰는 칸은 0001_core 표 그대로. 대표자명 칸은 없다(D7). 예산 원값·연락처 값은 다루지 않는다(payload는 허용 목록 통과 값).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { identitiesOf, kakaoSubsOf } from './identity';
 
 export interface AuthUser {
   id: string;
@@ -218,7 +219,7 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
       return {
         id: u.id,
         email: u.email ? u.email.toLowerCase() : null,
-        identities: (u.identities ?? []).map((i) => ({ provider: i.provider, sub: String((i.identity_data as Record<string, unknown> | undefined)?.sub ?? i.id) })),
+        identities: identitiesOf(u.identities),
       };
     },
     async isTester(user) {
@@ -226,7 +227,7 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
         const r = await admin.from('testers').select('id').eq('email', user.email).limit(1);
         if (!r.error && (r.data ?? []).length) return true;
       }
-      const subs = user.identities.filter((i) => i.provider === 'kakao').map((i) => i.sub);
+      const subs = kakaoSubsOf(user.identities);
       if (subs.length) {
         const r = await admin.from('testers').select('id').in('kakao_sub', subs).limit(1);
         if (!r.error && (r.data ?? []).length) return true;

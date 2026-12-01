@@ -1,9 +1,15 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 10f38fdd1edbd506e085b23bf9e818f55b3e9f78facebbff8496571c8a963323
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
+// inputs-sha256: c63ae6b125df55cf44cd0578a90ed82919b1a94bbc71734e1c733883791b304f
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
+
+// src/server/identity.ts
+function identitiesOf(list) {
+  return (list ?? []).flatMap((i) => typeof i?.provider === "string" && typeof i.id === "string" && i.id ? [{ provider: i.provider, sub: i.id }] : []);
+}
+var kakaoSubsOf = (identities) => identities.filter((i) => i.provider === "kakao").map((i) => i.sub);
 
 // src/server/db.ts
 var must = (r) => {
@@ -88,7 +94,7 @@ function supabaseDb(admin) {
       return {
         id: u.id,
         email: u.email ? u.email.toLowerCase() : null,
-        identities: (u.identities ?? []).map((i) => ({ provider: i.provider, sub: String(i.identity_data?.sub ?? i.id) }))
+        identities: identitiesOf(u.identities)
       };
     },
     async isTester(user) {
@@ -96,7 +102,7 @@ function supabaseDb(admin) {
         const r = await admin.from("testers").select("id").eq("email", user.email).limit(1);
         if (!r.error && (r.data ?? []).length) return true;
       }
-      const subs = user.identities.filter((i) => i.provider === "kakao").map((i) => i.sub);
+      const subs = kakaoSubsOf(user.identities);
       if (subs.length) {
         const r = await admin.from("testers").select("id").in("kakao_sub", subs).limit(1);
         if (!r.error && (r.data ?? []).length) return true;
@@ -1837,7 +1843,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "10f38fdd1edb" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "c63ae6b125df" : "dev";
 function healthBody(env) {
   return {
     ok: true,

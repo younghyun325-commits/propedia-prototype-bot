@@ -2,20 +2,42 @@
  * A08-2 `/login` — 카카오 + 이메일 매직링크(D350). 로그인은 확인 요청을 보낼 때만 요구한다.
  * 카카오는 닉네임만 받는다(이메일 동의 항목 없음). 이메일 링크는 이미 등록된 테스터 계정만 받는다(shouldCreateUser: false — D351).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AUTH_COPY as C, looksLikeEmail, safeNext } from './authModel';
+import { classifyOtpError, OTP_ERROR_TEXT, RESEND_COOLDOWN_S, type OtpErrorKind } from './authErrors';
 import { useSession } from './useSession';
 
 const callbackUrl = (next: string) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+/** P00-2 다시 받기 대기 — 메모리에만(새로 고침하면 풀림). 남은 초를 1초마다 다시 셈. */
+function useCooldown(): [number, () => void] {
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (until <= now) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [until, now]);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return [
+    left,
+    () => {
+      const n = Date.now();
+      setNow(n);
+      setUntil(n + RESEND_COOLDOWN_S * 1000);
+    },
+  ];
+}
 
 export default function LoginPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const s = useSession();
   const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string; code?: OtpErrorKind } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [left, startCooldown] = useCooldown();
 
   if (s.status === 'signed_in') return <Navigate to={next} replace />;
 
@@ -35,10 +57,15 @@ export default function LoginPage() {
       setMsg({ kind: 'err', text: C.emailInvalid });
       return;
     }
+    if (left > 0) return;
     setBusy(true);
+    startCooldown();
     const { error } = await s.client.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: callbackUrl(next), shouldCreateUser: false } });
     setBusy(false);
-    setMsg(error ? { kind: 'err', text: C.emailFailed } : { kind: 'ok', text: C.emailSent });
+    if (error) {
+      const code = classifyOtpError(error);
+      setMsg({ kind: 'err', text: OTP_ERROR_TEXT[code], code });
+    } else setMsg({ kind: 'ok', text: C.emailSent });
   };
 
   const disabled = s.status !== 'signed_out' || busy;
@@ -79,17 +106,25 @@ export default function LoginPage() {
         />
         <button
           type="submit"
-          disabled={disabled}
+          disabled={disabled || left > 0}
           className="flex min-h-11 w-full items-center justify-center rounded-control border border-primary px-4 text-sm font-semibold text-primary-ink disabled:opacity-50"
           data-testid="login-email-send"
+          data-cooldown={left}
         >
-          {C.emailButton}
+          {left > 0 ? C.emailResend(left) : C.emailButton}
         </button>
       </form>
       {msg ? (
-        <p className={`text-sm ${msg.kind === 'ok' ? 'text-ink' : 'text-warn-text'}`} role="status" data-testid="login-msg">
-          {msg.text}
-        </p>
+        <div role="status" data-testid="login-msg-box">
+          <p className={`text-sm ${msg.kind === 'ok' ? 'text-ink' : 'text-warn-text'}`} data-testid="login-msg">
+            {msg.text}
+          </p>
+          {msg.code ? (
+            <p className="text-xs text-ink-sub" data-testid="login-msg-code">
+              {msg.code}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <p className="text-xs text-ink-sub">{C.testerNote}</p>
       <Link to="/" className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline">
