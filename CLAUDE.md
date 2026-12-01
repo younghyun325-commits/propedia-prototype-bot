@@ -2669,4 +2669,9 @@ check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 �
 B-1(D319): `npm run build:stations-near`(역사마스터 원본 그대로, 역 이름으로 합침·노선 목록) → data-src/derived/stations-near.json → 사실 `transit.stations.r2km`·`.count`(단지별 파일에만, 마스터 그대로) — 역 654곳, 2km 안 0~5곳 6·1·3·2·5·845, 점 없음 69,
 기존 가장 가까운 역과 첫 역이 다른 단지 12곳(양재시민의숲역), `station_near` 그대로(전 단지 비교). 상세 교통 = 가장 가까운 역 한 줄(기존 값) + "2km 안 역 n곳"(새 값). 사실 파일 10.95 → 12.40MB. 단지 점은 "GIS만"이 아니라 앱 지도 점(지오코더 아님)으로 해석.
 B-2(D320): 로드뷰 `https://map.kakao.com/link/roadview/위도,경도`(카카오 지도 API 가이드 #roadviewurl 확인), 새 창·점 있을 때만. B-3(D321): 빠진 단지 탭·완화 제안·담기 시트 늦게 불러오기 + **리스트업 엔진이 countData 전체를 끌어오던 것을 regulationOf.ts로 끊음** —
-`/list` 자기 몫 59.7 → 32.5KB(전체 103.4 · 합친 120.5), `/complex` 자기 몫 74.1 → 57.1KB. explainSpec 다시 만듦(사실 id 65개). bundleVersion 8490b9545bf5 → 5a66141c27ea(옮기기만). verify 246.8초 · 테스트 4,559(+1 건너뜀), quick `/complex` 표본 4곳 N2c × 360·390·1280 12·0·0, `/list` N1c 2·0·0.
+`/list` 자기 몫 59.7 → 32.5KB(전체 103.4 · 합친 120.5), `/complex` 자기 몫 74.1 → 57.1KB. explainSpec 다시 만듦(사실 id 65개). bundleVersion 8490b9545bf5 → 5a66141c27ea(옮기기만). verify 246.8초 · 테스트 4,559(+1 건너뜀), quick `/complex` 표본 4곳 N2c × 360·390·1280 12·0·0, `/list` N1c 2·0·0. 커밋 0d55b50c.
+
+**2026-12-01 · A09a-1(셋째 부분)** — 확인 요청 엔진(서버 없이, 순수 함수 — A08 뒤 서버가 같은 함수로 다시 계산). 문구 yaml 3개(check-questions·check-script·consent-texts) → `npm run build:check-texts` → src/data/check/checkTexts.json.
+물어볼 것 `engine/check/questions`(기본 4개·매물 유무 잠김·INF-04 — D322) · 말하기 스위치 `toggles`(S16 SPEAK_KEYS·DEFAULT_SPEAK 재사용, speakable — D323) · 사무소 `engine/brokers/selectForCheck`(brokersNear 그대로 + 단계 순, 최대 4곳, 대표자명 없음 — D324, 표본 4곳 모두 4곳) ·
+대본 `script`(callScript 감싸기, 사무소 이름은 글 밖, SHA-256 해시 — D325, N2c 은마 9861ade3…) · 보낼 값 `app/check/buildPayload` + `payloadSchema`(허용 목록 11칸, 만들기만 — D326) · 동의 문구 초안(D327)·관문 **H-70**.
+서버·DB 코드 없음, 네트워크 없음. 시험: 규칙 표(selectForCheck)·대본(프리셋 4 × 스위치 16 × 잠긴 것 억지로 켬)·보낼 값 허용 목록(64가지)·문구 JSON = yaml.

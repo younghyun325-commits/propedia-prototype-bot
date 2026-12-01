@@ -1,0 +1,43 @@
+# A09a-1 C 확인 요청 "물어볼 것"(사람이 관리). `npm run build:check-texts` → src/data/check/checkTexts.json(앱·엔진이 읽음, 손으로 고치지 않음).
+# id 순서 = 기본 4개 순서(매물 유무 → 호가 → 층 → 입주 가능 시기). tenant·move_in_ready는 INF-04(입주가 6개월 안)일 때만 매물 유무 바로 다음에 자동으로 더한다.
+# result_fields = A11 결과 입력 폼 칸 이름(미리 정함). move_in_ready는 따로 칸을 두지 않고 입주 가능 시기와 같은 칸(move_in_from)을 쓴다.
+# 문장에 숫자 기준·협상 요령을 넣지 않는다(S16 원칙 그대로).
+version: 1
+questions:
+  - id: listing_exists
+    label: 매물 유무
+    script: 지금 이 평형 매물이 있나요?
+    result_fields: [listing_count_band]
+    default: true
+    locked: true
+    locked_note: 다른 질문의 전제라 뺄 수 없어요
+  - id: asking_price
+    label: 호가
+    script: 호가는 얼마인가요?
+    result_fields: [asking_min, asking_max]
+    default: true
+    locked: false
+  - id: floor
+    label: 층
+    script: 몇 층 매물인가요?
+    result_fields: [floor_band]
+    default: true
+    locked: false
+  - id: move_in_date
+    label: 입주 가능 시기
+    script: 언제부터 입주할 수 있나요?
+    result_fields: [move_in_from]
+    default: true
+    locked: false
+  - id: tenant
+    label: 세입자
+    script: 지금 세입자가 살고 있나요?
+    result_fields: [tenant_status]
+    default: false
+    locked: false
+  - id: move_in_ready
+    label: 입주일
+    script: 세입자가 있다면 언제 집을 비울 수 있나요?
+    result_fields: [move_in_from]
+    default: false
+    locked: false

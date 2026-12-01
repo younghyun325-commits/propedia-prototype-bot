@@ -1,0 +1,12 @@
+# A09a-1 F 확인 요청 대본(사람이 관리). `npm run build:check-texts` → src/data/check/checkTexts.json.
+# version은 대본 틀이 바뀔 때마다 올린다(보낼 값 script_version, 대본 해시와 함께 — "사용자가 승인한 대본(해시 일치)만 발신").
+# opening.human = 사람이 거는 통화 첫 문장(계획서 A11). opening.ai = AI 통화 첫 문장 자리(A14에서 채움 — 'AI'와 '기록' 고지 필수, CLAUDE.md 새 원칙 2). 지금은 비워 둔다.
+# 순서: 첫 문장 → 단지·평형 → 켠 스위치 문장 → 질문(check-questions.yaml 순서) → 마무리. 숫자·협상 요령·가격 깎는 말을 넣지 않는다.
+version: check-script-v1
+opening:
+  human: Propedia에서 집을 알아보시는 고객님 대신 연락드렸습니다. 답변은 고객님께 정리해 드리려고 메모합니다.
+  ai: null
+place: '{place} 매물을 여쭤보려고 해요.'
+place_no_band: '{place} 매물을 여쭤보려고 해요.'
+lead_questions: 몇 가지 여쭤볼게요.
+closing: 확인해 주셔서 감사합니다.

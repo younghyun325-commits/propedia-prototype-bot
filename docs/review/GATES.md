@@ -652,3 +652,13 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 빠진 단지 보기·완화 제안·확인 담기를 찾았는지
 - 기록하는 법: 결과를 docs/review/ISSUES.md에 적고 `data-src/release-gates.yaml` H-69 confirmed.
 - 걸리는 시간: 약 60분
+
+## H-70 확인 요청 동의 문구 법률 검토(A09a · AI 집찾기 비서)
+
+- 종류: 법률 검토(미리보기 보류 가능, 유료 베타 A13 전 필요). H-62(원칙 1 개정)와 같은 자문에서 보면 된다.
+- 무엇인가: `data-src/consent-texts.yaml`(서버 저장·통화 대행·연락처 전달·국외 이전) 초안 문구. 지금 `status: draft`라 `/check/new` 5단계가 초안 띠를 보이고 보내기 버튼을 비활성으로 둔다. 흐름은 docs/pivot/CHECK_FLOW.md.
+- 확인할 것:
+  - [ ] 저장 항목(보낼 값 허용 목록 11칸)을 사람 말로 빠짐없이 적었는지
+  - [ ] 통화 대행(사무소 최대 4곳·미리 본 대본 그대로)·연락처 전달(선택)·국외 이전(P1) 문구와 필수/선택 구분, 철회 방법
+- 기록하는 법: 고친 문구를 consent-texts.yaml에 넣고 `status: approved`·`text_version`을 바꾼 뒤 `data-src/release-gates.yaml` H-70 confirmed.
+- 걸리는 시간: 약 60분(자문 시간 제외)

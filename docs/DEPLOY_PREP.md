@@ -128,6 +128,7 @@ npm run check:release
 - [ ] **H-67** (A03, 미리보기 보류 가능) 브이월드 공동주택가격 결과 저장 허용 확인 — 확인 전 공시가격 사실은 unknown(카드 '준비 중').
 - [ ] **H-68** (A04, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 리스트업 기대 결과 사람 확인 — docs/review/LISTUP_PRESETS.md를 보고 tests/listup/expected/*.json `human_checked`에 날짜.
 - [ ] **H-69** (A05, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 리스트 화면 사용 테스트 — 미리보기(H-63) 뒤 팀원 5명이 `/list`의 순서·빠진 이유를 설명할 수 있는지.
+- [ ] **H-70** (A09a, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 확인 요청 동의 문구 법률 검토 — data-src/consent-texts.yaml 초안, 검토 전에는 `/check/new` 보내기 비활성.
 
 > A01부터 이 문서의 운영 배포 절차(원본 `propedia-prototype-mcp` 프로젝트 대상)는 이 저장소(`propedia-prototype-bot`)에 적용하지 않는다(CLAUDE.md 0).
 

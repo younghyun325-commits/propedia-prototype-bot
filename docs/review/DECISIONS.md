@@ -2893,3 +2893,46 @@ check:dist `SCREEN_BUDGETS.list.lazy`에 셋을 더해 "늦게 불러오는 것�
 실제 원인은 리스트업 엔진(engine/listup/context)이 `regulationOfFor` 하나 때문에 domain/countData 전체(지역 입력 regionsModel 8.4 · 기회비용 opportunityModel 7.2 · 교육·지수 등)를 끌어온 것 —
 `regulationOfFor` 몸통을 **domain/regulationOf.ts로 옮기고 countData는 다시 내보낸다**(함수 내용 그대로, `/pro`·MCP 동작 같음, MCP 묶음 해시만 8490b9545bf5 → 5a66141c27ea).
 크기(gzip): `/list` 자기 몫 59.7 → **32.5KB** · 전체(지연 제외) 103.4KB · 늦게 불러오는 것까지 120.5KB, 덤으로 `/complex` 자기 몫 74.1 → 57.1KB · 전체 145.0 → 128.0KB · 합친 508.2 → 506.3KB. 상한(60·140·160, 80·160·585)은 그대로.
+
+## D322 확인 요청 물어볼 것: 기본 4개 · 매물 유무 잠김 · INF-04 자동 추가 (A09a-1 C)
+
+**상태: 잠정(2026-12-01, A09a 지시 C)**
+
+**내용**: data-src/check-questions.yaml(→ `npm run build:check-texts` → src/data/check/checkTexts.json, 질문·대본·동의 문구 한 묶음) — 매물 유무 → 호가 → 층 → 입주 가능 시기. 매물 유무는 끌 수 없다(다른 질문의 전제).
+확인된 입주 희망 시기가 오늘부터 6개월 안(지난 달 포함)이면 세입자·입주일을 매물 유무 바로 다음에(auto, INF-04 — inference-rules.yaml within_months 6과 같은 수). 질문 문장에 숫자 없음(빌드가 막음).
+결과 칸 이름(A11 결과 입력 폼)을 미리 정함: listing_count_band · asking_min · asking_max · floor_band · move_in_from · tenant_status. **해석**: 입주일(move_in_ready)은 지시 목록에 칸이 따로 없어 입주 가능 시기와 같은 칸(move_in_from)을 쓴다.
+
+## D323 말하기 스위치 = S16 키 재사용 · 기본값 · 잠긴 4개 (A09a-1 D)
+
+**상태: 잠정(2026-12-01, A09a 지시 D)**
+
+**내용**: 스위치 8개(src/engine/check/toggles.ts) — 예산 구간(끔)·입주 시기(켬)·실거주 여부(켬)·주택 수 구간(끔, S16에 없던 새 칸)·소득·자산·대출 상품·보증금(끔·잠김). 키는 store/contacts `SPEAK_KEYS`(잠긴 4개 = S16 `DEFAULT_SPEAK` 기본 끔 키와 같음, 테스트),
+문장은 lib/callScript `speakable`. 확인 안 된 값은 켜도 넣지 않는다(D278). 예산 문장은 확인된 조건으로 만든 예산 구간 아래쪽 끝(최대 매입가 아래쪽, 만 원 — computeListupMoney `lowMan`)을 1억 단위로 내린 "○억대"만(원값 없음 — D276).
+
+## D324 통화 대상 사무소 = 기존 묶음·거리 + 단계 순 · 최대 4곳 · 대표자명 없음 (A09a-1 E)
+
+**상태: 잠정(2026-12-01, A09a 지시 E)**
+
+**내용**: src/engine/brokers/selectForCheck.ts — `brokersNear`(단지 안·같은 동·인접 동, 거리 `distanceMInt`)를 그대로 부르고 그 'distance' 정렬 위에 단계 순서만 얹는다(안정 정렬). 빼는 곳: 영업 중 아님·업무정지·수신 거부·오늘 1회 이상·이번 주 3회 이상(CLAUDE.md 새 원칙 5).
+지금 수신 거부·통화 수는 빈 값(A11 뒤 서버). 공개 brokers.json은 빌드에서 이미 영업 중만 남기고 상태 칸이 없어, 상태가 없으면 영업 중으로 본다. 결과 칸에 대표자명 없음(D7). 표본 4곳 모두 4곳(은마·강남자곡은 단지 안부터, 골든카운티·우정에쉐르는 같은 동) — docs/pivot/CHECK_FLOW.md 4절.
+
+## D325 대본 = callScript 감싸기 · 사무소 이름은 글 밖 · 해시 규칙 (A09a-1 F)
+
+**상태: 잠정(2026-12-01, A09a 지시 F)**
+
+**내용**: 첫 문장 고정(check-script.yaml `opening.human`), `opening.ai`는 A14까지 null(빌드가 막음). 사무소 이름을 대본 글에 넣지 않아(카드 머리에만) 사무소마다 1장이지만 글·해시가 같다. 단지·평형이 다르면 글이 달라 해시는 단지마다.
+`script_hash` = 줄바꿈 `\n`으로 맞춘 대본 전문의 SHA-256 hex(Web Crypto — 브라우저·Node 같은 값, 테스트가 node:crypto와 대조). 화면에는 앞 8자리 "대본 확인 번호". 예: N2c 은마 30평대 기본 스위치 `9861ade3…`.
+
+## D326 보낼 값: 단지별 값은 단지 id 객체 · budget_band는 확인된 값이면 늘 · contact null (A09a-1 G)
+
+**상태: 잠정(2026-12-01, A09a 지시 G)**
+
+**내용**: 최상위 키 = 허용 목록 11개 그대로(src/engine/check/payloadSchema `.strict()`). 단지마다 다른 평형대·대본 해시는 `area_band`·`script_hash`를 단지 id → 값 객체로(최상위 키를 늘리지 않으려고). `budget_band`는 예산 스위치와 상관없이 확인된 값이 있으면 담는다
+(스위치는 "중개사무소에 말할지"이고, 서버 저장 항목은 동의 문구 server_store에 적힌 그대로 — 끄면 빼야 하는지는 영현 확인). `contact`는 로그인 방식이 정해질 때까지 null 고정. 만들기만 하고 보내지 않는다(src/app/check/buildPayload.ts).
+
+## D327 동의 문구는 초안 · 관문 H-70 (A09a-1 H)
+
+**상태: 잠정(2026-12-01, A09a 지시 H)**
+
+**내용**: data-src/consent-texts.yaml `text_version: draft-2026-12`·`status: draft`(법률 자문 전, 사용 금지). 항목 4개 — 서버 저장(필수)·통화 대행(필수)·연락처 전달(선택, 비활성 — 로그인 결정 뒤)·국외 이전(P1, 지금 화면에 숨김), 본문 쉬운 말 2~5줄 + 철회 방법 자리.
+새 관문 **H-70**(확인 요청 동의 문구 법률 검토, 미리보기 보류 가능, 유료 베타 A13 전 필요 — H-62와 같은 자문).
