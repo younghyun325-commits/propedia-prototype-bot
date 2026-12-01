@@ -3016,3 +3016,25 @@ callMetrics(src/engine/calls/metrics.ts, 정의 docs/pivot/METRICS.md) — 응�
 응답이 아닌 결과는 매물 칸을 비워 저장한다(칸끼리 규칙을 부품이 지킴). 개발 화면 src/pages/dev/OpsCallDevPage.tsx(픽스처 src/dev/opsCallFixture.ts — N2c · 은마 + 강남자곡 30평대 · selectForCheck 4곳씩, 시각·플래그·결제·동의·대본 같음·횟수 가정 스위치),
 router devRoutes(import.meta.env.DEV만). check:dist가 `/dev/ops-call`·`propedia-dev-ops-call-fixture`·`call-result-form`을 운영 빌드에서 막는다(부품이 A11 `/ops`에 들어가면 마지막 줄은 뺀다).
 화면 검사는 `--dev-url http://localhost:5183`(scripts/review/screens.ts — 내가 띄운 개발 서버를 찍음, 로컬 주소만 받음)로 개발 빌드 화면을 본다.
+
+## D338 확인 수준 엔진 verifyItem 해석 (A12a J)
+
+**상태: 잠정(2026-12-01, A12a 지시 J)**
+
+**내용**: src/engine/verification/level.ts(규칙 표 docs/pivot/VERIFICATION_LEVELS.md, 시험 26개). 지시의 입력 `results: CallResult[]`에 **사무소 등록번호(`reg_no`)를 붙인 `VerifyCall`**을 받는다("한 곳이 두 번 답함 → 최근 것만"을 가리려면 사무소가 필요해서).
+L2의 "같은 평형·가격대" = 같은 평형대에서 호가 대표값(응답 범위 가운데) 두 개의 차이 ≤ 10%(정수 비교, 경계 포함) — 호가 없는 '있음'은 L2를 만들지 못함. price_gap = 같은 평형대 '있음' 전체 폭 > 10%(짝이 있으면 L2 + price_gap 함께 가능).
+가격 위치 4값 중 **하한보다 15% 이내로 낮은 값은 in_range**(지시가 below_15만 따로 두어서 — 표시 문장은 S17 pricePosition이 "n% 아래"로 사실대로 적음). 실거래 기준(trades)은 중앙값 하나를 하한·상한으로. 오래됨은 마지막 **응답** 기준(무응답 통화 제외).
+
+## D339 리포트 화면 — 운영은 "결과 없음", 개발 빌드에서만 픽스처 6종 (A12a K)
+
+**상태: 잠정(2026-12-01, A12a 지시 K)**
+
+**내용**: `/report/:id`(src/app/report/ReportPage.tsx·ReportView.tsx·reportCopy.ts·reportTypes.ts) — 운영 빌드는 늘 "아직 확인 결과가 없어요"(`REPORT_LIST_EMPTY`, 옛 "준비 중이에요" 대신). 개발 빌드에서만 `/report/dev-<L1|L2|L3|mixed|below15|none>`이 src/dev/reportFixtures.ts(사무소 이름·호가·추정 범위 모두 "[가상]")를 늦게 불러와 그림 — check:dist가 픽스처 표식·가상 사무소 이름을 막음.
+배지 = 글자 + 기호(○◔◑●) + 테두리 모양(점선·파선·실선·이중선)(색만으로 구분하지 않음), 막대 글은 S17 `lib/callLog pricePosition` 결과 그대로(만 원으로 맞춰 부름, 새 비교 없음), 다음 행동 버튼은 비활성 + "준비 중", 공유 버튼 없음, 전화번호·대표자명 없음.
+**인쇄 CSS는 셸을 고치지 않고 리포트 화면 안 `<style>`에서만**(@media print — 위·아래 줄 숨김, 카드 break-inside: avoid). 인쇄 캡처 docs/screens/a12a/report-L2-print-a4.png(헤드리스 Chrome PDF A4 → PNG).
+
+## D340 `/report` 화면 묶음 상한 = 첫 측정값 + 15% (A12a L)
+
+**상태: 잠정(2026-12-01, A12a 지시 L)**
+
+**내용**: 첫 측정 자기 몫 15.0KB · 전체 17.1KB(verifyItem·S17 pricePosition 포함, 개발 픽스처 없음) → check:dist `SCREEN_BUDGETS.report` 자기 몫 18 · 전체 20KB(올림).

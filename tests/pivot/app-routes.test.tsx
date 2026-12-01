@@ -84,7 +84,14 @@ describe('A01 E `/` 시작 화면 · 빈 라우트 8개 · 404', () => {
     });
   // A07에서 채운 `/complex/:cxId`(자료를 받아 그림) 내용은 tests/app/complex가 본다
   // A09a-2에서 채운 `/check/new`(확인 요청 5단계) 내용은 tests/app/check가 본다
-  for (const r of NEW_ROUTES.filter((x) => !FILLED_A02.includes(x.path) && !x.path.startsWith('/complex/') && x.path !== '/check/new'))
+  // A12a: `/report/:id`는 서버가 없어 늘 "아직 확인 결과가 없어요"(개발 빌드의 dev- 픽스처만 그림 — tests/app/report)
+  it('/report/demo(A12a): 제목 1개 + "아직 확인 결과가 없어요" + 처음으로', () => {
+    openAt('/report/demo');
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([PAGE_TITLES.report]);
+    expect(screen.getByTestId('page-line').textContent).toBe(REPORT_LIST_EMPTY);
+    expect(screen.getByTestId('back-home').getAttribute('href')).toBe('/');
+  });
+  for (const r of NEW_ROUTES.filter((x) => !FILLED_A02.includes(x.path) && !x.path.startsWith('/complex/') && x.path !== '/check/new' && !x.path.startsWith('/report/')))
     it(`${r.path}: 제목 1개 + "준비 중이에요" + 처음으로`, () => {
       openAt(r.path);
       expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([r.title]);

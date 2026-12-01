@@ -2689,4 +2689,7 @@ docs/data/COORD_SOURCES.md · tests/pivot/coord-sources·tests/app/check/p0-budg
 holidaySet `loadHolidaySource()`(api | manual(confirmed) | missing — 오류를 던지지 않음, D335)·itemProgress·metrics(docs/pivot/METRICS.md, D336). 공휴일 수동 목록 data-src/holidays-manual.yaml(`build:holidays-manual`·`check:holidays`) — 정부 보도자료에서 읽은 2027년 22일 + 2026 노동절·제헌절만,
 2026년 나머지(12/25 포함)·2027 어린이날·부처님오신날은 비움(missing) → 새 관문 **H-71**(확인 전이면 모든 통화 HOLIDAY_DATA_MISSING). 커밋 e14e84f1.
 **A11a-2 완료**(다음은 A12a): 운영자 통화 결과 입력 부품 src/app/ops/CallResultForm.tsx(D337 — 전화번호 글자만·복창 체크 전 저장 비활성·저장은 미리보기에만) · 개발 화면 `/dev/ops-call`(src/pages/dev/OpsCallDevPage.tsx, 픽스처 src/dev/opsCallFixture.ts) ·
-check:dist 막는 글 3개 · 화면 검사 `--dev-url http://localhost:5183`(개발 서버 화면 — `/dev/*`·개발 픽스처는 build:review에 없음). quick `/dev/ops-call` 390·1280 2·0·0(캡처 docs/screens/quick/dev_ops_call-*.png, git 제외).
+check:dist 막는 글 3개 · 화면 검사 `--dev-url http://localhost:5183`(개발 서버 화면 — `/dev/*`·개발 픽스처는 build:review에 없음). quick `/dev/ops-call` 390·1280 2·0·0(캡처 docs/screens/a11a/). 커밋 2bd6f756.
+**A12a 완료**(다음은 A08D): 확인 수준 엔진 src/engine/verification/level.ts `verifyItem`(D338 — 입력은 사무소 등록번호를 붙인 VerifyCall, 규칙 표 docs/pivot/VERIFICATION_LEVELS.md, 시험 26개) ·
+리포트 `/report/:id`(D339 — 운영은 "아직 확인 결과가 없어요", 개발 빌드만 `/report/dev-<L1|L2|L3|mixed|below15|none>` 픽스처 src/dev/reportFixtures.ts, 막대 = S17 pricePosition, 인쇄 CSS는 화면 안 `<style>`) ·
+`/report` 자기 몫 15.0 · 전체 17.1KB(상한 18·20, D340). quick 6종 × 360·390·1280 18·0·0(개발 서버 `--dev-url`), 캡처 docs/screens/a12a/(인쇄 report-L2-print-a4.png).

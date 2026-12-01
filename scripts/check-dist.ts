@@ -95,6 +95,9 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   // A11a-2 운영자 통화 결과 입력: 지금은 개발 화면에서만 쓴다(A11 `/ops`가 생기면 call-result-form 줄은 뺀다)
   { needle: 'propedia-dev-ops-call-fixture', why: 'A11a-2 /dev/ops-call 개발 픽스처(src/dev/opsCallFixture.ts)' },
   { needle: 'call-result-form', why: 'A11a-2 운영자 통화 결과 입력 부품(아직 개발 화면에서만)' },
+  // A12a 리포트 개발 픽스처(`/report/dev-…`는 개발 빌드에서만 그림)
+  { needle: 'propedia-dev-report-fixture', why: 'A12a 리포트 개발 픽스처(src/dev/reportFixtures.ts)' },
+  { needle: '[가상] 가나부동산', why: 'A12a 리포트 개발 픽스처 사무소 이름' },
   { needle: '__propediaAutoLayers', why: 'P48 화면 검사용 자동 레이어 상태 읽기(build:review 전용)' },
   { needle: '__propediaWms', why: 'P51 화면 검사용 WMS 실패 셈 읽기(build:review 전용)' },
   { needle: 'review-placeholder', why: 'P51 화면 검사용 WMS 자리표 키(build:review 전용)' },
@@ -437,6 +440,8 @@ export const SCREEN_BUDGETS = {
   },
   // A09a-2(D329): 첫 측정 자기 몫 35.2 · 전체 107.0KB + 15%(올림). 지연 묶음 없음(합친 크기는 기록만)
   'check/new': { page: 'src/app/check/CheckNewPage.tsx', own: 41, total: 124, withLazy: null as number | null, lazy: [] as string[] },
+  // A12a(D340): `/report/:id` 첫 측정 자기 몫 15.0 · 전체 17.1KB + 15%(올림). 개발 픽스처는 운영 빌드에 없음
+  report: { page: 'src/app/report/ReportPage.tsx', own: 18, total: 20, withLazy: null as number | null, lazy: [] as string[] },
 } as const;
 
 export interface ScreenSize {
