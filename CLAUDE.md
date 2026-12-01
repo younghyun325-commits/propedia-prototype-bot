@@ -2643,3 +2643,5 @@ D293~D295, 기존 칩 기준값 표 docs/pivot/LISTUP_ENGINE.md 0절. 커밋 0c0
 **A06-0 완료**(다음은 A06-1): 돈 구간 계산 한 곳 `computeListupMoney`(D301 — `/profile`·`/list`·review:listup, 금리·상품 파일을 받은 뒤, `/profile`도 확인된 칸만, 구간 끝 표기 `formatBudgetEdge` 내림, 프리셋 상품 있음/없음 차이 0억 → 기대 결과 그대로, docs/pivot/MONEY_PATHS.md),
 예산 여유 문장 "예산 구간 아래쪽(약 ○억)보다 약 ○억 낮아요"/"…높아요. 구간 위쪽(약 ○억)까지는 들어와요"(no-raw-money에 호출 지점 검사), 완화 제안 탭 기준 `relaxScope`(D302 — 프리셋 중 N4c 아파트 탭 0곳만 해당, 다른 탭이 보일 때 "오피스텔 탭에 54곳이 있어요"),
 check:dist `/list` 전체 140KB·`/profile` 전체 100KB(D303), 전체 검사 기록 = 로컬 태그 `review-full-a05`(D304, `--changed` 기준). verify 237.4초(부하 3.0코어) · 테스트 536파일(1) · 4,324+1, `/list` 128.5 · 57.6KB, `/profile` 87.6KB, quick 8장면 0·0. 편집 규칙 위반 0(셸 sed 1번은 훅이 막음).
+**A06-1 완료**(다음은 A06-2): 금액·수치 읽기 src/engine/shared/krw.ts(D305 — 표시는 lib/money 재사용, B-2 표 25줄·왕복 1만 개 ±500만 원), 숫자 가드 src/engine/explain/guard.ts(D306 2~3문장·60자, D307 허용 오차 — 지시의 ±5천만 원 대신 ±500만 원),
+설명 자료 `npm run build:explain` → src/data/explain/explainSpec.json(사실 id 틀·data-src/explain-banned.yaml·문장 틀), 사실 id "엔진 결과" 묶음 `listup.*` 4개, 평형대 이름 engine/shared/bandNames(리스트 화면이 다시 씀), 공격 사례 40개(통과 16·막음 24), docs/pivot/EXPLAIN.md.

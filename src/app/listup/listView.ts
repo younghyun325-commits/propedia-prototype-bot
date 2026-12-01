@@ -5,6 +5,7 @@
  */
 import { formatEokApprox } from '../../lib/money';
 import { formatBudgetEdge } from '../../lib/listupMoney';
+import { bandName } from '../../engine/shared/bandNames';
 import { formatRange } from '../../lib/estimateView';
 import type { CondResult, ExcludeCode, ExcludeReason, ListupCondId, ListupConditionDef, ListupItem, ListupMoney, PriceBasis, SecondaryKey } from '../../engine/listup/types';
 import { priceBasis } from '../../engine/listup/priceBasis';
@@ -80,18 +81,8 @@ export function listQueryString(q: ListQuery): string {
 /** 처음 10개, 더 보기마다 20개 */
 export const shownCount = (more: number) => LIST_PAGE_FIRST + more * LIST_PAGE_STEP;
 
-// ── 평형대·금액 ──
-const BAND_NAME: Record<string, string> = {
-  '10': '10평대',
-  '20': '20평대',
-  '30': '30평대',
-  '40p': '40평대 이상',
-  O1: '전용 25㎡ 미만',
-  O2: '전용 25~40㎡',
-  O3: '전용 40~60㎡',
-  O4: '전용 60㎡ 이상',
-};
-export const bandName = (band: string) => BAND_NAME[band] ?? band;
+// ── 평형대·금액 ── (평형대 이름은 A06-1부터 engine/shared/bandNames — 설명 문장·숫자 가드와 같은 이름)
+export { bandName };
 /** 리스트 평형대 코드 → /pro estimates.json area_band('40p' → '40+') */
 export const proBand = (band: string) => band.replace(/p$/, '+');
 

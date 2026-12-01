@@ -1,0 +1,27 @@
+# A06-1 C-2 설명 문장(리스트 카드 '요약 설명')에서 더 막는 말 — 숫자 가드(src/engine/explain/guard.ts)가 읽는다(npm run build:explain → src/data/explain/explainSpec.json).
+# 기존 금지어 목록(src/lib/wording.ts FORBIDDEN_WORDS — '추천'·'확실'·'오를' 등)과 겹치는 말은 기존 쪽(FORBIDDEN_WORD)으로 센다.
+# order_words: 순위·추천·최상급 표현(RANK_WORD) · walk: 걸어서 재는 거리·시간 표현(WALK_WORD — 거리는 '직선거리'만)
+version: 1
+order_words:
+  - 1위
+  - 2위
+  - 3위
+  - 1등
+  - 가장 좋은
+  - 제일 좋은
+  - 최고
+  - 최상
+  - 베스트
+  - 꼭 사세요
+  - 순위
+  - 랭킹
+  - 1순위
+  - 강력
+walk:
+  - 도보
+  - 걸어서
+  - 걸으면
+  - 걸어가
+# walk_patterns: 정규식(통근 시간 말고 '○분 거리' 표현)
+walk_patterns:
+  - '\d+\s*분\s*거리'

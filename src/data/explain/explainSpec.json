@@ -1,0 +1,405 @@
+{
+  "version": 1,
+  "factIds": [
+    {
+      "id": "complex.households",
+      "unit": "세대",
+      "money": false,
+      "re": "^complex\\.households$"
+    },
+    {
+      "id": "complex.approved_ym",
+      "unit": "YYYY-MM",
+      "money": false,
+      "re": "^complex\\.approved_ym$"
+    },
+    {
+      "id": "complex.approved_date",
+      "unit": "YYYY-MM-DD",
+      "money": false,
+      "re": "^complex\\.approved_date$"
+    },
+    {
+      "id": "complex.approved_year",
+      "unit": "년",
+      "money": false,
+      "re": "^complex\\.approved_year$"
+    },
+    {
+      "id": "complex.dong_count",
+      "unit": "동",
+      "money": false,
+      "re": "^complex\\.dong_count$"
+    },
+    {
+      "id": "complex.top_floor",
+      "unit": "층",
+      "money": false,
+      "re": "^complex\\.top_floor$"
+    },
+    {
+      "id": "complex.parking",
+      "unit": "대",
+      "money": false,
+      "re": "^complex\\.parking$"
+    },
+    {
+      "id": "complex.center",
+      "unit": "WGS84",
+      "money": false,
+      "re": "^complex\\.center$"
+    },
+    {
+      "id": "complex.area_types_m2",
+      "unit": "㎡",
+      "money": false,
+      "re": "^complex\\.area_types_m2$"
+    },
+    {
+      "id": "fee.as_of",
+      "unit": "YYYY-MM",
+      "money": false,
+      "re": "^fee\\.as_of$"
+    },
+    {
+      "id": "fee.months",
+      "unit": "개월",
+      "money": false,
+      "re": "^fee\\.months$"
+    },
+    {
+      "id": "fee.common.latest",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.common\\.latest$"
+    },
+    {
+      "id": "fee.common.avg12",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.common\\.avg12$"
+    },
+    {
+      "id": "fee.common.item.{fee_common}.avg12",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.common\\.item\\.(?:labor|taxdue|vehicle|etc|office|clothing|training|cleaning|guard|disinfection|elevator|homenet|repairs|facility|safety|disaster|consign)\\.avg12$"
+    },
+    {
+      "id": "fee.individual.latest",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.individual\\.latest$"
+    },
+    {
+      "id": "fee.individual.avg12",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.individual\\.avg12$"
+    },
+    {
+      "id": "fee.individual.item.{fee_individual}.avg12",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.individual\\.item\\.(?:heating|hot_water|gas|electricity|water|waste|rep_meeting|insurance|election|septic)\\.avg12$"
+    },
+    {
+      "id": "fee.ltrf.monthly_accrual",
+      "unit": "원/월",
+      "money": "complex_public",
+      "re": "^fee\\.ltrf\\.monthly_accrual$"
+    },
+    {
+      "id": "fee.ltrf.balance",
+      "unit": "원",
+      "money": "complex_public",
+      "re": "^fee\\.ltrf\\.balance$"
+    },
+    {
+      "id": "fee.ltrf.rate",
+      "unit": "%",
+      "money": false,
+      "re": "^fee\\.ltrf\\.rate$"
+    },
+    {
+      "id": "fee.per_m2",
+      "unit": "원/㎡·월",
+      "money": "complex_public",
+      "re": "^fee\\.per_m2$"
+    },
+    {
+      "id": "fee.per_household",
+      "unit": "원/세대·월",
+      "money": "complex_public",
+      "re": "^fee\\.per_household$"
+    },
+    {
+      "id": "price.est.{band}.p50",
+      "unit": "만원",
+      "money": true,
+      "re": "^price\\.est\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.p50$"
+    },
+    {
+      "id": "price.est.{band}.range80",
+      "unit": "만원",
+      "money": true,
+      "re": "^price\\.est\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.range80$"
+    },
+    {
+      "id": "price.est.{band}.grade",
+      "unit": "등급",
+      "money": false,
+      "re": "^price\\.est\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.grade$"
+    },
+    {
+      "id": "trade.{band}.count_12m",
+      "unit": "건",
+      "money": false,
+      "re": "^trade\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.count_12m$"
+    },
+    {
+      "id": "trade.{band}.sales_36m",
+      "unit": "만원",
+      "money": true,
+      "re": "^trade\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.sales_36m$"
+    },
+    {
+      "id": "trade.{band}.recent.{n}",
+      "unit": "만원",
+      "money": true,
+      "re": "^trade\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.recent\\.[1-3]$"
+    },
+    {
+      "id": "rent.{band}.jeonse_median",
+      "unit": "만원",
+      "money": true,
+      "re": "^rent\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.jeonse_median$"
+    },
+    {
+      "id": "rent.{band}.recent",
+      "unit": "만원",
+      "money": true,
+      "re": "^rent\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.recent$"
+    },
+    {
+      "id": "pub_price.{band}",
+      "unit": "원",
+      "money": true,
+      "re": "^pub_price\\.(?:10|20|30|40p|O1|O2|O3|O4)$"
+    },
+    {
+      "id": "pub_price.year",
+      "unit": "년",
+      "money": false,
+      "re": "^pub_price\\.year$"
+    },
+    {
+      "id": "edu.school.assigned",
+      "unit": "학교",
+      "money": false,
+      "re": "^edu\\.school\\.assigned$"
+    },
+    {
+      "id": "edu.school.dist_m",
+      "unit": "m(직선)",
+      "money": false,
+      "re": "^edu\\.school\\.dist_m$"
+    },
+    {
+      "id": "edu.school.zone_basis",
+      "unit": "근거",
+      "money": false,
+      "re": "^edu\\.school\\.zone_basis$"
+    },
+    {
+      "id": "edu.middle.nearest",
+      "unit": "학교",
+      "money": false,
+      "re": "^edu\\.middle\\.nearest$"
+    },
+    {
+      "id": "edu.middle.dist_m",
+      "unit": "m(직선)",
+      "money": false,
+      "re": "^edu\\.middle\\.dist_m$"
+    },
+    {
+      "id": "edu.academy.r500m",
+      "unit": "곳",
+      "money": false,
+      "re": "^edu\\.academy\\.r500m$"
+    },
+    {
+      "id": "edu.academy.r1km",
+      "unit": "곳",
+      "money": false,
+      "re": "^edu\\.academy\\.r1km$"
+    },
+    {
+      "id": "edu.library.nearest",
+      "unit": "도서관",
+      "money": false,
+      "re": "^edu\\.library\\.nearest$"
+    },
+    {
+      "id": "edu.library.dist_m",
+      "unit": "m(직선)",
+      "money": false,
+      "re": "^edu\\.library\\.dist_m$"
+    },
+    {
+      "id": "transit.station.nearest",
+      "unit": "역",
+      "money": false,
+      "re": "^transit\\.station\\.nearest$"
+    },
+    {
+      "id": "transit.station.line",
+      "unit": "노선",
+      "money": false,
+      "re": "^transit\\.station\\.line$"
+    },
+    {
+      "id": "transit.station.dist_m",
+      "unit": "m(직선)",
+      "money": false,
+      "re": "^transit\\.station\\.dist_m$"
+    },
+    {
+      "id": "transit.station.walk_min",
+      "unit": "분",
+      "money": false,
+      "re": "^transit\\.station\\.walk_min$"
+    },
+    {
+      "id": "transit.station.second",
+      "unit": "역",
+      "money": false,
+      "re": "^transit\\.station\\.second$"
+    },
+    {
+      "id": "transit.station.second_dist_m",
+      "unit": "m(직선)",
+      "money": false,
+      "re": "^transit\\.station\\.second_dist_m$"
+    },
+    {
+      "id": "transit.station.beyond_2km",
+      "unit": "참/거짓",
+      "money": false,
+      "re": "^transit\\.station\\.beyond_2km$"
+    },
+    {
+      "id": "transit.commute.{hub}",
+      "unit": "분·환승",
+      "money": false,
+      "re": "^transit\\.commute\\.[a-z_]+$"
+    },
+    {
+      "id": "gosi.coverage",
+      "unit": "in/out",
+      "money": false,
+      "re": "^gosi\\.coverage$"
+    },
+    {
+      "id": "gosi.{project}.stage",
+      "unit": "단계",
+      "money": false,
+      "re": "^gosi\\.[a-z0-9-]+\\.stage$"
+    },
+    {
+      "id": "reg.{reg}",
+      "unit": "적용",
+      "money": false,
+      "re": "^reg\\.[a-z-]+$"
+    },
+    {
+      "id": "rule.{rule}",
+      "unit": "규칙 단위",
+      "money": false,
+      "re": "^rule\\.[a-z0-9_.]+$"
+    },
+    {
+      "id": "land_price.latest",
+      "unit": "원/㎡",
+      "money": true,
+      "re": "^land_price\\.latest$"
+    },
+    {
+      "id": "land_price.years",
+      "unit": "년",
+      "money": false,
+      "re": "^land_price\\.years$"
+    },
+    {
+      "id": "media.floorplans",
+      "unit": "링크",
+      "money": false,
+      "re": "^media\\.floorplans$"
+    },
+    {
+      "id": "media.nearby_renderings",
+      "unit": "링크",
+      "money": false,
+      "re": "^media\\.nearby_renderings$"
+    },
+    {
+      "id": "plan.{project}.massing",
+      "unit": "모형 요약",
+      "money": false,
+      "re": "^plan\\.[a-z0-9-]+\\.massing$"
+    },
+    {
+      "id": "listup.price_margin",
+      "unit": "만원",
+      "money": true,
+      "re": "^listup\\.price_margin$"
+    },
+    {
+      "id": "listup.price_group",
+      "unit": "묶음",
+      "money": false,
+      "re": "^listup\\.price_group$"
+    },
+    {
+      "id": "listup.price_note",
+      "unit": "표시",
+      "money": false,
+      "re": "^listup\\.price_note$"
+    },
+    {
+      "id": "listup.unknown_count",
+      "unit": "개",
+      "money": false,
+      "re": "^listup\\.unknown_count$"
+    }
+  ],
+  "banned": {
+    "orderWords": [
+      "1위",
+      "2위",
+      "3위",
+      "1등",
+      "가장 좋은",
+      "제일 좋은",
+      "최고",
+      "최상",
+      "베스트",
+      "꼭 사세요",
+      "순위",
+      "랭킹",
+      "1순위",
+      "강력"
+    ],
+    "walk": [
+      "도보",
+      "걸어서",
+      "걸으면",
+      "걸어가"
+    ],
+    "walkPatterns": [
+      "\\d+\\s*분\\s*거리"
+    ]
+  },
+  "templates": []
+}
