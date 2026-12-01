@@ -10,7 +10,7 @@
  */
 import { CALL_LIMIT } from '../brokers/selectForCheck';
 import { checkBusinessHours, seoulParts } from './hours';
-import { usableHolidaySet, type HolidaySource } from './holidaySet';
+import { coversYear, usableHolidaySet, type HolidaySource } from './holidaySet';
 
 export type CallBlock =
   | 'CALLS_DISABLED'
@@ -119,7 +119,8 @@ export function canPlaceCall(input: CanPlaceCallInput): CanPlaceCallResult {
   if (!input.flags.callsEnabled) blocks.push('CALLS_DISABLED');
   if (input.flags.allowlistOnly && !input.allowlist.has(phone)) blocks.push('NOT_IN_ALLOWLIST');
 
-  const set = usableHolidaySet(input.holidays);
+  // A08 P1-2(H-71): 목록이 다루지 않는 해(예: 마지막 해 12월 31일 이후)면 모르는 날로 본다
+  const set = coversYear(input.holidays, seoulParts(input.now).date) ? usableHolidaySet(input.holidays) : null;
   const hours = checkBusinessHours(input.now, set ?? new Set());
   if (!hours.ok) blocks.push(hours.reason === 'HOLIDAY' ? 'HOLIDAY' : 'OUTSIDE_HOURS');
   if (!set) blocks.push('HOLIDAY_DATA_MISSING');

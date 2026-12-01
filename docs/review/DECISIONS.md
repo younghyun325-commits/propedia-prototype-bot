@@ -3046,3 +3046,36 @@ L2의 "같은 평형·가격대" = 같은 평형대에서 호가 대표값(응�
 **내용**: docs/pivot/A08_DESIGN.md — 표 12개(계획서 13절 + 이번 칸 이름: consents.kind = consent-texts id, call_results = resultSchema 칸, call_jobs.blocked_reason = canPlaceCall blocks, reports.snapshot = ReportRequest), RLS를 말로, 서버가 그대로 쓸 순수 함수와
 묶는 방법(MCP처럼 esbuild 한 파일 `build:server` — Vercel이 api/*.ts에서 src/를 import하지 못해서), API(create·payments·ops) 입력·출력·실패 코드, 환경 변수 이름, 로그인 방식별 차이, 시작 순서, 정해지지 않은 것.
 SQL·`supabase/`·`api/` 새 파일 없음. 서버 코드는 H-62·H-63·Supabase·로그인 결정 뒤.
+
+## D342 H-62를 H-62a(개발용)·H-62b(실사용)로 나눔 (위임 결정, 2026-12-01)
+
+**상태: 위임 결정(A08 지시 — 영현 님 위임)**
+
+**내용**: H-62a = 서버 코드·Supabase를 **테스트 데이터로만** 쓰는 것(위임 승인). H-62b = 실제 사용자 데이터(법률 자문 뒤, 목표 2027-01-15, release-gates H-62로 열림).
+코드 장치 `src/server/config/gates.ts` `H62B_APPROVED = false as const`(환경 변수로 안 풀림) — false인 동안 서버 쓰기 API는 `testers` 표의 계정만 받고 그 밖은 `403 BETA_ONLY`, 확인 요청은 `is_test = true` 고정. tests/a08/gates-lock이 false가 아니면 실패.
+**왜**: 영현 님 지시(개발용 분리). **되돌리는 법**: gates.ts 상수와 시험을 함께 바꾸는 커밋(영현 님 지시로만).
+
+## D343 H-68 위임 확인과 점검 결과 위치 (위임 결정, 2026-12-01)
+
+**내용**: 점검표 4항목을 8개 판에 자동으로 돌려 모두 통과(docs/review/LISTUP_PRESETS_REVIEW.md) → release-gates H-68 confirmed. LISTUP_PRESETS.md는 `review:listup --check`가 대조하는 생성 파일이라 끝에 덧붙이지 않고 따로 둠. tests/listup/expected의 `human_checked`는 그대로 null(사람 확인 칸).
+**왜**: 생성 파일에 덧붙이면 verify가 깨짐(코드가 적고 되돌리기 쉬운 쪽). **되돌리는 법**: release-gates H-68을 open으로.
+
+## D344 H-70 동의 문구 — 개발용만 위임 확인 (위임 결정, 2026-12-01)
+
+**내용**: `draft-2026-12b`를 테스터·테스트 데이터에만 쓴다. 실사용 문구는 H-62b와 같은 자문에서 → release-gates H-70은 열림(note만). 서버 create API는 받은 text_version·text_hash가 consent-texts.yaml 현재 값과 같아야 저장.
+**왜**: 보수적(실사용 승인 아님). **되돌리는 법**: note 지우기.
+
+## D345 H-71 공휴일 — 위임 확인 + 보수 규칙 (위임 결정, 2026-12-01)
+
+**내용**: holidays-manual.yaml status confirmed(위임). 날마다 `confidence: certain | uncertain`(없으면 certain) — uncertain 날도 목록에 넣어 **공휴일로 막는다**: 2026-07-17·2027-07-17·2027-07-19(제헌절, 지시 예시), 원문 표를 못 본 2026-12-25·2027-05-05·2027-05-13(부처님오신날 — 음력 4월 8일, 날짜 원문 확인 전) — 출처 `a08-conservative`.
+목록의 `years` 밖의 해(2028~)는 canPlaceCall이 `HOLIDAY_DATA_MISSING`(holidaySet `coversYear`). 대체공휴일은 계산하지 않고 목록에 적는다. 통화는 여전히 `CALLS_DISABLED` 기본.
+**왜**: 통화를 막는 쪽. **되돌리는 법**: yaml status draft로(그러면 모든 날 HOLIDAY_DATA_MISSING), uncertain 줄 지우기.
+
+## D346 `.vscode/`를 git 밖으로 (위임 결정, 2026-12-01)
+
+**내용**: .gitignore에 `.vscode/`. **왜**: 개인 편집기 설정. **되돌리는 법**: 그 줄 지우기.
+
+## D347 Supabase 주소는 origin만 쓴다 (위임 결정, 2026-12-01)
+
+**내용**: `.env.local`의 두 Supabase 주소 뒤에 경로(`/rest/v1/`)가 붙어 있어 `npm run env:check`가 형식 실패로 알린다. 앱·서버 코드는 주소를 `new URL(v).origin`으로만 써서 그대로도 동작한다(.env.local은 고치지 않음 — 비밀 파일은 영현 님 것).
+**왜**: 영현 님 작업 없이 진행. **되돌리는 법**: 코드의 origin 정리 한 줄 빼기.

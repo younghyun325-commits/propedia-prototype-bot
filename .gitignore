@@ -70,3 +70,5 @@ data-src/samples/
 .env*
 !.env.example
 !.env.review
+# A08 P1-4(D346) 개인 편집기 설정
+.vscode/

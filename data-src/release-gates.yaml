@@ -252,7 +252,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A01 등록(D267). CLAUDE.md 0-1 개정안(리스트업까지는 기기 안, 확인 요청 때만 동의 후 단지·평형·예산 구간(1억 단위)·입주 시기·활용 방식·주택 수 구간·말하기 스위치·연락처 저장, 소득·자산 원값은 보내지 않음). 미리보기에서도 보류 불가. A08(서버) 시작 전 필요. 승인 전에는 서버 저장 코드를 만들지 않는다."
+  note: "A08(2026-12-01, D342) 둘로 나눔 — H-62a(개발용: 서버 코드·Supabase를 테스트 데이터로만, 테스터 허용 목록 계정만 쓰기 — 위임 승인) · H-62b(실사용: 법률 자문 뒤 실제 사용자 데이터, 목표 2027-01-15 — 이 관문, 열림). 코드 장치 src/server/config/gates.ts H62B_APPROVED = false(영현 지시 없이 true로 바꾸지 않음 — tests/a08/gates-lock). 이전 기록: A01 등록(D267). CLAUDE.md 0-1 개정안(리스트업까지는 기기 안, 확인 요청 때만 동의 후 단지·평형·예산 구간(1억 단위)·입주 시기·활용 방식·주택 수 구간·말하기 스위치·연락처 저장, 소득·자산 원값은 보내지 않음). 미리보기에서도 보류 불가. A08(서버) 시작 전 필요. 승인 전에는 서버 저장 코드를 만들지 않는다."
   affects: ["CLAUDE.md", "api/", "src/app/check/"]
 - id: H-63
   title: 새 배포 환경 준비(AI 집찾기 비서 — 새 GitHub 비공개 저장소·새 Vercel 프로젝트·PUBLIC_SITE_URL·브이월드 새 주소·Upstash 키)
@@ -260,7 +260,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A01 등록(D267·D269). 원본 운영 프로젝트(propedia-prototype-mcp)에는 연결하지 않는다. 확인 전에는 배포 스크립트가 멈춘다(scripts/guard/deployGate.ts). 미리보기는 보류 가능(waived_preview), 운영 공개는 confirmed가 필요."
+  note: "A08(2026-12-01): GitHub 새 저장소 propedia-prototype-bot은 있음 — 단 공개(PUBLIC) 저장소라 push하지 않음(비공개 전환은 영현). Vercel 새 프로젝트는 열림(영현 작업). 개발은 막지 않음. 이전 기록: A01 등록(D267·D269). 원본 운영 프로젝트(propedia-prototype-mcp)에는 연결하지 않는다. 확인 전에는 배포 스크립트가 멈춘다(scripts/guard/deployGate.ts). 미리보기는 보류 가능(waived_preview), 운영 공개는 confirmed가 필요."
   affects: ["scripts/guard/deployGate.ts", "api/_lib/origin.ts", "src/config/site.ts", "vercel.json"]
 - id: H-64
   title: 통근 목적지 확정(AI 집찾기 비서 — data-src/commute-hubs.yaml 초안 20곳)
@@ -297,10 +297,10 @@
 - id: H-68
   title: 리스트업 기대 결과 사람 확인(AI 집찾기 비서 — 프리셋 4개)
   preview_waivable: true
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "A04 등록. 영현 님이 docs/review/LISTUP_PRESETS.md(npm run review:listup이 만듦)를 보고 프리셋 N1~N4(원래 판·모두 확인됨 판) 결과가 상식에 맞는지 확인 → tests/listup/expected/<preset>.json의 human_checked에 날짜. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
+  status: confirmed
+  confirmed_on: 2026-12-01
+  confirmed_by: "위임(영현 지시 — 프로토타입 위임 확인, Claude 점검)"
+  note: "프로토타입 위임 확인 2026-12-01(A08 P1, D343) — 점검표 4항목(빠진 이유 코드·unknown_only 묶음·정렬·완화 패널)을 8개 판 모두 자동 점검, 결과 docs/review/LISTUP_PRESETS_REVIEW.md(LISTUP_PRESETS.md는 review:listup --check가 대조하는 생성 파일이라 따로 둠). 이전 기록: A04 등록. 영현 님이 docs/review/LISTUP_PRESETS.md(npm run review:listup이 만듦)를 보고 프리셋 N1~N4(원래 판·모두 확인됨 판) 결과가 상식에 맞는지 확인 → tests/listup/expected/<preset>.json의 human_checked에 날짜. 미리보기 보류 가능, 유료 베타(A13) 전 필요."
   affects: ["src/engine/listup/", "tests/listup/expected/", "docs/review/LISTUP_PRESETS.md"]
 - id: H-69
   title: 리스트 화면 사용 테스트(팀원 5명이 "왜 이 순서인지" 설명할 수 있는지 — 계획서 15-3)
@@ -308,7 +308,7 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A05 등록. 미리보기 배포(H-63) 뒤 팀원 5명이 /list를 보고 정렬 기준(조건 충족 순 문장)·빠진 이유를 스스로 설명할 수 있는지 확인. 미리보기 보류 가능, 유료 베타(A13) 전 필요. A07 메모: 범위를 '리스트·상세 사용 테스트'로 넓힘(/complex/:id — 왜 리스트에 있는지·살 수 있나 표를 스스로 설명)."
+  note: "A08 일정: 2026-12-22~12-31(docs/pivot/SCHEDULE.md, Vercel 새 프로젝트가 생기면). 이전 기록: A05 등록. 미리보기 배포(H-63) 뒤 팀원 5명이 /list를 보고 정렬 기준(조건 충족 순 문장)·빠진 이유를 스스로 설명할 수 있는지 확인. 미리보기 보류 가능, 유료 베타(A13) 전 필요. A07 메모: 범위를 '리스트·상세 사용 테스트'로 넓힘(/complex/:id — 왜 리스트에 있는지·살 수 있나 표를 스스로 설명)."
   affects: ["src/app/listup/", "docs/pivot/LISTUP_SCREEN.md", "src/app/complex/", "docs/pivot/COMPLEX_SCREEN.md"]
 - id: H-70
   title: 확인 요청 동의 문구 법률 검토(data-src/consent-texts.yaml — 서버 저장·통화 대행·연락처 전달·국외 이전)
@@ -316,13 +316,13 @@
   status: open
   confirmed_on: null
   confirmed_by: null
-  note: "A09a 등록. 지금 문구는 초안(status: draft — 법률 자문 전, 사용 금지)이라 /check/new 5단계가 초안 띠를 보이고 보내기 버튼을 비활성으로 둔다. 미리보기 보류 가능, 유료 베타(A13) 전 필요. H-62(원칙 1 개정)와 같은 자문에서 보면 됨."
+  note: "A08(2026-12-01, D344): 개발용(테스트 데이터·테스터 계정만)으로는 draft-2026-12b 그대로 위임 확인 — 실사용 문구는 H-62b와 같은 법률 자문에서 다시 봄(그래서 관문은 열림). 이전 기록: A09a 등록. 지금 문구는 초안(status: draft — 법률 자문 전, 사용 금지)이라 /check/new 5단계가 초안 띠를 보이고 보내기 버튼을 비활성으로 둔다. 미리보기 보류 가능, 유료 베타(A13) 전 필요. H-62(원칙 1 개정)와 같은 자문에서 보면 됨."
   affects: ["data-src/consent-texts.yaml", "src/app/check/", "docs/pivot/CHECK_FLOW.md"]
 - id: H-71
   title: 공휴일 수동 목록 확인(data-src/holidays-manual.yaml — 특일 정보 API가 키 미등록일 때 쓰는 2026·2027년 공휴일)
   preview_waivable: true
-  status: open
-  confirmed_on: null
-  confirmed_by: null
-  note: "A11a-1 등록. 정부 보도자료에서 읽은 날만 적었고 확인하지 못한 날(2026년 대부분·2027년 어린이날·부처님오신날)은 missing에 비워 둠. 영현 님이 원문(월력요항 붙임 표·관보)으로 날짜를 보고 채운 뒤 status: confirmed·confirmed_by·confirmed_on. 그 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 막는다. 미리보기 보류 가능, 실제 통화(A11) 전 필요."
+  status: confirmed
+  confirmed_on: 2026-12-01
+  confirmed_by: "위임(영현 지시 — 보수 규칙 포함, Claude 기록)"
+  note: "A08 P1-2(D345) 위임 확인 + 보수 규칙: 지정 여부가 불확실한 날(제헌절·2026-12-25·2027 어린이날·부처님오신날)은 confidence uncertain → 공휴일로 막음, 목록 밖의 해(2028~)는 HOLIDAY_DATA_MISSING, 대체공휴일은 계산하지 않고 목록에 적음. 통화는 여전히 CALLS_DISABLED가 기본. 이전 기록: A11a-1 등록. 정부 보도자료에서 읽은 날만 적었고 확인하지 못한 날(2026년 대부분·2027년 어린이날·부처님오신날)은 missing에 비워 둠. 영현 님이 원문(월력요항 붙임 표·관보)으로 날짜를 보고 채운 뒤 status: confirmed·confirmed_by·confirmed_on. 그 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 막는다. 미리보기 보류 가능, 실제 통화(A11) 전 필요."
   affects: ["data-src/holidays-manual.yaml", "src/data/calls/holidays-manual.json", "src/engine/calls/canPlaceCall.ts"]

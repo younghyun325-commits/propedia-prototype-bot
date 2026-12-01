@@ -157,7 +157,8 @@ describe('P25 D 판정 조합', () => {
     // A02: H-64(통근 목적지 확정, 보류 가능·아직 open)도 막는다 · A03: H-65(관리비 활용 신청)도
     // A03b: H-64·H-65 확인(2026-12-01)
     // A09a: H-70(확인 요청 동의 문구 법률 검토, 보류 가능·open) · A11a-1: H-71(공휴일 수동 목록 확인, 보류 가능·open)
-    expect(blocked).toEqual(['H-62', 'H-63', 'H-66', 'H-67', 'H-68', 'H-69', 'H-70', 'H-71']);
+    // A08 P1: H-68·H-71 위임 확인(confirmed)
+    expect(blocked).toEqual(['H-62', 'H-63', 'H-66', 'H-67', 'H-69', 'H-70']);
     for (const id of ['H-07', 'H-12', 'H-52', 'H-53', 'H-57', 'H-60', 'H-61'])
       expect(gates.find((g) => g.id === id)).toMatchObject({ status: 'confirmed', confirmed_on: '2026-11-30', confirmed_by: '영현' });
     // P34 F-1 → P42h-2: 건축물대장·GIS 건물 자료는 영현 결정으로 confirmed(2026-11-23) — 미리보기도 막지 않는다

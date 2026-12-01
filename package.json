@@ -36,6 +36,8 @@
     "check:dist": "tsx scripts/check-dist.ts",
     "check:release": "tsx scripts/check-release.ts",
     "deploy:guard": "tsx scripts/guard/deployGate.ts",
+    "env:check": "node scripts/env-check.mjs",
+    "check:datagokr": "node scripts/datagokr-status.mjs",
     "build:intake-data": "tsx scripts/build-intake-data.ts",
     "build:listup-conditions": "tsx scripts/listup/build-conditions.ts",
     "build:explain": "tsx scripts/explain/build.ts",

@@ -11,6 +11,9 @@ export interface ManualDay {
   name: string;
   kind: 'holiday' | 'substitute';
   source: string;
+  /** A08 P1-2(H-71): 지정 여부가 불확실한 날은 uncertain — 엔진은 공휴일로 보고 통화를 막는다. 없으면 certain */
+  confidence?: 'certain' | 'uncertain';
+  note?: string;
 }
 export interface ManualHolidays {
   status: 'draft' | 'confirmed';
@@ -41,6 +44,7 @@ export function manualProblems(m: ManualHolidays): string[] {
     if (!d.name) out.push(`이름 없음: ${d.date}`);
     if (d.kind !== 'holiday' && d.kind !== 'substitute') out.push(`kind: ${d.date}`);
     if (!ids.has(d.source)) out.push(`출처 id 없음: ${d.date} ${d.source}`);
+    if (d.confidence !== undefined && d.confidence !== 'certain' && d.confidence !== 'uncertain') out.push(`confidence: ${d.date}`);
   }
   return out;
 }
@@ -53,7 +57,9 @@ export function manualJson(m: ManualHolidays): string {
     confirmed_by: m.confirmed_by,
     confirmed_on: m.confirmed_on,
     years: m.years,
-    days: [...m.days].sort((a, b) => a.date.localeCompare(b.date)).map(({ date, name, kind }) => ({ date, name, kind })),
+    days: [...m.days]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(({ date, name, kind, confidence }) => ({ date, name, kind, confidence: confidence ?? 'certain' })),
     missing: m.missing ?? [],
   };
   return `${JSON.stringify(body, null, 1)}\n`;
