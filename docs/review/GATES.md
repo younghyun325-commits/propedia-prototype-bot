@@ -662,3 +662,14 @@ H-03(P24)·H-11(P25)은 끝났다. 열린 관문은 13개.
   - [ ] 통화 대행(사무소 최대 4곳·미리 본 대본 그대로)·연락처 전달(선택)·국외 이전(P1) 문구와 필수/선택 구분, 철회 방법
 - 기록하는 법: 고친 문구를 consent-texts.yaml에 넣고 `status: approved`·`text_version`을 바꾼 뒤 `data-src/release-gates.yaml` H-70 confirmed.
 - 걸리는 시간: 약 60분(자문 시간 제외)
+
+## H-71 공휴일 수동 목록 확인(A11a-1 · AI 집찾기 비서)
+
+- 종류: 자료 확인(미리보기 보류 가능, 실제 통화 A11 전 필요).
+- 무엇인가: 특일 정보 API가 코드 30(키 미등록)이라 통화 판단(canPlaceCall)이 쓸 공휴일을 `data-src/holidays-manual.yaml`에 손으로 적었다. 정부 보도자료에서 읽은 날만 적고 못 읽은 날은 `missing`에 비워 두었다.
+  확인 전(`status: draft`)이면 모든 통화가 HOLIDAY_DATA_MISSING으로 막힌다.
+- 확인할 것:
+  - [ ] 2027년 날짜 22일(1월 1일·설 연휴·3·1절·노동절·현충일·제헌절·광복절·추석·개천절·한글날·기독탄신일과 대체공휴일 7일)이 월력요항 붙임 표와 같은지
+  - [ ] 비워 둔 날 — 2026년 나머지(특히 12월 25일)·2027년 어린이날·부처님오신날 — 를 원문으로 채움
+- 기록하는 법: yaml을 고치고 `status: confirmed`·`confirmed_by`·`confirmed_on` → `npm run build:holidays-manual` → `data-src/release-gates.yaml` H-71 confirmed.
+- 걸리는 시간: 약 20분

@@ -318,3 +318,11 @@
   confirmed_by: null
   note: "A09a 등록. 지금 문구는 초안(status: draft — 법률 자문 전, 사용 금지)이라 /check/new 5단계가 초안 띠를 보이고 보내기 버튼을 비활성으로 둔다. 미리보기 보류 가능, 유료 베타(A13) 전 필요. H-62(원칙 1 개정)와 같은 자문에서 보면 됨."
   affects: ["data-src/consent-texts.yaml", "src/app/check/", "docs/pivot/CHECK_FLOW.md"]
+- id: H-71
+  title: 공휴일 수동 목록 확인(data-src/holidays-manual.yaml — 특일 정보 API가 키 미등록일 때 쓰는 2026·2027년 공휴일)
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A11a-1 등록. 정부 보도자료에서 읽은 날만 적었고 확인하지 못한 날(2026년 대부분·2027년 어린이날·부처님오신날)은 missing에 비워 둠. 영현 님이 원문(월력요항 붙임 표·관보)으로 날짜를 보고 채운 뒤 status: confirmed·confirmed_by·confirmed_on. 그 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 막는다. 미리보기 보류 가능, 실제 통화(A11) 전 필요."
+  affects: ["data-src/holidays-manual.yaml", "src/data/calls/holidays-manual.json", "src/engine/calls/canPlaceCall.ts"]

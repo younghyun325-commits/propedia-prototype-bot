@@ -1,7 +1,7 @@
 // A03b D-4 영업시간 판정·공휴일 목록 형식(픽스처만, 네트워크 없음)
 import { describe, expect, it } from 'vitest';
 import { checkBusinessHours } from '../../../src/engine/calls/hours';
-import { holidaySetFrom, HolidaysNotReadyError, loadHolidaySet } from '../../../src/engine/calls/holidaySet';
+import { holidaySourceFrom, loadHolidaySource } from '../../../src/engine/calls/holidaySet';
 import { buildHolidays, holidayProblems, itemsOf } from '../../../scripts/holidays/build-holidays';
 import { holidayEmpty } from '../../../scripts/holidays/fetch-holidays';
 import holidaysJson from '../../../src/data/calls/holidays.json';
@@ -79,16 +79,18 @@ describe('build:holidays(픽스처 응답)', () => {
     expect(holidayProblems({ ...good, days: [...good.days, { date: '2026-13-01', name: 'x', kind: 'holiday' }] }).join()).toContain('날짜 형식');
     expect(holidayProblems({ ...good, days: [...days(2026, 26), ...days(2027, 16)] }).join()).toContain('10~25건 밖');
   });
-  it('커밋된 목록: 아직 못 받았으면 판정하지 않고 오류, 받았으면 형식 통과·2026·2027 모두', () => {
+  it('커밋된 목록: 아직 못 받았으면 API 목록을 쓰지 않음(A11a-1 — 오류 대신 수동·missing), 받았으면 형식 통과·2026·2027 모두', () => {
     const j = holidaysJson as { status: string; years: number[]; days: { date: string; name: string; kind: 'holiday' | 'substitute' }[]; source: string; fetched_on?: string };
     if (j.status === 'not_fetched') {
       expect(j.days).toEqual([]);
-      expect(() => loadHolidaySet()).toThrow(HolidaysNotReadyError);
+      expect(loadHolidaySource().kind).not.toBe('api');
     } else {
       expect(j.years).toEqual([2026, 2027]);
       expect(holidayProblems({ source: j.source, fetched_on: j.fetched_on ?? '', years: j.years, days: j.days })).toEqual([]);
-      expect(loadHolidaySet().has(j.days[0]!.date)).toBe(true);
+      const s = loadHolidaySource();
+      expect(s.kind === 'api' && s.set.has(j.days[0]!.date)).toBe(true);
     }
-    expect(holidaySetFrom({ days: [{ date: '2026-01-01', kind: 'holiday' }] }).has('2026-01-01')).toBe(true);
+    const s = holidaySourceFrom({ days: [{ date: '2026-01-01', kind: 'holiday' }] }, null);
+    expect(s.kind === 'api' && s.set.has('2026-01-01')).toBe(true);
   });
 });

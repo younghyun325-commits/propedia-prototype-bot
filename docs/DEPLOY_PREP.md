@@ -129,6 +129,7 @@ npm run check:release
 - [ ] **H-68** (A04, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 리스트업 기대 결과 사람 확인 — docs/review/LISTUP_PRESETS.md를 보고 tests/listup/expected/*.json `human_checked`에 날짜.
 - [ ] **H-69** (A05, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 리스트 화면 사용 테스트 — 미리보기(H-63) 뒤 팀원 5명이 `/list`의 순서·빠진 이유를 설명할 수 있는지.
 - [ ] **H-70** (A09a, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 확인 요청 동의 문구 법률 검토 — data-src/consent-texts.yaml 초안, 검토 전에는 `/check/new` 보내기 비활성.
+- [ ] **H-71** (A11a-1, 미리보기 보류 가능 · 실제 통화 A11 전 필요) 공휴일 수동 목록 확인 — data-src/holidays-manual.yaml, 확인 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 모든 통화를 막음.
 
 > A01부터 이 문서의 운영 배포 절차(원본 `propedia-prototype-mcp` 프로젝트 대상)는 이 저장소(`propedia-prototype-bot`)에 적용하지 않는다(CLAUDE.md 0).
 

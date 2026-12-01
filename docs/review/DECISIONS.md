@@ -2975,3 +2975,34 @@ D326 `budget_band`는 예산 스위치와 상관없이 담는 것이 맞음(원�
 
 **내용**: data-src/coord-sources.yaml — map_origin(원본 지도 단지 대표점, 필지 경계 대표점) · gis_center(GIS 건물 중심점) · area_center(2D 단지 영역 중심) · kapt · official(원자료 좌표). 지오코더 결과는 넣지 않는다.
 지금 쓰는 출처는 map_origin 628 · gis_center 234(위치 없음 69), 목록 밖 0 · 출처 모름 0(docs/data/COORD_SOURCES.md). tests/pivot/coord-sources.test.ts가 앱 지도 점·마스터 center(로드뷰·미니 지도)·역 목록을 보고, 목록 밖 출처면 단지 id를 내고 실패.
+
+## D333 통화 결과 형식 하나(zod) · 호가 입력 도우미 (A11a-1 A·B)
+
+**상태: 잠정(2026-12-01, A11a 지시 A·B)**
+
+**내용**: src/engine/calls/resultSchema.ts — 칸 16개(outcome·listing_exists·listing_count_band·asking_min·asking_max·asking_readback_ok·floor_band·move_in_from·tenant_status·visit_slots·contact_share_ok·memo·duration_sec·area_band·called_at·source), `.strict()`.
+칸끼리 규칙 5개(응답 아님 → 매물·호가·층·입주·세입자 비움 · 아래쪽 ≤ 위쪽, 하나만 있으면 같은 값 · 호가가 있으면 복창 확인 · 매물 없음 → 호가·개수 비움 · 1억 미만·300억 초과는 입력 실수). `called_at`은 서울 시각 `+09:00`만, `area_band`는 bandNames 코드.
+`visit_slots`는 응답 아님이어도 막지 않음(지시 목록에 없음). 호가 입력은 krw.ts parseKrw·parseKrwRange 그대로 + 정확한 표시 formatMan("15억 5,000만 원")(src/engine/calls/amountInput.ts).
+
+## D334 canPlaceCall — 막힘 이유를 모두 모음, 기본은 막힘 (A11a-1 C)
+
+**상태: 잠정(2026-12-01, A11a 지시 C)**
+
+**내용**: src/engine/calls/canPlaceCall.ts — 이유 12개를 `CALL_BLOCKS` 순서로 모두 돌려줌. 기본 플래그 `DEFAULT_CALL_FLAGS` = 통화 꺼짐·허용 번호만. 영업시간은 A03b checkBusinessHours(공휴일만 HOLIDAY, 나머지 OUTSIDE_HOURS).
+사무소 상한은 selectForCheck `CALL_LIMIT`(하루 1·주 3), 횟수는 호출하는 쪽이 `countCalls`(서울 시각 월~일)로 셈. 동의 항목 id는 consent-texts.yaml 그대로 **`server_store`**·`call_proxy`(지시의 `server_storage`는 파일 id와 달라 파일 id를 따름).
+수신 거부는 등록번호 또는 정규화한 전화번호(나라 번호 82 → 0). 대본 해시가 비어 있어도 SCRIPT_HASH_MISMATCH. 단지 끝 = 응답 2 또는 시도 4(`ITEM_DONE_RULE` — itemProgress와 같음).
+
+## D335 공휴일 자료가 없을 때 — 수동 목록 + 관문 H-71 (A11a-1 D)
+
+**상태: 잠정(2026-12-01, A11a 지시 D)**
+
+**내용**: `HolidaySource` = api | manual(confirmed) | missing(src/engine/calls/holidaySet.ts — `loadHolidaySet()`이 오류를 던지던 것을 `loadHolidaySource()`로 바꿈, 부르는 곳은 테스트뿐이었음). 통화에는 API 목록 또는 **확인된** 수동 목록만 쓰고 아니면 HOLIDAY_DATA_MISSING.
+수동 목록 data-src/holidays-manual.yaml(`build:holidays-manual` → src/data/calls/holidays-manual.json, `check:holidays`가 API 목록과 비교·경고): 정부 보도자료에서 읽은 날만 — 2027년 22일(우주항공청 「2027년 월력요항」 보도자료 본문, 2026-06-29)·2026년 노동절·제헌절(인사혁신처 보도자료, 2026-04-29).
+**2026년 나머지 공휴일(12월 25일 포함)은 2026년 월력요항 원문을 찾지 못해, 2027년 어린이날·부처님오신날은 보도자료 본문에 날짜가 없어 비워 둠**(`missing`). 새 관문 **H-71**(공휴일 수동 목록 확인, 미리보기 보류 가능, 실제 통화 전 필요).
+
+## D336 단지 진행·통화 지표 정의 (A11a-1 E·F)
+
+**상태: 잠정(2026-12-01, A11a 지시 E·F)**
+
+**내용**: itemProgress(src/engine/calls/itemProgress.ts) — 응답·시도는 서로 다른 사무소 수, 다음 = 선정 순서에서 안 건 첫 곳(수신 거부·없는 번호·다른 요청의 수신 거부 건너뜀), 더 걸 곳이 없으면 끝(`no_more_brokers`).
+callMetrics(src/engine/calls/metrics.ts, 정의 docs/pivot/METRICS.md) — 응답·협조율 = 응답 통화 ÷ 시도 통화, 확보율 = yes/no를 얻은 단지 ÷ 요청 단지, 평균 시간, 거부 = refused + opt_out, 분모 0이면 null. P0 관문 기준 60%·80%(`METRICS_GATE`).

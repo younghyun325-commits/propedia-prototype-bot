@@ -2684,4 +2684,7 @@ store **v19** `checkDraft`(domain/checkDraft, 질문 id는 domain/checkQuestionI
 **2026-12-01 · P0 → A11a-1 → A11a-2 → A12a → A08D(진행 중 — 5부분, 끊기면 "이 지시문을 이어서, 마지막 커밋 다음 부분부터")** — 서버 없이 통화 결과·리포트 순수 함수와 화면 부품, A08 설계 문서. 서버·DB 코드·실제 통화 없음.
 시작 = 32341e51(테스트 563파일(1 건너뜀) · 4,621+1(P0 포함 측정), `/` 101.2KB, `/list` 34.1·105.3KB, `/complex` 58.7·129.9KB, `/check/new` 35.3·107.1KB, `/profile` 88.0KB, verify 272.9초(부하 1.8코어), bundleVersion 5a66141c27ea, 저장 v19).
 **P0 완료**(다음은 A11a-1): A09a 답 반영(D331 — budget_band는 스위치와 무관하게 담음, 동의 문구 server_store 한 줄·3단계 예산 스위치 아래 한 줄, text_version draft-2026-12b) · 좌표 출처 허용 목록 data-src/coord-sources.yaml(D332, map_origin 628 · gis_center 234 · 없음 69, 목록 밖 0) ·
-docs/data/COORD_SOURCES.md · tests/pivot/coord-sources·tests/app/check/p0-budget-consent. quick `/check/new?step=3·5` N2c 390 2·0·0(`--cart`는 url_id).
+docs/data/COORD_SOURCES.md · tests/pivot/coord-sources·tests/app/check/p0-budget-consent. quick `/check/new?step=3·5` N2c 390 2·0·0(`--cart`는 url_id). 커밋 ecfd2997.
+**A11a-1 완료**(다음은 A11a-2): src/engine/calls/ — resultSchema(zod, 칸 16·칸끼리 규칙 5, D333)·amountInput(krw 읽기 + formatMan 표시)·canPlaceCall(이유 12개를 모두 모음, 기본 막힘, 동의 id는 파일대로 server_store·call_proxy, `countCalls` 서울 월~일, D334)·
+holidaySet `loadHolidaySource()`(api | manual(confirmed) | missing — 오류를 던지지 않음, D335)·itemProgress·metrics(docs/pivot/METRICS.md, D336). 공휴일 수동 목록 data-src/holidays-manual.yaml(`build:holidays-manual`·`check:holidays`) — 정부 보도자료에서 읽은 2027년 22일 + 2026 노동절·제헌절만,
+2026년 나머지(12/25 포함)·2027 어린이날·부처님오신날은 비움(missing) → 새 관문 **H-71**(확인 전이면 모든 통화 HOLIDAY_DATA_MISSING).

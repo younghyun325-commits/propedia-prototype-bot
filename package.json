@@ -20,6 +20,8 @@
     "fetch:pubprice": "tsx scripts/complexes/fetch-pubprice.ts",
     "fetch:holidays": "tsx scripts/holidays/fetch-holidays.ts",
     "build:holidays": "tsx scripts/holidays/build-holidays.ts",
+    "build:holidays-manual": "tsx scripts/holidays/build-manual.ts",
+    "check:holidays": "tsx scripts/holidays/check-holidays.ts",
     "fetch:kapt-fees": "tsx scripts/complexes/fetch-kapt-fees.ts",
     "build:kapt-fees": "tsx scripts/complexes/build-kapt-fees.ts",
     "report:fees": "tsx scripts/complexes/report-fees.ts",
