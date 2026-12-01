@@ -6,7 +6,7 @@
 import type { ComplexStationFile } from '../../data/station';
 import type { MasterRow } from '../../data/complexMaster';
 import { regulationById } from '../../data/regulations';
-import { regulationOfFor } from '../../domain/countData';
+import { regulationOfFor } from '../../domain/regulationOf';
 import { emptySections } from '../../store/sections';
 import type { PrefJudgeData } from '../preferenceJudge';
 import type { FitData } from '../fit';

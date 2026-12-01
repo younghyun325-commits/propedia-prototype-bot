@@ -4,7 +4,7 @@
  * 보기 설정(탭·보조 기준·켠 조건·펼친 묶음·더 보기 수·빠진 단지 보기)은 주소 쿼리에만(listView LIST_QUERY_KEYS) — 개인 조건 값은 넣지 않는다.
  * 지도·MapLibre·대시보드 상태를 불러오지 않는다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { revertIntakeTo } from '../../lib/intakeStore';
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { regulationById } from '../../data/regulations';
@@ -15,9 +15,11 @@ import { defaultTab, type ListTab } from './defaultTab';
 import { LIST_COPY as C } from './listCopy';
 import { condAsOfOf, listQueryString, parseListQuery, shownCount, TOGGLEABLE, type ListQuery } from './listView';
 import { confirmCounts, useListupResult, useListupView } from './useListup';
-import ExcludedTab from './ExcludedTab';
-import RelaxPanel from './RelaxPanel';
 import CheckCart from './CheckCart';
+
+// A07b B-3: 처음 화면에 필요 없는 부품은 늦게 불러온다(빠진 단지 보기를 열 때 · 완화 제안이 필요할 때). 받는 동안 같은 높이 자리 표시
+const ExcludedTab = lazy(() => import('./ExcludedTab'));
+const RelaxPanel = lazy(() => import('./RelaxPanel'));
 import { useCheckToggle } from './useCheckCart';
 import type { ListupData, ListupMoney } from '../../engine/listup/types';
 
@@ -232,18 +234,20 @@ function ListBody({
       <section className="space-y-4" data-testid="list-page">
         <Title />
         <div data-testid="list-ready">
-          <ExcludedTab
-            result={result}
-            tab={tab}
-            rows={rows}
-            q={q}
-            setQ={setQ}
-            landPermit={landPermit}
-            money={money}
-            area={fields.area_m2?.confirmed ? fields.area_m2.value : null}
-            conditions={data.conditions.conditions}
-            today={data.master.built_at}
-          />
+          <Suspense fallback={<div className="h-64 rounded-card bg-surface" aria-busy="true" data-testid="list-excluded-loading" />}>
+            <ExcludedTab
+              result={result}
+              tab={tab}
+              rows={rows}
+              q={q}
+              setQ={setQ}
+              landPermit={landPermit}
+              money={money}
+              area={fields.area_m2?.confirmed ? fields.area_m2.value : null}
+              conditions={data.conditions.conditions}
+              today={data.master.built_at}
+            />
+          </Suspense>
         </div>
       </section>
     );
@@ -392,7 +396,11 @@ function ListBody({
               <h2 id="list-g1" className="text-base font-semibold">
                 {C.groupKnownFit} <span className="text-sm font-normal text-ink-sub">{C.groupCount(known.length)}</span>
               </h2>
-              {known.length <= 2 && <RelaxPanel result={result} fields={fields} money={money} data={data} knownFit={known.length} otherTab={otherTab} onApplied={() => setRelaxed(true)} />}
+              {known.length <= 2 && (
+                <Suspense fallback={<div className="h-24 rounded-card bg-surface" aria-busy="true" data-testid="relax-loading" />}>
+                  <RelaxPanel result={result} fields={fields} money={money} data={data} knownFit={known.length} otherTab={otherTab} onApplied={() => setRelaxed(true)} />
+                </Suspense>
+              )}
               {known.length > 0 && <CardList items={known} more={q.more1} onMore={() => setQ({ more1: q.more1 + 1 })} render={card} testId="list-known" />}
             </section>
             {unknown.length > 0 && (

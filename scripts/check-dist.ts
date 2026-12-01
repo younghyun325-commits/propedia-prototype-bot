@@ -418,7 +418,8 @@ export const LIST_EXPLAIN_BUDGET_KB = 15;
  * 늦게 불러오는 묶음은 화면이 정한 목록(facade 끝 경로)만 센다(공용 부품의 동적 import — `/pro` 화면 전체 등 — 를 끌어오지 않게).
  */
 export const SCREEN_BUDGETS = {
-  list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts'] },
+  // A07b B-3(D321): 빠진 단지 탭·완화 제안·확인 담기 시트를 늦게 불러옴 — 합친 크기에 함께 센다
+  list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts', 'src/app/listup/ExcludedTab.tsx', 'src/app/listup/RelaxPanel.tsx', 'src/app/listup/CartSheet.tsx'] },
   // A07-1 B-6: 자기 몫 80 · 전체 160. A07-2(D316): 합친 크기(설명 12.7 + 아래쪽 섹션 26.2 + 차트 22.1 + 미니 지도·MapLibre 302.2 + 전체 145.0 = 508.2KB) + 15% ≈ 585KB
   complex: {
     page: 'src/app/complex/ComplexPage.tsx',

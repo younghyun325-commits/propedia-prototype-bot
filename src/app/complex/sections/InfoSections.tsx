@@ -3,7 +3,6 @@
  * 거리는 "직선거리"만. 모르는 값은 '확인 불가 ?' 또는 '준비 중'. 가까운 역 줄은 기존 부품(components/transit/TransitSection) 그대로.
  */
 import { Link } from 'react-router-dom';
-import { transitLoader } from '../../../data/loadTransit';
 import { PROJECT_STAGES, PROJECT_KINDS, stageIndex, type ProjectKind } from '../../../domain/projectStages';
 import type { MasterRow } from '../../../data/complexMaster';
 import type { Fact } from '../../../engine/facts/types';
@@ -68,22 +67,46 @@ export function CommuteLine({ cxId, hub, hubFile }: { cxId: string; hub: { id: s
   );
 }
 
-/** 2km 안 역(최대 5곳 — 지금 자료 complex-transit.json은 단지마다 가까운 역 2곳까지). `/pro` 카드와 같은 자료·같은 로더, 걷는 시간은 쓰지 않음(새 흐름은 직선거리만) */
-function StationList({ row }: { row: MasterRow }) {
-  const t = transitLoader.useData();
+type NearStationFact = { name: string; lines: string[]; m: number };
+const nearList = (f: Fact | null): NearStationFact[] | null => (f && Array.isArray(f.value) ? (f.value as unknown as NearStationFact[]) : null);
+
+/**
+ * 가장 가까운 역 한 줄 = 기존 값(transit.station.* — 리스트 조건 station_near와 같은 자료),
+ * 2km 안 역 목록 = 새 값(transit.stations.r2km — 서울시 역사마스터 정보 전체 역, 가까운 순 최대 5곳, A07b D318 고침). 걷는 시간은 쓰지 않음(새 흐름은 직선거리만)
+ */
+function StationList({ row, facts }: { row: MasterRow; facts: readonly Fact[] | null }) {
   if (!row.center) return <p className="text-sm text-ink-sub">{C.mapNoLocation}</p>;
-  if (t.status !== 'ready') return <p className="text-sm text-ink-sub">{t.status === 'error' ? C.loadFail : C.loading}</p>;
-  const r = t.data.complexes[row.cx_id];
-  const list = (r?.stations ?? []).filter((s) => s.m <= 2000).slice(0, 5);
-  if (!r || r.beyond_2km || !list.length) return <p className="text-sm text-ink-sub">{C.transitBeyond}</p>;
+  if (!facts) return <p className="text-sm text-ink-sub">{C.loading}</p>;
+  const nearestName = str(okFact(facts, 'transit.station.nearest'));
+  const nearestM = num(okFact(facts, 'transit.station.dist_m'));
+  const list = nearList(okFact(facts, 'transit.stations.r2km'));
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-semibold">{C.transitStations}</h3>
-      <ul className="space-y-0.5 text-sm" data-testid="transit-stations">
-        {list.map((s) => (
-          <li key={s.station_id}>{C.transitStation(s.name, s.line, s.m)}</li>
-        ))}
-      </ul>
+      {nearestName && nearestM != null && nearestM <= 2000 ? (
+        <p className="text-sm" data-testid="transit-nearest">
+          {C.transitNearest(nearestName, nearestM)}
+        </p>
+      ) : (
+        <p className="text-sm text-ink-sub" data-testid="transit-nearest">
+          {C.transitBeyond}
+        </p>
+      )}
+      {list === null ? (
+        <p className="text-sm text-ink-sub" data-testid="transit-stations-unknown">{`2km 안 역 ${C.unknownMark}`}</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-ink-sub" data-testid="transit-stations-none">
+          {C.transitNone2km}
+        </p>
+      ) : (
+        <>
+          <h3 className="text-sm font-semibold">{C.transitStations(list.length)}</h3>
+          <ul className="space-y-0.5 text-sm" data-testid="transit-stations">
+            {list.map((s) => (
+              <li key={s.name}>{C.transitStation(s.name, s.lines, s.m)}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -92,7 +115,7 @@ export function TransitCommuteSection({ row, facts, hub, hubFile }: { row: Maste
   const asOf = factOf(facts, 'transit.station.nearest')?.as_of ?? null;
   return (
     <SectionShell id="transit" title={C.sec.transit} source={C.sourceLine('서울시 지하철역 위치(OA-21232) · 직선거리', asOf)}>
-      <StationList row={row} />
+      <StationList row={row} facts={facts} />
       <h3 className="text-sm font-semibold">{C.commuteTitle}</h3>
       <CommuteLine cxId={row.cx_id} hub={hub} hubFile={hubFile} />
     </SectionShell>

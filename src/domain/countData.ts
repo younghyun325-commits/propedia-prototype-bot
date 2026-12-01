@@ -16,14 +16,10 @@ import { buildOfficetelRegionsInput, buildRegionsInput, eduPrefsOf, maxPurchaseR
 import { educationDataOf } from '../engine/education';
 import type { RegionsInput } from '../engine/regions';
 import type { AreaBand, AssetType, OfficetelBand } from '../engine/areaBand';
-import { LOAN_NOT_READY_TEXT, type FitData, type FitLoanState, type FitRegulationInput } from '../engine/fit';
+import { LOAN_NOT_READY_TEXT, type FitData, type FitLoanState } from '../engine/fit';
 import { loanFitLimit } from '../engine/loanFit';
 import { isPending } from '../engine/types';
 import type { RegulationsFile } from '../data/regulations';
-import { regulationById } from '../data/regulations';
-import { regulationImpact } from '../lib/regulationImpact';
-import { landPermitStatus } from '../lib/landPermit';
-import { listingUse } from '../store/sections';
 import type { ComplexStationFile } from '../data/station';
 import type { ComplexBuildingsFile } from '../data/buildings';
 import type { PrefJudgeData } from '../engine/preferenceJudge';
@@ -78,28 +74,9 @@ export function prefJudgeDataOf(s: AnalysisSections, files: CountFiles): PrefJud
  * P32 단지의 규제 영향(신호등 규제 항목). 아파트 단지는 대표 PNU가 있으면 토지거래허가 적용(P30 landPermit ② 아파트 단지 목록),
  * 없으면 모름. 오피스텔은 대상 아님. 판정·문구는 P30 regulationImpact 그대로(읽기만).
  */
-export function regulationOfFor(args: {
-  sections: AnalysisSections;
-  regulations: RegulationsFile | null | undefined;
-  aptPnu: ReadonlySet<string>;
-  today: string;
-}): FitData['regulationOf'] {
-  const reg = regulationById(args.regulations, 'land-permit-seoul-apt');
-  if (!reg) return null;
-  const usage = listingUse(args.sections);
-  const memo = new Map<string, FitRegulationInput>();
-  return (complexId, assetType) => {
-    const k = `${assetType}|${complexId}`;
-    const hit = memo.get(k);
-    if (hit) return hit;
-    const apt = assetType === 'apartment' && args.aptPnu.has(complexId);
-    const lp = landPermitStatus({ pnu: '', isApartmentComplexPnu: apt, isOfficetelPnu: assetType === 'officetel' }, reg, args.today);
-    const imp = regulationImpact({ usage, propertyType: assetType, landPermit: lp }, reg, args.today);
-    const out: FitRegulationInput = { severity: imp.severity, text: imp.text, badge: imp.badge, regId: reg.id, landPermit: lp.status };
-    memo.set(k, out);
-    return out;
-  };
-}
+// A07b B-3: 몸통은 domain/regulationOf로 옮김(내용 그대로) — 리스트업 엔진이 countData 전체를 끌어오지 않게
+export { regulationOfFor } from './regulationOf';
+import { regulationOfFor } from './regulationOf';
 
 /** 개수 세기 입력(유형·평형대별 지역 입력을 그때그때 만들고 기억한다) */
 export function matchCountDataOf(args: {

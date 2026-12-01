@@ -115,8 +115,10 @@ export const COMPLEX_COPY = {
   eduNone: '교육 자료가 없어요',
   eduZoneNote: '통학구역은 참고예요. 실제 배정은 교육지원청에 확인해야 해요.',
   // 교통·통근
-  transitStations: '2km 안 역',
-  transitStation: (name: string, line: string | null, m: number) => `${name}역${line ? `(${line})` : ''} · 직선거리 ${m.toLocaleString('ko-KR')}m`,
+  transitNearest: (name: string, m: number) => `가장 가까운 역 ${name}역 · 직선거리 ${m.toLocaleString('ko-KR')}m`,
+  transitStations: (n: number) => `2km 안 역 ${n}곳`,
+  transitStation: (name: string, lines: readonly string[], m: number) => `${name}역${lines.length ? `(${lines.join('·')})` : ''} · 직선거리 ${m.toLocaleString('ko-KR')}m`,
+  transitNone2km: '2km 안에 역이 없어요',
   transitBeyond: '가까운 역이 2km 밖이에요',
   commuteTitle: '통근',
   commuteNoHub: '통근 목적지를 정하면 보여 드려요',
@@ -163,6 +165,7 @@ export const COMPLEX_COPY = {
   mapNearby: (n: number) => `주변 2km 안 리스트 단지 ${n}곳`,
   mapNoLocation: '지도 위치를 아직 확인하지 못했어요',
   mapLabel: '단지 위치 지도',
+  roadview: '로드뷰 보기(카카오맵)',
   // 고정 띠
   barAdd: '확인 담기',
   barAdded: '담김 ✓',

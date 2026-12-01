@@ -284,6 +284,18 @@
       "re": "^transit\\.station\\.second_dist_m$"
     },
     {
+      "id": "transit.stations.r2km",
+      "unit": "역(이름·노선·m 직선)",
+      "money": false,
+      "re": "^transit\\.stations\\.r2km$"
+    },
+    {
+      "id": "transit.stations.r2km.count",
+      "unit": "곳",
+      "money": false,
+      "re": "^transit\\.stations\\.r2km\\.count$"
+    },
+    {
       "id": "transit.station.beyond_2km",
       "unit": "참/거짓",
       "money": false,

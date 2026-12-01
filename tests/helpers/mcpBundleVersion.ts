@@ -59,4 +59,6 @@ export const MCP_BUNDLE_VERSION_A032 = '85ce48902385';
 /** A03b-3(D290 관리비 안내 한 줄 facts_for_ai.fees + 도구 설명 한 줄 — 값은 담지 않음, 골든 차이는 그 줄뿐 tests/mcp/golden-diff) */
 export const MCP_BUNDLE_VERSION_A03B3 = '5f0d09e33318';
 /** A05-1(묶음에 들어가는 lib/money.ts에 어림 표기 함수 formatEokApprox 하나 더함 — MCP 도구는 쓰지 않음, 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = '8490b9545bf5';
+export const MCP_BUNDLE_VERSION_A051 = '8490b9545bf5';
+/** A07b B-3(D321 domain/countData의 regulationOfFor 몸통을 domain/regulationOf로 옮김 — 내용 그대로, countData가 다시 내보냄, 도구 동작 같음) */
+export const MCP_BUNDLE_VERSION = '5a66141c27ea';

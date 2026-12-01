@@ -15,6 +15,7 @@
     "check:complexes": "tsx scripts/complexes/check.ts",
     "build:complex-facts": "tsx scripts/complexes/build-facts.ts",
     "build:hub-coords": "tsx scripts/commute/hub-coords.ts",
+    "build:stations-near": "tsx scripts/complexes/build-stations-near.ts",
     "build:commute": "tsx scripts/commute/build-matrix.ts",
     "fetch:pubprice": "tsx scripts/complexes/fetch-pubprice.ts",
     "fetch:holidays": "tsx scripts/holidays/fetch-holidays.ts",

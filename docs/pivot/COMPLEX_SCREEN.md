@@ -28,11 +28,11 @@ A09(확인 요청)·A12(리포트)가 이 문서를 읽는다.
 | 4 | 살 수 있나 | `computeListupMoney` 구간 양 끝 × 가격 80% 양 끝 → `computeFunding` + `fundsNeeded`(lib/complexAfford, D315) · 대출 금액별 = `computeFundingMix` | 정적 |
 | 5 | 나에게 중요한 규칙 | P54 `purposeViewOf`(같은 규칙 표·순서·문장·근거, MCP와 같음) | 지연(LowerSections) |
 | 6 | 교육 | 사실 `edu.*`(complex-education.json) — "직선거리" | 지연 |
-| 7 | 교통·통근 | `transitLoader`(complex-transit.json — 2km 안 역, 자료가 단지마다 2곳까지) · 통근 `commuteFact`(목적지 없음/준비 중/결과) | 지연 |
+| 7 | 교통·통근 | '가장 가까운 역' 한 줄 = 사실 `transit.station.*`(complex-transit.json — 리스트 조건 `station_near`와 같은 값) · "2km 안 역 n곳" 목록 = 사실 `transit.stations.r2km`(A07b D319 — 서울시 역사마스터 정보 전체 역, 가까운 순 최대 5곳, 역 이름·노선·직선거리, 0곳이면 "2km 안에 역이 없어요") · 통근 `commuteFact`(목적지 없음/준비 중/결과) | 지연 |
 | 8 | 단지 정보·관리비 | 마스터(세대·준공·동·주차, 세대당 주차는 둘 다 있을 때만) · 평형대(공시가격 호 수) · 관리비 사실 `fee.*`(지금 0곳 → 준비 중, ok·partial·stale 부품 준비) | 지연 |
 | 9 | 고시·사업 | 사실 `gosi.coverage`·`gosi.{사업}.stage` + future-projects.json · 단계 `PROJECT_STAGES` 세로 목록 · 원문 새 창(noopener) | 지연 |
 | 10 | 주변 중개사무소 | `brokersNear`(단지 안/같은 동/인접 동, 그대로) 거리순 최대 10곳 · **대표자명 없음**(상세 파일을 받지 않음) | 지연 |
-| 11 | 위치(미니 지도) | 자리 표시 → 화면에 들어오거나 [지도 보기]일 때만 `MiniMap`(MapLibre) · 이 단지 + 2km 안 리스트 단지 `toFitColor` · 범례 글자 · 배경 = 기존 `/api/map-config` 키(없으면 회색) | 지연 |
+| 11 | 위치(미니 지도) | 자리 표시 → 화면에 들어오거나 [지도 보기]일 때만 `MiniMap`(MapLibre) · 이 단지 + 2km 안 리스트 단지 `toFitColor` · 범례 글자 · 배경 = 기존 `/api/map-config` 키(없으면 회색) · 맨 아래 "로드뷰 보기(카카오맵)" 링크(A07b D320, 새 창, 단지 점이 있을 때만) | 지연 |
 | — | 고정 띠: [확인 담기]↔[담김 ✓] + [확인 요청하기 n/5] | `checkCart`(store v18, 리스트와 같은 상태·5곳 상한·같은 안내), 담을 때 평형 = `?area` | 정적 |
 
 섹션마다 `<section aria-labelledby>` + `<h2>` + 끝에 출처·기준일 한 줄(SectionShell). 모바일은 섹션 바로가기 칩(누르면 스크롤 + `?section=` replace).
@@ -40,7 +40,15 @@ A09(확인 요청)·A12(리포트)가 이 문서를 읽는다.
 ## 3. 숫자는 한 곳에서
 
 - 추정 범위·세대수·준공·공시가격: 카드 = 상세 = `/pro` 인스펙터(같은 자료 → 같은 표기 함수 `formatRange`·`formatEokApprox`). tests/app/complex/cross-screen-complex(N2c 위 10곳 + 무작위 20곳, 시드 고정) + 그려 보기 2곳(숨은 표식 est-range).
-- 실거래 차트는 `/pro`의 원본 지도 스냅샷이 아니라 카드·가격 기준과 같은 사실 `trade.{band}.sales_36m`(D314 — 해제·직거래 제외).
+- 실거래 차트는 `/pro`의 원본 지도 스냅샷이 아니라 카드·가격 기준과 같은 사실 `trade.{band}.sales_36m`(D314 확정 — 해제·직거래 제외).
+  `/pro` 인스펙터의 실거래는 원본 지도 스냅샷(public/data/map — 원본 서버가 내보낸 날의 단지별 실거래)이라 **건수가 다를 수 있다**: 기간(스냅샷 날짜 vs 이 앱 36개월 창 끝),
+  단지 연결(원본 단지 신고 PNU vs 이 앱 aptSeq·K-apt 매칭), 직거래·해제 처리, 같은 자리 옛 단지 기록(P49 `originPrevious`)이 서로 다르다. 새 흐름 화면끼리(카드 = 상세)는 같은 사실이라 같다(테스트).
+
+## 3-1. 로드뷰 링크(A07b B-2, D320)
+
+- 주소 형식: `https://map.kakao.com/link/roadview/{위도},{경도}`(WGS84). 출처: 카카오 지도 API 가이드 "지도 URL › 로드뷰 바로가기"(https://apis.map.kakao.com/web/guide/#roadviewurl, 2026-12-01 확인 — 좌표 또는 장소 ID로 로드뷰를 바로 여는 URL).
+- 좌표 = 단지 대표점(앱 지도와 같은 점, `complex-points.json` — 원본 지도 필지 경계 대표점 또는 GIS 건물 중심점, 지오코더 아님). 점이 없는 단지(69곳)는 링크를 숨긴다.
+- 새 창(`target="_blank" rel="noopener noreferrer"`), 카카오 키·SDK 없음, 아무것도 저장하지 않음(그냥 링크). 코드 `src/app/complex/roadview.ts`.
 - 살 수 있나 표 = `computeListupMoney`·`computeFunding`·`fundsNeeded` 직접 호출과 같음(tests/app/complex/AffordSection, N1c·N2c × 2곳). 규칙 숫자(LTV·DSR %·금리)는 화면에 없고 결과 금액만 '확인 전' 배지와 함께.
 
 ## 4. 크기 (check:dist `SCREEN_BUDGETS.complex`, D316)

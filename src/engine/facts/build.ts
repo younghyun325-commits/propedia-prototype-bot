@@ -11,6 +11,7 @@ import type { EstimatesFile } from '../../data/estimates';
 import type { OfficetelRentFile, RentCompareFile } from '../../data/rentCompare';
 import type { ComplexEducationFile } from '../../data/education';
 import type { ComplexTransitFile } from '../../data/transit';
+import type { StationsNearFile } from '../../data/stationsNear';
 import type { ComplexPointsFile } from '../../data/complexPoints';
 import type { ComplexAreasFile } from '../../data/complexAreas';
 import type { LandPriceFile } from '../../data/landPrice';
@@ -81,6 +82,8 @@ export interface FactInputs {
   fees?: KaptFeesLite | null;
   /** A04 D293 36개월 매매 기록(data-src/derived/trades-matched.json·officetel-trades-matched.json). 없으면 trade.{band}.sales_36m 없음 */
   sales?: { apt: SalesHistoryLite | null; officetel: SalesHistoryLite | null } | null;
+  /** A07b 2km 안 역 목록(data-src/derived/stations-near.json). 없으면 transit.stations.* 없음 */
+  stationsNear?: StationsNearFile | null;
 }
 
 /** A04 매칭된 매매 기록(필요한 칸만) */
@@ -400,6 +403,14 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('transit.station.second', s2?.name ?? null, '역', SRC.transit, asOf.transit);
   L.push('transit.station.second_dist_m', s2?.m ?? null, 'm(직선)', SRC.transit, asOf.transit);
   L.push('transit.station.beyond_2km', tr && tr.available ? tr.beyond_2km : null, '참/거짓', SRC.transit, asOf.transit);
+  // 2km 안 역 목록(A07b — 서울시 역사마스터 정보 전체 역, 기존 가까운 역 자료와 따로. 리스트 조건 station_near는 위 기존 값을 그대로 쓴다)
+  if (d.stationsNear) {
+    const sn = d.stationsNear;
+    const near = sn.complexes[cxId] ?? null;
+    const srcNear = `${sn.source.title} ${sn.source.dataset_id}(data-src/derived/stations-near.json)`;
+    L.push('transit.stations.r2km', near ? near.map((s) => ({ name: s.name, lines: [...s.lines], m: s.m })) : null, '역(이름·노선·m 직선)', srcNear, sn.source.fetched_on);
+    L.push('transit.stations.r2km.count', near ? near.length : null, '곳', srcNear, sn.source.fetched_on);
+  }
   // 통근(transit.commute.*)은 단지별 파일에 넣지 않는다 — 목적지별 파일 commute/<hub_id>.json을 commute.ts commuteFact로 읽는다(A03b I, 파일 크기)
 
   // ── 고시·사업 ──

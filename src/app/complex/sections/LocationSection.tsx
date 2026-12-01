@@ -10,6 +10,7 @@ import type { ListupMoney, ListupResult } from '../../../engine/listup/types';
 import { fitStatus } from '../../../config/colors';
 import { COMPLEX_COPY as C } from '../complexCopy';
 import { miniPoints } from '../complexView';
+import { roadviewUrl } from '../roadview';
 import SectionShell from './SectionShell';
 
 const MiniMap = lazy(() => import('../MiniMap'));
@@ -49,6 +50,7 @@ export default function LocationSection({ row, rows, result, money, station }: {
     return () => io.disconnect();
   }, [show, row.center]);
   const points = useMemo(() => miniPoints(row, rows, result, money), [row, rows, result, money]);
+  const roadview = roadviewUrl(row.center);
   return (
     <SectionShell id="location" title={C.sec.location} source={C.sourceLine('단지 대표점(앱 지도와 같은 점) · 국토교통부 브이월드 배경 지도', null)}>
       <div ref={ref} className="space-y-2" data-testid="location-body">
@@ -86,6 +88,11 @@ export default function LocationSection({ row, rows, result, money, station }: {
               ))}
             </ul>
           </>
+        )}
+        {roadview && (
+          <a href={roadview} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-primary-ink underline" data-testid="roadview-link">
+            {C.roadview}
+          </a>
         )}
       </div>
     </SectionShell>

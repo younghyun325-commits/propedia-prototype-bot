@@ -38,7 +38,8 @@ describe('A05-2 빠진 단지 탭', () => {
     await ready();
     fireEvent.click(screen.getByTestId('list-why'));
     await waitFor(() => expect(here()).toBe('/list?view=excluded'));
-    const tab = screen.getByTestId('excluded-tab');
+    // A07b B-3: 빠진 단지 보기는 늦게 불러오는 묶음 — 그려질 때까지 기다린다
+    const tab = await screen.findByTestId('excluded-tab');
     const title = within(tab).getByTestId('excluded-title').textContent!;
     const m = Number(/(\d[\d,]*)곳/.exec(title)![1]!.replace(/,/g, ''));
     expect(m).toBeGreaterThan(0);
@@ -60,7 +61,7 @@ describe('A05-2 빠진 단지 탭', () => {
     seed('N4c');
     const { here } = openList('/list?view=excluded');
     await ready();
-    fireEvent.click(screen.getByTestId('excluded-reason-PRICE'));
+    fireEvent.click(await screen.findByTestId('excluded-reason-PRICE'));
     await waitFor(() => expect(here()).toBe('/list?view=excluded&reason=PRICE'));
     const rows = screen.getAllByTestId('excluded-row');
     for (const r of rows) expect(within(r).queryByTestId('excluded-why-PRICE')).toBeTruthy();
