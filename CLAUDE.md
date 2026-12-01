@@ -44,6 +44,8 @@
 > 소득·자산 원값은 어떤 경로로도 보내지 않는다.
 
 H-62 승인 전에는 지금의 1절 원칙 1이 그대로 효력이 있고, **서버 저장 코드(DB·로그인·결제)를 만들지 않는다.**
+**(A08, D342) H-62를 나눔**: H-62a(개발용 — 서버 코드·Supabase를 **테스트 데이터로만**)는 영현 님 위임 승인, H-62b(실사용 — 실제 사용자 데이터, 법률 자문 뒤 목표 2027-01-15)는 열림.
+`src/server/config/gates.ts` `H62B_APPROVED = false` — 서버 쓰기 API는 `testers` 표 계정만(그 밖 403 BETA_ONLY), 확인 요청은 늘 `is_test = true`. **이 값을 true로 바꾸는 커밋은 영현 님 지시로만**(tests/a08/gates-lock).
 
 ### 0-2. 새 원칙 (A01부터 효력)
 
@@ -2695,3 +2697,11 @@ check:dist 막는 글 3개 · 화면 검사 `--dev-url http://localhost:5183`(�
 `/report` 자기 몫 15.0 · 전체 17.1KB(상한 18·20, D340). quick 6종 × 360·390·1280 18·0·0(개발 서버 `--dev-url`), 캡처 docs/screens/a12a/(인쇄 report-L2-print-a4.png). 커밋 95fddf8c.
 **A08D 완료(이 지시 끝)**: docs/pivot/A08_DESIGN.md(D341 — 표 12개·권한·재사용 함수와 묶는 법·API·환경 변수 이름·로그인 방식별 차이·시작 순서·정해지지 않은 것, 코드·SQL 없음). 결정 D331~D341, 관문 H-71.
 **다음 세션 메모: 서버(A08)는 H-62 승인·H-63 배포 환경·Supabase 프로젝트·로그인 방식 결정 전 금지. 다음 전체 화면 검사는 A12 끝(서버 연결 뒤).**
+
+**2026-12-01~02 · P1 → A08-1 → A08-2 → A08-3 → A08-4** — 서버 1단계(테스트 데이터 전용, 영현 위임 결정 규칙). 시작 ba5dcf07(테스트 563파일 · 4,621+1, `/` 101.2KB). origin = propedia-prototype-bot이지만 **공개(PUBLIC) 저장소라 push하지 않음**.
+P1 7b27d136: H-62 → H-62a 위임 승인·H-62b 열림(`H62B_APPROVED = false`), H-68·H-71 위임 확인(confirmed), H-70 개발용만, 공휴일 보수 규칙(confidence uncertain → 막음, 목록 밖 해 → HOLIDAY_DATA_MISSING), docs/pivot/GATES.md·SCHEDULE.md, `env:check`·`check:datagokr`(관리비 공용·개별·특일 정보 코드 30, 장기수선 12).
+A08-1 70222673: supabase/migrations/0001_core.sql(표 8·RLS·기본 권한 거둠), `db:migrate`(DB_URL 비밀번호 인증 실패 → 붙여 넣기 파일 supabase/apply/0001_core.sql), `db:verify`, PGlite(메모리 Postgres)로 마이그레이션 두 번·RLS·권한 시험.
+A08-2 df13cf19: `/login`(카카오 닉네임만 + 이메일 매직링크, shouldCreateUser false)·`/auth/callback`(next 허용 3경로)·`/me`, 브라우저 Supabase 동적 import만(`/` 묶음에 없음 검사), 서버 묶음 `build:server` → api/_lib/serverBundle.js(verify 둘째 단계), api/me.ts, `tester:add`·`operator:add`.
+A08-3 46108398: `POST /api/check/create`(테스터만·payloadSchema·동의 해시·10분 중복·시간당 5회·보상), src/server/log.ts(값 가림), `/check/new` 5단계는 `VITE_SERVER_ENABLED='true'`일 때만 서버로, `/me/requests/:id`.
+A08-4 364af611: `/ops`(운영자만), `POST /api/ops/call-result`(수동 기록 — CALLS_DISABLED·결제 전 NOT_PAID만 넘김), `GET /api/ops/brokers`, `seed:test-brokers`. 결정 D342~D358. 테스트 579파일 · 4,836+1, `/` 101.8KB, `/ops` 자기 몫 16.1KB. MCP bundleVersion 5a66141c27ea 그대로.
+**다음 세션 메모: 영현 님이 supabase/apply/0001_core.sql을 SQL Editor에서 Run → `npm run db:verify` · `tester:add`. 다음은 A10(토스 결제 테스트 모드 — 키 없으면 가짜 어댑터).**
