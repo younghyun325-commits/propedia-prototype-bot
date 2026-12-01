@@ -32,4 +32,22 @@ export default tseslint.config(
       'react-hooks/set-state-in-effect': 'off',
     },
   },
+  {
+    // A08-2: 서버 전용 코드(비밀 키 — src/server/)를 화면 코드가 가져오지 못하게. 서버 묶음 입구(src/server/**)·테스트·스크립트는 제외
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/server/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/server/supabaseAdmin', '**/server/supabaseAdmin.ts', '**/server/db', '**/server/handlers/*', '**/server/entry'],
+              message: '서버 전용 코드(비밀 키)는 화면 코드에서 가져오지 않아요(A08-2).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

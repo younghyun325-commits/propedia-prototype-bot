@@ -35,7 +35,8 @@ describe('P42 A-1 서버 런타임 의존성', () => {
   it('api/ 파일과 묶음이 부르는 바깥 패키지는 모두 dependencies에 있다(devDependencies만이면 실패)', () => {
     const found = new Map<string, string[]>();
     for (const f of apiFiles) for (const p of runtimePackages(fs.readFileSync(f, 'utf8'))) found.set(p, [...(found.get(p) ?? []), path.relative(ROOT, f)]);
-    expect([...found.keys()].sort()).toEqual(['@modelcontextprotocol/sdk', 'zod']);
+    // A08-2 서버 묶음(serverBundle.js)이 Supabase SDK를 묶지 않고 부른다
+    expect([...found.keys()].sort()).toEqual(['@modelcontextprotocol/sdk', '@supabase/supabase-js', 'zod']);
     for (const [p, files] of found) expect(pkg.dependencies[p], `${p}(${files.join(', ')})가 dependencies에 없어요`).toBeTruthy();
   });
 

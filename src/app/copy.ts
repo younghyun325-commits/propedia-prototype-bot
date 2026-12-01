@@ -15,6 +15,10 @@ export const APP_PATHS = {
   report: '/report/:id',
   watch: '/watch',
   pro: PRO_PREFIX,
+  // A08-2 로그인(확인 요청 보낼 때만) · A08-3 내 요청 · A08-4 운영 콘솔
+  login: '/login',
+  authCallback: '/auth/callback',
+  me: '/me',
 } as const;
 
 export const SHELL_COPY = {

@@ -136,6 +136,8 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   // P42 A-6 서버 함수 묶음을 실제로 다시 묶어 저장소의 것과 같은지(테스트는 머리의 해시만 본다).
   // P63-0 §6 맨 앞으로 — 묶음이 오래됐으면 테스트(약 2분)를 기다리지 않고 바로 멈추고 "npm run build:mcp를 먼저"라고 알린다(자동으로 다시 묶지 않음)
   { name: 'build:mcp --check', args: ['run', 'build:mcp', '--', '--check'] },
+  // A08-2 서버 함수 묶음(api/_lib/serverBundle.js)도 같은 방식
+  { name: 'build:server --check', args: ['run', 'build:server', '--', '--check'] },
   { name: 'check:eol', args: ['run', 'check:eol'] },
   { name: 'lint', args: ['run', 'lint'] },
   { name: 'test', args: ['test'] },

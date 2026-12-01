@@ -25,15 +25,16 @@ function apiFiles(dir = API): string[] {
 }
 const rel = (p: string) => path.relative(ROOT, p).split(path.sep).join('/');
 /** P41 생성 파일(api/ 밖을 import하지 않는 한 파일 묶음) */
-const GENERATED_JS = ['api/_lib/mcpBundle.js'];
+const GENERATED_JS = ['api/_lib/mcpBundle.js', 'api/_lib/serverBundle.js'];
 const topLevel = () => apiFiles().filter((p) => path.dirname(p) === API);
 const importSpecs = (src: string) => [...src.matchAll(/^\s*(?:import|export)\b[^'"]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
 
 describe('P27 서버 함수 형식', () => {
   it('함수 파일은 api/ 바로 아래 네 개(P41 api/mcp.ts·P51R api/wms.ts 더함), 도움 파일은 밑줄 폴더(api/_lib)에만', () => {
-    expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/mcp.ts', 'api/parcel-at.ts', 'api/wms.ts']);
-    // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙)
-    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$)/);
+    // A08-2 api/me.ts(서버 묶음 serverBundle.js)
+    expect(topLevel().map(rel).sort()).toEqual(['api/map-config.ts', 'api/mcp.ts', 'api/me.ts', 'api/parcel-at.ts', 'api/wms.ts']);
+    // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙). A08-3 api/check/create.ts · A08-4 api/ops/call-result.ts
+    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$|check\/create\.ts$|ops\/call-result\.ts$)/);
   });
 
   it('상대 import는 모두 .js 확장자, api/ 밖은 가져오지 않는다', () => {

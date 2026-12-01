@@ -66,6 +66,9 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/index.css', routes: 'full', why: '공용 CSS — 전체 검사' },
   { prefix: 'tailwind.config.js', routes: 'full', why: '디자인 토큰 — 전체 검사' },
   { prefix: 'src/components/', routes: 'full', why: '공용 부품(셸·`/pro`) — 전체 검사' },
+  // A08 로그인·내 계정·운영(새 흐름 — `/pro` 지도와 따로)
+  { prefix: 'src/features/auth/', routes: ['/login', '/auth/callback', '/me'], why: '로그인·내 계정' },
+  { prefix: 'src/lib/supabase/', routes: ['/login', '/auth/callback', '/me'], why: '브라우저 Supabase(로그인 화면들)' },
   { prefix: 'src/features/', routes: 'full', why: '옛 `/pro` 지도 — 전체 검사' },
   { prefix: 'src/pages/', routes: 'full', why: '옛 `/pro` 화면 — 전체 검사' },
   { prefix: 'src/config/', routes: 'full', why: '공용 설정 — 전체 검사' },

@@ -108,6 +108,10 @@ export const APP_SCREEN_COMPONENTS = {
   reportList: lazyWithPreload(() => import('./app/report/ReportListPage')),
   report: lazyWithPreload(() => import('./app/report/ReportPage')),
   watch: lazyWithPreload(() => import('./app/watch/WatchPage')),
+  // A08-2 로그인 화면들(Supabase SDK는 이 화면들이 열릴 때만 동적으로 받음)
+  login: lazyWithPreload(() => import('./features/auth/LoginPage')),
+  authCallback: lazyWithPreload(() => import('./features/auth/AuthCallbackPage')),
+  me: lazyWithPreload(() => import('./features/auth/MePage')),
   notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
 } as const;
 

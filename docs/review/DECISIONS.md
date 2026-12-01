@@ -3091,3 +3091,25 @@ db:verify는 `select(칸).limit(0)`으로 본다 — head 요청은 없는 표�
 
 **내용**: Supabase는 public 표에 anon·authenticated 모든 권한을 기본으로 준다 → 0001_core가 8개 표·시퀀스에서 `revoke all` 뒤 `grant select on consents, check_requests, check_items to authenticated`만. is_operator()는 authenticated만 실행, set_updated_at()은 아무에게도 실행 권한 없음.
 **왜**: 지시 "그 외 공개 역할 권한은 주지 않는다"를 기본 권한까지 지킴(보수적). **되돌리는 법**: 0002 마이그레이션에서 grant.
+
+## D350 로그인 = 카카오(닉네임만) + 이메일 매직링크 (위임 결정, 2026-12-01)
+
+**내용**: `/login` 두 버튼. 카카오는 `scopes: 'profile_nickname'`(이메일 동의 항목 없음), 이메일은 Supabase 기본 템플릿의 매직링크(6자리 코드는 메일 템플릿 변경이 필요해 베타 전에 다시 봄). 외부 메일 서비스는 붙이지 않음(Supabase 기본 발송 한도로 테스터 몇 명은 충분 — 비용 없음).
+돌아오는 자리 `/auth/callback?next=`(허용 경로 `/check/new`·`/me`·`/ops`만, 그 밖·외부·`//evil.com` → `/me`). 로그인은 확인 요청을 보낼 때만 요구하고, 새 셸의 '로그인' 버튼은 셸 구조 규칙(칩 안쪽만 고침) 때문에 비활성 그대로 둠.
+**주의**: Supabase 카카오 공급자가 기본 동의 항목(이메일 등)을 함께 요청하면 카카오 쪽에서 오류가 날 수 있다 — 첫 카카오 로그인 시험에서 확인(실패하면 이메일 링크로 진행).
+**되돌리는 법**: LoginPage 버튼 하나 지우기.
+
+## D351 이메일 링크는 이미 있는 계정만 (위임 결정, 2026-12-01)
+
+**내용**: `signInWithOtp({ shouldCreateUser: false })` — 아무나 이메일을 넣어 계정을 만들지 못한다. 테스터 계정은 `npm run tester:add -- --email`이 만든다(이메일 확인됨). 카카오는 공급자 특성상 처음 로그인할 때 계정이 생기지만 테스터 목록 밖이면 쓰기 API가 403 BETA_ONLY.
+**왜**: 개인정보를 덜 받는 쪽(S3 회피). **되돌리는 법**: shouldCreateUser를 지움.
+
+## D352 로그인·내 계정·운영 화면 크기 상한 (위임 결정, 2026-12-01)
+
+**내용**: check:dist `SCREEN_BUDGETS` login·me(A08-4 ops) 자기 몫 40KB(지시) · 전체 60KB · 합친 크기(Supabase SDK 동적 묶음까지) 120KB. `/` 첫 화면 묶음에 `@supabase` 모듈·글자가 있으면 실패.
+**되돌리는 법**: 상한 줄 고치기.
+
+## D353 서버 함수 묶음 api/_lib/serverBundle.js (위임 결정, 2026-12-01)
+
+**내용**: D341 설계대로 `npm run build:server`(scripts/server/bundle.ts — build:mcp와 같은 머리 해시·브라우저 코드 검사)가 src/server/entry.ts를 묶는다. Supabase SDK·zod는 dependencies(묶지 않음). verify 둘째 단계 `build:server --check`. 개발 서버는 scripts/server/devServer.ts(같은 처리, SERVER_ENABLED='true'일 때만). 처리 함수는 저장소 포트(src/server/db.ts)만 써서 메모리 가짜로 시험.
+**되돌리는 법**: api/me.ts 등 함수 파일과 묶음 지우기.

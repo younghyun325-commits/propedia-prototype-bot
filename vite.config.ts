@@ -11,6 +11,7 @@ import { buildDataStatus } from './scripts/review/dataStatus';
 import { FEATURES, REF_LAYER_DIST_FILES, BUILDING_FILES_DIST_DIR } from './src/config/features';
 import { FUTURE_FIXTURE_FILES, FUTURE_FIXTURE_SRC_DIR, MASSING_FIXTURE_SRC_DIR, futureFixtureOn } from './scripts/future/fixtureMode';
 import { connectDevPlugin } from './scripts/mcp/devServer';
+import { serverDevPlugin } from './scripts/server/devServer';
 import { DEV_PORT, PREVIEW_PORT } from './api/_lib/ports';
 
 /**
@@ -176,7 +177,8 @@ export default defineConfig(({ mode }) => {
   // P14 parcelAtDevPlugin: 필지 조회 /api/parcel-at(개발 서버 전용, 운영은 api/parcel-at.ts Vercel 함수)
   // P42 connectDevPlugin: PROPEDIA_CONNECT_DEV=memory일 때만 /api/mcp·/api/connect*(메모리 저장소, 개발·미리보기 전용 — review:screens·로컬 mcp:check-remote)
   // P51R wmsDevPlugin: 공식 참고 WMS 그림 전달 /api/wms(개발 서버 전용, 운영은 api/wms.ts Vercel 함수)
-  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), wmsDevPlugin(), connectDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
+  // A08 serverDevPlugin: /api/me·/api/check/create·/api/ops/call-result(개발 서버 전용, SERVER_ENABLED='true'일 때만 동작)
+  plugins: [react(), devGoldset(), mapConfigDevPlugin(), parcelAtDevPlugin(), wmsDevPlugin(), connectDevPlugin(), serverDevPlugin(), chunkReport(), dropRefLayers(), futureFixtureFiles(fixture)],
   test: {
     globals: true,
     environment: 'jsdom',

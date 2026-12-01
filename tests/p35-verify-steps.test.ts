@@ -45,6 +45,7 @@ describe('P35 A-1 verify 단계별 시간 표', () => {
   it('단계 순서(P63-0부터 MCP 묶음 확인 먼저, 그다음 줄바꿈 검사)', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toEqual([
       'build:mcp --check', // P42 A-6 · P63-0 §6 맨 앞
+      'build:server --check', // A08-2 서버 함수 묶음
       'check:eol',
       'lint',
       'test',

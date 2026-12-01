@@ -442,6 +442,9 @@ export const SCREEN_BUDGETS = {
   'check/new': { page: 'src/app/check/CheckNewPage.tsx', own: 41, total: 124, withLazy: null as number | null, lazy: [] as string[] },
   // A12a(D340): `/report/:id` 첫 측정 자기 몫 15.0 · 전체 17.1KB + 15%(올림). 개발 픽스처는 운영 빌드에 없음
   report: { page: 'src/app/report/ReportPage.tsx', own: 18, total: 20, withLazy: null as number | null, lazy: [] as string[] },
+  // A08-2(D352): 로그인·내 계정 — 자기 몫 40KB 이하(지시). Supabase SDK는 동적 import라 합친 크기(늦게 불러오는 것까지)에 셈
+  login: { page: 'src/features/auth/LoginPage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  me: { page: 'src/features/auth/MePage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
 } as const;
 
 export interface ScreenSize {
@@ -608,6 +611,18 @@ function main() {
       console.error(`실패: '/' 첫 화면 묶음에 확인 요청 묶음이 있어요: ${checkMods.slice(0, 5).join(', ')}`);
       process.exit(1);
     }
+    // A08-2: Supabase SDK는 로그인·요청·운영 화면에서만 동적으로 받는다 — `/` 첫 화면 묶음(모듈·글자)에 없어야 함
+    const entry = entryChunks(chunks);
+    const sbMods = entry.flatMap((c) => c.modules).filter((m) => m.includes('@supabase') || m.startsWith('src/lib/supabase/') || m.startsWith('src/features/auth/'));
+    const sbText = entry.filter((c) => {
+      const f = path.join(dist, c.file);
+      return fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('@supabase');
+    });
+    if (sbMods.length || sbText.length) {
+      console.error(`실패: '/' 첫 화면 묶음에 Supabase가 있어요: ${[...sbMods, ...sbText.map((c) => c.file)].slice(0, 5).join(', ')}`);
+      process.exit(1);
+    }
+    console.log("'/' 첫 화면 묶음에 Supabase(@supabase) 없음");
     const proGz = proFirstChunks(chunks).reduce((n, c) => {
       const f = path.join(dist, c.file);
       return n + (fs.existsSync(f) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }).length : 0);

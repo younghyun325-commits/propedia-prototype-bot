@@ -32,6 +32,7 @@ describe('P38 A-2 verify 시간 표', () => {
     expect(VERIFY_STEPS.map((s) => s.name)).toEqual([
       // P63-0 §6 MCP 묶음 확인이 맨 앞
       'build:mcp --check',
+      'build:server --check', // A08-2
       'check:eol',
       'lint',
       'test',
@@ -56,7 +57,8 @@ describe('P38 A-2 verify 시간 표', () => {
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    expect(t).toMatch(/\| 합계 \| 112\.5 \|/);
+    // A08-2 build:server --check를 더해 16단계 — 합계 0.5+…+15.5 = 128.0
+    expect(t).toMatch(/\| 합계 \| 128\.0 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([
