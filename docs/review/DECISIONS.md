@@ -3362,3 +3362,14 @@ Figma 원본 3장은 노드의 원본 이미지 바이트 그대로(다시 압�
 모든 토큰·부품 규칙은 `[data-ui='v2']` 아래에만(tests/ds1/tokens가 선택자 줄마다 확인) — 기존 화면에는 붙지 않는다. 글자 크기는 P28 글자 배율(`--font-scale`)을 그대로 곱한다.
 중단점 1024는 CSS 변수를 미디어 쿼리에 못 써서 src/ui/tokens.ts `BREAKPOINT_DESKTOP`과 부품 CSS에 같은 숫자(시험이 대조).
 **되돌리는 법**: tokens.css의 `--pb-fs-badge` 한 줄.
+
+## D396 copy:plain·copy:budget — verify에서는 jsdom으로 그리고, 줄 수·숨김은 화면 검사(ds1-ui)가 브라우저로 (위임 결정, 2026-12-02)
+
+**내용**: DS2-2 지시는 "화면 검사 도구로 렌더해"였지만 verify에 헤드리스 Chrome·개발 서버를 넣으면 무겁고 흔들려(P33·P63 기록),
+검사 함수는 순수 DOM 함수 하나(src/copy/check.ts)로 두고 두 곳에서 부른다: ① `npm run copy:plain`·`copy:budget`(verify 마지막 두 단계) = vitest가 jsdom으로 `V2_SCREENS`(src/copy/v2Screens.tsx)를 그려 모바일·데스크톱 한도로 봄,
+② `REVIEW_ONLY=ds1-ui` 화면 검사 = 실제 브라우저에서 안 보이는 요소(`data-copy-hidden`)·제목 줄 수(`data-copy-lines`)를 붙인 HTML을 같은 함수로 봄(jsdom은 줄을 못 잼 — 제목 2줄 검사는 ②에서만).
+화면 = 가장 바깥 `[data-ui="v2"]`, `[data-copy-ignore]` 아래는 안 봄. 셈 규칙(지시에 없어 정함): 글자 수는 공백 제외(버튼만 지시대로 공백 포함), 카드 줄의 "23억~27억" 같은 범위는 숫자 하나,
+문장 = h1~h3·p·li·설명 중 버튼·배지·칩·메뉴(nav)·카드 줄·더보기 안이 아닌 것, 더보기 머리 버튼(data-copy-role="disclosure")은 버튼 한도 밖(결론 줄은 카드 줄 한도로 봄), 데이터 이름(`data-role="name"`)은 전문 용어 검사에서 뺌.
+지금은 ui.v2가 켜진 화면이 없어 `/dev/ui` 예시(통과 예시 하나 + 무시 표시한 위반 예시)로 동작한다. 금지어·전문 용어 위반 예시는 소스에 두지 않고 시험 파일이 만든다(기존 금지어 검사와 부딪치지 않게).
+화면의 ui.v2를 켜면 V2_SCREENS에 더해야 한다(시험이 확인).
+**되돌리는 법**: scripts/verify.ts의 두 단계 지우기.

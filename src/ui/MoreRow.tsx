@@ -3,6 +3,7 @@
  * 전문 용어는 열린 더보기 안(data-more="body")에서만 쓸 수 있다(copy:plain). 한도를 넘으면 개발 모드에서 콘솔 경고(시험은 moreBulletProblems로 실패).
  */
 import { useId, useState } from 'react';
+import { plain } from '../copy/plain';
 import { moreBulletProblems } from './moreRules';
 import { STATUS_MARK, type StatusKind } from './tokens';
 import './tokens.css';
@@ -36,7 +37,7 @@ export default function MoreRow({ status, title, bullets, defaultOpen = false }:
           {title}
         </span>
         <span className="pb-more__toggle">
-          {open ? '접기' : '자세히'}
+          {open ? plain.common.close : plain.common.more}
           <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
         </span>
       </button>

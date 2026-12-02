@@ -60,6 +60,8 @@ describe('P35 A-1 verify 단계별 시간 표', () => {
       'check:massing', // P60 §4
       'check:complexes', // A03
       'review:listup --check', // A04
+      'copy:plain', // DS2
+      'copy:budget', // DS2
     ]);
     expect(JSON.parse(read('package.json')).scripts.verify).toBe('tsx scripts/verify.ts');
   });

@@ -18,6 +18,7 @@ import Segmented from '../../ui/Segmented';
 import StatusBadge from '../../ui/StatusBadge';
 import TopNav from '../../ui/TopNav';
 import type { SheetSnap } from '../../ui/sheetRules';
+import { CopyPassSample, CopyViolationSample } from '../../copy/CopySamples';
 
 /** check:dist가 운영 빌드에서 찾는 표식 */
 const UI_GALLERY_MARKER = 'propedia-dev-ui-gallery';
@@ -152,6 +153,16 @@ export default function UiGalleryPage() {
           <TopNav active="find" />
         </div>
       </Box>
+
+      {/* DS2-2 글 검사 예시: 통과 예시는 검사 대상(data-ui="v2"), 위반 예시는 data-copy-ignore로 제외 */}
+      <section className="mb-6" data-testid="ui-box-CopySample">
+        <h2 className="mb-2 text-sm font-bold text-gray-700">CopySample(copy:plain·copy:budget 대상)</h2>
+        <CopyPassSample />
+      </section>
+      <section className="mb-6" data-testid="ui-box-CopyViolation">
+        <h2 className="mb-2 text-sm font-bold text-gray-700">한도 위반 예시(검사 제외)</h2>
+        <CopyViolationSample />
+      </section>
 
       <Box title="MobileTabBar">
         <div style={{ width: '100%', maxWidth: 402 }}>

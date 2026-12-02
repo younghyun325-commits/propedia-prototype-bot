@@ -8305,12 +8305,24 @@ async function main(): Promise<void> {
             return { ready: !!document.querySelector('[data-testid="ui-gallery"]'), iw, sw, boxes, imgs: imgs.length, broken: imgs.filter((i) => !i.complete || i.naturalWidth === 0).length, nav: vis('.pb-topnav'), tab: vis('.pb-tabbar'), out: out.slice(0, 3) };
           })()`);
           const problems: string[] = [];
+          let copyScreens: number;
           if (!m.ready) problems.push('준비 표시 없음([data-testid="ui-gallery"])');
           if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
           if (m.out.length) problems.push(`화면 밖 요소 ${m.out.join(', ')}`);
           for (const b of BOXES) if (!m.boxes.some((x) => x === b || x.startsWith(`${b} `))) problems.push(`전시 상자 없음: ${b}`);
           if (m.broken) problems.push(`로고 그림 못 불러옴 ${m.broken}/${m.imgs}`);
           if (m.nav !== !mobile) problems.push(`TopNav ${m.nav ? '보임' : '숨김'}(${mobile ? '모바일은 숨김' : '데스크톱은 보임'}이어야)`);
+          // DS2-2 같은 검사를 실제 브라우저 렌더로: 안 보이는 요소·제목 줄 수를 붙인 HTML을 jsdom으로 받아 copy:plain·copy:budget 함수로 본다
+          {
+            const { BROWSER_ANNOTATE_JS, checkCopy } = await import('../../src/copy/check');
+            const { JSDOM } = await import('jsdom');
+            await evalJs(BROWSER_ANNOTATE_JS);
+            const html = await evalJs<string>('document.documentElement.outerHTML');
+            const res = checkCopy(new JSDOM(html).window.document, mobile ? 'mobile' : 'desktop');
+            copyScreens = res.length;
+            if (res.length !== 1) problems.push(`글 검사 화면 ${res.length}개(예시 1개여야 — 위반 예시는 제외)`);
+            for (const r of res) for (const p of [...r.plain, ...r.budget]) problems.push(`글 검사 ${p.rule}: ${p.detail}`);
+          }
           if (m.tab !== mobile) problems.push(`MobileTabBar ${m.tab ? '보임' : '숨김'}(${mobile ? '모바일은 보임' : '데스크톱은 숨김'}이어야)`);
           const shot = shotPathFor(ROOT, `ds1/ui-gallery-${w}.png`, capture);
           if (shot) {
@@ -8320,7 +8332,7 @@ async function main(): Promise<void> {
             fs.mkdirSync(path.dirname(shot), { recursive: true });
             fs.writeFileSync(shot, Buffer.from(data, 'base64'));
           }
-          rows.push({ width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px · 전시 상자 ${m.boxes.length}개 · 로고 그림 ${m.imgs - m.broken}/${m.imgs}` });
+          rows.push({ width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px · 전시 상자 ${m.boxes.length}개 · 로고 그림 ${m.imgs - m.broken}/${m.imgs} · 글 검사(copy:plain·copy:budget, 브라우저 렌더) 화면 ${copyScreens}개` });
         });
       const dsBad = rows.filter((x) => x.problems.length);
       tally.add('UI_DS1.md', rows.length, dsBad.length, dsBad.map((x) => `${x.width} ${x.problems.join(', ')}`));

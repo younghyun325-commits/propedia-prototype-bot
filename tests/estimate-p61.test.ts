@@ -483,7 +483,9 @@ describe('A-6 금지어 검사 범위', () => {
         !/\.test\./.test(f) &&
         !f.endsWith(path.join('lib', 'wording.ts')) &&
         // P24 '내 돈' 금지 이름 목록을 정의하는 파일
-        !f.endsWith(path.join('config', 'glossary.ts')),
+        !f.endsWith(path.join('config', 'glossary.ts')) &&
+        // DS2-1 새 디자인 쉬운 말 사전 — 금지어 목록(BANNED_WORDS)을 정의하는 파일
+        !f.endsWith(path.join('copy', 'glossary.ts')),
     );
     const hits: string[] = [];
     for (const f of files) {

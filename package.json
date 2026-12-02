@@ -152,6 +152,8 @@
     "verify": "tsx scripts/verify.ts",
     "verify:quick": "npm run check:eol && npm run lint && vitest run tests/docs-links.test.ts tests/rule-badges.test.tsx && npm run check:secrets",
     "check:eol": "tsx scripts/check-eol.ts",
+    "copy:plain": "vitest run tests/copy/plain.test.tsx",
+    "copy:budget": "vitest run tests/copy/budget.test.tsx",
     "build:review": "npm run prebuild && npm run future:fixture && tsc && tsc -p tsconfig.map-tests.json && vite build --outDir dist-review --emptyOutDir --mode review && tsx scripts/check-dist-secrets.ts --dir dist-review"
   },
   "dependencies": {

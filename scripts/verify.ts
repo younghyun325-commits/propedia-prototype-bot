@@ -159,6 +159,9 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'check:complexes', args: ['run', 'check:complexes'] },
   // A04 리스트업 프리셋 8개 결과가 기대 결과 파일(tests/listup/expected)·검토 문서와 같은지(네트워크 없음)
   { name: 'review:listup --check', args: ['run', 'review:listup', '--', '--check'] },
+  // DS2-2 새 디자인 화면(ui.v2가 켜진 화면 — 지금은 /dev/ui 예시)의 쉬운 말·글 양 검사(jsdom으로 그림, 네트워크 없음)
+  { name: 'copy:plain', args: ['run', 'copy:plain'] },
+  { name: 'copy:budget', args: ['run', 'copy:budget'] },
 ];
 
 export function timingTable(rows: readonly { name: string; sec: number; ok: boolean }[]): string {

@@ -3,6 +3,7 @@
  * 점수·순위·추천을 보이지 않는다(match는 조건과 맞는지 한 줄뿐). 글 줄은 data-copy="card-line"(copy:budget 22자·숫자 하나).
  */
 import type { ReactNode } from 'react';
+import { plain } from '../copy/plain';
 import StatusBadge from './StatusBadge';
 import type { StatusKind } from './tokens';
 import './tokens.css';
@@ -33,7 +34,7 @@ export default function ComplexCard({ price, name, match, tags = [], thumb, acti
           </p>
         ) : (
           <p className="pb-cx__price pb-cx__price--none" data-copy="card-line">
-            가격 확인 불가 ?
+            {plain.common.priceUnknown}
           </p>
         )}
         <p className="pb-cx__name" data-copy="card-line" data-role="name">
