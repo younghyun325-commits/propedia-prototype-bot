@@ -20,13 +20,14 @@ import { serverLog } from './log';
 import { getProvider } from './pay/provider';
 import { handleHealth } from './health';
 import { serverEnabled, supabaseAdminFrom, type ServerEnv } from './supabaseAdmin';
+import { getRateLimiter } from './rateLimit';
 
 export type ServerRoute = 'me' | 'check-create' | 'ops-call-result' | 'ops-brokers' | 'pay-create-order' | 'pay-confirm' | 'ops-refund' | 'feedback' | 'ops-feedback';
 
 export function depsFromEnv(env: ServerEnv): ServerDeps {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
   const ck = (env.TOSS_CLIENT_KEY ?? '').trim();
-  return { db: admin ? supabaseDb(admin) : null, now: () => new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith('test_') ? ck : null };
+  return { db: admin ? supabaseDb(admin) : null, now: () => new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith('test_') ? ck : null, rateLimiter: getRateLimiter(env) };
 }
 
 /** 허용 전화번호(쉼표) — 값은 출력하지 않는다 */

@@ -15,6 +15,7 @@ import { canonicalJson, CONSENT_ENABLED_IDS, CONSENT_REQUIRED_IDS, CONSENT_TEXTS
 import { fail, json, readJson } from '../http';
 import { APPROVED_SCRIPTS, requestScriptApproved } from '../approvedScripts';
 import { authenticate, type ServerDeps } from './common';
+import { hitLimit } from '../rateLimit';
 
 export const CREATE_LIMITS = { perHour: 5, dedupeMinutes: 10, maxItems: 5 } as const;
 
@@ -62,7 +63,8 @@ export async function handleCheckCreate(req: Request, deps: ServerDeps): Promise
     deps.log('check.create', { status: 200, dedupe: true });
     return json(200, { id: dup.id, status: dup.status });
   }
-  if ((await db.countRequestsSince(user.id, new Date(now.getTime() - 3_600_000).toISOString())) >= CREATE_LIMITS.perHour) {
+  const rl = await hitLimit(deps, { feature: 'check', userId: user.id, limit: CREATE_LIMITS.perHour, windowSec: 3600, dbCount: (since) => db.countRequestsSince(user.id, since), audit: (a) => db.audit(null, a, null) });
+  if (!rl.ok) {
     deps.log('check.create', { status: 429 });
     return fail(429, 'RATE_LIMITED');
   }

@@ -7,6 +7,7 @@
 import { cleanRoute, FEEDBACK_KINDS, FEEDBACK_MAX, FEEDBACK_PER_HOUR, maskFeedbackBody } from '../../shared/feedback';
 import { fail, json, readJson } from '../http';
 import { authenticate, type ServerDeps } from './common';
+import { hitLimit } from '../rateLimit';
 
 export const FEEDBACK_LIST_LIMIT = 200;
 
@@ -31,8 +32,8 @@ export async function handleFeedback(req: Request, deps: ServerDeps): Promise<Re
   if (!text || text.length > FEEDBACK_MAX) bad.push('body');
   if (bad.length) return fail(400, 'BAD_BODY', { fields: [...new Set(bad)].sort() });
 
-  const now = deps.now();
-  if ((await db.countFeedbackSince(user.id, new Date(now.getTime() - 3_600_000).toISOString())) >= FEEDBACK_PER_HOUR) {
+  const rl = await hitLimit(deps, { feature: 'feedback', userId: user.id, limit: FEEDBACK_PER_HOUR, windowSec: 3600, dbCount: (since) => db.countFeedbackSince(user.id, since), audit: (a) => db.audit(null, a, null) });
+  if (!rl.ok) {
     deps.log('feedback', { status: 429 });
     return fail(429, 'RATE_LIMITED');
   }

@@ -29,7 +29,7 @@
 | `VWORLD_WMTS_KEY` · `VWORLD_API_KEY` · `VWORLD_DOMAIN` | api/map-config.ts · api/wms.ts · api/parcel-at.ts · api/_lib/vworldDomain.ts | 서버 | `/pro` 지도(배경·필지·WMS). 브이월드 허용 도메인에 새 주소도 등록 |
 | `CALL_ALLOWLIST` | src/server/entry.ts | 서버 | 통화 허용 번호(쉼표). 비우면 테스트 사무소 번호만 |
 | `TOSS_SECRET_KEY` · `TOSS_CLIENT_KEY` | src/server/pay/provider.ts | 서버 · (화면 지금 미사용) | H-73 — `test_`로 시작하는 키만. **Sensitive** |
-| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | api/_lib/connectStore.ts | 서버 | 6자리 연결 코드(없으면 탭이 안 보임) |
+| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | api/_lib/connectStore.ts · src/server/rateLimit/index.ts | 서버 | **선택.** 6자리 연결 코드(없으면 탭이 안 보임) + 속도 제한(확인 요청 5·주문 10·의견 20 /시간, A13d-2). 없거나 Upstash가 실패하면 DB 행 수 세기로 동작 |
 | `ALLOWED_ORIGINS` | src/mcp/entry.ts · src/mcp/connect.ts | 서버 | MCP 링크·연결 코드 허용 주소 |
 
 ### 넣지 않는 것

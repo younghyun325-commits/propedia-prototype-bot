@@ -3276,3 +3276,10 @@ check:dist가 운영 빌드에서 키 이름·`devSession`·`REVIEW_FIXTURE`·�
 **내용**: 점검은 읽기만(GET, 쓰기 0회). 목록대로 14~16회(지시의 "12회 이내"보다 많음 — 지시 항목 수가 이미 13개라 줄이면 항목이 빠짐).
 `/.env`·`/.env.local`·`/supabase/apply/all.sql`·`/docs/pivot/USER_TODO.md`는 404이면 통과이고, vercel.json SPA 다시 쓰기(점 없는 경로 구분 없음) 때문에 200이 와도 본문이 `/` 첫 화면과 같으면 통과(파일 내용이 아님).
 다시 쓰기 규칙을 바꿔 404로 만드는 것은 배포를 시험할 수 없어(S6) 하지 않았다. **되돌리는 법**: check-deploy.ts의 6번 판정.
+
+## D383 속도 제한 어댑터 — Upstash REST(선택, 고정 창) · 기본·실패 시 DB (위임 결정, 2026-12-02)
+
+**내용**: `src/server/rateLimit/`. 환경 변수 `UPSTASH_REDIS_REST_URL`(https)·`UPSTASH_REDIS_REST_TOKEN`이 둘 다 있을 때만 Upstash(REST `pipeline` INCR + EXPIRE NX + TTL, 패키지 없이 fetch, 1.5초 제한).
+없으면 지금처럼 DB 행 수(창 안 만든 행 < 한도). Upstash 호출이 실패하면 DB로 넘어가고 audit_events에 `ratelimit.fallback`(actor·target 없이)만 남긴다. 키 `rl:<check|order|feedback>:<user_id SHA-256 앞 16자>`.
+뜻 차이: Upstash는 **시도**를 세고(검사를 통과한 시점, 실패한 쓰기도 셈) DB는 **만든 행**을 센다 — Upstash 쪽이 더 보수적. `getRateLimiter`는 지시의 `RateLimiter`가 아니라 `RateLimiter | null`(null = DB, DB 방식은 기능마다 세는 함수가 필요해서).
+**되돌리는 법**: depsFromEnv의 `rateLimiter` 한 칸 삭제(그러면 늘 DB).

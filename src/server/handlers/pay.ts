@@ -12,6 +12,7 @@ import type { OrderRow } from '../db';
 import { fail, json, readJson } from '../http';
 import { amountFor, orderNameFor, PRICING } from '../pay/pricing';
 import { authenticate, payProvider, testerGate, type ServerDeps } from './common';
+import { hitLimit } from '../rateLimit';
 
 export const PAY_LIMITS = { ordersPerHour: 10 } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,7 +62,8 @@ export async function handleCreateOrder(req: Request, deps: ServerDeps): Promise
     deps.log('pay.create-order', { status: 200, reuse: true });
     return json(200, orderOut(existing, deps));
   }
-  if ((await db.countOrdersSince(user.id, new Date(deps.now().getTime() - 3_600_000).toISOString())) >= PAY_LIMITS.ordersPerHour) {
+  const rl = await hitLimit(deps, { feature: 'order', userId: user.id, limit: PAY_LIMITS.ordersPerHour, windowSec: 3600, dbCount: (since) => db.countOrdersSince(user.id, since), audit: (a) => db.audit(null, a, null) });
+  if (!rl.ok) {
     deps.log('pay.create-order', { status: 429 });
     return fail(429, 'RATE_LIMITED');
   }

@@ -70,6 +70,12 @@ Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · �
 - 방법: 카카오 로그인을 기본으로 안내한다(`docs/pivot/TEAM_TEST_GUIDE.md`). 이메일이 꼭 필요하면 Supabase → Authentication → SMTP Settings에 외부 메일 발송(SMTP) 연결이 필요하다 — 비용이 생길 수 있어 영현 님 결정.
 - 확인: 결정만 기록(연결하면 같은 이메일로 두 번 요청해도 `RATE_LIMIT`이 나오지 않음).
 
+## 11. (선택, 급하지 않음) Upstash 무료 Redis
+
+- 왜: 속도 제한(확인 요청·주문·의견)을 DB 행 수 대신 Upstash로 세면 서버가 가벼워진다(A13d-2). 없어도 지금처럼 DB로 동작한다 — 팀원 테스트에는 필요 없음.
+- 방법: upstash.com → 무료(Free) 플랜으로 Redis 데이터베이스 하나(지역 서울 또는 도쿄) → REST API의 URL·Token → Vercel 환경 변수 `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`(Sensitive). 유료 플랜은 고르지 않는다(S4).
+- 확인: 다시 배포 → `npm run check:deploy`(변화 없음이 정상). Upstash가 실패하면 audit_events에 `ratelimit.fallback`이 남고 요청은 막히지 않는다.
+
 ## 9. 토스페이먼츠 테스트 키(H-73, 급하지 않음)
 
 - 방법: 토스페이먼츠 개발자센터 → 테스트 키(클라이언트 `test_ck_…`·시크릿 `test_sk_…`) → `.env.local`에 `TOSS_CLIENT_KEY`·`TOSS_SECRET_KEY`. `live_` 키는 넣지 않는다(코드가 막음).

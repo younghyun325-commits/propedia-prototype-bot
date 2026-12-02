@@ -4,6 +4,7 @@ import { bearer, fail } from '../http';
 import type { LogFn } from '../log';
 import { fakeProvider, type PaymentProvider } from '../pay/provider';
 import type { ApprovedScript } from '../approvedScripts';
+import type { RateLimiter } from '../rateLimit';
 
 export interface ServerDeps {
   /** null이면 서버 꺼짐(SERVER_ENABLED가 'true'가 아니거나 키 없음) → 503 SERVER_DISABLED */
@@ -18,6 +19,8 @@ export interface ServerDeps {
   approvedScripts?: readonly ApprovedScript[];
   /** A13-3 토스 클라이언트 키(공개 값) — `test_`로 시작할 때만 값, 아니면 null(S7) */
   tossClientKey?: string | null;
+  /** A13d-2 속도 제한 — Upstash(환경 변수 둘 다 있을 때) 또는 null(DB 행 수 세기, 기본) */
+  rateLimiter?: RateLimiter | null;
 }
 
 /** 공급자 얻기 — 막힘(LIVE_KEY_BLOCKED)이면 503 PAYMENT_BLOCKED 응답 */

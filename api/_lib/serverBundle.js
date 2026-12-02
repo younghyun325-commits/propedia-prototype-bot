@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: a552b8a5f1cb4c63e6253c21294e6aa2d3e7e21ce03e2732ace660d03546808b
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
+// inputs-sha256: 419b126d950100204d5f27424b78326e5ac38be61c9e385ead90eaa0a895a54c
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/rateLimit/index.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -1132,6 +1132,66 @@ async function requestScriptApproved(version, list = APPROVED_SCRIPTS) {
   return isApprovedScript(version, await scriptTemplateHash(), list);
 }
 
+// src/server/rateLimit/index.ts
+async function userKeyHash(userId) {
+  const d = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+var rateKey = async (feature, userId) => `rl:${feature}:${await userKeyHash(userId)}`;
+function upstashRateLimiter(cfg, fetchFn = globalThis.fetch, timeoutMs = 1500) {
+  const base = cfg.url.replace(/\/+$/, "");
+  return {
+    kind: "upstash",
+    async hit(key, limit, windowSec) {
+      const r = await fetchFn(`${base}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify([
+          ["INCR", key],
+          ["EXPIRE", key, String(windowSec), "NX"],
+          ["TTL", key]
+        ]),
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (!r.ok) throw new Error(`upstash http ${r.status}`);
+      const body = await r.json();
+      const n = Array.isArray(body) ? body[0]?.result : void 0;
+      const ttl = Array.isArray(body) ? body[2]?.result : void 0;
+      if (typeof n !== "number" || body.some((x) => x?.error)) throw new Error("upstash shape");
+      return { ok: n <= limit, remaining: Math.max(0, limit - n), resetSec: typeof ttl === "number" && ttl > 0 ? ttl : windowSec };
+    }
+  };
+}
+function dbRateLimiter(count, now) {
+  return {
+    kind: "db",
+    async hit(_key, limit, windowSec) {
+      const n = await count(new Date(now().getTime() - windowSec * 1e3).toISOString());
+      return { ok: n < limit, remaining: Math.max(0, limit - n - 1), resetSec: windowSec };
+    }
+  };
+}
+function getRateLimiter(env, fetchFn) {
+  const url = (env.UPSTASH_REDIS_REST_URL ?? "").trim();
+  const token = (env.UPSTASH_REDIS_REST_TOKEN ?? "").trim();
+  if (!url || !token || !/^https:\/\//.test(url)) return null;
+  return upstashRateLimiter({ url, token }, fetchFn);
+}
+async function hitLimit(deps, opts) {
+  if (deps.rateLimiter) {
+    try {
+      const r2 = await deps.rateLimiter.hit(await rateKey(opts.feature, opts.userId), opts.limit, opts.windowSec);
+      return { ...r2, via: "upstash" };
+    } catch {
+      deps.log("ratelimit.fallback", { feature: opts.feature });
+      await opts.audit("ratelimit.fallback").catch(() => {
+      });
+    }
+  }
+  const r = await dbRateLimiter(opts.dbCount, deps.now).hit("", opts.limit, opts.windowSec);
+  return { ...r, via: "db" };
+}
+
 // src/server/handlers/checkCreate.ts
 var CREATE_LIMITS = { perHour: 5, dedupeMinutes: 10, maxItems: 5 };
 var zodFields = (issues) => [...new Set(issues.map((i) => String(i.path[0] ?? "(본문)")))].sort();
@@ -1171,7 +1231,8 @@ async function handleCheckCreate(req, deps) {
     deps.log("check.create", { status: 200, dedupe: true });
     return json(200, { id: dup.id, status: dup.status });
   }
-  if (await db.countRequestsSince(user.id, new Date(now.getTime() - 36e5).toISOString()) >= CREATE_LIMITS.perHour) {
+  const rl = await hitLimit(deps, { feature: "check", userId: user.id, limit: CREATE_LIMITS.perHour, windowSec: 3600, dbCount: (since) => db.countRequestsSince(user.id, since), audit: (a2) => db.audit(null, a2, null) });
+  if (!rl.ok) {
     deps.log("check.create", { status: 429 });
     return fail(429, "RATE_LIMITED");
   }
@@ -1832,7 +1893,8 @@ async function handleCreateOrder(req, deps) {
     deps.log("pay.create-order", { status: 200, reuse: true });
     return json(200, orderOut(existing, deps));
   }
-  if (await db.countOrdersSince(user.id, new Date(deps.now().getTime() - 36e5).toISOString()) >= PAY_LIMITS.ordersPerHour) {
+  const rl = await hitLimit(deps, { feature: "order", userId: user.id, limit: PAY_LIMITS.ordersPerHour, windowSec: 3600, dbCount: (since) => db.countOrdersSince(user.id, since), audit: (a2) => db.audit(null, a2, null) });
+  if (!rl.ok) {
     deps.log("pay.create-order", { status: 429 });
     return fail(429, "RATE_LIMITED");
   }
@@ -1982,8 +2044,8 @@ async function handleFeedback(req, deps) {
   const text = typeof b.body === "string" ? b.body.trim() : "";
   if (!text || text.length > FEEDBACK_MAX) bad.push("body");
   if (bad.length) return fail(400, "BAD_BODY", { fields: [...new Set(bad)].sort() });
-  const now = deps.now();
-  if (await db.countFeedbackSince(user.id, new Date(now.getTime() - 36e5).toISOString()) >= FEEDBACK_PER_HOUR) {
+  const rl = await hitLimit(deps, { feature: "feedback", userId: user.id, limit: FEEDBACK_PER_HOUR, windowSec: 3600, dbCount: (since) => db.countFeedbackSince(user.id, since), audit: (a2) => db.audit(null, a2, null) });
+  if (!rl.ok) {
     deps.log("feedback", { status: 429 });
     return fail(429, "RATE_LIMITED");
   }
@@ -2039,7 +2101,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "a552b8a5f1cb" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "419b126d9501" : "dev";
 function healthBody(env) {
   return {
     ok: true,
@@ -2057,7 +2119,7 @@ function handleHealth(req, env) {
 function depsFromEnv(env) {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
   const ck = (env.TOSS_CLIENT_KEY ?? "").trim();
-  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith("test_") ? ck : null };
+  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith("test_") ? ck : null, rateLimiter: getRateLimiter(env) };
 }
 var opsEnvFrom = (env) => ({ allowlist: (env.CALL_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean) });
 async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
