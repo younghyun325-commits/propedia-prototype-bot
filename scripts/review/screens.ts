@@ -13,6 +13,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { cartItemsFor, intakePersistedJson, parseCartArg, parsePresetArg } from './intakePreset';
 import { DS3_SECTIONS, DS3_WIDTHS, type Ds3Mode } from './ds3Scenes';
+import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
 import type { CheckCartItem } from '../../src/domain/checkCart';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -7496,11 +7497,13 @@ async function main(): Promise<void> {
       type Row = { path: string; width: number; problems: string[]; info: string; shot: string | null };
       const rows: Row[] = [];
       const ROUTES: { path: string; name: string; shot: boolean; ready: string }[] = [
-        { path: '/', name: 'start-choice', shot: true, ready: '[data-testid="start-choice"]' },
+        // `/`·`/list`는 새 디자인이 켜져 있으면(DS3·DS4) 새 화면 준비 표시로 — 화면 검사 빌드는 `?ui=v1`을 보지 않는다(개발 모드만).
+        // 새 홈은 조건이 있는 재방문이면 `/list`로 보내므로(D389) 로고 주소 `/?home=1`로 연다
+        { path: UI_V2_FLAGS['/'] === true ? '/?home=1' : '/', name: 'start-choice', shot: true, ready: '[data-testid="start-choice"], [data-testid="home-v2"]' },
         { path: '/start', name: 'start', shot: true, ready: '[data-testid="page-title"]' },
         { path: '/import', name: 'import', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
-        { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"]' },
+        { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"], [data-testid="list-v2"], [data-testid="list-v2-empty"]' },
         { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"]' },
         { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
@@ -7594,7 +7597,8 @@ async function main(): Promise<void> {
       for (const p of ['N1c', 'N2c', 'N3c', 'N4c'])
         for (const t of ['apt', 'officetel'])
           for (const v of ['list', 'excluded']) scenes.push({ name: `${p}-${t}-${v}`, preset: p, path: `/list?type=${t}${v === 'excluded' ? '&view=excluded' : ''}` });
-      scenes.push({ name: 'cart-sheet', preset: 'N2c', path: '/list', after: 'cart' });
+      // 옛 담기 시트는 옛 리스트에만 있다 — `/list`가 새 디자인이면(DS4, 담기 알약 → /check/new) 이 장면은 ds4-list 절이 맡는다
+      if (UI_V2_FLAGS['/list'] !== true) scenes.push({ name: 'cart-sheet', preset: 'N2c', path: '/list', after: 'cart' });
       const MEASURE = (mobile: boolean) => `(() => {
         const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
         const out = [];

@@ -5,33 +5,33 @@
 
 | 주소 | 폭 | 결과 | 잰 값 | 캡처 |
 |---|---|---|---|---|
-| / | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/start-choice-360.png |
+| /?home=1 | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/start-choice-360.png |
 | /start | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/start-360.png |
 | /import | 360 | 통과 | 문서 폭 360/360px | - |
-| /profile | 360 | 통과 | 문서 폭 360/360px · 지금 탭 조건 | - |
-| /list | 360 | 통과 | 문서 폭 360/360px · 지금 탭 리스트 | docs/screens/a01/list-360.png |
+| /profile | 360 | 통과 | 문서 폭 360/360px | - |
+| /list | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/list-360.png |
 | /complex/kapt%3AA13583507 | 360 | 통과 | 문서 폭 360/360px | - |
 | /check/new | 360 | 통과 | 문서 폭 360/360px | - |
 | /report | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
 | /report/demo | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
 | /watch | 360 | 통과 | 문서 폭 360/360px · 지금 탭 지켜보기 | - |
 | /pro | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/pro-360.png |
-| / | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-choice-390.png |
+| /?home=1 | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-choice-390.png |
 | /start | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-390.png |
 | /import | 390 | 통과 | 문서 폭 390/390px | - |
-| /profile | 390 | 통과 | 문서 폭 390/390px · 지금 탭 조건 | - |
-| /list | 390 | 통과 | 문서 폭 390/390px · 지금 탭 리스트 | docs/screens/a01/list-390.png |
+| /profile | 390 | 통과 | 문서 폭 390/390px | - |
+| /list | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/list-390.png |
 | /complex/kapt%3AA13583507 | 390 | 통과 | 문서 폭 390/390px | - |
 | /check/new | 390 | 통과 | 문서 폭 390/390px | - |
 | /report | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
 | /report/demo | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
 | /watch | 390 | 통과 | 문서 폭 390/390px · 지금 탭 지켜보기 | - |
 | /pro | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/pro-390.png |
-| / | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-choice-1280.png |
+| /?home=1 | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-choice-1280.png |
 | /start | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-1280.png |
 | /import | 1280 | 통과 | 문서 폭 1280/1280px | - |
-| /profile | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 조건 | - |
-| /list | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 리스트 | docs/screens/a01/list-1280.png |
+| /profile | 1280 | 통과 | 문서 폭 1280/1280px | - |
+| /list | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/list-1280.png |
 | /complex/kapt%3AA13583507 | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /check/new | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /report | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 확인 결과 | - |

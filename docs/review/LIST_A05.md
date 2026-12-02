@@ -5,57 +5,56 @@
 
 | 장면 | 폭 | 결과 | 잰 값 | 캡처 |
 |---|---|---|---|---|
-| empty | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N1c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N1c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
-| N1c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N1c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 5 |  |
-| N2c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N2c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
-| N2c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N2c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 3 |  |
-| N3c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N3c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
-| N3c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N3c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
+| empty | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N1c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N1c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N2c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N2c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N3c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N3c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
 | N4c-apt-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
-| N4c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
-| N4c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 10 · 빠진 줄 0 |  |
-| N4c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 20 |  |
-| empty | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 | docs/screens/a05/empty-390.png |
-| N1c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 |  |
-| N1c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 |  |
-| N1c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 |  |
-| N1c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 5 |  |
-| N2c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 | docs/screens/a05/N2c-apt-list-390.png |
-| N2c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 |  |
-| N2c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 |  |
-| N2c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 3 |  |
-| N3c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 |  |
-| N3c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 |  |
-| N3c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 | docs/screens/a05/N3c-officetel-list-390.png |
-| N3c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 |  |
+| N4c-apt-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N4c-officetel-list | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| N4c-officetel-excluded | 360 | 통과 | 문서 폭 360/360px · 카드 0 · 빠진 줄 0 |  |
+| empty | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 | docs/screens/a05/empty-390.png |
+| N1c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N1c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N2c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 | docs/screens/a05/N2c-apt-list-390.png |
+| N2c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N3c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 | docs/screens/a05/N3c-officetel-list-390.png |
+| N3c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
 | N4c-apt-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
-| N4c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 | docs/screens/a05/N4c-apt-excluded-390.png |
-| N4c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 |  |
-| N4c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 20 |  |
-| cart-sheet | 390 | 통과 | 문서 폭 390/390px · 카드 10 · 빠진 줄 0 | docs/screens/a05/cart-sheet-390.png |
-| empty | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N1c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N1c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
-| N1c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N1c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 5 |  |
-| N2c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 | docs/screens/a05/N2c-apt-list-1280.png |
-| N2c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
-| N2c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N2c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 3 |  |
-| N3c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N3c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
-| N3c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N3c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
+| N4c-apt-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 | docs/screens/a05/N4c-apt-excluded-390.png |
+| N4c-officetel-list | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| N4c-officetel-excluded | 390 | 통과 | 문서 폭 390/390px · 카드 0 · 빠진 줄 0 |  |
+| empty | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N1c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N1c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N1c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N2c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 | docs/screens/a05/N2c-apt-list-1280.png |
+| N2c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N2c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N3c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N3c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N3c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
 | N4c-apt-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
-| N4c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
-| N4c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 10 · 빠진 줄 0 |  |
-| N4c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 20 |  |
+| N4c-apt-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N4c-officetel-list | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
+| N4c-officetel-excluded | 1280 | 통과 | 문서 폭 1280/1280px · 카드 0 · 빠진 줄 0 |  |
 
-장면 52개 · 문제 0건.
+장면 51개 · 문제 0건.
