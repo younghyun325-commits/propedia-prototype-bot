@@ -35,7 +35,8 @@ export const plain = {
     // 일곱 질문 — 순서·선택지·저장 키는 지금 질문 정의 그대로(A02), 제목만 쉬운 말로
     q: {
       use: { title: ['집을 어떻게', '쓸 건가요?'], titleHi: '어떻게', label: '집 쓰임' },
-      cash: { title: ['쓸 수 있는 돈은', '얼마인가요?'], titleHi: '쓸 수 있는 돈', label: '쓸 수 있는 돈', desc: '대출은 빼고 가진 돈만요. 대략 골라도 괜찮아요.' },
+      // DS4 P1(D413): 저장 칸이 '대출을 뺀 현금'이라 "쓸 수 있는 돈"(대출 포함으로 읽힘) 대신 "지금 가진 돈"
+      cash: { title: ['지금 가진 돈은', '얼마인가요?'], titleHi: '지금 가진 돈', label: '지금 가진 돈', desc: '대출은 빼고 가진 돈만요. 대략 골라도 괜찮아요.' },
       loan: { title: ['대출도', '쓸 생각인가요?'], titleHi: '대출', label: '대출', sub: '세금 떼기 전 한 해 소득은요?' },
       homes: { title: ['지금 가진 집이', '있나요?'], titleHi: '가진 집', label: '지금 집', sub: '그 집을 팔면 얼마쯤 들어오나요?' },
       commute: { title: ['자주 가는 곳이', '있나요?'], titleHi: '자주 가는 곳', label: '자주 가는 곳', search: '역·동네 이름으로 찾기', none: '찾는 곳이 목록에 없어요', sub: '얼마나 걸려도 괜찮아요?' },
@@ -70,11 +71,14 @@ export const plain = {
     clear: '비우기',
     count: '지금 조건에 맞는 단지',
     countUnit: '곳',
+    /** DS4 P1(D411 일부 복구): 값을 바꾸면 3초 알림 — 되돌리기 = 직전 값 */
+    changed: '조건을 바꿨어요',
+    undo: '되돌리기',
     showSuffix: '곳 보기',
     showWait: '단지 보기',
     rows: {
       use: '집 쓰임',
-      cash_band: '쓸 수 있는 돈',
+      cash_band: '지금 가진 돈',
       loan: '대출',
       income_band: '한 해 소득',
       homes: '지금 집',

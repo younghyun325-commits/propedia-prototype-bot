@@ -85,10 +85,16 @@ async function main() {
 
   // 1
   const missing = [];
+  const denied = [];
   for (const t of TABLES) {
     const r = await admin.from(t).select(TABLE_COLUMNS[t]).limit(0);
-    if (r.error) missing.push(t);
+    if (r.error) {
+      missing.push(t);
+      if (r.error.code === '42501') denied.push(t);
+    }
   }
+  // DS4 P0(D414): 표는 있는데 비밀 키 권한이 없으면(42501) '없음'과 따로 알린다
+  if (denied.length) console.log(`권한 없음(표는 있음) ${denied.join(',')} — supabase/apply/all.sql(0005 서버 키 권한 포함)을 SQL Editor에서 다시 Run`);
   if (missing.length === TABLES.length) {
     console.log('db:verify 대기: 표가 아직 없어요(마이그레이션 전 — supabase/apply/all.sql을 SQL Editor에서 Run)');
     return 2;

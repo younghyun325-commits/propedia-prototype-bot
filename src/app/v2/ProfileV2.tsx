@@ -4,10 +4,10 @@
  * 돈은 구간 칩만(원값 입력칸 없음 — D276, 그래서 금액 직접 입력 부품은 쓰지 않음). 확인 전 값(AI 기억·추론)은 '추측' 배지 + 펼친 곳에 "맞아요".
  * 아래 고정: "지금 조건에 맞는 단지 N곳"(질문 화면과 같은 계산 useLiveCount) + "N곳 보기" → `/list`. 저장 v19 그대로(옛 화면과 같은 store 함수).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { plain } from '../../copy/plain';
-import { MUST_CHOICES, confirmIntake, nowIso, saveIntake, useIntakeView } from '../../lib/intakeStore';
+import { MUST_CHOICES, confirmIntake, nowIso, revertIntakeTo, saveIntake, useIntakeView } from '../../lib/intakeStore';
 import {
   BANDS,
   COMMUTE_HUBS,
@@ -25,6 +25,7 @@ import {
   type IntakeKey,
   type IntakeValues,
 } from '../../domain/intakeProfile';
+import { useAnalysisStore } from '../../store/analysis';
 import Chip from '../../ui/Chip';
 import GlassCard from '../../ui/GlassCard';
 import { LinkButton, TwoLineTitle } from './parts';
@@ -42,8 +43,41 @@ const isGuess = (f: IntakeField | undefined) => !!f && !f.confirmed && f.source 
 /** 줄 순서: 질문 7개 순서(+ 같은 질문 안 덧붙은 칸) → 집 종류 · 평수 · 꼭 필요한 것 */
 export const PROFILE_ROWS: readonly IntakeKey[] = ['use', 'cash_band', 'loan', 'income_band', 'homes', 'sell_band', 'commute', 'household', 'move_in_by', 'property_types', 'area_m2', 'must'];
 
+/** DS4 P1: 값이 바뀔 때 화면에 알리는 자리(되돌리기 알림). 화면이 붙어 있을 때만 채워진다 */
+let afterChange: (() => void) | null = null;
+
 function setUser<K extends IntakeKey>(k: K, value: IntakeValues[K] | null) {
   saveIntake((p) => setIntakeField(p, k, value, 'user', { at: nowIso() }));
+  afterChange?.();
+}
+
+/** 순수: 되돌리기 알림을 보여 주는 시간(ms) */
+export const UNDO_TOAST_MS = 3000;
+
+/** 값을 바꾸면 3초 동안 "조건을 바꿨어요 · 되돌리기". 되돌리기 = 이력 맨 앞(직전 값)으로 */
+function useUndoToast() {
+  const [shownAt, setShownAt] = useState<number | null>(null);
+  useEffect(() => {
+    // 되돌릴 이전 값(이력)이 있을 때만 — 처음 저장(빈 프로필에서)은 되돌릴 곳이 없다
+    afterChange = () => {
+      if (useAnalysisStore.getState().profileHistory.length > 0) setShownAt(Date.now());
+    };
+    return () => {
+      afterChange = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (shownAt === null) return;
+    const t = setTimeout(() => setShownAt(null), UNDO_TOAST_MS);
+    return () => clearTimeout(t);
+  }, [shownAt]);
+  return {
+    shown: shownAt !== null,
+    undo: () => {
+      revertIntakeTo(0);
+      setShownAt(null);
+    },
+  };
 }
 
 function Chips<V extends string>({ label, options, value, onPick, testId, multi = false }: { label: string; options: readonly { value: V; label: string }[]; value: readonly V[]; onPick: (v: V, on: boolean) => void; testId: string; multi?: boolean }) {
@@ -182,6 +216,7 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
     return q && (PROFILE_ROWS as readonly string[]).includes(q) ? (q as IntakeKey) : null;
   });
   const n = useLiveCount(fields);
+  const toast = useUndoToast();
   // 지금 칸에 이어 붙은 칸(소득은 대출을 쓸 때, 팔 집 돈은 팔 집이 있을 때 — 옛 질문 화면과 같은 규칙) + 추론으로만 생기는 칸(있을 때, 읽기만)
   const rows = PROFILE_ROWS.filter((k) => (k === 'income_band' ? fields.loan?.value === true || !!fields.income_band : k === 'sell_band' ? fields.homes?.value === 'one_sell' || !!fields.sell_band : true));
   const inferred = INFERRED_ONLY_KEYS.filter((k) => fields[k]);
@@ -238,6 +273,14 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
         </ul>
       </GlassCard>
       <div className="v2-prof__foot">
+        {toast.shown && (
+          <div className="v2-prof__toast" role="status" data-testid="v2p-undo-toast">
+            <span>{P.changed}</span>
+            <button type="button" className="v2-prof__undo" onClick={toast.undo} data-testid="v2p-undo">
+              {P.undo}
+            </button>
+          </div>
+        )}
         <span className="v2-prof__pill">
           <CountLine n={n} label={P.count} unit={P.countUnit} testId="v2p-count" />
         </span>
