@@ -15,7 +15,7 @@
 | 9 | 점수·순위·추천 없음 · 대표자명 없음 · 새 화면 tel: 링크 없음 | ✅ | `vitest tests/pivot/no-score tests/a08/schema-pglite · git grep tel:` |  |
 | 10 | 크기 상한(첫 화면 102.8KB·화면별) | ✅ | `npm run build → check:dist --strict` | 첫 화면 102.3KB |
 | 11 | 공시가격 공개 규칙(H-67) | ✅ | `vitest tests/a13/p1-pubprice-publish` |  |
-| 12 | Vercel 새 프로젝트(배포 점검) | 대기 | `수동(영현 님) — docs/pivot/DEPLOY_URL.txt에 주소 → npm run check:deploy` | VERCEL_SETUP.md 순서, 배포는 영현 님이 Vercel 화면에서 |
+| 12 | Vercel 새 프로젝트(배포 점검) | ❌ | `npm run check:deploy` | 실패 1개: 1번 |
 | 13 | 팀원 안내서·의견 보내기·시연 자료 | ✅ | `TEAM_TEST_GUIDE.md · /api/feedback · seed:demo` |  |
 
-통과 11 · 실패 0 · 대기 2 (전체 13)
+통과 11 · 실패 1 · 대기 1 (전체 13)

@@ -3,7 +3,7 @@
 Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · 왜 · 방법 · 끝난 것 확인**.
 지금 막혀 있는 것(A13 끝, 2026-12-02):
 1. **2번 다시 Run** — 0003 의견(feedback) 표가 새로 생겼다. SQL Editor에서 `supabase/apply/all.sql` 전체를 다시 Run(다시 실행해도 안전) → `npm run db:verify`.
-2. **7번 Vercel 새 프로젝트** — 팀원 테스트(H-69, 12/22~)에 주소가 필요하다. 끝나면 주소 한 줄을 `docs/pivot/DEPLOY_URL.txt`에 적으면 `npm run report:gate-p0`가 `/api/health`를 확인한다.
+2. **7번 Vercel — 최신 `main`으로 다시 배포**(2026-12-02 DS0~DS2): 주소 파일은 확인됨. 지금 배포된 빌드가 옛 `9dbb875`라 `/api/health`가 404 → Vercel Deployments에서 최신 main Redeploy → `npm run check:deploy`.
 3. ~~10번 메일 한도 결정~~ — **결정됨(D379): 카카오 기본.** 베타(30~60명) 전에 외부 메일 발송 연결 필요 — 그때 다시 결정(H-74, 2027-01-25). · **9번 토스 테스트 키**(급하지 않음, 순서는 `docs/pivot/TOSS_NOTES.md` 2절).
 
 끝난 것: 1번(비공개 확인) · 2번 첫 Run(0001+0002, RLS 11/11 SQL 확인) · 3번(테스터 2·운영자 2) · 6번(카카오·이메일 첫 로그인) — 아래 각 절에 "끝남".

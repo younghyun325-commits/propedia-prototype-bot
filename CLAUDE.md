@@ -18,6 +18,9 @@
 - **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
   사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
 - **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
+- **새 디자인(DS0~, 진행 [docs/design/PROGRESS.md](docs/design/PROGRESS.md))**: 새 화면은 `src/ui` 부품과 `src/copy/plain.ts` 문구만 쓴다(사전 src/copy/glossary.ts — 전문 용어는 열린 더보기 안에서만). **새 UI 라이브러리를 넣지 않는다.**
+  화면마다 `FEATURES.uiV2[route]`(src/config/features.ts, 기본 false — 개발 모드만 `?ui=v2`)로 켜고 최상위에 `data-ui="v2"`(토큰·부품 스타일은 그 범위만), 켜면 src/copy/v2Screens.tsx에 등록.
+  더보기(MoreRow)는 개조식 3줄·줄마다 25자(공백 제외), 글 양은 `copy:budget`·쉬운 말은 `copy:plain`(verify 마지막 두 단계, D396). 부품 전시 `/dev/ui`(개발 전용, 화면 검사 `REVIEW_ONLY=ds1-ui … --dev-url http://localhost:5183`). 시안 그림 docs/design/figma-v1/.
 
 ## 0. 제품 (A01부터)
 
@@ -2733,3 +2736,9 @@ P1 88b6654f: 카카오 먼저(이메일은 접힌 "카카오 계정이 없으면
 A13d-2 447ce510: 속도 제한 어댑터(D383). A13d-3 f2b75b53: 0004(test_events·invites) · `/api/test-event` · `/api/invite/redeem` · `/me` 초대 코드 입력 · `tester:invite` · `test:report`(D384·D385). A17a 01ed7a3f: `data:coverage` → 가격 확인 불가 484곳(아파트 410 · 오피스텔 74), 확실한 연결 0곳이라 그대로(D386).
 마무리: A13 끝과 비교해 진입 묶음 미리 받기 목록에 testEvents 조각이 +25바이트 → 화면 파일이 늦게 받게 고침(−6바이트). 테스트 5,059+1, verify 266.8초, `/` 102.3KB, MCP 5a66141c27ea 그대로, 관문 ✅11 · 대기 2.
 **다음 세션 메모: 영현 님 — all.sql 다시 Run(0003·0004) · Vercel 새 프로젝트 → DEPLOY_URL.txt → `npm run check:deploy` · `npm run tester:invite`. 팀원 테스트 뒤 `npm run test:report` 결과를 붙여 주면 A14.**
+
+**2026-12-02 · DS0~DS2(새 디자인 1차)** — 기존 화면은 바꾸지 않고 바탕만. 시작 56b7249c(테스트 5,059+1, `/` 102.3KB, MCP 5a66141c27ea).
+P1 2726b6ba: D387~D393(계획서 정할 것 4가지 · check:deploy 16회 · vercel.json SPA 다시 쓰기에서 `.env`·`supabase/`·`docs/` 제외(404) + '200 + 앱 첫 화면'은 '주의' · 스킴 없는 주소 받기 · getRateLimiter null).
+check:deploy(propedia-prototype-bot.vercel.app) 실패 1·통과 14 — 배포 빌드가 옛 `9dbb875`라 `/api/health`·`/api/me` 404(USER_TODO 7번 다시 배포).
+DS0 c27d316d: Figma MCP로 시안 33장(docs/design/figma-v1, 6.6MB)·로고 원본 3장 + WebP·파비콘(public/brand — index.html에는 아직 안 검, D394). DS1 d6cd524e·6a2e454a: 토큰(`[data-ui='v2']`만, 배지 13px D395)·부품 12개·`/dev/ui`·`FEATURES.uiV2`(모두 false)·화면 검사 `ds1-ui`(1440·402 통과).
+DS2 ea199809: 사전 15줄 + 금지어 5·plain.ts 틀·copy:plain·copy:budget(verify 18단계, D396). 끝: 테스트 5,154+1, verify 270.1초, `/` 내용 = A13d 끝(size:compare −19바이트), MCP 그대로.
