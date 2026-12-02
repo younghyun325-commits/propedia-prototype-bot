@@ -135,6 +135,7 @@
     "report:data": "tsx scripts/review/report-data.ts",
     "report:gate-p0": "tsx scripts/review/gateP0.ts",
     "check:deploy": "tsx scripts/check-deploy.ts",
+    "data:coverage": "tsx scripts/data-coverage.ts",
     "report:rules": "tsx scripts/review/rules-report.ts",
     "review:expected": "tsx scripts/review/expected.ts",
     "review:expected:check": "tsx scripts/review/expected.ts --check",
