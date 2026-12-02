@@ -1,7 +1,12 @@
 # 영현 님이 직접 할 일 (A10부터)
 
 Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · 왜 · 방법 · 끝난 것 확인**.
-지금 막혀 있는 것: **2번(표 만들기)** — 결제·운영 흐름을 실제 DB로 시험하려면 먼저 필요하다. (1번 비공개 전환은 2026-12-02에 비공개로 확인됨.)
+지금 막혀 있는 것(A13 끝, 2026-12-02):
+1. **2번 다시 Run** — 0003 의견(feedback) 표가 새로 생겼다. SQL Editor에서 `supabase/apply/all.sql` 전체를 다시 Run(다시 실행해도 안전) → `npm run db:verify`.
+2. **7번 Vercel 새 프로젝트** — 팀원 테스트(H-69, 12/22~)에 주소가 필요하다. 끝나면 주소 한 줄을 `docs/pivot/DEPLOY_URL.txt`에 적으면 `npm run report:gate-p0`가 `/api/health`를 확인한다.
+3. **10번 메일 한도 결정**(이메일 로그인 팀원이 여럿이면) · **9번 토스 테스트 키**(급하지 않음, 순서는 `docs/pivot/TOSS_NOTES.md` 2절).
+
+끝난 것: 1번(비공개 확인) · 2번 첫 Run(0001+0002, RLS 11/11 SQL 확인) · 3번(테스터 2·운영자 2) · 6번(카카오·이메일 첫 로그인) — 아래 각 절에 "끝남".
 
 ## 1. 저장소 비공개 유지 — 확인됨(2026-12-02)
 
@@ -10,14 +15,17 @@ Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · �
 - 방법: GitHub → 저장소 Settings → General 맨 아래 Danger Zone → Change visibility → Make private.
 - 확인: `gh repo view --json visibility` → `PRIVATE`.
 
-## 2. Supabase 표 만들기
+## 2. Supabase 표 만들기 — 0001+0002 끝남(2026-12-02), **0003 의견 표 때문에 다시 Run 필요**
 
-- 무엇: 표 전체(0001 기본 + 0002 결제)를 한 번에 만든다.
+- 무엇: 표 전체(0001 기본 + 0002 결제 + 0003 의견)를 한 번에 만든다.
+- `db:verify` 5번(RLS)이 "수동 확인 필요"로 나오면(DB 직접 접속 비밀번호 문제 — 5번) 출력에 적힌 확인 쿼리를 SQL Editor에서 돌려 모든 표가 `true`인지 본다.
 - 왜: 서버 기능(확인 요청·결제·운영 기록)이 표 없이는 동작하지 않는다.
 - 방법: Supabase → SQL Editor → `supabase/apply/all.sql` 내용 전체 붙여 넣기 → Run. (이미 0001을 Run했어도 다시 실행해도 안전.)
 - 확인: `npm run db:verify` → 통과.
 
-## 3. 테스터·운영자 등록
+## 3. 테스터·운영자 등록 — 끝남(테스터 2·운영자 2)
+
+- 팀원 추가: 카카오는 팀원이 한 번 로그인 → `/me`의 테스터 등록용 코드 → `npm run tester:add -- --user <코드>`(docs/pivot/TEAM_TEST_GUIDE.md).
 
 - 방법: `npm run tester:add -- --email <본인 이메일>` → `npm run operator:add -- --email <같은 이메일>`
 - 확인: 로그인 뒤 `/me`에 테스터 표시, `/ops`가 열림.
@@ -34,12 +42,14 @@ Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · �
 - 방법: Supabase → Project Settings → Database → 비밀번호를 영문·숫자 20자 이상으로 재설정 → Connect → Session pooler URI 복사 → `.env.local`의 `SUPABASE_DB_URL` 교체.
 - 확인: `npm run env:check -- --db`(값 없이 참·거짓) → `npm run db:migrate`.
 
-## 6. 첫 로그인 시험
+## 6. 첫 로그인 시험 — 끝남(2026-12-02, 카카오 KOE205는 동의항목 설정으로 해결)
 
 - 방법: `npm run dev` → `http://localhost:5183/login` → 카카오·이메일 각각.
 - 오류가 나면: `docs/pivot/FIRST_LOGIN_CHECKLIST.md`.
 
-## 7. Vercel 새 프로젝트
+## 7. Vercel 새 프로젝트(팀원 테스트 전 필요)
+
+- 끝나면: 배포 주소 한 줄을 `docs/pivot/DEPLOY_URL.txt`에(예 `https://….vercel.app`) → `npm run report:gate-p0` 12번이 `/api/health`를 한 번 확인.
 
 - 방법: `docs/pivot/VERCEL_SETUP.md` 순서대로(가져오기 → 환경 변수 → 배포는 영현 님이 Vercel 화면에서).
 - 확인: `https://<주소>/api/health` → `{ "ok": true, "serverEnabled": true, "provider": "fake", … }`.

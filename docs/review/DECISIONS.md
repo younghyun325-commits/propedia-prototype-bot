@@ -3206,3 +3206,51 @@ Supabase 서버가 카카오 기본 scope(이메일 포함)를 더하는지는 �
 
 **내용**: 5번(RLS)은 `SUPABASE_DB_URL` 접속이 실패하면 실패 개수에 넣지 않고 "수동 확인 필요" + SQL Editor용 확인 쿼리(값 없음)를 보인다. 1번은 마지막 마이그레이션(0003 feedback) 표만 없으면 "대기"(all.sql을 다시 Run).
 6번(새) 테스터·운영자 행 개수만. **되돌리는 법**: scripts/db-verify.mjs `tableCheckState`·catch 줄.
+
+## D370 검사 전용 가짜 세션 = `import.meta.env.MODE === 'review'`(또는 DEV) + localStorage 키 (위임 결정, 2026-12-02)
+
+**내용**: 지시의 `VITE_REVIEW_MODE` 대신 Vite가 상수로 바꾸는 `MODE`를 쓴다(운영 빌드에서 조건이 false로 접혀 동적 import·키 글자가 통째로 빠짐 — 모르는 VITE_ 변수는 접히지 않을 수 있음). 켜는 법은 localStorage `propedia-review-session` = tester | operator.
+바꾸는 곳은 `getSupabase()` 한 곳(가짜 클라이언트 + 같은 출처 `/api/*` fetch 바꿔 끼우기 — src/features/auth/devSession.ts), 화면 컴포넌트는 준비 표시(`data-ready`)만 더함. 서버 켜짐 표시(`VITE_SERVER_ENABLED`)는 가짜 세션이면 켠 것으로(src/lib/reviewSession `serverFlagOn`).
+check:dist가 운영 빌드에서 키 이름·`devSession`·`REVIEW_FIXTURE`·가짜 이름을 막는다. **되돌리는 법**: client.ts의 가짜 세션 갈래 지우기.
+
+## D371 팀원 사용 테스트 = 1인 30분 · 과제 5개 · 카카오 로그인 기본 (위임 결정, 2026-12-02)
+
+**내용**: docs/pivot/TEAM_TEST_GUIDE.md. 카카오 사용자는 `/me`의 "테스터 등록용 코드"(사용자 id 앞 8자) → `tester:add -- --user <코드>`(그 계정의 카카오 provider_id, 없으면 이메일). 이메일은 기본 메일 한도(USER_TODO 10번) 때문에 보조.
+**되돌리는 법**: 안내서 고치기.
+
+## D372 토스 customerKey = 'cu_' + SHA-256(사용자 id) 앞 32자 (위임 결정, 2026-12-02)
+
+**내용**: 지시는 "해시 앞 32자". 문서 조건(22~255자, 영문·숫자·`-_=.@`)을 확실히 맞추려고 `cu_` 접두사를 붙였다(35자). 원래 id·이메일은 결제사에 보내지 않는다.
+**되돌리는 법**: tossModel `customerKeyOf`.
+
+## D373 보고 전용 CSP에 `https://*.tosspayments.com`(script-src·connect-src·frame-src) (위임 결정, 2026-12-02)
+
+**내용**: 공식 문서에 CSP 지침·결제창 호스트 목록이 없다(docs/pivot/TOSS_NOTES.md). 문서에 나온 `js.tosspayments.com`을 포함하는 같은 도메인 와일드카드를 넣고, 보고 전용이라 위반 보고를 보고 좁힌다. `api.tosspayments.com`(승인)은 서버에서만 부른다. 기존 항목은 그대로.
+**되돌리는 법**: vercel.json CSP 값에서 세 군데 빼기.
+
+## D374 첫 화면 상한 102.8KB · `/me/requests` 자기 몫 15KB · `/pay` 20KB (위임 결정, 2026-12-02)
+
+**내용**: 지시 상한대로 `FIRST_SCREEN_JS_BUDGET_KB` 113.66 → 102.8(A13 시작 101.9, A13 끝 102.3 — 의견 버튼 자리 약 0.3KB + `/pay` 경로 3개 약 0.1KB). 의견 버튼의 공유 규칙 파일이 첫 화면 묶음으로 끌려 들어가던 것을 경로 조각(src/shared/feedbackRoutes.ts)만 남겨 0.1KB 줄였다.
+토스 SDK는 `/pay/:id` 안에서만 동적 import — check:dist가 첫 화면 묶음에 `@tosspayments`가 있으면 실패. **되돌리는 법**: check-dist 상수.
+
+## D375 의견 보내기 — 테스터만·시간당 20회·본문 가림·공개 키 권한 없음·셸 옆 자리 (위임 결정, 2026-12-02)
+
+**내용**: `POST /api/feedback`은 H-62b 승인값과 상관없이 테스터만(403 TESTER_ONLY). 경로는 쿼리·해시 뺀 것, 본문 500자, 전화번호·이메일 모양은 `[가림]`으로 바꿔 저장(src/shared/feedback). 0003_feedback은 RLS 켬·정책 없음·권한 거둠.
+`/ops` 의견 탭은 최근 200건(사용자 id 없이). 버튼 자리(FeedbackSlot)는 새 셸(HomeShell)을 고치지 않고 라우터에서 셸 옆에 두고, 로그인 흔적(Supabase 세션 저장 키)이 있을 때만 버튼 묶음을 받는다.
+**되돌리는 법**: router의 FeedbackSlot 줄 · api/feedback.ts.
+
+## D376 `seed:demo`는 .ts(tsx) · 통화 기록은 넣지 않음 (위임 결정, 2026-12-02)
+
+**내용**: 화면 검사 가짜 자료와 같은 함수(TypeScript, verifyItem 엔진)를 다시 쓰려고 지시의 `.mjs` 대신 `scripts/seed-demo.ts`. 항목 결과는 공개용 칸만 넣고 call_logs는 넣지 않는다(최소 값으로 넣으면 다음 통화의 확인 수준 계산을 흐림). `--clean`은 그 계정의 is_test 요청과 딸린 행·동의만.
+**되돌리는 법**: 파일 지우기.
+
+## D377 관문 점검 9번 tel: 범위 = 로그인·내 요청·리포트·운영·결제·의견 화면 (위임 결정, 2026-12-02)
+
+**내용**: 단지 상세 '주변 중개사무소'의 사무소 전화 링크는 A07에서 정한 공개 정보라 그대로 두고, a13-auth 규칙("전화번호가 tel: 링크가 아님")은 운영자가 보는 테스트 사무소 번호 등 로그인 화면들에만 적용한다(scripts/review/gateP0.ts).
+**되돌리는 법**: gateP0 grep 범위.
+
+## D378 결제 응답 — 주문 응답에 test_ 클라이언트 키만, 확인 응답에 request_id (위임 결정, 2026-12-02)
+
+**내용**: 클라이언트 키는 `.env.local`의 `TOSS_CLIENT_KEY`(VITE_ 아님)를 서버가 `test_`일 때만 토스 주문 응답에 싣는다(공개 값이지만 S7 — live 키는 화면에 가지 않음). `/api/pay/confirm` 응답에 그 주문의 request_id를 더해 성공 화면이 돌아갈 곳을 안다(본인 주문만).
+결제 버튼은 `/api/health`의 provider로 갈림(toss → `/pay/:id`, fake → 가짜 결제, 그 밖 → "결제 화면 준비 중").
+**되돌리는 법**: pay.ts orderOut·confirm 응답.

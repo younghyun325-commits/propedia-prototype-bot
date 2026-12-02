@@ -11,11 +11,11 @@
 | 5 | DB 표·RLS 적용 | 대기 | `npm run db:verify` | 0003 feedback 표 없음 — SQL Editor에서 all.sql 다시 Run |
 | 6 | 테스터·운영자 1명 이상 | ✅ | `npm run db:verify(6번 — 개수만)` | 테스터 2 · 운영자 2 |
 | 7 | 서버 흐름(요청→결제→결과→리포트→환불) | ✅ | `npm run smoke:server` |  |
-| 8 | 전체 화면 검사 0·0 | 대기 | `npm run review:screens(전체) → 태그 review-full-a13` | A13-5 전 |
+| 8 | 전체 화면 검사 0·0 | ✅ | `npm run review:screens(전체) → 태그 review-full-a13` | 태그 있음 |
 | 9 | 점수·순위·추천 없음 · 대표자명 없음 · 새 화면 tel: 링크 없음 | ✅ | `vitest tests/pivot/no-score tests/a08/schema-pglite · git grep tel:` |  |
 | 10 | 크기 상한(첫 화면 102.8KB·화면별) | ✅ | `npm run build → check:dist --strict` | 첫 화면 102.3KB |
 | 11 | 공시가격 공개 규칙(H-67) | ✅ | `vitest tests/a13/p1-pubprice-publish` |  |
 | 12 | Vercel 새 프로젝트(/api/health) | 대기 | `수동(영현 님) — docs/pivot/DEPLOY_URL.txt에 주소` | VERCEL_SETUP.md 순서, 배포는 영현 님이 Vercel 화면에서 |
 | 13 | 팀원 안내서·의견 보내기·시연 자료 | ✅ | `TEAM_TEST_GUIDE.md · /api/feedback · seed:demo` |  |
 
-통과 10 · 실패 0 · 대기 3 (전체 13)
+통과 11 · 실패 0 · 대기 2 (전체 13)

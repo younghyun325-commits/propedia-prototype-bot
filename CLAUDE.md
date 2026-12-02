@@ -31,7 +31,7 @@
 - **주소(A01, D268·D272)**: `/` 시작 화면(세 갈래) + 새 빈 화면 `/start`·`/import`·`/profile`·`/list`·`/complex/:cxId`·`/check/new`·`/report`(목록 자리)·`/report/:id`·`/watch`는 새 모바일 셸(`src/app/shell/HomeShell`, 지도 코드 없음).
   옛 주소는 `src/app/routes/legacyRedirects.ts` 표 한 곳으로 한 번에 `/pro/…`(쿼리·해시 유지), `/`에 지도·조건 링크·목적 매개변수가 붙어 오면 `/pro`로. MCP 조건 링크는 `<사이트 주소>/pro#c=2.…`(`domain/conditionLink.ts LINK_PATH`).
   `/pro` 아래 화면 위에는 얇은 띠 "기존 투자 지도예요. 새 집찾기는 [처음으로]"(components/ProBanner).
-- **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
+- **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB(A13부터 102.8KB, D374)·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
   `/pro` 없이 `/settings`로 시작하는 주소 글자 없음(`tests/pivot/app-routes`), 배포 잠금(`npm run deploy:guard`, D273), check:secrets 새 키·값 모양(D274), `review:screens` `REVIEW_ONLY=a01` → docs/review/SHELL_A01.md·docs/screens/a01/.
 - **조건 프로필(A02, docs/pivot/PROFILE_MAP.md)**: 같은 칸(활용·매물 유형·전용면적·꼭 필요한 조건)은 `/pro` 조건 프로필, 새 칸(돈 구간·대출·지금 집·통근·가구·입주 시기 + 추론 INF-01~05)은 store `profile`(v17, 이력 `profileHistory` 20개).
   값마다 `{value, source, confirmed, rule_id?, at}`, 돈은 1억 단위 구간 id만(원값 칸 없음 — D276, `tests/privacy/no-raw-money`), 확인 안 된 값은 새 흐름 하드 필터에 쓰지 않는다(`confirmedProfile`, D278).
@@ -47,7 +47,10 @@ H-62 승인 전에는 지금의 1절 원칙 1이 그대로 효력이 있고, **�
 **(A08, D342) H-62를 나눔**: H-62a(개발용 — 서버 코드·Supabase를 **테스트 데이터로만**)는 영현 님 위임 승인, H-62b(실사용 — 실제 사용자 데이터, 법률 자문 뒤 목표 2027-01-15)는 열림.
 `src/server/config/gates.ts` `H62B_APPROVED = false` — 서버 쓰기 API는 `testers` 표 계정만(그 밖 403 BETA_ONLY), 확인 요청은 늘 `is_test = true`. **이 값을 true로 바꾸는 커밋은 영현 님 지시로만**(tests/a08/gates-lock).
 **(A10, D363) 결제는 테스트 모드만**: 공급자 기본 `fake`(`PAYMENT_PROVIDER`), `toss`는 `TOSS_SECRET_KEY`가 `test_`로 시작할 때만 — 아니면 `LIVE_KEY_BLOCKED`(src/server/pay/provider.ts, 실결제 막힘). **금액은 서버가 계산**(data-src/pricing.yaml → `build:pricing` → src/data/pay/pricing.json, 클라이언트 금액은 대조용 — 다르면 400 AMOUNT_MISMATCH).
-결제 키(`paymentKey`·`provider_payment_key`)는 응답·로그(src/server/log.ts가 가림)·공개 키 읽기(열 권한)에 넣지 않는다. 주문·환불 표는 supabase/migrations/0002_orders.sql(`db:bundle` → supabase/apply/all.sql). 운영 수동 기록은 CALLS_DISABLED만 넘김(D365 — 결제 판단은 주문 상태).
+결제 키(`paymentKey`·`provider_payment_key`)는 응답·로그(src/server/log.ts가 가림)·공개 키 읽기(열 권한)에 넣지 않는다.
+**(A13)** 토스 결제위젯(`/pay/:id`, test_ 클라이언트 키만 — 서버가 주문 응답에 싣고 화면도 다시 막음, D378): 성공 주소의 쿼리(paymentKey 등)는 읽자마자 `history.replaceState`로 지운다. `customerKey` = `cu_` + SHA-256(사용자 id) 앞 32자(D372).
+검사 전용 가짜 세션(src/features/auth/devSession.ts · src/features/review/fixtures)은 개발·`--mode review` 빌드에만 있고 운영 빌드에는 없다(check:dist, D370).
+의견 보내기(`POST /api/feedback`, 테스터만)는 본문의 전화번호·이메일 모양을 `[가림]`으로 바꿔 저장하고 경로는 쿼리 없이(D375). 주문·환불 표는 supabase/migrations/0002_orders.sql(`db:bundle` → supabase/apply/all.sql). 운영 수동 기록은 CALLS_DISABLED만 넘김(D365 — 결제 판단은 주문 상태).
 
 ### 0-2. 새 원칙 (A01부터 효력)
 
@@ -2715,3 +2718,10 @@ A10-2 f7cd0110: `/api/pay/create-order`·`/api/pay/confirm`·`/api/ops/refund`, 
 A12b 3ac9127f: `/me/requests/:id/report`(RLS, 허용 칸만 — serverModel). A13p 994f95f4: VERCEL_SETUP.md·`env:check -- --target vercel`, `/api/health`, CSP connect-src Supabase(D362), `smoke:server`(9단계 통과), D367.
 끝: 테스트 589파일(1 건너뜀) · 4,928+1, `/` 101.9KB · `/me/requests` 9.3 · `/me/report` 21.4 · `/ops` 16.6 · `/check/new` 38.0 · `/login` 3.3 · `/me` 3.8KB, MCP bundleVersion 5a66141c27ea 그대로, quick 0·0. db:verify는 아직 대기(표 없음).
 **다음 세션 메모: 영현 님이 supabase/apply/all.sql Run → `db:verify` → tester:add·operator:add → 첫 로그인 시험(USER_TODO.md). 다음은 A13 내부 관문 준비(팀원 사용 테스트·전체 화면 검사·토스 테스트 키 연결).**
+
+**2026-12-02 · P00 → P0 → P1 → A13-1~A13-5** — 내부 관문(팀원 사용 테스트) 준비. 시작 = A13p 끝(테스트 589파일(1) · 4,928+1, `/` 101.9KB). P0(커밋 없음): PRIVATE · env:check 통과 · 테스터 2·운영자 2 · 토스 키 없음 · `.vercel` 없음.
+P00 af81548d: 이메일 링크 오류 나눔(RATE_LIMIT·NOT_INVITED·OTHER)·60초 다시 받기·콜백 실패 5종(쿼리 지움)·카카오 테스터 판정 = identity.id(provider_id)·`/me` 테스터 코드·`tester:add -- --user`. P1 e7214b00: 대본 해시 서버 재계산(D368, src/shared/scriptHashInput.ts — 새 관문 없음)·db:verify 상태(D369).
+A13-1 4855af03: 검사 전용 가짜 세션(D370, MODE 'review'·DEV만)·`REVIEW_ONLY=a13`. A13-2 abe2c1aa: 의견 보내기·0003_feedback.sql·`/ops` 의견 탭·`seed:demo`(.ts)·TEAM_TEST_GUIDE.md(D371·D375·D376). A13-3 37944bfd: 토스 위젯 v2(@tosspayments/tosspayments-sdk 2.10.0, `/pay/*`, D372·D373·D378, TOSS_NOTES.md, 실제 test_ 키로는 시험 안 함).
+A13-4 d2e2bf73: `report:gate-p0` → GATE_A13.md(D377). A13-5: 전체 화면 검사 1,102단계 · 단계 예외 0 · 검사 실패 0(4,001초, CSP 위반 0, 브이월드 실제 요청 0), 로컬 태그 `review-full-a13` → d2e2bf73, 관문 ✅11 · 대기 2(5 DB 0003 Run · 12 Vercel).
+끝: 테스트 598파일(1) · 5,003+1, verify 256.9초, `/` 102.3KB(상한 102.8 — D374) · `/me/requests` 9.5 · `/ops` 17.6 · `/pay` 4.7 · `/check/new` 38.3KB, smoke:server 9단계, MCP bundleVersion 5a66141c27ea 그대로.
+**다음 세션 메모: 영현 님이 all.sql 다시 Run(0003) · Vercel 새 프로젝트 → DEPLOY_URL.txt · 메일 한도 결정 · 토스 테스트 키. 다음은 A14(팀원 테스트 결과 반영).**
