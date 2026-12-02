@@ -64,4 +64,15 @@ describe('지금 맞는 단지 N곳(D402)', () => {
     }
     spy.mockRestore();
   }, 30_000);
+  it('/profile: 같은 계산 · 줄에서 값을 바꾸면 다시 셈 · "N곳 보기" 글도 같은 N', async () => {
+    openAt('/profile');
+    fireEvent.click(screen.getByTestId('v2p-head-property_types'));
+    fireEvent.click(within(screen.getByTestId('v2p-edit-property_types')).getByRole('button', { name: plain.profile.types.officetel }));
+    await act(async () => {
+      await new Promise((res) => setTimeout(res, LIVE_COUNT_DEBOUNCE_MS + 50));
+    });
+    const n = engineN();
+    await waitFor(() => expect(nOf('v2p-count')).toBe(String(n)), { timeout: 15_000 });
+    expect(screen.getByTestId('v2p-go-list').textContent).toBe(`${n.toLocaleString('ko-KR')}${plain.profile.showSuffix}`);
+  }, 30_000);
 });

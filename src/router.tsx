@@ -160,7 +160,7 @@ function dashboardRoutes(): RouteObject[] {
         },
         { path: APP_PATHS.start, element: <UiRoute route="/start" v1={A.start} /> },
         { path: APP_PATHS.import, element: <UiRoute route="/import" v1={A.import} /> },
-        { path: APP_PATHS.profile, element: <A.profile.Component /> },
+        { path: APP_PATHS.profile, element: <UiRoute route="/profile" v1={A.profile} /> },
         { path: APP_PATHS.list, element: <A.list.Component /> },
         { path: APP_PATHS.complex, element: <A.complex.Component /> },
         { path: APP_PATHS.checkNew, element: <A.checkNew.Component /> },

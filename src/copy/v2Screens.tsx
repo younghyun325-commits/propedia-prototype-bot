@@ -10,6 +10,7 @@ import { HomeV2View } from '../app/v2/HomeV2';
 import { LoginV2Body } from '../app/v2/LoginV2';
 import { QuestionsV2View } from '../app/v2/QuestionsV2';
 import { ImportV2View } from '../app/v2/ImportV2';
+import { ProfileV2View } from '../app/v2/ProfileV2';
 import { plain } from './plain';
 
 const noop = () => {};
@@ -34,6 +35,11 @@ export const V2_SCREENS: readonly V2Screen[] = [
   { id: 'import-paste', route: '/import', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} /></div> },
   { id: 'import-connect', route: '/import#connect', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} /></div> },
   { id: 'import-understood', route: '/import?view=understood#paste', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} initialView="understood" /></div> },
+  // 직접 고르기: 목록 · 줄 펼침(평수 · 꼭 필요한 것 — 칩이 가장 많은 줄)
+  { id: 'profile', route: '/profile', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} /></div> },
+  { id: 'profile-open-area', route: '/profile?open=area_m2', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="area_m2" /></div> },
+  { id: 'profile-open-must', route: '/profile?open=must', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="must" /></div> },
+  { id: 'profile-open-commute', route: '/profile?open=commute', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="commute" /></div> },
   // 질문 일곱 개 모두(답 칩·도움말 더보기·내 조건 패널 — 데스크톱)
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `start-q${n}`, route: '/start', render: (vp: Viewport) => <div data-ui="v2"><QuestionsV2View viewport={vp} initialStep={n} /></div> })),
 ];

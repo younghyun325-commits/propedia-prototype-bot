@@ -75,5 +75,13 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'import-connect', path: '/import#connect', preset: null, ready: '[data-testid="import-connect-pane"]' },
     ],
   },
-  'ds3-profile': { report: 'DS3_PROFILE.md', title: '새 직접 고르기 `/profile`(DS3-5)', scenes: [] },
+  'ds3-profile': {
+    report: 'DS3_PROFILE.md',
+    title: '새 직접 고르기 `/profile`(DS3-5)',
+    scenes: [
+      { name: 'profile-empty', path: '/profile', preset: null, ready: '[data-testid="profile-v2"]', expect: '[data-testid="v2p-count"][data-n]' },
+      { name: 'profile-n1c-area', path: '/profile?open=area_m2', preset: 'N1c', ready: '[data-testid="v2p-body-area_m2"]', expect: '[data-testid="v2p-count"][data-n]' },
+      { name: 'profile-must', path: '/profile?open=must', preset: 'N1c', ready: '[data-testid="v2p-body-must"]', actions: clickJs('[data-testid="v2p-edit-must"] button:nth-of-type(1)'), expect: '[data-testid="v2p-edit-must"] [aria-pressed="true"]' },
+    ],
+  },
 };

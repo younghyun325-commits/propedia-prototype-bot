@@ -12,17 +12,14 @@ import HomeV2 from './HomeV2';
 import { HOME_FORCE_PATH } from './homeGate';
 import { V2_ROUTES, type V2Route } from './uiRoute';
 
-function Missing() {
-  return null;
-}
 const ready = (C: ComponentType): PreloadableComponent => ({ Component: C, load: () => Promise.resolve(), loaded: () => true });
 
-/** 주소별 화면(홈은 이 묶음 안 — 나머지는 주소를 열 때 받음). 아직 새 화면이 없는 주소는 빈 화면(스위치를 켜지 않은 주소 — 옛 화면이 그려짐) */
+/** 주소별 화면(홈은 이 묶음 안 — 나머지는 주소를 열 때 받음) */
 const PAGES: Record<V2Route, PreloadableComponent> = {
   '/': ready(HomeV2),
   '/start': lazyWithPreload(() => import('./QuestionsV2')),
   '/import': lazyWithPreload(() => import('./ImportV2')),
-  '/profile': ready(Missing),
+  '/profile': lazyWithPreload(() => import('./ProfileV2')),
   '/login': lazyWithPreload(() => import('./LoginV2')),
 };
 
@@ -30,6 +27,7 @@ const PAGES: Record<V2Route, PreloadableComponent> = {
 export function preloadV2Pages(): Promise<unknown> {
   return Promise.all(Object.values(PAGES).map((p) => p.load()));
 }
+
 export default function V2Page({ route }: { route: V2Route }) {
   const navigate = useNavigate();
   const back = () => {

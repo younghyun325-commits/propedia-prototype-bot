@@ -5,7 +5,7 @@
  * 시험은 setUiForce로 고정한다(tests/setup.ts가 기존 시험을 옛 화면으로 — 새 화면 시험은 'v2' 또는 null).
  * 켜진 화면은 최상위 요소에 data-ui="v2"(uiV2Attr)를 붙인다 — 토큰·부품 스타일은 그 범위 안에서만 붙는다.
  */
-import { FEATURES } from '../config/features';
+import { UI_V2_FLAGS } from '../config/uiV2Flags';
 
 export const UI_V2_QUERY = 'ui';
 
@@ -24,7 +24,7 @@ export function isUiV2(route: string, search = '', dev: boolean = import.meta.en
     if (q === 'v1' || q === 'v2') forced = q;
     if (forced) return forced === 'v2';
   }
-  return (FEATURES.uiV2 as Readonly<Record<string, boolean>>)[route] === true;
+  return (UI_V2_FLAGS as Readonly<Record<string, boolean>>)[route] === true;
 }
 
 /** 최상위 요소에 펼쳐 넣는 속성 */
