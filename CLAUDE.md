@@ -50,7 +50,9 @@ H-62 승인 전에는 지금의 1절 원칙 1이 그대로 효력이 있고, **�
 결제 키(`paymentKey`·`provider_payment_key`)는 응답·로그(src/server/log.ts가 가림)·공개 키 읽기(열 권한)에 넣지 않는다.
 **(A13)** 토스 결제위젯(`/pay/:id`, test_ 클라이언트 키만 — 서버가 주문 응답에 싣고 화면도 다시 막음, D378): 성공 주소의 쿼리(paymentKey 등)는 읽자마자 `history.replaceState`로 지운다. `customerKey` = `cu_` + SHA-256(사용자 id) 앞 32자(D372).
 검사 전용 가짜 세션(src/features/auth/devSession.ts · src/features/review/fixtures)은 개발·`--mode review` 빌드에만 있고 운영 빌드에는 없다(check:dist, D370).
-의견 보내기(`POST /api/feedback`, 테스터만)는 본문의 전화번호·이메일 모양을 `[가림]`으로 바꿔 저장하고 경로는 쿼리 없이(D375). 주문·환불 표는 supabase/migrations/0002_orders.sql(`db:bundle` → supabase/apply/all.sql). 운영 수동 기록은 CALLS_DISABLED만 넘김(D365 — 결제 판단은 주문 상태).
+의견 보내기(`POST /api/feedback`, 테스터만)는 본문의 전화번호·이메일 모양을 `[가림]`으로 바꿔 저장하고 경로는 쿼리 없이(D375).
+**(A13d)** 화면 단계 기록 `test_events`(`POST /api/test-event`)는 **테스터만·허용 이벤트 18개·이름·경로·시각만(값·금액·입력 저장 금지)·2027-01-10까지**(환경 변수 `TEST_EVENTS_UNTIL`은 앞당기기만, D384), 화면 파일은 lib/testEvents를 정적 import하지 않는다(`/` 미리 받기 목록).
+1회용 초대 코드(`tester:invite`·`POST /api/invite/redeem`)는 **SHA-256 해시만** 저장, 초대 없이 testers에 넣는 서버 경로 없음(D385). 속도 제한은 `src/server/rateLimit`(Upstash REST 선택 · 기본·실패 시 DB, 키는 user_id 해시, D383). `npm run check:deploy`는 **GET만**(쓰기 0회, D382). 주문·환불 표는 supabase/migrations/0002_orders.sql(`db:bundle` → supabase/apply/all.sql). 운영 수동 기록은 CALLS_DISABLED만 넘김(D365 — 결제 판단은 주문 상태).
 
 ### 0-2. 새 원칙 (A01부터 효력)
 
@@ -2725,3 +2727,9 @@ A13-1 4855af03: 검사 전용 가짜 세션(D370, MODE 'review'·DEV만)·`REVIE
 A13-4 d2e2bf73: `report:gate-p0` → GATE_A13.md(D377). A13-5: 전체 화면 검사 1,102단계 · 단계 예외 0 · 검사 실패 0(4,001초, CSP 위반 0, 브이월드 실제 요청 0), 로컬 태그 `review-full-a13` → d2e2bf73, 관문 ✅11 · 대기 2(5 DB 0003 Run · 12 Vercel).
 끝: 테스트 598파일(1) · 5,003+1, verify 256.9초, `/` 102.3KB(상한 102.8 — D374) · `/me/requests` 9.5 · `/ops` 17.6 · `/pay` 4.7 · `/check/new` 38.3KB, smoke:server 9단계, MCP bundleVersion 5a66141c27ea 그대로.
 **다음 세션 메모: 영현 님이 all.sql 다시 Run(0003) · Vercel 새 프로젝트 → DEPLOY_URL.txt · 메일 한도 결정 · 토스 테스트 키. 다음은 A14(팀원 테스트 결과 반영).**
+
+**2026-12-02 · A13d(P0 → P1 → A13d-1~3 → A17a)** — 배포 점검 도구·팀원 테스트 운영 도구·가격 빈칸 조사. 시작 52f844fd(테스트 5,003+1). P0: PRIVATE · env:check 통과 · feedback 표 없음(대기) · DEPLOY_URL·`.vercel`·Upstash 없음.
+P1 88b6654f: 카카오 먼저(이메일은 접힌 "카카오 계정이 없으면", D379, 관문 H-74 베타 전 메일 발송) · 단지 상세 tel 링크 유지 + 시험(D380) · SCHEDULE 갱신. A13d-1 6084b9cf: `check:deploy`(GET만, 14~16회, 고치는 곳 안내, D382) · robots.txt(D381) · 관문 12번이 이것을 부름.
+A13d-2 447ce510: 속도 제한 어댑터(D383). A13d-3 f2b75b53: 0004(test_events·invites) · `/api/test-event` · `/api/invite/redeem` · `/me` 초대 코드 입력 · `tester:invite` · `test:report`(D384·D385). A17a 01ed7a3f: `data:coverage` → 가격 확인 불가 484곳(아파트 410 · 오피스텔 74), 확실한 연결 0곳이라 그대로(D386).
+마무리: A13 끝과 비교해 진입 묶음 미리 받기 목록에 testEvents 조각이 +25바이트 → 화면 파일이 늦게 받게 고침(−6바이트). 테스트 5,059+1, verify 266.8초, `/` 102.3KB, MCP 5a66141c27ea 그대로, 관문 ✅11 · 대기 2.
+**다음 세션 메모: 영현 님 — all.sql 다시 Run(0003·0004) · Vercel 새 프로젝트 → DEPLOY_URL.txt → `npm run check:deploy` · `npm run tester:invite`. 팀원 테스트 뒤 `npm run test:report` 결과를 붙여 주면 A14.**

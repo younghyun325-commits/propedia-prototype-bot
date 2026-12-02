@@ -17,10 +17,13 @@ describe('화면 기록기', () => {
     const src = fs.readFileSync('src/features/testEvents/recorder.ts', 'utf8');
     expect(src).toMatch(/\{ session_id: sessionId\(\), event, route: route\.split\(\/\[\?#\]\/\)\[0\] \}/);
   });
-  it('부르는 조각(lib/testEvents)은 로그인 흔적이 없으면 아무것도 안 받음·기록기는 늦게 받는 묶음', () => {
+  it('부르는 조각(lib/testEvents)은 로그인 흔적이 없으면 기록기를 안 받음·화면 파일은 이 조각을 정적 import하지 않음(`/` 미리 받기 목록 그대로)', () => {
     const src = fs.readFileSync('src/lib/testEvents.ts', 'utf8');
     expect(src).toContain('!hasLoginTrace()');
     expect(src).toContain("import('../features/testEvents/recorder')");
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    const statics = walk('src').filter((f) => /\.tsx?$/.test(f) && /^import\s+\{[^}]*\}\s+from\s+'[./]*lib\/testEvents'/m.test(fs.readFileSync(f, 'utf8')));
+    expect(statics).toEqual([]);
   });
   it('화면 코드에서 부르는 이벤트 이름은 모두 허용 목록 안', () => {
     const files = ['src/app/intake/QuestionsPage.tsx', 'src/app/listup/ListPage.tsx', 'src/app/listup/useCheckCart.ts', 'src/app/complex/CartBar.tsx', 'src/app/complex/ComplexPage.tsx', 'src/app/check/CheckNewPage.tsx', 'src/features/auth/PaySection.tsx', 'src/features/pay/PayPage.tsx', 'src/features/pay/PayResultPage.tsx', 'src/features/report/MeReportPage.tsx', 'src/features/feedback/FeedbackButton.tsx'];

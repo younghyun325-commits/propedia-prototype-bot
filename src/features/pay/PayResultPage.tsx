@@ -9,7 +9,9 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useSession } from '../auth/useSession';
 import { callApi } from '../auth/serverApi';
 import { failParams, PAY_RID_KEY, successParams, TOSS_COPY as C } from './tossModel';
-import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 
 const clearQuery = () => {
   if (window.location.search || window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname);

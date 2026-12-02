@@ -27,8 +27,9 @@ import { masterLoader } from '../listup/loadListupData';
 import { confirmCounts, useListupMoney } from '../listup/useListup';
 import { buildPayload, payloadScriptHashes } from './buildPayload';
 import { serverSubmitOn, submitCheck, submitErrorText } from './submitCheck';
-import { testEvent } from '../../lib/testEvents';
 import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 import { CHECK_COPY as C } from './checkCopy';
 
 const STEPS = 5;

@@ -9,7 +9,9 @@ import { callApi } from '../auth/serverApi';
 import { AUTH_COPY } from '../auth/authModel';
 import { customerKeyOf, isTestClientKey, PAY_RID_KEY, TOSS_COPY as C } from './tossModel';
 import { loadToss, type TossWidgets } from './tossSdk';
-import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 
 type Order = { orderId: string; amount: number; orderName: string; provider: string; clientKey?: string };
 type St = 'loading' | 'not_ready' | 'ready' | 'failed' | 'busy';

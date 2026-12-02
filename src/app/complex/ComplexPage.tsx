@@ -7,7 +7,9 @@
 import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { regulationById } from '../../data/regulations';
-import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 import type { MasterRow } from '../../data/complexMaster';
 import type { ListupCondId, ListupConditionDef } from '../../engine/listup/types';
 import { APP_PATHS } from '../copy';

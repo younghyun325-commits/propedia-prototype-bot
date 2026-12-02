@@ -3288,7 +3288,8 @@ check:dist가 운영 빌드에서 키 이름·`devSession`·`REVIEW_FIXTURE`·�
 
 **내용**: 표 `test_events`(0004, 다시 실행 안전, RLS 켬·공개 키 권한 없음), `POST /api/test-event`만 쓴다. 허용 이벤트 18개(src/shared/testEvents.ts = 마이그레이션 check 목록), 경로는 쿼리 없이, 세션 id는 탭마다 무작위(sessionStorage).
 순서: 기간(서울 날짜 > `TEST_EVENTS_UNTIL` → 410, 로그인 전에 판정 — 기본 2027-01-10, 환경 변수로 앞당기기만) → 로그인 → 테스터(403) → 본문(400, 다른 칸이 오면 그 이름) → 1분 30개(429) → 201.
-화면은 `testEvent(이름)`만 부르고(src/lib/testEvents.ts), 로그인 흔적이 있을 때만 기록기 묶음을 받아 /api/me로 테스터인지 한 번 확인한다(아니면 그 탭에서 끔). 첫 화면 묶음은 부르지 않는다(`/` 내용 같음).
+화면은 `testEvent(이름)`만 부르고, 그 도우미는 파일마다 src/lib/testEvents.ts를 **늦게 받는**(dynamic import) 한 줄이다 — 정적 import면 첫 화면 묶음의 미리 받기 목록에 조각 이름이 늘어 `/`가 +25바이트였다(A13 끝 52f844fd와 비교해 찾음, 고친 뒤 −6바이트).
+그래서 로그인하지 않은 방문자도 이벤트 때 작은 조각(로그인 흔적 판정만, 같은 출처 정적 파일)은 받고, 로그인 흔적이 있을 때만 기록기 묶음을 받아 /api/me로 테스터인지 한 번 확인한다(아니면 그 탭에서 끔).
 FeedbackSlot의 로그인 흔적 판정은 lib/loginTrace와 같은 글을 따로 둔다(나눠 쓰면 첫 화면 묶음 내보내기가 늘어서).
 과제 5개 도달 기준(test:report): 1 `start_done` · 2 `list_open` · 3 `complex_open` · 4 `check_submit`(결제는 따로 `pay_done`) · 5 `report_open`. 결과 파일 docs/pivot/TEAM_TEST_RESULT.md는 git 무시, 세션별 익명 번호 T1…(처음 기록 순).
 **되돌리는 법**: 화면의 `testEvent(` 호출 지우기(서버는 받지 않으면 그만), 또는 `TEST_EVENTS_UNTIL`을 지난 날로.

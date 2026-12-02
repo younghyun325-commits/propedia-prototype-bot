@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { callApi } from './serverApi';
 import { PAY_COPY as C } from './payCopy';
-import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 
 export interface PaySectionProps {
   requestId: string;

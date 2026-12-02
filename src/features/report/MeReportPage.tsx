@@ -12,7 +12,9 @@ import { REPORT_COPY as C } from '../../app/report/reportCopy';
 import { PAGE_TITLES } from '../../app/copy';
 import { masterLoader } from '../../app/listup/loadListupData';
 import { reportViewable, toReportModel, type ServerItemRow, type ServerRequestRow } from './serverModel';
-import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
+/** A13d-3a 기록 조각은 늦게 받는다(정적 import면 첫 화면 묶음의 미리 받기 목록에 이름이 늘어남 — `/` 변화 0) */
+const testEvent = (n: TestEventName) => void import('../../lib/testEvents').then((m) => m.testEvent(n)).catch(() => {});
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'not_paid' } | { kind: 'ok'; req: ServerRequestRow; items: ServerItemRow[] };
 
