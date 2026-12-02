@@ -58,7 +58,14 @@ describe('P42e vercel.json includeFiles', () => {
   });
   it('기존 설정(rewrites·headers)은 그대로', () => {
     // P1(D392): 민감 경로(.env·supabase/·docs/)는 SPA 다시 쓰기에서 빼 파일 없음 → 404
-    expect(v.rewrites).toEqual([{ source: '/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)', destination: '/index.html' }]);
+    // HF1(D415): 서버 API 12개를 함수 하나 api/gateway로(Hobby 12개 한도)
+    expect(v.rewrites).toEqual([
+      { source: '/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)', destination: '/index.html' },
+      {
+        source: '/api/:r(me|health|check/create|ops/brokers|ops/call-result|ops/refund|pay/confirm|pay/create-order|feedback|ops/feedback|invite/redeem|test-event)',
+        destination: '/api/gateway?__r=:r',
+      },
+    ]);
     expect(v.headers).toEqual([
       {
         source: '/(.*)',

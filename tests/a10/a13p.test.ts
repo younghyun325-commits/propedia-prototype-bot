@@ -81,6 +81,6 @@ describe('smoke:server', () => {
   it('요청 → 주문 → 가짜 결제 → 운영 결과 → 완료 → 리포트 읽기 → 환불 모두 통과', async () => {
     const rows = await smokeServer();
     expect(rows.filter((r) => !r.ok)).toEqual([]);
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10); // HF1: 10 게이트웨이 경유 12개 경로
   });
 });

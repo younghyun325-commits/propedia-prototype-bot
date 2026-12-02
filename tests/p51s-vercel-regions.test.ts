@@ -54,6 +54,11 @@ describe('P51S vercel.json 지역', () => {
       ...v,
       rewrites: ((v as { rewrites?: { source: string; destination: string }[] }).rewrites ?? []).map((r) => ({ ...r, source: r.source.replace('|\\.env|supabase/|docs/)', ')') })),
     }) as V;
-    expect(strip(oldRewrite(fixMcp(noCspRo(now))))).toEqual(strip(before));
+    // HF1 D415: 서버 API 12개를 api/gateway로 보내는 rewrite 한 줄을 더한 것만 예외
+    const noGateway = (v: V): V => ({
+      ...v,
+      rewrites: ((v as { rewrites?: { source: string; destination: string }[] }).rewrites ?? []).filter((r) => !r.destination.startsWith('/api/gateway')),
+    }) as V;
+    expect(strip(noGateway(oldRewrite(fixMcp(noCspRo(now)))))).toEqual(strip(before));
   });
 });

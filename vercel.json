@@ -11,7 +11,13 @@
       "regions": ["icn1"]
     }
   },
-  "rewrites": [{ "source": "/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)", "destination": "/index.html" },
+    {
+      "source": "/api/:r(me|health|check/create|ops/brokers|ops/call-result|ops/refund|pay/confirm|pay/create-order|feedback|ops/feedback|invite/redeem|test-event)",
+      "destination": "/api/gateway?__r=:r"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleServerRoute, type ServerRoute } from '../../src/server/entry';
 import { fakeDeps, fakeState, req } from '../a08/fakeDb';
+import { ENDPOINTS } from './endpoints';
 
 const routesSeen: string[] = [];
 vi.mock('../../api/_lib/serverBundle.js', async (importOriginal) => {
@@ -24,31 +25,21 @@ vi.mock('../../api/_lib/serverBundle.js', async (importOriginal) => {
 
 const ROOT = path.resolve(__dirname, '../..');
 
-/** 정답지: 앱(src/)·스크립트가 부르는 주소 = 옛 api 파일 = serverBundle 경로 이름 */
-export const ENDPOINTS: { path: string; method: 'GET' | 'POST'; route: ServerRoute | 'health'; oldFile: string }[] = [
-  { path: '/api/me', method: 'GET', route: 'me', oldFile: 'api/me.ts' },
-  { path: '/api/health', method: 'GET', route: 'health', oldFile: 'api/health.ts' },
-  { path: '/api/check/create', method: 'POST', route: 'check-create', oldFile: 'api/check/create.ts' },
-  { path: '/api/ops/brokers', method: 'GET', route: 'ops-brokers', oldFile: 'api/ops/brokers.ts' },
-  { path: '/api/ops/call-result', method: 'POST', route: 'ops-call-result', oldFile: 'api/ops/call-result.ts' },
-  { path: '/api/ops/refund', method: 'POST', route: 'ops-refund', oldFile: 'api/ops/refund.ts' },
-  { path: '/api/pay/confirm', method: 'POST', route: 'pay-confirm', oldFile: 'api/pay/confirm.ts' },
-  { path: '/api/pay/create-order', method: 'POST', route: 'pay-create-order', oldFile: 'api/pay/create-order.ts' },
-  { path: '/api/feedback', method: 'POST', route: 'feedback', oldFile: 'api/feedback.ts' },
-  { path: '/api/ops/feedback', method: 'GET', route: 'ops-feedback', oldFile: 'api/ops/feedback.ts' },
-  { path: '/api/invite/redeem', method: 'POST', route: 'invite-redeem', oldFile: 'api/invite/redeem.ts' },
-  { path: '/api/test-event', method: 'POST', route: 'test-event', oldFile: 'api/test-event.ts' },
-];
 
 type Handler = (r: Request) => Promise<Response>;
-/** Vercel 방식 호출: 경로 → 함수 파일 → 메서드 이름 내보내기 */
-async function invoke(p: string, method: string, body?: unknown): Promise<Response> {
+/**
+ * Vercel 방식 호출: 경로 → 함수 파일 → 메서드 이름 내보내기.
+ * HF1 뒤: 12개 경로의 함수 파일은 api/gateway.ts 하나(vercel.json rewrite). `via`로 rewrite 뒤 주소 두 모양(원래 pathname · `/api/gateway?__r=`)을 다 본다.
+ * (P1 커밋에서는 옛 파일 api/<경로>.ts를 불렀다 — oldFile 칸, 기대값은 그때와 같다.)
+ */
+async function invoke(p: string, method: string, body?: unknown, via: 'path' | 'query' = 'path'): Promise<Response> {
   const e = ENDPOINTS.find((x) => x.path === p);
   if (!e) throw new Error(`표에 없는 경로 ${p}`);
-  const mod = (await import(path.join(ROOT, e.oldFile))) as Record<string, unknown>;
+  const mod = (await import(path.join(ROOT, 'api/gateway.ts'))) as Record<string, unknown>;
   const h = mod[method] as Handler | undefined;
   if (typeof h !== 'function') return new Response('Method Not Allowed', { status: 405 }); // 플랫폼 405(내보내지 않은 메서드)
-  return h(new Request(`http://localhost${p}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) }));
+  const url = via === 'path' ? `http://localhost${p}` : `http://localhost/api/gateway?__r=${encodeURIComponent(p.slice('/api/'.length))}`;
+  return h(new Request(url, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) }));
 }
 
 const SERVER_ENV = ['SERVER_ENABLED', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_ANON_KEY', 'PAYMENT_PROVIDER', 'TOSS_SECRET_KEY', 'TOSS_CLIENT_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'];
@@ -67,8 +58,8 @@ describe('HF1 P1 서버 API 12개 지금 동작', () => {
 
   for (const e of ENDPOINTS) {
     describe(`${e.method} ${e.path}`, () => {
-      it('맞는 메서드 + 서버 환경 변수 없음 → 묶음의 그 경로 이름으로 넘기고 응답을 그대로 돌려준다', async () => {
-        const r = await invoke(e.path, e.method, e.method === 'POST' ? {} : undefined);
+      it.each(['path', 'query'] as const)('맞는 메서드 + 서버 환경 변수 없음 → 묶음의 그 경로 이름으로 넘기고 응답을 그대로 돌려준다(%s)', async (via) => {
+        const r = await invoke(e.path, e.method, e.method === 'POST' ? {} : undefined, via);
         expect(routesSeen).toEqual([e.route]);
         expect(r.headers.get('content-type')).toBe('application/json; charset=utf-8');
         expect(r.headers.get('cache-control')).toBe('no-store');
@@ -84,9 +75,9 @@ describe('HF1 P1 서버 API 12개 지금 동작', () => {
         }
       });
 
-      it('틀린 메서드 → 405', async () => {
+      it.each(['path', 'query'] as const)('틀린 메서드 → 405(%s)', async (via) => {
         const wrong = e.method === 'GET' ? 'POST' : 'GET';
-        const r = await invoke(e.path, wrong, wrong === 'POST' ? {} : undefined);
+        const r = await invoke(e.path, wrong, wrong === 'POST' ? {} : undefined, via);
         expect(r.status).toBe(405);
         expect(routesSeen).toEqual([]); // 처리 함수까지 가지 않는다
       });

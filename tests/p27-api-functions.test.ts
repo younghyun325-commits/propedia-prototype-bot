@@ -35,9 +35,10 @@ describe('P27 서버 함수 형식', () => {
     // A13p-2 api/health.ts
     // A13-2a api/feedback.ts
     // A13d-3a api/test-event.ts
-    expect(topLevel().map(rel).sort()).toEqual(['api/feedback.ts', 'api/health.ts', 'api/map-config.ts', 'api/mcp.ts', 'api/me.ts', 'api/parcel-at.ts', 'api/test-event.ts', 'api/wms.ts']);
-    // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙). A08-3 api/check/create.ts · A08-4 api/ops/call-result.ts
-    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|connect\/(index|status|take)\.ts$|check\/create\.ts$|ops\/(call-result|brokers|refund|feedback)\.ts$|pay\/(create-order|confirm)\.ts$|invite\/redeem\.ts$)/);
+    // HF1(D415): 서버 API 12개(me·health·feedback·test-event·check/create·ops/*·pay/*·invite/redeem)는 api/_routes/로 옮기고 함수 하나 api/gateway.ts가 나눠 부른다(Hobby 12개 한도)
+    expect(topLevel().map(rel).sort()).toEqual(['api/gateway.ts', 'api/map-config.ts', 'api/mcp.ts', 'api/parcel-at.ts', 'api/wms.ts']);
+    // P42 C-2: 연결 코드 함수는 api/connect/(index = /api/connect, status, take — Vercel 폴더 경로 규칙). 도움 파일은 밑줄 폴더(_lib·_routes)
+    for (const p of apiFiles()) if (path.dirname(p) !== API) expect(rel(p)).toMatch(/^api\/(_lib\/|_routes\/|connect\/(index|status|take)\.ts$)/);
   });
 
   it('상대 import는 모두 .js 확장자, api/ 밖은 가져오지 않는다', () => {

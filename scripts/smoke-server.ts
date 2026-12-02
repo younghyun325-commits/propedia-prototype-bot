@@ -4,6 +4,8 @@
  * 저장소는 tests/a08/fakeDb.ts(메모리). Supabase·결제사에 접속하지 않는다.
  */
 import { handleServerRoute } from '../src/server/entry';
+import { handleGateway } from '../api/gateway';
+import { GATEWAY_ROUTES } from '../api/_routes/index';
 import { healthBody } from '../src/server/health';
 import { CONSENT_TEXTS, consentTextHash } from '../src/engine/check/consentHash';
 import { CHECK_TEXTS } from '../src/engine/check/questions';
@@ -86,6 +88,24 @@ export async function smokeServer(): Promise<{ step: string; ok: boolean }[]> {
   rec('8 로그에 결제 키·전화번호 없음', !deps.logs.join('\n').match(/fake_smoke0001|010-0000/));
   const h = healthBody({});
   rec('9 health 모양({ok, serverEnabled, provider, bundleVersion})', Object.keys(h).sort().join(',') === 'bundleVersion,ok,provider,serverEnabled' && h.provider === 'fake');
+
+  // 10 HF1 게이트웨이 경유 — 12개 경로 모두 처리 함수까지(서버 꺼 둠: 네트워크 없음 → 503 SERVER_DISABLED, health 200), 원래 주소·`__r` 두 모양
+  const saved = process.env.SERVER_ENABLED;
+  process.env.SERVER_ENABLED = '';
+  let gwOk = GATEWAY_ROUTES.length === 12;
+  try {
+    for (const r of GATEWAY_ROUTES)
+      for (const url of [`http://localhost${r.path}`, `http://localhost/api/gateway?__r=${r.path.slice('/api/'.length)}`]) {
+        const m = r.methods[0]!;
+        const res = await handleGateway(new Request(url, { method: m, ...(m === 'POST' ? { body: '{}' } : {}) }));
+        const body = (await res.json()) as { error?: string };
+        gwOk &&= r.path === '/api/health' ? res.status === 200 : res.status === 503 && body.error === 'SERVER_DISABLED';
+      }
+  } finally {
+    if (saved === undefined) delete process.env.SERVER_ENABLED;
+    else process.env.SERVER_ENABLED = saved;
+  }
+  rec('10 게이트웨이 경유 12개 경로(원래 주소·__r)', gwOk);
   return out;
 }
 

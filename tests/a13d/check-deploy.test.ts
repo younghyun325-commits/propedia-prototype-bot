@@ -117,7 +117,9 @@ describe('주소·버전·검색 막기', () => {
   it('D392: vercel.json SPA 다시 쓰기가 민감 경로를 받지 않음(파일 없음 → 404), 앱 주소는 그대로', () => {
     const v = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[] };
     // 민감 경로를 빼는 규칙은 SPA 규칙 자체(첫 번째이자 유일한 catch-all) 안에 있어 그보다 앞서 판정된다
-    expect(v.rewrites).toHaveLength(1);
+    // HF1(D415): 둘째 규칙은 서버 API 12개 → api/gateway(api/ 경로만 받음 — SPA 규칙과 겹치지 않음, tests/hf1/gateway.test.ts)
+    expect(v.rewrites).toHaveLength(2);
+    expect(v.rewrites[1]!.destination).toMatch(/^\/api\/gateway\?/);
     const spa = v.rewrites[0]!;
     expect(spa.destination).toBe('/index.html');
     const inner = /^\/\((.*)\)$/.exec(spa.source)?.[1];
