@@ -4,7 +4,7 @@
 
 - **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
 - **포트(D270, `api/_lib/ports.ts`)**: 개발 5183 · 미리보기 4183 · 화면 검사 4200~4209. 아래 원본 기록의 4180·5173 포트는 이 저장소에 쓰지 않는다.
-- **배포·push·원격 추가 금지**(H-63 전, `npm run deploy:guard`). 6-1·P42h의 배포·push 규칙과 원본 운영 주소는 원본 기록이다.
+- **push는 프롬프트가 허용하고 원격이 PRIVATE임을 확인했을 때만, force 금지. main push는 Vercel Production 자동 배포를 일으킴**(D421). 배포 명령·원격 추가·배포 설정 변경은 하지 않는다(`npm run deploy:guard`). 6-1·P42h의 배포·push 규칙과 원본 운영 주소는 원본 기록이다.
 - **새 서버 API는 `api/_routes/`에 파일을 만들고 `api/_routes/index.ts` 라우트 표(api/gateway.ts가 읽음)와 `vercel.json` 게이트웨이 rewrite에 한 줄 추가. `api/` 최상위·하위 폴더에 새 함수 파일 금지**
   (Vercel Hobby 함수 12개 한도, 지금 8개 — `npm run check:functions`가 prebuild 맨 앞에서 10개 넘으면 실패, HF1 D415~D418).
 - **화면 검사 규칙(A02 0-6)** — 빠른 모드 `npm run review:screens:quick`(`--changed --widths 390,1280`, `--routes`로 주소 지정, 파일 → 주소 표 docs/pivot/screens-map.md = scripts/review/quickRoutes.ts), 전체 `review:screens:full`(= `review:screens`). verify·pre-commit 훅에는 넣지 않는다.

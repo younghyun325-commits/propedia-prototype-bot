@@ -1,9 +1,9 @@
 # 영현 님이 직접 할 일 (A10부터)
 
 Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · 왜 · 방법 · 끝난 것 확인**.
-지금 막혀 있는 것(DS3 끝, 2026-12-02 다시 확인):
-1. **7번 Vercel — 최신 `main`으로 다시 배포**: DS3 시작 때 다시 봐도 배포 빌드가 옛 `9dbb875`(`x-propedia-build`)라 `/api/health`가 404 → Vercel Deployments에서 최신 main Redeploy → `npm run check:deploy`(새 홈·질문 화면도 그때 배포에 들어감).
-2. **2번 다시 Run** — DS3 시작 때 `npm run db:verify`가 여전히 `feedback`·`test_events`·`invites` 표 없음. SQL Editor에서 `supabase/apply/all.sql` 전체를 다시 Run(다시 실행해도 안전) → `npm run db:verify`. 초대 코드(`tester:invite`)도 이 표가 있어야 쓸 수 있다.
+지금 막혀 있는 것(DS6 시작, 2026-12-03 다시 확인):
+1. ~~7번 Vercel — 최신 `main`으로 다시 배포~~ — **끝남**: DS6 시작 때 `/api/health` 200 · `serverEnabled` 참 · 서버 묶음 값이 저장소와 같음, `npm run check:deploy` 15개 통과.
+2. ~~2번 다시 Run~~ — **끝남**: 영현 님이 `0005`(service_role 권한)까지 Run했고 `npm run db:verify` 모두 통과. 테스터 초대 코드 5개 발급 끝남(코드 값은 어디에도 적지 않음).
 3. **5초 테스트**(DS3): `docs/design/FIVE_SECOND_TEST.md`의 세 장면을 팀원 3명에게 5초씩 보여 주고 답을 적어 주세요(약 15분).
 4. ~~10번 메일 한도 결정~~ — **결정됨(D379): 카카오 기본.** 베타(30~60명) 전에 외부 메일 발송 연결 필요 — 그때 다시 결정(H-74, 2027-01-25). · **9번 토스 테스트 키**(급하지 않음, 순서는 `docs/pivot/TOSS_NOTES.md` 2절).
 
@@ -16,7 +16,7 @@ Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · �
 - 방법: GitHub → 저장소 Settings → General 맨 아래 Danger Zone → Change visibility → Make private.
 - 확인: `gh repo view --json visibility` → `PRIVATE`.
 
-## 2. Supabase 표 만들기 — 0001+0002 끝남(2026-12-02), **0003 의견 표 때문에 다시 Run 필요**
+## 2. Supabase 표 만들기 — 끝남(0001~0005, `db:verify` 통과 — 2026-12-03 확인)
 
 - 무엇: 표 전체(0001 기본 + 0002 결제 + 0003 의견)를 한 번에 만든다.
 - `db:verify` 5번(RLS)이 "수동 확인 필요"로 나오면(DB 직접 접속 비밀번호 문제 — 5번) 출력에 적힌 확인 쿼리를 SQL Editor에서 돌려 모든 표가 `true`인지 본다.
