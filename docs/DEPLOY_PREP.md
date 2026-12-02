@@ -132,6 +132,7 @@ npm run check:release
 - [ ] **H-71** (A11a-1, 미리보기 보류 가능 · 실제 통화 A11 전 필요) 공휴일 수동 목록 확인 — data-src/holidays-manual.yaml, 확인 전에는 canPlaceCall이 HOLIDAY_DATA_MISSING으로 모든 통화를 막음.
 - [x] **H-72** (A10, 위임 확인 2026-12-02) 확인 요청 결제 가격 — 프로토타입 임시값 4,900원·최대 5건, data-src/pricing.yaml.
 - [ ] **H-73** (A10, 미리보기 보류 가능 · 유료 베타 A13 전 필요) 토스페이먼츠 결제 연동 — 테스트 키·위젯 화면, 실결제는 통신판매업 신고·H-62b 뒤.
+- [ ] **H-74** (A13d, 미리보기 보류 가능 · 비공개 베타 전 필요) 베타 전 메일 발송(외부 SMTP) 연결 — 팀원 테스트는 카카오 로그인 기본(D379), 목표 2027-01-25.
 
 > A01부터 이 문서의 운영 배포 절차(원본 `propedia-prototype-mcp` 프로젝트 대상)는 이 저장소(`propedia-prototype-bot`)에 적용하지 않는다(CLAUDE.md 0).
 

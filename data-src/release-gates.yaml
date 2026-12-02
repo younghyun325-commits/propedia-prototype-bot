@@ -342,3 +342,11 @@
   confirmed_by: null
   note: "A10 P1-3(D363): 서버 어댑터(confirm·cancel)와 단위 시험까지. 위젯 화면은 토스 테스트 키를 받은 뒤. 기본 공급자 fake, PAYMENT_PROVIDER=toss인데 TOSS_SECRET_KEY가 test_로 시작하지 않으면 LIVE_KEY_BLOCKED(실결제 막힘). 실결제는 통신판매업 신고·H-62b 뒤 영현 님 지시로만."
   affects: ["src/server/pay/", "api/pay/"]
+- id: H-74
+  title: 베타 전 메일 발송(외부 SMTP) 연결
+  preview_waivable: true
+  status: open
+  confirmed_on: null
+  confirmed_by: null
+  note: "A13d P1-1(D379): 팀원 테스트는 카카오 로그인 기본, Supabase 기본 메일 한도 그대로(외부 SMTP 연결 안 함 — 비용 S4). 비공개 베타(30~60명) 전 외부 메일 발송 연결 여부를 영현 님이 다시 정한다. 목표 2027-01-25."
+  affects: ["Supabase Authentication SMTP Settings", "src/features/auth/LoginPage.tsx"]

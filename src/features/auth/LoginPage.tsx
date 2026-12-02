@@ -89,7 +89,11 @@ export default function LoginPage() {
       >
         {C.kakao}
       </button>
-      <form onSubmit={(e) => void sendLink(e)} className="space-y-2" data-testid="login-email-form">
+      <details className="rounded-card border border-border p-3" data-testid="login-email-more">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium" data-testid="login-email-summary">
+          {C.emailMore}
+        </summary>
+      <form onSubmit={(e) => void sendLink(e)} className="mt-2 space-y-2" data-testid="login-email-form">
         <label htmlFor="login-email" className="block text-sm font-medium">
           {C.emailLabel}
         </label>
@@ -114,6 +118,7 @@ export default function LoginPage() {
           {left > 0 ? C.emailResend(left) : C.emailButton}
         </button>
       </form>
+      </details>
       {msg ? (
         <div role="status" data-testid="login-msg-box">
           <p className={`text-sm ${msg.kind === 'ok' ? 'text-ink' : 'text-warn-text'}`} data-testid="login-msg">

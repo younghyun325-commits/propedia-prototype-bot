@@ -62,6 +62,7 @@ export const AUTH_COPY = {
   loginTitle: '로그인',
   loginLead: '확인 요청을 보낼 때만 로그인이 필요해요. 조건 입력·리스트·단지 보기는 로그인 없이 쓸 수 있어요.',
   kakao: '카카오로 계속하기',
+  emailMore: '카카오 계정이 없으면 — 이메일로 받기',
   emailLabel: '이메일',
   emailButton: '이메일로 링크 받기',
   emailSent: '메일함을 확인해 주세요. 링크는 이 브라우저에서 열어 주세요.',
