@@ -158,7 +158,7 @@ function dashboardRoutes(): RouteObject[] {
             </RootGate>
           ),
         },
-        { path: APP_PATHS.start, element: <A.start.Component /> },
+        { path: APP_PATHS.start, element: <UiRoute route="/start" v1={A.start} /> },
         { path: APP_PATHS.import, element: <A.import.Component /> },
         { path: APP_PATHS.profile, element: <A.profile.Component /> },
         { path: APP_PATHS.list, element: <A.list.Component /> },

@@ -20,7 +20,7 @@ const ready = (C: ComponentType): PreloadableComponent => ({ Component: C, load:
 /** 주소별 화면(홈은 이 묶음 안 — 나머지는 주소를 열 때 받음). 아직 새 화면이 없는 주소는 빈 화면(스위치를 켜지 않은 주소 — 옛 화면이 그려짐) */
 const PAGES: Record<V2Route, PreloadableComponent> = {
   '/': ready(HomeV2),
-  '/start': ready(Missing),
+  '/start': lazyWithPreload(() => import('./QuestionsV2')),
   '/import': ready(Missing),
   '/profile': ready(Missing),
   '/login': lazyWithPreload(() => import('./LoginV2')),

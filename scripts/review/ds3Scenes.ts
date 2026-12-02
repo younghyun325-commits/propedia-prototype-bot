@@ -43,7 +43,18 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'login-email', path: '/login', preset: null, ready: '[data-testid="login-v2"][data-ready="login"]', actions: clickJs('[data-testid="login-email-summary"]'), expect: '[data-testid="login-email-more"][open]' },
     ],
   },
-  'ds3-start': { report: 'DS3_START.md', title: '새 질문 `/start`(DS3-3)', scenes: [] },
+  'ds3-start': {
+    report: 'DS3_START.md',
+    title: '새 질문 `/start`(DS3-3)',
+    scenes: [
+      // 대표 질문(집 쓰임·돈·자주 가는 곳) + 마지막 질문 + 내 조건 패널 세 상태(빈 · 일부 · 거의 다)
+      { name: 'start-q1', path: '/start', preset: null, ready: '[data-testid="questions-v2"]', expect: '[data-testid="live-count"][data-n]' },
+      { name: 'start-q2-cash', path: '/start?step=2', preset: null, ready: '[data-testid="v2q-cash"]', actions: clickJs('[data-testid="v2q-cash"] button:nth-of-type(3)'), expect: '[data-testid="v2q-cash"] [aria-pressed="true"]' },
+      { name: 'start-q3-loan', path: '/start?step=3', preset: null, ready: '[data-testid="v2q-loan"]', actions: clickJs('[data-testid="v2q-loan"] button:nth-of-type(1)'), expect: '[data-testid="v2q-income"]' },
+      { name: 'start-q5-commute', path: '/start?step=5', preset: null, ready: '[data-testid="v2q-hub"]', actions: clickJs('[data-testid="v2q-hub"] button:nth-of-type(1)'), expect: '[data-testid="v2q-minutes"]' },
+      { name: 'start-q7-last', path: '/start?step=7', preset: 'N1c', ready: '[data-testid="v2q-move-in"]', expect: '[data-testid="live-count"][data-n]' },
+    ],
+  },
   'ds3-import': { report: 'DS3_IMPORT.md', title: '새 가져오기 `/import`(DS3-4)', scenes: [] },
   'ds3-profile': { report: 'DS3_PROFILE.md', title: '새 직접 고르기 `/profile`(DS3-5)', scenes: [] },
 };

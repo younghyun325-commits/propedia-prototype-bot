@@ -50,6 +50,7 @@
 [data-ui='v2'] .pb-shell__back {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   min-height: 44px;
   padding: 0 var(--pb-s3);
   border: 0;

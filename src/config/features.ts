@@ -28,7 +28,7 @@ export const FEATURES = {
   uiV2: {
     // DS3: 홈·로그인·조건 넣기 3가지를 켬(옛 화면은 개발 모드 ?ui=v1로 볼 수 있음 — D398)
     '/': true,
-    '/start': false,
+    '/start': true,
     '/import': false,
     '/profile': false,
     '/list': false,
