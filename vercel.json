@@ -11,7 +11,7 @@
       "regions": ["icn1"]
     }
   },
-  "rewrites": [{ "source": "/((?!data/|assets/|api/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

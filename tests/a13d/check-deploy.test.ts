@@ -67,7 +67,10 @@ describe('판정', () => {
     const six = r.checks.filter((c) => c.n === 6);
     expect(six).toHaveLength(BLOCKED_PATHS.length);
     expect(six.find((c) => c.item.startsWith('/.env '))?.ok).toBe(true);
-    expect(six.find((c) => c.item.startsWith('/.env.local'))).toMatchObject({ ok: true, reason: expect.stringMatching(/앱 첫 화면/) });
+    expect(six.find((c) => c.item.startsWith('/.env '))?.warn).toBeUndefined();
+    // D392: 200 + 앱 첫 화면은 '주의'(실패 아님)
+    expect(six.find((c) => c.item.startsWith('/.env.local'))).toMatchObject({ ok: true, warn: true, reason: expect.stringMatching(/주의.*앱 첫 화면/) });
+    expect(deployReport(BASE, r)).toMatch(/주의 6 \/\.env\.local/);
     expect(six.find((c) => c.item.startsWith('/supabase'))).toMatchObject({ ok: false, fix: expect.stringMatching(/Output Directory/) });
   });
   it('비밀 문자열 검출', async () => {
@@ -89,7 +92,10 @@ describe('판정', () => {
 describe('주소·버전·검색 막기', () => {
   it('주소 모양', () => {
     expect(normalizeBase('https://x.vercel.app/\n')).toBe('https://x.vercel.app');
-    expect(normalizeBase('x.vercel.app')).toBeNull();
+    // D392: 스킴 없는 호스트는 https로
+    expect(normalizeBase('x.vercel.app')).toBe('https://x.vercel.app');
+    expect(normalizeBase('nope')).toBeNull();
+    expect(normalizeBase('ftp://x.vercel.app')).toBeNull();
     expect(baseFromArgs(['--url', 'nope']).base).toBeNull();
     expect(baseFromArgs([], 'docs/pivot/__없는_파일__.txt')).toEqual({ base: null, why: expect.stringMatching(/DEPLOY_URL/) });
   });
@@ -107,6 +113,19 @@ describe('주소·버전·검색 막기', () => {
     expect(re.test('data/robots.txt')).toBe(true);
     expect(re.test('notes.txt')).toBe(true);
     expect(re.test('data/x.yaml')).toBe(true);
+  });
+  it('D392: vercel.json SPA 다시 쓰기가 민감 경로를 받지 않음(파일 없음 → 404), 앱 주소는 그대로', () => {
+    const v = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[] };
+    // 민감 경로를 빼는 규칙은 SPA 규칙 자체(첫 번째이자 유일한 catch-all) 안에 있어 그보다 앞서 판정된다
+    expect(v.rewrites).toHaveLength(1);
+    const spa = v.rewrites[0]!;
+    expect(spa.destination).toBe('/index.html');
+    const inner = /^\/\((.*)\)$/.exec(spa.source)?.[1];
+    expect(inner).toBeTruthy();
+    const re = new RegExp(`^/${inner}$`);
+    for (const p of ['/.env', '/.env.local', '/supabase/apply/all.sql', '/docs/pivot/USER_TODO.md', ...BLOCKED_PATHS]) expect(re.test(p), p).toBe(false);
+    for (const p of ['/', '/list', '/complex/kapt-A13583507', '/login', '/me', '/ops', '/pro', '/start']) expect(re.test(p), p).toBe(true);
+    expect(re.test('/data/x.json')).toBe(false);
   });
   it('쓰기 요청 코드 없음(POST·PUT·DELETE)', () => {
     const src = fs.readFileSync('scripts/check-deploy.ts', 'utf8');

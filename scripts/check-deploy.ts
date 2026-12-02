@@ -3,7 +3,8 @@
  * 주소를 주지 않으면 docs/pivot/DEPLOY_URL.txt 한 줄. 값(키·이메일·응답 본문)은 출력하지 않고 통과/실패와 이유 한 줄, 실패면 "고치는 곳".
  *
  * 요청 수(목록대로): health 1 · `/` 1 · 화면 5 · `/pro` 1 · 정적 자료 1 · 막혀야 할 파일 4 · 첫 화면 JS 1~3 = 14~16회.
- * 막혀야 할 파일은 404이거나, 200이라도 앱 첫 화면(index.html)과 같은 글이면 통과(SPA 다시 쓰기가 받은 것 — 파일 내용이 아님, D382).
+ * 막혀야 할 파일은 404면 통과, 200인데 앱 첫 화면(index.html)과 같은 글이면 '주의'(실패 아님 — SPA 다시 쓰기가 받은 것, vercel.json 404 규칙이 배포에 반영되기 전, D382·D392),
+ * 그 밖의 200은 실패. 주소는 `https://` 없이 적어도 받는다(D392).
  * 판정은 순수 함수(`runDeployChecks`, fetch를 넣어 줌) — 시험은 가짜 fetch. report:gate-p0 12번도 이 함수를 부른다.
  */
 import fs from 'node:fs';
@@ -39,6 +40,8 @@ export interface DeployCheck {
   n: number;
   item: string;
   ok: boolean;
+  /** 통과지만 살펴볼 것(D392 — 막혀야 할 파일이 404가 아니라 앱 첫 화면으로 옴) */
+  warn?: boolean;
   reason: string;
   fix?: string;
 }
@@ -86,7 +89,9 @@ export function localServerVersion(root = ROOT): string | null {
 }
 
 export function normalizeBase(raw: string): string | null {
-  const s = raw.trim().split(/\r?\n/)[0]!.trim().replace(/\/+$/, '');
+  let s = raw.trim().split(/\r?\n/)[0]!.trim().replace(/\/+$/, '');
+  // D392: 스킴 없이 적은 호스트 이름(예: x.vercel.app)은 https로 본다
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s)) s = `https://${s}`;
   return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(s) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s) ? s : null;
 }
 
@@ -162,7 +167,8 @@ export async function runDeployChecks(base: string, fetchFn: FetchLike, localVer
     const r = await get(p);
     const spaShell = !!r && r.status === 200 && !!homeHtml && r.body === homeHtml;
     const ok = !!r && (r.status === 404 || spaShell);
-    add(6, `${p} 공개 안 됨`, ok, !r ? '접속 실패' : r.status === 404 ? '404' : spaShell ? '200이지만 앱 첫 화면(파일 아님)' : `HTTP ${r.status} — 파일 내용이 보일 수 있음`, FIX.blocked);
+    add(6, `${p} 공개 안 됨`, ok, !r ? '접속 실패' : r.status === 404 ? '404' : spaShell ? '주의: 200이지만 앱 첫 화면(파일 아님) — 404 규칙이 배포에 반영됐는지' : `HTTP ${r.status} — 파일 내용이 보일 수 있음`, FIX.blocked);
+    if (ok && spaShell) checks[checks.length - 1]!.warn = true;
   }
 
   // 7 첫 화면 JS 비밀 문자열
@@ -187,11 +193,13 @@ export async function runDeployChecks(base: string, fetchFn: FetchLike, localVer
 export function deployReport(base: string, r: { checks: DeployCheck[]; requests: number }): string {
   const lines = [`check:deploy ${base} (GET ${r.requests}회, 쓰기 0회)`];
   for (const c of r.checks) {
-    lines.push(`${c.ok ? '통과' : '실패'} ${c.n} ${c.item} — ${c.reason}`);
+    lines.push(`${c.ok ? (c.warn ? '주의' : '통과') : '실패'} ${c.n} ${c.item} — ${c.reason}`);
     if (!c.ok && c.fix) lines.push(`    고치는 곳: ${c.fix}`);
   }
   const fail = r.checks.filter((c) => !c.ok).length;
-  lines.push(fail ? `check:deploy 실패 ${fail}개 · 통과 ${r.checks.length - fail}개` : `check:deploy 통과(${r.checks.length}개)`);
+  const warn = r.checks.filter((c) => c.ok && c.warn).length;
+  const tail = warn ? ` · 주의 ${warn}개` : '';
+  lines.push(fail ? `check:deploy 실패 ${fail}개 · 통과 ${r.checks.length - fail}개${tail}` : `check:deploy 통과(${r.checks.length}개${tail})`);
   return lines.join('\n');
 }
 

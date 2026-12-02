@@ -57,7 +57,8 @@ describe('P42e vercel.json includeFiles', () => {
     for (const r of rels) expect(r.startsWith('gangnam/buildings/'), r).toBe(false);
   });
   it('기존 설정(rewrites·headers)은 그대로', () => {
-    expect(v.rewrites).toEqual([{ source: '/((?!data/|assets/|api/).*)', destination: '/index.html' }]);
+    // P1(D392): 민감 경로(.env·supabase/·docs/)는 SPA 다시 쓰기에서 빼 파일 없음 → 404
+    expect(v.rewrites).toEqual([{ source: '/((?!data/|assets/|api/|\\.env|supabase/|docs/).*)', destination: '/index.html' }]);
     expect(v.headers).toEqual([
       {
         source: '/(.*)',

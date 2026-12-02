@@ -49,6 +49,11 @@ describe('P51S vercel.json 지역', () => {
       ...v,
       headers: ((v as { headers?: { source: string; headers: { key: string }[] }[] }).headers ?? []).map((h) => ({ ...h, headers: h.headers.filter((x) => x.key !== 'Content-Security-Policy-Report-Only') })),
     }) as V;
-    expect(strip(fixMcp(noCspRo(now)))).toEqual(strip(before));
+    // DS0~DS2 P1 D392: SPA 다시 쓰기 제외 목록에 민감 경로(.env·supabase/·docs/)를 더한 것만 예외
+    const oldRewrite = (v: V): V => ({
+      ...v,
+      rewrites: ((v as { rewrites?: { source: string; destination: string }[] }).rewrites ?? []).map((r) => ({ ...r, source: r.source.replace('|\\.env|supabase/|docs/)', ')') })),
+    }) as V;
+    expect(strip(oldRewrite(fixMcp(noCspRo(now))))).toEqual(strip(before));
   });
 });
