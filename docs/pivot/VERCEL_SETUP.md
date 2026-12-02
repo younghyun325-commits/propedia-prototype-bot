@@ -56,6 +56,10 @@
 
 ## 3. 배포 뒤 점검
 
+- **한 줄로**: 주소를 `docs/pivot/DEPLOY_URL.txt`에 한 줄로 적고 `npm run check:deploy`(또는 `npm run check:deploy -- --url https://<주소>`). GET만 보내고(쓰기 0회) 아래를 모두 본다 —
+  health·묶음 버전 · `/` 헤더(CSP 보고 전용·noindex) · `/list`·`/complex/<표본>`·`/login`·`/me`·`/ops`·`/pro` · 정적 자료 · `.env`·`all.sql`·`USER_TODO.md`가 공개되지 않는지 · 첫 화면 JS에 서버 키 모양이 없는지.
+  실패하면 줄마다 "고치는 곳"(Vercel 환경 변수 이름 / Supabase URL Configuration / 브이월드 도메인)이 나온다. `npm run report:gate-p0` 12번도 같은 점검.
+- 검색 노출: 모든 경로 `X-Robots-Tag: noindex, nofollow` + `/robots.txt` `Disallow: /`(D381 — 옛 `/pro`도 함께 막힘).
 - `https://<주소>/api/health` → `{ "ok": true, "serverEnabled": true, "provider": "fake", "bundleVersion": "<12자리>" }`
   - `serverEnabled: false`면 `SERVER_ENABLED`·Supabase 두 값 확인, `provider: "blocked"`면 `PAYMENT_PROVIDER`·토스 키 확인(`test_`만).
 - `/login` → 카카오·이메일(docs/pivot/FIRST_LOGIN_CHECKLIST.md, 로컬 주소 대신 새 주소).

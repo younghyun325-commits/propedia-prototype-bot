@@ -3265,3 +3265,14 @@ check:dist가 운영 빌드에서 키 이름·`devSession`·`REVIEW_FIXTURE`·�
 
 **내용**: D377 재확인. 사용자가 상세에서 직접 거는 링크(A07)는 그대로 두고, tests/a13d/p1-tel-guard가 대표자명을 읽는 코드·자료가 없고 링크 둘레 문구(제목·정렬·줄·출처·안내)에 점수·순위·추천 표현이 없음을 고정한다.
 **되돌리는 법**: 시험 파일 삭제.
+
+## D381 팀원 테스트 기간 검색 노출 막기 — noindex 헤더 + robots.txt (위임 결정, 2026-12-02)
+
+**내용**: 모든 경로 `X-Robots-Tag: noindex, nofollow`는 P26부터 루트 vercel.json에 있어 그대로 두고, `public/robots.txt`(`User-agent: *` · `Disallow: /`)를 더했다. 옛 투자 지도 `/pro`도 같이 막힌다(같은 배포라서).
+`check:deploy` 2번이 배포 응답 헤더에서 noindex를 확인한다. **되돌리는 법**: robots.txt 삭제(헤더는 P26 결정).
+
+## D382 `check:deploy` — GET만, 막혀야 할 파일은 404 또는 앱 첫 화면 (위임 결정, 2026-12-02)
+
+**내용**: 점검은 읽기만(GET, 쓰기 0회). 목록대로 14~16회(지시의 "12회 이내"보다 많음 — 지시 항목 수가 이미 13개라 줄이면 항목이 빠짐).
+`/.env`·`/.env.local`·`/supabase/apply/all.sql`·`/docs/pivot/USER_TODO.md`는 404이면 통과이고, vercel.json SPA 다시 쓰기(점 없는 경로 구분 없음) 때문에 200이 와도 본문이 `/` 첫 화면과 같으면 통과(파일 내용이 아님).
+다시 쓰기 규칙을 바꿔 404로 만드는 것은 배포를 시험할 수 없어(S6) 하지 않았다. **되돌리는 법**: check-deploy.ts의 6번 판정.

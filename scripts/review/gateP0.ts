@@ -1,13 +1,14 @@
 /**
  * A13-4 `npm run report:gate-p0` — A13 내부 관문(팀원 사용 테스트 H-69 직전) 점검표 → docs/pivot/GATE_A13.md(생성 파일, 손으로 고치지 않음).
  * 항목마다 자동 판정(✅ 통과 · ❌ 실패 · 대기)과 근거 명령. 값(이메일·키·주소)은 쓰지 않고 판정·개수만.
- * 바깥 접속: 1번 GitHub(gh) · 5·6번 Supabase(db:verify) — 표에 적힌 명령 그대로. 12번은 docs/pivot/DEPLOY_URL.txt가 있을 때만 `/api/health` 1회.
+ * 바깥 접속: 1번 GitHub(gh) · 5·6번 Supabase(db:verify) — 표에 적힌 명령 그대로. 12번은 docs/pivot/DEPLOY_URL.txt가 있을 때만 `check:deploy`(GET만, A13d-1).
  * 실행 시각은 쓰지 않는다(같은 상태면 같은 글). 종료 코드는 늘 0(보고 전용).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { baseFromArgs, localServerVersion, runDeployChecks, type FetchLike } from '../check-deploy';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const GATE_FILE = path.join(ROOT, 'docs', 'pivot', 'GATE_A13.md');
@@ -116,16 +117,13 @@ async function main(): Promise<number> {
   // 11
   add(11, '공시가격 공개 규칙(H-67)', vitest(['tests/a13/p1-pubprice-publish.test.ts']).code === 0 ? 'pass' : 'fail', 'vitest tests/a13/p1-pubprice-publish');
   // 12
-  if (fs.existsSync(DEPLOY_URL_FILE)) {
-    const base = fs.readFileSync(DEPLOY_URL_FILE, 'utf8').trim().replace(/\/+$/, '');
-    try {
-      const r = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(10_000) });
-      const h = parseHealth(await r.json().catch(() => null));
-      add(12, 'Vercel 새 프로젝트(/api/health)', h.verdict, 'curl <DEPLOY_URL>/api/health', h.note);
-    } catch {
-      add(12, 'Vercel 새 프로젝트(/api/health)', 'fail', 'curl <DEPLOY_URL>/api/health', '접속 실패');
-    }
-  } else add(12, 'Vercel 새 프로젝트(/api/health)', 'wait', '수동(영현 님) — docs/pivot/DEPLOY_URL.txt에 주소', 'VERCEL_SETUP.md 순서, 배포는 영현 님이 Vercel 화면에서');
+  // A13d-1: 주소가 있으면 check:deploy(읽기만) 전체를 돌려 판정
+  const dep = baseFromArgs([], DEPLOY_URL_FILE);
+  if (dep.base) {
+    const r = await runDeployChecks(dep.base, fetch as unknown as FetchLike, localServerVersion(ROOT));
+    const fails = r.checks.filter((c) => !c.ok);
+    add(12, 'Vercel 새 프로젝트(배포 점검)', fails.length ? 'fail' : 'pass', 'npm run check:deploy', fails.length ? `실패 ${fails.length}개: ${fails.map((c) => c.n).join('·')}번` : `통과 ${r.checks.length}개`);
+  } else add(12, 'Vercel 새 프로젝트(배포 점검)', 'wait', '수동(영현 님) — docs/pivot/DEPLOY_URL.txt에 주소 → npm run check:deploy', 'VERCEL_SETUP.md 순서, 배포는 영현 님이 Vercel 화면에서');
   // 13
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
   const files = ['docs/pivot/TEAM_TEST_GUIDE.md', 'src/server/handlers/feedback.ts', 'supabase/migrations/0003_feedback.sql', 'scripts/seed-demo.ts'];

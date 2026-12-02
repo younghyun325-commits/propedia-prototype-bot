@@ -150,7 +150,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
 
 /** dist에 있으면 안 되는 파일 이름 패턴 */
 export const FORBIDDEN_FILES: { re: RegExp; why: string }[] = [
-  { re: /\.(ya?ml|csv|shp|dbf|shx|prj|cpg|zip|txt)$/i, why: '사람 관리·원자료 파일 형식' },
+  // A13d-1(D381): 루트 robots.txt 하나만 예외(검색 노출 막기)
+  { re: /^(?!robots\.txt$).*\.(ya?ml|csv|shp|dbf|shx|prj|cpg|zip|txt)$/i, why: '사람 관리·원자료 파일 형식' },
   { re: /(^|[\\/])evals([\\/]|$)/, why: 'evals 폴더' },
   { re: /(^|[\\/])data[\\/]dev([\\/]|$)/, why: '개발 데이터 폴더' },
   { re: /(price_backtest|estimate_selection_log|goldset|gosi-review)/i, why: '검수·평가 파일' },
