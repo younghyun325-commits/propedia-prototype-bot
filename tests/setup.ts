@@ -2,6 +2,13 @@
 import '../src/lib/zodJitless';
 import '@testing-library/jest-dom/vitest';
 import { beforeAll } from 'vitest';
+import { setUiForce } from '../src/ui/uiV2';
+
+/**
+ * DS3(D398): 새 디자인 스위치가 켜진 주소(`/`·`/start`·`/import`·`/profile`·`/login`)도 기존 시험은 옛 화면을 본다 — 파일마다 옛 화면으로 고정.
+ * 새 화면 시험(tests/ds3)은 파일 안에서 setUiForce('v2') 또는 null(스위치 값 그대로)로 바꾼다.
+ */
+setUiForce('v1');
 
 /**
  * P18 A: 화면은 React.lazy 묶음이다. 기존 화면 테스트는 동기 렌더를 기대하므로 파일마다 시작 전에 모든 화면을 미리 받는다

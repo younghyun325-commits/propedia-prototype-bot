@@ -1,5 +1,5 @@
 /** DS1 TopNav — Figma Web/Nav. 로고 · 단지 찾기 · 확인 요청 · 이용 방법 · 요금 · 로그인 · 시작하기. 1024px 이상에서만 보인다(CSS). */
-import { TOP_NAV_LINKS, TOP_NAV_LOGIN, TOP_NAV_START, type TopNavKey } from './navItems';
+import { HOME_HREF, TOP_NAV_LINKS, TOP_NAV_LOGIN, TOP_NAV_START, type TopNavKey } from './navItems';
 import Logo from './Logo';
 import './tokens.css';
 import './TopNav.css';
@@ -9,7 +9,7 @@ export default function TopNav({ active }: { active?: TopNavKey }) {
   return (
     <header className="pb-topnav" data-pb="top-nav">
       <nav className="pb-topnav__inner" aria-label="주 메뉴">
-        <a href="/" className="pb-topnav__logo">
+        <a href={HOME_HREF} className="pb-topnav__logo">
           <Logo variant="wordmark" height={28} />
         </a>
         <ul className="pb-topnav__links">

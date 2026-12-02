@@ -11,6 +11,8 @@ import { FORBIDDEN_CONTENT } from '../../scripts/check-dist';
 import { DEV_PATHS } from '../../src/router';
 
 const ROOT = path.resolve(__dirname, '../..');
+/** DS3에서 켠 주소(커밋마다 하나씩 늘어남 — 마지막 DS3-5 뒤 다섯) */
+const DS3_ON: string[] = [];
 const SRC = path.join(ROOT, 'src');
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -33,12 +35,12 @@ function importsOf(file: string): string[] {
   return out;
 }
 
-describe('DS1 화면은 아직 새 부품을 쓰지 않음', () => {
-  it('src/ui·src/copy를 import하는 곳은 src/ui·src/copy·/dev/ui 전시 페이지(와 라우터의 지연 import)뿐', () => {
+describe('DS1 기존 화면은 새 부품을 쓰지 않음(DS3 새 화면은 src/app/v2에만)', () => {
+  it('src/ui·src/copy를 import하는 곳은 src/ui·src/copy·src/app/v2(DS3 새 화면)·/dev/ui 전시 페이지뿐', () => {
     const bad: string[] = [];
     for (const f of walk(SRC)) {
       const r = rel(f);
-      if (r.startsWith('src/ui/') || r.startsWith('src/copy/') || r === 'src/pages/dev/UiGalleryPage.tsx') continue;
+      if (r.startsWith('src/ui/') || r.startsWith('src/copy/') || r.startsWith('src/app/v2/') || r === 'src/pages/dev/UiGalleryPage.tsx') continue;
       for (const i of importsOf(f)) if (i.startsWith('src/ui/') || i.startsWith('src/copy/')) bad.push(`${r} → ${i}`);
     }
     expect(bad).toEqual([]);
@@ -65,11 +67,15 @@ describe('/dev/ui 개발 전용', () => {
 });
 
 describe('DS1-3 ui.v2 스위치', () => {
-  it('기본값 모두 false(D388 — 이번 단계는 어떤 화면도 켜지 않음)', () => {
+  it('DS3에서 켠 화면은 홈·로그인·조건 넣기 넷뿐(나머지는 DS4 전까지 false)', () => {
     const v = FEATURES.uiV2 as Readonly<Record<string, boolean>>;
     expect(Object.keys(v).length).toBeGreaterThan(0);
-    expect(Object.entries(v).filter(([, on]) => on)).toEqual([]);
-    for (const k of Object.keys(v)) expect(isUiV2(k, '', false)).toBe(false);
+    const on = Object.entries(v)
+      .filter(([, x]) => x)
+      .map(([k]) => k)
+      .sort();
+    expect(on).toEqual(DS3_ON);
+    for (const k of Object.keys(v)) expect(isUiV2(k, '', false)).toBe(DS3_ON.includes(k));
   });
   it('개발 모드에서만 ?ui=v2로 그 화면을 켬, 운영 빌드에서는 쿼리 무시', () => {
     expect(isUiV2('/list', '?ui=v2', true)).toBe(true);
