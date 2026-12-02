@@ -80,6 +80,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
     '/dev/status',
     // A11a-2 운영자 통화 결과 입력 개발 화면
     '/dev/ops-call',
+    // DS1-2 새 디자인 부품 전시
+    '/dev/ui',
     // P14 A-2 흐림 개발 키(운영 빌드는 늘 꺼짐)
     'propedia-dev-map-blur',
   ].map((n) => ({ needle: n, why: '/dev 화면 라우트' })),
@@ -94,6 +96,8 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'check-dev-payload', why: 'A09a-2 보낼 값 보기(개발 모드 전용)' },
   // A11a-2 운영자 통화 결과 입력 — A08-4부터 `/ops`(운영자만)가 부품을 쓰므로 부품 줄(call-result-form)은 뺐다. 개발 픽스처는 계속 막는다
   { needle: 'propedia-dev-ops-call-fixture', why: 'A11a-2 /dev/ops-call 개발 픽스처(src/dev/opsCallFixture.ts)' },
+  // DS1-2 새 디자인 부품 전시(src/pages/dev/UiGalleryPage.tsx UI_GALLERY_MARKER)
+  { needle: 'propedia-dev-ui-gallery', why: 'DS1 /dev/ui 부품 전시(개발 전용)' },
   // A12a 리포트 개발 픽스처(`/report/dev-…`는 개발 빌드에서만 그림)
   { needle: 'propedia-dev-report-fixture', why: 'A12a 리포트 개발 픽스처(src/dev/reportFixtures.ts)' },
   { needle: '[가상] 가나부동산', why: 'A12a 리포트 개발 픽스처 사무소 이름' },

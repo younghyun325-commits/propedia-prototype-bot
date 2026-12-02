@@ -21,6 +21,22 @@ export const FEATURES = {
    * 영현이 브이월드에서 도메인을 등록하면 다시 배포하지 않아도 다음 세션부터 켜진다. false면 시험도 하지 않고 늘 '준비 중'.
    */
   wmsLayers: true,
+  /**
+   * uiV2(DS1-3, D388): 새 디자인(src/ui 부품·src/copy/plain 문구)을 화면마다 켠다. 기본 모두 false — 켜면 그 화면 최상위에 data-ui="v2"(src/ui/uiV2.ts).
+   * 개발 모드에서만 주소 쿼리 `?ui=v2`로 그 화면을 켜 볼 수 있다(운영 빌드는 쿼리를 보지 않음). 화면 교체는 DS3부터 한 화면씩.
+   */
+  uiV2: {
+    '/': false,
+    '/start': false,
+    '/import': false,
+    '/profile': false,
+    '/list': false,
+    '/complex': false,
+    '/check/new': false,
+    '/report': false,
+    '/me': false,
+    '/login': false,
+  },
 } as const;
 
 /** buildingFiles가 false일 때 dist에 없어야 하는 폴더(dist 기준 경로) */

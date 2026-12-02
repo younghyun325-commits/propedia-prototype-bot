@@ -1,0 +1,30 @@
+[data-ui='v2'] .pb-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--pb-s4);
+  border: 1.5px solid transparent;
+  border-radius: var(--pb-r-chip);
+  background: #fff;
+  box-shadow: var(--pb-shadow-1);
+  color: var(--pb-ink);
+  font-family: inherit;
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-ui='v2'] .pb-chip--on {
+  border-color: var(--pb-blue);
+  background: var(--pb-ok-bg);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .pb-chip:focus-visible {
+  outline: 3px solid var(--pb-blue);
+  outline-offset: 2px;
+}
+[data-ui='v2'] .pb-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

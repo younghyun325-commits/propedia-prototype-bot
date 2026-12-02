@@ -1,0 +1,23 @@
+[data-ui='v2'] .pb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px var(--pb-s2);
+  border-radius: var(--pb-r-pill);
+  font-size: var(--pb-fs-badge);
+  font-weight: var(--pb-fw-bold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+[data-ui='v2'] .pb-badge--ok {
+  background: var(--pb-ok-bg);
+  color: var(--pb-ok);
+}
+[data-ui='v2'] .pb-badge--unknown {
+  background: var(--pb-unknown-bg);
+  color: var(--pb-unknown-ink);
+}
+[data-ui='v2'] .pb-badge--no {
+  background: var(--pb-no-bg);
+  color: var(--pb-no-ink);
+}

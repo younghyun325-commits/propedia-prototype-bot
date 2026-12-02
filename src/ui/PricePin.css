@@ -1,0 +1,37 @@
+[data-ui='v2'] .pb-pin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+[data-ui='v2'] .pb-pin__label {
+  padding: 5px 10px;
+  border-radius: var(--pb-r-pill);
+  background: #fff;
+  box-shadow: var(--pb-shadow-1);
+  color: var(--pb-ink);
+  font-size: var(--pb-fs-sub);
+  font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+}
+[data-ui='v2'] .pb-pin__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-ink);
+}
+[data-ui='v2'] .pb-pin--on .pb-pin__label {
+  padding: 8px 14px;
+  background: var(--pb-grad);
+  color: #fff;
+  font-size: var(--pb-fs-body-sm);
+  box-shadow: 0 6px 18px rgba(2, 130, 249, 0.35);
+}
+[data-ui='v2'] .pb-pin--on .pb-pin__dot {
+  width: 8px;
+  height: 8px;
+  background: var(--pb-blue);
+  box-shadow: 0 0 0 2px #fff;
+}

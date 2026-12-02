@@ -460,6 +460,8 @@ async function main(): Promise<void> {
   if (devUrlAt >= 0 && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(devUrl)) throw new Error(`--dev-url은 로컬 개발 서버 주소여야 해요(예: http://localhost:5183): ${devUrl}`);
   const external = capture.baseUrl ?? (devUrl || null) ?? (mode === 'p42map' ? (process.env.REVIEW_ORIGIN ?? '').replace(/\/+$/, '') || null : null);
   if (mode === 'p42map' && !external) throw new Error('REVIEW_ONLY=p42map은 REVIEW_ORIGIN(배경 지도가 있는 서버 주소)이 필요해요');
+  // DS1 ds1-ui: /dev/ui는 개발 서버에만 있다
+  if (mode === 'ds1-ui' && !devUrl) throw new Error('REVIEW_ONLY=ds1-ui는 --dev-url http://localhost:5183(npm run dev)이 필요해요');
   const port = external ? 0 : await freePort();
   const origin = external ?? `http://localhost:${port}`;
   const procs: ChildProcess[] = [];
@@ -8274,6 +8276,66 @@ async function main(): Promise<void> {
       writeReport(path.join(ROOT, 'docs', 'review', 'BASEMAP_P59F.md'), md, mode);
       tally.add('BASEMAP_P59F.md', rows.length, bad.length);
       for (const r of rows) console.log(`[P59F] ${r.file} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'}`);
+    }
+
+    // DS1-2 ds1-ui: 개발 서버(--dev-url)의 /dev/ui 부품 전시를 1440·402로 — 준비 표시·가로 넘침·전시 상자 12종·로고 그림 → docs/review/UI_DS1.md · docs/screens/ds1/
+    // 전체 실행('all')에는 들어가지 않는다(/dev 화면은 화면 검사 빌드에 없음)
+    if (mode === 'ds1-ui') {
+      type Row = { width: number; problems: string[]; info: string };
+      const rows: Row[] = [];
+      const BOXES = ['Logo', 'Button', 'GlassCard', 'Chip', 'StatusBadge', 'MoreRow', 'Segmented', 'ComplexCard', 'PricePin', 'BottomSheet', 'TopNav', 'MobileTabBar'];
+      for (const [w, h, mobile] of [
+        [1440, 900, false],
+        [402, 874, true],
+      ] as const)
+        await step(`DS1 /dev/ui ${w}`, async () => {
+          await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+          await settleTab();
+          await s('Page.navigate', { url: `${origin}/dev/ui` });
+          const t0 = Date.now();
+          while (!(await evalJs<boolean>(`!!document.querySelector('[data-testid="ui-gallery"]')`)) && Date.now() - t0 < 30_000) await sleep(200);
+          await sleep(800);
+          const m = await evalJs<{ ready: boolean; iw: number; sw: number; boxes: string[]; imgs: number; broken: number; nav: boolean; tab: boolean; out: string[] }>(`(() => {
+            const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
+            const boxes = [...document.querySelectorAll('[data-testid^="ui-box-"]')].map((e) => e.getAttribute('data-testid').slice(7));
+            const imgs = [...document.querySelectorAll('[data-ui="v2"] img')];
+            const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none'; };
+            const out = [];
+            for (const e of document.querySelectorAll('[data-ui="v2"] *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > iw + 1) out.push((e.className || e.tagName) + ' ' + Math.round(r.right - iw) + 'px'); }
+            return { ready: !!document.querySelector('[data-testid="ui-gallery"]'), iw, sw, boxes, imgs: imgs.length, broken: imgs.filter((i) => !i.complete || i.naturalWidth === 0).length, nav: vis('.pb-topnav'), tab: vis('.pb-tabbar'), out: out.slice(0, 3) };
+          })()`);
+          const problems: string[] = [];
+          if (!m.ready) problems.push('준비 표시 없음([data-testid="ui-gallery"])');
+          if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
+          if (m.out.length) problems.push(`화면 밖 요소 ${m.out.join(', ')}`);
+          for (const b of BOXES) if (!m.boxes.some((x) => x === b || x.startsWith(`${b} `))) problems.push(`전시 상자 없음: ${b}`);
+          if (m.broken) problems.push(`로고 그림 못 불러옴 ${m.broken}/${m.imgs}`);
+          if (m.nav !== !mobile) problems.push(`TopNav ${m.nav ? '보임' : '숨김'}(${mobile ? '모바일은 숨김' : '데스크톱은 보임'}이어야)`);
+          if (m.tab !== mobile) problems.push(`MobileTabBar ${m.tab ? '보임' : '숨김'}(${mobile ? '모바일은 보임' : '데스크톱은 숨김'}이어야)`);
+          const shot = shotPathFor(ROOT, `ds1/ui-gallery-${w}.png`, capture);
+          if (shot) {
+            const lm = (await s('Page.getLayoutMetrics', {})) as { cssContentSize?: { height: number }; contentSize: { height: number } };
+            const full = Math.min(12_000, Math.ceil((lm.cssContentSize ?? lm.contentSize).height));
+            const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: full, scale: 1 } })) as { data: string };
+            fs.mkdirSync(path.dirname(shot), { recursive: true });
+            fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+          }
+          rows.push({ width: w, problems, info: `문서 폭 ${m.sw}/${m.iw}px · 전시 상자 ${m.boxes.length}개 · 로고 그림 ${m.imgs - m.broken}/${m.imgs}` });
+        });
+      const dsBad = rows.filter((x) => x.problems.length);
+      tally.add('UI_DS1.md', rows.length, dsBad.length, dsBad.map((x) => `${x.width} ${x.problems.join(', ')}`));
+      const md = [
+        '# 새 디자인 부품 전시(DS1)',
+        '',
+        '`npm run dev` 뒤 `REVIEW_ONLY=ds1-ui npm run review:screens -- --dev-url http://localhost:5183`. 캡처 docs/screens/ds1/(전체 높이).',
+        '',
+        '| 폭 | 결과 | 잰 값 |',
+        '|---|---|---|',
+        ...rows.map((x) => `| ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'UI_DS1.md'), md, mode);
+      for (const r of rows) console.log(`[DS1] /dev/ui ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

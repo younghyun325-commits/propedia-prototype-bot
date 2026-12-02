@@ -1,0 +1,27 @@
+[data-ui='v2'] .pb-glass {
+  display: block;
+  background: var(--pb-glass-bg);
+  -webkit-backdrop-filter: blur(var(--pb-glass-blur));
+  backdrop-filter: blur(var(--pb-glass-blur));
+  border: 1px solid var(--pb-glass-border);
+  box-shadow: var(--pb-shadow-2);
+  color: var(--pb-ink);
+}
+[data-ui='v2'] .pb-glass--r-card {
+  border-radius: var(--pb-r-card);
+}
+[data-ui='v2'] .pb-glass--r-small {
+  border-radius: var(--pb-r-card-sm);
+}
+[data-ui='v2'] .pb-glass--pad-none {
+  padding: 0;
+}
+[data-ui='v2'] .pb-glass--pad-sm {
+  padding: var(--pb-s3);
+}
+[data-ui='v2'] .pb-glass--pad-md {
+  padding: var(--pb-s5);
+}
+[data-ui='v2'] .pb-glass--pad-lg {
+  padding: var(--pb-s8);
+}

@@ -1,0 +1,59 @@
+[data-ui='v2'] .pb-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pb-s2);
+  min-width: 44px;
+  padding: 0 var(--pb-s6);
+  border: 0;
+  border-radius: var(--pb-r-pill);
+  font-family: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: var(--pb-fw-bold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+[data-ui='v2'] .pb-button--md {
+  height: 52px;
+}
+[data-ui='v2'] .pb-button--sm {
+  height: 44px;
+  padding: 0 var(--pb-s4);
+  font-size: calc(15px * var(--font-scale, 1));
+}
+[data-ui='v2'] .pb-button--full {
+  display: flex;
+  width: 100%;
+}
+[data-ui='v2'] .pb-button--primary {
+  background: var(--pb-grad);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(2, 130, 249, 0.28);
+}
+[data-ui='v2'] .pb-button--glass {
+  background: var(--pb-glass-bg);
+  -webkit-backdrop-filter: blur(var(--pb-glass-blur));
+  backdrop-filter: blur(var(--pb-glass-blur));
+  border: 1px solid var(--pb-glass-border);
+  color: var(--pb-blue-ink);
+  box-shadow: var(--pb-shadow-1);
+}
+[data-ui='v2'] .pb-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+[data-ui='v2'] .pb-button:focus-visible {
+  outline: 3px solid var(--pb-blue);
+  outline-offset: 2px;
+}
+[data-ui='v2'] .pb-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui='v2'] .pb-button {
+    transition: none;
+  }
+}

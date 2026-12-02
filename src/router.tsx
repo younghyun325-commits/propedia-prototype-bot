@@ -41,6 +41,8 @@ export const DEV_PATHS = [
   '/dev/preset',
   '/dev/status',
   '/dev/ops-call',
+  // DS1-2 새 디자인 부품 전시
+  '/dev/ui',
 ] as const;
 
 /**
@@ -98,6 +100,11 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       {
         path: '/dev/ops-call',
         lazy: () => import('./pages/dev/OpsCallDevPage').then((m) => ({ Component: m.default })),
+      },
+      // DS1-2 새 디자인 부품 12개 전시(화면은 아직 쓰지 않음)
+      {
+        path: '/dev/ui',
+        lazy: () => import('./pages/dev/UiGalleryPage').then((m) => ({ Component: m.default })),
       },
     ]
   : [];
