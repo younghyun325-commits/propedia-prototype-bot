@@ -3502,3 +3502,36 @@ db:verify가 '없음'으로 셌다. 0001·0002 표는 Supabase 기본 권한으�
 `supabase/migrations/0005_service_role_grants.sql` = 앱 표 13개와 public 시퀀스에 service_role 권한을 명시(역할이 없는 로컬 시험 DB는 건너뜀, 공개 키 권한은 그대로), all.sql 다시 묶음.
 db:verify는 42501이면 "권한 없음(표는 있음)" 한 줄을 더 출력한다. 영현 님이 all.sql을 다시 Run해야 반영된다.
 **되돌리는 법**: 0005 파일 지우고 db:bundle(이미 준 권한은 `revoke … from service_role`).
+
+## D415 서버 API 12개를 함수 하나 `api/gateway.ts`로 (HF1, 위임 결정, 2026-12-02)
+
+**까닭**: Vercel Production이 `91252a1`부터 모두 Error(마지막 성공 `9dbb875`). `api/` 함수가 9dbb875 7개 → f7cd0110(A10-2) 14개 → HEAD 19개로 Hobby 한도 12개를 넘었다.
+같은 커밋을 `VERCEL=1`·`.env.local` 없이 로컬 빌드하면 통과 — 코드 빌드가 아니라 함수 배포 단계에서 막힌 것.
+**내용**: 얇은 파일 12개(me·health·check/create·ops/brokers·ops/call-result·ops/refund·pay/confirm·pay/create-order·feedback·ops/feedback·invite/redeem·test-event)를
+내용 그대로(import 경로 `./_lib` → `../_lib`만) `api/_routes/<경로-이름>.ts`로 옮기고, 표 한 곳 `api/_routes/index.ts`(`{ path, methods, handler }`)를 함수 하나 `api/gateway.ts`가 나눠 부른다.
+vercel.json rewrite 한 줄(SPA 규칙 **뒤** — SPA 규칙이 이미 `api/`를 빼서 겹치지 않고, `rewrites[0]` = SPA를 가정한 기존 시험이 그대로): `/api/:r(…12개…)` → `/api/gateway?__r=:r`.
+함수 19 → 8(옛 7: mcp·wms·parcel-at·map-config·connect 3 + gateway). 앱·스크립트가 부르는 주소·요청·응답·상태·헤더는 같다(tests/hf1/api-behavior.test.ts — 옮기기 전에 커밋한 시험이 옮긴 뒤 게이트웨이로 같은 결과).
+파일 이름은 지시대로 gateway(이미 쓰는 이름과 겹치지 않음). serverBundle은 처리 파일들이 import하지만 ES 모듈은 한 번만 실행되어 콜드 스타트에서 한 번만 읽힌다.
+**되돌리는 법**: 커밋 `refactor(hf1)`을 되돌림(되돌리면 함수 19개라 Hobby에서 다시 배포 실패 — Pro 전환과 함께만).
+
+## D416 게이트웨이 경로 읽기: pathname 먼저, 그다음 `__r` (HF1, 위임 결정, 2026-12-02)
+
+**내용**: Vercel rewrite 뒤 함수가 받는 `req.url`이 원래 경로(`/api/me`)인지 바뀐 경로(`/api/gateway?__r=me`)인지 확인할 문서가 없어 둘 다 받는다.
+rewrite destination에 `__r=:r`를 붙이고, 게이트웨이는 ① pathname이 표에 있으면 그것 ② 아니면 `__r`. 끝 `/` 하나는 무시, 대소문자 구분, 표에 없으면 404 `{ error: 'not_found' }`.
+처리 함수에는 요청을 바꾸지 않고 넘긴다(처리 함수들은 URL·쿼리를 읽지 않음 — `__r`가 남아도 결과 같음). 두 방식 모두 시험(tests/hf1).
+**되돌리는 법**: resolveGatewayRoute의 `__r` 줄과 destination 쿼리를 지움(배포에서 pathname이 원래 경로로 오는 것을 확인한 뒤).
+
+## D417 함수 수 검사 상한 10(Hobby 한도 12 − 여유 2) (HF1, 위임 결정, 2026-12-02)
+
+**내용**: `npm run check:functions`(scripts/check-function-count.ts)가 api/ 아래 함수 파일(경로 어느 칸도 `_`·`.`로 시작하지 않는 .ts·.js·.mjs, .d.ts 제외)을 세고 10개를 넘으면 실패:
+"Vercel Hobby는 서버 함수 12개까지입니다. 새 API는 api/_routes에 추가하고 api/gateway.ts 표에 한 줄만 넣으세요." `prebuild` 맨 앞(기존 9단계 순서 그대로)과 `check:deploy`(네트워크 없는 로컬 줄 — GET 횟수 규칙 밖).
+**10으로 잡은 까닭**: 12에 딱 맞추면 다음 함수 하나가 다시 배포를 막는다. 2개 여유는 게이트웨이에 넣을 수 없는 함수(다른 지역·includeFiles·긴 시간 제한이 필요한 것 — wms·parcel-at·mcp처럼)를 위한 자리이고,
+그런 함수를 더할 때만 이 상한을 함께 보고 고친다.
+**되돌리는 법**: prebuild 첫 단계와 check-deploy의 줄을 지움.
+
+## D418 게이트웨이 405·예외 처리 (HF1, 위임 결정, 2026-12-02)
+
+**내용**: 게이트웨이는 모든 HTTP 메서드 이름(GET·POST·PUT·PATCH·DELETE·HEAD·OPTIONS)을 내보내 405를 스스로 정한다: 표의 메서드가 아니면 405 `{ error: 'METHOD_NOT_ALLOWED' }`(처리 함수들의 405 본문과 같은 모양) + `Allow` 헤더.
+옛 파일은 메서드 하나만 내보내 틀린 메서드는 Vercel 기본 405(Allow 없음)였다 — 상태는 같고 본문·Allow만 더 분명해진다. HEAD는 옛 파일처럼 405(GET만 내보냈으므로, health 포함).
+처리 함수가 던지면 500 `{ error: 'SERVER_ERROR' }`(handleServerRoute의 오류 모양과 같음). 응답·로그에 스택·메시지·값을 넣지 않고 로그는 `gateway route=<경로> status=500` 한 줄.
+**되돌리는 법**: gateway.ts의 GET·POST 말고 다른 내보내기를 지움(Vercel 기본 405로 돌아감).

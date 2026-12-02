@@ -5,6 +5,8 @@
 - **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
 - **포트(D270, `api/_lib/ports.ts`)**: 개발 5183 · 미리보기 4183 · 화면 검사 4200~4209. 아래 원본 기록의 4180·5173 포트는 이 저장소에 쓰지 않는다.
 - **배포·push·원격 추가 금지**(H-63 전, `npm run deploy:guard`). 6-1·P42h의 배포·push 규칙과 원본 운영 주소는 원본 기록이다.
+- **새 서버 API는 `api/_routes/`에 파일을 만들고 `api/_routes/index.ts` 라우트 표(api/gateway.ts가 읽음)와 `vercel.json` 게이트웨이 rewrite에 한 줄 추가. `api/` 최상위·하위 폴더에 새 함수 파일 금지**
+  (Vercel Hobby 함수 12개 한도, 지금 8개 — `npm run check:functions`가 prebuild 맨 앞에서 10개 넘으면 실패, HF1 D415~D418).
 - **화면 검사 규칙(A02 0-6)** — 빠른 모드 `npm run review:screens:quick`(`--changed --widths 390,1280`, `--routes`로 주소 지정, 파일 → 주소 표 docs/pivot/screens-map.md = scripts/review/quickRoutes.ts), 전체 `review:screens:full`(= `review:screens`). verify·pre-commit 훅에는 넣지 않는다.
 
   | 시점 | 돌리는 것 |
@@ -2743,3 +2745,8 @@ P1 2726b6ba: D387~D393(계획서 정할 것 4가지 · check:deploy 16회 · ver
 check:deploy(propedia-prototype-bot.vercel.app) 실패 1·통과 14 — 배포 빌드가 옛 `9dbb875`라 `/api/health`·`/api/me` 404(USER_TODO 7번 다시 배포).
 DS0 c27d316d: Figma MCP로 시안 33장(docs/design/figma-v1, 6.6MB)·로고 원본 3장 + WebP·파비콘(public/brand — index.html에는 아직 안 검, D394). DS1 d6cd524e·6a2e454a: 토큰(`[data-ui='v2']`만, 배지 13px D395)·부품 12개·`/dev/ui`·`FEATURES.uiV2`(모두 false)·화면 검사 `ds1-ui`(1440·402 통과).
 DS2 ea199809: 사전 15줄 + 금지어 5·plain.ts 틀·copy:plain·copy:budget(verify 18단계, D396). 끝: 테스트 5,154+1, verify 270.1초, `/` 내용 = A13d 끝(size:compare −19바이트), MCP 그대로.
+
+**2026-12-02 · HF1(Vercel 함수 19 → 8)** — Vercel Production이 91252a1부터 Error(마지막 성공 9dbb875) — `api/` 함수가 f7cd0110(A10-2)부터 14개, d6c35c2a 19개로 Hobby 한도 12개 초과(로컬 `VERCEL=1` 빌드는 통과).
+DS4가 같은 작업 트리에서 진행 중이라 별도 worktree(브랜치 hf1)에서 만들고 main을 앞으로만 옮김. P1 e08cdbab: 옛 파일 12개 동작 고정 시험(맞는 메서드·서버 없음 503/health 200, 틀린 메서드 405, 로그인 없음 401).
+e65ffcf9: 얇은 파일 12개 → `api/_routes/`(내용 그대로), 표 `api/_routes/index.ts`, 함수 하나 `api/gateway.ts`(pathname → `__r`, 404·405 Allow·500), vercel.json rewrite 한 줄(SPA 규칙 뒤),
+smoke:server 10단계(게이트웨이 경유). efd4ab0e: `check:functions`(10개 초과 실패) prebuild 맨 앞·check:deploy. 결정 D415~D418. 테스트 5,384(+1 건너뜀, HF1 새 시험 73개), `/` 102.7KB 그대로(src 변화 0), MCP·서버 묶음 그대로.
