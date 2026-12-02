@@ -131,6 +131,7 @@
     "build:gosi-plain": "tsx scripts/build-gosi-plain.ts",
     "build:buildings": "tsx scripts/buildings/build.ts",
     "report:data": "tsx scripts/review/report-data.ts",
+    "report:gate-p0": "tsx scripts/review/gateP0.ts",
     "report:rules": "tsx scripts/review/rules-report.ts",
     "review:expected": "tsx scripts/review/expected.ts",
     "review:expected:check": "tsx scripts/review/expected.ts --check",

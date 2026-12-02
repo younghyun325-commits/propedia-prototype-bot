@@ -9,14 +9,14 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { demoSeedPlan } from '../src/features/review/fixtures';
 import { CONSENT_TEXTS, consentTextHash } from '../src/engine/check/consentHash';
 // @ts-expect-error — .mjs
 import { parseEnv, supabaseOrigin } from './env-check.mjs';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argOf = (argv: string[], k: string) => {
   const i = argv.indexOf(k);
   return i >= 0 ? (argv[i + 1] ?? null) : null;
