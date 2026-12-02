@@ -1,6 +1,7 @@
 /** DS2-1 문구 사전(src/copy/plain.ts): 금지어 없음, 전문 용어는 `more` 아래에서만, 자리별 글 양 한도(copy:budget과 같은 숫자). */
 import { describe, expect, it } from 'vitest';
-import { plain } from '../../src/copy/plain';
+// DS3(D412): 화면 묶음별 문구 파일까지 모은 것으로 본다
+import { plainAll as plain } from '../../src/copy/plainAll';
 import { BANNED_WORDS, GLOSSARY } from '../../src/copy/glossary';
 import { COPY_BUDGET } from '../../src/copy/check';
 import { countChars } from '../../src/ui/tokens';

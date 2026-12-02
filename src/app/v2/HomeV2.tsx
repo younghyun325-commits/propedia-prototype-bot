@@ -6,7 +6,7 @@
  */
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import pricing from '../../data/pay/pricing.json';
-import { plain } from '../../copy/plain';
+import { plainHome } from '../../copy/plainHome';
 import { useIntakeView } from '../../lib/intakeStore';
 import ComplexCard from '../../ui/ComplexCard';
 import GlassCard from '../../ui/GlassCard';
@@ -18,7 +18,7 @@ import { homeRedirectTarget } from './homeGate';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
 import { Emoji, LinkButton, TwoLineTitle } from './parts';
 
-const H = plain.home;
+const H = plainHome;
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** "1곳 ○,○○○원" — 금액은 pricing.json */
 export const homePriceText = (): string => `${H.priceUnit} ${won(pricing.unit_price_per_item)}`;

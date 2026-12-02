@@ -10,12 +10,12 @@ import { buildRoutes } from '../../src/router';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
 import { setUiForce } from '../../src/ui/uiV2';
-import { plain } from '../../src/copy/plain';
+import { plainImport } from '../../src/copy/plainImport';
 import { currentIntakeView, nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
 import { mcpUrl } from '../../src/lib/mcpUrl';
 
-const I = plain.import;
+const I = plainImport;
 const BLOCK = ['아래가 답이에요.', '```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'homes: none', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
 
 let fetchSpy: ReturnType<typeof vi.fn>;

@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { plain } from '../../copy/plain';
+import { plainLogin } from '../../copy/plainLogin';
 import { looksLikeEmail, safeNext } from '../../features/auth/authModel';
 import { classifyOtpError, RESEND_COOLDOWN_S, type OtpErrorKind } from '../../features/auth/authErrors';
 import { useSession } from '../../features/auth/useSession';
@@ -14,7 +14,7 @@ import GlassCard from '../../ui/GlassCard';
 import Logo from '../../ui/Logo';
 import { TwoLineTitle } from './parts';
 
-const L = plain.login;
+const L = plainLogin;
 const callbackUrl = (next: string) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
 /** 다시 받기 대기 — 메모리에만(새로 고침하면 풀림). 남은 초를 1초마다 다시 셈(옛 화면과 같은 규칙) */

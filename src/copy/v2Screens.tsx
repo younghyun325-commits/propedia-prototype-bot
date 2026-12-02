@@ -11,7 +11,7 @@ import { LoginV2Body } from '../app/v2/LoginV2';
 import { QuestionsV2View } from '../app/v2/QuestionsV2';
 import { ImportV2View } from '../app/v2/ImportV2';
 import { ProfileV2View } from '../app/v2/ProfileV2';
-import { plain } from './plain';
+import { plainLogin } from './plainLogin';
 
 const noop = () => {};
 
@@ -29,7 +29,7 @@ export const V2_SCREENS: readonly V2Screen[] = [
   {
     id: 'login-error',
     route: '/login',
-    render: (vp) => <div data-ui="v2"><LoginV2Body status="none" busy={false} left={42} msg={{ kind: 'err', text: plain.login.otpError.RATE_LIMIT, code: 'RATE_LIMIT' }} email="" onEmail={noop} onKakao={noop} onSend={noop} viewport={vp} /></div>,
+    render: (vp) => <div data-ui="v2"><LoginV2Body status="none" busy={false} left={42} msg={{ kind: 'err', text: plainLogin.otpError.RATE_LIMIT, code: 'RATE_LIMIT' }} email="" onEmail={noop} onKakao={noop} onSend={noop} viewport={vp} /></div>,
   },
   // 가져오기: 붙여 넣기 · 바로 연결 · 결과(모바일은 결과 화면, 데스크톱은 두 열)
   { id: 'import-paste', route: '/import', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} /></div> },

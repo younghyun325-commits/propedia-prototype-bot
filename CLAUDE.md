@@ -18,8 +18,9 @@
 - **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
   사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
 - **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
-- **새 디자인(DS0~, 진행 [docs/design/PROGRESS.md](docs/design/PROGRESS.md))**: 새 화면은 `src/ui` 부품과 `src/copy/plain.ts` 문구만 쓴다(사전 src/copy/glossary.ts — 전문 용어는 열린 더보기 안에서만). **새 UI 라이브러리를 넣지 않는다.**
-  화면마다 `FEATURES.uiV2[route]`(src/config/features.ts, 기본 false — 개발 모드만 `?ui=v2`)로 켜고 최상위에 `data-ui="v2"`(토큰·부품 스타일은 그 범위만), 켜면 src/copy/v2Screens.tsx에 등록.
+- **새 디자인(DS0~, 진행 [docs/design/PROGRESS.md](docs/design/PROGRESS.md))**: 새 화면은 `src/ui` 부품과 `src/copy/plain*.ts` 문구만 쓴다(공용·질문·직접 고르기 = plain.ts, 홈·로그인·가져오기 = plainHome·plainLogin·plainImport.ts — 화면 묶음별, 모음 plainAll.ts는 시험용 · D412). 사전 src/copy/glossary.ts — 전문 용어는 열린 더보기 안에서만. **새 UI 라이브러리를 넣지 않는다.**
+  화면마다 스위치 `src/config/uiV2Flags.ts`(= FEATURES.uiV2, DS3에서 `/`·`/login`·`/start`·`/import`·`/profile` 켬 — 개발 모드 `?ui=v1`·`?ui=v2`, 시험은 tests/setup이 옛 화면 고정·tests/ds3가 `setUiForce`, D398)로 켜고 최상위에 `data-ui="v2"`, 켜면 src/copy/v2Screens.tsx에 등록.
+  새 화면 코드는 `src/app/v2/`(엔트리에는 갈림 uiRoute + 입구 V2Pages 하나 — 화면은 V2Pages 안에서 다시 지연, 첫 화면 102.8KB 상한, D399·D412). 화면 검사 `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile`(build:review 뒤, 장면 표 scripts/review/ds3Scenes.ts).
   더보기(MoreRow)는 개조식 3줄·줄마다 25자(공백 제외), 글 양은 `copy:budget`·쉬운 말은 `copy:plain`(verify 마지막 두 단계, D396). 부품 전시 `/dev/ui`(개발 전용, 화면 검사 `REVIEW_ONLY=ds1-ui … --dev-url http://localhost:5183`). 시안 그림 docs/design/figma-v1/.
 
 ## 0. 제품 (A01부터)

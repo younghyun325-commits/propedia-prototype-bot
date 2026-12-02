@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import promptText from '../../../data-src/import-prompt.md?raw';
 import { plain } from '../../copy/plain';
+import { plainImport } from '../../copy/plainImport';
 import { parseAiAnswer } from '../../domain/aiAnswer';
 import { confirmIntake, importIntoProfile, useIntakeView } from '../../lib/intakeStore';
 import { mcpUrl } from '../../lib/mcpUrl';
@@ -27,7 +28,7 @@ import { STEPS, STEP_FIELD, editStepHref } from './steps';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
 import { valuePlainText } from './v2Values';
 
-const I = plain.import;
+const I = plainImport;
 type Tab = 'paste' | 'connect';
 export const tabOfHash = (hash: string): Tab => (hash === '#connect' ? 'connect' : 'paste');
 /** '추측' = 사용자가 말하지 않았는데 추론 규칙(INF-01~05)이 채운 값(출처 derived — 옛 화면 배지 '추론'과 같은 값) */

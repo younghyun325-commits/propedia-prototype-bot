@@ -11,11 +11,11 @@ import { buildRoutes } from '../../src/router';
 import { __setSupabaseForTest } from '../../src/lib/supabase/client';
 import { preloadAllScreens } from '../../src/lazyScreens';
 import { setUiForce } from '../../src/ui/uiV2';
-import { plain } from '../../src/copy/plain';
+import { plainLogin } from '../../src/copy/plainLogin';
 import { RESEND_COOLDOWN_S } from '../../src/features/auth/authErrors';
 
 const ROOT = path.resolve(__dirname, '../..');
-const L = plain.login;
+const L = plainLogin;
 
 beforeEach(() => setUiForce(null));
 afterEach(() => {

@@ -14,13 +14,13 @@ import { clearAllState } from '../../src/dev/presets';
 import { nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
 import { setUiForce } from '../../src/ui/uiV2';
-import { plain } from '../../src/copy/plain';
+import { plainHome } from '../../src/copy/plainHome';
 import pricing from '../../src/data/pay/pricing.json';
 import { HomeV2View, HOME_WAYS, homePriceText } from '../../src/app/v2/HomeV2';
 import { hasConfirmedNonMoney, homeRedirectTarget } from '../../src/app/v2/homeGate';
 
 const ROOT = path.resolve(__dirname, '../..');
-const H = plain.home;
+const H = plainHome;
 
 function openAt(entry: string) {
   const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });

@@ -1,11 +1,12 @@
 /**
- * DS2-1 새 디자인 화면 문구 한 곳 — `plain.<화면>.<자리>`. 새 화면(DS3~, ui.v2)은 문구를 여기서만 가져온다(기존 화면 문구는 옮기지 않음).
- * 값은 문자열 또는 개조식 배열. 규칙(tests/copy/plain-dictionary가 확인):
+ * DS2-1 새 디자인 화면 문구 한 곳 — `plain.<화면>.<자리>`. 새 화면(DS3~, ui.v2)은 문구를 여기(와 화면 묶음별 문구 파일)에서만 가져온다(기존 화면 문구는 옮기지 않음).
+ * DS3(D412): 홈·로그인·가져오기 문구는 화면 묶음마다 따로 받게 src/copy/plainHome·plainLogin·plainImport.ts로 나눴다(셸·다른 화면이 그 글을 받지 않게).
+ * 이 파일은 공용(common)·질문(start)·직접 고르기(profile)·상세(detail)·전시 예시(devSample). 모든 문구 모음은 src/copy/plainAll.ts(사전 검사가 봄).
+ * 값은 문자열 또는 개조식 배열. 규칙(tests/copy/plain-dictionary가 plainAll로 확인):
  * - 금지어(점수·순위·추천·도보·걸어서) 없음, 전문 용어(src/copy/glossary.ts)는 `more` 아래 개조식에서만
  * - 버튼 10자(공백 포함) · 제목 20자 · 설명 35자 · 카드 줄 22자 · 더보기 3줄·25자(공백 제외) — copy:budget과 같은 한도
  * - 규제 범위·기간·숫자는 쓰지 않는다(regulations.yaml이 맡음). 가격 숫자는 data-src/pricing.yaml(pricing.json)에서만.
  * - 두 줄 제목은 `title: [첫 줄, 둘째 줄]` + `titleHi`(파랑으로 칠할 말, 둘 중 한 줄 안) — 두 줄 합쳐 20자 이하(tests/ds3).
- * DS3: home · login · start(질문 7개) · import(AI 대화·바로 연결) · profile(직접 고르기).
  */
 export const plain = {
   common: {
@@ -18,76 +19,6 @@ export const plain = {
     back: '뒤로',
     priceUnknown: '가격 확인 불가 ?',
     unknown: '확인 불가',
-  },
-  home: {
-    badge: '강남구 아파트 · 오피스텔',
-    title: ['조건만 말하면', '강남 아파트를 찾아드려요'],
-    titleHi: '조건만 말하면',
-    desc: '맞는 단지를 모아 보여주고, 궁금한 건 대신 물어봐 드려요',
-    heroPrimary: '질문에 답하고 시작',
-    heroGlass: 'AI 대화 가져오기',
-    waysLabel: '시작하는 방법',
-    ways: {
-      start: { title: '질문에 답하기', line: '3분이면 끝나요', badge: '가장 쉬워요' },
-      import: { title: 'AI 대화 가져오기', line: '붙여 넣기만 하면 돼요' },
-      profile: { title: '직접 고르기', line: '바로 골라요' },
-    },
-    exampleBadge: '예시',
-    example: { name: '예시 단지', price: '매매 17억~19억', match: '예산 안', pins: ['17억', '21억', '9억'] },
-    mobileMore: {
-      title: '어떻게 도와주나요?',
-      bullets: ['조건을 넣으면 맞는 단지를 모아요', '근처 사무소에 대신 물어봐요', '답이 없으면 그 단지 요금은 환불'],
-    },
-    howTitle: '이렇게 도와드려요',
-    /** 번호 카드 4개(순서 = 키 순서) */
-    how: {
-      s1: { title: '조건 넣기', line: '예산·평수·자주 가는 곳' },
-      s2: { title: '맞는 단지 보기', line: '지도에서 한눈에' },
-      s3: { title: '대신 물어보기', line: '근처 사무소에 전화로' },
-      s4: { title: '결과 받기', line: '살 수 있는 집·부르는 가격' },
-    },
-    promiseTitle: '이것만은 지켜요',
-    // 시안 문장 "점수·순위 없이…"는 금지어라 같은 뜻으로 바꿈(D400)
-    promises: {
-      p1: { mark: 'ok', line: '줄 세우지 않고, 내 조건과 맞는지만 보여줘요' },
-      p2: { mark: 'unknown', line: "모르는 건 '확인 불가'로 솔직하게 표시해요" },
-      p3: { mark: 'ok', line: '거리는 직선거리로 적고, 자료 출처를 밝혀요' },
-    },
-    priceTitle: '확인 요청 요금',
-    /** 금액은 pricing.json — 화면이 "1곳 4,900원"으로 만든다 */
-    priceUnit: '1곳',
-    priceMax: '최대 5곳 · 답이 없으면 환불',
-    faqTitle: '자주 묻는 질문',
-    /** 더보기 4개(기본 모두 닫힘, 순서 = 키 순서) */
-    faq: {
-      // 시안 질문 "추천해 주는 서비스인가요?"는 금지어라 바꿈(D400)
-      f1: { q: '골라 주는 서비스인가요?', a: ['아니요, 조건과 맞는지만 보여줘요', '고르는 건 직접 하세요'] },
-      f2: { q: '대신 물어본다는 게 뭔가요?', a: ['근처 중개사무소에 전화로 물어요', '들은 내용을 정리해 드려요'] },
-      f3: { q: '내 정보는 어디까지 전달되나요?', a: ['고른 정보만 말해요', '이름·연락처는 고르지 않으면 안 말해요'] },
-      f4: { q: '답을 못 받으면요?', a: ['그 단지 요금은 돌려드려요'] },
-    },
-    footer: { terms: '이용약관', privacy: '개인정보처리방침', sources: '자료 출처' },
-  },
-  login: {
-    title: ['조건만 말하면', '강남 아파트를 찾아드려요'],
-    titleHi: '조건만 말하면',
-    kakao: '카카오로 시작하기',
-    emailMore: '카카오 계정이 없으면',
-    emailLabel: '이메일',
-    emailButton: '이메일로 링크 받기',
-    emailResendSec: '초 뒤 다시',
-    browse: '로그인 없이 둘러보기',
-    notReady: '지금은 로그인할 수 없어요. 서버 연결을 준비하고 있어요.',
-    tester: '지금은 초대된 테스터만 확인 요청을 보낼 수 있어요.',
-    emailSent: '메일함을 확인해 주세요. 링크는 이 브라우저에서 열어 주세요.',
-    emailInvalid: '이메일 주소를 다시 확인해 주세요.',
-    oauthFailed: '카카오 로그인을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.',
-    /** P00 분류 코드별(문구는 기존 authErrors와 같은 뜻) */
-    otpError: {
-      RATE_LIMIT: '메일을 너무 자주 요청했어요. 약 1시간 뒤에 다시 해 주세요.',
-      NOT_INVITED: '초대된 테스터 이메일이 아니에요. 운영자에게 등록을 요청해 주세요.',
-      OTHER: '링크를 보내지 못했어요. 잠시 뒤 다시 해 주세요.',
-    },
   },
   start: {
     backQuestion: '뒤로 가기',
@@ -128,53 +59,6 @@ export const plain = {
       commute: { title: '걸리는 시간은 어떻게 재나요?', bullets: ['걸리는 시간은 자료를 준비 중이에요', '지금은 고른 곳만 기억해요', '나중에 바꿀 수 있어요'] },
       household: { title: '가족은 왜 묻나요?', bullets: ['아이가 있으면 학교를 함께 봐요', '방 수를 고를 때도 써요', '모르면 건너뛰어도 돼요'] },
       moveIn: { title: '날짜를 정하지 않았어요', bullets: ['상관없어요를 골라도 돼요', '나중에 바꿀 수 있어요'] },
-    },
-  },
-  import: {
-    title: ['AI와 나눈 대화로', '조건을 채워요'],
-    titleHi: 'AI와 나눈 대화',
-    tabPaste: '붙여 넣기',
-    tabConnect: '바로 연결',
-    tabsLabel: '가져오는 방법',
-    pasteLabel: 'AI와 나눈 대화',
-    pasteHint: '이름·연락처는 지우고 읽어요',
-    pasteButton: '붙여 넣기',
-    read: '조건 뽑아내기',
-    copyAsk: '질문 복사',
-    copied: '복사됨 ✓',
-    askMore: {
-      title: 'AI에게 먼저 물어볼 질문이 있어요',
-      bullets: ['질문 복사를 눌러 AI에 붙여 넣어요', 'AI 답을 그대로 위 칸에 붙여요', '이 화면은 AI를 부르지 않아요'],
-    },
-    localNote: '붙여 넣은 글은 저장하지 않고 이 기기에서만 읽어요',
-    understoodTitle: '이렇게 이해했어요',
-    found: '찾음',
-    notFound: '못 찾음',
-    guess: '추측',
-    fixHint: '틀린 곳은 눌러서 고칠 수 있어요',
-    pickMissing: '못 찾은 것 고르기',
-    goList: '맞아요, 단지 보기',
-    edit: '고치기',
-    again: '다시 붙여 넣기',
-    readCount: '개를 찾았어요',
-    noValues: '찾은 조건이 없어요. 다른 대화를 붙여 보세요.',
-    /** 읽기 실패 까닭(domain/aiAnswer AiAnswerFail과 같은 키) */
-    fail: {
-      empty: '대화를 붙여 넣어 주세요.',
-      too_long: '글이 너무 길어요. 조건이 든 부분만 붙여 주세요.',
-      not_found: '조건을 찾지 못했어요. 질문 복사로 AI에게 먼저 물어봐 주세요.',
-      bad_json: '조건을 찾지 못했어요. 질문 복사로 AI에게 먼저 물어봐 주세요.',
-      bad_link: '링크를 읽지 못했어요. 링크를 통째로 다시 붙여 주세요.',
-      bad_profile: '조건 모양이 달라 읽지 못했어요. AI 답을 통째로 붙여 주세요.',
-    },
-    steps: ['연결 주소 복사', 'AI 앱 설정 › 커넥터에 붙여 넣기', '"강남 아파트 찾아줘"라고 말하기'],
-    urlLabel: '연결 주소',
-    copy: '복사',
-    copyFailed: '복사하지 못했어요. 주소를 길게 눌러 복사해 주세요.',
-    received: '받은 조건 보기',
-    connectMore: {
-      title: '어떤 정보가 오가나요?',
-      bullets: ['조건만 주고받아요', '이름·연락처는 보내지 않아요', '연결은 언제든 끊을 수 있어요'],
     },
   },
   profile: {
