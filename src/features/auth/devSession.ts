@@ -4,7 +4,7 @@
  * 화면 컴포넌트는 고치지 않는다. 자료는 src/features/review/fixtures(가짜 이메일·전화·금액). 네트워크로 나가지 않는다.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { demoState, REVIEW_BROKERS, REVIEW_PROVIDER_KEY, REVIEW_USERS, type FixtureState, type ReviewRole } from '../review/fixtures';
+import { demoState, REVIEW_BROKERS, REVIEW_FIXTURE_SET_KEY, REVIEW_PAY_SLOW_KEY, REVIEW_PROVIDER_KEY, REVIEW_REQUEST_IDS, REVIEW_USERS, type FixtureState, type ReviewRole } from '../review/fixtures';
 
 type Row = Record<string, unknown>;
 type Filter = { op: 'eq' | 'in'; col: string; val: unknown };
@@ -95,14 +95,26 @@ export async function fakeApi(state: FixtureState, role: ReviewRole, path: strin
       return jsonRes(200, { ok: true, serverEnabled: true, provider, bundleVersion: 'review', build: 'local' });
     case '/api/me':
       return jsonRes(200, { isTester: u.isTester, isOperator: u.isOperator });
-    case '/api/check/create':
+    case '/api/check/create': {
+      // DS7: 만든 요청을 가짜 자료에 더함(그다음 결제 화면이 같은 id로 주문을 만들 수 있게) — 단지 id만, 값은 되돌려주지 않음
+      const p = (b.payload ?? {}) as { cx_ids?: unknown; area_band?: Record<string, string | null> };
+      const ids = Array.isArray(p.cx_ids) ? p.cx_ids.filter((x): x is string => typeof x === 'string').slice(0, 5) : [];
+      if (!state.check_requests.some((r) => r.id === 'rv-req-new')) {
+        state.check_requests.unshift({ id: 'rv-req-new', user_id: u.id, status: 'submitted', created_at: new Date().toISOString(), payload: p as never, is_test: true });
+        ids.forEach((cx, i) =>
+          state.check_items.push({ id: `rv-req-new-i${i + 1}`, request_id: 'rv-req-new', complex_id: cx, area_band: p.area_band?.[cx] ?? null, status: 'queued', level: null, result: null, updated_at: new Date().toISOString() }),
+        );
+      }
       return jsonRes(201, { id: 'rv-req-new', status: 'submitted' });
+    }
     case '/api/pay/create-order': {
       const r = state.check_requests.find((x) => x.id === b.request_id);
       if (!r) return jsonRes(404, { error: 'NOT_FOUND' });
       return jsonRes(201, { orderId: `pb_${'0'.repeat(32)}`, amount: 4900, provider, orderName: '확인 요청(테스트)' });
     }
     case '/api/pay/confirm': {
+      // DS7 화면 검사: 결제 진행 중 화면을 잡으려고 답을 늦춤(localStorage propedia-review-pay-slow = '1' — 검사 전용)
+      if (readFlag(REVIEW_PAY_SLOW_KEY)) return new Promise<Response>(() => {});
       const r = state.check_requests.find((x) => state.orders.every((o) => o.request_id !== x.id) && x.status === 'submitted');
       if (r) r.status = 'paid';
       return jsonRes(200, { ok: true, status: 'paid' });
@@ -134,6 +146,28 @@ export async function fakeApi(state: FixtureState, role: ReviewRole, path: strin
   return jsonRes(404, { error: 'NOT_FOUND' });
 }
 
+const readFlag = (k: string): string | null => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+
+/** DS7 화면 검사: 요청 0건('empty') · 2건('two' — 접수 + 결과) 고르기(없으면 4건 그대로) */
+export function pickFixtureSet(st: FixtureState, set: string | null): FixtureState {
+  if (set === 'empty') return { check_requests: [], check_items: [], orders: [] };
+  if (set === 'two') {
+    const keep = new Set([REVIEW_REQUEST_IDS.submitted, REVIEW_REQUEST_IDS.done]);
+    return {
+      check_requests: st.check_requests.filter((r) => keep.has(r.id as never)),
+      check_items: st.check_items.filter((i) => keep.has(i.request_id as never)),
+      orders: st.orders.filter((o) => keep.has(o.request_id as never)),
+    };
+  }
+  return st;
+}
+
 function readProvider(): string {
   try {
     const v = localStorage.getItem(REVIEW_PROVIDER_KEY);
@@ -146,7 +180,7 @@ function readProvider(): string {
 /** 가짜 클라이언트 + `/api/*` fetch 바꿔 끼우기(세션당 한 번) */
 export async function startDevSession(role: ReviewRole): Promise<SupabaseClient> {
   const user = REVIEW_USERS[role];
-  const state = await demoState(REVIEW_USERS.tester.id, new Date());
+  const state = pickFixtureSet(await demoState(REVIEW_USERS.tester.id, new Date()), readFlag(REVIEW_FIXTURE_SET_KEY));
   const realFetch = globalThis.fetch.bind(globalThis);
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;

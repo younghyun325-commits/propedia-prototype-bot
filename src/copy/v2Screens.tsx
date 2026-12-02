@@ -18,6 +18,13 @@ import ListDetail from '../app/v2/list/ListDetail';
 import CartSheetV2 from '../app/v2/list/CartSheetV2';
 import { resolveDetail } from '../app/v2/list/detailModel';
 import { WatchV2View } from '../app/v2/watch/WatchV2';
+import { CheckNewV2View } from '../app/v2/req/CheckNewV2';
+import { PayV2View } from '../app/v2/req/PayV2';
+import { MeV2View } from '../app/v2/req/MeV2';
+import { RequestV2View } from '../app/v2/req/RequestV2';
+import { ReportV2View } from '../app/v2/req/ReportV2';
+import { ME_FIXTURE, REPORT_FIXTURE, REQ_FIXTURE, REQ_ITEMS } from '../app/v2/req/reqFixture';
+import { plainCheck } from './plainCheck';
 
 /** DS4 리스트 화면(가상 자료 — 지도 없이 목록·카드만) */
 const listView = (vp: Viewport, o: Partial<ListV2ViewProps> = {}) => (
@@ -86,4 +93,20 @@ export const V2_SCREENS: readonly V2Screen[] = [
   // DS6-3 찜: 빈 · 2곳(+ 자료에서 사라진 1곳)
   { id: 'watch-empty', route: '/watch', render: () => <div data-ui="v2"><WatchV2View favorites={[]} rows={FIXTURE_ROWS} items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} today={FIXTURE_TODAY} judged /></div> },
   { id: 'watch-2', route: '/watch', render: () => <div data-ui="v2"><WatchV2View favorites={FIXTURE_FAVORITES} rows={FIXTURE_ROWS} items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} today={FIXTURE_TODAY} judged /></div> },
+  // DS7 확인 요청 3단계 · 빈 · 결제 4상태 · 내 결과 빈·2건 · 요청 상세 접수·결과 · 보고서 · 볼 수 없는 요청
+  ...([1, 2, 3] as const).map((step) => ({ id: `req-step-${step}`, route: '/check/new', render: () => <div data-ui="v2"><CheckNewV2View {...REQ_FIXTURE} step={step} /></div> })),
+  { id: 'req-empty', route: '/check/new', render: () => <div data-ui="v2"><CheckNewV2View {...REQ_FIXTURE} cx={[]} /></div> },
+  ...(['ready', 'busy', 'done', 'fail'] as const).map((state) => ({
+    id: `pay-${state}`,
+    route: '/pay/',
+    render: () => <div data-ui="v2"><PayV2View state={state} amount={4900} count={null} reason={state === 'fail' ? plainCheck.pay.reason.PAY_PROCESS_CANCELED! : null} requestId="rv-req" toss={false} onPay={noop} onRetry={noop} /></div>,
+  })),
+  { id: 'me-empty', route: '/me', render: () => <div data-ui="v2"><MeV2View session="signed_in" via="kakao" rows={[]} tester operator={false} onLogout={noop} /></div> },
+  { id: 'me-2', route: '/me', render: () => <div data-ui="v2"><MeV2View session="signed_in" via="kakao" rows={ME_FIXTURE} tester operator={false} onLogout={noop} /></div> },
+  ...(['submitted', 'done'] as const).map((status) => ({
+    id: `me-request-${status}`,
+    route: '/me/requests/',
+    render: () => <div data-ui="v2"><RequestV2View id="rv-req" status={status} created_at="2026-12-02T05:00:00.000Z" asked={['listing_exists', 'asking_price']} items={REQ_ITEMS(status)} /></div>,
+  })),
+  { id: 'report', route: '/report/', render: () => <div data-ui="v2"><ReportV2View request={REPORT_FIXTURE} /></div> },
 ];

@@ -4,19 +4,20 @@
  */
 import { useLocation } from 'react-router-dom';
 import { APP_V2_SCREENS, type PreloadableComponent } from '../../lazyScreens';
+import { UI_V2_FLAGS } from '../../config/uiV2Flags';
 import { isUiV2 } from '../../ui/uiV2';
 
 /**
- * 새 디자인이 있는 주소(첫 화면 묶음에는 주소 목록 글자 하나만 — 셸 모양 표는 V2Pages 묶음 V2_CHROME, DS4 D415).
- * 셸 모양: full = 위 메뉴·아래 탭 · flow = 조건 넣는 흐름(아래 탭 없이 ‹ 뒤로) · bare = 메뉴 없이 · map = 지도 화면(DS4 `/list`)
+ * 새 디자인이 있는 주소 = 스위치 표의 키(첫 화면 묶음에 주소 글자를 한 번만 — DS7 D434). 끝이 '/'인 키는 그 아래 주소 모두.
+ * 셸 모양 표는 V2Pages 묶음 V2_CHROME(DS4 D415). full = 위 메뉴·아래 탭 · flow = 흐름(아래 탭 없이 ‹ 뒤로) · bare = 메뉴 없이 · map = 지도 화면
  */
-export const V2_ROUTE_LIST = '/ /start /import /profile /list /login /watch'.split(' ') as readonly V2Route[];
-export type V2Route = '/' | '/start' | '/import' | '/profile' | '/login' | '/list' | '/watch';
+export type V2Route = keyof typeof UI_V2_FLAGS;
+export const V2_ROUTE_LIST = Object.keys(UI_V2_FLAGS) as V2Route[];
 export type V2Chrome = 'full' | 'flow' | 'bare' | 'map';
 
 export function v2RouteOf(pathname: string): V2Route | null {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return V2_ROUTE_LIST.includes(p as V2Route) ? (p as V2Route) : null;
+  return V2_ROUTE_LIST.find((r) => (r.length > 1 && r.endsWith('/') ? p.startsWith(r) : p === r)) ?? null;
 }
 
 /** 지금 주소가 새 디자인으로 그려지는지(셸·화면 공용) */

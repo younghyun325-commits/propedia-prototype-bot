@@ -160,6 +160,16 @@
   font-size: var(--pb-fs-sub);
   text-align: center;
 }
+[data-ui='v2'] .v2d-bar__req {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 var(--pb-s1);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+  text-decoration: none;
+}
 [data-ui='v2'] .v2d-bar__btns {
   display: flex;
   gap: var(--pb-s2);

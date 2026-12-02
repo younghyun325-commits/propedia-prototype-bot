@@ -104,7 +104,7 @@ export const APP_SCREEN_COMPONENTS = {
   import: lazyWithPreload(() => import('./app/intake/ImportPage')),
   profile: lazyWithPreload(() => import('./app/intake/ProfilePage')),
   list: lazyWithPreload(() => import('./app/listup/ListPage')),
-  complex: lazyWithPreload(() => import('./app/complex/ComplexPage')),
+  complex: lazyWithPreload(() => import('./app/v2/ComplexGate')),
   checkNew: lazyWithPreload(() => import('./app/check/CheckNewPage')),
   reportList: lazyWithPreload(() => import('./app/report/ReportListPage')),
   report: lazyWithPreload(() => import('./app/report/ReportPage')),
@@ -135,6 +135,8 @@ export const APP_V2_SCREENS = {
 
 /** A02-2 새 셸 상단 '내 조건' 칩 안쪽(store를 읽음 — `/` 첫 화면 묶음 밖) */
 export const HomeConditionChipLazy = lazyWithPreload(() => import('./app/shell/ConditionChip'));
+/** DS7(D436) 옛 셸 껍데기(면책·하단 탭 — 옛 화면에서만) */
+export const HomeShellV1Lazy = lazyWithPreload(() => import('./app/shell/HomeShellV1'));
 
 /** 다음 화면 미리 받기(버튼이 보이거나 마우스를 올릴 때). 실패해도 화면은 나중에 다시 받는다 */
 export function prefetchScreen(id: ScreenId | undefined): void {
@@ -159,5 +161,6 @@ export function preloadAllScreens(): Promise<unknown[]> {
     APP_V2_SCREENS.homeV1.load(),
     APP_V2_SCREENS.pages.load().then((m) => (m as { preloadV2Pages: () => Promise<unknown> }).preloadV2Pages()),
     HomeConditionChipLazy.load(),
+    HomeShellV1Lazy.load(),
   ]);
 }

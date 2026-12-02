@@ -5,6 +5,7 @@
  * 숫자: 가격은 리스트 카드와 같은 글(새 가격 값 없음 — H-67), 거리는 직선거리, 규칙 숫자 없음(허가 규칙이 확인 전이면 '확인 전' 배지).
  */
 import { useEffect, useId, useRef, type PointerEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
 import type { IntakeFields } from '../../../domain/intakeStored';
@@ -187,6 +188,12 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           <p className="v2d-bar__why" data-copy="card-line" id={`${cmpId}-full`}>
             {D.cartFullWhy}
           </p>
+        )}
+        {checked && (
+          // DS7-1: 담은 상태면 요청 화면으로 가는 보조 링크
+          <Link to="/check/new" className="v2d-bar__req" data-copy="card-line" data-testid="v2d-request">
+            {D.cart.request} →
+          </Link>
         )}
         <div className="v2d-bar__btns">
           <Button variant="primary" size="md" full onClick={onCart} disabled={addBlocked} aria-describedby={addBlocked ? `${cmpId}-full` : undefined} aria-pressed={checked} data-testid="v2d-cart">

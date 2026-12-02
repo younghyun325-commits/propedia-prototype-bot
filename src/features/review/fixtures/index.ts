@@ -17,6 +17,10 @@ export const REVIEW_FIXTURE = 'REVIEW_FIXTURE';
 export const REVIEW_SESSION_KEY = 'propedia-review-session';
 /** 가짜 결제 공급자 이름(localStorage, 없으면 fake) — A13-3 `/api/health`의 provider */
 export const REVIEW_PROVIDER_KEY = 'propedia-review-provider';
+/** DS7 화면 검사: 요청 0건·2건 고르기(localStorage, 없으면 4건) */
+export const REVIEW_FIXTURE_SET_KEY = 'propedia-review-fixture';
+/** DS7 화면 검사: 가짜 결제 확인 답을 늦춰 진행 중 화면을 잡음(localStorage '1') */
+export const REVIEW_PAY_SLOW_KEY = 'propedia-review-pay-slow';
 
 export type ReviewRole = 'tester' | 'operator';
 

@@ -8,11 +8,25 @@ import { useNavigate } from 'react-router-dom';
 import RecoveryNotice from '../../components/RecoveryNotice';
 import { lazyWithPreload, type PreloadableComponent } from '../../lazyScreens';
 import V2Shell from '../../ui/V2Shell';
-import { HOME_HREF } from '../../ui/navItems';
+import { HOME_HREF, type TabKey } from '../../ui/navItems';
 import type { V2Chrome, V2Route } from './uiRoute';
 
 /** 주소별 셸 모양(첫 화면 묶음 밖 — DS4 D415) */
-export const V2_CHROME: Record<V2Route, V2Chrome> = { '/': 'full', '/start': 'flow', '/import': 'flow', '/profile': 'flow', '/login': 'bare', '/list': 'map', '/watch': 'full' };
+export const V2_CHROME: Record<V2Route, V2Chrome> = {
+  '/': 'full',
+  '/start': 'flow',
+  '/import': 'flow',
+  '/profile': 'flow',
+  '/login': 'bare',
+  '/list': 'map',
+  '/watch': 'full',
+  // DS7: 요청 만들기·결제는 흐름(아래 탭 없이 ‹ 뒤로), 내 결과·요청 상세·보고서는 아래 탭
+  '/check/new': 'flow',
+  '/pay/': 'flow',
+  '/me': 'full',
+  '/me/requests/': 'full',
+  '/report/': 'full',
+};
 
 /** 주소별 화면 — 모두 주소를 열 때 받는다(이 묶음은 셸만: 로그인 화면이 홈·저장소 코드를 끌고 오지 않게, D412) */
 const PAGES: Record<V2Route, PreloadableComponent> = {
@@ -23,7 +37,15 @@ const PAGES: Record<V2Route, PreloadableComponent> = {
   '/login': lazyWithPreload(() => import('./LoginV2')),
   '/list': lazyWithPreload(() => import('./list/ListV2')),
   '/watch': lazyWithPreload(() => import('./watch/WatchV2')),
+  '/check/new': lazyWithPreload(() => import('./req/CheckNewV2')),
+  '/pay/': lazyWithPreload(() => import('./req/PayV2')),
+  '/me': lazyWithPreload(() => import('./req/MeV2')),
+  '/me/requests/': lazyWithPreload(() => import('./req/RequestV2')),
+  '/report/': lazyWithPreload(() => import('./req/ReportV2').then((m) => ({ default: m.ReportRouteV2 }))),
 };
+
+/** 아래 탭에서 켤 칸(DS7: 내 결과 = 내 정보, 요청 상세·보고서 = 확인 결과) */
+const TAB_OF: Partial<Record<V2Route, TabKey>> = { '/': 'home', '/list': 'find', '/watch': 'saved', '/me': 'me', '/me/requests/': 'result', '/report/': 'result' };
 
 /** 시험·미리 받기: 새 화면 묶음을 모두 받아 둔다(받은 화면은 Suspense 없이 바로 그림) */
 export function preloadV2Pages(): Promise<unknown> {
@@ -42,8 +64,8 @@ export default function V2Page({ route }: { route: V2Route }) {
     <V2Shell
       chrome={V2_CHROME[route]}
       onBack={back}
-      tabActive={route === '/' ? 'home' : route === '/list' ? 'find' : route === '/watch' ? 'saved' : undefined}
-      navActive={route === '/login' ? 'login' : route === '/start' ? 'start' : route === '/list' ? 'find' : undefined}
+      tabActive={TAB_OF[route]}
+      navActive={route === '/login' ? 'login' : route === '/start' ? 'start' : route === '/list' ? 'find' : route === '/check/new' ? 'check' : undefined}
     >
       <RecoveryNotice />
       <Suspense fallback={<div style={{ minHeight: 96 }} aria-busy="true" data-testid="v2-loading" />}>

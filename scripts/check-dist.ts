@@ -443,7 +443,8 @@ export const SCREEN_BUDGETS = {
   list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts', 'src/app/listup/ExcludedTab.tsx', 'src/app/listup/RelaxPanel.tsx', 'src/app/listup/CartSheet.tsx'] },
   // A07-1 B-6: 자기 몫 80 · 전체 160. A07-2(D316): 합친 크기(설명 12.7 + 아래쪽 섹션 26.2 + 차트 22.1 + 미니 지도·MapLibre 302.2 + 전체 145.0 = 508.2KB) + 15% ≈ 585KB
   complex: {
-    page: 'src/app/complex/ComplexPage.tsx',
+    // DS7(D435): 옛 상세는 넘기기 입구(ComplexGate)가 정적으로 품는다 — 같은 묶음을 잰다
+    page: 'src/app/v2/ComplexGate.tsx',
     own: 80,
     total: 160,
     withLazy: 585 as number | null,
@@ -544,7 +545,7 @@ export function listExplainSize(dir: string, chunks: ChunkInfo[]): number | null
  * DS6(D426) 새 디자인 덩어리 크기: `lazy` 묶음들이 `base` 화면 묶음 위에 더 받는 gzip(첫 화면·base가 이미 받은 묶음 제외 — listExplainSize와 같은 방식).
  * base가 null이면 첫 화면 제외 전체.
  */
-export function extraOver(dir: string, chunks: ChunkInfo[], base: string | null, lazy: readonly string[]): number | null {
+export function extraOver(dir: string, chunks: ChunkInfo[], base: string | readonly string[] | null, lazy: readonly string[]): number | null {
   const byFile = new Map(chunks.map((c) => [c.file, c]));
   const entry = new Set(entryChunks(chunks).map((c) => c.file));
   const closure = (start: string) => {
@@ -560,8 +561,9 @@ export function extraOver(dir: string, chunks: ChunkInfo[], base: string | null,
   };
   const find = (p: string) => chunks.find((c) => c.facade?.endsWith(p));
   const have = new Set<string>();
-  if (base) {
-    const b = find(base);
+  // DS7: 기준 묶음 여러 개(새 셸 V2Pages + 먼저 지나오는 화면) — 하나라도 못 찾으면 null
+  for (const one of base === null ? [] : typeof base === 'string' ? [base] : base) {
+    const b = find(one);
     if (!b) return null;
     for (const f of closure(b.file)) have.add(f);
   }
@@ -579,6 +581,8 @@ export function extraOver(dir: string, chunks: ChunkInfo[], base: string | null,
   return total;
 }
 
+/** 새 셸 묶음(새 디자인 화면이면 늘 받음) */
+const V2P = 'src/app/v2/V2Pages.tsx';
 /** DS6(D426) 새 디자인 덩어리 상한(KB) — 첫 측정 + 여유, 상한을 올려서 통과시키지 않는다 */
 export const V2_EXTRA_BUDGETS = [
   // `/list` 새 화면 전체(MapLibre 지연 묶음 제외 — ListMap은 정적 import가 아님) — 기존 `/list` 상한 60KB 그대로
@@ -587,6 +591,12 @@ export const V2_EXTRA_BUDGETS = [
   { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 15, ownOnly: false },
   // `/watch` 화면만의 몫(리스트와 같이 쓰는 엔진·자료 묶음 제외)
   { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 8, ownOnly: false },
+  // DS7(D438) 기준 = 새 셸 묶음(V2Pages — 새 화면이면 늘 받음) + 그 앞에 지나오는 화면. 첫 측정 9.9 · 19.0 · 4.9 · 10.7 · 3.6KB
+  { name: "'/check/new' 요청 만들기(첫 그림 — 셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/CheckNewV2.tsx'], kb: 15, ownOnly: false },
+  { name: "'/check/new' 요청 엔진 지연 묶음(대본·사무소 자료 — 그린 뒤 받음)", base: [V2P, 'src/app/v2/list/ListV2.tsx', 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/reqEngine.ts'], kb: 25, ownOnly: false },
+  { name: "'/pay/*' 결제 화면(요청 화면과 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/PayV2.tsx'], kb: 8, ownOnly: false },
+  { name: "'/me' + 요청 상세(셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/MeV2.tsx', 'src/app/v2/req/RequestV2.tsx'], kb: 12, ownOnly: false },
+  { name: "'/report/:id' 보고서(요청 상세와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/RequestV2.tsx'], lazy: ['src/app/v2/req/ReportV2.tsx'], kb: 10, ownOnly: false },
 ] as const;
 
 /** A06-0 A-4 `/profile`(ProfilePage) 화면 묶음 전체 gzip — 첫 화면 묶음 제외(listOwnSize total과 같은 방식) */
