@@ -1,6 +1,6 @@
 # 새 리스트 `/list` — 지도 + 목록(DS4)
 
-`npm run build:review` 뒤 `REVIEW_ONLY=ds4-list npm run review:screens`. 장면 표 scripts/review/ds3Scenes.ts, 폭 402·1440(402는 모바일 흉내). 캡처 docs/screens/ds3/(전체 높이).
+`npm run build:review` 뒤 `REVIEW_ONLY=ds4-list npm run review:screens`. 장면 표 scripts/review/ds3Scenes.ts, 폭 402·1440(900 미만은 모바일 흉내). 캡처 docs/screens/ds4/(전체 높이).
 
 | 장면 | 폭 | 결과 | 잰 값 |
 |---|---|---|---|

@@ -454,6 +454,7 @@ async function main(): Promise<void> {
   const tally = new CheckTally();
   // P63-1 결정 J: CSP(보고만) 위반 줄(실행 전체에서 모음)
   const cspViolations: string[] = [];
+  const consoleErrors: string[] = [];
   const runStart = Date.now();
   // P42 p42map: 배경 지도 키가 있는 서버(내가 띄운 npm run dev — 개발 전용 /api/map-config, 빌드·키 관리는 그대로)를 REVIEW_ORIGIN으로 받는다
   // A11a-2 `--dev-url <주소>`: 내가 띄운 개발 서버(npm run dev — /dev/* 화면은 개발 빌드에만 있음)를 찍는다. 보고서·캡처 위치는 보통 실행과 같다
@@ -534,6 +535,15 @@ async function main(): Promise<void> {
       if (method === 'Log.entryAdded') {
         const t = String((params.entry as { text?: string } | undefined)?.text ?? '');
         if (/Content Security Policy/i.test(t)) cspViolations.push(t.slice(0, 300));
+        return;
+      }
+      // DS6: 페이지 콘솔 오류(console.error·잡히지 않은 예외) — 장면별 늘어난 수를 DS 절이 본다
+      if (method === 'Runtime.exceptionThrown') {
+        consoleErrors.push(String((params.exceptionDetails as { text?: string } | undefined)?.text ?? 'exception').slice(0, 200));
+        return;
+      }
+      if (method === 'Runtime.consoleAPICalled') {
+        if (params.type === 'error') consoleErrors.push(String(((params.args as { value?: unknown; description?: string }[] | undefined) ?? [])[0]?.value ?? 'console.error').slice(0, 200));
         return;
       }
       if (method !== 'Fetch.requestPaused') return;
@@ -7508,7 +7518,8 @@ async function main(): Promise<void> {
         { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"]' },
-        { path: '/watch', name: 'watch', shot: false, ready: '[data-testid="page-title"]' },
+        // DS6: `/watch`도 새 디자인(찜)이 켜지면 새 화면 준비 표시로
+        { path: '/watch', name: 'watch', shot: false, ready: '[data-testid="page-title"], [data-testid="watch-v2"]' },
         { path: PRO_HOME, name: 'pro', shot: true, ready: '[data-testid="map"][data-map-ready="1"]' },
       ];
       const WIDTHS: [number, number, boolean][] = [
@@ -8363,13 +8374,29 @@ async function main(): Promise<void> {
       const rows: Row[] = [];
       const { BROWSER_ANNOTATE_JS, checkCopy } = await import('../../src/copy/check');
       const { JSDOM } = await import('jsdom');
+      const secWidths: readonly number[] = 'widths' in sec && sec.widths ? sec.widths : DS3_WIDTHS;
+      const secTouch = 'touch' in sec ? sec.touch : undefined;
+      const masterForScenes = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-master.json'), 'utf8')) as Parameters<typeof cartItemsFor>[1];
       for (const sc of sec.scenes)
-        for (const w of DS3_WIDTHS)
+        for (const w of secWidths)
           await step(`DS3 ${sc.name} ${w}`, async () => {
             const mobile = w < 900;
             await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 874 : 900, deviceScaleFactor: 1, mobile });
             await settleTab();
-            const stored = sc.preset ? intakePersistedJson(sc.preset) : null;
+            // DS6: 담은 단지·찜(단지 마스터에서 이름·평형) — 앱 저장 함수로 같은 저장 글에
+            const extra: Parameters<typeof intakePersistedJson>[1] = {};
+            if (sc.cart || sc.favorites) {
+              const m = masterForScenes();
+              if (sc.cart) extra.checkCart = cartItemsFor(sc.cart, m);
+              if (sc.favorites)
+                extra.favorites = sc.favorites.map((u, i) => {
+                  const r = (m.complexes as unknown as { cx_id: string; url_id: string; bjd_code: string }[]).find((x) => x.url_id === u)!;
+                  const kind = r.cx_id.startsWith('OF-') ? ('officetel' as const) : ('complex' as const);
+                  return { key: `${kind}:${r.cx_id}`, kind, id: r.cx_id, bjd_code: r.bjd_code, added_at: '2026-12-01T00:00:00.000Z', order: i };
+                });
+            }
+            const errsBefore = consoleErrors.length;
+            const stored = sc.preset ? intakePersistedJson(sc.preset, extra) : null;
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
                 (stored ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` : '') +
@@ -8397,6 +8424,13 @@ async function main(): Promise<void> {
             })()`);
             if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
             if (m.broken) problems.push(`그림 못 불러옴 ${m.broken}/${m.imgs}`);
+            // DS6: 누름 칸 44px(보이는 것만) · 이 장면 콘솔 오류
+            if (secTouch) {
+              const small = await evalJs<string[]>(`(() => [...document.querySelectorAll(${JSON.stringify(secTouch)})].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5); }).map((e) => (e.getAttribute('data-testid') || e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)).slice(0, 6))()`);
+              if (small.length) problems.push(`누름 칸 44px 미만: ${small.join(' · ')}`);
+            }
+            const newErrs = consoleErrors.slice(errsBefore);
+            if (secTouch && newErrs.length) problems.push(`콘솔 오류 ${newErrs.length}건(${newErrs[0]})`);
             let copyInfo = '글 검사 안 함';
             if (!sc.noCopy) {
               await evalJs(BROWSER_ANNOTATE_JS);
@@ -8422,7 +8456,8 @@ async function main(): Promise<void> {
       const md = [
         `# ${sec.title}`,
         '',
-        `\`npm run build:review\` 뒤 \`REVIEW_ONLY=${dsMode} npm run review:screens\`. 장면 표 scripts/review/ds3Scenes.ts, 폭 ${DS3_WIDTHS.join('·')}(402는 모바일 흉내). 캡처 docs/screens/ds3/(전체 높이).`,
+        `\`npm run build:review\` 뒤 \`REVIEW_ONLY=${dsMode} npm run review:screens\`. 장면 표 scripts/review/ds3Scenes.ts, 폭 ${secWidths.join('·')}(900 미만은 모바일 흉내). 캡처 docs/screens/${sec.dir ?? 'ds3'}/(전체 높이).` +
+          (secTouch ? ' 누름 칸 44px · 콘솔 오류 0도 본다.' : ''),
         '',
         '| 장면 | 폭 | 결과 | 잰 값 |',
         '|---|---|---|---|',

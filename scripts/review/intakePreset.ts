@@ -8,6 +8,7 @@ import { INTAKE_PRESETS } from '../../src/dev/presets';
 import { ANALYSIS_STORE_VERSION, useAnalysisStore } from '../../src/store/analysis';
 import type { IntakeField, IntakeFields, IntakeProfile } from '../../src/domain/intakeStored';
 import type { CheckCartItem } from '../../src/domain/checkCart';
+import type { Favorite } from '../../src/store/favorites';
 
 /**
  * A09a-2 `--cart a,b;c,d,e,f,g` → 담은 단지 묶음 목록(`;`로 나눈 묶음마다 한 번씩 검사, 묶음 안은 단지 url_id, 최대 5곳). 없으면 null.
@@ -58,11 +59,23 @@ export function intakePresetProfile(id: string): { profile: IntakeProfile; secti
 }
 
 /** localStorage에 넣을 저장 글(앱 store의 partialize로 만든 값 + 지금 저장 버전) */
-export function intakePersistedJson(id: string, extra: { checkCart?: CheckCartItem[] } = {}): string {
+export function intakePersistedJson(id: string, extra: { checkCart?: CheckCartItem[]; favorites?: Favorite[] } = {}): string {
   const { profile, sections } = intakePresetProfile(id);
   const st = useAnalysisStore.getState();
-  // A09a-2 `--cart`: 확인 담기 상태(담은 단지)도 같은 저장 글에(확인 요청 화면 검사). 임시 저장은 비움
-  const next = { ...st, ...sections, profile, profileHistory: [], analysisId: `review-${id}`, updatedAt: Date.parse('2026-12-01T00:00:00.000Z'), recent: [], conditionProfile: null, checkCart: extra.checkCart ?? [], checkDraft: null };
+  // A09a-2 `--cart`: 확인 담기 상태(담은 단지)도 같은 저장 글에(확인 요청 화면 검사). 임시 저장은 비움. DS6: 찜(`/watch` 장면)
+  const next = {
+    ...st,
+    ...sections,
+    profile,
+    profileHistory: [],
+    analysisId: `review-${id}`,
+    updatedAt: Date.parse('2026-12-01T00:00:00.000Z'),
+    recent: [],
+    conditionProfile: null,
+    checkCart: extra.checkCart ?? [],
+    checkDraft: null,
+    ...(extra.favorites ? { favorites: extra.favorites } : {}),
+  };
   const partialize = useAnalysisStore.persist.getOptions().partialize!;
   return JSON.stringify({ state: partialize(next as typeof st), version: ANALYSIS_STORE_VERSION });
 }

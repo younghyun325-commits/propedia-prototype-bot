@@ -540,6 +540,55 @@ export function listExplainSize(dir: string, chunks: ChunkInfo[]): number | null
   return total;
 }
 
+/**
+ * DS6(D426) 새 디자인 덩어리 크기: `lazy` 묶음들이 `base` 화면 묶음 위에 더 받는 gzip(첫 화면·base가 이미 받은 묶음 제외 — listExplainSize와 같은 방식).
+ * base가 null이면 첫 화면 제외 전체.
+ */
+export function extraOver(dir: string, chunks: ChunkInfo[], base: string | null, lazy: readonly string[]): number | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const find = (p: string) => chunks.find((c) => c.facade?.endsWith(p));
+  const have = new Set<string>();
+  if (base) {
+    const b = find(base);
+    if (!b) return null;
+    for (const f of closure(b.file)) have.add(f);
+  }
+  const want = new Set<string>();
+  for (const p of lazy) {
+    const c = find(p);
+    if (!c) return null;
+    for (const f of closure(c.file)) if (!have.has(f)) want.add(f);
+  }
+  let total = 0;
+  for (const f of want) {
+    const abs = path.join(dir, f);
+    if (fs.existsSync(abs)) total += zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length;
+  }
+  return total;
+}
+
+/** DS6(D426) 새 디자인 덩어리 상한(KB) — 첫 측정 + 여유, 상한을 올려서 통과시키지 않는다 */
+export const V2_EXTRA_BUDGETS = [
+  // `/list` 새 화면 전체(MapLibre 지연 묶음 제외 — ListMap은 정적 import가 아님) — 기존 `/list` 상한 60KB 그대로
+  { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 60, ownOnly: true },
+  // 상세 + 담기 시트(열 때만 받음)
+  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 15, ownOnly: false },
+  // `/watch` 화면만의 몫(리스트와 같이 쓰는 엔진·자료 묶음 제외)
+  { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 8, ownOnly: false },
+] as const;
+
 /** A06-0 A-4 `/profile`(ProfilePage) 화면 묶음 전체 gzip — 첫 화면 묶음 제외(listOwnSize total과 같은 방식) */
 export function profileTotalSize(dir: string, chunks: ChunkInfo[]): number | null {
   const byFile = new Map(chunks.map((c) => [c.file, c]));
@@ -705,6 +754,19 @@ function main() {
       if (b.withLazy != null && s.withLazy / 1000 > b.withLazy) over.push(`합친 크기 ${kb(s.withLazy)}KB > ${b.withLazy}KB`);
       if (over.length) {
         console.error(`실패: \`/${name}\` 화면 묶음 상한을 넘어요 — ${over.join(' · ')}`);
+        process.exit(1);
+      }
+    }
+    // DS6(D426): 새 디자인 `/list`(자기 몫)·상세 + 담기 시트·`/watch`
+    for (const b of V2_EXTRA_BUDGETS) {
+      const n = b.ownOnly ? (screenSize(dist, chunks, b.lazy[0]!, [])?.own ?? null) : extraOver(dist, chunks, b.base, b.lazy);
+      if (n === null) {
+        console.error(`실패: ${b.name}을 찾지 못했어요`);
+        process.exit(1);
+      }
+      console.log(`${b.name} gzip ${(n / 1000).toFixed(1)}KB / 상한 ${b.kb}KB`);
+      if (n / 1000 > b.kb) {
+        console.error(`실패: ${b.name} gzip ${(n / 1000).toFixed(1)}KB가 상한 ${b.kb}KB를 넘어요`);
         process.exit(1);
       }
     }

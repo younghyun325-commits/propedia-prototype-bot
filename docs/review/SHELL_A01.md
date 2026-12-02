@@ -14,7 +14,7 @@
 | /check/new | 360 | 통과 | 문서 폭 360/360px | - |
 | /report | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
 | /report/demo | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
-| /watch | 360 | 통과 | 문서 폭 360/360px · 지금 탭 지켜보기 | - |
+| /watch | 360 | 통과 | 문서 폭 360/360px | - |
 | /pro | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/pro-360.png |
 | /?home=1 | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-choice-390.png |
 | /start | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-390.png |
@@ -25,7 +25,7 @@
 | /check/new | 390 | 통과 | 문서 폭 390/390px | - |
 | /report | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
 | /report/demo | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
-| /watch | 390 | 통과 | 문서 폭 390/390px · 지금 탭 지켜보기 | - |
+| /watch | 390 | 통과 | 문서 폭 390/390px | - |
 | /pro | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/pro-390.png |
 | /?home=1 | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-choice-1280.png |
 | /start | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-1280.png |
@@ -36,7 +36,7 @@
 | /check/new | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /report | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 확인 결과 | - |
 | /report/demo | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 확인 결과 | - |
-| /watch | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 지켜보기 | - |
+| /watch | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /pro | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/pro-1280.png |
 
 장면 33개 · 문제 0건.

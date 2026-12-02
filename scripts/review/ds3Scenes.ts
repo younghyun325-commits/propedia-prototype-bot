@@ -3,11 +3,15 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail';
 export interface Ds3Scene {
   name: string;
   path: string;
   preset: string | null;
+  /** DS6: 담은 단지(단지 url_id — 단지 마스터에서 이름·평형) */
+  cart?: readonly string[];
+  /** DS6: 찜한 단지(단지 url_id) */
+  favorites?: readonly string[];
   ready: string;
   actions?: string;
   expect?: string;
@@ -31,7 +35,22 @@ export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5
 /** DS4 지도 준비(지도 그림 + 핀 자료) — WebGL이 없으면 지도 자리(list-map-none)도 준비로 본다 */
 const LIST_READY = '[data-testid="list-map"][data-map-ready="1"], [data-testid="list-map-none"], [data-testid="list-map-failed"]';
 
-export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string }> = {
+/** DS6 담기·찜 장면 단지(단지 마스터 url_id — 이름·평형만 쓰므로 리스트 결과와 무관) */
+const DS6_ALL = 'aptseq-11680-4730';
+const DS6_SOME = 'aptseq-11680-664';
+const DS6_CART5 = [DS6_ALL, DS6_SOME, 'kapt-A10023547', 'OF-1168010100-91ec972e', 'OF-1168010100-ba83d91c'];
+/**
+ * DS6 상세 장면: 브라우저가 그린 목록에서 고른다(앱은 평수·집 종류를 옛 조건 칸에서도 읽어 스크립트 프리셋 결과와 다를 수 있음 — 고정 id를 쓰지 않음).
+ * 카드를 못 찾으면 "더 보기"를 눌러 가며 찾고, 고른 뒤 "자세히 보기".
+ */
+const openDetailOf = (cardSel: string) =>
+  `(async () => { for (let i = 0; i < 40; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+/** DS6 누름 칸 44px 검사 대상(새로 만든 상세·담기 시트·찜·P1 칩) */
+const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
+/** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
+const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
+
+export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
   'ds3-home': {
     report: 'DS3_HOME.md',
     title: '새 홈 `/`(DS3-1)',
@@ -120,6 +139,43 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: clickJs('[data-testid="v2l-lens"] [data-chip]:nth-of-type(3)'),
         expect: '[data-testid="v2l-lens"] [data-chip][aria-pressed="true"]:nth-of-type(3)',
       },
+    ],
+  },
+  // DS6 상세 · 담기 시트 · 찜 + P1 "모두 맞아요" 0곳(N1c 아파트 탭) — 빠른 검사(360·1280, 누름 칸 44px)
+  'ds6-detail': {
+    report: 'DS6_DETAIL.md',
+    title: '새 상세 · 담기 시트 · 찜(DS6)',
+    dir: 'ds6',
+    widths: [360, 1280],
+    touch: DS6_TOUCH,
+    scenes: [
+      { name: 'ds4-empty-match', path: '/list?type=apt', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-noall"] [data-testid="v2l-blocker"]' },
+      // 모두 맞음(N2c 오피스텔 탭에 여러 곳) · 일부 맞음(가격은 앎) · 가격 모름 — 목록에서 골라 "자세히 보기"
+      { name: 'ds6-detail-ok', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-badge="ok"])'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-summary"]' },
+      {
+        name: 'ds6-detail-some',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: openDetailOf('[data-testid="v2l-card"][data-group="known_fit"]:has([data-badge="unknown"])'),
+        expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-cmp"] [data-state="no"], [data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-cmp"] [data-state="unknown"]',
+      },
+      { name: 'ds6-detail-noprice', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"][data-group="unknown_only"]'), expect: '[data-testid="v2-detail"][data-kind="item"] .v2d-price--none' },
+      // 직접 접속(주소에 c·d) — 지금 조건에서 빠진 단지도 열림
+      { name: 'ds6-detail-direct', path: `/list?type=apt&c=${DS6_SOME}&d=1`, preset: 'N2c', ready: '[data-testid="v2-detail"]', expect: '[data-testid="v2d-price"]', noShot: true },
+      {
+        name: 'ds6-cart-empty',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        cart: [DS6_ALL],
+        ready: LIST_READY,
+        actions: [OPEN_CART, clickJs('[data-testid="v2c-remove"]')].join('\n;;\n'),
+        expect: '[data-testid="v2c-empty"]',
+      },
+      { name: 'ds6-cart-1', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"][data-count="1"]' },
+      { name: 'ds6-cart-5', path: '/list?type=apt', preset: 'N2c', cart: DS6_CART5, ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2c-full"]' },
+      { name: 'ds6-watch-empty', path: '/watch', preset: 'N2c', ready: '[data-testid="watch-v2"]', expect: '[data-testid="v2w-empty"]', expectPath: '/watch' },
+      { name: 'ds6-watch-2', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2w-card"]', expect: '[data-testid="v2w-heart"]', expectPath: '/watch' },
     ],
   },
 };
