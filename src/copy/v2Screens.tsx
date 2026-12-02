@@ -9,6 +9,7 @@ import { CopyPassSample } from './CopySamples';
 import { HomeV2View } from '../app/v2/HomeV2';
 import { LoginV2Body } from '../app/v2/LoginV2';
 import { QuestionsV2View } from '../app/v2/QuestionsV2';
+import { ImportV2View } from '../app/v2/ImportV2';
 import { plain } from './plain';
 
 const noop = () => {};
@@ -29,6 +30,10 @@ export const V2_SCREENS: readonly V2Screen[] = [
     route: '/login',
     render: (vp) => <div data-ui="v2"><LoginV2Body status="none" busy={false} left={42} msg={{ kind: 'err', text: plain.login.otpError.RATE_LIMIT, code: 'RATE_LIMIT' }} email="" onEmail={noop} onKakao={noop} onSend={noop} viewport={vp} /></div>,
   },
+  // 가져오기: 붙여 넣기 · 바로 연결 · 결과(모바일은 결과 화면, 데스크톱은 두 열)
+  { id: 'import-paste', route: '/import', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} /></div> },
+  { id: 'import-connect', route: '/import#connect', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} /></div> },
+  { id: 'import-understood', route: '/import?view=understood#paste', render: (vp) => <div data-ui="v2"><ImportV2View viewport={vp} initialView="understood" /></div> },
   // 질문 일곱 개 모두(답 칩·도움말 더보기·내 조건 패널 — 데스크톱)
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `start-q${n}`, route: '/start', render: (vp: Viewport) => <div data-ui="v2"><QuestionsV2View viewport={vp} initialStep={n} /></div> })),
 ];

@@ -25,6 +25,9 @@ export const setTextJs = (sel: string, text: string) =>
   `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; const set = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
 export const clickJs = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
 
+/** 가져오기 결과 장면용 AI 답(가져오기 질문 data-src/import-prompt.md 형식 — 들어갈 때·지금 집은 비움, 가상 값) */
+export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
+
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[] }> = {
   'ds3-home': {
     report: 'DS3_HOME.md',
@@ -55,6 +58,22 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'start-q7-last', path: '/start?step=7', preset: 'N1c', ready: '[data-testid="v2q-move-in"]', expect: '[data-testid="live-count"][data-n]' },
     ],
   },
-  'ds3-import': { report: 'DS3_IMPORT.md', title: '새 가져오기 `/import`(DS3-4)', scenes: [] },
+  'ds3-import': {
+    report: 'DS3_IMPORT.md',
+    title: '새 가져오기 `/import`(DS3-4)',
+    scenes: [
+      { name: 'import-paste', path: '/import', preset: null, ready: '[data-testid="import-paste-pane"]' },
+      // 결과(✓ 넷 이상 · ? 하나 이상 · 추측 하나 이상): 가져오기 질문 형식의 답을 넣고 뽑아내기
+      {
+        name: 'import-understood',
+        path: '/import',
+        preset: null,
+        ready: '[data-testid="import-paste-pane"]',
+        actions: [setTextJs('[data-testid="import-paste"]', IMPORT_SAMPLE), clickJs('[data-testid="import-read"]')].join('\n;;\n'),
+        expect: '[data-testid="import-understood"] [data-found="0"]',
+      },
+      { name: 'import-connect', path: '/import#connect', preset: null, ready: '[data-testid="import-connect-pane"]' },
+    ],
+  },
   'ds3-profile': { report: 'DS3_PROFILE.md', title: '새 직접 고르기 `/profile`(DS3-5)', scenes: [] },
 };

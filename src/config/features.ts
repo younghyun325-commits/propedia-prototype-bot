@@ -29,7 +29,7 @@ export const FEATURES = {
     // DS3: 홈·로그인·조건 넣기 3가지를 켬(옛 화면은 개발 모드 ?ui=v1로 볼 수 있음 — D398)
     '/': true,
     '/start': true,
-    '/import': false,
+    '/import': true,
     '/profile': false,
     '/list': false,
     '/complex': false,

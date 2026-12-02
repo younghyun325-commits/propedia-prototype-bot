@@ -21,7 +21,7 @@ const ready = (C: ComponentType): PreloadableComponent => ({ Component: C, load:
 const PAGES: Record<V2Route, PreloadableComponent> = {
   '/': ready(HomeV2),
   '/start': lazyWithPreload(() => import('./QuestionsV2')),
-  '/import': ready(Missing),
+  '/import': lazyWithPreload(() => import('./ImportV2')),
   '/profile': ready(Missing),
   '/login': lazyWithPreload(() => import('./LoginV2')),
 };

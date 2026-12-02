@@ -158,6 +158,15 @@ export const plain = {
     again: '다시 붙여 넣기',
     readCount: '개를 찾았어요',
     noValues: '찾은 조건이 없어요. 다른 대화를 붙여 보세요.',
+    /** 읽기 실패 까닭(domain/aiAnswer AiAnswerFail과 같은 키) */
+    fail: {
+      empty: '대화를 붙여 넣어 주세요.',
+      too_long: '글이 너무 길어요. 조건이 든 부분만 붙여 주세요.',
+      not_found: '조건을 찾지 못했어요. 질문 복사로 AI에게 먼저 물어봐 주세요.',
+      bad_json: '조건을 찾지 못했어요. 질문 복사로 AI에게 먼저 물어봐 주세요.',
+      bad_link: '링크를 읽지 못했어요. 링크를 통째로 다시 붙여 주세요.',
+      bad_profile: '조건 모양이 달라 읽지 못했어요. AI 답을 통째로 붙여 주세요.',
+    },
     steps: ['연결 주소 복사', 'AI 앱 설정 › 커넥터에 붙여 넣기', '"강남 아파트 찾아줘"라고 말하기'],
     urlLabel: '연결 주소',
     copy: '복사',

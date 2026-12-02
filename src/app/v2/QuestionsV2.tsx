@@ -76,15 +76,20 @@ export function ConditionPanel({ fields, step, n }: { fields: IntakeFields; step
           const f = fields[STEP_FIELD[k]];
           const state = i + 1 === step ? 'now' : f ? 'done' : 'todo';
           return (
-            <li key={k} className={`v2-q__row v2-q__row--${state}`} data-copy="card-line" data-state={state} data-testid={`cond-row-${k}`}>
-              <span className="v2-q__mark" aria-hidden="true">
+            // 글 검사: 항목 이름만 카드 줄, 값(사용자 자료)·표시 기호·읽기 프로그램 글은 뺌(D410)
+            <li key={k} className={`v2-q__row v2-q__row--${state}`} data-state={state} data-testid={`cond-row-${k}`}>
+              <span className="v2-q__mark" aria-hidden="true" data-copy-ignore="">
                 {state === 'done' ? '✓' : ''}
               </span>
-              <span className="v2-q__row-name">{S.q[k].label}</span>
-              <span className="v2-q__row-val" data-role="name">
+              <span className="v2-q__row-name" data-copy="card-line">
+                {S.q[k].label}
+              </span>
+              <span className="v2-q__row-val" data-role="name" data-copy-ignore="">
                 {f ? valuePlainText(STEP_FIELD[k], f.value) : ''}
               </span>
-              <span className="pb-sr">{state === 'done' ? ' 답함' : state === 'now' ? ' 지금 질문' : ' 아직'}</span>
+              <span className="pb-sr" data-copy-ignore="">
+                {state === 'done' ? ' 답함' : state === 'now' ? ' 지금 질문' : ' 아직'}
+              </span>
             </li>
           );
         })}
