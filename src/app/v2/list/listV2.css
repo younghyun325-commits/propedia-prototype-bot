@@ -97,6 +97,29 @@
   color: var(--pb-sub);
   font-size: var(--pb-fs-sub);
 }
+/* DS6-1: 상세가 열린 동안 숨긴 목록(스크롤 자리 유지) */
+[data-ui='v2'] .v2l-panel [hidden] {
+  display: none !important;
+}
+[data-ui='v2'] button.v2l-cartpill {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+/* DS6 P1: "모두 맞아요" 0곳 안내 + 가장 많이 막는 조건 칩 */
+[data-ui='v2'] .v2l-noall__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--pb-s2);
+  padding: 0 var(--pb-s4);
+  border: 1px solid var(--pb-blue);
+  border-radius: var(--pb-r-pill);
+  color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-bold);
+  text-decoration: none;
+}
 [data-ui='v2'] .v2l-xrow p {
   margin: 0;
 }

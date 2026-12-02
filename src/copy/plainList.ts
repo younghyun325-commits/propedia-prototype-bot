@@ -89,5 +89,18 @@ export const plainList = {
     fee_level: { ok: '관리비가 낮은 편이에요', no: '관리비가 높은 편이에요', name: '관리비' },
   } as Record<ListupCondId, { ok: string; no: string; name: string }>,
   unknownOf: (name: string) => `${name} 확인 불가`,
+  /** DS6 상세: 주소의 단지를 못 찾음 · 찜이 다 참(store/favorites 30곳) */
+  detailMissing: '이 단지를 찾지 못했어요',
+  heartFull: '찜은 30곳까지예요',
+  /** DS6 P1: "모두 맞아요"가 0곳일 때 구분선 대신 안내 한 줄 + 가장 많이 막는 조건 칩(숫자 없음) */
+  noAll: '꼭 다 맞는 곳은 아직 없어요 · 가장 가까운 곳부터 보여드려요',
+  blocker: {
+    TYPE: '집 종류가 가장 많이 막아요',
+    NO_AREA: '평수가 가장 많이 막아요',
+    PRICE: '예산이 가장 많이 막아요',
+    REG: '구청 허가가 가장 많이 막아요',
+    COMMUTE: '자주 가는 곳이 가장 많이 막아요',
+    MUST: '꼭 원한 조건이 가장 많이 막아요',
+  } as Record<ExcludeCode, string>,
   permitCaution: '살 때 구청 허가가 필요해요',
 };

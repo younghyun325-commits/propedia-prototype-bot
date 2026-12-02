@@ -90,7 +90,8 @@ describe('단지 고르기', () => {
     fireEvent.click(within(card).getByTestId('v2l-cart-toggle'));
     expect(useAnalysisStore.getState().checkCart.map((x) => x.cx_id)).toEqual(['fx-3']);
     expect(within(screen.getByTestId('v2l-selected-card')).getByTestId('v2l-cart-toggle').textContent).toBe(L.cartAdded);
-    expect(within(card).getByTestId('v2l-detail').getAttribute('href')).toBe('/complex/fx-3');
+    // DS6(D421): 자세히 보기 = 새 상세(`?c=&d=1`) — 버튼(주소는 DS6 시험이 봄)
+    expect(within(card).getByTestId('v2l-detail').tagName).toBe('BUTTON');
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });

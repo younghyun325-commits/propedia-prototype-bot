@@ -1,0 +1,316 @@
+/* DS6-1 새 단지 상세 — 데스크톱은 유리 패널 안, 모바일은 전체 높이 시트. 토큰은 [data-ui='v2'] 안에서만(DS1). */
+[data-ui='v2'] .v2d {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--pb-ink);
+}
+[data-ui='v2'] .v2d--desk {
+  height: 100%;
+}
+[data-ui='v2'] .v2d--mob {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--pb-bg);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  [data-ui='v2'] .v2d--mob {
+    background: var(--pb-glass-bg);
+    -webkit-backdrop-filter: blur(var(--pb-glass-blur));
+    backdrop-filter: blur(var(--pb-glass-blur));
+  }
+}
+[data-ui='v2'] .v2d-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s2);
+  padding: var(--pb-s2) var(--pb-s4);
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2d-back {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--pb-s2);
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-topbar__name {
+  overflow: hidden;
+  font-weight: var(--pb-fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2d-handle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+[data-ui='v2'] .v2d-handle__grip {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pb-line);
+}
+[data-ui='v2'] .v2d-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--pb-s3) var(--pb-s5) var(--pb-s5);
+}
+[data-ui='v2'] .v2d-head p,
+[data-ui='v2'] .v2d-sec p,
+[data-ui='v2'] .v2d-foot p {
+  margin: 0;
+}
+[data-ui='v2'] .v2d-title {
+  margin: 0;
+  font-size: var(--pb-fs-title);
+  font-weight: var(--pb-fw-bold);
+  line-height: var(--pb-lh-title);
+  overflow-wrap: anywhere;
+}
+/* 제목은 열릴 때 읽기 자리로만 포커스를 받는다(누르는 요소가 아님 — 테두리 없음) */
+[data-ui='v2'] .v2d-title:focus {
+  outline: none;
+}
+[data-ui='v2'] .v2d-sub {
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2d-summary {
+  margin-top: var(--pb-s2) !important;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-sec {
+  margin-top: var(--pb-s5);
+}
+[data-ui='v2'] .v2d-h2 {
+  margin: 0 0 var(--pb-s2);
+  font-size: var(--pb-fs-body);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-cmp {
+  display: grid;
+  gap: var(--pb-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2d-cmp__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--pb-s1) var(--pb-s2);
+  min-height: 44px;
+  padding: var(--pb-s1) var(--pb-s3);
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-glass-bg);
+}
+[data-ui='v2'] .v2d-cmp__why {
+  flex-basis: 100%;
+  color: var(--pb-no-ink);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2d-price {
+  font-size: var(--pb-fs-body-lg);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-price--none,
+[data-ui='v2'] .v2d-note {
+  color: var(--pb-unknown-ink);
+}
+[data-ui='v2'] .v2d-more > div + div {
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-permit {
+  position: relative;
+  border: 2px solid var(--pb-no);
+  border-radius: var(--pb-r-card-sm);
+}
+[data-ui='v2'] .v2d-permit__badge {
+  display: block;
+  padding: 0 var(--pb-s3) var(--pb-s2);
+}
+[data-ui='v2'] .v2d-foot {
+  margin-top: var(--pb-s5);
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2d-bar {
+  padding: var(--pb-s3) var(--pb-s4) calc(var(--pb-s3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--pb-line);
+  background: var(--pb-bg);
+}
+[data-ui='v2'] .v2d-bar__why {
+  margin: 0 0 var(--pb-s2);
+  color: var(--pb-no-ink);
+  font-size: var(--pb-fs-sub);
+  text-align: center;
+}
+[data-ui='v2'] .v2d-bar__btns {
+  display: flex;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-heart {
+  flex: none;
+  width: 52px;
+  min-height: 52px;
+  border: 1px solid var(--pb-glass-border);
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-glass-bg);
+  color: var(--pb-no);
+  font-size: 22px;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-heart[aria-pressed='true'] {
+  border-color: var(--pb-no);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ui='v2'] .v2d--mob {
+    animation: v2d-up 0.2s ease-out;
+  }
+}
+@keyframes v2d-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* DS6-2 담기 시트(모바일 아래 시트 · 데스크톱 오른쪽 아래 카드 — 같은 부품, D424) */
+[data-ui='v2'] .v2c-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.18);
+}
+[data-ui='v2'] .v2c {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: 85%;
+  border-radius: var(--pb-r-card) var(--pb-r-card) 0 0;
+  background: var(--pb-bg);
+  box-shadow: var(--pb-shadow-2);
+}
+[data-ui='v2'] .v2c--desk {
+  right: var(--pb-s6);
+  bottom: var(--pb-s6);
+  left: auto;
+  width: 400px;
+  max-height: calc(100% - 140px);
+  border-radius: var(--pb-r-card);
+}
+[data-ui='v2'] .v2c-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--pb-s3) var(--pb-s4) var(--pb-s2);
+}
+[data-ui='v2'] .v2c-head h2 {
+  margin: 0;
+  font-size: var(--pb-fs-body-lg);
+}
+[data-ui='v2'] .v2c-x {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2c-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 var(--pb-s4);
+  list-style: none;
+}
+[data-ui='v2'] .v2c-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s1) var(--pb-s2);
+  padding: var(--pb-s2) 0;
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2c-row p {
+  margin: 0;
+}
+[data-ui='v2'] .v2c-row__main {
+  flex: 1;
+  min-width: 0;
+}
+[data-ui='v2'] .v2c-row__name {
+  font-weight: var(--pb-fw-bold);
+  overflow-wrap: anywhere;
+}
+[data-ui='v2'] .v2c-row__sub {
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2c-row__gone {
+  color: var(--pb-no-ink);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2c-row__btns {
+  display: flex;
+  gap: var(--pb-s1);
+}
+[data-ui='v2'] .v2c-empty {
+  padding: var(--pb-s5) var(--pb-s4);
+  text-align: center;
+}
+[data-ui='v2'] .v2c-empty p {
+  margin: 0 0 var(--pb-s3);
+}
+[data-ui='v2'] .v2c-foot {
+  padding: var(--pb-s3) var(--pb-s4) calc(var(--pb-s3) + env(safe-area-inset-bottom, 0px));
+}
+[data-ui='v2'] .v2c-foot p {
+  margin: 0 0 var(--pb-s2);
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+  text-align: center;
+}
+[data-ui='v2'] .v2c-toast {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--pb-s2);
+  padding: var(--pb-s1) var(--pb-s4);
+}
+[data-ui='v2'] .v2c-toast p {
+  margin: 0;
+}
+[data-ui='v2'] .v2c-toast button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}

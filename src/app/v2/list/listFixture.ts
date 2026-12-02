@@ -93,6 +93,25 @@ export const FIXTURE_ROWS: ReadonlyMap<string, MasterRow> = new Map(
 
 export const FIXTURE_TODAY = '2026-11-30';
 
+/** DS6 상세 비교 줄이 다 나오는 조건(집 종류·평수·돈 구간 id·꼭 원한 조건 — 실제 사람 값 아님) */
+export const FIXTURE_DETAIL_FIELDS: IntakeFields = {
+  use: { value: 'live', source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },
+  property_types: { value: ['apartment'], source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },
+  area_m2: { value: { min: 82.5, max: 115.5 }, source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },
+  cash_band: { value: 'c_10_15', source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },
+  must: { value: ['station_near'], source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },
+} as unknown as IntakeFields;
+
+/** DS6 담기(5곳 — 마지막은 지금 조건에서 빠진 단지) */
+export const FIXTURE_CART = ['fx-1', 'fx-3', 'fx-4', 'fx-6', 'fx-x1'].map((id, i) => ({ cx_id: id, url_id: id, name: id.startsWith('fx-x') ? '[가상] 빠진 단지 1' : `[가상] 단지 ${id.slice(3)}`, areas: ['30'], added_at: `2026-11-30T00:0${i}:00Z` }));
+
+/** DS6 찜(2곳 + 자료에서 사라진 1곳) */
+export const FIXTURE_FAVORITES = [
+  { key: 'complex:fx-1', kind: 'complex' as const, id: 'fx-1', bjd_code: '1168010300', added_at: '2026-11-30T00:00:00Z', order: 0 },
+  { key: 'complex:fx-x1', kind: 'complex' as const, id: 'fx-x1', bjd_code: '1168010300', added_at: '2026-11-30T00:01:00Z', order: 1 },
+  { key: 'complex:fx-gone', kind: 'complex' as const, id: 'fx-gone', bjd_code: '1168010300', added_at: '2026-11-30T00:02:00Z', order: 2 },
+];
+
 /** 확인된 조건 몇 개(돈은 구간 id만) */
 export const FIXTURE_FIELDS: IntakeFields = {
   use: { value: 'live', source: 'user', confirmed: true, at: '2026-11-30T00:00:00Z' },

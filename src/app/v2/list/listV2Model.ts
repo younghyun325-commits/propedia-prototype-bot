@@ -295,6 +295,34 @@ export function withSelected(search: string, urlId: string | null): string {
   const sp = new URLSearchParams(search);
   if (urlId) sp.set('c', urlId);
   else sp.delete('c');
+  // DS6: 다른 단지를 고르거나 선택을 풀면 상세는 닫힌다
+  sp.delete('d');
   const s = sp.toString();
   return s ? `?${s}` : '';
 }
+
+/** DS6 상세 주소(D421): `?c=<url_id>&d=1`(+ 지금 보기 설정 type·view는 그대로) — 조건·금액은 넣지 않는다 */
+export function withDetail(search: string, urlId: string | null): string {
+  const sp = new URLSearchParams(search);
+  if (urlId) {
+    sp.set('c', urlId);
+    sp.set('d', '1');
+  } else sp.delete('d');
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+}
+export const DETAIL_HREF = (urlId: string): string => `/list?c=${encodeURIComponent(urlId)}&d=1`;
+
+// ── "모두 맞아요" 0곳 — 가장 많이 막는 조건(DS6 P1) ──
+export const BLOCKER_ORDER: readonly ExcludeCode[] = ['TYPE', 'NO_AREA', 'PRICE', 'REG', 'COMMUTE', 'MUST'];
+/** 이유 코드별로 빠진 단지 수(한 단지가 같은 이유를 두 번 갖지 않게)를 세어 1등 — 동점이면 앞 순서, 모두 0이면 null */
+export function topBlocker(excluded: readonly { reasons: readonly { code: ExcludeCode }[] }[]): ExcludeCode | null {
+  const n = new Map<ExcludeCode, number>();
+  for (const x of excluded) for (const c of new Set(x.reasons.map((r) => r.code))) n.set(c, (n.get(c) ?? 0) + 1);
+  let best: ExcludeCode | null = null;
+  for (const c of BLOCKER_ORDER) if ((n.get(c) ?? 0) > (best ? n.get(best)! : 0)) best = c;
+  return best;
+}
+/** 그 조건을 바꾸는 자리(직접 고르기의 그 줄 펼침 — `/profile?open=<칸>`) */
+export const BLOCKER_FIELD: Readonly<Record<ExcludeCode, string>> = { TYPE: 'property_types', NO_AREA: 'area_m2', PRICE: 'cash_band', REG: 'use', COMMUTE: 'commute', MUST: 'must' };
+export const blockerHref = (c: ExcludeCode): string => `/profile?open=${BLOCKER_FIELD[c]}`;

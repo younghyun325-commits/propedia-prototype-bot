@@ -6,7 +6,7 @@
  * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
  */
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
@@ -24,7 +24,9 @@ import StatusBadge from '../../../ui/StatusBadge';
 import type { SheetSnap } from '../../../ui/sheetRules';
 import { HOME_HREF } from '../../../ui/navItems';
 import { applyRelax } from '../../listup/relaxApply';
-import { addToCart, removeFromCart } from '../../../domain/checkCart';
+import { CHECK_CART_MAX, addToCart, removeFromCart, type CheckCartItem } from '../../../domain/checkCart';
+import { favoriteKey, favoriteKindOf } from '../../../store/favorites';
+import { resolveDetail, targetIds } from './detailModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
@@ -52,6 +54,9 @@ import {
   splitByMatch,
   whyBullets,
   withSelected,
+  withDetail,
+  topBlocker,
+  blockerHref,
   type LayerId,
   type LayerState,
   type LensOrder,
@@ -59,6 +64,10 @@ import {
 import './listV2.css';
 
 const ListMap = lazy(() => import('./ListMap'));
+/** DS6 상세·담기 시트 — 열 때만 받는 묶음(D423·D424) */
+const ListDetail = lazy(() => import('./ListDetail'));
+const CartSheetV2 = lazy(() => import('./CartSheetV2'));
+export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ListDetail'), import('./CartSheetV2')]);
 
 /** 처음 보이는 카드 수 · 더 보기 한 번에 */
 export const LIST_FIRST = 30;
@@ -133,14 +142,16 @@ function useCartToggle() {
     return () => clearTimeout(t);
   }, [notice]);
   const isChecked = useCallback((id: string) => cart.some((x) => x.cx_id === id), [cart]);
-  const toggle = useCallback((item: ListupItem) => {
+  /** DS6: 상세(빠진 단지·마스터 줄 포함)에서도 같은 함수 — 평형대는 맞는 평형대 첫 번째(없으면 빈 목록) */
+  const toggleIds = useCallback((x: { cx_id: string; url_id: string; name: string; areas: string[] }) => {
     const st = useAnalysisStore.getState();
-    if (st.checkCart.some((x) => x.cx_id === item.cx_id)) return st.setCheckCart(removeFromCart(st.checkCart, item.cx_id));
-    const r = addToCart(st.checkCart, { cx_id: item.cx_id, url_id: item.url_id, name: item.name, areas: item.fitAreas.slice(0, 1) }, new Date().toISOString());
+    if (st.checkCart.some((c) => c.cx_id === x.cx_id)) return st.setCheckCart(removeFromCart(st.checkCart, x.cx_id));
+    const r = addToCart(st.checkCart, x, new Date().toISOString());
     if (r.ok) st.setCheckCart(r.cart);
     else if (r.reason === 'full') setNotice(L.cartFull);
   }, []);
-  return { isChecked, toggle, notice };
+  const toggle = useCallback((item: ListupItem) => toggleIds({ cx_id: item.cx_id, url_id: item.url_id, name: item.name, areas: item.fitAreas.slice(0, 1) }), [toggleIds]);
+  return { isChecked, toggle, toggleIds, notice, setNotice };
 }
 
 // ── 카드 ──
@@ -172,6 +183,7 @@ function SelectedCard({
   regOn,
   checked,
   onCheck,
+  onDetail,
 }: {
   item: ListupItem;
   row: MasterRow | undefined;
@@ -181,6 +193,7 @@ function SelectedCard({
   regOn: boolean;
   checked: boolean;
   onCheck: () => void;
+  onDetail: () => void;
 }) {
   const lines = lensLines(item, row, lens, order);
   const some = matchBadge(item).kind !== 'ok';
@@ -207,9 +220,9 @@ function SelectedCard({
         <Button variant="glass" size="sm" onClick={onCheck} aria-pressed={checked} data-testid="v2l-cart-toggle">
           {checked ? L.cartAdded : L.cartAdd}
         </Button>
-        <Link to={`/complex/${item.url_id}`} className="pb-button pb-button--primary pb-button--sm" data-pb="button" data-testid="v2l-detail">
+        <Button variant="primary" size="sm" onClick={onDetail} data-testid="v2l-detail">
           {L.detail}
-        </Link>
+        </Button>
       </div>
     </GlassCard>
   );
@@ -332,6 +345,7 @@ function ListBody({
         </section>
       )}
       <ul className="v2l-cards" data-testid="v2l-cards">
+        {all.length === 0 && some.length > 0 && <NoAllNotice excluded={excluded} />}
         {shown.map((it, i) => (
           <ListDivided key={it.cx_id} first={i === all.length && all.length > 0 && some.length > 0} someCount={some.length}>
             <ListCard item={it} row={rows.get(it.cx_id)} today={today} selected={selectedCx === it.cx_id} onPick={onPick} />
@@ -363,6 +377,21 @@ function ListDivided({ first, someCount, children }: { first: boolean; someCount
       </li>
       {children}
     </>
+  );
+}
+
+/** DS6 P1: "모두 맞아요"가 0곳이면 구분선 대신 안내 한 줄 + 가장 많이 막는 조건 칩 하나(숫자 없음 — 그 조건을 고치는 줄로) */
+function NoAllNotice({ excluded }: { excluded: readonly ExcludedItem[] }) {
+  const top = topBlocker(excluded);
+  return (
+    <li className="v2l-divider v2l-noall" data-testid="v2l-noall" data-blocker={top ?? undefined}>
+      <p className="v2l-divider__title">{L.noAll}</p>
+      {top && (
+        <Link to={blockerHref(top)} className="v2l-noall__chip" data-chip="" data-testid="v2l-blocker">
+          {L.blocker[top]} ›
+        </Link>
+      )}
+    </li>
   );
 }
 
@@ -470,12 +499,67 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
   const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState(false);
-  const { isChecked, toggle, notice } = useCartToggle();
+  const { isChecked, toggle, toggleIds, notice, setNotice } = useCartToggle();
   const cart = useAnalysisStore((s) => s.checkCart);
+  const favorites = useAnalysisStore((s) => s.favorites);
   const pills = confirmedPills(fields);
   const listRef = useRef<HTMLDivElement | null>(null);
-
   const setQuery = useCallback((next: string) => setSp(new URLSearchParams(next.replace(/^\?/, '')), { replace: true }), [setSp]);
+  // DS6-1 상세(`?c=&d=1`) — 리스트에 남은 단지·빠진 단지·마스터 줄 어느 것이든 연다(직접 접속 포함)
+  const nav = useNavigate();
+  const loc = useLocation();
+  const detailOpen = sp.get('d') === '1';
+  const detailTarget = useMemo(() => (detailOpen ? resolveDetail(selUrl, allItems, allExcluded, rows) : null), [detailOpen, selUrl, allItems, allExcluded, rows]);
+  const lastFocus = useRef<HTMLElement | null>(null);
+  const openDetail = useCallback(
+    (urlId: string) => {
+      lastFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setSp(new URLSearchParams(withDetail(`?${sp.toString()}`, urlId).replace(/^\?/, '')), { state: { v2d: 1 } });
+    },
+    [setSp, sp],
+  );
+  const closeDetail = useCallback(() => {
+    if ((loc.state as { v2d?: number } | null)?.v2d) nav(-1);
+    else setQuery(withDetail(`?${sp.toString()}`, null));
+  }, [loc.state, nav, sp, setQuery]);
+  // 닫히면 눌렀던 자리(카드·버튼)로 포커스를 돌려준다(없으면 목록의 그 카드)
+  const wasOpen = useRef(detailOpen);
+  useEffect(() => {
+    if (wasOpen.current && !detailOpen) {
+      const back = lastFocus.current?.isConnected ? lastFocus.current : selected ? listRef.current?.querySelector<HTMLElement>(`[data-cx="${CSS.escape(selected.cx_id)}"] .v2l-card__hit`) : null;
+      back?.focus();
+    }
+    wasOpen.current = detailOpen;
+  }, [detailOpen, selected]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const pillRef = useRef<HTMLButtonElement | null>(null);
+  const [removed, setRemoved] = useState<{ item: CheckCartItem; at: number } | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const t = setTimeout(() => setRemoved(null), 3000);
+    return () => clearTimeout(t);
+  }, [removed]);
+  const removeFromSheet = (cx: string) => {
+    const st = useAnalysisStore.getState();
+    const at = st.checkCart.findIndex((c) => c.cx_id === cx);
+    if (at < 0) return;
+    setRemoved({ item: st.checkCart[at]!, at });
+    st.setCheckCart(removeFromCart(st.checkCart, cx));
+  };
+  const undoRemove = () => {
+    const st = useAnalysisStore.getState();
+    if (removed && !st.checkCart.some((c) => c.cx_id === removed.item.cx_id) && st.checkCart.length < CHECK_CART_MAX) {
+      const next = [...st.checkCart];
+      next.splice(Math.min(removed.at, next.length), 0, removed.item);
+      st.setCheckCart(next);
+    }
+    setRemoved(null);
+  };
+  const closeCart = useCallback(() => {
+    setCartOpen(false);
+    requestAnimationFrame(() => pillRef.current?.focus());
+  }, []);
+
   const pick = useCallback((cx: string) => {
     const it = items.find((x) => x.cx_id === cx);
     if (it) setQuery(withSelected(`?${sp.toString()}`, it.url_id));
@@ -503,11 +587,12 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (layerSheet) setLayerSheet(false);
+      else if (detailOpen) closeDetail();
       else if (selUrl) clear();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [layerSheet, selUrl, clear]);
+  }, [layerSheet, selUrl, clear, detailOpen, closeDetail]);
   // 고르면 목록에서 그 카드가 보이게
   useEffect(() => {
     if (!selected) return;
@@ -528,7 +613,38 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
     : null;
 
   const selectedCard = selected ? (
-    <SelectedCard item={selected} row={selRow} today={today} lens={lens} order={order} regOn={layers.reg} checked={isChecked(selected.cx_id)} onCheck={() => toggle(selected)} />
+    <SelectedCard item={selected} row={selRow} today={today} lens={lens} order={order} regOn={layers.reg} checked={isChecked(selected.cx_id)} onCheck={() => toggle(selected)} onDetail={() => openDetail(selected.url_id)} />
+  ) : null;
+
+  const detailNode = detailTarget ? (
+    <Suspense fallback={<div className="v2l-state" aria-busy="true" />}>
+      <ListDetail
+        target={detailTarget}
+        fields={fields}
+        today={today}
+        desktop={desktop}
+        checked={isChecked(targetIds(detailTarget).cx_id)}
+        cartFull={cart.length >= CHECK_CART_MAX}
+        onCart={() => {
+          const t = targetIds(detailTarget);
+          toggleIds({ cx_id: t.cx_id, url_id: t.url_id, name: t.name, areas: detailTarget.kind === 'item' ? detailTarget.item.fitAreas.slice(0, 1) : [] });
+        }}
+        faved={favorites.some((f) => f.key === favoriteKey(favoriteKindOf(targetIds(detailTarget).cx_id), targetIds(detailTarget).cx_id))}
+        onFav={() => {
+          const t = targetIds(detailTarget);
+          const r = useAnalysisStore.getState().toggleFavorite({ kind: favoriteKindOf(t.cx_id), id: t.cx_id, bjd_code: (detailTarget.kind === 'master' ? detailTarget.row : detailTarget.row)?.bjd_code ?? '' });
+          if (r === 'full') setNotice(L.heartFull);
+        }}
+        onClose={closeDetail}
+      />
+    </Suspense>
+  ) : detailOpen && selUrl ? (
+    <div className="v2l-state" role="status" data-testid="v2-detail-missing">
+      <p>{L.detailMissing}</p>
+      <Button variant="glass" onClick={closeDetail}>
+        {L.close}
+      </Button>
+    </div>
   ) : null;
 
   const mapNode =
@@ -548,7 +664,7 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
             stationName={selRow?.summary.station?.name ?? null}
             onSelect={pick}
             onClear={clear}
-            popover={desktop ? selectedCard : null}
+            popover={desktop && !detailOpen ? selectedCard : null}
             label={L.mapLabel}
           />
         </Suspense>
@@ -573,21 +689,42 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
       showTitle={desktop}
     />
   );
+  // DS6-2: 알약 = 담기 시트 열기(시트 안 "확인 요청하기"가 요청 화면으로). 시트를 열어 다 빼도 시트는 빈 상태로 남는다
   const cartPill =
-    cart.length > 0 ? (
-      <Link to="/check/new" className="v2l-cartpill" data-testid="v2l-cart-pill">
+    cart.length > 0 && !detailOpen ? (
+      <button ref={pillRef} type="button" className="v2l-cartpill" onClick={() => setCartOpen(true)} aria-haspopup="dialog" data-copy-role="disclosure" data-testid="v2l-cart-pill">
         {L.cartPill(cart.length)} →
-      </Link>
+      </button>
     ) : null;
+  const cartSheet = cartOpen ? (
+    <Suspense fallback={null}>
+      <CartSheetV2
+        cart={cart}
+        items={allItems}
+        excluded={allExcluded}
+        desktop={desktop}
+        removed={removed?.item ?? null}
+        onRemove={removeFromSheet}
+        onUndo={undoRemove}
+        onDetail={(u) => {
+          setCartOpen(false);
+          openDetail(u);
+        }}
+        onClose={closeCart}
+      />
+    </Suspense>
+  ) : null;
   const toastNode = (toast || notice) && (notice ? <div className="v2l-toast" role="status">{notice}</div> : <UndoToast onUndo={() => (revertIntakeTo(0), setToast(false))} />);
 
   if (desktop)
     return (
       <div className="v2l v2l--desk" data-testid="list-v2" data-copy-screen="list" data-view={view}>
         {mapNode}
-        {!collapsed && (
-          <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel">
-            <div className="v2l-panel__pills">
+        {(!collapsed || detailNode) && (
+          <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel" data-detail={detailNode ? '1' : undefined}>
+            {/* DS6-1: 상세가 열리면 패널 내용이 목록 → 상세(목록은 숨겨 두어 닫으면 스크롤 자리 그대로) */}
+            {detailNode}
+            <div className="v2l-panel__pills" hidden={!!detailNode}>
               {pills.slice(0, 4).map((p) => (
                 <StatusBadge key={p} kind="ok">
                   {p}
@@ -601,7 +738,7 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
                 ‹
               </button>
             </div>
-            <div className="v2l-panel__scroll" ref={listRef}>
+            <div className="v2l-panel__scroll" ref={listRef} hidden={!!detailNode}>
               {body}
             </div>
           </GlassCard>
@@ -623,8 +760,10 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
         </div>
         <Legend layers={layers} />
         {/* 지도가 없으면(시험·WebGL 없음) 팝오버 자리 대신 지도 칸 가운데에 같은 카드 */}
-        {selectedCard && (noMap || !canMap()) && <div className="v2l-popfallback">{selectedCard}</div>}
+        {/* DS6: 위치를 모르는 단지(지도 점 없음)도 같은 자리에 — 팝오버를 띄울 점이 없어 "자세히 보기"에 닿지 못하던 것 */}
+        {selectedCard && !detailOpen && (noMap || !canMap() || !selRow?.center) && <div className="v2l-popfallback">{selectedCard}</div>}
         {cartPill}
+        {cartSheet}
         {toastNode}
       </div>
     );
@@ -648,7 +787,9 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
         <LensBar lens={lens} onLens={setLens} />
         <Legend layers={layers} />
       </div>
-      {selected ? (
+      {detailNode ? (
+        detailNode
+      ) : selected ? (
         <div className="v2l-mcard">{selectedCard}</div>
       ) : (
         <div className="v2l-sheetwrap" ref={listRef}>
@@ -670,12 +811,13 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
           </GlassCard>
         </div>
       )}
-      {!selected && snap === 'full' && (
+      {!selected && !detailNode && snap === 'full' && (
         <div className="v2l-mbottom">
           {cartPill}
           <MobileTabBar active="find" />
         </div>
       )}
+      {cartSheet}
       {toastNode}
     </div>
   );
