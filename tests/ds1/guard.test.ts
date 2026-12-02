@@ -12,7 +12,7 @@ import { DEV_PATHS } from '../../src/router';
 
 const ROOT = path.resolve(__dirname, '../..');
 /** DS3에서 켠 주소(커밋마다 하나씩 늘어남 — 마지막 DS3-5 뒤 다섯) */
-const DS3_ON: string[] = ['/'];
+const DS3_ON: string[] = ['/', '/login'];
 const SRC = path.join(ROOT, 'src');
 function walk(dir: string): string[] {
   const out: string[] = [];

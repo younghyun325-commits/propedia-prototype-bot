@@ -7,6 +7,10 @@ import type { ReactElement } from 'react';
 import type { Viewport } from './check';
 import { CopyPassSample } from './CopySamples';
 import { HomeV2View } from '../app/v2/HomeV2';
+import { LoginV2Body } from '../app/v2/LoginV2';
+import { plain } from './plain';
+
+const noop = () => {};
 
 export interface V2Screen {
   id: string;
@@ -18,4 +22,10 @@ export interface V2Screen {
 export const V2_SCREENS: readonly V2Screen[] = [
   { id: 'dev-ui-sample', route: '/dev/ui', render: () => <CopyPassSample /> },
   { id: 'home', route: '/', render: (vp) => <div data-ui="v2"><HomeV2View viewport={vp} /></div> },
+  { id: 'login', route: '/login', render: (vp) => <div data-ui="v2"><LoginV2Body status="signed_out" busy={false} left={0} msg={null} email="" onEmail={noop} onKakao={noop} onSend={noop} viewport={vp} /></div> },
+  {
+    id: 'login-error',
+    route: '/login',
+    render: (vp) => <div data-ui="v2"><LoginV2Body status="none" busy={false} left={42} msg={{ kind: 'err', text: plain.login.otpError.RATE_LIMIT, code: 'RATE_LIMIT' }} email="" onEmail={noop} onKakao={noop} onSend={noop} viewport={vp} /></div>,
+  },
 ];

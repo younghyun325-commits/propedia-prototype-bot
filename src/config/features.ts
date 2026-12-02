@@ -36,7 +36,7 @@ export const FEATURES = {
     '/check/new': false,
     '/report': false,
     '/me': false,
-    '/login': false,
+    '/login': true,
   },
 } as const;
 

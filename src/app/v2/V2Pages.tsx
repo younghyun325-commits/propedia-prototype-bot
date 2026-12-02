@@ -6,7 +6,7 @@
 import { Suspense, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RecoveryNotice from '../../components/RecoveryNotice';
-import type { PreloadableComponent } from '../../lazyScreens';
+import { lazyWithPreload, type PreloadableComponent } from '../../lazyScreens';
 import V2Shell from '../../ui/V2Shell';
 import HomeV2 from './HomeV2';
 import { HOME_FORCE_PATH } from './homeGate';
@@ -23,7 +23,7 @@ const PAGES: Record<V2Route, PreloadableComponent> = {
   '/start': ready(Missing),
   '/import': ready(Missing),
   '/profile': ready(Missing),
-  '/login': ready(Missing),
+  '/login': lazyWithPreload(() => import('./LoginV2')),
 };
 
 /** 시험·미리 받기: 새 화면 묶음을 모두 받아 둔다(받은 화면은 Suspense 없이 바로 그림) */

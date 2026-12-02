@@ -35,7 +35,14 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'home-forced', path: '/?home=1', preset: 'N1c', ready: '[data-testid="home-v2"]', expectPath: '/', noShot: true },
     ],
   },
-  'ds3-login': { report: 'DS3_LOGIN.md', title: '새 로그인 `/login`(DS3-2)', scenes: [] },
+  'ds3-login': {
+    report: 'DS3_LOGIN.md',
+    title: '새 로그인 `/login`(DS3-2)',
+    scenes: [
+      { name: 'login', path: '/login', preset: null, ready: '[data-testid="login-v2"][data-ready="login"]', expectPath: '/login' },
+      { name: 'login-email', path: '/login', preset: null, ready: '[data-testid="login-v2"][data-ready="login"]', actions: clickJs('[data-testid="login-email-summary"]'), expect: '[data-testid="login-email-more"][open]' },
+    ],
+  },
   'ds3-start': { report: 'DS3_START.md', title: '새 질문 `/start`(DS3-3)', scenes: [] },
   'ds3-import': { report: 'DS3_IMPORT.md', title: '새 가져오기 `/import`(DS3-4)', scenes: [] },
   'ds3-profile': { report: 'DS3_PROFILE.md', title: '새 직접 고르기 `/profile`(DS3-5)', scenes: [] },

@@ -706,6 +706,17 @@
   width: 100%;
   box-sizing: border-box;
 }
+/* 모바일은 카드 바탕 없이(시안 app-00) — 데스크톱만 가운데 480px 유리 카드 */
+@media (max-width: 1023px) {
+  [data-ui='v2'] .v2-login__card.pb-glass {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 [data-ui='v2'] .v2-login__brand {
   display: flex;
   flex-direction: column;
