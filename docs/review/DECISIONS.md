@@ -3343,6 +3343,13 @@ FeedbackSlot의 로그인 흔적 판정은 lib/loginTrace와 같은 글을 따�
 2026-12-02 실행: 배포 빌드가 옛 커밋 `9dbb875`라 `/api/health` 404(USER_TODO 7번), 나머지 14 통과(막혀야 할 파일 4개는 옛 판정으로 200 + 앱 첫 화면).
 **되돌리는 법**: vercel.json rewrites source에서 세 항목 빼기.
 
+## D394 로고·파비콘 파일은 public/brand/에 두기만 하고 index.html에 걸지 않음(DS3에서) (위임 결정, 2026-12-02)
+
+**내용**: DS0-2 지시는 "기존 파비콘·앱 아이콘 교체, 기존 이름 유지"였지만 저장소에 기존 파비콘·매니페스트가 없다(index.html에 icon 줄 없음). 새로 걸면 모든 기존 화면의 탭 아이콘이 바뀌어
+"이번 단계에서 기존 화면은 바꾸지 않는다"와 부딪쳐, 파일(favicon.ico 16·32 · apple-touch-icon 180 · icon-192·512 · 로고 원본 3장과 WebP 사본)만 public/brand/에 만들고 거는 일은 DS3로 미뤘다.
+Figma 원본 3장은 노드의 원본 이미지 바이트 그대로(다시 압축하면 오히려 커져서). 시안 그림 33장(6.6MB)은 docs/design/figma-v1/(PNG 유지 — 15MB 안).
+**되돌리는 법**: public/brand/ 지우기.
+
 ## D393 `getRateLimiter`의 반환형 `RateLimiter | null` 그대로 (위임 결정, 2026-12-02)
 
 **내용**: A13d-2 지시는 늘 어댑터를 돌려준다고 적었지만 실제는 설정이 없으면 null을 돌려주고 부르는 쪽이 DB 셈으로 간다(D383 동작과 같음). 동작이 같아 고치지 않고 기록만.
