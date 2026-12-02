@@ -1,0 +1,42 @@
+/**
+ * DS3 화면 검사 장면 표(순수). `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile npm run review:screens`(npm run build:review 뒤).
+ * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
+ * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
+ */
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile';
+export interface Ds3Scene {
+  name: string;
+  path: string;
+  preset: string | null;
+  ready: string;
+  actions?: string;
+  expect?: string;
+  /** 열고 난 뒤 주소(pathname)가 이것이어야 함 */
+  expectPath?: string;
+  /** 글 검사를 하지 않음(갈림만 보는 장면 — 캡처도 안 함) */
+  noCopy?: boolean;
+  /** 캡처하지 않음(앞 장면과 같은 그림) */
+  noShot?: boolean;
+}
+export const DS3_WIDTHS = [402, 1440] as const;
+
+/** React 입력칸에 글 넣기(값 setter + input 이벤트) */
+export const setTextJs = (sel: string, text: string) =>
+  `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; const set = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
+export const clickJs = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
+
+export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[] }> = {
+  'ds3-home': {
+    report: 'DS3_HOME.md',
+    title: '새 홈 `/`(DS3-1)',
+    scenes: [
+      { name: 'home-first', path: '/', preset: null, ready: '[data-testid="home-v2"]', expectPath: '/' },
+      { name: 'home-revisit', path: '/', preset: 'N1c', ready: '[data-testid="list-ready"], [data-testid="page-title"]', expectPath: '/list', noCopy: true },
+      { name: 'home-forced', path: '/?home=1', preset: 'N1c', ready: '[data-testid="home-v2"]', expectPath: '/', noShot: true },
+    ],
+  },
+  'ds3-login': { report: 'DS3_LOGIN.md', title: '새 로그인 `/login`(DS3-2)', scenes: [] },
+  'ds3-start': { report: 'DS3_START.md', title: '새 질문 `/start`(DS3-3)', scenes: [] },
+  'ds3-import': { report: 'DS3_IMPORT.md', title: '새 가져오기 `/import`(DS3-4)', scenes: [] },
+  'ds3-profile': { report: 'DS3_PROFILE.md', title: '새 직접 고르기 `/profile`(DS3-5)', scenes: [] },
+};

@@ -7,6 +7,7 @@ import { DASHBOARD_PATH, LEGACY_HOME, SCREEN_HANDLING, SETTINGS_BASE } from './c
 // P18 A: 화면마다 React.lazy 묶음(첫 화면 JS에는 껍데기·라우터·store만)
 import {
   APP_SCREEN_COMPONENTS,
+  APP_V2_SCREENS,
   DashboardLazy,
   GlossaryLazy,
   NotFound,
@@ -18,8 +19,8 @@ import { GLOSSARY_PATH } from './lib/termCopy';
 // A01 E 새 모바일 셸·시작 화면(첫 화면 묶음)과 옛 주소 이동 표
 import HomeShell from './app/shell/HomeShell';
 import FeedbackSlot from './features/feedback/FeedbackSlot';
-import StartChoicePage from './app/intake/StartChoicePage';
 import { APP_PATHS } from './app/copy';
+import { UiRoute } from './app/v2/uiRoute';
 import { LEGACY_REDIRECTS } from './app/routes/legacyRedirects';
 import { LegacyRedirect, RootGate } from './app/routes/Redirects';
 import LazyShell from './app/routes/ProShell';
@@ -119,6 +120,7 @@ function dashboardRoutes(): RouteObject[] {
   const keep = SCREENS.filter((s) => SCREEN_HANDLING[s.id] === 'keep');
   const moved = SCREENS.filter((s) => SCREEN_HANDLING[s.id] !== 'keep');
   const A = APP_SCREEN_COMPONENTS;
+  const V2 = APP_V2_SCREENS;
   return [
     {
       element: <LazyShell kind="dashboard" />,
@@ -152,7 +154,7 @@ function dashboardRoutes(): RouteObject[] {
           path: APP_PATHS.home,
           element: (
             <RootGate>
-              <StartChoicePage />
+              <UiRoute route="/" v1={V2.homeV1} />
             </RootGate>
           ),
         },

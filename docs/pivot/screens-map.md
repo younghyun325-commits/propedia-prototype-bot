@@ -6,6 +6,16 @@
 
 | 파일 경로 앞부분 | 다시 볼 주소 | 까닭 |
 |---|---|---|
+| `src/app/v2/HomeV2` | `/` | 새 홈(DS3-1) |
+| `src/app/v2/homeGate` | `/` | 새 홈 재방문 갈림 |
+| `src/app/v2/LoginV2` | `/login` | 새 로그인(DS3-2) |
+| `src/app/v2/QuestionsV2` | `/start` | 새 질문(DS3-3) |
+| `src/app/v2/ImportV2` | `/import` | 새 가져오기(DS3-4) |
+| `src/app/v2/ProfileV2` | `/profile` | 새 직접 고르기(DS3-5) |
+| `src/app/v2/` | `/` `/start` `/import` `/profile` `/login` | 새 화면 공용(셸 입구·조각·CSS) |
+| `src/ui/` | `/` `/start` `/import` `/profile` `/login` | 새 디자인 부품·셸 |
+| `src/copy/` | `/` `/start` `/import` `/profile` `/login` | 새 화면 문구 |
+| `public/emoji/` | `/` `/start` | 3D 이모지 그림 |
 | `src/app/intake/StartChoicePage` | `/` | 시작 화면 |
 | `src/app/intake/QuestionsPage` | `/start` | 질문 7개 |
 | `src/app/intake/ImportPage` | `/import` | 내 AI 기억 가져오기 |

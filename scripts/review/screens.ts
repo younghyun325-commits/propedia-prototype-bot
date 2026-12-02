@@ -12,6 +12,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { cartItemsFor, intakePersistedJson, parseCartArg, parsePresetArg } from './intakePreset';
+import { DS3_SECTIONS, DS3_WIDTHS, type Ds3Mode } from './ds3Scenes';
 import type { CheckCartItem } from '../../src/domain/checkCart';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -8348,6 +8349,84 @@ async function main(): Promise<void> {
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', 'UI_DS1.md'), md, mode);
       for (const r of rows) console.log(`[DS1] /dev/ui ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+
+    // DS3 새 디자인 화면(ds3-home·ds3-login·ds3-start·ds3-import·ds3-profile): 장면 표 scripts/review/ds3Scenes.ts × 402·1440
+    // 준비 표시·기대 주소·가로 넘침·기대 요소·글 검사(브라우저 렌더 HTML → copy:plain·copy:budget 함수) → docs/review/DS3_*.md · docs/screens/ds3/(전체 높이)
+    for (const [dsMode, sec] of Object.entries(DS3_SECTIONS) as [Ds3Mode, (typeof DS3_SECTIONS)[Ds3Mode]][]) {
+      if (!runs(dsMode)) continue;
+      type Row = { scene: string; width: number; problems: string[]; info: string };
+      const rows: Row[] = [];
+      const { BROWSER_ANNOTATE_JS, checkCopy } = await import('../../src/copy/check');
+      const { JSDOM } = await import('jsdom');
+      for (const sc of sec.scenes)
+        for (const w of DS3_WIDTHS)
+          await step(`DS3 ${sc.name} ${w}`, async () => {
+            const mobile = w < 900;
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 874 : 900, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            const stored = sc.preset ? intakePersistedJson(sc.preset) : null;
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
+                (stored ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` : '') +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
+            );
+            await s('Page.navigate', { url: `${origin}${sc.path}` });
+            const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+            const t1 = Date.now();
+            while (!(await has(sc.ready)) && Date.now() - t1 < 30_000) await sleep(250);
+            const problems: string[] = [];
+            if (!(await has(sc.ready))) problems.push(`준비 표시 없음(${sc.ready})`);
+            if (sc.actions) {
+              for (const a of sc.actions.split('\n;;\n')) {
+                await evalJs(a);
+                await sleep(400);
+              }
+            }
+            await sleep(700);
+            if (sc.expect && !(await has(sc.expect))) problems.push(`기대 요소 없음(${sc.expect})`);
+            const pathNow = await evalJs<string>('location.pathname');
+            if (sc.expectPath && pathNow !== sc.expectPath) problems.push(`주소 ${pathNow}(기대 ${sc.expectPath})`);
+            const m = await evalJs<{ iw: number; sw: number; imgs: number; broken: number }>(`(() => {
+              const imgs = [...document.querySelectorAll('[data-ui="v2"] img')];
+              return { iw: ${mobile ? 'screen.width' : 'innerWidth'}, sw: Math.max(document.documentElement.scrollWidth, innerWidth), imgs: imgs.length, broken: imgs.filter((i) => i.complete && i.naturalWidth === 0).length };
+            })()`);
+            if (m.sw > m.iw + 1) problems.push(`가로 넘침 ${m.sw - m.iw}px`);
+            if (m.broken) problems.push(`그림 못 불러옴 ${m.broken}/${m.imgs}`);
+            let copyInfo = '글 검사 안 함';
+            if (!sc.noCopy) {
+              await evalJs(BROWSER_ANNOTATE_JS);
+              const html = await evalJs<string>('document.documentElement.outerHTML');
+              const res = checkCopy(new JSDOM(html).window.document, mobile ? 'mobile' : 'desktop');
+              if (res.length < 1) problems.push('글 검사 화면 없음([data-ui="v2"])');
+              for (const r of res) for (const p of [...r.plain, ...r.budget]) problems.push(`글 검사 ${p.rule}: ${p.detail}`);
+              copyInfo = `글 검사 화면 ${res.length}개`;
+            }
+            // 갈림만 보는 장면(noCopy — 예: 재방문 → /list)은 캡처하지 않는다(다른 화면이라 저장소만 커짐)
+            const shot = sc.noCopy || sc.noShot ? null : shotPathFor(ROOT, `ds3/${sc.name}-${w}.png`, capture);
+            if (shot) {
+              const lm = (await s('Page.getLayoutMetrics', {})) as { cssContentSize?: { height: number }; contentSize: { height: number } };
+              const full = Math.min(12_000, Math.ceil((lm.cssContentSize ?? lm.contentSize).height));
+              const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: full, scale: 1 } })) as { data: string };
+              fs.mkdirSync(path.dirname(shot), { recursive: true });
+              fs.writeFileSync(shot, Buffer.from(data, 'base64'));
+            }
+            rows.push({ scene: sc.name, width: w, problems, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · ${copyInfo}` });
+          });
+      const dsBad = rows.filter((x) => x.problems.length);
+      tally.add(sec.report, rows.length, dsBad.length, dsBad.map((x) => `${x.scene} ${x.width} ${x.problems.join(', ')}`));
+      const md = [
+        `# ${sec.title}`,
+        '',
+        `\`npm run build:review\` 뒤 \`REVIEW_ONLY=${dsMode} npm run review:screens\`. 장면 표 scripts/review/ds3Scenes.ts, 폭 ${DS3_WIDTHS.join('·')}(402는 모바일 흉내). 캡처 docs/screens/ds3/(전체 높이).`,
+        '',
+        '| 장면 | 폭 | 결과 | 잰 값 |',
+        '|---|---|---|---|',
+        ...rows.map((x) => `| ${x.scene} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', sec.report), md, mode);
+      for (const r of rows) console.log(`[DS3] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
     }
 
     // P42 p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN)에서 은마 구역 점선을 배경 지도 위에 한 장(D71 확인용, 영현님이 보는 그림)

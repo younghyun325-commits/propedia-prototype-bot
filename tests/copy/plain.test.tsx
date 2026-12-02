@@ -26,8 +26,8 @@ describe('copy:plain — 새 디자인 화면', () => {
       .map(([k]) => k);
     for (const r of on) expect(V2_SCREENS.map((s) => s.route), r).toContain(r);
   });
-  it.each(V2_SCREENS.map((s) => [s.id, s] as const))('%s: 전문 용어(더보기 밖)·금지어 0', (_id, s) => {
-    const { container } = render(<MemoryRouter initialEntries={[s.route]}>{s.render()}</MemoryRouter>);
+  it.each(V2_SCREENS.flatMap((s) => (['mobile', 'desktop'] as const).map((vp) => [s.id, vp, s] as const)))('%s %s: 전문 용어(더보기 밖)·금지어 0', (_id, vp, s) => {
+    const { container } = render(<MemoryRouter initialEntries={[s.route]}>{s.render(vp)}</MemoryRouter>);
     const roots = screenRoots(container);
     expect(roots.length).toBeGreaterThan(0);
     for (const r of roots) expect(checkPlain(r)).toEqual([]);

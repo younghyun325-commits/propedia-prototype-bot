@@ -114,6 +114,7 @@ export const plain = {
     yes: '예',
     no: '아니오',
     any: '상관없어요',
+    kids: ['1명', '2명', '3명 이상'],
     use: { live: '내가 바로 살 집', later: '나중에 들어갈 집', rent: '세 놓을 집' },
     homes: { none: '없어요', one_sell: '1채, 팔 거예요', one_keep: '1채, 계속 가져요', two_plus: '2채 이상' },
     household: { single: '혼자', couple: '부부', couple_kids: '부부+아이', other: '그 밖' },

@@ -35,7 +35,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b', 'a01', 'a05', 'a07', 'a13', 'ds1-ui', 'quick'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b', 'a01', 'a05', 'a07', 'a13', 'ds1-ui', 'ds3-home', 'ds3-login', 'ds3-start', 'ds3-import', 'ds3-profile', 'quick'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -142,6 +142,12 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'QUICK_SCREENS.md': ['quick'],
   // DS1-2 /dev/ui 부품 전시(개발 서버 --dev-url, docs/screens/ds1/)
   'UI_DS1.md': ['ds1-ui'],
+  // DS3 새 디자인 화면(홈·로그인·질문·가져오기·직접 고르기) 402·1440 — 가로 넘침·글 검사(브라우저 렌더)·캡처 docs/screens/ds3/
+  'DS3_HOME.md': ['ds3-home'],
+  'DS3_LOGIN.md': ['ds3-login'],
+  'DS3_START.md': ['ds3-start'],
+  'DS3_IMPORT.md': ['ds3-import'],
+  'DS3_PROFILE.md': ['ds3-profile'],
 };
 
 // ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────

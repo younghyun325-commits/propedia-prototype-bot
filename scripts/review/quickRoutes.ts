@@ -37,6 +37,17 @@ export interface MapRow {
 
 /** 파일 → 주소(위에서부터 처음 맞는 줄). 맞는 줄이 없으면 화면과 무관(엔진·데이터·서버·문서) */
 export const SCREENS_MAP: readonly MapRow[] = [
+  // DS3 새 디자인 화면(ui.v2) — 화면 검사는 REVIEW_ONLY=ds3-home·ds3-login·ds3-start·ds3-import·ds3-profile 절도 함께
+  { prefix: 'src/app/v2/HomeV2', routes: ['/'], why: '새 홈(DS3-1)' },
+  { prefix: 'src/app/v2/homeGate', routes: ['/'], why: '새 홈 재방문 갈림' },
+  { prefix: 'src/app/v2/LoginV2', routes: ['/login'], why: '새 로그인(DS3-2)' },
+  { prefix: 'src/app/v2/QuestionsV2', routes: ['/start'], why: '새 질문(DS3-3)' },
+  { prefix: 'src/app/v2/ImportV2', routes: ['/import'], why: '새 가져오기(DS3-4)' },
+  { prefix: 'src/app/v2/ProfileV2', routes: ['/profile'], why: '새 직접 고르기(DS3-5)' },
+  { prefix: 'src/app/v2/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 공용(셸 입구·조각·CSS)' },
+  { prefix: 'src/ui/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 디자인 부품·셸' },
+  { prefix: 'src/copy/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 문구' },
+  { prefix: 'public/emoji/', routes: ['/', '/start'], why: '3D 이모지 그림' },
   { prefix: 'src/app/intake/StartChoicePage', routes: ['/'], why: '시작 화면' },
   { prefix: 'src/app/intake/QuestionsPage', routes: ['/start'], why: '질문 7개' },
   { prefix: 'src/app/intake/ImportPage', routes: ['/import'], why: '내 AI 기억 가져오기' },

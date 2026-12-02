@@ -9,6 +9,7 @@ import Disclaimer from '../../components/Disclaimer';
 import RecoveryNotice from '../../components/RecoveryNotice';
 import { APP_PATHS, SHELL_COPY, TABS } from '../copy';
 import { HomeConditionChipLazy } from '../../lazyScreens';
+import { useV2Route } from '../v2/uiRoute';
 
 export default function HomeShell() {
   // A05-1 D300: `/list`만 1024px 이상에서 두 열 카드가 들어가게 카드 최대 폭 960px(구조는 그대로 — 클래스 하나)
@@ -16,6 +17,13 @@ export default function HomeShell() {
   const isList = !!useMatch(APP_PATHS.list);
   const isComplex = !!useMatch(APP_PATHS.complex);
   const wide = isList || isComplex;
+  // DS3 새 디자인 주소(ui.v2)면 이 셸을 그리지 않고 본문만 — 새 셸은 새 화면 묶음(src/app/v2/V2Pages)이 그린다. 옛 화면이면 아래 그대로.
+  if (useV2Route())
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] bg-surface" aria-busy="true" data-testid="v2-shell-loading" />}>
+        <Outlet />
+      </Suspense>
+    );
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface font-sans text-ink lg:items-center lg:py-6" data-testid="home-shell">
       <div className={`flex w-full min-w-0 flex-1 flex-col bg-white ${wide ? 'lg:max-w-[960px]' : 'lg:max-w-[520px]'} lg:flex-none lg:rounded-card lg:border lg:border-border lg:shadow-sm`}>

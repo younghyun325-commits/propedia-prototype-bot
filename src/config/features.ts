@@ -26,7 +26,8 @@ export const FEATURES = {
    * 개발 모드에서만 주소 쿼리 `?ui=v2`로 그 화면을 켜 볼 수 있다(운영 빌드는 쿼리를 보지 않음). 화면 교체는 DS3부터 한 화면씩.
    */
   uiV2: {
-    '/': false,
+    // DS3: 홈·로그인·조건 넣기 3가지를 켬(옛 화면은 개발 모드 ?ui=v1로 볼 수 있음 — D398)
+    '/': true,
     '/start': false,
     '/import': false,
     '/profile': false,

@@ -20,7 +20,7 @@ const VPS: Viewport[] = ['mobile', 'desktop'];
 
 describe('copy:budget — 새 디자인 화면', () => {
   it.each(V2_SCREENS.flatMap((s) => VPS.map((vp) => [s.id, vp, s] as const)))('%s %s: 한도 안', (_id, vp, s) => {
-    const { container } = render(<MemoryRouter initialEntries={[s.route]}>{s.render()}</MemoryRouter>);
+    const { container } = render(<MemoryRouter initialEntries={[s.route]}>{s.render(vp)}</MemoryRouter>);
     for (const r of screenRoots(container)) expect(checkBudget(r, vp)).toEqual([]);
   });
 });

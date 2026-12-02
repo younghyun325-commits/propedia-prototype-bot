@@ -7,6 +7,7 @@
  */
 import { lazy, type ComponentType } from 'react';
 import type { ScreenId } from './screens';
+import type { V2Route } from './app/v2/uiRoute';
 import { loadGlossaryIndex } from './lib/glossaryIndexStore';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,6 +123,16 @@ export const APP_SCREEN_COMPONENTS = {
   notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
 } as const;
 
+/**
+ * DS3 새 디자인 화면(ui.v2 — src/app/v2/uiRoute UiRoute가 옛·새 중 하나를 고름). 셸도 새 화면이면 지연 묶음(V2ShellRoute).
+ * `/` 옛 시작 화면도 지연 묶음으로 뺐다 — 새 홈이 기본이 되어 첫 화면 묶음에 옛 홈을 남기지 않음.
+ */
+export const APP_V2_SCREENS = {
+  /** 새 셸 + 홈, 나머지 새 화면은 이 묶음 안에서 다시 지연(엔트리에는 이 이름 하나 — D399) */
+  pages: lazyWithPreload<{ route: V2Route }>(() => import('./app/v2/V2Pages')),
+  homeV1: lazyWithPreload(() => import('./app/intake/StartChoicePage')),
+} as const;
+
 /** A02-2 새 셸 상단 '내 조건' 칩 안쪽(store를 읽음 — `/` 첫 화면 묶음 밖) */
 export const HomeConditionChipLazy = lazyWithPreload(() => import('./app/shell/ConditionChip'));
 
@@ -145,6 +156,8 @@ export function preloadAllScreens(): Promise<unknown[]> {
     DashboardShellLazy.load(),
     AppShellLazy.load(),
     ...Object.values(APP_SCREEN_COMPONENTS).map((c) => c.load()),
+    APP_V2_SCREENS.homeV1.load(),
+    APP_V2_SCREENS.pages.load().then((m) => (m as { preloadV2Pages: () => Promise<unknown> }).preloadV2Pages()),
     HomeConditionChipLazy.load(),
   ]);
 }
