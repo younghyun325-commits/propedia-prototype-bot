@@ -1,0 +1,300 @@
+/**
+ * DS4 새 리스트 화면(`/list`) 순수 규칙 — 엔진 결과(listupRun)를 읽기만 한다(다시 판정·계산하지 않음).
+ *  - 맞춤 나눔: 모두 맞음 = 판정한 조건 중 안 맞음·모름이 0 · 일부 맞음 = 그 밖(엔진 items). 안 맞는 단지 = 엔진 excluded(핀 기본 숨김).
+ *  - 핀 글 = 리스트와 같은 가격 근거(priceBasis)의 대표 금액 하나(추정 중앙 · 거래 중앙값), 없으면 '가격 ?'.
+ *  - 유형 렌즈("누구 기준?") = 카드 장단점 한 줄의 순서만 바꾼다(목록 순서·맞춤 판정은 그대로, D418) — 순서는 persona-rules.json order.
+ * 개인 금액·조건 값을 주소에 넣지 않는다(선택 단지 `?c=<url_id>`만).
+ */
+import type { MasterRow } from '../../../data/complexMaster';
+import type { CondResult, ExcludeCode, ListupCondId, ListupItem, PriceBasis } from '../../../engine/listup/types';
+import { bandName } from '../../../engine/shared/bandNames';
+import type { IntakeFields } from '../../../domain/intakeStored';
+import { purposeFromIntake } from '../../../domain/intakeProfile';
+import { plainList as L, type LensPurpose } from '../../../copy/plainList';
+import type { StatusKind } from '../../../ui/tokens';
+
+export const LAND_PERMIT_ID = 'land-permit-seoul-apt';
+
+// ── 맞춤 나눔 ──
+export type MatchKind = 'all' | 'some';
+/**
+ * 모두 맞음(D417) = 안 맞는 조건 0 + 가격을 알고 예산 안(가격 조건이 '모름'이 아니고 가격 묶음이 known_fit·no_budget).
+ * 통근(H-66)·세대 수처럼 자료가 없어 '모름'인 다른 조건은 막지 않는다 — 대신 카드에 "확인 못 한 조건 n개"로 그대로 보인다.
+ * (모름까지 0을 요구하면 통근 자료가 없는 지금은 어떤 단지도 '모두 맞음'이 되지 않는다 — 프리셋 8개 모두 0곳)
+ */
+export const matchKindOf = (it: ListupItem): MatchKind =>
+  it.unmetCount === 0 && it.priceGroup !== 'unknown_only' && !it.conds.some((c) => c.id === 'price_margin' && c.state === 'unknown') ? 'all' : 'some';
+
+/** 모두 맞음 → 일부 맞음(각각 엔진 순서 그대로) */
+export function splitByMatch(items: readonly ListupItem[]): { all: ListupItem[]; some: ListupItem[] } {
+  return { all: items.filter((x) => matchKindOf(x) === 'all'), some: items.filter((x) => matchKindOf(x) === 'some') };
+}
+
+export function matchBadge(it: ListupItem): { kind: StatusKind; label: string } {
+  return matchKindOf(it) === 'all' ? { kind: 'ok', label: L.allMatch } : { kind: 'unknown', label: L.someMatch(it.metCount) };
+}
+
+// ── 금액 ──
+/** 만 원 → "17억"·"17.5억"·"9,500만"(지도 핀·카드 — 짧게) */
+export function eokShort(man: number): string {
+  if (!Number.isFinite(man) || man <= 0) return '';
+  if (man < 10000) return `${Math.round(man).toLocaleString('ko-KR')}만`;
+  const t = Math.round(man / 1000) / 10;
+  return `${Number.isInteger(t) ? t.toLocaleString('ko-KR') : t.toFixed(1)}억`;
+}
+
+/** 핀 대표 금액(추정 중앙 · 거래 중앙값) — 없으면 null('가격 ?') */
+export function pinPrice(b: PriceBasis | null | undefined): string | null {
+  if (!b) return null;
+  if (b.kind === 'estimate') return eokShort(b.p50) || null;
+  if (b.kind === 'trades') return eokShort(b.median) || null;
+  return null;
+}
+export const pinLabel = (b: PriceBasis | null | undefined): string => pinPrice(b) ?? L.pinNoPrice;
+
+/** 카드 가격 줄(추정 범위 · 거래 중앙값) — 없으면 null(카드가 "가격 확인 불가 ?") */
+export function cardPrice(b: PriceBasis | null | undefined): string | null {
+  if (!b) return null;
+  if (b.kind === 'estimate') {
+    const lo = eokShort(b.low80);
+    const hi = eokShort(b.high80);
+    return lo && hi ? (lo === hi ? L.priceAbout(lo) : L.priceRange(lo, hi)) : null;
+  }
+  if (b.kind === 'trades') {
+    const m = eokShort(b.median);
+    return m ? L.priceAbout(m) : null;
+  }
+  return null;
+}
+
+// ── 카드 줄 ──
+/** 지은 지 n년(마스터 built_at 해 − 사용승인 해) */
+export function builtYears(row: MasterRow | undefined, today: string): number | null {
+  const y = row?.approved_year;
+  const t = Number(today.slice(0, 4));
+  if (!y || !Number.isFinite(t)) return null;
+  return Math.max(0, t - y);
+}
+/** 카드 이름 뒤 덧붙임 "지은 지 n년"(모르면 null) */
+export function builtSub(row: MasterRow | undefined, today: string): string | null {
+  const n = builtYears(row, today);
+  return n === null ? null : L.builtAgo(n);
+}
+/** 태그 2개까지: 가까운 역(직선) · 평형대 */
+export function cardTags(it: ListupItem, row: MasterRow | undefined): string[] {
+  const out: string[] = [];
+  const st = row?.summary.station;
+  if (st) out.push(L.stationTag(st.name, st.dist_m));
+  const area = it.priceBasis?.area ?? it.fitAreas[0];
+  if (area) out.push(bandName(area));
+  return out.slice(0, 2);
+}
+
+export const hasPermit = (row: MasterRow | undefined): boolean => !!row?.summary.regulation_ids.includes(LAND_PERMIT_ID);
+export const hasLocation = (row: MasterRow | undefined): boolean => !!row?.center;
+
+export const reasonText = (code: ExcludeCode): string => L.reasons[code] ?? code;
+
+// ── 지도 ──
+export interface PinProps {
+  cx: string;
+  url: string;
+  label: string;
+  /** 1 모두 맞음 · 0 일부 맞음 */
+  all: 0 | 1;
+  noPrice: 0 | 1;
+  reg: 0 | 1;
+}
+export interface PinFeature {
+  type: 'Feature';
+  properties: PinProps;
+  geometry: { type: 'Point'; coordinates: [number, number] };
+}
+
+/** 핀 대상: 모두 맞음(진하게) + 일부 맞음(흐리게). 위치 없는 단지는 핀 없이 목록에만 */
+export function pinFeatures(items: readonly ListupItem[], rows: ReadonlyMap<string, MasterRow>): { type: 'FeatureCollection'; features: PinFeature[] } {
+  const features: PinFeature[] = [];
+  for (const it of items) {
+    const row = rows.get(it.cx_id);
+    if (!row?.center) continue;
+    const p = pinPrice(it.priceBasis);
+    features.push({
+      type: 'Feature',
+      properties: { cx: it.cx_id, url: it.url_id, label: p ?? L.pinNoPrice, all: matchKindOf(it) === 'all' ? 1 : 0, noPrice: p ? 0 : 1, reg: hasPermit(row) ? 1 : 0 },
+      geometry: { type: 'Point', coordinates: [row.center.lng, row.center.lat] },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** 강남구 전체(맞는 단지가 없을 때 처음 범위) — 서·남·동·북 */
+export const GANGNAM_BOUNDS: [[number, number], [number, number]] = [
+  [127.01, 37.455],
+  [127.13, 37.535],
+];
+
+/** 처음 범위: 모두 맞음 핀 → 없으면 모든 핀 → 없으면 강남구 */
+export function initialBounds(pins: readonly PinFeature[]): [[number, number], [number, number]] {
+  const pick = pins.some((p) => p.properties.all) ? pins.filter((p) => p.properties.all) : pins;
+  if (!pick.length) return GANGNAM_BOUNDS;
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  for (const p of pick) {
+    const [x, y] = p.geometry.coordinates;
+    w = Math.min(w, x);
+    e = Math.max(e, x);
+    s = Math.min(s, y);
+    n = Math.max(n, y);
+  }
+  // 한 점이면 조금 넓혀 확대가 너무 크지 않게
+  const pad = 0.004;
+  if (e - w < pad) {
+    w -= pad;
+    e += pad;
+  }
+  if (n - s < pad) {
+    s -= pad;
+    n += pad;
+  }
+  return [
+    [w, s],
+    [e, n],
+  ];
+}
+
+/** 단지를 고르면: 줌 16, 0.6초(움직임 줄이기면 즉시) */
+export const FOCUS_ZOOM = 16;
+export function focusCamera(center: { lng: number; lat: number }, reduceMotion: boolean): { center: [number, number]; zoom: number; duration: number } {
+  return { center: [center.lng, center.lat], zoom: FOCUS_ZOOM, duration: reduceMotion ? 0 : 600 };
+}
+/** 묶음 원은 이 줌 미만에서만(13 미만 = 개수만) */
+export const CLUSTER_MAX_ZOOM = 12;
+/** 역 반경 원은 이 줌부터 */
+export const STATION_RING_MIN_ZOOM = 14;
+export const STATION_RADII = [500, 1000] as const;
+
+/** 원 도형(직선거리 반경 r m, 점 64개) */
+export function circlePolygon(lng: number, lat: number, r: number, steps = 64): [number, number][] {
+  const dy = r / 110540;
+  const dx = r / (111320 * Math.cos((lat * Math.PI) / 180));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const a = (i / steps) * 2 * Math.PI;
+    out.push([lng + dx * Math.cos(a), lat + dy * Math.sin(a)]);
+  }
+  return out;
+}
+
+// ── 레이어 ──
+export type LayerId = 'complex' | 'reg' | 'station';
+/** 레이어 정의 하나(DS5에서 줄이 늘어난다 — 이 배열에 더한다) */
+export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
+  { id: 'complex', icon: '🏢' },
+  { id: 'reg', icon: '🚫' },
+  { id: 'station', icon: '🚇' },
+];
+export const LAYERS_KEY = 'propedia-v2-list-layers';
+export type LayerState = Record<LayerId, boolean>;
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, station: true };
+
+/** 저장값(이 기기에만) 읽기 — 깨졌거나 못 읽으면 기본값 */
+export function parseLayers(raw: string | null): LayerState {
+  if (!raw) return { ...DEFAULT_LAYERS };
+  try {
+    const j = JSON.parse(raw) as Partial<Record<string, unknown>>;
+    const out = { ...DEFAULT_LAYERS };
+    for (const l of LIST_LAYERS) if (typeof j[l.id] === 'boolean') out[l.id] = j[l.id] as boolean;
+    return out;
+  } catch {
+    return { ...DEFAULT_LAYERS };
+  }
+}
+
+// ── 왜 n개만 맞나요? ──
+const STATE_SYM: Record<CondResult['state'], string> = { met: '✓', unknown: '?', unmet: '✕', no_threshold: '' };
+const condText = (c: CondResult): string => {
+  const t = L.cond[c.id];
+  if (!t) return c.id;
+  return c.state === 'met' ? t.ok : c.state === 'unmet' ? t.no : L.unknownOf(t.name);
+};
+/** 판정한 조건(맞음·모름·안 맞음)을 기호와 함께 3줄까지 — 넘으면 마지막 줄 "나머지는 자세히 보기에서" */
+export function whyBullets(it: ListupItem): string[] {
+  const order: CondResult['state'][] = ['unmet', 'unknown', 'met'];
+  const judged = it.conds.filter((c) => c.state !== 'no_threshold').sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
+  const lines = judged.map((c) => `${STATE_SYM[c.state]} ${condText(c)}`);
+  return lines.length <= 3 ? lines : [...lines.slice(0, 2), L.whyRest];
+}
+
+// ── 누구 기준?(유형 렌즈) ──
+export const LENSES: readonly LensPurpose[] = ['first_home', 'move_up', 'remote_investor'];
+/** 기본값: 질문 1번(집 쓰임)·지금 집 답(purposeFromIntake) — 정하지 못하면 첫 집(가장 가까운 '실거주') */
+export function defaultLens(fields: IntakeFields): LensPurpose {
+  const p = purposeFromIntake(fields.use?.value as never, fields.homes?.value as never);
+  if (p === 'unset') return fields.use?.value === 'rent' ? 'remote_investor' : 'first_home';
+  return p;
+}
+
+/** 리스트업 조건 → 목적별 규칙 id(persona-rules.json) */
+export const COND_RULE: Partial<Record<ListupCondId, string>> = {
+  price_margin: 'price',
+  station_near: 'pref.station_near',
+  school_near: 'pref.elementary_walk',
+  academy: 'pref.academy',
+  newish: 'pref.semi_new_10y',
+  large_complex: 'pref.large_complex',
+  outside_land_permit: 'reg_land_permit',
+  redevelopment: 'reg_redevelopment',
+};
+export type LensOrder = ReadonlyMap<string, Readonly<Partial<Record<LensPurpose, number>>>>;
+const orderOf = (order: LensOrder, rule: string | undefined, lens: LensPurpose) => (rule ? order.get(rule)?.[lens] : undefined) ?? 99;
+
+/** 카드 장단점 한 줄(👍 하나 · ⚠️ 하나) — 이 렌즈에서 먼저 보는 규칙부터. 목록 순서·판정은 바꾸지 않는다 */
+export function lensLines(it: ListupItem, row: MasterRow | undefined, lens: LensPurpose, order: LensOrder): { good: string | null; bad: string | null } {
+  const conds = it.conds.filter((c) => c.state === 'met' || c.state === 'unmet');
+  const seq = (c: CondResult) => orderOf(order, COND_RULE[c.id], lens);
+  const good = conds.filter((c) => c.state === 'met').sort((a, b) => seq(a) - seq(b))[0];
+  const bads: { text: string; r: number }[] = conds.filter((c) => c.state === 'unmet').map((c) => ({ text: condText(c), r: seq(c) }));
+  if (hasPermit(row) && !conds.some((c) => c.id === 'outside_land_permit')) bads.push({ text: L.permitCaution, r: orderOf(order, 'reg_land_permit', lens) });
+  bads.sort((a, b) => a.r - b.r);
+  return { good: good ? condText(good) : null, bad: bads[0]?.text ?? null };
+}
+
+// ── 유형 탭 기본값 ──
+export type ListTab = 'apt' | 'officetel';
+/**
+ * 옛 리스트 defaultTab(src/app/listup/defaultTab, D297)과 같은 규칙 — 그 파일을 가져오면 옛 리스트 묶음과 나눠 쓰는 조각이 새로 생겨
+ * `/` 입구 묶음의 미리 받기 목록이 늘어나서(D419) 같은 규칙을 여기 둔다. 두 함수가 같은지는 tests/ds4가 본다.
+ */
+export function tabRule(fields: IntakeFields): { tab: ListTab; hidden: ListTab | null } {
+  const t = fields.property_types;
+  if (t?.confirmed && Array.isArray(t.value) && t.value.length === 1) {
+    const tab: ListTab = t.value[0] === 'officetel' ? 'officetel' : 'apt';
+    return { tab, hidden: tab === 'apt' ? 'officetel' : 'apt' };
+  }
+  const typesConfirmed = !!t?.confirmed && Array.isArray(t.value) && t.value.length > 0;
+  if (!typesConfirmed && fields.household?.value?.kind === 'single') return { tab: 'officetel', hidden: null };
+  return { tab: 'apt', hidden: null };
+}
+
+/** 페르소나 규칙 파일(persona-rules.json)에서 목적별 순서만 꺼냄 — 모양이 틀리면 빈 표(장단점 줄이 순서 없이) */
+export function lensOrderOf(json: unknown): LensOrder {
+  const rules = (json as { rules?: unknown } | null)?.rules;
+  if (!Array.isArray(rules)) return new Map();
+  return new Map(
+    rules
+      .filter((r): r is { id: string; order: Record<string, number> } => !!r && typeof r.id === 'string' && !!r.order && typeof r.order === 'object')
+      .map((r) => [r.id, r.order as Partial<Record<LensPurpose, number>>]),
+  );
+}
+
+// ── 주소 ──
+/** 선택 단지 `?c=<url_id>`만(조건·금액 없음) */
+export function withSelected(search: string, urlId: string | null): string {
+  const sp = new URLSearchParams(search);
+  if (urlId) sp.set('c', urlId);
+  else sp.delete('c');
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+}

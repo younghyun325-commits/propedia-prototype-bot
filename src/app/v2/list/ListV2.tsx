@@ -1,0 +1,723 @@
+/**
+ * DS4 새 리스트 화면 `/list`(시안 web-W2-map-list · app-03a/03b/03c · dash-D1-main · dash-M1-layers).
+ * 지도 전체 + 목록(데스크톱 왼쪽 유리 패널 440px · 모바일 아래 시트 반/전체). 계산은 옛 리스트와 같은 엔진(listupRun — useListupResult)이고
+ * 겉모습·배치·문구만 바꾼다(확인 담기 CheckCart 최대 5곳·저장 v19 그대로). 옛 화면은 개발 모드 `?ui=v1`.
+ * 지도(MapLibre)는 자료가 준비된 뒤 지연 묶음(ListMap)으로만 받는다 — `/` 입구 묶음 변화 없음.
+ * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
+ */
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { plainList as L, type LensPurpose } from '../../../copy/plainList';
+import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
+import type { MasterRow } from '../../../data/complexMaster';
+import type { IntakeFields, IntakeKey } from '../../../domain/intakeStored';
+import { revertIntakeTo } from '../../../lib/intakeStore';
+import BottomSheet from '../../../ui/BottomSheet';
+import Button from '../../../ui/Button';
+import Chip from '../../../ui/Chip';
+import ComplexCard from '../../../ui/ComplexCard';
+import GlassCard from '../../../ui/GlassCard';
+import MobileTabBar from '../../../ui/MobileTabBar';
+import MoreRow from '../../../ui/MoreRow';
+import Segmented from '../../../ui/Segmented';
+import StatusBadge from '../../../ui/StatusBadge';
+import type { SheetSnap } from '../../../ui/sheetRules';
+import { HOME_HREF } from '../../../ui/navItems';
+import { applyRelax } from '../../listup/relaxApply';
+import { addToCart, removeFromCart } from '../../../domain/checkCart';
+import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
+import { useAnalysisStore } from '../../../store/analysis';
+import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
+import { valuePlainText } from '../v2Values';
+import {
+  LAYERS_KEY,
+  LENSES,
+  LIST_LAYERS,
+  cardPrice,
+  cardTags,
+  defaultLens,
+  hasLocation,
+  hasPermit,
+  initialBounds,
+  lensOrderOf,
+  tabRule,
+  type ListTab,
+  lensLines,
+  matchBadge,
+  builtSub,
+  parseLayers,
+  pinFeatures,
+  pinLabel,
+  reasonText,
+  splitByMatch,
+  whyBullets,
+  withSelected,
+  type LayerId,
+  type LayerState,
+  type LensOrder,
+} from './listV2Model';
+import './listV2.css';
+
+const ListMap = lazy(() => import('./ListMap'));
+
+/** 처음 보이는 카드 수 · 더 보기 한 번에 */
+export const LIST_FIRST = 30;
+/** 내 조건 알약에 보이는 확인된 칸(순서) */
+const PILL_KEYS: readonly IntakeKey[] = ['cash_band', 'area_m2', 'commute', 'must', 'property_types', 'use', 'household', 'move_in_by'];
+
+/** WebGL이 없으면(시험 환경·아주 오래된 기기) 지도 없이 목록만 */
+/** 목적별 규칙 순서(같은 출처 정적 파일 — 카드 장단점 한 줄에만) */
+const PERSONA_RULES_URL = '/data/persona-rules.json';
+
+const canMap = () => typeof window !== 'undefined' && (typeof window.WebGL2RenderingContext !== 'undefined' || typeof window.WebGLRenderingContext !== 'undefined');
+
+export function tabOf(sp: URLSearchParams, fields: IntakeFields): ListTab {
+  const dt = tabRule(fields);
+  const t = sp.get('type');
+  return (t === 'apt' || t === 'officetel') && t !== dt.hidden ? t : dt.tab;
+}
+
+/** 확인된 조건 → 쉬운 글(돈은 구간 이름 그대로) */
+export function confirmedPills(fields: IntakeFields): string[] {
+  const out: string[] = [];
+  for (const k of PILL_KEYS) {
+    const f = fields[k];
+    if (!f?.confirmed || f.value === null || f.value === undefined) continue;
+    const t = valuePlainText(k, f.value);
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+function readLayers(): LayerState {
+  try {
+    return parseLayers(typeof localStorage === 'undefined' ? null : localStorage.getItem(LAYERS_KEY));
+  } catch {
+    return parseLayers(null);
+  }
+}
+
+class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <div className="v2l-map v2l-map--none" data-testid="list-map-failed" /> : this.props.children;
+  }
+}
+
+/** 페르소나 규칙 순서(목적별 order) — 카드 장단점 한 줄에만. 받는 동안은 빈 표 */
+function useLensOrder(): LensOrder {
+  const [order, setOrder] = useState<LensOrder>(new Map());
+  useEffect(() => {
+    let alive = true;
+    fetch(PERSONA_RULES_URL)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => alive && setOrder(lensOrderOf(j)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return order;
+}
+
+/** 확인 담기(최대 5곳 — domain/checkCart 그대로, 이 기기에만). 옛 리스트 useCheckToggle과 같은 동작(D419) */
+function useCartToggle() {
+  const cart = useAnalysisStore((s) => s.checkCart);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  const isChecked = useCallback((id: string) => cart.some((x) => x.cx_id === id), [cart]);
+  const toggle = useCallback((item: ListupItem) => {
+    const st = useAnalysisStore.getState();
+    if (st.checkCart.some((x) => x.cx_id === item.cx_id)) return st.setCheckCart(removeFromCart(st.checkCart, item.cx_id));
+    const r = addToCart(st.checkCart, { cx_id: item.cx_id, url_id: item.url_id, name: item.name, areas: item.fitAreas.slice(0, 1) }, new Date().toISOString());
+    if (r.ok) st.setCheckCart(r.cart);
+    else if (r.reason === 'full') setNotice(L.cartFull);
+  }, []);
+  return { isChecked, toggle, notice };
+}
+
+// ── 카드 ──
+function ListCard({ item, row, today, selected, onPick }: { item: ListupItem; row: MasterRow | undefined; today: string; selected: boolean; onPick: (cx: string) => void }) {
+  const tags = cardTags(item, row);
+  if (!hasLocation(row)) tags.push(L.noLocation);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onPick(item.cx_id);
+    }
+  };
+  return (
+    <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup}>
+      <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
+        <ComplexCard price={cardPrice(item.priceBasis)} name={item.name} sub={builtSub(row, today)} match={matchBadge(item)} tags={tags} />
+      </div>
+    </li>
+  );
+}
+
+/** 고른 단지 카드(데스크톱 팝오버 · 모바일 아래 카드) */
+function SelectedCard({
+  item,
+  row,
+  today,
+  lens,
+  order,
+  regOn,
+  checked,
+  onCheck,
+}: {
+  item: ListupItem;
+  row: MasterRow | undefined;
+  today: string;
+  lens: LensPurpose;
+  order: LensOrder;
+  regOn: boolean;
+  checked: boolean;
+  onCheck: () => void;
+}) {
+  const lines = lensLines(item, row, lens, order);
+  const some = matchBadge(item).kind !== 'ok';
+  return (
+    <GlassCard pad="sm" className="v2l-sel" data-testid="v2l-selected-card" data-cx={item.cx_id}>
+      <ComplexCard price={cardPrice(item.priceBasis)} name={item.name} sub={builtSub(row, today)} match={matchBadge(item)} tags={cardTags(item, row)} />
+      {regOn && hasPermit(row) && (
+        <div data-testid="v2l-reg">
+          <MoreRow status="no" title={L.regBadge} bullets={L.more.reg} />
+        </div>
+      )}
+      {(lines.good || lines.bad) && (
+        <div className="v2l-lens-lines" data-testid="v2l-lens-lines" data-lens={lens}>
+          {lines.good && <p data-copy="card-line">👍 {lines.good}</p>}
+          {lines.bad && <p data-copy="card-line">⚠️ {lines.bad}</p>}
+        </div>
+      )}
+      {(some || item.unknownCount > 0) && (
+        <div data-testid="v2l-why">
+          <MoreRow status="unknown" title={some ? L.whyTitle(item.metCount) : L.unknownCount(item.unknownCount)} bullets={whyBullets(item)} />
+        </div>
+      )}
+      <div className="v2l-sel__btns">
+        <Button variant="glass" size="sm" onClick={onCheck} aria-pressed={checked} data-testid="v2l-cart-toggle">
+          {checked ? L.cartAdded : L.cartAdd}
+        </Button>
+        <Link to={`/complex/${item.url_id}`} className="pb-button pb-button--primary pb-button--sm" data-pb="button" data-testid="v2l-detail">
+          {L.detail}
+        </Link>
+      </div>
+    </GlassCard>
+  );
+}
+
+// ── 목록 패널 내용(데스크톱 패널 · 모바일 전체 시트 같은 내용) ──
+function ListBody({
+  items,
+  excluded,
+  relax,
+  rows,
+  today,
+  tab,
+  tabs,
+  onTab,
+  view,
+  selectedCx,
+  onPick,
+  onRelax,
+  showTitle,
+}: {
+  items: readonly ListupItem[];
+  excluded: readonly ExcludedItem[];
+  relax: readonly RelaxSuggestion[];
+  rows: ReadonlyMap<string, MasterRow>;
+  today: string;
+  tab: ListTab;
+  tabs: { value: ListTab; label: string }[];
+  onTab: (t: ListTab) => void;
+  view: 'list' | 'excluded';
+  selectedCx: string | null;
+  onPick: (cx: string) => void;
+  onRelax: ((id: string) => void) | null;
+  showTitle: boolean;
+}) {
+  // 더 보기 수는 탭·보기가 바뀌면 처음부터(부르는 쪽이 key로 새로 만듦)
+  const [more, setMore] = useState(0);
+  const [sp] = useSearchParams();
+  const { all, some } = splitByMatch(items);
+  const ordered = [...all, ...some];
+  const shown = ordered.slice(0, LIST_FIRST * (more + 1));
+  const toView = (v: 'list' | 'excluded') => {
+    const q = new URLSearchParams(sp);
+    if (v === 'excluded') q.set('view', 'excluded');
+    else q.delete('view');
+    q.delete('c');
+    const s = q.toString();
+    return s ? `?${s}` : '?';
+  };
+  if (view === 'excluded')
+    return (
+      <div className="v2l-body" data-testid="v2l-excluded">
+        <div className="v2l-head">
+          <h1 className="v2l-title">{L.excludedTitle(excluded.length)}</h1>
+          <Link to={toView('list')} className="v2l-link" data-testid="v2l-excluded-back">
+            {L.excludedBack}
+          </Link>
+        </div>
+        <ul className="v2l-cards">
+          {excluded.slice(0, LIST_FIRST * (more + 1)).map((x) => (
+            <li key={x.cx_id} className="v2l-xrow" data-testid="v2l-xrow" data-cx={x.cx_id} data-reason={x.reasons[0]?.code}>
+              <GlassCard pad="sm" radius="small">
+                <p className="v2l-xrow__name" data-copy="card-line" data-role="name">
+                  {x.name}
+                </p>
+                {x.reasons[0] && (
+                  <p className="v2l-xrow__why" data-copy="card-line">
+                    {reasonText(x.reasons[0].code)}
+                  </p>
+                )}
+              </GlassCard>
+            </li>
+          ))}
+        </ul>
+        {excluded.length > LIST_FIRST * (more + 1) && (
+          <Button variant="glass" size="sm" full onClick={() => setMore((n) => n + 1)}>
+            {L.moreButton}
+          </Button>
+        )}
+      </div>
+    );
+  return (
+    <div className="v2l-body" data-testid="v2l-list">
+      {!showTitle && (
+        <div className="v2l-sort v2l-sort--mob">
+          <MoreRow status="ok" title={L.sortLabel} bullets={L.more.sort} />
+        </div>
+      )}
+      {showTitle && (
+        <div className="v2l-head">
+          <h1 className="v2l-title" data-testid="v2l-count">
+            {L.count(items.length)}
+          </h1>
+          <div className="v2l-sort">
+            <MoreRow status="ok" title={L.sortLabel} bullets={L.more.sort} />
+          </div>
+        </div>
+      )}
+      {tabs.length > 1 && (
+        <Segmented
+          label={L.tabsLabel}
+          value={tab}
+          onChange={onTab}
+          options={tabs}
+        />
+      )}
+      {items.length === 0 && relax.length > 0 && (
+        <section className="v2l-relax" data-testid="v2l-relax">
+          <h2 className="v2l-relax__title">{L.relaxTitle}</h2>
+          <ul>
+            {relax.map((s) => (
+              <li key={s.id} className="v2l-relax__row">
+                <span data-copy="card-line">{s.sentence}</span>
+                <Button variant="glass" size="sm" disabled={!onRelax} onClick={() => onRelax?.(s.id)} data-testid={`v2l-relax-${s.id}`}>
+                  {L.relaxApply}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul className="v2l-cards" data-testid="v2l-cards">
+        {shown.map((it, i) => (
+          <ListDivided key={it.cx_id} first={i === all.length && all.length > 0 && some.length > 0} someCount={some.length}>
+            <ListCard item={it} row={rows.get(it.cx_id)} today={today} selected={selectedCx === it.cx_id} onPick={onPick} />
+          </ListDivided>
+        ))}
+      </ul>
+      {ordered.length > shown.length && (
+        <Button variant="glass" size="sm" full onClick={() => setMore((n) => n + 1)} data-testid="v2l-more">
+          {L.moreButton}
+        </Button>
+      )}
+      {excluded.length > 0 && (
+        <Link to={toView('excluded')} className="v2l-link v2l-link--block" data-testid="v2l-excluded-open">
+          {L.excludedOpen(excluded.length)} ›
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** "여기까지 모두 맞아요" 구분선을 모두 맞춘 단지가 끝나는 자리에 */
+function ListDivided({ first, someCount, children }: { first: boolean; someCount: number; children: ReactNode }) {
+  if (!first) return <>{children}</>;
+  return (
+    <>
+      <li className="v2l-divider" data-testid="v2l-divider">
+        <p className="v2l-divider__title">{L.dividerTitle}</p>
+        <p className="v2l-divider__sub">{L.dividerSub(someCount)}</p>
+      </li>
+      {children}
+    </>
+  );
+}
+
+// ── 레이어 목록 · 누구 기준? ──
+function LayerList({ layers, onToggle, tiles }: { layers: LayerState; onToggle: (id: LayerId) => void; tiles?: boolean }) {
+  return (
+    <ul className={tiles ? 'v2l-layers v2l-layers--tiles' : 'v2l-layers'} data-testid="v2l-layers">
+      {LIST_LAYERS.map((l) => (
+        <li key={l.id}>
+          <button type="button" aria-pressed={layers[l.id]} className="v2l-layer" data-on={layers[l.id] ? '1' : undefined} onClick={() => onToggle(l.id)} data-testid={`v2l-layer-${l.id}`}>
+            <span aria-hidden="true">{l.icon}</span>
+            {L.layers[l.id]}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LensBar({ lens, onLens }: { lens: LensPurpose; onLens: (l: LensPurpose) => void }) {
+  return (
+    <div className="v2l-lens" data-testid="v2l-lens">
+      <span className="v2l-lens__title">{L.lensTitle}</span>
+      <div className="v2l-lens__chips" role="group" aria-label={L.lensTitle}>
+        {LENSES.map((p) => (
+          <Chip key={p} selected={lens === p} onToggle={() => onLens(p)}>
+            {L.lens[p]}
+          </Chip>
+        ))}
+      </div>
+      <div className="v2l-lens__more">
+        <MoreRow status="ok" title={L.lensNote} bullets={L.more.lens} />
+      </div>
+    </div>
+  );
+}
+
+function Legend({ layers }: { layers: LayerState }) {
+  if (!layers.reg && !layers.station) return null;
+  return (
+    <div className="v2l-legend" data-testid="v2l-legend">
+      {layers.reg && (
+        <span>
+          <i className="v2l-legend__reg" aria-hidden="true" />
+          {L.legendReg}
+        </span>
+      )}
+      {layers.station && (
+        <span>
+          <i className="v2l-legend__st" aria-hidden="true" />
+          {L.legendStation}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function UndoToast({ onUndo }: { onUndo: () => void }) {
+  return (
+    <div className="v2l-toast" role="status" data-testid="v2l-undo-toast">
+      <span>{L.changed}</span>
+      <button type="button" onClick={onUndo} data-testid="v2l-undo">
+        {L.undo}
+      </button>
+    </div>
+  );
+}
+
+export interface ListV2ViewProps {
+  items: readonly ListupItem[];
+  excluded: readonly ExcludedItem[];
+  relax: readonly RelaxSuggestion[];
+  rows: ReadonlyMap<string, MasterRow>;
+  today: string;
+  fields: IntakeFields;
+  money: ListupMoney | null;
+  data: ListupData | null;
+  viewport?: ViewportOverride;
+  /** 시험: 지도 자리를 그리지 않음 */
+  noMap?: boolean;
+  initialSnap?: SheetSnap;
+  initialLayerSheet?: boolean;
+}
+
+export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows, today, fields, money, data, viewport, noMap = false, initialSnap = 'half', initialLayerSheet = false }: ListV2ViewProps) {
+  const desktop = useIsDesktop(viewport);
+  const [sp, setSp] = useSearchParams();
+  const tab = tabOf(sp, fields);
+  const dt = tabRule(fields);
+  const view: 'list' | 'excluded' = sp.get('view') === 'excluded' ? 'excluded' : 'list';
+  const items = useMemo(() => allItems.filter((x) => x.type === tab), [allItems, tab]);
+  const excluded = useMemo(() => allExcluded.filter((x) => x.type === tab), [allExcluded, tab]);
+  const tabs = (['apt', 'officetel'] as const)
+    .filter((t) => t !== dt.hidden)
+    .map((t) => ({ value: t, label: `${L.tabs[t]} ${allItems.filter((x) => x.type === t).length}` }));
+  const selUrl = sp.get('c');
+  const selected = selUrl ? (items.find((x) => x.url_id === selUrl) ?? null) : null;
+  const selRow = selected ? rows.get(selected.cx_id) : undefined;
+  const pins = useMemo(() => pinFeatures(items, rows), [items, rows]);
+  const bounds = useMemo(() => initialBounds(pins.features), [pins]);
+  const [layers, setLayers] = useState<LayerState>(readLayers);
+  const [lens, setLens] = useState<LensPurpose>(() => defaultLens(fields));
+  const order = useLensOrder();
+  const [snap, setSnap] = useState<SheetSnap>(initialSnap);
+  const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
+  const [collapsed, setCollapsed] = useState(false);
+  const [toast, setToast] = useState(false);
+  const { isChecked, toggle, notice } = useCartToggle();
+  const cart = useAnalysisStore((s) => s.checkCart);
+  const pills = confirmedPills(fields);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const setQuery = useCallback((next: string) => setSp(new URLSearchParams(next.replace(/^\?/, '')), { replace: true }), [setSp]);
+  const pick = useCallback((cx: string) => {
+    const it = items.find((x) => x.cx_id === cx);
+    if (it) setQuery(withSelected(`?${sp.toString()}`, it.url_id));
+  }, [items, setQuery, sp]);
+  const clear = useCallback(() => setQuery(withSelected(`?${sp.toString()}`, null)), [setQuery, sp]);
+  const onTab = (t: ListTab) => {
+    const q = new URLSearchParams(sp);
+    q.set('type', t);
+    q.delete('c');
+    setSp(q, { replace: true });
+  };
+  const toggleLayer = (id: LayerId) =>
+    setLayers((cur) => {
+      const next = { ...cur, [id]: !cur[id] };
+      try {
+        localStorage.setItem(LAYERS_KEY, JSON.stringify(next));
+      } catch {
+        /* 저장소를 못 쓰면 이 화면에서만 */
+      }
+      return next;
+    });
+
+  // Esc = 선택 해제(레이어 시트가 열려 있으면 시트 닫기)
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (layerSheet) setLayerSheet(false);
+      else if (selUrl) clear();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [layerSheet, selUrl, clear]);
+  // 고르면 목록에서 그 카드가 보이게
+  useEffect(() => {
+    if (!selected) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-cx="${CSS.escape(selected.cx_id)}"]`);
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(false), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const onRelax = data
+    ? (id: string) => {
+        const anyCommuteOk = allItems.some((x) => x.conds.some((c) => c.id === 'commute' && c.state !== 'unknown'));
+        if (applyRelax(id, fields, money, data, anyCommuteOk)) setToast(true);
+      }
+    : null;
+
+  const selectedCard = selected ? (
+    <SelectedCard item={selected} row={selRow} today={today} lens={lens} order={order} regOn={layers.reg} checked={isChecked(selected.cx_id)} onCheck={() => toggle(selected)} />
+  ) : null;
+
+  const mapNode =
+    noMap || !canMap() ? (
+      <div className="v2l-map v2l-map--none" data-testid="list-map-none" />
+    ) : (
+      <MapBoundary>
+        <Suspense fallback={<div className="v2l-map" aria-busy="true" />}>
+          <ListMap
+            pins={pins}
+            bounds={bounds}
+            padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : 500, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
+            focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : 700, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}
+            zoomButtons={desktop}
+            selected={selected && selRow?.center ? { cx: selected.cx_id, lng: selRow.center.lng, lat: selRow.center.lat, label: `${selected.name} · ${pinLabel(selected.priceBasis)}` } : null}
+            layers={layers}
+            stationName={selRow?.summary.station?.name ?? null}
+            onSelect={pick}
+            onClear={clear}
+            popover={desktop ? selectedCard : null}
+            label={L.mapLabel}
+          />
+        </Suspense>
+      </MapBoundary>
+    );
+
+  const body = (
+    <ListBody
+      key={`${tab}|${view}`}
+      items={items}
+      excluded={excluded}
+      relax={relax}
+      rows={rows}
+      today={today}
+      tab={tab}
+      tabs={tabs}
+      onTab={onTab}
+      view={view}
+      selectedCx={selected?.cx_id ?? null}
+      onPick={pick}
+      onRelax={onRelax}
+      showTitle={desktop}
+    />
+  );
+  const cartPill =
+    cart.length > 0 ? (
+      <Link to="/check/new" className="v2l-cartpill" data-testid="v2l-cart-pill">
+        {L.cartPill(cart.length)} →
+      </Link>
+    ) : null;
+  const toastNode = (toast || notice) && (notice ? <div className="v2l-toast" role="status">{notice}</div> : <UndoToast onUndo={() => (revertIntakeTo(0), setToast(false))} />);
+
+  if (desktop)
+    return (
+      <div className="v2l v2l--desk" data-testid="list-v2" data-copy-screen="list" data-view={view}>
+        {mapNode}
+        {!collapsed && (
+          <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel">
+            <div className="v2l-panel__pills">
+              {pills.slice(0, 4).map((p) => (
+                <StatusBadge key={p} kind="ok">
+                  {p}
+                </StatusBadge>
+              ))}
+              {pills.length > 4 && <StatusBadge kind="unknown">+{pills.length - 4}</StatusBadge>}
+              <Link to="/profile" className="v2l-link" data-testid="v2l-change">
+                {L.changeCond}
+              </Link>
+              <button type="button" className="v2l-collapse" onClick={() => setCollapsed(true)} aria-label={L.collapse} data-testid="v2l-collapse">
+                ‹
+              </button>
+            </div>
+            <div className="v2l-panel__scroll" ref={listRef}>
+              {body}
+            </div>
+          </GlassCard>
+        )}
+        <div className="v2l-top" style={{ left: collapsed ? 24 : 488 }}>
+          <span className="v2l-toppill" data-testid="v2l-toppill">
+            <span>{L.topPill(pills.length, splitByMatch(items).all.length)}</span>
+            {collapsed && (
+              <button type="button" onClick={() => setCollapsed(false)} data-testid="v2l-open-list">
+                {L.topPillList} ›
+              </button>
+            )}
+          </span>
+          <LensBar lens={lens} onLens={setLens} />
+          <GlassCard pad="sm" radius="small" className="v2l-layerbox">
+            <span className="v2l-layerbox__title">{L.layersTitle}</span>
+            <LayerList layers={layers} onToggle={toggleLayer} />
+          </GlassCard>
+        </div>
+        <Legend layers={layers} />
+        {/* 지도가 없으면(시험·WebGL 없음) 팝오버 자리 대신 지도 칸 가운데에 같은 카드 */}
+        {selectedCard && (noMap || !canMap()) && <div className="v2l-popfallback">{selectedCard}</div>}
+        {cartPill}
+        {toastNode}
+      </div>
+    );
+
+  return (
+    <div className="v2l v2l--mob" data-testid="list-v2" data-copy-screen="list" data-view={view} data-snap={selected ? 'card' : snap}>
+      {mapNode}
+      <div className="v2l-mtop">
+        <div className="v2l-mtop__row">
+          <Link to={HOME_HREF} className="v2l-round" aria-label={L.homeLabel} data-testid="v2l-home">
+            ‹
+          </Link>
+          <span className="v2l-mpill" data-testid="v2l-mpill">
+            <span className="v2l-mpill__t">{selected ? selected.name : L.headerPill}</span>
+            {!selected && pills.length > 0 && <span className="v2l-mpill__s">{pills.slice(0, 3).join(' · ')}</span>}
+          </span>
+          <button type="button" className="v2l-round" aria-label={L.layersOpen} onClick={() => setLayerSheet(true)} data-testid="v2l-layers-open">
+            ≡
+          </button>
+        </div>
+        <LensBar lens={lens} onLens={setLens} />
+        <Legend layers={layers} />
+      </div>
+      {selected ? (
+        <div className="v2l-mcard">{selectedCard}</div>
+      ) : (
+        <div className="v2l-sheetwrap" ref={listRef}>
+          <BottomSheet snap={snap} onSnapChange={setSnap} title={view === 'excluded' ? L.excludedTitle(excluded.length) : L.count(items.length)}>
+            {body}
+          </BottomSheet>
+        </div>
+      )}
+      {layerSheet && (
+        <div className="v2l-layersheet" role="dialog" aria-modal="true" aria-label={L.layersTitle} data-testid="v2l-layer-sheet">
+          <GlassCard pad="md">
+            <div className="v2l-layersheet__head">
+              <h2>{L.layersTitle}</h2>
+              <button type="button" className="v2l-round" aria-label={L.close} onClick={() => setLayerSheet(false)} data-testid="v2l-layer-close">
+                ✕
+              </button>
+            </div>
+            <LayerList layers={layers} onToggle={toggleLayer} tiles />
+          </GlassCard>
+        </div>
+      )}
+      {!selected && snap === 'full' && (
+        <div className="v2l-mbottom">
+          {cartPill}
+          <MobileTabBar active="find" />
+        </div>
+      )}
+      {toastNode}
+    </div>
+  );
+}
+
+export default function ListV2() {
+  const { fields, load, retry, money } = useListupView();
+  const [sp] = useSearchParams();
+  const counts = useMemo(() => confirmCounts(fields), [fields]);
+  const data = load.status === 'ready' ? load.data : null;
+  const tab = tabOf(sp, fields);
+  const result = useListupResult(fields, money, counts.confirmed ? data : null, null, [], tab);
+  const rows = useMemo(() => new Map((data?.master.complexes ?? []).map((r) => [r.cx_id, r])), [data]);
+  if (!counts.confirmed)
+    return (
+      <div className="v2l-state" data-testid="list-v2-empty" data-copy-screen="list">
+        <div data-testid="list-ready">
+          <h1 className="v2l-title">{L.emptyTitle}</h1>
+          <Link to="/start" className="pb-button pb-button--primary pb-button--md" data-pb="button" data-testid="v2l-empty-start">
+            {L.emptyStart}
+          </Link>
+        </div>
+      </div>
+    );
+  if (load.status === 'error')
+    return (
+      <div className="v2l-state" data-testid="list-v2-error" data-copy-screen="list">
+        <p role="alert">{L.loadFail}</p>
+        <Button variant="glass" onClick={retry} data-testid="v2l-retry">
+          {L.retry}
+        </Button>
+      </div>
+    );
+  if (!result || !data)
+    return (
+      <div className="v2l-state" aria-busy="true" data-testid="list-v2-loading" data-copy-screen="list">
+        <p className="pb-sr">{L.loading}</p>
+      </div>
+    );
+  return (
+    <div data-testid="list-ready" className="v2l-ready">
+      <ListV2View items={result.items} excluded={result.excluded} relax={result.relax} rows={rows} today={data.master.built_at} fields={fields} money={money ?? null} data={data} />
+    </div>
+  );
+}

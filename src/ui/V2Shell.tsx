@@ -12,7 +12,8 @@ import './tokens.css';
 import './V2Shell.css';
 
 export interface V2ShellProps {
-  chrome: 'full' | 'flow' | 'bare';
+  /** map(DS4 `/list`): 지도가 화면 전체 — 위 메뉴는 지도 위에 뜨고, 아래 탭은 화면이 그린다(목록 시트를 전체로 펼쳤을 때만) */
+  chrome: 'full' | 'flow' | 'bare' | 'map';
   onBack?: () => void;
   navActive?: TopNavKey;
   tabActive?: TabKey;

@@ -61,6 +61,35 @@
   font-weight: var(--pb-fw-medium);
   cursor: pointer;
 }
+/* DS4 지도 화면(chrome 'map'): 본문이 화면 전체(여백 없음), 위 메뉴는 지도 위에 뜬 유리 알약(시안 web-W2) */
+[data-ui='v2'].pb-shell--map {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-ui='v2'].pb-shell--map .pb-shell__glow {
+  display: none;
+}
+[data-ui='v2'].pb-shell--map .pb-shell__main {
+  max-width: none;
+  height: 100%;
+  padding: 0;
+}
+@media (min-width: 1024px) {
+  [data-ui='v2'].pb-shell--map .pb-topnav {
+    position: absolute;
+    top: var(--pb-s5);
+    right: 80px;
+    left: 80px;
+    border: 1px solid var(--pb-glass-border);
+    border-radius: var(--pb-r-pill);
+    box-shadow: var(--pb-shadow-2);
+  }
+  [data-ui='v2'].pb-shell--map .pb-topnav__inner {
+    height: 72px;
+    max-width: none;
+  }
+}
 [data-ui='v2'] .pb-shell__back:focus-visible,
 [data-ui='v2'] .pb-shell a:focus-visible,
 [data-ui='v2'] .pb-shell button:focus-visible {

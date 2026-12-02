@@ -96,7 +96,8 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
     if (countChars(t) > B.descChars) out.push({ rule: 'desc', text: t, detail: `설명 ${countChars(t)}자 — ${B.descChars}자 이하` });
   }
   for (const c of visible('[data-copy="card-line"]')) {
-    const t = textOf(c, '');
+    // DS4: 줄 안쪽의 데이터 이름(단지 이름 — 숫자가 든 이름도 있음)은 빼고 센다. 줄 자체가 이름이면 그대로
+    const t = textOf(c, NAMES);
     if (countChars(t) > B.cardLineChars) out.push({ rule: 'card-line', text: t, detail: `카드 줄 ${countChars(t)}자 — ${B.cardLineChars}자 이하` });
     const n = numbersInLine(t);
     if (n > B.cardLineNumbers) out.push({ rule: 'card-numbers', text: t, detail: `카드 줄 숫자 ${n}개 — 한 줄에 ${B.cardLineNumbers}개` });

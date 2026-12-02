@@ -1,0 +1,93 @@
+/**
+ * DS4 새 리스트 화면(`/list` — 지도 + 목록) 문구 한 곳(D412 — 화면 묶음별 파일). 점수·순위·추천 말 없이(D400), 거리는 "직선"만.
+ * 전문 용어는 열린 더보기(MoreRow) 안에서만. 숫자가 들어가는 문구는 함수.
+ */
+import type { ExcludeCode, ListupCondId } from '../engine/listup/types';
+import type { Purpose } from '../domain/purpose';
+
+export type LensPurpose = Exclude<Purpose, 'unset'>;
+
+export const plainList = {
+  count: (n: number) => `단지 ${n.toLocaleString('ko-KR')}곳`,
+  sortLabel: '맞는 순',
+  /** 더보기(MoreRow) 개조식 — 전문 용어는 여기서만 */
+  more: {
+    sort: ['조건을 많이 맞춘 단지부터 보여줘요'],
+    reg: ['아파트는 토지거래허가구역이에요', '사기 전에 구청 허가를 받아야 해요', '직접 살 집만 살 수 있어요'],
+    lens: ['보는 관점만 바뀌어요, 목록은 그대로예요'],
+  },
+  changeCond: '조건 바꾸기',
+  tabs: { apt: '아파트', officetel: '오피스텔' },
+  tabsLabel: '집 종류',
+  allMatch: '모두 맞아요',
+  someMatch: (n: number) => (n > 0 ? `${n}개 맞아요` : '확인할 게 있어요'),
+  dividerTitle: '여기까지 모두 맞아요',
+  dividerSub: (n: number) => `일부만 맞는 단지 ${n}곳`,
+  excludedOpen: (n: number) => `안 맞는 단지 ${n}곳 보기`,
+  excludedTitle: (n: number) => `안 맞는 단지 ${n}곳`,
+  excludedBack: '맞는 단지 보기',
+  /** 엔진 이유 코드 → 쉬운 말(지시 표 그대로) */
+  reasons: {
+    TYPE: '원하는 집 종류가 아니에요',
+    NO_AREA: '원하는 평수가 없어요',
+    PRICE: '예산보다 비싸요',
+    REG: '살 때 구청 허가가 필요한 곳이에요',
+    COMMUTE: '자주 가는 곳에서 멀어요',
+    MUST: '꼭 원한 조건이 없어요',
+  } as Record<ExcludeCode, string>,
+  relaxTitle: '조건을 조금 넓혀 볼까요?',
+  relaxApply: '바꿔 보기',
+  changed: '조건을 바꿨어요',
+  undo: '되돌리기',
+  emptyTitle: '조건을 먼저 넣어 주세요',
+  emptyStart: '조건 넣기',
+  loading: '단지를 찾는 중',
+  loadFail: '단지 자료를 받지 못했어요',
+  retry: '다시 받기',
+  pinNoPrice: '가격 ?',
+  noLocation: '위치 확인 불가 ?',
+  stationTag: (name: string, m: number) => `${name}역 직선 ${m.toLocaleString('ko-KR')}m`,
+  builtAgo: (n: number) => `지은 지 ${n}년`,
+  priceRange: (a: string, b: string) => `매매 ${a}~${b}`,
+  priceAbout: (a: string) => `매매 약 ${a}`,
+  headerPill: '내 조건에 맞는 단지',
+  homeLabel: '홈으로',
+  layersOpen: '지도에 보기',
+  cartAdd: '확인 담기',
+  cartAdded: '담았어요 ✓',
+  detail: '자세히 보기',
+  cartFull: '확인은 5곳까지 담을 수 있어요',
+  whyTitle: (n: number) => `왜 ${n}개만 맞나요?`,
+  whyRest: '나머지는 자세히 보기에서',
+  unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
+  layersTitle: '지도에 보기',
+  layers: { complex: '단지', reg: '규제', station: '역 반경' },
+  legendReg: '빨간 테두리 = 허가가 필요한 곳',
+  legendStation: '역 500m',
+  regBadge: '살 때 구청 허가 필요',
+  lensTitle: '누구 기준?',
+  lens: { first_home: '첫 집', move_up: '갈아타기', remote_investor: '투자' } as Record<LensPurpose, string>,
+  lensNote: '목록은 그대로예요',
+  moreButton: '더 보기',
+  collapse: '목록 접기',
+  close: '닫기',
+  topPill: (n: number, m: number) => `내 조건 ${n}개 · 맞는 단지 ${m}곳`,
+  topPillList: '목록',
+  cartPill: (n: number) => `담은 단지 ${n}/5 · 확인 요청하기`,
+  mapLabel: '단지 지도',
+  /** 조건별 좋은 말·아쉬운 말·모름(카드 장단점 한 줄·"왜 n개만 맞나요?") — 숫자 없음 */
+  cond: {
+    price_margin: { ok: '예산 안에 들어와요', no: '예산보다 비싸요', name: '가격' },
+    commute: { ok: '자주 가는 곳이 가까워요', no: '자주 가는 곳에서 멀어요', name: '자주 가는 곳' },
+    station_near: { ok: '역이 가까워요', no: '역이 멀어요', name: '역 거리' },
+    large_complex: { ok: '세대가 많은 단지예요', no: '세대가 적은 단지예요', name: '세대 수' },
+    newish: { ok: '지은 지 오래되지 않았어요', no: '지은 지 오래됐어요', name: '지은 해' },
+    school_near: { ok: '초등학교가 가까워요', no: '초등학교가 멀어요', name: '초등학교 거리' },
+    academy: { ok: '학원이 많은 편이에요', no: '학원이 적은 편이에요', name: '학원 수' },
+    outside_land_permit: { ok: '허가 없이 살 수 있어요', no: '살 때 구청 허가가 필요해요', name: '허가 여부' },
+    redevelopment: { ok: '다시 짓는 계획이 있어요', no: '다시 짓는 계획은 없어요', name: '다시 짓는 계획' },
+    fee_level: { ok: '관리비가 낮은 편이에요', no: '관리비가 높은 편이에요', name: '관리비' },
+  } as Record<ListupCondId, { ok: string; no: string; name: string }>,
+  unknownOf: (name: string) => `${name} 확인 불가`,
+  permitCaution: '살 때 구청 허가가 필요해요',
+};

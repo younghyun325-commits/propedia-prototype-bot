@@ -13,6 +13,8 @@ export interface ComplexCardProps {
   /** 표시용 가격 글(예 "매매 17억~19억"). null이면 확인 불가 */
   price: string | null;
   name: string;
+  /** DS4 이름 뒤 덧붙임(예 "지은 지 18년") — 이름은 데이터라 글 양 검사에서 빼고 이 글만 센다 */
+  sub?: string | null;
   match: { kind: StatusKind; label: string };
   tags?: string[];
   /** 썸네일 그림 주소(없으면 빈 자리) */
@@ -21,7 +23,7 @@ export interface ComplexCardProps {
   action?: ReactNode;
 }
 
-export default function ComplexCard({ price, name, match, tags = [], thumb, action }: ComplexCardProps) {
+export default function ComplexCard({ price, name, sub, match, tags = [], thumb, action }: ComplexCardProps) {
   return (
     <article className="pb-cx" data-pb="complex-card">
       <div className="pb-cx__thumb" aria-hidden="true">
@@ -37,9 +39,15 @@ export default function ComplexCard({ price, name, match, tags = [], thumb, acti
             {plain.common.priceUnknown}
           </p>
         )}
-        <p className="pb-cx__name" data-copy="card-line" data-role="name">
-          {name}
-        </p>
+        {sub ? (
+          <p className="pb-cx__name" data-copy="card-line">
+            <span data-role="name">{name}</span> · {sub}
+          </p>
+        ) : (
+          <p className="pb-cx__name" data-copy="card-line" data-role="name">
+            {name}
+          </p>
+        )}
         {tags.length > 0 && (
           <ul className="pb-cx__tags" aria-label="특징">
             {tags.map((t) => (

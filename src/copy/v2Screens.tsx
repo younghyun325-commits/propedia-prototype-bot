@@ -12,6 +12,15 @@ import { QuestionsV2View } from '../app/v2/QuestionsV2';
 import { ImportV2View } from '../app/v2/ImportV2';
 import { ProfileV2View } from '../app/v2/ProfileV2';
 import { plainLogin } from './plainLogin';
+import { ListV2View, type ListV2ViewProps } from '../app/v2/list/ListV2';
+import { FIXTURE_EXCLUDED, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../app/v2/list/listFixture';
+
+/** DS4 리스트 화면(가상 자료 — 지도 없이 목록·카드만) */
+const listView = (vp: Viewport, o: Partial<ListV2ViewProps> = {}) => (
+  <div data-ui="v2">
+    <ListV2View items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} relax={FIXTURE_RELAX} rows={FIXTURE_ROWS} today={FIXTURE_TODAY} fields={FIXTURE_FIELDS} money={null} data={null} viewport={vp} noMap {...o} />
+  </div>
+);
 
 const noop = () => {};
 
@@ -42,4 +51,11 @@ export const V2_SCREENS: readonly V2Screen[] = [
   { id: 'profile-open-commute', route: '/profile?open=commute', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="commute" /></div> },
   // 질문 일곱 개 모두(답 칩·도움말 더보기·내 조건 패널 — 데스크톱)
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `start-q${n}`, route: '/start', render: (vp: Viewport) => <div data-ui="v2"><QuestionsV2View viewport={vp} initialStep={n} /></div> })),
+  // DS4 리스트: 처음(모바일 반 시트) · 전체 시트 · 단지 선택(일부만 맞음 — 더보기 둘) · 안 맞는 단지 · 0곳 완화 제안 · 레이어 시트
+  { id: 'list', route: '/list', render: (vp) => listView(vp) },
+  { id: 'list-full', route: '/list', render: (vp) => listView(vp, { initialSnap: 'full' }) },
+  { id: 'list-selected', route: '/list?c=fx-3', render: (vp) => listView(vp) },
+  { id: 'list-excluded', route: '/list?view=excluded', render: (vp) => listView(vp) },
+  { id: 'list-relax', route: '/list', render: (vp) => listView(vp, { items: [] }) },
+  { id: 'list-layers', route: '/list', render: (vp) => listView(vp, { initialLayerSheet: true }) },
 ];
