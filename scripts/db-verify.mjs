@@ -1,6 +1,6 @@
 /**
  * A08-1 적용 확인(`npm run db:verify`). 공개 키·비밀 키로 각각 접속해 통과/실패만 출력한다(값·행 내용·키는 출력하지 않음).
- *  1. 표 11개 존재(비밀 키 head count — A10-1에 orders·refunds, A13-2a에 feedback — feedback만 없으면 '대기')
+ *  1. 표 13개 존재(비밀 키 head count — A10-1에 orders·refunds, A13-2a에 feedback, A13d-3에 test_events·invites — 이 셋만 없으면 '대기')
  *  2. 공개 키(로그인 없음) check_requests select → 0행 또는 권한 오류
  *  3. 공개 키 check_requests insert → 거부
  *  4. 공개 키 brokers·call_logs·testers select → 거부 또는 0행
@@ -29,11 +29,14 @@ export const TABLE_COLUMNS = {
   refunds: 'id,order_id,item_id,amount_krw,reason,operator_id,created_at',
   // A13-2a 0003_feedback
   feedback: 'id,user_id,route,kind,body,created_at',
+  // A13d-3 0004_test_events
+  test_events: 'id,user_id,session_id,event,route,at',
+  invites: 'code_hash,used_by,used_at,expires_at,created_at',
 };
 export const TABLES = Object.keys(TABLE_COLUMNS);
 
-/** 표를 만든 마이그레이션(A13-2a 0003_feedback이 마지막) — 마지막 마이그레이션 표만 없으면 '대기'(all.sql을 다시 Run) */
-export const LATEST_MIGRATION_TABLES = ['feedback'];
+/** 최근 마이그레이션(A13-2a 0003_feedback · A13d-3 0004_test_events)이 만든 표 — 이 표들만 없으면 '대기'(all.sql을 다시 Run) */
+export const LATEST_MIGRATION_TABLES = ['feedback', 'test_events', 'invites'];
 
 /** P0(A13) SQL Editor에 붙여 넣을 RLS 확인 쿼리(값 없음) */
 export const RLS_CHECK_SQL = "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by relname;";
@@ -112,6 +115,13 @@ async function main() {
     const fi = await anon.from('feedback').insert({ user_id: '00000000-0000-0000-0000-000000000000', route: '/', kind: 'other', body: 'x' });
     rec('4 공개 키 feedback 쓰기 → 거부', !!fi.error);
   }
+  // A13d-3: 테스트 기록·초대 코드도 공개 키로는 읽기·쓰기 모두 거부
+  if (!missing.includes('test_events')) {
+    rec('4 공개 키 test_events 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('test_events').select('*').limit(1)));
+    const ti = await anon.from('test_events').insert({ user_id: '00000000-0000-0000-0000-000000000000', session_id: 'xxxxxxxx', event: 'list_open', route: '/' });
+    rec('4 공개 키 test_events 쓰기 → 거부', !!ti.error);
+  }
+  if (!missing.includes('invites')) rec('4 공개 키 invites 읽기 → 거부 또는 0행', deniedOrEmpty(await anon.from('invites').select('*').limit(1)));
   // A13 관문 6: 테스터·운영자 행 개수만(이메일·id 출력 없음)
   const cnt = async (t) => {
     const r = await admin.from(t).select('*', { count: 'exact', head: true });

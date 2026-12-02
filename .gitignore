@@ -72,3 +72,5 @@ data-src/samples/
 !.env.review
 # A08 P1-4(D346) 개인 편집기 설정
 .vscode/
+# A13d-3b 팀원 테스트 결과(npm run test:report 생성 — 커밋하지 않음)
+docs/pivot/TEAM_TEST_RESULT.md

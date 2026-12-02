@@ -9,6 +9,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useSession } from '../auth/useSession';
 import { callApi } from '../auth/serverApi';
 import { failParams, PAY_RID_KEY, successParams, TOSS_COPY as C } from './tossModel';
+import { testEvent } from '../../lib/testEvents';
 
 const clearQuery = () => {
   if (window.location.search || window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname);
@@ -36,6 +37,7 @@ export function PaySuccessPage() {
     void callApi<{ ok: boolean; request_id?: string }>('/api/pay/confirm', token, params).then((r) => {
       if (!alive) return;
       const rid = r.ok && r.data.ok ? (r.data.request_id ?? savedRid()) : null;
+      if (rid) testEvent('pay_done');
       if (rid) navigate(`/me/requests/${rid}`, { replace: true });
       else setErr(true);
     });

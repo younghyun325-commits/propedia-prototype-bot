@@ -20,6 +20,8 @@ const ROUTES: [string, ServerRoute | 'health'][] = [
   ['/api/ops/refund', 'ops-refund'],
   ['/api/feedback', 'feedback'],
   ['/api/ops/feedback', 'ops-feedback'],
+  ['/api/test-event', 'test-event'],
+  ['/api/invite/redeem', 'invite-redeem'],
   ['/api/health', 'health'],
 ];
 

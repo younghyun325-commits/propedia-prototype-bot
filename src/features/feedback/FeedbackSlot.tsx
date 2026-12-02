@@ -9,6 +9,7 @@ import { feedbackRouteAllowed } from '../../shared/feedbackRoutes';
 
 const FeedbackButton = lazy(() => import('./FeedbackButton'));
 
+// 같은 판정이 src/lib/loginTrace.ts에도 있다 — 첫 화면 묶음이 그 파일을 다른 묶음과 나눠 쓰면 내보내기가 늘어 따로 둔다(A13d-3a, `/` 크기 변화 0)
 function hasLoginTrace(): boolean {
   try {
     for (let i = 0; i < localStorage.length; i += 1) {

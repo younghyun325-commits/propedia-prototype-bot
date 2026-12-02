@@ -57,7 +57,7 @@ beforeAll(async () => {
 
 describe('0002_orders(PGlite)', () => {
   it('적용 기록 두 줄, orders·refunds RLS 켬', async () => {
-    expect((await db.query<{ version: string }>('select version from public.schema_migrations order by version')).rows.map((r) => r.version)).toEqual(['0001_core', '0002_orders', '0003_feedback']);
+    expect((await db.query<{ version: string }>('select version from public.schema_migrations order by version')).rows.map((r) => r.version)).toEqual(['0001_core', '0002_orders', '0003_feedback', '0004_test_events']);
     const r = await db.query<{ relname: string; relrowsecurity: boolean }>(
       "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relname in ('orders','refunds')",
     );

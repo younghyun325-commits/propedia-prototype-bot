@@ -12,6 +12,7 @@ import { REPORT_COPY as C } from '../../app/report/reportCopy';
 import { PAGE_TITLES } from '../../app/copy';
 import { masterLoader } from '../../app/listup/loadListupData';
 import { reportViewable, toReportModel, type ServerItemRow, type ServerRequestRow } from './serverModel';
+import { testEvent } from '../../lib/testEvents';
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'not_paid' } | { kind: 'ok'; req: ServerRequestRow; items: ServerItemRow[] };
 
@@ -20,6 +21,7 @@ export default function MeReportPage() {
   const s = useSession();
   const [st, setSt] = useState<State>({ kind: 'loading' });
   const master = masterLoader.useData(st.kind === 'ok');
+  useEffect(() => testEvent('report_open'), [id]);
 
   useEffect(() => {
     if (s.status !== 'signed_in') return;

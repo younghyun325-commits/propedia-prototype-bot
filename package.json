@@ -47,6 +47,8 @@
     "operator:add": "node scripts/tester-add.mjs --operator",
     "seed:test-brokers": "node scripts/seed-test-brokers.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "tester:invite": "tsx scripts/tester-invite.ts",
+    "test:report": "tsx scripts/test-report.ts",
     "build:intake-data": "tsx scripts/build-intake-data.ts",
     "build:listup-conditions": "tsx scripts/listup/build-conditions.ts",
     "build:explain": "tsx scripts/explain/build.ts",

@@ -9,6 +9,7 @@ import { callApi } from '../auth/serverApi';
 import { AUTH_COPY } from '../auth/authModel';
 import { customerKeyOf, isTestClientKey, PAY_RID_KEY, TOSS_COPY as C } from './tossModel';
 import { loadToss, type TossWidgets } from './tossSdk';
+import { testEvent } from '../../lib/testEvents';
 
 type Order = { orderId: string; amount: number; orderName: string; provider: string; clientKey?: string };
 type St = 'loading' | 'not_ready' | 'ready' | 'failed' | 'busy';
@@ -23,6 +24,7 @@ export default function PayPage() {
   const token = s.status === 'signed_in' ? s.session.access_token : null;
   const userId = s.status === 'signed_in' ? s.session.user.id : null;
 
+  useEffect(() => testEvent('pay_open'), []);
   useEffect(() => {
     if (!token || !userId) return;
     let alive = true;

@@ -8,6 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import ChipGroup from '../../components/form/ChipGroup';
 import { useAnalysisStore } from '../../store/analysis';
 import { nowIso, saveIntake, setQuestionProgress } from '../../lib/intakeStore';
+import { testEvent } from '../../lib/testEvents';
 import {
   BANDS,
   COMMUTE_HUBS,
@@ -65,6 +66,7 @@ export default function QuestionsPage() {
   useEffect(() => {
     const p = useAnalysisStore.getState().profile;
     if (!p?.timing?.startedAt || p.timing.finishedAt) setQuestionProgress({ questionStep: step, timing: { startedAt: nowIso(), finishedAt: undefined } });
+    testEvent('start_open');
     // 첫 렌더 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -78,6 +80,7 @@ export default function QuestionsPage() {
   const finish = () => {
     setQuestionProgress({ questionStep: 1, timing: { finishedAt: nowIso() } });
     saveIntake((p) => p);
+    testEvent('start_done');
     navigate(showTiming ? `${APP_PATHS.profile}?timing=1` : APP_PATHS.profile);
   };
   const next = () => (step >= TOTAL ? finish() : go(step + 1));

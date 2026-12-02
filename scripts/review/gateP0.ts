@@ -39,7 +39,7 @@ export function parseDbVerify(out: string, code: number): { tables: { verdict: V
   const pending = /^대기 1 표/m.test(out);
   const manual = /^수동 확인 필요 5/m.test(out);
   const tables: { verdict: Verdict; note: string } =
-    code !== 0 ? { verdict: 'fail', note: '실패 항목 있음(db:verify 출력 확인)' } : pending ? { verdict: 'wait', note: '0003 feedback 표 없음 — SQL Editor에서 all.sql 다시 Run' } : { verdict: 'pass', note: manual ? 'RLS는 SQL Editor 수동 확인(DB 직접 접속 실패)' : '' };
+    code !== 0 ? { verdict: 'fail', note: '실패 항목 있음(db:verify 출력 확인)' } : pending ? { verdict: 'wait', note: '0003·0004 표(feedback·test_events·invites) 중 없는 것 있음 — SQL Editor에서 all.sql 다시 Run' } : { verdict: 'pass', note: manual ? 'RLS는 SQL Editor 수동 확인(DB 직접 접속 실패)' : '' };
   const m = /6 테스터·운영자 1명 이상\(테스터 (\S+) · 운영자 (\S+)\)/.exec(out);
   const people: { verdict: Verdict; note: string } = !m
     ? { verdict: 'wait', note: '개수를 읽지 못함' }

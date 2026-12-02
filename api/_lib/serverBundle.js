@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 419b126d950100204d5f27424b78326e5ac38be61c9e385ead90eaa0a895a54c
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/rateLimit/index.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
+// inputs-sha256: c87d8d91501ddc206aba235291f8024852a0d2b32d3b98716010667baa182785
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/handlers/testOps.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/rateLimit/index.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/invite.ts,src/shared/scriptHashInput.ts,src/shared/testEvents.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -182,6 +182,32 @@ function supabaseDb(admin) {
       const r = await admin.from("feedback").select("id,route,kind,body,created_at").order("created_at", { ascending: false }).limit(limit);
       if (r.error) throw new Error("db_error");
       return r.data ?? [];
+    },
+    async insertTestEvent(row) {
+      const r = await admin.from("test_events").insert(row);
+      if (r.error) throw new Error("db_error");
+    },
+    async countTestEventsSince(userId, sinceIso) {
+      const r = await admin.from("test_events").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("at", sinceIso);
+      if (r.error) throw new Error("db_error");
+      return r.count ?? 0;
+    },
+    async countAuditSince(actor, action, sinceIso) {
+      const r = await admin.from("audit_events").select("id", { count: "exact", head: true }).eq("actor", actor).eq("action", action).gte("at", sinceIso);
+      if (r.error) throw new Error("db_error");
+      return r.count ?? 0;
+    },
+    async claimInvite(codeHash, userId, nowIso) {
+      const r = await admin.from("invites").update({ used_by: userId, used_at: nowIso }).eq("code_hash", codeHash).is("used_at", null).gt("expires_at", nowIso).select("code_hash");
+      if (r.error) throw new Error("db_error");
+      return (r.data ?? []).length === 1;
+    },
+    async releaseInvite(codeHash, userId) {
+      await admin.from("invites").update({ used_by: null, used_at: null }).eq("code_hash", codeHash).eq("used_by", userId);
+    },
+    async addTesterFromInvite(row) {
+      const r = await admin.from("testers").insert(row);
+      if (r.error) throw new Error("db_error");
     },
     async getBroker(id) {
       const r = await admin.from("brokers").select("id,office_name,phone,opted_out,is_test").eq("id", id).maybeSingle();
@@ -2101,7 +2127,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "419b126d9501" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "c87d8d91501d" : "dev";
 function healthBody(env) {
   return {
     ok: true,
@@ -2115,11 +2141,129 @@ function handleHealth(req, env) {
   return json(200, healthBody(env));
 }
 
+// src/shared/testEvents.ts
+var TEST_EVENTS = [
+  "start_open",
+  "start_done",
+  "list_open",
+  "list_tab",
+  "complex_open",
+  "cart_add",
+  "cart_remove",
+  "check_step_1",
+  "check_step_2",
+  "check_step_3",
+  "check_step_4",
+  "check_step_5",
+  "check_submit",
+  "pay_open",
+  "pay_done",
+  "report_open",
+  "feedback_open",
+  "feedback_sent"
+];
+var isTestEvent = (x) => typeof x === "string" && TEST_EVENTS.includes(x);
+var TEST_EVENTS_UNTIL_DEFAULT = "2027-01-10";
+var TEST_EVENTS_PER_MIN = 30;
+function testEventsUntil(envValue) {
+  const v = (envValue ?? "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && v < TEST_EVENTS_UNTIL_DEFAULT ? v : TEST_EVENTS_UNTIL_DEFAULT;
+}
+var seoulDate = (d) => new Date(d.getTime() + 9 * 36e5).toISOString().slice(0, 10);
+var testEventsOpen = (now, until) => seoulDate(now) <= until;
+var isSessionId = (x) => typeof x === "string" && /^[a-z0-9-]{8,64}$/.test(x);
+
+// src/shared/invite.ts
+var INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+var INVITE_LEN = 10;
+var INVITE_PER_HOUR = 5;
+function normalizeInvite(raw) {
+  if (typeof raw !== "string") return null;
+  const s = raw.toUpperCase().replace(/[\s-]/g, "");
+  if (s.length !== INVITE_LEN) return null;
+  for (const c of s) if (!INVITE_ALPHABET.includes(c)) return null;
+  return s;
+}
+async function inviteHash(normalized) {
+  const d = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(`propedia-invite:v1:${normalized}`));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// src/server/handlers/testOps.ts
+async function handleTestEvent(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  if (!testEventsOpen(deps.now(), deps.testEventsUntil ?? "2027-01-10")) return fail(410, "TEST_PERIOD_OVER");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  if (!await db.isTester(user)) {
+    deps.log("test-event", { status: 403 });
+    return fail(403, "TESTER_ONLY");
+  }
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return fail(400, "BAD_BODY", { fields: ["(본문)"] });
+  const bad = Object.keys(b).filter((k) => !["session_id", "event", "route"].includes(k));
+  if (!isSessionId(b.session_id)) bad.push("session_id");
+  if (!isTestEvent(b.event)) bad.push("event");
+  const route = cleanRoute(b.route);
+  if (!route) bad.push("route");
+  if (bad.length) return fail(400, "BAD_BODY", { fields: [...new Set(bad)].sort() });
+  const rl = await hitLimit(deps, { feature: "event", userId: user.id, limit: TEST_EVENTS_PER_MIN, windowSec: 60, dbCount: (since) => db.countTestEventsSince(user.id, since), audit: (x) => db.audit(null, x, null) });
+  if (!rl.ok) return fail(429, "RATE_LIMITED");
+  await db.insertTestEvent({ user_id: user.id, session_id: b.session_id, event: b.event, route });
+  return json(201, { ok: true });
+}
+async function handleInviteRedeem(req, deps) {
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
+  const a = await authenticate(req, deps);
+  if (!a.ok) return a.res;
+  const { db, user } = a;
+  const body = await readJson(req);
+  if (!body.ok) return body.res;
+  const b = body.value;
+  const code = b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).every((k) => k === "code") ? normalizeInvite(b.code) : null;
+  if (!code) return fail(400, "BAD_BODY", { fields: ["code"] });
+  const now = deps.now();
+  const rl = await hitLimit(deps, {
+    feature: "invite",
+    userId: user.id,
+    limit: INVITE_PER_HOUR,
+    windowSec: 3600,
+    dbCount: (since) => db.countAuditSince(user.id, "invite.attempt", since),
+    audit: (x) => db.audit(null, x, null)
+  });
+  await db.audit(user.id, "invite.attempt", null);
+  if (!rl.ok) {
+    deps.log("invite.redeem", { status: 429 });
+    return fail(429, "RATE_LIMITED");
+  }
+  if (await db.isTester(user)) return fail(409, "ALREADY_TESTER");
+  const hash = await inviteHash(code);
+  if (!await db.claimInvite(hash, user.id, now.toISOString())) {
+    deps.log("invite.redeem", { status: 400 });
+    return fail(400, "INVALID_CODE");
+  }
+  const sub = kakaoSubsOf(user.identities)[0] ?? null;
+  try {
+    await db.addTesterFromInvite({ kakao_sub: sub, email: sub ? null : user.email, note: "invite" });
+  } catch {
+    await db.releaseInvite(hash, user.id).catch(() => {
+    });
+    deps.log("invite.redeem", { status: 500 });
+    return fail(500, "SERVER_ERROR");
+  }
+  await db.audit(user.id, "invite.redeem", null);
+  deps.log("invite.redeem", { status: 201 });
+  return json(201, { ok: true });
+}
+
 // src/server/entry.ts
 function depsFromEnv(env) {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
   const ck = (env.TOSS_CLIENT_KEY ?? "").trim();
-  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith("test_") ? ck : null, rateLimiter: getRateLimiter(env) };
+  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith("test_") ? ck : null, rateLimiter: getRateLimiter(env), testEventsUntil: testEventsUntil(env.TEST_EVENTS_UNTIL) };
 }
 var opsEnvFrom = (env) => ({ allowlist: (env.CALL_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean) });
 async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
@@ -2133,6 +2277,8 @@ async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {
     if (route === "ops-refund") return await handleOpsRefund(req, deps);
     if (route === "feedback") return await handleFeedback(req, deps);
     if (route === "ops-feedback") return await handleOpsFeedback(req, deps);
+    if (route === "test-event") return await handleTestEvent(req, deps);
+    if (route === "invite-redeem") return await handleInviteRedeem(req, deps);
     return fail(404, "NOT_FOUND");
   } catch {
     deps.log(`route ${route}`, { status: 500 });

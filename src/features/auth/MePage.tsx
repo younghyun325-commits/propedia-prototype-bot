@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { AUTH_COPY as C, displayName, testerCode } from './authModel';
 import { fetchMe, type MeInfo } from './serverApi';
 import { useSession } from './useSession';
+import InviteRedeem from './InviteRedeem';
 import { REQUEST_STATUS_LABEL, type RequestRow } from './requestCopy';
 
 export default function MePage() {
@@ -14,6 +15,7 @@ export default function MePage() {
   const [rows, setRows] = useState<RequestRow[] | null>(null);
 
   const token = s.status === 'signed_in' ? s.session.access_token : null;
+  const [meRev, setMeRev] = useState(0);
   useEffect(() => {
     if (!token) return;
     let alive = true;
@@ -21,7 +23,7 @@ export default function MePage() {
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, meRev]);
   useEffect(() => {
     if (s.status !== 'signed_in') return;
     let alive = true;
@@ -77,6 +79,7 @@ export default function MePage() {
         </button>
       </div>
       {me && !me.isTester ? <p className="text-sm text-warn-text">{C.testerNote}</p> : null}
+      {me && !me.isTester && token ? <InviteRedeem token={token} onDone={() => setMeRev((n) => n + 1)} /> : null}
       <p className="text-xs text-ink-sub" data-testid="me-tester-code">
         {C.testerCodeLabel}: <span className="font-mono" data-role="name">{testerCode(user.id)}</span>
       </p>

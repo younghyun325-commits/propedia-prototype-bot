@@ -7,6 +7,7 @@ import { useSession } from '../auth/useSession';
 import { callApi, fetchMe } from '../auth/serverApi';
 import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, type FeedbackKind } from '../../shared/feedback';
 import { FEEDBACK_COPY as C } from './feedbackCopy';
+import { testEvent } from '../../lib/testEvents';
 
 export default function FeedbackButton({ route }: { route: string }) {
   const s = useSession();
@@ -48,6 +49,7 @@ export default function FeedbackButton({ route }: { route: string }) {
     if (r.ok) {
       setBody('');
       setMsg({ ok: true, text: C.sent });
+      testEvent('feedback_sent');
     } else setMsg({ ok: false, text: r.code === 'RATE_LIMITED' ? C.rateLimited : C.failed });
   };
 
@@ -59,6 +61,7 @@ export default function FeedbackButton({ route }: { route: string }) {
         onClick={() => {
           setMsg(null);
           setOpen(true);
+          testEvent('feedback_open');
         }}
         className="fixed bottom-20 right-4 z-40 min-h-11 rounded-full border border-border bg-white px-4 text-sm font-semibold text-primary-ink shadow-md"
         data-testid="feedback-open"

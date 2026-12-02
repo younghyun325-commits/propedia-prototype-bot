@@ -21,6 +21,8 @@ export interface ServerDeps {
   tossClientKey?: string | null;
   /** A13d-2 속도 제한 — Upstash(환경 변수 둘 다 있을 때) 또는 null(DB 행 수 세기, 기본) */
   rateLimiter?: RateLimiter | null;
+  /** A13d-3a 테스트 기록을 받는 마지막 서울 날짜(기본 2027-01-10, 환경 변수 TEST_EVENTS_UNTIL로 앞당기기만) */
+  testEventsUntil?: string;
 }
 
 /** 공급자 얻기 — 막힘(LIVE_KEY_BLOCKED)이면 503 PAYMENT_BLOCKED 응답 */

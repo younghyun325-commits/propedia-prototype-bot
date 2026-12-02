@@ -7,6 +7,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { regulationById } from '../../data/regulations';
+import { testEvent } from '../../lib/testEvents';
 import type { MasterRow } from '../../data/complexMaster';
 import type { ListupCondId, ListupConditionDef } from '../../engine/listup/types';
 import { APP_PATHS } from '../copy';
@@ -83,6 +84,7 @@ export default function ComplexPage() {
   const enable = useMemo(() => (typeof st?.fromList === 'string' ? parseListQuery(new URLSearchParams(st.fromList)).on : []) as ListupCondId[], [st]);
   const d = useComplexDetail(cxId, enable);
   const [sp] = useSearchParams();
+  useEffect(() => testEvent('complex_open'), [cxId]);
   if (d.load.status === 'error')
     return (
       <section className="space-y-3" data-testid="complex-error">

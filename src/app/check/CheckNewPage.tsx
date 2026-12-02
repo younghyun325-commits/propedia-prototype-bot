@@ -27,6 +27,8 @@ import { masterLoader } from '../listup/loadListupData';
 import { confirmCounts, useListupMoney } from '../listup/useListup';
 import { buildPayload, payloadScriptHashes } from './buildPayload';
 import { serverSubmitOn, submitCheck, submitErrorText } from './submitCheck';
+import { testEvent } from '../../lib/testEvents';
+import type { TestEventName } from '../../shared/testEvents';
 import { CHECK_COPY as C } from './checkCopy';
 
 const STEPS = 5;
@@ -119,6 +121,11 @@ export default function CheckNewPage() {
     if (synced !== base || reached !== base.reached || !useAnalysisStore.getState().checkDraft)
       useAnalysisStore.getState().setCheckDraft({ ...synced, reached, updated_at: new Date().toISOString() });
   }, [cartIds, step]);
+  // A13d-3a 단계 기록(담긴 단지가 있을 때만 — 빈 화면은 단계가 아님)
+  const hasCart = cart.length > 0;
+  useEffect(() => {
+    if (hasCart) testEvent(`check_step_${step}` as TestEventName);
+  }, [step, hasCart]);
   const patchDraft = (p: Partial<CheckDraft>) => setDraft({ ...draft, ...p, updated_at: new Date().toISOString() });
 
   const toggles = useMemo(() => normalizeToggles(draft.toggles), [draft.toggles]);
@@ -411,6 +418,7 @@ function Step5({
       const st = useAnalysisStore.getState();
       const d = st.checkDraft ?? emptyCheckDraft(new Date().toISOString());
       st.setCheckDraft({ ...d, submitted_id: r.id, updated_at: new Date().toISOString() });
+      testEvent('check_submit');
       navigate(`${APP_PATHS.me}/requests/${r.id}`);
     }
   };

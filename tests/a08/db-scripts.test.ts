@@ -25,5 +25,5 @@ describe('db 스크립트', () => {
     expect(deniedOrEmpty({ data: [] })).toBe(true);
     expect(deniedOrEmpty({ data: [{ id: 1 }] })).toBe(false);
   });
-  it('확인하는 표 11개(A10-1 orders·refunds, A13-2a feedback)', () => expect(TABLES).toHaveLength(11));
+  it('확인하는 표 13개(A10-1 orders·refunds, A13-2a feedback, A13d-3 test_events·invites)', () => expect(TABLES).toHaveLength(13));
 });

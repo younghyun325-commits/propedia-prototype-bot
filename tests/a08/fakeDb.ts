@@ -19,6 +19,10 @@ export interface FakeState {
   failMarkPaid: boolean;
   // A13-2a
   feedback: { id: string; user_id: string; route: string; kind: string; body: string; created_at: string }[];
+  // A13d-3
+  testEvents: { user_id: string; session_id: string; event: string; route: string; at: string }[];
+  invites: { code_hash: string; used_by: string | null; used_at: string | null; expires_at: string }[];
+  testerRows: { kakao_sub: string | null; email: string | null; note: string }[];
 }
 
 export function fakeState(): FakeState {
@@ -37,6 +41,9 @@ export function fakeState(): FakeState {
     refunds: [],
     failMarkPaid: false,
     feedback: [],
+    testEvents: [],
+    invites: [],
+    testerRows: [],
   };
 }
 
@@ -118,7 +125,8 @@ export function fakeDb(s: FakeState, now: () => Date = () => new Date()): Server
       return s.users.get(token) ?? null;
     },
     async isTester(u) {
-      return s.testers.has(u.id);
+      const subs = u.identities.filter((i) => i.provider === 'kakao').map((i) => i.sub);
+      return s.testers.has(u.id) || s.testerRows.some((t) => (t.email && t.email === u.email) || (t.kakao_sub && subs.includes(t.kakao_sub)));
     },
     async isOperator(id) {
       return s.operators.has(id);
@@ -189,6 +197,31 @@ export function fakeDb(s: FakeState, now: () => Date = () => new Date()): Server
         .slice(0, limit)
         .map(({ id, route, kind, body, created_at }) => ({ id, route, kind, body, created_at }));
     },
+    async insertTestEvent(row) {
+      s.testEvents.push({ ...row, at: now().toISOString() });
+    },
+    async countTestEventsSince(userId, sinceIso) {
+      return s.testEvents.filter((e) => e.user_id === userId && e.at >= sinceIso).length;
+    },
+    async countAuditSince(actor, action) {
+      // 가짜 기록에는 시각이 없어 이 사람의 이 동작 전체를 센다(시험 창 안)
+      return s.audits.filter((x) => x.actor === actor && x.action === action).length;
+    },
+    async claimInvite(codeHash, userId, nowIso) {
+      const i = s.invites.find((x) => x.code_hash === codeHash && x.used_at === null && x.expires_at > nowIso);
+      if (!i) return false;
+      i.used_by = userId;
+      i.used_at = nowIso;
+      return true;
+    },
+    async releaseInvite(codeHash, userId) {
+      const i = s.invites.find((x) => x.code_hash === codeHash && x.used_by === userId);
+      if (i) Object.assign(i, { used_by: null, used_at: null });
+    },
+    async addTesterFromInvite(row) {
+      if (!row.kakao_sub && !row.email) throw new Error('db_error');
+      s.testerRows.push(row);
+    },
     async getBroker(id) {
       return s.brokers.find((b) => b.id === id) ?? null;
     },
@@ -217,8 +250,8 @@ export function fakeDeps(s: FakeState, over: Partial<ServerDeps> = {}): ServerDe
   return { db: fakeDb(s, now), now, log: (e, f) => logs.push(`${e} ${JSON.stringify(f ?? {})}`), h62bApproved: false, ...over, logs };
 }
 
-export const addUser = (s: FakeState, token: string, id: string, opts: { tester?: boolean; operator?: boolean; email?: string } = {}) => {
-  s.users.set(token, { id, email: opts.email ?? null, identities: [] });
+export const addUser = (s: FakeState, token: string, id: string, opts: { tester?: boolean; operator?: boolean; email?: string; kakao?: string } = {}) => {
+  s.users.set(token, { id, email: opts.email ?? null, identities: opts.kakao ? [{ provider: 'kakao', sub: opts.kakao }] : [] });
   if (opts.tester) s.testers.add(id);
   if (opts.operator) s.operators.add(id);
 };

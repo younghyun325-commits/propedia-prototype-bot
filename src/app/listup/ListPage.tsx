@@ -21,6 +21,7 @@ import CheckCart from './CheckCart';
 const ExcludedTab = lazy(() => import('./ExcludedTab'));
 const RelaxPanel = lazy(() => import('./RelaxPanel'));
 import { useCheckToggle } from './useCheckCart';
+import { testEvent } from '../../lib/testEvents';
 import type { ListupData, ListupMoney } from '../../engine/listup/types';
 
 const SCROLL_KEY = 'propedia-list-scroll';
@@ -89,6 +90,7 @@ export default function ListPage() {
   const result = useListupResult(fields, money, counts.confirmed ? data : null, q.by, q.on, tab0);
   const navType = useNavigationType();
   const restored = useRef(false);
+  useEffect(() => testEvent('list_open'), []);
 
   // 뒤로 오면 같은 스크롤 위치(보기 설정이 같은 주소일 때만)
   useEffect(() => {
@@ -288,10 +290,14 @@ function ListBody({
               role="tab"
               aria-selected={t === tab}
               tabIndex={t === tab ? 0 : -1}
-              onClick={() => setQ({ type: t, more1: 0, more2: 0 })}
+              onClick={() => {
+                if (t !== tab) testEvent('list_tab');
+                setQ({ type: t, more1: 0, more2: 0 });
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                   const next = tabs[(tabs.indexOf(t) + 1) % tabs.length]!;
+                  if (next !== tab) testEvent('list_tab');
                   setQ({ type: next, more1: 0, more2: 0 });
                 }
               }}

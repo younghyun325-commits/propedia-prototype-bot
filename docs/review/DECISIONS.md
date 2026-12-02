@@ -3283,3 +3283,20 @@ check:dist가 운영 빌드에서 키 이름·`devSession`·`REVIEW_FIXTURE`·�
 없으면 지금처럼 DB 행 수(창 안 만든 행 < 한도). Upstash 호출이 실패하면 DB로 넘어가고 audit_events에 `ratelimit.fallback`(actor·target 없이)만 남긴다. 키 `rl:<check|order|feedback>:<user_id SHA-256 앞 16자>`.
 뜻 차이: Upstash는 **시도**를 세고(검사를 통과한 시점, 실패한 쓰기도 셈) DB는 **만든 행**을 센다 — Upstash 쪽이 더 보수적. `getRateLimiter`는 지시의 `RateLimiter`가 아니라 `RateLimiter | null`(null = DB, DB 방식은 기능마다 세는 함수가 필요해서).
 **되돌리는 법**: depsFromEnv의 `rateLimiter` 한 칸 삭제(그러면 늘 DB).
+
+## D384 팀원 테스트 화면 단계 기록 — 테스터만·이름·경로·시각만·2027-01-10까지 (위임 결정, 2026-12-02)
+
+**내용**: 표 `test_events`(0004, 다시 실행 안전, RLS 켬·공개 키 권한 없음), `POST /api/test-event`만 쓴다. 허용 이벤트 18개(src/shared/testEvents.ts = 마이그레이션 check 목록), 경로는 쿼리 없이, 세션 id는 탭마다 무작위(sessionStorage).
+순서: 기간(서울 날짜 > `TEST_EVENTS_UNTIL` → 410, 로그인 전에 판정 — 기본 2027-01-10, 환경 변수로 앞당기기만) → 로그인 → 테스터(403) → 본문(400, 다른 칸이 오면 그 이름) → 1분 30개(429) → 201.
+화면은 `testEvent(이름)`만 부르고(src/lib/testEvents.ts), 로그인 흔적이 있을 때만 기록기 묶음을 받아 /api/me로 테스터인지 한 번 확인한다(아니면 그 탭에서 끔). 첫 화면 묶음은 부르지 않는다(`/` 내용 같음).
+FeedbackSlot의 로그인 흔적 판정은 lib/loginTrace와 같은 글을 따로 둔다(나눠 쓰면 첫 화면 묶음 내보내기가 늘어서).
+과제 5개 도달 기준(test:report): 1 `start_done` · 2 `list_open` · 3 `complex_open` · 4 `check_submit`(결제는 따로 `pay_done`) · 5 `report_open`. 결과 파일 docs/pivot/TEAM_TEST_RESULT.md는 git 무시, 세션별 익명 번호 T1…(처음 기록 순).
+**되돌리는 법**: 화면의 `testEvent(` 호출 지우기(서버는 받지 않으면 그만), 또는 `TEST_EVENTS_UNTIL`을 지난 날로.
+
+## D385 1회용 초대 코드 — 해시만 저장·사용자당 시간당 5회·틀림/만료/사용됨 구분 안 함 (위임 결정, 2026-12-02)
+
+**내용**: 표 `invites`(code_hash SHA-256 `propedia-invite:v1:` 접두 · used_by · used_at · expires_at, 0004). `npm run tester:invite -- --count n`(1~20)이 코드를 화면에만 출력하고 해시·만료(2027-01-10 서울 끝)만 저장.
+코드 모양: 헷갈리는 글자(I·L·O·0·1)를 뺀 31글자 10자, `ABCDE-FGHJK`로 보이고 입력은 대소문자·공백·하이픈 무시. `POST /api/invite/redeem`: 로그인 → 모양(400 BAD_BODY) → 시간당 5회(시도마다 audit `invite.attempt`, 맞든 틀리든 셈) → 이미 테스터(409, 코드 안 씀)
+→ 쓰지 않았고 만료 전인 코드를 한 번의 update로 표시(실패면 400 INVALID_CODE — 틀림·만료·사용됨을 구분하지 않아 코드 맞히기에 정보를 주지 않음) → testers에 카카오 id(없으면 이메일), 실패면 코드 되돌림.
+**초대 코드 없이 testers에 넣는 서버 경로는 없다**(tests/a13d/test-ops가 고정 — S3). 기존 `tester:add` 명령은 그대로.
+**되돌리는 법**: api/invite/redeem.ts 삭제 · `/me` InviteRedeem 줄 삭제.

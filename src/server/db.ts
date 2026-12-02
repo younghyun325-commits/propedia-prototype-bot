@@ -136,6 +136,17 @@ export interface ServerDb {
   insertFeedback(row: FeedbackRowIn): Promise<void>;
   countFeedbackSince(userId: string, sinceIso: string): Promise<number>;
   listFeedback(limit: number): Promise<FeedbackRow[]>;
+  // A13d-3 테스트 기록·초대 코드
+  insertTestEvent(row: { user_id: string; session_id: string; event: string; route: string }): Promise<void>;
+  countTestEventsSince(userId: string, sinceIso: string): Promise<number>;
+  /** 이 사람의 이 동작 기록 수(초대 코드 시도 세기 — DB 속도 제한) */
+  countAuditSince(actor: string, action: string, sinceIso: string): Promise<number>;
+  /** 쓰지 않았고 만료 전인 코드를 이 사용자 것으로 한 번에 표시 — 성공하면 true(같은 코드를 두 번 못 씀) */
+  claimInvite(codeHash: string, userId: string, nowIso: string): Promise<boolean>;
+  /** 테스터 추가 실패 때 되돌림 */
+  releaseInvite(codeHash: string, userId: string): Promise<void>;
+  /** 초대 코드로만 부른다 — 카카오면 kakao_sub, 아니면 email */
+  addTesterFromInvite(row: { kakao_sub: string | null; email: string | null; note: string }): Promise<void>;
 }
 
 export interface FeedbackRowIn {
@@ -345,6 +356,32 @@ export function supabaseDb(admin: SupabaseClient): ServerDb {
       const r = await admin.from('feedback').select('id,route,kind,body,created_at').order('created_at', { ascending: false }).limit(limit);
       if (r.error) throw new Error('db_error');
       return (r.data ?? []) as FeedbackRow[];
+    },
+    async insertTestEvent(row) {
+      const r = await admin.from('test_events').insert(row);
+      if (r.error) throw new Error('db_error');
+    },
+    async countTestEventsSince(userId, sinceIso) {
+      const r = await admin.from('test_events').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('at', sinceIso);
+      if (r.error) throw new Error('db_error');
+      return r.count ?? 0;
+    },
+    async countAuditSince(actor, action, sinceIso) {
+      const r = await admin.from('audit_events').select('id', { count: 'exact', head: true }).eq('actor', actor).eq('action', action).gte('at', sinceIso);
+      if (r.error) throw new Error('db_error');
+      return r.count ?? 0;
+    },
+    async claimInvite(codeHash, userId, nowIso) {
+      const r = await admin.from('invites').update({ used_by: userId, used_at: nowIso }).eq('code_hash', codeHash).is('used_at', null).gt('expires_at', nowIso).select('code_hash');
+      if (r.error) throw new Error('db_error');
+      return (r.data ?? []).length === 1;
+    },
+    async releaseInvite(codeHash, userId) {
+      await admin.from('invites').update({ used_by: null, used_at: null }).eq('code_hash', codeHash).eq('used_by', userId);
+    },
+    async addTesterFromInvite(row) {
+      const r = await admin.from('testers').insert(row);
+      if (r.error) throw new Error('db_error');
     },
     async getBroker(id) {
       const r = await admin.from('brokers').select('id,office_name,phone,opted_out,is_test').eq('id', id).maybeSingle();

@@ -108,7 +108,12 @@ export async function fakeApi(state: FixtureState, role: ReviewRole, path: strin
       return jsonRes(200, { ok: true, status: 'paid' });
     }
     case '/api/feedback':
+    case '/api/test-event':
       return method === 'POST' ? jsonRes(201, { ok: true }) : jsonRes(405, { error: 'METHOD_NOT_ALLOWED' });
+    case '/api/invite/redeem':
+      // 검사 화면: 테스터면 이미 테스터(409), 그 밖은 코드 모양만 보고 성공
+      if (u.isTester) return jsonRes(409, { error: 'ALREADY_TESTER' });
+      return /^[A-Z2-9]{5}-?[A-Z2-9]{5}$/i.test(String(b.code ?? '')) ? jsonRes(201, { ok: true }) : jsonRes(400, { error: 'INVALID_CODE' });
   }
   if (!u.isOperator && p.startsWith('/api/ops/')) return jsonRes(404, { error: 'NOT_FOUND' });
   switch (p) {

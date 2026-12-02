@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAnalysisStore } from '../../store/analysis';
 import { addToCart, CHECK_CART_MAX, removeFromCart } from '../../domain/checkCart';
+import { testEvent } from '../../lib/testEvents';
 import type { MasterRow } from '../../data/complexMaster';
 import { LIST_COPY } from '../listup/listCopy';
 import { APP_PATHS } from '../copy';
@@ -25,10 +26,14 @@ export default function CartBar({ row, area }: { row: MasterRow; area: string | 
     const st = useAnalysisStore.getState();
     if (st.checkCart.some((x) => x.cx_id === row.cx_id)) {
       st.setCheckCart(removeFromCart(st.checkCart, row.cx_id));
+      testEvent('cart_remove');
       return;
     }
     const r = addToCart(st.checkCart, { cx_id: row.cx_id, url_id: row.url_id, name: row.name, areas: area ? [area] : [] }, new Date().toISOString());
-    if (r.ok) st.setCheckCart(r.cart);
+    if (r.ok) {
+      st.setCheckCart(r.cart);
+      testEvent('cart_add');
+    }
     else if (r.reason === 'full') setNotice(LIST_COPY.cartFull);
   };
   return (

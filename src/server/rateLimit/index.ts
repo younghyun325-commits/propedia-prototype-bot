@@ -17,7 +17,7 @@ export interface RateLimiter {
   hit(key: string, limit: number, windowSec: number): Promise<RateLimitResult>;
 }
 
-export type RateFeature = 'check' | 'order' | 'feedback';
+export type RateFeature = 'check' | 'order' | 'feedback' | 'event' | 'invite';
 
 type FetchFn = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 

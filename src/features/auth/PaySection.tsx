@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { callApi } from './serverApi';
 import { PAY_COPY as C } from './payCopy';
+import { testEvent } from '../../lib/testEvents';
 
 export interface PaySectionProps {
   requestId: string;
@@ -29,6 +30,7 @@ export default function PaySection({ requestId, status, billable, token, serverO
 
   // A13-3: 공급자가 toss면 결제위젯 화면(/pay/:id)으로, fake면 지금처럼 가짜 결제(묻기 → 진행). blocked·확인 실패면 결제하지 않음
   const start = async () => {
+    testEvent('pay_open');
     try {
       const r = await (fetchImpl ?? fetch)('/api/health');
       const h = (await r.json()) as { provider?: string };
@@ -48,6 +50,7 @@ export default function PaySection({ requestId, status, billable, token, serverO
     const c = await callApi<{ ok: boolean }>('/api/pay/confirm', token, { orderId: o.data.orderId, paymentKey: fakeKey(), amount: o.data.amount }, fetchImpl);
     if (!c.ok || !c.data.ok) return setStep('failed');
     setStep('idle');
+    testEvent('pay_done');
     onPaid();
   };
 
