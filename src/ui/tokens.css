@@ -1,0 +1,101 @@
+/*
+ * DS1-1 새 디자인 토큰(「Propedia 디자인 적용 개발 계획」, Figma 시안 v1).
+ * [data-ui="v2"] 범위 안에서만 적용한다 — 기존 화면에는 영향이 없다(ui.v2 스위치, src/ui/uiV2.ts).
+ * 글꼴 Pretendard(D390)는 src/main.tsx가 이미 CSS로 불러온다(동적 서브셋, 자체 호스팅) — 여기서는 이름만 쓴다.
+ * 중단점: 모바일 < 1024px, 데스크톱 ≥ 1024px(CSS 변수는 미디어 쿼리에 못 써서 숫자는 src/ui/tokens.ts BREAKPOINT_DESKTOP).
+ * 글자 크기는 P28 글자 배율(--font-scale)을 그대로 따른다.
+ */
+[data-ui='v2'] {
+  /* 색 */
+  --pb-bg: #f7f7f9;
+  --pb-ink: #111214;
+  --pb-sub: #6b7280;
+  --pb-faint: #b8bdc4;
+  --pb-line: #e1e3e8;
+  --pb-blue: #0065ff;
+  --pb-blue-ink: #0057db;
+  --pb-grad: linear-gradient(90deg, #3b3cd6, #0282f9);
+  /* 상태: 맞음 = 파랑 계열, 확인 불가 = 회색, 안 맞음 = 주황빨강 */
+  --pb-ok: #0057db;
+  --pb-ok-bg: rgba(0, 101, 255, 0.1);
+  --pb-unknown: #6b7280;
+  /* 회색 배지 글자(12% 회색 바탕 위 4.5:1 이상) */
+  --pb-unknown-ink: #4b5563;
+  --pb-unknown-bg: rgba(107, 114, 128, 0.12);
+  --pb-no: #ee5c33;
+  --pb-no-ink: #c2410c;
+  --pb-no-bg: rgba(238, 92, 51, 0.12);
+  /* 지도 레이어 */
+  --pb-reg: #e64040;
+  --pb-plan: #8040d9;
+  --pb-gosi: #e6b333;
+  --pb-land: #ff8c1a;
+
+  /* 유리 */
+  --pb-glass-bg: rgba(255, 255, 255, 0.72);
+  --pb-glass-border: rgba(255, 255, 255, 0.9);
+  --pb-glass-blur: 20px;
+  --pb-shadow-1: 0 2px 8px rgba(17, 18, 20, 0.06), 0 1px 2px rgba(17, 18, 20, 0.04);
+  --pb-shadow-2: 0 12px 32px rgba(17, 18, 20, 0.1), 0 2px 6px rgba(17, 18, 20, 0.06);
+
+  /* 모서리 */
+  --pb-r-card: 28px;
+  --pb-r-card-sm: 20px;
+  --pb-r-chip: 16px;
+  --pb-r-pill: 999px;
+
+  /* 간격(4의 배수) */
+  --pb-s1: 4px;
+  --pb-s2: 8px;
+  --pb-s3: 12px;
+  --pb-s4: 16px;
+  --pb-s5: 20px;
+  --pb-s6: 24px;
+  --pb-s7: 28px;
+  --pb-s8: 32px;
+
+  /* 글자(굵기 400·500·700만) */
+  --pb-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --pb-fs-title: calc(28px * var(--font-scale, 1));
+  --pb-lh-title: calc(38px * var(--font-scale, 1));
+  --pb-fs-title-desk: calc(clamp(36px, 3.2vw, 56px) * var(--font-scale, 1));
+  --pb-fs-body: calc(16px * var(--font-scale, 1));
+  --pb-fs-body-sm: calc(15px * var(--font-scale, 1));
+  --pb-fs-body-lg: calc(17px * var(--font-scale, 1));
+  --pb-fs-sub: calc(13px * var(--font-scale, 1));
+  /* 시안의 배지 12px은 P28 "13px 미만 금지"와 부딪쳐 13px(D395) */
+  --pb-fs-badge: calc(13px * var(--font-scale, 1));
+  --pb-fw-regular: 400;
+  --pb-fw-medium: 500;
+  --pb-fw-bold: 700;
+
+  font-family: var(--pb-font);
+  color: var(--pb-ink);
+}
+
+/* 유리 효과를 못 그리는 브라우저·투명도 줄이기 설정: 거의 불투명한 흰 바탕, 흐림 없음 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-ui='v2'] {
+    --pb-glass-bg: rgba(255, 255, 255, 0.96);
+    --pb-glass-blur: 0px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-ui='v2'] {
+    --pb-glass-bg: rgba(255, 255, 255, 0.96);
+    --pb-glass-blur: 0px;
+  }
+}
+
+/* 공용: 화면 읽기 프로그램에만 읽히는 글 */
+[data-ui='v2'] .pb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
