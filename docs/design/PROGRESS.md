@@ -11,7 +11,22 @@
 | DS4 | 지도 + 목록(`/list`) · 나머지 화면 + 전체 화면 검사 | 다음 | |
 | DS5 | `/pro` 기능을 `/list` 지도로 옮기고 메뉴에서 뺌(D387) | | |
 
-## 지금 상태(DS3 끝)
+## 지금 상태(DS4 끝)
+
+- 켠 화면 6개: DS3의 5개 + `/list`(지도 + 목록, 셸 'map'). 옛 리스트는 개발 모드 `?ui=v1`. 코드 src/app/v2/list/(ListV2 화면 · ListMap 지도 지연 묶음 · listV2Model 순수 규칙), 문구 src/copy/plainList.ts.
+- 지도: 기존 MapLibre·배경 지도 설정 재사용(지연), 가격 핀·묶음 원 = 심볼 레이어(캔버스 그림), 고른 단지만 DOM 핀·팝오버(D416). 레이어 3개(단지·규제 핀 테두리·역 500m/1km) — 배열 LIST_LAYERS에 DS5 줄을 더한다.
+- "누구 기준?" = 첫 집·갈아타기·투자(기존 목적 3가지, 장단점 한 줄만 바뀜 — D418). 모두 맞음 정의 D417.
+- 크기: `/` 시작 대비 −13바이트(gzip, D419). `/list` 새 화면 자기 몫 12.4KB(A05 정의 — 첫 화면·셸·/profile 묶음 뺌, 상한 60), 지도 묶음 ListMap 8.8KB(원본) + MapLibre 288.6KB(gzip, 따로 지연).
+- 화면 검사 `REVIEW_ONLY=ds4-list`(6장면 × 402·1440), 캡처 docs/screens/ds4/, 비교 표 docs/design/compare/ds4-list.md. 결정 D413~D420.
+
+## DS6 범위(다음 지시문 메모)
+
+- 단지 상세(app-04a/04b·web-W3)·담기 시트(app-04c). 상세 자료: 사진 자리(단지 사진 자료 없음 — 썸네일 빈 자리, 시안의 3D 그림은 출처 확인 뒤), 가격 탭(추정 범위·실거래 사실 묶음 trade.*·전월세),
+  미래 탭(future-projects.json·계획 모형 — 은마·도곡개포한신·한양7차만), 평면도 탭(complex-floorplans.json — 기록 있는 곳만, 지금 거의 없음).
+- 확인 요청 카드의 예산 슬라이더: 저장 칸은 checkDraft(v19)에 예산 구간 id만(D276 — 원값 없음). 새 칸이 필요하면 저장 버전을 올려야 함.
+- DS5: 나머지 레이어(개발 계획·고시·학교·땅값·땅 누르기·2D/3D·내 자금 — 최대 매입가 카드는 D413으로 여기로), 지도 종류(일반·위성), 옛 `/pro` 지도의 styleimagemissing 확인(D416 참고).
+
+## 이전 상태(DS3 끝)
 
 - 켠 화면 5개: `/`(첫 방문 홈, 확인된 조건이 있으면 `/list`로 — 로고·홈 탭은 `/?home=1`) · `/login` · `/start` · `/import` · `/profile`. 코드 src/app/v2/, 셸 src/ui/V2Shell, 스위치 src/config/uiV2Flags.ts.
 - 첫 화면 JS 102.66KB(상한 102.8). 새 화면 입구 V2Pages(셸 7.5KB) 안에서 화면을 다시 지연 로드(D399·D412).

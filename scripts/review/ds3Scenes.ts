@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -28,7 +28,10 @@ export const clickJs = (sel: string) => `(() => { const el = document.querySelec
 /** 가져오기 결과 장면용 AI 답(가져오기 질문 data-src/import-prompt.md 형식 — 들어갈 때·지금 집은 비움, 가상 값) */
 export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
 
-export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[] }> = {
+/** DS4 지도 준비(지도 그림 + 핀 자료) — WebGL이 없으면 지도 자리(list-map-none)도 준비로 본다 */
+const LIST_READY = '[data-testid="list-map"][data-map-ready="1"], [data-testid="list-map-none"], [data-testid="list-map-failed"]';
+
+export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string }> = {
   'ds3-home': {
     report: 'DS3_HOME.md',
     title: '새 홈 `/`(DS3-1)',
@@ -82,6 +85,41 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'profile-empty', path: '/profile', preset: null, ready: '[data-testid="profile-v2"]', expect: '[data-testid="v2p-count"][data-n]' },
       { name: 'profile-n1c-area', path: '/profile?open=area_m2', preset: 'N1c', ready: '[data-testid="v2p-body-area_m2"]', expect: '[data-testid="v2p-count"][data-n]' },
       { name: 'profile-must', path: '/profile?open=must', preset: 'N1c', ready: '[data-testid="v2p-body-must"]', actions: clickJs('[data-testid="v2p-edit-must"] button:nth-of-type(1)'), expect: '[data-testid="v2p-edit-must"] [aria-pressed="true"]' },
+    ],
+  },
+  // DS4 지도 + 목록. 0곳 완화 제안은 프리셋 중 0곳인 것이 없어 이 표에 없음(시험·글 검사는 가상 자료로 봄)
+  'ds4-list': {
+    report: 'DS4_LIST.md',
+    title: '새 리스트 `/list` — 지도 + 목록(DS4)',
+    dir: 'ds4',
+    scenes: [
+      { name: 'list-first', path: '/list', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-card"]', expectPath: '/list' },
+      {
+        name: 'list-selected',
+        path: '/list',
+        preset: 'N1c',
+        ready: LIST_READY,
+        actions: clickJs('[data-testid="v2l-card"]:nth-of-type(3) [role="button"]'),
+        expect: '[data-testid="v2l-selected-card"]',
+      },
+      {
+        name: 'list-why-open',
+        path: '/list',
+        preset: 'N1c',
+        ready: LIST_READY,
+        actions: [clickJs('[data-testid="v2l-card"]:nth-of-type(3) [role="button"]'), clickJs('[data-testid="v2l-why"] button')].join('\n;;\n'),
+        expect: '[data-testid="v2l-why"] [aria-expanded="true"]',
+      },
+      { name: 'list-excluded', path: '/list?view=excluded', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-xrow"]' },
+      { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-layers-open"]'), expect: '[data-testid="v2l-layers"]' },
+      {
+        name: 'list-lens',
+        path: '/list',
+        preset: 'N1c',
+        ready: LIST_READY,
+        actions: clickJs('[data-testid="v2l-lens"] [data-chip]:nth-of-type(3)'),
+        expect: '[data-testid="v2l-lens"] [data-chip][aria-pressed="true"]:nth-of-type(3)',
+      },
     ],
   },
 };

@@ -8403,7 +8403,7 @@ async function main(): Promise<void> {
               copyInfo = `글 검사 화면 ${res.length}개`;
             }
             // 갈림만 보는 장면(noCopy — 예: 재방문 → /list)은 캡처하지 않는다(다른 화면이라 저장소만 커짐)
-            const shot = sc.noCopy || sc.noShot ? null : shotPathFor(ROOT, `ds3/${sc.name}-${w}.png`, capture);
+            const shot = sc.noCopy || sc.noShot ? null : shotPathFor(ROOT, `${sec.dir ?? 'ds3'}/${sc.name}-${w}.png`, capture);
             if (shot) {
               const lm = (await s('Page.getLayoutMetrics', {})) as { cssContentSize?: { height: number }; contentSize: { height: number } };
               const full = Math.min(12_000, Math.ceil((lm.cssContentSize ?? lm.contentSize).height));

@@ -135,7 +135,13 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
   /** 데스크톱 팝오버를 담는 요소(마커가 지도 위 자리를 잡고, 내용은 portal로 그림) */
-  const [popEl] = useState<HTMLElement | null>(() => (typeof document === 'undefined' ? null : Object.assign(document.createElement('div'), { className: 'v2l-popover' })));
+  const [popEl] = useState<HTMLElement | null>(() => {
+    if (typeof document === 'undefined') return null;
+    const el = Object.assign(document.createElement('div'), { className: 'v2l-popover' });
+    // 팝오버 안 누르기·끌기·휠이 지도로 가지 않게(지도 빈 곳 누르기로 보고 선택을 풀지 않도록)
+    for (const t of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation());
+    return el;
+  });
   /** 역 자료를 넣은 뒤 강조 효과를 다시 돌리려고 */
   const [stationsTick, setStationsTick] = useState(0);
   const cb = useRef({ onSelect, onClear });

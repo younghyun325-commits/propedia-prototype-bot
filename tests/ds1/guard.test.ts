@@ -12,7 +12,8 @@ import { DEV_PATHS } from '../../src/router';
 
 const ROOT = path.resolve(__dirname, '../..');
 /** DS3에서 켠 주소(커밋마다 하나씩 늘어남 — 마지막 DS3-5 뒤 다섯) */
-const DS3_ON: string[] = ['/', '/import', '/login', '/profile', '/start'];
+// DS4-5에서 '/list'를 켬
+const DS3_ON: string[] = ['/', '/import', '/list', '/login', '/profile', '/start'];
 const SRC = path.join(ROOT, 'src');
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -67,7 +68,7 @@ describe('/dev/ui 개발 전용', () => {
 });
 
 describe('DS1-3 ui.v2 스위치', () => {
-  it('DS3에서 켠 화면은 홈·로그인·조건 넣기 넷뿐(나머지는 DS4 전까지 false)', () => {
+  it('켠 화면은 홈·로그인·조건 넣기(DS3)와 리스트(DS4)뿐', () => {
     const v = FEATURES.uiV2 as Readonly<Record<string, boolean>>;
     expect(Object.keys(v).length).toBeGreaterThan(0);
     const on = Object.entries(v)
@@ -78,10 +79,11 @@ describe('DS1-3 ui.v2 스위치', () => {
     for (const k of Object.keys(v)) expect(isUiV2(k, '', false)).toBe(DS3_ON.includes(k));
   });
   it('개발 모드에서만 ?ui=v2로 그 화면을 켬, 운영 빌드에서는 쿼리 무시', () => {
-    expect(isUiV2('/list', '?ui=v2', true)).toBe(true);
-    expect(isUiV2('/list', '?ui=v2', false)).toBe(false);
-    expect(isUiV2('/list', '?ui=v1', true)).toBe(false);
-    expect(isUiV2('/list', '', true)).toBe(false);
+    // DS4에서 '/list'를 켜서 아직 꺼진 '/complex'로 본다
+    expect(isUiV2('/complex', '?ui=v2', true)).toBe(true);
+    expect(isUiV2('/complex', '?ui=v2', false)).toBe(false);
+    expect(isUiV2('/complex', '?ui=v1', true)).toBe(false);
+    expect(isUiV2('/complex', '', true)).toBe(false);
   });
   it('켜진 화면 최상위 속성 data-ui="v2"', () => {
     expect(uiV2Attr(true)).toEqual({ 'data-ui': 'v2' });

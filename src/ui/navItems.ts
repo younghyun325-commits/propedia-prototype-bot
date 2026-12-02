@@ -19,7 +19,8 @@ export type TabKey = 'home' | 'find' | 'saved' | 'result' | 'me';
 export const TAB_ITEMS: readonly { key: TabKey; label: string; href: string }[] = [
   { key: 'home', label: '홈', href: HOME_HREF },
   { key: 'find', label: '단지 찾기', href: '/list' },
-  { key: 'saved', label: '찜', href: '/list#saved' },
-  { key: 'result', label: '확인 결과', href: '/report' },
+  // DS4-5: 찜 = 기존 지켜보기 주소, 확인 결과 = 내 정보(요청·리포트 목록)
+  { key: 'saved', label: '찜', href: '/watch' },
+  { key: 'result', label: '확인 결과', href: '/me' },
   { key: 'me', label: '내 정보', href: '/me' },
 ];
