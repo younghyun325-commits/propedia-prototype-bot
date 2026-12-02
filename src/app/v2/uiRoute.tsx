@@ -10,8 +10,8 @@ import { isUiV2 } from '../../ui/uiV2';
  * 새 디자인이 있는 주소(첫 화면 묶음에는 주소 목록 글자 하나만 — 셸 모양 표는 V2Pages 묶음 V2_CHROME, DS4 D415).
  * 셸 모양: full = 위 메뉴·아래 탭 · flow = 조건 넣는 흐름(아래 탭 없이 ‹ 뒤로) · bare = 메뉴 없이 · map = 지도 화면(DS4 `/list`)
  */
-export const V2_ROUTE_LIST = '/ /start /import /profile /list /login'.split(' ') as readonly V2Route[];
-export type V2Route = '/' | '/start' | '/import' | '/profile' | '/login' | '/list';
+export const V2_ROUTE_LIST = '/ /start /import /profile /list /login /watch'.split(' ') as readonly V2Route[];
+export type V2Route = '/' | '/start' | '/import' | '/profile' | '/login' | '/list' | '/watch';
 export type V2Chrome = 'full' | 'flow' | 'bare' | 'map';
 
 export function v2RouteOf(pathname: string): V2Route | null {

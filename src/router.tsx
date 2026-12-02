@@ -166,7 +166,7 @@ function dashboardRoutes(): RouteObject[] {
         { path: APP_PATHS.checkNew, element: <A.checkNew.Component /> },
         { path: APP_PATHS.reportList, element: <A.reportList.Component /> },
         { path: APP_PATHS.report, element: <A.report.Component /> },
-        { path: APP_PATHS.watch, element: <A.watch.Component /> },
+        { path: APP_PATHS.watch, element: <UiRoute route="/watch" v1={A.watch} /> },
         { path: APP_PATHS.login, element: <UiRoute route="/login" v1={A.login} /> },
         { path: APP_PATHS.authCallback, element: <A.authCallback.Component /> },
         { path: APP_PATHS.me, element: <A.me.Component /> },

@@ -13,7 +13,8 @@ import { DEV_PATHS } from '../../src/router';
 const ROOT = path.resolve(__dirname, '../..');
 /** DS3에서 켠 주소(커밋마다 하나씩 늘어남 — 마지막 DS3-5 뒤 다섯) */
 // DS4-5에서 '/list'를 켬
-const DS3_ON: string[] = ['/', '/import', '/list', '/login', '/profile', '/start'];
+// DS6: 찜 `/watch`도 켬(D425)
+const DS3_ON: string[] = ['/', '/import', '/list', '/login', '/profile', '/start', '/watch'];
 const SRC = path.join(ROOT, 'src');
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -68,7 +69,7 @@ describe('/dev/ui 개발 전용', () => {
 });
 
 describe('DS1-3 ui.v2 스위치', () => {
-  it('켠 화면은 홈·로그인·조건 넣기(DS3)와 리스트(DS4)뿐', () => {
+  it('켠 화면은 홈·로그인·조건 넣기(DS3)와 리스트(DS4)·찜(DS6)뿐', () => {
     const v = FEATURES.uiV2 as Readonly<Record<string, boolean>>;
     expect(Object.keys(v).length).toBeGreaterThan(0);
     const on = Object.entries(v)

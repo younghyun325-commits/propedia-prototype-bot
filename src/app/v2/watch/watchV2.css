@@ -1,0 +1,90 @@
+/* DS6-3 찜 화면 `/watch` — 새 셸(full) 안 본문. 토큰은 [data-ui='v2'] 안에서만. */
+[data-ui='v2'] .v2w {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--pb-s5) var(--pb-s4) 120px;
+}
+[data-ui='v2'] .v2w-title {
+  margin: 0 0 var(--pb-s4);
+  font-size: var(--pb-fs-title);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2w-empty {
+  text-align: center;
+}
+[data-ui='v2'] .v2w-empty p,
+[data-ui='v2'] .v2w-gone p {
+  margin: 0 0 var(--pb-s3);
+}
+[data-ui='v2'] .v2w-list {
+  display: grid;
+  gap: var(--pb-s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2w-row {
+  position: relative;
+}
+[data-ui='v2'] .v2w-card {
+  display: block;
+  padding-right: 56px;
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-glass-bg);
+  color: inherit;
+  text-decoration: none;
+}
+[data-ui='v2'] .v2w-card:focus-visible {
+  outline: 2px solid var(--pb-blue);
+  outline-offset: 2px;
+}
+[data-ui='v2'] .v2w-heart {
+  position: absolute;
+  top: 50%;
+  right: var(--pb-s2);
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--pb-r-pill);
+  background: none;
+  color: var(--pb-no);
+  font-size: 22px;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2w-gone {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2w-gone p {
+  margin: 0;
+  color: var(--pb-unknown-ink);
+}
+[data-ui='v2'] .v2w-toast {
+  position: fixed;
+  bottom: 96px;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s2);
+  padding: var(--pb-s2) var(--pb-s4);
+  transform: translateX(-50%);
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-ink);
+  color: #fff;
+}
+[data-ui='v2'] .v2w-toast button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}

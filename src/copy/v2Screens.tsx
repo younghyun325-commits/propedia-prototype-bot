@@ -13,7 +13,11 @@ import { ImportV2View } from '../app/v2/ImportV2';
 import { ProfileV2View } from '../app/v2/ProfileV2';
 import { plainLogin } from './plainLogin';
 import { ListV2View, type ListV2ViewProps } from '../app/v2/list/ListV2';
-import { FIXTURE_EXCLUDED, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../app/v2/list/listFixture';
+import { FIXTURE_CART, FIXTURE_DETAIL_FIELDS, FIXTURE_EXCLUDED, FIXTURE_FAVORITES, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../app/v2/list/listFixture';
+import ListDetail from '../app/v2/list/ListDetail';
+import CartSheetV2 from '../app/v2/list/CartSheetV2';
+import { resolveDetail } from '../app/v2/list/detailModel';
+import { WatchV2View } from '../app/v2/watch/WatchV2';
 
 /** DS4 리스트 화면(가상 자료 — 지도 없이 목록·카드만) */
 const listView = (vp: Viewport, o: Partial<ListV2ViewProps> = {}) => (
@@ -23,6 +27,21 @@ const listView = (vp: Viewport, o: Partial<ListV2ViewProps> = {}) => (
 );
 
 const noop = () => {};
+
+/** DS6 상세(가상 자료 — 상세 부품만 그림) */
+const detailView = (vp: Viewport, urlId: string) => {
+  const t = resolveDetail(urlId, FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!;
+  return (
+    <div data-ui="v2">
+      <ListDetail target={t} fields={FIXTURE_DETAIL_FIELDS} today={FIXTURE_TODAY} desktop={vp === 'desktop'} checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />
+    </div>
+  );
+};
+const cartView = (vp: Viewport, n: number) => (
+  <div data-ui="v2">
+    <CartSheetV2 cart={FIXTURE_CART.slice(0, n)} items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} desktop={vp === 'desktop'} removed={null} onRemove={noop} onUndo={noop} onDetail={noop} onClose={noop} />
+  </div>
+);
 
 export interface V2Screen {
   id: string;
@@ -58,4 +77,13 @@ export const V2_SCREENS: readonly V2Screen[] = [
   { id: 'list-excluded', route: '/list?view=excluded', render: (vp) => listView(vp) },
   { id: 'list-relax', route: '/list', render: (vp) => listView(vp, { items: [] }) },
   { id: 'list-layers', route: '/list', render: (vp) => listView(vp, { initialLayerSheet: true }) },
+  // DS6 P1: "모두 맞아요" 0곳(일부만 맞는 단지만) — 안내 한 줄 + 가장 많이 막는 조건 칩
+  { id: 'list-noall', route: '/list', render: (vp) => listView(vp, { items: FIXTURE_ITEMS.filter((x) => x.unmetCount > 0 || x.priceGroup === 'unknown_only') }) },
+  // DS6-1 상세: 모두 맞음 · 일부 맞음 · 가격 모름 · 빠진 단지(허가)
+  ...(['fx-1', 'fx-3', 'fx-4', 'fx-x3'] as const).map((u) => ({ id: `list-detail-${u}`, route: '/list?c=fx&d=1', render: (vp: Viewport) => detailView(vp, u) })),
+  // DS6-2 담기 시트: 빈 · 1곳 · 5곳(하나는 지금 조건에서 빠진 단지)
+  ...([0, 1, 5] as const).map((n) => ({ id: `list-cart-${n}`, route: '/list', render: (vp: Viewport) => cartView(vp, n) })),
+  // DS6-3 찜: 빈 · 2곳(+ 자료에서 사라진 1곳)
+  { id: 'watch-empty', route: '/watch', render: () => <div data-ui="v2"><WatchV2View favorites={[]} rows={FIXTURE_ROWS} items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} today={FIXTURE_TODAY} judged /></div> },
+  { id: 'watch-2', route: '/watch', render: () => <div data-ui="v2"><WatchV2View favorites={FIXTURE_FAVORITES} rows={FIXTURE_ROWS} items={FIXTURE_ITEMS} excluded={FIXTURE_EXCLUDED} today={FIXTURE_TODAY} judged /></div> },
 ];

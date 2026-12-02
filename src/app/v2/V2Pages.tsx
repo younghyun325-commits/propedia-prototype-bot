@@ -12,7 +12,7 @@ import { HOME_HREF } from '../../ui/navItems';
 import type { V2Chrome, V2Route } from './uiRoute';
 
 /** 주소별 셸 모양(첫 화면 묶음 밖 — DS4 D415) */
-export const V2_CHROME: Record<V2Route, V2Chrome> = { '/': 'full', '/start': 'flow', '/import': 'flow', '/profile': 'flow', '/login': 'bare', '/list': 'map' };
+export const V2_CHROME: Record<V2Route, V2Chrome> = { '/': 'full', '/start': 'flow', '/import': 'flow', '/profile': 'flow', '/login': 'bare', '/list': 'map', '/watch': 'full' };
 
 /** 주소별 화면 — 모두 주소를 열 때 받는다(이 묶음은 셸만: 로그인 화면이 홈·저장소 코드를 끌고 오지 않게, D412) */
 const PAGES: Record<V2Route, PreloadableComponent> = {
@@ -22,6 +22,7 @@ const PAGES: Record<V2Route, PreloadableComponent> = {
   '/profile': lazyWithPreload(() => import('./ProfileV2')),
   '/login': lazyWithPreload(() => import('./LoginV2')),
   '/list': lazyWithPreload(() => import('./list/ListV2')),
+  '/watch': lazyWithPreload(() => import('./watch/WatchV2')),
 };
 
 /** 시험·미리 받기: 새 화면 묶음을 모두 받아 둔다(받은 화면은 Suspense 없이 바로 그림) */
@@ -41,7 +42,7 @@ export default function V2Page({ route }: { route: V2Route }) {
     <V2Shell
       chrome={V2_CHROME[route]}
       onBack={back}
-      tabActive={route === '/' ? 'home' : route === '/list' ? 'find' : undefined}
+      tabActive={route === '/' ? 'home' : route === '/list' ? 'find' : route === '/watch' ? 'saved' : undefined}
       navActive={route === '/login' ? 'login' : route === '/start' ? 'start' : route === '/list' ? 'find' : undefined}
     >
       <RecoveryNotice />
