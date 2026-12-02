@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkFunctionCount } from './check-function-count';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEPLOY_URL_FILE = path.join(ROOT, 'docs', 'pivot', 'DEPLOY_URL.txt');
@@ -212,6 +213,10 @@ export function baseFromArgs(argv: string[], file = DEPLOY_URL_FILE): { base: st
 }
 
 async function main() {
+  // HF1(D417): 로컬 서버 함수 수(네트워크 없음 — GET 횟수 규칙 밖). 넘으면 배포가 함수 단계에서 막힌다.
+  const fn = checkFunctionCount();
+  console.log(fn.line);
+  if (!fn.ok) process.exitCode = 1;
   const { base, why } = baseFromArgs(process.argv.slice(2));
   if (!base) {
     console.log(`check:deploy 대기 — ${why}`);
