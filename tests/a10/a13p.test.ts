@@ -34,7 +34,10 @@ describe('CSP(보고 전용)', () => {
     const all = v.headers.flatMap((h) => h.headers);
     const ro = all.find((x) => x.key === 'Content-Security-Policy-Report-Only')!.value;
     const connect = ro.split(';').map((s) => s.trim()).find((s) => s.startsWith('connect-src'))!;
-    expect(connect).toBe("connect-src 'self' https://api.vworld.kr https://*.supabase.co wss://*.supabase.co");
+    // A13-3(D373) 토스 결제위젯 호스트 추가(기존 항목 유지)
+    expect(connect).toBe("connect-src 'self' https://api.vworld.kr https://*.supabase.co wss://*.supabase.co https://*.tosspayments.com");
+    expect(ro).toContain("script-src 'self' https://*.tosspayments.com");
+    expect(ro).toContain('frame-src https://*.tosspayments.com');
     expect(ro).toContain("img-src 'self' data: blob: https://api.vworld.kr");
     expect(all.some((x) => x.key === 'Content-Security-Policy')).toBe(false);
   });

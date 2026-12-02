@@ -23,6 +23,10 @@ export const APP_PATHS = {
   // A12b 서버 자료 리포트
   meReport: '/me/requests/:id/report',
   ops: '/ops',
+  // A13-3 토스 결제위젯(테스트 키만)
+  pay: '/pay/:requestId',
+  paySuccess: '/pay/success',
+  payFail: '/pay/fail',
 } as const;
 
 export const SHELL_COPY = {

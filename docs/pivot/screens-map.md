@@ -40,6 +40,8 @@
 | `src/features/review/` | `/me` `/ops` | 검사 전용 가짜 자료(a13 절) |
 | `src/lib/reviewSession.ts` | `/me` `/check/new` | 검사 전용 가짜 세션 스위치 |
 | `src/shared/` | `/check/new` | 화면·서버 공유 함수(대본 해시) |
+| `src/features/feedback/` | `/me` `/ops` | 의견 보내기·운영 의견 탭 |
+| `src/features/pay/` | `/pay/success` `/pay/fail` | 토스 결제위젯(테스트 키만) |
 | `src/features/` | 전체 | 옛 `/pro` 지도 — 전체 검사 |
 | `src/pages/` | 전체 | 옛 `/pro` 화면 — 전체 검사 |
 | `src/config/` | 전체 | 공용 설정 — 전체 검사 |

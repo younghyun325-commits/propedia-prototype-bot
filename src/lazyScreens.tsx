@@ -115,6 +115,10 @@ export const APP_SCREEN_COMPONENTS = {
   meRequest: lazyWithPreload(() => import('./features/auth/MeRequestPage')),
   meReport: lazyWithPreload(() => import('./features/report/MeReportPage')),
   ops: lazyWithPreload(() => import('./features/auth/OpsPage')),
+  // A13-3 토스 결제위젯(테스트 키만) — SDK는 결제 화면 안에서 다시 동적 import
+  pay: lazyWithPreload(() => import('./features/pay/PayPage')),
+  paySuccess: lazyWithPreload(() => import('./features/pay/PaySuccessPage')),
+  payFail: lazyWithPreload(() => import('./features/pay/PayFailPage')),
   notFound: lazyWithPreload(() => import('./app/shell/AppNotFound')),
 } as const;
 

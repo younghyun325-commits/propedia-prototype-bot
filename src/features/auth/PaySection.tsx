@@ -3,6 +3,7 @@
  * 금액은 서버가 정한다(화면 줄은 pricing.json으로 보여 주기만). 공급자가 toss면 "결제 화면 준비 중"(H-73). 결제 키는 화면·저장소에 남기지 않는다.
  */
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { callApi } from './serverApi';
 import { PAY_COPY as C } from './payCopy';
 
@@ -23,7 +24,21 @@ const fakeKey = () => {
 
 export default function PaySection({ requestId, status, billable, token, serverOn, onPaid, fetchImpl }: PaySectionProps) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'failed' | 'toss'>('idle');
+  const navigate = useNavigate();
   const paid = status === 'paid' || status === 'in_progress' || status === 'done';
+
+  // A13-3: 공급자가 toss면 결제위젯 화면(/pay/:id)으로, fake면 지금처럼 가짜 결제(묻기 → 진행). blocked·확인 실패면 결제하지 않음
+  const start = async () => {
+    try {
+      const r = await (fetchImpl ?? fetch)('/api/health');
+      const h = (await r.json()) as { provider?: string };
+      if (h.provider === 'toss') return navigate(`/pay/${requestId}`);
+      if (h.provider === 'fake') return setStep('confirm');
+      setStep('toss');
+    } catch {
+      setStep('failed');
+    }
+  };
 
   const run = async () => {
     setStep('busy');
@@ -81,7 +96,7 @@ export default function PaySection({ requestId, status, billable, token, serverO
                 type="button"
                 className="min-h-11 rounded-control bg-primary px-3 font-semibold text-white disabled:opacity-50"
                 disabled={billable < 1}
-                onClick={() => setStep('confirm')}
+                onClick={() => void start()}
                 data-testid="pay-button"
               >
                 {C.payButton}

@@ -27,7 +27,14 @@ export function newProviderOrderId(rand: (n: number) => Uint8Array = (n) => cryp
   return `pb_${s}`;
 }
 
-const orderOut = (o: OrderRow) => ({ orderId: o.provider_order_id, amount: o.amount_krw, orderName: orderNameFor(o.amount_krw / PRICING.unit_price_per_item), provider: o.provider });
+/** A13-3: 토스 주문이면 클라이언트 키(공개 값)를 함께 — `test_` 키일 때만(depsFromEnv가 거름). 시크릿 키는 내보내지 않는다 */
+const orderOut = (o: OrderRow, deps: ServerDeps) => ({
+  orderId: o.provider_order_id,
+  amount: o.amount_krw,
+  orderName: orderNameFor(o.amount_krw / PRICING.unit_price_per_item),
+  provider: o.provider,
+  ...(o.provider === 'toss' && deps.tossClientKey?.startsWith('test_') ? { clientKey: deps.tossClientKey } : {}),
+});
 
 export async function handleCreateOrder(req: Request, deps: ServerDeps): Promise<Response> {
   if (req.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
@@ -52,7 +59,7 @@ export async function handleCreateOrder(req: Request, deps: ServerDeps): Promise
   if (existing) {
     if (existing.status !== 'created') return fail(409, 'NOT_SUBMITTED');
     deps.log('pay.create-order', { status: 200, reuse: true });
-    return json(200, orderOut(existing));
+    return json(200, orderOut(existing, deps));
   }
   if ((await db.countOrdersSince(user.id, new Date(deps.now().getTime() - 3_600_000).toISOString())) >= PAY_LIMITS.ordersPerHour) {
     deps.log('pay.create-order', { status: 429 });
@@ -64,7 +71,7 @@ export async function handleCreateOrder(req: Request, deps: ServerDeps): Promise
     const o = await db.insertOrder({ request_id: r.id, user_id: user.id, provider_order_id: newProviderOrderId(), amount_krw: amt.amount, provider: p.provider.name, is_test: true });
     await db.audit(user.id, 'pay.create-order', o.id);
     deps.log('pay.create-order', { status: 201, items: amt.count });
-    return json(201, orderOut(o));
+    return json(201, orderOut(o, deps));
   } catch {
     deps.log('pay.create-order', { status: 500 });
     return fail(500, 'SERVER_ERROR');
@@ -102,7 +109,7 @@ export async function handleConfirm(req: Request, deps: ServerDeps): Promise<Res
     deps.log('pay.confirm', { status: 400, mismatch: true });
     return fail(400, 'AMOUNT_MISMATCH');
   }
-  if (order.status === 'paid' || order.status === 'partial_refund') return json(200, { ok: true, status: 'paid' });
+  if (order.status === 'paid' || order.status === 'partial_refund') return json(200, { ok: true, status: 'paid', request_id: order.request_id });
   if (order.status !== 'created') return fail(409, 'ORDER_NOT_PENDING');
   const p = payProvider(deps);
   if (!p.ok) return p.res;
@@ -125,5 +132,6 @@ export async function handleConfirm(req: Request, deps: ServerDeps): Promise<Res
     return fail(500, 'SERVER_ERROR');
   }
   deps.log('pay.confirm', { status: 200 });
-  return json(200, { ok: true, status: 'paid' });
+  // A13-3: 토스 성공 화면이 돌아갈 요청 id(본인 주문이라 본인 것)
+  return json(200, { ok: true, status: 'paid', request_id: order.request_id });
 }

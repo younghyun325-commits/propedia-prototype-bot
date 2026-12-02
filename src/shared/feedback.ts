@@ -15,14 +15,7 @@ export const FEEDBACK_MAX = 500;
 export const FEEDBACK_PER_HOUR = 20;
 export const FEEDBACK_MASK = '[가림]';
 
-/** 의견 버튼이 보이는 화면(경로 앞부분) */
-export const FEEDBACK_ROUTES = ['/', '/list', '/complex', '/check/new', '/me'] as const;
-
-/** 순수: 경로가 의견 버튼을 보일 화면인가 */
-export function feedbackRouteAllowed(pathname: string): boolean {
-  if (pathname === '/') return true;
-  return FEEDBACK_ROUTES.some((p) => p !== '/' && (pathname === p || pathname.startsWith(`${p}/`)));
-}
+export { FEEDBACK_ROUTES, feedbackRouteAllowed } from './feedbackRoutes';
 
 /** 순수: 화면 경로 → 저장할 경로(쿼리·해시 제거, 200자). 모양이 틀리면 null */
 export function cleanRoute(raw: unknown): string | null {

@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 43b827b549ce71fd9a59ebe104dbc17f467d8a608755a8576b9e0c2a55e043f9
-// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
+// inputs-sha256: a552b8a5f1cb4c63e6253c21294e6aa2d3e7e21ce03e2732ace660d03546808b
+// inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/scriptHashInput.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
 
@@ -1801,7 +1801,13 @@ function newProviderOrderId(rand = (n) => crypto.getRandomValues(new Uint8Array(
   for (let i = 0; i < 32; i++) s += ALNUM[b[i] % ALNUM.length];
   return `pb_${s}`;
 }
-var orderOut = (o) => ({ orderId: o.provider_order_id, amount: o.amount_krw, orderName: orderNameFor(o.amount_krw / PRICING.unit_price_per_item), provider: o.provider });
+var orderOut = (o, deps) => ({
+  orderId: o.provider_order_id,
+  amount: o.amount_krw,
+  orderName: orderNameFor(o.amount_krw / PRICING.unit_price_per_item),
+  provider: o.provider,
+  ...o.provider === "toss" && deps.tossClientKey?.startsWith("test_") ? { clientKey: deps.tossClientKey } : {}
+});
 async function handleCreateOrder(req, deps) {
   if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
   const a = await authenticate(req, deps);
@@ -1824,7 +1830,7 @@ async function handleCreateOrder(req, deps) {
   if (existing) {
     if (existing.status !== "created") return fail(409, "NOT_SUBMITTED");
     deps.log("pay.create-order", { status: 200, reuse: true });
-    return json(200, orderOut(existing));
+    return json(200, orderOut(existing, deps));
   }
   if (await db.countOrdersSince(user.id, new Date(deps.now().getTime() - 36e5).toISOString()) >= PAY_LIMITS.ordersPerHour) {
     deps.log("pay.create-order", { status: 429 });
@@ -1836,7 +1842,7 @@ async function handleCreateOrder(req, deps) {
     const o = await db.insertOrder({ request_id: r.id, user_id: user.id, provider_order_id: newProviderOrderId(), amount_krw: amt.amount, provider: p.provider.name, is_test: true });
     await db.audit(user.id, "pay.create-order", o.id);
     deps.log("pay.create-order", { status: 201, items: amt.count });
-    return json(201, orderOut(o));
+    return json(201, orderOut(o, deps));
   } catch {
     deps.log("pay.create-order", { status: 500 });
     return fail(500, "SERVER_ERROR");
@@ -1862,7 +1868,7 @@ async function handleConfirm(req, deps) {
     deps.log("pay.confirm", { status: 400, mismatch: true });
     return fail(400, "AMOUNT_MISMATCH");
   }
-  if (order.status === "paid" || order.status === "partial_refund") return json(200, { ok: true, status: "paid" });
+  if (order.status === "paid" || order.status === "partial_refund") return json(200, { ok: true, status: "paid", request_id: order.request_id });
   if (order.status !== "created") return fail(409, "ORDER_NOT_PENDING");
   const p = payProvider(deps);
   if (!p.ok) return p.res;
@@ -1886,7 +1892,7 @@ async function handleConfirm(req, deps) {
     return fail(500, "SERVER_ERROR");
   }
   deps.log("pay.confirm", { status: 200 });
-  return json(200, { ok: true, status: "paid" });
+  return json(200, { ok: true, status: "paid", request_id: order.request_id });
 }
 
 // src/server/handlers/opsRefund.ts
@@ -2033,7 +2039,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "43b827b549ce" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "a552b8a5f1cb" : "dev";
 function healthBody(env) {
   return {
     ok: true,
@@ -2050,7 +2056,8 @@ function handleHealth(req, env) {
 // src/server/entry.ts
 function depsFromEnv(env) {
   const admin = serverEnabled(env) ? supabaseAdminFrom(env) : null;
-  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env) };
+  const ck = (env.TOSS_CLIENT_KEY ?? "").trim();
+  return { db: admin ? supabaseDb(admin) : null, now: () => /* @__PURE__ */ new Date(), log: serverLog, h62bApproved: H62B_APPROVED, pay: () => getProvider(env), tossClientKey: ck.startsWith("test_") ? ck : null };
 }
 var opsEnvFrom = (env) => ({ allowlist: (env.CALL_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean) });
 async function handleServerRoute(req, route, deps, opsEnv = { allowlist: [] }) {

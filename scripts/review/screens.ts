@@ -7800,7 +7800,7 @@ async function main(): Promise<void> {
       ];
       const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
       const RID = { submitted: 'rv-req-submitted', paid: 'rv-req-paid', done: 'rv-req-done', refund: 'rv-req-refund' };
-      type Scene = { name: string; role: 'tester' | 'operator' | null; route: string; ready: string; act?: 'form' | 'refund' | 'feedback' | 'opsFeedback'; print?: boolean; payText?: boolean };
+      type Scene = { name: string; role: 'tester' | 'operator' | null; route: string; ready: string; act?: 'form' | 'refund' | 'feedback' | 'opsFeedback'; print?: boolean; payText?: boolean; provider?: 'toss' };
       const scenes: Scene[] = [
         { name: 'login', role: null, route: '/login', ready: '[data-ready="login"]' },
         { name: 'me', role: 'tester', route: '/me', ready: '[data-ready="me"]' },
@@ -7814,6 +7814,8 @@ async function main(): Promise<void> {
         // A13-2a 의견 보내기(테스터에게만) · 운영 콘솔 의견 탭
         { name: 'feedback-dialog', role: 'tester', route: '/list', ready: '[data-testid="feedback-open"]', act: 'feedback' },
         { name: 'ops-feedback', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'opsFeedback' },
+        // A13-3 공급자 toss인데 테스트 클라이언트 키가 없음 → 위젯 없이 "결제 준비 중"(SDK를 받지 않음)
+        { name: 'pay-not-ready', role: 'tester', route: '/pay/rv-req-submitted', ready: '[data-ready="pay-not_ready"]', provider: 'toss' },
       ];
       const MEASURE = (mobile: boolean) => `(() => {
         const iw = ${mobile ? 'screen.width' : 'innerWidth'}, sw = Math.max(document.documentElement.scrollWidth, innerWidth);
@@ -7838,6 +7840,7 @@ async function main(): Promise<void> {
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))});` +
                 (sc.role ? ` localStorage.setItem('propedia-review-session', ${JSON.stringify(sc.role)});` : '') +
+                (sc.provider ? ` localStorage.setItem('propedia-review-provider', ${JSON.stringify(sc.provider)});` : '') +
                 ' return true; })()',
             );
             await s('Page.navigate', { url: `${origin}${sc.route}` });

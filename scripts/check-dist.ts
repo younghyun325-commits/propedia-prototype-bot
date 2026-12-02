@@ -235,7 +235,8 @@ export function checkPagesDir(dir: string): DistHit[] {
  * P15 A-4 첫 화면 JS gzip 상한(KB, 1KB = 1,000 bytes). 표시·검사 기준이라 규제 값이 아니다.
  * A01 F-5: 첫 화면이 `/`(새 시작 화면)로 바뀌어 상한을 A01 직전 첫 화면 크기 113.66KB로 낮췄다(P18 200KB → A01 113.66KB). 넘지 않게 유지한다.
  */
-export const FIRST_SCREEN_JS_BUDGET_KB = 113.66;
+// A13(D374): 지시 상한 102.8KB로 낮춤(A13 시작 101.9KB)
+export const FIRST_SCREEN_JS_BUDGET_KB = 102.8;
 
 /** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태). A07-2: 단지 상세(`src/app/complex/`)도 */
 export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/', 'src/app/complex/'];
@@ -453,9 +454,11 @@ export const SCREEN_BUDGETS = {
   // A12b `/me/requests/:id/report`(지시 자기 몫 45KB, Supabase SDK는 동적 import)
   'me/report': { page: 'src/features/report/MeReportPage.tsx', own: 45, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
   // A10-2 `/me/requests/:id`(결제 영역은 지연 묶음 PaySection)
-  'me/requests': { page: 'src/features/auth/MeRequestPage.tsx', own: 40, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts', 'src/features/auth/PaySection.tsx'] },
+  'me/requests': { page: 'src/features/auth/MeRequestPage.tsx', own: 15, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts', 'src/features/auth/PaySection.tsx'] },
   // A08-4 운영 콘솔(통화 결과 입력 부품 포함)
   ops: { page: 'src/features/auth/OpsPage.tsx', own: 20, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // A13-3 토스 결제위젯 화면(자기 몫 20KB — SDK는 화면 안 동적 import라 따로 잼)
+  pay: { page: 'src/features/pay/PayPage.tsx', own: 20, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
 } as const;
 
 export interface ScreenSize {
@@ -634,6 +637,17 @@ function main() {
       process.exit(1);
     }
     console.log("'/' 첫 화면 묶음에 Supabase(@supabase) 없음");
+    // A13-3: 토스 결제위젯 SDK는 `/pay/:id` 화면 안에서만 동적으로 — 첫 화면 묶음(모듈·글자)에 없어야 함
+    const tossMods = entry.flatMap((c) => c.modules).filter((m) => m.includes('@tosspayments') || m.startsWith('src/features/pay/'));
+    const tossText = entry.filter((c) => {
+      const f = path.join(dist, c.file);
+      return fs.existsSync(f) && /tosspayments/.test(fs.readFileSync(f, 'utf8'));
+    });
+    if (tossMods.length || tossText.length) {
+      console.error(`실패: '/' 첫 화면 묶음에 토스 결제 SDK가 있어요: ${[...tossMods, ...tossText.map((c) => c.file)].slice(0, 5).join(', ')}`);
+      process.exit(1);
+    }
+    console.log("'/' 첫 화면 묶음에 토스 결제 SDK(@tosspayments) 없음");
     const proGz = proFirstChunks(chunks).reduce((n, c) => {
       const f = path.join(dist, c.file);
       return n + (fs.existsSync(f) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }).length : 0);

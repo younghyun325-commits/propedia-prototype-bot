@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
-import { feedbackRouteAllowed } from '../../shared/feedback';
+import { feedbackRouteAllowed } from '../../shared/feedbackRoutes';
 
 const FeedbackButton = lazy(() => import('./FeedbackButton'));
 

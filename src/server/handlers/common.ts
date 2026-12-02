@@ -16,6 +16,8 @@ export interface ServerDeps {
   pay?: () => PaymentProvider;
   /** A11b-2 승인된 대본 목록(기본 generated/approved-scripts.json — 시험에서만 바꿔 끼움) */
   approvedScripts?: readonly ApprovedScript[];
+  /** A13-3 토스 클라이언트 키(공개 값) — `test_`로 시작할 때만 값, 아니면 null(S7) */
+  tossClientKey?: string | null;
 }
 
 /** 공급자 얻기 — 막힘(LIVE_KEY_BLOCKED)이면 503 PAYMENT_BLOCKED 응답 */

@@ -74,6 +74,9 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/features/review/', routes: ['/me', '/ops'], why: '검사 전용 가짜 자료(a13 절)' },
   { prefix: 'src/lib/reviewSession.ts', routes: ['/me', '/check/new'], why: '검사 전용 가짜 세션 스위치' },
   { prefix: 'src/shared/', routes: ['/check/new'], why: '화면·서버 공유 함수(대본 해시)' },
+  // A13-2a 의견 보내기 · A13-3 토스 결제위젯
+  { prefix: 'src/features/feedback/', routes: ['/me', '/ops'], why: '의견 보내기·운영 의견 탭' },
+  { prefix: 'src/features/pay/', routes: ['/pay/success', '/pay/fail'], why: '토스 결제위젯(테스트 키만)' },
   { prefix: 'src/features/', routes: 'full', why: '옛 `/pro` 지도 — 전체 검사' },
   { prefix: 'src/pages/', routes: 'full', why: '옛 `/pro` 화면 — 전체 검사' },
   { prefix: 'src/config/', routes: 'full', why: '공용 설정 — 전체 검사' },

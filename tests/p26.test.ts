@@ -36,8 +36,13 @@ describe('P26 B-1 루트 vercel.json', () => {
     const ro = v.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy-Report-Only');
     const draftCsp = draft.headers.flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy')!.value;
     // 초안과 다른 곳은 font-src에 data:(지도 묶음 글꼴) 하나 + A13p-2(D362) connect-src에 Supabase(https·wss) — 기존 항목은 그대로
+    // A13-3(D373): 토스 결제위젯 — script-src·connect-src·frame-src에 https://*.tosspayments.com
     expect(ro?.value).toBe(
-      draftCsp.replace("font-src 'self'", "font-src 'self' data:").replace("connect-src 'self' https://api.vworld.kr", "connect-src 'self' https://api.vworld.kr https://*.supabase.co wss://*.supabase.co"),
+      draftCsp
+        .replace("font-src 'self'", "font-src 'self' data:")
+        .replace("connect-src 'self' https://api.vworld.kr", "connect-src 'self' https://api.vworld.kr https://*.supabase.co wss://*.supabase.co https://*.tosspayments.com")
+        .replace("script-src 'self';", "script-src 'self' https://*.tosspayments.com;")
+        .replace('child-src blob:;', 'child-src blob:; frame-src https://*.tosspayments.com;'),
     );
   });
   it('rewrite가 /api/·/data/·/assets/를 index.html로 보내지 않는다', () => {

@@ -16,6 +16,7 @@
 | ops-refund | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/ops-refund-390.png |
 | feedback-dialog | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/feedback-dialog-390.png |
 | ops-feedback | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/ops-feedback-390.png |
+| pay-not-ready | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/pay-not-ready-390.png |
 | login | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/login-1280.png |
 | me | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/me-1280.png |
 | request-submitted | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/request-submitted-1280.png |
@@ -27,5 +28,6 @@
 | ops-refund | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/ops-refund-1280.png |
 | feedback-dialog | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/feedback-dialog-1280.png |
 | ops-feedback | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/ops-feedback-1280.png |
+| pay-not-ready | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/pay-not-ready-1280.png |
 
-장면 22개 · 문제 0건.
+장면 24개 · 문제 0건.

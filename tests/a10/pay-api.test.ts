@@ -107,7 +107,7 @@ describe('confirm', () => {
     const { r } = await payFlow('fake_secretpaykey');
     expect(r.status).toBe(200);
     const text = await r.text();
-    expect(JSON.parse(text)).toEqual({ ok: true, status: 'paid' });
+    expect(JSON.parse(text)).toEqual({ ok: true, status: 'paid', request_id: RQ });
     expect(text).not.toContain('fake_secretpaykey');
     expect(s.orders[0]).toMatchObject({ status: 'paid', provider_payment_key: 'fake_secretpaykey' });
     expect(s.requests[0]!.status).toBe('paid');
@@ -128,7 +128,7 @@ describe('confirm', () => {
     seed();
     const { o } = await payFlow();
     const again = await confirm('t1', { orderId: o.orderId, paymentKey: 'fake_other1', amount: o.amount });
-    expect(await again.json()).toEqual({ ok: true, status: 'paid' });
+    expect(await again.json()).toEqual({ ok: true, status: 'paid', request_id: RQ });
     expect(s.orders[0]!.provider_payment_key).toBe('fake_abc123');
   });
   it('fake_fail → 주문 failed, 402 { ok:false, code }', async () => {
