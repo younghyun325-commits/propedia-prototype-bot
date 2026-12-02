@@ -73,6 +73,6 @@ describe('가짜 /api', () => {
   });
   it('/api/health는 이름 4칸', async () => {
     const st = await demoState(REVIEW_USERS.tester.id, NOW);
-    expect(Object.keys(await (await fakeApi(st, 'tester', '/api/health', 'GET', undefined, 'toss')).json()).sort()).toEqual(['bundleVersion', 'ok', 'provider', 'serverEnabled']);
+    expect(Object.keys(await (await fakeApi(st, 'tester', '/api/health', 'GET', undefined, 'toss')).json()).sort()).toEqual(['build', 'bundleVersion', 'ok', 'provider', 'serverEnabled']);
   });
 });

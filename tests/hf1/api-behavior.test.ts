@@ -66,7 +66,7 @@ describe('HF1 P1 서버 API 12개 지금 동작', () => {
         if (e.route === 'health') {
           expect(r.status).toBe(200);
           const b = (await r.json()) as Record<string, unknown>;
-          expect(Object.keys(b).sort()).toEqual(['bundleVersion', 'ok', 'provider', 'serverEnabled']);
+          expect(Object.keys(b).sort()).toEqual(['build', 'bundleVersion', 'ok', 'provider', 'serverEnabled']);
           expect(b.ok).toBe(true);
           expect(b.serverEnabled).toBe(false);
         } else {

@@ -17,7 +17,7 @@ describe('/api/health', () => {
     const env = { SERVER_ENABLED: 'true', SUPABASE_URL: 'https://abcd.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_zzzz', PAYMENT_PROVIDER: 'fake' };
     const r = handleHealth(new Request('http://localhost/api/health'), env);
     const text = await r.text();
-    expect(Object.keys(JSON.parse(text)).sort()).toEqual(['bundleVersion', 'ok', 'provider', 'serverEnabled']);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(['build', 'bundleVersion', 'ok', 'provider', 'serverEnabled']);
     expect(JSON.parse(text)).toMatchObject({ ok: true, serverEnabled: true, provider: 'fake' });
     expect(text).not.toMatch(/key|secret|url|supabase|sb_/i);
   });

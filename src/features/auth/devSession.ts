@@ -92,7 +92,7 @@ export async function fakeApi(state: FixtureState, role: ReviewRole, path: strin
   const b = (body ?? {}) as Record<string, unknown>;
   switch (p) {
     case '/api/health':
-      return jsonRes(200, { ok: true, serverEnabled: true, provider, bundleVersion: 'review' });
+      return jsonRes(200, { ok: true, serverEnabled: true, provider, bundleVersion: 'review', build: 'local' });
     case '/api/me':
       return jsonRes(200, { isTester: u.isTester, isOperator: u.isOperator });
     case '/api/check/create':

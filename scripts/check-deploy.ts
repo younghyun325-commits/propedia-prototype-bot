@@ -57,12 +57,13 @@ export interface FetchLike {
 
 /** 순수: `/api/health` 본문 판정 */
 export function judgeHealth(body: unknown, localVersion: string | null): { ok: boolean; reason: string; fix?: string } {
-  const h = body as { ok?: unknown; serverEnabled?: unknown; provider?: unknown; bundleVersion?: unknown } | null;
+  const h = body as { ok?: unknown; serverEnabled?: unknown; provider?: unknown; bundleVersion?: unknown; build?: unknown } | null;
   if (!h || h.ok !== true) return { ok: false, reason: 'ok:true가 아님', fix: FIX.health };
   if (h.serverEnabled !== true) return { ok: false, reason: 'serverEnabled가 true가 아님', fix: FIX.health };
   if (h.provider !== 'fake') return { ok: false, reason: `provider가 fake가 아님(${String(h.provider)})`, fix: FIX.provider };
   if (localVersion && h.bundleVersion !== localVersion) return { ok: false, reason: `서버 묶음 버전이 로컬(${localVersion})과 다름(${String(h.bundleVersion)})`, fix: FIX.bundle };
-  return { ok: true, reason: `serverEnabled · provider fake · 묶음 ${String(h.bundleVersion)}` };
+  // DS7 P0(D429): 배포된 커밋 앞 7자리(없으면 옛 빌드 — 정보만)
+  return { ok: true, reason: `serverEnabled · provider fake · 묶음 ${String(h.bundleVersion)} · 커밋 ${typeof h.build === 'string' ? h.build : '(표시 없음)'}` };
 }
 
 /** 순수: 첫 화면 HTML에서 JS 묶음 주소(엔트리 + modulepreload) 최대 n개 */

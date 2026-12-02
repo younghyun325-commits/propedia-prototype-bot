@@ -87,7 +87,7 @@ export async function smokeServer(): Promise<{ step: string; ok: boolean }[]> {
   // 로그·health
   rec('8 로그에 결제 키·전화번호 없음', !deps.logs.join('\n').match(/fake_smoke0001|010-0000/));
   const h = healthBody({});
-  rec('9 health 모양({ok, serverEnabled, provider, bundleVersion})', Object.keys(h).sort().join(',') === 'bundleVersion,ok,provider,serverEnabled' && h.provider === 'fake');
+  rec('9 health 모양({ok, serverEnabled, provider, bundleVersion, build})', Object.keys(h).sort().join(',') === 'build,bundleVersion,ok,provider,serverEnabled' && h.provider === 'fake' && h.build === 'local');
 
   // 10 HF1 게이트웨이 경유 — 12개 경로 모두 처리 함수까지(서버 꺼 둠: 네트워크 없음 → 503 SERVER_DISABLED, health 200), 원래 주소·`__r` 두 모양
   const saved = process.env.SERVER_ENABLED;
