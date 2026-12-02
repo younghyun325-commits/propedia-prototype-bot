@@ -9,6 +9,7 @@
 | me | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/me-390.png |
 | request-submitted | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/request-submitted-390.png |
 | request-paid | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/request-paid-390.png |
+| pay-fake | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/pay-fake-390.png |
 | report-done | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/report-done-390.png |
 | report-done-print | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/report-done-print-390.png |
 | ops-queue | 390 | 통과 | 문서 폭 390/390px | docs/screens/a13/ops-queue-390.png |
@@ -21,6 +22,7 @@
 | me | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/me-1280.png |
 | request-submitted | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/request-submitted-1280.png |
 | request-paid | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/request-paid-1280.png |
+| pay-fake | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/pay-fake-1280.png |
 | report-done | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/report-done-1280.png |
 | report-done-print | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/report-done-print-1280.png |
 | ops-queue | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/ops-queue-1280.png |
@@ -30,4 +32,4 @@
 | ops-feedback | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/ops-feedback-1280.png |
 | pay-not-ready | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a13/pay-not-ready-1280.png |
 
-장면 24개 · 문제 0건.
+장면 26개 · 문제 0건.

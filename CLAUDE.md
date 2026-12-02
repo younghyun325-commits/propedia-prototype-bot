@@ -25,7 +25,9 @@
 - **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
 - **새 디자인(DS0~, 진행 [docs/design/PROGRESS.md](docs/design/PROGRESS.md))**: 새 화면은 `src/ui` 부품과 `src/copy/plain*.ts` 문구만 쓴다(공용·질문·직접 고르기 = plain.ts, 홈·로그인·가져오기 = plainHome·plainLogin·plainImport.ts — 화면 묶음별, 모음 plainAll.ts는 시험용 · D412). 사전 src/copy/glossary.ts — 전문 용어는 열린 더보기 안에서만. **새 UI 라이브러리를 넣지 않는다.**
   화면마다 스위치 `src/config/uiV2Flags.ts`(= FEATURES.uiV2, DS3에서 `/`·`/login`·`/start`·`/import`·`/profile` 켬 — 개발 모드 `?ui=v1`·`?ui=v2`, 시험은 tests/setup이 옛 화면 고정·tests/ds3가 `setUiForce`, D398)로 켜고 최상위에 `data-ui="v2"`, 켜면 src/copy/v2Screens.tsx에 등록.
-  새 화면 코드는 `src/app/v2/`(엔트리에는 갈림 uiRoute + 입구 V2Pages 하나 — 화면은 V2Pages 안에서 다시 지연, 첫 화면 102.8KB 상한, D399·D412). 화면 검사 `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile`(build:review 뒤, 장면 표 scripts/review/ds3Scenes.ts).
+  새 화면 코드는 `src/app/v2/`(엔트리에는 갈림 uiRoute + 입구 V2Pages 하나 — 화면은 V2Pages 안에서 다시 지연, 첫 화면 102.8KB 상한, D399·D412).
+  DS7: 새 디자인 주소 목록 = 스위치 표 키(끝이 '/'인 키는 그 아래 주소 — `/me/requests/`·`/report/`·`/pay/`, D434), 요청·결제·내 결과 코드 `src/app/v2/req/`·문구 `src/copy/plainCheck.ts`,
+  옛 셸 껍데기는 늦게 받는 HomeShellV1(D436 — 첫 화면 92.7KB), `/complex/:id`는 새 상세로 넘김(src/app/v2/ComplexGate, D435). 화면 검사 `REVIEW_ONLY=ds7-request`(로그인 장면은 장면 표 `review` — 검사 전용 가짜 세션). 화면 검사 `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile`(build:review 뒤, 장면 표 scripts/review/ds3Scenes.ts).
   더보기(MoreRow)는 개조식 3줄·줄마다 25자(공백 제외), 글 양은 `copy:budget`·쉬운 말은 `copy:plain`(verify 마지막 두 단계, D396). 부품 전시 `/dev/ui`(개발 전용, 화면 검사 `REVIEW_ONLY=ds1-ui … --dev-url http://localhost:5183`). 시안 그림 docs/design/figma-v1/.
 
 ## 0. 제품 (A01부터)
@@ -2753,3 +2755,8 @@ DS2 ea199809: 사전 15줄 + 금지어 5·plain.ts 틀·copy:plain·copy:budget(
 DS4가 같은 작업 트리에서 진행 중이라 별도 worktree(브랜치 hf1)에서 만들고 main을 앞으로만 옮김. P1 e08cdbab: 옛 파일 12개 동작 고정 시험(맞는 메서드·서버 없음 503/health 200, 틀린 메서드 405, 로그인 없음 401).
 e65ffcf9: 얇은 파일 12개 → `api/_routes/`(내용 그대로), 표 `api/_routes/index.ts`, 함수 하나 `api/gateway.ts`(pathname → `__r`, 404·405 Allow·500), vercel.json rewrite 한 줄(SPA 규칙 뒤),
 smoke:server 10단계(게이트웨이 경유). efd4ab0e: `check:functions`(10개 초과 실패) prebuild 맨 앞·check:deploy. 결정 D415~D418. 테스트 5,384(+1 건너뜀, HF1 새 시험 73개), `/` 102.7KB 그대로(src 변화 0), MCP·서버 묶음 그대로.
+
+**2026-12-03 · DS7(요청·결제·내 결과 새 디자인)** — 시작 = DS6 끝(04de8c77, 테스트 5,501 · verify 287.8초). ① 44a6d32b: `/api/health` `build`(VERCEL_GIT_COMMIT_SHA 앞 7자, 없으면 "local", D429), H-77 push 규칙(12/20부터 dev·main 하루 1번 `release:`, D430), H-78 열림(평형·집 종류를 두 곳에서 읽음 — 조사만, D440).
+② 46bdff58: 새 `/check/new` 3단계·`/pay/*`(늘 "테스트 결제예요" 배지, 실패 까닭 코드 → 쉬운 말 표 한 곳)·`/me`·`/me/requests/:id`·`/report/:id`(src/app/v2/req/, 문구 src/copy/plainCheck.ts), 주소 목록 = 스위치 표 키(끝 '/' = 접두, D434), `/complex/:id` → `/list?c=&d=1`(ComplexGate, D435),
+옛 셸 껍데기 HomeShellV1 지연(D436) → `/` 102.65 → **92.7KB**, 요청 엔진 지연 묶음(첫 그림 10.0/15 · 엔진 19.0/25), 결제 4.9/8, 내 결과 + 상세 10.7/12, 보고서 3.6/10. 저장 v19 그대로(메모·단계는 sessionStorage). 테스트 5,620(+1 건너뜀), verify 298.7초(부하 약 2.2코어).
+③: 화면 검사 `REVIEW_ONLY=ds7-request`(16장면 × 360·1280 = 32단계, 0·0), **전체 화면 검사 첫 실행 1,018단계 · 단계 예외 0 · 검사 실패 0 · 3,971.7초**(CSP 위반 0, 브이월드 실제 요청 0, 실제 토스 0) — 로컬 태그 `review-full-ds7`. smoke:server 10단계·check:functions 8. 결정 D429~D444. 편집 규칙 위반 0.

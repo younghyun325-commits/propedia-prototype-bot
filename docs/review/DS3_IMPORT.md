@@ -1,6 +1,6 @@
 # 새 가져오기 `/import`(DS3-4)
 
-`npm run build:review` 뒤 `REVIEW_ONLY=ds3-import npm run review:screens`. 장면 표 scripts/review/ds3Scenes.ts, 폭 402·1440(402는 모바일 흉내). 캡처 docs/screens/ds3/(전체 높이).
+`npm run build:review` 뒤 `REVIEW_ONLY=ds3-import npm run review:screens`. 장면 표 scripts/review/ds3Scenes.ts, 폭 402·1440(900 미만은 모바일 흉내). 캡처 docs/screens/ds3/(전체 높이).
 
 | 장면 | 폭 | 결과 | 잰 값 |
 |---|---|---|---|

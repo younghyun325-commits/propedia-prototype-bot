@@ -13,7 +13,7 @@
 | /complex/kapt%3AA13583507 | 360 | 통과 | 문서 폭 360/360px | - |
 | /check/new | 360 | 통과 | 문서 폭 360/360px | - |
 | /report | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
-| /report/demo | 360 | 통과 | 문서 폭 360/360px · 지금 탭 확인 결과 | - |
+| /report/demo | 360 | 통과 | 문서 폭 360/360px | - |
 | /watch | 360 | 통과 | 문서 폭 360/360px | - |
 | /pro | 360 | 통과 | 문서 폭 360/360px | docs/screens/a01/pro-360.png |
 | /?home=1 | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/start-choice-390.png |
@@ -24,7 +24,7 @@
 | /complex/kapt%3AA13583507 | 390 | 통과 | 문서 폭 390/390px | - |
 | /check/new | 390 | 통과 | 문서 폭 390/390px | - |
 | /report | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
-| /report/demo | 390 | 통과 | 문서 폭 390/390px · 지금 탭 확인 결과 | - |
+| /report/demo | 390 | 통과 | 문서 폭 390/390px | - |
 | /watch | 390 | 통과 | 문서 폭 390/390px | - |
 | /pro | 390 | 통과 | 문서 폭 390/390px | docs/screens/a01/pro-390.png |
 | /?home=1 | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/start-choice-1280.png |
@@ -35,7 +35,7 @@
 | /complex/kapt%3AA13583507 | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /check/new | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /report | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 확인 결과 | - |
-| /report/demo | 1280 | 통과 | 문서 폭 1280/1280px · 지금 탭 확인 결과 | - |
+| /report/demo | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /watch | 1280 | 통과 | 문서 폭 1280/1280px | - |
 | /pro | 1280 | 통과 | 문서 폭 1280/1280px | docs/screens/a01/pro-1280.png |
 

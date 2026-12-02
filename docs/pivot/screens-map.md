@@ -12,6 +12,7 @@
 | `src/app/v2/QuestionsV2` | `/start` | 새 질문(DS3-3) |
 | `src/app/v2/ImportV2` | `/import` | 새 가져오기(DS3-4) |
 | `src/app/v2/ProfileV2` | `/profile` | 새 직접 고르기(DS3-5) |
+| `src/app/v2/req/` | `/check/new` `/me` `/report/demo` | 새 확인 요청·결제·내 결과(DS7) |
 | `src/app/v2/` | `/` `/start` `/import` `/profile` `/login` | 새 화면 공용(셸 입구·조각·CSS) |
 | `src/ui/` | `/` `/start` `/import` `/profile` `/login` | 새 디자인 부품·셸 |
 | `src/copy/` | `/` `/start` `/import` `/profile` `/login` | 새 화면 문구 |

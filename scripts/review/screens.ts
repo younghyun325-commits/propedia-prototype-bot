@@ -7440,7 +7440,8 @@ async function main(): Promise<void> {
       // 리스트는 카드나 빈 상태가 그려질 때까지(마스터를 받는 동안의 뼈대는 준비 아님)
       const READY_LIST = '[data-testid="list-ready"]';
       // A09a-2 확인 요청: 단계 내용(사무소 선정까지 끝남) 또는 빈 상태 두 가지
-      const READY_CHECK = '[data-testid="check-ready"], [data-testid="check-empty-cart"], [data-testid="check-empty-profile"]';
+      // DS7: 새 요청 화면(v2r-page — 단계 준비 data-ready="req-n" 또는 빈·조건 없음)
+      const READY_CHECK = '[data-testid="check-ready"], [data-testid="check-empty-cart"], [data-testid="check-empty-profile"], [data-testid="v2r-page"][data-ready], [data-testid="v2r-page"][data-state="empty"], [data-testid="v2r-page"][data-state="no_cond"]';
       const presetList: (string | null)[] = quickPresets ?? [null];
       // A09a-2 `--cart a;b,c,…`: 담은 단지 묶음마다(프리셋이 있을 때만 넣음 — 저장 글을 앱 함수로 만든다)
       const cartSets: (CheckCartItem[] | null)[] = quickCarts
@@ -7514,10 +7515,11 @@ async function main(): Promise<void> {
         { path: '/import', name: 'import', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"], [data-testid="list-v2"], [data-testid="list-v2-empty"]' },
-        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"]' },
-        { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"]' },
+        // DS7: `/complex/:id`는 새 상세(`/list?c=&d=1`)로 넘어감 · 요청·보고서는 새 디자인 준비 표시로(데모 id는 남의 요청처럼 "볼 수 없는 요청" 또는 로그인 안내)
+        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"], [data-testid="v2-detail"], [data-testid="v2-detail-missing"]' },
+        { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"], [data-testid="v2r-page"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
-        { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"]' },
+        { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"], [data-testid="v2rep-page"]' },
         // DS6: `/watch`도 새 디자인(찜)이 켜지면 새 화면 준비 표시로
         { path: '/watch', name: 'watch', shot: false, ready: '[data-testid="page-title"], [data-testid="watch-v2"]' },
         { path: PRO_HOME, name: 'pro', shot: true, ready: '[data-testid="map"][data-map-ready="1"]' },
@@ -7686,7 +7688,58 @@ async function main(): Promise<void> {
     // A07 `/complex` 단지 상세: 표본 4곳(COMPLEX_SAMPLE_ROUTES) × 프리셋 N1c~N4c × (맨 위·가격·살 수 있나·지도 섹션) × 360·390·1280 + 조건 0개.
     // 준비 표시(complex-page·그 섹션)·가로 넘침·하단 탭 44px·쓰면 안 되는 말(도보·걸어서·년 차·점수·순위·추천·NaN·undefined·대표자) + 요약이 보일 때까지 시간(기록만).
     // → docs/review/COMPLEX_A07.md · 대표 캡처 docs/screens/a07/
-    if (runs('a07') && DASHBOARD) {
+    // DS7(D435): 새 리스트가 켜져 있으면 옛 상세 주소는 새 상세(`/list?c=<url_id>&d=1`, replace)로 넘어간다 — 화면 검사 빌드는 `?ui=v1`을 보지 않아
+    // 옛 상세를 그릴 수 없으므로 표본 4곳 × 360·390·1280의 넘김만 본다(주소·새 상세 준비·가로 넘침). 옛 상세 장면은 새 리스트가 꺼졌을 때만.
+    if (runs('a07') && DASHBOARD && UI_V2_FLAGS['/list'] === true) {
+      type Row = { scene: string; width: number; problems: string[]; info: string };
+      const rows: Row[] = [];
+      const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+      for (const [w, h, mobile] of [
+        [360, 780, true],
+        [390, 844, true],
+        [1280, 900, false],
+      ] as [number, number, boolean][])
+        for (const r of COMPLEX_SAMPLE_ROUTES)
+          await step(`A07 넘김 ${r} ${w}`, async () => {
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+            await settleTab();
+            await evalJs(
+              `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1'); localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(intakePersistedJson('N2c'))});` +
+                ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
+            );
+            await s('Page.navigate', { url: `${origin}${r}` });
+            const ready = '[data-testid="v2-detail"], [data-testid="v2-detail-missing"]';
+            const t0 = Date.now();
+            while (!(await has(ready)) && Date.now() - t0 < 30_000) await sleep(250);
+            const loc = await evalJs<{ p: string; q: string; iw: number; sw: number }>(
+              `(() => ({ p: location.pathname, q: location.search, iw: ${mobile ? 'screen.width' : 'innerWidth'}, sw: Math.max(document.documentElement.scrollWidth, innerWidth) }))()`,
+            );
+            const problems: string[] = [];
+            const urlId = r.replace('/complex/', '');
+            if (!(await has(ready))) problems.push(`새 상세 준비 표시 없음(${ready})`);
+            if (loc.p !== '/list' || !loc.q.includes(`c=${encodeURIComponent(urlId)}`) || !loc.q.includes('d=1')) problems.push(`주소 ${loc.p}${loc.q}(기대 /list?c=${urlId}&d=1)`);
+            if (loc.sw > loc.iw + 1) problems.push(`가로 넘침 ${loc.sw - loc.iw}px`);
+            rows.push({ scene: urlId, width: w, problems, info: `주소 ${loc.p}${loc.q}` });
+          });
+      const bad = rows.filter((r) => r.problems.length);
+      const md = [
+        '# A07 `/complex` 단지 상세 — DS7부터 새 상세로 넘김',
+        '',
+        '`npm run build:review && REVIEW_ONLY=a07 npm run review:screens`. 옛 상세 주소(표본 4곳)를 열면 새 상세 `/list?c=<url_id>&d=1`로 넘어가는지(replace — D435), 새 상세 준비 표시·가로 넘침.',
+        '옛 상세 화면 장면(프리셋 × 섹션)은 새 리스트(ui.v2 `/list`)가 꺼졌을 때만 돈다(옛 코드는 DS8에서 정리).',
+        '',
+        '| 단지 | 폭 | 결과 | 잰 값 |',
+        '|---|---|---|---|',
+        ...rows.map((r) => `| ${r.scene} | ${r.width} | ${r.problems.length ? `실패: ${r.problems.join(', ')}` : '통과'} | ${r.info} |`),
+        '',
+        `장면 ${rows.length}개 · 문제 ${bad.length}건.`,
+        '',
+      ].join('\n');
+      writeReport(path.join(ROOT, 'docs', 'review', 'COMPLEX_A07.md'), md, mode);
+      tally.add('COMPLEX_A07.md', rows.length, bad.length);
+      for (const r of rows) console.log(`[A07] 넘김 ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);
+    }
+    if (runs('a07') && DASHBOARD && UI_V2_FLAGS['/list'] !== true) {
       type Row = { scene: string; width: number; problems: string[]; info: string; shot: string | null; ms: number };
       const rows: Row[] = [];
       const WIDTHS: [number, number, boolean][] = [
@@ -7822,10 +7875,12 @@ async function main(): Promise<void> {
       const scenes: Scene[] = [
         { name: 'login', role: null, route: '/login', ready: '[data-ready="login"]' },
         { name: 'me', role: 'tester', route: '/me', ready: '[data-ready="me"]' },
-        { name: 'request-submitted', role: 'tester', route: `/me/requests/${RID.submitted}`, ready: '[data-ready="me-request-submitted"] [data-testid="pay-section"]', payText: true },
-        { name: 'request-paid', role: 'tester', route: `/me/requests/${RID.paid}`, ready: '[data-ready="me-request-in_progress"] [data-testid="pay-section"]', payText: true },
-        { name: 'report-done', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="me-report"]' },
-        { name: 'report-done-print', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="me-report"]', print: true },
+        // DS7: 요청 상세·보고서·결제는 새 디자인(결제 버튼은 요청 상세 "결제하기" → 결제 화면, "테스트 결제" 배지는 결제 화면)
+        { name: 'request-submitted', role: 'tester', route: `/me/requests/${RID.submitted}`, ready: '[data-ready="me-request-submitted"] [data-testid="v2q-pay"]' },
+        { name: 'request-paid', role: 'tester', route: `/me/requests/${RID.paid}`, ready: '[data-ready="me-request-in_progress"] [data-testid="v2q-steps"]' },
+        { name: 'pay-fake', role: 'tester', route: `/pay/${RID.submitted}`, ready: '[data-ready="pay-ready"] [data-testid="v2p-amount"]', payText: true },
+        { name: 'report-done', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="report"]' },
+        { name: 'report-done-print', role: 'tester', route: `/me/requests/${RID.done}/report`, ready: '[data-ready="report"]', print: true },
         { name: 'ops-queue', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]' },
         { name: 'ops-form', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'form' },
         { name: 'ops-refund', role: 'operator', route: '/ops', ready: '[data-ready="ops"] [data-testid="ops-queue"]', act: 'refund' },
@@ -8400,6 +8455,12 @@ async function main(): Promise<void> {
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
                 (stored ? ` localStorage.setItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}, ${JSON.stringify(stored)});` : '') +
+                // DS7: 검사 전용 가짜 로그인(테스터) · 요청 0건/2건 · 결제 확인 답 늦추기(src/features/auth/devSession — 화면 검사 빌드만)
+                (sc.review
+                  ? ` localStorage.setItem('propedia-review-session', 'tester');` +
+                    (sc.review.fixture ? ` localStorage.setItem('propedia-review-fixture', ${JSON.stringify(sc.review.fixture)});` : '') +
+                    (sc.review.slowPay ? ` localStorage.setItem('propedia-review-pay-slow', '1');` : '')
+                  : '') +
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
             );
             await s('Page.navigate', { url: `${origin}${sc.path}` });

@@ -44,6 +44,8 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/app/v2/QuestionsV2', routes: ['/start'], why: '새 질문(DS3-3)' },
   { prefix: 'src/app/v2/ImportV2', routes: ['/import'], why: '새 가져오기(DS3-4)' },
   { prefix: 'src/app/v2/ProfileV2', routes: ['/profile'], why: '새 직접 고르기(DS3-5)' },
+  // DS7 요청·결제·내 결과·요청 상세·보고서 — 로그인 장면까지 보려면 REVIEW_ONLY=ds7-request 절
+  { prefix: 'src/app/v2/req/', routes: ['/check/new', '/me', '/report/demo'], why: '새 확인 요청·결제·내 결과(DS7)' },
   { prefix: 'src/app/v2/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 공용(셸 입구·조각·CSS)' },
   { prefix: 'src/ui/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 디자인 부품·셸' },
   { prefix: 'src/copy/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 문구' },

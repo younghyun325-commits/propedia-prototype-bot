@@ -13,9 +13,9 @@
 | 7 | 서버 흐름(요청→결제→결과→리포트→환불) | ✅ | `npm run smoke:server` |  |
 | 8 | 전체 화면 검사 0·0 | ✅ | `npm run review:screens(전체) → 태그 review-full-a13` | 태그 있음 |
 | 9 | 점수·순위·추천 없음 · 대표자명 없음 · 새 화면 tel: 링크 없음 | ✅ | `vitest tests/pivot/no-score tests/a08/schema-pglite · git grep tel:` |  |
-| 10 | 크기 상한(첫 화면 102.8KB·화면별) | ✅ | `npm run build → check:dist --strict` | 첫 화면 102.7KB |
+| 10 | 크기 상한(첫 화면 102.8KB·화면별) | ✅ | `npm run build → check:dist --strict` | 첫 화면 92.7KB |
 | 11 | 공시가격 공개 규칙(H-67) | ✅ | `vitest tests/a13/p1-pubprice-publish` |  |
-| 12 | Vercel 새 프로젝트(배포 점검) | ✅ | `npm run check:deploy` | 통과 15개 |
+| 12 | Vercel 새 프로젝트(배포 점검) | ❌ | `npm run check:deploy` | 실패 1개: 1번 |
 | 13 | 팀원 안내서·의견 보내기·시연 자료 | ✅ | `TEAM_TEST_GUIDE.md · /api/feedback · seed:demo` |  |
 
-통과 13 · 실패 0 · 대기 0 (전체 13)
+통과 12 · 실패 1 · 대기 0 (전체 13)

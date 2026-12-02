@@ -11,8 +11,20 @@
 | DS4 | 지도 + 목록(`/list`) · 나머지 화면 + 전체 화면 검사 | 다음 | |
 | DS5 | `/pro` 기능을 `/list` 지도로 옮기고 메뉴에서 뺌(D387) | | |
 | DS6 | 단지 상세(`/list?c=&d=1`) · 담기 시트 · 찜 `/watch` · "모두 맞아요" 0곳 안내 | **끝남** 2026-12-03 | (DS6 커밋 4개) |
+| DS7 | 확인 요청 `/check/new` · 결제 `/pay/*` · 내 결과 `/me` · 요청 상세 · 보고서 `/report/:id` · `/complex/:id` 넘김 · 전체 화면 검사 | **끝남** 2026-12-04 | 44a6d32b · 46bdff58 · 검사·문서 |
+| DS8 | 옛 코드 정리(옛 상세·옛 요청·옛 결과 화면) · `/pro` 제거 | 다음(1월) | |
 
-## 지금 상태(DS6 끝, 2026-12-03)
+## 지금 상태(DS7 끝, 2026-12-04)
+
+- **`/pro`를 뺀 모든 사용자 화면이 새 디자인.** 켠 주소 12개(끝이 '/'인 키는 그 아래 주소 — D434): DS6의 7개 + `/check/new` · `/me` · `/me/requests/`(요청 상세 + 옛 보고서 주소) · `/report/` · `/pay/`.
+  옛 셸 껍데기(HomeShellV1)는 `/ops`·`/auth/callback`·404·`/report` 목록 자리에서만(늦게 받음 — D436).
+- 확인 요청 3단계(D431~D433·D437): 확인할 단지 → 단지별로 물어볼 것(공통 칩 + 단지 카드 평수·세션 메모, 연락처 모양 막음) → 확인 후 받는 것·동의·원문 보기 → "결제하고 요청하기" → 결제.
+- 결제(D441): 가짜·토스 테스트 같은 화면, 서버 금액만, 늘 "테스트 결제예요" 배지. 내 결과·요청 상세·보고서(D442): 쉬운 상태 이름, 진행 단계, 보고서 줄 다섯(가격은 숫자 없이).
+- `/complex/:id` → `/list?c=<url_id>&d=1`(D435, 옛 코드는 남김 — DS8). 첫 화면 102.65 → 92.7KB(D436).
+- 크기(D438): 요청 만들기 10.0/15 · 요청 엔진 지연 19.0/25 · 결제 4.9/8 · `/me`+상세 10.7/12 · 보고서 3.6/10KB. 화면 검사 `REVIEW_ONLY=ds7-request`(16장면 × 360·1280) → docs/review/DS7_REQUEST.md, 캡처 docs/screens/ds7/.
+- 결정 D429~D444, 관문 H-77 끝남 · H-78 열림(평수·집 종류 두 곳 읽기 — 조사만).
+
+## 이전 상태(DS6 끝, 2026-12-03)
 
 - 켠 화면 7개: DS4의 6개 + `/watch`(찜, 셸 'full' · 아래 탭 '찜'). 스위치 표에는 켠 주소만(D425).
 - 단지 상세 = `/list?c=<url_id>&d=1`(D422): 데스크톱은 왼쪽 패널 내용이 목록 → 상세, 모바일은 전체 높이 시트(손잡이로 닫음). 고정 바 확인 담기 + 찜. 코드 src/app/v2/list/ListDetail(지연)·detailModel, 문구 src/copy/plainDetail.ts.
@@ -22,11 +34,11 @@
 - 화면 검사 `REVIEW_ONLY=ds6-detail`(10장면 × 360·1280, 누름 칸 44px·콘솔 오류 0) → docs/review/DS6_DETAIL.md, 캡처 docs/screens/ds6/. 결정 D421~D428, 관문 H-77(열림).
 - 옛 스타일로 남은 화면: `/check/new`(확인 요청) · `/complex/:id`(옛 상세 — 요청 화면이 씀, D422) · `/me`·`/me/requests/:id`·`/report/:id` · `/pay/*` · `/pro`.
 
-## DS7 범위(다음 지시문 메모)
+## DS5·DS8 범위(다음 지시문 메모)
 
-- 확인 요청(`/check/new` — Figma app-04c·app-05·web-W5)·결제·결과(`/me` — app-06·web-W6). 담기 시트의 "확인 요청하기"가 새 요청 화면으로, 그때 `/complex/:id` → 새 상세 주소로 넘기기(D422).
-- 배포 관문 전체 화면 검사(`review:screens:full`)를 처음부터.
-- 앱이 평수·집 종류를 옛 조건 칸(/pro 섹션)에서도 읽어 스크립트 프리셋 결과(review:listup)와 다를 수 있음 — 화면 검사는 목록에서 골라 씀(DS6 장면).
+- DS5(1월): `/pro` 지도 기능을 `/list` 지도로 옮김(D387).
+- DS8: 옛 화면 코드 정리 — 옛 상세(src/app/complex, ComplexGate가 품고 있음)·옛 요청(src/app/check/CheckNewPage)·옛 결과(src/features/auth/MePage·MeRequestPage·PaySection, src/features/pay/*, src/app/report/ReportPage·ReportView, src/features/report/MeReportPage)·옛 셸 껍데기(HomeShellV1)·옛 화면 시험, 그다음 `/pro` 제거.
+  H-78(평수·집 종류 두 곳 읽기)은 `/pro` 제거 때 합치기 코드를 지우는 안 (b)가 자연스러움. 질문·스위치를 단지별로 하려면 서버 스키마부터(D431), 메모를 통화에 쓰려면 대본 규칙부터(D432).
 
 ## 이전 상태(DS4 끝)
 

@@ -3,11 +3,13 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request';
 export interface Ds3Scene {
   name: string;
   path: string;
   preset: string | null;
+  /** DS7: 검사 전용 가짜 로그인(테스터 — src/features/auth/devSession) · 요청 0건/2건 · 결제 확인 답 늦추기 */
+  review?: { fixture?: 'empty' | 'two'; slowPay?: boolean };
   /** DS6: 담은 단지(단지 url_id — 단지 마스터에서 이름·평형) */
   cart?: readonly string[];
   /** DS6: 찜한 단지(단지 url_id) */
@@ -47,6 +49,8 @@ const openDetailOf = (cardSel: string) =>
   `(async () => { for (let i = 0; i < 40; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** DS6 누름 칸 44px 검사 대상(새로 만든 상세·담기 시트·찜·P1 칩) */
 const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
+/** DS7 누름 칸 44px 검사 대상(요청·결제·내 결과·요청 상세·보고서) */
+const DS7_TOUCH = '.v2r button, .v2r a, .v2r input[type="text"], .v2r summary, .v2r .v2r-check';
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
 
@@ -176,6 +180,40 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'ds6-cart-5', path: '/list?type=apt', preset: 'N2c', cart: DS6_CART5, ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2c-full"]' },
       { name: 'ds6-watch-empty', path: '/watch', preset: 'N2c', ready: '[data-testid="watch-v2"]', expect: '[data-testid="v2w-empty"]', expectPath: '/watch' },
       { name: 'ds6-watch-2', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2w-card"]', expect: '[data-testid="v2w-heart"]', expectPath: '/watch' },
+    ],
+  },
+  // DS7 확인 요청 → 결제 → 내 결과 → 요청 상세 → 보고서 + 남의 요청 + 옛 상세 넘김. 로그인이 필요한 장면은 검사 전용 가짜 세션(테스터)
+  'ds7-request': {
+    report: 'DS7_REQUEST.md',
+    title: '새 확인 요청 · 결제 · 내 결과 · 요청 상세 · 보고서(DS7)',
+    dir: 'ds7',
+    widths: [360, 1280],
+    touch: DS7_TOUCH,
+    scenes: [
+      { name: 'req-empty', path: '/check/new', preset: 'N2c', ready: '[data-testid="v2r-page"][data-state="empty"]', expect: '[data-testid="v2r-to-map"]' },
+      { name: 'req-1', path: '/check/new', preset: 'N2c', cart: [DS6_ALL], ready: '[data-testid="v2r-page"][data-ready="req-1"]', expect: '[data-testid="v2r-row"]', expectPath: '/check/new' },
+      { name: 'req-3', path: '/check/new', preset: 'N2c', cart: DS6_CART5.slice(0, 3), ready: '[data-testid="v2r-page"][data-ready="req-1"]', expect: '[data-testid="v2r-row"]:nth-of-type(3)' },
+      {
+        name: 'req-2-contact',
+        path: '/check/new?step=2',
+        preset: 'N2c',
+        cart: [DS6_ALL],
+        ready: '[data-testid="v2r-page"][data-ready="req-2"]',
+        actions: [clickJs('[data-testid="v2r-cx-toggle"]'), setTextJs('[data-testid="v2r-memo"]', '010-1234-5678로 연락 주세요')].join('\n;;\n'),
+        expect: '[data-testid="v2r-memo-contact"]',
+      },
+      { name: 'req-3-agree', path: '/check/new?step=3', preset: 'N2c', cart: [DS6_ALL], review: {}, ready: '[data-testid="v2r-page"][data-ready="req-3"]', expect: '[data-testid="v2r-consents"] input' },
+      { name: 'pay-ready', path: '/pay/rv-req-submitted', preset: null, review: {}, ready: '[data-testid="v2p-page"][data-ready="pay-ready"]', expect: '[data-testid="v2p-amount"]' },
+      { name: 'pay-busy', path: '/pay/rv-req-submitted', preset: null, review: { slowPay: true }, ready: '[data-testid="v2p-page"][data-ready="pay-ready"]', actions: clickJs('[data-testid="v2p-pay"]'), expect: '[data-testid="v2p-busy"]' },
+      { name: 'pay-done', path: '/pay/rv-req-submitted', preset: null, review: {}, ready: '[data-testid="v2p-page"][data-ready="pay-ready"]', actions: clickJs('[data-testid="v2p-pay"]'), expect: '[data-testid="v2p-done"]' },
+      { name: 'pay-fail', path: '/pay/fail?code=PAY_PROCESS_CANCELED&message=x', preset: null, review: {}, ready: '[data-testid="v2p-page"][data-ready="pay-fail"]', expect: '[data-testid="v2p-reason"]', expectPath: '/pay/fail' },
+      { name: 'me-empty', path: '/me', preset: null, review: { fixture: 'empty' }, ready: '[data-testid="v2m-page"][data-ready="me"]', expect: '[data-testid="v2m-empty"]' },
+      { name: 'me-2', path: '/me', preset: null, review: { fixture: 'two' }, ready: '[data-testid="v2m-page"][data-ready="me"]', expect: '[data-testid="v2m-request"]:nth-of-type(1)' },
+      { name: 'request-submitted', path: '/me/requests/rv-req-submitted', preset: null, review: {}, ready: '[data-ready="me-request-submitted"]', expect: '[data-testid="v2q-pay"]' },
+      { name: 'request-done', path: '/me/requests/rv-req-done', preset: null, review: {}, ready: '[data-ready="me-request-done"]', expect: '[data-testid="v2q-report-link"]' },
+      { name: 'report', path: '/report/rv-req-done', preset: null, review: {}, ready: '[data-testid="v2rep-page"][data-ready="report"]', expect: '[data-testid="v2rep-item"]' },
+      { name: 'request-others', path: '/me/requests/someone-elses-id', preset: null, review: {}, ready: '[data-testid="v2q-page"][data-state="missing"]', expect: '[data-testid="v2q-line"]' },
+      { name: 'complex-redirect', path: '/complex/kapt-A13583507', preset: 'N2c', ready: '[data-testid="v2-detail"], [data-testid="v2-detail-missing"]', expectPath: '/list', noCopy: true },
     ],
   },
 };
