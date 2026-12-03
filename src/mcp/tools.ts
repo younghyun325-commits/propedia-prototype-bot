@@ -46,6 +46,8 @@ import {
 } from '../engine/facts/records';
 import type { PlanOutlookItem } from '../domain/planOutlook';
 import type { McpData } from './data';
+import { listupDataOf, siteCounts, siteFactsOf, siteListup, siteViewOf, type SiteFact, type SiteView } from './siteView';
+import type { ListupColor } from '../engine/listup/color';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -263,6 +265,9 @@ export interface CountOut extends LinkCountResult {
   message: string;
   dropped: DroppedOut[];
   note: string;
+  /** DS10 S4 사이트 목록 지도와 같은 함수로 센 색별 개수(마스터가 있을 때) */
+  site_counts?: Record<ListupColor, number>;
+  site_note?: string;
 }
 /** count_matching 결과 첫 문장(고정, P42 0-C 1) */
 export const COUNT_FIRST_SENTENCE =
@@ -272,9 +277,14 @@ export const COUNT_NOTE = '신호등 색은 점수가 아니라 고른 조건과
 export function countMatching(fields: FieldsInput, dong: string | null, data: LinkCountData): CountOut {
   const { entries, dropped, stationM } = fieldsToEntries(fields);
   const r = countForEntries(entries, data, { dong, stationM });
+  // DS10 S4(D531): 사이트 `/list` 지도와 같은 함수(리스트업 엔진 + toFitColor)로 센 색별 개수 — 돈 없이
+  const master = (data as McpData).master;
+  const site = master ? { site_counts: siteCounts(siteListup(entries, listupDataOf(master, data.files.regulations), data.today), master, dong), site_note: SITE_COUNT_NOTE } : {};
   // message를 맨 앞에(도구 결과 글은 JSON 그대로라 첫 문장이 된다)
-  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
+  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, ...site, dropped, note: COUNT_NOTE };
 }
+/** DS10 S4 사이트 색별 개수 설명 */
+export const SITE_COUNT_NOTE = 'site_counts는 사이트 단지 목록 지도와 같은 함수로 센 색별 개수예요. 예산은 받지 않아 가격 판정이 필요한 단지는 회색·노랑으로 셌어요.';
 
 // ── 도구 4: 단지 한 곳 ──────────────────────────────
 
@@ -321,7 +331,9 @@ export function transitOf(id: string, data: McpData): McpTransit | null {
 
 /** P54 facts_for_ai + 목적(purpose)을 받았을 때만 purpose_view(그 목적에서 먼저 볼 규칙 — 해당하는 것만·최대 9개·한 줄 요약 틀 번호). P57 media(늘). P58 land_price(늘). P60-2 plan_massing(늘) */
 export type FactsForAiOut = FactsForAi & { fees?: string; purpose_view?: McpPurposeView; media?: McpMedia; land_price?: McpLandPrice; plan_massing?: McpPlanMassing[]; transit?: McpTransit };
-export type ComplexOut = (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[] }) | { found: false; text: string };
+export type ComplexOut =
+  | (ComplexFacts & { facts_for_ai: FactsForAiOut | null; dropped: DroppedOut[]; site_view?: SiteView; site_facts?: SiteFact[]; site_facts_as_of?: string | null })
+  | { found: false; text: string };
 export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): ComplexOut {
   const base = complexFacts(id, data);
   if (!base) return { found: false, text: '이 id의 단지를 찾지 못했어요' };
@@ -337,7 +349,10 @@ export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, 
     facts && c
       ? { ...facts, fees: base.kind === '아파트' ? FEE_MCP_LINE_APT : FEE_MCP_LINE_OFFICETEL, media: mediaOf(id, data, c.planItems), ...(lp ? { land_price: lp } : {}), plan_massing: planMassingOf(c.planItems, data), ...(tr ? { transit: tr } : {}) }
       : facts;
-  if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, facts_for_ai: withMedia, dropped };
+  // DS10 S4(D531): 사이트 카드와 같은 색·n/m·최근 실거래가(리스트업 엔진 — 돈 없이)
+  const site_view = data.master ? siteViewOf(id, siteListup(entries, listupDataOf(data.master, data.files.regulations), data.today), data.master.complexes.find((x) => x.cx_id === id)) : null;
+  const siteBlock = site_view ? { site_view } : {};
+  if (!withMedia || !c || !purpose || purpose === 'unset') return { ...base, ...siteBlock, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({
       purpose,
@@ -352,7 +367,17 @@ export function getComplex(id: string, data: McpData, fields: FieldsInput = {}, 
       answers: answers ? (Object.fromEntries(Object.entries(answers).filter(([, v]) => typeof v === 'string')) as AnswerFacts) : undefined,
     }),
   );
-  return { ...base, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
+  return { ...base, ...siteBlock, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
+}
+
+/** DS10 S4: get_complex + 사이트 단지별 사실 파일(허용 목록 — DS5 사실). 사실 파일을 못 읽으면 site_facts 없이 */
+export async function getComplexWithFacts(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput): Promise<ComplexOut> {
+  const out = getComplex(id, data, fields, purpose, answers);
+  if ('found' in out) return out;
+  const urlId = data.master?.complexes.find((x) => x.cx_id === id)?.url_id;
+  const file = urlId && data.readFacts ? await data.readFacts(urlId) : null;
+  const site_facts = siteFactsOf(file);
+  return site_facts.length ? { ...out, site_facts, site_facts_as_of: file?.built_at ?? null } : out;
 }
 
 /** 결과 객체의 모든 글에서 금지어 찾기(단지 이름·출처 제목 같은 고유명사 칸은 뺀다) */

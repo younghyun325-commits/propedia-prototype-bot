@@ -4373,3 +4373,20 @@ SDK의 규격 머리 검사는 우리가 넘기는 요청에 머리가 없어 �
 - 읽기 전용 표시: 도구 5개 모두 annotations 있음, send_conditions만 false(연결 코드 저장소에 씀 — 그대로). 함수 수 그대로(api/mcp.ts 하나, 전체 8).
 **bundleVersion**: 고정값 시험이 쓰는 값 하나(tests/helpers/mcpBundleVersion `MCP_BUNDLE_VERSION`)만 새 값(d3564fd5d6da). S4에서 사실 파일 기준 자동 계산으로 바꾼다.
 **되돌리는 법**: src/mcp/protocol.ts 호출 네 줄을 server.ts에서 지우고 build:mcp.
+
+## D531 MCP 한 원천 — 사이트와 같은 사실 파일·같은 판정 함수 (DS10 S4, 위임 결정, 2026-12-04)
+
+**문제(S0 docs/review/MCP_AUDIT.md)**: MCP는 `/pro` 신호등 엔진(classifyAll)으로 판정하고 사이트 `/list`는 리스트업 엔진이라 단지 100곳 중 37곳(돈 없이) 색이 달랐고, MCP에는 n/m·최근 실거래가가 없었다.
+**결정**:
+- 조건 표 하나: 링크 항목 → 새 흐름 칸 `src/domain/linkIntake.ts`(사이트 가져오기 lib/intakeStore importIntoProfile도 이 함수를 씀). MCP는 사용자가 AI에게 직접 준 조건이라 **확인한 값**으로 넣는다(사이트에서는 가져온 값을 사용자가 확인해야 목록에 쓰임 — D278).
+- 판정 하나: `src/mcp/siteView.ts` — 사이트 단지 마스터(`gangnam/complex-master.json`, MCP 자료 목록에 더함) + 같은 조건 표(listupConditions.json — 묶음에 들어감) → **listupRun · toFitColor · matchOf · priceView**(사이트 카드와 같은 함수). 돈 칸은 받지 않아 money null.
+- get_complex에 `site_view {color, color_label, match, excluded_reasons, recent_price}` + `site_facts`(단지별 사실 파일 `gangnam/complex-facts/<url_id>.json`의 허용 목록 — 가격 흐름 범위·전월세·생활·교통(2km 안 역 포함)·교육·개발 계획·규제·위치) + `site_facts_as_of`.
+  내보내지 않음: 공공 가격 단위값(H-67)·관리비 값(D290)·공시지가 값(D210)·확인 전 규칙 숫자·그래프 점·걷는 분(금지어). 사실 파일은 그 단지를 물을 때만 읽고(마스터에 있는 url_id만 — 경로 조립 막기), 못 읽으면 site_facts 없이.
+- count_matching에 `site_counts`(사이트 목록 지도 점과 같은 셈 — 남은 + 빠진 단지) + `site_note`. **옛 칸(counts·becauseOfEmpty·countWithLoan)과 facts_for_ai는 지우지 않는다** — 옛 클라이언트·골든 시험이 그대로 돌고, 도구를 다시 짜는 S10에서 정리(지금 지우면 되돌리기 어려움).
+- vercel.json includeFiles에 `gangnam/complex-facts/*.json`(931개 12.4MB — 함수 크기 한도 안, tests/p42e-vercel-config).
+- **"MCP 전용 묶음 제거"의 해석**: api/_lib/mcpBundle.js(묶은 서버 코드)는 Vercel이 함수마다 src/를 따로 바꿔 import할 수 없어 남긴다(P41 D67). 없앤 것은 **MCP만의 판정 원천**(사이트와 다른 엔진으로 색을 정하던 길)을 사이트 원천으로 바꾼 것.
+- **bundleVersion 자동**: 버전 = 원본 해시 + 사실 자료(단지 마스터) 해시 → 앞 12자리, 묶음 머리 `// data-sha256:` 줄. 시험은 고정값 대신 머리에서 계산(tests/helpers/mcpBundleVersion `bundleVersionFromCode`). 마스터가 바뀌면 build:mcp --check가 멈춘다(MCP가 같은 자료를 내보내는지 강제).
+- **일치 시험**(verify test 단계): tests/ds10/mcp-site-parity — MCP 마스터 = 사이트 마스터, 조건 4가지 × 931곳 색·n/m·최근 실거래가 = 사이트 함수, site_facts 허용 목록, site_counts 합 = 전 단지.
+**크기**: get_complex 평균 11.6KB·최대 22.8KB(사실 목록 포함). 지시서의 "요약 기본 4KB"는 S10(도구 다시 짜기 — 요약 기본·구역 고르면 더)에서.
+**골든 시험**: 기존 골든(facts-golden·golden-diff·golden-ds8)은 site_view·site_facts를 뺀 나머지가 그대로인지 본다.
+**되돌리는 법**: S4 커밋 되돌림 + build:mcp.

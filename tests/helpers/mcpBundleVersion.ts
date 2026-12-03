@@ -5,8 +5,11 @@
  * P48에서 다시 바뀌었다(D129 역 기준(m)을 링크·get_condition_form·build_condition_link·count_matching·send_conditions에 싣기).
  * P49에서 다시 바뀌었다(D139 get_complex facts_for_ai — 좋은 점·아쉬운 점 규칙표·계획대로 되면·평형 정보 요약, 자료 2개 더 읽음).
  * P50에서 다시 바뀌었다(D146 get_complex 단지 대표점을 complex-points.json에서 — 앱 지도와 같은 점, 자료 1개 더 읽음).
- * src/domain·engine·lib를 고치면 build:mcp 뒤 이 값을 갱신한다.
+ * src/domain·engine·lib를 고치면 build:mcp 뒤 이 값을 갱신한다. → DS10 S4부터 맨 아래 MCP_BUNDLE_VERSION은 묶음 머리에서 계산(고치지 않음).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { bundleVersionFromCode } from '../../scripts/mcp/bundle';
 export const MCP_BUNDLE_VERSION_P47 = '9ba3b5fdc18f';
 export const MCP_BUNDLE_VERSION_P48 = '67a9aa633a23';
 export const MCP_BUNDLE_VERSION_P49 = 'cdc799871f56';
@@ -69,4 +72,9 @@ export const MCP_BUNDLE_VERSION_DS8D = 'ad629e65e386';
 /** DS9 P0(D526 DS8 ③ 되돌림 — 묶음에 들어가는 features/map/api/map.ts에 옛 화면 React Query 훅이 돌아옴, 원본 해시만, 도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_DS9P0 = 'dfe10e2dbd6e';
 /** DS10 S3(D530 src/mcp/protocol.ts — 2026-07-28 규격·server/discover·Origin 확인·도구 8초. 도구 결과 같음) */
-export const MCP_BUNDLE_VERSION = 'd3564fd5d6da';
+export const MCP_BUNDLE_VERSION_DS10S3 = 'd3564fd5d6da';
+/**
+ * DS10 S4(D531)부터 고정값이 아니라 **저장소 묶음 머리(원본 해시 + 사실 자료 해시)에서 계산**한다 — 사실 자료(단지 마스터)가 바뀌어도
+ * 이 파일을 고치지 않는다(build:mcp가 다시 묶으면 맞음). 묶음이 오래됐는지는 verify 첫 단계 build:mcp --check가 본다.
+ */
+export const MCP_BUNDLE_VERSION: string = bundleVersionFromCode(fs.readFileSync(path.resolve(__dirname, '../../api/_lib/mcpBundle.js'), 'utf8')) ?? 'unknown';

@@ -30,11 +30,20 @@ const FIELDS = {
 const DIR = path.join(__dirname, 'golden');
 const fileOf = (id: string) => path.join(DIR, `${id.replace(/:/g, '-')}.json`);
 
+/** DS10 S4(D531) 사이트 원천 칸(site_view·site_facts)은 골든 밖 — 그 값은 tests/ds10/mcp-site-parity가 사이트 함수와 대조한다. 나머지 출력은 그대로 고정 */
+const withoutSite = (o: ReturnType<typeof getComplex>) => {
+  if ('found' in o) return o;
+  const { site_view: _v, site_facts: _f, site_facts_as_of: _a, ...rest } = o;
+  void _v;
+  void _f;
+  void _a;
+  return rest;
+};
 export function goldenOf(id: string, data: McpData): string {
   const out = {
-    plain: getComplex(id, data),
-    with_fields: getComplex(id, data, FIELDS),
-    with_purpose: getComplex(id, data, FIELDS, 'remote_investor', { owns_home: 'yes' } as never),
+    plain: withoutSite(getComplex(id, data)),
+    with_fields: withoutSite(getComplex(id, data, FIELDS)),
+    with_purpose: withoutSite(getComplex(id, data, FIELDS, 'remote_investor', { owns_home: 'yes' } as never)),
   };
   return `${JSON.stringify(out, null, 1)}\n`;
 }

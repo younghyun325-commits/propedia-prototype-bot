@@ -15,7 +15,6 @@ import { applyInference } from '../domain/intakeInfer';
 import { PREFERENCES } from '../config/preferences';
 import {
   SHARED_KEYS,
-  areaOfBands,
   setIntakeField,
   confirmIntakeField,
   copyLegacySharedOnce,
@@ -27,6 +26,7 @@ import {
   type IntakeProfile,
 } from '../domain/intakeProfile';
 import type { AiAnswerResult } from '../domain/aiAnswer';
+import { linkEntriesToIntakePuts } from '../domain/linkIntake';
 
 export const nowIso = (): string => new Date().toISOString();
 
@@ -100,20 +100,8 @@ export function importIntoProfile(r: Extract<AiAnswerResult, { ok: true }>): Int
   if (r.from === 'profile') {
     for (const x of r.profile.values) put.push({ key: x.key, value: x.value, source: 'llm', needsCheck: x.needsCheck });
   } else {
-    const e = r.link.entries;
-    const src = (k: string): 'llm' | 'said' => (e[k]?.s === 'said' ? 'said' : 'llm');
-    const use = e['listing.use']?.value;
-    if (use === 'live' || use === 'jeonse' || use === 'wolse') put.push({ key: 'use', value: use === 'live' ? 'live' : 'rent', source: src('listing.use'), why: e['listing.use']?.why });
-    const types = e['listing.assetTypes']?.value;
-    if (Array.isArray(types) && types.length) put.push({ key: 'property_types', value: types, source: src('listing.assetTypes') });
-    const bands = e['regions.band']?.value;
-    const area = Array.isArray(bands) ? areaOfBands(bands as string[]) : null;
-    if (area) put.push({ key: 'area_m2', value: area, source: src('regions.band') });
-    const musts = Object.entries(e)
-      .filter(([k, x]) => k.startsWith('pref.') && (x.value as { selected?: boolean; level?: string } | null)?.selected && (x.value as { level?: string }).level !== 'nice')
-      .map(([k]) => k.slice(5))
-      .sort();
-    if (musts.length) put.push({ key: 'must', value: musts, source: 'llm' });
+    // DS10 S4(D531): 링크 → 새 흐름 칸 표는 domain/linkIntake 한 곳(MCP도 같은 표)
+    put.push(...linkEntriesToIntakePuts(r.link.entries));
   }
   const done: IntakeKey[] = [];
   saveIntake((p) => {

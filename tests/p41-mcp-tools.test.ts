@@ -167,7 +167,8 @@ describe('P41 D-2 count_matching = 앱 숫자', () => {
         // 점수·순위·단지 목록 칸이 없다
         // P42 0-C 1: 맨 앞 message(고정 첫 문장 + 빈 칸 때문에 노랑이 된 수)를 더함
         // P46 D117 countWithLoan(초록 + 파랑) 추가, counts에 blue(돈 정보를 받지 않아 늘 0)
-        expect(Object.keys(r).sort()).toEqual(['becauseOfEmpty', 'countWithLoan', 'counts', 'dropped', 'labels', 'message', 'note', 'scope', 'scopeName', 'total']);
+        // DS10 S4(D531): + site_counts·site_note(사이트 목록 지도와 같은 함수로 센 색별 개수)
+        expect(Object.keys(r).sort()).toEqual(['becauseOfEmpty', 'countWithLoan', 'counts', 'dropped', 'labels', 'message', 'note', 'scope', 'scopeName', 'site_counts', 'site_note', 'total']);
         expect(r.counts.blue).toBe(0);
         await c.close();
       }, 30_000);
@@ -178,7 +179,8 @@ describe('P41 D-2 get_complex', () => {
     const c = await inProcessClient(deps());
     const r = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: 'kapt:A13583507' } }));
     // P49 D-2: + facts_for_ai(조건과 비교한 사실 묶음)·dropped(버린 조건 칸)
-    expect(Object.keys(r).sort()).toEqual(['builtYear', 'builtYearBasis', 'buildings', 'dong', 'dongCode', 'dropped', 'facts_for_ai', 'households', 'id', 'kind', 'name', 'sources'].sort());
+    // DS10 S4(D531): + site_view(사이트 카드와 같은 색·n/m·최근 실거래가)·site_facts(사이트 사실 파일 허용 목록)·기준일 — 비교·순위 칸은 여전히 없음
+    expect(Object.keys(r).sort()).toEqual(['builtYear', 'builtYearBasis', 'buildings', 'dong', 'dongCode', 'dropped', 'facts_for_ai', 'households', 'id', 'kind', 'name', 'site_facts', 'site_facts_as_of', 'site_view', 'sources'].sort());
     expect(r).toMatchObject({ name: '은마', dong: '대치동', kind: '아파트' });
     const off = data.files.officetel!.complexes.complexes[0]!;
     const o = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: off.officetel_id } }));

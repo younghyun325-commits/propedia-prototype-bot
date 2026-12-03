@@ -28,7 +28,7 @@ import {
   buildConditionLink,
   countMatching,
   fieldsToEntries,
-  getComplex,
+  getComplexWithFacts,
   getConditionForm,
   type McpToolName,
 } from './tools';
@@ -148,7 +148,7 @@ export function createMcpServer(
     }
   };
   /** 자료가 필요한 도구: 못 받거나 모양이 틀리면 계산하지 않고 DATA_FAIL_TEXT */
-  const withData = async (tool: McpToolName, run: (d: LinkCountData) => unknown) => {
+  const withData = async (tool: McpToolName, run: (d: LinkCountData) => unknown | Promise<unknown>) => {
     const t0 = Date.now();
     try {
       return await withToolTimeout(async () => {
@@ -158,7 +158,7 @@ export function createMcpServer(
         } catch {
           return dataFail();
         }
-        return asText(run(d));
+        return asText(await run(d));
       }, toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
@@ -187,7 +187,8 @@ export function createMcpServer(
       annotations: ro,
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
-    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplex(id, d as McpData, fields ?? {}, purpose, answers)),
+    // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
+    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplexWithFacts(id, d as McpData, fields ?? {}, purpose, answers)),
   );
   // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
   server.registerTool(

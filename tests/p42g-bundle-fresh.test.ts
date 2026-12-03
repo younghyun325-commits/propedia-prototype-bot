@@ -39,7 +39,8 @@ describe('P42g 묶음이 최신 원본', () => {
   it('묶음 버전 = 원본 해시 앞 12자리, 원본 해시 = 지금 원본', () => {
     expect(stamp).not.toBeNull();
     expect(inputsHash(stamp.inputs, readRepoFile(ROOT))).toBe(stamp.hash);
-    expect(code).toContain(`var MCP_BUNDLE_VERSION = true ? "${bundleVersionOf(stamp.hash)}" : "dev";`);
+    // DS10 S4(D531): 버전 = 원본 해시 + 사실 자료 해시
+    expect(code).toContain(`var MCP_BUNDLE_VERSION = true ? "${bundleVersionOf(stamp.hash, stamp.dataHash)}" : "dev";`);
   });
 
   it('소스(src·api·scripts, 테스트·문서 제외)에 옛 운영 주소가 없다', () => {

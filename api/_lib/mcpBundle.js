@@ -1,7 +1,8 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: d3564fd5d6dab967c7a8ca096504d1e7283ca4d93d2d1408a5d973d311b7a66d
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 9d1c7ea56bc7055234d811d7d46f6da6b562873d276d036f291498974cd5d381
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
+// data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -17,6 +18,12 @@ var AREA_BAND_LABEL = {
   "30": "30평대",
   "40+": "40평대+"
 };
+function areaBand(exclusiveAreaM2) {
+  if (exclusiveAreaM2 < 49.5) return "10";
+  if (exclusiveAreaM2 < 82.5) return "20";
+  if (exclusiveAreaM2 < 115.5) return "30";
+  return "40+";
+}
 var OFFICETEL_BANDS = ["O1", "O2", "O3", "O4"];
 var OFFICETEL_BAND_LABEL = {
   O1: "전용 25㎡ 미만",
@@ -24,6 +31,12 @@ var OFFICETEL_BAND_LABEL = {
   O3: "전용 40~60㎡",
   O4: "전용 60㎡ 이상"
 };
+function officetelBand(exclusiveAreaM2) {
+  if (exclusiveAreaM2 < 25) return "O1";
+  if (exclusiveAreaM2 < 40) return "O2";
+  if (exclusiveAreaM2 < 60) return "O3";
+  return "O4";
+}
 
 // src/config/preferences.ts
 var PREFERENCES = [
@@ -1043,6 +1056,7 @@ var STATION_DEFAULT_M = 500;
 var normalizeStationM = (v) => typeof v === "number" && STATION_CHIPS.includes(v) ? v : STATION_DEFAULT_M;
 var STATION_NOT_WALK = "걸어서 재는 거리가 아니에요";
 var stationDistanceText = (m2, name) => `역까지 직선 ${m2.toLocaleString("ko-KR")}m(${name}역)`;
+var TRANSIT_MAX_M = 2e3;
 
 // src/domain/stationLink.ts
 var STATION_LINK_KEY = "preferences.stationM";
@@ -4151,7 +4165,7 @@ function classifyAll(profile, data) {
     const first = inputs.find((i) => i.input)?.input;
     if (!first) continue;
     const rental = use === "jeonse" || use === "wolse";
-    const priceBasis = rental ? "fundsNeeded" : "maxPrice";
+    const priceBasis2 = rental ? "fundsNeeded" : "maxPrice";
     const blueMode = !rental && type === "apartment" && !priceBasisFixed(profile);
     const limit = rental ? first.equityMan ?? null : type === "apartment" ? blueMode ? first.equityMan ?? null : liveLimit(profile, first) : first.maxPriceMan;
     const limitRules = blueMode ? [] : [...data.limitRules ?? []];
@@ -4208,7 +4222,7 @@ function classifyAll(profile, data) {
         assetType: type,
         usage: use,
         bands: bandInputs,
-        priceBasis,
+        priceBasis: priceBasis2,
         priceLimitMan: limit,
         budgetKnown,
         limitRules,
@@ -5684,6 +5698,1470 @@ function dongNoticesOf(gosi, bjd2) {
   });
 }
 
+// src/data/listup/listupConditions.json
+var listupConditions_default = {
+  version: 1,
+  conditions: [
+    {
+      id: "price_margin",
+      label: "예산 안에 여유",
+      fact: "price.est.{band}.range80 · trade.{band}.sales_36m",
+      test: "price_margin",
+      threshold: 0.95,
+      threshold_from: "yaml",
+      unit: "배(최대 매입가 구간 하한 대비)",
+      source_chip: null,
+      default_on: true,
+      note: "가격 기준(추정 범위 상한 또는 24개월 실거래 중앙값, D293) ≤ 최대 매입가 구간 하한 × 0.95면 충족. 범위가 구간 상한에 걸치면 미충족(여유 없음)."
+    },
+    {
+      id: "commute",
+      label: "통근 시간",
+      fact: "transit.commute.{hub}",
+      test: "lte",
+      threshold: null,
+      threshold_from: "profile",
+      unit: "분",
+      source_chip: null,
+      default_on: true,
+      note: "조건 프로필의 허용 분 이하면 충족. 통근 자료가 아직 없어 모든 단지가 확인 불가(D295) — 직선거리로 대신하지 않는다."
+    },
+    {
+      id: "station_near",
+      label: "역 가까움",
+      fact: "transit.station.dist_m",
+      test: "lte",
+      threshold: 500,
+      threshold_from: "yaml",
+      unit: "m(직선)",
+      source_chip: "station_near",
+      default_on: true,
+      note: "기존 '역 가까움' 칩 기본값(config/station.ts STATION_DEFAULT_M)과 같음. 판정은 기존 judgeStation."
+    },
+    {
+      id: "large_complex",
+      label: "대단지",
+      fact: "complex.households",
+      test: "gte",
+      threshold: 1e3,
+      threshold_from: "yaml",
+      unit: "세대",
+      source_chip: "large_complex",
+      default_on: true,
+      note: "기존 '대단지' 칩(PREF_JUDGE_PARAMS.large_complex 1,000세대)과 같음 — 계획서 기본 500세대 대신 기존 값."
+    },
+    {
+      id: "newish",
+      label: "새 아파트",
+      fact: "complex.approved_date",
+      test: "years_since_lte",
+      threshold: 10,
+      threshold_from: "yaml",
+      unit: "년",
+      source_chip: "semi_new_10y",
+      default_on: true,
+      note: "기존 '준신축' 칩(10년)과 같음 — 계획서 기본 15년 대신 기존 값. 기준일은 건물 나이 자료 기준일(as_of), 판정은 기존 judgeNewBuild."
+    },
+    {
+      id: "school_near",
+      label: "배정 초등학교 가까움",
+      fact: "edu.school.dist_m",
+      test: "lte",
+      threshold: 600,
+      threshold_from: "yaml",
+      unit: "m(직선)",
+      source_chip: null,
+      default_on: true,
+      note: "통학구역 학교까지 직선거리. 가장 가까운 학교 기준인 기존 '초등학교 가까움' 칩(500m)과 다름 — 그래서 이름을 '배정 초등학교 가까움'으로 나누고 계획서 값 600m를 유지(A05-0 D298)."
+    },
+    {
+      id: "academy",
+      label: "학원가",
+      fact: "edu.academy.r1km",
+      test: "gte",
+      threshold: 100,
+      threshold_from: "yaml",
+      unit: "곳(1km 안)",
+      source_chip: "academy",
+      default_on: true,
+      note: "기존 '학원가' 칩 기본값(100곳)과 같음."
+    },
+    {
+      id: "outside_land_permit",
+      label: "토지거래허가구역 밖",
+      fact: "reg.land-permit-seoul-apt",
+      test: "land_permit_outside",
+      threshold: null,
+      threshold_from: "none",
+      unit: "",
+      source_chip: "outside_land_permit",
+      default_on: false,
+      note: "기존 P55 칩 판정(judgeTypeLens) 그대로. 실거주는 오해를 부르고 나중 입주·임대는 하드 필터 REG가 처리해 사용자가 직접 켰을 때만 판정한다."
+    },
+    {
+      id: "redevelopment",
+      label: "정비사업 진행 중",
+      fact: "gosi.{project}.stage · gosi.coverage",
+      test: "redevelopment",
+      threshold: null,
+      threshold_from: "none",
+      unit: "",
+      source_chip: "in_redevelopment",
+      default_on: false,
+      note: "계획 사업 구역 안이면 충족, 고시를 모은 동인데 해당 없으면 미충족, 고시를 모으지 않은 동이면 확인 불가. 사람마다 좋고 나쁨이 달라 필수 조건이나 사용자가 켰을 때만."
+    },
+    {
+      id: "fee_level",
+      label: "관리비 부담 적음",
+      fact: "fee.per_m2",
+      test: "lte",
+      threshold: null,
+      threshold_from: "yaml",
+      unit: "원/㎡·월",
+      source_chip: null,
+      default_on: true,
+      note: "기준 미정(관리비 자료를 받은 뒤 docs/data/FEE_DISTRIBUTION.md를 보고 영현 님이 정함) — 정하기 전에는 판정하지 않는다(no_threshold)."
+    }
+  ]
+};
+
+// src/engine/listup/priceBasis.ts
+var TRADES_WINDOW_MONTHS = 24;
+var TRADES_MIN_COUNT = 3;
+function monthsBefore(today, n) {
+  const y = Number(today.slice(0, 4));
+  const m2 = Number(today.slice(5, 7));
+  const d = Number(today.slice(8, 10)) || 1;
+  const idx = y * 12 + (m2 - 1) - n;
+  const yy = Math.floor(idx / 12);
+  const mm = idx % 12 + 1;
+  const leap = yy % 4 === 0 && yy % 100 !== 0 || yy % 400 === 0;
+  const last = mm === 2 ? leap ? 29 : 28 : [4, 6, 9, 11].includes(mm) ? 30 : 31;
+  return `${yy}-${String(mm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+function median2(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  const h = Math.floor(s.length / 2);
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+}
+function priceBasis(cx, area, today, asOf = {}) {
+  const e = cx.summary.est?.[area];
+  if (e && e.p50 !== null && e.low !== null && e.high !== null)
+    return { kind: "estimate", area, p50: e.p50, low80: e.low, high80: e.high, asOf: asOf.estimates ?? null, grade: e.grade ?? null };
+  const from = monthsBefore(today, TRADES_WINDOW_MONTHS);
+  const list = (cx.summary.trades_36m?.[area] ?? []).filter(([d]) => d > from && d <= today);
+  if (list.length >= TRADES_MIN_COUNT) return { kind: "trades", area, median: median2(list.map(([, p]) => p)), count: list.length, from, to: today };
+  return { kind: "unknown", area, reason: list.length ? "too_few_trades" : "no_estimate_no_trades" };
+}
+function priceValue(b) {
+  if (!b) return null;
+  return b.kind === "estimate" ? b.high80 : b.kind === "trades" ? b.median : null;
+}
+
+// src/engine/listup/color.ts
+var isExcluded = (x) => "reasons" in x;
+function toFitColor(x, money) {
+  if (isExcluded(x)) return "red";
+  const v = priceValue(x.priceBasis);
+  if (!x.priceBasis || x.priceBasis.kind === "unknown" || x.metCount === 0 && x.unmetCount === 0) return "gray";
+  if (x.mustUnknown.length || x.priceNote === "range_overlap" || !money || v === null) return "yellow";
+  if (money.loan && v > money.ownMoneyMan) return "blue";
+  return "green";
+}
+
+// src/engine/listup/context.ts
+var MUST_CHIP_TO_COND = {
+  station_near: "station_near",
+  large_complex: "large_complex",
+  semi_new_10y: "newish",
+  academy: "academy",
+  outside_land_permit: "outside_land_permit",
+  in_redevelopment: "redevelopment"
+};
+var assetTypeOf = (cx) => cx.type === "apt" ? "apartment" : "officetel";
+function readProfile(p, used, ignored) {
+  const f = p.fields;
+  const take = (key) => {
+    const x = f[key];
+    if (!x) {
+      ignored.push({ field: key, reason: "empty" });
+      return null;
+    }
+    if (!x.confirmed) {
+      ignored.push({ field: key, reason: "unconfirmed" });
+      return null;
+    }
+    used.push({ field: key, value: x.value });
+    return x.value;
+  };
+  const use = take("use");
+  const typesRaw = take("property_types");
+  const area = take("area_m2");
+  const commuteRaw = take("commute");
+  const mustRaw = take("must") ?? [];
+  for (const k of ["cash_band", "loan", "income_band", "homes", "sell_band"]) {
+    const x = f[k];
+    if (!x) {
+      if (k === "cash_band") ignored.push({ field: k, reason: "empty" });
+      continue;
+    }
+    if (!x.confirmed) ignored.push({ field: k, reason: "unconfirmed" });
+    else used.push({ field: k, value: x.value });
+  }
+  const must = [];
+  for (const chip of mustRaw) {
+    const c = MUST_CHIP_TO_COND[chip];
+    if (c) must.push(c);
+    else ignored.push({ field: `must.${chip}`, reason: "no_condition" });
+  }
+  const types = typesRaw && typesRaw.length ? typesRaw : null;
+  const commute = commuteRaw && "hubId" in commuteRaw ? { hubId: commuteRaw.hubId, minutes: commuteRaw.minutes } : null;
+  return { use, types, area, commute, must };
+}
+function buildContext(profile, data, opts2 = {}) {
+  const today = opts2.today ?? data.master.built_at;
+  const used = [];
+  const ignored = [];
+  const pv = readProfile(profile, used, ignored);
+  const defs = new Map(data.conditions.conditions.map((c) => [c.id, c]));
+  const active = /* @__PURE__ */ new Set();
+  for (const c of data.conditions.conditions) if (c.default_on) active.add(c.id);
+  for (const id of opts2.enable ?? []) active.add(id);
+  for (const id of pv.must) active.add(id);
+  if (!pv.commute) active.delete("commute");
+  const live = data.master.complexes.filter((r) => !r.retired);
+  const station = {
+    basis: "straight_line",
+    point: "station_center",
+    source: { file: "complex-master.json", title: "지하철역 직선거리(단지 마스터 — complex-transit.json)", dataset_id: null, as_of: data.master.data_as_of.transit ?? "", license: null },
+    outside_gu_stations: true,
+    station_count: 0,
+    complexes: Object.fromEntries(
+      live.filter((r) => r.summary.station).map((r) => [r.cx_id, { station_id: r.summary.station.name, name: r.summary.station.name, line: "", m: r.summary.station.dist_m }])
+    )
+  };
+  const buildings = {
+    asOf: data.master.data_as_of.buildings ?? "",
+    title: "건물 사용승인일(단지 마스터 — complex-buildings.json)",
+    byId: new Map(live.map((r) => [r.cx_id, { approvedDate: r.approved_date, approvedYear: r.approved_year }]))
+  };
+  const aptPnu = new Set(live.filter((r) => r.type === "apt" && r.jibun !== null).map((r) => r.cx_id));
+  const sectionsFor = (use) => {
+    const s = emptySections();
+    return { ...s, listing: { ...s.listing, use } };
+  };
+  const liveUse = pv.use === "live" || pv.use === null ? "live" : "jeonse";
+  const reg = regulationById(data.regulations, "land-permit-seoul-apt");
+  return {
+    today,
+    data,
+    defs,
+    active,
+    money: profile.money,
+    use: pv.use,
+    types: pv.types,
+    area: pv.area,
+    commute: pv.commute,
+    must: pv.must,
+    station,
+    buildings,
+    regulationOf: regulationOfFor({ sections: sectionsFor(liveUse), regulations: data.regulations, aptPnu, today }),
+    regulationRental: regulationOfFor({ sections: sectionsFor("jeonse"), regulations: data.regulations, aptPnu, today }),
+    landPermitVerified: reg ? reg.verified : null,
+    used,
+    ignored
+  };
+}
+
+// src/engine/facts/commute.ts
+var commuteFactId = (hubId) => `transit.commute.${hubId}`;
+function commuteFact(cxId, hubId, hubFile) {
+  const id = commuteFactId(hubId);
+  const unknown = (reason, f) => ({
+    id,
+    value: null,
+    unit: "분·환승",
+    source: f ? `${f.source}(commute/${hubId}.json)` : `통근 시간(commute/${hubId}.json)`,
+    as_of: null,
+    status: "unknown",
+    reason
+  });
+  if (!hubFile) return unknown("no_file", null);
+  if (hubFile.status === "sample") return unknown("sample_only", hubFile);
+  if (hubFile.status !== "ok") return unknown("not_computed", hubFile);
+  const m2 = hubFile.minutes[cxId];
+  if (typeof m2 !== "number") return unknown("not_in_file", hubFile);
+  const t = hubFile.transfers[cxId];
+  return {
+    id,
+    value: { minutes: m2, transfers: typeof t === "number" ? t : null },
+    unit: "분·환승",
+    source: `${hubFile.source}(commute/${hubId}.json, ${hubFile.basis})`,
+    as_of: hubFile.computed_on,
+    status: "ok"
+  };
+}
+
+// src/engine/listup/hardFilter.ts
+var BAND_RANGE = {
+  "10": { min: 0, max: 49.5 },
+  "20": { min: 49.5, max: 82.5 },
+  "30": { min: 82.5, max: 115.5 },
+  "40p": { min: 115.5, max: null },
+  O1: { min: 0, max: 25 },
+  O2: { min: 25, max: 40 },
+  O3: { min: 40, max: 60 },
+  O4: { min: 60, max: null }
+};
+var bandKey = (band) => band.replace("+", "p");
+var ORDER = ["10", "20", "30", "40p", "O1", "O2", "O3", "O4"];
+var sortBands2 = (xs) => [...new Set(xs)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+var bandOfM2 = (cx, m2) => bandKey(cx.type === "apt" ? areaBand(m2) : officetelBand(m2));
+var inRange = (m2, r) => m2 >= r.min && (r.max === null || m2 < r.max);
+var overlaps = (a, b) => (a.max === null || b.min < a.max) && (b.max === null || a.min < b.max);
+function complexAreas(cx) {
+  return sortBands2([...(cx.area_types_m2 ?? []).map((m2) => bandOfM2(cx, m2)), ...Object.keys(cx.summary.est ?? {}), ...Object.keys(cx.summary.trades_36m ?? {})]);
+}
+function pricePlan(cx, ctx) {
+  let targetAreas;
+  let noArea = null;
+  if (!ctx.area) targetAreas = complexAreas(cx);
+  else if (cx.area_types_m2 && cx.area_types_m2.length) {
+    targetAreas = sortBands2(cx.area_types_m2.filter((m3) => inRange(m3, ctx.area)).map((m3) => bandOfM2(cx, m3)));
+    if (!targetAreas.length) noArea = { areas: cx.area_types_m2 };
+  } else targetAreas = complexAreas(cx).filter((b) => BAND_RANGE[b] && overlaps(BAND_RANGE[b], ctx.area));
+  const bases = /* @__PURE__ */ new Map();
+  for (const a of targetAreas) bases.set(a, priceBasis(cx, a, ctx.today, { estimates: cx.type === "apt" ? ctx.data.master.data_as_of.estimates : ctx.data.master.data_as_of.officetel_estimates }));
+  let fitAreas = targetAreas;
+  let priceFail = null;
+  const m2 = ctx.money;
+  const unknownAreas = targetAreas.filter((a) => bases.get(a).kind === "unknown");
+  let knownOver = [];
+  if (m2 && targetAreas.length) {
+    const over = (b) => b.kind === "estimate" ? b.low80 > m2.highMan : b.kind === "trades" ? b.median > m2.highMan : false;
+    knownOver = targetAreas.filter((a) => over(bases.get(a)));
+    fitAreas = targetAreas.filter((a) => !over(bases.get(a)));
+    if (!fitAreas.length) {
+      const parts = targetAreas.map((a) => {
+        const b = bases.get(a);
+        return b.kind === "estimate" ? `${a} 추정 하한 ${b.low80}만 원` : b.kind === "trades" ? `${a} 24개월 실거래 중앙값 ${b.median}만 원(${b.count}건)` : a;
+      });
+      priceFail = {
+        detail: `${parts.join(" · ")} > 최대 매입가 구간 상한 ${m2.highMan}만 원`,
+        fact_ids: targetAreas.map((a) => bases.get(a).kind === "estimate" ? `price.est.${a}.range80` : `trade.${a}.sales_36m`)
+      };
+    }
+  }
+  const group = !m2 ? "no_budget" : fitAreas.some((a) => bases.get(a).kind !== "unknown") ? "known_fit" : "unknown_only";
+  return { targetAreas, fitAreas, bases, noArea, priceFail, group, knownOver, unknownAreas };
+}
+var TYPE_NAME = { apartment: "아파트", officetel: "오피스텔" };
+var REG_DETAIL = "토지거래허가 대상 아파트라 바로 실거주하지 않으면(나중 입주·임대) 살 수 없는 경우예요.";
+function hardFilter(cx, ctx, plan2, soft) {
+  const out = [];
+  const at = assetTypeOf(cx);
+  if (ctx.types && !ctx.types.includes(at))
+    out.push({ code: "TYPE", fact_ids: [], detail: `${TYPE_NAME[at]} — 고른 매물 유형(${ctx.types.map((t) => TYPE_NAME[t]).join("·")})에 없어요` });
+  if (plan2.noArea) {
+    const r = ctx.area;
+    out.push({ code: "NO_AREA", fact_ids: ["complex.area_types_m2"], detail: `거래된 전용면적 ${plan2.noArea.areas.join("·")}㎡ — ${r.min}~${r.max ?? ""}㎡와 겹치는 평형이 없어요` });
+  }
+  if (plan2.priceFail) out.push({ code: "PRICE", ...plan2.priceFail });
+  if (ctx.use === "later" || ctx.use === "rent") {
+    const reg = ctx.regulationRental?.(cx.cx_id, at) ?? null;
+    if (reg?.severity === "block")
+      out.push({ code: "REG", fact_ids: [`reg.${reg.regId}`], detail: REG_DETAIL, rule_id: reg.regId, rule_status: ctx.landPermitVerified === false ? "unverified" : "verified" });
+  }
+  if (ctx.commute) {
+    const f = commuteFact(cx.cx_id, ctx.commute.hubId, ctx.data.commute[ctx.commute.hubId] ?? null);
+    const v = f.status === "ok" ? f.value.minutes : null;
+    const cut = ctx.commute.minutes + 10;
+    if (v !== null && v > cut) out.push({ code: "COMMUTE", fact_ids: [f.id], detail: `통근 ${v}분 > 허용 ${ctx.commute.minutes}분 + 10분` });
+  }
+  for (const id of ctx.must) {
+    const r = soft.find((x) => x.id === id);
+    if (r?.state === "unmet") {
+      const label = ctx.defs.get(id)?.label ?? id;
+      out.push({ code: "MUST", fact_ids: r.fact_ids, detail: `필수 조건 '${label}'${josa(label, "을/를")} 못 맞췄어요` });
+    }
+  }
+  return out;
+}
+var mustUnknownOf = (ctx, soft) => ctx.must.filter((id) => soft.find((x) => x.id === id)?.state === "unknown");
+
+// src/engine/listup/softJudge.ts
+var ofJudge = (r) => r === "pass" ? "met" : r === "fail" ? "unmet" : "unknown";
+var cmp = (v, t, test) => typeof v !== "number" ? "unknown" : (test === "lte" ? v <= t : v >= t) ? "met" : "unmet";
+function choosePrice(plan2, ctx) {
+  const m2 = ctx.money;
+  const rows = plan2.fitAreas.map((a) => {
+    const b = plan2.bases.get(a);
+    const v = priceValue(b);
+    const overlap = !!m2 && b.kind === "estimate" && b.low80 <= m2.highMan && m2.highMan < b.high80;
+    return { a, b, v, overlap, margin: m2 && v !== null ? m2.lowMan - v : null };
+  });
+  const known = rows.filter((r) => r.margin !== null);
+  if (!known.length) {
+    const first = rows[0];
+    return { area: first?.a ?? null, basis: first?.b ?? null, margin: null, overlap: false };
+  }
+  known.sort((x, y) => Number(x.overlap) - Number(y.overlap) || y.margin - x.margin);
+  const best = known[0];
+  return { area: best.a, basis: best.b, margin: best.margin, overlap: best.overlap };
+}
+function softJudge(cx, ctx, plan2) {
+  const price = choosePrice(plan2, ctx);
+  const out = [];
+  const s = cx.summary;
+  const at = assetTypeOf(cx);
+  for (const def of ctx.data.conditions.conditions) {
+    const id = def.id;
+    if (!ctx.active.has(id)) continue;
+    const t = def.threshold;
+    const base = { id, unit: def.unit };
+    const needsThreshold = def.threshold_from === "yaml";
+    if (needsThreshold && t === null) {
+      out.push({ ...base, state: "no_threshold", threshold: null, fact_ids: [def.fact] });
+      continue;
+    }
+    switch (id) {
+      case "price_margin": {
+        const fid = price.basis ? price.basis.kind === "estimate" ? [`price.est.${price.area}.range80`] : price.basis.kind === "trades" ? [`trade.${price.area}.sales_36m`] : [] : [];
+        if (ctx.money && plan2.group === "unknown_only" && plan2.knownOver.length) {
+          const known = plan2.knownOver.map((a) => ({ a, b: plan2.bases.get(a), v: priceValue(plan2.bases.get(a)) })).sort((x, y) => (x.v ?? 0) - (y.v ?? 0))[0];
+          out.push({
+            ...base,
+            state: "unmet",
+            value: known.v,
+            threshold: t,
+            fact_ids: [known.b.kind === "estimate" ? `price.est.${known.a}.range80` : `trade.${known.a}.sales_36m`],
+            area: known.a,
+            note: "known_areas_over_budget"
+          });
+          break;
+        }
+        if (!ctx.money || price.margin === null) {
+          out.push({ ...base, state: "unknown", value: null, threshold: t, fact_ids: fid, ...price.area ? { area: price.area } : {}, note: !ctx.money ? "no_money" : "no_price" });
+          break;
+        }
+        const v = priceValue(price.basis);
+        const limit = ctx.money.lowMan * t;
+        out.push({
+          ...base,
+          state: price.overlap ? "unmet" : v <= limit ? "met" : "unmet",
+          value: v,
+          threshold: t,
+          fact_ids: fid,
+          area: price.area,
+          ...price.overlap ? { note: "range_overlap" } : {}
+        });
+        break;
+      }
+      case "commute": {
+        const c = ctx.commute;
+        const f = commuteFact(cx.cx_id, c.hubId, ctx.data.commute[c.hubId] ?? null);
+        const v = f.status === "ok" ? f.value.minutes : null;
+        out.push({ ...base, state: v === null ? "unknown" : v <= c.minutes ? "met" : "unmet", value: v, threshold: c.minutes, fact_ids: [f.id], ...f.reason ? { note: f.reason } : {} });
+        break;
+      }
+      case "station_near": {
+        if (!s.station && s.station_beyond_2km && t < TRANSIT_MAX_M) {
+          out.push({ ...base, state: "unmet", value: null, threshold: t, fact_ids: ["transit.station.beyond_2km"], note: "beyond_2km" });
+          break;
+        }
+        const j = judgeStation(cx.cx_id, t, ctx.station);
+        out.push({ ...base, state: ofJudge(j.result), value: j.fact.value ?? null, threshold: t, fact_ids: ["transit.station.dist_m"] });
+        break;
+      }
+      case "large_complex":
+        out.push({ ...base, state: cmp(cx.households, t, "gte"), value: cx.households, threshold: t, fact_ids: ["complex.households"] });
+        break;
+      case "newish": {
+        const j = judgeNewBuild(cx.cx_id, t, ctx.buildings);
+        out.push({ ...base, state: ofJudge(j.result), value: j.fact.value ?? null, threshold: t, fact_ids: ["complex.approved_date"] });
+        break;
+      }
+      case "school_near":
+        out.push({ ...base, state: cmp(s.school?.dist_m, t, "lte"), value: s.school?.dist_m ?? null, threshold: t, fact_ids: ["edu.school.dist_m"] });
+        break;
+      case "academy":
+        out.push({ ...base, state: cmp(s.academy_r1km, t, "gte"), value: s.academy_r1km, threshold: t, fact_ids: ["edu.academy.r1km"] });
+        break;
+      case "outside_land_permit": {
+        const reg = ctx.regulationOf?.(cx.cx_id, at) ?? null;
+        const r = judgeTypeLens("outside_land_permit", cx.cx_id, { assetType: at, landPermit: reg?.landPermit ?? null }, null);
+        out.push({ ...base, state: ofJudge(r), value: reg?.landPermit ?? null, threshold: null, fact_ids: ["reg.land-permit-seoul-apt"] });
+        break;
+      }
+      case "redevelopment": {
+        const r = s.redevelopment;
+        out.push({ ...base, state: r === "notice" ? "met" : r === "none" ? "unmet" : "unknown", value: r, threshold: null, fact_ids: ["gosi.{project}.stage", "gosi.coverage"] });
+        break;
+      }
+      case "fee_level":
+        out.push({ ...base, state: cmp(s.fee_per_m2, t, "lte"), value: s.fee_per_m2, threshold: t, fact_ids: ["fee.per_m2"] });
+        break;
+    }
+  }
+  return { conds: out, price };
+}
+
+// src/engine/listup/sort.ts
+var sortSpecOf = (secondary) => ({ primary: "met_desc", then: "unmet_asc", secondary, last: "name" });
+var SECONDARY_TEXT = {
+  commute: "통근 시간이 짧은",
+  price_margin: "가격 여유가 큰",
+  households: "세대수가 많은",
+  newish: "준공이 최근인"
+};
+var AUTO_SECONDARY_NOTE = "통근 자료가 없어 가격 여유 순으로 나눴어요.";
+var NO_RELAX_NOTE = "돈 조건 말고는 풀어도 늘어나지 않아요.";
+function describeSort(spec, sortNote) {
+  const main = `충족한 조건이 많은 순이에요. 같으면 못 맞춘 조건이 적은 순, 그다음 ${SECONDARY_TEXT[spec.secondary]} 순이에요.`;
+  return sortNote ? `${main} ${sortNote}` : main;
+}
+var nullsLast = (a, b, desc) => {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return desc ? b - a : a - b;
+};
+function bySecondary(k, a, b) {
+  switch (k) {
+    case "commute":
+      return nullsLast(a.commuteMin, b.commuteMin, false);
+    case "price_margin":
+      return nullsLast(a.priceMargin, b.priceMargin, true);
+    case "households":
+      return nullsLast(a.households, b.households, true);
+    case "newish":
+      if (a.approved === b.approved) return 0;
+      if (a.approved === null) return 1;
+      if (b.approved === null) return -1;
+      return a.approved < b.approved ? 1 : -1;
+  }
+}
+var collator = new Intl.Collator("ko");
+function sortItems(items, keys, secondary) {
+  return [...items].sort(
+    (a, b) => b.metCount - a.metCount || a.unmetCount - b.unmetCount || bySecondary(secondary, keys.get(a.cx_id), keys.get(b.cx_id)) || collator.compare(a.name, b.name) || (a.cx_id < b.cx_id ? -1 : a.cx_id > b.cx_id ? 1 : 0)
+  );
+}
+function effectiveSecondary(want, keys) {
+  if (want !== "commute") return { secondary: want };
+  for (const k of keys.values()) if (k.commuteMin !== null) return { secondary: "commute" };
+  return { secondary: "price_margin", note: AUTO_SECONDARY_NOTE };
+}
+function sortKeysOf(item, households, approved, priceMargin) {
+  const c = item.conds.find((x) => x.id === "commute");
+  return {
+    commuteMin: c && c.state !== "unknown" && typeof c.value === "number" ? c.value : null,
+    priceMargin: priceValue(item.priceBasis) === null ? null : priceMargin,
+    households,
+    approved
+  };
+}
+
+// src/engine/listup/relax.ts
+var RELAX_MAX_ITEMS = 2;
+var RELAX_TOP = 3;
+var AREA_EDGES = [0, 49.5, 82.5, 115.5];
+var withField = (fields, key, value) => ({
+  ...fields,
+  [key]: { ...fields[key], value }
+});
+var fmtM2 = (x) => `${x}㎡`;
+function relaxCandidates(profile, ctx, anyCommuteOk, opts2 = {}) {
+  const f = profile.fields;
+  const out = [];
+  if (ctx.commute && anyCommuteOk) {
+    const c = f.commute.value;
+    out.push({
+      id: "commute_plus10",
+      fields: withField(f, "commute", { ...c, minutes: c.minutes + 10 }),
+      sentence: (n) => `통근 허용을 ${c.minutes}분에서 ${c.minutes + 10}분으로 늘리면 ${n}곳이 나와요.`
+    });
+  }
+  if (ctx.area) {
+    const a = ctx.area;
+    const down = [...AREA_EDGES].reverse().find((e) => e < a.min);
+    if (down !== void 0)
+      out.push({ id: "area_one_step:down", fields: withField(f, "area_m2", { ...a, min: down }), sentence: (n) => `전용면적 아래쪽을 ${fmtM2(a.min)}에서 ${fmtM2(down)}로 넓히면 ${n}곳이 나와요.` });
+    if (a.max !== null) {
+      const up = AREA_EDGES.find((e) => e > a.max) ?? null;
+      out.push({
+        id: "area_one_step:up",
+        fields: withField(f, "area_m2", { ...a, max: up }),
+        sentence: (n) => up === null ? `전용면적 위쪽 제한(${fmtM2(a.max)})을 풀면 ${n}곳이 나와요.` : `전용면적 위쪽을 ${fmtM2(a.max)}에서 ${fmtM2(up)}로 넓히면 ${n}곳이 나와요.`
+      });
+    }
+  }
+  if (ctx.must.length) {
+    const chips = f.must.value.filter((c) => MUST_CHIP_TO_COND[c]);
+    for (const chip of chips) {
+      const label = ctx.defs.get(MUST_CHIP_TO_COND[chip])?.label ?? chip;
+      out.push({
+        id: `must_to_optional:${chip}`,
+        fields: withField(f, "must", f.must.value.filter((x) => x !== chip)),
+        sentence: (n) => `필수 조건 '${label}'${josa(label, "을/를")} 선택으로 바꾸면 ${n}곳이 나와요.`
+      });
+    }
+  }
+  const types = opts2.fixType ? null : ctx.types;
+  const both = ["apartment", "officetel"];
+  if (types && types.length === 1 && types[0] === "apartment")
+    out.push({ id: "add_officetel", fields: withField(f, "property_types", both), sentence: (n) => `매물 유형에 오피스텔을 더하면 ${n}곳이 나와요.` });
+  if (types && types.length === 1 && types[0] === "officetel")
+    out.push({ id: "add_apt", fields: withField(f, "property_types", both), sentence: (n) => `매물 유형에 아파트를 더하면 ${n}곳이 나와요.` });
+  return out;
+}
+function relaxSuggestions(profile, ctx, baseCount, anyCommuteOk, count, opts2 = {}) {
+  if (baseCount > RELAX_MAX_ITEMS) return { relax: [] };
+  const tried = relaxCandidates(profile, ctx, anyCommuteOk, opts2).map((c, i) => {
+    const n = count({ fields: c.fields, money: profile.money });
+    return { i, n, s: { id: c.id, count: n, sentence: c.sentence(n) } };
+  });
+  const up = tried.filter((t) => t.n > baseCount).sort((a, b) => b.n - a.n || a.i - b.i);
+  if (!up.length) return { relax: [], relaxNote: NO_RELAX_NOTE };
+  return { relax: up.slice(0, RELAX_TOP).map((t) => t.s) };
+}
+
+// src/engine/listup/types.ts
+var PRICE_GROUP_ORDER = ["known_fit", "unknown_only", "no_budget"];
+
+// src/engine/listup/run.ts
+function evaluate(profile, data, opts2) {
+  const ctx = buildContext(profile, data, opts2);
+  const items = [];
+  const excluded = [];
+  const keys = /* @__PURE__ */ new Map();
+  let anyCommuteOk = false;
+  const cap = data.master.est_grade_cap?.officetel ?? null;
+  for (const cx of data.master.complexes) {
+    if (cx.retired) continue;
+    const plan2 = pricePlan(cx, ctx);
+    const { conds, price } = softJudge(cx, ctx, plan2);
+    if (conds.some((c) => c.id === "commute" && c.state !== "unknown")) anyCommuteOk = true;
+    const reasons = hardFilter(cx, ctx, plan2, conds);
+    if (reasons.length) {
+      excluded.push({ cx_id: cx.cx_id, url_id: cx.url_id, name: cx.name, dong_name: cx.dong_name, type: cx.type, reasons });
+      continue;
+    }
+    const counted = conds.filter((c) => c.state !== "no_threshold");
+    const at = cx.type === "apt" ? "apartment" : "officetel";
+    const lp = ctx.regulationOf?.(cx.cx_id, at)?.landPermit;
+    const item = {
+      cx_id: cx.cx_id,
+      url_id: cx.url_id,
+      name: cx.name,
+      bjd: cx.bjd_code,
+      dong_name: cx.dong_name,
+      type: cx.type,
+      fitAreas: plan2.fitAreas,
+      priceBasis: price.basis,
+      ...price.overlap ? { priceNote: "range_overlap" } : {},
+      ...plan2.group === "unknown_only" && plan2.knownOver.length ? { priceNote: "known_areas_over_budget", unknownAreas: plan2.unknownAreas } : {},
+      priceGroup: plan2.group,
+      ...cx.type === "officetel" && cap ? { gradeCap: cap } : {},
+      conds,
+      metCount: counted.filter((c) => c.state === "met").length,
+      unmetCount: counted.filter((c) => c.state === "unmet").length,
+      unknownCount: counted.filter((c) => c.state === "unknown").length,
+      mustUnknown: mustUnknownOf(ctx, conds),
+      ...lp === "applies" && ctx.landPermitVerified !== null ? { ruleStatus: ctx.landPermitVerified ? "verified" : "unverified" } : {}
+    };
+    items.push(item);
+    keys.set(cx.cx_id, sortKeysOf(item, cx.households, cx.approved_date ?? (cx.approved_year !== null ? String(cx.approved_year) : null), price.margin));
+  }
+  return { ctx, items, excluded, keys, anyCommuteOk };
+}
+function skippedOf(ctx) {
+  const out = [];
+  for (const d of ctx.data.conditions.conditions) {
+    if (d.threshold_from === "yaml" && d.threshold === null) out.push({ id: d.id, reason: "no_threshold" });
+    else if (!ctx.active.has(d.id)) out.push({ id: d.id, reason: d.id === "commute" ? "no_profile_value" : "off_by_default" });
+  }
+  return out;
+}
+function dataAsOfOf(data, ctx) {
+  const a = data.master.data_as_of;
+  const out = {
+    master: data.master.built_at,
+    estimates: a.estimates,
+    officetel_estimates: a.officetel_estimates,
+    trades: a.trades,
+    pub_price: a.pub_price,
+    fees: a.fees,
+    buildings: a.buildings,
+    transit: a.transit,
+    education: a.education,
+    regulations: a.regulations,
+    commute: ctx.commute ? data.commute[ctx.commute.hubId]?.computed_on ?? null : null
+  };
+  return Object.fromEntries(Object.entries(out).filter((e) => typeof e[1] === "string"));
+}
+function listupRun(profile, data, opts2 = {}) {
+  const ev = evaluate(profile, data, opts2);
+  const { secondary, note } = effectiveSecondary(opts2.secondary ?? "commute", ev.keys);
+  const spec = sortSpecOf(secondary);
+  const sorted = sortItems(ev.items, ev.keys, secondary);
+  const items = PRICE_GROUP_ORDER.flatMap((g) => sorted.filter((x) => x.priceGroup === g));
+  const scope = opts2.relaxScope ?? (opts2.relaxBasis === "known_fit" ? { basis: "known_fit" } : null);
+  const relaxCount = (xs, p) => {
+    const ofType = scope?.type ? xs.filter((x) => x.type === scope.type) : xs;
+    return scope && p.money ? ofType.filter((x) => x.priceGroup === "known_fit").length : ofType.length;
+  };
+  const rel = relaxSuggestions(profile, ev.ctx, relaxCount(items, profile), ev.anyCommuteOk, (p) => relaxCount(evaluate(p, data, opts2).items, p), { fixType: !!scope?.type });
+  const total = data.master.complexes.filter((r) => !r.retired).length;
+  return {
+    items,
+    excluded: ev.excluded,
+    sortSpec: spec,
+    sortSentence: describeSort(spec, note),
+    ...note ? { sortNote: note } : {},
+    relax: rel.relax,
+    ...rel.relaxNote ? { relaxNote: rel.relaxNote } : {},
+    skippedConditions: skippedOf(ev.ctx),
+    usedProfile: ev.ctx.used,
+    ignoredProfile: ev.ctx.ignored,
+    dataAsOf: dataAsOfOf(data, ev.ctx),
+    counts: {
+      total,
+      items: items.length,
+      excluded: ev.excluded.length,
+      knownFit: items.filter((x) => x.priceGroup === "known_fit").length,
+      unknownOnly: items.filter((x) => x.priceGroup === "unknown_only").length
+    }
+  };
+}
+
+// src/data/intake/intakeData.json
+var intakeData_default = {
+  _note: "npm run build:intake-data가 만든 파일(손으로 고치지 않음). 원본 data-src/inference-rules.yaml·commute-hubs.yaml",
+  rules: [
+    {
+      id: "INF-01",
+      when: "가구에 자녀 있음",
+      then: "평형 59~84㎡ 이상 제안(자녀 2명 이상이면 84㎡ 이상)",
+      sets: "area_m2",
+      basis_one_child: "자녀가 있어서 59~84㎡를 넣어 봤어요",
+      basis_two_children: "자녀가 둘 이상이라 84㎡ 이상을 넣어 봤어요"
+    },
+    {
+      id: "INF-02",
+      when: "1인 가구",
+      then: "매물 유형에 오피스텔 포함",
+      sets: "property_types",
+      basis: "혼자 사셔서 오피스텔도 함께 넣어 봤어요"
+    },
+    {
+      id: "INF-03",
+      when: "통근 허용 분 입력됨",
+      then: "허용 + 10분 넘는 단지는 빠짐 사유 COMMUTE(A04)",
+      sets: "commute_cutoff_min",
+      extra_min: 10,
+      basis: "통근 허용 시간보다 10분 넘게 걸리는 곳은 빼고 볼게요"
+    },
+    {
+      id: "INF-04",
+      when: "입주 시기 6개월 이내",
+      then: "통화 질문 순서에서 세입자·입주일을 앞으로(A09)",
+      sets: "call_question_order",
+      within_months: 6,
+      basis: "곧 들어가실 거라 통화 때 세입자·입주일부터 물어볼게요"
+    },
+    {
+      id: "INF-05",
+      when: "실거주 아님(rent·later)",
+      then: "토지거래허가구역 단지는 빠짐 사유 REG(A04)",
+      sets: "reg_exclude",
+      regulation: "land-permit-seoul-apt",
+      basis: "바로 살지 않으면 토지거래허가구역 아파트는 허가를 받기 어려워 빼고 볼게요"
+    }
+  ],
+  hubs: {
+    status: "confirmed",
+    minutes: [
+      20,
+      30,
+      40,
+      50,
+      60
+    ],
+    list: [
+      {
+        id: "gangnam",
+        name: "강남역",
+        station: "강남",
+        area: "in_gu",
+        lon: 127.027912,
+        lat: 37.49799
+      },
+      {
+        id: "yeoksam",
+        name: "역삼역",
+        station: "역삼",
+        area: "in_gu",
+        lon: 127.036456,
+        lat: 37.500622
+      },
+      {
+        id: "seolleung",
+        name: "선릉역",
+        station: "선릉",
+        area: "in_gu",
+        lon: 127.048203,
+        lat: 37.504286
+      },
+      {
+        id: "samseong",
+        name: "삼성역",
+        station: "삼성",
+        area: "in_gu",
+        lon: 127.06324,
+        lat: 37.50887
+      },
+      {
+        id: "yangjae",
+        name: "양재역",
+        station: "양재",
+        area: "in_gu",
+        lon: 127.033902,
+        lat: 37.484477
+      },
+      {
+        id: "gwanghwamun",
+        name: "광화문",
+        station: "광화문",
+        area: "out_gu",
+        lon: 126.97717,
+        lat: 37.571525
+      },
+      {
+        id: "cityhall",
+        name: "시청",
+        station: "시청",
+        area: "out_gu",
+        lon: 126.977088,
+        lat: 37.565715
+      },
+      {
+        id: "jonggak",
+        name: "종각",
+        station: "종각",
+        area: "out_gu",
+        lon: 126.982923,
+        lat: 37.570161
+      },
+      {
+        id: "yeouido",
+        name: "여의도",
+        station: "여의도",
+        area: "out_gu",
+        lon: 126.924357,
+        lat: 37.521747
+      },
+      {
+        id: "pangyo",
+        name: "판교",
+        station: "판교",
+        area: "out_gu",
+        lon: 127.111217,
+        lat: 37.394761
+      },
+      {
+        id: "jamsil",
+        name: "잠실",
+        station: "잠실",
+        area: "out_gu",
+        lon: 127.100159,
+        lat: 37.513262
+      },
+      {
+        id: "seongsu",
+        name: "성수",
+        station: "성수",
+        area: "out_gu",
+        lon: 127.055961,
+        lat: 37.544581
+      },
+      {
+        id: "guro_digital",
+        name: "구로디지털단지",
+        station: "구로디지털단지",
+        area: "out_gu",
+        lon: 126.901401,
+        lat: 37.485266
+      },
+      {
+        id: "gasan_digital",
+        name: "가산디지털단지",
+        station: "가산디지털단지",
+        area: "out_gu",
+        lon: 126.882581,
+        lat: 37.481581
+      },
+      {
+        id: "magok",
+        name: "마곡",
+        station: "마곡나루",
+        area: "out_gu",
+        lon: 126.82731,
+        lat: 37.566778
+      },
+      {
+        id: "sangam_dmc",
+        name: "상암DMC",
+        station: "디지털미디어시티",
+        area: "out_gu",
+        lon: 126.900453,
+        lat: 37.577475
+      },
+      {
+        id: "yongsan",
+        name: "용산",
+        station: "용산",
+        area: "out_gu",
+        lon: 126.964561,
+        lat: 37.529849
+      },
+      {
+        id: "seoul_station",
+        name: "서울역",
+        station: "서울역",
+        area: "out_gu",
+        lon: 126.972135,
+        lat: 37.556228
+      },
+      {
+        id: "euljiro",
+        name: "을지로",
+        station: "을지로입구",
+        area: "out_gu",
+        lon: 126.982618,
+        lat: 37.566014
+      },
+      {
+        id: "gongdeok",
+        name: "공덕",
+        station: "공덕",
+        area: "out_gu",
+        lon: 126.952099,
+        lat: 37.542596
+      }
+    ]
+  }
+};
+
+// src/data/intake/intakeBands.json
+var intakeBands_default = {
+  _note: "npm run build:intake-data가 만든 파일(손으로 고치지 않음). 원본 data-src/profile-bands.yaml",
+  cash: {
+    label: "집 사는 데 쓸 수 있는 현금",
+    bands: [
+      {
+        id: "c0",
+        min: 0,
+        max: 1
+      },
+      {
+        id: "c1",
+        min: 1,
+        max: 2
+      },
+      {
+        id: "c2",
+        min: 2,
+        max: 3
+      },
+      {
+        id: "c3",
+        min: 3,
+        max: 4
+      },
+      {
+        id: "c4",
+        min: 4,
+        max: 5
+      },
+      {
+        id: "c5",
+        min: 5,
+        max: 6
+      },
+      {
+        id: "c6",
+        min: 6,
+        max: 7
+      },
+      {
+        id: "c7",
+        min: 7,
+        max: 8
+      },
+      {
+        id: "c8",
+        min: 8,
+        max: 9
+      },
+      {
+        id: "c9",
+        min: 9,
+        max: 10
+      },
+      {
+        id: "c10",
+        min: 10,
+        max: null
+      }
+    ]
+  },
+  income: {
+    label: "세전 연소득",
+    bands: [
+      {
+        id: "i0",
+        min: 0,
+        max: 0.3
+      },
+      {
+        id: "i1",
+        min: 0.3,
+        max: 0.5
+      },
+      {
+        id: "i2",
+        min: 0.5,
+        max: 0.7
+      },
+      {
+        id: "i3",
+        min: 0.7,
+        max: 1
+      },
+      {
+        id: "i4",
+        min: 1,
+        max: 1.2
+      },
+      {
+        id: "i5",
+        min: 1.2,
+        max: 1.5
+      },
+      {
+        id: "i6",
+        min: 1.5,
+        max: 2
+      },
+      {
+        id: "i7",
+        min: 2,
+        max: null
+      }
+    ]
+  },
+  sell: {
+    label: "팔 집에서 들어올 돈",
+    bands: [
+      {
+        id: "s0",
+        min: 0,
+        max: 1
+      },
+      {
+        id: "s1",
+        min: 1,
+        max: 2
+      },
+      {
+        id: "s2",
+        min: 2,
+        max: 3
+      },
+      {
+        id: "s3",
+        min: 3,
+        max: 4
+      },
+      {
+        id: "s4",
+        min: 4,
+        max: 5
+      },
+      {
+        id: "s5",
+        min: 5,
+        max: 6
+      },
+      {
+        id: "s6",
+        min: 6,
+        max: 7
+      },
+      {
+        id: "s7",
+        min: 7,
+        max: 8
+      },
+      {
+        id: "s8",
+        min: 8,
+        max: 9
+      },
+      {
+        id: "s9",
+        min: 9,
+        max: 10
+      },
+      {
+        id: "s10",
+        min: 10,
+        max: null
+      }
+    ]
+  },
+  open_top_width: 5
+};
+
+// src/domain/intakeStored.ts
+var INTAKE_KEYS = ["use", "cash_band", "loan", "income_band", "homes", "sell_band", "commute", "household", "move_in_by", "property_types", "area_m2", "must"];
+var INFERRED_ONLY_KEYS = ["commute_cutoff_min", "call_question_order", "reg_exclude"];
+var BANDS = { cash: intakeBands_default.cash.bands, income: intakeBands_default.income.bands, sell: intakeBands_default.sell.bands };
+var BAND_LABEL = { cash: intakeBands_default.cash.label, income: intakeBands_default.income.label, sell: intakeBands_default.sell.label };
+var OPEN_TOP_WIDTH_EOK = intakeBands_default.open_top_width;
+var ALL_KEYS = [...INTAKE_KEYS, ...INFERRED_ONLY_KEYS];
+
+// src/domain/intakeProfile.ts
+var COMMUTE_HUBS = intakeData_default.hubs.list;
+var COMMUTE_MINUTES = intakeData_default.hubs.minutes;
+var COMMUTE_HUBS_STATUS = intakeData_default.hubs.status;
+var AREA_OF_BAND = { "10": { min: 0, max: 49.5 }, "20": { min: 49.5, max: 82.5 }, "30": { min: 82.5, max: 115.5 }, "40": { min: 115.5, max: null } };
+function areaOfBands(bands) {
+  const rs = bands.map((b) => AREA_OF_BAND[b]).filter((r) => !!r);
+  if (!rs.length) return null;
+  return { min: Math.min(...rs.map((r) => r.min)), max: rs.some((r) => r.max === null) ? null : Math.max(...rs.map((r) => r.max)) };
+}
+
+// src/domain/linkIntake.ts
+function linkEntriesToIntakePuts(e) {
+  const put = [];
+  const src = (k) => e[k]?.s === "said" ? "said" : "llm";
+  const use = e["listing.use"]?.value;
+  if (use === "live" || use === "jeonse" || use === "wolse") put.push({ key: "use", value: use === "live" ? "live" : "rent", source: src("listing.use"), why: e["listing.use"]?.why });
+  const types = e["listing.assetTypes"]?.value;
+  if (Array.isArray(types) && types.length) put.push({ key: "property_types", value: types, source: src("listing.assetTypes") });
+  const bands = e["regions.band"]?.value;
+  const area = Array.isArray(bands) ? areaOfBands(bands) : null;
+  if (area) put.push({ key: "area_m2", value: area, source: src("regions.band") });
+  const musts = Object.entries(e).filter(([k, x]) => k.startsWith("pref.") && x.value?.selected && x.value.level !== "nice").map(([k]) => k.slice(5)).sort();
+  if (musts.length) put.push({ key: "must", value: musts, source: "llm" });
+  return put;
+}
+function linkEntriesToConfirmedIntake(e, at) {
+  const out = {};
+  for (const p of linkEntriesToIntakePuts(e)) out[p.key] = { value: p.value, source: p.source, confirmed: true, at };
+  return out;
+}
+
+// src/copy/plainList.ts
+var builtAgoText = (n) => `${n.toLocaleString("ko-KR")}년 됐어요`;
+var PERMIT_SENTENCE = "살 때 구청 허가를 받아야 해요";
+var LENS_NOTE = "보는 기준만 바뀌고 목록 순서는 그대로예요";
+var plainList = {
+  count: (n) => `단지 ${n.toLocaleString("ko-KR")}곳`,
+  sortLabel: "맞는 순",
+  /** 더보기(MoreRow) 개조식 — 전문 용어는 여기서만 */
+  more: {
+    sort: ["조건을 많이 맞춘 단지부터 보여줘요"],
+    reg: ["아파트는 토지거래허가구역이에요", "직접 살 집만 살 수 있어요"],
+    lens: ["고른 사람에게 중요한 점을 앞에 보여 줘요"]
+  },
+  changeCond: "조건 바꾸기",
+  tabs: { apt: "아파트", officetel: "오피스텔" },
+  tabsLabel: "집 종류",
+  allMatch: "모두 맞아요",
+  someMatch: (n) => n > 0 ? `${n}개 맞아요` : "확인할 게 있어요",
+  dividerTitle: "여기까지 모두 맞아요",
+  dividerSub: (n) => `일부만 맞는 단지 ${n}곳`,
+  excludedOpen: (n) => `안 맞는 단지 ${n}곳 보기`,
+  excludedTitle: (n) => `안 맞는 단지 ${n}곳`,
+  excludedBack: "맞는 단지 보기",
+  /** 엔진 이유 코드 → 쉬운 말(지시 표 그대로) */
+  reasons: {
+    TYPE: "원하는 집 종류가 아니에요",
+    NO_AREA: "원하는 평수가 없어요",
+    PRICE: "예산보다 비싸요",
+    REG: "살 때 구청 허가가 필요한 곳이에요",
+    COMMUTE: "자주 가는 곳에서 멀어요",
+    MUST: "꼭 원한 조건이 없어요"
+  },
+  relaxTitle: "조건을 조금 넓혀 볼까요?",
+  relaxApply: "바꿔 보기",
+  changed: "조건을 바꿨어요",
+  undo: "되돌리기",
+  emptyTitle: "조건을 먼저 넣어 주세요",
+  emptyStart: "조건 넣기",
+  loading: "단지를 찾고 있어요",
+  loadFail: "단지 자료를 받지 못했어요",
+  retry: "다시 받기",
+  pinNoPrice: "가격 ?",
+  /** DS5-5 P0-2(D500): 지도 점이 없는 단지(9곳) — 카드 작은 글씨 */
+  noLocation: "지도 위치를 확인하고 있어요",
+  /** DS5-4 C 카드 이름 옆 배지 — 이 단지의 정비사업 종류 + 쉬운 단계(plainZoning.redev.badge와 같은 모양) */
+  redevBadge: (kind, stage) => `${kind} ${stage ?? "단계 확인 불가"}`,
+  stationTag: (name, m2) => `${name}역 직선 ${m2.toLocaleString("ko-KR")}m`,
+  /** D456 건물 나이 짧은 꼴(카드 이름 뒤) — builtText와 같은 셈 */
+  builtAgo: (n) => builtAgoText(n),
+  priceRange: (a, b) => `매매 ${a}~${b}`,
+  priceAbout: (a) => `매매 약 ${a}`,
+  headerPill: "내 조건에 맞는 단지",
+  homeLabel: "홈으로",
+  layersOpen: "지도에 같이 보기",
+  cartAdd: "확인 담기",
+  cartAdded: "담았어요 ✓",
+  detail: "자세히 보기",
+  cartFull: "확인은 5곳까지 담을 수 있어요",
+  whyTitle: (n) => `왜 ${n}개만 맞나요?`,
+  whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
+  unknownCount: (n) => `확인 못 한 조건 ${n}개`,
+  layersTitle: "지도에 같이 보기",
+  layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기" },
+  /** DS9 R1 지도 색 범례(접힘) — 스위치 글은 layers.farRed·farGray */
+  legendTitle: "색 기준",
+  legendLabel: "지도 색 기준",
+  legendFarNote: "멀리 보면 초록·파랑만 보여요",
+  /** DS5-3 생활 점은 가까이 볼 때만 */
+  layersZoomNote: "버스·마트·병원·공원은 확대하면 보여요",
+  legendReg: "빨간 테두리는 살 때 허가가 필요한 곳이에요",
+  regBadge: PERMIT_SENTENCE,
+  lensTitle: "누구 기준으로 볼까요?",
+  lens: { first_home: "첫 집", move_up: "갈아타기", remote_investor: "투자" },
+  lensNote: LENS_NOTE,
+  moreButton: "더 보기",
+  collapse: "목록 접기",
+  close: "닫기",
+  topPill: (n, m2) => `내 조건 ${n}개 · 맞는 단지 ${m2}곳`,
+  topPillList: "목록",
+  cartPill: (n) => `담은 단지 ${n}/5 · 확인 요청하기`,
+  mapLabel: "단지 지도",
+  /** 조건별 좋은 말·아쉬운 말·모름(카드 장단점 한 줄·"왜 n개만 맞나요?") — 숫자 없음 */
+  cond: {
+    price_margin: { ok: "예산 안에 들어와요", no: "예산보다 비싸요", name: "가격" },
+    commute: { ok: "자주 가는 곳이 가까워요", no: "자주 가는 곳에서 멀어요", name: "자주 가는 곳" },
+    station_near: { ok: "역이 가까워요", no: "역이 멀어요", name: "역 거리" },
+    large_complex: { ok: "세대가 많은 단지예요", no: "세대가 적은 단지예요", name: "세대 수" },
+    newish: { ok: "지은 지 오래되지 않았어요", no: "지은 지 오래됐어요", name: "지은 해" },
+    school_near: { ok: "초등학교가 가까워요", no: "초등학교가 멀어요", name: "초등학교 거리" },
+    academy: { ok: "학원이 많은 편이에요", no: "학원이 적은 편이에요", name: "학원 수" },
+    outside_land_permit: { ok: "허가 없이 살 수 있어요", no: PERMIT_SENTENCE, name: "허가 여부" },
+    redevelopment: { ok: "다시 짓는 계획이 있어요", no: "다시 짓는 계획은 없어요", name: "다시 짓는 계획" },
+    fee_level: { ok: "관리비가 낮은 편이에요", no: "관리비가 높은 편이에요", name: "관리비" }
+  },
+  unknownOf: (name) => `${name} 확인 불가`,
+  /** DS6 상세: 주소의 단지를 못 찾음 · 찜이 다 참(store/favorites 30곳) */
+  detailMissing: "이 단지를 찾지 못했어요",
+  heartFull: "찜은 30곳까지 할 수 있어요",
+  /** DS6 P1: "모두 맞아요"가 0곳일 때 구분선 대신 안내 한 줄 + 가장 많이 막는 조건 칩(숫자 없음) */
+  noAll: "꼭 다 맞는 곳은 아직 없어요 · 가장 가까운 곳부터 보여드려요",
+  blocker: {
+    TYPE: "집 종류가 가장 많이 막아요",
+    NO_AREA: "평수가 가장 많이 막아요",
+    PRICE: "예산이 가장 많이 막아요",
+    REG: "구청 허가가 가장 많이 막아요",
+    COMMUTE: "자주 가는 곳이 가장 많이 막아요",
+    MUST: "꼭 원한 조건이 가장 많이 막아요"
+  },
+  permitCaution: PERMIT_SENTENCE,
+  // ── DS5-1 ──
+  /** B 몇 개 중 몇 개(H-79 — 백분율·점수 표기는 결정 전) */
+  matchOf: (total, met) => `${total}개 중 ${met}개 맞아요`,
+  matchNone: "견줄 조건이 아직 없어요",
+  tagsLabel: "특징",
+  matchMet: "맞은 조건",
+  matchUnmet: "안 맞거나 확인하지 못한 조건",
+  sortTitle: "정렬",
+  sort: { match: "맞은 개수순", price_asc: "가격 낮은 순", price_desc: "가격 높은 순", name: "이름순" },
+  /** C 두 구역 */
+  goodTitle: (n) => `내 조건에 맞는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  lessTitle: (n) => `조건에 덜 맞는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  lessOpen: "펼치기",
+  lessClose: "접기",
+  /** DS10 S2 예산 묶음(예산이 있을 때만 — 없으면 한 목록) */
+  fitTitle: (n) => `예산에 맞는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  overTitle: (n) => `예산을 넘는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  unknownTitle: (n) => `가격을 모르는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  allTitle: (n) => `단지 ${n.toLocaleString("ko-KR")}곳`,
+  /** 예산이 없을 때만 목록 위 한 줄(DS10 2절 — /pro 예산 넣기 안내 띠) */
+  budgetHint: "예산을 넣으면 색이 정확해져요",
+  budgetHintGo: "넣기",
+  /** 동별 머리 경로(동 이름은 자료 이름) */
+  dongPathRoot: "강남구 전체",
+  dongCountsLabel: (g, b, y) => `초록 ${g}곳, 파랑 ${b}곳, 노랑 ${y}곳`,
+  /** D 동별 */
+  groupLabel: "보는 방식",
+  group: { cx: "단지별", dong: "동별" },
+  dongHead: (good, all) => `맞는 단지 ${good}곳 / 전체 ${all}곳`,
+  dongMap: (dong) => `${dong} 지도에서 보기`,
+  /** D 검색 */
+  searchLabel: "단지 이름으로 찾기",
+  searchNone: "이 이름의 단지를 찾지 못했어요",
+  searchOutside: "내 조건 밖이에요"
+};
+
+// src/domain/priceGap.ts
+var PRICE_GAP_TEXT = {
+  direct_only: "최근 3년 동안 직거래만 있었어요",
+  new: "새로 지은 단지라 아직 거래가 없어요",
+  no_sale_3y: "최근 3년 동안 거래가 없었어요",
+  no_data: "가격 자료를 아직 모으지 못했어요"
+};
+
+// src/app/v2/list/priceView.ts
+function lastTrade(row, prefer = []) {
+  const tl = row?.summary.trade_last;
+  if (!tl) return null;
+  const of = (b, t) => ({ band: b, d: t.d, p: t.p, m2: t.m2, n: 1, ago: t.y });
+  for (const b of prefer) {
+    const t = tl[b];
+    if (t) return of(b, t);
+  }
+  let best = null;
+  for (const [b, t] of Object.entries(tl)) if (!best || t.d > best.d || t.d === best.d && t.p > best.p) best = of(b, t);
+  return best;
+}
+var cardTrade = (row, prefer = []) => recentTrade(row, prefer) ?? lastTrade(row, prefer);
+function recentTrade(row, prefer = []) {
+  const tr2 = row?.summary.trade_recent;
+  if (!tr2) return null;
+  for (const b of prefer) {
+    const t = tr2[b];
+    if (t) return { band: b, ...t };
+  }
+  let best = null;
+  for (const [b, t] of Object.entries(tr2)) if (!best || t.d > best.d || t.d === best.d && t.p > best.p) best = { band: b, ...t };
+  return best;
+}
+var fmt = (n) => n.toLocaleString("ko-KR");
+function wonFull(man3) {
+  if (!Number.isFinite(man3) || man3 <= 0) return "";
+  const m2 = Math.round(man3);
+  const eok2 = Math.floor(m2 / 1e4);
+  const rest = m2 % 1e4;
+  if (eok2 === 0) return `${fmt(rest)}만 원`;
+  return rest ? `${fmt(eok2)}억 ${fmt(rest)}만 원` : `${fmt(eok2)}억 원`;
+}
+function wonShort(man3) {
+  if (!Number.isFinite(man3) || man3 <= 0) return "";
+  const chun = Math.round(man3 / 1e3);
+  const eok2 = Math.floor(chun / 10);
+  const c = chun % 10;
+  if (eok2 === 0) return `${c}천만`;
+  return c ? `${fmt(eok2)}억 ${c}천` : `${fmt(eok2)}억`;
+}
+function wonPin(man3) {
+  if (!Number.isFinite(man3) || man3 <= 0) return "";
+  if (man3 < 1e4) return `${fmt(Math.round(man3))}만`;
+  const t = Math.round(man3 / 1e3) / 10;
+  return `${Number.isInteger(t) ? fmt(t) : t.toFixed(1)}억`;
+}
+var PRICE_COPY = {
+  none: "거래 기록이 없어요",
+  meta1: (m2, d) => `${Math.round(m2)}㎡ · ${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 거래`,
+  /** DS5-3 A 1~3년 전 거래 보조 줄 "84㎡ · 2024년 3월 거래 · 2년 전" */
+  metaOld: (m2, d, y) => `${Math.round(m2)}㎡ · ${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 거래 · ${y}년 전`,
+  metaN: (n) => `최근 1년 ${fmt(n)}건`,
+  range: (a, b) => `${a} ~ ${b}`,
+  /** DS5-2 P0-4: 배지 "추정"과 글 "추정"이 겹쳐 보여 배지를 빼고 글 하나로 */
+  estimate: (a) => `추정 시세 약 ${a}`
+};
+function priceView(row, prefer = []) {
+  const trade = cardTrade(row, prefer);
+  let main = null;
+  let meta = null;
+  if (trade?.ago !== void 0) {
+    main = wonFull(trade.p);
+    meta = PRICE_COPY.metaOld(trade.m2, trade.d, trade.ago);
+  } else if (trade) {
+    if (trade.n >= 2 && trade.lo !== void 0 && trade.hi !== void 0 && wonShort(trade.lo) !== wonShort(trade.hi)) {
+      main = PRICE_COPY.range(wonShort(trade.lo), wonShort(trade.hi));
+      meta = PRICE_COPY.metaN(trade.n);
+    } else {
+      main = wonFull(trade.p);
+      meta = PRICE_COPY.meta1(trade.m2, trade.d);
+    }
+  }
+  const band = trade?.band ?? prefer.find((b) => row?.summary.est?.[b]?.p50) ?? null;
+  const p50 = band ? row?.summary.est?.[band]?.p50 : null;
+  const gapKey = trade ? null : row?.summary.price_gap ?? null;
+  return { main, meta, estimate: p50 ? PRICE_COPY.estimate(wonPin(p50)) : null, trade, old: trade?.ago !== void 0, gap: gapKey ? PRICE_GAP_TEXT[gapKey] : null };
+}
+
+// src/app/v2/list/listV2Model.ts
+function formatMatch(met, total) {
+  const m2 = Math.max(0, Math.min(met, total));
+  const tone = total > 0 && m2 === total ? "all" : total > 0 && m2 * 2 >= total ? "half" : "low";
+  return { met: m2, total, text: total > 0 ? plainList.matchOf(total, m2) : plainList.matchNone, badge: total > 0 ? `${m2}/${total}` : null, tone, cells: Array.from({ length: total }, (_, i) => i < m2) };
+}
+var matchOf = (it) => formatMatch(it.metCount, it.metCount + it.unmetCount + it.unknownCount);
+
+// src/mcp/siteView.ts
+var SITE_COLOR_LABEL = {
+  green: fitStatus.match.label,
+  blue: fitStatus.blue.label,
+  yellow: fitStatus.check.label,
+  red: fitStatus.outside.label,
+  gray: fitStatus.noData.label
+};
+function listupDataOf(master, regulations) {
+  return { master, conditions: listupConditions_default, commute: {}, regulations: regulations ?? null };
+}
+function siteListup(entries, data, today) {
+  const fields = linkEntriesToConfirmedIntake(entries, `${today}T00:00:00.000Z`);
+  return listupRun({ fields, money: null }, data, { today });
+}
+function siteViewOf(cxId, r, row) {
+  const item = r.items.find((x) => x.cx_id === cxId);
+  const ex = item ? void 0 : r.excluded.find((x) => x.cx_id === cxId);
+  if (!item && !ex) return null;
+  const color = toFitColor(item ?? ex, null);
+  const m2 = item ? matchOf(item) : null;
+  const pv = priceView(row, item?.fitAreas ?? []);
+  return {
+    color,
+    color_label: SITE_COLOR_LABEL[color],
+    match: m2 && m2.total > 0 ? { met: m2.met, total: m2.total, text: m2.text } : null,
+    excluded_reasons: ex ? ex.reasons.map((x) => x.code) : [],
+    recent_price: pv.main ? { text: pv.main, meta: pv.meta, older_than_1y: pv.old } : null
+  };
+}
+function siteCounts(r, master, dongCode = null) {
+  const out = { green: 0, blue: 0, yellow: 0, red: 0, gray: 0 };
+  const bjd2 = dongCode ? new Map(master.complexes.map((c) => [c.cx_id, c.bjd_code])) : null;
+  for (const x of [...r.items, ...r.excluded]) {
+    if (bjd2 && bjd2.get(x.cx_id) !== dongCode) continue;
+    out[toFitColor(x, null)] += 1;
+  }
+  return out;
+}
+var ALLOW = [
+  /^complex\.(households|approved_year|dong_count|top_floor|parking_per_household|center)$/,
+  /^price\.est\.[^.]+\.(p50|range80|grade)$/,
+  /^trade\.[^.]+\.(count_12m|recent\.1|range_12m|sales_36m)$/,
+  /^rent\.[^.]+\.(jeonse_median|jeonse_n|recent)$/,
+  /^edu\.(school\.(assigned|dist_m|zone_basis)|middle\.(nearest|dist_m)|academy\.(r500m|r1km)|library\.(nearest|dist_m))$/,
+  /^transit\.station\.(nearest|line|dist_m|second|second_dist_m|beyond_2km)$/,
+  /^transit\.stations\.r2km(\.count)?$/,
+  /^life\./,
+  /^redev\.(self|near)$/,
+  /^gosi\.[^.]+\.stage$/,
+  /^reg\./
+];
+function siteFactsOf(file) {
+  if (!file) return [];
+  return file.facts.filter((f) => ALLOW.some((re) => re.test(f.id))).map((f) => ({ id: f.id, value: f.value, ...f.unit ? { unit: f.unit } : {}, as_of: f.as_of ?? null, status: f.status, ...f.source ? { source: f.source } : {} }));
+}
+
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
@@ -5789,8 +7267,11 @@ var COUNT_NOTE = "신호등 색은 점수가 아니라 고른 조건과 비교�
 function countMatching(fields, dong, data) {
   const { entries, dropped, stationM } = fieldsToEntries(fields);
   const r = countForEntries(entries, data, { dong, stationM });
-  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, dropped, note: COUNT_NOTE };
+  const master = data.master;
+  const site = master ? { site_counts: siteCounts(siteListup(entries, listupDataOf(master, data.files.regulations), data.today), master, dong), site_note: SITE_COUNT_NOTE } : {};
+  return { message: countMessage(r.becauseOfEmpty.yellow), ...r, ...site, dropped, note: COUNT_NOTE };
 }
+var SITE_COUNT_NOTE = "site_counts는 사이트 단지 목록 지도와 같은 함수로 센 색별 개수예요. 예산은 받지 않아 가격 판정이 필요한 단지는 회색·노랑으로 셌어요.";
 function mediaOf(id, data, planItems) {
   return mediaRecord(id, data.floorplans, data.future, planItems);
 }
@@ -5813,7 +7294,9 @@ function getComplex(id, data, fields = {}, purpose, answers) {
   const lp = landPriceOf(id, data);
   const tr2 = transitOf(id, data);
   const withMedia = facts && c ? { ...facts, fees: base.kind === "아파트" ? FEE_MCP_LINE_APT : FEE_MCP_LINE_OFFICETEL, media: mediaOf(id, data, c.planItems), ...lp ? { land_price: lp } : {}, plan_massing: planMassingOf(c.planItems, data), ...tr2 ? { transit: tr2 } : {} } : facts;
-  if (!withMedia || !c || !purpose || purpose === "unset") return { ...base, facts_for_ai: withMedia, dropped };
+  const site_view = data.master ? siteViewOf(id, siteListup(entries, listupDataOf(data.master, data.files.regulations), data.today), data.master.complexes.find((x) => x.cx_id === id)) : null;
+  const siteBlock = site_view ? { site_view } : {};
+  if (!withMedia || !c || !purpose || purpose === "unset") return { ...base, ...siteBlock, facts_for_ai: withMedia, dropped };
   const pv = mcpPurposeView(
     purposeViewOf({
       purpose,
@@ -5828,7 +7311,15 @@ function getComplex(id, data, fields = {}, purpose, answers) {
       answers: answers ? Object.fromEntries(Object.entries(answers).filter(([, v]) => typeof v === "string")) : void 0
     })
   );
-  return { ...base, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
+  return { ...base, ...siteBlock, facts_for_ai: pv ? { ...withMedia, purpose_view: pv } : withMedia, dropped };
+}
+async function getComplexWithFacts(id, data, fields = {}, purpose, answers) {
+  const out = getComplex(id, data, fields, purpose, answers);
+  if ("found" in out) return out;
+  const urlId = data.master?.complexes.find((x) => x.cx_id === id)?.url_id;
+  const file = urlId && data.readFacts ? await data.readFacts(urlId) : null;
+  const site_facts = siteFactsOf(file);
+  return site_facts.length ? { ...out, site_facts, site_facts_as_of: file?.built_at ?? null } : out;
 }
 
 // api/_lib/ports.ts
@@ -5894,7 +7385,9 @@ var MCP_DATA_FILES = {
   //   목록 파일만 읽는다(사업별 모양 파일은 읽지 않음). vercel.json includeFiles 패턴에 massing/index.json
   planModels: "massing/index.json",
   // P62 D236 get_complex facts_for_ai.transit(가까운 역 최대 2곳·직선 m·걷는 분) — includeFiles 패턴 gangnam/*.json 안. 판정 자료(LinkCountData)에는 넣지 않음
-  transit: "gangnam/complex-transit.json"
+  transit: "gangnam/complex-transit.json",
+  // DS10 S4(D531) 사이트 목록과 같은 단지 마스터(리스트업 엔진 입력 — 색·n/m·최근 실거래가를 사이트와 같은 함수로) — includeFiles 패턴 gangnam/*.json 안
+  master: "gangnam/complex-master.json"
 };
 var DATA_FETCH_TIMEOUT_MS = 5e3;
 var DATA_FETCH_RETRIES = 1;
@@ -5936,7 +7429,8 @@ var MCP_DATA_SCHEMAS = {
   floorplans: z7.looseObject({ source: z7.literal("data-src/manual/floorplans.yaml"), complexes: z7.record(z7.string(), z7.unknown()) }),
   landPrice: z7.looseObject({ unit: z7.literal("원/㎡"), source: z7.looseObject({ dataset_id: z7.literal("OA-1180") }), complexes: z7.record(z7.string(), z7.unknown()), parcels: z7.record(z7.string(), z7.unknown()) }),
   planModels: z7.looseObject({ projects: z7.array(z7.looseObject({ project: z7.string(), lod: z7.number() })) }),
-  transit: z7.looseObject({ method: z7.literal("straight_line"), complexes: z7.record(z7.string(), z7.unknown()) })
+  transit: z7.looseObject({ method: z7.literal("straight_line"), complexes: z7.record(z7.string(), z7.unknown()) }),
+  master: z7.looseObject({ built_at: z7.string(), complexes: z7.array(z7.looseObject({ cx_id: z7.string(), url_id: z7.string() })).min(1) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -5987,6 +7481,18 @@ async function assembleData(read, today = todaySeoul(), onShapeFail) {
     landPrice: d.landPrice,
     planModels: d.planModels,
     transit: d.transit,
+    master: d.master,
+    // DS10 S4: 사실 파일은 get_complex가 그 단지를 물을 때만(931개를 한 번에 읽지 않음). url_id는 마스터에 있는 것만(경로 조립 막기)
+    readFacts: async (urlId) => {
+      const ok = d.master.complexes.some((r) => r.url_id === urlId);
+      if (!ok || !/^[A-Za-z0-9_-]+$/.test(urlId)) return null;
+      try {
+        const raw = await read(`gangnam/complex-facts/${urlId}.json`);
+        return raw && Array.isArray(raw.facts) ? raw : null;
+      } catch {
+        return null;
+      }
+    },
     today
   };
 }
@@ -6396,7 +7902,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "d3564fd5d6da" : "dev";
+var MCP_BUNDLE_VERSION = true ? "bbc2529bb084" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -6455,7 +7961,7 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
         } catch {
           return dataFail();
         }
-        return asText(run2(d));
+        return asText(await run2(d));
       }, toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
@@ -6484,7 +7990,8 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
       annotations: ro
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
-    ({ id, fields, purpose, answers }) => withData("get_complex", (d) => getComplex(id, d, fields ?? {}, purpose, answers))
+    // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
+    ({ id, fields, purpose, answers }) => withData("get_complex", (d) => getComplexWithFacts(id, d, fields ?? {}, purpose, answers))
   );
   server.registerTool(
     "send_conditions",

@@ -34,6 +34,8 @@ import type { PersonaRulesFile } from '../data/personaRules';
 import type { FloorplansFile } from '../domain/media';
 import type { LandPriceFile } from '../data/landPrice';
 import type { MassingIndex } from '../data/massing';
+import type { ComplexMasterFile } from '../data/complexMaster';
+import type { ComplexFactsFile } from '../engine/facts/types';
 
 /** 읽는 파일(`/data/` 아래 경로). 크기는 docs/plan/P41-mcp-survey.md 4절 */
 export const MCP_DATA_FILES = {
@@ -71,6 +73,8 @@ export const MCP_DATA_FILES = {
   planModels: 'massing/index.json',
   // P62 D236 get_complex facts_for_ai.transit(가까운 역 최대 2곳·직선 m·걷는 분) — includeFiles 패턴 gangnam/*.json 안. 판정 자료(LinkCountData)에는 넣지 않음
   transit: 'gangnam/complex-transit.json',
+  // DS10 S4(D531) 사이트 목록과 같은 단지 마스터(리스트업 엔진 입력 — 색·n/m·최근 실거래가를 사이트와 같은 함수로) — includeFiles 패턴 gangnam/*.json 안
+  master: 'gangnam/complex-master.json',
 } as const;
 export type McpDataKey = keyof typeof MCP_DATA_FILES;
 
@@ -117,10 +121,18 @@ export const MCP_DATA_SCHEMAS: Record<McpDataKey, z.ZodType> = {
   landPrice: z.looseObject({ unit: z.literal('원/㎡'), source: z.looseObject({ dataset_id: z.literal('OA-1180') }), complexes: z.record(z.string(), z.unknown()), parcels: z.record(z.string(), z.unknown()) }),
   planModels: z.looseObject({ projects: z.array(z.looseObject({ project: z.string(), lod: z.number() })) }),
   transit: z.looseObject({ method: z.literal('straight_line'), complexes: z.record(z.string(), z.unknown()) }),
+  master: z.looseObject({ built_at: z.string(), complexes: z.array(z.looseObject({ cx_id: z.string(), url_id: z.string() })).min(1) }),
 };
 
 /** P60-2 MCP가 읽는 자료 = 판정 자료(LinkCountData) + 계획 모형 목록 + (P62) 가까운 역(둘 다 판정에는 쓰지 않음 — D171) */
-export type McpData = LinkCountData & { planModels?: MassingIndex | null; transit?: ComplexTransitFile | null };
+export type McpData = LinkCountData & {
+  planModels?: MassingIndex | null;
+  transit?: ComplexTransitFile | null;
+  /** DS10 S4 사이트 단지 마스터(리스트업 엔진 입력) */
+  master?: ComplexMasterFile | null;
+  /** DS10 S4 단지별 사실 파일(gangnam/complex-facts/<url_id>.json)을 그때 읽기 — 못 읽으면 null */
+  readFacts?: ((urlId: string) => Promise<ComplexFactsFile | null>) | null;
+};
 
 export type DataReader = (rel: string) => Promise<unknown>;
 
@@ -176,6 +188,18 @@ export async function assembleData(read: DataReader, today: string = todaySeoul(
     landPrice: d.landPrice as LandPriceFile,
     planModels: d.planModels as MassingIndex,
     transit: d.transit as ComplexTransitFile,
+    master: d.master as ComplexMasterFile,
+    // DS10 S4: 사실 파일은 get_complex가 그 단지를 물을 때만(931개를 한 번에 읽지 않음). url_id는 마스터에 있는 것만(경로 조립 막기)
+    readFacts: async (urlId: string) => {
+      const ok = (d.master as ComplexMasterFile).complexes.some((r) => r.url_id === urlId);
+      if (!ok || !/^[A-Za-z0-9_-]+$/.test(urlId)) return null;
+      try {
+        const raw = (await read(`gangnam/complex-facts/${urlId}.json`)) as ComplexFactsFile;
+        return raw && Array.isArray(raw.facts) ? raw : null;
+      } catch {
+        return null;
+      }
+    },
     today,
   };
 }

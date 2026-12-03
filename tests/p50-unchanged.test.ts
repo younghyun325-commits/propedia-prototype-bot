@@ -38,6 +38,7 @@ describe('P50 그대로', () => {
   });
   it('vercel.json은 그대로(파일 크기만 보고)', () => {
     // P60-2 D233: includeFiles에 massing/index.json을 더함(그 밖 그대로)
-    expect(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).toContain('public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json}');
+    // DS10 S4(D531): 단지별 사실 파일 패턴을 더함
+    expect(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).toContain('public/data/{*.json,products/*.json,gangnam/*.json,gangnam/complex-facts/*.json,massing/index.json}');
   });
 });

@@ -55,7 +55,8 @@ describe('P45 원문 쪽 이미지 manifest', () => {
     const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as { functions: Record<string, { includeFiles: string }> };
     const pat = v.functions['api/mcp.ts']!.includeFiles;
     // P60-2 D233: 계획 모형 목록 파일 하나(massing/index.json)를 더함
-    expect(pat).toBe('public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json}');
+    // DS10 S4(D531): 단지별 사실 파일 gangnam/complex-facts/*.json을 더함(쪽 이미지는 여전히 밖)
+    expect(pat).toBe('public/data/{*.json,products/*.json,gangnam/*.json,gangnam/complex-facts/*.json,massing/index.json}');
     // 한 단계 아래는 products·gangnam·massing/index.json만 — pages/ 아래 파일·pages/manifest.json은 들어가지 않는다
     const re = /^public\/data\/(?:[^/]+\.json|products\/[^/]+\.json|gangnam\/[^/]+\.json|massing\/index\.json)$/;
     expect(re.test('public/data/pages/manifest.json')).toBe(false);

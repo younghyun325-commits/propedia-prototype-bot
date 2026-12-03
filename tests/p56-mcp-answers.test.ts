@@ -59,7 +59,11 @@ describe('P56 MCP answers', () => {
     expect(strip(b.facts_for_ai)).toEqual(strip(a.facts_for_ai));
     expect(rulesOf(b).find((r) => r.id === 'tax_acquisition_count')!.variant_applied).toBe(true);
     // 결과 글에 돈 값·받은 답 값이 다시 나오지 않음(자료 기준일 같은 날짜는 원래 있음)
-    const text = JSON.stringify(b);
+    // DS10 S4(D531): site_view·site_facts의 공개 실거래가·추정 시세(사이트 카드와 같은 값)는 사용자 돈 값이 아니라 뺀 뒤 본다
+    const { site_view: _sv, site_facts: _sf, ...rest } = b as Record<string, unknown>;
+    void _sv;
+    void _sf;
+    const text = JSON.stringify(rest);
     expect(text).not.toMatch(/\d억|만 원/);
     expect(text).not.toContain('entered');
     expect(text).not.toContain('mu_sell_plan');

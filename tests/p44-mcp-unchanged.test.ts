@@ -16,7 +16,7 @@ const stamp = readBundleStamp(code)!;
 describe('P44 MCP 묶음 그대로', () => {
   // P46: 묶음이 의도적으로 바뀌었다 — 버전은 tests/helpers/mcpBundleVersion.ts 한 곳
   it('bundleVersion = 고정한 값, 원본 해시 = 지금 원본', () => {
-    expect(bundleVersionOf(stamp.hash)).toBe(MCP_BUNDLE_VERSION);
+    expect(bundleVersionOf(stamp.hash, stamp.dataHash)).toBe(MCP_BUNDLE_VERSION);
     expect(inputsHash(stamp.inputs, readRepoFile(ROOT))).toBe(stamp.hash);
   });
   // P49 D139: get_complex facts_for_ai가 공개 자료 complex-areas.json(평형대 매매 건수)·평형 정보 요약 문구를 읽는다(사용자 자료가 아님).

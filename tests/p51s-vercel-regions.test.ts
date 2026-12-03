@@ -42,7 +42,7 @@ describe('P51S vercel.json 지역', () => {
     const fixMcp = (v: V): V => {
       const f = (v.functions ?? {}) as Record<string, Record<string, unknown>>;
       const mcp = f['api/mcp.ts'];
-      return mcp ? ({ ...v, functions: { ...f, 'api/mcp.ts': { ...mcp, includeFiles: String(mcp.includeFiles).replace(',massing/index.json}', '}') } } } as V) : v;
+      return mcp ? ({ ...v, functions: { ...f, 'api/mcp.ts': { ...mcp, includeFiles: String(mcp.includeFiles).replace(',gangnam/complex-facts/*.json', '').replace(',massing/index.json}', '}') } } } as V) : v; // DS10 S4: 사실 파일 패턴도 예외
     };
     // P63-1 결정 J: 모든 경로 헤더에 Content-Security-Policy-Report-Only 하나를 더한 것만 예외
     const noCspRo = (v: V): V => ({

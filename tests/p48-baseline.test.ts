@@ -41,7 +41,7 @@ describe('P48 MCP', () => {
   it('새 bundleVersion(P47과 다름) = 저장소 묶음 머리 해시', () => {
     const stamp = readBundleStamp(fs.readFileSync(path.join(process.cwd(), 'api', '_lib', 'mcpBundle.js'), 'utf8'));
     expect(stamp).not.toBeNull();
-    expect(bundleVersionOf(stamp!.hash)).toBe(MCP_BUNDLE_VERSION);
+    expect(bundleVersionOf(stamp!.hash, stamp!.dataHash)).toBe(MCP_BUNDLE_VERSION);
     expect(MCP_BUNDLE_VERSION).not.toBe(MCP_BUNDLE_VERSION_P47);
   });
 });

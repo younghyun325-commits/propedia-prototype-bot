@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/mcp.ts": {
-      "includeFiles": "public/data/{*.json,products/*.json,gangnam/*.json,massing/index.json}"
+      "includeFiles": "public/data/{*.json,products/*.json,gangnam/*.json,gangnam/complex-facts/*.json,massing/index.json}"
     },
     "api/wms.ts": {
       "regions": ["icn1"]

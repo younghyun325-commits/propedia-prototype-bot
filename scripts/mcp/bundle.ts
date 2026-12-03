@@ -33,28 +33,45 @@ export function inputsHash(files: readonly string[], read: (rel: string) => stri
 export const readRepoFile = (root: string) => (rel: string) => fs.readFileSync(path.join(root, ...rel.split('/')), 'utf8');
 
 /** 묶음 머리에서 해시·원본 목록 읽기 */
-export function readBundleStamp(code: string): { hash: string; inputs: string[] } | null {
-  const lines = code.split('\n', 6);
+export function readBundleStamp(code: string): { hash: string; inputs: string[]; dataHash: string | null } | null {
+  const lines = code.split('\n', 8);
   const h = lines.find((l) => l.startsWith(HASH_PREFIX));
   const i = lines.find((l) => l.startsWith(INPUTS_PREFIX));
   if (!h || !i) return null;
-  return { hash: h.slice(HASH_PREFIX.length).trim(), inputs: i.slice(INPUTS_PREFIX.length).split(',').filter(Boolean) };
+  // DS10 S4: 사실 자료 해시 줄(없으면 옛 묶음)
+  const d = lines.find((l) => l.startsWith(DATA_HASH_PREFIX));
+  return { hash: h.slice(HASH_PREFIX.length).trim(), inputs: i.slice(INPUTS_PREFIX.length).split(',').filter(Boolean), dataHash: d ? d.slice(DATA_HASH_PREFIX.length).trim() : null };
 }
 
 /** P63-0 §6 묶음이 오래됐을 때 알림(verify 맨 앞 단계가 이 글로 멈춘다 — 자동으로 다시 묶지 않음) */
 export const MCP_STALE_MESSAGE = 'MCP 묶음이 오래됐어요. npm run build:mcp를 먼저 돌려 주세요.';
 
-/** P42g 묶음 버전 = 원본 해시 앞 12자리(커밋 해시는 묶음을 커밋할 때마다 바뀌어 --check가 늘 달라지므로 쓰지 않음) */
-export const bundleVersionOf = (hash: string): string => hash.slice(0, 12);
+/**
+ * 묶음 버전 = 원본 해시(+ DS10 S4 사실 자료 해시) → 앞 12자리. 커밋 해시는 묶음을 커밋할 때마다 바뀌어 --check가 늘 달라지므로 쓰지 않음(P42g).
+ * DS10 S4(D531): MCP가 사이트와 같은 사실 자료(단지 마스터 — buildComplexFacts 결과에서 만듦, D283)를 쓰므로 자료가 바뀌면 버전도 바뀐다.
+ */
+export const bundleVersionOf = (hash: string, dataHash?: string | null): string =>
+  (dataHash ? crypto.createHash('sha256').update(`${hash}\0${dataHash}`).digest('hex') : hash).slice(0, 12);
 export const BUNDLE_VERSION_DEFINE = '__MCP_BUNDLE_VERSION__';
+export const DATA_HASH_PREFIX = '// data-sha256: ';
+/** 묶음 버전에 넣는 사실 자료(사이트 목록·MCP가 같이 읽는 단지 마스터) */
+export const MCP_VERSION_DATA_FILES = ['public/data/gangnam/complex-master.json'] as const;
+/** 사실 자료 해시(줄바꿈은 LF로) */
+export const dataHashOf = (read: (rel: string) => string): string => inputsHash(MCP_VERSION_DATA_FILES, read);
+/** 묶음 머리로 버전 다시 계산(시험·진단이 고정값 대신 쓴다) */
+export function bundleVersionFromCode(code: string): string | null {
+  const s = readBundleStamp(code);
+  return s ? bundleVersionOf(s.hash, s.dataHash) : null;
+}
 
 export async function bundleMcp(root: string): Promise<{ code: string; inputs: string[] }> {
   // 1차: 원본 목록만 얻어 해시 → 2차: 그 해시를 묶음 버전으로 넣어 다시 묶는다(define은 원본 파일을 바꾸지 않아 목록·해시가 같다)
   const first = await esbuildOnce(root, 'dev');
   const inputs0 = Object.keys(first.metafile!.inputs).map((p) => p.split(path.sep).join('/'));
-  const version = bundleVersionOf(inputsHash(inputs0, readRepoFile(root)));
+  const dataHash = dataHashOf(readRepoFile(root));
+  const version = bundleVersionOf(inputsHash(inputs0, readRepoFile(root)), dataHash);
   const r = await esbuildOnce(root, version);
-  return finish(root, r);
+  return finish(root, r, dataHash);
 }
 
 function esbuildOnce(root: string, version: string) {
@@ -75,14 +92,14 @@ function esbuildOnce(root: string, version: string) {
   });
 }
 
-function finish(root: string, r: Awaited<ReturnType<typeof esbuildOnce>>): { code: string; inputs: string[] } {
+function finish(root: string, r: Awaited<ReturnType<typeof esbuildOnce>>, dataHash: string): { code: string; inputs: string[] } {
   const inputs = Object.keys(r.metafile!.inputs)
     .map((p) => p.split(path.sep).join('/'))
     .sort();
   const bad = inputs.filter((p) => BROWSER_ONLY.some((re) => re.test(p)));
   if (bad.length) throw new Error(`서버 함수 묶음에 브라우저 전용 코드가 들어갔어요: ${bad.join(', ')}`);
   const hash = inputsHash(inputs, readRepoFile(root));
-  const banner = `${BANNER_HEAD}\n// eslint-disable\n${HASH_PREFIX}${hash}\n${INPUTS_PREFIX}${inputs.join(',')}\n`;
+  const banner = `${BANNER_HEAD}\n// eslint-disable\n${HASH_PREFIX}${hash}\n${INPUTS_PREFIX}${inputs.join(',')}\n${DATA_HASH_PREFIX}${dataHash}\n`;
   return { code: banner + r.outputFiles[0]!.text.replace(/\r\n/g, '\n'), inputs };
 }
 
