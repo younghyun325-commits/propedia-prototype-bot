@@ -1,8 +1,11 @@
 /** 지도용 API (P14). 화면은 값을 새로 계산하지 않고 받은 문구·건수를 그대로 쓴다. */
+import { useMemo } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { snapshotPaths } from '../infra/snapshotPath'
 import { FEATURES } from '../../../config/features'
 import { isWmsId, wmsLayersEnabled, wmsMinZoom, wmsReady } from '../map/wmsLayers'
-import { WMS_CHECKING_TEXT, WMS_PENDING_TEXT, type WmsProbeState } from '../map/wmsProbe'
-import { FUTURE_URLS } from '../future/ids'
+import { WMS_CHECKING_TEXT, WMS_PENDING_TEXT, useWmsProbe, type WmsProbeState } from '../map/wmsProbe'
+import { FUTURE_URLS, futureUrls } from '../future/ids'
 import type { FutureNumberNote } from '../../../data/future'
 
 export type LayerStatus = 'ready' | 'pending' | 'not_adopted'
@@ -142,7 +145,14 @@ export async function getJsonWithStatus<T>(path: string, signal?: AbortSignal): 
 export type MapConfig = { basemap: { key: string | null; configured: boolean } }
 /** P13 D-6: 개발 서버 미들웨어(vite.config.ts)·Vercel 함수(api/map-config.ts, 배포 전). 정적 미리보기에는 없다(배경 없이 그림) */
 export const MAP_CONFIG_URL = '/api/map-config'
-// DS8: 옛 지도 화면이 쓰던 React Query 훅(useMapConfig·useManifest·useNotices·useMapProjects·useFeed·useHealth)은 화면과 함께 지움 — 형식·순수 함수만 남음
+
+export const useMapConfig = () =>
+  useQuery({
+    queryKey: ['map', 'config'],
+    queryFn: ({ signal }) => getJson<MapConfig>(MAP_CONFIG_URL, signal),
+    staleTime: Infinity,
+    retry: 1,
+  })
 
 /** P26 H-06: 꺼 둔 공식 참고 레이어(FEATURES.refLayers)는 '준비 중'으로 바꿔 켤 수 없게 한다(순수 함수) */
 export const REF_GEO_LAYER_IDS = ['ref-seoulplan', 'ref-uije'] as const
@@ -183,6 +193,17 @@ export function applyWmsSwitch(m: Manifest, probe: WmsProbeState, enabled: boole
   }
 }
 
+/** manifest(스냅샷) + WMS 시험 결과. 시험 결과가 바뀌면(세션 안) 다시 계산한다 */
+export const useManifest = () => {
+  const q = useQuery({
+    queryKey: ['map', 'manifest'],
+    queryFn: async ({ signal }) => applyRefLayerSwitch(await getJson<Manifest>(snapshotPaths.manifest, signal)),
+  })
+  const probe = useWmsProbe((s) => s.state)
+  const raw = q.data
+  const data = useMemo(() => (raw ? applyWmsSwitch(raw, probe) : undefined), [raw, probe])
+  return { ...q, data }
+}
 /** 그날 규제 효력 상태 (P19, core/map.state_at). 지도에서 효력 중이 아니면 흐리게 */
 export type RegulationState = {
   feature_id: string
@@ -202,6 +223,33 @@ export type Notices = { as_of: string; items: Notice[]; regulations: RegulationS
 export type HiddenProject = { id: number; feature_id: string; shown: false; shown_from: string | null }
 export type MapProjects = { as_of: string; projects: MapProject[]; hidden: HiddenProject[] }
 
+/** P13: 기준일 타임라인은 뺐다(D-5). 정적 스냅샷은 추출한 날(SNAPSHOT.json as_of) 기준 하나 → 늘 null */
+export const useAsOf = (): string | null => null
+
+/** 상단 칩 + 규제 효력 상태 (P19: 기준일마다 다시 받는다, 받는 동안 이전 값 유지) */
+export const useNotices = () => {
+  const asOf = useAsOf()
+  return useQuery({
+    queryKey: ['map', 'notices', asOf],
+    queryFn: ({ signal }) => getJson<Notices>(snapshotPaths.notices, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+/** 사업 목록. 그날 보이지 않는 사업은 projects에서 빼고 hidden에 둔다 (P19) */
+export const useMapProjects = () => {
+  const asOf = useAsOf()
+  return useQuery({
+    queryKey: ['map', 'projects', asOf],
+    queryFn: ({ signal }) =>
+      getJson<{ as_of: string; projects: (MapProject | HiddenProject)[] }>(snapshotPaths.projects, signal),
+    select: (d): MapProjects => ({
+      as_of: d.as_of,
+      projects: d.projects.filter((p): p is MapProject => p.shown !== false),
+      hidden: d.projects.filter((p): p is HiddenProject => p.shown === false),
+    }),
+    placeholderData: keepPreviousData,
+  })
+}
 
 // ---- 타임라인·고시 피드 (P19) ----
 export type TlSource = { doc_id: string; short_title: string; pdf_page: number | null; page_label?: string | null;
@@ -251,3 +299,18 @@ export function mergeInboxFeed(base: FeedFile, extra: readonly FeedItem[]): Feed
   const items = [...base.items, ...add].sort((a, b) => (a.published_at < b.published_at ? 1 : a.published_at > b.published_at ? -1 : 0))
   return { ...base, total: base.total + add.length, items }
 }
+export const useFeed = () => {
+  const asOf = useAsOf()
+  return useQuery({
+    queryKey: ['feed', asOf],
+    queryFn: async ({ signal }) => {
+      const base = await getJson<FeedFile>(snapshotPaths.feed, signal)
+      // 등록함 파일이 없거나 못 읽으면 원래 피드만(오류 띠를 띄우지 않음)
+      const extra = await getJson<{ items: FeedItem[] }>(futureUrls().feed, signal).then((x) => (Array.isArray(x?.items) ? x.items : []), () => [])
+      return mergeInboxFeed(base, extra)
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+export const useHealth = () =>
+  useQuery({ queryKey: ['health'], queryFn: ({ signal }) => getJson<Health>(snapshotPaths.health, signal) })
