@@ -17,17 +17,18 @@
   | 평소 커밋 전 | `npm run verify` + `review:screens:quick` |
   | 화면이 안 바뀐 커밋(엔진·데이터·서버 위주) | `npm run verify`만 |
   | 전체(`:full`) | A05 끝, A07 끝, A12 끝, A13 관문 직전, 배포 직전 **5번만** |
-  | 옛 `/pro` 화면, 공용 부품(셸·토큰·공용 CSS), 라우팅을 건드렸을 때 | `:full` 추가(보고서에 이유 적기) |
+  | 공용 부품(셸·토큰·공용 CSS), 라우팅·넘기기 표를 건드렸을 때 | `:full` 추가(보고서에 이유 적기) |
 
-  새 셸(`src/app/shell/`)은 '내 조건' 칩 안쪽만 고치고 구조는 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사는 **로컬 태그** `review-full-<단계>`(전체 검사가 끝난 커밋에 `git tag review-full-a07 <커밋>`, push·따로 커밋 없음 — `--changed`는 가장 최근 `review-full-*` 태그 기준, A06-0).
+  셸 자리(`src/app/shell/` — 본문 자리·자리 화면·404)와 새 셸(`src/app/v2/V2Pages`)은 구조를 바꾸지 않는다(바꿔야 하면 보고). 마지막 전체 검사는 **로컬 태그** `review-full-<단계>`(전체 검사가 끝난 커밋에 `git tag review-full-a07 <커밋>`, push·따로 커밋 없음 — `--changed`는 가장 최근 `review-full-*` 태그 기준, A06-0).
 - **사실 묶음은 한 곳에서 만든다(D283)**: 단지 사실은 `src/engine/facts/build.ts buildComplexFacts`(+ MCP와 같이 쓰는 `records.ts`)에서만. 단지별 파일·단지 마스터 요약·MCP·A04 이후 화면은 이 결과를 읽고 숫자를 다시 계산하지 않는다.
   사실 id는 `data-src/fact-ids.yaml`에 먼저 적는다(목록 밖이면 빌드 실패). 단지 id는 지금 id 그대로(D282, 주소에는 `toUrlId`). 결과 파일을 바꾸면 `build:complex-facts`·`build:complex-master`·`report:complex-match`(verify `check:complexes`가 대조).
 - **수집 명령(fetch:*)·키·한도·이어 받기는 [docs/pivot/FETCH_GUIDE.md](docs/pivot/FETCH_GUIDE.md)** (공통 장치 scripts/lib/fetchKit.ts, D292). 화면 표시 규칙은 docs/pivot/DISPLAY_RULES.md.
 - **새 디자인(DS0~, 진행 [docs/design/PROGRESS.md](docs/design/PROGRESS.md))**: 새 화면은 `src/ui` 부품과 `src/copy/plain*.ts` 문구만 쓴다(공용·질문·직접 고르기 = plain.ts, 홈·로그인·가져오기 = plainHome·plainLogin·plainImport.ts — 화면 묶음별, 모음 plainAll.ts는 시험용 · D412). 사전 src/copy/glossary.ts — 전문 용어는 열린 더보기 안에서만. **새 UI 라이브러리를 넣지 않는다.**
-  화면마다 스위치 `src/config/uiV2Flags.ts`(= FEATURES.uiV2, DS3에서 `/`·`/login`·`/start`·`/import`·`/profile` 켬 — 개발 모드 `?ui=v1`·`?ui=v2`, 시험은 tests/setup이 옛 화면 고정·tests/ds3가 `setUiForce`, D398)로 켜고 최상위에 `data-ui="v2"`, 켜면 src/copy/v2Screens.tsx에 등록.
-  새 화면 코드는 `src/app/v2/`(엔트리에는 갈림 uiRoute + 입구 V2Pages 하나 — 화면은 V2Pages 안에서 다시 지연, 첫 화면 102.8KB 상한, D399·D412).
-  DS7: 새 디자인 주소 목록 = 스위치 표 키(끝이 '/'인 키는 그 아래 주소 — `/me/requests/`·`/report/`·`/pay/`, D434), 요청·결제·내 결과 코드 `src/app/v2/req/`·문구 `src/copy/plainCheck.ts`,
-  옛 셸 껍데기는 늦게 받는 HomeShellV1(D436 — 첫 화면 92.7KB), `/complex/:id`는 새 상세로 넘김(src/app/v2/ComplexGate, D435). 화면 검사 `REVIEW_ONLY=ds7-request`(로그인 장면은 장면 표 `review` — 검사 전용 가짜 세션). 화면 검사 `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile`(build:review 뒤, 장면 표 scripts/review/ds3Scenes.ts).
+  **DS8(D511~D525): `/pro`·옛 화면·`ui.v2` 스위치(uiV2Flags·`?ui=v1`)·옛 셸 껍데기를 지웠다 — 사용자 화면은 새 디자인 하나.** 새 화면 최상위에 `data-ui="v2"`, 화면을 더하면 src/copy/v2Screens.tsx에 등록(글 검사).
+  옛 주소는 넘기기 표 한 곳 `src/app/routes/legacyRedirects.ts`(`/pro`·`/pro/*` → `/list`, 그 밖 → 가장 가까운 새 화면 — D513). 되돌림 태그 `pre-ds8-pro-removal`.
+  새 화면 코드는 `src/app/v2/`(엔트리에는 주소 표 uiRoute + 입구 V2Pages 하나 — 화면은 V2Pages 안에서 다시 지연, **첫 화면 90.7KB 상한**(DS8 82.4KB — D524), 화면별 상한도 측정값 + 10%, scripts/check-dist.ts).
+  DS7: 새 디자인 주소 목록 = V2_ROUTE_LIST(끝이 '/'인 키는 그 아래 주소 — `/me/requests/`·`/report/`·`/pay/`, D434), 요청·결제·내 결과 코드 `src/app/v2/req/`·문구 `src/copy/plainCheck.ts`,
+  `/complex/:id`는 새 상세로 넘김(src/app/v2/ComplexGate, D435). 새 화면은 새 조건 칸(store `profile`)만 읽는다(H-78(b), D523). 위치 점은 complex-points.json 하나(채운 점 포함, D521), MCP 조건 링크는 `/import#c=`(D522). 화면 검사 `REVIEW_ONLY=ds7-request`(로그인 장면은 장면 표 `review` — 검사 전용 가짜 세션). 화면 검사 `REVIEW_ONLY=ds3-home|ds3-login|ds3-start|ds3-import|ds3-profile`(build:review 뒤, 장면 표 scripts/review/ds3Scenes.ts).
   더보기(MoreRow)는 개조식 3줄·줄마다 25자(공백 제외), 글 양은 `copy:budget`·쉬운 말은 `copy:plain`(verify 마지막 두 단계, D396). 부품 전시 `/dev/ui`(개발 전용, 화면 검사 `REVIEW_ONLY=ds1-ui … --dev-url http://localhost:5183`). 시안 그림 docs/design/figma-v1/.
 
 ## 0. 제품 (A01부터)
@@ -35,18 +36,17 @@
 - **제품**: AI 집찾기 비서(강남구 프로토타입).
 - **저장소**: `propedia-prototype-bot`. 원본 `propedia-prototype-front - MCP`는 태그 `freeze-v5.2-p51s`(실제 커밋 `49a8fda`, P63-2d)로 동결했다(읽기만).
 - **흐름**: 조건 입력(3갈래: 내 AI 기억 · 질문 7개 · 직접 입력·지도) → 강남구 단지 리스트업 → 단지 상세 → 확인 요청·결제 → 확인 통화 → 리포트.
-- **기존 투자 지도(P63-2d)는 `/pro`** 아래에 그대로 있다(대시보드 `/pro`, 설정 `/pro/settings/*`, S14~S17 `/pro/analyze/*`). 새 코드는 `src/app/`.
+- **기존 투자 지도(`/pro`)는 DS8에서 지웠다**(D511 — 되돌림 태그 `pre-ds8-pro-removal`, 지운 기능 요약 docs/review/PRO_REMOVED_SUMMARY.md). 아래 A01·A02 줄의 `/pro` 설명과 맨 아래 원본 지침은 기록이다. 새 코드는 `src/app/`.
 - **이 저장소에는 아래 문서의 운영 공개·배포 절차(`propedia-prototype-mcp` 프로젝트 대상, 6-1·P42h·P63 공개 진행서)를 적용하지 않는다.**
   새 배포 환경 관문 **H-63**이 확인되기 전에는 배포하지 않는다(배포 명령은 `scripts/guard/deployGate.ts`가 막는다, A01).
 - 사이트 기준 주소는 `PUBLIC_SITE_URL`(서버·MCP)·`VITE_PUBLIC_SITE_URL`(브라우저) 한 곳에서만 정한다(D269). 로컬 포트는 원본과 다르다(D270, `api/_lib/ports.ts` — 개발 5183·미리보기 4183·화면 검사 4200~4209).
 - **주소(A01, D268·D272)**: `/` 시작 화면(세 갈래) + 새 빈 화면 `/start`·`/import`·`/profile`·`/list`·`/complex/:cxId`·`/check/new`·`/report`(목록 자리)·`/report/:id`·`/watch`는 새 모바일 셸(`src/app/shell/HomeShell`, 지도 코드 없음).
-  옛 주소는 `src/app/routes/legacyRedirects.ts` 표 한 곳으로 한 번에 `/pro/…`(쿼리·해시 유지), `/`에 지도·조건 링크·목적 매개변수가 붙어 오면 `/pro`로. MCP 조건 링크는 `<사이트 주소>/pro#c=2.…`(`domain/conditionLink.ts LINK_PATH`).
-  `/pro` 아래 화면 위에는 얇은 띠 "기존 투자 지도예요. 새 집찾기는 [처음으로]"(components/ProBanner).
-- **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB(A13부터 102.8KB, D374)·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
+  옛 주소는 `src/app/routes/legacyRedirects.ts` 표 한 곳(DS8부터 `/pro`·`/pro/*` → `/list`, 그 밖 → 가장 가까운 새 화면, 쿼리·해시 유지 — D513). MCP 조건 링크는 `<사이트 주소>/import#c=2.…`(`domain/conditionLink.ts LINK_PATH`, D522).
+- **검사(A01)**: `/` 첫 화면 JS ≤ 113.66KB(A13부터 102.8KB, D374 · DS8부터 90.7KB, D524)·지도 모듈 없음(`check:dist`, D271), `src/`·`api/`·`scripts/`에 원본 운영 주소 없음(`tests/pivot/no-legacy-host`), `src/engine` 내보내는 이름·`src/app`에 score·rank 없음(`tests/pivot/no-score`, 예외 3개),
   `/pro` 없이 `/settings`로 시작하는 주소 글자 없음(`tests/pivot/app-routes`), 배포 잠금(`npm run deploy:guard`, D273), check:secrets 새 키·값 모양(D274), `review:screens` `REVIEW_ONLY=a01` → docs/review/SHELL_A01.md·docs/screens/a01/.
 - **조건 프로필(A02, docs/pivot/PROFILE_MAP.md)**: 같은 칸(활용·매물 유형·전용면적·꼭 필요한 조건)은 `/pro` 조건 프로필, 새 칸(돈 구간·대출·지금 집·통근·가구·입주 시기 + 추론 INF-01~05)은 store `profile`(v17, 이력 `profileHistory` 20개).
   값마다 `{value, source, confirmed, rule_id?, at}`, 돈은 1억 단위 구간 id만(원값 칸 없음 — D276, `tests/privacy/no-raw-money`), 확인 안 된 값은 새 흐름 하드 필터에 쓰지 않는다(`confirmedProfile`, D278).
-  화면 `/start` 질문 7개·`/import` 가져오기·`/profile`은 `src/app/intake/`(문구 `intakeCopy.ts` 한 곳), store 다리 `src/lib/intakeStore.ts`(확인된 같은 칸만 `/pro`에 '내가 고름', 이력 출처 `intake` — D279).
+  화면 `/start` 질문 7개·`/import` 가져오기·`/profile`은 `src/app/intake/`(문구 `intakeCopy.ts` 한 곳), store 다리 `src/lib/intakeStore.ts`(확인된 같은 칸만 `/pro`에 '내가 고름', 이력 출처 `intake` — D279. **DS8 H-78(b)부터 새 칸만 읽고 옛 칸은 비었을 때 한 번 옮김, `/pro`에 쓰지 않음 — D523**).
   `/start`·`/import`는 네트워크 요청 0(`tests/pivot/no-network-intake`, 연결 코드는 `/pro/settings/ai`로 — D280). 상단 '내 조건' 칩 안쪽은 지연 묶음(`ConditionChip.tsx`, D281).
 
 ### 0-1. 원칙 1 개정안 — **개정안 — H-62 승인 전, 효력 없음**
@@ -2774,3 +2774,10 @@ G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` 
 새 상세 "근처 중개사무소"(이름·직선거리·전화, 가까운 순, 대표자명 없음, 펼칠 때만 — D503) · "이 단지를 내 AI에게 물어보기"(이름·id만 복사 — D504). 성남 버스 +84·병원 +3(키 없는 전국 파일, 경계 밖 2km, 바뀐 단지 0 — D506), 대형마트는 관문 H-81.
 상세를 첫 덩어리(머리·가격·비교·고정 바) 9.3KB/11 + 미리 받는 아래쪽 덩어리 9.1KB/11로(순서 표 detailSections.ts — D507), `/pro` 띠 "예전 화면이에요 · 새 지도에서 보기 →"(`/list`)·새 화면 묶음 `/pro` 링크 0(check:dist — D509), DS8_PREP.md(D508).
 시험 5,970+1, verify 327.1초(부하 3.7코어), `/` 92.70KB(−37바이트), 화면 검사 ds5-5·ds5-1~4·ds6-detail·ds7-request 모두 0·0, MCP 그대로. 결정 D500~D510. 보고 docs/review/DS5_5_REPORT.md. 편집 규칙 위반 0(훅이 shell 리다이렉트 1번을 막음).
+
+**2026-12-03 · DS8(`/pro`·옛 코드 제거 · 위치 자료 하나로 · H-78(b) · 최종 전체 화면 검사)** — 시작 = DS5-5 끝(4af9d208 = 되돌림 태그 `pre-ds8-pro-removal`, push함). ① 03e46dbf 지운 기능 요약(PRO_REMOVED_SUMMARY.md).
+② baa5ed0a `/pro`·옛 화면·`ui.v2` 스위치·옛 셸 지움(앱·MCP·서버·스크립트 입구에서 닿지 않는 src 402파일), 넘기기 표 한 곳(D513 — `/pro`·`/pro/*` → `/list`, `sel=` → `?c=`, `/complex/:id` → 새 상세, 조건 링크 → `/import`), 화면 검사 절 정리(D517), verify 18단계(D518).
+③ 11484a62 안 쓰는 파일 10개·React Query 훅·패키지 7개(D520). ④ bb4629ec 채운 점 60곳을 complex-points.json에(D521 — 사실 파일·마스터 바이트 그대로, 역 판정 862 → 922곳), MCP 링크 `/import`(D522), bundleVersion ad629e65e386.
+⑤ ff38d628 H-78(b)(D523 — 새 칸만 읽고 옛 칸은 비었을 때 한 번 옮김, `/pro`에 쓰는 다리 지움, 저장 v19 그대로, H-78 닫힘). ⑥ 08b9178b 크기 상한 = 측정값 + 10%(D524 — `/` 92.7 → 82.4KB, 상한 102.8 → 90.7), `/sources` 마지막 옛 화면 링크·글 검사 범위(D525).
+⑦ 문서·검사: 전체 화면 검사(build:review 새로) 305단계 · 0 · 0(첫 실행의 실패 2 = 지운 `/pro` 띠를 기대한 장면 → 넘김 확인으로), CSP 위반 0, 브이월드 실제 요청 0, 로컬 태그 `review-full-ds8`. 지운 파일 792개 · 약 10만 3천 줄, dist JS gzip 1,269 → 641KB.
+시험 390파일 · 3,748(전 5,970+1 — 지운 화면 시험 빠짐), verify 131.2초, smoke:server 10단계, check:functions 8. 결정 D511~D525. 보고 docs/review/DS8_REPORT.md, 캡처 docs/screens/ds8/. 편집 규칙: 큰 지우기에 패치 1번(D515), 셸 `>>` 1번 훅이 막음.
