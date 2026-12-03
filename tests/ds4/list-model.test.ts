@@ -98,11 +98,16 @@ describe('단지 고르기', () => {
 });
 
 describe('레이어', () => {
-  it('정의 배열 3줄 · 저장값 깨지면 기본(모두 켬)', () => {
-    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'station']);
+  it('정의 배열 2줄(DS5-0 역 반경 뺌) · 저장값 깨지면 기본(모두 켬)', () => {
+    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg']);
     expect(parseLayers(null)).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{bad')).toEqual(DEFAULT_LAYERS);
-    expect(parseLayers('{"reg":false,"x":1}')).toEqual({ complex: true, reg: false, station: true });
+    expect(parseLayers('{"reg":false,"x":1}')).toEqual({ complex: true, reg: false });
+  });
+  it('옛 저장값의 역 반경 칸은 오류 없이 버린다(DS5-0, 저장 구조 v19 그대로)', () => {
+    expect(parseLayers('{"complex":true,"reg":true,"station":true}')).toEqual({ complex: true, reg: true });
+    expect(parseLayers('{"complex":false,"station":false}')).toEqual({ complex: false, reg: true });
+    expect(Object.keys(parseLayers('{"station":true}'))).not.toContain('station');
   });
 });
 

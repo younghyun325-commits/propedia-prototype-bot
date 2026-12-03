@@ -12,14 +12,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import { basemapTileSources } from '../../../features/map/map/basemapStatus';
 import { createPricePinElement } from '../../../ui/pricePinDom';
-import { CLUSTER_MAX_ZOOM, STATION_RADII, STATION_RING_MIN_ZOOM, circlePolygon, focusCamera, type LayerState, type PinFeature } from './listV2Model';
+import { CLUSTER_MAX_ZOOM, focusCamera, type LayerState, type PinFeature } from './listV2Model';
 
 maplibregl.setWorkerUrl(workerUrl);
 
 /** 기존 배경 지도 키 주소(미니 지도와 같은 값) */
 const MAP_CONFIG_URL = '/api/map-config';
-/** 역 점(원본 지도 스냅샷 OA-21232, 같은 출처 정적 파일 — 역 반경 레이어를 켤 때 한 번) */
-export const STATIONS_URL = '/data/map/layers/stations.geojson';
+// DS5-0(D445): 역 반경 원(500m·1km) 레이어는 지도에 넣지 않는다 — 역까지 직선거리 계산·판정은 엔진·카드 그대로.
 
 const BLUE = '#0065ff';
 const RED = '#e64040';
@@ -35,7 +34,7 @@ function styleOf(key: string | null): StyleSpecification {
   };
 }
 
-/** 캔버스로 그린 그림 등록(핀 `pin|글|모두|규제` · 묶음 `clu|수` · 역 반경 글 `lbl|글`) — 같은 이름은 한 번만 */
+/** 캔버스로 그린 그림 등록(핀 `pin|글|모두|규제` · 묶음 `clu|수`, `lbl|글`은 DS5-0부터 쓰는 곳 없음) — 같은 이름은 한 번만 */
 function drawImage(map: MlMap, id: string) {
   if (map.hasImage(id)) return;
   const [kind, a = '', b = '', c = ''] = id.split('|');
@@ -121,8 +120,6 @@ export interface ListMapProps {
   zoomButtons: boolean;
   selected: { cx: string; lng: number; lat: number; label: string } | null;
   layers: LayerState;
-  /** 고른 단지의 가장 가까운 역 이름(그 역 원만 강조) */
-  stationName: string | null;
   onSelect: (cx: string) => void;
   onClear: () => void;
   /** 데스크톱 팝오버(고른 핀 아래) — 모바일은 null */
@@ -130,7 +127,7 @@ export interface ListMapProps {
   label: string;
 }
 
-export default function ListMap({ pins, bounds, padding, focusPadding, zoomButtons, selected, layers, stationName, onSelect, onClear, popover, label }: ListMapProps) {
+export default function ListMap({ pins, bounds, padding, focusPadding, zoomButtons, selected, layers, onSelect, onClear, popover, label }: ListMapProps) {
   const box = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -142,8 +139,6 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
     for (const t of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation());
     return el;
   });
-  /** 역 자료를 넣은 뒤 강조 효과를 다시 돌리려고 */
-  const [stationsTick, setStationsTick] = useState(0);
   const cb = useRef({ onSelect, onClear });
   useEffect(() => {
     cb.current = { onSelect, onClear };
@@ -221,52 +216,6 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
     for (const id of ['pins', 'clusters']) m.setLayoutProperty(id, 'visibility', vis);
     m.setLayoutProperty('pins', 'icon-image', pinImageExpr(layers.reg));
   }, [layers.complex, layers.reg, ready]);
-
-  // 역 반경(켤 때 역 점 파일을 한 번 받음)
-  useEffect(() => {
-    const m = mapRef.current;
-    if (!ready || !m) return;
-    if (!layers.station) {
-      for (const id of ['st-ring-fill', 'st-ring-line', 'st-ring-hi', 'st-lbl', 'st-pt']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none');
-      return;
-    }
-    if (m.getSource('st-pt')) {
-      for (const id of ['st-ring-fill', 'st-ring-line', 'st-ring-hi', 'st-lbl', 'st-pt']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible');
-      return;
-    }
-    let alive = true;
-    fetch(STATIONS_URL)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { features?: { geometry: { coordinates: [number, number] }; properties: { name: string } }[] } | null) => {
-        if (!alive || !j?.features || m.getSource('st-pt')) return;
-        const pts = j.features.map((f) => ({ type: 'Feature' as const, properties: { name: f.properties.name }, geometry: f.geometry }));
-        const rings = j.features.flatMap((f) =>
-          STATION_RADII.map((r) => ({ type: 'Feature' as const, properties: { name: f.properties.name, r }, geometry: { type: 'Polygon' as const, coordinates: [circlePolygon(f.geometry.coordinates[0], f.geometry.coordinates[1], r)] } })),
-        );
-        const lbls = j.features.map((f) => ({ type: 'Feature' as const, properties: { name: f.properties.name }, geometry: { type: 'Point' as const, coordinates: circlePolygon(f.geometry.coordinates[0], f.geometry.coordinates[1], 500, 4)[1]! } }));
-        m.addSource('st-ring', { type: 'geojson', data: { type: 'FeatureCollection', features: rings } as never });
-        m.addSource('st-pt', { type: 'geojson', data: { type: 'FeatureCollection', features: pts } as never });
-        m.addSource('st-lbl', { type: 'geojson', data: { type: 'FeatureCollection', features: lbls } as never });
-        const before = m.getLayer('sel-ring') ? 'sel-ring' : undefined;
-        m.addLayer({ id: 'st-ring-fill', type: 'fill', source: 'st-ring', minzoom: STATION_RING_MIN_ZOOM, paint: { 'fill-color': BLUE, 'fill-opacity': 0.04 } }, before);
-        m.addLayer({ id: 'st-ring-line', type: 'line', source: 'st-ring', minzoom: STATION_RING_MIN_ZOOM, paint: { 'line-color': BLUE, 'line-opacity': 0.6, 'line-width': 1.5, 'line-dasharray': [3, 2] } }, before);
-        m.addLayer({ id: 'st-ring-hi', type: 'line', source: 'st-ring', filter: ['==', ['get', 'name'], ''], paint: { 'line-color': BLUE, 'line-width': 3, 'line-dasharray': [3, 2] } }, before);
-        m.addLayer({ id: 'st-lbl', type: 'symbol', source: 'st-lbl', minzoom: STATION_RING_MIN_ZOOM, layout: { 'icon-image': 'lbl|500m', 'icon-allow-overlap': true } }, before);
-        m.addLayer({ id: 'st-pt', type: 'circle', source: 'st-pt', paint: { 'circle-radius': 5, 'circle-color': '#5b3cc4', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } }, before);
-        setStationsTick((n) => n + 1);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [layers.station, ready]);
-
-  // 고른 단지의 가장 가까운 역 원 강조
-  useEffect(() => {
-    const m = mapRef.current;
-    if (!ready || !m || !m.getLayer('st-ring-hi')) return;
-    m.setFilter('st-ring-hi', ['==', ['get', 'name'], stationName ?? '']);
-  }, [stationName, ready, stationsTick]);
 
   // 고른 단지: 확대 이동 · 고른 핀(DOM) · 둘레 원 · 데스크톱 팝오버
   useEffect(() => {

@@ -122,7 +122,8 @@ describe('레이어', () => {
     expect(screen.getByTestId('v2l-legend').textContent).toContain(L.legendReg);
     fireEvent.click(screen.getByTestId('v2l-layer-reg'));
     expect(JSON.parse(localStorage.getItem(LAYERS_KEY)!)).toMatchObject({ reg: false });
-    expect(screen.getByTestId('v2l-legend').textContent).not.toContain(L.legendReg);
+    // DS5-0: 범례 줄은 규제 하나뿐이라 규제를 끄면 범례가 사라진다
+    expect(screen.queryByTestId('v2l-legend')).toBeNull();
     fireEvent.click(screen.getByTestId('v2l-layer-close'));
     expect(screen.queryByTestId('v2l-layer-sheet')).toBeNull();
   });

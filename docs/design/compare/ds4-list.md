@@ -19,5 +19,5 @@
 | `app-03a-map-half.png` | `ds4/list-first-402.png` | 위 줄 아래에 "누구 기준?" 칩 줄 · 범례 알약 | 예 — 지시 DS4-4 모바일 배치 |
 | `app-03a-map-half.png` | `ds4/list-first-402.png` | 처음 범위가 강남구 넓게(묶음 원) | 예 — 처음 범위 = 모두 맞음 핀(없으면 모든 핀) |
 | `app-03c-zoom.png` | `ds4/list-selected-402.png` | 아래 카드에 버튼 둘(확인 담기 · 자세히 보기), 오른쪽 위 ⤢ 대신 ≡(레이어) | 예 — 지시 DS4-3(버튼 2개)·DS4-4(≡ 레이어 시트) |
-| `dash-M1-layers.png` | `ds4/list-layers-402.png` | 타일 3개(단지·규제·역 반경)만, 지도 종류 없음 | 예 — 나머지 레이어·지도 종류는 DS5 |
+| `dash-M1-layers.png` | `ds4/list-layers-402.png` | 타일 3개(단지·규제·역 반경)만, 지도 종류 없음 — DS5-0(D445)에서 역 반경을 빼 2개 | 예 — 나머지 레이어·지도 종류는 DS5 |
 | `dash-M1-layers.png` | `ds4/list-lens-402.png` | 칩 이름 첫 집·갈아타기·투자(시안 실거주·투자·신혼부부·첫 집) | 예 — 기존 목적 3가지(D418) |

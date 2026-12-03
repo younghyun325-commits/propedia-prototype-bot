@@ -430,21 +430,13 @@ function LensBar({ lens, onLens }: { lens: LensPurpose; onLens: (l: LensPurpose)
 }
 
 function Legend({ layers }: { layers: LayerState }) {
-  if (!layers.reg && !layers.station) return null;
+  if (!layers.reg) return null;
   return (
     <div className="v2l-legend" data-testid="v2l-legend">
-      {layers.reg && (
-        <span>
-          <i className="v2l-legend__reg" aria-hidden="true" />
-          {L.legendReg}
-        </span>
-      )}
-      {layers.station && (
-        <span>
-          <i className="v2l-legend__st" aria-hidden="true" />
-          {L.legendStation}
-        </span>
-      )}
+      <span>
+        <i className="v2l-legend__reg" aria-hidden="true" />
+        {L.legendReg}
+      </span>
     </div>
   );
 }
@@ -661,7 +653,6 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
             zoomButtons={desktop}
             selected={selected && selRow?.center ? { cx: selected.cx_id, lng: selRow.center.lng, lat: selRow.center.lat, label: `${selected.name} · ${pinLabel(selected.priceBasis)}` } : null}
             layers={layers}
-            stationName={selRow?.summary.station?.name ?? null}
             onSelect={pick}
             onClear={clear}
             popover={desktop && !detailOpen ? selectedCard : null}

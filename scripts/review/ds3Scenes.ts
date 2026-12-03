@@ -134,7 +134,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         expect: '[data-testid="v2l-why"] [aria-expanded="true"]',
       },
       { name: 'list-excluded', path: '/list?view=excluded', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-xrow"]' },
-      { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-layers-open"]'), expect: '[data-testid="v2l-layers"]' },
+      { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-layers-open"]'), expect: '[data-testid="v2l-layers"]:not(:has([data-testid="v2l-layer-station"]))' },
       {
         name: 'list-lens',
         path: '/list',

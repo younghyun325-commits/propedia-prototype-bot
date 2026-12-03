@@ -277,12 +277,6 @@
   border-radius: 6px;
   background: #fff;
 }
-[data-ui='v2'] .v2l-legend__st {
-  width: 12px;
-  height: 12px;
-  border: 1.5px dashed var(--pb-blue);
-  border-radius: 50%;
-}
 [data-ui='v2'] .v2l-toast {
   position: absolute;
   bottom: 96px;

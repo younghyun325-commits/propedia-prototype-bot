@@ -171,35 +171,19 @@ export function focusCamera(center: { lng: number; lat: number }, reduceMotion: 
 }
 /** 묶음 원은 이 줌 미만에서만(13 미만 = 개수만) */
 export const CLUSTER_MAX_ZOOM = 12;
-/** 역 반경 원은 이 줌부터 */
-export const STATION_RING_MIN_ZOOM = 14;
-export const STATION_RADII = [500, 1000] as const;
-
-/** 원 도형(직선거리 반경 r m, 점 64개) */
-export function circlePolygon(lng: number, lat: number, r: number, steps = 64): [number, number][] {
-  const dy = r / 110540;
-  const dx = r / (111320 * Math.cos((lat * Math.PI) / 180));
-  const out: [number, number][] = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const a = (i / steps) * 2 * Math.PI;
-    out.push([lng + dx * Math.cos(a), lat + dy * Math.sin(a)]);
-  }
-  return out;
-}
-
 // ── 레이어 ──
-export type LayerId = 'complex' | 'reg' | 'station';
+// DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
+export type LayerId = 'complex' | 'reg';
 /** 레이어 정의 하나(DS5에서 줄이 늘어난다 — 이 배열에 더한다) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
   { id: 'reg', icon: '🚫' },
-  { id: 'station', icon: '🚇' },
 ];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, station: true };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true };
 
-/** 저장값(이 기기에만) 읽기 — 깨졌거나 못 읽으면 기본값 */
+/** 저장값(이 기기에만) 읽기 — 깨졌거나 못 읽으면 기본값. 목록 밖 칸(옛 'station' 등)은 버린다 */
 export function parseLayers(raw: string | null): LayerState {
   if (!raw) return { ...DEFAULT_LAYERS };
   try {

@@ -339,11 +339,11 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
     const mini = fs.readFileSync(path.resolve(__dirname, '../src/app/complex/MiniMap.tsx'), 'utf8');
     expect(mini).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(mini).toMatch(/const MINI_MAP_CONFIG_URL = '\/api\/map-config'/);
-    // DS4 새 리스트 지도: 같은 출처 /api/map-config + 역 점 정적 파일(/data/map/layers/)만
+    // DS4 새 리스트 지도: 같은 출처 /api/map-config만(DS5-0부터 역 점 파일은 받지 않음 — 역 반경 원 레이어 뺌, D445)
     const listMap = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ListMap.tsx'), 'utf8');
     expect(listMap).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(listMap).toMatch(/const MAP_CONFIG_URL = '\/api\/map-config'/);
-    expect(listMap).toMatch(/STATIONS_URL = '\/data\/map\/layers\/stations\.geojson'/);
+    expect(listMap).not.toMatch(/stations\.geojson/);
     const listV2 = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ListV2.tsx'), 'utf8');
     expect(listV2).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(listV2).toMatch(/const PERSONA_RULES_URL = '\/data\/persona-rules\.json'/);
