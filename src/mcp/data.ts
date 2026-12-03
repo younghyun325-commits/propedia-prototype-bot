@@ -340,13 +340,22 @@ export function makeDataLoader(opts: DataLoaderOpts = {}): DataLoader {
         if (!r.ok) throw new McpDataError(rel, r.detail);
         return r.value;
       };
+      const readExtra = async (rel: string): Promise<unknown> => {
+        const local = opts.readLocal ? opts.readLocal(rel) : null;
+        if (local !== null) return JSON.parse(local) as unknown;
+        const r = await fetchJsonDiag(`${base}/data/${rel}`, fetchFn, httpOpts);
+        if (!r.ok) throw new McpDataError(rel, r.detail);
+        return r.value;
+      };
       // 16개를 모두 끝까지 읽은 뒤 묶는다(하나가 먼저 실패해도 나머지 진단이 남게)
       const settled = Promise.all(order.map((rel) => readOne(rel).then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }))));
       p = settled.then((res) => {
         const byRel = new Map(order.map((rel, i) => [rel, res[i]!] as const));
         return assembleData(
           async (rel) => {
-            const s = byRel.get(rel)!;
+            const s = byRel.get(rel);
+            // DS10 S4(D531): 목록 밖 파일(단지별 사실 파일)은 물을 때 따로 읽는다 — 진단 줄에는 넣지 않음
+            if (!s) return readExtra(rel);
             if (!s.ok) throw s.e;
             return s.v;
           },

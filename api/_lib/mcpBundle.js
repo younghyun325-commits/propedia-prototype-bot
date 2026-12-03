@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 9d1c7ea56bc7055234d811d7d46f6da6b562873d276d036f291498974cd5d381
+// inputs-sha256: 0317b241a24a4e649ad76ed5519a6c2f785f55571783e1ce71e65d640495de6b
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -7570,12 +7570,20 @@ function makeDataLoader(opts2 = {}) {
         if (!r.ok) throw new McpDataError(rel, r.detail);
         return r.value;
       };
+      const readExtra = async (rel) => {
+        const local = opts2.readLocal ? opts2.readLocal(rel) : null;
+        if (local !== null) return JSON.parse(local);
+        const r = await fetchJsonDiag(`${base}/data/${rel}`, fetchFn, httpOpts);
+        if (!r.ok) throw new McpDataError(rel, r.detail);
+        return r.value;
+      };
       const settled = Promise.all(order.map((rel) => readOne(rel).then((v) => ({ ok: true, v }), (e) => ({ ok: false, e }))));
       p = settled.then((res) => {
         const byRel = new Map(order.map((rel, i) => [rel, res[i]]));
         return assembleData(
           async (rel) => {
             const s = byRel.get(rel);
+            if (!s) return readExtra(rel);
             if (!s.ok) throw s.e;
             return s.v;
           },
@@ -7902,7 +7910,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "bbc2529bb084" : "dev";
+var MCP_BUNDLE_VERSION = true ? "3ee23fc7c6ba" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

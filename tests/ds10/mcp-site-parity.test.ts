@@ -8,7 +8,9 @@ import { readLocalData } from '../../scripts/mcp/appCount';
 import { loadListupData } from '../../scripts/listup/loadData';
 import { countMatching, fieldsToEntries, getComplex, getComplexWithFacts, type FieldsInput } from '../../src/mcp/tools';
 import { listupDataOf, siteFactsOf, siteListup, siteViewOf } from '../../src/mcp/siteView';
-import type { McpData } from '../../src/mcp/data';
+import fs from 'node:fs';
+import path from 'node:path';
+import { makeDataLoader, type McpData } from '../../src/mcp/data';
 import { toFitColor } from '../../src/engine/listup/color';
 import { listupRun } from '../../src/engine/listup/run';
 import { matchOf } from '../../src/app/v2/list/listV2Model';
@@ -90,4 +92,17 @@ describe('DS10 S4 사이트 ↔ MCP 한 원천', async () => {
   it('사실 파일이 없으면 빈 목록', () => {
     expect(siteFactsOf(null)).toEqual([]);
   });
+
+  it('운영 읽기(makeDataLoader)로도 단지별 사실 파일을 읽는다(목록 밖 파일)', async () => {
+    const readLocal = (rel: string) => {
+      const p = path.join(ROOT, 'public/data', rel);
+      return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
+    };
+    const loader = makeDataLoader({ readLocal, fetchFn: (() => Promise.reject(new Error('네트워크 없음'))) as typeof fetch });
+    const d = await loader.load('http://localhost');
+    const out = await getComplexWithFacts('kapt:A13583507', d as McpData, {});
+    expect('found' in out ? [] : out.site_facts ?? []).not.toHaveLength(0);
+    // 진단 줄은 목록 파일만
+    expect(loader.diag()!.rows.every((r) => !r.file.startsWith('gangnam/complex-facts/'))).toBe(true);
+  }, 60_000);
 });
