@@ -8,7 +8,7 @@ import { parseAiAnswer } from '../../src/domain/aiAnswer';
 import { parseProfileBlock } from '../../src/domain/intakeImport';
 import { applyInference } from '../../src/domain/intakeInfer';
 import { INTAKE_PRESETS } from '../../src/dev/presets';
-import { confirmedProfile, mergeIntakeView, sharedFieldsFrom } from '../../src/domain/intakeProfile';
+import { confirmedProfile, copyLegacySharedOnce, sharedFieldsFrom } from '../../src/domain/intakeProfile';
 import { deriveMaxPriceBand } from '../../src/lib/intakeMaxPrice';
 import type { Rule } from '../../src/data/types';
 
@@ -35,7 +35,7 @@ describe('A02 네트워크 0', () => {
       const prof = applyInference(p.profile(), '2026-12-01T00:00:00.000Z');
       const v = Object.fromEntries(Object.entries(prof.fields).map(([k, f]) => [k, f!.value]));
       deriveMaxPriceBand(v, p.sections(), { rules: rules.rules, asOf: '2026-11-30', rates: null, products: [] });
-      confirmedProfile(mergeIntakeView(prof, sharedFieldsFrom({})));
+      confirmedProfile(copyLegacySharedOnce(prof, sharedFieldsFrom({}), '2026-12-01T00:00:00.000Z')!.fields);
     }
     parseProfileBlock('```propedia-profile\nuse: live\ncash_eok: 4-5\n```');
     parseAiAnswer('```propedia-profile\nuse: live\n```');

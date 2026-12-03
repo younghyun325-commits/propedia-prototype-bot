@@ -13,8 +13,8 @@ import {
   bandLabel,
   confirmIntakeField,
   confirmedProfile,
+  copyLegacySharedOnce,
   emptyIntake,
-  mergeIntakeView,
   moveInFromChoice,
   parseMoneyText,
   purposeFromIntake,
@@ -163,8 +163,8 @@ describe('A02 F 이력·저장 형식', () => {
   });
 });
 
-describe('A02 `/pro`에서 바꾼 같은 칸', () => {
-  it('지금 조건 프로필 값(내가 고름)이 더 새로우면 그 값 · 확인됨, 기본값은 보이지 않음', () => {
+describe('DS8 H-78(b) 옛 조건 프로필 같은 칸은 한 번만 옮김', () => {
+  it('옛 칸 값을 읽는 규칙(내가 고름은 확인됨, 기본값은 없음)은 그대로이고, 새 칸이 있으면 새 칸이 이긴다', () => {
     const cond = {
       'listing.use': { value: 'jeonse', source: 'user' as const, updatedAt: '2026-12-02T00:00:00.000Z' },
       'listing.assetTypes': { value: ['apartment'], source: 'default' as const, updatedAt: AT },
@@ -178,16 +178,38 @@ describe('A02 `/pro`에서 바꾼 같은 칸', () => {
     expect(shared.area_m2).toMatchObject({ value: { min: 49.5, max: 115.5 }, confirmed: false });
     expect(shared.must!.value).toEqual(['station_near']);
     const mine = setIntakeField(emptyIntake(AT), 'use', 'live', 'user', { at: AT });
-    expect(mergeIntakeView(mine, shared).use!.value).toBe('rent');
+    const out = copyLegacySharedOnce(mine, shared, AT)!;
+    expect(out.fields.use!.value).toBe('live');
+    expect(out.fields.area_m2!.value).toEqual({ min: 49.5, max: 115.5 });
+    expect(out.fields.must!.value).toEqual(['station_near']);
   });
-  it('DS5-0 H-78 (a): `/pro` 평형대 칩(regions.band)만 바꾸면 새 흐름 평수는 그대로', () => {
-    const mine = setIntakeField(emptyIntake(AT), 'area_m2', { min: 82.5, max: 115.5 }, 'user', { at: AT });
-    const later = '2026-12-03T00:00:00.000Z';
-    const onlyBand = { 'regions.band': { value: '20', source: 'user' as const, updatedAt: later } };
+  it('옛 칸만 있으면 옮긴다', () => {
+    const shared = sharedFieldsFrom({ 'listing.use': { value: 'jeonse', source: 'user' as const, updatedAt: AT } });
+    const out = copyLegacySharedOnce(null, shared, AT)!;
+    expect(out.fields.use).toMatchObject({ value: 'rent', source: 'user', confirmed: true });
+  });
+  it('새 칸이 모두 있으면 바뀌지 않는다(같은 객체)', () => {
+    let mine = emptyIntake(AT);
+    mine = setIntakeField(mine, 'use', 'live', 'user', { at: AT });
+    mine = setIntakeField(mine, 'property_types', ['apartment'], 'user', { at: AT });
+    mine = setIntakeField(mine, 'area_m2', { min: 82.5, max: 115.5 }, 'user', { at: AT });
+    mine = setIntakeField(mine, 'must', [], 'user', { at: AT });
+    const shared = sharedFieldsFrom({ 'listing.use': { value: 'jeonse', source: 'user' as const, updatedAt: AT } });
+    expect(copyLegacySharedOnce(mine, shared, AT)).toBe(mine);
+  });
+  it('둘 다 없으면 비어 있다', () => {
+    expect(copyLegacySharedOnce(null, sharedFieldsFrom({}), AT)).toBeNull();
+  });
+  it('옮긴 뒤 다시 불러도 그대로(한 번)', () => {
+    const shared = sharedFieldsFrom({ 'listing.use': { value: 'jeonse', source: 'user' as const, updatedAt: AT } });
+    const once = copyLegacySharedOnce(emptyIntake(AT), shared, AT)!;
+    const later = sharedFieldsFrom({ 'listing.use': { value: 'live', source: 'user' as const, updatedAt: '2026-12-09T00:00:00.000Z' } });
+    expect(copyLegacySharedOnce(once, later, AT)!.fields.use!.value).toBe('rent');
+  });
+  it('DS5-0 H-78 (a): `/pro` 평형대 칩(regions.band)만으로는 평수를 만들지 않음', () => {
+    const onlyBand = { 'regions.band': { value: '20', source: 'user' as const, updatedAt: AT } };
     expect(sharedFieldsFrom(onlyBand).area_m2).toBeUndefined();
-    expect(mergeIntakeView(mine, sharedFieldsFrom(onlyBand)).area_m2!.value).toEqual({ min: 82.5, max: 115.5 });
-    // regions.bands(새 칸과 같은 뜻)를 바꾼 것은 지금처럼 보인다
-    const withBands = { ...onlyBand, 'regions.bands': { value: ['40'], source: 'user' as const, updatedAt: later } };
+    const withBands = { ...onlyBand, 'regions.bands': { value: ['40'], source: 'user' as const, updatedAt: AT } };
     expect(sharedFieldsFrom(withBands).area_m2).toBeDefined();
   });
 });

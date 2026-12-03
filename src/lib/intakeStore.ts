@@ -1,35 +1,31 @@
 /**
  * A02-2 새 흐름(질문 7개·가져오기·조건 프로필 화면) ↔ store 다리. 화면 묶음에서만 쓴다(첫 화면 묶음 밖).
- *  - 보이는 프로필 = store `profile`(새 칸) + 지금 조건 프로필의 같은 칸 4개(`/pro`에서 바꾼 값, domain/intakeProfile mergeIntakeView).
+ *  - DS8 H-78(b)(D523): 보이는 프로필 = store `profile`(새 칸)**만**. 옛 `/pro` 조건 프로필의 같은 칸 4개는 새 칸이 비어 있을 때만 한 번 옮긴다
+ *    (domain/intakeProfile copyLegacySharedOnce — 화면이 처음 그려진 뒤 저장, 그 전 읽기는 같은 결과를 계산만). 새 칸 값을 `/pro`에 쓰는 다리는 지웠다.
  *  - 쓰기(`saveIntake`) = 바꾼 뒤 추론(domain/intakeInfer)을 돌리고 저장(이전 프로필은 profileHistory로).
- *  - 같은 칸 중 **확인된 값**(내가 고름·[맞아요])만 `/pro` 조건 프로필에 '내가 고름'으로 쓴다(via 'intake'). 확인 안 된 값(AI 기억·추론)은 `/pro`에 쓰지 않는다.
  *  - 질문 1·4 답이 있으면 목적(P53 purpose)을 계산해 저장한다(목적은 판정을 바꾸지 않음 — D171).
- *  - 돈 구간은 `/pro`(설정 계산 화면의 숫자 칸)로 옮기지 않는다(원값을 만들지 않음 — D276).
+ *  - 돈 구간은 원값을 만들지 않는다(D276).
  * 네트워크 요청 없음(store·localStorage만).
  */
-import { useMemo } from 'react';
+import { useEffect } from 'react';
 import { useAnalysisStore } from '../store/analysis';
-import { applyConditionChanges, ensureProfile, useConditionProfile } from './conditionProfileStore';
+import { ensureProfile } from './conditionProfileStore';
 import { setPurposeWithPreselect } from './purposeStore';
 import { applyInference } from '../domain/intakeInfer';
 import { PREFERENCES } from '../config/preferences';
 import {
-  LISTING_USE_OF,
   SHARED_KEYS,
   areaOfBands,
-  bandsOfArea,
   setIntakeField,
   confirmIntakeField,
+  copyLegacySharedOnce,
   emptyIntake,
-  mergeIntakeView,
   purposeFromIntake,
-  sameSharedValue,
   sharedFieldsFrom,
   type IntakeFields,
   type IntakeKey,
   type IntakeProfile,
 } from '../domain/intakeProfile';
-import type { Change } from '../engine/conditions/types';
 import type { AiAnswerResult } from '../domain/aiAnswer';
 
 export const nowIso = (): string => new Date().toISOString();
@@ -37,57 +33,42 @@ export const nowIso = (): string => new Date().toISOString();
 /** 꼭 필요한 조건으로 고를 수 있는 기존 조건 칩(판정할 수 있는 것만) */
 export const MUST_CHOICES = PREFERENCES.filter((p) => p.judgeable).map((p) => ({ id: p.id, label: p.label }));
 
-/** 화면용: 보이는 프로필 칸(새 칸 + `/pro` 같은 칸) */
+/** 옛 조건 프로필 같은 칸을 옮긴 결과(새 칸이 모두 차 있으면 옛 칸을 읽지도 않음 — 같은 객체) */
+function withLegacy(profile: IntakeProfile | null): IntakeProfile | null {
+  if (profile && SHARED_KEYS.every((k) => profile.fields[k])) return profile;
+  return copyLegacySharedOnce(profile, sharedFieldsFrom(ensureProfile().fields), nowIso());
+}
+
+/** 옛 칸 옮기기를 저장한다(한 번 — 옮긴 뒤에는 새 칸이 차 있어 다시 바뀌지 않음) */
+export function ensureLegacyCopied(): void {
+  const st = useAnalysisStore.getState();
+  const next = withLegacy(st.profile);
+  if (next && next !== st.profile) useAnalysisStore.setState({ profile: next });
+}
+
+/** 화면용: 보이는 프로필 칸(새 칸만 — 처음 그린 뒤 옛 칸을 한 번 옮김) */
 export function useIntakeView(): { fields: IntakeFields; profile: IntakeProfile | null } {
   const profile = useAnalysisStore((s) => s.profile);
-  const cond = useConditionProfile();
-  const fields = useMemo(() => mergeIntakeView(profile, sharedFieldsFrom(cond.fields)), [profile, cond]);
-  return { fields, profile };
+  useEffect(() => ensureLegacyCopied(), []);
+  return { fields: profile?.fields ?? {}, profile };
 }
 
-/** 지금 보이는 프로필 칸(이벤트 처리용) */
+/** 지금 보이는 프로필 칸(이벤트 처리용 — 옛 칸을 아직 옮기기 전이어도 옮긴 결과와 같은 값, 저장은 하지 않음) */
 export function currentIntakeView(): IntakeFields {
-  return mergeIntakeView(useAnalysisStore.getState().profile, sharedFieldsFrom(ensureProfile().fields));
-}
-
-/** 같은 칸의 확인된 값을 `/pro` 조건 변경으로(이미 같은 값이면 없음) */
-export function sharedChanges(view: IntakeFields): Change[] {
-  const shared = sharedFieldsFrom(ensureProfile().fields);
-  const out: Change[] = [];
-  const basis = '새 집찾기 조건에서 정함';
-  for (const k of SHARED_KEYS) {
-    const f = view[k];
-    if (!f || !f.confirmed) continue;
-    const s = shared[k];
-    if (s && s.source === 'user' && sameSharedValue(k, f.value, s.value)) continue;
-    if (k === 'use') out.push({ key: 'listing.use', value: LISTING_USE_OF[f.value as 'live'], source: 'user', basis });
-    if (k === 'property_types') out.push({ key: 'listing.assetTypes', value: f.value, source: 'user', basis });
-    if (k === 'area_m2') {
-      const bands = bandsOfArea(f.value as never);
-      if (bands.length) out.push({ key: 'regions.band', value: bands, source: 'user', basis });
-    }
-    if (k === 'must') {
-      const want = new Set(f.value as string[]);
-      const had = new Set((s?.value as string[] | undefined) ?? []);
-      for (const id of new Set([...want, ...had])) out.push({ key: `pref.${id}`, value: { selected: want.has(id), level: 'must' }, source: 'user', basis });
-    }
-  }
-  return out;
+  return withLegacy(useAnalysisStore.getState().profile)?.fields ?? {};
 }
 
 /**
- * 프로필 바꾸기: mut(지금 store 프로필) → 추론 → 저장 → 확인된 같은 칸을 `/pro`에 → 목적.
- * 같은 칸(use·property_types·area_m2·must)도 새 흐름 저장값에 둔다(이 화면에서 고른 자세한 값 — 나중 입주·㎡ 범위).
+ * 프로필 바꾸기: (옛 칸 한 번 옮기기) → mut(지금 store 프로필) → 추론 → 저장 → 목적.
  */
 export function saveIntake(mut: (p: IntakeProfile) => IntakeProfile, opts: { purpose?: boolean } = {}): IntakeProfile {
   const at = nowIso();
+  ensureLegacyCopied();
   const st = useAnalysisStore.getState();
   const base = st.profile ?? emptyIntake(at);
   const next = applyInference(mut(base), at);
   if (next !== st.profile) st.setIntakeProfile(next);
   const view = currentIntakeView();
-  const changes = sharedChanges(view);
-  if (changes.length) applyConditionChanges(changes, 'intake');
   if (opts.purpose !== false) {
     const use = view.use?.value;
     const homes = view.homes?.value;
@@ -99,17 +80,11 @@ export function saveIntake(mut: (p: IntakeProfile) => IntakeProfile, opts: { pur
   return useAnalysisStore.getState().profile ?? next;
 }
 
-/**
- * [맞아요]·[확인]: 새 흐름 칸이면 확인됨으로. 화면에 `/pro` 같은 칸 값만 보이면(새 흐름 저장값 없음) 그 값을 새 흐름에 내가 고름으로 넣는다.
- */
+/** [맞아요]·[확인]: 새 칸을 확인됨으로(옛 칸은 saveIntake가 먼저 한 번 옮긴다) */
 export function confirmIntake(keys: readonly IntakeKey[]): void {
-  const view = currentIntakeView();
   saveIntake((p) => {
     let out = p;
-    for (const k of keys) {
-      if (out.fields[k]) out = confirmIntakeField(out, k, nowIso());
-      else if (view[k]) out = { ...out, fields: { ...out.fields, [k]: { ...view[k]!, confirmed: true, at: nowIso() } }, updatedAt: nowIso() };
-    }
+    for (const k of keys) if (out.fields[k]) out = confirmIntakeField(out, k, nowIso());
     return out;
   });
 }
@@ -166,7 +141,5 @@ export function revertIntakeTo(index: number): boolean {
   const target = st.profileHistory[index];
   if (!target) return false;
   st.setIntakeProfile({ ...target, updatedAt: nowIso() });
-  const changes = sharedChanges(currentIntakeView());
-  if (changes.length) applyConditionChanges(changes, 'intake');
   return true;
 }

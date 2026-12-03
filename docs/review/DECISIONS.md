@@ -4287,3 +4287,11 @@ count_matching 강남구·역삼동은 앱과 같음(mcp:smoke). MCP bundleVersi
 
 **내용**: domain/conditionLink.ts `LINK_PATH = '/import'`. `/pro`를 지워 링크가 넘기기 표를 한 번 더 거칠 까닭이 없어 가져오기 화면을 바로 연다(링크는 붙여 넣기 칸에 미리 들어가고 적용은 사람이 누를 때 — 바로 적용하지 않음). 옛 링크(`/pro#c=…`·`/#c=…`)도 넘기기 표가 `/import#c=…`로.
 **되돌리는 법**: LINK_PATH 값.
+
+## D523 H-78(b) 새 흐름은 새 조건 칸만 읽음 · 옛 칸은 한 번만 옮김 (DS8 C, 위임 결정, 2026-12-03)
+
+**내용**: `mergeIntakeView`·`sameSharedValue`(domain/intakeProfile)와 `sharedChanges`(lib/intakeStore — 새 칸의 확인된 값을 옛 조건 프로필에 '내가 고름'으로 쓰던 다리)를 지웠다. 새 화면(`/profile`·`/list`·`/check/new`·찜)은 store `profile`만 읽는다.
+옛 조건 프로필의 같은 칸 4개(활용·집 종류·평수·꼭 필요한 조건)는 `copyLegacySharedOnce`가 **새 칸이 비어 있는 칸만** 옮긴다 — 화면을 처음 그린 뒤(useIntakeView의 effect)와 저장 직전(saveIntake) 한 번, 그 전 읽기(`currentIntakeView`)는 같은 결과를 계산만.
+옮긴 뒤에는 새 칸이 차 있어 옛 칸이 바뀌어도 따라가지 않는다. 새 저장 칸 없음 — **저장 v19·키 그대로**(tests/ds8/h78b-store). 목적 미리 고르기(purposeStore)는 그대로(판정 쪽 자료라 지우지 않음).
+기록: DECISIONS 덧붙이기를 셸 `>>`로 시도했다가 훅이 막아 편집 도구로 씀(파일 변화 없음).
+**되돌리는 법**: 커밋 ⑤를 되돌림(옛 합치기 코드가 돌아옴, 저장 형식은 같아 자료 변환 없음).

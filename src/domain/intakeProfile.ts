@@ -246,28 +246,17 @@ export function sharedFieldsFrom(cond: Readonly<Record<string, CondFieldLike | u
 }
 
 /**
- * 화면에 보일 프로필: 새 흐름 값 + 같은 칸은 지금 조건 프로필 값이 더 새롭거나(사용자가 `/pro`에서 바꿈) 새 흐름에 없을 때 그 값.
+ * DS8 H-78(b)(D523): 화면은 새 칸(store `profile`)만 읽는다. 옛 `/pro` 조건 프로필의 같은 칸 4개는 **새 칸이 비어 있을 때만 한 번** 새 칸으로 옮긴다
+ * (출처·확인 여부·시각 그대로). 새 칸에 값이 있으면 아무것도 바꾸지 않는다(같은 객체를 돌려줌). 새 저장 칸·저장 버전은 바꾸지 않는다(v19).
+ * 옮긴 뒤에는 새 칸이 차 있어 다시 불러도 같은 결과(여러 번 불러도 한 번 옮긴 것과 같음).
  */
-export function mergeIntakeView(intake: IntakeProfile | null, shared: IntakeFields): IntakeFields {
-  const out: IntakeFields = { ...(intake?.fields ?? {}) };
+export function copyLegacySharedOnce(intake: IntakeProfile | null, shared: IntakeFields, at: string): IntakeProfile | null {
+  const add: IntakeFields = {};
   for (const k of SHARED_KEYS) {
     const s = shared[k];
-    const mine = out[k];
-    if (!s) continue;
-    // A02-2 새 흐름이 `/pro`에 같은 값을 써 둔 경우(나중 입주 ↔ 전세, 59㎡ ↔ 20평대 이상)는 새 흐름 값이 더 자세하다 — 그대로 둔다
-    if (mine && sameSharedValue(k, mine.value, s.value)) {
-      if (!mine.confirmed && s.confirmed) (out as Record<string, IntakeField>)[k] = { ...mine, confirmed: true } as IntakeField;
-      continue;
-    }
-    if (!mine || (s.at > mine.at && canOverwrite(mine.source, s.source))) (out as Record<string, IntakeField>)[k] = s as IntakeField;
+    if (s && !intake?.fields[k]) (add as Record<string, IntakeField>)[k] = s as IntakeField;
   }
-  return out;
-}
-
-const sortedJson = (v: unknown) => JSON.stringify(Array.isArray(v) ? [...v].sort() : v);
-/** 새 흐름 값과 `/pro` 값이 `/pro` 칸으로는 같은가(`/pro`에 쓸 때 같은 값이 되는가) */
-export function sameSharedValue(k: IntakeKey, mine: unknown, shared: unknown): boolean {
-  if (k === 'use') return LISTING_USE_OF[mine as IntakeUse] === LISTING_USE_OF[shared as IntakeUse];
-  if (k === 'area_m2') return sortedJson(bandsOfArea(mine as AreaRange)) === sortedJson(bandsOfArea(shared as AreaRange));
-  return sortedJson(mine) === sortedJson(shared);
+  if (!Object.keys(add).length) return intake;
+  const base = intake ?? emptyIntake(at);
+  return { ...base, fields: { ...base.fields, ...add }, updatedAt: at };
 }
