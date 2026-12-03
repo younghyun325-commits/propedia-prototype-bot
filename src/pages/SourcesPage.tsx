@@ -13,8 +13,8 @@ export default function SourcesPage() {
   return (
     <div className="min-h-screen bg-surface font-sans text-ink">
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-8">
-        <Link to="/analyze/conditions" className="text-sm text-primary-ink underline">
-          분석 화면으로 돌아가기
+        <Link to="/" className="text-sm text-primary-ink underline">
+          처음으로
         </Link>
         <h1 className="mt-4 text-title">{SOURCES_TITLE}</h1>
         <p className="mt-2 text-sm font-semibold text-ink" data-testid="sources-disclaimer">

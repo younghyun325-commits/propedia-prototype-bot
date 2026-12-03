@@ -242,7 +242,8 @@ export function checkPagesDir(dir: string): DistHit[] {
  * A01 F-5: 첫 화면이 `/`(새 시작 화면)로 바뀌어 상한을 A01 직전 첫 화면 크기 113.66KB로 낮췄다(P18 200KB → A01 113.66KB). 넘지 않게 유지한다.
  */
 // A13(D374): 지시 상한 102.8KB로 낮춤(A13 시작 101.9KB)
-export const FIRST_SCREEN_JS_BUDGET_KB = 102.8;
+// DS8(D524): `/pro`·옛 화면을 지워 82.4KB → 상한 = 새 크기 + 10%(올림) 90.7KB
+export const FIRST_SCREEN_JS_BUDGET_KB = 90.7;
 
 /** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태). A07-2: 단지 상세도(DS8: 옛 상세 폴더는 지움 — 새 상세는 src/app/v2/list) */
 export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/', 'src/app/v2/list/ListDetail'];
@@ -352,8 +353,8 @@ export function proLinkHits(dist: string, chunks: readonly { file: string; modul
   return { checked, hits };
 }
 
-/** DS5-5 C(D507) 새 상세 아래쪽 구역 덩어리 상한(KB) — 첫 측정 9.4KB + 15%(올림) */
-export const DETAIL_LOWER_KB = 11;
+/** DS5-5 C(D507) 새 상세 아래쪽 구역 덩어리 상한(KB) — 첫 측정 9.4KB + 15%(올림). DS8(D524): 8.6KB + 10% = 9.5 */
+export const DETAIL_LOWER_KB = 9.5;
 
 /**
  * A07-0 A-4(D310 결정): 화면마다 세 값 — 자기 몫 · 전체(늦게 불러오는 묶음 제외) · **늦게 불러오는 것까지 합친 크기**.
@@ -361,7 +362,8 @@ export const DETAIL_LOWER_KB = 11;
  */
 export const SCREEN_BUDGETS = {
   // A08-4 운영 콘솔(통화 결과 입력 부품 포함). DS8: 옛 화면(`/list`·`/complex`·`/check/new`·`/report`·로그인·내 계정·결제)을 지워 이 줄만 남음 — 새 화면은 V2_EXTRA_BUDGETS
-  ops: { page: 'src/features/auth/OpsPage.tsx', own: 20, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // DS8(D524): 상한 = 새 크기 + 10%(최소 1KB, 0.1KB 올림) — 13.0 · 43.2 · 43.2KB
+  ops: { page: 'src/features/auth/OpsPage.tsx', own: 14.3, total: 47.6, withLazy: 47.6 as number | null, lazy: ['src/lib/supabase/client.ts'] },
 } as const;
 
 export interface ScreenSize {
@@ -453,26 +455,27 @@ export function extraOver(dir: string, chunks: ChunkInfo[], base: string | reado
 /** 새 셸 묶음(새 디자인 화면이면 늘 받음) */
 const V2P = 'src/app/v2/V2Pages.tsx';
 /** DS6(D426) 새 디자인 덩어리 상한(KB) — 첫 측정 + 여유, 상한을 올려서 통과시키지 않는다 */
+// DS8(D524): 모든 kb = DS8 측정값 + 10%(최소 1KB, 0.1KB 올림). 전 상한·측정값은 docs/review/DS8_REPORT.md 크기 표
 export const V2_EXTRA_BUDGETS = [
   // `/list` 새 화면 전체(MapLibre 지연 묶음 제외 — ListMap은 정적 import가 아님) — 기존 `/list` 상한 60KB 그대로
-  { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 60, ownOnly: true },
+  { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 21.1, ownOnly: true },
   // 상세 + 담기 시트(열 때만 받음)
   // DS5-5 C(D507): 머리·가격·비교·고정 바만 남기고 아래쪽 구역을 따로 덩어리로 — 13.9 → 9.3KB, 상한 15 → 11(내림)
-  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 11, ownOnly: false },
+  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 9.7, ownOnly: false },
   // DS5-5 C(D507) 상세 아래쪽 구역(상세가 열리는 순간 미리 받음) — 첫 측정 + 여유
   { name: "'/list' 상세 아래쪽 구역 덩어리(미리 받음)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/DetailLower.tsx'], kb: DETAIL_LOWER_KB, ownOnly: false },
   // DS5-5 A(D503) 근처 중개사무소 펼친 내용(펼칠 때만) — 첫 측정 3.3KB + 15%(올림)
-  { name: "'/list' 상세 근처 중개사무소 펼침 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/BrokersBody.tsx'], kb: 4, ownOnly: false },
+  { name: "'/list' 상세 근처 중개사무소 펼침 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/BrokersBody.tsx'], kb: 2.8, ownOnly: false },
   // DS5-2(D474) 상세에서 펼칠 때 받는 가격 흐름 그래프·전세·월세·평수별 정보(상세·아래쪽 구역이 이미 받은 것 제외)
-  { name: "'/list' 상세 펼침 묶음(가격 흐름 그래프·전세·월세·평수)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/PriceFlowBody.tsx', 'src/app/v2/list/DetailMoreBody.tsx'], kb: 12, ownOnly: false },
+  { name: "'/list' 상세 펼침 묶음(가격 흐름 그래프·전세·월세·평수)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/PriceFlowBody.tsx', 'src/app/v2/list/DetailMoreBody.tsx'], kb: 4.6, ownOnly: false },
   // `/watch` 화면만의 몫(리스트와 같이 쓰는 엔진·자료 묶음 제외)
-  { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 8, ownOnly: false },
+  { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 3.8, ownOnly: false },
   // DS7(D438) 기준 = 새 셸 묶음(V2Pages — 새 화면이면 늘 받음) + 그 앞에 지나오는 화면. 첫 측정 9.9 · 19.0 · 4.9 · 10.7 · 3.6KB
-  { name: "'/check/new' 요청 만들기(첫 그림 — 셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/CheckNewV2.tsx'], kb: 15, ownOnly: false },
-  { name: "'/check/new' 요청 엔진 지연 묶음(대본·사무소 자료 — 그린 뒤 받음)", base: [V2P, 'src/app/v2/list/ListV2.tsx', 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/reqEngine.ts'], kb: 25, ownOnly: false },
-  { name: "'/pay/*' 결제 화면(요청 화면과 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/PayV2.tsx'], kb: 8, ownOnly: false },
-  { name: "'/me' + 요청 상세(셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/MeV2.tsx', 'src/app/v2/req/RequestV2.tsx'], kb: 12, ownOnly: false },
-  { name: "'/report/:id' 보고서(요청 상세와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/RequestV2.tsx'], lazy: ['src/app/v2/req/ReportV2.tsx'], kb: 10, ownOnly: false },
+  { name: "'/check/new' 요청 만들기(첫 그림 — 셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/CheckNewV2.tsx'], kb: 10.9, ownOnly: false },
+  { name: "'/check/new' 요청 엔진 지연 묶음(대본·사무소 자료 — 그린 뒤 받음)", base: [V2P, 'src/app/v2/list/ListV2.tsx', 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/reqEngine.ts'], kb: 14.2, ownOnly: false },
+  { name: "'/pay/*' 결제 화면(요청 화면과 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/CheckNewV2.tsx'], lazy: ['src/app/v2/req/PayV2.tsx'], kb: 5.3, ownOnly: false },
+  { name: "'/me' + 요청 상세(셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/MeV2.tsx', 'src/app/v2/req/RequestV2.tsx'], kb: 11.8, ownOnly: false },
+  { name: "'/report/:id' 보고서(요청 상세와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/RequestV2.tsx'], lazy: ['src/app/v2/req/ReportV2.tsx'], kb: 4.5, ownOnly: false },
 ] as const;
 
 /** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */

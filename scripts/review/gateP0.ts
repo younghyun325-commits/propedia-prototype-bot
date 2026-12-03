@@ -9,6 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { baseFromArgs, localServerVersion, runDeployChecks, type FetchLike } from '../check-deploy';
+import { FIRST_SCREEN_JS_BUDGET_KB } from '../check-dist';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const GATE_FILE = path.join(ROOT, 'docs', 'pivot', 'GATE_A13.md');
@@ -112,8 +113,8 @@ async function main(): Promise<number> {
   if (fs.existsSync(path.join(ROOT, 'dist'))) {
     const cd = run('npx', ['tsx', 'scripts/check-dist.ts', '--strict']);
     const kb = /첫 화면 JS\([^)]*\): gzip ([\d.]+)KB/.exec(cd.out)?.[1];
-    add(10, '크기 상한(첫 화면 102.8KB·화면별)', cd.code === 0 ? 'pass' : 'fail', 'npm run build → check:dist --strict', kb ? `첫 화면 ${kb}KB` : '');
-  } else add(10, '크기 상한(첫 화면 102.8KB·화면별)', 'wait', 'npm run build → check:dist --strict', 'dist 없음(npm run build 먼저)');
+    add(10, `크기 상한(첫 화면 ${FIRST_SCREEN_JS_BUDGET_KB}KB·화면별)`, cd.code === 0 ? 'pass' : 'fail', 'npm run build → check:dist --strict', kb ? `첫 화면 ${kb}KB` : '');
+  } else add(10, `크기 상한(첫 화면 ${FIRST_SCREEN_JS_BUDGET_KB}KB·화면별)`, 'wait', 'npm run build → check:dist --strict', 'dist 없음(npm run build 먼저)');
   // 11
   add(11, '공시가격 공개 규칙(H-67)', vitest(['tests/a13/p1-pubprice-publish.test.ts']).code === 0 ? 'pass' : 'fail', 'vitest tests/a13/p1-pubprice-publish');
   // 12

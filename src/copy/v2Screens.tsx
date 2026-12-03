@@ -25,6 +25,8 @@ import { RequestV2View } from '../app/v2/req/RequestV2';
 import { ReportV2View } from '../app/v2/req/ReportV2';
 import { ME_FIXTURE, REPORT_FIXTURE, REQ_FIXTURE, REQ_ITEMS } from '../app/v2/req/reqFixture';
 import { plainCheck } from './plainCheck';
+import ReportListPage from '../app/report/ReportListPage';
+import AppNotFound from '../app/shell/AppNotFound';
 
 /** DS4 리스트 화면(가상 자료 — 지도 없이 목록·카드만) */
 const listView = (vp: Viewport, o: Partial<ListV2ViewProps> = {}) => (
@@ -109,4 +111,7 @@ export const V2_SCREENS: readonly V2Screen[] = [
     render: () => <div data-ui="v2"><RequestV2View id="rv-req" status={status} created_at="2026-12-02T05:00:00.000Z" asked={['listing_exists', 'asking_price']} items={REQ_ITEMS(status)} /></div>,
   })),
   { id: 'report', route: '/report/', render: () => <div data-ui="v2"><ReportV2View request={REPORT_FIXTURE} /></div> },
+  // DS8 E: 셸 안 남은 자리 화면(확인 결과 목록 자리 · 없는 주소)도 글 검사에 넣는다
+  { id: 'report-list', route: '/report', render: () => <div data-ui="v2"><ReportListPage /></div> },
+  { id: 'not-found', route: '*', render: () => <div data-ui="v2"><AppNotFound /></div> },
 ];
