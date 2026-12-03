@@ -36,8 +36,8 @@
 | 18 | 중개사무소 회색 점 | appLayer.brokerDots, InterestFlow | 없음 | 하 · 확인 요청이 대신 연락 | 작음 | – | 됨 | 빼기 |
 | 19 | 생활 인프라: 학교(초·중·고) | infra/layers.ts, panel/InfraRows.tsx | **DS5-1에서 옮김**(지도 학교 점 — 같은 schools.geojson) | 상 · 아이 있는 가족 핵심 | 중간 | `금지어`(걸어서) 주의 | 됨 | 지도 위(레이어) |
 | 20 | 생활 인프라: 지하철역 점 | infra/layers.ts | **DS5-1에서 옮김**(점만 — 원 없음, D458) | 중 · 역 위치 감 | 작음 | – | 됨 | 지도 위(레이어) |
-| 21 | 버스정류장 | infra/layers.ts | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ / 빼기 |
-| 22 | 편의시설(슈퍼·편의점·병원·약국·카페·학원) | infra/useInfra.ts, config/infraColors.ts | 없음 | 하 · 강남구는 대개 있음 | 중간 | – | 됨 | 빼기 후보 |
+| 21 | 버스정류장 | infra/layers.ts | **DS5-3에서 옮김**(교통 박스 가장 가까운 정류장·300m 안 수, 지도 레이어 점 기본 꺼짐·줌 15 이상 — D482~D488, 서울 정류소 자료) — 전: 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ / 빼기 |
+| 22 | 편의시설(슈퍼·편의점·병원·약국·카페·학원) | infra/useInfra.ts, config/infraColors.ts | **DS5-3 일부**(상세 "생활" 박스 — 대형마트·병원 1km 안 수·종합병원·공원, 지도 점 대형마트·병원·공원, 인허가·표준데이터, D482~D488. 편의점·약국·카페는 옮기지 않음) — 전: 없음 | 하 · 강남구는 대개 있음 | 중간 | – | 됨 | 빼기 후보 |
 | 23 | 버스 노선 선(직선 이음) | infra/routeLine.ts, infra/RouteChip.tsx | 없음 | 하 · 실제 도로와 다름 | 중간 | – | 됨(스냅샷) | 빼기 |
 | 24 | 반경 보기 패널 | infra/RadiusPanel.tsx, infra/radius.ts | 없음(꺼진 기능) | 하 | – | `금지어` 위험 | 됨 | 빼기 |
 | 25 | 초등학교 통학구역 외곽선 | school-zones.geojson, LayersTab | 없음 | 중 · 배정 학교 참고 | 중간 | 단정 금지("교육지원청 확인") | 됨 | 상세 구역(고른 단지만) |
@@ -132,8 +132,8 @@
 | 89 | 평면도 버튼 | AreaInfoBody, complex-floorplans.json | 없음 | 중 · 집 구조 | 작음 | 권리(링크만) | 자료 없음(기록 0건) | 자세히 ⌄ |
 | 90 | 공시지가 추이(원/㎡ 선 그래프) | components/landPrice/LandPriceSection.tsx | 없음 | 하 · 초보에게 땅값은 멀다 | 작음 | MCP 숫자 금지 | 됨 | 빼기 후보 |
 | 91 | 공시가격(평형대 중앙값) | src/app/complex/sections/PriceSection.tsx | 없음 — ListDetail 주석 "새 가격 값 없음 — H-67" | 중 · 세금 감 | 작음 | `H-67`(5호 미만 숨김·MCP 금지) | 됨(701곳) | 자세히 ⌄ |
-| 92 | 가까운 역(첫 역·둘째 역·직선거리) | components/transit/TransitSection.tsx | **DS5-1에서 옮김**(교통 박스 "지하철 ○○역 n m (n호선)" — 둘째 역 직선거리는 아직, 걷는 시간은 새 화면에 옮기지 않음 — DS5-2 D465) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
-| 93 | 2km 안 역 n곳·노선 | A07 InfoSections, stations-near.json | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
+| 92 | 가까운 역(첫 역·둘째 역·직선거리) | components/transit/TransitSection.tsx | **DS5-1에서 옮김 · DS5-3 둘째 역**(교통 박스 "지하철 ○○역 n m (n호선)" + "두 번째 역" — D485, 걷는 시간은 새 화면에 옮기지 않음 — DS5-2 D465) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
+| 93 | 2km 안 역 n곳·노선 | A07 InfoSections, stations-near.json | **DS5-3에서 옮김**(교통 박스 "자세히 ⌄" — 2km 안 역 수 + 최대 6곳 이름·노선·직선거리, D485) — 전: 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
 | 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | **DS5-2에서 옮김**(1년 비교 한 줄 + "가격 흐름 보기 ⌄" SVG 그래프 — 기간 1년·3년·평수 칩·직거래 회색·표 보기, D471~D473) — 전: DS5-1 평수별 최근 거래·최근 3건 | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
 | 95 | 추정 시세 범위(하한·중심·상한, 등급) | pages/analyze/ComplexPricePanel.tsx, engine/estimate.ts | 일부 — 카드·상세 "매매 a~b"(plainList `priceRange`) | 상 | 작음 | **이름 정확성**: 추정 범위인데 '매매'로 보여 실거래가로 읽힐 수 있음 | 됨 | 상세 구역 |
 | 96 | 예산 띠·살 수 있나(내 돈 + 대출) | src/app/complex/sections/AffordSection.tsx, lib/complexAfford.ts | **DS5-2에서 옮김(현금만)**(가격 구역 맨 아래 "살 수 있나" — 현금 구간 아래쪽 vs 최근 실거래, 대출은 셈하지 않고 확인 전 배지, D478·D479) — 전: 비교 줄 "예산 맞아요/아니에요" | 상 | 중간 | `돈`·`확인 전`(대출 규칙) | 됨 | 상세 구역 |
