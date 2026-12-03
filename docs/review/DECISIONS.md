@@ -4264,3 +4264,12 @@ tests/ds5-2/p0.test.ts가 걷는·도보·걸어서·walk_min을 막는다. 사�
 **내용**: 팀 테스트 이벤트(test_events, 허용 18개)를 옛 화면은 시작·리스트·상세·담기 등 13가지 남겼지만 새 화면은 요청·결제·리포트·의견 6가지만 남긴다(DS3~DS7에서 새 화면이 기본이 된 뒤부터 이미 그랬음 — DS8에서 바뀐 것 아님).
 `npm run test:report`의 과제 단계 중 시작·리스트·상세 칸은 비게 된다. 이번에는 코드를 더하지 않고(지시 범위 밖) USER_TODO·보고서에 적었다. 시험(a13d/test-tools)은 새 화면이 부르는 이름이 모두 허용 목록 안인지만 본다.
 **되돌리는 법**: 없음(기록).
+
+## D520 안 쓰는 코드·패키지 정리 — 아무도 부르지 않는 것만, 시험이 보는 엔진은 남김 (DS8 A-3, 위임 결정, 2026-12-03)
+
+**내용**: ② 뒤 다시 센 닿음(앱·MCP·서버·스크립트 입구)에서 아무 파일(시험 포함)도 가져오지 않는 src 파일 10개(옛 화면 자료 로더 7개·resetData·dongCounts·engine/conditions/derive)를 지웠다.
+옛 "쉬운 설명" 부품 묶음(Term·TermText·useGlossaryIndex·glossaryIndexStore·termMatch·termDetails·termRegistry·termCopy)은 쓰지 않는 옛 면책 줄 부품(components/Disclaimer)만 붙잡고 있어 함께 지웠다 — 그 파일의 문장 `DISCLAIMER_TEXT`는 lib/disclaimerCopy로 옮겨 `/sources`가 그대로 쓴다.
+옛 지도 화면이 쓰던 React Query 훅(features/map/api/map.ts·infra/data.ts)을 지우고 형식·순수 함수만 남겼다. 패키지 7개를 뺐다: @tanstack/react-query·d3-scale·d3-shape·lucide-react·react-map-gl·@types/d3-scale·@types/d3-shape(`npm uninstall` — package.json 형식 검사 통과, 새 devDependency 없음).
+**남김**: 화면에서 안 쓰지만 시험·검사가 보는 것(engine/explain·fitCoverage·fundingMix·conditions/relax·share·notice, 용어 사전 자료 glossaryTerms·glossaryDetails, 화면 검사·시험용 fixture) — 규칙을 가진 엔진이라 지우면 그 규칙 시험도 사라져서(보수적).
+pre-commit 훅 안내 글에서 지운 규칙 배지 시험 이름을 뺐다.
+**되돌리는 법**: `npm install <패키지>`, 파일은 `pre-ds8-pro-removal` 태그에서.

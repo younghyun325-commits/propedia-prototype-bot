@@ -5,7 +5,7 @@
  */
 import { Link } from 'react-router-dom';
 import { BANK_LOGO_NOTE, DATA_SOURCE_CARDS, SOURCES_DISCLAIMER, TERMS_PENDING, UNUSED_SOURCES } from '../config/dataSources';
-import { DISCLAIMER_TEXT } from '../components/Disclaimer';
+import { DISCLAIMER_TEXT } from '../lib/disclaimerCopy';
 
 export const SOURCES_TITLE = '자료 출처와 이용 조건';
 

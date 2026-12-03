@@ -35,9 +35,10 @@ describe('P51R 브라우저 그림 주소', () => {
   it('/api/map-config 응답에는 배경 지도 칸만(WMS 키 칸 없음), manifest는 map-config를 받지 않는다', () => {
     expect(Object.keys(mapConfigBody('K'))).toEqual(['basemap']);
     expect(Object.keys(mapConfigBody('K').basemap).sort()).toEqual(['configured', 'key']);
+    // DS8: manifest를 받던 훅(useManifest)은 옛 지도와 함께 지움 — 남은 WMS 판정 함수가 map-config를 읽지 않는지만 본다
     const api = read('src/features/map/api/map.ts');
-    const um = api.slice(api.indexOf('export const useManifest'), api.indexOf('export const useManifest') + 600);
-    expect(um).not.toContain('MAP_CONFIG_URL');
+    const sw = api.slice(api.indexOf('export function applyWmsSwitch'), api.indexOf('export function applyWmsSwitch') + 800);
+    expect(sw).not.toContain('MAP_CONFIG_URL');
   });
   it('주소를 만드는 함수는 사용자 입력을 받지 않는다(레이어·origin만)', () => {
     expect(wmsTileUrl.length).toBe(2);

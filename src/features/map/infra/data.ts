@@ -4,13 +4,8 @@
  * 편의시설이 분류별 파일로 나뉘어 있으면(manifest categories[].file) 켠 분류만 불러온다.
  * 값은 원자료 그대로이며 화면은 다시 계산하지 않는다 (개수 세기만).
  */
-import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
 import type { FeatureCollection, Point } from 'geojson'
-import { snapshotPaths } from './snapshotPath'
-import { getJson, type ManifestLayer } from '../api/map'
-
-const DIR = snapshotPaths.layer('')
+import type { ManifestLayer } from '../api/map'
 
 type Impact = { within_impact: { project_id: number | null; buffer_m: number | null }; impact_buffer_m: number | null }
 type Base = Impact & { id: string; name: string; lon: number; lat: number; as_of: string }
@@ -66,44 +61,7 @@ export type InfraLayer = ManifestLayer & {
   routes?: { file: string; count: number; source: string; license: string; as_of: string; dataset_id: string; url: string; as_of_note: string }
 }
 
-const opts = { staleTime: Infinity, gcTime: Infinity } as const
-
-export const useSchools = (enabled = true) =>
-  useQuery({ queryKey: ['layer', 'schools'], queryFn: ({ signal }) => getJson<InfraFC<SchoolProps>>(`${DIR}schools.geojson`, signal), enabled, ...opts })
-export const useStations = (enabled = true) =>
-  useQuery({ queryKey: ['layer', 'stations'], queryFn: ({ signal }) => getJson<InfraFC<StationProps>>(`${DIR}stations.geojson`, signal), enabled, ...opts })
-export const useBusStops = (enabled: boolean) =>
-  useQuery({ queryKey: ['layer', 'bus_stops'], queryFn: ({ signal }) => getJson<InfraFC<BusStopProps>>(`${DIR}bus_stops.geojson`, signal), enabled, ...opts })
-export const useBusRoutes = (enabled: boolean) =>
-  useQuery({ queryKey: ['layer', 'bus_routes'], queryFn: ({ signal }) => getJson<BusRoutes>(`${DIR}bus_routes.json`, signal), enabled, ...opts })
-
-/**
- * 편의시설 (P19-1): 분류별 파일(manifest categories[].file)을 wanted 분류만 불러온다.
- * 반환: 분류별 FeatureCollection(지도 소스 하나씩) + 불러온 전체 점(반경 보기·인스펙터)
- */
-export function usePois(categories: PoiCategory[] | undefined, wanted: string[]) {
-  const cats = (categories ?? []).filter((c) => c.file && wanted.includes(c.key))
-  const qs = useQueries({
-    queries: cats.map((c) => ({
-      queryKey: ['layer', 'pois', c.file],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getJson<InfraFC<PoiProps>>(`${DIR}${c.file}`, signal),
-      ...opts,
-    })),
-  })
-  const stamp = qs.map((q) => q.dataUpdatedAt).join(',')
-  const key = cats.map((c) => c.key).join(',')
-  const byCat = useMemo(() => {
-    const out: Record<string, InfraFC<PoiProps>> = {}
-    qs.forEach((q, i) => {
-      const c = cats[i]
-      if (q.data && c) out[c.key] = q.data
-    })
-    return out
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stamp, key])
-  const features = useMemo(() => Object.values(byCat).flatMap((fc) => fc.features), [byCat])
-  return { byCat, features, loading: qs.some((q) => q.isPending), error: qs.find((q) => q.error)?.error ?? null }
-}
+// DS8: 옛 지도 화면이 쓰던 React Query 훅(useSchools·useStations·useBusStops·useBusRoutes·usePois)은 화면과 함께 지움 — 형식만 남음
 
 /** 노선 id → 노선 */
 export function routeIndex(r: BusRoutes | undefined): Map<string, BusRoute> {

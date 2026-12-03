@@ -61,4 +61,6 @@ export const MCP_BUNDLE_VERSION_A03B3 = '5f0d09e33318';
 /** A05-1(묶음에 들어가는 lib/money.ts에 어림 표기 함수 formatEokApprox 하나 더함 — MCP 도구는 쓰지 않음, 도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_A051 = '8490b9545bf5';
 /** A07b B-3(D321 domain/countData의 regulationOfFor 몸통을 domain/regulationOf로 옮김 — 내용 그대로, countData가 다시 내보냄, 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = '5a66141c27ea';
+export const MCP_BUNDLE_VERSION_A07B = '5a66141c27ea';
+/** DS8 ③(D520 묶음에 들어가는 features/map/api/map.ts 형식 파일에서 옛 화면 React Query 훅을 지움 — 원본 해시만, 묶은 코드·도구 동작 같음) */
+export const MCP_BUNDLE_VERSION = '7353efc3f903';
