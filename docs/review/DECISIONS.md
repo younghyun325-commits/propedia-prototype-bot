@@ -3747,3 +3747,26 @@ app-06-result → 보고서(단지 카드 · 상태 배지) + `/me` 요청 카�
 **내용**: 지시의 ②요청 만들기 ③결제 ④내 결과·상세·보고서 ⑤연결·넘김은 같은 파일(스위치 표·라우터·새 셸 묶음 V2Pages·글 검사 화면 목록·공용 문구·크기 상한)을 함께 바꿔 중간 상태가 verify를 통과하도록 나눌 수 없어
 한 커밋(② 화면)으로 묶었다 — 커밋마다 verify 통과 규칙(P24)을 지키는 쪽. ① P0(health·H-77·조사)과 ③ 검사·문서(화면 검사 절·캡처·보고서)는 따로.
 **되돌리는 법**: 없음(기록).
+
+## D445 `/list` 지도에서 역 반경 원 레이어 뺌 (DS5-0, 영현 결정 + 위임 세부, 2026-12-03)
+
+**내용**: 영현 결정 "역 반경 원(500m·1km)이 화면을 어지럽혀 보이지 않게". 숨김 스위치가 아니라 **아예 넣지 않음** — `ListMap`의 역 점 파일 받기(`stations.geojson`)·원·글·역 점 레이어 5개와
+고른 단지 가장 가까운 역 원 강조, `LIST_LAYERS`의 `station` 줄·범례 "역 500m"·문구 `layers.station`·`legendStation`·CSS를 지움. 레이어는 단지·규제 2개.
+원 도형 함수 `circlePolygon`·`STATION_RADII`·`STATION_RING_MIN_ZOOM`은 `ListMap`에서만 써서 지움(옛 지도 `src/features/map/infra/radius.ts`는 다른 코드라 그대로 — `/pro` 역 반경 표시는 DS8에서).
+**그대로 둔 것**: 엔진 역 직선거리 판정(`station_near`), 카드·상세의 가까운 역 직선거리 글, "왜 n개만 맞나요?" 줄 — 프리셋 기대 결과(`review:listup --check`)·`fit-agreement`가 그대로 통과.
+옛 저장값(localStorage `propedia-v2-list-layers`의 `station` 칸)은 `parseLayers`가 목록 밖 칸으로 버린다(오류 없음, 분석 store v19 그대로).
+**되돌리는 법**: 이 커밋을 되돌림.
+
+## D446 팀 테스트를 미루고 `/pro` 기능을 먼저 옮김 · H-77 시작일 (DS5-0, 영현 결정, 2026-12-03)
+
+**내용**: 팀원 테스트(H-69) 2026-12-22~12-31 → **2027-01-11~01-20**. 새 일정: DS5-0(12/3~4) → DS5-1~5(12/5~12/30) → DS8(12/31~1/8) → 팀 테스트 → A14 반영(1/21~1/28) → 베타 2/1(목표 유지, 팀 테스트 결과에 따라 조정할 수 있음).
+H-77 push 규칙(D430) 시작일 12/20 → **2027-01-10(팀 테스트 시작 전날)** — 그 전까지는 지금처럼 verify·빠른 화면 검사 뒤 main push. `dev` 브랜치는 지우지 않고 둔다.
+반영: CLAUDE.md 맨 위 작업 규칙 · docs/pivot/GATES.md(H-69·H-77) · SCHEDULE.md · USER_TODO.md 5번 · TEAM_TEST_GUIDE.md · docs/design/PROGRESS.md.
+**되돌리는 법**: 날짜를 되돌림(코드 변화 없음).
+
+## D447 H-78 안 (a) 적용 — 새 흐름은 `regions.bands`만 읽음 (DS5-0, 영현 결정, 2026-12-03)
+
+**내용**: `/pro`가 DS8(1/8)까지 살아 있어 D440의 위험이 길어지므로 안 (a)를 지금 적용. `domain/intakeProfile sharedFieldsFrom`이 평수를 `regions.bands`에서만 읽고 옛 `/pro` 표 기준 칸 `regions.band`(평형대 칩)는 읽지 않는다 —
+`/pro` 표의 평형대 칩을 눌러도 새 흐름(`/profile`·`/list`·`/check/new`·찜) 평수가 바뀌지 않음(tests/pivot/intake-profile). `/pro` 동작·엔진·저장 구조(v19) 변화 없음. 집 종류(`listing.assetTypes`)는 `/pro`에서도 같은 뜻의 한 칸이라 그대로 합쳐 읽는다.
+H-78 → 끝남. DS8에서 안 (b)(합치기 코드를 지우고 새 칸만)로 마무리.
+**되돌리는 법**: `?? cond['regions.band']`를 되살림.

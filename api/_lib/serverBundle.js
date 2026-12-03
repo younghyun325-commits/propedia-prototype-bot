@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:server(scripts/server/bundle.ts)가 src/server/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: b1cad8cbe4bc50fe7c6e653a340460e7bb06d2f1800773307e554d8e6b7c027d
+// inputs-sha256: 407d984606ded051d1c65a6e98475e5b1fb257c9d2e2400a1f544bacf3a4e796
 // inputs: src/data/calls/holidays-manual.json,src/data/calls/holidays.json,src/data/check/checkTexts.json,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/pay/pricing.json,src/domain/checkQuestionIds.ts,src/domain/conditionSources.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/engine/brokers/selectForCheck.ts,src/engine/brokersNear.ts,src/engine/calls/canPlaceCall.ts,src/engine/calls/holidaySet.ts,src/engine/calls/hours.ts,src/engine/calls/itemProgress.ts,src/engine/calls/resultSchema.ts,src/engine/check/consentHash.ts,src/engine/check/payloadSchema.ts,src/engine/check/questions.ts,src/engine/check/script.ts,src/engine/check/toggles.ts,src/engine/check/types.ts,src/engine/geoDistance.ts,src/engine/shared/bandNames.ts,src/engine/verification/level.ts,src/features/map/infra/radius.ts,src/lib/callScript.ts,src/lib/josa.ts,src/lib/quickStart.ts,src/server/approvedScripts.ts,src/server/config/gates.ts,src/server/db.ts,src/server/entry.ts,src/server/generated/approved-scripts.json,src/server/handlers/checkCreate.ts,src/server/handlers/common.ts,src/server/handlers/feedback.ts,src/server/handlers/me.ts,src/server/handlers/opsBrokers.ts,src/server/handlers/opsCallResult.ts,src/server/handlers/opsRefund.ts,src/server/handlers/pay.ts,src/server/handlers/testOps.ts,src/server/health.ts,src/server/http.ts,src/server/identity.ts,src/server/log.ts,src/server/pay/pricing.ts,src/server/pay/provider.ts,src/server/rateLimit/index.ts,src/server/supabaseAdmin.ts,src/shared/feedback.ts,src/shared/feedbackRoutes.ts,src/shared/invite.ts,src/shared/scriptHashInput.ts,src/shared/testEvents.ts,src/store/contacts.ts
 // src/server/config/gates.ts
 var H62B_APPROVED = false;
@@ -2127,7 +2127,7 @@ function supabaseAdminFrom(env) {
 var serverEnabled = (env) => env.SERVER_ENABLED === "true";
 
 // src/server/health.ts
-var SERVER_BUNDLE_VERSION = true ? "b1cad8cbe4bc" : "dev";
+var SERVER_BUNDLE_VERSION = true ? "407d984606de" : "dev";
 function buildOf(env) {
   const v = env.VERCEL_GIT_COMMIT_SHA ?? "";
   return /^[0-9a-f]{7,40}$/i.test(v) ? v.slice(0, 7).toLowerCase() : "local";

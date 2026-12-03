@@ -9,10 +9,13 @@
 | DS2 | 쉬운 말 사전(src/copy/glossary.ts) · 문구 틀(src/copy/plain.ts) · `copy:plain`·`copy:budget`(verify 마지막 두 단계) | **끝남** 2026-12-02 | ea199809 |
 | DS3 | 홈 `/` · 로그인 `/login` · 질문 `/start` · AI 대화·바로 연결 `/import` · 직접 고르기 `/profile`(스위치 켬, 옛 화면은 개발 모드 `?ui=v1`) | **끝남** 2026-12-02 | c9720293 · 12a41a4d · a11e9c92 · da7b6a81 · 47af7fcb · a177de7d · 마무리 |
 | DS4 | 지도 + 목록(`/list`) · 나머지 화면 + 전체 화면 검사 | 다음 | |
-| DS5 | `/pro` 기능을 `/list` 지도로 옮기고 메뉴에서 뺌(D387) | | |
+| DS5-0 | 역 반경 원 지도에서 뺌(D445) · 일정 변경(팀 테스트 1/11~1/20, H-77 시작 1/10 — D446) · H-78 안 (a)(D447) · `/pro` 기능 차이 조사 docs/review/PRO_FEATURE_GAP.md | **끝남** 2026-12-03 | (DS5-0 커밋 3개) |
+| DS5-1~5 | `/pro` 기능을 `/list` 지도로 옮기고 메뉴에서 뺌(D387) — 묶음은 PRO_FEATURE_GAP.md 끝 표(12/5~12/30) | 다음 | |
 | DS6 | 단지 상세(`/list?c=&d=1`) · 담기 시트 · 찜 `/watch` · "모두 맞아요" 0곳 안내 | **끝남** 2026-12-03 | (DS6 커밋 4개) |
 | DS7 | 확인 요청 `/check/new` · 결제 `/pay/*` · 내 결과 `/me` · 요청 상세 · 보고서 `/report/:id` · `/complex/:id` 넘김 · 전체 화면 검사 | **끝남** 2026-12-04 | 44a6d32b · 46bdff58 · 검사·문서 |
-| DS8 | 옛 코드 정리(옛 상세·옛 요청·옛 결과 화면) · `/pro` 제거 | 다음(1월) | |
+| DS8 | 옛 코드 정리(옛 상세·옛 요청·옛 결과 화면) · `/pro` 제거 | 12/31~1/8 | |
+
+**새 일정(DS5-0, 영현 결정 — D446)**: DS5-0(12/3~4) → DS5-1~5(12/5~12/30) → DS8(12/31~1/8) → 팀 테스트(1/11~1/20) → A14 반영(1/21~1/28) → 베타(2/1, 팀 테스트 결과에 따라 조정할 수 있음).
 
 ## 지금 상태(DS7 끝, 2026-12-04)
 
@@ -65,7 +68,7 @@
 ## DS4 범위(다음 지시문 메모)
 
 - `/list` 지도 전환(시안 app-03a~03c·web-W2): 지도는 기존 `/pro` 지도 코드(src/features/map — MapLibre, 지연 묶음)를 그대로 쓰되 첫 화면·`/list` 묶음에 넣지 않게(MiniMap처럼 지연). 단지 점·색은 리스트업 엔진 결과(toFitColor)·complex-points.json.
-- 기본 레이어 3개 자료: 단지(public/data/gangnam/complex-master.json + complex-points.json) · 규제(public/data/regulations.json, 토지거래허가 판정 src/lib/landPermit) · 역 반경(complex-station.json·원본 지도 지하철역 점 public/data/map/…, 직선거리만).
+- 기본 레이어 3개 자료: 단지(public/data/gangnam/complex-master.json + complex-points.json) · 규제(public/data/regulations.json, 토지거래허가 판정 src/lib/landPermit) · 역 반경(complex-station.json·원본 지도 지하철역 점 public/data/map/…, 직선거리만). **DS5-0(D445): 역 반경 원 레이어는 지도에서 뺐다 — 레이어 2개(단지·규제), 역 직선거리 판정·카드 글은 그대로.**
 - 유형 렌즈 자료: engine/typeLens.ts(허가구역 밖·정비사업·오피스텔 — typeLensDataOf), 목적별 묶음 domain/typeLensData PURPOSE_LENS_GROUPS.
 - 모바일 시트 2단계: src/ui/BottomSheet(DS1, 단계 규칙 src/ui/sheetRules.ts).
 - 남은 일: 옛 `/profile`의 최대 매입가 카드·되돌리기 자리(D411), check:dist 화면 상한 표에 새 화면 더하기(D412), 전체 화면 검사(A05·A07·A13 이후 첫 전체 — 셸·라우터 변경 반영).
@@ -83,4 +86,4 @@
 - **첫 방문/재방문 분기(D389)**: 조건을 한 번이라도 확인한 사람(store `profile`의 확인된 칸 ≥ 1, 돈 값은 보지 않음)은 `/`에서 `/list`로. 첫 화면 크기 상한(102.8KB)을 넘지 않게 판정은 지금 RootGate 자리에서.
 - **3D 이모지 6개**(시안의 집·돈·지도·버스·학교·확인 그림 자리): 홈 세 갈래 카드 3개(내 AI 기억·질문·직접 입력) + 조건 질문 3개(집 종류·예산·통근). 출처·이용 조건을 확인한 그림만 public/brand/emoji/에(DS3에서 고름).
 - 로고·파비콘을 index.html에 거는 일(D394).
-- 팀원 테스트(H-69)는 12/19까지 끝난 화면만 새 디자인(D388).
+- 팀원 테스트(H-69)는 12/19까지 끝난 화면만 새 디자인(D388). → DS5-0(D446): 팀원 테스트를 2027-01-11~01-20으로 미룸(DS5·DS8 뒤).

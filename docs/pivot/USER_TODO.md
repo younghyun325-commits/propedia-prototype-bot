@@ -7,7 +7,7 @@ Claude Code가 대신할 수 없는 일만 적는다. 항목마다 **무엇 · �
 3. **5초 테스트**(DS3): `docs/design/FIVE_SECOND_TEST.md`의 세 장면을 팀원 3명에게 5초씩 보여 주고 답을 적어 주세요(약 15분).
 4. ~~10번 메일 한도 결정~~ — **결정됨(D379): 카카오 기본.** 베타(30~60명) 전에 외부 메일 발송 연결 필요 — 그때 다시 결정(H-74, 2027-01-25). · **9번 토스 테스트 키**(급하지 않음, 순서는 `docs/pivot/TOSS_NOTES.md` 2절).
 
-5. **팀 테스트 기간 push 규칙(H-77, 결정됨 D430)** — 12/20부터 Claude Code는 `dev` 브랜치에 push하고, `main`(= 팀원이 쓰는 운영 화면)은 하루 1번 이내만 앞으로 옮긴다(`release:` 커밋).
+5. **팀 테스트 기간 push 규칙(H-77, 결정됨 D430 · 시작일 D446)** — **2027-01-10(팀 테스트 시작 전날)부터**(12/20 → 바꿈, 그 전까지는 지금처럼 검증 뒤 main push) Claude Code는 `dev` 브랜치에 push하고, `main`(= 팀원이 쓰는 운영 화면)은 하루 1번 이내만 앞으로 옮긴다(`release:` 커밋).
    영현 님 할 일: Vercel → Settings → **Git**에서 Production Branch가 `main`인지 한 번 확인. `dev`의 Preview 주소(Vercel → Deployments → `dev` 줄)는 서버 기능이 꺼진 채로 보이는 것이 정상이에요(Preview에 운영 키를 넣지 않음).
    Preview 주소가 Vercel 로그인을 요구하면(Deployment Protection) 영현 님 브라우저에서만 열려요 — 그대로 두세요.
 

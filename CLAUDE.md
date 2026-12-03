@@ -5,9 +5,9 @@
 - **파일은 편집 도구로만 고친다. sed·awk·node·Python·PowerShell 치환 금지(package.json 포함).** (P38 A-3: `npm run check:eol`이 줄바꿈과 package.json 형식(2칸·끝 줄바꿈 1개)을 검사한다.)
 - **포트(D270, `api/_lib/ports.ts`)**: 개발 5183 · 미리보기 4183 · 화면 검사 4200~4209. 아래 원본 기록의 4180·5173 포트는 이 저장소에 쓰지 않는다.
 - **push는 프롬프트가 허용하고 원격이 PRIVATE임을 확인했을 때만, force 금지. main push는 Vercel Production 자동 배포를 일으킴**(D421). 배포 명령·원격 추가·배포 설정 변경은 하지 않는다(`npm run deploy:guard`). 6-1·P42h의 배포·push 규칙과 원본 운영 주소는 원본 기록이다.
-  **팀 테스트 기간(2026-12-20부터, H-77 끝남·D430)**: 작업·push는 `dev` 브랜치(Vercel Preview — 서버 환경 변수가 없어 서버 기능이 꺼진 채 보이는 것이 정상, Production 키를 Preview에 넣지 않음).
+  **팀 테스트 기간(2027-01-10부터 — 팀 테스트 1/11~1/20 시작 전날, H-77 끝남·D430, 시작일 D446)**: 작업·push는 `dev` 브랜치(Vercel Preview — 서버 환경 변수가 없어 서버 기능이 꺼진 채 보이는 것이 정상, Production 키를 Preview에 넣지 않음).
   `main` 반영은 **하루 1번 이내**, 그 전에 `npm run verify` + 그 절 빠른 화면 검사 통과 + Preview 주소에서 `/`·`/list` 열림 확인, `dev` → `main`은 fast-forward만, 반영 커밋 메시지 맨 앞 `release:`.
-  예외는 긴급 수정(로그인 불가·화면 전체 오류)만 바로 `main` — DECISIONS에 사유. 12/20 전까지는 지금처럼 main push.
+  예외는 긴급 수정(로그인 불가·화면 전체 오류)만 바로 `main` — DECISIONS에 사유. 2027-01-10 전까지는 지금처럼 검증 뒤 main push.
 - **새 서버 API는 `api/_routes/`에 파일을 만들고 `api/_routes/index.ts` 라우트 표(api/gateway.ts가 읽음)와 `vercel.json` 게이트웨이 rewrite에 한 줄 추가. `api/` 최상위·하위 폴더에 새 함수 파일 금지**
   (Vercel Hobby 함수 12개 한도, 지금 8개 — `npm run check:functions`가 prebuild 맨 앞에서 10개 넘으면 실패, HF1 D415~D418).
 - **화면 검사 규칙(A02 0-6)** — 빠른 모드 `npm run review:screens:quick`(`--changed --widths 390,1280`, `--routes`로 주소 지정, 파일 → 주소 표 docs/pivot/screens-map.md = scripts/review/quickRoutes.ts), 전체 `review:screens:full`(= `review:screens`). verify·pre-commit 훅에는 넣지 않는다.

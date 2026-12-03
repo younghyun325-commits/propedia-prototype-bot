@@ -226,7 +226,8 @@ export function sharedFieldsFrom(cond: Readonly<Record<string, CondFieldLike | u
   if (use && typeof use.value === 'string' && use.source !== 'default') out.use = mk<'use'>(use, use.value === 'live' ? 'live' : 'rent');
   const types = cond['listing.assetTypes'];
   if (types && Array.isArray(types.value) && types.source !== 'default') out.property_types = mk<'property_types'>(types, types.value.filter((x): x is AssetType => x === 'apartment' || x === 'officetel'));
-  const bands = cond['regions.bands'] ?? cond['regions.band'];
+  // DS5-0(D447, H-78 안 a): 새 흐름은 `regions.bands`만 읽는다 — 옛 `/pro` 표 기준 칸 `regions.band`(평형대 칩)는 읽지 않음
+  const bands = cond['regions.bands'];
   const bandVal = bands ? (Array.isArray(bands.value) ? bands.value : typeof bands.value === 'string' ? [bands.value] : []) : [];
   const area = bands && bands.source !== 'default' ? areaOfBands(bandVal as string[]) : null;
   if (bands && area) out.area_m2 = mk<'area_m2'>(bands, area);

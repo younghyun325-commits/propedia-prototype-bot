@@ -180,4 +180,14 @@ describe('A02 `/pro`에서 바꾼 같은 칸', () => {
     const mine = setIntakeField(emptyIntake(AT), 'use', 'live', 'user', { at: AT });
     expect(mergeIntakeView(mine, shared).use!.value).toBe('rent');
   });
+  it('DS5-0 H-78 (a): `/pro` 평형대 칩(regions.band)만 바꾸면 새 흐름 평수는 그대로', () => {
+    const mine = setIntakeField(emptyIntake(AT), 'area_m2', { min: 82.5, max: 115.5 }, 'user', { at: AT });
+    const later = '2026-12-03T00:00:00.000Z';
+    const onlyBand = { 'regions.band': { value: '20', source: 'user' as const, updatedAt: later } };
+    expect(sharedFieldsFrom(onlyBand).area_m2).toBeUndefined();
+    expect(mergeIntakeView(mine, sharedFieldsFrom(onlyBand)).area_m2!.value).toEqual({ min: 82.5, max: 115.5 });
+    // regions.bands(새 칸과 같은 뜻)를 바꾼 것은 지금처럼 보인다
+    const withBands = { ...onlyBand, 'regions.bands': { value: ['40'], source: 'user' as const, updatedAt: later } };
+    expect(sharedFieldsFrom(withBands).area_m2).toBeDefined();
+  });
 });
