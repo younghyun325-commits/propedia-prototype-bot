@@ -97,6 +97,7 @@
 | mcp:smoke | 통과(④) |
 | 저장 버전 | v19 그대로 |
 | 첫 화면 | 82.4KB / 90.7 |
+| 운영(push 뒤) | `/api/health` build = **9f8bdf3**, `npm run check:deploy` 15개 통과, 헤드리스로 운영 `/pro` → `/list` · `/pro?sel=cx:kapt:A13583507` → `/list?c=kapt-A13583507` · `/complex/kapt-A13583507` → 새 상세(은마) 3장면 실패 0(캡처 docs/screens/prod/quick/, git 제외) |
 
 ## 10. 커밋·결정
 
