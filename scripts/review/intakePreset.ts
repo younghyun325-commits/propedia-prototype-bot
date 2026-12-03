@@ -59,8 +59,10 @@ export function intakePresetProfile(id: string): { profile: IntakeProfile; secti
 }
 
 /** localStorage에 넣을 저장 글(앱 store의 partialize로 만든 값 + 지금 저장 버전) */
-export function intakePersistedJson(id: string, extra: { checkCart?: CheckCartItem[]; favorites?: Favorite[] } = {}): string {
-  const { profile, sections } = intakePresetProfile(id);
+export function intakePersistedJson(id: string, extra: { checkCart?: CheckCartItem[]; favorites?: Favorite[]; dropFields?: readonly string[] } = {}): string {
+  const { profile: p0, sections } = intakePresetProfile(id);
+  // DS5-2: 화면 검사에서 한 칸을 비운 상태(예: 가진 돈을 넣지 않음 — 살 수 있나 "입력하면 비교해 드려요")
+  const profile = extra.dropFields?.length ? { ...p0, fields: Object.fromEntries(Object.entries(p0.fields).filter(([k]) => !extra.dropFields!.includes(k))) as typeof p0.fields } : p0;
   const st = useAnalysisStore.getState();
   // A09a-2 `--cart`: 확인 담기 상태(담은 단지)도 같은 저장 글에(확인 요청 화면 검사). 임시 저장은 비움. DS6: 찜(`/watch` 장면)
   const next = {

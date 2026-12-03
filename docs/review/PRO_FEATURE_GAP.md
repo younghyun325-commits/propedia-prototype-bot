@@ -128,16 +128,16 @@
 | 85 | 좋은 점·아쉬운 점 | inspector/ProsConsSection.tsx, domain/prosConsRules.ts | 일부 — 상세 "내 조건과 비교"(✓✗?) + 왜 n개만 맞나요 | 상 | 작음 | – | 됨 | 상세 구역 |
 | 86 | 계획대로 되면(구역 안/1km 사업·단계·계획 숫자) | inspector/PlanOutlookSection.tsx, domain/planOutlook.ts | 없음 | 중 · 재건축 영향 | 중간 | 단정 문구(고정 문장 있음) | 됨(사업 3) | 자세히 ⌄ |
 | 87 | 왜 이 색이에요?(항목별 판정·평형대 표·근거) | components/fit/FitWhy.tsx | 일부 — 상세 비교 줄, 리스트 "왜 n개만 맞나요?" | 상 | 작음 | `확인 전` 배지 | 됨 | 상세 구역 |
-| 88 | 평형 정보(거래된 전용면적·K-apt 세대 구성) | components/area/AreaInfoSection.tsx, AreaInfoBody.tsx | 없음 | 상 · 어떤 평수가 있는지 | 작음 | 평 환산 금지(㎡) | 됨 | 상세 구역 |
+| 88 | 평형 정보(거래된 전용면적·K-apt 세대 구성) | components/area/AreaInfoSection.tsx, AreaInfoBody.tsx | **DS5-2에서 옮김**(단지 정보 박스 "평수별 정보 ⌄" — 전용 ㎡ + 약 n평, 고른 평수 강조, D477. 방·욕실·평수별 세대수는 자료 없음) — 전: 없음 | 상 · 어떤 평수가 있는지 | 작음 | 평 환산 금지(㎡) | 됨 | 상세 구역 |
 | 89 | 평면도 버튼 | AreaInfoBody, complex-floorplans.json | 없음 | 중 · 집 구조 | 작음 | 권리(링크만) | 자료 없음(기록 0건) | 자세히 ⌄ |
 | 90 | 공시지가 추이(원/㎡ 선 그래프) | components/landPrice/LandPriceSection.tsx | 없음 | 하 · 초보에게 땅값은 멀다 | 작음 | MCP 숫자 금지 | 됨 | 빼기 후보 |
 | 91 | 공시가격(평형대 중앙값) | src/app/complex/sections/PriceSection.tsx | 없음 — ListDetail 주석 "새 가격 값 없음 — H-67" | 중 · 세금 감 | 작음 | `H-67`(5호 미만 숨김·MCP 금지) | 됨(701곳) | 자세히 ⌄ |
 | 92 | 가까운 역(첫 역·둘째 역·직선거리) | components/transit/TransitSection.tsx | **DS5-1에서 옮김**(교통 박스 "지하철 ○○역 n m (n호선)" — 둘째 역 직선거리는 아직, 걷는 시간은 새 화면에 옮기지 않음 — DS5-2 D465) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
 | 93 | 2km 안 역 n곳·노선 | A07 InfoSections, stations-near.json | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
-| 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | **DS5-1에서 일부 옮김**(상세 가격 — 평수별 최근 거래·최근 3건, 그래프는 아직) | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
+| 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | **DS5-2에서 옮김**(1년 비교 한 줄 + "가격 흐름 보기 ⌄" SVG 그래프 — 기간 1년·3년·평수 칩·직거래 회색·표 보기, D471~D473) — 전: DS5-1 평수별 최근 거래·최근 3건 | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
 | 95 | 추정 시세 범위(하한·중심·상한, 등급) | pages/analyze/ComplexPricePanel.tsx, engine/estimate.ts | 일부 — 카드·상세 "매매 a~b"(plainList `priceRange`) | 상 | 작음 | **이름 정확성**: 추정 범위인데 '매매'로 보여 실거래가로 읽힐 수 있음 | 됨 | 상세 구역 |
-| 96 | 예산 띠·살 수 있나(내 돈 + 대출) | src/app/complex/sections/AffordSection.tsx, lib/complexAfford.ts | 일부 — 비교 줄 "예산 맞아요/아니에요" | 상 | 중간 | `돈`·`확인 전`(대출 규칙) | 됨 | 상세 구역 |
-| 97 | 전월세(전세·월세 중앙값·범위) | rent-compare.json, ComplexPricePanel | 없음 | 중 · 들어가 살거나 세 놓을 때 | 작음 | – | 됨 | 자세히 ⌄ |
+| 96 | 예산 띠·살 수 있나(내 돈 + 대출) | src/app/complex/sections/AffordSection.tsx, lib/complexAfford.ts | **DS5-2에서 옮김(현금만)**(가격 구역 맨 아래 "살 수 있나" — 현금 구간 아래쪽 vs 최근 실거래, 대출은 셈하지 않고 확인 전 배지, D478·D479) — 전: 비교 줄 "예산 맞아요/아니에요" | 상 | 중간 | `돈`·`확인 전`(대출 규칙) | 됨 | 상세 구역 |
+| 97 | 전월세(전세·월세 중앙값·범위) | rent-compare.json, ComplexPricePanel | **DS5-2에서 옮김**("전세·월세 ⌄" — 전세 가운데 값 + 건수, 최근 월세 한 건, 전세가율, D475·D476) — 전: 없음 | 중 · 들어가 살거나 세 놓을 때 | 작음 | – | 됨 | 자세히 ⌄ |
 | 98 | 건물 나이 카드(사용승인일·동별 높이) | components/age/AgeCard.tsx | **DS5-1에서 옮김**(단지 정보 박스 "2018년에 지었어요 · 8년 됐어요" D456, 동별 높이는 아직) | 중 | – | `확인 전`(연한) | 됨 | 상세 구역 |
 | 99 | 주변 미래 사업(1km) | future/FutureCard.tsx, nearbyFutureProjects | 없음 | 중 | 작음 | 단정 문구 | 됨 | 자세히 ⌄(86과 묶음) |
 | 100 | 주변 사업 조감도(출처 카드) | components/media/SourceCard.tsx | 없음 | 하 | 작음 | 권리(링크만) | 됨(은마·도곡) | 자세히 ⌄ |

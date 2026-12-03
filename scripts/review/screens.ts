@@ -8445,7 +8445,7 @@ async function main(): Promise<void> {
             await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 874 : 900, deviceScaleFactor: 1, mobile });
             await settleTab();
             // DS6: 담은 단지·찜(단지 마스터에서 이름·평형) — 앱 저장 함수로 같은 저장 글에
-            const extra: Parameters<typeof intakePersistedJson>[1] = {};
+            const extra: Parameters<typeof intakePersistedJson>[1] = sc.dropFields ? { dropFields: sc.dropFields } : {};
             if (sc.cart || sc.favorites) {
               const m = masterForScenes();
               if (sc.cart) extra.checkCart = cartItemsFor(sc.cart, m);

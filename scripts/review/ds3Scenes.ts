@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -14,6 +14,8 @@ export interface Ds3Scene {
   cart?: readonly string[];
   /** DS6: 찜한 단지(단지 url_id) */
   favorites?: readonly string[];
+  /** DS5-2: 프리셋에서 뺄 조건 칸(예: cash_band — 가진 돈을 넣지 않은 상태) */
+  dropFields?: readonly string[];
   /** DS5-1: /api/parcel-at을 검사용 성공 응답으로(영현 님 예시 구역 13개 — 브이월드에 닿지 않음) */
   parcel?: 'ok';
   ready: string;
@@ -62,6 +64,15 @@ const DS51_TOUCH =
  */
 const zoomTo = (z: number) =>
   `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('good') && m.getSource('good').serialize().data; const f = d && d.features && d.features[0]; const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 13 ? 'good-dot' : 'good-pins'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
+/**
+ * DS5-2 상세 장면 단지(단지 마스터 url_id — 사실 파일의 거래 수로 고름): 실거래 많음 = 은마(36개월 점 182건 · 전월세 있음),
+ * 적음 = 아크로삼성(점 1건), 없음 = 래미안 레벤투스(점 0건), 전월세 없음 = 개포주공5단지, 현금으로 되는 값 = 강남역 서희스타힐스 오피스텔(최근 2억).
+ */
+const DS52 = { many: 'kapt-A13583507', few: 'kapt-A10020826', none: 'kapt-A10019854', norent: 'kapt-A13599402', cheap: 'OF-1168010100-f502c0f5' } as const;
+const ds52Path = (id: string, type: 'apt' | 'officetel' = 'apt') => `/list?type=${type}&c=${id}&d=1`;
+/** 사실 파일을 받은 뒤 생기는 "가격 흐름 보기"까지 기다림 */
+const DS52_FLOW = '[data-testid="v2d-flow-more"]';
+const DS52_TOUCH = '.v2d button, .v2d a, .v2pf button';
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
 
@@ -271,6 +282,34 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: [openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-main"])'), clickJs('[data-testid="v2d-layer-school"]')].join('\n;;\n'),
         expect: '[data-testid="v2d-layer-school"][aria-pressed="true"]',
       },
+    ],
+  },
+  // DS5-2 상세 가격 더 보기: 실거래 많음·적음·없음 · 그래프 기간·평수 칩 · 표 보기 · 전세·월세 있음·없음 · 평수 · 살 수 있나 3상태
+  'ds5-2': {
+    report: 'DS5_2.md',
+    title: '상세 가격 흐름 · 전세·월세 · 평수 · 살 수 있나(DS5-2)',
+    dir: 'ds5-2',
+    widths: [360, 1280],
+    touch: DS52_TOUCH,
+    scenes: [
+      { name: 'flow-many', path: ds52Path(DS52.many), preset: 'N2c', ready: DS52_FLOW, actions: clickJs(DS52_FLOW), expect: '[data-testid="v2d-flow"] ~ [data-more="body"] [data-testid="v2pf-svg"]' },
+      {
+        name: 'flow-chips',
+        path: ds52Path(DS52.many),
+        preset: 'N2c',
+        ready: DS52_FLOW,
+        actions: [clickJs(DS52_FLOW), clickJs('[data-testid="v2pf-period-y3"]'), clickJs('[data-testid="v2pf-band-all"]'), clickJs('[data-testid="v2pf-dot"]')].join('\n;;\n'),
+        expect: '[data-testid="v2pf-period-y3"][aria-pressed="true"]',
+      },
+      { name: 'flow-table', path: ds52Path(DS52.many), preset: 'N2c', ready: DS52_FLOW, actions: [clickJs(DS52_FLOW), clickJs('[data-testid="v2pf-table-toggle"]')].join('\n;;\n'), expect: '[data-testid="v2pf-table"]' },
+      { name: 'flow-few', path: ds52Path(DS52.few), preset: 'N2c', ready: DS52_FLOW, actions: [clickJs(DS52_FLOW), clickJs('[data-testid="v2pf-period-y3"]')].join('\n;;\n'), expect: '[data-testid="v2pf-list"]' },
+      { name: 'flow-none', path: ds52Path(DS52.none), preset: 'N2c', ready: '[data-testid="v2d-afford"]', expect: '[data-testid="v2d-price-none"]' },
+      { name: 'rent-open', path: ds52Path(DS52.many), preset: 'N2c', ready: '[data-testid="v2d-rent-open"]', actions: clickJs('[data-testid="v2d-rent-open"]'), expect: '[data-testid="v2d-rent-body"]' },
+      { name: 'rent-none', path: ds52Path(DS52.norent), preset: 'N2c', ready: DS52_FLOW, expect: '[data-testid="v2d-price"]:not(:has([data-testid="v2d-rent"]))' },
+      { name: 'area-open', path: ds52Path(DS52.many), preset: 'N2c', ready: '[data-testid="v2d-area-open"]', actions: clickJs('[data-testid="v2d-area-open"]'), expect: '[data-testid="v2d-area-line"]' },
+      { name: 'afford-short', path: ds52Path(DS52.many), preset: 'N2c', ready: DS52_FLOW, expect: '[data-testid="v2d-afford"][data-kind="short"]' },
+      { name: 'afford-ok', path: ds52Path(DS52.cheap, 'officetel'), preset: 'N2c', ready: '[data-testid="v2d-afford"]', expect: '[data-testid="v2d-afford"][data-kind="ok"]' },
+      { name: 'afford-nocash', path: ds52Path(DS52.many), preset: 'N2c', dropFields: ['cash_band'], ready: '[data-testid="v2d-afford"]', expect: '[data-testid="v2d-afford"][data-kind="noCash"] [data-testid="v2d-afford-link"]' },
     ],
   },
 };
