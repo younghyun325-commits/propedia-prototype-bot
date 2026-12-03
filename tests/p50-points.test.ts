@@ -20,10 +20,11 @@ describe('P50 complex-points.json', () => {
   const file = ComplexPointsFileSchema.parse(read('complex-points.json'));
   const { points, noLocation } = loadComplexPoints(ROOT);
 
-  it('신호등 대상 931곳: 점 + 위치 없음 = 931, 좌표 = 앱 지도 점(joinComplexes) 그대로', () => {
+  const filled = read<{ points: Record<string, { lng: number; lat: number }> }>('complex-points-filled.json').points;
+  it('신호등 대상 931곳: 점 + 위치 없음 = 931, 지도 점(joinComplexes)은 그대로 + DS8 D521 채운 점은 지도 점이 없던 단지에만', () => {
     // P63-1 §8-6: 단지 수는 자료에서(tests/helpers/dataCounts.ts complexCounts)
     expect(Object.keys(file.points).length + file.no_location.length).toBe(complexCounts().total);
-    expect(Object.keys(file.points).length).toBe(points.length);
+    expect(Object.keys(file.points).length).toBe(points.length + Object.keys(filled).length);
     for (const p of points) {
       const q = file.points[p.complexId]!;
       expect(q, p.complexId).toBeTruthy();
@@ -31,12 +32,18 @@ describe('P50 complex-points.json', () => {
       expect(q.lat).toBe(p.lat);
       expect(q.source).toBe(p.coord === 'origin' ? 'map_origin' : 'gis_center');
     }
-    expect([...file.no_location].sort()).toEqual(noLocation.map((n) => n.complexId).sort());
+    const noLoc = new Set(noLocation.map((n) => n.complexId));
+    for (const [id, f] of Object.entries(filled)) {
+      expect(noLoc.has(id), id).toBe(true);
+      expect(file.points[id]).toEqual({ lng: f.lng, lat: f.lat, source: 'area_center' });
+    }
+    expect(file.counts.area_center).toBe(Object.keys(filled).length);
+    expect([...file.no_location].sort()).toEqual([...noLoc].filter((id) => !filled[id]).sort());
   });
 
   it('멱등: 같은 입력이면 같은 내용(실행 시각 없음)', () => {
-    const a = JSON.stringify(pointsFile(points, noLocation)) + '\n';
-    const b = JSON.stringify(pointsFile([...points].reverse(), noLocation)) + '\n';
+    const a = JSON.stringify(pointsFile(points, noLocation, filled)) + '\n';
+    const b = JSON.stringify(pointsFile([...points].reverse(), noLocation, filled)) + '\n';
     expect(a).toBe(b);
     expect(crypto.createHash('sha256').update(a).digest('hex')).toBe(crypto.createHash('sha256').update(fs.readFileSync(path.join(G, 'complex-points.json'), 'utf8')).digest('hex'));
     expect(a).not.toMatch(/generated_at|"20\d\d-\d\d-\d\dT/);

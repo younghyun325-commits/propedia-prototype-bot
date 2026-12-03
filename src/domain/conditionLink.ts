@@ -237,12 +237,12 @@ export function encodeLink(entries: Readonly<Record<string, LinkEntry>>, maxLen:
 }
 
 /**
- * A01 D268: 조건 링크가 여는 경로 = 기존 투자 지도 대시보드 `/pro`(src/config/home.ts PRO_PREFIX와 같은 값 — 이 파일은 MCP 서버 묶음에도 들어가 home.ts를 가져오지 않는다, 테스트가 같은지 본다).
- * 옛 링크(`/#c=…`)는 앱이 `/pro#c=…`로 한 번에 보낸다(src/app/routes/legacyRedirects.ts).
+ * DS8(D522): 조건 링크가 여는 경로 = 가져오기 `/import`(링크를 붙여 넣기 칸에 미리 넣고, 적용은 사람이 누를 때). A01 D268의 `/pro`는 지웠다.
+ * 옛 링크(`/#c=…`·`/pro#c=…`)도 앱이 `/import#c=…`로 한 번에 보낸다(src/app/routes/legacyRedirects.ts).
  */
-export const LINK_PATH = '/pro';
+export const LINK_PATH = '/import';
 
-/** 절대 주소 조건 링크(대시보드 `/pro`에 해시). 링크 전체가 LINK_MAX_LEN자를 넘지 않게 why를 줄인다 */
+/** 절대 주소 조건 링크(가져오기 `/import`에 해시). 링크 전체가 LINK_MAX_LEN자를 넘지 않게 why를 줄인다 */
 export function conditionLinkUrl(origin: string, entries: Readonly<Record<string, LinkEntry>>, extra: LinkExtra = {}): string {
   const head = `${origin.replace(/\/+$/, '')}${LINK_PATH}#${LINK_HASH_KEY}=`;
   // P53 목적은 payload 뒤 `&purpose=…`(unset·틀린 값이면 붙이지 않음)

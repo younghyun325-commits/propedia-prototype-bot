@@ -1,6 +1,6 @@
 /**
  * DS5-4 P0-1(D490) 새 흐름 빌드(사실 묶음·생활·2km 안 역)가 읽는 단지 점 = complex-points.json + complex-points-filled.json.
- * /pro 지도·MCP·신호등·build:station(역 가까움 판정 자료)은 지금처럼 complex-points.json만 읽는다.
+ * DS8(D521): complex-points.json에 채운 점이 이미 합쳐져 있어 결과는 그 파일과 같다(MCP·신호등·build:station도 같은 점).
  */
 import fs from 'node:fs';
 import path from 'node:path';

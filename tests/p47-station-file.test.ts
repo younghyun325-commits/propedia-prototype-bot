@@ -13,11 +13,13 @@ const raw = fs.readFileSync(FILE, 'utf8');
 const file = ComplexStationFileSchema.parse(JSON.parse(raw));
 
 describe('P47 complex-station.json', () => {
-  it('위치 있는 단지(S13 지도와 같은 위치) 모두 있고, 위치 없는 단지는 없다', () => {
-    const { points, noLocation } = loadComplexPoints(process.cwd());
-    for (const p of points) expect(file.complexes[p.complexId], p.complexId).toBeDefined();
-    for (const n of noLocation) expect(file.complexes[n.complexId], n.complexId).toBeUndefined();
-    expect(Object.keys(file.complexes).length).toBe(points.length);
+  it('위치 있는 단지(complex-points.json — DS8 D521부터 채운 점 포함) 모두 있고, 위치 없는 단지는 없다', () => {
+    const pts = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'gangnam', 'complex-points.json'), 'utf8')) as { points: Record<string, unknown>; no_location: string[] };
+    for (const id of Object.keys(pts.points)) expect(file.complexes[id], id).toBeDefined();
+    for (const id of pts.no_location) expect(file.complexes[id], id).toBeUndefined();
+    expect(Object.keys(file.complexes).length).toBe(Object.keys(pts.points).length);
+    // 지도 점(joinComplexes)이 있는 단지는 모두 들어 있다
+    for (const p of loadComplexPoints(process.cwd()).points) expect(file.complexes[p.complexId], p.complexId).toBeDefined();
   });
   it('거리 > 0, 역 이름 있음', () => {
     for (const r of Object.values(file.complexes)) {

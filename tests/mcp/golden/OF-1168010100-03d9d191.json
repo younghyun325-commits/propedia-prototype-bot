@@ -31,14 +31,55 @@
    "short": [],
    "rules": [],
    "undetermined": [],
-   "plan_outlook": [],
+   "plan_outlook": [
+    {
+     "name": "도곡개포한신 재건축",
+     "kind": "ready",
+     "project_kind": "재건축",
+     "inside": false,
+     "distance_m": 840,
+     "stage": "3/9단계 정비구역 지정·정비계획 결정",
+     "numbers": [
+      {
+       "text": "최고 49층",
+       "page": 6,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "792세대",
+       "page": 13,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "용적률 248.3%",
+       "page": 16,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "구역 면적 31,953.1㎡",
+       "page": 9,
+       "source": "서울특별시고시 제2026-169호"
+      }
+     ]
+    }
+   ],
    "area_summary": "평형 정보 없음",
-   "point_basis": "none",
+   "point_basis": "area_center",
    "note": "가격은 사용자 앱에서만 판정돼요",
    "fees": "관리비: K-apt 공개 관리비 자료가 없는 집 종류(오피스텔)예요",
    "media": {
     "floorplans": [],
-    "nearby_renderings": []
+    "nearby_renderings": [
+     {
+      "project_id": "dogok-gaepo-hanshin",
+      "project_name": "도곡개포한신 재건축",
+      "distance_m": 800,
+      "inside": false,
+      "source_org": "서울특별시 정비사업 정보몽땅",
+      "source_url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002001v60&stepSeCode=103&div=sceImage",
+      "confirmed": true
+     }
+    ]
    },
    "land_price": {
     "available": true,
@@ -53,16 +94,60 @@
     "url": "https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do",
     "verified": true
    },
-   "plan_massing": [],
+   "plan_massing": [
+    {
+     "project_id": "dogok-gaepo-hanshin",
+     "project_name": "도곡개포한신 재건축",
+     "available": true,
+     "lod": 1.5,
+     "plan_stage": "unknown",
+     "building_count": 10,
+     "tower_count": 7,
+     "max_floors": 49,
+     "floors_by_source": {
+      "notice": 0,
+      "site_plan": 7,
+      "rendering_estimate": 3,
+      "unknown": 0
+     },
+     "confirmed": true,
+     "sources": [
+      {
+       "title": "도곡개포한신아파트 재건축 배치도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 재건축 조감도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 주택재건축정비사업 정비계획 결정(변경) 지형도면 고시",
+       "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+      }
+     ]
+    }
+   ],
    "transit": {
-    "available": false,
+    "available": true,
     "method": "straight_line",
     "from": "complex_point",
     "to": "station_center",
     "walk_m_per_min": 80,
-    "stations": [],
-    "beyond_2km": false,
-    "reason": "no_location"
+    "stations": [
+     {
+      "name": "매봉",
+      "line": "3호선",
+      "m": 822,
+      "min": 11
+     },
+     {
+      "name": "한티",
+      "line": "분당선",
+      "m": 892,
+      "min": 12
+     }
+    ],
+    "beyond_2km": false
    }
   },
   "dropped": []
@@ -99,14 +184,55 @@
    "short": [],
    "rules": [],
    "undetermined": [],
-   "plan_outlook": [],
+   "plan_outlook": [
+    {
+     "name": "도곡개포한신 재건축",
+     "kind": "ready",
+     "project_kind": "재건축",
+     "inside": false,
+     "distance_m": 840,
+     "stage": "3/9단계 정비구역 지정·정비계획 결정",
+     "numbers": [
+      {
+       "text": "최고 49층",
+       "page": 6,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "792세대",
+       "page": 13,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "용적률 248.3%",
+       "page": 16,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "구역 면적 31,953.1㎡",
+       "page": 9,
+       "source": "서울특별시고시 제2026-169호"
+      }
+     ]
+    }
+   ],
    "area_summary": "평형 정보 없음",
-   "point_basis": "none",
+   "point_basis": "area_center",
    "note": "가격은 사용자 앱에서만 판정돼요",
    "fees": "관리비: K-apt 공개 관리비 자료가 없는 집 종류(오피스텔)예요",
    "media": {
     "floorplans": [],
-    "nearby_renderings": []
+    "nearby_renderings": [
+     {
+      "project_id": "dogok-gaepo-hanshin",
+      "project_name": "도곡개포한신 재건축",
+      "distance_m": 800,
+      "inside": false,
+      "source_org": "서울특별시 정비사업 정보몽땅",
+      "source_url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002001v60&stepSeCode=103&div=sceImage",
+      "confirmed": true
+     }
+    ]
    },
    "land_price": {
     "available": true,
@@ -121,16 +247,60 @@
     "url": "https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do",
     "verified": true
    },
-   "plan_massing": [],
+   "plan_massing": [
+    {
+     "project_id": "dogok-gaepo-hanshin",
+     "project_name": "도곡개포한신 재건축",
+     "available": true,
+     "lod": 1.5,
+     "plan_stage": "unknown",
+     "building_count": 10,
+     "tower_count": 7,
+     "max_floors": 49,
+     "floors_by_source": {
+      "notice": 0,
+      "site_plan": 7,
+      "rendering_estimate": 3,
+      "unknown": 0
+     },
+     "confirmed": true,
+     "sources": [
+      {
+       "title": "도곡개포한신아파트 재건축 배치도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 재건축 조감도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 주택재건축정비사업 정비계획 결정(변경) 지형도면 고시",
+       "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+      }
+     ]
+    }
+   ],
    "transit": {
-    "available": false,
+    "available": true,
     "method": "straight_line",
     "from": "complex_point",
     "to": "station_center",
     "walk_m_per_min": 80,
-    "stations": [],
-    "beyond_2km": false,
-    "reason": "no_location"
+    "stations": [
+     {
+      "name": "매봉",
+      "line": "3호선",
+      "m": 822,
+      "min": 11
+     },
+     {
+      "name": "한티",
+      "line": "분당선",
+      "m": 892,
+      "min": 12
+     }
+    ],
+    "beyond_2km": false
    }
   },
   "dropped": []
@@ -167,14 +337,55 @@
    "short": [],
    "rules": [],
    "undetermined": [],
-   "plan_outlook": [],
+   "plan_outlook": [
+    {
+     "name": "도곡개포한신 재건축",
+     "kind": "ready",
+     "project_kind": "재건축",
+     "inside": false,
+     "distance_m": 840,
+     "stage": "3/9단계 정비구역 지정·정비계획 결정",
+     "numbers": [
+      {
+       "text": "최고 49층",
+       "page": 6,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "792세대",
+       "page": 13,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "용적률 248.3%",
+       "page": 16,
+       "source": "서울특별시고시 제2026-169호"
+      },
+      {
+       "text": "구역 면적 31,953.1㎡",
+       "page": 9,
+       "source": "서울특별시고시 제2026-169호"
+      }
+     ]
+    }
+   ],
    "area_summary": "평형 정보 없음",
-   "point_basis": "none",
+   "point_basis": "area_center",
    "note": "가격은 사용자 앱에서만 판정돼요",
    "fees": "관리비: K-apt 공개 관리비 자료가 없는 집 종류(오피스텔)예요",
    "media": {
     "floorplans": [],
-    "nearby_renderings": []
+    "nearby_renderings": [
+     {
+      "project_id": "dogok-gaepo-hanshin",
+      "project_name": "도곡개포한신 재건축",
+      "distance_m": 800,
+      "inside": false,
+      "source_org": "서울특별시 정비사업 정보몽땅",
+      "source_url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002001v60&stepSeCode=103&div=sceImage",
+      "confirmed": true
+     }
+    ]
    },
    "land_price": {
     "available": true,
@@ -189,16 +400,60 @@
     "url": "https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do",
     "verified": true
    },
-   "plan_massing": [],
+   "plan_massing": [
+    {
+     "project_id": "dogok-gaepo-hanshin",
+     "project_name": "도곡개포한신 재건축",
+     "available": true,
+     "lod": 1.5,
+     "plan_stage": "unknown",
+     "building_count": 10,
+     "tower_count": 7,
+     "max_floors": 49,
+     "floors_by_source": {
+      "notice": 0,
+      "site_plan": 7,
+      "rendering_estimate": 3,
+      "unknown": 0
+     },
+     "confirmed": true,
+     "sources": [
+      {
+       "title": "도곡개포한신아파트 재건축 배치도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 재건축 조감도",
+       "url": "https://cleanup.seoul.go.kr/cafe/mainIndx.do?cafeId=680100002001v60&cntntsUrl=https%3A%2F%2Fcleanup.seoul.go.kr%2Fcafe%2Fmastr-cleanup-bsnsSumry%2Fexecute.do%3FcafeId%3D680100002001v60%26stepSeCode%3D103%26div%3DsceImage"
+      },
+      {
+       "title": "도곡개포한신아파트 주택재건축정비사업 정비계획 결정(변경) 지형도면 고시",
+       "url": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11680TTC202604150006/20260402%20%EB%8F%84%EA%B3%A1%EA%B0%9C%ED%8F%AC%ED%95%9C%EC%8B%A0%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%20%EC%A0%9C4138%ED%98%B8%29.pdf"
+      }
+     ]
+    }
+   ],
    "transit": {
-    "available": false,
+    "available": true,
     "method": "straight_line",
     "from": "complex_point",
     "to": "station_center",
     "walk_m_per_min": 80,
-    "stations": [],
-    "beyond_2km": false,
-    "reason": "no_location"
+    "stations": [
+     {
+      "name": "매봉",
+      "line": "3호선",
+      "m": 822,
+      "min": 11
+     },
+     {
+      "name": "한티",
+      "line": "분당선",
+      "m": 892,
+      "min": 12
+     }
+    ],
+    "beyond_2km": false
    },
    "purpose_view": {
     "purpose": "remote_investor",

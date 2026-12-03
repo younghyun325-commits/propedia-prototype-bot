@@ -2,7 +2,8 @@
  * A03 E-4 MCP 골든 테스트(가장 중요): 사실 묶음을 한 곳(src/engine/facts)으로 옮긴 뒤에도 get_complex 출력이 **글자 하나까지** 같아야 한다.
  * 골든 파일(tests/mcp/golden/*.json)은 옮기기 **전** 코드(커밋 36f017c)에서 `WRITE_GOLDEN=1`로 한 번 저장했다. 다르면 사실 묶음 쪽을 고친다.
  * A03b-3: 관리비 안내 한 줄(`"fees"`, D290)을 더하고 golden-diff.test.ts로 그 줄만 다른 것을 확인한 뒤 갱신했다(전 출력은 golden/pre-a03b/).
- * 단지 6개: 은마 + 아파트 3(재건축 새 단지·실거래 단지·위치 없는 단지) + 오피스텔 2(추정 있음·위치 없음).
+ * 단지 6개: 은마 + 아파트 3(재건축 새 단지·실거래 단지·위치 없던 단지) + 오피스텔 2(추정 있음·위치 없던 단지).
+ * DS8 D521: "위치 없던" 두 곳은 채운 필지 도형 중심이 생겨 `WRITE_GOLDEN=1`로 다시 저장했다(위치 칸만 바뀐 것은 golden-ds8.test.ts, 전 출력 golden/pre-ds8/).
  */
 import fs from 'node:fs';
 import path from 'node:path';

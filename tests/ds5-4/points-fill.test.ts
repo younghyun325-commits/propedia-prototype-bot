@@ -61,10 +61,13 @@ describe('DS5-4 P0-1 결과 파일', () => {
   const f = ComplexPointsFilledSchema.parse(read('public/data/gangnam/complex-points-filled.json'));
   const base = ComplexPointsFileSchema.parse(read('public/data/gangnam/complex-points.json'));
   const gu = read<{ features: { geometry: Polygon }[] }>('public/data/map/base/gangnam.geojson').features.map((x) => x.geometry);
+  // DS8(D521): complex-points.json에 채운 점이 합쳐져 대상(지도 점이 없던 단지) = 채운 점 출처 area_center + 아직 위치 없음
   it('대상 = 지도 점이 없던 단지 전부, 채움 + 못 채움 = 대상', () => {
-    expect(f.counts.targets).toBe(base.no_location.length);
+    const areaIds = Object.entries(base.points).filter(([, p]) => p.source === 'area_center').map(([id]) => id);
+    expect(f.counts.targets).toBe(areaIds.length + base.no_location.length);
     expect(f.counts.filled + f.counts.rejected).toBe(f.counts.targets);
-    expect(Object.keys(f.points).every((id) => base.no_location.includes(id))).toBe(true);
+    expect(Object.keys(f.points).sort()).toEqual(areaIds.sort());
+    expect(f.rejected.map((r) => r.id).sort()).toEqual([...base.no_location].sort());
   });
   it('채운 점은 모두 강남구 경계 200m 안 · 다른 단지 점과 10m 넘게 떨어짐', () => {
     const all = { ...base.points, ...f.points };
@@ -73,9 +76,10 @@ describe('DS5-4 P0-1 결과 파일', () => {
       for (const [oid, o] of Object.entries(all)) if (oid !== id) expect(haversineM(p.lng, p.lat, o.lng, o.lat), `${id}↔${oid}`).toBeGreaterThan(FILL_RULE.overlapM);
     }
   });
-  it('지도 점 파일(complex-points.json — /pro·MCP·신호등)은 바뀌지 않는다(채운 점 출처 없음)', () => {
-    expect(Object.values(base.points).some((p) => (p.source as string) === 'area_center')).toBe(false);
+  it('DS8(D521): 점 파일(complex-points.json — MCP·신호등·새 화면)에 채운 점이 합쳐져 있고, 다시 합쳐도 같다', () => {
+    for (const [id, p] of Object.entries(f.points)) expect(base.points[id], id).toEqual({ lng: p.lng, lat: p.lat, source: 'area_center' });
     const merged = withFilledPoints(base, f);
+    expect(merged.points).toEqual(base.points);
     expect(merged.no_location.length).toBe(f.counts.rejected);
   });
 });

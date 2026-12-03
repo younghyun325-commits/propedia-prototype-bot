@@ -45,10 +45,8 @@ describe('A04 fit-agreement(강남구 전체)', () => {
       // 규제(토지거래허가 상태 + 임대일 때 막힘)
       if (ctxLive.regulationOf!(cx.cx_id, at)?.landPermit !== oldLive(cx.cx_id, at)?.landPermit) bad.push(`${cx.cx_id} 토지거래허가 상태`);
       if (ctxRent.regulationRental!(cx.cx_id, at)?.severity !== oldRent(cx.cx_id, at)?.severity) bad.push(`${cx.cx_id} 임대 규제`);
-      // DS5-4(D490): 위치 점을 새로 채운 단지(center 출처 area_center)는 새 흐름만 역 가까움을 판정한다(/pro 자료 complex-station.json은 그대로 — 모름)
-      if (cx.center?.source === 'area_center') {
-        if (judgeStation(cx.cx_id, 500, stationFile).result !== 'unknown') bad.push(`${cx.cx_id} 채운 점인데 /pro 역 자료가 있음`);
-      } else if (st('station_near') !== toState(judgeStation(cx.cx_id, 500, stationFile).result)) bad.push(`${cx.cx_id} 역 가까움`);
+      // DS8(D521): 채운 점(area_center)도 complex-station.json에 들어가 새 흐름·신호등·MCP가 같은 역 판정(DS5-4 D490의 "채운 점은 모름" 갈림 없어짐)
+      if (st('station_near') !== toState(judgeStation(cx.cx_id, 500, stationFile).result)) bad.push(`${cx.cx_id} 역 가까움`);
       if (st('large_complex') !== toState(judgeLargeComplex(cx.cx_id, { title: 'h', asOf: null, byId: hh }).result)) bad.push(`${cx.cx_id} 대단지`);
       if (st('newish') !== toState(judgeNewBuild(cx.cx_id, PREF_JUDGE_PARAMS.semi_new_10y, bmap).result)) bad.push(`${cx.cx_id} 새 아파트`);
     }

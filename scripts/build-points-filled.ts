@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { MultiPolygon, Polygon } from 'geojson';
-import { ComplexPointsFileSchema } from '../src/data/complexPoints';
+import { loadComplexPoints } from './lib/complexPoints';
+import { pointsFile } from './build-points';
 import { ComplexPointsFilledSchema, type ComplexPointsFilled } from '../src/data/complexPointsFilled';
 import { fillPoints, type OtherPoint, type ParcelIn } from './points/fill';
 
@@ -39,7 +40,9 @@ export function docText(f: ComplexPointsFilled, names: ReadonlyMap<string, strin
 }
 
 function main(): void {
-  const pts = ComplexPointsFileSchema.parse(readJson(G('complex-points.json')));
+  // DS8(D521): complex-points.json에는 채운 점이 이미 합쳐져 있어(build:points) 대상은 지도 점만 계산한 결과(joinComplexes)에서 — 같은 대상·같은 결과
+  const join = loadComplexPoints(ROOT);
+  const pts = pointsFile(join.points, join.noLocation);
   const par = readJson<{ source: { title: string; fetched_on: string }; features: { properties: { id: string; pnus: string[] }; geometry: Polygon | MultiPolygon }[] }>(G('complex-parcels.json'));
   const parcels = new Map<string, ParcelIn>(par.features.map((f) => [f.properties.id, { id: f.properties.id, pnus: f.properties.pnus, geometry: f.geometry }]));
   const gu = readJson<{ features: { geometry: Polygon | MultiPolygon }[] }>(path.join(ROOT, 'public', 'data', 'map', 'base', 'gangnam.geojson')).features.map((f) => f.geometry);

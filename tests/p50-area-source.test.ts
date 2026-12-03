@@ -58,7 +58,7 @@ describe('P50 출처 줄', () => {
 describe('P50 실제 자료 분포(필지 · 건물 윤곽 · 핀)', () => {
   const G = path.resolve(__dirname, '..', 'public', 'data', 'gangnam');
   const rd = (f: string) => JSON.parse(fs.readFileSync(path.join(G, f), 'utf8'));
-  it('931곳 중 위치가 있는 단지: 필지 569 · 건물 윤곽 230 · 핀 63(위치 없음 69는 지도 밖)', () => {
+  it('931곳 중 위치가 있는 단지: 필지 626 · 건물 윤곽 230 · 핀 66(DS8 D521: 채운 점 60곳이 더해져 위치 없음 69 → 9)', () => {
     const m = pickAreaSources(rd('complex-parcels.json'), rd('complex-footprints.json'));
     const pts = rd('complex-points.json') as { points: Record<string, unknown>; no_location: string[] };
     const ids = Object.keys(pts.points);
@@ -69,8 +69,8 @@ describe('P50 실제 자료 분포(필지 · 건물 윤곽 · 핀)', () => {
       else if (s === 'building') n.building++;
       else n.pin++;
     }
-    // 원천 분포(569·230·63)는 P50 결과를 일부러 고정한 회귀 값, 단지 수는 자료에서(P63-1 §8-6)
-    expect(n).toEqual({ parcel: 569, building: 230, pin: 63 });
+    // 원천 분포는 일부러 고정한 회귀 값, 단지 수는 자료에서(P63-1 §8-6). P50 569·230·63 → DS8 D521 채운 점 60곳(필지 57·핀 3) 더해 626·230·66
+    expect(n).toEqual({ parcel: 626, building: 230, pin: 66 });
     expect(n.parcel + n.building + n.pin).toBe(complexCounts().located);
     expect(pts.no_location).toHaveLength(complexCounts().noLocation);
   });

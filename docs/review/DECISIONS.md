@@ -4273,3 +4273,17 @@ tests/ds5-2/p0.test.ts가 걷는·도보·걸어서·walk_min을 막는다. 사�
 **남김**: 화면에서 안 쓰지만 시험·검사가 보는 것(engine/explain·fitCoverage·fundingMix·conditions/relax·share·notice, 용어 사전 자료 glossaryTerms·glossaryDetails, 화면 검사·시험용 fixture) — 규칙을 가진 엔진이라 지우면 그 규칙 시험도 사라져서(보수적).
 pre-commit 훅 안내 글에서 지운 규칙 배지 시험 이름을 뺐다.
 **되돌리는 법**: `npm install <패키지>`, 파일은 `pre-ds8-pro-removal` 태그에서.
+
+## D521 위치 점 한 파일로 — 채운 점 60곳을 complex-points.json에 (DS8 B, 위임 결정, 2026-12-03)
+
+**내용**: build:points가 joinComplexes 점(원본 지도 628 · GIS 중심 234) 뒤에 complex-points-filled.json의 채운 필지 도형 중심 60곳을 출처 `area_center`로 합친다(지도 점이 이김). 위치 없음 69 → 9.
+순환을 피하려고 build:points-filled는 파일 대신 joinComplexes 결과로 대상을 정한다(대상·결과 그대로 — 채운 점 파일 바이트 같음). 스키마 점 출처·counts에 area_center 하나(저장 v19와 무관 — 공개 자료 파일).
+다시 만든 것: complex-points.json · complex-station.json · complex-transit.json(역 판정 단지 862 → 922, 2 km 밖 6 → 14). **사실 파일 931개·마스터·생활·2km 안 역은 바이트 그대로**(이미 채운 점을 쓰고 있었음 — `git status`로 확인).
+신호등·리스트 역 가까움 판정이 같아짐(fit-agreement — DS5-4 D490의 "채운 점은 /pro 자료로는 모름" 갈림 없어짐). MCP: get_complex `point_basis`에 `area_center`, 골든 두 곳(옛 "위치 없는 단지")이 위치 칸만 바뀜(tests/mcp/golden-ds8, 전 출력 golden/pre-ds8/),
+count_matching 강남구·역삼동은 앱과 같음(mcp:smoke). MCP bundleVersion 5a66141c27ea → 7353efc3f903(③, 해시만) → **ad629e65e386**. 고정 회귀 값: 영역 원천 분포 569·230·63 → 626·230·66.
+**되돌리는 법**: pointsFile에 filled를 넘기지 않으면 지도 점만(그 뒤 build:station).
+
+## D522 MCP·공유 조건 링크 경로 `/pro` → `/import` (DS8 B, 위임 결정, 2026-12-03)
+
+**내용**: domain/conditionLink.ts `LINK_PATH = '/import'`. `/pro`를 지워 링크가 넘기기 표를 한 번 더 거칠 까닭이 없어 가져오기 화면을 바로 연다(링크는 붙여 넣기 칸에 미리 들어가고 적용은 사람이 누를 때 — 바로 적용하지 않음). 옛 링크(`/pro#c=…`·`/#c=…`)도 넘기기 표가 `/import#c=…`로.
+**되돌리는 법**: LINK_PATH 값.

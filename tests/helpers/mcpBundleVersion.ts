@@ -63,4 +63,6 @@ export const MCP_BUNDLE_VERSION_A051 = '8490b9545bf5';
 /** A07b B-3(D321 domain/countData의 regulationOfFor 몸통을 domain/regulationOf로 옮김 — 내용 그대로, countData가 다시 내보냄, 도구 동작 같음) */
 export const MCP_BUNDLE_VERSION_A07B = '5a66141c27ea';
 /** DS8 ③(D520 묶음에 들어가는 features/map/api/map.ts 형식 파일에서 옛 화면 React Query 훅을 지움 — 원본 해시만, 묶은 코드·도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = '7353efc3f903';
+export const MCP_BUNDLE_VERSION_DS8C = '7353efc3f903';
+/** DS8 ④(D521 complex-points.json에 채운 필지 도형 중심 60곳 — 점 출처 area_center, get_complex point_basis에 값 하나 · D522 조건 링크 경로 `/pro` → `/import`) */
+export const MCP_BUNDLE_VERSION = 'ad629e65e386';

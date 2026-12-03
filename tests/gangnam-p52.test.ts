@@ -536,7 +536,8 @@ describe('원칙: 좌표 출처', () => {
       if (path.basename(f) === 'complex-points.json') {
         const pf = data as { basis?: string; points?: Record<string, { source?: string }> };
         expect(pf.basis).toBe('join_complexes');
-        for (const p of Object.values(pf.points ?? {})) expect(['map_origin', 'gis_center']).toContain(p.source);
+        // DS8 D521: 채운 점(연속지적도 필지 도형 중심, area_center)도 이 파일에 — 지오코더 아님
+        for (const p of Object.values(pf.points ?? {})) expect(['map_origin', 'gis_center', 'area_center']).toContain(p.source);
         continue;
       }
       // A03: 단지 마스터 center·단지별 사실 파일 complex.center = 위 complex-points.json 점 그대로(출처 source·basis를 점마다 적음, 지오코더 아님)

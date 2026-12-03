@@ -1,7 +1,8 @@
 /**
  * DS5-4 P0-1(D490) 위치 점이 없던 단지에 채운 점 — public/data/gangnam/complex-points-filled.json(`npm run build:points-filled`).
  * 점 = 이미 저장소에 있는 연속지적도 필지 도형(complex-parcels.json, P50 — 저장 허용)의 중심. 지오코더를 부르지 않는다.
- * 기존 complex-points.json(지도·MCP·신호등·/pro가 읽는 점)은 바꾸지 않고, 새 흐름 사실(마스터 center·생활·교통)만 `withFilledPoints`로 합쳐 읽는다.
+ * DS8(D521)부터 build:points가 이 점을 complex-points.json에 합친다(출처 area_center) — MCP·신호등·새 화면이 한 파일을 읽는다.
+ * `withFilledPoints`는 이미 합쳐진 파일에 다시 써도 같은 결과(옛 빌드 스크립트 호환).
  */
 import { z } from 'zod';
 import type { ComplexPointsFile } from './complexPoints';

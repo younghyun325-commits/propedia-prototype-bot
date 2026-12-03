@@ -190,8 +190,8 @@ export interface FactsForAi {
   undetermined: string[];
   plan_outlook: AiPlanLine[];
   area_summary: string;
-  /** 단지 위치 기준(P50: 앱 지도와 같은 complex-points.json — map_origin 원본 지도 단지 대표점 · gis_center GIS 건물 중심점) */
-  point_basis: 'map_origin' | 'gis_center' | 'gis_building' | 'none';
+  /** 단지 위치 기준(P50: complex-points.json — map_origin 원본 지도 단지 대표점 · gis_center GIS 건물 중심점 · DS8 area_center 채운 필지 도형 중심) */
+  point_basis: 'map_origin' | 'gis_center' | 'area_center' | 'gis_building' | 'none';
   note: string;
 }
 

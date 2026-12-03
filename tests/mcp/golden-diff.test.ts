@@ -9,6 +9,7 @@ import type { McpData } from '../../src/mcp/data';
 import { readLocalData } from '../../scripts/mcp/appCount';
 import { TOOL_TEXT } from '../../src/mcp/tools';
 import { GOLDEN_IDS, GOLDEN_TODAY, goldenOf } from './facts-golden.test';
+import { DS8_MOVED_IDS } from './golden-ds8.test';
 
 const PRE = path.join(__dirname, 'golden', 'pre-a03b');
 const fileOf = (id: string) => path.join(PRE, `${id.replace(/:/g, '-')}.json`);
@@ -30,7 +31,8 @@ beforeAll(async () => {
 });
 
 describe('A03b MCP 골든 차이: 관리비 줄만 더해짐', () => {
-  for (const id of GOLDEN_IDS) {
+  // DS8 D521: 점이 새로 생긴 두 곳은 위치 칸도 바뀌어 golden-ds8.test.ts가 본다(관리비 줄 규칙은 아래 4곳이 그대로 고정)
+  for (const id of GOLDEN_IDS.filter((x) => !(DS8_MOVED_IDS as readonly string[]).includes(x))) {
     it(id, () => {
       const now = goldenOf(id, data);
       if (process.env.WRITE_PRE_A03B === '1') {
