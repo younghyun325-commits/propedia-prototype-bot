@@ -55,12 +55,13 @@ describe('P38 A-2 verify 시간 표', () => {
       'review:listup --check',
       'copy:plain',
       'copy:budget',
+      'copy:sentence',
     ]);
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계 — 합계 0.5+…+17.5 = 162.0
-    expect(t).toMatch(/\| 합계 \| 162\.0 \|/);
+    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계, DS5-1 copy:sentence를 더해 19단계 — 합계 0.5+…+18.5 = 180.5
+    expect(t).toMatch(/\| 합계 \| 180\.5 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

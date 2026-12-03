@@ -15,14 +15,19 @@ export const builtAgoText = (n: number): string => `${n.toLocaleString('ko-KR')}
 /** "2018년에 지었어요 · 8년 됐어요" */
 export const builtText = (year: number, n: number): string => `${year}년에 지었어요 · ${builtAgoText(n)}`;
 
+/** DS5-1 G(D463) 허가 구역 한 문장 — 배지·주의 줄·조건 "아니에요" 줄이 같은 글(전에는 "필요"·"필요해요"·"필요한 곳이에요" 세 가지) */
+const PERMIT_SENTENCE = '살 때 구청 허가를 받아야 해요';
+/** 렌즈(누구 기준) 설명 — 제목과 더보기가 같은 뜻을 두 번 쓰지 않게 한 곳 */
+const LENS_NOTE = '보는 기준만 바뀌고 목록 순서는 그대로예요';
+
 export const plainList = {
   count: (n: number) => `단지 ${n.toLocaleString('ko-KR')}곳`,
   sortLabel: '맞는 순',
   /** 더보기(MoreRow) 개조식 — 전문 용어는 여기서만 */
   more: {
     sort: ['조건을 많이 맞춘 단지부터 보여줘요'],
-    reg: ['아파트는 토지거래허가구역이에요', '사기 전에 구청 허가를 받아야 해요', '직접 살 집만 살 수 있어요'],
-    lens: ['보는 관점만 바뀌어요, 목록은 그대로예요'],
+    reg: ['아파트는 토지거래허가구역이에요', '직접 살 집만 살 수 있어요'],
+    lens: ['고른 사람에게 중요한 점을 앞에 보여 줘요'],
   },
   changeCond: '조건 바꾸기',
   tabs: { apt: '아파트', officetel: '오피스텔' },
@@ -49,7 +54,7 @@ export const plainList = {
   undo: '되돌리기',
   emptyTitle: '조건을 먼저 넣어 주세요',
   emptyStart: '조건 넣기',
-  loading: '단지를 찾는 중',
+  loading: '단지를 찾고 있어요',
   loadFail: '단지 자료를 받지 못했어요',
   retry: '다시 받기',
   pinNoPrice: '가격 ?',
@@ -61,21 +66,21 @@ export const plainList = {
   priceAbout: (a: string) => `매매 약 ${a}`,
   headerPill: '내 조건에 맞는 단지',
   homeLabel: '홈으로',
-  layersOpen: '지도에 보기',
+  layersOpen: '지도에 같이 보기',
   cartAdd: '확인 담기',
   cartAdded: '담았어요 ✓',
   detail: '자세히 보기',
   cartFull: '확인은 5곳까지 담을 수 있어요',
   whyTitle: (n: number) => `왜 ${n}개만 맞나요?`,
-  whyRest: '나머지는 자세히 보기에서',
+  whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
-  layersTitle: '지도에 보기',
+  layersTitle: '지도에 같이 보기',
   layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교' },
-  legendReg: '빨간 테두리 = 허가가 필요한 곳',
-  regBadge: '살 때 구청 허가 필요',
-  lensTitle: '누구 기준?',
+  legendReg: '빨간 테두리는 살 때 허가가 필요한 곳이에요',
+  regBadge: PERMIT_SENTENCE,
+  lensTitle: '누구 기준으로 볼까요?',
   lens: { first_home: '첫 집', move_up: '갈아타기', remote_investor: '투자' } as Record<LensPurpose, string>,
-  lensNote: '목록은 그대로예요',
+  lensNote: LENS_NOTE,
   moreButton: '더 보기',
   collapse: '목록 접기',
   close: '닫기',
@@ -92,14 +97,14 @@ export const plainList = {
     newish: { ok: '지은 지 오래되지 않았어요', no: '지은 지 오래됐어요', name: '지은 해' },
     school_near: { ok: '초등학교가 가까워요', no: '초등학교가 멀어요', name: '초등학교 거리' },
     academy: { ok: '학원이 많은 편이에요', no: '학원이 적은 편이에요', name: '학원 수' },
-    outside_land_permit: { ok: '허가 없이 살 수 있어요', no: '살 때 구청 허가가 필요해요', name: '허가 여부' },
+    outside_land_permit: { ok: '허가 없이 살 수 있어요', no: PERMIT_SENTENCE, name: '허가 여부' },
     redevelopment: { ok: '다시 짓는 계획이 있어요', no: '다시 짓는 계획은 없어요', name: '다시 짓는 계획' },
     fee_level: { ok: '관리비가 낮은 편이에요', no: '관리비가 높은 편이에요', name: '관리비' },
   } as Record<ListupCondId, { ok: string; no: string; name: string }>,
   unknownOf: (name: string) => `${name} 확인 불가`,
   /** DS6 상세: 주소의 단지를 못 찾음 · 찜이 다 참(store/favorites 30곳) */
   detailMissing: '이 단지를 찾지 못했어요',
-  heartFull: '찜은 30곳까지예요',
+  heartFull: '찜은 30곳까지 할 수 있어요',
   /** DS6 P1: "모두 맞아요"가 0곳일 때 구분선 대신 안내 한 줄 + 가장 많이 막는 조건 칩(숫자 없음) */
   noAll: '꼭 다 맞는 곳은 아직 없어요 · 가장 가까운 곳부터 보여드려요',
   blocker: {
@@ -110,7 +115,7 @@ export const plainList = {
     COMMUTE: '자주 가는 곳이 가장 많이 막아요',
     MUST: '꼭 원한 조건이 가장 많이 막아요',
   } as Record<ExcludeCode, string>,
-  permitCaution: '살 때 구청 허가가 필요해요',
+  permitCaution: PERMIT_SENTENCE,
   // ── DS5-1 ──
   /** B 몇 개 중 몇 개(H-79 — 백분율·점수 표기는 결정 전) */
   matchOf: (total: number, met: number) => `${total}개 중 ${met}개 맞아요`,

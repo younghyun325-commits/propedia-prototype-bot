@@ -27,7 +27,7 @@ export const plain = {
     toList: '단지 보기',
     count: '지금 맞는 단지',
     countUnit: '곳',
-    countWait: '맞는 단지를 세는 중',
+    countWait: '맞는 단지를 세고 있어요',
     preview: '미리 보기',
     panelTitle: '내 조건',
     panelEmpty: '아직',
@@ -115,12 +115,12 @@ export const plain = {
   detail: {
     more: {
       regulation: {
-        title: '살 때 구청 허가가 필요한 곳',
-        bullets: ['정식 이름: 토지거래허가구역', '자세한 규칙은 규칙 화면에서 봐요'],
+        title: '살 때 구청 허가를 받아야 하는 곳이에요',
+        bullets: ['정식 이름은 토지거래허가구역이에요', '자세한 규칙은 규칙 화면에서 봐요'],
       },
       price: {
         title: '최근 팔린 가격',
-        bullets: ['국토교통부 실거래가 기준', '신고 뒤 바뀔 수 있어요'],
+        bullets: ['국토교통부 실거래가를 기준으로 해요', '신고 뒤 바뀔 수 있어요'],
       },
     },
   },
@@ -133,7 +133,7 @@ export const plain = {
     cardMatch: '예산 안',
     more: {
       title: '예산 안에 들어와요',
-      bullets: ['실거래가 17억~19억', '예산 위쪽까지 여유 있음'],
+      bullets: ['실거래가 17억~19억', '예산 위쪽까지 여유가 있어요'],
     },
   },
 } as const;

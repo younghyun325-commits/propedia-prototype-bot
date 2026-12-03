@@ -50,7 +50,7 @@ export const plainCheck = {
     payBtn: '결제하고 요청하기',
     next: '다음',
     back: '뒤로',
-    sending: '보내는 중',
+    sending: '보내고 있어요',
     needAgree: '필수 동의를 체크해 주세요',
     serverOff: '서버 준비 중이라 보낼 수 없어요',
     /** 서버 오류 코드 → 쉬운 말(BETA_ONLY는 기존 안내 그대로) */
@@ -132,7 +132,7 @@ export const plainCheck = {
     /** 날짜(자료 — data-role="name") 뒤에 붙는 말 */
     requested: '요청',
     account: '계정',
-    via: { kakao: '카카오로 로그인', email: '이메일로 로그인', other: '로그인함' } as Record<string, string>,
+    via: { kakao: '카카오로 로그인', email: '이메일로 로그인', other: '로그인했어요' } as Record<string, string>,
     logout: '로그아웃',
     feedback: '의견 보내기',
     feedbackNote: '화면 아래 버튼으로 보내요',
@@ -157,10 +157,10 @@ export const plainCheck = {
   /** 요청 상세 */
   detail: {
     title: '확인 요청',
-    steps: ['접수', '확인 중', '결과'],
+    steps: ['접수', '확인', '결과'],
     stepLabel: '진행 단계',
     item: {
-      queued: '확인 기다리는 중',
+      queued: '확인을 기다리고 있어요',
       calling: '확인하고 있어요',
       done: '결과가 나왔어요',
       unreachable: '답을 받지 못했어요',

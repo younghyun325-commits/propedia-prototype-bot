@@ -13,7 +13,7 @@ export const plainDetail = {
   sheetDown: '상세 닫기',
   /** 한 줄 요약(설명 한 줄) */
   summary: (n: number, m: number) => `내 조건 ${n}개 중 ${m}개가 맞아요`,
-  summaryNone: '조건을 넣으면 내 조건과 견줘 봐요',
+  summaryNone: '조건을 넣으면 내 조건과 견줘 볼 수 있어요',
   cmpTitle: '내 조건과 비교',
   cmp: { type: '집 종류', area: '평수', budget: '예산', permit: '구청 허가', commute: '자주 가는 곳', must: '꼭 원한 조건' } as Record<CmpKey, string>,
   /** 배지 글(배지 앞에 기호 ✓ ? – 가 붙으므로 '확인 불가'에 ?를 또 붙이지 않음) */
@@ -21,7 +21,7 @@ export const plainDetail = {
   priceTitle: '가격',
   permitBadge: '확인 전',
   // DS5-1 F: 역·단지 정보 줄은 정보 박스(copy/plainZoning — 교통·단지 정보)로 옮김, 건물 나이는 plainList builtText 한 곳(D456)
-  checkTitle: '확인을 요청하면',
+  checkTitle: '확인을 요청하면 이런 걸 알려 드려요',
   /** 확인 질문 기본 항목(data-src/check-questions.yaml 매물 유무·호가·입주 가능 시기)을 쉬운 말로 — 더보기 안 */
   checkBullets: ['지금 살 수 있는 집이 있는지', '부르는 가격이 얼마인지', '언제 들어갈 수 있는지'],
   asOf: (d: string) => `자료 기준일 ${d}`,
@@ -57,7 +57,7 @@ export const plainDetail = {
     undo: '되돌리기',
     gone: '자료가 바뀌었어요',
     goneRemove: '지우기',
-    noCond: '조건 넣기 전',
-    loading: '찜한 단지를 불러오는 중',
+    noCond: '조건을 넣기 전이에요',
+    loading: '찜한 단지를 불러오고 있어요',
   },
 };

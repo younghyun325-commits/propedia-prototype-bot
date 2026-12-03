@@ -88,7 +88,7 @@ export function ConditionPanel({ fields, step, n }: { fields: IntakeFields; step
                 {f ? valuePlainText(STEP_FIELD[k], f.value) : ''}
               </span>
               <span className="pb-sr" data-copy-ignore="">
-                {state === 'done' ? ' 답함' : state === 'now' ? ' 지금 질문' : ' 아직'}
+                {state === 'done' ? ' 답했어요' : state === 'now' ? ' 지금 질문이에요' : ' 아직이에요'}
               </span>
             </li>
           );

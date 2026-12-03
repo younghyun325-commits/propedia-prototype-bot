@@ -3,7 +3,7 @@ export const plainLogin = {
   title: ['조건만 말하면', '강남 아파트를 찾아드려요'],
   titleHi: '조건만 말하면',
   kakao: '카카오로 시작하기',
-  emailMore: '카카오 계정이 없으면',
+  emailMore: '카카오 계정이 없나요?',
   emailLabel: '이메일',
   emailButton: '이메일로 링크 받기',
   emailResendSec: '초 뒤 다시',
