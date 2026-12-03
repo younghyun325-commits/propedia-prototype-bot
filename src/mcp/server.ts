@@ -35,6 +35,7 @@ import {
 import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, getPublicOriginInfo, normalizeOrigin, type OriginSource } from '../../api/_lib/origin';
 import { DATA_FAIL_TEXT, type DataDiagReport, type McpData } from './data';
 import { clientIp, sendToCode } from './connect';
+import { TOOL_TIMEOUT_TEXT, checkProtocolHeader, discoverRequestId, discoverResult, downgradeInitialize, originAllowed, unsupportedVersionBody, upgradeInitializeText, withToolTimeout } from './protocol';
 import type { ConnectStore } from '../../api/_lib/connectStore';
 
 export const MCP_SERVER_NAME = 'propedia-conditions';
@@ -123,6 +124,8 @@ const withCors = (res: Response): Response => {
 
 const asText = (out: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> });
 
+const toolTimeout = () => ({ content: [{ type: 'text' as const, text: TOOL_TIMEOUT_TEXT }], structuredContent: { error: TOOL_TIMEOUT_TEXT } as Record<string, unknown>, isError: true });
+
 const dataFail = () => ({ content: [{ type: 'text' as const, text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 
 /** 도구를 등록한 서버 하나(요청마다 새로). 자료가 필요한 도구(count_matching·get_complex)만 자료를 받는다(P42 A-2) */
@@ -135,10 +138,11 @@ export function createMcpServer(
   serverDiag: ServerDiag | null = null,
 ): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...(websiteUrl ? { websiteUrl } : {}) });
+  // DS10 S3: 도구마다 8초 시간 제한(넘으면 오류 결과 — 기록은 도구 이름·시간만 그대로)
   const timed = async (tool: McpToolName, run: () => unknown) => {
     const t0 = Date.now();
     try {
-      return asText(await run());
+      return await withToolTimeout(async () => asText(await run()), toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
@@ -147,13 +151,15 @@ export function createMcpServer(
   const withData = async (tool: McpToolName, run: (d: LinkCountData) => unknown) => {
     const t0 = Date.now();
     try {
-      let d: LinkCountData;
-      try {
-        d = await data();
-      } catch {
-        return dataFail();
-      }
-      return asText(run(d));
+      return await withToolTimeout(async () => {
+        let d: LinkCountData;
+        try {
+          d = await data();
+        } catch {
+          return dataFail();
+        }
+        return asText(run(d));
+      }, toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
@@ -248,6 +254,22 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
     return jsonRpcError(400, -32700, '요청을 읽지 못했어요(JSON 형식이 아니에요)');
   }
   const linkInfo = getPublicOriginInfo('link', { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  // DS10 S3(D530): Origin 머리가 있으면 허용 목록만(브라우저 밖 AI 앱·명령줄은 머리가 없어 그대로) · 규격 머리 확인 · server/discover
+  const siteOrigins = [linkInfo.origin, normalizeOrigin(deps.productionUrl) ?? ''].filter(Boolean);
+  if (!originAllowed(req.headers.get('origin'), siteOrigins, deps.allowedOrigins)) return jsonRpcError(403, -32000, '허용되지 않은 출처예요');
+  const ver = checkProtocolHeader(req.headers.get('mcp-protocol-version'));
+  if (!ver.ok) {
+    const id = (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as { id?: unknown }).id : null) ?? null;
+    return new Response(JSON.stringify(unsupportedVersionBody(ver.requested, id)), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS_HEADERS } });
+  }
+  const disc = discoverRequestId(parsed);
+  if (disc)
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: disc.id, result: discoverResult(MCP_SERVER_NAME, MCP_SERVER_VERSION) }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS },
+    });
+  const init = downgradeInitialize(parsed);
+  parsed = init.body;
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag: ServerDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : 'request_host', bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
@@ -264,9 +286,12 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   try {
     await server.connect(transport);
     // 본문을 이미 읽었으므로 같은 내용의 새 Request를 넘긴다(쿠키 등 헤더는 쓰지 않음)
-    const fwd = new Request(req.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: req.headers.get('accept') ?? 'application/json, text/event-stream' }, body: raw });
+    const fwd = new Request(req.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: req.headers.get('accept') ?? 'application/json, text/event-stream' }, body: init.wanted ? JSON.stringify(parsed) : raw });
     const res = await transport.handleRequest(fwd, { parsedBody: parsed });
-    return withCors(res);
+    if (!init.wanted) return withCors(res);
+    // 2026-07-28 initialize: SDK 답의 규격만 되돌린다
+    const text = upgradeInitializeText(await res.text(), init.wanted);
+    return withCors(new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers }));
   } catch {
     return jsonRpcError(500, -32603, '처리하지 못했어요');
   } finally {

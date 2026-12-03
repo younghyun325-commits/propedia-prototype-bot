@@ -4359,3 +4359,17 @@ tests/p28-font-min이 경로로 하한을 나눔(`MIN_NEW` 11 · `MIN` 13). 결�
 **정렬**: 기본 "맞은 개수순" = 맞은 수 많은 순 → **가격 낮은 순**(가격 모름 뒤) → 이름. 옛 둘째 기준 "가격 있는 단지 먼저"는 가격 낮은 순에 들어 있음.
 **카드 세 줄(목록만)**: ● 이름 + n/m 배지 / 최근 실거래가 / "84㎡ · 2026년 10월"(11px 회색 — 목록에서는 '거래' 말 줄임). 추정 시세·태그(역 직선·평형대)·사업 배지·칸 막대·위치 없음 표시는 목록 카드에서 빼고 상세에 그대로(찜·고른 카드는 그대로).
 **되돌리는 법**: S2 커밋 되돌림.
+
+## D530 MCP 최신 규격 2026-07-28 받기 (DS10 S3, 위임 결정, 2026-12-04)
+
+**사실**: SDK `@modelcontextprotocol/sdk` 1.32.2가 npm 최신이고 아는 규격은 2025-11-25까지 — 2026-07-28을 SDK가 모른다. 서버는 원래 상태 없음(세션 없음).
+SDK의 규격 머리 검사는 우리가 넘기는 요청에 머리가 없어 돌지 않았다(운영이 2026-07-28 머리도 200으로 받던 까닭 — docs/review/MCP_AUDIT.md).
+**결정**(src/mcp/protocol.ts — SDK 파일은 고치지 않음, 되돌리기 쉬움):
+- 받는 규격 = 2026-07-28 + SDK 규격 전부(2025-11-25 포함). 요청 머리 `MCP-Protocol-Version`이 목록 밖이면 **400 `UnsupportedProtocolVersion`**(JSON-RPC error code −32600, data에 requested·supported). 머리가 없으면 받는다.
+- 2026-07-28 initialize: SDK에는 2025-11-25로 넘기고 답의 protocolVersion만 2026-07-28로 돌려준다. initialize 없이 바로 tools/list·tools/call도 받는다(상태 없음).
+- `server/discover`(SDK에 없음): `{ supportedVersions, serverInfo, capabilities: { tools }, stateless: true }`를 서버가 바로 답한다 — 2026-07-28 규격 원문이 저장소에 없어 지시서 문장(서버 정보·받는 규격 알려 주기)대로 만든 모양.
+- **Origin 확인**: 머리가 없으면 받음(AI 앱 서버·명령줄은 보내지 않음), 있으면 운영 사이트 주소·ALLOWED_ORIGINS·localhost·AI 앱 웹(claude.ai·chatgpt.com·chat.openai.com)만 — 그 밖 403. DNS 재바인딩 막기(규격의 Origin 검사).
+- **도구 시간 제한 8초**: 넘으면 오류 결과 "시간이 오래 걸려 멈췄어요. 잠시 뒤 다시 해 주세요."(던지지 않음, 기록은 도구 이름·시간만 그대로). 본문 32KB 제한 그대로.
+- 읽기 전용 표시: 도구 5개 모두 annotations 있음, send_conditions만 false(연결 코드 저장소에 씀 — 그대로). 함수 수 그대로(api/mcp.ts 하나, 전체 8).
+**bundleVersion**: 고정값 시험이 쓰는 값 하나(tests/helpers/mcpBundleVersion `MCP_BUNDLE_VERSION`)만 새 값(d3564fd5d6da). S4에서 사실 파일 기준 자동 계산으로 바꾼다.
+**되돌리는 법**: src/mcp/protocol.ts 호출 네 줄을 server.ts에서 지우고 build:mcp.

@@ -67,4 +67,6 @@ export const MCP_BUNDLE_VERSION_DS8C = '7353efc3f903';
 /** DS8 ④(D521 complex-points.json에 채운 필지 도형 중심 60곳 — 점 출처 area_center, get_complex point_basis에 값 하나 · D522 조건 링크 경로 `/pro` → `/import`) */
 export const MCP_BUNDLE_VERSION_DS8D = 'ad629e65e386';
 /** DS9 P0(D526 DS8 ③ 되돌림 — 묶음에 들어가는 features/map/api/map.ts에 옛 화면 React Query 훅이 돌아옴, 원본 해시만, 도구 동작 같음) */
-export const MCP_BUNDLE_VERSION = 'dfe10e2dbd6e';
+export const MCP_BUNDLE_VERSION_DS9P0 = 'dfe10e2dbd6e';
+/** DS10 S3(D530 src/mcp/protocol.ts — 2026-07-28 규격·server/discover·Origin 확인·도구 8초. 도구 결과 같음) */
+export const MCP_BUNDLE_VERSION = 'd3564fd5d6da';

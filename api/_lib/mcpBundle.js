@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: dfe10e2dbd6e40dd2354b72a3b4e0dd1c1ab901a119732775d259c81f41abcde
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: d3564fd5d6dab967c7a8ca096504d1e7283ca4d93d2d1408a5d973d311b7a66d
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/tools.ts,src/store/sections.ts
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -6323,10 +6323,80 @@ async function handleConnectRequest(req, route, deps) {
   }
 }
 
+// src/mcp/protocol.ts
+import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
+var STATELESS_PROTOCOL_VERSION = "2026-07-28";
+var MCP_PROTOCOL_VERSIONS = [STATELESS_PROTOCOL_VERSION, ...SUPPORTED_PROTOCOL_VERSIONS.filter((v) => v !== STATELESS_PROTOCOL_VERSION)];
+var SDK_PROTOCOL_VERSION = LATEST_PROTOCOL_VERSION;
+var MCP_TOOL_TIMEOUT_MS = 8e3;
+var TOOL_TIMEOUT_TEXT = "시간이 오래 걸려 멈췄어요. 잠시 뒤 다시 해 주세요.";
+var AI_CLIENT_ORIGINS = ["https://claude.ai", "https://chatgpt.com", "https://chat.openai.com"];
+function checkProtocolHeader(header) {
+  if (header === null || header.trim() === "") return { ok: true, version: null };
+  const v = header.trim();
+  return MCP_PROTOCOL_VERSIONS.includes(v) ? { ok: true, version: v } : { ok: false, requested: v };
+}
+function unsupportedVersionBody(requested, id = null) {
+  return { jsonrpc: "2.0", id: id ?? null, error: { code: -32600, message: "UnsupportedProtocolVersion", data: { requested, supported: [...MCP_PROTOCOL_VERSIONS] } } };
+}
+var isLocalOrigin2 = (o) => {
+  try {
+    const u = new URL(o);
+    return u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
+  } catch {
+    return false;
+  }
+};
+function originAllowed(originHeader, siteOrigins, allowed) {
+  if (originHeader === null || originHeader === "") return true;
+  const o = originHeader.trim().replace(/\/+$/, "");
+  if (o === "null") return false;
+  const list = [...siteOrigins, ...allowed ?? [], ...AI_CLIENT_ORIGINS].map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean);
+  return list.includes(o) || isLocalOrigin2(o);
+}
+function discoverResult(name, version) {
+  return {
+    supportedVersions: [...MCP_PROTOCOL_VERSIONS],
+    serverInfo: { name, version },
+    capabilities: { tools: { listChanged: false } },
+    stateless: true
+  };
+}
+var asRpc = (body) => body && typeof body === "object" && !Array.isArray(body) ? body : null;
+function discoverRequestId(body) {
+  const r = asRpc(body);
+  return r?.method === "server/discover" ? { id: r.id ?? null } : void 0;
+}
+function downgradeInitialize(body) {
+  const r = asRpc(body);
+  if (r?.method !== "initialize" || r.params?.protocolVersion !== STATELESS_PROTOCOL_VERSION) return { body, wanted: null };
+  return { body: { ...r, params: { ...r.params, protocolVersion: SDK_PROTOCOL_VERSION } }, wanted: STATELESS_PROTOCOL_VERSION };
+}
+function upgradeInitializeText(text, wanted) {
+  if (!wanted) return text;
+  try {
+    const j = JSON.parse(text);
+    if (j?.result && typeof j.result.protocolVersion === "string") {
+      j.result.protocolVersion = wanted;
+      return JSON.stringify(j);
+    }
+  } catch {
+  }
+  return text;
+}
+async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
+  let timer;
+  try {
+    return await Promise.race([run2(), new Promise((resolve) => timer = setTimeout(() => resolve(onTimeout()), ms))]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "dfe10e2dbd6e" : "dev";
+var MCP_BUNDLE_VERSION = true ? "d3564fd5d6da" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -6363,13 +6433,14 @@ var withCors = (res) => {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
 var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
+var toolTimeout = () => ({ content: [{ type: "text", text: TOOL_TIMEOUT_TEXT }], structuredContent: { error: TOOL_TIMEOUT_TEXT }, isError: true });
 var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }, websiteUrl = null, serverDiag = null) {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...websiteUrl ? { websiteUrl } : {} });
   const timed = async (tool, run2) => {
     const t0 = Date.now();
     try {
-      return asText(await run2());
+      return await withToolTimeout(async () => asText(await run2()), toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
@@ -6377,13 +6448,15 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   const withData = async (tool, run2) => {
     const t0 = Date.now();
     try {
-      let d;
-      try {
-        d = await data();
-      } catch {
-        return dataFail();
-      }
-      return asText(run2(d));
+      return await withToolTimeout(async () => {
+        let d;
+        try {
+          d = await data();
+        } catch {
+          return dataFail();
+        }
+        return asText(run2(d));
+      }, toolTimeout);
     } finally {
       log({ tool, ms: Date.now() - t0 });
     }
@@ -6458,6 +6531,21 @@ async function handleMcpRequest(req, deps) {
     return jsonRpcError(400, -32700, "요청을 읽지 못했어요(JSON 형식이 아니에요)");
   }
   const linkInfo = getPublicOriginInfo("link", { PUBLIC_SITE_URL: deps.publicOrigin, VERCEL_URL: deps.vercelUrl, VERCEL_PROJECT_PRODUCTION_URL: deps.productionUrl });
+  const siteOrigins = [linkInfo.origin, normalizeOrigin(deps.productionUrl) ?? ""].filter(Boolean);
+  if (!originAllowed(req.headers.get("origin"), siteOrigins, deps.allowedOrigins)) return jsonRpcError(403, -32e3, "허용되지 않은 출처예요");
+  const ver = checkProtocolHeader(req.headers.get("mcp-protocol-version"));
+  if (!ver.ok) {
+    const id = (parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed.id : null) ?? null;
+    return new Response(JSON.stringify(unsupportedVersionBody(ver.requested, id)), { status: 400, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS } });
+  }
+  const disc = discoverRequestId(parsed);
+  if (disc)
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: disc.id, result: discoverResult(MCP_SERVER_NAME, MCP_SERVER_VERSION) }), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS_HEADERS }
+    });
+  const init = downgradeInitialize(parsed);
+  parsed = init.body;
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : "request_host", bundleVersion: MCP_BUNDLE_VERSION };
   const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
@@ -6473,9 +6561,11 @@ async function handleMcpRequest(req, deps) {
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: void 0, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_BODY });
   try {
     await server.connect(transport);
-    const fwd = new Request(req.url, { method: "POST", headers: { "content-type": "application/json", accept: req.headers.get("accept") ?? "application/json, text/event-stream" }, body: raw });
+    const fwd = new Request(req.url, { method: "POST", headers: { "content-type": "application/json", accept: req.headers.get("accept") ?? "application/json, text/event-stream" }, body: init.wanted ? JSON.stringify(parsed) : raw });
     const res = await transport.handleRequest(fwd, { parsedBody: parsed });
-    return withCors(res);
+    if (!init.wanted) return withCors(res);
+    const text = upgradeInitializeText(await res.text(), init.wanted);
+    return withCors(new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers }));
   } catch {
     return jsonRpcError(500, -32603, "처리하지 못했어요");
   } finally {
