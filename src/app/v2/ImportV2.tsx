@@ -126,8 +126,11 @@ export function Understood({ fields, onDone, asPage = false }: { fields: IntakeF
   );
 }
 
+/** DS8(D513) 조건 링크(`…#c=2.…`)로 들어오면 그 주소를 붙여 넣기 칸에 미리 넣는다(읽기는 사람이 누를 때 — 바로 적용하지 않음) */
+export const linkPrefill = (href: string, hash: string): string => (/^#c=/.test(hash) ? href : '');
+
 function PastePane({ onRead }: { onRead: () => void }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (typeof window === 'undefined' ? '' : linkPrefill(window.location.href, window.location.hash)));
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, markCopied] = useCopied();

@@ -24,8 +24,8 @@ export const QUICK_DEFAULT_WIDTHS = [390, 1280];
 /** A07 단지 상세 표본 4곳 주소 */
 export const COMPLEX_SAMPLE_ROUTES = ['/complex/kapt-A13583507', '/complex/kapt-A10027985', '/complex/aptseq-11680-4795', '/complex/OF-1168010100-69ae6031'] as const;
 
-/** 새 흐름 주소 전부(셸·공용 부품을 고치면 이 모두) */
-export const NEW_FLOW_ROUTES = ['/', '/start', '/import', '/profile', '/list', '/complex/kapt%3AA13583507', '/check/new', '/report', '/report/demo', '/watch'];
+/** 새 흐름 주소 전부(셸·공용 부품을 고치면 이 모두). DS8: 옛 상세 주소 대신 새 상세(`/list?c=…&d=1`) */
+export const NEW_FLOW_ROUTES = ['/', '/start', '/import', '/profile', '/list', '/list?c=kapt-A13583507&d=1', '/check/new', '/me', '/report/demo', '/watch'];
 
 export interface MapRow {
   /** 경로 앞부분(저장소 기준, '/' 구분) */
@@ -46,24 +46,17 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/app/v2/ProfileV2', routes: ['/profile'], why: '새 직접 고르기(DS3-5)' },
   // DS7 요청·결제·내 결과·요청 상세·보고서 — 로그인 장면까지 보려면 REVIEW_ONLY=ds7-request 절
   { prefix: 'src/app/v2/req/', routes: ['/check/new', '/me', '/report/demo'], why: '새 확인 요청·결제·내 결과(DS7)' },
+  // DS4~DS6 지도·목록·상세·지켜보기(화면 검사는 ds4-list·ds5-*·ds6-detail 절도)
+  { prefix: 'src/app/v2/list/', routes: ['/list', '/list?c=kapt-A13583507&d=1'], why: '새 지도·목록·상세' },
+  { prefix: 'src/app/v2/watch/', routes: ['/watch'], why: '지켜보기' },
   { prefix: 'src/app/v2/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 공용(셸 입구·조각·CSS)' },
   { prefix: 'src/ui/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 디자인 부품·셸' },
   { prefix: 'src/copy/', routes: ['/', '/start', '/import', '/profile', '/login'], why: '새 화면 문구' },
   { prefix: 'public/emoji/', routes: ['/', '/start'], why: '3D 이모지 그림' },
-  { prefix: 'src/app/intake/StartChoicePage', routes: ['/'], why: '시작 화면' },
-  { prefix: 'src/app/intake/QuestionsPage', routes: ['/start'], why: '질문 7개' },
-  { prefix: 'src/app/intake/ImportPage', routes: ['/import'], why: '내 AI 기억 가져오기' },
-  { prefix: 'src/app/intake/ProfilePage', routes: ['/profile'], why: '조건 프로필' },
-  { prefix: 'src/app/intake/', routes: ['/start', '/import', '/profile'], why: '입력 화면 공용' },
-  { prefix: 'src/app/listup/', routes: ['/list'], why: '리스트' },
-  // A07 상세 표본 4곳(tests/app/complex/samples.ts와 같음 — 은마·강남자곡힐스테이트·골든카운티·강남역 우정에쉐르)
-  { prefix: 'src/app/complex/', routes: [...COMPLEX_SAMPLE_ROUTES], why: '단지 상세(표본 4곳)' },
-  { prefix: 'src/lib/complexAfford', routes: [...COMPLEX_SAMPLE_ROUTES], why: '단지 상세 살 수 있나' },
-  { prefix: 'src/app/check/', routes: ['/check/new'], why: '확인 요청' },
-  { prefix: 'src/app/report/', routes: ['/report', '/report/demo'], why: '확인 결과' },
-  { prefix: 'src/app/watch/', routes: ['/watch'], why: '지켜보기' },
-  { prefix: 'src/app/shell/conditionChipSummary', routes: NEW_FLOW_ROUTES, why: "'내 조건' 칩 안쪽 글(셸 구조 아님)" },
-  { prefix: 'src/app/shell/ConditionChip', routes: NEW_FLOW_ROUTES, why: "'내 조건' 칩 안쪽(셸 구조 아님)" },
+  { prefix: 'src/app/listup/', routes: ['/list'], why: '리스트 자료 로더·완화 적용' },
+  { prefix: 'src/lib/complexAfford', routes: ['/list?c=kapt-A13583507&d=1'], why: '상세 살 수 있나' },
+  { prefix: 'src/app/check/', routes: ['/check/new'], why: '확인 요청 보낼 값' },
+  { prefix: 'src/app/report/', routes: ['/report/demo'], why: '확인 결과 모양' },
   { prefix: 'src/app/shell/', routes: 'full', why: '새 셸(공용 부품) — 전체 검사' },
   { prefix: 'src/app/routes/', routes: 'full', why: '라우팅 — 전체 검사' },
   { prefix: 'src/app/', routes: NEW_FLOW_ROUTES, why: '새 흐름 공용(문구 등)' },
@@ -78,8 +71,8 @@ export const SCREENS_MAP: readonly MapRow[] = [
   { prefix: 'src/lazyScreens.tsx', routes: 'full', why: '화면 묶음 — 전체 검사' },
   { prefix: 'src/index.css', routes: 'full', why: '공용 CSS — 전체 검사' },
   { prefix: 'tailwind.config.js', routes: 'full', why: '디자인 토큰 — 전체 검사' },
-  { prefix: 'src/components/', routes: 'full', why: '공용 부품(셸·`/pro`) — 전체 검사' },
-  // A08 로그인·내 계정·운영(새 흐름 — `/pro` 지도와 따로)
+  { prefix: 'src/components/', routes: 'full', why: '공용 부품 — 전체 검사' },
+  // A08 로그인·내 계정·운영
   { prefix: 'src/features/auth/', routes: ['/login', '/auth/callback', '/me', '/ops'], why: '로그인·내 계정·운영 콘솔' },
   { prefix: 'src/app/ops/', routes: ['/ops'], why: '운영 콘솔 통화 결과 입력' },
   { prefix: 'src/lib/supabase/', routes: ['/login', '/auth/callback', '/me'], why: '브라우저 Supabase(로그인 화면들)' },
@@ -90,10 +83,11 @@ export const SCREENS_MAP: readonly MapRow[] = [
   // A13-2a 의견 보내기 · A13-3 토스 결제위젯
   { prefix: 'src/features/feedback/', routes: ['/me', '/ops'], why: '의견 보내기·운영 의견 탭' },
   { prefix: 'src/features/pay/', routes: ['/pay/success', '/pay/fail'], why: '토스 결제위젯(테스트 키만)' },
-  { prefix: 'src/features/', routes: 'full', why: '옛 `/pro` 지도 — 전체 검사' },
-  { prefix: 'src/pages/', routes: 'full', why: '옛 `/pro` 화면 — 전체 검사' },
+  { prefix: 'src/features/map/', routes: ['/list'], why: '새 지도가 같이 쓰는 배경·영역 자료' },
+  { prefix: 'src/features/', routes: 'full', why: '공용 기능 — 전체 검사' },
+  { prefix: 'src/pages/', routes: ['/sources'], why: '자료 출처·개발 화면' },
   { prefix: 'src/config/', routes: 'full', why: '공용 설정 — 전체 검사' },
-  { prefix: 'src/store/', routes: NEW_FLOW_ROUTES, why: '저장(새 흐름 화면이 읽음, `/pro` 화면은 숫자 테스트가 봄)' },
+  { prefix: 'src/store/', routes: NEW_FLOW_ROUTES, why: '저장(새 흐름 화면이 읽음)' },
 ];
 
 export interface QuickArgs {
@@ -150,7 +144,7 @@ export function screensMapMarkdown(): string {
     '',
     '`npm run review:screens:quick`(`--changed --widths 390,1280`)이 이 표로 마지막 전체 검사 커밋 이후 바뀐 파일에 맞는 주소만 연다.',
     `마지막 전체 검사: 이름이 \`${FULL_REVIEW_TAG_PREFIX}\`로 시작하는 가장 최근 로컬 태그(전체 검사가 끝난 커밋에 \`${FULL_REVIEW_TAG_PREFIX}<단계>\`). 원본은 \`scripts/review/quickRoutes.ts\` SCREENS_MAP(이 파일은 \`npm run review:screens-map\`이 만든 글 — 손으로 고치지 않음).`,
-    "위에서부터 처음 맞는 줄을 쓴다. '전체'는 빠른 모드로 부족한 파일(공용 부품·라우팅·옛 `/pro`) — `review:screens:full`을 돌리고 보고서에 이유를 적는다.",
+    "위에서부터 처음 맞는 줄을 쓴다. '전체'는 빠른 모드로 부족한 파일(공용 부품·라우팅) — `review:screens:full`을 돌리고 보고서에 이유를 적는다.",
     '',
     '| 파일 경로 앞부분 | 다시 볼 주소 | 까닭 |',
     '|---|---|---|',

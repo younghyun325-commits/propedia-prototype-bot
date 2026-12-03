@@ -10,9 +10,7 @@ import { FIXTURE_EXCLUDED, FIXTURE_FAVORITES, FIXTURE_ITEMS, FIXTURE_ROWS, FIXTU
 import { plainDetail as D } from '../../src/copy/plainDetail';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
-import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
 import { buildRoutes } from '../../src/router';
-import { setUiForce } from '../../src/ui/uiV2';
 import { preloadV2Pages } from '../../src/app/v2/V2Pages';
 
 function Live() {
@@ -35,7 +33,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  setUiForce('v1');
 });
 
 describe('찜 규칙', () => {
@@ -82,13 +79,11 @@ describe('찜 화면', () => {
   });
 });
 
-describe('/watch 스위치', () => {
-  it('켜짐 → 새 셸(full) · 아래 탭 찜 활성', async () => {
-    expect(UI_V2_FLAGS['/watch']).toBe(true);
+describe('/watch 주소', () => {
+  it('새 셸(full) · 아래 탭 찜 활성', async () => {
     await preloadV2Pages();
-    setUiForce(null);
     vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/watch'] })} />);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/watch'] })} />);
     const shell = await screen.findByTestId('v2-shell');
     expect(shell.getAttribute('data-chrome')).toBe('full');
     expect(await screen.findByTestId('watch-v2')).toBeTruthy();

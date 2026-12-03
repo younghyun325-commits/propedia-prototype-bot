@@ -9,7 +9,6 @@ import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-d
 import { buildRoutes } from '../../src/router';
 import { ANALYSIS_STORE_VERSION, useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
-import { setUiForce } from '../../src/ui/uiV2';
 import { plain } from '../../src/copy/plain';
 import { BANDS, bandLabel, hubById } from '../../src/domain/intakeProfile';
 import { currentIntakeView } from '../../src/lib/intakeStore';
@@ -19,7 +18,7 @@ import { STEPS, TOTAL } from '../../src/app/v2/steps';
 const S = plain.start;
 
 function openAt(entry: string) {
-  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });
+  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [entry] });
   render(<RouterProvider router={r} />);
   return r;
 }
@@ -27,7 +26,6 @@ const chip = (group: string, label: string) => within(screen.getByTestId(group))
 const next = () => fireEvent.click(screen.getByTestId('v2q-next'));
 
 beforeEach(() => {
-  setUiForce(null);
   clearAllState();
   useAnalysisStore.setState({ profile: null, profileHistory: [] });
   vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
@@ -36,7 +34,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  setUiForce('v1');
 });
 
 describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
@@ -128,10 +125,6 @@ describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
     expect(screen.getByTestId('v2q-next').textContent).toBe(plain.common.next);
     next();
     expect(`${r.state.location.pathname}${r.state.location.search}${r.state.location.hash}`).toBe('/import?view=understood#paste');
-  });
-  it('개발 모드 ?ui=v1 → 옛 질문 화면', () => {
-    openAt('/start?ui=v1');
-    expect(screen.getByTestId('questions-page')).toBeInTheDocument();
   });
 });
 

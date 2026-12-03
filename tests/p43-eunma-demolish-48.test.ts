@@ -11,7 +11,6 @@ import crypto from 'node:crypto';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { FutureProjectSchema } from '../scripts/future/schema';
-import { demolishLayer } from '../src/features/map/three/layers';
 import { demolishIds } from '../src/features/map/future/model';
 import type { FutureProjectsFile } from '../src/data/future';
 
@@ -40,18 +39,7 @@ const SMALL13 = [
   'b0000205951994440201000000000',
 ];
 
-/** 이 함수로 MapLibre 식 ['coalesce', ['get', 'h'], 0]을 계산한다(레이어 식이 바뀌면 실패) */
-function evalHeight(expr: unknown, props: Record<string, unknown>): number {
-  const e = expr as unknown[];
-  if (e[0] === 'coalesce') {
-    for (const x of e.slice(1)) {
-      const v = Array.isArray(x) && x[0] === 'get' ? props[x[1] as string] : x;
-      if (v !== undefined && v !== null) return v as number;
-    }
-  }
-  throw new Error(`알 수 없는 높이 식 ${JSON.stringify(expr)}`);
-}
-
+// DS8: 옛 3D 지도 레이어(bld-demolish 높이 식) 검사는 3D 화면과 함께 지움 — 자료(철거 목록 48동)만 본다
 describe('P43 A-1 은마 철거 48동', () => {
   it('48동, 같은 건물 두 번 없음, 13개 모두 들어감', () => {
     expect(y.demolish).toHaveLength(48); // 고정 의도: 사람이 옮긴 은마 철거 목록(D90) 회귀 값 — HARDCODED_COUNTS.md §6
@@ -71,13 +59,6 @@ describe('P43 A-1 은마 철거 48동', () => {
   it('근거 칸은 그대로 고시 8쪽', () => {
     expect(y.demolish_basis).toEqual({ source: 's1', page: 8 });
     expect(out.projects.find((p) => p.id === 'daechi-eunma')!.demolish_basis).toEqual({ source: 's1', page: 8 });
-  });
-  it('높이 없는 건물은 bld-demolish에서 높이 0(바닥 도형만), 높이 있는 건물은 그 높이', () => {
-    const layer = demolishLayer(y.demolish) as unknown as { paint: Record<string, unknown> };
-    const hExpr = layer.paint['fill-extrusion-height'];
-    expect(evalHeight(hExpr, { id: SMALL13[0] })).toBe(0);
-    expect(evalHeight(hExpr, { id: 'x', h: 12.5 })).toBe(12.5);
-    expect(layer.paint['fill-extrusion-base']).toBe(0);
   });
   it('결과 파일·지도 철거 목록에 48동', () => {
     const p = out.projects.find((x) => x.id === 'daechi-eunma')!;

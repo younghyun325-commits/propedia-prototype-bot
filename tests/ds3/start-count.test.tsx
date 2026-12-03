@@ -1,5 +1,5 @@
 /**
- * DS3-3·DS3-5 "지금 맞는 단지 N곳" = 리스트업 엔진 결과(실제 public/data — tests/helpers/smokeHarness installFetch), 답하면 200ms 뒤 다시 셈,
+ * DS3-3·DS3-5 "지금 맞는 단지 N곳" = 리스트업 엔진 결과(실제 public/data — tests/helpers/serveData installFetch), 답하면 200ms 뒤 다시 셈,
  * 요청은 같은 출처 /data/ 정적 파일뿐이고 주소에 조건 값이 실리지 않음(D402). 자료 로더 캐시를 다른 시험과 나누려고 파일을 따로 둔다.
  */
 import path from 'node:path';
@@ -9,13 +9,12 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
-import { setUiForce } from '../../src/ui/uiV2';
 import { plain } from '../../src/copy/plain';
 import { currentIntakeView } from '../../src/lib/intakeStore';
 import { LIVE_COUNT_DEBOUNCE_MS } from '../../src/app/v2/useLiveCount';
 import { listupRun } from '../../src/engine/listup/run';
 import { loadListupData } from '../../scripts/listup/loadData';
-import { installFetch } from '../helpers/smokeHarness';
+import { installFetch } from '../helpers/serveData';
 
 const S = plain.start;
 const ROOT = path.resolve(__dirname, '../..');
@@ -24,7 +23,6 @@ const engineN = () => listupRun({ fields: currentIntakeView(), money: null }, da
 const chip = (group: string, label: string) => within(screen.getByTestId(group)).getByRole('button', { name: label });
 
 beforeAll(() => {
-  setUiForce(null);
   installFetch();
 });
 beforeEach(() => {
@@ -35,11 +33,10 @@ beforeEach(() => {
 afterAll(() => {
   cleanup();
   vi.unstubAllGlobals();
-  setUiForce('v1');
 });
 
 function openAt(entry: string) {
-  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });
+  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [entry] });
   render(<RouterProvider router={r} />);
   return r;
 }

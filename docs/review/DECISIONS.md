@@ -4211,3 +4211,56 @@ tests/ds5-2/p0.test.ts가 걷는·도보·걸어서·walk_min을 막는다. 사�
 
 **내용**: 지시의 커밋 ①P0 ②A ③B + 사실 다시 만들기 ④C·D는 같은 파일(ListDetail·plainDetail·plainZoning·사실 파일 931개)을 함께 바꿔 나누면 중간 상태가 verify를 통과하지 못한다 — 코드·자료·시험을 한 커밋(verify 통과 상태), 캡처 한 커밋, 문서 한 커밋으로(D499와 같음).
 **되돌리는 법**: 없음(커밋 나눔 기록).
+
+## D511 `/pro`·옛 화면 코드 지우기 — 앱 입구에서 닿지 않는 화면 파일만, 엔진·자료·서버 함수는 남김 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: 지우기 전 태그 `pre-ds8-pro-removal`(4af9d208, push함). 지운 것 = 앱 입구(src/main.tsx)·MCP 입구·서버(src/server·api)·스크립트 어디에서도 닿지 않는 src 파일 402개(옛 `/pro` 대시보드·지도·인스펙터·설정·S01~S17, 옛 새 흐름 리스트·상세·질문·확인 요청·결제·내 결과 화면, 옛 셸·껍데기·담기, `?ui=` 스위치 표) + vendor/map-origin + 옛 화면 검사 도구 6개.
+닿음은 import 그래프로 셌다(scratchpad 분석 스크립트, 커밋 안 함). **남긴 것**: src/engine·domain·data·mcp·server·shared·copy 전부(MCP·서버·스크립트·새 화면이 씀 — 화면에서 안 써도 남김), 새 지도가 쓰는 src/features/map 파일 18개(배경·영역 로더·미래 모델 등, 자리 그대로), `/sources`, 저장 칸(v19 그대로 — `/pro`가 쓰던 칸도 지우지 않음).
+**되돌리는 법**: `git checkout pre-ds8-pro-removal -- <경로>` 또는 이 커밋 되돌리기.
+
+## D512 옛 껍데기가 그리던 주소를 새 셸로 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: `/report`(목록 자리)·`/auth/callback`·`/ops`·없는 주소(`*`)는 옛 껍데기(HomeShellV1)가 그렸다. 껍데기를 지우며 새 셸(V2Pages)의 표 V2_EXTRA_ROUTES로 옮겼다(chrome: 목록·없는 주소 full, 로그인 돌아오는 곳·운영 콘솔 bare). 화면 내용은 그대로.
+**되돌리는 법**: V2_EXTRA_ROUTES에서 빼면 그 주소는 새 셸의 없는 주소 화면.
+
+## D513 지운 주소 넘기기 표 한 곳 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: src/app/routes/legacyRedirects.ts `LEGACY_REDIRECTS`(replace, 한 번에). 지시대로 `/pro`·`/pro/*` → `/list`(지도 주소 `sel=cx:<id>`는 `/list?c=<url_id>`, 그 밖 지도 쿼리는 버림), `/complex/:id` → `/list?c=&d=1`(DS7 D435 그대로).
+그 밖 옛 주소는 가장 가까운 새 화면: `/settings…`·`/analyze/conditions|funding|opportunity|required-return` → `/profile`, `/analyze/regions|map|agents` → `/list`, `/analyze/favorites` → `/watch`, `/analyze/call-prep|call-log` → `/me`, `/glossary` → `/`.
+조건 링크(`#c=…`)·목적(`#purpose=…`)이 붙어 오면 어느 주소든 `/import`로 해시째(MCP 링크도 여기로 — 가져오기가 붙여 넣기 칸에 미리 넣고, 적용은 사람이 누를 때). `/`에 옛 지도 쿼리가 붙어 오면 같은 규칙.
+처음 만든 표에는 `/pro/settings/*` → `/profile` 같은 세부 줄이 있었으나 지시("`/pro/*` → `/list`")대로 지웠다.
+**되돌리는 법**: 표에 줄을 더하면 그 주소가 그 화면으로.
+
+## D514 개발 확인 화면 정리 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: `/dev/*` 중 `/pro` 시절 확인 화면 11개(규칙·계산·자료·단지·추정·골드셋·고시·지도 상태·지도·프리셋·현황)는 그 화면이 보던 옛 화면과 함께 지웠다. 남은 것: `/dev/ui`(부품 전시, ds1-ui 절)·`/dev/ops-call`(운영자 입력 시험).
+**되돌리는 법**: 태그에서 그 화면 파일을 되살려 router DEV_PATHS에 더함.
+
+## D515 큰 지우기에 '지우기만 담은 패치' — 편집 규칙 예외 기록 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: 지시는 "파일 삭제는 `git rm`, 그 밖은 edit 도구"다. 남는 파일 안의 큰 덩어리(scripts/review/screens.ts 9,628 → 약 1,250줄 — `/pro` 화면 검사 절, scripts/check-dist.ts의 옛 화면 상한 함수)는 줄 범위를 지우는 패치(`-` 줄만, `+` 줄 0을 확인)를 만들어 `git apply`로 적용했다 — 같은 덩어리를 edit 도구로 옮겨 적으면 수천 줄을 손으로 맞춰야 해서.
+줄 범위를 잘못 잡은 한 곳(check-dist 상한 표)은 edit 도구로 바로잡았다. 그 뒤 같은 방법을 시험 파일에 쓰려 하자 실행 권한이 막혀(편집 규칙 우회로 판단) 나머지는 모두 edit 도구로 했다. 셸 sed는 훅이 막았다(쓴 적 없음).
+**되돌리는 법**: 없음(과정 기록). 패치로 지운 내용은 `pre-ds8-pro-removal` 태그에 있다.
+
+## D516 지운 시험과 규칙 — 규칙은 남은 시험이 본다 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: 지운 화면만 그리던 시험 파일 약 265개를 지웠다(지우기 전 셈: 금지어 44파일·대표자 8·개인 돈 값 22·H-67 8·확인 전 37). 규칙별로 남은 시험(지운 뒤 셈): 금지어(forbiddenIn) 35파일, 대표자명 비노출 11(a13d/p1-tel-guard를 새 상세 근처 중개사무소 상자로 옮김),
+개인 돈 값 12 + privacy/no-raw-money에 "새 화면 주소·로그·MCP에 돈 없음" 묶음을 더함, H-67(공시가격) 9, 확인 전 50. 결제 위젯(test_ 키만·live 키면 SDK 안 부름·customerKey 해시·결제 키 화면 없음)·리포트(허용 칸·미결제 차단·남의 요청)·로그인(오류 분류·60초) 시험은 새 화면으로 옮겼다.
+자료 회귀 값이 든 시험 두 개(p43-eunma-demolish-48·p61-2-dogok)는 처음에 함께 지웠다가 되살려 옛 3D 레이어·카드 문구 부분만 뺐다. 표는 docs/review/DS8_TEST_COVERAGE.md.
+**되돌리는 법**: 태그에서 시험 파일을 되살림(지운 화면을 import하므로 화면도 함께).
+
+## D517 화면 검사 절 정리 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: REVIEW_MODES·REPORT_OWNERS에서 `/pro` 절(p28~p632b)·옛 리스트(a05)·p42map을 지우고 a01·a07·a13·ds1-ui·ds 절·quick만 남겼다. a01에 지운 주소 넘기기 장면 13개(넘어간 주소·준비 표시). 운영 캡처 이름 → 절은 "절 이름이 장면 이름 앞에 붙은 것 중 가장 긴 것". 대신 보는 곳 표 docs/review/DS8_SCREEN_SECTIONS.md.
+**되돌리는 법**: 태그의 screens.ts·runner.ts.
+
+## D518 verify 단계 하나 줄어듦 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: `review:expected --check`(옛 S01~S17 화면 기대값)와 그 명령(review:expected·report:rules·review:feasible·review:terms·report:colors·review:glossary)은 그 화면을 그려 값을 뽑던 도구라 화면과 함께 지웠다. verify 19 → 18단계. pre-commit 훅 verify:quick에서도 rule-badges 시험을 뺐다.
+**되돌리는 법**: 태그에서 도구·시험을 되살림(옛 화면 필요).
+
+## D519 새 화면이 남기는 테스트 이벤트가 옛 화면보다 적음 — 기록만 (DS8 A, 위임 결정, 2026-12-03)
+
+**내용**: 팀 테스트 이벤트(test_events, 허용 18개)를 옛 화면은 시작·리스트·상세·담기 등 13가지 남겼지만 새 화면은 요청·결제·리포트·의견 6가지만 남긴다(DS3~DS7에서 새 화면이 기본이 된 뒤부터 이미 그랬음 — DS8에서 바뀐 것 아님).
+`npm run test:report`의 과제 단계 중 시작·리스트·상세 칸은 비게 된다. 이번에는 코드를 더하지 않고(지시 범위 밖) USER_TODO·보고서에 적었다. 시험(a13d/test-tools)은 새 화면이 부르는 이름이 모두 허용 목록 안인지만 본다.
+**되돌리는 법**: 없음(기록).

@@ -17,10 +17,8 @@ const PLACES: [file: string, needle: string][] = [
   ['tests/p61-2-dogok.test.ts', "plan_stage: 'unknown', tower_count: 7"],
   ['tests/p36-gosi-feed.test.ts', 'toHaveLength(10)'],
   ['tests/p36-gosi-feed.test.ts', 'toHaveLength(11)'],
-  ['tests/p44-area-card.test.tsx', 'toHaveLength(13)'],
-  ['tests/p58-land-price-ui.test.tsx', 'toHaveLength(37)'],
+  // DS8: p44-area-card·p58-land-price-ui·p14(옛 단지 카드·지도 화면 시험)는 화면과 함께 지움
   ['tests/p59-audit.test.ts', 'toHaveLength(23)'],
-  ['tests/p14.test.ts', 'toHaveLength(19)'],
   ['tests/p50-footprints-file.test.ts', 'toHaveLength(699)'],
   ['tests/p30-land-permit.test.ts', 'size).toBe(218)'],
 ];

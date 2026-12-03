@@ -9,7 +9,6 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
-import { setUiForce } from '../../src/ui/uiV2';
 import { plain } from '../../src/copy/plain';
 import { currentIntakeView, nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
@@ -18,7 +17,6 @@ import { UNDO_TOAST_MS } from '../../src/app/v2/ProfileV2';
 const P = plain.profile;
 
 beforeEach(() => {
-  setUiForce(null);
   clearAllState();
   useAnalysisStore.setState({ profile: null, profileHistory: [] });
   vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
@@ -27,7 +25,6 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  setUiForce('v1');
 });
 
 describe('D413 예산 질문 제목', () => {
@@ -41,7 +38,7 @@ describe('D413 예산 질문 제목', () => {
 
 describe('직접 고르기 되돌리기 알림', () => {
   it('처음 저장(이전 값 없음)은 알림 없음', () => {
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/profile'] })} />);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/profile'] })} />);
     useAnalysisStore.setState({ profile: null, profileHistory: [] });
     fireEvent.click(screen.getByTestId('v2p-head-use'));
     fireEvent.click(within(screen.getByTestId('v2p-edit-use')).getByRole('button', { name: plain.start.use.live }));
@@ -49,7 +46,7 @@ describe('직접 고르기 되돌리기 알림', () => {
   });
   it('값을 바꾸면 알림 → 되돌리기 누르면 직전 값', () => {
     saveIntake((p) => setIntakeField(p, 'use', 'live', 'user', { at: nowIso() }));
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/profile'] })} />);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/profile'] })} />);
     expect(screen.queryByTestId('v2p-undo-toast')).toBeNull();
     // 새 흐름에만 있는 칸(지금 집)으로 — 같은 칸(평수 등)은 `/pro` 값도 보여 되돌리기 뒤에도 보일 수 있다
     fireEvent.click(screen.getByTestId('v2p-head-homes'));
@@ -64,7 +61,7 @@ describe('직접 고르기 되돌리기 알림', () => {
   it('3초 뒤 저절로 사라짐', () => {
     saveIntake((p) => setIntakeField(p, 'use', 'live', 'user', { at: nowIso() }));
     vi.useFakeTimers();
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/profile'] })} />);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/profile'] })} />);
     fireEvent.click(screen.getByTestId('v2p-head-area_m2'));
     fireEvent.click(within(screen.getByTestId('v2p-edit-area_m2')).getByRole('button', { name: P.area['20'] }));
     expect(screen.getByTestId('v2p-undo-toast')).toBeTruthy();

@@ -35,7 +35,8 @@ describe('P51R 그대로', () => {
         // P54: src/mcp/data.ts는 persona-rules.json 한 파일을 더 읽음(get_complex purpose_view) — tests/p54-mcp-purpose-view가 본다(판정 입력 아님)
         // P55 D185: src/engine/fit.ts는 유형 칩 판정 자리를 더함 — tests/p55-lens-judge가 본다(칩을 고르지 않으면 같은 결과)
         // A01 D269: src/mcp/connect.ts·entry.ts는 환경 변수 이름만 PUBLIC_ORIGIN → PUBLIC_SITE_URL — tests/pivot/no-legacy-host가 본다(도구 동작 같음)
-        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/engine/fit.ts" ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/mcp/data.ts" ":(exclude)src/mcp/connect.ts" ":(exclude)src/mcp/entry.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
+        // DS8: 지운 옛 지도 영역 화면 파일은 세지 않는다(--diff-filter=d)
+        'git diff --name-only --diff-filter=d 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/engine/fit.ts" ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/mcp/data.ts" ":(exclude)src/mcp/connect.ts" ":(exclude)src/mcp/entry.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
         { cwd: ROOT, encoding: 'utf8' },
       );
     } catch {

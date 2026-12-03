@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { FEATURES } from '../../src/config/features';
+import { V2_ROUTE_LIST } from '../../src/app/v2/uiRoute';
 import { checkPlain, screenRoots } from '../../src/copy/check';
 import { BANNED_WORDS, GLOSSARY } from '../../src/copy/glossary';
 import { V2_SCREENS } from '../../src/copy/v2Screens';
@@ -20,11 +20,8 @@ const dom = (html: string) => {
 };
 
 describe('copy:plain — 새 디자인 화면', () => {
-  it('ui.v2가 켜진 주소마다 V2_SCREENS 항목이 있음', () => {
-    const on = Object.entries(FEATURES.uiV2 as Readonly<Record<string, boolean>>)
-      .filter(([, v]) => v)
-      .map(([k]) => k);
-    for (const r of on) expect(V2_SCREENS.map((s) => s.route), r).toContain(r);
+  it('새 화면 주소(V2_ROUTE_LIST)마다 V2_SCREENS 항목이 있음', () => {
+    for (const r of V2_ROUTE_LIST) expect(V2_SCREENS.map((s) => s.route), r).toContain(r);
   });
   it.each(V2_SCREENS.flatMap((s) => (['mobile', 'desktop'] as const).map((vp) => [s.id, vp, s] as const)))('%s %s: 전문 용어(더보기 밖)·금지어 0', (_id, vp, s) => {
     const { container } = render(<MemoryRouter initialEntries={[s.route]}>{s.render(vp)}</MemoryRouter>);

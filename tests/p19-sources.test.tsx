@@ -5,17 +5,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { legacyRoutes as routes, SOURCES_PATH } from '../src/router';
-import { installFetch } from './helpers/smokeHarness';
+import { routes, SOURCES_PATH } from '../src/router';
 import { DATA_SOURCE_CARDS, KOGL_TYPE1, SOURCES_DISCLAIMER, TERMS_PENDING } from '../src/config/dataSources';
 import { forbiddenIn } from '../src/lib/wording';
-import { applyPresetState, presetById } from '../src/dev/presets';
 
 const ROOT = path.resolve(__dirname, '..');
 
-beforeEach(() => installFetch());
+// 자료 출처 화면은 정적 글이라 네트워크가 필요 없다(받기 요청은 끝나지 않는 약속으로)
+beforeEach(() => vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {}))));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -111,14 +110,6 @@ describe('P19 F 자료 출처 화면', () => {
       expect(a.getAttribute('target')).toBe('_blank');
       expect(a.getAttribute('rel')).toMatch(/noreferrer/);
     }
-  });
-
-  it('사이드바 하단과 푸터(고지)에서 /sources로 간다', async () => {
-    applyPresetState(presetById('baseline').build());
-    renderAt('/analyze/funding/result');
-    await waitFor(() => expect(screen.getByTestId('sidebar-sources-link')).toBeInTheDocument(), { timeout: 15000 });
-    expect(screen.getByTestId('sidebar-sources-link').getAttribute('href')).toBe('/sources');
-    await waitFor(() => expect(screen.getAllByTestId('footer-sources-link').length).toBeGreaterThan(0), { timeout: 15000 });
   });
 
   it('첫 화면 묶음에 넣지 않는다(router가 lazy로 부름)', () => {

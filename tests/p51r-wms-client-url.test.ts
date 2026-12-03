@@ -28,11 +28,9 @@ describe('P51R 브라우저 그림 주소', () => {
       const src = read(f);
       expect(src, f).not.toMatch(/api\.vworld\.kr|KEY=|DOMAIN=|VWORLD_/);
     }
-    const mv = read('src/features/map/map/MapView.tsx');
-    expect(mv).not.toMatch(/wmsEffectiveKey|req\/wms/);
-    // WMS 주소 계산에 배경 지도 키가 들어가지 않는다
-    const block = mv.slice(mv.indexOf('const wmsTiles = useMemo'), mv.indexOf('const wmsTiles = useMemo') + 500);
-    expect(block).not.toContain('basemapKey');
+    // DS8(D511): 옛 지도(MapView)를 지워 새 지도(ListMap)를 본다
+    const mv = read('src/app/v2/list/ListMap.tsx');
+    expect(mv).not.toMatch(/wmsEffectiveKey|req\/wms|api\.vworld\.kr\/req\/wms/);
   });
   it('/api/map-config 응답에는 배경 지도 칸만(WMS 키 칸 없음), manifest는 map-config를 받지 않는다', () => {
     expect(Object.keys(mapConfigBody('K'))).toEqual(['basemap']);

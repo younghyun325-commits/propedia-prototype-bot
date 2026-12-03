@@ -703,13 +703,6 @@ describe('B-7 오피스텔 고지·금지어', () => {
     ]);
     expect(officetelNotes(null)).toEqual([OFFICETEL_NOTE_RULES, OFFICETEL_NOTE_GRADE]);
   });
-  it('S12·S06·S11이 같은 고지 컴포넌트를 쓴다', () => {
-    const src = (f: string) =>
-      fs.readFileSync(path.resolve(__dirname, '../src/pages/analyze', f), 'utf8');
-    for (const f of ['S12RegionsPage.tsx', 'ComplexPricePanel.tsx', 'S11RequiredReturnPage.tsx'])
-      expect(src(f)).toContain('<OfficetelNotes');
-    expect(src('S09FundingResultPage.tsx')).toContain('OFFICETEL_S09_WARN');
-  });
   it("금지어에 '아파텔'이 있고 '추천'·'유리'·'불리'도 막는다", () => {
     for (const w of [
       '아파텔',

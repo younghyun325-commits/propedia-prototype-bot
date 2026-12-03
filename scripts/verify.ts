@@ -144,7 +144,6 @@ export const VERIFY_STEPS: readonly { name: string; args: string[] }[] = [
   { name: 'build', args: ['run', 'build'] },
   { name: 'check:dist --strict', args: ['run', 'check:dist', '--', '--strict'] },
   { name: 'check:secrets', args: ['run', 'check:secrets'] },
-  { name: 'review:expected --check', args: ['run', 'review:expected', '--', '--check'] },
   // P36 C-3 미래 사업·고시 등록함 검사(사업 0개면 바로 통과)
   { name: 'future:check', args: ['run', 'future:check'] },
   // P53 4-3 목적별 규칙 틀(data/rules/persona-rules.yaml) 검사

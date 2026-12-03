@@ -13,16 +13,14 @@ import { Hidden, RequestV2View } from '../../src/app/v2/req/RequestV2';
 import { ReportV2View } from '../../src/app/v2/req/ReportV2';
 import { ME_FIXTURE, REPORT_FIXTURE, REQ_FIXTURE, REQ_ITEMS } from '../../src/app/v2/req/reqFixture';
 import { plainCheck as P } from '../../src/copy/plainCheck';
-import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
+import { V2_ROUTE_LIST } from '../../src/app/v2/uiRoute';
 import { buildRoutes } from '../../src/router';
-import { setUiForce } from '../../src/ui/uiV2';
 import { preloadV2Pages } from '../../src/app/v2/V2Pages';
 
 const v2 = (node: React.ReactNode, path = '/') => render(<MemoryRouter initialEntries={[path]}><div data-ui="v2">{node}</div></MemoryRouter>);
 
 afterEach(() => {
   cleanup();
-  setUiForce('v1');
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
@@ -164,27 +162,25 @@ describe('DS7-3 내 결과 · 요청 상세 · 보고서', () => {
   });
 });
 
-describe('DS7 스위치 · 라우팅', () => {
-  it('다섯 주소 켜짐', () => {
-    for (const k of ['/check/new', '/me', '/me/requests/', '/report/', '/pay/'] as const) expect(UI_V2_FLAGS[k]).toBe(true);
+describe('DS7 라우팅', () => {
+  it('다섯 주소가 새 화면 주소 표에 있음', () => {
+    for (const k of ['/check/new', '/me', '/me/requests/', '/report/', '/pay/'] as const) expect(V2_ROUTE_LIST).toContain(k);
   });
   it('/me → 새 셸(full) · 아래 탭 내 정보, /check/new → 흐름 셸', async () => {
     await preloadV2Pages();
-    setUiForce(null);
     vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
-    const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/me'] });
+    const r = createMemoryRouter(buildRoutes(false), { initialEntries: ['/me'] });
     render(<RouterProvider router={r} />);
     expect((await screen.findByTestId('v2-shell')).getAttribute('data-chrome')).toBe('full');
     expect(await screen.findByTestId('v2m-page')).toBeTruthy();
     cleanup();
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/check/new'] })} />);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/check/new'] })} />);
     expect((await screen.findByTestId('v2-shell')).getAttribute('data-chrome')).toBe('flow');
   });
-  it('/complex/:id → /list?c=&d=1(replace), 개발 ?ui=v1이면 옛 상세', async () => {
+  it('/complex/:id → /list?c=&d=1(replace)', async () => {
     await preloadV2Pages();
-    setUiForce(null);
     vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
-    const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/complex/kapt-A13583507'] });
+    const r = createMemoryRouter(buildRoutes(false), { initialEntries: ['/complex/kapt-A13583507'] });
     render(<RouterProvider router={r} />);
     await waitFor(() => expect(r.state.location.pathname).toBe('/list'));
     expect(r.state.location.search).toBe('?c=kapt-A13583507&d=1');

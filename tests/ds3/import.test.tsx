@@ -9,7 +9,6 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
-import { setUiForce } from '../../src/ui/uiV2';
 import { plainImport } from '../../src/copy/plainImport';
 import { currentIntakeView, nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
@@ -21,14 +20,13 @@ const BLOCK = ['아래가 답이에요.', '```propedia-profile', 'use: live', 'c
 let fetchSpy: ReturnType<typeof vi.fn>;
 let writeText: ReturnType<typeof vi.fn>;
 function openAt(entry: string) {
-  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });
+  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [entry] });
   render(<RouterProvider router={r} />);
   return r;
 }
 const where = (r: ReturnType<typeof openAt>) => `${r.state.location.pathname}${r.state.location.search}${r.state.location.hash}`;
 
 beforeEach(() => {
-  setUiForce(null);
   clearAllState();
   useAnalysisStore.setState({ profile: null, profileHistory: [] });
   fetchSpy = vi.fn(() => new Promise<never>(() => {}));
@@ -41,7 +39,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  setUiForce('v1');
 });
 
 describe('DS3-4 붙여 넣기', () => {
@@ -121,10 +118,6 @@ describe('DS3-4 붙여 넣기', () => {
       fireEvent.click(screen.getByTestId('import-paste-btn'));
     });
     expect(screen.queryByTestId('import-error')).toBeNull();
-  });
-  it('개발 모드 ?ui=v1 → 옛 가져오기 화면', () => {
-    openAt('/import?ui=v1');
-    expect(screen.getByTestId('import-page')).toBeInTheDocument();
   });
 });
 

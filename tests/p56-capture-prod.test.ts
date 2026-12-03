@@ -25,14 +25,16 @@ describe('P56 운영 캡처 도구', () => {
     expect(shotPathFor(ROOT, 'p55-panel-move-up-1280.png', { baseUrl: 'https://x', scene: 'p55-panel-remote-1280' })).toBeNull();
   });
   it('운영 캡처면 보고서를 쓰지 않음', () => {
-    expect(reportAllowed('TYPES_P55.md', 'p55')).toBe(true);
+    expect(reportAllowed('DS5_5.md', 'ds5-5')).toBe(true);
     setReportsOff(true);
-    expect(reportAllowed('TYPES_P55.md', 'p55')).toBe(false);
-    expect(reportAllowed('TYPES_P55.md', 'all')).toBe(false);
+    expect(reportAllowed('DS5_5.md', 'ds5-5')).toBe(false);
+    expect(reportAllowed('DS5_5.md', 'all')).toBe(false);
   });
-  it('장면 이름 → 화면 검사 절, 폭 붙이기', () => {
-    expect(modeOfScene('p55-panel-remote-1280')).toBe('p55');
-    expect(modeOfScene('p56-card-top-summary-remote-eunma-25eok-1280')).toBe('p56');
+  it('장면 이름 → 화면 검사 절(가장 긴 절 이름), 폭 붙이기 — DS8: p 절은 지움', () => {
+    expect(modeOfScene('ds5-1-list-1280')).toBe('ds5-1');
+    expect(modeOfScene('ds3-home-402')).toBe('ds3-home');
+    expect(modeOfScene('a01-start-390')).toBe('a01');
+    expect(() => modeOfScene('p55-panel-remote-1280')).toThrow();
     expect(() => modeOfScene('hello')).toThrow();
     expect(sceneFile('p55-panel-remote')).toBe('p55-panel-remote-1280');
     expect(sceneFile('p56-card-top-summary-remote-eunma-25eok')).toBe('p56-card-top-summary-remote-eunma-25eok-1280');

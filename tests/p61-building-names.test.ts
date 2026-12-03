@@ -35,9 +35,7 @@ describe('P61-1 동 이름(임시 번호 숨김)', () => {
     const names = eunma.features.filter((f) => f.properties.part !== 'tower').map((f) => massingBuildingName(f.properties));
     expect(names.sort()).toEqual(['부대시설', '부대시설', '부대시설', '부대시설', '부대시설', '어린이집', '유치원']);
   });
-  it('화면 코드가 모형 동의 id를 글자로 쓰지 않는다(누름 글은 massingPopupText 한 곳)', () => {
-    const map = fs.readFileSync(path.join(ROOT, 'src', 'features', 'map', 'map', 'MapView.tsx'), 'utf8');
-    expect(map).toContain('massingPopupText(');
+  it('모형 동의 id를 글자로 쓰지 않는다(누름 글은 massingPopupText 한 곳 — DS8: 옛 지도 화면은 지움)', () => {
     const model = fs.readFileSync(path.join(ROOT, 'src', 'features', 'map', 'future', 'model.ts'), 'utf8');
     expect(model).not.toMatch(/`\$\{p\.id\}동/);
   });

@@ -5,6 +5,7 @@ import { underMinuteCap } from '../../src/features/testEvents/recorder';
 import { buildTestReport, screenOf, summarizeSession, TASKS, type EventRow } from '../../scripts/test-report';
 import { countFrom, makeInvites } from '../../scripts/tester-invite';
 import { INVITE_EXPIRES_AT, inviteHash } from '../../src/shared/invite';
+import { TEST_EVENTS } from '../../src/shared/testEvents';
 
 describe('화면 기록기', () => {
   it('1분 30개 상한(지난 것은 빠짐)', () => {
@@ -25,12 +26,14 @@ describe('화면 기록기', () => {
     const statics = walk('src').filter((f) => /\.tsx?$/.test(f) && /^import\s+\{[^}]*\}\s+from\s+'[./]*lib\/testEvents'/m.test(fs.readFileSync(f, 'utf8')));
     expect(statics).toEqual([]);
   });
+  // DS8: 옛 화면(질문·리스트·상세·요청·결제·리포트)을 지워 새 화면 파일을 본다. 새 화면은 요청·결제·리포트·의견만 기록한다(보고서 "남은 일")
   it('화면 코드에서 부르는 이벤트 이름은 모두 허용 목록 안', () => {
-    const files = ['src/app/intake/QuestionsPage.tsx', 'src/app/listup/ListPage.tsx', 'src/app/listup/useCheckCart.ts', 'src/app/complex/CartBar.tsx', 'src/app/complex/ComplexPage.tsx', 'src/app/check/CheckNewPage.tsx', 'src/features/auth/PaySection.tsx', 'src/features/pay/PayPage.tsx', 'src/features/pay/PayResultPage.tsx', 'src/features/report/MeReportPage.tsx', 'src/features/feedback/FeedbackButton.tsx'];
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    const files = [...walk('src/app'), 'src/features/feedback/FeedbackButton.tsx'].filter((f) => /\.tsx?$/.test(f));
     const used = new Set<string>();
     for (const f of files) for (const m of fs.readFileSync(f, 'utf8').matchAll(/testEvent\('([a-z_0-9]+)'\)/g)) used.add(m[1]!);
-    expect([...used].sort()).toEqual(['cart_add', 'cart_remove', 'check_submit', 'complex_open', 'feedback_open', 'feedback_sent', 'list_open', 'list_tab', 'pay_done', 'pay_open', 'report_open', 'start_done', 'start_open']);
-    expect(fs.readFileSync('src/app/check/CheckNewPage.tsx', 'utf8')).toContain('testEvent(`check_step_${step}`');
+    expect([...used].sort()).toEqual(['check_submit', 'feedback_open', 'feedback_sent', 'pay_done', 'pay_open', 'report_open']);
+    for (const n of used) expect(TEST_EVENTS as readonly string[], n).toContain(n);
   });
 });
 

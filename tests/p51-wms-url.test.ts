@@ -21,9 +21,8 @@ describe('P51 WMS 주소', () => {
     }
   });
   it('주소를 만드는 함수는 레이어·origin만 받는다(조건·돈·관심 단지·키 없음)', () => {
+    // DS8: 옛 지도(MapView)를 지워 함수 인자 수만 본다
     expect(wmsTileUrl.length).toBe(2);
-    const mv = fs.readFileSync(path.join(ROOT, 'src/features/map/map/MapView.tsx'), 'utf8');
-    expect(/wmsTileUrl\(([^)]*)\)/.exec(mv)?.[1] ?? '').toBe('id, origin');
   });
   it('키는 번들·소스에 박지 않는다', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src/features/map/map/wmsLayers.ts'), 'utf8');

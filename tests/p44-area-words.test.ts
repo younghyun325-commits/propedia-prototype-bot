@@ -25,7 +25,8 @@ const texts = [
   Object.values(tradeSourceLine({ from: '2023-12', to: '2026-11' })).join(''),
   Object.values(kaptSourceLine('2026-11-14T13:51:36.049Z')).join(''),
 ];
-const SRC = ['src/lib/areaInfoCopy.ts', 'src/config/areaInfo.ts', 'src/components/area/AreaInfoBody.tsx', 'src/components/area/AreaInfoSection.tsx'].map((f) =>
+// DS8: 옛 단지 카드 '평형 정보' 화면(src/components/area)은 지움 — 문구·설정 파일만
+const SRC = ['src/lib/areaInfoCopy.ts', 'src/config/areaInfo.ts'].map((f) =>
   stripComments(fs.readFileSync(f, 'utf8')),
 );
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { conditionLinkUrl, LINK_PATH, readConditionLink } from '../../src/domain/conditionLink';
-import { PRO_PREFIX } from '../../src/config/home';
+const PRO_PREFIX = '/pro';
 import type { McpDeps } from '../../src/mcp/server';
 import { inProcessClient, structured } from '../../scripts/mcp/inProcess';
 import { forbiddenIn } from '../../src/lib/wording';

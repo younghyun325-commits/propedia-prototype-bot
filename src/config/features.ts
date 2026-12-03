@@ -10,8 +10,6 @@
  *   P42h-2(2026-11-23 H-54 확정, 영현 결정): 파일을 git에 넣고 true — 배포본에도 들어가 3D가 켜진다.
  *   false로 되돌리면 빌드가 dist에서 폴더째 지우고(check:dist가 검사) 3D 버튼은 비활성 + "입체 건물 자료를 준비 중이에요."(P42h).
  */
-import { UI_V2_FLAGS } from './uiV2Flags';
-
 export const FEATURES = {
   bankLogos: true,
   refLayers: false,
@@ -23,12 +21,6 @@ export const FEATURES = {
    * 영현이 브이월드에서 도메인을 등록하면 다시 배포하지 않아도 다음 세션부터 켜진다. false면 시험도 하지 않고 늘 '준비 중'.
    */
   wmsLayers: true,
-  /**
-   * uiV2(DS1-3, D388): 새 디자인(src/ui 부품·src/copy/plain 문구)을 화면마다 켠다. 기본 모두 false — 켜면 그 화면 최상위에 data-ui="v2"(src/ui/uiV2.ts).
-   * 개발 모드에서만 주소 쿼리 `?ui=v2`로 그 화면을 켜 볼 수 있다(운영 빌드는 쿼리를 보지 않음). 화면 교체는 DS3부터 한 화면씩.
-   * 값은 src/config/uiV2Flags.ts 한 곳(첫 화면 묶음에 이 파일 전체가 들어가지 않게 따로 — D399).
-   */
-  uiV2: UI_V2_FLAGS,
 } as const;
 
 /** buildingFiles가 false일 때 dist에 없어야 하는 폴더(dist 기준 경로) */

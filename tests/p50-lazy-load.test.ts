@@ -28,7 +28,7 @@ describe('P50 영역 파일 받기', () => {
     expect(r.parcels).toBeNull();
     expect(r.footprints).not.toBeNull();
   });
-  it('첫 화면 묶음에 들어가지 않는다(지도 묶음 MapView에서만, MapView 조건 = 대시보드 · 2D · 조건 비교 · 줌 15 이상)', () => {
+  it('첫 화면 묶음에 들어가지 않는다(DS8: 새 리스트 지도 ListMap 지연 묶음에서만 — 옛 지도·인스펙터·필지 조회는 지움)', () => {
     const ROOT = path.resolve(__dirname, '..');
     const importers = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -37,11 +37,7 @@ describe('P50 영역 파일 받기', () => {
         return /\.tsx?$/.test(e.name) && /areas\/(loader|useFitAreas|FitAreaLayer)'/.test(fs.readFileSync(p, 'utf8')) ? [path.relative(ROOT, p).replaceAll('\\', '/')] : [];
       });
     const users = importers(path.join(ROOT, 'src')).filter((f) => !f.includes('/features/map/areas/'));
-    // P63-1 결정 C: 필지 실시간 조회가 실패했을 때 저장된 필지 경계로(같은 로더, 동적 import — 첫 화면 묶음 아님)
-    // DS5-1(D453): 새 리스트 지도(ListMap — `/list` 지도 지연 묶음, 맞는 단지가 있을 때 한 번)도 같은 로더로 단지 경계를 그린다
-    expect(users.sort()).toEqual(['src/app/v2/list/ListMap.tsx', 'src/features/map/inspector/Inspector.tsx', 'src/features/map/map/MapView.tsx', 'src/features/map/parcel/useParcelLookup.ts']);
-    expect(fs.readFileSync(path.join(ROOT, 'src/features/map/parcel/useParcelLookup.ts'), 'utf8')).toContain("import('../areas/loader')");
-    const mv = fs.readFileSync(path.join(ROOT, 'src', 'features', 'map', 'map', 'MapView.tsx'), 'utf8');
-    expect(mv).toContain("const areaOn = dash && colorMode === 'fit' && !active3d && !badgeOn && (zoomNow ?? 0) >= FIT_AREA.minZoom");
+    // DS5-1(D453): 새 리스트 지도(ListMap — `/list` 지도 지연 묶음, 맞는 단지가 있을 때 한 번)가 같은 로더로 단지 경계를 그린다
+    expect(users.sort()).toEqual(['src/app/v2/list/ListMap.tsx']);
   });
 });

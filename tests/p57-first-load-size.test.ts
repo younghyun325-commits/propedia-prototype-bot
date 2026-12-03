@@ -19,14 +19,9 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('P57 평면도 결과는 늦게 받기', () => {
-  it('loadFloorplans를 가져오는 곳은 AreaInfoBody뿐(정적 import)', () => {
+  it('DS8: 화면 코드가 loadFloorplans를 정적으로 가져오지 않는다(옛 단지 카드 "평형 정보"를 지워 쓰는 화면 없음)', () => {
     const users = walk(path.join(ROOT, 'src')).filter((f) => /from ['"][./]+.*loadFloorplans['"]/.test(fs.readFileSync(f, 'utf8')));
-    expect(users.map((f) => path.relative(ROOT, f).replaceAll('\\', '/'))).toEqual(['src/components/area/AreaInfoBody.tsx']);
-  });
-  it('AreaInfoBody는 동적 import(지연 묶음)', () => {
-    const sec = read('src/components/area/AreaInfoSection.tsx');
-    expect(sec).toMatch(/import\(['"]\.\/AreaInfoBody['"]\)/);
-    expect(sec).not.toMatch(/^import .*AreaInfoBody/m);
+    expect(users.map((f) => path.relative(ROOT, f).replaceAll('\\', '/'))).toEqual([]);
   });
   it('빌드 결과가 있으면 엔트리 묶음에 평면도 주소가 없음', () => {
     const dist = path.join(ROOT, 'dist', 'assets');
