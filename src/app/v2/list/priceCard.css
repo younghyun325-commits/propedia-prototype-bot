@@ -76,6 +76,29 @@
   color: var(--pb-sub);
   font-size: var(--pb-fs-sub);
 }
+/* DS10 S2 목록 카드 세 줄 — 셋째 줄은 작은 회색(D528: 새 화면 설명 글 11px) */
+[data-ui='v2'] .v2pc--compact {
+  padding: var(--pb-s3) var(--pb-s4);
+}
+[data-ui='v2'] .v2pc--compact .v2pc__head {
+  justify-content: space-between;
+}
+[data-ui='v2'] .v2pc--compact .v2pc__name {
+  min-width: 0;
+}
+[data-ui='v2'] .v2pc--compact .v2mm__badge {
+  flex: none;
+  --mm: #6b7280;
+}
+[data-ui='v2'] .v2pc--compact .v2mm__badge[data-tone='all'] {
+  --mm: #0057db;
+}
+[data-ui='v2'] .v2pc--compact .v2mm__badge[data-tone='half'] {
+  --mm: #0f7a3d;
+}
+[data-ui='v2'] .v2pc__meta--small {
+  font-size: calc(11px * var(--font-scale, 1));
+}
 [data-ui='v2'] .v2pc__est {
   margin: var(--pb-s1) 0 0;
   color: var(--pb-sub);

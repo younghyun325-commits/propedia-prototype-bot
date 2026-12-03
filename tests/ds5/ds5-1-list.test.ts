@@ -75,8 +75,8 @@ describe('B 몇 개 중 몇 개', () => {
   it('정렬 4종(맞은 개수순 = 맞은 수 → 가격 있음 → 이름 · 가격 낮은/높은 순 = 없는 단지는 맨 뒤 · 이름순)', () => {
     const p = (it: ListupItem): number | null => FIXTURE_ROWS.get(it.cx_id)!.summary.trade_recent?.['30']?.p ?? null;
     const ids = (k: Parameters<typeof sortItems>[1]) => sortItems(apt, k, p).map((x) => x.cx_id);
-    // fx-4·fx-5 모두 1개 맞음 → 가격 정보 있는 fx-5 먼저
-    expect(ids('match')).toEqual(['fx-1', 'fx-2', 'fx-3', 'fx-5', 'fx-4']);
+    // DS10 S2: 맞은 수 같으면 가격 낮은 순(가격 모름은 뒤) — fx-1·2·3(2개) → 가격 낮은 fx-3·fx-2·fx-1, fx-4·fx-5(1개) → 가격 있는 fx-5 먼저
+    expect(ids('match')).toEqual(['fx-3', 'fx-2', 'fx-1', 'fx-5', 'fx-4']);
     expect(ids('price_asc')).toEqual(['fx-5', 'fx-3', 'fx-2', 'fx-1', 'fx-4']);
     expect(ids('price_desc')).toEqual(['fx-1', 'fx-2', 'fx-3', 'fx-5', 'fx-4']);
     expect(ids('name')).toEqual(['fx-1', 'fx-2', 'fx-3', 'fx-4', 'fx-5']);

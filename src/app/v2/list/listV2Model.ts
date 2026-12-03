@@ -6,7 +6,7 @@
  * 개인 금액·조건 값을 주소에 넣지 않는다(선택 단지 `?c=<url_id>`만).
  */
 import type { MasterRow } from '../../../data/complexMaster';
-import type { CondResult, ExcludeCode, ListupCondId, ListupItem, PriceBasis } from '../../../engine/listup/types';
+import type { CondResult, ExcludeCode, ExcludedItem, ListupCondId, ListupItem, PriceBasis } from '../../../engine/listup/types';
 import { bandName } from '../../../engine/shared/bandNames';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import { purposeFromIntake } from '../../../domain/intakeProfile';
@@ -71,12 +71,18 @@ export type SortKey = 'match' | 'price_asc' | 'price_desc' | 'name';
 export const SORT_KEYS: readonly SortKey[] = ['match', 'price_asc', 'price_desc', 'name'];
 export const sortKeyOf = (v: string | null): SortKey => (SORT_KEYS as readonly string[]).includes(v ?? '') ? (v as SortKey) : 'match';
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'ko');
-/** 맞은 개수순 = 맞은 수 많은 순 → 가격 정보 있는 단지 먼저 → 이름순 · 가격순 = 최근 실거래가(없으면 맨 뒤) → 이름순 */
+/** 맞은 개수순 = 맞은 수 많은 순 → 가격 낮은 순(가격 모름은 뒤 — DS10 S2) → 이름순 · 가격순 = 최근 실거래가(없으면 맨 뒤) → 이름순 */
 export function sortItems<T extends ListupItem>(items: readonly T[], key: SortKey, priceOf: (it: T) => number | null): T[] {
   const arr = [...items];
   if (key === 'name') return arr.sort(byName);
   if (key === 'match')
-    return arr.sort((a, b) => b.metCount - a.metCount || Number(priceOf(b) !== null) - Number(priceOf(a) !== null) || byName(a, b));
+    return arr.sort((a, b) => {
+      if (b.metCount !== a.metCount) return b.metCount - a.metCount;
+      const pa = priceOf(a);
+      const pb = priceOf(b);
+      if (pa === null || pb === null) return pa === pb ? byName(a, b) : pa === null ? 1 : -1;
+      return pa - pb || byName(a, b);
+    });
   const dir = key === 'price_asc' ? 1 : -1;
   return arr.sort((a, b) => {
     const pa = priceOf(a);
@@ -85,6 +91,36 @@ export function sortItems<T extends ListupItem>(items: readonly T[], key: SortKe
     return (pa - pb) * dir || byName(a, b);
   });
 }
+
+// ── DS10 S2(= DS9 R2) 예산 묶음: 예산에 맞는 단지 → 예산을 넘는 단지(접힘) → 가격을 모르는 단지(접힘) ──
+export interface BudgetGroups<T> {
+  /** 예산이 없으면 false — 묶지 않고 한 목록(all) */
+  grouped: boolean;
+  fit: T[];
+  over: T[];
+  unknown: T[];
+  all: T[];
+}
+/**
+ * 엔진 가격 묶음 그대로(다시 판정하지 않음): fit = priceGroup known_fit, unknown = unknown_only.
+ * over = 가격 때문에만 빠진 단지(부르는 쪽이 예산 없이 한 번 더 돌린 엔진 결과에서 꺼내 넘김 — n/m도 같은 엔진).
+ * 묶음 안 순서는 sortItems(기본 = 맞은 수 많은 순 → 가격 낮은 순).
+ */
+export function budgetGroups<T extends ListupItem>(items: readonly T[], over: readonly T[], key: SortKey, priceOf: (it: T) => number | null): BudgetGroups<T> {
+  const grouped = over.length > 0 || items.some((x) => x.priceGroup !== 'no_budget');
+  const all = sortItems(items, key, priceOf);
+  if (!grouped) return { grouped, fit: [], over: [], unknown: [], all };
+  return {
+    grouped,
+    fit: all.filter((x) => x.priceGroup === 'known_fit'),
+    over: sortItems(over, key, priceOf),
+    unknown: all.filter((x) => x.priceGroup !== 'known_fit'),
+    all,
+  };
+}
+/** 가격 때문에만 빠진 단지 id(이유가 PRICE 하나) */
+export const priceOnlyExcluded = (excluded: readonly ExcludedItem[]): Set<string> =>
+  new Set(excluded.filter((x) => x.reasons.length > 0 && x.reasons.every((r) => r.code === 'PRICE')).map((x) => x.cx_id));
 
 // ── DS5-1 D 동별 보기 ──
 export interface DongGroup<T> {

@@ -67,8 +67,8 @@ describe('P1 가장 많이 막는 조건', () => {
     expect(blockerHref('PRICE')).toBe('/profile?open=cash_band');
     for (const c of BLOCKER_ORDER) expect(L.blocker[c]).not.toMatch(/\d/);
   });
-  it('DS5-1: "내 조건에 맞는 단지" 0곳 → 안내 + 칩, 1곳 이상이면 안내 없음', () => {
-    const some = FIXTURE_ITEMS.filter((x) => x.cx_id === 'fx-5');
+  it('DS10 S2: "예산에 맞는 단지" 0곳(가격 모름만 남음) → 안내 + 칩, 1곳 이상이면 안내 없음', () => {
+    const some = FIXTURE_ITEMS.filter((x) => x.cx_id === 'fx-4');
     show('/list', { items: some, viewport: 'desktop' });
     const n = screen.getByTestId('v2l-noall');
     expect(n.textContent).toContain(L.noAll);

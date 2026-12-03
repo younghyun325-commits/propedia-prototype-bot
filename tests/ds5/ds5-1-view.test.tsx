@@ -42,22 +42,25 @@ afterEach(() => {
 const cardIds = () => screen.getAllByTestId('v2l-card').map((e) => e.getAttribute('data-cx'));
 
 describe('DS5-1 정렬', () => {
-  it('가격 낮은 순으로 바꾸면 맞는 단지 구역 안 순서가 바뀌고 주소에는 sort만', () => {
+  it('가격 낮은 순으로 바꾸면 예산에 맞는 단지 구역 안 순서가 바뀌고 주소에는 sort만', () => {
     show();
     fireEvent.change(screen.getByTestId('v2l-sort'), { target: { value: 'price_asc' } });
-    expect(cardIds()).toEqual(['fx-3', 'fx-2', 'fx-1', 'fx-4']);
+    // DS10 S2: 예산에 맞는 단지(known_fit)만 펼친 구역에 — 가격 모르는 fx-4는 접힌 "가격을 모르는 단지"
+    expect(cardIds()).toEqual(['fx-5', 'fx-3', 'fx-2', 'fx-1']);
     expect(seen.loc).toBe('?sort=price_asc');
     for (const o of screen.getByTestId('v2l-sort').querySelectorAll('option')) expect(o.textContent).not.toMatch(/순위|점수|추천/);
   });
 });
 
 describe('DS5-1 동별 보기', () => {
-  it('동 머리(맞는/전체) · 누르면 접힘 · 지도 단추', () => {
+  it('동 머리(경로 · 색 점 개수) · 누르면 접힘 · 지도 단추', () => {
     show('/list?group=dong');
     const dongs = screen.getAllByTestId('v2l-dong');
     expect(dongs).toHaveLength(1);
+    // DS10 S2: "강남구 전체 › 개포동" + 초록·파랑·노랑 개수(지도 유리 상자와 같은 셈)
+    expect(dongs[0]!.textContent).toContain(`${L.dongPathRoot} ›`);
     expect(dongs[0]!.textContent).toContain('개포동');
-    expect(dongs[0]!.textContent).toContain(L.dongHead(4, 5));
+    expect(within(dongs[0]!).getByTestId('v2l-dong-dots').getAttribute('aria-label')).toMatch(/^초록 \d+곳, 파랑 \d+곳, 노랑 \d+곳$/);
     expect(within(dongs[0]!).getAllByTestId('v2l-card')).toHaveLength(5);
     fireEvent.click(screen.getByTestId('v2l-dong-toggle'));
     expect(within(screen.getByTestId('v2l-dong')).queryAllByTestId('v2l-card')).toHaveLength(0);

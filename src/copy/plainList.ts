@@ -139,6 +139,17 @@ export const plainList = {
   lessTitle: (n: number) => `조건에 덜 맞는 단지 ${n.toLocaleString('ko-KR')}곳`,
   lessOpen: '펼치기',
   lessClose: '접기',
+  /** DS10 S2 예산 묶음(예산이 있을 때만 — 없으면 한 목록) */
+  fitTitle: (n: number) => `예산에 맞는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  overTitle: (n: number) => `예산을 넘는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  unknownTitle: (n: number) => `가격을 모르는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  allTitle: (n: number) => `단지 ${n.toLocaleString('ko-KR')}곳`,
+  /** 예산이 없을 때만 목록 위 한 줄(DS10 2절 — /pro 예산 넣기 안내 띠) */
+  budgetHint: '예산을 넣으면 색이 정확해져요',
+  budgetHintGo: '넣기',
+  /** 동별 머리 경로(동 이름은 자료 이름) */
+  dongPathRoot: '강남구 전체',
+  dongCountsLabel: (g: number, b: number, y: number) => `초록 ${g}곳, 파랑 ${b}곳, 노랑 ${y}곳`,
   /** D 동별 */
   groupLabel: '보는 방식',
   group: { cx: '단지별', dong: '동별' } as Record<'cx' | 'dong', string>,

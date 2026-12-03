@@ -38,6 +38,8 @@ export interface PriceCardProps {
   badge?: string | null;
   /** DS9 R1 신호등 색 점(지도와 같은 함수 toFitColor) — 없으면 점 없음 */
   color?: ListupColor | null;
+  /** DS10 S2 목록 카드 세 줄(● 이름 n/m · 최근 실거래가 · 면적·거래 달 작은 회색) — 추정 시세·태그·배지·칸 막대는 그리지 않음 */
+  compact?: boolean;
 }
 
 /** 단지 이름 앞 색 점(색만으로 구분하지 않게 읽기 프로그램에는 색 이름) */
@@ -45,7 +47,40 @@ export function FitDot({ color }: { color: ListupColor }) {
   return <span className="v2pc__dot" role="img" aria-label={FIT_LABEL[color]} title={FIT_LABEL[color]} style={{ background: FIT_HEX[color] }} data-color={color} data-testid="v2-fit-dot" />;
 }
 
-export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null }: PriceCardProps) {
+export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null, compact = false }: PriceCardProps) {
+  if (compact)
+    return (
+      <article className="v2pc v2pc--compact" data-pb="price-card" data-compact="1">
+        <div className="v2pc__main">
+          <div className="v2pc__head">
+            <p className="v2pc__name" data-role="name">
+              {color ? <FitDot color={color} /> : null}
+              {name}
+            </p>
+            {match?.badge && (
+              <span className="v2mm__badge" data-tone={match.tone} data-badge="match" title={matchDetail ? `${match.text}\n${matchDetail}` : match.text} aria-label={match.text} data-testid="v2-match">
+                {match.badge}
+              </span>
+            )}
+          </div>
+          {price.main ? (
+            <p className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`} data-copy="card-line" data-testid="v2-price-main" data-old={price.old ? '1' : undefined}>
+              {price.main}
+            </p>
+          ) : (
+            <p className="v2pc__price v2pc__price--none" data-copy="card-line" data-testid="v2-price-none">
+              {price.gap ?? PRICE_COPY.none} · {plain.common.unknown} ?
+            </p>
+          )}
+          {price.meta && (
+            <p className="v2pc__meta v2pc__meta--small" data-copy="meta">
+              {/* "84㎡ · 2026년 10월"(목록에서는 '거래' 말을 줄임 — 상세에는 그대로) */}
+              {price.meta.replace(' 거래', '')}
+            </p>
+          )}
+        </div>
+      </article>
+    );
   return (
     <article className="v2pc" data-pb="price-card">
       <div className="v2pc__main">

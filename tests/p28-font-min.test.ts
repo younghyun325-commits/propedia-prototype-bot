@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..');
 const MIN = 13;
+/** D528(DS10 0-4): 새 화면(src/app/v2/)의 설명·출처·조건 글은 11px 회색까지 — P28은 원본(/pro) 지침 */
+const MIN_NEW = 11;
+const minFor = (relPath: string) => (relPath.startsWith('src/app/v2/') ? MIN_NEW : MIN);
 
 function walk(dir: string, exts: readonly string[]): string[] {
   const out: string[] = [];
@@ -53,7 +56,7 @@ describe('P28 13px 미만 글자 금지', () => {
     const bad: string[] = [];
     for (const f of css) {
       const t = fs.readFileSync(f, 'utf8');
-      for (const m of t.matchAll(/font-size:\s*(?:calc\()?(\d+(?:\.\d+)?)px/g)) if (Number(m[1]) < MIN) bad.push(`${rel(f)}: ${m[0]}`);
+      for (const m of t.matchAll(/font-size:\s*(?:calc\()?(\d+(?:\.\d+)?)px/g)) if (Number(m[1]) < minFor(rel(f))) bad.push(`${rel(f)}: ${m[0]}`);
     }
     expect(bad).toEqual([]);
   });

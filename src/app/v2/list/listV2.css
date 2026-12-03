@@ -724,8 +724,9 @@
   font-size: var(--pb-fs-sub);
 }
 @media (max-width: 899px) {
+  /* 좁은 창: 위쪽 "누구 기준" 줄·규제 범례 아래 */
   [data-ui='v2'] .v2l-fitlg {
-    top: 112px;
+    top: 186px;
   }
 }
 [data-ui='v2'] .v2l-fitlg__sum {
@@ -755,8 +756,39 @@
 [data-ui='v2'] .v2l-fitlg__note {
   margin: 4px 0 0;
   color: var(--pb-sub);
-  /* D528: 설명 글은 회색 + 가장 작은 허용 크기(P28 13px 하한) */
+  /* D528: 새 화면 설명 글은 11px 회색 */
+  font-size: calc(11px * var(--font-scale, 1));
+}
+/* DS10 S2 예산 안내 한 줄(예산이 없을 때만) · 동별 머리 경로·색 점 개수 */
+[data-ui='v2'] .v2l-budgethint {
+  margin: 0 0 var(--pb-s2);
+  color: var(--pb-sub);
   font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2l-dong__path {
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2l-dong__dots {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+  font-size: var(--pb-fs-sub);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-dong__dots > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+[data-ui='v2'] .v2l-dong__dots > span[data-zero] {
+  opacity: 0.4;
+}
+[data-ui='v2'] .v2l-dong__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 [data-ui='v2'] .v2l-fitlg__sw label {
   display: flex;

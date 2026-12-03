@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -71,7 +71,8 @@ const DS6_CART5 = [DS6_ALL, DS6_SOME, 'kapt-A10023547', 'OF-1168010100-91ec972e'
  * 카드를 못 찾으면 "더 보기"를 눌러 가며 찾고, 고른 뒤 "자세히 보기".
  */
 const openDetailOf = (cardSel: string) =>
-  `(async () => { for (let i = 0; i < 40; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+  // DS10 S2: 가격 모름·예산 넘음 단지는 접힌 묶음 안 — 찾는 카드가 없으면 두 묶음을 먼저 펼친다
+  `(async () => { if (!document.querySelector(${JSON.stringify(cardSel)})) { for (const t of document.querySelectorAll('[data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]')) t.click(); await new Promise((r) => setTimeout(r, 300)); } for (let i = 0; i < 40; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** DS6 누름 칸 44px 검사 대상(새로 만든 상세·담기 시트·찜·P1 칩) */
 const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
 /** DS7 누름 칸 44px 검사 대상(요청·결제·내 결과·요청 상세·보고서) */
@@ -105,7 +106,7 @@ const DS53_TOUCH = '.v2d button, .v2d a, .v2l-layers button';
 const scrollTo = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.scrollIntoView({ block: 'center' }); return true; })()`;
 /** 목록에서 그 모양의 카드를 찾을 때까지 "덜 맞는 구역" 펼치기·"더 보기" → 화면 안으로 옮기고 body 표시 */
 const revealCard = (sel: string, flag: string) =>
-  `(async () => { for (let i = 0; i < 60; i++) { const c = document.querySelector(${JSON.stringify(sel)}); if (c) { c.scrollIntoView({ block: 'center' }); document.body.dataset[${JSON.stringify(flag)}] = '1'; return true; } const t = document.querySelector('[data-testid="v2l-less-toggle"][aria-expanded="false"]'); if (t) { t.click(); await new Promise((r) => setTimeout(r, 150)); continue; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+  `(async () => { for (let i = 0; i < 60; i++) { const c = document.querySelector(${JSON.stringify(sel)}); if (c) { c.scrollIntoView({ block: 'center' }); document.body.dataset[${JSON.stringify(flag)}] = '1'; return true; } const t = document.querySelector('[data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]'); if (t) { t.click(); await new Promise((r) => setTimeout(r, 150)); continue; } const m = document.querySelector('[data-testid="v2l-unknown-more"]') || document.querySelector('[data-testid="v2l-over-more"]') || document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** 상세 "지도에 같이 보기"에서 생활 레이어 넷을 켜고 은마 위로 그 줌 → 그린 점 수를 body에(줌 15 이상 = 점 있음, 미만 = 0) */
 const lifeLayersAt = (z: number) =>
   [
@@ -323,7 +324,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'list-cx', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"] [data-testid="v2-match"], [data-testid="v2l-noall"]' },
       { name: 'list-dong', path: '/list?type=apt&group=dong', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-dong"] [data-testid="v2l-dong-map"]' },
       { name: 'list-sort-price', path: '/list?type=apt&sort=price_asc', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-sort"]', noShot: true },
-      { name: 'list-less-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-less-toggle"]'), expect: '[data-testid="v2l-less"] [data-testid="v2l-card"]' },
+      // DS10 S2: 맞는/덜 맞는 구역 → 예산 묶음(접힌 "예산을 넘는 단지")
+      { name: 'list-less-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-over-toggle"]'), expect: '[data-testid="v2l-over"] [data-testid="v2l-card"]' },
       { name: 'search', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: setTextJs('[data-testid="v2l-search-input"]', '래미안'), expect: '[data-testid="v2l-search-row"]' },
       { name: 'search-outside', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: setTextJs('[data-testid="v2l-search-input"]', '은마'), expect: '[data-testid="v2l-search-row"]' },
       ...([11, 13, 16] as const).map((z) => ({ name: `map-z${z}`, path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: zoomTo(z), expect: `body[data-ds51-z="${z}"]` })),
@@ -448,7 +450,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: scrollTo('[data-testid="v2d-box-redev"]'),
         expect: '[data-testid="v2d-redev-self"]:not([data-stage])',
       },
-      { name: 'card-badge', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"] [data-testid="v2-redev-badge"]', 'ds54Card'), expect: 'body[data-ds54-card="1"]' },
+      // DS10 S2(D529): 목록 카드는 세 줄이라 사업 배지는 고른 단지 카드·상세에 — N2c 목록 안 정비사업 단지(가격 모름 묶음)를 주소로 골라 고른 카드의 배지를 본다
+      { name: 'card-badge', path: '/list?type=apt&c=kapt-A13527013', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-selected-card"] [data-testid="v2-redev-badge"]' },
       { name: 'layer-z12', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(12), expect: 'body[data-ds54-redev="shown"]' },
       { name: 'layer-z15', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(15), expect: 'body[data-ds54-redev="labeled"]' },
       { name: 'zone-click', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevZoneClick, expect: '[data-testid="v2l-redev-card"]' },
@@ -476,6 +479,28 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'card-noloc', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"][data-noloc="1"]', 'ds55Card'), expect: 'body[data-ds55-card="1"]' },
       // DS9 P0(D526): `/pro`를 되살림 — 띠·링크·누름 칸만 본다(새 디자인 화면이 아니라 글 검사는 하지 않음)
       { name: 'pro-banner', path: '/pro', preset: null, ready: '[data-testid="pro-banner"]', expect: '[data-testid="pro-banner-home"][href="/list"]', noCopy: true },
+    ],
+  },
+  // DS10 S1(= DS9 R1): 줌 12 = 초록·파랑 점 + 동 유리 상자, 15·17 = 경계 + 같은 색 가격 글씨(아이콘 핀 레이어 없음 — tests/ds9/fit-map)
+  'ds10-s1': {
+    report: 'DS10_S1.md',
+    title: '새 지도 색·멀리 보기(DS10 S1)',
+    dir: 'ds10/S1',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: ([12, 15, 17] as const).map((z) => ({ name: `map-z${z}`, path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: zoomTo(z), expect: `body[data-ds51-z="${z}"]` })),
+  },
+  // DS10 S2(= DS9 R2): 예산 묶음 · 카드 세 줄 · 동별 머리(경로 · 색 점 개수)
+  'ds10-s2': {
+    report: 'DS10_S2.md',
+    title: '목록 예산 묶음·카드 세 줄·동별 머리(DS10 S2)',
+    dir: 'ds10/S2',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: 'list-groups', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"][data-grouped="1"] [data-compact="1"]' },
+      { name: 'list-over-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-over-toggle"]'), expect: '[data-testid="v2l-over"] [data-testid="v2l-card"]' },
+      { name: 'list-dong', path: '/list?type=apt&group=dong', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-dong"] [data-testid="v2l-dong-dots"]' },
     ],
   },
 };

@@ -6,7 +6,8 @@
  * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
  */
 import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { toFitColor } from '../../../engine/listup/color';
+import { toFitColor, type ListupColor } from '../../../engine/listup/color';
+import { listupRun } from '../../../engine/listup/run';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
@@ -27,7 +28,7 @@ import { applyRelax } from '../../listup/relaxApply';
 import { CHECK_CART_MAX, addToCart, removeFromCart, type CheckCartItem } from '../../../domain/checkCart';
 import { favoriteKey, favoriteKindOf } from '../../../store/favorites';
 import { resolveDetail, targetIds } from './detailModel';
-import { FitMoneyContext, fitPinFeatures } from './fitMapModel';
+import { FIT_HEX, FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
@@ -45,9 +46,9 @@ import {
   isGood as isGoodItem,
   matchOf,
   searchRows,
-  sortItems,
+  budgetGroups,
+  priceOnlyExcluded,
   sortKeyOf,
-  splitGood,
   type SortKey,
   cardTags,
   defaultLens,
@@ -170,11 +171,35 @@ function useCartToggle() {
 }
 
 // ── 카드 ──
-function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void }) {
-  const tags = cardTags(item, row);
+/** DS10 S2 접힌 묶음(예산을 넘는 단지 · 가격을 모르는 단지) — 0곳이면 없음, 펼치면 20곳씩 */
+function FoldGroup<T extends ListupItem>({ id, title, items, card }: { id: 'over' | 'unknown'; title: string; items: readonly T[]; card: (it: T) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState(0);
+  if (items.length === 0) return null;
+  const shown = items.slice(0, LIST_FIRST * (n + 1));
+  return (
+    <section className="v2l-less" data-testid={`v2l-${id}`} data-open={open ? '1' : undefined}>
+      <button type="button" className="v2l-less__head" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid={`v2l-${id}-toggle`}>
+        <span>{title}</span>
+        <span className="v2l-less__act">{open ? L.lessClose : L.lessOpen}</span>
+      </button>
+      {open && (
+        <>
+          <ul className="v2l-cards">{shown.map(card)}</ul>
+          {items.length > shown.length && (
+            <Button variant="glass" size="sm" full onClick={() => setN((v) => v + 1)} data-testid={`v2l-${id}-more`}>
+              {L.moreButton}
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function ListCard({ item, row, selected, onPick, color }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void; color?: ListupColor }) {
   const fitMoney = useContext(FitMoneyContext);
   const noLoc = !hasLocation(row);
-  if (noLoc) tags.push(L.noLocation);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -182,9 +207,10 @@ function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: Mast
     }
   };
   return (
-    <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined}>
+    <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined} data-redev={redevBadgeText(row) ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
-        <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} />
+        {/* DS10 S2 목록 카드 세 줄: ● 이름 n/m · 최근 실거래가 · 면적·거래 달(작은 회색). 추정 시세·태그·사업 배지는 상세로 */}
+        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} />
       </div>
     </li>
   );
@@ -251,6 +277,7 @@ function SelectedCard({
 // ── 목록 패널 내용(데스크톱 패널 · 모바일 전체 시트 같은 내용) ──
 function ListBody({
   items,
+  over,
   excluded,
   relax,
   rows,
@@ -266,6 +293,8 @@ function ListBody({
   onSearchPick,
 }: {
   items: readonly ListupItem[];
+  /** DS10 S2 가격 때문에만 빠진 단지(예산 없이 돌린 같은 엔진 결과 — n/m 포함) */
+  over: readonly ListupItem[];
   excluded: readonly ExcludedItem[];
   relax: readonly RelaxSuggestion[];
   rows: ReadonlyMap<string, MasterRow>;
@@ -284,8 +313,7 @@ function ListBody({
 }) {
   // 더 보기 수는 탭·보기가 바뀌면 처음부터(부르는 쪽이 key로 새로 만듦)
   const [more, setMore] = useState(0);
-  const [lessMore, setLessMore] = useState(0);
-  const [lessOpen, setLessOpen] = useState(false);
+  const fitMoney = useContext(FitMoneyContext);
   const [closedDongs, setClosedDongs] = useState<ReadonlySet<string>>(new Set());
   const [sp, setSp] = useSearchParams();
   // 보기 설정(정렬·단지별/동별)은 주소에 — 조건·금액은 넣지 않는다
@@ -304,10 +332,11 @@ function ListBody({
       else n.add(bjd);
       return n;
     });
-  const sorted = useMemo(() => sortItems(items, sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [items, sort, rows]);
-  const { good, less } = splitGood(sorted);
-  const goodShown = good.slice(0, LIST_FIRST * (more + 1));
-  const lessShown = less.slice(0, LIST_FIRST * (lessMore + 1));
+  // DS10 S2: 예산 묶음(엔진 가격 묶음 그대로) — 예산이 없으면 한 목록
+  const groups = useMemo(() => budgetGroups(items, over, sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [items, over, sort, rows]);
+  const sorted = groups.all;
+  const head = groups.grouped ? groups.fit : groups.all;
+  const headShown = head.slice(0, LIST_FIRST * (more + 1));
   const toView = (v: 'list' | 'excluded') => {
     const q = new URLSearchParams(sp);
     if (v === 'excluded') q.set('view', 'excluded');
@@ -348,7 +377,8 @@ function ListBody({
         )}
       </div>
     );
-  const card = (it: ListupItem) => <ListCard key={it.cx_id} item={it} row={rows.get(it.cx_id)} selected={selectedCx === it.cx_id} onPick={onPick} />;
+  // 예산을 넘는 단지는 지도와 같은 빨강(엔진이 가격으로 뺀 단지 — toFitColor가 빠진 단지를 빨강으로 보는 것과 같은 뜻)
+  const card = (it: ListupItem, color?: ListupColor) => <ListCard key={it.cx_id} item={it} row={rows.get(it.cx_id)} selected={selectedCx === it.cx_id} onPick={onPick} color={color} />;
   return (
     <div className="v2l-body" data-testid="v2l-list">
       <SearchBox rows={rows} items={items} excluded={excluded} onPick={onSearchPick} />
@@ -366,6 +396,15 @@ function ListBody({
           onChange={onTab}
           options={tabs}
         />
+      )}
+      {/* DS10 2절: 예산이 없을 때만 한 줄 안내(/pro 예산 넣기 띠) */}
+      {!fitMoney && (
+        <p className="v2l-budgethint" data-testid="v2l-budget-hint">
+          {L.budgetHint} ·{' '}
+          <Link to="/profile" className="v2l-link" data-testid="v2l-budget-go">
+            {L.budgetHintGo}
+          </Link>
+        </p>
       )}
       <div className="v2l-tools">
         <Segmented label={L.groupLabel} value={group} onChange={(g) => setParam('group', g === 'dong' ? 'dong' : null)} options={(['cx', 'dong'] as const).map((g) => ({ value: g, label: L.group[g] }))} />
@@ -399,55 +438,59 @@ function ListBody({
         <div className="v2l-dongs" data-testid="v2l-dongs">
           {groupByDong(sorted).map((g) => {
             const open = !closedDongs.has(g.bjd);
+            // DS10 S2 동별 머리: 경로 "강남구 전체 › ○○동" + 색 점별 개수(지도 유리 상자와 같은 셈 — toFitColor)
+            const cnt = { green: 0, blue: 0, yellow: 0 };
+            for (const it of g.items) {
+              const c = toFitColor(it, fitMoney);
+              if (c === 'green' || c === 'blue' || c === 'yellow') cnt[c] += 1;
+            }
             return (
               <section key={g.bjd} className="v2l-dong" data-testid="v2l-dong" data-bjd={g.bjd}>
                 <div className="v2l-dong__head">
                   <button type="button" className="v2l-dong__toggle" aria-expanded={open} data-copy-role="disclosure" onClick={() => toggleDong(g.bjd)} data-testid="v2l-dong-toggle">
+                    <span className="v2l-dong__path" data-copy="meta">
+                      {L.dongPathRoot} ›
+                    </span>
                     <span className="v2l-dong__name" data-role="name">
                       {g.dong}
                     </span>
-                    <span className="v2l-dong__count">{L.dongHead(g.good, g.items.length)}</span>
+                    <span className="v2l-dong__dots" role="img" aria-label={L.dongCountsLabel(cnt.green, cnt.blue, cnt.yellow)} data-testid="v2l-dong-dots">
+                      {(['green', 'blue', 'yellow'] as const).map((c) => (
+                        <span key={c} data-color={c} data-zero={cnt[c] === 0 ? '1' : undefined}>
+                          <i style={{ background: FIT_HEX[c] }} aria-hidden="true" />
+                          {cnt[c]}
+                        </span>
+                      ))}
+                    </span>
                   </button>
                   <button type="button" className="v2l-round v2l-dong__map" aria-label={L.dongMap(g.dong)} onClick={() => onDong(g.items)} data-testid="v2l-dong-map">
                     <span aria-hidden="true">⌖</span>
                   </button>
                 </div>
-                {open && <ul className="v2l-cards">{g.items.map(card)}</ul>}
+                {open && <ul className="v2l-cards">{g.items.map((it) => card(it))}</ul>}
               </section>
             );
           })}
         </div>
       ) : (
         <>
-          <section className="v2l-good" data-testid="v2l-good">
-            <h2 className="v2l-sec__title">{L.goodTitle(good.length)}</h2>
+          <section className="v2l-good" data-testid="v2l-good" data-grouped={groups.grouped ? '1' : undefined}>
+            <h2 className="v2l-sec__title">{groups.grouped ? L.fitTitle(head.length) : L.allTitle(head.length)}</h2>
             <ul className="v2l-cards" data-testid="v2l-cards">
-              {good.length === 0 && less.length > 0 && <NoAllNotice excluded={excluded} />}
-              {goodShown.map(card)}
+              {groups.grouped && head.length === 0 && (groups.over.length > 0 || groups.unknown.length > 0) && <NoAllNotice excluded={excluded} />}
+              {headShown.map((it) => card(it))}
             </ul>
-            {good.length > goodShown.length && (
+            {head.length > headShown.length && (
               <Button variant="glass" size="sm" full onClick={() => setMore((n) => n + 1)} data-testid="v2l-more">
                 {L.moreButton}
               </Button>
             )}
           </section>
-          {less.length > 0 && (
-            <section className="v2l-less" data-testid="v2l-less" data-open={lessOpen ? '1' : undefined}>
-              <button type="button" className="v2l-less__head" aria-expanded={lessOpen} data-copy-role="disclosure" onClick={() => setLessOpen((v) => !v)} data-testid="v2l-less-toggle">
-                <span>{L.lessTitle(less.length)}</span>
-                <span className="v2l-less__act">{lessOpen ? L.lessClose : L.lessOpen}</span>
-              </button>
-              {lessOpen && (
-                <>
-                  <ul className="v2l-cards">{lessShown.map(card)}</ul>
-                  {less.length > lessShown.length && (
-                    <Button variant="glass" size="sm" full onClick={() => setLessMore((n) => n + 1)} data-testid="v2l-less-more">
-                      {L.moreButton}
-                    </Button>
-                  )}
-                </>
-              )}
-            </section>
+          {groups.grouped && (
+            <>
+              <FoldGroup id="over" title={L.overTitle(groups.over.length)} items={groups.over} card={(it) => card(it, 'red')} />
+              <FoldGroup id="unknown" title={L.unknownTitle(groups.unknown.length)} items={groups.unknown} card={(it) => card(it)} />
+            </>
           )}
         </>
       )}
@@ -655,6 +698,12 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const view: 'list' | 'excluded' = sp.get('view') === 'excluded' ? 'excluded' : 'list';
   const items = useMemo(() => allItems.filter((x) => x.type === tab), [allItems, tab]);
   const excluded = useMemo(() => allExcluded.filter((x) => x.type === tab), [allExcluded, tab]);
+  // DS10 S2 예산을 넘는 단지: 가격 때문에만 빠진 단지를 예산 없이 같은 엔진으로 한 번 더 돌려 n/m을 얻음(새 판정 코드 없음 · 돈 값은 브라우저 안)
+  const over = useMemo(() => {
+    const ids = priceOnlyExcluded(excluded);
+    if (!money || !data || ids.size === 0) return [];
+    return listupRun({ fields, money: null }, data, {}).items.filter((x) => ids.has(x.cx_id));
+  }, [excluded, money, data, fields]);
   const tabs = (['apt', 'officetel'] as const)
     .filter((t) => t !== dt.hidden)
     .map((t) => ({ value: t, label: `${L.tabs[t]} ${allItems.filter((x) => x.type === t).length}` }));
@@ -855,6 +904,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     <ListBody
       key={`${tab}|${view}`}
       items={items}
+      over={over}
       excluded={excluded}
       relax={relax}
       rows={rows}
@@ -933,7 +983,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         )}
         <div className="v2l-top" style={{ left: collapsed ? 24 : 488 }}>
           <span className="v2l-toppill" data-testid="v2l-toppill">
-            <span>{L.topPill(pills.length, splitGood(items).good.length)}</span>
+            <span>{L.topPill(pills.length, items.filter(isGoodItem).length)}</span>
             {collapsed && (
               <button type="button" onClick={() => setCollapsed(false)} data-testid="v2l-open-list">
                 {L.topPillList} ›
