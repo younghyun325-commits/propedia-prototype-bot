@@ -49,11 +49,12 @@ describe('맞춤 나눔', () => {
 });
 
 describe('핀', () => {
-  it('대상·글: 모두(진하게 all=1)·일부(0), 위치 없는 단지는 핀 없음, 가격 없으면 "가격 ?"', () => {
+  it('대상·글: 맞는 단지(절반 이상 all=1)·덜 맞는 단지(0), 위치 없는 단지는 핀 없음, 핀 글 = 최근 실거래가, 없으면 "가격 ?"', () => {
     const fc = pinFeatures(FIXTURE_ITEMS.filter((x) => x.type === 'apt'), FIXTURE_ROWS);
     expect(fc.features.map((f) => f.properties.cx)).toEqual(['fx-1', 'fx-2', 'fx-3', 'fx-4']); // fx-5 위치 없음
-    expect(fc.features.map((f) => f.properties.all)).toEqual([1, 1, 0, 0]);
-    expect(fc.features[0]!.properties.label).toBe('17억');
+    expect(fc.features.map((f) => f.properties.all)).toEqual([1, 1, 1, 1]);
+    expect(fc.features.map((f) => f.properties.tone)).toEqual(['all', 'all', 'half', 'half']);
+    expect(fc.features[0]!.properties.label).toBe('17.2억');
     expect(fc.features[1]!.properties.label).toBe('16.5억');
     expect(fc.features[3]!.properties).toMatchObject({ label: L.pinNoPrice, noPrice: 1 });
     expect(fc.features.every((f) => f.properties.reg === 1)).toBe(true);

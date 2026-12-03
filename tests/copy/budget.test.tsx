@@ -69,6 +69,11 @@ describe('copy:budget 동작', () => {
     expect(numbersInLine('역까지 직선 350m')).toBe(1);
     expect(numbersInLine('매매 17억 · 전세 9억')).toBe(2);
     expect(numbersInLine('개포래미안포레스트')).toBe(0);
+    // DS5-1(D452): 한 금액의 억·만 두 덩어리, "n개 중 m개" 비율은 하나
+    expect(numbersInLine('12억 3,000만 원')).toBe(1);
+    expect(numbersInLine('11억 8천 ~ 12억 5천')).toBe(1);
+    expect(numbersInLine('7개 중 4개 맞아요')).toBe(1);
+    expect(numbersInLine('12억 · 전세 9억')).toBe(2);
   });
   it('펼침 버튼(더보기 머리)은 버튼 글 한도에서 뺌', () => {
     const d = dom('<div data-ui="v2"><button data-copy-role="disclosure">예산 안에 들어와요 자세히</button></div>');

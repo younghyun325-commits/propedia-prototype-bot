@@ -35,7 +35,8 @@ export const FIXTURE_ITEMS: ListupItem[] = [
   item(2, { conds: [cond('price_margin', 'met'), cond('station_near', 'met')], priceBasis: { kind: 'trades', area: '30', median: 165000, count: 6, from: '2025-01', to: '2026-10' } }),
   item(3, { conds: [cond('price_margin', 'met'), cond('station_near', 'unmet'), cond('newish', 'met'), cond('large_complex', 'unknown')] }),
   item(4, { conds: [cond('price_margin', 'unknown'), cond('station_near', 'met')], priceBasis: { kind: 'unknown', area: '30', reason: 'no_estimate_no_trades' }, priceGroup: 'unknown_only' }),
-  item(5, { conds: [cond('price_margin', 'met'), cond('station_near', 'unmet')] }),
+  // DS5-1: 덜 맞는 단지 하나(3개 중 1개 — 절반 미만)
+  item(5, { conds: [cond('price_margin', 'met'), cond('station_near', 'unmet'), cond('newish', 'unmet')] }),
   item(6, { conds: [cond('price_margin', 'met')], type: 'officetel', fitAreas: ['O2'], priceBasis: { kind: 'estimate', area: 'O2', p50: 32000, low80: 28000, high80: 36000, asOf: '2026-10', grade: 'B' } }),
 ];
 
@@ -87,8 +88,17 @@ function row(n: number, o: Partial<MasterRow> = {}): MasterRow {
   };
 }
 
+/** DS5-1 최근 12개월 매매 요약(가상 — 1곳은 범위, 1곳은 한 건, 가격 자료 없는 fx-4는 없음) */
+const tr = (o: NonNullable<MasterRow['summary']['trade_recent']>) => ({ summary: { ...row(0).summary, trade_recent: o } });
 export const FIXTURE_ROWS: ReadonlyMap<string, MasterRow> = new Map(
-  [row(1), row(2), row(3), row(4), row(5, { center: null }), row(6, { type: 'officetel', summary: { ...row(6).summary, regulation_ids: ['adjusted-area'] } })].map((r) => [r.cx_id, r]),
+  [
+    row(1, tr({ '30': { d: '2026-10-12', p: 172000, m2: 84.9, n: 5, lo: 165000, hi: 178000 } })),
+    row(2, tr({ '30': { d: '2026-09-03', p: 165000, m2: 84.5, n: 1 } })),
+    row(3, tr({ '30': { d: '2026-08-20', p: 150000, m2: 84.1, n: 2, lo: 148000, hi: 150000 } })),
+    row(4),
+    row(5, { center: null, ...tr({ '30': { d: '2026-07-01', p: 140000, m2: 84.0, n: 1 } }) }),
+    row(6, { type: 'officetel', summary: { ...row(6).summary, regulation_ids: ['adjusted-area'], trade_recent: { O2: { d: '2026-10-01', p: 31000, m2: 33.1, n: 1 } } } }),
+  ].map((r) => [r.cx_id, r]),
 );
 
 export const FIXTURE_TODAY = '2026-11-30';

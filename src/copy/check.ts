@@ -17,6 +17,8 @@ export const COPY_BUDGET = {
   descChars: 35,
   cardLineChars: 22,
   cardLineNumbers: 1,
+  /** DS5-1 카드 보조 줄(data-copy="meta") 글자 수 */
+  metaChars: 22,
   /** 보이는 문장 수(버튼·배지·칩·카드 줄·더보기 안 제외): 모바일 402px · 데스크톱 1440px */
   sentences: { mobile: 5, desktop: 8 } as Readonly<Record<Viewport, number>>,
   buttonChars: 10,
@@ -70,13 +72,18 @@ export function checkPlain(screen: Element): CopyProblem[] {
   return out;
 }
 
-/** 한 줄 숫자 개수 — "23억~27억" 같은 범위는 숫자 하나로 센다 */
+/**
+ * 한 줄 숫자 개수 — "23억~27억" 같은 범위는 숫자 하나로 센다.
+ * DS5-1(D452): 한 금액을 억·만 두 덩어리로 쓴 "12억 3,000만 원"·"11억 8천"도 금액 하나로 센다(앞 억 덩어리만 남기고 센다).
+ */
 export function numbersInLine(s: string): number {
-  return (s.match(/\d[\d,.]*\s*[가-힣%a-zA-Z㎡]*(?:\s*[~–-]\s*\d[\d,.]*\s*[가-힣%a-zA-Z㎡]*)?/g) ?? []).length;
+  // 비율 "7개 중 4개"도 사실 하나로 센다
+  const t = s.replace(/(\d[\d,.]*\s*억)\s*\d[\d,.]*\s*(?:천만|천|만)(?:\s*원)?/g, '$1').replace(/\d+\s*개\s*중\s*(\d+\s*개)/g, '$1');
+  return (t.match(/\d[\d,.]*\s*[가-힣%a-zA-Z㎡]*(?:\s*[~–-]\s*\d[\d,.]*\s*[가-힣%a-zA-Z㎡]*)?/g) ?? []).length;
 }
 
 /** 문장으로 세지 않는 자리(버튼·배지·칩·메뉴·카드 줄·더보기 안) */
-const NOT_SENTENCE = `button, nav, [data-badge], [data-chip], [data-copy="card-line"], ${MORE_BODY}`;
+const NOT_SENTENCE = `button, nav, [data-badge], [data-chip], [data-copy="card-line"], [data-copy="meta"], ${MORE_BODY}`;
 
 /** copy:budget — 글 양 */
 export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
@@ -101,6 +108,11 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
     if (countChars(t) > B.cardLineChars) out.push({ rule: 'card-line', text: t, detail: `카드 줄 ${countChars(t)}자 — ${B.cardLineChars}자 이하` });
     const n = numbersInLine(t);
     if (n > B.cardLineNumbers) out.push({ rule: 'card-numbers', text: t, detail: `카드 줄 숫자 ${n}개 — 한 줄에 ${B.cardLineNumbers}개` });
+  }
+  // DS5-1(D452) 카드 보조 줄(작은 회색 — "84㎡ · 2026년 10월 거래"): 글자 수만(숫자 개수는 보지 않음 — 면적·날짜가 한 사실)
+  for (const c of visible('[data-copy="meta"]')) {
+    const t = textOf(c, NAMES);
+    if (countChars(t) > B.metaChars) out.push({ rule: 'meta', text: t, detail: `보조 줄 ${countChars(t)}자 — ${B.metaChars}자 이하` });
   }
   const sentences = visible('h1, h2, h3, p, li, [data-copy="desc"]').filter((e) => !e.closest(NOT_SENTENCE) && !e.parentElement?.closest('h1, h2, h3, p, li') && textOf(e, NOT_SENTENCE) !== '');
   if (sentences.length > B.sentences[vp]) out.push({ rule: 'sentences', text: '', detail: `보이는 문장 ${sentences.length}개 — ${vp === 'mobile' ? '모바일' : '데스크톱'} ${B.sentences[vp]}개 이하` });

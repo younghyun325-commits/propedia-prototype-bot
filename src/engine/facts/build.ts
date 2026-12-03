@@ -353,6 +353,9 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     L.push(`trade.${k}.count_12m`, v.count, '건', trSrc, trAsOf);
     const recent = [...v.trades].sort((a, c) => (a.contract_date < c.contract_date ? 1 : a.contract_date > c.contract_date ? -1 : 0)).slice(0, 3);
     recent.forEach((t, i) => L.push(`trade.${k}.recent.${i + 1}`, t, '만원', trSrc, trAsOf));
+    // DS5-1(D448): 최근 12개월 매매 가격 범위(같은 목록의 가장 낮은·높은 값) — 카드 "11억 8천~12억 5천"(화면은 다시 계산하지 않음)
+    const ps = v.trades.map((t) => t.price_man).filter((p) => Number.isFinite(p) && p > 0);
+    if (ps.length >= 2) L.push(`trade.${k}.range_12m`, { low: Math.min(...ps), high: Math.max(...ps), n: ps.length }, '만원', trSrc, trAsOf);
   }
   // A04 D293 36개월 매매 기록(해제·직거래 뺌) — 리스트업 실거래 대체 가격 기준(마스터는 추정이 없는 평형대만 옮김)
   const offPnu = isApt ? null : (d.officetels?.complexes.find((o) => o.officetel_id === cxId)?.pnu ?? null);

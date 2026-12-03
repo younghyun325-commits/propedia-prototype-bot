@@ -51,17 +51,25 @@ describe('목록', () => {
     expect(screen.getByTestId('list-v2').getAttribute('data-snap')).toBe('full');
     expect(screen.getByRole('navigation', { name: '아래 메뉴' })).toBeTruthy();
   });
-  it('아파트 탭 카드 5장 · 구분선은 모두 맞춘 단지(2곳) 바로 뒤', () => {
+  it('DS5-1: 아파트 5곳 · 맞는 단지 4곳(맞은 개수순) · 덜 맞는 단지 1곳은 접힌 구역', () => {
     show('/list', { viewport: 'desktop' });
     expect(screen.getByTestId('v2l-count').textContent).toBe(L.count(5));
-    const kids = [...screen.getByTestId('v2l-cards').children].map((e) => e.getAttribute('data-testid') + (e.getAttribute('data-cx') ?? ''));
-    expect(kids).toEqual(['v2l-cardfx-1', 'v2l-cardfx-2', 'v2l-divider', 'v2l-cardfx-3', 'v2l-cardfx-4', 'v2l-cardfx-5']);
-    expect(screen.getByTestId('v2l-divider').textContent).toContain(L.dividerSub(3));
-    // 위치 없는 단지에 배지, 가격 없는 단지는 "가격 확인 불가 ?"
-    const c5 = screen.getAllByTestId('v2l-card').find((e) => e.getAttribute('data-cx') === 'fx-5')!;
+    const kids = [...screen.getByTestId('v2l-cards').children].map((e) => e.getAttribute('data-cx'));
+    expect(kids).toEqual(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
+    expect(screen.getByTestId('v2l-good').textContent).toContain(L.goodTitle(4));
+    const less = screen.getByTestId('v2l-less');
+    expect(less.textContent).toContain(L.lessTitle(1));
+    expect(within(less).queryAllByTestId('v2l-card')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('v2l-less-toggle'));
+    const c5 = within(screen.getByTestId('v2l-less')).getAllByTestId('v2l-card')[0]!;
+    // 위치 없는 단지에 배지
     expect(c5.textContent).toContain(L.noLocation);
+    // 가격 자료가 없는 단지는 "거래 기록이 없어요 · 확인 불가 ?", 가격 있는 단지는 첫 줄이 최근 실거래가
     const c4 = screen.getAllByTestId('v2l-card').find((e) => e.getAttribute('data-cx') === 'fx-4')!;
-    expect(c4.textContent).toContain('가격 확인 불가 ?');
+    expect(c4.textContent).toContain('거래 기록이 없어요 · 확인 불가 ?');
+    const c1 = screen.getAllByTestId('v2l-card').find((e) => e.getAttribute('data-cx') === 'fx-1')!;
+    expect(within(c1).getByTestId('v2-price-main').textContent).toBe('16억 5천 ~ 17억 8천');
+    expect(within(c1).getByTestId('v2-match').textContent).toBe('2/2');
   });
   it('0곳이면 완화 제안', () => {
     show('/list', { viewport: 'desktop', items: [] });
@@ -85,7 +93,7 @@ describe('단지 고르기', () => {
     expect(seen.loc).toBe('?type=apt&c=fx-3');
     expect(seen.loc).not.toMatch(/cash|area|억|만/);
     const card = screen.getByTestId('v2l-selected-card');
-    expect(within(card).getByTestId('v2l-why').textContent).toContain(L.whyTitle(2));
+    expect(within(card).getByTestId('v2l-why').textContent).toContain(L.matchOf(4, 2));
     expect(within(card).getByTestId('v2l-reg').textContent).toContain(L.regBadge);
     fireEvent.click(within(card).getByTestId('v2l-cart-toggle'));
     expect(useAnalysisStore.getState().checkCart.map((x) => x.cx_id)).toEqual(['fx-3']);

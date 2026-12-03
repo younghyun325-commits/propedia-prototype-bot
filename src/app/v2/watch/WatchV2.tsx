@@ -7,24 +7,25 @@ import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
 import { plainList as L } from '../../../copy/plainList';
-import ComplexCard from '../../../ui/ComplexCard';
+import PriceCard from '../list/PriceCard';
+import { priceView } from '../list/priceView';
 import GlassCard from '../../../ui/GlassCard';
 import Button from '../../../ui/Button';
 import { useAnalysisStore } from '../../../store/analysis';
 import { restoreFavoriteIn, type Favorite } from '../../../store/favorites';
 import type { ExcludedItem, ListupItem } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
-import type { StatusKind } from '../../../ui/tokens';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
-import { builtSub, cardPrice, DETAIL_HREF, matchBadge, reasonText } from '../list/listV2Model';
+import { DETAIL_HREF, condLines, matchOf, reasonText } from '../list/listV2Model';
 import { watchRows, type WatchRow } from './watchModel';
 import './watchV2.css';
 
-function badgeOf(r: WatchRow, judged: boolean): { kind: StatusKind; label: string } {
-  if (r.item) return matchBadge(r.item);
+/** DS5-1: 리스트에 남은 단지는 "4/7" 막대, 빠진 단지는 첫 이유, 판정 전은 "조건 넣기 전"을 태그로 */
+function tagOf(r: WatchRow, judged: boolean): string | null {
+  if (r.item) return null;
   const code = r.excluded?.reasons[0]?.code;
-  if (code) return { kind: 'no', label: reasonText(code) };
-  return { kind: 'unknown', label: judged ? plain.common.unknown : D.watch.noCond };
+  if (code) return reasonText(code);
+  return judged ? `${plain.common.unknown} ?` : D.watch.noCond;
 }
 
 export interface WatchV2ViewProps {
@@ -36,7 +37,7 @@ export interface WatchV2ViewProps {
   judged: boolean;
 }
 
-export function WatchV2View({ favorites, rows, items, excluded, today, judged }: WatchV2ViewProps) {
+export function WatchV2View({ favorites, rows, items, excluded, judged }: WatchV2ViewProps) {
   const list = useMemo(() => watchRows(favorites, rows, items, excluded), [favorites, rows, items, excluded]);
   const [removed, setRemoved] = useState<Favorite | null>(null);
   useEffect(() => {
@@ -76,7 +77,13 @@ export function WatchV2View({ favorites, rows, items, excluded, today, judged }:
               ) : r.row ? (
                 <>
                   <Link to={DETAIL_HREF(r.row.url_id)} className="v2w-card" data-testid="v2w-card">
-                    <ComplexCard price={r.item ? cardPrice(r.item.priceBasis) : null} name={r.row.name} sub={builtSub(r.row, today)} match={badgeOf(r, judged)} />
+                    <PriceCard
+                      name={r.row.name}
+                      price={priceView(r.row, r.item?.fitAreas ?? [])}
+                      match={r.item ? matchOf(r.item) : null}
+                      matchDetail={r.item ? condLines(r.item).join('\n') : undefined}
+                      tags={[tagOf(r, judged)].filter((t): t is string => !!t)}
+                    />
                   </Link>
                   <button type="button" className="v2w-heart" aria-pressed="true" aria-label={D.heartOn} onClick={() => remove(r.fav)} data-testid="v2w-heart">
                     <span aria-hidden="true">♥</span>

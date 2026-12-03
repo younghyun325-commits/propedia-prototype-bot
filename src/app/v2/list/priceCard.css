@@ -1,0 +1,113 @@
+/* DS5-1 A·B 가격 카드 · 맞는 조건 막대(리스트·찜·고른 카드 공용) — 색: 전부 맞음 파랑 · 절반 이상 초록 · 그 밖 회색(흰 글자 대비 4.5 이상) */
+[data-ui='v2'] .v2pc {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pb-s3);
+  padding: var(--pb-s4);
+  border: 1px solid var(--pb-glass-border);
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-glass-bg);
+  box-shadow: var(--pb-shadow-2);
+}
+[data-ui='v2'] .v2l-card[data-good] .v2pc {
+  border-color: rgba(0, 101, 255, 0.45);
+}
+[data-ui='v2'] .v2l-less .v2pc {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  opacity: 0.85;
+}
+[data-ui='v2'] .v2pc__main {
+  flex: 1;
+  min-width: 0;
+}
+[data-ui='v2'] .v2pc__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2pc__price {
+  margin: 2px 0 0;
+  font-size: calc(20px * var(--font-scale, 1));
+  font-weight: var(--pb-fw-bold);
+  letter-spacing: -0.01em;
+}
+[data-ui='v2'] .v2pc__price--none {
+  color: var(--pb-unknown-ink);
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-medium);
+}
+[data-ui='v2'] .v2pc__meta {
+  margin: 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2pc__est {
+  margin: var(--pb-s1) 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2pc__estbadge {
+  padding: 1px 6px;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-unknown-bg);
+  font-size: var(--pb-fs-badge);
+}
+[data-ui='v2'] .v2pc__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s1);
+  margin: var(--pb-s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2pc__tags li {
+  padding: 2px var(--pb-s2);
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-unknown-bg);
+  color: var(--pb-unknown-ink);
+  font-size: var(--pb-fs-badge);
+}
+[data-ui='v2'] .v2mm,
+[data-ui='v2'] .v2mm__badge {
+  --mm: #6b7280;
+}
+[data-ui='v2'] .v2mm[data-tone='all'],
+[data-ui='v2'] .v2mm__badge[data-tone='all'] {
+  --mm: #0057db;
+}
+[data-ui='v2'] .v2mm[data-tone='half'],
+[data-ui='v2'] .v2mm__badge[data-tone='half'] {
+  --mm: #0f7a3d;
+}
+[data-ui='v2'] .v2mm {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+[data-ui='v2'] .v2mm__badge {
+  padding: 2px 8px;
+  border-radius: var(--pb-r-pill);
+  background: var(--mm);
+  color: #fff;
+  font-size: var(--pb-fs-badge);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2mm__bar {
+  display: flex;
+  gap: 2px;
+}
+[data-ui='v2'] .v2mm__bar i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--mm);
+  border-radius: 2px;
+}
+[data-ui='v2'] .v2mm__bar i[data-on] {
+  background: var(--mm);
+}

@@ -15,6 +15,11 @@ export interface MasterSummary {
    * 리스트업이 오늘 기준 24개월 중앙값을 만든다. 추정 범위가 있는 평형대·기록이 없는 평형대는 칸 없음.
    */
   trades_36m?: Record<string, [string, number][]>;
+  /**
+   * DS5-1(D448) 평형대 → 최근 12개월 매매 요약(사실 trade.{band}.recent.1·count_12m·range_12m 그대로 옮김).
+   * d 가장 최근 계약일 · p 그 가격(만 원) · m2 전용면적 · n 12개월 건수 · lo/hi 12개월 가장 낮은·높은 가격(2건 이상일 때만). 거래가 없으면 칸 없음
+   */
+  trade_recent?: Record<string, { d: string; p: number; m2: number; n: number; lo?: number; hi?: number }>;
   /** 가까운 역과 직선거리(m) */
   station: { name: string; dist_m: number } | null;
   /** A04 가장 가까운 역이 2 km 밖(사실 transit.station.beyond_2km — 그때 station은 null). 역 가까움 기준(최대 1,000m)을 넘으므로 미충족 */

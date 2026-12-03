@@ -12,6 +12,7 @@ import type { IntakeFields } from '../../../domain/intakeStored';
 import { purposeFromIntake } from '../../../domain/intakeProfile';
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { StatusKind } from '../../../ui/tokens';
+import { pinPriceOf } from './priceView';
 
 export const LAND_PERMIT_ID = 'land-permit-seoul-apt';
 
@@ -32,6 +33,98 @@ export function splitByMatch(items: readonly ListupItem[]): { all: ListupItem[];
 
 export function matchBadge(it: ListupItem): { kind: StatusKind; label: string } {
   return matchKindOf(it) === 'all' ? { kind: 'ok', label: L.allMatch } : { kind: 'unknown', label: L.someMatch(it.metCount) };
+}
+
+// ── DS5-1 B 몇 개 중 몇 개 맞는지(D449 · H-79: 백분율·점수 표기는 결정 전 — 표기는 formatMatch 한 곳) ──
+export type MatchTone = 'all' | 'half' | 'low';
+export interface MatchView {
+  met: number;
+  total: number;
+  /** "7개 중 4개 맞아요" */
+  text: string;
+  /** "4/7"(판정한 조건이 없으면 null) */
+  badge: string | null;
+  /** 전부 맞음 = 브랜드 파랑 · 절반 이상 = 초록 · 그 아래 = 회색 */
+  tone: MatchTone;
+  /** 칸마다 맞았는지(맞은 칸만 채움) */
+  cells: boolean[];
+}
+export function formatMatch(met: number, total: number): MatchView {
+  const m = Math.max(0, Math.min(met, total));
+  const tone: MatchTone = total > 0 && m === total ? 'all' : total > 0 && m * 2 >= total ? 'half' : 'low';
+  return { met: m, total, text: total > 0 ? L.matchOf(total, m) : L.matchNone, badge: total > 0 ? `${m}/${total}` : null, tone, cells: Array.from({ length: total }, (_, i) => i < m) };
+}
+/** 엔진이 판정한 조건(맞음·안 맞음·모름 — 기준 없는 조건은 세지 않음) 중 맞은 수 */
+export const matchOf = (it: ListupItem): MatchView => formatMatch(it.metCount, it.metCount + it.unmetCount + it.unknownCount);
+
+// ── DS5-1 C 맞는 단지 / 덜 맞는 단지(D450: 맞는 조건 ≥ 판정한 조건의 절반) ──
+export const isGood = (it: ListupItem): boolean => {
+  const m = matchOf(it);
+  return m.total > 0 && m.met * 2 >= m.total;
+};
+export function splitGood<T extends ListupItem>(items: readonly T[]): { good: T[]; less: T[] } {
+  return { good: items.filter(isGood), less: items.filter((x) => !isGood(x)) };
+}
+
+// ── DS5-1 B 정렬(순위 말 없이 "정렬"만) ──
+export type SortKey = 'match' | 'price_asc' | 'price_desc' | 'name';
+export const SORT_KEYS: readonly SortKey[] = ['match', 'price_asc', 'price_desc', 'name'];
+export const sortKeyOf = (v: string | null): SortKey => (SORT_KEYS as readonly string[]).includes(v ?? '') ? (v as SortKey) : 'match';
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'ko');
+/** 맞은 개수순 = 맞은 수 많은 순 → 가격 정보 있는 단지 먼저 → 이름순 · 가격순 = 최근 실거래가(없으면 맨 뒤) → 이름순 */
+export function sortItems<T extends ListupItem>(items: readonly T[], key: SortKey, priceOf: (it: T) => number | null): T[] {
+  const arr = [...items];
+  if (key === 'name') return arr.sort(byName);
+  if (key === 'match')
+    return arr.sort((a, b) => b.metCount - a.metCount || Number(priceOf(b) !== null) - Number(priceOf(a) !== null) || byName(a, b));
+  const dir = key === 'price_asc' ? 1 : -1;
+  return arr.sort((a, b) => {
+    const pa = priceOf(a);
+    const pb = priceOf(b);
+    if (pa === null || pb === null) return pa === pb ? byName(a, b) : pa === null ? 1 : -1;
+    return (pa - pb) * dir || byName(a, b);
+  });
+}
+
+// ── DS5-1 D 동별 보기 ──
+export interface DongGroup<T> {
+  dong: string;
+  bjd: string;
+  items: T[];
+  good: number;
+}
+/** 동마다 묶음 — 맞는 단지가 많은 동부터(같으면 전체 많은 순 → 동 이름순), 동 안 순서는 들어온 순서 그대로 */
+export function groupByDong<T extends ListupItem>(items: readonly T[]): DongGroup<T>[] {
+  const m = new Map<string, DongGroup<T>>();
+  for (const it of items) {
+    const g = m.get(it.bjd) ?? { dong: it.dong_name, bjd: it.bjd, items: [], good: 0 };
+    g.items.push(it);
+    if (isGood(it)) g.good += 1;
+    m.set(it.bjd, g);
+  }
+  return [...m.values()].sort((a, b) => b.good - a.good || b.items.length - a.items.length || a.dong.localeCompare(b.dong, 'ko'));
+}
+/** 동 범위(그 동 단지 점들의 상자) — 점이 없으면 null */
+export function dongBounds(items: readonly ListupItem[], rows: ReadonlyMap<string, MasterRow>): [[number, number], [number, number]] | null {
+  const pts = items.map((x) => rows.get(x.cx_id)?.center).filter((c): c is NonNullable<typeof c> => !!c);
+  if (!pts.length) return null;
+  return initialBounds(pts.map((c) => ({ type: 'Feature', properties: { cx: '', url: '', label: '', all: 1, noPrice: 0, reg: 0 }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } })));
+}
+
+// ── DS5-1 D 단지 검색(D451: 초성 검색 코드가 저장소에 없어 이름·별칭 포함 검색만) ──
+export const SEARCH_MAX = 8;
+const normName = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+/** 이름(또는 별칭)에 검색어가 든 단지 — 조건에 안 맞는 단지도 포함, 앞에서 맞는 이름 먼저 → 이름순, 최대 8개. 검색어는 어디에도 남기지 않는다 */
+export function searchRows(q: string, rows: Iterable<MasterRow>, max = SEARCH_MAX): MasterRow[] {
+  const k = normName(q);
+  if (!k) return [];
+  const hits: { r: MasterRow; at: number }[] = [];
+  for (const r of rows) {
+    if (r.retired) continue;
+    const at = Math.min(...[r.name, ...r.aliases].map((n) => normName(n).indexOf(k)).filter((i) => i >= 0));
+    if (Number.isFinite(at)) hits.push({ r, at });
+  }
+  return hits.sort((a, b) => a.at - b.at || byName(a.r, b.r)).slice(0, max).map((h) => h.r);
 }
 
 // ── 금액 ──
@@ -100,10 +193,12 @@ export interface PinProps {
   cx: string;
   url: string;
   label: string;
-  /** 1 모두 맞음 · 0 일부 맞음 */
+  /** 1 내 조건에 맞는 단지(절반 이상, D450) · 0 덜 맞는 단지 */
   all: 0 | 1;
   noPrice: 0 | 1;
   reg: 0 | 1;
+  /** DS5-1 E 맞는 단지 색(전부 맞음 파랑 · 절반 이상 초록 · 그 밖 회색) */
+  tone?: MatchTone;
 }
 export interface PinFeature {
   type: 'Feature';
@@ -111,16 +206,20 @@ export interface PinFeature {
   geometry: { type: 'Point'; coordinates: [number, number] };
 }
 
-/** 핀 대상: 모두 맞음(진하게) + 일부 맞음(흐리게). 위치 없는 단지는 핀 없이 목록에만 */
+/**
+ * 핀 대상: 내 조건에 맞는 단지(진하고 크게, 어떤 줌에서도 묶지 않음 — DS5-1 E) + 덜 맞는 단지(작고 흐리게, 줌 13 미만은 묶음).
+ * 핀 글 = 최근 실거래가 짧게(priceView 한 곳 — 카드 첫 줄과 같은 값). 위치 없는 단지는 핀 없이 목록에만.
+ * `all` 칸 이름은 그대로 두고 뜻만 "맞는 단지(절반 이상)"(D450).
+ */
 export function pinFeatures(items: readonly ListupItem[], rows: ReadonlyMap<string, MasterRow>): { type: 'FeatureCollection'; features: PinFeature[] } {
   const features: PinFeature[] = [];
   for (const it of items) {
     const row = rows.get(it.cx_id);
     if (!row?.center) continue;
-    const p = pinPrice(it.priceBasis);
+    const p = pinPriceOf(row, it.fitAreas);
     features.push({
       type: 'Feature',
-      properties: { cx: it.cx_id, url: it.url_id, label: p ?? L.pinNoPrice, all: matchKindOf(it) === 'all' ? 1 : 0, noPrice: p ? 0 : 1, reg: hasPermit(row) ? 1 : 0 },
+      properties: { cx: it.cx_id, url: it.url_id, label: p ?? L.pinNoPrice, all: isGood(it) ? 1 : 0, noPrice: p ? 0 : 1, reg: hasPermit(row) ? 1 : 0, tone: matchOf(it).tone },
       geometry: { type: 'Point', coordinates: [row.center.lng, row.center.lat] },
     });
   }
@@ -169,8 +268,21 @@ export const FOCUS_ZOOM = 16;
 export function focusCamera(center: { lng: number; lat: number }, reduceMotion: boolean): { center: [number, number]; zoom: number; duration: number } {
   return { center: [center.lng, center.lat], zoom: FOCUS_ZOOM, duration: reduceMotion ? 0 : 600 };
 }
-/** 묶음 원은 이 줌 미만에서만(13 미만 = 개수만) */
+/** 묶음 원은 이 줌 미만에서만(13 미만 = 개수만) — DS5-1 E: 덜 맞는 단지만 묶는다 */
 export const CLUSTER_MAX_ZOOM = 12;
+/** DS5-1 E(D453): 맞는 단지는 묶지 않고 이 줌 미만은 작은 점, 이상은 가격 핀 */
+export const GOOD_DOT_MAX_ZOOM = 13;
+/** 맞는/덜 맞는 핀 나눔(맞는 단지 = 묶지 않는 소스, 덜 맞는 단지 = 묶는 소스) */
+export function splitPins(fc: { type: 'FeatureCollection'; features: PinFeature[] }): { good: { type: 'FeatureCollection'; features: PinFeature[] }; less: { type: 'FeatureCollection'; features: PinFeature[] } } {
+  return {
+    good: { type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.all === 1) },
+    less: { type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.all !== 1) },
+  };
+}
+/** 단지 경계 채움·선 색(맞는 단지만 — 전부 맞음 파랑 · 절반 이상 초록) */
+export const AREA_COLORS: Readonly<Record<'all' | 'half', string>> = { all: '#0057db', half: '#0f7a3d' };
+/** 경계 선 굵기(줌이 낮아도 최소 1.5px) */
+export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2, 17, 3] as const;
 // ── 레이어 ──
 // DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
 export type LayerId = 'complex' | 'reg';
@@ -203,6 +315,15 @@ const condText = (c: CondResult): string => {
   if (!t) return c.id;
   return c.state === 'met' ? t.ok : c.state === 'unmet' ? t.no : L.unknownOf(t.name);
 };
+/** DS5-1 B 막대 설명: 판정한 조건 전부 한 줄씩(맞음 먼저 → 안 맞음 → 모름) */
+export function condLines(it: ListupItem): string[] {
+  const order: CondResult['state'][] = ['met', 'unmet', 'unknown'];
+  return it.conds
+    .filter((c) => c.state !== 'no_threshold')
+    .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state))
+    .map((c) => `${STATE_SYM[c.state]} ${condText(c)}`);
+}
+
 /** 판정한 조건(맞음·모름·안 맞음)을 기호와 함께 3줄까지 — 넘으면 마지막 줄 "나머지는 자세히 보기에서" */
 export function whyBullets(it: ListupItem): string[] {
   const order: CondResult['state'][] = ['unmet', 'unknown', 'met'];

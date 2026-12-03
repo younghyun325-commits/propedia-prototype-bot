@@ -66,6 +66,17 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     if (e && e.p50 !== null && e.low !== null && e.high !== null) continue;
     trades36[m[1]!] = x.value as unknown as [string, number][];
   }
+  // DS5-1(D448) 최근 12개월 매매 요약(값 그대로 — 카드 첫 줄 가격·지도 핀)
+  const tradeRecent: NonNullable<MasterSummary['trade_recent']> = {};
+  for (const x of f.facts) {
+    const m = /^trade\.([^.]+)\.recent\.1$/.exec(x.id);
+    const t = x.value as { contract_date?: string; area_m2?: number; price_man?: number } | null;
+    if (!m || !t?.contract_date || typeof t.price_man !== 'number') continue;
+    const band = m[1]!;
+    const n = factOf(f, `trade.${band}.count_12m`)?.value;
+    const r = factOf(f, `trade.${band}.range_12m`)?.value as { low: number; high: number } | null | undefined;
+    tradeRecent[band] = { d: t.contract_date, p: t.price_man, m2: t.area_m2 ?? 0, n: typeof n === 'number' ? n : 1, ...(r ? { lo: r.low, hi: r.high } : {}) };
+  }
   const stName = factOf(f, 'transit.station.nearest')?.value as string | null | undefined;
   const stM = factOf(f, 'transit.station.dist_m')?.value as number | null | undefined;
   const school = factOf(f, 'edu.school.assigned')?.value as string | null | undefined;
@@ -75,6 +86,7 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
   return {
     est: Object.keys(est).length ? est : null,
     ...(Object.keys(trades36).length ? { trades_36m: trades36 } : {}),
+    ...(Object.keys(tradeRecent).length ? { trade_recent: tradeRecent } : {}),
     station: stName && typeof stM === 'number' ? { name: stName, dist_m: stM } : null,
     ...(factOf(f, 'transit.station.beyond_2km')?.value === true ? { station_beyond_2km: true as const } : {}),
     academy_r1km: (factOf(f, 'edu.academy.r1km')?.value as number | null | undefined) ?? null,

@@ -17,7 +17,7 @@ describe('DS5-0 역 반경 원 제거', () => {
     for (const id of ['st-ring', 'st-lbl', 'st-pt', 'stations.geojson', 'circlePolygon', 'STATION_RADII', 'stationName']) expect(map).not.toContain(id);
     // 지도에 들어가는 레이어는 핀·묶음·고른 단지 둘레뿐
     const ids = [...map.matchAll(/addLayer\(\{\s*id: '([^']+)'/g)].map((m) => m[1]);
-    expect(ids.sort()).toEqual(['clusters', 'pins', 'sel-ring']);
+    expect(ids.sort()).toEqual(['area-fill', 'area-hatch', 'area-line', 'clusters', 'good-dot', 'good-pins', 'pins', 'sel-ring']);
   });
   it('레이어 목록은 단지·규제 2개, 범례에 역 반경 없음', () => {
     expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg']);

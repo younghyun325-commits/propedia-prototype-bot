@@ -68,12 +68,11 @@ describe('P1 가장 많이 막는 조건', () => {
     expect(blockerHref('PRICE')).toBe('/profile?open=cash_band');
     for (const c of BLOCKER_ORDER) expect(L.blocker[c]).not.toMatch(/\d/);
   });
-  it('"모두 맞아요" 0곳 → 구분선 대신 안내 + 칩, 1곳 이상이면 안내 없음', () => {
-    const some = FIXTURE_ITEMS.filter((x) => x.unmetCount > 0 || x.priceGroup === 'unknown_only');
+  it('DS5-1: "내 조건에 맞는 단지" 0곳 → 안내 + 칩, 1곳 이상이면 안내 없음', () => {
+    const some = FIXTURE_ITEMS.filter((x) => x.cx_id === 'fx-5');
     show('/list', { items: some, viewport: 'desktop' });
     const n = screen.getByTestId('v2l-noall');
     expect(n.textContent).toContain(L.noAll);
-    expect(screen.queryByTestId('v2l-divider')).toBeNull();
     // 가상 자료의 빠진 단지: PRICE·NO_AREA·REG 한 곳씩 → 동점, 앞 순서 NO_AREA
     expect(within(n).getByTestId('v2l-blocker').getAttribute('href')).toBe('/profile?open=area_m2');
     for (const w of BANNED_WORDS) expect(n.textContent).not.toContain(w);

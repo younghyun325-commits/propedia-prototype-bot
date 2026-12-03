@@ -102,4 +102,27 @@ export const plainList = {
     MUST: '꼭 원한 조건이 가장 많이 막아요',
   } as Record<ExcludeCode, string>,
   permitCaution: '살 때 구청 허가가 필요해요',
+  // ── DS5-1 ──
+  /** B 몇 개 중 몇 개(H-79 — 백분율·점수 표기는 결정 전) */
+  matchOf: (total: number, met: number) => `${total}개 중 ${met}개 맞아요`,
+  matchNone: '견줄 조건이 아직 없어요',
+  tagsLabel: '특징',
+  matchMet: '맞은 조건',
+  matchUnmet: '안 맞거나 확인하지 못한 조건',
+  sortTitle: '정렬',
+  sort: { match: '맞은 개수순', price_asc: '가격 낮은 순', price_desc: '가격 높은 순', name: '이름순' } as Record<'match' | 'price_asc' | 'price_desc' | 'name', string>,
+  /** C 두 구역 */
+  goodTitle: (n: number) => `내 조건에 맞는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  lessTitle: (n: number) => `조건에 덜 맞는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  lessOpen: '펼치기',
+  lessClose: '접기',
+  /** D 동별 */
+  groupLabel: '보는 방식',
+  group: { cx: '단지별', dong: '동별' } as Record<'cx' | 'dong', string>,
+  dongHead: (good: number, all: number) => `맞는 단지 ${good}곳 / 전체 ${all}곳`,
+  dongMap: (dong: string) => `${dong} 지도에서 보기`,
+  /** D 검색 */
+  searchLabel: '단지 이름으로 찾기',
+  searchNone: '이 이름의 단지를 찾지 못했어요',
+  searchOutside: '내 조건 밖이에요',
 };
