@@ -9,6 +9,7 @@
  */
 import type { MasterRow } from '../../../data/complexMaster';
 import { bandName } from '../../../engine/shared/bandNames';
+import { PRICE_GAP_TEXT } from '../../../domain/priceGap';
 
 export interface RecentTrade {
   band: string;
@@ -21,7 +22,26 @@ export interface RecentTrade {
   n: number;
   lo?: number;
   hi?: number;
+  /** DS5-3 A(D486) 최근 1년이 아니라 1~3년 전 거래(마스터 trade_last) — 몇 년 전 */
+  ago?: number;
 }
+
+/** DS5-3 A 최근 1년 거래가 없을 때 1~3년 안 가장 최근 매매(마스터 trade_last 그대로). 고른 평형 → 없으면 가장 최근 */
+export function lastTrade(row: MasterRow | undefined, prefer: readonly string[] = []): RecentTrade | null {
+  const tl = row?.summary.trade_last;
+  if (!tl) return null;
+  const of = (b: string, t: { d: string; p: number; m2: number; y: number }): RecentTrade => ({ band: b, d: t.d, p: t.p, m2: t.m2, n: 1, ago: t.y });
+  for (const b of prefer) {
+    const t = tl[b];
+    if (t) return of(b, t);
+  }
+  let best: RecentTrade | null = null;
+  for (const [b, t] of Object.entries(tl)) if (!best || t.d > best.d || (t.d === best.d && t.p > best.p)) best = of(b, t);
+  return best;
+}
+
+/** 카드 첫 줄 거래 = 최근 1년 → 없으면 1~3년 안(DS5-3) */
+export const cardTrade = (row: MasterRow | undefined, prefer: readonly string[] = []): RecentTrade | null => recentTrade(row, prefer) ?? lastTrade(row, prefer);
 
 /** 고른 평형(fitAreas) 중 거래가 있는 첫 평형 → 없으면 가장 최근 거래 */
 export function recentTrade(row: MasterRow | undefined, prefer: readonly string[] = []): RecentTrade | null {
@@ -74,11 +94,17 @@ export interface PriceView {
   /** 둘째 줄 추정 시세(이미 있는 값만) */
   estimate: string | null;
   trade: RecentTrade | null;
+  /** DS5-3 첫 줄이 1~3년 전 거래(연한 글씨) */
+  old: boolean;
+  /** DS5-3 거래가 하나도 없을 때 까닭 문장(마스터 price_gap) — 있으면 "거래 기록이 없어요" 대신 */
+  gap: string | null;
 }
 
 export const PRICE_COPY = {
   none: '거래 기록이 없어요',
   meta1: (m2: number, d: string) => `${Math.round(m2)}㎡ · ${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 거래`,
+  /** DS5-3 A 1~3년 전 거래 보조 줄 "84㎡ · 2024년 3월 거래 · 2년 전" */
+  metaOld: (m2: number, d: string, y: number) => `${Math.round(m2)}㎡ · ${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 거래 · ${y}년 전`,
   metaN: (n: number) => `최근 1년 ${fmt(n)}건`,
   range: (a: string, b: string) => `${a} ~ ${b}`,
   /** DS5-2 P0-4: 배지 "추정"과 글 "추정"이 겹쳐 보여 배지를 빼고 글 하나로 */
@@ -86,10 +112,13 @@ export const PRICE_COPY = {
 };
 
 export function priceView(row: MasterRow | undefined, prefer: readonly string[] = []): PriceView {
-  const trade = recentTrade(row, prefer);
+  const trade = cardTrade(row, prefer);
   let main: string | null = null;
   let meta: string | null = null;
-  if (trade) {
+  if (trade?.ago !== undefined) {
+    main = wonFull(trade.p);
+    meta = PRICE_COPY.metaOld(trade.m2, trade.d, trade.ago);
+  } else if (trade) {
     if (trade.n >= 2 && trade.lo !== undefined && trade.hi !== undefined && wonShort(trade.lo) !== wonShort(trade.hi)) {
       main = PRICE_COPY.range(wonShort(trade.lo), wonShort(trade.hi));
       meta = PRICE_COPY.metaN(trade.n);
@@ -100,7 +129,8 @@ export function priceView(row: MasterRow | undefined, prefer: readonly string[] 
   }
   const band = trade?.band ?? prefer.find((b) => row?.summary.est?.[b]?.p50) ?? null;
   const p50 = band ? row?.summary.est?.[band]?.p50 : null;
-  return { main, meta, estimate: p50 ? PRICE_COPY.estimate(wonPin(p50)) : null, trade };
+  const gapKey = trade ? null : (row?.summary.price_gap ?? null);
+  return { main, meta, estimate: p50 ? PRICE_COPY.estimate(wonPin(p50)) : null, trade, old: trade?.ago !== undefined, gap: gapKey ? PRICE_GAP_TEXT[gapKey] : null };
 }
 
 /** 지도 핀 글(최근 실거래가 짧게) — 없으면 null */
@@ -110,7 +140,7 @@ export function pinPriceOf(row: MasterRow | undefined, prefer: readonly string[]
 }
 
 /** 정렬용 대표 가격(만 원) — 없으면 null */
-export const sortPriceOf = (row: MasterRow | undefined, prefer: readonly string[] = []): number | null => recentTrade(row, prefer)?.p ?? null;
+export const sortPriceOf = (row: MasterRow | undefined, prefer: readonly string[] = []): number | null => cardTrade(row, prefer)?.p ?? null;
 
 /** 평수별 최근 거래 줄(상세 — 개조식 3줄까지) */
 export function tradeLines(row: MasterRow | undefined): { band: string; label: string; text: string }[] {

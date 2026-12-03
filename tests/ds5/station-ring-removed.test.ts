@@ -20,16 +20,17 @@ describe('DS5-0 역 반경 원 제거', () => {
     expect(ids.sort()).toEqual(['area-fill', 'area-hatch', 'area-line', 'clusters', 'good-dot', 'good-pins', 'pins', 'sel-ring']);
     expect(map).toMatch(/addLayer\(\{ id: `pt-\$\{id\}`, type: 'circle'/);
   });
-  it('레이어 목록에 역 반경 없음(DS5-1: 단지·규제·단지 경계·지하철역 점·학교 점)', () => {
-    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
-    expect(Object.keys(DEFAULT_LAYERS)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
-    expect(Object.keys(L.layers)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
+  it('레이어 목록에 역 반경 없음(DS5-1: 단지·규제·단지 경계·지하철역 점·학교 점 + DS5-3 버스·마트·병원·공원 점)', () => {
+    const ids = ['complex', 'reg', 'area', 'subway', 'school', 'bus', 'mart', 'hospital', 'park'];
+    expect(LIST_LAYERS.map((l) => l.id)).toEqual(ids);
+    expect(Object.keys(DEFAULT_LAYERS)).toEqual(ids);
+    expect(Object.keys(L.layers)).toEqual(ids);
     expect(JSON.stringify(L)).not.toContain('역 반경');
     expect(read('src/app/v2/list/ListV2.tsx')).not.toMatch(/legendStation|layers\.station|v2l-legend__st/);
   });
   it('옛 저장값(station 칸)은 오류 없이 버린다', () => {
     expect(() => parseLayers('{"complex":true,"reg":false,"station":true}')).not.toThrow();
-    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false, area: true, subway: false, school: false });
+    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false });
   });
   it('역 거리 판정은 그대로(엔진 station_near)', () => {
     expect(typeof softJudge).toBe('function');

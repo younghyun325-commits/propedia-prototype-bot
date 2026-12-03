@@ -75,7 +75,9 @@ export const plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 같이 보기',
-  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원' },
+  /** DS5-3 생활 점은 가까이 볼 때만 */
+  layersZoomNote: '버스·마트·병원·공원은 확대하면 보여요',
   legendReg: '빨간 테두리는 살 때 허가가 필요한 곳이에요',
   regBadge: PERMIT_SENTENCE,
   lensTitle: '누구 기준으로 볼까요?',

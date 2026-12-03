@@ -20,6 +20,13 @@ export interface MasterSummary {
    * d 가장 최근 계약일 · p 그 가격(만 원) · m2 전용면적 · n 12개월 건수 · lo/hi 12개월 가장 낮은·높은 가격(2건 이상일 때만). 거래가 없으면 칸 없음
    */
   trade_recent?: Record<string, { d: string; p: number; m2: number; n: number; lo?: number; hi?: number }>;
+  /**
+   * DS5-3 A(D486) 최근 1년 매매가 없을 때만 — 평형대 → 36개월 안 가장 최근 매매(직거래 뺌, 사실 trade.{band}.points_36m 그대로).
+   * y = 자료 끝 달 기준 몇 년 전(domain/priceGap lastTradeOf). trade_recent가 있으면 칸 없음
+   */
+  trade_last?: Record<string, { d: string; p: number; m2: number; y: number }>;
+  /** DS5-3 A(D487) 36개월 안 매매가 하나도 없을 때 까닭(domain/priceGap priceGapOf). 거래가 있으면 칸 없음 */
+  price_gap?: 'direct_only' | 'new' | 'no_sale_3y' | 'no_data';
   /** 가까운 역과 직선거리(m) */
   station: { name: string; dist_m: number } | null;
   /** A04 가장 가까운 역이 2 km 밖(사실 transit.station.beyond_2km — 그때 station은 null). 역 가까움 기준(최대 1,000m)을 넘으므로 미충족 */

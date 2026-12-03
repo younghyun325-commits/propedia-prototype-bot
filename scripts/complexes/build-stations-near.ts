@@ -20,7 +20,7 @@ import { STATIONS_NEAR_MAX, STATIONS_NEAR_RADIUS_M, type NearStation, type Stati
 
 export const STATIONS_NEAR_OUT = (root: string) => path.join(root, 'data-src', 'derived', 'stations-near.json');
 export const STATIONS_NEAR_RULE =
-  '역사명 괄호 앞부분이 같은 행을 한 역으로(노선 목록), 대표 좌표는 역사_ID가 가장 작은 행 · 단지 점은 complex-points.json · 직선거리(하버사인) 반올림 2km 이하 · 가까운 순 최대 5곳(같으면 이름 가나다)';
+  '역사명 괄호 앞부분이 같은 행을 한 역으로(노선 목록), 대표 좌표는 역사_ID가 가장 작은 행 · 단지 점은 complex-points.json · 직선거리(하버사인) 반올림 2km 이하 · 가까운 순 최대 6곳(같으면 이름 가나다)';
 
 export interface MergedStation {
   name: string;
@@ -110,13 +110,13 @@ async function main(): Promise<void> {
     return;
   }
   fs.writeFileSync(file, json);
-  const dist = [0, 0, 0, 0, 0, 0];
+  const dist = [0, 0, 0, 0, 0, 0, 0];
   let none = 0;
   for (const v of Object.values(out.complexes)) {
     if (v === null) none++;
     else dist[v.length]!++;
   }
-  console.log(`build:stations-near: 역 ${out.stations}곳(원본 행 합침) · 단지 ${Object.keys(out.complexes).length}곳 · 2km 안 역 수 0~5곳 ${dist.join('·')} · 점 없음 ${none}`);
+  console.log(`build:stations-near: 역 ${out.stations}곳(원본 행 합침) · 단지 ${Object.keys(out.complexes).length}곳 · 2km 안 역 수 0~6곳 ${dist.join('·')} · 점 없음 ${none}`);
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

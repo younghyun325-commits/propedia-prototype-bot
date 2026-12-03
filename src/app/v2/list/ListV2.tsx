@@ -34,6 +34,7 @@ import {
   LAYERS_KEY,
   layerDefaults,
   LENSES,
+  LIFE_LAYER_IDS,
   LIST_LAYERS,
   SORT_KEYS,
   condLines,
@@ -565,6 +566,11 @@ function LayerList({ layers, onToggle, tiles }: { layers: LayerState; onToggle: 
           </button>
         </li>
       ))}
+      {LIFE_LAYER_IDS.some((id) => layers[id]) && (
+        <li className="v2l-layers__note" data-copy="meta" data-testid="v2l-layers-zoom">
+          {L.layersZoomNote}
+        </li>
+      )}
     </ul>
   );
 }

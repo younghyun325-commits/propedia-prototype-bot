@@ -24,7 +24,7 @@ const factsOf = (u: string) => (JSON.parse(fs.readFileSync(path.join(ROOT, 'publ
 const f = (id: string, value: Fact['value']): Fact => ({ id, value, unit: '', source: 's', as_of: '2026-12-01', status: value === null ? 'unknown' : 'ok' });
 
 describe('A07b 2km 안 역', () => {
-  it('은마: 가장 가까운 역 한 줄(기존 값) + 2km 안 역 목록(노선 · 직선거리, 최대 5곳)', () => {
+  it('은마: 가장 가까운 역 한 줄(기존 값) + 2km 안 역 목록(노선 · 직선거리, 최대 6곳)', () => {
     const facts = factsOf(SAMPLE.eunma);
     render(
       <MemoryRouter>
@@ -35,7 +35,7 @@ describe('A07b 2km 안 역', () => {
     expect(screen.getByTestId('transit-nearest').textContent).toContain(`${nearest}역`);
     const items = within(screen.getByTestId('transit-stations')).getAllByRole('listitem');
     expect(items.length).toBeGreaterThan(0);
-    expect(items.length).toBeLessThanOrEqual(5);
+    expect(items.length).toBeLessThanOrEqual(6); // DS5-3 D485 최대 6곳
     expect(items[0]!.textContent).toMatch(/^대치역\(3호선\) · 직선거리 362m$/);
     expect(screen.getByText(C.transitStations(items.length))).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/걸어서|도보/);

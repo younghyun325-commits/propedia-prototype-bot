@@ -100,7 +100,7 @@ describe('단지 고르기', () => {
 
 describe('레이어', () => {
   it('정의 배열 5줄(DS5-0 역 반경 뺌 · DS5-1 경계·역 점·학교 점) · 저장값 깨지면 기본', () => {
-    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
+    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school', 'bus', 'mart', 'hospital', 'park']);
     expect(parseLayers(null)).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{bad')).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{"reg":false,"x":1}')).toEqual({ ...DEFAULT_LAYERS, reg: false });

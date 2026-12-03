@@ -10,6 +10,7 @@ import type { ComplexFactsFile } from '../../src/engine/facts/types';
 import { factOf } from '../../src/engine/facts/build';
 import { toUrlId } from '../../src/domain/complexId';
 import type { MergedOverride } from './overrides';
+import { lastTradeOf, priceGapOf, type GapPoint } from '../../src/domain/priceGap';
 
 /** PNU 19자리 → 지번 글("540", "1014-3", "산12") */
 export function jibunOfPnu(pnu: string | null | undefined): string | null {
@@ -77,6 +78,17 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     const r = factOf(f, `trade.${band}.range_12m`)?.value as { low: number; high: number } | null | undefined;
     tradeRecent[band] = { d: t.contract_date, p: t.price_man, m2: t.area_m2 ?? 0, n: typeof n === 'number' ? n : 1, ...(r ? { lo: r.low, hi: r.high } : {}) };
   }
+  // DS5-3 A(D486) 최근 1년 매매가 없을 때만 36개월 거래 점에서 가장 최근 매매(직거래 뺌)
+  const tradeLast: NonNullable<MasterSummary['trade_last']> = {};
+  const asOfYm = (f.data_as_of?.trades ?? '').slice(0, 7);
+  if (!Object.keys(tradeRecent).length && /^\d{4}-\d{2}$/.test(asOfYm)) {
+    for (const x of f.facts) {
+      const m = /^trade\.([^.]+)\.points_36m$/.exec(x.id);
+      if (!m || !Array.isArray(x.value)) continue;
+      const t = lastTradeOf(x.value as unknown as GapPoint[], asOfYm);
+      if (t) tradeLast[m[1]!] = t;
+    }
+  }
   const stName = factOf(f, 'transit.station.nearest')?.value as string | null | undefined;
   const stM = factOf(f, 'transit.station.dist_m')?.value as number | null | undefined;
   const school = factOf(f, 'edu.school.assigned')?.value as string | null | undefined;
@@ -87,6 +99,7 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     est: Object.keys(est).length ? est : null,
     ...(Object.keys(trades36).length ? { trades_36m: trades36 } : {}),
     ...(Object.keys(tradeRecent).length ? { trade_recent: tradeRecent } : {}),
+    ...(Object.keys(tradeLast).length ? { trade_last: tradeLast } : {}),
     station: stName && typeof stM === 'number' ? { name: stName, dist_m: stM } : null,
     ...(factOf(f, 'transit.station.beyond_2km')?.value === true ? { station_beyond_2km: true as const } : {}),
     academy_r1km: (factOf(f, 'edu.academy.r1km')?.value as number | null | undefined) ?? null,
@@ -143,8 +156,18 @@ export function masterRowOf(seed: MasterSeed, facts: ComplexFactsFile, ov: Merge
     area_types_m2: areas ?? null,
     trade_keys: { apt_seqs: uniqSorted(seed.apt_seqs), bjd_jibun: uniqSorted(pnus.map((p) => `${p.slice(0, 10)}:${jibunOfPnu(p)}`)) },
     area_source: seed.area_source,
-    summary: summaryOf(facts),
+    summary: withPriceGap(summaryOf(facts), seed, facts),
   };
+}
+
+/** DS5-3 A(D487) 36개월 안 매매가 하나도 없으면 까닭 칸(마스터 재료 = 단지 종류·이어진 단지 번호·준공 달) */
+export function withPriceGap(s: MasterSummary, seed: Pick<MasterSeed, 'type' | 'cx_id' | 'apt_seqs'>, facts: ComplexFactsFile): MasterSummary {
+  if (s.trade_recent || s.trade_last) return s;
+  const asOfYm = (facts.data_as_of?.[seed.type === 'officetel' ? 'officetel_trades' : 'trades'] ?? facts.data_as_of?.trades ?? '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(asOfYm)) return s;
+  const approvedYm = (factOf(facts, 'complex.approved_ym')?.value as string | null | undefined) ?? null;
+  const directOnly = facts.facts.some((x) => /^trade\.[^.]+\.points_36m$/.test(x.id) && Array.isArray(x.value) && x.value.length > 0);
+  return { ...s, price_gap: priceGapOf({ type: seed.type, cxId: seed.cx_id, approvedYm, aptSeqs: seed.apt_seqs, asOfYm, directOnly }) };
 }
 
 /**

@@ -40,9 +40,9 @@ describe('A07b 역 합치기·고르기 규칙', () => {
     expect(yj.lines).toEqual(['3호선', '신분당선']);
     expect(m.filter((s) => s.name.startsWith('양재'))).toHaveLength(1);
   });
-  it('가까운 순 · 최대 5곳 · 2km 밖 제외', () => {
+  it('가까운 순 · 최대 6곳(DS5-3 D485) · 2km 밖 제외', () => {
     const near = stationsNear(P, mergeStations(ROWS));
-    expect(near.map((s) => s.name)).toEqual(['강남', '양재', 'A', 'B', 'C']);
+    expect(near.map((s) => s.name)).toEqual(['강남', '양재', 'A', 'B', 'C', 'D']);
     expect(near.every((s, i) => i === 0 || near[i - 1]!.m <= s.m)).toBe(true);
     expect(near.some((s) => s.name === '먼역')).toBe(false);
   });
@@ -50,16 +50,16 @@ describe('A07b 역 합치기·고르기 규칙', () => {
     const pts = { basis: 'join_complexes', sources: [], counts: { map_origin: 0, gis_center: 1, none: 1 }, points: { 'kapt:A': { ...P, source: 'gis_center' } }, no_location: ['kapt:B'] } as unknown as ComplexPointsFile;
     const f = buildStationsNear(ROWS, pts, ['kapt:A', 'kapt:B'], { title: 't', dataset_id: 'd', url: 'u', license: 'l', file: 'f', sha256: 's', fetched_on: '2026-12-01' });
     expect(f.complexes['kapt:B']).toBeNull();
-    expect(f.complexes['kapt:A']).toHaveLength(5);
+    expect(f.complexes['kapt:A']).toHaveLength(6);
   });
 });
 
 describe('A07b 실제 자료', () => {
   const file = JSON.parse(fs.readFileSync(path.join(ROOT, 'data-src', 'derived', 'stations-near.json'), 'utf8')) as StationsNearFile;
-  it('단지마다 0~5곳, 가까운 순, 2km 이하', () => {
+  it('단지마다 0~6곳, 가까운 순, 2km 이하', () => {
     for (const v of Object.values(file.complexes)) {
       if (v === null) continue;
-      expect(v.length).toBeLessThanOrEqual(5);
+      expect(v.length).toBeLessThanOrEqual(6);
       for (let i = 0; i < v.length; i++) {
         expect(v[i]!.m).toBeLessThanOrEqual(2000);
         if (i) expect(v[i - 1]!.m).toBeLessThanOrEqual(v[i]!.m);

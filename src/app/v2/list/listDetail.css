@@ -128,6 +128,10 @@
   font-size: var(--pb-fs-body-lg);
   font-weight: var(--pb-fw-bold);
 }
+/* DS5-3 A 1~3년 전 거래 — 연한 글씨 */
+[data-ui='v2'] .v2d-price--old {
+  color: var(--pb-sub);
+}
 [data-ui='v2'] .v2d-price--none,
 [data-ui='v2'] .v2d-note {
   color: var(--pb-unknown-ink);

@@ -6,6 +6,8 @@
  */
 import type { ZoningKey } from '../domain/zoningForBuyers';
 
+const plainZoningDist = (m: number) => (m < 1000 ? `${Math.round(m)}m` : `${String(Math.round(m / 100) / 10)}km`);
+
 export const plainZoning = {
   /** 박스마다 맨 아래 한 번 */
   straight: '거리는 직선거리예요',
@@ -13,9 +15,12 @@ export const plainZoning = {
   more: '자세히',
   close: '접기',
   sourceTip: (s: string) => `출처: ${s}`,
+  /** DS5-3 거리 표기 한 곳 — 1km 미만은 정수 m, 1km부터는 소수 한 자리 km("1.2km", 끝 .0은 뺌) */
+  dist: plainZoningDist,
   box: {
     edu: '교육',
     transit: '교통',
+    life: '생활',
     info: '단지 정보',
     zoning: '이 땅에 걸린 구역',
     layers: '지도에 같이 보기',
@@ -30,9 +35,22 @@ export const plainZoning = {
   },
   transit: {
     subway: '지하철',
+    second: '두 번째 역',
+    bus: '버스',
+    busNear: '300m 안 정류장',
+    near2km: '2km 안 역',
+    count: (n: number) => `${n.toLocaleString('ko-KR')}곳`,
     commute: '자주 가는 곳까지',
-    station: (name: string, m: number, line: string | null) => `${name}역 ${m.toLocaleString('ko-KR')}m${line ? ` (${line})` : ''}`,
+    station: (name: string, m: number, line: string | null) => `${name}역 ${plainZoningDist(m)}${line ? ` (${line})` : ''}`,
     minutes: (n: number) => `약 ${n}분`,
+  },
+  /** DS5-3 C 생활 박스(대형마트·병원·공원) */
+  life: {
+    mart: '대형마트',
+    hospital: '병원',
+    hospitalCount: (n: number) => `1km 안 ${n.toLocaleString('ko-KR')}곳`,
+    general: '종합병원',
+    park: '공원',
   },
   info: {
     builtNone: '지은 해는 확인 불가 ?',
@@ -69,10 +87,13 @@ export const plainZoning = {
  * 출처 표(F-1) — 본문에 쓰지 않고 데스크톱은 박스 제목 옆 ⓘ(마우스를 올리면), 모바일은 박스 맨 아래 작은 회색 한 줄.
  * 기준 달은 단지 사실 파일의 `data_as_of`(자료마다 다름)에서 — 없으면 이름만.
  */
-export type SourceKey = 'edu' | 'transit' | 'info' | 'zoning';
+export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning';
 export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
   edu: { name: '학교 위치 공개 자료', asOfKey: 'education' },
-  transit: { name: '서울시 지하철역 자료', asOfKey: 'transit' },
+  // 모바일 박스 아래 한 줄(보조 줄 22자 한도 — 기준 달 포함)이라 이름을 짧게. 자세한 자료 이름은 docs/data/SOURCES.md
+  transit: { name: '지하철역·버스 공개 자료', asOfKey: 'transit' },
+  /** DS5-3 기준일은 사실 파일 머리에 칸이 없어 생활 사실의 as_of(받은 날)를 넘겨받는다(infoBoxes) */
+  life: { name: '인허가·공원 공개 자료', asOfKey: 'life' },
   info: { name: 'K-apt 단지 정보', asOfKey: 'kapt_detail' },
   zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
 };

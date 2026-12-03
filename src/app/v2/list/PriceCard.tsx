@@ -43,12 +43,12 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [] }
           {name}
         </p>
         {price.main ? (
-          <p className="v2pc__price" data-copy="card-line" data-testid="v2-price-main">
+          <p className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`} data-copy="card-line" data-testid="v2-price-main" data-old={price.old ? '1' : undefined}>
             {price.main}
           </p>
         ) : (
           <p className="v2pc__price v2pc__price--none" data-copy="card-line" data-testid="v2-price-none">
-            {PRICE_COPY.none} · {plain.common.unknown} ?
+            {price.gap ?? PRICE_COPY.none} · {plain.common.unknown} ?
           </p>
         )}
         {price.meta && (

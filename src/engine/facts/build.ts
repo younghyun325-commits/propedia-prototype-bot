@@ -12,6 +12,7 @@ import type { OfficetelRentFile, RentCompareFile } from '../../data/rentCompare'
 import type { ComplexEducationFile } from '../../data/education';
 import type { ComplexTransitFile } from '../../data/transit';
 import type { StationsNearFile } from '../../data/stationsNear';
+import type { LifeNearFile } from '../../data/lifeNear';
 import type { ComplexPointsFile } from '../../data/complexPoints';
 import type { ComplexAreasFile } from '../../data/complexAreas';
 import type { LandPriceFile } from '../../data/landPrice';
@@ -84,6 +85,8 @@ export interface FactInputs {
   sales?: { apt: SalesHistoryLite | null; officetel: SalesHistoryLite | null } | null;
   /** A07b 2km 안 역 목록(data-src/derived/stations-near.json). 없으면 transit.stations.* 없음 */
   stationsNear?: StationsNearFile | null;
+  /** DS5-3 생활 시설 직선거리(data-src/derived/life-near.json). 없으면 life.* 없음 */
+  lifeNear?: LifeNearFile | null;
 }
 
 /** A04 매칭된 매매 기록(필요한 칸만) */
@@ -453,6 +456,25 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     const srcNear = `${sn.source.title} ${sn.source.dataset_id}(data-src/derived/stations-near.json)`;
     L.push('transit.stations.r2km', near ? near.map((s) => ({ name: s.name, lines: [...s.lines], m: s.m })) : null, '역(이름·노선·m 직선)', srcNear, sn.source.fetched_on);
     L.push('transit.stations.r2km.count', near ? near.length : null, '곳', srcNear, sn.source.fetched_on);
+  }
+  // 생활(DS5-3 B — 버스·대형마트·병원·공원 직선거리, 원자료를 받지 못한 묶음은 값 없음)
+  if (d.lifeNear) {
+    const ln = d.lifeNear;
+    const row = ln.complexes[cxId] ?? null;
+    const src = (k: 'bus' | 'mart' | 'hospital' | 'park') => {
+      const s = ln.sources.find((x) => x.key === k);
+      return { src: `${s?.title ?? k} ${s?.dataset_id ?? ''}(data-src/derived/life-near.json)`, at: s?.fetched_on ?? null };
+    };
+    const b = src('bus');
+    const m = src('mart');
+    const h = src('hospital');
+    const p = src('park');
+    L.push('life.bus.nearest', row?.bus?.nearest ? { ...row.bus.nearest } : null, '정류장(이름·m 직선)', b.src, b.at);
+    L.push('life.bus.r300.count', row?.bus ? row.bus.r300 : null, '곳', b.src, b.at);
+    L.push('life.mart.nearest', row?.mart?.nearest ? { ...row.mart.nearest } : null, '점포(이름·m 직선)', m.src, m.at);
+    L.push('life.hospital.r1km.count', row?.hospital ? row.hospital.r1km : null, '곳', h.src, h.at);
+    L.push('life.hospital.general_nearest', row?.hospital?.general ? { ...row.hospital.general } : null, '병원(이름·m 직선)', h.src, h.at);
+    L.push('life.park.nearest', row?.park?.nearest ? { ...row.park.nearest } : null, '공원(이름·종류·m 직선)', p.src, p.at);
   }
   // 통근(transit.commute.*)은 단지별 파일에 넣지 않는다 — 목적지별 파일 commute/<hub_id>.json을 commute.ts commuteFact로 읽는다(A03b I, 파일 크기)
 

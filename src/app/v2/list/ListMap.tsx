@@ -22,7 +22,16 @@ maplibregl.setWorkerUrl(workerUrl);
 const MAP_CONFIG_URL = '/api/map-config';
 // DS5-0(D445): 역 반경 원(500m·1km) 레이어는 지도에 넣지 않는다 — 역까지 직선거리 계산·판정은 엔진·카드 그대로.
 // DS5-1 F-4(D458): 지하철역·학교는 **점만**(원·이름 없음), 처음 켤 때 같은 출처 정적 파일을 한 번 받는다(첫 화면 요청 0).
-const POINT_LAYERS = { subway: { url: '/data/map/layers/stations.geojson', color: '#1f2328', radius: 5 }, school: { url: '/data/map/layers/schools.geojson', color: '#b45309', radius: 4 } } as const;
+/** DS5-3 생활 점(버스·대형마트·병원·공원)은 줌 15 이상에서만 그린다 */
+export const LIFE_POINT_MINZOOM = 15;
+const POINT_LAYERS: Record<'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park', { url: string; color: string; radius: number; minzoom?: number }> = {
+  subway: { url: '/data/map/layers/stations.geojson', color: '#1f2328', radius: 5 },
+  school: { url: '/data/map/layers/schools.geojson', color: '#b45309', radius: 4 },
+  bus: { url: '/data/gangnam/life/bus.geojson', color: '#15803d', radius: 3, minzoom: LIFE_POINT_MINZOOM },
+  mart: { url: '/data/gangnam/life/mart.geojson', color: '#7c3aed', radius: 5, minzoom: LIFE_POINT_MINZOOM },
+  hospital: { url: '/data/gangnam/life/hospital.geojson', color: '#dc2626', radius: 4, minzoom: LIFE_POINT_MINZOOM },
+  park: { url: '/data/gangnam/life/park.geojson', color: '#0f766e', radius: 5, minzoom: LIFE_POINT_MINZOOM },
+};
 const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line'] as const;
 
 const BLUE = '#0065ff';
@@ -222,7 +231,7 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
           });
           for (const [id, p] of Object.entries(POINT_LAYERS)) {
             m.addSource(`pt-${id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-            m.addLayer({ id: `pt-${id}`, type: 'circle', source: `pt-${id}`, layout: { visibility: 'none' }, paint: { 'circle-radius': p.radius, 'circle-color': p.color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } }, 'clusters');
+            m.addLayer({ id: `pt-${id}`, type: 'circle', source: `pt-${id}`, ...(p.minzoom ? { minzoom: p.minzoom } : {}), layout: { visibility: 'none' }, paint: { 'circle-radius': p.radius, 'circle-color': p.color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } }, 'clusters');
           }
           m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 80, 'circle-color': BLUE, 'circle-opacity': 0.12, 'circle-stroke-color': BLUE, 'circle-stroke-opacity': 0.4, 'circle-stroke-width': 1.5 } }, 'clusters');
@@ -333,7 +342,7 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
           () => loadedPts.current.delete(id),
         );
     }
-  }, [layers.subway, layers.school, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layers.subway, layers.school, layers.bus, layers.mart, layers.hospital, layers.park, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 고른 단지: 확대 이동 · 고른 핀(DOM) · 둘레 원 · 데스크톱 팝오버
   useEffect(() => {

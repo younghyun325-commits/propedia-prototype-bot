@@ -18,9 +18,10 @@ export interface StationsNearFile {
   rule: string;
   /** 역 수(합친 뒤) */
   stations: number;
-  /** 단지 id → 2km 안 역(가까운 순, 0~5곳). 단지 점이 없으면 null */
+  /** 단지 id → 2km 안 역(가까운 순, 0~6곳). 단지 점이 없으면 null */
   complexes: Record<string, NearStation[] | null>;
 }
 
-export const STATIONS_NEAR_MAX = 5;
+/** DS5-3 C 상세 교통 '자세히'가 2km 안 역을 최대 6곳 보여 줘서 5 → 6(D485) */
+export const STATIONS_NEAR_MAX = 6;
 export const STATIONS_NEAR_RADIUS_M = 2000;

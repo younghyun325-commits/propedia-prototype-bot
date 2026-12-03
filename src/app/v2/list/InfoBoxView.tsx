@@ -61,10 +61,13 @@ export function BoxFrame({
   );
 }
 
-export function FactLines({ lines }: { lines: readonly InfoLine[] }) {
+/** 기본 줄(최대 4) + `자세히 ⌄`(넘친 줄과 extra — DS5-3 교통의 정류장 수·2km 안 역 목록) */
+export function FactLines({ lines: base, extra = [] }: { lines: readonly InfoLine[]; extra?: readonly InfoLine[] }) {
   const [more, setMore] = useState(false);
   const id = useId();
-  const shown = more ? lines : lines.slice(0, INFO_BOX_MAX_LINES);
+  const lines = [...base, ...extra];
+  const first = Math.min(INFO_BOX_MAX_LINES, base.length);
+  const shown = more ? lines : lines.slice(0, first);
   return (
     <>
       <ul className="v2d-facts" id={id}>
@@ -75,7 +78,7 @@ export function FactLines({ lines }: { lines: readonly InfoLine[] }) {
           </li>
         ))}
       </ul>
-      {lines.length > INFO_BOX_MAX_LINES && (
+      {lines.length > first && (
         <button type="button" className="v2d-linkbtn" aria-expanded={more} aria-controls={id} data-copy-role="disclosure" onClick={() => setMore((v) => !v)}>
           {more ? Z.close : Z.more}
           <span aria-hidden="true">{more ? ' ⌃' : ' ⌄'}</span>

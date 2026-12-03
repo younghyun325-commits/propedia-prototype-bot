@@ -222,6 +222,15 @@
   border: 1.5px solid var(--pb-line);
   background: #fff;
 }
+/* DS5-3 생활 점은 확대해야 보인다는 안내(켰을 때만) */
+[data-ui='v2'] .v2l-layers__note {
+  padding: var(--pb-s1) var(--pb-s3);
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2l-layers--tiles .v2l-layers__note {
+  grid-column: 1 / -1;
+}
 [data-ui='v2'] .v2l-layers--tiles .v2l-layer[data-on] {
   border-color: var(--pb-blue);
   background: var(--pb-ok-bg);

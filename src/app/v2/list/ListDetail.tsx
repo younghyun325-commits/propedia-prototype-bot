@@ -39,9 +39,9 @@ const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m
 
 /**
  * DS5-2 상세 구역 순서 — 이 배열 하나로 관리(지시 "화면 배치 최종").
- * 가격(최근 실거래 → 1년 비교 → 가격 흐름 → 전세·월세 → 살 수 있나) → 내 조건과 비교 → 구역·규제 → 교육 → 교통 → 단지 정보(평수별 정보) → 지도에 같이 보기 → 확인을 요청하면 → 기준일.
+ * 가격(최근 실거래 → 1년 비교 → 가격 흐름 → 전세·월세 → 살 수 있나) → 내 조건과 비교 → 구역·규제 → 교육 → 생활(DS5-3) → 교통 → 단지 정보(평수별 정보) → 지도에 같이 보기 → 확인을 요청하면 → 기준일.
  */
-export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'edu', 'transit', 'info', 'layers', 'check'] as const;
+export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'edu', 'life', 'transit', 'info', 'layers', 'check'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 /** 펼치면 지연 묶음을 그리는 줄(가격 흐름·전세·월세·평수별 정보 공용) */
@@ -160,7 +160,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
       </h2>
       {pv.main ? (
         <>
-          <p className="v2d-price" data-copy="card-line" data-testid="v2d-price-main">
+          <p className={`v2d-price${pv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={pv.old ? '1' : undefined}>
             {pv.main}
           </p>
           {pv.meta && (
@@ -171,7 +171,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
         </>
       ) : (
         <p className="v2d-price v2d-price--none" data-copy="card-line" data-testid="v2d-price-none">
-          {PRICE_COPY.none} · {Z.unknown}
+          {pv.gap ?? PRICE_COPY.none} · {Z.unknown}
         </p>
       )}
       {pv.estimate && (
@@ -281,7 +281,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
     if (!b) return null;
     return (
       <BoxFrame title={b.title} source={b.source} desktop={desktop} straight={b.straight} testId={`v2d-box-${b.key}`}>
-        <FactLines lines={b.lines} />
+        <FactLines lines={b.lines} extra={b.more} />
         {key === 'info' && facts && (
           <div className="v2d-group" data-testid="v2d-area">
             <Disclosure label={D.areaOpen} testId="v2d-area-open" loading={D.moreLoading}>
@@ -338,6 +338,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
       </>
     ),
     edu: () => box('edu'),
+    life: () => box('life'),
     transit: () => box('transit'),
     info: () => box('info'),
     layers: () => layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />,

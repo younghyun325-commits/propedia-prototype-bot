@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -18,6 +18,8 @@ export interface Ds3Scene {
   dropFields?: readonly string[];
   /** DS5-1: /api/parcel-at을 검사용 성공 응답으로(영현 님 예시 구역 13개 — 브이월드에 닿지 않음) */
   parcel?: 'ok';
+  /** DS5-3: 단지 사실 파일을 검사용으로 바꿈 — life-partial = 생활 줄 셋(대형마트·종합병원·공원)만 값 없음(실제 자료에는 없는 상태) */
+  facts?: 'life-partial';
   ready: string;
   actions?: string;
   expect?: string;
@@ -29,6 +31,14 @@ export interface Ds3Scene {
   noShot?: boolean;
 }
 export const DS3_WIDTHS = [402, 1440] as const;
+
+/** DS5-3 검사용 사실 파일: 생활 줄 셋을 값 없음(unknown)으로 — 박스가 "일부만 있음"일 때 '확인 불가 ?'를 캡처하려고(앱 자료는 그대로) */
+export const LIFE_PARTIAL_IDS = ['life.mart.nearest', 'life.hospital.general_nearest', 'life.park.nearest'] as const;
+export function lifePartialFacts(json: string): string {
+  const f = JSON.parse(json) as { facts: { id: string; value: unknown; status: string }[] };
+  for (const x of f.facts) if ((LIFE_PARTIAL_IDS as readonly string[]).includes(x.id)) Object.assign(x, { value: null, status: 'unknown' });
+  return JSON.stringify(f);
+}
 
 /** React 입력칸에 글 넣기(값 setter + input 이벤트) */
 export const setTextJs = (sel: string, text: string) =>
@@ -73,6 +83,25 @@ const ds52Path = (id: string, type: 'apt' | 'officetel' = 'apt') => `/list?type=
 /** 사실 파일을 받은 뒤 생기는 "가격 흐름 보기"까지 기다림 */
 const DS52_FLOW = '[data-testid="v2d-flow-more"]';
 const DS52_TOUCH = '.v2d button, .v2d a, .v2pf button';
+/**
+ * DS5-3 장면 단지(단지 마스터 url_id): 1~3년 전 거래 = 개포럭키, 까닭 new = 래미안 레벤투스 · no_sale_3y = 삼성동 마에스트로 · no_data = 도곡한라비발디,
+ * 생활 다 있음 = 은마, 생활 박스 없음(단지 점 없음) = 디아크리온강남.
+ */
+const DS53 = { old: 'kapt-A10020848', gapNew: 'kapt-A10019854', gapNoSale: 'kapt-A10023020', gapNoData: 'kapt-A10027319', life: 'kapt-A13583507', noLoc: 'kapt-A10023132' } as const;
+const DS53_EUNMA = [127.065444, 37.49754] as const;
+const DS53_TOUCH = '.v2d button, .v2d a, .v2l-layers button';
+/** 캡처에 박스가 보이게 화면 가운데로 */
+const scrollTo = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.scrollIntoView({ block: 'center' }); return true; })()`;
+/** 목록에서 그 모양의 카드를 찾을 때까지 "덜 맞는 구역" 펼치기·"더 보기" → 화면 안으로 옮기고 body 표시 */
+const revealCard = (sel: string, flag: string) =>
+  `(async () => { for (let i = 0; i < 60; i++) { const c = document.querySelector(${JSON.stringify(sel)}); if (c) { c.scrollIntoView({ block: 'center' }); document.body.dataset[${JSON.stringify(flag)}] = '1'; return true; } const t = document.querySelector('[data-testid="v2l-less-toggle"][aria-expanded="false"]'); if (t) { t.click(); await new Promise((r) => setTimeout(r, 150)); continue; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+/** 상세 "지도에 같이 보기"에서 생활 레이어 넷을 켜고 은마 위로 그 줌 → 그린 점 수를 body에(줌 15 이상 = 점 있음, 미만 = 0) */
+const lifeLayersAt = (z: number) =>
+  [
+    ...['bus', 'mart', 'hospital', 'park'].map((id) => clickJs(`[data-testid="v2d-layer-${id}"][aria-pressed="false"]`)),
+    `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z} }); for (let i = 0; i < 10; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const ids = ['pt-bus', 'pt-mart', 'pt-hospital', 'pt-park']; const vis = ids.every((l) => m.getLayer(l) && m.getLayoutProperty(l, 'visibility') === 'visible'); const n = m.queryRenderedFeatures(undefined, { layers: ids }).length; if (vis && (${z} >= 15 ? n > 0 : true)) { document.body.dataset.ds53Life = ${z} >= 15 ? (n > 0 ? 'shown' : 'none') : (n === 0 ? 'hidden' : 'shown'); return true; } } return false; })()`,
+  ].join('\n;;\n');
+
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
 
@@ -310,6 +339,43 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'afford-short', path: ds52Path(DS52.many), preset: 'N2c', ready: DS52_FLOW, expect: '[data-testid="v2d-afford"][data-kind="short"]' },
       { name: 'afford-ok', path: ds52Path(DS52.cheap, 'officetel'), preset: 'N2c', ready: '[data-testid="v2d-afford"]', expect: '[data-testid="v2d-afford"][data-kind="ok"]' },
       { name: 'afford-nocash', path: ds52Path(DS52.many), preset: 'N2c', dropFields: ['cash_band'], ready: '[data-testid="v2d-afford"]', expect: '[data-testid="v2d-afford"][data-kind="noCash"] [data-testid="v2d-afford-link"]' },
+    ],
+  },
+  // DS5-3 가격 공백(카드·상세: 1~3년 전 거래 · 까닭 문장 셋) · 교통(역 둘·버스·자세히 2km 안 역) · 생활(다 있음·일부·없음) · 생활 레이어 줌 15·13
+  'ds5-3': {
+    report: 'DS5_3.md',
+    title: '가격 공백 줄이기 · 교통·생활 직선거리(DS5-3)',
+    dir: 'ds5-3',
+    widths: [360, 1280],
+    touch: DS53_TOUCH,
+    scenes: [
+      { name: 'card-old', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"] [data-old="1"]', 'ds53Card'), expect: 'body[data-ds53-card="1"]' },
+      { name: 'card-gap', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"] [data-testid="v2-price-none"]', 'ds53Card'), expect: 'body[data-ds53-card="1"]' },
+      { name: 'detail-old', path: ds52Path(DS53.old), preset: 'N2c', ready: '[data-testid="v2d-price"]', expect: '[data-testid="v2d-price-main"][data-old="1"]' },
+      { name: 'gap-new', path: ds52Path(DS53.gapNew), preset: 'N2c', ready: '[data-testid="v2d-price"]', expect: '[data-testid="v2d-price-none"]' },
+      { name: 'gap-nosale', path: ds52Path(DS53.gapNoSale), preset: 'N2c', ready: '[data-testid="v2d-price"]', expect: '[data-testid="v2d-price-none"]' },
+      { name: 'gap-nodata', path: ds52Path(DS53.gapNoData), preset: 'N2c', ready: '[data-testid="v2d-price"]', expect: '[data-testid="v2d-price-none"]' },
+      {
+        name: 'transit-open',
+        path: ds52Path(DS53.life),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-box-transit"] [data-key="bus"]',
+        actions: [clickJs('[data-testid="v2d-box-transit"] .v2d-linkbtn'), scrollTo('[data-testid="v2d-box-transit"]')].join('\n;;\n'),
+        expect: '[data-testid="v2d-box-transit"] [data-key="near-2"]',
+      },
+      { name: 'life-full', path: ds52Path(DS53.life), preset: 'N2c', ready: '[data-testid="v2d-box-life"]', actions: scrollTo('[data-testid="v2d-box-life"]'), expect: '[data-testid="v2d-box-life"]:not(:has([data-none="1"]))' },
+      {
+        name: 'life-partial',
+        path: ds52Path(DS53.life),
+        preset: 'N2c',
+        facts: 'life-partial',
+        ready: '[data-testid="v2d-box-life"]',
+        actions: scrollTo('[data-testid="v2d-box-life"]'),
+        expect: '[data-testid="v2d-box-life"] [data-key="park"][data-none="1"]',
+      },
+      { name: 'life-none', path: ds52Path(DS53.noLoc), preset: 'N2c', ready: '[data-testid="v2d-area-open"]', expect: '[data-testid="v2-detail"]:not(:has([data-testid="v2d-box-life"]))' },
+      { name: 'layers-z15', path: ds52Path(DS53.life), preset: 'N2c', ready: '[data-testid="v2d-layer-bus"]', actions: lifeLayersAt(15), expect: 'body[data-ds53-life="shown"]' },
+      { name: 'layers-z13', path: ds52Path(DS53.life), preset: 'N2c', ready: '[data-testid="v2d-layer-bus"]', actions: lifeLayersAt(13), expect: 'body[data-ds53-life="hidden"]' },
     ],
   },
 };

@@ -53,18 +53,18 @@ function envOf(item: ListupItem, extra: Partial<ExplainEnv> = {}, fileFacts: Rec
 }
 
 const CASES: { id: string; env: () => ExplainEnv; text: string }[] = [
-  { id: 'T01_price_in_band', env: () => envOf(itemOf()), text: '시세 추정(30평대) 약 16.4억으로 예산 구간 안에 들어와요.' },
+  { id: 'T01_price_in_band', env: () => envOf(itemOf()), text: '추정 시세(30평대) 약 16.4억으로 예산 구간 안에 들어와요.' },
   { id: 'T02_price_margin', env: () => envOf(itemOf()), text: '예산 구간 아래쪽보다 약 6천만 원 낮아요.' },
-  { id: 'T03_range_overlap', env: () => envOf(itemOf({ priceNote: 'range_overlap' })), text: '예산이 시세 추정 범위 안에 걸려 있어 여유가 없어요.' },
+  { id: 'T03_range_overlap', env: () => envOf(itemOf({ priceNote: 'range_overlap' })), text: '예산이 추정 시세 범위 안에 걸려 있어 여유가 없어요.' },
   {
     id: 'T04_known_over_budget',
     env: () => envOf(itemOf({ priceNote: 'known_areas_over_budget', unknownAreas: ['40p'], priceGroup: 'unknown_only' }), { vars: { uarea: '40p', uband_josa: '40평대 이상은' } }),
     text: '아는 평형은 예산을 넘고, 40평대 이상은 가격 자료가 없어요.',
   },
   { id: 'T05_trades', env: () => envOf(itemOf({ priceBasis: { kind: 'trades', area: '30', median: 161_000, count: 5, from: '2024-12-01', to: '2026-11-30' } })), text: '최근 실거래 중앙값(30평대, 5건) 약 16.1억이에요.' },
-  { id: 'T06_price_unknown', env: () => envOf(itemOf({ priceBasis: { kind: 'unknown', area: '30', reason: 'no_estimate_no_trades' }, priceGroup: 'unknown_only' })), text: '시세 추정과 최근 실거래가 부족해 가격을 판단하지 못했어요.' },
+  { id: 'T06_price_unknown', env: () => envOf(itemOf({ priceBasis: { kind: 'unknown', area: '30', reason: 'no_estimate_no_trades' }, priceGroup: 'unknown_only' })), text: '추정 시세와 최근 실거래가 부족해 가격을 판단하지 못했어요.' },
   { id: 'T07_no_budget', env: () => envOf(itemOf({ priceGroup: 'no_budget' })), text: '현금·소득 구간을 확인하면 예산과 비교해 드려요.' },
-  { id: 'T22_price_estimate', env: () => envOf(itemOf()), text: '시세 추정(30평대)은 약 16.4억이에요.' },
+  { id: 'T22_price_estimate', env: () => envOf(itemOf()), text: '추정 시세(30평대)는 약 16.4억이에요.' },
   {
     id: 'T13_commute',
     env: () => envOf(itemOf({ conds: [cond('commute', 'met', { value: 24, threshold: 40, fact_ids: ['transit.commute.gangnam_station'] })] }), { vars: { hub: 'gangnam_station', hub_name: '강남역' } }),
@@ -84,7 +84,7 @@ const CASES: { id: string; env: () => ExplainEnv; text: string }[] = [
   { id: 'T23_households', env: () => envOf(itemOf()), text: '2,123세대 단지예요.' },
   { id: 'T24_approved', env: () => envOf(itemOf()), text: '2018년 준공, 준공 후 8년이에요.' },
   { id: 'T17_land_permit_live', env: () => envOf(itemOf({ ruleStatus: 'unverified' })), text: '토지거래허가구역이라 실거주 조건으로 허가가 필요해요.' },
-  { id: 'T18_grade_cap', env: () => envOf(itemOf({ type: 'officetel', gradeCap: 'B' })), text: '오피스텔 시세 추정은 정확도 등급 B까지만 제공해요.' },
+  { id: 'T18_grade_cap', env: () => envOf(itemOf({ type: 'officetel', gradeCap: 'B' })), text: '오피스텔 추정 시세는 정확도 등급 B까지만 제공해요.' },
   {
     id: 'T15_unmet',
     env: () => {

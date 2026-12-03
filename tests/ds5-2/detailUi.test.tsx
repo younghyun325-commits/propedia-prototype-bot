@@ -100,8 +100,8 @@ describe('상세 구역 순서 · 살 수 있나', () => {
   const show = (id: string, f: IntakeFields) =>
     v2(<ListDetail target={resolveDetail(id, FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!} fields={f} today={FIXTURE_TODAY} desktop checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />);
 
-  it('구역 순서 배열 = 가격 → 비교 → 구역 → 교육 → 교통 → 단지 정보 → 지도 → 확인', () => {
-    expect(DETAIL_SECTIONS).toEqual(['price', 'cmp', 'zoning', 'edu', 'transit', 'info', 'layers', 'check']);
+  it('구역 순서 배열 = 가격 → 비교 → 구역 → 교육 → 생활(DS5-3) → 교통 → 단지 정보 → 지도 → 확인', () => {
+    expect(DETAIL_SECTIONS).toEqual(['price', 'cmp', 'zoning', 'edu', 'life', 'transit', 'info', 'layers', 'check']);
     show('fx-1', fields('c9'));
     const ids = [...document.querySelectorAll('[data-testid="v2d-price"], [data-testid="v2d-permit"], [data-testid="v2d-zoning"], [data-testid="v2d-box-info"], [data-testid="v2d-check"]')].map((e) => e.getAttribute('data-testid'));
     expect(ids.indexOf('v2d-price')).toBe(0);

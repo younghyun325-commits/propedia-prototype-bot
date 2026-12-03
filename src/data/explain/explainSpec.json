@@ -326,6 +326,42 @@
       "re": "^transit\\.station\\.beyond_2km$"
     },
     {
+      "id": "life.bus.nearest",
+      "unit": "정류장(이름·m 직선)",
+      "money": false,
+      "re": "^life\\.bus\\.nearest$"
+    },
+    {
+      "id": "life.bus.r300.count",
+      "unit": "곳",
+      "money": false,
+      "re": "^life\\.bus\\.r300\\.count$"
+    },
+    {
+      "id": "life.mart.nearest",
+      "unit": "점포(이름·m 직선)",
+      "money": false,
+      "re": "^life\\.mart\\.nearest$"
+    },
+    {
+      "id": "life.hospital.r1km.count",
+      "unit": "곳",
+      "money": false,
+      "re": "^life\\.hospital\\.r1km\\.count$"
+    },
+    {
+      "id": "life.hospital.general_nearest",
+      "unit": "병원(이름·m 직선)",
+      "money": false,
+      "re": "^life\\.hospital\\.general_nearest$"
+    },
+    {
+      "id": "life.park.nearest",
+      "unit": "공원(이름·종류·m 직선)",
+      "money": false,
+      "re": "^life\\.park\\.nearest$"
+    },
+    {
       "id": "transit.commute.{hub}",
       "unit": "분·환승",
       "money": false,
@@ -448,7 +484,7 @@
       "id": "T01_price_in_band",
       "group": "price",
       "when": "예산 안에서 맞는 단지(known_fit) · 가격 기준이 시세 추정 · 추정 중심이 예산 구간 위쪽 이하",
-      "text": "시세 추정({band}) {p50}으로 예산 구간 안에 들어와요.",
+      "text": "추정 시세({band}) {p50}으로 예산 구간 안에 들어와요.",
       "slots": {
         "band": {
           "var": "area",
@@ -493,7 +529,7 @@
       "id": "T03_range_overlap",
       "group": "price",
       "when": "가격 주의 range_overlap(추정 범위가 예산 구간 위쪽에 걸림)",
-      "text": "예산이 시세 추정 범위 안에 걸려 있어 여유가 없어요.",
+      "text": "예산이 추정 시세 범위 안에 걸려 있어 여유가 없어요.",
       "slots": {},
       "fact_ids": [
         "listup.price_note",
@@ -546,7 +582,7 @@
       "id": "T06_price_unknown",
       "group": "price",
       "when": "가격 기준을 모름(평형 자료 없음·시세 추정과 실거래 부족)",
-      "text": "시세 추정과 최근 실거래가 부족해 가격을 판단하지 못했어요.",
+      "text": "추정 시세와 최근 실거래가 부족해 가격을 판단하지 못했어요.",
       "slots": {},
       "fact_ids": [
         "listup.price_group"
@@ -566,7 +602,7 @@
       "id": "T22_price_estimate",
       "group": "price",
       "when": "그 밖에 가격 기준이 시세 추정(예산 구간 위쪽보다 추정 중심이 높은데 주의 표시가 없을 때 등)",
-      "text": "시세 추정({band})은 {p50}이에요.",
+      "text": "추정 시세({band})는 {p50}이에요.",
       "slots": {
         "band": {
           "var": "area",
@@ -787,7 +823,7 @@
       "id": "T18_grade_cap",
       "group": "caution",
       "when": "오피스텔 추정 신뢰도 상한 B",
-      "text": "오피스텔 시세 추정은 정확도 등급 B까지만 제공해요.",
+      "text": "오피스텔 추정 시세는 정확도 등급 B까지만 제공해요.",
       "slots": {},
       "fact_ids": [
         "price.est.{area}.grade"

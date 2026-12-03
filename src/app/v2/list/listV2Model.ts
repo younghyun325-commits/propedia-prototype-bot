@@ -286,7 +286,7 @@ export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14
 // ── 레이어 ──
 // DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
 // DS5-1 F-4(D458): 단지 경계·지하철역(점만, 원 없음)·학교를 더함. 관심 동은 자료가 없어 만들지 않음.
-export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school';
+export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park';
 /** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
@@ -294,10 +294,17 @@ export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'area', icon: '▢' },
   { id: 'subway', icon: '🚇' },
   { id: 'school', icon: '🏫' },
+  // DS5-3 C 생활 점(점만 — 기본 꺼짐, 지도를 15 이상 확대해야 보임: ListMap LIFE_POINT_MINZOOM)
+  { id: 'bus', icon: '🚌' },
+  { id: 'mart', icon: '🛒' },
+  { id: 'hospital', icon: '🏥' },
+  { id: 'park', icon: '🌳' },
 ];
+/** DS5-3 생활 점 레이어(기본 꺼짐 · 줌 15 이상) */
+export const LIFE_LAYER_IDS: readonly LayerId[] = ['bus', 'mart', 'hospital', 'park'];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false };
 
 const fieldOn = (fields: IntakeFields, k: keyof IntakeFields): boolean => {
   const f = fields[k];

@@ -35,6 +35,10 @@
   font-weight: var(--pb-fw-bold);
   letter-spacing: -0.01em;
 }
+/* DS5-3 A 1~3년 전 거래 — 연한 글씨(최근 1년 가격과 구분) */
+[data-ui='v2'] .v2pc__price--old {
+  color: var(--pb-sub);
+}
 [data-ui='v2'] .v2pc__price--none {
   color: var(--pb-unknown-ink);
   font-size: var(--pb-fs-body-sm);
