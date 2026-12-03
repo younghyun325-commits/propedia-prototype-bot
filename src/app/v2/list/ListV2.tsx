@@ -5,7 +5,8 @@
  * 지도(MapLibre)는 자료가 준비된 뒤 지연 묶음(ListMap)으로만 받는다 — `/` 입구 묶음 변화 없음.
  * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
  */
-import { Component, Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { toFitColor } from '../../../engine/listup/color';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
@@ -26,6 +27,7 @@ import { applyRelax } from '../../listup/relaxApply';
 import { CHECK_CART_MAX, addToCart, removeFromCart, type CheckCartItem } from '../../../domain/checkCart';
 import { favoriteKey, favoriteKindOf } from '../../../store/favorites';
 import { resolveDetail, targetIds } from './detailModel';
+import { FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
@@ -170,6 +172,7 @@ function useCartToggle() {
 // ── 카드 ──
 function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void }) {
   const tags = cardTags(item, row);
+  const fitMoney = useContext(FitMoneyContext);
   const noLoc = !hasLocation(row);
   if (noLoc) tags.push(L.noLocation);
   const onKey = (e: KeyboardEvent) => {
@@ -181,7 +184,7 @@ function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: Mast
   return (
     <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
-        <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} badge={redevBadgeText(row)} />
+        <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} />
       </div>
     </li>
   );
@@ -210,12 +213,13 @@ function SelectedCard({
   onDetail: () => void;
 }) {
   const lines = lensLines(item, row, lens, order);
+  const fitMoney = useContext(FitMoneyContext);
   const m = matchOf(item);
   const some = m.total > 0 && m.met < m.total;
   void today;
   return (
     <GlassCard pad="sm" className="v2l-sel" data-testid="v2l-selected-card" data-cx={item.cx_id}>
-      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} />
+      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} />
       {regOn && hasPermit(row) && (
         <div data-testid="v2l-reg">
           <MoreRow status="no" title={L.regBadge} bullets={L.more.reg} />
@@ -634,7 +638,16 @@ export interface ListV2ViewProps {
   initialLayerSheet?: boolean;
 }
 
-export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows, today, fields, money, data, viewport, noMap = false, initialSnap = 'half', initialLayerSheet = false }: ListV2ViewProps) {
+/** DS9 R1 카드·고른 카드의 색 점이 지도와 같은 돈 구간으로 판정하게(브라우저 안에서만) */
+export function ListV2View(props: ListV2ViewProps) {
+  return (
+    <FitMoneyContext.Provider value={props.money}>
+      <ListV2ViewInner {...props} />
+    </FitMoneyContext.Provider>
+  );
+}
+
+function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, today, fields, money, data, viewport, noMap = false, initialSnap = 'half', initialLayerSheet = false }: ListV2ViewProps) {
   const desktop = useIsDesktop(viewport);
   const [sp, setSp] = useSearchParams();
   const tab = tabOf(sp, fields);
@@ -649,6 +662,8 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
   const selected = selUrl ? (items.find((x) => x.url_id === selUrl) ?? null) : null;
   const selRow = selected ? rows.get(selected.cx_id) : undefined;
   const pins = useMemo(() => pinFeatures(items, rows), [items, rows]);
+  // DS9 R1 지도 점 = 남은 단지 + 빠진 단지, 색은 신호등 한 함수(toFitColor) — 가까이 경계·가격 글씨, 멀리 초록·파랑 점
+  const fitPins = useMemo(() => fitPinFeatures(items, excluded, rows, money, hasPermit), [items, excluded, rows, money]);
   const bounds = useMemo(() => initialBounds(pins.features), [pins]);
   const [layers, setLayers] = useState<LayerState>(() => readLayers(fields));
   const [lens, setLens] = useState<LensPurpose>(() => defaultLens(fields));
@@ -816,7 +831,10 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
       <MapBoundary>
         <Suspense fallback={<div className="v2l-map" aria-busy="true" />}>
           <ListMap
-            pins={pins}
+            fit={fitPins}
+            far={{ farRed: layers.farRed, farGray: layers.farGray }}
+            onFar={toggleLayer}
+            blueOn={!!money?.loan}
             bounds={bounds}
             padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : 500, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
             focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : 700, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}

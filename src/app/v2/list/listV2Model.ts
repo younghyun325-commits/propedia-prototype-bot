@@ -292,7 +292,8 @@ export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14
 // DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
 // DS5-1 F-4(D458): 단지 경계·지하철역(점만, 원 없음)·학교를 더함. 관심 동은 자료가 없어 만들지 않음.
 // DS5-4 C: 개발 계획(정비사업 구역 — 경계가 있으면 옅은 주황 채움 + 점선, 없으면 대표 점, 기본 꺼짐)
-export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park' | 'redev';
+// DS9 R1(v5.2 D168): 멀리(줌 15 미만) 빨강·회색은 안 그림 — 범례 스위치 두 개(기본 끔)로 켬. 같은 레이어 상태(이 기기에만)에 둔다
+export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park' | 'redev' | 'farRed' | 'farGray';
 /** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
@@ -307,11 +308,13 @@ export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'park', icon: '🌳' },
   { id: 'redev', icon: '🏗️' },
 ];
+/** DS9 R1 멀리 보기 스위치 두 개 — 같은 저장값(LayerState)을 쓰지만 레이어 버튼이 아니라 지도 색 범례 안 스위치(D527) */
+export const FAR_SWITCH_IDS = ['farRed', 'farGray'] as const satisfies readonly LayerId[];
 /** DS5-3 생활 점 레이어(기본 꺼짐 · 줌 15 이상) */
 export const LIFE_LAYER_IDS: readonly LayerId[] = ['bus', 'mart', 'hospital', 'park'];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false };
 
 const fieldOn = (fields: IntakeFields, k: keyof IntakeFields): boolean => {
   const f = fields[k];

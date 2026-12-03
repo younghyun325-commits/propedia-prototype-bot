@@ -7,6 +7,8 @@ import { plain } from '../../../copy/plain';
 import { plainList as L } from '../../../copy/plainList';
 import type { MatchView } from './listV2Model';
 import { PRICE_COPY, type PriceView } from './priceView';
+import { FIT_HEX, FIT_LABEL } from './fitMapModel';
+import type { ListupColor } from '../../../engine/listup/color';
 import './priceCard.css';
 
 export function MatchMeter({ m, detail }: { m: MatchView; detail?: string }) {
@@ -34,9 +36,16 @@ export interface PriceCardProps {
   tags?: string[];
   /** DS5-4 C 이 단지의 정비사업 배지 글("재건축 조합 설립") — 근처 사업은 카드에 넣지 않음 */
   badge?: string | null;
+  /** DS9 R1 신호등 색 점(지도와 같은 함수 toFitColor) — 없으면 점 없음 */
+  color?: ListupColor | null;
 }
 
-export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null }: PriceCardProps) {
+/** 단지 이름 앞 색 점(색만으로 구분하지 않게 읽기 프로그램에는 색 이름) */
+export function FitDot({ color }: { color: ListupColor }) {
+  return <span className="v2pc__dot" role="img" aria-label={FIT_LABEL[color]} title={FIT_LABEL[color]} style={{ background: FIT_HEX[color] }} data-color={color} data-testid="v2-fit-dot" />;
+}
+
+export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null }: PriceCardProps) {
   return (
     <article className="v2pc" data-pb="price-card">
       <div className="v2pc__main">
@@ -44,6 +53,7 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
         {badge ? (
           <div className="v2pc__head">
             <p className="v2pc__name" data-role="name">
+              {color ? <FitDot color={color} /> : null}
               {name}
             </p>
             <span className="v2pc__redev" data-badge="redev" data-testid="v2-redev-badge">
@@ -52,6 +62,7 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
           </div>
         ) : (
           <p className="v2pc__name" data-role="name">
+            {color ? <FitDot color={color} /> : null}
             {name}
           </p>
         )}

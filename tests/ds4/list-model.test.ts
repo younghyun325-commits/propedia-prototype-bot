@@ -100,7 +100,10 @@ describe('단지 고르기', () => {
 
 describe('레이어', () => {
   it('정의 배열 5줄(DS5-0 역 반경 뺌 · DS5-1 경계·역 점·학교 점) · 저장값 깨지면 기본', () => {
+    // DS9 R1: 멀리 보기 스위치 두 개(farRed·farGray, 기본 끔)는 같은 저장값이지만 버튼 목록이 아니라 범례 안(D527)
     expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school', 'bus', 'mart', 'hospital', 'park', 'redev']);
+    expect(DEFAULT_LAYERS.farRed).toBe(false);
+    expect(DEFAULT_LAYERS.farGray).toBe(false);
     expect(parseLayers(null)).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{bad')).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{"reg":false,"x":1}')).toEqual({ ...DEFAULT_LAYERS, reg: false });

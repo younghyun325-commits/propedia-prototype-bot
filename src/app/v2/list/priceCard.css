@@ -21,6 +21,16 @@
   flex: 1;
   min-width: 0;
 }
+/* DS9 R1 단지 이름 앞 신호등 색 점(지도와 같은 색) */
+[data-ui='v2'] .v2pc__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  vertical-align: 1px;
+}
 [data-ui='v2'] .v2pc__name {
   margin: 0;
   overflow: hidden;

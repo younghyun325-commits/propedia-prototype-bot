@@ -78,7 +78,11 @@ export const plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 같이 보기',
-  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기' },
+  /** DS9 R1 지도 색 범례(접힘) — 스위치 글은 layers.farRed·farGray */
+  legendTitle: '색 기준',
+  legendLabel: '지도 색 기준',
+  legendFarNote: '멀리 보면 초록·파랑만 보여요',
   /** DS5-3 생활 점은 가까이 볼 때만 */
   layersZoomNote: '버스·마트·병원·공원은 확대하면 보여요',
   legendReg: '빨간 테두리는 살 때 허가가 필요한 곳이에요',

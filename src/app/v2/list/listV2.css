@@ -709,3 +709,59 @@
     transition: none !important;
   }
 }
+/* DS9 R1 지도 색 범례(접힌 채 시작) — 오른쪽 위 확대 단추 아래(아래쪽 규제 범례·시트와 겹치지 않게) */
+[data-ui='v2'] .v2l-fitlg {
+  position: absolute;
+  top: 84px;
+  right: 10px;
+  z-index: 3;
+  max-width: 240px;
+  padding: 2px 10px;
+  border: 1px solid var(--pb-glass-border);
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-glass-bg);
+  box-shadow: var(--pb-shadow-2);
+  font-size: var(--pb-fs-sub);
+}
+@media (max-width: 899px) {
+  [data-ui='v2'] .v2l-fitlg {
+    top: 112px;
+  }
+}
+[data-ui='v2'] .v2l-fitlg__sum {
+  min-height: 32px;
+  line-height: 32px;
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-fitlg__rows,
+[data-ui='v2'] .v2l-fitlg__sw {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2l-fitlg__rows li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 22px;
+}
+[data-ui='v2'] .v2l-fitlg__rows i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+[data-ui='v2'] .v2l-fitlg__note {
+  margin: 4px 0 0;
+  color: var(--pb-sub);
+  /* D528: 설명 글은 회색 + 가장 작은 허용 크기(P28 13px 하한) */
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2l-fitlg__sw label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+}

@@ -6,7 +6,7 @@
  *   정보 박스(교육·교통·단지 정보 — 사실 파일을 읽기만) → 이 땅에 걸린 구역(누르면 따로 받는 묶음) → 지도에 같이 보기(지도 레이어 버튼과 같은 상태).
  * 숫자: 가격은 priceView 한 곳(공공 가격 단위값 없음 — H-67), 거리는 직선거리, 규칙 숫자 없음(허가 규칙이 확인 전이면 '확인 전' 배지).
  */
-import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
@@ -24,6 +24,9 @@ import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
 import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './affordView';
 import { compareRows, summaryCounts, targetIds, type DetailTarget } from './detailModel';
 import Disclosure from './Disclosure';
+import { FitDot } from './PriceCard';
+import { FitMoneyContext } from './fitMapModel';
+import { toFitColor } from '../../../engine/listup/color';
 import { DETAIL_FIRST, type DetailSection } from './detailSections';
 import './listDetail.css';
 // 박스·펼침 줄 모양(가격 구역의 펼침 줄도 씀 — 아래쪽 덩어리를 받기 전에도 같은 모양)
@@ -198,6 +201,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
 
 export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer }: ListDetailProps) {
   const ids = targetIds(target);
+  const fitMoney = useContext(FitMoneyContext);
   const row = target.row;
   const rows = compareRows(target, fields);
   const { total, ok } = summaryCounts(rows);
@@ -275,6 +279,8 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
       <div className="v2d-scroll">
         <header className="v2d-head">
           <h1 ref={titleRef} tabIndex={-1} className="v2d-title" data-role="name" data-testid="v2d-title">
+            {/* DS9 R1 지도·카드와 같은 색 점(같은 함수 toFitColor) — 리스트에 없는 단지(master)는 점 없음 */}
+            {target.kind !== 'master' && <FitDot color={toFitColor(target.item, fitMoney)} />}
             {ids.name}
           </h1>
           {row && (

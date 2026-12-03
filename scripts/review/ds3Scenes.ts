@@ -81,10 +81,10 @@ const DS51_TOUCH =
   '.v2l-tools button, .v2l-tools select, .v2l-search input, [data-testid="v2l-search-row"], .v2l-dong button, [data-testid="v2l-less-toggle"], .v2d button, .v2d a';
 /**
  * DS5-1 지도 줌 장면: 화면 검사 빌드의 지도(__propediaListMap)를 맞는 단지 하나 위로 옮겨 그 줌으로 → 다 그린 뒤
- * 줌 13 미만 = 맞는 단지 점(good-dot), 13 이상 = 가격 핀(good-pins)이 보이고 단지 경계 레이어가 있으면 body에 표시.
+ * DS9 R1: 줌 15 미만 = 초록·파랑 점(far-dot), 15 이상 = 같은 색 가격 글씨(band-lbl)가 보이고 단지 경계 레이어가 있으면 body에 표시.
  */
 const zoomTo = (z: number) =>
-  `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('good') && m.getSource('good').serialize().data; const f = d && d.features && d.features[0]; const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 13 ? 'good-dot' : 'good-pins'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('cx') && m.getSource('cx').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && (x.properties.color === 'green' || x.properties.color === 'blue') && x.properties.band); const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 15 ? 'far-dot' : 'band-lbl'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
 /**
  * DS5-2 상세 장면 단지(단지 마스터 url_id — 사실 파일의 거래 수로 고름): 실거래 많음 = 은마(36개월 점 182건 · 전월세 있음),
  * 적음 = 아크로삼성(점 1건), 없음 = 래미안 레벤투스(점 0건), 전월세 없음 = 개포주공5단지, 현금으로 되는 값 = 강남역 서희스타힐스 오피스텔(최근 2억).

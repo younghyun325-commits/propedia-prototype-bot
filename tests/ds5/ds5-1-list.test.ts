@@ -128,10 +128,11 @@ describe('E 멀리 봐도 맞는 단지는 보이게', () => {
     expect(GOOD_DOT_MAX_ZOOM).toBe(13);
     expect(CLUSTER_MAX_ZOOM).toBeLessThan(GOOD_DOT_MAX_ZOOM);
     const map = fs.readFileSync(path.resolve(__dirname, '../../src/app/v2/list/ListMap.tsx'), 'utf8');
-    // 맞는 단지 소스에는 cluster 옵션이 없고, 경계는 한 소스(area)에 레이어 셋
-    expect(map).toMatch(/addSource\('good', \{ type: 'geojson', data: split\.good as never \}\)/);
-    expect(map).toMatch(/addSource\('pins', \{ type: 'geojson', data: split\.less as never, cluster: true/);
-    expect(map.match(/source: 'area'/g)).toHaveLength(3);
+    // DS9 R1이 지도를 바꿈(D527): 묶음(cluster) 없이 모든 단지 한 소스(cx), 멀리는 초록·파랑 점, 경계는 한 소스(area)에 레이어 넷(회색 점선 한 겹 더).
+    // splitPins·GOOD_DOT_MAX_ZOOM은 목록 쪽 규칙으로 남아 있어 위에서 그대로 본다. 새 지도 규칙은 tests/ds9/fit-map.test.ts.
+    expect(map).not.toMatch(/cluster: true/);
+    expect(map).toMatch(/addSource\('cx', \{ type: 'geojson'/);
+    expect(map.match(/source: 'area'/g)).toHaveLength(4);
     // 역 반경 원은 다시 그리지 않음(D445) — 역은 점 레이어만(D458)
     expect(map).not.toMatch(/st-ring|circlePolygon/);
   });
