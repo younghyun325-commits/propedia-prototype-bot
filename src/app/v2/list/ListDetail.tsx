@@ -28,6 +28,8 @@ import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './afford
 import { compareRows, permitRuleUnverified, summaryCounts, targetIds, type DetailTarget } from './detailModel';
 import { infoBoxes } from './infoBoxes';
 import { BoxFrame, FactLines } from './InfoBoxView';
+import { redevView } from './redevView';
+import RedevBox from './RedevBox';
 import './listDetail.css';
 
 /** D459 구역 목록·설명은 "구역 보기"를 누를 때만 받는 따로 묶음 */
@@ -41,7 +43,8 @@ const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m
  * DS5-2 상세 구역 순서 — 이 배열 하나로 관리(지시 "화면 배치 최종").
  * 가격(최근 실거래 → 1년 비교 → 가격 흐름 → 전세·월세 → 살 수 있나) → 내 조건과 비교 → 구역·규제 → 교육 → 생활(DS5-3) → 교통 → 단지 정보(평수별 정보) → 지도에 같이 보기 → 확인을 요청하면 → 기준일.
  */
-export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'edu', 'life', 'transit', 'info', 'layers', 'check'] as const;
+// DS5-4 B: 용도지역·규제 다음에 개발 계획(redev)
+export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'redev', 'edu', 'life', 'transit', 'info', 'layers', 'check'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 /** 펼치면 지연 묶음을 그리는 줄(가격 흐름·전세·월세·평수별 정보 공용) */
@@ -337,6 +340,10 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
         <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
       </>
     ),
+    redev: () => {
+      const v = redevView(facts);
+      return v && <RedevBox view={v} desktop={desktop} />;
+    },
     edu: () => box('edu'),
     life: () => box('life'),
     transit: () => box('transit'),

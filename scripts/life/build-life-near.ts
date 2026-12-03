@@ -8,8 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/env';
+import { readPointsWithFilled } from '../lib/pointsWithFilled';
 import { haversineM } from '../../src/engine/geoDistance';
-import type { ComplexPointsFile } from '../../src/data/complexPoints';
+import type { PointsWithFilled } from '../../src/data/complexPointsFilled';
 import type { LifeNearFile, LifeNearSource } from '../../src/data/lifeNear';
 import { busPlaces, hospitalPlaces, lifeNearOf, martPlaces, parkPlaces, type LifePlaces, type Place } from './compute';
 import { LIFE_RAW_DIR, LIFE_SOURCES, type LifeRawFile, type LifeSourceKey } from './sources';
@@ -51,7 +52,7 @@ export function hospitalCheckMedian(hospitals: readonly Place[], pois: readonly 
   return { n: ds.length, median: ds.length ? Math.round(ds[ds.length >> 1]!) : null };
 }
 
-export function buildLifeNear(raw: Record<LifeSourceKey, LifeRawFile | null>, points: ComplexPointsFile, ids: readonly string[]): { file: LifeNearFile; places: LifePlaces } {
+export function buildLifeNear(raw: Record<LifeSourceKey, LifeRawFile | null>, points: Pick<PointsWithFilled, 'points'>, ids: readonly string[]): { file: LifeNearFile; places: LifePlaces } {
   const pick: Record<LifeSourceKey, (rows: readonly Record<string, unknown>[]) => Place[]> = { bus: busPlaces, mart: martPlaces, hospital: hospitalPlaces, park: parkPlaces };
   const places = {} as LifePlaces;
   const sources: LifeNearSource[] = [];
@@ -76,7 +77,8 @@ export function buildLifeNear(raw: Record<LifeSourceKey, LifeRawFile | null>, po
 async function main(): Promise<void> {
   const raw = { bus: readRaw('bus'), mart: readRaw('mart'), hospital: readRaw('hospital'), park: readRaw('park') };
   const gz = (f: string) => path.join(ROOT, 'public', 'data', 'gangnam', f);
-  const points = JSON.parse(fs.readFileSync(gz('complex-points.json'), 'utf8')) as ComplexPointsFile;
+  // DS5-4 D490: 새 흐름 사실이라 채운 점(complex-points-filled.json)도 합쳐 읽는다
+  const points = readPointsWithFilled(ROOT);
   const apt = (JSON.parse(fs.readFileSync(gz('complexes.json'), 'utf8')) as { complexes: { complex_id: string }[] }).complexes.map((c) => c.complex_id);
   const off = (JSON.parse(fs.readFileSync(gz('officetels-complexes.json'), 'utf8')) as { complexes: { officetel_id: string }[] }).complexes.map((c) => c.officetel_id);
   const { file: out, places } = buildLifeNear(raw, points, [...apt, ...off]);

@@ -32,16 +32,29 @@ export interface PriceCardProps {
   /** 막대 위 마우스를 올렸을 때 조건 줄(맞음 ✓ · 안 맞음 ✕ · 모름 ?) */
   matchDetail?: string;
   tags?: string[];
+  /** DS5-4 C 이 단지의 정비사업 배지 글("재건축 조합 설립") — 근처 사업은 카드에 넣지 않음 */
+  badge?: string | null;
 }
 
-export default function PriceCard({ name, price, match, matchDetail, tags = [] }: PriceCardProps) {
+export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null }: PriceCardProps) {
   return (
     <article className="v2pc" data-pb="price-card">
       <div className="v2pc__main">
         {/* 단지 이름은 자료 이름(숫자가 든 이름 — "래미안삼성1차103단지")이라 카드 줄 글 검사에서 뺀다 */}
-        <p className="v2pc__name" data-role="name">
-          {name}
-        </p>
+        {badge ? (
+          <div className="v2pc__head">
+            <p className="v2pc__name" data-role="name">
+              {name}
+            </p>
+            <span className="v2pc__redev" data-badge="redev" data-testid="v2-redev-badge">
+              {badge}
+            </span>
+          </div>
+        ) : (
+          <p className="v2pc__name" data-role="name">
+            {name}
+          </p>
+        )}
         {price.main ? (
           <p className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`} data-copy="card-line" data-testid="v2-price-main" data-old={price.old ? '1' : undefined}>
             {price.main}

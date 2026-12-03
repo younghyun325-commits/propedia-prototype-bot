@@ -15,6 +15,8 @@ import { createPricePinElement } from '../../../ui/pricePinDom';
 import { AREA_COLORS, AREA_LINE_WIDTH, CLUSTER_MAX_ZOOM, GOOD_DOT_MAX_ZOOM, focusCamera, splitPins, type LayerState, type PinFeature } from './listV2Model';
 import { loadAreaFiles } from '../../../features/map/areas/loader';
 import { pickAreaSources } from '../../../lib/areaSource';
+import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
+import { redevCardEl, type RedevCardProps } from './redevCard';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -33,6 +35,12 @@ const POINT_LAYERS: Record<'subway' | 'school' | 'bus' | 'mart' | 'hospital' | '
   park: { url: '/data/gangnam/life/park.geojson', color: '#0f766e', radius: 5, minzoom: LIFE_POINT_MINZOOM },
 };
 const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line'] as const;
+// DS5-4 C 개발 계획(정비사업): 구역 경계 = 옅은 주황 채움 + 점선 테두리, 경계가 없으면 대표 점. 줌 14 이상에서 구역 위에 쉬운 단계 이름.
+// 켤 때 한 번 받는다(첫 화면·지도 처음 요청 0). 구역 수가 적어(지금 경계 2·점 25) 줌별 단순화 도형은 만들지 않는다(D496).
+const REDEV_LAYERS = ['redev-fill', 'redev-line', 'redev-pt', 'redev-lbl'] as const;
+const REDEV_PICK = ['redev-fill', 'redev-pt', 'redev-lbl'] as const;
+const REDEV_COLOR = '#ea580c';
+const REDEV_LABEL_MINZOOM = 14;
 
 const BLUE = '#0065ff';
 /** 누르면 단지를 고르는 레이어(가격 핀 · 맞는 단지 점·핀 · 경계 · 묶음) */
@@ -176,6 +184,7 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
     for (const t of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation());
     return el;
   });
+  const redevPopup = useRef<maplibregl.Popup | null>(null);
   const cb = useRef({ onSelect, onClear });
   useEffect(() => {
     cb.current = { onSelect, onClear };
@@ -233,11 +242,41 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
             m.addSource(`pt-${id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             m.addLayer({ id: `pt-${id}`, type: 'circle', source: `pt-${id}`, ...(p.minzoom ? { minzoom: p.minzoom } : {}), layout: { visibility: 'none' }, paint: { 'circle-radius': p.radius, 'circle-color': p.color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } }, 'clusters');
           }
+          m.addSource('redev', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          const isArea = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]] as unknown as maplibregl.FilterSpecification;
+          m.addLayer({ id: 'redev-fill', type: 'fill', source: 'redev', filter: isArea, layout: { visibility: 'none' }, paint: { 'fill-color': REDEV_COLOR, 'fill-opacity': 0.14 } }, 'clusters');
+          m.addLayer({ id: 'redev-line', type: 'line', source: 'redev', filter: isArea, layout: { visibility: 'none' }, paint: { 'line-color': REDEV_COLOR, 'line-width': 2, 'line-dasharray': [2, 1.5] } }, 'clusters');
+          m.addLayer(
+            { id: 'redev-pt', type: 'circle', source: 'redev', filter: ['==', ['geometry-type'], 'Point'], layout: { visibility: 'none' }, paint: { 'circle-radius': 6, 'circle-color': REDEV_COLOR, 'circle-opacity': 0.85, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
+            'clusters',
+          );
+          m.addLayer(
+            {
+              id: 'redev-lbl',
+              type: 'symbol',
+              source: 'redev',
+              minzoom: REDEV_LABEL_MINZOOM,
+              layout: { visibility: 'none', 'icon-image': ['concat', 'lbl|', ['coalesce', ['get', 'stage'], '단계 확인 불가']] as unknown as maplibregl.ExpressionSpecification, 'icon-anchor': 'top', 'icon-offset': [0, 8], 'icon-allow-overlap': false },
+            },
+            'clusters',
+          );
           m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 80, 'circle-color': BLUE, 'circle-opacity': 0.12, 'circle-stroke-color': BLUE, 'circle-stroke-opacity': 0.4, 'circle-stroke-width': 1.5 } }, 'clusters');
           m.on('click', (e) => {
             const f = m.queryRenderedFeatures(e.point, { layers: [...PICK_LAYERS] })[0];
-            if (!f) return cb.current.onClear();
+            if (!f) {
+              // DS5-4 C 단지가 아니면 개발 계획 구역·점 → 작은 카드(이름 · 단계 · 날짜 · 공식 자료 링크)
+              const r = m.getLayer('redev-fill') && m.getLayoutProperty('redev-fill', 'visibility') === 'visible' ? m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] })[0] : undefined;
+              if (r) {
+                redevPopup.current?.remove();
+                redevPopup.current = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: '280px', offset: 8 })
+                  .setLngLat(e.lngLat)
+                  .setDOMContent(redevCardEl(r.properties as RedevCardProps, () => redevPopup.current?.remove()))
+                  .addTo(m);
+                return;
+              }
+              return cb.current.onClear();
+            }
             const cid = f.properties?.cluster_id as number | undefined;
             if (cid !== undefined) {
               void (m.getSource('pins') as GeoJSONSource).getClusterExpansionZoom(cid).then((z) => m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom: z, duration: reduce ? 0 : 400 }));
@@ -246,7 +285,7 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
             const cx = f.properties?.cx;
             if (typeof cx === 'string') cb.current.onSelect(cx);
           });
-          for (const id of PICK_LAYERS) {
+          for (const id of [...PICK_LAYERS, ...REDEV_PICK]) {
             m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
             m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
           }
@@ -343,6 +382,27 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
         );
     }
   }, [layers.subway, layers.school, layers.bus, layers.mart, layers.hospital, layers.park, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // DS5-4 C 개발 계획: 켤 때 한 번 받고 그 뒤로는 보이기만 바꿈(끄면 열린 카드도 닫음)
+  const redevLoaded = useRef(false);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    for (const id of REDEV_LAYERS) m.setLayoutProperty(id, 'visibility', layers.redev ? 'visible' : 'none');
+    if (!layers.redev) redevPopup.current?.remove();
+    if (!layers.redev || redevLoaded.current) return;
+    redevLoaded.current = true;
+    fetch(REDEV_GEOJSON_PATH)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (g: unknown) => {
+          if (g && mapRef.current) (mapRef.current.getSource('redev') as GeoJSONSource | undefined)?.setData(g as never);
+        },
+        () => {
+          redevLoaded.current = false;
+        },
+      );
+  }, [layers.redev, ready]);
 
   // 고른 단지: 확대 이동 · 고른 핀(DOM) · 둘레 원 · 데스크톱 팝오버
   useEffect(() => {

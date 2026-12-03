@@ -13,7 +13,10 @@ import type { ComplexEducationFile } from '../../data/education';
 import type { ComplexTransitFile } from '../../data/transit';
 import type { StationsNearFile } from '../../data/stationsNear';
 import type { LifeNearFile } from '../../data/lifeNear';
-import type { ComplexPointsFile } from '../../data/complexPoints';
+import type { RedevFile } from '../../data/redev';
+import { isOfficialUrl } from '../../domain/officialUrl';
+import { stageByCode } from '../../domain/redevelopmentStages';
+import type { PointsWithFilled } from '../../data/complexPointsFilled';
 import type { ComplexAreasFile } from '../../data/complexAreas';
 import type { LandPriceFile } from '../../data/landPrice';
 import type { ComplexBuildingsFile } from '../../data/buildings';
@@ -67,7 +70,8 @@ export interface FactInputs {
   officetelRents: OfficetelRentFile | null;
   education: ComplexEducationFile | null;
   transit: ComplexTransitFile | null;
-  points: ComplexPointsFile | null;
+  /** 단지 점(DS5-4 D490: 사실 묶음은 지도 점 + 채운 점 — 출처 area_center 포함) */
+  points: PointsWithFilled | null;
   areas: ComplexAreasFile | null;
   landPrice: LandPriceFile | null;
   buildings: ComplexBuildingsFile | null;
@@ -87,6 +91,8 @@ export interface FactInputs {
   stationsNear?: StationsNearFile | null;
   /** DS5-3 생활 시설 직선거리(data-src/derived/life-near.json). 없으면 life.* 없음 */
   lifeNear?: LifeNearFile | null;
+  /** DS5-4 A 정비사업(data-src/derived/redev-projects.json, OA-22856). 없으면 redev.* 없음 */
+  redev?: RedevFile | null;
 }
 
 /** A04 매칭된 매매 기록(필요한 칸만) */
@@ -475,6 +481,33 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     L.push('life.hospital.r1km.count', row?.hospital ? row.hospital.r1km : null, '곳', h.src, h.at);
     L.push('life.hospital.general_nearest', row?.hospital?.general ? { ...row.hospital.general } : null, '병원(이름·m 직선)', h.src, h.at);
     L.push('life.park.nearest', row?.park?.nearest ? { ...row.park.nearest } : null, '공원(이름·종류·m 직선)', p.src, p.at);
+  }
+  // 정비사업(DS5-4 A — 원자료 사실만: 이름·종류·단계·그 단계 날짜·직선거리. 이 단지의 사업 · 1km 안 근처 최대 3개)
+  if (d.redev) {
+    const rv = d.redev;
+    const by = new Map(rv.projects.map((p) => [p.id, p]));
+    const srcR = `${rv.source.title} ${rv.source.dataset_id}(data-src/derived/redev-projects.json)`;
+    const atR = rv.source.as_of ?? rv.source.fetched_on;
+    const sid = rv.self[cxId];
+    const sp = sid ? by.get(sid) : undefined;
+    const st = sp?.stage_known && sp.stage_code ? stageByCode(sp.stage_code) : null;
+    L.push(
+      'redev.self',
+      sp ? { id: sp.id, name: sp.name, kind: sp.kind, stage_code: st?.code ?? null, stage: st?.plain ?? null, bar: st?.bar ?? null, date: st ? sp.stage_date : null, url: isOfficialUrl(sp.official_url) ? sp.official_url : null } : null,
+      '사업(이름·종류·단계·날짜)',
+      srcR,
+      atR,
+      sp ? 'ok' : 'unknown',
+    );
+    const nearList = (rv.near[cxId] ?? []).flatMap((n) => {
+      const p = by.get(n.id);
+      if (!p) return [];
+      const s = p.stage_known && p.stage_code ? stageByCode(p.stage_code) : null;
+      return [{ id: p.id, name: p.name, kind: p.kind, stage: s?.plain ?? null, m: n.m }];
+    });
+    // 점이 없는 단지는 '근처 없음'을 말할 수 없어 값 없음(점이 있으면 빈 목록 = 1km 안에 없음)
+    const hasPoint = !!d.points?.points[cxId];
+    L.push('redev.near', hasPoint ? nearList : null, '사업(이름·종류·단계·m 직선)', srcR, atR, hasPoint ? 'ok' : 'unknown');
   }
   // 통근(transit.commute.*)은 단지별 파일에 넣지 않는다 — 목적지별 파일 commute/<hub_id>.json을 commute.ts commuteFact로 읽는다(A03b I, 파일 크기)
 

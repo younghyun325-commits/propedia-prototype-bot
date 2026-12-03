@@ -35,6 +35,9 @@
 | **(DS5-3) 병원** | 서울 열린데이터광장 OA-16479 `LOCALDATA_010101`(`SEOUL_OPEN_DATA_KEY`) — 병원 인허가 931행(영업 상태 포함) | 2026-12-03 | data-src/raw/life/hospitals.json | 밖 | 0.7MB | 위와 같음 |
 | **(DS5-3) 공원** | 공공데이터포털 15012890 전국도시공원정보표준데이터(키 없는 파일 내려받기, 이용허락범위 제한 없음) — 18,558행 | 2026-12-03 | data-src/raw/life/parks.json | 밖 | 13.2MB | 위와 같음 |
 | (DS5-3 생활 네 파일 합계) | | 2026-12-03 | data-src/raw/life/ | 밖 | 4개 · 15.7MB · `c05aba769326913f` | |
+| **(DS5-4) 정비사업 추진현황** | 서울 열린데이터광장 OA-22856 "★(26년 6월기준) 서울시 정비사업 추진현황.xlsx"(키 없는 파일 내려받기, **이용허락범위 제한 없음** — 2026-12-03 페이지 확인). 시트 "`26.6월말 기준", 서울 전체 줄 중 강남구 28곳(구역명·지번·사업유형·사업추진단계·단계별 날짜) | 2026-12-03 | data-src/raw/redev/redev.xlsx(+ redev.meta.json) | 밖 | 104,354바이트 · `5c66b8d7ff247813`(파일 sha256 앞 16자리) | `npm run fetch:redev` → `npm run build:redev`(data-src/derived/redev-projects.json · public/data/gangnam/redev/projects.geojson) → 사실 묶음 순서 |
+| (DS5-4 참고 — 쓰지 않음) 서울특별시_도시정비사업 통계 | 공공데이터포털 15097425 CSV(이용허락 제한 없음) — 200행 중 강남구 0행이라 쓰지 않음 | 2026-12-03 | (저장 안 함) | – | – | – |
+| (DS5-4) 위치 점을 채운 단지 | 원자료 아님 — 위 '필지 경계(단지 PNU)'의 연속지적도 도형 중심 | 2026-12-03 | public/data/gangnam/complex-points-filled.json · docs/data/POINTS_FILLED.md | 안 | – | `npm run build:points-filled`(네트워크 없음) |
 | 원본 지도 스냅샷(정류장·편의시설·역 등 레이어) | 원본 프로토타입 지도 API(사람 PC, `npm run map:export`) | 2026-11-16 | public/data/map/ | **안** | — | `npm run map:export`(원본 저장소 필요) |
 | 사람이 고치는 기록(평면도·조감도·고시 등록함·고시 쉬운 말·계획 모형) | 사람이 작성 | 수시 | data-src/manual/*.yaml · massing/ | 안(`massing/_sources` 그림만 밖) | — | 각 `build:*` |
 

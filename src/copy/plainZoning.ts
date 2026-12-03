@@ -6,6 +6,12 @@
  */
 import type { ZoningKey } from '../domain/zoningForBuyers';
 
+/** "2023-09-22" → "2023년 9월" */
+const ymText = (d: string) => {
+  const m = /^(\d{4})-(\d{2})/.exec(d);
+  return m ? `${m[1]}년 ${Number(m[2])}월` : d;
+};
+
 const plainZoningDist = (m: number) => (m < 1000 ? `${Math.round(m)}m` : `${String(Math.round(m / 100) / 10)}km`);
 
 export const plainZoning = {
@@ -23,8 +29,40 @@ export const plainZoning = {
     life: '생활',
     info: '단지 정보',
     zoning: '이 땅에 걸린 구역',
+    redev: '개발 계획',
     layers: '지도에 같이 보기',
   },
+  /**
+   * DS5-4 B 개발 계획 박스 — 원자료 사실만(이름·종류·단계·그 단계 날짜·직선거리). 사업이 가격·생활에 줄 영향, 끝나는 때,
+   * 좋고 나쁨을 말하지 않는다(금지 목록은 tests/ds5-4/redev-ui). 단계 설명은 펼친 더보기 안에서만(2문장 — 무엇인지 → 사는 사람에게 무슨 뜻인지).
+   */
+  redev: {
+    self: (kind: string) => `이 단지는 ${kind}을 추진하고 있어요`,
+    stage: '지금 단계',
+    stageValue: (stage: string, date: string | null) => (date ? `${stage} · ${ymText(date)}` : stage),
+    stageUnknown: '단계 확인 불가 ?',
+    barLabel: (n: number, total: number, stage: string) => `${total}단계 중 ${n}단계, ${stage}`,
+    near: (kind: string, stage: string | null, m: number) => `${kind} · ${stage ?? '단계 확인 불가 ?'} · ${plainZoningDist(m)}`,
+    none: '1km 안에 진행 중인 정비사업이 없어요',
+    noneOther: '1km 안에 다른 정비사업은 없어요',
+    noPoint: '위치를 몰라 근처 사업은 확인 불가 ?',
+    official: '공식 자료 보기',
+    /** 지도 구역 카드 */
+    mapCard: (stage: string | null, date: string | null) => (stage ? (date ? `${stage} · ${ymText(date)}` : stage) : '단계 확인 불가 ?'),
+    close: '닫기',
+  },
+  /** 단계 설명(단계 코드 → 두 문장, 문장마다 공백 빼고 25자 이하 — 열린 더보기 줄 한도) */
+  redevStageExplain: {
+    zone: ['낡은 단지를 다시 짓기로 정한 단계예요.', '사업이 실제로 될지는 아직 정해지지 않았어요.'],
+    committee: ['주민이 조합을 만들려고 모인 단계예요.', '조합이 생기기 전이라 계획이 바뀔 수 있어요.'],
+    union: ['주민이 사업을 이끌 조합을 세운 단계예요.', '사고팔 때 지킬 규칙이 생길 수 있어요.'],
+    design_review: ['새 건물 설계를 시가 살펴보는 단계예요.', '이 뒤에 사업 허가를 받아야 해요.'],
+    project_ok: ['구청이 사업 계획을 허가한 단계예요.', '이 뒤에 분양 계획을 정해요.'],
+    mgmt_plan: ['새 집을 누가 얼마에 받을지 정한 단계예요.', '이 뒤에 주민이 이사 나가고 철거해요.'],
+    relocation: ['주민이 이사 나가고 건물을 허무는 단계예요.', '이 기간에는 지금 집에서 살 수 없어요.'],
+    construction: ['새 건물을 짓기 시작한 단계예요.', '다 지어질 때까지 들어가 살 수 없어요.'],
+    done: ['새 건물을 다 지은 단계예요.', '들어가 살 날짜는 조합에 확인해 보세요.'],
+  } as Record<string, readonly [string, string]>,
   edu: {
     elementary: '초등학교',
     middle: '중학교',
@@ -87,7 +125,7 @@ export const plainZoning = {
  * 출처 표(F-1) — 본문에 쓰지 않고 데스크톱은 박스 제목 옆 ⓘ(마우스를 올리면), 모바일은 박스 맨 아래 작은 회색 한 줄.
  * 기준 달은 단지 사실 파일의 `data_as_of`(자료마다 다름)에서 — 없으면 이름만.
  */
-export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning';
+export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning' | 'redev';
 export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
   edu: { name: '학교 위치 공개 자료', asOfKey: 'education' },
   // 모바일 박스 아래 한 줄(보조 줄 22자 한도 — 기준 달 포함)이라 이름을 짧게. 자세한 자료 이름은 docs/data/SOURCES.md
@@ -96,6 +134,8 @@ export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | n
   life: { name: '인허가·공원 공개 자료', asOfKey: 'life' },
   info: { name: 'K-apt 단지 정보', asOfKey: 'kapt_detail' },
   zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
+  /** DS5-4 서울시 정비사업 추진현황(OA-22856) — 기준일은 사실 redev.* 의 as_of(엑셀 기준 달)를 넘겨받는다 */
+  redev: { name: '정비사업 추진현황', asOfKey: 'redev' },
 };
 
 /** "2026-10-01" · "2026-10" → "2026년 10월 기준", 없으면 null */

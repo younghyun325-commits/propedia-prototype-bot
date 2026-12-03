@@ -12,7 +12,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { cartItemsFor, intakePersistedJson, parseCartArg, parsePresetArg } from './intakePreset';
-import { DS3_SECTIONS, DS3_WIDTHS, lifePartialFacts, type Ds3Mode } from './ds3Scenes';
+import { DS3_SECTIONS, DS3_WIDTHS, fakeFacts, type Ds3Mode, type Ds3Scene } from './ds3Scenes';
 import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
 import type { CheckCartItem } from '../../src/domain/checkCart';
 import fs from 'node:fs';
@@ -513,7 +513,7 @@ async function main(): Promise<void> {
     // P57 8장 평면도 버튼 캡처: 이 값이 있으면 평면도 결과 JSON(complex-floorplans.json) 응답만 "검사용 가짜 기록"으로 바꾼다(없으면 그대로 통과)
     const floorplanFixture: { body: string | null } = { body: null };
     // DS5-3 장면 옵션 facts 'life-partial'(아래 단지 사실 파일 가로채기)
-    const factsFake = { lifePartial: false };
+    const factsFake: { mode: Ds3Scene['facts'] | undefined } = { mode: undefined };
     // P58 공시지가 캡처: fail이 true면 결과 JSON(complex-land-price.json) 요청만 503으로 답하고("자료를 불러오지 못했어요"),
     //     dropParcel이 있으면 실제 파일에서 그 필지 값만 뺀 **검사용** 응답을 준다("자료 없음" — 자료가 없는 실제 두 단지는 지도 위치가 없어 카드를 열 수 없음). 없으면 그대로 통과
     const landPriceFixture: { fail: boolean; dropParcel: string | null } = { fail: false, dropParcel: null };
@@ -671,10 +671,10 @@ async function main(): Promise<void> {
           }
         })();
         void (
-          factsFake.lifePartial && file && fs.existsSync(file)
+          factsFake.mode && file && fs.existsSync(file)
             ? cdp!.send(
                 'Fetch.fulfillRequest',
-                { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: Buffer.from(lifePartialFacts(fs.readFileSync(file, 'utf8'))).toString('base64') },
+                { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: Buffer.from(fakeFacts(factsFake.mode, fs.readFileSync(file, 'utf8'))).toString('base64') },
                 sid,
               )
             : cdp!.send('Fetch.continueRequest', { requestId: params.requestId }, sid)
@@ -8482,7 +8482,7 @@ async function main(): Promise<void> {
             const errsBefore = consoleErrors.length;
             // DS5-1: 구역 장면만 /api/parcel-at 검사용 성공 응답(그 밖은 그대로 — 미리보기 서버엔 함수가 없음)
             parcelFake.mode = 'parcel' in sc && sc.parcel === 'ok' ? 'ok' : 'off';
-            factsFake.lifePartial = sc.facts === 'life-partial';
+            factsFake.mode = sc.facts;
             const stored = sc.preset ? intakePersistedJson(sc.preset, extra) : null;
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
@@ -8547,7 +8547,7 @@ async function main(): Promise<void> {
             rows.push({ scene: sc.name, width: w, problems, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · ${copyInfo}` });
           });
       parcelFake.mode = 'off';
-      factsFake.lifePartial = false;
+      factsFake.mode = undefined;
       const dsBad = rows.filter((x) => x.problems.length);
       tally.add(sec.report, rows.length, dsBad.length, dsBad.map((x) => `${x.scene} ${x.width} ${x.problems.join(', ')}`));
       const md = [

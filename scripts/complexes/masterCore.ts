@@ -23,6 +23,12 @@ export function jibunOfPnu(pnu: string | null | undefined): string | null {
 
 /** 사실 묶음 → 마스터 요약 칸(값을 그대로 옮김) */
 /** A03b F-5 관리비 요약 3칸(+ partial·stale이면 fee_status) — 사실 값을 그대로 옮김 */
+/** DS5-4 C 카드 배지(사실 redev.self 읽기만) */
+export function redevBadgeOf(f: ComplexFactsFile): Pick<MasterSummary, 'redev_badge'> {
+  const v = f.facts.find((x) => x.id === 'redev.self')?.value as { kind?: unknown; stage?: unknown } | null | undefined;
+  return v && typeof v.kind === 'string' ? { redev_badge: { kind: v.kind, stage: typeof v.stage === 'string' ? v.stage : null } } : {};
+}
+
 export function feeSummaryOf(f: ComplexFactsFile): Pick<MasterSummary, 'fee_per_m2' | 'fee_ltrf_rate' | 'fee_as_of' | 'fee_status'> {
   const pm = factOf(f, 'fee.per_m2');
   const rate = factOf(f, 'fee.ltrf.rate');
@@ -105,6 +111,7 @@ export function summaryOf(f: ComplexFactsFile): MasterSummary {
     academy_r1km: (factOf(f, 'edu.academy.r1km')?.value as number | null | undefined) ?? null,
     school: school ? { name: school, dist_m: schoolM ?? null } : null,
     redevelopment: inside ? 'notice' : coverage === 'in' ? 'none' : coverage === 'out' ? 'out' : null,
+    ...redevBadgeOf(f),
     regulation_ids: f.facts.filter((x) => x.id.startsWith('reg.') && x.value === true).map((x) => x.id.slice(4)),
     pub_price: f.facts.some((x) => x.id.startsWith('pub_price.') && x.value !== null),
     ...feeSummaryOf(f),

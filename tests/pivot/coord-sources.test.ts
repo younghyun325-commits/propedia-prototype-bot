@@ -17,7 +17,10 @@ interface CoordSources {
 const allow = (parse(fs.readFileSync(path.join(ROOT, 'data-src', 'coord-sources.yaml'), 'utf8')) as CoordSources).sources;
 const ALLOW = new Set(allow.map((s) => s.id));
 
-const points = read<{ points: Record<string, { lat: number; lng: number; source: string }>; no_location: string[] }>('public/data/gangnam/complex-points.json');
+const base = read<{ points: Record<string, { lat: number; lng: number; source: string }>; no_location: string[] }>('public/data/gangnam/complex-points.json');
+// DS5-4(D490) 새 흐름(마스터 center·역 목록)이 읽는 점 = 지도 점 + 채운 점(연속지적도 필지 중심, area_center)
+const filled = read<{ points: Record<string, { lat: number; lng: number; source: string }> }>('public/data/gangnam/complex-points-filled.json');
+const points = { ...base, points: { ...Object.fromEntries(Object.entries(filled.points).map(([id, p]) => [id, { lat: p.lat, lng: p.lng, source: p.source }])), ...base.points } };
 const master = read<{ complexes: { cx_id: string; center: { lat: number; lng: number; source: string } | null }[] }>('public/data/gangnam/complex-master.json');
 const near = read<{ complexes: Record<string, unknown[] | null> }>('data-src/derived/stations-near.json');
 

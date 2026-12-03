@@ -185,6 +185,11 @@ export function cardTags(it: ListupItem, row: MasterRow | undefined): string[] {
 
 export const hasPermit = (row: MasterRow | undefined): boolean => !!row?.summary.regulation_ids.includes(LAND_PERMIT_ID);
 export const hasLocation = (row: MasterRow | undefined): boolean => !!row?.center;
+/** DS5-4 C 카드 배지 글(마스터 summary.redev_badge 읽기만 — 이 단지의 사업만, 근처 사업은 넣지 않음) */
+export const redevBadgeText = (row: MasterRow | undefined): string | null => {
+  const b = row?.summary.redev_badge;
+  return b ? L.redevBadge(b.kind, b.stage) : null;
+};
 
 export const reasonText = (code: ExcludeCode): string => L.reasons[code] ?? code;
 
@@ -286,7 +291,8 @@ export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14
 // ── 레이어 ──
 // DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
 // DS5-1 F-4(D458): 단지 경계·지하철역(점만, 원 없음)·학교를 더함. 관심 동은 자료가 없어 만들지 않음.
-export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park';
+// DS5-4 C: 개발 계획(정비사업 구역 — 경계가 있으면 옅은 주황 채움 + 점선, 없으면 대표 점, 기본 꺼짐)
+export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park' | 'redev';
 /** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
@@ -299,12 +305,13 @@ export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'mart', icon: '🛒' },
   { id: 'hospital', icon: '🏥' },
   { id: 'park', icon: '🌳' },
+  { id: 'redev', icon: '🏗️' },
 ];
 /** DS5-3 생활 점 레이어(기본 꺼짐 · 줌 15 이상) */
 export const LIFE_LAYER_IDS: readonly LayerId[] = ['bus', 'mart', 'hospital', 'park'];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false };
 
 const fieldOn = (fields: IntakeFields, k: keyof IntakeFields): boolean => {
   const f = fields[k];
@@ -326,6 +333,8 @@ export const LAYER_DEFAULT_RULES: readonly { id: LayerId; when: string; on: (f: 
       mustHas(f, 'academy'),
   },
   { id: 'reg', when: '꼭 원한 조건에 허가 구역 밖·정비사업(늘 켬과 같음)', on: (f) => mustHas(f, 'outside_land_permit') || mustHas(f, 'in_redevelopment') },
+  // DS5-4 C(D496): 보는 기준이 투자(세를 줄 집 — intakeProfile 원정 투자자) 이거나 꼭 원한 조건에 정비사업이면 개발 계획을 켬
+  { id: 'redev', when: '세를 줄 집(투자 기준)이거나 꼭 원한 조건에 정비사업', on: (f) => (fieldOn(f, 'use') && f.use!.value === 'rent') || mustHas(f, 'in_redevelopment') },
 ];
 
 export function layerDefaults(fields: IntakeFields = {}): LayerState {

@@ -50,6 +50,7 @@ import {
   cardTags,
   defaultLens,
   hasLocation,
+  redevBadgeText,
   hasPermit,
   initialBounds,
   lensOrderOf,
@@ -179,7 +180,7 @@ function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: Mast
   return (
     <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
-        <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} />
+        <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} badge={redevBadgeText(row)} />
       </div>
     </li>
   );
@@ -213,7 +214,7 @@ function SelectedCard({
   void today;
   return (
     <GlassCard pad="sm" className="v2l-sel" data-testid="v2l-selected-card" data-cx={item.cx_id}>
-      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} />
+      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} />
       {regOn && hasPermit(row) && (
         <div data-testid="v2l-reg">
           <MoreRow status="no" title={L.regBadge} bullets={L.more.reg} />

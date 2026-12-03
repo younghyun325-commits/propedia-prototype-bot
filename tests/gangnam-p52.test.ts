@@ -541,7 +541,15 @@ describe('원칙: 좌표 출처', () => {
       }
       // A03: 단지 마스터 center·단지별 사실 파일 complex.center = 위 complex-points.json 점 그대로(출처 source·basis를 점마다 적음, 지오코더 아님)
       if (path.basename(f) === 'complex-master.json' || f.includes(`${path.sep}complex-facts${path.sep}`)) {
-        for (const o of objectsWithLat(data)) expect(['map_origin', 'gis_center'], path.relative(ROOT, f)).toContain(o.source ?? o.basis);
+        // DS5-4 D490: 채운 점은 area_center(연속지적도 필지 도형 중심 — complex-points-filled.json, 지오코더 아님)
+        for (const o of objectsWithLat(data)) expect(['map_origin', 'gis_center', 'area_center'], path.relative(ROOT, f)).toContain(o.source ?? o.basis);
+        continue;
+      }
+      // DS5-4 D490: 채운 점 파일 — 점마다 source area_center, basis parcel_center
+      if (path.basename(f) === 'complex-points-filled.json') {
+        const pf = data as { basis?: string; points?: Record<string, { source?: string }> };
+        expect(pf.basis).toBe('parcel_center');
+        for (const p of Object.values(pf.points ?? {})) expect(p.source).toBe('area_center');
         continue;
       }
       for (const o of objectsWithLat(data)) {

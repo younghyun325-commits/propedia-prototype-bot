@@ -59,6 +59,8 @@ export const plainList = {
   retry: '다시 받기',
   pinNoPrice: '가격 ?',
   noLocation: '위치 확인 불가 ?',
+  /** DS5-4 C 카드 이름 옆 배지 — 이 단지의 정비사업 종류 + 쉬운 단계(plainZoning.redev.badge와 같은 모양) */
+  redevBadge: (kind: string, stage: string | null) => `${kind} ${stage ?? '단계 확인 불가'}`,
   stationTag: (name: string, m: number) => `${name}역 직선 ${m.toLocaleString('ko-KR')}m`,
   /** D456 건물 나이 짧은 꼴(카드 이름 뒤) — builtText와 같은 셈 */
   builtAgo: (n: number) => builtAgoText(n),
@@ -75,7 +77,7 @@ export const plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 같이 보기',
-  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획' },
   /** DS5-3 생활 점은 가까이 볼 때만 */
   layersZoomNote: '버스·마트·병원·공원은 확대하면 보여요',
   legendReg: '빨간 테두리는 살 때 허가가 필요한 곳이에요',

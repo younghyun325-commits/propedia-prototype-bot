@@ -103,8 +103,9 @@ describe('A03 B-4 id 안정성', () => {
 });
 
 describe('A03 좌표·매칭', () => {
-  it('좌표 출처는 원본 지도 단지 대표점(필지 경계)·GIS 건물 중심점만(지오코더 0)', () => {
-    for (const r of master.complexes) if (r.center) expect(['map_origin', 'gis_center']).toContain(r.center.source);
+  // DS5-4 D490: 지도 점이 없던 단지는 연속지적도 필지 도형 중심(area_center, complex-points-filled.json)도 받는다 — 지오코더 아님
+  it('좌표 출처는 원본 지도 단지 대표점(필지 경계)·GIS 건물 중심점·필지 도형 중심만(지오코더 0)', () => {
+    for (const r of master.complexes) if (r.center) expect(['map_origin', 'gis_center', 'area_center']).toContain(r.center.source);
     expect(JSON.stringify(master)).not.toMatch(/geocod|지오코더/i);
   });
   it('이름만 같은 단지를 새로 잇지 않음: 마스터의 실거래 키 = 기존 매칭(complexes.json apt_seqs) 그대로', () => {

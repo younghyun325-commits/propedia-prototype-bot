@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -19,7 +19,7 @@ export interface Ds3Scene {
   /** DS5-1: /api/parcel-at을 검사용 성공 응답으로(영현 님 예시 구역 13개 — 브이월드에 닿지 않음) */
   parcel?: 'ok';
   /** DS5-3: 단지 사실 파일을 검사용으로 바꿈 — life-partial = 생활 줄 셋(대형마트·종합병원·공원)만 값 없음(실제 자료에는 없는 상태) */
-  facts?: 'life-partial';
+  facts?: 'life-partial' | 'redev-unknown';
   ready: string;
   actions?: string;
   expect?: string;
@@ -38,6 +38,17 @@ export function lifePartialFacts(json: string): string {
   const f = JSON.parse(json) as { facts: { id: string; value: unknown; status: string }[] };
   for (const x of f.facts) if ((LIFE_PARTIAL_IDS as readonly string[]).includes(x.id)) Object.assign(x, { value: null, status: 'unknown' });
   return JSON.stringify(f);
+}
+
+/** DS5-4 검사용 사실 파일: 이 단지 사업의 단계를 모름으로(단계 확인 불가 — 실제 강남구 자료에는 0곳) */
+export function redevUnknownFacts(json: string): string {
+  const f = JSON.parse(json) as { facts: { id: string; value: Record<string, unknown> | null }[] };
+  for (const x of f.facts) if (x.id === 'redev.self' && x.value) Object.assign(x.value, { stage_code: null, stage: null, bar: null, date: null });
+  return JSON.stringify(f);
+}
+/** 장면 옵션 facts → 사실 파일 바꾸기(없으면 그대로) */
+export function fakeFacts(mode: Ds3Scene['facts'] | undefined, json: string): string {
+  return mode === 'life-partial' ? lifePartialFacts(json) : mode === 'redev-unknown' ? redevUnknownFacts(json) : json;
 }
 
 /** React 입력칸에 글 넣기(값 setter + input 이벤트) */
@@ -101,6 +112,30 @@ const lifeLayersAt = (z: number) =>
     ...['bus', 'mart', 'hospital', 'park'].map((id) => clickJs(`[data-testid="v2d-layer-${id}"][aria-pressed="false"]`)),
     `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z} }); for (let i = 0; i < 10; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const ids = ['pt-bus', 'pt-mart', 'pt-hospital', 'pt-park']; const vis = ids.every((l) => m.getLayer(l) && m.getLayoutProperty(l, 'visibility') === 'visible'); const n = m.queryRenderedFeatures(undefined, { layers: ids }).length; if (vis && (${z} >= 15 ? n > 0 : true)) { document.body.dataset.ds53Life = ${z} >= 15 ? (n > 0 ? 'shown' : 'none') : (n === 0 ? 'hidden' : 'shown'); return true; } } return false; })()`,
   ].join('\n;;\n');
+
+/**
+ * DS5-4 장면 단지(단지 마스터 url_id): 이 단지 사업 = 은마(재건축 · 건축 심의 · 구역 경계), 근처만 = 대림역삼아파트(1km 안 3곳),
+ * 없음 = 삼성파크아파트(1km 안 0곳), 위치를 새로 채운 단지 = LH 수서2단지(연속지적도 필지 중심 — N2c 결과 안이라 고를 수 있음).
+ */
+const DS54 = { self: 'kapt-A13583507', near: 'kapt-A10021281', none: 'kapt-A10021856', filled: 'kapt-A10022652' } as const;
+const DS54_TOUCH = '.v2d button, .v2d a, .v2l-layers button, .v2l-redev-card a, .v2l-redev-card button';
+/** 상세 "지도에 같이 보기"에서 개발 계획을 켜고 은마 구역 위로 그 줌 → 그린 구역·점 수를 body에(줌 15면 단계 이름 라벨도) */
+const redevLayerAt = (z: number) =>
+  [
+    clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
+    `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z} }); for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const vis = m.getLayer('redev-fill') && m.getLayoutProperty('redev-fill', 'visibility') === 'visible'; const n = m.queryRenderedFeatures(undefined, { layers: ['redev-fill', 'redev-pt'] }).length; const lbl = m.queryRenderedFeatures(undefined, { layers: ['redev-lbl'] }).length; if (vis && n > 0 && (${z} < 14 || lbl > 0)) { document.body.dataset.ds54Redev = ${z} < 14 ? 'shown' : 'labeled'; return true; } } return false; })()`,
+  ].join('\n;;\n');
+/** 개발 계획을 켠 뒤 은마 구역 안(꼭짓점 쪽 — 단지 핀을 피함)을 누른 것처럼 → 구역 카드 */
+const redevZoneClick = [
+  clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: 15 }); for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('redev') && m.getSource('redev').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.name === '은마아파트'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length; const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length; const v = ring[0]; const ll = { lng: v[0] + (cx - v[0]) * 0.2, lat: v[1] + (cy - v[1]) * 0.2 }; m.jumpTo({ center: [ll.lng, ll.lat] }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-redev-card"]')) return true; } return false; })()`,
+].join('\n;;\n');
+/**
+ * 새로 채운 단지를 고른 상세(?c=)에서 지도 고른 점(sel 소스)이 그려졌으면 body 표시 — 결과 핀은 조건(프리셋)에 따라 빠질 수 있어
+ * "지도에 점이 생겼다"는 고른 점으로 본다(전에는 점이 없어 고른 점도 비어 있었다).
+ */
+const pinHas = () =>
+  `(async () => { for (let i = 0; i < 20; i++) { const m = window.__propediaListMap; const s = m && m.getSource('sel'); const fs = s && s.serialize().data.features; if (fs && fs.length > 0 && Number.isFinite(fs[0].geometry.coordinates[0])) { document.body.dataset.ds54Pin = '1'; return true; } await new Promise((r) => setTimeout(r, 500)); } return false; })()`;
 
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
@@ -376,6 +411,47 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'life-none', path: ds52Path(DS53.noLoc), preset: 'N2c', ready: '[data-testid="v2d-area-open"]', expect: '[data-testid="v2-detail"]:not(:has([data-testid="v2d-box-life"]))' },
       { name: 'layers-z15', path: ds52Path(DS53.life), preset: 'N2c', ready: '[data-testid="v2d-layer-bus"]', actions: lifeLayersAt(15), expect: 'body[data-ds53-life="shown"]' },
       { name: 'layers-z13', path: ds52Path(DS53.life), preset: 'N2c', ready: '[data-testid="v2d-layer-bus"]', actions: lifeLayersAt(13), expect: 'body[data-ds53-life="hidden"]' },
+    ],
+  },
+  // DS5-4 개발 계획(상세 박스: 이 단지 사업 · 근처만 · 없음 · 단계 확인 불가) · 카드 배지 · 지도 레이어 줌 12·15 · 구역 카드 · 위치를 새로 채운 단지
+  'ds5-4': {
+    report: 'DS5_4.md',
+    title: '개발 계획 · 위치 점 채우기(DS5-4)',
+    dir: 'ds5-4',
+    widths: [360, 1280],
+    touch: DS54_TOUCH,
+    scenes: [
+      {
+        name: 'detail-self',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-box-redev"]',
+        actions: scrollTo('[data-testid="v2d-box-redev"]'),
+        expect: '[data-testid="v2d-redev-self"][data-stage] [data-testid="v2d-redev-bar"]',
+      },
+      { name: 'detail-near', path: ds52Path(DS54.near), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: scrollTo('[data-testid="v2d-box-redev"]'), expect: '[data-testid="v2d-redev-near"]' },
+      { name: 'detail-none', path: ds52Path(DS54.none), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: scrollTo('[data-testid="v2d-box-redev"]'), expect: '[data-testid="v2d-redev-empty"]' },
+      {
+        name: 'detail-unknown',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        facts: 'redev-unknown',
+        ready: '[data-testid="v2d-box-redev"]',
+        actions: scrollTo('[data-testid="v2d-box-redev"]'),
+        expect: '[data-testid="v2d-redev-self"]:not([data-stage])',
+      },
+      { name: 'card-badge', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"] [data-testid="v2-redev-badge"]', 'ds54Card'), expect: 'body[data-ds54-card="1"]' },
+      { name: 'layer-z12', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(12), expect: 'body[data-ds54-redev="shown"]' },
+      { name: 'layer-z15', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(15), expect: 'body[data-ds54-redev="labeled"]' },
+      { name: 'zone-click', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevZoneClick, expect: '[data-testid="v2l-redev-card"]' },
+      {
+        name: 'filled',
+        path: ds52Path(DS54.filled),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-box-life"]',
+        actions: [pinHas(), scrollTo('[data-testid="v2d-box-life"]')].join('\n;;\n'),
+        expect: 'body[data-ds54-pin="1"] [data-testid="v2d-box-life"]',
+      },
     ],
   },
 };

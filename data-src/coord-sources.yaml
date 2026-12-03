@@ -12,8 +12,8 @@ sources:
     used: true
   - id: area_center
     title: 2D 단지 영역 중심
-    note: P50 단지 영역(필지 경계·건물 윤곽) 도형에서 계산한 중심 — 지금 출처 값으로 쓰는 곳 없음
-    used: false
+    note: P50 단지 영역(연속지적도 필지 경계) 도형에서 계산한 중심 — DS5-4(D490) 위치 점이 없던 단지만(complex-points-filled.json, 새 흐름 사실·마스터 center만 — /pro 지도 점은 그대로)
+    used: true
   - id: kapt
     title: K-apt 좌표
     note: 공동주택관리정보시스템 좌표 — 지금 받은 자료에 좌표 칸이 없어 쓰는 곳 없음

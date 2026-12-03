@@ -356,6 +356,18 @@
       "re": "^life\\.hospital\\.general_nearest$"
     },
     {
+      "id": "redev.self",
+      "unit": "사업(이름·종류·단계·날짜)",
+      "money": false,
+      "re": "^redev\\.self$"
+    },
+    {
+      "id": "redev.near",
+      "unit": "사업(이름·종류·단계·m 직선)",
+      "money": false,
+      "re": "^redev\\.near$"
+    },
+    {
       "id": "life.park.nearest",
       "unit": "공원(이름·종류·m 직선)",
       "money": false,

@@ -206,6 +206,51 @@
 [data-ui='v2'] .v2d-fact--mine .v2d-fact__value {
   color: var(--pb-blue-ink);
 }
+/* DS5-4 B 개발 계획 박스 — 8칸 단계 막대(지난 단계 채움 · 지금 단계 진하게), 단계 설명(펼친 더보기), 공식 자료 링크(44px) */
+[data-ui='v2'] .v2d-redev__bar {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2d-redev__bar i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pb-line);
+}
+[data-ui='v2'] .v2d-redev__bar i[data-on] {
+  background: #f6b58a;
+}
+[data-ui='v2'] .v2d-redev__bar i[data-now] {
+  background: var(--pb-no-ink);
+}
+[data-ui='v2'] .v2d-redev__cap {
+  margin-top: var(--pb-s1);
+}
+[data-ui='v2'] .v2d-redev__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s4);
+  align-items: center;
+}
+[data-ui='v2'] .v2d-redev__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-redev__explain {
+  margin: 0;
+  padding-left: var(--pb-s4);
+  color: var(--pb-ink);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2d-redev__self + .v2d-facts {
+  margin-top: var(--pb-s3);
+  padding-top: var(--pb-s3);
+  border-top: 1px solid var(--pb-line);
+}
 [data-ui='v2'] .v2d-fact__mine {
   padding: 1px 8px;
   border-radius: var(--pb-r-pill);

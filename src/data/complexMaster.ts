@@ -37,6 +37,8 @@ export interface MasterSummary {
   school: { name: string; dist_m: number | null } | null;
   /** 정비사업 표시: notice(계획 사업 구역 안 — 고시 있음) · none(고시를 모은 동인데 해당 없음) · out(고시를 모으지 않은 동) */
   redevelopment: 'notice' | 'none' | 'out' | null;
+  /** DS5-4 C 카드 배지 — 이 단지의 정비사업 종류 + 쉬운 단계 이름(사실 redev.self, 단계 확인 불가면 stage null). 사업이 없으면 칸 없음 */
+  redev_badge?: { kind: string; stage: string | null };
   /** 이 단지에 걸리는 규제 id(regulations.json) */
   regulation_ids: string[];
   /** 공동주택 공시가격 자료가 있는지(지금 받지 않아 모두 false — H-67) */
@@ -77,7 +79,8 @@ export interface MasterRow {
   dong_count: number | null;
   parking: number | null;
   /** 대표점(앱 지도와 같은 점) + 출처(map_origin 원본 지도 필지 경계 대표점 · gis_center GIS 건물 중심점) — 지오코더 없음 */
-  center: { lat: number; lng: number; source: 'map_origin' | 'gis_center' } | null;
+  // DS5-4(D490) area_center = 연속지적도 필지 도형 중심(위치 점이 없던 단지만, complex-points-filled.json)
+  center: { lat: number; lng: number; source: 'map_origin' | 'gis_center' | 'area_center' } | null;
   area_types_m2: number[] | null;
   trade_keys: { apt_seqs: string[]; bjd_jibun: string[] };
   /** 2D 단지 영역 원천(P50 pickAreaSources): parcel 필지 경계 · building 건물 윤곽 · null 핀 */

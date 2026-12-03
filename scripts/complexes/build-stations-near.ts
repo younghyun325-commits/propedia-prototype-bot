@@ -13,9 +13,10 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../lib/env';
+import { readPointsWithFilled } from '../lib/pointsWithFilled';
 import { STATION_CSV, STATION_SOURCE, parseStationCsv, type StationRow } from '../commute/hub-coords';
 import { haversineM } from '../../src/engine/geoDistance';
-import type { ComplexPointsFile } from '../../src/data/complexPoints';
+import type { PointsWithFilled } from '../../src/data/complexPointsFilled';
 import { STATIONS_NEAR_MAX, STATIONS_NEAR_RADIUS_M, type NearStation, type StationsNearFile } from '../../src/data/stationsNear';
 
 export const STATIONS_NEAR_OUT = (root: string) => path.join(root, 'data-src', 'derived', 'stations-near.json');
@@ -63,7 +64,7 @@ export function stationsNear(p: { lat: number; lng: number }, stations: readonly
     .slice(0, STATIONS_NEAR_MAX);
 }
 
-export function buildStationsNear(rows: readonly StationRow[], points: ComplexPointsFile, ids: readonly string[], source: StationsNearFile['source']): StationsNearFile {
+export function buildStationsNear(rows: readonly StationRow[], points: Pick<PointsWithFilled, 'points'>, ids: readonly string[], source: StationsNearFile['source']): StationsNearFile {
   const stations = mergeStations(rows);
   const complexes: StationsNearFile['complexes'] = {};
   for (const id of ids) {
@@ -88,7 +89,8 @@ async function main(): Promise<void> {
   const buf = fs.readFileSync(csv);
   const text = new TextDecoder(buf[0] === 0xef ? 'utf-8' : 'euc-kr').decode(buf);
   const gz = (f: string) => path.join(ROOT, 'public', 'data', 'gangnam', f);
-  const points = JSON.parse(fs.readFileSync(gz('complex-points.json'), 'utf8')) as ComplexPointsFile;
+  // DS5-4 D490: 새 흐름 사실이라 채운 점(complex-points-filled.json)도 합쳐 읽는다
+  const points = readPointsWithFilled(ROOT);
   const apt = (JSON.parse(fs.readFileSync(gz('complexes.json'), 'utf8')) as { complexes: { complex_id: string }[] }).complexes.map((c) => c.complex_id);
   const off = (JSON.parse(fs.readFileSync(gz('officetels-complexes.json'), 'utf8')) as { complexes: { officetel_id: string }[] }).complexes.map((c) => c.officetel_id);
   const mtime = fs.statSync(csv).mtime;

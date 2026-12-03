@@ -29,6 +29,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* DS5-4 C 이 단지의 정비사업 배지(이름 옆 작은 글씨 — 종류 + 쉬운 단계) */
+[data-ui='v2'] .v2pc__head {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s2);
+  min-width: 0;
+}
+[data-ui='v2'] .v2pc__redev {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-no-bg);
+  color: var(--pb-no-ink);
+  font-size: var(--pb-fs-badge);
+  font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+}
 [data-ui='v2'] .v2pc__price {
   margin: 2px 0 0;
   font-size: calc(20px * var(--font-scale, 1));

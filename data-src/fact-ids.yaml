@@ -71,6 +71,9 @@ ids:
   - { id: life.mart.nearest, meaning: '가장 가까운 대형마트(영업 중·업태 대형마트·준대규모점포 뺌, 이름·m 직선)', unit: '점포(이름·m 직선)', source: data-src/derived/life-near.json(서울시 대규모점포 인허가 정보 OA-16096), money: false }
   - { id: life.hospital.r1km.count, meaning: '직선거리 1km 안 병원 수(영업 중 종합병원·병원·치과병원·한방병원)', unit: 곳, source: data-src/derived/life-near.json(서울시 병원 인허가 정보 OA-16479), money: false }
   - { id: life.hospital.general_nearest, meaning: '가장 가까운 종합병원(영업 중, 이름·m 직선)', unit: '병원(이름·m 직선)', source: data-src/derived/life-near.json(OA-16479), money: false }
+  # ── 정비사업(DS5-4 A — 서울 열린데이터광장 OA-22856 서울시 정비사업 추진현황, 원자료 사실만) ──
+  - { id: redev.self, meaning: '이 단지의 정비사업(구역 경계 안 또는 지번 일치 — 이름·종류·쉬운 단계·막대 칸·그 단계 날짜·공식 자료 주소)', unit: '사업(이름·종류·단계·날짜)', source: data-src/derived/redev-projects.json(OA-22856), money: false }
+  - { id: redev.near, meaning: '직선거리 1km 안 정비사업(가까운 순 최대 3개, 이 단지의 사업 뺌 — 이름·종류·단계·m 직선)', unit: '사업(이름·종류·단계·m 직선)', source: data-src/derived/redev-projects.json(OA-22856), money: false }
   - { id: life.park.nearest, meaning: '가장 가까운 공원(근린공원 이상, 이름·종류·m 직선)', unit: '공원(이름·종류·m 직선)', source: data-src/derived/life-near.json(전국도시공원정보표준데이터 15012890), money: false }
   - { id: 'transit.commute.{hub}', meaning: '목적지까지 대중교통 추정 시간·환승 횟수(경로 결과가 있을 때만, 가장 짧은 경로 — D291)', unit: 분·환승, source: ODsay searchPubTransPathT(H-66), money: false, stored_in: 'commute/<hub_id>.json' }
   # ── 고시·사업 ──
