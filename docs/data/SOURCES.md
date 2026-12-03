@@ -35,6 +35,8 @@
 | **(DS5-3) 병원** | 서울 열린데이터광장 OA-16479 `LOCALDATA_010101`(`SEOUL_OPEN_DATA_KEY`) — 병원 인허가 931행(영업 상태 포함) | 2026-12-03 | data-src/raw/life/hospitals.json | 밖 | 0.7MB | 위와 같음 |
 | **(DS5-3) 공원** | 공공데이터포털 15012890 전국도시공원정보표준데이터(키 없는 파일 내려받기, 이용허락범위 제한 없음) — 18,558행 | 2026-12-03 | data-src/raw/life/parks.json | 밖 | 13.2MB | 위와 같음 |
 | (DS5-3 생활 네 파일 합계) | | 2026-12-03 | data-src/raw/life/ | 밖 | 4개 · 15.7MB · `c05aba769326913f` | |
+| **(DS5-5) 서울 밖 버스 정류장** | 공공데이터포털 15067528 국토교통부 전국 버스정류장 위치정보(키 없는 파일 내려받기, 이용허락범위 제한 없음, 2026-11-09 수집분) — 전국 227,102행 중 강남구 둘레 상자·서울 밖 792행만 저장, 화면에는 경기도 행·강남구 경계 2km 안·서울 점과 중복 아닌 84곳 | 2026-12-03 | data-src/raw/life/bus_stops_kr.json | 밖 | 0.2MB | `npm run fetch:life -- --only bus_kr` → `npm run build:life-near` |
+| **(DS5-5) 서울 밖 병원** | 공공데이터포털 15051059 건강보험심사평가원 전국 병의원 및 약국 현황(키 없는 파일 내려받기 zip, 공공누리 제1유형 출처표시, 2026-09 기준) 병원정보 — 전국 79,899행 중 상자·서울 밖 950행 저장, 화면에는 종합·병원·치과·한방 3곳(위례) | 2026-12-03 | data-src/raw/life/hospitals_kr.json | 밖 | 1.0MB | `npm run fetch:life -- --only hospital_kr` → `npm run build:life-near` |
 | **(DS5-4) 정비사업 추진현황** | 서울 열린데이터광장 OA-22856 "★(26년 6월기준) 서울시 정비사업 추진현황.xlsx"(키 없는 파일 내려받기, **이용허락범위 제한 없음** — 2026-12-03 페이지 확인). 시트 "`26.6월말 기준", 서울 전체 줄 중 강남구 28곳(구역명·지번·사업유형·사업추진단계·단계별 날짜) | 2026-12-03 | data-src/raw/redev/redev.xlsx(+ redev.meta.json) | 밖 | 104,354바이트 · `5c66b8d7ff247813`(파일 sha256 앞 16자리) | `npm run fetch:redev` → `npm run build:redev`(data-src/derived/redev-projects.json · public/data/gangnam/redev/projects.geojson) → 사실 묶음 순서 |
 | (DS5-4 참고 — 쓰지 않음) 서울특별시_도시정비사업 통계 | 공공데이터포털 15097425 CSV(이용허락 제한 없음) — 200행 중 강남구 0행이라 쓰지 않음 | 2026-12-03 | (저장 안 함) | – | – | – |
 | (DS5-4) 위치 점을 채운 단지 | 원자료 아님 — 위 '필지 경계(단지 PNU)'의 연속지적도 도형 중심 | 2026-12-03 | public/data/gangnam/complex-points-filled.json · docs/data/POINTS_FILLED.md | 안 | – | `npm run build:points-filled`(네트워크 없음) |
@@ -53,6 +55,8 @@
 6. 결과가 같은지 보려면 위 표의 sha256 앞 16자리와 비교한다(받은 날이 다르면 최근 달 값이 달라질 수 있음 — 정상).
 
 **생활 시설(DS5-3)** — `npm run fetch:life`(키 `SEOUL_OPEN_DATA_KEY`, 공원은 키 없음) → `npm run build:life-near`(네트워크 없음, data-src/derived/life-near.json + public/data/gangnam/life/*.geojson). 키가 없으면 그 자료만 건너뛰고 화면은 '확인 불가 ?'.
+DS5-5(D506): `fetch:life`는 키 없는 전국 파일 2개(bus_kr·hospital_kr)도 받는다. build:life-near가 서울 자료에 더할 때 규칙 — 강남구 밖 · 경계 2km 안 · 같은 이름 50m 또는 아무 점 30m 안이면 같은 시설로 보고 뺌 · 버스는 경기도 행만(먼 지역 BIS가 서울 안 정류장을 다시 적은 행 뺌).
+좌표 대조: 심평원 서울 병원과 서울 인허가 병원 같은 이름 425쌍 거리 중앙값 6m, 전국 정류장 서울 행과 서울 정류장 같은 이름 14,228쌍 중앙값 0m. 대형마트는 키 없는 좌표 파일이 없어 서울만(H-81).
 
 **나머지 git 밖 자료** — 표의 "다시 만들기" 명령을 그대로. GIS건물통합정보·공시가격 파일·지적 등 **사람이 내려받는 파일**은 각 build 스크립트 머리 주석에 받는 페이지와 폴더 이름이 있다.
 
