@@ -70,11 +70,11 @@ export interface RemoteServerDiag {
   bundleVersion?: string;
 }
 
-/** 이 저장소 묶음(api/_lib/mcpBundle.js)의 버전(원본 해시 앞 12자리). 못 읽으면 null */
+/** 이 저장소 묶음(api/_lib/mcpBundle.js)의 버전(원본 해시 + DS10 S4 자료 해시 → 앞 12자리, 묶음과 같은 계산). 못 읽으면 null */
 export function localBundleVersion(root: string): string | null {
   try {
     const stamp = readBundleStamp(fs.readFileSync(path.join(root, MCP_BUNDLE_OUT), 'utf8'));
-    return stamp ? bundleVersionOf(stamp.hash) : null;
+    return stamp ? bundleVersionOf(stamp.hash, stamp.dataHash) : null;
   } catch {
     return null;
   }
