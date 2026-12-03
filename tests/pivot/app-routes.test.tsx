@@ -207,7 +207,7 @@ describe('A01 D-3·D-4 안쪽 링크 · /pro 띠', () => {
     expect(bad).toEqual([]);
     expect(SETTINGS_BASE).toBe('/pro/settings');
   });
-  it('/pro 아래에서만 띠(기존 투자 지도예요 · 처음으로 → /)', () => {
+  it('/pro 아래에서만 띠(DS5-5 D509: 예전 화면이에요 · 새 지도에서 보기 → /list)', () => {
     for (const [at, shows] of [
       ['/pro', true],
       ['/pro/settings/funding', true],
@@ -224,8 +224,9 @@ describe('A01 D-3·D-4 안쪽 링크 · /pro 띠', () => {
       const b = screen.queryByTestId('pro-banner');
       expect(!!b, at).toBe(shows);
       if (b) {
-        expect(b.textContent).toContain('기존 투자 지도예요');
-        expect(screen.getByTestId('pro-banner-home').getAttribute('href')).toBe('/');
+        expect(b.textContent).toContain('예전 화면이에요');
+        expect(b.textContent).toContain('새 지도에서 보기 →');
+        expect(screen.getByTestId('pro-banner-home').getAttribute('href')).toBe('/list');
       }
       cleanup();
     }

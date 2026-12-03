@@ -5,6 +5,7 @@
  * 금지어(점수·순위·추천·도보·걸어서) 없음, 거리는 "직선거리"만.
  */
 import type { ZoningKey } from '../domain/zoningForBuyers';
+import { plainDetail } from './plainDetail';
 
 /** "2023-09-22" → "2023년 9월" */
 const ymText = (d: string) => {
@@ -17,9 +18,10 @@ const plainZoningDist = (m: number) => (m < 1000 ? `${Math.round(m)}m` : `${Stri
 export const plainZoning = {
   /** 박스마다 맨 아래 한 번 */
   straight: '거리는 직선거리예요',
-  unknown: '확인 불가 ?',
+  // DS5-5 C: 두 글은 상세 첫 덩어리도 쓰므로 원본은 plainDetail(이 파일을 상세 첫 덩어리에 싣지 않으려고)
+  unknown: plainDetail.unknownMark,
   more: '자세히',
-  close: '접기',
+  close: plainDetail.fold,
   sourceTip: (s: string) => `출처: ${s}`,
   /** DS5-3 거리 표기 한 곳 — 1km 미만은 정수 m, 1km부터는 소수 한 자리 km("1.2km", 끝 .0은 뺌) */
   dist: plainZoningDist,
@@ -125,7 +127,7 @@ export const plainZoning = {
  * 출처 표(F-1) — 본문에 쓰지 않고 데스크톱은 박스 제목 옆 ⓘ(마우스를 올리면), 모바일은 박스 맨 아래 작은 회색 한 줄.
  * 기준 달은 단지 사실 파일의 `data_as_of`(자료마다 다름)에서 — 없으면 이름만.
  */
-export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning' | 'redev';
+export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning' | 'redev' | 'brokers';
 export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
   edu: { name: '학교 위치 공개 자료', asOfKey: 'education' },
   // 모바일 박스 아래 한 줄(보조 줄 22자 한도 — 기준 달 포함)이라 이름을 짧게. 자세한 자료 이름은 docs/data/SOURCES.md
@@ -136,6 +138,8 @@ export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | n
   zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
   /** DS5-4 서울시 정비사업 추진현황(OA-22856) — 기준일은 사실 redev.* 의 as_of(엑셀 기준 달)를 넘겨받는다 */
   redev: { name: '정비사업 추진현황', asOfKey: 'redev' },
+  /** DS5-5 A(D503) 서울 열린데이터광장 중개업소 등록 자료(OA-23037) — 기준일은 brokers.json source_as_of */
+  brokers: { name: '중개업소 등록 자료', asOfKey: 'brokers' },
 };
 
 /** "2026-10-01" · "2026-10" → "2026년 10월 기준", 없으면 null */

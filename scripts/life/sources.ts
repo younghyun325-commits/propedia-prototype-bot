@@ -55,6 +55,31 @@ export const LIFE_SOURCES: Record<LifeSourceKey, LifeSource> = {
   },
 };
 
+/** DS5-5 B(D506) 서울 밖 시설(성남 등) — 키 없는 공공데이터포털 파일, 서울 자료에 더한다(강남구 경계 2km 안만) */
+export type LifeExtraKey = 'bus_kr' | 'hospital_kr';
+export const LIFE_EXTRA_SOURCES: Record<LifeExtraKey, LifeSource & { adds: 'bus' | 'hospital' }> = {
+  bus_kr: {
+    title: '국토교통부 전국 버스정류장 위치정보',
+    dataset_id: '15067528',
+    url: 'https://www.data.go.kr/data/15067528/fileData.do',
+    service: null,
+    key_name: null,
+    license: '이용허락범위 제한 없음',
+    file: 'bus_stops_kr.json',
+    adds: 'bus',
+  },
+  hospital_kr: {
+    title: '건강보험심사평가원 전국 병의원 및 약국 현황',
+    dataset_id: '15051059',
+    url: 'https://www.data.go.kr/data/15051059/fileData.do',
+    service: null,
+    key_name: null,
+    license: '공공저작물 출처표시(공공누리 제1유형)',
+    file: 'hospitals_kr.json',
+    adds: 'hospital',
+  },
+};
+
 export interface LifeRawFile {
   source: LifeSource;
   fetched_on: string;

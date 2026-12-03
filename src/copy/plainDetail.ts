@@ -9,6 +9,9 @@ export type CmpKey = 'type' | 'area' | 'budget' | 'permit' | 'commute' | 'must';
 
 export const plainDetail = {
   backToList: '← 목록',
+  /** 펼친 줄 닫기 · 값 모름 표기(plainZoning.close·unknown이 이 값을 가리킴 — DS5-5 C) */
+  fold: '접기',
+  unknownMark: '확인 불가 ?',
   close: '닫기',
   sheetDown: '상세 닫기',
   /** 한 줄 요약(설명 한 줄) */
@@ -29,6 +32,23 @@ export const plainDetail = {
   /** 확인 질문 기본 항목(data-src/check-questions.yaml 매물 유무·호가·입주 가능 시기)을 쉬운 말로 — 더보기 안 */
   checkBullets: ['지금 살 수 있는 집이 있는지', '부르는 가격이 얼마인지', '언제 들어갈 수 있는지'],
   asOf: (d: string) => `자료 기준일 ${d}`,
+  /** DS5-5 A(D503) 근처 중개사무소 — 이름·직선거리·전화만(대표자명 없음 D7), 가까운 순만 */
+  brokers: {
+    title: '근처 중개사무소',
+    open: '근처 중개사무소 보기',
+    loading: '중개사무소를 찾고 있어요',
+    none: '가까운 중개사무소 자료가 없어요',
+    sort: '가까운 순이에요',
+    call: '전화하기',
+    callLabel: (name: string) => `${name}에 전화하기`,
+    fail: '중개사무소 자료를 받지 못했어요',
+  },
+  /** DS5-5 A(D504) 맨 아래 작은 링크 — 단지 이름·id만 복사(조건·돈 값 없음) */
+  ai: {
+    link: '이 단지를 내 AI에게 물어보기',
+    copied: '복사했어요. 내 AI 대화창에 붙여 넣어 주세요.',
+    failed: '복사하지 못했어요. 아래 글을 직접 복사해 주세요.',
+  },
   sources: '출처: 국토교통부 공개 자료',
   reference: '참고용이에요',
   cartAdd: '확인 담기',

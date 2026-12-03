@@ -106,7 +106,7 @@ describe('DS6-1 상세 변환', () => {
     expect(compareRows({ kind: 'master', row: FIXTURE_ROWS.get('fx-1')! }, {})).toEqual([]);
     expect(resolveDetail('nope', FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)).toBeNull();
   });
-  it('가격 모름 화면: 확인 불가 ? + 가격 자료가 아직 없어요, 금지어·도보 없음, 직선거리', () => {
+  it('가격 모름 화면: 확인 불가 ? + 가격 자료가 아직 없어요, 금지어·도보 없음, 직선거리', async () => {
     const t = resolveDetail('fx-4', FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!;
     const noop = () => {};
     // DS5-2: 살 수 있나의 "가진 돈 입력하기" 링크(앱 안 이동)가 있어 라우터 안에서 그린다(앱에서도 늘 라우터 안)
@@ -119,6 +119,8 @@ describe('DS6-1 상세 변환', () => {
     );
     // DS5-1: 가격 맨 위 — 거래 기록이 없으면 "거래 기록이 없어요 · 확인 불가 ?"
     expect(screen.getByTestId('v2d-price-none').textContent).toBe('거래 기록이 없어요 · 확인 불가 ?');
+    // DS5-5 C(D507): 아래쪽 구역은 미리 받는 따로 덩어리 — 붙은 뒤 전체 글을 본다
+    await screen.findByTestId('v2d-check');
     const all = screen.getByTestId('v2-detail').textContent ?? '';
     for (const w of BANNED_WORDS) expect(all).not.toContain(w);
     // 단지 정보 박스(마스터 줄만으로도) — 지은 해 한 줄

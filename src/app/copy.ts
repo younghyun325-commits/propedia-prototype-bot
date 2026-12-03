@@ -94,6 +94,4 @@ export const PAGE_TITLES = {
 export const REPORT_LIST_EMPTY = '아직 확인 결과가 없어요';
 export const NOT_FOUND_BODY = '주소가 바뀌었거나 없는 화면이에요.';
 
-/** `/pro` 위 얇은 띠(기존 투자 지도) */
-export const PRO_BANNER_TEXT = '기존 투자 지도예요. 새 집찾기는';
-export const PRO_BANNER_LINK = '처음으로';
+// `/pro` 위 얇은 띠 문구는 DS5-5(D509)부터 components/ProBanner.tsx 안(이 파일은 첫 화면 묶음이라 `/pro` 전용 글을 두지 않음)

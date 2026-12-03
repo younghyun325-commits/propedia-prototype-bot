@@ -170,7 +170,8 @@ function useCartToggle() {
 // ── 카드 ──
 function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void }) {
   const tags = cardTags(item, row);
-  if (!hasLocation(row)) tags.push(L.noLocation);
+  const noLoc = !hasLocation(row);
+  if (noLoc) tags.push(L.noLocation);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -178,7 +179,7 @@ function ListCard({ item, row, selected, onPick }: { item: ListupItem; row: Mast
     }
   };
   return (
-    <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined}>
+    <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
         <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} tags={tags} badge={redevBadgeText(row)} />
       </div>

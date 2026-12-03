@@ -90,6 +90,131 @@ export function parkPlaces(rows: readonly Record<string, unknown>[]): Place[] {
   return out;
 }
 
+// ── DS5-5 B(D506): 서울 밖(성남 등) 생활 시설 — 전국 파일 2종, 강남구 경계 2km 안만 ──
+
+/** CSV 한 줄 → 칸(큰따옴표 안 쉼표·"" 처리) */
+export function splitCsvQuoted(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (q) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else q = false;
+      } else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out.map((c) => c.trim());
+}
+
+/** CSV 글 → 머리 이름을 키로 한 행 */
+export function csvRows(text: string): Record<string, string>[] {
+  const lines = text.replace(/^\u{FEFF}/u, '').split(/\r?\n/).filter((l) => l.length > 0);
+  const head = splitCsvQuoted(lines[0] ?? '');
+  return lines.slice(1).map((l) => {
+    const c = splitCsvQuoted(l);
+    return Object.fromEntries(head.map((h, i) => [h, c[i] ?? '']));
+  });
+}
+
+/**
+ * 국토교통부 전국 버스정류장 위치정보(15067528) — 경기도 행만(서울은 OA-15067이 맡음). 인천·경북 등 먼 지역 BIS가
+ * 서울 안 정류장을 다시 적은 행·이름 '테스트'는 실제 경계 밖 정류장이 아니라 뺀다.
+ */
+export function busKrPlaces(rows: readonly Record<string, unknown>[]): Place[] {
+  const out: Place[] = [];
+  for (const r of rows) {
+    if (!str(r['도시명']).startsWith('경기도')) continue;
+    if (str(r['정류장명']).includes('테스트')) continue;
+    const lat = num(r['위도']);
+    const lon = num(r['경도']);
+    const name = str(r['정류장명']);
+    if (name && ok(lat, lon)) out.push({ name, lat, lon });
+  }
+  return out;
+}
+
+/** 심평원 종별 → 서울 인허가 업태와 같은 이름('상급종합'은 서울 인허가에서 종합병원) */
+const HIRA_KIND: Record<string, string> = { 상급종합: '종합병원', 종합병원: '종합병원', 병원: '병원', 치과병원: '치과병원', 한방병원: '한방병원' };
+/** 건강보험심사평가원 전국 병의원 및 약국 현황(15051059) 병원정보 — 운영 중인 요양기관만 들어 있는 자료, 서울 행은 뺀다 */
+export function hospitalKrPlaces(rows: readonly Record<string, unknown>[]): Place[] {
+  const out: Place[] = [];
+  for (const r of rows) {
+    if (str(r['시도코드명']).startsWith('서울')) continue;
+    const kind = HIRA_KIND[str(r['종별코드명'])];
+    if (!kind) continue;
+    const lon = num(r['좌표(X)']);
+    const lat = num(r['좌표(Y)']);
+    const name = str(r['요양기관명']);
+    if (name && ok(lat, lon)) out.push({ name, kind, lat, lon });
+  }
+  return out;
+}
+
+type Ring = readonly (readonly [number, number])[];
+/** 점(경위도)이 고리 안인지(짝홀) */
+function inRing(lon: number, lat: number, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** 점 → 구 경계 거리(m, 안이면 0). 짧은 거리라 위도 기준 평면 근사(직선거리 셈과 2km에서 수 m 안) */
+export function distToBoundaryM(lon: number, lat: number, polys: readonly (readonly Ring[])[]): number {
+  for (const p of polys) if (p[0] && inRing(lon, lat, p[0]) && !p.slice(1).some((h) => inRing(lon, lat, h))) return 0;
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180);
+  const ky = 110_574;
+  let best = Infinity;
+  for (const p of polys)
+    for (const ring of p)
+      for (let i = 1; i < ring.length; i++) {
+        const ax = (ring[i - 1]![0] - lon) * kx;
+        const ay = (ring[i - 1]![1] - lat) * ky;
+        const bx = (ring[i]![0] - lon) * kx;
+        const by = (ring[i]![1] - lat) * ky;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len = dx * dx + dy * dy;
+        const t = len > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+        best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+  return best;
+}
+
+export const EXTRA_BOUNDARY_M = 2000;
+export const EXTRA_DEDUPE_M = 50;
+/** 이름이 달라도 이 거리 안에 이미 점이 있으면 같은 시설로 본다(다른 기관이 같은 정류장을 다른 이름으로 적은 경우) */
+export const EXTRA_SAME_SPOT_M = 30;
+/**
+ * 서울 자료에 서울 밖 시설을 더한다: 강남구 밖 · 구 경계 2km 안만 · 같은 이름 점이 50m 안 또는 아무 점이 30m 안에 이미 있으면 뺀다(서울 자료·앞서 더한 점 모두).
+ * 서울 자료가 없으면(null) 더하지 않는다(서울 자료를 받지 못한 묶음은 '확인 불가'가 그대로).
+ */
+export function mergeOutside(base: Place[] | null, extra: readonly Place[] | null, polys: readonly (readonly Ring[])[]): { list: Place[] | null; added: number } {
+  if (!base || !extra) return { list: base, added: 0 };
+  const list = [...base];
+  let added = 0;
+  for (const x of extra) {
+    const d = distToBoundaryM(x.lon, x.lat, polys);
+    if (d === 0 || d > EXTRA_BOUNDARY_M) continue;
+    if (list.some((y) => { const m = haversineM(x.lon, x.lat, y.lon, y.lat); return m <= EXTRA_SAME_SPOT_M || (y.name === x.name && m <= EXTRA_DEDUPE_M); })) continue;
+    list.push(x);
+    added++;
+  }
+  return { list, added };
+}
+
 export interface Near {
   name: string;
   m: number;

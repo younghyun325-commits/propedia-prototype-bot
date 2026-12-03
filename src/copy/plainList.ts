@@ -58,7 +58,8 @@ export const plainList = {
   loadFail: '단지 자료를 받지 못했어요',
   retry: '다시 받기',
   pinNoPrice: '가격 ?',
-  noLocation: '위치 확인 불가 ?',
+  /** DS5-5 P0-2(D500): 지도 점이 없는 단지(9곳) — 카드 작은 글씨 */
+  noLocation: '지도 위치를 확인하고 있어요',
   /** DS5-4 C 카드 이름 옆 배지 — 이 단지의 정비사업 종류 + 쉬운 단계(plainZoning.redev.badge와 같은 모양) */
   redevBadge: (kind: string, stage: string | null) => `${kind} ${stage ?? '단계 확인 불가'}`,
   stationTag: (name: string, m: number) => `${name}역 직선 ${m.toLocaleString('ko-KR')}m`,

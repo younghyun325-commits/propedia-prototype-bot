@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -134,6 +134,14 @@ const redevZoneClick = [
  * 새로 채운 단지를 고른 상세(?c=)에서 지도 고른 점(sel 소스)이 그려졌으면 body 표시 — 결과 핀은 조건(프리셋)에 따라 빠질 수 있어
  * "지도에 점이 생겼다"는 고른 점으로 본다(전에는 점이 없어 고른 점도 비어 있었다).
  */
+// DS5-5 근처 중개사무소·내 AI 링크(은마) · 성남 쪽 단지 생활(세곡동 신동아파밀리에3단지) · 지도 점 없는 단지 카드 · /pro 띠 · 아래쪽 구역이 늦게 뜨지 않음
+const DS55 = { eunma: 'kapt-A13583507', seongnam: 'kapt-A13519003' } as const;
+const DS55_TOUCH = '.v2d button, .v2d a, [data-testid="pro-banner-home"]';
+/** 상세 맨 끝까지 내린 뒤에도 아래쪽 덩어리 자리(v2d-lower-wait)가 없고 내 AI 링크가 있음 */
+const scrollDetailEnd = `(async () => { for (let i = 0; i < 20; i++) { const s = document.querySelector('.v2d-scroll'); if (s) s.scrollTop = s.scrollHeight; if (document.querySelector('[data-testid="v2d-ai"]') && !document.querySelector('[data-testid="v2d-lower-wait"]')) { document.querySelector('[data-testid="v2d-ai"]').scrollIntoView({ block: 'end' }); document.body.dataset.ds55End = '1'; return true; } await new Promise((r) => setTimeout(r, 100)); } return false; })()`;
+const openBrokers = (more: boolean) =>
+  `(async () => { const b = document.querySelector('[data-testid="v2d-brokers-open"]'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 150)); if (document.querySelector('[data-testid="v2d-broker-row"]')) break; } ${more ? "const m = document.querySelector('[data-testid=\"v2d-brokers-more\"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 150));" : ''} document.querySelector('[data-testid="v2d-brokers"]').scrollIntoView({ block: 'start' }); return true; })()`;
+
 const pinHas = () =>
   `(async () => { for (let i = 0; i < 20; i++) { const m = window.__propediaListMap; const s = m && m.getSource('sel'); const fs = s && s.serialize().data.features; if (fs && fs.length > 0 && Number.isFinite(fs[0].geometry.coordinates[0])) { document.body.dataset.ds54Pin = '1'; return true; } await new Promise((r) => setTimeout(r, 500)); } return false; })()`;
 
@@ -452,6 +460,22 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: [pinHas(), scrollTo('[data-testid="v2d-box-life"]')].join('\n;;\n'),
         expect: 'body[data-ds54-pin="1"] [data-testid="v2d-box-life"]',
       },
+    ],
+  },
+  'ds5-5': {
+    report: 'DS5_5.md',
+    title: '근처 중개사무소 · 내 AI · 성남 쪽 생활 · 지도 점 없는 단지 · /pro 띠 · 상세 덩어리(DS5-5)',
+    dir: 'ds5-5',
+    widths: [360, 1280],
+    touch: DS55_TOUCH,
+    scenes: [
+      { name: 'brokers-open', path: ds52Path(DS55.eunma), preset: 'N2c', ready: '[data-testid="v2d-brokers-open"]', actions: openBrokers(false), expect: '[data-testid="v2d-brokers-list"] [data-testid="v2d-broker-tel"]' },
+      { name: 'brokers-more', path: ds52Path(DS55.eunma), preset: 'N2c', ready: '[data-testid="v2d-brokers-open"]', actions: openBrokers(true), expect: '[data-testid="v2d-brokers-more"][aria-expanded="true"]' },
+      { name: 'ai-link', path: ds52Path(DS55.eunma), preset: 'N2c', ready: '[data-testid="v2d-price"]', actions: scrollDetailEnd, expect: 'body[data-ds55-end="1"] [data-testid="v2d-ai-link"]' },
+      { name: 'seongnam-life', path: ds52Path(DS55.seongnam), preset: 'N2c', ready: '[data-testid="v2d-box-life"]', actions: scrollTo('[data-testid="v2d-box-life"]'), expect: '[data-testid="v2d-box-life"] [data-key="hospital"]' },
+      { name: 'card-noloc', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"][data-noloc="1"]', 'ds55Card'), expect: 'body[data-ds55-card="1"]' },
+      // `/pro`는 새 디자인 화면이 아니라 글 검사(copy:budget 규칙)는 하지 않고 띠·링크·누름 칸만 본다
+      { name: 'pro-banner', path: '/pro', preset: null, ready: '[data-testid="pro-banner"]', expect: '[data-testid="pro-banner-home"][href="/list"]', noCopy: true },
     ],
   },
 };

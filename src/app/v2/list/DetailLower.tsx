@@ -1,0 +1,203 @@
+/**
+ * DS5-5 C(D507) 새 단지 상세의 아래쪽 구역 — 따로 받는 덩어리. 상세(ListDetail)가 열리는 순간 미리 받기 시작해 늦게 뜨지 않게 한다.
+ * 그리는 구역·순서는 detailSections.ts `DETAIL_LOWER`(= DETAIL_SECTIONS에서 머리·가격·비교를 뺀 나머지, 순서 그대로).
+ * 구역 내용·문구·동작은 DS5-4까지의 ListDetail 그대로 옮겼다(새로 더한 것: 근처 중개사무소·내 AI에게 묻기 — DS5-5 A).
+ */
+import { Fragment, lazy, Suspense, useId, useState, type ReactNode } from 'react';
+import { plainDetail as D } from '../../../copy/plainDetail';
+import { plainList as L } from '../../../copy/plainList';
+import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
+import { plain } from '../../../copy/plain';
+import type { ComplexFactsFile } from '../../../engine/facts/types';
+import { mcpUrl } from '../../../lib/mcpUrl';
+import MoreRow from '../../../ui/MoreRow';
+import StatusBadge from '../../../ui/StatusBadge';
+import { hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
+import { permitRuleUnverified, type DetailTarget } from './detailModel';
+import { infoBoxes } from './infoBoxes';
+import { BoxFrame, FactLines } from './InfoBoxView';
+import { redevView } from './redevView';
+import RedevBox from './RedevBox';
+import Disclosure from './Disclosure';
+import { askAiLinkText } from './askAiLink';
+import { DETAIL_LOWER, type DetailSection } from './detailSections';
+
+/** D459 구역 목록·설명은 "구역 보기"를 누를 때만 받는 따로 묶음 */
+const ZoningBody = lazy(() => import('./ZoningBody'));
+const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.AreaBody })));
+/** DS5-5 A(D503) 근처 중개사무소는 펼칠 때만(brokers.json도 그때 한 번) */
+const BrokersBody = lazy(() => import('./BrokersBody'));
+
+function ZoningBox({ pnu, desktop }: { pnu: string | null; desktop: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <BoxFrame title={Z.box.zoning} source={sourceLine('zoning', null)} desktop={desktop} straight={false} testId="v2d-zoning">
+      <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid="v2d-zoning-open">
+        {open ? Z.close : Z.zoning.open}
+        <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
+      </button>
+      <div id={id} hidden={!open}>
+        {open && (
+          <Suspense fallback={<p className="v2d-note" data-copy="meta">{Z.zoning.loading}</p>}>
+            <ZoningBody pnu={pnu} />
+          </Suspense>
+        )}
+      </div>
+    </BoxFrame>
+  );
+}
+
+function LayerBox({ layers, onLayer, desktop }: { layers: LayerState; onLayer: (id: LayerId) => void; desktop: boolean }) {
+  return (
+    <BoxFrame title={Z.box.layers} source={null} desktop={desktop} straight={false} testId="v2d-layers">
+      <ul className="v2d-toggles">
+        {LIST_LAYERS.map((l) => (
+          <li key={l.id}>
+            <button type="button" className="v2d-toggle" aria-pressed={layers[l.id]} data-on={layers[l.id] ? '1' : undefined} onClick={() => onLayer(l.id)} data-testid={`v2d-layer-${l.id}`}>
+              <span aria-hidden="true">{l.icon}</span>
+              {L.layers[l.id]}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </BoxFrame>
+  );
+}
+
+/**
+ * DS5-5 A(D503) 근처 중개사무소 박스 — 구역 박스처럼 "보기 ⌄"를 누르면 따로 덩어리(목록)를 받는다.
+ * 펼친 목록은 박스 본문(처음 4줄 + 자세히 — 박스당 4줄 원칙)이라 더보기(개조식 3줄) 표시를 달지 않는다.
+ */
+function BrokersBox({ row, desktop }: { row: NonNullable<DetailTarget['row']>; desktop: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <BoxFrame title={D.brokers.title} source={sourceLine('brokers', null)} desktop={desktop} straight testId="v2d-brokers">
+      <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid="v2d-brokers-open">
+        {open ? Z.close : D.brokers.open}
+        <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
+      </button>
+      <div id={id} hidden={!open}>
+        {open && (
+          <Suspense fallback={<p className="v2d-note" data-copy="meta">{D.brokers.loading}</p>}>
+            <BrokersBody row={row} />
+          </Suspense>
+        )}
+      </div>
+    </BoxFrame>
+  );
+}
+
+/** DS5-5 A(D504) 맨 아래 작은 링크 — 단지 이름·id만 복사 */
+function AskAi({ name, cxId }: { name: string; cxId: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const text = askAiLinkText({ name, cxId, mcp: mcpUrl() });
+  const copy = () => {
+    const w = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!w) return setState('failed');
+    w.writeText(text).then(
+      () => setState('copied'),
+      () => setState('failed'),
+    );
+  };
+  return (
+    <div className="v2d-ai" data-testid="v2d-ai">
+      <button type="button" className="v2d-ai__link" onClick={copy} data-copy-role="text-link" data-testid="v2d-ai-link">
+        {D.ai.link}
+      </button>
+      {state !== 'idle' && (
+        <p className="v2d-note" data-copy="card-line" role="status" data-testid="v2d-ai-status">
+          {state === 'copied' ? D.ai.copied : D.ai.failed}
+        </p>
+      )}
+      {state === 'failed' && (
+        <textarea className="v2d-ai__text" readOnly value={text} aria-label={D.ai.link} rows={4} data-testid="v2d-ai-text" />
+      )}
+    </div>
+  );
+}
+
+export interface DetailLowerProps {
+  target: DetailTarget;
+  facts: ComplexFactsFile | null;
+  desktop: boolean;
+  /** 지은 해·몇 년(머리에서 계산한 값 그대로) */
+  built: { year: number; age: number } | null;
+  commuteMin: number | null;
+  name: string;
+  /** 정식 단지 id(내 AI에게 묻기 글에 넣음) */
+  cxId: string;
+  officetel: boolean;
+  layers?: LayerState;
+  onLayer?: (id: LayerId) => void;
+}
+
+export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer }: DetailLowerProps) {
+  const row = target.row;
+  const boxes = infoBoxes({ facts, built, households: row?.households ?? null, commuteMin });
+  const permit = hasPermit(row);
+  const regExcluded = target.kind === 'excluded' && target.item.reasons.some((r) => r.code === 'REG');
+
+  const box = (key: string) => {
+    const b = boxes.find((x) => x.key === key);
+    if (!b) return null;
+    return (
+      <BoxFrame title={b.title} source={b.source} desktop={desktop} straight={b.straight} testId={`v2d-box-${b.key}`}>
+        <FactLines lines={b.lines} extra={b.more} />
+        {key === 'info' && facts && (
+          <div className="v2d-group" data-testid="v2d-area">
+            <Disclosure label={D.areaOpen} testId="v2d-area-open" loading={D.moreLoading}>
+              {() => <AreaBody facts={facts} type={officetel ? 'officetel' : 'apt'} prefer={target.kind === 'item' ? target.item.fitAreas : []} />}
+            </Disclosure>
+          </div>
+        )}
+      </BoxFrame>
+    );
+  };
+  const sec: Partial<Record<DetailSection, () => ReactNode>> = {
+    zoning: () => (
+      <>
+        {(permit || regExcluded) && (
+          <section className="v2d-sec v2d-more">
+            <div className="v2d-permit" data-testid="v2d-permit">
+              <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
+              {permitRuleUnverified(target) && (
+                <span className="v2d-permit__badge" data-testid="v2d-unverified">
+                  <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+        <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
+      </>
+    ),
+    redev: () => {
+      const v = redevView(facts);
+      return v && <RedevBox view={v} desktop={desktop} />;
+    },
+    edu: () => box('edu'),
+    life: () => box('life'),
+    transit: () => box('transit'),
+    info: () => box('info'),
+    brokers: () => row?.center && <BrokersBox row={row} desktop={desktop} />,
+    layers: () => layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />,
+    check: () => (
+      <section className="v2d-sec v2d-more">
+        <div data-testid="v2d-check">
+          <MoreRow status="ok" title={D.checkTitle} bullets={D.checkBullets} />
+        </div>
+      </section>
+    ),
+    ai: () => <AskAi name={name} cxId={cxId} />,
+  };
+  // 감싸는 요소 없이(DOM 구조가 DS5-4와 같게 — 박스 간격 CSS 그대로)
+  return (
+    <>
+      {DETAIL_LOWER.map((s) => (
+        <Fragment key={s}>{sec[s]?.()}</Fragment>
+      ))}
+    </>
+  );
+}

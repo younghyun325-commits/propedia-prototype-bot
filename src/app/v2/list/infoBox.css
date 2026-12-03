@@ -66,6 +66,50 @@
 [data-ui='v2'] .v2d-fact__label {
   color: var(--pb-sub);
 }
+/* DS5-5 A 근처 중개사무소 줄 — 전화 버튼은 줄 오른쪽, 누름 칸 44px */
+[data-ui='v2'] .v2d-broker {
+  align-items: center;
+}
+[data-ui='v2'] .v2d-broker .v2d-fact__label {
+  flex: 1 1 10em;
+  color: var(--pb-ink);
+}
+[data-ui='v2'] .v2d-broker__tel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--pb-s3);
+  border-radius: var(--pb-r-pill);
+  border: 1px solid var(--pb-line);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+  text-decoration: none;
+}
+/* DS5-5 A 맨 아래 작은 링크 "이 단지를 내 AI에게 물어보기" */
+[data-ui='v2'] .v2d-ai {
+  margin: var(--pb-s3) 0 0;
+}
+[data-ui='v2'] .v2d-ai__link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pb-sub);
+  font: inherit;
+  font-size: var(--pb-fs-body-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-ai__text {
+  width: 100%;
+  font: inherit;
+  font-size: var(--pb-fs-body-sm);
+}
+/* DS5-5 C 아래쪽 덩어리를 받는 동안 자리(보통 이미 받아 있어 보이지 않음) */
+[data-ui='v2'] .v2d-lower-wait {
+  min-height: 40vh;
+}
 [data-ui='v2'] .v2d-fact__value {
   font-size: var(--pb-fs-body-lg);
   font-weight: var(--pb-fw-bold);

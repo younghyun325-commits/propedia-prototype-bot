@@ -26,6 +26,8 @@ export interface LifeNearSource {
   /** 받은 원자료 행 수 · 고른 시설 수(받지 못했으면 null) */
   rows: number | null;
   used: number | null;
+  /** DS5-5 B(D506) 이 묶음에 더한 서울 밖 시설 자료(성남 등 — 강남구 경계 2km 안만). used = 더한 시설 수 */
+  extra?: { title: string; dataset_id: string; url: string; license: string; fetched_on: string | null; rows: number; used: number }[];
 }
 
 export interface LifeNearFile {

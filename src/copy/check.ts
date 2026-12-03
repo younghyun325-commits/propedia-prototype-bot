@@ -132,7 +132,9 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
   const sentences = visible('h1, h2, h3, p, li, [data-copy="desc"]').filter((e) => !e.closest(NOT_SENTENCE) && !e.parentElement?.closest('h1, h2, h3, p, li') && textOf(e, NOT_SENTENCE) !== '');
   if (sentences.length > B.sentences[vp]) out.push({ rule: 'sentences', text: '', detail: `보이는 문장 ${sentences.length}개 — ${vp === 'mobile' ? '모바일' : '데스크톱'} ${B.sentences[vp]}개 이하` });
   for (const b of visible('button')) {
-    if (b.getAttribute('data-copy-role') === 'disclosure') continue;
+    // 펼침 줄 · DS5-5(D504) 맨 아래 작은 글씨 링크 모양 버튼(밑줄 글 한 줄 — 누름 단추 모양이 아님)은 버튼 글 한도 밖
+    const role = b.getAttribute('data-copy-role');
+    if (role === 'disclosure' || role === 'text-link') continue;
     const t = textOf(b, '');
     if ([...t].length > B.buttonChars) out.push({ rule: 'button', text: t, detail: `버튼 ${[...t].length}자 — ${B.buttonChars}자 이하(공백 포함)` });
   }

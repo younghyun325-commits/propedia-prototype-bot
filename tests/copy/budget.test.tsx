@@ -79,4 +79,10 @@ describe('copy:budget 동작', () => {
     const d = dom('<div data-ui="v2"><button data-copy-role="disclosure">예산 안에 들어와요 자세히</button></div>');
     expect(checkBudget(screenRoots(d)[0]!, 'mobile')).toEqual([]);
   });
+  it('DS5-5(D504) 작은 글씨 링크 모양 버튼(text-link)도 뺌, 그 밖 긴 버튼은 그대로 잡음', () => {
+    const ok = dom('<div data-ui="v2"><button data-copy-role="text-link">이 단지를 내 AI에게 물어보기</button></div>');
+    expect(checkBudget(screenRoots(ok)[0]!, 'mobile')).toEqual([]);
+    const bad = dom('<div data-ui="v2"><button>이 단지를 내 AI에게 물어보기</button></div>');
+    expect(checkBudget(screenRoots(bad)[0]!, 'mobile').map((v) => v.rule)).toEqual(['button']);
+  });
 });

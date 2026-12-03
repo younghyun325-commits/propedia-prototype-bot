@@ -469,7 +469,9 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
     const row = ln.complexes[cxId] ?? null;
     const src = (k: 'bus' | 'mart' | 'hospital' | 'park') => {
       const s = ln.sources.find((x) => x.key === k);
-      return { src: `${s?.title ?? k} ${s?.dataset_id ?? ''}(data-src/derived/life-near.json)`, at: s?.fetched_on ?? null };
+      // DS5-5 B(D506): 서울 밖 시설을 더한 묶음은 그 자료 이름도 함께
+      const ex = (s?.extra ?? []).map((e) => ` + ${e.title} ${e.dataset_id}`).join('');
+      return { src: `${s?.title ?? k} ${s?.dataset_id ?? ''}${ex}(data-src/derived/life-near.json)`, at: s?.fetched_on ?? null };
     };
     const b = src('bus');
     const m = src('mart');

@@ -12,13 +12,14 @@ import { readPointsWithFilled } from '../lib/pointsWithFilled';
 import { haversineM } from '../../src/engine/geoDistance';
 import type { PointsWithFilled } from '../../src/data/complexPointsFilled';
 import type { LifeNearFile, LifeNearSource } from '../../src/data/lifeNear';
-import { busPlaces, hospitalPlaces, lifeNearOf, martPlaces, parkPlaces, type LifePlaces, type Place } from './compute';
-import { LIFE_RAW_DIR, LIFE_SOURCES, type LifeRawFile, type LifeSourceKey } from './sources';
+import { busKrPlaces, busPlaces, hospitalKrPlaces, hospitalPlaces, lifeNearOf, martPlaces, mergeOutside, parkPlaces, type LifePlaces, type Place } from './compute';
+import { LIFE_EXTRA_SOURCES, LIFE_RAW_DIR, LIFE_SOURCES, type LifeExtraKey, type LifeRawFile, type LifeSourceKey } from './sources';
 
 export const LIFE_NEAR_OUT = (root: string) => path.join(root, 'data-src', 'derived', 'life-near.json');
 export const LIFE_NEAR_RULE =
   '단지 점은 complex-points.json · 직선거리(하버사인) 반올림 · 버스 정류장(한강선착장 뺌) 가장 가까운 곳·300m 안 수 · 대형마트(영업 중·업태 대형마트·준대규모점포 뺌) 가장 가까운 곳 · ' +
-  '병원(영업 중·종합병원·병원·치과병원·한방병원) 1km 안 수와 가장 가까운 종합병원 · 공원(근린공원 이상) 가장 가까운 곳 · 구 경계 밖 시설도 포함 · 같은 거리는 이름 가나다';
+  '병원(영업 중·종합병원·병원·치과병원·한방병원) 1km 안 수와 가장 가까운 종합병원 · 공원(근린공원 이상) 가장 가까운 곳 · 구 경계 밖 시설도 포함 · 같은 거리는 이름 가나다 · ' +
+  '서울 밖 버스 정류장·병원은 전국 파일에서 강남구 경계 2km 안만, 같은 이름 점이 50m 안에 있으면 뺌';
 
 /** 강남구 둘레(구 경계 + 약 10km) 밖 점은 미리 뺀다(전국 공원 자료 계산을 줄이려고 — 결과는 같음) */
 const NEAR_BOX = { lat0: 37.38, lat1: 37.62, lon0: 126.9, lon1: 127.25 };
@@ -52,16 +53,37 @@ export function hospitalCheckMedian(hospitals: readonly Place[], pois: readonly 
   return { n: ds.length, median: ds.length ? Math.round(ds[ds.length >> 1]!) : null };
 }
 
-export function buildLifeNear(raw: Record<LifeSourceKey, LifeRawFile | null>, points: Pick<PointsWithFilled, 'points'>, ids: readonly string[]): { file: LifeNearFile; places: LifePlaces } {
+/** DS5-5 B(D506) 서울 밖 시설 원자료 + 강남구 경계(public/data/map/base/gangnam.geojson 다각형 목록) */
+export interface LifeExtraInput {
+  raw: Partial<Record<LifeExtraKey, LifeRawFile | null>>;
+  polys: readonly (readonly (readonly (readonly [number, number])[])[])[];
+}
+const EXTRA_PICK: Record<LifeExtraKey, (rows: readonly Record<string, unknown>[]) => Place[]> = { bus_kr: busKrPlaces, hospital_kr: hospitalKrPlaces };
+
+export function buildLifeNear(
+  raw: Record<LifeSourceKey, LifeRawFile | null>,
+  points: Pick<PointsWithFilled, 'points'>,
+  ids: readonly string[],
+  extra?: LifeExtraInput,
+): { file: LifeNearFile; places: LifePlaces } {
   const pick: Record<LifeSourceKey, (rows: readonly Record<string, unknown>[]) => Place[]> = { bus: busPlaces, mart: martPlaces, hospital: hospitalPlaces, park: parkPlaces };
   const places = {} as LifePlaces;
   const sources: LifeNearSource[] = [];
   for (const key of ['bus', 'mart', 'hospital', 'park'] as const) {
     const r = raw[key];
     const s = LIFE_SOURCES[key];
-    const list = r ? pick[key](r.rows).filter(inBox) : null;
+    let list = r ? pick[key](r.rows).filter(inBox) : null;
+    const src: LifeNearSource = { key, title: s.title, dataset_id: s.dataset_id, url: s.url, license: r?.source.license ?? s.license, fetched_on: r?.fetched_on ?? null, rows: r ? r.total : null, used: list ? list.length : null };
+    for (const ek of ['bus_kr', 'hospital_kr'] as const) {
+      const es = LIFE_EXTRA_SOURCES[ek];
+      const er = extra?.raw[ek];
+      if (es.adds !== key || !er || !extra) continue;
+      const m = mergeOutside(list, EXTRA_PICK[ek](er.rows), extra.polys);
+      list = m.list;
+      (src.extra ??= []).push({ title: es.title, dataset_id: es.dataset_id, url: es.url, license: er.source.license ?? es.license, fetched_on: er.fetched_on, rows: er.total, used: m.added });
+    }
     places[key] = list;
-    sources.push({ key, title: s.title, dataset_id: s.dataset_id, url: s.url, license: r?.source.license ?? s.license, fetched_on: r?.fetched_on ?? null, rows: r ? r.total : null, used: list ? list.length : null });
+    sources.push(src);
   }
   const complexes: LifeNearFile['complexes'] = {};
   for (const id of ids) {
@@ -81,7 +103,19 @@ async function main(): Promise<void> {
   const points = readPointsWithFilled(ROOT);
   const apt = (JSON.parse(fs.readFileSync(gz('complexes.json'), 'utf8')) as { complexes: { complex_id: string }[] }).complexes.map((c) => c.complex_id);
   const off = (JSON.parse(fs.readFileSync(gz('officetels-complexes.json'), 'utf8')) as { complexes: { officetel_id: string }[] }).complexes.map((c) => c.officetel_id);
-  const { file: out, places } = buildLifeNear(raw, points, [...apt, ...off]);
+  // DS5-5 B(D506) 서울 밖 시설 + 강남구 경계(2km 거르기)
+  const readExtra = (k: LifeExtraKey): LifeRawFile | null => {
+    const f = path.join(LIFE_RAW_DIR(ROOT), LIFE_EXTRA_SOURCES[k].file);
+    return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as LifeRawFile) : null;
+  };
+  const gu = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'map', 'base', 'gangnam.geojson'), 'utf8')) as {
+    features: { geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: unknown } }[];
+  };
+  const polys = gu.features.flatMap((f) =>
+    f.geometry.type === 'Polygon' ? [f.geometry.coordinates as [number, number][][]] : (f.geometry.coordinates as [number, number][][][]),
+  );
+  const { file: out, places } = buildLifeNear(raw, points, [...apt, ...off], { raw: { bus_kr: readExtra('bus_kr'), hospital_kr: readExtra('hospital_kr') }, polys });
+  for (const s of out.sources) for (const e of s.extra ?? []) console.log(`build:life-near: ${s.key} + ${e.title} ${e.used}곳(경계 2km 안·중복 뺌)`);
   if (places.hospital) {
     const pois = (JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'map', 'layers', 'pois_medical.geojson'), 'utf8')) as { features: { properties: { name: string; lat: number; lon: number } }[] }).features.map((f) => f.properties);
     const c = hospitalCheckMedian(places.hospital, pois);

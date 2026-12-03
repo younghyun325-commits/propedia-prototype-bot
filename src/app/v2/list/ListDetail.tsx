@@ -9,8 +9,6 @@
 import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
-import { plainList as L } from '../../../copy/plainList';
-import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
 import { plain } from '../../../copy/plain';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import type { ComplexFactsFile } from '../../../engine/facts/types';
@@ -18,51 +16,34 @@ import { complexFactsPath } from '../../../data/complexMaster';
 import { createJsonLoader, type JsonLoader } from '../../../data/loadJson';
 import type { z } from 'zod';
 import Button from '../../../ui/Button';
-import MoreRow from '../../../ui/MoreRow';
 import StatusBadge from '../../../ui/StatusBadge';
 import { SHEET_DRAG_PX } from '../../../ui/sheetRules';
-import { builtYears, hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
+import { builtYears, type LayerId, type LayerState } from './listV2Model';
 import { PRICE_COPY, priceView, tradeLines } from './priceView';
 import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
 import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './affordView';
-import { compareRows, permitRuleUnverified, summaryCounts, targetIds, type DetailTarget } from './detailModel';
-import { infoBoxes } from './infoBoxes';
-import { BoxFrame, FactLines } from './InfoBoxView';
-import { redevView } from './redevView';
-import RedevBox from './RedevBox';
+import { compareRows, summaryCounts, targetIds, type DetailTarget } from './detailModel';
+import Disclosure from './Disclosure';
+import { DETAIL_FIRST, type DetailSection } from './detailSections';
 import './listDetail.css';
+// 박스·펼침 줄 모양(가격 구역의 펼침 줄도 씀 — 아래쪽 덩어리를 받기 전에도 같은 모양)
+import './infoBox.css';
 
-/** D459 구역 목록·설명은 "구역 보기"를 누를 때만 받는 따로 묶음 */
-const ZoningBody = lazy(() => import('./ZoningBody'));
-/** DS5-2(D474) 가격 흐름 그래프·전세·월세·평수별 정보는 펼칠 때만 받는 따로 묶음 */
+// 구역 순서 배열은 detailSections.ts 한 곳(DS5-5 C — 늦게 받는 덩어리도 같이 읽음)
+export { DETAIL_SECTIONS, type DetailSection } from './detailSections';
+
+/** DS5-2(D474) 가격 흐름 그래프·전세·월세는 펼칠 때만 받는 따로 묶음 */
 const PriceFlowBody = lazy(() => import('./PriceFlowBody'));
 const RentBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.RentBody })));
-const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.AreaBody })));
 
 /**
- * DS5-2 상세 구역 순서 — 이 배열 하나로 관리(지시 "화면 배치 최종").
- * 가격(최근 실거래 → 1년 비교 → 가격 흐름 → 전세·월세 → 살 수 있나) → 내 조건과 비교 → 구역·규제 → 교육 → 생활(DS5-3) → 교통 → 단지 정보(평수별 정보) → 지도에 같이 보기 → 확인을 요청하면 → 기준일.
+ * DS5-5 C(D507) 아래쪽 구역(용도지역·개발 계획·교육·생활·교통·단지 정보·중개사무소·지도에 같이 보기·확인·내 AI)은 따로 받는 덩어리.
+ * 이 파일(상세)이 받아지는 순간 미리 받기를 시작한다 — 상세가 그려질 때쯤 이미 받아 있어 구역이 늦게 뜨지 않는다.
  */
-// DS5-4 B: 용도지역·규제 다음에 개발 계획(redev)
-export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'redev', 'edu', 'life', 'transit', 'info', 'layers', 'check'] as const;
-export type DetailSection = (typeof DETAIL_SECTIONS)[number];
-
-/** 펼치면 지연 묶음을 그리는 줄(가격 흐름·전세·월세·평수별 정보 공용) */
-function Disclosure({ label, testId, loading, children }: { label: string; testId: string; loading: string; children: () => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <>
-      <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid={testId}>
-        {open ? Z.close : label}
-        <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
-      </button>
-      <div id={id} data-more="body" hidden={!open}>
-        {open && <Suspense fallback={<p className="v2d-note" data-copy="meta">{loading}</p>}>{children()}</Suspense>}
-      </div>
-    </>
-  );
-}
+let lowerPromise: Promise<typeof import('./DetailLower')> | null = null;
+const lowerOnce = () => (lowerPromise ??= import('./DetailLower'));
+const DetailLower = lazy(lowerOnce);
+void lowerOnce();
 
 const hasRentFacts = (f: ComplexFactsFile | null) => !!f?.facts.some((x) => /^rent\.[^.]+\.(jeonse_median|recent)$/.test(x.id) && x.value !== null);
 
@@ -174,7 +155,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
         </>
       ) : (
         <p className="v2d-price v2d-price--none" data-copy="card-line" data-testid="v2d-price-none">
-          {pv.gap ?? PRICE_COPY.none} · {Z.unknown}
+          {pv.gap ?? PRICE_COPY.none} · {D.unknownMark}
         </p>
       )}
       {pv.estimate && (
@@ -195,7 +176,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
       {yc && (
         <p className="v2d-flow" data-copy="card-line" data-testid="v2d-flow" data-kind={yc.kind}>
           {yearLine(yc)}
-          {yc.kind === 'unknown' && ` · ${Z.unknown}`}
+          {yc.kind === 'unknown' && ` · ${D.unknownMark}`}
         </p>
       )}
       {flow.asOf && flow.byBand.size > 0 && (
@@ -212,43 +193,6 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
       )}
       <AffordBox fields={fields} priceMan={pv.trade?.p ?? null} />
     </section>
-  );
-}
-
-function ZoningBox({ pnu, desktop }: { pnu: string | null; desktop: boolean }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <BoxFrame title={Z.box.zoning} source={sourceLine('zoning', null)} desktop={desktop} straight={false} testId="v2d-zoning">
-      <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid="v2d-zoning-open">
-        {open ? Z.close : Z.zoning.open}
-        <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
-      </button>
-      <div id={id} hidden={!open}>
-        {open && (
-          <Suspense fallback={<p className="v2d-note" data-copy="meta">{Z.zoning.loading}</p>}>
-            <ZoningBody pnu={pnu} />
-          </Suspense>
-        )}
-      </div>
-    </BoxFrame>
-  );
-}
-
-function LayerBox({ layers, onLayer, desktop }: { layers: LayerState; onLayer: (id: LayerId) => void; desktop: boolean }) {
-  return (
-    <BoxFrame title={Z.box.layers} source={null} desktop={desktop} straight={false} testId="v2d-layers">
-      <ul className="v2d-toggles">
-        {LIST_LAYERS.map((l) => (
-          <li key={l.id}>
-            <button type="button" className="v2d-toggle" aria-pressed={layers[l.id]} data-on={layers[l.id] ? '1' : undefined} onClick={() => onLayer(l.id)} data-testid={`v2d-layer-${l.id}`}>
-              <span aria-hidden="true">{l.icon}</span>
-              {L.layers[l.id]}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </BoxFrame>
   );
 }
 
@@ -269,34 +213,11 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   const years = builtYears(row, today);
   const commuteCond = target.kind === 'item' ? target.item.conds.find((c) => c.id === 'commute') : undefined;
   const commuteMin = commuteCond && typeof commuteCond.value === 'number' ? commuteCond.value : null;
-  const boxes = infoBoxes({
-    facts,
-    built: years !== null && row?.approved_year ? { year: row.approved_year, age: years } : null,
-    households: row?.households ?? null,
-    commuteMin,
-  });
-  const permit = hasPermit(row);
-  const regExcluded = target.kind === 'excluded' && target.item.reasons.some((r) => r.code === 'REG');
+  const built = years !== null && row?.approved_year ? { year: row.approved_year, age: years } : null;
   const addBlocked = !checked && cartFull;
 
-  const box = (key: string) => {
-    const b = boxes.find((x) => x.key === key);
-    if (!b) return null;
-    return (
-      <BoxFrame title={b.title} source={b.source} desktop={desktop} straight={b.straight} testId={`v2d-box-${b.key}`}>
-        <FactLines lines={b.lines} extra={b.more} />
-        {key === 'info' && facts && (
-          <div className="v2d-group" data-testid="v2d-area">
-            <Disclosure label={D.areaOpen} testId="v2d-area-open" loading={D.moreLoading}>
-              {() => <AreaBody facts={facts} type={ids.type === 'officetel' ? 'officetel' : 'apt'} prefer={target.kind === 'item' ? target.item.fitAreas : []} />}
-            </Disclosure>
-          </div>
-        )}
-      </BoxFrame>
-    );
-  };
-  /** 구역 그리기(순서는 DETAIL_SECTIONS 한 곳) */
-  const sec: Record<DetailSection, () => ReactNode> = {
+  /** 앞쪽 구역 그리기(순서는 detailSections.ts 한 곳 — 나머지는 DetailLower) */
+  const sec: Partial<Record<DetailSection, () => ReactNode>> = {
     price: () => <PriceSection target={target} facts={facts} fields={fields} />,
     cmp: () =>
       rows.length > 0 && (
@@ -323,39 +244,6 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           </ul>
         </section>
       ),
-    zoning: () => (
-      <>
-        {(permit || regExcluded) && (
-          <section className="v2d-sec v2d-more">
-            <div className="v2d-permit" data-testid="v2d-permit">
-              <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
-              {permitRuleUnverified(target) && (
-                <span className="v2d-permit__badge" data-testid="v2d-unverified">
-                  <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>
-                </span>
-              )}
-            </div>
-          </section>
-        )}
-        <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
-      </>
-    ),
-    redev: () => {
-      const v = redevView(facts);
-      return v && <RedevBox view={v} desktop={desktop} />;
-    },
-    edu: () => box('edu'),
-    life: () => box('life'),
-    transit: () => box('transit'),
-    info: () => box('info'),
-    layers: () => layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />,
-    check: () => (
-      <section className="v2d-sec v2d-more">
-        <div data-testid="v2d-check">
-          <MoreRow status="ok" title={D.checkTitle} bullets={D.checkBullets} />
-        </div>
-      </section>
-    ),
   };
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
@@ -399,9 +287,24 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           </p>
         </header>
 
-        {DETAIL_SECTIONS.map((s) => (
-          <Fragment key={s}>{sec[s]()}</Fragment>
+        {DETAIL_FIRST.map((s) => (
+          <Fragment key={s}>{sec[s]?.()}</Fragment>
         ))}
+        {/* DS5-5 C(D507) 아래쪽 구역 — 미리 받아 둔 덩어리(받는 동안은 높이만 잡은 빈 자리) */}
+        <Suspense fallback={<div className="v2d-lower-wait" aria-busy="true" data-testid="v2d-lower-wait" />}>
+          <DetailLower
+            target={target}
+            facts={facts}
+            desktop={desktop}
+            built={built}
+            commuteMin={commuteMin}
+            name={ids.name}
+            cxId={ids.cx_id}
+            officetel={ids.type === 'officetel'}
+            layers={layers}
+            onLayer={onLayer}
+          />
+        </Suspense>
 
         <footer className="v2d-foot">
           <p data-copy="card-line">{D.asOf(dot(today))}</p>

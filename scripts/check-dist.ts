@@ -434,6 +434,25 @@ export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; 
 
 /** A06-2 `/list` 카드 설명 엔진 지연 묶음(src/app/listup/explainRun) 상한(gzip KB) — 카드가 그려진 뒤 받는다. `/list` 정적 묶음(자기 몫·전체)과 따로 잰다 */
 export const LIST_EXPLAIN_BUDGET_KB = 15;
+/** DS5-5 D(D509) 새 화면만의 묶음 = 우리 코드 모듈이 모두 새 화면 폴더·새 문구·새 부품인 묶음(src/app/v2 모듈이 하나 이상) */
+const V2_ONLY_MODULE = /^src\/(app\/v2\/|copy\/plain[^/]*\.ts$|ui\/)/;
+export const PRO_LINK_RE = /["'`]\/pro(?:[/"'`#?])/;
+export function proLinkHits(dist: string, chunks: readonly { file: string; modules: string[] }[]): { checked: number; hits: string[] } {
+  const hits: string[] = [];
+  let checked = 0;
+  for (const c of chunks) {
+    const own = c.modules.map((m) => m.replace(/\\/g, '/')).filter((m) => m.startsWith('src/'));
+    if (!own.some((m) => m.startsWith('src/app/v2/')) || !own.every((m) => V2_ONLY_MODULE.test(m))) continue;
+    const abs = path.join(dist, c.file);
+    if (!fs.existsSync(abs)) continue;
+    checked++;
+    if (PRO_LINK_RE.test(fs.readFileSync(abs, 'utf8'))) hits.push(c.file);
+  }
+  return { checked, hits };
+}
+
+/** DS5-5 C(D507) 새 상세 아래쪽 구역 덩어리 상한(KB) — 첫 측정 9.4KB + 15%(올림) */
+export const DETAIL_LOWER_KB = 11;
 
 /**
  * A07-0 A-4(D310 결정): 화면마다 세 값 — 자기 몫 · 전체(늦게 불러오는 묶음 제외) · **늦게 불러오는 것까지 합친 크기**.
@@ -589,9 +608,14 @@ export const V2_EXTRA_BUDGETS = [
   // `/list` 새 화면 전체(MapLibre 지연 묶음 제외 — ListMap은 정적 import가 아님) — 기존 `/list` 상한 60KB 그대로
   { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 60, ownOnly: true },
   // 상세 + 담기 시트(열 때만 받음)
-  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 15, ownOnly: false },
-  // DS5-2(D474) 상세에서 펼칠 때 받는 가격 흐름 그래프·전세·월세·평수별 정보(상세가 이미 받은 것 제외)
-  { name: "'/list' 상세 펼침 묶음(가격 흐름 그래프·전세·월세·평수)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/PriceFlowBody.tsx', 'src/app/v2/list/DetailMoreBody.tsx'], kb: 12, ownOnly: false },
+  // DS5-5 C(D507): 머리·가격·비교·고정 바만 남기고 아래쪽 구역을 따로 덩어리로 — 13.9 → 9.3KB, 상한 15 → 11(내림)
+  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 11, ownOnly: false },
+  // DS5-5 C(D507) 상세 아래쪽 구역(상세가 열리는 순간 미리 받음) — 첫 측정 + 여유
+  { name: "'/list' 상세 아래쪽 구역 덩어리(미리 받음)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/DetailLower.tsx'], kb: DETAIL_LOWER_KB, ownOnly: false },
+  // DS5-5 A(D503) 근처 중개사무소 펼친 내용(펼칠 때만) — 첫 측정 3.3KB + 15%(올림)
+  { name: "'/list' 상세 근처 중개사무소 펼침 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/BrokersBody.tsx'], kb: 4, ownOnly: false },
+  // DS5-2(D474) 상세에서 펼칠 때 받는 가격 흐름 그래프·전세·월세·평수별 정보(상세·아래쪽 구역이 이미 받은 것 제외)
+  { name: "'/list' 상세 펼침 묶음(가격 흐름 그래프·전세·월세·평수)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/DetailLower.tsx'], lazy: ['src/app/v2/list/PriceFlowBody.tsx', 'src/app/v2/list/DetailMoreBody.tsx'], kb: 12, ownOnly: false },
   // `/watch` 화면만의 몫(리스트와 같이 쓰는 엔진·자료 묶음 제외)
   { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 8, ownOnly: false },
   // DS7(D438) 기준 = 새 셸 묶음(V2Pages — 새 화면이면 늘 받음) + 그 앞에 지나오는 화면. 첫 측정 9.9 · 19.0 · 4.9 · 10.7 · 3.6KB
@@ -791,6 +815,13 @@ function main() {
     console.log(`'/profile' 화면 묶음 gzip 전체 ${(prof / 1000).toFixed(1)}KB(첫 화면 제외) / 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB`);
     if (prof / 1000 > PROFILE_SCREEN_TOTAL_BUDGET_KB) {
       console.error(`실패: \`/profile\` 화면 묶음 전체 gzip ${(prof / 1000).toFixed(1)}KB가 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    // DS5-5 D(D509): 새 화면 묶음에 `/pro`로 가는 링크 글자가 없어야 한다(`/pro`는 주소로 직접 올 때만 — 지우기는 DS8)
+    const pro = proLinkHits(dist, chunks);
+    console.log(`새 화면 묶음 ${pro.checked}개에 '/pro' 링크 글자 ${pro.hits.length}개`);
+    if (pro.hits.length > 0) {
+      console.error(`실패: 새 화면 묶음에 '/pro' 링크가 있어요: ${pro.hits.join(', ')}`);
       process.exit(1);
     }
   } else {
