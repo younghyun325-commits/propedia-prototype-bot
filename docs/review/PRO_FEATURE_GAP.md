@@ -16,11 +16,11 @@
 
 | # | 기능 | 파일·컴포넌트 | 새 화면 상태 | 가치 | 크기 | 규칙 위험 | 데이터 | 위치 제안 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 단지 핀(가격 글·신호등 색) | features/map/map/fitPins.ts, lib/fitStore.ts | 있음 — 리스트(ListMap `pins`, 가격 글·맞음 수) | 상 · 지도에서 어디가 맞는지 바로 봄 | – | – | 됨 | 지도 위 |
+| 1 | 단지 핀(가격 글·신호등 색) | features/map/map/fitPins.ts, lib/fitStore.ts | **DS5-1에서 옮김**(최근 실거래가 핀 "12.3억"·맞는 단지 묶지 않음) — 전: 있음 — 리스트(ListMap `pins`, 가격 글·맞음 수) | 상 · 지도에서 어디가 맞는지 바로 봄 | – | – | 됨 | 지도 위 |
 | 2 | 5색 신호등(초록·파랑·노랑·빨강·회색) 판정 색 | engine/fit.ts, lib/fitView.ts, config/colors.ts | 일부 — v2는 "모두 맞아요/n개 맞아요/확인 불가" 배지, 파랑(대출 더하면) 없음 | 상 · 가격이 맞는지 한눈에 | 중간 | `확인 전`(파랑 = 대출 규칙 확인 전) | 됨 | 지도 위(핀 색) |
 | 3 | 멀리 보기 유리 묶음(초록·파랑·노랑 칸) | map/fitPills.ts, map/pillImage.ts | 일부 — v2 묶음은 숫자 하나 그림(`clu|n`) | 중 · 줌아웃 때 많고 적음 | 작음 | – | 됨 | 지도 위 |
 | 4 | 줌 15 미만 빨강·회색 숨김 + 고른 단지 예외 | fitPins.ts `splitFarPins` | 없음 — v2는 안 맞는 단지를 목록에서 따로 보임 | 하 · v2 목록 방식이 이미 같은 일 | 작음 | – | 됨 | 빼기 |
-| 5 | 2D 단지 영역(무늬 채우기·굵은 선·기호 배지) | features/map/areas/*, config/fitPatterns.ts | 없음 | 중 · 단지가 어디까지인지 보임 | 중간 | – | 됨(필지·건물 윤곽) | 지도 위(줌 15↑) |
+| 5 | 2D 단지 영역(무늬 채우기·굵은 선·기호 배지) | features/map/areas/*, config/fitPatterns.ts | **DS5-1에서 옮김**(맞는 단지 경계 — 같은 영역 파일·원천 고르기, 옅은 채움·빗금·선) | 중 · 단지가 어디까지인지 보임 | 중간 | – | 됨(필지·건물 윤곽) | 지도 위(줌 15↑) |
 | 6 | 동 배지(동별 맞는 단지 수) | map/dongBadges.ts, map/DongBadge.tsx | 없음 | 중 · 강남구 전체에서 어느 동이 많은지 | 작음 | – | 됨 | 지도 위(줌 14↓) |
 | 7 | 고른 동 강조 덮개·동 경계선 | map/focus.ts | 없음 | 하 · v2는 동 범위 개념이 없음 | 중간 | – | 됨 | 빼기 |
 | 8 | 지도 따라가기(동 자동 전환) | state/dongFollow.ts | 없음 | 하 · 동 범위가 없으면 필요 없음 | 작음 | – | 됨 | 빼기 |
@@ -34,8 +34,8 @@
 | 16 | 준공 연차 배지("30년+") | fitPins 나이 배지 | 일부 — 카드·상세 "지은 지 n년" | 중 · 상세로 충분 | – | `확인 전` | 됨 | 상세 구역 |
 | 17 | 관심 단지 ★ 지도 표시 | map/interestPins.ts | 없음 — 찜(하트)은 상세·찜 화면만 | 중 · 내가 찜한 곳 위치 | 작음 | – | 됨 | 지도 위 |
 | 18 | 중개사무소 회색 점 | appLayer.brokerDots, InterestFlow | 없음 | 하 · 확인 요청이 대신 연락 | 작음 | – | 됨 | 빼기 |
-| 19 | 생활 인프라: 학교(초·중·고) | infra/layers.ts, panel/InfraRows.tsx | 없음 | 상 · 아이 있는 가족 핵심 | 중간 | `금지어`(걸어서) 주의 | 됨 | 지도 위(레이어) |
-| 20 | 생활 인프라: 지하철역 점 | infra/layers.ts | 없음(역 반경 원은 D445로 뺌) | 중 · 역 위치 감 | 작음 | – | 됨 | 지도 위(레이어) |
+| 19 | 생활 인프라: 학교(초·중·고) | infra/layers.ts, panel/InfraRows.tsx | **DS5-1에서 옮김**(지도 학교 점 — 같은 schools.geojson) | 상 · 아이 있는 가족 핵심 | 중간 | `금지어`(걸어서) 주의 | 됨 | 지도 위(레이어) |
+| 20 | 생활 인프라: 지하철역 점 | infra/layers.ts | **DS5-1에서 옮김**(점만 — 원 없음, D458) | 중 · 역 위치 감 | 작음 | – | 됨 | 지도 위(레이어) |
 | 21 | 버스정류장 | infra/layers.ts | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ / 빼기 |
 | 22 | 편의시설(슈퍼·편의점·병원·약국·카페·학원) | infra/useInfra.ts, config/infraColors.ts | 없음 | 하 · 강남구는 대개 있음 | 중간 | – | 됨 | 빼기 후보 |
 | 23 | 버스 노선 선(직선 이음) | infra/routeLine.ts, infra/RouteChip.tsx | 없음 | 하 · 실제 도로와 다름 | 중간 | – | 됨(스냅샷) | 빼기 |
@@ -57,7 +57,7 @@
 
 | # | 기능 | 파일·컴포넌트 | 새 화면 상태 | 가치 | 크기 | 규칙 위험 | 데이터 | 위치 제안 |
 |---|---|---|---|---|---|---|---|---|
-| 37 | 레이어 탭(켜고 끄기, 투명도) | panel/LayersTab.tsx, LayerSwatch.tsx | 일부 — "지도에 보기" 2개(단지·규제, ListV2 `LayerList`) | 상 · 학교·개발 계획을 보고 싶음 | 중간 | – | 됨 | 지도 위(레이어 시트) |
+| 37 | 레이어 탭(켜고 끄기, 투명도) | panel/LayersTab.tsx, LayerSwatch.tsx | **DS5-1에서 옮김**(5개 — 지도 버튼·상세 "지도에 같이 보기" 같은 상태, 기본값 표 D458, 투명도는 없음) — 전: 일부 — "지도에 보기" 2개(단지·규제, ListV2 `LayerList`) | 상 · 학교·개발 계획을 보고 싶음 | 중간 | – | 됨 | 지도 위(레이어 시트) |
 | 38 | 단지 고르면 관련 레이어 자동 켜기 | state/useAutoLayers.ts, config/autoLayers.ts | 없음 | 하 · 처음엔 헷갈림 | 중간 | – | 됨 | 빼기 |
 | 39 | 신호등 범례 + 색 필터(5줄, 접기) | panel/FitLegend.tsx, fitLegendModel.ts | 일부 — 규제 범례 한 줄(v2l-legend), 색 필터 없음 | 중 · 색 뜻 설명 | 작음 | – | 됨 | 지도 위(범례 칩) |
 | 40 | "판정 기준" 창 | FitLegend 안 | 없음 | 중 · 왜 맞다/안 맞다인지 | 작음 | – | 됨 | 자세히 ⌄ |
@@ -74,7 +74,7 @@
 
 | # | 기능 | 파일·컴포넌트 | 새 화면 상태 | 가치 | 크기 | 규칙 위험 | 데이터 | 위치 제안 |
 |---|---|---|---|---|---|---|---|---|
-| 49 | '동별' 탭(구 전체 StatTile·14개 동 줄) | panel/DongTab.tsx, domain/dongCounts.ts | 없음 | 중 · 동 이름으로 좁히고 싶은 사람 | 중간 | – | 됨 | 목록 패널(동 칩 거르기) |
+| 49 | '동별' 탭(구 전체 StatTile·14개 동 줄) | panel/DongTab.tsx, domain/dongCounts.ts | **DS5-1에서 옮김**(목록 "단지별 · 동별" 단추, 동 머리 맞는/전체·접기·지도 이동) | 중 · 동 이름으로 좁히고 싶은 사람 | 중간 | – | 됨 | 목록 패널(동 칩 거르기) |
 | 50 | 동 상세(색별 묶음·위치 없는 단지) | DongTab 동 범위 | 없음 | 하 | 중간 | – | 됨 | 빼기 |
 | 51 | 조건 맞춤순(맞음 a/b · n%) | panel/CoverageView.tsx, engine/fitCoverage.ts | 있음 — 리스트 "맞는 순" 정렬, "여기까지 모두 맞아요" 구분선 | 상 · 맞는 곳부터 | – | `금지어`(순위 말 없이 — 지킴) | 됨 | 목록 패널 |
 | 52 | 가격 묶음(가격이 맞아요·확인 필요·안 맞아요) | engine/fitCoverage `groupByPrice` | 일부 — 맞음/일부 맞음 + 안 맞는 단지 보기 | 중 | 작음 | – | 됨 | 목록 패널 |
@@ -96,7 +96,7 @@
 | 63 | 설정(톱니) | DashTopBar.tsx, pages/settings/SettingsPage.tsx | 없음 | 중(설정 안 기능에 따라) | – | – | – | 아래 8절 |
 | 64 | 글자 크기(보통·크게·아주 크게) | components/FontScaleControl.tsx, store/uiPrefs.ts | 없음 | 중 · 나이 든 사용자 | 작음 | – | – | /me 설정 |
 | 65 | 쉬운 설명 항상 보기 + 용어 `<Term>` ? 버튼 | components/Term.tsx, TermInlineToggle.tsx | 일부 — v2는 열린 더보기(MoreRow) 안 개조식 | 중 | 중간 | – | 됨(사전 58개) | 자세히 ⌄ |
-| 66 | Ctrl K 지역·단지 검색 | components/ComplexSearchDialog.tsx, SearchHotkey.tsx, features/map/search/search.ts | 없음 | 상 · 이름 아는 단지 바로 찾기 | 중간 | – | 됨 | 지도 위(검색 칸) |
+| 66 | Ctrl K 지역·단지 검색 | components/ComplexSearchDialog.tsx, SearchHotkey.tsx, features/map/search/search.ts | **DS5-1에서 옮김**(목록 맨 위 단지 이름 찾기 — 이름·별칭, 초성 없음 D451, Ctrl K 없음) | 상 · 이름 아는 단지 바로 찾기 | 중간 | – | 됨 | 지도 위(검색 칸) |
 | 67 | 자료 기준일 버튼 | DashTopBar.tsx(DataDates) | 일부 — 상세 바닥 "자료 기준일" | 하 | – | – | 됨 | 상세 구역 |
 | 68 | 옛 주소 안내 한 줄·canonical | components/LegacyHostNotice.tsx, lib/hostMeta.ts | 없음(v2 셸 밖) | 하 | – | – | – | 빼기(배포 정리 뒤) |
 | 69 | `/pro` 띠 "기존 투자 지도예요" | components/ProBanner.tsx | 해당 없음 | – | – | – | – | 빼기(`/pro` 지울 때) |
@@ -132,19 +132,19 @@
 | 89 | 평면도 버튼 | AreaInfoBody, complex-floorplans.json | 없음 | 중 · 집 구조 | 작음 | 권리(링크만) | 자료 없음(기록 0건) | 자세히 ⌄ |
 | 90 | 공시지가 추이(원/㎡ 선 그래프) | components/landPrice/LandPriceSection.tsx | 없음 | 하 · 초보에게 땅값은 멀다 | 작음 | MCP 숫자 금지 | 됨 | 빼기 후보 |
 | 91 | 공시가격(평형대 중앙값) | src/app/complex/sections/PriceSection.tsx | 없음 — ListDetail 주석 "새 가격 값 없음 — H-67" | 중 · 세금 감 | 작음 | `H-67`(5호 미만 숨김·MCP 금지) | 됨(701곳) | 자세히 ⌄ |
-| 92 | 가까운 역(첫 역·둘째 역·걷는 분) | components/transit/TransitSection.tsx | 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
+| 92 | 가까운 역(첫 역·둘째 역·걷는 분) | components/transit/TransitSection.tsx | **DS5-1에서 옮김**(교통 박스 "지하철 ○○역 n m (n호선)" — 둘째 역·걷는 분은 아직) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
 | 93 | 2km 안 역 n곳·노선 | A07 InfoSections, stations-near.json | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
-| 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | 없음 | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
+| 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | **DS5-1에서 일부 옮김**(상세 가격 — 평수별 최근 거래·최근 3건, 그래프는 아직) | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
 | 95 | 추정 시세 범위(하한·중심·상한, 등급) | pages/analyze/ComplexPricePanel.tsx, engine/estimate.ts | 일부 — 카드·상세 "매매 a~b"(plainList `priceRange`) | 상 | 작음 | **이름 정확성**: 추정 범위인데 '매매'로 보여 실거래가로 읽힐 수 있음 | 됨 | 상세 구역 |
 | 96 | 예산 띠·살 수 있나(내 돈 + 대출) | src/app/complex/sections/AffordSection.tsx, lib/complexAfford.ts | 일부 — 비교 줄 "예산 맞아요/아니에요" | 상 | 중간 | `돈`·`확인 전`(대출 규칙) | 됨 | 상세 구역 |
 | 97 | 전월세(전세·월세 중앙값·범위) | rent-compare.json, ComplexPricePanel | 없음 | 중 · 들어가 살거나 세 놓을 때 | 작음 | – | 됨 | 자세히 ⌄ |
-| 98 | 건물 나이 카드(사용승인일·동별 높이) | components/age/AgeCard.tsx | 일부 — "지은 지 n년" | 중 | – | `확인 전`(연한) | 됨 | 상세 구역 |
+| 98 | 건물 나이 카드(사용승인일·동별 높이) | components/age/AgeCard.tsx | **DS5-1에서 옮김**(단지 정보 박스 "2018년에 지었어요 · 8년 됐어요" D456, 동별 높이는 아직) | 중 | – | `확인 전`(연한) | 됨 | 상세 구역 |
 | 99 | 주변 미래 사업(1km) | future/FutureCard.tsx, nearbyFutureProjects | 없음 | 중 | 작음 | 단정 문구 | 됨 | 자세히 ⌄(86과 묶음) |
 | 100 | 주변 사업 조감도(출처 카드) | components/media/SourceCard.tsx | 없음 | 하 | 작음 | 권리(링크만) | 됨(은마·도곡) | 자세히 ⌄ |
-| 101 | 교육(배정 초교·중학교·학원 수·도서관) | config/education.ts, components/AcademyBreakdown.tsx, A07 InfoSections | 일부 — "꼭 원한 조건" 판정 줄만 | 상 · 아이 가족 | 작음(A07 재사용) | `금지어`(걸어서 — /pro 괄호 말) | 됨 | 상세 구역 |
+| 101 | 교육(배정 초교·중학교·학원 수·도서관) | config/education.ts, components/AcademyBreakdown.tsx, A07 InfoSections | **DS5-1에서 옮김**(교육 박스 — 초·중·학원 500m·1km·도서관) | 상 · 아이 가족 | 작음(A07 재사용) | `금지어`(걸어서 — /pro 괄호 말) | 됨 | 상세 구역 |
 | 102 | 학원 구성(독서실·직업기술 제외 스위치) | components/AcademyBreakdown.tsx | 없음 | 하 | 작음 | – | 됨 | 빼기 |
 | 103 | 관리비 | A07 InfoSections, kapt-fees | 없음 | 중 | 작음 | – | 자료 없음(키 코드 30) | 자리만 |
-| 104 | 통근(자주 가는 곳까지) | engine/facts/commute.ts | 일부 — 상세 "자주 가는 곳까지"/확인 불가 | 상 | – | 오디세이 약관(저장 금지, H-66) | 자료 없음(모두 unknown) | 상세 구역 |
+| 104 | 통근(자주 가는 곳까지) | engine/facts/commute.ts | **DS5-1에서 옮김**(교통 박스 "자주 가는 곳까지 약 n분", 계산값 있을 때만) — 전: 일부 — 상세 "자주 가는 곳까지"/확인 불가 | 상 | – | 오디세이 약관(저장 금지, H-66) | 자료 없음(모두 unknown) | 상세 구역 |
 | 105 | 고시 타임라인(단계 세로 줄) | A07 InfoSections, domain/projectStages.ts | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
 | 106 | 위치 미니 지도·로드뷰 링크 | A07 LocationSection·MiniMap.tsx·roadview.ts | 없음(v2는 지도 자체가 옆에 있음) | 중 · 로드뷰로 길 모습 | 작음 | – | 됨 | 상세 구역(로드뷰 링크만) |
 | 107 | 내 AI에게 물어보기(복사 글) | domain/askAi.ts | 없음 | 중 · AI로 더 묻기 | 작음 | `돈`(돈 값 넣지 않음 — 함수가 지킴) | 됨 | 상세 구역(버튼) |
@@ -165,7 +165,7 @@
 | 117 | 근거 창 + 원문 쪽 이미지 | lib/pageImage.ts, ui/openDocEvidence | 없음 | 하 | 중간 | – | 됨(22쪽) | 빼기 후보 |
 | 118 | 쉽게 말하면(고시 1~4줄) | ui/GosiPlainBox.tsx, gosi-plain.json | 없음 | 중 · 어려운 고시를 쉬운 말로 | 작음 | 검토됨(H-52) | 됨(10건) | 자세히 ⌄ |
 | 119 | 규제 인스펙터(regulationText·나에게 무슨 뜻) | inspector/RegulationInfoView.tsx, lib/regulationText.ts | 일부 — 상세 "구청 허가" 더보기 | 상 | 작음 | `확인 전` 배지 | 됨 | 상세 구역 |
-| 120 | 필지 패널(지번·용도지역·공시지가·허가 판정) | inspector/ParcelView.tsx, lib/landPermit.ts | 없음 | 하 | 큼 | – | 됨 | 빼기 후보 |
+| 120 | 필지 패널(지번·용도지역·공시지가·허가 판정) | inspector/ParcelView.tsx, lib/landPermit.ts | **DS5-1에서 일부 옮김**(상세 "이 땅에 걸린 구역" — 같은 /api/parcel-at, 매수자 영향 허용 목록 D455·D459, 공시지가는 비공개 그대로) | 하 | 큼 | – | 됨 | 빼기 후보 |
 | 121 | 시설 카드(학교·역·정류장 POI) | inspector/PoiView.tsx | 없음 | 하 | 작음 | – | 됨 | 19·20과 함께 |
 | 122 | 건물 카드(3D 높이·근거) | three/popup.ts | 없음 | 하 | 작음 | `확인 전`(층고) | 됨 | 9와 함께 |
 

@@ -91,7 +91,7 @@ describe('정보 박스', () => {
     expect(b[1]!.lines.map((l) => `${l.label} ${l.value}`)).toEqual(['지하철 신논현역 420m (9호선)', '자주 가는 곳까지 약 35분']);
     expect(b[2]!.lines.map((l) => l.value)).toEqual(['2018년에 지었어요 · 8년 됐어요', '1,240세대', '세대당 1.3대']);
     expect(b.map((x) => x.straight)).toEqual([true, true, false]);
-    expect(b[0]!.source).toBe('학교 위치·통학구역 공개 자료 · 2026년 10월 기준');
+    expect(b[0]!.source).toBe('학교 위치 공개 자료 · 2026년 10월 기준');
     expect(b.every((x) => x.lines.length <= INFO_BOX_MAX_LINES)).toBe(true);
   });
   it('값 없는 줄은 확인 불가, 박스 전체가 없으면 숨김, "있을 때만" 줄은 없음', () => {

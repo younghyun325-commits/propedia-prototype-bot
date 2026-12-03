@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -14,6 +14,8 @@ export interface Ds3Scene {
   cart?: readonly string[];
   /** DS6: 찜한 단지(단지 url_id) */
   favorites?: readonly string[];
+  /** DS5-1: /api/parcel-at을 검사용 성공 응답으로(영현 님 예시 구역 13개 — 브이월드에 닿지 않음) */
+  parcel?: 'ok';
   ready: string;
   actions?: string;
   expect?: string;
@@ -51,6 +53,15 @@ const openDetailOf = (cardSel: string) =>
 const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
 /** DS7 누름 칸 44px 검사 대상(요청·결제·내 결과·요청 상세·보고서) */
 const DS7_TOUCH = '.v2r button, .v2r a, .v2r input[type="text"], .v2r summary, .v2r .v2r-check';
+/** DS5-1 누름 칸 44px 검사 대상(정렬·묶음·검색·동 머리·덜 맞는 구역·상세 박스·구역·토글) */
+const DS51_TOUCH =
+  '.v2l-tools button, .v2l-tools select, .v2l-search input, [data-testid="v2l-search-row"], .v2l-dong button, [data-testid="v2l-less-toggle"], .v2d button, .v2d a';
+/**
+ * DS5-1 지도 줌 장면: 화면 검사 빌드의 지도(__propediaListMap)를 맞는 단지 하나 위로 옮겨 그 줌으로 → 다 그린 뒤
+ * 줌 13 미만 = 맞는 단지 점(good-dot), 13 이상 = 가격 핀(good-pins)이 보이고 단지 경계 레이어가 있으면 body에 표시.
+ */
+const zoomTo = (z: number) =>
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('good') && m.getSource('good').serialize().data; const f = d && d.features && d.features[0]; const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 13 ? 'good-dot' : 'good-pins'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
 
@@ -153,9 +164,11 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     widths: [360, 1280],
     touch: DS6_TOUCH,
     scenes: [
-      { name: 'ds4-empty-match', path: '/list?type=apt', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-noall"] [data-testid="v2l-blocker"]' },
+      // DS5-1 C(D450): "꼭 다 맞는 곳은 아직 없어요"는 맞는 단지(절반 이상)가 0곳일 때만 — N1c 아파트 탭은 이제 맞는 단지 구역이 보임
+      { name: 'ds4-empty-match', path: '/list?type=apt', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-good"], [data-testid="v2l-noall"] [data-testid="v2l-blocker"]' },
       // 모두 맞음(N2c 오피스텔 탭에 여러 곳) · 일부 맞음(가격은 앎) · 가격 모름 — 목록에서 골라 "자세히 보기"
-      { name: 'ds6-detail-ok', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-match"][data-tone="all"])'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-summary"]' },
+      // DS5-1 C: 맞는 단지 구역의 첫 카드(판정한 조건의 절반 이상 맞음)
+      { name: 'ds6-detail-ok', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-summary"]' },
       {
         name: 'ds6-detail-some',
         path: '/list?type=apt',
@@ -214,6 +227,50 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'report', path: '/report/rv-req-done', preset: null, review: {}, ready: '[data-testid="v2rep-page"][data-ready="report"]', expect: '[data-testid="v2rep-item"]' },
       { name: 'request-others', path: '/me/requests/someone-elses-id', preset: null, review: {}, ready: '[data-testid="v2q-page"][data-state="missing"]', expect: '[data-testid="v2q-line"]' },
       { name: 'complex-redirect', path: '/complex/kapt-A13583507', preset: 'N2c', ready: '[data-testid="v2-detail"], [data-testid="v2-detail-missing"]', expectPath: '/list', noCopy: true },
+    ],
+  },
+  // DS5-1 목록(단지별·동별·정렬·덜 맞는 구역) · 검색 · 지도 줌 11·13·16 · 상세(가격 있음·없음 · 정보 박스 · 구역 더보기 · 레이어 토글)
+  'ds5-1': {
+    report: 'DS5_1.md',
+    title: '목록 가격·비율·동별·검색 · 멀리 본 지도 · 상세 정보 박스·구역(DS5-1)',
+    dir: 'ds5-1',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: 'list-cx', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"] [data-testid="v2-match"], [data-testid="v2l-noall"]' },
+      { name: 'list-dong', path: '/list?type=apt&group=dong', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-dong"] [data-testid="v2l-dong-map"]' },
+      { name: 'list-sort-price', path: '/list?type=apt&sort=price_asc', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-sort"]', noShot: true },
+      { name: 'list-less-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-less-toggle"]'), expect: '[data-testid="v2l-less"] [data-testid="v2l-card"]' },
+      { name: 'search', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: setTextJs('[data-testid="v2l-search-input"]', '래미안'), expect: '[data-testid="v2l-search-row"]' },
+      { name: 'search-outside', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: setTextJs('[data-testid="v2l-search-input"]', '은마'), expect: '[data-testid="v2l-search-row"]' },
+      ...([11, 13, 16] as const).map((z) => ({ name: `map-z${z}`, path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: zoomTo(z), expect: `body[data-ds51-z="${z}"]` })),
+      {
+        name: 'detail-price',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-main"])'),
+        expect: '[data-testid="v2-detail"]:has([data-testid="v2d-price-main"]):has([data-testid="v2d-box-info"])',
+      },
+      { name: 'detail-noprice', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-none"])'), expect: '[data-testid="v2d-price-none"]' },
+      {
+        name: 'detail-zoning',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        parcel: 'ok',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-main"])'), clickJs('[data-testid="v2d-zoning-open"]'), clickJs('[data-testid="v2d-zone"] .v2d-zone__more')].join('\n;;\n'),
+        // 영현 님 예시 13개 → 정확히 5줄, 첫 줄 더보기 열림
+        expect: '[data-testid="v2d-zones"]:has(> li:nth-child(5):last-child):has([data-more="body"]:not([hidden]))',
+      },
+      {
+        name: 'detail-layers',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-main"])'), clickJs('[data-testid="v2d-layer-school"]')].join('\n;;\n'),
+        expect: '[data-testid="v2d-layer-school"][aria-pressed="true"]',
+      },
     ],
   },
 };

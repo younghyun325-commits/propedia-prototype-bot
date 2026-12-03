@@ -71,8 +71,9 @@
   color: var(--pb-unknown-ink);
   font-size: var(--pb-fs-badge);
 }
+/* 기본 회색은 막대(.v2mm)와 혼자 쓰는 배지(검색 줄)에만 — 막대 안 배지는 부모의 색을 물려받음 */
 [data-ui='v2'] .v2mm,
-[data-ui='v2'] .v2mm__badge {
+[data-ui='v2'] :not(.v2mm) > .v2mm__badge {
   --mm: #6b7280;
 }
 [data-ui='v2'] .v2mm[data-tone='all'],

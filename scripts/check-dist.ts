@@ -92,6 +92,7 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'data-status.json', why: '데이터 현황(개발 전용)' },
   // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(components/conditions/ConditionOverlays)
   { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
+  { needle: '__propediaListMap', why: 'DS5-1 화면 검사용 새 리스트 지도 줌 바꾸기(build:review 전용)' },
   // A09a-2 확인 요청 "보낼 값 보기" 접힘은 개발 모드에서만(import.meta.env.DEV)
   { needle: 'check-dev-payload', why: 'A09a-2 보낼 값 보기(개발 모드 전용)' },
   // A11a-2 운영자 통화 결과 입력 — A08-4부터 `/ops`(운영자만)가 부품을 쓰므로 부품 줄(call-result-form)은 뺐다. 개발 픽스처는 계속 막는다

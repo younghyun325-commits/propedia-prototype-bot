@@ -71,9 +71,9 @@ export const plainZoning = {
  */
 export type SourceKey = 'edu' | 'transit' | 'info' | 'zoning';
 export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
-  edu: { name: '학교 위치·통학구역 공개 자료', asOfKey: 'education' },
-  transit: { name: '서울시 지하철역 위치 자료', asOfKey: 'transit' },
-  info: { name: '공동주택 단지 정보(K-apt)', asOfKey: 'kapt_detail' },
+  edu: { name: '학교 위치 공개 자료', asOfKey: 'education' },
+  transit: { name: '서울시 지하철역 자료', asOfKey: 'transit' },
+  info: { name: 'K-apt 단지 정보', asOfKey: 'kapt_detail' },
   zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
 };
 

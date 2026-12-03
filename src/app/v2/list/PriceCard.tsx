@@ -38,7 +38,8 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [] }
   return (
     <article className="v2pc" data-pb="price-card">
       <div className="v2pc__main">
-        <p className="v2pc__name" data-copy="card-line" data-role="name">
+        {/* 단지 이름은 자료 이름(숫자가 든 이름 — "래미안삼성1차103단지")이라 카드 줄 글 검사에서 뺀다 */}
+        <p className="v2pc__name" data-role="name">
           {name}
         </p>
         {price.main ? (

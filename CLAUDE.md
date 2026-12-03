@@ -2760,3 +2760,12 @@ smoke:server 10단계(게이트웨이 경유). efd4ab0e: `check:functions`(10개
 ② 46bdff58: 새 `/check/new` 3단계·`/pay/*`(늘 "테스트 결제예요" 배지, 실패 까닭 코드 → 쉬운 말 표 한 곳)·`/me`·`/me/requests/:id`·`/report/:id`(src/app/v2/req/, 문구 src/copy/plainCheck.ts), 주소 목록 = 스위치 표 키(끝 '/' = 접두, D434), `/complex/:id` → `/list?c=&d=1`(ComplexGate, D435),
 옛 셸 껍데기 HomeShellV1 지연(D436) → `/` 102.65 → **92.7KB**, 요청 엔진 지연 묶음(첫 그림 10.0/15 · 엔진 19.0/25), 결제 4.9/8, 내 결과 + 상세 10.7/12, 보고서 3.6/10. 저장 v19 그대로(메모·단계는 sessionStorage). 테스트 5,620(+1 건너뜀), verify 298.7초(부하 약 2.2코어).
 ③: 화면 검사 `REVIEW_ONLY=ds7-request`(16장면 × 360·1280 = 32단계, 0·0), **전체 화면 검사 첫 실행 1,018단계 · 단계 예외 0 · 검사 실패 0 · 3,971.7초**(CSP 위반 0, 브이월드 실제 요청 0, 실제 토스 0) — 로컬 태그 `review-full-ds7`. smoke:server 10단계·check:functions 8. 결정 D429~D444. 편집 규칙 위반 0.
+
+**2026-12-03 · DS5-1(목록 가격·비율·동별·검색 · 멀리 본 지도 · 상세 정보 박스 · 문장 다듬기)** — 시작 = DS5-0 끝(35540843). 커밋 4c004553(A~E 한 커밋, D454) · ab9b53e5(F) · efc5f94a(G) · 문서.
+A: 카드·상세 첫 줄 최근 실거래가(priceView 한 곳, 새 사실 `trade.{band}.range_12m` → 마스터 `trade_recent`, D448). B: `formatMatch` "7개 중 4개 맞아요"·`n/m`·칸 막대(H-79 점수·백분율 결정 대기, D449)·정렬 4종. C: 맞는(절반 이상)/덜 맞는 구역(D450).
+D: 단지별·동별, 이름·별칭 검색(초성 코드 없음, D451). E: 맞는 단지 묶지 않음(줌 13 미만 점·이상 가격 핀) + /pro 영역 로더로 경계(D453). copy:budget 금액·비율 한 숫자·보조 줄(D452).
+F: 상세 가격 맨 위 → 내 조건 비교 → 정보 박스(교육·교통·단지 정보, 출처 ⓘ/아래 한 줄 `sourceLabels`, D460) → 이 땅에 걸린 구역(`zoningForBuyers` 허용 목록, 예시 13 → 5, 누를 때 /api/parcel-at, D455·D459) → 지도에 같이 보기(레이어 5개 공유·기본값 표, D458),
+세대당 주차 사실(D461), 생활·버스 없음(D457), 건물 나이 "2018년에 지었어요 · 8년 됐어요" 한 함수(영현 지시, D311 충돌 없음, D456). 상세 사실 로더를 화면 안에 둬 `/` 늘지 않음(size:compare 같음).
+G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` verify 19단계(D462), 더보기 25자 그대로(D463), 범위 새 디자인(D464).
+화면 검사 새 절 `ds5-1`(26단계 0·0, CSP 0, 브이월드 실제 0, 검사 빌드 전용 `__propediaListMap` — check:dist가 막음) · ds4-list 12 · ds6-detail 20 · ds7-request 32 모두 0. 시험 5,620 → 5,748(+1 건너뜀), verify 284.1초,
+`/` 92.7KB 그대로 · `/list` 42.0/60 · 상세+담기 8.3/15 · 구역 1.8KB. 보고 docs/review/DS5_1_REPORT.md. 편집 규칙 위반 0(훅이 scratchpad sed 1번을 막음).

@@ -8457,6 +8457,8 @@ async function main(): Promise<void> {
                 });
             }
             const errsBefore = consoleErrors.length;
+            // DS5-1: 구역 장면만 /api/parcel-at 검사용 성공 응답(그 밖은 그대로 — 미리보기 서버엔 함수가 없음)
+            parcelFake.mode = 'parcel' in sc && sc.parcel === 'ok' ? 'ok' : 'off';
             const stored = sc.preset ? intakePersistedJson(sc.preset, extra) : null;
             await evalJs(
               `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-budget-popup-closed', '1');` +
@@ -8504,7 +8506,9 @@ async function main(): Promise<void> {
               const html = await evalJs<string>('document.documentElement.outerHTML');
               const res = checkCopy(new JSDOM(html).window.document, mobile ? 'mobile' : 'desktop');
               if (res.length < 1) problems.push('글 검사 화면 없음([data-ui="v2"])');
-              for (const r of res) for (const p of [...r.plain, ...r.budget]) problems.push(`글 검사 ${p.rule}: ${p.detail}`);
+              // DS5-1 D462 문장 끝(copy:sentence)도 브라우저가 그린 화면으로
+              const { checkSentences } = await import('../../src/copy/sentence');
+              for (const r of res) for (const p of [...r.plain, ...r.budget, ...checkSentences(r.screen)]) problems.push(`글 검사 ${p.rule}: ${p.detail}`);
               copyInfo = `글 검사 화면 ${res.length}개`;
             }
             // 갈림만 보는 장면(noCopy — 예: 재방문 → /list)은 캡처하지 않는다(다른 화면이라 저장소만 커짐)
@@ -8518,6 +8522,7 @@ async function main(): Promise<void> {
             }
             rows.push({ scene: sc.name, width: w, problems, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · ${copyInfo}` });
           });
+      parcelFake.mode = 'off';
       const dsBad = rows.filter((x) => x.problems.length);
       tally.add(sec.report, rows.length, dsBad.length, dsBad.map((x) => `${x.scene} ${x.width} ${x.problems.join(', ')}`));
       const md = [

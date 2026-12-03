@@ -244,6 +244,8 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
           setReady(true);
         });
         mapRef.current = map;
+        // DS5-1 화면 검사 빌드에서만(줌 11·13·16 장면 — check:dist가 운영 빌드에서 막음)
+        if (import.meta.env.MODE === 'review') (window as unknown as { __propediaListMap?: unknown }).__propediaListMap = map;
       });
     return () => {
       alive = false;

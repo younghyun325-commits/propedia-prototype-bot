@@ -27,7 +27,7 @@ function ZoneItem({ row }: { row: ZoningRow }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <li className="v2d-zone" data-testid="v2d-zone" data-key={row.key}>
+    <li className="v2d-zone" data-testid="v2d-zone" data-key={row.key} data-copy="fact-line">
       <div className="v2d-zone__head">
         {/* 공식 구역 이름(고유 이름 — 쉬운 뜻은 더보기 안, D459) */}
         <span className="v2d-zone__name" data-role="name">

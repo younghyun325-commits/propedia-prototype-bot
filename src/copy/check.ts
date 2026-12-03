@@ -87,7 +87,8 @@ export function numbersInLine(s: string): number {
 }
 
 /** 문장으로 세지 않는 자리(버튼·배지·칩·메뉴·카드 줄·더보기 안) */
-const NOT_SENTENCE = `button, nav, [data-badge], [data-chip], [data-copy="card-line"], [data-copy="meta"], [data-copy="fact-line"], [data-copy="box-title"], ${MORE_BODY}`;
+// DS5-1(D460): 검색 후보 줄(role="option" — 메뉴 줄과 같은 고르기 칸)도 문장으로 세지 않는다
+const NOT_SENTENCE = `button, nav, [role="option"], [data-role="name"], [data-badge], [data-chip], [data-copy="card-line"], [data-copy="meta"], [data-copy="fact-line"], [data-copy="box-title"], ${MORE_BODY}`;
 
 /** copy:budget — 글 양 */
 export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
@@ -120,7 +121,8 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
   }
   // DS5-1 F(D460) 정보 박스 줄·제목: 글자 수만(숫자 개수는 보지 않음 — "500m 안 35곳 · 1km 안 278곳"이 한 사실)
   for (const c of visible('[data-copy="fact-line"]')) {
-    const t = textOf(c, NAMES);
+    // 줄 안 펼친 설명(더보기)·단추 글은 줄 길이에서 뺀다
+    const t = textOf(c, `${NAMES}, ${MORE_BODY}, button`);
     if (countChars(t) > B.factLineChars) out.push({ rule: 'fact-line', text: t, detail: `정보 줄 ${countChars(t)}자 — ${B.factLineChars}자 이하` });
   }
   for (const c of visible('[data-copy="box-title"]')) {
