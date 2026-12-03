@@ -40,11 +40,12 @@ describe('P56 MCP answers', () => {
   });
   it('은마·원정 투자자·답 집 1채 → tax_acquisition_count variant_applied true, 답 없으면 false', async () => {
     const c = await inProcessClient(deps());
-    const x = structured(await c.callTool({ name: 'get_complex', arguments: { id: EUNMA, purpose: 'remote_investor', answers: { ri_home_count: '1' } } }));
+    // DS10 보충(D533): 목적별 규칙(facts_for_ai.purpose_view)은 detail: true
+    const x = structured(await c.callTool({ name: 'get_complex', arguments: { id: EUNMA, purpose: 'remote_investor', answers: { ri_home_count: '1' }, detail: true } }));
     const tax = rulesOf(x).find((r) => r.id === 'tax_acquisition_count')!;
     expect(tax.variant_applied).toBe(true);
     expect(tax.my_case).toContain('두 번째 집');
-    const y = structured(await c.callTool({ name: 'get_complex', arguments: { id: EUNMA, purpose: 'remote_investor' } }));
+    const y = structured(await c.callTool({ name: 'get_complex', arguments: { id: EUNMA, purpose: 'remote_investor', detail: true } }));
     expect(rulesOf(y).every((r) => r.variant_applied === false)).toBe(true);
     // 연·월 값은 도구 오류
     const bad = await c.callTool({ name: 'get_complex', arguments: { id: EUNMA, purpose: 'move_up', answers: { mu_bought_when: '2020-03' } } });

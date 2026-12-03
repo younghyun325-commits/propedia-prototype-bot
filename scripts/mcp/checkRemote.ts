@@ -281,7 +281,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('build_condition_link(목적 원정 투자자)', false, errText(e).slice(0, 160), errText(e));
   }
   try {
-    const c = structured<{ counts: Record<string, number>; message?: string }>(await call('count_matching', { fields }));
+    const c = structured<{ counts: Record<string, number>; message?: string }>(await call('count_matching', { fields, detail: true }));
     const local = countMatching(fields, null, await readLocalData(root, today)).counts;
     const same = JSON.stringify(c.counts) === JSON.stringify(local);
     const fmt = (x: Record<string, number>) => `초록 ${x.green} · 노랑 ${x.yellow} · 빨강 ${x.red} · 회색 ${x.gray}`;
@@ -295,7 +295,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
     push('count_matching(강남구 전체) /data', false, errText(e).slice(0, 160), errText(e));
   }
   try {
-    const x = structured<{ name?: string; dong?: string; builtYear?: number | null; facts_for_ai?: unknown }>(await call('get_complex', { id: EUNMA }));
+    const x = structured<{ name?: string; dong?: string; builtYear?: number | null; facts_for_ai?: unknown }>(await call('get_complex', { id: EUNMA, detail: true }));
     // P49 D-2: facts_for_ai 칸이 있는지만 본다(단계 수는 그대로)
     push('get_complex(은마)', !!x.name && x.facts_for_ai !== undefined, `${x.name ?? '없음'} · ${x.dong ?? ''} · 준공 ${x.builtYear ?? '모름'} · facts_for_ai ${x.facts_for_ai !== undefined ? '있음' : '없음'}`);
   } catch (e) {
@@ -303,7 +303,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   }
   // P55 2-3 count_matching(오피스텔 칩 하나) = 로컬, 빨강 아닌 단지 = 오피스텔 수
   try {
-    const c = structured<{ counts: Record<string, number> }>(await call('count_matching', { fields: OFFICETEL_ONLY_FIELDS }));
+    const c = structured<{ counts: Record<string, number> }>(await call('count_matching', { fields: OFFICETEL_ONLY_FIELDS, detail: true }));
     const d = await readLocalData(root, today);
     const local = countMatching(OFFICETEL_ONLY_FIELDS, null, d).counts;
     const offi = d.files.officetel?.complexes.complexes.length ?? -1;
@@ -320,7 +320,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   }
   // P54 5-1 은마를 원정 투자자로: purpose_view 첫 규칙 = 로컬에서 같은 호출로 계산한 첫 규칙(은마는 토지거래허가 자료 안 → reg_land_permit)
   try {
-    const args = { id: EUNMA, purpose: 'remote_investor' as const };
+    const args = { id: EUNMA, purpose: 'remote_investor' as const, detail: true };
     type Pv = { facts_for_ai?: { purpose_view?: { ordered_rules?: { id: string }[] } } };
     const x = structured<Pv>(await call('get_complex', args));
     const local = getComplex(EUNMA, await readLocalData(root, today), {}, 'remote_investor') as Pv;
@@ -338,7 +338,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   }
   // P56 3-3 은마·원정 투자자·답 "집 1채" → 집 수에 따른 취득세 문장이 답에 맞춰 바뀜(variant_applied true)
   try {
-    const args = { id: EUNMA, purpose: 'remote_investor' as const, answers: { ri_home_count: '1' } };
+    const args = { id: EUNMA, purpose: 'remote_investor' as const, answers: { ri_home_count: '1' }, detail: true };
     type Pv = { facts_for_ai?: { purpose_view?: { ordered_rules?: { id: string; variant_applied?: boolean }[] } } };
     const x = structured<Pv>(await call('get_complex', args));
     const rule = x.facts_for_ai?.purpose_view?.ordered_rules?.find((r) => r.id === 'tax_acquisition_count');
@@ -355,7 +355,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   // P57 5-5 은마 media.nearby_renderings: 조감도 출처를 찾았으면 1개 이상, 못 찾았으면 빈 배열 — 로컬에서 같은 호출로 계산한 수와 같아야 함
   try {
     type Md = { facts_for_ai?: { media?: { nearby_renderings?: unknown[]; floorplans?: unknown[] } } };
-    const x = structured<Md>(await call('get_complex', { id: EUNMA }));
+    const x = structured<Md>(await call('get_complex', { id: EUNMA, detail: true }));
     const local = getComplex(EUNMA, await readLocalData(root, today)) as Md;
     const got = x.facts_for_ai?.media?.nearby_renderings;
     const want = local.facts_for_ai?.media?.nearby_renderings?.length ?? -1;
@@ -372,7 +372,7 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   // P58 3-6 은마 land_price: 유무·연도·출처·확인 상태가 로컬과 같고, 값(price_per_m2)은 없어야 함(D210)
   try {
     type Lp = { facts_for_ai?: { land_price?: { available?: boolean; years?: { from: number; to: number } | null; verified?: boolean } } };
-    const x = structured<Lp>(await call('get_complex', { id: EUNMA }));
+    const x = structured<Lp>(await call('get_complex', { id: EUNMA, detail: true }));
     const local = getComplex(EUNMA, await readLocalData(root, today)) as Lp;
     const got = x.facts_for_ai?.land_price;
     const want = local.facts_for_ai?.land_price;

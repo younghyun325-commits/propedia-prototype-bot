@@ -155,7 +155,8 @@ describe('P41 D-2 count_matching = 앱 숫자', () => {
         const fields = fieldsOf(i);
         const link = structured<{ link: string }>(await c.callTool({ name: 'build_condition_link', arguments: { fields } })).link;
         const r = structured<{ counts: Record<string, number>; scope: string; total: number; becauseOfEmpty: { yellow: number; gray: number } }>(
-          await c.callTool({ name: 'count_matching', arguments: dong ? { fields, dong } : { fields } }),
+          // DS10 보충(D533): 예전 셈(counts)은 detail: true일 때만
+          await c.callTool({ name: 'count_matching', arguments: dong ? { fields, dong, detail: true } : { fields, detail: true } }),
         );
         const back = readConditionLink(link);
         expect(back.ok).toBe(true);
@@ -177,13 +178,14 @@ describe('P41 D-2 count_matching = 앱 숫자', () => {
 describe('P41 D-2 get_complex', () => {
   it('카드 기본 값만(이름·동·집 종류·준공 연도·세대수·동 수·출처), 비교·순위 칸 없음', async () => {
     const c = await inProcessClient(deps());
-    const r = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: 'kapt:A13583507' } }));
+    // DS10 보충(D533): 전부는 detail: true(기본 요약은 tests/ds10/mcp-compact)
+    const r = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: 'kapt:A13583507', detail: true } }));
     // P49 D-2: + facts_for_ai(조건과 비교한 사실 묶음)·dropped(버린 조건 칸)
     // DS10 S4(D531): + site_view(사이트 카드와 같은 색·n/m·최근 실거래가)·site_facts(사이트 사실 파일 허용 목록)·기준일 — 비교·순위 칸은 여전히 없음
     expect(Object.keys(r).sort()).toEqual(['builtYear', 'builtYearBasis', 'buildings', 'dong', 'dongCode', 'dropped', 'facts_for_ai', 'households', 'id', 'kind', 'name', 'site_facts', 'site_facts_as_of', 'site_view', 'sources'].sort());
     expect(r).toMatchObject({ name: '은마', dong: '대치동', kind: '아파트' });
     const off = data.files.officetel!.complexes.complexes[0]!;
-    const o = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: off.officetel_id } }));
+    const o = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: off.officetel_id, detail: true } }));
     expect(o).toMatchObject({ kind: '오피스텔', households: null, buildings: null });
     const none = structured<Record<string, unknown>>(await c.callTool({ name: 'get_complex', arguments: { id: 'kapt:NOPE00000' } }));
     expect(none).toEqual({ found: false, text: '이 id의 단지를 찾지 못했어요' });

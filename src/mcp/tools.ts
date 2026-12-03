@@ -82,7 +82,9 @@ export const FORM_GUIDE: readonly string[] = [
 ];
 
 /** P48 D129 역 기준 칸 설명 한 줄(링크·수 세기·보내기 도구) */
-export const STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
+/** DS10 보충(D533) count_matching·get_complex 기본 응답은 요약 */
+export const DETAIL_TOOL_LINE = '기본 응답은 짧은 요약이에요. 더 필요하면 detail: true를 주세요.';
+export const STATION_TOOL_LINE =`'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 
 /**
  * P53 4-1 build_condition_link의 목적(purpose) 설명(4문장 이하). 목적 4종의 뜻, 추측하지 말 것, 판정을 바꾸지 않음.
@@ -141,12 +143,12 @@ export const TOOL_TEXT: Record<McpToolName, { title: string; description: string
   count_matching: {
     title: '조건으로 단지 수 세기',
     description:
-      `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE}`,
+      `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE} ${DETAIL_TOOL_LINE}`,
   },
   get_complex: {
     title: '단지 한 곳 보기',
     description:
-      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE} ${FEE_TOOL_LINE}`,
+      `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(' ')} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE} ${FEE_TOOL_LINE} ${DETAIL_TOOL_LINE}`,
   },
   send_conditions: {
     title: '연결 코드로 조건 보내기',
@@ -169,6 +171,8 @@ const FieldInput = z.strictObject({
 });
 export const FieldsInputSchema = z.record(z.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, '항목이 너무 많아요');
 /** P53 목적(선택, 4종). unset이면 링크에 넣지 않는다 */
+/** DS10 보충(D533) 자세히(선택) — 기본은 요약 */
+export const DetailInputSchema = z.boolean().optional().describe('true면 자세한 응답(사실 전부·조건 비교·출처). 기본은 짧은 요약이에요');
 export const PurposeInputSchema = z.enum(PURPOSES).describe('사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요');
 /**
  * P56 D195 get_complex answers(선택): "더 알려 주기" 범주 답만(질문 키는 domain/purposeAnswers D194 표). 지금 집 산 때는 "entered" | "unknown"만 —
@@ -378,6 +382,79 @@ export async function getComplexWithFacts(id: string, data: McpData, fields: Fie
   const file = urlId && data.readFacts ? await data.readFacts(urlId) : null;
   const site_facts = siteFactsOf(file);
   return site_facts.length ? { ...out, site_facts, site_facts_as_of: file?.built_at ?? null } : out;
+}
+
+// ── DS10 보충(D533) 기본 응답 줄이기: 기본은 요약(목표 4KB · 최대 8KB), 나머지는 detail: true일 때만 ──
+/** 핵심 사실 틀(위에서부터, 최대 10줄). {b} = 최근 1년 매매가 가장 많은 평형대(없으면 추정 시세가 있는 첫 평형대) */
+export const KEY_FACT_PATTERNS = [
+  'price.est.{b}.p50',
+  'trade.{b}.count_12m',
+  'rent.{b}.jeonse_median',
+  'transit.station.nearest',
+  'transit.station.dist_m',
+  'edu.school.assigned',
+  'edu.school.dist_m',
+  'reg.land-permit-seoul-apt',
+  'redev.self',
+  'complex.parking_per_household',
+] as const;
+export const KEY_FACTS_MAX = 10;
+export function keyFactsOf(facts: readonly SiteFact[]): { id: string; value: unknown; unit?: string; status: string }[] {
+  let band: string | null = null;
+  let best = -1;
+  for (const f of facts) {
+    const m = /^trade\.([^.]+)\.count_12m$/.exec(f.id);
+    if (m && typeof f.value === 'number' && f.value > best) [band, best] = [m[1]!, f.value];
+  }
+  band ??= facts.map((f) => /^price\.est\.([^.]+)\.p50$/.exec(f.id)?.[1]).find((b): b is string => !!b) ?? null;
+  const out: { id: string; value: unknown; unit?: string; status: string }[] = [];
+  for (const p of KEY_FACT_PATTERNS) {
+    if (p.includes('{b}') && !band) continue;
+    const f = facts.find((x) => x.id === p.replace('{b}', band ?? ''));
+    if (f) out.push({ id: f.id, value: f.value, ...(f.unit ? { unit: f.unit } : {}), status: f.status });
+  }
+  return out.slice(0, KEY_FACTS_MAX);
+}
+export const COMPLEX_DETAIL_HINT = '사실 전부(site_facts)·조건 비교(facts_for_ai)·목적별 규칙·출처는 같은 id에 detail: true를 주면 와요.';
+export const COUNT_DETAIL_HINT = '예전 신호등 셈(counts·becauseOfEmpty·countWithLoan)은 detail: true를 주면 와요.';
+export type ComplexSummaryOut =
+  | {
+      id: string;
+      name: string;
+      dong: string;
+      kind: string;
+      builtYear: number | null;
+      households: number | null;
+      site_view?: SiteView;
+      key_facts: { id: string; value: unknown; unit?: string; status: string }[];
+      site_facts_as_of: string | null;
+      dropped?: DroppedOut[];
+      detail_hint: string;
+    }
+  | { found: false; text: string };
+/** get_complex 기본(요약) — detail이면 지금처럼 전부 */
+export async function getComplexForTool(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput, detail = false): Promise<ComplexOut | ComplexSummaryOut> {
+  const full = await getComplexWithFacts(id, data, fields, purpose, answers);
+  if (detail || 'found' in full) return full;
+  return {
+    id: full.id,
+    name: full.name,
+    dong: full.dong,
+    kind: full.kind,
+    builtYear: full.builtYear ?? null,
+    households: full.households ?? null,
+    ...(full.site_view ? { site_view: full.site_view } : {}),
+    key_facts: keyFactsOf(full.site_facts ?? []),
+    site_facts_as_of: full.site_facts_as_of ?? null,
+    ...(full.dropped.length ? { dropped: full.dropped } : {}),
+    detail_hint: COMPLEX_DETAIL_HINT,
+  };
+}
+/** count_matching 기본(요약) — 사이트와 같은 셈(site_counts)만, detail이면 예전 셈도 */
+export function countMatchingForTool(fields: FieldsInput, dong: string | null, data: LinkCountData, detail = false) {
+  const full = countMatching(fields, dong, data);
+  if (detail || !full.site_counts) return full;
+  return { message: COUNT_FIRST_SENTENCE, scope: full.scope, scopeName: full.scopeName, site_counts: full.site_counts, site_note: full.site_note, dropped: full.dropped, note: full.note, detail_hint: COUNT_DETAIL_HINT };
 }
 
 /** 결과 객체의 모든 글에서 금지어 찾기(단지 이름·출처 제목 같은 고유명사 칸은 뺀다) */

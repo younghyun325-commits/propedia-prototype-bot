@@ -64,7 +64,7 @@ async function main() {
   push('링크 다시 읽기(앱 읽기 함수)', !!same, back.ok ? `v${back.link.version} · 항목 ${Object.keys(back.link.entries).length}개 · 값 같음 ${same ? '예' : '아니요'}` : `못 읽음(${back.reason})`);
 
   for (const dong of [null, YEOKSAM] as const) {
-    const c = structured<{ counts: Record<string, number> }>(await client.callTool({ name: 'count_matching', arguments: dong ? { fields, dong } : { fields } }));
+    const c = structured<{ counts: Record<string, number> }>(await client.callTool({ name: 'count_matching', arguments: dong ? { fields, dong, detail: true } : { fields, detail: true } }));
     // MCP는 said가 아닌 값을 'AI가 추론'으로 넣는다 — 앱 쪽도 같은 출처로 적용해 비교
     const appEntries = back.ok ? back.link.entries : entries;
     const app = appCountForEntries(appEntries, data, dong);
@@ -77,7 +77,7 @@ async function main() {
   push('get_complex(은마)', !!cx.name, `${cx.name} · ${cx.dong} · 준공 ${cx.builtYear ?? '모름'} · 세대수 ${cx.households ?? '모름'}`);
   // P49 D-2 facts_for_ai: 같은 조건(돈 없음)으로 좋은 점·아쉬운 점·계획대로 되면, 가격 줄 없음, note
   type F = { good: { text: string }[]; short: { text: string }[]; rules: unknown[]; plan_outlook: { name: string }[]; note: string };
-  const fx = structured<{ facts_for_ai?: F | null }>(await client.callTool({ name: 'get_complex', arguments: { id: EUNMA, fields } })).facts_for_ai;
+  const fx = structured<{ facts_for_ai?: F | null }>(await client.callTool({ name: 'get_complex', arguments: { id: EUNMA, fields, detail: true } })).facts_for_ai;
   const noPrice = !!fx && ![...fx.good, ...fx.short].some((l) => /내 돈|대출|보유 자산/.test(l.text));
   push(
     'get_complex facts_for_ai(은마)',

@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 3e7fa1e03d30f9984e4c92ef57254ea4817a5a1fe38c2b9a0a50b895efe2f531
+// inputs-sha256: 57345908ae6315010c246324c561050162b3c6ffe6b5ba7e836dbfdb2ca983a2
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -7192,6 +7192,7 @@ var FORM_GUIDE = [
   "사용자가 6자리 연결 코드를 주면 send_conditions로, 없으면 build_condition_link로 링크를 주세요.",
   "사용자가 앱에서 미리 보고 확인해야 들어가요. 추론한 값도 사용자가 고칠 수 있어요."
 ];
+var DETAIL_TOOL_LINE = "기본 응답은 짧은 요약이에요. 더 필요하면 detail: true를 주세요.";
 var STATION_TOOL_LINE = `'역 가까움' 기준은 ${STATION_LINK_KEY}(300·500·700·1000, 비우면 500)로 줄 수 있어요. 역 기준은 직선거리예요.`;
 var PURPOSE_TOOL_LINE = `목적(purpose)은 first_home(${PURPOSE_LABEL.first_home}: ${PURPOSE_DESC.first_home}) · move_up(${PURPOSE_LABEL.move_up}: ${PURPOSE_DESC.move_up}) · remote_investor(${PURPOSE_LABEL.remote_investor}: ${PURPOSE_DESC.remote_investor}) · unset(${PURPOSE_LABEL.unset}) 중 하나예요. 대화에서 사용자 목적이 분명할 때만 넣고, 추측해서 넣지 마세요. 목적은 판정 결과를 바꾸지 않습니다.`;
 var OFFICETEL_USE_UNKNOWN = "오피스텔이 업무용인지 주거용인지는 이 데이터로 알 수 없습니다.";
@@ -7218,11 +7219,11 @@ var TOOL_TEXT = {
   },
   count_matching: {
     title: "조건으로 단지 수 세기",
-    description: `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE}`
+    description: `채운 조건으로 강남구(또는 한 동) 단지를 신호등 색별로 몇 곳인지 세요. 앱과 같은 판정·같은 자료를 써요. 단지 목록·점수는 내지 않아요. 앱에 아무것도 저장하지 않아요. 파랑은 앱에서 사용자가 넣은 돈으로만 계산돼요. 여기서는 돈 정보를 받지 않아 늘 0이에요. ${STATION_TOOL_LINE} ${TYPE_LENS_TOOL_LINE} ${DETAIL_TOOL_LINE}`
   },
   get_complex: {
     title: "단지 한 곳 보기",
-    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE} ${FEE_TOOL_LINE}`
+    description: `단지 id로 이름·동·집 종류·준공 연도·세대수 같은 앱 단지 카드의 기본 사실과 출처를 알려 줘요. 조건(fields, build_condition_link와 같은 모양 — 돈 정보는 받지 않음)을 주면 facts_for_ai에 그 조건과 비교한 사실(맞는 것·안 맞는 것·알아 둘 규칙)과 주변 계획(고시 숫자·쪽)을 담아요. 가격은 사용자 앱에서만 판정돼요. ${FACTS_FOR_AI_TOOL_LINE} 다른 단지와 비교하지 않아요. 앱에 아무것도 저장하지 않아요. ${PURPOSE_COMPLEX_LINE} ${PURPOSE_VIEW_TOOL_LINES.join(" ")} ${ANSWERS_COMPLEX_LINE} ${MEDIA_COMPLEX_LINE} ${LAND_PRICE_COMPLEX_LINE} ${PLAN_MASSING_COMPLEX_LINE} ${TRANSIT_COMPLEX_LINE} ${FEE_TOOL_LINE} ${DETAIL_TOOL_LINE}`
   },
   send_conditions: {
     title: "연결 코드로 조건 보내기",
@@ -7237,6 +7238,7 @@ var FieldInput = z6.strictObject({
   why: z6.string().max(1e3).optional().describe("inferred일 때 추론한 까닭 한 줄(60자 이하, 넘으면 잘려요)")
 });
 var FieldsInputSchema = z6.record(z6.string().min(1).max(64), FieldInput).refine((o) => Object.keys(o).length <= 60, "항목이 너무 많아요");
+var DetailInputSchema = z6.boolean().optional().describe("true면 자세한 응답(사실 전부·조건 비교·출처). 기본은 짧은 요약이에요");
 var PurposeInputSchema = z6.enum(PURPOSES).describe("사용자 목적(대화에서 분명할 때만). 판정 결과는 바뀌지 않아요");
 var AnswersInputSchema = z6.strictObject(
   Object.fromEntries(QUESTION_KEYS.map((k) => [k, z6.enum(factValuesOf(k)).optional()]))
@@ -7338,6 +7340,59 @@ async function getComplexWithFacts(id, data, fields = {}, purpose, answers) {
   const file = urlId && data.readFacts ? await data.readFacts(urlId) : null;
   const site_facts = siteFactsOf(file);
   return site_facts.length ? { ...out, site_facts, site_facts_as_of: file?.built_at ?? null } : out;
+}
+var KEY_FACT_PATTERNS = [
+  "price.est.{b}.p50",
+  "trade.{b}.count_12m",
+  "rent.{b}.jeonse_median",
+  "transit.station.nearest",
+  "transit.station.dist_m",
+  "edu.school.assigned",
+  "edu.school.dist_m",
+  "reg.land-permit-seoul-apt",
+  "redev.self",
+  "complex.parking_per_household"
+];
+var KEY_FACTS_MAX = 10;
+function keyFactsOf(facts) {
+  let band = null;
+  let best = -1;
+  for (const f of facts) {
+    const m2 = /^trade\.([^.]+)\.count_12m$/.exec(f.id);
+    if (m2 && typeof f.value === "number" && f.value > best) [band, best] = [m2[1], f.value];
+  }
+  band ??= facts.map((f) => /^price\.est\.([^.]+)\.p50$/.exec(f.id)?.[1]).find((b) => !!b) ?? null;
+  const out = [];
+  for (const p of KEY_FACT_PATTERNS) {
+    if (p.includes("{b}") && !band) continue;
+    const f = facts.find((x) => x.id === p.replace("{b}", band ?? ""));
+    if (f) out.push({ id: f.id, value: f.value, ...f.unit ? { unit: f.unit } : {}, status: f.status });
+  }
+  return out.slice(0, KEY_FACTS_MAX);
+}
+var COMPLEX_DETAIL_HINT = "사실 전부(site_facts)·조건 비교(facts_for_ai)·목적별 규칙·출처는 같은 id에 detail: true를 주면 와요.";
+var COUNT_DETAIL_HINT = "예전 신호등 셈(counts·becauseOfEmpty·countWithLoan)은 detail: true를 주면 와요.";
+async function getComplexForTool(id, data, fields = {}, purpose, answers, detail = false) {
+  const full = await getComplexWithFacts(id, data, fields, purpose, answers);
+  if (detail || "found" in full) return full;
+  return {
+    id: full.id,
+    name: full.name,
+    dong: full.dong,
+    kind: full.kind,
+    builtYear: full.builtYear ?? null,
+    households: full.households ?? null,
+    ...full.site_view ? { site_view: full.site_view } : {},
+    key_facts: keyFactsOf(full.site_facts ?? []),
+    site_facts_as_of: full.site_facts_as_of ?? null,
+    ...full.dropped.length ? { dropped: full.dropped } : {},
+    detail_hint: COMPLEX_DETAIL_HINT
+  };
+}
+function countMatchingForTool(fields, dong, data, detail = false) {
+  const full = countMatching(fields, dong, data);
+  if (detail || !full.site_counts) return full;
+  return { message: COUNT_FIRST_SENTENCE, scope: full.scope, scopeName: full.scopeName, site_counts: full.site_counts, site_note: full.site_note, dropped: full.dropped, note: full.note, detail_hint: COUNT_DETAIL_HINT };
 }
 
 // api/_lib/ports.ts
@@ -7928,7 +7983,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "ad244cf2144c" : "dev";
+var MCP_BUNDLE_VERSION = true ? "13e308b74e06" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -8005,19 +8060,21 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
   );
   server.registerTool(
     "count_matching",
-    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
-    ({ fields, dong }) => withData("count_matching", (d) => countMatching(fields, dong ?? null, d))
+    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional(), detail: DetailInputSchema }, annotations: ro },
+    // DS10 보충(D533): 기본은 요약(사이트와 같은 셈), detail이면 예전 셈까지
+    ({ fields, dong, detail }) => withData("count_matching", (d) => countMatchingForTool(fields, dong ?? null, d, detail === true))
   );
   server.registerTool(
     "get_complex",
     {
       ...TOOL_TEXT.get_complex,
-      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional() },
+      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional(), detail: DetailInputSchema },
       annotations: ro
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
     // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
-    ({ id, fields, purpose, answers }) => withData("get_complex", (d) => getComplexWithFacts(id, d, fields ?? {}, purpose, answers))
+    // DS10 보충(D533): 기본은 요약(핵심 사실 10줄 이내), detail이면 지금처럼 전부
+    ({ id, fields, purpose, answers, detail }) => withData("get_complex", (d) => getComplexForTool(id, d, fields ?? {}, purpose, answers, detail === true))
   );
   server.registerTool(
     "send_conditions",

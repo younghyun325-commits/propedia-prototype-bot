@@ -4403,3 +4403,16 @@ SDK의 규격 머리 검사는 우리가 넘기는 요청에 머리가 없어 �
 **미룬 것**: D15 북쪽 위로·2D/3D 버튼과 D17 3D 건물 범례는 3D가 들어오는 S7에서(지금 새 지도는 회전·기울기를 막아 둠).
 **크기**: `/` 첫 화면 내용 같음(size:compare 통과 — 지도 묶음이 첫 화면의 loadRules를 새로 가져다 쓰면 내보내기가 하나 늘어 useRules로 바꿈), `/list` 자기 몫 34.6KB / 60, 새 화면 `/list` 묶음 50.2KB / 60.
 **되돌리는 법**: S5 커밋 되돌림.
+
+## D533 MCP 기본 응답 줄이기 + 응답 금지 항목 검사 (DS10 보충, 영현 지시, 2026-12-04)
+
+**문제**: S4 뒤 운영 get_complex(은마) 응답이 41.6KB(사실 55줄 + facts_for_ai + 출처, 도구 글과 structuredContent에 두 번).
+**결정**:
+- `get_complex`·`count_matching`에 선택 입력 **`detail`**(기본 false). 기본 응답 = 요약: get_complex는 id·이름·동·집 종류·준공 연도·세대수·`site_view`(색·n/m·최근 실거래가)·**`key_facts`(핵심 사실 10줄 이내)**·기준일·`detail_hint`, count_matching은 사이트와 같은 셈(`site_counts`)·첫 문장·`detail_hint`.
+- `detail: true`면 지금(S4)처럼 전부 — site_facts 전부·facts_for_ai(목적별 규칙 purpose_view 포함)·출처·예전 신호등 셈(counts·becauseOfEmpty·countWithLoan). D531의 "옛 칸은 S10까지 남김"은 유지하되 기본 응답에서는 뺀다.
+- 핵심 사실 틀(tools.ts `KEY_FACT_PATTERNS`, 위에서부터): 추정 시세 중앙값·최근 1년 매매 수·전세 중앙값(평형대 = 최근 1년 매매가 가장 많은 평형대) · 가까운 역·직선거리 · 배정 초등학교·직선거리 · 토지거래허가 · 정비사업 · 세대당 주차.
+- 목적(purpose)·답(answers)을 줘도 기본은 요약(목적별 규칙은 detail: true) — 보수적으로 "기본은 짧게"를 지킴.
+**잰 값(931곳, 도구 응답 그대로)**: 기본 평균 2.7KB · 가운데 2.7KB · 최대 3.5KB(4KB 넘는 곳 0) · detail 최대 48.3KB. 시험 tests/ds10/mcp-compact(931곳 전부 8KB 이하, verify test 단계).
+**금지 항목 검사**: 931곳 자세한 응답 전부(단지 이름 칸 제외)에서 "추천·점수·순위·도보·걸어서·호재·수혜·기대·완공 예정" · 대표자명 · 공공 가격 단위값(H-67, pub_price) · 돈 칸 이름(cash·income·loan·budget·asset) — **걸린 줄 0**(뺀 줄 없음). 같은 시험 파일이 verify에서 본다.
+**호출 쪽**: mcp:smoke·mcp:check-remote·기존 시험은 예전 칸을 볼 때 `detail: true`로 부른다.
+**되돌리는 법**: 보충 커밋 되돌림 + build:mcp.

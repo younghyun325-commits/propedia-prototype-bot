@@ -25,10 +25,11 @@ import {
   AnswersInputSchema,
   MCP_MAX_BODY,
   TOOL_TEXT,
+  DetailInputSchema,
   buildConditionLink,
-  countMatching,
+  countMatchingForTool,
   fieldsToEntries,
-  getComplexWithFacts,
+  getComplexForTool,
   getConditionForm,
   type McpToolName,
 } from './tools';
@@ -176,19 +177,21 @@ export function createMcpServer(
   );
   server.registerTool(
     'count_matching',
-    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional() }, annotations: ro },
-    ({ fields, dong }) => withData('count_matching', (d) => countMatching(fields, dong ?? null, d)),
+    { ...TOOL_TEXT.count_matching, inputSchema: { fields: FieldsInputSchema, dong: BjdInputSchema.optional(), detail: DetailInputSchema }, annotations: ro },
+    // DS10 보충(D533): 기본은 요약(사이트와 같은 셈), detail이면 예전 셈까지
+    ({ fields, dong, detail }) => withData('count_matching', (d) => countMatchingForTool(fields, dong ?? null, d, detail === true)),
   );
   server.registerTool(
     'get_complex',
     {
       ...TOOL_TEXT.get_complex,
-      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional() },
+      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional(), detail: DetailInputSchema },
       annotations: ro,
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
     // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
-    ({ id, fields, purpose, answers }) => withData('get_complex', (d) => getComplexWithFacts(id, d as McpData, fields ?? {}, purpose, answers)),
+    // DS10 보충(D533): 기본은 요약(핵심 사실 10줄 이내), detail이면 지금처럼 전부
+    ({ id, fields, purpose, answers, detail }) => withData('get_complex', (d) => getComplexForTool(id, d as McpData, fields ?? {}, purpose, answers, detail === true)),
   );
   // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
   server.registerTool(

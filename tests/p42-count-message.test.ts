@@ -22,7 +22,8 @@ describe('P42 count_matching 첫 문장', () => {
     const d = await load();
     const fields = { 'listing.use': { value: 'live', said: true }, 'regions.band': { value: ['30'] } };
     const c = await inProcessClient({ loadData: async () => d, log: () => {} });
-    const r = (await c.callTool({ name: 'count_matching', arguments: { fields } })) as { content: { text: string }[] };
+    // DS10 보충(D533): 앱 숫자 비교(예전 셈)는 detail: true
+    const r = (await c.callTool({ name: 'count_matching', arguments: { fields, detail: true } })) as { content: { text: string }[] };
     await c.close();
     const text = r.content[0]!.text;
     expect(text.startsWith(`{"message":"${COUNT_FIRST_SENTENCE.replace(/'/g, "'")}`)).toBe(true);
