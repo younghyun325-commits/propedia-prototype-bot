@@ -58,7 +58,8 @@ describe('DS1 기존 화면은 새 부품을 쓰지 않음(DS3 새 화면은 src
 describe('/dev/ui 개발 전용', () => {
   it('라우터: DEV_PATHS에 있고 devRoutes(import.meta.env.DEV) 안에서 지연 import', () => {
     expect(DEV_PATHS).toContain('/dev/ui');
-    const r = fs.readFileSync(path.join(SRC, 'router.tsx'), 'utf8');
+    // DS9 P0(D526): 개발 라우트는 src/baseRoutes.tsx(router.tsx는 표를 합치기만)
+    const r = fs.readFileSync(path.join(SRC, 'baseRoutes.tsx'), 'utf8');
     const devBlock = r.slice(r.indexOf('const devRoutes'), r.indexOf(': [];', r.indexOf('const devRoutes')));
     expect(devBlock).toMatch(/path: '\/dev\/ui',\s*lazy: \(\) => import\('\.\/pages\/dev\/UiGalleryPage'\)/);
   });

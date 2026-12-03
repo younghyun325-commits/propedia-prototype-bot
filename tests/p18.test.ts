@@ -93,7 +93,7 @@ const chunk = (file: string, modules: string[], extra: Partial<ChunkInfo> = {}):
 
 describe('P18 A 첫 화면 JS', () => {
   // A01 F-5: 첫 화면이 새 `/`로 바뀌어 상한을 A01 직전 크기 113.66KB로 낮췄다
-  it('상한 102.8KB(A13 D374 — A01 113.66KB에서 낮춤)', () => expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(102.8));
+  it('상한 90.7KB(DS8 D524 — A13 102.8KB에서 낮춤, DS9 유지)', () => expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(90.7));
   it('첫 화면 묶음(엔트리 + 정적 import)의 엔진 파일을 찾는다(flow·types는 허용, 동적 import는 제외)', () => {
     const chunks = [
       chunk('index.js', ['src/main.tsx', 'src/engine/flow.ts'], { isEntry: true, imports: ['shared.js'], dynamicImports: ['S09.js'] }),

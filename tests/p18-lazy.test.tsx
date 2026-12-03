@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { legacyRoutes as routes } from '../src/router';
-import { AppShellLazy, SCREEN_COMPONENTS, SCREEN_LOADERS, prefetchScreen } from '../src/lazyScreens';
+import { AppShellLazy, SCREEN_COMPONENTS, SCREEN_LOADERS, prefetchScreen } from '../src/proLazyScreens';
 import { resetAllDataCaches } from '../src/data/resetData';
 import { emptySections, useAnalysisStore } from '../src/store/analysis';
 import { getScreen } from '../src/screens';

@@ -100,7 +100,7 @@ describe('P14 A-2 진짜 흐림 설정', () => {
     expect(src).toMatch(
       /export function focusBlurSetting\(\): FocusBlurSetting \{\n {2}if \(!import\.meta\.env\.DEV\) return BLUR_OFF/,
     );
-    expect(read('src', 'router.tsx')).toMatch(/'\/dev\/map',/);
+    expect(read('src', 'baseRoutes.tsx')).toMatch(/'\/dev\/map',/); // DS9 P0(D526): 개발 라우트 자리
     const cd = read('scripts', 'check-dist.ts');
     expect(cd).toContain("'/dev/map',");
     expect(cd).toContain(`'${DEV_BLUR_KEY}'`);

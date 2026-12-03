@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IconSearch, IconSettings } from './Icons';
 import { useSearchDialog } from '../store/searchDialog';
-import { DashTopBarExtrasLazy } from '../lazyScreens';
+import { DashTopBarExtrasLazy } from '../proLazyScreens';
 import { rememberDashboard } from '../lib/dashReturn';
 import { DASHBOARD_PATH, settingsPath } from '../config/home';
 

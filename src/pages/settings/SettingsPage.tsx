@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import DashPanel from '../../components/dash/DashPanel';
 import StatTile from '../../components/dash/StatTile';
-import { SCREEN_COMPONENTS } from '../../lazyScreens';
+import { SCREEN_COMPONENTS } from '../../proLazyScreens';
 import {
   FUNDING_SETTING_SCREENS,
   OPPORTUNITY_SETTING_SCREENS,

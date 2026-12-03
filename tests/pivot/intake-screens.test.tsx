@@ -83,8 +83,8 @@ describe('A02-2 질문 7개', () => {
     expect(screen.getByTestId('profile-basis-area_m2').textContent).toContain('59~84㎡');
     // 목적(질문 1·4) = 무주택 실수요자
     expect(useAnalysisStore.getState().purpose).toBe('first_home');
-    // 확인된 값의 /pro 같은 칸: 활용 방식 실거주(내가 고름)
-    expect(useAnalysisStore.getState().conditionProfile!.fields['listing.use']).toMatchObject({ value: 'live', source: 'user' });
+    // DS8 H-78(b)(D523, DS9에서도 유지): 새 흐름 값을 `/pro` 조건 칸에 '내가 고름'으로 쓰지 않는다
+    expect(useAnalysisStore.getState().conditionProfile?.fields['listing.use']?.source).not.toBe('user');
     // /profile이 받는 것은 같은 출처 규칙·금리 파일뿐(바깥 주소 없음)
     for (const [u] of fetchSpy.mock.calls as [string][]) expect(String(u)).toMatch(/^\/data\//);
   });
@@ -173,11 +173,11 @@ describe('A02-2 /profile', () => {
     fireEvent.click(screen.getByTestId('profile-revert-0'));
     expect(confirmedProfile(currentIntakeView()).area_m2).toBeUndefined();
   });
-  it('/pro에서 바꾼 조건이 직접 입력으로 보인다', () => {
-    openAt('/profile');
+  it('/pro에서 바꾼 조건은 새 칸이 비었을 때 한 번 옮겨 직접 입력으로 보인다(H-78(b) D523)', () => {
     act(() => {
       applyConditionChanges([{ key: 'listing.assetTypes', value: ['apartment', 'officetel'], source: 'user' }], 'chip');
     });
+    openAt('/profile');
     expect(screen.getByTestId('profile-value-property_types').textContent).toBe('아파트·오피스텔');
     expect(screen.getByTestId('profile-source-property_types').textContent).toBe('직접 입력');
     expect(screen.getByTestId('profile-status-property_types').textContent).toBe(PROFILE_COPY.done);
@@ -191,14 +191,15 @@ describe('A02-2 /profile', () => {
     expect(screen.getByTestId('profile-value-cash_band').textContent).toBe(cashLabel('c5'));
     expect(screen.getByTestId('profile-footer-note').textContent).toBe(PROFILE_COPY.footerNote);
     expect(screen.getByTestId('profile-to-list').getAttribute('href')).toBe('/list');
-    expect(screen.getByTestId('profile-to-pro').getAttribute('href')).toMatch(/^\/pro#c=2\./);
+    // DS8 D522(유지): 조건 링크 경로는 `/import`
+    expect(screen.getByTestId('profile-to-pro').getAttribute('href')).toMatch(/^\/import#c=2\./);
     expect(document.querySelectorAll('input[type="number"], input[inputmode="numeric"]')).toHaveLength(0);
   });
-  it('꼭 필요한 조건은 기존 조건 칩에서 고르고 /pro 선호 조건(꼭)이 된다', () => {
+  it('꼭 필요한 조건은 기존 조건 칩에서 고른다(H-78(b) D523: `/pro` 선호 조건에는 쓰지 않음)', () => {
     openAt('/profile');
     fireEvent.click(within(screen.getByTestId('profile-must-chips')).getByRole('checkbox', { name: '역 가까움' }));
     expect(useAnalysisStore.getState().profile!.fields.must).toMatchObject({ value: ['station_near'], source: 'user', confirmed: true });
-    expect(useAnalysisStore.getState().conditionProfile!.fields['pref.station_near']).toMatchObject({ value: { selected: true, level: 'must' }, source: 'user' });
+    expect(useAnalysisStore.getState().conditionProfile?.fields['pref.station_near']?.source).not.toBe('user');
   });
 });
 

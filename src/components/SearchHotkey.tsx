@@ -3,7 +3,7 @@
  */
 import { Suspense, useEffect } from 'react';
 import { useSearchDialog } from '../store/searchDialog';
-import { SearchDialogLazy } from '../lazyScreens';
+import { SearchDialogLazy } from '../proLazyScreens';
 
 export default function SearchHotkey() {
   const open = useSearchDialog((s) => s.open);

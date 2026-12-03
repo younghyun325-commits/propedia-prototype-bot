@@ -1,5 +1,6 @@
 import { RouterProvider } from 'react-router-dom';
-import { createAppRouter } from './router';
+// DS9 P0(D526): 운영 라우터는 `/pro` 표를 처음 그 주소를 열 때 붙인다(첫 화면 묶음에 넣지 않음)
+import { createAppRouter } from './appRouter';
 import { loadRules } from './data/loadRules';
 import { applyHostMeta } from './lib/hostMeta';
 

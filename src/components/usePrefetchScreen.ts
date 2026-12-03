@@ -3,7 +3,7 @@
  * 다음 화면 묶음을 import()로 받는다. 같은 출처 정적 JS 파일만 요청한다.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { prefetchScreen } from '../lazyScreens';
+import { prefetchScreen } from '../proLazyScreens';
 import type { ScreenId } from '../screens';
 
 export function usePrefetchScreen<T extends Element>(id: ScreenId | undefined) {

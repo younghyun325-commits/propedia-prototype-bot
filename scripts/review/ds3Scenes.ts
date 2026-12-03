@@ -464,7 +464,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
   },
   'ds5-5': {
     report: 'DS5_5.md',
-    title: '근처 중개사무소 · 내 AI · 성남 쪽 생활 · 지도 점 없는 단지 · /pro 넘기기(DS8) · 상세 덩어리(DS5-5)',
+    title: '근처 중개사무소 · 내 AI · 성남 쪽 생활 · 지도 점 없는 단지 · /pro 띠 · 상세 덩어리(DS5-5)',
     dir: 'ds5-5',
     widths: [360, 1280],
     touch: DS55_TOUCH,
@@ -474,8 +474,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'ai-link', path: ds52Path(DS55.eunma), preset: 'N2c', ready: '[data-testid="v2d-price"]', actions: scrollDetailEnd, expect: 'body[data-ds55-end="1"] [data-testid="v2d-ai-link"]' },
       { name: 'seongnam-life', path: ds52Path(DS55.seongnam), preset: 'N2c', ready: '[data-testid="v2d-box-life"]', actions: scrollTo('[data-testid="v2d-box-life"]'), expect: '[data-testid="v2d-box-life"] [data-key="hospital"]' },
       { name: 'card-noloc', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: revealCard('[data-testid="v2l-card"][data-noloc="1"]', 'ds55Card'), expect: 'body[data-ds55-card="1"]' },
-      // DS8(D513): `/pro` 띠·화면은 지움 — 옛 주소가 `/list`로 넘어가는지만 본다(이름은 캡처 파일 호환으로 그대로)
-      { name: 'pro-banner', path: '/pro', preset: 'N2c', ready: LIST_READY, expectPath: '/list', noCopy: true },
+      // DS9 P0(D526): `/pro`를 되살림 — 띠·링크·누름 칸만 본다(새 디자인 화면이 아니라 글 검사는 하지 않음)
+      { name: 'pro-banner', path: '/pro', preset: null, ready: '[data-testid="pro-banner"]', expect: '[data-testid="pro-banner-home"][href="/list"]', noCopy: true },
     ],
   },
 };

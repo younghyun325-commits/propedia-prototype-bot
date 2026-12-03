@@ -7466,7 +7466,8 @@ async function main(): Promise<void> {
       const rows: Row[] = [];
       const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
       // DS8: 조건이 있는 `/`·지운 `/pro`는 `/list`로 넘어가므로 새 리스트 준비 표시(지도 준비·지도 없음·실패)도 받는다
-      const READY_ANY = '[data-testid="home-v2"], [data-testid="page-title"], [data-testid="list-map"][data-map-ready="1"], [data-testid="list-map-none"], [data-testid="list-map-failed"], main h1';
+      // DS9: `/pro` 지도 준비 표시(data-testid="map")도 다시 받는다
+      const READY_ANY = '[data-testid="home-v2"], [data-testid="page-title"], [data-testid="map"][data-map-ready="1"], [data-testid="list-map"][data-map-ready="1"], [data-testid="list-map-none"], [data-testid="list-map-failed"], main h1';
       // 리스트는 카드나 빈 상태가 그려질 때까지(마스터를 받는 동안의 뼈대는 준비 아님)
       const READY_LIST = '[data-testid="list-ready"]';
       // A09a-2 확인 요청: 단계 내용(사무소 선정까지 끝남) 또는 빈 상태 두 가지

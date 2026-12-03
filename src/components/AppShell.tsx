@@ -11,7 +11,7 @@ import TopBar from './TopBar';
 import { IconInfo, IconPanel } from './Icons';
 import SearchHotkey from './SearchHotkey';
 import ScreenSkeleton from './ScreenSkeleton';
-import { SummaryPanelLazy } from '../lazyScreens';
+import { SummaryPanelLazy } from '../proLazyScreens';
 import { ResizablePanel } from './ResizablePanel';
 import { PANEL_LIMITS, useUiPrefs, type PanelKey } from '../store/uiPrefs';
 import { fitPanels } from '../lib/panelLayout';

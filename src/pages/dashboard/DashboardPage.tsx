@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DashModeContext } from '../../lib/dashMode';
-import { SCREEN_COMPONENTS } from '../../lazyScreens';
+import { SCREEN_COMPONENTS } from '../../proLazyScreens';
 import { useAppLayer } from '../../features/map/state/appLayer';
 import { useUiPrefs } from '../../store/uiPrefs';
 import { MOVED_NOTICE } from '../../config/home';

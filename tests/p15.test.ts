@@ -67,7 +67,7 @@ describe('A-4 첫 화면 JS 상한', () => {
     expect(r.gzipTotal).toBe(
       zlib.gzipSync(a, { level: 9 }).length + zlib.gzipSync(b, { level: 9 }).length,
     );
-    expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(102.8); // P18 A: 250 → 200KB, A01 F-5: 새 `/` 기준 113.66KB, A13(D374) 102.8KB
+    expect(FIRST_SCREEN_JS_BUDGET_KB).toBe(90.7); // P18 A: 250 → 200KB, A01 F-5: 새 `/` 기준 113.66KB, A13(D374) 102.8KB, DS8(D524) 90.7KB(DS9도 유지)
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

@@ -6,7 +6,7 @@ import { skippedScreens, undecidedScreens } from '../engine/flow';
 import { useAnalysisStore, useFlowState } from '../store/analysis';
 import { useSearchDialog } from '../store/searchDialog';
 import { QUICK3_FLOW_NOTE } from '../lib/quickStart';
-import { DataDatesLazy } from '../lazyScreens';
+import { DataDatesLazy } from '../proLazyScreens';
 import { SOURCES_LINK_TEXT } from './Disclaimer';
 import { GLOSSARY_LINK_TEXT, GLOSSARY_PATH } from '../lib/termCopy';
 import {

@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('../src/lazyScreens', async (orig) => {
-  const real = await orig<typeof import('../src/lazyScreens')>();
+vi.mock('../src/proLazyScreens', async (orig) => {
+  const real = await orig<typeof import('../src/proLazyScreens')>();
   return { ...real, SCREEN_COMPONENTS: { ...real.SCREEN_COMPONENTS, S13: { ...real.SCREEN_COMPONENTS.S13, Component: () => <div data-testid="map-stub" /> } } };
 });
 

@@ -4309,3 +4309,16 @@ count_matching 강남구·역삼동은 앱과 같음(mcp:smoke). MCP bundleVersi
 글 검사(copy:plain·copy:budget·copy:sentence) 목록에 셸 안 자리 화면 두 개(확인 결과 목록 `/report`·없는 주소)를 더함. 로그인 돌아오기(`/auth/callback`)는 Supabase 세션이 필요해 넣지 않음(문구는 features/auth/authModel·authErrors — 기존 a13/p00-auth-ui 시험이 봄, 글 검사 밖으로 남는 화면은 이것과 운영자 `/ops` 둘).
 `src/screens.ts`의 `/pro/analyze/*` 경로 4개는 화면이 아니라 옛 흐름 표(flow.ts·시험이 읽음)라 그대로.
 **되돌리는 법**: 두 파일 되돌림.
+
+## D526 `/pro` 되살림 — DS8 ②③ revert + `/pro` 표는 처음 열 때 받음 (DS9 P0, 2026-12-03)
+
+**까닭**: 영현 님 지시는 처음부터 "`/pro` 기능을 모두 새 디자인에"였는데 DS5-5(D502)가 "뺌 51 · 다음으로 22"를 확인 없이 정했고 DS8이 `/pro`를 지웠다. 지시와 다르다.
+**내용**: `git revert` 81e5dd6a(DS8 ③ 되돌림 — 파일 10개·React Query 훅·패키지 7개) · f02ec306(DS8 ② 되돌림 — `/pro`·옛 화면·`ui.v2` 스위치·넘기기 표 원래대로). 충돌 5곳은 DS8 뒤 커밋 쪽을 남김
+(DECISIONS 기록·MCP 묶음 버전·MCP 링크 시험 `/import`·check-dist 상한 표). `/pro`와 무관한 DS8 변경(D521 위치 하나·D522 링크 `/import`·D523 H-78(b)·D525 `/sources` 링크·ImportV2 링크 미리 넣기)은 그대로 — ImportV2는 revert가 되돌려 ea62745a 판으로 다시 꺼냄.
+**첫 화면**: revert만 하면 `/` 92.7KB(DS8 상한 90.7 초과). 라우트를 둘로 나눔 — 새 셸 표 src/baseRoutes.tsx(첫 화면)·`/pro` 표 src/proRoutes.tsx, 운영 라우터 src/appRouter.tsx가 새 셸 표에 정확히 맞지 않는 주소를 처음 열 때
+`/pro` 표를 받아 붙임(React Router 7 `patchRoutesOnNavigation`), `/pro`·분석 화면 지연 목록은 src/proLazyScreens.tsx로. src/router.tsx는 두 표를 합친 전체(테스트 그대로). → `/` **86.7KB**(상한 90.7 유지, DS8 82.4보다 +4.3 — 옛 새 흐름 화면 스위치(`?ui=v1`)가 함께 돌아옴).
+**상한**: `/` 90.7KB는 DS8 값 유지. 그 밖 화면별 상한(`/list` 새 화면 60·상세 11·요청 15·25 등, `/ops` 20·80·140, 옛 화면 상한)은 DS8 이전 값으로 — 옛 화면이 돌아와 같이 쓰는 묶음이 바뀌어 DS8 측정(D524)이 맞지 않음(되살린 뒤 측정 = DS8 이전 측정과 같음).
+**시험 고침**: 되살아난 옛 시험 중 유지한 DS8 변경과 부딪히는 4곳(intake-screens — H-78(b) 다리 없음·`/import` 링크), 첫 화면 상한 상수 2곳(p15·p18 → 90.7), 개발 라우트 글 위치 2곳(p14·ds1/guard → baseRoutes.tsx), lazyScreens에서 옮긴 이름 6곳. 새 시험 tests/ds9/pro-lazy-routes.
+**`/pro` 링크**: 새 화면에서 `/pro`로 가는 링크는 계속 없음(check:dist proLinkHits — DS5-5 D509 그대로).
+**뺌**: 영현 님 결정(2026-12-03)으로 예금·주식 대비 수익률 비교(S10·S11)만. 대조표 docs/review/PARITY.md.
+**되돌리는 법**: 두 revert 커밋을 다시 revert + App.tsx를 router로.
