@@ -33,8 +33,8 @@ describe('P33 A-2 시간 제한', () => {
     await expect(withTimeout(Promise.reject(new Error('원래 오류')), 1000, 'x')).rejects.toThrow('원래 오류');
   });
   it('화면 반복은 모두 step(시간 제한·실패 기록·탭 다시 열기)으로 감싼다', () => {
-    // DS8: 남은 절(빠른 모드·a01·a07·a13·ds1-ui·ds 절 표)의 반복
-    expect((SRC.match(/await step\(|if \(!\(await step\(/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    // 83장·P28·탭·P29·용어 사전·P30·P31·P32 캡처 반복
+    expect((SRC.match(/await step\(|if \(!\(await step\(/g) ?? []).length).toBeGreaterThanOrEqual(14);
     expect(SRC).toMatch(/withTimeout\(als\.run\(\{ gen \}, fn\), SCREEN_TIMEOUT_MS, label\)/);
     expect(SRC).toMatch(/failures\.push\(\{ label, reason \}\)/);
     expect(SRC).toMatch(/Target\.closeTarget/);
@@ -75,8 +75,8 @@ describe('P33 A-2 부분 실행(REVIEW_ONLY)은 남의 보고서를 덮지 않�
   it('모드 읽기: 빈 값 = 전체, 모르는 값은 오류', () => {
     expect(reviewMode(undefined)).toBe('all');
     expect(reviewMode('')).toBe('all');
-    expect(reviewMode('ds5-1')).toBe('ds5-1');
-    expect(() => reviewMode('p31')).toThrow(/REVIEW_ONLY/);
+    expect(reviewMode('p31')).toBe('p31');
+    expect(() => reviewMode('p99')).toThrow(/REVIEW_ONLY/);
   });
   it('INDEX·LAYOUT은 전체 실행만, 나머지는 자기 모드만', () => {
     for (const m of REVIEW_MODES) {
@@ -86,20 +86,26 @@ describe('P33 A-2 부분 실행(REVIEW_ONLY)은 남의 보고서를 덮지 않�
       expect(reportAllowed('UNKNOWN.md', m)).toBe(false);
     }
     for (const file of Object.keys(REPORT_OWNERS)) expect(reportAllowed(file, 'all')).toBe(true);
-    expect(reportAllowed('DS5_1.md', 'ds5-2')).toBe(false);
-    expect(reportAllowed('CSP_P63_1.md', 'a01')).toBe(false);
-    expect(reportAllowed('SHELL_A01.md', 'a01')).toBe(true);
+    expect(reportAllowed('STACK_P31.md', 'p32')).toBe(false);
+    expect(reportAllowed('LAYOUT_P28.md', 'p33')).toBe(false);
+    expect(reportAllowed('MAP_P33.md', 'p33')).toBe(true);
   });
   it('writeReport는 허용된 것만 쓴다', () => {
     const written: string[] = [];
     const w = (f: string) => void written.push(path.basename(f));
-    expect(writeReport('docs/review/DS5_1.md', 'x', 'ds5-2', w)).toBe(false);
-    expect(writeReport('docs/review/CSP_P63_1.md', 'x', 'a01', w)).toBe(false);
-    expect(writeReport('docs/review/DS5_1.md', 'x', 'ds5-1', w)).toBe(true);
-    expect(written).toEqual(['DS5_1.md']);
+    expect(writeReport('docs/review/STACK_P31.md', 'x', 'p32', w)).toBe(false);
+    expect(writeReport('docs/review/LAYOUT_P28.md', 'x', 'p31', w)).toBe(false);
+    expect(writeReport('docs/review/STACK_P31.md', 'x', 'p31', w)).toBe(true);
+    expect(written).toEqual(['STACK_P31.md']);
   });
-  it('screens.ts의 docs/review 보고서 쓰기는 모두 writeReport를 거친다(DS8: 옛 P28·LAYOUT 직접 쓰기는 지움)', () => {
+  it('screens.ts의 docs/review 보고서 쓰기는 모두 writeReport를 거친다(TABS_OUT은 같은 권한 확인 뒤)', () => {
     const direct = [...SRC.matchAll(/fs\.writeFileSync\(path\.join\(ROOT, 'docs', 'review'[^\n]*/g)].map((m) => m[0]);
-    expect(direct).toEqual([]);
+    expect(direct).toEqual([
+      "fs.writeFileSync(path.join(ROOT, 'docs', 'review', process.env.TABS_OUT || 'TABS_P28_2.md'), tabFitMarkdown(tabRows), 'utf8');",
+      "fs.writeFileSync(path.join(ROOT, 'docs', 'review', 'LAYOUT.md'), layoutMarkdown(rows), 'utf8');",
+    ]);
+    // LAYOUT.md·INDEX.md는 전체 실행(!onlyP28)에서만
+    expect(SRC).toMatch(/if \(!onlyP28\) \{\s*writeIndex\(shots\);\s*writeLayout\(layout\);/);
+    expect(SRC).toMatch(/if \(writeReport\(path\.join\(ROOT, 'docs', 'review', 'TABS_P28_2\.md'\), '', mode, \(\) => undefined\)\)/);
   });
 });

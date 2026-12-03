@@ -38,7 +38,8 @@ describe('P38 A-2 verify 시간 표', () => {
       'test',
       'build',
       'check:dist --strict',
-      'check:secrets', // DS8: review:expected --check 지움
+      'check:secrets',
+      'review:expected --check',
       'future:check',
       // P53 4-3 목적별 규칙 틀 검사
       'check:persona-rules',
@@ -59,8 +60,8 @@ describe('P38 A-2 verify 시간 표', () => {
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계, DS5-1 copy:sentence를 더해 19단계, DS8 review:expected를 빼 18단계 — 합계 0.5+…+17.5 = 162
-    expect(t).toMatch(/\| 합계 \| 162\.0 \|/);
+    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계, DS5-1 copy:sentence를 더해 19단계 — 합계 0.5+…+18.5 = 180.5
+    expect(t).toMatch(/\| 합계 \| 180\.5 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

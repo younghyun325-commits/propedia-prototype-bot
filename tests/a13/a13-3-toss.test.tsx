@@ -36,7 +36,7 @@ const stubFetch = (order: Record<string, unknown>) =>
 
 const open = async (path: string) => {
   await preloadAllScreens();
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [path] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [path] });
   render(<RouterProvider router={r} />);
   return r;
 };
@@ -72,10 +72,7 @@ describe('순수 규칙', () => {
   });
 });
 
-// DS8(D511): 옛 결제 화면(src/features/pay/PayPage·PayResultPage)을 지워 새 결제 화면(src/app/v2/req/PayV2 — 같은 서버 API·같은 SDK 로더)을 본다
 describe('/pay/:requestId 위젯(가짜 SDK)', () => {
-  beforeEach(() => vi.stubEnv('VITE_SERVER_ENABLED', 'true'));
-  afterEach(() => vi.unstubAllEnvs());
   it('test_ 키: 금액 = 서버 값, 위젯 2개 그림, requestPayment 인자(주문 id·이름·성공/실패 주소), customerKey는 해시', async () => {
     stubFetch({ orderId: ORDER, amount: 9800, orderName: '확인 요청 2건', provider: 'toss', clientKey: 'test_gck_abc' });
     const seen: Record<string, unknown> = {};
@@ -90,15 +87,15 @@ describe('/pay/:requestId 위젯(가짜 SDK)', () => {
       return { widgets: (o) => ((seen.customer = o), w) };
     });
     await open(`/pay/${RID}`);
-    await waitFor(() => expect(screen.getByTestId('v2p-page').getAttribute('data-state')).toBe('ready'));
+    await waitFor(() => expect(screen.getByTestId('pay-page').getAttribute('data-state')).toBe('ready'));
     expect(calls[0]).toEqual({ url: '/api/pay/create-order', body: { request_id: RID } });
     expect(seen.clientKey).toBe('test_gck_abc');
     expect(seen.amount).toEqual({ currency: 'KRW', value: 9800 });
     expect(seen.methods).toMatchObject({ selector: '#pay-methods' });
     expect(seen.agreement).toMatchObject({ selector: '#pay-agreement' });
     expect((seen.customer as { customerKey: string }).customerKey).toBe(await customerKeyOf(USER));
-    expect(screen.getByTestId('v2p-test-badge').textContent).toContain('테스트 결제');
-    fireEvent.click(screen.getByTestId('v2p-pay'));
+    expect(screen.getByTestId('pay-page-notice').textContent).toContain('테스트 결제');
+    fireEvent.click(screen.getByTestId('pay-page-submit'));
     await waitFor(() => expect(seen.request).toBeTruthy());
     const r = seen.request as { orderId: string; orderName: string; successUrl: string; failUrl: string };
     expect(r.orderId).toBe(ORDER);
@@ -117,45 +114,37 @@ describe('/pay/:requestId 위젯(가짜 SDK)', () => {
         throw new Error('부르면 안 됨');
       });
       await open(`/pay/${RID}`);
-      await waitFor(() => expect(screen.getByTestId('v2p-page').getAttribute('data-state')).toBe('not_ready'));
+      await waitFor(() => expect(screen.getByTestId('pay-page').getAttribute('data-state')).toBe('not_ready'));
       expect(loaded).toBe(0);
-      expect(screen.queryByTestId('pay-methods')).toBeNull();
+      expect(screen.queryByTestId('pay-page-submit')).toBeNull();
       cleanup();
     }
   });
-  it('공급자가 fake면 SDK를 부르지 않고 바로 결제할 수 있음(가짜 결제 — 새 화면은 그 자리에서 확인)', async () => {
+  it('공급자가 fake면 내 확인 요청으로 돌아감', async () => {
     stubFetch({ orderId: ORDER, amount: 4900, orderName: '확인 요청 1건', provider: 'fake' });
-    let loaded = 0;
-    __setTossLoaderForTest(async () => {
-      loaded += 1;
-      throw new Error('부르면 안 됨');
-    });
-    await open(`/pay/${RID}`);
-    await waitFor(() => expect(screen.getByTestId('v2p-page').getAttribute('data-state')).toBe('ready'));
-    expect(loaded).toBe(0);
+    const r = await open(`/pay/${RID}`);
+    await waitFor(() => expect(r.state.location.pathname).toBe(`/me/requests/${RID}`));
   });
 });
 
 describe('/pay/success · /pay/fail', () => {
-  beforeEach(() => vi.stubEnv('VITE_SERVER_ENABLED', 'true'));
-  afterEach(() => vi.unstubAllEnvs());
-  it('성공: 쿼리를 바로 지우고 confirm(서버 대조), 결제 키는 화면에 없음', async () => {
+  it('성공: 쿼리를 바로 지우고 confirm(서버 대조) → 내 확인 요청으로, 결제 키는 화면에 없음', async () => {
     stubFetch({});
     const q = `?paymentType=NORMAL&orderId=${ORDER}&paymentKey=${PKEY}&amount=4900`;
     window.history.replaceState(null, '', `/pay/success${q}`);
-    await open(`/pay/success${q}`);
+    const r = await open(`/pay/success${q}`);
     await waitFor(() => expect(window.location.search).toBe(''));
-    await waitFor(() => expect(screen.getByTestId('v2p-page').getAttribute('data-state')).toBe('done'));
+    await waitFor(() => expect(r.state.location.pathname).toBe(`/me/requests/${RID}`));
     expect(calls.find((c) => c.url === '/api/pay/confirm')!.body).toEqual({ orderId: ORDER, paymentKey: PKEY, amount: 4900 });
     expect(document.body.textContent).not.toContain(PKEY);
   });
-  it('실패: 쉬운 말 이유·쿼리 지움(원문 코드는 화면에 없음)', async () => {
+  it('실패: 코드 표시·쿼리 지움·요청 id로 돌아가는 링크', async () => {
     sessionStorage.setItem(PAY_RID_KEY, RID);
     window.history.replaceState(null, '', '/pay/fail?code=PAY_PROCESS_CANCELED&message=x');
     await open('/pay/fail?code=PAY_PROCESS_CANCELED&message=x');
-    await waitFor(() => expect(screen.getByTestId('v2p-fail')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('pay-fail-code').textContent).toBe('PAY_PROCESS_CANCELED'));
     expect(window.location.search).toBe('');
-    expect(screen.getByTestId('v2p-reason').textContent).not.toMatch(/PAY_PROCESS_CANCELED/);
+    expect(screen.getByTestId('pay-fail-back').getAttribute('href')).toBe(`/me/requests/${RID}`);
   });
 });
 

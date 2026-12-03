@@ -58,6 +58,14 @@ describe('P28 13px 미만 글자 금지', () => {
     expect(bad).toEqual([]);
   });
 
+  it('map.css 지도 라벨 글자는 --font-scale을 곱한다(별 아이콘 글리프 제외)', () => {
+    const t = fs.readFileSync(path.join(ROOT, 'src', 'features', 'map', 'map.css'), 'utf8');
+    const sizes = [...t.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]!.trim());
+    const plain = sizes.filter((s) => !s.includes('var(--font-scale'));
+    // 즐겨찾기 별(.map-fav-star)은 글자가 아니라 아이콘이라 크기를 고정(P32에서 마커 크기와 함께)
+    expect(plain).toEqual(['13px']);
+  });
+
   it('Tailwind fontSize: 가장 작은 단계 13px, 모든 단계가 배율을 곱한다', () => {
     const src = fs.readFileSync(path.join(ROOT, 'tailwind.config.js'), 'utf8');
     const block = /fontSize:\s*\{([\s\S]*?)\n\s*\},/.exec(src)?.[1] ?? '';

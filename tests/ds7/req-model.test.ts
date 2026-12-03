@@ -19,7 +19,8 @@ import {
 } from '../../src/app/v2/req/reqModel';
 import { plainCheck as P } from '../../src/copy/plainCheck';
 import { v2RouteOf, V2_ROUTE_LIST } from '../../src/app/v2/uiRoute';
-import { newDetailHref } from '../../src/app/v2/complexGateHref';
+import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
+import { newDetailHref } from '../../src/app/v2/ComplexGate';
 import type { VerifyResult } from '../../src/engine/verification/level';
 
 beforeEach(() => sessionStorage.clear());
@@ -141,8 +142,7 @@ describe('DS7 보고서 줄', () => {
 });
 
 describe('DS7 새 디자인 주소 갈림(D434)', () => {
-  it('DS8: 사용자 화면 주소 12개(스위치 표는 지움)', () =>
-    expect([...V2_ROUTE_LIST]).toEqual(['/', '/start', '/import', '/profile', '/list', '/login', '/watch', '/check/new', '/me', '/me/requests/', '/report/', '/pay/']));
+  it('목록 = 스위치 표의 키', () => expect(V2_ROUTE_LIST).toEqual(Object.keys(UI_V2_FLAGS)));
   it.each([
     ['/check/new', '/check/new'],
     ['/me', '/me'],

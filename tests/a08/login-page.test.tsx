@@ -6,7 +6,6 @@ import { buildRoutes } from '../../src/router';
 import { __setSupabaseForTest } from '../../src/lib/supabase/client';
 import { AUTH_COPY } from '../../src/features/auth/authModel';
 import { preloadAllScreens } from '../../src/lazyScreens';
-import { plainLogin } from '../../src/copy/plainLogin';
 
 afterEach(() => {
   cleanup();
@@ -15,7 +14,7 @@ afterEach(() => {
 
 const open = async (path: string) => {
   await preloadAllScreens();
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [path] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [path] });
   render(<RouterProvider router={r} />);
   return r;
 };
@@ -51,15 +50,14 @@ describe('로그인 화면(서버 연결 전)', () => {
   it('/login: "서버 연결 준비 중", 버튼 비활성', async () => {
     __setSupabaseForTest(null);
     await open('/login');
-    // DS8(D511): 옛 로그인·내 계정 화면을 지워 새 화면(LoginV2 — 문구 plainLogin, MeV2)을 본다
-    await waitFor(() => expect(screen.getByTestId('login-not-ready').textContent).toBe(plainLogin.notReady));
+    await waitFor(() => expect(screen.getByTestId('login-not-ready').textContent).toBe(AUTH_COPY.notReady));
     expect(screen.getByTestId('login-kakao')).toBeDisabled();
     expect(screen.getByTestId('login-email-send')).toBeDisabled();
   });
   it('/me: 준비 중 안내', async () => {
     __setSupabaseForTest(null);
     await open('/me');
-    await waitFor(() => expect(screen.getByTestId('v2m-page').getAttribute('data-session')).toBe('none'));
+    await waitFor(() => expect(screen.getByTestId('me-page').getAttribute('data-session')).toBe('none'));
   });
   it('/auth/callback: 연결 전이면 실패 안내 + 다시 로그인 링크', async () => {
     __setSupabaseForTest(null);

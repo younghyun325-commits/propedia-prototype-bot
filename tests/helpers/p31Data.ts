@@ -15,8 +15,7 @@ import type { IndicesFile } from '../../src/data/indices';
 import type { OfficetelComplexesFile, OfficetelEstimatesFile } from '../../src/data/officetel';
 import { computeFunding, type FundingModel } from '../../src/lib/fundingModel';
 import { buildOfficetelRegionsInput, buildRegionsInput, maxPurchasePrice } from '../../src/lib/regionsModel';
-// DS8: 옛 다시 내보내기(lib/conditionProfileModel)를 지워 원래 자리(domain/countData)에서 가져온다
-import { matchCountDataOf, type CountFiles } from '../../src/domain/countData';
+import { matchCountDataOf, type CountFiles } from '../../src/lib/conditionProfileModel';
 import type { RegionsInput } from '../../src/engine/regions';
 import type { AnalysisSections } from '../../src/store/analysis';
 import { listingAssetTypes } from '../../src/store/analysis';

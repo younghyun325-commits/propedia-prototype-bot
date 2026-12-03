@@ -2,6 +2,8 @@
  * P55 3-1 칩 "N곳" = 다른 조건 없이 그 유형에 해당하는 단지 수(0-C 4 — 실제 자료로 셈). 숫자로 칩을 정렬하지 않는다(D186 순서 그대로).
  * P55_PRINT=1이면 칩마다 맞음·안 맞음·판단 못 함 수를 출력(보고서용).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readLocalData } from '../scripts/mcp/appCount';
 import type { LinkCountData } from '../src/domain/linkCount';
@@ -44,5 +46,7 @@ describe('P55 유형 칩 개수', () => {
       first_home: [],
       unset: [],
     });
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'conditions', 'TypeLensSection.tsx'), 'utf8');
+    expect(src).not.toMatch(/\.sort\(/);
   });
 });

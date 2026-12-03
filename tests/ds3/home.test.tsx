@@ -1,6 +1,6 @@
 /**
  * DS3-1 새 홈 `/`: 첫 방문·재방문 갈림(D389), 문구 = plain.home, 요금 = pricing.json, 데스크톱 아래 영역 · 모바일 더보기 하나, 지도 라이브러리 없음,
- * 새 셸(V2Shell)로 그려짐(DS8: 옛 시작 화면·?ui=v1을 지움).
+ * 개발 모드 ?ui=v1이면 옛 시작 화면, 새 셸(V2Shell)로 그려짐.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
 import { nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
+import { setUiForce } from '../../src/ui/uiV2';
 import { plainHome } from '../../src/copy/plainHome';
 import pricing from '../../src/data/pay/pricing.json';
 import { HomeV2View, HOME_WAYS, homePriceText } from '../../src/app/v2/HomeV2';
@@ -22,13 +23,14 @@ const ROOT = path.resolve(__dirname, '../..');
 const H = plainHome;
 
 function openAt(entry: string) {
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [entry] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });
   render(<RouterProvider router={r} />);
   return r;
 }
 const at = () => new Date().toISOString();
 
 beforeEach(() => {
+  setUiForce(null);
   clearAllState();
   useAnalysisStore.setState({ profile: null, profileHistory: [] });
   vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
@@ -36,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  setUiForce('v1');
 });
 
 describe('DS3-1 첫 방문·재방문(D389)', () => {
@@ -73,9 +76,14 @@ describe('DS3-1 첫 방문·재방문(D389)', () => {
     expect(homeRedirectTarget({ use: { value: 'live', source: 'user', confirmed: true, at: at() } }, '?home=1')).toBeNull();
     expect(homeRedirectTarget({ cash_band: { value: 'c4', source: 'user', confirmed: true, at: at() } }, '')).toBeNull();
   });
-  it('DS8: 옛 지도 링크 매개변수는 /list로(RootGate — /pro를 지움)', () => {
+  it('개발 모드 ?ui=v1 → 옛 시작 화면(옛 셸)', () => {
+    openAt('/?ui=v1');
+    expect(screen.getByTestId('start-choice')).toBeInTheDocument();
+    expect(screen.getByTestId('home-shell')).toBeInTheDocument();
+  });
+  it('지도 기존 링크 매개변수는 그대로 /pro로(RootGate)', () => {
     const r = openAt('/?bjd=1168010300');
-    expect(r.state.location.pathname).toBe('/list');
+    expect(r.state.location.pathname).toBe('/pro');
   });
 });
 

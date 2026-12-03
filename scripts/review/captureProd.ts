@@ -9,11 +9,11 @@ import { pathToFileURL } from 'node:url';
 import { getPublicOrigin } from '../../api/_lib/origin';
 import { REVIEW_MODES } from './runner';
 
-/** 장면 이름 → 화면 검사 절(REVIEW_ONLY). 'ds5-1-list-1280' → 'ds5-1'(절 이름이 장면 이름 앞에 '-'와 함께 붙은 것 중 가장 긴 것). DS8: p 절은 지움 */
+/** 장면 이름 → 화면 검사 절(REVIEW_ONLY). 'p55-panel-remote' → 'p55' */
 export function modeOfScene(scene: string): string {
-  const s = scene.replace(/\.png$/, '');
-  const mode = [...REVIEW_MODES].filter((m) => s.startsWith(`${m}-`)).sort((a, b) => b.length - a.length)[0];
-  if (!mode) throw new Error(`장면 이름에서 화면 검사 절을 찾지 못했어요: ${scene}`);
+  const m = /^(p\d+[a-z]?)-/.exec(scene.replace(/\.png$/, ''));
+  const mode = m?.[1] ?? '';
+  if (!(REVIEW_MODES as readonly string[]).includes(mode)) throw new Error(`장면 이름에서 화면 검사 절을 찾지 못했어요: ${scene}`);
   return mode;
 }
 

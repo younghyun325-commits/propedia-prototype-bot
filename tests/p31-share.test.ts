@@ -1,6 +1,8 @@
 /**
- * P31 serializeForShare에 돈 필드가 하나도 없음. DS8: 옛 상단바 '공유' 버튼(TopBar·lib/shareLink)은 `/pro`와 함께 지워 그 검사도 뺐다.
+ * P31 serializeForShare에 돈 필드가 하나도 없음 + 상단바 '공유' 경로 검사(B-5: 지금은 아무것도 내보내지 않음).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRESETS } from '../src/dev/presets';
 import { profileFromSections } from '../src/engine/conditions/profile';
@@ -45,4 +47,19 @@ describe('P31 serializeForShare', () => {
         if (typeof v === 'number' && v > 100) expect(json).not.toContain(String(v));
       expect(out.fields['listing.use']).toBe(s.listing.use);
     });
+});
+
+describe('P31 B-5 → P41 C-2 상단바 공유', () => {
+  it('공유 버튼은 조건 링크 v2를 클립보드에만 복사한다(누를 때 lib/shareLink를 받음 — 주소·네트워크·파일 없음, 돈·대출 칸 없음)', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/components/TopBar.tsx'), 'utf8');
+    const btn = /<button[\s\S]*?aria-label="공유"[\s\S]*?>/.exec(src)?.[0] ?? '';
+    expect(btn).not.toBe('');
+    expect(src).toMatch(/import\('\.\.\/lib\/shareLink'\)/);
+    // TopBar 자체는 클립보드·주소를 만지지 않는다(첫 화면 묶음)
+    expect(src).not.toMatch(/clipboard|navigator\.share|location\.hash|URLSearchParams|createObjectURL/);
+    const share = fs.readFileSync(path.resolve(__dirname, '../src/lib/shareLink.ts'), 'utf8');
+    expect(share).toMatch(/navigator\.clipboard\.writeText/);
+    expect(share).not.toMatch(/fetch\(|navigator\.share|location\.hash\s*=|sendBeacon|createObjectURL/);
+    expect(share).toMatch(/profileToLinkEntries/);
+  });
 });

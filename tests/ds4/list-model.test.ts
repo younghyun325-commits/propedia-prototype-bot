@@ -3,6 +3,7 @@
  */
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { defaultTab } from '../../src/app/listup/defaultTab';
 import {
   DEFAULT_LAYERS,
   GANGNAM_BOUNDS,
@@ -140,13 +141,14 @@ describe('누구 기준?(유형 렌즈)', () => {
   });
 });
 
-describe('D419 옛 리스트에서 옮긴 규칙(DS8: 옛 리스트를 지워 이 파일이 한 곳)', () => {
+describe('D419 옛 리스트와 같은 규칙(묶음 크기 때문에 옮김)', () => {
   const fv = (o: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value, source: 'user', confirmed: true, at: '' }])) as unknown as IntakeFields;
-  it('유형 탭 기본값(D297): 오피스텔만 → 오피스텔 탭, 그 밖 → 아파트 탭', () => {
-    expect(tabRule(fv({ property_types: ['officetel'] })).tab).toBe('officetel');
-    expect(tabRule(fv({ property_types: ['apartment'] })).tab).toBe('apt');
-    expect(tabRule(fv({})).tab).toBe('apt');
+  it('유형 탭 기본값 = defaultTab', () => {
+    for (const f of [fv({}), fv({ property_types: ['officetel'] }), fv({ property_types: ['apartment'] }), fv({ property_types: ['apartment', 'officetel'] }), fv({ household: { kind: 'single' } }), fv({ household: { kind: 'single' }, property_types: ['apartment', 'officetel'] })]) {
+      const d = defaultTab(f);
+      expect(tabRule(f)).toEqual({ tab: d.tab, hidden: d.hidden });
+    }
   });
   it('규칙 순서 파일 읽기: 실제 파일 → 목적별 순서, 모양이 틀리면 빈 표', () => {
     const j = JSON.parse(fs.readFileSync('public/data/persona-rules.json', 'utf8'));

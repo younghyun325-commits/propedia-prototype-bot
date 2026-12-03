@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../../src/config/features';
-import { V2_ROUTE_LIST } from '../../src/app/v2/uiRoute';
+import { isUiV2, uiV2Attr } from '../../src/ui/uiV2';
 import { FORBIDDEN_CONTENT } from '../../scripts/check-dist';
 import { DEV_PATHS } from '../../src/router';
 
@@ -69,13 +69,26 @@ describe('/dev/ui 개발 전용', () => {
   });
 });
 
-describe('DS8(D511) ui.v2 스위치를 지움', () => {
-  it('새 화면 주소 = 홈·로그인·조건 넣기(DS3)·리스트(DS4)·찜(DS6)·요청·결제·결과(DS7)', () => {
-    expect([...V2_ROUTE_LIST].sort()).toEqual(DS3_ON);
+describe('DS1-3 ui.v2 스위치', () => {
+  it('켠 화면은 홈·로그인·조건 넣기(DS3)와 리스트(DS4)·찜(DS6)·요청·결제·결과(DS7)뿐', () => {
+    const v = FEATURES.uiV2 as Readonly<Record<string, boolean>>;
+    expect(Object.keys(v).length).toBeGreaterThan(0);
+    const on = Object.entries(v)
+      .filter(([, x]) => x)
+      .map(([k]) => k)
+      .sort();
+    expect(on).toEqual(DS3_ON);
+    for (const k of Object.keys(v)) expect(isUiV2(k, '', false)).toBe(DS3_ON.includes(k));
   });
-  it('스위치 파일·?ui= 쿼리 처리가 남아 있지 않음', () => {
-    expect(fs.existsSync(path.join(SRC, 'config', 'uiV2Flags.ts'))).toBe(false);
-    expect(fs.existsSync(path.join(SRC, 'ui', 'uiV2.ts'))).toBe(false);
-    expect('uiV2' in FEATURES).toBe(false);
+  it('개발 모드에서만 ?ui=v2로 그 화면을 켬, 운영 빌드에서는 쿼리 무시', () => {
+    // DS4에서 '/list'를 켜서 아직 꺼진 '/complex'로 본다
+    expect(isUiV2('/complex', '?ui=v2', true)).toBe(true);
+    expect(isUiV2('/complex', '?ui=v2', false)).toBe(false);
+    expect(isUiV2('/complex', '?ui=v1', true)).toBe(false);
+    expect(isUiV2('/complex', '', true)).toBe(false);
+  });
+  it('켜진 화면 최상위 속성 data-ui="v2"', () => {
+    expect(uiV2Attr(true)).toEqual({ 'data-ui': 'v2' });
+    expect(uiV2Attr(false)).toEqual({});
   });
 });

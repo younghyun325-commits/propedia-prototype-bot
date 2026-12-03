@@ -9,6 +9,7 @@ import YAML from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { MassingFile, MassingIndex } from '../src/data/massing';
 import { MASSING_COPY, massingPopupText } from '../src/features/map/future/model';
+import { preNoticeText } from '../src/features/map/future/preNotice';
 import { MassingYamlSchema } from '../scripts/massing/schema';
 import { getComplex, type FactsForAiOut } from '../src/mcp/tools';
 import type { McpData } from '../src/mcp/data';
@@ -78,7 +79,7 @@ describe('P61-2 도곡개포한신 계획 모형', () => {
     // P63-2d D265: households가 결과 파일로 옮겨짐(카드 "고시(…792세대)보다 낮은 이전 안" 문구가 읽음)
     expect(f.notice).toEqual({ max_floors: 49, max_height_m: 170, building_count: null, households: 792 });
     expect(f.floor_height_basis).toBe('notice_height');
-    // DS8: 옛 지도 카드 문구(preNotice)는 화면과 함께 지움 — 자료 값만 본다
+    expect(preNoticeText(f)).toBe('고시(49층·170 m·792세대)보다 낮은 이전 안 기준 모형이에요.');
   });
   it('누름 글: "101동 · 약 35층 (배치도 표기)", 카드 계획 단계 줄', () => {
     const b101 = f.features.find((x) => x.properties.id === '101')!.properties;

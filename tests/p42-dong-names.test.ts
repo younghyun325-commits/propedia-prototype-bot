@@ -80,4 +80,11 @@ describe('P42 A-4 붙여넣기·링크·MCP가 같은 표를 쓴다(지도 자�
     expect(r.ok && r.link.entries['conditions.dongs']).toBeFalsy();
     expect(r.ok && r.link.dropped).toEqual([{ key: 'conditions.dongs', reason: 'outside_gangnam' }]);
   });
+  it('앱 화면 파일이 동 이름을 지도 자료(appLayer dongs)로 바꾸지 않는다', () => {
+    for (const f of ['src/components/conditions/AiFillSheet.tsx', 'src/components/conditions/ConditionPanel.tsx', 'src/components/conditions/ConditionEditor.tsx']) {
+      const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      expect(s, f).toContain('domain/dongNames');
+      expect(s, f).not.toMatch(/useAppLayer\(\(s\) => s\.dongs\)/);
+    }
+  });
 });

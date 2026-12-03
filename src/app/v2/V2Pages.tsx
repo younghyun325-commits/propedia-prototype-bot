@@ -26,11 +26,6 @@ export const V2_CHROME: Record<V2Route, V2Chrome> = {
   '/me': 'full',
   '/me/requests/': 'full',
   '/report/': 'full',
-  // DS8(D512) 옛 껍데기에서 옮긴 주소
-  '/report': 'full',
-  '/auth/callback': 'bare',
-  '/ops': 'bare',
-  '*': 'full',
 };
 
 /** 주소별 화면 — 모두 주소를 열 때 받는다(이 묶음은 셸만: 로그인 화면이 홈·저장소 코드를 끌고 오지 않게, D412) */
@@ -47,14 +42,10 @@ const PAGES: Record<V2Route, PreloadableComponent> = {
   '/me': lazyWithPreload(() => import('./req/MeV2')),
   '/me/requests/': lazyWithPreload(() => import('./req/RequestV2')),
   '/report/': lazyWithPreload(() => import('./req/ReportV2').then((m) => ({ default: m.ReportRouteV2 }))),
-  '/report': lazyWithPreload(() => import('../report/ReportListPage')),
-  '/auth/callback': lazyWithPreload(() => import('../../features/auth/AuthCallbackPage')),
-  '/ops': lazyWithPreload(() => import('../../features/auth/OpsPage')),
-  '*': lazyWithPreload(() => import('../shell/AppNotFound')),
 };
 
 /** 아래 탭에서 켤 칸(DS7: 내 결과 = 내 정보, 요청 상세·보고서 = 확인 결과) */
-const TAB_OF: Partial<Record<V2Route, TabKey>> = { '/': 'home', '/list': 'find', '/watch': 'saved', '/me': 'me', '/me/requests/': 'result', '/report/': 'result', '/report': 'result' };
+const TAB_OF: Partial<Record<V2Route, TabKey>> = { '/': 'home', '/list': 'find', '/watch': 'saved', '/me': 'me', '/me/requests/': 'result', '/report/': 'result' };
 
 /** 시험·미리 받기: 새 화면 묶음을 모두 받아 둔다(받은 화면은 Suspense 없이 바로 그림) */
 export function preloadV2Pages(): Promise<unknown> {

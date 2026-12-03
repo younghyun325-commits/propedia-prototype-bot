@@ -9,6 +9,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { ANALYSIS_STORE_VERSION, useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
+import { setUiForce } from '../../src/ui/uiV2';
 import { plain } from '../../src/copy/plain';
 import { MUST_CHOICES, currentIntakeView, nowIso, saveIntake } from '../../src/lib/intakeStore';
 import { setIntakeField } from '../../src/domain/intakeProfile';
@@ -18,7 +19,7 @@ const P = plain.profile;
 const S = plain.start;
 
 function openAt(entry: string) {
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [entry] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [entry] });
   render(<RouterProvider router={r} />);
   return r;
 }
@@ -26,6 +27,7 @@ const head = (k: string) => screen.getByTestId(`v2p-head-${k}`);
 const chip = (k: string, label: string) => within(screen.getByTestId(`v2p-edit-${k}`)).getByRole('button', { name: label });
 
 beforeEach(() => {
+  setUiForce(null);
   clearAllState();
   useAnalysisStore.setState({ profile: null, profileHistory: [] });
   vi.stubGlobal('fetch', vi.fn(() => new Promise<never>(() => {})));
@@ -33,6 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  setUiForce('v1');
 });
 
 describe('DS3-5 직접 고르기', () => {
@@ -101,5 +104,9 @@ describe('DS3-5 직접 고르기', () => {
     expect(screen.getByTestId('v2p-count').textContent).toBe(S.countWait);
     fireEvent.click(screen.getByTestId('v2p-go-list'));
     expect(r.state.location.pathname).toBe('/list');
+  });
+  it('개발 모드 ?ui=v1 → 옛 조건 화면', () => {
+    openAt('/profile?ui=v1');
+    expect(screen.getByTestId('profile-page')).toBeInTheDocument();
   });
 });

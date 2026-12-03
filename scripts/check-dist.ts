@@ -90,7 +90,7 @@ export const FORBIDDEN_CONTENT: { needle: string; why: string; except?: string[]
   { needle: 'propedia-dev-preset-v1', why: '검토용 프리셋(src/dev/presets.ts)' },
   { needle: 'preset-baseline-1', why: '검토용 프리셋 통화 기록 id' },
   { needle: 'data-status.json', why: '데이터 현황(개발 전용)' },
-  // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(DS8: 그 화면은 지웠지만 이름이 다시 들어오지 않게 막아 둔다)
+  // P40 화면 검사용 빌드에서만 여는 붙여넣기 흐름 입구(components/conditions/ConditionOverlays)
   { needle: '__propediaPaste', why: '화면 검사용 붙여넣기 입구(build:review 전용)' },
   { needle: '__propediaListMap', why: 'DS5-1 화면 검사용 새 리스트 지도 줌 바꾸기(build:review 전용)' },
   // A09a-2 확인 요청 "보낼 값 보기" 접힘은 개발 모드에서만(import.meta.env.DEV)
@@ -245,8 +245,8 @@ export function checkPagesDir(dir: string): DistHit[] {
 // DS8(D524): `/pro`·옛 화면을 지워 82.4KB → 상한 = 새 크기 + 10%(올림) 90.7KB
 export const FIRST_SCREEN_JS_BUDGET_KB = 90.7;
 
-/** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태). A07-2: 단지 상세도(DS8: 옛 상세 폴더는 지움 — 새 상세는 src/app/v2/list) */
-export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/', 'src/app/v2/list/ListDetail'];
+/** A01 F-5 `/` 첫 화면 묶음에 들어가면 안 되는 모듈(지도·MapLibre·지도 대시보드 상태). A07-2: 단지 상세(`src/app/complex/`)도 */
+export const ENTRY_FORBIDDEN_MODULE_PREFIXES = ['node_modules/maplibre-gl/', 'node_modules/react-map-gl/', 'node_modules/@vis.gl/react-maplibre/', 'src/features/map/', 'src/app/complex/'];
 
 /** P18 A 첫 화면 묶음에 있어도 되는 엔진 파일(화면 경로 계산은 사이드바·상단 바가 쓴다) */
 export const ENTRY_ENGINE_ALLOW = ['src/engine/flow.ts', 'src/engine/types.ts'];
@@ -285,11 +285,61 @@ export function entryForbiddenModules(chunks: ChunkInfo[]): string[] {
     .filter((m) => ENTRY_FORBIDDEN_MODULE_PREFIXES.some((p) => m.startsWith(p)));
 }
 
+/**
+ * A01 F-5 `/pro`(기존 지도 대시보드) 첫 묶음: 엔트리 + 대시보드 껍데기·대시보드 화면 묶음과 그 정적 import(지연으로 받는 지도 묶음은 빼고).
+ * 기록용 숫자(상한 없음).
+ */
+export const PRO_FIRST_MODULES = ['src/components/DashboardShell.tsx', 'src/pages/dashboard/DashboardPage.tsx'];
+export function proFirstChunks(chunks: ChunkInfo[]): ChunkInfo[] {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const seen = new Set<string>();
+  const out: ChunkInfo[] = [];
+  const queue = [...chunks.filter((c) => c.isEntry).map((c) => c.file), ...chunks.filter((c) => c.modules.some((m) => PRO_FIRST_MODULES.includes(m))).map((c) => c.file)];
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const c = byFile.get(f);
+    if (!c) continue;
+    out.push(c);
+    queue.push(...c.imports);
+  }
+  return out;
+}
+
 /** 첫 화면 묶음에 들어간 엔진 파일(허용 목록 밖) */
 export function entryEngineModules(chunks: ChunkInfo[]): string[] {
   return entryChunks(chunks)
     .flatMap((c) => c.modules)
     .filter((m) => m.startsWith('src/engine/') && !ENTRY_ENGINE_ALLOW.includes(m));
+}
+
+/** 화면 묶음별 크기: 화면 파일 묶음 + 그 묶음이 정적 import하는 묶음 중 첫 화면에 없는 것(gzip 합) */
+export function screenBundleSizes(
+  dir: string,
+  chunks: ChunkInfo[],
+): { screen: string; file: string; gzip: number }[] {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const gz = (f: string) => {
+    const abs = path.join(dir, f);
+    return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
+  };
+  return chunks
+    .filter((c) => c.facade && /src\/(pages\/analyze\/S\d\d\w*|pages\/NotFoundPage|app\/listup\/ListPage)\.tsx$/.test(c.facade))
+    .map((c) => {
+      const seen = new Set<string>();
+      const queue = [c.file];
+      while (queue.length) {
+        const f = queue.shift()!;
+        if (seen.has(f) || entry.has(f)) continue;
+        seen.add(f);
+        queue.push(...(byFile.get(f)?.imports ?? []));
+      }
+      const screen = path.posix.basename(c.facade!).replace(/\.tsx$/, '');
+      return { screen, file: c.file, gzip: [...seen].reduce((a, f) => a + gz(f), 0) };
+    })
+    .sort((a, b) => a.screen.localeCompare(b.screen));
 }
 
 export const CHUNK_REPORT_PATH = path.join(ROOT, '.vite', 'chunk-report.json');
@@ -336,6 +386,55 @@ export function firstScreenJs(dir: string): {
   return { files, gzipTotal: files.reduce((a, f) => a + f.gzip, 0) };
 }
 
+/** A05-1 `/list` 화면 묶음 상한(gzip KB, 자기 몫) */
+export const LIST_SCREEN_BUDGET_KB = 60;
+/**
+ * A06-0 A-4 화면 묶음 **전체** 상한(gzip KB, 첫 화면 묶음 제외). 데이터 파일(상품·금리·마스터 JSON)은 화면 묶음이 아니라 빼고 잰다(fetch로 받는 정적 자료).
+ *  - `/list` 전체 140KB(A05 끝 127.7KB)
+ *  - `/profile` 전체 = A05 끝(3a4813e4 빌드) 측정값 87.0KB + 15% ≈ 100KB
+ */
+export const LIST_SCREEN_TOTAL_BUDGET_KB = 140;
+export const PROFILE_SCREEN_TOTAL_BUDGET_KB = 100;
+
+/**
+ * A05-1 `/list` 묶음 크기: total = ListPage에서 닿는 묶음 − 첫 화면, own = total − `/profile`(ProfilePage) 묶음에서도 닿는 것.
+ * `/list`는 `/profile`(조건 확인) 다음에 여는 화면이라 저장(zustand)·zod·돈 계산 엔진 묶음은 이미 받아 둔 상태다 — 그것을 빼고 `/list`만 새로 받는 몫을 잰다.
+ */
+export function listOwnSize(dir: string, chunks: ChunkInfo[]): { total: number; own: number; sharedWithProfile: number } | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const list = chunks.find((c) => c.facade?.endsWith('src/app/listup/ListPage.tsx'));
+  if (!list) return null;
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
+  const mine = closure(list.file);
+  const theirs = prof ? closure(prof.file) : new Set<string>();
+  const gz = (f: string) => {
+    const abs = path.join(dir, f);
+    return fs.existsSync(abs) ? zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length : 0;
+  };
+  let total = 0;
+  let shared = 0;
+  for (const f of mine) {
+    const n = gz(f);
+    total += n;
+    if (theirs.has(f)) shared += n;
+  }
+  return { total, own: total - shared, sharedWithProfile: shared };
+}
+
+/** A06-2 `/list` 카드 설명 엔진 지연 묶음(src/app/listup/explainRun) 상한(gzip KB) — 카드가 그려진 뒤 받는다. `/list` 정적 묶음(자기 몫·전체)과 따로 잰다 */
+export const LIST_EXPLAIN_BUDGET_KB = 15;
 /** DS5-5 D(D509) 새 화면만의 묶음 = 우리 코드 모듈이 모두 새 화면 폴더·새 문구·새 부품인 묶음(src/app/v2 모듈이 하나 이상) */
 const V2_ONLY_MODULE = /^src\/(app\/v2\/|copy\/plain[^/]*\.ts$|ui\/)/;
 export const PRO_LINK_RE = /["'`]\/pro(?:[/"'`#?])/;
@@ -361,9 +460,33 @@ export const DETAIL_LOWER_KB = 9.5;
  * 늦게 불러오는 묶음은 화면이 정한 목록(facade 끝 경로)만 센다(공용 부품의 동적 import — `/pro` 화면 전체 등 — 를 끌어오지 않게).
  */
 export const SCREEN_BUDGETS = {
-  // A08-4 운영 콘솔(통화 결과 입력 부품 포함). DS8: 옛 화면(`/list`·`/complex`·`/check/new`·`/report`·로그인·내 계정·결제)을 지워 이 줄만 남음 — 새 화면은 V2_EXTRA_BUDGETS
-  // DS8(D524): 상한 = 새 크기 + 10%(최소 1KB, 0.1KB 올림) — 13.0 · 43.2 · 43.2KB
+  // DS9 P0(D526): DS8에서 지운 옛 화면을 되살려 그 상한도 되살림(옛 값 그대로). `ops`만 DS8 값(D524) 유지
+  // A07b B-3(D321): 빠진 단지 탭·완화 제안·확인 담기 시트를 늦게 불러옴 — 합친 크기에 함께 센다
+  list: { page: 'src/app/listup/ListPage.tsx', own: 60, total: 140, withLazy: 160, lazy: ['src/app/listup/explainRun.ts', 'src/app/listup/ExcludedTab.tsx', 'src/app/listup/RelaxPanel.tsx', 'src/app/listup/CartSheet.tsx'] },
+  // A07-1 B-6: 자기 몫 80 · 전체 160. A07-2(D316): 합친 크기(설명 12.7 + 아래쪽 섹션 26.2 + 차트 22.1 + 미니 지도·MapLibre 302.2 + 전체 145.0 = 508.2KB) + 15% ≈ 585KB
+  complex: {
+    // DS7(D435): 옛 상세는 넘기기 입구(ComplexGate)가 정적으로 품는다 — 같은 묶음을 잰다
+    page: 'src/app/v2/ComplexGate.tsx',
+    own: 80,
+    total: 160,
+    withLazy: 585 as number | null,
+    lazy: ['src/app/listup/explainRun.ts', 'src/app/complex/LowerSections.tsx', 'src/features/map/inspector/AptChart.tsx', 'src/app/complex/MiniMap.tsx'],
+  },
+  // A09a-2(D329): 첫 측정 자기 몫 35.2 · 전체 107.0KB + 15%(올림). 지연 묶음 없음(합친 크기는 기록만)
+  'check/new': { page: 'src/app/check/CheckNewPage.tsx', own: 41, total: 124, withLazy: null as number | null, lazy: [] as string[] },
+  // A12a(D340): `/report/:id` 첫 측정 자기 몫 15.0 · 전체 17.1KB + 15%(올림). 개발 픽스처는 운영 빌드에 없음
+  report: { page: 'src/app/report/ReportPage.tsx', own: 18, total: 20, withLazy: null as number | null, lazy: [] as string[] },
+  // A08-2(D352): 로그인·내 계정 — 자기 몫 40KB 이하(지시). Supabase SDK는 동적 import라 합친 크기(늦게 불러오는 것까지)에 셈
+  login: { page: 'src/features/auth/LoginPage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  me: { page: 'src/features/auth/MePage.tsx', own: 40, total: 60, withLazy: 120 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // A12b `/me/requests/:id/report`(지시 자기 몫 45KB, Supabase SDK는 동적 import)
+  'me/report': { page: 'src/features/report/MeReportPage.tsx', own: 45, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // A10-2 `/me/requests/:id`(결제 영역은 지연 묶음 PaySection)
+  'me/requests': { page: 'src/features/auth/MeRequestPage.tsx', own: 15, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts', 'src/features/auth/PaySection.tsx'] },
+  // A08-4 운영 콘솔(통화 결과 입력 부품 포함). DS8(D524): 13.0 · 43.2 · 43.2KB + 10%
   ops: { page: 'src/features/auth/OpsPage.tsx', own: 14.3, total: 47.6, withLazy: 47.6 as number | null, lazy: ['src/lib/supabase/client.ts'] },
+  // A13-3 토스 결제위젯 화면(자기 몫 20KB — SDK는 화면 안 동적 import라 따로 잼)
+  pay: { page: 'src/features/pay/PayPage.tsx', own: 20, total: 80, withLazy: 140 as number | null, lazy: ['src/lib/supabase/client.ts'] },
 } as const;
 
 export interface ScreenSize {
@@ -391,7 +514,7 @@ export function screenSize(dir: string, chunks: ChunkInfo[], page: string, lazy:
   };
   const pageChunk = chunks.find((c) => c.facade?.endsWith(page));
   if (!pageChunk) return null;
-  const prof = chunks.find((c) => c.facade?.endsWith('src/app/v2/ProfileV2.tsx'));
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
   const mine = closure([pageChunk.file]);
   const theirs = prof ? closure([prof.file]) : new Set<string>();
   const lazyFiles = lazy.map((l) => chunks.find((c) => c.facade?.endsWith(l))?.file).filter((x): x is string => !!x);
@@ -410,6 +533,34 @@ export function screenSize(dir: string, chunks: ChunkInfo[], page: string, lazy:
   let withLazy = 0;
   for (const f of all) withLazy += gz(f);
   return { total, own: total - shared, sharedWithProfile: shared, withLazy };
+}
+
+/** A06-2 설명 지연 묶음 크기 = explainRun 묶음에서 닿는 JS − 첫 화면 − `/list` 정적 묶음(이미 받은 것) */
+export function listExplainSize(dir: string, chunks: ChunkInfo[]): number | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const closure = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length) {
+      const f = queue.shift()!;
+      if (seen.has(f) || entry.has(f)) continue;
+      seen.add(f);
+      queue.push(...(byFile.get(f)?.imports ?? []));
+    }
+    return seen;
+  };
+  const ex = chunks.find((c) => c.facade?.endsWith('src/app/listup/explainRun.ts'));
+  const list = chunks.find((c) => c.facade?.endsWith('src/app/listup/ListPage.tsx'));
+  if (!ex || !list) return null;
+  const have = closure(list.file);
+  let total = 0;
+  for (const f of closure(ex.file)) {
+    if (have.has(f)) continue;
+    const abs = path.join(dir, f);
+    if (fs.existsSync(abs)) total += zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length;
+  }
+  return total;
 }
 
 /**
@@ -477,6 +628,28 @@ export const V2_EXTRA_BUDGETS = [
   { name: "'/me' + 요청 상세(셸·리스트와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/list/ListV2.tsx'], lazy: ['src/app/v2/req/MeV2.tsx', 'src/app/v2/req/RequestV2.tsx'], kb: 11.8, ownOnly: false },
   { name: "'/report/:id' 보고서(요청 상세와 같이 쓰는 것 제외)", base: [V2P, 'src/app/v2/req/RequestV2.tsx'], lazy: ['src/app/v2/req/ReportV2.tsx'], kb: 4.5, ownOnly: false },
 ] as const;
+
+/** A06-0 A-4 `/profile`(ProfilePage) 화면 묶음 전체 gzip — 첫 화면 묶음 제외(listOwnSize total과 같은 방식) */
+export function profileTotalSize(dir: string, chunks: ChunkInfo[]): number | null {
+  const byFile = new Map(chunks.map((c) => [c.file, c]));
+  const entry = new Set(entryChunks(chunks).map((c) => c.file));
+  const prof = chunks.find((c) => c.facade?.endsWith('src/app/intake/ProfilePage.tsx'));
+  if (!prof) return null;
+  const seen = new Set<string>();
+  const queue = [prof.file];
+  while (queue.length) {
+    const f = queue.shift()!;
+    if (seen.has(f) || entry.has(f)) continue;
+    seen.add(f);
+    queue.push(...(byFile.get(f)?.imports ?? []));
+  }
+  let total = 0;
+  for (const f of seen) {
+    const abs = path.join(dir, f);
+    if (fs.existsSync(abs)) total += zlib.gzipSync(fs.readFileSync(abs), { level: 9 }).length;
+  }
+  return total;
+}
 
 /** P22 첫 화면 JS에 들어가면 안 되는 말(은행 로고 경로·manifest는 상품 화면 묶음에만) */
 export const FIRST_SCREEN_FORBIDDEN = [
@@ -569,6 +742,41 @@ function main() {
       process.exit(1);
     }
     console.log("'/' 첫 화면 묶음에 토스 결제 SDK(@tosspayments) 없음");
+    const proGz = proFirstChunks(chunks).reduce((n, c) => {
+      const f = path.join(dist, c.file);
+      return n + (fs.existsSync(f) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }).length : 0);
+    }, 0);
+    console.log(`'/' 첫 화면 묶음에 지도(MapLibre) 없음. '/pro' 첫 묶음(엔트리 + 대시보드 껍데기·화면, 지도 지연 묶음 제외): gzip ${(proGz / 1000).toFixed(1)}KB(기록)`);
+    console.log('첫 화면 묶음에 엔진 파일 없음(flow.ts 제외). 화면 묶음별 gzip(첫 화면 묶음과 겹치는 부분 제외):');
+    const sizes = screenBundleSizes(dist, chunks);
+    for (const r of sizes) console.log(`  ${r.screen.padEnd(26)} ${(r.gzip / 1000).toFixed(1).padStart(7)}KB`);
+    // A05-1 G `/list` 화면 묶음 상한 — 자기 몫 = `/list` 묶음 − 첫 화면 − `/profile` 묶음이 이미 받는 공용 묶음(저장·zod·돈 계산 엔진)
+    const own = listOwnSize(dist, chunks);
+    if (!own) {
+      console.error('실패: `/list` 화면 묶음(src/app/listup/ListPage)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/list' 화면 묶음 gzip 전체 ${(own.total / 1000).toFixed(1)}KB(첫 화면 제외) · 자기 몫 ${(own.own / 1000).toFixed(1)}KB / 상한 ${LIST_SCREEN_BUDGET_KB}KB(\`/profile\`과 함께 쓰는 묶음 ${(own.sharedWithProfile / 1000).toFixed(1)}KB 제외)`);
+    if (own.own / 1000 > LIST_SCREEN_BUDGET_KB) {
+      console.error(`실패: \`/list\` 화면 묶음 자기 몫 gzip ${(own.own / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    // A06-0 A-4 전체 상한(데이터 파일은 묶음이 아니라 빠짐)
+    console.log(`'/list' 화면 묶음 전체 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB`);
+    if (own.total / 1000 > LIST_SCREEN_TOTAL_BUDGET_KB) {
+      console.error(`실패: \`/list\` 화면 묶음 전체 gzip ${(own.total / 1000).toFixed(1)}KB가 상한 ${LIST_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    const explain = listExplainSize(dist, chunks);
+    if (explain === null) {
+      console.error('실패: `/list` 설명 지연 묶음(src/app/listup/explainRun)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/list' 카드 설명 지연 묶음 gzip ${(explain / 1000).toFixed(1)}KB(카드가 그려진 뒤 받음, /list 정적 묶음 밖) / 상한 ${LIST_EXPLAIN_BUDGET_KB}KB`);
+    if (explain / 1000 > LIST_EXPLAIN_BUDGET_KB) {
+      console.error(`실패: \`/list\` 설명 지연 묶음 gzip ${(explain / 1000).toFixed(1)}KB가 상한 ${LIST_EXPLAIN_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
     // A07-0 A-4(D310): 화면마다 자기 몫 · 전체(지연 묶음 제외) · 늦게 불러오는 것까지 합친 크기
     for (const [name, b] of Object.entries(SCREEN_BUDGETS)) {
       const s = screenSize(dist, chunks, b.page, b.lazy);
@@ -602,7 +810,17 @@ function main() {
         process.exit(1);
       }
     }
-    // DS5-5 D(D509)·DS8: 화면 묶음에 `/pro`로 가는 링크 글자가 없어야 한다(`/pro`는 넘기기 표만)
+    const prof = profileTotalSize(dist, chunks);
+    if (prof === null) {
+      console.error('실패: `/profile` 화면 묶음(src/app/intake/ProfilePage)을 찾지 못했어요');
+      process.exit(1);
+    }
+    console.log(`'/profile' 화면 묶음 gzip 전체 ${(prof / 1000).toFixed(1)}KB(첫 화면 제외) / 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB`);
+    if (prof / 1000 > PROFILE_SCREEN_TOTAL_BUDGET_KB) {
+      console.error(`실패: \`/profile\` 화면 묶음 전체 gzip ${(prof / 1000).toFixed(1)}KB가 상한 ${PROFILE_SCREEN_TOTAL_BUDGET_KB}KB를 넘어요`);
+      process.exit(1);
+    }
+    // DS5-5 D(D509): 새 화면 묶음에 `/pro`로 가는 링크 글자가 없어야 한다(`/pro`는 주소로 직접 올 때만 — 지우기는 DS8)
     const pro = proLinkHits(dist, chunks);
     console.log(`새 화면 묶음 ${pro.checked}개에 '/pro' 링크 글자 ${pro.hits.length}개`);
     if (pro.hits.length > 0) {

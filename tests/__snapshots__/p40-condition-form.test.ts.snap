@@ -1,0 +1,500 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`P40 C-1 toFormSchema(P42 MCP용, 화면·주소에 노출하지 않음) > 스냅숏 1`] = `
+{
+  "fields": [
+    {
+      "group": "use",
+      "hint": "사서 직접 살지, 전세나 월세를 줄지예요.",
+      "key": "listing.use",
+      "kind": "choice",
+      "label": "활용 방식",
+      "options": [
+        {
+          "label": "매수 후 실거주",
+          "value": "live",
+        },
+        {
+          "label": "매수 후 전세 놓기",
+          "value": "jeonse",
+        },
+        {
+          "label": "매수 후 월세 놓기",
+          "value": "wolse",
+        },
+      ],
+    },
+    {
+      "group": "use",
+      "hint": "언제쯤 들어가 살거나 사고 싶은지예요. 계산에는 쓰지 않아요.",
+      "key": "conditions.moveIn",
+      "kind": "choice",
+      "label": "입주 시기",
+      "options": [
+        {
+          "label": "3개월 안",
+          "value": "within_3m",
+        },
+        {
+          "label": "6개월 안",
+          "value": "within_6m",
+        },
+        {
+          "label": "1년 안",
+          "value": "within_1y",
+        },
+        {
+          "label": "1년 뒤",
+          "value": "after_1y",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "아파트와 오피스텔 중 하나 이상이에요.",
+      "key": "listing.assetTypes",
+      "kind": "multi",
+      "label": "집 종류",
+      "options": [
+        {
+          "label": "아파트",
+          "value": "apartment",
+        },
+        {
+          "label": "오피스텔",
+          "value": "officetel",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "아파트 전용면적으로 나눈 평형대예요. 여러 개를 고를 수 있어요.",
+      "key": "regions.band",
+      "kind": "multi",
+      "label": "평형대",
+      "options": [
+        {
+          "label": "10평대",
+          "value": "10",
+        },
+        {
+          "label": "20평대",
+          "value": "20",
+        },
+        {
+          "label": "30평대",
+          "value": "30",
+        },
+        {
+          "label": "40평대+",
+          "value": "40+",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "오피스텔 전용면적 구간이에요. 여러 개를 고를 수 있어요.",
+      "key": "regions.officetelBand",
+      "kind": "multi",
+      "label": "오피스텔 면적",
+      "options": [
+        {
+          "label": "전용 25㎡ 미만",
+          "value": "O1",
+        },
+        {
+          "label": "전용 25~40㎡",
+          "value": "O2",
+        },
+        {
+          "label": "전용 40~60㎡",
+          "value": "O3",
+        },
+        {
+          "label": "전용 60㎡ 이상",
+          "value": "O4",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "강남구 안에서 보고 싶은 법정동이에요. 비우면 강남구 전체예요.",
+      "key": "conditions.dongs",
+      "kind": "multi",
+      "label": "관심 동",
+    },
+    {
+      "group": "place",
+      "hint": "'역 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.station_near",
+      "kind": "choice",
+      "label": "역 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'GTX 인접'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.gtx",
+      "kind": "choice",
+      "label": "GTX 인접",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'광역버스 정류장'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.express_bus",
+      "kind": "choice",
+      "label": "광역버스 정류장",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'직주근접'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.near_work",
+      "kind": "choice",
+      "label": "직주근접",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'IC·고속도로 인접'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.highway",
+      "kind": "choice",
+      "label": "IC·고속도로 인접",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'초품아'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.elementary",
+      "kind": "choice",
+      "label": "초품아",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'초등학교 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.elementary_walk",
+      "kind": "choice",
+      "label": "초등학교 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'중학교 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.middle_walk",
+      "kind": "choice",
+      "label": "중학교 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'학원가 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.academy",
+      "kind": "choice",
+      "label": "학원가 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'도서관 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.library",
+      "kind": "choice",
+      "label": "도서관 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "place",
+      "hint": "'어린이집·유치원 가까움'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.childcare",
+      "kind": "choice",
+      "label": "어린이집·유치원 가까움",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'신축(5년 이내)'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.new_5y",
+      "kind": "choice",
+      "label": "신축(5년 이내)",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'준신축(10년 이내)'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.semi_new_10y",
+      "kind": "choice",
+      "label": "준신축(10년 이내)",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'대단지(1,000세대 이상)'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.large_complex",
+      "kind": "choice",
+      "label": "대단지(1,000세대 이상)",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'토지거래허가구역 밖'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.outside_land_permit",
+      "kind": "choice",
+      "label": "토지거래허가구역 밖",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'정비사업 진행 단지'를 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.in_redevelopment",
+      "kind": "choice",
+      "label": "정비사업 진행 단지",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+    {
+      "group": "home",
+      "hint": "'오피스텔'을 꼭 원하는지, 있으면 좋은지, 고르지 않는지예요.",
+      "key": "pref.officetel_only",
+      "kind": "choice",
+      "label": "오피스텔",
+      "options": [
+        {
+          "label": "꼭",
+          "value": "must",
+        },
+        {
+          "label": "있으면 좋음",
+          "value": "nice",
+        },
+        {
+          "label": "고르지 않음",
+          "value": "off",
+        },
+      ],
+    },
+  ],
+  "groups": [
+    {
+      "id": "use",
+      "label": "활용",
+    },
+    {
+      "id": "home",
+      "label": "집",
+    },
+    {
+      "id": "place",
+      "label": "입지·교육",
+    },
+  ],
+  "version": 1,
+}
+`;

@@ -2,6 +2,8 @@
  * P8 C S12 지역 목록 엔진(src/engine/regions.ts): 조건 맞는 단지 수(중심·하한, 등급 필터, 추정 없음 제외),
  * 전세가율·전환율 중앙값과 n, 3년 변동률 null, 필요 상승률 상태, 정렬 6종·방향, 필터, 빈 상태, 합성 지표 없음.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { EstimateRow } from '../src/data/estimates';
 import type { GosiFile } from '../src/data/gosi';
@@ -429,7 +431,11 @@ describe('합성 지표·판단 문구 없음', () => {
     const all = keys(computeRegions(input()));
     expect(all.filter((k) => /score|rank|composite|index_value/i.test(k))).toEqual([]);
   });
-  it('쓰면 안 되는 말 목록에 추천·유망·저평가·살 만한·호재·수혜가 있다(DS8: 옛 S12 화면은 지움 — 새 화면 문구는 copy 검사가 봄)', () => {
+  it('S12 화면 파일에 쓰면 안 되는 말이 없다(추천·유망·저평가·살 만한·호재·수혜)', () => {
+    const src = fs
+      .readFileSync(path.resolve(__dirname, '../src/pages/analyze/S12RegionsPage.tsx'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(forbiddenIn(src)).toEqual([]);
     for (const w of ['추천', '유망', '저평가', '살 만한', '호재', '수혜'])
       expect(forbiddenIn(w)).toEqual([w]);
   });

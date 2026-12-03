@@ -69,5 +69,9 @@ describe('P38 G-1 예산 상수는 한 곳', () => {
     const tool = fs.readFileSync(path.join(process.cwd(), 'scripts', 'review', 'text-budget.ts'), 'utf8');
     expect(tool).toMatch(/from '\.\.\/\.\.\/src\/config\/textBudget'/);
     expect(tool).not.toMatch(/>\s*(12|28|160|250)\b/);
+    for (const f of ['src/features/map/panel/DashProjectsTab.tsx', 'src/pages/analyze/S13MapPage.tsx']) {
+      const src = fs.readFileSync(path.join(process.cwd(), ...f.split('/')), 'utf8');
+      expect(src, f).toMatch(/TEXT_BUDGET\./);
+    }
   });
 });

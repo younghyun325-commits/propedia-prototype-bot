@@ -1,12 +1,13 @@
 /**
- * DS4-5 `/list` 주소: 새 화면(지도 셸 'map'). 지도 라이브러리는 `/` 입구 묶음 밖(정적 검사).
- * DS8(D511): 옛 화면·`?ui=v1` 스위치를 지웠다 — `?ui=v1`이 붙어도 새 화면.
+ * DS4-5 `/list` 스위치: 켜면 새 화면(지도 셸 'map'), 개발 모드 `?ui=v1`이면 옛 화면. 지도 라이브러리는 `/` 입구 묶음 밖(정적 검사).
  */
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
+import { setUiForce } from '../../src/ui/uiV2';
+import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
 import { clearAllState } from '../../src/dev/presets';
 import { preloadV2Pages } from '../../src/app/v2/V2Pages';
 import { TAB_ITEMS } from '../../src/ui/navItems';
@@ -19,18 +20,23 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  setUiForce('v1');
 });
 
-describe('/list 주소', () => {
-  it('새 셸(map) · 단지 찾기 활성', async () => {
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/list'] })} />);
+describe('/list 스위치', () => {
+  it('켜짐 → 새 셸(map) · 단지 찾기 활성', async () => {
+    expect(UI_V2_FLAGS['/list']).toBe(true);
+    setUiForce(null);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/list'] })} />);
     const shell = await screen.findByTestId('v2-shell');
     expect(shell.getAttribute('data-chrome')).toBe('map');
     expect(await screen.findByTestId('list-v2-empty')).toBeTruthy();
   });
-  it('DS8: ?ui=v1이 붙어도 새 화면(스위치 없음)', async () => {
-    render(<RouterProvider router={createMemoryRouter(buildRoutes(false), { initialEntries: ['/list?ui=v1'] })} />);
-    expect(await screen.findByTestId('v2-shell')).toBeTruthy();
+  it('?ui=v1 → 옛 화면(새 셸 없음)', async () => {
+    setUiForce(null);
+    render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/list?ui=v1'] })} />);
+    expect(await screen.findByTestId('page-title')).toBeTruthy();
+    expect(screen.queryByTestId('v2-shell')).toBeNull();
   });
   it('아래 탭: 단지 찾기 /list · 찜 /watch · 확인 결과 /me', () => {
     expect(Object.fromEntries(TAB_ITEMS.map((t) => [t.key, t.href]))).toMatchObject({ find: '/list', saved: '/watch', result: '/me' });

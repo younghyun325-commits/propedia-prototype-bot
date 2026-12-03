@@ -26,12 +26,12 @@ describe('A02 0-6 빠른 모드', () => {
     expect(parseQuickArgs(['--routes', '/', '--routes', '/list']).routes).toEqual(['/list']);
     expect(parsePresetArg(['--preset', 'N1c', '--preset', 'N4c'])).toEqual(['N4c']);
   });
-  it('바뀐 파일 → 주소, 셸 구조·라우팅은 전체 검사로(DS8: 옛 화면 줄은 지움)', () => {
-    const r = routesForChanged(['src/app/v2/QuestionsV2.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/engine/maxPrice.ts', 'src/domain/intakeProfile.ts']);
-    expect(r.routes.slice(0, 3)).toEqual(['/start', '/list', '/list?c=kapt-A13583507&d=1']);
-    expect(r.routes).toContain('/profile');
+  it('바뀐 파일 → 주소, 셸 구조·라우팅·옛 화면은 전체 검사로', () => {
+    const r = routesForChanged(['src/app/intake/QuestionsPage.tsx', 'src/app/intake/intakeCopy.ts', 'src/engine/maxPrice.ts', 'src/app/shell/conditionChipSummary.ts']);
+    expect(r.routes.slice(0, 3)).toEqual(['/start', '/import', '/profile']);
+    expect(r.routes).toContain('/');
     expect(r.full).toEqual([]);
-    expect(routesForChanged(['src/app/shell/HomeShell.tsx', 'src/router.tsx']).full).toHaveLength(2);
+    expect(routesForChanged(['src/app/shell/HomeShell.tsx', 'src/pages/dashboard/DashboardPage.tsx']).full).toHaveLength(2);
   });
   it('docs/pivot/screens-map.md = 표에서 만든 글(npm run review:screens-map)', () => {
     expect(fs.readFileSync(path.join(ROOT, 'docs', 'pivot', 'screens-map.md'), 'utf8')).toBe(screensMapMarkdown());

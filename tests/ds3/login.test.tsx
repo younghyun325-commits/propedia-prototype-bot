@@ -4,26 +4,29 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { __setSupabaseForTest } from '../../src/lib/supabase/client';
 import { preloadAllScreens } from '../../src/lazyScreens';
+import { setUiForce } from '../../src/ui/uiV2';
 import { plainLogin } from '../../src/copy/plainLogin';
 import { RESEND_COOLDOWN_S } from '../../src/features/auth/authErrors';
 
 const ROOT = path.resolve(__dirname, '../..');
 const L = plainLogin;
 
+beforeEach(() => setUiForce(null));
 afterEach(() => {
   cleanup();
   __setSupabaseForTest(undefined);
+  setUiForce('v1');
 });
 
 const open = async (p: string) => {
   await preloadAllScreens();
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [p] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [p] });
   render(<RouterProvider router={r} />);
   return r;
 };
@@ -123,5 +126,11 @@ describe('DS3-2 새 로그인', () => {
     expect(block).toMatch(/background: #fee500/);
     expect(block).toMatch(/color: #191600/);
     expect(contrast('#191600', '#fee500')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('개발 모드 ?ui=v1 → 옛 로그인 화면', async () => {
+    fakeClient();
+    await open('/login?ui=v1');
+    expect(screen.getByTestId('login-page')).toBeInTheDocument();
+    expect(screen.queryByTestId('login-v2')).toBeNull();
   });
 });

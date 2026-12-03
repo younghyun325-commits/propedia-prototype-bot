@@ -18,7 +18,7 @@ describe('P33 A-1 Vitest 실행 설정', () => {
     expect(CONFIG).toMatch(/testTimeout: 30_000/);
     expect(CONFIG).not.toMatch(/testTimeout: (?!30_000)/);
   });
-  it('테스트를 skip으로 덮지 않는다(조건부 skipIf는 gosi.json 없을 때 한 곳만 — DS8: review:terms 쓰기 시험은 그 명령과 함께 지움)', () => {
+  it('테스트를 skip으로 덮지 않는다(조건부 skipIf는 기존 2곳만: review:terms 쓰기 전용·gosi.json 없을 때)', () => {
     const files = fs.readdirSync(path.join(ROOT, 'tests')).filter((f) => /\.test\.tsx?$/.test(f));
     const bad: string[] = [];
     const skipIf: string[] = [];
@@ -28,7 +28,7 @@ describe('P33 A-1 Vitest 실행 설정', () => {
       if (/\.skipIf\(/.test(t)) skipIf.push(f);
     }
     expect(bad).toEqual([]);
-    expect(skipIf.sort()).toEqual(['p8-gosi.test.ts']);
+    expect(skipIf.sort()).toEqual(['p8-gosi.test.ts', 'review-terms.test.tsx']);
   });
   it('P62 0-1 skipIf 바로 위에 까닭 주석("skip 까닭:")과 다시 켜는 조건이 있다', () => {
     const files = fs.readdirSync(path.join(ROOT, 'tests')).filter((f) => /\.test\.tsx?$/.test(f));

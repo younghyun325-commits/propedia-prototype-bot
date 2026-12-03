@@ -1,27 +1,38 @@
 /**
- * 새 디자인 화면 주소 표(첫 화면 묶음 — 가볍게). DS8(D511): 옛 화면과 `ui.v2` 스위치(`?ui=v1`·`?ui=v2`)를 지웠다 — 모든 사용자 화면이 새 셸(V2Pages)로 그려진다.
- * 끝이 '/'인 키는 그 아래 주소 모두(DS7 D434). 셸 모양 표는 V2Pages 묶음 V2_CHROME(DS4 D415).
- * full = 위 메뉴·아래 탭 · flow = 흐름(아래 탭 없이 ‹ 뒤로) · bare = 메뉴 없이 · map = 지도 화면
+ * DS3 새 디자인 화면 갈림(첫 화면 묶음 — 가볍게). 주소마다 옛 화면 묶음(그대로)과 새 화면 묶음 입구 하나(V2Pages — 새 셸 + 화면)를 두고
+ * ui.v2 스위치로 고른다. 새 화면이면 HomeShell은 셸을 그리지 않고 본문만(새 셸은 V2Pages가 그림 — 엔트리에 묶음 이름이 하나만 늘게, D399).
  */
-import { APP_V2_SCREENS } from '../../lazyScreens';
+import { useLocation } from 'react-router-dom';
+import { APP_V2_SCREENS, type PreloadableComponent } from '../../lazyScreens';
+import { UI_V2_FLAGS } from '../../config/uiV2Flags';
+import { isUiV2 } from '../../ui/uiV2';
 
-/** 사용자 화면 주소(문구 검사 src/copy/v2Screens가 주소마다 항목이 있는지 본다) */
-export const V2_ROUTE_LIST = ['/', '/start', '/import', '/profile', '/list', '/login', '/watch', '/check/new', '/me', '/me/requests/', '/report/', '/pay/'] as const;
 /**
- * 새 셸 안에서 그리는 그 밖의 주소(DS8 D512 — 옛 껍데기 HomeShellV1을 지우며 새 셸로 옮김):
- * 확인 결과 목록 자리 `/report` · 로그인 돌아오는 곳 `/auth/callback` · 운영 콘솔 `/ops` · 없는 주소(`*`)
+ * 새 디자인이 있는 주소 = 스위치 표의 키(첫 화면 묶음에 주소 글자를 한 번만 — DS7 D434). 끝이 '/'인 키는 그 아래 주소 모두.
+ * 셸 모양 표는 V2Pages 묶음 V2_CHROME(DS4 D415). full = 위 메뉴·아래 탭 · flow = 흐름(아래 탭 없이 ‹ 뒤로) · bare = 메뉴 없이 · map = 지도 화면
  */
-export const V2_EXTRA_ROUTES = ['/report', '/auth/callback', '/ops', '*'] as const;
-export type V2Route = (typeof V2_ROUTE_LIST)[number] | (typeof V2_EXTRA_ROUTES)[number];
+export type V2Route = keyof typeof UI_V2_FLAGS;
+export const V2_ROUTE_LIST = Object.keys(UI_V2_FLAGS) as V2Route[];
 export type V2Chrome = 'full' | 'flow' | 'bare' | 'map';
 
-/** 순수: 주소 → 사용자 화면 키(없으면 null) */
-export function v2RouteOf(pathname: string): (typeof V2_ROUTE_LIST)[number] | null {
+export function v2RouteOf(pathname: string): V2Route | null {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return V2_ROUTE_LIST.find((r) => (r.length > 1 && r.endsWith('/') ? p.startsWith(r) : p === r)) ?? null;
 }
 
-export function UiRoute({ route }: { route: V2Route }) {
-  const V2 = APP_V2_SCREENS.pages.Component;
-  return <V2 route={route} />;
+/** 지금 주소가 새 디자인으로 그려지는지(셸·화면 공용) */
+export function useV2Route(): V2Route | null {
+  const loc = useLocation();
+  const r = v2RouteOf(loc.pathname);
+  return r && isUiV2(r, loc.search) ? r : null;
+}
+
+export function UiRoute({ route, v1 }: { route: V2Route; v1: PreloadableComponent }) {
+  const loc = useLocation();
+  if (isUiV2(route, loc.search)) {
+    const V2 = APP_V2_SCREENS.pages.Component;
+    return <V2 route={route} />;
+  }
+  const C = v1.Component;
+  return <C />;
 }

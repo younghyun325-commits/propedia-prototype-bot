@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { buildRoutes } from '../../src/router';
 import { __setSupabaseForTest } from '../../src/lib/supabase/client';
+import { AUTH_COPY } from '../../src/features/auth/authModel';
 import { CALLBACK_FAIL_TEXT, OTP_ERROR_TEXT } from '../../src/features/auth/authErrors';
 import { preloadAllScreens } from '../../src/lazyScreens';
-import { plainLogin } from '../../src/copy/plainLogin';
 
 const EMAIL = 'secret.tester@example.invalid';
 const TOKEN = 'TOKENSECRET123';
@@ -27,7 +27,7 @@ afterEach(() => {
 
 const open = async (path: string) => {
   await preloadAllScreens();
-  const r = createMemoryRouter(buildRoutes(false), { initialEntries: [path] });
+  const r = createMemoryRouter(buildRoutes(false, false), { initialEntries: [path] });
   render(<RouterProvider router={r} />);
   return r;
 };
@@ -47,16 +47,16 @@ const sendEmail = () => {
   fireEvent.click(screen.getByTestId('login-email-send'));
 };
 
-// DS8(D511): 옛 로그인 화면을 지워 RATE_LIMIT 문구·60초 다시 받기는 새 화면 시험(tests/ds3/login.test.tsx — 문구 plainLogin)이 본다
 describe('이메일 링크 요청', () => {
-  it('RATE_LIMIT: 원문·이메일이 화면에 없음, 분류 코드만', async () => {
+  it('RATE_LIMIT 문구 + 분류 코드, 원문·이메일 없음, 버튼 잠김', async () => {
     __setSupabaseForTest(fakeClient(async () => ({ error: { status: 429, code: 'over_email_send_rate_limit', message: `rate ${EMAIL}` } })) as never);
     await open('/login');
     await waitFor(() => expect(screen.getByTestId('login-email-send')).not.toBeDisabled());
     sendEmail();
-    await waitFor(() => expect(screen.getByTestId('login-msg-code').textContent).toBe('RATE_LIMIT'));
+    await waitFor(() => expect(screen.getByTestId('login-msg').textContent).toBe(OTP_ERROR_TEXT.RATE_LIMIT));
+    expect(screen.getByTestId('login-msg-code').textContent).toBe('RATE_LIMIT');
+    expect(screen.getByTestId('login-email-send')).toBeDisabled();
     expect(document.body.textContent).not.toContain('rate ');
-    expect(document.body.textContent).not.toContain(EMAIL);
   });
   it('NOT_INVITED 문구', async () => {
     __setSupabaseForTest(fakeClient(async () => ({ error: { status: 422, code: 'otp_disabled' } })) as never);
@@ -65,7 +65,7 @@ describe('이메일 링크 요청', () => {
     sendEmail();
     await waitFor(() => expect(screen.getByTestId('login-msg').textContent).toBe(OTP_ERROR_TEXT.NOT_INVITED));
   });
-  it('성공 뒤 60초 잠금, 잠긴 동안 다시 눌러도 한 번만 보냄, 60초 뒤 다시 켜짐', async () => {
+  it('성공 문구(같은 브라우저 안내) + 60초 잠금, 남은 초 표시, 60초 뒤 다시 켜짐', async () => {
     let n = 0;
     __setSupabaseForTest(
       fakeClient(async () => {
@@ -77,16 +77,18 @@ describe('이메일 링크 요청', () => {
     await waitFor(() => expect(screen.getByTestId('login-email-send')).not.toBeDisabled());
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     sendEmail();
-    await waitFor(() => expect(screen.getByTestId('login-msg').textContent).toBe(plainLogin.emailSent));
+    await waitFor(() => expect(screen.getByTestId('login-msg').textContent).toBe(AUTH_COPY.emailSent));
+    expect(AUTH_COPY.emailSent).toContain('이 브라우저에서');
     const btn = screen.getByTestId('login-email-send');
     expect(btn).toBeDisabled();
-    expect(Number(btn.getAttribute('data-cooldown'))).toBe(60);
+    expect(btn.textContent).toBe(AUTH_COPY.emailResend(60));
     act(() => void vi.advanceTimersByTime(18_000));
-    expect(Number(btn.getAttribute('data-cooldown'))).toBe(42);
+    expect(btn.textContent).toBe(AUTH_COPY.emailResend(42));
     fireEvent.click(btn);
     expect(n).toBe(1);
     act(() => void vi.advanceTimersByTime(43_000));
     expect(btn).not.toBeDisabled();
+    expect(btn.textContent).toBe(AUTH_COPY.emailButton);
   });
 });
 

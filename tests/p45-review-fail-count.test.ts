@@ -107,11 +107,11 @@ describe('P45 A 세기·종료 코드', () => {
 
   it('REVIEW_ONLY면 자기 보고서 중 이번에 쓴 것만 다시 읽는다', () => {
     const dir = '/r';
-    const fresh = new Set([path.join(dir, 'DS5_1.md'), path.join(dir, 'SHELL_A01.md'), path.join(dir, 'DS4_LIST.md')]);
+    const fresh = new Set([path.join(dir, 'GOSI_P45.md'), path.join(dir, 'TERM_P29.md'), path.join(dir, 'AREA_P44.md')]);
     const mtime = (f: string) => (fresh.has(f) ? 200 : 50);
-    expect(writtenReports(dir, 'ds5-1', 100, mtime).map((f) => path.basename(f))).toEqual(['DS5_1.md']);
-    expect(writtenReports(dir, 'a01', 100, mtime).map((f) => path.basename(f))).toEqual(['SHELL_A01.md']);
+    expect(writtenReports(dir, 'p45', 100, mtime).map((f) => path.basename(f))).toEqual(['GOSI_P45.md']);
+    expect(writtenReports(dir, 'p29', 100, mtime).map((f) => path.basename(f))).toEqual(['TERM_P29.md']);
     const all = writtenReports(dir, 'all', 100, mtime).map((f) => path.basename(f));
-    expect(all.sort()).toEqual(['DS4_LIST.md', 'DS5_1.md', 'SHELL_A01.md']);
+    expect(all.sort()).toEqual(['AREA_P44.md', 'GOSI_P45.md', 'TERM_P29.md']);
   });
 });
