@@ -598,7 +598,13 @@ async function main(): Promise<void> {
           status: 'ok', message: null, pnu, jibun_address: '서울특별시 강남구 대치동 316(검사용 실시간 응답)',
           boundary: { type: 'Polygon', coordinates: [[[lon - 0.0005, lat - 0.0004], [lon + 0.0005, lat - 0.0004], [lon + 0.0005, lat + 0.0004], [lon - 0.0005, lat + 0.0004], [lon - 0.0005, lat - 0.0004]]] },
           centroid: { lat, lon, source: 'review' },
-          land: { status: 'ok', jimok: '대', area_m2: 1234, land_use_zone: '제3종일반주거지역', land_use_zone2: null, zones: [], official_price: null, source: '브이월드(검사용)', fetched_at: '2026-11-28', note: null, location: { lat, lon, source: 'review' } },
+          land: { status: 'ok', jimok: '대', area_m2: 1234, land_use_zone: '제3종일반주거지역', land_use_zone2: null,
+            // DS5-1 F-3: 영현 님 예시 원자료 13개(검사용) — 새 상세 "이 땅에 걸린 구역"이 허용 목록으로 5개만 보이는지 캡처
+            zones: [
+              ['대공방어협조구역', '포함'], ['상대보호구역', '저촉'], ['도시지역', '포함'], ['일반상업지역', '접함'], ['과밀억제권역', '포함'], ['토지거래계약에관한허가구역', '포함'], ['건축선', '저촉'],
+              ['제2종일반주거지역', '접함'], ['정비구역', '포함'], ['공원', '접함'], ['가로구역별 최고높이 제한지역', '접함'], ['광로3류', '접함'], ['제3종일반주거지역', '포함'],
+            ].map(([name, relation]) => ({ name, relation, registered_on: null })),
+            official_price: null, source: '브이월드(검사용)', fetched_at: '2026-11-28', note: null, location: { lat, lon, source: 'review' } },
           as_of: '2026-11-28', source: '브이월드(검사용)',
         };
         void (

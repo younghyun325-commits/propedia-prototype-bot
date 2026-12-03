@@ -7,6 +7,14 @@ import type { Purpose } from '../domain/purpose';
 
 export type LensPurpose = Exclude<Purpose, 'unset'>;
 
+/**
+ * D456 건물 나이 한 곳(새 화면 — 카드·고른 카드·찜·상세 단지 정보). "n년 차"는 쓰지 않는다(D311 — 셈법이 사람마다 달라서).
+ * n = 자료 기준 해 − 사용승인 해(listV2Model builtYears — 설명 문장 "준공 후 n년"과 같은 셈).
+ */
+export const builtAgoText = (n: number): string => `${n.toLocaleString('ko-KR')}년 됐어요`;
+/** "2018년에 지었어요 · 8년 됐어요" */
+export const builtText = (year: number, n: number): string => `${year}년에 지었어요 · ${builtAgoText(n)}`;
+
 export const plainList = {
   count: (n: number) => `단지 ${n.toLocaleString('ko-KR')}곳`,
   sortLabel: '맞는 순',
@@ -47,7 +55,8 @@ export const plainList = {
   pinNoPrice: '가격 ?',
   noLocation: '위치 확인 불가 ?',
   stationTag: (name: string, m: number) => `${name}역 직선 ${m.toLocaleString('ko-KR')}m`,
-  builtAgo: (n: number) => `지은 지 ${n}년`,
+  /** D456 건물 나이 짧은 꼴(카드 이름 뒤) — builtText와 같은 셈 */
+  builtAgo: (n: number) => builtAgoText(n),
   priceRange: (a: string, b: string) => `매매 ${a}~${b}`,
   priceAbout: (a: string) => `매매 약 ${a}`,
   headerPill: '내 조건에 맞는 단지',
@@ -61,7 +70,7 @@ export const plainList = {
   whyRest: '나머지는 자세히 보기에서',
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 보기',
-  layers: { complex: '단지', reg: '규제' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교' },
   legendReg: '빨간 테두리 = 허가가 필요한 곳',
   regBadge: '살 때 구청 허가 필요',
   lensTitle: '누구 기준?',

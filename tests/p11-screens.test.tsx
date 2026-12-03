@@ -334,16 +334,21 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'app/v2/list/ZoningBody.tsx', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
     // A07-2 상세 미니 지도: 같은 출처 /api/map-config(기존 배경 지도 키 — 지도 화면과 같은 주소) 한 번뿐, 바깥 주소 없음
     const mini = fs.readFileSync(path.resolve(__dirname, '../src/app/complex/MiniMap.tsx'), 'utf8');
     expect(mini).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(mini).toMatch(/const MINI_MAP_CONFIG_URL = '\/api\/map-config'/);
-    // DS4 새 리스트 지도: 같은 출처 /api/map-config만(DS5-0부터 역 점 파일은 받지 않음 — 역 반경 원 레이어 뺌, D445)
+    // DS4 새 리스트 지도: 같은 출처 /api/map-config + (DS5-1 D458) 켤 때만 같은 출처 정적 점 파일 둘(역·학교 — 원 없음)
     const listMap = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ListMap.tsx'), 'utf8');
     expect(listMap).not.toMatch(/fetch\(\s*['"`]https?:/);
+    expect(listMap).not.toMatch(/https?:\/\//);
     expect(listMap).toMatch(/const MAP_CONFIG_URL = '\/api\/map-config'/);
-    expect(listMap).not.toMatch(/stations\.geojson/);
+    expect(listMap).toContain("url: '/data/map/layers/stations.geojson'");
+    // DS5-1 D459 구역 보기: 같은 출처 /api/parcel-at(땅 번호 하나만)
+    const zoning = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ZoningBody.tsx'), 'utf8');
+    expect(zoning).not.toMatch(/https?:\/\//);
+    expect(zoning).toMatch(/const PARCEL_AT_URL = '\/api\/parcel-at'/);
     const listV2 = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ListV2.tsx'), 'utf8');
     expect(listV2).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(listV2).toMatch(/const PERSONA_RULES_URL = '\/data\/persona-rules\.json'/);

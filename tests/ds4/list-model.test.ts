@@ -70,7 +70,7 @@ describe('핀', () => {
   });
   it('카드 태그(역 직선 · 평형대)·지은 지 n년', () => {
     expect(cardTags(FIXTURE_ITEMS[0]!, FIXTURE_ROWS.get('fx-1'))).toEqual(['도곡역 직선 350m', '30평대']);
-    expect(builtSub(FIXTURE_ROWS.get('fx-1'), '2026-11-30')).toBe('지은 지 18년');
+    expect(builtSub(FIXTURE_ROWS.get('fx-1'), '2026-11-30')).toBe('18년 됐어요');
     expect(builtSub(undefined, '2026-11-30')).toBeNull();
   });
   it('처음 범위: 모두 맞음 핀 → 없으면 모든 핀 → 없으면 강남구', () => {
@@ -99,15 +99,15 @@ describe('단지 고르기', () => {
 });
 
 describe('레이어', () => {
-  it('정의 배열 2줄(DS5-0 역 반경 뺌) · 저장값 깨지면 기본(모두 켬)', () => {
-    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg']);
+  it('정의 배열 5줄(DS5-0 역 반경 뺌 · DS5-1 경계·역 점·학교 점) · 저장값 깨지면 기본', () => {
+    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
     expect(parseLayers(null)).toEqual(DEFAULT_LAYERS);
     expect(parseLayers('{bad')).toEqual(DEFAULT_LAYERS);
-    expect(parseLayers('{"reg":false,"x":1}')).toEqual({ complex: true, reg: false });
+    expect(parseLayers('{"reg":false,"x":1}')).toEqual({ ...DEFAULT_LAYERS, reg: false });
   });
   it('옛 저장값의 역 반경 칸은 오류 없이 버린다(DS5-0, 저장 구조 v19 그대로)', () => {
-    expect(parseLayers('{"complex":true,"reg":true,"station":true}')).toEqual({ complex: true, reg: true });
-    expect(parseLayers('{"complex":false,"station":false}')).toEqual({ complex: false, reg: true });
+    expect(parseLayers('{"complex":true,"reg":true,"station":true}')).toEqual(DEFAULT_LAYERS);
+    expect(parseLayers('{"complex":false,"station":false}')).toEqual({ ...DEFAULT_LAYERS, complex: false });
     expect(Object.keys(parseLayers('{"station":true}'))).not.toContain('station');
   });
 });

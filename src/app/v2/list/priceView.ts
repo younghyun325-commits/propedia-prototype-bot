@@ -120,3 +120,21 @@ export function tradeLines(row: MasterRow | undefined): { band: string; label: s
     .sort((a, b) => (a[1].d < b[1].d ? 1 : -1))
     .map(([b, t]) => ({ band: b, label: bandName(b), text: `${wonFull(t.p)} · ${PRICE_COPY.meta1(t.m2, t.d)}` }));
 }
+
+/**
+ * 상세 "자세히"의 최근 거래(사실 trade.{band}.recent.N 그대로 — 계약일이 늦은 순, 최대 n건).
+ * 한 줄 "2026.10.31 · 77㎡ · 31억 9,000만 원"(더보기 줄 한도 안 — 층은 넣지 않음).
+ */
+export function recentTrades(facts: { facts: readonly { id: string; value: unknown }[] } | null, n: number): string[] {
+  if (!facts) return [];
+  const rows: { d: string; m2: number; p: number }[] = [];
+  for (const f of facts.facts) {
+    if (!/^trade\.[^.]+\.recent\.\d+$/.test(f.id)) continue;
+    const v = f.value as { contract_date?: unknown; area_m2?: unknown; price_man?: unknown } | null;
+    if (v && typeof v.contract_date === 'string' && typeof v.area_m2 === 'number' && typeof v.price_man === 'number') rows.push({ d: v.contract_date, m2: v.area_m2, p: v.price_man });
+  }
+  return rows
+    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.p - a.p))
+    .slice(0, n)
+    .map((r) => `${r.d.replace(/-/g, '.')} · ${Math.round(r.m2)}㎡ · ${wonFull(r.p)}`);
+}

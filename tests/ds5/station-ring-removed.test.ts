@@ -12,23 +12,24 @@ import { softJudge } from '../../src/engine/listup/softJudge';
 const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8');
 
 describe('DS5-0 역 반경 원 제거', () => {
-  it('지도 코드에 원 소스·레이어·역 점 파일 받기가 없다', () => {
+  it('지도 코드에 원 소스·레이어가 없다(DS5-1 D458: 역은 점만 다시 — 원·이름 없음)', () => {
     const map = read('src/app/v2/list/ListMap.tsx');
-    for (const id of ['st-ring', 'st-lbl', 'st-pt', 'stations.geojson', 'circlePolygon', 'STATION_RADII', 'stationName']) expect(map).not.toContain(id);
-    // 지도에 들어가는 레이어는 핀·묶음·고른 단지 둘레뿐
+    for (const id of ['st-ring', 'st-lbl', 'st-pt', 'circlePolygon', 'STATION_RADII', 'stationName']) expect(map).not.toContain(id);
+    // 지도에 들어가는 레이어는 핀·묶음·고른 단지 둘레·경계 + 역·학교 점(`pt-${id}` 한 줄)
     const ids = [...map.matchAll(/addLayer\(\{\s*id: '([^']+)'/g)].map((m) => m[1]);
     expect(ids.sort()).toEqual(['area-fill', 'area-hatch', 'area-line', 'clusters', 'good-dot', 'good-pins', 'pins', 'sel-ring']);
+    expect(map).toMatch(/addLayer\(\{ id: `pt-\$\{id\}`, type: 'circle'/);
   });
-  it('레이어 목록은 단지·규제 2개, 범례에 역 반경 없음', () => {
-    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg']);
-    expect(Object.keys(DEFAULT_LAYERS)).toEqual(['complex', 'reg']);
-    expect(Object.keys(L.layers)).toEqual(['complex', 'reg']);
+  it('레이어 목록에 역 반경 없음(DS5-1: 단지·규제·단지 경계·지하철역 점·학교 점)', () => {
+    expect(LIST_LAYERS.map((l) => l.id)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
+    expect(Object.keys(DEFAULT_LAYERS)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
+    expect(Object.keys(L.layers)).toEqual(['complex', 'reg', 'area', 'subway', 'school']);
     expect(JSON.stringify(L)).not.toContain('역 반경');
     expect(read('src/app/v2/list/ListV2.tsx')).not.toMatch(/legendStation|layers\.station|v2l-legend__st/);
   });
   it('옛 저장값(station 칸)은 오류 없이 버린다', () => {
     expect(() => parseLayers('{"complex":true,"reg":false,"station":true}')).not.toThrow();
-    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false });
+    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false, area: true, subway: false, school: false });
   });
   it('역 거리 판정은 그대로(엔진 station_near)', () => {
     expect(typeof softJudge).toBe('function');

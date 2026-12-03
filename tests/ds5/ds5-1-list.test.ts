@@ -132,6 +132,7 @@ describe('E 멀리 봐도 맞는 단지는 보이게', () => {
     expect(map).toMatch(/addSource\('good', \{ type: 'geojson', data: split\.good as never \}\)/);
     expect(map).toMatch(/addSource\('pins', \{ type: 'geojson', data: split\.less as never, cluster: true/);
     expect(map.match(/source: 'area'/g)).toHaveLength(3);
-    expect(map).not.toMatch(/st-ring|stations\.geojson/);
+    // 역 반경 원은 다시 그리지 않음(D445) — 역은 점 레이어만(D458)
+    expect(map).not.toMatch(/st-ring|circlePolygon/);
   });
 });

@@ -168,7 +168,7 @@ export function builtYears(row: MasterRow | undefined, today: string): number | 
   if (!y || !Number.isFinite(t)) return null;
   return Math.max(0, t - y);
 }
-/** 카드 이름 뒤 덧붙임 "지은 지 n년"(모르면 null) */
+/** 카드 이름 뒤 덧붙임 "n년 됐어요"(모르면 null — D456) */
 export function builtSub(row: MasterRow | undefined, today: string): string | null {
   const n = builtYears(row, today);
   return n === null ? null : L.builtAgo(n);
@@ -285,26 +285,58 @@ export const AREA_COLORS: Readonly<Record<'all' | 'half', string>> = { all: '#00
 export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2, 17, 3] as const;
 // ── 레이어 ──
 // DS5-0(D445): 역 반경 원 레이어('station')를 뺐다 — 원 도형 함수도 다른 곳에서 안 써서 지움. 역 직선거리 판정은 엔진 그대로.
-export type LayerId = 'complex' | 'reg';
-/** 레이어 정의 하나(DS5에서 줄이 늘어난다 — 이 배열에 더한다) */
+// DS5-1 F-4(D458): 단지 경계·지하철역(점만, 원 없음)·학교를 더함. 관심 동은 자료가 없어 만들지 않음.
+export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school';
+/** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
   { id: 'reg', icon: '🚫' },
+  { id: 'area', icon: '▢' },
+  { id: 'subway', icon: '🚇' },
+  { id: 'school', icon: '🏫' },
 ];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false };
+
+const fieldOn = (fields: IntakeFields, k: keyof IntakeFields): boolean => {
+  const f = fields[k];
+  return !!f?.confirmed && f.value !== null && f.value !== undefined && !(Array.isArray(f.value) && f.value.length === 0);
+};
+const mustHas = (fields: IntakeFields, chip: string): boolean => fieldOn(fields, 'must') && Array.isArray(fields.must!.value) && (fields.must!.value as unknown[]).includes(chip);
+
+/**
+ * D458 기본 켜짐 표 한 곳(사용자 조건 → 켤 레이어). 저장값이 있으면 저장값이 이긴다(이 기기에만, 분석 store v19 밖).
+ */
+export const LAYER_DEFAULT_RULES: readonly { id: LayerId; when: string; on: (f: IntakeFields) => boolean }[] = [
+  { id: 'subway', when: '자주 가는 곳을 넣었거나 꼭 원한 조건에 역 가까움', on: (f) => fieldOn(f, 'commute') || mustHas(f, 'station_near') },
+  {
+    id: 'school',
+    when: '첫 집(집 없음)·신혼·아이 있는 집이거나 꼭 원한 조건에 학원가',
+    on: (f) =>
+      (fieldOn(f, 'homes') && f.homes!.value === 'none') ||
+      (fieldOn(f, 'household') && ['couple', 'couple_kids'].includes((f.household!.value as { kind?: string }).kind ?? '')) ||
+      mustHas(f, 'academy'),
+  },
+  { id: 'reg', when: '꼭 원한 조건에 허가 구역 밖·정비사업(늘 켬과 같음)', on: (f) => mustHas(f, 'outside_land_permit') || mustHas(f, 'in_redevelopment') },
+];
+
+export function layerDefaults(fields: IntakeFields = {}): LayerState {
+  const out = { ...DEFAULT_LAYERS };
+  for (const r of LAYER_DEFAULT_RULES) if (r.on(fields)) out[r.id] = true;
+  return out;
+}
 
 /** 저장값(이 기기에만) 읽기 — 깨졌거나 못 읽으면 기본값. 목록 밖 칸(옛 'station' 등)은 버린다 */
-export function parseLayers(raw: string | null): LayerState {
-  if (!raw) return { ...DEFAULT_LAYERS };
+export function parseLayers(raw: string | null, defaults: LayerState = DEFAULT_LAYERS): LayerState {
+  if (!raw) return { ...defaults };
   try {
     const j = JSON.parse(raw) as Partial<Record<string, unknown>>;
-    const out = { ...DEFAULT_LAYERS };
+    const out = { ...defaults };
     for (const l of LIST_LAYERS) if (typeof j[l.id] === 'boolean') out[l.id] = j[l.id] as boolean;
     return out;
   } catch {
-    return { ...DEFAULT_LAYERS };
+    return { ...defaults };
   }
 }
 

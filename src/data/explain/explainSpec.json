@@ -44,6 +44,12 @@
       "re": "^complex\\.parking$"
     },
     {
+      "id": "complex.parking_per_household",
+      "unit": "대",
+      "money": false,
+      "re": "^complex\\.parking_per_household$"
+    },
+    {
       "id": "complex.center",
       "unit": "WGS84",
       "money": false,

@@ -21,6 +21,9 @@ maplibregl.setWorkerUrl(workerUrl);
 /** 기존 배경 지도 키 주소(미니 지도와 같은 값) */
 const MAP_CONFIG_URL = '/api/map-config';
 // DS5-0(D445): 역 반경 원(500m·1km) 레이어는 지도에 넣지 않는다 — 역까지 직선거리 계산·판정은 엔진·카드 그대로.
+// DS5-1 F-4(D458): 지하철역·학교는 **점만**(원·이름 없음), 처음 켤 때 같은 출처 정적 파일을 한 번 받는다(첫 화면 요청 0).
+const POINT_LAYERS = { subway: { url: '/data/map/layers/stations.geojson', color: '#1f2328', radius: 5 }, school: { url: '/data/map/layers/schools.geojson', color: '#b45309', radius: 4 } } as const;
+const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line'] as const;
 
 const BLUE = '#0065ff';
 /** 누르면 단지를 고르는 레이어(가격 핀 · 맞는 단지 점·핀 · 경계 · 묶음) */
@@ -217,6 +220,10 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
             minzoom: GOOD_DOT_MAX_ZOOM,
             layout: { 'icon-image': pinImageExpr(layers.reg), 'icon-anchor': 'bottom', 'icon-allow-overlap': false },
           });
+          for (const [id, p] of Object.entries(POINT_LAYERS)) {
+            m.addSource(`pt-${id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+            m.addLayer({ id: `pt-${id}`, type: 'circle', source: `pt-${id}`, layout: { visibility: 'none' }, paint: { 'circle-radius': p.radius, 'circle-color': p.color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } }, 'clusters');
+          }
           m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 80, 'circle-color': BLUE, 'circle-opacity': 0.12, 'circle-stroke-color': BLUE, 'circle-stroke-opacity': 0.4, 'circle-stroke-width': 1.5 } }, 'clusters');
           m.on('click', (e) => {
@@ -300,9 +307,31 @@ export default function ListMap({ pins, bounds, padding, focusPadding, zoomButto
     if (!ready || !m) return;
     const vis = layers.complex ? 'visible' : 'none';
     for (const id of COMPLEX_LAYERS) m.setLayoutProperty(id, 'visibility', vis);
+    for (const id of AREA_LAYERS) m.setLayoutProperty(id, 'visibility', layers.complex && layers.area ? 'visible' : 'none');
     m.setLayoutProperty('pins', 'icon-image', pinImageExpr(layers.reg));
     m.setLayoutProperty('good-pins', 'icon-image', pinImageExpr(layers.reg));
-  }, [layers.complex, layers.reg, ready]);
+  }, [layers.complex, layers.reg, layers.area, ready]);
+
+  // 지하철역·학교 점: 켤 때 한 번 받고 그 뒤로는 보이기만 바꿈
+  const loadedPts = useRef(new Set<string>());
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    for (const [id, p] of Object.entries(POINT_LAYERS)) {
+      const on = layers[id as keyof typeof POINT_LAYERS];
+      m.setLayoutProperty(`pt-${id}`, 'visibility', on ? 'visible' : 'none');
+      if (!on || loadedPts.current.has(id)) continue;
+      loadedPts.current.add(id);
+      fetch(p.url)
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (g: unknown) => {
+            if (g && mapRef.current) (mapRef.current.getSource(`pt-${id}`) as GeoJSONSource | undefined)?.setData(g as never);
+          },
+          () => loadedPts.current.delete(id),
+        );
+    }
+  }, [layers.subway, layers.school, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 고른 단지: 확대 이동 · 고른 핀(DOM) · 둘레 원 · 데스크톱 팝오버
   useEffect(() => {

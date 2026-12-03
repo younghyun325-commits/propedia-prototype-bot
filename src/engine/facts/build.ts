@@ -314,6 +314,9 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('complex.top_floor', apt?.top_floor ?? null, '층', SRC.kapt, kaptAsOf);
   const park = apt?.kapt_code ? (d.kaptDetail?.complexes[apt.kapt_code]?.parking_total ?? null) : null;
   L.push('complex.parking', park, '대', SRC.kaptDetail, asOf.kapt_detail);
+  // DS5-1 F(D461) 세대당 주차 = 주차 대수 ÷ 세대수(소수 첫째 자리 반올림, 둘 다 있을 때만 — 화면은 다시 계산하지 않음)
+  const hh = apt?.households ?? null;
+  L.push('complex.parking_per_household', park !== null && hh ? Math.round((park / hh) * 10) / 10 : null, '대', SRC.kaptDetail, asOf.kapt_detail);
   const pt = d.points?.points[cxId] ?? null;
   L.push('complex.center', pt ? { lat: pt.lat, lng: pt.lng, basis: pt.source } : null, 'WGS84', SRC.points, asOf.points);
   const areaRows = d.areas?.complexes[cxId]?.areas ?? null;

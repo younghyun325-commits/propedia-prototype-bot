@@ -19,6 +19,10 @@ export const COPY_BUDGET = {
   cardLineNumbers: 1,
   /** DS5-1 카드 보조 줄(data-copy="meta") 글자 수 */
   metaChars: 22,
+  /** DS5-1 F(D460) 정보 박스 한 줄(이름 + 결과 — 문장이 아니라 사실 한 줄) 글자 수 */
+  factLineChars: 30,
+  /** DS5-1 F(D460) 정보 박스 제목 글자 수 */
+  boxTitleChars: 12,
   /** 보이는 문장 수(버튼·배지·칩·카드 줄·더보기 안 제외): 모바일 402px · 데스크톱 1440px */
   sentences: { mobile: 5, desktop: 8 } as Readonly<Record<Viewport, number>>,
   buttonChars: 10,
@@ -83,7 +87,7 @@ export function numbersInLine(s: string): number {
 }
 
 /** 문장으로 세지 않는 자리(버튼·배지·칩·메뉴·카드 줄·더보기 안) */
-const NOT_SENTENCE = `button, nav, [data-badge], [data-chip], [data-copy="card-line"], [data-copy="meta"], ${MORE_BODY}`;
+const NOT_SENTENCE = `button, nav, [data-badge], [data-chip], [data-copy="card-line"], [data-copy="meta"], [data-copy="fact-line"], [data-copy="box-title"], ${MORE_BODY}`;
 
 /** copy:budget — 글 양 */
 export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
@@ -113,6 +117,15 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
   for (const c of visible('[data-copy="meta"]')) {
     const t = textOf(c, NAMES);
     if (countChars(t) > B.metaChars) out.push({ rule: 'meta', text: t, detail: `보조 줄 ${countChars(t)}자 — ${B.metaChars}자 이하` });
+  }
+  // DS5-1 F(D460) 정보 박스 줄·제목: 글자 수만(숫자 개수는 보지 않음 — "500m 안 35곳 · 1km 안 278곳"이 한 사실)
+  for (const c of visible('[data-copy="fact-line"]')) {
+    const t = textOf(c, NAMES);
+    if (countChars(t) > B.factLineChars) out.push({ rule: 'fact-line', text: t, detail: `정보 줄 ${countChars(t)}자 — ${B.factLineChars}자 이하` });
+  }
+  for (const c of visible('[data-copy="box-title"]')) {
+    const t = textOf(c, '');
+    if (countChars(t) > B.boxTitleChars) out.push({ rule: 'box-title', text: t, detail: `박스 제목 ${countChars(t)}자 — ${B.boxTitleChars}자 이하` });
   }
   const sentences = visible('h1, h2, h3, p, li, [data-copy="desc"]').filter((e) => !e.closest(NOT_SENTENCE) && !e.parentElement?.closest('h1, h2, h3, p, li') && textOf(e, NOT_SENTENCE) !== '');
   if (sentences.length > B.sentences[vp]) out.push({ rule: 'sentences', text: '', detail: `보이는 문장 ${sentences.length}개 — ${vp === 'mobile' ? '모바일' : '데스크톱'} ${B.sentences[vp]}개 이하` });

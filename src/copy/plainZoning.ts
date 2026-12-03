@@ -1,0 +1,90 @@
+/**
+ * DS5-1 F 상세 정보 박스 문구 한 곳(교육·교통·단지 정보·이 땅에 걸린 구역·지도에 같이 보기) + 출처 표(`sourceLabels`).
+ * 한 줄 = 항목 이름 + 결과(이름·거리·개수·예/아니오). 설명 문장·근거 문장은 줄에 넣지 않는다(F-1).
+ * 구역 설명(2~3문장: 무엇인지 → 사는 사람에게 무슨 뜻인지)은 펼친 더보기 안에서만 — 구체 숫자(기간·면적·높이 기준)는 '확인 전'.
+ * 금지어(점수·순위·추천·도보·걸어서) 없음, 거리는 "직선거리"만.
+ */
+import type { ZoningKey } from '../domain/zoningForBuyers';
+
+export const plainZoning = {
+  /** 박스마다 맨 아래 한 번 */
+  straight: '거리는 직선거리예요',
+  unknown: '확인 불가 ?',
+  more: '자세히',
+  close: '접기',
+  sourceTip: (s: string) => `출처: ${s}`,
+  box: {
+    edu: '교육',
+    transit: '교통',
+    info: '단지 정보',
+    zoning: '이 땅에 걸린 구역',
+    layers: '지도에 같이 보기',
+  },
+  edu: {
+    elementary: '초등학교',
+    middle: '중학교',
+    academy: '학원',
+    library: '도서관',
+    academyCount: (r500: number | null, r1k: number | null) =>
+      [r500 !== null ? `500m 안 ${r500.toLocaleString('ko-KR')}곳` : null, r1k !== null ? `1km 안 ${r1k.toLocaleString('ko-KR')}곳` : null].filter(Boolean).join(' · '),
+  },
+  transit: {
+    subway: '지하철',
+    commute: '자주 가는 곳까지',
+    station: (name: string, m: number, line: string | null) => `${name}역 ${m.toLocaleString('ko-KR')}m${line ? ` (${line})` : ''}`,
+    minutes: (n: number) => `약 ${n}분`,
+  },
+  info: {
+    builtNone: '지은 해는 확인 불가 ?',
+    households: (n: number) => `${n.toLocaleString('ko-KR')}세대`,
+    householdsNone: '세대 수는 확인 불가 ?',
+    parking: '주차',
+    parkingPer: (n: number) => `세대당 ${n.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}대`,
+  },
+  zoning: {
+    open: '구역 보기',
+    loading: '구역 정보를 불러오고 있어요',
+    failed: '구역 정보를 불러오지 못했어요',
+    retry: '다시 시도',
+    empty: '집을 살 때 영향이 있는 구역은 없어요',
+    edge: '(단지 경계에 걸쳐 있어요)',
+    noPnu: '이 단지는 땅 번호가 없어 구역을 볼 수 없어요',
+  },
+  /** 구역 설명 — 무엇인지 → 사는 사람에게 무슨 뜻인지(2~3문장) */
+  zoningExplain: {
+    zone_residential: '사람이 사는 집을 짓도록 정한 땅이에요. 종류에 따라 지을 수 있는 건물의 높이와 크기가 달라요. 나중에 새로 지을 때 얼마나 크게 지을 수 있는지에 영향을 줘요.',
+    zone_commercial: '가게와 사무실 건물을 주로 짓도록 정한 땅이에요. 집 주변에 큰 건물이 들어서고 붐빌 수 있어요.',
+    zone_industrial: '공장 같은 시설을 짓도록 정한 땅이에요. 집 주변에 공장이나 창고가 있을 수 있어요.',
+    zone_green: '자연을 지키려고 건물을 많이 짓지 못하게 정한 땅이에요. 지을 수 있는 건물이 크게 제한돼요.',
+    overcrowd: '수도권에 사람과 시설이 너무 몰리지 않게 관리하는 지역이에요. 세금이나 세입자 보호 금액 같은 몇몇 기준이 다른 지역과 달라요. 자세한 기준은 확인 전이에요.',
+    land_permit: '이 지역에서 집을 사려면 먼저 구청 허가를 받아야 해요. 허가를 받으면 정해진 기간 동안 직접 살아야 할 수 있어요. 기간 같은 자세한 기준은 확인 전이에요.',
+    speculation: '집값이 빠르게 오른 곳이라 나라가 따로 관리하는 지역이에요. 대출이나 세금 규칙이 다른 곳보다 엄격할 수 있어요. 자세한 기준은 확인 전이에요.',
+    redevelop: '낡은 건물을 허물고 새로 짓기로 정한 곳이에요. 사업이 진행되는 단계에 따라 집을 사고팔 때 지켜야 할 규칙이 생길 수 있어요.',
+    height: '길을 따라 건물을 지을 수 있는 높이를 정해 둔 곳이에요. 나중에 새로 지을 때 건물 높이에 영향을 줄 수 있어요. 높이 기준은 확인 전이에요.',
+    district_plan: '동네 모습을 계획대로 만들려고 건물의 쓰임과 크기를 따로 정한 곳이에요. 새로 짓거나 고칠 때 이 계획을 따라야 해요.',
+  } as Record<ZoningKey, string>,
+};
+
+/**
+ * 출처 표(F-1) — 본문에 쓰지 않고 데스크톱은 박스 제목 옆 ⓘ(마우스를 올리면), 모바일은 박스 맨 아래 작은 회색 한 줄.
+ * 기준 달은 단지 사실 파일의 `data_as_of`(자료마다 다름)에서 — 없으면 이름만.
+ */
+export type SourceKey = 'edu' | 'transit' | 'info' | 'zoning';
+export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
+  edu: { name: '학교 위치·통학구역 공개 자료', asOfKey: 'education' },
+  transit: { name: '서울시 지하철역 위치 자료', asOfKey: 'transit' },
+  info: { name: '공동주택 단지 정보(K-apt)', asOfKey: 'kapt_detail' },
+  zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
+};
+
+/** "2026-10-01" · "2026-10" → "2026년 10월 기준", 없으면 null */
+export function asOfMonth(d: string | null | undefined): string | null {
+  const m = d ? /^(\d{4})-(\d{2})/.exec(d) : null;
+  return m ? `${m[1]}년 ${Number(m[2])}월 기준` : null;
+}
+
+export function sourceLine(key: SourceKey, asOf: Record<string, string | null> | null | undefined, zoningAt?: string | null): string {
+  const s = sourceLabels[key];
+  const when = key === 'zoning' ? (zoningAt ? asOfMonth(zoningAt) : '조회한 날 기준') : asOfMonth(s.asOfKey ? (asOf?.[s.asOfKey] ?? null) : null);
+  return when ? `${s.name} · ${when}` : s.name;
+}

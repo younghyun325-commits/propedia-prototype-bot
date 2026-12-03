@@ -155,16 +155,16 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     scenes: [
       { name: 'ds4-empty-match', path: '/list?type=apt', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-noall"] [data-testid="v2l-blocker"]' },
       // 모두 맞음(N2c 오피스텔 탭에 여러 곳) · 일부 맞음(가격은 앎) · 가격 모름 — 목록에서 골라 "자세히 보기"
-      { name: 'ds6-detail-ok', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-badge="ok"])'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-summary"]' },
+      { name: 'ds6-detail-ok', path: '/list?type=officetel', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-match"][data-tone="all"])'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-summary"]' },
       {
         name: 'ds6-detail-some',
         path: '/list?type=apt',
         preset: 'N2c',
         ready: LIST_READY,
-        actions: openDetailOf('[data-testid="v2l-card"][data-group="known_fit"]:has([data-badge="unknown"])'),
+        actions: openDetailOf('[data-testid="v2l-card"][data-group="known_fit"]:has([data-testid="v2-match"]:not([data-tone="all"]))'),
         expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-cmp"] [data-state="no"], [data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-cmp"] [data-state="unknown"]',
       },
-      { name: 'ds6-detail-noprice', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"][data-group="unknown_only"]'), expect: '[data-testid="v2-detail"][data-kind="item"] .v2d-price--none' },
+      { name: 'ds6-detail-noprice', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: openDetailOf('[data-testid="v2l-card"]:has([data-testid="v2-price-none"])'), expect: '[data-testid="v2-detail"][data-kind="item"] [data-testid="v2d-price-none"]' },
       // 직접 접속(주소에 c·d) — 지금 조건에서 빠진 단지도 열림
       { name: 'ds6-detail-direct', path: `/list?type=apt&c=${DS6_SOME}&d=1`, preset: 'N2c', ready: '[data-testid="v2-detail"]', expect: '[data-testid="v2d-price"]', noShot: true },
       {

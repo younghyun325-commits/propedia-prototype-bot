@@ -1,0 +1,159 @@
+
+/* DS5-1 F 정보 박스 — "결과만, 크게, 짧게": 줄 = 이름 + 굵은 결과, 출처는 ⓘ(데스크톱)·맨 아래 작은 줄(모바일) */
+[data-ui='v2'] .v2d-box,
+[data-ui='v2'] .v2d-pricebox {
+  margin-top: var(--pb-s4);
+  padding: var(--pb-s3) var(--pb-s4);
+  border: 1px solid var(--pb-line);
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-bg);
+}
+[data-ui='v2'] .v2d-box__head {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s1);
+}
+[data-ui='v2'] .v2d-box__title {
+  margin: 0 0 var(--pb-s2);
+  font-size: var(--pb-fs-body);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-box__head .v2d-box__title {
+  margin-bottom: 0;
+}
+[data-ui='v2'] .v2d-box__src {
+  position: relative;
+}
+[data-ui='v2'] .v2d-box__i {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--pb-sub);
+  font: inherit;
+  cursor: help;
+}
+[data-ui='v2'] .v2d-box__tip {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  padding: var(--pb-s1) var(--pb-s2);
+  border-radius: 8px;
+  background: var(--pb-ink);
+  color: #fff;
+  font-size: var(--pb-fs-body-sm);
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2d-box__src:hover .v2d-box__tip,
+[data-ui='v2'] .v2d-box__i:focus-visible + .v2d-box__tip {
+  display: block;
+}
+[data-ui='v2'] .v2d-facts {
+  display: grid;
+  gap: var(--pb-s2);
+  margin: var(--pb-s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2d-fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s2);
+  align-items: baseline;
+}
+[data-ui='v2'] .v2d-fact__label {
+  color: var(--pb-sub);
+}
+[data-ui='v2'] .v2d-fact__value {
+  font-size: var(--pb-fs-body-lg);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-fact[data-none] .v2d-fact__value {
+  color: var(--pb-sub);
+  font-weight: var(--pb-fw-regular);
+}
+[data-ui='v2'] .v2d-box__foot {
+  margin: var(--pb-s2) 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2d-linkbtn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-price__meta,
+[data-ui='v2'] .v2d-price__est {
+  margin: var(--pb-s1) 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2d-trades {
+  margin: 0;
+  padding-left: var(--pb-s4);
+}
+[data-ui='v2'] .v2d-zones {
+  display: grid;
+  gap: var(--pb-s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2d-zone__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-zone__name {
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-zone__edge {
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2d-zone__more {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-zone__text {
+  margin: 0 0 var(--pb-s2);
+  line-height: 1.6;
+}
+[data-ui='v2'] .v2d-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s2);
+  margin: var(--pb-s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2d-toggle {
+  min-height: 44px;
+  padding: 0 var(--pb-s3);
+  border: 1px solid var(--pb-line);
+  border-radius: 999px;
+  background: var(--pb-bg);
+  color: var(--pb-ink);
+  font: inherit;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-toggle[data-on] {
+  border-color: var(--pb-blue);
+  background: rgba(0, 87, 219, 0.08);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}

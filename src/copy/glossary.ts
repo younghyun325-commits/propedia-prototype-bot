@@ -22,7 +22,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: '공시가격', patterns: ['공시가격'], plain: '나라가 정한 집값', allowedInMore: true },
   { term: '공시지가', patterns: ['공시지가'], plain: '땅값', allowedInMore: true },
   { term: '전용면적', patterns: ['전용면적', '전용 면적'], plain: '평 표기(예: 34평)', allowedInMore: true },
-  { term: '준공', patterns: ['준공'], plain: '지은 지 n년', allowedInMore: true },
+  { term: '준공', patterns: ['준공'], plain: '2018년에 지었어요 · 8년 됐어요', allowedInMore: true },
   { term: '토지거래허가구역', patterns: ['토지거래허가', '토지거래 허가'], plain: '살 때 구청 허가가 필요한 곳', allowedInMore: true },
   { term: '투기과열지구 · 조정대상지역', patterns: ['투기과열', '조정대상지역'], plain: '대출·세금 규칙이 더 센 곳', allowedInMore: true },
   { term: '조합설립인가', patterns: ['조합설립', '조합 설립인가'], plain: '재건축 2단계(조합 설립)', allowedInMore: true },

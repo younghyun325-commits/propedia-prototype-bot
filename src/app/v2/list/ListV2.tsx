@@ -32,6 +32,7 @@ import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
 import { valuePlainText } from '../v2Values';
 import {
   LAYERS_KEY,
+  layerDefaults,
   LENSES,
   LIST_LAYERS,
   SORT_KEYS,
@@ -106,11 +107,13 @@ export function confirmedPills(fields: IntakeFields): string[] {
   return out;
 }
 
-function readLayers(): LayerState {
+/** 저장값(이 기기에만) → 없으면 조건에 맞춘 기본값(D458 layerDefaults) */
+function readLayers(fields: IntakeFields): LayerState {
+  const defs = layerDefaults(fields);
   try {
-    return parseLayers(typeof localStorage === 'undefined' ? null : localStorage.getItem(LAYERS_KEY));
+    return parseLayers(typeof localStorage === 'undefined' ? null : localStorage.getItem(LAYERS_KEY), defs);
   } catch {
-    return parseLayers(null);
+    return parseLayers(null, defs);
   }
 }
 
@@ -639,7 +642,7 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
   const selRow = selected ? rows.get(selected.cx_id) : undefined;
   const pins = useMemo(() => pinFeatures(items, rows), [items, rows]);
   const bounds = useMemo(() => initialBounds(pins.features), [pins]);
-  const [layers, setLayers] = useState<LayerState>(readLayers);
+  const [layers, setLayers] = useState<LayerState>(() => readLayers(fields));
   const [lens, setLens] = useState<LensPurpose>(() => defaultLens(fields));
   const order = useLensOrder();
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
@@ -785,6 +788,8 @@ export function ListV2View({ items: allItems, excluded: allExcluded, relax, rows
           if (r === 'full') setNotice(L.heartFull);
         }}
         onClose={closeDetail}
+        layers={layers}
+        onLayer={toggleLayer}
       />
     </Suspense>
   ) : detailOpen && selUrl ? (

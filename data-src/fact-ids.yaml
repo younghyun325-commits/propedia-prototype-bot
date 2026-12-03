@@ -14,6 +14,7 @@ ids:
   - { id: complex.dong_count, meaning: 동 수, unit: 동, source: K-apt 기본 정보, money: false }
   - { id: complex.top_floor, meaning: 최고층, unit: 층, source: K-apt 기본 정보, money: false }
   - { id: complex.parking, meaning: 주차 대수(지상 + 지하), unit: 대, source: K-apt 상세 정보(kapt-detail.json), money: false }
+  - { id: complex.parking_per_household, meaning: 세대당 주차 대수(주차 대수 ÷ 세대수 · 소수 첫째 자리 · DS5-1 D461), unit: 대, source: K-apt 상세 정보(kapt-detail.json), money: false }
   - { id: complex.center, meaning: 단지 대표점(앱 지도와 같은 점) + 출처, unit: WGS84, source: complex-points.json, money: false }
   - { id: complex.area_types_m2, meaning: 최근 3년 거래된 전용면적, unit: ㎡, source: complex-areas.json, money: false }
   # ── 관리비(A03b, K-apt 공동주택관리비 — 단지 공개 금액이라 money: complex_public, D290). 단위는 docs/data/KAPT_FEE_API.md 단위 판단(원/월 단지 합계 또는 '단위 확인 전') ──

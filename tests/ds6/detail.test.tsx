@@ -13,7 +13,6 @@ import { BLOCKER_ORDER, DETAIL_HREF, blockerHref, topBlocker, withDetail, withSe
 import { compareRows, resolveDetail, summaryCounts } from '../../src/app/v2/list/detailModel';
 import { plainList as L } from '../../src/copy/plainList';
 import { plainDetail as D } from '../../src/copy/plainDetail';
-import { plain } from '../../src/copy/plain';
 import { BANNED_WORDS } from '../../src/copy/glossary';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
@@ -115,12 +114,12 @@ describe('DS6-1 상세 변환', () => {
         <ListDetail target={t} fields={FIXTURE_DETAIL_FIELDS} today={FIXTURE_TODAY} desktop checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />
       </div>,
     );
-    const p = screen.getByTestId('v2d-price').textContent ?? '';
-    expect(p).toContain(plain.common.priceUnknown);
-    expect(p).toContain(D.priceNone);
+    // DS5-1: 가격 맨 위 — 거래 기록이 없으면 "거래 기록이 없어요 · 확인 불가 ?"
+    expect(screen.getByTestId('v2d-price-none').textContent).toBe('거래 기록이 없어요 · 확인 불가 ?');
     const all = screen.getByTestId('v2-detail').textContent ?? '';
     for (const w of BANNED_WORDS) expect(all).not.toContain(w);
-    expect(screen.getByTestId('v2d-near').textContent).toContain('직선');
+    // 단지 정보 박스(마스터 줄만으로도) — 지은 해 한 줄
+    expect(screen.getByTestId('v2d-box-info').textContent).toMatch(/년에 지었어요 · \d+년 됐어요|지은 해는 확인 불가 \?/);
     // 허가 구역(가상 자료 규제 id) → 빨간 테두리 더보기
     expect(screen.getByTestId('v2d-permit')).toBeTruthy();
   });
@@ -230,7 +229,8 @@ describe('기존 리스트 조건(가상) 그대로', () => {
   it('FIXTURE_FIELDS로도 상세가 열림(비교 줄 = 평수 + 엔진이 판정한 그 밖 조건)', async () => {
     show('/list?c=fx-1&d=1', { viewport: 'desktop', fields: FIXTURE_FIELDS });
     const d = await screen.findByTestId('v2-detail');
-    expect(within(d).getAllByRole('listitem').filter((e) => e.getAttribute('data-key')).map((e) => e.getAttribute('data-key'))).toEqual(['area', 'station_near']);
+    // DS5-1: 정보 박스 줄도 data-key가 있어 비교 목록 안만 본다
+    expect(within(within(d).getByTestId('v2d-cmp')).getAllByRole('listitem').map((e) => e.getAttribute('data-key'))).toEqual(['area', 'station_near']);
   });
   it('일부만 맞는 단지: 리스트 카드의 맞은 수와 상세 요약이 어긋나지 않음(그 밖 조건도 줄로)', () => {
     const t = resolveDetail('fx-3', FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!;
