@@ -590,6 +590,8 @@ export const V2_EXTRA_BUDGETS = [
   { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 60, ownOnly: true },
   // 상세 + 담기 시트(열 때만 받음)
   { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 15, ownOnly: false },
+  // DS5-2(D474) 상세에서 펼칠 때 받는 가격 흐름 그래프·전세·월세·평수별 정보(상세가 이미 받은 것 제외)
+  { name: "'/list' 상세 펼침 묶음(가격 흐름 그래프·전세·월세·평수)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/PriceFlowBody.tsx', 'src/app/v2/list/DetailMoreBody.tsx'], kb: 12, ownOnly: false },
   // `/watch` 화면만의 몫(리스트와 같이 쓰는 엔진·자료 묶음 제외)
   { name: "'/watch' 묶음(리스트와 같이 쓰는 것 제외)", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/watch/WatchV2.tsx'], kb: 8, ownOnly: false },
   // DS7(D438) 기준 = 새 셸 묶음(V2Pages — 새 화면이면 늘 받음) + 그 앞에 지나오는 화면. 첫 측정 9.9 · 19.0 · 4.9 · 10.7 · 3.6KB

@@ -6,7 +6,7 @@
  *   정보 박스(교육·교통·단지 정보 — 사실 파일을 읽기만) → 이 땅에 걸린 구역(누르면 따로 받는 묶음) → 지도에 같이 보기(지도 레이어 버튼과 같은 상태).
  * 숫자: 가격은 priceView 한 곳(공공 가격 단위값 없음 — H-67), 거리는 직선거리, 규칙 숫자 없음(허가 규칙이 확인 전이면 '확인 전' 배지).
  */
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plainList as L } from '../../../copy/plainList';
@@ -22,7 +22,9 @@ import MoreRow from '../../../ui/MoreRow';
 import StatusBadge from '../../../ui/StatusBadge';
 import { SHEET_DRAG_PX } from '../../../ui/sheetRules';
 import { builtYears, hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
-import { PRICE_COPY, priceView, recentTrades, tradeLines } from './priceView';
+import { PRICE_COPY, priceView, tradeLines } from './priceView';
+import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
+import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './affordView';
 import { compareRows, permitRuleUnverified, summaryCounts, targetIds, type DetailTarget } from './detailModel';
 import { infoBoxes } from './infoBoxes';
 import { BoxFrame, FactLines } from './InfoBoxView';
@@ -30,6 +32,69 @@ import './listDetail.css';
 
 /** D459 구역 목록·설명은 "구역 보기"를 누를 때만 받는 따로 묶음 */
 const ZoningBody = lazy(() => import('./ZoningBody'));
+/** DS5-2(D474) 가격 흐름 그래프·전세·월세·평수별 정보는 펼칠 때만 받는 따로 묶음 */
+const PriceFlowBody = lazy(() => import('./PriceFlowBody'));
+const RentBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.RentBody })));
+const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.AreaBody })));
+
+/**
+ * DS5-2 상세 구역 순서 — 이 배열 하나로 관리(지시 "화면 배치 최종").
+ * 가격(최근 실거래 → 1년 비교 → 가격 흐름 → 전세·월세 → 살 수 있나) → 내 조건과 비교 → 구역·규제 → 교육 → 교통 → 단지 정보(평수별 정보) → 지도에 같이 보기 → 확인을 요청하면 → 기준일.
+ */
+export const DETAIL_SECTIONS = ['price', 'cmp', 'zoning', 'edu', 'transit', 'info', 'layers', 'check'] as const;
+export type DetailSection = (typeof DETAIL_SECTIONS)[number];
+
+/** 펼치면 지연 묶음을 그리는 줄(가격 흐름·전세·월세·평수별 정보 공용) */
+function Disclosure({ label, testId, loading, children }: { label: string; testId: string; loading: string; children: () => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid={testId}>
+        {open ? Z.close : label}
+        <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
+      </button>
+      <div id={id} data-more="body" hidden={!open}>
+        {open && <Suspense fallback={<p className="v2d-note" data-copy="meta">{loading}</p>}>{children()}</Suspense>}
+      </div>
+    </>
+  );
+}
+
+const hasRentFacts = (f: ComplexFactsFile | null) => !!f?.facts.some((x) => /^rent\.[^.]+\.(jeonse_median|recent)$/.test(x.id) && x.value !== null);
+
+function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: number | null }) {
+  const a = affordOf(fields, priceMan);
+  return (
+    <div className="v2d-afford" data-testid="v2d-afford" data-kind={a.kind}>
+      <h3 className="v2d-afford__title" data-copy="box-title">
+        {AFFORD_COPY.title}
+      </h3>
+      <p className="v2d-afford__main" data-copy="card-line" data-testid="v2d-afford-main">
+        {affordText(a)}
+      </p>
+      {a.kind === 'noCash' ? (
+        <Link to={AFFORD_PROFILE_PATH} className="v2d-afford__link" data-testid="v2d-afford-link">
+          {AFFORD_COPY.noCashLink} →
+        </Link>
+      ) : (
+        <>
+          {a.kind !== 'noPrice' && (
+            <p className="v2d-afford__meta" data-copy="meta">
+              {AFFORD_COPY.basis(a.lowEok)}
+            </p>
+          )}
+          <p className="v2d-afford__meta" data-copy="meta" data-testid="v2d-afford-loan">
+            {AFFORD_COPY.loan} <StatusBadge kind="unknown">{AFFORD_COPY.loanBadge}</StatusBadge>
+          </p>
+        </>
+      )}
+      <p className="v2d-afford__meta" data-copy="meta">
+        {AFFORD_COPY.reference}
+      </p>
+    </div>
+  );
+}
 
 export interface ListDetailProps {
   target: DetailTarget;
@@ -80,14 +145,14 @@ function useFacts(urlId: string): ComplexFactsFile | null {
   return f && f.id === urlId ? f.file : null;
 }
 
-function PriceSection({ target, facts }: { target: DetailTarget; facts: ComplexFactsFile | null }) {
+function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: ComplexFactsFile | null; fields: IntakeFields }) {
   const row = target.row;
   const prefer = target.kind === 'item' ? target.item.fitAreas : [];
   const pv = priceView(row, prefer);
   const lines = tradeLines(row).slice(0, 3);
-  const recent = recentTrades(facts, 3);
-  const [open, setOpen] = useState(false);
-  const id = useId();
+  const flow = flowPoints(facts);
+  const flowBand = pv.trade?.band ?? null;
+  const yc = flowBand ? yearCompare(flow.byBand.get(flowBand) ?? [], flow.asOf) : null;
   return (
     <section className="v2d-sec v2d-pricebox" data-testid="v2d-price">
       <h2 className="v2d-box__title" data-copy="box-title">
@@ -124,23 +189,25 @@ function PriceSection({ target, facts }: { target: DetailTarget; facts: ComplexF
           ))}
         </ul>
       )}
-      {recent.length > 0 && (
-        <>
-          <button type="button" className="v2d-linkbtn" aria-expanded={open} aria-controls={id} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid="v2d-trades-more">
-            {open ? Z.close : Z.more}
-            <span aria-hidden="true">{open ? ' ⌃' : ' ⌄'}</span>
-          </button>
-          <div id={id} data-more="body" hidden={!open}>
-            {open && (
-              <ul className="v2d-trades" data-testid="v2d-trades">
-                {recent.map((t, i) => (
-                  <li key={i}>{t}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
+      {yc && (
+        <p className="v2d-flow" data-copy="card-line" data-testid="v2d-flow" data-kind={yc.kind}>
+          {yearLine(yc)}
+          {yc.kind === 'unknown' && ` · ${Z.unknown}`}
+        </p>
       )}
+      {flow.asOf && flow.byBand.size > 0 && (
+        <Disclosure label={FLOW_COPY.more} testId="v2d-flow-more" loading={FLOW_COPY.loading}>
+          {() => <PriceFlowBody byBand={flow.byBand} asOf={flow.asOf!} band={flowBand} />}
+        </Disclosure>
+      )}
+      {hasRentFacts(facts) && (
+        <div className="v2d-group" data-testid="v2d-rent">
+          <Disclosure label={D.rentOpen} testId="v2d-rent-open" loading={D.moreLoading}>
+            {() => <RentBody facts={facts!} band={flowBand} />}
+          </Disclosure>
+        </div>
+      )}
+      <AffordBox fields={fields} priceMan={pv.trade?.p ?? null} />
     </section>
   );
 }
@@ -209,6 +276,80 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   const regExcluded = target.kind === 'excluded' && target.item.reasons.some((r) => r.code === 'REG');
   const addBlocked = !checked && cartFull;
 
+  const box = (key: string) => {
+    const b = boxes.find((x) => x.key === key);
+    if (!b) return null;
+    return (
+      <BoxFrame title={b.title} source={b.source} desktop={desktop} straight={b.straight} testId={`v2d-box-${b.key}`}>
+        <FactLines lines={b.lines} />
+        {key === 'info' && facts && (
+          <div className="v2d-group" data-testid="v2d-area">
+            <Disclosure label={D.areaOpen} testId="v2d-area-open" loading={D.moreLoading}>
+              {() => <AreaBody facts={facts} type={ids.type === 'officetel' ? 'officetel' : 'apt'} prefer={target.kind === 'item' ? target.item.fitAreas : []} />}
+            </Disclosure>
+          </div>
+        )}
+      </BoxFrame>
+    );
+  };
+  /** 구역 그리기(순서는 DETAIL_SECTIONS 한 곳) */
+  const sec: Record<DetailSection, () => ReactNode> = {
+    price: () => <PriceSection target={target} facts={facts} fields={fields} />,
+    cmp: () =>
+      rows.length > 0 && (
+        <section className="v2d-sec" aria-labelledby={cmpId}>
+          <h2 id={cmpId} className="v2d-box__title" data-copy="box-title">
+            {D.cmpTitle}
+          </h2>
+          <ul className="v2d-cmp" data-testid="v2d-cmp">
+            {rows.map((r) => (
+              <li key={r.key} className="v2d-cmp__row" data-key={r.key} data-state={r.state}>
+                <span className="v2d-cmp__name" data-copy="card-line">
+                  {r.label ?? D.cmp[r.key as keyof typeof D.cmp]}
+                </span>
+                <StatusBadge kind={r.state} withMark>
+                  {D.state[r.state]}
+                </StatusBadge>
+                {r.why && (
+                  <span className="v2d-cmp__why" data-copy="card-line">
+                    {r.why}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ),
+    zoning: () => (
+      <>
+        {(permit || regExcluded) && (
+          <section className="v2d-sec v2d-more">
+            <div className="v2d-permit" data-testid="v2d-permit">
+              <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
+              {permitRuleUnverified(target) && (
+                <span className="v2d-permit__badge" data-testid="v2d-unverified">
+                  <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+        <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
+      </>
+    ),
+    edu: () => box('edu'),
+    transit: () => box('transit'),
+    info: () => box('info'),
+    layers: () => layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />,
+    check: () => (
+      <section className="v2d-sec v2d-more">
+        <div data-testid="v2d-check">
+          <MoreRow status="ok" title={D.checkTitle} bullets={D.checkBullets} />
+        </div>
+      </section>
+    ),
+  };
+
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     startY.current = e.clientY;
   };
@@ -250,58 +391,9 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           </p>
         </header>
 
-        <PriceSection target={target} facts={facts} />
-
-        {rows.length > 0 && (
-          <section className="v2d-sec" aria-labelledby={cmpId}>
-            <h2 id={cmpId} className="v2d-box__title" data-copy="box-title">
-              {D.cmpTitle}
-            </h2>
-            <ul className="v2d-cmp" data-testid="v2d-cmp">
-              {rows.map((r) => (
-                <li key={r.key} className="v2d-cmp__row" data-key={r.key} data-state={r.state}>
-                  <span className="v2d-cmp__name" data-copy="card-line">
-                    {r.label ?? D.cmp[r.key as keyof typeof D.cmp]}
-                  </span>
-                  <StatusBadge kind={r.state} withMark>
-                    {D.state[r.state]}
-                  </StatusBadge>
-                  {r.why && (
-                    <span className="v2d-cmp__why" data-copy="card-line">
-                      {r.why}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {boxes.map((b) => (
-          <BoxFrame key={b.key} title={b.title} source={b.source} desktop={desktop} straight={b.straight} testId={`v2d-box-${b.key}`}>
-            <FactLines lines={b.lines} />
-          </BoxFrame>
+        {DETAIL_SECTIONS.map((s) => (
+          <Fragment key={s}>{sec[s]()}</Fragment>
         ))}
-
-        <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
-
-        {layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />}
-
-        <section className="v2d-sec v2d-more">
-          {(permit || regExcluded) && (
-            <div className="v2d-permit" data-testid="v2d-permit">
-              <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
-              {permitRuleUnverified(target) && (
-                <span className="v2d-permit__badge" data-testid="v2d-unverified">
-                  <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>
-                </span>
-              )}
-            </div>
-          )}
-          <div data-testid="v2d-check">
-            <MoreRow status="ok" title={D.checkTitle} bullets={D.checkBullets} />
-          </div>
-        </section>
 
         <footer className="v2d-foot">
           <p data-copy="card-line">{D.asOf(dot(today))}</p>

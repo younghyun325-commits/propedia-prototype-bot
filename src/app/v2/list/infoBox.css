@@ -157,3 +157,59 @@
   color: var(--pb-blue-ink);
   font-weight: var(--pb-fw-bold);
 }
+/* DS5-2 가격 구역: 1년 비교 · 펼치는 묶음 · 살 수 있나 · 내가 고른 평수 */
+[data-ui='v2'] .v2d-flow {
+  margin: var(--pb-s2) 0 0;
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-flow[data-kind='unknown'] {
+  color: var(--pb-unknown-ink);
+  font-weight: var(--pb-fw-regular);
+}
+[data-ui='v2'] .v2d-group {
+  margin: var(--pb-s1) 0 0;
+  border-top: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2d-afford {
+  margin: var(--pb-s3) 0 0;
+  padding: var(--pb-s3) 0 0;
+  border-top: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2d-afford__title {
+  margin: 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-afford__main {
+  margin: var(--pb-s1) 0 0;
+  font-size: var(--pb-fs-body-lg);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-afford[data-kind='noCash'] .v2d-afford__main,
+[data-ui='v2'] .v2d-afford[data-kind='noPrice'] .v2d-afford__main {
+  color: var(--pb-unknown-ink);
+  font-weight: var(--pb-fw-regular);
+}
+[data-ui='v2'] .v2d-afford__meta {
+  margin: var(--pb-s1) 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2d-afford__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-fact--mine .v2d-fact__value {
+  color: var(--pb-blue-ink);
+}
+[data-ui='v2'] .v2d-fact__mine {
+  padding: 1px 8px;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-ok-bg);
+  color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-badge);
+}

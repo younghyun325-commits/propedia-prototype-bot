@@ -19,6 +19,10 @@ export const plainDetail = {
   /** 배지 글(배지 앞에 기호 ✓ ? – 가 붙으므로 '확인 불가'에 ?를 또 붙이지 않음) */
   state: { ok: '맞아요', no: '아니에요', unknown: '확인 불가' } as Record<StatusKind, string>,
   priceTitle: '가격',
+  /** DS5-2 가격 구역 안 펼치는 줄 · 단지 정보 안 평수 줄(펼친 내용 문구는 지연 묶음 detailMore·priceFlow) */
+  rentOpen: '전세·월세',
+  areaOpen: '평수별 정보',
+  moreLoading: '불러오고 있어요',
   permitBadge: '확인 전',
   // DS5-1 F: 역·단지 정보 줄은 정보 박스(copy/plainZoning — 교통·단지 정보)로 옮김, 건물 나이는 plainList builtText 한 곳(D456)
   checkTitle: '확인을 요청하면 이런 걸 알려 드려요',

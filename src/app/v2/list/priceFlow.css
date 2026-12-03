@@ -1,0 +1,136 @@
+/* DS5-2 A 가격 흐름 그래프(지연 묶음) — 새 디자인 토큰만 */
+[data-ui='v2'] .v2pf {
+  margin: var(--pb-s2) 0 0;
+}
+[data-ui='v2'] .v2pf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s2);
+  margin: 0 0 var(--pb-s2);
+}
+[data-ui='v2'] .v2pf-chip {
+  min-height: 44px;
+  padding: 0 var(--pb-s3);
+  border: 1px solid var(--pb-line);
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-bg);
+  color: var(--pb-ink);
+  font: inherit;
+  font-size: var(--pb-fs-body-sm);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2pf-chip[aria-pressed='true'] {
+  border-color: var(--pb-blue);
+  background: var(--pb-ok-bg);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2pf-fig {
+  margin: 0;
+}
+[data-ui='v2'] .v2pf-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+[data-ui='v2'] .v2pf-grid {
+  stroke: var(--pb-line);
+  stroke-width: 1;
+}
+[data-ui='v2'] .v2pf-axis {
+  fill: var(--pb-sub);
+  /* 13px 미만 금지(P28) — SVG 단위라 화면 폭에 따라 조금 줄어듦 */
+  font-size: 13px;
+}
+[data-ui='v2'] .v2pf-line {
+  fill: none;
+  stroke: var(--pb-ink);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+[data-ui='v2'] .v2pf-dot {
+  stroke: #fff;
+  stroke-width: 1;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2pf-dot--b0 {
+  fill: var(--pb-blue);
+  background: var(--pb-blue);
+}
+[data-ui='v2'] .v2pf-dot--b1 {
+  fill: var(--pb-plan);
+  background: var(--pb-plan);
+}
+[data-ui='v2'] .v2pf-dot--b2 {
+  fill: var(--pb-land);
+  background: var(--pb-land);
+}
+[data-ui='v2'] .v2pf-dot--b3 {
+  fill: var(--pb-no-ink);
+  background: var(--pb-no-ink);
+}
+[data-ui='v2'] .v2pf-dot--direct {
+  fill: var(--pb-faint);
+  background: var(--pb-faint);
+}
+[data-ui='v2'] .v2pf-tip {
+  min-height: 1.4em;
+  margin: var(--pb-s1) 0 0;
+  color: var(--pb-ink);
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2pf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s3);
+  margin: var(--pb-s1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2pf-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--pb-s1);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+[data-ui='v2'] .v2pf-key--line {
+  height: 2px;
+  border-radius: 0;
+  background: var(--pb-ink);
+  opacity: 0.55;
+}
+[data-ui='v2'] .v2pf-note {
+  margin: var(--pb-s2) 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2pf-list {
+  margin: var(--pb-s1) 0 0;
+  padding: 0 0 0 var(--pb-s4);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2pf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2pf-table th,
+[data-ui='v2'] .v2pf-table td {
+  padding: var(--pb-s1) var(--pb-s1);
+  border-bottom: 1px solid var(--pb-line);
+  text-align: left;
+}
+[data-ui='v2'] .v2pf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

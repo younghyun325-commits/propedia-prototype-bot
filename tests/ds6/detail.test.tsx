@@ -109,10 +109,13 @@ describe('DS6-1 상세 변환', () => {
   it('가격 모름 화면: 확인 불가 ? + 가격 자료가 아직 없어요, 금지어·도보 없음, 직선거리', () => {
     const t = resolveDetail('fx-4', FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!;
     const noop = () => {};
+    // DS5-2: 살 수 있나의 "가진 돈 입력하기" 링크(앱 안 이동)가 있어 라우터 안에서 그린다(앱에서도 늘 라우터 안)
     render(
-      <div data-ui="v2">
-        <ListDetail target={t} fields={FIXTURE_DETAIL_FIELDS} today={FIXTURE_TODAY} desktop checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />
-      </div>,
+      <MemoryRouter>
+        <div data-ui="v2">
+          <ListDetail target={t} fields={FIXTURE_DETAIL_FIELDS} today={FIXTURE_TODAY} desktop checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />
+        </div>
+      </MemoryRouter>,
     );
     // DS5-1: 가격 맨 위 — 거래 기록이 없으면 "거래 기록이 없어요 · 확인 불가 ?"
     expect(screen.getByTestId('v2d-price-none').textContent).toBe('거래 기록이 없어요 · 확인 불가 ?');
