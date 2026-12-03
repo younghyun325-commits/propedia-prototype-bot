@@ -107,7 +107,7 @@ export const plain = {
       semi_new_10y: '지은 지 10년 안',
       large_complex: '1천 세대 넘는 곳',
       outside_land_permit: '허가 없이 사는 곳',
-      in_redevelopment: '다시 짓는 중인 곳',
+      in_redevelopment: '다시 짓고 있는 곳',
       officetel_only: '오피스텔만',
     },
     inferred: { commute_cutoff_min: '분 넘게 걸리는 곳은 빼요', call_question_order: '세입자·들어갈 날 먼저', reg_exclude: '허가가 필요한 곳은 빼요' },

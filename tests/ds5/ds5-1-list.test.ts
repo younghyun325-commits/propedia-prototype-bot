@@ -58,7 +58,7 @@ describe('A 가격 표기 한 곳', () => {
   });
   it('추정 시세는 이미 있는 값(summary.est p50)만', () => {
     const row = { summary: { est: { '30': { p50: 171000, low: 160000, high: 180000 } } } } as unknown as MasterRow;
-    expect(priceView(row, ['30'])).toMatchObject({ main: null, estimate: '추정 약 17.1억' });
+    expect(priceView(row, ['30'])).toMatchObject({ main: null, estimate: '추정 시세 약 17.1억' });
     expect(priceView(FIXTURE_ROWS.get('fx-1'), ['30']).estimate).toBeNull();
   });
 });

@@ -132,7 +132,7 @@
 | 89 | 평면도 버튼 | AreaInfoBody, complex-floorplans.json | 없음 | 중 · 집 구조 | 작음 | 권리(링크만) | 자료 없음(기록 0건) | 자세히 ⌄ |
 | 90 | 공시지가 추이(원/㎡ 선 그래프) | components/landPrice/LandPriceSection.tsx | 없음 | 하 · 초보에게 땅값은 멀다 | 작음 | MCP 숫자 금지 | 됨 | 빼기 후보 |
 | 91 | 공시가격(평형대 중앙값) | src/app/complex/sections/PriceSection.tsx | 없음 — ListDetail 주석 "새 가격 값 없음 — H-67" | 중 · 세금 감 | 작음 | `H-67`(5호 미만 숨김·MCP 금지) | 됨(701곳) | 자세히 ⌄ |
-| 92 | 가까운 역(첫 역·둘째 역·걷는 분) | components/transit/TransitSection.tsx | **DS5-1에서 옮김**(교통 박스 "지하철 ○○역 n m (n호선)" — 둘째 역·걷는 분은 아직) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
+| 92 | 가까운 역(첫 역·둘째 역·직선거리) | components/transit/TransitSection.tsx | **DS5-1에서 옮김**(교통 박스 "지하철 ○○역 n m (n호선)" — 둘째 역 직선거리는 아직, 걷는 시간은 새 화면에 옮기지 않음 — DS5-2 D465) — 전: 일부 — 상세 "○○역 직선 n m"(분 없음) | 상 | – | `금지어`(/pro는 "걸어서 약 n분") | 됨 | 상세 구역(지금 형태 유지) |
 | 93 | 2km 안 역 n곳·노선 | A07 InfoSections, stations-near.json | 없음 | 하 | 작음 | – | 됨 | 자세히 ⌄ |
 | 94 | 실거래·단지 정보(면적대별 거래 그래프·이력) | inspector/AptChart.tsx, HistoryList.tsx, market/* | **DS5-1에서 일부 옮김**(상세 가격 — 평수별 최근 거래·최근 3건, 그래프는 아직) | 상 · 실제 팔린 값 | 중간(A07 PriceSection 차트 재사용) | – | 됨 | 상세 구역(가격) |
 | 95 | 추정 시세 범위(하한·중심·상한, 등급) | pages/analyze/ComplexPricePanel.tsx, engine/estimate.ts | 일부 — 카드·상세 "매매 a~b"(plainList `priceRange`) | 상 | 작음 | **이름 정확성**: 추정 범위인데 '매매'로 보여 실거래가로 읽힐 수 있음 | 됨 | 상세 구역 |

@@ -170,6 +170,12 @@
       "re": "^trade\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.sales_36m$"
     },
     {
+      "id": "trade.{band}.points_36m",
+      "unit": "만원",
+      "money": true,
+      "re": "^trade\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.points_36m$"
+    },
+    {
       "id": "trade.{band}.recent.{n}",
       "unit": "만원",
       "money": true,
@@ -186,6 +192,12 @@
       "unit": "만원",
       "money": true,
       "re": "^rent\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.jeonse_median$"
+    },
+    {
+      "id": "rent.{band}.jeonse_n",
+      "unit": "건",
+      "money": false,
+      "re": "^rent\\.(?:10|20|30|40p|O1|O2|O3|O4)\\.jeonse_n$"
     },
     {
       "id": "rent.{band}.recent",

@@ -150,7 +150,7 @@ describe('DS7-3 내 결과 · 요청 상세 · 보고서', () => {
   });
   it('볼 수 없는 요청(남의 요청·없는 요청 같은 글)', () => {
     v2(<Hidden state="missing" text={P.detail.hidden} />);
-    expect(screen.getByTestId('v2q-line').textContent).toBe('볼 수 없는 요청이에요');
+    expect(screen.getByTestId('v2q-line').textContent).toBe('볼 수 없는 확인 요청이에요');
   });
   it('보고서: 항목별 줄(배지 + 한 줄) · 환불 · 참고용 · 대표자명·전화 없음', () => {
     v2(<ReportV2View request={REPORT_FIXTURE} />);

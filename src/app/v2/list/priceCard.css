@@ -50,12 +50,6 @@
   color: var(--pb-sub);
   font-size: var(--pb-fs-sub);
 }
-[data-ui='v2'] .v2pc__estbadge {
-  padding: 1px 6px;
-  border-radius: var(--pb-r-pill);
-  background: var(--pb-unknown-bg);
-  font-size: var(--pb-fs-badge);
-}
 [data-ui='v2'] .v2pc__tags {
   display: flex;
   flex-wrap: wrap;

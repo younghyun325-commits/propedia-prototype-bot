@@ -37,9 +37,11 @@ ids:
   - { id: 'price.est.{band}.grade', meaning: 추정 신뢰도 등급(A·B·C), unit: 등급, source: estimates.json · officetel-estimates.json, money: false }
   - { id: 'trade.{band}.count_12m', meaning: 최근 12개월 매매 건수, unit: 건, source: trades.json · officetel-trades.json, money: false }
   - { id: 'trade.{band}.sales_36m', meaning: '36개월 매매 기록 [계약일, 가격] 목록(해제·직거래 제외, A04 D293 실거래 대체 가격 기준용)', unit: 만원, source: trades-matched.json · officetel-trades-matched.json, money: true }
+  - { id: 'trade.{band}.points_36m', meaning: '36개월 매매 점 목록 [계약일, 가격, 전용면적, 층, 직거래(1·0)] — 해제 제외·직거래는 표시만(DS5-2 D466, 상세 가격 흐름 그래프용). 계약일 늦은 순', unit: 만원, source: trades-matched.json · officetel-trades-matched.json, money: true }
   - { id: 'trade.{band}.recent.{n}', meaning: 최근 매매 n번째(계약일·면적·층·가격), unit: 만원, source: trades.json · officetel-trades.json, money: true }
   - { id: 'trade.{band}.range_12m', meaning: '최근 12개월 매매 가장 낮은·높은 가격과 건수(2건 이상일 때만, DS5-1 D448)', unit: 만원, source: trades.json · officetel-trades.json, money: true }
   - { id: 'rent.{band}.jeonse_median', meaning: 신규 전세 중앙값(단지·평형대), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }
+  - { id: 'rent.{band}.jeonse_n', meaning: '신규 전세 중앙값에 쓴 건수(최근 12개월, DS5-2 D467 — 전세가율은 2건 이상일 때만)', unit: 건, source: rent-compare.json · officetel-rent-compare.json, money: false }
   - { id: 'rent.{band}.recent', meaning: 최근 월세 한 건(보증금·월세), unit: 만원, source: rent-compare.json · officetel-rent-compare.json, money: true }
   - { id: 'pub_price.{band}', meaning: '공동주택 공시가격 평형대 중앙값(만 원 반올림, 호 수 n — 5호 미만이면 값 없음)', unit: 원, source: 국토교통부 공동주택가격(브이월드 — D289 · H-67), money: true }
   - { id: pub_price.year, meaning: 공시가격 기준연도, unit: 년, source: 국토교통부 공동주택가격(브이월드), money: false }

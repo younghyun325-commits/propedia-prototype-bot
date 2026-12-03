@@ -111,7 +111,7 @@ function PriceSection({ target, facts }: { target: DetailTarget; facts: ComplexF
       )}
       {pv.estimate && (
         <p className="v2d-price__est" data-copy="meta">
-          <StatusBadge kind="unknown">{PRICE_COPY.estimateBadge}</StatusBadge> {pv.estimate}
+          {pv.estimate}
         </p>
       )}
       {lines.length > 0 && (

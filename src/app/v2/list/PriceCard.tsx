@@ -58,10 +58,7 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [] }
         )}
         {price.estimate && (
           <p className="v2pc__est" data-copy="card-line" data-testid="v2-price-est">
-            {price.estimate}{' '}
-            <span className="v2pc__estbadge" data-badge="tag">
-              {PRICE_COPY.estimateBadge}
-            </span>
+            {price.estimate}
           </p>
         )}
         {tags.length > 0 && (

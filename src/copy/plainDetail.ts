@@ -51,7 +51,7 @@ export const plainDetail = {
   // 찜 화면
   watch: {
     title: '찜한 단지',
-    empty: '마음에 드는 곳을 하트로 모아 보세요',
+    empty: '마음에 드는 곳은 ♡를 눌러 찜해 두세요',
     toMap: '지도 보러 가기',
     removed: '찜에서 뺐어요',
     undo: '되돌리기',

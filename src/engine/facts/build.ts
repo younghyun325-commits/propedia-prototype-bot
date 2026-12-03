@@ -89,7 +89,41 @@ export interface FactInputs {
 /** A04 매칭된 매매 기록(필요한 칸만) */
 export interface SalesHistoryLite {
   period: { from: string; to: string };
-  records: { complex_id?: string; building_id?: string; area_m2: number; price_man: number; contract_date: string; deal_type: string; cancelled: boolean }[];
+  records: { complex_id?: string; building_id?: string; area_m2: number; floor?: number | null; price_man: number; contract_date: string; deal_type: string; cancelled: boolean }[];
+}
+
+/** DS5-2 D466 그래프 점 하나 [계약일, 가격(만 원), 전용면적(㎡), 층(없으면 null), 직거래 1·0] */
+export type TradePoint = [string, number, number, number | null, 0 | 1];
+
+/**
+ * DS5-2 D466 상세 가격 흐름 그래프용 36개월 매매 점 — salesOf와 같은 기록·같은 단지 연결·같은 평형대, 해제는 빼고 직거래는 표시(1)만 한다.
+ * 리스트업 가격 기준(sales_36m — 직거래 뺌)은 그대로 두고 화면 전용으로 따로 낸다. 계약일 늦은 순.
+ */
+export function tradePointsOf(cxId: string, isApt: boolean, officetelPnu: string | null, d: Pick<FactInputs, 'sales'>): Map<string, TradePoint[]> {
+  const out = new Map<string, TradePoint[]>();
+  const src = isApt ? d.sales?.apt : d.sales?.officetel;
+  if (!src) return out;
+  for (const r of src.records) {
+    if (r.cancelled) continue;
+    if (isApt ? r.complex_id !== cxId : !officetelPnu || r.building_id !== `offi:${officetelPnu}`) continue;
+    if (!Number.isFinite(r.price_man) || r.price_man <= 0) continue;
+    const k = bandKey(isApt ? areaBand(r.area_m2) : officetelBand(r.area_m2));
+    const list = out.get(k) ?? [];
+    list.push([r.contract_date, r.price_man, r.area_m2, typeof r.floor === 'number' ? r.floor : null, r.deal_type === '직거래' ? 1 : 0]);
+    out.set(k, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1] - a[1]));
+  return out;
+}
+
+/**
+ * DS5-1 D461 · DS5-2 D468 세대당 주차 = 주차 대수(K-apt 상세 정보 지상 + 지하, 한 출처) ÷ 세대수(K-apt 기본 정보), 소수 첫째 자리 반올림.
+ * 주차 대수나 세대수가 없거나 0 이하면 null(0대로 보이지 않게 — 자료가 빈 것으로 본다).
+ */
+export function parkingPerHousehold(parking: number | null | undefined, households: number | null | undefined): number | null {
+  if (typeof parking !== 'number' || !Number.isFinite(parking) || parking <= 0) return null;
+  if (typeof households !== 'number' || !Number.isFinite(households) || households <= 0) return null;
+  return Math.round((parking / households) * 10) / 10;
 }
 
 /**
@@ -316,7 +350,7 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   L.push('complex.parking', park, '대', SRC.kaptDetail, asOf.kapt_detail);
   // DS5-1 F(D461) 세대당 주차 = 주차 대수 ÷ 세대수(소수 첫째 자리 반올림, 둘 다 있을 때만 — 화면은 다시 계산하지 않음)
   const hh = apt?.households ?? null;
-  L.push('complex.parking_per_household', park !== null && hh ? Math.round((park / hh) * 10) / 10 : null, '대', SRC.kaptDetail, asOf.kapt_detail);
+  L.push('complex.parking_per_household', parkingPerHousehold(park, hh), '대', SRC.kaptDetail, asOf.kapt_detail);
   const pt = d.points?.points[cxId] ?? null;
   L.push('complex.center', pt ? { lat: pt.lat, lng: pt.lng, basis: pt.source } : null, 'WGS84', SRC.points, asOf.points);
   const areaRows = d.areas?.complexes[cxId]?.areas ?? null;
@@ -365,12 +399,15 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
   const salesSrc = isApt ? SRC.salesApt : SRC.salesOff;
   const salesAsOf = (isApt ? d.sales?.apt : d.sales?.officetel)?.period.to ?? null;
   for (const [k, list] of [...salesOf(cxId, isApt, offPnu, d)].sort((a, c) => (a[0] < c[0] ? -1 : 1))) L.push(`trade.${k}.sales_36m`, list, '만원', salesSrc, salesAsOf);
+  for (const [k, list] of [...tradePointsOf(cxId, isApt, offPnu, d)].sort((a, c) => (a[0] < c[0] ? -1 : 1))) L.push(`trade.${k}.points_36m`, list, '만원', salesSrc, salesAsOf);
   const rentRows = isApt ? (d.rents?.rows ?? []).filter((r) => r.complex_id === cxId) : (d.officetelRents?.rows ?? []).filter((r) => r.complex_id === cxId);
   const rSrc = isApt ? SRC.rents : SRC.offRents;
   const rAsOf = isApt ? asOf.rents : asOf.officetel_rents;
   for (const r of rentRows) {
     const k = bandKey(r.area_band);
     L.push(`rent.${k}.jeonse_median`, r.jeonse_median_man ?? null, '만원', rSrc, rAsOf);
+    const jn = (r as { jeonse_n?: unknown }).jeonse_n;
+    L.push(`rent.${k}.jeonse_n`, typeof jn === 'number' && Number.isFinite(jn) ? jn : null, '건', rSrc, rAsOf);
     const w = r.wolse_recent?.[0] ?? null;
     L.push(`rent.${k}.recent`, w ? { contract_date: w.contract_date, deposit_man: w.deposit_man, monthly_man: w.monthly_man, floor: w.floor, area_m2: w.area_m2 } : null, '만원', rSrc, rAsOf);
   }

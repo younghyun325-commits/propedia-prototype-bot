@@ -81,8 +81,8 @@ export const PRICE_COPY = {
   meta1: (m2: number, d: string) => `${Math.round(m2)}㎡ · ${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월 거래`,
   metaN: (n: number) => `최근 1년 ${fmt(n)}건`,
   range: (a: string, b: string) => `${a} ~ ${b}`,
-  estimate: (a: string) => `추정 약 ${a}`,
-  estimateBadge: '추정',
+  /** DS5-2 P0-4: 배지 "추정"과 글 "추정"이 겹쳐 보여 배지를 빼고 글 하나로 */
+  estimate: (a: string) => `추정 시세 약 ${a}`,
 };
 
 export function priceView(row: MasterRow | undefined, prefer: readonly string[] = []): PriceView {

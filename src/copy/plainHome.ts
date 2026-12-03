@@ -7,7 +7,7 @@ export const plainHome = {
   title: ['조건만 말하면', '강남 아파트를 찾아드려요'],
   titleHi: '조건만 말하면',
   desc: '맞는 단지를 모아 보여주고, 궁금한 건 대신 물어봐 드려요',
-  heroPrimary: '질문에 답하고 시작',
+  heroPrimary: '질문에 답하고 시작하기',
   heroGlass: 'AI 대화 가져오기',
   waysLabel: '시작하는 방법',
   ways: {
@@ -19,14 +19,14 @@ export const plainHome = {
   example: { name: '예시 단지', price: '매매 17억~19억', match: '예산 안', pins: ['17억', '21억', '9억'] },
   mobileMore: {
     title: '어떻게 도와주나요?',
-    bullets: ['조건을 넣으면 맞는 단지를 모아요', '근처 사무소에 대신 물어봐요', '답이 없으면 그 단지 요금은 환불'],
+    bullets: ['조건을 넣으면 맞는 단지를 모아요', '근처 중개사무소에 대신 물어봐요', '답이 없으면 그 단지 요금은 돌려드려요'],
   },
   howTitle: '이렇게 도와드려요',
   /** 번호 카드 4개(순서 = 키 순서) */
   how: {
     s1: { title: '조건 넣기', line: '예산·평수·자주 가는 곳' },
     s2: { title: '맞는 단지 보기', line: '지도에서 한눈에' },
-    s3: { title: '대신 물어보기', line: '근처 사무소에 전화로' },
+    s3: { title: '대신 물어보기', line: '근처 중개사무소에 전화로 물어봐요' },
     s4: { title: '결과 받기', line: '살 수 있는 집·부르는 가격' },
   },
   promiseTitle: '이것만은 지켜요',
@@ -39,7 +39,7 @@ export const plainHome = {
   priceTitle: '확인 요청 요금',
   /** 금액은 pricing.json — 화면이 "1곳 ○,○○○원"으로 만든다 */
   priceUnit: '1곳',
-  priceMax: '최대 5곳 · 답이 없으면 환불',
+  priceMax: '최대 5곳 · 답이 없으면 돌려드려요',
   faqTitle: '자주 묻는 질문',
   /** 더보기 4개(기본 모두 닫힘, 순서 = 키 순서) */
   faq: {
