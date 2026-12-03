@@ -6,7 +6,7 @@
  * 개인 금액·조건 값을 주소에 넣지 않는다(선택 단지 `?c=<url_id>`만).
  */
 import type { MasterRow } from '../../../data/complexMaster';
-import type { CondResult, ExcludeCode, ExcludedItem, ListupCondId, ListupItem, PriceBasis } from '../../../engine/listup/types';
+import type { CondResult, ExcludeCode, ExcludedItem, ListupCondId, ListupItem, ListupMoney, PriceBasis } from '../../../engine/listup/types';
 import { bandName } from '../../../engine/shared/bandNames';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import { purposeFromIntake } from '../../../domain/intakeProfile';
@@ -329,7 +329,33 @@ export const AREA_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14
 // DS5-1 F-4(D458): 단지 경계·지하철역(점만, 원 없음)·학교를 더함. 관심 동은 자료가 없어 만들지 않음.
 // DS5-4 C: 개발 계획(정비사업 구역 — 경계가 있으면 옅은 주황 채움 + 점선, 없으면 대표 점, 기본 꺼짐)
 // DS9 R1(v5.2 D168): 멀리(줌 15 미만) 빨강·회색은 안 그림 — 범례 스위치 두 개(기본 끔)로 켬. 같은 레이어 상태(이 기기에만)에 둔다
-export type LayerId = 'complex' | 'reg' | 'area' | 'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park' | 'redev' | 'farRed' | 'farGray';
+export type LayerId =
+  | 'complex'
+  | 'reg'
+  | 'area'
+  | 'subway'
+  | 'school'
+  | 'bus'
+  | 'mart'
+  | 'hospital'
+  | 'park'
+  | 'redev'
+  | 'farRed'
+  | 'farGray'
+  | 'zoning'
+  | 'district'
+  | 'cadastral';
+/** DS10 S5 공식 지도 3종(/pro 공식 참고 WMS — 같은 출처 /api/wms, 기본 꺼짐, 시험 그림이 통과해야 켜짐) */
+export const WMS_LAYER_IDS = ['zoning', 'district', 'cadastral'] as const satisfies readonly LayerId[];
+/** DS10 S5 레이어 패널 묶음(D532) — /pro 레이어 탭의 묶음을 새 이름으로. 버튼 순서 = 이 표 순서 */
+export const LAYER_GROUPS: readonly { id: 'complex' | 'reg' | 'move' | 'life' | 'plan' | 'official'; layers: readonly LayerId[] }[] = [
+  { id: 'complex', layers: ['complex', 'area'] },
+  { id: 'reg', layers: ['reg'] },
+  { id: 'move', layers: ['subway', 'school'] },
+  { id: 'life', layers: ['bus', 'mart', 'hospital', 'park'] },
+  { id: 'plan', layers: ['redev'] },
+  { id: 'official', layers: ['zoning', 'district', 'cadastral'] },
+];
 /** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
 export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'complex', icon: '🏢' },
@@ -343,6 +369,10 @@ export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'hospital', icon: '🏥' },
   { id: 'park', icon: '🌳' },
   { id: 'redev', icon: '🏗️' },
+  // 버튼 글 10자 한도 안(한 글자 기호)
+  { id: 'zoning', icon: '▤' },
+  { id: 'district', icon: '📐' },
+  { id: 'cadastral', icon: '▦' },
 ];
 /** DS9 R1 멀리 보기 스위치 두 개 — 같은 저장값(LayerState)을 쓰지만 레이어 버튼이 아니라 지도 색 범례 안 스위치(D527) */
 export const FAR_SWITCH_IDS = ['farRed', 'farGray'] as const satisfies readonly LayerId[];
@@ -350,7 +380,42 @@ export const FAR_SWITCH_IDS = ['farRed', 'farGray'] as const satisfies readonly 
 export const LIFE_LAYER_IDS: readonly LayerId[] = ['bus', 'mart', 'hospital', 'park'];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false };
+
+// ── DS10 S5 지도 설정(D532) — 레이어와 따로 이 기기에만(분석 store 밖, 링크·서버에 안 감) ──
+export type MapColorMode = 'fit' | 'age';
+export type MapBasemap = 'base' | 'gray' | 'satellite' | 'hybrid';
+export const MAP_BASEMAPS: readonly MapBasemap[] = ['base', 'gray', 'satellite', 'hybrid'];
+export interface MapPrefs {
+  /** 지도 색 기준: 조건 비교(5색) | 건물 나이 */
+  color: MapColorMode;
+  /** 가격 글씨 옆 준공 연차("30년+") 보기 */
+  ageBadge: boolean;
+  basemap: MapBasemap;
+  /** 대출 더해 보기(대출을 넣은 사람만 보임). 끄면 대출 없이 쓸 수 있는 돈으로만 본다 */
+  loan: boolean;
+}
+export const MAP_PREFS_KEY = 'propedia-v2-map-prefs';
+export const DEFAULT_MAP_PREFS: MapPrefs = { color: 'fit', ageBadge: false, basemap: 'base', loan: true };
+export function parseMapPrefs(raw: string | null): MapPrefs {
+  if (!raw) return { ...DEFAULT_MAP_PREFS };
+  try {
+    const j = JSON.parse(raw) as Partial<Record<keyof MapPrefs, unknown>>;
+    return {
+      color: j.color === 'age' ? 'age' : 'fit',
+      ageBadge: j.ageBadge === true,
+      basemap: MAP_BASEMAPS.includes(j.basemap as MapBasemap) ? (j.basemap as MapBasemap) : 'base',
+      loan: j.loan !== false,
+    };
+  } catch {
+    return { ...DEFAULT_MAP_PREFS };
+  }
+}
+/** 대출 더해 보기를 끄면: 돈 구간 = 대출 없이 쓸 수 있는 돈(아래·위 끝 같음), 파랑 없음. 대출을 안 넣었으면 그대로 */
+export function moneyForLoanSwitch(money: ListupMoney | null, loanOn: boolean): ListupMoney | null {
+  if (!money || !money.loan || loanOn) return money;
+  return { ...money, lowMan: money.ownMoneyMan, highMan: money.ownMoneyMan, loan: false };
+}
 
 const fieldOn = (fields: IntakeFields, k: keyof IntakeFields): boolean => {
   const f = fields[k];
@@ -388,7 +453,7 @@ export function parseLayers(raw: string | null, defaults: LayerState = DEFAULT_L
   try {
     const j = JSON.parse(raw) as Partial<Record<string, unknown>>;
     const out = { ...defaults };
-    for (const l of LIST_LAYERS) if (typeof j[l.id] === 'boolean') out[l.id] = j[l.id] as boolean;
+    for (const id of Object.keys(defaults) as LayerId[]) if (typeof j[id] === 'boolean') out[id] = j[id] as boolean;
     return out;
   } catch {
     return { ...defaults };

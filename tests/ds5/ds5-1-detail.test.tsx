@@ -116,7 +116,7 @@ describe('정보 박스', () => {
 describe('지도에 같이 보기', () => {
   const f = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value, confirmed: true }])) as never;
   it('기본값 표: 조건이 없으면 단지·규제·경계만, 자주 가는 곳 → 역, 첫 집·신혼 → 학교', () => {
-    expect(layerDefaults({})).toEqual({ complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false });
+    expect(layerDefaults({})).toEqual({ complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false });
     expect(layerDefaults(f({ commute: { hubId: 'gangnam', minutes: 30 } })).subway).toBe(true);
     expect(layerDefaults(f({ must: ['station_near'] })).subway).toBe(true);
     expect(layerDefaults(f({ homes: 'none' })).school).toBe(true);

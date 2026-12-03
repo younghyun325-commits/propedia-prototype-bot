@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 0317b241a24a4e649ad76ed5519a6c2f785f55571783e1ce71e65d640495de6b
+// inputs-sha256: 3e7fa1e03d30f9984e4c92ef57254ea4817a5a1fe38c2b9a0a50b895efe2f531
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -6926,7 +6926,25 @@ var plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n) => `확인 못 한 조건 ${n}개`,
   layersTitle: "지도에 같이 보기",
-  layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기" },
+  layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기", zoning: "땅 쓰임새", district: "지구단위계획", cadastral: "지적도" },
+  /** DS10 S5 레이어 패널 묶음 제목(D532) */
+  layerGroups: { complex: "단지", reg: "규제", move: "교통·학교", life: "생활", plan: "개발 계획", official: "공식 지도" },
+  /** 묶음 아래 11px 한 줄(접힘 없이 짧게) */
+  layerGroupNote: { reg: "빨간 테두리는 살 때 허가가 필요한 곳이에요", official: "브이월드 지도를 그대로 겹쳐요. 확대해야 보여요" },
+  wmsChecking: "확인하고 있어요",
+  wmsPending: "지금은 이 지도를 받지 못해요",
+  wmsRetry: "다시 시도",
+  basemapTitle: "배경 지도",
+  basemaps: { base: "기본", gray: "회색", satellite: "위성", hybrid: "하이브리드" },
+  colorModeTitle: "색 기준",
+  colorModes: { fit: "조건 비교", age: "건물 나이" },
+  ageBadgeSwitch: "지은 햇수 보기",
+  loanSwitch: "대출 더해 보기",
+  loanSwitchNote: "끄면 대출 없이 쓸 수 있는 돈으로만 봐요",
+  ageLabels: { young: "리모델링 연한 전", remodel: "리모델링 연한 지남", rebuild: "재건축 연한 지남", unknown: "지은 날짜 없음" },
+  ageRuleNote: "연한은 확인 전 규칙 값이에요",
+  /** D23 아무것도 고르지 않았을 때 지도 아래 11px */
+  mapHint: "지도에서 단지를 누르면 자세히 볼 수 있어요",
   /** DS9 R1 지도 색 범례(접힘) — 스위치 글은 layers.farRed·farGray */
   legendTitle: "색 기준",
   legendLabel: "지도 색 기준",
@@ -7910,7 +7928,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "3ee23fc7c6ba" : "dev";
+var MCP_BUNDLE_VERSION = true ? "ad244cf2144c" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

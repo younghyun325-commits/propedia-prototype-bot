@@ -4,7 +4,7 @@
  * 성능(D416): 가격 핀·묶음 원은 심볼 레이어(그림은 캔버스로 한 번 그려 등록 — 스타일에 글꼴이 없어서, P52와 같은 방식), DOM 마커는 고른 단지 하나(PricePin)와 데스크톱 팝오버만.
  * 지도 타일 요청에는 타일 좌표만 — 개인 금액·조건 값은 실리지 않는다.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -17,7 +17,13 @@ import { loadAreaFiles } from '../../../features/map/areas/loader';
 import { pickAreaSources } from '../../../lib/areaSource';
 import { ensurePatternImages } from '../../../features/map/areas/patternImages';
 import { patternImageId, GRAY_AREA } from '../../../config/fitPatterns';
-import { FIT_HEX, FIT_TEXT_HEX, NEAR_ZOOM, bandImageId, dongBoxes, dongBoxImageId, farFilter, type FarSwitches, type FitPinFeature } from './fitMapModel';
+import { FIT_HEX, NEAR_ZOOM, PIN_HEX, PIN_TEXT_HEX, bandImageId, dongBoxes, dongBoxImageId, farFilter, styledPins, type FarSwitches, type FitPinFeature, type PinColor } from './fitMapModel';
+import { WMS_LAYER_IDS, type MapPrefs } from './listV2Model';
+import { WMS_BOUNDS_LONLAT, wmsDefaultOpacity, wmsMinZoom, wmsTileUrl, type WmsId } from '../../../features/map/map/wmsLayers';
+import { useWmsProbeState } from './wmsState';
+import { useRules } from '../../../data/loadRules';
+import { ageThresholds, type AgeThresholds } from '../../../engine/age';
+import type { BasemapId } from '../../../features/map/map/basemaps';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { redevCardEl, type RedevCardProps } from './redevCard';
 
@@ -40,7 +46,22 @@ const POINT_LAYERS: Record<'subway' | 'school' | 'bus' | 'mart' | 'hospital' | '
 // DS9 R1: 가까이(줌 15 이상) = 경계(색 채움·/pro 무늬·같은 색 테두리, 회색은 점선) + 같은 색 가격 글씨, 멀리 = 초록·파랑 점 + 동 유리 상자
 const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line', 'area-line-gray'] as const;
 /** 신호등 색 식(색 값은 /pro와 같은 상수) */
-const COLOR_EXPR = ['match', ['get', 'color'], 'green', FIT_HEX.green, 'blue', FIT_HEX.blue, 'yellow', FIT_HEX.yellow, 'red', FIT_HEX.red, FIT_HEX.gray] as unknown as maplibregl.ExpressionSpecification;
+// DS10 S5: 색 기준 '건물 나이'의 4색도 같은 식(색 값은 /pro config/colors.ts ageStatus)
+const COLOR_EXPR = ['match', ['get', 'color'], ...Object.entries(PIN_HEX).filter(([k]) => k !== 'gray').flat(), FIT_HEX.gray] as unknown as maplibregl.ExpressionSpecification;
+/** D20 동 경계(/pro와 같은 정적 파일 — 마우스를 처음 움직일 때 한 번) */
+const BJD_URL = '/data/map/base/bjd.geojson';
+/** 점이 고리 안에 있는지(광선 교차) */
+function inRing(x: number, y: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi = 0, yi = 0] = ring[i]!;
+    const [xj = 0, yj = 0] = ring[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** DS10 S5 공식 지도 3종 — 새 화면 레이어 id → /pro WMS id */
+const WMS_OF: Record<(typeof WMS_LAYER_IDS)[number], WmsId> = { zoning: 'ref-zoning', district: 'ref-district', cadastral: 'ref-cadastral' };
 // DS5-4 C 개발 계획(정비사업): 구역 경계 = 옅은 주황 채움 + 점선 테두리, 경계가 없으면 대표 점. 줌 14 이상에서 구역 위에 쉬운 단계 이름.
 // 켤 때 한 번 받는다(첫 화면·지도 처음 요청 0). 구역 수가 적어(지금 경계 2·점 25) 줌별 단순화 도형은 만들지 않는다(D496).
 const REDEV_LAYERS = ['redev-fill', 'redev-line', 'redev-pt', 'redev-lbl'] as const;
@@ -59,8 +80,8 @@ const GRAY = '#6b7280';
 /** 노랑 등 옅은 글씨 둘레(흰 테두리) */
 const HALO = 'rgba(255,255,255,0.95)';
 
-function styleOf(key: string | null): StyleSpecification {
-  const tiles = basemapTileSources(key, 'base');
+function styleOf(key: string | null, basemap: BasemapId = 'base'): StyleSpecification {
+  const tiles = basemapTileSources(key, basemap);
   return {
     version: 8,
     sources: Object.fromEntries(tiles.map((t) => [t.id, { type: 'raster', tiles: [t.url], tileSize: 256, attribution: '© VWorld' }])),
@@ -79,7 +100,7 @@ function drawImage(map: MlMap, id: string) {
   const font = (px: number, w = 700) => `${w} ${px * dpr}px Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`;
   if (kind === 'band') {
     // DS9 R1 가격 글씨 `band|글|색|옛` — 같은 색 글씨 + 흰 둘레(상자 없음), 초록·파랑은 더 굵게, 1~3년 전 거래는 연하게
-    const color = b as keyof typeof FIT_TEXT_HEX;
+    const color = b as PinColor;
     const strong = color === 'green' || color === 'blue';
     g.font = font(strong ? 15 : 13, strong ? 800 : 700);
     const tw = Math.ceil(g.measureText(a).width);
@@ -118,7 +139,7 @@ function drawImage(map: MlMap, id: string) {
     g.lineWidth = 4 * dpr;
     g.strokeStyle = HALO;
     g.strokeText(a, cv.width / 2, cv.height / 2);
-    g.fillStyle = FIT_TEXT_HEX[color] ?? INK;
+    g.fillStyle = PIN_TEXT_HEX[color] ?? INK;
     g.fillText(a, cv.width / 2, cv.height / 2);
   } else if (kind === 'dbox') {
     // DS9 R1 동 유리 상자 `dbox|초록|파랑(-1 = 칸 없음)|노랑` — 흐림 없는 유리 흉내(흰 0.78 + 위쪽 빛 + 흰 테두리 + 그림자), 0은 연하게
@@ -256,9 +277,28 @@ export interface ListMapProps {
   /** 데스크톱 팝오버(고른 핀 아래) — 모바일은 null */
   popover: ReactNode;
   label: string;
+  /** DS10 S5 지도 설정(색 기준·준공 연차·배경 지도·대출 더해 보기 — 이 기기에만) */
+  prefs?: MapPrefs;
+  onPrefs?: (p: Partial<MapPrefs>) => void;
+  /** 대출을 넣었는지(대출 더해 보기 스위치를 보일지) */
+  loanAvailable?: boolean;
+  /** 자료 기준일(나이 규칙 기준일) */
+  today?: string;
 }
 
-export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label }: ListMapProps) {
+export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '' }: ListMapProps) {
+  const mode = prefs?.color ?? 'fit';
+  const badge = prefs?.ageBadge ?? false;
+  const basemap = prefs?.basemap ?? 'base';
+  // DS10 S5 건물 나이 연한(규칙 — 확인 전 값). 색 기준을 '건물 나이'로 바꾸거나 준공 연차를 켤 때만 읽는다
+  // 규칙 파일은 돈 구간 계산이 이미 받아 둔 것(같은 캐시)을 읽는다
+  const rules = useRules();
+  const th = useMemo<AgeThresholds | null>(() => {
+    if (mode !== 'age' || rules.status !== 'ready') return null;
+    const t = ageThresholds(rules.data.rules, today || rules.data.generated_at.slice(0, 10));
+    return 'value' in t ? t.value : null;
+  }, [mode, rules, today]);
+  const fit = useMemo(() => styledPins(fitRaw, mode, badge, th), [fitRaw, mode, badge, th]);
   const boxes = dongBoxes(fit.features, blueOn);
   const boxFc = { type: 'FeatureCollection' as const, features: boxes.map((b) => ({ type: 'Feature' as const, properties: { img: dongBoxImageId(b, blueOn), bjd: b.bjd }, geometry: { type: 'Point' as const, coordinates: [b.lng, b.lat] } })) };
   const box = useRef<HTMLDivElement | null>(null);
@@ -273,6 +313,11 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
     return el;
   });
   const redevPopup = useRef<maplibregl.Popup | null>(null);
+  /** DS10 S5 배경 지도 키(지도를 만들 때 받은 값)·지금 그린 배경 */
+  const keyRef = useRef<string | null>(null);
+  const baseShown = useRef<BasemapId>('base');
+  /** D20 마우스 아래 동 이름(데스크톱만) */
+  const [hoverDong, setHoverDong] = useState('');
   const cb = useRef({ onSelect, onClear });
   useEffect(() => {
     cb.current = { onSelect, onClear };
@@ -288,7 +333,9 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
       .catch(() => null)
       .then((j: { basemap?: { key?: string | null } } | null) => {
         if (!alive || !box.current) return;
-        map = new maplibregl.Map({ container: box.current, style: styleOf(j?.basemap?.key ?? null), bounds, fitBoundsOptions: { padding, maxZoom: 15 }, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduce ? 0 : 300 });
+        keyRef.current = j?.basemap?.key ?? null;
+        baseShown.current = basemap;
+        map = new maplibregl.Map({ container: box.current, style: styleOf(keyRef.current, basemap), bounds, fitBoundsOptions: { padding, maxZoom: 15 }, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduce ? 0 : 300 });
         map.touchZoomRotate.disableRotation();
         if (zoomButtons) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         // MapLibre 6: 이벤트(styleimagemissing)로는 그 요청에 그림을 채울 수 없어 해결 함수로 등록한다
@@ -299,8 +346,10 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
           ensurePatternImages(m, Math.min(2, Math.max(1, Math.round(window.devicePixelRatio || 1))));
           m.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           const notGray = ['!=', ['get', 'color'], 'gray'] as unknown as maplibregl.FilterSpecification;
+          // 무늬는 신호등 4색만(색 기준 '건물 나이'는 무늬 없이 채움·테두리)
+          const hatched = ['in', ['get', 'color'], ['literal', ['green', 'blue', 'yellow', 'red']]] as unknown as maplibregl.FilterSpecification;
           m.addLayer({ id: 'area-fill', type: 'fill', source: 'area', minzoom: NEAR_ZOOM, paint: { 'fill-color': COLOR_EXPR, 'fill-opacity': ['match', ['get', 'color'], 'gray', GRAY_AREA.fillOpacity, 0.12] as unknown as maplibregl.ExpressionSpecification } });
-          m.addLayer({ id: 'area-hatch', type: 'fill', source: 'area', minzoom: NEAR_ZOOM, filter: notGray, paint: { 'fill-pattern': ['concat', 'fit-pat-', ['get', 'color']] as unknown as maplibregl.ExpressionSpecification } });
+          m.addLayer({ id: 'area-hatch', type: 'fill', source: 'area', minzoom: NEAR_ZOOM, filter: hatched, paint: { 'fill-pattern': ['concat', 'fit-pat-', ['get', 'color']] as unknown as maplibregl.ExpressionSpecification } });
           m.addLayer({ id: 'area-line', type: 'line', source: 'area', minzoom: NEAR_ZOOM, filter: notGray, paint: { 'line-color': COLOR_EXPR, 'line-width': AREA_LINE_WIDTH as unknown as maplibregl.ExpressionSpecification, 'line-opacity': 0.95 } });
           m.addLayer({ id: 'area-line-gray', type: 'line', source: 'area', minzoom: NEAR_ZOOM, filter: ['==', ['get', 'color'], 'gray'], paint: { 'line-color': FIT_HEX.gray, 'line-width': AREA_LINE_WIDTH as unknown as maplibregl.ExpressionSpecification, 'line-dasharray': [...GRAY_AREA.dash] } });
           void patternImageId;
@@ -312,7 +361,7 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
             type: 'circle',
             source: 'cx',
             maxzoom: NEAR_ZOOM,
-            filter: farFilter(far, null) as unknown as maplibregl.FilterSpecification,
+            filter: farFilter(far, null, mode === 'age') as unknown as maplibregl.FilterSpecification,
             paint: { 'circle-radius': 5, 'circle-color': COLOR_EXPR, 'circle-stroke-color': dotStrokeExpr(layers.reg), 'circle-stroke-width': dotStrokeWidthExpr(layers.reg) },
           });
           m.addSource('dbox', { type: 'geojson', data: boxFc as never });
@@ -430,10 +479,71 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
-    m.setFilter('far-dot', farFilter(far, selected?.cx ?? null) as unknown as maplibregl.FilterSpecification);
+    m.setFilter('far-dot', farFilter(far, selected?.cx ?? null, mode === 'age') as unknown as maplibregl.FilterSpecification);
     m.setFilter('band-sel', ['all', ['!=', ['get', 'band'], ''], ['==', ['get', 'cx'], selected?.cx ?? '']]);
     m.setFilter('band-lbl', selected ? ['all', ['!=', ['get', 'band'], ''], ['!=', ['get', 'cx'], selected.cx]] : ['!=', ['get', 'band'], '']);
-  }, [far.farRed, far.farGray, selected?.cx, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [far.farRed, far.farGray, selected?.cx, ready, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // DS10 S5 배경 지도 바꾸기(기본·회색·위성·하이브리드 — /pro와 같은 브이월드 배경, 키가 없으면 회색 바탕 그대로)
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m || baseShown.current === basemap) return;
+    for (const l of m.getStyle().layers ?? []) if (l.id.startsWith('basemap-')) m.removeLayer(l.id);
+    for (const id of Object.keys(m.getStyle().sources ?? {})) if (id.startsWith('basemap-')) m.removeSource(id);
+    const before = (m.getStyle().layers ?? []).find((l) => l.id !== 'bg')?.id;
+    for (const t of basemapTileSources(keyRef.current, basemap)) {
+      m.addSource(t.id, { type: 'raster', tiles: [t.url], tileSize: 256, attribution: '© VWorld' });
+      m.addLayer({ id: t.id, type: 'raster', source: t.id }, before);
+    }
+    baseShown.current = basemap;
+  }, [basemap, ready]);
+
+  // DS10 S5 공식 지도 3종(용도지역·지구단위계획·지적도): 켜고 시험 그림이 통과했을 때만 같은 출처 /api/wms 그림을 겹친다
+  const wmsOn = WMS_LAYER_IDS.some((id) => layers[id]);
+  const wms = useWmsProbeState(wmsOn);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    for (const id of WMS_LAYER_IDS) {
+      const wid = WMS_OF[id];
+      const show = layers[id] && wms.state === 'ready';
+      if (show && !m.getSource(wid)) {
+        m.addSource(wid, { type: 'raster', tiles: [wmsTileUrl(wid, window.location.origin)], tileSize: 256, bounds: [...WMS_BOUNDS_LONLAT], minzoom: wmsMinZoom(wid) });
+        m.addLayer({ id: wid, type: 'raster', source: wid, minzoom: wmsMinZoom(wid), paint: { 'raster-opacity': wmsDefaultOpacity(wid) } }, 'area-fill');
+      }
+      if (m.getLayer(wid)) m.setLayoutProperty(wid, 'visibility', show ? 'visible' : 'none');
+    }
+  }, [layers.zoning, layers.district, layers.cadastral, wms.state, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // D20 마우스 아래 동 이름(데스크톱 — 동 경계 파일은 처음 마우스를 움직일 때 한 번 받음)
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m || !zoomButtons) return;
+    let polys: { name: string; rings: number[][][][] }[] | null = null;
+    let loading = false;
+    const onMove = (e: maplibregl.MapMouseEvent) => {
+      if (!polys) {
+        if (loading) return;
+        loading = true;
+        void fetch(BJD_URL)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((g: { features?: { properties: { name: string }; geometry: { type: string; coordinates: number[][][][] | number[][][] } }[] } | null) => {
+            polys = (g?.features ?? []).map((f) => ({ name: f.properties.name, rings: f.geometry.type === 'Polygon' ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][]) }));
+          })
+          .catch(() => undefined);
+        return;
+      }
+      const hit = polys.find((p) => p.rings.some((poly) => inRing(e.lngLat.lng, e.lngLat.lat, poly[0] ?? [])));
+      setHoverDong(hit?.name ?? '');
+    };
+    const onOut = () => setHoverDong('');
+    m.on('mousemove', onMove);
+    m.getCanvas().addEventListener('mouseleave', onOut);
+    return () => {
+      m.off('mousemove', onMove);
+      m.getCanvas().removeEventListener('mouseleave', onOut);
+    };
+  }, [ready, zoomButtons]);
 
   // 규제 레이어 켬/끔 → 허가 대상 단지 빨간 테두리(가격 글씨 그림 이름·멀리 점 둘레)
   useEffect(() => {
@@ -527,7 +637,12 @@ export default function ListMap({ fit, far, onFar, blueOn, bounds, padding, focu
   return (
     <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'}>
       {popEl && popover && selected ? createPortal(popover, popEl) : null}
-      <FitLegend far={far} blueOn={blueOn} onFar={onFar} />
+      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} />
+      {zoomButtons && hoverDong && (
+        <span className="v2l-hoverdong" data-copy="meta" data-testid="v2l-hover-dong">
+          {hoverDong}
+        </span>
+      )}
     </div>
   );
 }

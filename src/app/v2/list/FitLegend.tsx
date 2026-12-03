@@ -1,39 +1,81 @@
 /**
  * DS9 R1 지도 색 범례(접힌 채 시작 — `<details>`). 5색 이름(/pro 신호등 글 그대로) + 멀리 보기 스위치 두 개(기본 끔).
  * 스위치 값은 레이어와 같은 저장값(LayerState farRed·farGray — 상세 "지도에 같이 보기"와 같은 칸). 파랑 줄은 대출 더해 보기를 켰을 때만.
+ * DS10 S5(D532): 맨 위 색 기준 전환 [조건 비교 | 건물 나이](처음 보임) · 준공 연차 보기 · 대출 더해 보기(대출을 넣은 사람만) 스위치를 접힌 안쪽에.
  * 지도 묶음(ListMap) 안에서만 쓰여 `/list` 첫 묶음에 들어가지 않는다. 규제 범례(ListV2 Legend, v2l-legend)와 다른 상자.
  */
 import { useState } from 'react';
 import { plainList as L } from '../../../copy/plainList';
 import type { ListupColor } from '../../../engine/listup/color';
-import { FIT_HEX, FIT_LABEL } from './fitMapModel';
-import { FAR_SWITCH_IDS, type LayerId } from './listV2Model';
+import { AGE_COLORS, AGE_HEX, FIT_HEX, FIT_LABEL } from './fitMapModel';
+import { FAR_SWITCH_IDS, type LayerId, type MapPrefs } from './listV2Model';
 
 const ORDER: readonly ListupColor[] = ['green', 'blue', 'yellow', 'red', 'gray'];
+const AGE_KEY = { 'age-young': 'young', 'age-remodel': 'remodel', 'age-rebuild': 'rebuild', 'age-unknown': 'unknown' } as const;
 
-export default function FitLegend({ far, blueOn, onFar }: { far: Record<(typeof FAR_SWITCH_IDS)[number], boolean>; blueOn: boolean; onFar?: (id: LayerId) => void }) {
+interface Props {
+  far: Record<(typeof FAR_SWITCH_IDS)[number], boolean>;
+  blueOn: boolean;
+  onFar?: (id: LayerId) => void;
+  prefs?: MapPrefs;
+  onPrefs?: (p: Partial<MapPrefs>) => void;
+  loanAvailable?: boolean;
+  /** 나이 연한 규칙을 읽었는지(못 읽었으면 나이 4줄 대신 '준공 날짜 없음'만) */
+  ageReady?: boolean;
+}
+
+export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false }: Props) {
   const [open, setOpen] = useState(false);
+  const mode = prefs?.color ?? 'fit';
+  const sw = (id: string, checked: boolean, label: string, on: () => void) => (
+    <li key={id}>
+      <label>
+        <input type="checkbox" role="switch" checked={checked} onChange={on} data-testid={`v2l-sw-${id}`} />
+        {label}
+      </label>
+    </li>
+  );
   return (
-    <details className="v2l-fitlg" data-testid="v2l-fitlg" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="v2l-fitlg__sum" aria-label={L.legendLabel}>
-        {L.legendTitle}
-      </summary>
-      {/* 접힌 동안 안쪽 글은 보이지 않으므로 글 검사에서도 뺀다(브라우저는 접힌 details 안 요소를 display:none으로 알려 주지 않음) */}
-      <div data-copy-hidden={open ? undefined : ''}>
-        <ul className="v2l-fitlg__rows">
-          {ORDER.filter((c) => c !== 'blue' || blueOn).map((c) => (
-            <li key={c} data-color={c}>
-              <i style={{ background: FIT_HEX[c] }} aria-hidden="true" />
-              {FIT_LABEL[c]}
-            </li>
+    <div className="v2l-fitlg" data-testid="v2l-fitlg-box">
+      {prefs && onPrefs && (
+        <div className="v2l-colormode" role="radiogroup" aria-label={L.colorModeTitle} data-testid="v2l-colormode">
+          {(['fit', 'age'] as const).map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={mode === m} data-on={mode === m ? '1' : undefined} onClick={() => onPrefs({ color: m })} data-testid={`v2l-colormode-${m}`}>
+              {L.colorModes[m]}
+            </button>
           ))}
-        </ul>
-        <p className="v2l-fitlg__note" data-copy="meta">
-          {L.legendFarNote}
-        </p>
-        {onFar && (
+        </div>
+      )}
+      <details data-testid="v2l-fitlg" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary className="v2l-fitlg__sum" aria-label={L.legendLabel}>
+          {L.legendTitle}
+        </summary>
+        {/* 접힌 동안 안쪽 글은 보이지 않으므로 글 검사에서도 뺀다(브라우저는 접힌 details 안 요소를 display:none으로 알려 주지 않음) */}
+        <div data-copy-hidden={open ? undefined : ''}>
+          {mode === 'fit' ? (
+            <ul className="v2l-fitlg__rows">
+              {ORDER.filter((c) => c !== 'blue' || blueOn).map((c) => (
+                <li key={c} data-color={c} data-copy="meta">
+                  <i style={{ background: FIT_HEX[c] }} aria-hidden="true" />
+                  {FIT_LABEL[c]}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="v2l-fitlg__rows" data-testid="v2l-age-rows">
+              {AGE_COLORS.filter((c) => ageReady || c === 'age-unknown').map((c) => (
+                <li key={c} data-color={c} data-copy="meta">
+                  <i style={{ background: AGE_HEX[c] }} aria-hidden="true" />
+                  {L.ageLabels[AGE_KEY[c]]}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="v2l-fitlg__note" data-copy="meta">
+            {mode === 'fit' ? L.legendFarNote : L.ageRuleNote}
+          </p>
           <ul className="v2l-fitlg__sw">
-            {FAR_SWITCH_IDS.map((id) => (
+            {mode === 'fit' && onFar && FAR_SWITCH_IDS.map((id) => (
               <li key={id}>
                 <label>
                   <input type="checkbox" role="switch" checked={far[id]} onChange={() => onFar(id)} data-testid={`v2l-far-${id}`} />
@@ -41,9 +83,16 @@ export default function FitLegend({ far, blueOn, onFar }: { far: Record<(typeof 
                 </label>
               </li>
             ))}
+            {prefs && onPrefs && sw('ageBadge', prefs.ageBadge, L.ageBadgeSwitch, () => onPrefs({ ageBadge: !prefs.ageBadge }))}
+            {prefs && onPrefs && loanAvailable && sw('loan', prefs.loan, L.loanSwitch, () => onPrefs({ loan: !prefs.loan }))}
           </ul>
-        )}
-      </div>
-    </details>
+          {prefs && loanAvailable && (
+            <p className="v2l-fitlg__note" data-copy="meta">
+              {L.loanSwitchNote}
+            </p>
+          )}
+        </div>
+      </details>
+    </div>
   );
 }

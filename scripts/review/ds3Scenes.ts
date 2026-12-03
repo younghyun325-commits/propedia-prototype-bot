@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -60,6 +60,8 @@ export const clickJs = (sel: string) => `(() => { const el = document.querySelec
 export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
 
 /** DS4 지도 준비(지도 그림 + 핀 자료) — WebGL이 없으면 지도 자리(list-map-none)도 준비로 본다 */
+/** DS10 S5 레이어 패널 열기: 데스크톱은 접힌 상자 펼침, 좁은 창은 ≡ 시트 */
+const OPEN_LAYERS = `(() => { const d = document.querySelector('[data-testid="v2l-layerbox-toggle"]'); if (d) { if (d.getAttribute('aria-expanded') !== 'true') d.click(); return true; } const b = document.querySelector('[data-testid="v2l-layers-open"]'); if (!b) return false; b.click(); return true; })()`;
 const LIST_READY = '[data-testid="list-map"][data-map-ready="1"], [data-testid="list-map-none"], [data-testid="list-map-failed"]';
 
 /** DS6 담기·찜 장면 단지(단지 마스터 url_id — 이름·평형만 쓰므로 리스트 결과와 무관) */
@@ -229,7 +231,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         expect: '[data-testid="v2l-why"] [aria-expanded="true"]',
       },
       { name: 'list-excluded', path: '/list?view=excluded', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-xrow"]' },
-      { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-layers-open"]'), expect: '[data-testid="v2l-layers"]:not(:has([data-testid="v2l-layer-station"]))' },
+      // DS10 S5: 데스크톱 레이어 상자는 접힌 채 시작 — 같은 여는 동작
+      { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: OPEN_LAYERS, expect: '[data-testid="v2l-layers"]:not(:has([data-testid="v2l-layer-station"]))' },
       {
         name: 'list-lens',
         path: '/list',
@@ -501,6 +504,20 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'list-groups', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"][data-grouped="1"] [data-compact="1"]' },
       { name: 'list-over-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-over-toggle"]'), expect: '[data-testid="v2l-over"] [data-testid="v2l-card"]' },
       { name: 'list-dong', path: '/list?type=apt&group=dong', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-dong"] [data-testid="v2l-dong-dots"]' },
+    ],
+  },
+  // DS10 S5(D532): 레이어 패널 묶음(데스크톱은 접힌 상자를 펼침 · 좁은 창은 ≡ 시트) · 색 기준 '건물 나이' · 배경 지도 회색
+  'ds10-s5': {
+    report: 'DS10_S5.md',
+    title: '레이어 패널·지도 버튼(DS10 S5)',
+    dir: 'ds10/S5',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: 'layers-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: OPEN_LAYERS, expect: ':is([data-testid="v2l-layerbox"], [data-testid="v2l-layer-sheet"]) [data-testid="v2l-lgroup-official"] [data-testid="v2l-layer-zoning"]' },
+      // 좁은 창 시트는 누른 뒤 그려지므로 잠깐 기다린 뒤 회색을 누른다
+      { name: 'basemap-gray', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${OPEN_LAYERS}; await new Promise((r) => setTimeout(r, 400)); return ${clickJs('[data-testid="v2l-basemap-gray"]')}; })()`, expect: '[data-testid="v2l-basemap-gray"][aria-checked="true"]' },
+      { name: 'color-age', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${clickJs('[data-testid="v2l-colormode-age"]')}; await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-fitlg"]'); if (d && !d.open) d.querySelector('summary').click(); return !!d; })()`, expect: '[data-testid="v2l-fitlg-box"]:has([data-testid="v2l-colormode-age"][aria-checked="true"]) [data-testid="v2l-age-rows"]' },
     ],
   },
 };

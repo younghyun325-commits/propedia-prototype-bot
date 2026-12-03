@@ -8,7 +8,8 @@
  * 점수·순위가 아니라 판정 기준을 그대로 보여 주는 분류다.
  */
 import { createContext } from 'react';
-import { fitStatus } from '../../../config/colors';
+import { ageStatus, fitStatus } from '../../../config/colors';
+import { classOfYears, yearsSince, type AgeThresholds } from '../../../engine/age';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import type { ExcludedItem, ListupItem, ListupMoney } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
@@ -35,6 +36,44 @@ export const FitMoneyContext = createContext<ListupMoney | null>(null);
 /** 노랑 글씨는 흰 지도 위에서 흐려 진한 노랑으로(테두리·무늬는 FIT_HEX 그대로) */
 export const FIT_TEXT_HEX: Readonly<Record<ListupColor, string>> = { ...FIT_HEX, yellow: '#a36a00', gray: '#5b6270' };
 
+// ── DS10 S5(D532) 색 기준 "건물 나이"(/pro P34 색 그대로 — 갈색 3단계 + 날짜 없음 회색) ──
+export type AgeColor = 'age-young' | 'age-remodel' | 'age-rebuild' | 'age-unknown';
+export type PinColor = ListupColor | AgeColor;
+export const AGE_COLORS: readonly AgeColor[] = ['age-young', 'age-remodel', 'age-rebuild', 'age-unknown'];
+export const AGE_HEX: Readonly<Record<AgeColor, string>> = {
+  'age-young': ageStatus.young.fill,
+  'age-remodel': ageStatus.remodel.fill,
+  'age-rebuild': ageStatus.rebuild.fill,
+  'age-unknown': ageStatus.unknown.fill,
+};
+/** 지도 그림·식이 쓰는 색 값(신호등 5색 + 나이 4색) */
+export const PIN_HEX: Readonly<Record<PinColor, string>> = { ...FIT_HEX, ...AGE_HEX };
+export const PIN_TEXT_HEX: Readonly<Record<PinColor, string>> = { ...FIT_TEXT_HEX, ...AGE_HEX };
+export const isFitColor = (c: string): c is ListupColor => c in FIT_HEX;
+
+/**
+ * 색 기준·준공 연차를 점에 입힌다(판정은 그대로 — 색만 바꿔 보여 줌). 나이 구분은 /pro engine/age.ts classOfYears와 같은 함수,
+ * 연한(리모델링·재건축)은 rules.yaml 규칙 값(확인 전). 규칙을 아직 못 읽었으면(th null) 모두 '준공 날짜 없음' 색으로 둔다(짐작하지 않음).
+ */
+export function styledPins(
+  fc: { type: 'FeatureCollection'; features: FitPinFeature[] },
+  mode: 'fit' | 'age',
+  badge: boolean,
+  th: AgeThresholds | null,
+): { type: 'FeatureCollection'; features: FitPinFeature[] } {
+  if (mode === 'fit' && !badge) return fc;
+  return {
+    type: 'FeatureCollection',
+    features: fc.features.map((f) => {
+      const p = f.properties;
+      const yrs = p.yrs < 0 ? null : p.yrs;
+      const color: PinColor = mode === 'age' ? (`age-${th ? classOfYears(yrs, th) : 'unknown'}` as AgeColor) : p.color;
+      const band = badge && yrs !== null ? (p.band ? `${p.band} · ${yrs}년` : `${yrs}년`) : p.band;
+      return { ...f, properties: { ...p, color, band } };
+    }),
+  };
+}
+
 /** 가까이 보기(경계·가격 글씨)가 시작되는 줌 */
 export const NEAR_ZOOM = 15;
 
@@ -48,7 +87,10 @@ export function priceBandText(man: number): string {
 export interface FitPinProps {
   cx: string;
   url: string;
-  color: ListupColor;
+  /** 신호등 5색(색 기준 '건물 나이'면 styledPins가 나이 4색으로 바꿈) */
+  color: PinColor;
+  /** DS10 S5 준공 후 햇수(자료 기준일 기준, 모르면 −1) */
+  yrs: number;
   /** 가격대 글(없으면 '') */
   band: string;
   /** 1 = 최근 1년 거래가 없고 1~3년 전 거래로 정한 가격(연한 글씨) */
@@ -78,15 +120,17 @@ export function fitPinFeatures(
   rows: ReadonlyMap<string, MasterRow>,
   money: ListupMoney | null,
   regOf: (row: MasterRow) => boolean,
+  asOf = '',
 ): { type: 'FeatureCollection'; features: FitPinFeature[] } {
   const features: FitPinFeature[] = [];
   const add = (x: ListupItem | ExcludedItem, prefer: readonly string[]) => {
     const row = rows.get(x.cx_id);
     if (!row?.center) return;
     const { band, old } = bandOf(row, prefer);
+    const yrs = asOf ? (yearsSince(row.approved_date ?? null, null, asOf).years ?? -1) : -1;
     features.push({
       type: 'Feature',
-      properties: { cx: x.cx_id, url: x.url_id, color: toFitColor(x, money), band, old, reg: regOf(row) ? 1 : 0, bjd: row.bjd_code ?? '' },
+      properties: { cx: x.cx_id, url: x.url_id, color: toFitColor(x, money), yrs, band, old, reg: regOf(row) ? 1 : 0, bjd: row.bjd_code ?? '' },
       geometry: { type: 'Point', coordinates: [row.center.lng, row.center.lat] },
     });
   };
@@ -103,7 +147,7 @@ export interface FarSwitches {
 }
 
 /** 멀리(줌 15 미만) 보일지 — 초록·파랑은 늘, 빨강·회색은 스위치, 노랑은 안 보임, 고른 단지는 늘 */
-export function farVisible(color: ListupColor, sw: FarSwitches, selected: boolean): boolean {
+export function farVisible(color: PinColor, sw: FarSwitches, selected: boolean): boolean {
   if (selected) return true;
   if (color === 'green' || color === 'blue') return true;
   if (color === 'red') return sw.farRed;
@@ -112,7 +156,9 @@ export function farVisible(color: ListupColor, sw: FarSwitches, selected: boolea
 }
 
 /** MapLibre 필터(멀리 보이는 점) — farVisible과 같은 규칙 */
-export function farFilter(sw: FarSwitches, selectedCx: string | null): unknown[] {
+export function farFilter(sw: FarSwitches, selectedCx: string | null, ageMode = false): unknown[] {
+  // DS10 S5: 색 기준 '건물 나이'면 멀리서도 모든 단지 점(나이는 조건 판정이 아니어서 숨길 까닭이 없음)
+  if (ageMode) return ['in', ['get', 'color'], ['literal', [...AGE_COLORS]]];
   const colors = ['green', 'blue', ...(sw.farRed ? ['red'] : []), ...(sw.farGray ? ['gray'] : [])];
   const byColor = ['in', ['get', 'color'], ['literal', colors]];
   return selectedCx ? ['any', byColor, ['==', ['get', 'cx'], selectedCx]] : byColor;

@@ -78,7 +78,25 @@ export const plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 같이 보기',
-  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기', zoning: '땅 쓰임새', district: '지구단위계획', cadastral: '지적도' },
+  /** DS10 S5 레이어 패널 묶음 제목(D532) */
+  layerGroups: { complex: '단지', reg: '규제', move: '교통·학교', life: '생활', plan: '개발 계획', official: '공식 지도' },
+  /** 묶음 아래 11px 한 줄(접힘 없이 짧게) */
+  layerGroupNote: { reg: '빨간 테두리는 살 때 허가가 필요한 곳이에요', official: '브이월드 지도를 그대로 겹쳐요. 확대해야 보여요' } as Partial<Record<'complex' | 'reg' | 'move' | 'life' | 'plan' | 'official', string>>,
+  wmsChecking: '확인하고 있어요',
+  wmsPending: '지금은 이 지도를 받지 못해요',
+  wmsRetry: '다시 시도',
+  basemapTitle: '배경 지도',
+  basemaps: { base: '기본', gray: '회색', satellite: '위성', hybrid: '하이브리드' },
+  colorModeTitle: '색 기준',
+  colorModes: { fit: '조건 비교', age: '건물 나이' },
+  ageBadgeSwitch: '지은 햇수 보기',
+  loanSwitch: '대출 더해 보기',
+  loanSwitchNote: '끄면 대출 없이 쓸 수 있는 돈으로만 봐요',
+  ageLabels: { young: '리모델링 연한 전', remodel: '리모델링 연한 지남', rebuild: '재건축 연한 지남', unknown: '지은 날짜 없음' },
+  ageRuleNote: '연한은 확인 전 규칙 값이에요',
+  /** D23 아무것도 고르지 않았을 때 지도 아래 11px */
+  mapHint: '지도에서 단지를 누르면 자세히 볼 수 있어요',
   /** DS9 R1 지도 색 범례(접힘) — 스위치 글은 layers.farRed·farGray */
   legendTitle: '색 기준',
   legendLabel: '지도 색 기준',

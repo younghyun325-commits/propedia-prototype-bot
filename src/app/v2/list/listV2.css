@@ -797,3 +797,97 @@
   min-height: 32px;
   cursor: pointer;
 }
+/* DS10 S5(D532) 색 기준 전환(범례 상자 맨 위, 처음 보임) */
+[data-ui='v2'] .v2l-colormode {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(17, 18, 20, 0.06);
+}
+[data-ui='v2'] .v2l-colormode button {
+  flex: 1;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pb-sub);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-colormode button[data-on] {
+  background: #fff;
+  color: var(--pb-ink);
+  box-shadow: var(--pb-shadow-1);
+}
+/* 레이어 패널 묶음 */
+[data-ui='v2'] .v2l-lgroup + .v2l-lgroup {
+  margin-top: 6px;
+}
+[data-ui='v2'] .v2l-lgroup__t {
+  margin: 0;
+  padding: 4px var(--pb-s3) 0;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-lgroup__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2l-layers--tiles {
+  display: block;
+}
+[data-ui='v2'] .v2l-layers--tiles .v2l-lgroup__list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2l-layerbox .v2l-layer {
+  min-height: 34px;
+}
+[data-ui='v2'] .v2l-layerbox__body {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+}
+[data-ui='v2'] button.v2l-layerbox__title {
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--pb-fs-sub);
+  text-align: left;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-layers__note {
+  font-size: calc(11px * var(--font-scale, 1));
+}
+/* D20 마우스 아래 동 이름 · D23 빈 상세 안내 — 지도 왼쪽 아래 11px */
+[data-ui='v2'] .v2l-hoverdong,
+[data-ui='v2'] .v2l-maphint {
+  position: absolute;
+  bottom: 28px;
+  z-index: 3;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+  pointer-events: none;
+}
+[data-ui='v2'] .v2l-hoverdong {
+  left: 10px;
+}
+[data-ui='v2'] .v2l-maphint {
+  right: 70px;
+}

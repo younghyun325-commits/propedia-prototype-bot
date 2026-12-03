@@ -15,7 +15,7 @@ import { ROOT, TODAY } from '../listup/helpers';
 
 const feat = (color: FitPinFeature['properties']['color'], bjd = '1168010100', xy: [number, number] = [127.05, 37.5]): FitPinFeature => ({
   type: 'Feature',
-  properties: { cx: `c-${color}-${xy[0]}`, url: 'u', color, band: '', old: 0, reg: 0, bjd },
+  properties: { cx: `c-${color}-${xy[0]}`, url: 'u', color, yrs: -1, band: '', old: 0, reg: 0, bjd },
   geometry: { type: 'Point', coordinates: xy },
 });
 
@@ -99,10 +99,11 @@ describe('DS9 R1 지도 코드', () => {
   });
   it('범례는 접힌 채 시작(details), 스위치 두 개는 버튼이 아니라 체크 상자(레이어 저장값과 같은 칸), 기본 끔', () => {
     const lg = fs.readFileSync(path.join(ROOT, 'src/app/v2/list/FitLegend.tsx'), 'utf8');
-    expect(lg).toMatch(/<details className="v2l-fitlg"/);
+    expect(lg).toMatch(/<details data-testid="v2l-fitlg"/); // DS10 S5: 색 기준 전환이 상자 맨 위에 보이고 범례는 그 아래 접힘
     expect(lg).not.toMatch(/<details[^>]*\bopen\b/);
     expect(lg).toMatch(/type="checkbox" role="switch"/);
-    expect(lg).not.toMatch(/<button/);
+    // DS10 S5: 버튼은 색 기준 전환(radio) 두 개뿐 — 스위치는 체크 상자 그대로
+    expect(lg.match(/<button[^>]*>/g)?.every((b) => b.includes('role="radio"'))).toBe(true);
     expect(src).toMatch(/<FitLegend far=\{far\}/);
   });
   it('규제 레이어를 켜면 허가 대상 단지 가격 글씨에 빨간 테두리(그림 이름 마지막 칸), 끄면 없음', () => {

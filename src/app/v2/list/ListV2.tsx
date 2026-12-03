@@ -71,7 +71,14 @@ import {
   type LayerId,
   type LayerState,
   type LensOrder,
+  LAYER_GROUPS,
+  MAP_BASEMAPS,
+  WMS_LAYER_IDS,
+  moneyForLoanSwitch,
+  type MapPrefs,
 } from './listV2Model';
+import { useMapPrefs } from './mapPrefs';
+import { useWmsProbeState } from './wmsState';
 import PriceCard from './PriceCard';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
 import './listV2.css';
@@ -604,23 +611,64 @@ function NoAllNotice({ excluded }: { excluded: readonly ExcludedItem[] }) {
 }
 
 // ── 레이어 목록 · 누구 기준? ──
-function LayerList({ layers, onToggle, tiles }: { layers: LayerState; onToggle: (id: LayerId) => void; tiles?: boolean }) {
+const ICON_OF = new Map(LIST_LAYERS.map((l) => [l.id, l.icon] as const));
+/** DS10 S5(D532) 레이어 패널 — /pro 레이어 탭처럼 묶음별(단지·규제·교통·학교·생활·개발 계획·공식 지도) + 맨 아래 배경 지도 */
+function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerState; onToggle: (id: LayerId) => void; tiles?: boolean; prefs?: MapPrefs; onPrefs?: (p: Partial<MapPrefs>) => void }) {
+  const wms = useWmsProbeState(WMS_LAYER_IDS.some((id) => layers[id]));
   return (
-    <ul className={tiles ? 'v2l-layers v2l-layers--tiles' : 'v2l-layers'} data-testid="v2l-layers">
-      {LIST_LAYERS.map((l) => (
-        <li key={l.id}>
-          <button type="button" aria-pressed={layers[l.id]} className="v2l-layer" data-on={layers[l.id] ? '1' : undefined} onClick={() => onToggle(l.id)} data-testid={`v2l-layer-${l.id}`}>
-            <span aria-hidden="true">{l.icon}</span>
-            {L.layers[l.id]}
-          </button>
-        </li>
+    <div className={tiles ? 'v2l-layers v2l-layers--tiles' : 'v2l-layers'} data-testid="v2l-layers">
+      {LAYER_GROUPS.map((g) => (
+        <section key={g.id} className="v2l-lgroup" data-testid={`v2l-lgroup-${g.id}`}>
+          <h3 className="v2l-lgroup__t" data-copy="box-title">
+            {L.layerGroups[g.id]}
+          </h3>
+          <ul className="v2l-lgroup__list">
+            {g.layers.map((id) => (
+              <li key={id}>
+                <button type="button" aria-pressed={layers[id]} className="v2l-layer" data-on={layers[id] ? '1' : undefined} onClick={() => onToggle(id)} data-testid={`v2l-layer-${id}`}>
+                  <span aria-hidden="true">{ICON_OF.get(id)}</span>
+                  {L.layers[id]}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {L.layerGroupNote[g.id] && (
+            <p className="v2l-layers__note" data-copy="meta">
+              {L.layerGroupNote[g.id]}
+            </p>
+          )}
+          {g.id === 'life' && LIFE_LAYER_IDS.some((id) => layers[id]) && (
+            <p className="v2l-layers__note" data-copy="meta" data-testid="v2l-layers-zoom">
+              {L.layersZoomNote}
+            </p>
+          )}
+          {g.id === 'official' && WMS_LAYER_IDS.some((id) => layers[id]) && wms.state !== 'ready' && (
+            <p className="v2l-layers__note" data-copy="meta" data-testid="v2l-wms-state" data-state={wms.state}>
+              {wms.state === 'pending' ? L.wmsPending : L.wmsChecking}
+              {wms.state === 'pending' && (
+                <button type="button" className="v2l-link" onClick={wms.retry} data-testid="v2l-wms-retry">
+                  {L.wmsRetry}
+                </button>
+              )}
+            </p>
+          )}
+        </section>
       ))}
-      {LIFE_LAYER_IDS.some((id) => layers[id]) && (
-        <li className="v2l-layers__note" data-copy="meta" data-testid="v2l-layers-zoom">
-          {L.layersZoomNote}
-        </li>
+      {prefs && onPrefs && (
+        <section className="v2l-lgroup" data-testid="v2l-lgroup-basemap">
+          <h3 className="v2l-lgroup__t" data-copy="box-title">
+            {L.basemapTitle}
+          </h3>
+          <div className="v2l-lgroup__list" role="radiogroup" aria-label={L.basemapTitle}>
+            {MAP_BASEMAPS.map((b) => (
+              <button key={b} type="button" role="radio" aria-checked={prefs.basemap === b} className="v2l-layer" data-on={prefs.basemap === b ? '1' : undefined} onClick={() => onPrefs({ basemap: b })} data-testid={`v2l-basemap-${b}`}>
+                {L.basemaps[b]}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
-    </ul>
+    </div>
   );
 }
 
@@ -679,6 +727,8 @@ export interface ListV2ViewProps {
   noMap?: boolean;
   initialSnap?: SheetSnap;
   initialLayerSheet?: boolean;
+  /** DS10 S5 대출을 넣었는지(대출 더해 보기 스위치를 보일지 — 스위치를 꺼도 참) */
+  loanAvailable?: boolean;
 }
 
 /** DS9 R1 카드·고른 카드의 색 점이 지도와 같은 돈 구간으로 판정하게(브라우저 안에서만) */
@@ -690,8 +740,9 @@ export function ListV2View(props: ListV2ViewProps) {
   );
 }
 
-function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, today, fields, money, data, viewport, noMap = false, initialSnap = 'half', initialLayerSheet = false }: ListV2ViewProps) {
+function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, today, fields, money, data, viewport, noMap = false, initialSnap = 'half', initialLayerSheet = false, loanAvailable = !!money?.loan }: ListV2ViewProps) {
   const desktop = useIsDesktop(viewport);
+  const [prefs, setPrefs] = useMapPrefs();
   const [sp, setSp] = useSearchParams();
   const tab = tabOf(sp, fields);
   const dt = tabRule(fields);
@@ -712,13 +763,14 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const selRow = selected ? rows.get(selected.cx_id) : undefined;
   const pins = useMemo(() => pinFeatures(items, rows), [items, rows]);
   // DS9 R1 지도 점 = 남은 단지 + 빠진 단지, 색은 신호등 한 함수(toFitColor) — 가까이 경계·가격 글씨, 멀리 초록·파랑 점
-  const fitPins = useMemo(() => fitPinFeatures(items, excluded, rows, money, hasPermit), [items, excluded, rows, money]);
+  const fitPins = useMemo(() => fitPinFeatures(items, excluded, rows, money, hasPermit, today), [items, excluded, rows, money, today]);
   const bounds = useMemo(() => initialBounds(pins.features), [pins]);
   const [layers, setLayers] = useState<LayerState>(() => readLayers(fields));
   const [lens, setLens] = useState<LensPurpose>(() => defaultLens(fields));
   const order = useLensOrder();
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
+  const [layerBoxOpen, setLayerBoxOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState(false);
   /** DS5-1 D 지도 이동 요청(동 범위·검색 단지) — seq가 바뀔 때마다 한 번 */
@@ -884,6 +936,10 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             far={{ farRed: layers.farRed, farGray: layers.farGray }}
             onFar={toggleLayer}
             blueOn={!!money?.loan}
+            prefs={prefs}
+            onPrefs={setPrefs}
+            loanAvailable={loanAvailable}
+            today={today}
             bounds={bounds}
             padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : 500, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
             focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : 700, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}
@@ -991,12 +1047,25 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             )}
           </span>
           <LensBar lens={lens} onLens={setLens} />
+          {/* DS10 S5(D532): 레이어 묶음이 늘어 접힌 채 시작(처음 보이는 것 = 제목 한 줄) */}
           <GlassCard pad="sm" radius="small" className="v2l-layerbox">
-            <span className="v2l-layerbox__title">{L.layersTitle}</span>
-            <LayerList layers={layers} onToggle={toggleLayer} />
+            <button type="button" className="v2l-layerbox__title" aria-expanded={layerBoxOpen} onClick={() => setLayerBoxOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2l-layerbox-toggle">
+              {L.layersTitle} {layerBoxOpen ? '▴' : '▾'}
+            </button>
+            {layerBoxOpen && (
+              <div className="v2l-layerbox__body" data-testid="v2l-layerbox">
+                <LayerList layers={layers} onToggle={toggleLayer} prefs={prefs} onPrefs={setPrefs} />
+              </div>
+            )}
           </GlassCard>
         </div>
         <Legend layers={layers} />
+        {/* DS10 S5 D23 아무것도 고르지 않았을 때 지도 아래 한 줄 */}
+        {!selected && !detailOpen && !noMap && (
+          <p className="v2l-maphint" data-copy="meta" data-testid="v2l-maphint">
+            {L.mapHint}
+          </p>
+        )}
         {/* 지도가 없으면(시험·WebGL 없음) 팝오버 자리 대신 지도 칸 가운데에 같은 카드 */}
         {/* DS6: 위치를 모르는 단지(지도 점 없음)도 같은 자리에 — 팝오버를 띄울 점이 없어 "자세히 보기"에 닿지 못하던 것 */}
         {selectedCard && !detailOpen && (noMap || !canMap() || !selRow?.center) && <div className="v2l-popfallback">{selectedCard}</div>}
@@ -1045,7 +1114,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
                 ✕
               </button>
             </div>
-            <LayerList layers={layers} onToggle={toggleLayer} tiles />
+            <LayerList layers={layers} onToggle={toggleLayer} tiles prefs={prefs} onPrefs={setPrefs} />
           </GlassCard>
         </div>
       )}
@@ -1062,7 +1131,10 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
 }
 
 export default function ListV2() {
-  const { fields, load, retry, money } = useListupView();
+  const { fields, load, retry, money: fullMoney } = useListupView();
+  // DS10 S5 대출 더해 보기를 끄면 대출 없이 쓸 수 있는 돈으로 다시 판정(같은 엔진 — D532)
+  const [prefs] = useMapPrefs();
+  const money = useMemo(() => moneyForLoanSwitch(fullMoney ?? null, prefs.loan), [fullMoney, prefs.loan]);
   const [sp] = useSearchParams();
   const counts = useMemo(() => confirmCounts(fields), [fields]);
   const data = load.status === 'ready' ? load.data : null;
@@ -1097,7 +1169,7 @@ export default function ListV2() {
     );
   return (
     <div data-testid="list-ready" className="v2l-ready">
-      <ListV2View items={result.items} excluded={result.excluded} relax={result.relax} rows={rows} today={data.master.built_at} fields={fields} money={money ?? null} data={data} />
+      <ListV2View items={result.items} excluded={result.excluded} relax={result.relax} rows={rows} today={data.master.built_at} fields={fields} money={money ?? null} data={data} loanAvailable={!!fullMoney?.loan} />
     </div>
   );
 }
