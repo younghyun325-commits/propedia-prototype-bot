@@ -22,7 +22,7 @@ import { SHEET_DRAG_PX } from '../../../ui/sheetRules';
 import { builtYears, type LayerId, type LayerState } from './listV2Model';
 import { PRICE_COPY, priceView, tradeLines } from './priceView';
 import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
-import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './affordView';
+import { AFFORD_COPY, AFFORD_LOAN_COPY, AFFORD_PROFILE_PATH, affordLoanOf, affordLoanText, affordOf, affordText } from './affordView';
 import { compareRows, summaryCounts, targetIds, type DetailTarget } from './detailModel';
 import Disclosure from './Disclosure';
 import { FitDot } from './PriceCard';
@@ -55,6 +55,9 @@ const hasRentFacts = (f: ComplexFactsFile | null) => !!f?.facts.some((x) => /^re
 
 function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: number | null }) {
   const a = affordOf(fields, priceMan);
+  // DS10 S12(D542, D13) 대출 칸 — 지도 "대출 더해 보기"를 켠 사람만(목록과 같은 기기 안 돈 구간, 꺼져 있으면 loan false라 그리지 않음)
+  const money = useContext(FitMoneyContext);
+  const al = a.kind === 'short' ? affordLoanOf(priceMan, money) : null;
   return (
     <div className="v2d-afford" data-testid="v2d-afford" data-kind={a.kind}>
       <h3 className="v2d-afford__title" data-copy="box-title">
@@ -63,6 +66,11 @@ function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: numbe
       <p className="v2d-afford__main" data-copy="card-line" data-testid="v2d-afford-main">
         {affordText(a)}
       </p>
+      {al && (
+        <p className="v2d-afford__loan" data-copy="card-line" data-testid="v2d-afford-loan-line" data-kind={al.kind}>
+          {affordLoanText(al)}
+        </p>
+      )}
       {a.kind === 'noCash' && (
         <Link to={AFFORD_PROFILE_PATH} className="v2d-afford__link" data-testid="v2d-afford-link">
           {AFFORD_COPY.noCashLink} →
@@ -75,7 +83,7 @@ function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: numbe
         inline
         bullets={[
           ...(a.kind !== 'noCash' && a.kind !== 'noPrice' ? [AFFORD_COPY.basis(a.lowEok)] : []),
-          ...(a.kind !== 'noCash' ? [`${AFFORD_COPY.loan} (${AFFORD_COPY.loanBadge})`] : []),
+          ...(al ? [`${AFFORD_LOAN_COPY.basis} (${AFFORD_COPY.loanBadge})`] : a.kind !== 'noCash' ? [`${AFFORD_COPY.loan} (${AFFORD_COPY.loanBadge})`] : []),
           AFFORD_COPY.reference,
         ]}
       />
@@ -304,9 +312,30 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
               <span data-role="name">{row.dong_name}</span> · {ids.type === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment}
             </p>
           )}
-          <p className="v2d-summary" data-copy="desc" data-testid="v2d-summary">
-            {total > 0 ? D.summary(total, ok) : D.summaryNone}
-          </p>
+          {/* DS10 S12(D543, PARITY D12) 판정 기준 보기 — n/m 요약을 누르면(기본 접힘) 조건마다 한 줄: 이름 · 기호(✓ ✕ ?) + 맞아요/아니에요/확인 불가 · 까닭.
+              규칙 숫자는 쓰지 않는다(조건 이름·까닭 글만 — rules.yaml 값은 '확인 전' 배지 자리에서만) */}
+          {total > 0 ? (
+            <details className="v2d-criteria" data-testid="v2d-criteria">
+              <summary className="v2d-summary" data-copy="desc" data-testid="v2d-summary">
+                {D.summary(total, ok)}
+              </summary>
+              <ul className="v2d-criteria__rows" data-testid="v2d-criteria-rows" aria-label={D.criteriaLabel}>
+                {rows.map((r) => (
+                  <li key={r.key} className="v2d-criteria__row" data-key={r.key} data-state={r.state} data-more="body">
+                    <span className="v2d-criteria__name">{r.label ?? D.cmp[r.key as keyof typeof D.cmp]}</span>
+                    <StatusBadge kind={r.state} withMark>
+                      {D.state[r.state]}
+                    </StatusBadge>
+                    {r.why && <span className="v2d-criteria__why">{r.why}</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <p className="v2d-summary" data-copy="desc" data-testid="v2d-summary">
+              {D.summaryNone}
+            </p>
+          )}
         </header>
 
         {DETAIL_FIRST.map((s) => (

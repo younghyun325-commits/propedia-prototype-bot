@@ -45,4 +45,20 @@ describe('P51R 그대로', () => {
     }
     expect(out.trim()).toBe('');
   });
+  // DS10 보충 3 #2: 예외는 정확한 파일 경로만(폴더·와일드카드 금지), S10 MCP 새 파일은 정확히 세 개
+  it('예외 목록은 파일 경로만 — 폴더·와일드카드 없음, S10 MCP 새 파일은 tools10·factOut·sanitize 세 경로뿐', () => {
+    const src = fs.readFileSync(__filename, 'utf8');
+    const ex = [...src.matchAll(/:\(exclude\)([^"]+)"/g)].map((m) => m[1]!);
+    expect(ex.length).toBeGreaterThan(0);
+    for (const p of ex) {
+      expect(p, p).toMatch(/^src\/[\w/.-]+\.(ts|tsx)$/);
+      expect(p, p).not.toMatch(/[*?[\]]/);
+      expect(fs.existsSync(path.join(ROOT, p)), p).toBe(true);
+      expect(fs.statSync(path.join(ROOT, p)).isFile(), p).toBe(true);
+    }
+    const s10 = ['src/mcp/tools10.ts', 'src/mcp/factOut.ts', 'src/mcp/sanitize.ts'];
+    for (const p of s10) expect(ex).toContain(p);
+    const mcpNew = ex.filter((p) => p.startsWith('src/mcp/') && !['tools.ts', 'server.ts', 'data.ts', 'connect.ts', 'entry.ts', 'protocol.ts', 'siteView.ts'].some((f) => p === `src/mcp/${f}`));
+    expect(mcpNew.sort()).toEqual([...s10].sort());
+  });
 });

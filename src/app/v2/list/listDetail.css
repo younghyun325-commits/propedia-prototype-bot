@@ -100,6 +100,42 @@
   color: var(--pb-blue-ink);
   font-weight: var(--pb-fw-bold);
 }
+/* DS10 S12(D543) 판정 기준 보기 — 요약 줄이 펼침 단추(누름 칸 44px, 화살표는 CSS) */
+[data-ui='v2'] summary.v2d-summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+[data-ui='v2'] summary.v2d-summary::-webkit-details-marker {
+  display: none;
+}
+[data-ui='v2'] summary.v2d-summary::after {
+  content: '⌄';
+  margin-left: 6px;
+}
+[data-ui='v2'] .v2d-criteria[open] > summary.v2d-summary::after {
+  content: '⌃';
+}
+[data-ui='v2'] .v2d-criteria__rows {
+  display: grid;
+  gap: var(--pb-s1);
+  margin: var(--pb-s1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2d-criteria__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--pb-s2);
+}
+[data-ui='v2'] .v2d-criteria__why {
+  flex-basis: 100%;
+  color: var(--pb-sub);
+  font-size: 11px;
+}
 [data-ui='v2'] .v2d-sec {
   margin-top: var(--pb-s5);
 }

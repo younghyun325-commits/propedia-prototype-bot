@@ -176,6 +176,8 @@ export const FIRST_TEXT_JS = `(() => {
   }
   return n;
 })()`;
+/** 보충 3 #1 접힌 "색 기준" 상자 제목이 첫 화면 창 안에 있고 그 자리 맨 위 요소가 제목(덮이지 않음)이면 body 표시 */
+const COLOR_LG_VISIBLE = `(async () => { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 200)); const s = document.querySelector('[data-testid="v2l-fitlg"] > summary'); if (!s) continue; const d = s.parentElement; const r = s.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const inWin = r.width > 1 && r.height > 1 && x >= 0 && y >= 0 && x < innerWidth && y < innerHeight; const top = inWin ? document.elementFromPoint(x, y) : null; if (inWin && top && s.contains(top) && !d.open && (s.textContent || '').includes('색 기준')) { document.body.dataset.ds10Colorlg = '1'; return true; } } return false; })()`;
 /**
  * DS10 보충 2(D538) 구역 카드가 화면 안에 있고 가려지지 않음: 카드의 위·가운데·아래 다섯 점이 모두 창 안이고
  * 그 점에서 맨 위 요소가 카드 안이면 body 표시(좁은 창은 상세가 낮게 내려갔는지도 봄)
@@ -639,6 +641,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'import', path: '/import', preset: null, ready: '[data-testid="import-paste-pane"]' },
       { name: 'profile', path: '/profile', preset: 'N2c', ready: '[data-testid="profile-v2"]' },
       { name: 'list', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY },
+      // 보충 3 #1: 접힌 "색 기준" 상자도 제목은 지도 위 첫 화면에 늘 보임(창 안 + 그 자리 맨 위 요소가 제목) — 처음 보이는 글 셈 밖(noShot·측정 없음은 아님: 같은 화면)
+      { name: 'list-colorlg', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: COLOR_LG_VISIBLE, expect: 'body[data-ds10-colorlg="1"]', noShot: true },
       { name: 'detail', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-price"]' },
       { name: 'watch', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2w-card"]' },
       { name: 'check-new', path: '/check/new', preset: 'N2c', cart: DS6_CART5.slice(0, 3), ready: '[data-testid="v2r-page"][data-ready="req-1"]' },

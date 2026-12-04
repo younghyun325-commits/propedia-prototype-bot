@@ -5,10 +5,10 @@
  */
 import { useId, useState } from 'react';
 import { plainZoning as Z } from '../../../copy/plainZoning';
-import { BoxFrame } from './InfoBoxView';
+import { BoxFrame, SourceTip } from './InfoBoxView';
 import OfficialLink from './OfficialLink';
 import type { RedevView } from './redevView';
-import { futureSourcesFor, notSeen, useFutureFiles } from './futureSources';
+import { futureSourcesFor, notSeen, planNumbersFor, useFutureFiles } from './futureSources';
 import { setMapPrefs } from './mapPrefs';
 
 export default function RedevBox({ view, desktop }: { view: RedevView; desktop: boolean }) {
@@ -20,6 +20,8 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
   // DS10 S8(D536) 사업마다 조감도·배치도(공식 기관 페이지만) · 그릴 수 있으면 지도 "미래 모습" 열기
   const files = useFutureFiles();
   const selfSrc = s ? futureSourcesFor(s, files) : null;
+  const selfPlan = s ? planNumbersFor(s, files) : null;
+  const planOf = (l: { name: string; url: string | null }) => planNumbersFor(l, files);
   // 이 단지 사업이 있으면 근처는 2줄까지 먼저(박스 4줄), 나머지는 `자세히`
   const firstNear = s ? 2 : 3;
   const shown = more ? view.near : view.near.slice(0, firstNear);
@@ -37,6 +39,14 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
                 {s.stageLine}
               </strong>
             </li>
+            {/* DS10 S12(D544) 계획 숫자(고시에 적힌 것만 — 출처는 ⓘ) */}
+            {selfPlan && (
+              <li className="v2d-fact" data-copy="fact-line" data-key="redev-plan" data-testid="v2d-redev-plan">
+                <span className="v2d-fact__label">{Z.redev.plan}</span>
+                <strong className="v2d-fact__value">{selfPlan.line}</strong>
+                <SourceTip text={selfPlan.source} />
+              </li>
+            )}
           </ul>
           {s.bar !== null && s.stage && (
             <div className="v2d-redev__bar" role="img" aria-label={Z.redev.barLabel(s.bar, view.barSteps, s.stage)} data-testid="v2d-redev-bar" data-bar={s.bar}>
@@ -98,11 +108,18 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
                   <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
                   <OfficialLink url={notSeen(src.rendering, [l.url])} text={Z.redev.rendering} testId="v2d-redev-near-rendering" label={l.name} />
                   <OfficialLink url={notSeen(src.layout, [l.url, src.rendering])} text={Z.redev.layout} testId="v2d-redev-near-layout" label={l.name} />
+                  {/* DS10 S12(D544) 근처 사업 계획 숫자는 "자세히"를 펼쳤을 때만(처음 보이는 글 늘지 않게) */}
+                  {more && planOf(l) && (
+                    <span className="v2d-redev__plan" data-testid="v2d-redev-near-plan">
+                      {Z.redev.plan} {planOf(l)!.line}
+                      <SourceTip text={planOf(l)!.source} />
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ul>
-          {view.near.length > firstNear && (
+          {(view.near.length > firstNear || view.near.some((l) => planOf(l))) && (
             <button type="button" className="v2d-linkbtn" aria-expanded={more} aria-controls={nearId} data-copy-role="disclosure" onClick={() => setMore((v) => !v)}>
               {more ? Z.close : Z.more}
               <span aria-hidden="true">{more ? ' ⌃' : ' ⌄'}</span>

@@ -61,6 +61,8 @@ export const plainZoning = {
   redev: {
     self: (kind: string) => `이 단지는 ${kind}을 추진하고 있어요`,
     stage: '지금 단계',
+    /** DS10 S12(D544) 고시에 적힌 계획 숫자 줄 이름(출처는 ⓘ) */
+    plan: '계획 숫자',
     stageValue: (stage: string, date: string | null) => (date ? `${stage} · ${ymText(date)}` : stage),
     stageUnknown: '단계 확인 불가 ?',
     barLabel: (n: number, total: number, stage: string) => `${total}단계 중 ${n}단계, ${stage}`,

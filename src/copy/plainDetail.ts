@@ -18,6 +18,8 @@ export const plainDetail = {
   // DS10 S11(D540) 짧게 — "7개 중 4개" 꼴은 그대로(H-79)
   summary: (n: number, m: number) => `${n}개 중 ${m}개 맞아요`,
   summaryNone: '조건을 넣으면 내 조건과 견줘 볼 수 있어요',
+  /** DS10 S12(D543) 판정 기준 보기 목록 이름(읽기 프로그램) */
+  criteriaLabel: '판정 기준',
   cmpTitle: '내 조건과 비교',
   cmp: { type: '집 종류', area: '평수', budget: '예산', permit: '구청 허가', commute: '자주 가는 곳', must: '꼭 원한 조건' } as Record<CmpKey, string>,
   /** 배지 글(배지 앞에 기호 ✓ ? – 가 붙으므로 '확인 불가'에 ?를 또 붙이지 않음) */

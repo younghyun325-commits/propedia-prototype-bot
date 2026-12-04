@@ -1,5 +1,5 @@
 {
-  "note": "DS10 S11 처음 보이는 글자 수(공백 뺀 글자, 첫 화면 안) — npm run build:review 뒤 FIRST_TEXT_PHASE=before|after REVIEW_ONLY=ds10-s11 npm run review:screens",
+  "note": "DS10 S11 처음 보이는 글자 수(공백 뺀 글자, 첫 화면 안) — npm run build:review 뒤 FIRST_TEXT_PHASE=before|after|s12 REVIEW_ONLY=ds10-s11 npm run review:screens",
   "before": {
     "home@360": 90,
     "home@1280": 218,
@@ -37,8 +37,8 @@
     "profile@1280": 58,
     "list@360": 73,
     "list@1280": 134,
-    "detail@360": 97,
-    "detail@1280": 106,
+    "detail@360": 106,
+    "detail@1280": 122,
     "watch@360": 38,
     "watch@1280": 38,
     "check-new@360": 36,
