@@ -190,6 +190,8 @@ export const plainList = {
   unknownOf: (name: string) => `${name} 확인 불가`,
   /** DS6 상세: 주소의 단지를 못 찾음 · 찜이 다 참(store/favorites 30곳) */
   detailMissing: '이 단지를 찾지 못했어요',
+  /** DS11 T0(D578) 확인된 조건 없이 없는 단지 주소로 들어옴 → `/list` 빈 화면 위 한 줄 */
+  missingNoCond: '찾는 단지가 없어요',
   heartFull: '찜은 30곳까지 할 수 있어요',
   /** DS6 P1: "모두 맞아요"가 0곳일 때 구분선 대신 안내 한 줄 + 가장 많이 막는 조건 칩(숫자 없음) */
   noAll: '꼭 다 맞는 곳은 아직 없어요 · 가장 가까운 곳부터 보여드려요',

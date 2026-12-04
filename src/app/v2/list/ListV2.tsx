@@ -8,7 +8,7 @@
 import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import { listupRun } from '../../../engine/listup/run';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
@@ -91,6 +91,7 @@ const ListMap = lazy(() => import('./ListMap'));
 type FlyTo = { bounds?: [[number, number], [number, number]]; center?: [number, number]; seq: number };
 /** DS6 상세·담기 시트 — 열 때만 받는 묶음(D423·D424) */
 const ListDetail = lazy(() => import('./ListDetail'));
+const NoCondDetail = lazy(() => import('./NoCondDetail'));
 const CartSheetV2 = lazy(() => import('./CartSheetV2'));
 /** DS10 S12 레이어 패널 더 보기(패널을 열 때만) */
 const LayerExtras = lazy(() => import('./LayerExtras'));
@@ -1343,10 +1344,28 @@ export default function ListV2() {
   const tab = tabOf(sp, fields);
   const result = useListupResult(fields, money, counts.confirmed ? data : null, null, [], tab);
   const rows = useMemo(() => new Map((data?.master.complexes ?? []).map((r) => [r.cx_id, r])), [data]);
+  const loc = useLocation();
+  // DS11 T0(D578) 조건 없이 단지 주소로 들어옴 → 그 단지 상세(따로 받는 묶음), 없는 단지면 `/list` 빈 화면 + 한 줄
+  const noCondUrl = !counts.confirmed && sp.get('d') === '1' ? sp.get('c') : null;
+  if (noCondUrl && load.status !== 'error') {
+    if (!data) return <div className="v2l-state" aria-busy="true" data-testid="list-v2-loading" data-copy-screen="list" />;
+    const t = resolveDetail(noCondUrl, [], [], rows);
+    if (!t) return <Navigate to="/list" replace state={{ missing: 1 }} />;
+    return (
+      <Suspense fallback={<div className="v2l-state" aria-busy="true" />}>
+        <NoCondDetail target={t} today={data.master.built_at} fields={fields} />
+      </Suspense>
+    );
+  }
   if (!counts.confirmed)
     return (
       <div className="v2l-state" data-testid="list-v2-empty" data-copy-screen="list">
         <div data-testid="list-ready">
+          {(loc.state as { missing?: number } | null)?.missing === 1 && (
+            <p role="status" data-copy="desc" data-testid="v2l-missing-nocond">
+              {L.missingNoCond}
+            </p>
+          )}
           <h1 className="v2l-title">{L.emptyTitle}</h1>
           <Link to="/start" className="pb-button pb-button--primary pb-button--md" data-pb="button" data-testid="v2l-empty-start">
             {L.emptyStart}

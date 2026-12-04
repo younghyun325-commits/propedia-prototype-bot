@@ -101,6 +101,18 @@
   font-weight: var(--pb-fw-bold);
 }
 /* DS10 S12(D543) 판정 기준 보기 — 요약 줄이 펼침 단추(누름 칸 44px, 화살표는 CSS) */
+/* DS11 T0(D578) 조건 없이 들어온 사람: 색·n/m 자리는 회색 안내 한 줄 + [조건 넣기] */
+[data-ui='v2'] .v2d-nocond {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-nocond__line {
+  margin: 0;
+  color: var(--pb-sub);
+}
 [data-ui='v2'] summary.v2d-summary {
   display: flex;
   align-items: center;

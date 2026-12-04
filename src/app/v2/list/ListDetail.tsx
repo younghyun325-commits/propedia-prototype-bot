@@ -118,6 +118,8 @@ export interface ListDetailProps {
   /** DS10 S10(D539) 내 AI에게 묻기 글: 목적·조건 이름(돈 제외 — askCondNames) */
   purpose?: Purpose;
   askConds?: readonly string[];
+  /** DS11 T0(D578) 확인된 조건 없이 들어옴 — n/m·예산 줄 대신 안내 한 줄 + [조건 넣기](색 점은 master라 원래 없음) */
+  noCond?: boolean;
 }
 
 const dot = (d: string) => d.replace(/-/g, '.');
@@ -151,7 +153,7 @@ function useFacts(urlId: string): ComplexFactsFile | null {
   return f && f.id === urlId ? f.file : null;
 }
 
-function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: ComplexFactsFile | null; fields: IntakeFields }) {
+function PriceSection({ target, facts, fields, noCond }: { target: DetailTarget; facts: ComplexFactsFile | null; fields: IntakeFields; noCond: boolean }) {
   const row = target.row;
   const prefer = target.kind === 'item' ? target.item.fitAreas : [];
   const pv = priceView(row, prefer);
@@ -222,12 +224,12 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
           )}
         </details>
       )}
-      <AffordBox fields={fields} priceMan={pv.trade?.p ?? null} />
+      {!noCond && <AffordBox fields={fields} priceMan={pv.trade?.p ?? null} />}
     </section>
   );
 }
 
-export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false, purpose, askConds }: ListDetailProps) {
+export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false, purpose, askConds, noCond = false }: ListDetailProps) {
   const ids = targetIds(target);
   const fitMoney = useContext(FitMoneyContext);
   const row = target.row;
@@ -250,7 +252,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
 
   /** 앞쪽 구역 그리기(순서는 detailSections.ts 한 곳 — 나머지는 DetailLower) */
   const sec: Partial<Record<DetailSection, () => ReactNode>> = {
-    price: () => <PriceSection target={target} facts={facts} fields={fields} />,
+    price: () => <PriceSection target={target} facts={facts} fields={fields} noCond={noCond} />,
     cmp: () =>
       rows.length > 0 && (
         <section className="v2d-sec" aria-labelledby={cmpId}>
@@ -320,7 +322,16 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           )}
           {/* DS10 S12(D543, PARITY D12) 판정 기준 보기 — n/m 요약을 누르면(기본 접힘) 조건마다 한 줄: 이름 · 기호(✓ ✕ ?) + 맞아요/아니에요/확인 불가 · 까닭.
               규칙 숫자는 쓰지 않는다(조건 이름·까닭 글만 — rules.yaml 값은 '확인 전' 배지 자리에서만) */}
-          {total > 0 ? (
+          {noCond ? (
+            <div className="v2d-nocond" data-testid="v2d-nocond">
+              <p className="v2d-nocond__line" data-copy="desc">
+                {D.noCond}
+              </p>
+              <Link to="/start" className="pb-button pb-button--glass pb-button--sm" data-pb="button" data-testid="v2d-nocond-start">
+                {D.noCondStart}
+              </Link>
+            </div>
+          ) : total > 0 ? (
             <details className="v2d-criteria" data-testid="v2d-criteria">
               <summary className="v2d-summary" data-copy="desc" data-testid="v2d-summary">
                 {D.summary(total, ok)}

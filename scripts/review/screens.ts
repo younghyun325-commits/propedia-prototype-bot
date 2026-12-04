@@ -7551,8 +7551,8 @@ async function main(): Promise<void> {
         { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"], [data-testid="list-v2"], [data-testid="list-v2-empty"]' },
         // DS7: `/complex/:id`는 새 상세(`/list?c=&d=1`)로 넘어감 · 요청·보고서는 새 디자인 준비 표시로(데모 id는 남의 요청처럼 "볼 수 없는 요청" 또는 로그인 안내)
-        // DS10 S13(D577): 이 절의 저장값(baseline)은 새 조건이 확인 전이라 새 상세 대신 `/list` 빈 화면("조건 넣기")으로 넘어간다 — 넘어간 것까지만 본다
-        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"], [data-testid="v2-detail"], [data-testid="v2-detail-missing"], [data-testid="list-v2-empty"]' },
+        // DS11 T0(D578, D577 되돌림): 이 절의 저장값(baseline)은 새 조건이 확인 전이라도 그 단지 상세(조건 없음 안내 한 줄)가 열린다
+        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="v2d-nocond"], [data-testid="v2-detail"]' },
         { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"], [data-testid="v2r-page"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"], [data-testid="v2rep-page"]' },
