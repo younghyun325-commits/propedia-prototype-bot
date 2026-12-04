@@ -102,8 +102,8 @@ describe('DS9 R1 지도 코드', () => {
     expect(lg).toMatch(/<details data-testid="v2l-fitlg"/); // DS10 S5: 색 기준 전환이 상자 맨 위에 보이고 범례는 그 아래 접힘
     expect(lg).not.toMatch(/<details[^>]*\bopen\b/);
     expect(lg).toMatch(/type="checkbox" role="switch"/);
-    // DS10 S5: 버튼은 색 기준 전환(radio) 두 개뿐 — 스위치는 체크 상자 그대로
-    expect(lg.match(/<button[^>]*>/g)?.every((b) => b.includes('role="radio"'))).toBe(true);
+    // DS10 S5: 버튼은 색 기준 전환(radio) — 스위치는 체크 상자 그대로. DS10 S7(D535): 2D·3D도 radio, 그 밖 버튼은 "북쪽 위로" 하나
+    expect(lg.match(/<button[^>]*>/g)?.every((b) => b.includes('role="radio"') || b.includes('data-testid="v2l-north"'))).toBe(true);
     expect(src).toMatch(/<FitLegend far=\{far\}/);
   });
   it('규제 레이어를 켜면 허가 대상 단지 가격 글씨에 빨간 테두리(그림 이름 마지막 칸), 끄면 없음', () => {

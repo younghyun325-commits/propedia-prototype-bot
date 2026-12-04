@@ -95,6 +95,16 @@ export const plainList = {
   loanSwitchNote: '끄면 대출 없이 쓸 수 있는 돈으로만 봐요',
   ageLabels: { young: '리모델링 연한 전', remodel: '리모델링 연한 지남', rebuild: '재건축 연한 지남', unknown: '지은 날짜 없음' },
   ageRuleNote: '연한은 확인 전 규칙 값이에요',
+  /** DS10 S7(D535) 2D·3D 단추(색 기준 상자 위) · 북쪽 위로 · 느린 기기 안내 · 3D 건물 범례(접힌 안쪽, 3D일 때만) */
+  map3d: {
+    group: '지도 보기',
+    views: { '2d': '2D', '3d': '3D' },
+    north: '↑ 북쪽 위로',
+    slow: '이 기기에서는 3D가 느려서 2D로 바꿨어요',
+    legendTitle: '3D 건물',
+    rows: { cx: '단지 건물은 단지 색이에요', ctx: '단지 밖 건물은 연한 회색이에요', flat: '높이 자료가 없으면 바닥만 그려요' },
+    source: '높이: GIS건물통합정보(국토교통부)',
+  },
   /** D23 아무것도 고르지 않았을 때 지도 아래 11px */
   mapHint: '지도에서 단지를 누르면 자세히 볼 수 있어요',
   /** DS9 R1 지도 색 범례(접힘) — 스위치 글은 layers.farRed·farGray */

@@ -5,6 +5,7 @@
  * 지도 묶음(ListMap) 안에서만 쓰여 `/list` 첫 묶음에 들어가지 않는다. 규제 범례(ListV2 Legend, v2l-legend)와 다른 상자.
  */
 import { useState } from 'react';
+import { building3d } from '../../../config/colors';
 import { plainList as L } from '../../../copy/plainList';
 import type { ListupColor } from '../../../engine/listup/color';
 import { AGE_COLORS, AGE_HEX, FIT_HEX, FIT_LABEL } from './fitMapModel';
@@ -22,13 +23,16 @@ interface Props {
   loanAvailable?: boolean;
   /** 나이 연한 규칙을 읽었는지(못 읽었으면 나이 4줄 대신 '준공 날짜 없음'만) */
   ageReady?: boolean;
+  /** DS10 S7(D535) 2D·3D 전환(WebGL2가 없으면 넘기지 않음 → 단추 없음) */
+  view?: { is3d: boolean; onView: (is3d: boolean) => void; onNorth: () => void };
 }
 
-export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false }: Props) {
+export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false, view }: Props) {
   const [open, setOpen] = useState(false);
   const mode = prefs?.color ?? 'fit';
   const sw = (id: string, checked: boolean, label: string, on: () => void) => (
-    <li key={id}>
+    // 스위치 이름은 단추 이름과 같은 조작 이름(문장으로 세지 않음 — DS10 S7)
+    <li key={id} data-copy="meta">
       <label>
         <input type="checkbox" role="switch" checked={checked} onChange={on} data-testid={`v2l-sw-${id}`} />
         {label}
@@ -37,6 +41,20 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
   );
   return (
     <div className="v2l-fitlg" data-testid="v2l-fitlg-box">
+      {view && (
+        <div className="v2l-colormode v2l-view3d" role="radiogroup" aria-label={L.map3d.group} data-testid="v2l-view3d">
+          {(['2d', '3d'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={view.is3d === (v === '3d')} data-on={view.is3d === (v === '3d') ? '1' : undefined} onClick={() => view.onView(v === '3d')} data-testid={`v2l-view-${v}`}>
+              {L.map3d.views[v]}
+            </button>
+          ))}
+          {view.is3d && (
+            <button type="button" className="v2l-view3d__north" onClick={view.onNorth} data-testid="v2l-north">
+              {L.map3d.north}
+            </button>
+          )}
+        </div>
+      )}
       {prefs && onPrefs && (
         <div className="v2l-colormode" role="radiogroup" aria-label={L.colorModeTitle} data-testid="v2l-colormode">
           {(['fit', 'age'] as const).map((m) => (
@@ -76,7 +94,7 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
           </p>
           <ul className="v2l-fitlg__sw">
             {mode === 'fit' && onFar && FAR_SWITCH_IDS.map((id) => (
-              <li key={id}>
+              <li key={id} data-copy="meta">
                 <label>
                   <input type="checkbox" role="switch" checked={far[id]} onChange={() => onFar(id)} data-testid={`v2l-far-${id}`} />
                   {L.layers[id]}
@@ -90,6 +108,24 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
             <p className="v2l-fitlg__note" data-copy="meta">
               {L.loanSwitchNote}
             </p>
+          )}
+          {view?.is3d && (
+            <div className="v2l-fitlg__3d" data-testid="v2l-legend-3d">
+              <h3 className="v2l-fitlg__sub" data-copy="box-title">
+                {L.map3d.legendTitle}
+              </h3>
+              <ul className="v2l-fitlg__rows">
+                {(['cx', 'ctx', 'flat'] as const).map((k) => (
+                  <li key={k} data-copy="meta" data-row={k}>
+                    <i className={`v2l-fitlg__bld v2l-fitlg__bld--${k}`} style={{ background: k === 'cx' ? `linear-gradient(90deg, ${FIT_HEX.green} 50%, ${FIT_HEX.yellow} 50%)` : building3d.base.fill }} aria-hidden="true" />
+                    {L.map3d.rows[k]}
+                  </li>
+                ))}
+              </ul>
+              <p className="v2l-fitlg__note" data-copy="meta">
+                {L.map3d.source}
+              </p>
+            </div>
           )}
         </div>
       </details>

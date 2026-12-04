@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s7';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -133,6 +133,9 @@ const redevZoneClick = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
   `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: 15 }); for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('redev') && m.getSource('redev').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.name === '은마아파트'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length; const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length; const v = ring[0]; const ll = { lng: v[0] + (cx - v[0]) * 0.2, lat: v[1] + (cy - v[1]) * 0.2 }; m.jumpTo({ center: [ll.lng, ll.lat] }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-redev-card"]')) return true; } return false; })()`,
 ].join('\n;;\n');
+/** DS10 S7 3D를 켠 뒤 은마 쪽 줌 z(기울기 유지)로 옮기고, 입체 건물이 그려지면 그린 수를 body에(3D 묶음은 누를 때 받음) */
+const bld3At = (z: number, legend = false) =>
+  `(async () => { const b = document.querySelector('[data-testid="v2l-view-3d"]'); if (!b) return false; if (b.getAttribute('aria-checked') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 900)); const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z}, pitch: 60, bearing: -20 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const n = m.getLayer('bld3-cx') ? m.queryRenderedFeatures(undefined, { layers: ['bld3-cx', 'bld3-ctx', 'bld3-sel', 'bld3-flat'] }).length : 0; if (n > 0) { document.body.dataset.ds10Bld3 = String(n); ${legend ? "const d = document.querySelector('[data-testid=\"v2l-fitlg\"]'); if (d && !d.open) d.querySelector('summary').click();" : ''} return true; } } return false; })()`;
 /** DS10 S6 개발 계획을 켠 뒤 D10(대치동 506 일대 개발행위허가 제한) 구역 가운데를 줌 15에서 누른 것처럼 → 고시 구역 카드 */
 const GOSI_CARD_D10 = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
@@ -546,6 +549,25 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       },
       { name: 'map-gosi-card', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: GOSI_CARD_D10, expect: '[data-testid="v2l-gosi-card"] [data-testid="v2l-gosi-period"]' },
       { name: 'map-gosi-page', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: `${GOSI_CARD_D10}\n;;\n(async () => { for (let i = 0; i < 20; i++) { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2l-gosi-preview"][aria-expanded="true"] ~ *, [data-testid="v2l-gosi-card"] img:not([hidden])' },
+    ],
+  },
+  'ds10-s7': {
+    report: 'DS10_S7.md',
+    title: '3D 건물(DS10 S7)',
+    dir: 'ds10/S7',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: '3d-z15-legend', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: bld3At(15, true), expect: 'body[data-ds10-bld3] [data-testid="list-map"][data-view="3d"] [data-testid="v2l-north"] ~ *, body[data-ds10-bld3] [data-testid="v2l-legend-3d"]' },
+      { name: '3d-z17', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: bld3At(17), expect: 'body[data-ds10-bld3] [data-testid="list-map"][data-view="3d"]' },
+      {
+        name: 'back-2d',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: `${bld3At(15)}\n;;\n(async () => { ${clickJs('[data-testid="v2l-view-2d"]')}; const m = window.__propediaListMap; for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 200)); if (m && !m.getLayer('bld3-cx') && m.getPitch() === 0) { document.body.dataset.ds10Flat = '1'; return true; } } return false; })()`,
+        expect: 'body[data-ds10-flat] [data-testid="list-map"][data-view="2d"]',
+      },
     ],
   },
 };

@@ -845,6 +845,37 @@
   color: var(--pb-ink);
   box-shadow: var(--pb-shadow-1);
 }
+/* DS10 S7(D535) 2D·3D 단추(색 기준 전환과 같은 모양) · 북쪽 위로 · 3D 범례 · 느린 기기 안내 한 줄 */
+[data-ui='v2'] .v2l-view3d .v2l-view3d__north {
+  flex: none;
+  color: var(--pb-blue-ink);
+}
+[data-ui='v2'] .v2l-fitlg__sub {
+  margin: 8px 0 0;
+  font-size: var(--pb-fs-sub);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-fitlg__rows i.v2l-fitlg__bld {
+  border-radius: 2px;
+}
+[data-ui='v2'] .v2l-fitlg__rows i.v2l-fitlg__bld--flat {
+  height: 4px;
+}
+[data-ui='v2'] .v2l-note3d {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--pb-shadow-1);
+  color: var(--pb-ink);
+  font-size: calc(11px * var(--font-scale, 1));
+  white-space: nowrap;
+}
 /* 레이어 패널 묶음 */
 [data-ui='v2'] .v2l-lgroup + .v2l-lgroup {
   margin-top: 6px;

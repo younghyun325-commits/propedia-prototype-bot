@@ -28,6 +28,7 @@ import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { redevCardEl, type RedevCardProps } from './redevCard';
 import { GOSI_FILES, gosiCardEl, gosiFeatures, type GosiCardProps } from './gosiCard';
 import { zones } from '../../../config/colors';
+import { plainList as L } from '../../../copy/plainList';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -52,6 +53,8 @@ const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line', 'area-line-gray'] a
 const COLOR_EXPR = ['match', ['get', 'color'], ...Object.entries(PIN_HEX).filter(([k]) => k !== 'gray').flat(), FIT_HEX.gray] as unknown as maplibregl.ExpressionSpecification;
 /** D20 동 경계(/pro와 같은 정적 파일 — 마우스를 처음 움직일 때 한 번) */
 const BJD_URL = '/data/map/base/bjd.geojson';
+/** DS10 S7(D535) 3D 카메라(/pro P35 값 그대로 — 기울기 60°·방위 −20°·줌 15 아래면 15·최대 기울기 70°) + 느린 기기 기준(첫 건물 그림 3초, /pro SLOW_3D_MS) */
+const VIEW_3D = { pitch: 60, bearing: -20, minZoom: 15, maxPitch: 70, slowMs: 3000 } as const;
 /** 점이 고리 안에 있는지(광선 교차) */
 function inRing(x: number, y: number, ring: number[][]): boolean {
   let inside = false;
@@ -324,6 +327,25 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   const baseShown = useRef<BasemapId>('base');
   /** D20 마우스 아래 동 이름(데스크톱만) */
   const [hoverDong, setHoverDong] = useState('');
+  /** DS10 S7(D535) 3D: 켬 여부 · 느린 기기 안내 한 줄 · 그리는 쪽(누를 때 받는 map3d 묶음) */
+  const [view3d, setView3d] = useState(false);
+  const [note3d, setNote3d] = useState('');
+  const [webgl2] = useState(() => {
+    if (typeof document === 'undefined') return false;
+    try {
+      return !!document.createElement('canvas').getContext('webgl2');
+    } catch {
+      return false;
+    }
+  });
+  const bld = useRef<import('./map3d').Bld3Control | null>(null);
+  /** 3D 건물 색 = 지도 점 색(색 기준이 건물 나이면 나이 색 — styledPins가 이미 입힌 값) */
+  const colorById = useMemo(() => new Map(fit.features.map((f) => [f.properties.cx, PIN_HEX[f.properties.color as PinColor]] as const)), [fit]);
+  const live3d = useRef({ colorById, sel: selected?.cx ?? null });
+  useEffect(() => {
+    live3d.current = { colorById, sel: selected?.cx ?? null };
+    bld.current?.update(colorById, selected?.cx ?? null);
+  }, [colorById, selected?.cx]);
   const cb = useRef({ onSelect, onClear });
   useEffect(() => {
     cb.current = { onSelect, onClear };
@@ -645,6 +667,51 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
       );
   }, [layers.redev, ready]);
 
+  // DS10 S7(D535) 3D 켬/끔: 켤 때 기울기 60°·방위 −20°(줌 15 아래면 15로) + 돌리기 허용, 건물 묶음은 그때 받음 / 끄면 건물을 빼고 북쪽 위로 평평하게
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    if (!view3d) {
+      bld.current?.remove();
+      bld.current = null;
+      m.dragRotate.disable();
+      m.touchPitch.disable();
+      m.touchZoomRotate.disableRotation();
+      if (m.getPitch() !== 0 || m.getBearing() !== 0) m.easeTo({ pitch: 0, bearing: 0, duration: reduce ? 0 : 500 });
+      return;
+    }
+    let cancelled = false;
+    m.setMaxPitch(VIEW_3D.maxPitch);
+    m.dragRotate.enable();
+    m.touchPitch.enable();
+    m.touchZoomRotate.enableRotation();
+    m.easeTo({ pitch: VIEW_3D.pitch, bearing: VIEW_3D.bearing, zoom: Math.max(m.getZoom(), VIEW_3D.minZoom), duration: reduce ? 0 : 600 });
+    void import('./map3d').then((mod) => {
+      if (cancelled || !mapRef.current) return;
+      const { colorById: c, sel } = live3d.current;
+      bld.current = mod.start3d(mapRef.current, {
+        colorById: c,
+        sel,
+        before: 'clusters',
+        // 첫 건물 그림이 오래 걸리면(느린 기기) 2D로 돌아가고 한 줄 안내
+        onFirstPaint: (ms) => {
+          if (ms > VIEW_3D.slowMs) {
+            setView3d(false);
+            setNote3d(L.map3d.slow);
+          }
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [view3d, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onView = (is3d: boolean) => {
+    setNote3d('');
+    setView3d(is3d);
+  };
+  const onNorth = () => mapRef.current?.easeTo({ bearing: 0, duration: reduce ? 0 : 400 });
+
   // 고른 단지: 확대 이동 · 고른 핀(DOM) · 둘레 원 · 데스크톱 팝오버
   useEffect(() => {
     const m = mapRef.current;
@@ -666,9 +733,14 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   }, [selected?.cx, ready, popover === null]);
 
   return (
-    <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'}>
+    <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'} data-view={view3d ? '3d' : '2d'}>
       {popEl && popover && selected ? createPortal(popover, popEl) : null}
-      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} />
+      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} />
+      {note3d && (
+        <p className="v2l-note3d" role="status" data-copy="meta" data-testid="v2l-note3d">
+          {note3d}
+        </p>
+      )}
       {zoomButtons && hoverDong && (
         <span className="v2l-hoverdong" data-copy="meta" data-testid="v2l-hover-dong">
           {hoverDong}
