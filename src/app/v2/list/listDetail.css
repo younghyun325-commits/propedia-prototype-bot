@@ -431,6 +431,17 @@
   font-size: 13px;
   color: var(--pb-sub);
 }
+[data-ui='v2'] .v2d-landtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+[data-ui='v2'] .v2d-landtable th,
+[data-ui='v2'] .v2d-landtable td {
+  padding: 2px 4px;
+  text-align: left;
+  font-weight: normal;
+}
 [data-ui='v2'] .v2d-academy [data-out='1'] {
   text-decoration: line-through;
   opacity: 0.6;
@@ -441,6 +452,11 @@
   gap: var(--pb-s2);
   min-height: 44px;
   font-size: 13px;
+}
+[data-ui='v2'] .v2d-minimap + a.v2d-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 [data-ui='v2'] .v2d-minimap {
   height: 200px;

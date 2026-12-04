@@ -39,15 +39,19 @@ export function LandHistoryBody({ cxId }: { cxId: string }) {
   if (v.status !== 'ok') return <p className="v2d-note" data-copy="meta" data-testid="v2d-land-none">{Z.official.noLand}</p>;
   return (
     <div data-testid="v2d-land-history">
-      <ul className="v2d-facts">
-        {landHistoryRows(v.points).map((r) => (
-          <li key={r.year} className="v2d-fact" data-copy="fact-line" data-testid="v2d-land-row">
-            <span className="v2d-fact__label">{Z.official.year(r.year)}</span>
-            <strong className="v2d-fact__value">{wonFull(r.perM2 / 10000)}</strong>
-            {r.pct !== null && <span className="v2d-note">{Z.official.change(r.pct)}</span>}
-          </li>
-        ))}
-      </ul>
+      {/* 해마다 한 줄(표 — 더보기 3줄 규칙은 개조식 글에만, 숫자 표는 표로) */}
+      <table className="v2d-landtable">
+        <caption className="pb-sr">{Z.official.history}</caption>
+        <tbody>
+          {landHistoryRows(v.points).map((r) => (
+            <tr key={r.year} data-testid="v2d-land-row">
+              <th scope="row">{Z.official.year(r.year)}</th>
+              <td>{wonFull(r.perM2 / 10000)}</td>
+              <td className="v2d-note">{r.pct !== null ? Z.official.change(r.pct) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p className="v2d-box__foot" data-copy="meta">
         {Z.official.landNote}
       </p>
@@ -80,13 +84,13 @@ export function AcademyBody({ cxId }: { cxId: string }) {
           {D.academy.count(total)}
         </strong>
       </p>
-      <ul className="v2d-academy">
+      <p className="v2d-academy" data-copy="meta-list">
         {rows.map((r) => (
-          <li key={r.name} data-out={r.out ? '1' : undefined} data-field={r.name}>
+          <span key={r.name} data-out={r.out ? '1' : undefined} data-field={r.name}>
             {r.name} {r.n.toLocaleString('ko-KR')}
-          </li>
+          </span>
         ))}
-      </ul>
+      </p>
       <label className="v2d-switch">
         <input type="checkbox" role="switch" checked={exclude} aria-checked={exclude} onChange={(ev) => setExclude(ev.target.checked)} data-testid="v2d-academy-exclude" />
         {D.academy.exclude}

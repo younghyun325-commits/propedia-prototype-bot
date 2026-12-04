@@ -5,7 +5,8 @@
  * - 색: 단지 건물 = 그 단지 지도 점 색(색 기준이 '건물 나이'면 나이 색 — 점과 같은 값을 받음) · 단지 밖 건물 = 연한 회색 · 고른 단지 = 진하게(불투명).
  * - 줌 15 이상만 입체. 높이 자료가 없는 건물은 평면(바닥만).
  */
-import type { Map as MlMap, GeoJSONSource, LayerSpecification } from 'maplibre-gl';
+import type { Map as MlMap, GeoJSONSource, LayerSpecification, MapLayerMouseEvent } from 'maplibre-gl';
+import { Popup } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { building3d } from '../../../config/colors';
 import type { BuildingFeatureProps } from '../../../data/buildingFiles';
@@ -83,6 +84,15 @@ function dongBoxes(): Promise<{ code: string; box: LonLatBox }[]> {
   return boxesP;
 }
 
+/** 순수: 건물 카드 글(높이 근거별 — 층수 어림은 '확인 전', 층고 숫자는 쓰지 않음) */
+export function buildingCardText(p: Partial<Pick<BuildingFeatureProps, 'h' | 'floors' | 'height_basis'>>): string {
+  const n1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString('ko-KR');
+  const fl = p.floors ? ` · 지상 ${p.floors}층` : '';
+  if (!p.height_basis || p.height_basis === 'none' || typeof p.h !== 'number') return `높이 자료가 없어요${fl}`;
+  if (p.height_basis === 'floors') return `높이 약 ${n1(p.h)}m${fl} · 층수로 어림한 높이(확인 전)`;
+  return `높이 ${n1(p.h)}m${fl} · 건물 자료 높이`;
+}
+
 export interface Bld3Control {
   /** 단지 색·고른 단지가 바뀌면 */
   update(colorById: ReadonlyMap<string, string>, sel: string | null): void;
@@ -137,6 +147,19 @@ export function start3d(map: MlMap, opts: { colorById: ReadonlyMap<string, strin
   const onMoveEnd = () => void refresh();
   map.on('moveend', onMoveEnd);
   void refresh();
+  // DS10 S12(D566) 단지 밖 건물을 누르면 작은 카드(높이 · 지상 층수 · 높이 근거) — 층수로 어림한 높이는 '확인 전'(층고 규칙 숫자는 쓰지 않음)
+  let card: Popup | null = null;
+  const onBld = (e: MapLayerMouseEvent) => {
+    const p = e.features?.[0]?.properties as Partial<BuildingFeatureProps> | undefined;
+    if (!p) return;
+    card?.remove();
+    const el = document.createElement('div');
+    el.className = 'v2l-redev-card v2l-bld-card';
+    el.setAttribute('data-testid', 'v2l-bld-card');
+    el.textContent = buildingCardText(p);
+    card = new Popup({ className: 'v2l-zonecard', closeButton: false, closeOnClick: true, maxWidth: '260px', offset: 8 }).setLngLat(e.lngLat).setDOMContent(el).addTo(map);
+  };
+  for (const id of [BLD3.ctx, BLD3.flat]) map.on('click', id, onBld);
   return {
     update(next, nextSel) {
       colorById = next;
@@ -153,6 +176,8 @@ export function start3d(map: MlMap, opts: { colorById: ReadonlyMap<string, strin
     remove() {
       alive = false;
       map.off('moveend', onMoveEnd);
+      for (const id of [BLD3.ctx, BLD3.flat]) map.off('click', id, onBld);
+      card?.remove();
       for (const id of BLD3_LAYERS) if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(BLD3.source)) map.removeSource(BLD3.source);
     },

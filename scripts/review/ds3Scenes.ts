@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -142,6 +142,10 @@ const bld3At = (z: number, legend = false) =>
 // 화면 검사 빌드는 가상 예시 모드라, 실제 미래 사업(은마)을 읽게 검사 키를 먼저 넣는다(미래 묶음은 누를 때 처음 읽음)
 const futureAt = (z: number, is3d: boolean) =>
   `(async () => { localStorage.setItem('propedia-review-real-future', '1'); ${is3d ? "const v = document.querySelector('[data-testid=\"v2l-view-3d\"]'); if (v && v.getAttribute('aria-checked') !== 'true') v.click();" : ''} const b = document.querySelector('[data-testid="v2l-futureview-future"]'); if (!b) return false; if (b.getAttribute('aria-checked') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 900)); const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z}${is3d ? ', pitch: 60, bearing: -20' : ''} }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const n = m.getLayer('fut-fill') ? m.queryRenderedFeatures(undefined, { layers: ['fut-fill'] }).length : 0; if (n > 0) { document.body.dataset.ds10Fut = String(n); return true; } } return false; })()`;
+/** DS10 S12 레이어 패널을 열고 새 레이어 3개를 켠 뒤 은마 줌 16 → 통학구역·중개사무소·고시 필지 층이 보이면 표시 */
+const S12_LAYERS = `(async () => { const t = document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="false"]') || document.querySelector('[data-testid="v2l-layers-open"]'); if (t) t.click(); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2l-layer-schoolZone"]'); i++) await new Promise((r) => setTimeout(r, 150)); for (const id of ['schoolZone', 'brokers', 'gosiParcel']) { const b = document.querySelector('[data-testid="v2l-layer-' + id + '"][aria-pressed="false"]'); if (b) b.click(); } const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: 16 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const on = ['x-schoolzone', 'x-brokers', 'x-parcel'].every((id) => m.getLayer(id) && m.getLayoutProperty(id, 'visibility') === 'visible'); if (on && document.querySelector('[data-testid="v2l-layer-extras"]')) { document.body.dataset.ds12Layers = '1'; return true; } } return false; })()`;
+/** DS10 S12 지하철역 점을 켜고 대치역을 누른 것처럼 → 시설 카드(이름·반경) */
+const S12_FACILITY = `(async () => { const t = document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="false"]') || document.querySelector('[data-testid="v2l-layers-open"]'); if (t) t.click(); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2l-layer-subway"]'); i++) await new Promise((r) => setTimeout(r, 150)); const b = document.querySelector('[data-testid="v2l-layer-subway"][aria-pressed="false"]'); if (b) b.click(); const c = document.querySelector('[data-testid="v2l-layer-close"]') || document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="true"]'); if (c) c.click(); await new Promise((r) => setTimeout(r, 400)); const m = window.__propediaListMap; if (!m) return false; const ll = { lng: 127.063642, lat: 37.494612 }; const w = m.getContainer().clientWidth; const h = m.getContainer().clientHeight; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); else m.panBy([0, Math.round(h * 0.25)], { duration: 0 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); if (!m.getLayer('x-route') || !m.getSource('pt-subway') || !m.queryRenderedFeatures(m.project([ll.lng, ll.lat]), { layers: ['pt-subway'] }).length) continue; m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1200); }); const card = document.querySelector('[data-testid="v2l-fac-card"]'); if (card) { /* 카드 가운데를 누르면 카드가 맨 위인지(목록 시트·패널에 가리지 않음) — 머리 없는 브라우저 캡처는 지도 층을 늦게 그릴 수 있어 눈 대신 이것으로 */ const r = card.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (top && card.contains(top)) document.body.dataset.ds12FacTop = '1'; return true; } } return false; })()`;
 /** DS10 S6 개발 계획을 켠 뒤 D10(대치동 506 일대 개발행위허가 제한) 구역 가운데를 줌 15에서 누른 것처럼 → 고시 구역 카드 */
 const GOSI_CARD_D10 = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
@@ -718,6 +722,23 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'map-future-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(16, true), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"][data-view="3d"]' },
       { name: 'detail-sources', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const a = document.querySelector('[data-testid="v2d-redev-official"]'); const box = document.querySelector('[data-testid="v2d-box-redev"]'); if (a && box && document.querySelector('[data-testid="v2d-redev-layout"], [data-testid="v2d-redev-gathering"]')) { a.scrollIntoView({ block: 'center' }); const groups = [...box.querySelectorAll('.v2d-redev__acts, [data-testid="v2d-redev-near"] > li')]; const dup = groups.some((g) => { const h = [...g.querySelectorAll('a[href]')].map((x) => x.href); return new Set(h).size !== h.length; }); if (!dup) document.body.dataset.ds10NoDup = '1'; return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: 'body[data-ds10-no-dup="1"] [data-testid="v2d-redev-official"][href*=".go.kr"]' },
       { name: 'detail-open-future', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const b = document.querySelector('[data-testid="v2d-redev-future"]'); if (b) { b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="list-map"][data-future="1"]' },
+    ],
+  },
+  // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)
+  'ds10-s12': {
+    report: 'DS10_S12.md',
+    title: '남은 기능 옮기기(DS10 S12)',
+    dir: 'ds10/S12',
+    widths: [360, 1280],
+    // 데스크톱 레이어 패널 버튼(34px — DS10 S5 그대로)은 이 절의 누름 칸 검사 밖
+    // 미니 지도 안 지도 라이브러리 단추(확대·출처)는 A07 미니 지도 그대로라 밖
+    touch: '.v2d button:not(.v2d-minimap *), .v2d a:not(.v2d-minimap *), .v2l-redev-card a, .v2l-redev-card button, .v2l-plan button',
+    scenes: [
+      { name: 'map-layers', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: S12_LAYERS, expect: 'body[data-ds12-layers="1"] [data-testid="v2l-layer-extras"]' },
+      { name: 'list-plan', path: '/list?type=apt&group=plan', preset: 'N2c', ready: '[data-testid="v2l-plan-row"]', expect: '[data-testid="v2l-plan-row"] [data-role="name"]' },
+      { name: 'map-facility', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: S12_FACILITY, expect: 'body[data-ds12-fac-top="1"] [data-testid="v2l-fac-card"]' },
+      { name: 'detail-official', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-official"]', actions: clickJs('[data-testid="v2d-land-open"]'), expect: '[data-testid="v2d-land-row"]' },
+      { name: 'detail-academy-where', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-academy-open"]', actions: [clickJs('[data-testid="v2d-academy-open"]'), clickJs('[data-testid="v2d-where-open"]')].join('\n;;\n'), expect: '[data-testid="v2d-academy-total"]' },
     ],
   },
 };

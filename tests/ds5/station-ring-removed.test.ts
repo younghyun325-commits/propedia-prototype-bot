@@ -25,7 +25,8 @@ describe('DS5-0 역 반경 원 제거', () => {
   });
   it('레이어 목록에 역 반경 없음(DS5-1: 단지·규제·단지 경계·지하철역 점·학교 점 + DS5-3 버스·마트·병원·공원 점)', () => {
     const ids = ['complex', 'reg', 'area', 'subway', 'school', 'bus', 'mart', 'hospital', 'park', 'redev'];
-    const wms = ['zoning', 'district', 'cadastral']; // DS10 S5 공식 지도 3종
+    // DS10 S5 공식 지도 3종 · S12(D553) 통학구역·중개사무소·고시 필지(역 반경 원은 계속 없음)
+    const wms = ['zoning', 'district', 'cadastral', 'schoolZone', 'brokers', 'gosiParcel'];
     expect(LIST_LAYERS.map((l) => l.id)).toEqual([...ids, ...wms]);
     // DS9 R1(D527): 저장값·문구에는 멀리 보기 스위치 두 칸이 더 있다(버튼 목록 밖 — 범례 안)
     expect(Object.keys(DEFAULT_LAYERS)).toEqual([...ids, 'farRed', 'farGray', ...wms]);
@@ -35,7 +36,7 @@ describe('DS5-0 역 반경 원 제거', () => {
   });
   it('옛 저장값(station 칸)은 오류 없이 버린다', () => {
     expect(() => parseLayers('{"complex":true,"reg":false,"station":true}')).not.toThrow();
-    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false });
+    expect(parseLayers('{"complex":true,"reg":false,"station":true}')).toEqual({ complex: true, reg: false, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false, schoolZone: false, brokers: false, gosiParcel: false });
   });
   it('역 거리 판정은 그대로(엔진 station_near)', () => {
     expect(typeof softJudge).toBe('function');

@@ -5,7 +5,7 @@
  * 지도(MapLibre)는 자료가 준비된 뒤 지연 묶음(ListMap)으로만 받는다 — `/` 입구 묶음 변화 없음.
  * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
  */
-import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import { listupRun } from '../../../engine/listup/run';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -92,6 +92,12 @@ type FlyTo = { bounds?: [[number, number], [number, number]]; center?: [number, 
 /** DS6 상세·담기 시트 — 열 때만 받는 묶음(D423·D424) */
 const ListDetail = lazy(() => import('./ListDetail'));
 const CartSheetV2 = lazy(() => import('./CartSheetV2'));
+/** DS10 S12 레이어 패널 더 보기(패널을 열 때만) */
+const LayerExtras = lazy(() => import('./LayerExtras'));
+/** DS10 S12(D567) 사업·고시 보기 */
+const PlanList = lazy(() => import('./PlanList'));
+const PANEL_W_KEY = 'propedia-v2-panel-w';
+const PANEL_W = { min: 360, base: 440, max: 640, step: 16 } as const;
 export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ListDetail'), import('./CartSheetV2')]);
 
 /** 처음 보이는 카드 수 · 더 보기 한 번에 */
@@ -302,6 +308,7 @@ function ListBody({
   showTitle,
   onDong,
   onSearchPick,
+  onPlan,
   today,
 }: {
   /** DS10 S9 신축 판정 기준일 */
@@ -324,6 +331,8 @@ function ListBody({
   onDong: (items: readonly ListupItem[]) => void;
   /** 검색에서 고른 단지(조건 밖 단지 포함) */
   onSearchPick: (row: MasterRow) => void;
+  /** DS10 S12(D567) 사업·고시 줄 "지도에서 보기" */
+  onPlan?: (center: [number, number]) => void;
 }) {
   // 더 보기 수는 탭·보기가 바뀌면 처음부터(부르는 쪽이 key로 새로 만듦)
   const [more, setMore] = useState(0);
@@ -332,7 +341,7 @@ function ListBody({
   const [sp, setSp] = useSearchParams();
   // 보기 설정(정렬·단지별/동별)은 주소에 — 조건·금액은 넣지 않는다
   const sort: SortKey = sortKeyOf(sp.get('sort'));
-  const group: 'cx' | 'dong' = sp.get('group') === 'dong' ? 'dong' : 'cx';
+  const group: 'cx' | 'dong' | 'plan' = sp.get('group') === 'dong' ? 'dong' : sp.get('group') === 'plan' ? 'plan' : 'cx';
   const setParam = (k: string, v: string | null) => {
     const q = new URLSearchParams(sp);
     if (v) q.set(k, v);
@@ -452,7 +461,7 @@ function ListBody({
         )}
       </details>
       <div className="v2l-tools">
-        <Segmented label={L.groupLabel} value={group} onChange={(g) => setParam('group', g === 'dong' ? 'dong' : null)} options={(['cx', 'dong'] as const).map((g) => ({ value: g, label: L.group[g] }))} />
+        <Segmented label={L.groupLabel} value={group} onChange={(g) => setParam('group', g === 'cx' ? null : g)} options={(['cx', 'dong', 'plan'] as const).map((g) => ({ value: g, label: L.group[g] }))} />
         <label className="v2l-sortsel">
           <span className="pb-sr">{L.sortTitle}</span>
           <select value={sort} onChange={(e) => setParam('sort', e.target.value === 'match' ? null : e.target.value)} data-testid="v2l-sort">
@@ -479,7 +488,11 @@ function ListBody({
           </ul>
         </section>
       )}
-      {group === 'dong' ? (
+      {group === 'plan' ? (
+        <Suspense fallback={null}>
+          <PlanList onFocus={(c) => onPlan?.(c)} />
+        </Suspense>
+      ) : group === 'dong' ? (
         <div className="v2l-dongs" data-testid="v2l-dongs">
           {groupByDong(sorted).map((g) => {
             const open = !closedDongs.has(g.bjd);
@@ -702,6 +715,11 @@ function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerS
         </section>
       ))}
       {prefs && onPrefs && (
+        <Suspense fallback={null}>
+          <LayerExtras layers={layers} prefs={prefs} onPrefs={onPrefs} />
+        </Suspense>
+      )}
+      {prefs && onPrefs && (
         <section className="v2l-lgroup" data-testid="v2l-lgroup-basemap">
           <h3 className="v2l-lgroup__t" data-copy="box-title">
             {L.basemapTitle}
@@ -835,7 +853,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   // DS9 R1 지도 점 = 남은 단지 + 빠진 단지, 색은 신호등 한 함수(toFitColor) — 가까이 경계·가격 글씨, 멀리 초록·파랑 점
   const fitPins = useMemo(() => fitPinFeatures(items, excluded, rows, money, hasPermit, today), [items, excluded, rows, money, today]);
   const bounds = useMemo(() => initialBounds(pins.features), [pins]);
-  const [layers, setLayers] = useState<LayerState>(() => readLayers(fields));
+  const [userLayers, setLayers] = useState<LayerState>(() => readLayers(fields));
   // DS10 S9(D537) 목적(store — 이 기기에만)이 있으면 그것, 아직 안 정함이면 질문 답으로 정한 기준
   const purpose = useAnalysisStore((s) => s.purpose);
   const setPurpose = useAnalysisStore((s) => s.setPurpose);
@@ -847,6 +865,35 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
   const [layerBoxOpen, setLayerBoxOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // DS10 S12(D565) 데스크톱 목록 패널 너비(360~640px, 이 기기에만 — localStorage)
+  const [panelW, setPanelW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem(PANEL_W_KEY));
+      return v >= PANEL_W.min && v <= PANEL_W.max ? v : PANEL_W.base;
+    } catch {
+      return PANEL_W.base;
+    }
+  });
+  const savePanelW = (w: number) => {
+    const v = Math.max(PANEL_W.min, Math.min(PANEL_W.max, Math.round(w)));
+    setPanelW(v);
+    try {
+      localStorage.setItem(PANEL_W_KEY, String(v));
+    } catch {
+      /* 저장 못 해도 이 화면에서는 바뀜 */
+    }
+  };
+  const startResize = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const x0 = e.clientX;
+    const w0 = panelW;
+    const move = (ev: PointerEvent) => savePanelW(w0 + ev.clientX - x0);
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   const [toast, setToast] = useState(false);
   /** DS10 보충 2(D538) 좁은 창에서 지도 구역 카드가 열려 있는 동안 상세 시트를 낮게 */
   const [zoneCard, setZoneCard] = useState(false);
@@ -857,6 +904,31 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const favorites = useAnalysisStore((s) => s.favorites);
   const pills = confirmedPills(fields);
   const listRef = useRef<HTMLDivElement | null>(null);
+  // DS10 S12(D555) 찜한 단지 — 지도 점 둘레 고리 · "찜한 단지만 보기"
+  const watched = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+  const mapPins = useMemo(() => (prefs.watchOnly ? { ...fitPins, features: fitPins.features.filter((f) => watched.has(f.properties.cx)) } : fitPins), [prefs.watchOnly, fitPins, watched]);
+  // DS10 S12(D559) 동별 보기: 동 머리 지도 단추 → 그 동 강조 · 지도를 멈추면 가운데 동 묶음으로 목록이 따라감
+  const dongView = sp.get('group') === 'dong';
+  const [focusDong, setFocusDong] = useState<string | null>(null);
+  const onCenterDong = useCallback((code: string | null) => {
+    const box = listRef.current;
+    if (!box) return;
+    for (const el of box.querySelectorAll('[data-bjd][data-now]')) el.removeAttribute('data-now');
+    const el = code ? box.querySelector<HTMLElement>(`[data-bjd="${CSS.escape(code)}"]`) : null;
+    el?.setAttribute('data-now', '1');
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  const shownFocusDong = dongView ? focusDong : null;
+  // DS10 S12(D554) 자동 레이어: 단지를 고른 동안만 내 조건에 맞는 레이어(layerDefaults 표)를 더해 보여 줌 — 저장한 레이어는 그대로,
+  // 고르기를 풀면 자동으로 더한 것만 사라짐. 그 사이 사람이 끈 자동 칸은 그 단지에서는 다시 켜지 않음(autoSkip, 단지 id로 묶음)
+  const [autoSkip, setAutoSkip] = useState<{ cx: string | null; ids: LayerId[] }>({ cx: null, ids: [] });
+  const autoIds = useMemo(() => {
+    if (!selected || !prefs.autoLayers) return [] as LayerId[];
+    const want = layerDefaults(fields);
+    const skip = autoSkip.cx === selected.cx_id ? autoSkip.ids : [];
+    return (Object.keys(want) as LayerId[]).filter((id) => want[id] && !userLayers[id] && id !== 'complex' && id !== 'area' && !skip.includes(id));
+  }, [selected, prefs.autoLayers, fields, userLayers, autoSkip]);
+  const layers = useMemo<LayerState>(() => (autoIds.length ? { ...userLayers, ...Object.fromEntries(autoIds.map((id) => [id, true])) } : userLayers), [userLayers, autoIds]);
   const setQuery = useCallback((next: string) => setSp(new URLSearchParams(next.replace(/^\?/, '')), { replace: true }), [setSp]);
   // DS6-1 상세(`?c=&d=1`) — 리스트에 남은 단지·빠진 단지·마스터 줄 어느 것이든 연다(직접 접속 포함)
   const nav = useNavigate();
@@ -924,7 +996,13 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     q.delete('c');
     setSp(q, { replace: true });
   };
-  const toggleLayer = (id: LayerId) =>
+  const toggleLayer = (id: LayerId) => {
+    // 자동으로 더한 칸을 끄면 저장값은 그대로 두고 이 단지에서만 다시 켜지 않음
+    if (selected && autoIds.includes(id)) {
+      const cx = selected.cx_id;
+      setAutoSkip((s) => ({ cx, ids: [...(s.cx === cx ? s.ids : []), id] }));
+      return;
+    }
     setLayers((cur) => {
       const next = { ...cur, [id]: !cur[id] };
       try {
@@ -934,6 +1012,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
       }
       return next;
     });
+  };
 
   // Esc = 선택 해제(레이어 시트가 열려 있으면 시트 닫기)
   useEffect(() => {
@@ -1014,7 +1093,10 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
       <MapBoundary>
         <Suspense fallback={<div className="v2l-map" aria-busy="true" />}>
           <ListMap
-            fit={fitPins}
+            fit={mapPins}
+            watched={watched}
+            focusDong={shownFocusDong}
+            onCenterDong={dongView ? onCenterDong : undefined}
             far={{ farRed: layers.farRed, farGray: layers.farGray }}
             onFar={toggleLayer}
             blueOn={!!money?.loan}
@@ -1023,8 +1105,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             loanAvailable={loanAvailable}
             today={today}
             bounds={bounds}
-            padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : 500, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
-            focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : 700, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}
+            padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
+            focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : panelW + 260, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}
             zoomButtons={desktop}
             selected={selected && selRow?.center ? { cx: selected.cx_id, lng: selRow.center.lng, lat: selRow.center.lat, label: `${selected.name} · ${pinPriceOf(selRow, selected.fitAreas) ?? L.pinNoPrice}` } : null}
             layers={layers}
@@ -1057,8 +1139,14 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
       onRelax={onRelax}
       showTitle={desktop}
       onDong={(dongItems) => {
+        setFocusDong(dongItems[0] ? (rows.get(dongItems[0].cx_id)?.bjd_code ?? null) : null);
         const b = dongBounds(dongItems, rows);
         if (b) setFlyTo((f) => ({ bounds: b, seq: (f?.seq ?? 0) + 1 }));
+      }}
+      onPlan={(c) => {
+        // 개발 계획 레이어를 켜고 그 구역으로
+        if (!layers.redev) toggleLayer('redev');
+        setFlyTo((f) => ({ center: c, seq: (f?.seq ?? 0) + 1 }));
       }}
       onSearchPick={(r) => {
         // 지도는 그 단지로, 상세는 바로 열기(조건 밖 단지도 — 상세 맨 위 요약이 "내 조건 n개 중 m개")
@@ -1098,8 +1186,25 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
 
   if (desktop)
     return (
-      <div className="v2l v2l--desk" data-testid="list-v2" data-copy-screen="list" data-view={view}>
+      <div className="v2l v2l--desk" data-testid="list-v2" data-copy-screen="list" data-view={view} style={{ ['--v2l-panel-w' as string]: `${panelW}px` }}>
         {mapNode}
+        {!collapsed && (
+          <button
+            type="button"
+            className="v2l-resize"
+            style={{ left: 24 + panelW }}
+            aria-label={L.panelResize}
+            title={L.panelResize}
+            onPointerDown={startResize}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                savePanelW(panelW + (e.key === 'ArrowRight' ? PANEL_W.step : -PANEL_W.step));
+              }
+            }}
+            data-testid="v2l-resize"
+          />
+        )}
         {(!collapsed || detailNode) && (
           <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel" data-detail={detailNode ? '1' : undefined}>
             {/* DS6-1: 상세가 열리면 패널 내용이 목록 → 상세(목록은 숨겨 두어 닫으면 스크롤 자리 그대로) */}
@@ -1124,7 +1229,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             </div>
           </GlassCard>
         )}
-        <div className="v2l-top" style={{ left: collapsed ? 24 : 488 }}>
+        <div className="v2l-top" style={{ left: collapsed ? 24 : panelW + 48 }}>
           {/* DS10 S11(D540) 목록 패널이 열려 있으면 같은 내용이 패널에 있어 알약 모양 없이 읽기 프로그램에만 */}
           <span className={collapsed ? 'v2l-toppill' : 'pb-sr'} data-testid="v2l-toppill">
             <span>{L.topPill(pills.length, items.filter(isGoodItem).length)}</span>

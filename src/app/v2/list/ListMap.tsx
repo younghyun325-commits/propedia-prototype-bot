@@ -10,7 +10,8 @@ import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
-import { basemapTileSources } from '../../../features/map/map/basemapStatus';
+import { BASEMAP_NOTICE_TEXT, basemapTileSources, createBasemapTracker, isBasemapSource } from '../../../features/map/map/basemapStatus';
+import { setMapZoom } from './mapZoom';
 import { AREA_LINE_WIDTH, focusCamera, type LayerId, type LayerState } from './listV2Model';
 import FitLegend from './FitLegend';
 import { loadAreaFiles } from '../../../features/map/areas/loader';
@@ -18,7 +19,7 @@ import { pickAreaSources } from '../../../lib/areaSource';
 import { ensurePatternImages } from '../../../features/map/areas/patternImages';
 import { patternImageId, GRAY_AREA } from '../../../config/fitPatterns';
 import { FIT_HEX, NEAR_ZOOM, PIN_HEX, PIN_TEXT_HEX, bandImageId, dongBoxes, dongBoxImageId, farFilter, styledPins, type FarSwitches, type FitPinFeature, type PinColor } from './fitMapModel';
-import { WMS_LAYER_IDS, type MapPrefs } from './listV2Model';
+import { EXTRA_LAYER_IDS, WMS_LAYER_IDS, type MapPrefs } from './listV2Model';
 import { WMS_BOUNDS_LONLAT, wmsDefaultOpacity, wmsMinZoom, wmsTileUrl, type WmsId } from '../../../features/map/map/wmsLayers';
 import { useWmsProbeState } from './wmsState';
 import { useRules } from '../../../data/loadRules';
@@ -295,9 +296,14 @@ export interface ListMapProps {
   today?: string;
   /** DS10 보충 2(D538) 좁은 창에서 구역 카드가 열리고 닫힐 때(상세 시트 높이 조절) */
   onZoneCard?: (open: boolean) => void;
+  /** DS10 S12(D555) 찜한 단지(점 둘레 고리) */
+  watched?: ReadonlySet<string>;
+  /** DS10 S12(D559) 동별 보기에서 고른 동(바깥을 옅게) · 지도를 멈췄을 때 가운데 동(목록 따라가기) */
+  focusDong?: string | null;
+  onCenterDong?: (code: string | null) => void;
 }
 
-export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '', onZoneCard }: ListMapProps) {
+export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '', onZoneCard, watched, focusDong = null, onCenterDong }: ListMapProps) {
   const mode = prefs?.color ?? 'fit';
   const badge = prefs?.ageBadge ?? false;
   const basemap = prefs?.basemap ?? 'base';
@@ -332,6 +338,10 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   /** DS10 S7(D535) 3D: 켬 여부 · 느린 기기 안내 한 줄 · 그리는 쪽(누를 때 받는 map3d 묶음) */
   const [view3d, setView3d] = useState(false);
   const [note3d, setNote3d] = useState('');
+  /** DS10 S12(D561) 배경 타일이 연속으로 실패했는지(한 줄 — 단지 정보는 그대로) */
+  const [baseFail, setBaseFail] = useState(false);
+  /** DS10 S12 늦게 받는 지도 묶음(mapExtras — 새 레이어·시설 카드·찜 고리·동 보기) */
+  const ext = useRef<import('./mapExtras').ExtrasControl | null>(null);
   const [webgl2] = useState(() => {
     if (typeof document === 'undefined') return false;
     try {
@@ -461,6 +471,8 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
           m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 80, 'circle-color': BLUE, 'circle-opacity': 0.12, 'circle-stroke-color': BLUE, 'circle-stroke-opacity': 0.4, 'circle-stroke-width': 1.5 } }, 'clusters');
           m.on('click', (e) => {
+            // DS10 S12(D556) 시설·중개사무소 점을 누르면 늦게 받는 묶음이 카드를 연다
+            if (ext.current?.onClick(e)) return;
             const hit = m.queryRenderedFeatures(e.point, { layers: [...PICK_LAYERS] })[0];
             const redevOn = !!m.getLayer('redev-fill') && m.getLayoutProperty('redev-fill', 'visibility') === 'visible';
             // DS10 S6: 고시·사업 구역 라벨은 단지보다 먼저(라벨을 눌렀으면 그 카드)
@@ -495,6 +507,16 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
             m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
           }
+          // DS10 S12(D560) 지금 줌(레이어 패널 "확대하면 보여요") · (D561) 배경 타일 연속 실패 한 줄
+          setMapZoom(m.getZoom(), (z) => m.easeTo({ zoom: z, duration: reduce ? 0 : 400 }));
+          m.on('zoomend', () => setMapZoom(m.getZoom()));
+          const tracker = createBasemapTracker();
+          m.on('error', (ev) => {
+            if (isBasemapSource((ev as { sourceId?: string }).sourceId) && tracker.failure()) setBaseFail(true);
+          });
+          m.on('sourcedata', (ev) => {
+            if (isBasemapSource(ev.sourceId) && ev.tile) tracker.success();
+          });
           setReady(true);
         });
         mapRef.current = map;
@@ -754,6 +776,42 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
       cancelled = true;
     };
   }, [future, ready]);
+  // DS10 S12 늦게 받는 지도 묶음: 점 레이어·새 레이어·찜·동 보기 중 하나라도 필요해지면 한 번 받아 시작, 그 뒤로는 상태만 넘김
+  const pinsRef = useRef(fit);
+  const centerCb = useRef(onCenterDong);
+  useEffect(() => {
+    pinsRef.current = fit;
+    centerCb.current = onCenterDong;
+  }, [fit, onCenterDong]);
+  const needExt = ([...(Object.keys(POINT_LAYERS) as (keyof typeof POINT_LAYERS)[]), ...EXTRA_LAYER_IDS] as const).some((id) => layers[id]);
+  const wantExt = needExt || (watched?.size ?? 0) > 0 || !!focusDong || !!onCenterDong;
+  const [extOn, setExtOn] = useState(false);
+  useEffect(() => {
+    if (!ready || !wantExt || extOn) return;
+    let alive = true;
+    void import('./mapExtras').then((mod) => {
+      if (!alive || !mapRef.current || ext.current) return;
+      ext.current = mod.startExtras(mapRef.current, {
+        before: 'clusters',
+        reduce,
+        getPins: () => pinsRef.current.features.map((f) => ({ cx: f.properties.cx, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
+        onCenterDong: (c) => centerCb.current?.(c),
+      });
+      setExtOn(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready, wantExt, extOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (extOn) ext.current?.setLayers(layers);
+  }, [extOn, layers]);
+  useEffect(() => {
+    if (extOn) ext.current?.setWatched(watched ?? new Set());
+  }, [extOn, watched, fit]);
+  useEffect(() => {
+    if (extOn) ext.current?.setFocusDong(focusDong);
+  }, [extOn, focusDong]);
   const onView = (is3d: boolean) => {
     setNote3d('');
     setView3d(is3d);
@@ -792,6 +850,11 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
       {note3d && (
         <p className="v2l-note3d" role="status" data-copy="meta" data-testid="v2l-note3d">
           {note3d}
+        </p>
+      )}
+      {baseFail && (
+        <p className="v2l-note3d" role="status" data-copy="meta" data-testid="v2l-basemap-fail">
+          {BASEMAP_NOTICE_TEXT.tile_failed}
         </p>
       )}
       {zoomButtons && hoverDong && (

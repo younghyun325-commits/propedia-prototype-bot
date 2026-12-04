@@ -81,7 +81,7 @@ export const plainList = {
   /** DS10 S11(D540) 지도 위 레이어 상자 단추: 눈에는 짧게(앞말은 읽기 프로그램에) */
   layersTitleMap: '지도에',
   layersTitleShort: '같이 보기',
-  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기', zoning: '땅 쓰임새', district: '지구단위계획', cadastral: '지적도' },
+  layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기', zoning: '땅 쓰임새', district: '지구단위계획', cadastral: '지적도', schoolZone: '통학구역', brokers: '중개사무소', gosiParcel: '알림 구역 땅' },
   /** DS10 S5 레이어 패널 묶음 제목(D532) */
   layerGroups: { complex: '단지', reg: '규제', move: '교통·학교', life: '생활', plan: '개발 계획', official: '공식 지도' },
   /** 묶음 아래 11px 한 줄(접힘 없이 짧게) */
@@ -99,6 +99,29 @@ export const plainList = {
   ageLabels: { young: '리모델링 연한 전', remodel: '리모델링 연한 지남', rebuild: '재건축 연한 지남', unknown: '지은 날짜 없음' },
   ageRuleNote: '연한은 확인 전 규칙 값이에요',
   /** DS10 S7(D535) 2D·3D 단추(색 기준 상자 위) · 북쪽 위로 · 느린 기기 안내 · 3D 건물 범례(접힌 안쪽, 3D일 때만) */
+  /** DS10 S12 레이어 패널 더 보기(LayerExtras) */
+  layerExtras: {
+    zoomHint: '더 확대하면 보여요',
+    zoomTo: '여기까지 확대',
+    auto: '단지를 고르면 관련 레이어 켜기',
+    watchOnly: '찜한 단지만 보기',
+    marks: '지도 위 표시',
+    markNames: { redev: '개발 계획 구역(점선)', gosiParcel: '알림 구역 땅', schoolZone: '통학구역 경계(점선)' } as Record<string, string>,
+    parcelKinds: '실선 포함 · 점선 포함될 수 있음 · 가는 점선 참고',
+    bus: '정류장을 누르면 노선이 보여요',
+    zoningIndex: '땅 쓰임새 색 보기',
+    seoulRefTitle: '서울시 참고 지도',
+    seoulRef: '이용 조건 때문에 보여 드리지 않아요',
+  },
+  /** DS10 S12(D553~D559) 늦게 받는 지도 묶음(mapExtras) — 시설 카드·반경·버스 노선·레이어 패널 더 보기 */
+  extras: {
+    noName: '이름 없음',
+    kinds: { subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', brokers: '중개사무소' } as Record<string, string>,
+    radius: (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경 ${m}m`),
+    radiusCount: (m: number, n: number) => `${m >= 1000 ? `${m / 1000}km` : `${m}m`} 안 목록 단지 ${n.toLocaleString('ko-KR')}곳(직선거리)`,
+    routeNote: '정류장을 순서대로 이은 선이에요. 실제 도로와 다를 수 있어요',
+    close: '닫기',
+  },
   map3d: {
     group: '지도 보기',
     views: { '2d': '2D', '3d': '3D' },
@@ -140,6 +163,8 @@ export const plainList = {
   lensNote: LENS_NOTE,
   moreButton: '더 보기',
   collapse: '목록 접기',
+  /** DS10 S12(D565) 패널 너비 손잡이 */
+  panelResize: '목록 너비 바꾸기',
   close: '닫기',
   topPill: (n: number, m: number) => `내 조건 ${n}개 · 맞는 단지 ${m}곳`,
   topPillList: '목록',
@@ -201,7 +226,16 @@ export const plainList = {
   dongCountsLabel: (g: number, b: number, y: number) => `초록 ${g}곳, 파랑 ${b}곳, 노랑 ${y}곳`,
   /** D 동별 */
   groupLabel: '보는 방식',
-  group: { cx: '단지별', dong: '동별' } as Record<'cx' | 'dong', string>,
+  group: { cx: '단지별', dong: '동별', plan: '개발 계획' } as Record<'cx' | 'dong' | 'plan', string>,
+  /** DS10 S12(D567) 목록 "개발 계획" 보기(옛 `/pro` 사업·고시 탭 — 쉬운 말 규칙으로 '고시'는 '공식 알림') */
+  plan: {
+    loading: '개발 계획을 불러오고 있어요',
+    none: '개발 계획 자료가 없어요',
+    noStage: '단계 확인 불가 ?',
+    project: '사업 구역',
+    notice: '알림 구역',
+    map: '지도에서 보기',
+  },
   dongHead: (good: number, all: number) => `맞는 단지 ${good}곳 / 전체 ${all}곳`,
   dongMap: (dong: string) => `${dong} 지도에서 보기`,
   /** D 검색 */

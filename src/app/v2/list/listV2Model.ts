@@ -344,16 +344,22 @@ export type LayerId =
   | 'farGray'
   | 'zoning'
   | 'district'
-  | 'cadastral';
+  | 'cadastral'
+  // DS10 S12(D553) 통학구역 외곽선 · 중개사무소 점 · 고시 필지(포함·포함될 수 있음·참고)
+  | 'schoolZone'
+  | 'brokers'
+  | 'gosiParcel';
+/** DS10 S12(D553) 늦게 받는 지도 묶음(mapExtras)이 그리는 레이어 */
+export const EXTRA_LAYER_IDS = ['schoolZone', 'brokers', 'gosiParcel'] as const satisfies readonly LayerId[];
 /** DS10 S5 공식 지도 3종(/pro 공식 참고 WMS — 같은 출처 /api/wms, 기본 꺼짐, 시험 그림이 통과해야 켜짐) */
 export const WMS_LAYER_IDS = ['zoning', 'district', 'cadastral'] as const satisfies readonly LayerId[];
 /** DS10 S5 레이어 패널 묶음(D532) — /pro 레이어 탭의 묶음을 새 이름으로. 버튼 순서 = 이 표 순서 */
 export const LAYER_GROUPS: readonly { id: 'complex' | 'reg' | 'move' | 'life' | 'plan' | 'official'; layers: readonly LayerId[] }[] = [
   { id: 'complex', layers: ['complex', 'area'] },
   { id: 'reg', layers: ['reg'] },
-  { id: 'move', layers: ['subway', 'school'] },
-  { id: 'life', layers: ['bus', 'mart', 'hospital', 'park'] },
-  { id: 'plan', layers: ['redev'] },
+  { id: 'move', layers: ['subway', 'school', 'schoolZone'] },
+  { id: 'life', layers: ['bus', 'mart', 'hospital', 'park', 'brokers'] },
+  { id: 'plan', layers: ['redev', 'gosiParcel'] },
   { id: 'official', layers: ['zoning', 'district', 'cadastral'] },
 ];
 /** 레이어 정의 하나(지도 위 레이어 버튼·상세 "지도에 같이 보기"가 같은 목록·같은 상태) */
@@ -373,6 +379,9 @@ export const LIST_LAYERS: readonly { id: LayerId; icon: string }[] = [
   { id: 'zoning', icon: '▤' },
   { id: 'district', icon: '📐' },
   { id: 'cadastral', icon: '▦' },
+  { id: 'schoolZone', icon: '◌' },
+  { id: 'brokers', icon: '🏠' },
+  { id: 'gosiParcel', icon: '⬚' },
 ];
 /** DS9 R1 멀리 보기 스위치 두 개 — 같은 저장값(LayerState)을 쓰지만 레이어 버튼이 아니라 지도 색 범례 안 스위치(D527) */
 export const FAR_SWITCH_IDS = ['farRed', 'farGray'] as const satisfies readonly LayerId[];
@@ -380,7 +389,7 @@ export const FAR_SWITCH_IDS = ['farRed', 'farGray'] as const satisfies readonly 
 export const LIFE_LAYER_IDS: readonly LayerId[] = ['bus', 'mart', 'hospital', 'park'];
 export const LAYERS_KEY = 'propedia-v2-list-layers';
 export type LayerState = Record<LayerId, boolean>;
-export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false };
+export const DEFAULT_LAYERS: LayerState = { complex: true, reg: true, area: true, subway: false, school: false, bus: false, mart: false, hospital: false, park: false, redev: false, farRed: false, farGray: false, zoning: false, district: false, cadastral: false, schoolZone: false, brokers: false, gosiParcel: false };
 
 // ── DS10 S5 지도 설정(D532) — 레이어와 따로 이 기기에만(분석 store 밖, 링크·서버에 안 감) ──
 export type MapColorMode = 'fit' | 'age';
@@ -396,9 +405,13 @@ export interface MapPrefs {
   loan: boolean;
   /** DS10 S8(D536) 보기 시점: 지금(false) | 미래 모습(true) — 상세 개발 계획 "미래 모습 보기"도 이 칸을 켬 */
   future: boolean;
+  /** DS10 S12(D554) 단지를 고르면 내 조건에 맞는 레이어를 잠깐 켜기(고르기를 풀면 되돌림, 기본 켬) */
+  autoLayers: boolean;
+  /** DS10 S12(D555) 찜한 단지만 지도에 보기(기본 끔) */
+  watchOnly: boolean;
 }
 export const MAP_PREFS_KEY = 'propedia-v2-map-prefs';
-export const DEFAULT_MAP_PREFS: MapPrefs = { color: 'fit', ageBadge: false, basemap: 'base', loan: true, future: false };
+export const DEFAULT_MAP_PREFS: MapPrefs = { color: 'fit', ageBadge: false, basemap: 'base', loan: true, future: false, autoLayers: true, watchOnly: false };
 export function parseMapPrefs(raw: string | null): MapPrefs {
   if (!raw) return { ...DEFAULT_MAP_PREFS };
   try {
@@ -409,6 +422,8 @@ export function parseMapPrefs(raw: string | null): MapPrefs {
       basemap: MAP_BASEMAPS.includes(j.basemap as MapBasemap) ? (j.basemap as MapBasemap) : 'base',
       loan: j.loan !== false,
       future: j.future === true,
+      autoLayers: j.autoLayers !== false,
+      watchOnly: j.watchOnly === true,
     };
   } catch {
     return { ...DEFAULT_MAP_PREFS };

@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 3555b2f35591781f5b9e08cbc92b8f87996741232e4c43fd0eb4c4e09695fe9d
+// inputs-sha256: 0d73ec1779d9efaf62cb807c42b4a7a1feb64519d7f323c8aa849f109b0e60f8
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/glossaryTerms.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/complexId.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/officialDocs.ts,src/domain/officialUrl.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/factOut.ts,src/mcp/protocol.ts,src/mcp/sanitize.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/mcp/tools10.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -6944,7 +6944,7 @@ var plainList = {
   /** DS10 S11(D540) 지도 위 레이어 상자 단추: 눈에는 짧게(앞말은 읽기 프로그램에) */
   layersTitleMap: "지도에",
   layersTitleShort: "같이 보기",
-  layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기", zoning: "땅 쓰임새", district: "지구단위계획", cadastral: "지적도" },
+  layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기", zoning: "땅 쓰임새", district: "지구단위계획", cadastral: "지적도", schoolZone: "통학구역", brokers: "중개사무소", gosiParcel: "알림 구역 땅" },
   /** DS10 S5 레이어 패널 묶음 제목(D532) */
   layerGroups: { complex: "단지", reg: "규제", move: "교통·학교", life: "생활", plan: "개발 계획", official: "공식 지도" },
   /** 묶음 아래 11px 한 줄(접힘 없이 짧게) */
@@ -6962,6 +6962,29 @@ var plainList = {
   ageLabels: { young: "리모델링 연한 전", remodel: "리모델링 연한 지남", rebuild: "재건축 연한 지남", unknown: "지은 날짜 없음" },
   ageRuleNote: "연한은 확인 전 규칙 값이에요",
   /** DS10 S7(D535) 2D·3D 단추(색 기준 상자 위) · 북쪽 위로 · 느린 기기 안내 · 3D 건물 범례(접힌 안쪽, 3D일 때만) */
+  /** DS10 S12 레이어 패널 더 보기(LayerExtras) */
+  layerExtras: {
+    zoomHint: "더 확대하면 보여요",
+    zoomTo: "여기까지 확대",
+    auto: "단지를 고르면 관련 레이어 켜기",
+    watchOnly: "찜한 단지만 보기",
+    marks: "지도 위 표시",
+    markNames: { redev: "개발 계획 구역(점선)", gosiParcel: "알림 구역 땅", schoolZone: "통학구역 경계(점선)" },
+    parcelKinds: "실선 포함 · 점선 포함될 수 있음 · 가는 점선 참고",
+    bus: "정류장을 누르면 노선이 보여요",
+    zoningIndex: "땅 쓰임새 색 보기",
+    seoulRefTitle: "서울시 참고 지도",
+    seoulRef: "이용 조건 때문에 보여 드리지 않아요"
+  },
+  /** DS10 S12(D553~D559) 늦게 받는 지도 묶음(mapExtras) — 시설 카드·반경·버스 노선·레이어 패널 더 보기 */
+  extras: {
+    noName: "이름 없음",
+    kinds: { subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", brokers: "중개사무소" },
+    radius: (m2) => m2 >= 1e3 ? `반경 ${m2 / 1e3}km` : `반경 ${m2}m`,
+    radiusCount: (m2, n) => `${m2 >= 1e3 ? `${m2 / 1e3}km` : `${m2}m`} 안 목록 단지 ${n.toLocaleString("ko-KR")}곳(직선거리)`,
+    routeNote: "정류장을 순서대로 이은 선이에요. 실제 도로와 다를 수 있어요",
+    close: "닫기"
+  },
   map3d: {
     group: "지도 보기",
     views: { "2d": "2D", "3d": "3D" },
@@ -7003,6 +7026,8 @@ var plainList = {
   lensNote: LENS_NOTE,
   moreButton: "더 보기",
   collapse: "목록 접기",
+  /** DS10 S12(D565) 패널 너비 손잡이 */
+  panelResize: "목록 너비 바꾸기",
   close: "닫기",
   topPill: (n, m2) => `내 조건 ${n}개 · 맞는 단지 ${m2}곳`,
   topPillList: "목록",
@@ -7064,7 +7089,16 @@ var plainList = {
   dongCountsLabel: (g, b, y) => `초록 ${g}곳, 파랑 ${b}곳, 노랑 ${y}곳`,
   /** D 동별 */
   groupLabel: "보는 방식",
-  group: { cx: "단지별", dong: "동별" },
+  group: { cx: "단지별", dong: "동별", plan: "개발 계획" },
+  /** DS10 S12(D567) 목록 "개발 계획" 보기(옛 `/pro` 사업·고시 탭 — 쉬운 말 규칙으로 '고시'는 '공식 알림') */
+  plan: {
+    loading: "개발 계획을 불러오고 있어요",
+    none: "개발 계획 자료가 없어요",
+    noStage: "단계 확인 불가 ?",
+    project: "사업 구역",
+    notice: "알림 구역",
+    map: "지도에서 보기"
+  },
   dongHead: (good, all) => `맞는 단지 ${good}곳 / 전체 ${all}곳`,
   dongMap: (dong) => `${dong} 지도에서 보기`,
   /** D 검색 */
@@ -8561,7 +8595,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "5fedc316b765" : "dev";
+var MCP_BUNDLE_VERSION = true ? "a7c4b4ad072c" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
