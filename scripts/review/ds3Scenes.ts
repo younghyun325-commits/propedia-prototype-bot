@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -262,6 +262,8 @@ export const FIRST_TEXT_JS = `(() => {
     if (!s || !t.parentElement || !vis(t.parentElement)) continue;
     // 모든 화면에 같은 전체 메뉴(데스크톱 위 메뉴 · 모바일 아래 탭)는 화면 글이 아니라 뺌(전·후 같은 규칙, D540)
     if (t.parentElement.closest('[data-pb="top-nav"], [data-pb="mobile-tab-bar"]')) continue;
+    // DS12-C C0-1(D596) 영현 님이 요청한 평수는 가격·n/m와 같은 "결과"로 보아 셈 밖(측정 기준보다 요청이 우선)
+    if (t.parentElement.closest('[data-first-text="result"]')) continue;
     const r = document.createRange(); r.selectNodeContents(t);
     // 화면 읽기 프로그램 전용(1px로 잘린) 글 빼고, 다른 층(상세 시트 등)에 덮인 글 빼고 — 그 자리 맨 위 요소가 이 글의 요소(또는 그 안·밖)일 때만
     const el = t.parentElement;
@@ -895,6 +897,35 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         expect: '[data-testid="v2d-row-reg"][aria-expanded="true"] [data-testid="v2d-row-reg-result"][data-tone="danger"]',
       },
       { name: 'cart', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL, DS6_SOME], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"][data-count="2"]' },
+    ],
+  },
+  // DS12-C C0 카드 평수("전용" 없음 + 목록 위 한 줄)·상세 머리 평수 ⓘ·찜·담기 시트 평수·토지거래허가 원문 줄
+  'ds12-c0': {
+    report: 'DS12_C0.md',
+    title: 'DS12-B 후속(DS12-C C0)',
+    dir: 'ds12/C0',
+    widths: [360, 1280],
+    touch: '.v2l-grp__head, .v2d-trow__btn, .v2-help__btn',
+    scenes: [
+      { name: 'list', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-pyeong-note"] ~ * [data-testid="v2-card-area"], [data-testid="v2l-good"] [data-testid="v2-card-area"]' },
+      {
+        name: 'detail-head',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'),
+        expect: '[data-testid="v2d-area-range"] [data-testid="v2d-area-help"]',
+      },
+      {
+        name: 'detail-permit',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'), clickJs('[data-testid="v2d-row-reg"]'), `(async () => { for (let i = 0; i < 30 && !document.querySelector('[data-testid="v2d-permit-official"]'); i++) await new Promise((r) => setTimeout(r, 200)); const p = document.querySelector('[data-testid="v2d-permit-doc-all"]'); const s = p && p.closest('.v2d-scroll'); if (s) s.scrollTop += p.getBoundingClientRect().top - s.getBoundingClientRect().top - 200; else if (p) p.scrollIntoView({ block: 'center' }); return true; })()`].join('\n;;\n'),
+        expect: '[data-testid="v2d-permit-official"][href*="/1075072/"]',
+      },
+      { name: 'watch', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2-card-area"]', expect: '[data-testid="v2-card-area"]' },
+      { name: 'cart', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL, DS6_SOME], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"] [data-testid="v2c-area"]' },
     ],
   },
   // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)

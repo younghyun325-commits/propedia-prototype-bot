@@ -21,6 +21,16 @@ export function pyeongRange(m2s: readonly number[] | null | undefined, kind: 'su
   return kind === 'exclusive' ? `전용 ${body}` : body;
 }
 
+/**
+ * DS12-C C0-1(D596) 카드 글 — 공급면적 먼저. 전용만 있으면 범위만 쓰고("25~34평"), 한 화면 안에 공급·전용이 섞일 때만 "전용"을 붙인다
+ * (지금 자료는 모두 전용이라 화면 맨 위 한 줄 "평수는 전용면적 기준이에요"로 알림).
+ */
+export function pyeongCardText(supply: readonly number[] | null | undefined, exclusive: readonly number[] | null | undefined, labelExclusive: boolean): string {
+  const s = pyeongRange(supply, 'supply');
+  if (s) return s;
+  return pyeongRange(exclusive, labelExclusive ? 'exclusive' : 'supply') ?? PYEONG_UNKNOWN;
+}
+
 /** 공급면적 먼저, 없으면 전용, 둘 다 없으면 '평수 확인 불가 ?' */
 export function pyeongText(supply: readonly number[] | null | undefined, exclusive: readonly number[] | null | undefined): string {
   return pyeongRange(supply, 'supply') ?? pyeongRange(exclusive, 'exclusive') ?? PYEONG_UNKNOWN;

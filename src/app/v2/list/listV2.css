@@ -863,6 +863,12 @@
   cursor: pointer;
 }
 /* DS12-B B1(D589) 세 묶음 머리줄(전체가 단추 44px, 오른쪽 ⌄/⌃) · 5개씩 페이지 단추 */
+/* DS12-C C0-1(D596) 평수 기준 한 줄(11px 회색) */
+[data-ui='v2'] .v2l-pyeongnote {
+  margin: 0;
+  color: var(--pb-sub);
+  font-size: 11px;
+}
 [data-ui='v2'] .v2l-grps {
   display: flex;
   flex-direction: column;

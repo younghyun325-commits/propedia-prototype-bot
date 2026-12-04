@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { REGULATION_DOCS, ZONING_SOURCE_URL, shortGosiLabel } from '../../src/domain/officialDocs';
+import { LAND_PERMIT_APGUJEONG_DOC, REGULATION_DOCS, ZONING_SOURCE_URL, landPermitDocsFor, shortGosiLabel } from '../../src/domain/officialDocs';
+import { LAND_PERMIT_SOURCES } from '../../src/domain/landPermitFacts';
 import { isOfficialUrl } from '../../src/domain/officialUrl';
 import OfficialLink from '../../src/app/v2/list/OfficialLink';
 import { GOSI_FILES, gosiCardEl, gosiFeatures, parseSourcePage, resetGosiCardCache } from '../../src/app/v2/list/gosiCard';
@@ -27,9 +28,15 @@ afterEach(() => {
 describe('DS10 S6 원문 주소 표', () => {
   it('규제 문서 주소는 저장소 원자료와 같고 모두 공식 도메인', () => {
     const doc = (id: string) => gosiPlain.docs.find((d) => d.doc_id === id)!.source_url;
-    expect(REGULATION_DOCS['land-permit-seoul-apt'].url).toBe(doc('D5'));
+    // DS12-C C0-2(D597) 토지거래허가 기본 근거 = 국토교통부공고 제2025-1219호(강남구 게시 1075072), D5(1075080)는 압구정동 아파트지구 줄
+    expect(REGULATION_DOCS['land-permit-seoul-apt'].url).toBe('https://www.gangnam.go.kr/board/B_000046/1075072/view.do?mid=ID05_0410');
+    expect(LAND_PERMIT_APGUJEONG_DOC.url).toBe(doc('D5'));
     expect(REGULATION_DOCS['adjusted-area'].url).toBe(doc('D7'));
     const persona = pub('/data/persona-rules.json') as { rules: { id: string; sources: { url: string }[] }[] };
+    // 사이트 상세(PermitBox)와 MCP(persona reg_land_permit 출처)가 같은 링크
+    expect(persona.rules.find((r) => r.id === 'reg_land_permit')!.sources.map((s) => s.url)).toContain(REGULATION_DOCS['land-permit-seoul-apt'].url);
+    expect(LAND_PERMIT_SOURCES.notice.url).toBe(REGULATION_DOCS['land-permit-seoul-apt'].url);
+    expect(landPermitDocsFor('kapt:A13583507').map((d) => d.doc.url)).toEqual([REGULATION_DOCS['land-permit-seoul-apt'].url]);
     expect(persona.rules.find((r) => r.id === 'reg_speculation_area')!.sources.map((s) => s.url)).toContain(REGULATION_DOCS['overheated-district'].url);
     for (const d of [...Object.values(REGULATION_DOCS).map((x) => x.url), ZONING_SOURCE_URL]) expect(isOfficialUrl(d), d).toBe(true);
   });

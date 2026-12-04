@@ -18,6 +18,7 @@ import type { MasterRow } from '../../../data/complexMaster';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { DETAIL_HREF, condLines, matchOf, reasonText } from '../list/listV2Model';
 import { watchRows, type WatchRow } from './watchModel';
+import { rowPyeongText } from '../list/rowPyeong';
 import './watchV2.css';
 
 /** DS5-1: 리스트에 남은 단지는 "4/7" 막대, 빠진 단지는 첫 이유, 판정 전은 "조건 넣기 전"을 태그로 */
@@ -85,6 +86,8 @@ export function WatchV2View({ favorites, rows, items, excluded, judged }: WatchV
                       tags={[tagOf(r, judged)].filter((t): t is string => !!t)}
                       // DS10 S11(D540) 찜 카드도 목록 카드처럼 이름 · n/m · 최근 실거래가만(추정 시세·면적은 상세에서)
                       compact
+                      // DS12-C C0-1(D596) 단지 카드가 나오는 모든 곳에 평수(n/m 아래, "전용" 없이)
+                      area={rowPyeongText(r.row)}
                     />
                   </Link>
                   <button type="button" className="v2w-heart" aria-pressed="true" aria-label={D.heartOn} onClick={() => remove(r.fav)} data-testid="v2w-heart">

@@ -13,6 +13,8 @@ import { CHECK_CART_MAX, type CheckCartItem } from '../../../domain/checkCart';
 import type { ExcludedItem, ListupItem } from '../../../engine/listup/types';
 import Button from '../../../ui/Button';
 import StatusBadge from '../../../ui/StatusBadge';
+import type { MasterRow } from '../../../data/complexMaster';
+import { rowPyeongText } from './rowPyeong';
 import './listDetail.css';
 
 export interface CartSheetV2Props {
@@ -29,6 +31,8 @@ export interface CartSheetV2Props {
   /** DS10 S10(D539) AI 비교 글: 목적·조건 이름(돈 제외) */
   purpose?: Purpose;
   askConds?: readonly string[];
+  /** DS12-C C0-1(D596) 평수(n/m 아래) — 단지 마스터 줄 */
+  rows?: ReadonlyMap<string, MasterRow>;
 }
 
 /** DS10 S10(D539) 담은 단지 2곳 이상 → 내 AI에게 비교로 묻는 글 복사(compare_complexes, 돈 값 없음) — 상세 "내 AI에게 물어보기"와 같은 모양 */
@@ -60,7 +64,7 @@ function AskCompare({ cart, purpose, conds }: { cart: readonly CheckCartItem[]; 
 
 const typeName = (t: string | undefined) => (t === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment);
 
-export default function CartSheetV2({ cart, items, excluded, desktop, removed, onRemove, onUndo, onDetail, onClose, purpose, askConds }: CartSheetV2Props) {
+export default function CartSheetV2({ cart, items, excluded, desktop, removed, onRemove, onUndo, onDetail, onClose, purpose, askConds, rows }: CartSheetV2Props) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -129,9 +133,15 @@ export default function CartSheetV2({ cart, items, excluded, desktop, removed, o
                       </p>
                     )}
                   </div>
-                  {it && judged > 0 && (
-                    <StatusBadge kind={it.unmetCount === 0 ? 'ok' : 'unknown'}>{D.cart.match(it.metCount, judged)}</StatusBadge>
-                  )}
+                  {/* DS12-C C0-1(D596) n/m 아래 평수(카드와 같은 자리·같은 함수) */}
+                  <div className="v2c-row__side">
+                    {it && judged > 0 && <StatusBadge kind={it.unmetCount === 0 ? 'ok' : 'unknown'}>{D.cart.match(it.metCount, judged)}</StatusBadge>}
+                    {rows && (
+                      <span className="v2pc__area" data-role="name" data-first-text="result" data-testid="v2c-area">
+                        {rowPyeongText(rows.get(c.cx_id))}
+                      </span>
+                    )}
+                  </div>
                   <div className="v2c-row__btns">
                     <Button variant="glass" size="sm" onClick={() => onDetail(c.url_id)} data-testid="v2c-detail">
                       {D.cart.detail}

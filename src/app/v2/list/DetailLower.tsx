@@ -218,7 +218,7 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
         {(permit || regExcluded) && (
           // DS12-B B4(D592) 토지거래허가구역 — 공식 원문에서 확인한 개조식(빨간 테두리 없음, "규칙 화면" 문장 없음)
           <section className="v2d-sec v2d-more">
-            <PermitBox today={today} extra={regExcluded ? reasonText('REG') : undefined} unverified={permitRuleUnverified(target)} />
+            <PermitBox cxId={cxId} today={today} extra={regExcluded ? reasonText('REG') : undefined} unverified={permitRuleUnverified(target)} />
           </section>
         )}
         <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />

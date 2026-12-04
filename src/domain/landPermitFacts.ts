@@ -6,13 +6,16 @@
  *  - 허가 뒤: 법 제17조 ①, 시행령 제14조 ② 1호(대통령령 제36740호, 시행 2026.10.1.)
  * 원문에 없는 것(연장 여부·예외 요건)은 쓰지 않는다. 숫자(기간 "2년")는 원문 그대로지만 화면에서는 '확인 전' 배지를 붙인다(보수적으로).
  */
+import { REGULATION_DOCS } from './officialDocs';
+
 export const LAND_PERMIT_CHECKED_ON = '2026-12-05';
 
 /** 지정 기간(공고문 "2. 허가구역 지정기간 : 2025년 10월 20일부터 2026년 12월 31일까지") */
 export const LAND_PERMIT_PERIOD = { from: '2025-10-20', to: '2026-12-31' } as const;
 
+// DS12-C C0-2(D597) 공고 링크는 officialDocs 한 곳(사이트·MCP 같은 링크)
 export const LAND_PERMIT_SOURCES = {
-  notice: { title: '토지거래허가구역 지정 공고(국토교통부공고 제2025-1219호)', url: 'https://www.gangnam.go.kr/board/B_000046/1075072/view.do?mid=ID05_0410' },
+  notice: { title: REGULATION_DOCS['land-permit-seoul-apt'].title, url: REGULATION_DOCS['land-permit-seoul-apt'].url },
   law: { title: '부동산 거래신고 등에 관한 법률', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=259641' },
   rule: { title: '부동산 거래신고 등에 관한 법률 시행규칙', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=283339' },
 } as const;
@@ -31,6 +34,8 @@ export const LAND_PERMIT_COPY = {
   afterTitle: '허가 뒤 지켜야 할 것',
   after: '허가받은 목적대로 써야 해요. 직접 살 집이면 산 날부터 2년 동안 직접 살아야 해요.',
   original: '원문',
+  docAll: '강남구 전체 아파트',
+  docApgujeong: '압구정동 아파트지구',
 } as const;
 
 /** 끝난 날이 지났거나 30일 안에 끝나면 회색 안내 한 줄(날짜는 'YYYY-MM-DD' 문자열 비교) */

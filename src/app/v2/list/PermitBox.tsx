@@ -6,9 +6,10 @@ import StatusBadge from '../../../ui/StatusBadge';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { LAND_PERMIT_COPY as P, LAND_PERMIT_SOURCES as S, permitPeriodNote } from '../../../domain/landPermitFacts';
 import { plainGroups as G } from '../../../copy/plainGroups';
+import { landPermitDocsFor } from '../../../domain/officialDocs';
 import OfficialLink from './OfficialLink';
 
-export default function PermitBox({ today, extra, unverified }: { today: string; extra?: string; unverified: boolean }) {
+export default function PermitBox({ today, extra, unverified, cxId }: { today: string; extra?: string; unverified: boolean; cxId: string }) {
   return (
     <div className="v2d-permit" data-testid="v2d-permit">
       <h3 className="v2d-permit__title" data-copy="box-title">
@@ -47,11 +48,13 @@ export default function PermitBox({ today, extra, unverified }: { today: string;
         {extra && <li>{extra}</li>}
       </ul>
       <p className="v2d-permit__links">
-        {/* 공고 이름은 길어 읽기 프로그램·마우스 올림에(눈에는 "원문 ↗") */}
-        <span className="v2d-permit__link">
-          {P.original}
-          <OfficialLink url={S.notice.url} testId="v2d-permit-official" label={S.notice.title} />
-        </span>
+        {/* DS12-C C0-2(D597) 지정 공고 줄: "강남구 전체 아파트 · 원문 ↗" + 압구정동 아파트지구에 속한 단지만 "압구정동 아파트지구 · 원문 ↗"(MCP와 같은 규칙). 공고 이름은 읽기 프로그램·마우스 올림에 */}
+        {landPermitDocsFor(cxId).map((d) => (
+          <span key={d.label} className="v2d-permit__link" data-testid={`v2d-permit-doc-${d.label}`}>
+            {d.label === 'all' ? P.docAll : P.docApgujeong} · {P.original}
+            <OfficialLink url={d.doc.url} testId={d.label === 'all' ? 'v2d-permit-official' : 'v2d-permit-official-apgujeong'} label={d.doc.title} />
+          </span>
+        ))}
         <OfficialLink url={S.law.url} testId="v2d-permit-law" label={S.law.title} text={S.law.title} />
         <OfficialLink url={S.rule.url} testId="v2d-permit-rule" label={S.rule.title} text={S.rule.title} />
       </p>

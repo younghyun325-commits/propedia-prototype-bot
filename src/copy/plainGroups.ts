@@ -25,6 +25,9 @@ export const plainGroups = {
   /** 예산 줄 결과(목록 묶음 이름과 같은 말) */
   budgetOver: '예산을 넘어요',
   regOut: '허가 구역이 아니에요',
+  /** DS12-C C0-1(D596) 카드 평수 기준 한 줄 */
+  pyeongNote: '평수는 전용면적 기준이에요',
+  pyeongHelpTitle: '평수',
   /** B2 상세 머리 */
   priceTradeTitle: '가격·거래',
 };

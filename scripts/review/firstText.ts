@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type FirstTextPhase = 'before' | 'after' | 's12' | 'ds12b';
+export type FirstTextPhase = 'before' | 'after' | 's12' | 'ds12b' | 'c0';
 export interface FirstTextFile {
   note: string;
   before?: Record<string, number>;
@@ -15,12 +15,14 @@ export interface FirstTextFile {
   s12?: Record<string, number>;
   /** DS12-B(D591) 목록 묶음·평수·상세 비교 줄 뒤 다시 잰 값 */
   ds12b?: Record<string, number>;
+  /** DS12-C C0-1(D596) 카드 평수에서 "전용"을 뺀 뒤 */
+  c0?: Record<string, number>;
 }
 export const FIRST_TEXT_FILE = path.join('docs', 'review', 'ds10-first-text.json');
 const keyOf = (scene: string, width: number) => `${scene}@${width}`;
 const phaseOfEnv = (): FirstTextPhase => {
   const p = process.env.FIRST_TEXT_PHASE;
-  return p === 'before' || p === 's12' || p === 'ds12b' ? p : 'after';
+  return p === 'before' || p === 's12' || p === 'ds12b' || p === 'c0' ? p : 'after';
 };
 
 /** 잰 값을 파일에 넣고(같은 단계는 덮음) 보고서 줄을 돌려준다 */
@@ -54,5 +56,6 @@ export function firstTextMarkdown(f: FirstTextFile): string[] {
     ...table('## 처음 보이는 글자 수(전 → 후)', f.before, f.after),
     ...(f.s12 ? table('## S12 끝에 다시 잰 값(전 → S12 뒤) — 보충 3 #7', f.before, f.s12) : []),
     ...(f.ds12b ? table('## DS12-B 뒤 다시 잰 값(전 → DS12-B 뒤) — 목록 묶음·평수·상세 비교 줄', f.before, f.ds12b) : []),
+    ...(f.c0 ? table('## DS12-C C0 뒤 다시 잰 값(전 → C0 뒤) — 카드 평수 "전용" 뺌 · 목록 위 한 줄', f.before, f.c0) : []),
   ];
 }

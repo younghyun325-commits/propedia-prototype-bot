@@ -18,7 +18,7 @@ import BottomSheet from '../../../ui/BottomSheet';
 import Button from '../../../ui/Button';
 import Pager from './Pager';
 import { PAGE_SIZE, initialOpenGroup, pageCount, pageOf, type GroupId } from './pageRules';
-import { rowPyeongText } from './rowPyeong';
+import { pyeongMixed, rowPyeongText } from './rowPyeong';
 import { plainGroups as G } from '../../../copy/plainGroups';
 import Chip from '../../../ui/Chip';
 import GlassCard from '../../../ui/GlassCard';
@@ -244,7 +244,7 @@ function PagedGroup<T extends ListupItem>({
   );
 }
 
-function ListCard({ item, row, selected, onPick, color }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void; color?: ListupColor }) {
+function ListCard({ item, row, selected, onPick, color, mixed = false }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void; color?: ListupColor; mixed?: boolean }) {
   const fitMoney = useContext(FitMoneyContext);
   const noLoc = !hasLocation(row);
   const onKey = (e: KeyboardEvent) => {
@@ -257,7 +257,7 @@ function ListCard({ item, row, selected, onPick, color }: { item: ListupItem; ro
     <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined} data-redev={redevBadgeText(row) ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
         {/* DS10 S2 목록 카드 세 줄: ● 이름 n/m · 최근 실거래가 · 면적·거래 달(작은 회색). 추정 시세·태그·사업 배지는 상세로 */}
-        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} area={rowPyeongText(row)} />
+        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} area={rowPyeongText(row, mixed)} />
       </div>
     </li>
   );
@@ -366,6 +366,7 @@ function ListBody({
 }) {
   const fitMoney = useContext(FitMoneyContext);
   const [sp, setSp] = useSearchParams();
+  const mixedPyeong = useMemo(() => pyeongMixed(rows.values()), [rows]);
   // 보기 설정(정렬·단지별/동별)은 주소에 — 조건·금액은 넣지 않는다
   const sort: SortKey = sortKeyOf(sp.get('sort'));
   const group: 'cx' | 'dong' | 'plan' = sp.get('group') === 'dong' ? 'dong' : sp.get('group') === 'plan' ? 'plan' : 'cx';
@@ -425,7 +426,7 @@ function ListBody({
       </Suspense>
     );
   // 예산을 넘는 단지는 지도와 같은 빨강(엔진이 가격으로 뺀 단지 — toFitColor가 빠진 단지를 빨강으로 보는 것과 같은 뜻)
-  const card = (it: ListupItem, color?: ListupColor) => <ListCard key={it.cx_id} item={it} row={rows.get(it.cx_id)} selected={selectedCx === it.cx_id} onPick={onPick} color={color} />;
+  const card = (it: ListupItem, color?: ListupColor) => <ListCard key={it.cx_id} item={it} row={rows.get(it.cx_id)} selected={selectedCx === it.cx_id} onPick={onPick} color={color} mixed={mixedPyeong} />;
   return (
     <div className="v2l-body" data-testid="v2l-list">
       <SearchBox rows={rows} items={items} excluded={excluded} onPick={onSearchPick} onQuery={setQ} />
@@ -517,6 +518,13 @@ function ListBody({
       ) : (
         // DS12-B B1(D589) 세 묶음 ① 예산에 맞음 ② 예산을 넘음 ③ 가격을 확인하고 있음 — 0곳인 ②③은 없음(①은 머리줄을 남겨 안내)
         <div className="v2l-grps" data-grouped={groups.grouped ? '1' : undefined}>
+          {/* DS12-C C0-1(D596) 카드 평수는 "전용" 없이 — 기준은 묶음 머리줄 위 한 줄(공급·전용이 섞이면 카드에 "전용"을 붙이고 이 줄은 없음) */}
+          {!mixedPyeong && (
+            // 영현 님이 정한 문장 그대로(C0-1) — '전용면적'은 사전의 더보기 안 용어지만 이 한 줄은 글 검사 예외(D596)
+            <p className="v2l-pyeongnote" data-copy="meta" data-copy-ignore="" data-testid="v2l-pyeong-note">
+              {G.pyeongNote}
+            </p>
+          )}
           {/* ①이 0곳이면 ①은 접힌 채라 안내 한 줄은 묶음 밖 맨 위에 */}
           {groups.grouped && head.length === 0 && (groups.over.length > 0 || groups.unknown.length > 0) && (
             <ul className="v2l-cards">
@@ -1054,6 +1062,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     <Suspense fallback={null}>
       <CartSheetV2
         cart={cart}
+        rows={rows}
         purpose={purpose}
         askConds={askConds}
         items={allItems}

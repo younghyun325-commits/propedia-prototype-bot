@@ -68,7 +68,8 @@ describe('P54 "나에게 중요한 것" 구조', () => {
     expect(a.textContent).toBe(C.openSource);
     expect(a).toHaveAttribute('target', '_blank');
     expect(a.getAttribute('rel')).toContain('noopener');
-    expect(new URL(a.getAttribute('href')!).hostname).toBe('www.law.go.kr');
+    // DS12-C C0-2(D597) 토지거래허가 첫 근거 = 지정 공고(강남구 게시 1075072, 사이트 상세·MCP와 같은 링크)
+    expect(new URL(a.getAttribute('href')!).hostname).toBe('www.gangnam.go.kr');
     // 옛 "알아 둘 규칙" 사실 줄(토지거래허가 문장)이 그 항목 안에
     expect(within(first).getByTestId('purpose-rule-fact').textContent).toContain('직접 살 집으로 산다면, 사기 전에 구청 허가를 받아야 해요');
     // 규제 화면 단추는 출처 링크와 이름이 다르다

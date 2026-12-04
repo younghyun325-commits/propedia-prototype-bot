@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { McpData } from '../../src/mcp/data';
 import { readLocalData } from '../../scripts/mcp/appCount';
 import { GOLDEN_TODAY, goldenOf } from './facts-golden.test';
+import { withoutDs12cPermit } from './golden-ds12c.test';
 
 /** 점이 새로 생긴 골든 단지 */
 export const DS8_MOVED_IDS = ['kapt:A10022652', 'OF-1168010100-03d9d191'] as const;
@@ -32,7 +33,8 @@ describe('DS8 D521 MCP 골든 차이: 채운 점 두 곳은 위치 칸만 바뀜
   for (const id of DS8_MOVED_IDS) {
     it(id, () => {
       const before = JSON.parse(fs.readFileSync(path.join(__dirname, 'golden', 'pre-ds8', `${id.replace(/:/g, '-')}.json`), 'utf8')) as unknown;
-      const now = JSON.parse(goldenOf(id, data)) as { plain: { facts_for_ai: { point_basis: string } } };
+      // DS12-C D597 토지거래허가 근거 공고 줄은 golden-ds12c.test.ts가 봄 — 여기서는 빼고 비교
+      const now = JSON.parse(withoutDs12cPermit(goldenOf(id, data))) as { plain: { facts_for_ai: { point_basis: string } } };
       const paths = diffPaths(before, now);
       expect(paths.length).toBeGreaterThan(0);
       expect(paths.filter((x) => !ALLOWED.test(x))).toEqual([]);

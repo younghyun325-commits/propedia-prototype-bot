@@ -47,7 +47,8 @@ export interface PriceCardProps {
 /** DS12-B(D590) 평수(n/m 아래 오른쪽 13px 진한 회색 — 자료 글이라 글 검사 밖) */
 const Area = ({ text }: { text?: string }) =>
   text ? (
-    <span className="v2pc__area" data-role="name" data-testid="v2-card-area">
+    // DS12-C C0-1(D596) 평수는 가격·n/m와 같은 "결과" — 처음 보이는 글 셈(S11) 밖
+    <span className="v2pc__area" data-role="name" data-first-text="result" data-testid="v2-card-area">
       {text}
     </span>
   ) : null;

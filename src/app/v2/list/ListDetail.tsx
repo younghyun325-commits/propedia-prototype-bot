@@ -34,7 +34,7 @@ import { LISTING_USE_OF } from '../../../domain/intakeProfile';
 import type { DetailLowerProps } from './DetailLower';
 import { topicRows, type Topic } from './detailTopics';
 import { plainGroups as G } from '../../../copy/plainGroups';
-import { rowPyeongText } from './rowPyeong';
+import { rowExclusiveM2, rowPyeongText, rowSupplyM2 } from './rowPyeong';
 import './listDetail.css';
 // 박스·펼침 줄 모양(가격 구역의 펼침 줄도 씀 — 아래쪽 덩어리를 받기 전에도 같은 모양)
 import './infoBox.css';
@@ -375,8 +375,10 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
                 {headPv.gap ?? PRICE_COPY.none} · {D.unknownMark}
               </p>
             )}
-            <span className="v2pc__area v2d-head__area" data-role="name" data-testid="v2d-area-range">
+            <span className="v2pc__area v2d-head__area" data-role="name" data-first-text="result" data-testid="v2d-area-range">
               {rowPyeongText(row)}
+              {/* DS12-C C0-1(D596) "전용" 글자 대신 ⓘ 하나 — 평수 기준 */}
+              {row && rowSupplyM2(row).length === 0 && rowExclusiveM2(row).length > 0 && <HelpTip title={G.pyeongHelpTitle} testId="v2d-area-help" inline bullets={[G.pyeongNote]} />}
             </span>
           </div>
           {/* DS10 S12(D543, PARITY D12) 판정 기준 보기 — n/m 요약을 누르면(기본 접힘) 조건마다 한 줄: 이름 · 기호(✓ ✕ ?) + 맞아요/아니에요/확인 불가 · 까닭.
