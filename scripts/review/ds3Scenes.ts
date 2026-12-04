@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -132,6 +132,11 @@ const redevLayerAt = (z: number) =>
 const redevZoneClick = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
   `(async () => { const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: 15 }); for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('redev') && m.getSource('redev').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.name === '은마아파트'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length; const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length; const v = ring[0]; const ll = { lng: v[0] + (cx - v[0]) * 0.2, lat: v[1] + (cy - v[1]) * 0.2 }; m.jumpTo({ center: [ll.lng, ll.lat] }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-redev-card"]')) return true; } return false; })()`,
+].join('\n;;\n');
+/** DS10 S6 개발 계획을 켠 뒤 D10(대치동 506 일대 개발행위허가 제한) 구역 가운데를 줌 15에서 누른 것처럼 → 고시 구역 카드 */
+const GOSI_CARD_D10 = [
+  clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('gosi') && m.getSource('gosi').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.doc === 'D10'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const ll = { lng: ring.reduce((s, p) => s + p[0], 0) / ring.length, lat: ring.reduce((s, p) => s + p[1], 0) / ring.length }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-gosi-card"]')) return true; } return false; })()`,
 ].join('\n;;\n');
 /**
  * 새로 채운 단지를 고른 상세(?c=)에서 지도 고른 점(sel 소스)이 그려졌으면 body 표시 — 결과 핀은 조건(프리셋)에 따라 빠질 수 있어
@@ -518,6 +523,29 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       // 좁은 창 시트는 누른 뒤 그려지므로 잠깐 기다린 뒤 회색을 누른다
       { name: 'basemap-gray', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${OPEN_LAYERS}; await new Promise((r) => setTimeout(r, 400)); return ${clickJs('[data-testid="v2l-basemap-gray"]')}; })()`, expect: '[data-testid="v2l-basemap-gray"][aria-checked="true"]' },
       { name: 'color-age', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${clickJs('[data-testid="v2l-colormode-age"]')}; await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-fitlg"]'); if (d && !d.open) d.querySelector('summary').click(); return !!d; })()`, expect: '[data-testid="v2l-fitlg-box"]:has([data-testid="v2l-colormode-age"][aria-checked="true"]) [data-testid="v2l-age-rows"]' },
+    ],
+  },
+  // DS10 S6(D534): 상세 원문 ↗(정비사업 · 허가구역 · 이 땅에 걸린 구역) + 지도 고시 구역(D10 개발행위허가 제한) 카드 → 원문 쪽 펼치기
+  'ds10-s6': {
+    report: 'DS10_S6.md',
+    title: '고시 원문 링크·지도 고시 구역 카드(DS10 S6)',
+    dir: 'ds10/S6',
+    widths: [360, 1280],
+    touch: DS54_TOUCH,
+    scenes: [
+      { name: 'detail-redev', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: scrollTo('[data-testid="v2d-redev-official"]'), expect: '[data-testid="v2d-redev-official"][href^="https://"][target="_blank"]' },
+      { name: 'detail-permit', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-permit"]', actions: scrollTo('[data-testid="v2d-permit-official"]'), expect: '[data-testid="v2d-permit-official"][href*=".go.kr"]' },
+      {
+        name: 'detail-zoning',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        parcel: 'ok',
+        ready: '[data-testid="v2d-zoning-open"]',
+        actions: [clickJs('[data-testid="v2d-zoning-open"]'), scrollTo('[data-testid="v2d-zoning-official"]')].join('\n;;\n'),
+        expect: '[data-testid="v2d-zones"] ~ [data-testid="v2d-zoning-official"], [data-testid="v2d-zoning"] [data-testid="v2d-zoning-official"]',
+      },
+      { name: 'map-gosi-card', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: GOSI_CARD_D10, expect: '[data-testid="v2l-gosi-card"] [data-testid="v2l-gosi-period"]' },
+      { name: 'map-gosi-page', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: `${GOSI_CARD_D10}\n;;\n(async () => { for (let i = 0; i < 20; i++) { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2l-gosi-preview"][aria-expanded="true"] ~ *, [data-testid="v2l-gosi-card"] img:not([hidden])' },
     ],
   },
 };

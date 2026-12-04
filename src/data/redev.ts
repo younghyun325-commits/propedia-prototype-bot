@@ -67,4 +67,6 @@ export interface RedevFactNear {
   kind: string;
   stage: string | null;
   m: number;
+  /** DS10 S6(D534) 공식 자료 주소(허용 도메인만, 없으면 null — 옛 사실 파일에는 칸이 없음) */
+  url?: string | null;
 }

@@ -13,7 +13,10 @@ const ymText = (d: string) => {
   return m ? `${m[1]}년 ${Number(m[2])}월` : d;
 };
 
-const plainZoningDist = (m: number) => (m < 1000 ? `${Math.round(m)}m` : `${String(Math.round(m / 100) / 10)}km`);
+/** "2026-04-01" → "2026.04.01" */
+const dotDate = (d: string) => d.replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$1.$2.$3');
+
+const plainZoningDist =(m: number) => (m < 1000 ? `${Math.round(m)}m` : `${String(Math.round(m / 100) / 10)}km`);
 
 export const plainZoning = {
   /** 박스마다 맨 아래 한 번 */
@@ -48,7 +51,8 @@ export const plainZoning = {
     none: '1km 안에 진행 중인 정비사업이 없어요',
     noneOther: '1km 안에 다른 정비사업은 없어요',
     noPoint: '위치를 몰라 근처 사업은 확인 불가 ?',
-    official: '공식 자료 보기',
+    /** DS10 S6(D534): 공식 기관 원문 링크 글은 화면 어디서나 "원문 ↗" 하나 */
+    official: '원문',
     /** 지도 구역 카드 */
     mapCard: (stage: string | null, date: string | null) => (stage ? (date ? `${stage} · ${ymText(date)}` : stage) : '단계 확인 불가 ?'),
     close: '닫기',
@@ -107,6 +111,16 @@ export const plainZoning = {
     empty: '집을 살 때 영향이 있는 구역은 없어요',
     edge: '(단지 경계에 걸쳐 있어요)',
     noPnu: '이 단지는 땅 번호가 없어 구역을 볼 수 없어요',
+  },
+  /** DS10 S6(D534) 지도 고시·사업 구역 카드(이름 · 기간 · 원문) */
+  gosi: {
+    period: (from: string | null, to: string | null) => (from && to ? `${dotDate(from)} ~ ${dotDate(to)}` : from ? `${dotDate(from)}부터` : '기간 확인 불가 ?'),
+    /** 사업 구역은 기간 대신 그 고시·공고 날짜 */
+    noticed: (d: string | null) => (d ? `고시·공고 ${dotDate(d)}` : '날짜 확인 불가 ?'),
+    preview: '원문 쪽 보기',
+    previewClose: '쪽 닫기',
+    previewAlt: (title: string, page: number) => `${title} 원문 ${page}쪽`,
+    loading: '불러오고 있어요',
   },
   /** 구역 설명 — 무엇인지 → 사는 사람에게 무슨 뜻인지(2~3문장) */
   zoningExplain: {

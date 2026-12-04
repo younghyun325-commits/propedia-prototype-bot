@@ -334,7 +334,7 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'app/v2/list/ZoningBody.tsx', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'app/v2/list/ZoningBody.tsx', 'app/v2/list/gosiCard.ts', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
     // A07-2 상세 미니 지도: 같은 출처 /api/map-config(기존 배경 지도 키 — 지도 화면과 같은 주소) 한 번뿐, 바깥 주소 없음
     const mini = fs.readFileSync(path.resolve(__dirname, '../src/app/complex/MiniMap.tsx'), 'utf8');
     expect(mini).not.toMatch(/fetch\(\s*['"`]https?:/);
@@ -352,6 +352,10 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
     const listV2 = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/ListV2.tsx'), 'utf8');
     expect(listV2).not.toMatch(/fetch\(\s*['"`]https?:/);
     expect(listV2).toMatch(/const PERSONA_RULES_URL = '\/data\/persona-rules\.json'/);
+    // DS10 S6(D534) 지도 고시 구역 카드: 카드를 열 때 같은 출처 정적 파일 둘(고시 쉬운 말·원문 쪽 목록)만
+    const gosiCard = fs.readFileSync(path.resolve(__dirname, '../src/app/v2/list/gosiCard.ts'), 'utf8');
+    expect(gosiCard).not.toMatch(/fetch\(\s*['"`]https?:/);
+    expect(gosiCard).toContain("'/data/gangnam/gosi-plain.json'");
     // P60 계획 모형도 같은 출처 정적 파일(/data/massing/)만 받는다
     expect(fs.readFileSync(path.resolve(__dirname, '../src/features/map/future/massing.ts'), 'utf8')).not.toMatch(/https?:\/\//);
     // P51R D157 WMS 시험 그림도 같은 출처 /api/wms 한 장뿐(브이월드 주소 없음)

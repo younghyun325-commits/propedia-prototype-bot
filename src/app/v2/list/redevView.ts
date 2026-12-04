@@ -22,7 +22,7 @@ export interface RedevView {
     url: string | null;
   } | null;
   /** 근처 줄(이름은 data-role="name"으로 따로) */
-  near: (InfoLine & { name: string })[];
+  near: (InfoLine & { name: string; url: string | null })[];
   /** 근처 줄이 없을 때 한 줄(1km 안에 없음 · 위치를 몰라 확인 불가) */
   empty: string | null;
   source: string;
@@ -52,7 +52,7 @@ export function redevView(facts: Facts | null): RedevView | null {
             url: isOfficialUrl(s.url) ? s.url : null,
           }
         : null,
-    near: (near ?? []).map((n, i) => ({ key: `near-${i}`, label: null, name: n.name, value: Z.redev.near(n.kind, n.stage, n.m) })),
+    near: (near ?? []).map((n, i) => ({ key: `near-${i}`, label: null, name: n.name, value: Z.redev.near(n.kind, n.stage, n.m), url: isOfficialUrl(n.url) ? n.url! : null })),
     empty: near === null ? Z.redev.noPoint : near.length === 0 ? (s && typeof s.name === 'string' ? Z.redev.noneOther : Z.redev.none) : null,
     source: when ? `${sourceLabels.redev.name} · ${when}` : sourceLabels.redev.name,
     barSteps: REDEV_BAR.length,

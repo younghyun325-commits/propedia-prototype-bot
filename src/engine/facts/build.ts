@@ -505,7 +505,7 @@ export function buildComplexFacts(cxId: string, d: FactInputs): ComplexFactsFile
       const p = by.get(n.id);
       if (!p) return [];
       const s = p.stage_known && p.stage_code ? stageByCode(p.stage_code) : null;
-      return [{ id: p.id, name: p.name, kind: p.kind, stage: s?.plain ?? null, m: n.m }];
+      return [{ id: p.id, name: p.name, kind: p.kind, stage: s?.plain ?? null, m: n.m, url: isOfficialUrl(p.official_url) ? p.official_url : null }];
     });
     // 점이 없는 단지는 '근처 없음'을 말할 수 없어 값 없음(점이 있으면 빈 목록 = 1km 안에 없음)
     const hasPoint = !!d.points?.points[cxId];

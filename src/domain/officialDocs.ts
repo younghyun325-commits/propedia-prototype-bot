@@ -1,0 +1,53 @@
+/**
+ * DS10 S6(D534) 화면 `원문 ↗` 링크 표 한 곳 — 공식 기관 도메인(.go.kr, domain/officialUrl)만.
+ *  - 규제 지정 문서: 이 저장소 기록에 이미 있는 주소만 옮겨 적는다(새로 찾지 않음). 같은지 tests/ds10/official-links가 원자료와 대조한다
+ *    · 토지거래허가구역 = gosi.json D5 "토지거래허가구역 재지정 및 조정 공고"(강남구)
+ *    · 조정대상지역 = gosi.json D7 "조정대상지역 지정"(국가법령정보센터)
+ *    · 투기과열지구 = persona-rules.yaml reg_speculation_area 출처 "투기과열지구 지정 공고"(국가법령정보센터 첨부, 영현 일괄 승인 D264)
+ *  - 이 땅에 걸린 구역(토지이용계획): 토지이음 첫 화면(P30 — 땅 번호를 붙인 주소는 만들지 않음)
+ * 지도 고시·사업 구역 짧은 라벨 규칙도 여기(`shortGosiLabel`).
+ */
+import { isOfficialUrl } from './officialUrl';
+
+export interface OfficialDoc {
+  title: string;
+  url: string;
+  /** 원자료 위치(대조 시험용) */
+  from: string;
+}
+
+export const REGULATION_DOCS: Readonly<Record<'land-permit-seoul-apt' | 'adjusted-area' | 'overheated-district', OfficialDoc>> = {
+  'land-permit-seoul-apt': {
+    title: '토지거래허가구역 재지정 및 조정 공고',
+    url: 'https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410',
+    from: 'gosi.json D5',
+  },
+  'adjusted-area': {
+    title: '조정대상지역 지정',
+    url: 'https://law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000265026&chrClsCd=010201',
+    from: 'gosi.json D7',
+  },
+  'overheated-district': {
+    title: '투기과열지구 지정 공고',
+    url: 'https://www.law.go.kr/LSW/flDownload.do?flSeq=157417797&bylClsCd=',
+    from: 'persona-rules.yaml reg_speculation_area',
+  },
+};
+
+/** 토지이용계획 원문(토지이음 첫 화면 — 땅 번호를 붙이지 않음) */
+export const ZONING_SOURCE_URL = 'https://www.eum.go.kr/';
+
+/** 공식 주소만 통과(아니면 null — 링크를 만들지 않음) */
+export const officialOrNull = (u: string | null | undefined): string | null => (isOfficialUrl(u) ? (u as string) : null);
+
+/**
+ * 지도 고시·사업 구역 짧은 라벨(줌 15 이상): 규제·고시 = "○○동 506 일대 개발행위허가 제한 연장" → "개발행위허가 제한"(앞 위치·끝 '연장' 뺌),
+ * 사업 = 짧은 이름(short_name)이 있으면 그것.
+ */
+export function shortGosiLabel(p: { kind?: string; name?: string; short_name?: string | null }): string {
+  if (p.kind === 'project') return (p.short_name ?? p.name ?? '').trim();
+  let s = (p.name ?? '').trim();
+  const at = s.lastIndexOf('일대 ');
+  if (at >= 0) s = s.slice(at + 3);
+  return s.replace(/\s*(연장|변경)$/, '').trim();
+}

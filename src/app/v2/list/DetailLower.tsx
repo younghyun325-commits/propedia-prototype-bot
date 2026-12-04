@@ -18,6 +18,8 @@ import { infoBoxes } from './infoBoxes';
 import { BoxFrame, FactLines } from './InfoBoxView';
 import { redevView } from './redevView';
 import RedevBox from './RedevBox';
+import OfficialLink from './OfficialLink';
+import { REGULATION_DOCS, ZONING_SOURCE_URL } from '../../../domain/officialDocs';
 import Disclosure from './Disclosure';
 import { askAiLinkText } from './askAiLink';
 import { DETAIL_LOWER, type DetailSection } from './detailSections';
@@ -43,6 +45,8 @@ function ZoningBox({ pnu, desktop }: { pnu: string | null; desktop: boolean }) {
             <ZoningBody pnu={pnu} />
           </Suspense>
         )}
+        {/* DS10 S6(D534): 구역 줄은 모두 같은 원자료(토지이용계획)라 원문 링크는 한 번 */}
+        {open && <OfficialLink url={ZONING_SOURCE_URL} testId="v2d-zoning-official" label={Z.box.zoning} />}
       </div>
     </BoxFrame>
   );
@@ -162,6 +166,7 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
           <section className="v2d-sec v2d-more">
             <div className="v2d-permit" data-testid="v2d-permit">
               <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
+              <OfficialLink url={REGULATION_DOCS['land-permit-seoul-apt'].url} testId="v2d-permit-official" label={REGULATION_DOCS['land-permit-seoul-apt'].title} />
               {permitRuleUnverified(target) && (
                 <span className="v2d-permit__badge" data-testid="v2d-unverified">
                   <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>

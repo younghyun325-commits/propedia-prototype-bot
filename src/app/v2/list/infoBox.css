@@ -277,12 +277,20 @@
   gap: var(--pb-s4);
   align-items: center;
 }
-[data-ui='v2'] .v2d-redev__link {
+/* DS10 S6(D534) 작은 "원문 ↗" — 글씨는 작게, 누름 칸은 44px */
+[data-ui='v2'] .v2d-official {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  min-width: 44px;
   color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-sub);
   font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2d-fact .v2d-official {
+  margin-left: auto;
+  padding-left: var(--pb-s2);
 }
 [data-ui='v2'] .v2d-redev__explain {
   margin: 0;

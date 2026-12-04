@@ -6,6 +6,7 @@
 import { useId, useState } from 'react';
 import { plainZoning as Z } from '../../../copy/plainZoning';
 import { BoxFrame } from './InfoBoxView';
+import OfficialLink from './OfficialLink';
 import type { RedevView } from './redevView';
 
 export default function RedevBox({ view, desktop }: { view: RedevView; desktop: boolean }) {
@@ -51,11 +52,7 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
                 <span aria-hidden="true">{explain ? ' ⌃' : ' ⌄'}</span>
               </button>
             )}
-            {s.url && (
-              <a className="v2d-redev__link" href={s.url} target="_blank" rel="noopener noreferrer" data-testid="v2d-redev-official">
-                {Z.redev.official} <span aria-hidden="true">↗</span>
-              </a>
-            )}
+            <OfficialLink url={s.url} testId="v2d-redev-official" />
           </div>
           {s.explain && (
             <div id={exId} data-more="body" hidden={!explain}>
@@ -79,6 +76,7 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
                   {l.name}
                 </span>
                 <strong className="v2d-fact__value">{l.value}</strong>
+                <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
               </li>
             ))}
           </ul>

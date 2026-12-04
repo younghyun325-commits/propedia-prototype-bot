@@ -194,6 +194,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
   padding: 0;
   border: 0;
   background: none;
@@ -204,6 +206,25 @@
 }
 [data-ui='v2'] .v2l-redev-card__close {
   color: var(--pb-sub);
+}
+/* DS10 S6(D534) 고시·사업 구역 카드: 원문 링크·원문 쪽 펼치기·닫기 한 줄, 펼친 쪽 그림은 카드 폭 */
+[data-ui='v2'] .v2l-gosi-card__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pb-s3);
+}
+[data-ui='v2'] .v2l-gosi-card__page {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  margin-top: var(--pb-s2);
+  border: 1px solid var(--pb-line);
+  border-radius: 8px;
+  object-fit: contain;
+  background: #fff;
+}
+[data-ui='v2'] .v2l-gosi-card__page[hidden] {
+  display: none;
 }
 [data-ui='v2'] .v2l-popfallback {
   position: absolute;

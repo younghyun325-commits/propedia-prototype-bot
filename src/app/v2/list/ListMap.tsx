@@ -26,6 +26,8 @@ import { ageThresholds, type AgeThresholds } from '../../../engine/age';
 import type { BasemapId } from '../../../features/map/map/basemaps';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { redevCardEl, type RedevCardProps } from './redevCard';
+import { GOSI_FILES, gosiCardEl, gosiFeatures, type GosiCardProps } from './gosiCard';
+import { zones } from '../../../config/colors';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -68,6 +70,10 @@ const REDEV_LAYERS = ['redev-fill', 'redev-line', 'redev-pt', 'redev-lbl'] as co
 const REDEV_PICK = ['redev-fill', 'redev-pt', 'redev-lbl'] as const;
 const REDEV_COLOR = '#ea580c';
 const REDEV_LABEL_MINZOOM = 14;
+// DS10 S6(D534) 지도 고시·사업 구역(/pro 지도와 같은 고시 도면 정합 자료 — 규제 고시 보라 점선, 사업 구역 주황 점선), 줌 15 이상 짧은 라벨, 누르면 카드
+const GOSI_LAYERS = ['gosi-fill', 'gosi-line', 'gosi-lbl'] as const;
+const GOSI_PICK = ['gosi-fill', 'gosi-lbl'] as const;
+const GOSI_COLOR = ['match', ['get', 'kind'], 'project', zones.urbanProject.stroke, zones.districtUnit.stroke] as unknown as maplibregl.ExpressionSpecification;
 
 const BLUE = '#0065ff';
 /** 누르면 단지를 고르는 레이어(가격 글씨 · 멀리 점 · 경계 · 동 상자) */
@@ -391,14 +397,35 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             },
             'clusters',
           );
+          // DS10 S6(D534) 고시·사업 구역(개발 계획 레이어와 함께 켜짐) — 줌 15 이상 짧은 라벨
+          m.addSource('gosi', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'gosi-fill', type: 'fill', source: 'gosi', layout: { visibility: 'none' }, paint: { 'fill-color': GOSI_COLOR, 'fill-opacity': 0.08 } }, 'clusters');
+          m.addLayer({ id: 'gosi-line', type: 'line', source: 'gosi', layout: { visibility: 'none' }, paint: { 'line-color': GOSI_COLOR, 'line-width': 2, 'line-dasharray': [2, 1.5] } }, 'clusters');
+          m.addLayer(
+            { id: 'gosi-lbl', type: 'symbol', source: 'gosi', minzoom: NEAR_ZOOM, layout: { visibility: 'none', 'icon-image': ['concat', 'lbl|', ['get', 'lbl']] as unknown as maplibregl.ExpressionSpecification, 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+            'clusters',
+          );
           m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 80, 'circle-color': BLUE, 'circle-opacity': 0.12, 'circle-stroke-color': BLUE, 'circle-stroke-opacity': 0.4, 'circle-stroke-width': 1.5 } }, 'clusters');
           m.on('click', (e) => {
             const hit = m.queryRenderedFeatures(e.point, { layers: [...PICK_LAYERS] })[0];
             const redevOn = !!m.getLayer('redev-fill') && m.getLayoutProperty('redev-fill', 'visibility') === 'visible';
+            // DS10 S6: 고시·사업 구역 라벨은 단지보다 먼저(라벨을 눌렀으면 그 카드)
+            const gosiHit = redevOn ? m.queryRenderedFeatures(e.point, { layers: [...GOSI_PICK] }) : [];
+            const zoneUnder = redevOn && (m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] }).length > 0 || gosiHit.length > 0);
             // DS9 R1(D527): 개발 계획 레이어를 켰으면 단지 경계 채움만 눌린 자리는 구역 카드가 먼저(가격 글씨·점을 누르면 단지)
-            const f = hit && hit.layer.id === 'area-fill' && redevOn && m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] }).length > 0 ? undefined : hit;
+            const f = gosiHit.some((g) => g.layer.id === 'gosi-lbl') || (hit && hit.layer.id === 'area-fill' && zoneUnder) ? undefined : hit;
             if (!f) {
+              // 정비사업 구역(서울시 추진현황)이 고시 구역보다 먼저 — 고시 라벨을 직접 눌렀을 때만 고시 카드가 먼저
+              const g = gosiHit.find((x) => x.layer.id === 'gosi-lbl') ?? (m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] }).length ? undefined : gosiHit[0]);
+              if (g) {
+                redevPopup.current?.remove();
+                redevPopup.current = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: '300px', offset: 8 })
+                  .setLngLat(e.lngLat)
+                  .setDOMContent(gosiCardEl(g.properties as GosiCardProps, () => redevPopup.current?.remove()))
+                  .addTo(m);
+                return;
+              }
               // DS5-4 C 단지가 아니면 개발 계획 구역·점 → 작은 카드(이름 · 단계 · 날짜 · 공식 자료 링크)
               const r = redevOn ? m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] })[0] : undefined;
               if (r) {
@@ -419,7 +446,7 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             const cx = f.properties?.cx;
             if (typeof cx === 'string') cb.current.onSelect(cx);
           });
-          for (const id of [...PICK_LAYERS, ...REDEV_PICK]) {
+          for (const id of [...PICK_LAYERS, ...REDEV_PICK, ...GOSI_PICK]) {
             m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
             m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
           }
@@ -598,10 +625,14 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
-    for (const id of REDEV_LAYERS) m.setLayoutProperty(id, 'visibility', layers.redev ? 'visible' : 'none');
+    for (const id of [...REDEV_LAYERS, ...GOSI_LAYERS]) m.setLayoutProperty(id, 'visibility', layers.redev ? 'visible' : 'none');
     if (!layers.redev) redevPopup.current?.remove();
     if (!layers.redev || redevLoaded.current) return;
     redevLoaded.current = true;
+    // DS10 S6 고시·사업 구역도 켤 때 한 번
+    void Promise.all(GOSI_FILES.map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((files) => {
+      if (mapRef.current) (mapRef.current.getSource('gosi') as GeoJSONSource | undefined)?.setData(gosiFeatures(files) as never);
+    });
     fetch(REDEV_GEOJSON_PATH)
       .then((r) => (r.ok ? r.json() : null))
       .then(

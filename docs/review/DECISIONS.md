@@ -4416,3 +4416,16 @@ SDK의 규격 머리 검사는 우리가 넘기는 요청에 머리가 없어 �
 **금지 항목 검사**: 931곳 자세한 응답 전부(단지 이름 칸 제외)에서 "추천·점수·순위·도보·걸어서·호재·수혜·기대·완공 예정" · 대표자명 · 공공 가격 단위값(H-67, pub_price) · 돈 칸 이름(cash·income·loan·budget·asset) — **걸린 줄 0**(뺀 줄 없음). 같은 시험 파일이 verify에서 본다.
 **호출 쪽**: mcp:smoke·mcp:check-remote·기존 시험은 예전 칸을 볼 때 `detail: true`로 부른다.
 **되돌리는 법**: 보충 커밋 되돌림 + build:mcp.
+
+## D534 고시 원문 `원문 ↗` + 지도 고시·사업 구역 짧은 라벨·카드 (DS10 S6, 2026-12-04)
+
+**링크 규칙**: `원문 ↗`는 https + `.go.kr` 주소(domain/officialUrl `isOfficialUrl`)일 때만 그린다(src/app/v2/list/OfficialLink.tsx — 새 창·noopener·no-referrer, 누름 칸 44px). 공식 주소가 없는 항목은 링크를 아예 그리지 않는다(카페·블로그·포털 주소 0).
+**규제 문서 표**(src/domain/officialDocs.ts `REGULATION_DOCS` — 주소는 저장소 원자료에서만, 새로 찾지 않음): 토지거래허가 = gosi D5(강남구 공고), 조정대상지역 = D7(국가법령정보센터 행정규칙), 투기과열지구 = persona-rules reg_speculation_area 출처. 상세 "살 때 구청 허가" 줄에 원문.
+**땅 쓰임새**: 상자를 펼쳤을 때 한 번만 `원문 ↗` = 토지이음 첫 화면(eum.go.kr — 필지 번호를 붙인 주소는 만들지 않음, P30 규칙).
+**개발 계획**: 이 단지 사업 + 근처 사업 줄마다 공식 주소가 있으면 `원문 ↗`. 근처 사업 주소는 사실 묶음(engine/facts/build.ts redev.near `url`, 공식만)에서 — build:complex-facts 다시(663파일, 약 +35KB). 정비사업 28곳 중 공식 주소 2곳.
+**지도**: 개발 계획 레이어를 켜면 고시·사업 구역(원본 스냅샷 propedia_regulations·propedia_projects)을 옅은 채움 + 점선, 줌 15 이상 짧은 라벨(`shortGosiLabel` — 사업은 짧은 이름, 고시는 "…일대 " 뒤 이름에서 끝 연장·변경을 뺌, 예: "개발행위허가 제한"). 누르면 작은 카드(이름 · 기간 "2026.04.01 ~ 2028.04.01" · 사업은 고시 날짜 · `원문 ↗`).
+**원문 쪽 미리보기**(옛 `/pro` 근거 창을 옮김): 그 고시에 공식 주소가 없고 저장소에 원문 쪽 그림(public/data/pages, P45)이 있으면 카드 안 [원문 쪽 보기]로 그림을 펼친다(그림은 처음 펼칠 때 만들고 받음). D10(대치동 506)은 공식 주소가 없어 이 방식.
+**누르기 순서**: 고시 라벨 > 단지 영역(구역 카드) > 개발 계획 구역 > 고시 구역 채움.
+**깨진 링크 0**: 시험 tests/ds10/official-links(구역마다 공식 주소 또는 그 쪽 그림 파일이 있음, 사실 파일 주소 모두 공식, manifest 그림 파일 모두 있음). 바깥 주소는 verify에서 부르지 않고 2026-12-04 손으로 10곳 확인 — 모두 200(gangnam·law.go.kr 2·eum·cleanup 2·urban 2·news.seoul·sdm).
+**화면 검사**: `REVIEW_ONLY=ds10-s6`(10단계 0·0, 캡처 docs/screens/ds10/S6/) + ds5-4·ds6-detail·ds5-1·ds10-s5 0·0. 360 지도 카드는 상세 시트가 지도를 덮어 캡처에 안 보임(카드 자체는 DOM 검사 통과, 1280 캡처에 보임).
+**되돌리는 법**: S6 커밋 되돌림 + build:complex-facts.
