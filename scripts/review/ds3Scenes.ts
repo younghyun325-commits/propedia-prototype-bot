@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -238,6 +238,14 @@ const futureAt = (z: number, is3d: boolean) =>
   `(async () => { localStorage.setItem('propedia-review-real-future', '1'); ${is3d ? "const v = document.querySelector('[data-testid=\"v2l-view-3d\"]'); if (v && v.getAttribute('aria-checked') !== 'true') v.click();" : ''} const b = document.querySelector('[data-testid="v2l-futureview-future"]'); if (!b) return false; if (b.getAttribute('aria-checked') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 900)); const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: ${z}${is3d ? ', pitch: 60, bearing: -20' : ''} }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const n = m.getLayer('fut-fill') ? m.queryRenderedFeatures(undefined, { layers: ['fut-fill'] }).length : 0; if (n > 0) { document.body.dataset.ds10Fut = String(n); return true; } } return false; })()`;
 /** DS10 S12 레이어 패널을 열고 새 레이어 3개를 켠 뒤 은마 줌 16 → 통학구역·중개사무소·고시 필지 층이 보이면 표시 */
 const S12_LAYERS = `(async () => { const t = document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="false"]') || document.querySelector('[data-testid="v2l-layers-open"]'); if (t) t.click(); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2l-layer-schoolZone"]'); i++) await new Promise((r) => setTimeout(r, 150)); for (const id of ['schoolZone', 'brokers', 'gosiParcel']) { const b = document.querySelector('[data-testid="v2l-layer-' + id + '"][aria-pressed="false"]'); if (b) b.click(); } const m = window.__propediaListMap; if (!m) return false; m.jumpTo({ center: [${DS53_EUNMA[0]}, ${DS53_EUNMA[1]}], zoom: 16 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const on = ['x-schoolzone', 'x-brokers', 'x-parcel'].every((id) => m.getLayer(id) && m.getLayoutProperty(id, 'visibility') === 'visible'); if (on && document.querySelector('[data-testid="v2l-layer-extras"]')) { document.body.dataset.ds12Layers = '1'; return true; } } return false; })()`;
+/** DS12-C C1 요소가 생길 때까지 기다렸다 누름(접힌 줄 안이면 먼저 폄) */
+const waitClickJs = (sel: string) =>
+  `(async () => { for (let i = 0; i < 40 && !document.querySelector(${JSON.stringify(sel)}); i++) await new Promise((r) => setTimeout(r, 150)); const ok = ${clickJs(sel)}; await new Promise((r) => setTimeout(r, 600)); return ok; })()`;
+/** DS12-C C1 목록 "개발 계획" 보기에서 이름에 그 글이 든 정비사업을 찾아(페이지를 넘기며) 누름 → 패널이 뜰 때까지 */
+const planOpenByName = (name: string) =>
+  `(async () => { for (let i = 0; i < 12; i++) { const b = [...document.querySelectorAll('[data-testid="v2l-plan-open"]')].find((x) => x.textContent.includes(${JSON.stringify(name)})); if (b) { b.click(); for (let j = 0; j < 40 && !document.querySelector('[data-testid="v2pp-kind"], [data-testid="v2pp-missing"]'); j++) await new Promise((r) => setTimeout(r, 150)); await new Promise((r) => setTimeout(r, 900)); return true; } const n = document.querySelector('[data-testid="v2l-plan-pager-next"]:not([disabled])'); if (!n) return false; n.click(); await new Promise((r) => setTimeout(r, 200)); } return false; })()`;
+/** DS12-C C1 개발 계획 레이어를 켜고 은마 구역 가운데를 줌 15에서 누른 것처럼 → 개발 계획 패널 */
+const C1_MAP_CLICK = `(async () => { const t = document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="false"]') || document.querySelector('[data-testid="v2l-layers-open"]'); if (t) t.click(); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2l-layer-redev"]'); i++) await new Promise((r) => setTimeout(r, 150)); const b = document.querySelector('[data-testid="v2l-layer-redev"][aria-pressed="false"]'); if (b) b.click(); const c = document.querySelector('[data-testid="v2l-layer-close"]') || document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="true"]'); if (c) c.click(); await new Promise((r) => setTimeout(r, 400)); const m = window.__propediaListMap; if (!m) return false; const ll = { lng: 127.0654, lat: 37.4974 }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); if (!m.getLayer('redev-fill')) continue; /* 구역 안이면서 단지 가격 글씨·점이 없는 자리(사람이 구역 빈 곳을 누른 것처럼) */ const c0 = m.project([ll.lng, ll.lat]); let p = null; for (let dx = -160; dx <= 160 && !p; dx += 20) for (let dy = -160; dy <= 160 && !p; dy += 20) { const q = { x: c0.x + dx, y: c0.y + dy }; if (m.queryRenderedFeatures([q.x, q.y], { layers: ['redev-fill'] }).length && !m.queryRenderedFeatures([[q.x - 6, q.y - 6], [q.x + 6, q.y + 6]], { layers: ['band-sel', 'band-lbl', 'far-dot', 'dong-box', 'gosi-lbl'].filter((l) => m.getLayer(l)) }).length) p = q; } if (!p) continue; const at = m.unproject([p.x, p.y]); m.fire('click', { point: m.project(at), lngLat: at, originalEvent: new MouseEvent('click') }); for (let j = 0; j < 40 && !document.querySelector('[data-testid="v2pp-kind"]'); j++) await new Promise((r) => setTimeout(r, 150)); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); return true; } return false; })()`;
 /** DS10 S12 지하철역 점을 켜고 대치역을 누른 것처럼 → 시설 카드(이름·반경) */
 const S12_FACILITY = `(async () => { const t = document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="false"]') || document.querySelector('[data-testid="v2l-layers-open"]'); if (t) t.click(); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2l-layer-subway"]'); i++) await new Promise((r) => setTimeout(r, 150)); const b = document.querySelector('[data-testid="v2l-layer-subway"][aria-pressed="false"]'); if (b) b.click(); const c = document.querySelector('[data-testid="v2l-layer-close"]') || document.querySelector('[data-testid="v2l-layerbox-toggle"][aria-expanded="true"]'); if (c) c.click(); await new Promise((r) => setTimeout(r, 400)); const m = window.__propediaListMap; if (!m) return false; const ll = { lng: 127.063642, lat: 37.494612 }; const w = m.getContainer().clientWidth; const h = m.getContainer().clientHeight; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); else m.panBy([0, Math.round(h * 0.25)], { duration: 0 }); for (let i = 0; i < 20; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); if (!m.getLayer('x-route') || !m.getSource('pt-subway') || !m.queryRenderedFeatures(m.project([ll.lng, ll.lat]), { layers: ['pt-subway'] }).length) continue; m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1200); }); const card = document.querySelector('[data-testid="v2l-fac-card"]'); if (card) { /* 카드 가운데를 누르면 카드가 맨 위인지(목록 시트·패널에 가리지 않음) — 머리 없는 브라우저 캡처는 지도 층을 늦게 그릴 수 있어 눈 대신 이것으로 */ const r = card.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (top && card.contains(top)) document.body.dataset.ds12FacTop = '1'; return true; } } return false; })()`;
 /** DS10 S6 개발 계획을 켠 뒤 D10(대치동 506 일대 개발행위허가 제한) 구역 가운데를 줌 15에서 누른 것처럼 → 고시 구역 카드 */
@@ -926,6 +934,30 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       },
       { name: 'watch', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2-card-area"]', expect: '[data-testid="v2-card-area"]' },
       { name: 'cart', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL, DS6_SOME], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"] [data-testid="v2c-area"]' },
+    ],
+  },
+  // DS12-C C1(D598) 개발 계획 패널 — 세 입구(목록 개발 계획 보기 · 상세 개발 계획 줄 · 지도 구역)가 같은 패널, 숫자 있는 은마 · 숫자 없는 일원상록수, 좁은 창 시트 절반 → 전체
+  'ds12-c1': {
+    report: 'DS12_C1.md',
+    title: '개발 계획 패널(DS12-C C1)',
+    dir: 'ds12/C1',
+    widths: [360, 390, 1280],
+    touch: '.v2pp button, .v2pp a, .v2l-plan__open',
+    scenes: [
+      { name: 'list-plan-eunma', path: '/list?type=apt&group=plan', preset: 'N2c', ready: '[data-testid="v2l-plan-row"]', actions: planOpenByName('은마'), expect: '[data-testid="v2-plan-panel"][data-plan="oa22856-1007"] [data-testid="v2pp-num-floors"][data-known="1"]' },
+      { name: 'list-plan-none', path: '/list?type=apt&group=plan', preset: 'N2c', ready: '[data-testid="v2l-plan-row"]', actions: planOpenByName('일원상록수'), expect: '[data-testid="v2-plan-panel"] [data-testid="v2pp-no-numbers"]' },
+      { name: 'list-plan-history', path: '/list?type=apt&group=plan', preset: 'N2c', ready: '[data-testid="v2l-plan-row"]', actions: [planOpenByName('은마'), waitClickJs('[data-testid="v2pp-hist-more"]'), `(() => { const s = document.querySelector('[data-testid="v2pp-history"]'); if (s) s.scrollIntoView({ block: 'start' }); return true; })()`].join('\n;;\n'), expect: '[data-testid="v2pp-hist-more"][aria-expanded="true"]' },
+      { name: 'detail-open', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2-detail"], [data-testid="v2d"]', actions: waitClickJs('[data-testid="v2d-redev-open"]'), expect: '[data-testid="v2-plan-panel"][data-plan="oa22856-1007"] [data-testid="v2pp-kind"]' },
+      { name: 'map-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: C1_MAP_CLICK, expect: '[data-testid="v2-plan-panel"][data-plan="oa22856-1007"] [data-testid="v2pp-kind"]' },
+      {
+        name: 'sheet-full',
+        path: '/list?type=apt&group=plan',
+        preset: 'N2c',
+        ready: '[data-testid="v2l-plan-row"]',
+        actions: [planOpenByName('은마'), waitClickJs('[data-testid="v2pp-handle"]')].join('\n;;\n'),
+        // 데스크톱은 손잡이가 없어 옆 칸 그대로
+        expect: '[data-testid="v2-plan-panel"][data-full="1"], [data-testid="v2-plan-panel"].v2pp--desk',
+      },
     ],
   },
   // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)

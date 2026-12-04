@@ -134,6 +134,7 @@
     "build:points-filled": "tsx scripts/build-points-filled.ts",
     "fetch:redev": "tsx scripts/fetch-redev.ts",
     "build:redev": "tsx scripts/build-redev.ts",
+    "list:dev-plan-fields": "tsx scripts/review/devPlanFields.ts",
     "build:footprints": "tsx scripts/build-footprints.ts",
     "fetch:parcels": "tsx scripts/fetch-parcels.ts",
     "build:parcels": "tsx scripts/build-parcels.ts",

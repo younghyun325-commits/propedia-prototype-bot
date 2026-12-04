@@ -35,7 +35,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promis
 
 /** REVIEW_ONLY 값 → 모드. 빈 값·없음 = 전체 실행 */
 /** p42map: 배경 지도가 있는 서버(REVIEW_ORIGIN, 예: 내가 띄운 npm run dev)에서 은마 겹쳐 보기 한 장만 — 전체 실행('all')에는 들어가지 않는다 */
-export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b', 'a01', 'a05', 'a07', 'a13', 'ds1-ui', 'ds3-home', 'ds3-login', 'ds3-start', 'ds3-import', 'ds3-profile', 'ds4-list', 'ds6-detail', 'ds7-request', 'ds5-1', 'ds5-2', 'ds5-3', 'ds5-4', 'ds5-5', 'ds10-s1', 'ds10-s2', 'ds10-s5', 'ds10-s6', 'ds10-s6fix', 'ds10-s7', 'ds10-s8', 'ds10-s9', 'ds10-s10', 'ds10-s11', 'ds10-s12', 'ds10-s13', 'ds12-a', 'ds12-b', 'ds12-c0', 'quick'] as const;
+export const REVIEW_MODES = ['p28', 'tabs', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p37', 'p38', 'p39', 'p40', 'p41', 'p41b', 'p42', 'p42d', 'p42map', 'p43', 'p44', 'p45', 'p46', 'p47', 'p48', 'p49', 'p50', 'p51', 'p51r', 'p52', 'p53', 'p54', 'p55', 'p56', 'p57', 'p58', 'p59', 'p59f', 'p60', 'p61', 'p62', 'p612', 'p631', 'p632', 'p632b', 'a01', 'a05', 'a07', 'a13', 'ds1-ui', 'ds3-home', 'ds3-login', 'ds3-start', 'ds3-import', 'ds3-profile', 'ds4-list', 'ds6-detail', 'ds7-request', 'ds5-1', 'ds5-2', 'ds5-3', 'ds5-4', 'ds5-5', 'ds10-s1', 'ds10-s2', 'ds10-s5', 'ds10-s6', 'ds10-s6fix', 'ds10-s7', 'ds10-s8', 'ds10-s9', 'ds10-s10', 'ds10-s11', 'ds10-s12', 'ds10-s13', 'ds12-a', 'ds12-b', 'ds12-c0', 'ds12-c1', 'quick'] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number] | 'all';
 export function reviewMode(env: string | undefined): ReviewMode {
   if (!env) return 'all';
@@ -174,6 +174,7 @@ export const REPORT_OWNERS: Readonly<Record<string, readonly ReviewMode[]>> = {
   'DS12_A.md': ['ds12-a'],
   'DS12_B.md': ['ds12-b'],
   'DS12_C0.md': ['ds12-c0'],
+  'DS12_C1.md': ['ds12-c1'],
 };
 
 // ── P56 1-5 운영 화면 캡처(capture:prod) ─────────────────────────

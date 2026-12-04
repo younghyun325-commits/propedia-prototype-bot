@@ -20,11 +20,13 @@ export interface RedevView {
     bar: number | null;
     explain: readonly [string, string] | null;
     url: string | null;
-    /** DS10 S8(D536) 사업 이름(미래 모습 자료 찾기 — 화면에는 headline만) */
+    /** DS10 S8(D536) 사업 이름(미래 모습 자료 찾기 · DS12-C C1 패널 열기 단추 글) */
     name: string;
+    /** DS12-C C1(D598) 사업 id(개발 계획 패널) */
+    id: string;
   } | null;
   /** 근처 줄(이름은 data-role="name"으로 따로) */
-  near: (InfoLine & { name: string; url: string | null })[];
+  near: (InfoLine & { name: string; url: string | null; id: string })[];
   /** 근처 줄이 없을 때 한 줄(1km 안에 없음 · 위치를 몰라 확인 불가) */
   empty: string | null;
   source: string;
@@ -53,9 +55,10 @@ export function redevView(facts: Facts | null): RedevView | null {
             explain: s.stage_code ? (Z.redevStageExplain[s.stage_code] ?? null) : null,
             url: isOfficialUrl(s.url) ? s.url : null,
             name: s.name,
+            id: s.id,
           }
         : null,
-    near: (near ?? []).map((n, i) => ({ key: `near-${i}`, label: null, name: n.name, value: Z.redev.near(n.kind, n.stage, n.m), url: isOfficialUrl(n.url) ? n.url! : null })),
+    near: (near ?? []).map((n, i) => ({ key: `near-${i}`, label: null, name: n.name, value: Z.redev.near(n.kind, n.stage, n.m), url: isOfficialUrl(n.url) ? n.url! : null, id: n.id })),
     empty: near === null ? Z.redev.noPoint : near.length === 0 ? (s && typeof s.name === 'string' ? Z.redev.noneOther : Z.redev.none) : null,
     source: when ? `${sourceLabels.redev.name} · ${when}` : sourceLabels.redev.name,
     barSteps: REDEV_BAR.length,

@@ -76,6 +76,7 @@ import {
   moneyForLoanSwitch,
 } from './listV2Model';
 import { useMapPrefs } from './mapPrefs';
+import { closePlan, usePlanId } from './planOpen';
 import PriceCard from './PriceCard';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
 import './listV2.css';
@@ -95,6 +96,8 @@ const LayerList = (p: ComponentProps<typeof LayerListLazy>) => (
 );
 /** DS10 S12(D567) 사업·고시 보기 */
 const PlanList = lazy(() => import('./PlanList'));
+/** DS12-C C1(D598) 개발 계획 패널(열 때만 받음 — 세 입구가 openPlan 하나로) */
+const PlanPanel = lazy(() => import('./PlanPanel'));
 const PANEL_W_KEY = 'propedia-v2-panel-w';
 const PANEL_W = { min: 360, base: 440, max: 640, step: 16 } as const;
 export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ListDetail'), import('./CartSheetV2')]);
@@ -795,6 +798,9 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const [zoneCard, setZoneCard] = useState(false);
   /** DS5-1 D 지도 이동 요청(동 범위·검색 단지) — seq가 바뀔 때마다 한 번 */
   const [flyTo, setFlyTo] = useState<FlyTo | null>(null);
+  const planId = usePlanId();
+  // 화면을 떠나면 패널은 닫힌 채로(다시 들어오면 목록부터)
+  useEffect(() => () => closePlan(), []);
   const { isChecked, toggle, toggleIds, notice, setNotice } = useCartToggle();
   const cart = useAnalysisStore((s) => s.checkCart);
   const favorites = useAnalysisStore((s) => s.favorites);
@@ -1002,7 +1008,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             today={today}
             bounds={bounds}
             padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
-            focusPadding={desktop ? { top: 120, bottom: 420, left: collapsed ? 40 : panelW + 260, right: 60 } : { top: 150, bottom: 440, left: 20, right: 20 }}
+            // DS12-C C1(D598) 개발 계획 패널이 열려 있으면 그 칸(오른쪽 400px)을 비켜 가운데로
+            focusPadding={desktop ? (planId ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 460 } : { top: 120, bottom: 420, left: collapsed ? 40 : panelW + 260, right: 60 }) : planId ? { top: 110, bottom: Math.round(window.innerHeight * 0.5) + 20, left: 20, right: 20 } : { top: 150, bottom: 440, left: 20, right: 20 }}
             zoomButtons={desktop}
             selected={selected && selRow?.center ? { cx: selected.cx_id, lng: selRow.center.lng, lat: selRow.center.lat, label: `${selected.name} · ${pinPriceOf(selRow, selected.fitAreas) ?? L.pinNoPrice}` } : null}
             layers={layers}
@@ -1080,6 +1087,19 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     </Suspense>
   ) : null;
   const toastNode = (toast || notice) && (notice ? <div className="v2l-toast" role="status">{notice}</div> : <UndoToast onUndo={() => (revertIntakeTo(0), setToast(false))} />);
+  const planNode = planId ? (
+    <Suspense fallback={null}>
+      <PlanPanel
+        id={planId}
+        desktop={desktop}
+        onClose={closePlan}
+        onFocus={(c) => {
+          if (!layers.redev) toggleLayer('redev');
+          setFlyTo((f) => ({ center: c, seq: (f?.seq ?? 0) + 1 }));
+        }}
+      />
+    </Suspense>
+  ) : null;
 
   if (desktop)
     return (
@@ -1163,6 +1183,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         {selectedCard && !detailOpen && (noMap || !canMap() || !selRow?.center) && <div className="v2l-popfallback">{selectedCard}</div>}
         {cartPill}
         {cartSheet}
+        {planNode}
         {toastNode}
       </div>
     );
@@ -1225,6 +1246,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         </div>
       )}
       {cartSheet}
+      {planNode}
       {toastNode}
     </div>
   );

@@ -294,6 +294,20 @@
   flex: 1 1 100%;
   font-weight: var(--pb-fw-bold);
 }
+/* DS12-C C1(D598) 정비사업 이름 = 개발 계획 패널 열기(누름 칸 44px) */
+[data-ui='v2'] .v2l-plan__open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pb-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 [data-ui='v2'] .v2l-plan__kind {
   font-size: 12px;
   color: var(--pb-sub);

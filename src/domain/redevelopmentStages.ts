@@ -7,6 +7,8 @@
 
 /** 지도 '개발 계획' 레이어 파일(build:redev — 켤 때만 받음) */
 export const REDEV_GEOJSON_PATH = '/data/gangnam/redev/projects.geojson';
+/** DS12-C C1(D598) 개발 계획 패널 자료(build:redev — 패널을 열 때만 받음) */
+export const REDEV_PLANS_PATH = '/data/gangnam/redev/plans.json';
 
 /** 8칸 막대 이름(순서 1~8) */
 export const REDEV_BAR = ['구역 지정', '추진위 승인', '조합 설립', '사업 허가', '분양 계획 확정', '이주·철거', '공사 시작', '완공'] as const;

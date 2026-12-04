@@ -179,6 +179,20 @@
   font-weight: var(--pb-fw-bold);
   cursor: pointer;
 }
+/* DS12-C C1(D598) 사업 이름 = 개발 계획 패널 열기(근처 줄 이름도 같은 단추) */
+[data-ui='v2'] .v2d-redev__open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 [data-ui='v2'] .v2d-price__meta,
 [data-ui='v2'] .v2d-price__est {
   margin: var(--pb-s1) 0 0;

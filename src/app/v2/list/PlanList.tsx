@@ -8,6 +8,7 @@ import { plainZoning as Z } from '../../../copy/plainZoning';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { GOSI_FILES, gosiFeatures } from './gosiCard';
 import OfficialLink from './OfficialLink';
+import { openPlan } from './planOpen';
 import Pager from './Pager';
 import { PAGE_SIZE, pageCount } from './pageRules';
 
@@ -18,6 +19,8 @@ export interface PlanRow {
   line: string;
   url: string | null;
   center: [number, number] | null;
+  /** 정비사업(개발 계획 패널을 여는 줄) */
+  project: boolean;
 }
 
 /** 순수: 도형 → 상자 가운데 */
@@ -39,12 +42,12 @@ export function planRows(redev: { features?: { geometry: unknown; properties: Re
   const ko = (a: PlanRow, b: PlanRow) => a.name.localeCompare(b.name, 'ko');
   const r: PlanRow[] = (redev?.features ?? []).map((f) => {
     const p = f.properties;
-    return { key: String(p.id ?? p.name), name: String(p.name ?? ''), kind: String(p.kind ?? ''), line: [p.stage, p.date].filter(Boolean).join(' · ') || L.plan.noStage, url: typeof p.url === 'string' ? p.url : null, center: centerOf(f.geometry) };
+    return { key: String(p.id ?? p.name), name: String(p.name ?? ''), kind: String(p.kind ?? ''), line: [p.stage, p.date].filter(Boolean).join(' · ') || L.plan.noStage, url: typeof p.url === 'string' ? p.url : null, center: centerOf(f.geometry), project: typeof p.id === 'string' };
   });
   const g: PlanRow[] = gosi.features.map((f, i) => {
     const p = f.properties as { kind: string; name: string; from: string | null; to: string | null };
     // 사업 구역은 알린 날, 알림 구역은 기간(쉬운 말 규칙 — '고시' 글자 없이)
-    return { key: `g${i}`, name: p.name, kind: p.kind === 'project' ? L.plan.project : L.plan.notice, line: p.kind === 'project' ? (p.from ? p.from.slice(0, 10).replaceAll('-', '.') : L.plan.noStage) : Z.gosi.period(p.from, p.to), url: null, center: centerOf(f.geometry) };
+    return { key: `g${i}`, name: p.name, kind: p.kind === 'project' ? L.plan.project : L.plan.notice, line: p.kind === 'project' ? (p.from ? p.from.slice(0, 10).replaceAll('-', '.') : L.plan.noStage) : Z.gosi.period(p.from, p.to), url: null, center: centerOf(f.geometry), project: false };
   });
   return [...r.sort(ko), ...g.sort(ko)];
 }
@@ -75,9 +78,16 @@ export default function PlanList({ onFocus }: { onFocus: (center: [number, numbe
     <ul className="v2l-plan" data-testid="v2l-plan">
       {rows.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE).map((r) => (
         <li key={r.key} className="v2l-plan__row" data-copy="fact-line" data-testid="v2l-plan-row">
-          <span className="v2l-plan__name" data-role="name">
-            {r.name}
-          </span>
+          {/* DS12-C C1(D598) 정비사업 줄은 이름을 누르면 개발 계획 패널(고시 구역 줄은 그대로) */}
+          {r.project ? (
+            <button type="button" className="v2l-plan__name v2l-plan__open" data-role="name" data-copy-role="text-link" onClick={() => openPlan(r.key)} data-testid="v2l-plan-open">
+              {r.name}
+            </button>
+          ) : (
+            <span className="v2l-plan__name" data-role="name">
+              {r.name}
+            </span>
+          )}
           {r.kind && <span className="v2l-plan__kind">{r.kind}</span>}
           <span className="v2l-plan__line" data-copy="meta">
             {r.line}

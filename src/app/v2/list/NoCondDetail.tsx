@@ -4,7 +4,8 @@
  * 조건이 있어야 하는 자리(n/m·예산 줄)는 안내 한 줄 + [조건 넣기](ListDetail `noCond`). 지도·목록 없이 상세만 — `/list` 묶음을 늘리지 않게 따로 받는다.
  * 닫으면 `/list`(조건 넣기 빈 화면). 담기·찜은 리스트와 같은 store 함수(이 기기에만).
  */
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { closePlan, usePlanId } from './planOpen';
 import { useNavigate } from 'react-router-dom';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import { CHECK_CART_MAX, addToCart, removeFromCart } from '../../../domain/checkCart';
@@ -15,6 +16,7 @@ import { useIsDesktop } from '../useIsDesktop';
 import { targetIds, type DetailTarget } from './detailModel';
 
 const ListDetail = lazy(() => import('./ListDetail'));
+const PlanPanel = lazy(() => import('./PlanPanel'));
 
 export default function NoCondDetail({ target, today, fields }: { target: DetailTarget; today: string; fields: IntakeFields }) {
   const nav = useNavigate();
@@ -23,6 +25,8 @@ export default function NoCondDetail({ target, today, fields }: { target: Detail
   const cart = useAnalysisStore((s) => s.checkCart);
   const favorites = useAnalysisStore((s) => s.favorites);
   const [notice, setNotice] = useState<string | null>(null);
+  const planId = usePlanId();
+  useEffect(() => () => closePlan(), []);
   const checked = cart.some((c) => c.cx_id === ids.cx_id);
   const onCart = () => {
     const st = useAnalysisStore.getState();
@@ -52,6 +56,12 @@ export default function NoCondDetail({ target, today, fields }: { target: Detail
           noCond
         />
       </Suspense>
+      {/* DS12-C C1(D598) 지도가 없는 화면이라 개발 계획 패널은 늘 아래 시트 */}
+      {planId && (
+        <Suspense fallback={null}>
+          <PlanPanel id={planId} desktop={false} onClose={closePlan} onFocus={() => undefined} />
+        </Suspense>
+      )}
       {notice && (
         <p className="v2l-toast" role="status" data-testid="v2l-nocond-notice">
           {notice}

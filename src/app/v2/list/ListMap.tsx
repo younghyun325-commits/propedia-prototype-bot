@@ -28,6 +28,7 @@ import { ageThresholds, type AgeThresholds } from '../../../engine/age';
 import type { BasemapId } from '../../../features/map/map/basemaps';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { redevCardEl, type RedevCardProps } from './redevCard';
+import { openPlan } from './planOpen';
 import { GOSI_FILES, gosiCardEl, gosiFeatures, type GosiCardProps } from './gosiCard';
 import { zones } from '../../../config/colors';
 import { plainList as L } from '../../../copy/plainList';
@@ -489,10 +490,13 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
                 openZoneCard(m, gosiCardEl(g.properties as GosiCardProps, () => redevPopup.current?.remove()), e.lngLat, '300px');
                 return;
               }
-              // DS5-4 C 단지가 아니면 개발 계획 구역·점 → 작은 카드(이름 · 단계 · 날짜 · 공식 자료 링크)
+              // DS12-C C1(D598) 단지가 아니면 개발 계획 구역·점 → 개발 계획 패널(상세·목록과 같은 패널). id가 없는 옛 파일이면 작은 카드
               const r = redevOn ? m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] })[0] : undefined;
               if (r) {
-                openZoneCard(m, redevCardEl(r.properties as RedevCardProps, () => redevPopup.current?.remove()), e.lngLat, '280px');
+                const pid = (r.properties as { id?: unknown } | null)?.id;
+                redevPopup.current?.remove();
+                if (typeof pid === 'string') openPlan(pid);
+                else openZoneCard(m, redevCardEl(r.properties as RedevCardProps, () => redevPopup.current?.remove()), e.lngLat, '280px');
                 return;
               }
               return cb.current.onClear();

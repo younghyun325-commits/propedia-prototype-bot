@@ -14,11 +14,15 @@ import { stageByCode } from '../src/domain/redevelopmentStages';
 import { RedevFileSchema, isOfficialUrl, type RedevFile } from '../src/data/redev';
 import { readPointsWithFilled } from './lib/pointsWithFilled';
 import { linkProjects, projectsOf, readXlsx, sheetAsOf, REDEV_RULE, type ZoneIn } from './redev/compute';
+import { plansOf, type FutureIn } from './redev/plans';
+import { RedevPlansFileSchema } from '../src/data/redevPlans';
+import { futureSourcesFor, type FutureFiles } from '../src/app/v2/list/futureSources';
 import { REDEV_DATASET, REDEV_RAW_DIR } from './fetch-redev';
 
 const ROOT = process.cwd();
 export const REDEV_DERIVED = (root: string) => path.join(root, 'data-src', 'derived', 'redev-projects.json');
 export const REDEV_GEOJSON = (root: string) => path.join(root, 'public', 'data', 'gangnam', 'redev', 'projects.geojson');
+export const REDEV_PLANS = (root: string) => path.join(root, 'public', 'data', 'gangnam', 'redev', 'plans.json');
 const readJson = <T>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T;
 
 /** 지도 파일(구역 경계가 있으면 다각형, 없으면 대표 점) — 화면 카드에 쓸 칸만 */
@@ -52,7 +56,7 @@ function main(): void {
   const { sheet, rows } = readXlsx(fs.readFileSync(xlsx));
   const cen = readJson<{ centroids: Record<string, { lon: number; lat: number }> }>(path.join(ROOT, 'data-src', 'derived', 'pnu-centroids.json')).centroids;
   const renderings = (parseYaml(fs.readFileSync(path.join(ROOT, 'data-src', 'manual', 'renderings.yaml'), 'utf8')) ?? []) as { project: string; url: string; confirmed?: boolean }[];
-  const future = readJson<{ projects: { id: string; zone?: unknown }[] }>(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json')).projects;
+  const future = readJson<{ projects: (FutureIn & { zone?: unknown })[] }>(path.join(ROOT, 'public', 'data', 'gangnam', 'future-projects.json')).projects;
   const zones: ZoneIn[] = future
     .filter((p) => Array.isArray(p.zone))
     .map((p) => {
@@ -109,6 +113,14 @@ function main(): void {
   fs.mkdirSync(path.dirname(REDEV_GEOJSON(ROOT)), { recursive: true });
   const geo = JSON.stringify(redevGeoJson(file, new Map(zones.map((z) => [z.id, z])))) + '\n';
   if (!fs.existsSync(REDEV_GEOJSON(ROOT)) || fs.readFileSync(REDEV_GEOJSON(ROOT), 'utf8') !== geo) fs.writeFileSync(REDEV_GEOJSON(ROOT), geo);
+  // DS12-C C1(D598) 개발 계획 패널 자료(열 때만 받음)
+  const massingFile = path.join(ROOT, 'public', 'data', 'massing', 'index.json');
+  const mediaFiles = { projects: future as unknown as FutureFiles['projects'], massing: fs.existsSync(massingFile) ? (readJson<{ projects?: FutureFiles['massing'] }>(massingFile).projects ?? []) : [] };
+  const plans = RedevPlansFileSchema.parse(
+    plansOf({ rows, projects: file.projects, future, asOf: file.source.as_of, dataset: { title: '서울시 정비사업 추진현황', page_url: REDEV_DATASET.page_url }, media: (p) => futureSourcesFor(p, mediaFiles) }),
+  );
+  const plansBody = JSON.stringify(plans) + '\n';
+  if (!fs.existsSync(REDEV_PLANS(ROOT)) || fs.readFileSync(REDEV_PLANS(ROOT), 'utf8') !== plansBody) fs.writeFileSync(REDEV_PLANS(ROOT), plansBody);
   console.log(`build:redev: 사업 ${file.counts.projects} · 단계 확인 불가 ${file.counts.stage_unknown} · 대표점 ${file.counts.with_point} · 이 단지의 사업 ${file.counts.self_linked}곳 · 근처 사업 있는 단지 ${file.counts.near_linked}곳 · 겹침 ${file.ambiguous.length}`);
   for (const p of file.projects) console.log(`  ${p.id} ${p.name} · ${p.stage_source}(${p.stage_date ?? '날짜 없음'}) · 점 ${p.point_basis ?? '없음'}${p.zone_id ? ` · 구역 ${p.zone_id}` : ''}`);
   for (const [cx, pid] of Object.entries(file.self)) console.log(`  이 단지의 사업 ${cx} → ${pid}`);

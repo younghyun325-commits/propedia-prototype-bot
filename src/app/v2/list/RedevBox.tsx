@@ -10,6 +10,7 @@ import OfficialLink from './OfficialLink';
 import type { RedevView } from './redevView';
 import { futureSourcesFor, notSeen, planNumbersFor, useFutureFiles } from './futureSources';
 import { setMapPrefs } from './mapPrefs';
+import { openPlan } from './planOpen';
 
 export default function RedevBox({ view, desktop }: { view: RedevView; desktop: boolean }) {
   const [explain, setExplain] = useState(false);
@@ -32,6 +33,12 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
           <ul className="v2d-facts">
             <li className="v2d-fact v2d-fact--mine" data-copy="fact-line" data-key="redev-self">
               <strong className="v2d-fact__value">{s.headline}</strong>
+            </li>
+            {/* DS12-C C1(D598) 사업 이름 = 개발 계획 패널 열기(목록·지도와 같은 패널) */}
+            <li className="v2d-fact" data-copy="fact-line" data-key="redev-open">
+              <button type="button" className="v2d-linkbtn v2d-redev__open" data-role="name" data-copy-role="text-link" onClick={() => openPlan(s.id)} data-testid="v2d-redev-open">
+                {s.name} ›
+              </button>
             </li>
             <li className="v2d-fact" data-copy="fact-line" data-key="redev-stage" data-none={s.stage ? undefined : '1'}>
               <span className="v2d-fact__label">{Z.redev.stage}</span>
@@ -101,9 +108,9 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
               const src = futureSourcesFor(l, files);
               return (
                 <li key={l.key} className="v2d-fact" data-copy="fact-line" data-key={l.key}>
-                  <span className="v2d-fact__label" data-role="name">
+                  <button type="button" className="v2d-fact__label v2d-redev__open" data-role="name" data-copy-role="text-link" onClick={() => openPlan(l.id)} data-testid="v2d-redev-near-open">
                     {l.name}
-                  </span>
+                  </button>
                   <strong className="v2d-fact__value">{l.value}</strong>
                   <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
                   <OfficialLink url={notSeen(src.rendering, [l.url])} text={Z.redev.rendering} testId="v2d-redev-near-rendering" label={l.name} />
