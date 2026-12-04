@@ -68,7 +68,7 @@ export type MapState = {
   force3d: boolean
   /** P35 A-2 지도에 실제로 들어간 동별 건물 파일(준비 표시 data-buildings-loaded) */
   buildingsLoaded: string[]
-  /** P37 C 보기 시점(지금 | 계획대로 지어지면). URL fv=plan → 화면 설정 순서. 미래 사업이 0건이면 늘 '지금' */
+  /** P37 C 보기 시점(지금 | 미래 모습). URL fv=plan → 화면 설정 순서. 미래 사업이 0건이면 늘 '지금' */
   futureView: FutureView
   /** P37 B-1 미래 사업 목록(지도 첫 idle 뒤 한 번). ready = 그릴 사업 1건 이상, none = 0건(파일은 자료 대기 줄에 씀) */
   future: FutureAvailability

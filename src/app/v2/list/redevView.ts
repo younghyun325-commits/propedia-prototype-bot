@@ -20,6 +20,8 @@ export interface RedevView {
     bar: number | null;
     explain: readonly [string, string] | null;
     url: string | null;
+    /** DS10 S8(D536) 사업 이름(미래 모습 자료 찾기 — 화면에는 headline만) */
+    name: string;
   } | null;
   /** 근처 줄(이름은 data-role="name"으로 따로) */
   near: (InfoLine & { name: string; url: string | null })[];
@@ -50,6 +52,7 @@ export function redevView(facts: Facts | null): RedevView | null {
             bar: s.stage && typeof s.bar === 'number' ? s.bar : null,
             explain: s.stage_code ? (Z.redevStageExplain[s.stage_code] ?? null) : null,
             url: isOfficialUrl(s.url) ? s.url : null,
+            name: s.name,
           }
         : null,
     near: (near ?? []).map((n, i) => ({ key: `near-${i}`, label: null, name: n.name, value: Z.redev.near(n.kind, n.stage, n.m), url: isOfficialUrl(n.url) ? n.url! : null })),

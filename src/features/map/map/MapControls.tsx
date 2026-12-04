@@ -152,7 +152,7 @@ function ViewToggleDisabled({ reason }: { reason: 'disabled-no-webgl' }) {
 }
 
 /**
- * P37 C-1 보기 시점 [지금 | 계획대로 지어지면] 두 칸 버튼([2D | 3D] 옆). aria-pressed, ←/→·Home·End로 바꾼다.
+ * P37 C-1 보기 시점 [지금 | 미래 모습(DS10 S8 — 옛 이름 계획대로 지어지면)] 두 칸 버튼([2D | 3D] 옆). aria-pressed, ←/→·Home·End로 바꾼다.
  * 그릴 미래 사업이 0건이면 숨긴다(새 결정 1 — 쓸 수 없는 버튼은 보이지 않음). 3D 자료가 없어도 2D 계획 보기(점선·라벨)는 된다.
  */
 export function FutureViewToggle() {
@@ -333,7 +333,7 @@ export function MapControls({
       }}
       data-testid="map-controls"
     >
-      {/* P37: [지금 | 계획대로 지어지면] + [2D | 3D] 한 줄, 자리가 모자라면 두 줄(둘 다 없으면 빈 줄을 그리지 않음) */}
+      {/* P37: [지금 | 미래 모습] + [2D | 3D] 한 줄, 자리가 모자라면 두 줄(둘 다 없으면 빈 줄을 그리지 않음) */}
       <div className="flex flex-wrap items-center justify-end gap-1 empty:hidden" data-testid="view-row">
         <FutureViewToggle />
         <ViewToggle onNorthUp={onNorthUp} />

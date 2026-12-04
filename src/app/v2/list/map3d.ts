@@ -30,15 +30,27 @@ const HEIGHT = ['coalesce', ['get', 'h'], 0];
 const NOT_STALE = ['!=', ['get', 'stale'], true];
 const HAS_H = ['!=', ['get', 'height_basis'], 'none'];
 
-/** 순수: 그릴 층(아래부터 평면 → 단지 밖 → 단지 → 고른 단지) */
-export function bld3Layers(sel: string | null): LayerSpecification[] {
+/** 순수: 층마다 필터(고른 단지 · DS10 S8 미래 모습에서 숨길 지금 건물 id) */
+export function bld3Filters(sel: string | null, hidden: readonly string[] = []): Record<(typeof BLD3_LAYERS)[number], unknown[]> {
   const cxSel = ['==', ['get', 'complex_id'], sel ?? '__none__'];
   const isCx = ['has', 'c'];
+  const shown = hidden.length > 0 ? [['!', ['in', ['get', 'id'], ['literal', [...hidden]]]]] : [];
+  return {
+    [BLD3.flat]: ['all', NOT_STALE, ...shown, ['==', ['get', 'height_basis'], 'none']],
+    [BLD3.ctx]: ['all', NOT_STALE, ...shown, HAS_H, ['!', isCx]],
+    [BLD3.cx]: ['all', NOT_STALE, ...shown, HAS_H, isCx, ['!', cxSel]],
+    [BLD3.sel]: ['all', NOT_STALE, ...shown, HAS_H, isCx, cxSel],
+  } as Record<(typeof BLD3_LAYERS)[number], unknown[]>;
+}
+
+/** 순수: 그릴 층(아래부터 평면 → 단지 밖 → 단지 → 고른 단지) */
+export function bld3Layers(sel: string | null, hidden: readonly string[] = []): LayerSpecification[] {
+  const f = bld3Filters(sel, hidden);
   return [
-    { id: BLD3.flat, type: 'fill', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: ['all', NOT_STALE, ['==', ['get', 'height_basis'], 'none']], paint: { 'fill-color': ['coalesce', ['get', 'c'], CTX_HEX], 'fill-opacity': 0.55 } },
-    { id: BLD3.ctx, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: ['all', NOT_STALE, HAS_H, ['!', isCx]], paint: { 'fill-extrusion-color': CTX_HEX, 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.ctx } },
-    { id: BLD3.cx, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: ['all', NOT_STALE, HAS_H, isCx, ['!', cxSel]], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.cx } },
-    { id: BLD3.sel, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: ['all', NOT_STALE, HAS_H, isCx, cxSel], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.sel } },
+    { id: BLD3.flat, type: 'fill', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: f[BLD3.flat], paint: { 'fill-color': ['coalesce', ['get', 'c'], CTX_HEX], 'fill-opacity': 0.55 } },
+    { id: BLD3.ctx, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: f[BLD3.ctx], paint: { 'fill-extrusion-color': CTX_HEX, 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.ctx } },
+    { id: BLD3.cx, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: f[BLD3.cx], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.cx } },
+    { id: BLD3.sel, type: 'fill-extrusion', source: BLD3.source, minzoom: BLD3_MIN_ZOOM, filter: f[BLD3.sel], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': HEIGHT, 'fill-extrusion-opacity': OPACITY.sel } },
   ] as unknown as LayerSpecification[];
 }
 
@@ -74,6 +86,8 @@ function dongBoxes(): Promise<{ code: string; box: LonLatBox }[]> {
 export interface Bld3Control {
   /** 단지 색·고른 단지가 바뀌면 */
   update(colorById: ReadonlyMap<string, string>, sel: string | null): void;
+  /** DS10 S8 미래 모습: 그리지 않을 지금 건물 id(빈 목록이면 모두 그림) */
+  setHidden(ids: readonly string[]): void;
   /** 끄기(층·소스를 지도에서 뺌 — 받은 파일은 메모리에 남김) */
   remove(): void;
 }
@@ -82,15 +96,20 @@ export interface Bld3Control {
  * 3D 건물을 지도에 넣는다. `before` 층 아래로(가격 글씨·점보다 아래).
  * 받은 건물을 처음 그릴 때부터 지도가 멈출 때까지 걸린 시간을 onFirstPaint로 알린다(받는 시간은 빼고 그리는 시간만) — 느린 기기 판단은 부르는 쪽.
  */
-export function start3d(map: MlMap, opts: { colorById: ReadonlyMap<string, string>; sel: string | null; before?: string; onFirstPaint?: (ms: number) => void }): Bld3Control {
+export function start3d(map: MlMap, opts: { colorById: ReadonlyMap<string, string>; sel: string | null; hidden?: readonly string[]; before?: string; onFirstPaint?: (ms: number) => void }): Bld3Control {
   let colorById = opts.colorById;
   let sel = opts.sel;
+  let hidden = opts.hidden ?? [];
+  const applyFilters = () => {
+    const f = bld3Filters(sel, hidden);
+    for (const id of BLD3_LAYERS) if (map.getLayer(id)) map.setFilter(id, f[id] as never);
+  };
   let alive = true;
   let measured = false;
   const byDong = new Map<string, BuildingFC>();
   map.addSource(BLD3.source, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const before = opts.before && map.getLayer(opts.before) ? opts.before : undefined;
-  for (const l of bld3Layers(sel)) map.addLayer(l, before);
+  for (const l of bld3Layers(sel, hidden)) map.addLayer(l, before);
   const paint = () => {
     if (!alive) return;
     if (!measured && byDong.size > 0 && map.getZoom() >= BLD3_MIN_ZOOM) {
@@ -123,11 +142,13 @@ export function start3d(map: MlMap, opts: { colorById: ReadonlyMap<string, strin
       colorById = next;
       if (nextSel !== sel) {
         sel = nextSel;
-        const cxSel = ['==', ['get', 'complex_id'], sel ?? '__none__'];
-        if (map.getLayer(BLD3.cx)) map.setFilter(BLD3.cx, ['all', NOT_STALE, HAS_H, ['has', 'c'], ['!', cxSel]] as never);
-        if (map.getLayer(BLD3.sel)) map.setFilter(BLD3.sel, ['all', NOT_STALE, HAS_H, ['has', 'c'], cxSel] as never);
+        applyFilters();
       }
       paint();
+    },
+    setHidden(ids) {
+      hidden = ids;
+      applyFilters();
     },
     remove() {
       alive = false;

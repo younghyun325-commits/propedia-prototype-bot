@@ -36,7 +36,7 @@ export type MapColorMode = (typeof MAP_COLOR_MODES)[number];
 export const MAP_VIEWS = ['2d', '3d'] as const;
 export type MapView = (typeof MAP_VIEWS)[number];
 
-/** P37 C-3 지도 보기 시점: 지금(기본) / 계획대로 지어지면. URL fv=plan이 이 값보다 우선한다 */
+/** P37 C-3 지도 보기 시점: 지금(기본) / 미래 모습. URL fv=plan이 이 값보다 우선한다 */
 export const FUTURE_VIEW_PREFS = ['now', 'plan'] as const;
 export type FutureViewPref = (typeof FUTURE_VIEW_PREFS)[number];
 

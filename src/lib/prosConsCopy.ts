@@ -74,8 +74,9 @@ export const PLAN_OUTLOOK_COPY = {
   numbersLead: '계획 숫자: ',
   distance: (m: number) => `구역까지 직선 ${m.toLocaleString('ko-KR')}m`,
   inside: '이 단지가 구역 안에 있어요',
-  view3d: '계획대로 지어지면 3D로 보기',
-  viewPlan: '계획대로 지어지면 지도에서 보기',
+  // DS10 S8(D536) 이름 "계획대로 지어지면" → "미래 모습"
+  view3d: '미래 모습 3D로 보기',
+  viewPlan: '미래 모습 지도에서 보기',
   plain: '쉽게 말하면 보기',
   card: '사업 카드 보기',
   pending: '계획 숫자가 아직 정리되지 않았어요',

@@ -4,7 +4,7 @@
  */
 export const FUTURE_VIEWS = ['now', 'plan'] as const
 export type FutureView = (typeof FUTURE_VIEWS)[number]
-export const FUTURE_VIEW_LABEL: Record<FutureView, string> = { now: '지금', plan: '계획대로 지어지면' }
+export const FUTURE_VIEW_LABEL: Record<FutureView, string> = { now: '지금', plan: '미래 모습' }
 
 /** 미래 덩어리·구역 소스(promoteId 'fid' — 사업 id 또는 사업 id/동 id) */
 export const FUTURE_SOURCE = 'future'

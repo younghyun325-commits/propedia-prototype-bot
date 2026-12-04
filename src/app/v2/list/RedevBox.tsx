@@ -8,6 +8,8 @@ import { plainZoning as Z } from '../../../copy/plainZoning';
 import { BoxFrame } from './InfoBoxView';
 import OfficialLink from './OfficialLink';
 import type { RedevView } from './redevView';
+import { futureSourcesFor, useFutureFiles } from './futureSources';
+import { setMapPrefs } from './mapPrefs';
 
 export default function RedevBox({ view, desktop }: { view: RedevView; desktop: boolean }) {
   const [explain, setExplain] = useState(false);
@@ -15,6 +17,9 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
   const exId = useId();
   const nearId = useId();
   const s = view.self;
+  // DS10 S8(D536) 사업마다 조감도·배치도(공식 기관 페이지만) · 그릴 수 있으면 지도 "미래 모습" 열기
+  const files = useFutureFiles();
+  const selfSrc = s ? futureSourcesFor(s, files) : null;
   // 이 단지 사업이 있으면 근처는 2줄까지 먼저(박스 4줄), 나머지는 `자세히`
   const firstNear = s ? 2 : 3;
   const shown = more ? view.near : view.near.slice(0, firstNear);
@@ -53,7 +58,19 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
               </button>
             )}
             <OfficialLink url={s.url} testId="v2d-redev-official" />
+            <OfficialLink url={selfSrc?.rendering} text={Z.redev.rendering} testId="v2d-redev-rendering" />
+            <OfficialLink url={selfSrc?.layout} text={Z.redev.layout} testId="v2d-redev-layout" />
+            {selfSrc?.futureId && (
+              <button type="button" className="v2d-linkbtn" onClick={() => setMapPrefs({ future: true })} data-testid="v2d-redev-future">
+                {Z.redev.openFuture}
+              </button>
+            )}
           </div>
+          {files && !selfSrc?.rendering && !selfSrc?.layout && (
+            <p className="v2d-box__foot" data-copy="meta" data-testid="v2d-redev-gathering">
+              {Z.redev.gathering}
+            </p>
+          )}
           {s.explain && (
             <div id={exId} data-more="body" hidden={!explain}>
               {explain && (
@@ -70,15 +87,20 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
       {view.near.length > 0 ? (
         <>
           <ul className="v2d-facts" id={nearId} data-testid="v2d-redev-near">
-            {shown.map((l) => (
-              <li key={l.key} className="v2d-fact" data-copy="fact-line" data-key={l.key}>
-                <span className="v2d-fact__label" data-role="name">
-                  {l.name}
-                </span>
-                <strong className="v2d-fact__value">{l.value}</strong>
-                <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
-              </li>
-            ))}
+            {shown.map((l) => {
+              const src = futureSourcesFor(l, files);
+              return (
+                <li key={l.key} className="v2d-fact" data-copy="fact-line" data-key={l.key}>
+                  <span className="v2d-fact__label" data-role="name">
+                    {l.name}
+                  </span>
+                  <strong className="v2d-fact__value">{l.value}</strong>
+                  <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
+                  <OfficialLink url={src.rendering} text={Z.redev.rendering} testId="v2d-redev-near-rendering" label={l.name} />
+                  <OfficialLink url={src.layout} text={Z.redev.layout} testId="v2d-redev-near-layout" label={l.name} />
+                </li>
+              );
+            })}
           </ul>
           {view.near.length > firstNear && (
             <button type="button" className="v2d-linkbtn" aria-expanded={more} aria-controls={nearId} data-copy-role="disclosure" onClick={() => setMore((v) => !v)}>

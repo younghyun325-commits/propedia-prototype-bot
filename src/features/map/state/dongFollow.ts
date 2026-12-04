@@ -15,7 +15,7 @@ export const DONG_FOLLOW = { minZoom: 14, settleMs: 800, noticeMs: 2000 } as con
 export const CARD_KINDS: readonly string[] = ['cx', 'apt']
 
 /**
- * P63-2 결정 B: "계획대로 지어지면" 보기에서도 따라간다(P63-1에서 막았던 것을 풂 — 계획 모형은 동과 관계없이 화면에 들어온 사업을 그린다).
+ * P63-2 결정 B: "미래 모습" 보기에서도 따라간다(P63-1에서 막았던 것을 풂 — 계획 모형은 동과 관계없이 화면에 들어온 사업을 그린다).
  */
 export function followTarget(p: { zoom: number | null; centerBjd: string | null; scopeBjd: string | null; cardOpen: boolean }): string | null {
   if (p.cardOpen) return null

@@ -861,9 +861,23 @@
 [data-ui='v2'] .v2l-fitlg__rows i.v2l-fitlg__bld--flat {
   height: 4px;
 }
-[data-ui='v2'] .v2l-note3d {
+[data-ui='v2'] .v2l-futurenote {
   position: absolute;
   bottom: 60px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2l-note3d {
+  position: absolute;
+  bottom: 88px;
   left: 50%;
   z-index: 3;
   transform: translateX(-50%);

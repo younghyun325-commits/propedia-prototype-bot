@@ -394,9 +394,11 @@ export interface MapPrefs {
   basemap: MapBasemap;
   /** 대출 더해 보기(대출을 넣은 사람만 보임). 끄면 대출 없이 쓸 수 있는 돈으로만 본다 */
   loan: boolean;
+  /** DS10 S8(D536) 보기 시점: 지금(false) | 미래 모습(true) — 상세 개발 계획 "미래 모습 보기"도 이 칸을 켬 */
+  future: boolean;
 }
 export const MAP_PREFS_KEY = 'propedia-v2-map-prefs';
-export const DEFAULT_MAP_PREFS: MapPrefs = { color: 'fit', ageBadge: false, basemap: 'base', loan: true };
+export const DEFAULT_MAP_PREFS: MapPrefs = { color: 'fit', ageBadge: false, basemap: 'base', loan: true, future: false };
 export function parseMapPrefs(raw: string | null): MapPrefs {
   if (!raw) return { ...DEFAULT_MAP_PREFS };
   try {
@@ -406,6 +408,7 @@ export function parseMapPrefs(raw: string | null): MapPrefs {
       ageBadge: j.ageBadge === true,
       basemap: MAP_BASEMAPS.includes(j.basemap as MapBasemap) ? (j.basemap as MapBasemap) : 'base',
       loan: j.loan !== false,
+      future: j.future === true,
     };
   } catch {
     return { ...DEFAULT_MAP_PREFS };

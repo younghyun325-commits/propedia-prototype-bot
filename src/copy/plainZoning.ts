@@ -53,6 +53,11 @@ export const plainZoning = {
     noPoint: '위치를 몰라 근처 사업은 확인 불가 ?',
     /** DS10 S6(D534): 공식 기관 원문 링크 글은 화면 어디서나 "원문 ↗" 하나 */
     official: '원문',
+    /** DS10 S8(D536) 사업마다 공식 기관 조감도·배치도 페이지(그림은 가져오지 않음) · 없으면 한 줄 · 지도 미래 모습 열기 */
+    rendering: '조감도',
+    layout: '배치도',
+    gathering: '조감도 자료를 모으고 있어요',
+    openFuture: '미래 모습 보기',
     /** 지도 구역 카드 */
     mapCard: (stage: string | null, date: string | null) => (stage ? (date ? `${stage} · ${ymText(date)}` : stage) : '단계 확인 불가 ?'),
     close: '닫기',

@@ -104,6 +104,10 @@ export const plainList = {
     legendTitle: '3D 건물',
     rows: { cx: '단지 건물은 단지 색이에요', ctx: '단지 밖 건물은 연한 회색이에요', flat: '높이 자료가 없으면 바닥만 그려요' },
     source: '높이: GIS건물통합정보(국토교통부)',
+    /** DS10 S8(D536) 보기 시점 [지금 | 미래 모습] + 켜면 지도 아래 11px 한 줄 */
+    futureGroup: '보기 시점',
+    futureViews: { now: '지금', future: '미래 모습' },
+    futureNote: '계획은 바뀔 수 있어요',
   },
   /** D23 아무것도 고르지 않았을 때 지도 아래 11px */
   mapHint: '지도에서 단지를 누르면 자세히 볼 수 있어요',

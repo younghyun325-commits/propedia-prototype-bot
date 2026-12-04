@@ -1,0 +1,89 @@
+/**
+ * DS10 S8(D536) 사업마다 `조감도`·`배치도` 공식 자료 찾기 + 지도 "미래 모습"으로 그릴 수 있는 사업인지.
+ * - 자료 = future-projects.json(조감도 기록 renderings — 사람이 확인한 link_only 기록) + massing/index.json(계획 모형 출처 중 이름에 '배치도'가 든 것).
+ * - 공식 기관 주소(.go.kr — isOfficialUrl)만. 그림은 가져오지 않고 그 기관 페이지 링크만(새 창).
+ * - 정비사업 자료(redev — 상세 개발 계획 박스)와 미래 사업 자료는 id가 달라, 정비사업 정보몽땅 주소의 cafeId가 같으면 같은 사업으로 본다.
+ *   cafeId가 없으면 이름(미래 사업 이름이 정비사업 이름을 품음)으로만.
+ * 같은 출처 정적 파일 둘을 한 번만 받는다(세션 메모리).
+ */
+import { useEffect, useState } from 'react';
+import { isOfficialUrl } from '../../../domain/officialUrl';
+
+export const FUTURE_PROJECTS_URL = '/data/gangnam/future-projects.json';
+export const MASSING_INDEX_URL = '/data/massing/index.json';
+
+export interface FutureFiles {
+  projects: readonly { id: string; name: string; renderings?: readonly { url: string | null; rights?: string }[]; rights_hold?: boolean; zone?: unknown }[];
+  massing: readonly { project: string; sources?: readonly { title: string; url: string | null }[] }[];
+}
+
+export interface FutureSources {
+  /** 조감도 공식 페이지(없으면 null) */
+  rendering: string | null;
+  /** 배치도 공식 페이지(없으면 null) */
+  layout: string | null;
+  /** 지도 "미래 모습"으로 그릴 수 있는 미래 사업 id(구역이 있고 권리 보류가 아님) */
+  futureId: string | null;
+}
+
+/** 순수: 정비사업 정보몽땅 주소의 cafeId */
+export function cafeIdOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const direct = u.searchParams.get('cafeId');
+    if (direct) return direct;
+    const inner = u.searchParams.get('cntntsUrl');
+    return inner ? new URL(inner).searchParams.get('cafeId') : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 순수: 정비사업 하나(이름·공식 주소)에 맞는 조감도·배치도·미래 모습 */
+export function futureSourcesFor(redev: { name: string; url: string | null }, files: FutureFiles | null): FutureSources {
+  const none: FutureSources = { rendering: null, layout: null, futureId: null };
+  if (!files) return none;
+  const cafe = cafeIdOf(redev.url);
+  const massingOf = (id: string) => files.massing.find((m) => m.project === id);
+  const urlsOf = (p: FutureFiles['projects'][number]) => [...(p.renderings ?? []).map((r) => r.url), ...(massingOf(p.id)?.sources ?? []).map((s) => s.url)];
+  const name = redev.name.replace(/\s+/g, '');
+  const p =
+    (cafe ? files.projects.find((x) => urlsOf(x).some((u) => cafeIdOf(u) === cafe)) : undefined) ??
+    (name.length >= 2 ? files.projects.find((x) => x.name.replace(/\s+/g, '').includes(name)) : undefined);
+  if (!p) return none;
+  const rendering = (p.renderings ?? []).find((r) => isOfficialUrl(r.url))?.url ?? null;
+  const layout = (massingOf(p.id)?.sources ?? []).find((s) => s.title.includes('배치도') && isOfficialUrl(s.url))?.url ?? null;
+  return { rendering, layout, futureId: p.zone && !p.rights_hold ? p.id : null };
+}
+
+let filesP: Promise<FutureFiles | null> | null = null;
+const getJson = (u: string) =>
+  fetch(u)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+
+/** 두 파일을 한 번만 받는다(못 받으면 null — 그때 단추 대신 "모으고 있어요") */
+export function loadFutureFiles(): Promise<FutureFiles | null> {
+  filesP ??= Promise.all([getJson(FUTURE_PROJECTS_URL), getJson(MASSING_INDEX_URL)]).then(([f, m]) =>
+    f ? { projects: (f as { projects?: FutureFiles['projects'] }).projects ?? [], massing: (m as { projects?: FutureFiles['massing'] } | null)?.projects ?? [] } : null,
+  );
+  return filesP;
+}
+
+/** 시험용 */
+export function resetFutureFiles(): void {
+  filesP = null;
+}
+
+export function useFutureFiles(): FutureFiles | null {
+  const [files, setFiles] = useState<FutureFiles | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadFutureFiles().then((f) => alive && setFiles(f));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return files;
+}

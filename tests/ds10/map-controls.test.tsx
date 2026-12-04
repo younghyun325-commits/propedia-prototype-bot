@@ -27,7 +27,7 @@ describe('DS10 S5 레이어 패널', () => {
   it('지도 설정 저장값: 깨지거나 모르는 값이면 기본', () => {
     expect(parseMapPrefs(null)).toEqual(DEFAULT_MAP_PREFS);
     expect(parseMapPrefs('{')).toEqual(DEFAULT_MAP_PREFS);
-    expect(parseMapPrefs('{"color":"age","basemap":"moon","loan":false,"ageBadge":true}')).toEqual({ color: 'age', basemap: 'base', loan: false, ageBadge: true });
+    expect(parseMapPrefs('{"color":"age","basemap":"moon","loan":false,"ageBadge":true}')).toEqual({ color: 'age', basemap: 'base', loan: false, ageBadge: true, future: false }); // DS10 S8 future 칸
   });
   it('대출 더해 보기를 끄면 돈 구간 = 대출 없이 쓸 수 있는 돈, 대출을 안 넣었으면 그대로', () => {
     const m = { lowMan: 150000, highMan: 180000, ownMoneyMan: 100000, loan: true, unverified: true };

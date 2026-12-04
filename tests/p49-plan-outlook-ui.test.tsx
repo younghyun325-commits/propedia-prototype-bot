@@ -79,14 +79,14 @@ describe('P49 계획대로 되면 섹션', () => {
     expect(within(item).getByTestId('plan-inside').textContent).toBe(C.inside);
     expect(screen.getByTestId('plan-footer').textContent).toBe(C.footer);
   });
-  it('3D를 켤 수 없으면 [계획대로 지어지면 지도에서 보기] → 계획 보기만', () => {
+  it('3D를 켤 수 없으면 [미래 모습 지도에서 보기] → 계획 보기만', () => {
     card(EUNMA);
     fireEvent.click(screen.getByTestId('dash-sec-plan-head'));
     fireEvent.click(screen.getByTestId('plan-2d'));
     expect(useMapStore.getState().futureView).toBe('plan');
     expect(useMapStore.getState().view).toBeNull();
   });
-  it('3D를 켤 수 있으면 [계획대로 지어지면 3D로 보기] → 계획 보기 + 3D', () => {
+  it('3D를 켤 수 있으면 [미래 모습 3D로 보기] → 계획 보기 + 3D', () => {
     useMapStore.setState({ buildings: { status: 'ready', dongs: ['1168010600'] } as never, webgl2: true });
     useAppLayer.setState({ bjd: '1168010600' });
     card(EUNMA);

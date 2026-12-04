@@ -25,9 +25,11 @@ interface Props {
   ageReady?: boolean;
   /** DS10 S7(D535) 2D·3D 전환(WebGL2가 없으면 넘기지 않음 → 단추 없음) */
   view?: { is3d: boolean; onView: (is3d: boolean) => void; onNorth: () => void };
+  /** DS10 S8(D536) 보기 시점 [지금 | 미래 모습] */
+  future?: { on: boolean; onFuture: (on: boolean) => void };
 }
 
-export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false, view }: Props) {
+export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false, view, future }: Props) {
   const [open, setOpen] = useState(false);
   const mode = prefs?.color ?? 'fit';
   const sw = (id: string, checked: boolean, label: string, on: () => void) => (
@@ -53,6 +55,15 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
               {L.map3d.north}
             </button>
           )}
+        </div>
+      )}
+      {future && (
+        <div className="v2l-colormode" role="radiogroup" aria-label={L.map3d.futureGroup} data-testid="v2l-futureview">
+          {(['now', 'future'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={future.on === (v === 'future')} data-on={future.on === (v === 'future') ? '1' : undefined} onClick={() => future.onFuture(v === 'future')} data-testid={`v2l-futureview-${v}`}>
+              {L.map3d.futureViews[v]}
+            </button>
+          ))}
         </div>
       )}
       {prefs && onPrefs && (

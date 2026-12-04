@@ -339,6 +339,10 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
     }
   });
   const bld = useRef<import('./map3d').Bld3Control | null>(null);
+  /** DS10 S8(D536) 미래 모습: 그리는 쪽(누를 때 받는 futureView 묶음) · 3D에서 숨길 지금 건물 */
+  const future = prefs?.future ?? false;
+  const fut = useRef<import('./futureView').FutureControl | null>(null);
+  const hiddenRef = useRef<string[]>([]);
   /** 3D 건물 색 = 지도 점 색(색 기준이 건물 나이면 나이 색 — styledPins가 이미 입힌 값) */
   const colorById = useMemo(() => new Map(fit.features.map((f) => [f.properties.cx, PIN_HEX[f.properties.color as PinColor]] as const)), [fit]);
   const live3d = useRef({ colorById, sel: selected?.cx ?? null });
@@ -692,6 +696,7 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
       bld.current = mod.start3d(mapRef.current, {
         colorById: c,
         sel,
+        hidden: hiddenRef.current,
         before: 'clusters',
         // 첫 건물 그림이 오래 걸리면(느린 기기) 2D로 돌아가고 한 줄 안내
         onFirstPaint: (ms) => {
@@ -706,6 +711,30 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
       cancelled = true;
     };
   }, [view3d, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // DS10 S8(D536) 미래 모습 켬/끔: 켤 때 묶음을 받아 미래 도형을 넣고, 3D 지금 건물 중 바뀔 건물은 숨김 / 끄면 빼고 다시 보임
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    if (!future) {
+      fut.current?.remove();
+      fut.current = null;
+      return;
+    }
+    let cancelled = false;
+    void import('./futureView').then((mod) => {
+      if (cancelled || !mapRef.current || fut.current) return;
+      fut.current = mod.startFuture(mapRef.current, {
+        before: 'clusters',
+        onHidden: (ids) => {
+          hiddenRef.current = ids;
+          bld.current?.setHidden(ids);
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [future, ready]);
   const onView = (is3d: boolean) => {
     setNote3d('');
     setView3d(is3d);
@@ -733,9 +762,14 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   }, [selected?.cx, ready, popover === null]);
 
   return (
-    <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'} data-view={view3d ? '3d' : '2d'}>
+    <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'} data-view={view3d ? '3d' : '2d'} data-future={future ? '1' : '0'}>
       {popEl && popover && selected ? createPortal(popover, popEl) : null}
-      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} />
+      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} future={onPrefs ? { on: future, onFuture: (on) => onPrefs({ future: on }) } : undefined} />
+      {future && (
+        <p className="v2l-futurenote" data-copy="meta" data-testid="v2l-future-note">
+          {L.map3d.futureNote}
+        </p>
+      )}
       {note3d && (
         <p className="v2l-note3d" role="status" data-copy="meta" data-testid="v2l-note3d">
           {note3d}

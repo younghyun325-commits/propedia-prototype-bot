@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: cc84999a556b47ca05dcb39f91da079385f02f572383ce9c104879fd5d8d7616
+// inputs-sha256: 912dd8941a8693ce44d9df83c1243a3379247286d4c22b2ef44bfb9f2d05741e
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -4745,8 +4745,9 @@ var PLAN_OUTLOOK_COPY = {
   numbersLead: "계획 숫자: ",
   distance: (m2) => `구역까지 직선 ${m2.toLocaleString("ko-KR")}m`,
   inside: "이 단지가 구역 안에 있어요",
-  view3d: "계획대로 지어지면 3D로 보기",
-  viewPlan: "계획대로 지어지면 지도에서 보기",
+  // DS10 S8(D536) 이름 "계획대로 지어지면" → "미래 모습"
+  view3d: "미래 모습 3D로 보기",
+  viewPlan: "미래 모습 지도에서 보기",
   plain: "쉽게 말하면 보기",
   card: "사업 카드 보기",
   pending: "계획 숫자가 아직 정리되지 않았어요",
@@ -6951,7 +6952,11 @@ var plainList = {
     slow: "이 기기에서는 3D가 느려서 2D로 바꿨어요",
     legendTitle: "3D 건물",
     rows: { cx: "단지 건물은 단지 색이에요", ctx: "단지 밖 건물은 연한 회색이에요", flat: "높이 자료가 없으면 바닥만 그려요" },
-    source: "높이: GIS건물통합정보(국토교통부)"
+    source: "높이: GIS건물통합정보(국토교통부)",
+    /** DS10 S8(D536) 보기 시점 [지금 | 미래 모습] + 켜면 지도 아래 11px 한 줄 */
+    futureGroup: "보기 시점",
+    futureViews: { now: "지금", future: "미래 모습" },
+    futureNote: "계획은 바뀔 수 있어요"
   },
   /** D23 아무것도 고르지 않았을 때 지도 아래 11px */
   mapHint: "지도에서 단지를 누르면 자세히 볼 수 있어요",
@@ -7993,7 +7998,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "50f28437df3c" : "dev";
+var MCP_BUNDLE_VERSION = true ? "b9af10476012" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",

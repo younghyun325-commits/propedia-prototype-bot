@@ -29,7 +29,7 @@ describe('P37 C-1 버튼', () => {
     const now = screen.getByTestId('future-view-now');
     const plan = screen.getByTestId('future-view-plan');
     expect(now.textContent).toBe('지금');
-    expect(plan.textContent).toBe('계획대로 지어지면');
+    expect(plan.textContent).toBe('미래 모습'); // DS10 S8(D536) 이름 바꿈
     expect(now.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(plan);
     expect(useMapStore.getState().futureView).toBe('plan');

@@ -61,7 +61,7 @@ export type UrlState = {
   asOf: string | null
   /** P35 C-3 v=3d(3D 건물 보기). 없으면 null(화면 설정 uiPrefs.mapView를 따름). URL이 화면 설정보다 우선한다 */
   view: '3d' | null
-  /** P37 C-3 fv=plan(계획대로 지어지면). 없으면 null(화면 설정 uiPrefs.futureView를 따름). URL이 화면 설정보다 우선한다 */
+  /** P37 C-3 fv=plan(미래 모습). 없으면 null(화면 설정 uiPrefs.futureView를 따름). URL이 화면 설정보다 우선한다 */
   futureView: 'plan' | null
 }
 

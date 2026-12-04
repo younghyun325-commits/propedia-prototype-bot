@@ -4,11 +4,11 @@
 import { plainZoning as Z } from '../../../copy/plainZoning';
 import { isOfficialUrl } from '../../../domain/officialUrl';
 
-export default function OfficialLink({ url, testId, label }: { url: string | null | undefined; testId?: string; label?: string }) {
+export default function OfficialLink({ url, testId, label, text = Z.redev.official }: { url: string | null | undefined; testId?: string; label?: string; text?: string }) {
   if (!isOfficialUrl(url)) return null;
   return (
-    <a className="v2d-official" href={url!} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" data-official="1" data-testid={testId} aria-label={label ? `${label} ${Z.redev.official}` : undefined}>
-      {Z.redev.official} <span aria-hidden="true">↗</span>
+    <a className="v2d-official" href={url!} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" data-official="1" data-testid={testId} aria-label={label ? `${label} ${text}` : undefined}>
+      {text} <span aria-hidden="true">↗</span>
     </a>
   );
 }
