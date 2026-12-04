@@ -5217,15 +5217,18 @@ async function main(): Promise<void> {
       await step('P53 목적 링크(purpose=move_up)로 첫 방문', async () => {
         await prep(1280, null, { firstVisitDismissed: false });
         const hash = conditionLinkUrl('', { 'listing.assetTypes': { value: ['apartment'], s: 'said' } }, { purpose: 'move_up' }).replace(/^\/?/, '');
+        // DS10 S13(D577): 조건 링크는 이제 `/import`(가져오기)로 열리고 링크가 붙여 넣기 칸에 채워진다 → [읽기] 뒤 목적이 저장된다(D522·D570)
         await open(`/${hash}`);
-        const lp = await waitFor('[data-testid="link-fill"]');
-        await click('[data-testid="link-fill"]');
-        const ok = await waitFor('[data-testid="purpose-step"]');
+        const lp = await waitFor('[data-testid="import-paste"]');
+        const filled = await evalJs<boolean>(`(document.querySelector('[data-testid="import-paste"]')?.value ?? '').includes('purpose=move_up')`);
+        await click('[data-testid="import-read"]');
+        const ok = await waitFor('[data-testid="import-understood"]');
+        const purpose = await evalJs<string>(`(() => { try { return JSON.parse(localStorage.getItem(${JSON.stringify(ANALYSIS_STORAGE_KEY)}) ?? '{}').state?.purpose ?? ''; } catch { return ''; } })()`);
         await sleep(300);
-        await snap('p53-share-link-purpose-1280.png', 'purpose=move_up 링크로 첫 방문: 미리보기 [빈 칸만 채우기] 뒤 목적 단계에 "갈아타기 1주택자"가 미리 골라져 있음', [
-          ...(lp ? [] : ['링크 미리보기가 뜨지 않음']),
-          ...(ok ? [] : ['목적 단계가 뜨지 않음']),
-          ...((await checked('move_up')) === 'true' ? [] : ['갈아타기 1주택자가 미리 골라지지 않음']),
+        await snap('p53-share-link-purpose-1280.png', 'purpose=move_up 링크로 첫 방문: `/import`에 링크가 채워지고 [읽기] 뒤 목적이 "갈아타기 1주택자"로 저장됨', [
+          ...(lp && filled ? [] : ['가져오기 칸에 링크가 채워지지 않음']),
+          ...(ok ? [] : ['읽은 결과 화면이 뜨지 않음']),
+          ...(purpose === 'move_up' ? [] : [`목적이 저장되지 않음(${purpose || '없음'})`]),
         ]);
       });
       const bad = combos.filter((c) => c.problems.length);
@@ -7548,7 +7551,8 @@ async function main(): Promise<void> {
         { path: '/profile', name: 'profile', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/list', name: 'list', shot: true, ready: '[data-testid="page-title"], [data-testid="list-v2"], [data-testid="list-v2-empty"]' },
         // DS7: `/complex/:id`는 새 상세(`/list?c=&d=1`)로 넘어감 · 요청·보고서는 새 디자인 준비 표시로(데모 id는 남의 요청처럼 "볼 수 없는 요청" 또는 로그인 안내)
-        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"], [data-testid="v2-detail"], [data-testid="v2-detail-missing"]' },
+        // DS10 S13(D577): 이 절의 저장값(baseline)은 새 조건이 확인 전이라 새 상세 대신 `/list` 빈 화면("조건 넣기")으로 넘어간다 — 넘어간 것까지만 본다
+        { path: `/complex/${encodeURIComponent('kapt:A13583507')}`, name: 'complex', shot: false, ready: '[data-testid="complex-page"], [data-testid="v2-detail"], [data-testid="v2-detail-missing"], [data-testid="list-v2-empty"]' },
         { path: '/check/new', name: 'check-new', shot: false, ready: '[data-testid="page-title"], [data-testid="v2r-page"]' },
         { path: '/report', name: 'report-list', shot: false, ready: '[data-testid="page-title"]' },
         { path: '/report/demo', name: 'report', shot: false, ready: '[data-testid="page-title"], [data-testid="v2rep-page"]' },

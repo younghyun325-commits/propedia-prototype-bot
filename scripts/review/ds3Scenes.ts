@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -722,6 +722,28 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'map-future-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(16, true), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"][data-view="3d"]' },
       { name: 'detail-sources', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const a = document.querySelector('[data-testid="v2d-redev-official"]'); const box = document.querySelector('[data-testid="v2d-box-redev"]'); if (a && box && document.querySelector('[data-testid="v2d-redev-layout"], [data-testid="v2d-redev-gathering"]')) { a.scrollIntoView({ block: 'center' }); const groups = [...box.querySelectorAll('.v2d-redev__acts, [data-testid="v2d-redev-near"] > li')]; const dup = groups.some((g) => { const h = [...g.querySelectorAll('a[href]')].map((x) => x.href); return new Set(h).size !== h.length; }); if (!dup) document.body.dataset.ds10NoDup = '1'; return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: 'body[data-ds10-no-dup="1"] [data-testid="v2d-redev-official"][href*=".go.kr"]' },
       { name: 'detail-open-future', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const b = document.querySelector('[data-testid="v2d-redev-future"]'); if (b) { b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="list-map"][data-future="1"]' },
+    ],
+  },
+  // DS10 S13(보충 3 #9) 전체 확인 장면 — 360·390·1280 × 홈·목록·상세·장바구니·찜·내 결과·가져오기·보고서·지도 줌 12·15·17·2D/3D·지금/미래 모습(전체 검사에 한 번)
+  'ds10-s13': {
+    report: 'DS10_S13.md',
+    title: '전체 확인(DS10 S13)',
+    dir: 'ds10/S13',
+    widths: [360, 390, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: 'home', path: '/', preset: null, ready: '[data-testid="home-v2"]', expectPath: '/' },
+      { name: 'list', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-card"]' },
+      { name: 'detail', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-price"]', expect: '[data-testid="v2d-price-main"], [data-testid="v2d-price-none"]' },
+      { name: 'cart', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"][data-count="1"]' },
+      { name: 'watch', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2w-card"]', expect: '[data-testid="v2w-heart"]', expectPath: '/watch' },
+      { name: 'me', path: '/me', preset: null, review: { fixture: 'two' }, ready: '[data-testid="v2m-page"][data-ready="me"]', expect: '[data-testid="v2m-request"]' },
+      { name: 'import', path: '/import', preset: null, ready: '[data-testid="import-paste-pane"]', expect: '[data-testid="import-paste-pane"]' },
+      { name: 'report', path: '/report/rv-req-done', preset: null, review: {}, ready: '[data-testid="v2rep-page"][data-ready="report"]', expect: '[data-testid="v2rep-item"]' },
+      ...([12, 15, 17] as const).map((z) => ({ name: `map-z${z}`, path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: zoomTo(z), expect: `body[data-ds51-z="${z}"]` })),
+      { name: 'map-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: bld3At(15), expect: 'body[data-ds10-bld3] [data-testid="list-map"][data-view="3d"]' },
+      { name: 'map-future-2d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(15, false), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"]' },
+      { name: 'map-future-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(16, true), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"][data-view="3d"]' },
     ],
   },
   // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)

@@ -41,12 +41,12 @@
 | kapt:A10027474 | too_large | p50-parcel-check-kapt_A10027474.png |
 | kapt:A10019854 | ok | p50-parcel-check-kapt_A10019854.png |
 | aptseq:11680-5083 | ok | p50-parcel-check-aptseq_11680-5083.png |
-| OF-1168011500-1d71341d | ok | p50-parcel-check-OF-1168011500-1d71341d.png |
-| aptseq:11680-3635 | ok | p50-parcel-check-aptseq_11680-3635.png |
-| aptseq:11680-4286 | ok | p50-parcel-check-aptseq_11680-4286.png |
-| aptseq:11680-521 | ok | p50-parcel-check-aptseq_11680-521.png |
-| aptseq:11680-712 | ok | p50-parcel-check-aptseq_11680-712.png |
-| kapt:A13510202 | ok | p50-parcel-check-kapt_A13510202.png |
+| OF-1168010600-3c5abf5e | ok | p50-parcel-check-OF-1168010600-3c5abf5e.png |
+| aptseq:11680-27 | ok | p50-parcel-check-aptseq_11680-27.png |
+| aptseq:11680-405 | ok | p50-parcel-check-aptseq_11680-405.png |
+| aptseq:11680-509 | ok | p50-parcel-check-aptseq_11680-509.png |
+| aptseq:11680-700 | ok | p50-parcel-check-aptseq_11680-700.png |
+| kapt:A13510006 | ok | p50-parcel-check-kapt_A13510006.png |
 
 ## 캡처
 
@@ -66,9 +66,9 @@
 | p50-parcel-check-kapt_A10027474.png | 필지 눈 대조 kapt:A10027474(check too_large) | 없음 |
 | p50-parcel-check-kapt_A10019854.png | 필지 눈 대조 kapt:A10019854(check ok) | 없음 |
 | p50-parcel-check-aptseq_11680-5083.png | 필지 눈 대조 aptseq:11680-5083(check ok) | 없음 |
-| p50-parcel-check-OF-1168011500-1d71341d.png | 필지 눈 대조 OF-1168011500-1d71341d(check ok) | 없음 |
-| p50-parcel-check-aptseq_11680-3635.png | 필지 눈 대조 aptseq:11680-3635(check ok) | 없음 |
-| p50-parcel-check-aptseq_11680-4286.png | 필지 눈 대조 aptseq:11680-4286(check ok) | 없음 |
-| p50-parcel-check-aptseq_11680-521.png | 필지 눈 대조 aptseq:11680-521(check ok) | 없음 |
-| p50-parcel-check-aptseq_11680-712.png | 필지 눈 대조 aptseq:11680-712(check ok) | 없음 |
-| p50-parcel-check-kapt_A13510202.png | 필지 눈 대조 kapt:A13510202(check ok) | 없음 |
+| p50-parcel-check-OF-1168010600-3c5abf5e.png | 필지 눈 대조 OF-1168010600-3c5abf5e(check ok) | 없음 |
+| p50-parcel-check-aptseq_11680-27.png | 필지 눈 대조 aptseq:11680-27(check ok) | 없음 |
+| p50-parcel-check-aptseq_11680-405.png | 필지 눈 대조 aptseq:11680-405(check ok) | 없음 |
+| p50-parcel-check-aptseq_11680-509.png | 필지 눈 대조 aptseq:11680-509(check ok) | 없음 |
+| p50-parcel-check-aptseq_11680-700.png | 필지 눈 대조 aptseq:11680-700(check ok) | 없음 |
+| p50-parcel-check-kapt_A13510006.png | 필지 눈 대조 kapt:A13510006(check ok) | 없음 |
