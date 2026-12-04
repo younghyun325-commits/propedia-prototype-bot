@@ -1,4 +1,4 @@
-/** DS1 TopNav — Figma Web/Nav. 로고 · 단지 찾기 · 확인 요청 · 이용 방법 · 요금 · 로그인 · 시작하기. 1024px 이상에서만 보인다(CSS). */
+/** DS1 TopNav — Figma Web/Nav. 로고 · 단지 찾기 · 확인 요청 · 이용 방법 · 요금 · 로그인 · 조건 입력/수정(DS12-A D586). 1024px 이상에서만 보인다(CSS). */
 import { HOME_HREF, TOP_NAV_LINKS, TOP_NAV_LOGIN, TOP_NAV_START, type TopNavKey } from './navItems';
 import Logo from './Logo';
 import './tokens.css';

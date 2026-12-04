@@ -26,6 +26,8 @@ import {
   type IntakeValues,
 } from '../../domain/intakeProfile';
 import { useAnalysisStore } from '../../store/analysis';
+import { PURPOSES, PURPOSE_LABEL } from '../../domain/purpose';
+import { HelpTip } from './HelpTip';
 import Chip from '../../ui/Chip';
 import GlassCard from '../../ui/GlassCard';
 import { LinkButton, TwoLineTitle } from './parts';
@@ -208,6 +210,47 @@ function Editor({ k, f }: { k: IntakeKey; f: IntakeField | undefined }) {
       return null;
   }
 }
+/**
+ * DS12-A(D585) 목적 = 조건 입력/수정의 첫 줄(옛 지도 위 `목적 ✎` 상자에서 옮김). 목적은 카드 장단점 줄·상세 "나에게 중요한 것" 순서만 바꾼다
+ * (맞춤 판정·목록 순서는 그대로, D171). 저장은 store purpose 그대로(이 기기에만). "?" 안 설명도 함께 옮김.
+ */
+function PurposeRow() {
+  const purpose = useAnalysisStore((s) => s.purpose);
+  const setPurpose = useAnalysisStore((s) => s.setPurpose);
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="v2-prof__item" data-testid="v2p-row-purpose" data-purpose={purpose} data-open={open ? '1' : undefined}>
+      <button type="button" className="v2-prof__head" aria-expanded={open} aria-controls="v2p-body-purpose" onClick={() => setOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2p-head-purpose">
+        <span className="v2-prof__name">{P.purposeRow}</span>
+        <span className={`v2-prof__val${purpose === 'unset' ? ' v2-prof__val--any' : ''}`} data-role="name" data-testid="v2p-val-purpose">
+          {PURPOSE_LABEL[purpose]}
+        </span>
+        <span className="v2-prof__chev" aria-hidden="true" />
+      </button>
+      {open && (
+        <div id="v2p-body-purpose" className="v2-prof__body" data-testid="v2p-body-purpose">
+          <div className="v2-chips" role="radiogroup" aria-label={P.purposeGroup} data-testid="v2p-purpose-pick">
+            {PURPOSES.map((p) => (
+              <span key={p} data-testid={`v2p-purpose-${p}`}>
+                <Chip
+                  selected={purpose === p}
+                  onToggle={() => {
+                    setPurpose(p);
+                    setOpen(false);
+                  }}
+                >
+                  {PURPOSE_LABEL[p]}
+                </Chip>
+              </span>
+            ))}
+          </div>
+          <HelpTip title={P.purposeHelpTitle} bullets={P.purposeHelp} testId="v2p-purpose-help" inline />
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; initialOpen?: IntakeKey }) {
   const { fields } = useIntakeView();
   const [params] = useSearchParams();
@@ -235,6 +278,7 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
       <TwoLineTitle lines={P.title} hi={P.titleHi} testId="page-title" />
       <GlassCard pad="md">
         <ul className="v2-prof__list" data-testid="v2p-rows">
+          <PurposeRow />
           {all.filter(shownRow).map((k) => {
             const f = fields[k];
             const editable = !(INFERRED_ONLY_KEYS as readonly IntakeKey[]).includes(k);

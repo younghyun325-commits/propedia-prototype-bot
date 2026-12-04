@@ -1,0 +1,63 @@
+/* DS12-A A6(D588) 시작 팝업 — 화면 가운데, 바깥은 옅게 어둡게 */
+[data-ui='v2'] .v2-startpop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pb-s4);
+  background: rgba(20, 24, 33, 0.32);
+}
+[data-ui='v2'] .v2-startpop__box {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 2 * var(--pb-s4));
+  overflow-y: auto;
+}
+[data-ui='v2'] .v2-startpop__box .pb-glass {
+  position: relative;
+  background: #fff;
+}
+[data-ui='v2'] .v2-startpop__x {
+  position: absolute;
+  top: var(--pb-s2);
+  right: var(--pb-s2);
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--pb-sub);
+  font-size: 24px;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2-startpop__t {
+  margin: 0 44px var(--pb-s3) 0;
+  font-size: var(--pb-fs-h3, 20px);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2-startpop__d {
+  margin: 0 0 var(--pb-s4);
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+[data-ui='v2'] .v2-startpop__lines {
+  margin: 0 0 var(--pb-s4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--pb-fs-body);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2-startpop__lines li {
+  padding: 4px 0;
+}
+[data-ui='v2'] .v2-startpop__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s4);
+}
+[data-ui='v2'] .v2-startpop__acts .pb-button {
+  min-height: 44px;
+}

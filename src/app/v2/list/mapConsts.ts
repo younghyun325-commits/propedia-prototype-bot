@@ -4,3 +4,5 @@ export const LIFE_MINZOOM = 15;
 /** DS10 S12(D553) 중개사무소 점 · 고시 필지 선 */
 export const BROKER_MINZOOM = 15;
 export const PARCEL_MINZOOM = 15;
+/** DS12-A(D584) 지도 단추 상자 아래 확대·축소 단추(44px, 읽기 이름) */
+export const MAP_ZOOM = { group: '지도 확대·축소', in: '지도 확대', out: '지도 축소' } as const;

@@ -96,7 +96,9 @@ describe('자리', () => {
   it('옛 주소 안내는 새 화면 입구에, `내 조건` 칩은 목록 위에, 도구는 늦게 받음', () => {
     expect(src('src/app/v2/V2Pages.tsx')).toContain('<LegacyHostNotice />');
     expect(src('src/app/v2/V2Pages.tsx')).toMatch(/isLegacyHost\(window\.location\.hostname\) &&/);
-    expect(src('src/app/v2/list/ListV2.tsx')).toContain('data-testid="v2l-cond-chip"');
+    // DS12-A(D585) 지도 위 `조건 n/m` 칩은 뺌 — 조건은 상단바 "조건 입력/수정"·좁은 창 조건 알약(`/profile`)
+    expect(src('src/app/v2/list/ListV2.tsx')).not.toContain('data-testid="v2l-cond-chip"');
+    expect(src('src/app/v2/list/ListV2.tsx')).toMatch(/<Link to="\/profile" className="v2l-mpill"/);
     expect(src('src/app/v2/ProfileV2.tsx')).toMatch(/lazy\(\(\) => import\('\.\/ProfileTools'\)\)/);
     expect(src('src/app/v2/req/MeV2.tsx')).toMatch(/lazy\(\(\) => import\('\.\/MeTools'\)\)/);
     expect(src('src/app/v2/ImportV2.tsx')).toMatch(/lazy\(\(\) => import\('\.\/ConnectCodeV2'\)\)/);

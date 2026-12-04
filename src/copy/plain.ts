@@ -65,11 +65,27 @@ export const plain = {
       moveIn: { title: '날짜를 정하지 않았어요', bullets: ['상관없어요를 골라도 돼요', '나중에 바꿀 수 있어요'] },
     },
   },
+  /** DS12-A A6(D588) 시작 팝업(로그인한 사람 — 조건이 없을 때 · 7일 넘게 지나 다시 왔을 때) */
+  startPopup: {
+    close: '닫기',
+    startTitle: '어떤 목적으로 집을 찾으세요?',
+    startDesc: '목적을 고르고 조건을 넣으면 맞는 단지를 모아 드려요.',
+    startGo: '조건 넣기',
+    confirmTitle: '조건이 그대로인지 확인해 볼까요?',
+    keep: '그대로 볼게요',
+    edit: '조건 수정',
+  },
   profile: {
     title: ['조건', '고르기'],
     titleHi: '조건',
     // DS10 S11(D540) 고른 조건만 보이고 나머지는 이 더보기 안
     moreRows: '더 고르기',
+    /** DS12-A(D585) 첫 줄 — 지도 위 목적 상자에서 옮김 */
+    purposeRow: '목적',
+    purposeGroup: '내 목적 고르기',
+    /** 옛 지도 목적 상자 "?" 안 글 그대로(plainList lensNote·more.lens와 같은 말 — `/list` 묶음을 이 화면에 끌어오지 않으려고 여기에 둠) */
+    purposeHelpTitle: '보는 기준만 바뀌고 목록 순서는 그대로예요',
+    purposeHelp: ['고른 사람에게 중요한 점을 앞에 보여 줘요'],
     any: '상관없음',
     guess: '추측',
     confirm: '맞아요',

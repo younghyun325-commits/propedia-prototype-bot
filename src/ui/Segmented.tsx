@@ -34,7 +34,7 @@ export default function Segmented<V extends string>({ options, value, onChange, 
     e.preventDefault();
   };
   return (
-    <div className="pb-seg" role="tablist" aria-label={label} onKeyDown={onKey} data-pb="segmented">
+    <div className="pb-seg" role="tablist" aria-label={label} onKeyDown={onKey} data-pb="segmented" data-n={options.length}>
       {options.map((o, i) => (
         <button
           key={o.value}

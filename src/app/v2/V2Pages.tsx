@@ -11,8 +11,11 @@ import { lazyWithPreload, type PreloadableComponent } from '../../lazyScreens';
 import V2Shell from '../../ui/V2Shell';
 import { HOME_HREF, type TabKey } from '../../ui/navItems';
 import type { V2Chrome, V2Route } from './uiRoute';
+import { hasSessionHint, noPopupParam } from './startPopupGate';
 
 const LegacyHostNotice = lazy(() => import('../../components/LegacyHostNotice'));
+/** DS12-A A6(D588) 시작 팝업 — 로그인 흔적이 있고 `?nopopup=1`이 아닐 때만 묶음을 받음(홈·지도·내 정보처럼 아래 탭이 있는 화면만) */
+const StartPopup = lazy(() => import('./StartPopup'));
 
 /** 주소별 셸 모양(첫 화면 묶음 밖 — DS4 D415) */
 export const V2_CHROME: Record<V2Route, V2Chrome> = {
@@ -68,7 +71,7 @@ export default function V2Page({ route }: { route: V2Route }) {
       chrome={V2_CHROME[route]}
       onBack={back}
       tabActive={TAB_OF[route]}
-      navActive={route === '/login' ? 'login' : route === '/start' ? 'start' : route === '/list' ? 'find' : route === '/check/new' ? 'check' : undefined}
+      navActive={route === '/login' ? 'login' : route === '/start' || route === '/profile' ? 'start' : route === '/list' ? 'find' : route === '/check/new' ? 'check' : undefined}
     >
       {/* DS10 S12-4(D569) 옛 주소에서 열면 새 주소 안내 한 줄(canonical·noindex는 App에서 늘 — lib/hostMeta). 옛 주소일 때만 받음 */}
       {typeof window !== 'undefined' && isLegacyHost(window.location.hostname) && (
@@ -77,6 +80,11 @@ export default function V2Page({ route }: { route: V2Route }) {
         </Suspense>
       )}
       <RecoveryNotice />
+      {(V2_CHROME[route] === 'full' || V2_CHROME[route] === 'map') && typeof window !== 'undefined' && !noPopupParam(window.location.search) && hasSessionHint() && (
+        <Suspense fallback={null}>
+          <StartPopup />
+        </Suspense>
+      )}
       <Suspense fallback={<div style={{ minHeight: 96 }} aria-busy="true" data-testid="v2-loading" />}>
         <Page />
       </Suspense>

@@ -587,9 +587,9 @@
 /* 데스크톱 */
 [data-ui='v2'] .v2l-panel {
   position: absolute;
-  top: 112px;
+  top: var(--pb-map-top);
   bottom: var(--pb-s6);
-  left: var(--pb-s6);
+  left: var(--pb-map-edge);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -599,7 +599,7 @@
 /* DS10 S12(D565) 패널 너비 끌기 — 오른쪽 가장자리 손잡이(키보드 ←/→) */
 [data-ui='v2'] .v2l-resize {
   position: absolute;
-  top: 112px;
+  top: var(--pb-map-top);
   bottom: var(--pb-s6);
   z-index: 6;
   width: 12px;
@@ -635,7 +635,7 @@
 }
 [data-ui='v2'] .v2l-top {
   position: absolute;
-  top: 112px;
+  top: var(--pb-map-top);
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -712,6 +712,11 @@
   font-size: 20px;
   text-decoration: none;
   cursor: pointer;
+}
+/* DS12-A(D585) 조건 알약 = 조건 입력/수정 링크(모양은 그대로) */
+[data-ui='v2'] a.v2l-mpill {
+  color: var(--pb-ink);
+  text-decoration: none;
 }
 [data-ui='v2'] .v2l-mpill {
   display: flex;
@@ -951,12 +956,54 @@
     transition: none !important;
   }
 }
-/* DS9 R1 지도 색 범례(접힌 채 시작) — 오른쪽 위 확대 단추 아래(아래쪽 규제 범례·시트와 겹치지 않게) */
-[data-ui='v2'] .v2l-fitlg {
+/* DS12-A(D583·D584) 지도 오른쪽 위 단추 묶음 = 지도 단추 상자(2D·3D·지금·미래·색 기준) + 그 바로 아래 확대·축소 단추.
+   데스크톱: 위 끝 = 목록 패널 위 끝, 오른쪽 끝 = 상단바 오른쪽 끝(같은 토큰). 좁은 창: 위쪽 둥근 단추 줄 아래 */
+[data-ui='v2'] .v2l-mapright {
   position: absolute;
-  top: 84px;
-  right: 10px;
+  top: calc(var(--pb-s3) + 52px + var(--pb-s2));
+  right: var(--pb-s3);
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--pb-s2);
+  pointer-events: none;
+}
+[data-ui='v2'] .v2l-mapright > * {
+  pointer-events: auto;
+}
+@media (min-width: 1024px) {
+  [data-ui='v2'] .v2l-mapright {
+    top: var(--pb-map-top);
+    right: var(--pb-map-edge);
+  }
+}
+[data-ui='v2'] .v2l-zoom {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--pb-glass-border);
+  border-radius: var(--pb-r-card-sm);
+  background: var(--pb-glass-bg);
+  box-shadow: var(--pb-shadow-2);
+}
+[data-ui='v2'] .v2l-zoom button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--pb-ink);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-zoom button + button {
+  border-top: 1px solid var(--pb-glass-border);
+}
+/* DS9 R1 지도 색 범례(접힌 채 시작) */
+[data-ui='v2'] .v2l-fitlg {
+  position: relative;
   max-width: 240px;
   padding: 2px 10px;
   border: 1px solid var(--pb-glass-border);
@@ -964,12 +1011,6 @@
   background: var(--pb-glass-bg);
   box-shadow: var(--pb-shadow-2);
   font-size: var(--pb-fs-sub);
-}
-@media (max-width: 899px) {
-  /* 좁은 창: 위쪽 "누구 기준" 줄·규제 범례 아래 */
-  [data-ui='v2'] .v2l-fitlg {
-    top: 186px;
-  }
 }
 [data-ui='v2'] .v2l-fitlg__sum {
   min-height: 32px;

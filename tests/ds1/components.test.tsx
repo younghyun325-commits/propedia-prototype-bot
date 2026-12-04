@@ -265,11 +265,12 @@ describe('BottomSheet', () => {
 });
 
 describe('TopNav·MobileTabBar', () => {
-  it('TopNav: 로고·단지 찾기·확인 요청·이용 방법·요금·로그인·시작하기, 현재 항목 aria-current, /pro 없음(D387)', () => {
+  it('TopNav: 로고·단지 찾기·확인 요청·이용 방법·요금·로그인·조건 입력/수정(D586 → /profile), 현재 항목 aria-current, /pro 없음(D387)', () => {
     r(<TopNav active="find" />);
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
     const links = [...nav.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent)).toEqual(['', '단지 찾기', '확인 요청', '이용 방법', '요금', '로그인', '시작하기']);
+    expect(links.map((a) => a.textContent)).toEqual(['', '단지 찾기', '확인 요청', '이용 방법', '요금', '로그인', '조건 입력/수정']);
+    expect(links[6]!.getAttribute('href')).toBe('/profile');
     expect(links[0]!.querySelector('img')).toHaveAttribute('alt', 'propedia');
     expect(screen.getByRole('link', { name: '단지 찾기' })).toHaveAttribute('aria-current', 'page');
     expect(links.filter((a) => a.getAttribute('aria-current')).length).toBe(1);

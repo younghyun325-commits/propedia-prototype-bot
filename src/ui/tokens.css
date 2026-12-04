@@ -53,6 +53,9 @@
   --pb-s6: 24px;
   --pb-s7: 28px;
   --pb-s8: 32px;
+  /* DS12-A(D583) 지도 화면 틀 — 상단바 좌우 끝 = 목록 패널 왼쪽 끝 = 지도 단추 상자 오른쪽 끝, 패널·단추 상자 위 끝 = 상단바 아래 */
+  --pb-map-edge: var(--pb-s6);
+  --pb-map-top: 112px;
 
   /* 글자(굵기 400·500·700만) */
   --pb-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;

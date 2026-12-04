@@ -80,8 +80,8 @@
   [data-ui='v2'].pb-shell--map .pb-topnav {
     position: absolute;
     top: var(--pb-s5);
-    right: 80px;
-    left: 80px;
+    right: var(--pb-map-edge);
+    left: var(--pb-map-edge);
     border: 1px solid var(--pb-glass-border);
     border-radius: var(--pb-r-pill);
     box-shadow: var(--pb-shadow-2);

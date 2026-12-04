@@ -44,7 +44,8 @@ describe('DS3-5 직접 고르기', () => {
     expect(screen.getByTestId('v2-shell').getAttribute('data-chrome')).toBe('flow');
     expect(screen.getByTestId('page-title').textContent).toBe(P.title.join(''));
     const ids = [...screen.getByTestId('v2p-rows').querySelectorAll('[data-testid^="v2p-row-"]')].map((e) => e.getAttribute('data-testid')!.slice(8));
-    expect(ids).toEqual(PROFILE_ROWS.filter((k) => k !== 'income_band' && k !== 'sell_band'));
+    // DS12-A(D585) 첫 줄은 목적(지도 위 목적 상자에서 옮김)
+    expect(ids).toEqual(['purpose', ...PROFILE_ROWS.filter((k) => k !== 'income_band' && k !== 'sell_band')]);
     expect(screen.getByTestId('v2p-val-use').textContent).toBe(P.any);
   });
   it('한 번에 한 줄만 펼침 · 칩을 고르면 저장(내가 고름·확인됨) · 값이 오른쪽에', () => {

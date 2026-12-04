@@ -38,6 +38,9 @@
 [data-ui='v2'] .pb-topnav a {
   display: inline-flex;
   align-items: center;
+  /* DS12-A 누름 칸 44px 이상(짧은 글 '요금'·'로그인'도) */
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   color: var(--pb-ink);
   font-size: var(--pb-fs-body-sm);

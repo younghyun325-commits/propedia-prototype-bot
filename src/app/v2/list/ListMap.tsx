@@ -12,6 +12,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import { BASEMAP_NOTICE_TEXT, basemapTileSources, createBasemapTracker, isBasemapSource } from '../../../features/map/map/basemapStatus';
 import { setMapZoom } from './mapZoom';
+import { MAP_ZOOM } from './mapConsts';
 import { AREA_LINE_WIDTH, focusCamera, type LayerId, type LayerState } from './listV2Model';
 import FitLegend from './FitLegend';
 import { loadAreaFiles } from '../../../features/map/areas/loader';
@@ -407,7 +408,7 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
         // DS10 S12-4(D575) 출처 표시는 접힌 ⓘ(누르면 펼침 — 넓은 창에서도 같은 모양, 처음 보이는 글 절반 이하)
         map = new maplibregl.Map({ container: box.current, style: styleOf(keyRef.current, basemap), bounds, fitBoundsOptions: { padding, maxZoom: 15 }, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduce ? 0 : 300, attributionControl: { compact: true } });
         map.touchZoomRotate.disableRotation();
-        if (zoomButtons) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        // DS12-A(D584) 확대·축소 단추는 지도 모서리 컨트롤이 아니라 지도 단추 상자 바로 아래 칸(우리 단추 44px — 아래 JSX)
         // MapLibre 6: 이벤트(styleimagemissing)로는 그 요청에 그림을 채울 수 없어 해결 함수로 등록한다
         map.setMissingStyleImageResolver((id) => drawImage(map!, id));
         map.on('load', () => {
@@ -842,7 +843,19 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   return (
     <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'} data-view={view3d ? '3d' : '2d'} data-future={future ? '1' : '0'}>
       {popEl && popover && selected ? createPortal(popover, popEl) : null}
-      <FitLegend reg={!!layers.reg} far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} future={onPrefs ? { on: future, onFuture: (on) => onPrefs({ future: on }) } : undefined} />
+      <div className="v2l-mapright" data-testid="v2l-mapright">
+        <FitLegend reg={!!layers.reg} far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} future={onPrefs ? { on: future, onFuture: (on) => onPrefs({ future: on }) } : undefined} />
+        {zoomButtons && (
+          <div className="v2l-zoom" role="group" aria-label={MAP_ZOOM.group} data-testid="v2l-zoom">
+            <button type="button" aria-label={MAP_ZOOM.in} onClick={() => mapRef.current?.zoomIn({ duration: reduce ? 0 : 250 })} data-testid="v2l-zoom-in">
+              <span aria-hidden="true">+</span>
+            </button>
+            <button type="button" aria-label={MAP_ZOOM.out} onClick={() => mapRef.current?.zoomOut({ duration: reduce ? 0 : 250 })} data-testid="v2l-zoom-out">
+              <span aria-hidden="true">−</span>
+            </button>
+          </div>
+        )}
+      </div>
       {future && (
         <p className="v2l-futurenote" data-copy="meta" data-testid="v2l-future-note">
           {L.map3d.futureNote}

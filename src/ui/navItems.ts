@@ -13,7 +13,8 @@ export const TOP_NAV_LINKS: readonly { key: TopNavKey; label: string; href: stri
   { key: 'pricing', label: '요금', href: '/#pricing' },
 ];
 export const TOP_NAV_LOGIN = { key: 'login' as const, label: '로그인', href: '/login' };
-export const TOP_NAV_START = { key: 'start' as const, label: '시작하기', href: '/start' };
+/** DS12-A(D586) 옛 '시작하기' → 조건 입력/수정(`/profile` — 조건이 없으면 모든 줄이 빈 채로, 있으면 지금 값이 채워진 채로) */
+export const TOP_NAV_START = { key: 'start' as const, label: '조건 입력/수정', href: '/profile' };
 
 export type TabKey = 'home' | 'find' | 'saved' | 'result' | 'me';
 export const TAB_ITEMS: readonly { key: TabKey; label: string; href: string }[] = [

@@ -117,14 +117,13 @@ describe('단지 고르기', () => {
     // 옛 리스트와 같은 안내(확인 담기 hook 그대로)
     expect(screen.getByRole('status').textContent).toContain('5곳');
   });
-  // DS10 S9(D537): 렌즈 칩 → `내 목적 ✎`(v5.2 목적 4가지, store purpose) — 목적을 바꿔도 목록 순서는 그대로(D171)
-  it('목적을 바꿔도 목록 순서는 그대로', () => {
+  // DS10 S9(D537) 목적(store purpose)을 바꿔도 목록 순서는 그대로(D171). DS12-A(D585) 목적 고르기는 지도에서 `/profile` 첫 줄로 옮김 — 여기서는 store로 바꿈
+  it('목적을 바꿔도 목록 순서는 그대로 · 지도 위 목적·조건 상자 없음', () => {
     show('/list', { viewport: 'desktop' });
+    expect(screen.queryByTestId('v2l-lens')).toBeNull();
     const order = () => screen.getAllByTestId('v2l-card').map((e) => e.getAttribute('data-cx'));
     const before = order();
-    fireEvent.click(screen.getByTestId('v2l-purpose'));
-    fireEvent.click(within(screen.getByTestId('v2l-purpose-remote_investor')).getByRole('button'));
-    expect(screen.getByTestId('v2l-lens').getAttribute('data-purpose')).toBe('remote_investor');
+    act(() => useAnalysisStore.getState().setPurpose('remote_investor'));
     expect(order()).toEqual(before);
   });
 });

@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -29,6 +29,8 @@ export interface Ds3Scene {
   noCopy?: boolean;
   /** 캡처하지 않음(앞 장면과 같은 그림) */
   noShot?: boolean;
+  /** DS12-A(D588) 시작 팝업을 띄우는 장면 — 그 밖 장면은 실행기가 "이 탭에서 닫음"을 넣어 팝업이 가리지 않게 함. confirm = 지난 방문 8일 전 */
+  startPopup?: 'start' | 'confirm';
 }
 export const DS3_WIDTHS = [402, 1440] as const;
 
@@ -122,6 +124,52 @@ const lifeLayersAt = (z: number) =>
  * DS5-4 장면 단지(단지 마스터 url_id): 이 단지 사업 = 은마(재건축 · 건축 심의 · 구역 경계), 근처만 = 대림역삼아파트(1km 안 3곳),
  * 없음 = 삼성파크아파트(1km 안 0곳), 위치를 새로 채운 단지 = LH 수서2단지(연속지적도 필지 중심 — N2c 결과 안이라 고를 수 있음).
  */
+/** DS12-A(D583·D584) 틀 재기 — 데스크톱: 상단바·패널·단추 상자 모서리(1px 이하)·겹침, 좁은 창: 위쪽 줄과 단추 상자 겹침. 결과 body[data-ds12a] */
+const DS12A_FRAME = `(async () => {
+  const m = window.__propediaListMap;
+  if (m) await new Promise((r) => { m.once('idle', r); m.triggerRepaint(); setTimeout(r, 5000); });
+  for (let i = 0; i < 10 && m && m.queryRenderedFeatures(undefined, { layers: ['far-dot'] }).length === 0; i++) await new Promise((r) => setTimeout(r, 500));
+  const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const ov = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const mr = r('[data-testid="v2l-mapright"]');
+  if (!mr) return false;
+  const bad = [];
+  if (innerWidth >= 1024) {
+    const tb = r('.pb-topnav'); const p = r('[data-testid="v2l-panel"]'); const z = r('[data-testid="v2l-zoom"]');
+    if (!tb || !p) return false;
+    if (Math.abs(tb.left - p.left) > 1) bad.push('left ' + (tb.left - p.left).toFixed(1));
+    if (Math.abs(mr.top - p.top) > 1) bad.push('top ' + (mr.top - p.top).toFixed(1));
+    if (Math.abs(tb.right - mr.right) > 1) bad.push('right ' + (tb.right - mr.right).toFixed(1));
+    if (ov(tb, mr)) bad.push('overlap');
+    // 확대·축소 단추: 단추 상자 아래(상단바와 안 겹침) · 44px · 그 자리를 누르면 그 단추
+    const zi = document.querySelector('[data-testid="v2l-zoom-in"]');
+    if (!z || !zi) bad.push('zoom-missing');
+    else {
+      const zr = zi.getBoundingClientRect();
+      if (ov(tb, z) || z.top < mr.top) bad.push('zoom-overlap');
+      if (zr.width < 44 || zr.height < 44) bad.push('zoom-size ' + Math.round(zr.width) + 'x' + Math.round(zr.height));
+      if (!zi.contains(document.elementFromPoint(zr.left + zr.width / 2, zr.top + zr.height / 2))) bad.push('zoom-covered');
+    }
+  } else {
+    const t = r('.v2l-mtop__row');
+    if (!t) return false;
+    if (ov(t, mr)) bad.push('overlap');
+  }
+  document.body.setAttribute('data-ds12a', bad.length ? 'bad:' + bad.join(',') : 'ok');
+  return true;
+})()`;
+/** DS12-A(D587) 아파트/오피스텔 두 칸 같은 너비(1px 이하)·묶음이 부모 폭만큼 늘지 않음. 결과 body[data-ds12a-seg] */
+const DS12A_TOGGLE = `(async () => {
+  await new Promise((r) => setTimeout(r, 300));
+  const seg = document.querySelector('.pb-seg[data-n="2"]');
+  if (!seg) return false;
+  const [a, b] = [...seg.querySelectorAll('.pb-seg__item')].map((x) => x.getBoundingClientRect());
+  const box = seg.parentElement.getBoundingClientRect();
+  const ok = a && b && Math.abs(a.width - b.width) <= 1 && seg.getBoundingClientRect().width < box.width - 40 && a.height >= 44;
+  document.body.setAttribute('data-ds12a-seg', ok ? 'ok' : 'bad');
+  if (ok) seg.scrollIntoView({ block: 'center' });
+  return true;
+})()`;
 const DS54 = { self: 'kapt-A13583507', near: 'kapt-A10021281', none: 'kapt-A10021856', filled: 'kapt-A10022652' } as const;
 const DS54_TOUCH = '.v2d button, .v2d a, .v2l-layers button, .v2l-redev-card a, .v2l-redev-card button';
 /** 상세 "지도에 같이 보기"에서 개발 계획을 켜고 은마 구역 위로 그 줌 → 그린 구역·점 수를 body에(줌 15면 단계 이름 라벨도) */
@@ -289,12 +337,12 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'list-layers', path: '/list', preset: 'N1c', ready: LIST_READY, actions: OPEN_LAYERS, expect: '[data-testid="v2l-layers"]:not(:has([data-testid="v2l-layer-station"]))' },
       {
         name: 'list-lens',
-        path: '/list',
+        path: '/profile',
         preset: 'N1c',
-        ready: LIST_READY,
-        // DS10 S9(D537): 렌즈 칩 → `내 목적 ✎`에서 원정 투자자 고르기
-        actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (!b) return false; if (b.getAttribute('aria-expanded') !== 'true' && !document.querySelector('[data-testid="v2l-lens"][data-purpose="remote_investor"]')) b.click(); await new Promise((r) => setTimeout(r, 200)); const o = document.querySelector('[data-testid="v2l-purpose-remote_investor"] button'); if (o) o.click(); return true; })()`,
-        expect: '[data-testid="v2l-lens"][data-purpose="remote_investor"]',
+        ready: '[data-testid="v2p-row-purpose"]',
+        // DS10 S9(D537) 목적 고르기 → DS12-A(D585) `/profile` 첫 줄에서 원정 투자자 고르기
+        actions: `(async () => { const h = document.querySelector('[data-testid="v2p-head-purpose"]'); if (!h) return false; if (h.getAttribute('aria-expanded') !== 'true') h.click(); await new Promise((r) => setTimeout(r, 200)); const o = document.querySelector('[data-testid="v2p-purpose-remote_investor"] button'); if (o) o.click(); return true; })()`,
+        expect: '[data-testid="v2p-row-purpose"][data-purpose="remote_investor"]',
       },
     ],
   },
@@ -698,7 +746,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     widths: [360, 1280],
     touch: DS51_TOUCH,
     scenes: [
-      { name: 'purpose-pick', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (!b) return false; if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 200)); return !!document.querySelector('[data-testid="v2l-purpose-pick"]'); })()`, expect: '[data-testid="v2l-purpose-pick"] [data-testid="v2l-purpose-first_home"]' },
+      // DS12-A(D585) 목적 고르기는 `/profile` 첫 줄
+      { name: 'purpose-pick', path: '/profile', preset: 'N2c', ready: '[data-testid="v2p-row-purpose"]', actions: clickJs('[data-testid="v2p-head-purpose"]'), expect: '[data-testid="v2p-purpose-pick"] [data-testid="v2p-purpose-first_home"]' },
       { name: 'types-large', path: '/list?type=apt&types=large', preset: 'N2c', ready: LIST_READY, actions: scrollTo('[data-testid="v2l-types"]'), expect: '[data-testid="v2l-type-large"][data-on="1"]' },
       { name: 'auction', path: '/list?type=apt&types=large,in_redev', preset: 'N2c', ready: LIST_READY, actions: scrollTo('[data-testid="v2l-auction"]'), expect: '[data-testid="v2l-auction"] [data-testid="v2l-auction-link"][href^="https://www.courtauction.go.kr"]' },
       {
@@ -746,6 +795,23 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'map-future-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(16, true), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"][data-view="3d"]' },
     ],
   },
+  // DS12-A 화면 틀 — 상단바 왼쪽 = 패널 왼쪽 · 단추 상자 위 = 패널 위 · 상단바 오른쪽 = 단추 상자 오른쪽(1px 이하), 상단바(좁은 창은 위쪽 둥근 단추 줄)와 단추 상자 겹침 없음,
+  // 아파트/오피스텔 두 칸 같은 너비, 목적 줄, 시작 팝업(가짜 테스터 로그인 — 조건 없음 · 8일 전 방문)
+  'ds12-a': {
+    report: 'DS12_A.md',
+    title: '화면 틀 정리(DS12-A)',
+    dir: 'ds12/A',
+    widths: [360, 390, 1280, 1440],
+    touch: '.pb-topnav a, .pb-seg__item, .v2l-mpill, .v2-startpop button',
+    scenes: [
+      { name: 'list-frame', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS12A_FRAME, expect: 'body[data-ds12a="ok"]' },
+      { name: 'list-toggle', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS12A_TOGGLE, expect: 'body[data-ds12a-seg="ok"]' },
+      { name: 'profile-purpose', path: '/profile', preset: 'N2c', ready: '[data-testid="v2p-row-purpose"]', actions: clickJs('[data-testid="v2p-head-purpose"]'), expect: '[data-testid="v2p-purpose-pick"]' },
+      { name: 'popup-start', path: '/', preset: null, startPopup: 'start', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="start"]' },
+      { name: 'popup-confirm', path: '/list?type=apt', preset: 'N2c', startPopup: 'confirm', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="confirm"] [data-testid="v2-startpop-lines"] li' },
+      { name: 'popup-nopopup', path: '/list?type=apt&nopopup=1', preset: 'N2c', startPopup: 'confirm', ready: LIST_READY, actions: `(async () => { await new Promise((r) => setTimeout(r, 800)); return !document.querySelector('[data-testid="v2-startpop"]'); })()`, expect: '[data-testid="list-v2"]', noShot: true },
+    ],
+  },
   // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)
   'ds10-s12': {
     report: 'DS10_S12.md',
@@ -762,7 +828,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'detail-official', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-official"]', actions: clickJs('[data-testid="v2d-land-open"]'), expect: '[data-testid="v2d-land-row"]' },
       { name: 'detail-academy-where', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-academy-open"]', actions: [clickJs('[data-testid="v2d-academy-open"]'), clickJs('[data-testid="v2d-where-open"]')].join('\n;;\n'), expect: '[data-testid="v2d-academy-total"]' },
       // S12-4: 목록 위 `내 조건 n/m` 칩(D574) · 조건 도구 펼침(D570~D572) · 내 결과 설정·말 풀이(D568) · 연결 코드 꺼짐 한 줄(D573)
-      { name: 'list-condchip', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-cond-chip"] [data-role="name"]' },
+      // DS12-A(D585·D586) 지도 위 칩은 뺌 — 상단바 "조건 입력/수정"(데스크톱)·조건 알약(좁은 창)이 `/profile`로
+      { name: 'list-condchip', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '.pb-topnav__start[href="/profile"], a.v2l-mpill[href="/profile"]' },
       {
         name: 'profile-tools',
         path: '/profile',

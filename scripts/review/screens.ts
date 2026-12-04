@@ -7947,7 +7947,8 @@ async function main(): Promise<void> {
             await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
             await settleTab();
             await evalJs(
-              `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))});` +
+              // DS12-A(D588) 시작 팝업이 로그인 화면 검사를 가리지 않게 "이 탭에서 닫음"
+              `(() => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('propedia-start-popup-closed', '1'); localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1 }))});` +
                 (sc.role ? ` localStorage.setItem('propedia-review-session', ${JSON.stringify(sc.role)});` : '') +
                 (sc.provider ? ` localStorage.setItem('propedia-review-provider', ${JSON.stringify(sc.provider)});` : '') +
                 ' return true; })()',
@@ -8500,6 +8501,11 @@ async function main(): Promise<void> {
                     (sc.review.fixture ? ` localStorage.setItem('propedia-review-fixture', ${JSON.stringify(sc.review.fixture)});` : '') +
                     (sc.review.slowPay ? ` localStorage.setItem('propedia-review-pay-slow', '1');` : '')
                   : '') +
+                // DS12-A(D588) 시작 팝업: 띄우는 장면만 로그인(가짜 테스터)·지난 방문 날짜, 그 밖은 "이 탭에서 닫음"
+                (sc.startPopup
+                  ? ` localStorage.setItem('propedia-review-session', 'tester');` +
+                    (sc.startPopup === 'confirm' ? ` localStorage.setItem('propedia-last-visit', new Date(Date.now() + 9 * 3600000 - 8 * 86400000).toISOString().slice(0, 10));` : '')
+                  : ` sessionStorage.setItem('propedia-start-popup-closed', '1');`) +
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
             );
             await s('Page.navigate', { url: `${origin}${sc.path}` });
@@ -8515,7 +8521,8 @@ async function main(): Promise<void> {
               }
             }
             await sleep(700);
-            if (sc.expect && !(await has(sc.expect))) problems.push(`기대 요소 없음(${sc.expect})`);
+            // DS12-A: 잰 값(body[data-ds12a…])이 있으면 실패 글에 붙임
+            if (sc.expect && !(await has(sc.expect))) problems.push(`기대 요소 없음(${sc.expect})${await evalJs<string>(`(() => { const d = document.body.dataset; return d.ds12a ? ' · ' + d.ds12a : d.ds12aSeg ? ' · ' + d.ds12aSeg : ''; })()`).catch(() => '')}`);
             const pathNow = await evalJs<string>('location.pathname');
             if (sc.expectPath && pathNow !== sc.expectPath) problems.push(`주소 ${pathNow}(기대 ${sc.expectPath})`);
             const m = await evalJs<{ iw: number; sw: number; imgs: number; broken: number }>(`(() => {

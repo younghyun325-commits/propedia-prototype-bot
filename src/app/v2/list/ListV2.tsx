@@ -12,7 +12,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
-import { INTAKE_KEYS, type IntakeFields, type IntakeKey } from '../../../domain/intakeStored';
+import { type IntakeFields, type IntakeKey } from '../../../domain/intakeStored';
 import { revertIntakeTo } from '../../../lib/intakeStore';
 import BottomSheet from '../../../ui/BottomSheet';
 import Button from '../../../ui/Button';
@@ -23,7 +23,7 @@ import MoreRow from '../../../ui/MoreRow';
 import Segmented from '../../../ui/Segmented';
 import StatusBadge from '../../../ui/StatusBadge';
 import type { SheetSnap } from '../../../ui/sheetRules';
-import { HOME_HREF } from '../../../ui/navItems';
+import { HOME_HREF, TOP_NAV_START } from '../../../ui/navItems';
 import { applyRelax } from '../../listup/relaxApply';
 import { CHECK_CART_MAX, addToCart, removeFromCart, type CheckCartItem } from '../../../domain/checkCart';
 import { favoriteKey, favoriteKindOf } from '../../../store/favorites';
@@ -31,7 +31,6 @@ import { resolveDetail, targetIds } from './detailModel';
 import { FIT_HEX, FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
-import { PURPOSES, PURPOSE_LABEL, type Purpose } from '../../../domain/purpose';
 import { askCondNames } from './askAiLink';
 import { COURT_AUCTION_URL, TYPE_CHIPS, TYPES_PARAM, filterByTypes, parseTypes, typeCounts, type TypeChip } from './typeChips';
 import OfficialLink from './OfficialLink';
@@ -83,7 +82,6 @@ import {
 import { useMapPrefs } from './mapPrefs';
 import { useWmsProbeState } from './wmsState';
 import PriceCard from './PriceCard';
-import { HelpTip } from '../HelpTip';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
 import './listV2.css';
 
@@ -738,49 +736,6 @@ function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerS
   );
 }
 
-/**
- * DS10 S9(D537) 상단 `내 목적 ✎` — v5.2 목적 4가지(무주택 실수요자·갈아타기 1주택자·원정 투자자·아직 안 정함, store purpose — 이 기기에만).
- * 목적은 카드 장단점 줄 순서·상세 "나에게 중요한 것" 순서만 바꾼다(맞춤 판정·목록 순서는 그대로, D171). 아직 안 정함이면 질문 답으로 정한 기준(defaultLens).
- */
-function LensBar({ purpose, onPurpose, filled }: { purpose: Purpose; onPurpose: (p: Purpose) => void; filled: number }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="v2l-lens" data-testid="v2l-lens" data-purpose={purpose}>
-      <button type="button" className="v2l-purpose" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((o) => !o)} data-testid="v2l-purpose">
-        {L.purposeButton}
-        <span className="v2l-pencil" aria-hidden="true" />
-      </button>
-      {/* DS10 S12-4(D574) 옛 '내 조건 n/36' → 고른 조건 수 / 새 흐름 조건 칸 수, 누르면 조건 목록(`/profile`) */}
-      <Link to="/profile" className="v2l-condchip" data-chip="" aria-label={`${L.condChipName} ${filled}/${INTAKE_KEYS.length}`} data-testid="v2l-cond-chip">
-        {L.condChip} <span data-role="name">{`${filled}/${INTAKE_KEYS.length}`}</span>
-      </Link>
-      {/* DS10 S11(D540) 목적을 정하지 않았으면 "아직 안 정함"은 읽기 프로그램에만(정하면 그 이름이 보임) */}
-      <span className={`v2l-purpose__now${purpose === 'unset' ? ' pb-sr' : ''}`} data-copy="meta" data-testid="v2l-purpose-now">
-        {PURPOSE_LABEL[purpose]}
-      </span>
-      {open && (
-        <div className="v2l-lens__chips" role="radiogroup" aria-label={L.purposeGroup} data-testid="v2l-purpose-pick">
-          {PURPOSES.map((p) => (
-            <span key={p} data-testid={`v2l-purpose-${p}`}>
-              <Chip
-                selected={purpose === p}
-                onToggle={() => {
-                  onPurpose(p);
-                  setOpen(false);
-                }}
-              >
-                {PURPOSE_LABEL[p]}
-              </Chip>
-            </span>
-          ))}
-        </div>
-      )}
-      {/* DS10 S11(D540) "보는 기준만 바뀌어요" 안내는 "?" 안으로(처음 보이는 글은 목적 이름만) */}
-      <HelpTip title={L.lensNote} bullets={L.more.lens} testId="v2l-lens-help" inline />
-    </div>
-  );
-}
-
 function Legend({ layers }: { layers: LayerState }) {
   if (!layers.reg) return null;
   return (
@@ -862,7 +817,6 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const [userLayers, setLayers] = useState<LayerState>(() => readLayers(fields));
   // DS10 S9(D537) 목적(store — 이 기기에만)이 있으면 그것, 아직 안 정함이면 질문 답으로 정한 기준
   const purpose = useAnalysisStore((s) => s.purpose);
-  const setPurpose = useAnalysisStore((s) => s.setPurpose);
   const lens: LensPurpose = purpose !== 'unset' ? purpose : defaultLens(fields);
   // DS10 S10(D539) 내 AI에게 묻기 글의 조건 이름(돈 제외) — 남은 단지는 모두 같은 조건으로 판정되므로 첫 단지의 조건 줄
   const askConds = useMemo(() => askCondNames(allItems[0]?.conds ?? []), [allItems]);
@@ -909,7 +863,6 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const cart = useAnalysisStore((s) => s.checkCart);
   const favorites = useAnalysisStore((s) => s.favorites);
   const pills = confirmedPills(fields);
-  const filledCount = INTAKE_KEYS.filter((k) => fields[k] && fields[k]!.value !== null && fields[k]!.value !== undefined).length;
   const listRef = useRef<HTMLDivElement | null>(null);
   // DS10 S12(D555) 찜한 단지 — 지도 점 둘레 고리 · "찜한 단지만 보기"
   const watched = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
@@ -1199,7 +1152,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
           <button
             type="button"
             className="v2l-resize"
-            style={{ left: 24 + panelW }}
+            style={{ left: `calc(var(--pb-map-edge) + ${panelW}px)` }}
             aria-label={L.panelResize}
             title={L.panelResize}
             onPointerDown={startResize}
@@ -1236,7 +1189,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             </div>
           </GlassCard>
         )}
-        <div className="v2l-top" style={{ left: collapsed ? 24 : panelW + 48 }}>
+        <div className="v2l-top" style={{ left: collapsed ? 'var(--pb-map-edge)' : `calc(var(--pb-map-edge) * 2 + ${panelW}px)` }}>
           {/* DS10 S11(D540) 목록 패널이 열려 있으면 같은 내용이 패널에 있어 알약 모양 없이 읽기 프로그램에만 */}
           <span className={collapsed ? 'v2l-toppill' : 'pb-sr'} data-testid="v2l-toppill">
             <span>{L.topPill(pills.length, items.filter(isGoodItem).length)}</span>
@@ -1246,7 +1199,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
               </button>
             )}
           </span>
-          <LensBar purpose={purpose} onPurpose={setPurpose} filled={filledCount} />
+          {/* DS12-A(D585) 목적·조건 상자는 지도에서 뺌 — 조건은 상단바 "조건 입력/수정", 목적은 그 화면 첫 줄. 같이 보기가 그 자리로 올라옴 */}
           {/* DS10 S5(D532): 레이어 묶음이 늘어 접힌 채 시작(처음 보이는 것 = 제목 한 줄) */}
           <GlassCard pad="sm" radius="small" className="v2l-layerbox">
             <button type="button" className="v2l-layerbox__title" aria-expanded={layerBoxOpen} onClick={() => setLayerBoxOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2l-layerbox-toggle">
@@ -1285,16 +1238,23 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
           <Link to={HOME_HREF} className="v2l-round" aria-label={L.homeLabel} data-testid="v2l-home">
             <span className="v2l-ico" data-ico="back" aria-hidden="true" />
           </Link>
-          <span className="v2l-mpill" data-testid="v2l-mpill">
-            {/* DS10 S11(D540) 조건이 있으면 조건(결과)만 보이고 "내 조건에 맞는 단지"는 읽기 프로그램에 */}
-            <span className={`v2l-mpill__t${!selected && pills.length > 0 ? ' pb-sr' : ''}`}>{selected ? selected.name : L.headerPill}</span>
-            {!selected && pills.length > 0 && <span className="v2l-mpill__s">{pills.slice(0, 3).join(' · ')}</span>}
-          </span>
+          {/* DS12-A(D585) 좁은 창에는 상단바가 없어 조건 알약이 "조건 입력/수정"(`/profile`)으로 감 — 단지를 고르면 그 이름만 */}
+          {selected ? (
+            <span className="v2l-mpill" data-testid="v2l-mpill">
+              <span className="v2l-mpill__t">{selected.name}</span>
+            </span>
+          ) : (
+            <Link to="/profile" className="v2l-mpill" data-testid="v2l-mpill">
+              {/* DS10 S11(D540) 조건이 있으면 조건(결과)만 보이고 "내 조건에 맞는 단지"는 읽기 프로그램에 */}
+              <span className={`v2l-mpill__t${pills.length > 0 ? ' pb-sr' : ''}`}>{L.headerPill}</span>
+              {pills.length > 0 && <span className="v2l-mpill__s">{pills.slice(0, 3).join(' · ')}</span>}
+              <span className="pb-sr"> · {TOP_NAV_START.label}</span>
+            </Link>
+          )}
           <button type="button" className="v2l-round" aria-label={L.layersOpen} onClick={() => setLayerSheet(true)} data-testid="v2l-layers-open">
             <span className="v2l-ico" data-ico="menu" aria-hidden="true" />
           </button>
         </div>
-        <LensBar purpose={purpose} onPurpose={setPurpose} filled={filledCount} />
         {legendNode}
       </div>
       {detailNode ? (

@@ -11,6 +11,7 @@ import { LoginV2Body } from '../app/v2/LoginV2';
 import { QuestionsV2View } from '../app/v2/QuestionsV2';
 import { ImportV2View } from '../app/v2/ImportV2';
 import { ProfileV2View } from '../app/v2/ProfileV2';
+import { StartPopupView } from '../app/v2/StartPopup';
 import { plainLogin } from './plainLogin';
 import { ListV2View, type ListV2ViewProps } from '../app/v2/list/ListV2';
 import { FIXTURE_CART, FIXTURE_DETAIL_FIELDS, FIXTURE_EXCLUDED, FIXTURE_FAVORITES, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../app/v2/list/listFixture';
@@ -77,6 +78,9 @@ export const V2_SCREENS: readonly V2Screen[] = [
   { id: 'profile-open-area', route: '/profile?open=area_m2', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="area_m2" /></div> },
   { id: 'profile-open-must', route: '/profile?open=must', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="must" /></div> },
   { id: 'profile-open-commute', route: '/profile?open=commute', render: (vp) => <div data-ui="v2"><ProfileV2View viewport={vp} initialOpen="commute" /></div> },
+  // DS12-A(D588) 시작 팝업: 조건 없음(목적 → 조건 넣기) · 7일 넘게 지나 다시 옴(조건 3줄)
+  { id: 'start-popup', route: '/', render: () => <div data-ui="v2"><StartPopupView kind="start" fields={{}} onClose={noop} /></div> },
+  { id: 'start-popup-confirm', route: '/list', render: () => <div data-ui="v2"><StartPopupView kind="confirm" fields={FIXTURE_FIELDS} onClose={noop} /></div> },
   // 질문 일곱 개 모두(답 칩·도움말 더보기·내 조건 패널 — 데스크톱)
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `start-q${n}`, route: '/start', render: (vp: Viewport) => <div data-ui="v2"><QuestionsV2View viewport={vp} initialStep={n} /></div> })),
   // DS4 리스트: 처음(모바일 반 시트) · 전체 시트 · 단지 선택(일부만 맞음 — 더보기 둘) · 안 맞는 단지 · 0곳 완화 제안 · 레이어 시트
