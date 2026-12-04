@@ -53,9 +53,10 @@ describe('DS5-1 정렬', () => {
 });
 
 describe('DS5-1 동별 보기', () => {
-  it('동 머리(경로 · 색 점 개수) · 누르면 접힘 · 지도 단추', () => {
+  it('동 머리(경로 · 색 점 개수) · 누르면 접힘 · 지도 단추', async () => {
     show('/list?group=dong');
-    const dongs = screen.getAllByTestId('v2l-dong');
+    // DS12-B(D589) 동별 보기는 그 보기를 열 때 받는 묶음
+    const dongs = await screen.findAllByTestId('v2l-dong');
     expect(dongs).toHaveLength(1);
     // DS10 S2: "강남구 전체 › 개포동" + 초록·파랑·노랑 개수(지도 유리 상자와 같은 셈)
     expect(dongs[0]!.textContent).toContain(`${L.dongPathRoot} ›`);

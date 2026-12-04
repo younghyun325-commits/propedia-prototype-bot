@@ -83,7 +83,8 @@
 [data-ui='v2'] .v2d-title {
   margin: 0;
   font-size: var(--pb-fs-title);
-  font-weight: var(--pb-fw-bold);
+  /* DS12-B B2(D590) 이름은 보통 굵기, 가격이 굵게 */
+  font-weight: var(--pb-fw-medium);
   line-height: var(--pb-lh-title);
   overflow-wrap: anywhere;
 }
@@ -174,6 +175,75 @@
   border-radius: var(--pb-r-card-sm);
   background: var(--pb-glass-bg);
 }
+/* DS12-B B3(D591) 비교 줄 = 줄 전체 단추(기호 · 이름 · 굵은 결과 · 자세히 ⌄) + 펼친 정보 */
+[data-ui='v2'] .v2d-trow {
+  display: block;
+  min-height: 0;
+}
+[data-ui='v2'] .v2d-trow__btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s1) var(--pb-s2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--pb-s1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2d-trow__mark {
+  display: inline-flex;
+  min-width: 20px;
+}
+[data-ui='v2'] .v2d-trow__label {
+  color: var(--pb-sub);
+}
+[data-ui='v2'] .v2d-trow__result {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--pb-fw-bold);
+  overflow-wrap: anywhere;
+}
+[data-ui='v2'] .v2d-trow__result[data-tone='danger'] {
+  color: var(--pb-danger);
+}
+[data-ui='v2'] .v2d-trow__more {
+  margin-left: auto;
+  color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-sub);
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2d-trow__more::after {
+  content: '⌄';
+  margin-left: 4px;
+}
+[data-ui='v2'] .v2d-trow__btn[aria-expanded='true'] .v2d-trow__more::after {
+  content: '⌃';
+}
+[data-ui='v2'] .v2d-trow__body {
+  display: grid;
+  gap: var(--pb-s2);
+  padding: 0 0 var(--pb-s2);
+}
+[data-ui='v2'] .v2d-trow__body[hidden] {
+  display: none;
+}
+/* "가격·거래" 제목이 곧 펼침 줄 */
+[data-ui='v2'] .v2d-bands__sum--title {
+  color: var(--pb-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-head__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pb-s1) var(--pb-s2);
+}
 [data-ui='v2'] .v2d-cmp__why {
   flex-basis: 100%;
   color: var(--pb-no-ink);
@@ -194,10 +264,44 @@
 [data-ui='v2'] .v2d-more > div + div {
   margin-top: var(--pb-s2);
 }
+/* DS12-B B4(D592) 빨간 테두리 없음 — 개조식 목록 */
 [data-ui='v2'] .v2d-permit {
   position: relative;
-  border: 2px solid var(--pb-no);
-  border-radius: var(--pb-r-card-sm);
+}
+[data-ui='v2'] .v2d-permit__title {
+  margin: 0 0 var(--pb-s2);
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2d-permit__list {
+  display: grid;
+  gap: var(--pb-s2);
+  margin: 0;
+  padding-left: var(--pb-s4);
+}
+[data-ui='v2'] .v2d-permit__list ul {
+  margin: var(--pb-s1) 0 0;
+  padding-left: var(--pb-s4);
+}
+[data-ui='v2'] .v2d-permit__note {
+  display: block;
+  color: var(--pb-sub);
+  font-size: 11px;
+}
+[data-ui='v2'] .v2d-permit__links .v2d-official {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-ui='v2'] .v2d-permit__link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2d-permit__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s1) var(--pb-s3);
+  margin-top: var(--pb-s2);
 }
 [data-ui='v2'] .v2d-permit__badge {
   display: block;
@@ -361,7 +465,8 @@
   min-width: 0;
 }
 [data-ui='v2'] .v2c-row__name {
-  font-weight: var(--pb-fw-bold);
+  /* DS12-B B2(D590) 이름은 보통 굵기 */
+  font-weight: var(--pb-fw-medium);
   overflow-wrap: anywhere;
 }
 [data-ui='v2'] .v2c-row__sub {

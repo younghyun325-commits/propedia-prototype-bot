@@ -8,6 +8,8 @@ import { plainZoning as Z } from '../../../copy/plainZoning';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { GOSI_FILES, gosiFeatures } from './gosiCard';
 import OfficialLink from './OfficialLink';
+import Pager from './Pager';
+import { PAGE_SIZE, pageCount } from './pageRules';
 
 export interface PlanRow {
   key: string;
@@ -54,6 +56,7 @@ const getJson = (u: string) =>
 
 export default function PlanList({ onFocus }: { onFocus: (center: [number, number]) => void }) {
   const [rows, setRows] = useState<PlanRow[] | null>(null);
+  const [page, setPage] = useState(1);
   useEffect(() => {
     let alive = true;
     void Promise.all([getJson(REDEV_GEOJSON_PATH), ...GOSI_FILES.map(getJson)]).then(([redev, ...gosi]) => {
@@ -65,9 +68,12 @@ export default function PlanList({ onFocus }: { onFocus: (center: [number, numbe
   }, []);
   if (!rows) return <p className="v2l-state" data-copy="meta">{L.plan.loading}</p>;
   if (!rows.length) return <p className="v2l-state" data-copy="meta">{L.plan.none}</p>;
+  // DS12-B B1(D589) 5개씩 + 페이지 단추(목록 묶음과 같은 부품, 저장하지 않음)
+  const cur = Math.min(page, pageCount(rows.length));
   return (
+    <>
     <ul className="v2l-plan" data-testid="v2l-plan">
-      {rows.map((r) => (
+      {rows.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE).map((r) => (
         <li key={r.key} className="v2l-plan__row" data-copy="fact-line" data-testid="v2l-plan-row">
           <span className="v2l-plan__name" data-role="name">
             {r.name}
@@ -87,5 +93,7 @@ export default function PlanList({ onFocus }: { onFocus: (center: [number, numbe
         </li>
       ))}
     </ul>
+    <Pager count={rows.length} page={cur} onPage={setPage} testId="v2l-plan-pager" />
+    </>
   );
 }

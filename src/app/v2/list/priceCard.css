@@ -31,11 +31,12 @@
   box-shadow: 0 0 0 1.5px #ffffff;
   vertical-align: 1px;
 }
+/* DS12-B(D590) 단지 이름은 일반 굵기(크기 그대로) — 굵은 것은 가격만 */
 [data-ui='v2'] .v2pc__name {
   margin: 0;
   overflow: hidden;
   font-size: var(--pb-fs-body-sm);
-  font-weight: var(--pb-fw-bold);
+  font-weight: var(--pb-fw-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -54,6 +55,28 @@
   color: var(--pb-no-ink);
   font-size: var(--pb-fs-badge);
   font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+}
+/* DS12-B(D590) 둘째 줄 = 가격(왼쪽) + 평수(오른쪽, n/m 바로 아래) · 넓은 카드는 오른쪽 칸 n/m 아래 */
+[data-ui='v2'] .v2pc__row2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2pc__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+[data-ui='v2'] .v2pc__area {
+  flex: none;
+  color: #3d4451;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: var(--pb-fw-medium);
+  text-align: right;
   white-space: nowrap;
 }
 [data-ui='v2'] .v2pc__price {

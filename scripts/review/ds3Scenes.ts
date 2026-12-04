@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -56,9 +56,11 @@ export function fakeFacts(mode: Ds3Scene['facts'] | undefined, json: string): st
 /** React 입력칸에 글 넣기(값 setter + input 이벤트) */
 export const setTextJs = (sel: string, text: string) =>
   `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; const set = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
+/** DS12-B(D591) el이 상세 비교 줄의 접힌 안(hidden + 그 id를 가리키는 aria-controls 단추)이면 사람처럼 그 줄을 먼저 편다 */
+const OPEN_ROWS = `for (let h = el.closest('[hidden][id]'); h; h = h.parentElement && h.parentElement.closest('[hidden][id]')) { const b = document.querySelector('[aria-controls="' + h.id + '"][aria-expanded="false"]'); if (b) b.click(); else break; }`;
 // DS10 S11(D540) 누를 것이 접힌 <details> 안이면 사람처럼 그 접힘을 먼저 편다(가격 더 보기 안 가격 흐름 등)
 export const clickJs = (sel: string) =>
-  `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; for (let d = el.parentElement && el.parentElement.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open && !el.closest('summary')) d.open = true; el.click(); return true; })()`;
+  `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; ${OPEN_ROWS} for (let d = el.parentElement && el.parentElement.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open && !el.closest('summary')) d.open = true; el.click(); return true; })()`;
 
 /** 가져오기 결과 장면용 AI 답(가져오기 질문 data-src/import-prompt.md 형식 — 들어갈 때·지금 집은 비움, 가상 값) */
 export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
@@ -76,9 +78,12 @@ const DS6_CART5 = [DS6_ALL, DS6_SOME, 'kapt-A10023547', 'OF-1168010100-91ec972e'
  * DS6 상세 장면: 브라우저가 그린 목록에서 고른다(앱은 평수·집 종류를 옛 조건 칸에서도 읽어 스크립트 프리셋 결과와 다를 수 있음 — 고정 id를 쓰지 않음).
  * 카드를 못 찾으면 "더 보기"를 눌러 가며 찾고, 고른 뒤 "자세히 보기".
  */
+/** DS12-B(D589) 목록 묶음의 다음 페이지 단추(옛 "더 보기" 대신) — 펼친 묶음 중 넘길 수 있는 첫 묶음 */
+const NEXT_PAGE_JS = `document.querySelector('[data-testid="v2l-good-pager-next"]:not([disabled]), [data-testid="v2l-over-pager-next"]:not([disabled]), [data-testid="v2l-unknown-pager-next"]:not([disabled])')`;
+const OPEN_GROUPS_JS = `for (const t of document.querySelectorAll('[data-testid="v2l-good-toggle"][aria-expanded="false"], [data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]')) t.click();`;
 const openDetailOf = (cardSel: string) =>
-  // DS10 S2: 가격 모름·예산 넘음 단지는 접힌 묶음 안 — 찾는 카드가 없으면 두 묶음을 먼저 펼친다
-  `(async () => { if (!document.querySelector(${JSON.stringify(cardSel)})) { for (const t of document.querySelectorAll('[data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]')) t.click(); await new Promise((r) => setTimeout(r, 300)); } for (let i = 0; i < 40; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+  // DS10 S2: 가격 모름·예산 넘음 단지는 접힌 묶음 안 — 찾는 카드가 없으면 묶음을 먼저 펼친다(DS12-B: 5개씩 페이지를 넘김)
+  `(async () => { if (!document.querySelector(${JSON.stringify(cardSel)})) { ${OPEN_GROUPS_JS} await new Promise((r) => setTimeout(r, 300)); } for (let i = 0; i < 200; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = ${NEXT_PAGE_JS}; if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** DS6 누름 칸 44px 검사 대상(새로 만든 상세·담기 시트·찜·P1 칩) */
 const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
 /** DS7 누름 칸 44px 검사 대상(요청·결제·내 결과·요청 상세·보고서) */
@@ -109,10 +114,10 @@ const DS53 = { old: 'kapt-A10020848', gapNew: 'kapt-A10019854', gapNoSale: 'kapt
 const DS53_EUNMA = [127.065444, 37.49754] as const;
 const DS53_TOUCH = '.v2d button, .v2d a, .v2l-layers button';
 /** 캡처에 박스가 보이게 화면 가운데로 */
-const scrollTo = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.scrollIntoView({ block: 'center' }); return true; })()`;
+const scrollTo = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; ${OPEN_ROWS} el.scrollIntoView({ block: 'center' }); return true; })()`;
 /** 목록에서 그 모양의 카드를 찾을 때까지 "덜 맞는 구역" 펼치기·"더 보기" → 화면 안으로 옮기고 body 표시 */
 const revealCard = (sel: string, flag: string) =>
-  `(async () => { for (let i = 0; i < 60; i++) { const c = document.querySelector(${JSON.stringify(sel)}); if (c) { c.scrollIntoView({ block: 'center' }); document.body.dataset[${JSON.stringify(flag)}] = '1'; return true; } const t = document.querySelector('[data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]'); if (t) { t.click(); await new Promise((r) => setTimeout(r, 150)); continue; } const m = document.querySelector('[data-testid="v2l-unknown-more"]') || document.querySelector('[data-testid="v2l-over-more"]') || document.querySelector('[data-testid="v2l-more"]'); if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+  `(async () => { for (let i = 0; i < 200; i++) { const c = document.querySelector(${JSON.stringify(sel)}); if (c) { c.scrollIntoView({ block: 'center' }); document.body.dataset[${JSON.stringify(flag)}] = '1'; return true; } const t = document.querySelector('[data-testid="v2l-good-toggle"][aria-expanded="false"], [data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]'); if (t) { t.click(); await new Promise((r) => setTimeout(r, 150)); continue; } const m = ${NEXT_PAGE_JS}; if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** 상세 "지도에 같이 보기"에서 생활 레이어 넷을 켜고 은마 위로 그 줌 → 그린 점 수를 body에(줌 15 이상 = 점 있음, 미만 = 0) */
 const lifeLayersAt = (z: number) =>
   [
@@ -170,6 +175,47 @@ const DS12A_TOGGLE = `(async () => {
   if (ok) seg.scrollIntoView({ block: 'center' });
   return true;
 })()`;
+/**
+ * DS12-B(D589) 지도에서 2쪽 단지 누르기 — ① 2쪽 카드 id를 모으고 1쪽으로 돌아감 ② 지도 점(far-dot) 중 그 id를 눌린 것처럼
+ * → 그 묶음이 2쪽으로 넘어가 그 카드가 고른 상태로 보이면 body[data-ds12b-map="ok"]
+ */
+const DS12B_MAPCLICK = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const nx = document.querySelector('[data-testid="v2l-good-pager-next"]');
+  if (!nx) return false;
+  nx.click(); await wait(300);
+  const ids = [...document.querySelectorAll('[data-testid="v2l-good"] [data-testid="v2l-card"]')].map((c) => c.getAttribute('data-cx'));
+  document.querySelector('[data-testid="v2l-good-pager-p1"]').click(); await wait(300);
+  const m = window.__propediaListMap;
+  if (!m) return false;
+  await new Promise((r) => { m.once('idle', r); setTimeout(r, 4000); });
+  const data = m.getSource('cx') && m.getSource('cx').serialize().data;
+  const feats = (data && data.features) || [];
+  for (const id of ids) {
+    const f = feats.find((x) => x.properties && x.properties.cx === id);
+    if (!f) continue;
+    const ll = { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+    // 줌 16(동 상자 없음 — 그 단지 경계·가격 글씨 자리)
+    m.jumpTo({ center: [ll.lng, ll.lat], zoom: 16 });
+    await new Promise((r) => { m.once('idle', r); setTimeout(r, 3000); });
+    m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') });
+    await wait(800);
+    const sel = new URLSearchParams(location.search).get('c');
+    // 주소 c는 url_id(점 속성 url), 카드 data-cx는 cx_id
+    if (sel !== f.properties.url) continue;
+    // 좁은 창은 고른 단지 카드가 목록 대신 뜸(그 카드가 "강조") — 데스크톱은 목록이 그 쪽으로 넘어가 그 카드가 고른 상태
+    if (innerWidth < 1024) {
+      if (document.querySelector('[data-testid="v2l-selected-card"]')) { document.body.dataset.ds12bMap = 'ok'; return true; }
+      continue;
+    }
+    const card = document.querySelector('[data-testid="v2l-card"][data-cx="' + id + '"][data-selected="1"]');
+    const cur = document.querySelector('[data-testid="v2l-good-pager"] [aria-current="page"]');
+    if (card && cur && cur.textContent.trim() !== '1') { card.scrollIntoView({ block: 'center' }); document.body.dataset.ds12bMap = 'ok'; return true; }
+  }
+  return false;
+})()`;
+/** DS12-B(D591) 상세 첫 화면에 따로 정보 박스가 보이지 않음(모두 접힌 줄 안) → body[data-ds12b-closed="ok"] */
+const DS12B_CLOSED = `(() => { const d = document.querySelector('[data-testid="v2-detail"]'); if (!d) return false; const vis = [...d.querySelectorAll('[data-testid^="v2d-box-"], [data-testid="v2d-zoning"], [data-testid="v2d-brokers"], [data-testid="v2d-where"]')].filter((b) => b.getClientRects().length > 0); document.body.dataset.ds12bClosed = vis.length ? 'bad:' + vis.length : 'ok'; return true; })()`;
 const DS54 = { self: 'kapt-A13583507', near: 'kapt-A10021281', none: 'kapt-A10021856', filled: 'kapt-A10022652' } as const;
 const DS54_TOUCH = '.v2d button, .v2d a, .v2l-layers button, .v2l-redev-card a, .v2l-redev-card button';
 /** 상세 "지도에 같이 보기"에서 개발 계획을 켜고 은마 구역 위로 그 줌 → 그린 구역·점 수를 body에(줌 15면 단계 이름 라벨도) */
@@ -754,9 +800,9 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         name: 'detail-mine',
         path: ds52Path(DS54.self),
         preset: 'N2c',
-        ready: '[data-testid="v2d-box-mine"]',
-        actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (b && b.offsetParent) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 200)); const o = document.querySelector('[data-testid="v2l-purpose-first_home"] button'); if (o && o.getAttribute('aria-pressed') !== 'true') o.click(); await new Promise((r) => setTimeout(r, 300)); } const m = document.querySelector('[data-testid="v2d-box-mine"]'); if (!m) return false; const s = m.closest('.v2d-scroll'); if (s) s.scrollTop += m.getBoundingClientRect().top - s.getBoundingClientRect().top - 12; else m.scrollIntoView({ block: 'start' }); return true; })()`,
-        expect: '[data-testid="v2d-box-mine"] [data-testid="v2d-mine-rules"] li',
+        // DS12-B B5(D593) "나에게 중요한 것"은 숨김 — 상세에 없음을 봄
+        ready: '[data-testid="v2d-ai"]',
+        expect: '[data-testid="v2-detail"]:not(:has([data-testid^="v2d-mine"], [data-testid="v2d-box-mine"]))',
       },
     ],
   },
@@ -810,6 +856,45 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'popup-start', path: '/', preset: null, startPopup: 'start', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="start"]' },
       { name: 'popup-confirm', path: '/list?type=apt', preset: 'N2c', startPopup: 'confirm', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="confirm"] [data-testid="v2-startpop-lines"] li' },
       { name: 'popup-nopopup', path: '/list?type=apt&nopopup=1', preset: 'N2c', startPopup: 'confirm', ready: LIST_READY, actions: `(async () => { await new Promise((r) => setTimeout(r, 800)); return !document.querySelector('[data-testid="v2-startpop"]'); })()`, expect: '[data-testid="list-v2"]', noShot: true },
+    ],
+  },
+  // DS12-B 목록 세 묶음·5개씩 페이지·지도 클릭 → 그 쪽, 상세 비교 줄 펼치기·토지거래허가구역 줄, 담기 시트(이름 보통 굵기)
+  'ds12-b': {
+    report: 'DS12_B.md',
+    title: '목록·상세 정리(DS12-B)',
+    dir: 'ds12/B',
+    widths: [360, 390, 1280],
+    touch: '.v2l-grp__head, .v2l-pager__b, .v2d-trow__btn',
+    scenes: [
+      { name: 'list-groups', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"] [data-testid="v2l-card"]:nth-child(5)' },
+      { name: 'list-expand', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-over-toggle"]'), expect: '[data-testid="v2l-over-toggle"][aria-expanded="true"]' },
+      { name: 'list-page2', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-good-pager-p2"]'), expect: '[data-testid="v2l-good-pager-p2"][aria-current="page"]' },
+      { name: 'list-mapclick', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS12B_MAPCLICK, expect: 'body[data-ds12b-map="ok"]' },
+      {
+        name: 'detail-rows',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'), `(async () => { for (let i = 0; i < 30 && !document.querySelector('[data-testid="v2d-ai"]'); i++) await new Promise((r) => setTimeout(r, 200)); return true; })()`, DS12B_CLOSED].join('\n;;\n'),
+        expect: 'body[data-ds12b-closed="ok"] [data-testid="v2d-cmp"] [aria-expanded="false"]',
+      },
+      {
+        name: 'detail-row-open',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'), clickJs('[data-testid="v2d-cmp"] > li:first-child > button'), `(async () => { await new Promise((r) => setTimeout(r, 500)); const b = document.querySelector('[data-testid="v2d-cmp"] > li:first-child'); const s = b && b.closest('.v2d-scroll'); if (s) s.scrollTop += b.getBoundingClientRect().top - s.getBoundingClientRect().top - 8; else if (b) b.scrollIntoView({ block: 'start' }); return true; })()`].join('\n;;\n'),
+        expect: '[data-testid="v2d-cmp"] > li:first-child > button[aria-expanded="true"]',
+      },
+      {
+        name: 'detail-permit',
+        path: '/list?type=apt',
+        preset: 'N2c',
+        ready: LIST_READY,
+        actions: [openDetailOf('[data-testid="v2l-good"] [data-testid="v2l-card"]'), clickJs('[data-testid="v2d-row-reg"]'), `(async () => { for (let i = 0; i < 30 && !document.querySelector('[data-testid="v2d-permit"]'); i++) await new Promise((r) => setTimeout(r, 200)); await new Promise((r) => setTimeout(r, 500)); const p = document.querySelector('[data-testid="v2d-row-reg"]'); const s = p && p.closest('.v2d-scroll'); if (s) s.scrollTop += p.getBoundingClientRect().top - s.getBoundingClientRect().top - 8; else if (p) p.scrollIntoView({ block: 'start' }); return true; })()`].join('\n;;\n'),
+        expect: '[data-testid="v2d-row-reg"][aria-expanded="true"] [data-testid="v2d-row-reg-result"][data-tone="danger"]',
+      },
+      { name: 'cart', path: '/list?type=apt', preset: 'N2c', cart: [DS6_ALL, DS6_SOME], ready: LIST_READY, actions: OPEN_CART, expect: '[data-testid="v2-cart-sheet"][data-count="2"]' },
     ],
   },
   // DS10 S12 남은 PARITY 줄 — 새 레이어 3개·레이어 패널 더 보기·사업·고시 보기·시설 카드·상세 나라가 정한 가격·학원 구성·위치(빠른 확인만, 보충 3 #8)

@@ -235,7 +235,10 @@ describe('기존 리스트 조건(가상) 그대로', () => {
     show('/list?c=fx-1&d=1', { viewport: 'desktop', fields: FIXTURE_FIELDS });
     const d = await screen.findByTestId('v2-detail');
     // DS5-1: 정보 박스 줄도 data-key가 있어 비교 목록 안만 본다
-    expect(within(within(d).getByTestId('v2d-cmp')).getAllByRole('listitem').map((e) => e.getAttribute('data-key'))).toEqual(['area', 'station_near']);
+    // DS12-B B3(D591) 조건 줄 뒤에 규제 줄·그 밖의 정보 줄(줄 안에 펼친 정보 박스가 있어 바로 아래 줄만 셈)
+    const rows = [...within(d).getByTestId('v2d-cmp').children].map((e) => e.getAttribute('data-key'));
+    expect(rows.slice(0, 2)).toEqual(['area', 'station_near']);
+    expect(rows.slice(2).filter((k) => k !== 'plan')).toEqual(['reg', 'other']);
   });
   it('일부만 맞는 단지: 리스트 카드의 맞은 수와 상세 요약이 어긋나지 않음(그 밖 조건도 줄로)', () => {
     const t = resolveDetail('fx-3', FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!;

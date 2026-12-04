@@ -82,7 +82,7 @@ describe('전세·월세 · 평수 펼친 내용', () => {
   it('평수: 고른 평수 강조, 줄이 없으면 확인 불가 ?', () => {
     v2(<AreaBody facts={{ facts: [fact('complex.area_types_m2', [59.96, 84.97])] } as never} type="apt" prefer={['30']} />);
     const lines = screen.getAllByTestId('v2d-area-line');
-    expect(lines.map((l) => l.textContent)).toEqual(['전용 59.96㎡ (약 18평)', '전용 84.97㎡ (약 26평)내가 고른 평수']);
+    expect(lines.map((l) => l.textContent)).toEqual(['전용 59.96㎡ (약 18평)', '전용 84.97㎡ (약 25평)내가 고른 평수']);
     expect(lines[1]!.getAttribute('data-mine')).toBe('1');
     cleanup();
     v2(<AreaBody facts={{ facts: [] } as never} type="apt" prefer={[]} />);
@@ -111,13 +111,15 @@ describe('상세 구역 순서 · 살 수 있나', () => {
     expect(ids.indexOf('v2d-price')).toBe(0);
     expect(ids.indexOf('v2d-zoning')).toBeLessThan(ids.indexOf('v2d-box-info'));
     expect(ids.at(-1)).toBe('v2d-check');
-    // 살 수 있나는 가격 구역 안 맨 아래
-    expect(screen.getByTestId('v2d-price').lastElementChild?.getAttribute('data-testid')).toBe('v2d-afford');
+    // DS12-B(D591) 살 수 있나는 "내 조건과 비교"의 예산 줄을 펼친 안(예산 줄이 없으면 가격 구역 안 맨 아래)
+    expect(screen.getByTestId('v2d-afford').closest('[data-testid="v2d-row-budget-body"]')).not.toBeNull();
   });
   it('3상태: 현금으로 됨 · 더 필요 · 입력 안 함(+ 가진 돈 입력 링크) · 대출은 확인 전 배지만', () => {
     show('fx-1', fields('c10')); // 17억 2,000만 원 vs 10억 이상(아래쪽 10억)
     // DS10 S11(D540) 결과 한 줄만 짧게, 견준 기준·대출 확인 전·참고용은 "?" 안
     expect(screen.getByTestId('v2d-afford-main').textContent).toBe('약 7억 2천 모자라요');
+    // DS12-B(D591) 예산 줄을 펼쳐야 "?"를 누를 수 있음
+    fireEvent.click(screen.getByTestId('v2d-row-budget'));
     fireEvent.click(within(screen.getByTestId('v2d-afford-help')).getByRole('button'));
     expect(screen.getByTestId('v2d-afford-help').textContent).toContain('확인 전');
     cleanup();

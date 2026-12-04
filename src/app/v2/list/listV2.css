@@ -862,6 +862,68 @@
   text-align: left;
   cursor: pointer;
 }
+/* DS12-B B1(D589) 세 묶음 머리줄(전체가 단추 44px, 오른쪽 ⌄/⌃) · 5개씩 페이지 단추 */
+[data-ui='v2'] .v2l-grps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2l-grp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pb-s2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2l-grp__head .v2l-sec__title {
+  margin: 0;
+}
+[data-ui='v2'] .v2l-grp__chev {
+  min-width: 24px;
+  color: var(--pb-blue-ink);
+  font-size: 18px;
+  text-align: center;
+}
+[data-ui='v2'] .v2l-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: var(--pb-s2) 0 var(--pb-s1);
+}
+[data-ui='v2'] .v2l-pager__b {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--pb-r-pill);
+  background: transparent;
+  color: var(--pb-sub);
+  font: inherit;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-pager__b[aria-current='page'] {
+  background: var(--pb-ok-bg);
+  color: var(--pb-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-pager__b:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+[data-ui='v2'] .v2l-pager__gap {
+  min-width: 20px;
+  color: var(--pb-sub);
+  text-align: center;
+}
 [data-ui='v2'] .v2l-less__act {
   color: var(--pb-blue-ink);
 }

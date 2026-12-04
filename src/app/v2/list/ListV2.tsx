@@ -5,7 +5,7 @@
  * 지도(MapLibre)는 자료가 준비된 뒤 지연 묶음(ListMap)으로만 받는다 — `/` 입구 묶음 변화 없음.
  * 주소: 보기 설정 `type`(유형 탭)·`view=excluded`·선택 단지 `c=<url_id>`만 — 조건·금액은 넣지 않는다.
  */
-import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import { listupRun } from '../../../engine/listup/run';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,6 +16,10 @@ import { type IntakeFields, type IntakeKey } from '../../../domain/intakeStored'
 import { revertIntakeTo } from '../../../lib/intakeStore';
 import BottomSheet from '../../../ui/BottomSheet';
 import Button from '../../../ui/Button';
+import Pager from './Pager';
+import { PAGE_SIZE, initialOpenGroup, pageCount, pageOf, type GroupId } from './pageRules';
+import { rowPyeongText } from './rowPyeong';
+import { plainGroups as G } from '../../../copy/plainGroups';
 import Chip from '../../../ui/Chip';
 import GlassCard from '../../../ui/GlassCard';
 import MobileTabBar from '../../../ui/MobileTabBar';
@@ -28,7 +32,7 @@ import { applyRelax } from '../../listup/relaxApply';
 import { CHECK_CART_MAX, addToCart, removeFromCart, type CheckCartItem } from '../../../domain/checkCart';
 import { favoriteKey, favoriteKindOf } from '../../../store/favorites';
 import { resolveDetail, targetIds } from './detailModel';
-import { FIT_HEX, FitMoneyContext, fitPinFeatures } from './fitMapModel';
+import { FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
 import { askCondNames } from './askAiLink';
@@ -39,12 +43,9 @@ import { valuePlainText } from '../v2Values';
 import {
   LAYERS_KEY,
   layerDefaults,
-  LIFE_LAYER_IDS,
-  LIST_LAYERS,
   SORT_KEYS,
   condLines,
   dongBounds,
-  groupByDong,
   isGood as isGoodItem,
   matchOf,
   searchRows,
@@ -64,7 +65,6 @@ import {
   lensLines,
   parseLayers,
   pinFeatures,
-  reasonText,
   whyBullets,
   withSelected,
   withDetail,
@@ -73,14 +73,9 @@ import {
   type LayerId,
   type LayerState,
   type LensOrder,
-  LAYER_GROUPS,
-  MAP_BASEMAPS,
-  WMS_LAYER_IDS,
   moneyForLoanSwitch,
-  type MapPrefs,
 } from './listV2Model';
 import { useMapPrefs } from './mapPrefs';
-import { useWmsProbeState } from './wmsState';
 import PriceCard from './PriceCard';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
 import './listV2.css';
@@ -91,16 +86,22 @@ type FlyTo = { bounds?: [[number, number], [number, number]]; center?: [number, 
 const ListDetail = lazy(() => import('./ListDetail'));
 const NoCondDetail = lazy(() => import('./NoCondDetail'));
 const CartSheetV2 = lazy(() => import('./CartSheetV2'));
-/** DS10 S12 레이어 패널 더 보기(패널을 열 때만) */
-const LayerExtras = lazy(() => import('./LayerExtras'));
+/** DS10 S5 레이어 패널(DS12-B D589 — 패널을 열 때만 받음) */
+const LayerListLazy = lazy(() => import('./LayerList'));
+const LayerList = (p: ComponentProps<typeof LayerListLazy>) => (
+  <Suspense fallback={null}>
+    <LayerListLazy {...p} />
+  </Suspense>
+);
 /** DS10 S12(D567) 사업·고시 보기 */
 const PlanList = lazy(() => import('./PlanList'));
 const PANEL_W_KEY = 'propedia-v2-panel-w';
 const PANEL_W = { min: 360, base: 440, max: 640, step: 16 } as const;
 export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ListDetail'), import('./CartSheetV2')]);
 
-/** 처음 보이는 카드 수 · 더 보기 한 번에 */
-export const LIST_FIRST = 30;
+/** DS12-B(D589) 빠진 단지·동별 보기 — 그 보기를 열 때만 받음 */
+const ExcludedView = lazy(() => import('./ListOtherViews').then((m) => ({ default: m.ExcludedView })));
+const DongView = lazy(() => import('./ListOtherViews').then((m) => ({ default: m.DongView })));
 /** 내 조건 알약에 보이는 확인된 칸(순서) */
 const PILL_KEYS: readonly IntakeKey[] = ['cash_band', 'area_m2', 'commute', 'must', 'property_types', 'use', 'household', 'move_in_by'];
 
@@ -187,26 +188,56 @@ function useCartToggle() {
 }
 
 // ── 카드 ──
-/** DS10 S2 접힌 묶음(예산을 넘는 단지 · 가격을 모르는 단지) — 0곳이면 없음, 펼치면 20곳씩 */
-function FoldGroup<T extends ListupItem>({ id, title, items, card }: { id: 'over' | 'unknown'; title: string; items: readonly T[]; card: (it: T) => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const [n, setN] = useState(0);
-  if (items.length === 0) return null;
-  const shown = items.slice(0, LIST_FIRST * (n + 1));
+/**
+ * DS12-B B1(D589) 목록 묶음 하나 — 머리줄 전체가 접기·펴기 단추(44px, 오른쪽 ⌄/⌃), 펼치면 5개씩 + 페이지 단추.
+ * 페이지를 넘기면 그 묶음 머리줄로 스크롤. 펼침·페이지는 부르는 쪽(ListBody)이 가짐 — 저장하지 않음.
+ */
+function PagedGroup<T extends ListupItem>({
+  id,
+  title,
+  items,
+  open,
+  onToggle,
+  page,
+  onPage,
+  card,
+  dim = false,
+}: {
+  id: string;
+  title: string;
+  items: readonly T[];
+  open: boolean;
+  onToggle: () => void;
+  page: number;
+  onPage: (p: number) => void;
+  card: (it: T) => ReactNode;
+  dim?: boolean;
+}) {
+  const head = useRef<HTMLButtonElement | null>(null);
+  const cur = Math.min(Math.max(page, 1), pageCount(items.length));
+  const shown = items.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
   return (
-    <section className="v2l-less" data-testid={`v2l-${id}`} data-open={open ? '1' : undefined}>
-      <button type="button" className="v2l-less__head" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((v) => !v)} data-testid={`v2l-${id}-toggle`}>
-        <span>{title}</span>
-        <span className="v2l-less__act">{open ? L.lessClose : L.lessOpen}</span>
+    <section className={`v2l-grp${dim ? ' v2l-less' : ''}`} data-testid={`v2l-${id}`} data-open={open ? '1' : undefined} data-page={cur}>
+      <button ref={head} type="button" className="v2l-grp__head" aria-expanded={open} data-copy-role="disclosure" onClick={onToggle} data-testid={`v2l-${id}-toggle`}>
+        <span className="v2l-sec__title">{title}</span>
+        <span className="v2l-grp__chev" aria-hidden="true">
+          {open ? '⌃' : '⌄'}
+        </span>
       </button>
       {open && (
         <>
-          <ul className="v2l-cards">{shown.map(card)}</ul>
-          {items.length > shown.length && (
-            <Button variant="glass" size="sm" full onClick={() => setN((v) => v + 1)} data-testid={`v2l-${id}-more`}>
-              {L.moreButton}
-            </Button>
-          )}
+          <ul className="v2l-cards" data-testid={id === 'good' ? 'v2l-cards' : undefined}>
+            {shown.map(card)}
+          </ul>
+          <Pager
+            count={items.length}
+            page={cur}
+            testId={`v2l-${id}-pager`}
+            onPage={(p) => {
+              onPage(p);
+              requestAnimationFrame(() => head.current?.scrollIntoView?.({ block: 'start' }));
+            }}
+          />
         </>
       )}
     </section>
@@ -226,7 +257,7 @@ function ListCard({ item, row, selected, onPick, color }: { item: ListupItem; ro
     <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined} data-redev={redevBadgeText(row) ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
         {/* DS10 S2 목록 카드 세 줄: ● 이름 n/m · 최근 실거래가 · 면적·거래 달(작은 회색). 추정 시세·태그·사업 배지는 상세로 */}
-        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} />
+        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} area={rowPyeongText(row)} />
       </div>
     </li>
   );
@@ -261,7 +292,7 @@ function SelectedCard({
   void today;
   return (
     <GlassCard pad="sm" className="v2l-sel" data-testid="v2l-selected-card" data-cx={item.cx_id}>
-      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} />
+      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} area={rowPyeongText(row)} />
       {regOn && hasPermit(row) && (
         <div data-testid="v2l-reg">
           <MoreRow status="no" title={L.regBadge} bullets={L.more.reg} />
@@ -333,10 +364,7 @@ function ListBody({
   /** DS10 S12(D567) 사업·고시 줄 "지도에서 보기" */
   onPlan?: (center: [number, number]) => void;
 }) {
-  // 더 보기 수는 탭·보기가 바뀌면 처음부터(부르는 쪽이 key로 새로 만듦)
-  const [more, setMore] = useState(0);
   const fitMoney = useContext(FitMoneyContext);
-  const [closedDongs, setClosedDongs] = useState<ReadonlySet<string>>(new Set());
   const [sp, setSp] = useSearchParams();
   // 보기 설정(정렬·단지별/동별)은 주소에 — 조건·금액은 넣지 않는다
   const sort: SortKey = sortKeyOf(sp.get('sort'));
@@ -347,13 +375,6 @@ function ListBody({
     else q.delete(k);
     setSp(q, { replace: true });
   };
-  const toggleDong = (bjd: string) =>
-    setClosedDongs((cur) => {
-      const n = new Set(cur);
-      if (n.has(bjd)) n.delete(bjd);
-      else n.add(bjd);
-      return n;
-    });
   // DS10 S9(D537) 살펴볼 유형 칩 — 고른 유형만 보이게 좁힘(판정·순서는 그대로, 주소 types=)
   const chips = useMemo(() => parseTypes(sp.get(TYPES_PARAM)), [sp]);
   const counts = useMemo(() => typeCounts([...items, ...over], rows, today), [items, over, rows, today]);
@@ -361,10 +382,34 @@ function ListBody({
   const shownItems = useMemo(() => filterByTypes(items, rows, chips, today), [items, rows, chips, today]);
   const shownOver = useMemo(() => filterByTypes(over, rows, chips, today), [over, rows, chips, today]);
   // DS10 S2: 예산 묶음(엔진 가격 묶음 그대로) — 예산이 없으면 한 목록
-  const groups = useMemo(() => budgetGroups(shownItems, shownOver, sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [shownItems, shownOver, sort, rows]);
+  // DS12-B B1(D589) 이름 검색 중에는 묶음·페이지는 그대로 두고 결과만 거름(검색어는 이 화면에만)
+  const [q, setQ] = useState('');
+  const hit = useMemo(() => (q.trim() ? new Set(searchRows(q, rows.values(), Number.POSITIVE_INFINITY).map((r) => r.cx_id)) : null), [q, rows]);
+  const byQ = useCallback(<T extends ListupItem>(xs: readonly T[]) => (hit ? xs.filter((x) => hit.has(x.cx_id)) : xs), [hit]);
+  const groups = useMemo(() => budgetGroups(byQ(shownItems), byQ(shownOver), sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [shownItems, shownOver, sort, rows, byQ]);
   const sorted = groups.all;
   const head = groups.grouped ? groups.fit : groups.all;
-  const headShown = head.slice(0, LIST_FIRST * (more + 1));
+  // 펼침(처음 = ①만, ①이 0곳이면 ②) · 페이지(정렬을 바꾸면 모두 1페이지 — 정렬 값과 같이 둠)
+  const firstOpen = initialOpenGroup({ fit: head.length, over: groups.grouped ? groups.over.length : 0, unknown: groups.grouped ? groups.unknown.length : 0 });
+  const [openSet, setOpenSet] = useState<Partial<Record<string, boolean>>>({});
+  const isOpen = (g: string) => openSet[g] ?? g === firstOpen;
+  const toggleG = (g: string) => setOpenSet((s) => ({ ...s, [g]: !(s[g] ?? g === firstOpen) }));
+  const [pages, setPages] = useState<{ sort: SortKey; p: Partial<Record<string, number>> }>({ sort, p: {} });
+  const pageOfG = (g: string) => (pages.sort === sort ? (pages.p[g] ?? 1) : 1);
+  const setPage = (g: string, n: number) => setPages((s) => ({ sort, p: { ...(s.sort === sort ? s.p : {}), [g]: n } }));
+  // 지도에서 단지를 누르면 그 묶음을 펼치고 그 단지가 있는 페이지로(렌더 중 한 번 — 앞 값과 다를 때만, 처음 그릴 때 이미 고른 단지가 있어도)
+  const [seenSel, setSeenSel] = useState<string | null>(null);
+  if (selectedCx !== seenSel) {
+    setSeenSel(selectedCx);
+    const lists: [GroupId, readonly ListupItem[]][] = groups.grouped ? [['fit', groups.fit], ['over', groups.over], ['unknown', groups.unknown]] : [['fit', groups.all]];
+    for (const [g, xs] of lists) {
+      const at = pageOf(xs.findIndex((x) => x.cx_id === selectedCx));
+      if (at === null) continue;
+      setOpenSet((s) => ({ ...s, [g]: true }));
+      setPages((s) => ({ sort, p: { ...(s.sort === sort ? s.p : {}), [g]: at } }));
+      break;
+    }
+  }
   const toView = (v: 'list' | 'excluded') => {
     const q = new URLSearchParams(sp);
     if (v === 'excluded') q.set('view', 'excluded');
@@ -375,41 +420,15 @@ function ListBody({
   };
   if (view === 'excluded')
     return (
-      <div className="v2l-body" data-testid="v2l-excluded">
-        <div className="v2l-head">
-          <h1 className="v2l-title">{L.excludedTitle(excluded.length)}</h1>
-          <Link to={toView('list')} className="v2l-link" data-testid="v2l-excluded-back">
-            {L.excludedBack}
-          </Link>
-        </div>
-        <ul className="v2l-cards">
-          {excluded.slice(0, LIST_FIRST * (more + 1)).map((x) => (
-            <li key={x.cx_id} className="v2l-xrow" data-testid="v2l-xrow" data-cx={x.cx_id} data-reason={x.reasons[0]?.code}>
-              <GlassCard pad="sm" radius="small">
-                <p className="v2l-xrow__name" data-copy="card-line" data-role="name">
-                  {x.name}
-                </p>
-                {x.reasons[0] && (
-                  <p className="v2l-xrow__why" data-copy="card-line">
-                    {reasonText(x.reasons[0].code)}
-                  </p>
-                )}
-              </GlassCard>
-            </li>
-          ))}
-        </ul>
-        {excluded.length > LIST_FIRST * (more + 1) && (
-          <Button variant="glass" size="sm" full onClick={() => setMore((n) => n + 1)}>
-            {L.moreButton}
-          </Button>
-        )}
-      </div>
+      <Suspense fallback={null}>
+        <ExcludedView excluded={excluded} backHref={toView('list')} />
+      </Suspense>
     );
   // 예산을 넘는 단지는 지도와 같은 빨강(엔진이 가격으로 뺀 단지 — toFitColor가 빠진 단지를 빨강으로 보는 것과 같은 뜻)
   const card = (it: ListupItem, color?: ListupColor) => <ListCard key={it.cx_id} item={it} row={rows.get(it.cx_id)} selected={selectedCx === it.cx_id} onPick={onPick} color={color} />;
   return (
     <div className="v2l-body" data-testid="v2l-list">
-      <SearchBox rows={rows} items={items} excluded={excluded} onPick={onSearchPick} />
+      <SearchBox rows={rows} items={items} excluded={excluded} onPick={onSearchPick} onQuery={setQ} />
       {showTitle && (
         <div className="v2l-head">
           {/* DS10 S11(D540) 개수는 바로 아래 탭(아파트 n · 오피스텔 m)이 보여 줘 제목 글은 읽기 프로그램에 */}
@@ -492,64 +511,35 @@ function ListBody({
           <PlanList onFocus={(c) => onPlan?.(c)} />
         </Suspense>
       ) : group === 'dong' ? (
-        <div className="v2l-dongs" data-testid="v2l-dongs">
-          {groupByDong(sorted).map((g) => {
-            const open = !closedDongs.has(g.bjd);
-            // DS10 S2 동별 머리: 경로 "강남구 전체 › ○○동" + 색 점별 개수(지도 유리 상자와 같은 셈 — toFitColor)
-            const cnt = { green: 0, blue: 0, yellow: 0 };
-            for (const it of g.items) {
-              const c = toFitColor(it, fitMoney);
-              if (c === 'green' || c === 'blue' || c === 'yellow') cnt[c] += 1;
-            }
-            return (
-              <section key={g.bjd} className="v2l-dong" data-testid="v2l-dong" data-bjd={g.bjd}>
-                <div className="v2l-dong__head">
-                  <button type="button" className="v2l-dong__toggle" aria-expanded={open} data-copy-role="disclosure" onClick={() => toggleDong(g.bjd)} data-testid="v2l-dong-toggle">
-                    <span className="v2l-dong__path" data-copy="meta">
-                      {L.dongPathRoot} ›
-                    </span>
-                    <span className="v2l-dong__name" data-role="name">
-                      {g.dong}
-                    </span>
-                    <span className="v2l-dong__dots" role="img" aria-label={L.dongCountsLabel(cnt.green, cnt.blue, cnt.yellow)} data-testid="v2l-dong-dots">
-                      {(['green', 'blue', 'yellow'] as const).map((c) => (
-                        <span key={c} data-color={c} data-zero={cnt[c] === 0 ? '1' : undefined}>
-                          <i style={{ background: FIT_HEX[c] }} aria-hidden="true" />
-                          {cnt[c]}
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                  <button type="button" className="v2l-round v2l-dong__map" aria-label={L.dongMap(g.dong)} onClick={() => onDong(g.items)} data-testid="v2l-dong-map">
-                    <span aria-hidden="true">⌖</span>
-                  </button>
-                </div>
-                {open && <ul className="v2l-cards">{g.items.map((it) => card(it))}</ul>}
-              </section>
-            );
-          })}
-        </div>
+        <Suspense fallback={null}>
+          <DongView sorted={sorted} card={(it) => card(it)} onDong={onDong} pageOf={pageOfG} setPage={setPage} />
+        </Suspense>
       ) : (
-        <>
-          <section className="v2l-good" data-testid="v2l-good" data-grouped={groups.grouped ? '1' : undefined}>
-            <h2 className="v2l-sec__title">{groups.grouped ? L.fitTitle(head.length) : L.allTitle(head.length)}</h2>
-            <ul className="v2l-cards" data-testid="v2l-cards">
-              {groups.grouped && head.length === 0 && (groups.over.length > 0 || groups.unknown.length > 0) && <NoAllNotice excluded={excluded} />}
-              {headShown.map((it) => card(it))}
+        // DS12-B B1(D589) 세 묶음 ① 예산에 맞음 ② 예산을 넘음 ③ 가격을 확인하고 있음 — 0곳인 ②③은 없음(①은 머리줄을 남겨 안내)
+        <div className="v2l-grps" data-grouped={groups.grouped ? '1' : undefined}>
+          {/* ①이 0곳이면 ①은 접힌 채라 안내 한 줄은 묶음 밖 맨 위에 */}
+          {groups.grouped && head.length === 0 && (groups.over.length > 0 || groups.unknown.length > 0) && (
+            <ul className="v2l-cards">
+              <NoAllNotice excluded={excluded} />
             </ul>
-            {head.length > headShown.length && (
-              <Button variant="glass" size="sm" full onClick={() => setMore((n) => n + 1)} data-testid="v2l-more">
-                {L.moreButton}
-              </Button>
-            )}
-          </section>
-          {groups.grouped && (
-            <>
-              <FoldGroup id="over" title={L.overTitle(groups.over.length)} items={groups.over} card={(it) => card(it, 'red')} />
-              <FoldGroup id="unknown" title={L.unknownTitle(groups.unknown.length)} items={groups.unknown} card={(it) => card(it)} />
-            </>
           )}
-        </>
+          <PagedGroup
+            id="good"
+            title={groups.grouped ? G.fitTitle(head.length) : G.allTitle(head.length)}
+            items={head}
+            open={isOpen('fit')}
+            onToggle={() => toggleG('fit')}
+            page={pageOfG('fit')}
+            onPage={(p) => setPage('fit', p)}
+            card={(it) => card(it)}
+          />
+          {groups.grouped && groups.over.length > 0 && (
+            <PagedGroup id="over" dim title={G.overTitle(groups.over.length)} items={groups.over} open={isOpen('over')} onToggle={() => toggleG('over')} page={pageOfG('over')} onPage={(p) => setPage('over', p)} card={(it) => card(it, 'red')} />
+          )}
+          {groups.grouped && groups.unknown.length > 0 && (
+            <PagedGroup id="unknown" dim title={G.unknownTitle(groups.unknown.length)} items={groups.unknown} open={isOpen('unknown')} onToggle={() => toggleG('unknown')} page={pageOfG('unknown')} onPage={(p) => setPage('unknown', p)} card={(it) => card(it)} />
+          )}
+        </div>
       )}
       {excluded.length > 0 && (
         <Link to={toView('excluded')} className="v2l-link v2l-link--block" data-testid="v2l-excluded-open">
@@ -570,8 +560,13 @@ function ListBody({
 }
 
 /** DS5-1 D 단지 검색(조건 밖 단지 포함, 최대 8개) — 검색어는 이 칸에만(주소·기록·이벤트에 남기지 않음) */
-function SearchBox({ rows, items, excluded, onPick }: { rows: ReadonlyMap<string, MasterRow>; items: readonly ListupItem[]; excluded: readonly ExcludedItem[]; onPick: (row: MasterRow) => void }) {
-  const [q, setQ] = useState('');
+function SearchBox({ rows, items, excluded, onPick, onQuery }: { rows: ReadonlyMap<string, MasterRow>; items: readonly ListupItem[]; excluded: readonly ExcludedItem[]; onPick: (row: MasterRow) => void; onQuery?: (q: string) => void }) {
+  const [q, setQ0] = useState('');
+  // DS12-B B1(D589) 검색어를 목록에도 알려 결과만 거름
+  const setQ = (v: string) => {
+    setQ0(v);
+    onQuery?.(v);
+  };
   const [active, setActive] = useState(0);
   const listId = useId();
   const hits = useMemo(() => searchRows(q, rows.values()), [q, rows]);
@@ -666,73 +661,6 @@ function NoAllNotice({ excluded }: { excluded: readonly ExcludedItem[] }) {
         </Link>
       )}
     </li>
-  );
-}
-
-// ── 레이어 목록 · 누구 기준? ──
-const ICON_OF = new Map(LIST_LAYERS.map((l) => [l.id, l.icon] as const));
-/** DS10 S5(D532) 레이어 패널 — /pro 레이어 탭처럼 묶음별(단지·규제·교통·학교·생활·개발 계획·공식 지도) + 맨 아래 배경 지도 */
-function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerState; onToggle: (id: LayerId) => void; tiles?: boolean; prefs?: MapPrefs; onPrefs?: (p: Partial<MapPrefs>) => void }) {
-  const wms = useWmsProbeState(WMS_LAYER_IDS.some((id) => layers[id]));
-  return (
-    <div className={tiles ? 'v2l-layers v2l-layers--tiles' : 'v2l-layers'} data-testid="v2l-layers">
-      {LAYER_GROUPS.map((g) => (
-        <section key={g.id} className="v2l-lgroup" data-testid={`v2l-lgroup-${g.id}`}>
-          <h3 className="v2l-lgroup__t" data-copy="box-title">
-            {L.layerGroups[g.id]}
-          </h3>
-          <ul className="v2l-lgroup__list">
-            {g.layers.map((id) => (
-              <li key={id}>
-                <button type="button" aria-pressed={layers[id]} className="v2l-layer" data-on={layers[id] ? '1' : undefined} onClick={() => onToggle(id)} data-testid={`v2l-layer-${id}`}>
-                  <span aria-hidden="true">{ICON_OF.get(id)}</span>
-                  {L.layers[id]}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {L.layerGroupNote[g.id] && (
-            <p className="v2l-layers__note" data-copy="meta">
-              {L.layerGroupNote[g.id]}
-            </p>
-          )}
-          {g.id === 'life' && LIFE_LAYER_IDS.some((id) => layers[id]) && (
-            <p className="v2l-layers__note" data-copy="meta" data-testid="v2l-layers-zoom">
-              {L.layersZoomNote}
-            </p>
-          )}
-          {g.id === 'official' && WMS_LAYER_IDS.some((id) => layers[id]) && wms.state !== 'ready' && (
-            <p className="v2l-layers__note" data-copy="meta" data-testid="v2l-wms-state" data-state={wms.state}>
-              {wms.state === 'pending' ? L.wmsPending : L.wmsChecking}
-              {wms.state === 'pending' && (
-                <button type="button" className="v2l-link" onClick={wms.retry} data-testid="v2l-wms-retry">
-                  {L.wmsRetry}
-                </button>
-              )}
-            </p>
-          )}
-        </section>
-      ))}
-      {prefs && onPrefs && (
-        <Suspense fallback={null}>
-          <LayerExtras layers={layers} prefs={prefs} onPrefs={onPrefs} />
-        </Suspense>
-      )}
-      {prefs && onPrefs && (
-        <section className="v2l-lgroup" data-testid="v2l-lgroup-basemap">
-          <h3 className="v2l-lgroup__t" data-copy="box-title">
-            {L.basemapTitle}
-          </h3>
-          <div className="v2l-lgroup__list" role="radiogroup" aria-label={L.basemapTitle}>
-            {MAP_BASEMAPS.map((b) => (
-              <button key={b} type="button" role="radio" aria-checked={prefs.basemap === b} className="v2l-layer" data-on={prefs.basemap === b ? '1' : undefined} onClick={() => onPrefs({ basemap: b })} data-testid={`v2l-basemap-${b}`}>
-                {L.basemaps[b]}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
   );
 }
 

@@ -40,14 +40,24 @@ export interface PriceCardProps {
   color?: ListupColor | null;
   /** DS10 S2 목록 카드 세 줄(● 이름 n/m · 최근 실거래가 · 면적·거래 달 작은 회색) — 추정 시세·태그·배지·칸 막대는 그리지 않음 */
   compact?: boolean;
+  /** DS12-B(D590) 평수 글("25~34평"·"전용 25평"·"평수 확인 불가 ?") — n/m 바로 아래 오른쪽(rowPyeongText) */
+  area?: string;
 }
+
+/** DS12-B(D590) 평수(n/m 아래 오른쪽 13px 진한 회색 — 자료 글이라 글 검사 밖) */
+const Area = ({ text }: { text?: string }) =>
+  text ? (
+    <span className="v2pc__area" data-role="name" data-testid="v2-card-area">
+      {text}
+    </span>
+  ) : null;
 
 /** 단지 이름 앞 색 점(색만으로 구분하지 않게 읽기 프로그램에는 색 이름) */
 export function FitDot({ color }: { color: ListupColor }) {
   return <span className="v2pc__dot" role="img" aria-label={FIT_LABEL[color]} title={FIT_LABEL[color]} style={{ background: FIT_HEX[color] }} data-color={color} data-testid="v2-fit-dot" />;
 }
 
-export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null, compact = false }: PriceCardProps) {
+export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null, compact = false, area }: PriceCardProps) {
   if (compact)
     return (
       <article className="v2pc v2pc--compact" data-pb="price-card" data-compact="1">
@@ -63,22 +73,25 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
               </span>
             )}
           </div>
-          {price.main ? (
-            // DS10 S11(D540) 처음 보이는 글은 결과만 — 면적·거래 달은 가격에 마우스를 올리면(상세에는 그대로)
-            <p
-              className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`}
-              data-copy="card-line"
-              data-testid="v2-price-main"
-              data-old={price.old ? '1' : undefined}
-              title={price.meta ? price.meta.replace(' 거래', '') : undefined}
-            >
-              {price.main}
-            </p>
-          ) : (
-            <p className="v2pc__price v2pc__price--none" data-copy="card-line" data-testid="v2-price-none">
-              {price.gap ?? PRICE_COPY.none} · {plain.common.unknown} ?
-            </p>
-          )}
+          <div className="v2pc__row2">
+            {price.main ? (
+              // DS10 S11(D540) 처음 보이는 글은 결과만 — 면적·거래 달은 가격에 마우스를 올리면(상세에는 그대로)
+              <p
+                className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`}
+                data-copy="card-line"
+                data-testid="v2-price-main"
+                data-old={price.old ? '1' : undefined}
+                title={price.meta ? price.meta.replace(' 거래', '') : undefined}
+              >
+                {price.main}
+              </p>
+            ) : (
+              <p className="v2pc__price v2pc__price--none" data-copy="card-line" data-testid="v2-price-none">
+                {price.gap ?? PRICE_COPY.none} · {plain.common.unknown} ?
+              </p>
+            )}
+            <Area text={area} />
+          </div>
           {tags.length > 0 && (
             <ul className="v2pc__tags" aria-label={L.tagsLabel}>
               {tags.map((t) => (
@@ -140,7 +153,12 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
           </ul>
         )}
       </div>
-      {match && <MatchMeter m={match} detail={matchDetail} />}
+      {(match || area) && (
+        <div className="v2pc__side">
+          {match && <MatchMeter m={match} detail={matchDetail} />}
+          <Area text={area} />
+        </div>
+      )}
     </article>
   );
 }

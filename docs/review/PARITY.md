@@ -32,7 +32,7 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 | R4 | 미래 모습(옛 "계획대로 지어지면") · 조감도·배치도 | features/map/future/ · inspector/PlanOutlookSection.tsx | 상세 "개발 계획" · 지도 레이어 | 완료(D536) | 이름 바꿈(코드·문구·MCP), 공식 출처만 — 그림은 가져오지 않고 기관 페이지 링크 | docs/screens/ds10/S8/ |
 | R5 | 고시 원문 즉시 확인(`원문 ↗` · 미리보기) | lib/pageImage.ts · ui/GosiPlainBox · inspector 근거 창 | 상세 규제·구역·개발 계획 줄 | 완료(D534 — `원문 ↗` .go.kr만 · 지도 고시 카드 원문 쪽 펼치기 · "쉽게 말하면"은 #118) | 링크 허용 도메인(DS5-4) | docs/screens/ds10/S6/ |
 | R6 | 레이어 패널 전체 | panel/LayersTab.tsx · map/wmsLayers.ts · infra/ | `/list` 지도 `레이어` 유리 패널 · 모바일 시트 | 완료(D532 묶음·공식 지도·배경 + D553~D565 통학구역·중개사무소·알림 구역 땅·지도 위 표시·땅 쓰임새 색인·확대 안내·자동 켜기·찜만 보기·서울시 참고 2종 줄) | 역 반경 원 없음(D445), 공시지가는 상세 박스(D545) | docs/screens/ds10/S12/ |
-| R7 | 목적별(목적 고르기 · 나에게 중요한 것 · 살펴볼 유형 · 더 알려 주기) | domain/purpose*.ts · inspector/PurposeViewSection · components/conditions/TypeLensSection·PurposeChip | 상단 `내 목적 ✎` · 상세 | 완료(D537) | 숫자 H-55 전 가림, D170 표현 금지 | docs/screens/ds10/S9/ |
+| R7 | 목적별(목적 고르기 · 나에게 중요한 것 · 살펴볼 유형 · 더 알려 주기) | domain/purpose*.ts · inspector/PurposeViewSection · components/conditions/TypeLensSection·PurposeChip | 상단 `내 목적 ✎` · 상세 | 완료(D537) · "나에게 중요한 것"은 영현 님 요청으로 숨김(DS12-B, D593) | 숫자 H-55 전 가림, D170 표현 금지 | docs/screens/ds10/S9/ |
 | R8 | 글 줄이기(처음 보이는 글 절반 이하) | — | 전 화면 | 완료(D540 — 새 화면 11곳 × 360·1280 22장면 모두 0.5 이하, 표 docs/review/DS10_S11.md) | 설명·근거·출처는 ⓘ·?·접힌 줄 안, 결과(가격·n/m·이름·예/아니오)는 그대로 | docs/screens/ds10/S11/ |
 
 ## B. v5.2 P52~P60
@@ -41,7 +41,7 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 |---|---|---|---|---|---|---|
 | P52 | 멀리 보기 유리 상자·빨강/회색 숨김·범례 스위치·회색 점선(D166~D168·D173) | map/fitPills.ts·pillImage.ts·fitPins splitFarPins | R1 | 완료(D527) | 유리 상자는 동 단위(그 동 단지 점 평균 위치) | docs/screens/ds9/r1-* |
 | P53 | 목적 고르기·목적 칩·링크 목적(D169~D171) | lib/purposeStore · PurposeChip · PurposeCards | R7 | 완료(D537 목적 고르기 + D570 링크 목적) | 판정 바꾸지 않음(D171) | |
-| P54 | 나에게 중요한 것(D172·D180~D184) | domain/purposeView.ts · PurposeViewSection | R7 | 완료(D537 — 상세 'mine' 상자) | my_case 숫자 없음 | |
+| P54 | 나에게 중요한 것(D172·D180~D184) | domain/purposeView.ts · PurposeViewSection | R7 | 영현 님 요청으로 숨김(DS12-B) — 코드·목적 값(v19)은 남김, D593 | my_case 숫자 없음 | |
 | P55 | 살펴볼 유형 칩·경매 카드(D185~D189) | engine/typeLens.ts · TypeLensSection | R7 | 완료(D537 — 보기 거르기 칩 6개 + 목록 끝 경매 카드) | 경매는 링크만 | |
 | P56 | 카드 맨 위 목적 요약·더 알려 주기(D190~D196) | CardTopSummary · PurposeFollowUp | R7 | 완료(D537 요약은 상자 맨 위 + D552 더 알려 주기에 "지금 집은 언제 샀나요?" 연·월·모름) | 이 기기에만 | |
 | P57 | 조감도·평면도·출처 카드(D197~D201) | components/media/SourceCard · AreaInfoBody 평면도 | R4 · 상세 평형 | 완료(D536 조감도·배치도 공식 링크 + D548 평면도 출처 카드 — 기관·제목·날짜·원문 ↗) | link_only = 출처 카드 | |

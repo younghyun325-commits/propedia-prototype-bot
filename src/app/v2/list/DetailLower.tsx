@@ -6,6 +6,8 @@
 import { Fragment, lazy, Suspense, useContext, useId, useState, type ReactNode } from 'react';
 // DS10 S9(D537) 나에게 중요한 것 — v5.2 목적 규칙 함수가 커서 따로 받는 덩어리(아래쪽 덩어리 11KB 상한 유지)
 const PurposeBox = lazy(() => import('./PurposeBox'));
+/** DS12-B B5(D593) 숨김 스위치 — 되살리려면 true(코드·자료는 남아 있음) */
+export const SHOW_PURPOSE_BOX = false as boolean;
 import { FitMoneyContext } from './fitMapModel';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import type { UseKind } from '../../../engine/opportunity';
@@ -13,19 +15,18 @@ import type { Purpose } from '../../../domain/purpose';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plainList as L } from '../../../copy/plainList';
 import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
-import { plain } from '../../../copy/plain';
 import type { ComplexFactsFile } from '../../../engine/facts/types';
 import { mcpUrl } from '../../../lib/mcpUrl';
 import MoreRow from '../../../ui/MoreRow';
-import StatusBadge from '../../../ui/StatusBadge';
 import { hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
 import { permitRuleUnverified, type DetailTarget } from './detailModel';
 import { infoBoxes } from './infoBoxes';
 import { BoxFrame, FactLines } from './InfoBoxView';
 import { redevView } from './redevView';
 import RedevBox from './RedevBox';
+import PermitBox from './PermitBox';
 import OfficialLink from './OfficialLink';
-import { REGULATION_DOCS, ZONING_SOURCE_URL } from '../../../domain/officialDocs';
+import { ZONING_SOURCE_URL } from '../../../domain/officialDocs';
 import Disclosure from './Disclosure';
 import { askAiLinkText } from './askAiLink';
 import { DETAIL_LOWER, type DetailSection } from './detailSections';
@@ -152,9 +153,13 @@ export interface DetailLowerProps {
   /** DS10 S10(D539) 내 AI에게 묻기 글: 목적·조건 이름(돈 제외) */
   purpose?: Purpose;
   askConds?: readonly string[];
+  /** DS12-B B3(D591) 그릴 구역만(없으면 모두) */
+  parts?: readonly DetailSection[];
+  /** DS12-B B4(D592) 자료 기준일(YYYY-MM-DD) — 토지거래허가구역 기간 안내 */
+  today?: string;
 }
 
-export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer, use = 'live', purpose, askConds }: DetailLowerProps) {
+export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer, use = 'live', purpose, askConds, parts, today = '' }: DetailLowerProps) {
   const row = target.row;
   const fitMoney = useContext(FitMoneyContext);
   const color: ListupColor = target.kind === 'master' ? 'gray' : toFitColor(target.item, fitMoney);
@@ -206,24 +211,14 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
     );
   };
   const sec: Partial<Record<DetailSection, () => ReactNode>> = {
-    mine: () => (
-      <Suspense fallback={null}>
-        <PurposeBox row={row} color={color} priceFail={priceFail} use={use} desktop={desktop} />
-      </Suspense>
-    ),
+    // DS12-B B5(D593) "나에게 중요한 것"은 영현 님 요청으로 숨김 — PurposeBox.tsx·목적 값(v19)은 그대로 두고 그리지 않음
+    mine: () => (SHOW_PURPOSE_BOX ? <Suspense fallback={null}><PurposeBox row={row} color={color} priceFail={priceFail} use={use} desktop={desktop} /></Suspense> : null),
     zoning: () => (
       <>
         {(permit || regExcluded) && (
+          // DS12-B B4(D592) 토지거래허가구역 — 공식 원문에서 확인한 개조식(빨간 테두리 없음, "규칙 화면" 문장 없음)
           <section className="v2d-sec v2d-more">
-            <div className="v2d-permit" data-testid="v2d-permit">
-              <MoreRow status="no" title={plain.detail.more.regulation.title} bullets={[...plain.detail.more.regulation.bullets, ...(regExcluded ? [reasonText('REG')] : [])]} />
-              <OfficialLink url={REGULATION_DOCS['land-permit-seoul-apt'].url} testId="v2d-permit-official" label={REGULATION_DOCS['land-permit-seoul-apt'].title} />
-              {permitRuleUnverified(target) && (
-                <span className="v2d-permit__badge" data-testid="v2d-unverified">
-                  <StatusBadge kind="unknown">{D.permitBadge}</StatusBadge>
-                </span>
-              )}
-            </div>
+            <PermitBox today={today} extra={regExcluded ? reasonText('REG') : undefined} unverified={permitRuleUnverified(target)} />
           </section>
         )}
         <ZoningBox pnu={row?.pnu_list[0] ?? null} desktop={desktop} />
@@ -258,9 +253,10 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
     ai: () => <AskAi name={name} cxId={cxId} purpose={purpose} conds={askConds} />,
   };
   // 감싸는 요소 없이(DOM 구조가 DS5-4와 같게 — 박스 간격 CSS 그대로)
+  // DS12-B B3(D591) 상세는 "내 조건과 비교" 줄마다 그 주제 구역만 그림(parts) — 순서는 DETAIL_LOWER 그대로
   return (
     <>
-      {DETAIL_LOWER.map((s) => (
+      {DETAIL_LOWER.filter((s) => !parts || parts.includes(s)).map((s) => (
         <Fragment key={s}>{sec[s]?.()}</Fragment>
       ))}
     </>

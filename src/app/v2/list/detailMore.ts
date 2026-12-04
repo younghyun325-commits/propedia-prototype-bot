@@ -26,15 +26,15 @@ export const MORE_COPY = {
   ratioWhat: '이 비율은 무엇인가요?',
   ratioBullets: ['전세 가격을 매매 가격으로 나눈 값이에요', '같은 평수 최근 1년 가운데 값으로 셌어요'],
   areaTitle: '평수별 정보',
-  areaLine: (m2: number) => `전용 ${fmtM2(m2)}㎡ (약 ${pyeongOf(m2)}평)`,
+  areaLine: (m2: number) => `전용 ${fmtM2(m2)}㎡ (약 ${pyeongOf(m2) ?? '?'}평)`,
   areaMine: '내가 고른 평수',
   areaNote: '최근 3년 거래된 넓이예요',
   areaNone: '확인 불가 ?',
 };
 
-/** ㎡ → 평(1평 = 400/121㎡, 반올림 정수) — 새 화면 평 환산은 이 함수 하나(D477) */
-export const PYEONG_M2 = 400 / 121;
-export const pyeongOf = (m2: number): number => Math.round(m2 / PYEONG_M2);
+/** ㎡ → 평 — DS12-B(D590)부터 engine/shared/pyeong 한 곳(1평 = 3.3058㎡, 버림). 옛 이름 그대로 다시 내보냄 */
+export { PYEONG_M2, pyeongOf } from '../../../engine/shared/pyeong';
+import { pyeongOf } from '../../../engine/shared/pyeong';
 const fmtM2 = (m2: number) => String(Math.round(m2 * 100) / 100);
 
 // ── B 전세·월세 ──

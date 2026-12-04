@@ -11,6 +11,8 @@ import { budgetGroups, priceOnlyExcluded, sortItems } from '../../src/app/v2/lis
 import { FIXTURE_ITEMS, FIXTURE_ROWS } from '../../src/app/v2/list/listFixture';
 import { sortPriceOf } from '../../src/app/v2/list/priceView';
 import { plainList as L } from '../../src/copy/plainList';
+// DS12-B(D589) 묶음 머리줄 글은 plainGroups
+import { plainGroups as G } from '../../src/copy/plainGroups';
 import { listupRun } from '../../src/engine/listup/run';
 import type { ListupItem } from '../../src/engine/listup/types';
 import { clearAllState } from '../../src/dev/presets';
@@ -103,9 +105,9 @@ describe('DS10 S2 실제 자료(N2c)', () => {
     const fit = r.items.filter((x) => x.type === 'apt' && x.priceGroup === 'known_fit').length;
     const unk = r.items.filter((x) => x.type === 'apt' && x.priceGroup !== 'known_fit').length;
     const overIds = priceOnlyExcluded(r.excluded.filter((x) => x.type === 'apt'));
-    expect(screen.getByTestId('v2l-good').textContent).toContain(L.fitTitle(fit));
-    expect(screen.getByTestId('v2l-over').textContent).toContain(L.overTitle(overIds.size));
-    if (unk > 0) expect(screen.getByTestId('v2l-unknown').textContent).toContain(L.unknownTitle(unk));
+    expect(screen.getByTestId('v2l-good').textContent).toContain(G.fitTitle(fit));
+    expect(screen.getByTestId('v2l-over').textContent).toContain(G.overTitle(overIds.size));
+    if (unk > 0) expect(screen.getByTestId('v2l-unknown').textContent).toContain(G.unknownTitle(unk));
     expect(fit + unk).toBe(apt(r.items));
     // 접힌 묶음을 펼치면 카드(빨강 점 — 지도와 같은 뜻)와 n/m 배지
     fireEvent.click(screen.getByTestId('v2l-over-toggle'));
@@ -150,7 +152,7 @@ describe('DS10 S2 실제 자료(N2c)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('v2l-good').getAttribute('data-grouped')).toBeNull();
-    expect(screen.getByTestId('v2l-good').textContent).toContain(L.allTitle(apt(noMoney.items)));
+    expect(screen.getByTestId('v2l-good').textContent).toContain(G.allTitle(apt(noMoney.items)));
     expect(screen.queryByTestId('v2l-over')).toBeNull();
     expect(screen.queryByTestId('v2l-unknown')).toBeNull();
     expect(screen.getByTestId('v2l-budget-hint').textContent).toContain(L.budgetHint);

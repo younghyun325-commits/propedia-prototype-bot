@@ -31,6 +31,10 @@ import { FitMoneyContext } from './fitMapModel';
 import { toFitColor } from '../../../engine/listup/color';
 import { DETAIL_FIRST, type DetailSection } from './detailSections';
 import { LISTING_USE_OF } from '../../../domain/intakeProfile';
+import type { DetailLowerProps } from './DetailLower';
+import { topicRows, type Topic } from './detailTopics';
+import { plainGroups as G } from '../../../copy/plainGroups';
+import { rowPyeongText } from './rowPyeong';
 import './listDetail.css';
 // 박스·펼침 줄 모양(가격 구역의 펼침 줄도 씀 — 아래쪽 덩어리를 받기 전에도 같은 모양)
 import './infoBox.css';
@@ -94,6 +98,50 @@ function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: numbe
         ]}
       />
     </div>
+  );
+}
+
+/** DS12-B B3(D591) 비교 한 줄 — 줄 전체가 단추(44px 이상), 펼치면 그 주제의 정보(아래쪽 덩어리 — 펼쳐야 보임) */
+function TopicRow({ topic: t, lower, extra }: { topic: Topic; lower: Omit<DetailLowerProps, 'parts'>; extra?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <li className="v2d-cmp__row v2d-trow" data-key={t.key} data-state={t.state ?? undefined} data-open={open ? '1' : undefined}>
+      {/* 줄 전체가 펼침 단추(글 검사에서는 "펼침 줄" — 버튼 글 한도 밖) */}
+      <button type="button" className="v2d-trow__btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} data-copy-role="disclosure" data-testid={`v2d-row-${t.key}`}>
+        <span className="v2d-trow__mark">
+          {t.state && (
+            <StatusBadge kind={t.state} withMark>
+              <span className="pb-sr">{D.state[t.state]}</span>
+            </StatusBadge>
+          )}
+        </span>
+        <span className="v2d-cmp__name v2d-trow__label" data-copy="card-line">
+          {t.label}
+        </span>
+        {t.result && (
+          <strong className="v2d-trow__result" data-tone={t.danger ? 'danger' : undefined} data-testid={`v2d-row-${t.key}-result`}>
+            {t.result}
+          </strong>
+        )}
+        {/* 펼침 화살표는 그림(CSS — aria-expanded 따라, D540) */}
+        <span className="v2d-trow__more">{G.more}</span>
+      </button>
+      {/* 펼친 안은 "더보기" 안(전문 용어는 여기서만 — 글 검사 규칙) */}
+      <div id={id} className="v2d-trow__body" hidden={!open} data-more="body" data-more-kind="box" data-testid={`v2d-row-${t.key}-body`}>
+        {t.why && t.why !== t.result && (
+          <p className="v2d-note" data-copy="card-line">
+            {t.why}
+          </p>
+        )}
+        {extra}
+        {t.parts.length > 0 && (
+          <Suspense fallback={null}>
+            <DetailLower {...lower} parts={t.parts} />
+          </Suspense>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -163,31 +211,19 @@ function PriceSection({ target, facts, fields, noCond }: { target: DetailTarget;
   const yc = flowBand ? yearCompare(flow.byBand.get(flowBand) ?? [], flow.asOf) : null;
   return (
     <section className="v2d-sec v2d-pricebox" data-testid="v2d-price">
-      <h2 className="v2d-box__title" data-copy="box-title">
-        {D.priceTitle}
-      </h2>
-      {pv.main ? (
-        <>
-          <p className={`v2d-price${pv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={pv.old ? '1' : undefined} title={pv.meta ?? undefined}>
-            {pv.main}
-          </p>
-          {/* DS10 S11(D540) 거래 수·면적은 마우스 올림·읽기 프로그램에(눈에는 가격 한 줄) — 평형별 줄 안에 같은 사실이 있음 */}
-          {pv.meta && (
-            <p className="v2d-price__meta pb-sr" data-copy="meta">
-              {pv.meta}
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="v2d-price v2d-price--none" data-copy="card-line" data-testid="v2d-price-none">
-          {pv.gap ?? PRICE_COPY.none} · {D.unknownMark}
+      {/* DS12-B B3(D591) 가격 한 줄은 머리로 — 여기는 "가격·거래"(펼치면 거래 더 보기 · 예산 줄이 없을 때만 살 수 있나). 제목이 곧 펼침 줄(글 절반 이하) */}
+      <h2 className="v2d-box__title pb-sr">{G.priceTradeTitle}</h2>
+      {/* DS10 S11(D540) 거래 수·면적은 마우스 올림·읽기 프로그램에(눈에는 가격 한 줄) — 평형별 줄 안에 같은 사실이 있음 */}
+      {pv.main && pv.meta && (
+        <p className="v2d-price__meta pb-sr" data-copy="meta">
+          {pv.meta}
         </p>
       )}
       {/* DS10 S11(D540) 추정 시세·평형별 최근 거래·한 해 전 비교·가격 흐름·전세·월세는 접힌 "가격 더 보기" 하나 안(처음 보이는 글은 가격 한 줄) */}
       {(pv.estimate || lines.length > 0 || yc || (flow.asOf && flow.byBand.size > 0) || hasRentFacts(facts)) && (
         <details className="v2d-bands" data-testid="v2d-price-more">
-          <summary className="v2d-bands__sum" data-copy-role="disclosure">
-            {D.priceMore}
+          <summary className="v2d-bands__sum v2d-bands__sum--title" data-copy-role="disclosure">
+            {G.priceTradeTitle}
           </summary>
           {pv.estimate && (
             <p className="v2d-price__est" data-more="body" data-testid="v2d-price-est">
@@ -250,36 +286,42 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   const built = years !== null && row?.approved_year ? { year: row.approved_year, age: years } : null;
   const addBlocked = !checked && cartFull;
 
+  const lowerProps: Omit<DetailLowerProps, 'parts'> = {
+    target,
+    facts,
+    desktop,
+    built,
+    commuteMin,
+    name: ids.name,
+    cxId: ids.cx_id,
+    officetel: ids.type === 'officetel',
+    layers,
+    onLayer,
+    use: fields.use?.value ? LISTING_USE_OF[fields.use.value as keyof typeof LISTING_USE_OF] : 'live',
+    purpose,
+    askConds,
+    today,
+  };
+  const topics = topicRows(rows, row, facts);
+  const headPv = priceView(row, target.kind === 'item' ? target.item.fitAreas : []);
+
   /** 앞쪽 구역 그리기(순서는 detailSections.ts 한 곳 — 나머지는 DetailLower) */
   const sec: Partial<Record<DetailSection, () => ReactNode>> = {
-    price: () => <PriceSection target={target} facts={facts} fields={fields} noCond={noCond} />,
-    cmp: () =>
-      rows.length > 0 && (
-        <section className="v2d-sec" aria-labelledby={cmpId}>
-          <h2 id={cmpId} className="v2d-box__title" data-copy="box-title">
-            {D.cmpTitle}
-          </h2>
-          <ul className="v2d-cmp" data-testid="v2d-cmp">
-            {rows.map((r) => (
-              <li key={r.key} className="v2d-cmp__row" data-key={r.key} data-state={r.state}>
-                <span className="v2d-cmp__name" data-copy="card-line">
-                  {r.label ?? D.cmp[r.key as keyof typeof D.cmp]}
-                </span>
-                {/* DS10 S11(D540) 눈에는 기호(✓ ? –), 맞아요·아니에요·확인 불가는 읽기 프로그램에 */}
-                <StatusBadge kind={r.state} withMark>
-                  <span className="pb-sr">{D.state[r.state]}</span>
-                </StatusBadge>
-                {/* DS10 S11(D540) 까닭 문장은 읽기 프로그램·마우스 올림에(눈에는 결과 기호) */}
-                {r.why && (
-                  <span className="v2d-cmp__why pb-sr" data-copy="card-line">
-                    {r.why}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ),
+    price: () => <PriceSection target={target} facts={facts} fields={fields} noCond={noCond || topics.some((t) => t.key === 'budget')} />,
+    // DS12-B B3(D591) 내 조건과 비교 = 줄마다 "기호 이름 결과 자세히 ⌄" — 펼치면 그 주제의 정보(옛 박스)가 줄 아래에
+    cmp: () => (
+      <section className="v2d-sec" aria-labelledby={cmpId}>
+        <h2 id={cmpId} className="v2d-box__title" data-copy="box-title">
+          {D.cmpTitle}
+        </h2>
+        <ul className="v2d-cmp" data-testid="v2d-cmp">
+          {topics.map((t) => (
+            // "살 수 있나"는 예산 줄을 펼친 안(첫 화면 글 절반 이하 — S11 규칙)
+            <TopicRow key={t.key} topic={t} lower={lowerProps} extra={t.key === 'budget' && !noCond ? <AffordBox fields={fields} priceMan={headPv.trade?.p ?? null} /> : undefined} />
+          ))}
+        </ul>
+      </section>
+    ),
   };
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
@@ -317,9 +359,26 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           </h1>
           {row && (
             <p className="v2d-sub" data-copy="card-line">
-              <span data-role="name">{row.dong_name}</span> · {ids.type === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment}
+              {/* DS12-B(D591) 집 종류는 읽기 프로그램에(눈에는 동 — 첫 화면 글 절반 이하) */}
+              <span data-role="name">{row.dong_name}</span>
+              <span className="pb-sr"> · {ids.type === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment}</span>
             </p>
           )}
+          {/* DS12-B B2·B3(D590·D591) 머리 = 이름 · 가격(굵게) · 평수 범위 · n/m */}
+          <div className="v2d-head__price">
+            {headPv.main ? (
+              <p className={`v2d-price${headPv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={headPv.old ? '1' : undefined} title={headPv.meta ?? undefined}>
+                {headPv.main}
+              </p>
+            ) : (
+              <p className="v2d-price v2d-price--none" data-copy="card-line" data-testid="v2d-price-none">
+                {headPv.gap ?? PRICE_COPY.none} · {D.unknownMark}
+              </p>
+            )}
+            <span className="v2pc__area v2d-head__area" data-role="name" data-testid="v2d-area-range">
+              {rowPyeongText(row)}
+            </span>
+          </div>
           {/* DS10 S12(D543, PARITY D12) 판정 기준 보기 — n/m 요약을 누르면(기본 접힘) 조건마다 한 줄: 이름 · 기호(✓ ✕ ?) + 맞아요/아니에요/확인 불가 · 까닭.
               규칙 숫자는 쓰지 않는다(조건 이름·까닭 글만 — rules.yaml 값은 '확인 전' 배지 자리에서만) */}
           {noCond ? (
@@ -358,24 +417,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
         {DETAIL_FIRST.map((s) => (
           <Fragment key={s}>{sec[s]?.()}</Fragment>
         ))}
-        {/* DS5-5 C(D507) 아래쪽 구역 — 미리 받아 둔 덩어리(받는 동안은 높이만 잡은 빈 자리) */}
-        <Suspense fallback={<div className="v2d-lower-wait" aria-busy="true" data-testid="v2d-lower-wait" />}>
-          <DetailLower
-            target={target}
-            facts={facts}
-            desktop={desktop}
-            built={built}
-            commuteMin={commuteMin}
-            name={ids.name}
-            cxId={ids.cx_id}
-            officetel={ids.type === 'officetel'}
-            layers={layers}
-            onLayer={onLayer}
-            use={fields.use?.value ? LISTING_USE_OF[fields.use.value as keyof typeof LISTING_USE_OF] : 'live'}
-            purpose={purpose}
-            askConds={askConds}
-          />
-        </Suspense>
+        {/* DS5-5 C(D507) 아래쪽 덩어리 — DS12-B(D591)부터 모든 구역(내 AI에게 묻기 포함)은 비교 줄 안(그 밖의 정보) */}
 
         {/* DS10 S11(D540) 하단 안내는 접힌 한 줄 "참고용 정보예요 · 자세히" */}
         <footer className="v2d-foot">

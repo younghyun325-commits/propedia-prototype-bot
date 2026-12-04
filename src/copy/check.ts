@@ -138,7 +138,8 @@ export function checkBudget(screen: Element, vp: Viewport): CopyProblem[] {
     const t = textOf(b, '');
     if ([...t].length > B.buttonChars) out.push({ rule: 'button', text: t, detail: `버튼 ${[...t].length}자 — ${B.buttonChars}자 이하(공백 포함)` });
   }
-  for (const body of visible(MORE_BODY)) {
+  // DS12-B(D591) 상세 비교 줄의 펼친 안(`data-more-kind="box"`)은 개조식 더보기가 아니라 옛 정보 박스를 담는 자리 — 줄 수·줄 길이 규칙 밖(전문 용어 규칙은 그대로 더보기 안)
+  for (const body of visible(MORE_BODY).filter((b) => b.getAttribute('data-more-kind') !== 'box')) {
     const items = [...body.querySelectorAll('li')];
     if (items.length > B.moreBullets) out.push({ rule: 'more-count', text: '', detail: `열린 더보기 ${items.length}줄 — ${B.moreBullets}줄 이하` });
     for (const li of items) {

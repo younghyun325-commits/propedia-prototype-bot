@@ -10,6 +10,7 @@ import { ListV2View, type ListV2ViewProps } from '../../src/app/v2/list/ListV2';
 import { FIXTURE_EXCLUDED, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../../src/app/v2/list/listFixture';
 import { LAYERS_KEY } from '../../src/app/v2/list/listV2Model';
 import { plainList as L } from '../../src/copy/plainList';
+import { plainGroups as G } from '../../src/copy/plainGroups';
 import { useAnalysisStore } from '../../src/store/analysis';
 import { clearAllState } from '../../src/dev/presets';
 
@@ -56,9 +57,9 @@ describe('목록', () => {
     expect(screen.getByTestId('v2l-count').textContent).toBe(L.count(5));
     const kids = [...screen.getByTestId('v2l-cards').children].map((e) => e.getAttribute('data-cx'));
     expect(kids).toEqual(['fx-3', 'fx-2', 'fx-1', 'fx-5']);
-    expect(screen.getByTestId('v2l-good').textContent).toContain(L.fitTitle(4));
+    expect(screen.getByTestId('v2l-good').textContent).toContain(G.fitTitle(4));
     const unk = screen.getByTestId('v2l-unknown');
-    expect(unk.textContent).toContain(L.unknownTitle(1));
+    expect(unk.textContent).toContain(G.unknownTitle(1));
     expect(within(unk).queryAllByTestId('v2l-card')).toHaveLength(0);
     // 가격 때문에 빠진 단지가 없으면 "예산을 넘는 단지" 구역은 없음
     expect(screen.queryByTestId('v2l-over')).toBeNull();
@@ -78,9 +79,9 @@ describe('목록', () => {
     show('/list', { viewport: 'desktop', items: [] });
     expect(screen.getByTestId('v2l-relax').textContent).toContain(L.relaxTitle);
   });
-  it('안 맞는 단지 보기: 이유를 쉬운 말로', () => {
+  it('안 맞는 단지 보기: 이유를 쉬운 말로', async () => {
     show('/list?view=excluded', { viewport: 'desktop' });
-    const rows = screen.getAllByTestId('v2l-xrow');
+    const rows = await screen.findAllByTestId('v2l-xrow');
     expect(rows.map((r) => r.textContent)).toEqual([
       `[가상] 빠진 단지 1${L.reasons.PRICE}`,
       `[가상] 빠진 단지 2${L.reasons.NO_AREA}`,
@@ -129,10 +130,11 @@ describe('단지 고르기', () => {
 });
 
 describe('레이어', () => {
-  it('켜고 끈 상태는 이 기기에만(localStorage), 범례는 켜진 것만', () => {
+  it('켜고 끈 상태는 이 기기에만(localStorage), 범례는 켜진 것만', async () => {
     show('/list', { viewport: 'mobile', initialLayerSheet: true });
     expect(screen.getByTestId('v2l-legend').textContent).toContain(L.legendReg);
-    fireEvent.click(screen.getByTestId('v2l-layer-reg'));
+    // DS12-B(D589) 레이어 목록은 패널을 열 때 받는 묶음
+    fireEvent.click(await screen.findByTestId('v2l-layer-reg'));
     expect(JSON.parse(localStorage.getItem(LAYERS_KEY)!)).toMatchObject({ reg: false });
     // DS5-0: 범례 줄은 규제 하나뿐이라 규제를 끄면 범례가 사라진다
     expect(screen.queryByTestId('v2l-legend')).toBeNull();

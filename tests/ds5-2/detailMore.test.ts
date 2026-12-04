@@ -35,10 +35,11 @@ describe('전세·월세(D475·D476)', () => {
 
 describe('평수(D477)', () => {
   it('㎡ → 평 반올림 정수', () => {
-    expect(pyeongOf(84.97)).toBe(26);
+    // DS12-B(D590) 1평 = 3.3058㎡, 버림
+    expect(pyeongOf(84.97)).toBe(25);
     expect(pyeongOf(59.96)).toBe(18);
-    expect(pyeongOf(114.8)).toBe(35);
-    expect(MORE_COPY.areaLine(84.97)).toBe('전용 84.97㎡ (약 26평)');
+    expect(pyeongOf(114.8)).toBe(34);
+    expect(MORE_COPY.areaLine(84.97)).toBe('전용 84.97㎡ (약 25평)');
   });
   it('고른 평수 표시 · 넓이 순 · 빈 칸', () => {
     const l = areaLines(facts(fact('complex.area_types_m2', [120.1, 59.96, 84.97])), 'apt', ['30']);
