@@ -21,6 +21,13 @@
     backdrop-filter: blur(var(--pb-glass-blur));
   }
 }
+/* DS10 보충 2(D538) 좁은 창에서 지도 구역 카드가 열린 동안: 시트를 아래 28%로 내려 카드가 그 위 지도에 보이게(닫으면 원래 높이) */
+[data-ui='v2'] .v2d--mob.v2d--low {
+  top: 72%;
+  border-top-left-radius: var(--pb-r-card);
+  border-top-right-radius: var(--pb-r-card);
+  box-shadow: var(--pb-shadow-2);
+}
 [data-ui='v2'] .v2d-topbar {
   display: flex;
   align-items: center;

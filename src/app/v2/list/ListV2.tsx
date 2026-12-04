@@ -838,6 +838,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const [layerBoxOpen, setLayerBoxOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState(false);
+  /** DS10 보충 2(D538) 좁은 창에서 지도 구역 카드가 열려 있는 동안 상세 시트를 낮게 */
+  const [zoneCard, setZoneCard] = useState(false);
   /** DS5-1 D 지도 이동 요청(동 범위·검색 단지) — seq가 바뀔 때마다 한 번 */
   const [flyTo, setFlyTo] = useState<FlyTo | null>(null);
   const { isChecked, toggle, toggleIds, notice, setNotice } = useCartToggle();
@@ -979,6 +981,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         onClose={closeDetail}
         layers={layers}
         onLayer={toggleLayer}
+        low={!desktop && zoneCard}
       />
     </Suspense>
   ) : detailOpen && selUrl ? (
@@ -1016,6 +1019,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             onClear={clear}
             popover={desktop && !detailOpen ? selectedCard : null}
             label={L.mapLabel}
+            onZoneCard={setZoneCard}
           />
         </Suspense>
       </MapBoundary>

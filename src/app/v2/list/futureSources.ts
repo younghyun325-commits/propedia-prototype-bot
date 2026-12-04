@@ -64,6 +64,9 @@ const getJson = (u: string) =>
     .catch(() => null);
 
 /** 두 파일을 한 번만 받는다(못 받으면 null — 그때 단추 대신 "모으고 있어요") */
+/** DS10 보충 2(D538) 한 줄 안에서 이미 나온 주소면 그리지 않음(원문 ↗을 먼저 두므로 같은 주소면 원문 하나만 남음) */
+export const notSeen = (url: string | null | undefined, seen: readonly (string | null | undefined)[]): string | null => (url && !seen.includes(url) ? url : null);
+
 export function loadFutureFiles(): Promise<FutureFiles | null> {
   filesP ??= Promise.all([getJson(FUTURE_PROJECTS_URL), getJson(MASSING_INDEX_URL)]).then(([f, m]) =>
     f ? { projects: (f as { projects?: FutureFiles['projects'] }).projects ?? [], massing: (m as { projects?: FutureFiles['massing'] } | null)?.projects ?? [] } : null,

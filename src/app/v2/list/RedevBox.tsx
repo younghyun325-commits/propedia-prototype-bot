@@ -8,7 +8,7 @@ import { plainZoning as Z } from '../../../copy/plainZoning';
 import { BoxFrame } from './InfoBoxView';
 import OfficialLink from './OfficialLink';
 import type { RedevView } from './redevView';
-import { futureSourcesFor, useFutureFiles } from './futureSources';
+import { futureSourcesFor, notSeen, useFutureFiles } from './futureSources';
 import { setMapPrefs } from './mapPrefs';
 
 export default function RedevBox({ view, desktop }: { view: RedevView; desktop: boolean }) {
@@ -58,8 +58,8 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
               </button>
             )}
             <OfficialLink url={s.url} testId="v2d-redev-official" />
-            <OfficialLink url={selfSrc?.rendering} text={Z.redev.rendering} testId="v2d-redev-rendering" />
-            <OfficialLink url={selfSrc?.layout} text={Z.redev.layout} testId="v2d-redev-layout" />
+            <OfficialLink url={notSeen(selfSrc?.rendering, [s.url])} text={Z.redev.rendering} testId="v2d-redev-rendering" />
+            <OfficialLink url={notSeen(selfSrc?.layout, [s.url, selfSrc?.rendering])} text={Z.redev.layout} testId="v2d-redev-layout" />
             {selfSrc?.futureId && (
               <button type="button" className="v2d-linkbtn" onClick={() => setMapPrefs({ future: true })} data-testid="v2d-redev-future">
                 {Z.redev.openFuture}
@@ -96,8 +96,8 @@ export default function RedevBox({ view, desktop }: { view: RedevView; desktop: 
                   </span>
                   <strong className="v2d-fact__value">{l.value}</strong>
                   <OfficialLink url={l.url} testId="v2d-redev-near-official" label={l.name} />
-                  <OfficialLink url={src.rendering} text={Z.redev.rendering} testId="v2d-redev-near-rendering" label={l.name} />
-                  <OfficialLink url={src.layout} text={Z.redev.layout} testId="v2d-redev-near-layout" label={l.name} />
+                  <OfficialLink url={notSeen(src.rendering, [l.url])} text={Z.redev.rendering} testId="v2d-redev-near-rendering" label={l.name} />
+                  <OfficialLink url={notSeen(src.layout, [l.url, src.rendering])} text={Z.redev.layout} testId="v2d-redev-near-layout" label={l.name} />
                 </li>
               );
             })}

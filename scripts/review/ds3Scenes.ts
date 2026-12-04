@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -145,6 +145,11 @@ const GOSI_CARD_D10 = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
   `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('gosi') && m.getSource('gosi').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.doc === 'D10'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const ll = { lng: ring.reduce((s, p) => s + p[0], 0) / ring.length, lat: ring.reduce((s, p) => s + p[1], 0) / ring.length }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-gosi-card"]')) return true; } return false; })()`,
 ].join('\n;;\n');
+/**
+ * DS10 보충 2(D538) 구역 카드가 화면 안에 있고 가려지지 않음: 카드의 위·가운데·아래 다섯 점이 모두 창 안이고
+ * 그 점에서 맨 위 요소가 카드 안이면 body 표시(좁은 창은 상세가 낮게 내려갔는지도 봄)
+ */
+const ZONE_CARD_VISIBLE = `(async () => { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 200)); const c = document.querySelector('[data-testid="v2l-gosi-card"]'); if (!c) continue; const r = c.getBoundingClientRect(); const pts = [[0.5, 0.15], [0.15, 0.5], [0.5, 0.5], [0.85, 0.5], [0.5, 0.9]].map(([x, y]) => [r.left + r.width * x, r.top + r.height * y]); const inWin = pts.every(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight); const top = pts.every(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && c.contains(e); }); const d = document.querySelector('[data-testid="v2-detail"]'); const lowOk = innerWidth >= 900 || (d && d.getAttribute('data-low') === '1'); if (inWin && top && lowOk) { document.body.dataset.ds10CardVisible = '1'; return true; } } return false; })()`;
 /**
  * 새로 채운 단지를 고른 상세(?c=)에서 지도 고른 점(sel 소스)이 그려졌으면 body 표시 — 결과 핀은 조건(프리셋)에 따라 빠질 수 있어
  * "지도에 점이 생겼다"는 고른 점으로 본다(전에는 점이 없어 고른 점도 비어 있었다).
@@ -556,6 +561,40 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'map-gosi-page', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: `${GOSI_CARD_D10}\n;;\n(async () => { for (let i = 0; i < 20; i++) { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2l-gosi-preview"][aria-expanded="true"] ~ *, [data-testid="v2l-gosi-card"] img:not([hidden])' },
     ],
   },
+  // DS10 보충 2(D538): 상세가 열린 채 지도 고시 구역을 누르면 카드가 상세 위(가려지지 않음)에 보임 — 좁은 창은 상세를 낮게 내림
+  'ds10-s6fix': {
+    report: 'DS10_S6_FIX.md',
+    title: '상세가 열린 채 구역 카드 보이기(DS10 보충 2)',
+    dir: 'ds10/S6-fix',
+    widths: [360, 390, 1280],
+    touch: DS54_TOUCH,
+    scenes: [
+      {
+        name: 'detail-open-gosi-card',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-layer-redev"]',
+        actions: `${GOSI_CARD_D10}\n;;\n${ZONE_CARD_VISIBLE}`,
+        expect: 'body[data-ds10-card-visible="1"] [data-testid="v2l-gosi-card"]',
+      },
+      {
+        name: 'detail-open-gosi-page',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-layer-redev"]',
+        actions: `${GOSI_CARD_D10}\n;;\n(async () => { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()\n;;\n${ZONE_CARD_VISIBLE}`,
+        expect: 'body[data-ds10-card-visible="1"] [data-testid="v2l-gosi-card"]',
+      },
+      {
+        name: 'detail-back-after-close',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-layer-redev"]',
+        actions: `${GOSI_CARD_D10}\n;;\n${clickJs('[data-testid="v2l-gosi-close"]')}\n;;\n(async () => { await new Promise((r) => setTimeout(r, 400)); return true; })()`,
+        expect: 'body:not(:has([data-testid="v2l-gosi-card"])) [data-testid="v2-detail"]:not([data-low])',
+      },
+    ],
+  },
   'ds10-s7': {
     report: 'DS10_S7.md',
     title: '3D 건물(DS10 S7)',
@@ -604,7 +643,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     scenes: [
       { name: 'map-future-2d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(15, false), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"] [data-testid="v2l-future-note"]' },
       { name: 'map-future-3d', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: futureAt(16, true), expect: 'body[data-ds10-fut] [data-testid="list-map"][data-future="1"][data-view="3d"]' },
-      { name: 'detail-sources', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const a = document.querySelector('[data-testid="v2d-redev-rendering"]'); if (a) { a.scrollIntoView({ block: 'center' }); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2d-redev-rendering"][href*=".go.kr"] ~ [data-testid="v2d-redev-layout"][href*=".go.kr"]' },
+      { name: 'detail-sources', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const a = document.querySelector('[data-testid="v2d-redev-official"]'); const box = document.querySelector('[data-testid="v2d-box-redev"]'); if (a && box && document.querySelector('[data-testid="v2d-redev-layout"], [data-testid="v2d-redev-gathering"]')) { a.scrollIntoView({ block: 'center' }); const groups = [...box.querySelectorAll('.v2d-redev__acts, [data-testid="v2d-redev-near"] > li')]; const dup = groups.some((g) => { const h = [...g.querySelectorAll('a[href]')].map((x) => x.href); return new Set(h).size !== h.length; }); if (!dup) document.body.dataset.ds10NoDup = '1'; return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: 'body[data-ds10-no-dup="1"] [data-testid="v2d-redev-official"][href*=".go.kr"]' },
       { name: 'detail-open-future', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-redev"]', actions: `(async () => { for (let i = 0; i < 30; i++) { const b = document.querySelector('[data-testid="v2d-redev-future"]'); if (b) { b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="list-map"][data-future="1"]' },
     ],
   },

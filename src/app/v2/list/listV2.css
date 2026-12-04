@@ -226,6 +226,22 @@
 [data-ui='v2'] .v2l-gosi-card__page[hidden] {
   display: none;
 }
+/* DS10 보충 2(D538) 구역 카드는 지도 위 보기 단추 묶음(z 3) 위, 목록 패널·시트(z 5~) 아래 */
+[data-ui='v2'] .v2l-zonecard {
+  z-index: 4;
+}
+@media (min-width: 900px) {
+  /* 넓은 창: 펼친 원문 쪽이 창 아래로 넘치지 않게 */
+  [data-ui='v2'] .v2l-gosi-card__page {
+    max-height: min(240px, 30vh);
+  }
+}
+@media (max-width: 899px) {
+  /* 좁은 창: 펼친 원문 쪽이 낮게 내린 상세 시트에 가려지지 않게 */
+  [data-ui='v2'] .v2l-gosi-card__page {
+    max-height: 140px;
+  }
+}
 [data-ui='v2'] .v2l-popfallback {
   position: absolute;
   top: 280px;

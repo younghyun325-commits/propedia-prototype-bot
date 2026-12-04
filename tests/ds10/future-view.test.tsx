@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { cafeIdOf, futureSourcesFor, resetFutureFiles, type FutureFiles } from '../../src/app/v2/list/futureSources';
+import { cafeIdOf, futureSourcesFor, notSeen, resetFutureFiles, type FutureFiles } from '../../src/app/v2/list/futureSources';
 import { futureFeatures } from '../../src/app/v2/list/futureView';
 import { parseMapPrefs } from '../../src/app/v2/list/listV2Model';
 import { resetMapPrefsCache } from '../../src/app/v2/list/mapPrefs';
@@ -88,15 +88,31 @@ describe('DS10 S8 화면', () => {
     vi.stubGlobal('fetch', (u: string) => Promise.resolve({ ok: true, json: () => Promise.resolve(u.includes('massing') ? { projects: f.massing } : { projects: f.projects }) }));
   const factsOf = (name: string, url: string | null) =>
     ({ facts: [{ id: 'redev.self', value: { name, kind: '재건축', stage: '건축 심의', stage_code: 'design_review', date: '2025-02-26', bar: 4, url }, status: 'ok', as_of: '2026-06-30' }, { id: 'redev.near', value: [], status: 'ok' }] }) as never;
-  it('은마: 조감도·배치도 링크 + 미래 모습 보기(누르면 지도 저장값 future 켬)', async () => {
+  const hrefsInGroups = (c: HTMLElement) =>
+    [...c.querySelectorAll('.v2d-redev__acts, [data-testid="v2d-redev-near"] > li')].map((g) => [...g.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')));
+  it('은마: 원문 주소 = 조감도 주소라 원문 ↗ 하나만(보충 2, D538) + 배치도 + 미래 모습 보기(누르면 지도 저장값 future 켬)', async () => {
     stubFiles(files);
-    render(<RedevBox view={redevView(factsOf('은마아파트', EUNMA_URL))!} desktop />);
-    await waitFor(() => expect(screen.getByTestId('v2d-redev-rendering')).toBeTruthy());
-    expect(screen.getByTestId('v2d-redev-rendering').textContent).toContain(Z.redev.rendering);
+    const { container } = render(<RedevBox view={redevView(factsOf('은마아파트', EUNMA_URL))!} desktop />);
+    await waitFor(() => expect(screen.getByTestId('v2d-redev-layout')).toBeTruthy());
+    expect(screen.getByTestId('v2d-redev-official').getAttribute('href')).toBe(EUNMA_URL);
+    expect(screen.queryByTestId('v2d-redev-rendering')).toBeNull();
     expect(screen.getByTestId('v2d-redev-layout').textContent).toContain(Z.redev.layout);
+    for (const h of hrefsInGroups(container)) expect(new Set(h).size).toBe(h.length);
     expect(screen.queryByTestId('v2d-redev-gathering')).toBeNull();
     fireEvent.click(screen.getByTestId('v2d-redev-future'));
     expect(JSON.parse(localStorage.getItem('propedia-v2-map-prefs')!).future).toBe(true);
+  });
+  it('원문 주소가 다르면 원문 ↗·조감도 ↗ 둘 다 · 같은 주소는 한 상자 줄 안에서 한 번만(notSeen)', async () => {
+    stubFiles(files);
+    const other = 'https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=680100002017E89&stepSeCode=101';
+    const { container } = render(<RedevBox view={redevView(factsOf('은마아파트', other))!} desktop />);
+    await waitFor(() => expect(screen.getByTestId('v2d-redev-rendering')).toBeTruthy());
+    expect(screen.getByTestId('v2d-redev-official').getAttribute('href')).toBe(other);
+    expect(screen.getByTestId('v2d-redev-rendering').getAttribute('href')).toBe(EUNMA_URL);
+    for (const h of hrefsInGroups(container)) expect(new Set(h).size).toBe(h.length);
+    expect(notSeen('a', ['a'])).toBeNull();
+    expect(notSeen('b', ['a', null])).toBe('b');
+    expect(notSeen(null, [])).toBeNull();
   });
   it('자료 없는 사업: "조감도 자료를 모으고 있어요" 한 줄, 미래 모습 단추 없음', async () => {
     stubFiles(files);

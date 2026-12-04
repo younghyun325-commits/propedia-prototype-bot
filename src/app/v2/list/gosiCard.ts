@@ -134,6 +134,7 @@ export function gosiCardEl(p: GosiCardProps, onClose: () => void): HTMLElement {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'v2l-redev-card__close';
+  close.setAttribute('data-testid', 'v2l-gosi-close');
   close.textContent = Z.redev.close;
   close.addEventListener('click', onClose);
   acts.append(close);

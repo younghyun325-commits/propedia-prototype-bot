@@ -293,9 +293,11 @@ export interface ListMapProps {
   loanAvailable?: boolean;
   /** 자료 기준일(나이 규칙 기준일) */
   today?: string;
+  /** DS10 보충 2(D538) 좁은 창에서 구역 카드가 열리고 닫힐 때(상세 시트 높이 조절) */
+  onZoneCard?: (open: boolean) => void;
 }
 
-export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '' }: ListMapProps) {
+export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '', onZoneCard }: ListMapProps) {
   const mode = prefs?.color ?? 'fit';
   const badge = prefs?.ageBadge ?? false;
   const basemap = prefs?.basemap ?? 'base';
@@ -350,10 +352,35 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
     live3d.current = { colorById, sel: selected?.cx ?? null };
     bld.current?.update(colorById, selected?.cx ?? null);
   }, [colorById, selected?.cx]);
-  const cb = useRef({ onSelect, onClear });
+  const cb = useRef({ onSelect, onClear, onZoneCard });
   useEffect(() => {
-    cb.current = { onSelect, onClear };
-  }, [onSelect, onClear]);
+    cb.current = { onSelect, onClear, onZoneCard };
+  }, [onSelect, onClear, onZoneCard]);
+  /**
+   * 구역 카드(고시·정비사업) 하나 열기. DS10 보충 2(D538): 좁은 창은 카드가 열린 동안 부르는 쪽이 상세 시트를 낮게 내리고(onZoneCard),
+   * 지도는 누른 자리를 위쪽으로 옮겨 카드가 내려간 시트 위에 보이게. 카드를 닫으면 onZoneCard(false)로 시트 높이를 되돌린다.
+   */
+  const openZoneCard = (m: MlMap, content: HTMLElement, at: maplibregl.LngLat, maxWidth: string) => {
+    redevPopup.current?.remove();
+    const box = m.getContainer();
+    const narrow = box.clientWidth < 900;
+    // 카드는 늘 점 아래(자동이면 원문 쪽을 펼쳐 커질 때 위로 뒤집혀 머리 띠 밑으로 들어감). 점은 위쪽으로 옮겨 카드 자리를 둠:
+    // 좁은 창 = 높이 25%(아래 28%는 낮게 내린 상세), 넓은 창 = 점이 35%보다 아래면 35%로(세로로만 — 왼쪽 상세 패널 쪽으로 밀지 않음)
+    const p = new maplibregl.Popup({ className: 'v2l-zonecard', closeButton: false, closeOnClick: true, maxWidth, offset: 8, anchor: 'top' }).setLngLat(at).setDOMContent(content).addTo(m);
+    redevPopup.current = p;
+    p.on('close', () => {
+      if (redevPopup.current !== p) return;
+      redevPopup.current = null;
+      if (narrow) cb.current.onZoneCard?.(false);
+    });
+    if (narrow) {
+      cb.current.onZoneCard?.(true);
+      m.easeTo({ center: at, offset: [0, -Math.round(box.clientHeight * 0.25)], duration: reduce ? 0 : 300 });
+    } else {
+      const dy = m.project(at).y - box.clientHeight * 0.35;
+      if (dy > 0) m.panBy([0, dy], { duration: reduce ? 0 : 300 });
+    }
+  };
   const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   // 지도 만들기(배경 키를 받은 뒤 한 번)
@@ -445,21 +472,13 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
               // 정비사업 구역(서울시 추진현황)이 고시 구역보다 먼저 — 고시 라벨을 직접 눌렀을 때만 고시 카드가 먼저
               const g = gosiHit.find((x) => x.layer.id === 'gosi-lbl') ?? (m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] }).length ? undefined : gosiHit[0]);
               if (g) {
-                redevPopup.current?.remove();
-                redevPopup.current = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: '300px', offset: 8 })
-                  .setLngLat(e.lngLat)
-                  .setDOMContent(gosiCardEl(g.properties as GosiCardProps, () => redevPopup.current?.remove()))
-                  .addTo(m);
+                openZoneCard(m, gosiCardEl(g.properties as GosiCardProps, () => redevPopup.current?.remove()), e.lngLat, '300px');
                 return;
               }
               // DS5-4 C 단지가 아니면 개발 계획 구역·점 → 작은 카드(이름 · 단계 · 날짜 · 공식 자료 링크)
               const r = redevOn ? m.queryRenderedFeatures(e.point, { layers: [...REDEV_PICK] })[0] : undefined;
               if (r) {
-                redevPopup.current?.remove();
-                redevPopup.current = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: '280px', offset: 8 })
-                  .setLngLat(e.lngLat)
-                  .setDOMContent(redevCardEl(r.properties as RedevCardProps, () => redevPopup.current?.remove()))
-                  .addTo(m);
+                openZoneCard(m, redevCardEl(r.properties as RedevCardProps, () => redevPopup.current?.remove()), e.lngLat, '280px');
                 return;
               }
               return cb.current.onClear();

@@ -100,6 +100,8 @@ export interface ListDetailProps {
   /** 지도 레이어(지도 위 레이어 버튼과 같은 상태) — 없으면 "지도에 같이 보기" 박스를 그리지 않음 */
   layers?: LayerState;
   onLayer?: (id: LayerId) => void;
+  /** DS10 보충 2(D538) 좁은 창에서 지도 구역 카드가 열려 있음 → 시트를 낮게(카드가 시트 위에 보이게), 닫히면 원래 높이 */
+  low?: boolean;
 }
 
 const dot = (d: string) => d.replace(/-/g, '.');
@@ -200,7 +202,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
   );
 }
 
-export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer }: ListDetailProps) {
+export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false }: ListDetailProps) {
   const ids = targetIds(target);
   const fitMoney = useContext(FitMoneyContext);
   const row = target.row;
@@ -262,7 +264,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   };
 
   return (
-    <div className={`v2d ${desktop ? 'v2d--desk' : 'v2d--mob'}`} data-testid="v2-detail" data-cx={ids.cx_id} data-kind={target.kind} role={desktop ? undefined : 'dialog'} aria-modal={desktop ? undefined : true} aria-label={desktop ? undefined : ids.name}>
+    <div className={`v2d ${desktop ? 'v2d--desk' : 'v2d--mob'}${!desktop && low ? ' v2d--low' : ''}`} data-testid="v2-detail" data-low={!desktop && low ? '1' : undefined} data-cx={ids.cx_id} data-kind={target.kind} role={desktop ? undefined : 'dialog'} aria-modal={desktop ? undefined : true} aria-label={desktop ? undefined : ids.name}>
       {desktop ? (
         <div className="v2d-topbar">
           <button type="button" className="v2d-back" onClick={onClose} data-testid="v2d-back">
