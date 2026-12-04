@@ -4766,3 +4766,11 @@ S12 끝 재측정에서 22장면 중 6장면이 절반을 넘었다(profile 0.59
 - docs/review/TEAM_TEST_READY.md 한 장 + docs/review/FIVE_SECOND_TEST.md. 운영은 GET만(check:deploy 15개 통과), DB는 개수만 셈(초대 코드 남은 5 / 전체 5, feedback·test_events 각 0행 — 값 출력 없음).
 - feedback·test_events 시험용 1건 넣었다 지우기: 두 표 모두 `user_id`가 실제 로그인 계정(auth.users)을 가리켜야 해서 팀원 계정 id로 운영에 쓰게 된다 → 기본값 표("애매하면 넣지 않고 확인 필요")대로 넣지 않음.
 - 찾은 것(고치지 않음, 영현 님 결정): 초대 코드 만료와 시험 기록 받는 마지막 날이 **2027-01-10**(src/shared/invite.ts · TEST_EVENTS_UNTIL, D384 "앞당기기만"). 팀 테스트가 1/11 이후면 날짜를 늦추는 결정이 필요(개인정보 범위라 지시 없이 바꾸지 않음).
+
+## D582 `/pro` 지우기 준비 — `/pro` 코드의 뜻과 옮기지 않음 (DS11 T4)
+
+- `/pro` 코드 = `src/proRoutes.tsx`·`src/router.tsx`에서 닿고 새 앱 입구(`/pro` 표를 끊은 main.tsx)·MCP·서버 함수·모든 scripts/ 입구에서는 닿지 않는 파일(esbuild import 따라가기) = **83개 · 16,526줄**(tests/ds11/proOnlyFiles.ts에 고정).
+- 새 화면(src/app·src/ui·src/copy)·MCP·서버가 그 83개(와 `/pro`만 쓰는 도움 usePrefetchScreen)를 가져오는 곳 **0** — tests/ds11/t4-pro-deps가 고정. 알려진 연결 3곳(appRouter의 늦은 `/pro` 표, lazyScreens 시험용 미리 받기, usePrefetchScreen)은 지울 때 같이 고침.
+- 옛 폴더(`src/features/map`·`src/components`)에 있지만 새 화면도 쓰는 공용 파일은 `/pro` 코드가 아니므로 옮기지 않음(③ 코드 적음 — 위치만 옛 폴더, 동작 그대로). 그래서 "의존성 정리(옮기기)"는 할 것이 없음.
+- 개발 화면 `/dev/map`이 옛 지도 대시보드를 살려 두고 있어, 개발 화면까지 지우면(안 B) 315개 · 48,028줄 — 계획서 docs/review/PRO_DELETE_PLAN.md에 두 안. 실제 삭제는 "DS11 /pro 삭제 승인" 문장이 있을 때만.
+**되돌리는 법**: 문서·시험 파일만 더했으므로 지우면 됨.
