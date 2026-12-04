@@ -101,7 +101,8 @@ describe('상세 구역 순서 · 살 수 있나', () => {
     v2(<ListDetail target={resolveDetail(id, FIXTURE_ITEMS, FIXTURE_EXCLUDED, FIXTURE_ROWS)!} fields={f} today={FIXTURE_TODAY} desktop checked={false} cartFull={false} onCart={noop} faved={false} onFav={noop} onClose={noop} />);
 
   it('구역 순서 배열 = 가격 → 비교 → 구역 → 교육 → 생활(DS5-3) → 교통 → 단지 정보 → 중개사무소(DS5-5) → 지도 → 확인 → 내 AI(DS5-5)', async () => {
-    expect(DETAIL_SECTIONS).toEqual(['price', 'cmp', 'zoning', 'redev', 'edu', 'life', 'transit', 'info', 'brokers', 'layers', 'check', 'ai']);
+    // DS10 S9(D537) 'mine' 나에게 중요한 것 — 비교 바로 아래
+    expect(DETAIL_SECTIONS).toEqual(['price', 'cmp', 'mine', 'zoning', 'redev', 'edu', 'life', 'transit', 'info', 'brokers', 'layers', 'check', 'ai']);
     show('fx-1', fields('c9'));
     // DS5-5 C(D507): 아래쪽 구역은 미리 받는 따로 덩어리
     await screen.findByTestId('v2d-check');

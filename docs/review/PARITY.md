@@ -30,7 +30,7 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 | R4 | 미래 모습(옛 "계획대로 지어지면") · 조감도·배치도 | features/map/future/ · inspector/PlanOutlookSection.tsx | 상세 "개발 계획" · 지도 레이어 | 완료(D536) | 이름 바꿈(코드·문구·MCP), 공식 출처만 — 그림은 가져오지 않고 기관 페이지 링크 | docs/screens/ds10/S8/ |
 | R5 | 고시 원문 즉시 확인(`원문 ↗` · 미리보기) | lib/pageImage.ts · ui/GosiPlainBox · inspector 근거 창 | 상세 규제·구역·개발 계획 줄 | 아직 | 링크 허용 도메인(DS5-4) | |
 | R6 | 레이어 패널 전체 | panel/LayersTab.tsx · map/wmsLayers.ts · infra/ | `/list` 지도 `레이어` 유리 패널 · 모바일 시트 | 아직 | 역 반경 원 없음(D445), 공시지가 값 '확인 전'(H-67) | |
-| R7 | 목적별(목적 고르기 · 나에게 중요한 것 · 살펴볼 유형 · 더 알려 주기) | domain/purpose*.ts · inspector/PurposeViewSection · components/conditions/TypeLensSection·PurposeChip | 상단 `내 목적 ✎` · 상세 | 아직 | 숫자 H-55 전 가림, D170 표현 금지 | |
+| R7 | 목적별(목적 고르기 · 나에게 중요한 것 · 살펴볼 유형 · 더 알려 주기) | domain/purpose*.ts · inspector/PurposeViewSection · components/conditions/TypeLensSection·PurposeChip | 상단 `내 목적 ✎` · 상세 | 완료(D537) | 숫자 H-55 전 가림, D170 표현 금지 | docs/screens/ds10/S9/ |
 | R8 | 글 줄이기(처음 보이는 글 절반 이하) | — | 전 화면 | 아직 | — | |
 
 ## B. v5.2 P52~P60
@@ -38,10 +38,10 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 | # | 기능 | `/pro` 자리 | 새 화면 자리 | 상태 | 규칙에 맞게 | 캡처 |
 |---|---|---|---|---|---|---|
 | P52 | 멀리 보기 유리 상자·빨강/회색 숨김·범례 스위치·회색 점선(D166~D168·D173) | map/fitPills.ts·pillImage.ts·fitPins splitFarPins | R1 | 완료(D527) | 유리 상자는 동 단위(그 동 단지 점 평균 위치) | docs/screens/ds9/r1-* |
-| P53 | 목적 고르기·목적 칩·링크 목적(D169~D171) | lib/purposeStore · PurposeChip · PurposeCards | R7 | 아직 | 판정 바꾸지 않음(D171) | |
-| P54 | 나에게 중요한 것(D172·D180~D184) | domain/purposeView.ts · PurposeViewSection | R7 | 아직 | my_case 숫자 없음 | |
-| P55 | 살펴볼 유형 칩·경매 카드(D185~D189) | engine/typeLens.ts · TypeLensSection | R7 | 아직 | 경매는 링크만 | |
-| P56 | 카드 맨 위 목적 요약·더 알려 주기(D190~D196) | CardTopSummary · PurposeFollowUp | R7 | 아직 | 이 기기에만 | |
+| P53 | 목적 고르기·목적 칩·링크 목적(D169~D171) | lib/purposeStore · PurposeChip · PurposeCards | R7 | 진행(D537 — 목적 고르기 완료, 링크 목적은 150줄) | 판정 바꾸지 않음(D171) | |
+| P54 | 나에게 중요한 것(D172·D180~D184) | domain/purposeView.ts · PurposeViewSection | R7 | 완료(D537 — 상세 'mine' 상자) | my_case 숫자 없음 | |
+| P55 | 살펴볼 유형 칩·경매 카드(D185~D189) | engine/typeLens.ts · TypeLensSection | R7 | 완료(D537 — 보기 거르기 칩 6개 + 목록 끝 경매 카드) | 경매는 링크만 | |
+| P56 | 카드 맨 위 목적 요약·더 알려 주기(D190~D196) | CardTopSummary · PurposeFollowUp | R7 | 진행(D537 — 요약은 상자 맨 위, 더 알려 주기 고르는 질문만) | 이 기기에만 | |
 | P57 | 조감도·평면도·출처 카드(D197~D201) | components/media/SourceCard · AreaInfoBody 평면도 | R4 · 상세 평형 | 아직 | link_only = 출처 카드 | |
 | P58 | 공시지가 추이(D207~D217) | components/landPrice/ | 상세 · R6 레이어 | 아직 | H-67 판단 줄(영현 님) | |
 | P59 | 전체 점검·배경 실패 한 줄(D218~D224) | map/basemapStatus.ts | `/list` 지도 | 아직 | | |
@@ -95,7 +95,7 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 | 75 | 6자리 연결 코드 | R9 | 아직 | **영현 님 확인**(Upstash 켤지) | |
 | 77 | 조건 바뀐 기록 | R9 | 아직 | | |
 | 78 | 역 옛 id 안내 띠 | R9 | 아직 | | |
-| 84 | 더 알려 주기 | R7 | 아직 | 이 기기에만 | |
+| 84 | 더 알려 주기 | R7 | 완료(D537 — 연·월 질문 빼고) | 이 기기에만 | |
 | 89 | 평면도 버튼 | R4·상세 평형 | 아직 | **영현 님 확인**(기록 0건) | |
 | 90 | 공시지가 추이 | 상세 · R6 | 아직 | H-67 판단(값 '확인 전'), **영현 님 확인** | |
 | 91 | 공시가격 | 상세 | 아직 | H-67, **영현 님 확인** | |
@@ -167,3 +167,4 @@ DS10(2026-12-04)이 DS9을 대체: R1 = S1, R2 = S2, 그다음 S3~S13(지시서 
 - 2026-12-04 DS10 S6: 상세 규제(토지거래허가)·땅 쓰임새·개발 계획(이 단지·근처 사업)에 `원문 ↗`(공식 기관 주소만), 지도 고시·사업 구역 짧은 라벨 + 카드(이름·기간·원문 또는 원문 쪽 펼치기)(D534). 완료 +1줄(D18).
 - 2026-12-04 DS10 S7: 새 지도 3D 단추(누를 때 받음) — 단지 건물 = 단지 색(건물 나이 기준이면 나이 색)·단지 밖 연한 회색·고른 단지 진하게·줌 15부터·높이 없으면 바닥만·느리면 2D + 한 줄, 북쪽 위로, 3D 범례(D535). 완료 +2줄(D15·D17).
 - 2026-12-04 DS10 S8: "계획대로 지어지면" → "미래 모습", 지도 [지금 | 미래 모습](계획 모형·사업 덩어리, 3D에서 바뀔 건물 숨김, 11px "계획은 바뀔 수 있어요"), 상세 [미래 모습 보기], 사업마다 조감도·배치도(공식만, 없으면 "모으고 있어요"), 모을 목록 FUTURE_VIEW_SOURCES_NEEDED.md(D536). 완료 +2줄(R4·D14).
+- 2026-12-04 DS10 S9: `내 목적 ✎`(v5.2 이름 4가지), 살펴볼 유형 칩 6개(보기 거르기), 목록 끝 경매 카드, 상세 "나에게 중요한 것"(요약·규칙 3개·내 조건에서는 →·원문 ↗·기타 규칙 n개), 더 알려 주기(D537). 완료 +4줄(R7·P54·P55·84), 진행 +2줄(P53·P56).

@@ -311,6 +311,62 @@
 [data-ui='v2'] .v2l-lens__more {
   min-width: 0;
 }
+/* DS10 S9(D537) 내 목적 ✎ · 살펴볼 유형 칩 · 경매 안내 카드 */
+[data-ui='v2'] .v2l-purpose {
+  min-height: 44px;
+  padding: 0 var(--pb-s2);
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2l-purpose__now {
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2l-lens__chips[role='radiogroup'] {
+  flex-wrap: wrap;
+}
+[data-ui='v2'] .v2l-types {
+  margin: var(--pb-s2) 0;
+}
+[data-ui='v2'] .v2l-types__title {
+  display: block;
+  margin-bottom: var(--pb-s1);
+  font-size: var(--pb-fs-sub);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-types__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-s1);
+}
+[data-ui='v2'] .v2l-types__none {
+  margin: var(--pb-s1) 0 0;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+[data-ui='v2'] .v2l-auction {
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2l-auction__title {
+  margin: 0;
+  font-size: var(--pb-fs-sub);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2l-auction__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s1);
+  margin: 2px 0 0;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
 [data-ui='v2'] .v2l-legend {
   position: absolute;
   bottom: var(--pb-s5);

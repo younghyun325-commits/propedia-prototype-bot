@@ -1,4 +1,33 @@
 
+/* DS10 S9(D537) 나에게 중요한 것: 요약 한 줄 · 규칙 줄(이름·확인 전·원문 ↗ + 아래 11px 내 조건에서는 →) · 더 알려 주기 질문 */
+[data-ui='v2'] .v2d-mine__sum {
+  margin: 0 0 var(--pb-s2);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2d-mine__rule {
+  flex-wrap: wrap;
+}
+[data-ui='v2'] .v2d-mine__badge {
+  margin-left: var(--pb-s1);
+}
+[data-ui='v2'] .v2d-mine__case {
+  flex-basis: 100%;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+[data-ui='v2'] .v2d-mine__q {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s1);
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-mine__qt {
+  flex-basis: 100%;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
 /* DS5-1 F 정보 박스 — "결과만, 크게, 짧게": 줄 = 이름 + 굵은 결과, 출처는 ⓘ(데스크톱)·맨 아래 작은 줄(모바일) */
 [data-ui='v2'] .v2d-box,
 [data-ui='v2'] .v2d-pricebox {

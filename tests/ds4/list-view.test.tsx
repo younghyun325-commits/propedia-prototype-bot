@@ -117,12 +117,14 @@ describe('단지 고르기', () => {
     // 옛 리스트와 같은 안내(확인 담기 hook 그대로)
     expect(screen.getByRole('status').textContent).toContain('5곳');
   });
-  it('렌즈를 바꿔도 목록 순서는 그대로', () => {
+  // DS10 S9(D537): 렌즈 칩 → `내 목적 ✎`(v5.2 목적 4가지, store purpose) — 목적을 바꿔도 목록 순서는 그대로(D171)
+  it('목적을 바꿔도 목록 순서는 그대로', () => {
     show('/list', { viewport: 'desktop' });
     const order = () => screen.getAllByTestId('v2l-card').map((e) => e.getAttribute('data-cx'));
     const before = order();
-    fireEvent.click(within(screen.getByTestId('v2l-lens')).getByRole('button', { name: L.lens.remote_investor }));
-    expect(within(screen.getByTestId('v2l-lens')).getByRole('button', { name: L.lens.remote_investor }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByTestId('v2l-purpose'));
+    fireEvent.click(within(screen.getByTestId('v2l-purpose-remote_investor')).getByRole('button'));
+    expect(screen.getByTestId('v2l-lens').getAttribute('data-purpose')).toBe('remote_investor');
     expect(order()).toEqual(before);
   });
 });

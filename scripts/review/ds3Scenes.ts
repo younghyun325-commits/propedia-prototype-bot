@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s7' | 'ds10-s8';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -250,8 +250,9 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         path: '/list',
         preset: 'N1c',
         ready: LIST_READY,
-        actions: clickJs('[data-testid="v2l-lens"] [data-chip]:nth-of-type(3)'),
-        expect: '[data-testid="v2l-lens"] [data-chip][aria-pressed="true"]:nth-of-type(3)',
+        // DS10 S9(D537): 렌즈 칩 → `내 목적 ✎`에서 원정 투자자 고르기
+        actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (!b) return false; if (b.getAttribute('aria-expanded') !== 'true' && !document.querySelector('[data-testid="v2l-lens"][data-purpose="remote_investor"]')) b.click(); await new Promise((r) => setTimeout(r, 200)); const o = document.querySelector('[data-testid="v2l-purpose-remote_investor"] button'); if (o) o.click(); return true; })()`,
+        expect: '[data-testid="v2l-lens"][data-purpose="remote_investor"]',
       },
     ],
   },
@@ -571,6 +572,26 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         ready: LIST_READY,
         actions: `${bld3At(15)}\n;;\n(async () => { ${clickJs('[data-testid="v2l-view-2d"]')}; const m = window.__propediaListMap; for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 200)); if (m && !m.getLayer('bld3-cx') && m.getPitch() === 0) { document.body.dataset.ds10Flat = '1'; return true; } } return false; })()`,
         expect: 'body[data-ds10-flat] [data-testid="list-map"][data-view="2d"]',
+      },
+    ],
+  },
+  'ds10-s9': {
+    report: 'DS10_S9.md',
+    title: '목적별 기능(DS10 S9)',
+    dir: 'ds10/S9',
+    widths: [360, 1280],
+    touch: DS51_TOUCH,
+    scenes: [
+      { name: 'purpose-pick', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (!b) return false; if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 200)); return !!document.querySelector('[data-testid="v2l-purpose-pick"]'); })()`, expect: '[data-testid="v2l-purpose-pick"] [data-testid="v2l-purpose-first_home"]' },
+      { name: 'types-large', path: '/list?type=apt&types=large', preset: 'N2c', ready: LIST_READY, actions: scrollTo('[data-testid="v2l-types"]'), expect: '[data-testid="v2l-type-large"][data-on="1"]' },
+      { name: 'auction', path: '/list?type=apt&types=large,in_redev', preset: 'N2c', ready: LIST_READY, actions: scrollTo('[data-testid="v2l-auction"]'), expect: '[data-testid="v2l-auction"] [data-testid="v2l-auction-link"][href^="https://www.courtauction.go.kr"]' },
+      {
+        name: 'detail-mine',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-box-mine"]',
+        actions: `(async () => { const b = document.querySelector('[data-testid="v2l-purpose"]'); if (b && b.offsetParent) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 200)); const o = document.querySelector('[data-testid="v2l-purpose-first_home"] button'); if (o && o.getAttribute('aria-pressed') !== 'true') o.click(); await new Promise((r) => setTimeout(r, 300)); } const m = document.querySelector('[data-testid="v2d-box-mine"]'); if (!m) return false; const s = m.closest('.v2d-scroll'); if (s) s.scrollTop += m.getBoundingClientRect().top - s.getBoundingClientRect().top - 12; else m.scrollIntoView({ block: 'start' }); return true; })()`,
+        expect: '[data-testid="v2d-box-mine"] [data-testid="v2d-mine-rules"] li',
       },
     ],
   },

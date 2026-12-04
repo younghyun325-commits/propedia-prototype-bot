@@ -28,6 +28,7 @@ import { FitDot } from './PriceCard';
 import { FitMoneyContext } from './fitMapModel';
 import { toFitColor } from '../../../engine/listup/color';
 import { DETAIL_FIRST, type DetailSection } from './detailSections';
+import { LISTING_USE_OF } from '../../../domain/intakeProfile';
 import './listDetail.css';
 // 박스·펼침 줄 모양(가격 구역의 펼침 줄도 씀 — 아래쪽 덩어리를 받기 전에도 같은 모양)
 import './infoBox.css';
@@ -309,6 +310,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
             officetel={ids.type === 'officetel'}
             layers={layers}
             onLayer={onLayer}
+            use={fields.use?.value ? LISTING_USE_OF[fields.use.value as keyof typeof LISTING_USE_OF] : 'live'}
           />
         </Suspense>
 

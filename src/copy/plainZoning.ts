@@ -36,6 +36,23 @@ export const plainZoning = {
     zoning: '이 땅에 걸린 구역',
     redev: '개발 계획',
     layers: '지도에 같이 보기',
+    mine: '나에게 중요한 것',
+  },
+  /**
+   * DS10 S9(D537) 상세 "나에게 중요한 것" — 한 줄 요약(P54 틀) + 규칙 3개(`내 조건에서는 →` · `원문 ↗`) + `기타 규칙 n개` + "더 알려 주기"(목적별 질문, 이 기기에만).
+   * 세율·기간·금액 숫자는 쓰지 않는다(문장에 숫자 없음 — check:persona-rules), 확인 전 문장은 '확인 전'.
+   */
+  mine: {
+    unset: '목적을 고르면 나에게 맞는 순서로 보여 줘요',
+    myCase: '내 조건에서는 →',
+    others: (n: number) => `기타 규칙 ${n}개`,
+    unverified: '확인 전',
+    ask: '더 알려 주기',
+    askNote: '답은 이 기기에만 저장돼요',
+    source: '목적별 규칙(확인 전 문장 포함)',
+    /** 새 화면 쉬운 이름(목록에 없으면 규칙 이름 그대로) */
+    names: { reg_land_permit: '살 때 구청 허가', reg_adjusted_area: '세금 규칙이 더 센 곳', reg_speculation_area: '대출 규칙이 더 센 곳', reg_member_transfer: '조합원 자격 넘기기 제한' } as Record<string, string>,
+    close: '닫기',
   },
   /**
    * DS5-4 B 개발 계획 박스 — 원자료 사실만(이름·종류·단계·그 단계 날짜·직선거리). 사업이 가격·생활에 줄 영향, 끝나는 때,

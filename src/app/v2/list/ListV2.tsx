@@ -31,12 +31,14 @@ import { resolveDetail, targetIds } from './detailModel';
 import { FIT_HEX, FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
+import { PURPOSES, PURPOSE_LABEL, type Purpose } from '../../../domain/purpose';
+import { COURT_AUCTION_URL, TYPE_CHIPS, TYPES_PARAM, filterByTypes, parseTypes, typeCounts, type TypeChip } from './typeChips';
+import OfficialLink from './OfficialLink';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
 import { valuePlainText } from '../v2Values';
 import {
   LAYERS_KEY,
   layerDefaults,
-  LENSES,
   LIFE_LAYER_IDS,
   LIST_LAYERS,
   SORT_KEYS,
@@ -298,7 +300,10 @@ function ListBody({
   showTitle,
   onDong,
   onSearchPick,
+  today,
 }: {
+  /** DS10 S9 신축 판정 기준일 */
+  today: string;
   items: readonly ListupItem[];
   /** DS10 S2 가격 때문에만 빠진 단지(예산 없이 돌린 같은 엔진 결과 — n/m 포함) */
   over: readonly ListupItem[];
@@ -339,8 +344,14 @@ function ListBody({
       else n.add(bjd);
       return n;
     });
+  // DS10 S9(D537) 살펴볼 유형 칩 — 고른 유형만 보이게 좁힘(판정·순서는 그대로, 주소 types=)
+  const chips = useMemo(() => parseTypes(sp.get(TYPES_PARAM)), [sp]);
+  const counts = useMemo(() => typeCounts([...items, ...over], rows, today), [items, over, rows, today]);
+  const toggleChip = (c: TypeChip) => setParam(TYPES_PARAM, (chips.includes(c) ? chips.filter((x) => x !== c) : [...chips, c]).join(',') || null);
+  const shownItems = useMemo(() => filterByTypes(items, rows, chips, today), [items, rows, chips, today]);
+  const shownOver = useMemo(() => filterByTypes(over, rows, chips, today), [over, rows, chips, today]);
   // DS10 S2: 예산 묶음(엔진 가격 묶음 그대로) — 예산이 없으면 한 목록
-  const groups = useMemo(() => budgetGroups(items, over, sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [items, over, sort, rows]);
+  const groups = useMemo(() => budgetGroups(shownItems, shownOver, sort, (it) => sortPriceOf(rows.get(it.cx_id), it.fitAreas)), [shownItems, shownOver, sort, rows]);
   const sorted = groups.all;
   const head = groups.grouped ? groups.fit : groups.all;
   const headShown = head.slice(0, LIST_FIRST * (more + 1));
@@ -413,6 +424,28 @@ function ListBody({
           </Link>
         </p>
       )}
+      <div className="v2l-types" role="group" aria-label={L.typesTitle} data-testid="v2l-types">
+        <span className="v2l-types__title" data-copy="box-title">
+          {L.typesTitle}
+        </span>
+        <div className="v2l-types__chips">
+          {TYPE_CHIPS.map((c) => (
+            <span key={c} className="v2l-types__chip" data-testid={`v2l-type-${c}`} data-on={chips.includes(c) ? '1' : undefined}>
+              <Chip selected={chips.includes(c)} disabled={counts[c] === 0 && !chips.includes(c)} onToggle={() => toggleChip(c)}>
+                {L.types[c]}
+              </Chip>
+              <span className="v2l-types__n" data-copy="meta">
+                {L.typesCount(counts[c])}
+              </span>
+            </span>
+          ))}
+        </div>
+        {chips.length > 0 && shownItems.length + shownOver.length === 0 && (
+          <p className="v2l-types__none" data-copy="meta" data-testid="v2l-types-empty">
+            {L.typesEmpty}
+          </p>
+        )}
+      </div>
       <div className="v2l-tools">
         <Segmented label={L.groupLabel} value={group} onChange={(g) => setParam('group', g === 'dong' ? 'dong' : null)} options={(['cx', 'dong'] as const).map((g) => ({ value: g, label: L.group[g] }))} />
         <label className="v2l-sortsel">
@@ -506,6 +539,15 @@ function ListBody({
           {L.excludedOpen(excluded.length)} ›
         </Link>
       )}
+      {/* DS10 S9(D537) 경매 안내 카드 1장 — 법원경매정보 첫 화면 링크만(목록·검색 주소를 만들지 않음) */}
+      <GlassCard pad="sm" radius="small" className="v2l-auction" data-testid="v2l-auction">
+        <h2 className="v2l-auction__title" data-copy="box-title">
+          {L.auctionTitle}
+        </h2>
+        <p className="v2l-auction__line" data-copy="meta">
+          {L.auctionLine} <OfficialLink url={COURT_AUCTION_URL} text={L.auctionLink} testId="v2l-auction-link" />
+        </p>
+      </GlassCard>
     </div>
   );
 }
@@ -672,17 +714,37 @@ function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerS
   );
 }
 
-function LensBar({ lens, onLens }: { lens: LensPurpose; onLens: (l: LensPurpose) => void }) {
+/**
+ * DS10 S9(D537) 상단 `내 목적 ✎` — v5.2 목적 4가지(무주택 실수요자·갈아타기 1주택자·원정 투자자·아직 안 정함, store purpose — 이 기기에만).
+ * 목적은 카드 장단점 줄 순서·상세 "나에게 중요한 것" 순서만 바꾼다(맞춤 판정·목록 순서는 그대로, D171). 아직 안 정함이면 질문 답으로 정한 기준(defaultLens).
+ */
+function LensBar({ purpose, onPurpose }: { purpose: Purpose; onPurpose: (p: Purpose) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="v2l-lens" data-testid="v2l-lens">
-      <span className="v2l-lens__title">{L.lensTitle}</span>
-      <div className="v2l-lens__chips" role="group" aria-label={L.lensTitle}>
-        {LENSES.map((p) => (
-          <Chip key={p} selected={lens === p} onToggle={() => onLens(p)}>
-            {L.lens[p]}
-          </Chip>
-        ))}
-      </div>
+    <div className="v2l-lens" data-testid="v2l-lens" data-purpose={purpose}>
+      <button type="button" className="v2l-purpose" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((o) => !o)} data-testid="v2l-purpose">
+        {L.purposeButton}
+      </button>
+      <span className="v2l-purpose__now" data-copy="meta" data-testid="v2l-purpose-now">
+        {PURPOSE_LABEL[purpose]}
+      </span>
+      {open && (
+        <div className="v2l-lens__chips" role="radiogroup" aria-label={L.purposeGroup} data-testid="v2l-purpose-pick">
+          {PURPOSES.map((p) => (
+            <span key={p} data-testid={`v2l-purpose-${p}`}>
+              <Chip
+                selected={purpose === p}
+                onToggle={() => {
+                  onPurpose(p);
+                  setOpen(false);
+                }}
+              >
+                {PURPOSE_LABEL[p]}
+              </Chip>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="v2l-lens__more">
         <MoreRow status="ok" title={L.lensNote} bullets={L.more.lens} />
       </div>
@@ -766,7 +828,10 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const fitPins = useMemo(() => fitPinFeatures(items, excluded, rows, money, hasPermit, today), [items, excluded, rows, money, today]);
   const bounds = useMemo(() => initialBounds(pins.features), [pins]);
   const [layers, setLayers] = useState<LayerState>(() => readLayers(fields));
-  const [lens, setLens] = useState<LensPurpose>(() => defaultLens(fields));
+  // DS10 S9(D537) 목적(store — 이 기기에만)이 있으면 그것, 아직 안 정함이면 질문 답으로 정한 기준
+  const purpose = useAnalysisStore((s) => s.purpose);
+  const setPurpose = useAnalysisStore((s) => s.setPurpose);
+  const lens: LensPurpose = purpose !== 'unset' ? purpose : defaultLens(fields);
   const order = useLensOrder();
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
@@ -959,6 +1024,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const body = (
     <ListBody
       key={`${tab}|${view}`}
+      today={today}
       items={items}
       over={over}
       excluded={excluded}
@@ -1046,7 +1112,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
               </button>
             )}
           </span>
-          <LensBar lens={lens} onLens={setLens} />
+          <LensBar purpose={purpose} onPurpose={setPurpose} />
           {/* DS10 S5(D532): 레이어 묶음이 늘어 접힌 채 시작(처음 보이는 것 = 제목 한 줄) */}
           <GlassCard pad="sm" radius="small" className="v2l-layerbox">
             <button type="button" className="v2l-layerbox__title" aria-expanded={layerBoxOpen} onClick={() => setLayerBoxOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2l-layerbox-toggle">
@@ -1091,7 +1157,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             ≡
           </button>
         </div>
-        <LensBar lens={lens} onLens={setLens} />
+        <LensBar purpose={purpose} onPurpose={setPurpose} />
         <Legend layers={layers} />
       </div>
       {detailNode ? (

@@ -3,7 +3,12 @@
  * 그리는 구역·순서는 detailSections.ts `DETAIL_LOWER`(= DETAIL_SECTIONS에서 머리·가격·비교를 뺀 나머지, 순서 그대로).
  * 구역 내용·문구·동작은 DS5-4까지의 ListDetail 그대로 옮겼다(새로 더한 것: 근처 중개사무소·내 AI에게 묻기 — DS5-5 A).
  */
-import { Fragment, lazy, Suspense, useId, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useContext, useId, useState, type ReactNode } from 'react';
+// DS10 S9(D537) 나에게 중요한 것 — v5.2 목적 규칙 함수가 커서 따로 받는 덩어리(아래쪽 덩어리 11KB 상한 유지)
+const PurposeBox = lazy(() => import('./PurposeBox'));
+import { FitMoneyContext } from './fitMapModel';
+import { toFitColor, type ListupColor } from '../../../engine/listup/color';
+import type { UseKind } from '../../../engine/opportunity';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plainList as L } from '../../../copy/plainList';
 import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
@@ -135,10 +140,15 @@ export interface DetailLowerProps {
   officetel: boolean;
   layers?: LayerState;
   onLayer?: (id: LayerId) => void;
+  /** DS10 S9 활용 방식(나에게 중요한 것 요약 틀 — 원정 투자자 전세·월세) */
+  use?: UseKind;
 }
 
-export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer }: DetailLowerProps) {
+export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer, use = 'live' }: DetailLowerProps) {
   const row = target.row;
+  const fitMoney = useContext(FitMoneyContext);
+  const color: ListupColor = target.kind === 'master' ? 'gray' : toFitColor(target.item, fitMoney);
+  const priceFail = target.kind === 'excluded' && target.item.reasons.some((r) => r.code === 'PRICE');
   const boxes = infoBoxes({ facts, built, households: row?.households ?? null, commuteMin });
   const permit = hasPermit(row);
   const regExcluded = target.kind === 'excluded' && target.item.reasons.some((r) => r.code === 'REG');
@@ -160,6 +170,11 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
     );
   };
   const sec: Partial<Record<DetailSection, () => ReactNode>> = {
+    mine: () => (
+      <Suspense fallback={null}>
+        <PurposeBox row={row} color={color} priceFail={priceFail} use={use} desktop={desktop} />
+      </Suspense>
+    ),
     zoning: () => (
       <>
         {(permit || regExcluded) && (
