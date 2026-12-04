@@ -8,6 +8,8 @@
 import type { ComplexFactsFile, FactValue } from '../../../engine/facts/types';
 import { plainZoning as Z, sourceLine, type SourceKey } from '../../../copy/plainZoning';
 import { builtText } from '../../../copy/plainList';
+import { bandName } from '../../../engine/shared/bandNames';
+import { wonFull, wonShort } from './priceView';
 
 export interface InfoLine {
   key: string;
@@ -146,6 +148,26 @@ export function infoBoxes({ facts, built, households, commuteMin }: InfoInput): 
   ];
   if (perHh !== null) info.push({ key: 'parking', label: Z.info.parking, value: Z.info.parkingPer(perHh) });
   push('info', Z.box.info, info, false);
+
+  // DS10 S12(D545) 공시 가격 — 공시가격(호 수가 가장 많은 평형대의 가운데값, 나머지 평형대는 자세히)·공시지가(대표 필지 최근 값)·관리비
+  const pubs = (facts?.facts ?? [])
+    .filter((x) => /^pub_price\.\d+$/.test(x.id) && x.status === 'ok' && typeof x.value === 'number')
+    .map((x) => ({ band: x.id.slice('pub_price.'.length), won: x.value as number, n: x.n ?? 0, asOf: x.as_of }))
+    .sort((a, b) => b.n - a.n || Number(a.band) - Number(b.band));
+  const land = get(facts, 'land_price.latest') as { year?: unknown; price_per_m2?: unknown } | undefined;
+  const landV = land && typeof land.year === 'number' && typeof land.price_per_m2 === 'number' ? { year: land.year, perM2: land.price_per_m2 } : null;
+  const feeHh = num(get(facts, 'fee.per_household'));
+  const pubLine = (p: (typeof pubs)[number]) => Z.official.pubPriceValue(wonShort(p.won / 10000) || wonFull(p.won / 10000), bandName(p.band));
+  const official: InfoLine[] = [
+    { key: 'pub', label: Z.official.pubPrice, value: pubs[0] ? pubLine(pubs[0]) : null },
+    { key: 'land', label: Z.official.landPrice, value: landV ? Z.official.landPriceValue(wonFull(landV.perM2 / 10000), landV.year) : null },
+    { key: 'fee', label: Z.official.fee, value: feeHh !== null ? Z.official.feeValue(wonFull(feeHh / 10000)) : (facts?.facts ?? []).some((x) => x.id.startsWith('fee.')) ? Z.official.feeNone : null },
+  ];
+  const officialMore: InfoLine[] = pubs.slice(1).map((p) => ({ key: `pub-${p.band}`, label: Z.official.pubPrice, value: pubLine(p) }));
+  if (pubs[0] || landV) {
+    const at = pubs[0]?.asOf ?? (landV ? `${landV.year}-01-01` : null);
+    out.push({ key: 'official', title: Z.box.official, lines: official, straight: false, source: sourceLine('official', at ? { official: at } : null), ...(officialMore.length ? { more: officialMore } : {}) });
+  }
   return out;
 }
 

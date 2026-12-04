@@ -21,7 +21,13 @@ function walk(dir: string, out: string[] = []): string[] {
 describe('P57 평면도 결과는 늦게 받기', () => {
   it('loadFloorplans를 가져오는 곳은 AreaInfoBody뿐(정적 import)', () => {
     const users = walk(path.join(ROOT, 'src')).filter((f) => /from ['"][./]+.*loadFloorplans['"]/.test(fs.readFileSync(f, 'utf8')));
-    expect(users.map((f) => path.relative(ROOT, f).replaceAll('\\', '/'))).toEqual(['src/components/area/AreaInfoBody.tsx']);
+    // DS10 S12(D548) 새 상세 평면도 출처 카드(DetailExtraBody — DetailLower가 동적 import로만 받음)
+    expect(users.map((f) => path.relative(ROOT, f).replaceAll('\\', '/')).sort()).toEqual(['src/app/v2/list/DetailExtraBody.tsx', 'src/components/area/AreaInfoBody.tsx']);
+  });
+  it('새 상세 DetailExtraBody는 동적 import로만', () => {
+    const users = walk(path.join(ROOT, 'src')).filter((f) => /^import .*DetailExtraBody/m.test(fs.readFileSync(f, 'utf8')));
+    expect(users).toEqual([]);
+    expect(read('src/app/v2/list/DetailLower.tsx')).toMatch(/import\(['"]\.\/DetailExtraBody['"]\)/);
   });
   it('AreaInfoBody는 동적 import(지연 묶음)', () => {
     const sec = read('src/components/area/AreaInfoSection.tsx');

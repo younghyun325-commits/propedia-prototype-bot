@@ -13,17 +13,18 @@ const readJson = <T>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as 
 
 export function loadComplexPoints(root: string): { points: AppPoint[]; noLocation: NoLocation[] } {
   const G = path.join(root, 'public', 'data', 'gangnam');
-  const cx = readJson<{ complexes: { complex_id: string; name: string; bjd_code: string; pnu: string | null; apt_seqs: string[]; lat: number | null; lon: number | null }[] }>(
+  const cx = readJson<{ complexes: { complex_id: string; name: string; bjd_code: string; pnu: string | null; apt_seqs: string[]; lat: number | null; lon: number | null; build_year?: number | null }[] }>(
     path.join(G, 'complexes.json'),
   );
   const ov = fs.existsSync(path.join(G, 'complex-pnu-overrides.json'))
     ? readJson<{ overrides: { complex_id: string; pnu?: string; originId?: string | null }[] }>(path.join(G, 'complex-pnu-overrides.json')).overrides
     : [];
-  const origin = readJson<{ features: { properties: { id: string; apt_seq: string | null; pnus: string[]; lat: number | null; lon: number | null; bjd_code: string | null } }[] }>(
+  // DS10 S12(D550) 원본 이름·건축연도와 이 앱 준공 연도도 넘긴다(같은 자리 이전 단지 기록 판정 — 점 위치는 그대로)
+  const origin = readJson<{ features: { properties: { id: string; apt_seq: string | null; pnus: string[]; lat: number | null; lon: number | null; bjd_code: string | null; name?: string | null; build_year?: number | null } }[] }>(
     path.join(root, 'public', 'data', 'map', 'layers', 'apartments.geojson'),
   ).features.map((f) => f.properties);
   const apts = applyPnuOverrides(
-    cx.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon })),
+    cx.complexes.map((c) => ({ complex_id: c.complex_id, name: c.name, bjd_code: c.bjd_code, pnu: c.pnu, apt_seqs: c.apt_seqs, lat: c.lat, lon: c.lon, build_year: c.build_year ?? null })),
     ov,
   );
   const oc = readJson<{ complexes: (Parameters<typeof officetelDisplayName>[0] & { officetel_id: string; bjd_code: string; pnu?: string | null })[] }>(

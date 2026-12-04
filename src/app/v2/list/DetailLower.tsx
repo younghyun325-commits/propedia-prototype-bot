@@ -33,6 +33,12 @@ import { DETAIL_LOWER, type DetailSection } from './detailSections';
 /** D459 구역 목록·설명은 "구역 보기"를 누를 때만 받는 따로 묶음 */
 const ZoningBody = lazy(() => import('./ZoningBody'));
 const AreaBody = lazy(() => import('./DetailMoreBody').then((m) => ({ default: m.AreaBody })));
+/** DS10 S12 펼칠 때만 받는 묶음(공시지가 흐름·학원 구성·위치) */
+const LandHistoryBody = lazy(() => import('./DetailExtraBody').then((m) => ({ default: m.LandHistoryBody })));
+const AcademyBody = lazy(() => import('./DetailExtraBody').then((m) => ({ default: m.AcademyBody })));
+const WhereBody = lazy(() => import('./DetailExtraBody').then((m) => ({ default: m.WhereBody })));
+const PreviousRecord = lazy(() => import('./DetailExtraBody').then((m) => ({ default: m.PreviousRecord })));
+const FloorplanLinks = lazy(() => import('./DetailExtraBody').then((m) => ({ default: m.FloorplanLinks })));
 /** DS5-5 A(D503) 근처 중개사무소는 펼칠 때만(brokers.json도 그때 한 번) */
 const BrokersBody = lazy(() => import('./BrokersBody'));
 
@@ -166,7 +172,33 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
         {key === 'info' && facts && (
           <div className="v2d-group" data-testid="v2d-area">
             <Disclosure label={D.areaOpen} testId="v2d-area-open" loading={D.moreLoading}>
-              {() => <AreaBody facts={facts} type={officetel ? 'officetel' : 'apt'} prefer={target.kind === 'item' ? target.item.fitAreas : []} />}
+              {() => (
+                <>
+                  <AreaBody facts={facts} type={officetel ? 'officetel' : 'apt'} prefer={target.kind === 'item' ? target.item.fitAreas : []} />
+                  {/* DS10 S12(D548) 평면도 — 기록이 있을 때만 출처 카드(공식·권리 확인된 링크) */}
+                  <FloorplanLinks cxId={cxId} />
+                </>
+              )}
+            </Disclosure>
+          </div>
+        )}
+        {key === 'info' && (
+          <Suspense fallback={null}>
+            <PreviousRecord cxId={cxId} />
+          </Suspense>
+        )}
+        {/* DS10 S12(D545·D546) 펼칠 때만 받는 묶음 — 공시지가 흐름 · 학원 구성 */}
+        {key === 'official' && (
+          <div className="v2d-group" data-testid="v2d-land">
+            <Disclosure label={Z.official.history} testId="v2d-land-open" loading={Z.official.loading}>
+              {() => <LandHistoryBody cxId={cxId} />}
+            </Disclosure>
+          </div>
+        )}
+        {key === 'edu' && facts?.facts.some((x) => x.id === 'edu.academy.r1km' && x.value !== null) && (
+          <div className="v2d-group" data-testid="v2d-academy">
+            <Disclosure label={D.academy.open} testId="v2d-academy-open" loading={D.academy.loading}>
+              {() => <AcademyBody cxId={cxId} />}
             </Disclosure>
           </div>
         )}
@@ -205,7 +237,16 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
     life: () => box('life'),
     transit: () => box('transit'),
     info: () => box('info'),
+    official: () => box('official'),
     brokers: () => row?.center && <BrokersBox row={row} desktop={desktop} />,
+    where: () =>
+      row?.center && (
+        <BoxFrame title={D.where.title} source={null} desktop={desktop} straight={false} testId="v2d-where">
+          <Disclosure label={D.where.open} testId="v2d-where-open" loading={D.where.loading}>
+            {() => <WhereBody urlId={row.url_id} name={name} center={row.center!} color={color} />}
+          </Disclosure>
+        </BoxFrame>
+      ),
     layers: () => layers && onLayer && <LayerBox layers={layers} onLayer={onLayer} desktop={desktop} />,
     check: () => (
       <section className="v2d-sec v2d-more">

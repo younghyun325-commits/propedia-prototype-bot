@@ -36,6 +36,36 @@ export const plainDetail = {
   checkBullets: ['지금 살 수 있는 집이 있는지', '부르는 가격이 얼마인지', '언제 들어갈 수 있는지'],
   asOf: (d: string) => `자료 기준일 ${d}`,
   /** DS5-5 A(D503) 근처 중개사무소 — 이름·직선거리·전화만(대표자명 없음 D7), 가까운 순만 */
+  /** DS10 S12(D546) 교육 박스 "학원 구성" — 1km 안 분야별 수, 독서실·직업기술 빼고 세기(이 화면 보기만) */
+  academy: {
+    open: '학원 구성 보기',
+    loading: '학원 자료를 불러오고 있어요',
+    failed: '학원 자료를 불러오지 못했어요',
+    none: '분야별 학원 자료가 없어요',
+    total: '1km 안 학원',
+    count: (n: number) => `${n.toLocaleString('ko-KR')}곳`,
+    exclude: '독서실·직업기술 빼고 세기',
+  },
+  /** DS10 S12(D550) 같은 자리 이전 단지 기록(옛 P49 A-2) */
+  previous: {
+    head: (name: string, year: number) => `같은 자리 이전 단지 기록(${name}, ${year}년)`,
+    note: '재건축 전 단지 기록이라 이 단지 숫자가 아니에요',
+  },
+  /** DS10 S12(D548) 평면도 출처 카드 — 링크만 */
+  floorplan: {
+    label: (m2: number) => `전용 ${m2.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ 평면도`,
+    noDate: '날짜 미상',
+    open: '원문',
+    unverified: '확인 전',
+  },
+  /** DS10 S12(D547) 위치 — 미니 지도·로드뷰 새 창 */
+  where: {
+    title: '위치',
+    open: '지도 보기',
+    loading: '지도를 불러오고 있어요',
+    mapLabel: (name: string) => `${name} 위치 지도`,
+    roadview: '로드뷰',
+  },
   brokers: {
     title: '근처 중개사무소',
     open: '근처 중개사무소 보기',

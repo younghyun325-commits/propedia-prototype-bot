@@ -33,6 +33,7 @@ export const plainZoning = {
     transit: '교통',
     life: '생활',
     info: '단지 정보',
+    official: '나라가 정한 가격',
     zoning: '이 땅에 걸린 구역',
     redev: '개발 계획',
     layers: '지도에 같이 보기',
@@ -49,6 +50,8 @@ export const plainZoning = {
     unverified: '확인 전',
     ask: '더 알려 주기',
     askNote: '답은 이 기기에만 저장돼요',
+    /** DS10 S12(D552) 연·월 질문의 "모름" */
+    unknownAnswer: '모름',
     source: '목적별 규칙(확인 전 문장 포함)',
     /** 새 화면 쉬운 이름(목록에 없으면 규칙 이름 그대로) */
     names: { reg_land_permit: '살 때 구청 허가', reg_adjusted_area: '세금 규칙이 더 센 곳', reg_speculation_area: '대출 규칙이 더 센 곳', reg_member_transfer: '조합원 자격 넘기기 제한' } as Record<string, string>,
@@ -120,6 +123,27 @@ export const plainZoning = {
     general: '종합병원',
     park: '공원',
   },
+  /**
+   * DS10 S12(D545) 상세 "공시 가격" 박스 — 공시가격(평형대별 가운데값)·개별공시지가(대표 필지 최근 값)·관리비(받은 자료가 없으면 그렇다고).
+   * 세금 계산에 쓰는 정부 기준값이라 실제 거래 가격과 다르다는 말은 ⓘ·접힌 줄 안.
+   */
+  official: {
+    pubPrice: '나라가 정한 집값',
+    pubPriceValue: (won: string, band: string) => `약 ${won}(${band})`,
+    landPrice: '땅값',
+    landPriceValue: (perM2: string, year: number) => `㎡당 ${perM2}(${year}년)`,
+    fee: '관리비',
+    feeNone: '자료를 아직 받지 못했어요',
+    feeValue: (won: string) => `세대당 월 ${won}`,
+    history: '땅값 흐름',
+    loading: '공시지가 자료를 불러오고 있어요',
+    failed: '공시지가 자료를 불러오지 못했어요',
+    year: (y: number) => `${y}년`,
+    change: (pct: number) => (pct === 0 ? '전년과 같아요' : `전년보다 ${Math.abs(pct).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}% ${pct > 0 ? '높아요' : '낮아요'}`),
+    note: '세금 계산에 쓰는 정부 기준값이에요. 실제 거래 가격과 달라요',
+    landNote: '단지 전체 땅 1㎡ 값이라 집 한 채 값과 달라요',
+    noLand: '이 단지 땅의 공시지가 자료가 없어요',
+  },
   info: {
     builtNone: '지은 해는 확인 불가 ?',
     households: (n: number) => `${n.toLocaleString('ko-KR')}세대`,
@@ -145,6 +169,10 @@ export const plainZoning = {
     previewClose: '쪽 닫기',
     previewAlt: (title: string, page: number) => `${title} 원문 ${page}쪽`,
     loading: '불러오고 있어요',
+    /** DS10 S12(D551) 고시 "쉽게 말하면"(gosi-plain.json 사람이 쓴 1~2줄) — 기본 접힘, 검토 전이면 '확인 전' */
+    plain: '쉽게 말하면',
+    plainClose: '닫기',
+    plainDraft: '확인 전',
   },
   /** 구역 설명 — 무엇인지 → 사는 사람에게 무슨 뜻인지(2~3문장) */
   zoningExplain: {
@@ -165,7 +193,7 @@ export const plainZoning = {
  * 출처 표(F-1) — 본문에 쓰지 않고 데스크톱은 박스 제목 옆 ⓘ(마우스를 올리면), 모바일은 박스 맨 아래 작은 회색 한 줄.
  * 기준 달은 단지 사실 파일의 `data_as_of`(자료마다 다름)에서 — 없으면 이름만.
  */
-export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'zoning' | 'redev' | 'brokers';
+export type SourceKey = 'edu' | 'transit' | 'life' | 'info' | 'official' | 'zoning' | 'redev' | 'brokers';
 export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | null }> = {
   edu: { name: '학교 위치 공개 자료', asOfKey: 'education' },
   // 모바일 박스 아래 한 줄(보조 줄 22자 한도 — 기준 달 포함)이라 이름을 짧게. 자세한 자료 이름은 docs/data/SOURCES.md
@@ -173,6 +201,8 @@ export const sourceLabels: Record<SourceKey, { name: string; asOfKey: string | n
   /** DS5-3 기준일은 사실 파일 머리에 칸이 없어 생활 사실의 as_of(받은 날)를 넘겨받는다(infoBoxes) */
   life: { name: '인허가·공원 공개 자료', asOfKey: 'life' },
   info: { name: 'K-apt 단지 정보', asOfKey: 'kapt_detail' },
+  /** DS10 S12(D545) 공시가격(브이월드)·개별공시지가(서울시 OA-1180) — 기준일은 공시가격 as_of(그해 1월 1일) */
+  official: { name: '집값·땅값 공개 자료', asOfKey: 'official' },
   zoning: { name: '토지이용계획(브이월드)', asOfKey: null },
   /** DS5-4 서울시 정비사업 추진현황(OA-22856) — 기준일은 사실 redev.* 의 as_of(엑셀 기준 달)를 넘겨받는다 */
   redev: { name: '정비사업 추진현황', asOfKey: 'redev' },

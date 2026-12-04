@@ -20,6 +20,15 @@ export interface GosiCardProps {
 
 interface DocsFile {
   docs: { doc_id: string; title: string; short_title?: string; source_url: string | null }[];
+  /** DS10 S12(D551) 사람이 쓴 쉬운 설명(P45 D108) */
+  plain?: { doc_id: string; lines: { text: string }[]; review_status?: string }[];
+}
+
+/** 순수: 그 문서의 쉬운 설명 줄(최대 2줄) + 검토 끝났는지 */
+export function gosiPlainOf(docs: DocsFile | null, doc: string | null | undefined): { lines: string[]; reviewed: boolean } | null {
+  const p = doc ? docs?.plain?.find((x) => x.doc_id === doc) : undefined;
+  const lines = (p?.lines ?? []).map((l) => l.text).filter((t) => typeof t === 'string' && t.trim()).slice(0, 2);
+  return lines.length ? { lines, reviewed: p?.review_status === 'reviewed' } : null;
 }
 interface PagesFile {
   pages: { doc_id: string; page: number; path: string }[];
@@ -92,6 +101,39 @@ export function gosiCardEl(p: GosiCardProps, onClose: () => void): HTMLElement {
     pagesP ??= getJson<PagesFile>('/data/pages/manifest.json');
     void Promise.all([docsP, pagesP]).then(([docs, pages]) => {
       const d = docs?.docs.find((x) => x.doc_id === p.doc);
+      // DS10 S12(D551) "쉽게 말하면" — 누르면 1~2줄(처음에는 단추만)
+      const plain = gosiPlainOf(docs, p.doc);
+      if (plain) {
+        const box = document.createElement('div');
+        box.className = 'v2l-gosi-card__plain';
+        box.hidden = true;
+        box.setAttribute('data-testid', 'v2l-gosi-plain');
+        for (const t of plain.lines) {
+          const li = document.createElement('p');
+          li.textContent = t;
+          box.append(li);
+        }
+        if (!plain.reviewed) {
+          const b = document.createElement('span');
+          b.className = 'v2l-gosi-card__draft';
+          b.textContent = Z.gosi.plainDraft;
+          box.append(b);
+        }
+        const tb = document.createElement('button');
+        tb.type = 'button';
+        tb.className = 'v2l-redev-card__link';
+        tb.setAttribute('aria-expanded', 'false');
+        tb.setAttribute('data-testid', 'v2l-gosi-plain-open');
+        tb.textContent = Z.gosi.plain;
+        tb.addEventListener('click', () => {
+          const open = box.hidden;
+          box.hidden = !open;
+          tb.setAttribute('aria-expanded', String(open));
+          tb.textContent = open ? Z.gosi.plainClose : Z.gosi.plain;
+        });
+        acts.insertBefore(tb, close);
+        el.append(box);
+      }
       if (d && isOfficialUrl(d.source_url)) {
         const a = document.createElement('a');
         a.className = 'v2l-redev-card__link';

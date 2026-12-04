@@ -52,12 +52,24 @@ export function pointsFile(points: readonly AppPoint[], noLocation: readonly NoL
   });
 }
 
+const PREV_OUT = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-previous.json');
+
+/** 순수: 이전 단지 기록 파일(단지 id 순, 실행 시각 없음) */
+export function previousFile(points: readonly AppPoint[]): { version: 1; basis: string; complexes: Record<string, { name: string; year: number }> } {
+  const complexes: Record<string, { name: string; year: number }> = {};
+  for (const p of [...points].sort((a, b) => a.complexId.localeCompare(b.complexId))) if (p.originPrevious) complexes[p.complexId] = { name: p.originPrevious.name, year: p.originPrevious.year };
+  return { version: 1, basis: '원본 지도 단지 기록의 준공 연도가 이 단지보다 1년 넘게 이름(joinComplexes isPreviousOriginRecord)', complexes };
+}
+
 function main() {
   const { points, noLocation } = loadComplexPoints(ROOT);
   const filledPath = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-points-filled.json');
   const filled: FilledPoints = fs.existsSync(filledPath) ? (JSON.parse(fs.readFileSync(filledPath, 'utf8')) as { points: FilledPoints }).points : {};
   const f = pointsFile(points, noLocation, filled);
   fs.writeFileSync(OUT, JSON.stringify(f) + '\n');
+  // DS10 S12(D550) 같은 자리 이전 단지 기록(P49 A-2 — 원본 지도 기록이 이 단지 준공 연도보다 1년 넘게 이르면) → 새 상세 "단지 정보" 접힌 한 줄
+  const prev = previousFile(points);
+  fs.writeFileSync(PREV_OUT, JSON.stringify(prev) + '\n');
   console.log(
     `[points] 단지 ${Object.keys(f.points).length + f.no_location.length}곳 · 원본 지도 점 ${f.counts.map_origin} · GIS 중심 ${f.counts.gis_center} · 채운 필지 중심 ${f.counts.area_center} · 위치 없음 ${f.counts.none}`,
   );

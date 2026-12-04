@@ -226,6 +226,22 @@
 [data-ui='v2'] .v2l-gosi-card__page[hidden] {
   display: none;
 }
+/* DS10 S12(D551) 쉽게 말하면 — 접힌 1~2줄 */
+[data-ui='v2'] .v2l-gosi-card__plain {
+  margin-top: var(--pb-s2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+[data-ui='v2'] .v2l-gosi-card__plain[hidden] {
+  display: none;
+}
+[data-ui='v2'] .v2l-gosi-card__plain p {
+  margin: 0;
+}
+[data-ui='v2'] .v2l-gosi-card__draft {
+  font-size: 11px;
+  color: var(--pb-sub);
+}
 /* DS10 보충 2(D538) 구역 카드는 지도 위 보기 단추 묶음(z 3) 위, 목록 패널·시트(z 5~) 아래 */
 [data-ui='v2'] .v2l-zonecard {
   z-index: 4;

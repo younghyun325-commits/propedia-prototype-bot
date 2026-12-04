@@ -89,8 +89,12 @@ export default function PurposeBox({ row, color, priceFail, use, desktop }: { ro
   const shown = more ? view.items : view.items.slice(0, OPEN_RULES);
   // P56 D191 2문장째 규칙(틀 1·7) — 새 화면 쉬운 이름으로 다시 씀
   const second = view.summary?.second ? secondRuleOf(view.items) : null;
-  // 더 알려 주기: 고르는 질문만(연·월 질문은 새 화면에서 묻지 않음 — D537), 목적마다 최대 3개
-  const questions = questionsOf(purpose).filter((q): q is ChoiceQuestion => q.kind === 'choice').slice(0, 3);
+  // 더 알려 주기: 고르는 질문 최대 3개 + DS10 S12(D552) 연·월 질문(지금 집 산 때 — 이 기기에만, 미래 달은 못 고름)
+  const all = questionsOf(purpose);
+  const questions = all.filter((q): q is ChoiceQuestion => q.kind === 'choice').slice(0, 3);
+  const months = all.filter((q) => q.kind === 'month');
+  const now = new Date();
+  const maxYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   return (
     <BoxFrame title={Z.box.mine} source={Z.mine.source} desktop={desktop} straight={false} testId="v2d-box-mine">
       {purpose === 'unset' ? (
@@ -144,6 +148,34 @@ export default function PurposeBox({ row, color, priceFail, use, desktop }: { ro
                         </Chip>
                       </span>
                     ))}
+                  </div>
+                );
+              })}
+              {months.map((q) => {
+                const cur = answersAll[purpose][q.key];
+                const ym = cur && typeof cur === 'object' ? `${cur.year}-${String(cur.month).padStart(2, '0')}` : '';
+                return (
+                  <div key={q.key} className="v2d-mine__q" role="group" aria-label={q.text} data-testid={`v2d-mine-month-${q.key}`}>
+                    <span className="v2d-mine__qt" data-copy="meta">
+                      {q.text}
+                    </span>
+                    <input
+                      type="month"
+                      className="v2d-mine__month"
+                      value={ym}
+                      max={maxYm}
+                      aria-label={q.text}
+                      onChange={(e) => {
+                        const m = /^(\d{4})-(\d{2})$/.exec(e.target.value);
+                        setAnswer(purpose, q.key, m ? { year: Number(m[1]), month: Number(m[2]) } : null);
+                      }}
+                      data-testid={`v2d-mine-ym-${q.key}`}
+                    />
+                    <span data-testid={`v2d-mine-a-${q.key}-unknown`}>
+                      <Chip selected={cur === 'unknown'} onToggle={() => setAnswer(purpose, q.key, cur === 'unknown' ? null : 'unknown')}>
+                        {Z.mine.unknownAnswer}
+                      </Chip>
+                    </span>
                   </div>
                 );
               })}
