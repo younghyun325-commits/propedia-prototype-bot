@@ -96,11 +96,12 @@ describe('P42 C-3 send_conditions 문장', () => {
     expect(r.message).toBe(SEND_TEXT.rateLimited);
     await c.close();
   });
-  it('저장소 없음 → "연결 코드 기능이 아직 켜지지 않았어요. 조건 링크(build_condition_link)를 써 주세요."', async () => {
+  // DS11 T2(D580) 꺼짐 문장을 바꿈 — 사이트 가져오기 탭에 붙여 넣기로 안내
+  it('저장소 없음 → "지금은 연결 코드를 쓸 수 없어요. 사이트의 가져오기 탭에서 대화 내용을 붙여 넣어 주세요."', async () => {
     const { c, send } = await setup({ store: null });
     const r = await send('123456', FIELDS);
     expect(r.status).toBe('disabled');
-    expect(r.message).toBe('연결 코드 기능이 아직 켜지지 않았어요. 조건 링크(build_condition_link)를 써 주세요.');
+    expect(r.message).toBe('지금은 연결 코드를 쓸 수 없어요. 사이트의 가져오기 탭에서 대화 내용을 붙여 넣어 주세요.');
     await c.close();
   });
 });

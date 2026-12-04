@@ -77,11 +77,6 @@ export default function ConnectCodeV2({ onReceived }: { onReceived: () => void }
         </p>
       ) : (
         <>
-          {st.k === 'off' && (
-            <p data-copy="card-line" role="status" data-testid="import-connect-code-off">
-              {T.connect.off}
-            </p>
-          )}
           {(st.k === 'fail' || st.k === 'expired') && (
             <p className="v2-error" role="alert" data-copy="card-line">
               {st.k === 'fail' ? T.connect.failed : T.connect.expired}
@@ -90,6 +85,12 @@ export default function ConnectCodeV2({ onReceived }: { onReceived: () => void }
           <Button variant="glass" size="sm" onClick={() => void start()} disabled={st.k === 'busy'} data-testid="import-connect-code-issue">
             {st.k === 'busy' ? T.connect.issuing : st.k === 'expired' || st.k === 'fail' ? T.connect.again : T.connect.issue}
           </Button>
+          {/* DS11 T2(D580) 꺼져 있으면 단추(칸)는 그대로 두고 그 아래 한 줄 — MCP send_conditions 꺼짐 문장과 같은 뜻 */}
+          {st.k === 'off' && (
+            <p data-copy="card-line" role="status" data-testid="import-connect-code-off">
+              {T.connect.off}
+            </p>
+          )}
         </>
       )}
     </div>

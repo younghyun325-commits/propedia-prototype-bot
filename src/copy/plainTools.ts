@@ -64,7 +64,8 @@ export const plainTools = {
     expired: '코드가 끝났어요',
     again: '새 코드 받기',
     failed: '코드를 받지 못했어요',
-    off: '지금은 연결 코드를 쓸 수 없어요',
+    // DS11 T2(D580) MCP send_conditions 꺼짐 문장과 같은 뜻 — 칸은 숨기지 않고 단추 아래 한 줄
+    off: '지금은 연결 코드를 쓸 수 없어요. 붙여 넣기 탭에 대화 내용을 붙여 넣어 주세요',
     applied: (n: number) => `조건 ${n}개를 받았어요 · 확인해 주세요`,
   },
   /** 목록 위 `내 조건` 칩 */

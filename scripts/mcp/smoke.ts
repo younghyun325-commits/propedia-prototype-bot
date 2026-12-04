@@ -11,7 +11,11 @@ import { MCP_TOOL_NAMES } from '../../src/mcp/tools';
 import { V10_TOOL_NAMES } from '../../src/mcp/tools10';
 import type { LinkCountData } from '../../src/domain/linkCount';
 import { appCountForEntries, readLocalData } from './appCount';
-import { MemoryConnectStore } from '../../api/_lib/connectStore';
+import fs from 'node:fs';
+import path from 'node:path';
+import { MemoryConnectStore, connectStoreFromEnv } from '../../api/_lib/connectStore';
+// @ts-expect-error — .mjs
+import { parseEnv } from '../env-check.mjs';
 import { issueCode, takeCode } from '../../src/mcp/connect';
 import { inProcessClient, structured } from './inProcess';
 
@@ -29,8 +33,13 @@ async function main() {
   const root = process.cwd();
   const data: LinkCountData = await readLocalData(root, TODAY);
   const logs: string[] = [];
-  // P42: 연결 코드는 메모리 저장소로(포트·바깥 저장소 없음)
-  const store = new MemoryConnectStore();
+  // P42: 연결 코드는 메모리 저장소로(포트·바깥 저장소 없음).
+  // DS11 T2(D580): UPSTASH_REDIS_REST_URL·_TOKEN이 (환경 변수 또는 .env.local에) 있으면 그 저장소로 — 켠 뒤 확인용(값은 출력하지 않음, 쓴 키는 10분 뒤 사라짐)
+  const envFile = path.join(root, '.env.local');
+  const fileEnv = fs.existsSync(envFile) ? (parseEnv(fs.readFileSync(envFile, 'utf8')) as Record<string, string>) : {};
+  const upstash = connectStoreFromEnv({ ...fileEnv, ...process.env });
+  const store = upstash ?? new MemoryConnectStore();
+  console.log(`연결 코드 저장소: ${upstash ? 'Upstash' : '메모리(Upstash 환경 변수 없음)'}`);
   const client = await inProcessClient({ loadData: async () => data, log: (e) => logs.push(`${e.tool} ${e.ms}ms`), connectStore: store });
   const rows: Row[] = [];
   const push = (step: string, ok: boolean, detail: string) => rows.push({ step, ok, detail });
