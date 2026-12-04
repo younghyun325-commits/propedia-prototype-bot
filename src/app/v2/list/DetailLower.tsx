@@ -13,11 +13,11 @@ import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import type { UseKind } from '../../../engine/opportunity';
 import type { Purpose } from '../../../domain/purpose';
 import { plainDetail as D } from '../../../copy/plainDetail';
-import { plainList as L } from '../../../copy/plainList';
 import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
 import type { ComplexFactsFile } from '../../../engine/facts/types';
 import { mcpUrl } from '../../../lib/mcpUrl';
 import MoreRow from '../../../ui/MoreRow';
+import { plainList as L } from '../../../copy/plainList';
 import { hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
 import { permitRuleUnverified, type DetailTarget } from './detailModel';
 import { infoBoxes } from './infoBoxes';
@@ -65,15 +65,23 @@ function ZoningBox({ pnu, desktop }: { pnu: string | null; desktop: boolean }) {
   );
 }
 
+/**
+ * DS12-C C5(D603) 늘 켜진 레이어·법령 이름 — layerPanel·plainLayers와 같은 값(tests/ds12/c2-c5-map이 대조).
+ * 이 덩어리는 미리 받는 11KB 상한이라 두 모듈을 가져오지 않고 값만 둔다.
+ */
+export const DETAIL_HIDDEN_LAYERS: readonly LayerId[] = ['complex', 'area', 'redev'];
+export const DETAIL_LEGAL_NAMES: Partial<Record<LayerId, string>> = { zoning: '용도지역', district: '지구단위계획구역' };
+
 function LayerBox({ layers, onLayer, desktop }: { layers: LayerState; onLayer: (id: LayerId) => void; desktop: boolean }) {
   return (
     <BoxFrame title={Z.box.layers} source={null} desktop={desktop} straight={false} testId="v2d-layers">
       <ul className="v2d-toggles">
-        {LIST_LAYERS.map((l) => (
+        {/* DS12-C C5(D603) 늘 켜진 레이어(단지·단지 경계·개발 계획)는 빼고, 법령 이름은 그대로(용어 규칙 밖) */}
+        {LIST_LAYERS.filter((l) => !DETAIL_HIDDEN_LAYERS.includes(l.id)).map((l) => (
           <li key={l.id}>
             <button type="button" className="v2d-toggle" aria-pressed={layers[l.id]} data-on={layers[l.id] ? '1' : undefined} onClick={() => onLayer(l.id)} data-testid={`v2d-layer-${l.id}`}>
               <span aria-hidden="true">{l.icon}</span>
-              {L.layers[l.id]}
+              {DETAIL_LEGAL_NAMES[l.id] ? <span data-proper-noun="">{DETAIL_LEGAL_NAMES[l.id]}</span> : L.layers[l.id]}
             </button>
           </li>
         ))}

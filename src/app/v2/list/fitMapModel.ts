@@ -99,6 +99,8 @@ export interface FitPinProps {
   reg: 0 | 1;
   /** 법정동 코드(동 유리 상자) — 없으면 '' */
   bjd: string;
+  /** DS12-C C3(D601) 맞는 조건 비율(0~100, n/m) — 가격 글씨가 겹치면 높은 쪽이 남음. 빠진 단지는 0 */
+  rk?: number;
 }
 export interface FitPinFeature {
   type: 'Feature';
@@ -123,18 +125,18 @@ export function fitPinFeatures(
   asOf = '',
 ): { type: 'FeatureCollection'; features: FitPinFeature[] } {
   const features: FitPinFeature[] = [];
-  const add = (x: ListupItem | ExcludedItem, prefer: readonly string[]) => {
+  const add = (x: ListupItem | ExcludedItem, prefer: readonly string[], rk = 0) => {
     const row = rows.get(x.cx_id);
     if (!row?.center) return;
     const { band, old } = bandOf(row, prefer);
     const yrs = asOf ? (yearsSince(row.approved_date ?? null, null, asOf).years ?? -1) : -1;
     features.push({
       type: 'Feature',
-      properties: { cx: x.cx_id, url: x.url_id, color: toFitColor(x, money), yrs, band, old, reg: regOf(row) ? 1 : 0, bjd: row.bjd_code ?? '' },
+      properties: { cx: x.cx_id, url: x.url_id, color: toFitColor(x, money), yrs, band, old, reg: regOf(row) ? 1 : 0, bjd: row.bjd_code ?? '', rk },
       geometry: { type: 'Point', coordinates: [row.center.lng, row.center.lat] },
     });
   };
-  for (const it of items) add(it, it.fitAreas);
+  for (const it of items) add(it, it.fitAreas, Math.round((100 * it.metCount) / (it.metCount + it.unmetCount + it.unknownCount || 1)));
   for (const ex of excluded) add(ex, []);
   return { type: 'FeatureCollection', features };
 }

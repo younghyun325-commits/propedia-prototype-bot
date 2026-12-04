@@ -3,21 +3,6 @@
  * 저장하지 않는 작은 외부 저장소(주소·localStorage 밖). 다른 사업을 누르면 그 사업으로 바뀐다.
  */
 import { useSyncExternalStore } from 'react';
-import type { RedevPlansFile } from '../../../data/redevPlans';
-import { REDEV_PLANS_PATH } from '../../../domain/redevelopmentStages';
-
-let fileP: Promise<RedevPlansFile | null> | null = null;
-/** 패널 자료(plans.json)를 한 번만 받는다(세션 메모리, 못 받으면 null) */
-export function loadPlans(): Promise<RedevPlansFile | null> {
-  fileP ??= fetch(REDEV_PLANS_PATH)
-    .then((r) => (r.ok ? (r.json() as Promise<RedevPlansFile>) : null))
-    .catch(() => null);
-  return fileP;
-}
-/** 시험용 */
-export function resetPlans(): void {
-  fileP = null;
-}
 
 let cur: string | null = null;
 const subs = new Set<() => void>();

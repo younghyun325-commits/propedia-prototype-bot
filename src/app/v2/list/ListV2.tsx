@@ -40,9 +40,9 @@ import { COURT_AUCTION_URL, TYPE_CHIPS, TYPES_PARAM, filterByTypes, parseTypes, 
 import OfficialLink from './OfficialLink';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
 import { valuePlainText } from '../v2Values';
+import { isAlwaysOn, layerDefaults, parseLayers } from './layerPanel';
 import {
   LAYERS_KEY,
-  layerDefaults,
   SORT_KEYS,
   condLines,
   dongBounds,
@@ -63,7 +63,6 @@ import {
   tabRule,
   type ListTab,
   lensLines,
-  parseLayers,
   pinFeatures,
   whyBullets,
   withSelected,
@@ -821,6 +820,13 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     el?.scrollIntoView?.({ block: 'nearest' });
   }, []);
   const shownFocusDong = dongView ? focusDong : null;
+  // DS12-C C2(D599) 지도 동 상자 → 목록 동별 보기 + 그 동 강조
+  const onDongBox = (code: string) => {
+    const q = new URLSearchParams(sp);
+    q.set('group', 'dong');
+    setSp(q, { replace: true });
+    setFocusDong(code);
+  };
   // DS10 S12(D554) 자동 레이어: 단지를 고른 동안만 내 조건에 맞는 레이어(layerDefaults 표)를 더해 보여 줌 — 저장한 레이어는 그대로,
   // 고르기를 풀면 자동으로 더한 것만 사라짐. 그 사이 사람이 끈 자동 칸은 그 단지에서는 다시 켜지 않음(autoSkip, 단지 id로 묶음)
   const [autoSkip, setAutoSkip] = useState<{ cx: string | null; ids: LayerId[] }>({ cx: null, ids: [] });
@@ -899,6 +905,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     setSp(q, { replace: true });
   };
   const toggleLayer = (id: LayerId) => {
+    // DS12-C C5(D603) 늘 켜진 레이어는 끄지 않음
+    if (isAlwaysOn(id)) return;
     // 자동으로 더한 칸을 끄면 저장값은 그대로 두고 이 단지에서만 다시 켜지 않음
     if (selected && autoIds.includes(id)) {
       const cx = selected.cx_id;
@@ -1019,6 +1027,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             popover={desktop && !detailOpen ? selectedCard : null}
             label={L.mapLabel}
             onZoneCard={setZoneCard}
+            onDongBox={onDongBox}
           />
         </Suspense>
       </MapBoundary>
@@ -1047,8 +1056,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         if (b) setFlyTo((f) => ({ bounds: b, seq: (f?.seq ?? 0) + 1 }));
       }}
       onPlan={(c) => {
-        // 개발 계획 레이어를 켜고 그 구역으로
-        if (!layers.redev) toggleLayer('redev');
+        // 그 구역으로(개발 계획 레이어는 늘 켜짐 — D603)
         setFlyTo((f) => ({ center: c, seq: (f?.seq ?? 0) + 1 }));
       }}
       onSearchPick={(r) => {
@@ -1094,7 +1102,6 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         desktop={desktop}
         onClose={closePlan}
         onFocus={(c) => {
-          if (!layers.redev) toggleLayer('redev');
           setFlyTo((f) => ({ center: c, seq: (f?.seq ?? 0) + 1 }));
         }}
       />

@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DEFAULT_LAYERS, DEFAULT_MAP_PREFS, LAYER_GROUPS, LIST_LAYERS, WMS_LAYER_IDS, moneyForLoanSwitch, parseMapPrefs } from '../../src/app/v2/list/listV2Model';
+import { DEFAULT_LAYERS, DEFAULT_MAP_PREFS, LIST_LAYERS, WMS_LAYER_IDS, moneyForLoanSwitch, parseMapPrefs } from '../../src/app/v2/list/listV2Model';
+import { LAYER_GROUPS } from '../../src/app/v2/list/layerPanel';
 import { AGE_COLORS, farFilter, styledPins, type FitPinFeature } from '../../src/app/v2/list/fitMapModel';
 import { classOfYears } from '../../src/engine/age';
 import FitLegend from '../../src/app/v2/list/FitLegend';
@@ -20,7 +21,8 @@ const fc = (fs: FitPinFeature[]) => ({ type: 'FeatureCollection' as const, featu
 describe('DS10 S5 레이어 패널', () => {
   it('묶음 표에 레이어 버튼이 모두 한 번씩(멀리 보기 스위치는 범례 안)', () => {
     const inGroups = LAYER_GROUPS.flatMap((g) => g.layers);
-    expect([...inGroups].sort()).toEqual(LIST_LAYERS.map((l) => l.id).sort());
+    // DS12-C C5(D603) 늘 켜진 레이어(단지·단지 경계·개발 계획)는 패널 밖
+    expect([...inGroups].sort()).toEqual(LIST_LAYERS.map((l) => l.id).filter((id) => !['complex', 'area', 'redev'].includes(id)).sort());
     expect(new Set(inGroups).size).toBe(inGroups.length);
     for (const id of WMS_LAYER_IDS) expect(DEFAULT_LAYERS[id]).toBe(false);
   });

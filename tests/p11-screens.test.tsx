@@ -334,7 +334,7 @@ describe('P11 B-5 사용자 입력이 URL로 나가지 않는다', () => {
       fetches
         .map((f) => path.relative(path.resolve(__dirname, '../src'), f).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/ImportV2.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'app/v2/list/PlanList.tsx', 'app/v2/list/PurposeBox.tsx', 'app/v2/list/ZoningBody.tsx', 'app/v2/list/futureSources.ts', 'app/v2/list/gosiCard.ts', 'app/v2/list/map3d.ts', 'app/v2/list/mapExtras.ts', 'app/v2/list/planOpen.ts', 'data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
+    ).toEqual(['app/complex/MiniMap.tsx', 'app/v2/ImportV2.tsx', 'app/v2/list/ListMap.tsx', 'app/v2/list/ListV2.tsx', 'app/v2/list/PlanList.tsx', 'app/v2/list/PurposeBox.tsx', 'app/v2/list/ZoningBody.tsx', 'app/v2/list/futureSources.ts', 'app/v2/list/gosiCard.ts', 'app/v2/list/map3d.ts', 'app/v2/list/mapExtras.ts', 'app/v2/list/planData.ts','data/loadJson.ts', 'data/loadRules.ts', 'features/map/api/map.ts', 'features/map/areas/loader.ts', 'features/map/future/loader.ts', 'features/map/future/massing.ts', 'features/map/map/wmsProbe.ts', 'features/map/three/loader.ts']);
     // A07-2 상세 미니 지도: 같은 출처 /api/map-config(기존 배경 지도 키 — 지도 화면과 같은 주소) 한 번뿐, 바깥 주소 없음
     const mini = fs.readFileSync(path.resolve(__dirname, '../src/app/complex/MiniMap.tsx'), 'utf8');
     expect(mini).not.toMatch(/fetch\(\s*['"`]https?:/);

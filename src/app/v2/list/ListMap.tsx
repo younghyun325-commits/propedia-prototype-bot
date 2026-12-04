@@ -19,7 +19,7 @@ import { loadAreaFiles } from '../../../features/map/areas/loader';
 import { pickAreaSources } from '../../../lib/areaSource';
 import { ensurePatternImages } from '../../../features/map/areas/patternImages';
 import { patternImageId, GRAY_AREA } from '../../../config/fitPatterns';
-import { FIT_HEX, NEAR_ZOOM, PIN_HEX, PIN_TEXT_HEX, bandImageId, dongBoxes, dongBoxImageId, farFilter, styledPins, type FarSwitches, type FitPinFeature, type PinColor } from './fitMapModel';
+import { AGE_COLORS, FIT_HEX, NEAR_ZOOM, PIN_HEX, PIN_TEXT_HEX, bandImageId, dongBoxes, dongBoxImageId, farFilter, styledPins, type FarSwitches, type FitPinFeature, type PinColor } from './fitMapModel';
 import { EXTRA_LAYER_IDS, WMS_LAYER_IDS, type MapPrefs } from './listV2Model';
 import { WMS_BOUNDS_LONLAT, wmsDefaultOpacity, wmsMinZoom, wmsTileUrl, type WmsId } from '../../../features/map/map/wmsLayers';
 import { useWmsProbeState } from './wmsState';
@@ -28,6 +28,9 @@ import { ageThresholds, type AgeThresholds } from '../../../engine/age';
 import type { BasemapId } from '../../../features/map/map/basemaps';
 import { REDEV_GEOJSON_PATH } from '../../../domain/redevelopmentStages';
 import { redevCardEl, type RedevCardProps } from './redevCard';
+import { DONG_BOX, MID_LABEL, MID_ZOOM, dongBounds, dongBoxSortKey, hideFarColors, isTouchOnly, labelSortKey, midFilter } from './farZoomRules';
+import { plainMapFar as MF } from '../../../copy/plainMapFar';
+import { dongNameOf } from '../../../domain/dongNames';
 import { openPlan } from './planOpen';
 import { GOSI_FILES, gosiCardEl, gosiFeatures, type GosiCardProps } from './gosiCard';
 import { zones } from '../../../config/colors';
@@ -41,14 +44,17 @@ const MAP_CONFIG_URL = '/api/map-config';
 // DS5-1 F-4(D458): 지하철역·학교는 **점만**(원·이름 없음), 처음 켤 때 같은 출처 정적 파일을 한 번 받는다(첫 화면 요청 0).
 /** DS5-3 생활 점(버스·대형마트·병원·공원)은 줌 15 이상에서만 그린다 */
 export const LIFE_POINT_MINZOOM = 15;
-const POINT_LAYERS: Record<'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park', { url: string; color: string; radius: number; minzoom?: number }> = {
-  subway: { url: '/data/map/layers/stations.geojson', color: '#1f2328', radius: 5 },
-  school: { url: '/data/map/layers/schools.geojson', color: '#b45309', radius: 4 },
-  bus: { url: '/data/gangnam/life/bus.geojson', color: '#15803d', radius: 3, minzoom: LIFE_POINT_MINZOOM },
-  mart: { url: '/data/gangnam/life/mart.geojson', color: '#7c3aed', radius: 5, minzoom: LIFE_POINT_MINZOOM },
-  hospital: { url: '/data/gangnam/life/hospital.geojson', color: '#dc2626', radius: 4, minzoom: LIFE_POINT_MINZOOM },
-  park: { url: '/data/gangnam/life/park.geojson', color: '#0f766e', radius: 5, minzoom: LIFE_POINT_MINZOOM },
+// DS12-C C4(D602) 점 → 20px 둥근 아이콘 + 12px 굵은 글자 하나(줌 16부터 22px), 가격 글씨와 겹치면 아이콘이 숨음(글씨가 먼저)
+const POINT_LAYERS: Record<'subway' | 'school' | 'bus' | 'mart' | 'hospital' | 'park', { url: string; color: string; glyph: string; minzoom?: number }> = {
+  subway: { url: '/data/map/layers/stations.geojson', color: '#1f2328', glyph: '역' },
+  school: { url: '/data/map/layers/schools.geojson', color: '#b45309', glyph: '학' },
+  bus: { url: '/data/gangnam/life/bus.geojson', color: '#15803d', glyph: '버', minzoom: LIFE_POINT_MINZOOM },
+  mart: { url: '/data/gangnam/life/mart.geojson', color: '#7c3aed', glyph: '마', minzoom: LIFE_POINT_MINZOOM },
+  hospital: { url: '/data/gangnam/life/hospital.geojson', color: '#dc2626', glyph: '병', minzoom: LIFE_POINT_MINZOOM },
+  park: { url: '/data/gangnam/life/park.geojson', color: '#0f766e', glyph: '공', minzoom: LIFE_POINT_MINZOOM },
 };
+/** DS12-C C4(D602) 아이콘 크기(px)·글자 크기, 줌 16부터 큰 크기 */
+const INFRA_ICON = { px: 20, glyph: 12, bigPx: 22, bigZoom: 16 } as const;
 // DS9 R1: 가까이(줌 15 이상) = 경계(색 채움·/pro 무늬·같은 색 테두리, 회색은 점선) + 같은 색 가격 글씨, 멀리 = 초록·파랑 점 + 동 유리 상자
 const AREA_LAYERS = ['area-fill', 'area-hatch', 'area-line', 'area-line-gray'] as const;
 /** 신호등 색 식(색 값은 /pro와 같은 상수) */
@@ -83,9 +89,9 @@ const GOSI_COLOR = ['match', ['get', 'kind'], 'project', zones.urbanProject.stro
 
 const BLUE = '#0065ff';
 /** 누르면 단지를 고르는 레이어(가격 글씨 · 멀리 점 · 경계 · 동 상자) */
-const PICK_LAYERS = ['band-sel', 'band-lbl', 'far-dot', 'area-fill', 'dong-box'] as const;
+const PICK_LAYERS = ['band-sel', 'band-lbl', 'band-lbl-mid', 'far-dot', 'area-fill', 'dong-box'] as const;
 /** 단지마다 바뀌는 레이어(단지 레이어를 끄면 함께 숨김) */
-const COMPLEX_LAYERS = ['band-lbl', 'band-sel', 'far-dot', 'dong-box'] as const;
+const COMPLEX_LAYERS = ['band-lbl', 'band-lbl-mid', 'band-sel', 'far-dot', 'dong-box'] as const;
 const RED = '#e64040';
 const INK = '#111214';
 const GRAY = '#6b7280';
@@ -153,18 +159,51 @@ function drawImage(map: MlMap, id: string) {
     g.strokeText(a, cv.width / 2, cv.height / 2);
     g.fillStyle = PIN_TEXT_HEX[color] ?? INK;
     g.fillText(a, cv.width / 2, cv.height / 2);
+  } else if (kind === 'ico') {
+    // DS12-C C4(D602) 생활·교통 아이콘 `ico|글자|색` — 큰 크기(22px)로 그리고 줌 16 미만은 icon-size로 20px
+    const px = INFRA_ICON.bigPx;
+    const gl = (INFRA_ICON.glyph * px) / INFRA_ICON.px;
+    cv.width = (px + 2) * dpr;
+    cv.height = (px + 2) * dpr;
+    g.beginPath();
+    g.arc(cv.width / 2, cv.height / 2, (px / 2) * dpr, 0, Math.PI * 2);
+    g.fillStyle = b || INK;
+    g.fill();
+    g.lineWidth = 1.5 * dpr;
+    g.strokeStyle = '#ffffff';
+    g.stroke();
+    g.font = font(gl, 700);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff';
+    g.fillText(a, cv.width / 2, cv.height / 2 + dpr / 2);
+  } else if (kind === 'bandm') {
+    // DS12-C C3(D601) 중간 줌 가격 글씨 `bandm|글|색` — 12px 700 + 흰 둘레 1.5px, 글씨는 단지 색(줌 15에 가까울수록 icon-size로 커짐)
+    const color = b as PinColor;
+    g.font = font(MID_LABEL.px, MID_LABEL.weight);
+    cv.width = Math.ceil(g.measureText(a).width) + 6 * dpr;
+    cv.height = 18 * dpr;
+    g.font = font(MID_LABEL.px, MID_LABEL.weight);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = MID_LABEL.halo * 2 * dpr;
+    g.strokeStyle = '#ffffff';
+    g.strokeText(a, cv.width / 2, cv.height / 2);
+    g.fillStyle = PIN_TEXT_HEX[color] ?? INK;
+    g.fillText(a, cv.width / 2, cv.height / 2);
   } else if (kind === 'dbox') {
-    // DS9 R1 동 유리 상자 `dbox|초록|파랑(-1 = 칸 없음)|노랑` — 흐림 없는 유리 흉내(흰 0.78 + 위쪽 빛 + 흰 테두리 + 그림자), 0은 연하게
+    // DS9 R1 동 유리 상자 `dbox|초록|파랑(-1 = 칸 없음)|노랑` — DS12-C C2(D599) 더 크게: 안쪽 여백 6·10px · 점 10px · 숫자 15px 700 · 흰 90% + 그림자, 0은 연하게
     const cells: [string, number][] = [
       [FIT_HEX.green, Number(a)],
       ...(Number(b) >= 0 ? ([[FIT_HEX.blue, Number(b)]] as [string, number][]) : []),
       [FIT_HEX.yellow, Number(c)],
     ];
-    g.font = font(13, 700);
-    const cellW = cells.map(([, n]) => 14 * dpr + Math.ceil(g.measureText(String(n)).width) + 8 * dpr);
-    const h = 26 * dpr;
-    cv.width = cellW.reduce((s, w) => s + w, 0) + 12 * dpr;
-    cv.height = h + 6 * dpr;
+    g.font = font(DONG_BOX.font, DONG_BOX.weight);
+    const cellW = cells.map(([, n]) => (DONG_BOX.dot + 5) * dpr + Math.ceil(g.measureText(String(n)).width) + 8 * dpr);
+    const h = (DONG_BOX.font + DONG_BOX.padY * 2 + 4) * dpr;
+    cv.width = cellW.reduce((s, w) => s + w, 0) - 8 * dpr + DONG_BOX.padX * 2 * dpr + 6 * dpr;
+    cv.height = h + 8 * dpr;
     const x0 = 3 * dpr;
     const y0 = 2 * dpr;
     const w = cv.width - 6 * dpr;
@@ -178,23 +217,21 @@ function drawImage(map: MlMap, id: string) {
       g.arcTo(x0, y0, x0 + w, y0, r);
       g.closePath();
     };
-    g.shadowColor = 'rgba(17,18,20,0.16)';
-    g.shadowBlur = 4 * dpr;
-    g.fillStyle = 'rgba(255,255,255,0.78)';
+    g.shadowColor = 'rgba(17,18,20,0.22)';
+    g.shadowBlur = 6 * dpr;
+    g.shadowOffsetY = 1 * dpr;
+    g.fillStyle = `rgba(255,255,255,${DONG_BOX.bg})`;
     rr();
     g.fill();
     g.shadowBlur = 0;
-    const grad = g.createLinearGradient(0, y0, 0, y0 + h);
-    grad.addColorStop(0, 'rgba(255,255,255,0.6)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    rr();
-    g.fill();
+    g.shadowOffsetY = 0;
     g.lineWidth = 1 * dpr;
-    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.strokeStyle = 'rgba(17,18,20,0.08)';
     rr();
     g.stroke();
-    let x = x0 + 6 * dpr;
+    // 캔버스 크기를 바꾸면 글꼴이 처음 값으로 돌아가 다시 정한다(DS9 때는 10px로 그려지던 것)
+    g.font = font(DONG_BOX.font, DONG_BOX.weight);
+    let x = x0 + DONG_BOX.padX * dpr;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     cells.forEach(([col, n], i) => {
@@ -202,10 +239,10 @@ function drawImage(map: MlMap, id: string) {
       g.globalAlpha = zero ? 0.35 : 1;
       g.fillStyle = col;
       g.beginPath();
-      g.arc(x + 5 * dpr, y0 + h / 2, 4.5 * dpr, 0, Math.PI * 2);
+      g.arc(x + (DONG_BOX.dot / 2) * dpr, y0 + h / 2, (DONG_BOX.dot / 2) * dpr, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = zero ? '#6b7280' : '#1f2328';
-      g.fillText(String(n), x + 13 * dpr, y0 + h / 2 + dpr / 2);
+      g.fillText(String(n), x + (DONG_BOX.dot + 5) * dpr, y0 + h / 2 + dpr / 2);
       g.globalAlpha = 1;
       x += cellW[i]!;
     });
@@ -298,6 +335,8 @@ export interface ListMapProps {
   today?: string;
   /** DS10 보충 2(D538) 좁은 창에서 구역 카드가 열리고 닫힐 때(상세 시트 높이 조절) */
   onZoneCard?: (open: boolean) => void;
+  /** DS12-C C2(D599) 동 상자를 눌러 그 동으로 들어감 — 목록을 동별 보기·그 동으로 */
+  onDongBox?: (bjd: string) => void;
   /** DS10 S12(D555) 찜한 단지(점 둘레 고리) */
   watched?: ReadonlySet<string>;
   /** DS10 S12(D559) 동별 보기에서 고른 동(바깥을 옅게) · 지도를 멈췄을 때 가운데 동(목록 따라가기) */
@@ -305,7 +344,7 @@ export interface ListMapProps {
   onCenterDong?: (code: string | null) => void;
 }
 
-export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '', onZoneCard, watched, focusDong = null, onCenterDong }: ListMapProps) {
+export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, padding, focusPadding, zoomButtons, selected, layers, flyTo, onSelect, onClear, popover, label, prefs, onPrefs, loanAvailable = false, today = '', onZoneCard, onDongBox, watched, focusDong = null, onCenterDong }: ListMapProps) {
   const mode = prefs?.color ?? 'fit';
   const badge = prefs?.ageBadge ?? false;
   const basemap = prefs?.basemap ?? 'base';
@@ -319,7 +358,8 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   }, [mode, rules, today]);
   const fit = useMemo(() => styledPins(fitRaw, mode, badge, th), [fitRaw, mode, badge, th]);
   const boxes = dongBoxes(fit.features, blueOn);
-  const boxFc = { type: 'FeatureCollection' as const, features: boxes.map((b) => ({ type: 'Feature' as const, properties: { img: dongBoxImageId(b, blueOn), bjd: b.bjd }, geometry: { type: 'Point' as const, coordinates: [b.lng, b.lat] } })) };
+  // DS12-C C2(D599) n = 상자 안 수 합(겹치면 큰 상자가 남음), g·b·y = 설명 줄
+  const boxFc = { type: 'FeatureCollection' as const, features: boxes.map((b) => ({ type: 'Feature' as const, properties: { img: dongBoxImageId(b, blueOn), bjd: b.bjd, n: b.green + (blueOn ? b.blue : 0) + b.yellow, g: b.green, b: blueOn ? b.blue : -1, y: b.yellow }, geometry: { type: 'Point' as const, coordinates: [b.lng, b.lat] } })) };
   const box = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -364,10 +404,51 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
     live3d.current = { colorById, sel: selected?.cx ?? null };
     bld.current?.update(colorById, selected?.cx ?? null);
   }, [colorById, selected?.cx]);
-  const cb = useRef({ onSelect, onClear, onZoneCard });
+  const cb = useRef({ onSelect, onClear, onZoneCard, onDongBox, padding });
   useEffect(() => {
-    cb.current = { onSelect, onClear, onZoneCard };
-  }, [onSelect, onClear, onZoneCard]);
+    cb.current = { onSelect, onClear, onZoneCard, onDongBox, padding };
+  }, [onSelect, onClear, onZoneCard, onDongBox, padding]);
+  const fitRef = useRef(fit);
+  const selRef = useRef(selected);
+  useEffect(() => {
+    fitRef.current = fit;
+    selRef.current = selected;
+  }, [fit, selected]);
+  // DS12-C C2(D599) 동 상자 설명(마우스를 올리거나 손가락 첫 누름): 색 점이 무슨 뜻인지 + "누르면 이 동으로 가요"
+  const legendPopup = useRef<maplibregl.Popup | null>(null);
+  const legendFor = useRef<string | null>(null);
+  const showLegend = (m: MlMap, f: maplibregl.MapGeoJSONFeature, touch: boolean) => {
+    const p = f.properties as { bjd?: string; g?: number; b?: number; y?: number };
+    const bjd = String(p.bjd ?? '');
+    if (legendFor.current === bjd && legendPopup.current) return;
+    legendPopup.current?.remove();
+    const el = document.createElement('div');
+    el.className = 'v2l-dbox-legend';
+    el.setAttribute('data-testid', 'v2l-dbox-legend');
+    const t = document.createElement('p');
+    t.className = 'v2l-dbox-legend__t';
+    t.setAttribute('data-copy', 'box-title');
+    t.textContent = MF.title(dongNameOf(bjd) ?? '');
+    el.append(t);
+    const rows: [string, string][] = [[FIT_HEX.green, MF.green(Number(p.g ?? 0))], ...(Number(p.b ?? -1) >= 0 ? ([[FIT_HEX.blue, MF.blue(Number(p.b))]] as [string, string][]) : []), [FIT_HEX.yellow, MF.yellow(Number(p.y ?? 0))]];
+    for (const [col, text] of rows) {
+      const r = document.createElement('p');
+      r.className = 'v2l-dbox-legend__r';
+      r.setAttribute('data-copy', 'meta');
+      const dot = document.createElement('i');
+      dot.style.background = col;
+      r.append(dot, document.createTextNode(text));
+      el.append(r);
+    }
+    const h = document.createElement('p');
+    h.className = 'v2l-dbox-legend__h';
+    h.setAttribute('data-copy', 'meta');
+    h.textContent = touch ? MF.hintTouch : MF.hint;
+    el.append(h);
+    const at = (f.geometry as unknown as { coordinates: [number, number] }).coordinates;
+    legendPopup.current = new maplibregl.Popup({ className: 'v2l-zonecard', closeButton: false, closeOnClick: false, offset: 22, anchor: 'top', maxWidth: '240px' }).setLngLat(at).setDOMContent(el).addTo(m);
+    legendFor.current = bjd;
+  };
   /**
    * 구역 카드(고시·정비사업) 하나 열기. DS10 보충 2(D538): 좁은 창은 카드가 열린 동안 부르는 쪽이 상세 시트를 낮게 내리고(onZoneCard),
    * 지도는 누른 자리를 위쪽으로 옮겨 카드가 내려간 시트 위에 보이게. 카드를 닫으면 onZoneCard(false)로 시트 높이를 되돌린다.
@@ -420,9 +501,11 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
           const notGray = ['!=', ['get', 'color'], 'gray'] as unknown as maplibregl.FilterSpecification;
           // 무늬는 신호등 4색만(색 기준 '건물 나이'는 무늬 없이 채움·테두리)
           const hatched = ['in', ['get', 'color'], ['literal', ['green', 'blue', 'yellow', 'red']]] as unknown as maplibregl.FilterSpecification;
-          m.addLayer({ id: 'area-fill', type: 'fill', source: 'area', minzoom: NEAR_ZOOM, paint: { 'fill-color': COLOR_EXPR, 'fill-opacity': ['match', ['get', 'color'], 'gray', GRAY_AREA.fillOpacity, 0.12] as unknown as maplibregl.ExpressionSpecification } });
-          m.addLayer({ id: 'area-hatch', type: 'fill', source: 'area', minzoom: NEAR_ZOOM, filter: hatched, paint: { 'fill-pattern': ['concat', 'fit-pat-', ['get', 'color']] as unknown as maplibregl.ExpressionSpecification } });
-          m.addLayer({ id: 'area-line', type: 'line', source: 'area', minzoom: NEAR_ZOOM, filter: notGray, paint: { 'line-color': COLOR_EXPR, 'line-width': AREA_LINE_WIDTH as unknown as maplibregl.ExpressionSpecification, 'line-opacity': 0.95 } });
+          // DS12-C C3(D600) 줌 13부터 경계·채움 — 15 미만에서는 빨강·회색을 그리지 않음(불투명도 0, 누르기 자리도 없음은 아래 area-fill 거르기)
+          const op = (v: unknown) => hideFarColors(v) as unknown as maplibregl.ExpressionSpecification;
+          m.addLayer({ id: 'area-fill', type: 'fill', source: 'area', minzoom: MID_ZOOM, paint: { 'fill-color': COLOR_EXPR, 'fill-opacity': op(['match', ['get', 'color'], 'gray', GRAY_AREA.fillOpacity, 0.12]) } });
+          m.addLayer({ id: 'area-hatch', type: 'fill', source: 'area', minzoom: MID_ZOOM, filter: hatched, paint: { 'fill-pattern': ['concat', 'fit-pat-', ['get', 'color']] as unknown as maplibregl.ExpressionSpecification, 'fill-opacity': op(1) } });
+          m.addLayer({ id: 'area-line', type: 'line', source: 'area', minzoom: MID_ZOOM, filter: notGray, paint: { 'line-color': COLOR_EXPR, 'line-width': AREA_LINE_WIDTH as unknown as maplibregl.ExpressionSpecification, 'line-opacity': op(0.95) } });
           m.addLayer({ id: 'area-line-gray', type: 'line', source: 'area', minzoom: NEAR_ZOOM, filter: ['==', ['get', 'color'], 'gray'], paint: { 'line-color': FIT_HEX.gray, 'line-width': AREA_LINE_WIDTH as unknown as maplibregl.ExpressionSpecification, 'line-dasharray': [...GRAY_AREA.dash] } });
           void patternImageId;
           // 다른 레이어(역·학교·생활 점·개발 계획·고른 원)가 이 자리 아래로 들어간다(이름은 예전 묶음 레이어 자리 그대로 — 보이지 않는 받침)
@@ -432,18 +515,51 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             id: 'far-dot',
             type: 'circle',
             source: 'cx',
+            // DS12-C C2(D599) 줌 13 미만은 동 상자만(점은 13~15 — 건물 나이 기준이면 상자가 없어 처음부터, 아래 효과가 범위를 바꿈)
+            minzoom: mode === 'age' ? 0 : MID_ZOOM,
             maxzoom: NEAR_ZOOM,
             filter: farFilter(far, null, mode === 'age') as unknown as maplibregl.FilterSpecification,
             paint: { 'circle-radius': 5, 'circle-color': COLOR_EXPR, 'circle-stroke-color': dotStrokeExpr(layers.reg), 'circle-stroke-width': dotStrokeWidthExpr(layers.reg) },
           });
           m.addSource('dbox', { type: 'geojson', data: boxFc as never });
-          m.addLayer({ id: 'dong-box', type: 'symbol', source: 'dbox', maxzoom: NEAR_ZOOM, layout: { 'icon-image': ['get', 'img'] as unknown as maplibregl.ExpressionSpecification, 'icon-allow-overlap': false, 'icon-ignore-placement': false } });
-          // 가격 글씨: 겹치면 지도가 숨김(고른 단지는 band-sel이 늘 그림)
-          m.addLayer({ id: 'band-lbl', type: 'symbol', source: 'cx', minzoom: NEAR_ZOOM, filter: ['!=', ['get', 'band'], ''], layout: { 'icon-image': bandImageExpr(layers.reg), 'icon-allow-overlap': false } });
+          // DS12-C C2(D599) 겹치면 단지 수가 많은 상자가 남음, 줌 13부터는 상자 없음
+          m.addLayer({ id: 'dong-box', type: 'symbol', source: 'dbox', maxzoom: MID_ZOOM, layout: { 'icon-image': ['get', 'img'] as unknown as maplibregl.ExpressionSpecification, 'icon-allow-overlap': false, 'icon-ignore-placement': false, 'symbol-sort-key': dongBoxSortKey() as maplibregl.ExpressionSpecification } });
+          // 가격 글씨: 겹치면 지도가 숨김(고른 단지는 band-sel이 늘 그림) — DS12-C C3(D601) 초록 → 파랑 → 노랑, 같은 색이면 맞는 조건 비율 높은 쪽이 남음(글씨만 숨김, 경계는 그대로)
+          m.addLayer({ id: 'band-lbl', type: 'symbol', source: 'cx', minzoom: NEAR_ZOOM, filter: ['!=', ['get', 'band'], ''], layout: { 'icon-image': bandImageExpr(layers.reg), 'icon-allow-overlap': false, 'symbol-sort-key': labelSortKey() as maplibregl.ExpressionSpecification } });
+          // DS12-C C3(D601) 줌 13~15 가격 글씨: 초록·파랑·노랑만 · 12px부터(줌 15에 가까울수록 커짐)
+          m.addLayer({
+            id: 'band-lbl-mid',
+            type: 'symbol',
+            source: 'cx',
+            minzoom: MID_ZOOM,
+            maxzoom: NEAR_ZOOM,
+            filter: ['all', ['!=', ['get', 'band'], ''], midFilter()] as unknown as maplibregl.FilterSpecification,
+            layout: {
+              'icon-image': ['concat', 'bandm|', ['get', 'band'], '|', ['get', 'color']] as unknown as maplibregl.ExpressionSpecification,
+              'icon-size': ['interpolate', ['linear'], ['zoom'], MID_ZOOM, 1, NEAR_ZOOM, 1.15] as unknown as maplibregl.ExpressionSpecification,
+              'icon-allow-overlap': false,
+              'symbol-sort-key': labelSortKey() as maplibregl.ExpressionSpecification,
+            },
+          });
           m.addLayer({ id: 'band-sel', type: 'symbol', source: 'cx', filter: ['==', ['get', 'cx'], ''], layout: { 'icon-image': bandImageExpr(layers.reg), 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           for (const [id, p] of Object.entries(POINT_LAYERS)) {
             m.addSource(`pt-${id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-            m.addLayer({ id: `pt-${id}`, type: 'circle', source: `pt-${id}`, ...(p.minzoom ? { minzoom: p.minzoom } : {}), layout: { visibility: 'none' }, paint: { 'circle-radius': p.radius, 'circle-color': p.color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } }, 'clusters');
+            // DS12-C C4(D602) 아이콘(기호 층) — 단지 가격 글씨 층보다 아래라 겹치면 아이콘이 숨음(글씨 먼저), 아이콘끼리 겹쳐도 하나만
+            m.addLayer(
+              {
+                id: `pt-${id}`,
+                type: 'symbol',
+                source: `pt-${id}`,
+                ...(p.minzoom ? { minzoom: p.minzoom } : {}),
+                layout: {
+                  visibility: 'none',
+                  'icon-image': `ico|${p.glyph}|${p.color}`,
+                  'icon-size': ['step', ['zoom'], INFRA_ICON.px / INFRA_ICON.bigPx, INFRA_ICON.bigZoom, 1] as unknown as maplibregl.ExpressionSpecification,
+                  'icon-allow-overlap': false,
+                },
+              },
+              'clusters',
+            );
           }
           m.addSource('redev', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           const isArea = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]] as unknown as maplibregl.FilterSpecification;
@@ -477,6 +593,10 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             // DS10 S12(D556) 시설·중개사무소 점을 누르면 늦게 받는 묶음이 카드를 연다
             if (ext.current?.onClick(e)) return;
             const hit = m.queryRenderedFeatures(e.point, { layers: [...PICK_LAYERS] })[0];
+            if (hit?.layer.id !== 'dong-box') {
+              legendPopup.current?.remove();
+              legendFor.current = null;
+            }
             const redevOn = !!m.getLayer('redev-fill') && m.getLayoutProperty('redev-fill', 'visibility') === 'visible';
             // DS10 S6: 고시·사업 구역 라벨은 단지보다 먼저(라벨을 눌렀으면 그 카드)
             const gosiHit = redevOn ? m.queryRenderedFeatures(e.point, { layers: [...GOSI_PICK] }) : [];
@@ -503,9 +623,22 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             }
             // 동 유리 상자 → 그 동 가까이(줌 15 — 경계·가격 글씨가 보이는 줌)
             if (f.layer.id === 'dong-box') {
-              m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom: NEAR_ZOOM, duration: reduce ? 0 : 400 });
+              // DS12-C C2(D599) 손가락 기기는 첫 누름에 설명, 같은 상자를 한 번 더 누르면 그 동으로(마우스는 올리면 설명 · 누르면 바로)
+              const bjd = String(f.properties?.bjd ?? '');
+              if (isTouchOnly() && legendFor.current !== bjd) {
+                showLegend(m, f, true);
+                return;
+              }
+              legendPopup.current?.remove();
+              legendFor.current = null;
+              const b = dongBounds(fitRef.current.features, bjd);
+              if (b) m.fitBounds(b, { padding: cb.current.padding, minZoom: MID_ZOOM, maxZoom: 14.5, duration: reduce ? 0 : 500 } as never);
+              else m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom: 13.5, duration: reduce ? 0 : 400 });
+              cb.current.onDongBox?.(bjd);
               return;
             }
+            // DS12-C C3(D600) 줌 15 미만에서는 빨강·회색 경계가 안 보여 누르기도 받지 않음
+            if (f.layer.id === 'area-fill' && m.getZoom() < NEAR_ZOOM && (f.properties?.color === 'red' || f.properties?.color === 'gray')) return cb.current.onClear();
             const cx = f.properties?.cx;
             if (typeof cx === 'string') cb.current.onSelect(cx);
           });
@@ -513,6 +646,18 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
             m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
             m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
           }
+          // DS12-C C2(D599) 동 상자 위에 마우스를 올리면 설명, 떠나거나 줌 13 이상이면 닫음
+          m.on('mousemove', 'dong-box', (ev) => {
+            const hf = ev.features?.[0];
+            if (hf && !isTouchOnly()) showLegend(m, hf, false);
+          });
+          const dropLegend = () => {
+            legendPopup.current?.remove();
+            legendPopup.current = null;
+            legendFor.current = null;
+          };
+          m.on('mouseleave', 'dong-box', () => !isTouchOnly() && dropLegend());
+          m.on('zoomstart', dropLegend);
           // DS10 S12(D560) 지금 줌(레이어 패널 "확대하면 보여요") · (D561) 배경 타일 연속 실패 한 줄
           setMapZoom(m.getZoom(), (z) => m.easeTo({ zoom: z, duration: reduce ? 0 : 400 }));
           m.on('zoomend', () => setMapZoom(m.getZoom()));
@@ -582,6 +727,11 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
     m.setFilter('far-dot', farFilter(far, selected?.cx ?? null, mode === 'age') as unknown as maplibregl.FilterSpecification);
     m.setFilter('band-sel', ['all', ['!=', ['get', 'band'], ''], ['==', ['get', 'cx'], selected?.cx ?? '']]);
     m.setFilter('band-lbl', selected ? ['all', ['!=', ['get', 'band'], ''], ['!=', ['get', 'cx'], selected.cx]] : ['!=', ['get', 'band'], '']);
+    // DS12-C C3(D600) 중간 줌 글씨: 초록·파랑·노랑만(건물 나이 기준이면 모든 나이 색), 고른 단지는 band-sel이 그림
+    const midColors = mode === 'age' ? (['literal', [...AGE_COLORS]] as const) : null;
+    m.setFilter('band-lbl-mid', ['all', ['!=', ['get', 'band'], ''], midColors ? ['in', ['get', 'color'], midColors] : midFilter(), ['!=', ['get', 'cx'], selected?.cx ?? '']] as unknown as maplibregl.FilterSpecification);
+    // 줌 13 미만은 동 상자만 — 건물 나이 기준이면 상자가 없어 점을 처음부터
+    m.setLayerZoomRange('far-dot', mode === 'age' ? 0 : MID_ZOOM, NEAR_ZOOM);
   }, [far.farRed, far.farGray, selected?.cx, ready, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // DS10 S5 배경 지도 바꾸기(기본·회색·위성·하이브리드 — /pro와 같은 브이월드 배경, 키가 없으면 회색 바탕 그대로)
@@ -802,6 +952,7 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
         reduce,
         getPins: () => pinsRef.current.features.map((f) => ({ cx: f.properties.cx, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
         onCenterDong: (c) => centerCb.current?.(c),
+        getSelected: () => (selRef.current ? { name: selRef.current.label.split(' · ')[0] ?? '', lng: selRef.current.lng, lat: selRef.current.lat } : null),
       });
       setExtOn(true);
     });

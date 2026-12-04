@@ -8,6 +8,7 @@
  */
 import { ZONING_LEGEND } from '../../../config/zoningExplain';
 import { plainList as L } from '../../../copy/plainList';
+import { plainLayers as LP } from '../../../copy/plainLayers';
 import { requestZoom, useMapZoom } from './mapZoom';
 import { BROKER_MINZOOM, LIFE_MINZOOM as LIFE_POINT_MINZOOM, PARCEL_MINZOOM } from './mapConsts';
 import { wmsMinZoom } from '../../../features/map/map/wmsLayers';
@@ -70,7 +71,7 @@ export default function LayerExtras({ layers, prefs, onPrefs }: { layers: LayerS
             {marks.map((m) => (
               <li key={m.id} data-mark={m.id} data-copy="fact-line">
                 <span className="v2l-mark" data-style={m.style} style={{ borderColor: m.color }} aria-hidden="true" />
-                {L.layerExtras.markNames[m.id] ?? L.layers[m.id]}
+                {L.layerExtras.markNames[m.id] ?? LP.names[m.id]}
               </li>
             ))}
             {layers.gosiParcel && (
@@ -88,7 +89,7 @@ export default function LayerExtras({ layers, prefs, onPrefs }: { layers: LayerS
       )}
       {layers.zoning && (
         <details className="v2l-lgroup" data-testid="v2l-zoning-index">
-          <summary data-copy-role="disclosure">{L.layerExtras.zoningIndex}</summary>
+          <summary data-copy-role="disclosure">{LP.zoningIndex}</summary>
           <ul className="v2l-marks">
             {ZONING_LEGEND.map((z) => (
               <li key={z.name} data-copy="fact-line">

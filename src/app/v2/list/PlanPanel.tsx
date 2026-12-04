@@ -7,7 +7,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { plainPlan as P } from '../../../copy/plainPlan';
 import type { RedevPlan, RedevPlansFile } from '../../../data/redevPlans';
-import { loadPlans } from './planOpen';
+import { loadPlans } from './planData';
 import OfficialLink from './OfficialLink';
 import { setMapPrefs } from './mapPrefs';
 import { planView } from './planView';

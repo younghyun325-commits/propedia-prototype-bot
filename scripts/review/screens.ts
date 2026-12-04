@@ -8562,7 +8562,11 @@ async function main(): Promise<void> {
             const firstChars = await evalJs<number>(`(() => { window.scrollTo(0, 0); document.querySelectorAll('.v2d-scroll, .pb-sheet__body, .v2l-panel__scroll').forEach((e) => (e.scrollTop = 0)); return ${FIRST_TEXT_JS}; })()`);
             // 고칠 자리 찾기용(저장소 밖 경로만 — FIRST_TEXT_DUMP=<임시 파일>)
             if (process.env.FIRST_TEXT_DUMP) fs.appendFileSync(process.env.FIRST_TEXT_DUMP, `## ${sc.name} ${w} (${firstChars})\n${(await evalJs<string[]>('window.__ftDump || []')).join(' | ')}\n`);
-            rows.push({ scene: sc.name, width: w, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}` });
+            // DS12-C C3(D601) 줌 13 이동 프레임 간격 p95(장면이 잰 값이 있을 때만 잰 값 칸에)
+            // C6 줌 13 첫 그림(줌 11 → 13으로 옮긴 뒤 idle까지)
+            const [panP95, drawZ13] = await evalJs<string[]>('[document.body.dataset.dszPanP95 || "", document.body.dataset.dszDrawZ13 || ""]').catch(() => ['', '']);
+            const measured = `${panP95 ? ` · 줌 13 이동 프레임 p95 ${panP95}ms` : ''}${drawZ13 ? ` · 줌 13 첫 그림 ${drawZ13}ms` : ''}`;
+            rows.push({ scene: sc.name, width: w, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}${measured}` });
           });
       parcelFake.mode = 'off';
       factsFake.mode = undefined;

@@ -16,7 +16,8 @@ import { REDEV_STAGES } from '../../src/domain/redevelopmentStages';
 import { redevView } from '../../src/app/v2/list/redevView';
 import RedevBox from '../../src/app/v2/list/RedevBox';
 import { redevCardEl } from '../../src/app/v2/list/redevCard';
-import { DEFAULT_LAYERS, LIST_LAYERS, layerDefaults } from '../../src/app/v2/list/listV2Model';
+import { LIST_LAYERS } from '../../src/app/v2/list/listV2Model';
+import { DEFAULT_LAYERS, layerDefaults } from '../../src/app/v2/list/layerPanel';
 import { BANNED_WORDS } from '../../src/copy/glossary';
 import type { ComplexFactsFile } from '../../src/engine/facts/types';
 
@@ -102,13 +103,11 @@ describe('DS5-4 개발 계획 박스', () => {
 });
 
 describe('DS5-4 지도 레이어·구역 카드', () => {
-  it('개발 계획 레이어는 목록에 있고 기본 꺼짐, 투자 기준(세를 줄 집)이면 켬', () => {
+  it('개발 계획 레이어는 DS12-C C5(D603)부터 늘 켜짐(목적·저장값과 상관없이)', () => {
     expect(LIST_LAYERS.some((l) => l.id === 'redev')).toBe(true);
-    expect(DEFAULT_LAYERS.redev).toBe(false);
-    expect(layerDefaults({}).redev).toBe(false);
-    expect(layerDefaults({ use: { value: 'rent', confirmed: true } } as never).redev).toBe(true);
-    expect(layerDefaults({ use: { value: 'live', confirmed: true } } as never).redev).toBe(false);
-    expect(layerDefaults({ use: { value: 'rent', confirmed: false } } as never).redev).toBe(false);
+    expect(DEFAULT_LAYERS.redev).toBe(true);
+    expect(layerDefaults({}).redev).toBe(true);
+    expect(layerDefaults({ use: { value: 'live', confirmed: true } } as never).redev).toBe(true);
   });
   it('구역 카드: 이름 · 종류 · 단계 · 날짜 · 공식 링크(허용 도메인만) · 닫기', () => {
     let closed = 0;

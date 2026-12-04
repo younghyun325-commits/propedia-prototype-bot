@@ -10,7 +10,8 @@ import LayerExtras, { zoomHintOf } from '../../src/app/v2/list/LayerExtras';
 import { buildingCardText } from '../../src/app/v2/list/map3d';
 import { centerOf, planRows } from '../../src/app/v2/list/PlanList';
 import { gosiFeatures } from '../../src/app/v2/list/gosiCard';
-import { DEFAULT_LAYERS, DEFAULT_MAP_PREFS, LAYER_GROUPS, parseMapPrefs } from '../../src/app/v2/list/listV2Model';
+import { DEFAULT_LAYERS, DEFAULT_MAP_PREFS, parseMapPrefs } from '../../src/app/v2/list/listV2Model';
+import { LAYER_GROUPS } from '../../src/app/v2/list/layerPanel';
 import { plainList as L } from '../../src/copy/plainList';
 
 const ROOT = path.resolve(__dirname, '../..');

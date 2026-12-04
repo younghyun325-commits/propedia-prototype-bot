@@ -9,7 +9,7 @@ import { building3d } from '../../../config/colors';
 import { plainList as L } from '../../../copy/plainList';
 import type { ListupColor } from '../../../engine/listup/color';
 import { AGE_COLORS, AGE_HEX, FIT_HEX, FIT_LABEL } from './fitMapModel';
-import { FAR_SWITCH_IDS, type LayerId, type MapPrefs } from './listV2Model';
+import { FAR_SWITCH_IDS, MAP_BASEMAPS, type LayerId, type MapPrefs } from './listV2Model';
 
 const ORDER: readonly ListupColor[] = ['green', 'blue', 'yellow', 'red', 'gray'];
 const AGE_KEY = { 'age-young': 'young', 'age-remodel': 'remodel', 'age-rebuild': 'rebuild', 'age-unknown': 'unknown' } as const;
@@ -67,6 +67,20 @@ export default function FitLegend({ reg = false, far, blueOn, onFar, prefs, onPr
             </button>
           ))}
         </div>
+      )}
+      {/* DS12-C C5(D603) 배경 지도 고르기는 레이어 패널에서 지도 단추 상자로 */}
+      {prefs && onPrefs && (
+        // 접힌 한 줄(색 기준과 같은 모양) — 펴면 네 가지(누름 칸 44px)
+        <details className="v2l-basemapbox" data-testid="v2l-basemapbox">
+          <summary className="v2l-fitlg__sum">{L.basemapTitle}</summary>
+          <div className="v2l-basemaps" role="radiogroup" aria-label={L.basemapTitle} data-testid="v2l-basemaps">
+            {MAP_BASEMAPS.map((b) => (
+              <button key={b} type="button" role="radio" aria-checked={prefs.basemap === b} data-on={prefs.basemap === b ? '1' : undefined} onClick={() => onPrefs({ basemap: b })} data-testid={`v2l-basemap-${b}`}>
+                {L.basemaps[b]}
+              </button>
+            ))}
+          </div>
+        </details>
       )}
       <details data-testid="v2l-fitlg" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary className="v2l-fitlg__sum" aria-label={L.legendLabel}>

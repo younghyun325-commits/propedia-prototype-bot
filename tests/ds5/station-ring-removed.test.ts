@@ -20,8 +20,10 @@ describe('DS5-0 역 반경 원 제거', () => {
     // DS5-4 C: 개발 계획(구역 채움·점선·대표 점·단계 이름)
     // DS9 R1: 핀·묶음 → 경계(회색 점선 한 겹 더) + 같은 색 가격 글씨(band-lbl·band-sel) + 멀리 점(far-dot) + 동 유리 상자(dong-box), clusters는 층 기준 빈 레이어
     // DS10 S6(D534): 고시·사업 구역 gosi-fill·gosi-line·gosi-lbl
-    expect(ids.sort()).toEqual(['area-fill', 'area-hatch', 'area-line', 'area-line-gray', 'band-lbl', 'band-sel', 'clusters', 'dong-box', 'far-dot', 'gosi-fill', 'gosi-lbl', 'gosi-line', 'redev-fill', 'redev-lbl', 'redev-line', 'redev-pt', 'sel-ring']);
-    expect(map).toMatch(/addLayer\(\{ id: `pt-\$\{id\}`, type: 'circle'/);
+    // DS12-C C3(D601) 가운데 줌 가격 글씨 band-lbl-mid
+    expect(ids.sort()).toEqual(['area-fill', 'area-hatch', 'area-line', 'area-line-gray', 'band-lbl', 'band-lbl-mid', 'band-sel', 'clusters', 'dong-box', 'far-dot', 'gosi-fill', 'gosi-lbl', 'gosi-line', 'redev-fill', 'redev-lbl', 'redev-line', 'redev-pt', 'sel-ring']);
+    // DS12-C C4(D602) 생활 시설 점은 원 대신 글자 아이콘(기호 층) — 이름 글씨는 여전히 없음
+    expect(map).toMatch(/id: `pt-\$\{id\}`,\s*type: 'symbol'/);
   });
   it('레이어 목록에 역 반경 없음(DS5-1: 단지·규제·단지 경계·지하철역 점·학교 점 + DS5-3 버스·마트·병원·공원 점)', () => {
     const ids = ['complex', 'reg', 'area', 'subway', 'school', 'bus', 'mart', 'hospital', 'park', 'redev'];

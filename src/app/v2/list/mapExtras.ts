@@ -12,6 +12,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from 'maplibre-gl';
 import { routeGeometry, ROUTE_BASIS } from '../../../features/map/infra/routeLine';
 import { haversine } from '../../../features/map/infra/radius';
+import { plainMapFar as MF } from '../../../copy/plainMapFar';
 import { plainList as L } from '../../../copy/plainList';
 import type { LayerId, LayerState } from './listV2Model';
 
@@ -94,6 +95,8 @@ export interface ExtrasOptions {
   getPins: () => readonly Pin[];
   /** 지도를 멈췄을 때 가운데 동(목록 따라가기) */
   onCenterDong?: (code: string | null) => void;
+  /** DS12-C C4(D602) 고른 단지(시설 카드 직선거리) */
+  getSelected?: () => { name: string; lng: number; lat: number } | null;
 }
 export interface ExtrasControl {
   setLayers: (l: LayerState) => void;
@@ -194,7 +197,17 @@ export function startExtras(m: MlMap, opts: ExtrasOptions): ExtrasControl {
     close.textContent = L.extras.close;
     close.addEventListener('click', closeCard);
     acts.append(close);
-    el.append(n, k, acts, note);
+    el.append(n, k);
+    // DS12-C C4(D602) 고른 단지가 있으면 그 단지에서 직선거리 한 줄
+    const sel = opts.getSelected?.();
+    if (sel) {
+      const d = document.createElement('p');
+      d.className = 'v2l-redev-card__line';
+      d.setAttribute('data-testid', 'v2l-fac-dist');
+      d.textContent = MF.fromSelected(sel.name, haversine(sel.lng, sel.lat, at.lng, at.lat));
+      el.append(d);
+    }
+    el.append(acts, note);
     if (kind === 'bus') {
       // 같은 이름·가까운(60m) 정류장의 노선 번호 → 누르면 노선 선
       void Promise.all([busStopsP(), busRoutesP()]).then(([stops, routes]) => {
