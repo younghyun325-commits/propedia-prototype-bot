@@ -4760,3 +4760,9 @@ S12 끝 재측정에서 22장면 중 6장면이 절반을 넘었다(profile 0.59
 - 순서 문서 docs/pivot/UPSTASH_SETUP.md(이름만, 값 없음). 무료 요금제 있음(가격 페이지, 2026-12-04), 카드 등록 필요 여부는 페이지에 없어 '확인 필요'. 계정·환경 변수·배포 설정은 건드리지 않음(S4·S6).
 - MCP bundleVersion dc7dddc44f80 → 741405f58727(connect.ts 문장 하나 — 이 결정으로 바꿈). 도구 결과는 꺼짐 문장 말고 같음(mcp:smoke 통과).
 **되돌리는 법**: connect.ts·plainTools.ts 문장, ConnectCodeV2 줄 순서, smoke.ts 저장소 고르기를 앞 커밋으로 + build:mcp.
+
+## D581 팀 테스트 준비표 — 운영 DB에 시험 기록을 넣지 않음 (DS11 T3)
+
+- docs/review/TEAM_TEST_READY.md 한 장 + docs/review/FIVE_SECOND_TEST.md. 운영은 GET만(check:deploy 15개 통과), DB는 개수만 셈(초대 코드 남은 5 / 전체 5, feedback·test_events 각 0행 — 값 출력 없음).
+- feedback·test_events 시험용 1건 넣었다 지우기: 두 표 모두 `user_id`가 실제 로그인 계정(auth.users)을 가리켜야 해서 팀원 계정 id로 운영에 쓰게 된다 → 기본값 표("애매하면 넣지 않고 확인 필요")대로 넣지 않음.
+- 찾은 것(고치지 않음, 영현 님 결정): 초대 코드 만료와 시험 기록 받는 마지막 날이 **2027-01-10**(src/shared/invite.ts · TEST_EVENTS_UNTIL, D384 "앞당기기만"). 팀 테스트가 1/11 이후면 날짜를 늦추는 결정이 필요(개인정보 범위라 지시 없이 바꾸지 않음).
