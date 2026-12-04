@@ -15,7 +15,8 @@ export const plainDetail = {
   close: '닫기',
   sheetDown: '상세 닫기',
   /** 한 줄 요약(설명 한 줄) */
-  summary: (n: number, m: number) => `내 조건 ${n}개 중 ${m}개가 맞아요`,
+  // DS10 S11(D540) 짧게 — "7개 중 4개" 꼴은 그대로(H-79)
+  summary: (n: number, m: number) => `${n}개 중 ${m}개 맞아요`,
   summaryNone: '조건을 넣으면 내 조건과 견줘 볼 수 있어요',
   cmpTitle: '내 조건과 비교',
   cmp: { type: '집 종류', area: '평수', budget: '예산', permit: '구청 허가', commute: '자주 가는 곳', must: '꼭 원한 조건' } as Record<CmpKey, string>,
@@ -51,6 +52,10 @@ export const plainDetail = {
   },
   sources: '출처: 국토교통부 공개 자료',
   reference: '참고용이에요',
+  /** DS10 S11(D540) 화면 아래 접힌 한 줄(펼치면 기준일·출처·참고용) */
+  footNote: '참고용 정보예요 · 자세히',
+  /** 추정 시세·평형별 최근 거래·한 해 전 비교·가격 흐름·전세·월세를 접은 줄 */
+  priceMore: '가격 더 보기',
   cartAdd: '확인 담기',
   cartRemove: '담았어요 · 빼기',
   cartFullWhy: '5곳까지 담을 수 있어요',

@@ -20,7 +20,7 @@ const ROOT = process.cwd();
 const TODAY = '2026-11-20';
 const YEOKSAM = '1168010100';
 let data: LinkCountData;
-let logs: { tool: string; ms: number }[] = [];
+let logs: { tool: string; ok: boolean; ms: number }[] = [];
 const deps = (): McpDeps => ({ loadData: async () => data, log: (e) => logs.push(e) });
 
 beforeAll(async () => {
@@ -215,7 +215,9 @@ describe('P41 D-2 금지어·로그', () => {
     const c = await inProcessClient(deps());
     await c.callTool({ name: 'count_matching', arguments: { fields: { 'listing.use': { value: 'jeonse', said: true } } } });
     expect(logs).toHaveLength(1);
-    expect(Object.keys(logs[0]!).sort()).toEqual(['ms', 'tool']);
+    // DS10 S11(D541) 도구 이름·성공·시간만
+    expect(Object.keys(logs[0]!).sort()).toEqual(['ms', 'ok', 'tool']);
+    expect(logs[0]!.ok).toBe(true);
     await c.close();
     const spy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const body = JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'build_condition_link', arguments: { fields: { 'listing.use': { value: 'wolse', said: true } } } } });
@@ -223,7 +225,7 @@ describe('P41 D-2 금지어·로그', () => {
     const lines = spy.mock.calls.map((x) => x.map(String).join(' '));
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) {
-      expect(l).toMatch(/^mcp tool=\w+ ms=\d+$/);
+      expect(l).toMatch(/^mcp tool=\w+ ok=[01] ms=\d+$/);
       expect(l).not.toContain('wolse');
     }
   });

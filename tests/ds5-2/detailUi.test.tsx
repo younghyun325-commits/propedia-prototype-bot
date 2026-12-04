@@ -115,11 +115,13 @@ describe('상세 구역 순서 · 살 수 있나', () => {
   });
   it('3상태: 현금으로 됨 · 더 필요 · 입력 안 함(+ 가진 돈 입력 링크) · 대출은 확인 전 배지만', () => {
     show('fx-1', fields('c10')); // 17억 2,000만 원 vs 10억 이상(아래쪽 10억)
-    expect(screen.getByTestId('v2d-afford-main').textContent).toBe('가진 돈보다 약 7억 2천 더 필요해요');
-    expect(screen.getByTestId('v2d-afford-loan').textContent).toContain('확인 전');
+    // DS10 S11(D540) 결과 한 줄만 짧게, 견준 기준·대출 확인 전·참고용은 "?" 안
+    expect(screen.getByTestId('v2d-afford-main').textContent).toBe('약 7억 2천 모자라요');
+    fireEvent.click(within(screen.getByTestId('v2d-afford-help')).getByRole('button'));
+    expect(screen.getByTestId('v2d-afford-help').textContent).toContain('확인 전');
     cleanup();
     show('fx-6', fields('c3')); // 오피스텔 3억 1,000만 원 vs 3~4억
-    expect(screen.getByTestId('v2d-afford-main').textContent).toBe('가진 돈보다 약 1천만 더 필요해요');
+    expect(screen.getByTestId('v2d-afford-main').textContent).toBe('약 1천만 모자라요');
     cleanup();
     show('fx-6', fields('c4'));
     expect(screen.getByTestId('v2d-afford-main').textContent).toBe('가진 돈으로 살 수 있는 가격대예요');

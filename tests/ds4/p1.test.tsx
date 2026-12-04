@@ -35,7 +35,8 @@ describe('D413 예산 질문 제목', () => {
     expect(plain.start.q.cash.title).toEqual(['지금 가진 돈은', '얼마인가요?']);
     expect(plain.start.q.cash.titleHi).toBe('지금 가진 돈');
     expect(plain.start.q.cash.desc.startsWith('대출은 빼고 가진 돈만요.')).toBe(true);
-    expect(P.rows.cash_band).toBe('지금 가진 돈');
+    // DS10 S11(D540) 직접 고르기 줄 이름은 짧게 "가진 돈"(질문 제목은 그대로 "지금 가진 돈" — '쓸 수 있는 돈'이 아님은 같음)
+    expect(P.rows.cash_band).toBe('가진 돈');
   });
 });
 
@@ -52,6 +53,8 @@ describe('직접 고르기 되돌리기 알림', () => {
     render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/profile'] })} />);
     expect(screen.queryByTestId('v2p-undo-toast')).toBeNull();
     // 새 흐름에만 있는 칸(지금 집)으로 — 같은 칸(평수 등)은 `/pro` 값도 보여 되돌리기 뒤에도 보일 수 있다
+    // DS10 S11(D540) 고른 조건이 있으면 나머지 줄은 "더 고르기" 안
+    fireEvent.click(screen.getByTestId('v2p-more'));
     fireEvent.click(screen.getByTestId('v2p-head-homes'));
     fireEvent.click(within(screen.getByTestId('v2p-edit-homes')).getByRole('button', { name: plain.start.homes.none }));
     expect(currentIntakeView().homes?.value).toBe('none');
@@ -65,6 +68,7 @@ describe('직접 고르기 되돌리기 알림', () => {
     saveIntake((p) => setIntakeField(p, 'use', 'live', 'user', { at: nowIso() }));
     vi.useFakeTimers();
     render(<RouterProvider router={createMemoryRouter(buildRoutes(false, false), { initialEntries: ['/profile'] })} />);
+    fireEvent.click(screen.getByTestId('v2p-more'));
     fireEvent.click(screen.getByTestId('v2p-head-area_m2'));
     fireEvent.click(within(screen.getByTestId('v2p-edit-area_m2')).getByRole('button', { name: P.area['20'] }));
     expect(screen.getByTestId('v2p-undo-toast')).toBeTruthy();

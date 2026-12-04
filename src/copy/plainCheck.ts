@@ -6,11 +6,14 @@
 import type { StatusKind } from '../ui/tokens';
 
 export const plainCheck = {
+  /** DS10 S11(D540) 화면 아래 안내 — 접힌 한 줄(펼치면 기준일·방법·참고용) */
+  footNote: '참고용 정보예요 · 자세히',
   /** 요청 만들기 3단계 */
   req: {
     stepOf: (i: number, n: number) => `${i}/${n}`,
     stepLabel: '확인 요청 단계',
-    s1: { title: '확인할 단지', desc: '확인할 곳만 남겨요' },
+    // DS10 S11(D540) 처음 보이는 글 줄이기 — 제목 짧게, 설명은 읽기 프로그램에만
+    s1: { title: '확인할 곳', desc: '확인할 곳만 남겨요' },
     s2: { title: '단지별로 물어볼 것', desc: '모든 단지에 같은 것을 물어봐요' },
     s3: { title: '확인 후 받는 것', desc: '동의하면 결제 화면으로 가요' },
     empty: '담은 곳이 없어요',
@@ -21,6 +24,7 @@ export const plainCheck = {
     removed: '뺐어요',
     undo: '되돌리기',
     match: (n: number, m: number) => `맞는 조건 ${n}/${m}`,
+    matchShort: (n: number, m: number) => `${n}/${m}`,
     noBroker: '물어볼 중개사무소가 없어요',
     noBrokerWhy: '물어볼 중개사무소가 없는 곳을 빼 주세요',
     loading: '불러오는 중이에요',
@@ -191,6 +195,8 @@ export const plainCheck = {
       fresh: '최근 답인지',
       visit: '집 보러 가는 날',
     },
+    /** DS10 S11(D540) 처음 보이는 짧은 이름(전체 이름은 읽기 프로그램·마우스 올림에) */
+    rowShort: { listing: '집 있나', price: '가격', same: '답 같나', fresh: '최근 답', visit: '보러 갈 날' },
     line: {
       listingYes: (n: number) => `${n}곳이 있다고 했어요`,
       listingNo: '있다고 한 곳이 없어요',

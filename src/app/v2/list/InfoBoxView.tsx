@@ -8,9 +8,9 @@ import { plainZoning as Z } from '../../../copy/plainZoning';
 import { INFO_BOX_MAX_LINES, lineText, type InfoLine } from './infoBoxes';
 import './infoBox.css';
 
-export function SourceTip({ text, desktop }: { text: string; desktop: boolean }) {
+export function SourceTip({ text }: { text: string; desktop?: boolean }) {
   const id = useId();
-  if (!desktop) return null;
+  // DS10 S11(D540) 출처는 본문에 쓰지 않는다(0절 4번) — 모바일도 ⓘ(누르면 포커스로 같은 한 줄)
   return (
     <span className="v2d-box__src">
       <button type="button" className="v2d-box__i" aria-label={Z.sourceTip(text)} aria-describedby={id} data-testid="v2d-src-i">
@@ -50,11 +50,6 @@ export function BoxFrame({
       {straight && (
         <p className="v2d-box__foot" data-copy="meta" data-testid="v2d-straight">
           {Z.straight}
-        </p>
-      )}
-      {source && !desktop && (
-        <p className="v2d-box__foot" data-copy="meta" data-testid="v2d-src-line">
-          {source}
         </p>
       )}
     </section>

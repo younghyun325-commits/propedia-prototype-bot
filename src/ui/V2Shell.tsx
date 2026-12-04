@@ -29,7 +29,8 @@ export default function V2Shell({ chrome, onBack, navActive, tabActive, children
         <div className="pb-shell__flowbar" data-testid="v2-flowbar">
           <button type="button" className="pb-shell__back" onClick={onBack} data-testid="v2-back">
             <span aria-hidden="true">‹ </span>
-            {plain.common.back}
+            {/* DS10 S11(D540) 눈에는 ‹ 만(누름 칸은 그대로), 이름은 읽기 프로그램에 */}
+            <span className="pb-sr">{plain.common.back}</span>
           </button>
         </div>
       )}

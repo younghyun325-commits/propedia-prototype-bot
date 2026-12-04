@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -54,7 +54,9 @@ export function fakeFacts(mode: Ds3Scene['facts'] | undefined, json: string): st
 /** React 입력칸에 글 넣기(값 setter + input 이벤트) */
 export const setTextJs = (sel: string, text: string) =>
   `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; const set = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
-export const clickJs = (sel: string) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
+// DS10 S11(D540) 누를 것이 접힌 <details> 안이면 사람처럼 그 접힘을 먼저 편다(가격 더 보기 안 가격 흐름 등)
+export const clickJs = (sel: string) =>
+  `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; for (let d = el.parentElement && el.parentElement.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) if (!d.open && !el.closest('summary')) d.open = true; el.click(); return true; })()`;
 
 /** 가져오기 결과 장면용 AI 답(가져오기 질문 data-src/import-prompt.md 형식 — 들어갈 때·지금 집은 비움, 가상 값) */
 export const IMPORT_SAMPLE = ['```propedia-profile', 'use: live', 'cash_eok: 4-5', 'loan: yes', 'income_eok: 1-1.2', 'workplace: 강남역', 'max_commute_min: 40', 'household: couple_kids', 'kids: 1', '```'].join('\n');
@@ -145,6 +147,35 @@ const GOSI_CARD_D10 = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
   `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('gosi') && m.getSource('gosi').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.doc === 'D10'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const ll = { lng: ring.reduce((s, p) => s + p[0], 0) / ring.length, lat: ring.reduce((s, p) => s + p[1], 0) / ring.length }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-gosi-card"]')) return true; } return false; })()`,
 ].join('\n;;\n');
+/**
+ * DS10 S11(D540) 처음 보이는 글자 수: 새 화면([data-ui="v2"]) 안 글 조각 중 그려져 있고(숨김·접힘·투명 아님) 첫 화면(창) 안에 들어오는 것의 공백 뺀 글자 수.
+ * 열린 더보기 안 글도 보이면 셈(처음 연 상태 그대로 잼 — 장면이 아무것도 누르지 않음). 지도 그림(캔버스) 글은 셀 수 없어 빠진다.
+ * 빼는 것: 화면 읽기 전용 글(1px) · 다른 층에 덮인 글 · 모든 화면에 같은 전체 메뉴(위 메뉴·아래 탭).
+ */
+export const FIRST_TEXT_JS = `(() => {
+  const root = document.querySelector('[data-ui="v2"]') || document.body;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n = 0;
+  const dump = (window.__ftDump = []);
+  // 접힌 <details> 안(요약 줄 밖)은 브라우저가 상자를 남겨 두어도 보이지 않으므로 뺀다(D540)
+  const vis = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = e.parentElement; if (p && p.tagName === 'DETAILS' && !p.open && e.tagName !== 'SUMMARY') return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false; if (e.hasAttribute('hidden')) return false; if (cs.overflow === 'hidden' && e.getBoundingClientRect().width <= 1) return false; } return true; };
+  for (let t = w.nextNode(); t; t = w.nextNode()) {
+    const s = (t.textContent || '').replace(/\\s+/g, '');
+    if (!s || !t.parentElement || !vis(t.parentElement)) continue;
+    // 모든 화면에 같은 전체 메뉴(데스크톱 위 메뉴 · 모바일 아래 탭)는 화면 글이 아니라 뺌(전·후 같은 규칙, D540)
+    if (t.parentElement.closest('[data-pb="top-nav"], [data-pb="mobile-tab-bar"]')) continue;
+    const r = document.createRange(); r.selectNodeContents(t);
+    // 화면 읽기 프로그램 전용(1px로 잘린) 글 빼고, 다른 층(상세 시트 등)에 덮인 글 빼고 — 그 자리 맨 위 요소가 이 글의 요소(또는 그 안·밖)일 때만
+    const el = t.parentElement;
+    const rects = [...r.getClientRects()].filter((x) => {
+      if (x.width <= 1 || x.height <= 1 || x.bottom <= 0 || x.top >= innerHeight || x.right <= 0 || x.left >= innerWidth) return false;
+      const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x.left + x.width / 2)), Math.min(innerHeight - 1, Math.max(0, x.top + x.height / 2)));
+      return !!top && (el.contains(top) || top.contains(el));
+    });
+    if (rects.length) { n += s.length; dump.push(s); }
+  }
+  return n;
+})()`;
 /**
  * DS10 보충 2(D538) 구역 카드가 화면 안에 있고 가려지지 않음: 카드의 위·가운데·아래 다섯 점이 모두 창 안이고
  * 그 점에서 맨 위 요소가 카드 안이면 body 표시(좁은 창은 상세가 낮게 내려갔는지도 봄)
@@ -593,6 +624,26 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: `${GOSI_CARD_D10}\n;;\n${clickJs('[data-testid="v2l-gosi-close"]')}\n;;\n(async () => { await new Promise((r) => setTimeout(r, 400)); return true; })()`,
         expect: 'body:not(:has([data-testid="v2l-gosi-card"])) [data-testid="v2-detail"]:not([data-low])',
       },
+    ],
+  },
+  // DS10 S11(D540) 새 화면 처음 보이는 글자 수(첫 화면 안에 보이는 글 — 공백 뺀 글자) 전·후 표 — FIRST_TEXT_PHASE=before|after
+  'ds10-s11': {
+    report: 'DS10_S11.md',
+    title: '새 화면 처음 보이는 글 줄이기(DS10 S11)',
+    dir: 'ds10/S11',
+    widths: [360, 1280],
+    scenes: [
+      { name: 'home', path: '/', preset: null, ready: '[data-testid="home-v2"]' },
+      { name: 'login', path: '/login', preset: null, ready: '[data-testid="login-v2"][data-ready="login"]' },
+      { name: 'start', path: '/start', preset: null, ready: '[data-testid="questions-v2"]' },
+      { name: 'import', path: '/import', preset: null, ready: '[data-testid="import-paste-pane"]' },
+      { name: 'profile', path: '/profile', preset: 'N2c', ready: '[data-testid="profile-v2"]' },
+      { name: 'list', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY },
+      { name: 'detail', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-price"]' },
+      { name: 'watch', path: '/watch', preset: 'N2c', favorites: [DS6_ALL, DS6_SOME], ready: '[data-testid="v2w-card"]' },
+      { name: 'check-new', path: '/check/new', preset: 'N2c', cart: DS6_CART5.slice(0, 3), ready: '[data-testid="v2r-page"][data-ready="req-1"]' },
+      { name: 'me', path: '/me', preset: null, review: { fixture: 'two' }, ready: '[data-testid="v2m-page"][data-ready="me"]' },
+      { name: 'report', path: '/report/rv-req-done', preset: null, review: {}, ready: '[data-testid="v2rep-page"][data-ready="report"]' },
     ],
   },
   // DS10 S10(D539) 상세 맨 아래 "이 단지를 내 AI에게 물어보기" — 질문 한 줄·id·목적·조건 이름(돈 제외) 복사(머리 없는 브라우저는 복사가 막히면 글 상자)

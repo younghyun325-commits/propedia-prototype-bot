@@ -53,7 +53,10 @@ describe('DS10 S6 원문 주소 표', () => {
     expect(container.querySelector('a')).toBeNull();
     rerender(<OfficialLink url="https://www.gangnam.go.kr/x" testId="t" />);
     const a = screen.getByTestId('t') as HTMLAnchorElement;
-    expect(a.textContent).toContain('원문');
+    // DS10 S11(D540) 눈에는 ↗만, 이름(aria-label)·마우스 올림(title)은 "원문"
+    expect(a.textContent).toBe('↗');
+    expect(a.getAttribute('aria-label')).toBe('원문');
+    expect(a.title).toBe('원문');
     expect(a.target).toBe('_blank');
     expect(a.rel).toContain('noopener');
   });

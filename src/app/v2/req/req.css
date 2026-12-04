@@ -100,6 +100,27 @@
   color: var(--pb-sub);
   font-size: var(--pb-fs-body-sm);
 }
+/* DS10 S11(D540) 빼기 ✕ — 그림은 CSS, 이름은 aria-label(누르는 칸 44px) */
+[data-ui='v2'] .v2r-remove {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pb-sub);
+  cursor: pointer;
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2r-remove::after {
+  content: '✕';
+}
+[data-ui='v2'] .v2r-remove:hover {
+  background: var(--pb-glass-bg, rgba(0, 0, 0, 0.05));
+}
+[data-ui='v2'] .v2r-remove:focus-visible {
+  outline: 2px solid var(--pb-blue, #1a73e8);
+  outline-offset: 2px;
+}
 [data-ui='v2'] .v2r-row__warn {
   color: var(--pb-no-ink);
   font-size: var(--pb-fs-body-sm);
@@ -372,6 +393,20 @@
 [data-ui='v2'] .v2m-link {
   margin-top: var(--pb-s3);
 }
+[data-ui='v2'] .v2m-more > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+[data-ui='v2'] .v2m-more > summary::after {
+  content: '⌄';
+  margin-left: 6px;
+  color: var(--pb-sub);
+}
+[data-ui='v2'] .v2m-more[open] > summary::after {
+  content: '⌃';
+}
 [data-ui='v2'] .v2m-misc {
   display: grid;
   gap: var(--pb-s1);
@@ -455,18 +490,39 @@
   list-style: none;
 }
 [data-ui='v2'] .v2rep-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: block;
+}
+[data-ui='v2'] .v2rep-row__more > summary {
+  display: flex;
   align-items: center;
-  gap: 2px var(--pb-s2);
+  justify-content: space-between;
+  gap: var(--pb-s2);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+[data-ui='v2'] .v2rep-row__more > summary::-webkit-details-marker {
+  display: none;
 }
 [data-ui='v2'] .v2rep-row__label {
   font-weight: var(--pb-fw-medium);
 }
-[data-ui='v2'] .v2rep-row__line {
-  grid-column: 1 / -1;
+[data-ui='v2'] .v2rep-row__line,
+[data-ui='v2'] .v2rep-row__notes {
+  margin: 0 0 var(--pb-s1);
+  padding: 0;
+  list-style: none;
   color: var(--pb-sub);
   font-size: var(--pb-fs-body-sm);
+}
+/* DS10 S11(D540) 화면 아래 접힌 한 줄 안내 */
+[data-ui='v2'] .v2-foot-note > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 11px;
+  color: var(--pb-sub);
 }
 [data-ui='v2'] .v2rep-foot {
   margin-top: var(--pb-s4);

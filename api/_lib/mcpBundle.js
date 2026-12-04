@@ -1,6 +1,6 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 1ab1a46e562c8c925ccccb4f6373d8d2b3a55bb7e7a209c024f6b88dac928045
+// inputs-sha256: 3555b2f35591781f5b9e08cbc92b8f87996741232e4c43fd0eb4c4e09695fe9d
 // inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/glossaryTerms.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/complexId.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/officialDocs.ts,src/domain/officialUrl.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/factOut.ts,src/mcp/protocol.ts,src/mcp/sanitize.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/mcp/tools10.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
@@ -6941,6 +6941,9 @@ var plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n) => `확인 못 한 조건 ${n}개`,
   layersTitle: "지도에 같이 보기",
+  /** DS10 S11(D540) 지도 위 레이어 상자 단추: 눈에는 짧게(앞말은 읽기 프로그램에) */
+  layersTitleMap: "지도에",
+  layersTitleShort: "같이 보기",
   layers: { complex: "단지", reg: "규제", area: "단지 경계", subway: "지하철역", school: "학교", bus: "버스 정류장", mart: "대형마트", hospital: "병원", park: "공원", redev: "개발 계획", farRed: "멀리서도 안 맞는 단지 보기", farGray: "멀리서도 판단 못 한 단지 보기", zoning: "땅 쓰임새", district: "지구단위계획", cadastral: "지적도" },
   /** DS10 S5 레이어 패널 묶음 제목(D532) */
   layerGroups: { complex: "단지", reg: "규제", move: "교통·학교", life: "생활", plan: "개발 계획", official: "공식 지도" },
@@ -6981,9 +6984,12 @@ var plainList = {
   /** DS5-3 생활 점은 가까이 볼 때만 */
   layersZoomNote: "버스·마트·병원·공원은 확대하면 보여요",
   legendReg: "빨간 테두리는 살 때 허가가 필요한 곳이에요",
+  /** DS10 S11(D540) 지도 범례에 보이는 짧은 이름(문장은 읽기 프로그램·마우스 올림) */
+  legendRegShort: "허가 필요",
   regBadge: PERMIT_SENTENCE,
   /** DS10 S9(D537) 상단 `내 목적 ✎`(v5.2 이름 4가지 — domain/purpose PURPOSE_LABEL) · 살펴볼 유형 칩 · 경매 안내 카드(링크만) */
-  purposeButton: "내 목적 ✎",
+  // DS10 S11(D540) 짧게
+  purposeButton: "목적 ✎",
   purposeGroup: "내 목적 고르기",
   typesTitle: "살펴볼 유형",
   types: { outside_permit: "허가 없는 곳", in_redev: "정비구역 안", officetel: "오피스텔", new_built: "신축", large: "대단지", station: "역 가까움" },
@@ -7045,7 +7051,8 @@ var plainList = {
   lessOpen: "펼치기",
   lessClose: "접기",
   /** DS10 S2 예산 묶음(예산이 있을 때만 — 없으면 한 목록) */
-  fitTitle: (n) => `예산에 맞는 단지 ${n.toLocaleString("ko-KR")}곳`,
+  // DS10 S11(D540) 처음 보이는 글 줄이기 — 짧은 묶음 이름
+  fitTitle: (n) => `예산 안 ${n.toLocaleString("ko-KR")}곳`,
   overTitle: (n) => `예산을 넘는 단지 ${n.toLocaleString("ko-KR")}곳`,
   unknownTitle: (n) => `가격을 모르는 단지 ${n.toLocaleString("ko-KR")}곳`,
   allTitle: (n) => `단지 ${n.toLocaleString("ko-KR")}곳`,
@@ -8554,7 +8561,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "035a51a4c208" : "dev";
+var MCP_BUNDLE_VERSION = true ? "5fedc316b765" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -8596,20 +8603,25 @@ var asText = (raw) => {
 };
 var toolTimeout = () => ({ content: [{ type: "text", text: TOOL_TIMEOUT_TEXT }], structuredContent: { error: TOOL_TIMEOUT_TEXT }, isError: true });
 var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
+var isErrorResult = (r) => !!r && typeof r === "object" && r.isError === true;
 function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }, websiteUrl = null, serverDiag = null) {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...websiteUrl ? { websiteUrl } : {} });
   const timed = async (tool, run2) => {
     const t0 = Date.now();
+    let ok = false;
     try {
-      return await withToolTimeout(async () => asText(await run2()), toolTimeout);
+      const r = await withToolTimeout(async () => asText(await run2()), toolTimeout);
+      ok = !isErrorResult(r);
+      return r;
     } finally {
-      log({ tool, ms: Date.now() - t0 });
+      log({ tool, ok, ms: Date.now() - t0 });
     }
   };
   const withData = async (tool, run2) => {
     const t0 = Date.now();
+    let ok = false;
     try {
-      return await withToolTimeout(async () => {
+      const r = await withToolTimeout(async () => {
         let d;
         try {
           d = await data();
@@ -8618,8 +8630,10 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
         }
         return asText(await run2(d));
       }, toolTimeout);
+      ok = !isErrorResult(r);
+      return r;
     } finally {
-      log({ tool, ms: Date.now() - t0 });
+      log({ tool, ok, ms: Date.now() - t0 });
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -8728,7 +8742,7 @@ async function handleMcpRequest(req, deps) {
   parsed = init.body;
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : "request_host", bundleVersion: MCP_BUNDLE_VERSION };
-  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
+  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ok=${e.ok ? 1 : 0} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   const server = createMcpServer(
     () => deps.loadData(dataOrigin),

@@ -4,35 +4,35 @@
 
 | 장면 | 폭 | 결과 | 잰 값 |
 |---|---|---|---|
-| req-empty | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| req-empty | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| req-1 | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| req-1 | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| req-3 | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| req-3 | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| req-2-contact | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| req-2-contact | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| req-3-agree | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| req-3-agree | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-ready | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-ready | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-busy | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-busy | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-done | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-done | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-fail | 360 | 통과 | 주소 /pay/fail · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| pay-fail | 1280 | 통과 | 주소 /pay/fail · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| me-empty | 360 | 통과 | 주소 /me · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| me-empty | 1280 | 통과 | 주소 /me · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| me-2 | 360 | 통과 | 주소 /me · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| me-2 | 1280 | 통과 | 주소 /me · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| request-submitted | 360 | 통과 | 주소 /me/requests/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| request-submitted | 1280 | 통과 | 주소 /me/requests/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| request-done | 360 | 통과 | 주소 /me/requests/rv-req-done · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| request-done | 1280 | 통과 | 주소 /me/requests/rv-req-done · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| report | 360 | 통과 | 주소 /report/rv-req-done · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| report | 1280 | 통과 | 주소 /report/rv-req-done · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| request-others | 360 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 360/360px · 그림 1/1 · 글 검사 화면 1개 |
-| request-others | 1280 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 화면 1개 |
-| complex-redirect | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 글 검사 안 함 |
-| complex-redirect | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 글 검사 안 함 |
+| req-empty | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 15자 · 글 검사 화면 1개 |
+| req-empty | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 14자 · 글 검사 화면 1개 |
+| req-1 | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 15자 · 글 검사 화면 1개 |
+| req-1 | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 14자 · 글 검사 화면 1개 |
+| req-3 | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 36자 · 글 검사 화면 1개 |
+| req-3 | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 35자 · 글 검사 화면 1개 |
+| req-2-contact | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 105자 · 글 검사 화면 1개 |
+| req-2-contact | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 104자 · 글 검사 화면 1개 |
+| req-3-agree | 360 | 통과 | 주소 /check/new · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 134자 · 글 검사 화면 1개 |
+| req-3-agree | 1280 | 통과 | 주소 /check/new · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 133자 · 글 검사 화면 1개 |
+| pay-ready | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 43자 · 글 검사 화면 1개 |
+| pay-ready | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 42자 · 글 검사 화면 1개 |
+| pay-busy | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 57자 · 글 검사 화면 1개 |
+| pay-busy | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 56자 · 글 검사 화면 1개 |
+| pay-done | 360 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 42자 · 글 검사 화면 1개 |
+| pay-done | 1280 | 통과 | 주소 /pay/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 41자 · 글 검사 화면 1개 |
+| pay-fail | 360 | 통과 | 주소 /pay/fail · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 46자 · 글 검사 화면 1개 |
+| pay-fail | 1280 | 통과 | 주소 /pay/fail · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 45자 · 글 검사 화면 1개 |
+| me-empty | 360 | 통과 | 주소 /me · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 26자 · 글 검사 화면 1개 |
+| me-empty | 1280 | 통과 | 주소 /me · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 26자 · 글 검사 화면 1개 |
+| me-2 | 360 | 통과 | 주소 /me · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 42자 · 글 검사 화면 1개 |
+| me-2 | 1280 | 통과 | 주소 /me · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 42자 · 글 검사 화면 1개 |
+| request-submitted | 360 | 통과 | 주소 /me/requests/rv-req-submitted · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 81자 · 글 검사 화면 1개 |
+| request-submitted | 1280 | 통과 | 주소 /me/requests/rv-req-submitted · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 81자 · 글 검사 화면 1개 |
+| request-done | 360 | 통과 | 주소 /me/requests/rv-req-done · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 108자 · 글 검사 화면 1개 |
+| request-done | 1280 | 통과 | 주소 /me/requests/rv-req-done · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 108자 · 글 검사 화면 1개 |
+| report | 360 | 통과 | 주소 /report/rv-req-done · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 81자 · 글 검사 화면 1개 |
+| report | 1280 | 통과 | 주소 /report/rv-req-done · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 82자 · 글 검사 화면 1개 |
+| request-others | 360 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 19자 · 글 검사 화면 1개 |
+| request-others | 1280 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 19자 · 글 검사 화면 1개 |
+| complex-redirect | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 97자 · 글 검사 안 함 |
+| complex-redirect | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 106자 · 글 검사 안 함 |

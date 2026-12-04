@@ -23,12 +23,14 @@ import GlassCard from '../../ui/GlassCard';
 import MoreRow from '../../ui/MoreRow';
 import Segmented from '../../ui/Segmented';
 import StatusBadge from '../../ui/StatusBadge';
-import { LinkButton, TwoLineTitle } from './parts';
+import { HelpTip, LinkButton, TwoLineTitle } from './parts';
 import { STEPS, STEP_FIELD, editStepHref } from './steps';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
 import { valuePlainText } from './v2Values';
 
 const I = plainImport;
+/** DS10 S11(D541) 연결 확인이 부르는 주소(같은 사이트 — 서버가 답하는지만) */
+export const HEALTH_URL = '/api/health';
 type Tab = 'paste' | 'connect';
 export const tabOfHash = (hash: string): Tab => (hash === '#connect' ? 'connect' : 'paste');
 /** '추측' = 사용자가 말하지 않았는데 추론 규칙(INF-01~05)이 채운 값(출처 derived — 옛 화면 배지 '추론'과 같은 값) */
@@ -172,9 +174,6 @@ function PastePane({ onRead }: { onRead: () => void }) {
       </label>
       <textarea id="v2-import-paste" rows={6} value={text} onChange={(e) => setText(e.target.value)} data-testid="import-paste" />
       <div className="v2-imp__hintrow">
-        <span className="v2-note" data-copy="card-line">
-          {I.pasteHint}
-        </span>
         <span className="v2-chips">
           <Button variant="glass" size="sm" onClick={() => void copyAsk()} data-testid="import-copy-ask">
             {copied ? I.copied : I.copyAsk}
@@ -197,10 +196,8 @@ function PastePane({ onRead }: { onRead: () => void }) {
           {note}
         </p>
       )}
-      <MoreRow status="unknown" title={I.askMore.title} bullets={[...I.askMore.bullets]} />
-      <p className="v2-note" data-copy="card-line">
-        {I.localNote}
-      </p>
+      {/* DS10 S11(D540) 안내 세 줄(질문 복사·붙여 넣기·저장 안 함)은 "?" 하나로 */}
+      <HelpTip title={I.askMore.title} bullets={I.askMore.bullets} testId="import-help" />
     </GlassCard>
   );
 }
@@ -218,37 +215,49 @@ function ConnectPane({ received, onReceived }: { received: boolean; onReceived: 
       setFailed(true);
     }
   };
+  // DS10 S11(D541) 연결 확인 — 같은 사이트 /api/health가 답하는지만(조건·주소를 보내지 않음, 결과 글 한 줄)
+  const [check, setCheck] = useState<'idle' | 'checking' | 'ok' | 'fail'>('idle');
+  const runCheck = async () => {
+    setCheck('checking');
+    try {
+      const r = await fetch(HEALTH_URL, { cache: 'no-store' });
+      const j = r.ok ? ((await r.json()) as { ok?: unknown }) : null;
+      setCheck(j?.ok === true ? 'ok' : 'fail');
+    } catch {
+      setCheck('fail');
+    }
+  };
   return (
     <GlassCard as="section" pad="lg" aria-label={I.tabConnect} data-testid="import-connect-pane">
-      <ol className="v2-imp__steps">
-        {I.steps.map((s, i) => (
-          <li key={s} className="v2-imp__step">
-            <span className="v2-imp__step-row">
-              <span className="v2-home__num" aria-hidden="true" data-copy-ignore="">
-                {i + 1}
-              </span>
-              <span data-copy="card-line">{s}</span>
-            </span>
-            {i === 0 && (
-              // 주소는 자료(글 검사 밖) — 1단계 바로 아래(시안 02g)
-              <span className="v2-imp__urlbox" data-copy-ignore="">
-                <span className="v2-imp__url" data-role="name" data-testid="import-mcp-url">
-                  <span className="pb-sr">{I.urlLabel}: </span>
-                  {url}
-                </span>
-                <Button variant="glass" size="sm" onClick={() => void copy()} data-testid="import-mcp-copy">
-                  {copied ? I.copied : I.copy}
-                </Button>
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
+      {/* 주소는 자료(글 검사 밖) — 맨 위에 주소·복사·연결 확인, 단계·예시·막히는 곳은 더보기 안 */}
+      <span className="v2-imp__urlbox" data-copy-ignore="">
+        <span className="v2-imp__url" data-role="name" data-testid="import-mcp-url">
+          <span className="pb-sr">{I.urlLabel}: </span>
+          {url}
+        </span>
+        <Button variant="glass" size="sm" onClick={() => void copy()} data-testid="import-mcp-copy">
+          {copied ? I.copied : I.copy}
+        </Button>
+      </span>
       {failed && (
         <p className="v2-error" role="alert" data-testid="import-mcp-copy-fail">
           {I.copyFailed}
         </p>
       )}
+      <div className="v2-imp__actions">
+        <Button variant="glass" full onClick={() => void runCheck()} disabled={check === 'checking'} data-testid="import-mcp-check">
+          {I.check}
+        </Button>
+      </div>
+      {check !== 'idle' && (
+        <p className={check === 'fail' ? 'v2-error' : 'v2-note'} role="status" data-testid="import-mcp-check-result" data-state={check}>
+          {check === 'checking' ? I.checking : check === 'ok' ? I.checkOk : I.checkFail}
+        </p>
+      )}
+      <MoreRow status="ok" title={I.apps.claude.title} bullets={[...I.apps.claude.bullets]} />
+      <MoreRow status="ok" title={I.apps.chatgpt.title} bullets={[...I.apps.chatgpt.bullets]} />
+      <MoreRow status="ok" title={I.examples.title} bullets={[...I.examples.bullets]} />
+      <MoreRow status="unknown" title={I.stuck.title} bullets={[...I.stuck.bullets]} />
       <MoreRow status="unknown" title={I.connectMore.title} bullets={[...I.connectMore.bullets]} />
       {received && (
         <div className="v2-imp__actions">

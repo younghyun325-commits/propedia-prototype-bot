@@ -84,7 +84,9 @@ export function MeV2View({ session, via, rows, tester, operator, onLogout, invit
                     {M.count(r.count)}
                   </span>
                   <span className="v2m-card__date" data-copy="card-line">
-                    <span data-role="name">{dayText(r.created_at)}</span> {M.requested}
+                    <span data-role="name">{dayText(r.created_at)}</span>
+                    {/* DS10 S11(D540) "확인 요청"은 목록 제목과 같은 말이라 읽기 프로그램에만 */}
+                    <span className="pb-sr"> {M.requested}</span>
                   </span>
                 </span>
                 <StatusBadge kind={statusKind(r.status)} withMark>
@@ -95,18 +97,27 @@ export function MeV2View({ session, via, rows, tester, operator, onLogout, invit
           ))}
         </ul>
       )}
-      <h2 className="v2r-h2" data-copy="card-line">
-        {M.account}
-      </h2>
-      <GlassCard pad="sm" radius="small" className="v2m-account" data-testid="v2m-account">
-        <span className="v2m-account__via" data-copy="card-line">
-          {M.via[via]}
-          {tester ? ` · ${M.tester}` : ''}
-        </span>
-        <Button variant="glass" size="sm" onClick={onLogout} data-testid="v2m-logout">
-          {M.logout}
-        </Button>
-      </GlassCard>
+      {/* DS10 S11(D540) 계정·의견·약관은 접힌 "계정" 안(처음 보이는 글은 내 확인 요청 결과만) */}
+      <details className="v2m-more" data-testid="v2m-more">
+        <summary className="v2r-h2" data-copy="card-line">
+          {M.account}
+        </summary>
+        <GlassCard pad="sm" radius="small" className="v2m-account" data-testid="v2m-account">
+          <span className="v2m-account__via" data-copy="card-line">
+            {M.via[via]}
+            {tester ? ` · ${M.tester}` : ''}
+          </span>
+          <Button variant="glass" size="sm" onClick={onLogout} data-testid="v2m-logout">
+            {M.logout}
+          </Button>
+        </GlassCard>
+        <ul className="v2m-misc">
+          <li data-copy="card-line">
+            {M.feedback} · {M.feedbackNote}
+          </li>
+          <li data-copy="card-line">{M.terms}</li>
+        </ul>
+      </details>
       {tester === false && (
         <>
           <p className="v2r-note" data-copy="card-line" data-testid="v2m-not-tester">
@@ -120,12 +131,6 @@ export function MeV2View({ session, via, rows, tester, operator, onLogout, invit
           {M.ops}
         </Link>
       )}
-      <ul className="v2m-misc">
-        <li data-copy="card-line">
-          {M.feedback} · {M.feedbackNote}
-        </li>
-        <li data-copy="card-line">{M.terms}</li>
-      </ul>
     </div>
   );
 }

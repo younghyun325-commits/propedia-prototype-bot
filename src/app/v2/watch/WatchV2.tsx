@@ -83,10 +83,12 @@ export function WatchV2View({ favorites, rows, items, excluded, judged }: WatchV
                       match={r.item ? matchOf(r.item) : null}
                       matchDetail={r.item ? condLines(r.item).join('\n') : undefined}
                       tags={[tagOf(r, judged)].filter((t): t is string => !!t)}
+                      // DS10 S11(D540) 찜 카드도 목록 카드처럼 이름 · n/m · 최근 실거래가만(추정 시세·면적은 상세에서)
+                      compact
                     />
                   </Link>
                   <button type="button" className="v2w-heart" aria-pressed="true" aria-label={D.heartOn} onClick={() => remove(r.fav)} data-testid="v2w-heart">
-                    <span aria-hidden="true">♥</span>
+                    {/* DS10 S11(D540) 하트는 그림(CSS ::after) — 이름은 aria-label */}
                   </button>
                 </>
               ) : (

@@ -6,6 +6,8 @@ import './Segmented.css';
 export interface SegmentedOption<V extends string> {
   value: V;
   label: string;
+  /** DS10 S11(D540) 읽기 프로그램에만 붙는 말(예: 개수) — 눈에는 label만 */
+  srSuffix?: string;
 }
 export interface SegmentedProps<V extends string> {
   options: readonly SegmentedOption<V>[];
@@ -47,6 +49,7 @@ export default function Segmented<V extends string>({ options, value, onChange, 
           onClick={() => onChange(o.value)}
         >
           {o.label}
+          {o.srSuffix && <span className="pb-sr"> {o.srSuffix}</span>}
         </button>
       ))}
     </div>

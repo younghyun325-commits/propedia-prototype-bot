@@ -129,10 +129,14 @@ describe('DS3-4 붙여 넣기', () => {
 });
 
 describe('DS3-4 바로 연결(MCP)', () => {
-  it('3단계 · 주소 = lib/mcpUrl(하드코딩 없음) · 복사 2초 · 연결 상태 줄 없음(D409)', async () => {
+  // DS10 S11(D541) MCP 탭: 주소 복사 · Claude·ChatGPT별 단계(접힌 줄) · 연결 확인(누를 때만 같은 출처 /api/health) · 질문 예시 · 자주 막히는 곳
+  it('주소 = lib/mcpUrl(하드코딩 없음) · 복사 2초 · 앱별 단계·예시·막히는 곳 · 열 때 네트워크 0', async () => {
     vi.useFakeTimers();
     openAt('/import#connect');
-    expect(screen.getByTestId('import-connect-pane').querySelectorAll('ol li').length).toBe(3);
+    const pane = screen.getByTestId('import-connect-pane');
+    for (const t of [I.apps.claude.title, I.apps.chatgpt.title, I.examples.title, I.stuck.title]) expect(pane.textContent).toContain(t);
+    expect(screen.getByTestId('import-mcp-check').textContent).toBe(I.check);
+    expect(screen.queryByTestId('import-mcp-check-result')).toBeNull();
     expect(screen.getByTestId('import-mcp-url').textContent).toContain(mcpUrl());
     expect(mcpUrl()).toMatch(/\/api\/mcp$/);
     await act(async () => {
@@ -144,8 +148,24 @@ describe('DS3-4 바로 연결(MCP)', () => {
       vi.advanceTimersByTime(2100);
     });
     expect(screen.getByTestId('import-mcp-copy').textContent).toBe(I.copy);
-    expect(screen.getByTestId('import-connect-pane').textContent).not.toMatch(/연결됨|ChatGPT|Claude/);
+    expect(screen.getByTestId('import-connect-pane').textContent).not.toMatch(/연결됨/);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+  it('연결 확인: 누를 때만 /api/health 한 번 · 정상이면 "답하고 있어요" · 아니면 다시 눌러 달라는 줄(서버 정상 여부만)', async () => {
+    fetchSpy.mockImplementationOnce(() => Promise.resolve(new Response('{"ok":true}', { status: 200 })));
+    openAt('/import#connect');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('import-mcp-check'));
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0]![0])).toBe('/api/health');
+    expect(screen.getByTestId('import-mcp-check-result').textContent).toBe(I.checkOk);
+    fetchSpy.mockImplementationOnce(() => Promise.resolve(new Response('', { status: 503 })));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('import-mcp-check'));
+    });
+    expect(screen.getByTestId('import-mcp-check-result').textContent).toBe(I.checkFail);
+    expect(screen.getByTestId('import-mcp-check-result').getAttribute('data-state')).toBe('fail');
   });
   it('AI가 보낸 값이 있으면 "받은 조건 보기" → 같은 결과 화면, 없으면 단추 없음', () => {
     openAt('/import#connect');

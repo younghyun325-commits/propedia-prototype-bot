@@ -104,7 +104,8 @@ describe('DS9 R1 지도 코드', () => {
     expect(lg).toMatch(/type="checkbox" role="switch"/);
     // DS10 S5: 버튼은 색 기준 전환(radio) — 스위치는 체크 상자 그대로. DS10 S7(D535): 2D·3D도 radio, 그 밖 버튼은 "북쪽 위로" 하나
     expect(lg.match(/<button[^>]*>/g)?.every((b) => b.includes('role="radio"') || b.includes('data-testid="v2l-north"'))).toBe(true);
-    expect(src).toMatch(/<FitLegend far=\{far\}/);
+    // DS10 S11(D540) 빨간 테두리 범례도 이 상자 안(reg)
+    expect(src).toMatch(/<FitLegend reg=\{!!layers\.reg\} far=\{far\}/);
   });
   it('규제 레이어를 켜면 허가 대상 단지 가격 글씨에 빨간 테두리(그림 이름 마지막 칸), 끄면 없음', () => {
     const p = { band: '12억대', color: 'green' as const, old: 0 as const, reg: 1 as const };

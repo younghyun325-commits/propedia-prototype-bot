@@ -44,7 +44,9 @@ describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
     openAt('/start');
     expect(screen.getByTestId('v2-shell').getAttribute('data-chrome')).toBe('flow');
     expect(screen.getByTestId('v2-shell').querySelector('[data-pb="mobile-tab-bar"]')).toBeNull();
-    expect(screen.getByTestId('v2q-progress').textContent).toBe(`1/${TOTAL}`);
+    // DS10 S11(D540) 눈에는 진행 막대만, 숫자는 읽기 프로그램에
+    expect(screen.getByTestId('v2q-progress').textContent).toBe(`질문 1 / ${TOTAL}`);
+    expect(screen.getByTestId('v2q-progress').className).toContain('pb-sr');
     expect(screen.getByTestId('questions-v2').querySelectorAll('.v2-q__seg').length).toBe(7);
     expect(screen.getByTestId('questions-v2').querySelector('img[data-emoji="house"]')).not.toBeNull();
     expect(STEPS).toEqual(['use', 'cash', 'loan', 'homes', 'commute', 'household', 'moveIn']);
@@ -102,15 +104,17 @@ describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
   it('건너뛰기는 비워 두고 다음 · 뒤로 가기는 앞 질문 · 새로고침하면 이어서', () => {
     openAt('/start');
     fireEvent.click(screen.getByTestId('v2q-skip'));
-    expect(screen.getByTestId('v2q-progress').textContent).toBe('2/7');
+    expect(screen.getByTestId('v2q-progress').textContent).toBe('질문 2 / 7');
     expect(currentIntakeView().use).toBeUndefined();
     fireEvent.click(screen.getByTestId('v2q-prev'));
-    expect(screen.getByTestId('v2q-progress').textContent).toBe('1/7');
+    expect(screen.getByTestId('v2q-progress').textContent).toBe('질문 1 / 7');
+    // DS10 S11(D540) 첫 질문에서는 앞 질문 단추 없음(셸 ‹ 가 뒤로)
+    expect(screen.queryByTestId('v2q-prev')).toBeNull();
     fireEvent.click(screen.getByTestId('v2q-skip'));
     fireEvent.click(screen.getByTestId('v2q-skip'));
     cleanup();
     openAt('/start');
-    expect(screen.getByTestId('v2q-progress').textContent).toBe('3/7');
+    expect(screen.getByTestId('v2q-progress').textContent).toBe('질문 3 / 7');
   });
   it('자주 가는 곳: 찾기 칸으로 거르고, 없으면 안내 · 건너뛰기 글 "없어요 · 건너뛰기" · 도움말 더보기에 "자료를 준비 중"', () => {
     openAt('/start?step=5');
@@ -124,7 +128,7 @@ describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
   });
   it('가져오기에서 고치러 오면 그 질문부터, 다음 → 가져오기 결과', () => {
     const r = openAt('/start?step=7&from=import');
-    expect(screen.getByTestId('v2q-progress').textContent).toBe('7/7');
+    expect(screen.getByTestId('v2q-progress').textContent).toBe('질문 7 / 7');
     expect(screen.getByTestId('v2q-next').textContent).toBe(plain.common.next);
     next();
     expect(`${r.state.location.pathname}${r.state.location.search}${r.state.location.hash}`).toBe('/import?view=understood#paste');
@@ -136,7 +140,8 @@ describe('DS3-3 질문 일곱 개(옛 질문과 같은 칸·값)', () => {
 });
 
 describe('DS3-3 내 조건 패널(데스크톱)·지금 맞는 단지 N곳', () => {
-  it('패널 상태: 답한 칸 ✓ · 지금 질문 · 아직(값은 쉬운 글)', () => {
+  // DS10 S11(D540) 패널은 답한 칸(결과)만 — 지금 질문·아직인 칸은 그리지 않음
+  it('패널: 답한 칸만 ✓ + 값(쉬운 글) · 지금 질문·아직 칸 없음', () => {
     render(
       <MemoryRouter>
         <ConditionPanel fields={{ use: { value: 'live', source: 'user', confirmed: true, at: '2026-12-02T00:00:00.000Z' } }} step={2} n={86} />
@@ -144,8 +149,8 @@ describe('DS3-3 내 조건 패널(데스크톱)·지금 맞는 단지 N곳', () 
     );
     expect(screen.getByTestId('cond-row-use').getAttribute('data-state')).toBe('done');
     expect(screen.getByTestId('cond-row-use').textContent).toContain(S.use.live);
-    expect(screen.getByTestId('cond-row-cash').getAttribute('data-state')).toBe('now');
-    expect(screen.getByTestId('cond-row-moveIn').getAttribute('data-state')).toBe('todo');
+    expect(screen.queryByTestId('cond-row-cash')).toBeNull();
+    expect(screen.queryByTestId('cond-row-moveIn')).toBeNull();
     expect(screen.getByTestId('live-count').textContent).toBe(`${S.count} 86${S.countUnit}`);
     expect(screen.getByTestId('cond-preview').getAttribute('href')).toBe('/list');
   });

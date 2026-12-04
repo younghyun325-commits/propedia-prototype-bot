@@ -783,7 +783,7 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
   return (
     <div ref={box} className="v2l-map" role="region" aria-label={label} data-testid="list-map" data-map-ready={ready ? '1' : '0'} data-pins={fit.features.length} data-good={fit.features.filter((f) => f.properties.color === 'green' || f.properties.color === 'blue').length} data-boxes={boxes.length} data-areas={areaGeo ? '1' : '0'} data-view={view3d ? '3d' : '2d'} data-future={future ? '1' : '0'}>
       {popEl && popover && selected ? createPortal(popover, popEl) : null}
-      <FitLegend far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} future={onPrefs ? { on: future, onFuture: (on) => onPrefs({ future: on }) } : undefined} />
+      <FitLegend reg={!!layers.reg} far={far} blueOn={blueOn} onFar={onFar} prefs={prefs} onPrefs={onPrefs} loanAvailable={loanAvailable} ageReady={!!th} view={webgl2 ? { is3d: view3d, onView, onNorth } : undefined} future={onPrefs ? { on: future, onFuture: (on) => onPrefs({ future: on }) } : undefined} />
       {future && (
         <p className="v2l-futurenote" data-copy="meta" data-testid="v2l-future-note">
           {L.map3d.futureNote}

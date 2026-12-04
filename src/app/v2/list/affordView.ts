@@ -19,7 +19,8 @@ export type Afford =
 export const AFFORD_COPY = {
   title: '살 수 있나',
   ok: '가진 돈으로 살 수 있는 가격대예요',
-  short: (man: number) => `가진 돈보다 약 ${wonShort(man) || wonFull(man)} 더 필요해요`,
+  // DS10 S11(D540) 결과만 짧게(무엇과 견줬는지는 "?" 안)
+  short: (man: number) => `약 ${wonShort(man) || wonFull(man)} 모자라요`,
   noCash: '가진 돈을 입력하면 비교해 드려요',
   noCashLink: '가진 돈 입력하기',
   noPrice: '거래 기록이 없어 견줄 수 없어요',

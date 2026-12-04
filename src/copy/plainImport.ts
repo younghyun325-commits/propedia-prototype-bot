@@ -6,16 +6,15 @@ export const plainImport = {
   tabConnect: '바로 연결',
   tabsLabel: '가져오는 방법',
   pasteLabel: 'AI와 나눈 대화',
-  pasteHint: '이름·연락처는 지우고 읽어요',
   pasteButton: '붙여 넣기',
   read: '조건 뽑아내기',
   copyAsk: '질문 복사',
   copied: '복사됨 ✓',
+  // DS10 S11(D540) 붙여 넣기 안내·저장 안 함 안내·도움 줄을 "?" 하나로(펼치면 같은 내용)
   askMore: {
     title: 'AI에게 먼저 물어볼 질문이 있어요',
-    bullets: ['질문 복사를 눌러 AI에 붙여 넣어요', 'AI 답을 그대로 위 칸에 붙여요', '이 화면은 AI를 부르지 않아요'],
+    bullets: ['질문 복사를 눌러 AI에 붙여 넣어요', 'AI 답을 그대로 위 칸에 붙여요', '이름·연락처는 지우고 이 기기에서만 읽어요'],
   },
-  localNote: '붙여 넣은 글은 저장하지 않고 이 기기에서만 읽어요',
   understoodTitle: '이렇게 이해했어요',
   found: '찾음',
   notFound: '못 찾음',
@@ -36,7 +35,6 @@ export const plainImport = {
     bad_link: '링크를 읽지 못했어요. 링크를 통째로 다시 붙여 주세요.',
     bad_profile: '조건 모양이 달라 읽지 못했어요. AI 답을 통째로 붙여 주세요.',
   },
-  steps: ['연결 주소 복사', 'AI 앱 설정 › 커넥터에 붙여 넣기', '"강남 아파트 찾아줘"라고 말하기'],
   urlLabel: '연결 주소',
   copy: '복사',
   copyFailed: '복사하지 못했어요. 주소를 길게 눌러 복사해 주세요.',
@@ -45,4 +43,15 @@ export const plainImport = {
     title: '어떤 정보가 오가나요?',
     bullets: ['조건만 주고받아요', '이름·연락처는 보내지 않아요', '연결은 언제든 끊을 수 있어요'],
   },
+  // DS10 S11(D541) MCP 탭: 연결 확인(서버가 답하는지만) · 앱별 단계 · 질문 예시 · 자주 막히는 곳
+  check: '연결 확인',
+  checking: '확인하는 중이에요',
+  checkOk: '연결 서버가 답하고 있어요',
+  checkFail: '지금은 연결 서버가 답하지 않아요. 잠시 뒤 다시 눌러 주세요.',
+  apps: {
+    claude: { title: 'Claude에서 연결하기', bullets: ['설정 › 커넥터 › 커넥터 추가를 눌러요', '연결 주소를 붙여 넣고 저장해요', '새 대화에서 강남 단지를 물어봐요'] },
+    chatgpt: { title: 'ChatGPT에서 연결하기', bullets: ['설정 › 앱과 커넥터에서 개발자 모드를 켜요', '커넥터 만들기에 연결 주소를 넣어요', '새 대화에서 그 커넥터를 골라 물어봐요'] },
+  },
+  examples: { title: '이렇게 물어볼 수 있어요', bullets: ['대치동에서 역 가까운 단지 찾아줘', '담은 단지 세 곳을 비교해 줘', '이 단지에서 먼저 볼 규칙 알려 줘'] },
+  stuck: { title: '자주 막히는 곳', bullets: ['주소 끝이 /api/mcp인지 봐요', '요금제에 따라 커넥터가 없을 수 있어요', '연결한 뒤에는 새 대화에서 물어봐요'] },
 } as const;

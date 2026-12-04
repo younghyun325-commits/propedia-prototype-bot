@@ -12,7 +12,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { COMPLEX_SAMPLE_ROUTES, FULL_REVIEW_TAG_PREFIX, parseQuickArgs, pickLatestReviewTag, routesForChanged } from './quickRoutes';
 import { cartItemsFor, intakePersistedJson, parseCartArg, parsePresetArg } from './intakePreset';
-import { DS3_SECTIONS, DS3_WIDTHS, fakeFacts, type Ds3Mode, type Ds3Scene } from './ds3Scenes';
+import { DS3_SECTIONS, DS3_WIDTHS, FIRST_TEXT_JS, fakeFacts, type Ds3Mode, type Ds3Scene } from './ds3Scenes';
+import { firstTextTable } from './firstText';
 import { UI_V2_FLAGS } from '../../src/config/uiV2Flags';
 import type { CheckCartItem } from '../../src/domain/checkCart';
 import fs from 'node:fs';
@@ -8456,7 +8457,7 @@ async function main(): Promise<void> {
     // 준비 표시·기대 주소·가로 넘침·기대 요소·글 검사(브라우저 렌더 HTML → copy:plain·copy:budget 함수) → docs/review/DS3_*.md · docs/screens/ds3/(전체 높이)
     for (const [dsMode, sec] of Object.entries(DS3_SECTIONS) as [Ds3Mode, (typeof DS3_SECTIONS)[Ds3Mode]][]) {
       if (!runs(dsMode)) continue;
-      type Row = { scene: string; width: number; problems: string[]; info: string };
+      type Row = { scene: string; width: number; problems: string[]; info: string; firstChars?: number };
       const rows: Row[] = [];
       const { BROWSER_ANNOTATE_JS, checkCopy } = await import('../../src/copy/check');
       const { JSDOM } = await import('jsdom');
@@ -8546,7 +8547,11 @@ async function main(): Promise<void> {
               fs.mkdirSync(path.dirname(shot), { recursive: true });
               fs.writeFileSync(shot, Buffer.from(data, 'base64'));
             }
-            rows.push({ scene: sc.name, width: w, problems, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · ${copyInfo}` });
+            // DS10 S11(D540) 처음 보이는 글자 수(창 맨 위로 올린 뒤 — 장면 동작이 내린 자리와 상관없이 첫 화면)
+            const firstChars = await evalJs<number>(`(() => { window.scrollTo(0, 0); document.querySelectorAll('.v2d-scroll, .pb-sheet__body, .v2l-panel__scroll').forEach((e) => (e.scrollTop = 0)); return ${FIRST_TEXT_JS}; })()`);
+            // 고칠 자리 찾기용(저장소 밖 경로만 — FIRST_TEXT_DUMP=<임시 파일>)
+            if (process.env.FIRST_TEXT_DUMP) fs.appendFileSync(process.env.FIRST_TEXT_DUMP, `## ${sc.name} ${w} (${firstChars})\n${(await evalJs<string[]>('window.__ftDump || []')).join(' | ')}\n`);
+            rows.push({ scene: sc.name, width: w, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}` });
           });
       parcelFake.mode = 'off';
       factsFake.mode = undefined;
@@ -8562,6 +8567,7 @@ async function main(): Promise<void> {
         '|---|---|---|---|',
         ...rows.map((x) => `| ${x.scene} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
         '',
+        ...(dsMode === 'ds10-s11' ? firstTextTable(rows) : []),
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', sec.report), md, mode);
       for (const r of rows) console.log(`[DS3] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);

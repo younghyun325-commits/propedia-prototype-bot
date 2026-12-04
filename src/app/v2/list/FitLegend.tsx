@@ -27,9 +27,11 @@ interface Props {
   view?: { is3d: boolean; onView: (is3d: boolean) => void; onNorth: () => void };
   /** DS10 S8(D536) 보기 시점 [지금 | 미래 모습] */
   future?: { on: boolean; onFuture: (on: boolean) => void };
+  /** DS10 S11(D540) 규제 레이어를 켰을 때 "빨간 테두리" 범례 줄(지도 위에 따로 보이던 것을 이 안으로) */
+  reg?: boolean;
 }
 
-export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false, view, future }: Props) {
+export default function FitLegend({ reg = false, far, blueOn, onFar, prefs, onPrefs, loanAvailable = false, ageReady = false, view, future }: Props) {
   const [open, setOpen] = useState(false);
   const mode = prefs?.color ?? 'fit';
   const sw = (id: string, checked: boolean, label: string, on: () => void) => (
@@ -66,21 +68,22 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
           ))}
         </div>
       )}
-      {prefs && onPrefs && (
-        <div className="v2l-colormode" role="radiogroup" aria-label={L.colorModeTitle} data-testid="v2l-colormode">
-          {(['fit', 'age'] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} data-on={mode === m ? '1' : undefined} onClick={() => onPrefs({ color: m })} data-testid={`v2l-colormode-${m}`}>
-              {L.colorModes[m]}
-            </button>
-          ))}
-        </div>
-      )}
       <details data-testid="v2l-fitlg" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary className="v2l-fitlg__sum" aria-label={L.legendLabel}>
           {L.legendTitle}
         </summary>
         {/* 접힌 동안 안쪽 글은 보이지 않으므로 글 검사에서도 뺀다(브라우저는 접힌 details 안 요소를 display:none으로 알려 주지 않음) */}
         <div data-copy-hidden={open ? undefined : ''}>
+          {/* DS10 S11(D540) 색 기준 전환 [조건 비교 | 건물 나이]도 접힌 "색 기준" 안 맨 위(D532에서 처음 보이던 것을 옮김) */}
+          {prefs && onPrefs && (
+            <div className="v2l-colormode" role="radiogroup" aria-label={L.colorModeTitle} data-testid="v2l-colormode">
+              {(['fit', 'age'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} data-on={mode === m ? '1' : undefined} onClick={() => onPrefs({ color: m })} data-testid={`v2l-colormode-${m}`}>
+                  {L.colorModes[m]}
+                </button>
+              ))}
+            </div>
+          )}
           {mode === 'fit' ? (
             <ul className="v2l-fitlg__rows">
               {ORDER.filter((c) => c !== 'blue' || blueOn).map((c) => (
@@ -99,6 +102,12 @@ export default function FitLegend({ far, blueOn, onFar, prefs, onPrefs, loanAvai
                 </li>
               ))}
             </ul>
+          )}
+          {reg && (
+            <p className="v2l-fitlg__reg" data-copy="meta" data-testid="v2l-legend">
+              <i className="v2l-legend__reg" aria-hidden="true" />
+              {L.legendReg}
+            </p>
           )}
           <p className="v2l-fitlg__note" data-copy="meta">
             {mode === 'fit' ? L.legendFarNote : L.ageRuleNote}

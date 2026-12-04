@@ -94,7 +94,8 @@ export default function PurposeBox({ row, color, priceFail, use, desktop }: { ro
   return (
     <BoxFrame title={Z.box.mine} source={Z.mine.source} desktop={desktop} straight={false} testId="v2d-box-mine">
       {purpose === 'unset' ? (
-        <p className="v2d-box__foot" data-copy="meta" data-testid="v2d-mine-unset">
+        // DS10 S11(D540) 목적을 정하지 않았을 때 안내 문장은 읽기 프로그램에만(눈에는 옛 순서의 규칙 목록 — 목적은 목록 위 "내 목적 ✎")
+        <p className="v2d-box__foot pb-sr" data-copy="meta" data-testid="v2d-mine-unset">
           {Z.mine.unset}
         </p>
       ) : (

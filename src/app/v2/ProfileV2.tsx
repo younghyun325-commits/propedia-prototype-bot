@@ -220,12 +220,20 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
   // 지금 칸에 이어 붙은 칸(소득은 대출을 쓸 때, 팔 집 돈은 팔 집이 있을 때 — 옛 질문 화면과 같은 규칙) + 추론으로만 생기는 칸(있을 때, 읽기만)
   const rows = PROFILE_ROWS.filter((k) => (k === 'income_band' ? fields.loan?.value === true || !!fields.income_band : k === 'sell_band' ? fields.homes?.value === 'one_sell' || !!fields.sell_band : true));
   const inferred = INFERRED_ONLY_KEYS.filter((k) => fields[k]);
+  // DS10 S11(D540) 결과 먼저: 고른 조건(값 있음)과 지금 연 줄만 보이고, 나머지는 "더 고르기" 안(아무것도 안 골랐으면 모두 보임)
+  const all = [...rows, ...inferred];
+  const anySet = all.some((k) => !!fields[k]);
+  // 들어올 때 아무것도 안 골랐으면 이번 방문 내내 모든 줄(고르는 도중 다른 줄이 사라지지 않게)
+  const [showAll] = useState(() => !anySet);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const shownRow = (k: IntakeKey) => showAll || moreOpen || !!fields[k] || open === k;
+  const hiddenCount = all.filter((k) => !shownRow(k)).length;
   return (
     <div className="v2-prof" data-copy-screen="profile" data-testid="profile-v2">
       <TwoLineTitle lines={P.title} hi={P.titleHi} testId="page-title" />
       <GlassCard pad="md">
         <ul className="v2-prof__list" data-testid="v2p-rows">
-          {[...rows, ...inferred].map((k) => {
+          {all.filter(shownRow).map((k) => {
             const f = fields[k];
             const editable = !(INFERRED_ONLY_KEYS as readonly IntakeKey[]).includes(k);
             const isOpen = open === k && editable;
@@ -244,11 +252,7 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
                       {P.guess}
                     </span>
                   )}
-                  {editable && (
-                    <span className="v2-prof__chev" aria-hidden="true">
-                      {isOpen ? '⌃' : '›'}
-                    </span>
-                  )}
+                  {editable && <span className="v2-prof__chev" aria-hidden="true" />}
                 </button>
                 {isOpen && (
                   <div id={bodyId} className="v2-prof__body" data-testid={`v2p-body-${k}`}>
@@ -271,6 +275,11 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
             );
           })}
         </ul>
+        {hiddenCount > 0 && (
+          <button type="button" className="v2-prof__more" aria-expanded={false} data-copy-role="disclosure" onClick={() => setMoreOpen(true)} data-testid="v2p-more">
+            {P.moreRows} <span aria-hidden="true">⌄</span>
+          </button>
+        )}
       </GlassCard>
       <div className="v2-prof__foot">
         {toast.shown && (
@@ -281,7 +290,8 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
             </button>
           </div>
         )}
-        <span className="v2-prof__pill">
+        {/* DS10 S11(D540) 개수는 아래 단추가 보여 줘 글자는 화면 읽기 프로그램에만(바뀌면 읽어 줌) */}
+        <span className="v2-prof__pill pb-sr">
           <CountLine n={n} label={P.count} unit={P.countUnit} testId="v2p-count" />
         </span>
         <LinkButton to="/list" variant="primary" full testId="v2p-go-list">

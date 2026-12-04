@@ -95,8 +95,8 @@ export interface McpDeps {
   productionUrl?: string | null;
   /** P42e 진단(PROPEDIA_DIAG=1일 때만 있음): GET ?diag=1이 마지막 자료 읽기의 파일·방법·상태를 돌려준다 */
   dataDiag?: (() => DataDiagReport | null) | null;
-  /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
-  log?: (entry: { tool: AnyToolName; ms: number }) => void;
+  /** 로그 한 줄(도구 이름·성공·걸린 시간만 — DS10 S11 D541). 기본 console.log */
+  log?: (entry: McpLogEntry) => void;
   /** P42 연결 코드 저장소(없거나 null이면 send_conditions = "아직 켜지지 않았어요") */
   connectStore?: ConnectStore | null;
   /** 시계(테스트용) */
@@ -155,11 +155,20 @@ const toolTimeout = () => ({ content: [{ type: 'text' as const, text: TOOL_TIMEO
 
 const dataFail = () => ({ content: [{ type: 'text' as const, text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 
+/** DS10 S11(D541) 도구 기록 한 줄 — 도구 이름·성공(오류 결과·시간 초과면 false)·걸린 시간만(입력·결과 글·주소·IP 없음) */
+export interface McpLogEntry {
+  tool: AnyToolName;
+  ok: boolean;
+  ms: number;
+}
+/** 결과가 오류 결과(isError)인지 */
+const isErrorResult = (r: unknown) => !!r && typeof r === 'object' && (r as { isError?: unknown }).isError === true;
+
 /** 도구를 등록한 서버 하나(요청마다 새로). 자료가 필요한 도구(count_matching·get_complex)만 자료를 받는다(P42 A-2) */
 export function createMcpServer(
   data: () => Promise<LinkCountData>,
   origin: string,
-  log: (e: { tool: AnyToolName; ms: number }) => void,
+  log: (e: McpLogEntry) => void,
   connect: McpConnectCtx = { store: null, ip: 'unknown', now: () => Date.now() },
   websiteUrl: string | null = null,
   serverDiag: ServerDiag | null = null,
@@ -168,17 +177,21 @@ export function createMcpServer(
   // DS10 S3: 도구마다 8초 시간 제한(넘으면 오류 결과 — 기록은 도구 이름·시간만 그대로)
   const timed = async (tool: AnyToolName, run: () => unknown) => {
     const t0 = Date.now();
+    let ok = false;
     try {
-      return await withToolTimeout(async () => asText(await run()), toolTimeout);
+      const r = await withToolTimeout(async () => asText(await run()), toolTimeout);
+      ok = !isErrorResult(r);
+      return r;
     } finally {
-      log({ tool, ms: Date.now() - t0 });
+      log({ tool, ok, ms: Date.now() - t0 });
     }
   };
   /** 자료가 필요한 도구: 못 받거나 모양이 틀리면 계산하지 않고 DATA_FAIL_TEXT */
   const withData = async (tool: AnyToolName, run: (d: LinkCountData) => unknown | Promise<unknown>) => {
     const t0 = Date.now();
+    let ok = false;
     try {
-      return await withToolTimeout(async () => {
+      const r = await withToolTimeout(async () => {
         let d: LinkCountData;
         try {
           d = await data();
@@ -187,8 +200,10 @@ export function createMcpServer(
         }
         return asText(await run(d));
       }, toolTimeout);
+      ok = !isErrorResult(r);
+      return r;
     } finally {
-      log({ tool, ms: Date.now() - t0 });
+      log({ tool, ok, ms: Date.now() - t0 });
     }
   };
   const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -320,7 +335,7 @@ export async function handleMcpRequest(req: Request, deps: McpDeps): Promise<Res
   parsed = init.body;
   const origin = originFor(req, deps.allowedOrigins, linkInfo.origin);
   const serverDiag: ServerDiag = { origin, originSource: origin === linkInfo.origin ? linkInfo.source : 'request_host', bundleVersion: MCP_BUNDLE_VERSION };
-  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ms=${e.ms}`));
+  const log = deps.log ?? ((e) => console.log(`mcp tool=${e.tool} ok=${e.ok ? 1 : 0} ms=${e.ms}`));
   const dataOrigin = dataOriginOf(deps.publicOrigin, deps.vercelUrl, deps.productionUrl);
   const server = createMcpServer(
     () => deps.loadData(dataOrigin),

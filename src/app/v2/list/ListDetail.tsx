@@ -26,6 +26,7 @@ import { AFFORD_COPY, AFFORD_PROFILE_PATH, affordOf, affordText } from './afford
 import { compareRows, summaryCounts, targetIds, type DetailTarget } from './detailModel';
 import Disclosure from './Disclosure';
 import { FitDot } from './PriceCard';
+import { HelpTip } from '../HelpTip';
 import { FitMoneyContext } from './fitMapModel';
 import { toFitColor } from '../../../engine/listup/color';
 import { DETAIL_FIRST, type DetailSection } from './detailSections';
@@ -62,25 +63,22 @@ function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: numbe
       <p className="v2d-afford__main" data-copy="card-line" data-testid="v2d-afford-main">
         {affordText(a)}
       </p>
-      {a.kind === 'noCash' ? (
+      {a.kind === 'noCash' && (
         <Link to={AFFORD_PROFILE_PATH} className="v2d-afford__link" data-testid="v2d-afford-link">
           {AFFORD_COPY.noCashLink} →
         </Link>
-      ) : (
-        <>
-          {a.kind !== 'noPrice' && (
-            <p className="v2d-afford__meta" data-copy="meta">
-              {AFFORD_COPY.basis(a.lowEok)}
-            </p>
-          )}
-          <p className="v2d-afford__meta" data-copy="meta" data-testid="v2d-afford-loan">
-            {AFFORD_COPY.loan} <StatusBadge kind="unknown">{AFFORD_COPY.loanBadge}</StatusBadge>
-          </p>
-        </>
       )}
-      <p className="v2d-afford__meta" data-copy="meta">
-        {AFFORD_COPY.reference}
-      </p>
+      {/* DS10 S11(D540) 견준 기준·대출 안내·참고용은 "?" 안으로(처음 보이는 글은 결과 한 줄) */}
+      <HelpTip
+        title={AFFORD_COPY.title}
+        testId="v2d-afford-help"
+        inline
+        bullets={[
+          ...(a.kind !== 'noCash' && a.kind !== 'noPrice' ? [AFFORD_COPY.basis(a.lowEok)] : []),
+          ...(a.kind !== 'noCash' ? [`${AFFORD_COPY.loan} (${AFFORD_COPY.loanBadge})`] : []),
+          AFFORD_COPY.reference,
+        ]}
+      />
     </div>
   );
 }
@@ -154,11 +152,12 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
       </h2>
       {pv.main ? (
         <>
-          <p className={`v2d-price${pv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={pv.old ? '1' : undefined}>
+          <p className={`v2d-price${pv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={pv.old ? '1' : undefined} title={pv.meta ?? undefined}>
             {pv.main}
           </p>
+          {/* DS10 S11(D540) 거래 수·면적은 마우스 올림·읽기 프로그램에(눈에는 가격 한 줄) — 평형별 줄 안에 같은 사실이 있음 */}
           {pv.meta && (
-            <p className="v2d-price__meta" data-copy="meta">
+            <p className="v2d-price__meta pb-sr" data-copy="meta">
               {pv.meta}
             </p>
           )}
@@ -168,38 +167,46 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
           {pv.gap ?? PRICE_COPY.none} · {D.unknownMark}
         </p>
       )}
-      {pv.estimate && (
-        <p className="v2d-price__est" data-copy="meta">
-          {pv.estimate}
-        </p>
-      )}
-      {lines.length > 0 && (
-        <ul className="v2d-facts" data-testid="v2d-trade-lines">
-          {lines.map((l) => (
-            <li key={l.band} className="v2d-fact" data-copy="fact-line">
-              <span className="v2d-fact__label">{l.label}</span>
-              <strong className="v2d-fact__value">{l.text}</strong>
-            </li>
-          ))}
-        </ul>
-      )}
-      {yc && (
-        <p className="v2d-flow" data-copy="card-line" data-testid="v2d-flow" data-kind={yc.kind}>
-          {yearLine(yc)}
-          {yc.kind === 'unknown' && ` · ${D.unknownMark}`}
-        </p>
-      )}
-      {flow.asOf && flow.byBand.size > 0 && (
-        <Disclosure label={FLOW_COPY.more} testId="v2d-flow-more" loading={FLOW_COPY.loading}>
-          {() => <PriceFlowBody byBand={flow.byBand} asOf={flow.asOf!} band={flowBand} />}
-        </Disclosure>
-      )}
-      {hasRentFacts(facts) && (
-        <div className="v2d-group" data-testid="v2d-rent">
-          <Disclosure label={D.rentOpen} testId="v2d-rent-open" loading={D.moreLoading}>
-            {() => <RentBody facts={facts!} band={flowBand} />}
-          </Disclosure>
-        </div>
+      {/* DS10 S11(D540) 추정 시세·평형별 최근 거래·한 해 전 비교·가격 흐름·전세·월세는 접힌 "가격 더 보기" 하나 안(처음 보이는 글은 가격 한 줄) */}
+      {(pv.estimate || lines.length > 0 || yc || (flow.asOf && flow.byBand.size > 0) || hasRentFacts(facts)) && (
+        <details className="v2d-bands" data-testid="v2d-price-more">
+          <summary className="v2d-bands__sum" data-copy-role="disclosure">
+            {D.priceMore}
+          </summary>
+          {pv.estimate && (
+            <p className="v2d-price__est" data-more="body" data-testid="v2d-price-est">
+              {pv.estimate}
+            </p>
+          )}
+          {lines.length > 0 && (
+            <ul className="v2d-facts" data-testid="v2d-trade-lines">
+              {lines.map((l) => (
+                <li key={l.band} className="v2d-fact" data-more="body">
+                  <span className="v2d-fact__label">{l.label}</span>
+                  <strong className="v2d-fact__value">{l.text}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          {yc && (
+            <p className="v2d-flow" data-more="body" data-testid="v2d-flow" data-kind={yc.kind}>
+              {yearLine(yc)}
+              {yc.kind === 'unknown' && ` · ${D.unknownMark}`}
+            </p>
+          )}
+          {flow.asOf && flow.byBand.size > 0 && (
+            <Disclosure label={FLOW_COPY.more} testId="v2d-flow-more" loading={FLOW_COPY.loading}>
+              {() => <PriceFlowBody byBand={flow.byBand} asOf={flow.asOf!} band={flowBand} />}
+            </Disclosure>
+          )}
+          {hasRentFacts(facts) && (
+            <div className="v2d-group" data-testid="v2d-rent">
+              <Disclosure label={D.rentOpen} testId="v2d-rent-open" loading={D.moreLoading}>
+                {() => <RentBody facts={facts!} band={flowBand} />}
+              </Disclosure>
+            </div>
+          )}
+        </details>
       )}
       <AffordBox fields={fields} priceMan={pv.trade?.p ?? null} />
     </section>
@@ -242,11 +249,13 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
                 <span className="v2d-cmp__name" data-copy="card-line">
                   {r.label ?? D.cmp[r.key as keyof typeof D.cmp]}
                 </span>
+                {/* DS10 S11(D540) 눈에는 기호(✓ ? –), 맞아요·아니에요·확인 불가는 읽기 프로그램에 */}
                 <StatusBadge kind={r.state} withMark>
-                  {D.state[r.state]}
+                  <span className="pb-sr">{D.state[r.state]}</span>
                 </StatusBadge>
+                {/* DS10 S11(D540) 까닭 문장은 읽기 프로그램·마우스 올림에(눈에는 결과 기호) */}
                 {r.why && (
-                  <span className="v2d-cmp__why" data-copy="card-line">
+                  <span className="v2d-cmp__why pb-sr" data-copy="card-line">
                     {r.why}
                   </span>
                 )}
@@ -322,10 +331,14 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           />
         </Suspense>
 
+        {/* DS10 S11(D540) 하단 안내는 접힌 한 줄 "참고용 정보예요 · 자세히" */}
         <footer className="v2d-foot">
-          <p data-copy="card-line">{D.asOf(dot(today))}</p>
-          <p data-copy="card-line">{D.sources}</p>
-          <p data-copy="card-line">{D.reference}</p>
+          <details className="v2d-foot__more" data-testid="v2d-foot-more">
+            <summary data-copy="card-line">{D.footNote}</summary>
+            <p data-more="body">{D.asOf(dot(today))}</p>
+            <p data-more="body">{D.sources}</p>
+            <p data-more="body">{D.reference}</p>
+          </details>
         </footer>
       </div>
 
@@ -346,7 +359,7 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
             {checked ? D.cartRemove : D.cartAdd}
           </Button>
           <button type="button" className="v2d-heart" aria-pressed={faved} aria-label={faved ? D.heartOn : D.heartOff} onClick={onFav} data-testid="v2d-heart">
-            <span aria-hidden="true">{faved ? '♥' : '♡'}</span>
+            {/* DS10 S11(D540) 하트는 그림(CSS — aria-pressed 따라 ♡/♥), 이름은 aria-label */}
           </button>
         </div>
       </div>

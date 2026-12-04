@@ -38,6 +38,12 @@ export function Emoji({ name, size = 72 }: { name: EmojiName; size?: number }) {
   return <img src={`/emoji/${name}.webp`} alt="" width={size} height={size} loading="lazy" decoding="async" className="v2-emoji" data-emoji={name} />;
 }
 
+/**
+ * DS10 S11(D540) 도움말 "?" — 처음엔 동그란 "?" 단추 하나(읽기 프로그램에는 질문 글), 누르면 질문 글과 개조식 설명(더보기 안 — data-more="body").
+ * 처음 보이는 글을 줄이려고 질문 화면 "어떤 걸 골라야 할지 모르겠어요" 같은 도움 줄을 대신한다(내용은 같은 문구).
+ */
+export { HelpTip } from './HelpTip';
+
 /** 버튼처럼 보이는 링크(새 화면 Button과 같은 모양 — 이동은 링크로) */
 export function LinkButton({ to, variant = 'primary', full = false, testId, children }: { to: string; variant?: 'primary' | 'glass'; full?: boolean; testId?: string; children: ReactNode }) {
   return (

@@ -31,8 +31,7 @@ import {
 import Button from '../../ui/Button';
 import Chip from '../../ui/Chip';
 import GlassCard from '../../ui/GlassCard';
-import MoreRow from '../../ui/MoreRow';
-import { Emoji, TwoLineTitle } from './parts';
+import { Emoji, HelpTip, TwoLineTitle } from './parts';
 import { CountLine } from './countLine';
 import { FROM_IMPORT, STEPS, STEP_EMOJI, STEP_FIELD, TOTAL } from './steps';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
@@ -71,10 +70,12 @@ export function ConditionPanel({ fields, step, n }: { fields: IntakeFields; step
       <h2 id="v2-panel-title" className="v2-h2 v2-h2--sm">
         {S.panelTitle}
       </h2>
+      {/* DS10 S11(D540) 결과만: 답한 항목만 줄로(아직 안 한 항목 이름은 보이지 않음) */}
       <ul className="v2-q__rows">
         {STEPS.map((k, i) => {
           const f = fields[STEP_FIELD[k]];
           const state = i + 1 === step ? 'now' : f ? 'done' : 'todo';
+          if (state !== 'done') return null;
           return (
             // 글 검사: 항목 이름만 카드 줄, 값(사용자 자료)·표시 기호·읽기 프로그램 글은 뺌(D410)
             <li key={k} className={`v2-q__row v2-q__row--${state}`} data-state={state} data-testid={`cond-row-${k}`}>
@@ -175,15 +176,19 @@ export function QuestionsV2View({ viewport, initialStep }: { viewport?: Viewport
               <span key={i} className={i < step ? 'v2-q__seg v2-q__seg--on' : 'v2-q__seg'} />
             ))}
           </div>
-          <span className="v2-q__progress" data-testid="v2q-progress" aria-label={`질문 ${step} / ${TOTAL}`}>
-            {step}/{TOTAL}
+          {/* DS10 S11(D540) 단계 글자(1/7)는 화면 읽기 프로그램에만 — 막대가 보여 줌 */}
+          <span className="v2-q__progress pb-sr" data-testid="v2q-progress">
+            {`질문 ${step} / ${TOTAL}`}
           </span>
         </div>
-        <div className="v2-q__backrow">
-          <button type="button" className="v2-link v2-link--under" onClick={prev} data-testid="v2q-prev">
-            {S.backQuestion}
-          </button>
-        </div>
+        {/* 첫 질문에서는 위 셸의 뒤로가 같은 일을 해서 감춤(처음 보이는 글 줄이기) */}
+        {step > 1 && (
+          <div className="v2-q__backrow">
+            <button type="button" className="v2-link v2-link--under" onClick={prev} data-testid="v2q-prev">
+              {S.backQuestion}
+            </button>
+          </div>
+        )}
         {!desk && <CountLine n={n} />}
         <div ref={headRef} className="v2-q__head">
           {emoji && <Emoji name={emoji} size={72} />}
@@ -318,7 +323,8 @@ export function QuestionsV2View({ viewport, initialStep }: { viewport?: Viewport
           )}
         </div>
 
-        <MoreRow key={key} status="unknown" title={help.title} bullets={[...help.bullets]} />
+        {/* DS10 S11(D540) 도움 줄은 "?" 단추로(같은 문구 — 누르면 펼침) */}
+        <HelpTip key={key} title={help.title} bullets={help.bullets} testId="v2q-help" />
 
         <div className="v2-q__actions">
           <Button variant="glass" onClick={next} data-testid="v2q-skip">

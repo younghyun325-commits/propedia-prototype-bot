@@ -64,7 +64,14 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
             )}
           </div>
           {price.main ? (
-            <p className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`} data-copy="card-line" data-testid="v2-price-main" data-old={price.old ? '1' : undefined}>
+            // DS10 S11(D540) 처음 보이는 글은 결과만 — 면적·거래 달은 가격에 마우스를 올리면(상세에는 그대로)
+            <p
+              className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`}
+              data-copy="card-line"
+              data-testid="v2-price-main"
+              data-old={price.old ? '1' : undefined}
+              title={price.meta ? price.meta.replace(' 거래', '') : undefined}
+            >
               {price.main}
             </p>
           ) : (
@@ -72,11 +79,14 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
               {price.gap ?? PRICE_COPY.none} · {plain.common.unknown} ?
             </p>
           )}
-          {price.meta && (
-            <p className="v2pc__meta v2pc__meta--small" data-copy="meta">
-              {/* "84㎡ · 2026년 10월"(목록에서는 '거래' 말을 줄임 — 상세에는 그대로) */}
-              {price.meta.replace(' 거래', '')}
-            </p>
+          {tags.length > 0 && (
+            <ul className="v2pc__tags" aria-label={L.tagsLabel}>
+              {tags.map((t) => (
+                <li key={t} data-badge="tag">
+                  {t}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       </article>

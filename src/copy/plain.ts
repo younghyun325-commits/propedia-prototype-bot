@@ -22,10 +22,12 @@ export const plain = {
   },
   start: {
     backQuestion: '뒤로 가기',
-    skip: '건너뛰기',
+    // DS10 S11(D540) 짧은 말
+    skip: '넘기기',
     skipCommute: '없어요 · 건너뛰기',
     toList: '단지 보기',
-    count: '지금 맞는 단지',
+    // DS10 S11(D540) 처음 보이는 글 줄이기 — "지금" 뺌
+    count: '맞는 단지',
     countUnit: '곳',
     countWait: '맞는 단지를 세고 있어요',
     preview: '미리 보기',
@@ -34,7 +36,8 @@ export const plain = {
     moneyNote: '구간으로만 받아요. 정확한 금액은 저장하지 않아요',
     // 일곱 질문 — 순서·선택지·저장 키는 지금 질문 정의 그대로(A02), 제목만 쉬운 말로
     q: {
-      use: { title: ['집을 어떻게', '쓸 건가요?'], titleHi: '어떻게', label: '집 쓰임' },
+      // DS10 S11(D540) 짧은 제목(선택지가 "○○ 집"이라 집 말은 선택지에)
+      use: { title: ['어떻게', '써요?'], titleHi: '어떻게', label: '집 쓰임' },
       // DS4 P1(D413): 저장 칸이 '대출을 뺀 현금'이라 "쓸 수 있는 돈"(대출 포함으로 읽힘) 대신 "지금 가진 돈"
       cash: { title: ['지금 가진 돈은', '얼마인가요?'], titleHi: '지금 가진 돈', label: '지금 가진 돈', desc: '대출은 빼고 가진 돈만요. 대략 골라도 괜찮아요.' },
       loan: { title: ['대출도', '쓸 생각인가요?'], titleHi: '대출', label: '대출', sub: '세금 떼기 전 한 해 소득은요?' },
@@ -47,13 +50,13 @@ export const plain = {
     no: '아니오',
     any: '상관없어요',
     kids: ['1명', '2명', '3명 이상'],
-    use: { live: '내가 바로 살 집', later: '나중에 들어갈 집', rent: '세 놓을 집' },
+    use: { live: '바로 살 집', later: '나중에 살 집', rent: '세 놓을 집' },
     homes: { none: '없어요', one_sell: '1채, 팔 거예요', one_keep: '1채, 계속 가져요', two_plus: '2채 이상' },
     household: { single: '혼자', couple: '부부', couple_kids: '부부+아이', other: '그 밖' },
     kidsAge: { infant: '학교 가기 전', elementary: '초등학생', middle_high: '중·고등학생', adult: '어른' },
     moveIn: { '3m': '3개월 안', '6m': '6개월 안', '1y': '1년 안', '2y': '2년 안', any: '상관없어요' },
     help: {
-      use: { title: '어떤 걸 골라야 할지 모르겠어요', bullets: ['지금 이사할 집이면 바로 살 집', '나중에 들어갈 거면 나중에', '세 받을 거면 세 놓을 집'] },
+      use: { title: '어떤 걸 골라야 할지 모르겠어요', bullets: ['지금 이사할 집이면 바로 살 집', '나중에 들어갈 거면 나중에 살 집', '세 받을 거면 세 놓을 집'] },
       cash: { title: '얼마로 할지 모르겠어요', bullets: ['예금·현금처럼 바로 쓸 돈이에요', '대출은 다음 질문에서 물어요', '넓게 골라도 나중에 바꿀 수 있어요'] },
       loan: { title: '소득은 왜 묻나요?', bullets: ['빌릴 수 있는 돈을 어림하려고요', '구간으로만 받고 저장해요', '모르면 건너뛰어도 돼요'] },
       homes: { title: '지금 집은 왜 묻나요?', bullets: ['팔 집이 있으면 쓸 돈이 늘어요', '집 수에 따라 규칙이 달라요', '모르면 건너뛰어도 돼요'] },
@@ -63,8 +66,10 @@ export const plain = {
     },
   },
   profile: {
-    title: ['원하는 조건만', '골라요'],
-    titleHi: '원하는 조건',
+    title: ['조건', '고르기'],
+    titleHi: '조건',
+    // DS10 S11(D540) 고른 조건만 보이고 나머지는 이 더보기 안
+    moreRows: '더 고르기',
     any: '상관없음',
     guess: '추측',
     confirm: '맞아요',
@@ -76,16 +81,17 @@ export const plain = {
     undo: '되돌리기',
     showSuffix: '곳 보기',
     showWait: '단지 보기',
+    // DS10 S11(D540) 처음 보이는 글 줄이기 — 줄 이름을 짧게(질문 화면 제목은 그대로 자세히)
     rows: {
       use: '집 쓰임',
-      cash_band: '지금 가진 돈',
+      cash_band: '가진 돈',
       loan: '대출',
-      income_band: '한 해 소득',
+      income_band: '소득',
       homes: '지금 집',
-      sell_band: '팔 집에서 들어올 돈',
+      sell_band: '팔 집 값',
       commute: '자주 가는 곳',
-      household: '함께 사는 사람',
-      move_in_by: '들어갈 때',
+      household: '가족',
+      move_in_by: '이사 때',
       property_types: '집 종류',
       area_m2: '평수',
       must: '꼭 필요한 것',

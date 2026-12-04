@@ -160,6 +160,28 @@
   color: var(--pb-sub);
   font-size: var(--pb-fs-sub);
 }
+/* DS10 S11(D540) 하단 안내 접힌 한 줄(11px 회색) · 평형별 가격 접힘 */
+[data-ui='v2'] .v2d-foot__more > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 11px;
+}
+[data-ui='v2'] .v2d-bands {
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2d-bands__sum {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2d-afford__title {
+  display: inline-block;
+}
 [data-ui='v2'] .v2d-bar {
   padding: var(--pb-s3) var(--pb-s4) calc(var(--pb-s3) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--pb-line);
@@ -195,6 +217,12 @@
   color: var(--pb-no);
   font-size: 22px;
   cursor: pointer;
+}
+[data-ui='v2'] .v2d-heart::after {
+  content: '♡';
+}
+[data-ui='v2'] .v2d-heart[aria-pressed='true']::after {
+  content: '♥';
 }
 [data-ui='v2'] .v2d-heart[aria-pressed='true'] {
   border-color: var(--pb-no);

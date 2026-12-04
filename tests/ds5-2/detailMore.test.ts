@@ -56,7 +56,8 @@ describe('살 수 있나(D478)', () => {
   const cash = (id: string, confirmed = true): IntakeFields => ({ cash_band: { value: id, source: 'user', confirmed, at: '2026-12-01' } }) as IntakeFields;
   it('현금만으로 됨 · 부족 · 입력 안 함 · 가격 없음', () => {
     expect(affordText(affordOf(cash('c9'), 90000))).toBe(AFFORD_COPY.ok);
-    expect(affordText(affordOf(cash('c9'), 122000))).toBe('가진 돈보다 약 3억 2천 더 필요해요');
+    // DS10 S11(D540) 결과만 짧게
+    expect(affordText(affordOf(cash('c9'), 122000))).toBe('약 3억 2천 모자라요');
     expect(affordText(affordOf({}, 122000))).toBe('가진 돈을 입력하면 비교해 드려요');
     expect(affordText(affordOf(cash('c9', false), 122000))).toBe('가진 돈을 입력하면 비교해 드려요');
     expect(affordOf(cash('c9'), null)).toEqual({ kind: 'noPrice', lowEok: 9 });

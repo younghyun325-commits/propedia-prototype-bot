@@ -188,6 +188,10 @@
   color: var(--pb-faint);
   font-size: 24px;
 }
+/* DS10 S11(D540) 꾸밈 화살표는 글자가 아니라 CSS로 */
+[data-ui='v2'] .v2-home__way-arrow::after {
+  content: '›';
+}
 [data-ui='v2'] .v2-home__art {
   position: relative;
   min-height: 300px;
@@ -665,6 +669,23 @@
 }
 [data-ui='v2'] .v2-prof__chev {
   color: var(--pb-sub);
+}
+/* DS10 S11(D540) 꾸밈 화살표는 CSS로(글자 아님) */
+[data-ui='v2'] .v2-prof__chev::after {
+  content: '›';
+}
+[data-ui='v2'] .v2-prof__head[aria-expanded='true'] .v2-prof__chev::after {
+  content: '⌃';
+}
+[data-ui='v2'] .v2-prof__more {
+  min-height: 44px;
+  padding: var(--pb-s2) 0;
+  border: 0;
+  background: none;
+  color: var(--pb-blue-ink);
+  font: inherit;
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
 }
 [data-ui='v2'] .v2-prof__body {
   padding: 0 0 var(--pb-s4);

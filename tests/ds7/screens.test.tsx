@@ -152,12 +152,16 @@ describe('DS7-3 내 결과 · 요청 상세 · 보고서', () => {
     v2(<Hidden state="missing" text={P.detail.hidden} />);
     expect(screen.getByTestId('v2q-line').textContent).toBe('볼 수 없는 확인 요청이에요');
   });
-  it('보고서: 항목별 줄(배지 + 한 줄) · 환불 · 참고용 · 대표자명·전화 없음', () => {
+  // DS10 S11(D540) 줄마다 짧은 이름 + 기호, 한 줄 설명은 그 줄을 누르면(접힌 details 안), 아래 안내는 접힌 한 줄
+  it('보고서: 항목별 줄(짧은 이름 + 기호, 설명은 접힘) · 환불 · 참고용 · 대표자명·전화 없음', () => {
     v2(<ReportV2View request={REPORT_FIXTURE} />);
     const items = screen.getAllByTestId('v2rep-item');
     expect(items).toHaveLength(3);
-    expect(items[0]!.querySelectorAll('.v2rep-row')).toHaveLength(3);
+    expect(items[0]!.querySelectorAll('.v2rep-row')).toHaveLength(5);
+    expect(items[0]!.querySelectorAll('.v2rep-row details:not([open])')).toHaveLength(5);
+    expect(items[0]!.querySelector('.v2rep-row summary')!.textContent).toContain(P.report.rowShort.listing);
     expect(items[0]!.textContent).toContain('2곳이 있다고 했어요');
+    expect(screen.getByTestId('v2rep-foot-more').querySelector('summary')!.textContent).toBe(P.footNote);
     expect(items[2]!.textContent).toContain(P.report.refunded);
     expect(screen.getByTestId('v2rep-foot').textContent).toContain(P.report.reference);
     expect(document.body.textContent).not.toMatch(/010-|대표/);

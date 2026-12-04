@@ -67,7 +67,10 @@ export function LoginV2Body({
       <div className="v2-login__brand">
         <Logo variant="icon" height={96} />
         <Logo variant="wordmark" height={40} />
-        <TwoLineTitle lines={L.title} hi={L.titleHi} testId="page-title" center />
+        {/* DS10 S11(D540) 처음 보이는 글 줄이기 — 로고가 보이므로 제목은 화면 읽기 프로그램용으로만 */}
+        <div className="pb-sr">
+          <TwoLineTitle lines={L.title} hi={L.titleHi} testId="page-title" center />
+        </div>
       </div>
       <div className="v2-login__actions">
         {status === 'none' && (
@@ -101,6 +104,10 @@ export function LoginV2Body({
               {left > 0 ? `${left}${L.emailResendSec}` : L.emailButton}
             </Button>
           </form>
+          {/* DS10 S11(D540) 테스터 안내는 펼친 안쪽으로 */}
+          <p className="v2-note" data-testid="login-tester-note">
+            {L.tester}
+          </p>
         </details>
         {msg && (
           <div role="status" data-testid="login-msg-box">
@@ -114,9 +121,6 @@ export function LoginV2Body({
             )}
           </div>
         )}
-        <p className="v2-note" data-testid="login-tester-note">
-          {L.tester}
-        </p>
         <Link to="/" className="v2-login__browse v2-link" data-testid="login-browse">
           {L.browse}
         </Link>

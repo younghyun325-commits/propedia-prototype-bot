@@ -96,30 +96,29 @@ describe('DS3-1 홈 문구·구성', () => {
         </div>
       </MemoryRouter>,
     );
-  it('제목 두 줄(첫 줄 파랑) · 배지 · 시작 카드 3개(이모지·제목·한 줄·이동)', () => {
+  // DS10 S11(D540) 처음 보이는 글 절반 이하 — 배지·설명 줄·카드 배지·둘째 버튼을 뺐다(카드 이름·버튼만)
+  it('제목 두 줄(첫 줄 파랑) · 시작 카드 3개(이모지·이름·이동) · 배지·카드 둘째 줄 없음', () => {
     renderVp('mobile');
     const h1 = screen.getByTestId('page-title');
     expect(h1.textContent).toBe(H.title.join(''));
     expect(h1.querySelector('.v2-hi')?.textContent).toBe(H.titleHi);
-    expect(screen.getByText(H.badge)).toBeInTheDocument();
+    expect('badge' in H).toBe(false);
     const ways = within(screen.getByTestId('home-ways')).getAllByRole('link');
     expect(ways.map((a) => a.getAttribute('href'))).toEqual(['/start', '/import', '/profile']);
     expect(HOME_WAYS.map((w) => w.emoji)).toEqual(['search', 'robot', 'clipboard']);
     for (const w of HOME_WAYS) expect(screen.getByTestId(`home-way-${w.key}`).querySelector(`img[src="/emoji/${w.emoji}.webp"]`)).not.toBeNull();
-    expect(within(screen.getByTestId('home-way-start')).getByText(H.ways.start.badge)).toBeInTheDocument();
+    expect(screen.getByTestId('home-way-start').textContent).toContain(H.ways.start.title);
   });
-  it('모바일: 설명·히어로 버튼·아래 영역 없이 "어떻게 도와주나요?" 더보기 하나', () => {
+  it('모바일: 히어로 버튼·아래 영역 없이 더보기 하나', () => {
     renderVp('mobile');
     expect(screen.queryByTestId('home-desktop-more')).toBeNull();
     expect(screen.queryByTestId('home-cta-start')).toBeNull();
-    expect(screen.queryByText(H.desc)).toBeNull();
     expect(screen.getByRole('button', { name: new RegExp(H.mobileMore.title) })).toHaveAttribute('aria-expanded', 'false');
   });
-  it('데스크톱: 설명 · 버튼 2개 · 예시 그림(예시 배지) · 도와드려요 4 · 지켜요 3 · 요금 · 묻는 질문 4(모두 닫힘) · 푸터', () => {
+  it('데스크톱: 버튼 하나 · 예시 그림(예시 배지) · 도와드려요 4 · 지켜요 3 · 요금 · 묻는 질문 4(모두 닫힘) · 푸터', () => {
     renderVp('desktop');
-    expect(screen.getByText(H.desc)).toBeInTheDocument();
     expect(screen.getByTestId('home-cta-start').getAttribute('href')).toBe('/start');
-    expect(screen.getByTestId('home-cta-import').getAttribute('href')).toBe('/import');
+    expect(screen.queryByTestId('home-cta-import')).toBeNull();
     expect(within(screen.getByTestId('home-art')).getByText(H.exampleBadge)).toBeInTheDocument();
     expect(screen.getByTestId('home-desktop-more').querySelectorAll('ol li').length).toBe(4);
     expect(screen.getByTestId('home-promises').querySelectorAll('li').length).toBe(3);

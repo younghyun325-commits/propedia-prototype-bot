@@ -76,8 +76,18 @@
   white-space: nowrap;
 }
 [data-ui='v2'] .v2d-box__src:hover .v2d-box__tip,
-[data-ui='v2'] .v2d-box__i:focus-visible + .v2d-box__tip {
+[data-ui='v2'] .v2d-box__i:focus-visible + .v2d-box__tip,
+[data-ui='v2'] .v2d-box__i:focus + .v2d-box__tip {
   display: block;
+}
+/* DS10 S11(D540) 좁은 창: 긴 출처 한 줄이 창 밖으로 나가지 않게 줄바꿈 */
+@media (max-width: 899px) {
+  [data-ui='v2'] .v2d-box__tip {
+    white-space: normal;
+    width: min(260px, 70vw);
+    left: auto;
+    right: 0;
+  }
 }
 [data-ui='v2'] .v2d-facts {
   display: grid;

@@ -23,10 +23,11 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** "1곳 ○,○○○원" — 금액은 pricing.json */
 export const homePriceText = (): string => `${H.priceUnit} ${won(pricing.unit_price_per_item)}`;
 
+// DS10 S11(D540) 카드는 이름만(둘째 줄·배지 뺌), 화살표는 꾸밈이라 CSS로 그림(글자 아님)
 export const HOME_WAYS = [
-  { key: 'start', to: '/start', emoji: 'search', title: H.ways.start.title, line: H.ways.start.line, badge: H.ways.start.badge },
-  { key: 'import', to: '/import', emoji: 'robot', title: H.ways.import.title, line: H.ways.import.line, badge: null },
-  { key: 'profile', to: '/profile', emoji: 'clipboard', title: H.ways.profile.title, line: H.ways.profile.line, badge: null },
+  { key: 'start', to: '/start', emoji: 'search', title: H.ways.start.title },
+  { key: 'import', to: '/import', emoji: 'robot', title: H.ways.import.title },
+  { key: 'profile', to: '/profile', emoji: 'clipboard', title: H.ways.profile.title },
 ] as const;
 
 function Ways() {
@@ -39,19 +40,9 @@ function Ways() {
             <span className="v2-home__way-text">
               <span className="v2-home__way-title" data-copy="card-line">
                 {w.title}
-                {w.badge && (
-                  <span className="v2-home__way-badge">
-                    <StatusBadge kind="ok">{w.badge}</StatusBadge>
-                  </span>
-                )}
-              </span>
-              <span className="v2-home__way-line" data-copy="card-line">
-                {w.line}
               </span>
             </span>
-            <span className="v2-home__way-arrow" aria-hidden="true" data-copy-ignore="">
-              ›
-            </span>
+            <span className="v2-home__way-arrow" aria-hidden="true" />
           </Link>
         </li>
       ))}
@@ -97,9 +88,6 @@ function DesktopMore() {
                 </span>
                 <span className="v2-home__how-title" data-copy="card-line">
                   {s.title}
-                </span>
-                <span className="v2-home__how-line" data-copy="card-line">
-                  {s.line}
                 </span>
               </GlassCard>
             </li>
@@ -172,24 +160,13 @@ export function HomeV2View({ viewport }: { viewport?: ViewportOverride }) {
               <Logo variant="wordmark" height={30} />
             </span>
           )}
-          <span className="v2-home__badge" data-badge="tag">
-            {H.badge}
-          </span>
           <TwoLineTitle lines={H.title} hi={H.titleHi} testId="page-title" big={desk} />
           {desk && (
-            <>
-              <p className="v2-desc" data-copy="desc">
-                {H.desc}
-              </p>
-              <div className="v2-home__cta">
-                <LinkButton to="/start" variant="primary" testId="home-cta-start">
-                  {H.heroPrimary}
-                </LinkButton>
-                <LinkButton to="/import" variant="glass" testId="home-cta-import">
-                  {H.heroGlass}
-                </LinkButton>
-              </div>
-            </>
+            <div className="v2-home__cta">
+              <LinkButton to="/start" variant="primary" testId="home-cta-start">
+                {H.heroPrimary}
+              </LinkButton>
+            </div>
           )}
         </div>
         {desk && <HeroArt />}

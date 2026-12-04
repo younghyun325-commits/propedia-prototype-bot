@@ -78,6 +78,9 @@ export const plainList = {
   whyRest: "나머지는 '자세히 보기'에서 볼 수 있어요",
   unknownCount: (n: number) => `확인 못 한 조건 ${n}개`,
   layersTitle: '지도에 같이 보기',
+  /** DS10 S11(D540) 지도 위 레이어 상자 단추: 눈에는 짧게(앞말은 읽기 프로그램에) */
+  layersTitleMap: '지도에',
+  layersTitleShort: '같이 보기',
   layers: { complex: '단지', reg: '규제', area: '단지 경계', subway: '지하철역', school: '학교', bus: '버스 정류장', mart: '대형마트', hospital: '병원', park: '공원', redev: '개발 계획', farRed: '멀리서도 안 맞는 단지 보기', farGray: '멀리서도 판단 못 한 단지 보기', zoning: '땅 쓰임새', district: '지구단위계획', cadastral: '지적도' },
   /** DS10 S5 레이어 패널 묶음 제목(D532) */
   layerGroups: { complex: '단지', reg: '규제', move: '교통·학교', life: '생활', plan: '개발 계획', official: '공식 지도' },
@@ -118,9 +121,12 @@ export const plainList = {
   /** DS5-3 생활 점은 가까이 볼 때만 */
   layersZoomNote: '버스·마트·병원·공원은 확대하면 보여요',
   legendReg: '빨간 테두리는 살 때 허가가 필요한 곳이에요',
+  /** DS10 S11(D540) 지도 범례에 보이는 짧은 이름(문장은 읽기 프로그램·마우스 올림) */
+  legendRegShort: '허가 필요',
   regBadge: PERMIT_SENTENCE,
   /** DS10 S9(D537) 상단 `내 목적 ✎`(v5.2 이름 4가지 — domain/purpose PURPOSE_LABEL) · 살펴볼 유형 칩 · 경매 안내 카드(링크만) */
-  purposeButton: '내 목적 ✎',
+  // DS10 S11(D540) 짧게
+  purposeButton: '목적 ✎',
   purposeGroup: '내 목적 고르기',
   typesTitle: '살펴볼 유형',
   types: { outside_permit: '허가 없는 곳', in_redev: '정비구역 안', officetel: '오피스텔', new_built: '신축', large: '대단지', station: '역 가까움' },
@@ -182,7 +188,8 @@ export const plainList = {
   lessOpen: '펼치기',
   lessClose: '접기',
   /** DS10 S2 예산 묶음(예산이 있을 때만 — 없으면 한 목록) */
-  fitTitle: (n: number) => `예산에 맞는 단지 ${n.toLocaleString('ko-KR')}곳`,
+  // DS10 S11(D540) 처음 보이는 글 줄이기 — 짧은 묶음 이름
+  fitTitle: (n: number) => `예산 안 ${n.toLocaleString('ko-KR')}곳`,
   overTitle: (n: number) => `예산을 넘는 단지 ${n.toLocaleString('ko-KR')}곳`,
   unknownTitle: (n: number) => `가격을 모르는 단지 ${n.toLocaleString('ko-KR')}곳`,
   allTitle: (n: number) => `단지 ${n.toLocaleString('ko-KR')}곳`,

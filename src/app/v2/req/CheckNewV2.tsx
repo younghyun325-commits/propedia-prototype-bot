@@ -87,10 +87,9 @@ export interface CheckNewV2ViewProps {
 function StepHead({ step, title, desc }: { step: number; title: string; desc: string }) {
   return (
     <header className="v2r-head">
-      {/* 단계 숫자는 글 검사 밖(문장이 아니라 진행 표시) */}
-      <p className="v2r-step" data-copy-ignore="" data-testid="v2r-step">
-        <span className="pb-sr">{R.stepLabel} </span>
-        {R.stepOf(step, REQ_STEPS)}
+      {/* 단계 숫자는 글 검사 밖(문장이 아니라 진행 표시). DS10 S11(D540) 눈에는 막대만, 숫자는 읽기 프로그램에 */}
+      <p className="v2r-step pb-sr" data-copy-ignore="" data-testid="v2r-step">
+        {R.stepLabel} {R.stepOf(step, REQ_STEPS)}
       </p>
       <div className="v2r-bar" aria-hidden="true">
         {Array.from({ length: REQ_STEPS }, (_, i) => (
@@ -100,7 +99,8 @@ function StepHead({ step, title, desc }: { step: number; title: string; desc: st
       <h1 className="v2r-title" tabIndex={-1} data-testid="v2r-title">
         {title}
       </h1>
-      <p className="v2r-desc" data-copy="desc">
+      {/* DS10 S11(D540) 단계 설명은 읽기 프로그램에만(눈에는 제목만) */}
+      <p className="v2r-desc pb-sr" data-copy="desc">
         {desc}
       </p>
     </header>
@@ -228,7 +228,7 @@ export function CheckNewV2View(v: CheckNewV2ViewProps) {
                 <p className="v2r-row__name" data-copy="card-line">
                   <span data-role="name">{c.name}</span>
                 </p>
-                <p className="v2r-row__sub" data-copy="card-line">
+                <p className="v2r-row__sub pb-sr" data-copy="card-line">
                   {c.typeLabel}
                 </p>
                 {c.brokers === 0 && (
@@ -237,10 +237,14 @@ export function CheckNewV2View(v: CheckNewV2ViewProps) {
                   </p>
                 )}
               </div>
-              {c.match && c.match.m > 0 && <StatusBadge kind={c.match.n === c.match.m ? 'ok' : 'unknown'}>{R.match(c.match.n, c.match.m)}</StatusBadge>}
-              <Button variant="glass" size="sm" onClick={() => v.onRemove(c.cx_id)} data-testid="v2r-remove">
-                {R.remove}
-              </Button>
+              {c.match && c.match.m > 0 && (
+                <StatusBadge kind={c.match.n === c.match.m ? 'ok' : 'unknown'}>
+                  <span aria-hidden="true">{R.matchShort(c.match.n, c.match.m)}</span>
+                  <span className="pb-sr">{R.match(c.match.n, c.match.m)}</span>
+                </StatusBadge>
+              )}
+              {/* DS10 S11(D540) 빼기는 ✕ 그림(CSS) + 읽기 이름 */}
+              <button type="button" className="v2r-remove" aria-label={`${c.name} ${R.remove}`} title={R.remove} onClick={() => v.onRemove(c.cx_id)} data-testid="v2r-remove" />
             </GlassCard>
           ))}
         </ul>

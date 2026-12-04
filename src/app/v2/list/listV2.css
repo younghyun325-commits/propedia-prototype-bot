@@ -351,10 +351,26 @@
   margin: var(--pb-s2) 0;
 }
 [data-ui='v2'] .v2l-types__title {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   margin-bottom: var(--pb-s1);
   font-size: var(--pb-fs-sub);
   font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+  list-style: none;
+}
+[data-ui='v2'] .v2l-types__title::-webkit-details-marker {
+  display: none;
+}
+/* DS10 S11(D540) 접힌 살펴볼 유형 — 화살표는 그림(CSS) */
+[data-ui='v2'] .v2l-types__title::after {
+  content: '⌄';
+  margin-left: 6px;
+  color: var(--pb-sub);
+}
+[data-ui='v2'] .v2l-types[open] > .v2l-types__title::after {
+  content: '⌃';
 }
 [data-ui='v2'] .v2l-types__chips {
   display: flex;
@@ -1005,6 +1021,25 @@
   font-size: var(--pb-fs-sub);
   text-align: left;
   cursor: pointer;
+}
+/* DS10 S11(D540) 그림 글자(‹ ≡ ▾)는 CSS로 — 이름은 단추의 aria-label */
+[data-ui='v2'] button.v2l-layerbox__title::after {
+  content: ' ▾';
+}
+[data-ui='v2'] button.v2l-layerbox__title[aria-expanded='true']::after {
+  content: ' ▴';
+}
+[data-ui='v2'] .v2l-ico[data-ico='back']::after {
+  content: '‹';
+}
+[data-ui='v2'] .v2l-ico[data-ico='menu']::after {
+  content: '≡';
+}
+[data-ui='v2'] .v2l-fitlg__reg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--pb-s1) 0;
 }
 [data-ui='v2'] .v2l-layers__note {
   font-size: calc(11px * var(--font-scale, 1));

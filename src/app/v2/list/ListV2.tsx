@@ -83,6 +83,7 @@ import {
 import { useMapPrefs } from './mapPrefs';
 import { useWmsProbeState } from './wmsState';
 import PriceCard from './PriceCard';
+import { HelpTip } from '../HelpTip';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
 import './listV2.css';
 
@@ -312,7 +313,7 @@ function ListBody({
   relax: readonly RelaxSuggestion[];
   rows: ReadonlyMap<string, MasterRow>;
   tab: ListTab;
-  tabs: { value: ListTab; label: string }[];
+  tabs: { value: ListTab; label: string; srSuffix?: string }[];
   onTab: (t: ListTab) => void;
   view: 'list' | 'excluded';
   selectedCx: string | null;
@@ -403,7 +404,8 @@ function ListBody({
       <SearchBox rows={rows} items={items} excluded={excluded} onPick={onSearchPick} />
       {showTitle && (
         <div className="v2l-head">
-          <h1 className="v2l-title" data-testid="v2l-count">
+          {/* DS10 S11(D540) 개수는 바로 아래 탭(아파트 n · 오피스텔 m)이 보여 줘 제목 글은 읽기 프로그램에 */}
+          <h1 className="v2l-title pb-sr" data-testid="v2l-count">
             {L.count(items.length)}
           </h1>
         </div>
@@ -425,10 +427,12 @@ function ListBody({
           </Link>
         </p>
       )}
-      <div className="v2l-types" role="group" aria-label={L.typesTitle} data-testid="v2l-types">
-        <span className="v2l-types__title" data-copy="box-title">
+      {/* DS10 S11(D540) 살펴볼 유형은 접힌 채(고른 유형이 있으면 펼침) — 처음 보이는 글은 제목 한 줄 */}
+      <details className="v2l-types" aria-label={L.typesTitle} data-testid="v2l-types" open={chips.length > 0 || undefined}>
+        <summary className="v2l-types__title" data-copy="box-title" data-copy-role="disclosure" data-testid="v2l-types-toggle">
           {L.typesTitle}
-        </span>
+          {chips.length > 0 ? ` ${chips.length}` : ''}
+        </summary>
         <div className="v2l-types__chips">
           {TYPE_CHIPS.map((c) => (
             <span key={c} className="v2l-types__chip" data-testid={`v2l-type-${c}`} data-on={chips.includes(c) ? '1' : undefined}>
@@ -446,11 +450,11 @@ function ListBody({
             {L.typesEmpty}
           </p>
         )}
-      </div>
+      </details>
       <div className="v2l-tools">
         <Segmented label={L.groupLabel} value={group} onChange={(g) => setParam('group', g === 'dong' ? 'dong' : null)} options={(['cx', 'dong'] as const).map((g) => ({ value: g, label: L.group[g] }))} />
         <label className="v2l-sortsel">
-          <span>{L.sortTitle}</span>
+          <span className="pb-sr">{L.sortTitle}</span>
           <select value={sort} onChange={(e) => setParam('sort', e.target.value === 'match' ? null : e.target.value)} data-testid="v2l-sort">
             {SORT_KEYS.map((k) => (
               <option key={k} value={k}>
@@ -726,7 +730,8 @@ function LensBar({ purpose, onPurpose }: { purpose: Purpose; onPurpose: (p: Purp
       <button type="button" className="v2l-purpose" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((o) => !o)} data-testid="v2l-purpose">
         {L.purposeButton}
       </button>
-      <span className="v2l-purpose__now" data-copy="meta" data-testid="v2l-purpose-now">
+      {/* DS10 S11(D540) 목적을 정하지 않았으면 "아직 안 정함"은 읽기 프로그램에만(정하면 그 이름이 보임) */}
+      <span className={`v2l-purpose__now${purpose === 'unset' ? ' pb-sr' : ''}`} data-copy="meta" data-testid="v2l-purpose-now">
         {PURPOSE_LABEL[purpose]}
       </span>
       {open && (
@@ -746,9 +751,8 @@ function LensBar({ purpose, onPurpose }: { purpose: Purpose; onPurpose: (p: Purp
           ))}
         </div>
       )}
-      <div className="v2l-lens__more">
-        <MoreRow status="ok" title={L.lensNote} bullets={L.more.lens} />
-      </div>
+      {/* DS10 S11(D540) "보는 기준만 바뀌어요" 안내는 "?" 안으로(처음 보이는 글은 목적 이름만) */}
+      <HelpTip title={L.lensNote} bullets={L.more.lens} testId="v2l-lens-help" inline />
     </div>
   );
 }
@@ -757,9 +761,11 @@ function Legend({ layers }: { layers: LayerState }) {
   if (!layers.reg) return null;
   return (
     <div className="v2l-legend" data-testid="v2l-legend">
-      <span>
+      {/* DS10 S11(D540) 범례는 짧은 이름(긴 문장은 마우스 올림·읽기 프로그램에) */}
+      <span title={L.legendReg}>
         <i className="v2l-legend__reg" aria-hidden="true" />
-        {L.legendReg}
+        <span aria-hidden="true">{L.legendRegShort}</span>
+        <span className="pb-sr">{L.legendReg}</span>
       </span>
     </div>
   );
@@ -820,7 +826,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   }, [excluded, money, data, fields]);
   const tabs = (['apt', 'officetel'] as const)
     .filter((t) => t !== dt.hidden)
-    .map((t) => ({ value: t, label: `${L.tabs[t]} ${allItems.filter((x) => x.type === t).length}` }));
+    // DS10 S11(D540) 탭에는 이름만(개수는 바로 아래 묶음 머리 "예산 안 n곳"이 보여 줌 — 탭 개수는 읽기 프로그램에)
+    .map((t) => ({ value: t, label: L.tabs[t], srSuffix: L.typesCount(allItems.filter((x) => x.type === t).length) }));
   const selUrl = sp.get('c');
   const selected = selUrl ? (items.find((x) => x.url_id === selUrl) ?? null) : null;
   const selRow = selected ? rows.get(selected.cx_id) : undefined;
@@ -998,6 +1005,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     </div>
   ) : null;
 
+  // DS10 S11(D540) 지도가 있으면 빨간 테두리 범례는 지도 "색 기준" 안(FitLegend) — 지도가 없을 때만 따로
+  const legendNode = noMap || !canMap() ? <Legend layers={layers} /> : null;
   const mapNode =
     noMap || !canMap() ? (
       <div className="v2l-map v2l-map--none" data-testid="list-map-none" />
@@ -1102,11 +1111,12 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
                 </StatusBadge>
               ))}
               {pills.length > 4 && <StatusBadge kind="unknown">+{pills.length - 4}</StatusBadge>}
-              <Link to="/profile" className="v2l-link" data-testid="v2l-change">
-                {L.changeCond}
+              {/* DS10 S11(D540) 조건 바꾸기는 ✎ 그림 + 읽기 이름 */}
+              <Link to="/profile" className="v2l-link v2l-change" aria-label={L.changeCond} title={L.changeCond} data-testid="v2l-change">
+                <span aria-hidden="true">✎</span>
               </Link>
               <button type="button" className="v2l-collapse" onClick={() => setCollapsed(true)} aria-label={L.collapse} data-testid="v2l-collapse">
-                ‹
+                <span className="v2l-ico" data-ico="back" aria-hidden="true" />
               </button>
             </div>
             <div className="v2l-panel__scroll" ref={listRef} hidden={!!detailNode}>
@@ -1115,7 +1125,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
           </GlassCard>
         )}
         <div className="v2l-top" style={{ left: collapsed ? 24 : 488 }}>
-          <span className="v2l-toppill" data-testid="v2l-toppill">
+          {/* DS10 S11(D540) 목록 패널이 열려 있으면 같은 내용이 패널에 있어 알약 모양 없이 읽기 프로그램에만 */}
+          <span className={collapsed ? 'v2l-toppill' : 'pb-sr'} data-testid="v2l-toppill">
             <span>{L.topPill(pills.length, items.filter(isGoodItem).length)}</span>
             {collapsed && (
               <button type="button" onClick={() => setCollapsed(false)} data-testid="v2l-open-list">
@@ -1127,7 +1138,9 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
           {/* DS10 S5(D532): 레이어 묶음이 늘어 접힌 채 시작(처음 보이는 것 = 제목 한 줄) */}
           <GlassCard pad="sm" radius="small" className="v2l-layerbox">
             <button type="button" className="v2l-layerbox__title" aria-expanded={layerBoxOpen} onClick={() => setLayerBoxOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2l-layerbox-toggle">
-              {L.layersTitle} {layerBoxOpen ? '▴' : '▾'}
+              {/* DS10 S11(D540) 펼침 화살표는 그림(CSS — aria-expanded 따라), 지도 위라 "지도에"는 읽기 프로그램에 */}
+              <span className="pb-sr">{L.layersTitleMap}</span>
+              {L.layersTitleShort}
             </button>
             {layerBoxOpen && (
               <div className="v2l-layerbox__body" data-testid="v2l-layerbox">
@@ -1136,7 +1149,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             )}
           </GlassCard>
         </div>
-        <Legend layers={layers} />
+        {legendNode}
         {/* DS10 S5 D23 아무것도 고르지 않았을 때 지도 아래 한 줄 */}
         {!selected && !detailOpen && !noMap && (
           <p className="v2l-maphint" data-copy="meta" data-testid="v2l-maphint">
@@ -1158,18 +1171,19 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
       <div className="v2l-mtop">
         <div className="v2l-mtop__row">
           <Link to={HOME_HREF} className="v2l-round" aria-label={L.homeLabel} data-testid="v2l-home">
-            ‹
+            <span className="v2l-ico" data-ico="back" aria-hidden="true" />
           </Link>
           <span className="v2l-mpill" data-testid="v2l-mpill">
-            <span className="v2l-mpill__t">{selected ? selected.name : L.headerPill}</span>
+            {/* DS10 S11(D540) 조건이 있으면 조건(결과)만 보이고 "내 조건에 맞는 단지"는 읽기 프로그램에 */}
+            <span className={`v2l-mpill__t${!selected && pills.length > 0 ? ' pb-sr' : ''}`}>{selected ? selected.name : L.headerPill}</span>
             {!selected && pills.length > 0 && <span className="v2l-mpill__s">{pills.slice(0, 3).join(' · ')}</span>}
           </span>
           <button type="button" className="v2l-round" aria-label={L.layersOpen} onClick={() => setLayerSheet(true)} data-testid="v2l-layers-open">
-            ≡
+            <span className="v2l-ico" data-ico="menu" aria-hidden="true" />
           </button>
         </div>
         <LensBar purpose={purpose} onPurpose={setPurpose} />
-        <Legend layers={layers} />
+        {legendNode}
       </div>
       {detailNode ? (
         detailNode

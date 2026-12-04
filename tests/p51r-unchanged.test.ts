@@ -36,7 +36,8 @@ describe('P51R 그대로', () => {
         // P55 D185: src/engine/fit.ts는 유형 칩 판정 자리를 더함 — tests/p55-lens-judge가 본다(칩을 고르지 않으면 같은 결과)
         // A01 D269: src/mcp/connect.ts·entry.ts는 환경 변수 이름만 PUBLIC_ORIGIN → PUBLIC_SITE_URL — tests/pivot/no-legacy-host가 본다(도구 동작 같음)
         // DS10 S3(D530) src/mcp/protocol.ts — tests/ds10/mcp-protocol · S4(D531) src/mcp/siteView.ts — tests/ds10/mcp-site-parity가 본다(옛 판정 줄 그대로)
-        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/engine/fit.ts" ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/mcp/data.ts" ":(exclude)src/mcp/connect.ts" ":(exclude)src/mcp/entry.ts" ":(exclude)src/mcp/protocol.ts" ":(exclude)src/mcp/siteView.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
+        // DS10 S10(D539) 새 읽기 전용 도구 src/mcp/tools10.ts·factOut.ts·sanitize.ts — tests/ds10/mcp-tools10이 본다(판정·옛 도구 결과 그대로)
+        'git diff --name-only 1149d2d -- src/engine/fit.ts src/engine/loanFit.ts src/config/colors.ts src/features/map/areas src/lib/areaSource.ts src/mcp ":(exclude)src/engine/fit.ts" ":(exclude)src/mcp/tools.ts" ":(exclude)src/mcp/server.ts" ":(exclude)src/mcp/data.ts" ":(exclude)src/mcp/connect.ts" ":(exclude)src/mcp/entry.ts" ":(exclude)src/mcp/protocol.ts" ":(exclude)src/mcp/siteView.ts" ":(exclude)src/mcp/tools10.ts" ":(exclude)src/mcp/factOut.ts" ":(exclude)src/mcp/sanitize.ts" ":(exclude)src/features/map/areas/patternImages.ts" ":(exclude)src/features/map/areas/model.ts" ":(exclude)src/features/map/areas/PatternSwatch.tsx"',
         { cwd: ROOT, encoding: 'utf8' },
       );
     } catch {

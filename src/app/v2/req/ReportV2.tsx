@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { plainCheck as P } from '../../../copy/plainCheck';
 import GlassCard from '../../../ui/GlassCard';
-import MoreRow from '../../../ui/MoreRow';
 import StatusBadge from '../../../ui/StatusBadge';
 import { LinkButton } from '../parts';
 import { useSession } from '../../../features/auth/useSession';
@@ -51,42 +50,49 @@ export function ReportV2View({ request }: { request: ReportRequest }) {
                   {T.checking}
                 </p>
               ) : (
-                <>
-                  <ul className="v2rep-rows">
-                    {reportRows(r).slice(0, 3).map((row) => (
-                      <li key={row.key} className="v2rep-row" data-row={row.key} data-kind={row.kind}>
-                        <span className="v2rep-row__label" data-copy="card-line">
-                          {row.label}
-                        </span>
-                        <StatusBadge kind={row.kind} withMark>
-                          {T.state[row.kind]}
-                        </StatusBadge>
-                        <span className="v2rep-row__line" data-copy="card-line">
+                // DS10 S11(D540) 처음 보이는 글은 결과만 — 줄마다 짧은 이름 + 기호(맞아요·아니에요·확인 불가는 읽기 프로그램에), 한 줄 설명은 누르면
+                <ul className="v2rep-rows">
+                  {reportRows(r).map((row) => (
+                    <li key={row.key} className="v2rep-row" data-row={row.key} data-kind={row.kind}>
+                      <details className="v2rep-row__more">
+                        <summary>
+                          <span className="v2rep-row__label" data-copy="card-line" title={row.label}>
+                            {T.rowShort[row.key as keyof typeof T.rowShort] ?? row.label}
+                            <span className="pb-sr"> ({row.label})</span>
+                          </span>
+                          <StatusBadge kind={row.kind} withMark>
+                            <span className="pb-sr">{T.state[row.kind]}</span>
+                          </StatusBadge>
+                        </summary>
+                        <p className="v2rep-row__line" data-more="body">
                           {row.line}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {/* 3줄이 넘는 나머지 줄은 자세히 ⌄ 안으로 */}
-                  {reportRows(r)
-                    .slice(3)
-                    .map((row) => (
-                      <MoreRow key={row.key} status={row.kind} title={row.label} bullets={[row.line, ...T.more.answer]} />
-                    ))}
-                </>
+                        </p>
+                        <ul className="v2rep-row__notes" data-more="body">
+                          {T.more.answer.map((t) => (
+                            <li key={t}>{t}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
               )}
             </GlassCard>
           );
         })}
       </ul>
+      {/* DS10 S11(D540) 하단 안내는 접힌 한 줄 "참고용 정보예요 · 자세히" */}
       <footer className="v2rep-foot" data-testid="v2rep-foot">
-        {latest && (
-          <p data-copy="card-line">
-            {T.when} <span data-role="name">{dayText(latest)}</span>
-          </p>
-        )}
-        <p data-copy="card-line">{T.how}</p>
-        <p data-copy="card-line">{T.reference}</p>
+        <details className="v2-foot-note" data-testid="v2rep-foot-more">
+          <summary data-copy="card-line">{P.footNote}</summary>
+          {latest && (
+            <p data-more="body">
+              {T.when} <span data-role="name">{dayText(latest)}</span>
+            </p>
+          )}
+          <p data-more="body">{T.how}</p>
+          <p data-more="body">{T.reference}</p>
+        </details>
       </footer>
     </div>
   );

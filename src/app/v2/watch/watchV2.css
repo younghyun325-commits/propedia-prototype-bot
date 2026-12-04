@@ -40,6 +40,9 @@
   outline: 2px solid var(--pb-blue);
   outline-offset: 2px;
 }
+[data-ui='v2'] .v2w-heart::after {
+  content: '♥';
+}
 [data-ui='v2'] .v2w-heart {
   position: absolute;
   top: 50%;
