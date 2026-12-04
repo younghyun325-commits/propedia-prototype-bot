@@ -8,6 +8,7 @@ import { PRESETS } from '../../src/dev/presets';
 import { profileFromSections } from '../../src/engine/conditions/profile';
 import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../../src/domain/conditionLink';
 import { MCP_TOOL_NAMES } from '../../src/mcp/tools';
+import { V10_TOOL_NAMES } from '../../src/mcp/tools10';
 import type { LinkCountData } from '../../src/domain/linkCount';
 import { appCountForEntries, readLocalData } from './appCount';
 import { MemoryConnectStore } from '../../api/_lib/connectStore';
@@ -36,7 +37,7 @@ async function main() {
 
   const tools = await client.listTools();
   const names = tools.tools.map((t) => t.name).sort();
-  push('도구 목록', JSON.stringify(names) === JSON.stringify([...MCP_TOOL_NAMES].sort()), names.join(', '));
+  push('도구 목록', JSON.stringify(names) === JSON.stringify([...MCP_TOOL_NAMES, ...V10_TOOL_NAMES].sort()), names.join(', '));
 
   const form = structured<{ fields: unknown[]; guide: string[] }>(await client.callTool({ name: 'get_condition_form', arguments: {} }));
   // P42d: 안내 7줄 이하(추론 원칙)

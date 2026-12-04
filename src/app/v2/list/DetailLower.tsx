@@ -9,6 +9,7 @@ const PurposeBox = lazy(() => import('./PurposeBox'));
 import { FitMoneyContext } from './fitMapModel';
 import { toFitColor, type ListupColor } from '../../../engine/listup/color';
 import type { UseKind } from '../../../engine/opportunity';
+import type { Purpose } from '../../../domain/purpose';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plainList as L } from '../../../copy/plainList';
 import { plainZoning as Z, sourceLine } from '../../../copy/plainZoning';
@@ -98,10 +99,10 @@ function BrokersBox({ row, desktop }: { row: NonNullable<DetailTarget['row']>; d
   );
 }
 
-/** DS5-5 A(D504) 맨 아래 작은 링크 — 단지 이름·id만 복사 */
-function AskAi({ name, cxId }: { name: string; cxId: string }) {
+/** DS5-5 A(D504) → DS10 S10(D539) 맨 아래 작은 링크 — 질문 한 줄·단지 이름·id·목적·조건 이름(돈 제외) 복사 */
+function AskAi({ name, cxId, purpose, conds }: { name: string; cxId: string; purpose?: Purpose; conds?: readonly string[] }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const text = askAiLinkText({ name, cxId, mcp: mcpUrl() });
+  const text = askAiLinkText({ name, cxId, mcp: mcpUrl(), purpose, conds });
   const copy = () => {
     const w = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
     if (!w) return setState('failed');
@@ -142,9 +143,12 @@ export interface DetailLowerProps {
   onLayer?: (id: LayerId) => void;
   /** DS10 S9 활용 방식(나에게 중요한 것 요약 틀 — 원정 투자자 전세·월세) */
   use?: UseKind;
+  /** DS10 S10(D539) 내 AI에게 묻기 글: 목적·조건 이름(돈 제외) */
+  purpose?: Purpose;
+  askConds?: readonly string[];
 }
 
-export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer, use = 'live' }: DetailLowerProps) {
+export default function DetailLower({ target, facts, desktop, built, commuteMin, name, cxId, officetel, layers, onLayer, use = 'live', purpose, askConds }: DetailLowerProps) {
   const row = target.row;
   const fitMoney = useContext(FitMoneyContext);
   const color: ListupColor = target.kind === 'master' ? 'gray' : toFitColor(target.item, fitMoney);
@@ -210,7 +214,7 @@ export default function DetailLower({ target, facts, desktop, built, commuteMin,
         </div>
       </section>
     ),
-    ai: () => <AskAi name={name} cxId={cxId} />,
+    ai: () => <AskAi name={name} cxId={cxId} purpose={purpose} conds={askConds} />,
   };
   // 감싸는 요소 없이(DOM 구조가 DS5-4와 같게 — 박스 간격 CSS 그대로)
   return (

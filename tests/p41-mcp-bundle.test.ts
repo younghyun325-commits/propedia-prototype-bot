@@ -9,6 +9,7 @@ import { transformSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import { MCP_BUNDLE_OUT, inputsHash, readBundleStamp, readRepoFile } from '../scripts/mcp/bundle';
 import { MCP_TOOL_NAMES } from '../src/mcp/tools';
+import { V10_TOOL_NAMES } from '../src/mcp/tools10';
 
 const ROOT = process.cwd();
 
@@ -42,7 +43,7 @@ describe('P41 D-1 묶음', () => {
       expect(res.stderr).toBe('');
       const r = JSON.parse(res.stdout.trim().split('\n').at(-1)!);
       expect(r.a).toBe(200);
-      expect([...r.b].sort()).toEqual([...MCP_TOOL_NAMES].sort());
+      expect([...r.b].sort()).toEqual([...MCP_TOOL_NAMES, ...V10_TOOL_NAMES].sort());
       expect(r.o).toEqual([204, '*', null]);
       expect(r.g).toBe(405);
       expect(r.def).toBe('undefined');

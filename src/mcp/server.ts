@@ -31,8 +31,30 @@ import {
   fieldsToEntries,
   getComplexForTool,
   getConditionForm,
+  SectionsInputSchema,
   type McpToolName,
 } from './tools';
+import {
+  AreaInputShape,
+  CompareInputShape,
+  ExplainInputShape,
+  FutureInputShape,
+  LinkInputShape,
+  SearchInputShape,
+  V10_TOOL_TEXT,
+  affordabilityGuide,
+  buildSiteLink,
+  compareComplexes,
+  explainRule,
+  getAreaSummary,
+  getFutureView,
+  searchComplexes,
+  type V10ToolName,
+} from './tools10';
+import { sanitizeOutput } from './sanitize';
+
+/** 기록에 남는 도구 이름(옛 이름 + DS10 S10 새 이름) */
+export type AnyToolName = McpToolName | V10ToolName;
 import { DEFAULT_PUBLIC_ORIGIN, getPublicOrigin, getPublicOriginInfo, normalizeOrigin, type OriginSource } from '../../api/_lib/origin';
 import { DATA_FAIL_TEXT, type DataDiagReport, type McpData } from './data';
 import { clientIp, sendToCode } from './connect';
@@ -74,7 +96,7 @@ export interface McpDeps {
   /** P42e 진단(PROPEDIA_DIAG=1일 때만 있음): GET ?diag=1이 마지막 자료 읽기의 파일·방법·상태를 돌려준다 */
   dataDiag?: (() => DataDiagReport | null) | null;
   /** 로그 한 줄(도구 이름·걸린 시간만). 기본 console.log */
-  log?: (entry: { tool: McpToolName; ms: number }) => void;
+  log?: (entry: { tool: AnyToolName; ms: number }) => void;
   /** P42 연결 코드 저장소(없거나 null이면 send_conditions = "아직 켜지지 않았어요") */
   connectStore?: ConnectStore | null;
   /** 시계(테스트용) */
@@ -123,7 +145,11 @@ const withCors = (res: Response): Response => {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
 
-const asText = (out: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> });
+/** DS10 S10(D539) 모든 도구 응답은 내보내기 전에 금지어·지시문 같은 글을 거른다(sanitize.ts) */
+const asText = (raw: unknown) => {
+  const out = sanitizeOutput(raw).value;
+  return { content: [{ type: 'text' as const, text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> };
+};
 
 const toolTimeout = () => ({ content: [{ type: 'text' as const, text: TOOL_TIMEOUT_TEXT }], structuredContent: { error: TOOL_TIMEOUT_TEXT } as Record<string, unknown>, isError: true });
 
@@ -133,14 +159,14 @@ const dataFail = () => ({ content: [{ type: 'text' as const, text: DATA_FAIL_TEX
 export function createMcpServer(
   data: () => Promise<LinkCountData>,
   origin: string,
-  log: (e: { tool: McpToolName; ms: number }) => void,
+  log: (e: { tool: AnyToolName; ms: number }) => void,
   connect: McpConnectCtx = { store: null, ip: 'unknown', now: () => Date.now() },
   websiteUrl: string | null = null,
   serverDiag: ServerDiag | null = null,
 ): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION, ...(websiteUrl ? { websiteUrl } : {}) });
   // DS10 S3: 도구마다 8초 시간 제한(넘으면 오류 결과 — 기록은 도구 이름·시간만 그대로)
-  const timed = async (tool: McpToolName, run: () => unknown) => {
+  const timed = async (tool: AnyToolName, run: () => unknown) => {
     const t0 = Date.now();
     try {
       return await withToolTimeout(async () => asText(await run()), toolTimeout);
@@ -149,7 +175,7 @@ export function createMcpServer(
     }
   };
   /** 자료가 필요한 도구: 못 받거나 모양이 틀리면 계산하지 않고 DATA_FAIL_TEXT */
-  const withData = async (tool: McpToolName, run: (d: LinkCountData) => unknown | Promise<unknown>) => {
+  const withData = async (tool: AnyToolName, run: (d: LinkCountData) => unknown | Promise<unknown>) => {
     const t0 = Date.now();
     try {
       return await withToolTimeout(async () => {
@@ -185,14 +211,32 @@ export function createMcpServer(
     'get_complex',
     {
       ...TOOL_TEXT.get_complex,
-      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional(), detail: DetailInputSchema },
+      inputSchema: {
+        id: ComplexIdInputSchema,
+        fields: FieldsInputSchema.optional(),
+        purpose: PurposeInputSchema.optional(),
+        answers: AnswersInputSchema.optional(),
+        sections: SectionsInputSchema.optional(),
+        detail: DetailInputSchema,
+      },
       annotations: ro,
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
     // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
     // DS10 보충(D533): 기본은 요약(핵심 사실 10줄 이내), detail이면 지금처럼 전부
-    ({ id, fields, purpose, answers, detail }) => withData('get_complex', (d) => getComplexForTool(id, d as McpData, fields ?? {}, purpose, answers, detail === true)),
+    // DS10 S10(D539): 요약 사실마다 기준일·확인 전·출처 번호 + 사이트 링크, sections로 구역만 더
+    ({ id, fields, purpose, answers, sections, detail }) =>
+      withData('get_complex', (d) => getComplexForTool(id, d as McpData, fields ?? {}, purpose, answers, detail === true, origin, sections ?? [])),
   );
+  // ── DS10 S10(D539) 새 도구(모두 읽기 전용) — 옛 이름은 별칭으로 그대로 위·아래에 남김 ──
+  const v10 = (name: V10ToolName) => ({ ...V10_TOOL_TEXT[name], annotations: ro });
+  server.registerTool('search_complexes', { ...v10('search_complexes'), inputSchema: SearchInputShape }, (a) => withData('search_complexes', (d) => searchComplexes(a, d as McpData, origin)));
+  server.registerTool('compare_complexes', { ...v10('compare_complexes'), inputSchema: CompareInputShape }, (a) => withData('compare_complexes', (d) => compareComplexes(a, d as McpData, origin)));
+  server.registerTool('get_area_summary', { ...v10('get_area_summary'), inputSchema: AreaInputShape }, (a) => withData('get_area_summary', (d) => getAreaSummary(a, d as McpData, origin)));
+  server.registerTool('explain_rule', { ...v10('explain_rule'), inputSchema: ExplainInputShape }, (a) => withData('explain_rule', (d) => explainRule(a, d as McpData)));
+  server.registerTool('get_future_view', { ...v10('get_future_view'), inputSchema: FutureInputShape }, (a) => withData('get_future_view', (d) => getFutureView(a, d as McpData, origin)));
+  server.registerTool('affordability_guide', { ...v10('affordability_guide') }, () => withData('affordability_guide', (d) => affordabilityGuide(d as McpData)));
+  server.registerTool('build_site_link', { ...v10('build_site_link'), inputSchema: LinkInputShape }, (a) => timed('build_site_link', () => buildSiteLink(a, origin)));
   // P42 C-3: 읽기 전용이 아니다(연결 코드 저장소에 10분). 자료는 받지 않는다(같은 검사 함수 fieldsToEntries — 동 이름 표만 씀)
   server.registerTool(
     'send_conditions',

@@ -3,7 +3,7 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
+export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -592,6 +592,24 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         ready: '[data-testid="v2d-layer-redev"]',
         actions: `${GOSI_CARD_D10}\n;;\n${clickJs('[data-testid="v2l-gosi-close"]')}\n;;\n(async () => { await new Promise((r) => setTimeout(r, 400)); return true; })()`,
         expect: 'body:not(:has([data-testid="v2l-gosi-card"])) [data-testid="v2-detail"]:not([data-low])',
+      },
+    ],
+  },
+  // DS10 S10(D539) 상세 맨 아래 "이 단지를 내 AI에게 물어보기" — 질문 한 줄·id·목적·조건 이름(돈 제외) 복사(머리 없는 브라우저는 복사가 막히면 글 상자)
+  'ds10-s10': {
+    report: 'DS10_S10.md',
+    title: '내 AI에게 물어보기 글(DS10 S10)',
+    dir: 'ds10/S10',
+    widths: [360, 1280],
+    touch: DS54_TOUCH,
+    scenes: [
+      {
+        name: 'detail-ask-ai',
+        path: ds52Path(DS54.self),
+        preset: 'N2c',
+        ready: '[data-testid="v2d-box-redev"]',
+        actions: `(async () => { for (let i = 0; i < 30; i++) { const b = document.querySelector('[data-testid="v2d-ai-link"]'); if (b) { b.scrollIntoView({ block: 'center' }); if (!document.querySelector('[data-testid="v2d-ai-status"]')) b.click(); await new Promise((r) => setTimeout(r, 400)); const t = document.querySelector('[data-testid="v2d-ai-text"]'); if (t) t.scrollIntoView({ block: 'center' }); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`,
+        expect: '[data-testid="v2d-ai"] [data-testid="v2d-ai-status"]',
       },
     ],
   },

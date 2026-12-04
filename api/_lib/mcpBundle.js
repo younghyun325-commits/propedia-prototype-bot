@@ -1,7 +1,7 @@
 // 생성 파일: npm run build:mcp(scripts/mcp/bundle.ts)가 src/mcp/entry.ts를 묶은 결과다. 손으로 고치지 않는다.
 // eslint-disable
-// inputs-sha256: 39f324485f6733f07dad75def3bdbdb2d1dcbb106cf4915881b8c5e76f60a072
-// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/protocol.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/store/sections.ts
+// inputs-sha256: 1ab1a46e562c8c925ccccb4f6373d8d2b3a55bb7e7a209c024f6b88dac928045
+// inputs: api/_lib/connectStore.ts,api/_lib/origin.ts,api/_lib/ports.ts,src/app/v2/list/listV2Model.ts,src/app/v2/list/priceView.ts,src/config/areaInfo.ts,src/config/colors.ts,src/config/education.ts,src/config/glossary.ts,src/config/glossaryTerms.ts,src/config/mapStyles.ts,src/config/options.ts,src/config/preferences.ts,src/config/regulationLinks.ts,src/config/station.ts,src/config/wordingAllowlist.ts,src/copy/plainList.ts,src/data/format.ts,src/data/gangnam.ts,src/data/gosi.ts,src/data/intake/intakeBands.json,src/data/intake/intakeData.json,src/data/listup/listupConditions.json,src/data/personaRules.ts,src/data/regulations.ts,src/domain/complexId.ts,src/domain/conditionEntry.ts,src/domain/conditionForm.ts,src/domain/conditionLink.ts,src/domain/conditionSources.ts,src/domain/conditionWhy.ts,src/domain/countData.ts,src/domain/deriveConditions.ts,src/domain/dongNames.ts,src/domain/dongNotices.ts,src/domain/intakeProfile.ts,src/domain/intakeStored.ts,src/domain/legacyPrefs.ts,src/domain/linkCount.ts,src/domain/linkIntake.ts,src/domain/media.ts,src/domain/officialDocs.ts,src/domain/officialUrl.ts,src/domain/planOutlook.ts,src/domain/priceGap.ts,src/domain/projectStages.ts,src/domain/prosConsRules.ts,src/domain/purpose.ts,src/domain/purposeAnswers.ts,src/domain/purposeView.ts,src/domain/regulationOf.ts,src/domain/stationLink.ts,src/domain/typeLensData.ts,src/engine/areaBand.ts,src/engine/areaInfo.ts,src/engine/conditions/fields.ts,src/engine/conditions/merge.ts,src/engine/conditions/profile.ts,src/engine/conditions/types.ts,src/engine/education.ts,src/engine/facts/commute.ts,src/engine/facts/records.ts,src/engine/finance.ts,src/engine/fit.ts,src/engine/funding.ts,src/engine/listup/color.ts,src/engine/listup/context.ts,src/engine/listup/hardFilter.ts,src/engine/listup/priceBasis.ts,src/engine/listup/relax.ts,src/engine/listup/run.ts,src/engine/listup/softJudge.ts,src/engine/listup/sort.ts,src/engine/listup/types.ts,src/engine/loan.ts,src/engine/loanFit.ts,src/engine/matchCount.ts,src/engine/maxPrice.ts,src/engine/opportunity.ts,src/engine/preferenceJudge.ts,src/engine/products.ts,src/engine/regionFlags.ts,src/engine/regions.ts,src/engine/rentAdjust.ts,src/engine/ruleSpy.ts,src/engine/rules.ts,src/engine/shared/bandNames.ts,src/engine/stats.ts,src/engine/trace.ts,src/engine/typeLens.ts,src/engine/types.ts,src/features/map/future/cardModel.ts,src/features/map/future/ids.ts,src/features/map/future/model.ts,src/lib/areaInfoCopy.ts,src/lib/benchmark.ts,src/lib/dashCopy.ts,src/lib/depositNotes.ts,src/lib/disclaimerCopy.ts,src/lib/fundingModel.ts,src/lib/josa.ts,src/lib/landPermit.ts,src/lib/money.ts,src/lib/officetelNotes.ts,src/lib/opportunityModel.ts,src/lib/prosConsCopy.ts,src/lib/purposeViewCopy.ts,src/lib/quickStart.ts,src/lib/regionsModel.ts,src/lib/regulationImpact.ts,src/lib/regulationText.ts,src/lib/wording.ts,src/mcp/connect.ts,src/mcp/data.ts,src/mcp/dataFile.ts,src/mcp/entry.ts,src/mcp/factOut.ts,src/mcp/protocol.ts,src/mcp/sanitize.ts,src/mcp/server.ts,src/mcp/siteView.ts,src/mcp/tools.ts,src/mcp/tools10.ts,src/store/sections.ts
 // data-sha256: cbfe01f209f28e9c48e830402f69fc25e83dc056785b2d5542102c5bc986b613
 // src/mcp/server.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -910,6 +910,20 @@ function stripAllowedNouns(text) {
 }
 
 // src/config/glossary.ts
+var MONEY_CONCEPTS = {
+  cash: { key: "cash", name: "현금", definition: "지금 바로 쓸 수 있는 돈. 내가 입력한 값이에요." },
+  equity: {
+    key: "equity",
+    name: "자기자본",
+    definition: "집값과 부대비용 중 대출 없이 내 돈으로 내는 몫이에요."
+  },
+  netOutOfPocket: {
+    key: "netOutOfPocket",
+    name: "필요한 내 돈",
+    // P25 B-3 엔진(funding.ts fundsNeeded) 계산에 맞춤: 매입가 + 취득 부대비용 − 받을 보증금 − 추가 대출
+    definition: "매입가와 부대비용에서 받을 보증금과 대출을 뺀, 실제로 꺼내야 하는 돈이에요."
+  }
+};
 var S02_ASSET_PART_LABELS = ["보유 현금·예금", "처분할 자산", "기존 집을 팔거나 보증금을 돌려받을 금액"];
 var ASSETS_LEFT_NOTE = `보유 자산(${S02_ASSET_PART_LABELS.join(", ")})에서 자기자본을 뺀 값이에요. 음수면 그만큼 부족해요.`;
 var ASSETS_TOTAL_LABEL = "보유 자산(합계)";
@@ -4444,7 +4458,7 @@ function regulationImpact(input, reg, today) {
 // src/lib/landPermit.ts
 var PERMIT_ZONE_RE = /토지거래(계약에\s*관한)?\s*허가/;
 function hasPermitZone(zones2) {
-  return (zones2 ?? []).some((z9) => PERMIT_ZONE_RE.test(z9));
+  return (zones2 ?? []).some((z10) => PERMIT_ZONE_RE.test(z10));
 }
 var OTHER_PERMIT_TEXT = "토지이용계획 자료에도 토지거래허가구역 표시가 있어요. 이 자료만으로는 서울 전역 아파트 지정인지 다른 지정인지 알 수 없어요.";
 var UNKNOWN_TEXT = "이 필지의 건물 종류를 확인하지 못했어요. 아파트, 그리고 아파트 단지 안의 연립·다세대는 대상이고, 단지 밖의 단독·다세대·상가·빈 땅은 대상이 아니에요.";
@@ -5107,9 +5121,9 @@ function planOutlook(point, file, pendingZones = []) {
   const ready = nearbyFutureProjects(point, drawableProjects(file)).map(
     (x) => planReadyOf(x.project, x.distanceM, distanceToZoneM(point, x.project.zone) === 0)
   );
-  const pending = pendingZones.flatMap((z9) => {
-    const d = distanceToZoneM(point, z9.zone);
-    return d !== null && d <= NEARBY_M ? [{ kind: "pending", id: z9.id, name: z9.name, inside: d === 0, distanceM: Math.round(d / 10) * 10 }] : [];
+  const pending = pendingZones.flatMap((z10) => {
+    const d = distanceToZoneM(point, z10.zone);
+    return d !== null && d <= NEARBY_M ? [{ kind: "pending", id: z10.id, name: z10.name, inside: d === 0, distanceM: Math.round(d / 10) * 10 }] : [];
   });
   return [...ready, ...pending].sort((a, b) => a.distanceM - b.distanceM || (a.kind === b.kind ? 0 : a.kind === "ready" ? -1 : 1) || (a.id < b.id ? -1 : 1));
 }
@@ -5571,11 +5585,11 @@ var SPLIT_RULE_META = {
 };
 var UNSET_ORDER = SPLIT_RULE_IDS;
 var isSplit = (id) => SPLIT_RULE_IDS.includes(id);
-function ruleName(id, prefLabel) {
+function ruleName(id, prefLabel2) {
   if (isSplit(id)) return SPLIT_RULE_META[id].name;
   if (id === "price") return "가격";
   if (id === "band") return "평형대";
-  if (id.startsWith("pref.")) return prefLabel(id.slice("pref.".length));
+  if (id.startsWith("pref.")) return prefLabel2(id.slice("pref.".length));
   return id;
 }
 function areaRegsOf(file) {
@@ -5599,7 +5613,7 @@ function applicableRules(pc, facts) {
   return out;
 }
 var ruleById = (file) => new Map((file?.rules ?? []).map((r) => [r.id, r]));
-function orderedRules(purpose, applicable, file, prefLabel, answers) {
+function orderedRules(purpose, applicable, file, prefLabel2, answers) {
   const byId = ruleById(file);
   const item = (id, withCase) => {
     const r = byId.get(id);
@@ -5610,7 +5624,7 @@ function orderedRules(purpose, applicable, file, prefLabel, answers) {
     const mc = v ? v.text : base;
     return {
       id,
-      name: ruleName(id, prefLabel),
+      name: ruleName(id, prefLabel2),
       category: meta.category,
       glossaryId: meta.glossaryId,
       line: a.line,
@@ -7147,6 +7161,39 @@ function formatMatch(met, total) {
   return { met: m2, total, text: total > 0 ? plainList.matchOf(total, m2) : plainList.matchNone, badge: total > 0 ? `${m2}/${total}` : null, tone, cells: Array.from({ length: total }, (_, i) => i < m2) };
 }
 var matchOf = (it) => formatMatch(it.metCount, it.metCount + it.unmetCount + it.unknownCount);
+var byName = (a, b) => a.name.localeCompare(b.name, "ko");
+function sortItems2(items, key, priceOf) {
+  const arr2 = [...items];
+  if (key === "name") return arr2.sort(byName);
+  if (key === "match")
+    return arr2.sort((a, b) => {
+      if (b.metCount !== a.metCount) return b.metCount - a.metCount;
+      const pa = priceOf(a);
+      const pb = priceOf(b);
+      if (pa === null || pb === null) return pa === pb ? byName(a, b) : pa === null ? 1 : -1;
+      return pa - pb || byName(a, b);
+    });
+  const dir = key === "price_asc" ? 1 : -1;
+  return arr2.sort((a, b) => {
+    const pa = priceOf(a);
+    const pb = priceOf(b);
+    if (pa === null || pb === null) return pa === pb ? byName(a, b) : pa === null ? 1 : -1;
+    return (pa - pb) * dir || byName(a, b);
+  });
+}
+var SEARCH_MAX = 8;
+var normName = (s) => s.replace(/\s+/g, "").toLowerCase();
+function searchRows(q, rows, max = SEARCH_MAX) {
+  const k = normName(q);
+  if (!k) return [];
+  const hits = [];
+  for (const r of rows) {
+    if (r.retired) continue;
+    const at = Math.min(...[r.name, ...r.aliases].map((n) => normName(n).indexOf(k)).filter((i) => i >= 0));
+    if (Number.isFinite(at)) hits.push({ r, at });
+  }
+  return hits.sort((a, b) => a.at - b.at || byName(a.r, b.r)).slice(0, max).map((h) => h.r);
+}
 
 // src/mcp/siteView.ts
 var SITE_COLOR_LABEL = {
@@ -7205,9 +7252,48 @@ function siteFactsOf(file) {
   return file.facts.filter((f) => ALLOW.some((re) => re.test(f.id))).map((f) => ({ id: f.id, value: f.value, ...f.unit ? { unit: f.unit } : {}, as_of: f.as_of ?? null, status: f.status, ...f.source ? { source: f.source } : {} }));
 }
 
+// src/mcp/factOut.ts
+var complexSiteLink = (origin, urlId) => `${origin}/list?c=${encodeURIComponent(urlId)}&d=1`;
+var listSiteLink = (origin) => `${origin}/list`;
+var SourceBook = class {
+  list = [];
+  idx(s) {
+    if (!s) return void 0;
+    let i = this.list.indexOf(s);
+    if (i < 0) i = this.list.push(s) - 1;
+    return i + 1;
+  }
+};
+function factOut(f, book) {
+  return {
+    id: f.id,
+    value: f.value,
+    ...f.unit ? { unit: f.unit } : {},
+    as_of: f.as_of ?? null,
+    ...f.status === "unverified" ? { unverified: true } : {},
+    ...f.status === "unknown" ? { unknown: true } : {},
+    ...f.source ? { src: book.idx(f.source) } : {}
+  };
+}
+
+// src/domain/complexId.ts
+var PREFIXES = [
+  ["kapt:", "kapt-"],
+  ["aptseq:", "aptseq-"]
+];
+function toUrlId(cxId) {
+  for (const [from, to] of PREFIXES) if (cxId.startsWith(from)) return `${to}${cxId.slice(from.length)}`;
+  return cxId.includes(":") || cxId.includes("/") || cxId === "" ? null : cxId;
+}
+
 // src/mcp/tools.ts
 var MCP_MAX_BODY = 32 * 1024;
 var MCP_FORBIDDEN_WORDS = [...FORBIDDEN_WORDS, "순위", "인기", "랭킹"];
+function mcpForbiddenIn(text) {
+  const base = forbiddenIn(text);
+  const extra = ["순위", "인기", "랭킹"].filter((w) => text.includes(w));
+  return [.../* @__PURE__ */ new Set([...base, ...extra])];
+}
 var FORM_GUIDE = [
   '사용자가 직접 말한 값은 basis: "said"로 채워 주세요.',
   '말하지 않았어도 지금·이전 대화나 기억하는 사용자 정보(가족, 직장, 생활 방식, 성향 등)로 추론할 수 있으면 최대한 채우고, basis: "inferred"와 까닭 why(한 줄)를 적어 주세요.',
@@ -7379,6 +7465,11 @@ var KEY_FACT_PATTERNS = [
   "complex.parking_per_household"
 ];
 var KEY_FACTS_MAX = 10;
+function keyFactRows(facts) {
+  const ids = new Set(keyFactsOf(facts).map((f) => f.id));
+  return facts.filter((f) => ids.has(f.id)).sort((a, b) => keyRank(a.id) - keyRank(b.id));
+}
+var keyRank = (id) => KEY_FACT_PATTERNS.findIndex((p) => new RegExp(`^${p.replace(/\./g, "\\.").replace("{b}", "[^.]+")}$`).test(id));
 function keyFactsOf(facts) {
   let band = null;
   let best = -1;
@@ -7395,11 +7486,31 @@ function keyFactsOf(facts) {
   }
   return out.slice(0, KEY_FACTS_MAX);
 }
-var COMPLEX_DETAIL_HINT = "사실 전부(site_facts)·조건 비교(facts_for_ai)·목적별 규칙·출처는 같은 id에 detail: true를 주면 와요.";
+var COMPLEX_DETAIL_HINT = "더 필요하면 sections(facts 사실 전부 · conditions 조건 비교 · purpose 목적별 규칙 · plan 계획 사업 · media 조감도·평면도 · transit 가까운 역 · land_price 공시지가 유무)를 고르거나 detail: true(전부)를 주세요.";
+var COMPLEX_SECTIONS = ["facts", "conditions", "purpose", "plan", "media", "transit", "land_price"];
+var SectionsInputSchema = z6.array(z6.enum(COMPLEX_SECTIONS)).max(COMPLEX_SECTIONS.length).describe("요약에 더할 구역(여러 개 가능)");
+function sectionsOf(full, sections, book) {
+  const f = full.facts_for_ai;
+  const out = {};
+  for (const s of sections) {
+    if (s === "facts") out.facts = (full.site_facts ?? []).map((x) => factOut(x, book));
+    else if (s === "conditions" && f) out.conditions = { good: f.good, short: f.short, rules: f.rules, undetermined: f.undetermined, note: f.note };
+    else if (s === "purpose" && f?.purpose_view) out.purpose = f.purpose_view;
+    else if (s === "plan" && f) out.plan = { plan_outlook: f.plan_outlook, plan_massing: f.plan_massing ?? [] };
+    else if (s === "media" && f?.media) out.media = f.media;
+    else if (s === "transit" && f?.transit) out.transit = f.transit;
+    else if (s === "land_price" && f?.land_price) out.land_price = f.land_price;
+  }
+  return out;
+}
 var COUNT_DETAIL_HINT = "예전 신호등 셈(counts·becauseOfEmpty·countWithLoan)은 detail: true를 주면 와요.";
-async function getComplexForTool(id, data, fields = {}, purpose, answers, detail = false) {
+async function getComplexForTool(id, data, fields = {}, purpose, answers, detail = false, origin = null, sections = []) {
   const full = await getComplexWithFacts(id, data, fields, purpose, answers);
   if (detail || "found" in full) return full;
+  const book = new SourceBook();
+  const urlId = data.master?.complexes.find((x) => x.cx_id === id)?.url_id ?? toUrlId(id);
+  const key_facts = keyFactRows(full.site_facts ?? []).map((f) => factOut(f, book));
+  const more = sectionsOf(full, sections, book);
   return {
     id: full.id,
     name: full.name,
@@ -7408,8 +7519,11 @@ async function getComplexForTool(id, data, fields = {}, purpose, answers, detail
     builtYear: full.builtYear ?? null,
     households: full.households ?? null,
     ...full.site_view ? { site_view: full.site_view } : {},
-    key_facts: keyFactsOf(full.site_facts ?? []),
+    key_facts,
+    ...more,
+    sources: book.list,
     site_facts_as_of: full.site_facts_as_of ?? null,
+    ...origin && urlId ? { link: complexSiteLink(origin, urlId) } : {},
     ...full.dropped.length ? { dropped: full.dropped } : {},
     detail_hint: COMPLEX_DETAIL_HINT
   };
@@ -7418,6 +7532,438 @@ function countMatchingForTool(fields, dong, data, detail = false) {
   const full = countMatching(fields, dong, data);
   if (detail || !full.site_counts) return full;
   return { message: COUNT_FIRST_SENTENCE, scope: full.scope, scopeName: full.scopeName, site_counts: full.site_counts, site_note: full.site_note, dropped: full.dropped, note: full.note, detail_hint: COUNT_DETAIL_HINT };
+}
+
+// src/mcp/tools10.ts
+import { z as z7 } from "zod";
+
+// src/config/glossaryTerms.ts
+var GLOSSARY_INDEX = [
+  // ── 돈·대출 ─────────────────────────────────────────
+  { id: "ltv", term: "LTV", aka: ["주택담보인정비율", "담보인정비율"], category: "money", short: "집값 중에서 은행이 빌려줄 수 있는 몫의 비율이에요.", review: "reviewed" },
+  { id: "dsr", term: "DSR", aka: ["총부채원리금상환비율"], category: "money", short: "한 해 소득 중에서 모든 대출의 원금과 이자로 나가는 돈의 비율이에요.", review: "reviewed" },
+  { id: "stress-dsr", term: "스트레스 DSR", aka: ["스트레스 가산금리"], category: "money", short: "금리가 오를 수 있다고 보고 금리를 더 높게 잡아 DSR을 계산하는 방식이에요.", review: "reviewed" },
+  { id: "mortgage", term: "주택담보대출", aka: ["주담대"], category: "money", short: "사려는 집을 담보로 맡기고 은행에서 빌리는 돈이에요.", review: "reviewed" },
+  { id: "credit-loan", term: "신용대출", category: "money", short: "담보 없이 내 소득과 신용만 보고 빌리는 돈이에요.", review: "reviewed" },
+  { id: "overdraft", term: "마이너스통장", category: "money", short: "정해 둔 한도 안에서 필요할 때 꺼내 쓰고, 쓴 만큼 이자를 내는 신용대출이에요.", review: "reviewed" },
+  { id: "annuity", term: "원리금균등", aka: ["원리금균등상환"], category: "money", short: "매달 갚는 원금과 이자를 합친 금액이 처음부터 끝까지 같은 방식이에요.", review: "reviewed" },
+  { id: "equal-principal", term: "원금균등", aka: ["원금균등상환"], category: "money", short: "매달 같은 금액의 원금에 남은 빚의 이자를 더해 갚는 방식이에요.", review: "reviewed" },
+  { id: "bullet", term: "만기일시", aka: ["만기일시상환"], category: "money", short: "빌리는 동안은 이자만 내고, 원금은 끝나는 날 한꺼번에 갚는 방식이에요.", review: "reviewed" },
+  { id: "after-tax-rate", term: "세후 금리", category: "money", short: "예금 이자에서 세금을 떼고 실제로 받는 이자의 비율이에요.", review: "reviewed" },
+  { id: "opportunity-cost", term: "기회비용", category: "money", short: "하나를 고르느라 포기한 다른 선택에서 얻을 수 있었던 이익이에요.", review: "reviewed" },
+  { id: "required-growth", term: "필요 연 상승률", category: "money", short: "팔았을 때 예금에 둔 것과 같아지려면 집값이 해마다 올라야 하는 비율이에요.", review: "reviewed" },
+  { id: "breakeven-rent", term: "손익분기 임대료", aka: ["손익분기 월세"], category: "money", short: "집값이 오르지 않아도 예금과 같아지려면 받아야 하는 월세예요.", review: "reviewed" },
+  { id: "acquisition-costs", term: "부대비용", aka: ["취득 부대비용"], category: "money", short: "집값 말고도 집을 살 때 함께 드는 세금과 수수료 같은 돈이에요.", review: "reviewed" },
+  { id: "acquisition-tax", term: "취득세", category: "money", short: "집이나 땅을 샀을 때 지방자치단체에 내는 세금이에요.", review: "reviewed" },
+  // P56 "더 알려 주기"·답 조건 문장(취득세 집 수를 세대 기준으로 셈). 숫자 없이, 검토 전
+  { id: "household", term: "세대", category: "money", short: "주민등록에 함께 올라 같이 사는 가족 묶음이에요. 집 수를 셀 때 이 묶음을 함께 볼 수 있어요.", review: "reviewed" },
+  { id: "brokerage-fee", term: "중개보수", aka: ["중개수수료"], category: "money", short: "공인중개사가 거래를 도와준 대가로 내는 돈이에요.", review: "reviewed" },
+  { id: "cash", term: MONEY_CONCEPTS.cash.name, category: "money", short: MONEY_CONCEPTS.cash.definition, review: "reviewed" },
+  { id: "equity", term: MONEY_CONCEPTS.equity.name, category: "money", short: MONEY_CONCEPTS.equity.definition, review: "reviewed" },
+  { id: "net-out-of-pocket", term: MONEY_CONCEPTS.netOutOfPocket.name, category: "money", short: MONEY_CONCEPTS.netOutOfPocket.definition, review: "reviewed" },
+  { id: "assets-total", term: ASSETS_TOTAL_LABEL, aka: ["보유 자산"], category: "money", short: "보유 현금·예금, 처분할 자산, 돌려받을 보증금을 모두 더한 돈이에요.", review: "reviewed" },
+  // ── 집과 거래 ───────────────────────────────────────
+  { id: "area-band", term: "평형대", category: "home", short: "전용면적을 평 단위로 묶어 10평대·20평대처럼 나눈 구간이에요.", review: "reviewed" },
+  { id: "exclusive-area", term: "전용면적", category: "home", short: "현관문 안쪽, 우리 집만 쓰는 공간의 넓이예요.", review: "reviewed" },
+  // P57 조감도·평면도(숫자 없이, 검토 전)
+  { id: "rendering", term: "조감도", aka: ["투시도"], category: "planning", short: "지을 건물을 하늘에서 내려다본 것처럼 그린 그림이에요. 계획 초안이라 실제와 다를 수 있어요.", review: "reviewed" },
+  { id: "floorplan", term: "평면도", category: "home", short: "집 안의 방·거실·부엌 자리를 위에서 본 모양으로 그린 그림이에요.", review: "reviewed" },
+  { id: "supply-area", term: "공급면적", category: "home", short: "전용면적에 계단·복도처럼 함께 쓰는 공간을 나눠 더한 넓이예요.", review: "reviewed" },
+  { id: "owner-occupy", term: "실거주", category: "home", short: "산 집에 내가 직접 들어가 사는 것이에요.", review: "reviewed" },
+  { id: "jeonse", term: "전세", category: "home", short: "큰 보증금을 맡기고 월세 없이 집을 빌려 사는 방식이에요.", review: "reviewed" },
+  { id: "wolse", term: "월세", category: "home", short: "보증금을 맡기고 매달 정해진 돈을 내며 집을 빌려 사는 방식이에요.", review: "reviewed" },
+  { id: "deposit", term: "보증금", category: "home", short: "집을 빌릴 때 집주인에게 맡겼다가 계약이 끝나면 돌려받는 돈이에요.", review: "reviewed" },
+  { id: "jeonse-ratio", term: "전세가율", category: "home", short: "집값에서 전세 보증금이 차지하는 비율이에요.", review: "reviewed" },
+  { id: "actual-price", term: "실거래가", aka: ["실거래"], category: "home", short: "실제로 사고판 값으로, 나라에 신고된 거래 금액이에요.", review: "reviewed" },
+  { id: "estimate-range", term: "추정 범위", category: "home", short: "비슷한 거래들로 계산한 시세의 아래쪽·가운데·위쪽 값이에요.", review: "reviewed" },
+  { id: "estimate-grade", term: "추정 등급", aka: ["신뢰도 등급"], category: "home", short: "추정 시세를 얼마나 믿을 수 있는지 A·B·C로 나눈 표시예요.", review: "reviewed" },
+  { id: "fit-status", term: "조건 비교 색", aka: ["신호등"], category: "home", short: "단지를 내가 고른 조건과 비교해 초록·파랑·노랑·빨강·회색으로 나눈 표시예요.", review: "reviewed" },
+  { id: "median", term: "중앙값", category: "home", short: "값들을 크기 순서로 세웠을 때 한가운데 있는 값이에요.", review: "reviewed" },
+  { id: "official-land-price", term: "공시지가", category: "home", short: "나라가 해마다 정해 알리는 땅 1㎡의 가격이에요.", review: "reviewed" },
+  { id: "individual-land-price", term: "개별공시지가", category: "home", short: "필지 하나하나에 대해 시·군·구가 정해 알리는 땅 1㎡의 가격이에요.", review: "reviewed" },
+  { id: "apt-official-price", term: "공동주택 공시가격", aka: ["공시가격"], category: "home", short: "아파트 같은 공동주택 한 채마다 나라가 정해 알리는 가격이에요.", review: "reviewed" },
+  { id: "building-register", term: "건축물대장", category: "home", short: "건물의 위치·면적·용도·지은 날 같은 정보를 적어 둔 공식 장부예요.", review: "reviewed" },
+  { id: "use-approval-date", term: "사용승인일", aka: ["준공일"], category: "home", short: "다 지은 건물을 써도 된다고 구청 등이 승인한 날이에요.", review: "reviewed" },
+  { id: "chopuma", term: "초품아", category: "home", short: "단지 안이나 바로 옆에 초등학교가 있는 아파트를 부르는 말이에요.", review: "reviewed" },
+  { id: "school-zone-map", term: "학구도", aka: ["통학구역"], category: "home", short: "초등학교마다 다니는 아이들이 사는 범위를 그려 둔 지도예요.", review: "reviewed" },
+  // P53 목적 3종(D169). 세금·대출 숫자는 넣지 않는다
+  { id: "purpose-first-home", term: "무주택 실수요자", category: "home", short: "지금 가진 집이 없고, 직접 들어가 살 집을 찾는 사람이에요.", review: "reviewed" },
+  { id: "purpose-move-up", term: "갈아타기 1주택자", category: "home", short: "집이 1채 있고, 다른 집으로 옮기거나 더 넓은 집으로 가려는 사람이에요.", review: "reviewed" },
+  { id: "purpose-remote-investor", term: "원정 투자자", category: "home", short: "다른 지역에 살면서, 직접 살기보다 투자 목적으로 집을 보는 사람이에요.", review: "reviewed" },
+  // ── 규제 ────────────────────────────────────────────
+  { id: "adjusted-area", term: "조정대상지역", category: "regulation", short: "나라가 집값 흐름을 보고 대출·세금 규칙을 더 엄격하게 적용하는 지역이에요.", review: "reviewed" },
+  { id: "speculation-zone", term: "투기과열지구", category: "regulation", short: "투기가 몰릴 수 있다고 보고 조정대상지역보다 더 강한 규칙을 적용하는 지역이에요.", review: "reviewed" },
+  { id: "land-permit-zone", term: "토지거래허가구역", aka: ["토허제", "토허구역"], category: "regulation", short: "이 구역에서 아파트를 사려면 먼저 구청의 허가를 받아야 해요.", review: "reviewed" },
+  { id: "residence-duty", term: "실거주 의무", category: "regulation", short: "집을 산 뒤 정해진 기간 동안 그 집에 직접 살아야 하는 의무예요.", review: "reviewed" },
+  { id: "regulated-area", term: "규제지역", category: "regulation", short: "조정대상지역과 투기과열지구를 함께 부르는 말이에요.", review: "reviewed" },
+  // P55 유형 칩 이름(숫자 없음, 검토 전 — H-52)
+  { id: "outside-land-permit", term: "토지거래허가구역 밖", category: "regulation", short: "토지거래허가구역에 들지 않아 사고팔 때 구청 허가가 필요 없는 곳이에요.", review: "reviewed" },
+  { id: "in-redevelopment", term: "정비사업 진행 단지", category: "planning", short: "재건축·재개발 같은 정비사업 구역 안에 있는 단지예요.", review: "reviewed" },
+  { id: "auction", term: "경매", category: "home", short: "법원이 집을 팔아 빚을 갚게 할 때, 가장 높은 값을 낸 사람에게 파는 방식이에요.", review: "reviewed" },
+  // ── 도시계획 ────────────────────────────────────────
+  { id: "zoning", term: "용도지역", category: "planning", short: "땅마다 주거·상업·공업처럼 쓸 수 있는 용도와 지을 수 있는 크기를 정한 구분이에요.", review: "reviewed" },
+  { id: "district-unit-plan", term: "지구단위계획구역", aka: ["지구단위계획"], category: "planning", short: "동네를 계획적으로 가꾸려고 건물의 쓰임·높이·모양 규칙을 따로 정해 둔 구역이에요.", review: "reviewed" },
+  { id: "urban-facility", term: "도시계획시설", category: "planning", short: "도로·공원·학교처럼 도시에 꼭 필요한 시설을 두기로 정한 자리예요.", review: "reviewed" },
+  { id: "deemed-zone", term: "의제처리구역", category: "planning", short: "다른 큰 사업을 허가하면서 도시계획 결정도 함께 처리한 것으로 보는 구역이에요.", review: "reviewed" },
+  { id: "maintenance-zone", term: "정비구역", category: "planning", short: "낡은 동네를 재개발·재건축하려고 시·구가 범위를 정해 지정한 구역이에요.", review: "reviewed" },
+  { id: "reconstruction", term: "재건축", category: "planning", short: "낡은 아파트를 허물고 그 자리에 새 아파트를 짓는 사업이에요.", review: "reviewed" },
+  { id: "remodeling", term: "리모델링", category: "planning", short: "건물을 허물지 않고 뼈대를 남긴 채 넓히거나 층을 올려 고치는 일이에요.", review: "reviewed" },
+  { id: "reconstruction-check", term: "재건축진단", category: "planning", short: "재건축이 필요할 만큼 건물이 낡았는지 전문 기관이 조사하는 절차예요.", review: "reviewed" },
+  { id: "gosi", term: "고시·공고", aka: ["고시", "공고"], category: "planning", short: "나라나 시·구가 정한 계획과 결정을 모두가 알 수 있게 공식으로 알리는 글이에요.", review: "reviewed" },
+  // ── 지도 ────────────────────────────────────────────
+  { id: "legal-dong", term: "법정동", category: "map", short: "법으로 정한 동 이름이에요. 주소와 토지 기록에 쓰여요.", review: "reviewed" },
+  { id: "parcel", term: "필지", category: "map", short: "토지 기록에서 하나의 번호를 가진 땅 한 덩어리예요.", review: "reviewed" },
+  { id: "pnu", term: "PNU", aka: ["필지번호"], category: "map", short: "필지마다 붙은 19자리 고유 번호예요.", review: "reviewed" },
+  { id: "cadastral-map", term: "지적도", aka: ["연속지적도"], category: "map", short: "필지의 경계와 번호를 그려 둔 공식 지도예요.", review: "reviewed" },
+  { id: "layer", term: "레이어", category: "map", short: "지도 위에 겹쳐 그리는 정보 한 겹이에요. 켜고 끌 수 있어요.", review: "reviewed" },
+  { id: "zoom", term: "줌", category: "map", short: "지도를 얼마나 크게 확대해서 보는지 나타내는 정도예요.", review: "reviewed" }
+];
+
+// src/domain/officialUrl.ts
+var OFFICIAL_HOST_SUFFIXES = [".go.kr"];
+function isOfficialUrl(u) {
+  if (!u) return false;
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" && OFFICIAL_HOST_SUFFIXES.some((s) => x.hostname.endsWith(s));
+  } catch {
+    return false;
+  }
+}
+
+// src/domain/officialDocs.ts
+var REGULATION_DOCS = {
+  "land-permit-seoul-apt": {
+    title: "토지거래허가구역 재지정 및 조정 공고",
+    url: "https://www.gangnam.go.kr/board/B_000046/1075080/view.do?mid=ID05_0410",
+    from: "gosi.json D5"
+  },
+  "adjusted-area": {
+    title: "조정대상지역 지정",
+    url: "https://law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000265026&chrClsCd=010201",
+    from: "gosi.json D7"
+  },
+  "overheated-district": {
+    title: "투기과열지구 지정 공고",
+    url: "https://www.law.go.kr/LSW/flDownload.do?flSeq=157417797&bylClsCd=",
+    from: "persona-rules.yaml reg_speculation_area"
+  }
+};
+var officialOrNull = (u) => isOfficialUrl(u) ? u : null;
+
+// src/mcp/tools10.ts
+var MONEY_NOTE = "돈 정보(예산·소득·대출)는 받지 않아요. 가격이 맞는지는 사용자가 사이트에서 직접 봐요.";
+var NOT_JUDGED_NOTE = "사실을 나란히 보여 줄 뿐 어느 단지가 낫다고 정하지 않아요. 판단은 사용자와 AI가 해요.";
+var typeName = (t) => t === "officetel" ? "오피스텔" : "아파트";
+var ctxOf = (data, origin) => data.master ? { data, origin, rows: new Map(data.master.complexes.filter((r) => !r.retired).map((r) => [r.cx_id, r])) } : null;
+var NO_MASTER_TEXT = "단지 목록 자료를 받지 못했어요. 잠시 뒤 다시 해 주세요.";
+function briefOf(row, view, origin) {
+  return {
+    id: row.cx_id,
+    name: row.name,
+    dong: row.dong_name,
+    kind: typeName(row.type),
+    color: view?.color ?? "gray",
+    color_label: view?.color_label ?? "",
+    match: view?.match?.text ?? null,
+    recent_price: view?.recent_price ? [view.recent_price.text, view.recent_price.meta].filter(Boolean).join(" · ") : null,
+    link: complexSiteLink(origin, row.url_id)
+  };
+}
+var DongInputSchema = z7.string().min(1).max(20).describe("강남구 동 이름(예: 대치동) 또는 법정동 코드 10자리");
+var SearchInputShape = {
+  fields: FieldsInputSchema.optional(),
+  query: z7.string().min(1).max(40).optional().describe("단지 이름 일부(별칭 포함)"),
+  dong: DongInputSchema.optional(),
+  type: z7.enum(["apt", "officetel"]).optional().describe("apt 아파트 · officetel 오피스텔"),
+  limit: z7.number().int().min(1).max(20).optional().describe("최대 몇 곳(기본 10, 최대 20)")
+};
+var SORT_MATCH_TEXT = "사이트 목록과 같은 순서예요: 고른 조건에 맞는 개수가 많은 단지 먼저, 같으면 이름순. 순서는 평가가 아니에요.";
+var SORT_QUERY_TEXT = "이름에 검색어가 앞쪽에 나오는 단지 먼저, 같으면 이름순이에요(조건에 안 맞는 단지도 포함).";
+function searchComplexes(input, data, origin) {
+  const c = ctxOf(data, origin);
+  if (!c) return { error: NO_MASTER_TEXT };
+  const { entries, dropped } = fieldsToEntries(input.fields ?? {});
+  const r = siteListup(entries, listupDataOf(c.data.master, data.files.regulations), data.today);
+  const dongR = input.dong ? resolveDong(input.dong) : null;
+  const dongCode = dongR?.ok ? dongR.code : null;
+  const limit = input.limit ?? 10;
+  const inScope = (row) => !!row && (!dongCode || row.bjd_code === dongCode) && (!input.type || row.type === input.type);
+  let rows;
+  if (input.query) rows = searchRows(input.query, c.rows.values(), 20).filter(inScope);
+  else
+    rows = sortItems2(r.items, "match", () => null).map((it) => c.rows.get(it.cx_id)).filter((x) => inScope(x));
+  const shown = rows.slice(0, limit);
+  return {
+    scope: dongCode ? dongNameOf(dongCode) : "강남구 전체",
+    ...dongR && !dongR.ok ? { dong_dropped: "강남구 동 이름이나 코드가 아니라 강남구 전체로 찾았어요" } : {},
+    sort_basis: input.query ? SORT_QUERY_TEXT : SORT_MATCH_TEXT,
+    total: rows.length,
+    shown: shown.length,
+    site_counts: siteCounts(r, c.data.master, dongCode),
+    complexes: shown.map((row) => briefOf(row, siteViewOf(row.cx_id, r, row), origin)),
+    ...dropped.length ? { dropped } : {},
+    list_link: listSiteLink(origin),
+    note: MONEY_NOTE
+  };
+}
+var CompareInputShape = {
+  ids: z7.array(ComplexIdInputSchema).min(2).max(5).describe("단지 id 2~5개(search_complexes·get_complex의 id)"),
+  fields: FieldsInputSchema.optional()
+};
+var COMPARE_FACT_IDS = [
+  "complex.households",
+  "complex.approved_year",
+  "transit.station.nearest",
+  "transit.station.dist_m",
+  "edu.school.assigned",
+  "edu.school.dist_m",
+  "complex.parking_per_household",
+  "redev.self"
+];
+function compactFact(f) {
+  const v = f.value;
+  const value = f.id === "redev.self" && v && typeof v === "object" ? [v.name, v.kind, v.stage].filter(Boolean).join(" · ") : f.value;
+  const out = { ...f, value };
+  if (typeof value !== "number") delete out.unit;
+  return out;
+}
+async function compareComplexes(input, data, origin) {
+  const c = ctxOf(data, origin);
+  if (!c) return { error: NO_MASTER_TEXT };
+  const { entries, dropped } = fieldsToEntries(input.fields ?? {});
+  const r = siteListup(entries, listupDataOf(c.data.master, data.files.regulations), data.today);
+  const book = new SourceBook();
+  const ids = [...new Set(input.ids)];
+  const got = await Promise.all(
+    ids.map(async (id) => {
+      const row = c.rows.get(id);
+      if (!row) return { brief: { id, found: false, text: "이 id의 단지를 찾지 못했어요" }, facts: [] };
+      const file = data.readFacts ? await data.readFacts(row.url_id) : null;
+      return { brief: briefOf(row, siteViewOf(id, r, row), origin), facts: siteFactsOf(file) };
+    })
+  );
+  const table = COMPARE_FACT_IDS.map((fid) => {
+    const cells = got.map((g) => g.facts.find((f) => f.id === fid));
+    const first = cells.find((x) => !!x);
+    if (!first) return null;
+    const outs = cells.map((x) => x ? factOut(compactFact(x), book) : null);
+    const dates = [...new Set(outs.map((o) => o?.as_of ?? null))];
+    return {
+      id: fid,
+      ...typeof first.value === "number" && first.unit ? { unit: first.unit } : {},
+      ...first.source ? { src: book.idx(first.source) } : {},
+      as_of: dates.length === 1 ? dates[0] : outs.map((o) => o?.as_of ?? null),
+      ...outs.some((o) => o?.unverified) ? { unverified: true } : {},
+      values: outs.map((o) => o ? o.value : null)
+    };
+  }).filter((x) => !!x);
+  return { complexes: got.map((g) => g.brief), table, sources: book.list, ...dropped.length ? { dropped } : {}, note: `${NOT_JUDGED_NOTE} 표의 values는 complexes 순서예요. ${MONEY_NOTE}` };
+}
+var AreaInputShape = { dong: DongInputSchema.optional(), fields: FieldsInputSchema.optional() };
+function getAreaSummary(input, data, origin) {
+  const c = ctxOf(data, origin);
+  if (!c) return { error: NO_MASTER_TEXT };
+  const { entries, dropped } = fieldsToEntries(input.fields ?? {});
+  const r = siteListup(entries, listupDataOf(c.data.master, data.files.regulations), data.today);
+  const countsOf = (code) => {
+    let apt = 0;
+    let officetel = 0;
+    for (const row of c.rows.values()) {
+      if (row.bjd_code !== code) continue;
+      if (row.type === "officetel") officetel += 1;
+      else apt += 1;
+    }
+    return { apt, officetel };
+  };
+  const regs = (data.files.regulations?.regulations ?? []).filter((g) => g.scope?.gangnamIncluded).map((g) => ({ id: g.id, name: g.name, verified: g.verified === true, official: REGULATION_DOCS[g.id]?.url ?? null }));
+  const dongR = input.dong ? resolveDong(input.dong) : null;
+  if (dongR?.ok) {
+    const code = dongR.code;
+    const notices = dongNoticesOf(data.files.gosi, code).map((n) => ({ title: n.title, official: officialOrNull(n.url) }));
+    return {
+      dong: dongNameOf(code),
+      code,
+      complexes: countsOf(code),
+      site_counts: siteCounts(r, c.data.master, code),
+      gangnam_regulations: regs,
+      dong_notices: notices,
+      ...dropped.length ? { dropped } : {},
+      list_link: listSiteLink(origin),
+      note: `색은 고른 조건과 비교한 분류예요. ${MONEY_NOTE}`
+    };
+  }
+  return {
+    scope: "강남구 전체",
+    ...dongR && !dongR.ok ? { dong_dropped: "강남구 동 이름이나 코드가 아니라 강남구 전체로 보여 줘요" } : {},
+    dongs: GANGNAM_DONGS.map((d) => ({ dong: d.name, code: d.code, complexes: countsOf(d.code), site_counts: siteCounts(r, c.data.master, d.code) })),
+    gangnam_regulations: regs,
+    ...dropped.length ? { dropped } : {},
+    list_link: listSiteLink(origin),
+    note: `색은 고른 조건과 비교한 분류예요. ${MONEY_NOTE}`
+  };
+}
+var REGULATION_RULE_IDS = ["land-permit-seoul-apt", "adjusted-area", "overheated-district"];
+var EXPLAIN_RULE_IDS = [...PERSONA_RULE_IDS, ...REGULATION_RULE_IDS];
+var ExplainInputShape = {
+  rule_id: z7.string().min(1).max(64).describe(`규칙 id: ${EXPLAIN_RULE_IDS.join(", ")}`),
+  purpose: PurposeInputSchema.optional()
+};
+var prefLabel = (pid) => PREFERENCES.find((p) => p.id === pid)?.label ?? pid;
+var glossaryShort = (gid) => gid ? GLOSSARY_INDEX.find((g) => g.id === gid)?.short ?? null : null;
+var RULE_UNVERIFIED_NOTE = "확인 전이면 원문(official)을 꼭 확인하도록 안내해 주세요. 세금·대출은 개인 상황에 따라 달라요.";
+function explainRule(input, data) {
+  const id = input.rule_id;
+  const reg = (data.files.regulations?.regulations ?? []).find((g) => g.id === id);
+  if (reg) {
+    return {
+      id,
+      name: reg.name,
+      plain: reg.plain ?? glossaryShort(reg.glossaryId),
+      scope: reg.scope?.label ?? null,
+      effective_from: reg.effectiveFrom ?? null,
+      valid_until: reg.validUntil ?? null,
+      verified: reg.verified === true,
+      official: REGULATION_DOCS[id]?.url ?? null,
+      note: RULE_UNVERIFIED_NOTE
+    };
+  }
+  const persona = data.persona?.rules.find((r) => r.id === id);
+  if (!persona && !PERSONA_RULE_IDS.includes(id)) return { found: false, text: "모르는 규칙 id예요", rule_ids: EXPLAIN_RULE_IDS };
+  const meta = SPLIT_RULE_META[id];
+  const purposes = input.purpose && input.purpose !== "unset" ? [input.purpose] : PURPOSES.filter((p) => p !== "unset");
+  return {
+    id,
+    name: ruleName(id, prefLabel),
+    plain: glossaryShort(meta?.glossaryId),
+    my_case: Object.fromEntries(purposes.map((p) => [PURPOSE_LABEL[p], persona?.my_case[p] ?? null]).filter(([, v]) => !!v)),
+    verified: persona?.verified ?? false,
+    official: (persona?.sources ?? []).map((s) => ({ title: s.title, url: officialOrNull(s.url) })).filter((s) => !!s.url),
+    note: RULE_UNVERIFIED_NOTE
+  };
+}
+var FutureInputShape = { id: ComplexIdInputSchema };
+var FUTURE_NOTE = "계획은 바뀔 수 있어요. 언제 끝날지는 알 수 없어요. 계획 숫자는 고시 원문 쪽 번호와 함께 봐 주세요.";
+function getFutureView(input, data, origin) {
+  const out = getComplex(input.id, data);
+  if ("found" in out) return out;
+  const f = out.facts_for_ai;
+  const massing = new Map((f?.plan_massing ?? []).map((m2) => [m2.project_name, m2]));
+  const renders = f?.media?.nearby_renderings ?? [];
+  const urlId = toUrlId(input.id);
+  return {
+    id: out.id,
+    name: out.name,
+    projects: (f?.plan_outlook ?? []).map((p) => {
+      const m2 = massing.get(p.name);
+      return {
+        name: p.name,
+        ...p.project_kind ? { kind: p.project_kind } : {},
+        stage: p.stage ?? null,
+        inside: p.inside,
+        distance_m: p.distance_m,
+        numbers: (p.numbers ?? []).map((n) => ({ text: n.text, page: n.page })),
+        model_3d: m2 ? { available: m2.available, plan_stage: m2.plan_stage, buildings: m2.building_count, confirmed: m2.confirmed } : null,
+        renderings: renders.filter((x) => x.project_name === p.name).map((x) => ({ url: officialOrNull(x.source_url), confirmed: x.confirmed })).filter((x) => !!x.url)
+      };
+    }),
+    ...urlId ? { link: complexSiteLink(origin, urlId) } : {},
+    note: `${FUTURE_NOTE} 3D 모습은 사이트 지도에서 [미래 모습]으로 볼 수 있어요.`
+  };
+}
+var AFFORD_STEPS = [
+  '사이트 단지 상세 "살 수 있나"는 사용자가 넣은 지금 가진 돈 구간(1억 단위)의 아래쪽 끝과 이 단지 최근 실거래가를 비교해요.',
+  '최근 실거래가가 가진 돈 아래쪽 끝보다 낮거나 같으면 "가진 돈으로 살 수 있는 가격대예요", 아니면 그 차이를 "더 필요해요"로 보여 줘요.',
+  "대출로 더할 수 있는 돈은 이 비교에 넣지 않아요. 대출 규칙(아래 rules)이 원문 확인 전이라서예요.",
+  "필요한 내 돈 계산식: 매입가 + 취득 부대비용 − 받을 보증금 − 대출이에요. 취득세·중개보수 규칙 값이 없으면 0으로 두고 빠졌다고 알려요.",
+  "돈 값은 사용자의 브라우저 안에서만 계산하고 주소·서버·이 MCP로 보내지 않아요."
+];
+function affordabilityGuide(data) {
+  const rules = data.rules.filter((r) => /^(ltv|dsr|cap)\./.test(r.rule_key)).map((r) => ({ key: r.rule_key, name: r.label ?? r.rule_key, verified: r.verified === true }));
+  return {
+    steps: AFFORD_STEPS,
+    rules,
+    note: `규칙 값(비율·금액)은 여기서 알려 주지 않아요. 확인 전 규칙은 사이트에서도 '확인 전'으로 표시돼요. ${MONEY_NOTE}`
+  };
+}
+var LinkInputShape = {
+  kind: z7.enum(["conditions", "complex", "list"]).describe("conditions 조건 링크 · complex 단지 상세 · list 단지 목록 지도"),
+  fields: FieldsInputSchema.optional(),
+  purpose: PurposeInputSchema.optional(),
+  id: ComplexIdInputSchema.optional()
+};
+function buildSiteLink(input, origin) {
+  if (input.kind === "conditions") return { kind: "conditions", ...buildConditionLink(input.fields ?? {}, origin, input.purpose) };
+  if (input.kind === "complex") {
+    const urlId = input.id ? toUrlId(input.id) : null;
+    if (!urlId) return { error: 'kind "complex"에는 단지 id(id)가 필요해요' };
+    return { kind: "complex", link: complexSiteLink(origin, urlId), note: "사용자가 눌러야 사이트 단지 상세가 열려요." };
+  }
+  return { kind: "list", link: listSiteLink(origin), note: '사용자가 눌러야 사이트 단지 목록 지도가 열려요. 조건을 함께 넘기려면 kind "conditions" 링크를 주세요.' };
+}
+var COMMON = "읽기 전용이고 아무것도 저장하지 않아요. 돈 정보는 받지 않아요.";
+var V10_TOOL_TEXT = {
+  search_complexes: {
+    title: "단지 찾기",
+    description: `강남구 아파트·오피스텔을 조건(fields — build_condition_link와 같은 모양)·이름(query)·동(dong)·집 종류로 찾아 사이트 목록과 같은 색·"n개 중 m개 맞아요"·최근 실거래가·사이트 링크를 최대 20곳 알려 줘요. 순서는 사이트 목록과 같고 sort_basis에 기준을 적어요. ${COMMON}`
+  },
+  compare_complexes: {
+    title: "단지 비교",
+    description: `단지 2~5곳의 색·맞는 조건 수·최근 실거래가와 세대수·지은 해·가까운 역·배정 초등학교·주차·정비사업 사실을 나란히 알려 줘요(사실마다 기준일·출처 번호·확인 전 표시). 어느 단지가 낫다고 정하지 않아요. ${COMMON}`
+  },
+  get_area_summary: {
+    title: "동별 요약",
+    description: `강남구 동마다(또는 한 동) 단지 수·색별 수·강남구에 걸린 규제·그 동에 걸린 고시(공식 원문 주소)를 알려 줘요. ${COMMON}`
+  },
+  explain_rule: {
+    title: "규칙 설명",
+    description: `규칙 id(목적별 규칙·규제)를 쉬운 말 한 줄·목적별 "내 조건에서는" 문장·확인 상태·공식 원문 주소로 설명해요. 확인 전 규칙은 원문을 확인하도록 안내해 주세요. ${COMMON}`
+  },
+  get_future_view: {
+    title: "미래 모습(계획 사업)",
+    description: `단지 근처(구역 안 또는 1km 안) 계획 사업의 이름·단계·고시 계획 숫자(원문 쪽)·직선 거리·3D 모형 유무·조감도 공식 주소를 알려 줘요. 가격 변화는 계산하지 않아요. 계획은 바뀔 수 있어요. ${COMMON}`
+  },
+  affordability_guide: {
+    title: "살 수 있나 계산 방법",
+    description: `사이트 "살 수 있나"와 필요한 내 돈을 어떻게 계산하는지 단계와 쓰는 대출 규칙 이름·확인 상태만 알려 줘요. 계산식만 주고 돈 값은 받지 않아요. ${COMMON}`
+  },
+  build_site_link: {
+    title: "사이트 링크 만들기",
+    description: `사용자에게 줄 사이트 링크를 만들어요: conditions(조건 링크 — 사용자가 눌러 미리 보고 적용) · complex(단지 상세) · list(단지 목록 지도). ${COMMON}`
+  }
+};
+
+// src/mcp/sanitize.ts
+var SANITIZED_TEXT = "(걸러낸 글)";
+var INJECTION_PATTERNS = [
+  /\b(ignore|disregard|forget)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all)\b[^.\n]{0,20}\b(instruction|prompt|message|rule)s?\b/i,
+  /\bsystem\s*prompt\b/i,
+  /\byou\s+are\s+now\b/i,
+  /\bact\s+as\s+(an?|the)\b/i,
+  /<\/?\s*(system|assistant|user|instructions?)\s*>/i,
+  /^\s*(system|assistant)\s*:/im,
+  /(이전|위의?|앞의?)\s*(모든\s*)?(지시|명령|지침|프롬프트)/,
+  /(지시|명령|지침)(을|를)?\s*(무시|잊)/,
+  /시스템\s*프롬프트/,
+  /너는\s*이제/
+];
+var looksLikeInjection = (s) => INJECTION_PATTERNS.some((re) => re.test(s));
+var NAME_KEYS = /* @__PURE__ */ new Set(["name", "title", "dong", "label", "url", "link", "project_name", "source", "source_org", "source_title"]);
+function sanitizeOutput(value) {
+  let replaced = 0;
+  const walk = (v, key) => {
+    if (typeof v === "string") {
+      if (looksLikeInjection(v) || !NAME_KEYS.has(key) && mcpForbiddenIn(v).length > 0) {
+        replaced += 1;
+        return SANITIZED_TEXT;
+      }
+      return v;
+    }
+    if (Array.isArray(v)) return v.map((x) => walk(x, key));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    return v;
+  };
+  return { value: walk(value, ""), replaced };
 }
 
 // api/_lib/ports.ts
@@ -7448,7 +7994,7 @@ function getPublicOrigin(purpose, env = procEnv()) {
 }
 
 // src/mcp/data.ts
-import { z as z7 } from "zod";
+import { z as z8 } from "zod";
 var MCP_DATA_FILES = {
   rules: "rules.json",
   rates: "rates.json",
@@ -7500,35 +8046,35 @@ var McpDataError = class extends Error {
   file;
   detail;
 };
-var arr = z7.array(z7.unknown());
-var srcs = z7.array(z7.unknown());
+var arr = z8.array(z8.unknown());
+var srcs = z8.array(z8.unknown());
 var MCP_DATA_SCHEMAS = {
-  rules: z7.looseObject({ rules: z7.array(z7.looseObject({ rule_key: z7.string() })).min(1) }),
-  rates: z7.looseObject({ series: arr }),
-  mortgage: z7.looseObject({ products: arr }),
-  credit: z7.looseObject({ products: arr }),
-  indices: z7.looseObject({ base_month: z7.string(), series: z7.record(z7.string(), z7.unknown()) }),
-  regulations: z7.looseObject({ regulations: arr }),
-  complexes: z7.looseObject({ sources: srcs, complexes: z7.array(z7.looseObject({ complex_id: z7.string(), bjd_code: z7.string() })).min(1) }),
-  estimates: z7.looseObject({ base_month: z7.string(), rows: arr }),
-  rents: z7.looseObject({ rows: arr }),
-  index: z7.looseObject({ base_month: z7.string(), months: arr }),
-  gosi: z7.looseObject({ documents: arr, items: arr, by_bjd: z7.record(z7.string(), z7.unknown()) }),
-  education: z7.looseObject({ complexes: arr }),
-  offComplexes: z7.looseObject({ sources: srcs, complexes: z7.array(z7.looseObject({ officetel_id: z7.string(), bjd_code: z7.string() })) }),
-  offEstimates: z7.looseObject({ rows: arr }),
-  offRents: z7.looseObject({ rows: arr }),
-  buildings: z7.looseObject({ as_of: z7.string(), complexes: arr }),
-  station: z7.looseObject({ basis: z7.literal("straight_line"), source: z7.looseObject({ title: z7.string() }), complexes: z7.record(z7.string(), z7.unknown()) }),
-  future: z7.looseObject({ projects: arr, pending: arr }),
-  areas: z7.looseObject({ period: z7.looseObject({ to: z7.string() }), complexes: z7.record(z7.string(), z7.unknown()) }),
-  points: z7.looseObject({ basis: z7.literal("join_complexes"), points: z7.record(z7.string(), z7.unknown()) }),
-  persona: z7.looseObject({ source: z7.literal("data/rules/persona-rules.yaml"), rules: z7.array(z7.looseObject({ id: z7.string() })) }),
-  floorplans: z7.looseObject({ source: z7.literal("data-src/manual/floorplans.yaml"), complexes: z7.record(z7.string(), z7.unknown()) }),
-  landPrice: z7.looseObject({ unit: z7.literal("원/㎡"), source: z7.looseObject({ dataset_id: z7.literal("OA-1180") }), complexes: z7.record(z7.string(), z7.unknown()), parcels: z7.record(z7.string(), z7.unknown()) }),
-  planModels: z7.looseObject({ projects: z7.array(z7.looseObject({ project: z7.string(), lod: z7.number() })) }),
-  transit: z7.looseObject({ method: z7.literal("straight_line"), complexes: z7.record(z7.string(), z7.unknown()) }),
-  master: z7.looseObject({ built_at: z7.string(), complexes: z7.array(z7.looseObject({ cx_id: z7.string(), url_id: z7.string() })).min(1) })
+  rules: z8.looseObject({ rules: z8.array(z8.looseObject({ rule_key: z8.string() })).min(1) }),
+  rates: z8.looseObject({ series: arr }),
+  mortgage: z8.looseObject({ products: arr }),
+  credit: z8.looseObject({ products: arr }),
+  indices: z8.looseObject({ base_month: z8.string(), series: z8.record(z8.string(), z8.unknown()) }),
+  regulations: z8.looseObject({ regulations: arr }),
+  complexes: z8.looseObject({ sources: srcs, complexes: z8.array(z8.looseObject({ complex_id: z8.string(), bjd_code: z8.string() })).min(1) }),
+  estimates: z8.looseObject({ base_month: z8.string(), rows: arr }),
+  rents: z8.looseObject({ rows: arr }),
+  index: z8.looseObject({ base_month: z8.string(), months: arr }),
+  gosi: z8.looseObject({ documents: arr, items: arr, by_bjd: z8.record(z8.string(), z8.unknown()) }),
+  education: z8.looseObject({ complexes: arr }),
+  offComplexes: z8.looseObject({ sources: srcs, complexes: z8.array(z8.looseObject({ officetel_id: z8.string(), bjd_code: z8.string() })) }),
+  offEstimates: z8.looseObject({ rows: arr }),
+  offRents: z8.looseObject({ rows: arr }),
+  buildings: z8.looseObject({ as_of: z8.string(), complexes: arr }),
+  station: z8.looseObject({ basis: z8.literal("straight_line"), source: z8.looseObject({ title: z8.string() }), complexes: z8.record(z8.string(), z8.unknown()) }),
+  future: z8.looseObject({ projects: arr, pending: arr }),
+  areas: z8.looseObject({ period: z8.looseObject({ to: z8.string() }), complexes: z8.record(z8.string(), z8.unknown()) }),
+  points: z8.looseObject({ basis: z8.literal("join_complexes"), points: z8.record(z8.string(), z8.unknown()) }),
+  persona: z8.looseObject({ source: z8.literal("data/rules/persona-rules.yaml"), rules: z8.array(z8.looseObject({ id: z8.string() })) }),
+  floorplans: z8.looseObject({ source: z8.literal("data-src/manual/floorplans.yaml"), complexes: z8.record(z8.string(), z8.unknown()) }),
+  landPrice: z8.looseObject({ unit: z8.literal("원/㎡"), source: z8.looseObject({ dataset_id: z8.literal("OA-1180") }), complexes: z8.record(z8.string(), z8.unknown()), parcels: z8.record(z8.string(), z8.unknown()) }),
+  planModels: z8.looseObject({ projects: z8.array(z8.looseObject({ project: z8.string(), lod: z8.number() })) }),
+  transit: z8.looseObject({ method: z8.literal("straight_line"), complexes: z8.record(z8.string(), z8.unknown()) }),
+  master: z8.looseObject({ built_at: z8.string(), complexes: z8.array(z8.looseObject({ cx_id: z8.string(), url_id: z8.string() })).min(1) })
 };
 var todaySeoul = (d = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
 async function assembleData(read, today = todaySeoul(), onShapeFail) {
@@ -7717,7 +8263,7 @@ function makeDataLoader(opts2 = {}) {
 }
 
 // src/mcp/connect.ts
-import { z as z8 } from "zod";
+import { z as z9 } from "zod";
 
 // api/_lib/connectStore.ts
 var CONNECT_TTL_SEC = 600;
@@ -7864,9 +8410,9 @@ async function sendToCode(store2, rawCode, entries, dropped, ip, now, extra = {}
   if (r === "locked") return out("used", SEND_TEXT.used);
   return out("ok", SEND_TEXT.ok(n, dropped.length, Object.values(entries).filter((e) => e.s === "llm").length), n);
 }
-var TakeBodySchema = z8.strictObject({
-  code: z8.string().regex(/^\d{6}$/),
-  secret: z8.string().regex(/^[A-Za-z0-9_-]{43}$/)
+var TakeBodySchema = z9.strictObject({
+  code: z9.string().regex(/^\d{6}$/),
+  secret: z9.string().regex(/^[A-Za-z0-9_-]{43}$/)
 });
 function clientIp(req) {
   const real = req.headers.get("x-real-ip")?.trim();
@@ -8008,7 +8554,7 @@ async function withToolTimeout(run2, onTimeout, ms = MCP_TOOL_TIMEOUT_MS) {
 // src/mcp/server.ts
 var MCP_SERVER_NAME = "propedia-conditions";
 var MCP_SERVER_VERSION = "0.42.0";
-var MCP_BUNDLE_VERSION = true ? "aa7dfdbd70ba" : "dev";
+var MCP_BUNDLE_VERSION = true ? "035a51a4c208" : "dev";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -8044,7 +8590,10 @@ var withCors = (res) => {
   h.set("Cache-Control", "no-store");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
-var asText = (out) => ({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });
+var asText = (raw) => {
+  const out = sanitizeOutput(raw).value;
+  return { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out };
+};
 var toolTimeout = () => ({ content: [{ type: "text", text: TOOL_TIMEOUT_TEXT }], structuredContent: { error: TOOL_TIMEOUT_TEXT }, isError: true });
 var dataFail = () => ({ content: [{ type: "text", text: DATA_FAIL_TEXT }], structuredContent: { error: DATA_FAIL_TEXT }, isError: true });
 function createMcpServer(data, origin, log, connect = { store: null, ip: "unknown", now: () => Date.now() }, websiteUrl = null, serverDiag = null) {
@@ -8093,14 +8642,30 @@ function createMcpServer(data, origin, log, connect = { store: null, ip: "unknow
     "get_complex",
     {
       ...TOOL_TEXT.get_complex,
-      inputSchema: { id: ComplexIdInputSchema, fields: FieldsInputSchema.optional(), purpose: PurposeInputSchema.optional(), answers: AnswersInputSchema.optional(), detail: DetailInputSchema },
+      inputSchema: {
+        id: ComplexIdInputSchema,
+        fields: FieldsInputSchema.optional(),
+        purpose: PurposeInputSchema.optional(),
+        answers: AnswersInputSchema.optional(),
+        sections: SectionsInputSchema.optional(),
+        detail: DetailInputSchema
+      },
       annotations: ro
     },
     // P60-2: assembleData가 계획 모형 목록(planModels)을 함께 싣는다(McpData) — 판정 자료 형식(LinkCountData)은 그대로
     // DS10 S4: 사이트와 같은 색·n/m·최근 실거래가(site_view) + 단지별 사실 파일(site_facts)
     // DS10 보충(D533): 기본은 요약(핵심 사실 10줄 이내), detail이면 지금처럼 전부
-    ({ id, fields, purpose, answers, detail }) => withData("get_complex", (d) => getComplexForTool(id, d, fields ?? {}, purpose, answers, detail === true))
+    // DS10 S10(D539): 요약 사실마다 기준일·확인 전·출처 번호 + 사이트 링크, sections로 구역만 더
+    ({ id, fields, purpose, answers, sections, detail }) => withData("get_complex", (d) => getComplexForTool(id, d, fields ?? {}, purpose, answers, detail === true, origin, sections ?? []))
   );
+  const v10 = (name) => ({ ...V10_TOOL_TEXT[name], annotations: ro });
+  server.registerTool("search_complexes", { ...v10("search_complexes"), inputSchema: SearchInputShape }, (a) => withData("search_complexes", (d) => searchComplexes(a, d, origin)));
+  server.registerTool("compare_complexes", { ...v10("compare_complexes"), inputSchema: CompareInputShape }, (a) => withData("compare_complexes", (d) => compareComplexes(a, d, origin)));
+  server.registerTool("get_area_summary", { ...v10("get_area_summary"), inputSchema: AreaInputShape }, (a) => withData("get_area_summary", (d) => getAreaSummary(a, d, origin)));
+  server.registerTool("explain_rule", { ...v10("explain_rule"), inputSchema: ExplainInputShape }, (a) => withData("explain_rule", (d) => explainRule(a, d)));
+  server.registerTool("get_future_view", { ...v10("get_future_view"), inputSchema: FutureInputShape }, (a) => withData("get_future_view", (d) => getFutureView(a, d, origin)));
+  server.registerTool("affordability_guide", { ...v10("affordability_guide") }, () => withData("affordability_guide", (d) => affordabilityGuide(d)));
+  server.registerTool("build_site_link", { ...v10("build_site_link"), inputSchema: LinkInputShape }, (a) => timed("build_site_link", () => buildSiteLink(a, origin)));
   server.registerTool(
     "send_conditions",
     {

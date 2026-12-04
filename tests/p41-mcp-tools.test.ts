@@ -11,6 +11,7 @@ import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../
 import type { LinkCountData } from '../src/domain/linkCount';
 import { handleMcpRequest, originFor, parseAllowedOrigins, type McpDeps } from '../src/mcp/server';
 import { FORM_GUIDE, MCP_MAX_BODY, MCP_TOOL_NAMES, TOOL_TEXT, forbiddenInResult, mcpForbiddenIn } from '../src/mcp/tools';
+import { V10_TOOL_NAMES } from '../src/mcp/tools10';
 import { DEFAULT_PUBLIC_ORIGIN } from '../api/_lib/origin';
 import { appCountForEntries, readLocalData } from '../scripts/mcp/appCount';
 import { inProcessClient, structured } from '../scripts/mcp/inProcess';
@@ -41,7 +42,8 @@ describe('P41 D-2 도구 목록·설명', () => {
   it('도구 4개, 읽기 전용 표시, 설명에 "저장하지 않아요", 링크 도구는 "눌러야"', async () => {
     const c = await inProcessClient(deps());
     const t = (await c.listTools()).tools;
-    expect(t.map((x) => x.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
+    // DS10 S10(D539): 옛 이름(별칭)은 그대로 + 새 도구 7개(get_complex는 같은 이름)
+    expect(t.map((x) => x.name).sort()).toEqual([...MCP_TOOL_NAMES, ...V10_TOOL_NAMES].sort());
     // P42: send_conditions(연결 코드 저장소에 10분)만 읽기 전용이 아니다 — tests/p42-send-conditions
     for (const x of t.filter((y) => y.name !== 'send_conditions')) {
       expect(x.description, x.name).toContain('저장하지 않아요');

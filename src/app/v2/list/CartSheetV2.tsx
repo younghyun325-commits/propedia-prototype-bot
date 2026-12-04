@@ -2,8 +2,11 @@
  * DS6-2 담기 시트 — 아래 "담은 단지 n/5 · 확인 요청하기" 알약을 누르면 열린다(지연 묶음, D424 — 모바일 아래 시트 · 데스크톱 오른쪽 아래 카드, 같은 부품).
  * 담기 상태·저장·최대 5곳 규칙은 domain/checkCart 그대로(이 시트는 화면만). 빼면 3초 되돌리기. "확인 요청하기"는 지금 있는 요청 화면(`/check/new`)으로.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { Purpose } from '../../../domain/purpose';
+import { mcpUrl } from '../../../lib/mcpUrl';
+import { askCompareText } from './askAiLink';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
 import { CHECK_CART_MAX, type CheckCartItem } from '../../../domain/checkCart';
@@ -23,11 +26,41 @@ export interface CartSheetV2Props {
   onUndo: () => void;
   onDetail: (urlId: string) => void;
   onClose: () => void;
+  /** DS10 S10(D539) AI 비교 글: 목적·조건 이름(돈 제외) */
+  purpose?: Purpose;
+  askConds?: readonly string[];
+}
+
+/** DS10 S10(D539) 담은 단지 2곳 이상 → 내 AI에게 비교로 묻는 글 복사(compare_complexes, 돈 값 없음) — 상세 "내 AI에게 물어보기"와 같은 모양 */
+function AskCompare({ cart, purpose, conds }: { cart: readonly CheckCartItem[]; purpose?: Purpose; conds?: readonly string[] }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const text = askCompareText({ items: cart.map((c) => ({ name: c.name, cxId: c.cx_id })), mcp: mcpUrl(), purpose, conds });
+  const copy = () => {
+    const w = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!w) return setState('failed');
+    w.writeText(text).then(
+      () => setState('copied'),
+      () => setState('failed'),
+    );
+  };
+  return (
+    <div className="v2c-ai" data-testid="v2c-ai">
+      <button type="button" className="v2c-ai__link" onClick={copy} data-copy-role="text-link" data-testid="v2c-ai-link">
+        {D.cart.aiCompare}
+      </button>
+      {state !== 'idle' && (
+        <p className="v2d-note" data-copy="card-line" role="status" data-testid="v2c-ai-status">
+          {state === 'copied' ? D.ai.copied : D.ai.failed}
+        </p>
+      )}
+      {state === 'failed' && <textarea className="v2c-ai__text" readOnly value={text} aria-label={D.cart.aiCompare} rows={4} data-testid="v2c-ai-text" />}
+    </div>
+  );
 }
 
 const typeName = (t: string | undefined) => (t === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment);
 
-export default function CartSheetV2({ cart, items, excluded, desktop, removed, onRemove, onUndo, onDetail, onClose }: CartSheetV2Props) {
+export default function CartSheetV2({ cart, items, excluded, desktop, removed, onRemove, onUndo, onDetail, onClose, purpose, askConds }: CartSheetV2Props) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -130,6 +163,7 @@ export default function CartSheetV2({ cart, items, excluded, desktop, removed, o
             <Link to="/check/new" className="pb-button pb-button--primary pb-button--md pb-button--full" data-pb="button" data-testid="v2c-request">
               {D.cart.request} →
             </Link>
+            {cart.length >= 2 && <AskCompare cart={cart} purpose={purpose} conds={askConds} />}
           </div>
         )}
       </div>

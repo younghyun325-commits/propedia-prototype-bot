@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import BrokersBody from '../../src/app/v2/list/BrokersBody';
 import { BROKER_BOX_FIRST, BROKER_BOX_MAX, brokerBoxRows } from '../../src/app/v2/list/brokerBox';
-import { askAiLinkText } from '../../src/app/v2/list/askAiLink';
+import { askAiLinkText, askCompareText, askCondNames } from '../../src/app/v2/list/askAiLink';
 import ListDetail from '../../src/app/v2/list/ListDetail';
 import { resolveDetail } from '../../src/app/v2/list/detailModel';
 import { FIXTURE_EXCLUDED, FIXTURE_ITEMS, FIXTURE_ROWS, FIXTURE_TODAY } from '../../src/app/v2/list/listFixture';
@@ -102,11 +102,24 @@ describe('BrokersBody(실제 자료 — 은마)', () => {
 });
 
 describe('내 AI에게 물어보기', () => {
-  it('글 = 단지 이름 + 단지 id + 연결 주소뿐(돈·조건 없음)', () => {
-    const t = askAiLinkText({ name: '은마', cxId: 'kapt:A13583507', mcp: 'https://example.test/api/mcp' });
+  // DS10 S10(D539): D504 "이름·id만"을 바꿈 — 질문 한 줄 + 이름·id + 목적 + 조건 이름(돈 제외). 돈 값·가격(예산) 조건은 여전히 없음
+  it('글 = 질문 한 줄 + 단지 이름·id + 목적 + 조건 이름(돈 제외) + 연결 주소', () => {
+    const t = askAiLinkText({ name: '은마', cxId: 'kapt:A13583507', mcp: 'https://example.test/api/mcp', purpose: 'move_up', conds: askCondNames([{ id: 'price_margin', state: 'met' }, { id: 'station_near', state: 'met' }, { id: 'large_complex', state: 'no_threshold' }]) });
     expect(t).toContain('"은마"');
     expect(t).toContain('kapt:A13583507');
-    expect(t).not.toMatch(/억|만 ?원|예산|소득|대출|현금|가진 돈|목적|조건/);
+    expect(t).toContain('move_up');
+    expect(t).toContain('역 거리');
+    expect(t).not.toContain('가격');
+    expect(t).not.toContain('세대 수');
+    expect(t).not.toMatch(/억|만 ?원|예산|소득|대출|현금|가진 돈/);
+    // 목적·조건이 없으면 그 줄 없음
+    expect(askAiLinkText({ name: '은마', cxId: 'kapt:A13583507', mcp: 'x' })).not.toMatch(/내 목적:|내 조건\(/);
+  });
+  it('담은 단지 비교 글: 이름·id 전부 + compare_complexes + 돈 값 없음', () => {
+    const t = askCompareText({ items: [{ name: '은마', cxId: 'kapt:A13583507' }, { name: '래미안', cxId: 'kapt:A1' }], mcp: 'x', purpose: 'first_home', conds: ['역 거리'] });
+    expect(t).toContain('compare_complexes');
+    expect(t).toContain('["kapt:A13583507","kapt:A1"]');
+    expect(t).not.toMatch(/억|만 ?원|예산|소득|대출|현금|가진 돈/);
   });
   it('상세 맨 아래 링크 → 복사한 글에 내 조건·돈 값이 들어가지 않음', async () => {
     const writes: string[] = [];

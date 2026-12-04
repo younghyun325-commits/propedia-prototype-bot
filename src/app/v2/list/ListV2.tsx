@@ -32,6 +32,7 @@ import { FIT_HEX, FitMoneyContext, fitPinFeatures } from './fitMapModel';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { useAnalysisStore } from '../../../store/analysis';
 import { PURPOSES, PURPOSE_LABEL, type Purpose } from '../../../domain/purpose';
+import { askCondNames } from './askAiLink';
 import { COURT_AUCTION_URL, TYPE_CHIPS, TYPES_PARAM, filterByTypes, parseTypes, typeCounts, type TypeChip } from './typeChips';
 import OfficialLink from './OfficialLink';
 import { useIsDesktop, type ViewportOverride } from '../useIsDesktop';
@@ -832,6 +833,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const purpose = useAnalysisStore((s) => s.purpose);
   const setPurpose = useAnalysisStore((s) => s.setPurpose);
   const lens: LensPurpose = purpose !== 'unset' ? purpose : defaultLens(fields);
+  // DS10 S10(D539) 내 AI에게 묻기 글의 조건 이름(돈 제외) — 남은 단지는 모두 같은 조건으로 판정되므로 첫 단지의 조건 줄
+  const askConds = useMemo(() => askCondNames(allItems[0]?.conds ?? []), [allItems]);
   const order = useLensOrder();
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [layerSheet, setLayerSheet] = useState(initialLayerSheet);
@@ -963,6 +966,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     <Suspense fallback={<div className="v2l-state" aria-busy="true" />}>
       <ListDetail
         target={detailTarget}
+        purpose={purpose}
+        askConds={askConds}
         fields={fields}
         today={today}
         desktop={desktop}
@@ -1064,6 +1069,8 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     <Suspense fallback={null}>
       <CartSheetV2
         cart={cart}
+        purpose={purpose}
+        askConds={askConds}
         items={allItems}
         excluded={allExcluded}
         desktop={desktop}

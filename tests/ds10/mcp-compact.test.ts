@@ -27,7 +27,8 @@ describe('DS10 보충 기본 응답 크기', () => {
       expect(o.key_facts.length).toBeLessThanOrEqual(KEY_FACTS_MAX);
       expect(o).not.toHaveProperty('facts_for_ai');
       expect(o).not.toHaveProperty('site_facts');
-      expect(o).not.toHaveProperty('sources');
+      // DS10 S10(D539): 요약 출처는 글 목록(사실 줄은 번호만) — 옛 facts_for_ai.sources 같은 큰 칸이 아님
+      expect(o.sources.every((s) => typeof s === 'string')).toBe(true);
     }
     expect(sizes.length).toBe(d.master!.complexes.length);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(8192);

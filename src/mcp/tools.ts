@@ -48,6 +48,8 @@ import type { PlanOutlookItem } from '../domain/planOutlook';
 import type { McpData } from './data';
 import { listupDataOf, siteCounts, siteFactsOf, siteListup, siteViewOf, type SiteFact, type SiteView } from './siteView';
 import type { ListupColor } from '../engine/listup/color';
+import { SourceBook, complexSiteLink, factOut, type FactOut } from './factOut';
+import { toUrlId } from '../domain/complexId';
 
 export const MCP_TOOL_NAMES = ['get_condition_form', 'build_condition_link', 'count_matching', 'get_complex', 'send_conditions'] as const;
 /** 읽기 전용 도구(P42 send_conditions만 연결 코드 저장소에 10분 넣는다) */
@@ -399,6 +401,12 @@ export const KEY_FACT_PATTERNS = [
   'complex.parking_per_household',
 ] as const;
 export const KEY_FACTS_MAX = 10;
+/** 핵심 사실 줄(키 패턴 순서)을 원래 사실 그대로 — DS10 S10 요약이 출처·기준일·확인 전을 함께 싣는다 */
+export function keyFactRows(facts: readonly SiteFact[]): SiteFact[] {
+  const ids = new Set(keyFactsOf(facts).map((f) => f.id));
+  return facts.filter((f) => ids.has(f.id)).sort((a, b) => keyRank(a.id) - keyRank(b.id));
+}
+const keyRank = (id: string) => KEY_FACT_PATTERNS.findIndex((p) => new RegExp(`^${p.replace(/\./g, '\\.').replace('{b}', '[^.]+')}$`).test(id));
 export function keyFactsOf(facts: readonly SiteFact[]): { id: string; value: unknown; unit?: string; status: string }[] {
   let band: string | null = null;
   let best = -1;
@@ -415,10 +423,30 @@ export function keyFactsOf(facts: readonly SiteFact[]): { id: string; value: unk
   }
   return out.slice(0, KEY_FACTS_MAX);
 }
-export const COMPLEX_DETAIL_HINT = '사실 전부(site_facts)·조건 비교(facts_for_ai)·목적별 규칙·출처는 같은 id에 detail: true를 주면 와요.';
+export const COMPLEX_DETAIL_HINT =
+  '더 필요하면 sections(facts 사실 전부 · conditions 조건 비교 · purpose 목적별 규칙 · plan 계획 사업 · media 조감도·평면도 · transit 가까운 역 · land_price 공시지가 유무)를 고르거나 detail: true(전부)를 주세요.';
+/** DS10 S10(D539) get_complex에서 골라 더 받는 구역 */
+export const COMPLEX_SECTIONS = ['facts', 'conditions', 'purpose', 'plan', 'media', 'transit', 'land_price'] as const;
+export type ComplexSection = (typeof COMPLEX_SECTIONS)[number];
+export const SectionsInputSchema = z.array(z.enum(COMPLEX_SECTIONS)).max(COMPLEX_SECTIONS.length).describe('요약에 더할 구역(여러 개 가능)');
+/** 고른 구역만 전체 결과에서 꺼냄(새로 계산하지 않음) */
+function sectionsOf(full: Exclude<ComplexOut, { found: false }>, sections: readonly ComplexSection[], book: SourceBook): Record<string, unknown> {
+  const f = full.facts_for_ai;
+  const out: Record<string, unknown> = {};
+  for (const s of sections) {
+    if (s === 'facts') out.facts = (full.site_facts ?? []).map((x) => factOut(x, book));
+    else if (s === 'conditions' && f) out.conditions = { good: f.good, short: f.short, rules: f.rules, undetermined: f.undetermined, note: f.note };
+    else if (s === 'purpose' && f?.purpose_view) out.purpose = f.purpose_view;
+    else if (s === 'plan' && f) out.plan = { plan_outlook: f.plan_outlook, plan_massing: f.plan_massing ?? [] };
+    else if (s === 'media' && f?.media) out.media = f.media;
+    else if (s === 'transit' && f?.transit) out.transit = f.transit;
+    else if (s === 'land_price' && f?.land_price) out.land_price = f.land_price;
+  }
+  return out;
+}
 export const COUNT_DETAIL_HINT = '예전 신호등 셈(counts·becauseOfEmpty·countWithLoan)은 detail: true를 주면 와요.';
 export type ComplexSummaryOut =
-  | {
+  | ({
       id: string;
       name: string;
       dong: string;
@@ -426,16 +454,33 @@ export type ComplexSummaryOut =
       builtYear: number | null;
       households: number | null;
       site_view?: SiteView;
-      key_facts: { id: string; value: unknown; unit?: string; status: string }[];
+      /** 핵심 사실(최대 10줄) — 값·단위·기준일·확인 전·자료 없음·출처 번호(sources 순서) */
+      key_facts: FactOut[];
+      sources: string[];
       site_facts_as_of: string | null;
+      /** 사이트 단지 상세 링크(사용자가 눌러야 열림) */
+      link?: string;
       dropped?: DroppedOut[];
       detail_hint: string;
-    }
+    } & Record<string, unknown>)
   | { found: false; text: string };
-/** get_complex 기본(요약) — detail이면 지금처럼 전부 */
-export async function getComplexForTool(id: string, data: McpData, fields: FieldsInput = {}, purpose?: Purpose, answers?: AnswersInput, detail = false): Promise<ComplexOut | ComplexSummaryOut> {
+/** get_complex 기본(요약, 4KB 안) — sections를 고르면 그 구역을 더하고, detail이면 지금처럼 전부 */
+export async function getComplexForTool(
+  id: string,
+  data: McpData,
+  fields: FieldsInput = {},
+  purpose?: Purpose,
+  answers?: AnswersInput,
+  detail = false,
+  origin: string | null = null,
+  sections: readonly ComplexSection[] = [],
+): Promise<ComplexOut | ComplexSummaryOut> {
   const full = await getComplexWithFacts(id, data, fields, purpose, answers);
   if (detail || 'found' in full) return full;
+  const book = new SourceBook();
+  const urlId = data.master?.complexes.find((x) => x.cx_id === id)?.url_id ?? toUrlId(id);
+  const key_facts = keyFactRows(full.site_facts ?? []).map((f) => factOut(f, book));
+  const more = sectionsOf(full, sections, book);
   return {
     id: full.id,
     name: full.name,
@@ -444,8 +489,11 @@ export async function getComplexForTool(id: string, data: McpData, fields: Field
     builtYear: full.builtYear ?? null,
     households: full.households ?? null,
     ...(full.site_view ? { site_view: full.site_view } : {}),
-    key_facts: keyFactsOf(full.site_facts ?? []),
+    key_facts,
+    ...more,
+    sources: book.list,
     site_facts_as_of: full.site_facts_as_of ?? null,
+    ...(origin && urlId ? { link: complexSiteLink(origin, urlId) } : {}),
     ...(full.dropped.length ? { dropped: full.dropped } : {}),
     detail_hint: COMPLEX_DETAIL_HINT,
   };

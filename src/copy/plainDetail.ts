@@ -71,6 +71,8 @@ export const plainDetail = {
     request: '확인 요청하기',
     close: '닫기',
     label: '담은 단지',
+    // DS10 S10(D539) 담은 단지(2곳 이상)를 내 AI에게 비교로 묻는 글 복사(돈 값 없음)
+    aiCompare: '담은 단지 AI에게 비교 물어보기',
   },
   // 찜 화면
   watch: {

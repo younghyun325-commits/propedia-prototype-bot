@@ -12,6 +12,7 @@ import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import type { ComplexFactsFile } from '../../../engine/facts/types';
+import type { Purpose } from '../../../domain/purpose';
 import { complexFactsPath } from '../../../data/complexMaster';
 import { createJsonLoader, type JsonLoader } from '../../../data/loadJson';
 import type { z } from 'zod';
@@ -102,6 +103,9 @@ export interface ListDetailProps {
   onLayer?: (id: LayerId) => void;
   /** DS10 보충 2(D538) 좁은 창에서 지도 구역 카드가 열려 있음 → 시트를 낮게(카드가 시트 위에 보이게), 닫히면 원래 높이 */
   low?: boolean;
+  /** DS10 S10(D539) 내 AI에게 묻기 글: 목적·조건 이름(돈 제외 — askCondNames) */
+  purpose?: Purpose;
+  askConds?: readonly string[];
 }
 
 const dot = (d: string) => d.replace(/-/g, '.');
@@ -202,7 +206,7 @@ function PriceSection({ target, facts, fields }: { target: DetailTarget; facts: 
   );
 }
 
-export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false }: ListDetailProps) {
+export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false, purpose, askConds }: ListDetailProps) {
   const ids = targetIds(target);
   const fitMoney = useContext(FitMoneyContext);
   const row = target.row;
@@ -313,6 +317,8 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
             layers={layers}
             onLayer={onLayer}
             use={fields.use?.value ? LISTING_USE_OF[fields.use.value as keyof typeof LISTING_USE_OF] : 'live'}
+            purpose={purpose}
+            askConds={askConds}
           />
         </Suspense>
 

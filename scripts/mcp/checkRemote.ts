@@ -18,6 +18,7 @@ import { PRESETS } from '../../src/dev/presets';
 import { profileFromSections } from '../../src/engine/conditions/profile';
 import { profileToFormValue, profileToLinkEntries, readConditionLink } from '../../src/domain/conditionLink';
 import { MCP_TOOL_NAMES, countMatching, getComplex, type FieldsInput } from '../../src/mcp/tools';
+import { V10_TOOL_NAMES } from '../../src/mcp/tools10';
 import { DATA_FAIL_TEXT, MCP_DATA_FILES, fetchJsonDiag, todaySeoul, type DataDiagRow } from '../../src/mcp/data';
 import { DEFAULT_PUBLIC_ORIGIN } from '../../api/_lib/origin';
 import { PURPOSE_PARAM } from '../../src/domain/purpose';
@@ -232,7 +233,8 @@ export async function checkRemote(base: string, opts: { root?: string; fetchFn?:
   };
   try {
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
-    const want = [...MCP_TOOL_NAMES].sort();
+    // DS10 S10(D539) 옛 이름(별칭) + 새 도구 7개
+    const want = [...MCP_TOOL_NAMES, ...V10_TOOL_NAMES].sort();
     push('tools/list', JSON.stringify(names) === JSON.stringify(want), `도구 ${names.length}개: ${names.join(', ')}${JSON.stringify(names) === JSON.stringify(want) ? '' : ` (이 저장소: ${want.join(', ')})`}`);
     if (names.includes('send_conditions')) {
       try {
