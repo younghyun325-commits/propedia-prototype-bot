@@ -4740,3 +4740,12 @@ S12 끝 재측정에서 22장면 중 6장면이 절반을 넘었다(profile 0.59
 - MCP 묶음: 글 파일 plainList.ts가 묶음에 들어 있어 새 글 한 줄 때문에 bundleVersion 8bb573d47bb4 → dc7dddc44f80(도구 결과·판정 같음 — 이 결정으로 바꿈).
 - 화면 검사 A01 `/complex` 준비 표시를 `v2d-nocond`·`v2-detail`로 되돌려 고침(D577 ①의 `list-v2-empty` 기대를 뺌). 시험 tests/ds11/t0-nocond-detail. 캡처 docs/screens/ds11/T0/.
 **되돌리는 법**: ListV2.tsx 분기 몇 줄과 NoCondDetail.tsx를 지우면 D577 동작(빈 화면)으로.
+
+## D579 공공데이터 키 진단 `npm run check:keys` (DS11 T1)
+
+- 새 스크립트를 만들지 않고 이미 있던 `check:datagokr`(scripts/datagokr-status.mjs)를 고쳐 `check:keys`로도 부른다(③ 코드 적음). 같은 키(DATA_GO_KR_API_KEY)로 6개 API를 1번씩:
+  기준 2개(K-apt 기본 정보·아파트 매매 실거래 — 잘 되는 것) + 관리비 3종 + 특일 정보. 기준이 정상이고 나머지가 30이면 "키는 맞고 그 API 활용신청만 안 됨"으로 읽힌다.
+- 표 칸: API 이름 · 키 이름 · 있음/없음 · 응답 코드 · 코드 뜻 · 키 형태(.env 값 그대로 / 인코딩·디코딩 바꿈 — 30이면 다른 형태로 한 번 더). 키 값·일부·요청 주소는 출력하지 않는다. 코드 30이 있으면 확인 순서 3줄.
+- 유료 API(오디세이 등)·서울 열린데이터·ECOS·finlife는 부르지 않는다(공공데이터포털 키만 — S4, 하루 한도 안 6~12회). 운영 진단 서버 경로는 만들지 않는다(함수 8개 유지).
+- 2026-12-04 결과(docs/data/KEY_STATUS.md, `-- --write`): 기준 2개 정상(00·000), 공용관리비·개별사용료·특일 정보 30, 장기수선충당금 12(경로 확인 전 — 원래 그대로). 키 두 형태가 같아 형태 문제는 아님.
+**되돌리는 법**: datagokr-status.mjs의 표 부분을 앞 커밋으로, package.json `check:keys` 한 줄을 지움.

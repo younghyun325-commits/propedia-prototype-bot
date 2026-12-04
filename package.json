@@ -41,6 +41,7 @@
     "deploy:guard": "tsx scripts/guard/deployGate.ts",
     "env:check": "node scripts/env-check.mjs",
     "check:datagokr": "node scripts/datagokr-status.mjs",
+    "check:keys": "node scripts/datagokr-status.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:verify": "node scripts/db-verify.mjs",
     "db:bundle": "node scripts/db-bundle.mjs",
