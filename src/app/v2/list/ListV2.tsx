@@ -12,7 +12,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { plainList as L, type LensPurpose } from '../../../copy/plainList';
 import type { ExcludedItem, ListupData, ListupItem, ListupMoney, RelaxSuggestion } from '../../../engine/listup/types';
 import type { MasterRow } from '../../../data/complexMaster';
-import type { IntakeFields, IntakeKey } from '../../../domain/intakeStored';
+import { INTAKE_KEYS, type IntakeFields, type IntakeKey } from '../../../domain/intakeStored';
 import { revertIntakeTo } from '../../../lib/intakeStore';
 import BottomSheet from '../../../ui/BottomSheet';
 import Button from '../../../ui/Button';
@@ -741,13 +741,18 @@ function LayerList({ layers, onToggle, tiles, prefs, onPrefs }: { layers: LayerS
  * DS10 S9(D537) 상단 `내 목적 ✎` — v5.2 목적 4가지(무주택 실수요자·갈아타기 1주택자·원정 투자자·아직 안 정함, store purpose — 이 기기에만).
  * 목적은 카드 장단점 줄 순서·상세 "나에게 중요한 것" 순서만 바꾼다(맞춤 판정·목록 순서는 그대로, D171). 아직 안 정함이면 질문 답으로 정한 기준(defaultLens).
  */
-function LensBar({ purpose, onPurpose }: { purpose: Purpose; onPurpose: (p: Purpose) => void }) {
+function LensBar({ purpose, onPurpose, filled }: { purpose: Purpose; onPurpose: (p: Purpose) => void; filled: number }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="v2l-lens" data-testid="v2l-lens" data-purpose={purpose}>
       <button type="button" className="v2l-purpose" aria-expanded={open} data-copy-role="disclosure" onClick={() => setOpen((o) => !o)} data-testid="v2l-purpose">
         {L.purposeButton}
+        <span className="v2l-pencil" aria-hidden="true" />
       </button>
+      {/* DS10 S12-4(D574) 옛 '내 조건 n/36' → 고른 조건 수 / 새 흐름 조건 칸 수, 누르면 조건 목록(`/profile`) */}
+      <Link to="/profile" className="v2l-condchip" data-chip="" aria-label={`${L.condChipName} ${filled}/${INTAKE_KEYS.length}`} data-testid="v2l-cond-chip">
+        {L.condChip} <span data-role="name">{`${filled}/${INTAKE_KEYS.length}`}</span>
+      </Link>
       {/* DS10 S11(D540) 목적을 정하지 않았으면 "아직 안 정함"은 읽기 프로그램에만(정하면 그 이름이 보임) */}
       <span className={`v2l-purpose__now${purpose === 'unset' ? ' pb-sr' : ''}`} data-copy="meta" data-testid="v2l-purpose-now">
         {PURPOSE_LABEL[purpose]}
@@ -903,6 +908,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const cart = useAnalysisStore((s) => s.checkCart);
   const favorites = useAnalysisStore((s) => s.favorites);
   const pills = confirmedPills(fields);
+  const filledCount = INTAKE_KEYS.filter((k) => fields[k] && fields[k]!.value !== null && fields[k]!.value !== undefined).length;
   const listRef = useRef<HTMLDivElement | null>(null);
   // DS10 S12(D555) 찜한 단지 — 지도 점 둘레 고리 · "찜한 단지만 보기"
   const watched = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
@@ -1218,7 +1224,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
               {pills.length > 4 && <StatusBadge kind="unknown">+{pills.length - 4}</StatusBadge>}
               {/* DS10 S11(D540) 조건 바꾸기는 ✎ 그림 + 읽기 이름 */}
               <Link to="/profile" className="v2l-link v2l-change" aria-label={L.changeCond} title={L.changeCond} data-testid="v2l-change">
-                <span aria-hidden="true">✎</span>
+                <span className="v2l-pencil" aria-hidden="true" />
               </Link>
               <button type="button" className="v2l-collapse" onClick={() => setCollapsed(true)} aria-label={L.collapse} data-testid="v2l-collapse">
                 <span className="v2l-ico" data-ico="back" aria-hidden="true" />
@@ -1239,7 +1245,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
               </button>
             )}
           </span>
-          <LensBar purpose={purpose} onPurpose={setPurpose} />
+          <LensBar purpose={purpose} onPurpose={setPurpose} filled={filledCount} />
           {/* DS10 S5(D532): 레이어 묶음이 늘어 접힌 채 시작(처음 보이는 것 = 제목 한 줄) */}
           <GlassCard pad="sm" radius="small" className="v2l-layerbox">
             <button type="button" className="v2l-layerbox__title" aria-expanded={layerBoxOpen} onClick={() => setLayerBoxOpen((o) => !o)} data-copy-role="disclosure" data-testid="v2l-layerbox-toggle">
@@ -1287,7 +1293,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             <span className="v2l-ico" data-ico="menu" aria-hidden="true" />
           </button>
         </div>
-        <LensBar purpose={purpose} onPurpose={setPurpose} />
+        <LensBar purpose={purpose} onPurpose={setPurpose} filled={filledCount} />
         {legendNode}
       </div>
       {detailNode ? (

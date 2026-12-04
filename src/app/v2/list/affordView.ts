@@ -60,6 +60,8 @@ export const AFFORD_LOAN_COPY = {
   ok: '대출을 더하면 살 수 있는 가격대예요',
   short: (man: number) => `대출을 더해도 약 ${wonShort(man) || wonFull(man)} 모자라요`,
   basis: '대출은 지금 조건으로 어림한 한도예요',
+  /** DS10 S12-4(D575) 접힌 줄 이름(처음 보이는 글 절반 이하 — 결과 한 줄은 펼치면) */
+  fold: '대출을 더하면',
 };
 export function affordLoanOf(priceMan: number | null, money: { lowMan: number; loan: boolean } | null): AffordLoan | null {
   if (!money || !money.loan || priceMan === null || !Number.isFinite(priceMan) || priceMan <= 0 || !Number.isFinite(money.lowMan)) return null;

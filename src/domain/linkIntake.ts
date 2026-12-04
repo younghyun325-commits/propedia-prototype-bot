@@ -2,7 +2,7 @@
  * DS10 S4(D531) 조건 링크 항목(LinkEntry — MCP·붙여넣기·연결 코드가 쓰는 /pro 조건 칸) → 새 흐름 조건 칸(IntakeFields) 한 곳.
  * 사이트 가져오기(lib/intakeStore importIntoProfile)와 MCP(src/mcp/siteView)가 같은 표를 쓴다. 돈 칸은 링크에 없어 여기도 없다(원칙).
  */
-import { areaOfBands, type IntakeKey } from './intakeProfile';
+import { areaOfBands, bandsOfArea, type IntakeKey } from './intakeProfile';
 import type { IntakeFields } from './intakeStored';
 import type { LinkEntry } from './conditionLink';
 
@@ -30,6 +30,28 @@ export function linkEntriesToIntakePuts(e: Readonly<Record<string, LinkEntry>>):
     .sort();
   if (musts.length) put.push({ key: 'must', value: musts, source: 'llm' });
   return put;
+}
+
+/**
+ * DS10 S12-4(D570) 반대 방향: 새 흐름 조건 칸 → 조건 링크 항목(`/profile` "조건 링크 복사"). 같은 네 칸(활용 방식·집 종류·평수·꼭 원한 조건)만,
+ * 돈 칸(현금·대출·소득·팔 집 돈)은 들어갈 자리가 없다. 출처: 내가 고름 → user · 내가 말함 → said · 그 밖 → llm(받는 쪽에서 확인 전).
+ * linkEntriesToIntakePuts로 다시 읽으면 같은 값이 나온다(평수는 평형대로 바꿨다가 다시 범위로 — 평형대 경계 범위).
+ */
+export function intakeToLinkEntries(f: IntakeFields): Record<string, LinkEntry> {
+  const out: Record<string, LinkEntry> = {};
+  const s = (src: string | undefined): LinkEntry['s'] => (src === 'user' ? 'user' : src === 'said' ? 'said' : 'llm');
+  const use = f.use?.value;
+  if (use === 'live' || use === 'rent') out['listing.use'] = { value: use === 'live' ? 'live' : 'jeonse', s: s(f.use?.source) };
+  const types = f.property_types?.value;
+  if (Array.isArray(types) && types.length) out['listing.assetTypes'] = { value: [...types], s: s(f.property_types?.source) };
+  const area = f.area_m2?.value;
+  if (area) {
+    const bands = bandsOfArea(area);
+    if (bands.length) out['regions.band'] = { value: bands, s: s(f.area_m2?.source) };
+  }
+  const must = f.must?.value;
+  if (Array.isArray(must)) for (const id of must) out[`pref.${id}`] = { value: { selected: true, level: 'must' }, s: s(f.must?.source) };
+  return out;
 }
 
 /**

@@ -4,7 +4,7 @@
  * 돈은 구간 칩만(원값 입력칸 없음 — D276, 그래서 금액 직접 입력 부품은 쓰지 않음). 확인 전 값(AI 기억·추론)은 '추측' 배지 + 펼친 곳에 "맞아요".
  * 아래 고정: "지금 조건에 맞는 단지 N곳"(질문 화면과 같은 계산 useLiveCount) + "N곳 보기" → `/list`. 저장 v19 그대로(옛 화면과 같은 store 함수).
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { plain } from '../../copy/plain';
 import { MUST_CHOICES, confirmIntake, nowIso, revertIntakeTo, saveIntake, useIntakeView } from '../../lib/intakeStore';
@@ -33,6 +33,8 @@ import { CountLine } from './countLine';
 import { useLiveCount } from './useLiveCount';
 import { kidsText, moveInChoiceOf, valuePlainText } from './v2Values';
 import type { ViewportOverride } from './useIsDesktop';
+
+const ProfileTools = lazy(() => import('./ProfileTools'));
 
 const P = plain.profile;
 const S = plain.start;
@@ -281,6 +283,10 @@ export function ProfileV2View({ initialOpen }: { viewport?: ViewportOverride; in
           </button>
         )}
       </GlassCard>
+      {/* DS10 S12-4(D570~D572) 조건 링크·바뀐 기록·돈 계산 더 보기(접힌 도구 — 이 화면 묶음 밖) */}
+      <Suspense fallback={null}>
+        <ProfileTools fields={fields} />
+      </Suspense>
       <div className="v2-prof__foot">
         {toast.shown && (
           <div className="v2-prof__toast" role="status" data-testid="v2p-undo-toast">

@@ -845,3 +845,73 @@
   margin: 0;
   font-size: var(--pb-fs-body-sm);
 }
+/* DS10 S12-4(D570~D573) 조건 도구 · 연결 코드 */
+[data-ui='v2'] .v2p-tools {
+  display: grid;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2p-tools__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2p-tools__fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2p-tools__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2p-tools__h {
+  margin: var(--pb-s3) 0 4px;
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2p-tools__note {
+  margin: 2px 0 0;
+  color: var(--pb-sub);
+  font-size: calc(11px * var(--font-scale, 1));
+}
+[data-ui='v2'] .v2p-tools__notice {
+  margin: 0;
+}
+[data-ui='v2'] .v2p-money {
+  display: grid;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2p-money__max {
+  margin: 0;
+}
+[data-ui='v2'] .v2p-mix {
+  border-collapse: collapse;
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2p-mix th,
+[data-ui='v2'] .v2p-mix td {
+  padding: 4px var(--pb-s3) 4px 0;
+  text-align: left;
+}
+[data-ui='v2'] .v2-imp__code {
+  display: grid;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2-imp__code-title {
+  margin: 0;
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2-imp__code-num {
+  margin: 0;
+  font-size: calc(28px * var(--font-scale, 1));
+  font-weight: var(--pb-fw-bold);
+  letter-spacing: 0.08em;
+}

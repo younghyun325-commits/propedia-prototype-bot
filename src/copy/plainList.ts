@@ -149,7 +149,11 @@ export const plainList = {
   regBadge: PERMIT_SENTENCE,
   /** DS10 S9(D537) 상단 `내 목적 ✎`(v5.2 이름 4가지 — domain/purpose PURPOSE_LABEL) · 살펴볼 유형 칩 · 경매 안내 카드(링크만) */
   // DS10 S11(D540) 짧게
-  purposeButton: '목적 ✎',
+  /** 연필은 그림(CSS .v2l-pencil — DS10 S12-4 D575, 처음 보이는 글 절반 이하) */
+  purposeButton: '목적',
+  /** DS10 S12-4(D574) 목적 옆 `조건 n/m` 칩(누르면 조건 목록, 읽기 이름 condChipName) */
+  condChip: '조건',
+  condChipName: '내 조건',
   purposeGroup: '내 목적 고르기',
   typesTitle: '살펴볼 유형',
   types: { outside_permit: '허가 없는 곳', in_redev: '정비구역 안', officetel: '오피스텔', new_built: '신축', large: '대단지', station: '역 가까움' },

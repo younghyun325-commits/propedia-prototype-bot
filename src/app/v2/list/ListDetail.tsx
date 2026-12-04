@@ -66,10 +66,16 @@ function AffordBox({ fields, priceMan }: { fields: IntakeFields; priceMan: numbe
       <p className="v2d-afford__main" data-copy="card-line" data-testid="v2d-afford-main">
         {affordText(a)}
       </p>
+      {/* DS10 S12-4(D575) 대출 칸은 접힌 한 줄(S11 처음 보이는 글 절반 이하 유지) — 값은 이 기기 안에서만 그대로 */}
       {al && (
-        <p className="v2d-afford__loan" data-copy="card-line" data-testid="v2d-afford-loan-line" data-kind={al.kind}>
-          {affordLoanText(al)}
-        </p>
+        <details className="v2d-afford__fold" data-testid="v2d-afford-loan">
+          <summary className="v2d-bands__sum" data-copy-role="disclosure">
+            {AFFORD_LOAN_COPY.fold}
+          </summary>
+          <p className="v2d-afford__loan" data-copy="card-line" data-testid="v2d-afford-loan-line" data-kind={al.kind}>
+            {affordLoanText(al)}
+          </p>
+        </details>
       )}
       {a.kind === 'noCash' && (
         <Link to={AFFORD_PROFILE_PATH} className="v2d-afford__link" data-testid="v2d-afford-link">

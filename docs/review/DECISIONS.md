@@ -4658,3 +4658,57 @@ S9(D537)에서 뺀 "지금 집은 언제 샀나요?"(갈아타기) — 연·월 
 
 `/pro` 사업·고시 탭 → 목록 [단지별 | 동별 | 개발 계획](주소 `group=plan`, 늦게 받는 덩어리 PlanList): 정비사업(가나다) → 알림 구역(가나다), 줄마다 이름 · 종류 · 단계·날짜 또는 기간 · `원문 ↗`(공식 주소만) · [지도에서 보기](개발 계획 레이어를 켜고 그 구역으로). 이름은 쉬운 말 규칙으로 '사업·고시' 대신 '개발 계획'.
 **되돌리는 법**: ListBody group 'plan'과 PlanList를 지움.
+
+## D568 내 결과 `/me` 설정·어려운 말 풀이·목록 파일 (DS10 S12-4, PARITY #63·#64·#130·#137·#139)
+
+`/me` 맨 아래 접힌 묶음(늦게 받는 MeTools, 로그인하지 않아도 보임):
+- 설정 = 글자 크기 3단계(uiPrefs fontScale — 새 화면 토큰이 같은 `--font-scale`을 씀). 옛 설정 '보기'의 지도 색 기준은 지도 범례 안(S11)에 이미 있고, 쉬운 설명은 아래 말 풀이로.
+- 어려운 말 풀이 = config/glossaryTerms.ts 한 줄 설명을 그대로, 찾기 칸, 열 때만 받음, 열린 접힌 곳(`data-more="body"`, dl) 안이라 전문 용어 이름을 써도 됨. 금지어가 든 줄은 빼고 보임.
+- 옛 S17 통화 기록 CSV는 새 흐름에서 확인 요청 결과로 바뀌어 "목록 파일로 받기" = 요청 번호·상태·날짜·단지 수만(Blob + UTF-8 BOM, 네트워크 없음, 돈 값·전화번호·이름 칸 없음).
+**되돌리는 법**: MeV2의 MeTools 두 자리와 MeTools·GlossaryList 파일을 지움.
+
+## D569 옛 주소 안내를 새 화면에도 (DS10 S12-4, PARITY #68)
+
+canonical·noindex는 App에서 늘(lib/hostMeta, P63-2b 그대로). 안내 한 줄(LegacyHostNotice)은 옛 셸에만 있어 새 화면 입구 V2Pages에 같은 부품을 넣었다(V2Pages는 첫 화면 묶음 밖이라 `/` 그대로). 부품은 옛 주소일 때만 받는다(isLegacyHost는 이미 첫 화면에 있음 — `/list` 새 화면 묶음 상한 60KB 안: 59.7KB).
+**되돌리는 법**: V2Pages의 `<LegacyHostNotice />` 한 줄을 지움.
+
+## D570 조건 링크 복사 · 바뀐 기록 · 링크 목적 (DS10 S12-4, PARITY #62·#77·#150·P53)
+
+옛 상단 바 '공유'는 옛 조건 프로필을 읽어 새 흐름 값이 빠졌다 → domain/linkIntake `intakeToLinkEntries`(새 흐름 같은 네 칸 → 링크 항목, linkEntriesToIntakePuts의 반대, 왕복 시험) + 목적 `&purpose=`. 돈 칸은 들어갈 자리가 없다.
+`/profile` 아래 접힌 조건 도구(늦게 받는 ProfileTools)에 "조건 링크 복사"(클립보드에만)와 "바뀐 기록"(store profileHistory 최근 5개 · 되돌리기 revertIntakeTo — 옛 /profile 기록과 같은 함수).
+`/import`가 링크를 읽을 때 목적이 있으면 목적도 정함(setPurposeWithPreselect, 링크 > 저장값 P53, 판정 그대로 D171). MCP 묶음은 linkIntake 추가로 해시만 바뀜.
+**되돌리는 법**: ProfileTools의 두 묶음, linkIntake `intakeToLinkEntries`, ImportV2 목적 한 줄을 지움.
+
+## D571 돈 계산 더 보기 (DS10 S12-4, PARITY #125·#126·#127·#132)
+
+옛 설정 S05~S09를 새 흐름에서 다시 만들지 않고 `/profile` 조건 도구의 접힌 "돈 계산 더 보기" 하나로(열 때만 규칙·금리·상품 자료):
+- 살 수 있는 집값 = 목록과 같은 computeListupMoney 구간(formatBudgetEdge 내림) + '확인 전'.
+- 대출 상품 비교 = 1금융권 주담대 금리 낮은 순(listProducts), 은행마다 하나·5곳, 은행명·연 금리 범위만, 신청 단추 없음(원칙 5).
+- 대출 액수별 매달 갚는 돈 = 빌리는 몫(아래쪽 끝 집값 − 가진 돈 − 팔 집 돈)의 0·¼·½·¾·전부, 30년 원리금균등(engine monthlyPayment), 금리 = 받은 시장 금리(loan.mortgage). 판단 문구 없음.
+- [조건에 반영]: 옛 화면은 계산 칸과 조건 칸이 따로라 반영 단추가 있었지만, 새 목록은 이 구간을 바로 쓴다 → "이 구간으로 목록 보기"(목록으로 이동)와 그 사실 한 줄(① 보수적 — 칸을 하나 더 만들지 않음 ③ 코드가 적음).
+개인 돈 값은 이 기기 화면에만(D542와 같음 — 주소·기록·서버·MCP에 없음), 저장소 v19 그대로.
+**되돌리는 법**: ProfileTools MoneyBody와 그 접힌 자리를 지움.
+
+## D572 역 옛 기준 안내 (DS10 S12-4, PARITY #78)
+
+store `preferences.stationMigrated`(P47 v14 옮기기 표시)가 있으면 `/profile` 조건 도구 맨 위 한 줄 "역 조건을 직선거리 기준으로 바꿨어요" + [알겠어요](표시를 지움 — 옛 StationMigratedNotice와 같은 store 동작, 저장 버전 그대로).
+**되돌리는 법**: ProfileTools 맨 위 줄을 지움.
+
+## D573 6자리 연결 코드 (DS10 S12-4, PARITY #75)
+
+`/import` 바로 연결 탭에 연결 코드(늦게 받는 ConnectCodeV2, 같은 lib/connectClient·서버 /api/connect*). `/import`는 열 때 요청 0이어야 해서(A02) [코드 받기]를 누를 때 켜졌는지 묻고, 꺼져 있으면 "지금은 연결 코드를 쓸 수 없어요" 한 줄.
+받은 조건은 붙여 넣기와 같은 길(importIntoProfile — 확인 전 값). 코드·비밀값은 화면 상태에만. 운영 `/api/connect/status`는 지금 `{enabled:false}`(Upstash 환경 변수 없음) — 켤지는 영현 님.
+**되돌리는 법**: ImportV2의 ConnectCodeV2 자리를 지움.
+
+## D574 목록 위 `내 조건 n/m` 칩 (DS10 S12-4, PARITY D2)
+
+옛 '내 조건 n/36'(옛 조건 프로필 칸 수) → 새 흐름 조건 칸 수(INTAKE_KEYS 12)와 값이 있는 칸 수, `목적 ✎` 옆, 누르면 `/profile`. 숫자는 자료 표시(data-role="name").
+**되돌리는 법**: LensBar의 칩 Link와 filled 값을 지움.
+
+## D575 S12에서 늘어난 처음 보이는 글을 다시 절반 이하로 (DS10 S12-4, 보충 3 #7)
+
+S12 끝 재측정에서 22장면 중 6장면이 절반을 넘었다(profile 0.59 · me 0.63 · list@1280 0.54 · detail@360 0.53). 결과 글은 그대로 두고 자리만 옮겼다:
+- `/profile` 조건 도구 → 접힌 한 줄 "조건 도구" 안(63·62자 / 128·125). `/me` 목록 파일·글자 크기·말 풀이 → 접힌 한 줄 "설정" 안(44자 / 91).
+- 상세 "대출을 더해도 …" 줄(D542) → 접힌 "대출을 더하면" 안(96자 / 201). 값·계산·기기 안 규칙은 그대로.
+- 목록 1280: 지도 출처 표시를 접힌 ⓘ(MapLibre compact — 누르면 펼침, 출처는 그대로), 연필 ✎는 글자가 아니라 그림(CSS), 칩 이름 "조건 6/12"(읽기 이름 "내 조건 6/12") → 134자 / 268.
+**되돌리는 법**: 접힌 묶음과 attributionControl compact, .v2l-pencil을 지움(그러면 S11 기준이 다시 깨짐).

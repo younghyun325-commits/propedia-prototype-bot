@@ -739,6 +739,18 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'map-facility', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: S12_FACILITY, expect: 'body[data-ds12-fac-top="1"] [data-testid="v2l-fac-card"]' },
       { name: 'detail-official', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-box-official"]', actions: clickJs('[data-testid="v2d-land-open"]'), expect: '[data-testid="v2d-land-row"]' },
       { name: 'detail-academy-where', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-academy-open"]', actions: [clickJs('[data-testid="v2d-academy-open"]'), clickJs('[data-testid="v2d-where-open"]')].join('\n;;\n'), expect: '[data-testid="v2d-academy-total"]' },
+      // S12-4: 목록 위 `내 조건 n/m` 칩(D574) · 조건 도구 펼침(D570~D572) · 내 결과 설정·말 풀이(D568) · 연결 코드 꺼짐 한 줄(D573)
+      { name: 'list-condchip', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-cond-chip"] [data-role="name"]' },
+      {
+        name: 'profile-tools',
+        path: '/profile',
+        preset: 'N2c',
+        ready: '[data-testid="v2p-tools"]',
+        actions: [clickJs('[data-testid="v2p-tools-fold"] > summary'), clickJs('[data-testid="v2p-history"] > summary'), clickJs('[data-testid="v2p-money-fold"] > summary')].join('\n;;\n'),
+        expect: '[data-testid="v2p-max-price"]',
+      },
+      { name: 'me-tools', path: '/me', preset: 'N2c', ready: '[data-testid="v2m-tools"]', actions: [clickJs('[data-testid="v2m-settings"] > summary'), clickJs('[data-testid="v2m-glossary"] > summary')].join('\n;;\n'), expect: '[data-testid="v2m-glossary-row"]' },
+      { name: 'import-code', path: '/import#connect', preset: 'N2c', ready: '[data-testid="import-connect-code-issue"]', actions: clickJs('[data-testid="import-connect-code-issue"]'), expect: '[data-testid="import-connect-code-off"], [data-testid="import-connect-code-num"]' },
     ],
   },
 };

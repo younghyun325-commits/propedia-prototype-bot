@@ -16,6 +16,13 @@ import { dayText, statusKind, statusText } from './reqModel';
 import './req.css';
 
 const InviteRedeem = lazy(() => import('../../../features/auth/InviteRedeem'));
+// DS10 S12-4(D568) 설정·말 풀이·목록 파일(맨 아래 접힌 묶음 — 이 화면 묶음 밖)
+const MeTools = lazy(() => import('./MeTools'));
+const tools = (rows: readonly MeRequestCard[] | null) => (
+  <Suspense fallback={null}>
+    <MeTools rows={rows} />
+  </Suspense>
+);
 const M = P.me;
 
 export interface MeRequestCard {
@@ -55,6 +62,7 @@ export function MeV2View({ session, via, rows, tester, operator, onLogout, invit
             )}
           </GlassCard>
         )}
+        {session !== 'loading' && tools(null)}
       </div>
     );
   return (
@@ -131,6 +139,7 @@ export function MeV2View({ session, via, rows, tester, operator, onLogout, invit
           {M.ops}
         </Link>
       )}
+      {tools(rows)}
     </div>
   );
 }

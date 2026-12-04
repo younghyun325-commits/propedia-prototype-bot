@@ -444,6 +444,23 @@
   font-size: calc(11px * var(--font-scale, 1));
   white-space: nowrap;
 }
+/* DS10 S12-4(D575) 연필 그림(글자가 아니라 그림 — 읽기 이름은 단추·링크에) */
+[data-ui='v2'] .v2l-pencil::before {
+  content: '✎';
+  margin-left: 2px;
+}
+/* DS10 S12-4(D574) 목적 옆 `내 조건 n/m` 칩 */
+[data-ui='v2'] .v2l-condchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 var(--pb-s2);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+  white-space: nowrap;
+  text-decoration: none;
+}
 [data-ui='v2'] .v2l-lens__chips[role='radiogroup'] {
   flex-wrap: wrap;
 }

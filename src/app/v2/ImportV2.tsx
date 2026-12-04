@@ -8,13 +8,14 @@
  * 바로 연결: MCP 연결 주소(lib/mcpUrl — 사이트 주소 + /api/mcp, 하드코딩 없음) 복사 · 3단계 · 더보기. 앱별 연결 상태는 확인할 저장소가 없어 줄을 두지 않는다(D409).
  *   AI가 보낸 조건(조건 링크·연결 코드 — `/pro` 길)이 같은 칸에 들어와 있으면 "받은 조건 보기"로 같은 결과 화면.
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import promptText from '../../../data-src/import-prompt.md?raw';
 import { plain } from '../../copy/plain';
 import { plainImport } from '../../copy/plainImport';
 import { parseAiAnswer } from '../../domain/aiAnswer';
 import { confirmIntake, importIntoProfile, useIntakeView } from '../../lib/intakeStore';
+import { setPurposeWithPreselect } from '../../lib/purposeStore';
 import { mcpUrl } from '../../lib/mcpUrl';
 import { maskFeedbackBody } from '../../shared/feedback';
 import type { IntakeFields, IntakeKey } from '../../domain/intakeProfile';
@@ -27,6 +28,8 @@ import { HelpTip, LinkButton, TwoLineTitle } from './parts';
 import { STEPS, STEP_FIELD, editStepHref } from './steps';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
 import { valuePlainText } from './v2Values';
+
+const ConnectCodeV2 = lazy(() => import('./ConnectCodeV2'));
 
 const I = plainImport;
 /** DS10 S11(D541) 연결 확인이 부르는 주소(같은 사이트 — 서버가 답하는지만) */
@@ -146,6 +149,8 @@ function PastePane({ onRead }: { onRead: () => void }) {
     }
     setError(null);
     const keys = importIntoProfile(r);
+    // DS10 S12-4(D570) 링크에 목적(`&purpose=`)이 있으면 목적도(이 기기에만 · 판정은 바꾸지 않음 — D171). 링크 > 저장값(P53)
+    if (r.from === 'link' && r.link.purpose) setPurposeWithPreselect(r.link.purpose);
     setNote(keys.length ? `${keys.length}${I.readCount}` : I.noValues);
     // 붙여 넣은 글은 읽은 뒤 비운다(저장·전송하지 않음)
     setText('');
@@ -254,6 +259,10 @@ function ConnectPane({ received, onReceived }: { received: boolean; onReceived: 
           {check === 'checking' ? I.checking : check === 'ok' ? I.checkOk : I.checkFail}
         </p>
       )}
+      {/* DS10 S12-4(D573) 6자리 연결 코드 — 누를 때만 서버에 물음(꺼져 있으면 한 줄) */}
+      <Suspense fallback={null}>
+        <ConnectCodeV2 onReceived={onReceived} />
+      </Suspense>
       <MoreRow status="ok" title={I.apps.claude.title} bullets={[...I.apps.claude.bullets]} />
       <MoreRow status="ok" title={I.apps.chatgpt.title} bullets={[...I.apps.chatgpt.bullets]} />
       <MoreRow status="ok" title={I.examples.title} bullets={[...I.examples.bullets]} />

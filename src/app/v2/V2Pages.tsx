@@ -3,13 +3,16 @@
  * 이 묶음은 새 셸(src/ui/V2Shell)만, 화면(홈·질문·가져오기·직접 고르기·로그인·리스트)은 여기서 다시 지연 로드한다(D412).
  * 뒤로: 앱 안에서 온 기록이 있으면 history 한 칸, 없으면 홈(`/?home=1` — 다시 온 사람도 홈을 볼 수 있게).
  */
-import { Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RecoveryNotice from '../../components/RecoveryNotice';
+import { isLegacyHost } from '../../lib/hostMeta';
 import { lazyWithPreload, type PreloadableComponent } from '../../lazyScreens';
 import V2Shell from '../../ui/V2Shell';
 import { HOME_HREF, type TabKey } from '../../ui/navItems';
 import type { V2Chrome, V2Route } from './uiRoute';
+
+const LegacyHostNotice = lazy(() => import('../../components/LegacyHostNotice'));
 
 /** 주소별 셸 모양(첫 화면 묶음 밖 — DS4 D415) */
 export const V2_CHROME: Record<V2Route, V2Chrome> = {
@@ -67,6 +70,12 @@ export default function V2Page({ route }: { route: V2Route }) {
       tabActive={TAB_OF[route]}
       navActive={route === '/login' ? 'login' : route === '/start' ? 'start' : route === '/list' ? 'find' : route === '/check/new' ? 'check' : undefined}
     >
+      {/* DS10 S12-4(D569) 옛 주소에서 열면 새 주소 안내 한 줄(canonical·noindex는 App에서 늘 — lib/hostMeta). 옛 주소일 때만 받음 */}
+      {typeof window !== 'undefined' && isLegacyHost(window.location.hostname) && (
+        <Suspense fallback={null}>
+          <LegacyHostNotice />
+        </Suspense>
+      )}
       <RecoveryNotice />
       <Suspense fallback={<div style={{ minHeight: 96 }} aria-busy="true" data-testid="v2-loading" />}>
         <Page />

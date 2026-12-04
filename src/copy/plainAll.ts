@@ -9,5 +9,6 @@ import { plainList } from './plainList';
 import { plainLogin } from './plainLogin';
 import { plainDetail } from './plainDetail';
 import { plainCheck } from './plainCheck';
+import { plainTools } from './plainTools';
 
-export const plainAll = { ...plain, home: plainHome, login: plainLogin, import: plainImport, list: plainList, listDetail: plainDetail, check: plainCheck } as const;
+export const plainAll = { ...plain, home: plainHome, login: plainLogin, import: plainImport, list: plainList, listDetail: plainDetail, check: plainCheck, tools: plainTools } as const;

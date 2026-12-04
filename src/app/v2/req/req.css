@@ -407,6 +407,38 @@
 [data-ui='v2'] .v2m-more[open] > summary::after {
   content: '⌃';
 }
+/* DS10 S12-4(D568) 설정·말 풀이·목록 파일 */
+[data-ui='v2'] .v2m-tools {
+  display: grid;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2m-setting {
+  display: grid;
+  gap: var(--pb-s2);
+  padding: var(--pb-s2) 0;
+}
+[data-ui='v2'] .v2m-gloss__q {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--pb-s3);
+  border: 1px solid var(--pb-line);
+  border-radius: 12px;
+  font: inherit;
+}
+[data-ui='v2'] .v2m-gloss__list {
+  display: grid;
+  gap: var(--pb-s2);
+  margin: var(--pb-s2) 0 0;
+}
+[data-ui='v2'] .v2m-gloss__row dt {
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2m-gloss__row dd {
+  margin: 2px 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
 [data-ui='v2'] .v2m-misc {
   display: grid;
   gap: var(--pb-s1);

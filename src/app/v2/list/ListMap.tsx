@@ -404,7 +404,8 @@ export default function ListMap({ fit: fitRaw, far, onFar, blueOn, bounds, paddi
         if (!alive || !box.current) return;
         keyRef.current = j?.basemap?.key ?? null;
         baseShown.current = basemap;
-        map = new maplibregl.Map({ container: box.current, style: styleOf(keyRef.current, basemap), bounds, fitBoundsOptions: { padding, maxZoom: 15 }, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduce ? 0 : 300 });
+        // DS10 S12-4(D575) 출처 표시는 접힌 ⓘ(누르면 펼침 — 넓은 창에서도 같은 모양, 처음 보이는 글 절반 이하)
+        map = new maplibregl.Map({ container: box.current, style: styleOf(keyRef.current, basemap), bounds, fitBoundsOptions: { padding, maxZoom: 15 }, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduce ? 0 : 300, attributionControl: { compact: true } });
         map.touchZoomRotate.disableRotation();
         if (zoomButtons) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         // MapLibre 6: 이벤트(styleimagemissing)로는 그 요청에 그림을 채울 수 없어 해결 함수로 등록한다
