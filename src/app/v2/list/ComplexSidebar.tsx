@@ -96,12 +96,6 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
       head={
         // 안내 한 줄은 탭 줄 위에 따로(머리 칸은 닫기 단추와 한 줄이라 세로 묶음으로)
         <div className="v2s-headcol">
-        {autoPub && (
-          // 지시서가 정한 문장(D631) — 글 검사 밖, 문장·금지어는 tests/ds14가 봄
-          <p className="v2s-first" data-copy-ignore="" data-testid="v2s-first-pub">
-            {T.firstPub}
-          </p>
-        )}
         {/* 탭 이름 [요약 | 실거래가 | 공시가격]은 지시서가 정한 이름 — 닫힌 더보기 밖 전문 용어 규칙 밖(D627, 이름·금지어는 tests/ds14가 봄) */}
         <div className="v2s-tabs" role="tablist" aria-label={T.tabsLabel} data-copy-ignore="" data-testid="v2s-tabs">
           {SIDE_TABS.map((t) => (
@@ -125,6 +119,13 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
             </button>
           ))}
         </div>
+        {/* DS16: 안내 한 줄은 탭 줄 바로 아래 */}
+        {autoPub && (
+          // 지시서가 정한 문장(D631) — 글 검사 밖, 문장·금지어는 tests/ds14가 봄
+          <p className="v2s-first" data-copy-ignore="" data-testid="v2s-first-pub">
+            {T.firstPub}
+          </p>
+        )}
         </div>
       }
     >

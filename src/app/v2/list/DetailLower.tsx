@@ -19,6 +19,7 @@ import { mcpUrl } from '../../../lib/mcpUrl';
 import MoreRow from '../../../ui/MoreRow';
 import { plainList as L } from '../../../copy/plainList';
 import { hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
+import { layerIcon } from './layerPanel';
 import type { DetailTarget } from './detailModel';
 
 /** 그 단지에 걸린 규칙 상태 — 허가 구역이면 엔진이 남긴 확인 상태(확인 전이면 배지). DS14-A: 이 구역만 써서 여기로(옛 detailModel) */
@@ -87,7 +88,7 @@ function LayerBox({ layers, onLayer, desktop }: { layers: LayerState; onLayer: (
         {LIST_LAYERS.filter((l) => !DETAIL_HIDDEN_LAYERS.includes(l.id)).map((l) => (
           <li key={l.id}>
             <button type="button" className="v2d-toggle" aria-pressed={layers[l.id]} data-on={layers[l.id] ? '1' : undefined} onClick={() => onLayer(l.id)} data-testid={`v2d-layer-${l.id}`}>
-              <span aria-hidden="true">{l.icon}</span>
+              <span aria-hidden="true">{layerIcon(l.id, l.icon)}</span>
               {DETAIL_LEGAL_NAMES[l.id] ? <span data-proper-noun="">{DETAIL_LEGAL_NAMES[l.id]}</span> : L.layers[l.id]}
             </button>
           </li>

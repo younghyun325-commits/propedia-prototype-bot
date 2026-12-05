@@ -30,4 +30,8 @@ export const DEFAULT_LAYERS: LayerState = withAlwaysOn(BASE_DEFAULT_LAYERS);
 
 export const layerDefaults = (fields: IntakeFields = {}): LayerState => withAlwaysOn(baseLayerDefaults(fields));
 
-export const parseLayers = (raw: string | null, defaults: LayerState = DEFAULT_LAYERS): LayerState => withAlwaysOn(baseParseLayers(raw, defaults));
+/** DS16: 화면에 그리는 레이어 아이콘 — 규제(🚫)는 깨져 보여 경고(⚠️)로. listV2Model.ts(MCP 묶음 입력)는 그대로 */
+const ICON_FIX: Partial<Record<LayerId, string>> = { reg: '⚠️' };
+export const layerIcon = (id: LayerId, icon: string): string => ICON_FIX[id] ?? icon;
+
+export const parseLayers =(raw: string | null, defaults: LayerState = DEFAULT_LAYERS): LayerState => withAlwaysOn(baseParseLayers(raw, defaults));

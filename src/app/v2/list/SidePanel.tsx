@@ -58,10 +58,13 @@ export default function SidePanel({ desktop, onClose, head, children, closeLabel
     const root = boxRef.current?.closest('.v2l');
     const ctrl = root?.querySelector('.v2l-mapright');
     if (!root || !ctrl) return;
-    const place = () => setTop(Math.round(ctrl.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8));
+    // DS16: 확대·축소는 지도 단추 상자 왼쪽 옆으로 — 위 끝 = 지도 단추 상자(접힌 상태) 아래 + 12px, 펼치면 같이 내려감
+    const legend = ctrl.firstElementChild ?? ctrl;
+    const place = () => setTop(Math.round(legend.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 12));
     place();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
     ro?.observe(ctrl);
+    if (legend !== ctrl) ro?.observe(legend);
     return () => ro?.disconnect();
   }, [desktop]);
 

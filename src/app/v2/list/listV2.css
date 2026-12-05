@@ -710,6 +710,18 @@
 [data-ui='v2'] .v2l-layerbox {
   width: 180px;
 }
+/* DS16: 지도 글자·아이콘이 비치지 않게 흰 바탕 94%(좁은 창 레이어 시트도) */
+[data-ui='v2'] .v2l-top .v2l-layerbox.pb-glass,
+[data-ui='v2'] .v2l-layersheet .pb-glass {
+  background: rgba(255, 255, 255, 0.94);
+}
+/* DS16: 펼치면 두 칸이 상자 안에 다 들어가게 넓힘 + 지도 위 가격 상자·아이콘·마커보다 위 */
+[data-ui='v2'] .v2l-top:has(.v2l-layerbox__body) {
+  z-index: 8;
+}
+[data-ui='v2'] .v2l-layerbox:has(.v2l-layerbox__body) {
+  width: 360px;
+}
 [data-ui='v2'] .v2l-layerbox__title {
   display: block;
   padding: 0 var(--pb-s3) var(--pb-s1);
@@ -1088,6 +1100,15 @@
   [data-ui='v2'] .v2l-mapright {
     top: var(--pb-map-top);
     right: var(--pb-map-edge);
+    /* DS16: 확대·축소 상자는 지도 단추 상자 바로 왼쪽(윗끝 맞춤, 간격 8px) */
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+@media (max-width: 390px) {
+  [data-ui='v2'] .v2l-zoom {
+    display: none;
   }
 }
 [data-ui='v2'] .v2l-zoom {

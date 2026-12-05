@@ -9,12 +9,12 @@ import { Suspense, lazy } from 'react';
 import { plainList as L } from '../../../copy/plainList';
 import { plainLayers as LP } from '../../../copy/plainLayers';
 import { useWmsProbeState } from './wmsState';
-import { LAYER_GROUPS } from './layerPanel';
+import { LAYER_GROUPS, layerIcon } from './layerPanel';
 import { LIFE_LAYER_IDS, LIST_LAYERS, WMS_LAYER_IDS, type LayerId, type LayerState, type MapPrefs } from './listV2Model';
 
 /** DS10 S12 레이어 패널 더 보기(패널을 열 때만) */
 const LayerExtras = lazy(() => import('./LayerExtras'));
-const ICON_OF = new Map(LIST_LAYERS.map((l) => [l.id, l.icon] as const));
+const ICON_OF = new Map(LIST_LAYERS.map((l) => [l.id, layerIcon(l.id, l.icon)] as const));
 /** 법령에 적힌 이름 그대로인 레이어 */
 const LEGAL_NAMES = new Set<LayerId>(['zoning', 'district', 'cadastral']);
 
