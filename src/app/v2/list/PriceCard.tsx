@@ -42,7 +42,19 @@ export interface PriceCardProps {
   compact?: boolean;
   /** DS12-B(D590) 평수 글("25~34평"·"전용 25평"·"평수 확인 불가 ?") — n/m 바로 아래 오른쪽(rowPyeongText) */
   area?: string;
+  /** DS14-C(D638) 그 평형대에 최근 3개월 거래가 없을 때 추정가 글("25억대") — 있으면 가격 자리에 회색 "추정" 배지와 함께(판정은 그대로) */
+  est?: string | null;
 }
+
+/** DS14-C 추정가 줄(회색 "추정" 배지 + 글) */
+const EstPrice = ({ text }: { text: string }) => (
+  <p className="v2pc__price v2pc__price--est" data-copy="card-line" data-testid="v2-price-est-recent">
+    <span className="v2pc__estb" data-badge="est">
+      추정
+    </span>{' '}
+    {text}
+  </p>
+);
 
 /** DS12-B(D590) 평수(n/m 아래 오른쪽 13px 진한 회색 — 자료 글이라 글 검사 밖) */
 const Area = ({ text }: { text?: string }) =>
@@ -58,7 +70,7 @@ export function FitDot({ color }: { color: ListupColor }) {
   return <span className="v2pc__dot" role="img" aria-label={FIT_LABEL[color]} title={FIT_LABEL[color]} style={{ background: FIT_HEX[color] }} data-color={color} data-testid="v2-fit-dot" />;
 }
 
-export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null, compact = false, area }: PriceCardProps) {
+export default function PriceCard({ name, price, match, matchDetail, tags = [], badge = null, color = null, compact = false, area, est = null }: PriceCardProps) {
   if (compact)
     return (
       <article className="v2pc v2pc--compact" data-pb="price-card" data-compact="1">
@@ -75,7 +87,9 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
             )}
           </div>
           <div className="v2pc__row2">
-            {price.main ? (
+            {est ? (
+              <EstPrice text={est} />
+            ) : price.main ? (
               // DS10 S11(D540) 처음 보이는 글은 결과만 — 면적·거래 달은 가격에 마우스를 올리면(상세에는 그대로)
               <p
                 className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`}
@@ -125,7 +139,9 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
             {name}
           </p>
         )}
-        {price.main ? (
+        {est ? (
+          <EstPrice text={est} />
+        ) : price.main ? (
           <p className={`v2pc__price${price.old ? ' v2pc__price--old' : ''}`} data-copy="card-line" data-testid="v2-price-main" data-old={price.old ? '1' : undefined}>
             {price.main}
           </p>
@@ -139,7 +155,7 @@ export default function PriceCard({ name, price, match, matchDetail, tags = [], 
             {price.meta}
           </p>
         )}
-        {price.estimate && (
+        {price.estimate && !est && (
           <p className="v2pc__est" data-copy="card-line" data-testid="v2-price-est">
             {price.estimate}
           </p>

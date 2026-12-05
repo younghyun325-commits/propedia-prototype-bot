@@ -1,6 +1,7 @@
 /**
  * DS10 S4(D531) 사이트 ↔ MCP 한 원천: MCP가 읽는 마스터 = 사이트 마스터, 전 단지 색·n/m·최근 실거래가가 사이트 함수 결과와 같음,
  * 링크 → 새 흐름 칸 표는 사이트 가져오기와 같은 함수, site_facts에는 내보내지 않는 값(공공 가격 단위값·관리비·공시지가·확인 전 규칙·그래프 점·걷는 분)이 없음.
+ * DS14-C 추정가(최근 3개월 거래가 없는 평형의 "추정 ○억대")는 일부러 비교 대상에서 뺀 칸이다 — 사이트에만 있고 MCP에는 없음(D639, H-82).
  * verify의 test 단계에서 돈다.
  */
 import { describe, expect, it } from 'vitest';
@@ -77,6 +78,8 @@ describe('DS10 S4 사이트 ↔ MCP 한 원천', async () => {
       expect(ids.length).toBeGreaterThan(0);
       for (const fid of ids) expect(fid).not.toMatch(/^(pub_price|fee\.|land_price|rule\.|media\.|plan\.)|points_36m|walk_min/);
       expect(JSON.stringify(out)).not.toMatch(/ownMoneyMan|lowMan|highMan/);
+      // DS14-C(D639): 추정가는 일부러 MCP에서 뺀 칸 — 사이트 카드·사이드바에만 있고 site_view·site_facts에는 없음(같음 비교 대상 밖, 관문 H-82)
+      expect(JSON.stringify(out)).not.toMatch(/추정 \d|억대|complex-estimate|est_recent/);
     }
     // 사실 파일을 못 읽어도 site_view는 있음
     const noFacts = getComplex('kapt:A13583507', { ...mcp, readFacts: null }, {});

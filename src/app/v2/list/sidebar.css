@@ -108,6 +108,21 @@
 [data-ui='v2'] .v2s-chart {
   margin-top: var(--pb-s2);
 }
+/* DS14-C 추정가 상자 — "자세히"는 누름 칸 44px */
+[data-ui='v2'] .v2s-est {
+  margin-bottom: var(--pb-s2);
+}
+[data-ui='v2'] .v2s-est__more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+}
+[data-ui='v2'] .v2s-est__more > summary::-webkit-details-marker {
+  display: none;
+}
 /* DS14-B 공시가격 탭 — 연도별 막대·선, 거래가 없어 먼저 연 탭 안내 한 줄 */
 [data-ui='v2'] .v2s-headcol {
   display: flex;

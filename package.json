@@ -29,6 +29,7 @@
     "report:fees": "tsx scripts/complexes/report-fees.ts",
     "build:pubprice": "tsx scripts/complexes/build-pubprice.ts",
     "build:pubprice-trend": "tsx scripts/complexes/build-pubprice-trend.ts",
+    "build:estimates-recent": "tsx scripts/estimate-recent/build.ts",
     "fetch:commute": "tsx scripts/commute/fetch-odsay.ts",
     "clean:odsay-raw": "tsx scripts/commute/clean-odsay-raw.ts",
     "fetch:trades": "tsx scripts/fetch-trades.ts",

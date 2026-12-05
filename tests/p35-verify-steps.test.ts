@@ -60,6 +60,7 @@ describe('P35 A-1 verify 단계별 시간 표', () => {
       'check:massing', // P60 §4
       'check:complexes', // A03
       'review:listup --check', // A04
+      'build:estimates-recent --check', // DS14-C D639
       'copy:plain', // DS2
       'copy:budget', // DS2
       'copy:sentence', // DS5-1 D462

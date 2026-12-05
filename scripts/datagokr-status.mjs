@@ -119,6 +119,14 @@ export const PUBPRICE_TARGETS = [
     url: () => 'https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do',
     code: (status) => (status === 200 ? '00' : `HTTP ${status}`),
   },
+  {
+    // DS14-C: 추정가 M6(지역 평균 전세가율)·지수 후보. 키가 없으면 부르지 않음 — 지금 없음(D634·D635). 키 이름은 받으면 이 이름으로 .env.local에.
+    id: 'rone',
+    title: '한국부동산원 R-ONE 통계(추정가 M6·지수 후보)',
+    keyName: 'REB_RONE_API_KEY',
+    url: (k) => `https://www.reb.or.kr/r-one/openapi/SttsApiTbl.do?KEY=${k}&Type=json&pIndex=1&pSize=1`,
+    code: (status, body) => (status === 200 && /SttsApiTbl/.test(body) && !/ERROR|INFO-1|INFO-2/.test(body) ? '00' : `HTTP ${status}`),
+  },
 ];
 
 /** 코드 30이 하나라도 있으면 표 아래 확인 순서 3줄 */

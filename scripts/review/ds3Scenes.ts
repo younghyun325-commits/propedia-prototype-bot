@@ -5,7 +5,7 @@
  */
 import { HERO_SENTENCES } from '../../src/content/heroCopy';
 
-export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a' | 'ds14-b';
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a' | 'ds14-b' | 'ds14-c';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -83,9 +83,14 @@ const DS6_CART5 = [DS6_ALL, DS6_SOME, 'kapt-A10023547', 'OF-1168010100-91ec972e'
 /** DS12-B(D589) 목록 묶음의 다음 페이지 단추(옛 "더 보기" 대신) — 펼친 묶음 중 넘길 수 있는 첫 묶음 */
 const NEXT_PAGE_JS = `document.querySelector('[data-testid="v2l-good-pager-next"]:not([disabled]), [data-testid="v2l-over-pager-next"]:not([disabled]), [data-testid="v2l-unknown-pager-next"]:not([disabled])')`;
 const OPEN_GROUPS_JS = `for (const t of document.querySelectorAll('[data-testid="v2l-good-toggle"][aria-expanded="false"], [data-testid="v2l-unknown-toggle"][aria-expanded="false"], [data-testid="v2l-over-toggle"][aria-expanded="false"]')) t.click();`;
+/**
+ * DS14-A(D617)·B(D631): 데스크톱은 단지를 누르면 사이드바가 바로 열리고, 최근 거래가 없는 단지는 공시가격 탭이 먼저 —
+ * 상세 장면은 사이드바가 뜨면 요약 탭을 누름(없으면 그대로)
+ */
+const SUM_TAB_JS = `for (let j = 0; j < 20; j++) { const t = document.querySelector('[data-testid="v2s-tab-sum"]'); if (t) { if (t.getAttribute('aria-selected') !== 'true') t.click(); break; } await new Promise((r) => setTimeout(r, 150)); }`;
 const openDetailOf = (cardSel: string) =>
   // DS10 S2: 가격 모름·예산 넘음 단지는 접힌 묶음 안 — 찾는 카드가 없으면 묶음을 먼저 펼친다(DS12-B: 5개씩 페이지를 넘김)
-  `(async () => { if (!document.querySelector(${JSON.stringify(cardSel)})) { ${OPEN_GROUPS_JS} await new Promise((r) => setTimeout(r, 300)); } for (let i = 0; i < 200; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (!d) return false; d.click(); return true; } const m = ${NEXT_PAGE_JS}; if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
+  `(async () => { if (!document.querySelector(${JSON.stringify(cardSel)})) { ${OPEN_GROUPS_JS} await new Promise((r) => setTimeout(r, 300)); } for (let i = 0; i < 200; i++) { const c = document.querySelector(${JSON.stringify(`${cardSel} [role="button"]`)}); if (c) { c.click(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-detail"]'); if (d) d.click(); ${SUM_TAB_JS} return !!d || !!document.querySelector('[data-testid="v2-sidebar"]'); } const m = ${NEXT_PAGE_JS}; if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 120)); } return false; })()`;
 /** DS6 누름 칸 44px 검사 대상(새로 만든 상세·담기 시트·찜·P1 칩) */
 const DS6_TOUCH = '.v2d button, .v2d a, .v2c button, .v2c a, .v2w button, .v2w a, [data-testid="v2l-blocker"]';
 /** DS7 누름 칸 44px 검사 대상(요청·결제·내 결과·요청 상세·보고서) */
@@ -270,7 +275,7 @@ const S12_FACILITY = `(async () => { const t = document.querySelector('[data-tes
 /** DS10 S6 개발 계획을 켠 뒤 D10(대치동 506 일대 개발행위허가 제한) 구역 가운데를 줌 15에서 누른 것처럼 → 고시 구역 카드 */
 const GOSI_CARD_D10 = [
   clickJs('[data-testid="v2d-layer-redev"][aria-pressed="false"]'),
-  `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('gosi') && m.getSource('gosi').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.doc === 'D10'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const ll = { lng: ring.reduce((s, p) => s + p[0], 0) / ring.length, lat: ring.reduce((s, p) => s + p[1], 0) / ring.length }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); const w = m.getContainer().clientWidth; if (w >= 900) m.panBy([-Math.round(w * 0.22), 0], { duration: 0 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-gosi-card"]')) return true; } return false; })()`,
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let i = 0; i < 12; i++) { await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); const d = m.getSource('gosi') && m.getSource('gosi').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && x.properties.doc === 'D10'); if (!f) continue; const ring = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : f.geometry.coordinates[0]; const ll = { lng: ring.reduce((s, p) => s + p[0], 0) / ring.length, lat: ring.reduce((s, p) => s + p[1], 0) / ring.length }; m.jumpTo({ center: [ll.lng, ll.lat], zoom: 15 }); /* DS14-A: 오른쪽은 단지 사이드바 — 넓은 창은 왼쪽 목록과 사이드바 사이 가운데(창 가운데)에 그대로 둠 */ await new Promise((r) => { m.once('idle', r); setTimeout(r, 1500); }); m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('[data-testid="v2l-gosi-card"]')) return true; } return false; })()`,
 ].join('\n;;\n');
 /**
  * DS10 S11(D540) 처음 보이는 글자 수: 새 화면([data-ui="v2"]) 안 글 조각 중 그려져 있고(숨김·접힘·투명 아님) 첫 화면(창) 안에 들어오는 것의 공백 뺀 글자 수.
@@ -362,7 +367,35 @@ const DS14B_OFFI = 'OF-1168010100-c672ba7f';
 /** 공시가격 탭에서 칩을 고른 뒤 실거래가 탭으로 — 같은 칩이 골라져 있음 */
 const DS14B_SHARE = `(async () => { ${'const w = async (s) => { for (let i = 0; i < 40 && !document.querySelector(s); i++) await new Promise((r) => setTimeout(r, 150)); return document.querySelector(s); };'} const b = await w('[data-testid="v2s-pub-band-102~135"]:not([disabled])'); if (!b) return false; b.click(); await new Promise((r) => setTimeout(r, 400)); document.querySelector('[data-testid="v2s-tab-trade"]').click(); await w('[data-testid="v2s-trade"] [data-testid="v2s-chart-svg"]'); await new Promise((r) => setTimeout(r, 600)); return true; })()`;
 
+/** DS14-C 추정가 견본: 대치아이파크(최근 3개월 거래 없음 · 칩 넷 모두 추정 · 102~135 차이 경고) · 수서주공(첫 칩 방법 부족) · 도곡대림아크로빌(첫 칩 차이 큼) */
+const DS14C_EST = 'kapt-A13528102';
+const DS14C_FEW = 'kapt-A13522008';
+const DS14C_SPREAD = 'kapt-A13527014';
+/** N2c 목록에 남는 단지 중 카드 평형(30)에 추정가가 있는 단지 — 동원스위트뷰역삼 */
+const DS14C_CARD = 'aptseq-11680-4667';
+const DS14C_READY = '[data-testid="v2s-est"]';
+const DS14C_OPEN_MORE = waitClickJs('[data-testid="v2s-est"] summary');
+const DS14C_WARN = waitClickJs('[data-testid="v2s-pub-band-102~135"]:not([disabled])');
+
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
+  // DS14-C(D634~D641) 최근 거래가 없는 평형의 추정가 — 공시가격 탭 맨 위 · 요약 탭 머리 · 고른 단지 카드 · 확인 요청 머리(지도에는 없음)
+  'ds14-c': {
+    report: 'DS14_C.md',
+    title: '최근 거래가 없는 단지의 추정가(DS14-C)',
+    dir: 'ds14/C',
+    widths: [360, 390, 1280],
+    touch: '.v2s button, .v2s a, .v2s summary, .v2pp-x, .v2pp-handle',
+    scenes: [
+      { name: 'est-pub', path: `${ds52Path(DS14C_EST)}&t=pub`, preset: 'N2c', ready: DS14C_READY, expect: '[data-testid="v2s-est-value"]' },
+      { name: 'est-more', path: `${ds52Path(DS14C_EST)}&t=pub`, preset: 'N2c', ready: DS14C_READY, actions: DS14C_OPEN_MORE, expect: '[data-testid="v2s-est"] details[open] [data-testid="v2s-est-more"]' },
+      { name: 'est-warn', path: `${ds52Path(DS14C_EST)}&t=pub`, preset: 'N2c', ready: DS14C_READY, actions: DS14C_WARN, expect: '[data-testid="v2s-est-warn"]' },
+      { name: 'est-few', path: `${ds52Path(DS14C_FEW)}&t=pub`, preset: 'N2c', ready: DS14C_READY, expect: '[data-testid="v2s-est"][data-none="few"]' },
+      { name: 'est-spread', path: `${ds52Path(DS14C_SPREAD)}&t=pub`, preset: 'N2c', ready: DS14C_READY, expect: '[data-testid="v2s-est"][data-none="spread"]' },
+      { name: 'est-head', path: `${ds52Path(DS14C_EST)}&t=sum`, preset: 'N2c', ready: '[data-testid="v2-sidebar"][data-tab="sum"]', expect: '[data-testid="v2d-price-est"]' },
+      { name: 'est-card', path: `/list?type=apt&c=${DS14C_CARD}`, preset: 'N2c', ready: '[data-testid="v2l-selected-card"]', expect: '[data-testid="v2l-selected-card"] [data-testid="v2-price-est-recent"]' },
+      { name: 'est-check', path: '/check/new?step=1', preset: 'N2c', cart: [DS14C_EST], ready: '[data-testid="v2r-page"][data-ready]', expect: '[data-testid="v2r-row-head"]', expectPath: '/check/new' },
+    ],
+  },
   // DS14-B(D630~D633) 사이드바 공시가격 탭 · 평형 칩 공유 · 거래 없으면 공시가격 먼저 · 오피스텔 · 면적 ⓘ(B-pre D629)
   'ds14-b': {
     report: 'DS14_B.md',
@@ -514,7 +547,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         preset: 'N1c',
         ready: LIST_READY,
         actions: clickJs('[data-testid="v2l-card"]:nth-of-type(3) [role="button"]'),
-        expect: '[data-testid="v2l-selected-card"]',
+        // DS14-A(D617): 데스크톱은 고른 카드 대신 단지 사이드바가 바로 열림
+        expect: '[data-testid="v2l-selected-card"], [data-testid="v2-sidebar"]',
       },
       {
         name: 'list-why-open',
@@ -522,7 +556,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         preset: 'N1c',
         ready: LIST_READY,
         actions: [clickJs('[data-testid="v2l-card"]:nth-of-type(3) [role="button"]'), clickJs('[data-testid="v2l-why"] button')].join('\n;;\n'),
-        expect: '[data-testid="v2l-why"] [aria-expanded="true"]',
+        // DS14-A(D617): 데스크톱은 고른 카드(왜 맞나요 접기 포함) 대신 단지 사이드바가 바로 열림
+        expect: '[data-testid="v2l-why"] [aria-expanded="true"], [data-testid="v2-sidebar"]',
       },
       { name: 'list-excluded', path: '/list?view=excluded', preset: 'N1c', ready: LIST_READY, expect: '[data-testid="v2l-xrow"]' },
       // DS10 S5: 데스크톱 레이어 상자는 접힌 채 시작 — 같은 여는 동작

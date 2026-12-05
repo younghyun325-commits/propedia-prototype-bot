@@ -140,7 +140,8 @@ describe('DS6-1 주소와 열기·닫기', () => {
   });
   it('자세히 보기 → 상세(주소 c·d만, 돈·조건 값 없음) → Esc로 닫고 고른 카드로', async () => {
     show('/list?type=apt&c=fx-3', { viewport: 'desktop' });
-    const btn = within(screen.getByTestId('v2l-selected-card')).getByTestId('v2l-detail');
+    // DS14-C(D640) 고른 단지 카드는 늦게 받는 묶음
+    const btn = within(await screen.findByTestId('v2l-selected-card')).getByTestId('v2l-detail');
     btn.focus();
     fireEvent.click(btn);
     expect(seen.loc).toBe('?type=apt&c=fx-3&d=1');

@@ -23,7 +23,6 @@ import { plainGroups as G } from '../../../copy/plainGroups';
 import Chip from '../../../ui/Chip';
 import GlassCard from '../../../ui/GlassCard';
 import MobileTabBar from '../../../ui/MobileTabBar';
-import MoreRow from '../../../ui/MoreRow';
 import Segmented from '../../../ui/Segmented';
 import StatusBadge from '../../../ui/StatusBadge';
 import type { SheetSnap } from '../../../ui/sheetRules';
@@ -53,7 +52,6 @@ import {
   priceOnlyExcluded,
   sortKeyOf,
   type SortKey,
-  cardTags,
   defaultLens,
   hasLocation,
   redevBadgeText,
@@ -62,9 +60,7 @@ import {
   lensOrderOf,
   tabRule,
   type ListTab,
-  lensLines,
   pinFeatures,
-  whyBullets,
   withSelected,
   withDetail,
   topBlocker,
@@ -78,6 +74,7 @@ import { useMapPrefs } from './mapPrefs';
 import { closePlan, usePlanId } from './planOpen';
 import PriceCard from './PriceCard';
 import { PRICE_COPY, pinPriceOf, priceView, sortPriceOf } from './priceView';
+import { estTextOf, useEstCard } from './useEstCard';
 import './listV2.css';
 
 const ListMap = lazy(() => import('./ListMap'));
@@ -99,7 +96,7 @@ const PlanList = lazy(() => import('./PlanList'));
 const PlanPanel = lazy(() => import('./PlanPanel'));
 const PANEL_W_KEY = 'propedia-v2-panel-w';
 const PANEL_W = { min: 360, base: 440, max: 640, step: 16 } as const;
-export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ComplexSidebar'), import('./ListDetail'), import('./CartSheetV2')]);
+export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ComplexSidebar'), import('./ListDetail'), import('./CartSheetV2'), import('./SelectedCard')]);
 
 /** DS12-B(D589) 빠진 단지·동별 보기 — 그 보기를 열 때만 받음 */
 const ExcludedView = lazy(() => import('./ListOtherViews').then((m) => ({ default: m.ExcludedView })));
@@ -249,6 +246,9 @@ function PagedGroup<T extends ListupItem>({
 function ListCard({ item, row, selected, onPick, color, mixed = false }: { item: ListupItem; row: MasterRow | undefined; selected: boolean; onPick: (cx: string) => void; color?: ListupColor; mixed?: boolean }) {
   const fitMoney = useContext(FitMoneyContext);
   const noLoc = !hasLocation(row);
+  // DS14-C 최근 3개월 거래가 없는 평형이면 가격 자리에 추정가(늦게 받는 파일 — 판정은 그대로)
+  const est = useEstCard();
+  const pv = priceView(row, item.fitAreas);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -259,69 +259,14 @@ function ListCard({ item, row, selected, onPick, color, mixed = false }: { item:
     <li className="v2l-card" data-selected={selected ? '1' : undefined} data-testid="v2l-card" data-cx={item.cx_id} data-group={item.priceGroup} data-good={isGoodItem(item) ? '1' : undefined} data-noloc={noLoc ? '1' : undefined} data-redev={redevBadgeText(row) ? '1' : undefined}>
       <div role="button" tabIndex={0} aria-pressed={selected} aria-label={item.name} className="v2l-card__hit" onClick={() => onPick(item.cx_id)} onKeyDown={onKey}>
         {/* DS10 S2 목록 카드 세 줄: ● 이름 n/m · 최근 실거래가 · 면적·거래 달(작은 회색). 추정 시세·태그·사업 배지는 상세로 */}
-        <PriceCard compact name={item.name} price={priceView(row, item.fitAreas)} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} area={rowPyeongText(row, mixed)} />
+        <PriceCard compact name={item.name} price={pv} match={matchOf(item)} matchDetail={condLines(item).join('\n')} color={color ?? toFitColor(item, fitMoney)} area={rowPyeongText(row, mixed)} est={estTextOf(est, item.cx_id, pv.trade?.band, item.fitAreas)} />
       </div>
     </li>
   );
 }
 
-/** 고른 단지 카드(데스크톱 팝오버 · 모바일 아래 카드) */
-function SelectedCard({
-  item,
-  row,
-  today,
-  lens,
-  order,
-  regOn,
-  checked,
-  onCheck,
-  onDetail,
-}: {
-  item: ListupItem;
-  row: MasterRow | undefined;
-  today: string;
-  lens: LensPurpose;
-  order: LensOrder;
-  regOn: boolean;
-  checked: boolean;
-  onCheck: () => void;
-  onDetail: () => void;
-}) {
-  const lines = lensLines(item, row, lens, order);
-  const fitMoney = useContext(FitMoneyContext);
-  const m = matchOf(item);
-  const some = m.total > 0 && m.met < m.total;
-  void today;
-  return (
-    <GlassCard pad="sm" className="v2l-sel" data-testid="v2l-selected-card" data-cx={item.cx_id}>
-      <PriceCard name={item.name} price={priceView(row, item.fitAreas)} match={m} matchDetail={condLines(item).join('\n')} tags={cardTags(item, row)} badge={redevBadgeText(row)} color={toFitColor(item, fitMoney)} area={rowPyeongText(row)} />
-      {regOn && hasPermit(row) && (
-        <div data-testid="v2l-reg">
-          <MoreRow status="no" title={L.regBadge} bullets={L.more.reg} />
-        </div>
-      )}
-      {(lines.good || lines.bad) && (
-        <div className="v2l-lens-lines" data-testid="v2l-lens-lines" data-lens={lens}>
-          {lines.good && <p data-copy="card-line">👍 {lines.good}</p>}
-          {lines.bad && <p data-copy="card-line">⚠️ {lines.bad}</p>}
-        </div>
-      )}
-      {(some || item.unknownCount > 0) && (
-        <div data-testid="v2l-why">
-          <MoreRow status="unknown" title={some ? m.text : L.unknownCount(item.unknownCount)} bullets={whyBullets(item)} />
-        </div>
-      )}
-      <div className="v2l-sel__btns">
-        <Button variant="glass" size="sm" onClick={onCheck} aria-pressed={checked} data-testid="v2l-cart-toggle">
-          {checked ? L.cartAdded : L.cartAdd}
-        </Button>
-        <Button variant="primary" size="sm" onClick={onDetail} data-testid="v2l-detail">
-          {L.detail}
-        </Button>
-      </div>
-    </GlassCard>
-  );
-}
+/** 고른 단지 카드(데스크톱 팝오버 · 모바일 아래 카드) — DS14-C(D640) 단지를 고를 때 받음(내용은 SelectedCard.tsx 그대로) */
+const SelectedCard = lazy(() => import('./SelectedCard'));
 
 // ── 목록 패널 내용(데스크톱 패널 · 모바일 전체 시트 같은 내용) ──
 function ListBody({
@@ -962,7 +907,9 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
     : null;
 
   const selectedCard = selected ? (
-    <SelectedCard item={selected} row={selRow} today={today} lens={lens} order={order} regOn={layers.reg} checked={isChecked(selected.cx_id)} onCheck={() => toggle(selected)} onDetail={() => openDetail(selected.url_id)} />
+    <Suspense fallback={null}>
+      <SelectedCard item={selected} row={selRow} today={today} lens={lens} order={order} regOn={layers.reg} checked={isChecked(selected.cx_id)} onCheck={() => toggle(selected)} onDetail={() => openDetail(selected.url_id)} />
+    </Suspense>
   ) : null;
 
   const detailNode = detailTarget ? (

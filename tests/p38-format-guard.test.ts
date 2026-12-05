@@ -53,6 +53,8 @@ describe('P38 A-2 verify 시간 표', () => {
       'check:complexes',
       // A04 리스트업 프리셋 기대 결과(15단계 — 합계 0.5+…+14.5 = 112.5)
       'review:listup --check',
+      // DS14-C 추정가 되돌려 맞추기(D639)
+      'build:estimates-recent --check',
       'copy:plain',
       'copy:budget',
       'copy:sentence',
@@ -60,8 +62,8 @@ describe('P38 A-2 verify 시간 표', () => {
     const rows = VERIFY_STEPS.map((s, i) => ({ name: s.name, sec: i + 0.5, ok: true }));
     const t = timingTable(rows);
     for (const s of VERIFY_STEPS) expect(t).toContain(`| ${s.name} |`);
-    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계, DS5-1 copy:sentence를 더해 19단계 — 합계 0.5+…+18.5 = 180.5
-    expect(t).toMatch(/\| 합계 \| 180\.5 \|/);
+    // A08-2 build:server --check를 더해 16단계, DS2 copy:plain·copy:budget을 더해 18단계, DS5-1 copy:sentence를 더해 19단계, DS14-C build:estimates-recent --check를 더해 20단계 — 합계 0.5+…+19.5 = 200.0
+    expect(t).toMatch(/\| 합계 \| 200\.0 \|/);
   });
   it('실패한 회차도 실패 단계까지 표를 찍는다(실패 표시)', () => {
     const t = timingTable([

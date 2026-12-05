@@ -4,12 +4,12 @@
 
 | 장면 | 폭 | 결과 | 잰 값 |
 |---|---|---|---|
-| detail-open-gosi-card | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 93자 · 글 검사 화면 1개 |
-| detail-open-gosi-card | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 1/1 · 처음 보이는 글 93자 · 글 검사 화면 1개 |
-| detail-open-gosi-card | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 171자 · 글 검사 화면 1개 |
-| detail-open-gosi-page | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 2/2 · 처음 보이는 글 91자 · 글 검사 화면 1개 |
-| detail-open-gosi-page | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 2/2 · 처음 보이는 글 91자 · 글 검사 화면 1개 |
-| detail-open-gosi-page | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 2/2 · 처음 보이는 글 169자 · 글 검사 화면 1개 |
-| detail-back-after-close | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 92자 · 글 검사 화면 1개 |
-| detail-back-after-close | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 1/1 · 처음 보이는 글 92자 · 글 검사 화면 1개 |
-| detail-back-after-close | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 120자 · 글 검사 화면 1개 |
+| detail-open-gosi-card | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 97자 · 글 검사 화면 1개 |
+| detail-open-gosi-card | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 1/1 · 처음 보이는 글 97자 · 글 검사 화면 1개 |
+| detail-open-gosi-card | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 256자 · 글 검사 화면 1개 |
+| detail-open-gosi-page | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 2/2 · 처음 보이는 글 95자 · 글 검사 화면 1개 |
+| detail-open-gosi-page | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 2/2 · 처음 보이는 글 95자 · 글 검사 화면 1개 |
+| detail-open-gosi-page | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 2/2 · 처음 보이는 글 254자 · 글 검사 화면 1개 |
+| detail-back-after-close | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 78자 · 글 검사 화면 1개 |
+| detail-back-after-close | 390 | 통과 | 주소 /list · 문서 폭 390/390px · 그림 1/1 · 처음 보이는 글 78자 · 글 검사 화면 1개 |
+| detail-back-after-close | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 205자 · 글 검사 화면 1개 |

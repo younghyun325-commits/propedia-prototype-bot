@@ -1,0 +1,60 @@
+# DS14-C 추정가 상수 한 파일(D634·D636). `npm run build:estimates-recent`가 읽는다 — 화면·서버는 읽지 않음(계산은 미리).
+# status 뜻:
+#   instruction = DS14-C 지시서(영현 님, 2026-12-05)가 정한 값
+#   design      = 바깥 사실이 아니라 이 앱이 정한 설계값 — 되돌려 맞추기(docs/pricing/BACKTEST.md)로 확인
+#   verified    = 공식 출처를 확인한 값
+#   unverified  = 출처를 확인하지 못한 값('확인 전') — 이런 상수만으로 나온 추정은 쓰지 않음(그 방법을 뺌)
+version: 1
+constants:
+  min_methods:
+    value: 2
+    status: instruction
+    source: DS14-C C2-1 "쓸 수 있는 방법이 2개 이상일 때만"
+    checked_on: 2026-12-05
+  warn_spread:
+    value: 0.10
+    status: instruction
+    source: DS14-C C2-4 "(최댓값 − 최솟값) ÷ 중앙값이 10%를 넘으면 경고"
+    checked_on: 2026-12-05
+  drop_spread:
+    value: 0.30
+    status: instruction
+    source: DS14-C C2-4 "30%를 넘으면 추정가를 내지 않음"
+    checked_on: 2026-12-05
+  round_man:
+    value: 1000
+    status: instruction
+    source: DS14-C C2-2 "표시 단위는 1,000만 원에서 반올림"(만 원 단위 1,000)
+    checked_on: 2026-12-05
+  recent_months:
+    value: 3
+    status: instruction
+    source: DS14-C C0-1 "최근 3개월 안 실거래" (자료 기준 달 포함 3개월)
+    checked_on: 2026-12-05
+  past_months:
+    value: 24
+    status: instruction
+    source: DS14-C C1 M1 "3개월~2년 전 같은 단지·평형 거래"
+    checked_on: 2026-12-05
+  lambda:
+    value: 0.05
+    status: design
+    source: 이 앱 설계값(한 달마다 가중치 약 5% 줄어듦 — 1년 전 거래 가중치 약 0.55). 되돌려 맞추기로 확인(docs/pricing/BACKTEST.md)
+    checked_on: 2026-12-05
+  m4_min_neighbors:
+    value: 3
+    status: design
+    source: 이 앱 설계값(같은 동 이웃 단지 3곳 이상일 때만 배율 중위값을 씀). 되돌려 맞추기로 확인
+    checked_on: 2026-12-05
+  realization_apt_2026:
+    value: 0.69
+    status: unverified
+    source: data-src/rules.yaml realization.apt.2026(언론 보도 출처, verified false) — 국토교통부 공식 발표로 확인 전이라 M5를 쓰지 않음
+    checked_on: 2026-12-05
+methods:
+  M1: { use: true, note: "M2 사례가 1건일 때 M2 대신(같은 자료라 한 표만 — D634)" }
+  M2: { use: true, note: "시간 감쇠 다중 사례(w = e^(−λ·경과개월))" }
+  M3: { use: true, note: "같은 단지 다른 평형 비율" }
+  M4: { use: true, note: "같은 동 공시가격 배율(평형 묶음 공시가격 중위값만 — H-67)" }
+  M5: { use: false, note: "현실화율 확인 전(realization_apt_2026 unverified)" }
+  M6: { use: false, note: "지역 평균 전세가율 출처(한국부동산원 R-ONE)에 키가 없음 — 다음으로" }

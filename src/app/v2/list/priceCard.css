@@ -94,6 +94,17 @@
   font-size: var(--pb-fs-body-sm);
   font-weight: var(--pb-fw-medium);
 }
+/* DS14-C 추정가(회색 "추정" 배지 + 글 — 실거래가와 구별) */
+[data-ui='v2'] .v2pc__estb {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--pb-line);
+  color: var(--pb-sub);
+  font-size: 13px;
+  font-weight: var(--pb-fw-medium);
+  vertical-align: middle;
+}
 [data-ui='v2'] .v2pc__meta {
   margin: 0;
   color: var(--pb-sub);

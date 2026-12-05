@@ -25,7 +25,11 @@ import { LinkButton } from '../parts';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { clampStep, cleanMemo, hasContactLike, initialStep, NOCOND_USES, NOCOND_WHEN, readMemos, readNoCond, rememberStep, requestProfile, writeMemo, writeNoCond, type NoCondPick } from './reqModel';
 import type * as EngineModule from './reqEngine';
-import { complexHeadLine, tradesAsOf } from '../list/sideRules';
+import { complexHeadLine, NO_RECENT_TRADE, tradesAsOf } from '../list/sideRules';
+import { estTextOf, useEstCard } from '../list/useEstCard';
+
+/** "최근 거래 없음"이고 추정가가 있으면 "추정 ○억대"(D638) */
+const withEst = (h: { dong: string | null; price: string }, est: string | null) => (h.price === NO_RECENT_TRADE && est ? { ...h, price: `추정 ${est}` } : h);
 import './req.css';
 
 type Engine = typeof EngineModule;
@@ -595,6 +599,8 @@ export default function CheckNewV2() {
   };
 
   const typeName = (t: string | undefined) => (t === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment);
+  // DS14-C C4-5 최근 3개월 거래가 없으면 머리줄 가격 = "추정 ○억대"(목록 카드와 같은 값 — 늦게 받는 파일, 판정·보낼 값에는 넣지 않음)
+  const est = useEstCard();
   const cx: ReqCx[] = cart.map((it) => {
     const li = result?.items.find((x) => x.cx_id === it.cx_id);
     const ex = li ? undefined : result?.excluded.find((x) => x.cx_id === it.cx_id);
@@ -609,7 +615,7 @@ export default function CheckNewV2() {
       bands: bandsOf(it, rows?.get(it.cx_id)),
       area: it.areas[0] ?? null,
       // DS14-A A3-1(D624) 머리줄 동 · 가격 = 단지 사이드바 요약 탭과 같은 자료 함수(최근 3개월 거래가 없으면 "최근 거래 없음")
-      head: rows ? complexHeadLine(rows.get(it.cx_id), it.areas, tradesAsOf(data?.master.data_as_of, rows.get(it.cx_id)?.type)) : undefined,
+      head: rows ? withEst(complexHeadLine(rows.get(it.cx_id), it.areas, tradesAsOf(data?.master.data_as_of, rows.get(it.cx_id)?.type)), estTextOf(est, it.cx_id, undefined, it.areas)) : undefined,
     };
   });
   const state: CheckNewV2ViewProps['state'] = load.status === 'error' || picksFail || engFail ? 'fail' : !pickMap ? 'loading' : 'ready';

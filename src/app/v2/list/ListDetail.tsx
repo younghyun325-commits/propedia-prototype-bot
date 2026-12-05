@@ -21,6 +21,7 @@ import StatusBadge from '../../../ui/StatusBadge';
 import { SHEET_DRAG_PX } from '../../../ui/sheetRules';
 import { builtYears, type LayerId, type LayerState } from './listV2Model';
 import { PRICE_COPY, priceView, tradeLines } from './priceView';
+import { estTextOf, useEstCard } from './useEstCard';
 import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
 import { AFFORD_COPY, AFFORD_LOAN_COPY, AFFORD_PROFILE_PATH, affordLoanOf, affordLoanText, affordOf, affordText } from './affordView';
 import { targetIds, type DetailTarget } from './detailModel';
@@ -278,6 +279,8 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   };
   const topics = topicRows(rows, row, facts);
   const headPv = priceView(row, target.kind === 'item' ? target.item.fitAreas : []);
+  // DS14-C C4-1 머리 가격 평형대에 최근 3개월 거래가 없으면 "추정 ○억대"(회색 배지 — 목록 카드와 같은 값, 판정은 그대로)
+  const headEst = estTextOf(useEstCard(), ids.cx_id, headPv.trade?.band, target.kind === 'item' ? target.item.fitAreas : []);
 
   /** 앞쪽 구역 그리기(순서는 detailSections.ts 한 곳 — 나머지는 DetailLower) */
   const sec: Partial<Record<DetailSection, () => ReactNode>> = {
@@ -349,7 +352,14 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
           )}
           {/* DS12-B B2·B3(D590·D591) 머리 = 이름 · 가격(굵게) · 평수 범위 · n/m */}
           <div className="v2d-head__price">
-            {headPv.main ? (
+            {headEst ? (
+              <p className="v2d-price v2pc__price--est" data-copy="card-line" data-testid="v2d-price-est">
+                <span className="v2pc__estb" data-badge="est">
+                  추정
+                </span>{' '}
+                {headEst}
+              </p>
+            ) : headPv.main ? (
               <p className={`v2d-price${headPv.old ? ' v2d-price--old' : ''}`} data-copy="card-line" data-testid="v2d-price-main" data-old={headPv.old ? '1' : undefined} title={headPv.meta ?? undefined}>
                 {headPv.main}
               </p>

@@ -2796,3 +2796,11 @@ G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` 
 공시가격 탭(PubTab, 처음 열 때 받음): 평형 칩별 공동주택 공시가격 **중위값**(5호 이상) 2017~2026 + 전년 대비 + 막대, 대표 필지 땅 공시지가(㎡당, P58 자료·기존 landPriceLoader) + 선 — 호 단위·공시가격 ㎡당 값 없음(H-67 기본값 D630, GATES H-67 "영현 님 확인 필요").
 자료 = 브이월드 공동주택가격 API를 2017~2025 더 받아(약 7,200번, 실패 0, 원본 git 밖) `build:pubprice-trend` → complex-pubprice-trend.json(지은 해보다 앞선 해 = 옛 건물 값 뺌). 처음 탭 = 3개월 거래 없으면 공시가격 + 탭 위 한 줄(D631), 오피스텔 = 땅 공시지가 + 기준시가 한 줄(D632), 칩은 사이드바가 가져 두 탭이 같이 씀(D633).
 자료 범위 공시가격 702 · 땅 921 / 931(docs/data/POINTS_MISSING.md), check:keys에 두 출처(00). 화면 검사 `REVIEW_ONLY=ds14-b`(docs/screens/ds14/B/). 결정 D628~D633. DS14-C는 지시 대기.
+
+**2026-12-05 · DS14-C(최근 거래가 없는 단지의 추정가)** — 최근 3개월(자료 기준 달 포함, 해제 제외) 거래가 없는 평형에만 "추정 ○억대"(이름은 늘 추정 — 시세·적정가·예상가 없음, D638).
+계산은 `npm run build:estimates-recent`(scripts/estimate-recent/ — P6 `build:estimates`와 다름, D637)가 미리: M2 시간 감쇠 다중 사례(1건이면 M1) · M3 같은 단지 다른 평형 비율 · M4 같은 동 공시가격 배율(평형 묶음 중위값만 — H-67),
+M5(현실화율 확인 전)·M6(R-ONE 키 없음) 뺌(D634), 지수 = P6 자체 지수(D635), 상수 data/rules/estimate.yaml(status·출처 — unverified 상수는 빌드가 막음, D636), 방법 2개 이상·차이 10% 경고·30% 넘으면 없음.
+되돌려 맞추기 docs/pricing/BACKTEST.md: 아파트 93/141곳 오차율 중위값 7.0%(10% 안 67.7%) → 켬, 오피스텔 10.3% → 끔(D639), verify 단계 `build:estimates-recent --check`(20단계).
+결과 complex-estimate.json(사이드바 칩별) · complex-estimate-card.json(평형대별 — 마스터 밖이라 MCP 버전 그대로, D641). 화면: 공시가격 탭 맨 위 크게 + "자세히" 상자(EstBox, 늦게) · 요약 탭 머리 · 목록 카드 · 고른 단지 카드(늦게 받는 묶음으로 옮김 D640) · 확인 요청 머리, 지도에는 없음.
+판정(색·예산 묶음·n/m)·MCP에 쓰지 않음(관문 H-82). 추정가 있는 단지 235/931, 추정 못 한 단지 416(방법 부족 403 · 차이 큼 13), 대상 밖 280(오피스텔 218 · 모든 평형에 최근 거래 62).
+링크 허용 호스트 src/config/externalLinks.ts(realtyprice.kr·hometax.go.kr 승인, D632 보충), H-67 기본값 영현 님 승인. 화면 검사 `REVIEW_ONLY=ds14-c`(docs/screens/ds14/C/). 결정 D634~D641, 관문 H-82.

@@ -7744,7 +7744,8 @@ async function main(): Promise<void> {
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
             );
             await s('Page.navigate', { url: `${origin}${r}` });
-            const ready = '[data-testid="v2-detail"], [data-testid="v2-detail-missing"]';
+            // DS14-A·B: 상세는 단지 사이드바 안 — 최근 3개월 거래가 없는 단지는 공시가격 탭이 먼저(D631)라 사이드바도 준비 표시
+            const ready = '[data-testid="v2-detail"], [data-testid="v2-detail-missing"], [data-testid="v2-sidebar"]';
             const t0 = Date.now();
             while (!(await has(ready)) && Date.now() - t0 < 30_000) await sleep(250);
             const loc = await evalJs<{ p: string; q: string; iw: number; sw: number }>(
@@ -8508,7 +8509,9 @@ async function main(): Promise<void> {
                   : ` sessionStorage.setItem('propedia-start-popup-closed', '1');`) +
                 ` localStorage.setItem(${JSON.stringify(UI_PREFS_KEY)}, ${JSON.stringify(JSON.stringify({ fontScale: 1, firstVisitDismissed: true }))}); return true; })()`,
             );
-            await s('Page.navigate', { url: `${origin}${sc.path}` });
+            // DS14-B(D631): 최근 거래가 없는 단지는 사이드바가 공시가격 탭으로 열림 — DS14 전 절의 상세 장면은 요약 탭(`t=sum`)으로 엶
+            const scPath = !dsMode.startsWith('ds14') && /^\/list\?/.test(sc.path) && /[?&]c=/.test(sc.path) && !/[?&]t=/.test(sc.path) ? `${sc.path}&t=sum` : sc.path;
+            await s('Page.navigate', { url: `${origin}${scPath}` });
             const has = (sel: string) => evalJs<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
             const t1 = Date.now();
             while (!(await has(sc.ready)) && Date.now() - t1 < 30_000) await sleep(250);

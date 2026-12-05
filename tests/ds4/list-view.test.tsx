@@ -91,12 +91,13 @@ describe('목록', () => {
 });
 
 describe('단지 고르기', () => {
-  it('카드를 누르면 주소에 c만, 고른 카드 + 더보기, 담기 → 담았어요 ✓, Esc로 해제', () => {
+  it('카드를 누르면 주소에 c만, 고른 카드 + 더보기, 담기 → 담았어요 ✓, Esc로 해제', async () => {
     show('/list?type=apt', { viewport: 'mobile' });
     fireEvent.click(screen.getByRole('button', { name: '[가상] 단지 3' }));
     expect(seen.loc).toBe('?type=apt&c=fx-3');
     expect(seen.loc).not.toMatch(/cash|area|억|만/);
-    const card = screen.getByTestId('v2l-selected-card');
+    // DS14-C(D640) 고른 단지 카드는 고를 때 받는 묶음 — 그려질 때까지 기다림
+    const card = await screen.findByTestId('v2l-selected-card');
     expect(within(card).getByTestId('v2l-why').textContent).toContain(L.matchOf(4, 2));
     expect(within(card).getByTestId('v2l-reg').textContent).toContain(L.regBadge);
     fireEvent.click(within(card).getByTestId('v2l-cart-toggle'));
@@ -110,10 +111,10 @@ describe('단지 고르기', () => {
     expect(seen.loc).toBe('?type=apt');
     expect(screen.queryByTestId('v2l-selected-card')).toBeNull();
   });
-  it('담기 5곳 넘으면 안내', () => {
+  it('담기 5곳 넘으면 안내', async () => {
     useAnalysisStore.setState({ checkCart: [1, 2, 3, 4, 5].map((n) => ({ cx_id: `z${n}`, url_id: `z${n}`, name: `z${n}`, areas: [], added_at: '' })) });
     show('/list?c=fx-1', { viewport: 'mobile' });
-    fireEvent.click(screen.getByTestId('v2l-cart-toggle'));
+    fireEvent.click(await screen.findByTestId('v2l-cart-toggle'));
     expect(useAnalysisStore.getState().checkCart.length).toBe(5);
     // 옛 리스트와 같은 안내(확인 담기 hook 그대로)
     expect(screen.getByRole('status').textContent).toContain('5곳');

@@ -7,7 +7,7 @@
  * 오피스텔은 공동주택 공시가격 대상이 아니라 땅 공시지가 + "오피스텔은 국세청 기준시가가 적용돼요" 한 줄(D632).
  * 자료 = 같은 출처 정적 파일 두 개(complex-pubprice-trend.json · complex-land-price.json — 뒤의 것은 기존 landPriceLoader) — 화면에서 바깥 API를 부르지 않는다.
  */
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { plain } from '../../../copy/plain';
 import { landPriceLoader } from '../../../data/loadLandPrice';
 import { dongNameOf } from '../../../domain/dongNames';
@@ -18,6 +18,9 @@ import { HelpTip } from '../HelpTip';
 import { wonFull, wonPin } from './priceView';
 import { TRADE_BANDS, TRADE_COPY, bandLabel, type TradeBand } from './tradeModel';
 import { PUB_COPY as T, landPoints, latestOf, pubBands, pubPoints, wonOf, type LandFileLite, type PubTrendFile, type YearPoint } from './pubModel';
+
+/** DS14-C 추정가 상자(작은 지연 부품 — 고른 칩에 최근 3개월 거래가 없을 때만 그림) */
+const EstBox = lazy(() => import('./EstBox'));
 
 // ── 자료 받기(같은 출처 정적 파일, 한 번만 — 실패하면 null) ──
 const once = <F,>(url: string) => {
@@ -157,6 +160,10 @@ export default function PubTab({ target, band: shared = null, onBand, tradeMedia
           <HelpTip title={T.sourceTitle} testId="v2s-pub-src" inline bullets={T.sourceBullets(pub?.source ?? '국토교통부 공동주택가격')} />
         </p>
       </header>
+      {/* C4-1 탭 맨 위 추정가(그 칩에 최근 3개월 거래가 없을 때만) */}
+      <Suspense fallback={null}>
+        <EstBox cx={ids.cx_id} band={band} />
+      </Suspense>
       {load.status === 'loading' ? (
         <p className="v2pp-state" data-copy="meta">
           {T.loading}
