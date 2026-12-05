@@ -133,8 +133,17 @@ describe('홈 검색 화면', () => {
     cleanup();
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = function () {};
     try {
+      localStorage.removeItem('propedia-voice-note-seen');
       renderHome();
       expect(screen.getByTestId('home-search-mic')).toBeInTheDocument();
+      // D615 처음 누를 때 한 번만 안내 줄(다시 그려도 다음에는 없음)
+      expect(screen.queryByTestId('home-search-micnote')).toBeNull();
+      fireEvent.click(screen.getByTestId('home-search-mic'));
+      expect(screen.getByTestId('home-search-micnote').textContent).toBe(H.search.micNote);
+      cleanup();
+      renderHome();
+      fireEvent.click(screen.getByTestId('home-search-mic'));
+      expect(screen.queryByTestId('home-search-micnote')).toBeNull();
     } finally {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     }

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { plainHome } from '../../../copy/plainHome';
-import { hasVoice } from './homeRules';
+import { hasVoice, markVoiceNoteSeen, voiceNoteSeen } from './homeRules';
 import type { HomeSearchRow } from './searchMatch';
 import type * as DataModule from './homeSearchData';
 
@@ -22,6 +22,7 @@ export default function HomeSearch({ onTyping, onToUnknown }: { onTyping: (on: b
   const [active, setActive] = useState(-1);
   const [listening, setListening] = useState(false);
   const [voice] = useState(hasVoice);
+  const [voiceNote, setVoiceNote] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -64,6 +65,10 @@ export default function HomeSearch({ onTyping, onToUnknown }: { onTyping: (on: b
       return;
     }
     load();
+    if (!voiceNoteSeen()) {
+      setVoiceNote(true);
+      markVoiceNoteSeen();
+    }
     setListening(true);
     void import('./voice').then((v) => {
       stopRef.current = v.listenOnce(
@@ -126,6 +131,11 @@ export default function HomeSearch({ onTyping, onToUnknown }: { onTyping: (on: b
           </button>
         )}
       </div>
+      {voiceNote && (
+        <p className="v2h-search__micnote" data-testid="home-search-micnote">
+          {S.micNote}
+        </p>
+      )}
       {state === 'loading' && q.trim() !== '' && (
         <p className="v2h-search__note" role="status">
           {S.loading}

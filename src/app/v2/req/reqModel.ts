@@ -27,6 +27,46 @@ export const cleanMemo = (s: string): string => s.replace(/[\r\n\t]+/g, ' ').sli
 /* ── 이 세션에만 두는 값 ── */
 export const MEMO_KEY = 'propedia-check-memo';
 export const STEP_KEY = 'propedia-check-step';
+/** DS13-F F4(D613) 조건 없이 요청할 때 고른 사는 방식·언제쯤(요청 한 번에만 — 조건 프로필·저장 v19에 넣지 않음) */
+export const NOCOND_KEY = 'propedia-check-nocond';
+export const NOCOND_USES = ['live', 'later', 'rent'] as const;
+export type NoCondUse = (typeof NOCOND_USES)[number];
+export const NOCOND_WHEN = ['3m', '6m', '1y', '2y', 'any'] as const;
+export type NoCondWhen = (typeof NOCOND_WHEN)[number];
+export interface NoCondPick {
+  use: NoCondUse | null;
+  when: NoCondWhen | null;
+}
+
+export function readNoCond(): NoCondPick {
+  try {
+    const raw = ss()?.getItem(NOCOND_KEY);
+    const o = raw ? (JSON.parse(raw) as Partial<Record<keyof NoCondPick, unknown>>) : null;
+    return {
+      use: o && (NOCOND_USES as readonly unknown[]).includes(o.use) ? (o.use as NoCondUse) : null,
+      when: o && (NOCOND_WHEN as readonly unknown[]).includes(o.when) ? (o.when as NoCondWhen) : null,
+    };
+  } catch {
+    return { use: null, when: null };
+  }
+}
+
+/**
+ * 요청에 쓰는 프로필(순수): 확인된 조건이 있으면 그대로(기존 흐름), 없으면 이 화면에서 고른 사는 방식·언제쯤만 — 돈·집 수·통근 칸은 없음(D613).
+ * 언제쯤은 질문 화면과 같은 규칙(moveInFromChoice)으로 'YYYY-MM'·'any'.
+ */
+export function requestProfile<P extends object>(noCond: boolean, pick: NoCondPick, confirmed: P, moveIn: (w: NoCondWhen) => string): P | { use?: NoCondUse; move_in_by?: string } {
+  if (!noCond) return confirmed;
+  return { ...(pick.use ? { use: pick.use } : {}), ...(pick.when ? { move_in_by: moveIn(pick.when) } : {}) };
+}
+
+export function writeNoCond(p: NoCondPick): void {
+  try {
+    ss()?.setItem(NOCOND_KEY, JSON.stringify(p));
+  } catch {
+    /* 저장소 없음 — 화면 값만 */
+  }
+}
 
 function ss(): Storage | null {
   try {

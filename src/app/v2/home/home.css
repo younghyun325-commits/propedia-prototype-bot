@@ -200,6 +200,13 @@
   font-size: var(--pb-fs-body-sm);
   text-align: center;
 }
+/* DS13-F F5(D615) 마이크 처음 누를 때 한 번 — 11px 회색 */
+[data-ui='v2'] .v2h-search__micnote {
+  margin: var(--pb-s2) var(--pb-s2) 0;
+  color: var(--pb-sub);
+  font-size: 11px;
+  text-align: center;
+}
 [data-ui='v2'] .v2h-search__empty {
   display: flex;
   flex-direction: column;

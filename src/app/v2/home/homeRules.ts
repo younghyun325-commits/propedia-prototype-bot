@@ -25,5 +25,22 @@ export const questionsLine = (): string => H.questionsLine.replace('{n}', String
 /** "1곳 ○,○○○원" — 금액은 pricing.json */
 export const homePriceText = (): string => `${H.priceUnit} ${pricing.unit_price_per_item.toLocaleString('ko-KR')}원`;
 
+/** DS13-F F5(D615) 마이크 안내를 본 적 있는지(저장 v19 밖 별도 키 — 읽기·쓰기 실패면 안내를 다시 보여 줌) */
+export const VOICE_NOTE_KEY = 'propedia-voice-note-seen';
+export function voiceNoteSeen(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(VOICE_NOTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function markVoiceNoteSeen(): void {
+  try {
+    globalThis.localStorage?.setItem(VOICE_NOTE_KEY, '1');
+  } catch {
+    /* 저장소 없음 — 다음에 한 번 더 보임 */
+  }
+}
+
 /** 기기 브라우저가 음성 인식을 지원하는지(지원하지 않으면 마이크를 숨김 — D609) */
 export const hasVoice = (): boolean => typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);

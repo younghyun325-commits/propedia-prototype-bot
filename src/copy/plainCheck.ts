@@ -20,6 +20,11 @@ export const plainCheck = {
     toMap: '지도에서 고르기',
     noCond: '조건을 먼저 정해 주세요',
     toProfile: '조건 정하기',
+    // DS13-F F4(D613) 조건 없이 단지 기준으로 요청 — 1단계 위 11px 회색 한 줄(영현 님 문장) · 고를 수 있는 것 둘(선택)
+    noCondNote: '조건을 넣으면 내 기준에 맞는지도 같이 물어볼 수 있어요',
+    noCondGo: '조건 넣기',
+    noCondUse: '사는 방식(선택)',
+    noCondWhen: '언제쯤(선택)',
     remove: '빼기',
     removed: '뺐어요',
     undo: '되돌리기',

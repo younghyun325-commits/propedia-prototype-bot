@@ -10,7 +10,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { plainCheck as P, REQ_STEPS } from '../../../copy/plainCheck';
 import { plain } from '../../../copy/plain';
 import { useAnalysisStore } from '../../../store/analysis';
-import { confirmedProfile } from '../../../domain/intakeProfile';
+import { confirmedProfile, moveInFromChoice } from '../../../domain/intakeProfile';
+import type { ConfirmedProfile } from '../../../engine/check/questions';
 import { CHECK_CART_MAX, removeFromCart, setCartArea, type CheckCartItem } from '../../../domain/checkCart';
 import { emptyCheckDraft, syncDraftCart, type CheckDraft } from '../../../domain/checkDraft';
 import { serverFlagOn } from '../../../lib/reviewSession';
@@ -22,7 +23,7 @@ import GlassCard from '../../../ui/GlassCard';
 import StatusBadge from '../../../ui/StatusBadge';
 import { LinkButton } from '../parts';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
-import { clampStep, cleanMemo, hasContactLike, initialStep, readMemos, rememberStep, writeMemo } from './reqModel';
+import { clampStep, cleanMemo, hasContactLike, initialStep, NOCOND_USES, NOCOND_WHEN, readMemos, readNoCond, rememberStep, requestProfile, writeMemo, writeNoCond, type NoCondPick } from './reqModel';
 import type * as EngineModule from './reqEngine';
 import './req.css';
 
@@ -82,6 +83,45 @@ export interface CheckNewV2ViewProps {
   onCheck: (id: string, on: boolean) => void;
   onSend: () => void;
   onRetry: () => void;
+  /** DS13-F F4(D613) 확인된 조건이 없을 때만: 1단계 위 회색 한 줄 + 사는 방식·언제쯤(선택) */
+  noCond?: { pick: NoCondPick; onPick: (p: NoCondPick) => void } | null;
+}
+
+/** DS13-F F4(D613) 조건 없는 요청의 1단계 덧붙임 — 안내 한 줄(위)과 고를 것 둘(목록 아래) */
+function NoCondNote() {
+  return (
+    // 영현 님이 정한 문장이라 카드 줄 22자 규칙 밖(D610과 같은 표시)
+    <p className="v2r-nocond-note" data-testid="v2r-nocond-note" data-copy-ignore="">
+      {R.noCondNote} · <a href="/profile">{R.noCondGo}</a>
+    </p>
+  );
+}
+function NoCondPicks({ pick, onPick }: { pick: NoCondPick; onPick: (p: NoCondPick) => void }) {
+  const S = plain.start;
+  return (
+    <div className="v2r-sec" data-testid="v2r-nocond">
+      <h2 className="v2r-h2" data-copy="card-line">
+        {R.noCondUse}
+      </h2>
+      <div className="v2-chips" role="group" aria-label={R.noCondUse} data-testid="v2r-nocond-use">
+        {NOCOND_USES.map((u) => (
+          <Chip key={u} selected={pick.use === u} onToggle={() => onPick({ ...pick, use: pick.use === u ? null : u })}>
+            {S.use[u]}
+          </Chip>
+        ))}
+      </div>
+      <h2 className="v2r-h2" data-copy="card-line">
+        {R.noCondWhen}
+      </h2>
+      <div className="v2-chips" role="group" aria-label={R.noCondWhen} data-testid="v2r-nocond-when">
+        {NOCOND_WHEN.map((w) => (
+          <Chip key={w} selected={pick.when === w} onToggle={() => onPick({ ...pick, when: pick.when === w ? null : w })}>
+            {S.moveIn[w]}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function StepHead({ step, title, desc }: { step: number; title: string; desc: string }) {
@@ -220,6 +260,7 @@ export function CheckNewV2View(v: CheckNewV2ViewProps) {
         </div>
       )}
 
+      {step === 1 && v.noCond && <NoCondNote />}
       {step === 1 && (
         <ul className="v2r-list" data-testid="v2r-list">
           {cx.map((c) => (
@@ -249,6 +290,8 @@ export function CheckNewV2View(v: CheckNewV2ViewProps) {
           ))}
         </ul>
       )}
+
+      {step === 1 && v.noCond && <NoCondPicks pick={v.noCond.pick} onPick={v.noCond.onPick} />}
 
       {step === 2 && (
         <div className="v2r-sec">
@@ -430,7 +473,16 @@ export default function CheckNewV2() {
   const counts = confirmCounts(fields);
   const data = load.status === 'ready' ? load.data : null;
   const result = useListupResult(fields, money, counts.confirmed ? data : null, null, []);
-  const profile = useMemo(() => confirmedProfile(fields), [fields]);
+  // DS13-F F4(D613) 확인된 조건이 없으면 막지 않고 단지 기준 요청: 요청에 담는 값은 고른 단지·평형(2단계) + 이 화면에서 고른 사는 방식·언제쯤(선택)뿐.
+  // 조건 프로필에는 쓰지 않음(이 세션 값 — reqModel NOCOND_KEY), n/m·색·예산은 요청·화면 모두 없음(예산 null)
+  const noCond = counts.confirmed === 0;
+  const [ncPick, setNcPick] = useState<NoCondPick>(() => readNoCond());
+  const pickNoCond = (p: NoCondPick) => {
+    setNcPick(p);
+    writeNoCond(p);
+  };
+  const confirmed = useMemo(() => confirmedProfile(fields), [fields]);
+  const profile = useMemo<ConfirmedProfile>(() => requestProfile(noCond, ncPick, confirmed, (w) => moveInFromChoice(w, today())), [noCond, ncPick, confirmed]);
   // 요청 엔진은 화면이 그려진 뒤 받는다(D437)
   const [eng, setEng] = useState<Engine | null>(null);
   const [engFail, setEngFail] = useState(false);
@@ -459,7 +511,7 @@ export default function CheckNewV2() {
   const all = useMemo(() => (eng ? eng.buildQuestions(profile, today()) : []), [eng, profile]);
   const offKey = draft.off.join(',');
   const questions = useMemo(() => (eng ? eng.applyOff(all, offKey ? offKey.split(',') : []) : []), [eng, all, offKey]);
-  const budgetMan = money ? money.lowMan : null;
+  const budgetMan = money && !noCond ? money.lowMan : null;
 
   const rows = useMemo(() => (data ? new Map(data.master.complexes.map((r) => [r.cx_id, r])) : null), [data]);
   // 단지마다 물어볼 사무소 수(중개사무소 자료는 엔진 묶음이 받음)
@@ -549,8 +601,7 @@ export default function CheckNewV2() {
       area: it.areas[0] ?? null,
     };
   });
-  const state: CheckNewV2ViewProps['state'] =
-    counts.confirmed === 0 ? 'no_cond' : load.status === 'error' || picksFail || engFail ? 'fail' : !pickMap ? 'loading' : 'ready';
+  const state: CheckNewV2ViewProps['state'] = load.status === 'error' || picksFail || engFail ? 'fail' : !pickMap ? 'loading' : 'ready';
 
   return (
     <CheckNewV2View
@@ -595,6 +646,7 @@ export default function CheckNewV2() {
       onCheck={(id, on) => setChecked((c) => ({ ...c, [id]: on }))}
       onSend={() => void send()}
       onRetry={retry}
+      noCond={noCond ? { pick: ncPick, onPick: pickNoCond } : null}
     />
   );
 }

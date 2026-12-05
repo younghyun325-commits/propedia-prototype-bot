@@ -2784,4 +2784,4 @@ G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` 
 
 **2026-12-05 · DS13(새 홈)** — 시안 docs/screens/ds13/input(영현 님 자료, 커밋하지 않음). 홈 = 바뀌는 큰 제목(src/content/heroCopy.ts 문장 그대로, 5초·CSS 움직임·멈춤 셋 — D605) · 토글 · 검색창(초성, 자료는 첫 포커스 때 — D608) 또는 카드 둘 · 바닥글.
 옛 아래 상자는 '이용 방법' 안내 묶음(`/?home=1#how`·`#pricing`, 늦게 — D606, 점검표 docs/review/DS13_HOME_BEFORE.md 끊긴 화면 0), 홈 상단바 로그인 + 회원가입 / 로그인 함 = 내 정보 + 조건 입력/수정, 홈에서 시작 팝업 없음(D607).
-단지 선택 = 기존 확인 요청 `/check/new`에 담아 엶(새 연결 화면 없음, 조건 없으면 기존 "조건을 먼저" — D611 영현 결정 남음). `/` 첫 묶음 내용 같음(86.8KB), LCP 1280 3,032 → 2,852ms. 화면 검사 `REVIEW_ONLY=ds13`(60단계 0·0), 캡처 docs/screens/ds13/before·after. 결정 D604~D612.
+단지 선택 = 기존 확인 요청 `/check/new`에 담아 엶(새 연결 화면 없음 — D611). DS13-F: 조건이 없어도 막지 않고 단지 기준 요청(사는 방식·언제쯤 선택, 예산·n/m 없음 — D613), 마이크 첫 안내(D615), "3분" 확인(D614). `/` 첫 묶음 내용 같음(86.8KB), LCP 1280 3,032 → 2,852ms. 화면 검사 `REVIEW_ONLY=ds13`(60단계 0·0), 캡처 docs/screens/ds13/before·after. 결정 D604~D612.

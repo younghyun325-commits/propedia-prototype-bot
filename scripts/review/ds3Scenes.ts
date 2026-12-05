@@ -5,7 +5,7 @@
  */
 import { HERO_SENTENCES } from '../../src/content/heroCopy';
 
-export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13';
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -340,9 +340,27 @@ const HOME_READY = '[data-testid="home-v2"]';
 /** DS13 H4 14문장 모두 줄마다 한 줄에 드는지: 제목과 같은 글꼴로 줄을 하나씩 그려 너비를 재고(본문 폭과 비교) body에 넘친 줄 수·가장 넓은 줄(em) */
 const HERO_FIT = `(async () => { const h = document.querySelector('[data-testid="home-hero"]'); if (!h) return false; await document.fonts.ready; const box = h.parentElement.getBoundingClientRect().width; const fs = parseFloat(getComputedStyle(h).fontSize); const t = document.createElement('div'); t.className = 'v2h-hero'; t.style.cssText = 'position:absolute;visibility:hidden;height:auto;width:auto'; h.parentElement.appendChild(t); let over = 0, max = 0; for (const s of ${JSON.stringify([...HERO_SENTENCES.known, ...HERO_SENTENCES.unknown])}) for (const line of s.split(' / ')) { const m = /^(.*)\\[(.+)\\](.*)$/.exec(line); const sp = document.createElement('span'); sp.className = 'v2h-hero__line'; sp.style.display = 'inline-block'; if (m) { sp.append(m[1]); const k = document.createElement('mark'); k.className = 'v2h-hi'; k.textContent = m[2]; sp.append(k, m[3]); } else sp.textContent = line; t.appendChild(sp); const w = sp.getBoundingClientRect().width; max = Math.max(max, w / fs); if (w > box + 0.5) over++; sp.remove(); } t.remove(); document.body.dataset.ds13Over = String(over); document.body.dataset.ds13MaxEm = max.toFixed(2); document.body.dataset.ds13Fs = String(Math.round(fs)); return true; })()`;
 const HOME_UNKNOWN = clickJs('[data-testid="home-toggle"] [role="tab"]:nth-of-type(2)');
+/** 홈 검색 '은마' → 후보 은마 누름 → 확인 요청 1단계가 다 그려질 때까지 */
+const HOME_PICK_EUNMA = [
+  homeSearchJs('은마'),
+  clickJs('[data-testid="home-search-hit"][data-cx="kapt-A13583507"]'),
+  `(async () => { for (let i = 0; i < 60 && !document.querySelector('[data-testid="v2r-page"][data-ready]'); i++) await new Promise((r) => setTimeout(r, 200)); return true; })()`,
+].join('\n;;\n');
 
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
   // DS13 새 홈(D604~D612): 두 토글 · 문장 3개(가운데 장면 포함) · 검색 후보 → 확인 요청 · 결과 없음 · 카드 둘 → 다음 화면 · 로그인한 사람 상단바 · 이용 방법 안내
+  // DS13-F F4(D613) 홈 검색 → 단지 → 확인 요청 1단계: 조건 없음(막지 않음 · 안내 한 줄 · 사는 방식·언제쯤) / 조건 있음(기존 그대로)
+  'ds13-f': {
+    report: 'DS13_F.md',
+    title: '홈에서 확인 요청 — 조건 없음·있음(DS13-F)',
+    dir: 'ds13/f',
+    widths: [360, 1280],
+    touch: '.v2r button, .v2r a, .v2h button, .v2h input',
+    scenes: [
+      { name: 'pick-nocond', path: '/', preset: null, ready: HOME_READY, actions: HOME_PICK_EUNMA, expect: '[data-testid="v2r-page"][data-step="1"][data-state="ready"] [data-testid="v2r-nocond"]', expectPath: '/check/new' },
+      { name: 'pick-cond', path: '/?home=1', preset: 'N2c', ready: HOME_READY, actions: HOME_PICK_EUNMA, expect: 'body:not(:has([data-testid="v2r-nocond-note"])) [data-testid="v2r-page"][data-step="1"][data-state="ready"]', expectPath: '/check/new' },
+    ],
+  },
   ds13: {
     report: 'DS13_HOME.md',
     title: '새 홈(DS13)',
@@ -367,7 +385,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         expect: '[data-testid="v2r-page"][data-step="1"]',
         expectPath: '/check/new',
       },
-      { name: 'search-pick-nocond', path: '/', preset: null, ready: HOME_READY, actions: [homeSearchJs('은마'), clickJs('[data-testid="home-search-hit"][data-cx="kapt-A13583507"]')].join('\n;;\n'), expect: '[data-testid="v2r-page"]', expectPath: '/check/new' },
+      { name: 'search-pick-nocond', path: '/', preset: null, ready: HOME_READY, actions: HOME_PICK_EUNMA, expect: '[data-testid="v2r-page"][data-step="1"] [data-testid="v2r-nocond-note"]', expectPath: '/check/new' },
       { name: 'search-empty', path: '/', preset: null, ready: HOME_READY, actions: homeSearchJs('없는단지이름'), expect: '[data-testid="home-search-empty"] [data-testid="home-search-to-unknown"]' },
       { name: 'card-start', path: '/', preset: null, ready: HOME_READY, actions: [HOME_UNKNOWN, clickJs('[data-testid="home-way-start"]')].join('\n;;\n'), expect: '[data-testid="questions-v2"]', expectPath: '/start' },
       { name: 'card-import', path: '/', preset: null, ready: HOME_READY, actions: [HOME_UNKNOWN, clickJs('[data-testid="home-way-import"]')].join('\n;;\n'), expect: '[data-testid="import-paste-pane"]', expectPath: '/import' },
