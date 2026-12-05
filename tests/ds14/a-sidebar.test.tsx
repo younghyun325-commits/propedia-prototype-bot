@@ -117,7 +117,7 @@ describe('sideRules — 처음 탭 · 확인 요청 머리줄', () => {
     expect(hasTradeIn3m(row('2026-09-01'), '2026-11')).toBe(true);
     expect(hasTradeIn3m(row('2026-08-31'), '2026-11')).toBe(false);
     expect(initialSideTab(row('2026-10-12'), '2026-11')).toBe('sum');
-    expect(initialSideTab(row('2026-07-01'), '2026-11')).toBe('trade');
+    expect(initialSideTab(row('2026-07-01'), '2026-11')).toBe('pub');
     expect(initialSideTab(row('2026-07-01'), null)).toBe('sum');
   });
   it('머리줄 가격 = 요약 탭과 같은 priceView 첫 줄, 3개월 거래 없으면 "최근 거래 없음"', () => {
@@ -199,11 +199,15 @@ describe('A1 사이드바 틀', () => {
     expect(seen.loc).toContain('t=trade');
     expect(seen.loc).not.toMatch(/cash|억|만/);
     fireEvent.click(within(s).getByTestId('v2s-tab-pub'));
-    expect((await within(s).findByTestId('v2s-pub-soon')).textContent).toContain('준비 중이에요');
+    expect(await within(s).findByTestId('v2s-pub', {}, { timeout: 3000 })).toBeTruthy();
+    // 사람이 고른 탭에는 "먼저 보여 드려요" 줄이 없음
+    expect(within(s).queryByTestId('v2s-first-pub')).toBeNull();
   });
-  it('처음 탭: 최근 3개월 거래가 없으면 실거래가', async () => {
+  it('처음 탭(DS14-B B2 D631): 최근 3개월 거래가 없으면 공시가격 + 탭 위 한 줄', async () => {
     show('/list?type=apt&c=fx-5&d=1', { viewport: 'desktop', data: DATA });
-    expect((await screen.findByTestId('v2-sidebar')).getAttribute('data-tab')).toBe('trade');
+    const s = await screen.findByTestId('v2-sidebar');
+    expect(s.getAttribute('data-tab')).toBe('pub');
+    expect(within(s).getByTestId('v2s-first-pub').textContent).toBe('최근 3개월 거래가 없어서 공시가격을 먼저 보여 드려요.');
   });
 });
 

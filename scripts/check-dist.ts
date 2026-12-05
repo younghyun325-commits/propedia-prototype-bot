@@ -617,6 +617,8 @@ export const V2_EXTRA_BUDGETS = [
   { name: "'/list' 단지 사이드바 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ComplexSidebar.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 18, ownOnly: false },
   // DS14-A(D626) 실거래가 탭(그래프 · 표 · 계산 — 탭을 처음 열 때). 기준 = 사이드바 + 요약 탭 덩어리(사이드바가 받자마자 미리 받음). 첫 측정 + 10%(올림)
   { name: "'/list' 사이드바 실거래가 탭 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ComplexSidebar.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/TradeTab.tsx'], kb: 6, ownOnly: false },
+  // DS14-B(D630) 공시가격 탭(탭을 처음 열 때 — 칩 경계 tradeModel·땅 공시지가 로더·동 이름·지번 포함, 실거래가 탭을 먼저 봤으면 tradeModel은 이미 받음). 첫 측정 7.7KB + 10%(올림)
+  { name: "'/list' 사이드바 공시가격 탭 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ComplexSidebar.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/PubTab.tsx'], kb: 9, ownOnly: false },
   // DS5-5 C(D507) 상세 아래쪽 구역(상세가 열리는 순간 미리 받음) — 첫 측정 + 여유
   { name: "'/list' 상세 아래쪽 구역 덩어리(미리 받음)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/DetailLower.tsx'], kb: DETAIL_LOWER_KB, ownOnly: false },
   // DS5-5 A(D503) 근처 중개사무소 펼친 내용(펼칠 때만) — 첫 측정 3.3KB + 15%(올림)

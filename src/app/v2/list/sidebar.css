@@ -108,6 +108,50 @@
 [data-ui='v2'] .v2s-chart {
   margin-top: var(--pb-s2);
 }
+/* DS14-B 공시가격 탭 — 연도별 막대·선, 거래가 없어 먼저 연 탭 안내 한 줄 */
+[data-ui='v2'] .v2s-headcol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-ui='v2'] .v2s-first {
+  margin: 0 0 var(--pb-s1);
+  color: var(--pb-sub);
+  font-size: 11px;
+}
+[data-ui='v2'] .v2s-ychart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2s-ybar {
+  fill: var(--pb-blue);
+  opacity: 0.55;
+}
+[data-ui='v2'] .v2s-yline {
+  stroke: var(--pb-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+[data-ui='v2'] .v2s-ydot {
+  fill: var(--pb-ink);
+}
+[data-ui='v2'] .v2s-pub-help {
+  margin-top: var(--pb-s3);
+}
+/* 원문 ↗ 링크도 누름 칸 44px */
+[data-ui='v2'] .v2s-pub a.v2d-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+[data-ui='v2'] .v2s-sec__head {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s1);
+}
 [data-ui='v2'] .v2s-chart svg {
   display: block;
   width: 100%;

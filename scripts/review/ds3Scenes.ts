@@ -5,7 +5,7 @@
  */
 import { HERO_SENTENCES } from '../../src/content/heroCopy';
 
-export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a';
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a' | 'ds14-b';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -354,7 +354,31 @@ const DS14_TRADE_READY = '[data-testid="v2s-trade"] [data-testid="v2s-chart-svg"
 /** 래미안 대치 팰리스 — 평형 구간 넷 · 해제 거래 있음 · 정비사업 밖(DS14-A 견본) */
 const DS14_MULTI = 'kapt-A10027800';
 
+/** DS14-B 공시가격 탭이 다 그려짐(자료 있음 · 칩 자료 없음 · 오피스텔 · 자료 없음) */
+const DS14B_READY = '[data-testid="v2s-pub-chart"], [data-testid="v2s-pub-band-none"], [data-testid="v2s-pub-officetel"], [data-testid="v2s-pub-none"]';
+/** 최근 3개월 거래 없는 큰 아파트(공시가격 탭이 먼저 열림) · 오피스텔 */
+const DS14B_NO_RECENT = 'kapt-A10024216';
+const DS14B_OFFI = 'OF-1168010100-c672ba7f';
+/** 공시가격 탭에서 칩을 고른 뒤 실거래가 탭으로 — 같은 칩이 골라져 있음 */
+const DS14B_SHARE = `(async () => { ${'const w = async (s) => { for (let i = 0; i < 40 && !document.querySelector(s); i++) await new Promise((r) => setTimeout(r, 150)); return document.querySelector(s); };'} const b = await w('[data-testid="v2s-pub-band-102~135"]:not([disabled])'); if (!b) return false; b.click(); await new Promise((r) => setTimeout(r, 400)); document.querySelector('[data-testid="v2s-tab-trade"]').click(); await w('[data-testid="v2s-trade"] [data-testid="v2s-chart-svg"]'); await new Promise((r) => setTimeout(r, 600)); return true; })()`;
+
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
+  // DS14-B(D630~D633) 사이드바 공시가격 탭 · 평형 칩 공유 · 거래 없으면 공시가격 먼저 · 오피스텔 · 면적 ⓘ(B-pre D629)
+  'ds14-b': {
+    report: 'DS14_B.md',
+    title: '사이드바 공시가격 탭(DS14-B)',
+    dir: 'ds14/B',
+    widths: [360, 390, 1280],
+    touch: '.v2s button, .v2s a, .v2pp-x, .v2pp-handle',
+    scenes: [
+      { name: 'pub', path: `${ds52Path(DS14_MULTI)}&t=pub`, preset: 'N2c', ready: DS14B_READY, expect: '[data-testid="v2s-pub-house"] [data-testid="v2s-pub-chart"][role="img"]' },
+      { name: 'pub-land', path: `${ds52Path(DS54.self)}&t=pub`, preset: 'N2c', ready: DS14B_READY, expect: '[data-testid="v2s-pub-land"] [data-testid="v2s-land-chart"]' },
+      { name: 'pub-share', path: `${ds52Path(DS14_MULTI)}&t=pub`, preset: 'N2c', ready: DS14B_READY, actions: DS14B_SHARE, expect: '[data-testid="v2s-trade"][data-band="102~135"]' },
+      { name: 'pub-first', path: ds52Path(DS14B_NO_RECENT), preset: 'N2c', ready: '[data-testid="v2-sidebar"]', expect: '[data-testid="v2-sidebar"][data-tab="pub"] [data-testid="v2s-first-pub"]' },
+      { name: 'pub-officetel', path: `${ds52Path(DS14B_OFFI, 'officetel')}&t=pub`, preset: 'N2c', ready: DS14B_READY, expect: '[data-testid="v2s-pub-officetel"] a[href^="https://www.hometax.go.kr"]' },
+      { name: 'trade-area-help', path: `${ds52Path(DS14_MULTI)}&t=trade`, preset: 'N2c', ready: DS14_TRADE_READY, actions: waitClickJs('[data-testid="v2s-area-help"] button'), expect: '[data-testid="v2s-area-help"] [data-more="body"]:not([hidden])' },
+    ],
+  },
   // DS14-A(D616~D626) 단지 오른쪽 사이드바 · 실거래가 탭 · 개발 계획 패널과 한 자리 · `/complex/:id` 직접 · 확인 요청 머리줄
   'ds14-a': {
     report: 'DS14_A.md',

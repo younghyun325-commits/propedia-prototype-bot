@@ -2,9 +2,10 @@
  * DS14-A A1(D616·D620) 단지 사이드바 — 늦게 받는 덩어리(첫 화면·목록 묶음 밖). 단지를 열 때만 그려진다(`?c=<url_id>&d=1`).
  * 틀 = 개발 계획 패널과 같은 SidePanel(데스크톱 지도 오른쪽 400px · 좁은 창 아래 시트), 둘은 같은 자리라 동시에 열리지 않는다(ListV2).
  * 탭 [요약 | 실거래가 | 공시가격](`?t=trade|pub`, 요약은 칸 없음): 요약 = DS12-B 상세(ListDetail 하나 — 두 벌 만들지 않음),
- * 실거래가 = TradeTab(처음 열 때 받음), 공시가격 = DS14-B 자리. 탭 칸이 없으면 처음 탭 규칙(sideRules.initialSideTab).
+ * 실거래가 = TradeTab, 공시가격 = PubTab(DS14-B — 둘 다 처음 열 때 받음, 평형 칩은 이 파일이 가져 두 탭이 같이 씀 D633). 탭 칸이 없으면 처음 탭 규칙(sideRules.initialSideTab).
  */
-import { Suspense, lazy, useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { TradeBand } from './tradeModel';
 import { closePlan, usePlanId } from './planOpen';
 import { masterLoader } from '../../listup/loadListupData';
 import { useSearchParams } from 'react-router-dom';
@@ -15,6 +16,8 @@ import { targetIds } from './detailModel';
 import './sidebar.css';
 
 const TradeTab = lazy(() => import('./TradeTab'));
+/** DS14-B 공시가격 탭(처음 열 때 받음) */
+const PubTab = lazy(() => import('./PubTab'));
 /**
  * 요약 탭 = 옛 상세 덩어리 그대로(따로 받음 — 그 아래 구역 덩어리들이 이 틀을 함께 받지 않게).
  * 이 파일이 받아지는 순간 미리 받기 시작(요약 탭이 늦게 뜨지 않게, ListDetail의 아래쪽 구역과 같은 방식)
@@ -49,7 +52,17 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
   }, [planId, onPlanOpen]);
   const [sp, setSp] = useSearchParams();
   const asOfYm = tradesAsOf(dataAsOf, target.row?.type ?? (ids.type === 'officetel' ? 'officetel' : 'apt'));
-  const tab: SideTab = parseSideTab(sp.get(SIDE_TAB_PARAM)) ?? initialSideTab(target.row, asOfYm);
+  const urlTab = parseSideTab(sp.get(SIDE_TAB_PARAM));
+  const tab: SideTab = urlTab ?? initialSideTab(target.row, asOfYm);
+  // B2(D631) 거래가 없어 공시가격 탭을 저절로 열었을 때만 탭 위 한 줄
+  const autoPub = !urlTab && tab === 'pub';
+  // D633 평형 칩 = 실거래가·공시가격 탭이 같이 쓰는 값(단지마다). 처음 칩은 먼저 그려진 탭이 정해 알림(사람이 누른 칩은 덮지 않음)
+  const [bandPick, setBandPick] = useState<{ cx: string; band: TradeBand; user: boolean } | null>(null);
+  const band = bandPick?.cx === ids.cx_id ? bandPick.band : null;
+  const cx = ids.cx_id;
+  const onBand = useCallback((b: TradeBand, user: boolean) => setBandPick((p) => (!user && p?.cx === cx ? p : { cx, band: b, user })), [cx]);
+  const [medians, setMedians] = useState<Record<string, number | null>>({});
+  const onMedian = useCallback((b: TradeBand, man: number | null) => setMedians((m) => (m[`${cx}|${b}`] === man ? m : { ...m, [`${cx}|${b}`]: man })), [cx]);
   const base = useId();
   const tabRefs = useRef<Partial<Record<SideTab, HTMLButtonElement | null>>>({});
   const setTab = (t: SideTab) => {
@@ -81,7 +94,15 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
       className="v2s"
       data={{ 'data-cx': ids.cx_id, 'data-tab': tab }}
       head={
-        // 탭 이름 [요약 | 실거래가 | 공시가격]은 지시서가 정한 이름 — 닫힌 더보기 밖 전문 용어 규칙 밖(D627, 이름·금지어는 tests/ds14가 봄)
+        // 안내 한 줄은 탭 줄 위에 따로(머리 칸은 닫기 단추와 한 줄이라 세로 묶음으로)
+        <div className="v2s-headcol">
+        {autoPub && (
+          // 지시서가 정한 문장(D631) — 글 검사 밖, 문장·금지어는 tests/ds14가 봄
+          <p className="v2s-first" data-copy-ignore="" data-testid="v2s-first-pub">
+            {T.firstPub}
+          </p>
+        )}
+        {/* 탭 이름 [요약 | 실거래가 | 공시가격]은 지시서가 정한 이름 — 닫힌 더보기 밖 전문 용어 규칙 밖(D627, 이름·금지어는 tests/ds14가 봄) */}
         <div className="v2s-tabs" role="tablist" aria-label={T.tabsLabel} data-copy-ignore="" data-testid="v2s-tabs">
           {SIDE_TABS.map((t) => (
             <button
@@ -104,6 +125,7 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
             </button>
           ))}
         </div>
+        </div>
       }
     >
       <div className="v2s-body" role="tabpanel" id={`${base}-p`} aria-labelledby={`${base}-${tab}`} data-testid="v2s-panel">
@@ -113,12 +135,12 @@ export default function ComplexSidebar(props: ComplexSidebarProps) {
           </Suspense>
         ) : tab === 'trade' ? (
           <Suspense fallback={<p className="v2pp-state" data-copy="meta">{T.loading}</p>}>
-            <TradeTab target={target} asOfYm={asOfYm} today={today} desktop={desktop} />
+            <TradeTab target={target} asOfYm={asOfYm} today={today} desktop={desktop} band={band} onBand={onBand} onMedian={onMedian} />
           </Suspense>
         ) : (
-          <p className="v2pp-state v2s-soon" data-copy="card-line" data-testid="v2s-pub-soon">
-            {T.pubSoon}
-          </p>
+          <Suspense fallback={<p className="v2pp-state" data-copy="meta">{T.loading}</p>}>
+            <PubTab target={target} band={band} onBand={onBand} tradeMedian={band ? (medians[`${cx}|${band}`] ?? null) : null} />
+          </Suspense>
         )}
       </div>
     </SidePanel>

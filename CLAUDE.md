@@ -2791,3 +2791,8 @@ G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` 
 실거래가 탭(TradeTab, 탭을 열 때 받음) = 원본 지도 단지 실거래(2016~ · 해제) + 사실 파일 36개월(직거래) 합침(연결 표 complex-origin-ids.json — build:points, D618), 옛 `/pro` 평형 경계 칩 · 해제·직거래 뺀 월 중위값 선 · 점·빈 원·세모 · 월 건수 막대 · 최근 20건(좁은 창 카드) · 3개월 요약(D619~D622), 규칙 tradeModel.ts·sideRules.ts.
 처음 탭 = 최근 3개월 거래가 있으면 요약, 없으면 실거래가(D620). `/complex/:id` 조건 없음도 지도 + 사이드바(D623). 확인 요청 1단계 "동 · 가격"(D624). 비교 줄 규칙 detailCompare.ts로(`/list` 첫 묶음 59.85 → 59.67KB, D625), 늦게 받는 묶음 상한 D626(상세 아래쪽 덩어리 11 → 12KB). 화면 검사 `REVIEW_ONLY=ds14-a`(docs/screens/ds14/A/, 36단계 0·0 — 첫 실행 글 검사 24건은 D627: 지시서가 정한 탭 이름·평형 칩은 data-copy-ignore, 나머지 줄은 규칙에 맞춤).
 시험 690파일(1 건너뜀) · 6,396+1, verify 321.1초, smoke:server 10단계, MCP 묶음 그대로. 결정 D616~D627. DS14-B(공시가격 탭)는 지시 대기.
+
+**2026-12-05 · DS14-B(사이드바 공시가격 탭)** — B-pre `7c1d02e5`: MCP 묶음 버전은 `c157ec181f17` 그대로였고 DS14-A 보고의 `b5679c9202da`는 `/api/health` bundleVersion = **서버 묶음** 버전(헷갈림), 고정값 + 시험 tests/ds14/b-mcp-pin(D628), 실거래가 표 '면적' ⓘ(D629).
+공시가격 탭(PubTab, 처음 열 때 받음): 평형 칩별 공동주택 공시가격 **중위값**(5호 이상) 2017~2026 + 전년 대비 + 막대, 대표 필지 땅 공시지가(㎡당, P58 자료·기존 landPriceLoader) + 선 — 호 단위·공시가격 ㎡당 값 없음(H-67 기본값 D630, GATES H-67 "영현 님 확인 필요").
+자료 = 브이월드 공동주택가격 API를 2017~2025 더 받아(약 7,200번, 실패 0, 원본 git 밖) `build:pubprice-trend` → complex-pubprice-trend.json(지은 해보다 앞선 해 = 옛 건물 값 뺌). 처음 탭 = 3개월 거래 없으면 공시가격 + 탭 위 한 줄(D631), 오피스텔 = 땅 공시지가 + 기준시가 한 줄(D632), 칩은 사이드바가 가져 두 탭이 같이 씀(D633).
+자료 범위 공시가격 702 · 땅 921 / 931(docs/data/POINTS_MISSING.md), check:keys에 두 출처(00). 화면 검사 `REVIEW_ONLY=ds14-b`(docs/screens/ds14/B/). 결정 D628~D633. DS14-C는 지시 대기.

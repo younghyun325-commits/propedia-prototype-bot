@@ -56,6 +56,9 @@ export function codeMeaning(code) {
   if (code === '12') return '서비스(경로) 없음';
   if (code === '22') return '하루 한도 초과';
   if (code === '03') return '자료 없음(정상 응답)';
+  if (code === 'INCORRECT_KEY') return '키가 맞지 않음(브이월드)';
+  if (code === 'UNREGISTERED_DOMAIN' || /^NOT_REGISTERED/.test(code)) return '키 서비스 URL에 없는 주소(브이월드)';
+  if (/^LIMIT/.test(code)) return '하루 한도 초과';
   return '기타';
 }
 
@@ -95,6 +98,29 @@ export const BASELINE_TARGETS = [
   },
 ];
 
+/**
+ * DS14-B B0(D630) 공시가격 탭 자료 — 키 이름이 다른 API는 칸마다 keyName·url(키, env)·code(상태, 본문)를 둔다.
+ *  - 공동주택 공시가격: 브이월드 `ned/data/getApartHousingPriceAttr`(VWORLD_API_KEY + 키 서비스 URL VWORLD_DOMAIN, 무료·개발키 하루 제한 무제한 표시)
+ *  - 개별공시지가: 서울 열린데이터광장 OA-1180 파일 받기(키 없음 — 데이터셋 화면이 열리는지만)
+ */
+export const PUBPRICE_TARGETS = [
+  {
+    id: 'pubprice',
+    title: '공동주택 공시가격(브이월드)',
+    keyName: 'VWORLD_API_KEY',
+    url: (k, env) =>
+      `https://api.vworld.kr/ned/data/getApartHousingPriceAttr?key=${k}&domain=${encodeURIComponent(env.VWORLD_DOMAIN ?? '')}&pnu=1168010600103160000&stdrYear=2026&format=json&numOfRows=1&pageNo=1`,
+    code: (status, body) => (/"apartHousingPrices"/.test(body) ? '00' : (body.match(/INCORRECT_KEY|UNREGISTERED_DOMAIN|NOT_REGISTERED\w*|LIMIT\w*/)?.[0] ?? `HTTP ${status}`)),
+  },
+  {
+    id: 'landprice',
+    title: '개별공시지가(서울 열린데이터광장 OA-1180 파일)',
+    keyName: null,
+    url: () => 'https://data.seoul.go.kr/dataList/OA-1180/S/1/datasetView.do',
+    code: (status) => (status === 200 ? '00' : `HTTP ${status}`),
+  },
+];
+
 /** 코드 30이 하나라도 있으면 표 아래 확인 순서 3줄 */
 export const CODE30_STEPS = [
   '1. 공공데이터포털 마이페이지 → 활용신청 현황에서 그 API가 "승인"인지 확인해요.',
@@ -105,7 +131,7 @@ export const CODE30_STEPS = [
 /** 순수: 결과 줄 → 표(키 값·URL 없음) */
 export function keyTable(rows) {
   const head = ['| API | 키 이름 | 키 | 응답 코드 | 코드 뜻 | 키 형태 |', '|---|---|---|---|---|---|'];
-  const body = rows.map((r) => `| ${r.title} | ${r.keyName} | ${r.hasKey ? '있음' : '없음'} | ${r.code} | ${r.meaning} | ${r.form ?? '—'} |`);
+  const body = rows.map((r) => `| ${r.title} | ${r.keyName} | ${r.noKey ? '필요 없음' : r.hasKey ? '있음' : '없음'} | ${r.code} | ${r.meaning} | ${r.form ?? '—'} |`);
   const out = [...head, ...body];
   if (rows.some((r) => r.code === '30')) out.push('', '코드 30이 나온 API는 이렇게 확인해요.', '', ...CODE30_STEPS);
   return out.join('\n');
@@ -120,6 +146,23 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const all = [...BASELINE_TARGETS, ...TARGETS];
   const rows = [];
   let calls = 0;
+  // DS14-B(D630) 키 이름이 다른 API — 키(있으면) 그대로 한 번씩
+  for (const t of PUBPRICE_TARGETS) {
+    const k = t.keyName ? process.env[t.keyName] || env[t.keyName] : '';
+    if (t.keyName && !k) {
+      rows.push({ title: t.title, keyName: t.keyName, hasKey: false, code: '부르지 않음', meaning: '키 없음', form: null });
+      continue;
+    }
+    let code = '연결 실패';
+    try {
+      calls += 1;
+      const r = await fetch(t.url(k, env), { signal: AbortSignal.timeout(10000) });
+      code = t.code(r.status, await r.text());
+    } catch {
+      code = '연결 실패';
+    }
+    rows.push({ title: t.title, keyName: t.keyName ?? '—', hasKey: !!t.keyName, noKey: !t.keyName, code, meaning: codeMeaning(code), form: t.keyName ? '.env 값 그대로' : null });
+  }
   for (const t of all) {
     if (!key) {
       rows.push({ title: t.title, keyName, hasKey: false, code: '부르지 않음', meaning: '키 없음', form: null });

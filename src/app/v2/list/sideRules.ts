@@ -29,11 +29,11 @@ export function hasTradeIn3m(row: MasterRow | undefined, asOfYm: string | null):
   return Object.values(row.summary.trade_recent ?? {}).some((t) => t.d.slice(0, 7) >= from && t.d.slice(0, 7) <= asOfYm);
 }
 
-/** D620 처음 탭: 최근 3개월 거래가 있으면 요약, 없으면 실거래가(공시가격 탭이 채워지기 전까지 — DS14-B에서 'pub') */
+/** D620 → DS14-B B2(D631) 처음 탭: 최근 3개월 거래(해제 제외 — 마스터 trade_recent)가 있으면 요약, 없으면 공시가격 */
 export function initialSideTab(row: MasterRow | undefined, asOfYm: string | null): SideTab {
   // 자료 기준 달을 모르면(자료를 받기 전 등) 요약부터
   if (!row || !asOfYm) return 'sum';
-  return hasTradeIn3m(row, asOfYm) ? 'sum' : 'trade';
+  return hasTradeIn3m(row, asOfYm) ? 'sum' : 'pub';
 }
 
 export function parseSideTab(v: string | null): SideTab | null {
@@ -49,8 +49,9 @@ export const SIDE_COPY = {
   close: '단지 정보 닫기',
   grow: '크게 보기',
   shrink: '작게 보기',
-  loading: '실거래 자료를 불러오고 있어요.',
-  pubSoon: '공시가격은 준비 중이에요.',
+  loading: '자료를 불러오고 있어요.',
+  /** B2(D631) 거래가 없어 공시가격 탭을 먼저 열었을 때 탭 위 한 줄(DS14-C 전까지) */
+  firstPub: '최근 3개월 거래가 없어서 공시가격을 먼저 보여 드려요.',
 } as const;
 
 /** D624 확인 요청 1단계 머리줄 = 동 · 가격(요약 탭 머리와 같은 priceView 첫 줄), 최근 3개월 거래가 없으면 "최근 거래 없음" */

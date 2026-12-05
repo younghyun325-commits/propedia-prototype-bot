@@ -175,10 +175,13 @@ function Recent({ list, desktop }: { list: TradePt[]; desktop: boolean }) {
   const rows = list.slice(0, shown);
   return (
     <section className="v2s-sec" data-testid="v2s-recent">
-      <h3 className="v2pp-sec__t" data-copy="box-title">
-        {T.tableTitle}
+      <div className="v2s-sec__head">
+        <h3 className="v2pp-sec__t" data-copy="box-title">
+          {T.tableTitle}
+        </h3>
+        {/* 좁은 창 카드에는 표 머리가 없어 제목 옆에(제목 글자에 넣지 않게 h3 밖, D629) */}
         {!desktop && <HelpTip title={T.areaHelpTitle} testId="v2s-area-help" inline bullets={T.areaHelp} />}
-      </h3>
+      </div>
       {desktop ? (
         <table className="v2s-table" data-testid="v2s-table">
           <thead>
@@ -226,15 +229,27 @@ function Recent({ list, desktop }: { list: TradePt[]; desktop: boolean }) {
   );
 }
 
-export default function TradeTab({ target, asOfYm, today, desktop }: { target: DetailTarget; asOfYm: string | null; today: string; desktop: boolean }) {
+export interface TradeTabProps {
+  target: DetailTarget;
+  asOfYm: string | null;
+  today: string;
+  desktop: boolean;
+  /** DS14-B(D633) 평형 칩 — 공시가격 탭과 같이 쓰는 값(사이드바가 가짐). 없거나 거래 없는 칩이면 거래가 가장 많은 칩 */
+  band?: TradeBand | null;
+  /** 칩을 누름(user) 또는 아직 고른 칩이 없어 정한 처음 칩을 알림(user false) */
+  onBand?: (band: TradeBand, user: boolean) => void;
+  /** 칩별 최근 3개월 거래 중위값(만 원)을 알림 — 공시가격 탭의 "같은 평형 최근 거래 중위값" 한 줄 */
+  onMedian?: (band: TradeBand, man: number | null) => void;
+}
+
+export default function TradeTab({ target, asOfYm, today, desktop, band: shared = null, onBand, onMedian }: TradeTabProps) {
   const ids = targetIds(target);
   const row = target.row;
   const load = useTrades(ids.cx_id, ids.url_id);
-  const [bandPick, setBandPick] = useState<{ cx: string; band: TradeBand } | null>(null);
   const [period, setPeriod] = useState<Period>('3y');
   const all = load.status === 'ready' ? load.trades : [];
   const counts = bandCounts(all);
-  const band = bandPick && bandPick.cx === ids.cx_id && (counts.get(bandPick.band) ?? 0) > 0 ? bandPick.band : firstBand(all);
+  const band = shared && (counts.get(shared) ?? 0) > 0 ? shared : firstBand(all);
   const inBand = band ? all.filter((t) => bandOfM2(t.m2) === band) : [];
   const lastYm = all[0]?.d.slice(0, 7) ?? null;
   const toYm = asOfYm && lastYm && lastYm > asOfYm ? lastYm : (asOfYm ?? lastYm);
@@ -243,6 +258,14 @@ export default function TradeTab({ target, asOfYm, today, desktop }: { target: D
   const fromYm = toYm ? (period === 'all' ? (shown.reduce((a, t) => (t.d.slice(0, 7) < a ? t.d.slice(0, 7) : a), toYm) as string) : addMonths(toYm, period === '1y' ? -11 : -35)) : null;
   const sumText = sum?.kind === 'ok' ? T.summary(wonFull(sum.med)) : T.noRecent;
   const hasCancel = all.some((t) => t.cancelled);
+  // D633 칩은 사이드바가 가짐 — 아직 고른 칩이 없으면 이 탭이 정한 처음 칩을 알리고, 칩마다 최근 3개월 중위값도 알린다
+  const med = sum?.kind === 'ok' ? sum.med : null;
+  useEffect(() => {
+    if (band && !shared) onBand?.(band, false);
+  }, [band, shared, onBand]);
+  useEffect(() => {
+    if (band && load.status === 'ready') onMedian?.(band, med);
+  }, [band, med, load.status, onMedian]);
   const typeName = ids.type === 'officetel' ? plain.profile.types.officetel : plain.profile.types.apartment;
 
   return (
@@ -278,7 +301,7 @@ export default function TradeTab({ target, asOfYm, today, desktop }: { target: D
             {TRADE_BANDS.map((b) => {
               const n = counts.get(b.key) ?? 0;
               return (
-                <button key={b.key} type="button" className={`pb-chip v2s-chip${band === b.key ? ' pb-chip--on' : ''}`} aria-pressed={band === b.key} disabled={n === 0} onClick={() => setBandPick({ cx: ids.cx_id, band: b.key })} data-testid={`v2s-band-${b.key}`}>
+                <button key={b.key} type="button" className={`pb-chip v2s-chip${band === b.key ? ' pb-chip--on' : ''}`} aria-pressed={band === b.key} disabled={n === 0} onClick={() => onBand?.(b.key, true)} data-testid={`v2s-band-${b.key}`}>
                   {bandLabel(b.key)}
                 </button>
               );
