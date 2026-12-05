@@ -3,7 +3,9 @@
  * 장면마다 402(모바일 흉내)·1440: 준비 표시 · 가로 넘침 · 글 검사(copy:plain·copy:budget을 브라우저 렌더로) · 기대 주소 · 기대 요소 · 전체 높이 캡처 docs/screens/ds3/<장면>-<폭>.png.
  * preset = 저장 상태(null이면 빈 저장 — 첫 방문), actions = 준비 뒤 실행할 브라우저 JS(누르기·글 넣기), expect = actions 뒤 있어야 할 요소.
  */
-export type Ds3Mode = 'ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c';
+import { HERO_SENTENCES } from '../../src/content/heroCopy';
+
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -326,7 +328,53 @@ const pinHas = () =>
 /** 모바일 아래 시트를 전체로 올린 뒤 담기 알약 */
 const OPEN_CART = [clickJs('.pb-sheet__handle'), clickJs('[data-testid="v2l-cart-pill"]')].join('\n;;\n');
 
+/**
+ * DS13 홈: 제목이 n번째 문장이 되면 마우스를 올린 것처럼 멈추고(타이머 정지), 움직임을 그 자리에서 멈춰 고정한 그림을 찍는다.
+ * mid = 들어오는 중(올라오기 300/400ms · 강조 펼치기 150/300ms), 아니면 다 그려진 뒤.
+ */
+const heroAt = (idx: number, mid: boolean) =>
+  `(async () => { const h = () => document.querySelector('[data-testid="home-hero"]'); for (let i = 0; i < 160 && !(h() && h().getAttribute('data-idx') === '${idx}'); i++) await new Promise((r) => setTimeout(r, 50)); const el = h(); if (!el) return false; ${mid ? '' : 'await new Promise((r) => setTimeout(r, 900));'} el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); ${mid ? "for (const a of el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = a.animationName === 'v2h-sweep' ? 550 : 300; }" : ''} document.body.dataset.ds13Hero = '${idx}${mid ? '-mid' : ''}'; return true; })()`;
+const homeSearchJs = (text: string) =>
+  `(async () => { const i = document.querySelector('[data-testid="home-search-input"]'); if (!i) return false; i.focus(); for (let k = 0; k < 40; k++) { await new Promise((r) => setTimeout(r, 150)); const set = Object.getOwnPropertyDescriptor(i.constructor.prototype, 'value').set; set.call(i, ${JSON.stringify(text)}); i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 100)); if (document.querySelector('[data-testid="home-search-hit"], [data-testid="home-search-empty"]')) return true; } return false; })()`;
+const HOME_READY = '[data-testid="home-v2"]';
+/** DS13 H4 14문장 모두 줄마다 한 줄에 드는지: 제목과 같은 글꼴로 줄을 하나씩 그려 너비를 재고(본문 폭과 비교) body에 넘친 줄 수·가장 넓은 줄(em) */
+const HERO_FIT = `(async () => { const h = document.querySelector('[data-testid="home-hero"]'); if (!h) return false; await document.fonts.ready; const box = h.parentElement.getBoundingClientRect().width; const fs = parseFloat(getComputedStyle(h).fontSize); const t = document.createElement('div'); t.className = 'v2h-hero'; t.style.cssText = 'position:absolute;visibility:hidden;height:auto;width:auto'; h.parentElement.appendChild(t); let over = 0, max = 0; for (const s of ${JSON.stringify([...HERO_SENTENCES.known, ...HERO_SENTENCES.unknown])}) for (const line of s.split(' / ')) { const m = /^(.*)\\[(.+)\\](.*)$/.exec(line); const sp = document.createElement('span'); sp.className = 'v2h-hero__line'; sp.style.display = 'inline-block'; if (m) { sp.append(m[1]); const k = document.createElement('mark'); k.className = 'v2h-hi'; k.textContent = m[2]; sp.append(k, m[3]); } else sp.textContent = line; t.appendChild(sp); const w = sp.getBoundingClientRect().width; max = Math.max(max, w / fs); if (w > box + 0.5) over++; sp.remove(); } t.remove(); document.body.dataset.ds13Over = String(over); document.body.dataset.ds13MaxEm = max.toFixed(2); document.body.dataset.ds13Fs = String(Math.round(fs)); return true; })()`;
+const HOME_UNKNOWN = clickJs('[data-testid="home-toggle"] [role="tab"]:nth-of-type(2)');
+
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
+  // DS13 새 홈(D604~D612): 두 토글 · 문장 3개(가운데 장면 포함) · 검색 후보 → 확인 요청 · 결과 없음 · 카드 둘 → 다음 화면 · 로그인한 사람 상단바 · 이용 방법 안내
+  ds13: {
+    report: 'DS13_HOME.md',
+    title: '새 홈(DS13)',
+    dir: process.env.DS13_PHASE === 'before' ? 'ds13/before' : 'ds13/after',
+    widths: [360, 390, 1280, 1440],
+    touch: '.v2h button, .v2h a, .v2h input, .pb-topnav a',
+    scenes: [
+      { name: 'known', path: '/', preset: null, ready: HOME_READY, expect: '[data-testid="home-search-input"]', expectPath: '/' },
+      { name: 'unknown', path: '/', preset: null, ready: HOME_READY, actions: HOME_UNKNOWN, expect: '[data-testid="home-ways"] [data-testid="home-way-import"]' },
+      { name: 'hero-fit', path: '/', preset: null, ready: HOME_READY, actions: HERO_FIT, expect: 'body[data-ds13-over="0"]', noShot: true },
+      { name: 'hero-1', path: '/', preset: null, ready: HOME_READY, actions: heroAt(0, false), expect: 'body[data-ds13-hero="0"]' },
+      { name: 'hero-2-mid', path: '/', preset: null, ready: HOME_READY, actions: heroAt(1, true), expect: 'body[data-ds13-hero="1-mid"] .v2h-hero__s.is-in' },
+      { name: 'hero-3', path: '/', preset: null, ready: HOME_READY, actions: heroAt(2, false), expect: 'body[data-ds13-hero="2"]' },
+      { name: 'search-hits', path: '/', preset: null, ready: HOME_READY, actions: homeSearchJs('대치'), expect: '[data-testid="home-search-hit"]' },
+      { name: 'search-chosung', path: '/', preset: null, ready: HOME_READY, actions: homeSearchJs('ㅇㅁ'), expect: '[data-testid="home-search-hit"][data-cx="kapt-A13583507"]', noShot: true },
+      {
+        name: 'search-pick',
+        path: '/?home=1',
+        preset: 'N2c',
+        ready: HOME_READY,
+        actions: [homeSearchJs('은마'), clickJs('[data-testid="home-search-hit"][data-cx="kapt-A13583507"]'), `(async () => { for (let i = 0; i < 60 && !document.querySelector('[data-testid="v2r-page"][data-ready]'); i++) await new Promise((r) => setTimeout(r, 200)); return true; })()`].join('\n;;\n'),
+        expect: '[data-testid="v2r-page"][data-step="1"]',
+        expectPath: '/check/new',
+      },
+      { name: 'search-pick-nocond', path: '/', preset: null, ready: HOME_READY, actions: [homeSearchJs('은마'), clickJs('[data-testid="home-search-hit"][data-cx="kapt-A13583507"]')].join('\n;;\n'), expect: '[data-testid="v2r-page"]', expectPath: '/check/new' },
+      { name: 'search-empty', path: '/', preset: null, ready: HOME_READY, actions: homeSearchJs('없는단지이름'), expect: '[data-testid="home-search-empty"] [data-testid="home-search-to-unknown"]' },
+      { name: 'card-start', path: '/', preset: null, ready: HOME_READY, actions: [HOME_UNKNOWN, clickJs('[data-testid="home-way-start"]')].join('\n;;\n'), expect: '[data-testid="questions-v2"]', expectPath: '/start' },
+      { name: 'card-import', path: '/', preset: null, ready: HOME_READY, actions: [HOME_UNKNOWN, clickJs('[data-testid="home-way-import"]')].join('\n;;\n'), expect: '[data-testid="import-paste-pane"]', expectPath: '/import' },
+      { name: 'signed-in', path: '/?home=1', preset: 'N2c', review: {}, ready: HOME_READY, actions: HOME_UNKNOWN, expect: 'body:has([data-testid="topnav-me"]):has([data-testid="topnav-start"]):not(:has([data-testid="topnav-signup"])) [data-testid="home-has-cond"]' },
+      { name: 'guide', path: '/?home=1#how', preset: null, ready: '[data-testid="home-guide"]', expect: '[data-testid="home-faq"]' },
+    ],
+  },
   'ds3-home': {
     report: 'DS3_HOME.md',
     title: '새 홈 `/`(DS3-1)',
@@ -880,7 +928,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'list-frame', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS12A_FRAME, expect: 'body[data-ds12a="ok"]' },
       { name: 'list-toggle', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS12A_TOGGLE, expect: 'body[data-ds12a-seg="ok"]' },
       { name: 'profile-purpose', path: '/profile', preset: 'N2c', ready: '[data-testid="v2p-row-purpose"]', actions: clickJs('[data-testid="v2p-head-purpose"]'), expect: '[data-testid="v2p-purpose-pick"]' },
-      { name: 'popup-start', path: '/', preset: null, startPopup: 'start', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="start"]' },
+      // DS13 H2-4(D607) 홈에서는 시작 팝업을 띄우지 않아 '찜'(아래 탭 있는 화면, 조건 없음)에서
+      { name: 'popup-start', path: '/watch', preset: null, startPopup: 'start', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="start"]' },
       { name: 'popup-confirm', path: '/list?type=apt', preset: 'N2c', startPopup: 'confirm', ready: '[data-testid="v2-startpop"]', expect: '[data-testid="v2-startpop"][data-kind="confirm"] [data-testid="v2-startpop-lines"] li' },
       { name: 'popup-nopopup', path: '/list?type=apt&nopopup=1', preset: 'N2c', startPopup: 'confirm', ready: LIST_READY, actions: `(async () => { await new Promise((r) => setTimeout(r, 800)); return !document.querySelector('[data-testid="v2-startpop"]'); })()`, expect: '[data-testid="list-v2"]', noShot: true },
     ],

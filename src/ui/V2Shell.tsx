@@ -17,14 +17,18 @@ export interface V2ShellProps {
   onBack?: () => void;
   navActive?: TopNavKey;
   tabActive?: TabKey;
+  /** DS13 H2(D607) 홈 화면(위 메뉴 오른쪽 단추가 다름 · 바탕 번짐 없음) */
+  home?: boolean;
+  /** 로그인 흔적(저장소 키 이름만 — startPopupGate.hasSessionHint) */
+  signedIn?: boolean;
   children?: ReactNode;
 }
 
-export default function V2Shell({ chrome, onBack, navActive, tabActive, children }: V2ShellProps) {
+export default function V2Shell({ chrome, onBack, navActive, tabActive, home = false, signedIn = false, children }: V2ShellProps) {
   return (
-    <div data-ui="v2" className={`pb-shell pb-shell--${chrome}`} data-pb="v2-shell" data-chrome={chrome} data-testid="v2-shell">
+    <div data-ui="v2" className={`pb-shell pb-shell--${chrome}${home ? ' pb-shell--home' : ''}`} data-pb="v2-shell" data-chrome={chrome} data-testid="v2-shell">
       <div className="pb-shell__glow" aria-hidden="true" />
-      <TopNav active={navActive} />
+      <TopNav active={navActive} home={home} signedIn={signedIn} />
       {chrome === 'flow' && (
         <div className="pb-shell__flowbar" data-testid="v2-flowbar">
           <button type="button" className="pb-shell__back" onClick={onBack} data-testid="v2-back">

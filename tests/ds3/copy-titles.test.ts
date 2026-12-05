@@ -19,8 +19,10 @@ function titles(o: unknown, p = 'plain'): { path: string; lines: string[]; hi: u
 
 describe('DS3 두 줄 제목', () => {
   const all = titles(plainAll);
-  it('홈·로그인·질문 일곱·가져오기·직접 고르기 제목이 있음', () => {
-    expect(all.length).toBeGreaterThanOrEqual(11);
+  // DS13(D605·D610) 홈 제목은 바뀌는 큰 제목(src/content/heroCopy — 3줄, 따로 시험 tests/ds13/hero-copy)이라 두 줄 제목 모음에서 빠짐(11 → 10)
+  it('로그인·질문 일곱·가져오기·직접 고르기 제목이 있음', () => {
+    expect(all.length).toBeGreaterThanOrEqual(10);
+    expect(all.some((t) => t.path.startsWith('plain.home'))).toBe(false);
   });
   it.each(all.map((t) => [t.path, t] as const))('%s: 두 줄 · 20자 이하 · 파랑 말이 한 줄 안', (_p, t) => {
     expect(t.lines.length).toBe(2);

@@ -1,24 +1,35 @@
 /**
  * DS3-1 새 홈 문구(plain 규칙 그대로 — src/copy/plain.ts 머리말). 화면 묶음마다 문구 파일을 나눠 다른 새 화면이 홈 문구를 받지 않게 한다(D412).
  * 모든 문구 모음은 src/copy/plainAll.ts(시험·사전 검사).
+ * DS13(D604~D610): 홈 = 큰 제목(src/content/heroCopy.ts) · 토글 · 검색창 또는 카드 둘 · 바닥글. 옛 아래 상자(도와드리는 방법·약속·요금·자주 묻는 질문)는
+ * '이용 방법' 안내 묶음(HomeGuide — `#how`·`#pricing`)으로 옮겼다(문구는 아래 guide 쪽 그대로).
  */
-// DS10 S11(D540) 처음 보이는 글 절반 이하: 머리 배지·설명 줄·카드 둘째 줄·배지·단계 설명을 뺐다(카드 이름·버튼만 — 더 알고 싶으면 아래 더보기)
 export const plainHome = {
-  title: ['조건만 말하면', '강남 집을 찾아드려요'],
-  titleHi: '조건만 말하면',
-  heroPrimary: '질문에 답하고 시작하기',
+  toggleLabel: '찾는 방법',
+  toggle: { known: '봐둔 곳이 있어요', unknown: '아직 못 정했어요' },
+  search: {
+    label: '단지 이름 검색',
+    placeholder: '오피스텔 · 아파트 단지 이름을 입력해 주세요',
+    mic: '말로 입력하기',
+    micOn: '듣고 있어요',
+    loading: '단지 목록을 불러오고 있어요',
+    fail: '단지 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+    results: '찾은 단지',
+    empty: '찾는 단지가 없어요. 지금은 강남구 단지만 찾을 수 있어요.',
+    toUnknown: '조건으로 찾아볼게요',
+    types: { apt: '아파트', officetel: '오피스텔' },
+  },
   waysLabel: '시작하는 방법',
   ways: {
-    start: { title: '질문에 답하기' },
-    import: { title: 'AI 대화 가져오기' },
-    profile: { title: '직접 고르기' },
+    start: { title: '질문에 답하기', badge: '가장 쉬워요', go: '시작하기' },
+    import: { title: 'AI 대화 가져오기', line: 'ChatGPT·Claude 대화를 붙여 넣거나 바로 연결해요', go: '시작하기' },
   },
-  exampleBadge: '예시',
-  example: { name: '예시 단지', price: '매매 17억~19억', match: '예산 안', pins: ['17억', '21억', '9억'] },
-  mobileMore: {
-    title: '도와주는 방법',
-    bullets: ['조건을 넣으면 맞는 단지를 모아요', '근처 중개사무소에 대신 물어봐요', '답이 없으면 그 단지 요금은 돌려드려요'],
-  },
+  /** "N가지 질문, 3분이면 끝나요" — N은 질문 화면의 실제 질문 수(steps.TOTAL) */
+  questionsLine: '{n}가지 질문, 3분이면 끝나요',
+  hasCond: '넣어 둔 조건이 있어요',
+  hasCondGo: '결과 보기',
+  howLink: '이용 방법',
+  // ── '이용 방법' 안내 묶음(옛 홈 아래 상자 — 글 그대로) ──
   howTitle: '이렇게 도와드려요',
   /** 번호 카드 4개(순서 = 키 순서) — 이름만(D540) */
   how: {
@@ -47,5 +58,6 @@ export const plainHome = {
     f3: { q: '내 정보는 어디까지 전달되나요?', a: ['고른 정보만 말해요', '이름·연락처는 고르지 않으면 안 말해요'] },
     f4: { q: '답을 못 받으면요?', a: ['그 단지 요금은 돌려드려요'] },
   },
+  guideClose: '닫기',
   footer: { terms: '이용약관', privacy: '개인정보처리방침', sources: '자료 출처' },
 } as const;

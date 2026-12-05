@@ -72,6 +72,8 @@ export default function V2Page({ route }: { route: V2Route }) {
       onBack={back}
       tabActive={TAB_OF[route]}
       navActive={route === '/login' ? 'login' : route === '/start' || route === '/profile' ? 'start' : route === '/list' ? 'find' : route === '/check/new' ? 'check' : undefined}
+      home={route === '/'}
+      signedIn={route === '/' && typeof window !== 'undefined' && hasSessionHint()}
     >
       {/* DS10 S12-4(D569) 옛 주소에서 열면 새 주소 안내 한 줄(canonical·noindex는 App에서 늘 — lib/hostMeta). 옛 주소일 때만 받음 */}
       {typeof window !== 'undefined' && isLegacyHost(window.location.hostname) && (
@@ -80,7 +82,8 @@ export default function V2Page({ route }: { route: V2Route }) {
         </Suspense>
       )}
       <RecoveryNotice />
-      {(V2_CHROME[route] === 'full' || V2_CHROME[route] === 'map') && typeof window !== 'undefined' && !noPopupParam(window.location.search) && hasSessionHint() && (
+      {/* DS13 H2-4(D607) 홈은 그 자체가 시작 화면이라 시작 팝업을 띄우지 않음 */}
+      {route !== '/' && (V2_CHROME[route] === 'full' || V2_CHROME[route] === 'map') && typeof window !== 'undefined' && !noPopupParam(window.location.search) && hasSessionHint() && (
         <Suspense fallback={null}>
           <StartPopup />
         </Suspense>

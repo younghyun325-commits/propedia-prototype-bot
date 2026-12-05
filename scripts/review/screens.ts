@@ -8565,7 +8565,9 @@ async function main(): Promise<void> {
             // DS12-C C3(D601) 줌 13 이동 프레임 간격 p95(장면이 잰 값이 있을 때만 잰 값 칸에)
             // C6 줌 13 첫 그림(줌 11 → 13으로 옮긴 뒤 idle까지)
             const [panP95, drawZ13] = await evalJs<string[]>('[document.body.dataset.dszPanP95 || "", document.body.dataset.dszDrawZ13 || ""]').catch(() => ['', '']);
-            const measured = `${panP95 ? ` · 줌 13 이동 프레임 p95 ${panP95}ms` : ''}${drawZ13 ? ` · 줌 13 첫 그림 ${drawZ13}ms` : ''}`;
+            // DS13 H4 제목 14문장 줄 너비(넘친 줄 · 가장 넓은 줄 em · 글자 px)
+            const heroFit = await evalJs<string>('document.body.dataset.ds13Over !== undefined ? ` · 제목 넘친 줄 ${document.body.dataset.ds13Over} · 가장 넓은 줄 ${document.body.dataset.ds13MaxEm}em · 글자 ${document.body.dataset.ds13Fs}px` : ""').catch(() => '');
+            const measured = `${panP95 ? ` · 줌 13 이동 프레임 p95 ${panP95}ms` : ''}${drawZ13 ? ` · 줌 13 첫 그림 ${drawZ13}ms` : ''}${heroFit}`;
             rows.push({ scene: sc.name, width: w, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}${measured}` });
           });
       parcelFake.mode = 'off';

@@ -62,6 +62,15 @@
   align-items: center;
   gap: var(--pb-s4);
 }
+/* DS13 H2(D607) 홈: 로그인은 흰 알약, 회원가입은 브랜드 색 알약(시안) */
+[data-ui='v2'] .pb-topnav--home a.pb-topnav__login {
+  padding: 0 var(--pb-s5);
+  border-radius: var(--pb-r-pill);
+  background: #fff;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+  box-shadow: var(--pb-shadow-1);
+}
 [data-ui='v2'] .pb-topnav a.pb-topnav__start {
   padding: 0 var(--pb-s5);
   border-radius: var(--pb-r-pill);

@@ -16,7 +16,10 @@ import { setIntakeField } from '../../src/domain/intakeProfile';
 import { setUiForce } from '../../src/ui/uiV2';
 import { plainHome } from '../../src/copy/plainHome';
 import pricing from '../../src/data/pay/pricing.json';
-import { HomeV2View, HOME_WAYS, homePriceText } from '../../src/app/v2/HomeV2';
+import { HomeV2View } from '../../src/app/v2/HomeV2';
+import { HOME_WAYS, homePriceText, questionsLine } from '../../src/app/v2/home/homeRules';
+import HomeGuide from '../../src/app/v2/home/HomeGuide';
+import { TOTAL } from '../../src/app/v2/steps';
 import { hasConfirmedNonMoney, homeRedirectTarget } from '../../src/app/v2/homeGate';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -96,46 +99,56 @@ describe('DS3-1 홈 문구·구성', () => {
         </div>
       </MemoryRouter>,
     );
-  // DS10 S11(D540) 처음 보이는 글 절반 이하 — 배지·설명 줄·카드 배지·둘째 버튼을 뺐다(카드 이름·버튼만)
-  it('제목 두 줄(첫 줄 파랑) · 시작 카드 3개(이모지·이름·이동) · 배지·카드 둘째 줄 없음', () => {
+  // DS13(D604) 제목(바뀜) · 토글 · 검색창 또는 카드 둘 · 바닥글. 옛 아래 상자는 '이용 방법' 안내 묶음(D606)
+  it('처음: 첫 문장 제목 · 토글(봐둔 곳 선택) · 검색창 · 카드 없음 · 옛 상자 없음', () => {
     renderVp('mobile');
-    const h1 = screen.getByTestId('page-title');
-    expect(h1.textContent).toBe(H.title.join(''));
-    expect(h1.querySelector('.v2-hi')?.textContent).toBe(H.titleHi);
-    expect('badge' in H).toBe(false);
-    const ways = within(screen.getByTestId('home-ways')).getAllByRole('link');
-    expect(ways.map((a) => a.getAttribute('href'))).toEqual(['/start', '/import', '/profile']);
-    expect(HOME_WAYS.map((w) => w.emoji)).toEqual(['search', 'robot', 'clipboard']);
-    for (const w of HOME_WAYS) expect(screen.getByTestId(`home-way-${w.key}`).querySelector(`img[src="/emoji/${w.emoji}.webp"]`)).not.toBeNull();
-    expect(screen.getByTestId('home-way-start').textContent).toContain(H.ways.start.title);
+    expect(screen.getByTestId('home-hero').getAttribute('data-mode')).toBe('known');
+    expect(screen.getByTestId('home-hero').getAttribute('data-idx')).toBe('0');
+    expect(screen.getByRole('tab', { name: H.toggle.known })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('home-search-input').getAttribute('placeholder')).toBe(H.search.placeholder);
+    expect(screen.queryByTestId('home-ways')).toBeNull();
+    for (const id of ['home-art', 'home-desktop-more', 'home-guide', 'home-promises', 'home-faq']) expect(screen.queryByTestId(id), id).toBeNull();
+    expect(screen.getByTestId('home-footer-sources').getAttribute('href')).toBe('/sources');
+    expect(screen.getByTestId('home-footer-how').getAttribute('href')).toBe('/?home=1#how');
   });
-  it('모바일: 히어로 버튼·아래 영역 없이 더보기 하나', () => {
-    renderVp('mobile');
-    expect(screen.queryByTestId('home-desktop-more')).toBeNull();
-    expect(screen.queryByTestId('home-cta-start')).toBeNull();
-    expect(screen.getByRole('button', { name: new RegExp(H.mobileMore.title) })).toHaveAttribute('aria-expanded', 'false');
-  });
-  it('데스크톱: 버튼 하나 · 예시 그림(예시 배지) · 도와드려요 4 · 지켜요 3 · 요금 · 묻는 질문 4(모두 닫힘) · 푸터', () => {
+  it('못 정함: 카드 둘(질문 · AI 대화) — N은 질문 수, 카드 전체가 링크', () => {
     renderVp('desktop');
-    expect(screen.getByTestId('home-cta-start').getAttribute('href')).toBe('/start');
-    expect(screen.queryByTestId('home-cta-import')).toBeNull();
-    expect(within(screen.getByTestId('home-art')).getByText(H.exampleBadge)).toBeInTheDocument();
-    expect(screen.getByTestId('home-desktop-more').querySelectorAll('ol li').length).toBe(4);
+    act(() => screen.getByRole('tab', { name: H.toggle.unknown }).click());
+    const ways = within(screen.getByTestId('home-ways')).getAllByRole('link');
+    expect(ways.map((a) => a.getAttribute('href'))).toEqual(HOME_WAYS.map((w) => w.to));
+    expect(questionsLine()).toBe(`${TOTAL}가지 질문, 3분이면 끝나요`);
+    expect(screen.getByTestId('home-way-start').textContent).toContain(questionsLine());
+    expect(screen.getByTestId('home-way-start').textContent).toContain(H.ways.start.badge);
+    expect(screen.queryByTestId('home-search')).toBeNull();
+    expect(screen.queryByTestId('home-has-cond')).toBeNull();
+    expect(screen.getByTestId('home-hero').getAttribute('data-mode')).toBe('unknown');
+  });
+  it('이용 방법 안내(옮긴 상자): 도와드려요 4 · 지켜요 3 · 요금 · 묻는 질문 4(모두 닫힘)', () => {
+    render(
+      <MemoryRouter>
+        <div data-ui="v2">
+          <HomeGuide focus="how" onClose={() => {}} />
+        </div>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('home-guide').querySelectorAll('ol li').length).toBe(4);
     expect(screen.getByTestId('home-promises').querySelectorAll('li').length).toBe(3);
     const faq = within(screen.getByTestId('home-faq')).getAllByRole('button');
     expect(faq.length).toBe(4);
     for (const b of faq) expect(b).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByTestId('home-footer-sources').getAttribute('href')).toBe('/sources');
   });
   it('요금은 pricing.json(하드코딩 없음)', () => {
-    renderVp('desktop');
+    render(
+      <MemoryRouter>
+        <HomeGuide focus="pricing" onClose={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByTestId('home-price-value').textContent).toBe(`1곳 ${pricing.unit_price_per_item.toLocaleString('ko-KR')}원`);
     expect(homePriceText()).toBe('1곳 4,900원');
-    const src = fs.readFileSync(path.join(ROOT, 'src/app/v2/HomeV2.tsx'), 'utf8');
-    expect(src).not.toMatch(/4,?900/);
+    for (const f of ['src/app/v2/HomeV2.tsx', 'src/app/v2/home/HomeGuide.tsx']) expect(fs.readFileSync(path.join(ROOT, f), 'utf8')).not.toMatch(/4,?900/);
   });
   it('지도 라이브러리·지도 코드를 불러오지 않음', () => {
-    for (const f of ['HomeV2.tsx', 'parts.tsx', 'homeGate.ts', 'V2Pages.tsx', 'uiRoute.tsx']) {
+    for (const f of ['HomeV2.tsx', 'parts.tsx', 'homeGate.ts', 'V2Pages.tsx', 'uiRoute.tsx', 'home/HeroTitle.tsx', 'home/HomeSearch.tsx', 'home/HomeGuide.tsx', 'home/homeSearchData.ts']) {
       const src = fs.readFileSync(path.join(ROOT, 'src/app/v2', f), 'utf8');
       expect(src, f).not.toMatch(/maplibre|react-map-gl|features\/map/);
     }

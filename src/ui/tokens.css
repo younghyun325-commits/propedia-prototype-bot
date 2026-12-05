@@ -15,6 +15,8 @@
   --pb-blue: #0065ff;
   --pb-blue-ink: #0057db;
   --pb-grad: linear-gradient(90deg, #3b3cd6, #0282f9);
+  /* DS13 H4(D605) 브랜드 그라디언트(홈 제목 강조 상자 — 영현 님이 정한 값, 다른 곳도 이 토큰 하나로) */
+  --brand-gradient: linear-gradient(90deg, #4dc0f9 0%, #3f51ac 50%, #a758ce 100%);
   /* 상태: 맞음 = 파랑 계열, 확인 불가 = 회색, 안 맞음 = 주황빨강 */
   --pb-ok: #0057db;
   --pb-ok-bg: rgba(0, 101, 255, 0.1);

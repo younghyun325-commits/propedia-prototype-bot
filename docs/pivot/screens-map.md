@@ -8,6 +8,8 @@
 |---|---|---|
 | `src/app/v2/HomeV2` | `/` | 새 홈(DS3-1) |
 | `src/app/v2/homeGate` | `/` | 새 홈 재방문 갈림 |
+| `src/app/v2/home/` | `/` | 새 홈(DS13) |
+| `src/content/heroCopy` | `/` | 홈 큰 제목 문장(DS13) |
 | `src/app/v2/LoginV2` | `/login` | 새 로그인(DS3-2) |
 | `src/app/v2/QuestionsV2` | `/start` | 새 질문(DS3-3) |
 | `src/app/v2/ImportV2` | `/import` | 새 가져오기(DS3-4) |

@@ -1,178 +1,148 @@
 /**
- * DS3-1 새 홈 `/`(시안 app-01 모바일 · web-W1 데스크톱). 시작 방법 카드 3개(질문 · AI 대화 · 직접 고르기).
- * 데스크톱은 아래에 "이렇게 도와드려요 · 이것만은 지켜요 · 요금 · 자주 묻는 질문 · 푸터", 모바일은 "어떻게 도와주나요?" 더보기 하나로 접는다(D401).
- * 재방문(확인된 조건 ≥ 1, 돈 칸 제외)은 `/list`로(D389 — homeGate, 판정은 이 묶음 안 — D399). 지도 라이브러리를 불러오지 않는다
- * (오른쪽 그림은 CSS 격자 + 예시 카드, '예시' 배지). 요금 숫자는 pricing.json(data-src/pricing.yaml)에서만.
+ * DS13 새 홈 `/`(시안 docs/screens/ds13/input — D604). 위에서 아래로: 큰 제목(바뀜, H4) · 토글 [봐둔 곳이 있어요 | 아직 못 정했어요] ·
+ * 검색창(봐둔 곳) 또는 시작 카드 둘(못 정함) · 한 줄 바닥글. 그 밖 상자(예시 지도·도와드리는 방법·지켜요·요금·자주 묻는 질문)는
+ * '이용 방법' 안내 묶음(home/HomeGuide — `#how`·`#pricing`일 때만 늦게 받음)으로 옮겼다(D606, docs/review/DS13_HOME_BEFORE.md).
+ * 처음 들어오면 '봐둔 곳이 있어요'(마지막 선택은 저장하지 않음). 재방문(확인된 조건 ≥ 1, 돈 칸 제외)은 지금처럼 `/list`로(D389 — homeGate).
+ * 지도 라이브러리·단지 목록을 불러오지 않는다(검색 자료는 검색창에 처음 포커스할 때).
  */
-import { Link, Navigate, useLocation } from 'react-router-dom';
-import pricing from '../../data/pay/pricing.json';
+import { lazy, Suspense, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { plainHome } from '../../copy/plainHome';
+import type { HeroMode } from '../../content/heroCopy';
 import { useIntakeView } from '../../lib/intakeStore';
-import ComplexCard from '../../ui/ComplexCard';
-import GlassCard from '../../ui/GlassCard';
 import Logo from '../../ui/Logo';
-import MoreRow from '../../ui/MoreRow';
-import PricePin from '../../ui/PricePin';
-import StatusBadge from '../../ui/StatusBadge';
-import { homeRedirectTarget } from './homeGate';
+import Segmented from '../../ui/Segmented';
+import { hasConfirmedNonMoney, homeRedirectTarget } from './homeGate';
 import { useIsDesktop, type ViewportOverride } from './useIsDesktop';
-import { Emoji, LinkButton, TwoLineTitle } from './parts';
+import { Emoji } from './parts';
+import HeroTitle from './home/HeroTitle';
+import HomeSearch from './home/HomeSearch';
+import { HOME_PATH, questionsLine } from './home/homeRules';
+import './home/home.css';
 
+const HomeGuide = lazy(() => import('./home/HomeGuide'));
 const H = plainHome;
-const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
-/** "1곳 ○,○○○원" — 금액은 pricing.json */
-export const homePriceText = (): string => `${H.priceUnit} ${won(pricing.unit_price_per_item)}`;
 
-// DS10 S11(D540) 카드는 이름만(둘째 줄·배지 뺌), 화살표는 꾸밈이라 CSS로 그림(글자 아님)
-export const HOME_WAYS = [
-  { key: 'start', to: '/start', emoji: 'search', title: H.ways.start.title },
-  { key: 'import', to: '/import', emoji: 'robot', title: H.ways.import.title },
-  { key: 'profile', to: '/profile', emoji: 'clipboard', title: H.ways.profile.title },
-] as const;
-
-function Ways() {
+function Sparkle() {
   return (
-    <ul className="v2-home__ways" aria-label={H.waysLabel} data-testid="home-ways">
-      {HOME_WAYS.map((w) => (
-        <li key={w.key}>
-          <Link to={w.to} className="v2-home__way" data-testid={`home-way-${w.key}`}>
-            <Emoji name={w.emoji} size={56} />
-            <span className="v2-home__way-text">
-              <span className="v2-home__way-title" data-copy="card-line">
-                {w.title}
+    <svg className="v2h-way__icon" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+      <defs>
+        <linearGradient id="v2h-sparkle" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#3b3cd6" />
+          <stop offset="1" stopColor="#0282f9" />
+        </linearGradient>
+      </defs>
+      <path d="M26 14c2 10 6 14 16 16-10 2-14 6-16 16-2-10-6-14-16-16 10-2 14-6 16-16Z" fill="url(#v2h-sparkle)" />
+      <path d="M48 6c.8 4 2.4 5.6 6.4 6.4-4 .8-5.6 2.4-6.4 6.4-.8-4-2.4-5.6-6.4-6.4 4-.8 5.6-2.4 6.4-6.4Z" fill="#0282f9" />
+    </svg>
+  );
+}
+
+function Ways({ hasCond }: { hasCond: boolean }) {
+  return (
+    <div className="v2h-ways-wrap">
+      {hasCond && (
+        <p className="v2h-hascond" data-testid="home-has-cond">
+          {H.hasCond} ·{' '}
+          <Link to="/list" data-testid="home-has-cond-go">
+            {H.hasCondGo} →
+          </Link>
+        </p>
+      )}
+      <ul className="v2h-ways" aria-label={H.waysLabel} data-testid="home-ways">
+        <li>
+          <Link to="/start" className="v2h-way" data-testid="home-way-start">
+            <Emoji name="search" size={56} />
+            <span className="v2h-way__title">
+              <span data-copy="card-line">{H.ways.start.title}</span>
+              <span className="v2h-way__badge" data-badge="ok">
+                {H.ways.start.badge}
               </span>
             </span>
-            <span className="v2-home__way-arrow" aria-hidden="true" />
+            {/* 카드 설명 두 줄은 영현 님이 정한 글(시안·DS13 지시) — 카드 줄 22자·숫자 하나 규칙 밖(D610, 제목과 같은 표시) */}
+            <span className="v2h-way__line" data-copy-ignore="">
+              {questionsLine()}
+            </span>
+            <span className="v2h-way__go">{H.ways.start.go} →</span>
           </Link>
         </li>
-      ))}
-    </ul>
-  );
-}
-
-/** 히어로 오른쪽 그림 — 지도 대신 CSS 격자 위 예시 카드·가격 핀(지도 라이브러리 없음) */
-function HeroArt() {
-  return (
-    <figure className="v2-home__art" data-testid="home-art">
-      <div className="v2-home__grid" aria-hidden="true" />
-      <div className="v2-home__pins" aria-hidden="true">
-        {H.example.pins.map((p, i) => (
-          <span key={p} className={`v2-home__pin v2-home__pin--${i + 1}`}>
-            <PricePin label={p} selected={i === 0} />
-          </span>
-        ))}
-      </div>
-      <GlassCard pad="sm" className="v2-home__art-card">
-        <span className="v2-home__art-badge" data-testid="home-art-example">
-          <StatusBadge kind="unknown">{H.exampleBadge}</StatusBadge>
-        </span>
-        <ComplexCard price={H.example.price} name={H.example.name} match={{ kind: 'ok', label: H.example.match }} />
-      </GlassCard>
-    </figure>
-  );
-}
-
-function DesktopMore() {
-  return (
-    <div className="v2-home__more" data-testid="home-desktop-more">
-      <section id="how" aria-labelledby="home-how-title" className="v2-home__section">
-        <h2 id="home-how-title" className="v2-h2">
-          {H.howTitle}
-        </h2>
-        <ol className="v2-home__how">
-          {Object.values(H.how).map((s, i) => (
-            <li key={s.title}>
-              <GlassCard pad="md" radius="small" className="v2-home__how-card">
-                <span className="v2-home__num" aria-hidden="true" data-copy-ignore="">
-                  {i + 1}
-                </span>
-                <span className="v2-home__how-title" data-copy="card-line">
-                  {s.title}
-                </span>
-              </GlassCard>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <div className="v2-home__duo">
-        <GlassCard as="section" pad="lg" aria-labelledby="home-promise-title">
-          <h2 id="home-promise-title" className="v2-h2 v2-h2--sm">
-            {H.promiseTitle}
-          </h2>
-          <ul className="v2-home__promises" data-testid="home-promises">
-            {Object.values(H.promises).map((p) => (
-              <li key={p.line} data-copy="card-line">
-                <StatusBadge kind={p.mark} withMark />
-                <span>{p.line}</span>
-              </li>
-            ))}
-          </ul>
-        </GlassCard>
-        <GlassCard as="section" pad="lg" id="pricing" aria-labelledby="home-price-title" data-testid="home-price">
-          <h2 id="home-price-title" className="v2-h2 v2-h2--sm">
-            {H.priceTitle}
-          </h2>
-          {/* 한 줄 숫자 하나 규칙(copy:budget) — "1곳"과 금액을 두 조각으로 */}
-          <span className="v2-home__price" data-testid="home-price-value">
-            <span data-copy="card-line">{H.priceUnit}</span> <span className="v2-hi" data-copy="card-line">{won(pricing.unit_price_per_item)}</span>
-          </span>
-          <span className="v2-home__price-sub" data-copy="card-line">
-            {H.priceMax}
-          </span>
-        </GlassCard>
-      </div>
-      <section aria-labelledby="home-faq-title" className="v2-home__section">
-        <h2 id="home-faq-title" className="v2-h2">
-          {H.faqTitle}
-        </h2>
-        <GlassCard pad="md" data-testid="home-faq">
-          {Object.values(H.faq).map((f) => (
-            <MoreRow key={f.q} status="unknown" title={f.q} bullets={[...f.a]} />
-          ))}
-        </GlassCard>
-      </section>
-      <footer className="v2-home__footer" data-testid="home-footer">
-        <Logo variant="wordmark" height={22} />
-        <nav aria-label={H.footer.sources} className="v2-home__footer-links">
-          {/* 이용약관·개인정보처리방침은 아직 문서가 없어 글자만(링크 없음 — D404, 열린 일 H-75) */}
-          <span data-testid="home-footer-terms">{H.footer.terms}</span>
-          <span aria-hidden="true"> · </span>
-          <span data-testid="home-footer-privacy">{H.footer.privacy}</span>
-          <span aria-hidden="true"> · </span>
-          <Link to="/sources" data-testid="home-footer-sources">
-            {H.footer.sources}
+        <li>
+          <Link to="/import" className="v2h-way" data-testid="home-way-import">
+            <Sparkle />
+            <span className="v2h-way__title">
+              <span data-copy="card-line">{H.ways.import.title}</span>
+            </span>
+            <span className="v2h-way__line" data-copy-ignore="">
+              {H.ways.import.line}
+            </span>
+            <span className="v2h-way__go">{H.ways.import.go} →</span>
           </Link>
-        </nav>
-      </footer>
+        </li>
+      </ul>
     </div>
   );
 }
 
-/** 화면 본문(재방문 갈림 없이 — 글 검사가 폭마다 그린다) */
-export function HomeV2View({ viewport }: { viewport?: ViewportOverride }) {
-  const desk = useIsDesktop(viewport);
+function Footer() {
   return (
-    <div className="v2-home" data-copy-screen="home" data-testid="home-v2" data-viewport={desk ? 'desktop' : 'mobile'}>
-      <section className="v2-home__hero">
-        <div className="v2-home__hero-text">
-          {!desk && (
-            <span className="v2-home__logo">
-              <Logo variant="wordmark" height={30} />
-            </span>
-          )}
-          <TwoLineTitle lines={H.title} hi={H.titleHi} testId="page-title" big={desk} />
-          {desk && (
-            <div className="v2-home__cta">
-              <LinkButton to="/start" variant="primary" testId="home-cta-start">
-                {H.heroPrimary}
-              </LinkButton>
-            </div>
-          )}
+    <footer className="v2-home__footer v2h-footer" data-testid="home-footer">
+      <nav aria-label={H.footer.sources} className="v2-home__footer-links">
+        <a href={`${HOME_PATH}#how`} data-testid="home-footer-how">
+          {H.howLink}
+        </a>
+        <span aria-hidden="true"> · </span>
+        {/* 이용약관·개인정보처리방침은 아직 문서가 없어 글자만(링크 없음 — D404, 열린 일 H-75) */}
+        <span data-testid="home-footer-terms">{H.footer.terms}</span>
+        <span aria-hidden="true"> · </span>
+        <span data-testid="home-footer-privacy">{H.footer.privacy}</span>
+        <span aria-hidden="true"> · </span>
+        <Link to="/sources" data-testid="home-footer-sources">
+          {H.footer.sources}
+        </Link>
+      </nav>
+    </footer>
+  );
+}
+
+/** 화면 본문(재방문 갈림 없이 — 글 검사가 폭마다 그린다) */
+export function HomeV2View({ viewport, hasCond = false }: { viewport?: ViewportOverride; hasCond?: boolean }) {
+  const desk = useIsDesktop(viewport);
+  const loc = useLocation();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<HeroMode>('known');
+  const [typing, setTyping] = useState(false);
+  const guide = loc.hash === '#how' ? 'how' : loc.hash === '#pricing' ? 'pricing' : null;
+  return (
+    <div className="v2-home v2h" data-copy-screen="home" data-testid="home-v2" data-viewport={desk ? 'desktop' : 'mobile'} data-mode={mode}>
+      <section className="v2h-hero-wrap">
+        {!desk && (
+          <span className="v2-home__logo">
+            <Logo variant="wordmark" height={30} />
+          </span>
+        )}
+        <HeroTitle mode={mode} paused={typing} />
+        <div className="v2h-toggle" data-testid="home-toggle">
+          <Segmented
+            label={H.toggleLabel}
+            value={mode}
+            onChange={(v) => {
+              setMode(v);
+              setTyping(false);
+            }}
+            options={[
+              { value: 'known', label: H.toggle.known },
+              { value: 'unknown', label: H.toggle.unknown },
+            ]}
+          />
         </div>
-        {desk && <HeroArt />}
+        {mode === 'known' ? <HomeSearch onTyping={setTyping} onToUnknown={() => setMode('unknown')} /> : <Ways hasCond={hasCond} />}
       </section>
-      <Ways />
-      {desk ? <DesktopMore /> : <MoreRow status="ok" title={H.mobileMore.title} bullets={[...H.mobileMore.bullets]} />}
+      {guide && (
+        <Suspense fallback={null}>
+          <HomeGuide focus={guide} onClose={() => navigate(HOME_PATH, { replace: true })} />
+        </Suspense>
+      )}
+      <Footer />
     </div>
   );
 }
@@ -182,5 +152,5 @@ export default function HomeV2() {
   const loc = useLocation();
   const to = homeRedirectTarget(fields, loc.search);
   if (to) return <Navigate to={to} replace />;
-  return <HomeV2View />;
+  return <HomeV2View hasCond={hasConfirmedNonMoney(fields)} />;
 }

@@ -62,6 +62,13 @@
   font-weight: var(--pb-fw-medium);
   cursor: pointer;
 }
+/* DS13 H1(D604) 홈: 밝은 회색 바탕 하나(번짐 없음), 본문 최대 1100px */
+[data-ui='v2'].pb-shell--home .pb-shell__glow {
+  display: none;
+}
+[data-ui='v2'].pb-shell--home .pb-shell__main {
+  max-width: 1100px;
+}
 /* DS4 지도 화면(chrome 'map'): 본문이 화면 전체(여백 없음), 위 메뉴는 지도 위에 뜬 유리 알약(시안 web-W2) */
 [data-ui='v2'].pb-shell--map {
   height: 100dvh;

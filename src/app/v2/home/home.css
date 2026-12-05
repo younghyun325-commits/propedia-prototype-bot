@@ -1,0 +1,337 @@
+/* DS13 홈(D604·D605) — [data-ui='v2'] 안에서만. 숫자는 시안(docs/screens/ds13/input) 기준 */
+[data-ui='v2'] .v2-home.v2h {
+  min-height: 100%;
+  max-width: 1100px;
+  gap: var(--pb-s6);
+}
+[data-ui='v2'] .v2h-hero-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pb-s6);
+  padding-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2h-hero-wrap > .v2-home__logo {
+  align-self: flex-start;
+  margin: 0;
+}
+
+/* ── 큰 제목: 3줄 고정 높이 · 줄마다 한 줄(넘기지 않음) · 360px 34px ~ 936px 이상 88px.
+      14문장 중 가장 넓은 줄 7.70em(화면 검사 ds13 hero-fit) — 상자 8em 안 ── */
+[data-ui='v2'] .v2h-hero {
+  --hero-lh: 1.2;
+  width: min(100%, 8em);
+  height: calc(3 * var(--hero-lh) * 1em);
+  margin: 0;
+  overflow: visible;
+  color: var(--pb-ink);
+  font-size: clamp(34px, 9.4vw, 88px);
+  font-weight: 800;
+  line-height: var(--hero-lh);
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+[data-ui='v2'] .v2h-hero__s {
+  display: block;
+}
+[data-ui='v2'] .v2h-hero__line {
+  display: block;
+  white-space: nowrap;
+}
+/* 강조: 흰 글자 + 그라디언트 상자(글자 높이에 꼭 맞게, 좌우 0.08em, 모서리 각짐) — 두 줄로 넘어가면 줄마다 이어서 */
+[data-ui='v2'] .v2h-hi {
+  padding: 0 0.08em;
+  border-radius: 0;
+  background: var(--brand-gradient);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-ui='v2'] .v2h-hero__s.is-out {
+  animation: v2h-out 300ms ease-in both;
+}
+[data-ui='v2'] .v2h-hero__s.is-in {
+  animation: v2h-in 400ms ease-out both;
+}
+[data-ui='v2'] .v2h-hero__s.is-in .v2h-hi {
+  animation: v2h-sweep 300ms ease-out 400ms both;
+}
+@keyframes v2h-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes v2h-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes v2h-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui='v2'] .v2h-hero__s.is-in,
+  [data-ui='v2'] .v2h-hero__s.is-out,
+  [data-ui='v2'] .v2h-hero__s.is-in .v2h-hi {
+    animation: none;
+  }
+}
+
+/* ── 토글 ── */
+[data-ui='v2'] .v2h-toggle {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── 검색창(둥근 유리 상자) ── */
+[data-ui='v2'] .v2h-search {
+  position: relative;
+  width: min(100%, 860px);
+}
+[data-ui='v2'] .v2h-search__box {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-s3);
+  min-height: 60px;
+  padding: 0 var(--pb-s2) 0 var(--pb-s5);
+  border: 1px solid var(--pb-line);
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-glass-bg);
+  -webkit-backdrop-filter: blur(var(--pb-glass-blur));
+  backdrop-filter: blur(var(--pb-glass-blur));
+  box-shadow: inset 0 2px 6px rgba(17, 18, 20, 0.05), var(--pb-shadow-1);
+}
+[data-ui='v2'] .v2h-search__box:focus-within {
+  outline: 3px solid var(--pb-blue);
+  outline-offset: 2px;
+}
+[data-ui='v2'] .v2h-search__icon {
+  flex: none;
+  color: var(--pb-ink);
+}
+[data-ui='v2'] .v2h-search__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--pb-ink);
+  font-family: inherit;
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2h-search__input::placeholder {
+  color: var(--pb-faint);
+}
+[data-ui='v2'] .v2h-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+[data-ui='v2'] .v2h-search__mic {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pb-ink);
+  cursor: pointer;
+}
+[data-ui='v2'] .v2h-search__mic.is-on {
+  background: var(--pb-ok-bg);
+  color: var(--pb-blue-ink);
+}
+[data-ui='v2'] .v2h-search__mic:focus-visible {
+  outline: 3px solid var(--pb-blue);
+}
+[data-ui='v2'] .v2h-search__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--pb-line);
+  border-radius: var(--pb-r-card);
+  background: #fff;
+  box-shadow: var(--pb-shadow-2);
+  list-style: none;
+}
+[data-ui='v2'] .v2h-search__hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pb-s3);
+  min-height: 48px;
+  padding: 0 var(--pb-s4);
+  border-radius: 12px;
+  cursor: pointer;
+}
+[data-ui='v2'] .v2h-search__hit.is-on,
+[data-ui='v2'] .v2h-search__hit:hover {
+  background: var(--pb-ok-bg);
+}
+[data-ui='v2'] .v2h-search__name {
+  overflow: hidden;
+  font-weight: var(--pb-fw-regular, 400);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2h-search__meta {
+  flex: none;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2h-search__note,
+[data-ui='v2'] .v2h-search__empty p {
+  margin: var(--pb-s3) var(--pb-s2) 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+  text-align: center;
+}
+[data-ui='v2'] .v2h-search__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pb-s2);
+}
+[data-ui='v2'] .v2h-search__to {
+  min-height: 44px;
+  padding: 0 var(--pb-s5);
+  border: 0;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-grad);
+  color: #fff;
+  font-family: inherit;
+  font-size: var(--pb-fs-body-sm);
+  font-weight: var(--pb-fw-bold);
+  cursor: pointer;
+}
+
+/* ── 시작 카드 둘(휴대폰은 위아래) ── */
+[data-ui='v2'] .v2h-ways-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-s3);
+  width: min(100%, 860px);
+}
+[data-ui='v2'] .v2h-hascond {
+  margin: 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+  text-align: center;
+}
+[data-ui='v2'] .v2h-hascond a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2h-ways {
+  display: grid;
+  gap: var(--pb-s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  [data-ui='v2'] .v2h-ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pb-s4);
+  }
+}
+[data-ui='v2'] .v2h-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pb-s2);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--pb-s5);
+  border: 1px solid var(--pb-glass-border);
+  border-radius: var(--pb-r-card);
+  background: var(--pb-glass-bg);
+  -webkit-backdrop-filter: blur(var(--pb-glass-blur));
+  backdrop-filter: blur(var(--pb-glass-blur));
+  box-shadow: var(--pb-shadow-1);
+  color: var(--pb-ink);
+  text-decoration: none;
+}
+[data-ui='v2'] .v2h-way:focus-visible {
+  outline: 3px solid var(--pb-blue);
+  outline-offset: 2px;
+}
+[data-ui='v2'] .v2h-way__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s2);
+  margin-top: var(--pb-s2);
+  font-size: var(--pb-fs-body-lg);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2h-way__badge {
+  padding: 3px 10px;
+  border-radius: var(--pb-r-pill);
+  background: var(--pb-ok-bg);
+  color: var(--pb-blue-ink);
+  font-size: var(--pb-fs-badge);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2h-way__line {
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-body-sm);
+}
+[data-ui='v2'] .v2h-way__go {
+  margin-top: var(--pb-s1);
+  color: var(--pb-blue-ink);
+  font-weight: var(--pb-fw-bold);
+}
+
+/* ── 이용 방법 안내(늦게 받는 묶음) · 바닥글 ── */
+[data-ui='v2'] .v2-home__guide-top {
+  display: flex;
+  justify-content: flex-end;
+}
+[data-ui='v2'] .v2h-guide-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--pb-s4);
+  border: 1px solid var(--pb-line);
+  border-radius: var(--pb-r-pill);
+  background: #fff;
+  color: var(--pb-ink);
+  font-family: inherit;
+  font-size: var(--pb-fs-body-sm);
+  cursor: pointer;
+}
+@media (max-width: 1023px) {
+  [data-ui='v2'] .v2-home__how {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-ui='v2'] .v2-home__duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+[data-ui='v2'] .v2h-footer {
+  justify-content: center;
+  margin-top: auto;
+  padding-top: var(--pb-s8);
+}
+[data-ui='v2'] .v2h-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
