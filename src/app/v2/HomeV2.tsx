@@ -38,7 +38,44 @@ function Sparkle() {
   );
 }
 
-function Ways({ hasCond }: { hasCond: boolean }) {
+/**
+ * ghost = DS15 L3(D643) '봐둔 곳' 상태에서 아래 칸 높이를 카드 높이로 잡는 보이지 않는 자리 표시(testid·링크 이동 없음, 글 검사·읽기 프로그램 밖).
+ * 아래 칸 높이가 두 상태에서 같아 토글을 바꿔도 제목·토글이 움직이지 않는다(JS 계산 없음).
+ */
+function Ways({ hasCond, ghost = false }: { hasCond: boolean; ghost?: boolean }) {
+  if (ghost)
+    return (
+      <div className="v2h-ways-wrap">
+        {hasCond && (
+          <p className="v2h-hascond">
+            {H.hasCond} · <span className="v2h-hascond__go">{H.hasCondGo} →</span>
+          </p>
+        )}
+        <ul className="v2h-ways">
+          <li>
+            <span className="v2h-way">
+              <Emoji name="search" size={56} />
+              <span className="v2h-way__title">
+                <span>{H.ways.start.title}</span>
+                <span className="v2h-way__badge">{H.ways.start.badge}</span>
+              </span>
+              <span className="v2h-way__line">{questionsLine()}</span>
+              <span className="v2h-way__go">{H.ways.start.go} →</span>
+            </span>
+          </li>
+          <li>
+            <span className="v2h-way">
+              <span className="v2h-way__icon-ph" />
+              <span className="v2h-way__title">
+                <span>{H.ways.import.title}</span>
+              </span>
+              <span className="v2h-way__line">{H.ways.import.line}</span>
+              <span className="v2h-way__go">{H.ways.import.go} →</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+    );
   return (
     <div className="v2h-ways-wrap">
       {hasCond && (
@@ -135,7 +172,14 @@ export function HomeV2View({ viewport, hasCond = false }: { viewport?: ViewportO
             ]}
           />
         </div>
-        {mode === 'known' ? <HomeSearch onTyping={setTyping} onToUnknown={() => setMode('unknown')} /> : <Ways hasCond={hasCond} />}
+        <div className="v2h-slot" data-testid="home-slot">
+          {mode === 'known' ? <HomeSearch onTyping={setTyping} onToUnknown={() => setMode('unknown')} /> : <Ways hasCond={hasCond} />}
+          {mode === 'known' && (
+            <div className="v2h-slot__ghost" aria-hidden="true" data-copy-hidden="">
+              <Ways hasCond={hasCond} ghost />
+            </div>
+          )}
+        </div>
       </section>
       {guide && (
         <Suspense fallback={null}>

@@ -5,7 +5,7 @@
  */
 import { HERO_SENTENCES } from '../../src/content/heroCopy';
 
-export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a' | 'ds14-b' | 'ds14-c';
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a' | 'ds14-b' | 'ds14-c' | 'ds15';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -377,7 +377,77 @@ const DS14C_READY = '[data-testid="v2s-est"]';
 const DS14C_OPEN_MORE = waitClickJs('[data-testid="v2s-est"] summary');
 const DS14C_WARN = waitClickJs('[data-testid="v2s-pub-band-102~135"]:not([disabled])');
 
-export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
+/**
+ * DS15 홈 배치 재기. M() = 지금 자리(창 맨 위 기준 — 스크롤 0). 묶음 = 제목 윗끝 ~ 아래 칸 아랫끝(아래 칸 = `.v2h-slot`, 없으면(고치기 전) 검색창·카드 묶음).
+ * "화면 아래" = 창 아래, 휴대폰은 아래 탭 막대 윗끝(D643). 묶음 세로 중심 % = 상단바 아래 영역(창 높이 − 상단바) 기준.
+ */
+const DS15_M = `const M = () => { const q = (s) => document.querySelector(s); const R = (s) => { const e = q(s); return e ? e.getBoundingClientRect() : null; };
+  const nav = q('.pb-topnav'); const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
+  const H = innerHeight; const tab = R('.pb-tabbar'); const vis = tab && tab.height > 0 ? Math.min(H, tab.top) : H;
+  const hero = R('[data-testid="home-hero"]'), tog = R('[data-testid="home-toggle"]'), box = R('.v2h-search__box'), ways = R('[data-testid="home-ways"]'), slot = R('.v2h-slot'), foot = R('[data-testid="home-footer"]');
+  const lowTop = box ? box.top : ways ? ways.top : hero.bottom; const lowBottom = slot ? slot.bottom : box ? box.bottom : ways ? ways.bottom : hero.bottom;
+  const r1 = (x) => Math.round(x * 10) / 10;
+  return { w: innerWidth, H, navH: r1(navH), area: r1(H - navH), vis: r1(vis), heroTop: r1(hero.top), gapTitle: r1(tog.top - hero.bottom), togTop: r1(tog.top), gapToggle: r1(lowTop - tog.bottom), lowTop: r1(lowTop), lowBottom: r1(lowBottom),
+    searchBottom: box ? r1(box.bottom) : null, footTop: r1(foot.top), footBottom: r1(foot.bottom), center: r1((((hero.top + lowBottom) / 2) - navH) / (H - navH) * 100), fits: lowBottom <= vis }; };`;
+/** 고친 뒤 기준(L1·L2·L5): 묶음이 들어가면 중심 42~52% · 바닥글 아랫끝 화면 아래 40px 안, 안 들어가면 검색창(카드면 첫 카드 윗부분)이 첫 화면에 보임 · 간격 최솟값(L2 표 · D643) */
+const DS15_OK = `const ok = (m) => { const desk = m.w >= 1024; const p = [];
+  if (m.gapTitle < (desk ? 40 : 36) - 0.5) p.push('제목↔토글 ' + m.gapTitle);
+  if (m.gapToggle < (desk ? 36 : 36) - 0.5) p.push('토글↔아래 칸 ' + m.gapToggle);
+  if (m.fits) { if (m.center < 42 || m.center > 52) p.push('중심 ' + m.center + '%'); if (m.vis - m.footBottom > 40) p.push('바닥글 아래 여백 ' + Math.round(m.vis - m.footBottom)); }
+  else if ((m.searchBottom ?? m.lowTop + 44) > m.vis) p.push('검색창이 첫 화면 밖');
+  return p; };`;
+const ds15Js = (body: string) =>
+  `(async () => { ${DS15_M} ${DS15_OK} const after = ${process.env.DS15_PHASE === 'before' ? 'false' : 'true'}; await document.fonts.ready; window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); const W = (ms) => new Promise((r) => setTimeout(r, ms)); ${body} return true; })()`;
+const ds15Set = (info: string, probs: string) =>
+  `document.body.dataset.ds15Info = ${info}; const P = after ? ${probs} : []; document.body.dataset.ds15Problems = P.join(' · '); if (!P.length) document.body.dataset.ds15Ok = '1';`;
+const ds15Fmt = `(m) => '중심 ' + m.center + '% · 들어감 ' + (m.fits ? '예' : '아니오') + ' · 상단바 아래 ' + m.area + ' · 제목 윗끝 ' + m.heroTop + ' · 제목↔토글 ' + m.gapTitle + ' · 토글↔아래 칸 ' + m.gapToggle + ' · 검색창 아랫끝 ' + m.searchBottom + ' · 묶음 아랫끝 ' + m.lowBottom + ' · 바닥글 ' + m.footTop + '~' + m.footBottom + ' / 보이는 아래 ' + m.vis`;
+/** 지금 자리 하나 */
+const DS15_ONE = ds15Js(`const m = M(); const f = ${ds15Fmt}; ${ds15Set('f(m)', 'ok(m)')}`);
+/** 동작 전후 자리(제목·토글(·검색창) 윗끝 차이 ≤ 1px) */
+const ds15Diff = (act: string, withBox: boolean) =>
+  ds15Js(
+    `const a = M(); ${act} const b = M(); const f = ${ds15Fmt}; const d = Math.max(Math.abs(a.heroTop - b.heroTop), Math.abs(a.togTop - b.togTop)${withBox ? ', Math.abs((a.lowTop ?? 0) - (b.lowTop ?? 0))' : ''}); ` +
+      ds15Set(`'움직임 ' + (Math.round(d * 10) / 10) + 'px · 전 ' + f(a) + ' · 뒤 ' + f(b)`, `(d > 1 ? ['움직임 ' + d + 'px'] : []).concat(ok(a), ok(b))`),
+  );
+const DS15_TOGGLE = `document.querySelector('[data-testid="home-toggle"] [role="tab"]:nth-of-type(2)').click(); await W(700);`;
+const DS15_SEARCH = `const i = document.querySelector('[data-testid="home-search-input"]'); i.focus(); for (let k = 0; k < 40 && !document.querySelector('[data-testid="home-search-hit"]'); k++) { await W(150); Object.getOwnPropertyDescriptor(i.constructor.prototype, 'value').set.call(i, '대치'); i.dispatchEvent(new Event('input', { bubbles: true })); await W(120); } await W(300);`;
+/** 제목이 두 번 바뀌는 동안(5초마다) 레이아웃 이동 합(CLS ≤ 0.01) */
+const DS15_CLS = ds15Js(
+  `let cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); await W(11500); ` +
+    ds15Set(`'CLS ' + cls.toFixed(4)`, `cls > 0.01 ? ['CLS ' + cls.toFixed(4)] : []`),
+);
+export const DS15_SIZES = [
+  [360, 640],
+  [390, 844],
+  [1280, 720],
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+] as const;
+const DS15_EXPECT = process.env.DS15_PHASE === 'before' ? 'body[data-ds15-info]' : 'body[data-ds15-ok="1"]';
+
+export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; sizes?: readonly (readonly [number, number])[]; touch?: string }> = {
+  // DS15 홈 배치(D643): 묶음 세로 중심 · 간격 · 토글·검색 후보에도 안 움직임 · 바닥글 맨 아래 · 로그인 전후 · CLS · 14문장 줄
+  ds15: {
+    report: process.env.DS15_PHASE === 'before' ? 'DS15_HOME_BEFORE_RUN.md' : 'DS15_HOME.md',
+    title: process.env.DS15_PHASE === 'before' ? '홈 배치 — 고치기 전 측정(DS15 L0)' : '홈 배치 — 묶음을 가운데 쪽으로(DS15)',
+    dir: process.env.DS15_PHASE === 'before' ? 'ds15/before' : 'ds15/after',
+    widths: [],
+    sizes: DS15_SIZES,
+    touch: '.v2h button, .v2h a, .v2h input, .pb-topnav a',
+    scenes: [
+      { name: 'known', path: '/', preset: null, ready: HOME_READY, actions: DS15_ONE, expect: DS15_EXPECT },
+      { name: 'unknown', path: '/', preset: null, ready: HOME_READY, actions: [HOME_UNKNOWN, DS15_ONE].join('\n;;\n'), expect: DS15_EXPECT },
+      { name: 'toggle-still', path: '/', preset: null, ready: HOME_READY, actions: ds15Diff(DS15_TOGGLE, false), expect: DS15_EXPECT, noShot: true },
+      { name: 'search-open', path: '/', preset: null, ready: HOME_READY, actions: ds15Diff(DS15_SEARCH, true), expect: DS15_EXPECT },
+      { name: 'in-known', path: '/?home=1', preset: 'N2c', review: {}, ready: HOME_READY, actions: DS15_ONE, expect: DS15_EXPECT },
+      { name: 'in-unknown', path: '/?home=1', preset: 'N2c', review: {}, ready: HOME_READY, actions: [HOME_UNKNOWN, DS15_ONE].join('\n;;\n'), expect: DS15_EXPECT },
+      { name: 'in-toggle-still', path: '/?home=1', preset: 'N2c', review: {}, ready: HOME_READY, actions: ds15Diff(DS15_TOGGLE, false), expect: DS15_EXPECT, noShot: true },
+      { name: 'hero-fit', path: '/', preset: null, ready: HOME_READY, actions: HERO_FIT, expect: 'body[data-ds13-over="0"]', noShot: true },
+      { name: 'cls', path: '/', preset: null, ready: HOME_READY, actions: DS15_CLS, expect: DS15_EXPECT, noShot: true, noCopy: true },
+    ],
+  },
   // DS14-C(D634~D641) 최근 거래가 없는 평형의 추정가 — 공시가격 탭 맨 위 · 요약 탭 머리 · 고른 단지 카드 · 확인 요청 머리(지도에는 없음)
   'ds14-c': {
     report: 'DS14_C.md',

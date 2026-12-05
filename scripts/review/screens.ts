@@ -8463,18 +8463,21 @@ async function main(): Promise<void> {
     // 준비 표시·기대 주소·가로 넘침·기대 요소·글 검사(브라우저 렌더 HTML → copy:plain·copy:budget 함수) → docs/review/DS3_*.md · docs/screens/ds3/(전체 높이)
     for (const [dsMode, sec] of Object.entries(DS3_SECTIONS) as [Ds3Mode, (typeof DS3_SECTIONS)[Ds3Mode]][]) {
       if (!runs(dsMode)) continue;
-      type Row = { scene: string; width: number; problems: string[]; info: string; firstChars?: number };
+      type Row = { scene: string; width: number | string; problems: string[]; info: string; firstChars?: number };
       const rows: Row[] = [];
       const { BROWSER_ANNOTATE_JS, checkCopy } = await import('../../src/copy/check');
       const { JSDOM } = await import('jsdom');
       const secWidths: readonly number[] = 'widths' in sec && sec.widths ? sec.widths : DS3_WIDTHS;
+      // DS15: 폭 × 높이 묶음이 있으면 그것으로(높이도 바꿔 봄), 없으면 폭만(높이는 874·900)
+      const secSizes: readonly (readonly [number, number | null])[] = 'sizes' in sec && sec.sizes ? sec.sizes : secWidths.map((x) => [x, null] as const);
       const secTouch = 'touch' in sec ? sec.touch : undefined;
       const masterForScenes = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'gangnam', 'complex-master.json'), 'utf8')) as Parameters<typeof cartItemsFor>[1];
       for (const sc of sec.scenes)
-        for (const w of secWidths)
-          await step(`DS3 ${sc.name} ${w}`, async () => {
+        for (const [w, hSize] of secSizes)
+          await step(`DS3 ${sc.name} ${hSize ? `${w}x${hSize}` : w}`, async () => {
             const mobile = w < 900;
-            await s('Emulation.setDeviceMetricsOverride', { width: w, height: mobile ? 874 : 900, deviceScaleFactor: 1, mobile });
+            const sizeTag = hSize ? `${w}x${hSize}` : String(w);
+            await s('Emulation.setDeviceMetricsOverride', { width: w, height: hSize ?? (mobile ? 874 : 900), deviceScaleFactor: 1, mobile });
             await settleTab();
             // DS6: 담은 단지·찜(단지 마스터에서 이름·평형) — 앱 저장 함수로 같은 저장 글에
             const extra: Parameters<typeof intakePersistedJson>[1] = sc.dropFields ? { dropFields: sc.dropFields } : {};
@@ -8553,10 +8556,11 @@ async function main(): Promise<void> {
               copyInfo = `글 검사 화면 ${res.length}개`;
             }
             // 갈림만 보는 장면(noCopy — 예: 재방문 → /list)은 캡처하지 않는다(다른 화면이라 저장소만 커짐)
-            const shot = sc.noCopy || sc.noShot ? null : shotPathFor(ROOT, `${sec.dir ?? 'ds3'}/${sc.name}-${w}.png`, capture);
+            const shot = sc.noCopy || sc.noShot ? null : shotPathFor(ROOT, `${sec.dir ?? 'ds3'}/${sc.name}-${sizeTag}.png`, capture);
             if (shot) {
               const lm = (await s('Page.getLayoutMetrics', {})) as { cssContentSize?: { height: number }; contentSize: { height: number } };
-              const full = Math.min(12_000, Math.ceil((lm.cssContentSize ?? lm.contentSize).height));
+              // DS15: 높이를 정한 장면은 그 창 그대로(배치를 보는 그림), 그 밖은 전체 높이
+              const full = hSize ?? Math.min(12_000, Math.ceil((lm.cssContentSize ?? lm.contentSize).height));
               const { data } = (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: full, scale: 1 } })) as { data: string };
               fs.mkdirSync(path.dirname(shot), { recursive: true });
               fs.writeFileSync(shot, Buffer.from(data, 'base64'));
@@ -8570,8 +8574,11 @@ async function main(): Promise<void> {
             const [panP95, drawZ13] = await evalJs<string[]>('[document.body.dataset.dszPanP95 || "", document.body.dataset.dszDrawZ13 || ""]').catch(() => ['', '']);
             // DS13 H4 제목 14문장 줄 너비(넘친 줄 · 가장 넓은 줄 em · 글자 px)
             const heroFit = await evalJs<string>('document.body.dataset.ds13Over !== undefined ? ` · 제목 넘친 줄 ${document.body.dataset.ds13Over} · 가장 넓은 줄 ${document.body.dataset.ds13MaxEm}em · 글자 ${document.body.dataset.ds13Fs}px` : ""').catch(() => '');
-            const measured = `${panP95 ? ` · 줌 13 이동 프레임 p95 ${panP95}ms` : ''}${drawZ13 ? ` · 줌 13 첫 그림 ${drawZ13}ms` : ''}${heroFit}`;
-            rows.push({ scene: sc.name, width: w, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}${measured}` });
+            // DS15 배치 잰 값·기준 밖 항목
+            const [ds15Info, ds15Probs] = await evalJs<string[]>('[document.body.dataset.ds15Info || "", document.body.dataset.ds15Problems || ""]').catch(() => ['', '']);
+            if (ds15Probs) problems.push(`배치 ${ds15Probs}`);
+            const measured = `${panP95 ? ` · 줌 13 이동 프레임 p95 ${panP95}ms` : ''}${drawZ13 ? ` · 줌 13 첫 그림 ${drawZ13}ms` : ''}${heroFit}${ds15Info ? ` · ${ds15Info}` : ''}`;
+            rows.push({ scene: sc.name, width: sizeTag, problems, firstChars, info: `주소 ${pathNow} · 문서 폭 ${m.sw}/${m.iw}px · 그림 ${m.imgs - m.broken}/${m.imgs} · 처음 보이는 글 ${firstChars}자 · ${copyInfo}${measured}` });
           });
       parcelFake.mode = 'off';
       factsFake.mode = undefined;
@@ -8587,7 +8594,7 @@ async function main(): Promise<void> {
         '|---|---|---|---|',
         ...rows.map((x) => `| ${x.scene} | ${x.width} | ${x.problems.length ? `실패: ${x.problems.join(', ')}` : '통과'} | ${x.info} |`),
         '',
-        ...(dsMode === 'ds10-s11' ? firstTextTable(rows) : []),
+        ...(dsMode === 'ds10-s11' ? firstTextTable(rows.map((x) => ({ ...x, width: Number(x.width) }))) : []),
       ].join('\n');
       writeReport(path.join(ROOT, 'docs', 'review', sec.report), md, mode);
       for (const r of rows) console.log(`[DS3] ${r.scene} ${r.width} — ${r.problems.length ? `문제 ${r.problems.join(', ')}` : '문제 없음'} · ${r.info}`);

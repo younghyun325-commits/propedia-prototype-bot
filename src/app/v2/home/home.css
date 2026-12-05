@@ -1,19 +1,72 @@
 /* DS13 홈(D604·D605) — [data-ui='v2'] 안에서만. 숫자는 시안(docs/screens/ds13/input) 기준 */
+/* DS15(D643) 배치: 본문 자리(상단바 아래 영역)를 세로 flex로 채우고, 제목·토글·아래 칸 묶음 위·아래 여백을 1 : 1.2로 나눠
+   묶음 세로 중심이 약 45%에 오게 한다(고정 위치·JS 계산 없음). 바닥글은 맨 아래. 화면보다 길면 위에서부터 쌓음(위 여백 최소 24px). */
+[data-ui='v2'].pb-shell--home .pb-shell__main {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 [data-ui='v2'] .v2-home.v2h {
-  min-height: 100%;
+  --home-gap-title: clamp(36px, 4vh, 40px);
+  --home-gap-toggle: clamp(36px, 4.5vh, 40px);
+  flex: 1 0 auto;
   max-width: 1100px;
-  gap: var(--pb-s6);
+  width: 100%;
+  gap: 0;
+}
+@media (min-width: 1024px) {
+  [data-ui='v2'] .v2-home.v2h {
+    --home-gap-title: clamp(40px, 6vh, 72px);
+    --home-gap-toggle: clamp(36px, 4.5vh, 48px);
+  }
 }
 [data-ui='v2'] .v2h-hero-wrap {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
-  gap: var(--pb-s6);
-  padding-top: var(--pb-s2);
+  gap: 0;
+}
+[data-ui='v2'] .v2h-hero-wrap::before,
+[data-ui='v2'] .v2h-hero-wrap::after {
+  content: '';
+  flex: 1 0 var(--pb-s6);
+}
+[data-ui='v2'] .v2h-hero-wrap::after {
+  flex-grow: 1.2;
 }
 [data-ui='v2'] .v2h-hero-wrap > .v2-home__logo {
+  order: -1;
   align-self: flex-start;
-  margin: 0;
+  margin: var(--pb-s4) 0 0;
+}
+[data-ui='v2'] .v2h-toggle {
+  margin-top: var(--home-gap-title);
+}
+/* 아래 칸: 검색창과 (보이지 않는) 카드 자리를 같은 칸에 겹쳐 두 상태 높이를 같게(L3) — 검색창은 칸 위쪽 */
+[data-ui='v2'] .v2h-slot {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  width: 100%;
+  margin-top: var(--home-gap-toggle);
+}
+[data-ui='v2'] .v2h-slot > * {
+  grid-area: 1 / 1;
+}
+[data-ui='v2'] .v2h-slot__ghost {
+  visibility: hidden;
+  pointer-events: none;
+  width: min(100%, 860px);
+}
+[data-ui='v2'] .v2h-slot__ghost .v2h-ways-wrap {
+  width: 100%;
+}
+[data-ui='v2'] .v2h-way__icon-ph {
+  display: block;
+  width: 56px;
+  height: 56px;
 }
 
 /* ── 큰 제목: 3줄 고정 높이 · 줄마다 한 줄(넘기지 않음) · 360px 34px ~ 936px 이상 88px.
@@ -239,7 +292,8 @@
   font-size: var(--pb-fs-body-sm);
   text-align: center;
 }
-[data-ui='v2'] .v2h-hascond a {
+[data-ui='v2'] .v2h-hascond a,
+[data-ui='v2'] .v2h-hascond .v2h-hascond__go {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -248,7 +302,7 @@
 }
 [data-ui='v2'] .v2h-ways {
   display: grid;
-  gap: var(--pb-s3);
+  gap: var(--pb-s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -256,7 +310,11 @@
 @media (min-width: 640px) {
   [data-ui='v2'] .v2h-ways {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pb-s4);
+  }
+}
+@media (min-width: 1024px) {
+  [data-ui='v2'] .v2h-ways {
+    gap: var(--pb-s6);
   }
 }
 [data-ui='v2'] .v2h-way {
@@ -335,7 +393,8 @@
 [data-ui='v2'] .v2h-footer {
   justify-content: center;
   margin-top: auto;
-  padding-top: var(--pb-s8);
+  padding-top: var(--pb-s4);
+  padding-bottom: var(--pb-s6);
 }
 [data-ui='v2'] .v2h-footer a {
   display: inline-flex;

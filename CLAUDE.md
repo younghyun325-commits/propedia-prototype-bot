@@ -2802,5 +2802,9 @@ G: 문장 30줄 고침(docs/review/COPY_REWRITE.md), 새 검사 `copy:sentence` 
 M5(현실화율 확인 전)·M6(R-ONE 키 없음) 뺌(D634), 지수 = P6 자체 지수(D635), 상수 data/rules/estimate.yaml(status·출처 — unverified 상수는 빌드가 막음, D636), 방법 2개 이상·차이 10% 경고·30% 넘으면 없음.
 되돌려 맞추기 docs/pricing/BACKTEST.md: 아파트 93/141곳 오차율 중위값 7.0%(10% 안 67.7%) → 켬, 오피스텔 10.3% → 끔(D639), verify 단계 `build:estimates-recent --check`(20단계).
 결과 complex-estimate.json(사이드바 칩별) · complex-estimate-card.json(평형대별 — 마스터 밖이라 MCP 버전 그대로, D641). 화면: 공시가격 탭 맨 위 크게 + "자세히" 상자(EstBox, 늦게) · 요약 탭 머리 · 목록 카드 · 고른 단지 카드(늦게 받는 묶음으로 옮김 D640) · 확인 요청 머리, 지도에는 없음.
-판정(색·예산 묶음·n/m)·MCP에 쓰지 않음(관문 H-82). 추정가 있는 단지 235/931, 추정 못 한 단지 416(방법 부족 403 · 차이 큼 13), 대상 밖 280(오피스텔 218 · 모든 평형에 최근 거래 62).
+판정(색·예산 묶음·n/m)·MCP에 쓰지 않음(관문 H-82 — DS15 P1에서 보류, D642). 추정가 있는 단지 235/931, 추정 못 한 단지 416(방법 부족 403 · 차이 큼 13), 대상 밖 280(오피스텔 218 · 모든 평형에 최근 거래 62).
 링크 허용 호스트 src/config/externalLinks.ts(realtyprice.kr·hometax.go.kr 승인, D632 보충), H-67 기본값 영현 님 승인. 화면 검사 `REVIEW_ONLY=ds14-c`(docs/screens/ds14/C/). 결정 D634~D641, 관문 H-82.
+
+**2026-12-05 · DS15(홈 배치)** — P1: 공시가격 탭이 먼저 열린 상태 글 검사 장면(ds14-c `first-pub-*`, 경고 없음) · H-82 보류 · 현실화율 69% 국토교통부 확인했지만 M5는 오차가 나빠져(7.0 → 8.1%) 끔(D642).
+홈 내용·문장은 그대로, 배치만: 본문 자리를 세로 flex로 채우고 묶음(제목·토글·아래 칸) 위·아래 여백 1 : 1.2 → 세로 중심 20~43% → 45~49%, 간격 토큰 `--home-gap-title`·`--home-gap-toggle`(24 → 36~72px), 바닥글 맨 아래,
+아래 칸은 grid 한 칸 + '봐둔 곳'에 보이지 않는 카드 자리 표시(토글·검색 후보에 움직임 0px — D643). 화면 검사 `REVIEW_ONLY=ds15`(7가지 폭×높이 — 실행기 `sizes`, 고치기 전 `DS15_PHASE=before`), 표 docs/review/DS15_HOME_BEFORE.md, 캡처 docs/screens/ds15/.
