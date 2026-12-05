@@ -12,7 +12,7 @@ import { plainDetail as D } from '../../../copy/plainDetail';
 import { plainList as L } from '../../../copy/plainList';
 import { plainGroups as G } from '../../../copy/plainGroups';
 import { hasPermit } from './listV2Model';
-import type { CmpRow } from './detailModel';
+import type { CmpRow } from './detailCompare';
 import type { DetailSection } from './detailSections';
 
 export interface Topic {

@@ -5,7 +5,7 @@
  */
 import { HERO_SENTENCES } from '../../src/content/heroCopy';
 
-export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f';
+export type Ds3Mode ='ds3-home' | 'ds3-login' | 'ds3-start' | 'ds3-import' | 'ds3-profile' | 'ds4-list' | 'ds6-detail' | 'ds7-request' | 'ds5-1' | 'ds5-2' | 'ds5-3' | 'ds5-4' | 'ds5-5' | 'ds10-s1' | 'ds10-s2' | 'ds10-s5' | 'ds10-s6' | 'ds10-s6fix' | 'ds10-s10' | 'ds10-s11' | 'ds10-s7' | 'ds10-s8' | 'ds10-s9' | 'ds10-s12' | 'ds10-s13' | 'ds12-a' | 'ds12-b' | 'ds12-c0' | 'ds12-c1' | 'ds12-c' | 'ds13' | 'ds13-f' | 'ds14-a';
 export interface Ds3Scene {
   name: string;
   path: string;
@@ -347,7 +347,36 @@ const HOME_PICK_EUNMA = [
   `(async () => { for (let i = 0; i < 60 && !document.querySelector('[data-testid="v2r-page"][data-ready]'); i++) await new Promise((r) => setTimeout(r, 200)); return true; })()`,
 ].join('\n;;\n');
 
+/** DS14-A 지도에서 맞는 단지(초록·파랑 점) 하나를 줌 16에서 누름 → 좁은 창은 고른 카드의 "자세히"(D617) → 사이드바가 뜰 때까지 */
+const DS14_PIN_CLICK = `(async () => { const m = window.__propediaListMap; if (!m) return false; for (let k = 0; k < 10 && !(m.getSource('cx') && m.getSource('cx').serialize().data); k++) await new Promise((r) => setTimeout(r, 300)); const d = m.getSource('cx') && m.getSource('cx').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && (x.properties.color === 'green' || x.properties.color === 'blue') && x.properties.band); if (!f) return false; const c = f.geometry.coordinates; m.jumpTo({ center: c, zoom: 16 }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 3000); }); const ll = { lng: c[0], lat: c[1] }; m.fire('click', { point: m.project([ll.lng, ll.lat]), lngLat: ll, originalEvent: new MouseEvent('click') }); for (let i = 0; i < 20 && !document.querySelector('[data-testid="v2-sidebar"], [data-testid="v2l-detail"]'); i++) await new Promise((r) => setTimeout(r, 150)); const b = document.querySelector('[data-testid="v2l-detail"]'); if (b) b.click(); for (let i = 0; i < 40 && !document.querySelector('[data-testid="v2-sidebar"]'); i++) await new Promise((r) => setTimeout(r, 150)); await new Promise((r) => setTimeout(r, 800)); return true; })()`;
+/** DS14-A 실거래가 탭 그래프가 그려질 때까지 */
+const DS14_TRADE_READY = '[data-testid="v2s-trade"] [data-testid="v2s-chart-svg"], [data-testid="v2s-trade"] [data-testid="v2s-chart-none"], [data-testid="v2s-none"]';
+/** 래미안 대치 팰리스 — 평형 구간 넷 · 해제 거래 있음 · 정비사업 밖(DS14-A 견본) */
+const DS14_MULTI = 'kapt-A10027800';
+
 export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scenes: Ds3Scene[]; dir?: string; widths?: readonly number[]; touch?: string }> = {
+  // DS14-A(D616~D626) 단지 오른쪽 사이드바 · 실거래가 탭 · 개발 계획 패널과 한 자리 · `/complex/:id` 직접 · 확인 요청 머리줄
+  'ds14-a': {
+    report: 'DS14_A.md',
+    title: '단지 사이드바·실거래가 탭(DS14-A)',
+    dir: 'ds14/A',
+    widths: [360, 390, 1280],
+    touch: '.v2s button, .v2s a, .v2pp-x, .v2pp-handle',
+    scenes: [
+      { name: 'list-no-sidebar', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: 'body:not(:has([data-testid="v2-sidebar"])) [data-testid="list-v2"]' },
+      { name: 'map-pin', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: DS14_PIN_CLICK, expect: '[data-testid="v2-sidebar"][data-tab] [role="tablist"]' },
+      { name: 'summary', path: ds52Path(DS14_MULTI), preset: 'N2c', ready: '[data-testid="v2-sidebar"]', expect: '[data-testid="v2-sidebar"][data-tab="sum"] [data-testid="v2-detail"]' },
+      { name: 'trade', path: `${ds52Path(DS14_MULTI)}&t=trade`, preset: 'N2c', ready: DS14_TRADE_READY, expect: '[data-testid="v2s-trade"][data-period="3y"] [data-testid="v2s-summary"]' },
+      { name: 'trade-band', path: `${ds52Path(DS14_MULTI)}&t=trade`, preset: 'N2c', ready: DS14_TRADE_READY, actions: waitClickJs('[data-testid="v2s-band-102~135"]'), expect: '[data-testid="v2s-trade"][data-band="102~135"] [data-testid="v2s-chart-svg"]' },
+      { name: 'trade-all', path: `${ds52Path(DS14_MULTI)}&t=trade`, preset: 'N2c', ready: DS14_TRADE_READY, actions: waitClickJs('[data-testid="v2s-period-all"]'), expect: '[data-testid="v2s-trade"][data-period="all"] [data-testid="v2s-chart-svg"]' },
+      { name: 'trade-eunma', path: `${ds52Path(DS54.self)}&t=trade`, preset: 'N2c', ready: DS14_TRADE_READY, expect: '[data-testid="v2s-trade"] [data-kind="cancel"]' },
+      { name: 'plan-from-sidebar', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2-detail"]', actions: waitClickJs('[data-testid="v2d-redev-open"]'), expect: 'body:not(:has([data-testid="v2-sidebar"])) [data-testid="v2-plan-panel"]' },
+      { name: 'plan-from-map', path: ds52Path(DS14_MULTI), preset: 'N2c', ready: LIST_READY, actions: C1_MAP_CLICK, expect: 'body:not(:has([data-testid="v2-sidebar"])) [data-testid="v2-plan-panel"]' },
+      { name: 'complex-direct', path: `/complex/${DS14_MULTI}`, preset: 'N2c', ready: '[data-testid="v2-sidebar"]', expect: '[data-testid="v2-sidebar"][data-cx]', expectPath: '/list' },
+      { name: 'complex-direct-nocond', path: `/complex/${DS54.self}`, preset: null, ready: '[data-testid="v2-sidebar"]', expect: '[data-testid="v2-sidebar"] [data-testid="v2d-nocond"]', expectPath: '/list' },
+      { name: 'check-head', path: '/check/new?step=1', preset: 'N2c', cart: [DS54.self, DS14_MULTI], ready: '[data-testid="v2r-page"][data-ready]', expect: '[data-testid="v2r-row-head"]', expectPath: '/check/new' },
+    ],
+  },
   // DS13 새 홈(D604~D612): 두 토글 · 문장 3개(가운데 장면 포함) · 검색 후보 → 확인 요청 · 결과 없음 · 카드 둘 → 다음 화면 · 로그인한 사람 상단바 · 이용 방법 안내
   // DS13-F F4(D613) 홈 검색 → 단지 → 확인 요청 1단계: 조건 없음(막지 않음 · 안내 한 줄 · 사는 방식·언제쯤) / 조건 있음(기존 그대로)
   'ds13-f': {

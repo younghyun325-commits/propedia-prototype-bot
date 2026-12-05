@@ -6,16 +6,16 @@
  *   정보 박스(교육·교통·단지 정보 — 사실 파일을 읽기만) → 이 땅에 걸린 구역(누르면 따로 받는 묶음) → 지도에 같이 보기(지도 레이어 버튼과 같은 상태).
  * 숫자: 가격은 priceView 한 곳(공공 가격 단위값 없음 — H-67), 거리는 직선거리, 규칙 숫자 없음(허가 규칙이 확인 전이면 '확인 전' 배지).
  */
-import { Fragment, lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useContext, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { plainDetail as D } from '../../../copy/plainDetail';
 import { plain } from '../../../copy/plain';
 import type { IntakeFields } from '../../../domain/intakeStored';
 import type { ComplexFactsFile } from '../../../engine/facts/types';
 import type { Purpose } from '../../../domain/purpose';
-import { complexFactsPath } from '../../../data/complexMaster';
-import { createJsonLoader, type JsonLoader } from '../../../data/loadJson';
-import type { z } from 'zod';
+import { useFacts } from './factsLoader';
+// DS14-A: 실거래가 탭은 이 덩어리(사이드바가 늘 미리 받음)에서 같은 로더를 가져감 — 로더가 따로 덩어리로 갈라지지 않게
+export { loadFacts } from './factsLoader';
 import Button from '../../../ui/Button';
 import StatusBadge from '../../../ui/StatusBadge';
 import { SHEET_DRAG_PX } from '../../../ui/sheetRules';
@@ -23,7 +23,8 @@ import { builtYears, type LayerId, type LayerState } from './listV2Model';
 import { PRICE_COPY, priceView, tradeLines } from './priceView';
 import { FLOW_COPY, flowPoints, yearCompare, yearLine } from './priceFlow';
 import { AFFORD_COPY, AFFORD_LOAN_COPY, AFFORD_PROFILE_PATH, affordLoanOf, affordLoanText, affordOf, affordText } from './affordView';
-import { compareRows, summaryCounts, targetIds, type DetailTarget } from './detailModel';
+import { targetIds, type DetailTarget } from './detailModel';
+import { compareRows, summaryCounts } from './detailCompare';
 import Disclosure from './Disclosure';
 import { FitDot } from './PriceCard';
 import { HelpTip } from '../HelpTip';
@@ -168,38 +169,11 @@ export interface ListDetailProps {
   askConds?: readonly string[];
   /** DS11 T0(D578) 확인된 조건 없이 들어옴 — n/m·예산 줄 대신 안내 한 줄 + [조건 넣기](색 점은 master라 원래 없음) */
   noCond?: boolean;
+  /** DS14-A(D616) 단지 사이드바 요약 탭 안 — 위 고정 바·손잡이는 사이드바 틀이 맡음(이 부품은 내용만) */
+  embedded?: boolean;
 }
 
 const dot = (d: string) => d.replace(/-/g, '.');
-
-/**
- * 사실 파일 받기(같은 출처 정적 파일 로더 createJsonLoader, 단지마다 한 번 — 실패하면 마스터 값만).
- * 옛 리스트의 useComplexFacts를 가져오면 공용 묶음이 하나 생겨 첫 화면 미리 받기 목록이 늘어(+20바이트) 여기 작은 로더를 둔다(모양 검사는 facts 배열만 — 같은 기준).
- */
-const FactsShape = {
-  safeParse: (v: unknown) => (v && typeof v === 'object' && Array.isArray((v as { facts?: unknown }).facts) ? { success: true, data: v } : { success: false }),
-} as unknown as z.ZodType<ComplexFactsFile>;
-const factLoaders = new Map<string, JsonLoader<ComplexFactsFile>>();
-function loadFacts(urlId: string): Promise<ComplexFactsFile> {
-  let l = factLoaders.get(urlId);
-  if (!l) factLoaders.set(urlId, (l = createJsonLoader(complexFactsPath(urlId), FactsShape, `complex-facts/${urlId}.json`)));
-  return l.load();
-}
-
-function useFacts(urlId: string): ComplexFactsFile | null {
-  const [f, setF] = useState<{ id: string; file: ComplexFactsFile } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    loadFacts(urlId).then(
-      (file) => alive && setF({ id: urlId, file }),
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-    };
-  }, [urlId]);
-  return f && f.id === urlId ? f.file : null;
-}
 
 function PriceSection({ target, facts, fields, noCond }: { target: DetailTarget; facts: ComplexFactsFile | null; fields: IntakeFields; noCond: boolean }) {
   const row = target.row;
@@ -265,7 +239,7 @@ function PriceSection({ target, facts, fields, noCond }: { target: DetailTarget;
   );
 }
 
-export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false, purpose, askConds, noCond = false }: ListDetailProps) {
+export default function ListDetail({ target, fields, today, desktop, checked, cartFull, onCart, faved, onFav, onClose, layers, onLayer, low = false, purpose, askConds, noCond = false, embedded = false }: ListDetailProps) {
   const ids = targetIds(target);
   const fitMoney = useContext(FitMoneyContext);
   const row = target.row;
@@ -335,8 +309,17 @@ export default function ListDetail({ target, fields, today, desktop, checked, ca
   };
 
   return (
-    <div className={`v2d ${desktop ? 'v2d--desk' : 'v2d--mob'}${!desktop && low ? ' v2d--low' : ''}`} data-testid="v2-detail" data-low={!desktop && low ? '1' : undefined} data-cx={ids.cx_id} data-kind={target.kind} role={desktop ? undefined : 'dialog'} aria-modal={desktop ? undefined : true} aria-label={desktop ? undefined : ids.name}>
-      {desktop ? (
+    <div
+      className={`v2d ${desktop ? 'v2d--desk' : 'v2d--mob'}${!desktop && low ? ' v2d--low' : ''}${embedded ? ' v2d--side' : ''}`}
+      data-testid="v2-detail"
+      data-low={!desktop && low ? '1' : undefined}
+      data-cx={ids.cx_id}
+      data-kind={target.kind}
+      role={desktop || embedded ? undefined : 'dialog'}
+      aria-modal={desktop || embedded ? undefined : true}
+      aria-label={desktop || embedded ? undefined : ids.name}
+    >
+      {embedded ? null : desktop ? (
         <div className="v2d-topbar">
           <button type="button" className="v2d-back" onClick={onClose} data-testid="v2d-back">
             {D.backToList}

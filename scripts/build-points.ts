@@ -61,6 +61,18 @@ export function previousFile(points: readonly AppPoint[]): { version: 1; basis: 
   return { version: 1, basis: '원본 지도 단지 기록의 준공 연도가 이 단지보다 1년 넘게 이름(joinComplexes isPreviousOriginRecord)', complexes };
 }
 
+const ORIGIN_OUT = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-origin-ids.json');
+
+/**
+ * DS14-A(D618) 순수: 단지 id → 원본 지도 단지 실거래 파일 이름(public/data/map/apartments/<이름>.json) — 단지 사이드바 실거래가 탭이 읽는다.
+ * 같은 자리 이전 단지 기록(originPrevious — 재건축 전 단지의 거래)은 넣지 않는다. 단지 id 순, 실행 시각 없음.
+ */
+export function originIdsFile(points: readonly AppPoint[]): { version: 1; basis: string; ids: Record<string, string> } {
+  const ids: Record<string, string> = {};
+  for (const p of [...points].sort((a, b) => a.complexId.localeCompare(b.complexId))) if (p.originId && !p.originPrevious) ids[p.complexId] = p.originId.replace(':', '__');
+  return { version: 1, basis: 'joinComplexes 원본 지도 단지 연결(같은 자리 이전 단지 기록 제외)', ids };
+}
+
 function main() {
   const { points, noLocation } = loadComplexPoints(ROOT);
   const filledPath = path.join(ROOT, 'public', 'data', 'gangnam', 'complex-points-filled.json');
@@ -70,6 +82,7 @@ function main() {
   // DS10 S12(D550) 같은 자리 이전 단지 기록(P49 A-2 — 원본 지도 기록이 이 단지 준공 연도보다 1년 넘게 이르면) → 새 상세 "단지 정보" 접힌 한 줄
   const prev = previousFile(points);
   fs.writeFileSync(PREV_OUT, JSON.stringify(prev) + '\n');
+  fs.writeFileSync(ORIGIN_OUT, JSON.stringify(originIdsFile(points)) + '\n');
   console.log(
     `[points] 단지 ${Object.keys(f.points).length + f.no_location.length}곳 · 원본 지도 점 ${f.counts.map_origin} · GIS 중심 ${f.counts.gis_center} · 채운 필지 중심 ${f.counts.area_center} · 위치 없음 ${f.counts.none}`,
   );

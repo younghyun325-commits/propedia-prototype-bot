@@ -453,7 +453,8 @@ export function proLinkHits(dist: string, chunks: readonly { file: string; modul
 }
 
 /** DS5-5 C(D507) 새 상세 아래쪽 구역 덩어리 상한(KB) — 첫 측정 9.4KB + 15%(올림). DS8(D524): 8.6KB + 10% = 9.5 */
-export const DETAIL_LOWER_KB = 11;
+// DS14-A(D626): 허가 확인 상태 함수를 이 덩어리로 옮겨 11.0KB(11,004바이트) → 측정값 + 10%(올림) = 12
+export const DETAIL_LOWER_KB = 12;
 
 /**
  * A07-0 A-4(D310 결정): 화면마다 세 값 — 자기 몫 · 전체(늦게 불러오는 묶음 제외) · **늦게 불러오는 것까지 합친 크기**.
@@ -612,7 +613,10 @@ export const V2_EXTRA_BUDGETS = [
   { name: "'/list'(새 화면) 묶음", base: null, lazy: ['src/app/v2/list/ListV2.tsx'], kb: 60, ownOnly: true },
   // 상세 + 담기 시트(열 때만 받음)
   // DS5-5 C(D507): 머리·가격·비교·고정 바만 남기고 아래쪽 구역을 따로 덩어리로 — 13.9 → 9.3KB, 상한 15 → 11(내림)
-  { name: "'/list' 상세 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 11, ownOnly: false },
+  // DS14-A(D626) 상세 = 단지 사이드바(틀 · 옆 칸 틀 · 규칙 · 요약 탭 = 옛 상세(`/list` 첫 묶음에서 옮겨 온 비교 줄 0.6 포함) · 담기). 첫 측정 15.8KB + 10%(올림)
+  { name: "'/list' 단지 사이드바 + 담기 시트 지연 묶음", base: 'src/app/v2/list/ListV2.tsx', lazy: ['src/app/v2/list/ComplexSidebar.tsx', 'src/app/v2/list/ListDetail.tsx', 'src/app/v2/list/CartSheetV2.tsx'], kb: 18, ownOnly: false },
+  // DS14-A(D626) 실거래가 탭(그래프 · 표 · 계산 — 탭을 처음 열 때). 기준 = 사이드바 + 요약 탭 덩어리(사이드바가 받자마자 미리 받음). 첫 측정 + 10%(올림)
+  { name: "'/list' 사이드바 실거래가 탭 묶음", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ComplexSidebar.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/TradeTab.tsx'], kb: 6, ownOnly: false },
   // DS5-5 C(D507) 상세 아래쪽 구역(상세가 열리는 순간 미리 받음) — 첫 측정 + 여유
   { name: "'/list' 상세 아래쪽 구역 덩어리(미리 받음)", base: ['src/app/v2/list/ListV2.tsx', 'src/app/v2/list/ListDetail.tsx'], lazy: ['src/app/v2/list/DetailLower.tsx'], kb: DETAIL_LOWER_KB, ownOnly: false },
   // DS5-5 A(D503) 근처 중개사무소 펼친 내용(펼칠 때만) — 첫 측정 3.3KB + 15%(올림)

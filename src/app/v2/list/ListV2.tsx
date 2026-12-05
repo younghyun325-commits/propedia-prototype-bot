@@ -82,8 +82,8 @@ import './listV2.css';
 
 const ListMap = lazy(() => import('./ListMap'));
 type FlyTo = { bounds?: [[number, number], [number, number]]; center?: [number, number]; seq: number };
-/** DS6 상세·담기 시트 — 열 때만 받는 묶음(D423·D424) */
-const ListDetail = lazy(() => import('./ListDetail'));
+/** DS6 상세·담기 시트 — 열 때만 받는 묶음(D423·D424). DS14-A(D616) 상세 = 단지 사이드바(요약 탭이 옛 상세) */
+const ComplexSidebar = lazy(() => import('./ComplexSidebar'));
 const NoCondDetail = lazy(() => import('./NoCondDetail'));
 const CartSheetV2 = lazy(() => import('./CartSheetV2'));
 /** DS10 S5 레이어 패널(DS12-B D589 — 패널을 열 때만 받음) */
@@ -99,7 +99,7 @@ const PlanList = lazy(() => import('./PlanList'));
 const PlanPanel = lazy(() => import('./PlanPanel'));
 const PANEL_W_KEY = 'propedia-v2-panel-w';
 const PANEL_W = { min: 360, base: 440, max: 640, step: 16 } as const;
-export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ListDetail'), import('./CartSheetV2')]);
+export const preloadListExtras = (): Promise<unknown> => Promise.all([import('./ComplexSidebar'), import('./ListDetail'), import('./CartSheetV2')]);
 
 /** DS12-B(D589) 빠진 단지·동별 보기 — 그 보기를 열 때만 받음 */
 const ExcludedView = lazy(() => import('./ListOtherViews').then((m) => ({ default: m.ExcludedView })));
@@ -846,10 +846,13 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
   const lastFocus = useRef<HTMLElement | null>(null);
   const openDetail = useCallback(
     (urlId: string) => {
+      // DS14-A(D616) 사이드바가 열려 있으면 내용만 바꿈(기록 한 칸 그대로 — 닫으면 목록). 개발 계획 패널과 한 자리는 ComplexSidebar가 맞춤
+      const q = withDetail(`?${sp.toString()}`, urlId).slice(1);
+      if (detailOpen) return setSp(q, { replace: true, state: loc.state });
       lastFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setSp(new URLSearchParams(withDetail(`?${sp.toString()}`, urlId).replace(/^\?/, '')), { state: { v2d: 1 } });
+      setSp(q, { state: { v2d: 1 } });
     },
-    [setSp, sp],
+    [setSp, sp, loc.state, detailOpen],
   );
   const closeDetail = useCallback(() => {
     if ((loc.state as { v2d?: number } | null)?.v2d) nav(-1);
@@ -895,8 +898,12 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
 
   const pick = useCallback((cx: string) => {
     const it = items.find((x) => x.cx_id === cx);
-    if (it) setQuery(withSelected(`?${sp.toString()}`, it.url_id));
-  }, [items, setQuery, sp]);
+    if (!it) return;
+    // DS14-A(D617) 데스크톱: 지도·목록에서 단지를 누르면 바로 오른쪽 사이드바(목록은 왼쪽에 그대로). 좁은 창은 고른 카드 → 자세히 → 시트
+    // 사이드바가 열려 있으면 어느 창이든 내용만 바뀜. 지도 빈 곳 = clear(c·d를 지움 → 닫힘)
+    if (desktop || detailOpen) openDetail(it.url_id);
+    else setQuery(withSelected(`?${sp.toString()}`, it.url_id));
+  }, [items, setQuery, sp, desktop, detailOpen, openDetail]);
   const clear = useCallback(() => setQuery(withSelected(`?${sp.toString()}`, null)), [setQuery, sp]);
   const onTab = (t: ListTab) => {
     const q = new URLSearchParams(sp);
@@ -960,7 +967,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
 
   const detailNode = detailTarget ? (
     <Suspense fallback={<div className="v2l-state" aria-busy="true" />}>
-      <ListDetail
+      <ComplexSidebar
         target={detailTarget}
         purpose={purpose}
         askConds={askConds}
@@ -1017,7 +1024,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             bounds={bounds}
             padding={desktop ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 60 } : { top: 110, bottom: 340, left: 30, right: 30 }}
             // DS12-C C1(D598) 개발 계획 패널이 열려 있으면 그 칸(오른쪽 400px)을 비켜 가운데로
-            focusPadding={desktop ? (planId ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 460 } : { top: 120, bottom: 420, left: collapsed ? 40 : panelW + 260, right: 60 }) : planId ? { top: 110, bottom: Math.round(window.innerHeight * 0.5) + 20, left: 20, right: 20 } : { top: 150, bottom: 440, left: 20, right: 20 }}
+            focusPadding={desktop ? (planId || detailOpen ? { top: 120, bottom: 60, left: collapsed ? 40 : panelW + 60, right: 460 } : { top: 120, bottom: 420, left: collapsed ? 40 : panelW + 260, right: 60 }) : planId ? { top: 110, bottom: Math.round(window.innerHeight * 0.5) + 20, left: 20, right: 20 } : { top: 150, bottom: 440, left: 20, right: 20 }}
             zoomButtons={desktop}
             selected={selected && selRow?.center ? { cx: selected.cx_id, lng: selRow.center.lng, lat: selRow.center.lat, label: `${selected.name} · ${pinPriceOf(selRow, selected.fitAreas) ?? L.pinNoPrice}` } : null}
             layers={layers}
@@ -1129,11 +1136,10 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
             data-testid="v2l-resize"
           />
         )}
-        {(!collapsed || detailNode) && (
-          <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel" data-detail={detailNode ? '1' : undefined}>
-            {/* DS6-1: 상세가 열리면 패널 내용이 목록 → 상세(목록은 숨겨 두어 닫으면 스크롤 자리 그대로) */}
-            {detailNode}
-            <div className="v2l-panel__pills" hidden={!!detailNode}>
+        {!collapsed && (
+          <GlassCard as="aside" pad="none" className="v2l-panel" data-testid="v2l-panel">
+            {/* DS14-A(D616) 상세는 오른쪽 사이드바 — 왼쪽 목록은 그대로(단지를 바꿔 가며 견줌) */}
+            <div className="v2l-panel__pills">
               {pills.slice(0, 4).map((p) => (
                 <StatusBadge key={p} kind="ok">
                   {p}
@@ -1148,7 +1154,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
                 <span className="v2l-ico" data-ico="back" aria-hidden="true" />
               </button>
             </div>
-            <div className="v2l-panel__scroll" ref={listRef} hidden={!!detailNode}>
+            <div className="v2l-panel__scroll" ref={listRef}>
               {body}
             </div>
           </GlassCard>
@@ -1190,6 +1196,7 @@ function ListV2ViewInner({ items: allItems, excluded: allExcluded, relax, rows, 
         {selectedCard && !detailOpen && (noMap || !canMap() || !selRow?.center) && <div className="v2l-popfallback">{selectedCard}</div>}
         {cartPill}
         {cartSheet}
+        {detailNode}
         {planNode}
         {toastNode}
       </div>

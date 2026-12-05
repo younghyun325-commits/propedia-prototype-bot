@@ -10,7 +10,8 @@ import { ListV2View, preloadListExtras, type ListV2ViewProps } from '../../src/a
 import ListDetail from '../../src/app/v2/list/ListDetail';
 import { FIXTURE_DETAIL_FIELDS, FIXTURE_EXCLUDED, FIXTURE_FIELDS, FIXTURE_ITEMS, FIXTURE_RELAX, FIXTURE_ROWS, FIXTURE_TODAY } from '../../src/app/v2/list/listFixture';
 import { BLOCKER_ORDER, DETAIL_HREF, blockerHref, topBlocker, withDetail, withSelected } from '../../src/app/v2/list/listV2Model';
-import { compareRows, resolveDetail, summaryCounts } from '../../src/app/v2/list/detailModel';
+import { resolveDetail } from '../../src/app/v2/list/detailModel';
+import { compareRows, summaryCounts } from '../../src/app/v2/list/detailCompare';
 import { plainList as L } from '../../src/copy/plainList';
 import { plainDetail as D } from '../../src/copy/plainDetail';
 import { BANNED_WORDS } from '../../src/copy/glossary';

@@ -1,0 +1,214 @@
+/* DS14-A 단지 사이드바(틀 = .v2pp 개발 계획 패널과 같음) — 탭 · 요약(상세 부품을 안에) · 실거래가 탭 */
+[data-ui='v2'] .v2pp--mob[data-low='1'] {
+  height: 28vh;
+}
+[data-ui='v2'] .v2s .v2pp-head {
+  align-items: center;
+  padding-bottom: var(--pb-s2);
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2s-tabs {
+  flex: 1;
+  display: flex;
+  gap: var(--pb-s1);
+  min-width: 0;
+}
+[data-ui='v2'] .v2s-tab {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--pb-s3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--pb-sub);
+  font: inherit;
+  font-weight: var(--pb-fw-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+[data-ui='v2'] .v2s-tab[aria-selected='true'] {
+  border-bottom-color: var(--pb-blue);
+  color: var(--pb-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2s-tab:focus-visible {
+  outline: 3px solid var(--pb-blue);
+  outline-offset: -3px;
+}
+[data-ui='v2'] .v2s-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* 요약 탭 = 상세 부품(내용만) — 시트·패널 자리 대신 사이드바 안을 채움 */
+[data-ui='v2'] .v2d--side,
+[data-ui='v2'] .v2d--side.v2d--mob,
+[data-ui='v2'] .v2d--side.v2d--mob.v2d--low {
+  position: static;
+  inset: auto;
+  top: auto;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  animation: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-ui='v2'] .v2s-soon {
+  padding: 0 var(--pb-s4);
+}
+[data-ui='v2'] .v2s-trade {
+  padding-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2s-name {
+  margin: 0;
+  font-size: var(--pb-fs-body);
+  font-weight: var(--pb-fw-regular);
+}
+[data-ui='v2'] .v2s-sub {
+  margin: 2px 0 0;
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2s-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-s1) var(--pb-s2);
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2s-chip {
+  min-height: 44px;
+}
+[data-ui='v2'] .v2s-chip:disabled {
+  color: var(--pb-unknown-ink);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+[data-ui='v2'] .v2s-sum {
+  margin-top: var(--pb-s3);
+}
+[data-ui='v2'] .v2s-sum__main {
+  margin: 0;
+  font-size: var(--pb-fs-body);
+}
+[data-ui='v2'] .v2s-sum__main strong {
+  font-size: 22px;
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2s-sum__meta {
+  margin: 2px 0 0;
+  color: var(--pb-sub);
+  font-size: 11px;
+}
+[data-ui='v2'] .v2s-chart {
+  margin-top: var(--pb-s2);
+}
+[data-ui='v2'] .v2s-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+[data-ui='v2'] .v2s-tip {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--pb-sub);
+  font-size: 11px;
+}
+[data-ui='v2'] .v2s-grid {
+  stroke: var(--pb-line);
+  stroke-width: 1;
+}
+[data-ui='v2'] .v2s-axis {
+  fill: var(--pb-sub);
+  font-size: 11px;
+}
+[data-ui='v2'] .v2s-bar {
+  fill: var(--pb-blue);
+  opacity: 0.35;
+}
+[data-ui='v2'] .v2s-line {
+  fill: none;
+  stroke: var(--pb-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+[data-ui='v2'] .v2s-pt {
+  fill: var(--pb-blue);
+  opacity: 0.7;
+}
+[data-ui='v2'] .v2s-pt--direct {
+  fill: var(--pb-sub);
+}
+[data-ui='v2'] .v2s-pt--cancel {
+  fill: #fff;
+  stroke: var(--pb-sub);
+  stroke-width: 1.4;
+}
+[data-ui='v2'] .v2s-pt--on {
+  opacity: 1;
+  stroke: var(--pb-ink);
+  stroke-width: 2;
+}
+[data-ui='v2'] .v2s-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+[data-ui='v2'] .v2s-sec {
+  margin-top: var(--pb-s5);
+}
+[data-ui='v2'] .v2s-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2s-table th {
+  padding: var(--pb-s1) 2px;
+  color: var(--pb-sub);
+  font-weight: var(--pb-fw-medium);
+  text-align: left;
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2s-table td {
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2s-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-ui='v2'] [data-cancelled='1'] td:not(:last-child),
+[data-ui='v2'] .v2s-card[data-cancelled='1'] strong {
+  color: var(--pb-sub);
+  text-decoration: line-through;
+}
+[data-ui='v2'] .v2s-cancel {
+  color: var(--pb-no-ink);
+  font-weight: var(--pb-fw-bold);
+}
+[data-ui='v2'] .v2s-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-ui='v2'] .v2s-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pb-s2) 0;
+  border-bottom: 1px solid var(--pb-line);
+}
+[data-ui='v2'] .v2s-card span {
+  color: var(--pb-sub);
+  font-size: var(--pb-fs-sub);
+}
+[data-ui='v2'] .v2s-more {
+  margin-top: var(--pb-s2);
+}

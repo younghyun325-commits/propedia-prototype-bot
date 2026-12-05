@@ -4,7 +4,8 @@
  * 순서: 머리(이름 · 종류·단계 · 출처 한 줄 ⓘ) → 이렇게 바뀌어요 → 어디까지 왔나요 → 어떤 사업인가요 → 지금까지(3개 + 더보기) → 근거.
  * 자료 = plans.json(열 때 한 번 받음). 조감도·배치도는 공식 기관 페이지 링크만(그림을 싣지 않음 — D598).
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import SidePanel from './SidePanel';
 import { plainPlan as P } from '../../../copy/plainPlan';
 import type { RedevPlan, RedevPlansFile } from '../../../data/redevPlans';
 import { loadPlans } from './planData';
@@ -40,13 +41,9 @@ function SourceTip({ text }: { text: string }) {
 
 export default function PlanPanel({ id, desktop, onClose, onFocus }: PlanPanelProps) {
   const [file, setFile] = useState<RedevPlansFile | null | undefined>(undefined);
-  const [full, setFull] = useState(false);
   const [histOpenFor, setHistOpenFor] = useState<string | null>(null);
   const moreHist = histOpenFor === id;
   const setMoreHist = (f: (m: boolean) => boolean) => setHistOpenFor(f(moreHist) ? id : null);
-  const [top, setTop] = useState<number | null>(null);
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const histId = useId();
 
@@ -66,86 +63,28 @@ export default function PlanPanel({ id, desktop, onClose, onFocus }: PlanPanelPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan?.id]);
 
-  // Esc = 닫기(다른 Esc 처리보다 먼저)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
-
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  // 데스크톱: 위 끝 = 지도 단추 상자(확대·축소 포함) 아래
-  useLayoutEffect(() => {
-    if (!desktop) return;
-    const root = boxRef.current?.closest('.v2l');
-    const ctrl = root?.querySelector('.v2l-mapright');
-    if (!root || !ctrl) return;
-    const place = () => setTop(Math.round(ctrl.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8));
-    place();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
-    ro?.observe(ctrl);
-    return () => ro?.disconnect();
-  }, [desktop]);
-
-  // 좁은 창: 손잡이를 위로 끌면 전체, 아래로 끌면 절반 → 닫기
-  const drag = useRef<number | null>(null);
-  const onDown = (e: React.PointerEvent) => {
-    drag.current = e.clientY;
-  };
-  const onUp = (e: React.PointerEvent) => {
-    if (drag.current === null) return;
-    const dy = e.clientY - drag.current;
-    drag.current = null;
-    if (dy < -40) setFull(true);
-    else if (dy > 40) {
-      if (full) setFull(false);
-      else onClose();
-    }
-  };
-
   const v = plan ? planView(plan) : null;
   const shownHist = v ? (moreHist ? v.history : v.history.slice(0, HISTORY_FIRST)) : [];
 
   return (
-    <div
-      ref={boxRef}
-      className={`v2pp ${desktop ? 'v2pp--desk' : 'v2pp--mob'}`}
-      data-full={!desktop && full ? '1' : undefined}
-      style={desktop && top !== null ? { top } : undefined}
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={titleId}
-      data-testid="v2-plan-panel"
-      data-plan={id}
-    >
-      {!desktop && (
-        <button
-          type="button"
-          className="v2pp-handle"
-          aria-label={full ? P.shrink : P.grow}
-          onClick={() => setFull((f) => !f)}
-          onPointerDown={onDown}
-          onPointerUp={onUp}
-          data-testid="v2pp-handle"
-        >
-          <i aria-hidden="true" />
-        </button>
-      )}
-      <div className="v2pp-head">
+    // DS14-A(D616) 틀(자리·손잡이·Esc·✕)은 단지 사이드바와 같은 SidePanel
+    <SidePanel
+      desktop={desktop}
+      onClose={onClose}
+      labelledBy={titleId}
+      closeLabel={P.closeLabel}
+      growLabel={P.grow}
+      shrinkLabel={P.shrink}
+      testId="v2-plan-panel"
+      closeTestId="v2pp-close"
+      handleTestId="v2pp-handle"
+      data={{ 'data-plan': id }}
+      head={
         <h2 id={titleId} className="v2pp-name" data-testid="v2pp-name">
           <span data-role="name">{v?.name ?? P.label}</span>
         </h2>
-        <button ref={closeRef} type="button" className="v2pp-x" aria-label={P.closeLabel} onClick={onClose} data-testid="v2pp-close">
-          ✕
-        </button>
-      </div>
+      }
+    >
       <div className="v2pp-scroll">
         {file === undefined ? (
           <p className="v2pp-state" data-copy="meta">
@@ -262,6 +201,6 @@ export default function PlanPanel({ id, desktop, onClose, onFocus }: PlanPanelPr
           </>
         )}
       </div>
-    </div>
+    </SidePanel>
   );
 }

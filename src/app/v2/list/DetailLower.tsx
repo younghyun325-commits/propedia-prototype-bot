@@ -19,7 +19,14 @@ import { mcpUrl } from '../../../lib/mcpUrl';
 import MoreRow from '../../../ui/MoreRow';
 import { plainList as L } from '../../../copy/plainList';
 import { hasPermit, reasonText, LIST_LAYERS, type LayerId, type LayerState } from './listV2Model';
-import { permitRuleUnverified, type DetailTarget } from './detailModel';
+import type { DetailTarget } from './detailModel';
+
+/** 그 단지에 걸린 규칙 상태 — 허가 구역이면 엔진이 남긴 확인 상태(확인 전이면 배지). DS14-A: 이 구역만 써서 여기로(옛 detailModel) */
+function permitRuleUnverified(t: DetailTarget): boolean {
+  if (t.kind === 'item') return t.item.ruleStatus === 'unverified';
+  if (t.kind === 'excluded') return t.item.reasons.some((r) => r.code === 'REG' && r.rule_status === 'unverified');
+  return false;
+}
 import { infoBoxes } from './infoBoxes';
 import { BoxFrame, FactLines } from './InfoBoxView';
 import { redevView } from './redevView';

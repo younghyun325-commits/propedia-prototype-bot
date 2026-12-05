@@ -25,6 +25,7 @@ import { LinkButton } from '../parts';
 import { confirmCounts, useListupResult, useListupView } from '../../listup/useListup';
 import { clampStep, cleanMemo, hasContactLike, initialStep, NOCOND_USES, NOCOND_WHEN, readMemos, readNoCond, rememberStep, requestProfile, writeMemo, writeNoCond, type NoCondPick } from './reqModel';
 import type * as EngineModule from './reqEngine';
+import { complexHeadLine, tradesAsOf } from '../list/sideRules';
 import './req.css';
 
 type Engine = typeof EngineModule;
@@ -43,6 +44,8 @@ export interface ReqCx {
   brokers: number | null;
   bands: readonly string[];
   area: string | null;
+  /** DS14-A(D624) 동 · 가격 한 줄(자료를 받기 전이면 없음) */
+  head?: { dong: string | null; price: string };
 }
 export interface ReqScript {
   cx_id: string;
@@ -272,6 +275,12 @@ export function CheckNewV2View(v: CheckNewV2ViewProps) {
                 <p className="v2r-row__sub pb-sr" data-copy="card-line">
                   {c.typeLabel}
                 </p>
+                {c.head && (
+                  <p className="v2r-row__sub" data-copy="card-line" data-testid="v2r-row-head">
+                    {c.head.dong && <span data-role="name">{c.head.dong} · </span>}
+                    {c.head.price}
+                  </p>
+                )}
                 {c.brokers === 0 && (
                   <p className="v2r-row__warn" data-copy="card-line" data-testid="v2r-no-broker">
                     {R.noBroker}
@@ -599,6 +608,8 @@ export default function CheckNewV2() {
       brokers: pickMap ? (pickMap.get(it.cx_id) ?? 0) : null,
       bands: bandsOf(it, rows?.get(it.cx_id)),
       area: it.areas[0] ?? null,
+      // DS14-A A3-1(D624) 머리줄 동 · 가격 = 단지 사이드바 요약 탭과 같은 자료 함수(최근 3개월 거래가 없으면 "최근 거래 없음")
+      head: rows ? complexHeadLine(rows.get(it.cx_id), it.areas, tradesAsOf(data?.master.data_as_of, rows.get(it.cx_id)?.type)) : undefined,
     };
   });
   const state: CheckNewV2ViewProps['state'] = load.status === 'error' || picksFail || engFail ? 'fail' : !pickMap ? 'loading' : 'ready';
