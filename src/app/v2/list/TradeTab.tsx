@@ -177,14 +177,16 @@ function Recent({ list, desktop }: { list: TradePt[]; desktop: boolean }) {
     <section className="v2s-sec" data-testid="v2s-recent">
       <h3 className="v2pp-sec__t" data-copy="box-title">
         {T.tableTitle}
+        {!desktop && <HelpTip title={T.areaHelpTitle} testId="v2s-area-help" inline bullets={T.areaHelp} />}
       </h3>
       {desktop ? (
         <table className="v2s-table" data-testid="v2s-table">
           <thead>
             <tr>
-              {T.cols.map((c) => (
+              {T.cols.map((c, i) => (
                 <th key={c} scope="col">
                   {c}
+                  {i === 1 && <HelpTip title={T.areaHelpTitle} testId="v2s-area-help" inline bullets={T.areaHelp} />}
                 </th>
               ))}
             </tr>

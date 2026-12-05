@@ -247,6 +247,18 @@ describe('A2 실거래가 탭', () => {
     const t = await screen.findByTestId('v2s-trade', {}, { timeout: 3000 });
     await within(t).findByTestId('v2s-cards');
     expect(within(t).queryByTestId('v2s-table')).toBeNull();
+    // B-pre(D629) 카드에는 표 머리가 없어 '최근 거래' 제목 옆에 ⓘ
+    fireEvent.click(within(within(t).getByTestId('v2s-area-help')).getByRole('button'));
+    expect(within(t).getByTestId('v2s-area-help').textContent).toContain('전용면적이에요.');
+  });
+  it('B-pre(D629) 표 머리 \'면적\' 옆 ⓘ = "전용면적이에요."', async () => {
+    show('/list?type=apt&c=fx-1&d=1&t=trade', { viewport: 'desktop', data: DATA });
+    const t = await screen.findByTestId('v2s-trade', {}, { timeout: 3000 });
+    const th = (await within(t).findByTestId('v2s-table')).querySelectorAll('th')[1]!;
+    expect(th.textContent).toContain('면적');
+    fireEvent.click(within(th).getByRole('button'));
+    expect(th.textContent).toContain('전용면적이에요.');
+    expect(th.textContent).toContain('평수는 전용면적 기준이에요.');
   });
   it('금지어(걸어서·도보·추천·점수·순위 등)가 사이드바에 없음', async () => {
     show('/list?type=apt&c=fx-1&d=1&t=trade', { viewport: 'desktop', data: DATA });

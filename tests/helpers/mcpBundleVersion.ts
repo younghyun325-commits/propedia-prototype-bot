@@ -77,4 +77,10 @@ export const MCP_BUNDLE_VERSION_DS10S3 = 'd3564fd5d6da';
  * DS10 S4(D531)부터 고정값이 아니라 **저장소 묶음 머리(원본 해시 + 사실 자료 해시)에서 계산**한다 — 사실 자료(단지 마스터)가 바뀌어도
  * 이 파일을 고치지 않는다(build:mcp가 다시 묶으면 맞음). 묶음이 오래됐는지는 verify 첫 단계 build:mcp --check가 본다.
  */
+/**
+ * DS14-B B-pre(D628) **고정값** — 지금 운영 MCP 묶음 버전(DS12-C0 D597에서 올린 값). 계산값(MCP_BUNDLE_VERSION)이 이것과 다르면
+ * tests/ds14/b-mcp-pin이 실패한다(코드든 단지 마스터든 묶음 입력이 바뀌면 버전이 바뀜). 바꿀 때는 DECISIONS에 D번호를 적고 이 값을 고친다.
+ * 주의: `/api/health`의 `bundleVersion`은 **서버 묶음**(api/_lib/serverBundle.js) 버전이라 이 값과 다르다.
+ */
+export const MCP_BUNDLE_VERSION_PINNED = 'c157ec181f17';
 export const MCP_BUNDLE_VERSION: string = bundleVersionFromCode(fs.readFileSync(path.resolve(__dirname, '../../api/_lib/mcpBundle.js'), 'utf8')) ?? 'unknown';

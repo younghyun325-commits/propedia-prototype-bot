@@ -234,6 +234,9 @@ export const TRADE_COPY = {
   chartLabel: (summary: string) => `실거래가 그래프 · ${summary}`,
   tableTitle: '최근 거래',
   cols: ['계약일', '면적', '층', '금액', '거래 방식'] as const,
+  /** DS14-B B-pre(D629) '면적' 옆 ⓘ — 평 표시가 전용 기준이라는 DS12-C0 규칙(plainGroups.pyeongNote)과 같은 말 */
+  areaHelpTitle: '면적 기준',
+  areaHelp: ['전용면적이에요.', '평수는 전용면적 기준이에요.'],
   deal: { direct: '직거래', broker: '중개거래', unknown: '확인 불가 ?' },
   cancelled: '해제',
   more: (n: number) => `더보기 (${n}건 더)`,
