@@ -394,6 +394,9 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       { name: 'est-head', path: `${ds52Path(DS14C_EST)}&t=sum`, preset: 'N2c', ready: '[data-testid="v2-sidebar"][data-tab="sum"]', expect: '[data-testid="v2d-price-est"]' },
       { name: 'est-card', path: `/list?type=apt&c=${DS14C_CARD}`, preset: 'N2c', ready: '[data-testid="v2l-selected-card"]', expect: '[data-testid="v2l-selected-card"] [data-testid="v2-price-est-recent"]' },
       { name: 'est-check', path: '/check/new?step=1', preset: 'N2c', cart: [DS14C_EST], ready: '[data-testid="v2r-page"][data-ready]', expect: '[data-testid="v2r-row-head"]', expectPath: '/check/new' },
+      // DS15 P1-1: 최근 3개월 거래가 없어 공시가격 탭이 저절로 먼저 열린 상태(주소에 t= 없음) 그대로 글 검사 — 아파트 · 오피스텔
+      { name: 'first-pub-apt', path: ds52Path(DS14C_EST), preset: 'N2c', ready: DS14C_READY, expect: '[data-testid="v2-sidebar"][data-tab="pub"] [data-testid="v2s-first-pub"]' },
+      { name: 'first-pub-offi', path: ds52Path(DS14B_OFFI, 'officetel'), preset: 'N2c', ready: DS14B_READY, expect: '[data-testid="v2-sidebar"][data-tab="pub"] [data-testid="v2s-pub-officetel"]' },
     ],
   },
   // DS14-B(D630~D633) 사이드바 공시가격 탭 · 평형 칩 공유 · 거래 없으면 공시가격 먼저 · 오피스텔 · 면적 ⓘ(B-pre D629)

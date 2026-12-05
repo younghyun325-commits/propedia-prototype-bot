@@ -48,13 +48,15 @@ constants:
     checked_on: 2026-12-05
   realization_apt_2026:
     value: 0.69
-    status: unverified
-    source: data-src/rules.yaml realization.apt.2026(언론 보도 출처, verified false) — 국토교통부 공식 발표로 확인 전이라 M5를 쓰지 않음
+    status: verified
+    # DS15 P1-2(D642): 국토교통부 보도자료 "'26년 공동주택 공시가격 현실화율은 전년과 동일한 69% 적용"으로 확인.
+    # 그래도 M5는 끔 — 되돌려 맞추기에서 M5를 더하면 아파트 오차 중위값이 7.0% → 8.1%로 나빠짐(아래 methods.M5).
+    source: 국토교통부 보도자료 "’26년 공동주택 공시가격 현실화율은 전년과 동일한 69% 적용" https://www.molit.go.kr/USR/NEWS/m_72/dtl.jsp?lcmspage=1&id=95091784
     checked_on: 2026-12-05
 methods:
   M1: { use: true, note: "M2 사례가 1건일 때 M2 대신(같은 자료라 한 표만 — D634)" }
   M2: { use: true, note: "시간 감쇠 다중 사례(w = e^(−λ·경과개월))" }
   M3: { use: true, note: "같은 단지 다른 평형 비율" }
   M4: { use: true, note: "같은 동 공시가격 배율(평형 묶음 공시가격 중위값만 — H-67)" }
-  M5: { use: false, note: "현실화율 확인 전(realization_apt_2026 unverified)" }
+  M5: { use: false, note: "현실화율은 확인함(D642). 되돌려 맞추기에서 M5(평형 묶음 공시가격 중위값 ÷ 0.69)를 더하면 아파트 오차 중위값 7.0% → 8.1%(추정 93 → 129/141곳, 10% 안 67.7% → 60.5%, M5 단독 11.0%)라 끔" }
   M6: { use: false, note: "지역 평균 전세가율 출처(한국부동산원 R-ONE)에 키가 없음 — 다음으로" }
