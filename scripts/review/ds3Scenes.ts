@@ -96,7 +96,7 @@ const DS51_TOUCH =
  * DS9 R1: 줌 15 미만 = 초록·파랑 점(far-dot), 15 이상 = 같은 색 가격 글씨(band-lbl)가 보이고 단지 경계 레이어가 있으면 body에 표시.
  */
 const zoomTo = (z: number) =>
-  `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('cx') && m.getSource('cx').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && (x.properties.color === 'green' || x.properties.color === 'blue') && x.properties.band); const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 15 ? 'far-dot' : 'band-lbl'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
+  `(async () => { const m = window.__propediaListMap; if (!m) return false; const d = m.getSource('cx') && m.getSource('cx').serialize().data; const f = d && d.features && d.features.find((x) => x.properties && (x.properties.color === 'green' || x.properties.color === 'blue') && x.properties.band); const c = f && f.geometry && f.geometry.coordinates; m.jumpTo({ center: c || m.getCenter(), zoom: ${z} }); await new Promise((r) => { m.once('idle', r); setTimeout(r, 5000); }); const lay = ${z} < 13 ? 'dong-box' : ${z} < 15 ? 'far-dot' : 'band-lbl'; for (let i = 0; i < 6; i++) { const n = m.queryRenderedFeatures(undefined, { layers: [lay] }).length; if (n > 0 && m.getLayer('area-line')) { document.body.dataset.ds51Z = '${z}'; break; } await new Promise((r) => setTimeout(r, 700)); } return true; })()`;
 /**
  * DS5-2 상세 장면 단지(단지 마스터 url_id — 사실 파일의 거래 수로 고름): 실거래 많음 = 은마(36개월 점 182건 · 전월세 있음),
  * 적음 = 아크로삼성(점 1건), 없음 = 래미안 레벤투스(점 0건), 전월세 없음 = 개포주공5단지, 현금으로 되는 값 = 강남역 서희스타힐스 오피스텔(최근 2억).
@@ -631,9 +631,9 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
       },
       // DS10 S2(D529): 목록 카드는 세 줄이라 사업 배지는 고른 단지 카드·상세에 — N2c 목록 안 정비사업 단지(가격 모름 묶음)를 주소로 골라 고른 카드의 배지를 본다
       { name: 'card-badge', path: '/list?type=apt&c=kapt-A13527013', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-selected-card"] [data-testid="v2-redev-badge"]' },
-      { name: 'layer-z12', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(12), expect: 'body[data-ds54-redev="shown"]' },
-      { name: 'layer-z15', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevLayerAt(15), expect: 'body[data-ds54-redev="labeled"]' },
-      { name: 'zone-click', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: redevZoneClick, expect: '[data-testid="v2l-redev-card"]' },
+      { name: 'layer-z12', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-subway"]', actions: redevLayerAt(12), expect: 'body[data-ds54-redev="shown"]' },
+      { name: 'layer-z15', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-subway"]', actions: redevLayerAt(15), expect: 'body[data-ds54-redev="labeled"]' },
+      { name: 'zone-click', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-subway"]', actions: redevZoneClick, expect: '.v2pp[role="dialog"]' },
       {
         name: 'filled',
         path: ds52Path(DS54.filled),
@@ -677,7 +677,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     widths: [360, 1280],
     touch: DS51_TOUCH,
     scenes: [
-      { name: 'list-groups', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-good"][data-grouped="1"] [data-compact="1"]' },
+      { name: 'list-groups', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, expect: '.v2l-grps[data-grouped="1"] [data-testid="v2l-good"] [data-compact="1"]' },
       { name: 'list-over-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: clickJs('[data-testid="v2l-over-toggle"]'), expect: '[data-testid="v2l-over"] [data-testid="v2l-card"]' },
       { name: 'list-dong', path: '/list?type=apt&group=dong', preset: 'N2c', ready: LIST_READY, expect: '[data-testid="v2l-dong"] [data-testid="v2l-dong-dots"]' },
     ],
@@ -690,7 +690,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
     widths: [360, 1280],
     touch: DS51_TOUCH,
     scenes: [
-      { name: 'layers-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: OPEN_LAYERS, expect: ':is([data-testid="v2l-layerbox"], [data-testid="v2l-layer-sheet"]) [data-testid="v2l-lgroup-official"] [data-testid="v2l-layer-zoning"]' },
+      { name: 'layers-open', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: OPEN_LAYERS, expect: ':is([data-testid="v2l-layerbox"], [data-testid="v2l-layer-sheet"]) [data-testid="v2l-lgroup-reg"] [data-testid="v2l-layer-zoning"]' },
       // 좁은 창 시트는 누른 뒤 그려지므로 잠깐 기다린 뒤 회색을 누른다
       { name: 'basemap-gray', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${OPEN_LAYERS}; await new Promise((r) => setTimeout(r, 400)); return ${clickJs('[data-testid="v2l-basemap-gray"]')}; })()`, expect: '[data-testid="v2l-basemap-gray"][aria-checked="true"]' },
       { name: 'color-age', path: '/list?type=apt', preset: 'N2c', ready: LIST_READY, actions: `(async () => { ${clickJs('[data-testid="v2l-colormode-age"]')}; await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('[data-testid="v2l-fitlg"]'); if (d && !d.open) d.querySelector('summary').click(); return !!d; })()`, expect: '[data-testid="v2l-fitlg-box"]:has([data-testid="v2l-colormode-age"][aria-checked="true"]) [data-testid="v2l-age-rows"]' },
@@ -715,8 +715,8 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         actions: [clickJs('[data-testid="v2d-zoning-open"]'), scrollTo('[data-testid="v2d-zoning-official"]')].join('\n;;\n'),
         expect: '[data-testid="v2d-zones"] ~ [data-testid="v2d-zoning-official"], [data-testid="v2d-zoning"] [data-testid="v2d-zoning-official"]',
       },
-      { name: 'map-gosi-card', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: GOSI_CARD_D10, expect: '[data-testid="v2l-gosi-card"] [data-testid="v2l-gosi-period"]' },
-      { name: 'map-gosi-page', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-redev"]', actions: `${GOSI_CARD_D10}\n;;\n(async () => { for (let i = 0; i < 20; i++) { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2l-gosi-preview"][aria-expanded="true"] ~ *, [data-testid="v2l-gosi-card"] img:not([hidden])' },
+      { name: 'map-gosi-card', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-subway"]', actions: GOSI_CARD_D10, expect: '[data-testid="v2l-gosi-card"] [data-testid="v2l-gosi-period"]' },
+      { name: 'map-gosi-page', path: ds52Path(DS54.self), preset: 'N2c', ready: '[data-testid="v2d-layer-subway"]', actions: `${GOSI_CARD_D10}\n;;\n(async () => { for (let i = 0; i < 20; i++) { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; })()`, expect: '[data-testid="v2l-gosi-preview"][aria-expanded="true"] ~ *, [data-testid="v2l-gosi-card"] img:not([hidden])' },
     ],
   },
   // DS10 보충 2(D538): 상세가 열린 채 지도 고시 구역을 누르면 카드가 상세 위(가려지지 않음)에 보임 — 좁은 창은 상세를 낮게 내림
@@ -731,7 +731,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         name: 'detail-open-gosi-card',
         path: ds52Path(DS54.self),
         preset: 'N2c',
-        ready: '[data-testid="v2d-layer-redev"]',
+        ready: '[data-testid="v2d-layer-subway"]',
         actions: `${GOSI_CARD_D10}\n;;\n${ZONE_CARD_VISIBLE}`,
         expect: 'body[data-ds10-card-visible="1"] [data-testid="v2l-gosi-card"]',
       },
@@ -739,7 +739,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         name: 'detail-open-gosi-page',
         path: ds52Path(DS54.self),
         preset: 'N2c',
-        ready: '[data-testid="v2d-layer-redev"]',
+        ready: '[data-testid="v2d-layer-subway"]',
         actions: `${GOSI_CARD_D10}\n;;\n(async () => { const b = document.querySelector('[data-testid="v2l-gosi-preview"]'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise((r) => setTimeout(r, 600)); return true; })()\n;;\n${ZONE_CARD_VISIBLE}`,
         expect: 'body[data-ds10-card-visible="1"] [data-testid="v2l-gosi-card"]',
       },
@@ -747,7 +747,7 @@ export const DS3_SECTIONS: Record<Ds3Mode, { report: string; title: string; scen
         name: 'detail-back-after-close',
         path: ds52Path(DS54.self),
         preset: 'N2c',
-        ready: '[data-testid="v2d-layer-redev"]',
+        ready: '[data-testid="v2d-layer-subway"]',
         actions: `${GOSI_CARD_D10}\n;;\n${clickJs('[data-testid="v2l-gosi-close"]')}\n;;\n(async () => { await new Promise((r) => setTimeout(r, 400)); return true; })()`,
         expect: 'body:not(:has([data-testid="v2l-gosi-card"])) [data-testid="v2-detail"]:not([data-low])',
       },

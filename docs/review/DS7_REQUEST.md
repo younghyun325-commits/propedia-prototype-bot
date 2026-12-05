@@ -34,5 +34,5 @@
 | report | 1280 | 통과 | 주소 /report/rv-req-done · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 82자 · 글 검사 화면 1개 |
 | request-others | 360 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 19자 · 글 검사 화면 1개 |
 | request-others | 1280 | 통과 | 주소 /me/requests/someone-elses-id · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 19자 · 글 검사 화면 1개 |
-| complex-redirect | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 96자 · 글 검사 안 함 |
-| complex-redirect | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 95자 · 글 검사 안 함 |
+| complex-redirect | 360 | 통과 | 주소 /list · 문서 폭 360/360px · 그림 1/1 · 처음 보이는 글 92자 · 글 검사 안 함 |
+| complex-redirect | 1280 | 통과 | 주소 /list · 문서 폭 1280/1280px · 그림 1/1 · 처음 보이는 글 120자 · 글 검사 안 함 |
